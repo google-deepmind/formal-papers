@@ -75,6 +75,12 @@ characterized by
   `Combinatorics.not_isParkingSequence_collision_fin3`,
   `Combinatorics.notMem_parkingSequences_collision_fin3`,
   `Combinatorics.parkingSeqOutcome_collision_fin3`.
+
+## References
+
+* Spencer J. Franks, Pamela E. Harris, Kimberly Harry, Jan Kretschmann, Megan Vance, *Counting
+  Parking Sequences and Parking Assortments Through Permutations*, arXiv:2301.10830 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,24 +93,24 @@ section DisjointBlocks
 
 /-- The contiguous block of `len` spots `[p, p + len)` inside `Fin m`. -/
 def carSpots {m : ℕ} (p : Fin m) (len : ℕ) : Finset (Fin m) :=
-  Finset.univ.filter fun s : Fin m ↦ p.1 ≤ s.1 ∧ s.1 < p.1 + len
+  Finset.univ.filter fun s : Fin m ↦ p.val ≤ s.val ∧ s.val < p.val + len
 
 /-- Definitional unfolding of `Combinatorics.carSpots`. -/
 theorem carSpots_def {m : ℕ} (p : Fin m) (len : ℕ) :
-    carSpots p len = Finset.univ.filter fun s : Fin m ↦ p.1 ≤ s.1 ∧ s.1 < p.1 + len := by
+    carSpots p len = Finset.univ.filter fun s : Fin m ↦ p.val ≤ s.val ∧ s.val < p.val + len := by
   rfl
 
 /-- Membership characterization for `Combinatorics.carSpots`. -/
 @[simp, grind =]
 theorem mem_carSpots {m : ℕ} {p : Fin m} {len : ℕ} {s : Fin m} :
-    s ∈ carSpots p len ↔ p.1 ≤ s.1 ∧ s.1 < p.1 + len := by
+    s ∈ carSpots p len ↔ p.val ≤ s.val ∧ s.val < p.val + len := by
   simp [carSpots_def]
 
 /-- When `p.1 + len ≤ m`, `carSpots p len` contains exactly `len` spots. -/
-theorem card_carSpots_of_add_le {m : ℕ} {p : Fin m} {len : ℕ} (h : p.1 + len ≤ m) :
+theorem card_carSpots_of_add_le {m : ℕ} {p : Fin m} {len : ℕ} (h : p.val + len ≤ m) :
     (carSpots p len).card = len := by
-  have hbij : (carSpots p len).card = (Finset.Ico p.1 (p.1 + len)).card := by
-    refine Finset.card_bij (fun s _ ↦ s.1)
+  have hbij : (carSpots p len).card = (Finset.Ico p.val (p.val + len)).card := by
+    refine Finset.card_bij (fun s _ ↦ s.val)
       (fun s hs ↦ by
         obtain ⟨h₁, h₂⟩ := mem_carSpots.mp hs
         exact Finset.mem_Ico.mpr ⟨h₁, h₂⟩)
@@ -122,7 +128,7 @@ theorem mem_carSpots_self {m : ℕ} {p : Fin m} {len : ℕ} (hlen : 0 < len) :
 /-- Two blocks `carSpots p₁ len₁` and `carSpots p₂ len₂` are disjoint whenever
 `p₁.1 + len₁ ≤ p₂.1`. -/
 theorem disjoint_carSpots_of_le {m : ℕ} {p₁ p₂ : Fin m} {len₁ len₂ : ℕ}
-    (h : p₁.1 + len₁ ≤ p₂.1) : Disjoint (carSpots p₁ len₁) (carSpots p₂ len₂) :=
+    (h : p₁.val + len₁ ≤ p₂.val) : Disjoint (carSpots p₁ len₁) (carSpots p₂ len₂) :=
   Finset.disjoint_left.mpr fun s hs₁ hs₂ ↦ by
     rw [mem_carSpots] at hs₁ hs₂
     omega
@@ -141,7 +147,7 @@ theorem injective_of_disjoint_carSpots {n m : ℕ} {y : Fin n → ℕ} (hy : ∀
 /-- Pairwise disjoint blocks of lengths `y i` with `∑ i, y i = m` and `spot i + y i ≤ m`
 partition the entire street `Finset.univ : Finset (Fin m)`. -/
 theorem biUnion_carSpots_eq_univ {n m : ℕ} {y : Fin n → ℕ} (hm : m = ∑ i, y i)
-    {spot : Fin n → Fin m} (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    {spot : Fin n → Fin m} (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j))) :
     Finset.univ.biUnion (fun i : Fin n ↦ carSpots (spot i) (y i)) = Finset.univ := by
   refine Finset.eq_univ_of_card _ ?_
@@ -191,7 +197,7 @@ private lemma exists_lt_sum_mem_Ico {k : ℕ} (g : Fin k → ℕ) {a : ℕ}
         exact ha
 
 private lemma blockOwner_filter_nonempty {n m : ℕ} {y : Fin n → ℕ} (hm : m = ∑ i, y i)
-    {spot : Fin n → Fin m} (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    {spot : Fin n → Fin m} (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j)))
     (s : Fin m) :
     (Finset.univ.filter fun i : Fin n ↦ s ∈ carSpots (spot i) (y i)).Nonempty := by
@@ -203,31 +209,31 @@ private lemma blockOwner_filter_nonempty {n m : ℕ} {y : Fin n → ℕ} (hm : m
   exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
 
 private def blockOwner {n m : ℕ} {y : Fin n → ℕ} (hm : m = ∑ i, y i)
-    {spot : Fin n → Fin m} (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    {spot : Fin n → Fin m} (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j)))
     (s : Fin m) : Fin n :=
   (Finset.univ.filter fun i : Fin n ↦ s ∈ carSpots (spot i) (y i)).min'
     (blockOwner_filter_nonempty hm hbd hdisj s)
 
 private lemma blockOwner_mem {n m : ℕ} {y : Fin n → ℕ} (hm : m = ∑ i, y i)
-    {spot : Fin n → Fin m} (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    {spot : Fin n → Fin m} (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j)))
     (s : Fin m) :
     s ∈ carSpots (spot (blockOwner hm hbd hdisj s)) (y (blockOwner hm hbd hdisj s)) :=
   (Finset.mem_filter.mp (Finset.min'_mem _ (blockOwner_filter_nonempty hm hbd hdisj s))).2
 
 private def disjointBlocksWalk {n m : ℕ} (y : Fin n → ℕ) (hy : ∀ i, 0 < y i) (hm : m = ∑ i, y i)
-    (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j))) :
     (k : ℕ) → k ≤ n →
       { f : Fin k → Fin n //
-        Function.Injective f ∧ ∀ r : Fin k, (spot (f r)).1 = ∑ t ∈ Finset.Iio r, y (f t) }
+        Function.Injective f ∧ ∀ r : Fin k, (spot (f r)).val = ∑ t ∈ Finset.Iio r, y (f t) }
   | 0, _ => ⟨Fin.elim0, fun r ↦ Fin.elim0 r, fun r ↦ Fin.elim0 r⟩
   | k + 1, hk => by
     let prev := disjointBlocksWalk y hy hm spot hbd hdisj k (Nat.le_of_succ_le hk)
-    let f := prev.1
-    have hf_inj := prev.2.1
-    have hf_sum := prev.2.2
+    let f := prev.val
+    have hf_inj := prev.property.1
+    have hf_sum := prev.property.2
     let pos : ℕ := ∑ r : Fin k, y (f r)
     have hpos_lt : pos < m := by
       let img := Finset.univ.image f
@@ -254,17 +260,17 @@ private def disjointBlocksWalk {n m : ℕ} (y : Fin n → ℕ) (hy : ∀ i, 0 < 
     obtain ⟨hstart_le, hpos_lt_end⟩ := mem_carSpots.mp hs₀_mem
     have hi_next_fresh : ∀ r : Fin k, i_next ≠ f r := by
       intro r heq
-      have hsum_r : (spot (f r)).1 + y (f r) ≤ pos := by
+      have hsum_r : (spot (f r)).val + y (f r) ≤ pos := by
         rw [hf_sum r, add_comm]
         have hnot : r ∉ Finset.Iio r := by simp
         rw [← Finset.sum_insert (f := fun t ↦ y (f t)) hnot]
         exact Finset.sum_le_sum_of_subset (Finset.subset_univ _)
       rw [← heq] at hsum_r
       exact not_le_of_gt hpos_lt_end hsum_r
-    have hstart_eq : (spot i_next).1 = pos := by
+    have hstart_eq : (spot i_next).val = pos := by
       refine le_antisymm hstart_le ?_
       by_contra hlt
-      have hlt' : (spot i_next).1 < ∑ r : Fin k, y (f r) := lt_of_not_ge hlt
+      have hlt' : (spot i_next).val < ∑ r : Fin k, y (f r) := lt_of_not_ge hlt
       obtain ⟨r, hr₁, hr₂⟩ := exists_lt_sum_mem_Ico (fun r ↦ y (f r)) hlt'
       have hmem_r : spot i_next ∈ carSpots (spot (f r)) (y (f r)) := by
         rw [mem_carSpots, hf_sum r]
@@ -302,17 +308,17 @@ private def disjointBlocksWalk {n m : ℕ} (y : Fin n → ℕ) (hy : ∀ i, 0 < 
         simp [pos]
 
 private lemma disjointBlocksWalk_filter_nonempty {n m : ℕ} (y : Fin n → ℕ) (hy : ∀ i, 0 < y i)
-    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j)))
     (i : Fin n) :
     (Finset.univ.filter fun j : Fin n ↦
-      (disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl).1 j = i).Nonempty := by
+      (disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl).val j = i).Nonempty := by
   let w := disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl
-  have hcard : (Finset.univ.image w.1).card = n := by
-    rw [Finset.card_image_of_injective _ w.2.1, Finset.card_univ, Fintype.card_fin]
-  have huniv : Finset.univ.image w.1 = Finset.univ :=
+  have hcard : (Finset.univ.image w.val).card = n := by
+    rw [Finset.card_image_of_injective _ w.property.1, Finset.card_univ, Fintype.card_fin]
+  have huniv : Finset.univ.image w.val = Finset.univ :=
     Finset.eq_univ_of_card _ (by simpa using hcard)
-  have hi : i ∈ Finset.univ.image w.1 := by
+  have hi : i ∈ Finset.univ.image w.val := by
     rw [huniv]
     exact Finset.mem_univ i
   obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hi
@@ -321,46 +327,46 @@ private lemma disjointBlocksWalk_filter_nonempty {n m : ℕ} (y : Fin n → ℕ)
 /-- The unique permutation `σ : Equiv.Perm (Fin n)` ordering a collection of pairwise disjoint
 positive-length contiguous spot blocks from left to right (`StrictMono fun j ↦ spot (σ j)`). -/
 def disjointBlocksPerm {n m : ℕ} (y : Fin n → ℕ) (hy : ∀ i, 0 < y i) (hm : m = ∑ i, y i)
-    (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j))) :
     Equiv.Perm (Fin n) where
-  toFun := (disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl).1
+  toFun := (disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl).val
   invFun i :=
     (Finset.univ.filter fun j : Fin n ↦
-      (disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl).1 j = i).min'
+      (disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl).val j = i).min'
       (disjointBlocksWalk_filter_nonempty y hy hm spot hbd hdisj i)
   left_inv j := by
     let w := disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl
     have hmem := Finset.min'_mem _
-      (disjointBlocksWalk_filter_nonempty y hy hm spot hbd hdisj (w.1 j))
-    exact w.2.1 (Finset.mem_filter.mp hmem).2
+      (disjointBlocksWalk_filter_nonempty y hy hm spot hbd hdisj (w.val j))
+    exact w.property.1 (Finset.mem_filter.mp hmem).2
   right_inv i := by
     have hmem := Finset.min'_mem _
       (disjointBlocksWalk_filter_nonempty y hy hm spot hbd hdisj i)
     exact (Finset.mem_filter.mp hmem).2
 
 private lemma disjointBlocksPerm_apply {n m : ℕ} (y : Fin n → ℕ) (hy : ∀ i, 0 < y i)
-    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j)))
     (j : Fin n) :
     disjointBlocksPerm y hy hm spot hbd hdisj j =
-      (disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl).1 j := by
+      (disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl).val j := by
   rfl
 
 /-- Each block's starting spot under `disjointBlocksPerm` equals the cumulative length of all
 preceding blocks. -/
 theorem val_apply_disjointBlocksPerm {n m : ℕ} (y : Fin n → ℕ) (hy : ∀ i, 0 < y i)
-    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j)))
     (j : Fin n) :
-    (spot (disjointBlocksPerm y hy hm spot hbd hdisj j)).1 =
+    (spot (disjointBlocksPerm y hy hm spot hbd hdisj j)).val =
       ∑ k ∈ Finset.Iio j, y (disjointBlocksPerm y hy hm spot hbd hdisj k) := by
   simp only [disjointBlocksPerm_apply]
-  exact (disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl).2.2 j
+  exact (disjointBlocksWalk y hy hm spot hbd hdisj n le_rfl).property.2 j
 
 private lemma strictMono_of_val_eq_sum_Iio {n m : ℕ} {y : Fin n → ℕ} (hy : ∀ i, 0 < y i)
     {spot : Fin n → Fin m} {π : Equiv.Perm (Fin n)}
-    (hsum : ∀ j : Fin n, (spot (π j)).1 = ∑ k ∈ Finset.Iio j, y (π k)) :
+    (hsum : ∀ j : Fin n, (spot (π j)).val = ∑ k ∈ Finset.Iio j, y (π k)) :
     StrictMono fun j ↦ spot (π j) := by
   intro j₁ j₂ hlt
   rw [Fin.lt_def, hsum j₁, hsum j₂]
@@ -378,14 +384,14 @@ private lemma strictMono_of_val_eq_sum_Iio {n m : ℕ} {y : Fin n → ℕ} (hy :
 
 /-- `disjointBlocksPerm` orders the block starting spots strictly increasingly. -/
 theorem disjointBlocksPerm_strictMono {n m : ℕ} (y : Fin n → ℕ) (hy : ∀ i, 0 < y i)
-    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j))) :
     StrictMono fun j ↦ spot (disjointBlocksPerm y hy hm spot hbd hdisj j) :=
   strictMono_of_val_eq_sum_Iio hy (val_apply_disjointBlocksPerm y hy hm spot hbd hdisj)
 
 /-- `disjointBlocksPerm ... = π` if and only if `j ↦ spot (π j)` is strictly monotone. -/
 theorem disjointBlocksPerm_eq_iff_strictMono {n m : ℕ} (y : Fin n → ℕ) (hy : ∀ i, 0 < y i)
-    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j)))
     (π : Equiv.Perm (Fin n)) :
     disjointBlocksPerm y hy hm spot hbd hdisj = π ↔ StrictMono fun j ↦ spot (π j) := by
@@ -404,11 +410,11 @@ theorem disjointBlocksPerm_eq_iff_strictMono {n m : ℕ} (y : Fin n → ℕ) (hy
 /-- `disjointBlocksPerm ... = π` if and only if every `(spot (π j)).1` equals the cumulative
 length `∑ k ∈ Finset.Iio j, y (π k)`. -/
 theorem disjointBlocksPerm_eq_iff {n m : ℕ} (y : Fin n → ℕ) (hy : ∀ i, 0 < y i)
-    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).1 + y i ≤ m)
+    (hm : m = ∑ i, y i) (spot : Fin n → Fin m) (hbd : ∀ i, (spot i).val + y i ≤ m)
     (hdisj : Pairwise fun i j ↦ Disjoint (carSpots (spot i) (y i)) (carSpots (spot j) (y j)))
     (π : Equiv.Perm (Fin n)) :
     disjointBlocksPerm y hy hm spot hbd hdisj = π ↔
-      ∀ j : Fin n, (spot (π j)).1 = ∑ k ∈ Finset.Iio j, y (π k) := by
+      ∀ j : Fin n, (spot (π j)).val = ∑ k ∈ Finset.Iio j, y (π k) := by
   constructor
   · rintro rfl j
     exact val_apply_disjointBlocksPerm y hy hm spot hbd hdisj j
@@ -429,20 +435,20 @@ and otherwise returns `none`. -/
 def parkingSeqSpot? {m : ℕ} (occ : Finset (Fin m)) (len : ℕ) (pref : Fin m) :
     Option (Fin m) :=
   (firstAvailableSpot occ pref).bind fun p ↦
-    if p.1 + len ≤ m ∧ ∀ s ∈ carSpots p len, s ∉ occ then some p else none
+    if p.val + len ≤ m ∧ ∀ s ∈ carSpots p len, s ∉ occ then some p else none
 
 /-- Definitional unfolding of `Combinatorics.parkingSeqSpot?`. -/
 theorem parkingSeqSpot?_def {m : ℕ} (occ : Finset (Fin m)) (len : ℕ) (pref : Fin m) :
     parkingSeqSpot? occ len pref =
       (firstAvailableSpot occ pref).bind fun p ↦
-        if p.1 + len ≤ m ∧ ∀ s ∈ carSpots p len, s ∉ occ then some p else none := by
+        if p.val + len ≤ m ∧ ∀ s ∈ carSpots p len, s ∉ occ then some p else none := by
   rfl
 
 /-- `parkingSeqSpot? occ len pref = some p` if and only if `firstAvailableSpot occ pref = some p`,
 `p.1 + len ≤ m`, and `carSpots p len` is disjoint from `occ`. -/
 theorem parkingSeqSpot?_eq_some_iff {m : ℕ} {occ : Finset (Fin m)} {len : ℕ} {pref p : Fin m} :
     parkingSeqSpot? occ len pref = some p ↔
-      firstAvailableSpot occ pref = some p ∧ p.1 + len ≤ m ∧ Disjoint (carSpots p len) occ := by
+      firstAvailableSpot occ pref = some p ∧ p.val + len ≤ m ∧ Disjoint (carSpots p len) occ := by
   rw [parkingSeqSpot?_def, Finset.disjoint_left]
   cases h : firstAvailableSpot occ pref with
   | none =>
@@ -466,7 +472,7 @@ theorem parkingSeqSpot?_eq_some_iff_full {m : ℕ} {occ : Finset (Fin m)} {len :
     {pref p : Fin m} :
     parkingSeqSpot? occ len pref = some p ↔
       pref ≤ p ∧ p ∉ occ ∧ (∀ s : Fin m, pref ≤ s → s < p → s ∈ occ) ∧
-        p.1 + len ≤ m ∧ Disjoint (carSpots p len) occ := by
+        p.val + len ≤ m ∧ Disjoint (carSpots p len) occ := by
   rw [parkingSeqSpot?_eq_some_iff, firstAvailableSpot_eq_some_iff, and_assoc, and_assoc]
 
 /-- `parkingSeqSpot? occ len pref = none` if and only if either `firstAvailableSpot occ pref`
@@ -475,7 +481,7 @@ theorem parkingSeqSpot?_eq_none_iff {m : ℕ} {occ : Finset (Fin m)} {len : ℕ}
     parkingSeqSpot? occ len pref = none ↔
       firstAvailableSpot occ pref = none ∨
         ∃ p : Fin m, firstAvailableSpot occ pref = some p ∧
-          ¬ (p.1 + len ≤ m ∧ Disjoint (carSpots p len) occ) := by
+          ¬ (p.val + len ≤ m ∧ Disjoint (carSpots p len) occ) := by
   cases h : firstAvailableSpot occ pref with
   | none =>
     simp [parkingSeqSpot?_def, h]
@@ -495,7 +501,7 @@ theorem le_of_parkingSeqSpot?_eq_some {m : ℕ} {occ : Finset (Fin m)} {len : �
 
 /-- Any spot returned by `parkingSeqSpot? occ len pref` satisfies `p.1 + len ≤ m`. -/
 theorem add_le_of_parkingSeqSpot?_eq_some {m : ℕ} {occ : Finset (Fin m)} {len : ℕ}
-    {pref p : Fin m} (h : parkingSeqSpot? occ len pref = some p) : p.1 + len ≤ m :=
+    {pref p : Fin m} (h : parkingSeqSpot? occ len pref = some p) : p.val + len ≤ m :=
   (parkingSeqSpot?_eq_some_iff.mp h).2.1
 
 /-- The block `carSpots p len` placed by `parkingSeqSpot? occ len pref = some p` is disjoint from
@@ -545,12 +551,12 @@ theorem parkingSeqOccupiedPrefix_succ {n : ℕ} (y : Fin n → ℕ) (x : Fin n �
 /-- The finset of spots already occupied by cars `k < i` before car `i` attempts to park. -/
 def parkingSeqOccupiedBefore {n : ℕ} (y : Fin n → ℕ) (x : Fin n → Fin (∑ i, y i)) (i : Fin n) :
     Finset (Fin (∑ i, y i)) :=
-  parkingSeqOccupiedPrefix y x i.1
+  parkingSeqOccupiedPrefix y x i.val
 
 /-- Definitional unfolding of `Combinatorics.parkingSeqOccupiedBefore`. -/
 theorem parkingSeqOccupiedBefore_def {n : ℕ} (y : Fin n → ℕ) (x : Fin n → Fin (∑ i, y i))
     (i : Fin n) :
-    parkingSeqOccupiedBefore y x i = parkingSeqOccupiedPrefix y x i.1 := by
+    parkingSeqOccupiedBefore y x i = parkingSeqOccupiedPrefix y x i.val := by
   rfl
 
 /-- Sequential parking outcome for car `i : Fin n` with car lengths `y` and preferences `x`. -/
@@ -576,7 +582,7 @@ private lemma mem_option_elim_carSpots {n : ℕ} (y : Fin n → ℕ) {k : Fin n}
 private lemma mem_parkingSeqOccupiedPrefix_of_le {n : ℕ} (y : Fin n → ℕ)
     (x : Fin n → Fin (∑ i, y i)) {t : ℕ} (ht : t ≤ n) {s : Fin (∑ i, y i)} :
     s ∈ parkingSeqOccupiedPrefix y x t ↔
-      ∃ k : Fin n, k.1 < t ∧ ∃ p : Fin (∑ i, y i),
+      ∃ k : Fin n, k.val < t ∧ ∃ p : Fin (∑ i, y i),
         parkingSeqOutcome y x k = some p ∧ s ∈ carSpots p (y k) := by
   induction t with
   | zero =>
@@ -609,7 +615,7 @@ theorem mem_parkingSeqOccupiedBefore {n : ℕ} {y : Fin n → ℕ} {x : Fin n �
     s ∈ parkingSeqOccupiedBefore y x i ↔
       ∃ k : Fin n, k < i ∧ ∃ p : Fin (∑ i, y i),
         parkingSeqOutcome y x k = some p ∧ s ∈ carSpots p (y k) :=
-  mem_parkingSeqOccupiedPrefix_of_le y x (le_of_lt i.2)
+  mem_parkingSeqOccupiedPrefix_of_le y x (le_of_lt i.isLt)
 
 /-- `parkingSeqOccupiedBefore y x i` is the union of the spot blocks occupied by cars `k < i`. -/
 theorem parkingSeqOccupiedBefore_eq_biUnion {n : ℕ} (y : Fin n → ℕ)
@@ -627,7 +633,7 @@ theorem parkingSeqOutcome_eq_some_iff {n : ℕ} {y : Fin n → ℕ} {x : Fin n �
     parkingSeqOutcome y x i = some p ↔
       x i ≤ p ∧ p ∉ parkingSeqOccupiedBefore y x i ∧
         (∀ s : Fin (∑ i, y i), x i ≤ s → s < p → s ∈ parkingSeqOccupiedBefore y x i) ∧
-        p.1 + y i ≤ ∑ j, y j ∧ Disjoint (carSpots p (y i)) (parkingSeqOccupiedBefore y x i) := by
+        p.val + y i ≤ ∑ j, y j ∧ Disjoint (carSpots p (y i)) (parkingSeqOccupiedBefore y x i) := by
   rw [parkingSeqOutcome_def, parkingSeqSpot?_eq_some_iff_full]
 
 /-- If car `i` parks at spot `p`, then `x i ≤ p`. -/
@@ -638,7 +644,7 @@ theorem le_of_parkingSeqOutcome_eq_some {n : ℕ} {y : Fin n → ℕ} {x : Fin n
 /-- If car `i` parks at spot `p`, then `p.1 + y i ≤ ∑ j, y j`. -/
 theorem add_le_of_parkingSeqOutcome_eq_some {n : ℕ} {y : Fin n → ℕ} {x : Fin n → Fin (∑ i, y i)}
     {i : Fin n} {p : Fin (∑ i, y i)} (h : parkingSeqOutcome y x i = some p) :
-    p.1 + y i ≤ ∑ j, y j :=
+    p.val + y i ≤ ∑ j, y j :=
   (parkingSeqOutcome_eq_some_iff.mp h).2.2.2.1
 
 /-- If car `i` parks at spot `p`, then its block `carSpots p (y i)` is disjoint from
@@ -963,14 +969,14 @@ private lemma parkingSeqOutcome_constOne_aux {n : ℕ}
         RelIso.coe_fn_toEquiv, Function.Embedding.coeFn_mk, Fin.castOrderIso_apply]
       constructor
       · rintro ⟨k, hkt, hkp⟩
-        have hih := ih k.1 hkt k.2
+        have hih := ih k.val hkt k.isLt
         rw [← hih] at hkp
         obtain ⟨q, hkq, rfl⟩ := Option.map_eq_some_iff.mp hkp
         exact ⟨q, ⟨k, hkt, q, hkq, mem_carSpots_self Nat.zero_lt_one⟩, rfl⟩
       · rintro ⟨s, ⟨k, hkt, q, hkq, hsq⟩, rfl⟩
         rw [carSpots_one, Finset.mem_singleton] at hsq
         subst hsq
-        have hih := ih k.1 hkt k.2
+        have hih := ih k.val hkt k.isLt
         refine ⟨k, hkt, ?_⟩
         rw [← hih, hkq, Option.map_some]
     rw [parkingSeqOutcome_def, parkingSeqSpot?_one, classicalOutcome_eq_firstAvailableSpot, hocc]
@@ -982,7 +988,7 @@ private lemma parkingSeqOutcome_constOne {n : ℕ}
     (x : Fin n → Fin (∑ _ : Fin n, 1)) (i : Fin n) :
     (parkingSeqOutcome (fun _ : Fin n ↦ 1) x i).map (Fin.cast (by simp)) =
       classicalOutcome (castUnitPref x) i :=
-  parkingSeqOutcome_constOne_aux x i.1 i.2
+  parkingSeqOutcome_constOne_aux x i.val i.isLt
 
 /-- For unit car lengths `y = fun _ ↦ 1`, `x` is a parking sequence if and only if
 `castUnitPref x` is a classical parking function. -/
@@ -1013,7 +1019,7 @@ theorem parkingSeqOrderPerm_constOne_symm {n : ℕ} {x : Fin n → Fin (∑ _ : 
     simp [hps] at hout
   | some p =>
     rw [hps, Option.map_some, Option.some.injEq] at hout
-    have hpval : p.1 = j.1 := congrArg Fin.val hout
+    have hpval : p.val = j.val := congrArg Fin.val hout
     simp [hpval, Fin.card_Iio]
 
 /-- Positive witness on `Fin 3` with car lengths `y = ![1, 2, 1]`: `(2, 0, 1)` is a parking

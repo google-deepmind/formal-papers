@@ -60,6 +60,12 @@ $\mathcal{A}(Q_n \oplus_g p K_1)$ in $n \ge 3$.
   `SimpleGraph.colorPartitionCount_cycleGraph_three_sum_bot_eq_add_sum_tailTriangleGraph`,
   `SimpleGraph.graphicalBell_cycleGraph_three_sum_bot_eq_add_sum_tailTriangleGraph`,
   `SimpleGraph.graphicalTwoBell_cycleGraph_three_sum_bot_eq_add_sum_tailTriangleGraph`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -145,9 +151,9 @@ when `3 ≤ m`. -/
 def Iso.tailTriangleGraphInduceComplLast {m : ℕ} (hm : 3 ≤ m) :
     (tailTriangleGraph (m + 1)).induce ({Fin.last m}ᶜ : Set (Fin (m + 1))) ≃g
       tailTriangleGraph m where
-  toFun x := ⟨x.1.val, by
-    have hxlt : x.1.val < m + 1 := x.1.isLt
-    have hxne : x.1.val ≠ m := fun h ↦ x.2 (Fin.ext (h.trans (Fin.val_last m).symm))
+  toFun x := ⟨x.val.val, by
+    have hxlt : x.val.val < m + 1 := x.val.isLt
+    have hxne : x.val.val ≠ m := fun h ↦ x.property (Fin.ext (h.trans (Fin.val_last m).symm))
     omega⟩
   invFun y := ⟨y.castSucc, (Fin.castSucc_lt_last y).ne⟩
   left_inv _ := Subtype.ext (Fin.ext rfl)
@@ -161,11 +167,11 @@ def Iso.tailTriangleGraphInduceComplLast {m : ℕ} (hm : 3 ≤ m) :
 @[simp]
 theorem Iso.tailTriangleGraphInduceComplLast_apply_val {m : ℕ} (hm : 3 ≤ m)
     (x : ({Fin.last m}ᶜ : Set (Fin (m + 1)))) :
-    (Iso.tailTriangleGraphInduceComplLast hm x).val = x.1.val := rfl
+    (Iso.tailTriangleGraphInduceComplLast hm x).val = x.val.val := rfl
 
 @[simp]
 theorem Iso.tailTriangleGraphInduceComplLast_symm_apply_coe {m : ℕ} (hm : 3 ≤ m) (y : Fin m) :
-    ((Iso.tailTriangleGraphInduceComplLast hm).symm y).1 = y.castSucc := rfl
+    ((Iso.tailTriangleGraphInduceComplLast hm).symm y).val = y.castSucc := rfl
 
 end TailTriangleDef
 
@@ -469,11 +475,11 @@ theorem graphicalTwoBell_tailTriangleGraph_sum_bot [Finite W] {n x : ℕ}
 def Iso.mergeVerticesPathGraphZeroTwo {n : ℕ} (hn : 3 ≤ n) :
     (pathGraph n).mergeVertices ⟨0, by omega⟩ ⟨2, by omega⟩ ≃g pathGraph (n - 1) where
   toFun x :=
-    if x.1.val = 0 then ⟨1, by omega⟩
-    else if x.1.val = 1 then ⟨0, by omega⟩
-    else ⟨x.1.val - 1, by
-      have hxlt : x.1.val < n := x.1.isLt
-      have hx2 : x.1.val ≠ 2 := fun h ↦ x.2 (Fin.ext h)
+    if x.val.val = 0 then ⟨1, by omega⟩
+    else if x.val.val = 1 then ⟨0, by omega⟩
+    else ⟨x.val.val - 1, by
+      have hxlt : x.val.val < n := x.val.isLt
+      have hx2 : x.val.val ≠ 2 := fun h ↦ x.property (Fin.ext h)
       omega⟩
   invFun i :=
     if h0 : i.val = 0 then ⟨⟨1, by omega⟩, by simp [Fin.ext_iff]⟩
@@ -892,7 +898,7 @@ private def isoSumInduceComplLeft (G : SimpleGraph V) (H : SimpleGraph W) (v₀ 
     | ⟨Sum.inl x, hx⟩ => Sum.inl ⟨x, fun h ↦ hx (congrArg Sum.inl h)⟩
     | ⟨Sum.inr y, _⟩ => Sum.inr y
   invFun := fun
-    | Sum.inl x => ⟨Sum.inl x.1, fun h ↦ x.2 (Sum.inl.inj h)⟩
+    | Sum.inl x => ⟨Sum.inl x.val, fun h ↦ x.property (Sum.inl.inj h)⟩
     | Sum.inr y => ⟨Sum.inr y, Sum.inr_ne_inl⟩
   left_inv := by
     rintro ⟨x | y, h⟩ <;> rfl

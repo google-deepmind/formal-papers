@@ -14,7 +14,9 @@ import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Beta.Uniform
 import TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate
 
@@ -47,6 +49,11 @@ density `rayleighWalkIntegralDensity n r` for all `n : ℕ` and `r : ℝ`.
   evenness of `rayleighWalkIntegralDensity`, pointwise equality
   `rayleighWalkDensity n r = rayleighWalkIntegralDensity n r` for all `n : ℕ` and `r : ℝ`, and
   resulting Lebesgue `withDensity` representation in terms of `rayleighWalkIntegralDensity`.
+
+## References
+
+* Jason Cantarella, Tetsuo Deguchi, Clayton Shonkwiler, Erica Uehara, *Random graph embeddings
+  with general edge potentials*, arXiv:2205.09049 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +154,7 @@ private lemma charFun_map_val_uniformSphereMeasure (t : EuclideanSpace ℝ (Fin 
         t =
       (Real.sinc ‖t‖ : ℂ) := by
   rw [MeasureTheory.charFun_apply,
-    integral_map continuous_subtype_val.aemeasurable (by fun_prop),
+    integral_map continuous_subtypeVal.aemeasurable (by fun_prop),
     integral_exp_inner_uniformSphereMeasure_three]
 
 /-- Characteristic function of the `n`-step uniform unit-sphere random walk on `ℝ³`: for all
@@ -159,7 +166,7 @@ theorem charFun_uniformSphereSumMeasure (n : ℕ) (t : EuclideanSpace ℝ (Fin 3
     (TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 3))).map Subtype.val
   have : Nontrivial (EuclideanSpace ℝ (Fin 3)) := inferInstance
   have : IsProbabilityMeasure ν :=
-    (Measure.isProbabilityMeasure_map_iff continuous_subtype_val.aemeasurable).mpr inferInstance
+    (Measure.isProbabilityMeasure_map_iff continuous_subtypeVal.aemeasurable).mpr inferInstance
   have hsum : uniformSphereSumMeasure n =
       (Measure.pi fun _ : Fin n ↦ ν).map (fun p : Fin n → EuclideanSpace ℝ (Fin 3) ↦ ∑ i, p i) := by
     rw [uniformSphereSumMeasure_def]
@@ -167,7 +174,7 @@ theorem charFun_uniformSphereSumMeasure (n : ℕ) (t : EuclideanSpace ℝ (Fin 3
         (Measure.pi fun _ : Fin n ↦
           TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 3))).map
           (fun x (i : Fin n) ↦ (x i : EuclideanSpace ℝ (Fin 3))) := by
-      simpa [ν] using (Measure.pi_map_pi (fun _ : Fin n ↦ continuous_subtype_val.aemeasurable)).symm
+      simpa [ν] using (Measure.pi_map_pi (fun _ : Fin n ↦ continuous_subtypeVal.aemeasurable)).symm
     rw [hpi, Measure.map_map (by fun_prop) (by fun_prop)]
     rfl
   rw [hsum, ProbabilityTheory.charFun_map_sum_pi_eq_prod]
@@ -194,7 +201,7 @@ private lemma integral_rayleighWalkDensity_sub_ne_zero {n : ℕ} (hn : 3 ≤ n)
       ‖y - (x : EuclideanSpace ℝ (Fin 3))‖ =
         Real.sqrt (r ^ 2 + 1 - 2 * r * ⟪e, (x : EuclideanSpace ℝ (Fin 3))⟫_ℝ) := by
     intro x
-    have hx : ‖(x : EuclideanSpace ℝ (Fin 3))‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+    have hx : ‖(x : EuclideanSpace ℝ (Fin 3))‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
     have hsq : ‖y - (x : EuclideanSpace ℝ (Fin 3))‖ ^ 2 =
         r ^ 2 + 1 - 2 * r * ⟪e, (x : EuclideanSpace ℝ (Fin 3))⟫_ℝ := by
       rw [norm_sub_sq_real, show ‖y‖ = r from rfl, hx, hye, inner_smul_left]
@@ -336,7 +343,7 @@ private lemma charFun_withDensity_radial {ρ : ℝ → ℝ} {R : ℝ} (hR : 0 �
         ∫⁻ r in Set.Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2) * ENNReal.ofReal (ρ ‖r • (u : E)‖) =
           ∫⁻ r in Set.Ioc (0 : ℝ) R, ENNReal.ofReal (r ^ 2 * ρ r) := by
       intro u
-      have hu : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+      have hu : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
       have hcongr :
           ∫⁻ r in Set.Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2) * ENNReal.ofReal (ρ ‖r • (u : E)‖) =
             ∫⁻ r in Set.Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2 * ρ r) := by
@@ -362,12 +369,12 @@ private lemma charFun_withDensity_radial {ρ : ℝ → ℝ} {R : ℝ} (hR : 0 �
     ⟨by rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]; exact hlint⟩
   refine ⟨hfin, fun t ↦ ?_⟩
   rw [MeasureTheory.charFun_apply,
-    TauCeti.Probability.integral_withDensity_ofReal (ρ := fun y : E ↦ ρ ‖y‖)
+    TauCeti.MeasureTheory.integral_withDensity_ofReal (ρ := fun y : E ↦ ρ ‖y‖)
       (hρ_meas.comp measurable_norm).aemeasurable
       (Eventually.of_forall fun y ↦ hρ_nonneg ‖y‖ (norm_nonneg y))]
   have hf_int : Integrable (fun y : E ↦ ρ ‖y‖ • Complex.exp (⟪y, t⟫_ℝ * Complex.I)) volume := by
     have hρ_vol : Integrable (fun y : E ↦ ρ ‖y‖) volume :=
-      TauCeti.Probability.integrable_of_eq_withDensity rfl
+      TauCeti.MeasureTheory.integrable_of_eq_withDensity rfl
         (hρ_meas.comp measurable_norm).aemeasurable
         (Eventually.of_forall fun y ↦ hρ_nonneg ‖y‖ (norm_nonneg y))
     refine hρ_vol.mono'
@@ -396,7 +403,7 @@ private lemma charFun_withDensity_radial {ρ : ℝ → ℝ} {R : ℝ} (hR : 0 �
           ∂TauCeti.Probability.uniformSphereMeasure E := by
       rw [← integral_const_mul]
       refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
-      have hu : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+      have hu : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
       have hin : ⟪r • (u : E), t⟫_ℝ = ⟪(u : E), r • t⟫_ℝ := by
         rw [real_inner_smul_left, real_inner_smul_right]
       dsimp only
@@ -777,7 +784,7 @@ theorem uniformSphereSumMeasure_eq_withDensity {n : ℕ} (hn : 3 ≤ n) :
     refine (lintegral_congr htrans).trans ?_
     rw [lintegral_lintegral_swap
       (((continuous_rayleighWalkDensity hm).comp
-        ((continuous_snd.sub (continuous_subtype_val.comp continuous_fst)).norm)).measurable
+        ((continuous_snd.sub (continuous_subtypeVal.comp continuous_fst)).norm)).measurable
         |>.ennreal_ofReal.aemeasurable)]
     refine setLIntegral_congr_fun hA fun y _ ↦ ?_
     have hint : Integrable
@@ -864,7 +871,7 @@ private lemma rayleighWalkDensity_eq_rayleighWalkIntegralDensity_of_four_le {n :
           ENNReal.ofReal (s ^ 2) * φn (s • (u : E)) =
         ∫⁻ s in Set.Ioi (0 : ℝ), ENNReal.ofReal (s ^ 2 * |Real.sinc s| ^ n) := by
       intro u
-      have hu : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+      have hu : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
       refine setLIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
       have hs0 : 0 ≤ s := (mem_Ioi.mp hs).le
       dsimp only [φn]
@@ -915,7 +922,7 @@ private lemma rayleighWalkDensity_eq_rayleighWalkIntegralDensity_of_four_le {n :
       have hu_F : ∀ u : Metric.sphere (0 : E) 1,
           F (ρ • (u : E)) = ((Real.sinc (2 * Real.pi * ρ) ^ n : ℝ) : ℂ) := by
         intro u
-        have hu : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+        have hu : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
         simp only [F, charFun_uniformSphereSumMeasure, norm_smul, Real.norm_eq_abs, hu, mul_one]
         have habs : |-2 * Real.pi| * |ρ| = 2 * Real.pi * ρ := by
           rw [abs_mul, abs_neg, abs_of_pos (by norm_num), abs_of_pos Real.pi_pos,

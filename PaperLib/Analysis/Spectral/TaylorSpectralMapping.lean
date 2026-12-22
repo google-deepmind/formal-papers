@@ -57,6 +57,8 @@ standard Lean axioms:
   Studia Math. **103** (1992), 329–333. DOI: `10.4064/sm-103-3-329-333`.
 * Z. Ceauşescu and F.-H. Vasilescu, *Tensor products and the joint spectrum in Hilbert spaces*,
   Proc. Amer. Math. Soc. **72** (1978), 505–508. DOI: `10.1090/S0002-9939-1978-0509243-8`.
+* Sameer Chavan, Md. Ramiz Reza, Shanola S. Sequeira, *Sum of self-commutators of commuting
+  operators*, arXiv:2609.19287 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,7 +227,7 @@ theorem tuplePolyEval_mul {d : ℕ} {T : Fin d → H →L[ℂ] H}
       (fun j ↦ T j ^ α j) (fun j ↦ T j ^ β j) hcomm
     rw [hprod]
     refine congrArg List.prod (List.map_congr_left fun j _ ↦ ?_)
-    rw [Finsupp.coe_add, Pi.add_apply, pow_add]
+    rw [FunLike.coe_add, Pi.add_apply, pow_add]
   have hleft : ∀ (α : Fin d →₀ ℕ) (a : ℂ) (r : MvPolynomial (Fin d) ℂ),
       tuplePolyEval T (MvPolynomial.monomial α a * r) =
         tuplePolyEval T (MvPolynomial.monomial α a) * tuplePolyEval T r := by
@@ -1087,7 +1089,7 @@ theorem tendsto_opNorm_cpSum_pow_fin_one (T : Fin 1 → H →L[ℂ] H) :
       rw [hpow k, ← ContinuousLinearMap.star_eq_adjoint, ← star_pow,
         CStarRing.norm_star_mul_self, sq]
     have htop : spectralRadius ℂ (T 0) ≠ ⊤ :=
-      ne_top_of_le_ne_top ENNReal.coe_ne_top (spectralRadius_le_nnNorm (T 0))
+      ne_top_of_le_ne_top ENNReal.coe_ne_top (spectralRadius_le_eNorm ℂ (T 0))
     have hgelf : Tendsto (fun k : ℕ ↦ ‖T 0 ^ k‖ ^ (1 / (k : ℝ))) atTop
         (𝓝 (spectralRadius ℂ (T 0)).toReal) := by
       have ht := (ENNReal.continuousAt_toReal htop).tendsto.comp

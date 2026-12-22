@@ -25,6 +25,11 @@ boundary functional.
 * **1D logarithmic cosine IBP & decay**: `Real.integral_cos_div_log`,
   `Real.integrableOn_sin_div_mul_log_sq`, `Real.abs_integral_sin_div_mul_log_sq_le`,
   `Real.exists_abs_integral_cos_div_log_le`.
+
+## References
+
+* David Lee, *Fundamental Solutions of the Logarithmic Laplacian: An Approach via the Division
+  Problem*, arXiv:2506.20121 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -29,6 +29,11 @@ of the Beckner–Ornstein–Uhlenbeck noise operator on $(\iota \to \mathrm{Bool
   `BooleanFunction.noiseOp_one_sub_two_mul_eq_sum_boolXor`,
   `BooleanFunction.noiseOp_one_sub_two_mul_eq_cubeConv`: Hamming-distance formula for $K_\rho(x,y)$
   and equivalence between $T_{1-2q}$ and convolution with the independent bit-flip kernel $B_q$.
+
+## References
+
+* Gil Kalai, Yosef Rinott, Tomer Shoham, *Random Circuit Sampling: Fourier Expansion and
+  Statistics*, arXiv:2404.00935 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

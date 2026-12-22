@@ -15,6 +15,11 @@ chart `cHouseChart ∘ (hermSplitEquiv m).symm` constructed in `ComplexHousehold
 
 * `ProbabilityTheory.hasFDerivAt_cHouseChart_det`: Fréchet differentiability and exact real
   Jacobian determinant of `cHouseChart ∘ (hermSplitEquiv m).symm`.
+
+## References
+
+* Anna Yesypenko, *Quasi-Optimal Randomized Recovery of $\mathcal{H}^2$ Matrices*,
+  arXiv:2610.04574 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -360,7 +365,7 @@ theorem hasFDerivAt_cHouseChart_det {m : ℕ}
   set Q := cHouseRefl y
   have hQ2 : Q * Q = 1 := cHouseRefl_mul_self y
   have hQh : Qᴴ = Q := cHouseRefl_conjTranspose y
-  set M : CMat (m + 1) := (diagBlockHerm lam B).1
+  set M : CMat (m + 1) := (diagBlockHerm lam B).val
   have hM_herm : Mᴴ = M := (isHermitian_coe_herm (diagBlockHerm lam B)).eq
   let comm : (Fin m → ℂ) →ₗ[ℝ] Herm (m + 1) :=
     { toFun := fun h ↦ ⟨Q * dQ h * M - M * (Q * dQ h), by
@@ -394,7 +399,7 @@ theorem hasFDerivAt_cHouseChart_det {m : ℕ}
         (ContinuousLinearMap.ext fun A ↦ by simp [D])
     open scoped Matrix.Norms.Elementwise in
     have hQMQ : HasFDerivAt (fun q : ℝ × (Fin m → ℂ) × Herm m ↦
-        cHouseRefl q.2.1 * (diagBlockHerm q.1 q.2.2).1 * cHouseRefl q.2.1)
+        cHouseRefl q.2.1 * (diagBlockHerm q.1 q.2.2).val * cHouseRefl q.2.1)
         ((Herm (m + 1)).subtypeL.comp
           ((hermitianCongruenceLinearMap Q).comp Tlin).toContinuousLinearMap)
         (lam, y, B) := by
@@ -422,15 +427,15 @@ theorem hasFDerivAt_cHouseChart_det {m : ℕ}
         ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', Submodule.subtypeL_apply,
         LinearMap.comp_apply, LinearMap.add_apply, LinearMap.coe_fst, LinearMap.coe_snd,
         coe_hermitianCongruenceLinearMap_apply, Submodule.coe_add]
-      change (dQ v.2.1 * M + Q * (diagBlockHerm v.1 v.2.2).1) * Q + Q * M * dQ v.2.1 =
-        Q * ((diagBlockHerm v.1 v.2.2).1 + (Q * dQ v.2.1 * M - M * (Q * dQ v.2.1))) * Qᴴ
+      change (dQ v.2.1 * M + Q * (diagBlockHerm v.1 v.2.2).val) * Q + Q * M * dQ v.2.1 =
+        Q * ((diagBlockHerm v.1 v.2.2).val + (Q * dQ v.2.1 * M - M * (Q * dQ v.2.1))) * Qᴴ
       rw [hQh, Matrix.mul_add, Matrix.add_mul, Matrix.add_mul, hterm]; abel
     let projH : CMat (m + 1) →L[ℝ] Herm (m + 1) := selfAdjointPartL ℝ (CMat (m + 1))
     have hprojH : ∀ X : Herm (m + 1), projH (X : CMat (m + 1)) = X := fun X ↦
-      Subtype.ext (IsSelfAdjoint.coe_selfAdjointPart_apply ℝ X.2)
+      Subtype.ext (IsSelfAdjoint.coe_selfAdjointPart_apply ℝ X.property)
     have hback := projH.hasFDerivAt.comp (lam, y, B) hQMQ
     rw [show (⇑projH ∘ fun q : ℝ × (Fin m → ℂ) × Herm m ↦ cHouseRefl q.2.1 *
-        (diagBlockHerm q.1 q.2.2).1 * cHouseRefl q.2.1) = cHouseChart from funext fun q ↦
+        (diagBlockHerm q.1 q.2.2).val * cHouseRefl q.2.1) = cHouseChart from funext fun q ↦
       by simp only [Function.comp_apply, ← coe_cHouseChart q, hprojH]] at hback
     exact hback.congr_fderiv (ContinuousLinearMap.ext fun _ ↦ hprojH _)
   have hD_det : |D.det| = (((B : CMat m) - (lam : ℂ) • 1).det.re) ^ 2 *
@@ -458,7 +463,7 @@ theorem hasFDerivAt_cHouseChart_det {m : ℕ}
           Fin.sum_univ_succ, M, coe_diagBlockHerm_zero_zero, coe_diagBlockHerm_zero_succ,
           coe_diagBlockHerm_succ_zero, mul_zero, zero_mul, Finset.sum_const_zero, add_zero]
         ring
-      simp only [F, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         ContinuousLinearEquiv.coe_toLinearEquiv, hermSplitEquiv_symm_fst, Tlin, diagLin,
         LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_fst,
         LinearMap.coe_snd, Submodule.coe_add, Matrix.add_apply, coe_diagBlockHerm_zero_zero,
@@ -531,7 +536,7 @@ theorem hasFDerivAt_cHouseChart_det {m : ℕ}
       linarith
     let D0 : Module.End ℝ (ℝ × (Fin m → ℂ) × Herm m) :=
       LinearMap.prodMap LinearMap.id
-        (LinearMap.prodMap ((Matrix.toLin' A0).restrictScalars ℝ) LinearMap.id)
+        (LinearMap.prodMap (A0.mulVecLin.restrictScalars ℝ) LinearMap.id)
     let U : Module.End ℝ (ℝ × (Fin m → ℂ) × Herm m) :=
       { toFun := fun v ↦ (v.1, v.2.1, v.2.2 + W (A0⁻¹ *ᵥ v.2.1))
         map_add' := fun _ _ ↦ Prod.ext rfl (Prod.ext rfl (by
@@ -565,19 +570,19 @@ theorem hasFDerivAt_cHouseChart_det {m : ℕ}
           (Matrix.of fun i2 j1 ↦ M_U (Sum.inr i2) (Sum.inl j1)) (1 : Matrix _ _ ℝ) := by
         ext i j; rcases i with i1 | i2 <;> rcases j with j1 | j2
         · simp [M_U, LinearMap.toMatrix_apply, b, eProd, U, Finsupp.single_apply,
-            Matrix.one_apply, eq_comm]
+            Matrix.one_apply]
         · simp only [M_U, LinearMap.toMatrix_apply, b, Module.Basis.prod_apply,
-            Module.Basis.prod_repr_inl, LinearMap.comp_apply, LinearEquiv.coe_coe, eProd, U,
+            Module.Basis.prod_repr_inl, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, eProd, U,
             Matrix.fromBlocks_apply₁₂, Matrix.zero_apply]
           change ((Module.Free.chooseBasis ℝ E1).repr 0) i1 = 0; simp
         · simp [Matrix.fromBlocks_apply₂₁]
         · simp [M_U, LinearMap.toMatrix_apply, b, eProd, U, Finsupp.single_apply,
-            Matrix.one_apply, eq_comm]
+            Matrix.one_apply]
       rw [hblock, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, Matrix.det_one, mul_one]
     change |LinearMap.det F| = _
     rw [hF_eq, LinearMap.det_comp, hU_det, one_mul, LinearMap.det_prodMap, LinearMap.det_id,
       one_mul, LinearMap.det_prodMap, LinearMap.det_id, mul_one,
-      LinearMap.det_restrictScalars_eq_normSq, LinearMap.det_toLin', abs_of_nonneg
+      LinearMap.det_restrictScalars_eq_normSq, Matrix.det_mulVecLin, abs_of_nonneg
       (Complex.normSq_nonneg _), hA0_det]
   exact ⟨D, hD_fderiv, hD_det⟩
 

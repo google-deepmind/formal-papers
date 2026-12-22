@@ -48,6 +48,11 @@ exponential-of-polynomial factorization, and record positive and negative order 
   zero-free factorization `f z = Complex.exp (Q.eval z)` with `Q.natDegree ≤ q`.
 * `Complex.isExpPolyOfOrderLe_cexp_pow`, `Complex.not_isExpPolyOfOrderLe_cexp_pow`,
   `Complex.not_isExpPoly_cexp_comp_cexp`: positive and negative growth witnesses.
+
+## References
+
+* Janne Heittokangas, Katsuya Ishizaki, Kazuya Tohge, Zhi-Tao Wen, *Dual exponential polynomials
+  and a problem of Ozawa*, arXiv:2101.12473 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -132,10 +137,10 @@ theorem isExpPolyOfOrderLe_iff_exists_finset {q : ℕ} {f : ℂ → ℂ} :
       rw [(Finset.mem_filter.mp hi).2]
   · rintro ⟨s, P, hdeg, heq⟩
     let e := s.equivFin
-    refine ⟨s.card, fun i ↦ P (e.symm i).1, fun i ↦ (e.symm i).1,
-      fun i ↦ hdeg _ (e.symm i).2, fun z ↦ ?_⟩
+    refine ⟨s.card, fun i ↦ P (e.symm i).val, fun i ↦ (e.symm i).val,
+      fun i ↦ hdeg _ (e.symm i).property, fun z ↦ ?_⟩
     rw [heq z, ← Finset.sum_coe_sort s (fun Q ↦ (P Q).eval z * Complex.exp (Q.eval z))]
-    exact (Equiv.sum_comp e.symm (fun Q : s ↦ (P Q.1).eval z * Complex.exp (Q.1.eval z))).symm
+    exact (Equiv.sum_comp e.symm (fun Q : s ↦ (P Q.val).eval z * Complex.exp (Q.val.eval z))).symm
 
 /-! ### Analyticity and Algebraic/Differential Closure -/
 

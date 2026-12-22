@@ -12,7 +12,11 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 import PaperLib.Analysis.SobolevSymmetrization.RadialPLaplacian
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-import TauCeti.Analysis.Calculus.GraphFlattening
+import TauCeti.Analysis.Calculus.GraphFlattening.Basic
+import TauCeti.Analysis.Calculus.GraphFlattening.Direction
+import TauCeti.Analysis.Calculus.GraphFlattening.Extension
+import TauCeti.Analysis.Calculus.GraphFlattening.Mollification
+import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -46,6 +50,11 @@ carriers following Pólya–Weinstein (1950) and Buonocore (1989).
   `mcTorsionalRigidity_concentricAnnulus`, `mcTorsionalRigidity_concentricAnnulus_volume`,
   `mcTorsionalRigidity_planarAnnulus`, `isMultiplyConnectedDomain_concentricAnnulus`,
   `mcTorsionalRigidity_planarAnnulus_one_two`.
+
+## References
+
+* Vincenzo Amato, Luca Barbato, *On the stability of the annulus for the torsion of multiply
+  connected domains*, arXiv:2506.07592 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -598,7 +607,7 @@ private theorem existsUnique_submodule_of_isCoercive {H : Type*} [NormedAddCommG
   obtain ⟨u, hu, huniq⟩ := hBV.existsUnique_forall_eq (ℓ.comp V.subtypeL)
   refine ⟨(u : H), ⟨u.property, fun v hv ↦ ?_⟩, fun w ⟨hwV, hw⟩ ↦ ?_⟩
   · simpa [BV] using hu ⟨v, hv⟩
-  · exact congrArg Subtype.val (huniq ⟨w, hwV⟩ fun v ↦ by simpa [BV] using hw v.1 v.2)
+  · exact congrArg Subtype.val (huniq ⟨w, hwV⟩ fun v ↦ by simpa [BV] using hw v.val v.property)
 
 section LaxMilgram
 
@@ -870,7 +879,7 @@ theorem weightedEnergy_def (a : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (F
     weightedEnergy a (0 : W1p0 volume G 2) = 0 := by
   rw [weightedEnergy_def]; refine integral_eq_zero_of_ae ?_
   have hg : W1p.gradient ((0 : W1p0 volume G 2) : W1p volume G 2) = 0 := by
-    rw [Submodule.coe_zero, ← W1p.gradientL_apply, map_zero]
+    rw [Submodule.coe_zero, map_zero]
   rw [hg]
   filter_upwards [Lp.coeFn_zero (EuclideanSpace ℝ (Fin d)) 2
     (volume.restrict (G : Set (EuclideanSpace ℝ (Fin d))))] with x hx
@@ -893,8 +902,8 @@ private theorem toQuadraticForm'_smul (M : Matrix (Fin d) (Fin d) ℝ) (c : ℝ)
   have hg : ∀ᵐ x ∂volume.restrict (G : Set (EuclideanSpace ℝ (Fin d))),
       W1p.gradient ((c • u : W1p0 volume G 2) : W1p volume G 2) x =
         c • W1p.gradient (u : W1p volume G 2) x := by
-    rw [SetLike.val_smul, ← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
-    exact (Lp.coeFn_smul c _).mono fun _ hx ↦ hx
+    rw [SetLike.val_smul]
+    exact W1p.gradient_smul_ae c (u : W1p volume G 2)
   refine integral_congr_ae ?_
   filter_upwards [hg] with x hx
   rw [hx, WithLp.ofLp_smul, toQuadraticForm'_smul]

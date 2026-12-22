@@ -55,6 +55,11 @@ on the socle `TauCeti.socle A A` of a Jacobson-semisimple unital complex Banach 
   `BanachAlgebra.eq_zero_of_mem_socle_of_forall_socleTrace_mul_eq_zero`,
   `BanachAlgebra.eq_zero_of_isEssential_socle_of_forall_socleTrace_mul_eq_zero`.
 * `BanachAlgebra.socleTrace_complex`, `BanachAlgebra.socleTrace_matrix_fin_two`.
+
+## References
+
+* Francois Schulz, *Banach algebra mappings preserving the invertibility of linear pencils*,
+  arXiv:2402.03950 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,9 +119,9 @@ private lemma finRankTrace_comp_comm (S T : V →ₗ[ℂ] V)
   let W := LinearMap.range T
   let R := LinearMap.range (S ∘ₗ T)
   let f : W →ₗ[ℂ] R :=
-    { toFun := fun w ↦ ⟨S w.1, by obtain ⟨x, hx⟩ := w.2; exact ⟨x, by simp [hx]⟩⟩
-      map_add' := fun u v ↦ Subtype.ext (map_add S u.1 v.1)
-      map_smul' := fun c u ↦ Subtype.ext (map_smul S c u.1) }
+    { toFun := fun w ↦ ⟨S w.val, by obtain ⟨x, hx⟩ := w.property; exact ⟨x, by simp [hx]⟩⟩
+      map_add' := fun u v ↦ Subtype.ext (map_add S u.val v.val)
+      map_smul' := fun c u ↦ Subtype.ext (map_smul S c u.val) }
   have _ : FiniteDimensional ℂ R := FiniteDimensional.of_surjective f fun ⟨_, ⟨x, hx⟩⟩ ↦
     ⟨⟨T x, LinearMap.mem_range_self T x⟩, Subtype.ext hx⟩
   let g : R →ₗ[ℂ] W := (T.codRestrict W (LinearMap.mem_range_self T)).comp R.subtype
@@ -159,65 +164,68 @@ private lemma exists_mul_mul_ne_zero_of_jacobson_eq_bot (hJ : Ring.jacobson A = 
 /-- In a Jacobson-semisimple unital `ℂ`-algebra `A`, the relation `∃ z : A, p * z * q ≠ 0` on
 minimal idempotents is an equivalence relation. -/
 theorem equivalence_minimalIdempotent_mul_ne_zero (hJ : Ring.jacobson A = ⊥) :
-    Equivalence (fun p q : {p : A // IsMinimalIdempotent p} ↦ ∃ z : A, p.1 * z * q.1 ≠ 0) where
-  refl p := ⟨p.1, by rw [p.2.1, p.2.1]; exact p.2.2.1⟩
+    Equivalence (fun p q : {p : A // IsMinimalIdempotent p} ↦
+      ∃ z : A, p.val * z * q.val ≠ 0) where
+  refl p := ⟨p.val, by rw [p.property.1, p.property.1]; exact p.property.2.1⟩
   symm {p q} := fun ⟨z, hz⟩ ↦ by
     obtain ⟨w, hw⟩ := exists_mul_mul_ne_zero_of_jacobson_eq_bot hJ hz
     exact ⟨w, fun h0 ↦ hw (by
-      calc (p.1 * z * q.1) * w * (p.1 * z * q.1) = (p.1 * z) * (q.1 * w * p.1) * (z * q.1) := by
-            simp only [mul_assoc]
+      calc (p.val * z * q.val) * w * (p.val * z * q.val)
+          = (p.val * z) * (q.val * w * p.val) * (z * q.val) := by simp only [mul_assoc]
         _ = 0 := by rw [h0, mul_zero, zero_mul])⟩
   trans {p q r} := fun ⟨z₁, hz₁⟩ ⟨z₂, hz₂⟩ ↦ by
     obtain ⟨w, hw⟩ := exists_mul_mul_ne_zero_of_jacobson_eq_bot hJ hz₁
-    have hq_ne : q.1 * (w * p.1 * z₁) * q.1 ≠ 0 := fun h0 ↦ hw (by
-      calc (p.1 * z₁ * q.1) * w * (p.1 * z₁ * q.1) = p.1 * z₁ * (q.1 * (w * p.1 * z₁) * q.1) := by
-            simp only [mul_assoc]
+    have hq_ne : q.val * (w * p.val * z₁) * q.val ≠ 0 := fun h0 ↦ hw (by
+      calc (p.val * z₁ * q.val) * w * (p.val * z₁ * q.val)
+          = p.val * z₁ * (q.val * (w * p.val * z₁) * q.val) := by simp only [mul_assoc]
         _ = 0 := by rw [h0, mul_zero])
-    obtain ⟨c, hc⟩ := q.2.2.2 (w * p.1 * z₁)
+    obtain ⟨c, hc⟩ := q.property.2.2 (w * p.val * z₁)
     have hc0 : c ≠ 0 := fun h ↦ hq_ne (by rw [hc, h, zero_smul])
-    refine ⟨z₁ * q.1 * z₂, fun h0 ↦ hz₂ ?_⟩
-    have hmul : q.1 * w * (p.1 * (z₁ * q.1 * z₂) * r.1) = c • (q.1 * z₂ * r.1) := by
-      calc q.1 * w * (p.1 * (z₁ * q.1 * z₂) * r.1)
-          = (q.1 * w * p.1 * z₁) * (q.1 * q.1) * (z₂ * r.1) := by rw [q.2.1]; simp only [mul_assoc]
-        _ = (q.1 * (w * p.1 * z₁) * q.1) * (q.1 * z₂ * r.1) := by simp only [mul_assoc]
-        _ = c • (q.1 * z₂ * r.1) := by rw [hc, smul_mul_assoc, ← mul_assoc, ← mul_assoc, q.2.1]
+    refine ⟨z₁ * q.val * z₂, fun h0 ↦ hz₂ ?_⟩
+    have hmul : q.val * w * (p.val * (z₁ * q.val * z₂) * r.val) = c • (q.val * z₂ * r.val) := by
+      calc q.val * w * (p.val * (z₁ * q.val * z₂) * r.val)
+          = (q.val * w * p.val * z₁) * (q.val * q.val) * (z₂ * r.val) := by
+              rw [q.property.1]; simp only [mul_assoc]
+        _ = (q.val * (w * p.val * z₁) * q.val) * (q.val * z₂ * r.val) := by simp only [mul_assoc]
+        _ = c • (q.val * z₂ * r.val) := by
+              rw [hc, smul_mul_assoc, ← mul_assoc, ← mul_assoc, q.property.1]
     rw [h0, mul_zero] at hmul
     exact (smul_eq_zero.mp hmul.symm).resolve_left hc0
 
 private def minIdemSetoid (hJ : Ring.jacobson A = ⊥) :
     Setoid {p : A // IsMinimalIdempotent p} :=
-  ⟨fun p q ↦ ∃ z : A, p.1 * z * q.1 ≠ 0, equivalence_minimalIdempotent_mul_ne_zero hJ⟩
+  ⟨fun p q ↦ ∃ z : A, p.val * z * q.val ≠ 0, equivalence_minimalIdempotent_mul_ne_zero hJ⟩
 
 private abbrev MinIdemClass (hJ : Ring.jacobson A = ⊥) := Quotient (minIdemSetoid hJ)
 
 private noncomputable def classSpace (hJ : Ring.jacobson A = ⊥) (c : MinIdemClass hJ) :
     Submodule ℂ A :=
-  (Ideal.span {(@Quotient.out _ (minIdemSetoid hJ) c).1} : Ideal A).restrictScalars ℂ
+  (Ideal.span {(@Quotient.out _ (minIdemSetoid hJ) c).val} : Ideal A).restrictScalars ℂ
 
 private noncomputable def leftMulOnClass (hJ : Ring.jacobson A = ⊥) (c : MinIdemClass hJ) :
     A →ₐ[ℂ] Module.End ℂ (classSpace hJ c) where
   toFun a :=
-    { toFun := fun x ↦ ⟨a * x.1, Ideal.mul_mem_left _ a x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (mul_add a x.1 y.1)
-      map_smul' := fun α x ↦ Subtype.ext (mul_smul_comm α a x.1) }
-  map_one' := by ext x; exact one_mul x.1
-  map_mul' a b := by ext x; exact mul_assoc a b x.1
-  map_zero' := by ext x; exact zero_mul x.1
-  map_add' a b := by ext x; exact add_mul a b x.1
-  commutes' α := by ext x; exact (Algebra.smul_def α x.1).symm
+    { toFun := fun x ↦ ⟨a * x.val, Ideal.mul_mem_left _ a x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (mul_add a x.val y.val)
+      map_smul' := fun α x ↦ Subtype.ext (mul_smul_comm α a x.val) }
+  map_one' := by ext x; exact one_mul x.val
+  map_mul' a b := by ext x; exact mul_assoc a b x.val
+  map_zero' := by ext x; exact zero_mul x.val
+  map_add' a b := by ext x; exact add_mul a b x.val
+  commutes' α := by ext x; exact (Algebra.smul_def α x.val).symm
 
 private lemma leftMulOnClass_eq_zero_of_ne (hJ : Ring.jacobson A = ⊥) {q a : A}
     (hq : IsMinimalIdempotent q) (hap : a * q = a) {c : MinIdemClass hJ}
     (hc : c ≠ @Quotient.mk _ (minIdemSetoid hJ) ⟨q, hq⟩) : leftMulOnClass hJ c a = 0 := by
-  have hrel : ∀ z : A, q * z * (@Quotient.out _ (minIdemSetoid hJ) c).1 = 0 := fun z ↦ by
+  have hrel : ∀ z : A, q * z * (@Quotient.out _ (minIdemSetoid hJ) c).val = 0 := fun z ↦ by
     by_contra hz; apply hc
     rw [← @Quotient.out_eq _ (minIdemSetoid hJ) c]
     exact (@Quotient.sound _ (minIdemSetoid hJ) _ _ ⟨z, hz⟩).symm
   ext ⟨x, hx⟩; obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp hx
-  change a * (r * (@Quotient.out _ (minIdemSetoid hJ) c).1) = 0
-  calc a * (r * (@Quotient.out _ (minIdemSetoid hJ) c).1)
-      = (a * q) * (r * (@Quotient.out _ (minIdemSetoid hJ) c).1) := by rw [hap]
-    _ = a * (q * r * (@Quotient.out _ (minIdemSetoid hJ) c).1) := by simp only [mul_assoc]
+  change a * (r * (@Quotient.out _ (minIdemSetoid hJ) c).val) = 0
+  calc a * (r * (@Quotient.out _ (minIdemSetoid hJ) c).val)
+      = (a * q) * (r * (@Quotient.out _ (minIdemSetoid hJ) c).val) := by rw [hap]
+    _ = a * (q * r * (@Quotient.out _ (minIdemSetoid hJ) c).val) := by simp only [mul_assoc]
     _ = 0 := by rw [hrel r, mul_zero]
 
 private lemma exists_span_and_finRankTrace_on_class (hJ : Ring.jacobson A = ⊥) {q a : A}
@@ -227,23 +235,23 @@ private lemma exists_span_and_finRankTrace_on_class (hJ : Ring.jacobson A = ⊥)
       finRankTrace (leftMulOnClass hJ c₀ a) = lam := by
   intro c₀
   set pSub := @Quotient.out _ (minIdemSetoid hJ) c₀
-  obtain ⟨z₀, hz₀⟩ : ∃ z : A, q * z * pSub.1 ≠ 0 :=
+  obtain ⟨z₀, hz₀⟩ : ∃ z : A, q * z * pSub.val ≠ 0 :=
     @Quotient.exact _ (minIdemSetoid hJ) ⟨q, hq⟩ pSub
       (@Quotient.out_eq _ (minIdemSetoid hJ) c₀).symm
   obtain ⟨w, hw⟩ := exists_mul_mul_ne_zero_of_jacobson_eq_bot hJ hz₀
-  have hp_ne : pSub.1 * (w * q * z₀) * pSub.1 ≠ 0 := fun h0 ↦ hw (by
-    calc (q * z₀ * pSub.1) * w * (q * z₀ * pSub.1) = q * z₀ * (pSub.1 * (w * q * z₀) * pSub.1) := by
-          simp only [mul_assoc]
+  have hp_ne : pSub.val * (w * q * z₀) * pSub.val ≠ 0 := fun h0 ↦ hw (by
+    calc (q * z₀ * pSub.val) * w * (q * z₀ * pSub.val)
+        = q * z₀ * (pSub.val * (w * q * z₀) * pSub.val) := by simp only [mul_assoc]
       _ = 0 := by rw [h0, mul_zero])
-  obtain ⟨α, hα⟩ := pSub.2.2.2 (w * q * z₀)
+  obtain ⟨α, hα⟩ := pSub.property.2.2 (w * q * z₀)
   have hα0 : α ≠ 0 := fun h ↦ hp_ne (by rw [hα, h, zero_smul])
-  let v₀ := q * z₀ * pSub.1
-  let u := α⁻¹ • (pSub.1 * w * q)
-  have huv₀ : u * v₀ = pSub.1 := by
-    calc u * v₀ = α⁻¹ • (pSub.1 * w * (q * q) * z₀ * pSub.1) := by
+  let v₀ := q * z₀ * pSub.val
+  let u := α⁻¹ • (pSub.val * w * q)
+  have huv₀ : u * v₀ = pSub.val := by
+    calc u * v₀ = α⁻¹ • (pSub.val * w * (q * q) * z₀ * pSub.val) := by
           simp only [u, v₀, smul_mul_assoc, mul_assoc]
-      _ = α⁻¹ • (pSub.1 * (w * q * z₀) * pSub.1) := by rw [hq.1]; simp only [mul_assoc]
-      _ = pSub.1 := by rw [hα, smul_smul, inv_mul_cancel₀ hα0, one_smul]
+      _ = α⁻¹ • (pSub.val * (w * q * z₀) * pSub.val) := by rw [hq.1]; simp only [mul_assoc]
+      _ = pSub.val := by rw [hα, smul_smul, inv_mul_cancel₀ hα0, one_smul]
   have huq : u * q = u := by simp only [u, smul_mul_assoc, mul_assoc, hq.1]
   have hqv₀ : q * v₀ = v₀ := by simp only [v₀, ← mul_assoc, hq.1]
   let w₀ : classSpace hJ c₀ :=
@@ -253,18 +261,18 @@ private lemma exists_span_and_finRankTrace_on_class (hJ : Ring.jacobson A = ⊥)
     obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp hx
     obtain ⟨β, hβ⟩ := hq.2.2 (r * u)
     refine Submodule.mem_span_singleton.mpr ⟨β, Subtype.ext ?_⟩
-    change β • (a * v₀) = a * (r * pSub.1)
+    change β • (a * v₀) = a * (r * pSub.val)
     calc β • (a * v₀) = a * ((q * (r * u) * q) * v₀) := by
           rw [hβ, smul_mul_assoc, hqv₀, mul_smul_comm]
       _ = (a * q) * (r * ((u * q) * v₀)) := by simp only [mul_assoc]
-      _ = a * (r * pSub.1) := by rw [hap, huq, huv₀]
+      _ = a * (r * pSub.val) := by rw [hap, huq, huv₀]
   have _ : FiniteDimensional ℂ (Submodule.span ℂ ({w₀} : Set (classSpace hJ c₀))) :=
     FiniteDimensional.span_of_finite ℂ (Set.finite_singleton w₀)
   refine ⟨FiniteDimensional.of_injective (Submodule.inclusion hrange)
     (Submodule.inclusion_injective hrange), ?_⟩
   by_cases hw₀ : w₀ = 0
   · have hlam0 : lam = 0 := (smul_eq_zero.mp (show lam • v₀ = 0 by
-      calc lam • v₀ = (q * a * q) * z₀ * pSub.1 := by rw [hlam]; simp only [v₀, smul_mul_assoc]
+      calc lam • v₀ = (q * a * q) * z₀ * pSub.val := by rw [hlam]; simp only [v₀, smul_mul_assoc]
         _ = q * (a * v₀) := by simp only [v₀, mul_assoc]
         _ = 0 := by rw [show a * v₀ = 0 from congrArg Subtype.val hw₀, mul_zero])).resolve_right hz₀
     have hL0 : leftMulOnClass hJ c₀ a = 0 := by
@@ -274,8 +282,9 @@ private lemma exists_span_and_finRankTrace_on_class (hJ : Ring.jacobson A = ⊥)
     rw [hL0, finRankTrace_zero, hlam0]
   · have hLw₀ : leftMulOnClass hJ c₀ a w₀ = lam • w₀ := Subtype.ext <| by
       change a * (a * v₀) = lam • (a * v₀)
-      calc a * (a * v₀) = (a * q) * a * (q * z₀ * pSub.1) := by rw [hap]; simp only [v₀, mul_assoc]
-        _ = a * (q * a * q) * z₀ * pSub.1 := by simp only [mul_assoc]
+      calc a * (a * v₀)
+          = (a * q) * a * (q * z₀ * pSub.val) := by rw [hap]; simp only [v₀, mul_assoc]
+        _ = a * (q * a * q) * z₀ * pSub.val := by simp only [mul_assoc]
         _ = lam • (a * v₀) := by rw [hlam]; simp only [v₀, mul_smul_comm, smul_mul_assoc, mul_assoc]
     exact finRankTrace_of_range_le_span_singleton hw₀ hrange hLw₀
 
@@ -338,14 +347,14 @@ of minimal idempotents (related by `p A q ≠ {0}`); otherwise it defaults to `0
 noncomputable def socleTrace (a : A) : ℂ :=
   if hJ : Ring.jacobson A = ⊥ then
     let s : Setoid {p : A // IsMinimalIdempotent p} :=
-      ⟨fun p q ↦ ∃ z : A, p.1 * z * q.1 ≠ 0, equivalence_minimalIdempotent_mul_ne_zero hJ⟩
+      ⟨fun p q ↦ ∃ z : A, p.val * z * q.val ≠ 0, equivalence_minimalIdempotent_mul_ne_zero hJ⟩
     ∑ᶠ c : Quotient s,
       let E : Submodule ℂ A :=
-        (Ideal.span {(@Quotient.out _ s c).1} : Ideal A).restrictScalars ℂ
+        (Ideal.span {(@Quotient.out _ s c).val} : Ideal A).restrictScalars ℂ
       let L : E →ₗ[ℂ] E :=
-        { toFun := fun x ↦ ⟨a * x.1, Ideal.mul_mem_left _ a x.2⟩
-          map_add' := fun x y ↦ Subtype.ext (mul_add a x.1 y.1)
-          map_smul' := fun α x ↦ Subtype.ext (mul_smul_comm α a x.1) }
+        { toFun := fun x ↦ ⟨a * x.val, Ideal.mul_mem_left _ a x.property⟩
+          map_add' := fun x y ↦ Subtype.ext (mul_add a x.val y.val)
+          map_smul' := fun α x ↦ Subtype.ext (mul_smul_comm α a x.val) }
       LinearMap.trace ℂ (LinearMap.range L) (L.restrict fun _ _ ↦ LinearMap.mem_range_self L _)
   else 0
 
@@ -471,9 +480,9 @@ theorem socleTrace_sum (hJ : Ring.jacobson A = ⊥) {ι : Type*} (s : Finset ι)
 /-- The generalized trace bundled as a `ℂ`-linear functional on `TauCeti.socle A A`. -/
 noncomputable def socleTraceLinearMap (hJ : Ring.jacobson A = ⊥) :
     (TauCeti.socle A A).restrictScalars ℂ →ₗ[ℂ] ℂ where
-  toFun x := socleTrace x.1
-  map_add' x y := socleTrace_add hJ x.2 y.2
-  map_smul' c x := socleTrace_smul hJ x.2 c
+  toFun x := socleTrace x.val
+  map_add' x y := socleTrace_add hJ x.property y.property
+  map_smul' c x := socleTrace_smul hJ x.property c
 
 @[simp]
 theorem socleTraceLinearMap_apply (hJ : Ring.jacobson A = ⊥)

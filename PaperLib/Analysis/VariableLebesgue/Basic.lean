@@ -917,8 +917,8 @@ theorem weak_type_one_hardyLittlewoodMaximalENNReal (g : EuclideanSpace ℝ (Fin
   rw [(isOpen_lt_hardyLittlewoodMaximalENNReal g t).measure_eq_iSup_isCompact]
   refine iSup₂_le fun K hKU ↦ iSup_le fun hKcomp ↦ ?_
   have hchoose (x : K) :
-      ∃ Q : AxisCube n, x.1 ∈ Q.toSet ∧ ENNReal.ofReal t < cubeAverageENNReal Q g := by
-    have hx := hKU x.2
+      ∃ Q : AxisCube n, x.val ∈ Q.toSet ∧ ENNReal.ofReal t < cubeAverageENNReal Q g := by
+    have hx := hKU x.property
     rw [Set.mem_ofPred_eq, hardyLittlewoodMaximalENNReal_def] at hx
     obtain ⟨Q, hQ⟩ := lt_iSup_iff.mp hx
     obtain ⟨hxQ, hlt⟩ := lt_iSup_iff.mp hQ
@@ -1121,7 +1121,7 @@ theorem exists_div_memClassB_const {c : ℝ} (hc : 1 < c) :
 
 end ConstantExponentBaseCase
 
-/-! ### endpoint sharpness counterexamples (under standard Lean axioms)-/
+/-! ### endpoint sharpness counterexamples (under standard Lean axioms) -/
 
 section EndpointSharpness
 

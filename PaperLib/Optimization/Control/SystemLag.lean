@@ -400,7 +400,8 @@ private lemma rank_observabilityMatrixUpTo_eq_card_sub_finrank_ker
     (A : _root_.Matrix n n K) (C : _root_.Matrix p n K) (l : ℕ) :
     (observabilityMatrixUpTo A C l).rank +
         Module.finrank K (unobservableSubmoduleUpTo A C l) = Fintype.card n := by
-  rw [← ker_observabilityMatrixUpTo_eq_unobservableSubmoduleUpTo, _root_.Matrix.rank]
+  rw [← ker_observabilityMatrixUpTo_eq_unobservableSubmoduleUpTo,
+    ← _root_.Matrix.finrank_range_mulVecLin]
   simpa [Module.finrank_fintype_fun_eq_card] using
     (observabilityMatrixUpTo A C l).mulVecLin.finrank_range_add_finrank_ker
 
@@ -569,33 +570,6 @@ section RealizationAndMinimality
 
 variable {K n m p : Type*} [Field K] [Fintype n] [DecidableEq n] [Fintype p]
 
-private lemma rank_submatrix_equiv_eq {α β α' β' R : Type*} [Field R] [Fintype β]
-    [Fintype β'] (M : _root_.Matrix α β R) (e₁ : α' ≃ α) (e₂ : β' ≃ β) :
-    (M.submatrix e₁ e₂).rank = M.rank := by
-  let S₁ := LinearMap.ker (M.submatrix e₁ e₂).mulVecLin
-  let S₂ := LinearMap.ker M.mulVecLin
-  have heq : ∀ x : β' → R, x ∈ S₁ ↔ (fun j ↦ x (e₂.symm j)) ∈ S₂ := fun x ↦ by
-    simp only [S₁, S₂, LinearMap.mem_ker, mulVecLin_apply]
-    constructor
-    · intro hx; ext i
-      simpa [_root_.Matrix.mulVec, dotProduct, ← Equiv.sum_comp e₂] using congrFun hx (e₁.symm i)
-    · intro hx; ext i'
-      simpa [_root_.Matrix.mulVec, dotProduct, ← Equiv.sum_comp e₂] using congrFun hx (e₁ i')
-  let e : S₁ ≃ₗ[R] S₂ :=
-    { toFun := fun ⟨x, hx⟩ ↦ ⟨fun j ↦ x (e₂.symm j), (heq x).mp hx⟩
-      invFun := fun ⟨y, hy⟩ ↦ ⟨fun j' ↦ y (e₂ j'), (heq _).mpr (by simpa using hy)⟩
-      left_inv := fun ⟨x, _⟩ ↦ by ext j'; simp
-      right_inv := fun ⟨y, _⟩ ↦ by ext j; simp
-      map_add' := fun _ _ ↦ by ext; rfl
-      map_smul' := fun _ _ ↦ by ext; rfl }
-  have hker : Module.finrank R (LinearMap.ker (M.submatrix e₁ e₂).mulVecLin) =
-      Module.finrank R (LinearMap.ker M.mulVecLin) := e.finrank_eq
-  have h1 := (M.submatrix e₁ e₂).mulVecLin.finrank_range_add_finrank_ker
-  have h2 := M.mulVecLin.finrank_range_add_finrank_ker
-  rw [← _root_.Matrix.rank, Module.finrank_fintype_fun_eq_card, Fintype.card_congr e₂] at h1
-  rw [← _root_.Matrix.rank, Module.finrank_fintype_fun_eq_card] at h2
-  omega
-
 private lemma submatrix_pow_equiv {α β R : Type*} [CommRing R] [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (A : _root_.Matrix α α R) (e : β ≃ α) (k : ℕ) :
     (A.submatrix e e) ^ k = (A ^ k).submatrix e e := by
@@ -661,7 +635,7 @@ theorem exists_observable_realization_same_ltiBehavior [Fintype m]
     rw [observabilityMatrix_apply, submatrix_apply, observabilityMatrix_apply]
     simp [A₀, C₀, submatrix_pow_equiv, submatrix_mul_equiv]
   have hrank0 : observabilityRank A₀ C₀ = r := by
-    rw [observabilityRank_eq_rank, hobs_sub, rank_submatrix_equiv_eq,
+    rw [observabilityRank_eq_rank, hobs_sub, _root_.Matrix.rank_submatrix,
       ← observabilityRank_eq_rank, ← minimalOrder_def]
   obtain ⟨P₂, A_bar, C₂, _, hP₂surj, hP₂A, hC₀⟩ := exists_kalman_observable_projection A₀ C₀
   let P : _root_.Matrix (Fin r) n K := P₂.submatrix (finCongr hrank0.symm) en
@@ -745,8 +719,8 @@ theorem exists_observable_realization_same_ltiBehavior [Fintype m]
   have hrank_eq : ∀ L : ℕ,
       (observabilityMatrixUpTo A_bar' C_bar L).rank = (observabilityMatrixUpTo A C L).rank :=
     fun L ↦ by
-      rw [_root_.Matrix.rank, _root_.Matrix.rank, ← autonomousBehavior_def,
-        ← autonomousBehavior_def, haut L]
+      rw [← _root_.Matrix.finrank_range_mulVecLin, ← _root_.Matrix.finrank_range_mulVecLin,
+        ← autonomousBehavior_def, ← autonomousBehavior_def, haut L]
   have hlag : systemLag A_bar' C_bar = systemLag A C := by
     have h1 := rank_observabilityMatrixUpTo_systemLag A C
     have h2 := rank_observabilityMatrixUpTo_systemLag A_bar' C_bar
@@ -772,10 +746,10 @@ theorem minimalOrder_le_of_autonomousBehavior_eq {n' : Type*} [Fintype n'] [Deci
     (h : autonomousBehavior A' C' (Fintype.card n) = autonomousBehavior A C (Fintype.card n)) :
     minimalOrder A C ≤ Fintype.card n' := by
   have h1 : Module.finrank K (autonomousBehavior A C (Fintype.card n)) = minimalOrder A C := by
-    rw [autonomousBehavior_def, ← _root_.Matrix.rank,
+    rw [autonomousBehavior_def, _root_.Matrix.finrank_range_mulVecLin,
       observabilityMatrixUpTo_card_eq_observabilityMatrix, minimalOrder_eq_rank]
   have h2 : Module.finrank K (autonomousBehavior A' C' (Fintype.card n)) ≤ Fintype.card n' := by
-    rw [autonomousBehavior_def, ← _root_.Matrix.rank]
+    rw [autonomousBehavior_def, _root_.Matrix.finrank_range_mulVecLin]
     exact (observabilityMatrixUpTo A' C' (Fintype.card n)).rank_le_card_width
   rw [h, h1] at h2; exact h2
 

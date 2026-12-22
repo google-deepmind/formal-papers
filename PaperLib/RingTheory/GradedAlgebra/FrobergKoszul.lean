@@ -25,6 +25,8 @@ and provides a concrete witness for `ℚ[x, y] ⧸ (x * y)`
 * R. Fröberg, *Determination of a class of Poincaré series*, Math. Scand. 37 (1975), 29–39.
 * J. Backelin, *Les anneaux locaux à relations monomiales ont des séries de Poincaré–Betti
   rationnelles*, C. R. Acad. Sci. Paris Sér. I Math. 295 (1982), no. 11, 607–610.
+* Hidefumi Ohsugi, *Quadratic Gröbner bases for cut ideals of cycles and ring graphs*,
+  arXiv:2609.11512 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,10 +63,10 @@ private def SBound {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
 private def IsRedVar {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} {i d : ℕ}
     (p : StdDeg m I (d + 1) × BackelinChain m I eσ i) (x : σ) : Prop :=
-  x ∈ p.1.1.support ∧
+  x ∈ p.1.val.support ∧
     match i, p.2 with
     | 0, _ => True
-    | _ + 1, b => IsBackelinChain (m := m) (I := I) eσ (Fin.cons (eσ x) b.1)
+    | _ + 1, b => IsBackelinChain (m := m) (I := I) eσ (Fin.cons (eσ x) b.val)
 
 private def prependChainOfRed {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} {i d : ℕ}
@@ -72,7 +74,7 @@ private def prependChainOfRed {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ
     BackelinChain m I eσ (i + 1) :=
   match i, p, hx with
   | 0, _, _ => ⟨fun _ ↦ eσ x, trivial⟩
-  | _ + 1, (_, b), hx' => ⟨Fin.cons (eσ x) b.1, hx'.2⟩
+  | _ + 1, (_, b), hx' => ⟨Fin.cons (eσ x) b.val, hx'.2⟩
 
 private theorem chainVec_prependChainOfRed {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
     {eσ : σ ≃ Fin (Fintype.card σ)} {i d : ℕ}
@@ -99,27 +101,27 @@ private theorem chainTail_prependChainOfRed {m : MonomialOrder σ} {I : Ideal (M
   | succ _ => rfl
 
 private noncomputable def stdDegSubVar {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
-    {d : ℕ} (u : StdDeg m I (d + 1)) (x : σ) (hx : x ∈ u.1.support) : StdDeg m I d :=
-  ⟨u.1 - Finsupp.single x 1,
-    standardMonomials_anti u.2.1 (fun _ ↦ Nat.sub_le _ _), by
-      have hx_pos : 1 ≤ u.1 x := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hx)
-      have heq : (u.1 - Finsupp.single x 1) + Finsupp.single x 1 = u.1 := by
+    {d : ℕ} (u : StdDeg m I (d + 1)) (x : σ) (hx : x ∈ u.val.support) : StdDeg m I d :=
+  ⟨u.val - Finsupp.single x 1,
+    standardMonomials_anti u.property.1 (fun _ ↦ Nat.sub_le _ _), by
+      have hx_pos : 1 ≤ u.val x := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hx)
+      have heq : (u.val - Finsupp.single x 1) + Finsupp.single x 1 = u.val := by
         ext z; rcases eq_or_ne z x with rfl | hzx
-        · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+        · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
         · simp [hzx]
       have h1 := congrArg (Finsupp.weight (fun _ : σ ↦ (1 : ℕ))) heq
-      have hu2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) u.1 = d + 1 := u.2.2
+      have hu2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) u.val = d + 1 := u.property.2
       have hw1 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) (Finsupp.single x 1) = 1 := by
         simp [Finsupp.weight_apply]
       rw [map_add, hu2, hw1] at h1; exact Nat.add_right_cancel h1⟩
 
 omit [Fintype σ] in
 private theorem stdDegSubVar_add_single {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
-    {d : ℕ} (u : StdDeg m I (d + 1)) (x : σ) (hx : x ∈ u.1.support) :
-    (stdDegSubVar u x hx).1 + Finsupp.single x 1 = u.1 := by
-  have hx_pos : 1 ≤ u.1 x := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hx)
+    {d : ℕ} (u : StdDeg m I (d + 1)) (x : σ) (hx : x ∈ u.val.support) :
+    (stdDegSubVar u x hx).val + Finsupp.single x 1 = u.val := by
+  have hx_pos : 1 ≤ u.val x := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hx)
   ext z; rcases eq_or_ne z x with rfl | hzx
-  · simp only [stdDegSubVar, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+  · simp only [stdDegSubVar, add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
   · simp [stdDegSubVar, hzx]
 
 private noncomputable def stepBodyTop {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ k)}
@@ -160,7 +162,7 @@ private noncomputable def stepS {m : MonomialOrder σ} {G : Set (MvPolynomial σ
         ∀ q ∈ (s 1 (Finsupp.single p 1)).support,
           totExp q ≺[m] M ∨ (totExp q = M ∧ vecRevLexLt (chainVec q.2) (Fin.cons a v))) ∧
       (∀ (p : StdDeg m I 2 × BackelinChain m I eσ i) (x₀ : σ) (hx₀ : IsRedVar p x₀),
-        (∀ z ∈ p.1.1.support, eσ x₀ ≤ eσ z) →
+        (∀ z ∈ p.1.val.support, eσ x₀ ≤ eσ z) →
         ∀ q ∈ (s 1 (Finsupp.single p 1)).support,
           q.2 ≠ prependChainOfRed p x₀ hx₀ →
           pairLt q (stepBodyTop p x₀ hx₀)) } := by
@@ -169,7 +171,7 @@ private noncomputable def stepS {m : MonomialOrder σ} {G : Set (MvPolynomial σ
       (∃ x, IsRedVar p x) →
       { x : σ // IsRedVar p x ∧ ∀ z, IsRedVar p z → eσ x ≤ eσ z } := by
     intro d p hred
-    let S := p.1.1.support.filter (IsRedVar p)
+    let S := p.1.val.support.filter (IsRedVar p)
     have hS : S.Nonempty := let ⟨z, hz⟩ := hred; ⟨z, Finset.mem_filter.mpr ⟨hz.1, hz⟩⟩
     let x := eσ.symm ((S.image eσ).min' (hS.image eσ))
     have hx_mem : x ∈ S := by
@@ -188,22 +190,24 @@ private noncomputable def stepS {m : MonomialOrder σ} {G : Set (MvPolynomial σ
         ∀ r ∈ (Finsupp.single p 1 - diffGraded hG hG_unit hhom eσ i d γ_next g).support,
           ¬ ∃ x, IsRedVar r x } := fun d p rec ↦ by
     by_cases hred : ∃ x, IsRedVar p x
-    · let x := (hex_min p hred).1
-      let hx_red := (hex_min p hred).2.1
+    · let x := (hex_min p hred).val
+      let hx_red := (hex_min p hred).property.1
       let q_top : StdDeg m I d × BackelinChain m I eσ (i + 1) := stepBodyTop p x hx_red
       have hb'_head : chainHead q_top.2 = x := chainHead_prependChainOfRed p x hx_red
       have hb'_tail : chainTail q_top.2 = p.2 := chainTail_prependChainOfRed p x hx_red
-      have hstd_top : q_top.1.1 + Finsupp.single (chainHead q_top.2) 1 ∈ m.standardMonomials I := by
-        rw [hb'_head]; dsimp only [q_top, stepBodyTop]; rw [stdDegSubVar_add_single]; exact p.1.2.1
+      have hstd_top :
+          q_top.1.val + Finsupp.single (chainHead q_top.2) 1 ∈ m.standardMonomials I := by
+        rw [hb'_head]; dsimp only [q_top, stepBodyTop]
+        rw [stdDegSubVar_add_single]; exact p.1.property.1
       have hlead := diffGraded_leading hG hG_unit hG2 hhom eσ i d γ_next hlead1 hlead_lt
         q_top.1 q_top.2 hstd_top
-      have hp_val_eq : q_top.1.1 + Finsupp.single (chainHead q_top.2) 1 = p.1.1 := by
+      have hp_val_eq : q_top.1.val + Finsupp.single (chainHead q_top.2) 1 = p.1.val := by
         rw [hb'_head]; dsimp only [q_top, stepBodyTop]; exact stdDegSubVar_add_single p.1 x hx_red.1
-      have hp_eq : (⟨q_top.1.1 + Finsupp.single (chainHead q_top.2) 1, ⟨hstd_top,
+      have hp_eq : (⟨q_top.1.val + Finsupp.single (chainHead q_top.2) 1, ⟨hstd_top,
           by
-            have hq2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) q_top.1.1 = d := q_top.1.2.2
+            have hq2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) q_top.1.val = d := q_top.1.property.2
             change Finsupp.weight (fun _ : σ ↦ (1 : ℕ))
-              (q_top.1.1 + Finsupp.single (chainHead q_top.2) 1) = d + 1
+              (q_top.1.val + Finsupp.single (chainHead q_top.2) 1) = d + 1
             rw [map_add, hq2]; simp [Finsupp.weight_apply]⟩⟩, chainTail q_top.2) = p :=
         Prod.ext (Subtype.ext hp_val_eq) hb'_tail
       let rem := diffGraded hG hG_unit hhom eσ i d γ_next (Finsupp.single q_top 1) -
@@ -214,7 +218,7 @@ private noncomputable def stepS {m : MonomialOrder σ} {G : Set (MvPolynomial σ
         have hr_ne : r ≠ p := by
           intro h; subst h; have h1 := hlead.1; rw [hp_eq] at h1
           dsimp only [rem] at hr0
-          rw [Finsupp.sub_apply, h1, Finsupp.single_eq_same, sub_self] at hr0
+          rw [sub_apply, h1, Finsupp.single_eq_same, sub_self] at hr0
           exact hr0 rfl
         have hr_supp : r ∈ (diffGraded hG hG_unit hhom eσ i d γ_next
             (Finsupp.single q_top 1)).support := by
@@ -223,79 +227,84 @@ private noncomputable def stepS {m : MonomialOrder σ} {G : Set (MvPolynomial σ
         have hlt := hlead.2 r hr_supp (by rw [hp_eq]; exact hr_ne)
         rwa [hp_eq] at hlt
       refine ⟨Finsupp.single q_top 1 -
-          ∑ r ∈ rem.support.attach, rem r.1 • (rec r.1 (hrem_lt r.1 r.2)).1, ?_, ?_⟩
+          ∑ r ∈ rem.support.attach, rem r.val • (rec r.val (hrem_lt r.val r.property)).val, ?_, ?_⟩
       · intro q hq
         have hq0 := Finsupp.mem_support_iff.mp hq
-        simp only [Finsupp.sub_apply] at hq0
+        simp only [sub_apply] at hq0
         by_cases hqq : q = q_top
         · subst hqq
           exact le_of_eq (congrArg m.toSyn (totExp_stepBodyTop p x hx_red))
         · simp only [Finsupp.single_eq_of_ne hqq, zero_sub, neg_ne_zero,
-            finsupp_finset_sum_apply, Finsupp.smul_apply] at hq0
+            finsupp_finset_sum_apply, smul_apply] at hq0
           obtain ⟨r, _, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hq0
-          have hq_mem : q ∈ (rec r.1 (hrem_lt r.1 r.2)).1.support := by
+          have hq_mem : q ∈ (rec r.val (hrem_lt r.val r.property)).val.support := by
             rw [Finsupp.mem_support_iff]; intro h0; rw [h0, smul_zero] at hne; exact hne rfl
-          have hr_le : totExp r.1 ≼[m] totExp p := by
-            rcases Prod.lex_iff.mp (hrem_lt r.1 r.2) with h1 | ⟨heq1, _⟩
+          have hr_le : totExp r.val ≼[m] totExp p := by
+            rcases Prod.lex_iff.mp (hrem_lt r.val r.property) with h1 | ⟨heq1, _⟩
             · exact le_of_lt h1
             · exact le_of_eq heq1
-          exact ((rec r.1 (hrem_lt r.1 r.2)).2.1 q hq_mem).trans hr_le
-      · have hrem_sum : ∑ r ∈ rem.support.attach, rem r.1 • Finsupp.single r.1 1 = rem := by
+          exact ((rec r.val (hrem_lt r.val r.property)).property.1 q hq_mem).trans hr_le
+      · have hrem_sum : ∑ r ∈ rem.support.attach, rem r.val • Finsupp.single r.val 1 = rem := by
           ext q
           rw [finsupp_finset_sum_apply]
-          simp only [Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one,
+          simp only [smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one,
             mul_zero]
-          rw [Finset.sum_attach rem.support (fun a ↦ if a = q then rem a else 0),
-            Finset.sum_ite_eq' rem.support q rem]
+          rw [Finset.sum_attach rem.support (fun a ↦ if q = a then rem a else 0),
+            Finset.sum_ite_eq rem.support q rem]
           split_ifs with h
           · rfl
           · exact (Finsupp.notMem_support_iff.mp h).symm
         have hdiff : Finsupp.single p 1 - diffGraded hG hG_unit hhom eσ i d γ_next
             (Finsupp.single q_top 1 -
-              ∑ r ∈ rem.support.attach, rem r.1 • (rec r.1 (hrem_lt r.1 r.2)).1) =
-            ∑ r ∈ rem.support.attach, rem r.1 •
-              (diffGraded hG hG_unit hhom eσ i d γ_next (rec r.1 (hrem_lt r.1 r.2)).1 -
-                Finsupp.single r.1 1) := by
+              ∑ r ∈ rem.support.attach, rem r.val • (rec r.val (hrem_lt r.val r.property)).val) =
+            ∑ r ∈ rem.support.attach, rem r.val •
+              (diffGraded hG hG_unit hhom eσ i d γ_next (rec r.val (hrem_lt r.val r.property)).val -
+                Finsupp.single r.val 1) := by
           have hlin : diffGraded hG hG_unit hhom eσ i d γ_next
               (Finsupp.single q_top 1 -
-                ∑ r ∈ rem.support.attach, rem r.1 • (rec r.1 (hrem_lt r.1 r.2)).1) =
+                ∑ r ∈ rem.support.attach, rem r.val • (rec r.val (hrem_lt r.val r.property)).val) =
               diffGraded hG hG_unit hhom eσ i d γ_next (Finsupp.single q_top 1) -
-                ∑ r ∈ rem.support.attach, rem r.1 •
-                  diffGraded hG hG_unit hhom eσ i d γ_next (rec r.1 (hrem_lt r.1 r.2)).1 := by
+                ∑ r ∈ rem.support.attach, rem r.val •
+                  diffGraded hG hG_unit hhom eσ i d γ_next
+                    (rec r.val (hrem_lt r.val r.property)).val := by
             simp [map_sub, map_sum, map_smul]
           have h1 : Finsupp.single p 1 -
               (diffGraded hG hG_unit hhom eσ i d γ_next (Finsupp.single q_top 1) -
-                ∑ r ∈ rem.support.attach, rem r.1 •
-                  diffGraded hG hG_unit hhom eσ i d γ_next (rec r.1 (hrem_lt r.1 r.2)).1) =
-              -rem + ∑ r ∈ rem.support.attach, rem r.1 •
-                diffGraded hG hG_unit hhom eσ i d γ_next (rec r.1 (hrem_lt r.1 r.2)).1 := by
+                ∑ r ∈ rem.support.attach, rem r.val •
+                  diffGraded hG hG_unit hhom eσ i d γ_next
+                    (rec r.val (hrem_lt r.val r.property)).val) =
+              -rem + ∑ r ∈ rem.support.attach, rem r.val •
+                diffGraded hG hG_unit hhom eσ i d γ_next
+                  (rec r.val (hrem_lt r.val r.property)).val := by
             dsimp only [rem]; abel
-          have h2 : -rem + ∑ r ∈ rem.support.attach, rem r.1 •
-              diffGraded hG hG_unit hhom eσ i d γ_next (rec r.1 (hrem_lt r.1 r.2)).1 =
-            -(∑ r ∈ rem.support.attach, rem r.1 • Finsupp.single r.1 1) +
-              ∑ r ∈ rem.support.attach, rem r.1 •
-                diffGraded hG hG_unit hhom eσ i d γ_next (rec r.1 (hrem_lt r.1 r.2)).1 := by
+          have h2 : -rem + ∑ r ∈ rem.support.attach, rem r.val •
+              diffGraded hG hG_unit hhom eσ i d γ_next (rec r.val (hrem_lt r.val r.property)).val =
+            -(∑ r ∈ rem.support.attach, rem r.val • Finsupp.single r.val 1) +
+              ∑ r ∈ rem.support.attach, rem r.val •
+                diffGraded hG hG_unit hhom eσ i d γ_next
+                  (rec r.val (hrem_lt r.val r.property)).val := by
             rw [hrem_sum]
           rw [hlin, h1, h2, neg_add_eq_sub, ← Finset.sum_sub_distrib]
           refine Finset.sum_congr rfl fun r _ ↦ (smul_sub _ _ _).symm
         intro r hr
         have hr0 := Finsupp.mem_support_iff.mp hr
         rw [hdiff] at hr0
-        simp only [finsupp_finset_sum_apply, Finsupp.smul_apply] at hr0
+        simp only [finsupp_finset_sum_apply, smul_apply] at hr0
         obtain ⟨s, _, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hr0
-        have hr_mem : r ∈ (Finsupp.single s.1 1 -
-            diffGraded hG hG_unit hhom eσ i d γ_next (rec s.1 (hrem_lt s.1 s.2)).1).support := by
+        have hr_mem : r ∈ (Finsupp.single s.val 1 -
+            diffGraded hG hG_unit hhom eσ i d γ_next
+              (rec s.val (hrem_lt s.val s.property)).val).support := by
           rw [Finsupp.mem_support_iff]; intro h0
-          simp only [Finsupp.sub_apply] at hne h0
+          simp only [sub_apply] at hne h0
           rw [sub_eq_zero] at h0
           rw [h0, sub_self, smul_zero] at hne; exact hne rfl
-        exact (rec s.1 (hrem_lt s.1 s.2)).2.2 r hr_mem
+        exact (rec s.val (hrem_lt s.val s.property)).property.2 r hr_mem
     · refine ⟨0, fun q hq ↦ by simp [Finsupp.support_zero] at hq, fun r hr ↦ ?_⟩
       rw [map_zero, sub_zero, Finsupp.support_single _ one_ne_zero, Finset.mem_singleton] at hr
       subst hr; exact hred
   let stepF (d : ℕ) := (pairLt_wf i (d + 1)).fix (stepBody d)
   have hstepF_eq : ∀ (d : ℕ) (p : StdDeg m I (d + 1) × BackelinChain m I eσ i),
-      (stepF d p).1 = (stepBody d p fun r _ ↦ stepF d r).1 := fun d p ↦
+      (stepF d p).val = (stepBody d p fun r _ ↦ stepF d r).val := fun d p ↦
     congrArg Subtype.val (WellFounded.fix_eq (pairLt_wf i (d + 1)) (stepBody d) p)
   have hrem_supp_lt : ∀ (p : StdDeg m I 2 × BackelinChain m I eσ i) (x : σ) (hx_red : IsRedVar p x)
       (r : StdDeg m I 2 × BackelinChain m I eσ i),
@@ -306,34 +315,35 @@ private noncomputable def stepS {m : MonomialOrder σ} {G : Set (MvPolynomial σ
     let q_top := stepBodyTop p x hx_red
     have hb'_head : chainHead q_top.2 = x := chainHead_prependChainOfRed p x hx_red
     have hb'_tail : chainTail q_top.2 = p.2 := chainTail_prependChainOfRed p x hx_red
-    have hstd_top : q_top.1.1 + Finsupp.single (chainHead q_top.2) 1 ∈ m.standardMonomials I := by
-      rw [hb'_head]; dsimp only [q_top, stepBodyTop]; rw [stdDegSubVar_add_single]; exact p.1.2.1
+    have hstd_top : q_top.1.val + Finsupp.single (chainHead q_top.2) 1 ∈ m.standardMonomials I := by
+      rw [hb'_head]; dsimp only [q_top, stepBodyTop]
+      rw [stdDegSubVar_add_single]; exact p.1.property.1
     have hlead := diffGraded_leading hG hG_unit hG2 hhom eσ i 1 γ_next hlead1 hlead_lt
       q_top.1 q_top.2 hstd_top
-    have hp_val_eq : q_top.1.1 + Finsupp.single (chainHead q_top.2) 1 = p.1.1 := by
+    have hp_val_eq : q_top.1.val + Finsupp.single (chainHead q_top.2) 1 = p.1.val := by
       rw [hb'_head]; dsimp only [q_top, stepBodyTop]; exact stdDegSubVar_add_single p.1 x hx_red.1
-    have hp_eq : (⟨q_top.1.1 + Finsupp.single (chainHead q_top.2) 1, ⟨hstd_top,
+    have hp_eq : (⟨q_top.1.val + Finsupp.single (chainHead q_top.2) 1, ⟨hstd_top,
         by
-          have hq2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) q_top.1.1 = 1 := q_top.1.2.2
+          have hq2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) q_top.1.val = 1 := q_top.1.property.2
           change Finsupp.weight (fun _ : σ ↦ (1 : ℕ))
-            (q_top.1.1 + Finsupp.single (chainHead q_top.2) 1) = 2
+            (q_top.1.val + Finsupp.single (chainHead q_top.2) 1) = 2
           rw [map_add, hq2]; simp [Finsupp.weight_apply]⟩⟩, chainTail q_top.2) = p :=
       Prod.ext (Subtype.ext hp_val_eq) hb'_tail
     have hr0 := Finsupp.mem_support_iff.mp hr
     have hr_ne : r ≠ p := by
-      intro h; rw [h, Finsupp.sub_apply] at hr0
+      intro h; rw [h, sub_apply] at hr0
       have h1 := hlead.1; rw [hp_eq] at h1
       rw [h1, Finsupp.single_eq_same, sub_self] at hr0; exact hr0 rfl
     have hr_supp : r ∈ (diffGraded hG hG_unit hhom eσ i 1 γ_next
         (Finsupp.single q_top 1)).support := by
       rw [Finsupp.mem_support_iff]
-      simpa [Finsupp.sub_apply, Finsupp.single_eq_of_ne hr_ne] using hr0
+      simpa [sub_apply, Finsupp.single_eq_of_ne hr_ne] using hr0
     have hlt := hlead.2 r hr_supp (by rw [hp_eq]; exact hr_ne)
     rwa [hp_eq] at hlt
   have hrevLex : ∀ (M : σ →₀ ℕ) (a : Fin (Fintype.card σ)) (v : Fin i → Fin (Fintype.card σ))
       (p : StdDeg m I 2 × BackelinChain m I eσ i),
       totExp p = M → vecRevLexLt (chainVec p.2) v →
-      ∀ q ∈ (stepF 1 p).1.support,
+      ∀ q ∈ (stepF 1 p).val.support,
         totExp q ≺[m] M ∨ (totExp q = M ∧ vecRevLexLt (chainVec q.2) (Fin.cons a v)) := by
     intro M a v p
     induction p using (pairLt_wf i 2).induction with
@@ -342,30 +352,30 @@ private noncomputable def stepS {m : MonomialOrder σ} {G : Set (MvPolynomial σ
       rw [hstepF_eq] at hq
       dsimp only [stepBody] at hq
       split_ifs at hq with hred
-      · let x := (hex_min p hred).1
-        let hx_red := (hex_min p hred).2.1
-        rw [Finsupp.mem_support_iff, Finsupp.sub_apply] at hq
+      · let x := (hex_min p hred).val
+        let hx_red := (hex_min p hred).property.1
+        rw [Finsupp.mem_support_iff, sub_apply] at hq
         by_cases hqq : q = stepBodyTop p x hx_red
         · subst hqq
           refine Or.inr ⟨(totExp_stepBodyTop p x hx_red).trans hpM, ?_⟩
           rw [stepBodyTop, chainVec_prependChainOfRed]
           exact vecRevLexLt_cons_of_vecRevLexLt (eσ x) a hpv
         · simp only [x, Finsupp.single_eq_of_ne hqq, zero_sub, neg_ne_zero,
-            finsupp_finset_sum_apply, Finsupp.smul_apply] at hq
+            finsupp_finset_sum_apply, smul_apply] at hq
           obtain ⟨r, _, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hq
-          have hq_r : q ∈ (stepF 1 r.1).1.support := by
+          have hq_r : q ∈ (stepF 1 r.val).val.support := by
             rw [Finsupp.mem_support_iff]; intro h0; rw [h0, smul_zero] at hne; exact hne rfl
-          have hr_lt := hrem_supp_lt p x hx_red r.1 r.2
+          have hr_lt := hrem_supp_lt p x hx_red r.val r.property
           rcases Prod.lex_iff.mp hr_lt with hlt_r | ⟨heq_r, hch_r⟩
-          · exact Or.inl (lt_of_le_of_lt ((stepF 1 r.1).2.1 q hq_r) (hpM ▸ hlt_r))
-          · have hrM : totExp r.1 = M := (m.toSyn.injective heq_r).trans hpM
-            exact ih r.1 hr_lt hrM (vecRevLexLt_trans hch_r hpv) q hq_r
+          · exact Or.inl (lt_of_le_of_lt ((stepF 1 r.val).property.1 q hq_r) (hpM ▸ hlt_r))
+          · have hrM : totExp r.val = M := (m.toSyn.injective heq_r).trans hpM
+            exact ih r.val hr_lt hrM (vecRevLexLt_trans hch_r hpv) q hq_r
       · simp at hq
-  refine ⟨fun d ↦ Finsupp.linearCombination k fun p ↦ (stepF d p).1,
+  refine ⟨fun d ↦ Finsupp.linearCombination k fun p ↦ (stepF d p).val,
     fun d r q hq ↦ ?_, fun d p r hr ↦ ?_, fun M a v p hpM hpv q hq ↦ ?_,
     fun p x₀ hx₀ hmin q hq hne ↦ ?_⟩
-  · rw [Finsupp.linearCombination_single, one_smul] at hq; exact (stepF d r).2.1 q hq
-  · rw [Finsupp.linearCombination_single, one_smul] at hr; exact (stepF d p).2.2 r hr
+  · rw [Finsupp.linearCombination_single, one_smul] at hq; exact (stepF d r).property.1 q hq
+  · rw [Finsupp.linearCombination_single, one_smul] at hr; exact (stepF d p).property.2 r hr
   · rw [Finsupp.linearCombination_single, one_smul] at hq
     exact hrevLex M a v p hpM hpv q hq
   · rw [Finsupp.linearCombination_single, one_smul] at hq
@@ -373,25 +383,25 @@ private noncomputable def stepS {m : MonomialOrder σ} {G : Set (MvPolynomial σ
     dsimp only [stepBody] at hq
     have hred : ∃ x, IsRedVar p x := ⟨x₀, hx₀⟩
     split_ifs at hq
-    let x := (hex_min p hred).1
-    let hx_red := (hex_min p hred).2.1
-    have hx_min := (hex_min p hred).2.2
+    let x := (hex_min p hred).val
+    let hx_red := (hex_min p hred).property.1
+    have hx_min := (hex_min p hred).property.2
     have hxx₀ : x = x₀ := eσ.injective (le_antisymm (hx_min x₀ hx₀) (hmin x hx_red.1))
     subst hxx₀
-    simp only [Finsupp.mem_support_iff, Finsupp.sub_apply] at hq
+    simp only [Finsupp.mem_support_iff, sub_apply] at hq
     have hqq : q ≠ stepBodyTop p x hx_red := fun h ↦ hne (congrArg Prod.snd h)
     simp only [x, Finsupp.single_eq_of_ne hqq, zero_sub, neg_ne_zero,
-      finsupp_finset_sum_apply, Finsupp.smul_apply] at hq
+      finsupp_finset_sum_apply, smul_apply] at hq
     obtain ⟨r, _, hne_r⟩ := Finset.exists_ne_zero_of_sum_ne_zero hq
-    have hq_r : q ∈ (stepF 1 r.1).1.support := by
+    have hq_r : q ∈ (stepF 1 r.val).val.support := by
       rw [Finsupp.mem_support_iff]; intro h0; rw [h0, smul_zero] at hne_r; exact hne_r rfl
     have htop_tot : totExp (stepBodyTop p x hx_red) = totExp p := totExp_stepBodyTop p x hx_red
-    rcases Prod.lex_iff.mp (hrem_supp_lt p x hx_red r.1 r.2) with hlt_r | ⟨heq_r, hch_r⟩
+    rcases Prod.lex_iff.mp (hrem_supp_lt p x hx_red r.val r.property) with hlt_r | ⟨heq_r, hch_r⟩
     · refine Prod.Lex.left _ _ ?_
       change m.toSyn (totExp q) < m.toSyn (totExp (stepBodyTop p x hx_red))
       rw [htop_tot]
-      exact lt_of_le_of_lt ((stepF 1 r.1).2.1 q hq_r) hlt_r
-    · rcases hrevLex (totExp p) (eσ x) (chainVec p.2) r.1 (m.toSyn.injective heq_r) hch_r q hq_r
+      exact lt_of_le_of_lt ((stepF 1 r.val).property.1 q hq_r) hlt_r
+    · rcases hrevLex (totExp p) (eσ x) (chainVec p.2) r.val (m.toSyn.injective heq_r) hch_r q hq_r
         with hlt_q | ⟨heq_q, hch_q⟩
       · refine Prod.Lex.left _ _ ?_
         change m.toSyn (totExp q) < m.toSyn (totExp (stepBodyTop p x hx_red))
@@ -418,32 +428,32 @@ private theorem stepS_no_redVar {m : MonomialOrder σ} {G : Set (MvPolynomial σ
       pairLt q (chainLeadPair hG hG2 b'))
     (γ : GradedChain m I eσ i (d + 1)) (r : StdDeg m I (d + 1) × BackelinChain m I eσ i)
     (hr : r ∈ (γ - diffGraded hG hG_unit hhom eσ i d γ_next
-      ((stepS hG hG_unit hG2 hhom eσ i γ_next hlead1 hlead_lt).1 d γ)).support) :
+      ((stepS hG hG_unit hG2 hhom eσ i γ_next hlead1 hlead_lt).val d γ)).support) :
     ¬ ∃ x, IsRedVar r x := by
   classical
   let st := stepS hG hG_unit hG2 hhom eσ i γ_next hlead1 hlead_lt
-  change r ∈ (γ - diffGraded hG hG_unit hhom eσ i d γ_next (st.1 d γ)).support at hr
+  change r ∈ (γ - diffGraded hG hG_unit hhom eσ i d γ_next (st.val d γ)).support at hr
   induction γ using Finsupp.induction_linear with
   | zero => simp [Finsupp.support_zero] at hr
   | add γ₁ γ₂ ih₁ ih₂ =>
-    have hsub : (γ₁ + γ₂) - diffGraded hG hG_unit hhom eσ i d γ_next (st.1 d (γ₁ + γ₂)) =
-        (γ₁ - diffGraded hG hG_unit hhom eσ i d γ_next (st.1 d γ₁)) +
-        (γ₂ - diffGraded hG hG_unit hhom eσ i d γ_next (st.1 d γ₂)) := by
-      ext q; simp only [map_add, Finsupp.sub_apply, Finsupp.add_apply]; ring
+    have hsub : (γ₁ + γ₂) - diffGraded hG hG_unit hhom eσ i d γ_next (st.val d (γ₁ + γ₂)) =
+        (γ₁ - diffGraded hG hG_unit hhom eσ i d γ_next (st.val d γ₁)) +
+        (γ₂ - diffGraded hG hG_unit hhom eσ i d γ_next (st.val d γ₂)) := by
+      ext q; simp only [map_add, sub_apply, add_apply]; ring
     rw [hsub] at hr
     rcases Finset.mem_union.mp (Finsupp.support_add hr) with hr1 | hr2
     · exact ih₁ hr1
     · exact ih₂ hr2
   | single p c =>
     have hsc : Finsupp.single p c -
-        diffGraded hG hG_unit hhom eσ i d γ_next (st.1 d (Finsupp.single p c)) =
+        diffGraded hG hG_unit hhom eσ i d γ_next (st.val d (Finsupp.single p c)) =
         c • (Finsupp.single p 1 -
-          diffGraded hG hG_unit hhom eσ i d γ_next (st.1 d (Finsupp.single p 1))) := by
+          diffGraded hG hG_unit hhom eσ i d γ_next (st.val d (Finsupp.single p 1))) := by
       have hp1 : Finsupp.single p c = c • Finsupp.single p 1 := by
         ext q; by_cases hq : q = p <;> simp [hq]
       rw [hp1, map_smul, map_smul, ← smul_sub]
     rw [hsc] at hr
-    exact st.2.2.1 d p r (Finsupp.support_smul hr)
+    exact st.property.2.1 d p r (Finsupp.support_smul hr)
 
 private structure LevelData {m : MonomialOrder σ} {G : Set (MvPolynomial σ k)}
     {I : Ideal (MvPolynomial σ k)}
@@ -456,7 +466,7 @@ private structure LevelData {m : MonomialOrder σ} {G : Set (MvPolynomial σ k)}
   lead_one : ∀ b', γ b' (chainLeadPair hG hG2 b') = 1
   lead_lt : ∀ b' q, q ∈ (γ b').support → q ≠ chainLeadPair hG hG2 b' →
     pairLt q (chainLeadPair hG hG2 b')
-  s_eq : s = (stepS hG hG_unit hG2 hhom eσ i γ lead_one lead_lt).1
+  s_eq : s = (stepS hG hG_unit hG2 hhom eσ i γ lead_one lead_lt).val
 
 private theorem LevelData.s_bound {m : MonomialOrder σ} {G : Set (MvPolynomial σ k)}
     {I : Ideal (MvPolynomial σ k)}
@@ -465,7 +475,7 @@ private theorem LevelData.s_bound {m : MonomialOrder σ} {G : Set (MvPolynomial 
     {hhom : I.IsHomogeneous (weightedHomogeneousSubmodule k (fun _ : σ ↦ (1 : ℕ)))}
     {eσ : σ ≃ Fin (Fintype.card σ)} {i : ℕ}
     (L : LevelData hG hG_unit hG2 hhom eσ i) : SBound L.s := by
-  rw [L.s_eq]; exact (stepS hG hG_unit hG2 hhom eσ i L.γ L.lead_one L.lead_lt).2.1
+  rw [L.s_eq]; exact (stepS hG hG_unit hG2 hhom eσ i L.γ L.lead_one L.lead_lt).property.1
 
 private inductive LevelChain {m : MonomialOrder σ} {G : Set (MvPolynomial σ k)}
     {I : Ideal (MvPolynomial σ k)}
@@ -546,13 +556,13 @@ private noncomputable def levelDataZero {m : MonomialOrder σ} {G : Set (MvPolyn
       pairLt q (chainLeadPair hG hG2 b') := fun b' q hq hne ↦
     absurd (Finset.mem_singleton.mp (by simpa [γ₀] using hq)) hne
   let st := stepS hG hG_unit hG2 hhom eσ 0 γ₀ h1 hlt
-  refine .zero ⟨γ₀, st.1, h1, hlt, rfl⟩ fun d γ ↦ ?_
+  refine .zero ⟨γ₀, st.val, h1, hlt, rfl⟩ fun d γ ↦ ?_
   rw [← sub_eq_zero, ← neg_eq_zero, neg_sub]
   refine Finsupp.support_eq_empty.mp (Finset.eq_empty_of_forall_notMem fun r hr ↦ ?_)
   apply stepS_no_redVar hG hG_unit hG2 hhom eσ 0 d γ₀ h1 hlt γ r hr
-  have hw : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) r.1.1 = d + 1 := r.1.2.2
-  have hsupp_ne : r.1.1.support.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty, ne_eq, Finsupp.support_eq_empty]
+  have hw : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) r.1.val = d + 1 := r.1.property.2
+  have hsupp_ne : r.1.val.support.Nonempty := by
+    rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finsupp.support_eq_empty]
     intro h0; rw [h0, map_zero] at hw; omega
   obtain ⟨x, hx⟩ := hsupp_ne
   exact ⟨x, hx, trivial⟩
@@ -617,32 +627,32 @@ private theorem stepLevelData_s_bound {m : MonomialOrder σ} {G : Set (MvPolynom
             (Finsupp.single y₀ 1 + Finsupp.single y₁ 1) = 2
           rw [map_add]; simp [Finsupp.weight_apply]⟩⟩, chainTail b')
       have hy₀_lt_y₁ : eσ y₀ < eσ y₁ := by
-        have hb''2 := b''.2.2.1
+        have hb''2 := b''.property.2.1
         rcases hb''2 with hlt | hns
         · simpa [y₀, y₁, b', chainHead_def] using hlt
         · exact absurd hstd12 hns
-      have hy₀_supp : y₀ ∈ p_top.1.1.support := by
+      have hy₀_supp : y₀ ∈ p_top.1.val.support := by
         rw [Finsupp.mem_support_iff]; simp [p_top]
       have hx₀_red : IsRedVar p_top y₀ := by
         refine ⟨hy₀_supp, ?_⟩
         cases i with
         | zero => trivial
         | succ i' =>
-          have hchain := b''.2.2.2
-          have hy₀_eq : eσ.symm (b''.1 0) = y₀ := rfl
-          have hy₁_eq : eσ.symm (b''.1 1) = y₁ := rfl
+          have hchain := b''.property.2.2
+          have hy₀_eq : eσ.symm (b''.val 0) = y₀ := rfl
+          have hy₁_eq : eσ.symm (b''.val 1) = y₁ := rfl
           rw [hy₀_eq, hy₁_eq] at hchain
           have hvec_eq : Fin.cons (α := fun _ ↦ Fin (Fintype.card σ))
-              (eσ y₀) (chainTail (chainTail b'')).1 =
+              (eσ y₀) (chainTail (chainTail b'')).val =
               Fin.cons (α := fun _ ↦ Fin (Fintype.card σ))
-                (b''.1 0) (fun r : Fin (i' + 1) ↦ b''.1 r.succ.succ) := by
+                (b''.val 0) (fun r : Fin (i' + 1) ↦ b''.val r.succ.succ) := by
             ext r; refine Fin.cases ?_ (fun r' ↦ rfl) r; simp [y₀, chainHead_def]
           change IsBackelinChain (m := m) (I := I) eσ
             (Fin.cons (α := fun _ ↦ Fin (Fintype.card σ))
-              (eσ y₀) (chainTail (chainTail b'')).1)
+              (eσ y₀) (chainTail (chainTail b'')).val)
           rw [hvec_eq]
           exact hchain hstd12
-      have hmin_y₀ : ∀ z ∈ p_top.1.1.support, eσ y₀ ≤ eσ z := by
+      have hmin_y₀ : ∀ z ∈ p_top.1.val.support, eσ y₀ ≤ eσ z := by
         intro z hz
         rw [Finsupp.mem_support_iff] at hz
         have hmem : z = y₀ ∨ z = y₁ := by
@@ -674,7 +684,7 @@ private theorem stepLevelData_s_bound {m : MonomialOrder σ} {G : Set (MvPolynom
       by_cases hqb : q.2 = prependChainOfRed p_top y₀ hx₀_red
       · by_cases hqq : q = q_top
         · subst hqq; exact hqtop_lt
-        · obtain ⟨z, hz_eq⟩ := exists_single_of_weight_eq_one q.1.2.2
+        · obtain ⟨z, hz_eq⟩ := exists_single_of_weight_eq_one q.1.property.2
           have hzy₁ : z ≠ y₁ := by
             intro hzy1
             apply hqq
@@ -690,14 +700,14 @@ private theorem stepLevelData_s_bound {m : MonomialOrder σ} {G : Set (MvPolynom
           have hne_tot : totExp q ≠ totExp (chainLeadPair hG hG2 b'') := by
             intro heq
             rw [← hqtop_tot] at heq
-            have h1 : q.1.1 + chainMonomial q.2 = q_top.1.1 + chainMonomial q_top.2 := heq
+            have h1 : q.1.val + chainMonomial q.2 = q_top.1.val + chainMonomial q_top.2 := heq
             have hq2_eq : q.2 = q_top.2 := hqb
             rw [hq2_eq] at h1
-            have hq1_eq : q.1.1 = q_top.1.1 := by
+            have hq1_eq : q.1.val = q_top.1.val := by
               ext w
               have hw := congrArg (fun f : σ →₀ ℕ ↦ f w) h1
-              simp only [Finsupp.add_apply] at hw; omega
-            have hsub1 : q_top.1.1 = Finsupp.single y₁ 1 := by
+              simp only [add_apply] at hw; omega
+            have hsub1 : q_top.1.val = Finsupp.single y₁ 1 := by
               ext w; rcases eq_or_ne w y₀ with rfl | hwy
               · have hne01 : y₀ ≠ y₁ := fun h ↦ ne_of_lt hy₀_lt_y₁ (congrArg eσ h)
                 simp [q_top, stepBodyTop, stdDegSubVar, p_top, Finsupp.single_eq_of_ne hne01]
@@ -706,7 +716,7 @@ private theorem stepLevelData_s_bound {m : MonomialOrder σ} {G : Set (MvPolynom
             exact hzy₁ ((Finsupp.single_left_inj one_ne_zero).mp hq1_eq)
           refine Prod.Lex.left _ _ ?_
           exact lt_of_le_of_ne hle (fun h ↦ hne_tot (m.toSyn.injective h))
-      · have hlt_qtop := (stepS hG hG_unit hG2 hhom eσ i L.γ L.lead_one L.lead_lt).2.2.2.2
+      · have hlt_qtop := (stepS hG hG_unit hG2 hhom eσ i L.γ L.lead_one L.lead_lt).property.2.2.2
           p_top y₀ hx₀_red hmin_y₀ q (by rwa [← L.s_eq]) hqb
         exact pairLt_trans hlt_qtop hqtop_lt
     · let mul0 := mulMonomialGradedChain hG hG_unit hhom eσ i 1 1
@@ -720,7 +730,7 @@ private theorem stepLevelData_s_bound {m : MonomialOrder σ} {G : Set (MvPolynom
         rw [Finsupp.mem_support_iff]; intro h0
         have hs1 : Finsupp.single r (mul0 r) = (mul0 r) • Finsupp.single r 1 := by
           rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-        rw [hs1, LinearMap.map_smul, Finsupp.smul_apply, h0, smul_zero] at hne_r
+        rw [hs1, LinearMap.map_smul, smul_apply, h0, smul_zero] at hne_r
         exact hne_r rfl
       have hle_qr := L.s_bound 1 r q hqr
       have hle_r := (mulMonomialGradedChain_single_bound hG hG_unit hhom eσ i 1 1
@@ -730,8 +740,8 @@ private theorem stepLevelData_s_bound {m : MonomialOrder σ} {G : Set (MvPolynom
         (Finsupp.single y₀ 1) (by simp [Finsupp.weight_apply]) (chainLeadPair hG hG2 b') hr_supp
       have hne_r_tot : totExp r ≠ totExp (chainLeadPair hG hG2 b'') := by
         intro heq
-        have hu_eq : r.1.1 = Finsupp.single y₀ 1 + Finsupp.single y₁ 1 := by
-          have h1 : r.1.1 + chainMonomial (chainTail b') =
+        have hu_eq : r.1.val = Finsupp.single y₀ 1 + Finsupp.single y₁ 1 := by
+          have h1 : r.1.val + chainMonomial (chainTail b') =
               Finsupp.single y₀ 1 + (Finsupp.single y₁ 1 + chainMonomial (chainTail b')) := by
             have h2 := heq
             rw [totExp_def, totExp_def] at h2
@@ -740,8 +750,8 @@ private theorem stepLevelData_s_bound {m : MonomialOrder σ} {G : Set (MvPolynom
             exact h2
           ext z
           have hz := congrArg (fun f : σ →₀ ℕ ↦ f z) h1
-          simp only [Finsupp.add_apply] at hz ⊢; omega
-        exact hstd12 (hu_eq ▸ r.1.2.1)
+          simp only [add_apply] at hz ⊢; omega
+        exact hstd12 (hu_eq ▸ r.1.property.1)
       have htot_eq : Finsupp.single y₀ 1 + totExp (chainLeadPair hG hG2 b') =
           totExp (chainLeadPair hG hG2 b'') := by
         rw [totExp_def, totExp_def]
@@ -762,7 +772,7 @@ private theorem stepLevelData_s_bound {m : MonomialOrder σ} {G : Set (MvPolynom
       rw [Finsupp.mem_support_iff]; intro h0
       have hs1 : Finsupp.single r (mulη r) = (mulη r) • Finsupp.single r 1 := by
         rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      rw [hs1, LinearMap.map_smul, Finsupp.smul_apply, h0, smul_zero] at hne_r
+      rw [hs1, LinearMap.map_smul, smul_apply, h0, smul_zero] at hne_r
       exact hne_r rfl
     have hle_qr := L.s_bound 1 r q hqr
     dsimp only [mulη] at hr_supp
@@ -780,7 +790,7 @@ private theorem stepLevelData_s_bound {m : MonomialOrder σ} {G : Set (MvPolynom
       intro h0
       have hs1 : Finsupp.single w (η' w) = (η' w) • Finsupp.single w 1 := by
         rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      rw [hs1, LinearMap.map_smul, Finsupp.smul_apply, h0, smul_zero] at hne_w
+      rw [hs1, LinearMap.map_smul, smul_apply, h0, smul_zero] at hne_w
       exact hne_w rfl
     have hle_w := (mulMonomialGradedChain_single_bound hG hG_unit hhom eσ i 1 1
       (Finsupp.single y₀ 1) (by simp [Finsupp.weight_apply]) w).1 r hr_w
@@ -820,7 +830,7 @@ private theorem stepLevelData_s_bound {m : MonomialOrder σ} {G : Set (MvPolynom
       · exact Prod.Lex.left _ _ (lt_of_le_of_lt hle_qr hlt_r)
       · have heq_r' : totExp r = totExp (chainLeadPair hG hG2 b'') := m.toSyn.injective heq_r
         have hch_r : chainLt r.2 (chainTail b') := by rw [hsnd_w]; exact hch_w
-        have hst := (stepS hG hG_unit hG2 hhom eσ i L.γ L.lead_one L.lead_lt).2.2.2.1
+        have hst := (stepS hG hG_unit hG2 hhom eσ i L.γ L.lead_one L.lead_lt).property.2.2.1
           (totExp (chainLeadPair hG hG2 b'')) (eσ (chainHead b')) (chainVec (chainTail b')) r
           heq_r' (by rwa [chainLt_def] at hch_r) q (by rwa [← L.s_eq])
         rcases hst with hlt' | ⟨heq', hch'⟩
@@ -863,25 +873,25 @@ private theorem stepLevelData_exact {m : MonomialOrder σ} {G : Set (MvPolynomia
       (by dsimp only [Δ] at hp_max_supp; rwa [L'.s_eq] at hp_max_supp)
   let y₀ := chainHead p_max.2
   let c₁ := chainTail p_max.2
-  have hstd_uy₀ : p_max.1.1 + Finsupp.single y₀ 1 ∈ m.standardMonomials I := by
+  have hstd_uy₀ : p_max.1.val + Finsupp.single y₀ 1 ∈ m.standardMonomials I := by
     by_contra hnot
     obtain ⟨x, hx_supp, hx_nonstd⟩ :=
-      exists_nonStd_pair_of_not_mem_standardMonomials hG hG2 p_max.1.2.1 hnot
+      exists_nonStd_pair_of_not_mem_standardMonomials hG hG2 p_max.1.property.1 hnot
     apply hp_nored
     let v : Fin (i + 2) → Fin (Fintype.card σ) :=
-      Fin.cons (α := fun _ ↦ Fin (Fintype.card σ)) (eσ x) p_max.2.1
+      Fin.cons (α := fun _ ↦ Fin (Fintype.card σ)) (eσ x) p_max.2.val
     have hv0 : eσ.symm (v 0) = x := by simp [v]
     have hv1 : eσ.symm (v 1) = y₀ := by simp [v, y₀, chainHead_def]
     have hx_nonstd' : Finsupp.single (eσ.symm (v 0)) 1 + Finsupp.single (eσ.symm (v 1)) 1 ∉
         m.standardMonomials I := by
       rw [hv0, hv1]; exact hx_nonstd
-    refine ⟨x, hx_supp, p_max.2.2, Or.inr hx_nonstd', fun hstd ↦ absurd hstd hx_nonstd'⟩
+    refine ⟨x, hx_supp, p_max.2.property, Or.inr hx_nonstd', fun hstd ↦ absurd hstd hx_nonstd'⟩
   have hlead := diffGraded_leading hG hG_unit hG2 hhom eσ i (d + 1)
     L.γ L.lead_one L.lead_lt p_max.1 p_max.2 hstd_uy₀
   let r_lead : StdDeg m I (d + 2) × BackelinChain m I eσ i :=
-    (⟨p_max.1.1 + Finsupp.single y₀ 1, ⟨hstd_uy₀, by
-      have hp2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p_max.1.1 = d + 1 := p_max.1.2.2
-      change Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) (p_max.1.1 + Finsupp.single y₀ 1) = d + 2
+    (⟨p_max.1.val + Finsupp.single y₀ 1, ⟨hstd_uy₀, by
+      have hp2 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p_max.1.val = d + 1 := p_max.1.property.2
+      change Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) (p_max.1.val + Finsupp.single y₀ 1) = d + 2
       rw [map_add, hp2]; simp [Finsupp.weight_apply]⟩⟩, c₁)
   have hr_lead_tot : totExp r_lead = totExp p_max := by
     rw [totExp_def, totExp_def]
@@ -892,7 +902,7 @@ private theorem stepLevelData_exact {m : MonomialOrder σ} {G : Set (MvPolynomia
       diffGraded_comp_eq_zero hG hG_unit hG2 hhom eσ i d L.γ L'.γ hcomp (L'.s d γ),
       sub_zero]
   have h0_eval : (diffGraded hG hG_unit hhom eσ i (d + 1) L.γ Δ) r_lead = 0 := by
-    rw [hΔ_cyc, Finsupp.zero_apply]
+    rw [hΔ_cyc, zero_apply]
   rw [← Finsupp.sum_single Δ, Finsupp.sum, map_sum] at h0_eval
   simp only [finsupp_finset_sum_apply] at h0_eval
   have h_other : ∃ q ∈ Δ.support, q ≠ p_max ∧
@@ -901,14 +911,14 @@ private theorem stepLevelData_exact {m : MonomialOrder σ} {G : Set (MvPolynomia
     rw [Finset.sum_eq_single p_max] at h0_eval
     · have hs_max : Finsupp.single p_max (Δ p_max) = (Δ p_max) • Finsupp.single p_max 1 := by
         rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      rw [hs_max, LinearMap.map_smul, Finsupp.smul_apply, smul_eq_mul,
+      rw [hs_max, LinearMap.map_smul, smul_apply, smul_eq_mul,
         hlead.1, mul_one] at h0_eval
       exact Finsupp.mem_support_iff.mp hp_max_supp h0_eval
     · intro q hq hqne
       have hnot_supp := hall q hq hqne
       have hs1 : Finsupp.single q (Δ q) = (Δ q) • Finsupp.single q 1 := by
         rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      rw [hs1, LinearMap.map_smul, Finsupp.smul_apply,
+      rw [hs1, LinearMap.map_smul, smul_apply,
         Finsupp.notMem_support_iff.mp hnot_supp, smul_zero]
     · intro hnot
       exact absurd hp_max_supp hnot
@@ -918,17 +928,18 @@ private theorem stepLevelData_exact {m : MonomialOrder σ} {G : Set (MvPolynomia
   simp only [finsupp_finset_sum_apply] at hr_in_q0
   obtain ⟨w, hw_supp, hne_w⟩ := Finset.exists_ne_zero_of_sum_ne_zero hr_in_q0
   have hr_in_w : r_lead ∈ (mulMonomialGradedChain hG hG_unit hhom eσ i (d + 1) 1
-      q.1.1 q.1.2.2 (Finsupp.single w 1)).support := by
+      q.1.val q.1.property.2 (Finsupp.single w 1)).support := by
     rw [Finsupp.mem_support_iff]
     intro h0
     have hs1 : Finsupp.single w (L.γ q.2 w) = (L.γ q.2 w) • Finsupp.single w 1 := by
       rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [hs1, LinearMap.map_smul, Finsupp.smul_apply, h0, smul_zero] at hne_w
+    rw [hs1, LinearMap.map_smul, smul_apply, h0, smul_zero] at hne_w
     exact hne_w rfl
   have hr_snd : c₁ = w.2 :=
-    mulMonomialGradedChain_single_snd_eq hG hG_unit hhom eσ i (d + 1) 1 q.1.1 q.1.2.2 w hr_in_w
+    mulMonomialGradedChain_single_snd_eq hG hG_unit hhom eσ i (d + 1) 1
+      q.1.val q.1.property.2 w hr_in_w
   have hr_le_w := (mulMonomialGradedChain_single_bound hG hG_unit hhom eσ i (d + 1) 1
-    q.1.1 q.1.2.2 w).1 r_lead hr_in_w
+    q.1.val q.1.property.2 w).1 r_lead hr_in_w
   have hw_bound : totExp w ≼[m] chainMonomial q.2 ∧
       (totExp w = chainMonomial q.2 →
         w = chainLeadPair hG hG2 q.2 ∨ chainLt w.2 (chainTail q.2)) := by
@@ -946,7 +957,7 @@ private theorem stepLevelData_exact {m : MonomialOrder σ} {G : Set (MvPolynomia
     refine hr_le_w.trans ?_
     conv_rhs => rw [totExp_def]
     rw [map_add, map_add]
-    exact add_le_add (le_refl (m.toSyn q.1.1)) hw_bound.1
+    exact add_le_add (le_refl (m.toSyn q.1.val)) hw_bound.1
   have hp_eq_q : totExp p_max = totExp q := by
     apply m.toSyn.injective
     refine le_antisymm hp_le_q ?_
@@ -962,7 +973,7 @@ private theorem stepLevelData_exact {m : MonomialOrder σ} {G : Set (MvPolynomia
       refine lt_of_le_of_lt hr_le_w ?_
       conv_rhs => rw [totExp_def]
       rw [map_add, map_add]
-      exact add_lt_add_of_le_of_lt (le_refl (m.toSyn q.1.1)) hlt_w
+      exact add_lt_add_of_le_of_lt (le_refl (m.toSyn q.1.val)) hlt_w
     exact ne_of_lt hlt_tot (congrArg m.toSyn hp_eq_q)
   have hnot_ch_lt : ¬ chainLt p_max.2 q.2 := by
     intro hch
@@ -973,14 +984,14 @@ private theorem stepLevelData_exact {m : MonomialOrder σ} {G : Set (MvPolynomia
   rcases hw_bound.2 hw_tot_eq with hw_lead | hch_tail
   · have hc₁_eq : c₁ = chainTail q.2 := by rw [hr_snd, hw_lead, chainLeadPair_snd]
     let z₀ := chainHead q.2
-    have hq_exp : q.1.1 + Finsupp.single z₀ 1 = p_max.1.1 + Finsupp.single y₀ 1 := by
-      have h1 : q.1.1 + (Finsupp.single z₀ 1 + chainMonomial (chainTail q.2)) =
-          p_max.1.1 + (Finsupp.single y₀ 1 + chainMonomial c₁) := by
+    have hq_exp : q.1.val + Finsupp.single z₀ 1 = p_max.1.val + Finsupp.single y₀ 1 := by
+      have h1 : q.1.val + (Finsupp.single z₀ 1 + chainMonomial (chainTail q.2)) =
+          p_max.1.val + (Finsupp.single y₀ 1 + chainMonomial c₁) := by
         simpa [totExp_def, z₀, y₀, c₁, chainMonomial_eq_single_add_tail] using hp_eq_q.symm
       rw [← hc₁_eq] at h1
       ext x
       have hx := congrArg (fun f : σ →₀ ℕ ↦ f x) h1
-      simp only [Finsupp.add_apply] at hx ⊢; omega
+      simp only [add_apply] at hx ⊢; omega
     have hzy_ne : z₀ ≠ y₀ := by
       intro hzy
       apply hq_ne
@@ -989,7 +1000,7 @@ private theorem stepLevelData_exact {m : MonomialOrder σ} {G : Set (MvPolynomia
       have hu_eq : q.1 = p_max.1 := by
         apply Subtype.ext; ext x
         have hx := congrArg (fun f : σ →₀ ℕ ↦ f x) hq_exp
-        rw [hzy] at hx; simp only [Finsupp.add_apply] at hx ⊢; omega
+        rw [hzy] at hx; simp only [add_apply] at hx ⊢; omega
       exact Prod.ext hu_eq hb_eq
     have hz₀_lt_y₀ : eσ z₀ < eσ y₀ := by
       rcases lt_trichotomy (eσ z₀) (eσ y₀) with hlt | heq | hgt
@@ -1002,14 +1013,14 @@ private theorem stepLevelData_exact {m : MonomialOrder σ} {G : Set (MvPolynomia
           (Fin.cons (eσ z₀) (chainVec (chainTail q.2)))
         rw [← hc₁_eq]
         exact vecRevLexLt_cons_of_eq_tail hgt (chainVec c₁)
-    have hz₀_supp : z₀ ∈ p_max.1.1.support := by
+    have hz₀_supp : z₀ ∈ p_max.1.val.support := by
       rw [Finsupp.mem_support_iff]
       have hz := congrArg (fun f : σ →₀ ℕ ↦ f z₀) hq_exp
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same,
+      simp only [add_apply, Finsupp.single_eq_same,
         Finsupp.single_eq_of_ne hzy_ne] at hz
       omega
     apply hp_nored
-    refine ⟨z₀, hz₀_supp, p_max.2.2,
+    refine ⟨z₀, hz₀_supp, p_max.2.property,
       Or.inl (by simpa [y₀, chainHead_def] using hz₀_lt_y₀), fun _ ↦ ?_⟩
     simp only [Fin.cons_zero, Fin.cons_succ]
     cases i with
@@ -1019,7 +1030,7 @@ private theorem stepLevelData_exact {m : MonomialOrder σ} {G : Set (MvPolynomia
         rw [chainVec_eq_cons q.2, ← hc₁_eq]
       change IsBackelinChain eσ (Fin.cons (eσ z₀) (chainVec (chainTail p_max.2)))
       rw [hvec_eq]
-      exact q.2.2
+      exact q.2.property
   · apply hnot_ch_lt
     rw [chainLt_def]
     rw [chainVec_eq_cons p_max.2, chainVec_eq_cons q.2]
@@ -1059,11 +1070,11 @@ private noncomputable def stepLevelData {m : MonomialOrder σ} {G : Set (MvPolyn
       pairLt q (chainLeadPair hG hG2 b'') := by
     intro b'' q hq hne
     have hq0 : γ' b'' q ≠ 0 := Finsupp.mem_support_iff.mp hq
-    simp only [γ', Finsupp.sub_apply, Finsupp.single_eq_of_ne hne, zero_sub, neg_ne_zero] at hq0
+    simp only [γ', sub_apply, Finsupp.single_eq_of_ne hne, zero_sub, neg_ne_zero] at hq0
     exact stepLevelData_s_bound hG hG_unit hG2 hhom eσ i L b'' q
       (Finsupp.mem_support_iff.mpr hq0)
   let st' := stepS hG hG_unit hG2 hhom eσ (i + 1) γ' hlead1' hlead_lt'
-  let L' : LevelData hG hG_unit hG2 hhom eσ (i + 1) := ⟨γ', st'.1, hlead1', hlead_lt', rfl⟩
+  let L' : LevelData hG hG_unit hG2 hhom eσ (i + 1) := ⟨γ', st'.val, hlead1', hlead_lt', rfl⟩
   have hcomp : ∀ b'', diffGraded hG hG_unit hhom eσ i 1 L.γ (L'.γ b'') = 0 := by
     intro b''; dsimp only [L', γ']; rw [map_sub, hδ_cyc b'', sub_self]
   exact ⟨.succ L.γ L' hcomp (stepLevelData_exact hG hG_unit hG2 hhom eσ i L L' hcomp),
@@ -1109,9 +1120,9 @@ theorem IsKoszulQuotient.of_hasQuadraticGroebnerBasis
   obtain ⟨eσ, _⟩ := exists_monotone_equiv m
   let res : ∀ i : ℕ, LevelChain hG hG_unit hG2 hhom eσ i :=
     Nat.rec (levelDataZero hG hG_unit hG2 hhom eσ) fun i prev ↦
-      (stepLevelData hG hG_unit hG2 hhom eσ i prev).1
+      (stepLevelData hG hG_unit hG2 hhom eσ i prev).val
   have hprev_gamma : ∀ i, (res (i + 1)).prevGamma = (res i).curr.γ := fun i ↦
-    (stepLevelData hG hG_unit hG2 hhom eσ i (res i)).2
+    (stepLevelData hG hG_unit hG2 hhom eσ i (res i)).property
   have hcomp : ∀ i b',
       diffGraded hG hG_unit hhom eσ i 1 (res i).curr.γ ((res (i + 1)).curr.γ b') = 0 :=
     fun i b' ↦ by
@@ -1140,8 +1151,8 @@ theorem IsKoszulQuotient.of_hasQuadraticGroebnerBasis
         rw [evalGraded_single, LinearMap.map_smul_of_tower,
           ← algebraMap_smul (MvPolynomial σ k ⧸ I)]
         refine Submodule.smul_mem _ _ ?_
-        obtain ⟨x, hx⟩ := exists_single_of_weight_eq_one p.1.2.2
-        have hmon : (monomial p.1.1 (1 : k)) = X x := by rw [hx]; rfl
+        obtain ⟨x, hx⟩ := exists_single_of_weight_eq_one p.1.property.2
+        have hmon : (monomial p.1.val (1 : k)) = X x := by rw [hx]; rfl
         rw [map_smul, Finsupp.linearCombination_single, hmon]
         simp only [smul_eq_mul, mul_one]
         exact Ideal.subset_span ⟨x, rfl⟩
@@ -1189,7 +1200,7 @@ theorem IsKoszulQuotient.of_hasQuadraticGroebnerBasis
         simp only [wd, Finsupp.onFinset_apply]
         exact Submodule.mem_map.mpr
           ⟨(DirectSum.decompose 𝒜 (lift b) d : MvPolynomial σ k),
-           (DirectSum.decompose 𝒜 (lift b) d).2, rfl⟩
+           (DirectSum.decompose 𝒜 (lift b) d).property, rfl⟩
       let γd (d : ℕ) : GradedChain m I eσ (i + 1) d :=
         Classical.choose
           (exists_gradedChain_of_mem_deg hG hG_unit hhom eσ (i + 1) d (wd d) (hwd_mem d))
@@ -1202,7 +1213,7 @@ theorem IsKoszulQuotient.of_hasQuadraticGroebnerBasis
         apply evalGraded_injective hG hG_unit hhom eσ i (d₀ + 1)
         rw [map_zero]
         ext b
-        rw [Finsupp.zero_apply]
+        rw [zero_apply]
         have hsum_b : (∑ d ∈ D, evalGraded i (d + 1)
             (diffGraded hG hG_unit hhom eσ i d (res i).curr.γ (γd d)) b) = 0 := by
           rw [← finsupp_finset_sum_apply]
@@ -1212,7 +1223,7 @@ theorem IsKoszulQuotient.of_hasQuadraticGroebnerBasis
             rw [hw_sum, map_sum]
             refine Finset.sum_congr rfl fun d _ ↦ ?_
             rw [evalGraded_diffGraded hG hG_unit hhom eσ i d (res i).curr.γ M (hM i) (γd d), hγd d]
-          rw [h1, hw, Finsupp.zero_apply]
+          rw [h1, hw, zero_apply]
         let q_of (d : ℕ) : MvPolynomial σ k :=
           Classical.choose (Submodule.mem_map.mp (evalGraded_mem_deg i (d + 1)
             (diffGraded hG hG_unit hhom eσ i d (res i).curr.γ (γd d)) b))
@@ -1254,43 +1265,43 @@ theorem IsKoszulQuotient.of_hasQuadraticGroebnerBasis
               (Finsupp.support_nonempty_iff.mpr hγ0_ne).image _
             obtain ⟨q_lead, hq_lead_mem, hq_lead_max⟩ := exists_pairLt_maximal S0 hS0
             obtain ⟨p_max, hp_max_supp, rfl⟩ := Finset.mem_image.mp hq_lead_mem
-            have hp_u0 : p_max.1.1 = 0 := by
-              have hw0 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p_max.1.1 = 0 := p_max.1.2.2
+            have hp_u0 : p_max.1.val = 0 := by
+              have hw0 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p_max.1.val = 0 := p_max.1.property.2
               ext z; by_contra hnz
-              have hpos : 1 ≤ p_max.1.1 z := Nat.pos_of_ne_zero hnz
-              have hle : p_max.1.1 z ≤ Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p_max.1.1 := by
+              have hpos : 1 ≤ p_max.1.val z := Nat.pos_of_ne_zero hnz
+              have hle : p_max.1.val z ≤ Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p_max.1.val := by
                 simpa [Finsupp.weight_apply, Finsupp.sum] using
                   Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finsupp.mem_support_iff.mpr hnz)
               omega
             have heval0 : (diffGraded hG hG_unit hhom eσ i 0 (res i).curr.γ (γd 0))
                 (chainLeadPair hG hG2 p_max.2) = 0 := by
-              rw [hdiff_zero 0 hd, Finsupp.zero_apply]
+              rw [hdiff_zero 0 hd, zero_apply]
             rw [← Finsupp.sum_single (γd 0), Finsupp.sum, map_sum,
               finsupp_finset_sum_apply] at heval0
             have hdiff_single : ∀ p : StdDeg m I 0 × BackelinChain m I eσ (i + 1),
                 diffGraded hG hG_unit hhom eσ i 0 (res i).curr.γ (Finsupp.single p 1) =
                   (res i).curr.γ p.2 := by
               intro p
-              have hpu0 : p.1.1 = 0 := by
-                have hw0 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p.1.1 = 0 := p.1.2.2
+              have hpu0 : p.1.val = 0 := by
+                have hw0 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p.1.val = 0 := p.1.property.2
                 ext z; by_contra hnz
-                have hpos : 1 ≤ p.1.1 z := Nat.pos_of_ne_zero hnz
-                have hle : p.1.1 z ≤ Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p.1.1 := by
+                have hpos : 1 ≤ p.1.val z := Nat.pos_of_ne_zero hnz
+                have hle : p.1.val z ≤ Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p.1.val := by
                   simpa [Finsupp.weight_apply, Finsupp.sum] using
                     Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
                       (Finsupp.mem_support_iff.mpr hnz)
                 omega
               rw [diffGraded_single, one_smul]
               apply evalGraded_injective hG hG_unit hhom eσ i 1
-              rw [evalGraded_mulMonomialGradedChain hG hG_unit hhom eσ i 0 1 p.1.1 p.1.2.2
+              rw [evalGraded_mulMonomialGradedChain hG hG_unit hhom eσ i 0 1 p.1.val p.1.property.2
                 ((res i).curr.γ p.2), hpu0, MvPolynomial.monomial_zero', map_one, map_one, one_smul]
             have hsum_single := Finset.sum_eq_single p_max
               (fun p hp hpne ↦ by
-                have hpu0 : p.1.1 = 0 := by
-                  have hw0 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p.1.1 = 0 := p.1.2.2
+                have hpu0 : p.1.val = 0 := by
+                  have hw0 : Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p.1.val = 0 := p.1.property.2
                   ext z; by_contra hnz
-                  have hpos : 1 ≤ p.1.1 z := Nat.pos_of_ne_zero hnz
-                  have hle : p.1.1 z ≤ Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p.1.1 := by
+                  have hpos : 1 ≤ p.1.val z := Nat.pos_of_ne_zero hnz
+                  have hle : p.1.val z ≤ Finsupp.weight (fun _ : σ ↦ (1 : ℕ)) p.1.val := by
                     simpa [Finsupp.weight_apply, Finsupp.sum] using
                       Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
                         (Finsupp.mem_support_iff.mpr hnz)
@@ -1301,14 +1312,14 @@ theorem IsKoszulQuotient.of_hasQuadraticGroebnerBasis
                   rw [Finsupp.smul_single, smul_eq_mul, mul_one]
                 change ((diffGraded hG hG_unit hhom eσ i 0 (res i).curr.γ
                   (Finsupp.single p ((γd 0) p))) (chainLeadPair hG hG2 p_max.2)) = 0
-                rw [hs1, LinearMap.map_smul, Finsupp.smul_apply, smul_eq_mul, hdiff_single p]
+                rw [hs1, LinearMap.map_smul, smul_apply, smul_eq_mul, hdiff_single p]
                 have hnot_q : chainLeadPair hG hG2 p_max.2 ∉ ((res i).curr.γ p.2).support := by
                   intro hqin
                   have hq_ne_lead : chainLeadPair hG hG2 p_max.2 ≠ chainLeadPair hG hG2 p.2 := by
                     intro heq
                     apply hpb_ne
                     have hhead_eq : chainHead p_max.2 = chainHead p.2 := by
-                      have h1 := congrArg (fun r ↦ r.1.1) heq
+                      have h1 := congrArg (fun r ↦ r.1.val) heq
                       simp only [chainLeadPair_fst_val] at h1
                       exact (Finsupp.single_left_inj one_ne_zero).mp h1
                     have htail_eq : chainTail p_max.2 = chainTail p.2 := congrArg Prod.snd heq
@@ -1321,7 +1332,7 @@ theorem IsKoszulQuotient.of_hasQuadraticGroebnerBasis
             have hs_max : Finsupp.single p_max ((γd 0) p_max) =
                 ((γd 0) p_max) • Finsupp.single p_max 1 := by
               rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-            rw [hsum_single, hs_max, LinearMap.map_smul, Finsupp.smul_apply,
+            rw [hsum_single, hs_max, LinearMap.map_smul, smul_apply,
               smul_eq_mul, hdiff_single p_max, (res i).curr.lead_one p_max.2, mul_one] at heval0
             exact Finsupp.mem_support_iff.mp hp_max_supp heval0
           rw [← hγd 0, hγ0, map_zero]

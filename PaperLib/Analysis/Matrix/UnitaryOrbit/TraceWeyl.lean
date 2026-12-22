@@ -34,6 +34,11 @@ non-commuting positive semidefinite witnesses.
   `Matrix.singularValues_sum_le`.
 - **Sharpness & non-commuting witnesses**: `Matrix.re_trace_rpow_sharpness_fin_two`,
   `Matrix.posSemidef_noncomm_re_trace_rpow_witness_fin_two`.
+
+## References
+
+* Jean-Christophe Bourin, Eun-Young Lee, *A Pythagorean theorem for partitioned matrices*,
+  arXiv:2011.13261 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

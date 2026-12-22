@@ -7,7 +7,8 @@ public import Mathlib.Probability.Distributions.Bernoulli
 
 import PaperLib.Probability.Concentration.MultiplicativeChernoff
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Chung--Lu Inhomogeneous Random Graph Model
@@ -81,6 +82,11 @@ Lemma 5.7 on simultaneous degree concentration across all vertices:
 - `ProbabilityTheory.chungLu_degree_concentration_lemma57`.
 - `ProbabilityTheory.exists_nontrivial_chungLuMeasure_witness`,
   `ProbabilityTheory.not_isChungLuAdmissible_finTwo_const_three`.
+
+## References
+
+* Zheng Bian, Jeroen S. W. Lamb, Tiago Pereira, *Mean-field and fluctuations for hub dynamics in
+  heterogeneous random networks*, arXiv:2408.11178 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -291,26 +297,26 @@ theorem edgeIdxOfNe_comm {n : ℕ} {i j : Fin n} (hij : i ≠ j) :
 /-- For a fixed vertex `i : Fin n`, the map `j ↦ edgeIdxOfNe (i ≠ j)` is injective on
 `{j : Fin n // j ≠ i}`. -/
 theorem edgeIdxOfNe_injective_right {n : ℕ} (i : Fin n) :
-    Function.Injective (fun j : {j : Fin n // j ≠ i} ↦ edgeIdxOfNe j.2.symm) := by
+    Function.Injective (fun j : {j : Fin n // j ≠ i} ↦ edgeIdxOfNe j.property.symm) := by
   rintro ⟨j₁, hj₁⟩ ⟨j₂, hj₂⟩ heq
   dsimp only at heq
   apply Subtype.ext
   rcases lt_or_gt_of_ne hj₁.symm with h₁ | h₁ <;> rcases lt_or_gt_of_ne hj₂.symm with h₂ | h₂
   · rw [edgeIdxOfNe_of_lt h₁, edgeIdxOfNe_of_lt h₂] at heq
-    exact congrArg (fun e : EdgeIdx n ↦ e.1.2) heq
+    exact congrArg (fun e : EdgeIdx n ↦ e.val.2) heq
   · rw [edgeIdxOfNe_of_lt h₁, edgeIdxOfNe_of_gt h₂] at heq
-    have hcontra : i = j₂ := congrArg (fun e : EdgeIdx n ↦ e.1.1) heq
+    have hcontra : i = j₂ := congrArg (fun e : EdgeIdx n ↦ e.val.1) heq
     exact (hj₂ hcontra.symm).elim
   · rw [edgeIdxOfNe_of_gt h₁, edgeIdxOfNe_of_lt h₂] at heq
-    have hcontra : j₁ = i := congrArg (fun e : EdgeIdx n ↦ e.1.1) heq
+    have hcontra : j₁ = i := congrArg (fun e : EdgeIdx n ↦ e.val.1) heq
     exact (hj₁ hcontra).elim
   · rw [edgeIdxOfNe_of_gt h₁, edgeIdxOfNe_of_gt h₂] at heq
-    exact congrArg (fun e : EdgeIdx n ↦ e.1.1) heq
+    exact congrArg (fun e : EdgeIdx n ↦ e.val.1) heq
 
 /-- The clamped Chung--Lu probability evaluated at `edgeIdxOfNe hij` equals
 `chungLuClampedProb w i j`. -/
 theorem chungLuClampedProb_edgeIdxOfNe {n : ℕ} (w : Fin n → ℝ) {i j : Fin n} (hij : i ≠ j) :
-    chungLuClampedProb w (edgeIdxOfNe hij).1.1 (edgeIdxOfNe hij).1.2 =
+    chungLuClampedProb w (edgeIdxOfNe hij).val.1 (edgeIdxOfNe hij).val.2 =
       chungLuClampedProb w i j := by
   rcases lt_or_gt_of_ne hij with h | h
   · simp [edgeIdxOfNe_of_lt h]
@@ -339,7 +345,7 @@ theorem edgeConfigToGraph_adj {n : ℕ} (x : EdgeIdx n → ℕ) (i j : Fin n) :
 
 @[simp, grind =]
 theorem edgeConfigToGraph_adj_edgeIdx {n : ℕ} (x : EdgeIdx n → ℕ) (e : EdgeIdx n) :
-    (edgeConfigToGraph x).Adj e.1.1 e.1.2 ↔ x e = 1 := by
+    (edgeConfigToGraph x).Adj e.val.1 e.val.2 ↔ x e = 1 := by
   rcases e with ⟨⟨i, j⟩, hij⟩
   simp only [edgeConfigToGraph_adj]
   refine ⟨fun h ↦ ?_, fun hx ↦ Or.inl ⟨hij, hx⟩⟩
@@ -373,12 +379,12 @@ theorem measurable_edgeConfigToGraph (n : ℕ) :
 /-- Product probability measure on upper-triangular Bernoulli edge configurations
 `EdgeIdx n → ℕ`, with independent `Ber((1 : ℕ), 0, chungLuClampedProb w e.1.1 e.1.2)` factors. -/
 noncomputable def chungLuEdgeConfigMeasure {n : ℕ} (w : Fin n → ℝ) : Measure (EdgeIdx n → ℕ) :=
-  Measure.pi fun e : EdgeIdx n ↦ Ber((1 : ℕ), 0, chungLuClampedProb w e.1.1 e.1.2)
+  Measure.pi fun e : EdgeIdx n ↦ Ber((1 : ℕ), 0, chungLuClampedProb w e.val.1 e.val.2)
 
 /-- Definitional unfolding of `ProbabilityTheory.chungLuEdgeConfigMeasure`. -/
 theorem chungLuEdgeConfigMeasure_def {n : ℕ} (w : Fin n → ℝ) :
     chungLuEdgeConfigMeasure w =
-      Measure.pi fun e : EdgeIdx n ↦ Ber((1 : ℕ), 0, chungLuClampedProb w e.1.1 e.1.2) :=
+      Measure.pi fun e : EdgeIdx n ↦ Ber((1 : ℕ), 0, chungLuClampedProb w e.val.1 e.val.2) :=
   rfl
 
 instance instIsProbabilityMeasureChungLuEdgeConfigMeasure {n : ℕ} (w : Fin n → ℝ) :
@@ -429,11 +435,11 @@ theorem chungLuMeasure_real_adj_clamped {n : ℕ} (w : Fin n → ℝ) {i j : Fin
     exact edgeConfigToGraph_adj_of_ne x hij
   rw [hpre]
   have hlaw : HasLaw (fun x : EdgeIdx n → ℕ ↦ x (edgeIdxOfNe hij))
-      Ber((1 : ℕ), 0, chungLuClampedProb w (edgeIdxOfNe hij).1.1 (edgeIdxOfNe hij).1.2)
+      Ber((1 : ℕ), 0, chungLuClampedProb w (edgeIdxOfNe hij).val.1 (edgeIdxOfNe hij).val.2)
       (chungLuEdgeConfigMeasure w) := by
     rw [chungLuEdgeConfigMeasure_def]
     exact (measurePreserving_eval
-      (fun e : EdgeIdx n ↦ Ber((1 : ℕ), 0, chungLuClampedProb w e.1.1 e.1.2))
+      (fun e : EdgeIdx n ↦ Ber((1 : ℕ), 0, chungLuClampedProb w e.val.1 e.val.2))
       (edgeIdxOfNe hij)).hasLaw
   rw [measureReal_eq_one_of_hasLaw_bernoulliMeasure hlaw, chungLuClampedProb_edgeIdxOfNe]
 
@@ -447,9 +453,9 @@ theorem chungLuMeasure_real_adj {n : ℕ} {w : Fin n → ℝ} (hw : IsChungLuAdm
 private lemma iIndepFun_edgeIte_chungLuMeasure {n : ℕ} (w : Fin n → ℝ)
     [∀ G : SimpleGraph (Fin n), DecidableRel G.Adj] :
     iIndepFun (fun (e : EdgeIdx n) (G : SimpleGraph (Fin n)) ↦
-      if G.Adj e.1.1 e.1.2 then (1 : ℝ) else 0) (chungLuMeasure w) := by
+      if G.Adj e.val.1 e.val.2 then (1 : ℝ) else 0) (chungLuMeasure w) := by
   let EInd : EdgeIdx n → SimpleGraph (Fin n) → ℝ :=
-    fun e G ↦ if G.Adj e.1.1 e.1.2 then (1 : ℝ) else 0
+    fun e G ↦ if G.Adj e.val.1 e.val.2 then (1 : ℝ) else 0
   let Y : EdgeIdx n → (EdgeIdx n → ℕ) → ℝ :=
     fun e x ↦ if x e = 1 then (1 : ℝ) else 0
   have hY_indep : iIndepFun Y (chungLuEdgeConfigMeasure w) := by
@@ -481,15 +487,15 @@ private lemma iIndepFun_edgeIte_chungLuMeasure {n : ℕ} (w : Fin n → ℝ)
 `e : EdgeIdx n` are mutually independent. -/
 theorem iIndepFun_edgeIndicator_chungLuMeasure {n : ℕ} (w : Fin n → ℝ) :
     iIndepFun (fun (e : EdgeIdx n) ↦
-      ({G : SimpleGraph (Fin n) | G.Adj e.1.1 e.1.2}).indicator (1 : SimpleGraph (Fin n) → ℝ))
+      ({G : SimpleGraph (Fin n) | G.Adj e.val.1 e.val.2}).indicator (1 : SimpleGraph (Fin n) → ℝ))
       (chungLuMeasure w) := by
   classical
   have hEq : (fun (e : EdgeIdx n) ↦
-      ({G : SimpleGraph (Fin n) | G.Adj e.1.1 e.1.2}).indicator (1 : SimpleGraph (Fin n) → ℝ)) =
+      ({G : SimpleGraph (Fin n) | G.Adj e.val.1 e.val.2}).indicator (1 : SimpleGraph (Fin n) → ℝ)) =
       fun (e : EdgeIdx n) (G : SimpleGraph (Fin n)) ↦
-        if G.Adj e.1.1 e.1.2 then (1 : ℝ) else 0 := by
+        if G.Adj e.val.1 e.val.2 then (1 : ℝ) else 0 := by
     funext e G
-    by_cases h : G.Adj e.1.1 e.1.2 <;> simp [h]
+    by_cases h : G.Adj e.val.1 e.val.2 <;> simp [h]
   rw [hEq]
   exact iIndepFun_edgeIte_chungLuMeasure w
 
@@ -498,13 +504,14 @@ private lemma iIndepFun_incidentEdgeIte_chungLuMeasure {n : ℕ} (w : Fin n → 
     iIndepFun (fun (j : Fin n) (G : SimpleGraph (Fin n)) ↦
       if G.Adj i j then (1 : ℝ) else 0) (chungLuMeasure w) := by
   let X : Fin n → SimpleGraph (Fin n) → ℝ := fun j G ↦ if G.Adj i j then (1 : ℝ) else 0
-  have hsub : iIndepFun (fun (j : {j : Fin n // j ≠ i}) (G : SimpleGraph (Fin n)) ↦ X j.1 G)
+  have hsub : iIndepFun (fun (j : {j : Fin n // j ≠ i}) (G : SimpleGraph (Fin n)) ↦ X j.val G)
       (chungLuMeasure w) := by
     have hpre := (iIndepFun_edgeIte_chungLuMeasure w).precomp
       (edgeIdxOfNe_injective_right i)
     have hEq : (fun (j : {j : Fin n // j ≠ i}) (G : SimpleGraph (Fin n)) ↦
-        if G.Adj (edgeIdxOfNe j.2.symm).1.1 (edgeIdxOfNe j.2.symm).1.2 then (1 : ℝ) else 0) =
-        fun j G ↦ X j.1 G := by
+        if G.Adj (edgeIdxOfNe j.property.symm).val.1 (edgeIdxOfNe j.property.symm).val.2 then
+            (1 : ℝ) else 0) =
+        fun j G ↦ X j.val G := by
       funext ⟨j, hj⟩ G
       dsimp only [X]
       rcases lt_or_gt_of_ne hj.symm with h | h
@@ -517,10 +524,10 @@ private lemma iIndepFun_incidentEdgeIte_chungLuMeasure {n : ℕ} (w : Fin n → 
       chungLuMeasure w (⋂ j ∈ t, X j ⁻¹' sets j) = ∏ j ∈ t, chungLuMeasure w (X j ⁻¹' sets j) := by
     intro t hts ht
     let t' : Finset {j : Fin n // j ≠ i} :=
-      t.attach.map ⟨fun j ↦ ⟨j.1, fun h ↦ ht (h ▸ j.2)⟩,
+      t.attach.map ⟨fun j ↦ ⟨j.val, fun h ↦ ht (h ▸ j.property)⟩,
         fun a b h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
-    let sets' : {j : Fin n // j ≠ i} → Set ℝ := fun j ↦ sets j.1
-    have hinter : (⋂ j ∈ t, X j ⁻¹' sets j) = ⋂ j ∈ t', X j.1 ⁻¹' sets' j := by
+    let sets' : {j : Fin n // j ≠ i} → Set ℝ := fun j ↦ sets j.val
+    have hinter : (⋂ j ∈ t, X j ⁻¹' sets j) = ⋂ j ∈ t', X j.val ⁻¹' sets' j := by
       ext G
       simp only [Set.mem_iInter, Set.mem_preimage, t', sets', Finset.mem_map, Finset.mem_attach,
         true_and, Subtype.exists]
@@ -528,7 +535,7 @@ private lemma iIndepFun_incidentEdgeIte_chungLuMeasure {n : ℕ} (w : Fin n → 
       · cases hab
         exact h a ha
       · exact h ⟨a, fun h' ↦ ht (h' ▸ ha)⟩ ⟨a, ha, rfl⟩
-    have hprod : ∏ j ∈ t', chungLuMeasure w (X j.1 ⁻¹' sets' j) =
+    have hprod : ∏ j ∈ t', chungLuMeasure w (X j.val ⁻¹' sets' j) =
         ∏ j ∈ t, chungLuMeasure w (X j ⁻¹' sets j) := by
       simp only [t', sets', Finset.prod_map]
       exact Finset.prod_attach t fun j ↦ chungLuMeasure w (X j ⁻¹' sets j)
@@ -797,13 +804,13 @@ theorem chungLuMeasure_real_subsetDegree_le_le_exp {n : ℕ} {w : Fin n → ℝ}
 /-- Exact product formula for the probability that no pair in a finset `E : Finset (EdgeIdx n)`
 forms an edge under `chungLuMeasure w`. -/
 theorem chungLuMeasure_real_no_edges_eq_prod {n : ℕ} (w : Fin n → ℝ) (E : Finset (EdgeIdx n)) :
-    (chungLuMeasure w).real {G : SimpleGraph (Fin n) | ∀ e ∈ E, ¬ G.Adj e.1.1 e.1.2} =
-      ∏ e ∈ E, (1 - (chungLuClampedProb w e.1.1 e.1.2 : ℝ)) := by
+    (chungLuMeasure w).real {G : SimpleGraph (Fin n) | ∀ e ∈ E, ¬ G.Adj e.val.1 e.val.2} =
+      ∏ e ∈ E, (1 - (chungLuClampedProb w e.val.1 e.val.2 : ℝ)) := by
   classical
   let EInd : EdgeIdx n → SimpleGraph (Fin n) → ℝ :=
-    fun e G ↦ if G.Adj e.1.1 e.1.2 then (1 : ℝ) else 0
+    fun e G ↦ if G.Adj e.val.1 e.val.2 then (1 : ℝ) else 0
   have hind : iIndepFun EInd (chungLuMeasure w) := iIndepFun_edgeIte_chungLuMeasure w
-  have hset : {G : SimpleGraph (Fin n) | ∀ e ∈ E, ¬ G.Adj e.1.1 e.1.2} =
+  have hset : {G : SimpleGraph (Fin n) | ∀ e ∈ E, ¬ G.Adj e.val.1 e.val.2} =
       ⋂ e ∈ E, EInd e ⁻¹' ({0} : Set ℝ) := by
     ext G
     simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff, EInd]
@@ -814,33 +821,33 @@ theorem chungLuMeasure_real_no_edges_eq_prod {n : ℕ} (w : Fin n → ℝ) (E : 
     hind.measure_inter_preimage_eq_mul E fun _ _ ↦ measurableSet_singleton (0 : ℝ),
     ENNReal.toReal_prod]
   refine Finset.prod_congr rfl fun e _ ↦ ?_
-  have hpre : EInd e ⁻¹' ({0} : Set ℝ) = ({G : SimpleGraph (Fin n) | G.Adj e.1.1 e.1.2})ᶜ := by
+  have hpre : EInd e ⁻¹' ({0} : Set ℝ) = ({G : SimpleGraph (Fin n) | G.Adj e.val.1 e.val.2})ᶜ := by
     ext G
     simp [EInd]
   rw [← measureReal_def, hpre,
     probReal_compl_eq_one_sub (Set.toFinite _).measurableSet,
-    chungLuMeasure_real_adj_clamped w e.2.ne]
+    chungLuMeasure_real_adj_clamped w e.property.ne]
 
 /-- Exact product formula for avoiding all edges inside a vertex finset `H : Finset (Fin n)` under
 `chungLuMeasure w` for an admissible weight sequence `w`. -/
 theorem chungLuMeasure_real_no_edges_in_finset_eq_prod {n : ℕ} {w : Fin n → ℝ}
     (hw : IsChungLuAdmissible w) (H : Finset (Fin n)) :
     (chungLuMeasure w).real {G : SimpleGraph (Fin n) | ∀ i ∈ H, ∀ j ∈ H, ¬ G.Adj i j} =
-      ∏ e ∈ Finset.univ.filter (fun e : EdgeIdx n ↦ e.1.1 ∈ H ∧ e.1.2 ∈ H),
-        (1 - chungLuEdgeProb w e.1.1 e.1.2) := by
+      ∏ e ∈ Finset.univ.filter (fun e : EdgeIdx n ↦ e.val.1 ∈ H ∧ e.val.2 ∈ H),
+        (1 - chungLuEdgeProb w e.val.1 e.val.2) := by
   let E : Finset (EdgeIdx n) :=
-    Finset.univ.filter (fun e : EdgeIdx n ↦ e.1.1 ∈ H ∧ e.1.2 ∈ H)
+    Finset.univ.filter (fun e : EdgeIdx n ↦ e.val.1 ∈ H ∧ e.val.2 ∈ H)
   have hset : {G : SimpleGraph (Fin n) | ∀ i ∈ H, ∀ j ∈ H, ¬ G.Adj i j} =
-      {G : SimpleGraph (Fin n) | ∀ e ∈ E, ¬ G.Adj e.1.1 e.1.2} := by
+      {G : SimpleGraph (Fin n) | ∀ e ∈ E, ¬ G.Adj e.val.1 e.val.2} := by
     ext G
     simp only [Set.mem_ofPred_eq, E, Finset.mem_filter, Finset.mem_univ, true_and]
-    refine ⟨fun h e ⟨h1, h2⟩ ↦ h e.1.1 h1 e.1.2 h2, fun h i hi j hj hadj ↦ ?_⟩
+    refine ⟨fun h e ⟨h1, h2⟩ ↦ h e.val.1 h1 e.val.2 h2, fun h i hi j hj hadj ↦ ?_⟩
     rcases lt_or_gt_of_ne hadj.ne with hij | hji
     · exact h ⟨(i, j), hij⟩ ⟨hi, hj⟩ hadj
     · exact h ⟨(j, i), hji⟩ ⟨hj, hi⟩ hadj.symm
   rw [hset, chungLuMeasure_real_no_edges_eq_prod]
   exact Finset.prod_congr rfl fun e _ ↦ by
-    rw [coe_chungLuClampedProb_eq_of_admissible hw e.1.1 e.1.2]
+    rw [coe_chungLuClampedProb_eq_of_admissible hw e.val.1 e.val.2]
 
 /-- **Subset-pair edge avoidance bound**: for any weight vector `w : Fin n → ℝ` and any vertex
 finset `H : Finset (Fin n)`, the probability that `H` is an independent set under
@@ -850,23 +857,24 @@ finset `H : Finset (Fin n)`, the probability that `H` is an independent set unde
 theorem chungLuMeasure_real_no_edges_in_finset_le_exp {n : ℕ} (w : Fin n → ℝ)
     (H : Finset (Fin n)) :
     (chungLuMeasure w).real {G : SimpleGraph (Fin n) | ∀ i ∈ H, ∀ j ∈ H, ¬ G.Adj i j} ≤
-      Real.exp (- ∑ e ∈ Finset.univ.filter (fun e : EdgeIdx n ↦ e.1.1 ∈ H ∧ e.1.2 ∈ H),
-        chungLuEdgeProb w e.1.1 e.1.2) := by
+      Real.exp (- ∑ e ∈ Finset.univ.filter (fun e : EdgeIdx n ↦ e.val.1 ∈ H ∧ e.val.2 ∈ H),
+        chungLuEdgeProb w e.val.1 e.val.2) := by
   let E : Finset (EdgeIdx n) :=
-    Finset.univ.filter (fun e : EdgeIdx n ↦ e.1.1 ∈ H ∧ e.1.2 ∈ H)
+    Finset.univ.filter (fun e : EdgeIdx n ↦ e.val.1 ∈ H ∧ e.val.2 ∈ H)
   have hset : {G : SimpleGraph (Fin n) | ∀ i ∈ H, ∀ j ∈ H, ¬ G.Adj i j} =
-      {G : SimpleGraph (Fin n) | ∀ e ∈ E, ¬ G.Adj e.1.1 e.1.2} := by
+      {G : SimpleGraph (Fin n) | ∀ e ∈ E, ¬ G.Adj e.val.1 e.val.2} := by
     ext G
     simp only [Set.mem_ofPred_eq, E, Finset.mem_filter, Finset.mem_univ, true_and]
-    refine ⟨fun h e ⟨h1, h2⟩ ↦ h e.1.1 h1 e.1.2 h2, fun h i hi j hj hadj ↦ ?_⟩
+    refine ⟨fun h e ⟨h1, h2⟩ ↦ h e.val.1 h1 e.val.2 h2, fun h i hi j hj hadj ↦ ?_⟩
     rcases lt_or_gt_of_ne hadj.ne with hij | hji
     · exact h ⟨(i, j), hij⟩ ⟨hi, hj⟩ hadj
     · exact h ⟨(j, i), hji⟩ ⟨hj, hi⟩ hadj.symm
   rw [hset, chungLuMeasure_real_no_edges_eq_prod, ← Finset.sum_neg_distrib, Real.exp_sum]
-  refine Finset.prod_le_prod₀ (fun e _ ↦ sub_nonneg.mpr (chungLuClampedProb w e.1.1 e.1.2).2.2)
+  refine Finset.prod_le_prod₀ (fun e _ ↦ sub_nonneg.mpr
+      (chungLuClampedProb w e.val.1 e.val.2).property.2)
     fun e _ ↦ ?_
   rw [coe_chungLuClampedProb]
-  set p : ℝ := chungLuEdgeProb w e.1.1 e.1.2
+  set p : ℝ := chungLuEdgeProb w e.val.1 e.val.2
   by_cases hp1 : 1 ≤ p
   · rw [min_eq_left hp1, max_eq_right zero_le_one, sub_self]
     exact (Real.exp_pos _).le

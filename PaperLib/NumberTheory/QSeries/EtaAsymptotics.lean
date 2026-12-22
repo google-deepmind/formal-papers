@@ -8,7 +8,6 @@ import PaperLib.Analysis.QCalculus.QGauss
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 
 /-!
@@ -128,7 +127,7 @@ theorem inv_qPochhammerInf_cexp_neg_eq {z : ℂ} (hz : 0 < z.re) :
       rw [Complex.arg_I]; exact ⟨by linarith, by linarith⟩
     rw [Complex.sqrt, Complex.sqrt, show (2⁻¹ : ℂ) = (1 : ℂ) / 2 by norm_num,
       show τ = I * (z / (2 * π)) by simp only [τ]; ring]
-    exact TauCeti.mul_cpow_of_arg_add_mem harg _
+    exact Complex.mul_cpow harg _
   have hS := _root_.ModularForm.eta_comp_eq_csqrt_I_inv hτ
   simp only [Function.comp_apply, Pi.smul_apply, Pi.mul_apply, smul_eq_mul] at hS
   have hsqrtI_ne : Complex.sqrt I ≠ 0 := by
@@ -286,7 +285,7 @@ theorem isEquivalent_qPochhammerInf_neg_cexp_neg_mul_stolz {Δ c : ℝ} (hΔ : 0
     have hcz : 0 < ((c : ℂ) * z).re := by rw [re_ofReal_mul]; exact mul_pos hc hz.1
     have hq : ‖cexp (-(c : ℂ) * z)‖ < 1 := by rw [neg_mul]; exact norm_cexp_neg_lt_one hcz
     have hsq : cexp (-(c : ℂ) * z) ^ 2 = cexp (-((2 * c : ℝ) : ℂ) * z) := by
-      rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← exp_natCast_mul]; congr 1; push_cast; ring
     have hne : TauCeti.qPochhammerInf (cexp (-(c : ℂ) * z)) (cexp (-(c : ℂ) * z)) ≠ 0 :=
       TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq hq
     rw [← hsq, QCalculus.qPochhammerInf_sq_eq_mul_neg _ hq,
@@ -304,7 +303,7 @@ theorem isEquivalent_qPochhammerInf_neg_cexp_neg_mul_stolz {Δ c : ℝ} (hΔ : 0
         (Real.sqrt 2 : ℂ) * ((c : ℂ) * z / (2 * π)) ^ ((1 : ℂ) / 2) := by
       rw [show ((2 * c : ℝ) : ℂ) * z / (2 * π) = (2 : ℝ) * ((c : ℂ) * z / (2 * π)) by
           push_cast; ring,
-        TauCeti.ofReal_mul_cpow (by norm_num) _ _, hsqrt2]
+        Complex.ofReal_mul_cpow (by norm_num) _ _, hsqrt2]
     have hcz0 : (c : ℂ) * z ≠ 0 := fun h0 ↦ by
       have hre := congrArg Complex.re h0
       rw [re_ofReal_mul, zero_re] at hre; linarith [mul_pos hc hz.1]

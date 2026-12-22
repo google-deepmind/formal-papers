@@ -37,6 +37,11 @@ martingale-difference noise, and the Benaïm–Kushner–Clark Grönwall ODE tra
   Benaïm–Kushner–Clark Grönwall ODE tracking theorem.
 * `ProbabilityTheory.exists_isAsymptoticPseudotrajectory_and_not`,
   `ProbabilityTheory.exists_isKushnerClarkNoise_and_not`: `[Nontrivial]` witnesses.
+
+## References
+
+* Gugan Thoppe, Vivek S. Borkar, *A Concentration Bound for Stochastic Approximation via
+  Alekseev's Formula*, arXiv:1506.08657 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

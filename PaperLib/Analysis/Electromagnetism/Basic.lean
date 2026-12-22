@@ -63,7 +63,11 @@ complex material tensors), together with explicit positive and negative witnesse
   `Electromagnetism.tangentialTrace`, `Electromagnetism.SatisfiesComplexMaxwellEquations`,
   `Electromagnetism.SatisfiesMaxwellEquations`, `Electromagnetism.SatisfiesFreeSpaceMaxwell`,
   and positive/negative witnesses for every predicate.
--/
+
+## References
+
+* Markus Schöbinger, Karl Hollaus, *An Equilibrated Error Estimator for the 2D/1D MSFEM
+  T-Formulation of the Eddy Current Problem*, arXiv:2302.01601 (2023) (CC BY 4.0). -/
 
 @[expose] public section
 

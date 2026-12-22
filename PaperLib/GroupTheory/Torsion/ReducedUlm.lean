@@ -40,6 +40,11 @@ extraction for unbounded separable abelian $p$-groups, and concrete domain witne
   `AddCommGroup.pUlmSubgroup_two_directSum_zmod_pow_succ`,
   `AddCommGroup.isReduced_directSum_zmod_pow_succ`,
   `AddCommGroup.not_exponentExists_directSum_zmod_pow_succ`: concrete domain witnesses.
+
+## References
+
+* Mikhail A. Mikheenko, *Infinite systems of equations in abelian and nilpotent groups*,
+  arXiv:2410.20729 (2024) (source licensed under CC BY 4.0).
 -/
 
 open scoped DirectSum Pointwise
@@ -62,16 +67,17 @@ class IsDivisible (G : Type*) [Group G] : Prop where
     IsDivisible G ↔ ∀ (g : G) (n : ℕ), 0 < n → ∃ h : G, h ^ n = g :=
   ⟨fun h ↦ h.exists_pow_eq, fun h ↦ ⟨h⟩⟩
 
-/-- A group $G$ satisfies `Group.IsDivisible` iff it admits a `RootableBy G ℕ` structure. -/
+/-- A group $G$ satisfies `Group.IsDivisible` iff it satisfies `IsRootableBy G ℕ`. -/
 theorem isDivisible_iff_rootableByNat (G : Type*) [Group G] :
-    IsDivisible G ↔ Nonempty (RootableBy G ℕ) :=
-  ⟨fun h ↦ ⟨rootableByOfPowLeftSurj G ℕ fun hn g ↦
-      h.exists_pow_eq g _ (Nat.pos_of_ne_zero hn)⟩,
-    fun ⟨_⟩ ↦ ⟨fun g _ hn ↦ RootableBy.surjective_pow G ℕ hn.ne' g⟩⟩
+    IsDivisible G ↔ IsRootableBy G ℕ :=
+  ⟨fun h ↦ (isRootableBy_iff_pow_surjective G ℕ).mpr fun hn g ↦
+      h.exists_pow_eq g _ (Nat.pos_of_ne_zero hn),
+    fun _ ↦ ⟨fun g _ hn ↦ IsRootableBy.surjective_pow G ℕ hn.ne' g⟩⟩
 
-/-- Every `RootableBy G ℕ` group satisfies `Group.IsDivisible`. -/
-instance instIsDivisibleOfRootableByNat (G : Type*) [Group G] [RootableBy G ℕ] : IsDivisible G :=
-  (isDivisible_iff_rootableByNat G).mpr ⟨inferInstance⟩
+/-- Every `IsRootableBy G ℕ` group satisfies `Group.IsDivisible`. -/
+instance instIsDivisibleOfRootableByNat (G : Type*) [Group G] [IsRootableBy G ℕ] :
+    IsDivisible G :=
+  (isDivisible_iff_rootableByNat G).mpr inferInstance
 
 /-- Group divisibility is invariant under multiplicative group isomorphisms. -/
 theorem isDivisible_congr {G H : Type*} [Group G] [Group H] (e : G ≃* H) :
@@ -93,9 +99,9 @@ theorem IsDivisible.of_surjective {G H : Type*} [Group G] [Group H] (hG : IsDivi
 instance instIsDivisibleMap {G H : Type*} [Group G] [Group H] (K : Subgroup G)
     [hK : IsDivisible K] (f : G →* H) : IsDivisible (K.map f) :=
   let g : K →* K.map f :=
-    { toFun := fun x ↦ ⟨f x.1, x.1, x.2, rfl⟩
+    { toFun := fun x ↦ ⟨f x.val, x.val, x.property, rfl⟩
       map_one' := Subtype.ext (map_one f)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul f x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext (map_mul f x.val y.val) }
   hK.of_surjective g fun ⟨_, x, hx, hfx⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hfx⟩
 
 /-- Every quotient $G \mathbin{/} N$ of a divisible group $G$ by a normal subgroup $N$ is
@@ -279,10 +285,10 @@ lemma maxDivisibleSubgroup_def (A : Type*) [AddCommGroup A] :
 instance instIsDivisibleMaxDivisibleSubgroup (A : Type*) [AddCommGroup A] :
     IsDivisible (maxDivisibleSubgroup A) := by
   let ι := {H : AddSubgroup A // IsDivisible H}
-  have _ : ∀ i : ι, IsDivisible i.1 := fun i ↦ i.2
-  have heq : maxDivisibleSubgroup A = (⨆ i : ι, i.1.map (AddMonoidHom.id A) : AddSubgroup A) := by
+  have _ : ∀ i : ι, IsDivisible i.val := fun i ↦ i.property
+  have heq : maxDivisibleSubgroup A = (⨆ i : ι, i.val.map (AddMonoidHom.id A) : AddSubgroup A) := by
     rw [maxDivisibleSubgroup_def, sSup_eq_iSup']
-    exact iSup_congr fun i ↦ (AddSubgroup.map_id i.1).symm
+    exact iSup_congr fun i ↦ (AddSubgroup.map_id i.val).symm
   exact (isDivisible_congr (AddEquiv.addSubgroupCongr heq)).mpr inferInstance
 
 /-- Every divisible subgroup $H \le A$ is contained in `maxDivisibleSubgroup A`. -/
@@ -371,12 +377,13 @@ instance instIsReducedQuotientMaxDivisibleSubgroup (A : Type*) [AddCommGroup A] 
       rw [QuotientAddGroup.mk'_apply, (QuotientAddGroup.eq_zero_iff d).mpr hd]; exact H.zero_mem
     let Dsub : AddSubgroup H' := D.comap H'.subtype
     let eD : D ≃+ Dsub :=
-      { toFun := fun x ↦ ⟨⟨x.1, hDH' x.2⟩, x.2⟩, invFun := fun y ↦ ⟨y.1.1, y.2⟩
+      { toFun := fun x ↦ ⟨⟨x.val, hDH' x.property⟩, x.property⟩
+        invFun := fun y ↦ ⟨y.val.val, y.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
     have _ : IsDivisible Dsub := (isDivisible_congr eD).mp inferInstance
     let πH : H' →+ H :=
-      { toFun := fun x ↦ ⟨π x.1, x.2⟩, map_zero' := Subtype.ext (map_zero π)
-        map_add' := fun x y ↦ Subtype.ext (map_add π x.1 y.1) }
+      { toFun := fun x ↦ ⟨π x.val, x.property⟩, map_zero' := Subtype.ext (map_zero π)
+        map_add' := fun x y ↦ Subtype.ext (map_add π x.val y.val) }
     have hπH_surj : Function.Surjective πH := fun ⟨q, hq⟩ ↦ by
       obtain ⟨a, ha⟩ := QuotientAddGroup.mk'_surjective D q
       exact ⟨⟨a, by change π a ∈ H; rwa [ha]⟩, Subtype.ext ha⟩
@@ -384,7 +391,7 @@ instance instIsReducedQuotientMaxDivisibleSubgroup (A : Type*) [AddCommGroup A] 
       ext x; simp only [Dsub, AddSubgroup.mem_comap, AddSubgroup.coe_subtype,
         AddMonoidHom.mem_ker, πH, Subtype.ext_iff, AddSubgroup.coe_zero, π,
         QuotientAddGroup.mk'_apply]
-      exact (QuotientAddGroup.eq_zero_iff x.1).symm
+      exact (QuotientAddGroup.eq_zero_iff x.val).symm
     let eQ : (H' ⧸ Dsub) ≃+ H := (QuotientAddGroup.quotientAddEquivOfEq hker).trans
       (QuotientAddGroup.quotientKerEquivOfSurjective πH hπH_surj)
     have _ : IsDivisible (H' ⧸ Dsub) := (isDivisible_congr eQ).mpr hH
@@ -414,8 +421,8 @@ theorem map_bot_prod_top_eq_maxDivisibleSubgroup (e : C × D ≃+ A) :
       maxDivisibleSubgroup A := by
   let K : AddSubgroup (C × D) := (⊥ : AddSubgroup C).prod (⊤ : AddSubgroup D)
   let eDK : D ≃+ K :=
-    { toFun := fun d ↦ ⟨(0, d), ⟨rfl, trivial⟩⟩, invFun := fun x ↦ x.1.2
-      left_inv := fun _ ↦ rfl, right_inv := fun x ↦ Subtype.ext (Prod.ext x.2.1.symm rfl)
+    { toFun := fun d ↦ ⟨(0, d), ⟨rfl, trivial⟩⟩, invFun := fun x ↦ x.val.2
+      left_inv := fun _ ↦ rfl, right_inv := fun x ↦ Subtype.ext (Prod.ext x.property.1.symm rfl)
       map_add' := fun _ _ ↦ Subtype.ext (Prod.ext (add_zero 0).symm rfl) }
   have _ : IsDivisible K := (isDivisible_congr eDK).mp inferInstance
   refine le_antisymm (le_maxDivisibleSubgroup _ inferInstance) fun a ha ↦ ?_
@@ -475,8 +482,8 @@ namespace CommGroup
 private lemma isDivisible_toAddSubgroup_iff {G : Type*} [CommGroup G] (H : Subgroup G) :
     PaperLib.AddCommGroup.IsDivisible H.toAddSubgroup ↔ Group.IsDivisible H := by
   let e : Additive H ≃+ H.toAddSubgroup :=
-    { toFun := fun x ↦ ⟨Additive.ofMul (Additive.toMul x).1, (Additive.toMul x).2⟩
-      invFun := fun y ↦ Additive.ofMul ⟨Additive.toMul y.1, y.2⟩
+    { toFun := fun x ↦ ⟨Additive.ofMul (Additive.toMul x).val, (Additive.toMul x).property⟩
+      invFun := fun y ↦ Additive.ofMul ⟨Additive.toMul y.val, y.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
   exact (PaperLib.AddCommGroup.isDivisible_congr e).symm.trans AddCommGroup.isDivisible_additive_iff
 
@@ -647,10 +654,10 @@ noncomputable def maxDivisibleProdQuotientEquiv (G : Type*) [CommGroup G] :
   let rMul : G →* D :=
     { toFun := fun g ↦
         let y := rAdd (Additive.ofMul g)
-        ⟨Additive.toMul y.1, Additive.mem_toAddSubgroup D y.1 |>.mp (hEq.symm ▸ y.2)⟩
-      map_one' := Subtype.ext (congrArg (fun z ↦ Additive.toMul z.1) (map_zero rAdd))
+        ⟨Additive.toMul y.val, Additive.mem_toAddSubgroup D y.val |>.mp (hEq.symm ▸ y.property)⟩
+      map_one' := Subtype.ext (congrArg (fun z ↦ Additive.toMul z.val) (map_zero rAdd))
       map_mul' := fun x y ↦
-        Subtype.ext (congrArg (fun z ↦ Additive.toMul z.1) (map_add rAdd _ _)) }
+        Subtype.ext (congrArg (fun z ↦ Additive.toMul z.val) (map_add rAdd _ _)) }
   let sec : (G ⧸ D) →* G := QuotientGroup.lift D
     { toFun := fun g ↦ g * (rMul g : G)⁻¹, map_one' := by simp
       map_mul' := fun a b ↦ by
@@ -658,7 +665,7 @@ noncomputable def maxDivisibleProdQuotientEquiv (G : Type*) [CommGroup G] :
           ← mul_mul_mul_comm] } fun d hd ↦ by
       change d * (rMul d : G)⁻¹ = 1
       have hd_coe : (rMul d : G) = d :=
-        congrArg (fun z ↦ Additive.toMul z.1) (AddSubgroup.divisibleRetraction_coe
+        congrArg (fun z ↦ Additive.toMul z.val) (AddSubgroup.divisibleRetraction_coe
           (AddCommGroup.maxDivisibleSubgroup (Additive G))
           ⟨Additive.ofMul d, hEq ▸ (Additive.mem_toAddSubgroup D _).mpr hd⟩)
       rw [hd_coe, mul_inv_cancel]
@@ -670,17 +677,19 @@ noncomputable def maxDivisibleProdQuotientEquiv (G : Type*) [CommGroup G] :
     right_inv := fun ⟨d, q⟩ ↦ by
       obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q; refine Prod.ext (Subtype.ext ?_) ?_
       · have hr_d : (rMul (d : G) : G) = (d : G) :=
-          congrArg (fun z ↦ Additive.toMul z.1) (AddSubgroup.divisibleRetraction_coe _
-            ⟨Additive.ofMul (d : G), hEq ▸ (Additive.mem_toAddSubgroup D _).mpr d.2⟩)
+          congrArg (fun z ↦ Additive.toMul z.val) (AddSubgroup.divisibleRetraction_coe _
+            ⟨Additive.ofMul (d : G), hEq ▸ (Additive.mem_toAddSubgroup D _).mpr d.property⟩)
         have hr_idem : (rMul (rMul g : G) : G) = (rMul g : G) :=
-          congrArg (fun z ↦ Additive.toMul z.1) (AddSubgroup.divisibleRetraction_coe _
-            ⟨Additive.ofMul (rMul g : G), hEq ▸ (Additive.mem_toAddSubgroup D _).mpr (rMul g).2⟩)
+          congrArg (fun z ↦ Additive.toMul z.val) (AddSubgroup.divisibleRetraction_coe _
+            ⟨Additive.ofMul (rMul g : G),
+              hEq ▸ (Additive.mem_toAddSubgroup D _).mpr (rMul g).property⟩)
         change (rMul ((d : G) * (g * (rMul g : G)⁻¹)) : G) = (d : G)
         rw [map_mul, map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv,
           hr_d, hr_idem, mul_inv_cancel, mul_one]
       · change QuotientGroup.mk ((d : G) * (g * (rMul g : G)⁻¹)) = (QuotientGroup.mk g : G ⧸ D)
         rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv,
-          (QuotientGroup.eq_one_iff _).mpr d.2, (QuotientGroup.eq_one_iff _).mpr (rMul g).2,
+          (QuotientGroup.eq_one_iff _).mpr d.property,
+          (QuotientGroup.eq_one_iff _).mpr (rMul g).property,
           one_mul, inv_one, mul_one]
     map_mul' := fun a b ↦ Prod.ext (map_mul rMul a b) rfl }
 
@@ -698,8 +707,8 @@ theorem map_bot_prod_top_eq_maxDivisibleSubgroup (e : C × D ≃* G) :
     ((⊥ : Subgroup C).prod (⊤ : Subgroup D)).map e.toMonoidHom = maxDivisibleSubgroup G := by
   let K : Subgroup (C × D) := (⊥ : Subgroup C).prod (⊤ : Subgroup D)
   let eDK : D ≃* K :=
-    { toFun := fun d ↦ ⟨(1, d), ⟨rfl, trivial⟩⟩, invFun := fun x ↦ x.1.2
-      left_inv := fun _ ↦ rfl, right_inv := fun x ↦ Subtype.ext (Prod.ext x.2.1.symm rfl)
+    { toFun := fun d ↦ ⟨(1, d), ⟨rfl, trivial⟩⟩, invFun := fun x ↦ x.val.2
+      left_inv := fun _ ↦ rfl, right_inv := fun x ↦ Subtype.ext (Prod.ext x.property.1.symm rfl)
       map_mul' := fun _ _ ↦ Subtype.ext (Prod.ext (mul_one 1).symm rfl) }
   have _ : Group.IsDivisible K := (Group.isDivisible_congr eDK).mp ‹_›
   refine le_antisymm (le_maxDivisibleSubgroup _ inferInstance) fun g hg ↦ ?_
@@ -855,7 +864,7 @@ theorem isReduced_of_firstUlmSubgroup_eq_bot {A : Type*} [AddCommGroup A]
     (h : firstUlmSubgroup A = ⊥) : IsReduced A where
   eq_bot_of_isDivisible H hH := eq_bot_iff.mpr fun x hx ↦ by
     have hxU : x ∈ firstUlmSubgroup A := mem_firstUlmSubgroup_iff.mpr fun n hn ↦
-      let ⟨y, hy⟩ := hH.exists_nsmul_eq ⟨x, hx⟩ n hn; ⟨y.1, congrArg Subtype.val hy⟩
+      let ⟨y, hy⟩ := hH.exists_nsmul_eq ⟨x, hx⟩ n hn; ⟨y.val, congrArg Subtype.val hy⟩
     exact h ▸ hxU
 
 /-- Every additive commutative group with `pUlmSubgroup p A = ⊥` ($0 < p$) is reduced. -/
@@ -885,11 +894,11 @@ theorem not_exponentExists_quotient_pUlmSubgroup {p : ℕ} {A : Type*} [AddCommG
   let H : AddSubgroup A := (p ^ m) • (⊤ : AddSubgroup A)
   have hHU : H ≤ pUlmSubgroup p A := fun _ ⟨a, _, ha⟩ ↦
     ha ▸ (QuotientAddGroup.eq_zero_iff _).mp (hpm_kill (QuotientAddGroup.mk a))
-  have hHP : IsAddPGroup p H := fun x ↦ let ⟨r, hr⟩ := hpA x.1; ⟨r, Subtype.ext hr⟩
+  have hHP : IsAddPGroup p H := fun x ↦ let ⟨r, hr⟩ := hpA x.val; ⟨r, Subtype.ext hr⟩
   have hHdiv : IsDivisible H := isDivisible_of_isAddPGroup hp hHP fun x ↦ by
-    obtain ⟨z, hz⟩ := mem_pUlmSubgroup_iff.mp (hHU x.2) (m + 1)
+    obtain ⟨z, hz⟩ := mem_pUlmSubgroup_iff.mp (hHU x.property) (m + 1)
     exact ⟨⟨(p ^ m) • z, AddSubgroup.smul_mem_pointwise_smul z (p ^ m) ⊤ trivial⟩,
-      Subtype.ext (by change p • ((p ^ m) • z) = x.1; rw [← mul_smul, ← pow_succ']; exact hz)⟩
+      Subtype.ext (by change p • ((p ^ m) • z) = x.val; rw [← mul_smul, ← pow_succ']; exact hz)⟩
   have hHbot : H = ⊥ := hRed.eq_bot_of_isDivisible H hHdiv
   exact hunb ⟨p ^ m, pow_pos hp.pos m, fun a ↦
     AddSubgroup.mem_bot.mp (hHbot ▸ AddSubgroup.smul_mem_pointwise_smul a (p ^ m) ⊤ trivial)⟩
@@ -1049,10 +1058,10 @@ theorem exists_cyclic_retraction_of_pUlmSubgroup_eq_bot {p : ℕ} {A : Type*} [A
       refine AddSubgroup.mem_sup.mpr ⟨k • a, AddSubgroup.mem_zmultiples_iff.mpr ⟨k, rfl⟩,
         x - k • a, ?_, add_sub_cancel _ _⟩
       rw [AddMonoidHom.mem_ker, map_sub, map_zsmul, hra, zsmul_one, hk, sub_self]
-  have hp_ker : IsAddPGroup p r.ker := fun x ↦ let ⟨t, ht⟩ := hpA x.1; ⟨t, Subtype.ext ht⟩
+  have hp_ker : IsAddPGroup p r.ker := fun x ↦ let ⟨t, ht⟩ := hpA x.val; ⟨t, Subtype.ext ht⟩
   have hulm_ker : pUlmSubgroup p r.ker = ⊥ := eq_bot_iff.mpr fun x hx ↦ Subtype.ext <| by
-    have hxA : x.1 ∈ pUlmSubgroup p A := mem_pUlmSubgroup_iff.mpr fun k ↦
-      let ⟨y, hy⟩ := mem_pUlmSubgroup_iff.mp hx k; ⟨y.1, congrArg Subtype.val hy⟩
+    have hxA : x.val ∈ pUlmSubgroup p A := mem_pUlmSubgroup_iff.mpr fun k ↦
+      let ⟨y, hy⟩ := mem_pUlmSubgroup_iff.mp hx k; ⟨y.val, congrArg Subtype.val hy⟩
     exact AddSubgroup.mem_bot.mp (hulm ▸ hxA)
   have hunb_ker : ¬ AddMonoid.ExponentExists r.ker := by
     rintro ⟨n, hn, hkill⟩
@@ -1088,12 +1097,12 @@ instance instIsReducedInt : IsReduced ℤ where
   eq_bot_of_isDivisible H hH := eq_bot_iff.mpr fun x hx ↦ by
     change x = 0; by_contra hx0
     obtain ⟨y, hy⟩ := hH.exists_nsmul_eq ⟨x, hx⟩ (2 ^ x.natAbs) (pow_pos Nat.two_pos _)
-    have hyx : (2 ^ x.natAbs : ℤ) * y.1 = x := by
+    have hyx : (2 ^ x.natAbs : ℤ) * y.val = x := by
       simpa only [AddSubgroup.coe_nsmul, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat] using
         congrArg Subtype.val hy
-    have habs : 2 ^ x.natAbs * y.1.natAbs = x.natAbs := by
+    have habs : 2 ^ x.natAbs * y.val.natAbs = x.natAbs := by
       simpa [Int.natAbs_mul, Int.natAbs_pow] using congrArg Int.natAbs hyx
-    have hy_pos : 1 ≤ y.1.natAbs := Nat.pos_of_ne_zero fun hy0 ↦
+    have hy_pos : 1 ≤ y.val.natAbs := Nat.pos_of_ne_zero fun hy0 ↦
       hx0 (by rw [← hyx, Int.natAbs_eq_zero.mp hy0, mul_zero])
     have hle : 2 ^ x.natAbs ≤ x.natAbs :=
       (Nat.le_mul_of_pos_right (2 ^ x.natAbs) hy_pos).trans_eq habs

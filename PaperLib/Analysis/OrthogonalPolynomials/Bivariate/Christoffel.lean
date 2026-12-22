@@ -54,6 +54,11 @@ for planar reflection symmetries and the quadratic change of variables `(x, y) �
   `BivariateOrthogonal.exists_christoffel_linear_Icc_unitSquare`,
   `BivariateOrthogonal.integral_quadMap_Icc_symmSquare`,
   `BivariateOrthogonal.integral_quadPreimage_Icc_unitSquare`.
+
+## References
+
+* Amílcar Branquinho, Ana Foulquié Moreno, Teresa E. Pérez, *Quadratic decomposition of
+  bivariate orthogonal polynomials*, arXiv:2202.09575 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,7 +154,7 @@ private lemma rank_shiftComb (a b : ℝ) (hab : a ≠ 0 ∨ b ≠ 0) (n : ℕ) :
   rcases hab with ha | hb
   · set A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := S.submatrix id Fin.castSucc
     have hA_ut : A.IsUpperTriangular := fun i j hij ↦ by
-      have hij' : j.1 < i.1 := hij
+      have hij' : j.val < i.val := hij
       simp only [A, S, Matrix.submatrix_apply, id_eq, Fin.val_castSucc, Matrix.add_apply,
         Matrix.smul_apply, bivariateShiftMat₁_apply, bivariateShiftMat₂_apply, smul_eq_mul]
       rw [ite_eq_right (fun h ↦ by omega), ite_eq_right (fun h ↦ by omega)]; ring
@@ -164,7 +169,7 @@ private lemma rank_shiftComb (a b : ℝ) (hab : a ≠ 0 ∨ b ≠ 0) (n : ℕ) :
       (S.rank_submatrix_le id Fin.castSucc)
   · set B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := S.submatrix id Fin.succ
     have hB_lt : B.IsLowerTriangular := fun i j hij ↦ by
-      have hij' : i.1 < j.1 := hij
+      have hij' : i.val < j.val := hij
       simp only [B, S, Matrix.submatrix_apply, id_eq, Fin.val_succ, Matrix.add_apply,
         Matrix.smul_apply, bivariateShiftMat₁_apply, bivariateShiftMat₂_apply, smul_eq_mul]
       rw [ite_eq_right (fun h ↦ by omega), ite_eq_right (fun h ↦ by omega)]; ring

@@ -37,6 +37,11 @@ and concrete `[Nontrivial]` positive and negative witnesses on $\mathbb{C}^2$.
   `VonNeumannAlgebra.isTracialState_topFinTwoTrace`,
   `VonNeumannAlgebra.not_hasPropertyGamma_top_fin_two`,
   `VonNeumannAlgebra.not_tracialElemEquiv_diag_top_fin_two`.
+
+## References
+
+* Isaac Goldbring, *A non-uniformly inner amenable group*, arXiv:2311.15409 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -136,16 +141,16 @@ theorem norm_apply_le_tracialL2Norm {τ : M →ₚ[ℂ] ℂ} (hτ1 : τ 1 = 1) (
 $\|x \delta_1\|_{\ell^2(G)}$. -/
 theorem tracialL2Norm_groupTrace_eq_norm_apply_delta {G : Type*} [Group G]
     (x : groupVonNeumannAlgebra G) :
-    tracialL2Norm (groupTrace G) x = ‖x.1 (groupDelta (1 : G))‖ := by
+    tracialL2Norm (groupTrace G) x = ‖x.val (groupDelta (1 : G))‖ := by
   rw [tracialL2Norm_def, groupTrace_apply]
-  have h1 : ⟪groupDelta (1 : G), (star x * x).1 (groupDelta (1 : G))⟫_ℂ =
-      ⟪x.1 (groupDelta (1 : G)), x.1 (groupDelta (1 : G))⟫_ℂ := by
-    change ⟪groupDelta (1 : G), (star x.1 * x.1) (groupDelta (1 : G))⟫_ℂ = _
+  have h1 : ⟪groupDelta (1 : G), (star x * x).val (groupDelta (1 : G))⟫_ℂ =
+      ⟪x.val (groupDelta (1 : G)), x.val (groupDelta (1 : G))⟫_ℂ := by
+    change ⟪groupDelta (1 : G), (star x.val * x.val) (groupDelta (1 : G))⟫_ℂ = _
     rw [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
       ContinuousLinearMap.adjoint_inner_right]
-  have hre : (⟪x.1 (groupDelta (1 : G)), x.1 (groupDelta (1 : G))⟫_ℂ).re =
-      ‖x.1 (groupDelta (1 : G))‖ ^ 2 := by
-    simpa [RCLike.re_to_complex] using (inner_self_eq_norm_sq (𝕜 := ℂ) (x.1 (groupDelta (1 : G))))
+  have hre : (⟪x.val (groupDelta (1 : G)), x.val (groupDelta (1 : G))⟫_ℂ).re =
+      ‖x.val (groupDelta (1 : G))‖ ^ 2 := by
+    simpa [RCLike.re_to_complex] using (inner_self_eq_norm_sq (𝕜 := ℂ) (x.val (groupDelta (1 : G))))
   rw [h1, hre, Real.sqrt_sq (norm_nonneg _)]
 
 end TracialL2Norm
@@ -816,17 +821,18 @@ private lemma eFin2_expand (v : EuclideanSpace ℂ (Fin 2)) :
 noncomputable def diagTrace : diagVonNeumannAlgebra →ₚ[ℂ] ℂ :=
   PositiveLinearMap.mk₀
     { toFun := fun T ↦ (2⁻¹ : ℂ) *
-        (⟪EuclideanSpace.single 0 (1 : ℂ), T.1 (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
-          ⟪EuclideanSpace.single 1 (1 : ℂ), T.1 (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ)
+        (⟪EuclideanSpace.single 0 (1 : ℂ), T.val (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
+          ⟪EuclideanSpace.single 1 (1 : ℂ), T.val (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ)
       map_add' := fun T S ↦ by
         change (2⁻¹ : ℂ) *
-          (⟪EuclideanSpace.single 0 (1 : ℂ), (T.1 + S.1) (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
-            ⟪EuclideanSpace.single 1 (1 : ℂ), (T.1 + S.1) (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) = _
+          (⟪EuclideanSpace.single 0 (1 : ℂ), (T.val + S.val) (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
+            ⟪EuclideanSpace.single 1 (1 : ℂ), (T.val +
+                S.val) (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) = _
         simp only [add_apply, inner_add_right]; ring
       map_smul' := fun c T ↦ by
         change (2⁻¹ : ℂ) *
-          (⟪EuclideanSpace.single 0 (1 : ℂ), (c • T.1) (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
-            ⟪EuclideanSpace.single 1 (1 : ℂ), (c • T.1) (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) = _
+          (⟪EuclideanSpace.single 0 (1 : ℂ), (c • T.val) (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
+            ⟪EuclideanSpace.single 1 (1 : ℂ), (c • T.val) (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) = _
         simp only [smul_apply, inner_smul_right, RingHom.id_apply, smul_eq_mul]; ring }
     fun T hT ↦ by
       have hpos := ContinuousLinearMap.nonneg_iff_isPositive.mp (Subtype.coe_le_coe.mpr hT)
@@ -837,8 +843,8 @@ noncomputable def diagTrace : diagVonNeumannAlgebra →ₚ[ℂ] ℂ :=
 
 @[simp] lemma diagTrace_apply (T : diagVonNeumannAlgebra) :
     diagTrace T = (2⁻¹ : ℂ) *
-      (⟪EuclideanSpace.single 0 (1 : ℂ), T.1 (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
-        ⟪EuclideanSpace.single 1 (1 : ℂ), T.1 (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) := rfl
+      (⟪EuclideanSpace.single 0 (1 : ℂ), T.val (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
+        ⟪EuclideanSpace.single 1 (1 : ℂ), T.val (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) := rfl
 
 /-- `diagTrace` is a tracial state on `diagVonNeumannAlgebra`. -/
 theorem isTracialState_diagTrace : diagTrace.IsTracialState := by
@@ -846,7 +852,8 @@ theorem isTracialState_diagTrace : diagTrace.IsTracialState := by
   refine ⟨?_, fun x y ↦ ?_⟩
   · change (2⁻¹ : ℂ) * (⟪eFin2 0, eFin2 0⟫_ℂ + ⟪eFin2 1, eFin2 1⟫_ℂ) = 1
     simp only [eFin2_inner]; norm_num
-  · rw [show x * y = y * x from Subtype.ext (mul_comm_of_mem_diagVonNeumannAlgebra x.2 y.2)]
+  · rw [show x * y =
+      y * x from Subtype.ext (mul_comm_of_mem_diagVonNeumannAlgebra x.property y.property)]
 
 /-- `(diagVonNeumannAlgebra, diagTrace)` has Property $\Gamma$ (witnessed by
 $\mathrm{diag}(1, -1)$), so every `propertyGammaSentence k` evaluates to `0` on it. -/
@@ -871,7 +878,8 @@ theorem hasPropertyGamma_diagVonNeumannAlgebra :
     rw [h0, h1, inner_neg_right, eFin2_inner, eFin2_inner]; norm_num
   have hγ : HasPropertyGamma diagVonNeumannAlgebra diagTrace := fun F ε hε ↦
     ⟨u, by rw [hu_star, hu_sq], by rw [hu_star, hu_sq], hτu, fun x _ ↦ by
-      rw [show u * x = x * u from Subtype.ext (mul_comm_of_mem_diagVonNeumannAlgebra u.2 x.2),
+      rw [show u * x =
+          x * u from Subtype.ext (mul_comm_of_mem_diagVonNeumannAlgebra u.property x.property),
         sub_self, tracialL2Norm_zero]; exact hε⟩
   exact ⟨hγ, hγ.propertyGammaSentence_eval_eq_zero isTracialState_diagTrace⟩
 
@@ -880,17 +888,18 @@ $\mathcal{B}(\mathbb{C}^2) = \top$. -/
 noncomputable def topFinTwoTrace : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) →ₚ[ℂ] ℂ :=
   PositiveLinearMap.mk₀
     { toFun := fun T ↦ (2⁻¹ : ℂ) *
-        (⟪EuclideanSpace.single 0 (1 : ℂ), T.1 (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
-          ⟪EuclideanSpace.single 1 (1 : ℂ), T.1 (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ)
+        (⟪EuclideanSpace.single 0 (1 : ℂ), T.val (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
+          ⟪EuclideanSpace.single 1 (1 : ℂ), T.val (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ)
       map_add' := fun T S ↦ by
         change (2⁻¹ : ℂ) *
-          (⟪EuclideanSpace.single 0 (1 : ℂ), (T.1 + S.1) (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
-            ⟪EuclideanSpace.single 1 (1 : ℂ), (T.1 + S.1) (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) = _
+          (⟪EuclideanSpace.single 0 (1 : ℂ), (T.val + S.val) (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
+            ⟪EuclideanSpace.single 1 (1 : ℂ), (T.val +
+                S.val) (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) = _
         simp only [add_apply, inner_add_right]; ring
       map_smul' := fun c T ↦ by
         change (2⁻¹ : ℂ) *
-          (⟪EuclideanSpace.single 0 (1 : ℂ), (c • T.1) (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
-            ⟪EuclideanSpace.single 1 (1 : ℂ), (c • T.1) (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) = _
+          (⟪EuclideanSpace.single 0 (1 : ℂ), (c • T.val) (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
+            ⟪EuclideanSpace.single 1 (1 : ℂ), (c • T.val) (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) = _
         simp only [smul_apply, inner_smul_right, RingHom.id_apply, smul_eq_mul]; ring }
     fun T hT ↦ by
       have hpos := ContinuousLinearMap.nonneg_iff_isPositive.mp (Subtype.coe_le_coe.mpr hT)
@@ -901,8 +910,8 @@ noncomputable def topFinTwoTrace : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ 
 
 @[simp] lemma topFinTwoTrace_apply (T : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))) :
     topFinTwoTrace T = (2⁻¹ : ℂ) *
-      (⟪EuclideanSpace.single 0 (1 : ℂ), T.1 (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
-        ⟪EuclideanSpace.single 1 (1 : ℂ), T.1 (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) := rfl
+      (⟪EuclideanSpace.single 0 (1 : ℂ), T.val (EuclideanSpace.single 0 (1 : ℂ))⟫_ℂ +
+        ⟪EuclideanSpace.single 1 (1 : ℂ), T.val (EuclideanSpace.single 1 (1 : ℂ))⟫_ℂ) := rfl
 
 /-- `topFinTwoTrace` is a tracial state on `⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))`. -/
 theorem isTracialState_topFinTwoTrace : topFinTwoTrace.IsTracialState := by
@@ -920,35 +929,37 @@ theorem isTracialState_topFinTwoTrace : topFinTwoTrace.IsTracialState := by
       have hcoord : ∀ j : Fin 2, (B (eFin2 i)).ofLp j = ⟪eFin2 j, B (eFin2 i)⟫_ℂ := fun j ↦ by
         dsimp only [eFin2]; rw [EuclideanSpace.inner_single_left]; simp
       rw [hcoord 0, hcoord 1]; ring
-    change (2⁻¹ : ℂ) * (⟪eFin2 0, (x.1 * y.1) (eFin2 0)⟫_ℂ + ⟪eFin2 1, (x.1 * y.1) (eFin2 1)⟫_ℂ) =
-      (2⁻¹ : ℂ) * (⟪eFin2 0, (y.1 * x.1) (eFin2 0)⟫_ℂ + ⟪eFin2 1, (y.1 * x.1) (eFin2 1)⟫_ℂ)
-    rw [hcomp x.1 y.1 0, hcomp x.1 y.1 1, hcomp y.1 x.1 0, hcomp y.1 x.1 1]; ring
+    change (2⁻¹ : ℂ) * (⟪eFin2 0, (x.val * y.val) (eFin2 0)⟫_ℂ +
+        ⟪eFin2 1, (x.val * y.val) (eFin2 1)⟫_ℂ) =
+      (2⁻¹ : ℂ) * (⟪eFin2 0, (y.val * x.val) (eFin2 0)⟫_ℂ + ⟪eFin2 1, (y.val * x.val) (eFin2 1)⟫_ℂ)
+    rw [hcomp x.val y.val 0, hcomp x.val y.val 1, hcomp y.val x.val 0, hcomp y.val x.val 1]; ring
 
 private lemma tracialL2Norm_topFinTwoTrace_sq
     (A : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2)))) :
     tracialL2Norm topFinTwoTrace A ^ 2 =
-      2⁻¹ * (‖⟪eFin2 0, A.1 (eFin2 0)⟫_ℂ‖ ^ 2 + ‖⟪eFin2 0, A.1 (eFin2 1)⟫_ℂ‖ ^ 2 +
-        ‖⟪eFin2 1, A.1 (eFin2 0)⟫_ℂ‖ ^ 2 + ‖⟪eFin2 1, A.1 (eFin2 1)⟫_ℂ‖ ^ 2) := by
+      2⁻¹ * (‖⟪eFin2 0, A.val (eFin2 0)⟫_ℂ‖ ^ 2 + ‖⟪eFin2 0, A.val (eFin2 1)⟫_ℂ‖ ^ 2 +
+        ‖⟪eFin2 1, A.val (eFin2 0)⟫_ℂ‖ ^ 2 + ‖⟪eFin2 1, A.val (eFin2 1)⟫_ℂ‖ ^ 2) := by
   rw [tracialL2Norm_sq]
-  change ((2⁻¹ : ℂ) * (⟪eFin2 0, (star A.1 * A.1) (eFin2 0)⟫_ℂ +
-      ⟪eFin2 1, (star A.1 * A.1) (eFin2 1)⟫_ℂ)).re = _
-  have hcol : ∀ j : Fin 2, (⟪eFin2 j, (star A.1 * A.1) (eFin2 j)⟫_ℂ).re =
-      ‖⟪eFin2 0, A.1 (eFin2 j)⟫_ℂ‖ ^ 2 + ‖⟪eFin2 1, A.1 (eFin2 j)⟫_ℂ‖ ^ 2 := fun j ↦ by
+  change ((2⁻¹ : ℂ) * (⟪eFin2 0, (star A.val * A.val) (eFin2 0)⟫_ℂ +
+      ⟪eFin2 1, (star A.val * A.val) (eFin2 1)⟫_ℂ)).re = _
+  have hcol : ∀ j : Fin 2, (⟪eFin2 j, (star A.val * A.val) (eFin2 j)⟫_ℂ).re =
+      ‖⟪eFin2 0, A.val (eFin2 j)⟫_ℂ‖ ^ 2 + ‖⟪eFin2 1, A.val (eFin2 j)⟫_ℂ‖ ^ 2 := fun j ↦ by
     rw [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
       ContinuousLinearMap.adjoint_inner_right]
-    have hre : (⟪A.1 (eFin2 j), A.1 (eFin2 j)⟫_ℂ).re = ‖A.1 (eFin2 j)‖ ^ 2 := by
-      simpa [RCLike.re_to_complex] using inner_self_eq_norm_sq (𝕜 := ℂ) (A.1 (eFin2 j))
+    have hre : (⟪A.val (eFin2 j), A.val (eFin2 j)⟫_ℂ).re = ‖A.val (eFin2 j)‖ ^ 2 := by
+      simpa [RCLike.re_to_complex] using inner_self_eq_norm_sq (𝕜 := ℂ) (A.val (eFin2 j))
     rw [hre, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-    have hcoord : ∀ i : Fin 2, ‖(A.1 (eFin2 j)).ofLp i‖ ^ 2 = ‖⟪eFin2 i, A.1 (eFin2 j)⟫_ℂ‖ ^ 2 :=
+    have hcoord : ∀ i : Fin 2, ‖(A.val (eFin2 j)).ofLp i‖ ^ 2 =
+        ‖⟪eFin2 i, A.val (eFin2 j)⟫_ℂ‖ ^ 2 :=
       fun i ↦ by
         congr 1; congr 1
         exact (by dsimp only [eFin2]; rw [EuclideanSpace.inner_single_left]; simp :
-          ⟪eFin2 i, A.1 (eFin2 j)⟫_ℂ = (A.1 (eFin2 j)).ofLp i).symm
+          ⟪eFin2 i, A.val (eFin2 j)⟫_ℂ = (A.val (eFin2 j)).ofLp i).symm
     rw [hcoord 0, hcoord 1]
-  rw [show ((2⁻¹ : ℂ) * (⟪eFin2 0, (star A.1 * A.1) (eFin2 0)⟫_ℂ +
-      ⟪eFin2 1, (star A.1 * A.1) (eFin2 1)⟫_ℂ)).re =
-    2⁻¹ * ((⟪eFin2 0, (star A.1 * A.1) (eFin2 0)⟫_ℂ).re +
-      (⟪eFin2 1, (star A.1 * A.1) (eFin2 1)⟫_ℂ).re) by simp [Complex.mul_re],
+  rw [show ((2⁻¹ : ℂ) * (⟪eFin2 0, (star A.val * A.val) (eFin2 0)⟫_ℂ +
+      ⟪eFin2 1, (star A.val * A.val) (eFin2 1)⟫_ℂ)).re =
+    2⁻¹ * ((⟪eFin2 0, (star A.val * A.val) (eFin2 0)⟫_ℂ).re +
+      (⟪eFin2 1, (star A.val * A.val) (eFin2 1)⟫_ℂ).re) by simp [Complex.mul_re],
     hcol 0, hcol 1]; ring
 
 /-- On $\mathbb{C}^2$, the full matrix algebra $(\mathcal{B}(\mathbb{C}^2), \tau_2)$ satisfies
@@ -960,7 +971,7 @@ theorem not_hasPropertyGamma_top_fin_two :
       ¬ HasPropertyGamma (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) topFinTwoTrace := by
   let E : Fin 2 → Fin 2 → (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) := fun i j ↦
     ⟨InnerProductSpace.rankOne ℂ (eFin2 i) (eFin2 j), mem_top⟩
-  have hE_apply : ∀ i j k : Fin 2, (E i j).1 (eFin2 k) = if j = k then eFin2 i else 0 :=
+  have hE_apply : ∀ i j k : Fin 2, (E i j).val (eFin2 k) = if j = k then eFin2 i else 0 :=
     fun i j k ↦ by
       change InnerProductSpace.rankOne ℂ (eFin2 i) (eFin2 j) (eFin2 k) = _
       rw [InnerProductSpace.rankOne_apply, eFin2_inner]; split_ifs <;> simp
@@ -984,46 +995,48 @@ theorem not_hasPropertyGamma_top_fin_two :
     refine TracialFormula.le_infBall_eval topFinTwoTrace fun u hu ↦ ?_
     by_contra hlt; push Not at hlt
     obtain ⟨hu_unit, _, hu_re, hu_im, hu_comm⟩ := lt_of_propertyGammaBody_eval_lt hlt
-    let u₀₀ := ⟪eFin2 0, u.1 (eFin2 0)⟫_ℂ; let u₀₁ := ⟪eFin2 0, u.1 (eFin2 1)⟫_ℂ
-    let u₁₀ := ⟪eFin2 1, u.1 (eFin2 0)⟫_ℂ; let u₁₁ := ⟪eFin2 1, u.1 (eFin2 1)⟫_ℂ
+    let u₀₀ := ⟪eFin2 0, u.val (eFin2 0)⟫_ℂ; let u₀₁ := ⟪eFin2 0, u.val (eFin2 1)⟫_ℂ
+    let u₁₀ := ⟪eFin2 1, u.val (eFin2 0)⟫_ℂ; let u₁₁ := ⟪eFin2 1, u.val (eFin2 1)⟫_ℂ
     have h_off : ‖u₁₀‖ ^ 2 + ‖u₀₁‖ ^ 2 < 2 * (1 / 10 : ℝ) ^ 2 := by
       have hsq : tracialL2Norm topFinTwoTrace (u * xVec 0 - xVec 0 * u) ^ 2 < (1 / 10 : ℝ) ^ 2 := by
         nlinarith [hu_comm 0, tracialL2Norm_nonneg topFinTwoTrace (u * xVec 0 - xVec 0 * u)]
       rw [tracialL2Norm_topFinTwoTrace_sq] at hsq
-      have h00 : ⟪eFin2 0, (u * xVec 0 - xVec 0 * u).1 (eFin2 0)⟫_ℂ = 0 := by
-        change ⟪eFin2 0, u.1 ((E 0 0).1 (eFin2 0)) - (E 0 0).1 (u.1 (eFin2 0))⟫_ℂ = 0
+      have h00 : ⟪eFin2 0, (u * xVec 0 - xVec 0 * u).val (eFin2 0)⟫_ℂ = 0 := by
+        change ⟪eFin2 0, u.val ((E 0 0).val (eFin2 0)) - (E 0 0).val (u.val (eFin2 0))⟫_ℂ = 0
         rw [hE_apply 0 0 0]; simp only [↓reduceIte, inner_sub_right]
         change u₀₀ -
-          ⟪eFin2 0, InnerProductSpace.rankOne ℂ (eFin2 0) (eFin2 0) (u.1 (eFin2 0))⟫_ℂ = 0
+          ⟪eFin2 0, InnerProductSpace.rankOne ℂ (eFin2 0) (eFin2 0) (u.val (eFin2 0))⟫_ℂ = 0
         rw [InnerProductSpace.rankOne_apply, inner_smul_right, eFin2_inner]; simp [u₀₀]
-      have h01 : ⟪eFin2 0, (u * xVec 0 - xVec 0 * u).1 (eFin2 1)⟫_ℂ = -u₀₁ := by
-        change ⟪eFin2 0, u.1 ((E 0 0).1 (eFin2 1)) - (E 0 0).1 (u.1 (eFin2 1))⟫_ℂ = -u₀₁
+      have h01 : ⟪eFin2 0, (u * xVec 0 - xVec 0 * u).val (eFin2 1)⟫_ℂ = -u₀₁ := by
+        change ⟪eFin2 0, u.val ((E 0 0).val (eFin2 1)) - (E 0 0).val (u.val (eFin2 1))⟫_ℂ = -u₀₁
         rw [hE_apply 0 0 1]
         simp only [zero_ne_one, ↓reduceIte, map_zero, zero_sub, inner_neg_right]
-        change -⟪eFin2 0, InnerProductSpace.rankOne ℂ (eFin2 0) (eFin2 0) (u.1 (eFin2 1))⟫_ℂ = -u₀₁
+        change -⟪eFin2 0, InnerProductSpace.rankOne ℂ (eFin2 0) (eFin2 0) (u.val (eFin2 1))⟫_ℂ =
+            -u₀₁
         rw [InnerProductSpace.rankOne_apply, inner_smul_right, eFin2_inner]; simp [u₀₁]
-      have h10 : ⟪eFin2 1, (u * xVec 0 - xVec 0 * u).1 (eFin2 0)⟫_ℂ = u₁₀ := by
-        change ⟪eFin2 1, u.1 ((E 0 0).1 (eFin2 0)) - (E 0 0).1 (u.1 (eFin2 0))⟫_ℂ = u₁₀
+      have h10 : ⟪eFin2 1, (u * xVec 0 - xVec 0 * u).val (eFin2 0)⟫_ℂ = u₁₀ := by
+        change ⟪eFin2 1, u.val ((E 0 0).val (eFin2 0)) - (E 0 0).val (u.val (eFin2 0))⟫_ℂ = u₁₀
         rw [hE_apply 0 0 0]; simp only [↓reduceIte, inner_sub_right]
         change u₁₀ -
-          ⟪eFin2 1, InnerProductSpace.rankOne ℂ (eFin2 0) (eFin2 0) (u.1 (eFin2 0))⟫_ℂ = u₁₀
+          ⟪eFin2 1, InnerProductSpace.rankOne ℂ (eFin2 0) (eFin2 0) (u.val (eFin2 0))⟫_ℂ = u₁₀
         rw [InnerProductSpace.rankOne_apply, inner_smul_right, eFin2_inner]; simp [u₁₀]
       rw [h00, h01, h10, norm_zero, norm_neg] at hsq
-      nlinarith [sq_nonneg ‖⟪eFin2 1, (u * xVec 0 - xVec 0 * u).1 (eFin2 1)⟫_ℂ‖]
+      nlinarith [sq_nonneg ‖⟪eFin2 1, (u * xVec 0 - xVec 0 * u).val (eFin2 1)⟫_ℂ‖]
     have h_diag : ‖u₀₀ - u₁₁‖ ^ 2 < 2 * (1 / 10 : ℝ) ^ 2 := by
       have hsq : tracialL2Norm topFinTwoTrace (u * xVec 1 - xVec 1 * u) ^ 2 < (1 / 10 : ℝ) ^ 2 := by
         nlinarith [hu_comm 1, tracialL2Norm_nonneg topFinTwoTrace (u * xVec 1 - xVec 1 * u)]
       rw [tracialL2Norm_topFinTwoTrace_sq] at hsq
-      have h01 : ⟪eFin2 0, (u * xVec 1 - xVec 1 * u).1 (eFin2 1)⟫_ℂ = u₀₀ - u₁₁ := by
-        change ⟪eFin2 0, u.1 ((E 0 1).1 (eFin2 1)) - (E 0 1).1 (u.1 (eFin2 1))⟫_ℂ = u₀₀ - u₁₁
+      have h01 : ⟪eFin2 0, (u * xVec 1 - xVec 1 * u).val (eFin2 1)⟫_ℂ = u₀₀ - u₁₁ := by
+        change ⟪eFin2 0, u.val ((E 0 1).val (eFin2 1)) - (E 0 1).val (u.val (eFin2 1))⟫_ℂ =
+            u₀₀ - u₁₁
         rw [hE_apply 0 1 1]; simp only [↓reduceIte, inner_sub_right]
         change u₀₀ -
-          ⟪eFin2 0, InnerProductSpace.rankOne ℂ (eFin2 0) (eFin2 1) (u.1 (eFin2 1))⟫_ℂ = u₀₀ - u₁₁
+          ⟪eFin2 0, InnerProductSpace.rankOne ℂ (eFin2 0) (eFin2 1) (u.val (eFin2 1))⟫_ℂ = u₀₀ - u₁₁
         rw [InnerProductSpace.rankOne_apply, inner_smul_right, eFin2_inner]; simp [u₁₁]
       rw [h01] at hsq
-      nlinarith [sq_nonneg ‖⟪eFin2 0, (u * xVec 1 - xVec 1 * u).1 (eFin2 0)⟫_ℂ‖,
-        sq_nonneg ‖⟪eFin2 1, (u * xVec 1 - xVec 1 * u).1 (eFin2 0)⟫_ℂ‖,
-        sq_nonneg ‖⟪eFin2 1, (u * xVec 1 - xVec 1 * u).1 (eFin2 1)⟫_ℂ‖]
+      nlinarith [sq_nonneg ‖⟪eFin2 0, (u * xVec 1 - xVec 1 * u).val (eFin2 0)⟫_ℂ‖,
+        sq_nonneg ‖⟪eFin2 1, (u * xVec 1 - xVec 1 * u).val (eFin2 0)⟫_ℂ‖,
+        sq_nonneg ‖⟪eFin2 1, (u * xVec 1 - xVec 1 * u).val (eFin2 1)⟫_ℂ‖]
     have h_sum : ‖u₀₀ + u₁₁‖ < 4 * (1 / 10 : ℝ) := by
       have hnorm_tr : ‖topFinTwoTrace u‖ < 2 * (1 / 10 : ℝ) :=
         (Complex.norm_le_abs_re_add_abs_im _).trans_lt (by linarith)

@@ -65,6 +65,11 @@ $m$-concave operators (`ContinuousLinearMap.IsMConcave.exists_qIsometry_ge_betaO
   `ContinuousLinearMap.exists_qIsometry_perturbedShift_witness`,
   `ContinuousLinearMap.eq_zero_of_isQIsometry_two_smul_one`,
   `ContinuousLinearMap.exists_no_nonzero_qIsometry_two_smul_one`.
+
+## References
+
+* Michał Buchała, *Every expansive $ m $-concave operator has $ m $-isometric dilation*,
+  arXiv:2507.07252 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -344,32 +349,32 @@ theorem exists_qIsometry_ge_of_expansive
   let P (A : H →L[𝕜] H) : Prop :=
     0 ≤ A ∧ A ≤ ((M : ℝ) : 𝕜) • (1 : H →L[𝕜] H) ∧ T† ∘L A ∘L T ≤ A
   let stepFun (s : { A : H →L[𝕜] H // P A }) :
-      { A' : H →L[𝕜] H // P A' ∧ s.1 ≤ A' ∧ T† ∘L A' ∘L T = s.1 } := by
-    have hex := exists_step_of_expansive hT hM0 s.2.1 s.2.2.1 s.2.2.2
+      { A' : H →L[𝕜] H // P A' ∧ s.val ≤ A' ∧ T† ∘L A' ∘L T = s.val } := by
+    have hex := exists_step_of_expansive hT hM0 s.property.1 s.property.2.1 s.property.2.2
     let A' := Classical.choose hex
     have hA' := Classical.choose_spec hex
     exact ⟨A', ⟨hA'.1, hA'.2.1, hA'.2.2.2.symm ▸ hA'.2.2.1⟩, hA'.2.2.1, hA'.2.2.2⟩
   let seq : ℕ → { A : H →L[𝕜] H // P A } :=
-    Nat.rec ⟨Δ, hΔ, hΔM, hconj⟩ fun _ s ↦ ⟨(stepFun s).1, (stepFun s).2.1⟩
-  have hseq_mono : Monotone (fun n ↦ (seq n).1) :=
-    monotone_nat_of_le_succ fun n ↦ (stepFun (seq n)).2.2.1
+    Nat.rec ⟨Δ, hΔ, hΔM, hconj⟩ fun _ s ↦ ⟨(stepFun s).val, (stepFun s).property.1⟩
+  have hseq_mono : Monotone (fun n ↦ (seq n).val) :=
+    monotone_nat_of_le_succ fun n ↦ (stepFun (seq n)).property.2.1
   have hMsa : IsSelfAdjoint (((M : ℝ) : 𝕜) • (1 : H →L[𝕜] H)) :=
     (isPositive_one.smul_of_nonneg (RCLike.ofReal_nonneg.mpr hM0)).isSelfAdjoint
   obtain ⟨Q, -, hQlim, hseq_le_Q, hQ_le_M⟩ :=
-    exists_sotLimit_of_monotone_bddAbove hMsa hseq_mono fun n ↦ (seq n).2.2.1
+    exists_sotLimit_of_monotone_bddAbove hMsa hseq_mono fun n ↦ (seq n).property.2.1
   have hΔQ : Δ ≤ Q := hseq_le_Q 0
   have hQ0 : 0 ≤ Q := hΔ.trans hΔQ
   have hQconj : T† ∘L Q ∘L T = Q := by
     refine ContinuousLinearMap.ext fun x ↦ ?_
-    have h1 : Tendsto (fun n ↦ (seq n).1 x) atTop (𝓝 (Q x)) := hQlim x
-    have h2 : Tendsto (fun n ↦ (seq (n + 1)).1 (T x)) atTop (𝓝 (Q (T x))) :=
+    have h1 : Tendsto (fun n ↦ (seq n).val x) atTop (𝓝 (Q x)) := hQlim x
+    have h2 : Tendsto (fun n ↦ (seq (n + 1)).val (T x)) atTop (𝓝 (Q (T x))) :=
       (hQlim (T x)).comp (tendsto_add_atTop_nat 1)
-    have h3 : Tendsto (fun n ↦ (T†) ((seq (n + 1)).1 (T x))) atTop (𝓝 ((T†) (Q (T x)))) :=
+    have h3 : Tendsto (fun n ↦ (T†) ((seq (n + 1)).val (T x))) atTop (𝓝 ((T†) (Q (T x)))) :=
       ((T†).continuous.tendsto _).comp h2
-    have h3' : Tendsto (fun n ↦ (seq n).1 x) atTop (𝓝 ((T† ∘L Q ∘L T) x)) := by
+    have h3' : Tendsto (fun n ↦ (seq n).val x) atTop (𝓝 ((T† ∘L Q ∘L T) x)) := by
       refine h3.congr fun n ↦ ?_
-      change (T† ∘L (seq (n + 1)).1 ∘L T) x = (seq n).1 x
-      rw [(stepFun (seq n)).2.2.2]
+      change (T† ∘L (seq (n + 1)).val ∘L T) x = (seq n).val x
+      rw [(stepFun (seq n)).property.2.2]
     exact tendsto_nhds_unique h3' h1
   exact ⟨Q, ⟨hQ0, hQconj⟩, hΔQ, hQ_le_M⟩
 
@@ -451,17 +456,18 @@ noncomputable def perturbedShiftLp (𝕜 : Type*) [RCLike 𝕜] :
         | k + 2 => f (k + 1), memℓp_perturbedShift f⟩
       map_add' := fun f g ↦ by
         ext n
-        simp only [lp.coeFn_add, Pi.add_apply]
+        simp only [FunLike.coe_add, Pi.add_apply]
         rcases n with _ | _ | k
         · simp
         · simp [smul_eq_mul, mul_add]
         · rfl
       map_smul' := fun c f ↦ by
         ext n
-        simp only [lp.coeFn_smul, Pi.smul_apply]
+        simp only [FunLike.coe_smul, Pi.smul_apply]
         rcases n with _ | _ | k
         · simp
-        · simp only [smul_eq_mul, RingHom.id_apply]
+        · change ((Real.sqrt 2 : ℝ) : 𝕜) • (c • f 0) = c • (((Real.sqrt 2 : ℝ) : 𝕜) • f 0)
+          simp only [smul_eq_mul]
           ring
         · simp }
     2
@@ -673,7 +679,7 @@ theorem exists_qIsometry_perturbedShift_witness {𝕜 : Type*} [RCLike 𝕜] :
     rcases n with _ | k
     · simp
     · simp only [lp.ofAntitone_apply, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
-        lp.infty_coeFn_one, Pi.one_apply, NNReal.coe_inv, NNReal.coe_ofNat]
+        FunLike.coe_one, Pi.one_apply, NNReal.coe_inv, NNReal.coe_ofNat]
       simpa [sub_nonneg] using (RCLike.ofReal_le_ofReal (K := 𝕜)).mpr (by norm_num : (2⁻¹ : ℝ) ≤ 1)
   exact ⟨hT_exp, hT_not_iso, hΔ_nonneg, hΔ_ne, hΔ_conj, ⟨hQ_nonneg, hQ_conj⟩, hΔ_le_Q, hQ_le_M⟩
 

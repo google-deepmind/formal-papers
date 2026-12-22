@@ -63,6 +63,11 @@ and `starThreeLeafTree`.
   `AlgebraicTopology.starThreeLeafTree_elderBarcode`,
   `AlgebraicTopology.bottleneckPseudoMetric_dist_trivialOneLeafTree_starThreeLeafTree`: moduli
   barcode, bottleneck pseudometric, and concrete witnesses.
+
+## References
+
+* David Beers, Gillian Grindstaff, *Intrinsic Bottleneck Distance for Merge Trees*,
+  arXiv:2509.02755 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,7 +226,7 @@ noncomputable def ofOrderKey {α : Type*} [LinearOrder α] (key : T → α)
   let σ : Equiv.Perm (Fin T.leaves.card) := Tuple.sort (fun i ↦ key (raw i))
   { toFun := raw ∘ σ
     injective := (Subtype.coe_injective.comp e.injective).comp σ.injective
-    mem_leaves := fun i ↦ (e (σ i)).2
+    mem_leaves := fun i ↦ (e (σ i)).property
     monotone_height := fun _ _ hij ↦ by
       by_contra hlt; push Not at hlt
       exact absurd (hkey hlt) (not_lt_of_ge (Tuple.monotone_sort (fun k ↦ key (raw k)) hij)) }

@@ -112,25 +112,25 @@ private lemma uniformMeasure_real_locMin_eq {V : Type*} [Fintype V]
       (∑ τ : Equiv.Perm S, A.indicator (1 : Equiv.Perm V → ℝ) (σ * liftPerm τ)) =
         ((#s).factorial : ℝ) := by
     let vS : S := ⟨v, Finset.mem_insert_self v s⟩; have _ : Nonempty S := ⟨vS⟩
-    obtain ⟨w₀, hw₀_min⟩ := Finite.exists_min (fun w : S ↦ β (σ w.1))
+    obtain ⟨w₀, hw₀_min⟩ := Finite.exists_min (fun w : S ↦ β (σ w.val))
     have hmem_iff (τ : Equiv.Perm S) : σ * liftPerm τ ∈ A ↔ τ vS = w₀ := by
       simp only [A, Set.mem_ofPred_eq, Equiv.Perm.mul_apply, liftPerm]
-      have hv_app : (Equiv.Perm.extendDomain τ (Equiv.refl S)) v = (τ vS).1 :=
-        Equiv.Perm.extendDomain_apply_subtype τ (Equiv.refl S) vS.2
+      have hv_app : (Equiv.Perm.extendDomain τ (Equiv.refl S)) v = (τ vS).val :=
+        Equiv.Perm.extendDomain_apply_subtype τ (Equiv.refl S) vS.property
       rw [hv_app]; refine ⟨fun hlt ↦ ?_, fun hτv u hus ↦ ?_⟩
       · by_contra hne
         have hw₀_ne : τ.symm w₀ ≠ vS := fun heq ↦ hne (by simpa using congrArg τ heq.symm)
-        have hlt_w₀ := hlt (τ.symm w₀).1
-          ((Finset.mem_insert.mp (τ.symm w₀).2).resolve_left fun heq ↦
+        have hlt_w₀ := hlt (τ.symm w₀).val
+          ((Finset.mem_insert.mp (τ.symm w₀).property).resolve_left fun heq ↦
             hw₀_ne (Subtype.ext heq))
-        have hu_app : (Equiv.Perm.extendDomain τ (Equiv.refl S)) (τ.symm w₀).1 = w₀.1 := by
-          simpa using Equiv.Perm.extendDomain_apply_subtype τ (Equiv.refl S) (τ.symm w₀).2
+        have hu_app : (Equiv.Perm.extendDomain τ (Equiv.refl S)) (τ.symm w₀).val = w₀.val := by
+          simpa using Equiv.Perm.extendDomain_apply_subtype τ (Equiv.refl S) (τ.symm w₀).property
         rw [hu_app] at hlt_w₀; exact not_lt_of_ge (hw₀_min (τ vS)) hlt_w₀
       · have huS : u ∈ S := Finset.mem_insert_of_mem hus
-        have hu_app : (Equiv.Perm.extendDomain τ (Equiv.refl S)) u = (τ ⟨u, huS⟩).1 :=
+        have hu_app : (Equiv.Perm.extendDomain τ (Equiv.refl S)) u = (τ ⟨u, huS⟩).val :=
           Equiv.Perm.extendDomain_apply_subtype τ (Equiv.refl S) huS
         rw [hu_app, hτv]
-        have hne_img : (τ ⟨u, huS⟩).1 ≠ w₀.1 := by
+        have hne_img : (τ ⟨u, huS⟩).val ≠ w₀.val := by
           rw [← hτv]
           exact Subtype.coe_ne_coe.mpr
             (τ.injective.ne fun heq ↦ hvs (Subtype.mk.inj heq ▸ hus))

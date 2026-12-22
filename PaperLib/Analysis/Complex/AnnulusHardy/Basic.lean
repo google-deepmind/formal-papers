@@ -57,9 +57,14 @@ non-degeneracy witnesses.
 Point evaluation (`evalCLM`), continuous boundary realization (`mkOfContinuousOn`), the
 unit-circle mean functional (`unitCircleMeanCLM`), discrete trapezoidal quadrature, and
 non-membership witnesses live in `PaperLib.Analysis.Complex.AnnulusHardy.Functionals`.
+
+## References
+
+* Oscar F. Bandtlow, Wolfram Just, Julia Slipantschuk, *EDMD for expanding circle maps and their
+  complex perturbations*, arXiv:2308.01467 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -75,10 +80,8 @@ section CircleMeansAndWeights
 /-- The symmetric open annulus `openAnnulus r r⁻¹` coincides with
 `Metric.ball 0 r⁻¹ \ Metric.closedBall 0 r`. -/
 theorem openAnnulus_symm_eq_ball_diff_closedBall (r : ℝ) :
-    openAnnulus r r⁻¹ = ball (0 : ℂ) r⁻¹ \ closedBall 0 r := by
-  ext z
-  simp only [mem_openAnnulus, Set.mem_sdiff, mem_ball_zero_iff, mem_closedBall_zero_iff, not_le]
-  exact and_comm
+    openAnnulus r r⁻¹ = ball (0 : ℂ) r⁻¹ \ closedBall 0 r :=
+  openAnnulusAt_def 0 r r⁻¹
 
 /-- For `0 < r`, `openAnnulus r r⁻¹` coincides with
 `Metric.eball 0 (ENNReal.ofReal r⁻¹) \ Metric.closedBall 0 r`. -/
@@ -102,10 +105,8 @@ theorem openAnnulus_symm_eq_empty {r : ℝ} (hr : ¬ (0 < r ∧ r < 1)) :
 
 /-- For `ρ ∈ Set.Ioo r r⁻¹`, the circle `Metric.sphere 0 ρ` lies inside `openAnnulus r r⁻¹`. -/
 theorem sphere_subset_openAnnulus_symm {r ρ : ℝ} (hρ1 : r < ρ) (hρ2 : ρ < r⁻¹) :
-    sphere (0 : ℂ) ρ ⊆ openAnnulus r r⁻¹ := fun z hz ↦ by
-  rw [mem_sphere_zero_iff_norm] at hz
-  rw [mem_openAnnulus, hz]
-  exact ⟨hρ1, hρ2⟩
+    sphere (0 : ℂ) ρ ⊆ openAnnulus r r⁻¹ :=
+  sphere_subset_openAnnulusAt ⟨hρ1, hρ2⟩
 
 /-- For `0 < r < 1` and `ρ ∈ Set.Ioc r 1`, the reciprocal `ρ⁻¹` lies in `Set.Ioo r r⁻¹`. -/
 theorem inv_mem_Ioo_of_mem_Ioc {r ρ : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
@@ -121,14 +122,13 @@ theorem inv_mem_Icc_of_mem_Icc {r ρ : ℝ} (hr0 : 0 < r)
 
 /-- `openAnnulus r r⁻¹ ⊆ closedAnnulus r r⁻¹`. -/
 theorem openAnnulus_symm_subset_closedAnnulus (r : ℝ) :
-    openAnnulus r r⁻¹ ⊆ closedAnnulus r r⁻¹ := fun _ hz ↦ by
-  rw [mem_openAnnulus] at hz
-  exact mem_closedAnnulus.mpr ⟨hz.1.le, hz.2.le⟩
+    openAnnulus r r⁻¹ ⊆ closedAnnulus r r⁻¹ :=
+  closedAnnulusAt_zero r r⁻¹ ▸ openAnnulusAt_subset_closedAnnulusAt 0 r r⁻¹
 
 /-- Concentric circle $L^2$ mean
 `(2 * Real.pi)⁻¹ * ∫ θ in (0 : ℝ)..(2 * Real.pi), ‖f ((ρ : ℂ) * Complex.exp ((θ : ℂ) * I))‖ ^ 2`.
 -/
-def radialSqMean (f : ℂ → ℂ) (ρ : ℝ) : ℝ :=
+@[expose] def radialSqMean (f : ℂ → ℂ) (ρ : ℝ) : ℝ :=
   (2 * Real.pi)⁻¹ *
     ∫ θ in (0 : ℝ)..(2 * Real.pi), ‖f ((ρ : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))‖ ^ 2
 
@@ -161,7 +161,7 @@ theorem radialSqMean_const (c : ℂ) (ρ : ℝ) : radialSqMean (fun _ : ℂ ↦ 
 
 /-- Concentric circle $L^2$ inner product, conjugate-linear in the first argument (matching
 Mathlib's `InnerProductSpace ℂ` convention). -/
-def radialInnerProd (f g : ℂ → ℂ) (ρ : ℝ) : ℂ :=
+@[expose] def radialInnerProd (f g : ℂ → ℂ) (ρ : ℝ) : ℂ :=
   (2 * Real.pi : ℂ)⁻¹ *
     ∫ θ in (0 : ℝ)..(2 * Real.pi),
       star (f ((ρ : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))) *
@@ -201,7 +201,7 @@ theorem radialInnerProd_self (f : ℂ → ℂ) (ρ : ℝ) :
   ring
 
 /-- The symmetric Laurent weight `r ^ (2 * k) + r⁻¹ ^ (2 * k)` (`k : ℤ`). -/
-def annulusWeight (r : ℝ) (k : ℤ) : ℝ := r ^ (2 * k) + r⁻¹ ^ (2 * k)
+@[expose] def annulusWeight (r : ℝ) (k : ℤ) : ℝ := r ^ (2 * k) + r⁻¹ ^ (2 * k)
 
 /-- Definitional formula for `Complex.annulusWeight`. -/
 theorem annulusWeight_def (r : ℝ) (k : ℤ) :
@@ -311,11 +311,11 @@ private lemma radialSqMean_eq_haar {f : ℂ → ℂ} (ρ : ℝ) :
       (fun z ↦ ‖f z‖ ^ 2) 0 ρ).symm
 
 private lemma toCircle_zpow_eq_fourier (t : AddCircle (1 : ℝ)) (k : ℤ) :
-    (AddCircle.toCircle t : ℂ) ^ k = fourier (T := (1 : ℝ)) k t := by
+    (AddCircle.toCircle t : ℂ) ^ k = AddCircle.fourier (T := (1 : ℝ)) k t := by
   induction t using QuotientAddGroup.induction_on with
   | H x =>
-    rw [fourier_coe_apply, AddCircle.toCircle_apply_mk, Circle.coe_exp, div_one,
-      ← Complex.exp_int_mul]
+    rw [AddCircle.fourier_coe_apply, AddCircle.toCircle_apply_mk, Circle.coe_exp, div_one,
+      ← exp_intCast_mul]
     congr 1; push_cast; ring
 
 /-- **Circle Parseval identity on $A_r$**: for any `f` holomorphic on `openAnnulus r r⁻¹`
@@ -334,12 +334,13 @@ theorem hasSum_radialSqMean_of_differentiableOn {r ρ : ℝ} (hr0 : 0 < r) (hr1 
   let g : AddCircle (1 : ℝ) → ℂ := fun t ↦ f ((ρ : ℂ) * (AddCircle.toCircle t : ℂ))
   have hg_cont : Continuous g := by
     refine hf.continuousOn.comp_continuous
-      (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle)) fun t ↦ ?_
+      (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)) fun t ↦ ?_
     rw [mem_openAnnulus, norm_mul, Complex.norm_real, Real.norm_of_nonneg hρ0.le,
       Circle.norm_coe, mul_one]
     exact ⟨hρ1, hρ2⟩
   have hg_hasSum : ∀ t : AddCircle (1 : ℝ),
-      HasSum (fun k : ℤ ↦ fourier (T := (1 : ℝ)) k t • ((ρ : ℂ) ^ k * a k)) (g t) := fun t ↦ by
+      HasSum (fun k : ℤ ↦ AddCircle.fourier (T := (1 : ℝ)) k t • ((ρ : ℂ) ^ k * a k)) (g t) :=
+        fun t ↦ by
     have hmem : (ρ : ℂ) * (AddCircle.toCircle t : ℂ) ∈
         eball (0 : ℂ) (ENNReal.ofReal r⁻¹) \ closedBall 0 r := by
       rw [← openAnnulus_symm_eq_eball_diff_closedBall hr0, mem_openAnnulus, norm_mul,
@@ -349,14 +350,14 @@ theorem hasSum_radialSqMean_of_differentiableOn {r ρ : ℝ} (hr0 : 0 < r) (hr1 
     rw [sub_zero, smul_eq_mul, smul_eq_mul, mul_zpow, toCircle_zpow_eq_fourier]
     dsimp only [a]
     ring
-  have hg_coeff : fourierCoeff g = fun k : ℤ ↦ (ρ : ℂ) ^ k * a k :=
-    fourierCoeff_eq_of_hasSum hg_hasSum
+  have hg_coeff : AddCircle.fourierCoeff g = fun k : ℤ ↦ (ρ : ℂ) ^ k * a k :=
+    AddCircle.fourierCoeff_eq_of_hasSum hg_hasSum
   let gC : C(AddCircle (1 : ℝ), ℂ) := ⟨g, hg_cont⟩
   let gLp : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)) :=
     ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ gC
-  have hparseval := hasSum_sq_fourierCoeff gLp
-  have hcoeff_lp : ∀ k : ℤ, fourierCoeff gLp k = (ρ : ℂ) ^ k * a k := fun k ↦ by
-    rw [fourierCoeff_toLp, show (⇑gC : AddCircle (1 : ℝ) → ℂ) = g from rfl, hg_coeff]
+  have hparseval := AddCircle.hasSum_sq_fourierCoeff gLp
+  have hcoeff_lp : ∀ k : ℤ, AddCircle.fourierCoeff gLp k = (ρ : ℂ) ^ k * a k := fun k ↦ by
+    rw [AddCircle.fourierCoeff_toLp, show (⇑gC : AddCircle (1 : ℝ) → ℂ) = g from rfl, hg_coeff]
   have hrhs : ∫ t : AddCircle (1 : ℝ), ‖gLp t‖ ^ 2 ∂AddCircle.haarAddCircle =
       radialSqMean f ρ := by
     rw [radialSqMean_eq_haar ρ]
@@ -633,21 +634,24 @@ def mkOfDifferentiableOn (r : ℝ) (f : ℂ → ℂ)
 theorem mkOfDifferentiableOn_def (r : ℝ) (f : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (openAnnulus r r⁻¹))
     (hb : ∃ M : ℝ, ∀ ρ ∈ Set.Ioc r 1, radialSqMean f ρ + radialSqMean f ρ⁻¹ ≤ M) (z : ℂ) :
-    mkOfDifferentiableOn r f hf hb z = (openAnnulus r r⁻¹).indicator f z := rfl
+    mkOfDifferentiableOn r f hf hb z = (openAnnulus r r⁻¹).indicator f z := by
+  rfl
 
 @[simp, grind =]
 theorem mkOfDifferentiableOn_apply_of_mem (r : ℝ) (f : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (openAnnulus r r⁻¹))
     (hb : ∃ M : ℝ, ∀ ρ ∈ Set.Ioc r 1, radialSqMean f ρ + radialSqMean f ρ⁻¹ ≤ M)
     {z : ℂ} (hz : z ∈ openAnnulus r r⁻¹) :
-    mkOfDifferentiableOn r f hf hb z = f z := indicator_of_mem hz f
+    mkOfDifferentiableOn r f hf hb z = f z := by
+  exact indicator_of_mem hz f
 
 @[grind =]
 theorem mkOfDifferentiableOn_apply_of_notMem (r : ℝ) (f : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (openAnnulus r r⁻¹))
     (hb : ∃ M : ℝ, ∀ ρ ∈ Set.Ioc r 1, radialSqMean f ρ + radialSqMean f ρ⁻¹ ≤ M)
     {z : ℂ} (hz : z ∉ openAnnulus r r⁻¹) :
-    mkOfDifferentiableOn r f hf hb z = 0 := indicator_of_notMem hz f
+    mkOfDifferentiableOn r f hf hb z = 0 := by
+  exact indicator_of_notMem hz f
 
 private lemma circleIntegrable_norm_sq_of_differentiableOn {r ρ : ℝ} (hr0 : 0 < r)
     {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (openAnnulus r r⁻¹))
@@ -791,7 +795,7 @@ variable {r : ℝ}
 
 /-- The `k`-th Laurent coefficient of `f : AnnulusHardySpace r`, defined as
 `TauCeti.circleLaurentCoeff f 0 1 k`. -/
-def laurentCoeff (f : AnnulusHardySpace r) (k : ℤ) : ℂ :=
+@[expose] def laurentCoeff (f : AnnulusHardySpace r) (k : ℤ) : ℂ :=
   TauCeti.circleLaurentCoeff f 0 1 k
 
 /-- Definitional formula for `AnnulusHardySpace.laurentCoeff`. -/
@@ -983,7 +987,7 @@ private lemma toWeightedLpLinearMap_of_mem_Ioo {r : ℝ} (hr0 : 0 < r) (hr1 : r 
   classical
   have hr : 0 < r ∧ r < 1 := ⟨hr0, hr1⟩
   dsimp only [toWeightedLpLinearMap, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [dite_eq_left_of_eq_true (eq_true hr)]
+  rw [dite_eq_left_of_eq_true (eq_true hr), lp.coe_mk]
 
 /-- `toWeightedLpLinearMap r` is injective for every `r : ℝ`. -/
 theorem toWeightedLpLinearMap_injective (r : ℝ) :
@@ -1137,13 +1141,13 @@ theorem radialSqMean_add_inv_le_norm_sq (hr0 : 0 < r) (hr1 : r < 1) (f : Annulus
 
 /-- Supremum formula `‖f‖ ^ 2 = ⨆ ρ : Set.Ioc r 1, radialSqMean f ρ.1 + radialSqMean f ρ.1⁻¹`. -/
 theorem norm_sq_eq_iSup (hr0 : 0 < r) (hr1 : r < 1) (f : AnnulusHardySpace r) :
-    ‖f‖ ^ 2 = ⨆ ρ : Set.Ioc r 1, radialSqMean f ρ.1 + radialSqMean f ρ.1⁻¹ := by
+    ‖f‖ ^ 2 = ⨆ ρ : Set.Ioc r 1, radialSqMean f ρ.val + radialSqMean f ρ.val⁻¹ := by
   have : Nonempty (Set.Ioc r 1) := ⟨⟨1, hr1, le_rfl⟩⟩
-  refine le_antisymm ?_ (ciSup_le fun ρ ↦ radialSqMean_add_inv_le_norm_sq hr0 hr1 f ρ.2)
+  refine le_antisymm ?_ (ciSup_le fun ρ ↦ radialSqMean_add_inv_le_norm_sq hr0 hr1 f ρ.property)
   rw [norm_sq_eq_tsum hr0 hr1 f]
   refine tsum_annulusWeight_mul_norm_sq_le hr0 hr1 f.differentiableOn fun ρ hρ ↦ ?_
   exact le_ciSup ⟨‖f‖ ^ 2, Set.forall_mem_range.mpr fun (ρ' : Set.Ioc r 1) ↦
-    radialSqMean_add_inv_le_norm_sq hr0 hr1 f ρ'.2⟩ ⟨ρ, hρ⟩
+    radialSqMean_add_inv_le_norm_sq hr0 hr1 f ρ'.property⟩ ⟨ρ, hρ⟩
 
 /-- Radial $L^2$ convergence to the norm squared: as `ρ → r⁺`,
 `radialSqMean f ρ + radialSqMean f ρ⁻¹ → ‖f‖ ^ 2`. -/

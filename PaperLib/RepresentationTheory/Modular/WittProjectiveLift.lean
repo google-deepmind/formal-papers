@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 
 import PaperLib.RepresentationTheory.GrothendieckGroup.BrauerTriangle
 import Mathlib.Algebra.Category.ModuleCat.Basic
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Trace
@@ -21,7 +22,8 @@ import Mathlib.RingTheory.Noetherian.Orzech
 import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.RingTheory.WittVector.Teichmuller
 import TauCeti.Algebra.Module.Projective.Lift
-import TauCeti.Algebra.Module.Projective.Reduction
+import TauCeti.Algebra.Module.Projective.Reduction.Basic
+import TauCeti.Algebra.Module.Projective.Reduction.Lift
 import TauCeti.Algebra.Module.ProjectiveCover.Existence
 import TauCeti.Algebra.Module.ProjectiveCover.Simple
 import TauCeti.Algebra.MonoidAlgebra.Basic
@@ -30,6 +32,7 @@ import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Noetherian.LinearMap
+import TauCeti.RingTheory.WittVector.PadicInt
 
 /-!
 # Witt Vector Complete DVRs, Projective Lifting, and Brauer's Defect-Zero Criterion
@@ -53,6 +56,11 @@ Finite Groups*, Ch. 14--15; Brauer's defect-zero criterion):
    generic fiber $K \otimes_R L$ and $|G| = u d$ with $u \in R^\times$ (e.g. $d \mid |G|$ and
    $p \nmid |G|/d$ over $W(k)$), then $k \otimes_R L$ is simple and projective over $k[G]$,
    witnessed on the $2$-dimensional $S_3$-augmentation lattice in char. $2$.
+
+## References
+
+* Nate Harman, Christopher Ryba, *A Tensor-Cube Version of the Saxl Conjecture*,
+  arXiv:2206.13769 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,12 +77,9 @@ universe u v
 section WittVectorBridge
 
 /-- Every algebraically closed field of prime characteristic $p$ is a perfect ring of char. $p$. -/
-theorem perfectRing_of_isAlgClosed (p : ℕ) [hp : Fact p.Prime] (k : Type u)
+theorem perfectRing_of_isAlgClosed (p : ℕ) [Fact p.Prime] (k : Type u)
     [Field k] [CharP k p] [IsAlgClosed k] : PerfectRing k p :=
-  PerfectRing.ofSurjective k p fun y ↦ by
-    obtain ⟨x, hx⟩ := IsAlgClosed.exists_root (Polynomial.X ^ p - Polynomial.C y : Polynomial k)
-      (by rw [Polynomial.degree_X_pow_sub_C hp.out.pos]; exact Nat.cast_ne_zero.mpr hp.out.ne_zero)
-    exact ⟨x, by simpa [frobenius_def, Polynomial.IsRoot.def, sub_eq_zero] using hx⟩
+  IsAlgClosed.perfectRing k p
 
 /-- Over a perfect field $k$ of prime characteristic $p$, the maximal ideal of $W(k)$ is $(p)$. -/
 theorem wittVector_maximalIdeal_eq_span_p (p : ℕ) [Fact p.Prime] (k : Type u)
@@ -95,23 +100,10 @@ theorem wittVector_isAdicComplete_maximalIdeal (p : ℕ) [Fact p.Prime] (k : Typ
     IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k) := by
   rw [wittVector_maximalIdeal_eq_span_p p k]; exact WittVector.isAdicCompleteIdealSpanP
 
-/-- Over any field $k$ of prime characteristic $p$, $W(k)$ has characteristic $0$. -/
-theorem wittVector_charZero (p : ℕ) [hp : Fact p.Prime] (k : Type u)
-    [Field k] [CharP k p] : CharZero (WittVector p k) := by
-  rw [CharZero.charZero_iff_forall_prime_ne_zero]
-  intro q hq hq0
-  by_cases hqp : q = p
-  · rw [hqp] at hq0; exact WittVector.p_ne_zero p k hq0
-  · have hqk : (q : k) = 0 := by
-      simpa using congrArg (WittVector.constantCoeff (p := p) (R := k)) hq0
-    exact hqp ((Nat.prime_dvd_prime_iff_eq hp.out hq).mp
-      ((CharP.cast_eq_zero_iff k p q).mp hqk)).symm
-
 /-- Over any field $k$ of prime characteristic $p$, $\mathrm{Frac}(W(k))$ has char. $0$. -/
 theorem wittVector_fractionRing_charZero (p : ℕ) [Fact p.Prime] (k : Type u)
-    [Field k] [CharP k p] : CharZero (FractionRing (WittVector p k)) := by
-  have : CharZero (WittVector p k) := wittVector_charZero p k
-  exact IsFractionRing.charZero_of_isFractionRing (R := WittVector p k)
+    [Field k] [CharP k p] : CharZero (FractionRing (WittVector p k)) :=
+  IsFractionRing.charZero (WittVector p k)
 
 /-- Explicit $W(k)$-algebra structure on $k$ induced by `WittVector.constantCoeff`, defined as an
 ordinary definition rather than a global instance. -/
@@ -283,7 +275,7 @@ theorem exists_baseChange_split_of_split
   refine ⟨eP.toLinearMap ∘ₗ iB ∘ₗ eQ.symm.toLinearMap,
     eQ.toLinearMap ∘ₗ rB ∘ₗ eP.symm.toLinearMap, LinearMap.ext fun x ↦ ?_⟩
   have hx := LinearMap.congr_fun hrBiB (eQ.symm x)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.id_apply] at hx ⊢
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply] at hx ⊢
   rw [eP.symm_apply_apply, hx, eQ.apply_symm_apply]
 
 end BaseChangeBridge
@@ -841,7 +833,7 @@ theorem exists_pim_lift_split_of_isSimpleModule
       right_inv := fun _ ↦ LinearMap.ext fun _ ↦ by simp
       map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ by simp
       map_smul' := fun _ _ ↦ LinearMap.ext fun _ ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.smul_apply,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.smul_apply,
           RingHom.id_apply, LinearMap.map_smul_of_tower] }
   have hHomK_pos : 0 < Module.finrank K ((Representation.baseChange K
         (Representation.ofModule' (k := R) (G := G) P')).asModule →ₗ[K[G]] V) := by
@@ -1051,7 +1043,7 @@ private lemma baseChange_traceGroupSection_and_act [Fintype G]
     rw [MonoidAlgebra.mapRingHom_single, map_one]; congr 2
     have hconj : ρW g⁻¹ ∘ₗ xS = ρS.asModuleEquiv.symm.conj ((ρL g⁻¹ ∘ₗ x).baseChange S) := by
       ext v; simp only [LinearMap.comp_apply, LinearEquiv.conj_apply, LinearEquiv.symm_symm,
-        LinearEquiv.coe_coe, xS, LinearMap.baseChange_comp]
+        LinearEquiv.coe_toLinearMap, xS, LinearMap.baseChange_comp]
       apply ρS.asModuleEquiv.injective
       rw [hρW, ρS.asModuleEquiv.apply_symm_apply, Representation.baseChange_apply]
     rw [hconj, LinearMap.trace_conj', LinearMap.trace_baseChange]
@@ -1124,7 +1116,7 @@ theorem isSimpleModule_and_projective_of_defect_zero
     have h1 := hact_K (traceGroupSection α ρL x) ((1 : K) ⊗ₜ[R] v)
     rw [congrArg ρK.asModuleEquiv
       (LinearMap.congr_fun hKV (ρK.asModuleEquiv.symm (1 ⊗ₜ[R] v)))] at h1
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       LinearMap.baseChange_tmul] at h1; exact h1.symm
   let ρLk := Representation.ofModule' (k := k) (G := G) Lk
   let ā : (Lk →ₗ[k] Lk) →ₗ[k] k[G] := traceGroupSection (algebraMap R k α) ρLk
@@ -1144,7 +1136,7 @@ theorem isSimpleModule_and_projective_of_defect_zero
         (ρk.asModuleEquiv.symm.toLinearMap ∘ₗ ((bL.coord i).smulRight (bL j)).baseChange k ∘ₗ
           ρk.asModuleEquiv.toLinearMap) := bk.ext fun i₀ ↦ by
       simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_coe]
+        LinearEquiv.coe_toLinearMap]
       rw [← bk.sum_repr (y (bk i₀))]; refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [Finset.sum_eq_single i₀]
       · rw [hbk_i, LinearMap.baseChange_tmul, LinearMap.smulRight_apply, Module.Basis.coord_apply,
@@ -1282,11 +1274,11 @@ commutative ring $R$, acting by coordinate permutation $(\sigma \cdot f)(i) = f(
 noncomputable def permFinThreeAugmentationRep (R : Type u) [CommRing R] :
     Representation R (Equiv.Perm (Fin 3)) (permFinThreeAugSubmodule R) where
   toFun σ :=
-    { toFun := fun v ↦ ⟨fun i ↦ v.1 (σ⁻¹ i), by
-        have hv : v.1 0 + v.1 1 + v.1 2 = 0 := v.2
-        have hsum : ∑ i : Fin 3, v.1 (σ⁻¹ i) = ∑ i : Fin 3, v.1 i :=
+    { toFun := fun v ↦ ⟨fun i ↦ v.val (σ⁻¹ i), by
+        have hv : v.val 0 + v.val 1 + v.val 2 = 0 := v.property
+        have hsum : ∑ i : Fin 3, v.val (σ⁻¹ i) = ∑ i : Fin 3, v.val i :=
           Fintype.sum_equiv σ⁻¹ _ _ fun _ ↦ rfl
-        change v.1 (σ⁻¹ 0) + v.1 (σ⁻¹ 1) + v.1 (σ⁻¹ 2) = 0
+        change v.val (σ⁻¹ 0) + v.val (σ⁻¹ 1) + v.val (σ⁻¹ 2) = 0
         simpa only [Fin.sum_univ_three] using hsum.trans (by simpa [Fin.sum_univ_three] using hv)⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   map_one' := by ext v i; rfl
@@ -1300,17 +1292,17 @@ abbrev permFinThreeAugmentationLattice (k : Type u) [CommRing k] : Type u :=
 private noncomputable def permFinThreeAugmentationBasis (R : Type u) [CommRing R] :
     Module.Basis (Fin 2) R (permFinThreeAugSubmodule R) :=
   Module.Basis.ofEquivFun
-    { toFun := fun v i ↦ if i = 0 then v.1 0 else v.1 1
+    { toFun := fun v i ↦ if i = 0 then v.val 0 else v.val 1
       invFun := fun c ↦ ⟨![c 0, c 1, -(c 0 + c 1)], by change c 0 + c 1 + -(c 0 + c 1) = 0; ring⟩
       left_inv := fun v ↦ Subtype.ext <| funext fun j ↦ by
-        fin_cases j <;> first | rfl | exact (eq_neg_of_add_eq_zero_right v.2).symm
+        fin_cases j <;> first | rfl | exact (eq_neg_of_add_eq_zero_right v.property).symm
       right_inv := fun _ ↦ funext fun i ↦ by fin_cases i <;> rfl
       map_add' := fun _ _ ↦ funext fun i ↦ by fin_cases i <;> rfl
       map_smul' := fun _ _ ↦ funext fun i ↦ by fin_cases i <;> rfl }
 
 private lemma permFinThreeAugmentationBasis_apply (R : Type u) [CommRing R] :
-    (permFinThreeAugmentationBasis R 0).1 = ![1, 0, -1] ∧
-    (permFinThreeAugmentationBasis R 1).1 = ![0, 1, -1] := by
+    (permFinThreeAugmentationBasis R 0).val = ![1, 0, -1] ∧
+    (permFinThreeAugmentationBasis R 1).val = ![0, 1, -1] := by
   constructor <;> funext j <;> fin_cases j <;> simp [permFinThreeAugmentationBasis]
 
 private noncomputable def permFinThreeAugmentationBaseChangeEquiv
@@ -1321,27 +1313,29 @@ private noncomputable def permFinThreeAugmentationBaseChangeEquiv
   let e := (bR.baseChange S).equiv bS (Equiv.refl (Fin 2))
   obtain ⟨hbR0, hbR1⟩ := permFinThreeAugmentationBasis_apply R
   obtain ⟨hbS0, hbS1⟩ := permFinThreeAugmentationBasis_apply S
-  have hv_eq (v : permFinThreeAugSubmodule R) : v = v.1 0 • bR 0 + v.1 1 • bR 1 := by
-    apply Subtype.ext; funext j; have hv : v.1 0 + v.1 1 + v.1 2 = 0 := v.2
+  have hv_eq (v : permFinThreeAugSubmodule R) : v = v.val 0 • bR 0 + v.val 1 • bR 1 := by
+    apply Subtype.ext; funext j; have hv : v.val 0 + v.val 1 + v.val 2 = 0 := v.property
     (fin_cases j <;> simp [bR, hbR0, hbR1]); linear_combination hv
   have hsmul (r : R) (w : permFinThreeAugSubmodule R) :
       (1 : S) ⊗ₜ[R] (r • w) = algebraMap R S r • ((1 : S) ⊗ₜ[R] w) := by
     rw [← TensorProduct.smul_tmul, Algebra.smul_def, mul_one, TensorProduct.smul_tmul',
       smul_eq_mul, mul_one]
   have he_tmul (v : permFinThreeAugSubmodule R) (j : Fin 3) :
-      (e ((1 : S) ⊗ₜ[R] v)).1 j = algebraMap R S (v.1 j) := by
+      (e ((1 : S) ⊗ₜ[R] v)).val j = algebraMap R S (v.val j) := by
     conv_lhs => rw [hv_eq v]
     rw [TensorProduct.tmul_add, map_add, hsmul, hsmul, map_smul, map_smul,
       show e ((1 : S) ⊗ₜ[R] bR 0) = bS 0 by
         rw [← Module.Basis.baseChange_apply]; exact Module.Basis.equiv_apply _ 0 _ _,
       show e ((1 : S) ⊗ₜ[R] bR 1) = bS 1 by
         rw [← Module.Basis.baseChange_apply]; exact Module.Basis.equiv_apply _ 1 _ _]
-    have hv : algebraMap R S (v.1 0) + algebraMap R S (v.1 1) + algebraMap R S (v.1 2) = 0 := by
-      rw [← map_add, ← map_add, v.2, map_zero]
+    have hv : algebraMap R S (v.val 0) + algebraMap R S (v.val 1) + algebraMap R S (v.val 2) =
+        0 := by
+      rw [← map_add, ← map_add, v.property, map_zero]
     (fin_cases j <;> simp [bS, hbS0, hbS1, Algebra.smul_def]); linear_combination -hv
   exact { toLinearEquiv := e
           isIntertwining' := fun σ ↦ (bR.baseChange S).ext fun i ↦ Subtype.ext <| funext fun j ↦ by
-            simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Representation.baseChange_apply,
+            simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+                Representation.baseChange_apply,
               Module.Basis.baseChange_apply, LinearMap.baseChange_tmul, he_tmul]
             exact (he_tmul (bR i) (σ⁻¹ j)).symm }
 
@@ -1354,17 +1348,18 @@ private lemma end_permFinThreeAugmentation_scalar (K : Type u) [Field K] [CharZe
   let v₁ : ρ.asModule := ρ.asModuleEquiv.symm ⟨![0, 1, -1], by change (0 : K) + 1 + -1 = 0; ring⟩
   let τ01 : Equiv.Perm (Fin 3) := Equiv.swap 0 1; let τ02 : Equiv.Perm (Fin 3) := Equiv.swap 0 2
   have hspan (x : ρ.asModule) :
-      x = ((ρ.asModuleEquiv x).1 0) • v₀ + (-((ρ.asModuleEquiv x).1 2)) • v₁ := by
+      x = ((ρ.asModuleEquiv x).val 0) • v₀ + (-((ρ.asModuleEquiv x).val 2)) • v₁ := by
     apply ρ.asModuleEquiv.injective; apply Subtype.ext; ext i
-    have hsum : (ρ.asModuleEquiv x).1 0 + (ρ.asModuleEquiv x).1 1 + (ρ.asModuleEquiv x).1 2 = 0 :=
-      (ρ.asModuleEquiv x).2
+    have hsum : (ρ.asModuleEquiv x).val 0 + (ρ.asModuleEquiv x).val 1 +
+        (ρ.asModuleEquiv x).val 2 = 0 :=
+      (ρ.asModuleEquiv x).property
     fin_cases i
-    · change (ρ.asModuleEquiv x).1 0 = _ * 1 + _ * 0; ring
-    · change (ρ.asModuleEquiv x).1 1 = _ * -1 + _ * 1; linear_combination hsum
-    · change (ρ.asModuleEquiv x).1 2 = _ * 0 + _ * -1; ring
+    · change (ρ.asModuleEquiv x).val 0 = _ * 1 + _ * 0; ring
+    · change (ρ.asModuleEquiv x).val 1 = _ * -1 + _ * 1; linear_combination hsum
+    · change (ρ.asModuleEquiv x).val 2 = _ * 0 + _ * -1; ring
   have hact (σ : Equiv.Perm (Fin 3)) (w : ρ.asModule) (i : Fin 3) :
-      (ρ.asModuleEquiv (MonoidAlgebra.single σ (1 : K) • w)).1 i =
-        (ρ.asModuleEquiv w).1 (σ⁻¹ i) := by
+      (ρ.asModuleEquiv (MonoidAlgebra.single σ (1 : K) • w)).val i =
+        (ρ.asModuleEquiv w).val (σ⁻¹ i) := by
     rw [Representation.asModuleEquiv_map_smul, Representation.asAlgebraHom_single_one]; rfl
   have hτ01_v0 : MonoidAlgebra.single τ01 (1 : K) • v₀ = -v₀ :=
     ρ.asModuleEquiv.injective <| Subtype.ext <| funext fun i ↦ by
@@ -1379,13 +1374,13 @@ private lemma end_permFinThreeAugmentation_scalar (K : Type u) [Field K] [CharZe
     ρ.asModuleEquiv.injective <| Subtype.ext <| funext fun i ↦ by
       rw [hact]; change (![1, -1, 0] : Fin 3 → K) (τ02⁻¹ i) = - (![0, 1, -1] : Fin 3 → K) i
       fin_cases i <;> simp [τ02, Equiv.swap_apply_def]
-  set a : K := (ρ.asModuleEquiv (f v₀)).1 0; set d : K := -((ρ.asModuleEquiv (f v₀)).1 2)
+  set a : K := (ρ.asModuleEquiv (f v₀)).val 0; set d : K := -((ρ.asModuleEquiv (f v₀)).val 2)
   have hfv0 : f v₀ = a • v₀ + d • v₁ := hspan (f v₀)
   have hcomm01 := f.map_smul (MonoidAlgebra.single τ01 (1 : K)) v₀
   rw [hτ01_v0, map_neg, hfv0, smul_add, smul_comm (MonoidAlgebra.single τ01 (1 : K)) a v₀,
     smul_comm (MonoidAlgebra.single τ01 (1 : K)) d v₁, hτ01_v0, hτ01_v1] at hcomm01
   have hd0 : d = 0 := by
-    have h2 := congrArg (fun w : ρ.asModule ↦ (ρ.asModuleEquiv w).1 2) hcomm01
+    have h2 := congrArg (fun w : ρ.asModule ↦ (ρ.asModuleEquiv w).val 2) hcomm01
     change -(a * 0 + d * -1) = a * -(0 : K) + d * (0 + -1) at h2
     exact (mul_eq_zero.mp (show (2 : K) * d = 0 by linear_combination h2)).resolve_left two_ne_zero
   have hfv0' : f v₀ = a • v₀ := by rw [hfv0, hd0, zero_smul, add_zero]
@@ -1437,7 +1432,7 @@ theorem isSimpleModule_and_projective_permFinThree_mod_two
         (eMod.toLinearMap ∘ₗ f ∘ₗ eMod.symm.toLinearMap)
       refine ⟨c, LinearMap.ext fun x ↦ eMod.injective ?_⟩
       have hx := LinearMap.congr_fun hc (eMod x)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
         LinearMap.smul_apply, LinearMap.id_apply] at hx
       rw [hx, LinearMap.smul_apply, LinearMap.id_apply]
       exact (LinearMap.map_smul_of_tower eMod.toLinearMap c x).symm)

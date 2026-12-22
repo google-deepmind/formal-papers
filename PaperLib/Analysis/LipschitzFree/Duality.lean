@@ -38,6 +38,11 @@ perfect Daugavet property.
   `NormedSpace.hasPerfectDaugavetProperty_lipschitzFree_punit`: separable obstruction to
   attaining diametral local diameter-two and perfect Daugavet properties, concrete witness on `ℝ`,
   and subsingleton base case on `PUnit`.
+
+## References
+
+* Jaan Kristjan Kaasik, *A note on attaining diameter two properties in Lipschitz-free spaces*,
+  arXiv:2604.05569 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -387,8 +392,9 @@ theorem mem_convexHull_molecules_of_mem_span_norm_le_one {M : Type*} [MetricSpac
   have hμV : μ ∈ V := by
     rw [← hc_sum]
     exact Submodule.sum_mem _ fun x hx ↦ Submodule.smul_mem _ _ (hdelta_mem x hx)
-  let deltaV : s → V := fun x ↦ ⟨dirac o x.1, hdelta_mem x.1 x.2⟩
-  let molV : s → s → V := fun x y ↦ ⟨molecule o x.1 y.1, hmol_mem x.1 x.2 y.1 y.2⟩
+  let deltaV : s → V := fun x ↦ ⟨dirac o x.val, hdelta_mem x.val x.property⟩
+  let molV : s → s → V :=
+      fun x y ↦ ⟨molecule o x.val y.val, hmol_mem x.val x.property y.val y.property⟩
   let S_V : Set V :=
     { m : V | ∃ p ∈ F, ∃ q ∈ F, p ≠ q ∧ (m : LipschitzFree M o) = molecule o p q }
   have hs_fin : Finite s := F.finite_toSet
@@ -420,30 +426,31 @@ theorem mem_convexHull_molecules_of_mem_span_norm_le_one {M : Type*} [MetricSpac
     have hg_lip_bound : ∀ x y : s, dist (g x) (g y) ≤ 1 * dist x y := by
       intro x y
       rw [one_mul, Real.dist_eq, Subtype.dist_eq]
-      rcases eq_or_ne x.1 y.1 with hxy | hxy
+      rcases eq_or_ne x.val y.val with hxy | hxy
       · simp [g, deltaV, hxy]
-      · have hdiff_V : deltaV x - deltaV y = dist x.1 y.1 • molV x y :=
-          Subtype.ext (sub_dirac_eq_dist_smul_molecule o x.1 y.1)
-        have hphi_diff : φ (deltaV x) - φ (deltaV y) = dist x.1 y.1 * φ (molV x y) := by
+      · have hdiff_V : deltaV x - deltaV y = dist x.val y.val • molV x y :=
+          Subtype.ext (sub_dirac_eq_dist_smul_molecule o x.val y.val)
+        have hphi_diff : φ (deltaV x) - φ (deltaV y) = dist x.val y.val * φ (molV x y) := by
           rw [← map_sub, hdiff_V, map_smul, smul_eq_mul]
-        have hm_xy : molV x y ∈ K_V := subset_convexHull ℝ S_V ⟨x.1, x.2, y.1, y.2, hxy, rfl⟩
+        have hm_xy : molV x y ∈ K_V :=
+            subset_convexHull ℝ S_V ⟨x.val, x.property, y.val, y.property, hxy, rfl⟩
         have hm_yx : molV y x ∈ K_V :=
-          subset_convexHull ℝ S_V ⟨y.1, y.2, x.1, x.2, hxy.symm, rfl⟩
-        have hsymm_V : molV y x = -molV x y := Subtype.ext (molecule_symm o y.1 x.1)
+          subset_convexHull ℝ S_V ⟨y.val, y.property, x.val, x.property, hxy.symm, rfl⟩
+        have hsymm_V : molV y x = -molV x y := Subtype.ext (molecule_symm o y.val x.val)
         have hlt₁ : φ (molV x y) < u := hφ_K (molV x y) hm_xy
         have hlt₂ : -φ (molV x y) < u := by
           simpa [hsymm_V] using hφ_K (molV y x) hm_yx
         have habs_phi : |φ (molV x y)| ≤ u := abs_le.mpr ⟨by linarith, hlt₁.le⟩
-        have hg_diff : g x - g y = u⁻¹ * (dist x.1 y.1 * φ (molV x y)) := by
+        have hg_diff : g x - g y = u⁻¹ * (dist x.val y.val * φ (molV x y)) := by
           simp only [g]
           rw [← mul_sub, hphi_diff]
         rw [hg_diff, abs_mul, abs_mul, abs_of_pos (inv_pos.mpr hu_pos),
           abs_of_nonneg dist_nonneg]
         calc
-          u⁻¹ * (dist x.1 y.1 * |φ (molV x y)|) ≤ u⁻¹ * (dist x.1 y.1 * u) :=
+          u⁻¹ * (dist x.val y.val * |φ (molV x y)|) ≤ u⁻¹ * (dist x.val y.val * u) :=
             mul_le_mul_of_nonneg_left
               (mul_le_mul_of_nonneg_left habs_phi dist_nonneg) (inv_pos.mpr hu_pos).le
-          _ = dist x.1 y.1 := by field_simp [hu_pos.ne']
+          _ = dist x.val y.val := by field_simp [hu_pos.ne']
     have hg_lip : Metric.IsLipschitz g :=
       Metric.isLipschitz_iff_exists_real.mpr ⟨1, zero_le_one, hg_lip_bound⟩
     have hg_norm : Metric.lipschitzSeminorm g ≤ 1 :=
@@ -454,15 +461,15 @@ theorem mem_convexHull_molecules_of_mem_span_norm_le_one {M : Type*} [MetricSpac
     have hf_norm : ‖f‖ ≤ 1 := by
       rw [LipZeroMap.norm_def, LipZeroMap.coe_mkOfIsLipschitz, hfsemi]
       exact hg_norm
-    have hf_eval : ∀ x : F, f x.1 = u⁻¹ * φ (deltaV ⟨x.1, x.2⟩) := fun x ↦ by
-      simpa [f] using hfext ⟨x.1, x.2⟩
-    have hμV_sum : (⟨μ, hμV⟩ : V) = ∑ x ∈ F.attach, c x.1 • deltaV ⟨x.1, x.2⟩ := by
+    have hf_eval : ∀ x : F, f x.val = u⁻¹ * φ (deltaV ⟨x.val, x.property⟩) := fun x ↦ by
+      simpa [f] using hfext ⟨x.val, x.property⟩
+    have hμV_sum : (⟨μ, hμV⟩ : V) = ∑ x ∈ F.attach, c x.val • deltaV ⟨x.val, x.property⟩ := by
       ext
       simp [deltaV, Finset.sum_attach F (fun x ↦ c x • dirac o x), hc_sum]
     have hμf_eq : ((μ : LipschitzFree M o) : StrongDual ℝ (LipZeroMap M o ℝ)) f =
         u⁻¹ * φ ⟨μ, hμV⟩ := by
       have h1 : ((μ : LipschitzFree M o) : StrongDual ℝ (LipZeroMap M o ℝ)) f =
-          ∑ x ∈ F.attach, c x.1 * f x.1 := by
+          ∑ x ∈ F.attach, c x.val * f x.val := by
         rw [← dualEquiv_symm_eq_eval f μ, ← hc_sum, map_sum]
         simp only [map_smul, smul_eq_mul, dualEquiv_symm_dirac]
         exact (Finset.sum_attach F (fun x ↦ c x * f x)).symm
@@ -507,13 +514,13 @@ private lemma exists_dense_seq_ne {M : Type*} [MetricSpace M] [TopologicalSpace.
   obtain ⟨x₁, hx₁⟩ := exists_ne o
   have : Nonempty ({ x : M | x ≠ o } : Set M) := ⟨⟨x₁, hx₁⟩⟩
   obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq ({ x : M | x ≠ o } : Set M)
-  refine ⟨fun n ↦ (u n).1, fun n ↦ (u n).2, fun x hx ↦ ?_⟩
+  refine ⟨fun n ↦ (u n).val, fun n ↦ (u n).property, fun x hx ↦ ?_⟩
   have hmem : (⟨x, hx⟩ : ({ x : M | x ≠ o } : Set M)) ∈ closure (Set.range u) :=
     hu.closure_eq.symm ▸ Set.mem_univ _
   have himg : x ∈ Subtype.val '' closure (Set.range u) := ⟨⟨x, hx⟩, hmem, rfl⟩
   have hsub : Subtype.val '' closure (Set.range u) ⊆
       closure (Subtype.val '' Set.range u) :=
-    image_closure_subset_closure_image continuous_subtype_val
+    image_closure_subset_closure_image continuous_subtypeVal
   simpa [← Set.range_comp, Function.comp_def] using hsub himg
 
 namespace LipschitzFree

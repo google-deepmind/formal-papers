@@ -49,6 +49,11 @@ complexity $K_U(x \mid y)$ on the universal prefix-free machine `Computability.u
   `Computability.prefixMutualInfoCondReal`
 - `Computability.prefixInfoDist`, `Computability.prefixInfoDist_eq_zero_iff`,
   `Computability.prefixInfoDist_le_add_trans`
+
+## References
+
+* Elija Perrier, *Watts-per-Intelligence Part II: Algorithmic Catalysis*, arXiv:2604.20897
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

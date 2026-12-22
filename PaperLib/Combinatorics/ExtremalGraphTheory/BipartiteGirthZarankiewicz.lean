@@ -45,6 +45,11 @@ standard Lean axioms:
   when `1 ≤ U.card`, `1 ≤ W.card`, and `|U| ≤ |W|^((ℓ - 1) / (ℓ + 1))`.
 * `SimpleGraph.exists_subgraph_free_cycleGraph_four_six_degree_ge`: Füredi–Naor–Verstraëte
   (2006) spanning `{C_4, C_6}`-free subgraph preserving at least half of every vertex degree.
+
+## References
+
+* Jun Gao, Xizhi Liu, Jie Ma, Oleg Pikhurko, *Phase Transition of Degenerate Turán Problems in
+  \({p}\)-Norms*, arXiv:2411.15579 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -569,8 +574,8 @@ theorem card_edgeFinset_le_of_isBipartiteWith_free_evenCycles
     obtain ⟨U', hU'U, W', hW'W, ⟨v₀, hv₀⟩, _, hdegU', hdegW'⟩ :=
       exists_subset_bipartite_minDegree_ge hUW hstrict
     let H : SimpleGraph (U' ∪ W' : Finset V) := G.induce ((U' ∪ W' : Finset V) : Set V)
-    let A : Finset (U' ∪ W' : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ U'
-    let B : Finset (U' ∪ W' : Finset V) := Finset.univ.filter fun x ↦ x.1 ∈ W'
+    let A : Finset (U' ∪ W' : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ U'
+    let B : Finset (U' ∪ W' : Finset V) := Finset.univ.filter fun x ↦ x.val ∈ W'
     have hdisjUW : Disjoint U W := disjoint_coe.mp hUW.disjoint
     have hH_bip : H.IsBipartiteWith (A : Set _) (B : Set _) := by
       refine ⟨Set.disjoint_left.mpr fun x hxA hxB ↦ ?_, fun x y hadj ↦ ?_⟩
@@ -578,43 +583,43 @@ theorem card_edgeFinset_le_of_isBipartiteWith_free_evenCycles
         exact Finset.disjoint_left.mp (hdisjUW.mono hU'U hW'W) hxA hxB
       · rcases hUW.mem_of_adj hadj with ⟨hxU, hyW⟩ | ⟨hxW, hyU⟩
         · exact Or.inl ⟨mem_coe.mpr (mem_filter.mpr ⟨mem_univ _,
-            (mem_union.mp x.2).resolve_right fun hxW ↦
+            (mem_union.mp x.property).resolve_right fun hxW ↦
               Finset.disjoint_left.mp hdisjUW hxU (hW'W hxW)⟩),
             mem_coe.mpr (mem_filter.mpr ⟨mem_univ _,
-            (mem_union.mp y.2).resolve_left fun hyU ↦
+            (mem_union.mp y.property).resolve_left fun hyU ↦
               Finset.disjoint_left.mp hdisjUW (hU'U hyU) hyW⟩)⟩
         · exact Or.inr ⟨mem_coe.mpr (mem_filter.mpr ⟨mem_univ _,
-            (mem_union.mp x.2).resolve_left fun hxU ↦
+            (mem_union.mp x.property).resolve_left fun hxU ↦
               Finset.disjoint_left.mp hdisjUW (hU'U hxU) hxW⟩),
             mem_coe.mpr (mem_filter.mpr ⟨mem_univ _,
-            (mem_union.mp y.2).resolve_right fun hyW ↦
+            (mem_union.mp y.property).resolve_right fun hyW ↦
               Finset.disjoint_left.mp hdisjUW hyU (hW'W hyW)⟩)⟩
     have hH_free : ∀ k : ℕ, 2 ≤ k → k ≤ ℓ → (cycleGraph (2 * k)).Free H :=
       fun k hk1 hk2 ⟨f⟩ ↦ hfree k hk1 hk2 ⟨(Copy.induce G ((U' ∪ W' : Finset V) : Set V)).comp f⟩
     have hdegA : ∀ u ∈ A, a + 1 ≤ (B.filter (H.Adj u)).card := fun u hu ↦ by
-      have hcard_eq : (W'.filter (G.Adj u.1)).card = (B.filter (H.Adj u)).card :=
+      have hcard_eq : (W'.filter (G.Adj u.val)).card = (B.filter (H.Adj u)).card :=
         card_bij (fun w hw ↦ ⟨w, mem_union_right U' (mem_filter.mp hw).1⟩)
           (fun w hw ↦ mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hw).1⟩,
             (mem_filter.mp hw).2⟩) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun w hw ↦ ⟨w.1, mem_filter.mpr ⟨(mem_filter.mp (mem_filter.mp hw).1).2,
+          (fun w hw ↦ ⟨w.val, mem_filter.mpr ⟨(mem_filter.mp (mem_filter.mp hw).1).2,
             (mem_filter.mp hw).2⟩, Subtype.ext rfl⟩)
-      exact hcard_eq ▸ hdegU' u.1 (mem_filter.mp hu).2
+      exact hcard_eq ▸ hdegU' u.val (mem_filter.mp hu).2
     have hdegB : ∀ w ∈ B, b + 1 ≤ (A.filter (H.Adj w)).card := fun w hw ↦ by
-      have hcard_eq : (U'.filter (G.Adj w.1)).card = (A.filter (H.Adj w)).card :=
+      have hcard_eq : (U'.filter (G.Adj w.val)).card = (A.filter (H.Adj w)).card :=
         card_bij (fun u hu ↦ ⟨u, mem_union_left W' (mem_filter.mp hu).1⟩)
           (fun u hu ↦ mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hu).1⟩,
             (mem_filter.mp hu).2⟩) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun u hu ↦ ⟨u.1, mem_filter.mpr ⟨(mem_filter.mp (mem_filter.mp hu).1).2,
+          (fun u hu ↦ ⟨u.val, mem_filter.mpr ⟨(mem_filter.mp (mem_filter.mp hu).1).2,
             (mem_filter.mp hu).2⟩, Subtype.ext rfl⟩)
-      exact hcard_eq ▸ hdegW' w.1 (mem_filter.mp hw).2
+      exact hcard_eq ▸ hdegW' w.val (mem_filter.mp hw).2
     let v₀' : (U' ∪ W' : Finset V) := ⟨v₀, mem_union_left W' hv₀⟩
     have hv₀A : v₀' ∈ A := mem_filter.mpr ⟨mem_univ _, hv₀⟩
     have hlayer := card_bfsLayer_ge_pow hH_bip hH_free hdegA hdegB hv₀A ℓ (by omega) le_rfl
     simp only [Nat.add_sub_cancel] at hlayer
-    have hA_card : A.card = U'.card := card_bij (fun x _ ↦ x.1)
+    have hA_card : A.card = U'.card := card_bij (fun x _ ↦ x.val)
       (fun _ hx ↦ (mem_filter.mp hx).2) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun u hu ↦ ⟨⟨u, mem_union_left W' hu⟩, mem_filter.mpr ⟨mem_univ _, hu⟩, rfl⟩)
-    have hB_card : B.card = W'.card := card_bij (fun x _ ↦ x.1)
+    have hB_card : B.card = W'.card := card_bij (fun x _ ↦ x.val)
       (fun _ hx ↦ (mem_filter.mp hx).2) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun w hw ↦ ⟨⟨w, mem_union_right U' hw⟩, mem_filter.mpr ⟨mem_univ _, hw⟩, rfl⟩)
     refine ⟨fun hodd ↦ ?_, fun heven ↦ ?_⟩
@@ -1206,12 +1211,12 @@ private lemma card_hubNeighbors_le_two_mul_kept [Fintype V] [DecidableEq V]
         (S.filter (fun w ↦ ∃ hw : w ∈ S, (S.equivFin ⟨w, hw⟩).val ≤ S.card / 2)).card := by
       calc S.card / 2 + 1 = (Finset.range (S.card / 2 + 1)).card := (Finset.card_range _).symm
         _ ≤ _ := Finset.card_le_card_of_injOn
-            (fun i ↦ if hi : i < S.card then (S.equivFin.symm ⟨i, hi⟩).1 else a)
+            (fun i ↦ if hi : i < S.card then (S.equivFin.symm ⟨i, hi⟩).val else a)
             (fun i hi ↦ by
               have hi_lt : i < S.card / 2 + 1 := mem_range.mp (mem_coe.mp hi)
               have hiS : i < S.card := by omega
               simp only [hiS, ↓reduceDIte, mem_coe, mem_filter]
-              refine ⟨(S.equivFin.symm ⟨i, hiS⟩).2, (S.equivFin.symm ⟨i, hiS⟩).2, ?_⟩
+              refine ⟨(S.equivFin.symm ⟨i, hiS⟩).property, (S.equivFin.symm ⟨i, hiS⟩).property, ?_⟩
               simp only [Subtype.coe_eta, Equiv.apply_symm_apply]; omega)
             (fun i₁ hi₁ i₂ hi₂ heq ↦ by
               have hi₁S : i₁ < S.card := by have := mem_range.mp (mem_coe.mp hi₁); omega
@@ -1253,13 +1258,13 @@ private lemma card_hubNeighbors_le_two_mul_kept [Fintype V] [DecidableEq V]
             (S.equivFin ⟨w, hw⟩).val = 0 ∨ S.card / 2 < (S.equivFin ⟨w, hw⟩).val)).card := by
         rw [← hT_card]
         refine Finset.card_le_card_of_injOn
-          (fun i ↦ if hi : i < S.card then (S.equivFin.symm ⟨i, hi⟩).1 else b) ?_ ?_
+          (fun i ↦ if hi : i < S.card then (S.equivFin.symm ⟨i, hi⟩).val else b) ?_ ?_
         · intro i hi
           have hiT : i = 0 ∨ (S.card / 2 + 1 ≤ i ∧ i < S.card) := by
             simpa [T, mem_insert, mem_Ico] using mem_coe.mp hi
           have hiS : i < S.card := by rcases hiT with rfl | ⟨_, h⟩ <;> omega
           simp only [hiS, ↓reduceDIte, mem_coe, mem_filter]
-          refine ⟨(S.equivFin.symm ⟨i, hiS⟩).2, (S.equivFin.symm ⟨i, hiS⟩).2, ?_⟩
+          refine ⟨(S.equivFin.symm ⟨i, hiS⟩).property, (S.equivFin.symm ⟨i, hiS⟩).property, ?_⟩
           simp only [Subtype.coe_eta, Equiv.apply_symm_apply]
           rcases hiT with rfl | ⟨h1, _⟩
           · exact Or.inl rfl

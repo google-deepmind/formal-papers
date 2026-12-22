@@ -45,6 +45,11 @@ reflections indexed by `B` and any commutative semiring or ring `R`, this module
   constructive Mackey bijection and Solomon's Mackey product formula.
 * `CoxeterSystem.descentAlgebra`, `CoxeterSystem.basisMinimalCosetSum`,
   `CoxeterSystem.basisRightAscentSum`: Solomon's descent subalgebra and its two standard bases.
+
+## References
+
+* Hasan Arslan, *A New Approach to a Theorem of Eng*, arXiv:2001.04022 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -392,7 +397,7 @@ theorem minimalCosetSum_coeff (R : Type*) [CommSemiring R] [Finite W] (J : Set B
     (cs.minimalCosetSum R J).coeff w = if cs.IsMinimalCosetRep J w then (1 : R) else 0 := by
   classical
   rw [minimalCosetSum_def, MonoidAlgebra.coeff_sum]
-  simp only [MonoidAlgebra.coeff_single, Finset.sum_apply', Finsupp.single_apply]
+  simp only [MonoidAlgebra.coeff_single, sum_apply, Finsupp.single_apply]
   simp [cs.mem_minimalCosetRepFinset]
 
 /-- `cs.minimalCosetSum R Set.univ` is the multiplicative identity `1` in `MonoidAlgebra R W`. -/
@@ -419,7 +424,7 @@ theorem rightAscentSum_coeff (R : Type*) [CommSemiring R] [Finite W] (I : Set B)
     (cs.rightAscentSum R I).coeff w = if cs.rightAscentSet w = I then (1 : R) else 0 := by
   classical
   rw [rightAscentSum_def, MonoidAlgebra.coeff_sum]
-  simp only [MonoidAlgebra.coeff_single, Finset.sum_apply', Finsupp.single_apply]
+  simp only [MonoidAlgebra.coeff_single, sum_apply, Finsupp.single_apply]
   simp [cs.mem_rightAscentFinset]
 
 /-- `cs.rightAscentSum R Set.univ` is the multiplicative identity `1`. -/
@@ -465,8 +470,8 @@ private lemma sum_powerset_neg_one_pow {α R : Type*} [CommRing R] [DecidableEq 
           have hay : a ∉ y := fun h ↦ has (Finset.mem_powerset.mp hy h)
           have h1 := congrArg (fun u ↦ Finset.erase u a) hxy
           simpa [Finset.erase_insert hax, Finset.erase_insert hay] using h1
-      rw [himg, Finset.sum_neg_distrib, add_neg_cancel, ite_eq_right_iff.mpr (by
-        intro h; exact absurd h (Finset.insert_ne_empty a s))]
+      rw [himg, Finset.sum_neg_distrib, add_neg_cancel,
+        ite_eq_right (Finset.insert_nonempty a s).ne_empty]
     · refine Finset.disjoint_left.mpr fun t ht₁ ht₂ ↦ ?_
       rw [Finset.mem_image] at ht₂
       obtain ⟨u, _, rfl⟩ := ht₂
@@ -586,7 +591,7 @@ theorem linearIndependent_rightAscentSum (R : Type*) [CommSemiring R] [Finite W]
   obtain ⟨w, hw⟩ := cs.rightAscentClass_nonempty I
   have hev := congrArg (fun f : MonoidAlgebra R W ↦ f.coeff w) hEq
   simp only [Finsupp.linearCombination_apply, Finsupp.sum, MonoidAlgebra.coeff_sum,
-    Finset.sum_apply', MonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply,
+    sum_apply, MonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul] at hev
   have hterm (l : Set B →₀ R) :
       (∑ J ∈ l.support, l J * (cs.rightAscentSum R J).coeff w) = l I := by
@@ -620,8 +625,8 @@ theorem linearIndependent_minimalCosetSum (R : Type*) [CommRing R] [Finite W] :
   obtain ⟨hIs, hcI⟩ := Finset.mem_filter.mp hIf
   obtain ⟨w, hw⟩ := cs.rightAscentClass_nonempty I
   have hw_eval := congrArg (fun f : MonoidAlgebra R W ↦ f.coeff w) hc
-  simp only [MonoidAlgebra.coeff_zero, MonoidAlgebra.coeff_sum, Finset.sum_apply',
-    MonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hw_eval
+  simp only [MonoidAlgebra.coeff_zero, MonoidAlgebra.coeff_sum, sum_apply,
+    MonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hw_eval
   have hterm : ∀ J ∈ s, c J * (cs.minimalCosetSum R J).coeff w = if J = I then c I else 0 := by
     intro J hJs
     by_cases hJI : J = I
@@ -665,15 +670,15 @@ theorem isMinimalCosetRep_mul_inv_iff_of_isMinimalDoubleCosetRep {I J : Set B} {
     cs.IsMinimalCosetRep (cs.kilmoyerSet J I d) (z * d⁻¹) ↔
       cs.IsMinimalCosetRep (cs.kilmoyerSet I J d⁻¹) z := by
   have hroot : ∀ j : cs.kilmoyerSet J I d,
-      cs.geometricRepresentation d⁻¹ (Finsupp.single j.1 1) =
-        Finsupp.single (cs.kilmoyerEquiv hd j).1 1 := by
+      cs.geometricRepresentation d⁻¹ (Finsupp.single j.val 1) =
+        Finsupp.single (cs.kilmoyerEquiv hd j).val 1 := by
     intro j
-    set i := (cs.kilmoyerEquiv hd j).1
-    have hsi : cs.simple i = d⁻¹ * cs.simple j.1 * d :=
+    set i := (cs.kilmoyerEquiv hd j).val
+    have hsi : cs.simple i = d⁻¹ * cs.simple j.val * d :=
       cs.simple_kilmoyerEquiv_apply hd j
-    set v : B →₀ ℝ := cs.geometricRepresentation d⁻¹ (Finsupp.single j.1 1)
+    set v : B →₀ ℝ := cs.geometricRepresentation d⁻¹ (Finsupp.single j.val 1)
     have hv_root : v ∈ cs.geometricRoots :=
-      cs.mem_geometricRoots.mpr ⟨d⁻¹, j.1, rfl⟩
+      cs.mem_geometricRoots.mpr ⟨d⁻¹, j.val, rfl⟩
     have hv_neg : M.geometricReflection i v = -v := by
       rw [← cs.geometricRepresentation_simple, ← mul_apply_eq_comp, ← map_mul, hsi]
       simp only [v, mul_assoc, mul_inv_cancel, mul_one, map_mul, mul_apply_eq_comp,
@@ -681,33 +686,34 @@ theorem isMinimalCosetRep_mul_inv_iff_of_isMinimalDoubleCosetRep {I J : Set B} {
     have hv_supp : ∀ k, k ≠ i → v k = 0 := by
       intro k hk
       have h0 := congrArg (fun f : B →₀ ℝ ↦ f k) hv_neg
-      rw [M.geometricReflection_apply_apply_of_ne hk, Finsupp.coe_neg, Pi.neg_apply] at h0
+      rw [M.geometricReflection_apply_apply_of_ne hk, FunLike.coe_neg, Pi.neg_apply] at h0
       linarith
     have hd_inv : cs.IsMinimalDoubleCosetRep I J d⁻¹ :=
       cs.isMinimalDoubleCosetRep_inv_iff.mpr hd
-    have hnot_dj : ¬ cs.IsRightDescent d⁻¹ j.1 :=
-      (cs.isMinimalDoubleCosetRep_iff.mp hd_inv).2 j.1 (cs.kilmoyerSet_subset_left J I d j.2)
+    have hnot_dj : ¬ cs.IsRightDescent d⁻¹ j.val :=
+      (cs.isMinimalDoubleCosetRep_iff.mp hd_inv).2 j.val
+          (cs.kilmoyerSet_subset_left J I d j.property)
     have hv_pos : 0 < v :=
-      (cs.geometricRepresentation_single_pos_iff d⁻¹ j.1).mpr hnot_dj
+      (cs.geometricRepresentation_single_pos_iff d⁻¹ j.val).mpr hnot_dj
     rcases cs.eq_single_or_eq_neg_single_of_mem_geometricRoots hv_root hv_supp with h | h
     · exact h
     · exfalso
       rw [h, neg_pos] at hv_pos
       exact (Finsupp.single_nonneg.mpr zero_le_one).not_gt hv_pos
   have hdes : ∀ j : cs.kilmoyerSet J I d,
-      cs.IsRightDescent (z * d⁻¹) j.1 ↔ cs.IsRightDescent z (cs.kilmoyerEquiv hd j).1 := by
+      cs.IsRightDescent (z * d⁻¹) j.val ↔ cs.IsRightDescent z (cs.kilmoyerEquiv hd j).val := by
     intro j
     rw [← not_iff_not, ← cs.geometricRepresentation_single_pos_iff,
       ← cs.geometricRepresentation_single_pos_iff, map_mul, mul_apply_eq_comp, hroot j]
   rw [cs.isMinimalCosetRep_iff, cs.isMinimalCosetRep_iff]
   refine ⟨fun h i hi ↦ ?_, fun h j hj ↦ ?_⟩
   · have h_eq := (cs.kilmoyerEquiv hd).apply_symm_apply ⟨i, hi⟩
-    have := h ((cs.kilmoyerEquiv hd).symm ⟨i, hi⟩).1
-      ((cs.kilmoyerEquiv hd).symm ⟨i, hi⟩).2
+    have := h ((cs.kilmoyerEquiv hd).symm ⟨i, hi⟩).val
+      ((cs.kilmoyerEquiv hd).symm ⟨i, hi⟩).property
     rw [hdes, h_eq] at this
     exact this
   · rw [hdes ⟨j, hj⟩]
-    exact h _ (cs.kilmoyerEquiv hd ⟨j, hj⟩).2
+    exact h _ (cs.kilmoyerEquiv hd ⟨j, hj⟩).property
 
 private lemma isMinimalCosetRep_mul_iff_of_mem_parabolic {I K : Set B} (hKI : K ⊆ I)
     {u y : W} (hu : cs.IsMinimalCosetRep I u) (hyI : y ∈ cs.parabolic I) :
@@ -786,43 +792,43 @@ private lemma existsUnique_doubleCoset_factor_of_isMinimalCosetRep {I J : Set B}
 private noncomputable def mackeyForward (I J : Set B)
     (p : {u : W // cs.IsMinimalCosetRep I u} × {v : W // cs.IsMinimalCosetRep J v}) :
     Σ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-      {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.1) w} :=
-  let d := cs.minimalDoubleCosetRep J I p.2.1⁻¹
-  have hd := cs.isMinimalDoubleCosetRep_minimalDoubleCosetRep J I p.2.1⁻¹
-  have hy_ex := cs.existsUnique_doubleCoset_factor_of_isMinimalCosetRep (I := I) p.2.2
+      {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.val) w} :=
+  let d := cs.minimalDoubleCosetRep J I p.2.val⁻¹
+  have hd := cs.isMinimalDoubleCosetRep_minimalDoubleCosetRep J I p.2.val⁻¹
+  have hy_ex := cs.existsUnique_doubleCoset_factor_of_isMinimalCosetRep (I := I) p.2.property
   let y := hy_ex.choose
   have hy := hy_ex.choose_spec.1
-  have huz : cs.IsMinimalCosetRep (cs.kilmoyerSet I J d⁻¹) (p.1.1 * y) :=
+  have huz : cs.IsMinimalCosetRep (cs.kilmoyerSet I J d⁻¹) (p.1.val * y) :=
     (cs.isMinimalCosetRep_mul_iff_of_mem_parabolic
-      (cs.kilmoyerSet_subset_left I J d⁻¹) p.1.2 hy.1).mpr hy.2.1
-  have hwK : cs.IsMinimalCosetRep (cs.kilmoyerSet J I d) (p.1.1 * p.2.1) := by
-    have hprod : p.1.1 * p.2.1 = (p.1.1 * y) * d⁻¹ := by rw [hy.2.2, mul_assoc]
+      (cs.kilmoyerSet_subset_left I J d⁻¹) p.1.property hy.1).mpr hy.2.1
+  have hwK : cs.IsMinimalCosetRep (cs.kilmoyerSet J I d) (p.1.val * p.2.val) := by
+    have hprod : p.1.val * p.2.val = (p.1.val * y) * d⁻¹ := by rw [hy.2.2, mul_assoc]
     rw [hprod]
     exact (cs.isMinimalCosetRep_mul_inv_iff_of_isMinimalDoubleCosetRep hd _).mpr huz
-  ⟨⟨d, hd⟩, ⟨p.1.1 * p.2.1, hwK⟩⟩
+  ⟨⟨d, hd⟩, ⟨p.1.val * p.2.val, hwK⟩⟩
 
 private noncomputable def mackeyBackward (I J : Set B)
     (q : Σ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-      {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.1) w}) :
+      {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.val) w}) :
     {u : W // cs.IsMinimalCosetRep I u} × {v : W // cs.IsMinimalCosetRep J v} :=
-  let d := q.1.1
-  let hd := q.1.2
-  let z := q.2.1 * d
+  let d := q.1.val
+  let hd := q.1.property
+  let z := q.2.val * d
   have hzK : cs.IsMinimalCosetRep (cs.kilmoyerSet I J d⁻¹) z :=
     (cs.isMinimalCosetRep_mul_inv_iff_of_isMinimalDoubleCosetRep hd z).mp (by
-      change cs.IsMinimalCosetRep (cs.kilmoyerSet J I d) (q.2.1 * d * d⁻¹)
+      change cs.IsMinimalCosetRep (cs.kilmoyerSet J I d) (q.2.val * d * d⁻¹)
       rw [mul_inv_cancel_right]
-      exact q.2.2)
+      exact q.2.property)
   let p := (cs.minimalCosetRepProdParabolicEquiv I).symm z
-  have hp_eq : p.1.1 * p.2.1 = z := by
+  have hp_eq : p.1.val * p.2.val = z := by
     have := (cs.minimalCosetRepProdParabolicEquiv I).apply_symm_apply z
     rwa [cs.minimalCosetRepProdParabolicEquiv_apply] at this
-  have hyK : cs.IsMinimalCosetRep (cs.kilmoyerSet I J d⁻¹) p.2.1 :=
+  have hyK : cs.IsMinimalCosetRep (cs.kilmoyerSet I J d⁻¹) p.2.val :=
     (cs.isMinimalCosetRep_mul_iff_of_mem_parabolic
-      (cs.kilmoyerSet_subset_left I J d⁻¹) p.1.2 p.2.2).mp (hp_eq.symm ▸ hzK)
-  have hvJ : cs.IsMinimalCosetRep J (p.2.1 * d⁻¹) :=
-    (cs.isMinimalCosetRep_mul_inv_iff_of_mem_parabolic hd p.2.2).mpr hyK
-  (p.1, ⟨p.2.1 * d⁻¹, hvJ⟩)
+      (cs.kilmoyerSet_subset_left I J d⁻¹) p.1.property p.2.property).mp (hp_eq.symm ▸ hzK)
+  have hvJ : cs.IsMinimalCosetRep J (p.2.val * d⁻¹) :=
+    (cs.isMinimalCosetRep_mul_inv_iff_of_mem_parabolic hd p.2.property).mpr hyK
+  (p.1, ⟨p.2.val * d⁻¹, hvJ⟩)
 
 /-- **Solomon's Mackey product bijection**:
 `X_I × X_J ≃ Σ d : X_{J,I}, X_{K(J, I, d)}`, sending `(u, v)` to `(d, u * v)` where `d` is the
@@ -830,46 +836,46 @@ private noncomputable def mackeyBackward (I J : Set B)
 noncomputable def minimalCosetRepProdEquiv (I J : Set B) :
     {u : W // cs.IsMinimalCosetRep I u} × {v : W // cs.IsMinimalCosetRep J v} ≃
       Σ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-        {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.1) w} where
+        {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.val) w} where
   toFun := mackeyForward cs I J
   invFun := mackeyBackward cs I J
   left_inv p := by
     dsimp only [mackeyForward, mackeyBackward]
-    set d := cs.minimalDoubleCosetRep J I p.2.1⁻¹
-    have hy_ex := cs.existsUnique_doubleCoset_factor_of_isMinimalCosetRep (I := I) p.2.2
+    set d := cs.minimalDoubleCosetRep J I p.2.val⁻¹
+    have hy_ex := cs.existsUnique_doubleCoset_factor_of_isMinimalCosetRep (I := I) p.2.property
     let y := hy_ex.choose
     have hy := hy_ex.choose_spec.1
-    have hz : p.1.1 * p.2.1 * d = p.1.1 * y := by
-      have hy_eq : p.2.1 = y * d⁻¹ := hy.2.2
-      rw [hy_eq, mul_assoc (p.1.1) (y * d⁻¹) d, mul_assoc y d⁻¹ d, inv_mul_cancel, mul_one]
-    set q := (cs.minimalCosetRepProdParabolicEquiv I).symm (p.1.1 * p.2.1 * d)
-    have hq : q.1.1 * q.2.1 = p.1.1 * y := by
+    have hz : p.1.val * p.2.val * d = p.1.val * y := by
+      have hy_eq : p.2.val = y * d⁻¹ := hy.2.2
+      rw [hy_eq, mul_assoc (p.1.val) (y * d⁻¹) d, mul_assoc y d⁻¹ d, inv_mul_cancel, mul_one]
+    set q := (cs.minimalCosetRepProdParabolicEquiv I).symm (p.1.val * p.2.val * d)
+    have hq : q.1.val * q.2.val = p.1.val * y := by
       rw [← hz]
-      have := (cs.minimalCosetRepProdParabolicEquiv I).apply_symm_apply (p.1.1 * p.2.1 * d)
+      have := (cs.minimalCosetRepProdParabolicEquiv I).apply_symm_apply (p.1.val * p.2.val * d)
       rwa [cs.minimalCosetRepProdParabolicEquiv_apply] at this
-    obtain ⟨_, _, huniq⟩ := cs.existsUnique_isMinimalCosetRep_mul I (p.1.1 * y)
-    have hq_eq : (q.1.1, q.2.1) = (p.1.1, y) :=
-      (huniq (q.1.1, q.2.1) ⟨q.1.2, q.2.2, hq.symm⟩).trans
-        (huniq (p.1.1, y) ⟨p.1.2, hy.1, rfl⟩).symm
-    have hq2' : q.2.1 = y := congrArg Prod.snd hq_eq
+    obtain ⟨_, _, huniq⟩ := cs.existsUnique_isMinimalCosetRep_mul I (p.1.val * y)
+    have hq_eq : (q.1.val, q.2.val) = (p.1.val, y) :=
+      (huniq (q.1.val, q.2.val) ⟨q.1.property, q.2.property, hq.symm⟩).trans
+        (huniq (p.1.val, y) ⟨p.1.property, hy.1, rfl⟩).symm
+    have hq2' : q.2.val = y := congrArg Prod.snd hq_eq
     refine Prod.ext (Subtype.ext (congrArg Prod.fst hq_eq)) (Subtype.ext ?_)
     dsimp only
     rw [hq2', ← hy.2.2]
   right_inv q := by
     dsimp only [mackeyForward, mackeyBackward]
-    set d := q.1.1
-    have hd := q.1.2
-    set p := (cs.minimalCosetRepProdParabolicEquiv I).symm (q.2.1 * d)
-    have hp : p.1.1 * p.2.1 = q.2.1 * d := by
-      have := (cs.minimalCosetRepProdParabolicEquiv I).apply_symm_apply (q.2.1 * d)
+    set d := q.1.val
+    have hd := q.1.property
+    set p := (cs.minimalCosetRepProdParabolicEquiv I).symm (q.2.val * d)
+    have hp : p.1.val * p.2.val = q.2.val * d := by
+      have := (cs.minimalCosetRepProdParabolicEquiv I).apply_symm_apply (q.2.val * d)
       rwa [cs.minimalCosetRepProdParabolicEquiv_apply] at this
-    have hmin_d : cs.minimalDoubleCosetRep J I (p.2.1 * d⁻¹)⁻¹ = d := by
+    have hmin_d : cs.minimalDoubleCosetRep J I (p.2.val * d⁻¹)⁻¹ = d := by
       symm
       refine cs.eq_minimalDoubleCosetRep_iff.mpr ⟨hd, ?_⟩
       rw [mul_inv_rev, inv_inv]
       exact DoubleCoset.mem_doubleCoset.mpr
-        ⟨1, one_mem _, p.2.1, p.2.2, by rw [one_mul, mul_assoc, inv_mul_cancel, mul_one]⟩
-    have hmul : p.1.1 * (p.2.1 * d⁻¹) = q.2.1 := by
+        ⟨1, one_mem _, p.2.val, p.2.property, by rw [one_mul, mul_assoc, inv_mul_cancel, mul_one]⟩
+    have hmul : p.1.val * (p.2.val * d⁻¹) = q.2.val := by
       rw [← mul_assoc, hp, mul_inv_cancel_right]
     refine Sigma.ext (Subtype.ext hmin_d) ?_
     exact (Subtype.heq_iff_coe_eq (fun w ↦ by dsimp only; rw [hmin_d])).mpr hmul
@@ -879,7 +885,7 @@ noncomputable def minimalCosetRepProdEquiv (I J : Set B) :
 @[simp, grind =]
 theorem minimalCosetRepProdEquiv_apply_snd_coe (I J : Set B)
     (p : {u : W // cs.IsMinimalCosetRep I u} × {v : W // cs.IsMinimalCosetRep J v}) :
-    ((cs.minimalCosetRepProdEquiv I J p).2 : W) = p.1.1 * p.2.1 := (rfl)
+    ((cs.minimalCosetRepProdEquiv I J p).2 : W) = p.1.val * p.2.val := (rfl)
 
 /-- **Solomon's Mackey formula**: for any `I, J : Set B`,
 `x_I * x_J = ∑_{d ∈ X_{J,I}} x_{K(J, I, d)}`. -/
@@ -896,42 +902,42 @@ theorem minimalCosetSum_mul_minimalCosetSum (R : Type*) [CommSemiring R] [Finite
       (∑ u ∈ cs.minimalCosetRepFinset I, ∑ v ∈ cs.minimalCosetRepFinset J,
           MonoidAlgebra.single (u * v) (1 : R)) =
         ∑ p : {u : W // cs.IsMinimalCosetRep I u} × {v : W // cs.IsMinimalCosetRep J v},
-          MonoidAlgebra.single (p.1.1 * p.2.1) (1 : R) := by
+          MonoidAlgebra.single (p.1.val * p.2.val) (1 : R) := by
     rw [Fintype.sum_prod_type]
     symm
     have hsu : ∀ u : {u : W // cs.IsMinimalCosetRep I u},
         (∑ v : {v : W // cs.IsMinimalCosetRep J v},
-          MonoidAlgebra.single (u.1 * v.1) (1 : R)) =
-        ∑ v ∈ cs.minimalCosetRepFinset J, MonoidAlgebra.single (u.1 * v) (1 : R) := by
+          MonoidAlgebra.single (u.val * v.val) (1 : R)) =
+        ∑ v ∈ cs.minimalCosetRepFinset J, MonoidAlgebra.single (u.val * v) (1 : R) := by
       intro u
       exact (Finset.sum_subtype (cs.minimalCosetRepFinset J)
         (fun _ ↦ cs.mem_minimalCosetRepFinset)
-        fun v ↦ MonoidAlgebra.single (u.1 * v) (1 : R)).symm
+        fun v ↦ MonoidAlgebra.single (u.val * v) (1 : R)).symm
     simp_rw [hsu]
     exact (Finset.sum_subtype (cs.minimalCosetRepFinset I)
       (fun _ ↦ cs.mem_minimalCosetRepFinset)
       fun u ↦ ∑ v ∈ cs.minimalCosetRepFinset J, MonoidAlgebra.single (u * v) (1 : R)).symm
   have h2 :
       (∑ p : {u : W // cs.IsMinimalCosetRep I u} × {v : W // cs.IsMinimalCosetRep J v},
-          MonoidAlgebra.single (p.1.1 * p.2.1) (1 : R)) =
+          MonoidAlgebra.single (p.1.val * p.2.val) (1 : R)) =
         ∑ q : Σ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-            {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.1) w},
-          MonoidAlgebra.single q.2.1 (1 : R) :=
+            {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.val) w},
+          MonoidAlgebra.single q.2.val (1 : R) :=
     Fintype.sum_equiv (cs.minimalCosetRepProdEquiv I J) _ _ fun p ↦ rfl
   have h3 :
       (∑ q : Σ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-            {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.1) w},
-          MonoidAlgebra.single q.2.1 (1 : R)) =
+            {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.val) w},
+          MonoidAlgebra.single q.2.val (1 : R)) =
         ∑ d ∈ cs.minimalDoubleCosetRepFinset J I,
           cs.minimalCosetSum R (cs.kilmoyerSet J I d) := by
     rw [Fintype.sum_sigma]
     have hsd : ∀ d : {d : W // cs.IsMinimalDoubleCosetRep J I d},
-        (∑ w : {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.1) w},
-          MonoidAlgebra.single w.1 (1 : R)) =
-        cs.minimalCosetSum R (cs.kilmoyerSet J I d.1) := by
+        (∑ w : {w : W // cs.IsMinimalCosetRep (cs.kilmoyerSet J I d.val) w},
+          MonoidAlgebra.single w.val (1 : R)) =
+        cs.minimalCosetSum R (cs.kilmoyerSet J I d.val) := by
       intro d
       rw [minimalCosetSum_def]
-      exact (Finset.sum_subtype (cs.minimalCosetRepFinset (cs.kilmoyerSet J I d.1))
+      exact (Finset.sum_subtype (cs.minimalCosetRepFinset (cs.kilmoyerSet J I d.val))
         (fun _ ↦ cs.mem_minimalCosetRepFinset) fun w ↦ MonoidAlgebra.single w (1 : R)).symm
     simp_rw [hsd]
     exact (Finset.sum_subtype (cs.minimalDoubleCosetRepFinset J I)
@@ -1170,18 +1176,15 @@ theorem permThree_descentAlgebra_witness :
       rw [Finset.sum_insert (by decide), Finset.sum_pair (by decide), add_assoc]
     rw [hx0, hx1] at hcoeff
     simp only [add_mul, mul_add, MonoidAlgebra.single_mul_single, one_mul,
-      MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_single, Finsupp.coe_add, Pi.add_apply,
+      MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_single, FunLike.coe_add, Pi.add_apply,
       Finsupp.single_apply] at hcoeff
-    norm_num [show Equiv.swap (1 : Fin 3) 2 ≠ Equiv.swap 0 1 by decide,
-      show (1 : Equiv.Perm (Fin 3)) ≠ Equiv.swap 0 1 by decide,
-      show Equiv.swap (1 : Fin 3) 2 * Equiv.swap 0 1 ≠ Equiv.swap 0 1 by decide,
-      show Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2 ≠ Equiv.swap 0 1 by decide,
-      show Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2 * Equiv.swap 0 1 ≠ Equiv.swap 0 1 by decide,
-      show Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2 * (Equiv.swap 1 2 * Equiv.swap 0 1) ≠
-        Equiv.swap 0 1 by decide,
-      show Equiv.swap (1 : Fin 3) 2 * Equiv.swap 0 1 * Equiv.swap 1 2 ≠ Equiv.swap 0 1 by decide,
-      show Equiv.swap (1 : Fin 3) 2 * Equiv.swap 0 1 * (Equiv.swap 0 1 * Equiv.swap 1 2) ≠
-        Equiv.swap 0 1 by decide] at hcoeff
+    norm_num [show Equiv.swap (0 : Fin 3) 1 ≠ Equiv.swap 1 2 by decide,
+      show Equiv.swap (0 : Fin 3) 1 * Equiv.swap 1 2 ≠ 1 by decide,
+      show Equiv.swap (0 : Fin 3) 1 ≠
+        Equiv.swap 0 1 * Equiv.swap 1 2 * (Equiv.swap 1 2 * Equiv.swap 0 1) by decide,
+      show Equiv.swap (0 : Fin 3) 1 ≠ Equiv.swap 1 2 * Equiv.swap 0 1 * Equiv.swap 1 2 by decide,
+      show Equiv.swap (0 : Fin 3) 1 ≠
+        Equiv.swap 1 2 * Equiv.swap 0 1 * (Equiv.swap 0 1 * Equiv.swap 1 2) by decide] at hcoeff
   refine ⟨hneq, cs.longestElement_mem_descentAlgebra ℚ, ?_⟩
   rw [Module.finrank_eq_card_basis (cs.basisMinimalCosetSum ℚ),
     Fintype.card_set, Fintype.card_fin]

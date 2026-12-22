@@ -35,6 +35,11 @@ is not a Dunford spectral operator.
 * `ContinuousLinearMap.norm_unilateralShift_apply`,
   `ContinuousLinearMap.not_exists_rogersTriangularization_unilateralShift`,
   `ContinuousLinearMap.not_isSpectralOperator_unilateralShift`
+
+## References
+
+* Zlatko Drmač, Igor Mezić, *A Data Driven Koopman–Schur Decomposition for Computational
+  Analysis of Nonlinear Dynamics*, arXiv:2312.15837 (2023) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 noncomputable section
@@ -573,7 +578,7 @@ private lemma spectrum_restrictToProjectionRange_eq_of_eq_one {P U : H →L[ℂ]
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     1 fun _ ↦ by rw [one_mul]; rfl
   let e : W ≃L[ℂ] H :=
-    ContinuousLinearEquiv.equivOfInverse W.subtypeL invL (fun ⟨_, _⟩ ↦ rfl) (fun _ ↦ rfl)
+    ContinuousLinearEquiv.ofContinuousLinearMap W.subtypeL invL (by ext; rfl) (by ext; rfl)
   have hconj : e.conjContinuousAlgEquiv (restrictToProjectionRange P U hP hinv) = U := by
     ext _; rfl
   calc spectrum ℂ (restrictToProjectionRange P U hP hinv)
@@ -632,23 +637,23 @@ private lemma spectrum_restrictToProjectionRange_subset_closure {R : ℝ}
   let G_W := restrictToProjectionRange P G hP (commute_starProjection_of_commute_idem
     ((E.forall_commute_integral_iff (E.proj B hB)).mpr (fun C hC ↦ E.proj_mul_comm B C hB hC) r_sym)
     hP hP_range)
-  have hE_W : ∀ x : W, E.proj B hB x.1 = x.1 := fun x ↦ by
-    rcases (hP_range ▸ x.2 :
-      x.1 ∈ LinearMap.range ((E.proj B hB : H →L[ℂ] H) : H →ₗ[ℂ] H)) with ⟨y, hy⟩
-    change E.proj B hB y = x.1 at hy; rw [← hy]
+  have hE_W : ∀ x : W, E.proj B hB x.val = x.val := fun x ↦ by
+    rcases (hP_range ▸ x.property :
+      x.val ∈ LinearMap.range ((E.proj B hB : H →L[ℂ] H) : H →ₗ[ℂ] H)) with ⟨y, hy⟩
+    change E.proj B hB y = x.val at hy; rw [← hy]
     exact congrArg (fun A : H →L[ℂ] H ↦ A y) (E.proj_idem B hB)
   have hid_aux : ∀ f₁ f₂ : BoundedBorelFunction ℂ,
       (∀ ξ ∈ D_set, f₁ ξ * f₂ ξ * B.indicator 1 ξ = B.indicator 1 ξ) →
       E.integral f₁ * E.integral f₂ * E.proj B hB = E.proj B hB := fun f₁ f₂ hfg ↦ by
     rw [← E.integral_indicator hB, ← map_mul, ← map_mul]
     refine E.integral_eq_of_eqOn hD_meas hE_supp fun ξ hξ ↦ ?_
-    simpa [BoundedBorelFunction.mul_apply, BoundedBorelFunction.coe_indicator,
-      BoundedBorelFunction.coe_one] using hfg ξ hξ
+    simp only [IsMulApply.mul_apply, BoundedBorelFunction.coe_indicator]
+    exact hfg ξ hξ
   let f_sub : BoundedBorelFunction ℂ := algebraMap ℂ _ ζ - boundedCoordBorel R
   have hS_sub : algebraMap ℂ (H →L[ℂ] H) ζ - S = E.integral f_sub := by
     rw [hS_int, ← AlgHom.commutes E.integral ζ, ← map_sub]
   have hpt : ∀ ξ ∈ D_set, f_sub ξ * r_sym ξ * B.indicator 1 ξ = B.indicator 1 ξ := fun ξ hξ ↦ by
-    simp only [f_sub, BoundedBorelFunction.sub_apply, BoundedBorelFunction.algebraMap_apply,
+    simp only [f_sub, IsSubApply.sub_apply, BoundedBorelFunction.algebraMap_apply,
       boundedCoordBorel_apply, show ‖ξ‖ ≤ R from hξ, ↓reduceIte, r_sym,
       BoundedBorelFunction.ofFunction_apply]
     by_cases hξB : ξ ∈ B
@@ -661,9 +666,9 @@ private lemma spectrum_restrictToProjectionRange_subset_closure {R : ℝ}
     rw [hS_sub]; exact hid_aux r_sym f_sub fun ξ hξ ↦ by rw [mul_comm (r_sym ξ)]; exact hpt ξ hξ
   refine ⟨⟨algebraMap ℂ (W →L[ℂ] W) ζ - S_W, G_W, ?_, ?_⟩, rfl⟩
   · ext x; simpa [Algebra.algebraMap_eq_smul_one, mul_apply_eq_comp, S_W, G_W, hE_W x] using
-      congrArg (fun T : H →L[ℂ] H ↦ T x.1) hleft_id
+      congrArg (fun T : H →L[ℂ] H ↦ T x.val) hleft_id
   · ext x; simpa [Algebra.algebraMap_eq_smul_one, mul_apply_eq_comp, S_W, G_W, hE_W x] using
-      congrArg (fun T : H →L[ℂ] H ↦ T x.1) hright_id
+      congrArg (fun T : H →L[ℂ] H ↦ T x.val) hright_id
 private lemma spectrum_restrictToProjectionRange_union_subset (E : ResolutionOfIdentity ℂ H)
     {U : H →L[ℂ] H} {B₁ B₂ : Set ℂ} (h₁ : MeasurableSet B₁) (h₂ : MeasurableSet B₂)
     (hdisj : Disjoint B₁ B₂)
@@ -712,17 +717,17 @@ private lemma spectrum_restrictToProjectionRange_union_subset (E : ResolutionOfI
     rw [E.proj_mul_eq_right_of_subset hsub hB (h₁.union h₂)]
   have hK_inv : P₁₂.LeavesProjectionInvariant K_op := by
     rw [leavesProjectionInvariant_iff_forall_mem_range hP₁₂.1]; intro x _
-    exact Submodule.add_mem _ (hW_sub h₁ hP₁_range Set.subset_union_left (R₁ (π₁ x)).2)
-      (hW_sub h₂ hP₂_range Set.subset_union_right (R₂ (π₂ x)).2)
+    exact Submodule.add_mem _ (hW_sub h₁ hP₁_range Set.subset_union_left (R₁ (π₁ x)).property)
+      (hW_sub h₂ hP₂_range Set.subset_union_right (R₂ (π₂ x)).property)
   let T : H →L[ℂ] H := algebraMap ℂ (H →L[ℂ] H) ζ - U
-  have hE_split : ∀ x : W, x.1 = E.proj B₁ h₁ x.1 + E.proj B₂ h₂ x.1 := fun x ↦ by
-    have hx_mem : x.1 ∈ LinearMap.range ((E.proj (B₁ ∪ B₂) (h₁.union h₂) : H →L[ℂ] H) :
-        H →ₗ[ℂ] H) := by rw [← hP₁₂_range]; exact x.2
-    rcases hx_mem with ⟨y, hy⟩; change E.proj (B₁ ∪ B₂) (h₁.union h₂) y = x.1 at hy
-    have hfix : E.proj (B₁ ∪ B₂) (h₁.union h₂) x.1 = x.1 := by
+  have hE_split : ∀ x : W, x.val = E.proj B₁ h₁ x.val + E.proj B₂ h₂ x.val := fun x ↦ by
+    have hx_mem : x.val ∈ LinearMap.range ((E.proj (B₁ ∪ B₂) (h₁.union h₂) : H →L[ℂ] H) :
+        H →ₗ[ℂ] H) := by rw [← hP₁₂_range]; exact x.property
+    rcases hx_mem with ⟨y, hy⟩; change E.proj (B₁ ∪ B₂) (h₁.union h₂) y = x.val at hy
+    have hfix : E.proj (B₁ ∪ B₂) (h₁.union h₂) x.val = x.val := by
       rw [← hy]; exact congrArg (fun A : H →L[ℂ] H ↦ A y) (E.proj_idem (B₁ ∪ B₂) (h₁.union h₂))
-    calc x.1 = E.proj (B₁ ∪ B₂) (h₁.union h₂) x.1 := hfix.symm
-      _ = E.proj B₁ h₁ x.1 + E.proj B₂ h₂ x.1 := by
+    calc x.val = E.proj (B₁ ∪ B₂) (h₁.union h₂) x.val := hfix.symm
+      _ = E.proj B₁ h₁ x.val + E.proj B₂ h₂ x.val := by
           rw [E.proj_union_disjoint h₁ h₂ hdisj]; rfl
   have hcommT₁ : Commute (E.proj B₁ h₁) T := (Algebra.commute_algebraMap_right ζ _).sub_right hcomm₁
   have hcommT₂ : Commute (E.proj B₂ h₂) T := (Algebra.commute_algebraMap_right ζ _).sub_right hcomm₂
@@ -730,54 +735,58 @@ private lemma spectrum_restrictToProjectionRange_union_subset (E : ResolutionOfI
   refine ⟨⟨algebraMap ℂ (W →L[ℂ] W) ζ - restrictToProjectionRange P₁₂ U hP₁₂ hinv₁₂,
     restrictToProjectionRange P₁₂ K_op hP₁₂ hK_inv, ?_, ?_⟩, rfl⟩
   · ext x
-    have hTR₁ : T (R₁ (π₁ x.1)).1 = (π₁ x.1).1 := by
-      have h1 := congrArg (fun f : W₁ →L[ℂ] W₁ ↦ (f (π₁ x.1)).1) hu₁.mul_val_inv
+    have hTR₁ : T (R₁ (π₁ x.val)).val = (π₁ x.val).val := by
+      have h1 := congrArg (fun f : W₁ →L[ℂ] W₁ ↦ (f (π₁ x.val)).val) hu₁.mul_val_inv
       simp only [Algebra.algebraMap_eq_smul_one, mul_apply_eq_comp, sub_apply, smul_apply,
         one_apply_eq_self, Submodule.coe_sub, Submodule.coe_smul_of_tower] at h1
       dsimp only [T, R₁]
       simp only [Algebra.algebraMap_eq_smul_one, sub_apply, smul_apply, one_apply_eq_self]
       exact h1
-    have hTR₂ : T (R₂ (π₂ x.1)).1 = (π₂ x.1).1 := by
-      have h2 := congrArg (fun f : W₂ →L[ℂ] W₂ ↦ (f (π₂ x.1)).1) hu₂.mul_val_inv
+    have hTR₂ : T (R₂ (π₂ x.val)).val = (π₂ x.val).val := by
+      have h2 := congrArg (fun f : W₂ →L[ℂ] W₂ ↦ (f (π₂ x.val)).val) hu₂.mul_val_inv
       simp only [Algebra.algebraMap_eq_smul_one, mul_apply_eq_comp, sub_apply, smul_apply,
         one_apply_eq_self, Submodule.coe_sub, Submodule.coe_smul_of_tower] at h2
       dsimp only [T, R₂]
       simp only [Algebra.algebraMap_eq_smul_one, sub_apply, smul_apply, one_apply_eq_self]
       exact h2
-    change ζ • K_op x.1 - U (K_op x.1) = x.1
-    have hTK : ζ • K_op x.1 - U (K_op x.1) = T (K_op x.1) := by
+    change ζ • K_op x.val - U (K_op x.val) = x.val
+    have hTK : ζ • K_op x.val - U (K_op x.val) = T (K_op x.val) := by
       simp [T, Algebra.algebraMap_eq_smul_one]
-    rw [hTK, show K_op x.1 = (R₁ (π₁ x.1)).1 + (R₂ (π₂ x.1)).1 from rfl, map_add, hTR₁, hTR₂]
+    rw [hTK, show K_op x.val = (R₁ (π₁ x.val)).val + (R₂ (π₂ x.val)).val from rfl,
+      map_add, hTR₁, hTR₂]
     exact (hE_split x).symm
   · ext x
-    have hπ₁Tx : π₁ (T x.1) = (algebraMap ℂ _ ζ - restrictToProjectionRange P₁ U hP₁ hinv₁)
-        (π₁ x.1) := Subtype.ext (by
-      change E.proj B₁ h₁ (T x.1) = ζ • E.proj B₁ h₁ x.1 - U (E.proj B₁ h₁ x.1)
-      have hcomm_app : E.proj B₁ h₁ (T x.1) = T (E.proj B₁ h₁ x.1) :=
-        congrArg (fun A : H →L[ℂ] H ↦ A x.1) hcommT₁.eq
+    have hπ₁Tx : π₁ (T x.val) = (algebraMap ℂ _ ζ - restrictToProjectionRange P₁ U hP₁ hinv₁)
+        (π₁ x.val) := Subtype.ext (by
+      change E.proj B₁ h₁ (T x.val) = ζ • E.proj B₁ h₁ x.val - U (E.proj B₁ h₁ x.val)
+      have hcomm_app : E.proj B₁ h₁ (T x.val) = T (E.proj B₁ h₁ x.val) :=
+        congrArg (fun A : H →L[ℂ] H ↦ A x.val) hcommT₁.eq
       rw [hcomm_app]; simp [T, Algebra.algebraMap_eq_smul_one])
-    have hπ₂Tx : π₂ (T x.1) = (algebraMap ℂ _ ζ - restrictToProjectionRange P₂ U hP₂ hinv₂)
-        (π₂ x.1) := Subtype.ext (by
-      change E.proj B₂ h₂ (T x.1) = ζ • E.proj B₂ h₂ x.1 - U (E.proj B₂ h₂ x.1)
-      have hcomm_app : E.proj B₂ h₂ (T x.1) = T (E.proj B₂ h₂ x.1) :=
-        congrArg (fun A : H →L[ℂ] H ↦ A x.1) hcommT₂.eq
+    have hπ₂Tx : π₂ (T x.val) = (algebraMap ℂ _ ζ - restrictToProjectionRange P₂ U hP₂ hinv₂)
+        (π₂ x.val) := Subtype.ext (by
+      change E.proj B₂ h₂ (T x.val) = ζ • E.proj B₂ h₂ x.val - U (E.proj B₂ h₂ x.val)
+      have hcomm_app : E.proj B₂ h₂ (T x.val) = T (E.proj B₂ h₂ x.val) :=
+        congrArg (fun A : H →L[ℂ] H ↦ A x.val) hcommT₂.eq
       rw [hcomm_app]; simp [T, Algebra.algebraMap_eq_smul_one])
-    have hR₁T : (R₁ (π₁ (T x.1))).1 = (π₁ x.1).1 := by
+    have hR₁T : (R₁ (π₁ (T x.val))).val = (π₁ x.val).val := by
       rw [hπ₁Tx]
-      have h1 := congrArg (fun f : W₁ →L[ℂ] W₁ ↦ (f (π₁ x.1)).1) hu₁.val_inv_mul
+      have h1 := congrArg (fun f : W₁ →L[ℂ] W₁ ↦ (f (π₁ x.val)).val) hu₁.val_inv_mul
       dsimp only [R₁]; simpa only [mul_apply_eq_comp, one_apply_eq_self] using h1
-    have hR₂T : (R₂ (π₂ (T x.1))).1 = (π₂ x.1).1 := by
+    have hR₂T : (R₂ (π₂ (T x.val))).val = (π₂ x.val).val := by
       rw [hπ₂Tx]
-      have h2 := congrArg (fun f : W₂ →L[ℂ] W₂ ↦ (f (π₂ x.1)).1) hu₂.val_inv_mul
+      have h2 := congrArg (fun f : W₂ →L[ℂ] W₂ ↦ (f (π₂ x.val)).val) hu₂.val_inv_mul
       dsimp only [R₂]; simpa only [mul_apply_eq_comp, one_apply_eq_self] using h2
-    have hTx : ((algebraMap ℂ (W →L[ℂ] W) ζ - restrictToProjectionRange P₁₂ U hP₁₂ hinv₁₂) x).1 =
-        T x.1 := by
+    have hTx :
+        ((algebraMap ℂ (W →L[ℂ] W) ζ - restrictToProjectionRange P₁₂ U hP₁₂ hinv₁₂) x).val =
+        T x.val := by
       simp only [Algebra.algebraMap_eq_smul_one, sub_apply, smul_apply, one_apply_eq_self,
         Submodule.coe_sub, Submodule.coe_smul_of_tower, T]
       rfl
-    change K_op ((algebraMap ℂ (W →L[ℂ] W) ζ - restrictToProjectionRange P₁₂ U hP₁₂ hinv₁₂) x).1 =
-      x.1
-    rw [hTx, show K_op (T x.1) = (R₁ (π₁ (T x.1))).1 + (R₂ (π₂ (T x.1))).1 from rfl, hR₁T, hR₂T]
+    change K_op
+        ((algebraMap ℂ (W →L[ℂ] W) ζ - restrictToProjectionRange P₁₂ U hP₁₂ hinv₁₂) x).val =
+      x.val
+    rw [hTx, show K_op (T x.val) = (R₁ (π₁ (T x.val))).val + (R₂ (π₂ (T x.val))).val from rfl,
+      hR₁T, hR₂T]
     exact (hE_split x).symm
 private lemma spectrum_restrictToProjectionRange_congr {U : H →L[ℂ] H}
     {P₁ P₂ : H →L[ℂ] H} (hP_eq : P₁ = P₂)
@@ -867,11 +876,10 @@ theorem rogers_spectral_triangularization {U : H →L[ℂ] H} (hU : U.IsSpectral
   let R : ℝ := ‖N₀‖
   have hR_nn : 0 ≤ R := norm_nonneg N₀
   let P_pvm : ProjValMeasure ℂ H :=
-    N₀.spectralPVM.map Subtype.val continuous_subtype_val.measurable
+    N₀.spectralPVM.map Subtype.val continuous_subtypeVal.measurable
   let E : ResolutionOfIdentity ℂ H := (ResolutionOfIdentity.ofProjValMeasure P_pvm).conj L
-  have hspec_le : ∀ z ∈ spectrum ℂ N₀, ‖z‖ ≤ R := fun z hz ↦
-    (spectrum.norm_le_norm_mul_of_mem hz).trans
-      (mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le)
+  have hspec_le : ∀ z ∈ spectrum ℂ N₀, ‖z‖ ≤ R := fun _ hz ↦
+    spectrum.norm_le_norm_of_mem hz
   let D_set : Set ℂ := {z : ℂ | ‖z‖ ≤ R}
   have hD_meas : MeasurableSet D_set := (isClosed_le continuous_norm continuous_const).measurableSet
   have hE_supp_compl : E.proj D_setᶜ hD_meas.compl = 0 := by
@@ -886,10 +894,10 @@ theorem rogers_spectral_triangularization {U : H →L[ℂ] H} (hU : U.IsSpectral
     rw [hS_eq, ResolutionOfIdentity.conj_integral, ResolutionOfIdentity.ofProjValMeasure_integral,
       StarAlgHom.coe_toAlgHom, ProjValMeasure.integral_map]
     have hcoord : BoundedBorelFunction.compStarAlgHom' Subtype.val
-        continuous_subtype_val.measurable (boundedCoordBorel R) =
-        BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ N₀)) :=
-      BoundedBorelFunction.ext fun ⟨z, hz⟩ ↦ by simp [hspec_le z hz]
-    rw [hcoord, N₀.integral_spectralPVM, N₀.borelCalculus_restrict_id]; ext ξ; simp
+        continuous_subtypeVal.measurable (boundedCoordBorel R) = N₀.spectrumId := by
+      rw [N₀.spectrumId_eq_ofContinuousMap]
+      exact BoundedBorelFunction.ext fun ⟨z, hz⟩ ↦ by simp [hspec_le z hz]
+    rw [hcoord, N₀.integral_spectralPVM, N₀.borelCalculus_spectrumId]; ext ξ; simp
   have hE_comm_S : ∀ (B : Set ℂ) (hB : MeasurableSet B), Commute (E.proj B hB) S := fun B hB ↦ by
     rw [hS_int]; exact (E.forall_commute_integral_iff (E.proj B hB)).mpr
       (fun C hC ↦ E.proj_mul_comm B C hB hC) (boundedCoordBorel R)
@@ -982,23 +990,24 @@ theorem rogers_spectral_triangularization {U : H →L[ℂ] H} (hU : U.IsSpectral
         rw [sum_range_smul_add_pair (2 ^ n) (lam n) (Δ_nk (n + 1)), pow_succ']
       rw [href]; dsimp [N_seq]; rw [← Finset.sum_sub_distrib, ← Fin.sum_univ_eq_sum_range]
       simp_rw [← sub_smul]
-      refine norm_sum_smul_orth_proj_le (fun j : Fin (2 ^ (n + 1)) ↦ Δ_nk (n + 1) j.1)
-        (fun j ↦ hΔ_orth (n + 1) j.1)
-        (fun i j hij ↦ hΔ_disj (n + 1) i.1 j.1 (Fin.val_ne_of_ne hij)) _ (by positivity) fun j ↦ ?_
-      let k : ℕ := j.1 / 2
-      have hk : k < 2 ^ n := Nat.div_lt_of_lt_mul (by rw [← pow_succ']; exact j.2)
-      have hj1 : ((j.1 : ℝ) / 2 ^ (n + 1)) ∈
+      refine norm_sum_smul_orth_proj_le (fun j : Fin (2 ^ (n + 1)) ↦ Δ_nk (n + 1) j.val)
+        (fun j ↦ hΔ_orth (n + 1) j.val)
+        (fun i j hij ↦ hΔ_disj (n + 1) i.val j.val (Fin.val_ne_of_ne hij)) _ (by positivity)
+        fun j ↦ ?_
+      let k : ℕ := j.val / 2
+      have hk : k < 2 ^ n := Nat.div_lt_of_lt_mul (by rw [← pow_succ']; exact j.isLt)
+      have hj1 : ((j.val : ℝ) / 2 ^ (n + 1)) ∈
           Icc ((k : ℝ) / 2 ^ n) (((k + 1 : ℕ) : ℝ) / 2 ^ n) := by
         have hpow : (2 : ℝ) ^ (n + 1) = 2 * (2 : ℝ) ^ n := pow_succ' 2 n
         have hp_pos : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
         have hp1_pos : (0 : ℝ) < (2 : ℝ) ^ (n + 1) := by positivity
         refine ⟨?_, ?_⟩
         · rw [div_le_div_iff₀ hp_pos hp1_pos, hpow]
-          have : (2 * k : ℝ) ≤ (j.1 : ℝ) := by exact_mod_cast Nat.mul_div_le j.1 2
+          have : (2 * k : ℝ) ≤ (j.val : ℝ) := by exact_mod_cast Nat.mul_div_le j.val 2
           nlinarith
         · rw [div_le_div_iff₀ hp1_pos hp_pos, hpow]
-          have : (j.1 : ℝ) ≤ (2 * (k + 1) : ℝ) := by
-            exact_mod_cast (show j.1 ≤ 2 * (k + 1) by omega)
+          have : (j.val : ℝ) ≤ (2 * (k + 1) : ℝ) := by
+            exact_mod_cast (show j.val ≤ 2 * (k + 1) by omega)
           push_cast at this ⊢; nlinarith
       exact PolyaCurve.norm_scaledCurve_sub_le_of_mem_dyadic hR_nn n hk hj1
         ⟨le_rfl, by gcongr; exact Nat.le_succ k⟩
@@ -1017,9 +1026,9 @@ theorem rogers_spectral_triangularization {U : H →L[ℂ] H} (hU : U.IsSpectral
     refine ⟨?_⟩; rw [Commute, SemiconjBy]
     have hseq_norm : ∀ n, star (N_seq n) * N_seq n = N_seq n * star (N_seq n) := fun n ↦ by
       dsimp [N_seq]; rw [← Fin.sum_univ_eq_sum_range (fun k ↦ lam n k • Δ_nk n k) (2 ^ n)]
-      exact (isStarNormal_sum_smul_orth_proj (fun j : Fin (2 ^ n) ↦ Δ_nk n j.1)
-        (fun j ↦ hΔ_orth n j.1) (fun i j hij ↦ hΔ_disj n i.1 j.1 (Fin.val_ne_of_ne hij))
-        (fun j ↦ lam n j.1)).star_comm_self.eq
+      exact (isStarNormal_sum_smul_orth_proj (fun j : Fin (2 ^ n) ↦ Δ_nk n j.val)
+        (fun j ↦ hΔ_orth n j.val) (fun i j hij ↦ hΔ_disj n i.val j.val (Fin.val_ne_of_ne hij))
+        (fun j ↦ lam n j.val)).star_comm_self.eq
     exact tendsto_nhds_unique (hN_tendsto.star.mul hN_tendsto)
       ((hN_tendsto.mul hN_tendsto.star).congr fun n ↦ (hseq_norm n).symm)
   have hN_cstar : N ∈ cstarAlgebraGenerated 𝒩 := by
@@ -1098,10 +1107,10 @@ theorem rogers_spectral_triangularization {U : H →L[ℂ] H} (hU : U.IsSpectral
       rw [hS_int, ← E.integral_indicator hA_slice, ← Algebra.algebraMap_eq_smul_one,
         ← AlgHom.commutes E.integral (lam n k), ← map_sub, ← map_mul]
       refine E.integral_eq_of_eqOn hD_meas hE_supp_compl fun z hz ↦ ?_
-      simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.sub_apply,
+      simp only [IsMulApply.mul_apply, IsSubApply.sub_apply,
         boundedCoordBorel_apply, show ‖z‖ ≤ R from hz, ↓reduceIte,
         BoundedBorelFunction.algebraMap_apply, BoundedBorelFunction.coe_indicator,
-        BoundedBorelFunction.coe_one, g_sym, BoundedBorelFunction.ofFunction_apply]
+        g_sym, BoundedBorelFunction.ofFunction_apply]
       by_cases hza : z ∈ A_slice
       · simp [show z ∈ PolyaCurve.sliceSet R n k from hza,
           show z ∈ A_slice ∩ D_set from ⟨hza, hz⟩]
@@ -1386,28 +1395,28 @@ private lemma zero_mem_and_half_mem_spectrum_restrict_unilateralShift {P : L2Seq
     obtain ⟨v₀, hv₀⟩ : ∃ v₀, P v₀ ≠ 0 := by
       by_contra hall; push Not at hall; exact hP_ne (ContinuousLinearMap.ext hall)
     obtain ⟨n₀, hn₀⟩ : ∃ n₀, (P v₀) n₀ ≠ 0 := by
-      by_contra hall; push Not at hall; exact hv₀ (Subtype.ext (funext hall))
-    have hex_coord : ∃ m : ℕ, ∃ g : W, g.1 m ≠ 0 := ⟨n₀, ⟨P v₀, ⟨v₀, rfl⟩⟩, hn₀⟩
+      by_contra hall; push Not at hall; exact hv₀ (lp.ext (funext hall))
+    have hex_coord : ∃ m : ℕ, ∃ g : W, g.val m ≠ 0 := ⟨n₀, ⟨P v₀, ⟨v₀, rfl⟩⟩, hn₀⟩
     let m : ℕ := Nat.find hex_coord; obtain ⟨g_m, hg_m⟩ := Nat.find_spec hex_coord
     let U₀ : W →L[ℂ] W := algebraMap ℂ (W →L[ℂ] W) 0 - T_W
     let f : W := ((h0u.unit⁻¹ : (W →L[ℂ] W)ˣ) : W →L[ℂ] W) g_m
     have hUf : U₀ f = g_m := by
       dsimp [U₀, f]; rw [← mul_apply_eq_comp, h0u.mul_val_inv, one_apply_eq_self]
-    have h_m_zero : (U₀ f).1 m = 0 := by
-      have heq : (U₀ f).1 = -(unilateralShift f.1) := by
+    have h_m_zero : (U₀ f).val m = 0 := by
+      have heq : (U₀ f).val = -(unilateralShift f.val) := by
         dsimp [U₀, T_W]; rw [map_zero, zero_sub]; ext n
         change -((restrictToProjectionRange P unilateralShift hP hinv f : _) : L2Seq) n =
-          -(unilateralShift f.1) n
+          -(unilateralShift f.val) n
         rw [coe_restrictToProjectionRange_apply]
-      rw [heq]; change -(unilateralShift f.1 m) = 0; rw [neg_eq_zero]
+      rw [heq]; change -(unilateralShift f.val m) = 0; rw [neg_eq_zero]
       cases hm : m with
-      | zero => exact unilateralShift_apply_zero f.1
+      | zero => exact unilateralShift_apply_zero f.val
       | succ k =>
         rw [unilateralShift_apply_succ]; by_contra hfk
         exact Nat.find_min hex_coord (by omega : k < m) ⟨f, hfk⟩
     rw [hUf] at h_m_zero; exact hg_m h_m_zero
   refine ⟨h0_mem, fun hhalf ↦ ?_⟩
-  have hiso : ∀ x : W, ‖T_W x‖ = ‖x‖ := fun x ↦ norm_unilateralShift_apply x.1
+  have hiso : ∀ x : W, ‖T_W x‖ = ‖x‖ := fun x ↦ norm_unilateralShift_apply x.val
   exact not_mem_spectrum_of_isometry_step hiso (by norm_num : ‖(1 / 4 : ℂ)‖ < 1)
     (not_mem_spectrum_of_isometry_step hiso (by norm_num : ‖(1 / 2 : ℂ)‖ < 1)
       (by rw [spectrum.mem_iff, not_not]; exact hhalf)

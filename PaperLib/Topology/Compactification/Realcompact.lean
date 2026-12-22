@@ -73,7 +73,7 @@ theorem mem_zeroSets_iff_exists_unitInterval {Z : Set X} :
       Continuous.subtype_mk (continuous_const.min g.continuous.abs) _⟩, ?_⟩
     ext x; simp [Subtype.ext_iff, min_one_abs_eq_zero_iff]
   · rintro ⟨f, rfl⟩
-    refine ⟨⟨fun x ↦ (f x : ℝ), continuous_subtype_val.comp f.continuous⟩, ?_⟩
+    refine ⟨⟨fun x ↦ (f x : ℝ), continuous_subtypeVal.comp f.continuous⟩, ?_⟩
     ext x; exact ⟨fun hx ↦ congrArg Subtype.val hx, fun hx ↦ Subtype.ext hx⟩
 
 /-- A subset $U \subseteq X$ is a cozero set iff $U = \{x \in X \mid f(x) \ne 0\}$ for some
@@ -106,11 +106,11 @@ theorem iInter_mem_zeroSets {Z : ℕ → Set X} (hZ : ∀ n, Z n ∈ zeroSets X)
   choose f hf using fun n ↦ mem_zeroSets_iff_exists_unitInterval.mp (hZ n)
   have hbound : ∀ (n : ℕ) (x : X), ‖(f n x : ℝ) * (1 / 2 / 2 ^ n : ℝ)‖ ≤ 1 / 2 / 2 ^ n :=
     fun n x ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (f n x).2.1 (by positivity))]
-      exact mul_le_of_le_one_left (by positivity) (f n x).2.2
+      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (f n x).property.1 (by positivity))]
+      exact mul_le_of_le_one_left (by positivity) (f n x).property.2
   let F : C(X, ℝ) :=
     ⟨fun x ↦ ∑' n, (f n x : ℝ) * (1 / 2 / 2 ^ n : ℝ),
-      continuous_tsum (fun n ↦ (continuous_subtype_val.comp (f n).continuous).mul continuous_const)
+      continuous_tsum (fun n ↦ (continuous_subtypeVal.comp (f n).continuous).mul continuous_const)
         (summable_geometric_two' 1) hbound⟩
   refine mem_zeroSets_iff_exists_preimage_singleton.mpr ⟨F, ?_⟩
   ext x
@@ -124,13 +124,13 @@ theorem iInter_mem_zeroSets {Z : ℕ → Set X} (hZ : ∀ n, Z n ∈ zeroSets X)
   · intro hsum n
     rw [hf n, Set.mem_preimage, Set.mem_singleton_iff]; by_contra hne
     have hpos_val : 0 < (f n x : ℝ) :=
-      lt_of_le_of_ne (f n x).2.1 (Subtype.coe_ne_coe.mpr hne).symm
+      lt_of_le_of_ne (f n x).property.1 (Subtype.coe_ne_coe.mpr hne).symm
     have hsummable : Summable (fun k ↦ (f k x : ℝ) * (1 / 2 / 2 ^ k : ℝ)) :=
       (summable_geometric_two' 1).of_norm_bounded fun k ↦ hbound k x
     have hpos : 0 < ∑' k, (f k x : ℝ) * (1 / 2 / 2 ^ k : ℝ) := calc
       (0 : ℝ) < (f n x : ℝ) * (1 / 2 / 2 ^ n : ℝ) := mul_pos hpos_val (by positivity)
       _ ≤ ∑' k, (f k x : ℝ) * (1 / 2 / 2 ^ k : ℝ) :=
-        hsummable.le_tsum n fun k _ ↦ mul_nonneg (f k x).2.1 (by positivity)
+        hsummable.le_tsum n fun k _ ↦ mul_nonneg (f k x).property.1 (by positivity)
     exact hpos.ne' hsum
 
 /-- Finite unions of cozero sets are cozero sets. -/
@@ -182,7 +182,7 @@ neighborhood of that point. -/
 theorem exists_cozeroSet_mem_subset_of_isOpen {x : X} {U : Set X} (hUo : IsOpen U) (hxU : x ∈ U) :
     ∃ C ∈ cozeroSets X, x ∈ C ∧ C ⊆ U := by
   obtain ⟨f, hfc, hfx, hfU⟩ := CompletelyRegularSpace.completely_regular_isOpen x U hUo hxU
-  let g : C(X, ℝ) := ⟨fun y ↦ 1 - (f y : ℝ), continuous_const.sub (continuous_subtype_val.comp hfc)⟩
+  let g : C(X, ℝ) := ⟨fun y ↦ 1 - (f y : ℝ), continuous_const.sub (continuous_subtypeVal.comp hfc)⟩
   refine ⟨{y | g y ≠ 0}, mem_cozeroSets_iff.mpr ⟨g, rfl⟩, by simp [g, hfx], fun y hy ↦ ?_⟩
   by_contra hyU
   have hf1 : (f y : ℝ) = 1 := congrArg Subtype.val (hfU hyU)
@@ -193,7 +193,7 @@ neighborhood of that point. -/
 theorem exists_zeroSet_mem_nhds_subset_of_isOpen {x : X} {U : Set X} (hUo : IsOpen U)
     (hxU : x ∈ U) : ∃ Z ∈ zeroSets X, Z ∈ 𝓝 x ∧ Z ⊆ U := by
   obtain ⟨f, hfc, hfx, hfU⟩ := CompletelyRegularSpace.completely_regular_isOpen x U hUo hxU
-  let φ : C(X, ℝ) := ⟨fun y ↦ (f y : ℝ), continuous_subtype_val.comp hfc⟩
+  let φ : C(X, ℝ) := ⟨fun y ↦ (f y : ℝ), continuous_subtypeVal.comp hfc⟩
   refine ⟨φ ⁻¹' Set.Iic (1 / 2), preimage_Iic_mem_zeroSets φ (1 / 2), ?_, fun y hy ↦ ?_⟩
   · refine mem_of_superset ((isOpen_Iio.preimage φ.continuous).mem_nhds ?_)
       (preimage_mono Iio_subset_Iic_self)
@@ -224,15 +224,15 @@ theorem disjoint_closure_stoneCechUnit_of_mem_zeroSets {Z S : Set X}
   obtain ⟨f, rfl⟩ := mem_zeroSets_iff_exists_unitInterval.mp hZ
   obtain ⟨g, rfl⟩ := mem_zeroSets_iff_exists_unitInterval.mp hS
   have hpos : ∀ x : X, 0 < (f x : ℝ) + (g x : ℝ) := fun x ↦ by
-    refine lt_of_le_of_ne (add_nonneg (f x).2.1 (g x).2.1) fun hsum ↦ ?_
-    obtain ⟨hfx, hgx⟩ := (add_eq_zero_iff_of_nonneg (f x).2.1 (g x).2.1).mp hsum.symm
+    refine lt_of_le_of_ne (add_nonneg (f x).property.1 (g x).property.1) fun hsum ↦ ?_
+    obtain ⟨hfx, hgx⟩ := (add_eq_zero_iff_of_nonneg (f x).property.1 (g x).property.1).mp hsum.symm
     exact disjoint_left.mp hZS (Subtype.ext hfx : f x = 0) (Subtype.ext hgx : g x = 0)
   let h : X → unitInterval := fun x ↦
     ⟨(f x : ℝ) / ((f x : ℝ) + (g x : ℝ)),
-      unitInterval.div_mem (f x).2.1 (hpos x).le (le_add_of_nonneg_right (g x).2.1)⟩
+      unitInterval.div_mem (f x).property.1 (hpos x).le (le_add_of_nonneg_right (g x).property.1)⟩
   have hc : Continuous h := Continuous.subtype_mk
-    ((continuous_subtype_val.comp f.continuous).div
-      ((continuous_subtype_val.comp f.continuous).add (continuous_subtype_val.comp g.continuous))
+    ((continuous_subtypeVal.comp f.continuous).div
+      ((continuous_subtypeVal.comp f.continuous).add (continuous_subtypeVal.comp g.continuous))
       fun x ↦ (hpos x).ne') _
   let H : StoneCech X → unitInterval := stoneCechExtend hc
   have hHc : Continuous H := continuous_stoneCechExtend hc
@@ -263,7 +263,7 @@ theorem closure_stoneCechUnit_inter_of_mem_zeroSets {Z S : Set X}
   obtain ⟨φ, hφc, hφp, hφ_cl⟩ :=
     CompletelyRegularSpace.completely_regular p (closure (stoneCechUnit '' (Z ∩ S)))
       isClosed_closure hp_not
-  let Φ : C(StoneCech X, ℝ) := ⟨fun q ↦ (φ q : ℝ), continuous_subtype_val.comp hφc⟩
+  let Φ : C(StoneCech X, ℝ) := ⟨fun q ↦ (φ q : ℝ), continuous_subtypeVal.comp hφc⟩
   let TX : Set X := stoneCechUnit ⁻¹' (Φ ⁻¹' Set.Iic (1 / 2))
   have hTX : TX ∈ zeroSets X := preimage_mem_zeroSets_of_continuous continuous_stoneCechUnit
     (preimage_Iic_mem_zeroSets Φ (1 / 2))
@@ -650,7 +650,7 @@ private lemma isRealcompactSpace_of_forall_zeroSet_disjoint {X : Type u} [Topolo
     rw [isInducing_iff_nhds]; intro x
     refine le_antisymm hf_cont.continuousAt.tendsto.le_comap (le_nhds_iff.mpr fun U hxU hUo ↦ ?_)
     obtain ⟨g, hgc, hgx, hgU⟩ := CompletelyRegularSpace.completely_regular_isOpen x U hUo hxU
-    let φ : C(X, ℝ) := ⟨fun y ↦ (g y : ℝ), continuous_subtype_val.comp hgc⟩
+    let φ : C(X, ℝ) := ⟨fun y ↦ (g y : ℝ), continuous_subtypeVal.comp hgc⟩
     let W : Set (ι → ℝ) := {z | z φ < 1}
     have hxW : f x ∈ W := by change (g x : ℝ) < 1; rw [hgx]; norm_num
     refine mem_comap.mpr ⟨W, (isOpen_lt (continuous_apply φ) continuous_const).mem_nhds hxW,

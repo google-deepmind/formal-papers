@@ -168,7 +168,7 @@ private lemma continuous_dirichletSum {n : ℕ} (S : Finset (Fin n → ℤ)) :
           (fun w : Circle ↦ (w : ℂ)) ∘ (fun w : Circle ↦ w ^ (a j)) ∘ fun z ↦ z j :=
         funext fun z ↦ by simp [Circle.coe_zpow]
       rw [h]
-      exact (continuous_subtype_val.comp hpow).comp (continuous_apply j)
+      exact (continuous_subtypeVal.comp hpow).comp (continuous_apply j)
     suffices ∀ t : Finset (Fin n), Continuous fun z : Fin n → Circle ↦ ∏ j ∈ t, (z j : ℂ) ^ (a j)
       from this Finset.univ
     intro t
@@ -204,10 +204,10 @@ private lemma integral_norm_sq_shift_mul_dirichletSum {n : ℕ} (S : Finset (Fin
         (∑ γ ∈ PontryaginDual.torusSpectrum U,
           cDual γ • PontryaginDual.toContinuousMap γ : C(Fin n → Circle, ℂ)) z =
         ∑ α ∈ U, c α * ∏ j : Fin n, (z j : ℂ) ^ (α j) := by
-      rw [ContinuousMap.coe_sum, Finset.sum_apply, PontryaginDual.torusSpectrum_def,
+      rw [FunLike.coe_sum, Finset.sum_apply, PontryaginDual.torusSpectrum_def,
         Finset.sum_map]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
-      simp only [Function.Embedding.coeFn_mk, ContinuousMap.smul_apply,
+      simp only [Function.Embedding.coeFn_mk, smul_apply,
         PontryaginDual.toContinuousMap_apply, smul_eq_mul]
       rw [hcDual_apply α]
       congr 1
@@ -295,7 +295,7 @@ private lemma card_sdiff_shift_euclideanBall_le {n m : ℕ} (hn : 1 ≤ n)
   let LOf : (Fin n → ℤ) → ℕ := fun α ↦
     ⌊Real.sqrt ((m : ℝ) ^ 2 - ∑ j ∈ Finset.univ.erase k, (α j : ℝ) ^ 2)⌋₊
   let ψ : (Fin n → ℤ) → (Rest → ℤ) × ℕ := fun α ↦
-    (fun i ↦ α i.1, (α k + (LOf α : ℤ)).toNat)
+    (fun i ↦ α i.val, (α k + (LOf α : ℤ)).toNat)
   have hL_iff : ∀ (α : Fin n → ℤ) (t : ℤ),
       ∑ j ∈ Finset.univ.erase k, (α j : ℝ) ^ 2 ≤ (m : ℝ) ^ 2 →
       ((t : ℝ) ^ 2 ≤ (m : ℝ) ^ 2 - ∑ j ∈ Finset.univ.erase k, (α j : ℝ) ^ 2 ↔
@@ -355,12 +355,12 @@ private lemma card_sdiff_shift_euclideanBall_le {n m : ℕ} (hn : 1 ≤ n)
     rw [Finset.mem_coe, Finset.mem_product, Fintype.mem_piFinset, Finset.mem_range]
     refine ⟨fun i ↦ ?_, ?_⟩
     · rw [Finset.mem_Icc]
-      have hi_sq : (α i.1 : ℝ) ^ 2 ≤ (m : ℝ) ^ 2 :=
-        (Finset.single_le_sum (fun j _ ↦ sq_nonneg (α j : ℝ)) (Finset.mem_univ i.1)).trans hαS
-      have habs_i : |(α i.1 : ℝ)| ≤ (m : ℝ) := by
-        have : |(α i.1 : ℝ)| ^ 2 ≤ (m : ℝ) ^ 2 := by rwa [sq_abs]
-        nlinarith [abs_nonneg (α i.1 : ℝ), Nat.cast_nonneg (α := ℝ) m]
-      have habs_int : |α i.1| ≤ (m : ℤ) := by exact_mod_cast habs_i
+      have hi_sq : (α i.val : ℝ) ^ 2 ≤ (m : ℝ) ^ 2 :=
+        (Finset.single_le_sum (fun j _ ↦ sq_nonneg (α j : ℝ)) (Finset.mem_univ i.val)).trans hαS
+      have habs_i : |(α i.val : ℝ)| ≤ (m : ℝ) := by
+        have : |(α i.val : ℝ)| ^ 2 ≤ (m : ℝ) ^ 2 := by rwa [sq_abs]
+        nlinarith [abs_nonneg (α i.val : ℝ), Nat.cast_nonneg (α := ℝ) m]
+      have habs_int : |α i.val| ≤ (m : ℤ) := by exact_mod_cast habs_i
       exact abs_le.mp habs_int
     · dsimp only [ψ]; omega
   have hinj : Set.InjOn ψ (S \ S.image (· + e) : Finset (Fin n → ℤ)) := by
@@ -612,7 +612,7 @@ theorem integral_norm_sphericalDirichlet_le {n m : ℕ} (hn : 2 ≤ n) (hm : 1 �
         have h1 : Continuous fun z : Fin n → Circle ↦
             ‖((z k : ℂ) ^ h - 1) * dirichletSum S z‖ ^ 2 := by
           have hzk : Continuous fun z : Fin n → Circle ↦ (z k : ℂ) ^ h - 1 :=
-            ((continuous_subtype_val.comp (continuous_apply k)).pow h).sub continuous_const
+            ((continuous_subtypeVal.comp (continuous_apply k)).pow h).sub continuous_const
           exact ((hzk.mul hcontD).norm).pow 2
         exact h1.comp (continuous_pi fun i ↦ continuous_circleExpTwoPi.comp (continuous_apply i))
       have hint_term : ∀ k : Fin n, IntegrableOn (fun x : Fin n → ℝ ↦
@@ -654,7 +654,7 @@ theorem integral_norm_sphericalDirichlet_le {n m : ℕ} (hn : 2 ≤ n) (hm : 1 �
             (2 : ℝ) * ((h : ℝ) * (2 * (m : ℝ) + 1) ^ (n - 1)) := fun k ↦ by
         have hcont_k : Continuous fun z : Fin n → Circle ↦
             ‖((z k : ℂ) ^ h - 1) * dirichletSum S z‖ ^ 2 :=
-          ((((continuous_subtype_val.comp (continuous_apply k)).pow h).sub
+          ((((continuous_subtypeVal.comp (continuous_apply k)).pow h).sub
             continuous_const).mul hcontD).norm.pow 2
         have hcube := integral_haarProb_torus_eq_setIntegral_cube hcont_k
         change _ = ∫ x in unitCubePi n,

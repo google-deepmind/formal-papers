@@ -125,7 +125,7 @@ private lemma hasFiberDecompRel_iUnion {q k r : ℕ} {A : Set ((Fin q → ℝ) �
     HasFiberDecompRel r A (⋃ i ∈ I, B i) := by
   classical
   have := hI.to_subtype
-  choose P hP hcov hcar hflat using fun i : ↥I ↦ h i i.2
+  choose P hP hcov hcar hflat using fun i : ↥I ↦ h i i.property
   refine ⟨⋃ i : ↥I, P i, countable_iUnion hP, ?_, ?_, ?_⟩
   · refine iUnion₂_subset fun i hi x hx ↦ ?_
     obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.mp (hcov ⟨i, hi⟩ hx)
@@ -222,8 +222,23 @@ private lemma abs_sub_le_of_fiberFlatAlong_vDeriv {q k d r : ℕ} {c : Fin q →
         _ = ‖fderiv ℝ φ (curve s)‖ * ‖t₁ - t₀‖ := by simp [Prod.norm_def]
         _ ≤ C' * ‖t₁ - t₀‖ :=
             mul_le_mul_of_nonneg_right (hCC' (curve s) ⟨hu, hts⟩) (norm_nonneg _)
-    have hstep := L.abs_apply_le_card_mul_norm (fderiv ℝ φ (curve s) (0, t₁ - t₀)) hLcoord
-    rw [Fintype.card_fin] at hstep
+    have hstep : |L (fderiv ℝ φ (curve s) (0, t₁ - t₀))| ≤
+        (k : ℝ) * ‖fderiv ℝ φ (curve s) (0, t₁ - t₀)‖ * (ε' * ‖t₁ - t₀‖ ^ r) := by
+      set v := fderiv ℝ φ (curve s) (0, t₁ - t₀)
+      have hv_eq : v = ∑ j : Fin k, v j • Pi.single j (1 : ℝ) := by
+        simpa [smul_eq_mul, mul_one] using pi_eq_sum_univ' v
+      calc |L v| = |∑ j : Fin k, v j * L (Pi.single j (1 : ℝ))| := by
+            conv_lhs => rw [hv_eq, _root_.map_sum]
+            simp [map_smul, smul_eq_mul]
+        _ ≤ ∑ j : Fin k, |v j * L (Pi.single j (1 : ℝ))| := Finset.abs_sum_le_sum_abs _ _
+        _ = ∑ j : Fin k, |v j| * |L (Pi.single j (1 : ℝ))| := by
+            simp only [abs_mul]
+        _ ≤ ∑ _j : Fin k, ‖v‖ * (ε' * ‖t₁ - t₀‖ ^ r) := by
+            refine Finset.sum_le_sum fun j _ ↦ mul_le_mul ?_ (hLcoord j) (abs_nonneg _)
+              (norm_nonneg _)
+            simpa [Real.norm_eq_abs] using norm_le_pi_norm v j
+        _ = (k : ℝ) * ‖v‖ * (ε' * ‖t₁ - t₀‖ ^ r) := by
+            simp [Finset.sum_const, nsmul_eq_mul, mul_assoc]
     rw [Real.norm_eq_abs]
     calc |g' s| = |L (fderiv ℝ φ (curve s) (0, t₁ - t₀))| := rfl
       _ ≤ (k : ℝ) * ‖fderiv ℝ φ (curve s) (0, t₁ - t₀)‖ * (ε' * ‖t₁ - t₀‖ ^ r) := hstep
@@ -556,8 +571,9 @@ theorem exists_fiber_morse_decomp {q k : ℕ} (r : ℕ) (A : Set ((Fin q → ℝ
       ∀ h : (Fin q → ℝ) × (Fin k → ℝ) → ℝ, ContDiff ℝ r h → (∀ x ∈ A, h x = 0) →
         ∀ n, FiberFlatAlong (c n) (φ n) (S n) r h := by
   obtain ⟨P, hP, hcov, hcar, hflat⟩ := hasFiberDecompRel_self r k A
-  refine ⟨↥P, hP.to_subtype, fun p ↦ p.1.carrier, fun p ↦ p.1.center, fun p ↦ p.1.dimension,
-    fun p ↦ p.1.parametrization, ?_, fun p ↦ hcar p.1 p.2, fun h hh hh0 p ↦ hflat h hh hh0 p.1 p.2⟩
+  refine ⟨↥P, hP.to_subtype, fun p ↦ p.val.carrier, fun p ↦ p.val.center, fun p ↦ p.val.dimension,
+    fun p ↦ p.val.parametrization, ?_, fun p ↦ hcar p.val p.property,
+      fun h hh hh0 p ↦ hflat h hh hh0 p.val p.property⟩
   intro x hx
   obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.mp (hcov hx)
   exact mem_iUnion.mpr ⟨⟨p, hp⟩, hxp⟩
@@ -943,7 +959,7 @@ private lemma snd_apply_zero_eq_zero_of_finrank_range_eq {q k p : ℕ}
   have h0 : (⟨⟨M (0, w), LinearMap.mem_range_self M (0, w)⟩, hmem⟩ : LinearMap.ker proj₁) = 0 :=
     Subsingleton.elim _ _
   have hM0 : M (0, w) = 0 :=
-    congrArg (fun x : LinearMap.ker proj₁ ↦ (x.1 : (Fin q → ℝ) × (Fin p → ℝ))) h0
+    congrArg (fun x : LinearMap.ker proj₁ ↦ (x.val : (Fin q → ℝ) × (Fin p → ℝ))) h0
   exact congrArg Prod.snd hM0
 
 /-- Linear splitting adapted to a continuous linear map `L : E →L[ℝ] F` of rank `q`:
@@ -1120,7 +1136,7 @@ private lemma exists_local_straightening_of_finrank_range_eq
             (LinearMap.range (fderiv ℝ f x).toLinearMap) := by
         ext y
         simp only [LinearMap.mem_range, Submodule.mem_map, ContinuousLinearMap.coe_coe,
-          ContinuousLinearMap.comp_apply, LinearEquiv.coe_coe,
+          ContinuousLinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           ContinuousLinearEquiv.coe_toLinearEquiv]
         constructor
         · rintro ⟨v, rfl⟩

@@ -35,6 +35,11 @@ reduction theorems for the geodesic transversal number of trees (Manuel--Brešar
   `IsTree.isTree_induce_compl_endSupport`, `IsTree.isLeaf_induce_compl_endSupport_iff`,
   `IsTree.geodesicTransversalNum_eraseEndSupport`.
 - **Non-vacuity and sharpness witnesses**: `pathGraph 4` and `starGraph (0 : Fin 4)` witnesses.
+
+## References
+
+* Paul Manuel, Boštjan Brešar, Sandi Klavžar, *Geodesic packing in graphs*, arXiv:2210.15325
+  (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -142,7 +147,7 @@ variable {V W : Type*} {G T : SimpleGraph V}
 /-- Single-vertex smoothing `G.suppressVertex u` deletes vertex `u` and joins all distinct pairs of
 neighbors of `u` (alongside all remaining edges of `G`). -/
 def suppressVertex (G : SimpleGraph V) (u : V) : SimpleGraph {v : V // v ≠ u} where
-  Adj a b := a ≠ b ∧ (G.Adj a.1 b.1 ∨ (G.Adj a.1 u ∧ G.Adj b.1 u))
+  Adj a b := a ≠ b ∧ (G.Adj a.val b.val ∨ (G.Adj a.val u ∧ G.Adj b.val u))
   symm.symm _ _ := by
     rintro ⟨hne, h | ⟨ha, hb⟩⟩
     · exact ⟨hne.symm, Or.inl h.symm⟩
@@ -151,12 +156,13 @@ def suppressVertex (G : SimpleGraph V) (u : V) : SimpleGraph {v : V // v ≠ u} 
 
 /-- Definitional expansion of `SimpleGraph.suppressVertex`. -/
 lemma suppressVertex_def (G : SimpleGraph V) (u : V) :
-    (G.suppressVertex u).Adj = fun a b ↦ a ≠ b ∧ (G.Adj a.1 b.1 ∨ (G.Adj a.1 u ∧ G.Adj b.1 u)) :=
+    (G.suppressVertex u).Adj = fun a b ↦ a ≠ b ∧ (G.Adj a.val b.val ∨ (G.Adj a.val u ∧
+        G.Adj b.val u)) :=
   (rfl)
 
 /-- Adjacency characterization for `SimpleGraph.suppressVertex`. -/
 @[simp, grind =] theorem suppressVertex_adj {G : SimpleGraph V} {u : V} {a b : {v : V // v ≠ u}} :
-    (G.suppressVertex u).Adj a b ↔ a ≠ b ∧ (G.Adj a.1 b.1 ∨ (G.Adj a.1 u ∧ G.Adj b.1 u)) :=
+    (G.suppressVertex u).Adj a b ↔ a ≠ b ∧ (G.Adj a.val b.val ∨ (G.Adj a.val u ∧ G.Adj b.val u)) :=
   (Iff.rfl)
 
 private lemma mem_internalVertices_iff_of_isPath {u v : V} {p : G.Walk u v} (hp : p.IsPath)
@@ -195,12 +201,12 @@ private lemma exists_pair_neighborSet_eq_pair {α : Type*} {s : Set α} (hs : s.
 
 private lemma sym2_suppressVertex_eq {G : SimpleGraph V} {u a₁ a₂ : V}
     (hnb : G.neighborSet u = {a₁, a₂}) (ha₁ : a₁ ≠ u) (ha₂ : a₂ ≠ u)
-    {c d : {v : V // v ≠ u}} (hcd : (G.suppressVertex u).Adj c d) (hnot : ¬ G.Adj c.1 d.1) :
+    {c d : {v : V // v ≠ u}} (hcd : (G.suppressVertex u).Adj c d) (hnot : ¬ G.Adj c.val d.val) :
     s(c, d) = s(⟨a₁, ha₁⟩, ⟨a₂, ha₂⟩) := by
   rcases (suppressVertex_adj.mp hcd).2 with h | ⟨hc, hd⟩
   · exact (hnot h).elim
-  · have hcm : c.1 ∈ ({a₁, a₂} : Set V) := hnb ▸ (show c.1 ∈ G.neighborSet u from hc.symm)
-    have hdm : d.1 ∈ ({a₁, a₂} : Set V) := hnb ▸ (show d.1 ∈ G.neighborSet u from hd.symm)
+  · have hcm : c.val ∈ ({a₁, a₂} : Set V) := hnb ▸ (show c.val ∈ G.neighborSet u from hc.symm)
+    have hdm : d.val ∈ ({a₁, a₂} : Set V) := hnb ▸ (show d.val ∈ G.neighborSet u from hd.symm)
     rcases hcm with hc1 | hc2 <;> rcases hdm with hd1 | hd2
     · exact False.elim ((suppressVertex_adj.mp hcd).1 (Subtype.ext (hc1.trans hd1.symm)))
     · rw [show c = ⟨a₁, ha₁⟩ from Subtype.ext hc1, show d = ⟨a₂, ha₂⟩ from Subtype.ext hd2]
@@ -235,7 +241,7 @@ private lemma exists_walk_suppressVertex_of_notMem {u : V} :
 private lemma walk_suppressVertex_of_isPath_core {u : V} :
     ∀ {a b : V} (ha : a ≠ u) (hb : b ≠ u) (p : G.Walk a b), p.IsPath →
       ∃ q : (G.suppressVertex u).Walk ⟨a, ha⟩ ⟨b, hb⟩,
-        q.IsPath ∧ (1 ≤ p.length → 1 ≤ q.length) ∧ ∀ w ∈ q.support, w.1 ∈ p.support
+        q.IsPath ∧ (1 ≤ p.length → 1 ≤ q.length) ∧ ∀ w ∈ q.support, w.val ∈ p.support
   | _, _, _, _, .nil, _ => ⟨Walk.nil, Walk.IsPath.nil, fun h ↦ by simp at h, by simp⟩
   | a, b, ha, hb, .cons (v := v) h₀ p', hp => by
     by_cases hv : v = u
@@ -271,8 +277,8 @@ private lemma walk_suppressVertex_of_isPath_core {u : V} :
 private lemma walk_suppressVertex_of_isPath {u a b : V} (ha : a ≠ u) (hb : b ≠ u)
     (p : G.Walk a b) (hp : p.IsPath) :
     ∃ q : (G.suppressVertex u).Walk ⟨a, ha⟩ ⟨b, hb⟩, q.IsPath ∧ (1 ≤ p.length → 1 ≤ q.length) ∧
-      (∀ w ∈ q.support, w.1 ∈ p.support) ∧
-      (∀ w ∈ q.internalVertices, w.1 ∈ p.internalVertices) := by
+      (∀ w ∈ q.support, w.val ∈ p.support) ∧
+      (∀ w ∈ q.internalVertices, w.val ∈ p.internalVertices) := by
   obtain ⟨q, hq_path, hq_len, hq_supp⟩ := walk_suppressVertex_of_isPath_core ha hb p hp
   refine ⟨q, hq_path, hq_len, hq_supp, fun w hw ↦ ?_⟩
   rw [mem_internalVertices_iff_of_isPath hq_path] at hw
@@ -282,17 +288,17 @@ private lemma walk_suppressVertex_of_isPath {u a b : V} (ha : a ≠ u) (hb : b �
 private lemma walk_of_isPath_suppressVertex_core {u : V} (a₁ a₂ : V) (ha₁ : G.Adj a₁ u)
     (ha₂ : G.Adj a₂ u) (hnb : G.neighborSet u = {a₁, a₂}) :
     ∀ {x y : {v : V // v ≠ u}} (q : (G.suppressVertex u).Walk x y), q.IsPath →
-      ∃ p : G.Walk x.1 y.1, p.IsPath ∧ (1 ≤ q.length → 1 ≤ p.length) ∧
-        ∀ w ∈ p.support, w = u ∨ ∃ w' ∈ q.support, w'.1 = w
+      ∃ p : G.Walk x.val y.val, p.IsPath ∧ (1 ≤ q.length → 1 ≤ p.length) ∧
+        ∀ w ∈ p.support, w = u ∨ ∃ w' ∈ q.support, w'.val = w
   | _, _, .nil, _ => ⟨Walk.nil, Walk.IsPath.nil, fun h ↦ by simp at h, fun _ hw ↦
       Or.inr ⟨_, Walk.start_mem_support _, (List.mem_singleton.mp hw).symm⟩⟩
   | x, _, .cons (v := z) hxz q', hq => by
-    by_cases hG_xz : G.Adj x.1 z.1
+    by_cases hG_xz : G.Adj x.val z.val
     · obtain ⟨p', hp'_path, _, hp'_supp⟩ :=
         walk_of_isPath_suppressVertex_core a₁ a₂ ha₁ ha₂ hnb q' hq.of_cons
-      have hx_not : x.1 ∉ p'.support := fun hm ↦ by
-        rcases hp'_supp x.1 hm with hxu | ⟨w', hw', hweq⟩
-        · exact x.2 hxu
+      have hx_not : x.val ∉ p'.support := fun hm ↦ by
+        rcases hp'_supp x.val hm with hxu | ⟨w', hw', hweq⟩
+        · exact x.property hxu
         · exact (List.nodup_cons.mp hq.support_nodup).1 ((Subtype.ext hweq : w' = x) ▸ hw')
       refine ⟨Walk.cons hG_xz p', (Walk.cons_isPath_iff hG_xz p').mpr ⟨hp'_path, hx_not⟩,
         fun _ ↦ by simp, fun w hw ↦ ?_⟩
@@ -313,13 +319,13 @@ private lemma walk_of_isPath_suppressVertex_core {u : V} (a₁ a₂ : V) (ha₁ 
       rcases (suppressVertex_adj.mp hxz).2 with h | ⟨hxu, hzu⟩
       · exact (hG_xz h).elim
       · have hu_not : u ∉ p'.support := fun hm ↦ by
-          rw [hp'_supp, List.mem_map] at hm; obtain ⟨w', -, hwu⟩ := hm; exact w'.2 hwu
-        have hx_not : x.1 ∉ p'.support := fun hm ↦ by
+          rw [hp'_supp, List.mem_map] at hm; obtain ⟨w', -, hwu⟩ := hm; exact w'.property hwu
+        have hx_not : x.val ∉ p'.support := fun hm ↦ by
           rw [hp'_supp, List.mem_map] at hm; obtain ⟨w', hw', hwx⟩ := hm
           exact (List.nodup_cons.mp hq.support_nodup).1 ((Subtype.ext hwx : w' = x) ▸ hw')
         have hp_path : (Walk.cons hxu (Walk.cons hzu.symm p')).IsPath := by
           rw [Walk.cons_isPath_iff, Walk.cons_isPath_iff]
-          exact ⟨⟨hp'_path, hu_not⟩, fun hm ↦ (List.mem_cons.mp hm).elim x.2 hx_not⟩
+          exact ⟨⟨hp'_path, hu_not⟩, fun hm ↦ (List.mem_cons.mp hm).elim x.property hx_not⟩
         refine ⟨Walk.cons hxu (Walk.cons hzu.symm p'), hp_path, fun _ ↦ by simp, fun w hw ↦ ?_⟩
         rcases List.mem_cons.mp hw with rfl | hw1
         · exact Or.inr ⟨x, Walk.start_mem_support _, rfl⟩
@@ -331,9 +337,9 @@ private lemma walk_of_isPath_suppressVertex_core {u : V} (a₁ a₂ : V) (ha₁ 
 private lemma walk_of_isPath_suppressVertex {u : V} (a₁ a₂ : V) (ha₁ : G.Adj a₁ u)
     (ha₂ : G.Adj a₂ u) (hnb : G.neighborSet u = {a₁, a₂})
     {x y : {v : V // v ≠ u}} (q : (G.suppressVertex u).Walk x y) (hq : q.IsPath) :
-    ∃ p : G.Walk x.1 y.1, p.IsPath ∧ (1 ≤ q.length → 1 ≤ p.length) ∧
-      (∀ w ∈ p.support, w = u ∨ ∃ w' ∈ q.support, w'.1 = w) ∧
-      (∀ w ∈ p.internalVertices, w = u ∨ ∃ w' ∈ q.internalVertices, w'.1 = w) := by
+    ∃ p : G.Walk x.val y.val, p.IsPath ∧ (1 ≤ q.length → 1 ≤ p.length) ∧
+      (∀ w ∈ p.support, w = u ∨ ∃ w' ∈ q.support, w'.val = w) ∧
+      (∀ w ∈ p.internalVertices, w = u ∨ ∃ w' ∈ q.internalVertices, w'.val = w) := by
   obtain ⟨p, hp_path, hp_len, hp_supp⟩ := walk_of_isPath_suppressVertex_core a₁ a₂ ha₁ ha₂ hnb q hq
   refine ⟨p, hp_path, hp_len, hp_supp, fun w hw ↦ ?_⟩
   rw [mem_internalVertices_iff_of_isPath hp_path] at hw
@@ -345,25 +351,25 @@ private lemma walk_of_isPath_suppressVertex {u : V} (a₁ a₂ : V) (ha₁ : G.A
 private lemma reachable_deleteEdges_lift {u : V} {x y : {v : V // v ≠ u}} :
     ∀ {c d : {v : V // v ≠ u}},
       ((T.suppressVertex u).deleteEdges {s(x, y)}).Walk c d →
-      (T.deleteEdges {s(x.1, y.1)}).Reachable c.1 d.1
+      (T.deleteEdges {s(x.val, y.val)}).Reachable c.val d.val
   | _, _, .nil => Reachable.refl _
   | c, _, .cons (v := b) hab q' => by
     classical
     have ih := reachable_deleteEdges_lift q'
     obtain ⟨hab_adj, hab_ne⟩ := deleteEdges_adj.mp hab
-    have hne_s : s(c.1, b.1) ∉ ({s(x.1, y.1)} : Set (Sym2 V)) := fun heq ↦ hab_ne <| by
+    have hne_s : s(c.val, b.val) ∉ ({s(x.val, y.val)} : Set (Sym2 V)) := fun heq ↦ hab_ne <| by
       rw [Set.mem_singleton_iff, Sym2.eq_iff] at heq ⊢
       exact heq.elim (fun ⟨h1, h2⟩ ↦ Or.inl ⟨Subtype.ext h1, Subtype.ext h2⟩)
         (fun ⟨h1, h2⟩ ↦ Or.inr ⟨Subtype.ext h1, Subtype.ext h2⟩)
-    by_cases hT_cb : T.Adj c.1 b.1
+    by_cases hT_cb : T.Adj c.val b.val
     · exact Reachable.trans ⟨Walk.cons (deleteEdges_adj.mpr ⟨hT_cb, hne_s⟩) Walk.nil⟩ ih
     · obtain ⟨hau, hbu⟩ := (suppressVertex_adj.mp hab_adj).2.resolve_left hT_cb
-      have h1 : s(c.1, u) ∉ ({s(x.1, y.1)} : Set (Sym2 V)) := by
+      have h1 : s(c.val, u) ∉ ({s(x.val, y.val)} : Set (Sym2 V)) := by
         rw [Set.mem_singleton_iff, Sym2.eq_iff]; rintro (⟨_, h⟩ | ⟨_, h⟩) <;>
-          [exact y.2 h.symm; exact x.2 h.symm]
-      have h2 : s(u, b.1) ∉ ({s(x.1, y.1)} : Set (Sym2 V)) := by
+          [exact y.property h.symm; exact x.property h.symm]
+      have h2 : s(u, b.val) ∉ ({s(x.val, y.val)} : Set (Sym2 V)) := by
         rw [Set.mem_singleton_iff, Sym2.eq_iff]; rintro (⟨h, _⟩ | ⟨h, _⟩) <;>
-          [exact x.2 h.symm; exact y.2 h.symm]
+          [exact x.property h.symm; exact y.property h.symm]
       exact Reachable.trans ⟨Walk.cons (deleteEdges_adj.mpr ⟨hau, h1⟩)
         (Walk.cons (deleteEdges_adj.mpr ⟨hbu.symm, h2⟩) Walk.nil)⟩ ih
 
@@ -375,71 +381,72 @@ theorem IsTree.isTree_suppressVertex (hT : T.IsTree) {u : V} (hu : (T.neighborSe
   have ha₂ : T.Adj a₂ u := (hnb.symm ▸ Set.mem_insert_of_mem a₁ rfl : a₂ ∈ T.neighborSet u).symm
   have hconn : (T.suppressVertex u).Connected := by
     have : Nonempty {v : V // v ≠ u} := ⟨⟨a₁, T.ne_of_adj ha₁⟩⟩
-    exact ⟨fun x y ↦ ⟨(walk_suppressVertex_of_isPath x.2 y.2 (hT.uniquePath x.1 y.1)
-      (hT.uniquePath_isPath x.1 y.1)).choose⟩⟩
+    exact ⟨fun x y ↦ ⟨(walk_suppressVertex_of_isPath x.property y.property
+        (hT.uniquePath x.val y.val)
+      (hT.uniquePath_isPath x.val y.val)).choose⟩⟩
   refine ⟨hconn, isAcyclic_iff_forall_adj_isBridge.mpr fun x y hxy ↦ ?_⟩
   rw [isBridge_iff]; rintro ⟨q⟩
-  by_cases hT_xy : T.Adj x.1 y.1
+  by_cases hT_xy : T.Adj x.val y.val
   · exact (isBridge_iff.mp (hT.isBridge_of_adj hT_xy)) (reachable_deleteEdges_lift q)
   · rcases (suppressVertex_adj.mp hxy).2 with h | ⟨hxu, hyu⟩
     · exact hT_xy h
     · have heq_xy := sym2_suppressVertex_eq hnb (T.ne_of_adj ha₁) (T.ne_of_adj ha₂) hxy hT_xy
-      obtain ⟨q_T, -⟩ := exists_walk_map_of_edges (G := T.deleteEdges {s(x.1, u)})
+      obtain ⟨q_T, -⟩ := exists_walk_map_of_edges (G := T.deleteEdges {s(x.val, u)})
         Subtype.val q fun c d hcd he ↦ by
           obtain ⟨hcd_adj, hcd_ne⟩ := deleteEdges_adj.mp hcd
-          have hT_cd : T.Adj c.1 d.1 := by
+          have hT_cd : T.Adj c.val d.val := by
             by_contra hnot
             exact hcd_ne (heq_xy ▸ (sym2_suppressVertex_eq hnb _ _ hcd_adj hnot) ▸ rfl)
           refine deleteEdges_adj.mpr ⟨hT_cd, fun hm ↦ ?_⟩
           rw [Set.mem_singleton_iff, Sym2.eq_iff] at hm
-          rcases hm with ⟨_, h⟩ | ⟨h, _⟩ <;> [exact d.2 h; exact c.2 h]
-      have hyu_del : (T.deleteEdges {s(x.1, u)}).Adj y.1 u := by
+          rcases hm with ⟨_, h⟩ | ⟨h, _⟩ <;> [exact d.property h; exact c.property h]
+      have hyu_del : (T.deleteEdges {s(x.val, u)}).Adj y.val u := by
         refine deleteEdges_adj.mpr ⟨hyu, fun hm ↦ ?_⟩
         rw [Set.mem_singleton_iff, Sym2.eq_iff] at hm
         rcases hm with ⟨h, _⟩ | ⟨_, h⟩ <;>
-          [exact (suppressVertex_adj.mp hxy).1 (Subtype.ext h.symm); exact x.2 h.symm]
+          [exact (suppressVertex_adj.mp hxy).1 (Subtype.ext h.symm); exact x.property h.symm]
       exact (isBridge_iff.mp (hT.isBridge_of_adj hxu)) ⟨q_T.concat hyu_del⟩
 
 /-- Smoothing a degree-`2` vertex `u` of a tree preserves the neighborhood cardinality of every
 remaining vertex `x ≠ u`. -/
 theorem IsTree.ncard_neighborSet_suppressVertex (hT : T.IsTree) {u : V}
     (hu : (T.neighborSet u).ncard = 2) (x : {v : V // v ≠ u}) :
-    ((T.suppressVertex u).neighborSet x).ncard = (T.neighborSet x.1).ncard := by
+    ((T.suppressVertex u).neighborSet x).ncard = (T.neighborSet x.val).ncard := by
   classical
-  by_cases hxu : T.Adj x.1 u
+  by_cases hxu : T.Adj x.val u
   · obtain ⟨a₁, a₂, hne, hnb⟩ := exists_pair_neighborSet_eq_pair hu
-    have hxm : x.1 ∈ ({a₁, a₂} : Set V) := hnb ▸ (show x.1 ∈ T.neighborSet u from hxu.symm)
-    obtain ⟨y₀, hy₀_ne, hy₀_adj, hy₀_mem⟩ : ∃ y₀ : V, y₀ ≠ x.1 ∧ T.Adj u y₀ ∧
-        ∀ z : V, T.Adj z u → z ≠ x.1 → z = y₀ := by
+    have hxm : x.val ∈ ({a₁, a₂} : Set V) := hnb ▸ (show x.val ∈ T.neighborSet u from hxu.symm)
+    obtain ⟨y₀, hy₀_ne, hy₀_adj, hy₀_mem⟩ : ∃ y₀ : V, y₀ ≠ x.val ∧ T.Adj u y₀ ∧
+        ∀ z : V, T.Adj z u → z ≠ x.val → z = y₀ := by
       rcases hxm with rfl | rfl
       · exact ⟨a₂, hne.symm, show a₂ ∈ T.neighborSet u by rw [hnb]; simp, fun z hz hzx ↦
-          (show z ∈ ({x.1, a₂} : Set V) from hnb ▸ hz.symm).resolve_left hzx⟩
+          (show z ∈ ({x.val, a₂} : Set V) from hnb ▸ hz.symm).resolve_left hzx⟩
       · exact ⟨a₁, hne, show a₁ ∈ T.neighborSet u by rw [hnb]; simp, fun z hz hzx ↦
-          (show z ∈ ({a₁, x.1} : Set V) from hnb ▸ hz.symm).resolve_right hzx⟩
-    have hy₀_not_adj : ¬ T.Adj x.1 y₀ := fun hadj ↦
-      hT.isAcyclic.cliqueFree_three {x.1, u, y₀} (is3Clique_triple_iff.mpr ⟨hxu, hadj, hy₀_adj⟩)
+          (show z ∈ ({a₁, x.val} : Set V) from hnb ▸ hz.symm).resolve_right hzx⟩
+    have hy₀_not_adj : ¬ T.Adj x.val y₀ := fun hadj ↦
+      hT.isAcyclic.cliqueFree_three {x.val, u, y₀} (is3Clique_triple_iff.mpr ⟨hxu, hadj, hy₀_adj⟩)
     have himg : Subtype.val '' (T.suppressVertex u).neighborSet x =
-        insert y₀ (T.neighborSet x.1 \ {u}) := by
+        insert y₀ (T.neighborSet x.val \ {u}) := by
       ext z
       simp only [Set.mem_image, mem_neighborSet, suppressVertex_adj, Set.mem_insert_iff,
         Set.mem_sdiff, Set.mem_singleton_iff]
       refine ⟨?_, ?_⟩
       · rintro ⟨w, ⟨hwx, hxw | ⟨_, hwu⟩⟩, rfl⟩
-        · exact Or.inr ⟨hxw, w.2⟩
-        · exact Or.inl (hy₀_mem w.1 hwu (fun h ↦ hwx (Subtype.ext h.symm)))
+        · exact Or.inr ⟨hxw, w.property⟩
+        · exact Or.inl (hy₀_mem w.val hwu (fun h ↦ hwx (Subtype.ext h.symm)))
       · rintro (hz | ⟨hxz, hzu⟩)
         · subst hz; exact ⟨⟨z, (T.ne_of_adj hy₀_adj).symm⟩,
             ⟨fun h ↦ hy₀_ne (congrArg Subtype.val h.symm), Or.inr ⟨hxu, hy₀_adj.symm⟩⟩, rfl⟩
         · exact ⟨⟨z, hzu⟩, ⟨fun h ↦ (T.ne_of_adj hxz) (congrArg Subtype.val h), Or.inl hxz⟩, rfl⟩
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective, himg]
-    by_cases hfin : (T.neighborSet x.1).Finite
-    · have hy₀_notMem : y₀ ∉ T.neighborSet x.1 \ {u} := fun h ↦ hy₀_not_adj h.1
+    by_cases hfin : (T.neighborSet x.val).Finite
+    · have hy₀_notMem : y₀ ∉ T.neighborSet x.val \ {u} := fun h ↦ hy₀_not_adj h.1
       rw [Set.ncard_insert_of_notMem hy₀_notMem hfin.sdiff,
         Set.ncard_sdiff_singleton_add_one hxu hfin]
-    · have hinf : (insert y₀ (T.neighborSet x.1 \ {u})).Infinite :=
+    · have hinf : (insert y₀ (T.neighborSet x.val \ {u})).Infinite :=
         (Set.Infinite.sdiff hfin (Set.finite_singleton u)).mono (Set.subset_insert _ _)
       rw [Set.Infinite.ncard hinf, Set.Infinite.ncard hfin]
-  · have himg : Subtype.val '' (T.suppressVertex u).neighborSet x = T.neighborSet x.1 := by
+  · have himg : Subtype.val '' (T.suppressVertex u).neighborSet x = T.neighborSet x.val := by
       ext z; simp only [Set.mem_image, mem_neighborSet, suppressVertex_adj]
       refine ⟨?_, fun hxz ↦ ⟨⟨z, fun h ↦ hxu (h ▸ hxz)⟩,
         ⟨fun h ↦ (T.ne_of_adj hxz) (congrArg Subtype.val h), Or.inl hxz⟩, rfl⟩⟩
@@ -448,7 +455,7 @@ theorem IsTree.ncard_neighborSet_suppressVertex (hT : T.IsTree) {u : V}
 
 /-- Smoothing a degree-`2` vertex of a tree preserves leaf status on all remaining vertices. -/
 theorem IsTree.isLeaf_suppressVertex_iff (hT : T.IsTree) {u : V} (hu : (T.neighborSet u).ncard = 2)
-    (x : {v : V // v ≠ u}) : (T.suppressVertex u).IsLeaf x ↔ T.IsLeaf x.1 := by
+    (x : {v : V // v ≠ u}) : (T.suppressVertex u).IsLeaf x ↔ T.IsLeaf x.val := by
   rw [isLeaf_iff_ncard_neighborSet_eq_one, isLeaf_iff_ncard_neighborSet_eq_one,
     hT.ncard_neighborSet_suppressVertex hu x]
 
@@ -457,10 +464,11 @@ the unique path between `x.1` and `y.1` in `T`. -/
 theorem IsTree.support_uniquePath_suppressVertex_subset (hT : T.IsTree) {u : V}
     (hu : (T.neighborSet u).ncard = 2) {x y : {v : V // v ≠ u}} :
     ∀ w ∈ ((hT.isTree_suppressVertex hu).uniquePath x y).support,
-      w.1 ∈ (hT.uniquePath x.1 y.1).support := by
+      w.val ∈ (hT.uniquePath x.val y.val).support := by
   intro w hw
   obtain ⟨q, hq_path, _, hq_supp, _⟩ :=
-    walk_suppressVertex_of_isPath x.2 y.2 (hT.uniquePath x.1 y.1) (hT.uniquePath_isPath x.1 y.1)
+    walk_suppressVertex_of_isPath x.property y.property (hT.uniquePath x.val y.val)
+        (hT.uniquePath_isPath x.val y.val)
   rw [← (hT.isTree_suppressVertex hu).uniquePath_eq_of_isPath hq_path] at hw
   exact hq_supp w hw
 
@@ -470,7 +478,7 @@ theorem IsTree.disjoint_uniquePath_of_suppressVertex (hT : T.IsTree) {u : V}
     (hu : (T.neighborSet u).ncard = 2) {x₁ y₁ x₂ y₂ : {v : V // v ≠ u}}
     (hdisj : ∀ w, w ∈ ((hT.isTree_suppressVertex hu).uniquePath x₁ y₁).support →
       w ∉ ((hT.isTree_suppressVertex hu).uniquePath x₂ y₂).support) :
-    ∀ w, w ∈ (hT.uniquePath x₁.1 y₁.1).support → w ∉ (hT.uniquePath x₂.1 y₂.1).support := by
+    ∀ w, w ∈ (hT.uniquePath x₁.val y₁.val).support → w ∉ (hT.uniquePath x₂.val y₂.val).support := by
   let T' := T.suppressVertex u
   have hT' := hT.isTree_suppressVertex hu
   obtain ⟨a₁, a₂, _, hnb⟩ := exists_pair_neighborSet_eq_pair hu
@@ -479,7 +487,7 @@ theorem IsTree.disjoint_uniquePath_of_suppressVertex (hT : T.IsTree) {u : V}
   let a₁' : {v : V // v ≠ u} := ⟨a₁, T.ne_of_adj ha₁⟩
   let a₂' : {v : V // v ≠ u} := ⟨a₂, T.ne_of_adj ha₂⟩
   have hmem_edge : ∀ {a b : {v : V // v ≠ u}},
-      u ∈ (hT.uniquePath a.1 b.1).support → s(a₁', a₂') ∈ (hT'.uniquePath a b).edges := by
+      u ∈ (hT.uniquePath a.val b.val).support → s(a₁', a₂') ∈ (hT'.uniquePath a b).edges := by
     intro a b hu_mem
     by_contra hnot
     obtain ⟨p₀, hp₀_supp⟩ := exists_walk_map_of_edges (G := T) Subtype.val
@@ -488,7 +496,7 @@ theorem IsTree.disjoint_uniquePath_of_suppressVertex (hT : T.IsTree) {u : V}
     have hp₀_path : p₀.IsPath := Walk.IsPath.mk'
       (by rw [hp₀_supp]; exact (hT'.uniquePath_isPath a b).support_nodup.map Subtype.val_injective)
     rw [← hT.uniquePath_eq_of_isPath hp₀_path, hp₀_supp, List.mem_map] at hu_mem
-    obtain ⟨z, -, hzu⟩ := hu_mem; exact z.2 hzu
+    obtain ⟨z, -, hzu⟩ := hu_mem; exact z.property hzu
   intro w hw₁ hw₂
   by_cases hwu : w = u
   · subst hwu
@@ -516,7 +524,7 @@ variable {V W : Type*} {G T : SimpleGraph V} {H : SimpleGraph W}
 `2`, joining distinct vertices `a, b` whenever they are adjacent in `G` or connected by a simple
 path of length at least `1` all of whose internal vertices have degree `2` in `G`. -/
 def suppressDegTwo (G : SimpleGraph V) : SimpleGraph {v : V | (G.neighborSet v).ncard ≠ 2} where
-  Adj a b := a ≠ b ∧ (G.Adj a.1 b.1 ∨ ∃ p : G.Walk a.1 b.1,
+  Adj a b := a ≠ b ∧ (G.Adj a.val b.val ∨ ∃ p : G.Walk a.val b.val,
     p.IsPath ∧ 1 ≤ p.length ∧ ∀ w ∈ p.internalVertices, (G.neighborSet w).ncard = 2)
   symm.symm _ _ := by
     rintro ⟨hne, hadj | ⟨p, hp, hlen, hint⟩⟩
@@ -527,14 +535,14 @@ def suppressDegTwo (G : SimpleGraph V) : SimpleGraph {v : V | (G.neighborSet v).
 
 /-- Definitional expansion of `SimpleGraph.suppressDegTwo`. -/
 lemma suppressDegTwo_def (G : SimpleGraph V) :
-    G.suppressDegTwo.Adj = fun a b ↦ a ≠ b ∧ (G.Adj a.1 b.1 ∨ ∃ p : G.Walk a.1 b.1,
+    G.suppressDegTwo.Adj = fun a b ↦ a ≠ b ∧ (G.Adj a.val b.val ∨ ∃ p : G.Walk a.val b.val,
       p.IsPath ∧ 1 ≤ p.length ∧ ∀ w ∈ p.internalVertices, (G.neighborSet w).ncard = 2) :=
   (rfl)
 
 /-- Adjacency characterization for `SimpleGraph.suppressDegTwo`. -/
 theorem suppressDegTwo_adj {G : SimpleGraph V}
     {a b : {v : V | (G.neighborSet v).ncard ≠ 2}} :
-    G.suppressDegTwo.Adj a b ↔ a ≠ b ∧ (G.Adj a.1 b.1 ∨ ∃ p : G.Walk a.1 b.1,
+    G.suppressDegTwo.Adj a b ↔ a ≠ b ∧ (G.Adj a.val b.val ∨ ∃ p : G.Walk a.val b.val,
       p.IsPath ∧ 1 ≤ p.length ∧ ∀ w ∈ p.internalVertices, (G.neighborSet w).ncard = 2) :=
   (Iff.rfl)
 
@@ -544,7 +552,7 @@ private lemma adj_walk_isPath {G : SimpleGraph V} {a b : V} (h : G.Adj a b) :
 
 private lemma suppressDegTwo_adj_iff_exists_isPath {G : SimpleGraph V}
     {a b : {v : V | (G.neighborSet v).ncard ≠ 2}} :
-    G.suppressDegTwo.Adj a b ↔ a ≠ b ∧ ∃ p : G.Walk a.1 b.1,
+    G.suppressDegTwo.Adj a b ↔ a ≠ b ∧ ∃ p : G.Walk a.val b.val,
       p.IsPath ∧ 1 ≤ p.length ∧ ∀ w ∈ p.internalVertices, (G.neighborSet w).ncard = 2 := by
   rw [suppressDegTwo_adj]; refine and_congr Iff.rfl ⟨?_, Or.inr⟩
   rintro (h | ⟨p, hp⟩)
@@ -569,35 +577,37 @@ def Iso.suppressDegTwoCongr (e : G ≃g H) : G.suppressDegTwo ≃g H.suppressDeg
     rw [← iso_image_neighborSet e v, Set.ncard_image_of_injective _ e.injective]
   let toFun : {v : V | (G.neighborSet v).ncard ≠ 2} →
       {w : W | (H.neighborSet w).ncard ≠ 2} :=
-    fun v ↦ ⟨e v.1, by change (H.neighborSet (e v.1)).ncard ≠ 2; rw [hdeg]; exact v.2⟩
+    fun v ↦ ⟨e v.val, by change (H.neighborSet (e v.val)).ncard ≠ 2; rw [hdeg]; exact v.property⟩
   let invFun : {w : W | (H.neighborSet w).ncard ≠ 2} →
       {v : V | (G.neighborSet v).ncard ≠ 2} :=
-    fun w ↦ ⟨e.symm w.1, by
-      change (G.neighborSet (e.symm w.1)).ncard ≠ 2
-      have hv := hdeg (e.symm w.1); simp only [e.apply_symm_apply] at hv; rw [← hv]; exact w.2⟩
-  refine ⟨⟨toFun, invFun, fun v ↦ Subtype.ext (e.symm_apply_apply v.1),
-    fun w ↦ Subtype.ext (e.apply_symm_apply w.1)⟩, fun {a b} ↦ ?_⟩
+    fun w ↦ ⟨e.symm w.val, by
+      change (G.neighborSet (e.symm w.val)).ncard ≠ 2
+      have hv := hdeg (e.symm w.val); simp only [e.apply_symm_apply] at hv; rw [← hv]; exact
+          w.property⟩
+  refine ⟨⟨toFun, invFun, fun v ↦ Subtype.ext (e.symm_apply_apply v.val),
+    fun w ↦ Subtype.ext (e.apply_symm_apply w.val)⟩, fun {a b} ↦ ?_⟩
   change H.suppressDegTwo.Adj (toFun a) (toFun b) ↔ G.suppressDegTwo.Adj a b
   rw [suppressDegTwo_adj, suppressDegTwo_adj]
   have hne : toFun a ≠ toFun b ↔ a ≠ b :=
     not_congr ⟨fun h ↦ Subtype.ext (e.injective (congrArg Subtype.val h)),
       fun h ↦ congrArg toFun h⟩
-  rw [hne, show H.Adj (toFun a).1 (toFun b).1 ↔ G.Adj a.1 b.1 from e.map_adj_iff]
+  rw [hne, show H.Adj (toFun a).val (toFun b).val ↔ G.Adj a.val b.val from e.map_adj_iff]
   refine and_congr Iff.rfl (or_congr Iff.rfl ⟨fun ⟨q, hq_path, hq_len, hq_int⟩ ↦ ?_,
     iso_suppressDegTwo_path_mp e⟩)
   obtain ⟨p, hp_path, hp_len, hp_int⟩ :=
     iso_suppressDegTwo_path_mp e.symm ⟨q, hq_path, hq_len, hq_int⟩
-  exact ⟨p.copy (e.symm_apply_apply a.1) (e.symm_apply_apply b.1),
+  exact ⟨p.copy (e.symm_apply_apply a.val) (e.symm_apply_apply b.val),
     (Walk.isPath_copy _ _ _).mpr hp_path, by simpa using hp_len,
     fun w hw ↦ hp_int w (by simpa [Walk.internalVertices_def] using hw)⟩
 
 /-- Value formula for `SimpleGraph.Iso.suppressDegTwoCongr`. -/
 @[simp] lemma Iso.suppressDegTwoCongr_apply (e : G ≃g H)
-    (v : {v : V | (G.neighborSet v).ncard ≠ 2}) : (e.suppressDegTwoCongr v).1 = e v.1 := (rfl)
+    (v : {v : V | (G.neighborSet v).ncard ≠ 2}) : (e.suppressDegTwoCongr v).val = e v.val := (rfl)
 
 /-- Inverse value formula for `SimpleGraph.Iso.suppressDegTwoCongr`. -/
 @[simp] lemma Iso.suppressDegTwoCongr_symm_apply (e : G ≃g H)
-    (w : {w : W | (H.neighborSet w).ncard ≠ 2}) : (e.suppressDegTwoCongr.symm w).1 = e.symm w.1 :=
+    (w : {w : W | (H.neighborSet w).ncard ≠ 2}) : (e.suppressDegTwoCongr.symm w).val =
+        e.symm w.val :=
   (rfl)
 
 private lemma adj_of_isPath_internal_deg_two {T : SimpleGraph V}
@@ -622,12 +632,12 @@ private lemma adj_of_isPath_internal_deg_two {T : SimpleGraph V}
 `T`. -/
 def IsTree.suppressDegTwoIsoOfNoDegTwo (_hT : T.IsTree)
     (h : ∀ v : V, (T.neighborSet v).ncard ≠ 2) : T.suppressDegTwo ≃g T where
-  toFun v := v.1
+  toFun v := v.val
   invFun v := ⟨v, h v⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' {a b} := by
-    change T.Adj a.1 b.1 ↔ T.suppressDegTwo.Adj a b
+    change T.Adj a.val b.val ↔ T.suppressDegTwo.Adj a b
     rw [suppressDegTwo_adj_iff_exists_isPath]
     exact ⟨fun hadj ↦ ⟨fun heq ↦ T.ne_of_adj hadj (congrArg Subtype.val heq),
         Walk.cons hadj Walk.nil, adj_walk_isPath hadj, by simp, by simp⟩,
@@ -637,12 +647,12 @@ def IsTree.suppressDegTwoIsoOfNoDegTwo (_hT : T.IsTree)
 /-- Value formula for `SimpleGraph.IsTree.suppressDegTwoIsoOfNoDegTwo`. -/
 @[simp] lemma IsTree.suppressDegTwoIsoOfNoDegTwo_apply (hT : T.IsTree)
     (h : ∀ v : V, (T.neighborSet v).ncard ≠ 2) (v : {v : V | (T.neighborSet v).ncard ≠ 2}) :
-    hT.suppressDegTwoIsoOfNoDegTwo h v = v.1 := (rfl)
+    hT.suppressDegTwoIsoOfNoDegTwo h v = v.val := (rfl)
 
 /-- Inverse value formula for `SimpleGraph.IsTree.suppressDegTwoIsoOfNoDegTwo`. -/
 @[simp] lemma IsTree.suppressDegTwoIsoOfNoDegTwo_symm_apply (hT : T.IsTree)
     (h : ∀ v : V, (T.neighborSet v).ncard ≠ 2) (v : V) :
-    ((hT.suppressDegTwoIsoOfNoDegTwo h).symm v).1 = v := (rfl)
+    ((hT.suppressDegTwoIsoOfNoDegTwo h).symm v).val = v := (rfl)
 
 /-- Smoothing a single degree-`2` vertex `u` of a tree `T` commutes up to graph isomorphism with
 global degree-`2` smoothing. -/
@@ -658,20 +668,20 @@ noncomputable def IsTree.suppressDegTwoIsoSuppressVertex (hT : T.IsTree) {u : V}
   have ha₂ : T.Adj a₂ u := (hnb.symm ▸ Set.mem_insert_of_mem a₁ rfl : a₂ ∈ T.neighborSet u).symm
   let toFun : {v : V | (T.neighborSet v).ncard ≠ 2} →
       {x : {v : V // v ≠ u} | ((T.suppressVertex u).neighborSet x).ncard ≠ 2} :=
-    fun v ↦ ⟨⟨v.1, fun h ↦ v.2 (h ▸ hu)⟩, by
+    fun v ↦ ⟨⟨v.val, fun h ↦ v.property (h ▸ hu)⟩, by
       change ((T.suppressVertex u).neighborSet _).ncard ≠ 2
-      rw [hT.ncard_neighborSet_suppressVertex hu]; exact v.2⟩
+      rw [hT.ncard_neighborSet_suppressVertex hu]; exact v.property⟩
   let invFun : {x : {v : V // v ≠ u} | ((T.suppressVertex u).neighborSet x).ncard ≠ 2} →
       {v : V | (T.neighborSet v).ncard ≠ 2} :=
-    fun x ↦ ⟨x.1.1, by
-      change (T.neighborSet x.1.1).ncard ≠ 2
-      rw [← hT.ncard_neighborSet_suppressVertex hu x.1]; exact x.2⟩
+    fun x ↦ ⟨x.val.val, by
+      change (T.neighborSet x.val.val).ncard ≠ 2
+      rw [← hT.ncard_neighborSet_suppressVertex hu x.val]; exact x.property⟩
   refine ⟨⟨toFun, invFun, fun _ ↦ Subtype.ext rfl, fun _ ↦ Subtype.ext (Subtype.ext rfl)⟩,
     fun {a b} ↦ ?_⟩
   change (T.suppressVertex u).suppressDegTwo.Adj (toFun a) (toFun b) ↔ T.suppressDegTwo.Adj a b
   rw [suppressDegTwo_adj_iff_exists_isPath, suppressDegTwo_adj_iff_exists_isPath]
   have hne : toFun a ≠ toFun b ↔ a ≠ b :=
-    not_congr ⟨fun h ↦ Subtype.ext (congrArg (fun z ↦ z.1.1) h), fun h ↦ congrArg toFun h⟩
+    not_congr ⟨fun h ↦ Subtype.ext (congrArg (fun z ↦ z.val.val) h), fun h ↦ congrArg toFun h⟩
   refine and_congr hne ⟨?_, ?_⟩
   · rintro ⟨q, hq_path, hq_len, hq_int⟩
     obtain ⟨p, hp_path, hp_len, _, hp_int⟩ :=
@@ -682,20 +692,20 @@ noncomputable def IsTree.suppressDegTwoIsoSuppressVertex (hT : T.IsTree) {u : V}
     · rw [← hT.ncard_neighborSet_suppressVertex hu w']; exact hq_int w' hw'
   · rintro ⟨p, hp_path, hp_len, hp_int⟩
     obtain ⟨q, hq_path, hq_len, _, hq_int⟩ :=
-      walk_suppressVertex_of_isPath (G := T) (toFun a).1.2 (toFun b).1.2 p hp_path
+      walk_suppressVertex_of_isPath (G := T) (toFun a).val.property (toFun b).val.property p hp_path
     refine ⟨q, hq_path, hq_len hp_len, fun w hw ↦ ?_⟩
-    rw [hT.ncard_neighborSet_suppressVertex hu w]; exact hp_int w.1 (hq_int w hw)
+    rw [hT.ncard_neighborSet_suppressVertex hu w]; exact hp_int w.val (hq_int w hw)
 
 /-- Value formula for `SimpleGraph.IsTree.suppressDegTwoIsoSuppressVertex`. -/
 @[simp] lemma IsTree.suppressDegTwoIsoSuppressVertex_apply (hT : T.IsTree) {u : V}
     (hu : (T.neighborSet u).ncard = 2) (v : {v : V | (T.neighborSet v).ncard ≠ 2}) :
-    ((hT.suppressDegTwoIsoSuppressVertex hu v).1 : {w : V // w ≠ u}).1 = v.1 := (rfl)
+    ((hT.suppressDegTwoIsoSuppressVertex hu v).val : {w : V // w ≠ u}).val = v.val := (rfl)
 
 /-- Inverse value formula for `SimpleGraph.IsTree.suppressDegTwoIsoSuppressVertex`. -/
 @[simp] lemma IsTree.suppressDegTwoIsoSuppressVertex_symm_apply (hT : T.IsTree) {u : V}
     (hu : (T.neighborSet u).ncard = 2)
     (w : {x : {v : V // v ≠ u} | ((T.suppressVertex u).neighborSet x).ncard ≠ 2}) :
-    ((hT.suppressDegTwoIsoSuppressVertex hu).symm w).1 = w.1.1 := (rfl)
+    ((hT.suppressDegTwoIsoSuppressVertex hu).symm w).val = w.val.val := (rfl)
 
 section Induction
 universe u
@@ -737,11 +747,11 @@ theorem IsTree.isTree_suppressDegTwo [Finite V] (hT : T.IsTree) : T.suppressDegT
 
 /-- Leaves of `T.suppressDegTwo` are precisely the leaves of `T`. -/
 theorem IsTree.isLeaf_suppressDegTwo_iff [Finite V] (hT : T.IsTree)
-    (v : {v : V | (T.neighborSet v).ncard ≠ 2}) : T.suppressDegTwo.IsLeaf v ↔ T.IsLeaf v.1 := by
+    (v : {v : V | (T.neighborSet v).ncard ≠ 2}) : T.suppressDegTwo.IsLeaf v ↔ T.IsLeaf v.val := by
   revert v
   refine suppressDegTwo_induction
     (P := fun V _ T _ ↦ ∀ v : {v : V | (T.neighborSet v).ncard ≠ 2},
-      T.suppressDegTwo.IsLeaf v ↔ T.IsLeaf v.1)
+      T.suppressDegTwo.IsLeaf v ↔ T.IsLeaf v.val)
     (fun _ _ _ hT hno v ↦ by simpa using (hT.suppressDegTwoIsoOfNoDegTwo hno).isLeaf_iff v)
     (fun _ _ _ hT _ hu ih v ↦ ?_) V T hT
   rw [(hT.suppressDegTwoIsoSuppressVertex hu).isLeaf_iff v,
@@ -768,11 +778,11 @@ the unique path between `x.1` and `y.1` in `T`. -/
 theorem IsTree.support_uniquePath_suppressDegTwo_subset [Finite V] (hT : T.IsTree)
     {x y : {v : V | (T.neighborSet v).ncard ≠ 2}} :
     ∀ w ∈ (hT.isTree_suppressDegTwo.uniquePath x y).support,
-      w.1 ∈ (hT.uniquePath x.1 y.1).support := by
+      w.val ∈ (hT.uniquePath x.val y.val).support := by
   refine suppressDegTwo_induction
     (P := fun V _ T hT ↦ ∀ x y : {v : V | (T.neighborSet v).ncard ≠ 2},
       ∀ w ∈ (hT.isTree_suppressDegTwo.uniquePath x y).support,
-        w.1 ∈ (hT.uniquePath x.1 y.1).support)
+        w.val ∈ (hT.uniquePath x.val y.val).support)
     (fun _ _ _ hT hno x y w hw ↦ ?_) (fun _ _ _ hT _ hu ih x y w hw ↦ ?_) V T hT x y
   · let e := hT.suppressDegTwoIsoOfNoDegTwo hno
     have hmap := hT.uniquePath_eq_of_isPath
@@ -795,12 +805,12 @@ theorem IsTree.disjoint_uniquePath_of_suppressDegTwo [Finite V] (hT : T.IsTree)
     {x₁ y₁ x₂ y₂ : {v : V | (T.neighborSet v).ncard ≠ 2}}
     (hdisj : ∀ w, w ∈ (hT.isTree_suppressDegTwo.uniquePath x₁ y₁).support →
       w ∉ (hT.isTree_suppressDegTwo.uniquePath x₂ y₂).support) :
-    ∀ w, w ∈ (hT.uniquePath x₁.1 y₁.1).support → w ∉ (hT.uniquePath x₂.1 y₂.1).support := by
+    ∀ w, w ∈ (hT.uniquePath x₁.val y₁.val).support → w ∉ (hT.uniquePath x₂.val y₂.val).support := by
   refine suppressDegTwo_induction
     (P := fun V _ T hT ↦ ∀ x₁ y₁ x₂ y₂ : {v : V | (T.neighborSet v).ncard ≠ 2},
       (∀ w, w ∈ (hT.isTree_suppressDegTwo.uniquePath x₁ y₁).support →
         w ∉ (hT.isTree_suppressDegTwo.uniquePath x₂ y₂).support) →
-      ∀ w, w ∈ (hT.uniquePath x₁.1 y₁.1).support → w ∉ (hT.uniquePath x₂.1 y₂.1).support)
+      ∀ w, w ∈ (hT.uniquePath x₁.val y₁.val).support → w ∉ (hT.uniquePath x₂.val y₂.val).support)
     (fun _ _ _ hT hno x₁ y₁ x₂ y₂ hdisj w hw₁ hw₂ ↦ ?_)
     (fun _ _ _ hT _ hu ih x₁ y₁ x₂ y₂ hdisj ↦ ?_) V T hT x₁ y₁ x₂ y₂ hdisj
   · let e := hT.suppressDegTwoIsoOfNoDegTwo hno
@@ -951,7 +961,7 @@ theorem IsTree.geodesicTransversalNum_suppressVertex [Finite V] (hT : T.IsTree) 
     have hS'_trans : T'.IsGeodesicTransversal (S' : Set {v : V // v ≠ u}) := by
       intro x y q hq
       obtain ⟨hq_path, hx_leaf, hy_leaf, hxy⟩ := (hT'.isMaximalGeodesic_iff_isLeaf h2V' q).mp hq
-      obtain ⟨w, hwp, hwS⟩ := hS (hT.uniquePath x.1 y.1)
+      obtain ⟨w, hwp, hwS⟩ := hS (hT.uniquePath x.val y.val)
         (hT.isMaximalGeodesic_uniquePath_of_isLeaf
           ((hT.isLeaf_suppressVertex_iff hu x).mp hx_leaf)
           ((hT.isLeaf_suppressVertex_iff hu y).mp hy_leaf) (fun h ↦ hxy (Subtype.ext h)))
@@ -965,7 +975,7 @@ theorem IsTree.geodesicTransversalNum_suppressVertex [Finite V] (hT : T.IsTree) 
           have hp₀_path : p₀.IsPath := Walk.IsPath.mk'
             (by rw [hp₀_supp]; exact hq_path.support_nodup.map Subtype.val_injective)
           rw [← hT.uniquePath_eq_of_isPath hp₀_path, hp₀_supp, List.mem_map] at hwp
-          obtain ⟨z, -, hzu⟩ := hwp; exact z.2 hzu
+          obtain ⟨z, -, hzu⟩ := hwp; exact z.property hzu
         have hwS' : w ∈ S := hwS
         refine ⟨a₁', Walk.fst_mem_support_of_mem_edges q hed, ?_⟩
         dsimp [S', S₀, a₁']; simp [hwS']
@@ -973,8 +983,8 @@ theorem IsTree.geodesicTransversalNum_suppressVertex [Finite V] (hT : T.IsTree) 
           walk_of_isPath_suppressVertex a₁ a₂ ha₁ ha₂ hnb q hq_path
         rw [← hT.uniquePath_eq_of_isPath hp₀_path] at hwp
         obtain ⟨w', hw'q, rfl⟩ := (hp₀_supp w hwp).resolve_left hwu
-        have hw'_S₀ : w'.1 ∈ S₀ := by
-          have hwS' : w'.1 ∈ S := hwS
+        have hw'_S₀ : w'.val ∈ S₀ := by
+          have hwS' : w'.val ∈ S := hwS
           by_cases huS : u ∈ S
           · simp only [S₀, huS, ↓reduceIte]
             exact Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hwu, hwS'⟩)
@@ -996,7 +1006,7 @@ theorem IsTree.geodesicTransversalNum_suppressVertex [Finite V] (hT : T.IsTree) 
           (fun h ↦ hxy (congrArg Subtype.val h)))
       obtain ⟨q₀, hq₀_path, _, hq₀_supp, _⟩ := walk_suppressVertex_of_isPath hxu hyu p hp_path
       rw [← hT'.uniquePath_eq_of_isPath hq₀_path] at hw'q
-      exact ⟨w'.1, hq₀_supp w' hw'q,
+      exact ⟨w'.val, hq₀_supp w' hw'q,
         Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨w', hw'S', rfl⟩)⟩
     exact (geodesicTransversalNum_le_of_isGeodesicTransversal hS_trans).trans_eq
       ((Finset.card_map _).trans hS'_card)
@@ -1054,8 +1064,8 @@ theorem IsTree.isTree_induce_compl_endSupport (hT : T.IsTree) {u : V}
     (T.induce (insert u (T.leafNeighbors u))ᶜ).IsTree := by
   let R : Set V := (insert u (T.leafNeighbors u))ᶜ
   have : Nonempty (R : Set V) := ⟨⟨hnonempty.some, hnonempty.some_mem⟩⟩
-  refine ⟨⟨fun a b ↦ ⟨((hT.uniquePath a.1 b.1).induce R
-    (mem_compl_endSupport_of_uniquePath hT hu a.2 b.2)).copy
+  refine ⟨⟨fun a b ↦ ⟨((hT.uniquePath a.val b.val).induce R
+    (mem_compl_endSupport_of_uniquePath hT hu a.property b.property)).copy
       (Subtype.ext rfl) (Subtype.ext rfl)⟩⟩,
     hT.isAcyclic.induce R⟩
 
@@ -1080,40 +1090,40 @@ leaf neighbors preserves `IsLeaf` on all remaining vertices. -/
 theorem IsTree.isLeaf_induce_compl_endSupport_iff [Finite V] (hT : T.IsTree)
     (hdeg2 : ∀ v : V, (T.neighborSet v).ncard ≠ 2) {u : V} (hu : T.IsEndSupportVertex u)
     (x : ((insert u (T.leafNeighbors u))ᶜ : Set V)) :
-    (T.induce (insert u (T.leafNeighbors u))ᶜ).IsLeaf x ↔ T.IsLeaf x.1 := by
+    (T.induce (insert u (T.leafNeighbors u))ᶜ).IsLeaf x ↔ T.IsLeaf x.val := by
   let R : Set V := (insert u (T.leafNeighbors u))ᶜ
-  have hTR := hT.isTree_induce_compl_endSupport hu ⟨x.1, x.2⟩
+  have hTR := hT.isTree_induce_compl_endSupport hu ⟨x.val, x.property⟩
   obtain ⟨ℓ₀, huℓ₀, hℓ₀⟩ := hu.1
   have h3V : 3 ≤ Nat.card V := by
-    have hnot : u ∉ ({ℓ₀, x.1} : Set V) := fun h ↦
-      h.elim (T.ne_of_adj huℓ₀) fun h' ↦ x.2 (Or.inl h'.symm)
-    have hne : ℓ₀ ≠ x.1 := fun h ↦ x.2 (Or.inr (by rw [← h]; exact ⟨huℓ₀, hℓ₀⟩))
-    have hsub := Set.ncard_le_ncard (Set.subset_univ ({u, ℓ₀, x.1} : Set V)) (Set.toFinite _)
+    have hnot : u ∉ ({ℓ₀, x.val} : Set V) := fun h ↦
+      h.elim (T.ne_of_adj huℓ₀) fun h' ↦ x.property (Or.inl h'.symm)
+    have hne : ℓ₀ ≠ x.val := fun h ↦ x.property (Or.inr (by rw [← h]; exact ⟨huℓ₀, hℓ₀⟩))
+    have hsub := Set.ncard_le_ncard (Set.subset_univ ({u, ℓ₀, x.val} : Set V)) (Set.toFinite _)
     rw [Set.ncard_univ, Set.ncard_insert_of_notMem hnot, Set.ncard_pair hne] at hsub
     exact hsub
   refine ⟨fun hx_ind ↦ ?_, fun hx_leaf ↦ ?_⟩
   · by_contra hnot_leaf
     have hntV : Nontrivial V := Finite.one_lt_card_iff_nontrivial.mp (by omega)
-    have h2 : 2 ≤ (T.neighborSet x.1).ncard :=
+    have h2 : 2 ≤ (T.neighborSet x.val).ncard :=
       Set.one_lt_ncard_iff_nontrivial.mpr ((isNonLeaf_iff_not_isLeaf hT.connected).mpr hnot_leaf)
-    have h3 : 3 ≤ (T.neighborSet x.1).ncard := by have := hdeg2 x.1; omega
-    have hsub : T.neighborSet x.1 \ {u} ⊆ Subtype.val '' ((T.induce R).neighborSet x) := by
+    have h3 : 3 ≤ (T.neighborSet x.val).ncard := by have := hdeg2 x.val; omega
+    have hsub : T.neighborSet x.val \ {u} ⊆ Subtype.val '' ((T.induce R).neighborSet x) := by
       intro y ⟨hxy, hyu⟩
       have hyR : y ∈ R := by
         rintro (rfl | ⟨huy, hyleaf⟩)
         · exact hyu rfl
-        · exact x.2 (Or.inl (hyleaf.eq_of_adj hxy.symm huy.symm))
+        · exact x.property (Or.inl (hyleaf.eq_of_adj hxy.symm huy.symm))
       exact ⟨⟨y, hyR⟩, hxy, rfl⟩
     have hcard_ind : ((T.induce R).neighborSet x).ncard = 1 :=
       isLeaf_iff_ncard_neighborSet_eq_one.mp hx_ind
     have hle := (Set.ncard_le_ncard hsub (Set.toFinite _)).trans_eq
       (Set.ncard_image_of_injective _ Subtype.val_injective)
-    have hdiff : (T.neighborSet x.1).ncard - 1 ≤ (T.neighborSet x.1 \ {u}).ncard := by
-      by_cases hxu : u ∈ T.neighborSet x.1
+    have hdiff : (T.neighborSet x.val).ncard - 1 ≤ (T.neighborSet x.val \ {u}).ncard := by
+      by_cases hxu : u ∈ T.neighborSet x.val
       · have := Set.ncard_sdiff_singleton_add_one hxu (Set.toFinite _); omega
       · rw [sdiff_eq_left.mpr (Set.disjoint_singleton_right.mpr hxu)]; omega
     omega
-  · have hntR := nontrivial_compl_endSupport hT hu ⟨x.1, x.2⟩
+  · have hntR := nontrivial_compl_endSupport hT hu ⟨x.val, x.property⟩
     obtain ⟨⟨y, hyR⟩, hxy⟩ := exists_adj_of_connected_nontrivial hTR.connected x
     exact ⟨⟨y, hyR⟩, hxy, fun z hz ↦ Subtype.ext (hx_leaf.eq_of_adj hz hxy)⟩
 
@@ -1208,11 +1218,11 @@ theorem IsTree.geodesicTransversalNum_eraseEndSupport [Finite V] (hT : T.IsTree)
             rw [hq_map_supp]
             exact List.Nodup.map Subtype.val_injective
               (hTR.uniquePath_isPath x' y').support_nodup)
-          have hw_p : w'.1 ∈ p.support := by
+          have hw_p : w'.val ∈ p.support := by
             rw [(hT.uniquePath_eq_of_isPath hp.isPath).trans
               (hT.uniquePath_eq_of_isPath hq').symm, hq_map_supp]
             exact List.mem_map_of_mem hw'q
-          exact ⟨w'.1, hw_p, Finset.mem_coe.mpr (Finset.mem_insert_of_mem
+          exact ⟨w'.val, hw_p, Finset.mem_coe.mpr (Finset.mem_insert_of_mem
             (Finset.mem_map.mpr ⟨w', hw'S', rfl⟩))⟩
       have := geodesicTransversalNum_le_of_isGeodesicTransversal hS_up_trans; omega
     obtain ⟨S₀, hS₀_card, hS₀⟩ := T.exists_finset_card_eq_geodesicTransversalNum
@@ -1276,7 +1286,7 @@ theorem IsTree.geodesicTransversalNum_eraseEndSupport [Finite V] (hT : T.IsTree)
       simp only [S₁, Finset.coe_insert, Finset.coe_filter, Set.mem_insert_iff,
         Set.mem_ofPred_eq] at hwS₁
       exact ⟨w', hw'q, Finset.mem_coe.mpr (Finset.mem_subtype.mpr (Finset.mem_filter.mpr
-        ⟨(hwS₁.resolve_left fun h ↦ w'.2 (Or.inl h)).1, w'.2⟩))⟩
+        ⟨(hwS₁.resolve_left fun h ↦ w'.property (Or.inl h)).1, w'.property⟩))⟩
     have hle'' := geodesicTransversalNum_le_of_isGeodesicTransversal hS''_trans
     have hge : T'.geodesicTransversalNum + 1 ≤ T.geodesicTransversalNum := by
       have hS₁' := hS₁_card
@@ -1352,7 +1362,8 @@ theorem nonempty_iso_pathGraph_two_suppressDegTwo_pathGraph_four :
     rw [ncard_neighborSet_pathGraph_four]; decide
   have h3 : ((pathGraph 4).neighborSet 3).ncard ≠ 2 := by
     rw [ncard_neighborSet_pathGraph_four]; decide
-  have hmem : ∀ v : {x : Fin 4 | ((pathGraph 4).neighborSet x).ncard ≠ 2}, v.1 = 0 ∨ v.1 = 3 := by
+  have hmem : ∀ v : {x : Fin 4 | ((pathGraph 4).neighborSet x).ncard ≠ 2}, v.val = 0 ∨
+      v.val = 3 := by
     rintro ⟨v, hv⟩; dsimp at hv
     rw [ncard_neighborSet_pathGraph_four] at hv
     fin_cases v <;> simp_all
@@ -1365,7 +1376,7 @@ theorem nonempty_iso_pathGraph_two_suppressDegTwo_pathGraph_four :
     rcases (by simpa [p, Walk.internalVertices_def] using hw : w = 1 ∨ w = 2) with rfl | rfl <;>
       rw [ncard_neighborSet_pathGraph_four] <;> decide
   let toFun : {x : Fin 4 | ((pathGraph 4).neighborSet x).ncard ≠ 2} → Fin 2 :=
-    fun v ↦ if v.1 = 0 then 0 else 1
+    fun v ↦ if v.val = 0 then 0 else 1
   let invFun : Fin 2 → {x : Fin 4 | ((pathGraph 4).neighborSet x).ncard ≠ 2}
     | 0 => ⟨0, h0⟩
     | 1 => ⟨3, h3⟩

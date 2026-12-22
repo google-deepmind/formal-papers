@@ -17,6 +17,12 @@ sufficiently large `y ≥ X_low` and all `1 ≤ j ≤ log log y` under standard 
 ## Main declarations
 
 - `SteinhausMultiplicative.sum_omegaShell_inv_ge`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -331,7 +337,7 @@ theorem sum_omegaShell_inv_ge :
             _ ≤ (Real.exp (1 / (t : ℝ))) ^ (j - 1) :=
                 pow_le_pow_left₀ (by positivity) h1e (j - 1)
             _ = Real.exp (((j - 1 : ℕ) : ℝ) * (1 / (t : ℝ))) := by
-                rw [← Real.exp_nat_mul, mul_comm]
+                rw [← Real.exp_natCast_mul, mul_comm]
             _ ≤ Real.exp 1 := by
                 refine Real.exp_le_exp.mpr ?_
                 have hjm1 : ((j - 1 : ℕ) : ℝ) ≤ (t : ℝ) :=

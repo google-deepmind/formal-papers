@@ -7,7 +7,7 @@ module
 public import PaperLib.Optimization.FirstOrder.AcceleratedProximal
 public import PaperLib.Optimization.ADMM.SgsDecomposition
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Variable-Metric Accelerated Proximal Gradient and Symmetric Gauss–Seidel Acceleration
@@ -59,6 +59,12 @@ optimization via left symmetric Gauss–Seidel (`sGS`) decomposition:
   `Optimization.exists_not_isVmProxStep_of_not_psd`,
   `Optimization.exists_isVmApgSeq_rate_failure_of_not_majorized`,
   `Optimization.exists_not_isSPD_and_sgsApg_rate_failure`.
+
+## References
+
+* Heng Yang, Ling Liang, Luca Carlone, Kim-Chuan Toh, *An inexact projected gradient method with
+  rounding and lifting by nonlinear programming for solving rank-one semidefinite relaxation of
+  polynomial optimization*, arXiv:2105.14033 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

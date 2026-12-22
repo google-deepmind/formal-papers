@@ -53,6 +53,11 @@ namespace, extending Mathlib's `EuclideanGeometry.Concyclic` and `EuclideanGeome
   `EuclideanGeometry.collinear_inversion_sdiff_of_mem`,
   `EuclideanGeometry.concyclic_inversion_of_notMem`,
   `EuclideanGeometry.concyclic_inversion_of_notMem_affineSpan`.
+
+## References
+
+* Adam Doliwa, *Bäcklund transformations as integrable discretization. The geometric approach*,
+  arXiv:2308.15959 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +149,7 @@ theorem concyclic_triple {p₁ p₂ p₃ : P} (h : ¬ Collinear ℝ ({p₁, p₂
     · exact t.mem_circumsphere 1
     · exact t.mem_circumsphere 2
   have hfd : FiniteDimensional ℝ (vectorSpan ℝ ({p₁, p₂, p₃} : Set P)) :=
-    finiteDimensional_vectorSpan_of_finite ℝ (Set.toFinite _)
+    finite_vectorSpan_of_finite ℝ (Set.toFinite _)
   have hle : Module.finrank ℝ (vectorSpan ℝ ({p₁, p₂, p₃} : Set P)) ≤ 2 := by
     rw [← range_vec3_eq p₁ p₂ p₃, hind.finrank_vectorSpan (Fintype.card_fin 3)]
   exact ⟨(cospherical_def _).2 ⟨t.circumsphere.center, t.circumsphere.radius, hsub⟩,
@@ -278,7 +283,7 @@ theorem concyclic_four_iff (p₀ p₁ p₂ p₃ : P) :
         p₃ ∈ affineSpan ℝ ({p₀, p₁, p₂} : Set P)) := by
   have hcon : Concyclic ({p₀, p₁, p₂, p₃} : Set P) ↔
       Cospherical ({p₀, p₁, p₂, p₃} : Set P) ∧ Coplanar ℝ ({p₀, p₁, p₂, p₃} : Set P) :=
-    ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+    ⟨fun h ↦ ⟨h.Cospherical, h.Coplanar⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
   rw [hcon]
   have hsphere : Cospherical ({p₀, p₁, p₂, p₃} : Set P) ↔
       (∃ c : P, c ∈ AffineSubspace.perpBisector p₀ p₁ ∧

@@ -6,7 +6,8 @@ module
 
 public import PaperLib.Analysis.GibbsMeasuresAs.FreeEnergy
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.Order.Interval.Finset.Nat
@@ -68,6 +69,11 @@ spaces, isotropic ball averaging for finite-difference gradients, and i.i.d. nei
 * `ProbabilityTheory.integral_closedBall_inner_smul_div_sq`,
   `ProbabilityTheory.norm_sub_integral_closedBall_finiteDiff_le`
 * `ProbabilityTheory.tendsto_measure_card_ball_gt_one`
+
+## References
+
+* Zhiyan Ding, Qin Li, *Constrained Ensemble Langevin Monte Carlo*, arXiv:2102.04279 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -871,18 +877,18 @@ theorem tendsto_measure_card_ball_gt_one {Ω E : Type*} [MeasurableSpace Ω] {P 
         ∫ x : E, (Measure.pi fun _ : Fin n ↦ ν).real
           {z : Fin n → E | M < (Finset.univ.filter (fun j : Fin n ↦ ‖z j - x‖ < R)).card} ∂ν :=
     fun n ↦ by
-      let Y : Ω → Fin (n + 1) → E := fun ω i ↦ W i.1 ω
+      let Y : Ω → Fin (n + 1) → E := fun ω i ↦ W i.val ω
       have hY_law : P.map Y = Measure.pi (fun _ : Fin (n + 1) ↦ ν) := by
         dsimp only [Y]
         rw [(hind.precomp Fin.val_injective).map_fun_eq_pi_map
-          (fun (i : Fin (n + 1)) ↦ (hlaw i.1).aemeasurable)]
-        exact congrArg Measure.pi (funext fun i ↦ (hlaw i.1).map_eq)
+          (fun (i : Fin (n + 1)) ↦ (hlaw i.val).aemeasurable)]
+        exact congrArg Measure.pi (funext fun i ↦ (hlaw i.val).map_eq)
       let e : (Fin (n + 1) → E) ≃ᵐ E × (Fin n → E) :=
         MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ E) 0
       have he_mp : MeasurePreserving e (Measure.pi fun _ : Fin (n + 1) ↦ ν)
           (ν.prod (Measure.pi fun _ : Fin n ↦ ν)) :=
         measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ ν) 0
-      have hY_meas : AEMeasurable Y P := AEMeasurable.of_eval fun i ↦ (hlaw i.1).aemeasurable
+      have hY_meas : AEMeasurable Y P := AEMeasurable.of_eval fun i ↦ (hlaw i.val).aemeasurable
       have hΦ_meas : AEMeasurable (e ∘ Y) P := e.measurable.comp_aemeasurable hY_meas
       have hΦ_law : P.map (e ∘ Y) = ν.prod (Measure.pi fun _ : Fin n ↦ ν) := by
         rw [← AEMeasurable.map_map_of_aemeasurable e.measurable.aemeasurable hY_meas,
@@ -897,7 +903,7 @@ theorem tendsto_measure_card_ball_gt_one {Ω E : Type*} [MeasurableSpace Ω] {P 
           MeasurableEquiv.piFinSuccAbove_apply]
         have hcard :
             ((Finset.Ico 1 (n + 1)).filter (fun j ↦ ‖W j ω - W 0 ω‖ < R)).card =
-              (Finset.univ.filter (fun j : Fin n ↦ ‖W j.succ.1 ω - W 0 ω‖ < R)).card := by
+              (Finset.univ.filter (fun j : Fin n ↦ ‖W j.succ.val ω - W 0 ω‖ < R)).card := by
           refine Finset.card_bij (fun j hj ↦ ⟨j - 1, Nat.sub_lt_left_of_lt_add
               (Finset.mem_Ico.mp (Finset.mem_filter.mp hj).1).1
               (by simpa [add_comm] using (Finset.mem_Ico.mp (Finset.mem_filter.mp hj).1).2)⟩)
@@ -907,8 +913,8 @@ theorem tendsto_measure_card_ball_gt_one {Ω E : Type*} [MeasurableSpace Ω] {P 
             rw [Nat.sub_add_cancel hj.1.1]; exact hj.2
           · simp only [Finset.mem_filter, Finset.mem_Ico, Fin.mk.injEq] at hj₁ hj₂ h; omega
           · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_succ] at hj
-            exact ⟨j.1 + 1, Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, hj⟩,
-              Fin.ext (Nat.add_sub_cancel j.1 1)⟩
+            exact ⟨j.val + 1, Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, hj⟩,
+              Fin.ext (Nat.add_sub_cancel j.val 1)⟩
         rw [hcard]; rfl
       rw [hS_eq, ← map_measureReal_apply_of_aemeasurable hΦ_meas hA_meas, hΦ_law,
         measureReal_def, Measure.prod_apply hA_meas,
@@ -961,9 +967,10 @@ theorem tendsto_measure_card_ball_gt_one {Ω E : Type*} [MeasurableSpace Ω] {P 
           (div_lt_iff₀ (Nat.cast_pos.mpr hn_pos)).mpr (by linarith)
         rw [abs_of_neg (sub_neg.mpr (by linarith)), neg_sub]; linarith
       rw [(probReal_compl_eq_one_sub hS_meas).symm]
-      refine (measureReal_mono hsub).trans ?_
-      simpa [Fintype.card_fin] using
-        TauCeti.measureReal_pi_deviation_le (ι := Fin n) hf_meas hf_01 (half_pos hp_pos)
+      refine (measureReal_mono hsub).trans
+        ((TauCeti.measureReal_pi_deviation_le (ι := Fin n) hf_meas hf_01
+          (half_pos hp_pos)).trans_eq ?_)
+      rw [Fintype.card_fin]; norm_num
     have htend_rhs : Tendsto (fun n : ℕ ↦ (1 / 4 : ℝ) / ((n : ℝ) * (p / 2) ^ 2)) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_mul_const (by positivity))
     have hev_large : ∀ᶠ n : ℕ in atTop, (M : ℝ) < (n : ℝ) * (p / 2) :=

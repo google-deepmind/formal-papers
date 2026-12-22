@@ -22,7 +22,12 @@ import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 import TauCeti.InformationTheory.Coding.Reindex
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Graph-Parameterized Projective Toric Evaluation Codes
@@ -84,6 +89,11 @@ with concrete examples.
   `InformationTheory.natCard_graphToricSubset_cycleGraph_four_zmod_three`,
   `InformationTheory.natCard_graphToricSubset_cycleGraph_three_zmod_three`,
   `InformationTheory.finrank_projEvalCode_projectiveTorus_fin_three_zmod_three`.
+
+## References
+
+* Eduardo Camps-Moreno, Jorge Neves, Eliseo Sarmiento, *The minimum distance of a parameterized
+  code over an even cycle*, arXiv:2403.05445 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,17 +186,17 @@ theorem natCard_projectiveTorus (F ι : Type*) [Field F] [Fintype F] [Fintype ι
   let i₀ : ι := Classical.arbitrary ι
   let e : ↥(projectiveTorus F ι) ≃ ({i : ι // i ≠ i₀} → Fˣ) :=
     { toFun := fun P j ↦
-        Units.mk0 (P.1.rep j.1 / P.1.rep i₀)
-          (div_ne_zero (mem_projectiveTorus_iff.mp P.2 j.1)
-            (mem_projectiveTorus_iff.mp P.2 i₀))
+        Units.mk0 (P.val.rep j.val / P.val.rep i₀)
+          (div_ne_zero (mem_projectiveTorus_iff.mp P.property j.val)
+            (mem_projectiveTorus_iff.mp P.property i₀))
       invFun := fun v ↦
         ⟨projectiveTorusOfUnits F ι (fun i ↦ if h : i = i₀ then 1 else v ⟨i, h⟩),
           projectiveTorusOfUnits_mem _⟩
       left_inv := fun P ↦ Subtype.ext <| by
-        have hP : ∀ i, P.1.rep i ≠ 0 := mem_projectiveTorus_iff.mp P.2
+        have hP : ∀ i, P.val.rep i ≠ 0 := mem_projectiveTorus_iff.mp P.property
         have hmk : (fun i ↦ ((if h : i = i₀ then (1 : Fˣ) else
-            Units.mk0 (P.1.rep i / P.1.rep i₀) (div_ne_zero (hP i) (hP i₀)) : Fˣ) : F)) =
-            (P.1.rep i₀)⁻¹ • P.1.rep := by
+            Units.mk0 (P.val.rep i / P.val.rep i₀) (div_ne_zero (hP i) (hP i₀)) : Fˣ) : F)) =
+            (P.val.rep i₀)⁻¹ • P.val.rep := by
           ext i
           split_ifs with hi
           · subst hi
@@ -194,9 +204,9 @@ theorem natCard_projectiveTorus (F ι : Type*) [Field F] [Fintype F] [Fintype ι
           · simp [div_eq_inv_mul]
         dsimp only
         rw [projectiveTorusOfUnits_def]
-        conv_rhs => rw [← P.1.mk_rep]
-        exact (Projectivization.mk_eq_mk_iff' F _ _ _ P.1.rep_ne_zero).mpr
-          ⟨(P.1.rep i₀)⁻¹, hmk.symm⟩
+        conv_rhs => rw [← P.val.mk_rep]
+        exact (Projectivization.mk_eq_mk_iff' F _ _ _ P.val.rep_ne_zero).mpr
+          ⟨(P.val.rep i₀)⁻¹, hmk.symm⟩
       right_inv := fun v ↦ funext fun j ↦ Units.ext <| by
         let w : ι → Fˣ := fun i ↦ if h : i = i₀ then 1 else v ⟨i, h⟩
         obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep F (fun i ↦ (w i : F))
@@ -206,10 +216,10 @@ theorem natCard_projectiveTorus (F ι : Type*) [Field F] [Fintype F] [Fintype ι
           simpa [projectiveTorusOfUnits_def, Units.smul_def] using (congrFun hc i).symm
         dsimp only
         rw [Units.val_mk0]
-        change (projectiveTorusOfUnits F ι w).rep j.1 / (projectiveTorusOfUnits F ι w).rep i₀ =
+        change (projectiveTorusOfUnits F ι w).rep j.val / (projectiveTorusOfUnits F ι w).rep i₀ =
           (v j : F)
-        rw [hrep j.1, hrep i₀]
-        have hj : w j.1 = v j := by simp [w, j.2]
+        rw [hrep j.val, hrep i₀]
+        have hj : w j.val = v j := by simp [w, j.property]
         have hi₀ : w i₀ = 1 := by simp [w]
         rw [hj, hi₀, Units.val_one, mul_one, mul_div_cancel_left₀ _ c.ne_zero] }
   have hcard : Fintype.card {i : ι // i ≠ i₀} = Fintype.card ι - 1 := by
@@ -244,12 +254,12 @@ theorem edgeMonomialValue_mk {V F : Type*} [CommMonoid F] (x : V → F) (u v : V
 `x : V → Fˣ` via edge monomials `x u * x v`. -/
 def graphToricPoint {F V : Type*} [Field F] (G : SimpleGraph V) [Nonempty G.edgeSet]
     (x : V → Fˣ) : ℙ F (G.edgeSet → F) :=
-  projectiveTorusOfUnits F G.edgeSet fun e ↦ edgeMonomialValue x e.1
+  projectiveTorusOfUnits F G.edgeSet fun e ↦ edgeMonomialValue x e.val
 
 /-- Definitional formula for `InformationTheory.graphToricPoint`. -/
 theorem graphToricPoint_def {F V : Type*} [Field F] (G : SimpleGraph V) [Nonempty G.edgeSet]
     (x : V → Fˣ) :
-    graphToricPoint G x = projectiveTorusOfUnits F G.edgeSet fun e ↦ edgeMonomialValue x e.1 :=
+    graphToricPoint G x = projectiveTorusOfUnits F G.edgeSet fun e ↦ edgeMonomialValue x e.val :=
   (rfl)
 
 /-- Every graph-parameterized toric point lies in the projective torus. -/
@@ -263,7 +273,7 @@ common unit scalar factor. -/
 theorem graphToricPoint_eq_iff {F V : Type*} [Field F] (G : SimpleGraph V) [Nonempty G.edgeSet]
     (x y : V → Fˣ) :
     graphToricPoint G x = graphToricPoint G y ↔
-      ∃ c : Fˣ, ∀ e : G.edgeSet, edgeMonomialValue x e.1 = c * edgeMonomialValue y e.1 :=
+      ∃ c : Fˣ, ∀ e : G.edgeSet, edgeMonomialValue x e.val = c * edgeMonomialValue y e.val :=
   projectiveTorusOfUnits_eq_iff _ _
 
 /-- The graph-parameterized projective toric subset $X_G \subseteq \mathbb{P}(F^{E_G})$
@@ -322,21 +332,21 @@ section ProjEvalCode
 polynomial `f` at a point `P : ℙ F (ι → F)` with respect to reference coordinate `i₀`. -/
 noncomputable def projHomogEval (F : Type*) [Field F] {ι : Type*} (i₀ : ι) (d : ℕ)
     (f : MvPolynomial.homogeneousSubmodule ι F d) (P : ℙ F (ι → F)) : F :=
-  MvPolynomial.eval P.rep f.1 / P.rep i₀ ^ d
+  MvPolynomial.eval P.rep f.val / P.rep i₀ ^ d
 
 /-- Definitional formula for `InformationTheory.projHomogEval`. -/
 theorem projHomogEval_def (F : Type*) [Field F] {ι : Type*} (i₀ : ι) (d : ℕ)
     (f : MvPolynomial.homogeneousSubmodule ι F d) (P : ℙ F (ι → F)) :
-    projHomogEval F i₀ d f P = MvPolynomial.eval P.rep f.1 / P.rep i₀ ^ d :=
+    projHomogEval F i₀ d f P = MvPolynomial.eval P.rep f.val / P.rep i₀ ^ d :=
   (rfl)
 
 /-- Evaluation of `InformationTheory.projHomogEval` on homogeneous coordinates `[v]` with
 `v i₀ ≠ 0` is independent of the chosen representative. -/
 theorem projHomogEval_mk (F : Type*) [Field F] {ι : Type*} (i₀ : ι) (d : ℕ)
     (f : MvPolynomial.homogeneousSubmodule ι F d) (v : ι → F) (hv : v ≠ 0) (hi : v i₀ ≠ 0) :
-    projHomogEval F i₀ d f (Projectivization.mk F v hv) = MvPolynomial.eval v f.1 / v i₀ ^ d := by
+    projHomogEval F i₀ d f (Projectivization.mk F v hv) = MvPolynomial.eval v f.val / v i₀ ^ d := by
   obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep F v hv
-  have hf : f.1.IsHomogeneous d := (MvPolynomial.mem_homogeneousSubmodule d f.1).mp f.2
+  have hf : f.val.IsHomogeneous d := (MvPolynomial.mem_homogeneousSubmodule d f.val).mp f.property
   rw [projHomogEval_def, ← ha, Units.smul_def, hf.eval_smul, Pi.smul_apply, smul_eq_mul]
   field_simp [pow_ne_zero d a.ne_zero, pow_ne_zero d hi]
   ring
@@ -346,7 +356,7 @@ vanishes iff `f` vanishes on `P.rep`. -/
 theorem projHomogEval_eq_zero_iff (F : Type*) [Field F] {ι : Type*} (i₀ : ι) (d : ℕ)
     (f : MvPolynomial.homogeneousSubmodule ι F d) {P : ℙ F (ι → F)}
     (hP : P ∈ Projectivization.affineOpen i₀) :
-    projHomogEval F i₀ d f P = 0 ↔ MvPolynomial.eval P.rep f.1 = 0 := by
+    projHomogEval F i₀ d f P = 0 ↔ MvPolynomial.eval P.rep f.val = 0 := by
   rw [projHomogEval_def, div_eq_zero_iff,
     or_iff_left (pow_ne_zero d ((Projectivization.mem_affineOpen_iff i₀ P).mp hP))]
 
@@ -354,7 +364,7 @@ theorem projHomogEval_eq_zero_iff (F : Type*) [Field F] {ι : Type*} (i₀ : ι)
 its normalized evaluations `projHomogEval F i₀ d f` on `X`. -/
 noncomputable def projEvalLinearMap (F : Type*) [Field F] {ι : Type*} (X : Set (ℙ F (ι → F)))
     (i₀ : ι) (d : ℕ) : MvPolynomial.homogeneousSubmodule ι F d →ₗ[F] (↥X → F) where
-  toFun f P := projHomogEval F i₀ d f P.1
+  toFun f P := projHomogEval F i₀ d f P.val
   map_add' f g := funext fun P ↦ by
     simp [projHomogEval_def, add_div]
   map_smul' r f := funext fun P ↦ by
@@ -364,7 +374,7 @@ noncomputable def projEvalLinearMap (F : Type*) [Field F] {ι : Type*} (X : Set 
 theorem projEvalLinearMap_def (F : Type*) [Field F] {ι : Type*} (X : Set (ℙ F (ι → F)))
     (i₀ : ι) (d : ℕ) :
     projEvalLinearMap F X i₀ d =
-      { toFun := fun f P ↦ projHomogEval F i₀ d f P.1
+      { toFun := fun f P ↦ projHomogEval F i₀ d f P.val
         map_add' := fun f g ↦ funext fun P ↦ by simp [projHomogEval_def, add_div]
         map_smul' := fun r f ↦ funext fun P ↦ by
           simp [projHomogEval_def, MvPolynomial.smul_eval, mul_div_assoc] } :=
@@ -374,7 +384,7 @@ theorem projEvalLinearMap_def (F : Type*) [Field F] {ι : Type*} (X : Set (ℙ F
 @[simp, grind =]
 theorem projEvalLinearMap_apply (F : Type*) [Field F] {ι : Type*} (X : Set (ℙ F (ι → F)))
     (i₀ : ι) (d : ℕ) (f : MvPolynomial.homogeneousSubmodule ι F d) (P : ↥X) :
-    projEvalLinearMap F X i₀ d f P = projHomogEval F i₀ d f P.1 :=
+    projEvalLinearMap F X i₀ d f P = projHomogEval F i₀ d f P.val :=
   (rfl)
 
 /-- The projective evaluation linear code `projEvalCode F X i₀ d` of degree `d` on `X` relative
@@ -437,10 +447,10 @@ theorem isMonomialEquivalent_projEvalCode_ref {F ι : Type*} [Field F] {X : Set 
     (h₁ : X ⊆ Projectivization.affineOpen i₁) :
     IsMonomialEquivalent (projEvalCode F X i₀ d) (projEvalCode F X i₁ d) := by
   let u : ↥X → Fˣ := fun P ↦
-    Units.mk0 ((P.1.rep i₀ / P.1.rep i₁) ^ d)
+    Units.mk0 ((P.val.rep i₀ / P.val.rep i₁) ^ d)
       (pow_ne_zero d (div_ne_zero
-        ((Projectivization.mem_affineOpen_iff i₀ P.1).mp (h₀ P.2))
-        ((Projectivization.mem_affineOpen_iff i₁ P.1).mp (h₁ P.2))))
+        ((Projectivization.mem_affineOpen_iff i₀ P.val).mp (h₀ P.property))
+        ((Projectivization.mem_affineOpen_iff i₁ P.val).mp (h₁ P.property))))
   rw [isMonomialEquivalent_iff]
   refine ⟨u, Equiv.refl ↥X, ?_⟩
   ext w
@@ -450,8 +460,8 @@ theorem isMonomialEquivalent_projEvalCode_ref {F ι : Type*} [Field F] {X : Set 
       monomialEquiv u (Equiv.refl ↥X) (projEvalLinearMap F X i₀ d f) =
         projEvalLinearMap F X i₁ d f := by
     ext P
-    have hP₀ : P.1.rep i₀ ≠ 0 := (Projectivization.mem_affineOpen_iff i₀ P.1).mp (h₀ P.2)
-    have hP₁ : P.1.rep i₁ ≠ 0 := (Projectivization.mem_affineOpen_iff i₁ P.1).mp (h₁ P.2)
+    have hP₀ : P.val.rep i₀ ≠ 0 := (Projectivization.mem_affineOpen_iff i₀ P.val).mp (h₀ P.property)
+    have hP₁ : P.val.rep i₁ ≠ 0 := (Projectivization.mem_affineOpen_iff i₁ P.val).mp (h₁ P.property)
     simp only [monomialEquiv_apply, Equiv.refl_symm, Equiv.refl_apply,
       projEvalLinearMap_apply, projHomogEval_def, u, Units.val_mk0, div_pow]
     field_simp [pow_ne_zero d hP₀, pow_ne_zero d hP₁]
@@ -461,9 +471,9 @@ private lemma projHomogEval_relabel_map {F ι ι' : Type*} [Field F] (σ : ι �
     (d : ℕ) (f : MvPolynomial.homogeneousSubmodule ι F d) (P : ℙ F (ι → F)) :
     let eσ : (ι → F) ≃ₗ[F] (ι' → F) := LinearEquiv.funCongrLeft F F σ.symm
     let g : MvPolynomial.homogeneousSubmodule ι' F d :=
-      ⟨MvPolynomial.rename σ f.1,
+      ⟨MvPolynomial.rename σ f.val,
         (MvPolynomial.mem_homogeneousSubmodule d _).mpr
-          (((MvPolynomial.mem_homogeneousSubmodule d f.1).mp f.2).rename_isHomogeneous)⟩
+          (((MvPolynomial.mem_homogeneousSubmodule d f.val).mp f.property).rename_isHomogeneous)⟩
     projHomogEval F (σ i₀) d g (Projectivization.map eσ.toLinearMap eσ.injective P) =
       projHomogEval F i₀ d f P := by
   intro eσ g
@@ -478,12 +488,12 @@ private lemma projHomogEval_relabel_map {F ι ι' : Type*} [Field F] (σ : ι �
   have hrep : P'.rep = (a : F) • eσ P.rep := by
     rw [hmk, ← ha, Units.smul_def]
     rfl
-  have hg : g.1.IsHomogeneous d := (MvPolynomial.mem_homogeneousSubmodule d g.1).mp g.2
-  have heval : MvPolynomial.eval (eσ P.rep) g.1 = MvPolynomial.eval P.rep f.1 := by
-    change MvPolynomial.eval (fun j ↦ P.rep (σ.symm j)) (MvPolynomial.rename σ f.1) =
-      MvPolynomial.eval P.rep f.1
+  have hg : g.val.IsHomogeneous d := (MvPolynomial.mem_homogeneousSubmodule d g.val).mp g.property
+  have heval : MvPolynomial.eval (eσ P.rep) g.val = MvPolynomial.eval P.rep f.val := by
+    change MvPolynomial.eval (fun j ↦ P.rep (σ.symm j)) (MvPolynomial.rename σ f.val) =
+      MvPolynomial.eval P.rep f.val
     rw [MvPolynomial.eval_rename]
-    exact congrArg (fun v ↦ MvPolynomial.eval v f.1) (funext fun i ↦ by simp)
+    exact congrArg (fun v ↦ MvPolynomial.eval v f.val) (funext fun i ↦ by simp)
   have hcoord : eσ P.rep (σ i₀) = P.rep i₀ := by
     change P.rep (σ.symm (σ i₀)) = P.rep i₀
     simp
@@ -511,13 +521,13 @@ theorem isPermutationEquivalent_projEvalCode_relabel {F ι ι' : Type*} [Field F
     induction Q using Projectivization.ind with | h v hv =>
     simp [mapP, mapPInv, Projectivization.map_mk]
   let eX : ↥X ≃ ↥X' :=
-    { toFun := fun P ↦ ⟨mapP P.1, Set.mem_image_of_mem mapP P.2⟩
-      invFun := fun Q ↦ ⟨mapPInv Q.1, by
-        rcases Q.2 with ⟨P, hP, hPQ⟩
+    { toFun := fun P ↦ ⟨mapP P.val, Set.mem_image_of_mem mapP P.property⟩
+      invFun := fun Q ↦ ⟨mapPInv Q.val, by
+        rcases Q.property with ⟨P, hP, hPQ⟩
         rw [← hPQ, hleft P]
         exact hP⟩
-      left_inv := fun P ↦ Subtype.ext (hleft P.1)
-      right_inv := fun Q ↦ Subtype.ext (hright Q.1) }
+      left_inv := fun P ↦ Subtype.ext (hleft P.val)
+      right_inv := fun Q ↦ Subtype.ext (hright Q.val) }
   rw [isPermutationEquivalent_iff]
   refine ⟨eX, ?_⟩
   ext w
@@ -525,31 +535,32 @@ theorem isPermutationEquivalent_projEvalCode_relabel {F ι ι' : Type*} [Field F
   constructor
   · rintro ⟨f, hf⟩
     let g : MvPolynomial.homogeneousSubmodule ι' F d :=
-      ⟨MvPolynomial.rename σ f.1,
+      ⟨MvPolynomial.rename σ f.val,
         (MvPolynomial.mem_homogeneousSubmodule d _).mpr
-          (((MvPolynomial.mem_homogeneousSubmodule d f.1).mp f.2).rename_isHomogeneous)⟩
+          (((MvPolynomial.mem_homogeneousSubmodule d f.val).mp f.property).rename_isHomogeneous)⟩
     refine ⟨g, funext fun Q ↦ ?_⟩
-    have hq : projHomogEval F i₀ d f (eX.symm Q).1 = w Q := by
+    have hq : projHomogEval F i₀ d f (eX.symm Q).val = w Q := by
       simpa [projEvalLinearMap_apply] using congrFun hf (eX.symm Q)
-    have hPQ : mapP (eX.symm Q).1 = Q.1 := by
+    have hPQ : mapP (eX.symm Q).val = Q.val := by
       simpa [eX] using congrArg Subtype.val (eX.apply_symm_apply Q)
     rw [projEvalLinearMap_apply, ← hPQ]
-    exact (projHomogEval_relabel_map σ i₀ d f (eX.symm Q).1).trans hq
+    exact (projHomogEval_relabel_map σ i₀ d f (eX.symm Q).val).trans hq
   · rintro ⟨g, hg⟩
     let f : MvPolynomial.homogeneousSubmodule ι F d :=
-      ⟨MvPolynomial.rename σ.symm g.1,
+      ⟨MvPolynomial.rename σ.symm g.val,
         (MvPolynomial.mem_homogeneousSubmodule d _).mpr
-          (((MvPolynomial.mem_homogeneousSubmodule d g.1).mp g.2).rename_isHomogeneous)⟩
+          (((MvPolynomial.mem_homogeneousSubmodule d g.val).mp g.property).rename_isHomogeneous)⟩
     refine ⟨f, funext fun P ↦ ?_⟩
-    have hfg : MvPolynomial.rename σ f.1 = g.1 := by
+    have hfg : MvPolynomial.rename σ f.val = g.val := by
       simp [f, MvPolynomial.rename_rename]
     have hP := congrFun hg (eX P)
-    have heq := projHomogEval_relabel_map σ i₀ d f P.1
+    have heq := projHomogEval_relabel_map σ i₀ d f P.val
     dsimp only [eσ] at heq
     have hg_eq :
-        (⟨MvPolynomial.rename σ f.1,
+        (⟨MvPolynomial.rename σ f.val,
           (MvPolynomial.mem_homogeneousSubmodule d _).mpr
-            (((MvPolynomial.mem_homogeneousSubmodule d f.1).mp f.2).rename_isHomogeneous)⟩ :
+            (((MvPolynomial.mem_homogeneousSubmodule d f.val).mp f.property).rename_isHomogeneous)⟩
+              :
           MvPolynomial.homogeneousSubmodule ι' F d) = g := Subtype.ext hfg
     rw [hg_eq] at heq
     have hw : (LinearEquiv.funCongrLeft F F eX.symm).symm w P = w (eX P) := by simp
@@ -654,18 +665,18 @@ theorem mem_ker_projEvalLinearMap_iff {F ι : Type*} [Field F] {X : Set (ℙ F (
     {d : ℕ} (hX : X ⊆ Projectivization.affineOpen i₀)
     (f : MvPolynomial.homogeneousSubmodule ι F d) :
     f ∈ LinearMap.ker (projEvalLinearMap F X i₀ d) ↔
-      f.1 ∈ projectiveVanishingIdeal F X := by
+      f.val ∈ projectiveVanishingIdeal F X := by
   rw [LinearMap.mem_ker, funext_iff]
   simp only [Pi.zero_apply]
   have hmem : (∀ P : ↥X, projEvalLinearMap F X i₀ d f P = 0) ↔
-      ∀ P ∈ X, MvPolynomial.eval P.rep f.1 = 0 := by
+      ∀ P ∈ X, MvPolynomial.eval P.rep f.val = 0 := by
     constructor
     · intro h P hP
       exact (projHomogEval_eq_zero_iff F i₀ d f (hX hP)).mp (h ⟨P, hP⟩)
     · intro h P
-      exact (projHomogEval_eq_zero_iff F i₀ d f (hX P.2)).mpr (h P.1 P.2)
+      exact (projHomogEval_eq_zero_iff F i₀ d f (hX P.property)).mpr (h P.val P.property)
   rw [hmem, mem_projectiveVanishingIdeal_iff_of_isHomogeneous
-    ((MvPolynomial.mem_homogeneousSubmodule d f.1).mp f.2)]
+    ((MvPolynomial.mem_homogeneousSubmodule d f.val).mp f.property)]
 
 private noncomputable def projEvalQuotHom (F : Type*) [Field F] {ι : Type*}
     (X : Set (ℙ F (ι → F))) (d : ℕ) :
@@ -681,7 +692,7 @@ private lemma projEvalQuotHom_range (F : Type*) [Field F] {ι : Type*}
         (projectiveVanishingIdeal F X) d := by
   rw [TauCeti.GradedAlgebra.quotientPiece_def]
   ext x
-  simp [projEvalQuotHom, Submodule.mem_map, LinearMap.mem_range]
+  simp [projEvalQuotHom, Submodule.mem_map]
 
 private lemma projEvalQuotHom_ker {F ι : Type*} [Field F] {X : Set (ℙ F (ι → F))} {i₀ : ι}
     {d : ℕ} (hX : X ⊆ Projectivization.affineOpen i₀) :
@@ -709,12 +720,12 @@ theorem projEvalCodeQuotientEquiv_mk {F ι : Type*} [Field F] (X : Set (ℙ F (�
     (d : ℕ) (hX : X ⊆ Projectivization.affineOpen i₀)
     (f : MvPolynomial.homogeneousSubmodule ι F d) :
     (projEvalCodeQuotientEquiv F X i₀ d hX
-      ⟨Ideal.Quotient.mk (projectiveVanishingIdeal F X) f.1,
-        TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ f.2⟩ : ↥X → F) =
+      ⟨Ideal.Quotient.mk (projectiveVanishingIdeal F X) f.val,
+        TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ f.property⟩ : ↥X → F) =
       projEvalLinearMap F X i₀ d f := by
   suffices h : projEvalCodeQuotientEquiv F X i₀ d hX
-      ⟨Ideal.Quotient.mk (projectiveVanishingIdeal F X) f.1,
-        TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ f.2⟩ =
+      ⟨Ideal.Quotient.mk (projectiveVanishingIdeal F X) f.val,
+        TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ f.property⟩ =
       ⟨projEvalLinearMap F X i₀ d f, mem_projEvalCode_iff.mpr ⟨f, rfl⟩⟩ from
     congrArg Subtype.val h
   rw [← LinearEquiv.eq_symm_apply]
@@ -734,7 +745,7 @@ theorem projEvalCodeQuotientEquiv_mk {F ι : Type*} [Field F] (X : Set (ℙ F (�
     rw [LinearEquiv.symm_apply_eq, Submodule.quotEquivOfEq_mk]
   rw [h5, h1, h2]
   apply Subtype.ext
-  change Ideal.Quotient.mk (projectiveVanishingIdeal F X) f.1 =
+  change Ideal.Quotient.mk (projectiveVanishingIdeal F X) f.val =
     ((projEvalQuotHom F X d).quotKerEquivRange (Submodule.Quotient.mk f) :
       MvPolynomial ι F ⧸ projectiveVanishingIdeal F X)
   rw [LinearMap.quotKerEquivRange_apply_mk]
@@ -768,7 +779,7 @@ theorem nonBipartiteComponentCount_def {V : Type*} (G : SimpleGraph V) :
 
 private def edgeMonomialHom {V : Type*} (G : SimpleGraph V) (A : Type*) [CommGroup A] :
     (V → A) →* (G.edgeSet → A) where
-  toFun x e := edgeMonomialValue x e.1
+  toFun x e := edgeMonomialValue x e.val
   map_one' := funext fun e ↦ by obtain ⟨⟨u, v⟩, _⟩ := e; simp [edgeMonomialValue_mk]
   map_mul' x y := funext fun e ↦ by
     obtain ⟨⟨u, v⟩, _⟩ := e; simp [edgeMonomialValue_mk, mul_mul_mul_comm]
@@ -832,7 +843,7 @@ private lemma comp_ker_natCard_of_isBipartite {V : Type*} {G : SimpleGraph V}
     simp only [ne_eq, Fin.ext_iff] at h01 ⊢
     omega
   refine Nat.card_congr
-    { toFun := fun y ↦ y.1 r
+    { toFun := fun y ↦ y.val r
       invFun := fun a ↦ ⟨fun w ↦ if col w = col r then a else a⁻¹, fun u v huv ↦ by
         by_cases hu : col u = col r
         · have hv : col v ≠ col r := fun hv ↦ (hcol_iff huv).mp hv hu
@@ -841,7 +852,7 @@ private lemma comp_ker_natCard_of_isBipartite {V : Type*} {G : SimpleGraph V}
           simp [hu, hv]⟩
       left_inv := fun y ↦ Subtype.ext <| funext fun w ↦ by
         obtain ⟨p⟩ := hG r w
-        let f : V → A := fun z ↦ if col z = col r then y.1 r else (y.1 r)⁻¹
+        let f : V → A := fun z ↦ if col z = col r then y.val r else (y.val r)⁻¹
         have hf : ∀ u v, G.Adj u v → f v = (f u)⁻¹ := fun u v huv ↦ by
           dsimp only [f]
           by_cases hu : col u = col r
@@ -849,13 +860,13 @@ private lemma comp_ker_natCard_of_isBipartite {V : Type*} {G : SimpleGraph V}
             simp [hu, hv]
           · have hv : col v = col r := (hcol_iff huv).mpr hu
             simp [hu, hv]
-        have hwalk : ∀ {a b : V} (q : G.Walk a b), y.1 a = f a → y.1 b = f b := by
+        have hwalk : ∀ {a b : V} (q : G.Walk a b), y.val a = f a → y.val b = f b := by
           intro a b q
           induction q with
           | nil => exact id
           | @cons u v w huv q ih =>
             intro hu
-            exact ih (by rw [eq_inv_of_mul_eq_one_right (y.2 u v huv), hu, hf u v huv])
+            exact ih (by rw [eq_inv_of_mul_eq_one_right (y.property u v huv), hu, hf u v huv])
         exact (hwalk p (by simp [f])).symm
       right_inv := fun a ↦ by simp }
 
@@ -865,10 +876,10 @@ private lemma comp_ker_natCard_of_not_isBipartite {V : Type*} {G : SimpleGraph V
       Nat.card {a : A // a ^ 2 = 1} := by
   obtain ⟨r⟩ := hG.nonempty
   refine Nat.card_congr
-    { toFun := fun y ↦ ⟨y.1 r, (comp_solution_of_nonBipartite hG hnb y.2 r).1⟩
-      invFun := fun a ↦ ⟨fun _ ↦ a.1, fun _ _ _ ↦ by simpa [sq] using a.2⟩
+    { toFun := fun y ↦ ⟨y.val r, (comp_solution_of_nonBipartite hG hnb y.property r).1⟩
+      invFun := fun a ↦ ⟨fun _ ↦ a.val, fun _ _ _ ↦ by simpa [sq] using a.property⟩
       left_inv := fun y ↦ Subtype.ext <| funext fun w ↦
-        ((comp_solution_of_nonBipartite hG hnb y.2 r).2 w).symm
+        ((comp_solution_of_nonBipartite hG hnb y.property r).2 w).symm
       right_inv := fun _ ↦ rfl }
 
 private lemma sq_ker_natCard_even_or_odd (F : Type*) [Field F] [Fintype F] :
@@ -886,16 +897,16 @@ private lemma sq_ker_natCard_even_or_odd (F : Type*) [Field F] [Fintype F] :
   have hcard_one : (-1 : Fˣ) = 1 → Nat.card sqHom.ker = 1 := fun h1 ↦ by
     rw [Nat.card_eq_one_iff_unique]
     refine ⟨⟨fun a b ↦ Subtype.ext ?_⟩, ⟨1, one_mem _⟩⟩
-    have ha := (hker_mem a.1).mp a.2
-    have hb := (hker_mem b.1).mp b.2
+    have ha := (hker_mem a.val).mp a.property
+    have hb := (hker_mem b.val).mp b.property
     rcases ha with ha | ha <;> rcases hb with hb | hb <;> simp [ha, hb, h1]
   have hcard_two : (-1 : Fˣ) ≠ 1 → Nat.card sqHom.ker = 2 := fun hne ↦ by
     let e : sqHom.ker ≃ Bool :=
-      { toFun := fun a ↦ decide (a.1 = 1)
+      { toFun := fun a ↦ decide (a.val = 1)
         invFun := fun b ↦ if b then ⟨1, one_mem _⟩ else
           ⟨-1, (hker_mem (-1)).mpr (Or.inr rfl)⟩
         left_inv := fun a ↦ Subtype.ext <| by
-          rcases (hker_mem a.1).mp a.2 with ha | ha
+          rcases (hker_mem a.val).mp a.property with ha | ha
           · simp [ha]
           · simp [ha, hne]
         right_inv := fun b ↦ by
@@ -986,18 +997,18 @@ private lemma graphToricSubset_master_card {F V : Type*} [Field F] [Fintype F] [
   -- Step 1: `↥(graphToricSubset F G) ≃ Ψ.range`.
   have htoric_equiv : ↥(graphToricSubset F G) ≃ Ψ.range :=
     { toFun := fun P ↦
-        let x := (mem_graphToricSubset_iff_of_nonempty.mp P.2).choose
+        let x := (mem_graphToricSubset_iff_of_nonempty.mp P.property).choose
         ⟨Ψ x, ⟨x, rfl⟩⟩
       invFun := fun y ↦
-        let x := y.2.choose
+        let x := y.property.choose
         ⟨graphToricPoint G x, graphToricPoint_mem_graphToricSubset G x⟩
       left_inv := fun P ↦ Subtype.ext <| by
-        let x := (mem_graphToricSubset_iff_of_nonempty.mp P.2).choose
-        have hx : P.1 = graphToricPoint G x :=
-          (mem_graphToricSubset_iff_of_nonempty.mp P.2).choose_spec
+        let x := (mem_graphToricSubset_iff_of_nonempty.mp P.property).choose
+        have hx : P.val = graphToricPoint G x :=
+          (mem_graphToricSubset_iff_of_nonempty.mp P.property).choose_spec
         let y : Ψ.range := ⟨Ψ x, ⟨x, rfl⟩⟩
-        let x' := y.2.choose
-        have hx' : Ψ x' = Ψ x := y.2.choose_spec
+        let x' := y.property.choose
+        have hx' : Ψ x' = Ψ x := y.property.choose_spec
         have hq : qMap (Φ x') = qMap (Φ x) := hx'
         have hmem : Φ x' * (Φ x)⁻¹ ∈ Δ := by
           rw [← QuotientGroup.ker_mk' Δ, MonoidHom.mem_ker, map_mul, map_inv]
@@ -1007,11 +1018,11 @@ private lemma graphToricSubset_master_card {F V : Type*} [Field F] [Fintype F] [
         rw [hx, graphToricPoint_eq_iff]
         refine ⟨c, fun e ↦ ?_⟩
         have he := congrFun hc e
-        change c = edgeMonomialValue x' e.1 * (edgeMonomialValue x e.1)⁻¹ at he
+        change c = edgeMonomialValue x' e.val * (edgeMonomialValue x e.val)⁻¹ at he
         exact eq_mul_of_mul_inv_eq he.symm
       right_inv := fun y ↦ Subtype.ext <| by
-        let x := y.2.choose
-        have hx : Ψ x = y.1 := y.2.choose_spec
+        let x := y.property.choose
+        have hx : Ψ x = y.val := y.property.choose_spec
         have hmem : graphToricPoint G x ∈ graphToricSubset F G :=
           graphToricPoint_mem_graphToricSubset G x
         let x' := (mem_graphToricSubset_iff_of_nonempty.mp hmem).choose
@@ -1019,14 +1030,14 @@ private lemma graphToricSubset_master_card {F V : Type*} [Field F] [Fintype F] [
           (mem_graphToricSubset_iff_of_nonempty.mp hmem).choose_spec
         obtain ⟨c, hc⟩ := (graphToricPoint_eq_iff G x x').mp hx'
         have hdiv : Φ x * (Φ x')⁻¹ = constH c := funext fun e ↦ by
-          change edgeMonomialValue x e.1 * (edgeMonomialValue x' e.1)⁻¹ = c
+          change edgeMonomialValue x e.val * (edgeMonomialValue x' e.val)⁻¹ = c
           rw [hc e, mul_inv_cancel_right]
         have hker : Φ x * (Φ x')⁻¹ ∈ qMap.ker := by
           rw [QuotientGroup.ker_mk' Δ, hdiv]
           exact ⟨c, rfl⟩
         rw [MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one] at hker
-        change Ψ x' = y.1
-        change qMap (Φ x') = y.1
+        change Ψ x' = y.val
+        change qMap (Φ x') = y.val
         rw [← hker]
         exact hx }
   have hT_card : Nat.card ↥(graphToricSubset F G) = Nat.card Ψ.range :=
@@ -1050,15 +1061,15 @@ private lemma graphToricSubset_master_card {F V : Type*} [Field F] [Fintype F] [
   have hqRestr_ker :
       Nat.card qRestr.ker = Nat.card ↥(Φ.range ⊓ Δ : Subgroup (G.edgeSet → Fˣ)) := by
     refine Nat.card_congr
-      { toFun := fun u ↦ ⟨u.1.1, u.1.2, by
-          have hu := u.2
+      { toFun := fun u ↦ ⟨u.val.val, u.val.property, by
+          have hu := u.property
           rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype,
             ← MonoidHom.mem_ker, QuotientGroup.ker_mk'] at hu
           exact hu⟩
-        invFun := fun u ↦ ⟨⟨u.1, u.2.1⟩, by
+        invFun := fun u ↦ ⟨⟨u.val, u.property.1⟩, by
           rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype,
             ← MonoidHom.mem_ker, QuotientGroup.ker_mk']
-          exact u.2.2⟩
+          exact u.property.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   have hqRestr_prod :
@@ -1077,10 +1088,10 @@ private lemma graphToricSubset_master_card {F V : Type*} [Field F] [Fintype F] [
   let compKer (c : G.ConnectedComponent) :=
     {y : c.supp → Fˣ // ∀ u v, (G.induce c.supp).Adj u v → y u * y v = 1}
   have hker_equiv : Φ.ker ≃ ((c : G.ConnectedComponent) → compKer c) :=
-    { toFun := fun x c ↦ ⟨fun u ↦ x.1 u.1, fun u v huv ↦ by
-        have hx := congrFun x.2 ⟨s(u.1, v.1), G.mem_edgeSet.mpr huv⟩
+    { toFun := fun x c ↦ ⟨fun u ↦ x.val u.val, fun u v huv ↦ by
+        have hx := congrFun x.property ⟨s(u.val, v.val), G.mem_edgeSet.mpr huv⟩
         simpa [Φ, edgeMonomialHom, edgeMonomialValue_mk] using hx⟩
-      invFun := fun y ↦ ⟨fun v ↦ (y (G.connectedComponentMk v)).1 ⟨v, rfl⟩,
+      invFun := fun y ↦ ⟨fun v ↦ (y (G.connectedComponentMk v)).val ⟨v, rfl⟩,
         funext fun ⟨e, he⟩ ↦ by
           induction e using Sym2.ind with | _ u v =>
           have huv : G.Adj u v := G.mem_edgeSet.mp he
@@ -1089,16 +1100,16 @@ private lemma graphToricSubset_master_card {F V : Type*} [Field F] [Fintype F] [
           have hv : v ∈ (G.connectedComponentMk u).supp := hcomp
           have htr : ∀ {c' : G.ConnectedComponent} (hc : c' = G.connectedComponentMk u)
               (hv' : v ∈ c'.supp),
-              (y c').1 ⟨v, hv'⟩ = (y (G.connectedComponentMk u)).1 ⟨v, hv⟩ := by
+              (y c').val ⟨v, hv'⟩ = (y (G.connectedComponentMk u)).val ⟨v, hv⟩ := by
             rintro _ rfl _
             rfl
-          have heq : (y (G.connectedComponentMk v)).1 ⟨v, rfl⟩ =
-              (y (G.connectedComponentMk u)).1 ⟨v, hv⟩ := htr hcomp rfl
+          have heq : (y (G.connectedComponentMk v)).val ⟨v, rfl⟩ =
+              (y (G.connectedComponentMk u)).val ⟨v, hv⟩ := htr hcomp rfl
           have hcomp_adj : (G.induce (G.connectedComponentMk u).supp).Adj ⟨u, rfl⟩ ⟨v, hv⟩ := huv
-          change edgeMonomialValue (fun w ↦ (y (G.connectedComponentMk w)).1 ⟨w, rfl⟩) s(u, v) =
+          change edgeMonomialValue (fun w ↦ (y (G.connectedComponentMk w)).val ⟨w, rfl⟩) s(u, v) =
             1
           rw [edgeMonomialValue_mk, heq]
-          exact (y (G.connectedComponentMk u)).2 ⟨u, rfl⟩ ⟨v, hv⟩ hcomp_adj⟩
+          exact (y (G.connectedComponentMk u)).property ⟨u, rfl⟩ ⟨v, hv⟩ hcomp_adj⟩
       left_inv := fun _ ↦ Subtype.ext <| funext fun _ ↦ rfl
       right_inv := fun y ↦ funext fun c ↦ Subtype.ext <| funext fun u ↦ by
         obtain ⟨u, hu⟩ := u
@@ -1153,15 +1164,15 @@ private lemma graphToricSubset_master_card {F V : Type*} [Field F] [Fintype F] [
   -- Step 4: Relate `Φ.range ⊓ Δ` to `{c : Fˣ // constH c ∈ Φ.range}`.
   have hinter_equiv :
       ↥(Φ.range ⊓ Δ : Subgroup (G.edgeSet → Fˣ)) ≃ {c : Fˣ // constH c ∈ Φ.range} :=
-    { toFun := fun u ↦ ⟨u.1 (Classical.arbitrary G.edgeSet), by
-        obtain ⟨c, hc⟩ := u.2.2
-        have hc' : c = u.1 (Classical.arbitrary G.edgeSet) := congrFun hc _
-        simpa [← hc', ← hc] using u.2.1⟩
-      invFun := fun c ↦ ⟨constH c.1, c.2, ⟨c.1, rfl⟩⟩
+    { toFun := fun u ↦ ⟨u.val (Classical.arbitrary G.edgeSet), by
+        obtain ⟨c, hc⟩ := u.property.2
+        have hc' : c = u.val (Classical.arbitrary G.edgeSet) := congrFun hc _
+        simpa [← hc', ← hc] using u.property.1⟩
+      invFun := fun c ↦ ⟨constH c.val, c.property, ⟨c.val, rfl⟩⟩
       left_inv := fun u ↦ Subtype.ext <| by
-        obtain ⟨c, hc⟩ := u.2.2
-        have hc' : c = u.1 (Classical.arbitrary G.edgeSet) := congrFun hc _
-        change constH (u.1 (Classical.arbitrary G.edgeSet)) = u.1
+        obtain ⟨c, hc⟩ := u.property.2
+        have hc' : c = u.val (Classical.arbitrary G.edgeSet) := congrFun hc _
+        change constH (u.val (Classical.arbitrary G.edgeSet)) = u.val
         rw [← hc', hc]
       right_inv := fun _ ↦ rfl }
   have hinter_card :
@@ -1223,12 +1234,12 @@ private lemma graphToricSubset_master_card {F V : Type*} [Field F] [Fintype F] [
     have hconst_mem_iff (c : Fˣ) : constH c ∈ Φ.range ↔ c ∈ sqHom.range := by
       constructor
       · rintro ⟨x, hx⟩
-        have hy : ∀ u v : c₀.supp, (G.induce c₀.supp).Adj u v → x u.1 * x v.1 = c := by
+        have hy : ∀ u v : c₀.supp, (G.induce c₀.supp).Adj u v → x u.val * x v.val = c := by
           intro u v huv
-          have h := congrFun hx ⟨s(u.1, v.1), G.mem_edgeSet.mpr huv⟩
+          have h := congrFun hx ⟨s(u.val, v.val), G.mem_edgeSet.mpr huv⟩
           simpa [Φ, edgeMonomialHom, edgeMonomialValue_mk, constH, constMonoidHom] using h
         obtain ⟨r⟩ := c₀.connected_toSimpleGraph.nonempty
-        exact ⟨x r.1, (comp_solution_of_nonBipartite c₀.connected_toSimpleGraph hc₀ hy r).1⟩
+        exact ⟨x r.val, (comp_solution_of_nonBipartite c₀.connected_toSimpleGraph hc₀ hy r).1⟩
       · rintro ⟨a, rfl⟩
         refine ⟨fun _ ↦ a, funext fun ⟨e, _⟩ ↦ ?_⟩
         induction e using Sym2.ind with | _ u v =>
@@ -1391,10 +1402,10 @@ theorem finrank_projEvalCode_projectiveTorus_fin_three_zmod_three :
     rw [injective_iff_map_eq_zero]
     intro f hf
     have hf_mem :
-        f.1 ∈ Submodule.span (ZMod 3)
+        f.val ∈ Submodule.span (ZMod 3)
           (Set.range (MvPolynomial.X : Fin 3 → MvPolynomial (Fin 3) (ZMod 3))) := by
       rw [← MvPolynomial.homogeneousSubmodule_one_eq_span_X]
-      exact f.2
+      exact f.property
     rw [Submodule.mem_span_range_iff_exists_fun] at hf_mem
     obtain ⟨c, hc⟩ := hf_mem
     have hf_eval (x : Fin 3 → ZMod 3) (hx : ∀ i, x i ≠ 0) :

@@ -28,6 +28,11 @@ where `B = PaperLib.Nat.binaryPartitionGen`.
   `divisorChainGen (exp (-t + I * θ))` on `t * (log (1 / t)) ^ (-3 / 8) ≤ |θ| ≤ π`.
 
 All proofs use standard Lean axioms.
+
+## References
+
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,7 +142,7 @@ private lemma one_sub_exp_div_norm_le_exp {u ψ x : ℝ} (hu0 : 0 < u) (hu1 : u 
         _ ≤ (1 - x / 2)⁻¹ := inv_anti₀ hpos (by linarith [Real.add_one_le_exp (-(x / 2))])
     exact le_trans hinv ((inv_le_iff_one_le_mul₀' hpos).mpr (by nlinarith))
   have hsq_main : ((1 - Real.exp (-u)) / ‖1 - arcZ u ψ‖) ^ 2 ≤ (Real.exp (-x / 4)) ^ 2 := by
-    rw [div_pow, ← Real.exp_nat_mul, show (2 : ℕ) * (-x / 4) = -(x / 2) by push_cast; ring,
+    rw [div_pow, ← Real.exp_natCast_mul, show (2 : ℕ) * (-x / 4) = -(x / 2) by push_cast; ring,
       Real.exp_neg (x / 2), div_le_iff₀ (by positivity)]
     have h1 : Real.exp (x / 2) * (1 - Real.exp (-u)) ^ 2 ≤ ‖1 - arcZ u ψ‖ ^ 2 := by
       nlinarith [sq_nonneg (1 - Real.exp (-u))]
@@ -201,7 +206,7 @@ private lemma norm_one_sub_arcZ_two_mul_ge {t θ : ℝ} (ht0 : 0 < t) (ht1 : t �
 /-! ### Part 2: Continuity, Product Identity, and Unfolding Norm Bound -/
 
 private lemma arcZ_pow (t θ : ℝ) (k : ℕ) : arcZ t θ ^ k = arcZ ((k : ℝ) * t) ((k : ℝ) * θ) := by
-  simp only [arcZ, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+  simp only [arcZ, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
 
 private lemma norm_arcZ (t θ : ℝ) : ‖arcZ t θ‖ = Real.exp (-t) := by simp [arcZ, Complex.norm_exp]
 
@@ -227,7 +232,7 @@ private lemma prod_one_sub_exp_mul_bre {t : ℝ} (ht : 0 < t) (m : ℕ) :
   have hz : ‖realZ t‖ < 1 := by simp [realZ, Complex.norm_exp, Real.exp_lt_one_iff, ht]
   have h := congrArg Complex.re (binaryPartitionGen_eq_mul_prod hz m)
   have hpow : ∀ k : ℕ, realZ t ^ (2 ^ k) = realZ ((2 : ℝ) ^ k * t) := fun k ↦ by
-    simp only [realZ, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    simp only [realZ, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   have hprod : (∏ j ∈ Finset.range m, (1 - realZ t ^ (2 ^ j))) =
       ((∏ j ∈ Finset.range m, (1 - Real.exp (-((2 : ℝ) ^ j * t))) : ℝ) : ℂ) := by
     rw [Complex.ofReal_prod]
@@ -253,7 +258,8 @@ private lemma norm_divisorChainGen_unfold_le {t : ℝ} (ht0 : 0 < t) (ht1 : t �
   have hz_lt : ∀ k : ℕ, ‖z ^ (2 ^ k)‖ < 1 := fun k ↦ by
     rw [hz_norm k, Real.exp_lt_one_iff]; exact neg_lt_zero.mpr (by positivity)
   have hz2 : (1 / 3 : ℝ) ≤ ‖z ^ 2‖ := by
-    rw [norm_pow, norm_arcZ, ← Real.exp_nat_mul, show (2 : ℕ) * (-t) = -(2 * t) by push_cast; ring]
+    rw [norm_pow, norm_arcZ, ← Real.exp_natCast_mul, show (2 : ℕ) * (-t) =
+        -(2 * t) by push_cast; ring]
     exact one_third_le_exp_neg (by linarith)
   have h3 : ‖divisorChainGen z‖ ≤ 3 * ‖z ^ 2 * divisorChainGen z‖ := by
     rw [norm_mul]; nlinarith [norm_nonneg (divisorChainGen z)]
@@ -481,7 +487,7 @@ private lemma intermediate_rem_bound {c₂ t θ : ℝ} {J₁ : ℕ} (hc₂ : 0 <
           Finset.prod_le_prod₀ (fun j _ ↦ div_nonneg (sub_nonneg.mpr
             (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity)))) (norm_nonneg _)) hfac
       _ = Real.exp (((J₁ + 1 : ℕ) : ℝ) * (-x / 4)) := by
-          rw [Finset.prod_const, Finset.card_range, ← Real.exp_nat_mul]
+          rw [Finset.prod_const, Finset.card_range, ← Real.exp_natCast_mul]
       _ ≤ Real.exp (-y) := by
           apply Real.exp_le_exp.mpr
           have hL14 : L * L ^ (-(3 / 4 : ℝ)) = L ^ (1 / 4 : ℝ) := by

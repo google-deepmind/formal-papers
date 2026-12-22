@@ -48,6 +48,12 @@ projection `TauCeti.projClosedBall`.
 * `Optimization.exists_projClosedBall_bias_counterexample_bool`:
   sharpness counterexample on `Bool` showing failure of the bias bound when `2 * ‖v‖ ≤ h` is
   violated even while `‖v‖ ≤ h` holds.
+
+## References
+
+* Tao Sun, Xinwang Liu, Kun Yuan, *Revisiting Gradient Normalization and Clipping for Nonconvex
+  SGD under Heavy-Tailed Noise: Necessity, Sufficiency, and Acceleration*, arXiv:2410.16561
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section

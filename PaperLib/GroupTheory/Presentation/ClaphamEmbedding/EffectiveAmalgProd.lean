@@ -1,25 +1,20 @@
 module
 
 public import PaperLib.GroupTheory.Presentation.ClaphamEmbedding.EffectiveMem
-public import PaperLib.GroupTheory.Pushout.Amalgamated
+public import PaperLib.GroupTheory.Presentation.HigmanEmbedding.Benign
 public import Mathlib.GroupTheory.Coprod.Basic
 public import Mathlib.GroupTheory.FinitelyPresentedGroup
 
-import Mathlib.GroupTheory.PushoutI
 import TauCeti.Computability.Partrec.List
 import TauCeti.Computability.RE
 
 /-!
 # Effective Amalgamated Free Products, Alternating Normal Forms, and Greedy Subgroup Joins
 
-Binary amalgamated free products `ClaphamEmbedding.AmalgProd` built on `Group.amalgamationRel`
-(`PaperLib.GroupTheory.Pushout.Amalgamated`), `Monoid.Coprod`, and `Mathlib.GroupTheory.PushoutI`
-(note: `PaperLib.GroupTheory.Presentation.HigmanEmbedding.Benign` currently fails to compile
-under Lean `v4.36.0` due to removed `Group.closure_finset_fg`, so `AmalgProd` and its normal-form
-API are provided directly on compiling `Group.amalgamationRel`), uniqueness of alternating reduced
-normal forms up to amalgamated-base cosets, finite-presentation closure, computable alternating
-normal-form reduction, word-problem and factor-membership decidability, and the greedy
-subgroup-join membership theorem.
+Computable alternating normal forms, uniqueness up to amalgamated-base cosets, finite-presentation
+closure, word-problem and factor-membership decidability, and the greedy subgroup-join membership
+theorem for binary amalgamated free products `ClaphamEmbedding.AmalgProd` (re-exporting
+`Group.AmalgProd` from `PaperLib.GroupTheory.Presentation.HigmanEmbedding.Benign`).
 
 ## Main declarations
 
@@ -43,68 +38,57 @@ namespace PaperLib.ClaphamEmbedding
 section AmalgProdCore
 variable {G₁ : Type u₁} {G₂ : Type u₂} {H : Type u₃} [Group G₁] [Group G₂] [Group H]
 
-/-- Binary amalgamated free product $G_1 *_H G_2$ as `(G₁ ∗ G₂) ⧸ Group.amalgamationRel f₁ f₂`. -/
-@[expose] def AmalgProd (f₁ : H →* G₁) (f₂ : H →* G₂) : Type (max u₁ u₂) :=
-  (G₁ ∗ G₂) ⧸ Group.amalgamationRel f₁ f₂
+/-- Binary amalgamated free product $G_1 *_H G_2$ as `Group.AmalgProd f₁ f₂`. -/
+abbrev AmalgProd (f₁ : H →* G₁) (f₂ : H →* G₂) : Type (max u₁ u₂) :=
+  Group.AmalgProd f₁ f₂
 
 namespace AmalgProd
-/-- Canonical group structure on `AmalgProd f₁ f₂`. -/
-instance instGroup (f₁ : H →* G₁) (f₂ : H →* G₂) : Group (AmalgProd f₁ f₂) :=
-  QuotientGroup.Quotient.group (Group.amalgamationRel f₁ f₂)
 /-- Canonical inclusion of the left factor $G_1$ into `AmalgProd f₁ f₂`. -/
-@[expose] def inl (f₁ : H →* G₁) (f₂ : H →* G₂) : G₁ →* AmalgProd f₁ f₂ :=
-  (QuotientGroup.mk' (Group.amalgamationRel f₁ f₂)).comp Monoid.Coprod.inl
+abbrev inl (f₁ : H →* G₁) (f₂ : H →* G₂) : G₁ →* AmalgProd f₁ f₂ :=
+  Group.AmalgProd.inl f₁ f₂
 /-- Definitional unfolding of `AmalgProd.inl`. -/
 theorem inl_def (f₁ : H →* G₁) (f₂ : H →* G₂) :
     inl f₁ f₂ = (QuotientGroup.mk' (Group.amalgamationRel f₁ f₂)).comp Monoid.Coprod.inl := rfl
 /-- Canonical inclusion of the right factor $G_2$ into `AmalgProd f₁ f₂`. -/
-@[expose] def inr (f₁ : H →* G₁) (f₂ : H →* G₂) : G₂ →* AmalgProd f₁ f₂ :=
-  (QuotientGroup.mk' (Group.amalgamationRel f₁ f₂)).comp Monoid.Coprod.inr
+abbrev inr (f₁ : H →* G₁) (f₂ : H →* G₂) : G₂ →* AmalgProd f₁ f₂ :=
+  Group.AmalgProd.inr f₁ f₂
 /-- Definitional unfolding of `AmalgProd.inr`. -/
 theorem inr_def (f₁ : H →* G₁) (f₂ : H →* G₂) :
     inr f₁ f₂ = (QuotientGroup.mk' (Group.amalgamationRel f₁ f₂)).comp Monoid.Coprod.inr := rfl
 /-- Amalgamation identity `inl f₁ f₂ ∘ f₁ = inr f₁ f₂ ∘ f₂`. -/
-theorem inl_comp (f₁ : H →* G₁) (f₂ : H →* G₂) : (inl f₁ f₂).comp f₁ = (inr f₁ f₂).comp f₂ := by
-  ext h
-  have h1 : QuotientGroup.mk' (Group.amalgamationRel f₁ f₂)
-      (Monoid.Coprod.inl (f₁ h) * (Monoid.Coprod.inr (f₂ h))⁻¹) = 1 :=
-    (QuotientGroup.eq_one_iff _).mpr (Group.mul_inv_mem_amalgamationRel f₁ f₂ h)
-  rw [map_mul, map_inv, mul_inv_eq_one] at h1; exact h1
+theorem inl_comp (f₁ : H →* G₁) (f₂ : H →* G₂) :
+    (inl f₁ f₂).comp f₁ = (inr f₁ f₂).comp f₂ := Group.AmalgProd.inl_comp f₁ f₂
 /-- Pointwise amalgamation identity `inl f₁ f₂ (f₁ h) = inr f₁ f₂ (f₂ h)`. -/
 theorem inl_apply_eq_inr (f₁ : H →* G₁) (f₂ : H →* G₂) (h : H) :
-    inl f₁ f₂ (f₁ h) = inr f₁ f₂ (f₂ h) := DFunLike.congr_fun (inl_comp f₁ f₂) h
+    inl f₁ f₂ (f₁ h) = inr f₁ f₂ (f₂ h) := Group.AmalgProd.inl_apply_eq_inr f₁ f₂ h
 /-- Universal property of `AmalgProd f₁ f₂`. -/
-@[expose] def lift {K : Type*} [Group K] {f₁ : H →* G₁} {f₂ : H →* G₂}
+abbrev lift {K : Type*} [Group K] {f₁ : H →* G₁} {f₂ : H →* G₂}
     (g₁ : G₁ →* K) (g₂ : G₂ →* K) (hcomm : g₁.comp f₁ = g₂.comp f₂) : AmalgProd f₁ f₂ →* K :=
-  QuotientGroup.lift (Group.amalgamationRel f₁ f₂) (Monoid.Coprod.lift g₁ g₂)
-    ((Group.amalgamationRel_le_ker_iff f₁ f₂ g₁ g₂).mpr hcomm)
+  Group.AmalgProd.lift g₁ g₂ hcomm
 /-- Definitional unfolding of `AmalgProd.lift`. -/
 theorem lift_def {K : Type*} [Group K] {f₁ : H →* G₁} {f₂ : H →* G₂}
     (g₁ : G₁ →* K) (g₂ : G₂ →* K) (hcomm : g₁.comp f₁ = g₂.comp f₂) :
     lift g₁ g₂ hcomm = QuotientGroup.lift (Group.amalgamationRel f₁ f₂) (Monoid.Coprod.lift g₁ g₂)
       ((Group.amalgamationRel_le_ker_iff f₁ f₂ g₁ g₂).mpr hcomm) := rfl
 /-- Evaluation of `AmalgProd.lift` on left-factor elements. -/
-@[simp, grind =] theorem lift_inl {K : Type*} [Group K] {f₁ : H →* G₁} {f₂ : H →* G₂}
+@[grind =] theorem lift_inl {K : Type*} [Group K] {f₁ : H →* G₁} {f₂ : H →* G₂}
     (g₁ : G₁ →* K) (g₂ : G₂ →* K) (hcomm : g₁.comp f₁ = g₂.comp f₂) (x : G₁) :
-    lift g₁ g₂ hcomm (inl f₁ f₂ x) = g₁ x := Monoid.Coprod.lift_apply_inl g₁ g₂ x
+    lift g₁ g₂ hcomm (inl f₁ f₂ x) = g₁ x := Group.AmalgProd.lift_inl g₁ g₂ hcomm x
 /-- Evaluation of `AmalgProd.lift` on right-factor elements. -/
-@[simp, grind =] theorem lift_inr {K : Type*} [Group K] {f₁ : H →* G₁} {f₂ : H →* G₂}
+@[grind =] theorem lift_inr {K : Type*} [Group K] {f₁ : H →* G₁} {f₂ : H →* G₂}
     (g₁ : G₁ →* K) (g₂ : G₂ →* K) (hcomm : g₁.comp f₁ = g₂.comp f₂) (y : G₂) :
-    lift g₁ g₂ hcomm (inr f₁ f₂ y) = g₂ y := Monoid.Coprod.lift_apply_inr g₁ g₂ y
+    lift g₁ g₂ hcomm (inr f₁ f₂ y) = g₂ y := Group.AmalgProd.lift_inr g₁ g₂ hcomm y
 /-- Extensionality for homomorphisms out of `AmalgProd f₁ f₂`. -/
 @[ext] theorem hom_ext {K : Type*} [Group K] {f₁ : H →* G₁} {f₂ : H →* G₂}
     {φ ψ : AmalgProd f₁ f₂ →* K} (h₁ : φ.comp (inl f₁ f₂) = ψ.comp (inl f₁ f₂))
     (h₂ : φ.comp (inr f₁ f₂) = ψ.comp (inr f₁ f₂)) : φ = ψ :=
-  QuotientGroup.monoidHom_ext (N := Group.amalgamationRel f₁ f₂) <| Monoid.Coprod.hom_ext
-    (by ext x; exact DFunLike.congr_fun h₁ x) (by ext y; exact DFunLike.congr_fun h₂ y)
+  Group.AmalgProd.hom_ext h₁ h₂
 /-- Structural induction on `AmalgProd f₁ f₂` from factor inclusions and multiplication. -/
 @[elab_as_elim] theorem induction_on {f₁ : H →* G₁} {f₂ : H →* G₂}
     {motive : AmalgProd f₁ f₂ → Prop} (x : AmalgProd f₁ f₂)
     (inl : ∀ g₁, motive (inl f₁ f₂ g₁)) (inr : ∀ g₂, motive (inr f₁ f₂ g₂))
     (mul : ∀ a b, motive a → motive b → motive (a * b)) : motive x :=
-  QuotientGroup.induction_on x fun w ↦ by
-    induction w using Monoid.Coprod.induction_on with
-    | inl g₁ => exact inl g₁ | inr g₂ => exact inr g₂ | mul _ _ iha ihb => exact mul _ _ iha ihb
+  Group.AmalgProd.induction_on x inl inr mul
 /-- Canonical factor-swapping isomorphism `AmalgProd f₁ f₂ ≃* AmalgProd f₂ f₁`. -/
 @[expose] def swap (f₁ : H →* G₁) (f₂ : H →* G₂) : AmalgProd f₁ f₂ ≃* AmalgProd f₂ f₁ :=
   let toS := lift (inr f₂ f₁) (inl f₂ f₁) (inl_comp f₂ f₁).symm
@@ -123,82 +107,25 @@ theorem lift_def {K : Type*} [Group K] {f₁ : H →* G₁} {f₂ : H →* G₂}
     swap f₁ f₂ (inr f₁ f₂ y) = inl f₂ f₁ y :=
   lift_inr (inr f₂ f₁) (inl f₂ f₁) (inl_comp f₂ f₁).symm y
 
-private def uliftFam (G₁ : Type u₁) (G₂ : Type u₂) : Bool → Type (max u₁ u₂) :=
-  Bool.rec (motive := fun _ ↦ Type (max u₁ u₂)) (ULift.{u₂} G₁) (ULift.{u₁} G₂)
-private instance instGroupUliftFam (b : Bool) : Group (uliftFam G₁ G₂ b) :=
-  Bool.rec (motive := fun b ↦ Group (uliftFam G₁ G₂ b)) ULift.group ULift.group b
-private abbrev uliftSpan (f₁ : H →* G₁) (f₂ : H →* G₂) : ∀ b : Bool, H →* uliftFam G₁ G₂ b :=
-  Bool.rec (motive := fun b ↦ H →* uliftFam G₁ G₂ b)
-    ((MulEquiv.ulift (α := G₁)).symm.toMonoidHom.comp f₁)
-    ((MulEquiv.ulift (α := G₂)).symm.toMonoidHom.comp f₂)
-private lemma uliftSpan_injective {f₁ : H →* G₁} {f₂ : H →* G₂} (hf₁ : Function.Injective f₁)
-    (hf₂ : Function.Injective f₂) (b : Bool) : Function.Injective (uliftSpan f₁ f₂ b) := by
-  cases b
-  · exact (MulEquiv.ulift (α := G₁)).symm.injective.comp hf₁
-  · exact (MulEquiv.ulift (α := G₂)).symm.injective.comp hf₂
-
-private noncomputable def pushoutEquiv (f₁ : H →* G₁) (f₂ : H →* G₂) :
-    Monoid.PushoutI (uliftSpan f₁ f₂) ≃* AmalgProd f₁ f₂ :=
-  let toH := Monoid.PushoutI.lift
-    (Bool.rec (motive := fun b ↦ uliftFam G₁ G₂ b →* AmalgProd f₁ f₂)
-      ((inl f₁ f₂).comp (MulEquiv.ulift (α := G₁)).toMonoidHom)
-      ((inr f₁ f₂).comp (MulEquiv.ulift (α := G₂)).toMonoidHom))
-    ((inl f₁ f₂).comp f₁) (Bool.rec rfl (inl_comp f₁ f₂).symm)
-  let invH := lift ((Monoid.PushoutI.of (φ := uliftSpan f₁ f₂) false).comp
-      (MulEquiv.ulift (α := G₁)).symm.toMonoidHom)
-    ((Monoid.PushoutI.of (φ := uliftSpan f₁ f₂) true).comp
-      (MulEquiv.ulift (α := G₂)).symm.toMonoidHom)
-    (by ext h; exact (Monoid.PushoutI.of_apply_eq_base _ false h).trans
-          (Monoid.PushoutI.of_apply_eq_base _ true h).symm)
-  { toFun := toH, invFun := invH, map_mul' := map_mul toH
-    left_inv := DFunLike.congr_fun (Monoid.PushoutI.hom_ext_nonempty (f := invH.comp toH)
-      (g := MonoidHom.id _) fun b ↦ by cases b <;> ext x <;> rfl)
-    right_inv := DFunLike.congr_fun
-      (hom_ext (φ := toH.comp invH) (ψ := MonoidHom.id _) (by ext; rfl) (by ext; rfl)) }
-
 /-- Schreier left-factor injectivity for `AmalgProd f₁ f₂`. -/
 theorem inl_injective {f₁ : H →* G₁} {f₂ : H →* G₂}
-    (hf₁ : Function.Injective f₁) (hf₂ : Function.Injective f₂) : Function.Injective (inl f₁ f₂)
-      := by
-  have hcomp : (pushoutEquiv f₁ f₂).symm.toMonoidHom.comp (inl f₁ f₂) =
-      (Monoid.PushoutI.of (φ := uliftSpan f₁ f₂) false).comp
-        (MulEquiv.ulift (α := G₁)).symm.toMonoidHom := by ext x; rfl
-  refine Function.Injective.of_comp (f := (pushoutEquiv f₁ f₂).symm) ?_
-  change Function.Injective ((pushoutEquiv f₁ f₂).symm.toMonoidHom.comp (inl f₁ f₂))
-  rw [hcomp]
-  exact (Monoid.PushoutI.of_injective (uliftSpan_injective hf₁ hf₂) false).comp
-    (MulEquiv.ulift (α := G₁)).symm.injective
+    (hf₁ : Function.Injective f₁) (hf₂ : Function.Injective f₂) :
+    Function.Injective (inl f₁ f₂) := Group.AmalgProd.inl_injective hf₁ hf₂
 /-- Schreier right-factor injectivity for `AmalgProd f₁ f₂`. -/
 theorem inr_injective {f₁ : H →* G₁} {f₂ : H →* G₂}
     (hf₁ : Function.Injective f₁) (hf₂ : Function.Injective f₂) : Function.Injective (inr f₁ f₂) :=
-  fun _ _ h ↦ inl_injective hf₂ hf₁ (by simpa using congrArg (swap f₁ f₂) h)
+  Group.AmalgProd.inr_injective hf₁ hf₂
 
 /-- Factor intersection theorem for `AmalgProd f₁ f₂` across arbitrary universes. -/
 theorem inf_range_eq {f₁ : H →* G₁} {f₂ : H →* G₂}
     (hf₁ : Function.Injective f₁) (hf₂ : Function.Injective f₂) :
-    (inl f₁ f₂).range ⊓ (inr f₁ f₂).range = ((inl f₁ f₂).comp f₁).range := by
-  let θ := (pushoutEquiv f₁ f₂).toMonoidHom
-  have hinf := congrArg (Subgroup.map θ)
-    (Monoid.PushoutI.inf_of_range_eq_base_range (uliftSpan_injective hf₁ hf₂) Bool.false_ne_true)
-  rw [Subgroup.map_inf_eq _ _ θ (pushoutEquiv f₁ f₂).injective,
-    MonoidHom.map_range, MonoidHom.map_range, MonoidHom.map_range] at hinf
-  rw [show (θ.comp (Monoid.PushoutI.of false)).range = (inl f₁ f₂).range from by
-        ext x; exact ⟨fun ⟨y, hy⟩ ↦ ⟨y.down, hy⟩, fun ⟨g, hg⟩ ↦ ⟨⟨g⟩, hg⟩⟩,
-      show (θ.comp (Monoid.PushoutI.of true)).range = (inr f₁ f₂).range from by
-        ext x; exact ⟨fun ⟨y, hy⟩ ↦ ⟨y.down, hy⟩, fun ⟨g, hg⟩ ↦ ⟨⟨g⟩, hg⟩⟩,
-      show (θ.comp (Monoid.PushoutI.base (uliftSpan f₁ f₂))).range = ((inl f₁ f₂).comp f₁).range
-        from by ext x; exact ⟨fun ⟨h, hh⟩ ↦ ⟨h, hh⟩, fun ⟨h, hh⟩ ↦ ⟨h, hh⟩⟩] at hinf
-  exact hinf
-
-private lemma map_ofCoprodI_word_prod {K : Type*} [Group K] {G : Bool → Type*} [∀ b, Group (G b)]
-    {φ : ∀ b : Bool, H →* G b} (F : Monoid.PushoutI φ ≃* K) (w : Monoid.CoprodI.Word G) :
-    F (Monoid.PushoutI.ofCoprodI w.prod) =
-      (w.toList.map fun p ↦ F (Monoid.PushoutI.of p.1 p.2)).prod := by
-  rw [Monoid.CoprodI.Word.prod, map_list_prod, map_list_prod, List.map_map, List.map_map]; rfl
+    (inl f₁ f₂).range ⊓ (inr f₁ f₂).range = ((inl f₁ f₂).comp f₁).range :=
+  Group.AmalgProd.inf_range_eq hf₁ hf₂
 
 /-- Alternating-reduced list of factor elements with respect to `(f₁, f₂)`. -/
-@[expose] def IsAlternatingReduced (f₁ : H →* G₁) (f₂ : H →* G₂) (l : List (G₁ ⊕ G₂)) : Prop :=
-  l.IsChain (fun a b ↦ a.isLeft ≠ b.isLeft) ∧ ∀ x ∈ l, Sum.elim (· ∉ f₁.range) (· ∉ f₂.range) x
+abbrev IsAlternatingReduced (f₁ : H →* G₁) (f₂ : H →* G₂)
+    (l : List (G₁ ⊕ G₂)) : Prop :=
+  Group.AmalgProd.IsAlternatingReduced f₁ f₂ l
 /-- Definitional unfolding of `AmalgProd.IsAlternatingReduced`. -/
 theorem isAlternatingReduced_def (f₁ : H →* G₁) (f₂ : H →* G₂) (l : List (G₁ ⊕ G₂)) :
     IsAlternatingReduced f₁ f₂ l = (l.IsChain (fun a b ↦ a.isLeft ≠ b.isLeft) ∧
@@ -209,8 +136,8 @@ theorem isAlternatingReduced_def (f₁ : H →* G₁) (f₂ : H →* G₂) (l : 
       l.IsChain (fun a b ↦ a.isLeft ≠ b.isLeft) ∧
         ∀ x ∈ l, Sum.elim (· ∉ f₁.range) (· ∉ f₂.range) x := Iff.rfl
 /-- Product of a list of factor elements in `AmalgProd f₁ f₂`. -/
-@[expose] def eval (f₁ : H →* G₁) (f₂ : H →* G₂) (l : List (G₁ ⊕ G₂)) : AmalgProd f₁ f₂ :=
-  (l.map (Sum.elim (inl f₁ f₂) (inr f₁ f₂))).prod
+abbrev eval (f₁ : H →* G₁) (f₂ : H →* G₂) (l : List (G₁ ⊕ G₂)) :
+    AmalgProd f₁ f₂ := Group.AmalgProd.eval f₁ f₂ l
 /-- Definitional unfolding of `AmalgProd.eval`. -/
 theorem eval_def (f₁ : H →* G₁) (f₂ : H →* G₂) (l : List (G₁ ⊕ G₂)) :
     eval f₁ f₂ l = (l.map (Sum.elim (inl f₁ f₂) (inr f₁ f₂))).prod := rfl
@@ -221,8 +148,9 @@ theorem eval_def (f₁ : H →* G₁) (f₂ : H →* G₂) (l : List (G₁ ⊕ G
     (l : List (G₁ ⊕ G₂)) :
     eval f₁ f₂ (x :: l) = Sum.elim (inl f₁ f₂) (inr f₁ f₂) x * eval f₁ f₂ l := rfl
 /-- Evaluation is multiplicative under list concatenation. -/
-@[simp, grind =] theorem eval_append (f₁ : H →* G₁) (f₂ : H →* G₂) (l₁ l₂ : List (G₁ ⊕ G₂)) :
-    eval f₁ f₂ (l₁ ++ l₂) = eval f₁ f₂ l₁ * eval f₁ f₂ l₂ := by simp [eval_def]
+@[grind =] theorem eval_append (f₁ : H →* G₁) (f₂ : H →* G₂) (l₁ l₂ : List (G₁ ⊕ G₂)) :
+    eval f₁ f₂ (l₁ ++ l₂) = eval f₁ f₂ l₁ * eval f₁ f₂ l₂ :=
+  Group.AmalgProd.eval_append f₁ f₂ l₁ l₂
 private lemma swap_eval (f₁ : H →* G₁) (f₂ : H →* G₂) (l : List (G₁ ⊕ G₂)) :
     swap f₁ f₂ (eval f₁ f₂ l) = eval f₂ f₁ (l.map Sum.swap) := by
   induction l with | nil => simp | cons x _ ih => cases x <;> simp [ih]
@@ -237,63 +165,16 @@ any nonempty alternating-reduced list does not belong to `((inl f₁ f₂).comp 
 theorem eval_not_mem_base_range {f₁ : H →* G₁} {f₂ : H →* G₂}
     (hf₁ : Function.Injective f₁) (hf₂ : Function.Injective f₂)
     {l : List (G₁ ⊕ G₂)} (hne : l ≠ []) (hred : IsAlternatingReduced f₁ f₂ l) :
-    eval f₁ f₂ l ∉ ((inl f₁ f₂).comp f₁).range := by
-  let φ := uliftSpan f₁ f₂
-  let toSig : G₁ ⊕ G₂ → Σ b : Bool, uliftFam G₁ G₂ b :=
-    Sum.elim (fun g₁ ↦ ⟨false, ⟨g₁⟩⟩) (fun g₂ ↦ ⟨true, ⟨g₂⟩⟩)
-  let w : Monoid.CoprodI.Word (uliftFam G₁ G₂) :=
-    { toList := l.map toSig
-      ne_one := fun p hp h1 ↦ by
-        obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hp
-        cases x with
-        | inl g =>
-          exact hred.2 _ hx (by rw [show g = 1 from congrArg ULift.down h1]; exact one_mem _)
-        | inr g =>
-          exact hred.2 _ hx (by rw [show g = 1 from congrArg ULift.down h1]; exact one_mem _)
-      chain_ne := List.isChain_map_of_isChain toSig
-        (fun a b hab ↦ by cases a <;> cases b <;> simp_all [toSig]) hred.1 }
-  have hw_red : Monoid.PushoutI.Reduced φ w := fun p hp ↦ by
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hp
-    cases x <;> rintro ⟨h, hh⟩ <;> exact hred.2 _ hx ⟨h, congrArg ULift.down hh⟩
-  have hθ_eval : pushoutEquiv f₁ f₂ (Monoid.PushoutI.ofCoprodI w.prod) = eval f₁ f₂ l := by
-    rw [map_ofCoprodI_word_prod (pushoutEquiv f₁ f₂) w, eval_def]; simp only [w, List.map_map]
-    exact congrArg List.prod (List.map_congr_left fun x _ ↦ by cases x <;> rfl)
-  rintro ⟨h, hh⟩
-  have hbase : Monoid.PushoutI.ofCoprodI w.prod ∈ (Monoid.PushoutI.base φ).range :=
-    ⟨h, (pushoutEquiv f₁ f₂).injective
-      (by rw [hθ_eval, ← hh, ← Monoid.PushoutI.of_apply_eq_base φ false h]; rfl)⟩
-  exact hne (List.map_eq_nil_iff.mp (congrArg Monoid.CoprodI.Word.toList
-    (hw_red.eq_empty_of_mem_range (uliftSpan_injective hf₁ hf₂) hbase)))
+    eval f₁ f₂ l ∉ ((inl f₁ f₂).comp f₁).range :=
+  Group.AmalgProd.eval_not_mem_base_range hf₁ hf₂ hne hred
 
 /-- Every element of `AmalgProd f₁ f₂` decomposes as `inl (f₁ h) * eval l` with `l`
 alternating-reduced. -/
 theorem exists_base_mul_alternatingReduced {f₁ : H →* G₁} {f₂ : H →* G₂}
     (hf₁ : Function.Injective f₁) (hf₂ : Function.Injective f₂) (x : AmalgProd f₁ f₂) :
     ∃ (h : H) (l : List (G₁ ⊕ G₂)),
-      IsAlternatingReduced f₁ f₂ l ∧ inl f₁ f₂ (f₁ h) * eval f₁ f₂ l = x := by
-  classical
-  let φ := uliftSpan f₁ f₂
-  obtain ⟨d⟩ := Monoid.PushoutI.NormalWord.transversal_nonempty φ (uliftSpan_injective hf₁ hf₂)
-  let w : Monoid.PushoutI.NormalWord d :=
-    (Monoid.PushoutI.NormalWord.equiv (d := d)) ((pushoutEquiv f₁ f₂).symm x)
-  have hw_prod : pushoutEquiv f₁ f₂ w.prod = x := by
-    have hp : w.prod = (pushoutEquiv f₁ f₂).symm x :=
-      (Monoid.PushoutI.NormalWord.equiv (d := d)).symm_apply_apply _
-    rw [hp, MulEquiv.apply_symm_apply]
-  let fromSig : (Σ b : Bool, uliftFam G₁ G₂ b) → G₁ ⊕ G₂ := fun ⟨b, y⟩ ↦
-    match b, y with | false, y => Sum.inl y.down | true, y => Sum.inr y.down
-  refine ⟨w.head, w.toList.map fromSig, ⟨List.isChain_map_of_isChain fromSig
-      (fun ⟨b₁, _⟩ ⟨b₂, _⟩ hb ↦ by cases b₁ <;> cases b₂ <;> simp_all [fromSig]) w.chain_ne,
-      ?_⟩, ?_⟩
-  · intro u hu; obtain ⟨⟨b, y⟩, hmem, rfl⟩ := List.mem_map.mp hu
-    have hyr : y ∉ (φ b).range := fun hrange ↦ w.ne_one ⟨b, y⟩ hmem <| congrArg Subtype.val <|
-      (Prod.mk.inj ((d.compl b).injective (a₁ := (⟨y, hrange⟩, ⟨1, d.one_mem b⟩))
-        (a₂ := (⟨1, one_mem _⟩, ⟨y, w.normalized b y hmem⟩)) (by simp))).1
-    cases b <;> rintro ⟨h, hh⟩ <;> exact hyr ⟨h, ULift.ext hh⟩
-  · rw [← hw_prod, Monoid.PushoutI.NormalWord.prod, map_mul,
-      map_ofCoprodI_word_prod (pushoutEquiv f₁ f₂) w.toWord, eval_def, List.map_map]
-    refine congrArg₂ (· * ·) (by rw [← Monoid.PushoutI.of_apply_eq_base φ false w.head]; rfl)
-      (congrArg List.prod (List.map_congr_left fun ⟨b, _⟩ _ ↦ by cases b <;> rfl))
+      IsAlternatingReduced f₁ f₂ l ∧ inl f₁ f₂ (f₁ h) * eval f₁ f₂ l = x :=
+  Group.AmalgProd.exists_base_mul_alternatingReduced hf₁ hf₂ x
 
 private def invList (l : List (G₁ ⊕ G₂)) : List (G₁ ⊕ G₂) := l.reverse.map (Sum.map Inv.inv Inv.inv)
 private lemma eval_invList (f₁ : H →* G₁) (f₂ : H →* G₂) (l : List (G₁ ⊕ G₂)) :
@@ -476,31 +357,12 @@ end AmalgProd
 
 /-- The free product `G₁ ∗ G₂` of two finitely presented groups is finitely presented. -/
 theorem isFinitelyPresented_coprod [Group.IsFinitelyPresented G₁] [Group.IsFinitelyPresented G₂] :
-    Group.IsFinitelyPresented (G₁ ∗ G₂) := inferInstance
+    Group.IsFinitelyPresented (G₁ ∗ G₂) := Group.IsFinitelyPresented.coprod
 
 /-- `AmalgProd f₁ f₂` of finitely presented `G₁, G₂` over f.g. `H` is finitely presented. -/
 theorem isFinitelyPresented_amalgProd [Group.IsFinitelyPresented G₁] [Group.IsFinitelyPresented G₂]
     [hH : Group.FG H] (f₁ : H →* G₁) (f₂ : H →* G₂) :
-    Group.IsFinitelyPresented (AmalgProd f₁ f₂) := by
-  obtain ⟨S, hScl, hSfin⟩ := Group.fg_iff.mp hH
-  let rel : H → G₁ ∗ G₂ := fun h ↦ Monoid.Coprod.inl (f₁ h) * (Monoid.Coprod.inr (f₂ h))⁻¹
-  refine Group.IsFinitelyPresented.quotient (Group.amalgamationRel f₁ f₂)
-    ⟨rel '' S, hSfin.image rel, le_antisymm (Subgroup.normalClosure_le_normal
-      fun _ ⟨h, _, hh⟩ ↦ hh ▸ Group.mul_inv_mem_amalgamationRel f₁ f₂ h) ?_⟩
-  set N := Subgroup.normalClosure (rel '' S); let q := QuotientGroup.mk' N
-  have hcomm : (q.comp Monoid.Coprod.inl).comp f₁ = (q.comp Monoid.Coprod.inr).comp f₂ := by
-    ext h
-    exact (show ⊤ ≤ ((q.comp Monoid.Coprod.inl).comp f₁).eqLocus
-        ((q.comp Monoid.Coprod.inr).comp f₂) by
-      rw [← hScl, Subgroup.closure_le]; intro s hs
-      have h1 : q (rel s) = 1 :=
-        (QuotientGroup.eq_one_iff _).mpr (Subgroup.subset_normalClosure ⟨s, hs, rfl⟩)
-      exact mul_inv_eq_one.mp (by simpa [rel, map_mul, map_inv] using h1)) (Subgroup.mem_top h)
-  rw [← QuotientGroup.ker_mk' N]; change Group.amalgamationRel f₁ f₂ ≤ q.ker
-  rw [← Monoid.Coprod.hom_ext (Monoid.Coprod.lift_comp_inl (q.comp Monoid.Coprod.inl)
-      (q.comp Monoid.Coprod.inr)) (Monoid.Coprod.lift_comp_inr _ _),
-    Group.amalgamationRel_le_ker_iff]
-  exact hcomm
+    Group.IsFinitelyPresented (AmalgProd f₁ f₂) := Group.IsFinitelyPresented.amalgProd f₁ f₂
 
 end AmalgProdCore
 
@@ -786,7 +648,7 @@ theorem exists_computable_amalgReduce {n₁ n₂ : ℕ}
   intro L
   induction L with
   | nil => exact ⟨by change inl f₁ f₂ (φ₁ 1) * eval f₁ f₂ [] = amalgSurj f₁ f₂ φ₁ φ₂ 1; simp,
-      by simp [isAlternatingReduced_iff], by simp⟩
+      by simp, by simp⟩
   | cons p L' ih =>
     rcases ih with ⟨heval, hred, hbase⟩
     have hfold : (p :: L').reverse.foldl step (1, []) = step (L'.reverse.foldl step (1, [])) p := by
@@ -996,7 +858,7 @@ private lemma inSupReduced_mul_inl {f₁ : H →* G₁} {f₂ : H →* G₂}
   | nil =>
     by_cases hm : d₁ * f₁ h ∈ f₁.range
     · obtain ⟨h', hh', heq⟩ : d₁ * f₁ h ∈ H₀.map f₁ := hD₁_inf ▸ ⟨ha₀, hm⟩
-      exact ⟨h', [], hh', by simp [isAlternatingReduced_iff], by simp, by simp [heq, map_mul]⟩
+      exact ⟨h', [], hh', by simp, by simp, by simp [heq, map_mul]⟩
     · exact ⟨1, [Sum.inl (d₁ * f₁ h)], one_mem _, ⟨by simp, by simpa using hm⟩,
         by simp [ha₀], by simp [map_mul]⟩
   | cons s t =>
@@ -1053,7 +915,7 @@ private lemma mem_sup_iff_inSupReduced {f₁ : H →* G₁} {f₂ : H →* G₂}
         fun _ hy ↦ by rw [← map_inv]; exact inSupReduced_mul_inl hD₁_inf (inv_mem hd₁) hy⟩)
       (by rintro _ ⟨d₂, hd₂, rfl⟩; exact ⟨hmulR d₂ hd₂,
         fun _ hy ↦ by rw [← map_inv]; exact hmulR d₂⁻¹ (inv_mem hd₂) _ hy⟩)
-    simpa using (hDK hx).1 1 ⟨1, [], one_mem _, by simp [isAlternatingReduced_iff], by simp,
+    simpa using (hDK hx).1 1 ⟨1, [], one_mem _, by simp, by simp,
       by simp⟩
   · rintro ⟨h, l, hh, -, hlD, rfl⟩
     have hf₁h : f₁ h ∈ D₁ := (show f₁ h ∈ D₁ ⊓ f₁.range from hD₁_inf ▸ ⟨h, hh, rfl⟩).1

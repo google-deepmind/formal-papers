@@ -266,7 +266,7 @@ theorem nonDivergenceOp_radialPowerBarrier
     simp only [hid, descPochhammer_succ_right, descPochhammer_zero, Polynomial.eval_mul,
       Polynomial.eval_X, Polynomial.eval_sub, Polynomial.eval_one, Nat.cast_one, Nat.cast_ofNat,
       Nat.cast_zero, Polynomial.eval_zero, _root_.smul_apply, innerSL_apply_apply,
-      ContinuousLinearMap.id_apply, fderiv_fun_const, Pi.zero_apply, _root_.zero_apply,
+      ContinuousLinearMap.id_apply, fderiv_fun_const, _root_.zero_apply,
       inner_zero_right, add_zero, EuclideanSpace.inner_single_right, one_mul, conj_trivial,
       smul_eq_mul]
     ring_nf

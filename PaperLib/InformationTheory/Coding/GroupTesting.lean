@@ -52,6 +52,11 @@ group testing on binary test matrices `X : Fin T → Fin n → Bool` and infecti
   `InformationTheory.exists_nontrivial_groupTesting_witness`,
   `InformationTheory.exists_converse_equality_witness`,
   `InformationTheory.exists_compScreen_falsePositive_witness`
+
+## References
+
+* Aditya Narayan Ravi, Ilan Shomorony, *Fundamental Limits of Non-Adaptive Group Testing with
+  Markovian Correlation*, arXiv:2501.12588 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

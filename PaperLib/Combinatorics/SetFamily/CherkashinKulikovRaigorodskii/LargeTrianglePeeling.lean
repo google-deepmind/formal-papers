@@ -96,8 +96,8 @@ private theorem filter_subset_sdiff_unused {V : Finset (Fin n → ℤ)} {S : Fin
 private theorem not_empty_of_both_nonempty {V : Finset (Fin n → ℤ)} {i : Fin n} {s : Bool}
     (h1 : (litVecs V (i, s)).Nonempty) (h2 : (litVecs V (i, !s)).Nonempty) :
     ¬ ∃ b : Bool, litVecs V (i, b) = ∅ := fun ⟨b, hb⟩ ↦ by
-  by_cases hbs : b = s; exacts [absurd (hbs ▸ hb) (nonempty_iff_ne_empty.mp h1),
-    absurd (bool_eq_not_of_ne hbs ▸ hb) (nonempty_iff_ne_empty.mp h2)]
+  by_cases hbs : b = s; exacts [absurd (hbs ▸ hb) (ne_empty_iff_nonempty.mpr h1),
+    absurd (bool_eq_not_of_ne hbs ▸ hb) (ne_empty_iff_nonempty.mpr h2)]
 
 private theorem emptyCoord_eq_sdiff {V : Finset (Fin n → ℤ)}
     [DecidablePred fun x : Fin n ↦ ∃ b, litVecs V (x, b) = ∅] {Q : Finset (Fin n)}
@@ -282,7 +282,7 @@ private theorem large_triangle_empty_bound {V : Finset (Fin n → ℤ)} (hV : Is
         insert i E2 from fun z hz ↦ by
       obtain ⟨b, hb⟩ := (mem_filter.mp hz).2
       by_cases hzi : z = i; · exact hzi ▸ mem_insert_self i E2
-      · have hzT : z ∉ T := fun hzT ↦ absurd hb (nonempty_iff_ne_empty.mp (hTne z hzT b))
+      · have hzT : z ∉ T := fun hzT ↦ absurd hb (ne_empty_iff_nonempty.mpr (hTne z hzT b))
         exact mem_insert_of_mem (mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_univ z, by simp [Q, hzi, hzT]⟩,
           ⟨b, litVecs_empty_of_subset (filter_subset _ _) hb⟩⟩))).trans
       ((card_insert_le i E2).trans (by omega))
@@ -326,7 +326,7 @@ theorem peel_large_triangle_of_small_Q_union_cross {n : ℕ} (hn : 5 ≤ n)
         large_triangle_out_le_ten_of_empty hV htri h5
           ((Prod.ext hi_eq (bool_eq_not_of_ne hne_s) : l₀ = (i, !s)) ▸ hl₀)
       have := card_filter_vecSupp_subset_four_le_sixteen hV (by omega : S.card = 4); omega
-    · exact absurd hl₀ (nonempty_iff_ne_empty.mp (hTne l₀.1 hlT l₀.2))
+    · exact absurd hl₀ (ne_empty_iff_nonempty.mpr (hTne l₀.1 hlT l₀.2))
   · obtain ⟨W', _, hW', hW'c, hW'e⟩ :=
       restrict_isCKRFamily_of_empty_lit hV hScard (mem_sdiff.mpr ⟨mem_univ l₀.1, hlQ⟩) hl₀
     have := card_le_ten_of_fin_four_empty_lit hW' hW'e; omega
@@ -369,7 +369,7 @@ private theorem large_triangle_star_a {n : ℕ} {V : Finset (Fin n → ℤ)}
     refine ⟨fun hex ↦ ⟨fun hxQ ↦ ?_, hex⟩, fun h ↦ h.2⟩
     rcases (by simpa [Q] using hxQ : x = i ∨ x ∈ T) with rfl | hxT
     · exact not_empty_of_both_nonempty (card_pos.mp (by omega)) hne_ns hex
-    · obtain ⟨b, hb⟩ := hex; exact absurd hb (nonempty_iff_ne_empty.mp (hTne x hxT b))
+    · obtain ⟨b, hb⟩ := hex; exact absurd hb (ne_empty_iff_nonempty.mpr (hTne x hxT b))
   have := peel_fixed_pair_cross hV hNoCore hUnivLT (C := V_cross) (S := S) (by omega)
     (fun v hv ↦ (mem_litVecs.mp (mem_filter.mp hv).1).1) (by simp [S, Q]) (by simp [S, Q, haT])
     (litSign (!s)) hC
@@ -528,7 +528,7 @@ private theorem large_triangle_star_c {n : ℕ} {V : Finset (Fin n → ℤ)}
           exact not_empty_of_both_nonempty ⟨v₁, mem_litVecs.mpr ⟨hv₁V, hb₁⟩⟩
             ⟨v₂, mem_litVecs.mpr ⟨hv₂V, by dsimp only; rw [litSign_not]; omega⟩⟩
         · exact not_empty_of_both_nonempty (card_pos.mp (by omega)) hne_ns
-        · exact fun ⟨b, hb⟩ ↦ absurd hb (nonempty_iff_ne_empty.mp (hTne z hzT b))
+        · exact fun ⟨b, hb⟩ ↦ absurd hb (ne_empty_iff_nonempty.mpr (hTne z hzT b))
     have := peel_fixed_pair_cross hV hNoCore hUnivLT (C := C₅) (S := S₅) (by omega)
       (fun w hw ↦ (mem_filter.mp (mem_filter.mp hw).1).1) (by simp [S₅, Q]) (by simp [S₅])
       (litSign (!s)) hC₅
@@ -574,7 +574,7 @@ private theorem large_triangle_star_c {n : ℕ} {V : Finset (Fin n → ℤ)}
         · exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_univ _, hiT⟩, ⟨s,
           large_triangle_hemp_S3 hV htri⟩⟩
         · obtain ⟨b, hb⟩ := (mem_filter.mp hzE1).2
-          have hzT : z ∉ T := fun hzT ↦ absurd hb (nonempty_iff_ne_empty.mp (hTne z hzT b))
+          have hzT : z ∉ T := fun hzT ↦ absurd hb (ne_empty_iff_nonempty.mpr (hTne z hzT b))
           exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_univ z, hzT⟩,
             ⟨b, litVecs_empty_of_subset (filter_subset _ _) hb⟩⟩
     exact ⟨by omega, Or.inl hVout10⟩
@@ -599,7 +599,7 @@ theorem peel_large_triangle_universal {n : ℕ}
       large_triangle_out_le_sixteen_of_tri hV htri h5 hk
     have := (card_filter_add_card_filter_not (s := V) (fun v ↦ vecSupp v ⊆ S)).symm
     have := universal_restrict_of_no_threeCore hV hNoCore hUnivLT (S := S) (by omega)
-    have hne_ns : (litVecs V (i, !s)).Nonempty := nonempty_iff_ne_empty.mpr fun h0 ↦
+    have hne_ns : (litVecs V (i, !s)).Nonempty := ne_empty_iff_nonempty.mp fun h0 ↦
       absurd (hk.symm.trans ((litKind_empty_iff hV).mpr h0)) (by simp)
     have he_le : emptyCoordCount V ≤
         (S.filter fun z ↦ ∃ b, litVecs (V.filter fun v ↦ vecSupp v ⊆ S) (z, b) = ∅).card := by
@@ -607,7 +607,7 @@ theorem peel_large_triangle_universal {n : ℕ}
       have hzQ : z ∉ Q := fun hzQ ↦ by
         rcases (by simpa [Q] using hzQ : z = i ∨ z ∈ T) with rfl | hzT
         · exact not_empty_of_both_nonempty (card_pos.mp (by omega)) hne_ns hex
-        · obtain ⟨b, hb⟩ := hex; exact absurd hb (nonempty_iff_ne_empty.mp (hTne z hzT b))
+        · obtain ⟨b, hb⟩ := hex; exact absurd hb (ne_empty_iff_nonempty.mpr (hTne z hzT b))
       obtain ⟨b, hb⟩ := hex
       exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_univ z, hzQ⟩, ⟨b,
         litVecs_empty_of_subset (filter_subset _ _) hb⟩⟩
@@ -712,7 +712,7 @@ theorem peel_large_triangle_one_core_rest {n n0 n1 n2 m : ℕ}
       hZ1e z hz⟩
   have hn0_ge3 : 3 ≤ n0 := by
     have hdisj : Disjoint Z1 T := disjoint_left.mpr fun z hzZ hzT ↦ by
-      obtain ⟨b, hb⟩ := hZ1e z hzZ; exact absurd hb (nonempty_iff_ne_empty.mp (hTne z hzT b))
+      obtain ⟨b, hb⟩ := hZ1e z hzZ; exact absurd hb (ne_empty_iff_nonempty.mpr (hTne z hzT b))
     have hle : (Z1 ∪ T).card ≤ m := (card_le_univ _).trans (by simp)
     rw [card_union_of_disjoint hdisj, hZ1c, hTc] at hle; omega
   have hslack4 : W.card + 2 * emptyCoordCount W + 4 ≤ 4 * m := by
@@ -949,7 +949,7 @@ theorem peel_std_cycle {n : ℕ} {V : Finset (Fin n → ℤ)}
         h0 | ⟨u, hu⟩ | ⟨T, hTc, hTeq, _⟩
     · rw [h0, card_empty]; omega
     · by_cases hE0 : E = ∅; · rw [hE0, card_empty]; omega
-      obtain ⟨e₀, he₀⟩ := nonempty_iff_ne_empty.mpr hE0; obtain ⟨v₀, hv₀, rfl⟩ := mem_image.mp he₀
+      obtain ⟨e₀, he₀⟩ := ne_empty_iff_nonempty.mp hE0; obtain ⟨v₀, hv₀, rfl⟩ := mem_image.mp he₀
       obtain ⟨a₀, c₀, ha₀, hc₀, _, he₀', _, _⟩ := hE_2c v₀ hv₀
       have huC : u ∈ C := by
         have hue := hu _ he₀; rw [he₀'] at hue; simp only [mem_insert, mem_singleton] at hue
@@ -1052,7 +1052,7 @@ theorem peel_multi_three_core {n : ℕ} {V : Finset (Fin n → ℤ)}
   have hIH := universal_of_every_threeCore_sparse hUnivLT S'.card (by omega) W_S' hW_S' fun B hB ↦
     (hW_S'core B hB).resolve_left fun hlift ↦ by
       obtain ⟨j, hjB⟩ := card_pos.mp (by rw [hB.card_eq]; omega : 0 < B.card)
-      exact (mem_sdiff.mp (sdiff_subset (e j).2)).2 (mem_biUnion.mpr
+      exact (mem_sdiff.mp (sdiff_subset (e j).property)).2 (mem_biUnion.mpr
         ⟨_, mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _, hlift.card_eq⟩, hlift⟩,
           mem_image_of_mem _ hjB⟩)
   let c : Fin n → ℕ := fun z ↦ (V.filter fun v ↦ z ∈ vecSupp v ∧ (vecSupp v ∩ C).Nonempty).card
@@ -1117,7 +1117,7 @@ theorem peel_multi_three_core {n : ℕ} {V : Finset (Fin n → ℤ)}
       rw [mem_filter] at hnu; push Not at hnu; obtain ⟨w₀, hw₀R, hzw₀⟩ := hnu hzR
       obtain ⟨s₀, hs₀⟩ := val_eq_litSign hV (mem_filter.mp hw₀R).1 hzw₀
       have hc_s₀ : f z s₀ = 0 := by_contra fun h ↦
-        nonempty_iff_ne_empty.mp ⟨w₀, mem_litVecs.mpr ⟨hw₀R, hs₀⟩⟩
+        ne_empty_iff_nonempty.mpr ⟨w₀, mem_litVecs.mpr ⟨hw₀R, hs₀⟩⟩
           ((hcz_lit z hzR s₀).2 (Nat.pos_of_ne_zero h))
       have hsplit_c : c z ≤ f z (!s₀) := by
         have := hc_le z; cases s₀ <;> simp only [Bool.not_true, Bool.not_false] <;>

@@ -55,6 +55,12 @@ conditions `toFun 0 = toFun T` and `derivFun 0 = derivFun T` whenever `0 ≤ T`.
   equicontinuous derivatives.
 * `PaperLib.ODE.PeriodicC1.constWitness`, `PaperLib.ODE.PeriodicC1.sinWitness`: concrete constant
   and nonconstant witnesses on `[0, 1]`.
+
+## References
+
+* Petru Jebelean, Jean Mawhin, Calin Serban, *Periodic solutions for p(t)-Lienard equations with
+  a singular nonlinearity of attractive type*, arXiv:2506.04927 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -77,7 +83,7 @@ structure PeriodicC1 (T : ℝ) where
   /-- Fundamental theorem of calculus linking `toFun` and `derivFun` on `[0, T]`. -/
   eq_add_integral' : ∀ (hT : 0 ≤ T) (t : Set.Icc (0 : ℝ) T),
     toFun t = toFun ⟨0, Set.left_mem_Icc.mpr hT⟩ +
-      ∫ s in (0 : ℝ)..t.1, Set.IccExtend hT derivFun s
+      ∫ s in (0 : ℝ)..t.val, Set.IccExtend hT derivFun s
   /-- Periodic boundary condition `v(0) = v(T)`. -/
   periodic_val' : ∀ hT : 0 ≤ T,
     toFun ⟨0, Set.left_mem_Icc.mpr hT⟩ = toFun ⟨T, Set.right_mem_Icc.mpr hT⟩
@@ -99,14 +105,14 @@ private lemma integral_iccExtend_zero {T : ℝ} (hT : 0 ≤ T) (t : ℝ) :
 
 private lemma norm_integral_iccExtend_sub_le {T : ℝ} (hT : 0 ≤ T)
     (f g : C(Set.Icc (0 : ℝ) T, ℝ)) (t : Set.Icc (0 : ℝ) T) :
-    |∫ s in (0 : ℝ)..t.1, (Set.IccExtend hT f s - Set.IccExtend hT g s)| ≤
-      dist f g * t.1 := by
-  have hbound : ∀ s ∈ Set.uIoc (0 : ℝ) t.1,
+    |∫ s in (0 : ℝ)..t.val, (Set.IccExtend hT f s - Set.IccExtend hT g s)| ≤
+      dist f g * t.val := by
+  have hbound : ∀ s ∈ Set.uIoc (0 : ℝ) t.val,
       ‖Set.IccExtend hT f s - Set.IccExtend hT g s‖ ≤ dist f g := fun s _ ↦ by
     rw [dist_eq_norm]
     exact (f - g).norm_coe_le_norm (Set.projIcc 0 T hT s)
   have hint := intervalIntegral.norm_integral_le_of_norm_le_const hbound
-  rwa [Real.norm_eq_abs, sub_zero, abs_of_nonneg t.2.1] at hint
+  rwa [Real.norm_eq_abs, sub_zero, abs_of_nonneg t.property.1] at hint
 
 private lemma tendsto_eval_at {T : ℝ} {f : ℕ → C(Set.Icc (0 : ℝ) T, ℝ)}
     {f₀ : C(Set.Icc (0 : ℝ) T, ℝ)} (hf : Tendsto f atTop (𝓝 f₀))
@@ -129,7 +135,7 @@ instance instZero : Zero (PeriodicC1 T) where
   zero :=
     { toFun := 0
       derivFun := 0
-      eq_add_integral' := fun hT t ↦ by simp [integral_iccExtend_zero hT t.1]
+      eq_add_integral' := fun hT t ↦ by simp [integral_iccExtend_zero hT t.val]
       periodic_val' := fun _ ↦ rfl
       periodic_deriv' := fun _ ↦ rfl }
 
@@ -141,10 +147,10 @@ instance instAdd : Add (PeriodicC1 T) where
       eq_add_integral' := fun hT t ↦ by
         have h1 : (fun s ↦ Set.IccExtend hT (u.derivFun + v.derivFun) s) =
             fun s ↦ Set.IccExtend hT u.derivFun s + Set.IccExtend hT v.derivFun s := rfl
-        rw [ContinuousMap.add_apply, ContinuousMap.add_apply, h1,
+        rw [add_apply, add_apply, h1,
           intervalIntegral.integral_add
-            (intervalIntegrable_iccExtend hT u.derivFun 0 t.1)
-            (intervalIntegrable_iccExtend hT v.derivFun 0 t.1),
+            (intervalIntegrable_iccExtend hT u.derivFun 0 t.val)
+            (intervalIntegrable_iccExtend hT v.derivFun 0 t.val),
           u.eq_add_integral' hT t, v.eq_add_integral' hT t]
         ring
       periodic_val' := fun hT ↦ by simp [u.periodic_val' hT, v.periodic_val' hT]
@@ -158,7 +164,7 @@ instance instNeg : Neg (PeriodicC1 T) where
       eq_add_integral' := fun hT t ↦ by
         have h1 : (fun s ↦ Set.IccExtend hT (-u.derivFun) s) =
             fun s ↦ -Set.IccExtend hT u.derivFun s := rfl
-        rw [ContinuousMap.neg_apply, ContinuousMap.neg_apply, h1,
+        rw [neg_apply, neg_apply, h1,
           intervalIntegral.integral_neg, u.eq_add_integral' hT t]
         ring
       periodic_val' := fun hT ↦ by simp [u.periodic_val' hT]
@@ -172,10 +178,10 @@ instance instSub : Sub (PeriodicC1 T) where
       eq_add_integral' := fun hT t ↦ by
         have h1 : (fun s ↦ Set.IccExtend hT (u.derivFun - v.derivFun) s) =
             fun s ↦ Set.IccExtend hT u.derivFun s - Set.IccExtend hT v.derivFun s := rfl
-        rw [ContinuousMap.sub_apply, ContinuousMap.sub_apply, h1,
+        rw [sub_apply, sub_apply, h1,
           intervalIntegral.integral_sub
-            (intervalIntegrable_iccExtend hT u.derivFun 0 t.1)
-            (intervalIntegrable_iccExtend hT v.derivFun 0 t.1),
+            (intervalIntegrable_iccExtend hT u.derivFun 0 t.val)
+            (intervalIntegrable_iccExtend hT v.derivFun 0 t.val),
           u.eq_add_integral' hT t, v.eq_add_integral' hT t]
         ring
       periodic_val' := fun hT ↦ by simp [u.periodic_val' hT, v.periodic_val' hT]
@@ -189,7 +195,7 @@ instance instSMul : SMul ℝ (PeriodicC1 T) where
       eq_add_integral' := fun hT t ↦ by
         have h1 : (fun s ↦ Set.IccExtend hT (c • u.derivFun) s) =
             fun s ↦ c * Set.IccExtend hT u.derivFun s := rfl
-        rw [ContinuousMap.smul_apply, ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul, h1,
+        rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, h1,
           intervalIntegral.integral_const_mul, u.eq_add_integral' hT t]
         ring
       periodic_val' := fun hT ↦ by simp [u.periodic_val' hT]
@@ -326,20 +332,20 @@ theorem continuous_derivFun_map : Continuous (fun u : PeriodicC1 T ↦ u.derivFu
 private lemma tendsto_integral_iccExtend {T : ℝ} (hT : 0 ≤ T)
     {w : ℕ → C(Set.Icc (0 : ℝ) T, ℝ)} {w₀ : C(Set.Icc (0 : ℝ) T, ℝ)}
     (hw : Tendsto w atTop (𝓝 w₀)) (t : Set.Icc (0 : ℝ) T) :
-    Tendsto (fun n ↦ ∫ s in (0 : ℝ)..t.1, Set.IccExtend hT (w n) s) atTop
-      (𝓝 (∫ s in (0 : ℝ)..t.1, Set.IccExtend hT w₀ s)) := by
+    Tendsto (fun n ↦ ∫ s in (0 : ℝ)..t.val, Set.IccExtend hT (w n) s) atTop
+      (𝓝 (∫ s in (0 : ℝ)..t.val, Set.IccExtend hT w₀ s)) := by
   rw [Metric.tendsto_nhds] at hw ⊢
   intro ε hε
   have hT1 : 0 < T + 1 := by linarith
   filter_upwards [hw (ε / (T + 1)) (div_pos hε hT1)] with n hn
   rw [Real.dist_eq, ← intervalIntegral.integral_sub
-    (intervalIntegrable_iccExtend hT (w n) 0 t.1)
-    (intervalIntegrable_iccExtend hT w₀ 0 t.1)]
+    (intervalIntegrable_iccExtend hT (w n) 0 t.val)
+    (intervalIntegrable_iccExtend hT w₀ 0 t.val)]
   calc
-    |∫ s in (0 : ℝ)..t.1, (Set.IccExtend hT (w n) s - Set.IccExtend hT w₀ s)|
-        ≤ dist (w n) w₀ * t.1 := norm_integral_iccExtend_sub_le hT (w n) w₀ t
+    |∫ s in (0 : ℝ)..t.val, (Set.IccExtend hT (w n) s - Set.IccExtend hT w₀ s)|
+        ≤ dist (w n) w₀ * t.val := norm_integral_iccExtend_sub_le hT (w n) w₀ t
     _ ≤ dist (w n) w₀ * (T + 1) :=
-        mul_le_mul_of_nonneg_left (by linarith [t.2.2]) dist_nonneg
+        mul_le_mul_of_nonneg_left (by linarith [t.property.2]) dist_nonneg
     _ < (ε / (T + 1)) * (T + 1) := mul_lt_mul_of_pos_right hn hT1
     _ = ε := div_mul_cancel₀ ε hT1.ne'
 
@@ -362,13 +368,13 @@ instance instCompleteSpace : CompleteSpace (PeriodicC1 T) := by
   obtain ⟨g, hg⟩ := cauchySeq_tendsto_of_complete h_cau_deriv
   have heq : ∀ (hT : 0 ≤ T) (t : Set.Icc (0 : ℝ) T),
       f t = f ⟨0, Set.left_mem_Icc.mpr hT⟩ +
-        ∫ s in (0 : ℝ)..t.1, Set.IccExtend hT g s := fun hT t ↦ by
+        ∫ s in (0 : ℝ)..t.val, Set.IccExtend hT g s := fun hT t ↦ by
     have hlhs := tendsto_eval_at hf t
     have hrhs := (tendsto_eval_at hf ⟨0, Set.left_mem_Icc.mpr hT⟩).add
       (tendsto_integral_iccExtend hT hg t)
     rw [show (fun n ↦ (u n).toFun t) =
       fun n ↦ (u n).toFun ⟨0, Set.left_mem_Icc.mpr hT⟩ +
-        ∫ s in (0 : ℝ)..t.1, Set.IccExtend hT (u n).derivFun s from
+        ∫ s in (0 : ℝ)..t.val, Set.IccExtend hT (u n).derivFun s from
       funext fun n ↦ (u n).eq_add_integral' hT t] at hlhs
     exact tendsto_nhds_unique hlhs hrhs
   refine ⟨⟨f, g, heq,
@@ -489,12 +495,12 @@ theorem ext_toFun (hT : 0 < T) {u v : PeriodicC1 T} (h : u.toFun = v.toFun) : u 
   ext t
   · exact congrArg (fun f ↦ f t) h
   · have huniq : UniqueDiffOn ℝ (Set.Icc (0 : ℝ) T) := uniqueDiffOn_Icc hT
-    have hu := (u.hasDerivWithinAt_val hT t.2).derivWithin (huniq t.1 t.2)
-    have hv := (v.hasDerivWithinAt_val hT t.2).derivWithin (huniq t.1 t.2)
+    have hu := (u.hasDerivWithinAt_val hT t.property).derivWithin (huniq t.val t.property)
+    have hv := (v.hasDerivWithinAt_val hT t.property).derivWithin (huniq t.val t.property)
     have hval : u.val hT.le = v.val hT.le := by simp only [val_def, h]
     rw [hval] at hu
-    have hEq : u.derivVal hT.le t.1 = v.derivVal hT.le t.1 := hu.symm.trans hv
-    simpa only [derivVal_of_mem_Icc _ hT.le t.2] using hEq
+    have hEq : u.derivVal hT.le t.val = v.derivVal hT.le t.val := hu.symm.trans hv
+    simpa only [derivVal_of_mem_Icc _ hT.le t.property] using hEq
 
 /-- Construct an element of `PeriodicC1 T` for `0 < T` from functions `v, v' : ℝ → ℝ` that are
 continuous on `[0, T]`, satisfy `HasDerivAt v (v' t) t` on `(0, T)`, and obey the periodic
@@ -504,23 +510,23 @@ def ofHasDerivWithinAt (hT : 0 < T) (v v' : ℝ → ℝ)
     (hv' : ContinuousOn v' (Set.Icc (0 : ℝ) T))
     (hderiv : ∀ t ∈ Set.Ioo (0 : ℝ) T, HasDerivAt v (v' t) t)
     (hper : v 0 = v T) (hper' : v' 0 = v' T) : PeriodicC1 T where
-  toFun := ⟨fun t ↦ v t.1, hv.comp_continuous continuous_subtype_val fun t ↦ t.2⟩
-  derivFun := ⟨fun t ↦ v' t.1, hv'.comp_continuous continuous_subtype_val fun t ↦ t.2⟩
+  toFun := ⟨fun t ↦ v t.val, hv.comp_continuous continuous_subtypeVal fun t ↦ t.property⟩
+  derivFun := ⟨fun t ↦ v' t.val, hv'.comp_continuous continuous_subtypeVal fun t ↦ t.property⟩
   eq_add_integral' := fun _ t ↦ by
-    change v t.1 = v 0 + ∫ s in (0 : ℝ)..t.1,
-      Set.IccExtend hT.le (fun x : Set.Icc (0 : ℝ) T ↦ v' x.1) s
-    have hsub : Set.Icc (0 : ℝ) t.1 ⊆ Set.Icc (0 : ℝ) T := Set.Icc_subset_Icc_right t.2.2
-    have hint_eq : ∫ s in (0 : ℝ)..t.1,
-        Set.IccExtend hT.le (fun x : Set.Icc (0 : ℝ) T ↦ v' x.1) s =
-        ∫ s in (0 : ℝ)..t.1, v' s := by
+    change v t.val = v 0 + ∫ s in (0 : ℝ)..t.val,
+      Set.IccExtend hT.le (fun x : Set.Icc (0 : ℝ) T ↦ v' x.val) s
+    have hsub : Set.Icc (0 : ℝ) t.val ⊆ Set.Icc (0 : ℝ) T := Set.Icc_subset_Icc_right t.property.2
+    have hint_eq : ∫ s in (0 : ℝ)..t.val,
+        Set.IccExtend hT.le (fun x : Set.Icc (0 : ℝ) T ↦ v' x.val) s =
+        ∫ s in (0 : ℝ)..t.val, v' s := by
       refine intervalIntegral.integral_congr fun s hs ↦ ?_
-      rw [Set.uIcc_of_le t.2.1] at hs
-      exact Set.IccExtend_of_mem hT.le (fun x : Set.Icc (0 : ℝ) T ↦ v' x.1) (hsub hs)
+      rw [Set.uIcc_of_le t.property.1] at hs
+      exact Set.IccExtend_of_mem hT.le (fun x : Set.Icc (0 : ℝ) T ↦ v' x.val) (hsub hs)
     rw [hint_eq]
-    have hftc : ∫ s in (0 : ℝ)..t.1, v' s = v t.1 - v 0 :=
-      intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le t.2.1 (hv.mono hsub)
-        (fun s hs ↦ hderiv s ⟨hs.1, lt_of_lt_of_le hs.2 t.2.2⟩)
-        ((hv'.mono hsub).intervalIntegrable_of_Icc t.2.1)
+    have hftc : ∫ s in (0 : ℝ)..t.val, v' s = v t.val - v 0 :=
+      intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le t.property.1 (hv.mono hsub)
+        (fun s hs ↦ hderiv s ⟨hs.1, lt_of_lt_of_le hs.2 t.property.2⟩)
+        ((hv'.mono hsub).intervalIntegrable_of_Icc t.property.1)
     linarith
   periodic_val' := fun _ ↦ hper
   periodic_deriv' := fun _ ↦ hper'
@@ -532,7 +538,7 @@ theorem ofHasDerivWithinAt_toFun (hT : 0 < T) (v v' : ℝ → ℝ)
     (hv' : ContinuousOn v' (Set.Icc (0 : ℝ) T))
     (hderiv : ∀ t ∈ Set.Ioo (0 : ℝ) T, HasDerivAt v (v' t) t)
     (hper : v 0 = v T) (hper' : v' 0 = v' T) (t : Set.Icc (0 : ℝ) T) :
-    (ofHasDerivWithinAt hT v v' hv hv' hderiv hper hper').toFun t = v t.1 := by rfl
+    (ofHasDerivWithinAt hT v v' hv hv' hderiv hper hper').toFun t = v t.val := by rfl
 
 /-- Derivative function of `PeriodicC1.ofHasDerivWithinAt`. -/
 @[simp]
@@ -541,7 +547,7 @@ theorem ofHasDerivWithinAt_derivFun (hT : 0 < T) (v v' : ℝ → ℝ)
     (hv' : ContinuousOn v' (Set.Icc (0 : ℝ) T))
     (hderiv : ∀ t ∈ Set.Ioo (0 : ℝ) T, HasDerivAt v (v' t) t)
     (hper : v 0 = v T) (hper' : v' 0 = v' T) (t : Set.Icc (0 : ℝ) T) :
-    (ofHasDerivWithinAt hT v v' hv hv' hderiv hper hper').derivFun t = v' t.1 := by rfl
+    (ofHasDerivWithinAt hT v v' hv hv' hderiv hper hper').derivFun t = v' t.val := by rfl
 
 /-- Construct an element of `PeriodicC1 T` for `0 ≤ T` by integrating a continuous mean-zero
 periodic derivative `w : C([0, T], ℝ)` starting from initial value `c`. -/
@@ -549,16 +555,16 @@ periodic derivative `w : C([0, T], ℝ)` starting from initial value `c`. -/
     (hw_per : w ⟨0, Set.left_mem_Icc.mpr hT⟩ = w ⟨T, Set.right_mem_Icc.mpr hT⟩)
     (hw_int : ∫ s in (0 : ℝ)..T, Set.IccExtend hT w s = 0) : PeriodicC1 T where
   toFun :=
-    ⟨fun t ↦ c + ∫ s in (0 : ℝ)..t.1, Set.IccExtend hT w s,
+    ⟨fun t ↦ c + ∫ s in (0 : ℝ)..t.val, Set.IccExtend hT w s,
       continuous_const.add
         ((intervalIntegral.continuous_primitive
           (fun a b ↦ (continuous_IccExtend_iff.mpr w.continuous).intervalIntegrable a b) 0).comp
-          continuous_subtype_val)⟩
+          continuous_subtypeVal)⟩
   derivFun := w
   eq_add_integral' := fun _ t ↦ by
-    change c + ∫ s in (0 : ℝ)..t.1, Set.IccExtend hT w s =
+    change c + ∫ s in (0 : ℝ)..t.val, Set.IccExtend hT w s =
       (c + ∫ s in (0 : ℝ)..(0 : ℝ), Set.IccExtend hT w s) +
-        ∫ s in (0 : ℝ)..t.1, Set.IccExtend hT w s
+        ∫ s in (0 : ℝ)..t.val, Set.IccExtend hT w s
     simp
   periodic_val' := fun _ ↦ by
     change c + ∫ s in (0 : ℝ)..(0 : ℝ), Set.IccExtend hT w s =
@@ -578,7 +584,7 @@ theorem ofIntegral_toFun_zero (hT : 0 ≤ T) (c : ℝ) (w : C(Set.Icc (0 : ℝ) 
     (hw_per : w ⟨0, Set.left_mem_Icc.mpr hT⟩ = w ⟨T, Set.right_mem_Icc.mpr hT⟩)
     (hw_int : ∫ s in (0 : ℝ)..T, Set.IccExtend hT w s = 0) (t : Set.Icc (0 : ℝ) T) :
     (ofIntegral hT c w hw_per hw_int).toFun t =
-      c + ∫ s in (0 : ℝ)..t.1, Set.IccExtend hT w s := by rfl
+      c + ∫ s in (0 : ℝ)..t.val, Set.IccExtend hT w s := by rfl
 
 /-- Derivative of `PeriodicC1.ofIntegral`. -/
 @[simp] theorem ofIntegral_derivFun (hT : 0 ≤ T) (c : ℝ) (w : C(Set.Icc (0 : ℝ) T, ℝ))
@@ -596,7 +602,7 @@ section ConstAndProjection
 @[expose] def const (T a : ℝ) : PeriodicC1 T where
   toFun := ContinuousMap.const (Set.Icc (0 : ℝ) T) a
   derivFun := 0
-  eq_add_integral' := fun hT t ↦ by simp [integral_iccExtend_zero hT t.1]
+  eq_add_integral' := fun hT t ↦ by simp [integral_iccExtend_zero hT t.val]
   periodic_val' := fun _ ↦ rfl
   periodic_deriv' := fun _ ↦ rfl
 
@@ -758,14 +764,15 @@ on `[0, T]`, then `closure S` is compact in `PeriodicC1 T`. -/
 theorem isCompact_closure_of_equicontinuous {T : ℝ} (hT : 0 ≤ T) {S : Set (PeriodicC1 T)}
     (h0 : ∃ M₀ : ℝ, ∀ u ∈ S, |u.toFun ⟨0, Set.left_mem_Icc.mpr hT⟩| ≤ M₀)
     (h1 : ∃ M₁ : ℝ, ∀ u ∈ S, ‖u.derivFun‖ ≤ M₁)
-    (heq : Equicontinuous (fun u : S ↦ (u.1.derivFun : Set.Icc (0 : ℝ) T → ℝ))) :
+    (heq : Equicontinuous (fun u : S ↦ (u.val.derivFun : Set.Icc (0 : ℝ) T → ℝ))) :
     IsCompact (closure S) := by
   obtain ⟨M₀, hM₀⟩ := h0
   obtain ⟨M₁, hM₁⟩ := h1
-  have hKderiv : IsCompact (closure (Set.range (fun u : S ↦ u.1.derivFun))) := by
+  have hKderiv : IsCompact (closure (Set.range (fun u : S ↦ u.val.derivFun))) := by
     refine ArzelaAscoli.isCompact_closure_range_of_equicontinuous heq fun t ↦ ?_
     refine ⟨Set.Icc (-M₁) M₁, isCompact_Icc, fun u ↦ ?_⟩
-    exact abs_le.mp ((Real.norm_eq_abs _ ▸ u.1.derivFun.norm_coe_le_norm t).trans (hM₁ u.1 u.2))
+    exact abs_le.mp ((Real.norm_eq_abs _ ▸ u.val.derivFun.norm_coe_le_norm t).trans
+      (hM₁ u.val u.property))
   refine isCompact_closure_of_seq_cluster fun u hu ↦ ?_
   obtain ⟨w, -, φ₁, hφ₁, hderiv_lim⟩ := hKderiv.tendsto_subseq
     (x := fun n ↦ (u n).derivFun)
@@ -797,25 +804,25 @@ theorem isCompact_closure_of_equicontinuous {T : ℝ} (hT : 0 ≤ T) {S : Set (P
         |(u (φ n)).toFun ⟨0, Set.left_mem_Icc.mpr hT⟩ - c| +
           dist (u (φ n)).derivFun w * (T + 1) := by
       refine (ContinuousMap.norm_le _ (by positivity)).mpr fun t ↦ ?_
-      rw [ContinuousMap.sub_apply, Real.norm_eq_abs,
+      rw [sub_apply, Real.norm_eq_abs,
         (u (φ n)).eq_add_integral' hT t, ofIntegral_toFun]
       have hsub := intervalIntegral.integral_sub
-        (intervalIntegrable_iccExtend hT (u (φ n)).derivFun 0 t.1)
-        (intervalIntegrable_iccExtend hT w 0 t.1)
+        (intervalIntegrable_iccExtend hT (u (φ n)).derivFun 0 t.val)
+        (intervalIntegrable_iccExtend hT w 0 t.val)
       have hint_le :
-          |∫ s in (0 : ℝ)..t.1,
+          |∫ s in (0 : ℝ)..t.val,
             (Set.IccExtend hT (u (φ n)).derivFun s - Set.IccExtend hT w s)| ≤
             dist (u (φ n)).derivFun w * (T + 1) :=
         (norm_integral_iccExtend_sub_le hT (u (φ n)).derivFun w t).trans
-          (mul_le_mul_of_nonneg_left (by linarith [t.2.2]) dist_nonneg)
+          (mul_le_mul_of_nonneg_left (by linarith [t.property.2]) dist_nonneg)
       have htri := abs_add_le ((u (φ n)).toFun ⟨0, Set.left_mem_Icc.mpr hT⟩ - c)
-        (∫ s in (0 : ℝ)..t.1,
+        (∫ s in (0 : ℝ)..t.val,
           (Set.IccExtend hT (u (φ n)).derivFun s - Set.IccExtend hT w s))
       have heq : ((u (φ n)).toFun ⟨0, Set.left_mem_Icc.mpr hT⟩ +
-          ∫ s in (0 : ℝ)..t.1, Set.IccExtend hT (u (φ n)).derivFun s) -
-          (c + ∫ s in (0 : ℝ)..t.1, Set.IccExtend hT w s) =
+          ∫ s in (0 : ℝ)..t.val, Set.IccExtend hT (u (φ n)).derivFun s) -
+          (c + ∫ s in (0 : ℝ)..t.val, Set.IccExtend hT w s) =
           ((u (φ n)).toFun ⟨0, Set.left_mem_Icc.mpr hT⟩ - c) +
-          ∫ s in (0 : ℝ)..t.1,
+          ∫ s in (0 : ℝ)..t.val,
             (Set.IccExtend hT (u (φ n)).derivFun s - Set.IccExtend hT w s) := by
         rw [hsub]; ring
       rw [heq]; linarith

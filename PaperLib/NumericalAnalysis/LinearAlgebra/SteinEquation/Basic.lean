@@ -16,7 +16,7 @@ This module develops algebraic and spectral foundations for rectangular Stein ma
    (`1 - Bᵀ ⊗ₖ A` and `Bᵀ ⊗ₖ A + d • (1 ⊗ₖ 1)`), `Matrix.vecLinearEquiv` conjugations, and
    `(B ⊗ₖ A + d • (1 ⊗ₖ 1)) *ᵥ X.vec = C.vec ↔ A * X * B + d • X = C` when `B.IsSymm`.
 2. **Positive definiteness and exact spectral conditioning of `B ⊗ₖ A + d • 1`**:
-   `Matrix.PosSemidef.kronecker_real`, `Matrix.PosSemidef.posDef_kronecker_add_smul_one`,
+   `Matrix.PosSemidef.posDef_kronecker_add_smul_one`,
    `Matrix.PosSemidef.posDef_kronecker_add_smul_one_kronecker_one`,
    `Matrix.PosSemidef.bijective_steinShiftMap`, `Matrix.PosSemidef.existsUnique_steinShift`,
    `Matrix.PosSemidef.steinShiftLinearEquiv`, exact extremal eigenvalues
@@ -33,7 +33,7 @@ This module develops algebraic and spectral foundations for rectangular Stein ma
   `Matrix.steinSubMap_transpose_self`, `Matrix.steinShiftMap`, `Matrix.vec_steinShiftMap`,
   `Matrix.conj_vecLinearEquiv_steinShiftMap`, `Matrix.vec_steinShiftMap_of_isSymm`,
   `Matrix.kronecker_add_smul_mulVec_vec_eq_iff`.
-* `Matrix.PosSemidef.kronecker_real`, `Matrix.PosSemidef.posDef_kronecker_add_smul_one`,
+* `Matrix.PosSemidef.posDef_kronecker_add_smul_one`,
   `Matrix.PosSemidef.posDef_kronecker_add_smul_one_kronecker_one`,
   `Matrix.PosSemidef.bijective_steinShiftMap`, `Matrix.PosSemidef.existsUnique_steinShift`,
   `Matrix.PosSemidef.steinShiftLinearEquiv`, `Matrix.PosSemidef.maxEigenvalue_kronecker`,
@@ -44,6 +44,11 @@ This module develops algebraic and spectral foundations for rectangular Stein ma
   `Matrix.PosSemidef.spectralCond_kronecker_add_smul_one`,
   `Matrix.PosSemidef.spectralCond_kronecker_add_smul_one_le`,
   `Matrix.PosSemidef.spectralCond_kronecker_add_smul_one_lt_iff`.
+
+## References
+
+* Sebastian Esche, Martin Stoll, *Low-rank computation of the posterior mean in Multi-Output
+  Gaussian Processes*, arXiv:2504.21527 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -88,14 +93,14 @@ theorem vec_steinSubMap [DecidableEq m] [DecidableEq n]
   rw [steinSubMap_apply, vec_sub, sub_mulVec, one_mulVec, kronecker_mulVec_vec,
     transpose_transpose]
 
-/-- Conjugating `Matrix.steinSubMap A B` by `Matrix.vecLinearEquiv R m n` yields
+/-- Conjugating `Matrix.steinSubMap A B` by `Matrix.vecLinearEquiv R` yields
 `(1 - Bᵀ ⊗ₖ A).mulVecLin`. -/
 theorem conj_vecLinearEquiv_steinSubMap [DecidableEq m] [DecidableEq n]
     (A : Matrix m m R) (B : Matrix n n R) :
-    (vecLinearEquiv R m n).conj (steinSubMap A B) = (1 - Bᵀ ⊗ₖ A).mulVecLin :=
+    (vecLinearEquiv R).conj (steinSubMap A B) = (1 - Bᵀ ⊗ₖ A).mulVecLin :=
   LinearMap.ext fun v ↦ by
-    rw [LinearEquiv.conj_apply_apply, coe_vecLinearEquiv, vec_steinSubMap, mulVecLin_apply,
-      ← coe_vecLinearEquiv, LinearEquiv.apply_symm_apply]
+    rw [LinearEquiv.conj_apply_apply, vecLinearEquiv_apply, vec_steinSubMap, mulVecLin_apply,
+      vec_vecLinearEquiv_symm]
 
 end SteinSubMap
 
@@ -137,15 +142,15 @@ theorem vec_steinShiftMap [DecidableEq m] [DecidableEq n]
   rw [steinShiftMap_apply, vec_add, vec_smul, add_mulVec, smul_mulVec, one_kronecker_one,
     one_mulVec, kronecker_mulVec_vec, transpose_transpose]
 
-/-- Conjugating `Matrix.steinShiftMap A B d` by `Matrix.vecLinearEquiv R m n` yields
+/-- Conjugating `Matrix.steinShiftMap A B d` by `Matrix.vecLinearEquiv R` yields
 `(Bᵀ ⊗ₖ A + d • (1 ⊗ₖ 1)).mulVecLin`. -/
 theorem conj_vecLinearEquiv_steinShiftMap [DecidableEq m] [DecidableEq n]
     (A : Matrix m m R) (B : Matrix n n R) (d : R) :
-    (vecLinearEquiv R m n).conj (steinShiftMap A B d) =
+    (vecLinearEquiv R).conj (steinShiftMap A B d) =
       (Bᵀ ⊗ₖ A + d • ((1 : Matrix n n R) ⊗ₖ (1 : Matrix m m R))).mulVecLin :=
   LinearMap.ext fun v ↦ by
-    rw [LinearEquiv.conj_apply_apply, coe_vecLinearEquiv, vec_steinShiftMap, mulVecLin_apply,
-      ← coe_vecLinearEquiv, LinearEquiv.apply_symm_apply]
+    rw [LinearEquiv.conj_apply_apply, vecLinearEquiv_apply, vec_steinShiftMap, mulVecLin_apply,
+      vec_vecLinearEquiv_symm]
 
 /-- When `B` is symmetric, vectorizing `steinShiftMap A B d X` yields
 `(B ⊗ₖ A + d • (1 ⊗ₖ 1)) *ᵥ X.vec`. -/
@@ -168,11 +173,6 @@ end SteinShiftMap
 /-! ### 2. Spectral conditioning and positive definiteness of `B ⊗ₖ A + d • 1` -/
 
 section ShiftedSteinPosDef
-
-/-- For real positive semidefinite `A` and `B`, `B ⊗ₖ A` is positive semidefinite. -/
-theorem PosSemidef.kronecker_real {m n : Type*} [Finite m] [Finite n]
-    {A : Matrix m m ℝ} {B : Matrix n n ℝ} (hA : A.PosSemidef) (hB : B.PosSemidef) :
-    (B ⊗ₖ A).PosSemidef := hB.kronecker hA
 
 /-- For real positive semidefinite `A` and `B` and `0 < d`, `B ⊗ₖ A + d • 1` is positive
 definite. -/

@@ -79,6 +79,9 @@ This module develops residue-number-system (RNS) and exact modular arithmetic in
   2013, doi:10.1017/cbo9781139856065.
 * A. Karatsuba and Yu. Ofman, *Multiplication of many-digital numbers by automatic computers*,
   Dokl. Akad. Nauk SSSR **145** (1962), 293–294.
+* Tomonori Kouya, *Ozaki Scheme II Is Fast on CPUs Too: Multiple-Precision Matrix Multiplication
+  on Intel AMX-INT8 and Arm SVE2-i8mm*, arXiv:2609.27831 (2026) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -467,7 +470,8 @@ theorem directCrtCorrected_eq_directCrtRemExact {L : ℕ} {m : Fin L → ℕ} (h
   have hraw : directCrtSum m u - αhat * (rnsProd m : ℤ) =
       directCrtRemExact m u - (αhat - directCrtQuotExact m u) * (rnsProd m : ℤ) := by
     linarith [directCrtQuotExact_mul_add_rem m u]
-  rw [directCrtCorrected, hraw]
+  dsimp only [directCrtCorrected]
+  rw [hraw]
   rcases hdiff with h | h | h <;> rw [h]
   · simp only [neg_one_mul, sub_neg_eq_add]; split_ifs <;> linarith
   · simp only [zero_mul, sub_zero]; split_ifs <;> linarith

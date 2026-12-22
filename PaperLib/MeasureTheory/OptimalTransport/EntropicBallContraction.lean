@@ -15,7 +15,8 @@ import PaperLib.MeasureTheory.Integral.StrongLogConcave.Covariance
 import PaperLib.MeasureTheory.OptimalTransport.EntropicSchrodinger
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Convex.Strong
+import Mathlib.Analysis.Convex.Strong.Basic
+import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
@@ -328,7 +329,7 @@ private lemma measurable_extClosed {K : Set E} [DecidablePred (· ∈ K)]
   rw [hpre]
   refine MeasurableSet.union ?_ ?_
   · have hmeas_sub : MeasurableSet (f ⁻¹' s) := f.continuous.measurable hs
-    exact (MeasurableEmbedding.subtype_coe hK.measurableSet).measurableSet_image.mpr hmeas_sub
+    exact (MeasurableEmbedding.subtypeVal hK.measurableSet).measurableSet_image.mpr hmeas_sub
   · split_ifs
     · exact hK.measurableSet.compl
     · exact MeasurableSet.empty
@@ -645,7 +646,7 @@ private lemma exists_schrodingerPotentials_of_ball_support
         _ = M_lip := by
             dsimp only [M_lip]; field_simp
     have hmvt := hK_conv.norm_image_sub_le_of_norm_fderiv_le
-      (fun y _ ↦ hBg.2.2.1.differentiable (by simp) y) hfderiv_bd y₂.2 y₁.2
+      (fun y _ ↦ hBg.2.2.1.differentiable (by simp) y) hfderiv_bd y₂.property y₁.property
     simpa only [Real.norm_eq_abs, Subtype.dist_eq, dist_eq_norm] using hmvt
   -- Normalized Sinkhorn operator `S : (K →ᵇ ℝ) → (K →ᵇ ℝ)`.
   let S : (K →ᵇ ℝ) → (K →ᵇ ℝ) := fun f ↦
@@ -656,7 +657,7 @@ private lemma exists_schrodingerPotentials_of_ball_support
             have h1 := hA_osc f x
             rw [abs_le] at h1 ⊢
             constructor <;> linarith [le_abs_self (A f 0), neg_abs_le (A f 0)])).2.2.1.continuous
-        (hB_cont.comp continuous_subtype_val).sub continuous_const⟩
+        (hB_cont.comp continuous_subtypeVal).sub continuous_const⟩
   -- 2-Lipschitz continuity of `S`.
   have hS_lip : ∀ f₁ f₂ : K →ᵇ ℝ, dist (S f₁) (S f₂) ≤ 2 * dist f₁ f₂ := by
     intro f₁ f₂
@@ -758,7 +759,7 @@ private lemma exists_schrodingerPotentials_of_ball_support
               gcongr
               have hyR : ‖(y : E)‖ ≤ R := by
                 rw [← dist_zero_right]
-                exact Metric.mem_closedBall.mp y.2
+                exact Metric.mem_closedBall.mp y.property
               simpa [y0, Subtype.dist_eq, dist_zero_right] using hyR
       exact abs_le.mp hle
     · intro y₁

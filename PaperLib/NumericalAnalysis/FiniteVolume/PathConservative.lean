@@ -8,6 +8,10 @@ module
 public import PaperLib.NumericalAnalysis.FiniteVolume.RiemannSolver
 public import PaperLib.NumericalAnalysis.TimeIntegration.RungeKutta
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+
 /-!
 # Path-Conservative Central-Upwind Schemes, Exact Nonconservative Quadrature, and Invariance
 
@@ -82,6 +86,9 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
 * M. J. Castro Díaz, A. Kurganov, and T. Morales de Luna, *Path-conservative central-upwind
   schemes for nonconservative hyperbolic systems*, ESAIM Math. Model. Numer. Anal. **53** (2019),
   no. 3, 959–985, `doi:10.1051/m2an/2018077`.
+* Alina Chertock, Alexander Kurganov, Michael Redle, Kailiang Wu, *A New Locally Divergence-Free
+  Path-Conservative Central-Upwind Scheme for Ideal and Shallow Water Magnetohydrodynamics*,
+  arXiv:2212.02682 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -890,7 +897,7 @@ theorem shuOsherStages_mem_submodule {S : Submodule ℝ V} {L : V → V}
     | succ m =>
       rw [shuOsherStages_succ]
       exact S.sum_mem fun k _ ↦
-        S.add_mem (S.smul_mem _ (ih k k.2)) (S.smul_mem _ (hL _ (ih k k.2)))
+        S.add_mem (S.smul_mem _ (ih k k.isLt)) (S.smul_mem _ (hL _ (ih k k.isLt)))
 
 /-- If an `ℝ`-submodule $S \le V$ is invariant under $L$, then $S$ is invariant under a step of
 the 3-stage, 3rd-order Shu–Osher Runge–Kutta method `shuOsherRK3Step L Δt`. -/

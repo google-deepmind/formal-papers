@@ -82,6 +82,11 @@ dependent filtrations with predictable stopping:
   `ProbabilityTheory.exists_nonnested_violates_sequential_chernoff`,
   `ProbabilityTheory.exists_nonpredictable_violates_oneStep_condExp_mgf`: non-vacuity and
   sharpness witnesses on `Fin 2 → Bool`.
+
+## References
+
+* Zheyang Xiong, Fangshuo Liao, Anastasios Kyrillidis, *Strong Lottery Ticket Hypothesis with
+  $\varepsilon$--perturbation*, arXiv:2210.16589 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -609,11 +614,11 @@ theorem condExp_indicator_sum_range_le_le_exp_bennettRate [IsFiniteMeasure P]
   calc
     Real.exp (-(-u * ((p - ε) * (n : ℝ)))) * (1 - p + p * Real.exp (-u)) ^ n
       = (Real.exp (u * (p - ε)) * (1 - p + p * Real.exp (-u))) ^ n := by
-        rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+        rw [mul_pow, ← exp_natCast_mul]; congr 2; ring
     _ ≤ Real.exp (-p * bennettRate (-ε / p)) ^ n :=
         pow_le_pow_left₀ hnn (exp_neg_log_mul_one_sub_add_mul_exp_le_bennettRate hp0 hεp) n
     _ = Real.exp (-(n : ℝ) * p * bennettRate (-ε / p)) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← exp_natCast_mul]; congr 1; ring
 
 /-- **Lower-tail quadratic conditional sequential Chernoff bound**: for `p ∈ (0, 1]`, `ε ≥ 0`,
 and `n : ℕ`,
@@ -645,11 +650,11 @@ theorem condExp_indicator_sum_range_le_le_exp [IsFiniteMeasure P]
   calc
     Real.exp (-(-u * ((p - ε) * (n : ℝ)))) * (1 - p + p * Real.exp (-u)) ^ n
       = (Real.exp (u * (p - ε)) * (1 - p + p * Real.exp (-u))) ^ n := by
-        rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+        rw [mul_pow, ← exp_natCast_mul]; congr 2; ring
     _ ≤ Real.exp (-(ε ^ 2 / (2 * p))) ^ n :=
         pow_le_pow_left₀ hnn (exp_mul_one_sub_add_mul_exp_neg_le hp0 hε) n
     _ = Real.exp (-(n : ℝ) * ε ^ 2 / (2 * p)) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← exp_natCast_mul]; congr 1; ring
 
 /-- **Strict lower-tail quadratic conditional sequential Chernoff bound**: for `p ∈ (0, 1]`,
 `ε ≥ 0`, and `n : ℕ`,
@@ -844,11 +849,11 @@ theorem condExp_indicator_sum_range_ge_le_exp_bennettRate [IsFiniteMeasure P]
   calc
     Real.exp (-(u * ((p + ε) * (n : ℝ)))) * (1 - p + p * Real.exp u) ^ n
       = (Real.exp (-u * (p + ε)) * (1 - p + p * Real.exp u)) ^ n := by
-        rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+        rw [mul_pow, ← exp_natCast_mul]; congr 2; ring
     _ ≤ Real.exp (-p * bennettRate (ε / p)) ^ n :=
         pow_le_pow_left₀ hnn (exp_neg_log_mul_one_sub_add_mul_exp_pos_le_bennettRate hp hε) n
     _ = Real.exp (-(n : ℝ) * p * bennettRate (ε / p)) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← exp_natCast_mul]; congr 1; ring
 
 /-- **Upper-tail rational Bernstein conditional sequential Chernoff bound**: for `p > 0`, `ε ≥ 0`,
 and `n : ℕ`,
@@ -868,7 +873,7 @@ theorem condExp_indicator_sum_range_ge_le_exp [IsFiniteMeasure P]
     hJ_meas hJ01 hp hε n hcond).trans (Filter.Eventually.of_forall fun _ ↦ ?_)
   have h1 := exp_neg_mul_bennettRate_div_le hp hε
   have h2 := pow_le_pow_left₀ (Real.exp_pos _).le h1 n
-  simpa only [← Real.exp_nat_mul, show (n : ℝ) * (-p * bennettRate (ε / p)) =
+  simpa only [← exp_natCast_mul, show (n : ℝ) * (-p * bennettRate (ε / p)) =
       -(n : ℝ) * p * bennettRate (ε / p) by ring,
     show (n : ℝ) * (-ε ^ 2 / (2 * p + 2 * ε / 3)) =
       -(n : ℝ) * ε ^ 2 / (2 * p + 2 * ε / 3) by ring] using h2

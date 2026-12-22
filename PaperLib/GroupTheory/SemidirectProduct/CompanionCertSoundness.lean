@@ -204,7 +204,7 @@ private lemma matNormInfL_toListList_ge {n : ℕ}
   have h1 := (haux (PaperLib.Matrix.toListList A) 0).2 _ hrow_mem
   have h2 : (A i j).natAbs ≤ polyNormInfL (List.ofFn (fun k : Fin n ↦ A i k)) := by
     rw [polyNormInfL_eq]
-    have hcoeff : (toPoly (List.ofFn (fun k : Fin n ↦ A i k))).coeff j.1 = A i j := by
+    have hcoeff : (toPoly (List.ofFn (fun k : Fin n ↦ A i k))).coeff j.val = A i j := by
       rw [toPoly_coeff, List.getD_eq_getElem?_getD,
         List.getElem?_eq_getElem (by simp), Option.getD_some, List.getElem_ofFn]
     rw [← hcoeff]
@@ -274,7 +274,7 @@ private lemma exp_one_le_three : Real.exp 1 ≤ 3 := by
   linarith
 
 private lemma exp_nat_le_three_pow (k : ℕ) : Real.exp (k : ℝ) ≤ (3 : ℝ) ^ k := by
-  rw [← mul_one (k : ℝ), Real.exp_nat_mul]
+  rw [← mul_one (k : ℝ), Real.exp_natCast_mul]
   exact pow_le_pow_left₀ (Real.exp_pos 1).le exp_one_le_three k
 
 private lemma isUnit_aeval_of_bezout {n : ℕ} (A : _root_.Matrix (Fin n) (Fin n) ℤ)
@@ -397,9 +397,9 @@ private lemma certValid_place_match
     let nonOmittedRoots := (List.finRange factors.length).flatMap fun i ↦
       ((realsF i).map ((↑) : ℝ → ℂ) ++ cxF i).tail
     nonOmittedRoots.length = places.length ∧
-      ∀ (j : Fin places.length) (hj : j.1 < nonOmittedRoots.length),
-        let pl := places.getD j.1 (cqOfInt 0, (1, 1), 2)
-        let z := nonOmittedRoots[j.1]'hj
+      ∀ (j : Fin places.length) (hj : j.val < nonOmittedRoots.length),
+        let pl := places.getD j.val (cqOfInt 0, (1, 1), 2)
+        let z := nonOmittedRoots[j.val]'hj
         cqValid pl.1 ∧ qValid pl.2.1 ∧ 0 < qVal pl.2.1 ∧ qVal pl.2.1 ≤ 1 ∧ 1 ≤ pl.2.2 ∧
           ‖z - cqVal pl.1‖ < qVal pl.2.1 ∧ ‖z‖ ≤ (pl.2.2 : ℝ) - 1 := by
   let places := nonOmittedCenters factors
@@ -460,20 +460,20 @@ private lemma certValid_place_match
         · rw [List.getElem_append_right (by omega)]
           simpa only [← hxeq] using h2
   intro j hj_rt
-  have hj_pl : j.1 < places.length := j.2
-  have hget_pl : places.getD j.1 (cqOfInt 0, (1, 1), 2) = places[j.1]'hj_pl := by
+  have hj_pl : j.val < places.length := j.isLt
+  have hget_pl : places.getD j.val (cqOfInt 0, (1, 1), 2) = places[j.val]'hj_pl := by
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj_pl]; rfl
   rw [hget_pl]
-  have hj_pl' : j.1 < ((List.finRange factors.length).flatMap g2).length := by
+  have hj_pl' : j.val < ((List.finRange factors.length).flatMap g2).length := by
     rwa [← hplaces_flat]
   obtain ⟨i, m, hm1, hm2, _, hz_eq, hpl_eq⟩ :=
     hflat_elem (List.finRange factors.length) factorNonOmittedRoots g2
-      (fun i _ ↦ hblock_len i) j.1 hj_rt hj_pl'
-  have hpl_eq' : places[j.1]'hj_pl = (g2 i)[m]'hm2 := by
+      (fun i _ ↦ hblock_len i) j.val hj_rt hj_pl'
+  have hpl_eq' : places[j.val]'hj_pl = (g2 i)[m]'hm2 := by
     simp only [hplaces_flat]
     exact hpl_eq
   rw [hz_eq, hpl_eq']
-  have hfc_v := hfac_valid factors[i] (List.getElem_mem i.2)
+  have hfc_v := hfac_valid factors[i] (List.getElem_mem i.isLt)
   obtain ⟨hlen_fc, hlast_fc, _, hδv, hδpos_q, hδle1_q, hre_v, hcx_v, _, _, _, _⟩ := hfc_v
   have hmonic_i : (toPoly factors[i].1.1).Monic :=
     (toPoly_monic_of_last (by omega) hlast_fc).1
@@ -587,7 +587,7 @@ private lemma certValid_root_bound
     (hlog_γ'_nonOmitted : ∀ j : Fin r,
       |Real.log ‖Polynomial.eval
           (((List.finRange factors.length).flatMap fun i ↦
-            ((realsF i).map ((↑) : ℝ → ℂ) ++ cxF i).tail)[j.1]'(by omega))
+            ((realsF i).map ((↑) : ℝ → ℂ) ++ cxF i).tail)[j.val]'(by omega))
           (γ'.map (Int.castRingHom ℂ))‖| ≤ (r * L_entry : ℝ)) :
     ∀ z : ℂ,
       Polynomial.eval z ((factors.map fun fc ↦ toPoly fc.1.1).prod.map (Int.castRingHom ℂ)) = 0 →
@@ -607,15 +607,15 @@ private lemma certValid_root_bound
   rcases List.mem_iff_getElem.mp hfc with ⟨idx, hidx, rfl⟩
   let i : Fin factors.length := ⟨idx, hidx⟩
   set pi := toPoly factors[i].1.1
-  have hpi_m : pi.Monic := (hfac_monic factors[i] (List.getElem_mem i.2)).1
+  have hpi_m : pi.Monic := (hfac_monic factors[i] (List.getElem_mem i.isLt)).1
   have hpi_deg_le : pi.natDegree ≤ n := by
     have h1 : (factors[i].1.1.length - 1) * factors[i].1.2 ≤
         (factors.map fun fc ↦ (fc.1.1.length - 1) * fc.1.2).sum :=
       List.single_le_sum (fun _ _ ↦ Nat.zero_le _) _
-        (List.mem_map.mpr ⟨factors[i], List.getElem_mem i.2, rfl⟩)
+        (List.mem_map.mpr ⟨factors[i], List.getElem_mem i.isLt, rfl⟩)
     have h2 : factors[i].1.1.length - 1 ≤ (factors[i].1.1.length - 1) * factors[i].1.2 :=
-      Nat.le_mul_of_pos_right _ (hfac_monic factors[i] (List.getElem_mem i.2)).2.2
-    rw [(hfac_monic factors[i] (List.getElem_mem i.2)).2.1]
+      Nat.le_mul_of_pos_right _ (hfac_monic factors[i] (List.getElem_mem i.isLt)).2.2
+    rw [(hfac_monic factors[i] (List.getElem_mem i.isLt)).2.1]
     omega
   have hnonOm_bound : ∀ w ∈ factorNonOmittedRoots i,
       Real.exp (-(r * L_entry : ℝ)) ≤ ‖Polynomial.eval w (γ'.map (Int.castRingHom ℂ))‖ ∧
@@ -651,7 +651,7 @@ private lemma certValid_root_bound
     intro hnil
     have hlen0 : L0.length = 0 := by simp [hnil]
     simp only [L0, List.length_append, List.length_map, hreF_len i, hcxF_len i] at hlen0
-    have := (hfac_valid factors[i] (List.getElem_mem i.2)).2.2.2.2.2.2.2.2.2.1
+    have := (hfac_valid factors[i] (List.getElem_mem i.isLt)).2.2.2.2.2.2.2.2.2.1
     omega
   cases hL0_eq : L0 with
   | nil => exact False.elim (hL0_ne hL0_eq)
@@ -994,7 +994,7 @@ theorem certValid_sound {n : ℕ} (g : GL (Fin n) ℤ) {cert : CompanionCert}
   set r := places.length
   set B := computeFinalBoxBound L cert
   have hv₀_len : v₀_list.length = n := by omega
-  let v₀ : Fin n → ℤ := fun i ↦ v₀_list.getD i.1 0
+  let v₀ : Fin n → ℤ := fun i ↦ v₀_list.getD i.val 0
   have hv₀_ofFn : List.ofFn v₀ = v₀_list := by
     refine List.ext_getElem (by simp [hv₀_len]) fun k hk₁ hk₂ ↦ ?_
     simp only [List.getElem_ofFn, v₀, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk₂,
@@ -1067,7 +1067,7 @@ theorem certValid_sound {n : ℕ} (g : GL (Fin n) ℤ) {cert : CompanionCert}
           ‖cx[k] - cqVal (factors[i].2.2.2.getD k (cqOfInt 0))‖ < qVal factors[i].2.1) ∧
         ((toPoly factors[i].1.1).map (Int.castRingHom ℂ)).roots =
           ↑(reals.map ((↑) : ℝ → ℂ) ++ cx ++ cx.map star) := fun i ↦
-    factorCert_roots (hfac_valid factors[i] (List.getElem_mem i.2))
+    factorCert_roots (hfac_valid factors[i] (List.getElem_mem i.isLt))
   choose realsF cxF hreF_len hcxF_len hreF_dist hcxF_dist hrootsF_eq using hex_roots
   -- Assemble the non-omitted exact roots aligned 1-to-1 with `places = nonOmittedCenters factors`
   let factorNonOmittedRoots : Fin factors.length → List ℂ := fun i ↦
@@ -1078,36 +1078,36 @@ theorem certValid_sound {n : ℕ} (g : GL (Fin n) ℤ) {cert : CompanionCert}
     realsF cxF hreF_len hcxF_len hreF_dist hcxF_dist hrootsF_eq
   have hroots_len : nonOmittedRoots.length = r := hroots_len_raw
   have hplace_match : ∀ j : Fin r,
-      let pl := places.getD j.1 (cqOfInt 0, (1, 1), 2)
-      let z := nonOmittedRoots[j.1]'(by omega)
+      let pl := places.getD j.val (cqOfInt 0, (1, 1), 2)
+      let z := nonOmittedRoots[j.val]'(by omega)
       cqValid pl.1 ∧ qValid pl.2.1 ∧ 0 < qVal pl.2.1 ∧ qVal pl.2.1 ≤ 1 ∧ 1 ≤ pl.2.2 ∧
         ‖z - cqVal pl.1‖ < qVal pl.2.1 ∧ ‖z‖ ≤ (pl.2.2 : ℝ) - 1 :=
     fun j ↦ hplace_match_aux j (by omega)
   -- Define the r × r real log matrix M_log
-  let uPoly : Fin r → Polynomial ℤ := fun i ↦ toPoly (units.getD i.1 ([], [], [])).1
-  let vPoly : Fin r → Polynomial ℤ := fun i ↦ toPoly (units.getD i.1 ([], [], [])).2.1
-  let qPoly : Fin r → Polynomial ℤ := fun i ↦ toPoly (units.getD i.1 ([], [], [])).2.2
+  let uPoly : Fin r → Polynomial ℤ := fun i ↦ toPoly (units.getD i.val ([], [], [])).1
+  let vPoly : Fin r → Polynomial ℤ := fun i ↦ toPoly (units.getD i.val ([], [], [])).2.1
+  let qPoly : Fin r → Polynomial ℤ := fun i ↦ toPoly (units.getD i.val ([], [], [])).2.2
   have huv_eq : ∀ i : Fin r, uPoly i * vPoly i = 1 + qPoly i * f := by
     intro i
-    have hi : i.1 < units.length := by omega
-    have hmem : units[i.1] ∈ units := List.getElem_mem hi
-    have hpe := (polyEqL_iff _ _).mp (hunits_eq units[i.1] hmem)
+    have hi : i.val < units.length := by omega
+    have hmem : units[i.val] ∈ units := List.getElem_mem hi
+    have hpe := (polyEqL_iff _ _).mp (hunits_eq units[i.val] hmem)
     rw [toPoly_polyMulL, toPoly_polyAddL, toPoly_polyMulL] at hpe
-    have hget : units.getD i.1 ([], [], []) = units[i.1] := by
+    have hget : units.getD i.val ([], [], []) = units[i.val] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
     have h1 : toPoly ([1] : PolyList) = 1 := by simp [toPoly_cons]
     simp only [uPoly, vPoly, qPoly, hget, f, f_L]
     simpa [h1] using hpe
   let M_log : _root_.Matrix (Fin r) (Fin r) ℝ := fun i j ↦
-    Real.log ‖Polynomial.eval (nonOmittedRoots[j.1]'(by omega))
+    Real.log ‖Polynomial.eval (nonOmittedRoots[j.val]'(by omega))
       ((uPoly i).map (Int.castRingHom ℂ))‖
   have hM_bounds : ∀ i j : Fin r,
       let defLE : LogEntryCert := (((1, 1), (1, 1)), ((0, 1), (0, 1)), 1)
-      let le := (logBounds.getD i.1 []).getD j.1 defLE
+      let le := (logBounds.getD i.val []).getD j.val defLE
       qValid le.2.1.1 ∧ qValid le.2.1.2 ∧ qVal le.2.1.1 ≤ M_log i j ∧ M_log i j ≤ qVal le.2.1.2 ∧
         |M_log i j| ≤ (L_entry : ℝ) := by
     intro i j
-    have hlv := hlog_valid i.1 (List.mem_range.mpr i.2) j.1 (List.mem_range.mpr j.2)
+    have hlv := hlog_valid i.val (List.mem_range.mpr i.isLt) j.val (List.mem_range.mpr j.isLt)
     obtain ⟨hc, hδv, hδpos, hδle1, hR, hdist, hzR⟩ := hplace_match j
     have hb := logEntry_bounds hlv hc hδv hδpos hδle1 hR hdist hzR
     exact ⟨hlv.2.2.2.1, hlv.2.2.2.2.1, hb.2.1, hb.2.2.1, hb.2.2.2⟩
@@ -1119,7 +1119,7 @@ theorem certValid_sound {n : ℕ} (g : GL (Fin n) ℤ) {cert : CompanionCert}
   intro v hv_unit
   -- Step 1: express Δ • v = aeval A γ *ᵥ v₀ with |(aeval A γ).det| = |Δ|^(n-1)
   let wVec : Fin n → ℤ := (PaperLib.Matrix.krylovMatrix A v₀).adjugate *ᵥ v
-  let γ : Polynomial ℤ := ∑ k : Fin n, Polynomial.C (wVec k) * Polynomial.X ^ k.1
+  let γ : Polynomial ℤ := ∑ k : Fin n, Polynomial.C (wVec k) * Polynomial.X ^ k.val
   have hγ_mul : Polynomial.aeval A γ *ᵥ v₀ = Δ • v := by
     rw [← PaperLib.Matrix.krylovMatrix_mulVec_eq_aeval A v₀ wVec]
     simp only [wVec, _root_.Matrix.mulVec_mulVec, _root_.Matrix.mul_adjugate,
@@ -1151,7 +1151,7 @@ theorem certValid_sound {n : ℕ} (g : GL (Fin n) ℤ) {cert : CompanionCert}
     rw [hγ_det_abs] at habs0
     exact (pow_ne_zero (n - 1) (by omega : Δ.natAbs ≠ 0)) habs0
   let rhs : Fin r → ℝ := fun j ↦
-    -Real.log ‖Polynomial.eval (nonOmittedRoots[j.1]'(by omega))
+    -Real.log ‖Polynomial.eval (nonOmittedRoots[j.val]'(by omega))
       (γ.map (Int.castRingHom ℂ))‖
   let cVec : Fin r → ℝ := (M_logᵀ)⁻¹ *ᵥ rhs
   have hcVec_eq : M_logᵀ *ᵥ cVec = rhs := by
@@ -1196,10 +1196,10 @@ theorem certValid_sound {n : ℕ} (g : GL (Fin n) ℤ) {cert : CompanionCert}
     rw [map_mul, _root_.Matrix.det_mul, Int.natAbs_mul, hU_det_abs, one_mul, hγ_det_abs]
   -- Evaluate log ‖γ'(z_j)‖ at every non-omitted root z_j
   have hlog_γ'_nonOmitted : ∀ j : Fin r,
-      |Real.log ‖Polynomial.eval (nonOmittedRoots[j.1]'(by omega))
+      |Real.log ‖Polynomial.eval (nonOmittedRoots[j.val]'(by omega))
         (γ'.map (Int.castRingHom ℂ))‖| ≤ (r * L_entry : ℝ) := by
     intro j
-    set z := nonOmittedRoots[j.1]'(by omega)
+    set z := nonOmittedRoots[j.val]'(by omega)
     have hz_f : Polynomial.eval z (f.map (Int.castRingHom ℂ)) = 0 := by
       have hz_mem : z ∈ nonOmittedRoots := List.getElem_mem _
       rcases List.mem_flatMap.mp hz_mem with ⟨i, _, hzi⟩
@@ -1207,13 +1207,13 @@ theorem certValid_sound {n : ℕ} (g : GL (Fin n) ℤ) {cert : CompanionCert}
         rw [hrootsF_eq i, Multiset.mem_coe]
         exact List.mem_append_left _ (List.mem_of_mem_tail hzi)
       have hz_pi : Polynomial.eval z ((toPoly factors[i].1.1).map (Int.castRingHom ℂ)) = 0 :=
-        (Polynomial.mem_roots ((hfac_monic factors[i] (List.getElem_mem i.2)).1.map _).ne_zero).mp
-          hzi_r
+        (Polynomial.mem_roots
+          ((hfac_monic factors[i] (List.getElem_mem i.isLt)).1.map _).ne_zero).mp hzi_r
       have hdvd : toPoly factors[i].1.1 ∣ f := by
         rw [hf_prod]
-        have he_i : 1 ≤ factors[i].1.2 := (hfac_monic factors[i] (List.getElem_mem i.2)).2.2
+        have he_i : 1 ≤ factors[i].1.2 := (hfac_monic factors[i] (List.getElem_mem i.isLt)).2.2
         exact dvd_trans (dvd_pow_self _ (by omega))
-          (List.dvd_prod (List.mem_map.mpr ⟨factors[i], List.getElem_mem i.2, rfl⟩))
+          (List.dvd_prod (List.mem_map.mpr ⟨factors[i], List.getElem_mem i.isLt, rfl⟩))
       rcases hdvd with ⟨q, hq⟩
       rw [hq, Polynomial.map_mul, Polynomial.eval_mul, hz_pi, zero_mul]
     have huv_z : ∀ i : Fin r,
@@ -1324,18 +1324,18 @@ theorem certValid_sound {n : ℕ} (g : GL (Fin n) ℤ) {cert : CompanionCert}
           (toPoly factors[i].1.1)) γ').det
     have hdvd : Di.natAbs ^ factors[i].1.2 ∣ M := by
       rw [hM_eq]
-      exact List.dvd_prod (List.mem_map.mpr ⟨factors[i], List.getElem_mem i.2, rfl⟩)
+      exact List.dvd_prod (List.mem_map.mpr ⟨factors[i], List.getElem_mem i.isLt, rfl⟩)
     have hDi_pos : 1 ≤ Di.natAbs := by
       by_contra h0
       have hDi0 : Di.natAbs = 0 := by omega
-      have he_pos : 1 ≤ factors[i].1.2 := (hfac_monic factors[i] (List.getElem_mem i.2)).2.2
+      have he_pos : 1 ≤ factors[i].1.2 := (hfac_monic factors[i] (List.getElem_mem i.isLt)).2.2
       have hpow0 : Di.natAbs ^ factors[i].1.2 = 0 := by rw [hDi0]; exact zero_pow (by omega)
       rw [hpow0] at hdvd
       have hM0 : M = 0 := zero_dvd_iff.mp hdvd
       omega
     have hDi_le : Di.natAbs ≤ M := by
       have h1 : Di.natAbs ≤ Di.natAbs ^ factors[i].1.2 :=
-        Nat.le_self_pow (by have := (hfac_monic factors[i] (List.getElem_mem i.2)).2.2; omega) _
+        Nat.le_self_pow (by have := (hfac_monic factors[i] (List.getElem_mem i.isLt)).2.2; omega) _
       exact h1.trans (Nat.le_of_dvd (by omega) hdvd)
     exact ⟨hDi_pos, hDi_le⟩
   have hdet_fRed_bounds :
@@ -1406,7 +1406,7 @@ theorem certValid_sound {n : ℕ} (g : GL (Fin n) ℤ) {cert : CompanionCert}
   have hv₀_bound : ∀ i : Fin n, (v₀ i).natAbs ≤ polyNormInfL v₀_list := by
     intro i
     rw [polyNormInfL_eq]
-    have hcoeff : (toPoly v₀_list).coeff i.1 = v₀ i := toPoly_coeff v₀_list i.1
+    have hcoeff : (toPoly v₀_list).coeff i.val = v₀ i := toPoly_coeff v₀_list i.val
     rw [← hcoeff]
     exact PaperLib.Polynomial.natAbs_coeff_le_polyNormInf _ _
   have hB_eq : B = n * nilpotentBoundL f_L fRed_L eMax M (lagrangeBoundL fRed_L b_L B_root) *

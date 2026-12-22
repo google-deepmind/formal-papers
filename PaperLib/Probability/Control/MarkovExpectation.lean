@@ -33,6 +33,11 @@ bias identity with left-neighborhood (`𝓝[<] 1`) vanishing-discount limits.
   `ProbabilityTheory.tendsto_policyPoisson_of_centeredBias`,
   `ProbabilityTheory.tendsto_marginal_of_centeredBias`: centered bias identity for `γ ≠ 1` and
   vanishing-discount Poisson and binary marginal limits along `𝓝[<] 1`.
+
+## References
+
+* Saad Kriouile, Mohamad Assaad, *Minimizing the Age of Incorrect Information for Real-time
+  Tracking of Markov Remote Sources*, arXiv:2102.03245 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

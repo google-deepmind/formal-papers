@@ -55,6 +55,11 @@ over any linearly ordered field `F` (`[Field F] [LinearOrder F] [IsStrictOrdered
   `Optimization.CanonicalLP.ineqLP_trichotomy`,
   `Optimization.CanonicalLP.ineqLP_dual_trichotomy`: inequality-form weak duality, complementary
   slackness, strong duality, and trichotomy.
+
+## References
+
+* Hartosh Singh Bal, *Perfecting the Line Graph*, arXiv:2507.23231 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

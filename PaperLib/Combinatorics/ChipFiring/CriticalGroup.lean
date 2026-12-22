@@ -24,7 +24,8 @@ Jacobian group) and `q`-reduced divisors of a finite simple graph `G : SimpleGra
 1. **Divisor degree and degree-zero subgroup**: `SimpleGraph.divisorDeg`,
    `SimpleGraph.degZeroDivisors`, degree conservation under chip-firing, and linear equivalence
    characterized via `LinearMap.range (G.lapMatrix ℤ).mulVecLin`.
-2. **Graph critical group and degree-zero quotient bridge**: `SimpleGraph.criticalGroup` as the
+2. **Graph critical group and degree-zero quotient bridge**:
+`PaperLib.Combinatorics.ChipFiring.criticalGroup` as the
    integer torsion submodule `(G.lapMatrix ℤ).intCriticalGroup`, invariance under negating the
    Laplacian sign convention, degree-zero vanishing of all torsion classes, and for connected `G`
    the surjective homomorphism `SimpleGraph.Connected.toCriticalGroup` identifying
@@ -43,7 +44,7 @@ Jacobian group) and `q`-reduced divisors of a finite simple graph `G : SimpleGra
 * `SimpleGraph.divisorDeg`, `SimpleGraph.degZeroDivisors`,
   `SimpleGraph.divisorEquiv_iff_sub_mem_range_lapMatrix`,
   `SimpleGraph.divisorEquiv_zero_iff_mem_range_lapMatrix`.
-* `SimpleGraph.criticalGroup`, `SimpleGraph.finite_criticalGroup`,
+* `PaperLib.Combinatorics.ChipFiring.criticalGroup`, `SimpleGraph.finite_criticalGroup`,
   `SimpleGraph.intCriticalGroup_neg_lapMatrix`,
   `SimpleGraph.divisorDeg_eq_zero_of_mkQ_mem_intCriticalGroup`,
   `SimpleGraph.Connected.mkQ_mem_intCriticalGroup_iff`,
@@ -60,6 +61,11 @@ Jacobian group) and `q`-reduced divisors of a finite simple graph `G : SimpleGra
 * `SimpleGraph.natCard_criticalGroup_top_fin_three`,
   `SimpleGraph.isQReduced_single_sub_single_top_fin_three`,
   `SimpleGraph.not_exists_isQReduced_bot_fin_two`.
+
+## References
+
+* Aren Martinian, Andrés R. Vindas-Meléndez, *On the critical group of hinge graphs*,
+  arXiv:2210.01793 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,7 +132,7 @@ theorem mem_degZeroDivisors_iff {V : Type*} [Fintype V] {D : V → ℤ} :
 
 @[simp, grind =]
 theorem divisorDeg_coe_degZeroDivisors {V : Type*} [Fintype V] (D : degZeroDivisors V) :
-    divisorDeg D.1 = 0 := D.2
+    divisorDeg D.val = 0 := D.property
 
 section DivisorEquivRange
 
@@ -187,12 +193,13 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- The critical group (or sandpile / Jacobian group) of a finite simple graph `G`, defined as
 the integer torsion subgroup `(G.lapMatrix ℤ).intCriticalGroup` of the Laplacian cokernel. -/
-abbrev criticalGroup (G : SimpleGraph V) [DecidableRel G.Adj] : Type _ :=
+abbrev _root_.PaperLib.Combinatorics.ChipFiring.criticalGroup (G : SimpleGraph V)
+  [DecidableRel G.Adj] : Type _ :=
   (G.lapMatrix ℤ).intCriticalGroup
 
 /-- The critical group of any finite simple graph is finite. -/
 theorem finite_criticalGroup (G : SimpleGraph V) [DecidableRel G.Adj] :
-    Finite G.criticalGroup :=
+    Finite (PaperLib.Combinatorics.ChipFiring.criticalGroup G) :=
   Matrix.finite_intCriticalGroup (G.lapMatrix ℤ)
 
 /-- The negated Laplacian `-(G.lapMatrix ℤ)` and `G.lapMatrix ℤ` have identical column spaces. -/
@@ -207,20 +214,20 @@ theorem range_neg_lapMatrix_eq (G : SimpleGraph V) [DecidableRel G.Adj] :
 `adjMatrix - degMatrix`) preserves the integer column space and induces an additive isomorphism
 on integer critical groups. -/
 noncomputable def intCriticalGroupNegLapEquiv (G : SimpleGraph V) [DecidableRel G.Adj] :
-    (-(G.lapMatrix ℤ)).intCriticalGroup ≃+ G.criticalGroup := by
+    (-(G.lapMatrix ℤ)).intCriticalGroup ≃+ (PaperLib.Combinatorics.ChipFiring.criticalGroup G) := by
   let e := Submodule.quotEquivOfEq _ _ G.range_neg_lapMatrix_eq
   refine
-    { toFun := fun x ↦ ⟨e x.1, by
-        obtain ⟨c, hc, hcx⟩ := (Matrix.mem_intCriticalGroup_iff _ _).mp x.2
+    { toFun := fun x ↦ ⟨e x.val, by
+        obtain ⟨c, hc, hcx⟩ := (Matrix.mem_intCriticalGroup_iff _ _).mp x.property
         exact (Matrix.mem_intCriticalGroup_iff _ _).mpr
           ⟨c, hc, by rw [← map_zsmul, hcx, map_zero]⟩⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        obtain ⟨c, hc, hcy⟩ := (Matrix.mem_intCriticalGroup_iff _ _).mp y.2
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        obtain ⟨c, hc, hcy⟩ := (Matrix.mem_intCriticalGroup_iff _ _).mp y.property
         exact (Matrix.mem_intCriticalGroup_iff _ _).mpr
           ⟨c, hc, by rw [← map_zsmul, hcy, map_zero]⟩⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      map_add' := fun x₁ x₂ ↦ Subtype.ext (map_add e x₁.1 x₂.1) }
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+      map_add' := fun x₁ x₂ ↦ Subtype.ext (map_add e x₁.val x₂.val) }
 
 /-- Every divisor whose cokernel class lies in `(G.lapMatrix ℤ).intCriticalGroup` has degree
 zero. -/
@@ -247,7 +254,7 @@ private lemma det_reducedLapMatrix_eq_spanningTreeCount (G : SimpleGraph V) [Dec
 
 private lemma lapMatrix_mulVec_extend_zero (G : SimpleGraph V) [DecidableRel G.Adj] (q : V)
     (w : {u : V // u ≠ q} → ℤ) (u : {u : V // u ≠ q}) :
-    (G.lapMatrix ℤ *ᵥ fun v ↦ if hv : v = q then 0 else w ⟨v, hv⟩) u.1 =
+    (G.lapMatrix ℤ *ᵥ fun v ↦ if hv : v = q then 0 else w ⟨v, hv⟩) u.val =
       (((G.lapMatrix ℤ).submatrix (Subtype.val : {v : V // v ≠ q} → V)
         (Subtype.val : {v : V // v ≠ q} → V)) *ᵥ w) u := by
   simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply]
@@ -255,7 +262,7 @@ private lemma lapMatrix_mulVec_extend_zero (G : SimpleGraph V) [DecidableRel G.A
   simp only [↓reduceDIte, mul_zero, zero_add]
   refine Finset.sum_bij (fun v hv ↦ ⟨v, Finset.ne_of_mem_erase hv⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun x _ ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩, rfl⟩) ?_
+    (fun x _ ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩, rfl⟩) ?_
   intro v hv; simp [Finset.ne_of_mem_erase hv]
 
 /-- On a connected graph `G`, the Laplacian cokernel class of `D : V → ℤ` is torsion iff
@@ -273,7 +280,7 @@ theorem Connected.mkQ_mem_intCriticalGroup_iff {G : SimpleGraph V} [DecidableRel
   rw [Matrix.mem_intCriticalGroup_iff]
   refine ⟨M.det, hMne, ?_⟩
   rw [← map_zsmul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, LinearMap.mem_range]
-  let w : {u : V // u ≠ q} → ℤ := M.adjugate *ᵥ fun u ↦ D u.1
+  let w : {u : V // u ≠ q} → ℤ := M.adjugate *ᵥ fun u ↦ D u.val
   refine ⟨fun v ↦ if hv : v = q then 0 else w ⟨v, hv⟩, ?_⟩
   rw [Matrix.mulVecLin_apply]
   refine eq_of_eq_off_of_divisorDeg_eq (q := q) (fun u hu ↦ ?_) ?_
@@ -286,17 +293,17 @@ theorem Connected.mkQ_mem_intCriticalGroup_iff {G : SimpleGraph V} [DecidableRel
 /-- Canonical additive homomorphism from `degZeroDivisors V` to `G.criticalGroup` for a
 connected finite simple graph `G`. -/
 def Connected.toCriticalGroup {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) :
-    degZeroDivisors V →+ G.criticalGroup where
-  toFun D := ⟨Submodule.mkQ (LinearMap.range (G.lapMatrix ℤ).mulVecLin) D.1,
-    (hG.mkQ_mem_intCriticalGroup_iff D.1).mpr D.2⟩
+    degZeroDivisors V →+ (PaperLib.Combinatorics.ChipFiring.criticalGroup G) where
+  toFun D := ⟨Submodule.mkQ (LinearMap.range (G.lapMatrix ℤ).mulVecLin) D.val,
+    (hG.mkQ_mem_intCriticalGroup_iff D.val).mpr D.property⟩
   map_zero' := Subtype.ext (map_zero _)
-  map_add' D₁ D₂ := Subtype.ext (map_add _ D₁.1 D₂.1)
+  map_add' D₁ D₂ := Subtype.ext (map_add _ D₁.val D₂.val)
 
 @[simp]
 theorem Connected.coe_toCriticalGroup_apply {G : SimpleGraph V} [DecidableRel G.Adj]
     (hG : G.Connected) (D : degZeroDivisors V) :
     (hG.toCriticalGroup D : (G.lapMatrix ℤ).intCokernel) =
-      Submodule.mkQ (LinearMap.range (G.lapMatrix ℤ).mulVecLin) D.1 := by rfl
+      Submodule.mkQ (LinearMap.range (G.lapMatrix ℤ).mulVecLin) D.val := by rfl
 
 /-- `Connected.toCriticalGroup` is surjective onto `G.criticalGroup`. -/
 theorem Connected.toCriticalGroup_surjective {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -308,7 +315,7 @@ theorem Connected.toCriticalGroup_surjective {G : SimpleGraph V} [DecidableRel G
 @[simp]
 theorem Connected.toCriticalGroup_eq_zero_iff {G : SimpleGraph V} [DecidableRel G.Adj]
     (hG : G.Connected) (D : degZeroDivisors V) :
-    hG.toCriticalGroup D = 0 ↔ G.DivisorEquiv D.1 0 := by
+    hG.toCriticalGroup D = 0 ↔ G.DivisorEquiv D.val 0 := by
   rw [Subtype.ext_iff, hG.coe_toCriticalGroup_apply, ZeroMemClass.coe_zero,
     Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
     G.divisorEquiv_zero_iff_mem_range_lapMatrix]
@@ -317,7 +324,7 @@ theorem Connected.toCriticalGroup_eq_zero_iff {G : SimpleGraph V} [DecidableRel 
 equivalent under chip-firing. -/
 theorem Connected.toCriticalGroup_eq_iff {G : SimpleGraph V} [DecidableRel G.Adj]
     (hG : G.Connected) (D₁ D₂ : degZeroDivisors V) :
-    hG.toCriticalGroup D₁ = hG.toCriticalGroup D₂ ↔ G.DivisorEquiv D₁.1 D₂.1 := by
+    hG.toCriticalGroup D₁ = hG.toCriticalGroup D₂ ↔ G.DivisorEquiv D₁.val D₂.val := by
   rw [← sub_eq_zero, ← map_sub, hG.toCriticalGroup_eq_zero_iff, AddSubgroup.coe_sub,
     G.divisorEquiv_zero_iff_mem_range_lapMatrix, G.divisorEquiv_iff_sub_mem_range_lapMatrix]
 
@@ -325,9 +332,9 @@ theorem Connected.toCriticalGroup_eq_iff {G : SimpleGraph V} [DecidableRel G.Adj
 equivalent to `0`. -/
 theorem Connected.dvd_iff_nsmul_divisorEquiv_zero {G : SimpleGraph V} [DecidableRel G.Adj]
     (hG : G.Connected) {n : ℕ} (D : degZeroDivisors V) :
-    addOrderOf (hG.toCriticalGroup D) ∣ n ↔ G.DivisorEquiv ((n : ℤ) • D.1) 0 := by
+    addOrderOf (hG.toCriticalGroup D) ∣ n ↔ G.DivisorEquiv ((n : ℤ) • D.val) 0 := by
   rw [addOrderOf_dvd_iff_nsmul_eq_zero, ← map_nsmul, hG.toCriticalGroup_eq_zero_iff]
-  change G.DivisorEquiv (n • D.1) 0 ↔ G.DivisorEquiv ((n : ℤ) • D.1) 0
+  change G.DivisorEquiv (n • D.val) 0 ↔ G.DivisorEquiv ((n : ℤ) • D.val) 0
   rw [natCast_zsmul]
 
 end CriticalGroupBridge
@@ -342,7 +349,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 the order of `G.criticalGroup` equals the number of spanning trees `G.spanningTreeCount`. -/
 theorem Connected.natCard_criticalGroup_eq_spanningTreeCount {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.Connected) :
-    Nat.card G.criticalGroup = G.spanningTreeCount := by
+    Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G) = G.spanningTreeCount := by
   let q : V := hG.nonempty.some
   let val : {u : V // u ≠ q} → V := Subtype.val
   have hMdet : ((G.lapMatrix ℤ).submatrix val val).det =
@@ -620,11 +627,12 @@ theorem Connected.existsUnique_isQReduced_divisorEquiv {G : SimpleGraph V} [Deci
 /-- Every class in `G.criticalGroup` on a connected graph is represented by a unique
 `q`-reduced degree-zero divisor. -/
 theorem Connected.existsUnique_isQReduced_of_criticalGroup {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.Connected) (q : V) (x : G.criticalGroup) :
-    ∃! D : degZeroDivisors V, G.IsQReduced q D.1 ∧ hG.toCriticalGroup D = x := by
+    [DecidableRel
+      G.Adj] (hG : G.Connected) (q : V) (x : (PaperLib.Combinatorics.ChipFiring.criticalGroup G)) :
+    ∃! D : degZeroDivisors V, G.IsQReduced q D.val ∧ hG.toCriticalGroup D = x := by
   obtain ⟨D₀, rfl⟩ := hG.toCriticalGroup_surjective x
-  obtain ⟨D', hred, heq⟩ := hG.exists_isQReduced_divisorEquiv q D₀.1
-  have hdeg : divisorDeg D' = 0 := heq.divisorDeg_eq.symm.trans D₀.2
+  obtain ⟨D', hred, heq⟩ := hG.exists_isQReduced_divisorEquiv q D₀.val
+  have hdeg : divisorDeg D' = 0 := heq.divisorDeg_eq.symm.trans D₀.property
   refine ⟨⟨D', hdeg⟩, ⟨hred, (hG.toCriticalGroup_eq_iff ⟨D', hdeg⟩ D₀).mpr heq.symm⟩, ?_⟩
   rintro D'' ⟨hred'', hcls⟩
   apply Subtype.ext
@@ -640,7 +648,7 @@ section Witnesses
 
 /-- The critical group of the triangle `K₃ = (⊤ : SimpleGraph (Fin 3))` has order `3`. -/
 theorem natCard_criticalGroup_top_fin_three :
-    Nat.card (⊤ : SimpleGraph (Fin 3)).criticalGroup = 3 := by
+    Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup (⊤ : SimpleGraph (Fin 3))) = 3 := by
   have hconn : (⊤ : SimpleGraph (Fin 3)).Connected := connected_top
   rw [hconn.natCard_criticalGroup_eq_spanningTreeCount, spanningTreeCount_top_fin_three]
 

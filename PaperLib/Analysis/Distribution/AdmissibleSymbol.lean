@@ -85,7 +85,8 @@ theorem toPsi_eq_zero_iff_dsupport_subset_zero {v : 𝓢'(E, ℂ)} :
   constructor
   · intro hv
     rw [← disjoint_compl_left_iff_subset,
-      ← isVanishingOn_iff_disjoint_dsupport v isClosed_singleton.isOpen_compl]
+      ← Distribution.TemperedDistribution.isVanishingOn_iff_disjoint_dsupport v
+        isClosed_singleton.isOpen_compl]
     intro φ hφ
     have hmem : φ ∈ SchwartzMap.psiSubmodule E := SchwartzMap.psiSubmodule_def (E := E) ▸
       SchwartzMap.mem_flatSubmodule_of_disjoint_tsupport (subset_compl_iff_disjoint_right.mp hφ)
@@ -93,8 +94,8 @@ theorem toPsi_eq_zero_iff_dsupport_subset_zero {v : 𝓢'(E, ℂ)} :
   · intro hsupp
     ext ψ
     rw [toPsi_apply, zero_apply]
-    exact mem_flatAnnihilator_iff.mp (mem_flatAnnihilator_of_support_subset hsupp) ψ.1
-      (SchwartzMap.psiSubmodule_def (E := E) ▸ ψ.2)
+    exact mem_flatAnnihilator_iff.mp (mem_flatAnnihilator_of_support_subset hsupp) ψ.val
+      (SchwartzMap.psiSubmodule_def (E := E) ▸ ψ.property)
 
 /-- **Uniqueness of zero-avoiding tempered representatives on `Ψ(E)`**: if `v₁, v₂ : 𝓢'(E, ℂ)` both
 avoid `0` in their distributional support and agree on `Ψ(E)`, then `v₁ = v₂`. -/
@@ -112,7 +113,7 @@ theorem eq_of_toPsi_eq_of_zero_notMem_dsupport {v₁ v₂ : 𝓢'(E, ℂ)} (heq 
         sub_self], hU₁_open.inter hU₂_open, ⟨h0_U₁, h0_U₂⟩⟩
   have hempty : Distribution.dsupport (v₁ - v₂) = ∅ :=
     eq_empty_iff_forall_notMem.mpr fun x hx ↦ h0_notMem (mem_singleton_iff.mp (hsupp hx) ▸ hx)
-  exact sub_eq_zero.mp ((dsupport_eq_empty_iff (v₁ - v₂)).mp hempty)
+  exact sub_eq_zero.mp (Distribution.TemperedDistribution.dsupport_eq_empty_iff.mp hempty)
 
 section Borel
 
@@ -1074,11 +1075,12 @@ def admissibleMulCLM {P : E → ℂ} (hP : IsAdmissibleSymbol P) :
   toFun ψ :=
     ⟨{ toFun := fun ξ ↦ P ξ * (ψ : 𝓢(E, ℂ)) ξ
        smooth' := contDiff_of_differentiable_iteratedFDeriv fun m _ ↦
-         (admissibleMul_smooth_and_flat hP ψ.2 m).1
+         (admissibleMul_smooth_and_flat hP ψ.property m).1
        decay' := fun k n ↦ by
          obtain ⟨idx, C, _, hC⟩ := admissibleMul_uniform_bound hP k n
-         exact ⟨C * (Finset.Iic idx).sup (schwartzSeminormFamily ℂ E ℂ) ψ.1, hC ψ.1 ψ.2⟩ },
-      mem_psiSubmodule_iff.mpr fun n ↦ (admissibleMul_smooth_and_flat hP ψ.2 n).2⟩
+         exact ⟨C * (Finset.Iic idx).sup (schwartzSeminormFamily ℂ E ℂ) ψ.val,
+           hC ψ.val ψ.property⟩ },
+      mem_psiSubmodule_iff.mpr fun n ↦ (admissibleMul_smooth_and_flat hP ψ.property n).2⟩
   map_add' ψ₁ ψ₂ := by ext ξ; exact mul_add (P ξ) _ _
   map_smul' c ψ := by ext ξ; exact mul_left_comm (P ξ) c _
   cont := by
@@ -1087,10 +1089,11 @@ def admissibleMulCLM {P : E → ℂ} (hP : IsAdmissibleSymbol P) :
       { toFun := fun ψ ↦
           { toFun := fun ξ ↦ P ξ * (ψ : 𝓢(E, ℂ)) ξ
             smooth' := contDiff_of_differentiable_iteratedFDeriv fun m _ ↦
-              (admissibleMul_smooth_and_flat hP ψ.2 m).1
+              (admissibleMul_smooth_and_flat hP ψ.property m).1
             decay' := fun k n ↦ by
               obtain ⟨idx, C, _, hC⟩ := admissibleMul_uniform_bound hP k n
-              exact ⟨C * (Finset.Iic idx).sup (schwartzSeminormFamily ℂ E ℂ) ψ.1, hC ψ.1 ψ.2⟩ }
+              exact ⟨C * (Finset.Iic idx).sup (schwartzSeminormFamily ℂ E ℂ) ψ.val,
+                hC ψ.val ψ.property⟩ }
         map_add' := fun _ _ ↦ by ext ξ; exact mul_add (P ξ) _ _
         map_smul' := fun c _ ↦ by ext ξ; exact mul_left_comm (P ξ) c _ }
     refine WithSeminorms.continuous_of_isBounded
@@ -1100,7 +1103,7 @@ def admissibleMulCLM {P : E → ℂ} (hP : IsAdmissibleSymbol P) :
     obtain ⟨idx, C, hC0, hC⟩ := admissibleMul_uniform_bound hP k n
     refine ⟨Finset.Iic idx, (⟨C, hC0⟩ : ℝ≥0), fun ψ ↦ ?_⟩
     simp only [Seminorm.comp_apply, schwartzSeminormFamily_apply, ← SeminormFamily.finset_sup_comp]
-    exact seminorm_le_bound ℂ k n (L ψ) (mul_nonneg hC0 (apply_nonneg _ _)) (hC ψ.1 ψ.2)
+    exact seminorm_le_bound ℂ k n (L ψ) (mul_nonneg hC0 (apply_nonneg _ _)) (hC ψ.val ψ.property)
 
 /-- Evaluation formula for `SchwartzMap.admissibleMulCLM`. -/
 theorem admissibleMulCLM_def {P : E → ℂ} (hP : IsAdmissibleSymbol P) (ψ : psiSubmodule E)
@@ -1310,7 +1313,7 @@ theorem admissibleOpLizorkin_eq_logLaplacianLizorkin_of_eqOn {P : E → ℂ}
     rw [SchwartzMap.admissibleMulCLM_apply_coe, SchwartzMap.logNormSqMulCLM_apply_coe,
       SchwartzMap.logNormSqMulFun_def]
     by_cases hξ : ξ = 0
-    · subst hξ; simp [SchwartzMap.apply_zero_of_mem_psiSubmodule ψ.2]
+    · subst hξ; simp [SchwartzMap.apply_zero_of_mem_psiSubmodule ψ.property]
     · rw [hEq hξ]
   have hop : SchwartzMap.admissibleOpNegLizorkinCLM hP = SchwartzMap.logLaplacianLizorkinCLM E := by
     ext φ x

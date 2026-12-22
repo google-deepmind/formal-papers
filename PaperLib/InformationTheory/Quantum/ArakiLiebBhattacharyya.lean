@@ -58,6 +58,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   University Press, Cambridge, 2000, ISBN 9780521635035.
 * J. Watrous, *The Theory of Quantum Information*, Cambridge University Press, Cambridge, 2018,
   doi:10.1017/9781316848142, ISBN 9781107180567.
+* Yuanchen Zhao, Dong E. Liu, *Extracting Error Thresholds through the Framework of Approximate
+  Quantum Error Correction Condition*, arXiv:2312.16991 (2023) (source licensed under CC0 1.0).
 
 ## Tags
 

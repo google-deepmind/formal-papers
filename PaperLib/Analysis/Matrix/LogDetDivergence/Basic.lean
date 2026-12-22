@@ -8,6 +8,8 @@ import PaperLib.Analysis.Matrix.CongruenceDiag
 import PaperLib.Analysis.Matrix.LogDet
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # The Bregman Log-Determinant Matrix Divergence (Stein's Loss)
@@ -34,9 +36,7 @@ log-determinant matrix divergence (Stein's loss) `PaperLib.Matrix.logDetDiv`:
   `PaperLib.Matrix.logDetScalar_pos_of_ne_one`, `PaperLib.Matrix.logDetDiv`,
   `PaperLib.Matrix.logDetDiv_def`, `PaperLib.Matrix.logDetDiv_real`.
 - **Realness, Bregman generator & algebraic symmetries (`LogDetDivAlgebra`)**:
-  `PaperLib.Matrix.PosDef.re_det_eq_prod_eigenvalues`,
-  `PaperLib.Matrix.PosDef.det_eq_ofReal_re`, `PaperLib.Matrix.PosDef.re_det_pos`,
-  `PaperLib.Matrix.PosDef.trace_mul_inv_eq_ofReal_re`,
+  `PaperLib.Matrix.PosDef.re_det_pos`, `PaperLib.Matrix.PosDef.trace_mul_inv_eq_ofReal_re`,
   `PaperLib.Matrix.PosDef.det_mul_inv_eq_ofReal_re`,
   `PaperLib.Matrix.PosDef.re_det_mul_inv_eq_div`, `PaperLib.Matrix.PosDef.re_det_mul_inv_pos`,
   `PaperLib.Matrix.PosDef.logDetDiv_eq_sub_log_det`,
@@ -67,6 +67,8 @@ log-determinant matrix divergence (Stein's loss) `PaperLib.Matrix.logDetDiv`:
   DOI: 10.1017/cbo9781139020411.
 - A. Ruhe, *Perturbation bounds for means of eigenvalues and invariant subspaces*,
   BIT Numerical Mathematics 10 (1970), 343–354. DOI: 10.1007/bf01934203.
+* Andreas A. Bock, Martin S. Andersen, *A New Matrix Truncation Method for Improving Approximate
+  Factorisation Preconditioners*, arXiv:2312.06417 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,23 +131,9 @@ section LogDetDivAlgebra
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- The real part of the determinant of a positive-definite matrix equals the product of its real
-eigenvalues. -/
-theorem PosDef.re_det_eq_prod_eigenvalues {X : _root_.Matrix n n 𝕜} (hX : X.PosDef) :
-    RCLike.re X.det = ∏ i, hX.isHermitian.eigenvalues i := by
-  have hcast : X.det = ((∏ i, hX.isHermitian.eigenvalues i : ℝ) : 𝕜) := by
-    rw [hX.isHermitian.det_eq_prod_eigenvalues, RCLike.ofReal_prod]
-  rw [hcast, RCLike.ofReal_re]
-
-/-- The determinant of a positive-definite matrix over `𝕜` is real. -/
-theorem PosDef.det_eq_ofReal_re {X : _root_.Matrix n n 𝕜} (hX : X.PosDef) :
-    X.det = ((RCLike.re X.det : ℝ) : 𝕜) := by
-  rw [PosDef.re_det_eq_prod_eigenvalues hX, hX.isHermitian.det_eq_prod_eigenvalues,
-    RCLike.ofReal_prod]
-
 /-- The real part of the determinant of a positive-definite matrix is strictly positive. -/
 theorem PosDef.re_det_pos {X : _root_.Matrix n n 𝕜} (hX : X.PosDef) : 0 < RCLike.re X.det := by
-  rw [PosDef.re_det_eq_prod_eigenvalues hX]
+  rw [hX.isHermitian.re_det_eq_prod_eigenvalues]
   exact Finset.prod_pos fun i _ ↦ hX.eigenvalues_pos i
 
 /-- For positive-definite `X, Y`, the trace `(X * Y⁻¹).trace` is real. -/
@@ -163,11 +151,11 @@ theorem PosDef.re_det_mul_inv_eq_div {X Y : _root_.Matrix n n 𝕜}
   have hdetYinv : Y⁻¹.det = ((RCLike.re Y.det)⁻¹ : 𝕜) := by
     apply mul_right_cancel₀ hdetY_unit.ne_zero
     rw [Y.det_nonsing_inv_mul_det hdetY_unit]
-    nth_rw 2 [PosDef.det_eq_ofReal_re hY]
+    nth_rw 2 [← hY.isHermitian.ofReal_re_det]
     rw [← RCLike.ofReal_inv, ← RCLike.ofReal_mul, inv_mul_cancel₀ hYne, RCLike.ofReal_one]
   have hprod : (X * Y⁻¹).det = ((RCLike.re X.det / RCLike.re Y.det : ℝ) : 𝕜) := by
     rw [det_mul, hdetYinv]
-    nth_rw 1 [PosDef.det_eq_ofReal_re hX]
+    nth_rw 1 [← hX.isHermitian.ofReal_re_det]
     rw [div_eq_mul_inv, RCLike.ofReal_mul, RCLike.ofReal_inv]
   rw [hprod, RCLike.ofReal_re]
 
@@ -176,8 +164,8 @@ theorem PosDef.det_mul_inv_eq_ofReal_re {X Y : _root_.Matrix n n 𝕜}
     (hX : X.PosDef) (hY : Y.PosDef) :
     (X * Y⁻¹).det = ((RCLike.re (X * Y⁻¹).det : ℝ) : 𝕜) := by
   have hprod : (X * Y⁻¹).det = ((RCLike.re X.det * RCLike.re Y⁻¹.det : ℝ) : 𝕜) := by
-    rw [det_mul, RCLike.ofReal_mul]
-    rw [← PosDef.det_eq_ofReal_re hX, ← PosDef.det_eq_ofReal_re hY.inv]
+    rw [det_mul, RCLike.ofReal_mul, hX.isHermitian.ofReal_re_det,
+      hY.inv.isHermitian.ofReal_re_det]
   rw [hprod, RCLike.ofReal_re]
 
 /-- For positive-definite `X, Y`, `Re (X * Y⁻¹).det` is strictly positive. -/
@@ -331,27 +319,13 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 eigenvalues of `X`. -/
 theorem PosDef.logDetDiv_one_right {X : _root_.Matrix n n 𝕜} (hX : X.PosDef) :
     logDetDiv X 1 = ∑ i, logDetScalar (hX.isHermitian.eigenvalues i) := by
-  have htr : RCLike.re X.trace = ∑ i, hX.isHermitian.eigenvalues i := by
-    have hcast : X.trace = ((∑ i, hX.isHermitian.eigenvalues i : ℝ) : 𝕜) := by
-      rw [hX.isHermitian.trace_eq_sum_eigenvalues, RCLike.ofReal_sum]
-    rw [hcast, RCLike.ofReal_re]
   have hlog : Real.log (RCLike.re X.det) = ∑ i, Real.log (hX.isHermitian.eigenvalues i) := by
-    rw [PosDef.re_det_eq_prod_eigenvalues hX,
+    rw [hX.isHermitian.re_det_eq_prod_eigenvalues,
       Real.log_prod fun i _ ↦ (hX.eigenvalues_pos i).ne']
-  rw [logDetDiv_def, inv_one, _root_.Matrix.mul_one, htr, hlog]
+  rw [logDetDiv_def, inv_one, _root_.Matrix.mul_one, hX.isHermitian.re_trace_eq_sum_eigenvalues,
+    hlog]
   simp only [logDetScalar_def, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
     nsmul_eq_mul, mul_one]
-
-private lemma eq_one_of_eigenvalues_eq_one_rclike {M : _root_.Matrix n n 𝕜} (hM : M.IsHermitian)
-    (heig : ∀ i, hM.eigenvalues i = 1) : M = 1 := by
-  conv_lhs => rw [hM.spectral_theorem]
-  have hdiag : diagonal (RCLike.ofReal ∘ hM.eigenvalues) = (1 : _root_.Matrix n n 𝕜) := by
-    ext i j
-    by_cases hij : i = j
-    · subst hij; simp [heig i]
-    · simp [hij]
-  rw [Unitary.conjStarAlgAut_apply, hdiag, _root_.Matrix.mul_one]
-  exact Unitary.coe_mul_star_self hM.eigenvectorUnitary
 
 private lemma exists_congruence_one_right {X Y : _root_.Matrix n n 𝕜}
     (hX : X.PosDef) (hY : Y.PosDef) :
@@ -397,8 +371,9 @@ theorem PosDef.logDetDiv_eq_zero_iff {X Y : _root_.Matrix n n 𝕜}
   obtain ⟨M, hM, heq, heq_iff⟩ := exists_congruence_one_right hX hY
   rw [heq, PosDef.logDetDiv_one_right hM,
     Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ logDetScalar_nonneg (hM.eigenvalues_pos i)] at h0
-  exact heq_iff.mp (eq_one_of_eigenvalues_eq_one_rclike hM.isHermitian fun i ↦
-    (logDetScalar_eq_zero_iff (hM.eigenvalues_pos i)).mp (h0 i (Finset.mem_univ i)))
+  refine heq_iff.mp ?_
+  simpa using hM.isHermitian.eq_smul_one_of_eigenvalues_eq (c := 1) fun i ↦
+    (logDetScalar_eq_zero_iff (hM.eigenvalues_pos i)).mp (h0 i (Finset.mem_univ i))
 
 /-- **Strict positivity of `logDetDiv`** for distinct positive-definite matrices `X ≠ Y`. -/
 theorem PosDef.logDetDiv_pos_of_ne {X Y : _root_.Matrix n n 𝕜} (hX : X.PosDef) (hY : Y.PosDef)
@@ -542,21 +517,16 @@ theorem PosDef.sum_logDetScalar_eigenvalues₀_div_le_logDetDiv {X Y : _root_.Ma
     ∑ i : Fin (Fintype.card n),
         logDetScalar (hX.isHermitian.eigenvalues₀ i / hY.isHermitian.eigenvalues₀ i) ≤
       logDetDiv X Y := by
-  let e : Fin (Fintype.card n) ≃ n := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
-  have hXpos : ∀ i, 0 < hX.isHermitian.eigenvalues₀ i := fun i ↦ by
-    rw [← hX.isHermitian.eigenvalues_apply_equivOfCardEq]
-    exact hX.eigenvalues_pos (e i)
-  have hYpos : ∀ i, 0 < hY.isHermitian.eigenvalues₀ i := fun i ↦ by
-    rw [← hY.isHermitian.eigenvalues_apply_equivOfCardEq]
-    exact hY.eigenvalues_pos (e i)
+  have hXpos : ∀ i, 0 < hX.isHermitian.eigenvalues₀ i :=
+    hX.isHermitian.posDef_iff_eigenvalues₀_pos.mp hX
+  have hYpos : ∀ i, 0 < hY.isHermitian.eigenvalues₀ i :=
+    hY.isHermitian.posDef_iff_eigenvalues₀_pos.mp hY
   have hlogX : Real.log (RCLike.re X.det) = ∑ i, Real.log (hX.isHermitian.eigenvalues₀ i) := by
-    rw [PosDef.re_det_eq_prod_eigenvalues hX,
-      Real.log_prod fun j _ ↦ (hX.eigenvalues_pos j).ne', ← Equiv.sum_comp e]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [hX.isHermitian.eigenvalues_apply_equivOfCardEq]
+    rw [hX.isHermitian.re_det_eq_prod_eigenvalues,
+      Real.log_prod fun j _ ↦ (hX.eigenvalues_pos j).ne', hX.isHermitian.sum_comp_eigenvalues]
   have hlogY : Real.log (RCLike.re Y.det) = ∑ i, Real.log (hY.isHermitian.eigenvalues₀ i) := by
-    rw [PosDef.re_det_eq_prod_eigenvalues hY,
-      Real.log_prod fun j _ ↦ (hY.eigenvalues_pos j).ne', ← Equiv.sum_comp e]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [hY.isHermitian.eigenvalues_apply_equivOfCardEq]
+    rw [hY.isHermitian.re_det_eq_prod_eigenvalues,
+      Real.log_prod fun j _ ↦ (hY.eigenvalues_pos j).ne', hY.isHermitian.sum_comp_eigenvalues]
   have hlogDiv : ∑ i, Real.log (hX.isHermitian.eigenvalues₀ i / hY.isHermitian.eigenvalues₀ i) =
       Real.log (RCLike.re X.det) - Real.log (RCLike.re Y.det) := by
     rw [hlogX, hlogY, ← Finset.sum_sub_distrib]

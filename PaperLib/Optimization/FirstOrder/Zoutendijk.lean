@@ -89,6 +89,12 @@ Wolfe line-search methods:
   `Optimization.exists_isBounded_open_lipschitzGrad_not_bddBelow`,
   `Optimization.not_summable_zoutendijk_neg_id`,
   `Optimization.not_summable_zoutendijk_unbounded_strongWolfe`.
+
+## References
+
+* D. R. Sahu, Shikher Sharma, Pankaj Gautam, Simeon Reich, *A Modified Dai-Liao Spectral
+  Conjugate Gradient Method with an Application to Signal Processing*, arXiv:2501.15300 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

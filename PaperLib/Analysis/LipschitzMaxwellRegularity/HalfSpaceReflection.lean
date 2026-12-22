@@ -9,7 +9,13 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.Analysis.Sobolev.Wkp.SmoothDensity
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
@@ -71,35 +77,36 @@ theorem exists_smooth_partition_of_unity_openCover {K : Set Euclid3} (hK : IsCom
     refine ⟨i, r / 2, half_pos hr_pos, ?_⟩
     exact (Metric.closedBall_subset_ball (half_lt_self hr_pos)).trans hr_sub
   choose idx rad hrad_pos hrad_sub using fun x (hx : x ∈ K) ↦ hloc x hx
-  have hK_cov : K ⊆ ⋃ x : K, Metric.ball (x : Euclid3) (rad x x.2 / 2) := fun x hx ↦
+  have hK_cov : K ⊆ ⋃ x : K, Metric.ball (x : Euclid3) (rad x x.property / 2) := fun x hx ↦
     mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self (half_pos (hrad_pos x hx))⟩
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover
-    (fun x : K ↦ Metric.ball (x : Euclid3) (rad x x.2 / 2))
+    (fun x : K ↦ Metric.ball (x : Euclid3) (rad x x.property / 2))
     (fun _ ↦ Metric.isOpen_ball) hK_cov
   let bump : K → ContDiffBump (0 : Euclid3) := fun x ↦
-    ⟨rad x x.2 / 2, rad x x.2, half_pos (hrad_pos x x.2), half_lt_self (hrad_pos x x.2)⟩
-  let bf : K → Euclid3 → ℝ := fun x y ↦ bump x (y - x.1)
+    ⟨rad x x.property / 2, rad x x.property, half_pos (hrad_pos x x.property), half_lt_self
+        (hrad_pos x x.property)⟩
+  let bf : K → Euclid3 → ℝ := fun x y ↦ bump x (y - x.val)
   have hbf_cd : ∀ x : K, ContDiff ℝ ∞ (bf x) := fun x ↦
     (bump x).contDiff.comp (contDiff_id.sub contDiff_const)
   have hbf_nonneg : ∀ x : K, ∀ y, 0 ≤ bf x y := fun x y ↦ (bump x).nonneg
-  have hbf_tsupp : ∀ x : K, tsupport (bf x) ⊆ Metric.closedBall x.1 (rad x x.2) := by
+  have hbf_tsupp : ∀ x : K, tsupport (bf x) ⊆ Metric.closedBall x.val (rad x x.property) := by
     intro x
     refine closure_minimal (fun y hy ↦ ?_) Metric.isClosed_closedBall
     rw [Function.mem_support] at hy
-    have hmem : y - x.1 ∈ Metric.closedBall (0 : Euclid3) (rad x x.2) := by
+    have hmem : y - x.val ∈ Metric.closedBall (0 : Euclid3) (rad x x.property) := by
       have hts := subset_tsupport (bump x) (Function.mem_support.2 hy)
       rwa [(bump x).tsupport_eq] at hts
     simpa [Metric.mem_closedBall, dist_eq_norm] using hmem
   have hbf_supp : ∀ x : K, HasCompactSupport (bf x) := fun x ↦
-    HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall x.1 (rad x x.2))
+    HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall x.val (rad x x.property))
       ((subset_tsupport _).trans (hbf_tsupp x))
   let B : Fin N → Euclid3 → ℝ := fun i ↦
-    ∑ x ∈ t.filter (fun x : K ↦ idx x x.2 = i), bf x
+    ∑ x ∈ t.filter (fun x : K ↦ idx x x.property = i), bf x
   have hB_apply : ∀ i y,
-      B i y = ∑ x ∈ t.filter (fun x : K ↦ idx x x.2 = i), bf x y := fun i y ↦ by
+      B i y = ∑ x ∈ t.filter (fun x : K ↦ idx x x.property = i), bf x y := fun i y ↦ by
     simp [B]
   have hB_cd : ∀ i, ContDiff ℝ ∞ (B i) := fun i ↦ by
-    have hEq : B i = fun y ↦ ∑ x ∈ t.filter (fun x : K ↦ idx x x.2 = i), bf x y :=
+    have hEq : B i = fun y ↦ ∑ x ∈ t.filter (fun x : K ↦ idx x x.property = i), bf x y :=
       funext (hB_apply i)
     rw [hEq]
     exact ContDiff.sum fun x _ ↦ hbf_cd x
@@ -113,8 +120,8 @@ theorem exists_smooth_partition_of_unity_openCover {K : Set Euclid3} (hK : IsCom
     refine (tsupport_finset_sum_subset _ bf).trans ?_
     intro y hy
     obtain ⟨x, hx_mem, hyx⟩ := mem_iUnion₂.1 hy
-    have hidx : idx x x.2 = i := (Finset.mem_filter.1 hx_mem).2
-    exact hidx ▸ hrad_sub x x.2 (hbf_tsupp x hyx)
+    have hidx : idx x x.property = i := (Finset.mem_filter.1 hx_mem).2
+    exact hidx ▸ hrad_sub x x.property (hbf_tsupp x hyx)
   let S : Euclid3 → ℝ := fun y ↦ ∑ i : Fin N, B i y
   have hS_cd : ContDiff ℝ ∞ S := ContDiff.sum fun i _ ↦ hB_cd i
   have hS_pos_open : IsOpen {y : Euclid3 | 0 < S y} :=
@@ -126,12 +133,12 @@ theorem exists_smooth_partition_of_unity_openCover {K : Set Euclid3} (hK : IsCom
       refine (bump x).one_of_mem_closedBall ?_
       rw [Metric.mem_closedBall, dist_zero_right]
       exact (Metric.mem_ball.1 hy_ball).le
-    have hx_filt : x ∈ t.filter (fun z : K ↦ idx z z.2 = idx x x.2) :=
+    have hx_filt : x ∈ t.filter (fun z : K ↦ idx z z.property = idx x x.property) :=
       Finset.mem_filter.2 ⟨hx_t, rfl⟩
-    have hB_ge : 1 ≤ B (idx x x.2) y := by
+    have hB_ge : 1 ≤ B (idx x x.property) y := by
       rw [hB_apply]
       calc (1 : ℝ) = bf x y := hbx1.symm
-        _ ≤ ∑ z ∈ t.filter (fun z : K ↦ idx z z.2 = idx x x.2), bf z y :=
+        _ ≤ ∑ z ∈ t.filter (fun z : K ↦ idx z z.property = idx x x.property), bf z y :=
           Finset.single_le_sum (fun z _ ↦ hbf_nonneg z y) hx_filt
     have hS_ge : 1 ≤ S y := hB_ge.trans
       (Finset.single_le_sum (f := fun i ↦ B i y) (fun i _ ↦ hB_nonneg i y) (Finset.mem_univ _))
@@ -509,7 +516,7 @@ private lemma integral_halfSpace_lineDeriv_normal_of_zero_boundary
       · have hgt1 : 1 < ((n : ℝ) + 1) * y 2 - 1 := by
           have := (div_lt_iff₀' hn).1 hy_big
           linarith
-        have hd0 : dχ n y = 0 := by simp [dχ, Real.smoothTransition.deriv_of_one_lt hgt1]
+        have hd0 : dχ n y = 0 := by simp [dχ, Real.smoothTransition.deriv_of_one_le hgt1.le]
         rw [hd0, zero_mul, zero_mul, norm_zero]
         positivity
       · have hy_le : y 2 ≤ 2 / ((n : ℝ) + 1) := not_lt.1 hy_big
@@ -612,7 +619,7 @@ private lemma integral_halfSpace_lineDeriv_normal_of_zero_boundary
     have hgt1 : 1 < ((n : ℝ) + 1) * y 2 - 1 := by
       have := (div_lt_iff₀ hy).1 hn_gt
       linarith
-    simp [dχ, Real.smoothTransition.deriv_of_one_lt hgt1]
+    simp [dχ, Real.smoothTransition.deriv_of_one_le hgt1.le]
   have hRHS := (tendsto_integral_slabChi_mul ψ.contDiff.continuous ψ.hasCompactSupport
     (memLp_inner_gradient_halfSpace F e2V)).neg
   have hsum := hLHS1.add hLHS2
@@ -831,7 +838,6 @@ private noncomputable def pullReflectWkp :
     (TauCeti.Wkp.IsChangeOfVariables.continuousLinearEquiv
       (U := (⊤ : Opens Euclid3)) (V := (⊤ : Opens Euclid3)) (k := 2)
       reflectY2.toContinuousLinearEquiv (mapsTo_univ _ _))
-    (by simp)
 
 private lemma value_pullReflectWkp_ae (u : TauCeti.Wkp volume (⊤ : Opens Euclid3) 2 2) :
     (TauCeti.Wkp.value 2 (pullReflectWkp u) : Euclid3 → ℝ) =ᵐ[volume]
@@ -840,7 +846,7 @@ private lemma value_pullReflectWkp_ae (u : TauCeti.Wkp volume (⊤ : Opens Eucli
   have h := TauCeti.Wkp.value_compL_ae
     (TauCeti.Wkp.IsChangeOfVariables.continuousLinearEquiv
       (U := (⊤ : Opens Euclid3)) (V := (⊤ : Opens Euclid3)) (k := 2)
-      reflectY2.toContinuousLinearEquiv (mapsTo_univ _ _)) (by simp) u
+      reflectY2.toContinuousLinearEquiv (mapsTo_univ _ _)) u
   simpa only [Opens.coe_top, Measure.restrict_univ,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv] using h
 
@@ -936,12 +942,8 @@ private lemma exists_odd_reflection_wkp_two (W : TauCeti.Wkp volume halfSpacePos
     have hgsub_ae : (TauCeti.W1p.gradient U_odd : Euclid3 → Euclid3) =ᵐ[volume]
         (TauCeti.W1p.gradient u₀ : Euclid3 → Euclid3) -
           (TauCeti.W1p.gradient (pullR1 u₀) : Euclid3 → Euclid3) := by
-      have h1 : TauCeti.W1p.gradient U_odd =
-          TauCeti.W1p.gradient u₀ - TauCeti.W1p.gradient (pullR1 u₀) :=
-        TauCeti.W1p.gradient_sub u₀ (pullR1 u₀)
-      rw [h1]
       simpa only [Opens.coe_top, Measure.restrict_univ] using
-        Lp.coeFn_sub (TauCeti.W1p.gradient u₀) (TauCeti.W1p.gradient (pullR1 u₀))
+        TauCeti.W1p.gradient_sub_ae u₀ (pullR1 u₀)
     filter_upwards [hgsub_ae, hu₀_grad, hpg, hmp.quasiMeasurePreserving.ae hu₀_grad, hnz]
       with y hsub h1 h2 h3 hny0
     rw [hsub, Pi.sub_apply, inner_sub_left, h1, h2, reflectY2.toContinuousLinearEquiv.fderiv,
@@ -1107,8 +1109,8 @@ theorem exists_contDiff_zero_hyperplane_halfSpace_approx
         volume.restrict (halfSpacePos : Set Euclid3)] g m) ∧
       Tendsto u atTop (𝓝 W) := by
   obtain ⟨W_odd, hres, hanti⟩ := exists_odd_reflection_wkp_two W hW0
-  obtain ⟨v, f, hf_cd, hf_ae, hv_tend⟩ :=
-    TauCeti.Wkp.exists_contDiff_approximation (mu := volume) (p := 2) (by simp) 2 W_odd
+  obtain ⟨v, f, hf_cd, hf_ae, -, hv_tend⟩ :=
+    TauCeti.Wkp.exists_contDiff_approximation_norm_le (mu := volume) (p := 2) (by simp) 2 W_odd
   let u_top : ℕ → TauCeti.Wkp volume (⊤ : Opens Euclid3) 2 2 :=
     fun m ↦ (2⁻¹ : ℝ) • (v m - pullReflectWkp (v m))
   let g : ℕ → Euclid3 → ℝ := fun m y ↦ (2⁻¹ : ℝ) * (f m y - f m (reflectY2 y))

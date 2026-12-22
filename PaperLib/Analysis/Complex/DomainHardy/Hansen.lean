@@ -54,6 +54,11 @@ Lean axioms.
   `Complex.inDomainHardySpace_isStarlike_iff_lt_div`,
   `Complex.inDomainHardySpace_isStarlike_of_mem_iff`: the $\sigma = 0$ star-like specializations
   $p \, \mathcal{A}_W < \pi$ and $p < \pi / \mathcal{A}_W$.
+
+## References
+
+* Greg Markowsky, Clayton McDonald, *Complex analytic proofs of two probabilistic theorems*,
+  arXiv:2511.03872 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,7 +119,7 @@ private lemma circleAverage_le_of_inHardySpace {p : ℝ} {φ : ℂ → ℂ}
   have hle : ∫⁻ θ in Ioc (0 : ℝ) (2 * π), ‖φ (circleMap 0 r θ)‖ₑ ^ p ≤ hardyNormPow p φ := by
     rw [hardyNormPow_def]
     exact le_iSup (fun t : Ioo (0 : ℝ) 1 ↦
-      ∫⁻ θ in Ioc (0 : ℝ) (2 * π), ‖φ (circleMap 0 t.1 θ)‖ₑ ^ p) ⟨r, hr⟩
+      ∫⁻ θ in Ioc (0 : ℝ) (2 * π), ‖φ (circleMap 0 t.val θ)‖ₑ ^ p) ⟨r, hr⟩
   rw [lintegral_circleMap_eq_ofReal_two_pi_mul_circleAverage hp hr hφ_cont] at hle
   have hreal : 2 * π * Real.circleAverage (fun z ↦ ‖φ z‖ ^ p) 0 r ≤ (hardyNormPow p φ).toReal := by
     have h1 := ENNReal.toReal_mono hφ.hardyNormPow_lt_top.ne hle

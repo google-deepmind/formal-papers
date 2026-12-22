@@ -75,6 +75,8 @@ TauCeti's conductor, Frobenius, Mordell–Weil, Shafarevich–Tate, newform, and
   443–551.
 - C. Breuil, B. Conrad, F. Diamond, and R. Taylor, *On the modularity of elliptic curves over
   $\mathbb{Q}$: wild $3$-adic exercises*, J. Amer. Math. Soc. 14 (2001), 843–939.
+* Massimo Bertolini, Matteo Longo, Rodolfo Venerucci, *The anticyclotomic main conjectures for
+  elliptic curves*, arXiv:2306.17784 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

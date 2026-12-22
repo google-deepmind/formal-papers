@@ -33,6 +33,12 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   `Real.kilbasSaigo_neg_pos_of_sub_inv_le`:
   positivity and unit upper bound on $(-\infty, 0]$ for $l \ge m - 1/\alpha$.
 - `Real.kilbasSaigo_neg_le`: rational upper bound for $l > m - 1/\alpha$.
+
+## References
+
+* Ravshan Ashurov, Yusuf Fayziev, Muattar Khudoykulova, *Forward and Inverse Problems for
+  Subdiffusion Equation with Time-Dependent Coefficients*, arXiv:2304.00998 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -717,7 +723,7 @@ private lemma integral_pow_ksFactorMeasure {α m δ : ℝ} (hα0 : 0 < α) (hα1
       have h0 := integral_rpow_nnrealBetaMeasure hj_pos zero_lt_one (Nat.cast_nonneg k)
       simp only [Real.rpow_natCast] at h0
       rw [h0, ProbabilityTheory.beta_one_right (by linarith),
-        ProbabilityTheory.beta_one_right hj_pos]
+        ProbabilityTheory.beta_one_right hj_pos.le]
       field_simp [hj_pos.ne', (show (j : ℝ) + (k : ℝ) ≠ 0 by linarith)]
     rw [hbeta_u]
     simp only [integral_dirac, NNReal.coe_one, one_pow, smul_eq_mul, mul_one]

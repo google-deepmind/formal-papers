@@ -55,6 +55,12 @@ weighted coverage functions underlying correlation gap theory on finite ground s
 * `PaperLib.Optimization.weightedCoverageFn`, `PaperLib.Optimization.coverageFn`,
   `PaperLib.Optimization.isPolymatroidFn_weightedCoverageFn`,
   `PaperLib.Optimization.isPolymatroidFn_coverageFn`
+
+## References
+
+* Arjun Ramachandra, Karthik Natarajan, *Counterexample to a conjecture on the pairwise
+  independent correlation gap using AI*, arXiv:2606.19663 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

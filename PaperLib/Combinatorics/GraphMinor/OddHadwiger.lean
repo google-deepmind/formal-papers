@@ -42,6 +42,11 @@ chromatic numbers up to `3`:
   `SimpleGraph.oddHadwiger_of_le_three`.
 * `SimpleGraph.hasOddCliqueMinor_three_cycleGraph_five`,
   `SimpleGraph.hasCliqueMinor_three_and_not_hasOddCliqueMinor_three_cycleGraph_four`.
+
+## References
+
+* Raphael Steiner, *Hadwiger's conjecture and topological bounds*, arXiv:2312.17130 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

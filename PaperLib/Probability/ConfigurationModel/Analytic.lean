@@ -44,6 +44,11 @@ namespace `ProbabilityTheory.ConfigurationModel`.
 - **Chernoff MGF and power-law / harmonic finite-sum bounds**: `chernoff_mgf_exp_bound`,
   `sum_Icc_rpow_neg_le_of_one_lt`, `sum_Icc_one_rpow_neg_le_of_one_lt`,
   `sum_Icc_one_inv_le_one_add_log`.
+
+## References
+
+* Kenta Kasai, *Finite-Degree Quantum LDPC Codes Reaching the Gilbert-Varshamov Bound*,
+  arXiv:2603.24588 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -602,7 +607,7 @@ theorem chernoff_mgf_exp_bound {N : ℕ} {q x : ℝ} (hq : 0 < q) (hNq : 0 < (N 
       ≤ Real.exp (-t * x) * (Real.exp (q * (Real.exp t - 1))) ^ N :=
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hbase_nonneg hbase_le N) (Real.exp_pos _).le
     _ = Real.exp (-t * x + (N : ℝ) * (q * (Real.exp t - 1))) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]
     _ = Real.exp (-t * x + x - (N : ℝ) * q) := by
         congr 1
         rw [hexp_t, show (N : ℝ) * (q * (x / ((N : ℝ) * q) - 1)) =

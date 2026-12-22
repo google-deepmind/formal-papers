@@ -47,6 +47,12 @@ an arbitrary infinite index type `ι`:
 * `Polynomial.hasDiscreteMoments_geom_witness`,
   `Polynomial.discrete_markov_geom_witness_strictAnti`,
   `Polynomial.not_discrete_markov_geom_witness_lt`.
+
+## References
+
+* Andrei Martinez-Finkelshtein, Rafael Morales, Daniel Perales, *Zeros of orthogonal little
+  q-Jacobi polynomials: interlacing and monotonicity*, arXiv:2506.05492 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -975,7 +981,7 @@ private lemma exists_ordered_homotopy_roots [Infinite ι] {x w₁ w₂ : ι → 
       refine continuousAt_const.add (tendsto_finsetSum Finset.univ fun j _ ↦ ?_)
       by_cases hkj : k = (j : ℕ)
       · simp only [hkj, ↓reduceIte]
-        exact (hc_diff j t₀.val t₀.property).continuousAt.comp continuous_subtype_val.continuousAt
+        exact (hc_diff j t₀.val t₀.property).continuousAt.comp continuous_subtypeVal.continuousAt
       · simp only [hkj, ↓reduceIte]; exact tendsto_const_nhds
   have hF_deg : ∀ t : B, (F t).degree = n := fun t ↦ by
     have ⟨hm, hd, _, _⟩ := hP_prop t.val t.property; rw [degree_eq_natDegree hm.ne_zero, hd]

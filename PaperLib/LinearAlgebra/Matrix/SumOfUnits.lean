@@ -44,6 +44,8 @@ recorded.
   doi:10.1080/0025570x.1987.11977276.
 * [N. Bourbaki, *Algebra. I. Chapters 1–3*][bourbaki1989] (1998), Elements of Mathematics, Ch. II,
   §10 and Ch. III, §8, ISBN 3-540-64243-9, Zbl 0904.00001.
+* Ján Mináč, Tung T. Nguyen, Nguyen Duy Tân, *A complete classification of perfect unitary
+  Cayley graphs*, arXiv:2409.01922 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

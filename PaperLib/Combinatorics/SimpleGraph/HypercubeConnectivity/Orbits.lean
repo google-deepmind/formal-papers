@@ -21,6 +21,11 @@ This module verifies the Lin--Zhang theorem
    of the `16` canonical minimal orbits under the `24` row permutations preserving row `0`;
 3. Strong induction on `n` using constant-coordinate (`SimpleGraph.lift_const`) and
    duplicate-coordinate (`SimpleGraph.lift_duplicate`) Steiner-tree lifting.
+
+## References
+
+* Shu-Li Zhao, Rong-Xia Hao, Eddie Cheng, *Two kinds of generalized connectivity of dual cubes*,
+  arXiv:1803.10414 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -344,10 +349,10 @@ private lemma adj_binVec_of_isCubeEdgeNat {d u v : ℕ} (hd7 : d ≤ 7)
     simpa [bitAt_eq_testBit _ hbd] using hb_mem.2
   refine ⟨⟨b, hb_mem.1⟩, by simpa [PaperLib.Nat.binVec_apply] using hb_tb,
     fun j hj ↦ by_contra fun hne ↦ ?_⟩
-  have hjd : (j : ℕ) < 7 := j.2.trans_le hd7
+  have hjd : (j : ℕ) < 7 := j.isLt.trans_le hd7
   have hj_mem : (j : ℕ) ∈ (List.range d).filter fun b ↦ bitAt u b != bitAt v b := by
     simp only [List.mem_filter, List.mem_range, bne_iff_ne, ne_eq, bitAt_eq_testBit _ hjd]
-    exact ⟨j.2, by simpa [PaperLib.Nat.binVec_apply] using hne⟩
+    exact ⟨j.isLt, by simpa [PaperLib.Nat.binVec_apply] using hne⟩
   rw [hb_eq, List.mem_singleton] at hj_mem
   exact hj (Fin.ext hj_mem)
 
@@ -502,11 +507,12 @@ private lemma exists_family_of_checkTreeFamily {d : ℕ} (hd7 : d ≤ 7) {S : Li
   let e : Fin (d - 1) ≃ Fin trees.length := finCongr hlen.symm
   refine ⟨fun i ↦ T_fn (e i), fun i ↦ hT_steiner (e i), fun i j hij ↦ ?_⟩
   have heij : e i ≠ e j := fun heq ↦ hij (e.injective heq)
-  wlog hlt : (e i).1 < (e j).1 generalizing i j
-  · have hgt : (e j).1 < (e i).1 := lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_injective.ne heij.symm)
+  wlog hlt : (e i).val < (e j).val generalizing i j
+  · have hgt : (e j).val < (e i).val :=
+      lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_injective.ne heij.symm)
     have hsym := this j i hij.symm heij.symm hgt
     exact ⟨(Set.inter_comm _ _).trans hsym.1, hsym.2.symm⟩
-  have hdj := pairwiseTreesDisjoint_get trees hpair (e i).2 (e j).2 hlt
+  have hdj := pairwiseTreesDisjoint_get trees hpair (e i).isLt (e j).isLt hlt
   simp only [treesDisjoint, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true,
     Bool.not_eq_true', decide_eq_true_eq] at hdj
   refine ⟨Set.ext fun z ↦ ⟨fun ⟨hz1, hz2⟩ ↦ ?_, fun hz ↦
@@ -784,11 +790,11 @@ private lemma localGeneralizedConnectivity_hypercubeGraph_four (n : ℕ) (hn : 2
     have hcard_fin : hfinS.toFinset.card = 4 := by
       rw [← Set.ncard_coe_finset, Set.Finite.coe_toFinset]; exact hS
     let eS := (Finset.equivFinOfCardEq hcard_fin).symm
-    let v : Fin 4 → Fin n → Bool := fun r ↦ (eS r).1
+    let v : Fin 4 → Fin n → Bool := fun r ↦ (eS r).val
     have hv_inj : Function.Injective v := fun r₁ r₂ h ↦ eS.injective (Subtype.ext h)
     have hv_range : Set.range v = S := by
       ext x; constructor
-      · rintro ⟨r, rfl⟩; exact (Set.Finite.mem_toFinset _).mp (eS r).2
+      · rintro ⟨r, rfl⟩; exact (Set.Finite.mem_toFinset _).mp (eS r).property
       · intro hx; exact ⟨eS.symm ⟨x, (Set.Finite.mem_toFinset _).mpr hx⟩, by simp [v]⟩
     obtain ⟨p, hp_mem, o, ho_mem, hm_eq⟩ :=
       mask_covered_of_distinctRows (vecMask_lt_128 v) (distinctRows_vecMask_of_inj hv_inj)
@@ -921,12 +927,12 @@ private lemma localGeneralizedConnectivity_hypercubeGraph_four (n : ℕ) (hn : 2
             have h1 := List.getElem_idxOf (List.idxOf_lt_length_iff.mpr (hsig_mem i₁))
             have h2 := List.getElem_idxOf (List.idxOf_lt_length_iff.mpr (hsig_mem i₂))
             rw [← h1, ← h2]; congr 1
-          · obtain ⟨i, hi⟩ := hcol_surj o.cols[k.1] (List.getElem_mem _)
+          · obtain ⟨i, hi⟩ := hcol_surj o.cols[k.val] (List.getElem_mem _)
             refine ⟨i, Fin.ext ?_⟩
-            simpa [f, hi] using hcols_nodup.idxOf_getElem k.1 (by rw [hcols_len]; exact k.2)
+            simpa [f, hi] using hcols_nodup.idxOf_getElem k.val (by rw [hcols_len]; exact k.isLt)
         let τ : Fin n ≃ Fin o.d := Equiv.ofBijective f hf_bij
         have hτ_col : ∀ i : Fin n,
-            o.cols[(τ i).1]'(by rw [hcols_len]; exact (τ i).2) = vecSig v₂ i :=
+            o.cols[(τ i).val]'(by rw [hcols_len]; exact (τ i).isLt) = vecSig v₂ i :=
           fun i ↦ List.getElem_idxOf (List.idxOf_lt_length_iff.mpr (hsig_mem i))
         have hn_eq_d : n = o.d := by simpa using Fintype.card_congr τ
         have hd7 : o.d ≤ 7 := by
@@ -949,19 +955,20 @@ private lemma localGeneralizedConnectivity_hypercubeGraph_four (n : ℕ) (hn : 2
             simp only [hS_eq, List.head?_cons, Option.some.injEq] at hS0
             simp [hS_eq, hS0]
           have hv_match : ∀ r : Fin 4,
-              φ (PaperLib.Nat.binVec o.d (o.S[r.1]'(by omega))) = v₂ r := by
+              φ (PaperLib.Nat.binVec o.d (o.S[r.val]'(by omega))) = v₂ r := by
             intro r; ext i
             simp only [φ, hammingGraphCongr_apply, Equiv.refl_apply, Equiv.symm_symm]
-            change PaperLib.Nat.binVec o.d o.S[r.1] (τ i) = v₂ r i
-            have hspec := hcols_sig (τ i).1 (List.mem_range.mpr (τ i).2)
+            change PaperLib.Nat.binVec o.d o.S[r.val] (τ i) = v₂ r i
+            have hspec := hcols_sig (τ i).val (List.mem_range.mpr (τ i).isLt)
             have hmat : o.S[1]? = some (o.S[1]'(by omega)) ∧ o.S[2]? = some (o.S[2]'(by omega)) ∧
                 o.S[3]? = some (o.S[3]'(by omega)) ∧
-                o.cols[(τ i).1]? = some (o.cols[(τ i).1]'(by rw [hcols_len]; exact (τ i).2)) :=
+                o.cols[(τ i).val]? =
+                    some (o.cols[(τ i).val]'(by rw [hcols_len]; exact (τ i).isLt)) :=
               ⟨List.getElem?_eq_getElem _, List.getElem?_eq_getElem _,
                 List.getElem?_eq_getElem _, List.getElem?_eq_getElem _⟩
             rw [hmat.1, hmat.2.1, hmat.2.2.1, hmat.2.2.2] at hspec
             dsimp only at hspec
-            have hτlt : (τ i).1 < 7 := (τ i).2.trans_le hd7
+            have hτlt : (τ i).val < 7 := (τ i).isLt.trans_le hd7
             simp only [bitAt_eq_testBit _ hτlt] at hspec
             rw [hτ_col i] at hspec
             have h0v : v₂ 0 i = false := congrFun hv₂_zero i
@@ -981,8 +988,8 @@ private lemma localGeneralizedConnectivity_hypercubeGraph_four (n : ℕ) (hn : 2
               simpa [← hr] using hv_match ⟨r, by omega⟩
             rw [this, ← hv₂_range]; exact ⟨⟨r, by omega⟩, rfl⟩
           · intro hz; rw [← hv₂_range] at hz; obtain ⟨r, rfl⟩ := hz
-            exact ⟨PaperLib.Nat.binVec o.d (o.S[r.1]'(by omega)),
-              ⟨o.S[r.1], List.getElem_mem _, rfl⟩, hv_match r⟩
+            exact ⟨PaperLib.Nat.binVec o.d (o.S[r.val]'(by omega)),
+              ⟨o.S[r.val], List.getElem_mem _, rfl⟩, hv_match r⟩
         have hfam := (φ.isInternallyDisjointSteinerFamily_iff _ T₀).mpr hT₀
         rw [hS₀_img] at hfam
         have hle := le_localGeneralizedConnectivity (by rw [hS₂_card]; decide) hfam

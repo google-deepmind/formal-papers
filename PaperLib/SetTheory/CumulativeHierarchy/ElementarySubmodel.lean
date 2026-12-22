@@ -77,6 +77,11 @@ We establish:
   `ZFSet.exists_isMaximalPairwiseDisjoint`,
   `ZFSet.IsElementarySubmodel.exists_isMaximalPairwiseDisjoint_mem`,
   `ZFSet.IsElementarySubmodel.card_lt_and_card_inter_eq_of_isMaximalPairwiseDisjoint`.
+
+## References
+
+* Nathan Bowler, Attila Joó, *Circuit-partition of infinite matroids*, arXiv:2406.12811 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,7 +157,7 @@ theorem IsElementarySubmodel.coe_toElementarySubstructure {ℰ M : ZFSet.{u}}
 theorem isElementarySubmodel_self (M : ZFSet.{u}) : IsElementarySubmodel M M := by
   refine ⟨le_rfl, ?_⟩
   have htop : submodelSubstructure M M = ⊤ :=
-    Substructure.ext fun x ↦ by simp [mem_toSubstructure_iff.mp x.2]
+    Substructure.ext fun x ↦ by simp [mem_toSubstructure_iff.mp x.property]
   exact htop ▸ (⊤ : Language.setTheory.ElementarySubstructure M.toSubstructure).isElementary
 
 /-- Every elementary submodel of a nonempty ZFC set is nonempty. -/
@@ -191,7 +196,7 @@ theorem submodelSubstructure_ofElementarySubstructure {M : ZFSet.{u}}
     submodelSubstructure M (ofElementarySubstructure S) = S.toSubstructure :=
   Substructure.ext fun x ↦ by
     rw [mem_submodelSubstructure_iff, mem_ofElementarySubstructure_iff]
-    exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨x.2, hx⟩⟩
+    exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨x.property, hx⟩⟩
 
 /-- `ofElementarySubstructure S` is an elementary submodel of `M`. -/
 theorem isElementarySubmodel_ofElementarySubstructure {M : ZFSet.{u}}
@@ -206,9 +211,10 @@ theorem lift_card_ofElementarySubstructure {M : ZFSet.{u}}
     Cardinal.lift.{u + 1, u} (ofElementarySubstructure S).card = #S := by
   rw [← ZFSet.cardinalMk_coe_sort]
   exact Cardinal.mk_congr
-    { toFun := fun x ↦ ⟨⟨x.1, ((mem_ofElementarySubstructure_iff S).mp x.2).1⟩,
-        ((mem_ofElementarySubstructure_iff S).mp x.2).2⟩
-      invFun := fun y ↦ ⟨y.1.1, (mem_ofElementarySubstructure_iff S).mpr ⟨y.1.2, y.2⟩⟩
+    { toFun := fun x ↦ ⟨⟨x.val, ((mem_ofElementarySubstructure_iff S).mp x.property).1⟩,
+        ((mem_ofElementarySubstructure_iff S).mp x.property).2⟩
+      invFun := fun y ↦ ⟨y.val.val,
+          (mem_ofElementarySubstructure_iff S).mpr ⟨y.val.property, y.property⟩⟩
       left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
 
 /-- If `#S = Cardinal.lift.{u + 1, u} μ`, then `(ofElementarySubstructure S).card = μ`. -/
@@ -333,7 +339,7 @@ theorem IsElementarySubmodel.exists_mem_of_definable₁ {ℰ : ZFSet.{u}}
     (hD : (submodelSubstructure M ℰ : Set M.toSubstructure).Definable₁ Language.setTheory D)
     (hne : D.Nonempty) : ∃ z ∈ ℰ, ∃ hz : z ∈ M.toSubstructure, ⟨z, hz⟩ ∈ D := by
   obtain ⟨x, hxD, hxE⟩ := hℰ.toElementarySubstructure.meetsDefinable D hne hD
-  exact ⟨x.1, hxE, x.2, hxD⟩
+  exact ⟨x.val, hxE, x.property, hxD⟩
 
 /-- **Unique-element closure**: if `{⟨z, hz⟩}` is definable over `ℰ ≺ M` (`z ∈ M`), then `z ∈ ℰ`.
 -/
@@ -372,24 +378,24 @@ variable {Θ : Cardinal.{u}} {A : Set (H_ Θ).toSubstructure}
 /-- Bounded universal quantification over a member of `H_ Θ` preserves definability. -/
 theorem definable_ball_mem {k : ℕ} (j : Fin k) {S : Set (Fin (k + 1) → (H_ Θ).toSubstructure)}
     (hS : A.Definable Language.setTheory S) :
-    A.Definable Language.setTheory {v : Fin k → (H_ Θ).toSubstructure | ∀ w (hw : w ∈ (v j).1),
-      Fin.snoc v ⟨w, (isTransitive_hereditarilyLt Θ).mem_trans hw (v j).2⟩ ∈ S} := by
+    A.Definable Language.setTheory {v : Fin k → (H_ Θ).toSubstructure | ∀ w (hw : w ∈ (v j).val),
+      Fin.snoc v ⟨w, (isTransitive_hereditarilyLt Θ).mem_trans hw (v j).property⟩ ∈ S} := by
   refine definable_of_iff (fun v ↦ ?_)
     (definable_forall (definable_imp (definable_mem (Fin.last k) (Fin.castSucc j)) hS))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc]
-  exact ⟨fun h w hw ↦ h ⟨w, (isTransitive_hereditarilyLt Θ).mem_trans hw (v j).2⟩ hw,
-    fun h w hw ↦ h w.1 hw⟩
+  exact ⟨fun h w hw ↦ h ⟨w, (isTransitive_hereditarilyLt Θ).mem_trans hw (v j).property⟩ hw,
+    fun h w hw ↦ h w.val hw⟩
 
 /-- Bounded existential quantification over a member of `H_ Θ` preserves definability. -/
 theorem definable_bex_mem {k : ℕ} (j : Fin k) {S : Set (Fin (k + 1) → (H_ Θ).toSubstructure)}
     (hS : A.Definable Language.setTheory S) :
-    A.Definable Language.setTheory {v : Fin k → (H_ Θ).toSubstructure | ∃ w, ∃ hw : w ∈ (v j).1,
-      Fin.snoc v ⟨w, (isTransitive_hereditarilyLt Θ).mem_trans hw (v j).2⟩ ∈ S} := by
+    A.Definable Language.setTheory {v : Fin k → (H_ Θ).toSubstructure | ∃ w, ∃ hw : w ∈ (v j).val,
+      Fin.snoc v ⟨w, (isTransitive_hereditarilyLt Θ).mem_trans hw (v j).property⟩ ∈ S} := by
   refine definable_of_iff (fun v ↦ ?_)
     (definable_exists (definable_and (definable_mem (Fin.last k) (Fin.castSucc j)) hS))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc]
-  exact ⟨fun ⟨w, hw, hSw⟩ ↦ ⟨w.1, hw, hSw⟩,
-    fun ⟨w, hw, hSw⟩ ↦ ⟨⟨w, (isTransitive_hereditarilyLt Θ).mem_trans hw (v j).2⟩, hw, hSw⟩⟩
+  exact ⟨fun ⟨w, hw, hSw⟩ ↦ ⟨w.val, hw, hSw⟩,
+    fun ⟨w, hw, hSw⟩ ↦ ⟨⟨w, (isTransitive_hereditarilyLt Θ).mem_trans hw (v j).property⟩, hw, hSw⟩⟩
 
 private lemma definable_bex_mem_const {ℰ : ZFSet.{u}} {k : ℕ} {c : ZFSet.{u}}
     (hcH : c ∈ H_ Θ) (hcℰ : c ∈ ℰ) {S : Set (Fin (k + 1) → (H_ Θ).toSubstructure)}
@@ -401,17 +407,18 @@ private lemma definable_bex_mem_const {ℰ : ZFSet.{u}} {k : ℕ} {c : ZFSet.{u}
   refine definable_of_iff (fun v ↦ ?_)
     (definable_exists (definable_and (definable_mem_const (Fin.last k) hcH hcℰ) hS))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last]
-  exact ⟨fun ⟨w, hw, hSw⟩ ↦ ⟨w.1, hw, hSw⟩,
+  exact ⟨fun ⟨w, hw, hSw⟩ ↦ ⟨w.val, hw, hSw⟩,
     fun ⟨w, hw, hSw⟩ ↦ ⟨⟨w, (isTransitive_hereditarilyLt Θ).mem_trans hw hcH⟩, hw, hSw⟩⟩
 
 private lemma definable_subset {k : ℕ} (i j : Fin k) :
-    A.Definable Language.setTheory {v : Fin k → (H_ Θ).toSubstructure | (v i).1 ⊆ (v j).1} := by
+    A.Definable Language.setTheory {v : Fin k → (H_ Θ).toSubstructure | (v i).val ⊆ (v j).val} := by
   refine definable_of_iff (fun v ↦ ?_)
     (definable_ball_mem i (definable_mem (Fin.last k) (Fin.castSucc j)))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc, subset_def]
 
 private lemma definable_disjoint {k : ℕ} (i j : Fin k) :
-    A.Definable Language.setTheory {v : Fin k → (H_ Θ).toSubstructure | (v i).1 ∩ (v j).1 = ∅} := by
+    A.Definable Language.setTheory {v : Fin k →
+        (H_ Θ).toSubstructure | (v i).val ∩ (v j).val = ∅} := by
   refine definable_of_iff (fun v ↦ ?_)
     (definable_ball_mem i (definable_not (definable_mem (Fin.last k) (Fin.castSucc j))))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc, eq_empty]
@@ -420,28 +427,29 @@ private lemma definable_disjoint {k : ℕ} (i j : Fin k) :
 
 private lemma definable_eq_singleton {k : ℕ} (i j : Fin k) :
     A.Definable Language.setTheory
-      {v : Fin k → (H_ Θ).toSubstructure | (v i).1 = ({(v j).1} : ZFSet.{u})} := by
+      {v : Fin k → (H_ Θ).toSubstructure | (v i).val = ({(v j).val} : ZFSet.{u})} := by
   refine definable_of_iff (fun v ↦ ?_) (definable_forall (definable_iff
     (definable_mem (Fin.last k) (Fin.castSucc i)) (definable_coe_eq (Fin.last k) (Fin.castSucc j))))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc]
-  rw [← (instIsTransitiveClassHereditarilyLt Θ).forall_mem_iff_eq_iff_eq_singleton (v j).2 (v i).2]
-  exact ⟨fun h w hwM ↦ h ⟨w, hwM⟩, fun h w ↦ h w.1 w.2⟩
+  rw [← (instIsTransitiveClassHereditarilyLt Θ).forall_mem_iff_eq_iff_eq_singleton (v j).property
+      (v i).property]
+  exact ⟨fun h w hwM ↦ h ⟨w, hwM⟩, fun h w ↦ h w.val w.property⟩
 
 private lemma definable_eq_upair {k : ℕ} (i j l : Fin k) :
     A.Definable Language.setTheory
-      {v : Fin k → (H_ Θ).toSubstructure | (v i).1 = ({(v j).1, (v l).1} : ZFSet.{u})} := by
+      {v : Fin k → (H_ Θ).toSubstructure | (v i).val = ({(v j).val, (v l).val} : ZFSet.{u})} := by
   refine definable_of_iff (fun v ↦ ?_) (definable_forall (definable_iff
     (definable_mem (Fin.last k) (Fin.castSucc i))
     (definable_or (definable_coe_eq (Fin.last k) (Fin.castSucc j))
       (definable_coe_eq (Fin.last k) (Fin.castSucc l)))))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc]
   rw [← (instIsTransitiveClassHereditarilyLt Θ).forall_mem_iff_eq_or_eq_iff_eq_pair
-    (v j).2 (v l).2 (v i).2]
-  exact ⟨fun h w hwM ↦ h ⟨w, hwM⟩, fun h w ↦ h w.1 w.2⟩
+    (v j).property (v l).property (v i).property]
+  exact ⟨fun h w hwM ↦ h ⟨w, hwM⟩, fun h w ↦ h w.val w.property⟩
 
 private lemma definable_eq_kuratowskiPair (hΘ : Cardinal.aleph0 ≤ Θ) {k : ℕ} (i j l : Fin k) :
     A.Definable Language.setTheory
-      {v : Fin k → (H_ Θ).toSubstructure | (v i).1 = ZFSet.pair (v j).1 (v l).1} := by
+      {v : Fin k → (H_ Θ).toSubstructure | (v i).val = ZFSet.pair (v j).val (v l).val} := by
   refine definable_of_iff (fun v ↦ ?_) (definable_exists (definable_exists (definable_and
     (definable_eq_singleton (Fin.castSucc (Fin.last k)) (Fin.castSucc (Fin.castSucc j)))
     (definable_and (definable_eq_upair (Fin.last (k + 1)) (Fin.castSucc (Fin.castSucc j))
@@ -450,40 +458,41 @@ private lemma definable_eq_kuratowskiPair (hΘ : Cardinal.aleph0 ≤ Θ) {k : �
         (Fin.last (k + 1)))))))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc]
   refine ⟨fun ⟨_, _, hs, ht, hi⟩ ↦ by rw [hi, hs, ht]; rfl, fun hi ↦
-    ⟨⟨{(v j).1}, singleton_mem_hereditarilyLt hΘ (v j).2⟩,
-     ⟨{(v j).1, (v l).1}, upair_mem_hereditarilyLt hΘ (v j).2 (v l).2⟩, rfl, rfl, hi⟩⟩
+    ⟨⟨{(v j).val}, singleton_mem_hereditarilyLt hΘ (v j).property⟩,
+     ⟨{(v j).val, (v l).val}, upair_mem_hereditarilyLt hΘ (v j).property
+         (v l).property⟩, rfl, rfl, hi⟩⟩
 
 private lemma definable_kuratowskiPair_mem (hΘ : Cardinal.aleph0 ≤ Θ) {k : ℕ} (j l i : Fin k) :
     A.Definable Language.setTheory
-      {v : Fin k → (H_ Θ).toSubstructure | ZFSet.pair (v j).1 (v l).1 ∈ (v i).1} := by
+      {v : Fin k → (H_ Θ).toSubstructure | ZFSet.pair (v j).val (v l).val ∈ (v i).val} := by
   refine definable_of_iff (fun v ↦ ?_) (definable_bex_mem i
     (definable_eq_kuratowskiPair hΘ (Fin.last k) (Fin.castSucc j) (Fin.castSucc l)))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc]
-  exact ⟨fun ⟨_, hpi, hp⟩ ↦ hp ▸ hpi, fun h ↦ ⟨ZFSet.pair (v j).1 (v l).1, h, rfl⟩⟩
+  exact ⟨fun ⟨_, hpi, hp⟩ ↦ hp ▸ hpi, fun h ↦ ⟨ZFSet.pair (v j).val (v l).val, h, rfl⟩⟩
 
 private lemma definable_eq_sdiff {k : ℕ} (i j l : Fin k) :
     A.Definable Language.setTheory
-      {v : Fin k → (H_ Θ).toSubstructure | (v i).1 = (v j).1 \ (v l).1} := by
+      {v : Fin k → (H_ Θ).toSubstructure | (v i).val = (v j).val \ (v l).val} := by
   refine definable_of_iff (fun v ↦ ?_) (definable_forall (definable_iff
     (definable_mem (Fin.last k) (Fin.castSucc i))
     (definable_and (definable_mem (Fin.last k) (Fin.castSucc j))
       (definable_not (definable_mem (Fin.last k) (Fin.castSucc l))))))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc]
   rw [← (instIsTransitiveClassHereditarilyLt Θ).forall_mem_iff_mem_and_notMem_iff_eq_sdiff
-    (v j).2 (v i).2 (y := (v l).1)]
-  exact ⟨fun h w hwM ↦ h ⟨w, hwM⟩, fun h w ↦ h w.1 w.2⟩
+    (v j).property (v i).property (y := (v l).val)]
+  exact ⟨fun h w hwM ↦ h ⟨w, hwM⟩, fun h w ↦ h w.val w.property⟩
 
 /-- Von Neumann ordinality `(v i : ZFSet.{u}).IsOrdinal` is definable in `H_ Θ`. -/
 theorem definable_isOrdinal {k : ℕ} (i : Fin k) :
-    A.Definable Language.setTheory {v : Fin k → (H_ Θ).toSubstructure | (v i).1.IsOrdinal} := by
+    A.Definable Language.setTheory {v : Fin k → (H_ Θ).toSubstructure | (v i).val.IsOrdinal} := by
   have htr : A.Definable Language.setTheory
-      {v : Fin k → (H_ Θ).toSubstructure | (v i).1.IsTransitive} := by
+      {v : Fin k → (H_ Θ).toSubstructure | (v i).val.IsTransitive} := by
     refine definable_of_iff (fun v ↦ ?_)
       (definable_ball_mem i (definable_subset (Fin.last k) (Fin.castSucc i)))
     simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc, IsTransitive]
   have hmemtr : A.Definable Language.setTheory
       {v : Fin k → (H_ Θ).toSubstructure |
-        ∀ a ∈ (v i).1, ∀ b ∈ (v i).1, ∀ c ∈ (v i).1, a ∈ b → b ∈ c → a ∈ c} := by
+        ∀ a ∈ (v i).val, ∀ b ∈ (v i).val, ∀ c ∈ (v i).val, a ∈ b → b ∈ c → a ∈ c} := by
     refine definable_of_iff (fun v ↦ ?_) (definable_ball_mem i (definable_ball_mem (Fin.castSucc i)
       (definable_ball_mem (Fin.castSucc (Fin.castSucc i)) (definable_imp
         (definable_mem (Fin.castSucc (Fin.castSucc (Fin.last k))) (Fin.castSucc (Fin.last (k + 1))))
@@ -493,7 +502,7 @@ theorem definable_isOrdinal {k : ℕ} (i : Fin k) :
   refine definable_of_iff (fun v ↦ ?_) (definable_and htr hmemtr)
   rw [isOrdinal_iff_isTrans]
   exact and_congr_right fun _ ↦
-    ⟨fun h ↦ ⟨fun a b c hab hbc ↦ h a.1 a.2 b.1 b.2 c.1 c.2 hab hbc⟩,
+    ⟨fun h ↦ ⟨fun a b c hab hbc ↦ h a.val a.property b.val b.property c.val c.property hab hbc⟩,
      fun ⟨h⟩ a ha b hb c hc hab hbc ↦ @h ⟨a, ha⟩ ⟨b, hb⟩ ⟨c, hc⟩ hab hbc⟩
 
 end DefinableHelpers
@@ -505,10 +514,10 @@ variable {Θ : Cardinal.{u}} {ℰ : ZFSet.{u}}
 private lemma mem_of_definable_mem_iff (hℰ : IsElementarySubmodel ℰ (H_ Θ)) {z : ZFSet.{u}}
     (hz : z ∈ H_ Θ) {P : ZFSet.{u} → Prop}
     (hP : (submodelSubstructure (H_ Θ) ℰ : Set (H_ Θ).toSubstructure).Definable Language.setTheory
-      {v : Fin 1 → (H_ Θ).toSubstructure | P (v 0).1})
+      {v : Fin 1 → (H_ Θ).toSubstructure | P (v 0).val})
     (hiff : ∀ u ∈ H_ Θ, u ∈ z ↔ P u) : z ∈ ℰ := by
   have hP2 : (submodelSubstructure (H_ Θ) ℰ : Set (H_ Θ).toSubstructure).Definable
-      Language.setTheory {v : Fin 2 → (H_ Θ).toSubstructure | P (v (Fin.last 1)).1} :=
+      Language.setTheory {v : Fin 2 → (H_ Θ).toSubstructure | P (v (Fin.last 1)).val} :=
     hP.preimage_comp (fun _ : Fin 1 ↦ Fin.last 1)
   refine hℰ.mem_of_definable_unique
     (definable_forall (definable_iff (definable_mem (Fin.last 1) (Fin.castSucc 0)) hP2))
@@ -516,17 +525,17 @@ private lemma mem_of_definable_mem_iff (hℰ : IsElementarySubmodel ℰ (H_ Θ))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc]
   have htr := isTransitive_hereditarilyLt Θ
   exact ⟨fun h ↦ ZFSet.ext fun u ↦
-      ⟨fun huv ↦ (hiff u (htr.mem_trans huv (v 0).2)).mpr
-        ((h ⟨u, htr.mem_trans huv (v 0).2⟩).mp huv),
+      ⟨fun huv ↦ (hiff u (htr.mem_trans huv (v 0).property)).mpr
+        ((h ⟨u, htr.mem_trans huv (v 0).property⟩).mp huv),
        fun huz ↦ (h ⟨u, htr.mem_trans huz hz⟩).mpr ((hiff u (htr.mem_trans huz hz)).mp huz)⟩,
-    fun hw u ↦ hw ▸ hiff u.1 u.2⟩
+    fun hw u ↦ hw ▸ hiff u.val u.property⟩
 
 /-- **First-order Separation inside `ℰ ≺ H_ Θ`**: if `A ∈ ℰ` and `P` is definable over `ℰ`,
 then `A.sep P ∈ ℰ`. -/
 theorem sep_mem_of_definable (hℰ : IsElementarySubmodel ℰ (H_ Θ)) {A : ZFSet.{u}} (hA : A ∈ ℰ)
     {P : ZFSet.{u} → Prop}
     (hP : (submodelSubstructure (H_ Θ) ℰ : Set (H_ Θ).toSubstructure).Definable Language.setTheory
-      {v : Fin 1 → (H_ Θ).toSubstructure | P (v 0).1}) : A.sep P ∈ ℰ :=
+      {v : Fin 1 → (H_ Θ).toSubstructure | P (v 0).val}) : A.sep P ∈ ℰ :=
   hℰ.mem_of_definable_mem_iff (sep_mem_hereditarilyLt P (hℰ.subset hA))
     (definable_and (definable_mem_const 0 (hℰ.subset hA) hA) hP) fun _ _ ↦ mem_sep
 
@@ -660,7 +669,7 @@ theorem mem_of_subset_of_card_lt_aleph0 (hℰ : IsElementarySubmodel ℰ (H_ Θ)
     (hΘ : Cardinal.aleph0 ≤ Θ) {X : ZFSet.{u}} (hX : X ⊆ ℰ) (hfin : X.card < Cardinal.aleph0) :
     X ∈ ℰ := by
   have hsetfin : (X : Set ZFSet.{u}).Finite := by
-    rw [← Cardinal.lt_aleph0_iff_set_finite]
+    rw [← mk_set_lt_aleph0_iff]
     change #(X : Type (u + 1)) < Cardinal.aleph0.{u + 1}
     rwa [ZFSet.cardinalMk_coe_sort, ← Cardinal.lift_aleph0.{u + 1, u}, Cardinal.lift_lt]
   have heq : (H_ Θ).sep (· ∈ (X : Set ZFSet.{u})) = X := by
@@ -694,18 +703,20 @@ theorem not_isElementarySubmodel_singleton_empty :
 
 /-- The family `{C \ F | C ∈ 𝒞, F ⊆ C}` of relative complements of `F` in supersets from `𝒞`. -/
 noncomputable def sdiffExtFamily (𝒞 F : ZFSet.{u}) : ZFSet.{u} :=
-  ZFSet.range fun C : Shrink.{u} (𝒞.sep (F ⊆ ·)) ↦ ((equivShrink _).symm C).1 \ F
+  ZFSet.range fun C : Shrink.{u} (𝒞.sep (F ⊆ ·)) ↦ ((equivShrink _).symm C).val \ F
 
 /-- Definitional unfolding of `ZFSet.sdiffExtFamily`. -/
 theorem sdiffExtFamily_def (𝒞 F : ZFSet.{u}) :
     sdiffExtFamily 𝒞 F =
-      ZFSet.range fun C : Shrink.{u} (𝒞.sep (F ⊆ ·)) ↦ ((equivShrink _).symm C).1 \ F := rfl
+      ZFSet.range fun C : Shrink.{u} (𝒞.sep (F ⊆ ·)) ↦ ((equivShrink _).symm C).val \ F := rfl
 
 @[simp, grind =]
 theorem mem_sdiffExtFamily_iff {𝒞 F X : ZFSet.{u}} :
     X ∈ sdiffExtFamily 𝒞 F ↔ ∃ C ∈ 𝒞, F ⊆ C ∧ X = C \ F := by
   rw [sdiffExtFamily_def, mem_range]
-  exact ⟨fun ⟨C, hC⟩ ↦ let ⟨h1, h2⟩ := mem_sep.mp ((equivShrink _).symm C).2; ⟨_, h1, h2, hC.symm⟩,
+  exact ⟨fun ⟨C, hC⟩ ↦
+      let ⟨h1, h2⟩ := mem_sep.mp ((equivShrink _).symm C).property
+      ⟨_, h1, h2, hC.symm⟩,
     fun ⟨C, h1, h2, hX⟩ ↦ ⟨equivShrink _ ⟨C, mem_sep.mpr ⟨h1, h2⟩⟩, by simpa using hX.symm⟩⟩
 
 /-- For every infinite `Θ ≥ ℵ₀`, if `𝒞 ∈ H_ Θ` then `sdiffExtFamily 𝒞 F ∈ H_ Θ`. -/
@@ -743,16 +754,16 @@ theorem IsElementarySubmodel.sdiffExtFamily_mem {Θ : Cardinal.{u}} {ℰ : ZFSet
 noncomputable def posExtDomFamily (𝒪 F tag : ZFSet.{u}) : ZFSet.{u} :=
   ZFSet.range fun C : Shrink.{u}
       (𝒪.sep fun C ↦ F ⊆ C ∧ ∀ p ∈ C \ F, ∃ e, p = ZFSet.pair e tag) ↦
-    (⋃₀ (⋃₀ (((equivShrink _).symm C).1 \ F))).sep
-      (fun e ↦ ZFSet.pair e tag ∈ ((equivShrink _).symm C).1 \ F)
+    (⋃₀ (⋃₀ (((equivShrink _).symm C).val \ F))).sep
+      (fun e ↦ ZFSet.pair e tag ∈ ((equivShrink _).symm C).val \ F)
 
 /-- Definitional unfolding of `ZFSet.posExtDomFamily`. -/
 theorem posExtDomFamily_def (𝒪 F tag : ZFSet.{u}) :
     posExtDomFamily 𝒪 F tag =
       ZFSet.range fun C : Shrink.{u}
           (𝒪.sep fun C ↦ F ⊆ C ∧ ∀ p ∈ C \ F, ∃ e, p = ZFSet.pair e tag) ↦
-        (⋃₀ (⋃₀ (((equivShrink _).symm C).1 \ F))).sep
-          (fun e ↦ ZFSet.pair e tag ∈ ((equivShrink _).symm C).1 \ F) := rfl
+        (⋃₀ (⋃₀ (((equivShrink _).symm C).val \ F))).sep
+          (fun e ↦ ZFSet.pair e tag ∈ ((equivShrink _).symm C).val \ F) := rfl
 
 @[simp, grind =]
 theorem mem_posExtDomFamily_iff {𝒪 F tag U : ZFSet.{u}} :
@@ -760,7 +771,7 @@ theorem mem_posExtDomFamily_iff {𝒪 F tag U : ZFSet.{u}} :
       ∃ C ∈ 𝒪, F ⊆ C ∧ (∀ p ∈ C \ F, ∃ e, p = ZFSet.pair e tag) ∧
         U = (⋃₀ (⋃₀ (C \ F))).sep (fun e ↦ ZFSet.pair e tag ∈ C \ F) := by
   rw [posExtDomFamily_def, mem_range]
-  exact ⟨fun ⟨C, hC⟩ ↦ let ⟨h1, h2, h3⟩ := mem_sep.mp ((equivShrink _).symm C).2
+  exact ⟨fun ⟨C, hC⟩ ↦ let ⟨h1, h2, h3⟩ := mem_sep.mp ((equivShrink _).symm C).property
       ⟨_, h1, h2, h3, hC.symm⟩,
     fun ⟨C, h1, h2, h3, hU⟩ ↦
       ⟨equivShrink _ ⟨C, mem_sep.mpr ⟨h1, h2, h3⟩⟩, by simpa using hU.symm⟩⟩
@@ -823,11 +834,11 @@ theorem IsElementarySubmodel.posExtDomFamily_mem {Θ : Cardinal.{u}} {ℰ : ZFSe
   · rintro ⟨C, hC𝒪, _, _, hf, ht, hFC, htagC, hU⟩
     rw [hf] at hFC htagC hU; rw [ht] at htagC hU
     refine ⟨C, hC𝒪, hFC, fun p hp ↦
-      let ⟨e, he⟩ := htagC p (mem_sdiff.mp hp).1 (mem_sdiff.mp hp).2; ⟨e.1, he⟩, ?_⟩
+      let ⟨e, he⟩ := htagC p (mem_sdiff.mp hp).1 (mem_sdiff.mp hp).2; ⟨e.val, he⟩, ?_⟩
     refine ZFSet.ext fun e ↦ ?_
     rw [mem_sep]
     refine ⟨fun heU ↦ ?_, fun ⟨_, hpm⟩ ↦ ?_⟩
-    · obtain ⟨p, hpC, hpF, hp⟩ := (hU ⟨e, htr.mem_trans heU (v 0).2⟩).mp heU
+    · obtain ⟨p, hpC, hpF, hp⟩ := (hU ⟨e, htr.mem_trans heU (v 0).property⟩).mp heU
       have hpm : ZFSet.pair e tag ∈ C \ F := mem_sdiff.mpr ⟨hp ▸ hpC, hp ▸ hpF⟩
       exact ⟨mem_sUnion_sUnion_of_pair_mem hpm, hpm⟩
     · obtain ⟨hpC, hpF⟩ := mem_sdiff.mp hpm
@@ -840,9 +851,10 @@ theorem IsElementarySubmodel.posExtDomFamily_mem {Θ : Cardinal.{u}} {ℰ : ZFSe
       exact ⟨⟨e, htr.mem_trans (mem_singleton.mpr rfl) (htr.mem_trans (mem_pair.mpr (Or.inl rfl))
         (he ▸ htr.mem_trans hpC (htr.mem_trans hC𝒪 h𝒪H)))⟩, he⟩
     · rw [hU, mem_sep]
-      refine ⟨fun ⟨_, hpm⟩ ↦ ⟨ZFSet.pair e.1 tag, (mem_sdiff.mp hpm).1, (mem_sdiff.mp hpm).2, rfl⟩,
+      refine ⟨fun ⟨_, hpm⟩ ↦ ⟨ZFSet.pair e.val tag, (mem_sdiff.mp hpm).1,
+          (mem_sdiff.mp hpm).2, rfl⟩,
         fun ⟨_, hpC, hpF, hp⟩ ↦ ?_⟩
-      have hpm : ZFSet.pair e.1 tag ∈ C \ F := mem_sdiff.mpr ⟨hp ▸ hpC, hp ▸ hpF⟩
+      have hpm : ZFSet.pair e.val tag ∈ C \ F := mem_sdiff.mpr ⟨hp ▸ hpC, hp ▸ hpF⟩
       exact ⟨mem_sUnion_sUnion_of_pair_mem hpm, hpm⟩
 
 /-- When `ℵ₀ ≤ Θ` and `𝒪, S ∈ ℰ ≺ H_ Θ`, the subfamily of `C ∈ 𝒪` consisting solely of pairs
@@ -858,10 +870,10 @@ theorem IsElementarySubmodel.sep_pairs_fst_mem_mem {Θ : Cardinal.{u}} {ℰ : ZF
         (Fin.castSucc (Fin.last 2)) (Fin.last 3))))))
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc]
   have htr := isTransitive_hereditarilyLt Θ
-  exact ⟨fun h p hp ↦ let ⟨e, heS, s, hp'⟩ := h p hp; ⟨e, heS, s.1, hp'⟩,
+  exact ⟨fun h p hp ↦ let ⟨e, heS, s, hp'⟩ := h p hp; ⟨e, heS, s.val, hp'⟩,
     fun h p hp ↦ let ⟨e, heS, s, hp'⟩ := h p hp
       ⟨e, heS, ⟨s, htr.mem_trans (mem_pair.mpr (Or.inr rfl))
-        (htr.mem_trans (mem_pair.mpr (Or.inr rfl)) (hp' ▸ htr.mem_trans hp (v 0).2))⟩, hp'⟩⟩
+        (htr.mem_trans (mem_pair.mpr (Or.inr rfl)) (hp' ▸ htr.mem_trans hp (v 0).property))⟩, hp'⟩⟩
 
 /-- When `ℵ₀ ≤ Θ` and `𝒪, S ∈ ℰ ≺ H_ Θ`, the subfamily of `C ∈ 𝒪` containing no pair
 `ZFSet.pair e s` with `e ∈ S` belongs to `ℰ`. -/
@@ -878,8 +890,8 @@ theorem IsElementarySubmodel.sep_pairs_fst_notMem_mem {Θ : Cardinal.{u}} {ℰ :
   have htr := isTransitive_hereditarilyLt Θ
   exact ⟨fun h p hp e heS s hp' ↦ h p hp ⟨e, htr.mem_trans heS hSH⟩ heS
       ⟨s, htr.mem_trans (mem_pair.mpr (Or.inr rfl))
-        (htr.mem_trans (mem_pair.mpr (Or.inr rfl)) (hp' ▸ htr.mem_trans hp (v 0).2))⟩ hp',
-    fun h p hp e heS s hp' ↦ h p hp e.1 heS s.1 hp'⟩
+        (htr.mem_trans (mem_pair.mpr (Or.inr rfl)) (hp' ▸ htr.mem_trans hp (v 0).property))⟩ hp',
+    fun h p hp e heS s hp' ↦ h p hp e.val heS s.val hp'⟩
 
 end HereditarilyClosures
 
@@ -912,27 +924,28 @@ private lemma isZFBijection_iff_explicit {A B g : ZFSet.{u}} :
 noncomputable def IsZFBijection.toEquiv {A B g : ZFSet.{u}} (hg : IsZFBijection A B g) :
     (A : Type (u + 1)) ≃ (B : Type (u + 1)) := by
   classical
-  have hex : ∀ a : A, ∃ b : B, ZFSet.pair a.1 b.1 ∈ g := fun a ↦
-    let ⟨b, hp, _⟩ := hg.1.2 a.1 a.2; ⟨⟨b, (pair_mem_prod.mp (hg.1.1 hp)).2⟩, hp⟩
+  have hex : ∀ a : A, ∃ b : B, ZFSet.pair a.val b.val ∈ g := fun a ↦
+    let ⟨b, hp, _⟩ := hg.1.2 a.val a.property; ⟨⟨b, (pair_mem_prod.mp (hg.1.1 hp)).2⟩, hp⟩
   exact
     { toFun := fun a ↦ Classical.choose (hex a)
       invFun := fun b ↦
-        ⟨Classical.choose (hg.2.2 b.1 b.2), (Classical.choose_spec (hg.2.2 b.1 b.2)).1⟩
+        ⟨Classical.choose (hg.2.2 b.val b.property), (Classical.choose_spec
+            (hg.2.2 b.val b.property)).1⟩
       left_inv := fun a ↦ Subtype.ext <|
         let h1 := Classical.choose_spec (hex a)
-        let h2 := Classical.choose_spec (hg.2.2 (Classical.choose (hex a)).1
-          (Classical.choose (hex a)).2)
-        hg.2.1 _ h2.1 a.1 a.2 _ h2.2 h1
+        let h2 := Classical.choose_spec (hg.2.2 (Classical.choose (hex a)).val
+          (Classical.choose (hex a)).property)
+        hg.2.1 _ h2.1 a.val a.property _ h2.2 h1
       right_inv := fun b ↦ Subtype.ext <|
-        let h1 := Classical.choose_spec (hg.2.2 b.1 b.2)
-        let a' : A := ⟨Classical.choose (hg.2.2 b.1 b.2), h1.1⟩
-        (hg.1.2 a'.1 a'.2).unique (Classical.choose_spec (hex a')) h1.2 }
+        let h1 := Classical.choose_spec (hg.2.2 b.val b.property)
+        let a' : A := ⟨Classical.choose (hg.2.2 b.val b.property), h1.1⟩
+        (hg.1.2 a'.val a'.property).unique (Classical.choose_spec (hex a')) h1.2 }
 
 /-- The forward pair of `IsZFBijection.toEquiv` belongs to `g`. -/
 theorem IsZFBijection.pair_toEquiv_mem {A B g : ZFSet.{u}} (hg : IsZFBijection A B g) (a : A) :
-    ZFSet.pair a.1 (hg.toEquiv a).1 ∈ g := by
-  let hex : ∀ a : A, ∃ b : B, ZFSet.pair a.1 b.1 ∈ g := fun x ↦
-    let ⟨b, hp, _⟩ := hg.1.2 x.1 x.2; ⟨⟨b, (pair_mem_prod.mp (hg.1.1 hp)).2⟩, hp⟩
+    ZFSet.pair a.val (hg.toEquiv a).val ∈ g := by
+  let hex : ∀ a : A, ∃ b : B, ZFSet.pair a.val b.val ∈ g := fun x ↦
+    let ⟨b, hp, _⟩ := hg.1.2 x.val x.property; ⟨⟨b, (pair_mem_prod.mp (hg.1.1 hp)).2⟩, hp⟩
   exact Classical.choose_spec (hex a)
 
 /-- For every `X ∈ H_ Θ`, the von Neumann initial ordinal `X.card.ord.toZFSet` belongs to `H_ Θ`.
@@ -951,24 +964,26 @@ theorem exists_isZFBijection_mem_hereditarilyLt {Θ : Cardinal.{u}} (hΘ : Cardi
       Cardinal.card_ord]
   obtain ⟨e⟩ := Cardinal.eq.mp hcard
   let g : ZFSet.{u} := ZFSet.range fun ξ : Shrink.{u} X.card.ord.toZFSet ↦
-    ZFSet.pair ((equivShrink _).symm ξ).1 (e ((equivShrink _).symm ξ)).1
+    ZFSet.pair ((equivShrink _).symm ξ).val (e ((equivShrink _).symm ξ)).val
   have hg_sub : g ⊆ ZFSet.prod X.card.ord.toZFSet X := fun p hp ↦ by
     obtain ⟨ξ, rfl⟩ := mem_range.mp hp
-    exact mem_prod.mpr ⟨_, ((equivShrink _).symm ξ).2, _, (e ((equivShrink _).symm ξ)).2, rfl⟩
+    exact mem_prod.mpr ⟨_, ((equivShrink _).symm ξ).property, _, (e
+        ((equivShrink _).symm ξ)).property, rfl⟩
   have hmem_g : ∀ a b, ZFSet.pair a b ∈ g ↔
-      ∃ ha : a ∈ X.card.ord.toZFSet, (e ⟨a, ha⟩).1 = b := fun a b ↦ by
+      ∃ ha : a ∈ X.card.ord.toZFSet, (e ⟨a, ha⟩).val = b := fun a b ↦ by
     rw [mem_range]
     refine ⟨fun ⟨ξ, hξ⟩ ↦ ?_, fun ⟨ha, hb⟩ ↦ ⟨equivShrink _ ⟨a, ha⟩, by simpa using hb⟩⟩
     obtain ⟨ha, hb⟩ := ZFSet.pair_inj.mp hξ
-    have ha' : a ∈ X.card.ord.toZFSet := ha ▸ ((equivShrink _).symm ξ).2
+    have ha' : a ∈ X.card.ord.toZFSet := ha ▸ ((equivShrink _).symm ξ).property
     exact ⟨ha', (Subtype.ext ha.symm : (⟨a, ha'⟩ : X.card.ord.toZFSet) = _).symm ▸ hb⟩
   refine ⟨g, mem_hereditarilyLt_of_subset hg_sub
       (prod_mem_hereditarilyLt hΘ (ord_card_toZFSet_mem_hereditarilyLt hX) hX),
     isZFBijection_iff_explicit.mpr ⟨fun p hp ↦ mem_prod.mp (hg_sub hp),
-      fun a ha ↦ ⟨(e ⟨a, ha⟩).1, (e ⟨a, ha⟩).2, (hmem_g a _).mpr ⟨ha, rfl⟩⟩,
+      fun a ha ↦ ⟨(e ⟨a, ha⟩).val, (e ⟨a, ha⟩).property, (hmem_g a _).mpr ⟨ha, rfl⟩⟩,
       fun a _ b₁ _ b₂ _ h1 h2 ↦ ((hmem_g a b₁).mp h1).2.symm.trans ((hmem_g a b₂).mp h2).2,
-      fun b hb ↦ ⟨(e.symm ⟨b, hb⟩).1, (e.symm ⟨b, hb⟩).2,
-        (hmem_g _ b).mpr ⟨(e.symm ⟨b, hb⟩).2, congrArg Subtype.val (e.apply_symm_apply ⟨b, hb⟩)⟩⟩,
+      fun b hb ↦ ⟨(e.symm ⟨b, hb⟩).val, (e.symm ⟨b, hb⟩).property,
+        (hmem_g _ b).mpr ⟨(e.symm ⟨b, hb⟩).property, congrArg Subtype.val
+            (e.apply_symm_apply ⟨b, hb⟩)⟩⟩,
       fun a₁ _ a₂ _ b _ h1 h2 ↦ by
         obtain ⟨_, hb₁⟩ := (hmem_g a₁ b).mp h1; obtain ⟨_, hb₂⟩ := (hmem_g a₂ b).mp h2
         exact congrArg Subtype.val (e.injective (Subtype.ext (hb₁.trans hb₂.symm)))⟩⟩
@@ -976,7 +991,7 @@ theorem exists_isZFBijection_mem_hereditarilyLt {Θ : Cardinal.{u}} (hΘ : Cardi
 private lemma definable_isZFBijection {Θ : Cardinal.{u}} (hΘ : Cardinal.aleph0 ≤ Θ)
     {A : Set (H_ Θ).toSubstructure} {k : ℕ} (i j l : Fin k) :
     A.Definable Language.setTheory
-      {v : Fin k → (H_ Θ).toSubstructure | IsZFBijection (v j).1 (v l).1 (v i).1} := by
+      {v : Fin k → (H_ Θ).toSubstructure | IsZFBijection (v j).val (v l).val (v i).val} := by
   refine definable_of_iff (fun v ↦ ?_) (definable_and
     (definable_ball_mem i (definable_bex_mem (Fin.castSucc j)
       (definable_bex_mem (Fin.castSucc (Fin.castSucc l))
@@ -1030,9 +1045,9 @@ theorem ord_card_toZFSet_mem {Θ : Cardinal.{u}} {ℰ X : ZFSet.{u}}
   simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc]
   constructor
   · rintro ⟨hord, ⟨_, _, hx, hg⟩, hmin⟩; rw [hx] at hg
-    have hcard_eq : (v 0).1.rank.card = X.card := by
+    have hcard_eq : (v 0).val.rank.card = X.card := by
       rw [← Ordinal.card_toZFSet, hord.toZFSet_rank_eq]; exact card_eq_of_isZFBijection hg
-    rcases eq_or_lt_of_le (hcard_eq ▸ Cardinal.ord_card_le (v 0).1.rank) with heq | hlt
+    rcases eq_or_lt_of_le (hcard_eq ▸ Cardinal.ord_card_le (v 0).val.rank) with heq | hlt
     · rw [← hord.toZFSet_rank_eq, heq]
     · obtain ⟨g', hg'H, hg'⟩ := exists_isZFBijection_mem_hereditarilyLt hΘ hXH
       exact (hmin _ (hord.toZFSet_rank_eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hlt)
@@ -1053,7 +1068,7 @@ theorem exists_isZFBijection_mem {Θ : Cardinal.{u}} {ℰ X : ZFSet.{u}}
   have hordℰ := hℰ.ord_card_toZFSet_mem hΘ hX; have hordH := hℰ.subset hordℰ
   let D : Set (H_ Θ).toSubstructure :=
     {g | ∃ a : (H_ Θ).toSubstructure, ∃ x : (H_ Θ).toSubstructure,
-      a.1 = X.card.ord.toZFSet ∧ x.1 = X ∧ IsZFBijection a.1 x.1 g.1}
+      a.val = X.card.ord.toZFSet ∧ x.val = X ∧ IsZFBijection a.val x.val g.val}
   have hD : (submodelSubstructure (H_ Θ) ℰ : Set (H_ Θ).toSubstructure).Definable₁
       Language.setTheory D := by
     refine definable_of_iff (fun v ↦ ?_) (definable_exists (definable_exists (definable_and
@@ -1092,15 +1107,15 @@ theorem card_lt_and_card_inter_eq_of_sdiff_ne_empty {Θ : Cardinal.{u}} {ℰ X :
     ℰ.card < X.card ∧ (X ∩ ℰ).card = ℰ.card := by
   obtain ⟨g, hgℰ, hg⟩ := hℰ.exists_isZFBijection_mem hΘ hX
   let e := hg.toEquiv
-  have he_mem : ∀ ξ : X.card.ord.toZFSet, ξ.1 ∈ ℰ → (e ξ).1 ∈ ℰ := fun ξ hξℰ ↦
-    hℰ.mem_of_isZFBijection_mem hΘ hgℰ hX hg ξ.2 hξℰ (e ξ).2 (hg.pair_toEquiv_mem ξ)
+  have he_mem : ∀ ξ : X.card.ord.toZFSet, ξ.val ∈ ℰ → (e ξ).val ∈ ℰ := fun ξ hξℰ ↦
+    hℰ.mem_of_isZFBijection_mem hΘ hgℰ hX hg ξ.property hξℰ (e ξ).property (hg.pair_toEquiv_mem ξ)
   have hlt : ℰ.card < X.card := by
     by_contra! hle
     have hord_sub : X.card.ord.toZFSet ⊆ ℰ :=
       (Ordinal.toZFSet_subset_toZFSet_iff.mpr (Cardinal.ord_le_ord.mpr hle)).trans hcard
     have hX_sub : X ⊆ ℰ := fun x hx ↦ by
-      have heq : (e (e.symm ⟨x, hx⟩)).1 = x := congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)
-      rw [← heq]; exact he_mem (e.symm ⟨x, hx⟩) (hord_sub (e.symm ⟨x, hx⟩).2)
+      have heq : (e (e.symm ⟨x, hx⟩)).val = x := congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)
+      rw [← heq]; exact he_mem (e.symm ⟨x, hx⟩) (hord_sub (e.symm ⟨x, hx⟩).property)
     exact hne ((eq_empty _).mpr fun z hz ↦ (mem_sdiff.mp hz).2 (hX_sub (mem_sdiff.mp hz).1))
   refine ⟨hlt, le_antisymm (card_mono fun _ h ↦ (mem_inter.mp h).2) ?_⟩
   have hord_sub : ℰ.card.ord.toZFSet ⊆ X.card.ord.toZFSet :=
@@ -1108,13 +1123,15 @@ theorem card_lt_and_card_inter_eq_of_sdiff_ne_empty {Θ : Cardinal.{u}} {ℰ X :
   let A : ZFSet.{u} := ℰ.card.ord.toZFSet
   let B : ZFSet.{u} := X ∩ ℰ
   let f : ↥A → ↥B := fun ξ ↦
-    ⟨(e ⟨ξ.1, hord_sub ξ.2⟩).1,
-      mem_inter.mpr ⟨(e ⟨ξ.1, hord_sub ξ.2⟩).2, he_mem ⟨ξ.1, hord_sub ξ.2⟩ (hcard ξ.2)⟩⟩
+    ⟨(e ⟨ξ.val, hord_sub ξ.property⟩).val,
+      mem_inter.mpr ⟨(e ⟨ξ.val, hord_sub ξ.property⟩).property, he_mem ⟨ξ.val, hord_sub
+          ξ.property⟩ (hcard ξ.property)⟩⟩
   have hfinj : Function.Injective f := fun ξ₁ ξ₂ h ↦ by
-    have hv : (f ξ₁).1 = (f ξ₂).1 := congrArg Subtype.val h
-    have h2 : (⟨ξ₁.1, hord_sub ξ₁.2⟩ : ↥X.card.ord.toZFSet) = ⟨ξ₂.1, hord_sub ξ₂.2⟩ :=
+    have hv : (f ξ₁).val = (f ξ₂).val := congrArg Subtype.val h
+    have h2 : (⟨ξ₁.val, hord_sub ξ₁.property⟩ : ↥X.card.ord.toZFSet) =
+        ⟨ξ₂.val, hord_sub ξ₂.property⟩ :=
       e.injective (Subtype.ext hv)
-    have hval : ξ₁.1 = ξ₂.1 := congrArg (Subtype.val : ↥X.card.ord.toZFSet → ZFSet.{u}) h2
+    have hval : ξ₁.val = ξ₂.val := congrArg (Subtype.val : ↥X.card.ord.toZFSet → ZFSet.{u}) h2
     exact Subtype.ext hval
   have hmk : #↥A ≤ #↥B := Cardinal.mk_le_of_injective hfinj
   rwa [ZFSet.cardinalMk_coe_sort, ZFSet.cardinalMk_coe_sort, Cardinal.lift_le,
@@ -1136,12 +1153,13 @@ theorem subset_of_mem_of_card_le_aleph0 {Θ : Cardinal.{u}} {ℰ X : ZFSet.{u}}
     (hX : X ∈ ℰ) (hctbl : X.card ≤ Cardinal.aleph0) : X ⊆ ℰ := by
   obtain ⟨g, hgℰ, hg⟩ := hℰ.exists_isZFBijection_mem hΘ hX
   let e := hg.toEquiv; intro x hx; let ξ := e.symm ⟨x, hx⟩
-  obtain ⟨γ, hγ, hγξ⟩ := Ordinal.mem_toZFSet_iff.mp ξ.2
+  obtain ⟨γ, hγ, hγξ⟩ := Ordinal.mem_toZFSet_iff.mp ξ.property
   obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp
     (hγ.trans_le (Cardinal.ord_aleph0.{u} ▸ Cardinal.ord_le_ord.mpr hctbl))
-  have heq : (e ξ).1 = x := congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)
+  have heq : (e ξ).val = x := congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)
   rw [← heq]
-  exact hℰ.mem_of_isZFBijection_mem hΘ hgℰ hX hg ξ.2 (hγξ ▸ hℰ.nat_toZFSet_mem hΘ n) (e ξ).2
+  exact hℰ.mem_of_isZFBijection_mem hΘ hgℰ hX hg ξ.property (hγξ ▸ hℰ.nat_toZFSet_mem hΘ n)
+      (e ξ).property
     (hg.pair_toEquiv_mem ξ)
 
 end IsElementarySubmodel
@@ -1206,7 +1224,7 @@ theorem exists_isMaximalPairwiseDisjoint (𝒳 : ZFSet.{u}) :
 private lemma definable_isPairwiseDisjoint {Θ : Cardinal.{u}} {A : Set (H_ Θ).toSubstructure}
     {k : ℕ} (i : Fin k) :
     A.Definable Language.setTheory
-      {v : Fin k → (H_ Θ).toSubstructure | IsPairwiseDisjointZFSet (v i).1} := by
+      {v : Fin k → (H_ Θ).toSubstructure | IsPairwiseDisjointZFSet (v i).val} := by
   refine definable_of_iff (fun v ↦ ?_) (definable_ball_mem i (definable_ball_mem (Fin.castSucc i)
     (definable_imp (definable_not (definable_coe_eq (Fin.castSucc (Fin.last k)) (Fin.last (k + 1))))
       (definable_disjoint (Fin.castSucc (Fin.last k)) (Fin.last (k + 1))))))
@@ -1220,8 +1238,9 @@ theorem exists_isMaximalPairwiseDisjoint_mem {Θ : Cardinal.{u}} {ℰ 𝒳 : ZFS
     ∃ 𝒴 ∈ ℰ, IsMaximalPairwiseDisjoint 𝒴 𝒳 := by
   have h𝒳H := hℰ.subset h𝒳
   let D : Set (H_ Θ).toSubstructure :=
-    {𝒴 | ∃ x : (H_ Θ).toSubstructure, x.1 = 𝒳 ∧ 𝒴.1 ⊆ x.1 ∧ IsPairwiseDisjointZFSet 𝒴.1 ∧
-      ∀ Z : (H_ Θ).toSubstructure, 𝒴.1 ⊆ Z.1 → Z.1 ⊆ x.1 → IsPairwiseDisjointZFSet Z.1 → Z.1 = 𝒴.1}
+    {𝒴 | ∃ x : (H_ Θ).toSubstructure, x.val = 𝒳 ∧ 𝒴.val ⊆ x.val ∧ IsPairwiseDisjointZFSet 𝒴.val ∧
+      ∀ Z : (H_ Θ).toSubstructure, 𝒴.val ⊆ Z.val → Z.val ⊆ x.val →
+          IsPairwiseDisjointZFSet Z.val → Z.val = 𝒴.val}
   have hD : (submodelSubstructure (H_ Θ) ℰ : Set (H_ Θ).toSubstructure).Definable₁
       Language.setTheory D := by
     refine definable_of_iff (fun v ↦ ?_) (definable_exists
@@ -1237,7 +1256,7 @@ theorem exists_isMaximalPairwiseDisjoint_mem {Θ : Cardinal.{u}} {ℰ 𝒳 : ZFS
   obtain ⟨𝒴₀, h𝒴₀⟩ := exists_isMaximalPairwiseDisjoint 𝒳
   obtain ⟨𝒴, h𝒴ℰ, _, ⟨_, hx, hsub, hdisj, hmax⟩⟩ := hℰ.exists_mem_of_definable₁ hD
     ⟨⟨𝒴₀, mem_hereditarilyLt_of_subset h𝒴₀.1 h𝒳H⟩, ⟨𝒳, h𝒳H⟩, rfl, h𝒴₀.1, h𝒴₀.2.1,
-      fun Z h1 h2 h3 ↦ h𝒴₀.2.2 Z.1 h1 h2 h3⟩
+      fun Z h1 h2 h3 ↦ h𝒴₀.2.2 Z.val h1 h2 h3⟩
   rw [hx] at hsub hmax
   exact ⟨𝒴, h𝒴ℰ, hsub, hdisj, fun Z h1 h2 h3 ↦
     hmax ⟨Z, mem_hereditarilyLt_of_subset h2 h𝒳H⟩ h1 h2 h3⟩

@@ -9,8 +9,12 @@ public import PaperLib.Analysis.PDE.FisherKPP.TravelingWave
 
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.ODE.GlobalSolution
 
 /-!
@@ -40,6 +44,11 @@ Fisher--KPP nonlinearity `f`, a traveling front `IsTravelingFront f c φ` exists
 * `TauCeti.PDE.not_exists_isTravelingFront_of_lt_minimalSpeed`
 * `TauCeti.PDE.isTravelingFront_exists_iff`
 * `TauCeti.PDE.logistic_supercritical_travelingFront_witness`
+
+## References
+
+* Carles Falcó, Rebecca M. Crossley, Ruth E. Baker, *Travelling waves in a minimal go-or-grow
+  model of cell invasion*, arXiv:2404.11251 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -303,8 +312,8 @@ private theorem kppFlowGS_forward_behavior {f : ℝ → ℝ} (hf : IsFisherKPP f
   set L := sInf (u '' Ici 0)
   have htendL : Tendsto u atTop (𝓝 L) := by
     have ht := tendsto_atTop_ciInf (f := fun t : Ici (0 : ℝ) ↦ u t)
-      (fun s t hst ↦ hu_anti s.2 t.2 hst)
-      ⟨0, by rintro _ ⟨t, rfl⟩; exact (hu_pos t.1 t.2).le⟩
+      (fun s t hst ↦ hu_anti s.property t.property hst)
+      ⟨0, by rintro _ ⟨t, rfl⟩; exact (hu_pos t.val t.property).le⟩
     have hrange : range (fun t : Ici (0 : ℝ) ↦ u t) = u '' Ici 0 := by ext y; simp [mem_image]
     rw [iInf, hrange, Metric.tendsto_atTop] at ht
     rw [Metric.tendsto_atTop]

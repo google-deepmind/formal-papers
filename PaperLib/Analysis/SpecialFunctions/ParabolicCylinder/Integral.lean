@@ -35,6 +35,12 @@ invariance for Weber's parabolic cylinder function `Complex.parabolicCylinderU`
   `Complex.parabolicCylinderUIntegrable_iff`, `Complex.parabolicCylinderUIntegrable_of_re_pos`.
 * `Complex.parabolicCylinderU_eq_integral`.
 * `Complex.parabolicCylinderU_rotatedIntegral_eq`, `Complex.parabolicCylinderU_eq_rotatedIntegral`.
+
+## References
+
+* Christopher J. Lustri, Ines Aniceto, Daniel J. VandenHeuvel, Scott W. McCue, *Locating complex
+  singularities of Burgers' equation using exponential asymptotics and transseries*,
+  arXiv:2307.10508 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,7 +188,8 @@ private lemma pcRotIntegrand_eq_alt (a z : ℂ) {psi r : ℝ} (hr : 0 < r)
   have hπ : Real.pi / 4 < Real.pi := by linarith [Real.pi_pos]
   have hpsi_abs := abs_lt.mp hpsi
   dsimp only [pcRotIntegrand, pcRotIntegrandAlt]
-  rw [cpow_ofReal_mul_exp_I_eq hr (by linarith) (by linarith) (a - 1 / 2), mul_pow, ← exp_nat_mul,
+  rw [cpow_ofReal_mul_exp_I_eq hr (by linarith) (by linarith) (a -
+      1 / 2), mul_pow, ← exp_natCast_mul,
     show (r : ℂ) ^ (a - 1 / 2) * exp (I * (a - 1 / 2) * (psi : ℂ)) *
         exp (-((r : ℂ) ^ 2 * exp (↑(2 : ℕ) * (I * (psi : ℂ)))) / 2 -
           z * ((r : ℂ) * exp (I * (psi : ℂ)))) * exp (I * (psi : ℂ)) =

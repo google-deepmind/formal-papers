@@ -82,6 +82,8 @@ open-support approximation in $C_r^*(G_{\mathrm{HLS}})$ fails for $\Gamma = \mat
   336--354.
 * J. Renault, *Cartan subalgebras in $C^*$-algebras*, Irish Math. Soc. Bull. **61** (2008),
   29--63.
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -165,7 +167,7 @@ composition convention `f ≫ g = g * f` so that geometric multiplication satisf
 instance instCategoryHLSGroupoid [∀ n : ℕ, (K n).Normal] : Category (HLSGroupoid Γ K) where
   Hom x y := {g : HLSFiberGroup Γ K x.toOnePoint // x = y}
   id _ := ⟨1, rfl⟩
-  comp f g := ⟨(f.2 ▸ g.1) * f.1, f.2.trans g.2⟩
+  comp f g := ⟨(f.property ▸ g.val) * f.val, f.property.trans g.property⟩
   id_comp f := by rcases f with ⟨g, rfl⟩; simp
   comp_id f := by rcases f with ⟨g, rfl⟩; simp
   assoc f g h := by
@@ -174,7 +176,7 @@ instance instCategoryHLSGroupoid [∀ n : ℕ, (K n).Normal] : Category (HLSGrou
 
 /-- Groupoid structure on `HLSGroupoid Γ K`. -/
 instance instIsGroupoidHLSGroupoid [∀ n : ℕ, (K n).Normal] : IsGroupoid (HLSGroupoid Γ K) where
-  all_isIso f := ⟨⟨⟨f.2 ▸ f.1⁻¹, f.2.symm⟩,
+  all_isIso f := ⟨⟨⟨f.property ▸ f.val⁻¹, f.property.symm⟩,
     by rcases f with ⟨g, rfl⟩; exact Subtype.ext (inv_mul_cancel g),
     by rcases f with ⟨g, rfl⟩; exact Subtype.ext (mul_inv_cancel g)⟩⟩
 
@@ -321,7 +323,7 @@ instance instIsEtaleGroupoidHLSGroupoid [∀ n : ℕ, (K n).Normal] :
       (continuous_fst.prodMk (continuous_of_discreteTopology.comp continuous_snd))
   have hcont_gmul : Continuous
       (fun p : {q : Quiver.Total (HLSGroupoid Γ K) × Quiver.Total (HLSGroupoid Γ K) //
-        q.1.left = q.2.right} ↦ gmul p.1.1 p.1.2 p.2) := by
+        q.1.left = q.2.right} ↦ gmul p.val.1 p.val.2 p.property) := by
     rw [continuous_iff_continuousAt]
     rintro ⟨⟨γ₁, γ₂⟩, hcomp⟩
     obtain ⟨⟨x₁, g₁⟩, rfl⟩ := hsurj γ₁
@@ -333,24 +335,24 @@ instance instIsEtaleGroupoidHLSGroupoid [∀ n : ℕ, (K n).Normal] :
     have hU₂o : IsOpen U₂ := hopen_proj _ (isOpen_univ.prod (isOpen_discrete _))
     let W : Set {q : Quiver.Total (HLSGroupoid Γ K) × Quiver.Total (HLSGroupoid Γ K) //
         q.1.left = q.2.right} := Subtype.val ⁻¹' (U₁ ×ˢ U₂)
-    have hWo : IsOpen W := (hU₁o.prod hU₂o).preimage continuous_subtype_val
+    have hWo : IsOpen W := (hU₁o.prod hU₂o).preimage continuous_subtypeVal
     have hmemW : (⟨(hlsProj Γ K (x₁, g₁), hlsProj Γ K (x₁, g₂)), hcomp⟩ :
         {q : Quiver.Total (HLSGroupoid Γ K) × Quiver.Total (HLSGroupoid Γ K) //
           q.1.left = q.2.right}) ∈ W :=
       ⟨⟨(x₁, g₁), ⟨trivial, rfl⟩, rfl⟩, ⟨(x₁, g₂), ⟨trivial, rfl⟩, rfl⟩⟩
     have hcontW : ContinuousOn
         (fun p : {q : Quiver.Total (HLSGroupoid Γ K) × Quiver.Total (HLSGroupoid Γ K) //
-          q.1.left = q.2.right} ↦ gmul p.1.1 p.1.2 p.2) W := by
+          q.1.left = q.2.right} ↦ gmul p.val.1 p.val.2 p.property) W := by
       have heq : Set.EqOn
           (fun p : {q : Quiver.Total (HLSGroupoid Γ K) × Quiver.Total (HLSGroupoid Γ K) //
-            q.1.left = q.2.right} ↦ gmul p.1.1 p.1.2 p.2)
-          (fun p ↦ hlsProj Γ K (p.1.1.left.toOnePoint, g₁ * g₂)) W := by
+            q.1.left = q.2.right} ↦ gmul p.val.1 p.val.2 p.property)
+          (fun p ↦ hlsProj Γ K (p.val.1.left.toOnePoint, g₁ * g₂)) W := by
         rintro ⟨⟨η₁, η₂⟩, hη⟩ ⟨⟨⟨y₁, h₁⟩, ⟨_, hh₁⟩, rfl⟩, ⟨⟨y₂, h₂⟩, ⟨_, hh₂⟩, rfl⟩⟩
         simp only [Set.mem_singleton_iff] at hh₁ hh₂; subst h₁ h₂
         cases congrArg HLSGroupoid.toOnePoint hη
         exact gmul_hlsProj Γ K y₁ g₁ g₂ hη
       exact ((hcont_proj.comp ((continuous_induced_dom.comp
-        (hcont_left.comp (continuous_fst.comp continuous_subtype_val))).prodMk
+        (hcont_left.comp (continuous_fst.comp continuous_subtypeVal))).prodMk
           continuous_const)).continuousOn).congr heq
     exact hcontW.continuousAt (hWo.mem_nhds hmemW)
   have hlocal_homeo :
@@ -625,7 +627,7 @@ theorem isInvariant_hlsOpenInvariantSubgroupoid [∀ n : ℕ, (K n).Normal] :
     IsInvariant (G := HLSGroupoid Γ K) {x : HLSGroupoid Γ K | x.toOnePoint ≠ OnePoint.infty} := by
   rw [isInvariant_def]
   intro γ hγ
-  rwa [γ.hom.2]
+  rwa [γ.hom.property]
 
 /-- Every compact subset $C \subseteq G_{\mathbb{N}}$ is contained in
 $\bigsqcup_{n \le N_0} \Gamma_n$ for some $N_0 \in \mathbb{N}$; hence every
@@ -689,7 +691,7 @@ noncomputable local instance instNontrivialHLSFiberL2 (x : HLSFreeGroupTwo) :
     Nontrivial (FiberL2 (Twist.trivial HLSFreeGroupTwo) x) := by
   let E := Twist.trivial HLSFreeGroupTwo
   let u₀ : SourceFiber HLSFreeGroupTwo x := ⟨gunit x, gunit_left x⟩
-  let v₀ : FiberL2 E x := fiberSingle E u₀ (LineFiber.mk 1 ⟨((1 : Circle), u₀.1), rfl⟩)
+  let v₀ : FiberL2 E x := fiberSingle E u₀ (LineFiber.mk 1 ⟨((1 : Circle), u₀.val), rfl⟩)
   refine ⟨⟨v₀, 0, fun h0 ↦ ?_⟩⟩
   have hn : ‖v₀‖ = 1 := by simp [v₀, LineFiber.norm_mk]
   rw [h0, norm_zero] at hn
@@ -709,16 +711,16 @@ noncomputable local instance instNonUnitalIsometricCFCFiberL2 (x : HLSFreeGroupT
 
 private lemma lineFiber_mk_eq_mk_one {γ : Quiver.Total HLSFreeGroupTwo} (z : ℂ)
     (τ : (Twist.trivial HLSFreeGroupTwo).Fiber γ) :
-    LineFiber.mk z τ = LineFiber.mk (z * (τ.1.1 : ℂ))
+    LineFiber.mk z τ = LineFiber.mk (z * (τ.val.1 : ℂ))
       (⟨((1 : Circle), γ), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber γ) := by
-  have hsc : star (τ.1.1 : ℂ) * (z * (τ.1.1 : ℂ)) = z := by
+  have hsc : star (τ.val.1 : ℂ) * (z * (τ.val.1 : ℂ)) = z := by
     rw [RCLike.star_def, ← Circle.coe_inv_eq_conj, mul_left_comm, ← Circle.coe_mul,
       inv_mul_cancel, Circle.coe_one, mul_one]
-  have hσ : (⟨(Twist.trivial HLSFreeGroupTwo).smulCircle τ.1.1 ((1 : Circle), γ),
-      ((Twist.trivial HLSFreeGroupTwo).proj_smulCircle τ.1.1 _).trans rfl⟩ :
+  have hσ : (⟨(Twist.trivial HLSFreeGroupTwo).smulCircle τ.val.1 ((1 : Circle), γ),
+      ((Twist.trivial HLSFreeGroupTwo).proj_smulCircle τ.val.1 _).trans rfl⟩ :
       (Twist.trivial HLSFreeGroupTwo).Fiber γ) = τ :=
-    Subtype.ext (Prod.ext (mul_one _) τ.2.symm)
-  rw [← LineFiber.mk_smulCircle τ.1.1 (z * (τ.1.1 : ℂ))
+    Subtype.ext (Prod.ext (mul_one _) τ.property.symm)
+  rw [← LineFiber.mk_smulCircle τ.val.1 (z * (τ.val.1 : ℂ))
       (⟨((1 : Circle), γ), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber γ),
     hsc, hσ]
 
@@ -746,40 +748,40 @@ noncomputable def hlsGeneratorSection (g : FreeGroup (Fin 2)) :
     classical
     let W₁ : Set B := Subtype.val ⁻¹' hlsFullBisection g
     let W₂ : Set B := Subtype.val ⁻¹' (hlsFullBisection g)ᶜ
-    have hW₁o : IsOpen W₁ := (isOpen_hlsFullBisection g).preimage continuous_subtype_val
+    have hW₁o : IsOpen W₁ := (isOpen_hlsFullBisection g).preimage continuous_subtypeVal
     have hW₂o : IsOpen W₂ :=
-      (isClosed_hlsFullBisection g).isOpen_compl.preimage continuous_subtype_val
+      (isClosed_hlsFullBisection g).isOpen_compl.preimage continuous_subtypeVal
     have hcont₁ : ContinuousOn (fun b : B ↦
-        LineFiber.coord (⟨S b, hproj b⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber b.1)
-          (if b.1 ∈ hlsFullBisection g then
-            LineFiber.mk 1 (⟨((1 : Circle), b.1), rfl⟩ :
-              (Twist.trivial HLSFreeGroupTwo).Fiber b.1) else 0)) W₁ := by
+        LineFiber.coord (⟨S b, hproj b⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber b.val)
+          (if b.val ∈ hlsFullBisection g then
+            LineFiber.mk 1 (⟨((1 : Circle), b.val), rfl⟩ :
+              (Twist.trivial HLSFreeGroupTwo).Fiber b.val) else 0)) W₁ := by
       have hconst : ContinuousOn (fun b : B ↦ star ((S b).1 : ℂ)) W₁ :=
-        (continuous_star.comp (continuous_subtype_val.comp
+        (continuous_star.comp (continuous_subtypeVal.comp
           (continuous_fst.comp hS))).continuousOn
       refine hconst.congr fun b hb ↦ ?_
-      have hb' : b.1 ∈ hlsFullBisection g := hb
+      have hb' : b.val ∈ hlsFullBisection g := hb
       rw [ite_eq_left_iff.mpr fun hnot ↦ False.elim (hnot hb')]
       have h1 : LineFiber.mk (star ((S b).1 : ℂ))
-          (⟨S b, hproj b⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber b.1) =
+          (⟨S b, hproj b⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber b.val) =
           LineFiber.mk 1
-            (⟨((1 : Circle), b.1), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber b.1) := by
+            (⟨((1 : Circle), b.val), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber b.val) := by
         rw [lineFiber_mk_eq_mk_one (star ((S b).1 : ℂ)) ⟨S b, hproj b⟩]
         congr 1
         rw [RCLike.star_def, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel,
           Circle.coe_one]
       rw [← h1, LineFiber.coord_mk]
     have hcont₂ : ContinuousOn (fun b : B ↦
-        LineFiber.coord (⟨S b, hproj b⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber b.1)
-          (if b.1 ∈ hlsFullBisection g then
-            LineFiber.mk 1 (⟨((1 : Circle), b.1), rfl⟩ :
-              (Twist.trivial HLSFreeGroupTwo).Fiber b.1) else 0)) W₂ := by
+        LineFiber.coord (⟨S b, hproj b⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber b.val)
+          (if b.val ∈ hlsFullBisection g then
+            LineFiber.mk 1 (⟨((1 : Circle), b.val), rfl⟩ :
+              (Twist.trivial HLSFreeGroupTwo).Fiber b.val) else 0)) W₂ := by
       refine continuousOn_const (c := 0).congr fun b hb ↦ ?_
       rw [ite_eq_right_iff.mpr fun hmem ↦ False.elim (hb hmem)]
       exact map_zero (LineFiber.equivOfLift ⟨S b, hproj b⟩).symm
     rw [continuous_iff_continuousAt]
     intro b
-    by_cases hb : b.1 ∈ hlsFullBisection g
+    by_cases hb : b.val ∈ hlsFullBisection g
     · exact hcont₁.continuousAt (hW₁o.mem_nhds hb)
     · exact hcont₂.continuousAt (hW₂o.mem_nhds hb)
   hasCompactSupport_toFun := by
@@ -865,7 +867,7 @@ private def inftySourceEquiv :
   toFun g := ⟨hlsProj _ _ (OnePoint.infty, g), by simp⟩
   invFun η :=
     cast (congrArg (HLSFiberGroup (FreeGroup (Fin 2)) freeGroupFinTwoCongruence)
-      (congrArg HLSGroupoid.toOnePoint η.2)) η.1.hom.1
+      (congrArg HLSGroupoid.toOnePoint η.property)) η.val.hom.val
   left_inv g := by
     have h1 : hlsProj (FreeGroup (Fin 2)) freeGroupFinTwoCongruence (OnePoint.infty, g) =
         ⟨⟨OnePoint.infty⟩, ⟨OnePoint.infty⟩, ⟨g, rfl⟩⟩ := by
@@ -889,8 +891,8 @@ private noncomputable def inftyFiberToFreeGroupL2
     (ξ : FiberL2 (Twist.trivial HLSFreeGroupTwo) ⟨OnePoint.infty⟩) :
     lp (fun _ : FreeGroup (Fin 2) ↦ ℂ) 2 :=
   ⟨fun g ↦ LineFiber.coord
-      (⟨((1 : Circle), (inftySourceEquiv g).1), rfl⟩ :
-        (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).1)
+      (⟨((1 : Circle), (inftySourceEquiv g).val), rfl⟩ :
+        (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).val)
       (ξ (inftySourceEquiv g)), by
     have hpos : 0 < (2 : ENNReal).toReal := by norm_num
     refine (memℓp_gen_iff (E := fun _ : FreeGroup (Fin 2) ↦ ℂ) hpos).mpr ?_
@@ -899,8 +901,8 @@ private noncomputable def inftyFiberToFreeGroupL2
       (inftySourceEquiv.summable_iff
         (f := fun η ↦ ‖ξ η‖ ^ (2 : ENNReal).toReal)).mpr ((lp.memℓp ξ).summable hpos)
     refine hsum.congr fun g ↦ ?_
-    let σ : (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).1 :=
-      ⟨((1 : Circle), (inftySourceEquiv g).1), rfl⟩
+    let σ : (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).val :=
+      ⟨((1 : Circle), (inftySourceEquiv g).val), rfl⟩
     have hmk := LineFiber.mk_coord σ (ξ (inftySourceEquiv g))
     conv_lhs => rw [← hmk]
     rw [LineFiber.norm_mk]⟩
@@ -911,11 +913,11 @@ private noncomputable def inftyFiberEquivFreeGroupL2 :
   toFun := inftyFiberToFreeGroupL2
   invFun v :=
     ⟨fun η ↦ LineFiber.mk (v (inftySourceEquiv.symm η))
-        (⟨((1 : Circle), η.1), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber η.1), by
+        (⟨((1 : Circle), η.val), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber η.val), by
       have hpos : 0 < (2 : ENNReal).toReal := by norm_num
       refine (memℓp_gen_iff
         (E := fun η : SourceFiber HLSFreeGroupTwo ⟨OnePoint.infty⟩ ↦
-          LineFiber (Twist.trivial HLSFreeGroupTwo) η.1) hpos).mpr ?_
+          LineFiber (Twist.trivial HLSFreeGroupTwo) η.val) hpos).mpr ?_
       have hsum : Summable (fun η : SourceFiber HLSFreeGroupTwo ⟨OnePoint.infty⟩ ↦
           ‖v (inftySourceEquiv.symm η)‖ ^ (2 : ENNReal).toReal) :=
         (inftySourceEquiv.symm.summable_iff
@@ -926,25 +928,26 @@ private noncomputable def inftyFiberEquivFreeGroupL2 :
     refine lp.ext (funext fun η ↦ ?_)
     have hkey : ∀ (η₁ η₂ : SourceFiber HLSFreeGroupTwo ⟨OnePoint.infty⟩), η₁ = η₂ →
         LineFiber.mk (LineFiber.coord
-          (⟨((1 : Circle), η₁.1), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber η₁.1) (ξ η₁))
-          (⟨((1 : Circle), η₂.1), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber η₂.1) = ξ η₂ := by
+          (⟨((1 : Circle), η₁.val), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber η₁.val) (ξ η₁))
+          (⟨((1 : Circle), η₂.val), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber η₂.val) =
+              ξ η₂ := by
       rintro η₁ _ rfl
       exact LineFiber.mk_coord _ _
     exact hkey _ η (inftySourceEquiv.apply_symm_apply η)
   right_inv v := by
     refine lp.ext (funext fun g ↦ ?_)
-    dsimp only [inftyFiberToFreeGroupL2]
+    simp only [inftyFiberToFreeGroupL2, lp.coe_mk]
     rw [inftySourceEquiv.symm_apply_apply, LineFiber.coord_mk]
   map_add' ξ₁ ξ₂ := by
     refine lp.ext (funext fun g ↦ ?_)
     exact map_add (LineFiber.equivOfLift
-      (⟨((1 : Circle), (inftySourceEquiv g).1), rfl⟩ :
-        (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).1)).symm _ _
+      (⟨((1 : Circle), (inftySourceEquiv g).val), rfl⟩ :
+        (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).val)).symm _ _
   map_smul' c ξ := by
     refine lp.ext (funext fun g ↦ ?_)
     exact map_smul (LineFiber.equivOfLift
-      (⟨((1 : Circle), (inftySourceEquiv g).1), rfl⟩ :
-        (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).1)).symm c _
+      (⟨((1 : Circle), (inftySourceEquiv g).val), rfl⟩ :
+        (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).val)).symm c _
   norm_map' ξ := by
     have hpos : 0 < (2 : ENNReal).toReal := by norm_num
     have h1 := lp.norm_rpow_eq_tsum hpos (inftyFiberToFreeGroupL2 ξ)
@@ -953,9 +956,9 @@ private noncomputable def inftyFiberEquivFreeGroupL2 :
     have htsum : (∑' g : FreeGroup (Fin 2), ‖inftyFiberToFreeGroupL2 ξ g‖ ^ 2) =
         ∑' η : SourceFiber HLSFreeGroupTwo ⟨OnePoint.infty⟩, ‖ξ η‖ ^ 2 := by
       refine (tsum_congr fun g ↦ ?_).trans (inftySourceEquiv.tsum_eq fun η ↦ ‖ξ η‖ ^ 2)
-      dsimp only [inftyFiberToFreeGroupL2]
-      let σ : (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).1 :=
-        ⟨((1 : Circle), (inftySourceEquiv g).1), rfl⟩
+      simp only [inftyFiberToFreeGroupL2, lp.coe_mk]
+      let σ : (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).val :=
+        ⟨((1 : Circle), (inftySourceEquiv g).val), rfl⟩
       have hmk := LineFiber.mk_coord σ (ξ (inftySourceEquiv g))
       conv_rhs => rw [← hmk]
       rw [LineFiber.norm_mk]
@@ -966,8 +969,8 @@ private lemma inftyFiberEquivFreeGroupL2_apply
     (ξ : FiberL2 (Twist.trivial HLSFreeGroupTwo) ⟨OnePoint.infty⟩) (g : FreeGroup (Fin 2)) :
     inftyFiberEquivFreeGroupL2 ξ g =
       LineFiber.coord
-        (⟨((1 : Circle), (inftySourceEquiv g).1), rfl⟩ :
-          (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).1)
+        (⟨((1 : Circle), (inftySourceEquiv g).val), rfl⟩ :
+          (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).val)
         (ξ (inftySourceEquiv g)) := rfl
 
 private lemma fiberRep_infty_hlsSymmetricSum_eq
@@ -981,7 +984,7 @@ private lemma fiberRep_infty_hlsSymmetricSum_eq
     fiberRepCLM_add, fiberRepCLM_add, fiberRepCLM_add,
     add_apply, add_apply, add_apply, map_add, map_add, map_add]
   refine lp.ext (funext fun g ↦ ?_)
-  simp only [lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  simp only [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     freeGroupFinTwoMarkov_apply]
   have h1 : ((4 : ℂ) * ((1 / 4 : ℂ) *
       (inftyFiberEquivFreeGroupL2 ξ ((FreeGroup.of 0)⁻¹ * g) +
@@ -996,58 +999,60 @@ private lemma fiberRep_infty_hlsSymmetricSum_eq
   simp only [inftyFiberEquivFreeGroupL2_apply]
   have hgen : ∀ s : FreeGroup (Fin 2),
       LineFiber.coord
-        (⟨((1 : Circle), (inftySourceEquiv g).1), rfl⟩ :
-          (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).1)
+        (⟨((1 : Circle), (inftySourceEquiv g).val), rfl⟩ :
+          (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).val)
         (fiberRepCLM (hlsGeneratorSection s) ⟨OnePoint.infty⟩ ξ (inftySourceEquiv g)) =
       LineFiber.coord
-        (⟨((1 : Circle), (inftySourceEquiv (s⁻¹ * g)).1), rfl⟩ :
-          (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv (s⁻¹ * g)).1)
+        (⟨((1 : Circle), (inftySourceEquiv (s⁻¹ * g)).val), rfl⟩ :
+          (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv (s⁻¹ * g)).val)
         (ξ (inftySourceEquiv (s⁻¹ * g))) := by
     intro s
     rw [fiberRepCLM_apply]
-    let α₀ : RangeFiber HLSFreeGroupTwo (inftySourceEquiv g).1.right :=
+    let α₀ : RangeFiber HLSFreeGroupTwo (inftySourceEquiv g).val.right :=
       ⟨hlsProj _ _ (OnePoint.infty, s), by simp [inftySourceEquiv]⟩
     rw [fiberRepFun_eq_sum_of_subset (hlsGeneratorSection s) ⟨OnePoint.infty⟩ ξ
       (inftySourceEquiv g) (Finset.subset_insert α₀ _),
       Finset.sum_eq_single α₀]
-    · have hmem : α₀.1 ∈ hlsFullBisection s := by simp [α₀, hlsFullBisection]
+    · have hmem : α₀.val ∈ hlsFullBisection s := by simp [α₀, hlsFullBisection]
       simp only [hlsGeneratorSection, ite_eq_left_iff.mpr fun hnot ↦ False.elim (hnot hmem)]
       have hstep : ∀ (η' : SourceFiber HLSFreeGroupTwo ⟨OnePoint.infty⟩)
-          (hcomp : α₀.1.left = η'.1.right)
-          (heq : gmul α₀.1 η'.1 hcomp = (inftySourceEquiv g).1),
+          (hcomp : α₀.val.left = η'.val.right)
+          (heq : gmul α₀.val η'.val hcomp = (inftySourceEquiv g).val),
           LineFiber.coord
-            (⟨((1 : Circle), (inftySourceEquiv g).1), rfl⟩ :
-              (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).1)
+            (⟨((1 : Circle), (inftySourceEquiv g).val), rfl⟩ :
+              (Twist.trivial HLSFreeGroupTwo).Fiber (inftySourceEquiv g).val)
             (LineFiber.fiberCast heq
               (LineFiber.fiberMul hcomp
-                (LineFiber.mk 1 (⟨((1 : Circle), α₀.1), rfl⟩ :
-                  (Twist.trivial HLSFreeGroupTwo).Fiber α₀.1)) (ξ η'))) =
+                (LineFiber.mk 1 (⟨((1 : Circle), α₀.val), rfl⟩ :
+                  (Twist.trivial HLSFreeGroupTwo).Fiber α₀.val)) (ξ η'))) =
           LineFiber.coord
-            (⟨((1 : Circle), η'.1), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber η'.1) (ξ η') := by
+            (⟨((1 : Circle), η'.val), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber η'.val)
+                (ξ η') := by
         intro η' hcomp heq
         induction ξ η' using LineFiber.ind with
         | h z τ =>
           simp only [LineFiber.fiberMul_mk, LineFiber.fiberCast_mk, one_mul]
           rw [lineFiber_mk_eq_mk_one z _, lineFiber_mk_eq_mk_one z τ,
             LineFiber.coord_mk, LineFiber.coord_mk]
-          change z * (((1 : Circle) * τ.1.1 : Circle) : ℂ) = z * (τ.1.1 : ℂ)
+          change z * (((1 : Circle) * τ.val.1 : Circle) : ℂ) = z * (τ.val.1 : ℂ)
           rw [one_mul]
       let η₀ : SourceFiber HLSFreeGroupTwo ⟨OnePoint.infty⟩ :=
-        ⟨gmul (ginv α₀.1) (inftySourceEquiv g).1 (by simp [α₀.2]),
-          by simp [(inftySourceEquiv g).2]⟩
+        ⟨gmul (ginv α₀.val) (inftySourceEquiv g).val (by simp [α₀.property]),
+          by simp [(inftySourceEquiv g).property]⟩
       refine (hstep η₀ _ _).trans ?_
       have harg : η₀ = inftySourceEquiv (s⁻¹ * g) :=
         Subtype.ext (by simp [η₀, α₀, inftySourceEquiv])
       exact congrArg (fun η' : SourceFiber HLSFreeGroupTwo ⟨OnePoint.infty⟩ ↦
         LineFiber.coord
-          (⟨((1 : Circle), η'.1), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber η'.1) (ξ η')) harg
+          (⟨((1 : Circle), η'.val), rfl⟩ : (Twist.trivial HLSFreeGroupTwo).Fiber η'.val)
+              (ξ η')) harg
     · intro α _ hα0
-      have hnot_mem : α.1 ∉ hlsFullBisection s := by
+      have hnot_mem : α.val ∉ hlsFullBisection s := by
         rw [hlsFullBisection, mem_hlsClopenBisection_iff]
         rintro ⟨x, _, heq⟩
         have hx : x = OnePoint.infty := by
           have h1 := congrArg (fun γ ↦ γ.right.toOnePoint) heq
-          simpa [α.2, inftySourceEquiv] using h1
+          simpa [α.property, inftySourceEquiv] using h1
         subst x
         exact hα0 (Subtype.ext heq.symm)
       simp only [hlsGeneratorSection,
@@ -1125,16 +1130,16 @@ private lemma norm_apply_le_norm_fiberRepCLM
   let x := γ.left
   let η₁ : SourceFiber HLSFreeGroupTwo x := ⟨γ, rfl⟩
   let η₂ : SourceFiber HLSFreeGroupTwo x := ⟨gunit x, gunit_left x⟩
-  let v₂ : LineFiber E η₂.1 := LineFiber.mk 1 (Classical.arbitrary (E.Fiber η₂.1))
+  let v₂ : LineFiber E η₂.val := LineFiber.mk 1 (Classical.arbitrary (E.Fiber η₂.val))
   have hv₂ : ‖v₂‖ = 1 := by simp [v₂, LineFiber.norm_mk]
-  have hγ_eq : gmul η₁.1 (ginv η₂.1) (by rw [ginv_right, η₁.2, η₂.2]) = γ := by
+  have hγ_eq : gmul η₁.val (ginv η₂.val) (by rw [ginv_right, η₁.property, η₂.property]) = γ := by
     dsimp only [η₁, η₂, x]
     rw [gmul_congr rfl (ginv_gunit γ.left) _ rfl]
     exact gmul_gunit γ rfl
-  let w : LineFiber E η₁.1 :=
-    LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right (η₁.2.trans η₂.2.symm))
+  let w : LineFiber E η₁.val :=
+    LineFiber.fiberCast (LineFiber.gmul_ginv_gmul_right (η₁.property.trans η₂.property.symm))
       (LineFiber.fiberMul (by simp)
-        (f (gmul η₁.1 (ginv η₂.1) (by rw [ginv_right, η₁.2, η₂.2]))) v₂)
+        (f (gmul η₁.val (ginv η₂.val) (by rw [ginv_right, η₁.property, η₂.property]))) v₂)
   have hw_norm : ‖w‖ = ‖f γ‖ := by
     dsimp only [w]
     rw [LineFiber.norm_fiberCast, LineFiber.norm_fiberMul, hγ_eq, hv₂, mul_one]
@@ -1226,7 +1231,7 @@ theorem norm_fiberRepOfCStar_hlsNonApproxElement_ge (n : ℕ) :
       { toFun := fun q ↦ ⟨⟨⟨OnePoint.some n⟩, ⟨OnePoint.some n⟩, ⟨q, rfl⟩⟩, rfl⟩
         invFun := fun η ↦
           cast (congrArg (HLSFiberGroup (FreeGroup (Fin 2)) freeGroupFinTwoCongruence)
-            (congrArg HLSGroupoid.toOnePoint η.2)) η.1.hom.1
+            (congrArg HLSGroupoid.toOnePoint η.property)) η.val.hom.val
         left_inv := fun _ ↦ rfl
         right_inv := fun η ↦ by
           rcases η with ⟨⟨⟨x⟩, ⟨y⟩, ⟨h, hxy⟩⟩, hleft⟩
@@ -1237,19 +1242,19 @@ theorem norm_fiberRepOfCStar_hlsNonApproxElement_ge (n : ℕ) :
     have := freeGroupFinTwoCongruence_finite_quotient n
     exact Finite.of_equiv _ e
   let ξ_n : FiberL2 E ⟨OnePoint.some n⟩ :=
-    ⟨fun η ↦ LineFiber.mk 1 (⟨((1 : Circle), η.1), rfl⟩ : E.Fiber η.1),
+    ⟨fun η ↦ LineFiber.mk 1 (⟨((1 : Circle), η.val), rfl⟩ : E.Fiber η.val),
       (memℓp_gen_iff (by norm_num : 0 < (2 : ENNReal).toReal)).mpr Summable.of_finite⟩
   have hξ_ne : ξ_n ≠ 0 := by
     intro h0
     let u₀ : SourceFiber HLSFreeGroupTwo ⟨OnePoint.some n⟩ :=
       ⟨gunit ⟨OnePoint.some n⟩, gunit_left _⟩
     have hval : ξ_n u₀ = (0 : FiberL2 E ⟨OnePoint.some n⟩) u₀ := by rw [h0]
-    have hzero : (LineFiber.mk (1 : ℂ) (⟨((1 : Circle), u₀.1), rfl⟩ : E.Fiber u₀.1) :
-        LineFiber E u₀.1) = 0 := by
+    have hzero : (LineFiber.mk (1 : ℂ) (⟨((1 : Circle), u₀.val), rfl⟩ : E.Fiber u₀.val) :
+        LineFiber E u₀.val) = 0 := by
       simpa [ξ_n] using hval
     have h10 : (1 : ℂ) = 0 := by
-      rw [← LineFiber.coord_mk (⟨((1 : Circle), u₀.1), rfl⟩ : E.Fiber u₀.1) (1 : ℂ), hzero]
-      exact map_zero (LineFiber.equivOfLift (⟨((1 : Circle), u₀.1), rfl⟩ : E.Fiber u₀.1)).symm
+      rw [← LineFiber.coord_mk (⟨((1 : Circle), u₀.val), rfl⟩ : E.Fiber u₀.val) (1 : ℂ), hzero]
+      exact map_zero (LineFiber.equivOfLift (⟨((1 : Circle), u₀.val), rfl⟩ : E.Fiber u₀.val)).symm
     exact one_ne_zero h10
   let T_n := fiberRepOfCStar E ⟨OnePoint.some n⟩ T₀
   have hsa_n : IsSelfAdjoint T_n := by
@@ -1262,32 +1267,32 @@ theorem norm_fiberRepOfCStar_hlsNonApproxElement_ge (n : ℕ) :
     rw [fiberRepOfCStar_toReducedGroupoidCStar, hlsSymmetricSumSection_def,
       fiberRepCLM_add, fiberRepCLM_add, fiberRepCLM_add]
     refine lp.ext (funext fun η ↦ ?_)
-    simp only [add_apply, lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply]
+    simp only [add_apply, FunLike.coe_smul, Pi.smul_apply]
     have hgen_n : ∀ s : FreeGroup (Fin 2),
         fiberRepCLM (hlsGeneratorSection s) ⟨OnePoint.some n⟩ ξ_n η = ξ_n η := by
       intro s
       rw [fiberRepCLM_apply]
-      have hη_right : η.1.right = ⟨OnePoint.some n⟩ := by
-        rw [← η.1.hom.2, η.2]
-      let α₁ : RangeFiber HLSFreeGroupTwo η.1.right :=
+      have hη_right : η.val.right = ⟨OnePoint.some n⟩ := by
+        rw [← η.val.hom.property, η.property]
+      let α₁ : RangeFiber HLSFreeGroupTwo η.val.right :=
         ⟨hlsProj _ _ (OnePoint.some n, s), (hlsProj_right _ _ _).trans hη_right.symm⟩
       rw [fiberRepFun_eq_sum_of_subset (hlsGeneratorSection s) ⟨OnePoint.some n⟩ ξ_n η
         (Finset.subset_insert α₁ _), Finset.sum_eq_single α₁]
-      · have hmem : α₁.1 ∈ hlsFullBisection s := by
+      · have hmem : α₁.val ∈ hlsFullBisection s := by
           simp [α₁, hlsFullBisection]
         simp only [hlsGeneratorSection,
           ite_eq_left_iff.mpr fun hnot ↦ False.elim (hnot hmem),
-          ξ_n, LineFiber.fiberMul_mk, LineFiber.fiberCast_mk, one_mul]
+          ξ_n, lp.coe_mk, LineFiber.fiberMul_mk, LineFiber.fiberCast_mk, one_mul]
         congr 1
         apply Subtype.ext
-        exact Prod.ext (one_mul 1) (gmul_gmul_ginv_left α₁.2)
+        exact Prod.ext (one_mul 1) (gmul_gmul_ginv_left α₁.property)
       · intro α _ hα1
-        have hnot_mem : α.1 ∉ hlsFullBisection s := by
+        have hnot_mem : α.val ∉ hlsFullBisection s := by
           rw [hlsFullBisection, mem_hlsClopenBisection_iff]
           rintro ⟨x, _, heq⟩
           have hx : x = OnePoint.some n := by
             have h1 := congrArg (fun γ ↦ γ.right.toOnePoint) heq
-            simpa [α.2, hη_right] using h1
+            simpa [α.property, hη_right] using h1
           subst x
           exact hα1 (Subtype.ext heq.symm)
         simp only [hlsGeneratorSection,
@@ -1341,13 +1346,13 @@ theorem not_mem_closure_hlsNonApproxElement :
     rw [fiberRepOfCStar_toReducedGroupoidCStar]
     refine ContinuousLinearMap.ext fun ξ ↦ lp.ext (funext fun η ↦ ?_)
     rw [fiberRepCLM_apply, fiberRepFun_def]
-    simp only [zero_apply, lp.coeFn_zero, Pi.zero_apply]
+    simp only [zero_apply]
     refine Finset.sum_eq_zero fun α _ ↦ ?_
-    have hα_left : α.1.left.toOnePoint = OnePoint.some n₀ := by
-      rw [α.1.hom.2, α.2, ← η.1.hom.2, η.2]
-    have hg0 : g α.1 = 0 := by
+    have hα_left : α.val.left.toOnePoint = OnePoint.some n₀ := by
+      rw [α.val.hom.property, α.property, ← η.val.hom.property, η.property]
+    have hg0 : g α.val = 0 := by
       by_contra hne
-      have hle := hN₀ α.1 (subset_closure hne) n₀ hα_left
+      have hle := hN₀ α.val (subset_closure hne) n₀ hα_left
       omega
     rw [hg0, LineFiber.zero_fiberMul, ← LineFiber.mk_zero (Classical.arbitrary (E.Fiber _)),
       LineFiber.fiberCast_mk, LineFiber.mk_zero]

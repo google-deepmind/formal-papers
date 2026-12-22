@@ -3,10 +3,13 @@ module
 public import TauCeti.MeasureTheory.Function.DecreasingRearrangement
 
 -- Proof-only: two-function layer-cake representation on arbitrary measure spaces.
+import Mathlib.Analysis.SpecialFunctions.Pow.Integral
+import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+import Mathlib.MeasureTheory.Integral.Layercake
 import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
-# Equimeasurability and the Hardy–Littlewood Rearrangement Inequality
+# Equimeasurability, Tail Measures, and the Hardy–Littlewood Rearrangement Inequality
 
 Two nonnegative extended-real functions `f : α → ℝ≥0∞` and `g : β → ℝ≥0∞` on arbitrary measure
 spaces `(α, μ)` and `(β, ν)` are *equimeasurable* (`MeasureTheory.Equimeasurable f μ g ν`) when all
@@ -14,7 +17,8 @@ their strict superlevel sets carry equal measure: `μ {x | c < f x} = ν {y | c 
 threshold `c : ℝ≥0∞`. More generally, mappings `f : α → E₁` and `g : β → E₂` into types equipped
 with extended norms (`ENorm`) are *norm-equimeasurable*
 (`MeasureTheory.EquimeasurableENorm f μ g ν`) when `x ↦ ‖f x‖ₑ` and `y ↦ ‖g y‖ₑ` are
-equimeasurable.
+equimeasurable. For real-valued functions `f : α → ℝ`, the extended-real tail measure function
+`MeasureTheory.tailMeasure μ f t = μ {x | t < |f x|}` captures the superlevel distribution.
 
 This module develops the structural, rearrangement, and integral theory of equimeasurability on
 arbitrary measure spaces (with no finiteness or σ-finiteness assumptions), culminating in the
@@ -34,13 +38,18 @@ general Hardy–Littlewood rearrangement inequality:
    equimeasurable functions share identical essential suprema, `p`-th power lower integrals for all
    `0 < p`, lower integrals, `Lᵖ` seminorms (`eLpNorm`), and `Lᵖ` membership (`MemLp`) for all
    `p ∈ [0, ∞]`.
-3. **General Hardy–Littlewood rearrangement inequality**
+3. **Tail measure and layer-cake moments** (`MeasureTheory.tailMeasure`,
+   `MeasureTheory.mul_rpow_tailMeasure_le_eLpNorm_rpow`,
+   `MeasureTheory.eLpNorm_rpow_eq_lintegral_tailMeasure`,
+   `MeasureTheory.eLpNorm_le_of_tailMeasure_le`): monotonicity, right-continuity, Chebyshev–Markov
+   bound, layer-cake moment identity, and tail-domination monotonicity of `eLpNorm`.
+4. **General Hardy–Littlewood rearrangement inequality**
    (`MeasureTheory.lintegral_mul_le_lintegral_decreasingRearrangement_mul`,
    `MeasureTheory.lintegral_enorm_mul_le_lintegral_decreasingRearrangement_mul`): for any measure
    `μ` and any `μ`-almost everywhere measurable `f, g : α → ℝ≥0∞`,
    `∫⁻ x, f x * g x ∂μ ≤ ∫⁻ s in Set.Ioi 0, f* s * g* s`, proved via the two-function layer-cake
    identity and `MeasureTheory.volume_restrict_inter_setOf_lt_decreasingRearrangement`.
-4. **Authentic sharpness and non-vacuity witnesses on `Fin 2` with counting measure**: disjoint
+5. **Authentic sharpness and non-vacuity witnesses on `Fin 2` with counting measure**: disjoint
    singleton indicators `({0}).indicator 1` and `({1}).indicator 1` on `Fin 2` are distinct yet
    equimeasurable (`MeasureTheory.exists_ne_and_equimeasurable`) and exhibit strict inequality
    `0 < 1` in the Hardy–Littlewood rearrangement inequality
@@ -68,6 +77,10 @@ general Hardy–Littlewood rearrangement inequality:
   `MeasureTheory.EquimeasurableENorm.eLpNormEssSup_eq`,
   `MeasureTheory.EquimeasurableENorm.eLpNorm_eq`,
   `MeasureTheory.EquimeasurableENorm.memLp_iff`.
+* `MeasureTheory.tailMeasure`, `MeasureTheory.tailMeasure_antitone`,
+  `MeasureTheory.tendsto_tailMeasure_nhdsGT`, `MeasureTheory.mul_rpow_tailMeasure_le_eLpNorm_rpow`,
+  `MeasureTheory.eLpNorm_rpow_eq_lintegral_tailMeasure`,
+  `MeasureTheory.eLpNorm_le_of_tailMeasure_le`.
 * `MeasureTheory.volume_restrict_inter_setOf_lt_decreasingRearrangement`,
   `MeasureTheory.lintegral_mul_le_lintegral_decreasingRearrangement_mul`,
   `MeasureTheory.lintegral_enorm_mul_le_lintegral_decreasingRearrangement_mul`.
@@ -367,8 +380,13 @@ for every exponent `p ∈ [0, ∞]`. -/
 theorem Equimeasurable.memLp_iff {f : α → ℝ≥0∞} {g : β → ℝ≥0∞}
     (h : Equimeasurable f μ g ν) (hf : AEMeasurable f μ) (hg : AEMeasurable g ν) {p : ℝ≥0∞} :
     MemLp f p μ ↔ MemLp g p ν := by
-  rw [← μ.memLp_decreasingRearrangement_iff hf, ← ν.memLp_decreasingRearrangement_iff hg,
-    h.decreasingRearrangement_eq]
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp only [memLp_zero_iff, hf.aestronglyMeasurable, hg.aestronglyMeasurable, true_and]
+    have h0 : μ (Function.support fun x ↦ ‖f x‖ₑ) = ν (Function.support fun y ↦ ‖g y‖ₑ) := by
+      simpa only [Function.support, eNorm_eq_self, ← pos_iff_ne_zero] using h 0
+    rw [h0]
+  · rw [← μ.memLp_decreasingRearrangement_iff hf hp, ← ν.memLp_decreasingRearrangement_iff hg hp,
+      h.decreasingRearrangement_eq]
 
 /-- Norm-equimeasurable mappings have identical decreasing rearrangements of their extended
 norms. -/
@@ -440,7 +458,12 @@ theorem EquimeasurableENorm.memLp_iff
     (h : EquimeasurableENorm f μ g ν)
     (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g ν) {p : ℝ≥0∞} :
     MemLp f p μ ↔ MemLp g p ν := by
-  rw [MeasureTheory.memLp_iff, MeasureTheory.memLp_iff, h.eLpNorm_eq hf hg p]
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp only [memLp_zero_iff, hf, hg, true_and]
+    have h0 : μ (Function.support fun x ↦ ‖f x‖ₑ) = ν (Function.support fun y ↦ ‖g y‖ₑ) := by
+      simpa only [Function.support, ← pos_iff_ne_zero] using h 0
+    rw [h0]
+  · rw [memLp_iff_eLpNorm_of_ne_zero hp, memLp_iff_eLpNorm_of_ne_zero hp, h.eLpNorm_eq hf hg p]
 
 /-! ### The Hardy–Littlewood Rearrangement Inequality on Arbitrary Measure Spaces -/
 
@@ -506,6 +529,152 @@ theorem lintegral_enorm_mul_le_lintegral_decreasingRearrangement_mul
   lintegral_mul_le_lintegral_decreasingRearrangement_mul hf.eNorm hg.eNorm
 
 end Defs
+
+/-! ### Tail Measure and Layer-Cake Moment Identity -/
+
+section TailMeasure
+
+variable {α : Type*} [MeasurableSpace α]
+
+/-- The tail measure function `T[f](t) = μ {x | |f x| > t}` taking values in `ℝ≥0∞`. -/
+@[expose] def tailMeasure (μ : Measure α) (f : α → ℝ) (t : ℝ) : ℝ≥0∞ :=
+  μ {x | t < |f x|}
+
+/-- Definitional unfolding of `MeasureTheory.tailMeasure`. -/
+lemma tailMeasure_def (μ : Measure α) (f : α → ℝ) (t : ℝ) :
+    tailMeasure μ f t = μ {x | t < |f x|} := rfl
+
+@[simp]
+lemma tailMeasure_zero (μ : Measure α) {t : ℝ} (ht : 0 ≤ t) :
+    tailMeasure μ (0 : α → ℝ) t = 0 := by
+  have hset : {x : α | t < |(0 : α → ℝ) x|} = ∅ := by
+    ext x
+    simp [not_lt.mpr ht]
+  rw [tailMeasure_def, hset, measure_empty]
+
+@[simp]
+lemma tailMeasure_neg (μ : Measure α) (f : α → ℝ) (t : ℝ) :
+    tailMeasure μ (-f) t = tailMeasure μ f t := by
+  simp [tailMeasure_def]
+
+@[simp]
+lemma tailMeasure_abs (μ : Measure α) (f : α → ℝ) (t : ℝ) :
+    tailMeasure μ (fun x ↦ |f x|) t = tailMeasure μ f t := by
+  simp [tailMeasure_def]
+
+lemma tailMeasure_antitone (μ : Measure α) (f : α → ℝ) :
+    Antitone (tailMeasure μ f) := by
+  intro s t hst
+  exact measure_mono fun x hx ↦ lt_of_le_of_lt hst hx
+
+lemma tailMeasure_le_univ (μ : Measure α) (f : α → ℝ) (t : ℝ) :
+    tailMeasure μ f t ≤ μ univ :=
+  measure_mono (subset_univ _)
+
+lemma tailMeasure_const_smul (μ : Measure α) {c : ℝ} (hc : c ≠ 0) (f : α → ℝ) (t : ℝ) :
+    tailMeasure μ (c • f) t = tailMeasure μ f (t / |c|) := by
+  have hc_pos : 0 < |c| := abs_pos.mpr hc
+  simp only [tailMeasure_def, Pi.smul_apply, smul_eq_mul, abs_mul]
+  congr 1
+  ext x
+  simp only [mem_ofPred_eq, div_lt_iff₀ hc_pos, mul_comm]
+
+lemma meas_le_ae_eq_tailMeasure (μ : Measure α) (f : α → ℝ) :
+    (fun t : ℝ ↦ μ {x | t ≤ |f x|}) =ᵐ[volume.restrict (Ioi 0)] tailMeasure μ f :=
+  meas_le_ae_eq_meas_lt μ (volume.restrict (Ioi 0)) (fun x ↦ |f x|)
+
+/-- Right-continuity of the tail measure function at every real threshold `t`. -/
+theorem tendsto_tailMeasure_nhdsGT (μ : Measure α) (f : α → ℝ) (t : ℝ) :
+    Tendsto (tailMeasure μ f) (𝓝[>] t) (𝓝 (tailMeasure μ f t)) := by
+  have h_seq : Tendsto (fun n : ℕ ↦ tailMeasure μ f (t + 1 / ((n : ℝ) + 1))) atTop
+      (𝓝 (tailMeasure μ f t)) := by
+    have hunion :
+        (⋃ n : ℕ, {x : α | t + 1 / ((n : ℝ) + 1) < |f x|}) = {x | t < |f x|} := by
+      ext x
+      simp only [mem_iUnion, mem_ofPred_eq]
+      constructor
+      · rintro ⟨n, hn⟩
+        have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
+        linarith
+      · intro hx
+        obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr hx)
+        refine ⟨n, ?_⟩
+        linarith
+    have hmono : Monotone (fun n : ℕ ↦ {x : α | t + 1 / ((n : ℝ) + 1) < |f x|}) := by
+      intro m n hmn x hx
+      simp only [mem_ofPred_eq] at hx ⊢
+      have hle : 1 / ((n : ℝ) + 1) ≤ 1 / ((m : ℝ) + 1) := by gcongr
+      linarith
+    rw [tailMeasure_def, ← hunion]
+    exact tendsto_measure_iUnion_atTop hmono
+  rw [tendsto_order]
+  refine ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
+  · obtain ⟨N, hN⟩ := ((tendsto_order.1 h_seq).1 a ha).exists
+    have hpos : (0 : ℝ) < 1 / ((N : ℝ) + 1) := by positivity
+    filter_upwards [Ioo_mem_nhdsGT (lt_add_of_pos_right t hpos)] with s hs
+    exact lt_of_lt_of_le hN (tailMeasure_antitone μ f hs.2.le)
+  · filter_upwards [self_mem_nhdsWithin] with s hs
+    exact lt_of_le_of_lt (tailMeasure_antitone μ f (le_of_lt hs)) ha
+
+/-- Continuity from below as `t → 0⁺`: `T[f](t) → μ {x | |f x| > 0}`. -/
+theorem tendsto_tailMeasure_zero_nhdsGT (μ : Measure α) (f : α → ℝ) :
+    Tendsto (tailMeasure μ f) (𝓝[>] 0) (𝓝 (μ {x | 0 < |f x|})) := by
+  simpa [tailMeasure_def] using tendsto_tailMeasure_nhdsGT μ f 0
+
+/-- Chebyshev–Markov inequality in terms of `eLpNorm`:
+`t ^ p * T[f](t) ≤ ‖f‖_p ^ p` for `t ∈ ℝ` and `p > 0`. -/
+theorem mul_rpow_tailMeasure_le_eLpNorm_rpow (μ : Measure α) {f : α → ℝ}
+    {p : ℝ} (hp : 0 < p) (t : ℝ) :
+    ENNReal.ofReal t ^ p * tailMeasure μ f t ≤ eLpNorm f (ENNReal.ofReal p) μ ^ p := by
+  have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
+  have hptop : ENNReal.ofReal p ≠ ∞ := ENNReal.ofReal_ne_top
+  have htoReal : (ENNReal.ofReal p).toReal = p := ENNReal.toReal_ofReal hp.le
+  calc
+    ENNReal.ofReal t ^ p * tailMeasure μ f t
+      ≤ ENNReal.ofReal t ^ (ENNReal.ofReal p).toReal *
+          μ {x | ENNReal.ofReal t ≤ ‖f x‖ₑ} := by
+        rw [htoReal, tailMeasure_def]
+        gcongr
+        rw [Real.eNorm_eq_ofReal_abs]
+        exact fun h ↦ ENNReal.ofReal_le_ofReal (le_of_lt h)
+    _ ≤ eLpNorm f (ENNReal.ofReal p) μ ^ (ENNReal.ofReal p).toReal :=
+        mul_meas_ge_le_pow_eLpNorm' μ hp0 hptop (ENNReal.ofReal t)
+    _ = eLpNorm f (ENNReal.ofReal p) μ ^ p := by rw [htoReal]
+
+/-- Layer-cake moment formula: for `AEMeasurable f μ` and `p > 0`,
+`‖f‖_p ^ p = p * ∫⁻ t in Ioi 0, T[f](t) * t ^ (p - 1)`. -/
+theorem eLpNorm_rpow_eq_lintegral_tailMeasure (μ : Measure α) {f : α → ℝ}
+    (hf : AEMeasurable f μ) {p : ℝ} (hp : 0 < p) :
+    eLpNorm f (ENNReal.ofReal p) μ ^ p =
+      ENNReal.ofReal p * ∫⁻ t in Ioi 0, tailMeasure μ f t * ENNReal.ofReal (t ^ (p - 1)) := by
+  have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
+  have hptop : ENNReal.ofReal p ≠ ∞ := ENNReal.ofReal_ne_top
+  have htoReal : (ENNReal.ofReal p).toReal = p := ENNReal.toReal_ofReal hp.le
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf.aestronglyMeasurable, htoReal,
+    ← ENNReal.rpow_mul, one_div_mul_cancel hp.ne', ENNReal.rpow_one]
+  have heq : (fun x ↦ ‖f x‖ₑ ^ p) = (fun x ↦ ENNReal.ofReal (|f x| ^ p)) := by
+    ext x
+    rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hp.le]
+  rw [heq]
+  exact lintegral_rpow_eq_lintegral_meas_lt_mul μ
+    (Eventually.of_forall fun _ ↦ abs_nonneg _) hf.norm hp
+
+/-- Tail domination implies `Lᵖ` seminorm domination for every `p > 0`. -/
+theorem eLpNorm_le_of_tailMeasure_le {β : Type*} [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} {f : α → ℝ} {g : β → ℝ}
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g ν)
+    (htail : ∀ t > 0, tailMeasure μ f t ≤ tailMeasure ν g t) {p : ℝ} (hp : 0 < p) :
+    eLpNorm f (ENNReal.ofReal p) μ ≤ eLpNorm g (ENNReal.ofReal p) ν := by
+  have h_rpow : eLpNorm f (ENNReal.ofReal p) μ ^ p ≤ eLpNorm g (ENNReal.ofReal p) ν ^ p := by
+    rw [eLpNorm_rpow_eq_lintegral_tailMeasure μ hf hp,
+      eLpNorm_rpow_eq_lintegral_tailMeasure ν hg hp]
+    refine mul_le_mul_right (setLIntegral_mono' measurableSet_Ioi fun t ht ↦ ?_) _
+    exact mul_le_mul_left (htail t ht) _
+  have h1 := ENNReal.rpow_le_rpow h_rpow (one_div_nonneg.mpr hp.le)
+  rwa [← ENNReal.rpow_mul, mul_one_div_cancel hp.ne', ENNReal.rpow_one,
+    ← ENNReal.rpow_mul, mul_one_div_cancel hp.ne', ENNReal.rpow_one] at h1
+
+end TailMeasure
 
 /-! ### Non-Vacuity and Sharpness Witnesses on `Fin 2` -/
 

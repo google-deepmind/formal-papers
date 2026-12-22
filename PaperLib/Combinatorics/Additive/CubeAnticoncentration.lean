@@ -47,6 +47,11 @@ Paper No. 3.41):
 * `LinearMap.cubeDensity_witness_zmod_three`, `LinearMap.cubeDensity_mem_witness_zmod_five`,
   `LinearMap.not_cubeDensity_mem_le_one_sub_witness_zmod_five`: concrete sharpness witnesses on
   `ZMod 3` and `ZMod 5`.
+
+## References
+
+* Thomas Karam, *On small densities defined without pseudorandomness*, arXiv:2405.04391 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,7 +131,7 @@ private lemma cubeDensity_ge_zpow_of_exists_ext {p n : ℕ} {S : Finset (ZMod p)
       ∃ x ∈ Fintype.piFinset (fun _ : Fin n ↦ S), φ x = y ∧ ∀ i (hi : i ∉ A), x i = f ⟨i, hi⟩) :
     (S.card : ℝ) ^ (-(A.card : ℤ)) ≤ Finset.cubeDensity S (fun x ↦ φ x = y) := by
   classical
-  let res : (Fin n → ZMod p) → ({i : Fin n // i ∉ A} → ZMod p) := fun x i ↦ x i.1
+  let res : (Fin n → ZMod p) → ({i : Fin n // i ∉ A} → ZMod p) := fun x i ↦ x i.val
   have hsurj : Fintype.piFinset (fun _ : {i : Fin n // i ∉ A} ↦ S) ⊆
       ((Fintype.piFinset fun _ : Fin n ↦ S).filter fun x ↦ φ x = y).image res := by
     intro f hf
@@ -177,14 +182,14 @@ private lemma cubeDensity_ge_of_le_support {p n m : ℕ} [Fact p.Prime] {S : Fin
       show p - 1 + (S.card - 1) - 1 = p - 2 + (S.card - 1) by omega,
       Nat.add_div_right _ hSm1]
   let ψ : (Fin m → ZMod p) →ₗ[ZMod p] ZMod p :=
-    ∑ j : Fin m, φ (Pi.single (e.symm j).1 1) •
+    ∑ j : Fin m, φ (Pi.single (e.symm j).val 1) •
       LinearMap.proj (R := ZMod p) (φ := fun _ : Fin m ↦ ZMod p) j
   have hψ_supp : ψ.zmodSupport = Finset.univ := by
     ext j
     simp only [mem_zmodSupport_iff, Finset.mem_univ, iff_true]
-    rw [show ψ (Pi.single j 1) = φ (Pi.single (e.symm j).1 1) by
+    rw [show ψ (Pi.single j 1) = φ (Pi.single (e.symm j).val 1) by
       simp [ψ, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, Pi.single_apply]]
-    exact (mem_zmodSupport_iff φ (e.symm j).1).mp (hA_sub (e.symm j).2)
+    exact (mem_zmodSupport_iff φ (e.symm j).val).mp (hA_sub (e.symm j).property)
   have hψ_le : Finset.transSumsetThreshold S E₀ ≤ ψ.zmodSupport.card := by
     simpa [hψ_supp] using hL_le
   rw [← hA_card]
@@ -211,11 +216,11 @@ private lemma cubeDensity_ge_of_le_support {p n m : ℕ} [Fact p.Prime] {S : Fin
       rw [linearForm_apply_eq_sum,
         ← Finset.sum_subset (Finset.subset_univ A) fun i _ hi ↦ by simp [head, hi]]
       have hsub : ∑ i ∈ A, head i * φ (Pi.single i 1) =
-          ∑ i : A, s (e i) * φ (Pi.single i.1 1) := by
+          ∑ i : A, s (e i) * φ (Pi.single i.val 1) := by
         rw [← Finset.sum_attach A fun i ↦ head i * φ (Pi.single i 1)]
-        exact Finset.sum_congr rfl fun i _ ↦ by simp [head, i.2]
+        exact Finset.sum_congr rfl fun i _ ↦ by simp [head, i.property]
       rw [hsub, Fintype.sum_equiv e _
-        (fun j ↦ s j * φ (Pi.single (e.symm j).1 1)) fun _ ↦ by simp]
+        (fun j ↦ s j * φ (Pi.single (e.symm j).val 1)) fun _ ↦ by simp]
       simp [ψ, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, mul_comm]
     rw [hx_split, map_add, hhead_eq, hψs, sub_add_cancel]
 

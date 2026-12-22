@@ -509,7 +509,7 @@ theorem computable_wordMachineOfStep {α β : Type*} [Primcodable α] [Primcodab
       (List.findIdx_le_findIdx fun k hk ↦ by rw [List.mem_range] at hk; simp [step0, hk])
       (List.findIdx_le_findIdx fun k hk ↦ by rw [List.mem_range] at hk; simp [step0, hk])
   rw [hidx]
-  refine List.filterMap_congr fun k hk ↦ ?_
+  refine List.filterMap_congr rfl fun k hk ↦ ?_
   rw [List.mem_range] at hk
   simp [step0, lt_of_lt_of_le hk (findIdx_range_le _)]
 
@@ -699,17 +699,17 @@ theorem IsType2Computable.comp {F₂ F₁ : (ℕ → ℕ) →. (ℕ → ℕ)}
 with respect to the product topology on Baire space. -/
 theorem IsType2Continuous.continuous_dom {F : (ℕ → ℕ) →. (ℕ → ℕ)}
     (hF : IsType2Continuous F) :
-    Continuous fun p : {p : ℕ → ℕ // (F p).Dom} ↦ (F p).get p.2 := by
+    Continuous fun p : {p : ℕ → ℕ // (F p).Dom} ↦ (F p).get p.property := by
   obtain ⟨φ, hφ, rfl⟩ := hF
   refine continuous_pi fun k ↦ continuous_iff_continuousAt.mpr fun p ↦ ?_
-  obtain ⟨n, hn⟩ := (hφ.evalWordMachine_dom_iff.mp p.2) k
-  have hopen : IsOpen (Subtype.val ⁻¹' PiNat.cylinder p.1 n :
+  obtain ⟨n, hn⟩ := (hφ.evalWordMachine_dom_iff.mp p.property) k
+  have hopen : IsOpen (Subtype.val ⁻¹' PiNat.cylinder p.val n :
       Set {q : ℕ → ℕ // (evalWordMachine φ q).Dom}) :=
-    (PiNat.isOpen_cylinder _ p.1 n).preimage continuous_subtype_val
+    (PiNat.isOpen_cylinder _ p.val n).preimage continuous_subtypeVal
   refine tendsto_const_nhds.congr' ?_
-  filter_upwards [hopen.mem_nhds (PiNat.self_mem_cylinder p.1 n)] with q hq
-  have hpfx : prefixWord q.1 n = prefixWord p.1 n := (prefixWord_eq_iff_cylinder.mpr hq).symm
-  have hnq : k < (φ (prefixWord q.1 n)).length := by simpa [hpfx] using hn
+  filter_upwards [hopen.mem_nhds (PiNat.self_mem_cylinder p.val n)] with q hq
+  have hpfx : prefixWord q.val n = prefixWord p.val n := (prefixWord_eq_iff_cylinder.mpr hq).symm
+  have hnq : k < (φ (prefixWord q.val n)).length := by simpa [hpfx] using hn
   rw [hφ.evalWordMachine_get_apply hnq, hφ.evalWordMachine_get_apply hn]
   simp [hpfx]
 

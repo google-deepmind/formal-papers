@@ -84,22 +84,22 @@ private lemma not_deligne_weil_one_of_one_sub_card_mul_zeta_eq_one
     (hzeta : (1 - PowerSeries.C (Nat.card k : ℚ) * PowerSeries.X) * a.hasseWeilZeta = 1) :
     ¬ ∃ P : Fin (2 * 1 + 1) → Polynomial ℤ,
         (∀ i, (P i).coeff 0 = 1) ∧
-        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Even i.1),
+        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Even i.val),
             ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ)) * a.hasseWeilZeta =
-          ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Odd i.1),
+          ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Odd i.val),
             ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ) ∧
         (∀ (i : Fin (2 * 1 + 1)) (ρ : ℂ),
           ((P i).map (Int.castRingHom ℂ)).IsRoot ρ →
-            ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.1 : ℝ) / 2)) ∧
+            ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.val : ℝ) / 2)) ∧
         (∀ i : Fin (2 * 1 + 1),
           (P i).reverse.comp (Polynomial.C ((Nat.card k : ℤ) ^ 1) * Polynomial.X) =
-            Polynomial.C (P i).leadingCoeff * P ⟨2 * 1 - i.1, by omega⟩) := by
+            Polynomial.C (P i).leadingCoeff * P ⟨2 * 1 - i.val, by omega⟩) := by
   rintro ⟨P, h0, hrat, hpure, hpd⟩
   let q : ℕ := Nat.card k
   have hq2 : 2 ≤ q := Finite.one_lt_card
   have hq_real_gt : (1 : ℝ) < (q : ℝ) := by exact_mod_cast (show 1 < q by omega)
-  have hev : Finset.univ.filter (fun i : Fin 3 ↦ Even i.1) = {0, 2} := by decide
-  have hodd : Finset.univ.filter (fun i : Fin 3 ↦ Odd i.1) = {1} := by decide
+  have hev : Finset.univ.filter (fun i : Fin 3 ↦ Even i.val) = {0, 2} := by decide
+  have hodd : Finset.univ.filter (fun i : Fin 3 ↦ Odd i.val) = {1} := by decide
   rw [hev, hodd, Finset.prod_pair (by decide : (0 : Fin 3) ≠ 2), Finset.prod_singleton] at hrat
   let p0Q : PowerSeries ℚ := (P 0).map (Int.castRingHom ℚ)
   let p1Q : PowerSeries ℚ := (P 1).map (Int.castRingHom ℚ)
@@ -296,22 +296,22 @@ conclusion of `deligne_weil_theorem` under standard Lean axioms. -/
 theorem not_deligne_weil_puncturedAffineLine (k : Type u) [Field k] [Finite k] :
     ¬ ∃ P : Fin (2 * 1 + 1) → Polynomial ℤ,
         (∀ i, (P i).coeff 0 = 1) ∧
-        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Even i.1),
+        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Even i.val),
             ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ)) *
             (puncturedAffineLineHom k).hasseWeilZeta =
-          ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Odd i.1),
+          ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Odd i.val),
             ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ) ∧
         (∀ (i : Fin (2 * 1 + 1)) (ρ : ℂ),
           ((P i).map (Int.castRingHom ℂ)).IsRoot ρ →
-            ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.1 : ℝ) / 2)) ∧
+            ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.val : ℝ) / 2)) ∧
         (∀ i : Fin (2 * 1 + 1),
           (P i).reverse.comp (Polynomial.C ((Nat.card k : ℤ) ^ 1) * Polynomial.X) =
-            Polynomial.C (P i).leadingCoeff * P ⟨2 * 1 - i.1, by omega⟩) := by
+            Polynomial.C (P i).leadingCoeff * P ⟨2 * 1 - i.val, by omega⟩) := by
   rintro ⟨P, _, hrat, hpure, _⟩
   let q : ℕ := Nat.card k
   have hq2 : 2 ≤ q := Finite.one_lt_card
-  have hev : Finset.univ.filter (fun i : Fin 3 ↦ Even i.1) = {0, 2} := by decide
-  have hodd : Finset.univ.filter (fun i : Fin 3 ↦ Odd i.1) = {1} := by decide
+  have hev : Finset.univ.filter (fun i : Fin 3 ↦ Even i.val) = {0, 2} := by decide
+  have hodd : Finset.univ.filter (fun i : Fin 3 ↦ Odd i.val) = {1} := by decide
   rw [hev, hodd, Finset.prod_pair (by decide : (0 : Fin 3) ≠ 2), Finset.prod_singleton] at hrat
   let p0Q : PowerSeries ℚ := (P 0).map (Int.castRingHom ℚ)
   let p1Q : PowerSeries ℚ := (P 1).map (Int.castRingHom ℚ)
@@ -357,17 +357,17 @@ axioms. -/
 theorem not_deligne_weil_affineLine (k : Type u) [Field k] [Finite k] :
     ¬ ∃ P : Fin (2 * 1 + 1) → Polynomial ℤ,
         (∀ i, (P i).coeff 0 = 1) ∧
-        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Even i.1),
+        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Even i.val),
             ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ)) *
             (𝔸(ULift.{u} (Fin 1); Spec (.of k)) ↘ Spec (.of k)).hasseWeilZeta =
-          ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Odd i.1),
+          ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Odd i.val),
             ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ) ∧
         (∀ (i : Fin (2 * 1 + 1)) (ρ : ℂ),
           ((P i).map (Int.castRingHom ℂ)).IsRoot ρ →
-            ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.1 : ℝ) / 2)) ∧
+            ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.val : ℝ) / 2)) ∧
         (∀ i : Fin (2 * 1 + 1),
           (P i).reverse.comp (Polynomial.C ((Nat.card k : ℤ) ^ 1) * Polynomial.X) =
-            Polynomial.C (P i).leadingCoeff * P ⟨2 * 1 - i.1, by omega⟩) := by
+            Polynomial.C (P i).leadingCoeff * P ⟨2 * 1 - i.val, by omega⟩) := by
   refine not_deligne_weil_one_of_one_sub_card_mul_zeta_eq_one
     (𝔸(ULift.{u} (Fin 1); Spec (.of k)) ↘ Spec (.of k)) ?_
   simpa [mul_comm, pow_one] using Scheme.Hom.hasseWeilZeta_affineSpace_mul_one_sub (F := k) 1
@@ -468,7 +468,7 @@ private noncomputable def nodalCubicParamEquiv (k L : Type u) [CommRing k] [Fiel
     rw [(isHomogeneous_nodalCubicPoly k).mem_projectiveZeroSet_mk_iff (hne t), aeval_nodalCubicPoly]
     dsimp only [toVec]; split_ifs <;> simp; ring
   let invFun : (nodalCubicPoly k).projectiveZeroSet L → L := fun p ↦
-    if p.1.rep 2 = 0 then 0 else if p.1.rep 0 = 0 then -1 else p.1.rep 1 / p.1.rep 0
+    if p.val.rep 2 = 0 then 0 else if p.val.rep 0 = 0 then -1 else p.val.rep 1 / p.val.rep 0
   refine
     { toFun := fun t ↦ ⟨Projectivization.mk L (toVec t) (hne t), hmem t⟩
       invFun := invFun
@@ -500,13 +500,14 @@ private noncomputable def nodalCubicParamEquiv (k L : Type u) [CommRing k] [Fiel
         simp only [toVec, ht0, ht1, ↓reduceIte, Matrix.cons_val_zero, Matrix.cons_val_one]
         field_simp [hc_ne, ht0, htp1]
   · ext1
-    change Projectivization.mk L (toVec (invFun p)) (hne (invFun p)) = p.1
-    set v := p.1.rep
-    have hv_ne : v ≠ 0 := p.1.rep_ne_zero
+    change Projectivization.mk L (toVec (invFun p)) (hne (invFun p)) = p.val
+    set v := p.val.rep
+    have hv_ne : v ≠ 0 := p.val.rep_ne_zero
     have hpoly : v 1 ^ 2 * v 2 + v 0 * v 1 * v 2 - v 0 ^ 3 = 0 := by
-      have hp := ((isHomogeneous_nodalCubicPoly k).mem_projectiveZeroSet_iff_aeval_rep p.1).mp p.2
+      have hp := ((isHomogeneous_nodalCubicPoly k).mem_projectiveZeroSet_iff_aeval_rep p.val).mp
+          p.property
       rwa [aeval_nodalCubicPoly] at hp
-    conv_rhs => rw [← p.1.mk_rep]
+    conv_rhs => rw [← p.val.mk_rep]
     rw [Projectivization.mk_eq_mk_iff]
     dsimp only [invFun]
     change ∃ c : Lˣ, c • v = toVec (if v 2 = 0 then 0 else if v 0 = 0 then -1 else v 1 / v 0)
@@ -585,17 +586,17 @@ theorem hasseWeilZeta_nodalCubic (k : Type u) [Field k] [Finite k] :
 theorem not_deligne_weil_nodalCubic (k : Type u) [Field k] [Finite k] :
     ¬ ∃ P : Fin (2 * 1 + 1) → Polynomial ℤ,
         (∀ i, (P i).coeff 0 = 1) ∧
-        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Even i.1),
+        (∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Even i.val),
             ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ)) *
             (nodalCubicToSpec k).hasseWeilZeta =
-          ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Odd i.1),
+          ∏ i ∈ Finset.univ.filter (fun i : Fin (2 * 1 + 1) ↦ Odd i.val),
             ((P i).map (Int.castRingHom ℚ) : PowerSeries ℚ) ∧
         (∀ (i : Fin (2 * 1 + 1)) (ρ : ℂ),
           ((P i).map (Int.castRingHom ℂ)).IsRoot ρ →
-            ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.1 : ℝ) / 2)) ∧
+            ‖ρ⁻¹‖ = (Nat.card k : ℝ) ^ ((i.val : ℝ) / 2)) ∧
         (∀ i : Fin (2 * 1 + 1),
           (P i).reverse.comp (Polynomial.C ((Nat.card k : ℤ) ^ 1) * Polynomial.X) =
-            Polynomial.C (P i).leadingCoeff * P ⟨2 * 1 - i.1, by omega⟩) :=
+            Polynomial.C (P i).leadingCoeff * P ⟨2 * 1 - i.val, by omega⟩) :=
   not_deligne_weil_one_of_one_sub_card_mul_zeta_eq_one (nodalCubicToSpec k)
     (hasseWeilZeta_nodalCubic k)
 

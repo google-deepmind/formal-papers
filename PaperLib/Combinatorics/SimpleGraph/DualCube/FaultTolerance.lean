@@ -30,6 +30,11 @@ concrete low-dimensional witnesses for `SimpleGraph.dualCubeGraph n` ($D_n$).
   `SimpleGraph.componentConnectivity_dualCubeGraph_two_two`,
   `SimpleGraph.dualCubeGraph_two_witness`, `SimpleGraph.dualCubeGraph_three_acl_witness`,
   `SimpleGraph.dualCubeGraph_four_witness`.
+
+## References
+
+* Shu-Li Zhao, Rong-Xia Hao, Eddie Cheng, *Two kinds of generalized connectivity of dual cubes*,
+  arXiv:1803.10414 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -214,10 +219,10 @@ private lemma connected_induce_cluster_sdiff {n : ℕ} (hn : 3 ≤ n) (cls : Boo
       (dualCubeCluster n cls tag ∩ Tᶜ).Nonempty := by
   let C : Set (DualCubeVertex n) := dualCubeCluster n cls tag
   let φ := dualCubeClusterIso n cls tag
-  let S : Set (Fin (n - 1) → Bool) := φ '' {x : ↥C | x.1 ∈ T}
+  let S : Set (Fin (n - 1) → Bool) := φ '' {x : ↥C | x.val ∈ T}
   have hS_ncard : S.ncard = (T ∩ C).ncard := by
     rw [Set.ncard_image_of_injective _ φ.injective]
-    have himg : (Subtype.val '' {x : ↥C | x.1 ∈ T}) = T ∩ C := by
+    have himg : (Subtype.val '' {x : ↥C | x.val ∈ T}) = T ∩ C := by
       ext v
       simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists, Set.mem_inter_iff]
       exact ⟨by rintro ⟨a, haC, haT, rfl⟩; exact ⟨haT, haC⟩,
@@ -243,19 +248,19 @@ private lemma connected_induce_cluster_sdiff {n : ℕ} (hn : 3 ≤ n) (cls : Boo
   have hconnQ : ((hypercubeGraph (n - 1)).induce Sᶜ).Connected :=
     (connected_iff _).2 ⟨hpre, ⟨hSc_ne.some, hSc_ne.some_mem⟩⟩
   let ψ : (dualCubeGraph n).induce (C ∩ Tᶜ) ≃g (hypercubeGraph (n - 1)).induce Sᶜ :=
-    { toFun := fun x ↦ ⟨φ ⟨x.1, x.2.1⟩, fun hmem ↦ by
+    { toFun := fun x ↦ ⟨φ ⟨x.val, x.property.1⟩, fun hmem ↦ by
         obtain ⟨y, hy, hyeq⟩ := hmem
-        have hyeq' : y.1 = x.1 := congrArg (fun z : ↥C ↦ z.1) (φ.injective hyeq)
-        exact x.2.2 (hyeq' ▸ hy)⟩
-      invFun := fun z ↦ ⟨(φ.symm z.1).1, (φ.symm z.1).2, fun hTmem ↦
-        z.2 ⟨φ.symm z.1, hTmem, by simp⟩⟩
+        have hyeq' : y.val = x.val := congrArg (fun z : ↥C ↦ z.val) (φ.injective hyeq)
+        exact x.property.2 (hyeq' ▸ hy)⟩
+      invFun := fun z ↦ ⟨(φ.symm z.val).val, (φ.symm z.val).property, fun hTmem ↦
+        z.property ⟨φ.symm z.val, hTmem, by simp⟩⟩
       left_inv := fun x ↦
-        Subtype.ext (congrArg (fun z : ↥C ↦ z.1) (φ.symm_apply_apply ⟨x.1, x.2.1⟩))
-      right_inv := fun z ↦ Subtype.ext (φ.apply_symm_apply z.1)
+        Subtype.ext (congrArg (fun z : ↥C ↦ z.val) (φ.symm_apply_apply ⟨x.val, x.property.1⟩))
+      right_inv := fun z ↦ Subtype.ext (φ.apply_symm_apply z.val)
       map_rel_iff' := fun {u v} ↦ φ.map_rel_iff }
   have hconnC : ((dualCubeGraph n).induce (C ∩ Tᶜ)).Connected := ψ.connected_iff.2 hconnQ
   obtain ⟨x₀⟩ := hconnC.nonempty
-  exact ⟨hconnC, ⟨x₀.1, x₀.2⟩⟩
+  exact ⟨hconnC, ⟨x₀.val, x₀.property⟩⟩
 
 private lemma exists_intact_cluster_false {n : ℕ} (hn : 3 ≤ n) {T : Set (DualCubeVertex n)}
     (hT : T.ncard ≤ n * (n - 1) / 2) :
@@ -386,18 +391,18 @@ private lemma isoperim_cluster_bound {n : ℕ} (hn : 3 ≤ n) (cls : Bool) (tag 
   let φ := dualCubeClusterIso n cls tag
   let mapSet (X : Set (DualCubeVertex n)) : Finset (Fin (n - 1) → Bool) :=
     (Cf.filter (· ∈ X)).attach.image
-      fun v ↦ φ ⟨v.1, (Set.Finite.mem_toFinset _).1 (Finset.mem_filter.1 v.2).1⟩
+      fun v ↦ φ ⟨v.val, (Set.Finite.mem_toFinset _).1 (Finset.mem_filter.1 v.property).1⟩
   have hcard_eq (X : Set (DualCubeVertex n)) : (mapSet X).card = (X ∩ C).ncard := by
     have hinj : Function.Injective (fun v : {w : DualCubeVertex n // w ∈ Cf.filter (· ∈ X)} ↦
-        φ ⟨v.1, (Set.Finite.mem_toFinset _).1 (Finset.mem_filter.1 v.2).1⟩) :=
-      fun a b h ↦ Subtype.ext (congrArg (fun z : ↥C ↦ z.1) (φ.injective h))
+        φ ⟨v.val, (Set.Finite.mem_toFinset _).1 (Finset.mem_filter.1 v.property).1⟩) :=
+      fun a b h ↦ Subtype.ext (congrArg (fun z : ↥C ↦ z.val) (φ.injective h))
     dsimp only [mapSet]
     rw [Finset.card_image_of_injective _ hinj, Finset.card_attach, ← Set.ncard_coe_finset]
     congr 1; ext v
     simp only [Finset.mem_coe, Finset.mem_filter, Cf, Set.Finite.mem_toFinset, Set.mem_inter_iff]
     exact and_comm
   have hmem_iff (X : Set (DualCubeVertex n)) (x : Fin (n - 1) → Bool) :
-      x ∈ mapSet X ↔ (φ.symm x).1 ∈ X := by
+      x ∈ mapSet X ↔ (φ.symm x).val ∈ X := by
     simp only [mapSet, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists,
       Finset.mem_filter, Cf, Set.Finite.mem_toFinset]
     constructor
@@ -405,14 +410,14 @@ private lemma isoperim_cluster_bound {n : ℕ} (hn : 3 ≤ n) (cls : Bool) (tag 
       have heq : φ.symm x = ⟨v, hv.1⟩ := φ.symm_apply_eq.2 hfx.symm
       rw [heq]; exact hv.2
     · intro hxX
-      exact ⟨(φ.symm x).1, ⟨(φ.symm x).2, hxX⟩, φ.apply_symm_apply x⟩
+      exact ⟨(φ.symm x).val, ⟨(φ.symm x).property, hxX⟩, φ.apply_symm_apply x⟩
   have hsum_sdiff : (Finset.univ \ (mapSet U ∪ mapSet V_big)).card = (T ∩ C).ncard := by
     rw [← hcard_eq T]
     congr 1; ext x
     simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_union, not_or, true_and, hmem_iff]
     constructor
     · rintro ⟨hnU, hnV⟩
-      rcases hpart (φ.symm x).1 with hT | hU' | hV'
+      rcases hpart (φ.symm x).val with hT | hU' | hV'
       · exact hT
       · exact absurd hU' hnU
       · exact absurd hV' hnV
@@ -432,7 +437,7 @@ private lemma isoperim_cluster_bound {n : ℕ} (hn : 3 ≤ n) (cls : Bool) (tag 
       exact Set.disjoint_left.1 hUV hxU hxV
     have hno : ∀ a ∈ mapSet U, ∀ b ∈ mapSet V_big, ¬ (hypercubeGraph (n - 1)).Adj a b := by
       intro a ha b hb hadj; rw [hmem_iff] at ha hb
-      exact hnoedge (φ.symm a).1 ha (φ.symm b).1 hb (φ.symm.map_rel_iff.2 hadj)
+      exact hnoedge (φ.symm a).val ha (φ.symm b).val hb (φ.symm.map_rel_iff.2 hadj)
     have hbound := hypercubeGraph_card_sdiff_add_le (m := n - 1) (by omega) hAne hBne hdisj hno
     rw [hsum_sdiff, hcard_eq U] at hbound
     simpa [hypercubeIsoperimBound_def] using hbound
@@ -441,10 +446,10 @@ private lemma isoperim_cluster_bound {n : ℕ} (hn : 3 ≤ n) (cls : Bool) (tag 
       exact Set.disjoint_left.1 hTU hxT hxU
     have hunion : mapSet T ∪ mapSet U = Finset.univ := by
       ext x; simp only [Finset.mem_union, Finset.mem_univ, iff_true, hmem_iff]
-      rcases hpart (φ.symm x).1 with hT' | hU' | hV'
+      rcases hpart (φ.symm x).val with hT' | hU' | hV'
       · exact Or.inl hT'
       · exact Or.inr hU'
-      · exact absurd ⟨(φ.symm x).1, hV', (φ.symm x).2⟩ hV
+      · exact absurd ⟨(φ.symm x).val, hV', (φ.symm x).property⟩ hV
     have htot : (T ∩ C).ncard + (U ∩ C).ncard = 2 ^ (n - 1) := by
       rw [← hcard_eq T, ← hcard_eq U, ← Finset.card_union_of_disjoint hdisjTU, hunion,
         Finset.card_univ, Fintype.card_pi]; simp
@@ -691,7 +696,7 @@ theorem dualCubeGraph_angjeli_cheng_liptak {n k : ℕ} (hn : 3 ≤ n) (hk1 : 1 �
       G.connectedComponentMk ⟨u, huT⟩ = G.connectedComponentMk ⟨v, hvT⟩ := by
     obtain ⟨w⟩ := (connected_induce_cluster_sdiff hn cls tag hint).1 ⟨u, huC, huT⟩ ⟨v, hvC, hvT⟩
     let incl : (dualCubeGraph n).induce (dualCubeCluster n cls tag ∩ Tᶜ) →g G :=
-      ⟨fun x ↦ ⟨x.1, x.2.2⟩, fun h ↦ h⟩
+      ⟨fun x ↦ ⟨x.val, x.property.2⟩, fun h ↦ h⟩
     exact ConnectedComponent.eq.2 ⟨w.map incl⟩
   have hint0_eq : ∀ {a : Fin (n - 1) → Bool}
       (ha : (T ∩ dualCubeCluster n false a).ncard < n - 1)
@@ -774,7 +779,7 @@ theorem dualCubeGraph_angjeli_cheng_liptak {n k : ℕ} (hn : 3 ≤ n) (hk1 : 1 �
   · refine Or.inl ((connected_iff _).2 ⟨fun u v ↦ ?_, ⟨⟨r₀, hr₀_notT⟩⟩⟩)
     have hmk (x : ↥Tᶜ) : G.connectedComponentMk x = C_big := by
       by_contra hne
-      have hxU : x.1 ∈ U := ⟨x.2, hne⟩
+      have hxU : x.val ∈ U := ⟨x.property, hne⟩
       rw [hUemp] at hxU; exact hxU
     exact ConnectedComponent.eq.1 ((hmk u).trans (hmk v).symm)
   · by_cases hUle : U.ncard ≤ k - 1
@@ -988,24 +993,28 @@ theorem componentConnectivity_le_dualCubeGraph {n r : ℕ} (hn : 2 ≤ n) (hr1 :
     Set.disjoint_left.1 (disjoint_externalNeighborSet (dualCubeGraph n) A) ha hS
   have hiso (a : DualCubeVertex n) (ha : a ∈ A) (b : ↥Sᶜ)
       (hreach : ((dualCubeGraph n).induce Sᶜ).Reachable ⟨a, hA_sub ha⟩ b) :
-      b.1 = a := by
-    have hstep : ∀ x : ↥Sᶜ, x.1 ∈ A → ∀ y : ↥Sᶜ, ((dualCubeGraph n).induce Sᶜ).Adj x y → False := by
+      b.val = a := by
+    have hstep : ∀ x : ↥Sᶜ, x.val ∈ A →
+        ∀ y : ↥Sᶜ, ((dualCubeGraph n).induce Sᶜ).Adj x y → False := by
       intro x hxA y hxy
-      by_cases hyA : y.1 ∈ A
+      by_cases hyA : y.val ∈ A
       · exact isIndepSet_dualCubeStarLeaves x₀ y₀ I hxA hyA
           (fun h ↦ (dualCubeGraph n).ne_of_adj hxy h) hxy
-      · exact y.2 ((mem_externalNeighborSet_iff (dualCubeGraph n)).2 ⟨hyA, x.1, hxA, hxy⟩)
+      · exact y.property
+          ((mem_externalNeighborSet_iff (dualCubeGraph n)).2 ⟨hyA, x.val, hxA, hxy⟩)
     obtain ⟨w⟩ := hreach
     cases w with
     | nil => rfl
     | @cons _ v _ hadj _ => exact (hstep ⟨a, hA_sub ha⟩ ha v hadj).elim
   let e : Fin r ≃ ↥(I : Set (Fin (n - 1))) := (I.equivFinOfCardEq hI).symm
-  let pt (j : Fin r) : DualCubeVertex n := (Function.update x₀ (e j).1 (!x₀ (e j).1), y₀, false)
-  have hpt_mem (j : Fin r) : pt j ∈ A := mem_dualCubeStarLeaves.2 ⟨(e j).1, (e j).2, rfl⟩
+  let pt (j : Fin r) : DualCubeVertex n :=
+    (Function.update x₀ (e j).val (!x₀ (e j).val), y₀, false)
+  have hpt_mem (j : Fin r) : pt j ∈ A :=
+    mem_dualCubeStarLeaves.2 ⟨(e j).val, (e j).property, rfl⟩
   have hpt_inj : Function.Injective pt := fun j₁ j₂ h ↦ by
     apply e.injective; apply Subtype.ext
     by_contra hne
-    have h1 := congrFun (congrArg Prod.fst h) (e j₁).1
+    have h1 := congrFun (congrArg Prod.fst h) (e j₁).val
     simp [pt, Function.update_of_ne hne] at h1
   let ψ : Fin (r + 1) → ((dualCubeGraph n).induce Sᶜ).ConnectedComponent :=
     Fin.cases (((dualCubeGraph n).induce Sᶜ).connectedComponentMk ⟨w₀, hw₀_notS⟩)
@@ -1158,16 +1167,16 @@ theorem exists_card_dualCubeGraph_component_eq {n k : ℕ} (hn : 2 ≤ n) (hk1 :
     (disjoint_externalNeighborSet (dualCubeGraph n) K) (Set.mem_insert v₀ A) h
   let G := (dualCubeGraph n).induce Tᶜ
   let C : G.ConnectedComponent := G.connectedComponentMk ⟨v₀, hv0_notT⟩
-  have hcomp_eq : {v : ↥Tᶜ | G.connectedComponentMk v = C} = {v : ↥Tᶜ | v.1 ∈ K} := by
+  have hcomp_eq : {v : ↥Tᶜ | G.connectedComponentMk v = C} = {v : ↥Tᶜ | v.val ∈ K} := by
     ext v; simp only [Set.mem_ofPred_eq, C]
     constructor
     · intro h
-      have hstep : ∀ x y : ↥Tᶜ, G.Adj x y → (x.1 ∈ K ↔ y.1 ∈ K) := fun x y hxy ↦
-        ⟨fun hxK ↦ by_contra fun hyK ↦
-          y.2 ((mem_externalNeighborSet_iff (dualCubeGraph n)).2 ⟨hyK, x.1, hxK, hxy⟩),
-         fun hyK ↦ by_contra fun hxK ↦
-          x.2 ((mem_externalNeighborSet_iff (dualCubeGraph n)).2 ⟨hxK, y.1, hyK, hxy.symm⟩)⟩
-      have hwalk : ∀ {a b : ↥Tᶜ}, G.Walk a b → (a.1 ∈ K ↔ b.1 ∈ K) := by
+      have hstep : ∀ x y : ↥Tᶜ, G.Adj x y → (x.val ∈ K ↔ y.val ∈ K) := fun x y hxy ↦
+        ⟨fun hxK ↦ by_contra fun hyK ↦ y.property
+          ((mem_externalNeighborSet_iff (dualCubeGraph n)).2 ⟨hyK, x.val, hxK, hxy⟩),
+         fun hyK ↦ by_contra fun hxK ↦ x.property
+          ((mem_externalNeighborSet_iff (dualCubeGraph n)).2 ⟨hxK, y.val, hyK, hxy.symm⟩)⟩
+      have hwalk : ∀ {a b : ↥Tᶜ}, G.Walk a b → (a.val ∈ K ↔ b.val ∈ K) := by
         intro a b w; induction w with
         | nil => rfl
         | cons hadj _ ih => exact (hstep _ _ hadj).trans ih
@@ -1177,13 +1186,13 @@ theorem exists_card_dualCubeGraph_component_eq {n k : ℕ} (hn : 2 ≤ n) (hk1 :
       · exact congrArg G.connectedComponentMk (Subtype.ext hv0)
       · rw [mem_dualCubeStarLeaves] at hvA; obtain ⟨i, _, hveq⟩ := hvA
         have hadj : G.Adj v ⟨v₀, hv0_notT⟩ := by
-          change (dualCubeGraph n).Adj v.1 v₀
+          change (dualCubeGraph n).Adj v.val v₀
           rw [hveq, dualCubeGraph_adj]
           exact Or.inl ⟨rfl, rfl, rfl, (hypercubeGraph_adj_iff_exists_update_not.2 ⟨i, rfl⟩).symm⟩
         exact ConnectedComponent.eq.2 hadj.reachable
   have hC_ncard : {v : ↥Tᶜ | G.connectedComponentMk v = C}.ncard = k := by
     rw [hcomp_eq]
-    have himg : Subtype.val '' {v : ↥Tᶜ | v.1 ∈ K} = K := by
+    have himg : Subtype.val '' {v : ↥Tᶜ | v.val ∈ K} = K := by
       ext x; simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists]
       exact ⟨by rintro ⟨a, _, haK, rfl⟩; exact haK, fun hxK ↦
         ⟨x, fun hxT ↦ Set.disjoint_left.1
@@ -1266,14 +1275,14 @@ private lemma cycleGraph_eight_compl_singleton_preconnected (a : Fin 8) :
       ((cycleGraph 8).induce ({a} : Set (Fin 8))ᶜ).Reachable ⟨a + 1, ha1⟩ x := by
     rintro ⟨x, hx⟩
     let d : Fin 8 := x - a
-    have hd0 : d.1 ≠ 0 := fun h0 ↦ hx (sub_eq_zero.1 (Fin.ext h0))
-    have hd_pos : 1 ≤ d.1 := Nat.pos_of_ne_zero hd0
-    have hd7 : d.1 - 1 < 7 := by omega
-    have hxeq : a + ⟨(d.1 - 1) + 1, by omega⟩ = x := by
-      have : (⟨(d.1 - 1) + 1, by omega⟩ : Fin 8) = d := Fin.ext (by dsimp only; omega)
+    have hd0 : d.val ≠ 0 := fun h0 ↦ hx (sub_eq_zero.1 (Fin.ext h0))
+    have hd_pos : 1 ≤ d.val := Nat.pos_of_ne_zero hd0
+    have hd7 : d.val - 1 < 7 := by omega
+    have hxeq : a + ⟨(d.val - 1) + 1, by omega⟩ = x := by
+      have : (⟨(d.val - 1) + 1, by omega⟩ : Fin 8) = d := Fin.ext (by dsimp only; omega)
       rw [this]; simp [d]
-    have h1 := hstep (d.1 - 1) hd7 (hxeq.symm ▸ hx)
-    have hsub : (⟨a + ⟨(d.1 - 1) + 1, by omega⟩, hxeq.symm ▸ hx⟩ : ↥({a} : Set (Fin 8))ᶜ) =
+    have h1 := hstep (d.val - 1) hd7 (hxeq.symm ▸ hx)
+    have hsub : (⟨a + ⟨(d.val - 1) + 1, by omega⟩, hxeq.symm ▸ hx⟩ : ↥({a} : Set (Fin 8))ᶜ) =
         ⟨x, hx⟩ := Subtype.ext hxeq
     exact hsub ▸ h1
   intro u v
@@ -1302,7 +1311,7 @@ theorem componentConnectivity_dualCubeGraph_two_two :
       have hconn8 : (cycleGraph 8).Connected :=
         dualCubeTwoIsoCycleGraphEight.connected_iff.1 (connected_dualCubeGraph 2)
       let e : (cycleGraph 8).induce (∅ : Set (Fin 8))ᶜ ≃g cycleGraph 8 :=
-        { toFun := fun x ↦ x.1
+        { toFun := fun x ↦ x.val
           invFun := fun x ↦ ⟨x, fun h ↦ h⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
@@ -1365,17 +1374,17 @@ theorem dualCubeGraph_three_acl_witness :
         degree_dualCubeGraph (by decide)]
     have hv₀_notT : v₀ ∉ T₃ := (dualCubeGraph 3).loopless.irrefl v₀
     have hv₀_isolated : ∀ x : ↥T₃ᶜ,
-        ((dualCubeGraph 3).induce T₃ᶜ).Reachable ⟨v₀, hv₀_notT⟩ x → x.1 = v₀ := by
+        ((dualCubeGraph 3).induce T₃ᶜ).Reachable ⟨v₀, hv₀_notT⟩ x → x.val = v₀ := by
       intro x hx
       have hwalk : ∀ a b : ↥T₃ᶜ, ((dualCubeGraph 3).induce T₃ᶜ).Walk a b →
-          a.1 = v₀ → b.1 = v₀ := by
+          a.val = v₀ → b.val = v₀ := by
         intro a b w
         induction w with
         | nil => exact id
         | @cons a b c hadj _ _ =>
           intro ha
-          exact (b.2 ((mem_neighborSet (dualCubeGraph 3) v₀ b.1).2
-            (ha ▸ (hadj : (dualCubeGraph 3).Adj a.1 b.1)))).elim
+          exact (b.property ((mem_neighborSet (dualCubeGraph 3) v₀ b.val).2
+            (ha ▸ (hadj : (dualCubeGraph 3).Adj a.val b.val)))).elim
       obtain ⟨w⟩ := hx
       exact hwalk ⟨v₀, hv₀_notT⟩ x w rfl
     have hdisconn : ¬ ((dualCubeGraph 3).induce T₃ᶜ).Connected := by

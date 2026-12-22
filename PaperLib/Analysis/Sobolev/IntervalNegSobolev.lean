@@ -51,6 +51,12 @@ witnesses on `(0, 1)`.
   `MeasureTheory.tendsto_flatNormIoo_shiftedDiracIoo`,
   `MeasureTheory.tendstoWeakStarIoo_shiftedDiracIoo`,
   `MeasureTheory.radonNorm_shiftedDiracIoo_sub_mid`.
+
+## References
+
+* Veronika Auer-Volkmann, Lisa Beck, Bernd Schmidt, *Eigendamage: an Eigendeformation model for
+  the variational approximation of cohesive fracture -- a one-dimensional case study*,
+  arXiv:2106.06470 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,7 +88,7 @@ theorem intervalRepBoundConst_nonneg (hab : a < b) (q' : ℝ≥0∞) :
 private lemma integrable_intervalRepresentativeL (hab : a < b) {q' : ℝ≥0∞} [Fact (1 ≤ q')]
     (u : W1p volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q') {ρ : Measure (Set.Ioo a b)} [IsFiniteMeasure ρ] :
     Integrable
-      (fun x : Set.Ioo a b ↦ W1p.intervalRepresentativeL hab u (projIcc a b hab.le x.1)) ρ :=
+      (fun x : Set.Ioo a b ↦ W1p.intervalRepresentativeL hab u (projIcc a b hab.le x.val)) ρ :=
   integrable_of_continuousOn_bounded
     ((W1p.intervalRepresentativeL hab u).continuous.comp continuous_projIcc).continuousOn
     (M := ‖W1p.intervalRepresentativeL hab u‖) fun x _ ↦ by
@@ -105,28 +111,28 @@ def signedMeasureToW1p0Dual (hab : a < b) (q' : ℝ≥0∞) [Fact (1 ≤ q')]
     (μ : SignedMeasure (Set.Ioo a b)) : StrongDual ℝ (W1p0 volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q') :=
   LinearMap.mkContinuous
     { toFun := fun φ ↦
-        signedIntegralIoo μ (fun x ↦ W1p.intervalRepresentativeL hab φ.1 (projIcc a b hab.le x))
+        signedIntegralIoo μ (fun x ↦ W1p.intervalRepresentativeL hab φ.val (projIcc a b hab.le x))
       map_add' := fun φ ψ ↦ by
-        have hadd : (fun x ↦ W1p.intervalRepresentativeL hab (φ + ψ).1 (projIcc a b hab.le x)) =
-            (fun x ↦ W1p.intervalRepresentativeL hab φ.1 (projIcc a b hab.le x)) +
-              (fun x ↦ W1p.intervalRepresentativeL hab ψ.1 (projIcc a b hab.le x)) := by
-          ext x; change W1p.intervalRepresentativeL hab (φ.1 + ψ.1) (projIcc a b hab.le x) = _
-          rw [map_add, ContinuousMap.add_apply, Pi.add_apply]
-        rw [hadd, signedIntegralIoo_add μ (integrable_intervalRepresentativeL hab φ.1)
-          (integrable_intervalRepresentativeL hab ψ.1)]
+        have hadd : (fun x ↦ W1p.intervalRepresentativeL hab (φ + ψ).val (projIcc a b hab.le x)) =
+            (fun x ↦ W1p.intervalRepresentativeL hab φ.val (projIcc a b hab.le x)) +
+              (fun x ↦ W1p.intervalRepresentativeL hab ψ.val (projIcc a b hab.le x)) := by
+          ext x; change W1p.intervalRepresentativeL hab (φ.val + ψ.val) (projIcc a b hab.le x) = _
+          rw [map_add, add_apply, Pi.add_apply]
+        rw [hadd, signedIntegralIoo_add μ (integrable_intervalRepresentativeL hab φ.val)
+          (integrable_intervalRepresentativeL hab ψ.val)]
       map_smul' := fun c φ ↦ by
-        have hsmul : (fun x ↦ W1p.intervalRepresentativeL hab (c • φ).1 (projIcc a b hab.le x)) =
-            c • (fun x ↦ W1p.intervalRepresentativeL hab φ.1 (projIcc a b hab.le x)) := by
-          ext x; change W1p.intervalRepresentativeL hab (c • φ.1) (projIcc a b hab.le x) = _
-          rw [map_smul, ContinuousMap.smul_apply, Pi.smul_apply]
+        have hsmul : (fun x ↦ W1p.intervalRepresentativeL hab (c • φ).val (projIcc a b hab.le x)) =
+            c • (fun x ↦ W1p.intervalRepresentativeL hab φ.val (projIcc a b hab.le x)) := by
+          ext x; change W1p.intervalRepresentativeL hab (c • φ.val) (projIcc a b hab.le x) = _
+          rw [map_smul, smul_apply, Pi.smul_apply]
         rw [hsmul, signedIntegralIoo_smul, RingHom.id_apply, smul_eq_mul] }
     (μ.radonNorm * intervalRepBoundConst a b q') fun φ ↦ by
-      rw [Real.norm_eq_abs]; exact abs_signedIntegralIoo_intervalRepresentativeL_le hab μ φ.1
+      rw [Real.norm_eq_abs]; exact abs_signedIntegralIoo_intervalRepresentativeL_le hab μ φ.val
 
 @[simp↓] theorem signedMeasureToW1p0Dual_apply (hab : a < b) (q' : ℝ≥0∞) [Fact (1 ≤ q')]
     (μ : SignedMeasure (Set.Ioo a b)) (φ : W1p0 volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q') :
     signedMeasureToW1p0Dual hab q' μ φ =
-      signedIntegralIoo μ (fun x ↦ W1p.intervalRepresentativeL hab φ.1 (projIcc a b hab.le x)) :=
+      signedIntegralIoo μ (fun x ↦ W1p.intervalRepresentativeL hab φ.val (projIcc a b hab.le x)) :=
   rfl
 
 /-- The **negative Sobolev norm** `‖μ‖_{W^{-1,q}(a, b)}` of `μ`, dual to `W^{1,q'}_0(a, b)`. -/
@@ -134,19 +140,20 @@ def negSobolevNormIoo (hab : a < b) (q' : ℝ≥0∞) [Fact (1 ≤ q')]
     (μ : SignedMeasure (Set.Ioo a b)) : ℝ :=
   sSup {r : ℝ | ∃ φ : W1p0 volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q',
     ‖(φ : W1p volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q')‖ ≤ 1 ∧
-    r = |signedIntegralIoo μ (fun x ↦ W1p.intervalRepresentativeL hab φ.1 (projIcc a b hab.le x))|}
+    r = |signedIntegralIoo μ (fun x ↦ W1p.intervalRepresentativeL hab φ.val
+        (projIcc a b hab.le x))|}
 
 /-- Unfolding identity for `MeasureTheory.negSobolevNormIoo`. -/
 theorem negSobolevNormIoo_def (hab : a < b) (q' : ℝ≥0∞) [Fact (1 ≤ q')]
     (μ : SignedMeasure (Set.Ioo a b)) : negSobolevNormIoo hab q' μ =
     sSup {r : ℝ | ∃ φ : W1p0 volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q',
       ‖(φ : W1p volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q')‖ ≤ 1 ∧ r = |signedIntegralIoo μ
-        (fun x ↦ W1p.intervalRepresentativeL hab φ.1 (projIcc a b hab.le x))|} := rfl
+        (fun x ↦ W1p.intervalRepresentativeL hab φ.val (projIcc a b hab.le x))|} := rfl
 
 private lemma negSobolevNormIoo_nonempty (hab : a < b) (q' : ℝ≥0∞) [Fact (1 ≤ q')]
     (μ : SignedMeasure (Set.Ioo a b)) : {r : ℝ | ∃ φ : W1p0 volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q',
       ‖(φ : W1p volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q')‖ ≤ 1 ∧ r = |signedIntegralIoo μ
-        (fun x ↦ W1p.intervalRepresentativeL hab φ.1 (projIcc a b hab.le x))|}.Nonempty :=
+        (fun x ↦ W1p.intervalRepresentativeL hab φ.val (projIcc a b hab.le x))|}.Nonempty :=
   ⟨0, 0, by simp, by simp⟩
 
 /-- Boundedness above of the defining set of `negSobolevNormIoo`. -/
@@ -154,7 +161,7 @@ theorem negSobolevNormIoo_bddAbove (hab : a < b) (q' : ℝ≥0∞) [Fact (1 ≤ 
     (μ : SignedMeasure (Set.Ioo a b)) :
     BddAbove {r : ℝ | ∃ φ : W1p0 volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q',
       ‖(φ : W1p volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q')‖ ≤ 1 ∧ r = |signedIntegralIoo μ
-        (fun x ↦ W1p.intervalRepresentativeL hab φ.1 (projIcc a b hab.le x))|} := by
+        (fun x ↦ W1p.intervalRepresentativeL hab φ.val (projIcc a b hab.le x))|} := by
   refine ⟨‖signedMeasureToW1p0Dual hab q' μ‖, ?_⟩; rintro _ ⟨φ, hφ, rfl⟩
   exact ((Real.norm_eq_abs _).symm.trans_le ((signedMeasureToW1p0Dual hab q' μ).le_opNorm φ)).trans
     (mul_le_of_le_one_right (norm_nonneg _) hφ)
@@ -210,15 +217,15 @@ private lemma signedMeasureToW1p0Dual_smul (hab : a < b) (q' : ℝ≥0∞) [Fact
     (c : ℝ) (μ : SignedMeasure (Set.Ioo a b)) :
     signedMeasureToW1p0Dual hab q' (c • μ) = c • signedMeasureToW1p0Dual hab q' μ := by
   ext φ; simp only [signedMeasureToW1p0Dual_apply, smul_apply, smul_eq_mul]
-  exact signedIntegralIoo_measure_smul c (integrable_intervalRepresentativeL hab φ.1)
+  exact signedIntegralIoo_measure_smul c (integrable_intervalRepresentativeL hab φ.val)
 
 private lemma signedMeasureToW1p0Dual_add (hab : a < b) (q' : ℝ≥0∞) [Fact (1 ≤ q')]
     (μ ν : SignedMeasure (Set.Ioo a b)) :
     signedMeasureToW1p0Dual hab q' (μ + ν) =
       signedMeasureToW1p0Dual hab q' μ + signedMeasureToW1p0Dual hab q' ν := by
   ext φ; simp only [signedMeasureToW1p0Dual_apply, add_apply]
-  exact signedIntegralIoo_measure_add (integrable_intervalRepresentativeL hab φ.1)
-    (integrable_intervalRepresentativeL hab φ.1)
+  exact signedIntegralIoo_measure_add (integrable_intervalRepresentativeL hab φ.val)
+    (integrable_intervalRepresentativeL hab φ.val)
 
 @[simp] theorem negSobolevNormIoo_zero (hab : a < b) (q' : ℝ≥0∞) [Fact (1 ≤ q')] :
     negSobolevNormIoo hab q' 0 = 0 := by
@@ -325,14 +332,14 @@ theorem negSobolevNormIoo_bvDeriv_le_eLpNorm (hab : a < b) {q q' : ℝ≥0∞}
             (Lp.memLp (W1p.gradient u₂)).integrable_mul hv_lq'
           have hae : (fun x ↦ W1p.gradient (u₁ + u₂) x * v x) =ᵐ[volume.restrict Ω]
               fun x ↦ W1p.gradient u₁ x * v x + W1p.gradient u₂ x * v x := by
-            rw [W1p.gradient_add]
+            rw [map_add]
             filter_upwards [Lp.coeFn_add (W1p.gradient u₁) (W1p.gradient u₂)] with x hx
             rw [hx, Pi.add_apply, add_mul]
           rw [integral_congr_ae hae, integral_add h1 h2]; ring
         map_smul' := fun c u ↦ by
           have hae : (fun x ↦ W1p.gradient (c • u) x * v x) =ᵐ[volume.restrict Ω]
               fun x ↦ c * (W1p.gradient u x * v x) := by
-            rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+            rw [map_smul]
             filter_upwards [Lp.coeFn_smul c (W1p.gradient u)] with x hx
             rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc]
           rw [integral_congr_ae hae, integral_const_mul, RingHom.id_apply, smul_eq_mul]; ring }
@@ -346,7 +353,7 @@ theorem negSobolevNormIoo_bvDeriv_le_eLpNorm (hab : a < b) {q q' : ℝ≥0∞}
           (projIcc a b hab.le x)) =
       -∫ x in Ω, W1p.gradient (W1p.ofTestFunctionₗ volume Ω q' ψ) x * v x
     have hrep_ψ : W1p.intervalRepresentativeL hab (W1p.ofTestFunctionₗ volume Ω q' ψ) =
-        ⟨fun t : Set.Icc a b ↦ ψ t.1, ψ.continuous.comp continuous_subtype_val⟩ := by
+        ⟨fun t : Set.Icc a b ↦ ψ t.val, ψ.continuous.comp continuous_subtypeVal⟩ := by
       rw [W1p.intervalRepresentativeL_eq_iff]
       filter_upwards [W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := q') ψ,
         ae_restrict_mem measurableSet_Ioo] with t ht htI
@@ -364,24 +371,24 @@ theorem negSobolevNormIoo_bvDeriv_le_eLpNorm (hab : a < b) {q q' : ℝ≥0∞}
     rw [hL₁, hL₂]; exact signedIntegralIoo_bvDeriv_testFunction hv_bv ψ
   rw [negSobolevNormIoo_eq_opNorm]
   refine ContinuousLinearMap.opNorm_le_bound _ ENNReal.toReal_nonneg fun φ ↦ ?_
-  have hEq : signedMeasureToW1p0Dual hab q' μ φ = L₂ φ.1 := heq_on φ.2
-  rw [hEq]; change ‖-∫ x in Ω, W1p.gradient φ.1 x * v x‖ ≤ _
-  rw [Real.norm_eq_abs, abs_neg]; exact hholder φ.1
+  have hEq : signedMeasureToW1p0Dual hab q' μ φ = L₂ φ.val := heq_on φ.property
+  rw [hEq]; change ‖-∫ x in Ω, W1p.gradient φ.val x * v x‖ ≤ _
+  rw [Real.norm_eq_abs, abs_neg]; exact hholder φ.val
 
 /-- Trivial `W^{-1,q}` estimate for an `L^r(a, b)` density `w` (`1 ≤ r ≤ ∞`). -/
 theorem negSobolevNormIoo_withDensityᵥ_le_eLpNorm (hab : a < b) (q' r : ℝ≥0∞)
     [Fact (1 ≤ q')] [Fact (1 ≤ r)] {w : ℝ → ℝ} (hw : MemLp w r (volume.restrict (Set.Ioo a b))) :
     negSobolevNormIoo hab q'
-        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ w x.1)) ≤
+        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ w x.val)) ≤
       intervalRepBoundConst a b q' *
         (ENNReal.ofReal (b - a) ^ (1 - 1 / r.toReal)).toReal *
         (eLpNorm w r (volume.restrict (Set.Ioo a b))).toReal := by
   have : IsFiniteMeasure (volume.restrict (Set.Ioo a b)) := Real.isFiniteMeasure_restrict_Ioo a b
-  have hw_sub : Integrable (fun x : Set.Ioo a b ↦ w x.1)
+  have hw_sub : Integrable (fun x : Set.Ioo a b ↦ w x.val)
       (volume.comap (Subtype.val : Set.Ioo a b → ℝ)) :=
     (integrableOn_iff_comap_subtypeVal measurableSet_Ioo).mp (hw.integrable Fact.out)
   have h1 : negSobolevNormIoo hab q'
-      ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ w x.1)) ≤
+      ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ w x.val)) ≤
       intervalRepBoundConst a b q' * ∫ x in Set.Ioo a b, |w x| :=
     (negSobolevNormIoo_le_const_mul_radonNorm hab q' _).trans_eq <| by
       rw [← measureIota_def, radonNorm_measureIota_eq_integral_abs hw_sub,
@@ -404,48 +411,50 @@ private lemma abs_intervalRepresentativeL_sub_le (hab : a < b) {q q' : ℝ≥0�
     [Fact (1 ≤ q')] [q.HolderConjugate q'] (hq_top : q ≠ ∞)
     (u : W1p volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q') (s t : Set.Icc a b) :
     |W1p.intervalRepresentativeL hab u t - W1p.intervalRepresentativeL hab u s| ≤
-      |t.1 - s.1| ^ (1 / q.toReal) * ‖u‖ := by
+      |t.val - s.val| ^ (1 / q.toReal) * ‖u‖ := by
   let Ω : Opens ℝ := ⟨Set.Ioo a b, isOpen_Ioo⟩
   have : q'.HolderConjugate q := ENNReal.HolderConjugate.symm
   have : IsFiniteMeasure (volume.restrict (Set.Ioo a b)) := Real.isFiniteMeasure_restrict_Ioo a b
   have : IsFiniteMeasure (volume.restrict (Ω : Set ℝ)) := ‹_›
-  have hsub : Set.uIoc s.1 t.1 ⊆ Set.Ioc a b := fun r hr ↦
-    ⟨lt_of_le_of_lt (le_min s.2.1 t.2.1) hr.1, le_trans hr.2 (max_le s.2.2 t.2.2)⟩
+  have hsub : Set.uIoc s.val t.val ⊆ Set.Ioc a b := fun r hr ↦
+    ⟨lt_of_le_of_lt (le_min s.property.1 t.property.1) hr.1, le_trans hr.2
+        (max_le s.property.2 t.property.2)⟩
   have hq_ne_zero : q ≠ 0 := ENNReal.HolderConjugate.ne_zero q q'
   rw [← W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u s t]
-  have hle_uIoc : |∫ r in s.1..t.1, W1p.gradient u r| ≤
-      ∫ r in Set.uIoc s.1 t.1, ‖W1p.gradient u r‖ := by
+  have hle_uIoc : |∫ r in s.val..t.val, W1p.gradient u r| ≤
+      ∫ r in Set.uIoc s.val t.val, ‖W1p.gradient u r‖ := by
     rw [← Real.norm_eq_abs]; exact intervalIntegral.norm_integral_le_integral_norm_uIoc
   have hg_mem : MemLp (W1p.gradient u) q' (volume.restrict Ω) := Lp.memLp (W1p.gradient u)
-  have hind_mem : MemLp ((Set.uIoc s.1 t.1).indicator (fun _ : ℝ ↦ (1 : ℝ))) q
+  have hind_mem : MemLp ((Set.uIoc s.val t.val).indicator (fun _ : ℝ ↦ (1 : ℝ))) q
       (volume.restrict Ω) :=
     MemLp.of_bound (measurable_const.indicator measurableSet_uIoc).aestronglyMeasurable 1
-      (ae_of_all _ fun r ↦ by by_cases hr : r ∈ Set.uIoc s.1 t.1 <;> simp [hr])
-  have hind_eq : ∫ r in Set.uIoc s.1 t.1, ‖W1p.gradient u r‖ =
-      ∫ r in Ω, (Set.uIoc s.1 t.1).indicator (fun _ ↦ (1 : ℝ)) r * ‖W1p.gradient u r‖ := by
-    have hfun : (fun r ↦ (Set.uIoc s.1 t.1).indicator (fun _ ↦ (1 : ℝ)) r * ‖W1p.gradient u r‖) =
-        (Set.uIoc s.1 t.1).indicator (fun r ↦ ‖W1p.gradient u r‖) := by
-      ext r; by_cases hr : r ∈ Set.uIoc s.1 t.1 <;> simp [hr]
+      (ae_of_all _ fun r ↦ by by_cases hr : r ∈ Set.uIoc s.val t.val <;> simp [hr])
+  have hind_eq : ∫ r in Set.uIoc s.val t.val, ‖W1p.gradient u r‖ =
+      ∫ r in Ω, (Set.uIoc s.val t.val).indicator (fun _ ↦ (1 : ℝ)) r * ‖W1p.gradient u r‖ := by
+    have hfun : (fun r ↦ (Set.uIoc s.val t.val).indicator (fun _ ↦
+        (1 : ℝ)) r * ‖W1p.gradient u r‖) =
+        (Set.uIoc s.val t.val).indicator (fun r ↦ ‖W1p.gradient u r‖) := by
+      ext r; by_cases hr : r ∈ Set.uIoc s.val t.val <;> simp [hr]
     change _ = ∫ r in Set.Ioo a b, _
     rw [hfun, restrict_Ioo_eq_restrict_Ioc, integral_indicator measurableSet_uIoc,
       Measure.restrict_restrict measurableSet_uIoc, Set.inter_eq_left.mpr hsub]
-  have hind_norm : (eLpNorm ((Set.uIoc s.1 t.1).indicator (fun _ : ℝ ↦ (1 : ℝ))) q
-      (volume.restrict Ω)).toReal = |t.1 - s.1| ^ (1 / q.toReal) := by
+  have hind_norm : (eLpNorm ((Set.uIoc s.val t.val).indicator (fun _ : ℝ ↦ (1 : ℝ))) q
+      (volume.restrict Ω)).toReal = |t.val - s.val| ^ (1 / q.toReal) := by
     rw [eLpNorm_indicator_const measurableSet_uIoc.nullMeasurableSet hq_ne_zero hq_top]
     simp only [eNorm_one, one_mul]
-    change ((volume.restrict (Set.Ioo a b)) (Set.uIoc s.1 t.1) ^ (1 / q.toReal)).toReal = _
+    change ((volume.restrict (Set.Ioo a b)) (Set.uIoc s.val t.val) ^ (1 / q.toReal)).toReal = _
     rw [restrict_Ioo_eq_restrict_Ioc, Measure.restrict_apply measurableSet_uIoc,
       Set.inter_eq_left.mpr hsub, Real.volume_uIoc,
       ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (abs_nonneg _)]
-  have hreal : ∫ r in Set.uIoc s.1 t.1, ‖W1p.gradient u r‖ ≤
-      |t.1 - s.1| ^ (1 / q.toReal) * ‖W1p.gradient u‖ := by
+  have hreal : ∫ r in Set.uIoc s.val t.val, ‖W1p.gradient u r‖ ≤
+      |t.val - s.val| ^ (1 / q.toReal) * ‖W1p.gradient u‖ := by
     rw [hind_eq]
-    calc ∫ r in Ω, (Set.uIoc s.1 t.1).indicator (fun _ ↦ (1 : ℝ)) r * ‖W1p.gradient u r‖
-        ≤ (eLpNorm ((Set.uIoc s.1 t.1).indicator (fun _ : ℝ ↦ (1 : ℝ))) q
+    calc ∫ r in Ω, (Set.uIoc s.val t.val).indicator (fun _ ↦ (1 : ℝ)) r * ‖W1p.gradient u r‖
+        ≤ (eLpNorm ((Set.uIoc s.val t.val).indicator (fun _ : ℝ ↦ (1 : ℝ))) q
             (volume.restrict Ω)).toReal *
             (eLpNorm (fun r ↦ ‖W1p.gradient u r‖) q' (volume.restrict Ω)).toReal :=
           (le_abs_self _).trans (abs_integral_mul_le_eLpNorm hind_mem hg_mem.norm)
-      _ = |t.1 - s.1| ^ (1 / q.toReal) * ‖W1p.gradient u‖ := by
+      _ = |t.val - s.val| ^ (1 / q.toReal) * ‖W1p.gradient u‖ := by
           rw [hind_norm, eLpNorm_norm _ hg_mem.aestronglyMeasurable, ← Lp.norm_def]
   exact hle_uIoc.trans (hreal.trans
     (mul_le_mul_of_nonneg_left (W1p.norm_gradient_le u) (Real.rpow_nonneg (abs_nonneg _) _)))
@@ -458,7 +467,7 @@ theorem tendsto_negSobolevNormIoo_of_tendsto_weak_L2 (hab : a < b) {q q' : ℝ�
     (hweak : ∀ g : Lp ℝ 2 (volume.restrict (Set.Ioo a b)),
       Tendsto (fun n ↦ ⟪w n, g⟫_ℝ) atTop (𝓝 ⟪w₀, g⟫_ℝ)) :
     Tendsto (fun n ↦ negSobolevNormIoo hab q'
-        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ (w n - w₀) x.1)))
+        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ (w n - w₀) x.val)))
       atTop (𝓝 0) := by
   have : IsFiniteMeasure (volume.restrict (Set.Ioo a b)) := Real.isFiniteMeasure_restrict_Ioo a b
   have hq_pos : 0 < q.toReal := ENNReal.toReal_pos (ENNReal.HolderConjugate.ne_zero q q') hq_top
@@ -476,15 +485,16 @@ theorem tendsto_negSobolevNormIoo_of_tendsto_weak_L2 (hab : a < b) {q q' : ℝ�
   have hwn_le (n : ℕ) : ‖w n - w₀‖ ≤ M :=
     (innerSL_apply_norm ℝ (x := w n - w₀) ▸ hM₀ n).trans (le_max_left _ _)
   let toBCF : W1p0 volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q' → (Set.Icc a b →ᵇ ℝ) := fun φ ↦
-    BoundedContinuousFunction.mkOfCompact (W1p.intervalRepresentativeL hab φ.1)
+    BoundedContinuousFunction.mkOfCompact (W1p.intervalRepresentativeL hab φ.val)
   let A : Set (Set.Icc a b →ᵇ ℝ) := {f | ∃ φ : W1p0 volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q',
     ‖(φ : W1p volume ⟨Set.Ioo a b, isOpen_Ioo⟩ q')‖ ≤ 1 ∧ f = toBCF φ}
   set B := intervalRepBoundConst a b q'
   have hA_in : ∀ (f : Set.Icc a b →ᵇ ℝ) (x : Set.Icc a b), f ∈ A → f x ∈ Set.Icc (-B) B := by
     rintro f x ⟨φ, hφ, rfl⟩; rw [Set.mem_Icc, ← abs_le]
-    have h1 : |toBCF φ x| ≤ ‖W1p.intervalRepresentativeL hab φ.1‖ := by
-      simpa [toBCF, Real.norm_eq_abs] using (W1p.intervalRepresentativeL hab φ.1).norm_coe_le_norm x
-    exact h1.trans ((W1p.norm_intervalRepresentativeL_le hab φ.1).trans
+    have h1 : |toBCF φ x| ≤ ‖W1p.intervalRepresentativeL hab φ.val‖ := by
+      simpa [toBCF, Real.norm_eq_abs] using
+          (W1p.intervalRepresentativeL hab φ.val).norm_coe_le_norm x
+    exact h1.trans ((W1p.norm_intervalRepresentativeL_le hab φ.val).trans
       (mul_le_of_le_one_right (intervalRepBoundConst_nonneg hab q') hφ))
   have hA_equi : Equicontinuous ((↑) : A → Set.Icc a b → ℝ) := fun s ↦ by
     rw [Metric.equicontinuousAt_iff_right]; intro ε hε
@@ -492,12 +502,12 @@ theorem tendsto_negSobolevNormIoo_of_tendsto_weak_L2 (hab : a < b) {q q' : ℝ�
     have hrad : 0 < (ε / 2) ^ q.toReal := Real.rpow_pos_of_pos (half_pos hε) q.toReal
     refine Filter.mem_of_superset (Metric.ball_mem_nhds s hrad) ?_
     intro t ht i; rcases i with ⟨f, φ, hφ, rfl⟩; rw [dist_comm, Real.dist_eq]
-    have hpow : |t.1 - s.1| ^ (1 / q.toReal) ≤ ε / 2 := by
-      have hts : |t.1 - s.1| < (ε / 2) ^ q.toReal := by
+    have hpow : |t.val - s.val| ^ (1 / q.toReal) ≤ ε / 2 := by
+      have hts : |t.val - s.val| < (ε / 2) ^ q.toReal := by
         simpa [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq] using ht
       exact (Real.rpow_le_rpow (abs_nonneg _) hts.le hexp.le).trans_eq <| by
         rw [← Real.rpow_mul (half_pos hε).le, mul_one_div_cancel hq_pos.ne', Real.rpow_one]
-    exact (abs_intervalRepresentativeL_sub_le hab hq_top φ.1 s t).trans_lt
+    exact (abs_intervalRepresentativeL_sub_le hab hq_top φ.val s t).trans_lt
       ((mul_le_mul hpow hφ (norm_nonneg _) (half_pos hε).le).trans_lt (by linarith))
   have hA_tb : TotallyBounded A :=
     (BoundedContinuousFunction.arzela_ascoli (Set.Icc (-B) B) isCompact_Icc A hA_in hA_equi)
@@ -528,7 +538,7 @@ theorem tendsto_negSobolevNormIoo_of_tendsto_weak_L2 (hab : a < b) {q q' : ℝ�
   refine ⟨N, fun n hn ↦ ?_⟩
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (negSobolevNormIoo_nonneg hab q' _)]
   have hle_half : negSobolevNormIoo hab q'
-      ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ (w n - w₀) x.1)) ≤
+      ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ (w n - w₀) x.val)) ≤
       3 * ε / 4 := by
     refine csSup_le (negSobolevNormIoo_nonempty hab q' _) ?_
     rintro _ ⟨φ, hφ, rfl⟩
@@ -538,15 +548,15 @@ theorem tendsto_negSobolevNormIoo_of_tendsto_weak_L2 (hab : a < b) {q q' : ℝ�
     have hw_int : IntegrableOn (fun x ↦ (w n - w₀) x) (Set.Ioo a b) volume :=
       (Lp.memLp (w n - w₀)).integrable one_le_two
     have hphi_eq : signedIntegralIoo
-        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ (w n - w₀) x.1))
-        (fun x ↦ W1p.intervalRepresentativeL hab φ.1 (projIcc a b hab.le x)) =
+        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ (w n - w₀) x.val))
+        (fun x ↦ W1p.intervalRepresentativeL hab φ.val (projIcc a b hab.le x)) =
         ∫ x in Set.Ioo a b, toBCF φ (projIcc a b hab.le x) * (w n - w₀) x :=
       signedIntegralIoo_withDensityᵥ_volume hw_int
-        ((W1p.intervalRepresentativeL hab φ.1).continuous.comp
-          (continuous_projIcc.comp continuous_subtype_val)).aestronglyMeasurable
-        (M := ‖W1p.intervalRepresentativeL hab φ.1‖) fun x _ ↦ by
+        ((W1p.intervalRepresentativeL hab φ.val).continuous.comp
+          (continuous_projIcc.comp continuous_subtypeVal)).aestronglyMeasurable
+        (M := ‖W1p.intervalRepresentativeL hab φ.val‖) fun x _ ↦ by
           simpa [Real.norm_eq_abs] using
-            (W1p.intervalRepresentativeL hab φ.1).norm_coe_le_norm (projIcc a b hab.le x)
+            (W1p.intervalRepresentativeL hab φ.val).norm_coe_le_norm (projIcc a b hab.le x)
     rw [hphi_eq]
     have hint_g : Integrable (fun x ↦ toBCF φ (projIcc a b hab.le x) * (w n - w₀) x)
         (volume.restrict (Set.Ioo a b)) :=
@@ -607,12 +617,12 @@ theorem tendsto_negSobolevNormIoo_of_tendsto_toWeakSpace_L2 (hab : a < b) {q q' 
     {w : ℕ → Lp ℝ 2 (volume.restrict (Set.Ioo a b))} {w₀ : Lp ℝ 2 (volume.restrict (Set.Ioo a b))}
     (hweak : Tendsto (fun n ↦ toWeakSpace ℝ _ (w n)) atTop (𝓝 (toWeakSpace ℝ _ w₀))) :
     Tendsto (fun n ↦ negSobolevNormIoo hab q'
-        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ (w n - w₀) x.1)))
+        ((volume.comap (Subtype.val : Set.Ioo a b → ℝ)).withDensityᵥ (fun x ↦ (w n - w₀) x.val)))
       atTop (𝓝 0) := by
   refine tendsto_negSobolevNormIoo_of_tendsto_weak_L2 hab hq_top fun g ↦ ?_
-  have hcont := (WeakBilin.eval_continuous
-    (topDualPairing ℝ (Lp ℝ 2 (volume.restrict (Set.Ioo a b)))).flip (innerSL ℝ g)).tendsto
-    (toWeakSpace ℝ _ w₀)
+  have hcont := (LinearMap.IsWeak.continuous_eval
+    (WeakBilin.pairing (topDualPairing ℝ (Lp ℝ 2 (volume.restrict (Set.Ioo a b)))).flip)
+    (innerSL ℝ g)).tendsto (toWeakSpace ℝ _ w₀)
   have hcomp : Tendsto (fun n ↦ ⟪g, w n⟫_ℝ) atTop (𝓝 ⟪g, w₀⟫_ℝ) := hcont.comp hweak
   simpa only [real_inner_comm g] using hcomp
 
@@ -669,7 +679,7 @@ theorem flatNormIoo_le_const_mul_negSobolevNormIoo (hab : a < b) {q' : ℝ≥0�
     · rw [hta]; exact hφ.2.2 a (fun h ↦ lt_irrefl a h.1)
     · rw [htb]; exact hφ.2.2 b (fun h ↦ lt_irrefl b h.2)
   have hrep : W1p.intervalRepresentativeL hab u =
-      ⟨fun t : Set.Icc a b ↦ φ t.1, hφ.continuous.comp continuous_subtype_val⟩ := by
+      ⟨fun t : Set.Icc a b ↦ φ t.val, hφ.continuous.comp continuous_subtypeVal⟩ := by
     rw [W1p.intervalRepresentativeL_eq_iff, W1p.value_mk]
     filter_upwards [hφ_mem.coeFn_toLp, ae_restrict_mem measurableSet_Ioo] with t ht htI
     rw [ht, projIcc_of_mem hab.le (Ioo_subset_Icc_self htI)]; rfl
@@ -748,14 +758,14 @@ theorem tendsto_flatNormIoo_of_tendstoWeakStarIoo (hab : a < b)
   have hdiff_radon (n : ℕ) : (μ n - ν).radonNorm ≤ M + ν.radonNorm :=
     ((μ n).radonNorm_sub_le ν).trans (by linarith [hM n])
   let F : Set (Set.Icc a b →ᵇ ℝ) :=
-    {f | ∃ φ : ℝ → ℝ, IsFlatTestFunIoo a b φ ∧ ∀ x : Set.Icc a b, f x = φ x.1}
+    {f | ∃ φ : ℝ → ℝ, IsFlatTestFunIoo a b φ ∧ ∀ x : Set.Icc a b, f x = φ x.val}
   have hF_in : ∀ (f : Set.Icc a b →ᵇ ℝ) (x : Set.Icc a b), f ∈ F → f x ∈ Set.Icc (-1) 1 := by
-    rintro f x ⟨φ, hφ, hf⟩; rw [Set.mem_Icc, ← abs_le, hf x]; exact hφ.2.1 x.1
+    rintro f x ⟨φ, hφ, hf⟩; rw [Set.mem_Icc, ← abs_le, hf x]; exact hφ.2.1 x.val
   have hF_equi : Equicontinuous ((↑) : F → Set.Icc a b → ℝ) := fun s ↦ by
     rw [Metric.equicontinuousAt_iff_right]; intro ε hε
     refine Filter.mem_of_superset (Metric.ball_mem_nhds s hε) fun t ht i ↦ ?_
     rcases i with ⟨f, φ, hφ, hf⟩; rw [hf t, hf s, dist_comm]
-    have hd := hφ.1.dist_le_mul t.1 s.1; rw [NNReal.coe_one, one_mul] at hd
+    have hd := hφ.1.dist_le_mul t.val s.val; rw [NNReal.coe_one, one_mul] at hd
     exact hd.trans_lt (by simpa [Metric.mem_ball, Subtype.dist_eq] using ht)
   have hF_tb : TotallyBounded F :=
     (BoundedContinuousFunction.arzela_ascoli (Set.Icc (-1) 1) isCompact_Icc F hF_in hF_equi)
@@ -791,13 +801,13 @@ theorem tendsto_flatNormIoo_of_tendstoWeakStarIoo (hab : a < b)
   have hle : flatNormIoo a b (μ n - ν) ≤ ε / 2 + (M + ν.radonNorm) * δ := by
     refine flatNormIoo_le_iff.mpr fun ψ hψ ↦ ?_
     let g : Set.Icc a b →ᵇ ℝ := BoundedContinuousFunction.mkOfCompact
-      ⟨fun x : Set.Icc a b ↦ ψ x.1, hψ.continuous.comp continuous_subtype_val⟩
+      ⟨fun x : Set.Icc a b ↦ ψ x.val, hψ.continuous.comp continuous_subtypeVal⟩
     have hgF : g ∈ F := ⟨ψ, hψ, fun _ ↦ rfl⟩
     obtain ⟨f, hfS, hdist⟩ := Set.mem_iUnion₂.mp (hScover hgF)
     rw [Metric.mem_ball] at hdist
-    have hψ_int : Integrable (fun x : Set.Ioo a b ↦ ψ x.1) (μ n - ν).totalVariation :=
+    have hψ_int : Integrable (fun x : Set.Ioo a b ↦ ψ x.val) (μ n - ν).totalVariation :=
       integrable_of_continuousOn_bounded hψ.continuous.continuousOn fun x _ ↦ hψ.2.1 x
-    have hf_int : Integrable (fun x : Set.Ioo a b ↦ (fun y ↦ f (projIcc a b hab.le y)) x.1)
+    have hf_int : Integrable (fun x : Set.Ioo a b ↦ (fun y ↦ f (projIcc a b hab.le y)) x.val)
         (μ n - ν).totalVariation :=
       integrable_of_continuousOn_bounded (f.continuous.comp continuous_projIcc).continuousOn
         (M := ‖f‖) fun x _ ↦ by simpa [Real.norm_eq_abs] using f.norm_coe_le_norm _
@@ -840,7 +850,7 @@ theorem tendstoWeakStarIoo_of_tendsto_flatNormIoo
     (ε / 2) (half_pos hε)
   refine ⟨N, fun n hn ↦ ?_⟩
   rw [Real.dist_eq, ← sub_apply, ← map_sub, toC0DualCLM_eq_signedIntegralIoo_extendZeroIoo]
-  have hφ_int : Integrable (fun x : Set.Ioo a b ↦ (c • φ) x.1) (μ n - ν).totalVariation :=
+  have hφ_int : Integrable (fun x : Set.Ioo a b ↦ (c • φ) x.val) (μ n - ν).totalVariation :=
     integrable_of_continuousOn_bounded (hφ.continuous.const_smul c).continuousOn (M := c)
       fun x _ ↦ by
         simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos hc]

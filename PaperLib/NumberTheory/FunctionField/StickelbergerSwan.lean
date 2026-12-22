@@ -43,6 +43,11 @@ and degree-sliced sums over `Polynomial.monicPolysOfNatDegree`.
   `Polynomial.quadraticChar_discr_X_sq_zmod_three`,
   `Polynomial.quadraticChar_discr_ne_stickelberger_zmod_two`:
   concrete `ZMod 3` witnesses and `ZMod 2` characteristic-sharpness witness.
+
+## References
+
+* Lior Bary-Soroker, Noam Goldgraber, *Full Galois groups of polynomials with slowly growing
+  coefficients*, arXiv:2404.13559 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

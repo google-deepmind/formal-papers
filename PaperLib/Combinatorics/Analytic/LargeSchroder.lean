@@ -41,6 +41,11 @@ transfer asymptotics for the large Schröder numbers `Nat.largeSchroder` (OEIS A
 - `Nat.hasSum_largeSchroder_ball`, `Nat.hasSum_largeSchroder_succ_ball`.
 - `Nat.isEquivalent_largeSchroder_pred`, `Nat.isEquivalent_largeSchroder`,
   `Nat.tendsto_largeSchroder_ratio`, `Nat.tendsto_rpow_largeSchroder`.
+
+## References
+
+* Robert Dougherty-Bliss, Alejandro B. Galván, Michaela A. Polley, David Shuster, *Enumerating
+  separable derangements*, arXiv:2608.27583 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

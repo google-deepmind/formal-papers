@@ -57,6 +57,11 @@ Chih–Scull graph homotopy covering theory under standard Lean axioms on top of
 - `SimpleGraph.universalHomotopyCoverFiberEquiv`, `SimpleGraph.universalHomotopyCoverVertEquiv`,
   `SimpleGraph.homotopyCoverQuotientFiberEquiv`,
   `SimpleGraph.Hom.IsHomotopyCoveringMap.fiberEquivQuotient`.
+
+## References
+
+* Keira Behal, Tien Chih, *Fundamental Groups of Hamming Graphs*, arXiv:2308.02938 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -598,27 +603,27 @@ theorem UniversalHomotopyCoverVert.snd_eq_of_eq {G : SimpleGraph V} {v₀ v : V}
 /-- The universal homotopy covering graph $\widetilde{G}$ of `G` based at `v₀`. -/
 def universalHomotopyCover (G : SimpleGraph V) (v₀ : V) :
     SimpleGraph (UniversalHomotopyCoverVert G v₀) where
-  Adj u v := ∃ h : G.Adj u.1 v.1, u.2.comp (RelHomotopyClass.mk (.cons h .nil)) = v.2
+  Adj u v := ∃ h : G.Adj u.fst v.fst, u.snd.comp (RelHomotopyClass.mk (.cons h .nil)) = v.snd
   symm := ⟨fun u v ⟨h, hstep⟩ ↦ ⟨h.symm, by
     rw [← hstep, RelHomotopyClass.comp_assoc, ← relHomotopyClass_mk_cons_inv h,
       RelHomotopyClass.comp_inv, RelHomotopyClass.comp_id]⟩⟩
-  loopless := ⟨fun u ⟨h, _⟩ ↦ G.loopless.irrefl u.1 h⟩
+  loopless := ⟨fun u ⟨h, _⟩ ↦ G.loopless.irrefl u.fst h⟩
 
 /-- Adjacency characterization in `SimpleGraph.universalHomotopyCover`. -/
 @[simp] theorem universalHomotopyCover_adj_iff {G : SimpleGraph V} {v₀ : V}
     {u v : UniversalHomotopyCoverVert G v₀} :
     (universalHomotopyCover G v₀).Adj u v ↔
-      ∃ h : G.Adj u.1 v.1, u.2.comp (RelHomotopyClass.mk (.cons h .nil)) = v.2 := by rfl
+      ∃ h : G.Adj u.fst v.fst, u.snd.comp (RelHomotopyClass.mk (.cons h .nil)) = v.snd := by rfl
 
 /-- The canonical projection homomorphism from `universalHomotopyCover G v₀` to `G`. -/
 @[expose] def universalHomotopyCoverProj (G : SimpleGraph V) (v₀ : V) :
     universalHomotopyCover G v₀ →g G where
-  toFun u := u.1
+  toFun u := u.fst
   map_rel' h := (universalHomotopyCover_adj_iff.mp h).1
 
 /-- Evaluation of `SimpleGraph.universalHomotopyCoverProj`. -/
 @[simp] theorem universalHomotopyCoverProj_apply {G : SimpleGraph V} {v₀ : V}
-    (u : UniversalHomotopyCoverVert G v₀) : universalHomotopyCoverProj G v₀ u = u.1 := by rfl
+    (u : UniversalHomotopyCoverVert G v₀) : universalHomotopyCoverProj G v₀ u = u.fst := by rfl
 
 /-- The canonical basepoint `⟨v₀, [nil]⟩` of `universalHomotopyCover G v₀`. -/
 @[expose] def universalHomotopyCoverBase (G : SimpleGraph V) (v₀ : V) :
@@ -658,7 +663,7 @@ private lemma universalCoverLiftWalk_support_map (G : SimpleGraph V) (v₀ : V) 
 
 private lemma universalCover_walk_comp_map {G : SimpleGraph V} {v₀ : V}
     {a b : UniversalHomotopyCoverVert G v₀} (q : (universalHomotopyCover G v₀).Walk a b) :
-    a.2.comp (RelHomotopyClass.mk (q.map (universalHomotopyCoverProj G v₀))) = b.2 := by
+    a.snd.comp (RelHomotopyClass.mk (q.map (universalHomotopyCoverProj G v₀))) = b.snd := by
   induction q with
   | nil => exact relHomotopyClass_comp_mk_nil _
   | @cons a c b hadj q' ih =>
@@ -672,7 +677,7 @@ private lemma isStrongCovering_universalHomotopyCoverProj (G : SimpleGraph V) (v
     PaperLib.SimpleGraph.IsStrongCovering
       (universalHomotopyCover G v₀) G (universalHomotopyCoverProj G v₀) := by
   refine ⟨fun _ _ h ↦ h.1, fun u y h ↦ ?_⟩
-  refine ⟨⟨y, u.2.comp (RelHomotopyClass.mk (.cons h .nil))⟩, ⟨⟨h, rfl⟩, rfl⟩, ?_⟩
+  refine ⟨⟨y, u.snd.comp (RelHomotopyClass.mk (.cons h .nil))⟩, ⟨⟨h, rfl⟩, rfl⟩, ?_⟩
   rintro ⟨y', β'⟩ ⟨⟨h', hstep⟩, hy'⟩
   change y' = y at hy'; subst hy'; exact UniversalHomotopyCoverVert.ext_snd hstep.symm
 
@@ -750,7 +755,7 @@ along a homotopy covering map `f : H →g G` sending `universalHomotopyCoverBase
 noncomputable def universalHomotopyCoverLift {G : SimpleGraph V} {H : SimpleGraph W}
     {f : H →g G} (hf : f.IsHomotopyCoveringMap) (v₀ : V) (x₀ : W) (hx₀ : f x₀ = v₀) :
     universalHomotopyCover G v₀ →g H where
-  toFun u := Quotient.liftOn u.2
+  toFun u := Quotient.liftOn u.snd
     (fun w ↦ hf.isCoveringMap.liftWalkEndpoint x₀ (w.copy hx₀.symm rfl))
     fun _ _ h ↦ by
       subst hx₀
@@ -830,14 +835,14 @@ theorem isHomotopyCoveringMap_universalHomotopyCoverLift {G : SimpleGraph V} {H 
     {f : H →g G} (hf : f.IsHomotopyCoveringMap) (hH : H.Connected) (v₀ : V) (x₀ : W)
     (hx₀ : f x₀ = v₀) : (universalHomotopyCoverLift hf v₀ x₀ hx₀).IsHomotopyCoveringMap := by
   let ρ := universalHomotopyCoverLift hf v₀ x₀ hx₀
-  have hfρ : ∀ u, f (ρ u) = u.1 :=
+  have hfρ : ∀ u, f (ρ u) = u.fst :=
     DFunLike.congr_fun (universalHomotopyCoverLift_comp hf v₀ x₀ hx₀)
   have : Nonempty (UniversalHomotopyCoverVert G v₀) := ⟨universalHomotopyCoverBase G v₀⟩
   refine Hom.isHomotopyCoveringMap_of_connected hH (fun u y huy ↦ ?_)
     (fun x y₁ y₂ z₁ z₂ h₁ h₂ h₃ h₄ heq ↦ ?_)
-  · have hfy : G.Adj u.1 (f y) := hfρ u ▸ f.map_rel huy
+  · have hfy : G.Adj u.fst (f y) := hfρ u ▸ f.map_rel huy
     let v : UniversalHomotopyCoverVert G v₀ :=
-      ⟨f y, u.2.comp (RelHomotopyClass.mk (.cons hfy .nil))⟩
+      ⟨f y, u.snd.comp (RelHomotopyClass.mk (.cons hfy .nil))⟩
     have huv : (universalHomotopyCover G v₀).Adj u v := ⟨hfy, rfl⟩
     have hρv : ρ v = y := by
       obtain ⟨_, _, huniq⟩ := hf.isCoveringMap.2 (ρ u) (f y) (f.map_rel huy)
@@ -859,7 +864,7 @@ variable {V : Type*} {G : SimpleGraph V} {v₀ : V}
 pre-concatenation of walk homotopy classes. -/
 @[expose] def universalHomotopyCoverAct (g : timesFundamentalGroup G v₀)
     (u : UniversalHomotopyCoverVert G v₀) : UniversalHomotopyCoverVert G v₀ :=
-  ⟨u.1, g.comp u.2⟩
+  ⟨u.fst, g.comp u.snd⟩
 
 /-- First coordinate of `universalHomotopyCoverAct g u` equals `u.1`. -/
 @[simp] theorem universalHomotopyCoverAct_fst (g : timesFundamentalGroup G v₀)
@@ -871,8 +876,8 @@ instance instMulActionTimesFundamentalGroupUniversalHomotopyCoverVert
     MulAction (timesFundamentalGroup G v₀) (UniversalHomotopyCoverVert G v₀) where
   smul := universalHomotopyCoverAct
   one_smul u := UniversalHomotopyCoverVert.ext_snd (by
-    change (RelHomotopyClass.id v₀).comp u.2 = u.2; exact RelHomotopyClass.id_comp u.2)
-  mul_smul g₁ g₂ u := UniversalHomotopyCoverVert.ext_snd (RelHomotopyClass.comp_assoc g₁ g₂ u.2)
+    change (RelHomotopyClass.id v₀).comp u.snd = u.snd; exact RelHomotopyClass.id_comp u.snd)
+  mul_smul g₁ g₂ u := UniversalHomotopyCoverVert.ext_snd (RelHomotopyClass.comp_assoc g₁ g₂ u.snd)
 
 /-- Definitional unfolding of the `timesFundamentalGroup` action on `UniversalHomotopyCoverVert`. -/
 theorem universalHomotopyCover_smul_def (g : timesFundamentalGroup G v₀)
@@ -982,9 +987,9 @@ def homotopyCoverQuotient (G : SimpleGraph V) (v₀ : V)
   symm := ⟨fun _ _ ⟨u₁, u₂, h₁, h₂, hadj⟩ ↦ ⟨u₂, u₁, h₂, h₁, hadj.symm⟩⟩
   loopless := ⟨fun _ ⟨u₁, u₂, h₁, h₂, hadj⟩ ↦ by
     obtain ⟨s, _, hs⟩ := (homotopyCoverQuotientMk_eq_iff S).mp (h₁.trans h₂.symm)
-    have heq : u₁.1 = u₂.1 :=
+    have heq : u₁.fst = u₂.fst :=
       (universalHomotopyCoverAct_fst s u₁).symm.trans (congrArg UniversalHomotopyCoverVert.fst hs)
-    exact G.loopless.irrefl u₁.1 (heq ▸ hadj.1)⟩
+    exact G.loopless.irrefl u₁.fst (heq ▸ hadj.1)⟩
 
 /-- Adjacency characterization in `homotopyCoverQuotient G v₀ S` on represented vertices. -/
 theorem homotopyCoverQuotient_adj_mk_iff (S : Subgroup (timesFundamentalGroup G v₀))
@@ -1024,7 +1029,7 @@ def homotopyCoverQuotientMap (G : SimpleGraph V) (v₀ : V)
 /-- `homotopyCoverQuotientProj` maps `homotopyCoverQuotientMk S u` to `u.1`. -/
 @[simp] theorem homotopyCoverQuotientProj_mk (S : Subgroup (timesFundamentalGroup G v₀))
     (u : UniversalHomotopyCoverVert G v₀) :
-    homotopyCoverQuotientProj G v₀ S (homotopyCoverQuotientMk S u) = u.1 := by rfl
+    homotopyCoverQuotientProj G v₀ S (homotopyCoverQuotientMk S u) = u.fst := by rfl
 
 /-- `homotopyCoverQuotientProj` maps `homotopyCoverQuotientBase` to `v₀`. -/
 @[simp] theorem homotopyCoverQuotientProj_base (G : SimpleGraph V) (v₀ : V)
@@ -1036,11 +1041,11 @@ private lemma isStrongCovering_homotopyCoverQuotientProj (G : SimpleGraph V) (v�
     PaperLib.SimpleGraph.IsStrongCovering
       (homotopyCoverQuotient G v₀ S) G (homotopyCoverQuotientProj G v₀ S) := by
   refine ⟨fun _ _ h ↦ (homotopyCoverQuotientProj G v₀ S).map_rel h, fun q y h ↦ ?_⟩
-  obtain ⟨u, rfl⟩ := exists_mk_quot q; change G.Adj u.1 y at h
-  let v : UniversalHomotopyCoverVert G v₀ := ⟨y, u.2.comp (RelHomotopyClass.mk (.cons h .nil))⟩
+  obtain ⟨u, rfl⟩ := exists_mk_quot q; change G.Adj u.fst y at h
+  let v : UniversalHomotopyCoverVert G v₀ := ⟨y, u.snd.comp (RelHomotopyClass.mk (.cons h .nil))⟩
   refine ⟨homotopyCoverQuotientMk S v, ⟨⟨u, v, rfl, rfl, ⟨h, rfl⟩⟩, rfl⟩, fun q' ⟨hq', hy'⟩ ↦ ?_⟩
   obtain ⟨u', rfl⟩ := exists_mk_quot q'
-  obtain ⟨s, hs, hadj⟩ := (homotopyCoverQuotient_adj_mk_iff S).mp hq'; change u'.1 = y at hy'
+  obtain ⟨s, hs, hadj⟩ := (homotopyCoverQuotient_adj_mk_iff S).mp hq'; change u'.fst = y at hy'
   obtain ⟨_, _, huniq⟩ := (isStrongCovering_universalHomotopyCoverProj G v₀).2 u y h
   rw [← (huniq _ ⟨hadj, hy'⟩).trans (huniq v ⟨⟨h, rfl⟩, rfl⟩).symm,
     homotopyCoverQuotientMk_act S hs]
@@ -1321,7 +1326,7 @@ noncomputable def universalHomotopyCoverFiberEquiv (v₀ : V) (hG : G.Connected)
 `V × timesFundamentalGroup G v₀`. -/
 noncomputable def universalHomotopyCoverVertEquiv (v₀ : V) (hG : G.Connected) :
     UniversalHomotopyCoverVert G v₀ ≃ V × timesFundamentalGroup G v₀ where
-  toFun u := (u.1, u.2.comp (RelHomotopyClass.mk (hG v₀ u.1).some).inv)
+  toFun u := (u.fst, u.snd.comp (RelHomotopyClass.mk (hG v₀ u.fst).some).inv)
   invFun p := ⟨p.1, p.2.comp (RelHomotopyClass.mk (hG v₀ p.1).some)⟩
   left_inv := fun ⟨_, _⟩ ↦ UniversalHomotopyCoverVert.ext_snd (by
     dsimp only
@@ -1339,7 +1344,7 @@ noncomputable def homotopyCoverQuotientFiberEquiv {v₀ : V} (hG : G.Connected)
   let α : ∀ w : V, RelHomotopyClass G fourCycleCell v₀ w := fun w ↦
     RelHomotopyClass.mk (hG v₀ w).some
   let toQuotAll : HomotopyCoverQuotientVert G v₀ S → (timesFundamentalGroup G v₀ ⧸ S) :=
-    Quotient.lift (fun u ↦ (QuotientGroup.mk ((α u.1).comp u.2.inv) :
+    Quotient.lift (fun u ↦ (QuotientGroup.mk ((α u.fst).comp u.snd.inv) :
       timesFundamentalGroup G v₀ ⧸ S))
       fun ⟨w₁, β₁⟩ ⟨w₂, β₂⟩ ⟨s, hs, hact⟩ ↦ by
         have hw : w₁ = w₂ := (universalHomotopyCoverAct_fst s _).symm.trans
@@ -1365,7 +1370,7 @@ noncomputable def homotopyCoverQuotientFiberEquiv {v₀ : V} (hG : G.Connected)
         change ((g₁⁻¹ * g₂)⁻¹ * g₁⁻¹).comp (α v) = g₂⁻¹.comp (α v)
         rw [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel, mul_one]
   refine
-    { toFun := fun q ↦ toQuotAll q.1
+    { toFun := fun q ↦ toQuotAll q.val
       invFun := fromQuot
       left_inv := fun ⟨q, hq⟩ ↦ by
         obtain ⟨⟨w, β⟩, rfl⟩ := exists_mk_quot q; change w = v at hq; subst hq

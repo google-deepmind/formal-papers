@@ -61,6 +61,11 @@ and mixed Nash equilibria, and Zorn existence of undominated maximal mixed domin
   `GameTheory.mixedStrictDominatesPure_halfZeroOne_two`,
   `GameTheory.not_strictDominatesRel_mixedOnly_two`,
   `GameTheory.exists_maximal_mixedStrictDominatesPure_mixedOnly_two`
+
+## References
+
+* Monica Patriche, *On the maximal reduction of games*, arXiv:1303.6991 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -556,59 +561,61 @@ theorem MixedStrictDominatesProd.mixedStrictDominatesOpp_of_measurable [Fintype 
   simpa only [mixedPayoffAgainst_apply] using hlt
 
 private noncomputable def piSplitAtEquiv (i : ι) :
-    (∀ j, X j) ≃ᵐ X i × (∀ j : {j // j ≠ i}, X j.1) where
-  toFun s := (s i, fun j ↦ s j.1)
+    (∀ j, X j) ≃ᵐ X i × (∀ j : {j // j ≠ i}, X j.val) where
+  toFun s := (s i, fun j ↦ s j.val)
   invFun p j := if h : j = i then h ▸ p.1 else p.2 ⟨j, h⟩
   left_inv s := funext fun j ↦ by
     by_cases h : j = i
     · subst h; simp
     · simp [h]
-  right_inv p := Prod.ext (by simp) (funext fun j ↦ by simp [j.2])
+  right_inv p := Prod.ext (by simp) (funext fun j ↦ by simp [j.property])
   measurable_toFun := Measurable.prodMk (measurable_pi_apply i)
-    (measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1)
+    (measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val)
   measurable_invFun := measurable_pi_iff.mpr fun j ↦ by
     by_cases hji : j = i
     · subst hji
-      change Measurable fun p : X j × (∀ k : {k // k ≠ j}, X k.1) ↦
+      change Measurable fun p : X j × (∀ k : {k // k ≠ j}, X k.val) ↦
         if h : j = j then h ▸ p.1 else p.2 ⟨j, h⟩
       simp only [↓reduceDIte]
       exact measurable_fst
-    · change Measurable fun p : X i × (∀ k : {k // k ≠ i}, X k.1) ↦
+    · change Measurable fun p : X i × (∀ k : {k // k ≠ i}, X k.val) ↦
         if h : j = i then h ▸ p.1 else p.2 ⟨j, h⟩
-      have hm : Measurable (fun p : X i × (∀ k : {k // k ≠ i}, X k.1) ↦ p.2 ⟨j, hji⟩) :=
+      have hm : Measurable (fun p : X i × (∀ k : {k // k ≠ i}, X k.val) ↦ p.2 ⟨j, hji⟩) :=
         (measurable_pi_apply (⟨j, hji⟩ : {k // k ≠ i})).comp measurable_snd
       convert hm using 1
       ext p
       split_ifs
       rfl
 
-private lemma piSplitAtEquiv_symm_apply (i : ι) (p : X i × (∀ j : {j // j ≠ i}, X j.1)) (j : ι) :
+private lemma piSplitAtEquiv_symm_apply (i : ι) (p : X i × (∀ j : {j // j ≠ i}, X j.val)) (j : ι) :
     (piSplitAtEquiv (X := X) i).symm p j = if h : j = i then h ▸ p.1 else p.2 ⟨j, h⟩ :=
   rfl
 
 private lemma measurePreserving_piSplitAtEquiv [Fintype ι] (i : ι) (τ : ∀ j, Measure (X j))
     [∀ j, IsProbabilityMeasure (τ j)] :
     MeasurePreserving (piSplitAtEquiv (X := X) i)
-      (Measure.pi τ) ((τ i).prod (Measure.pi fun j : {j // j ≠ i} ↦ τ j.1)) := by
+      (Measure.pi τ) ((τ i).prod (Measure.pi fun j : {j // j ≠ i} ↦ τ j.val)) := by
   let e := (piSplitAtEquiv (X := X) i).symm
   refine MeasurePreserving.symm e ⟨e.measurable, (Measure.pi_eq fun A _ ↦ ?_).symm⟩
-  have hpre : e ⁻¹' Set.univ.pi A = (A i) ×ˢ Set.univ.pi (fun j : {j // j ≠ i} ↦ A j.1) := by
+  have hpre : e ⁻¹' Set.univ.pi A = (A i) ×ˢ Set.univ.pi (fun j : {j // j ≠ i} ↦ A j.val) := by
     ext ⟨x, s_opp⟩
     simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, true_implies, Set.mem_prod, e,
       piSplitAtEquiv_symm_apply]
-    refine ⟨fun h ↦ ⟨by simpa using h i, fun j ↦ by simpa [j.2] using h j.1⟩, fun ⟨hx, ho⟩ j ↦ ?_⟩
+    refine ⟨fun h ↦ ⟨by simpa using h i, fun j ↦ by simpa [j.property] using h j.val⟩, fun ⟨hx,
+        ho⟩ j ↦ ?_⟩
     by_cases hji : j = i
     · subst hji; simpa only [↓reduceDIte] using hx
     · split_ifs; exact ho ⟨j, hji⟩
   rw [MeasurableEquiv.map_apply, hpre, Measure.prod_prod, Measure.pi_pi]
-  have hprod : ∏ j : {j // j ≠ i}, τ j.1 (A j.1) = ∏ j ∈ Finset.univ.erase i, τ j (A j) :=
-    Finset.prod_bij (fun j _ ↦ j.1) (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩)
+  have hprod : ∏ j : {j // j ≠ i}, τ j.val (A j.val) = ∏ j ∈ Finset.univ.erase i, τ j (A j) :=
+    Finset.prod_bij (fun j _ ↦ j.val)
+        (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩)
       (fun _ _ _ _ hab ↦ Subtype.ext hab)
       (fun b hb ↦ ⟨⟨b, (Finset.mem_erase.mp hb).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   rw [hprod, mul_comm, Finset.prod_erase_mul Finset.univ _ (Finset.mem_univ i)]
 
 private lemma piSplitAtEquiv_symm_eq_update {i : ι} (x : X i)
-    (s_opp : ∀ j : {j // j ≠ i}, X j.1) (x₀ : X i) :
+    (s_opp : ∀ j : {j // j ≠ i}, X j.val) (x₀ : X i) :
     (piSplitAtEquiv (X := X) i).symm (x, s_opp) =
       Function.update ((piSplitAtEquiv (X := X) i).symm (x₀, s_opp)) i x := by
   ext j
@@ -630,15 +637,15 @@ theorem MixedStrictDominatesOpp.mixedStrictDominatesProd [Fintype ι] {H : ∀ i
     MixedStrictDominatesProd H u i μ ν := by
   refine mixedStrictDominatesProd_iff.mpr ⟨fun _ hj ↦ h.nonempty_opp hj, fun σ hσ ↦ ?_⟩
   obtain ⟨hintν, hintμ⟩ := hint σ hσ
-  let ρ : Measure (∀ j : {j // j ≠ i}, X j.1) :=
-    Measure.pi fun j : {j // j ≠ i} ↦ (σ j.1 : Measure (X j.1))
+  let ρ : Measure (∀ j : {j // j ≠ i}, X j.val) :=
+    Measure.pi fun j : {j // j ≠ i} ↦ (σ j.val : Measure (X j.val))
   let e := piSplitAtEquiv (X := X) i
   have hmp : ∀ ξ : ProbabilityMeasure (X i), MeasurePreserving e
       (Measure.pi fun j ↦ ((Function.update σ i ξ j : ProbabilityMeasure (X j)) : Measure (X j)))
       ((ξ : Measure (X i)).prod ρ) := fun ξ ↦ by
-    have hρ : (Measure.pi fun j : {j // j ≠ i} ↦ ((Function.update σ i ξ j.1 :
-        ProbabilityMeasure (X j.1)) : Measure (X j.1))) = ρ := by
-      congr 1; ext1 j; simp [Function.update_of_ne j.2]
+    have hρ : (Measure.pi fun j : {j // j ≠ i} ↦ ((Function.update σ i ξ j.val :
+        ProbabilityMeasure (X j.val)) : Measure (X j.val))) = ρ := by
+      congr 1; ext1 j; simp [Function.update_of_ne j.property]
     simpa only [Function.update_self, hρ] using measurePreserving_piSplitAtEquiv i fun j ↦
       ((Function.update σ i ξ j : ProbabilityMeasure (X j)) : Measure (X j))
   have hint_prodν : Integrable (fun p ↦ u i (e.symm p)) ((ν : Measure (X i)).prod ρ) :=
@@ -658,13 +665,14 @@ theorem MixedStrictDominatesOpp.mixedStrictDominatesProd [Fintype ι] {H : ∀ i
         exact integral_congr_ae (Filter.Eventually.of_forall fun x ↦
           congrArg (u i) (piSplitAtEquiv_symm_eq_update x s_opp x₀)))
   rw [heq ν hint_prodν, heq μ hint_prodμ]
-  have hae_H : ∀ᵐ s_opp ∂ρ, ∀ j : {j // j ≠ i}, s_opp j ∈ H j.1 := by
+  have hae_H : ∀ᵐ s_opp ∂ρ, ∀ j : {j // j ≠ i}, s_opp j ∈ H j.val := by
     rw [ae_iff]
-    have hsub : {s_opp : ∀ j : {j // j ≠ i}, X j.1 | ¬ ∀ j, s_opp j ∈ H j.1} =
-        ⋃ j : {j // j ≠ i}, Function.eval j ⁻¹' (H j.1)ᶜ := by ext; simp
+    have hsub : {s_opp : ∀ j : {j // j ≠ i}, X j.val | ¬ ∀ j, s_opp j ∈ H j.val} =
+        ⋃ j : {j // j ≠ i}, Function.eval j ⁻¹' (H j.val)ᶜ := by ext; simp
     rw [hsub]
     exact measure_iUnion_null fun j ↦
-      Measure.pi_eval_preimage_null _ (ProbabilityMeasure.mem_supportedOn_iff.mp (hσ j.1 j.2))
+      Measure.pi_eval_preimage_null _ (ProbabilityMeasure.mem_supportedOn_iff.mp
+          (hσ j.val j.property))
   have hint_f : ∀ (ξ : ProbabilityMeasure (X i))
       (hint_p : Integrable (fun p ↦ u i (e.symm p)) ((ξ : Measure (X i)).prod ρ)),
       Integrable (fun s_opp ↦ mixedPayoffAgainst u i ξ (e.symm (x₀, s_opp))) ρ := fun ξ hint_p ↦
@@ -907,14 +915,14 @@ theorem integrable_of_upperSemicontinuousOn_of_mem_supportedOn {α : Type*}
   let _ : CompactSpace S := isCompact_iff_compactSpace.mp hS
   let eqv := ProbabilityMeasure.supportedOnEquiv S hS_meas
   let ν₀ : ProbabilityMeasure S := eqv.symm ⟨ν, hν⟩
-  have hf_sub : Integrable (fun z : S ↦ f z.1) (ν₀ : Measure S) :=
-    (upperSemicontinuousOn_iff_restrict.mpr hf_usc).integrable_probabilityMeasure
+  have hf_sub : Integrable (fun z : S ↦ f z.val) (ν₀ : Measure S) :=
+    (upperSemicontinuous_restrict_iff.mpr hf_usc).integrable_probabilityMeasure
       (by convert hf_below using 1; ext y; simp) ν₀
   have hmap : ((ν₀ : ProbabilityMeasure S) : Measure S).map ((↑) : S → α) = (ν : Measure α) := by
     rw [← ProbabilityMeasure.supportedOnEquiv_apply_toMeasure hS_meas ν₀]
     simp [eqv, ν₀]
   rw [← hmap]
-  exact ((MeasurableEmbedding.subtype_coe hS_meas).integrable_map_iff).mpr hf_sub
+  exact ((MeasurableEmbedding.subtypeVal hS_meas).integrable_map_iff).mpr hf_sub
 
 private lemma exists_maximal_mixedWeaklyDominatesOpp_of_compact_rep
     {P : Type*} [TopologicalSpace P] [CompactSpace P] {G H : ∀ i, Set (X i)}
@@ -931,13 +939,13 @@ private lemma exists_maximal_mixedWeaklyDominatesOpp_of_compact_rep
     fun η ↦ {p : P | MixedWeaklyDominatesOpp H u i (e p) η}
   have hW_closed : ∀ η, IsClosed (W η) := fun η ↦ by
     have hEq : W η = ⋂ s : {s : ∀ j, X j // ∀ j, j ≠ i → s j ∈ H j},
-        (fun p : P ↦ mixedPayoffAgainst u i (e p) s.1) ⁻¹'
-          Set.Ici (mixedPayoffAgainst u i η s.1) := by
+        (fun p : P ↦ mixedPayoffAgainst u i (e p) s.val) ⁻¹'
+          Set.Ici (mixedPayoffAgainst u i η s.val) := by
       ext p
       simp only [W, Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage, Set.mem_Ici,
         mixedWeaklyDominatesOpp_iff, Subtype.forall]
     rw [hEq]
-    exact isClosed_iInter fun s ↦ (husc s.1 s.2).isClosed_preimage _
+    exact isClosed_iInter fun s ↦ (husc s.val s.property).isClosed_preimage _
   let S : Set P := W μ'
   have hS_closed : IsClosed S := hW_closed μ'
   have hS_compact : IsCompact S := hS_closed.isCompact
@@ -945,7 +953,7 @@ private lemma exists_maximal_mixedWeaklyDominatesOpp_of_compact_rep
   have hp₀ : p₀ ∈ S := by
     simp only [S, W, Set.mem_ofPred_eq, hp₀_eq]
     exact MixedWeaklyDominatesOpp.refl
-  let r : ↥S → ↥S → Prop := fun a b ↦ a = b ∨ MixedStrictDominatesOpp H u i (e b.1) (e a.1)
+  let r : ↥S → ↥S → Prop := fun a b ↦ a = b ∨ MixedStrictDominatesOpp H u i (e b.val) (e a.val)
   have hr_trans : ∀ {a b c : ↥S}, r a b → r b c → r a c := by
     rintro a b c (rfl | hba) (rfl | hcb)
     exacts [Or.inl rfl, Or.inr hcb, Or.inr hba, Or.inr (hcb.trans hba)]
@@ -957,25 +965,26 @@ private lemma exists_maximal_mixedWeaklyDominatesOpp_of_compact_rep
         exact ⟨m, hm⟩
       · push Not at hmax
         let _ : Nonempty C := hCne.to_subtype
-        let F : C → Set P := fun c ↦ S ∩ W (e c.1.1)
+        let F : C → Set P := fun c ↦ S ∩ W (e c.val.val)
         have hF_dir : Directed (· ⊇ ·) F := fun c₁ c₂ ↦ by
           by_cases h12 : c₁ = c₂
           · subst h12; exact ⟨c₁, Subset.rfl, Subset.rfl⟩
-          · have hsub : ∀ {a b : C}, MixedWeaklyDominatesOpp H u i (e b.1.1) (e a.1.1) →
+          · have hsub : ∀ {a b : C}, MixedWeaklyDominatesOpp H u i (e b.val.val) (e a.val.val) →
                 F b ⊆ F a := fun hab _ hx ↦ ⟨hx.1, hx.2.trans hab⟩
-            rcases hCchain c₁.2 c₂.2 (fun h ↦ h12 (Subtype.ext h)) with (h | h) | (h | h)
+            rcases hCchain c₁.property c₂.property (fun h ↦ h12 (Subtype.ext h)) with (h | h) |
+                (h | h)
             · exact (h12 (Subtype.ext h)).elim
             · exact ⟨c₂, hsub h.mixedWeaklyDominatesOpp, Subset.rfl⟩
             · exact (h12 (Subtype.ext h).symm).elim
             · exact ⟨c₁, Subset.rfl, hsub h.mixedWeaklyDominatesOpp⟩
         obtain ⟨pUb, hpUb⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed F
-          hF_dir (fun c ↦ ⟨c.1.1, c.1.2, MixedWeaklyDominatesOpp.refl⟩)
+          hF_dir (fun c ↦ ⟨c.val.val, c.val.property, MixedWeaklyDominatesOpp.refl⟩)
           (fun c ↦ hS_compact.inter_right (hW_closed _)) (fun c ↦ hS_closed.inter (hW_closed _))
         obtain ⟨c₀, hc₀⟩ := hCne
         refine ⟨⟨pUb, (Set.mem_iInter.mp hpUb ⟨c₀, hc₀⟩).1⟩, fun c hc ↦ ?_⟩
         obtain ⟨a, haC, hnac⟩ := hmax c hc
         have hca_ne : c ≠ a := fun h ↦ hnac (Or.inl h.symm)
-        have hca : MixedStrictDominatesOpp H u i (e a.1) (e c.1) := by
+        have hca : MixedStrictDominatesOpp H u i (e a.val) (e c.val) := by
           rcases hCchain hc haC hca_ne with (rfl | h) | (rfl | h)
           · exact (hca_ne rfl).elim
           · exact h
@@ -983,10 +992,11 @@ private lemma exists_maximal_mixedWeaklyDominatesOpp_of_compact_rep
           · exact (hnac (Or.inr h)).elim
         exact Or.inr ((Set.mem_iInter.mp hpUb ⟨a, haC⟩).2.trans_strict hca)
   obtain ⟨pStar, hpStar⟩ := exists_maximal_of_chains_bounded hbounded hr_trans
-  refine ⟨e pStar.1, he_mem pStar.1, fun μ hμ hμdom ↦ ?_, pStar.2⟩
+  refine ⟨e pStar.val, he_mem pStar.val, fun μ hμ hμdom ↦ ?_, pStar.property⟩
   obtain ⟨p, rfl⟩ := he_surj μ hμ
-  rcases hpStar ⟨p, hμdom.mixedWeaklyDominatesOpp.trans pStar.2⟩ (Or.inr hμdom) with heq | hStar
-  · have hpeq : p = pStar.1 := congrArg Subtype.val heq
+  rcases hpStar ⟨p, hμdom.mixedWeaklyDominatesOpp.trans pStar.property⟩
+      (Or.inr hμdom) with heq | hStar
+  · have hpeq : p = pStar.val := congrArg Subtype.val heq
     rw [hpeq] at hμdom
     exact MixedStrictDominatesOpp.irrefl hμdom
   · exact hμdom.asymm hStar
@@ -1006,17 +1016,17 @@ private lemma exists_maximal_mixedWeaklyDominatesOpp_of_isCompact_aux
   have _ : CompactSpace K := isCompact_iff_compactSpace.mp hGi
   have hGi_meas : MeasurableSet (G i) := hGi.isClosed.measurableSet
   let eqv := ProbabilityMeasure.supportedOnEquiv (G i) hGi_meas
-  let e : ProbabilityMeasure K → ProbabilityMeasure (X i) := fun q ↦ (eqv q).1
-  refine exists_maximal_mixedWeaklyDominatesOpp_of_compact_rep e (fun q ↦ (eqv q).2)
+  let e : ProbabilityMeasure K → ProbabilityMeasure (X i) := fun q ↦ (eqv q).val
+  refine exists_maximal_mixedWeaklyDominatesOpp_of_compact_rep e (fun q ↦ (eqv q).property)
     (fun μ hμ ↦ ⟨eqv.symm ⟨μ, hμ⟩, by simp [e]⟩) (fun s hs ↦ ?_) hμ'
   have hfun : (fun q : ProbabilityMeasure K ↦ mixedPayoffAgainst u i (e q) s) =
-      fun q : ProbabilityMeasure K ↦ ∫ z : K, u i (Function.update s i z.1) ∂(q : Measure K) := by
+      fun q : ProbabilityMeasure K ↦ ∫ z : K, u i (Function.update s i z.val) ∂(q : Measure K) := by
     ext q
     rw [mixedPayoffAgainst_apply]
     exact (ProbabilityMeasure.integral_subtype_eq hGi_meas q _).symm
   rw [hfun]
   refine UpperSemicontinuous.upperSemicontinuous_integral_probabilityMeasure
-    (upperSemicontinuousOn_iff_restrict.mpr (husc s hs)) ?_
+    (upperSemicontinuous_restrict_iff.mpr (husc s hs)) ?_
   simpa only [Set.image_eq_range] using hbelow s hs
 
 /-- On compact metric $G_i$, if every pure opponent section against $H_{-i}$ is upper
@@ -1080,15 +1090,16 @@ private lemma exists_maximal_mixedWeaklyDominatesOpp_of_finite_aux
   have _ : CompactSpace ↥W := isCompact_iff_compactSpace.mp
     ((isCompact_univ_pi fun _ ↦ isCompact_Icc).of_isClosed_subset hW_closed hW_sub)
   let e : ↥W → ProbabilityMeasure (X i) := fun w ↦
-    ⟨∑ z : X i, ENNReal.ofReal (w.1 z) • Measure.dirac z, ⟨by
+    ⟨∑ z : X i, ENNReal.ofReal (w.val z) • Measure.dirac z, ⟨by
       simp only [sum_apply, smul_apply, smul_eq_mul, measure_univ, mul_one,
-        ← ENNReal.ofReal_sum_of_nonneg (fun z _ ↦ w.2.1 z), w.2.2.1, ENNReal.ofReal_one]⟩⟩
+        ← ENNReal.ofReal_sum_of_nonneg
+            (fun z _ ↦ w.property.1 z), w.property.2.1, ENNReal.ofReal_one]⟩⟩
   have he_mem : ∀ w : ↥W, e w ∈ ProbabilityMeasure.SupportedOn (G i) := fun w ↦ by
     rw [ProbabilityMeasure.mem_supportedOn_iff]
-    change (∑ z : X i, ENNReal.ofReal (w.1 z) • Measure.dirac z) (G i)ᶜ = 0
+    change (∑ z : X i, ENNReal.ofReal (w.val z) • Measure.dirac z) (G i)ᶜ = 0
     simp only [sum_apply, smul_apply, smul_eq_mul, Measure.dirac_apply]
     refine Finset.sum_eq_zero fun z _ ↦ ?_
-    by_cases hz : z ∈ G i <;> simp [hz, w.2.2.2 z]
+    by_cases hz : z ∈ G i <;> simp [hz, w.property.2.2 z]
   have he_surj : ∀ μ ∈ ProbabilityMeasure.SupportedOn (G i), ∃ w : ↥W, e w = μ := fun μ hμ ↦ by
     let w : X i → ℝ := fun z ↦ (μ : Measure (X i)).real {z}
     refine ⟨⟨w, ⟨fun _ ↦ measureReal_nonneg,
@@ -1102,20 +1113,20 @@ private lemma exists_maximal_mixedWeaklyDominatesOpp_of_finite_aux
       UpperSemicontinuous fun w : ↥W ↦ mixedPayoffAgainst u i (e w) s := fun s _ ↦ by
     have hcont : Continuous fun w : ↥W ↦ mixedPayoffAgainst u i (e w) s := by
       have heq : (fun w : ↥W ↦ mixedPayoffAgainst u i (e w) s) =
-          fun w : ↥W ↦ ∑ z : X i, w.1 z * u i (Function.update s i z) := by
+          fun w : ↥W ↦ ∑ z : X i, w.val z * u i (Function.update s i z) := by
         ext w
         rw [mixedPayoffAgainst_eq_sum_of_fintype]
         refine Finset.sum_congr rfl fun z _ ↦ ?_
-        have hreal : ((e w : ProbabilityMeasure (X i)) : Measure (X i)).real {z} = w.1 z := by
-          change Measure.real (∑ y : X i, ENNReal.ofReal (w.1 y) • Measure.dirac y) {z} = w.1 z
+        have hreal : ((e w : ProbabilityMeasure (X i)) : Measure (X i)).real {z} = w.val z := by
+          change Measure.real (∑ y : X i, ENNReal.ofReal (w.val y) • Measure.dirac y) {z} = w.val z
           simp only [Measure.real, sum_apply, smul_apply, smul_eq_mul, Measure.dirac_apply]
           rw [Finset.sum_eq_single z (fun y _ hyz ↦ by simp [hyz])
             (fun hz ↦ (hz (Finset.mem_univ _)).elim)]
-          simp [ENNReal.toReal_ofReal (w.2.1 z)]
+          simp [ENNReal.toReal_ofReal (w.property.1 z)]
         rw [hreal]
       rw [heq]
       exact continuous_finsetSum _ fun z _ ↦
-        ((continuous_apply z).comp continuous_subtype_val).mul continuous_const
+        ((continuous_apply z).comp continuous_subtypeVal).mul continuous_const
     exact hcont.upperSemicontinuous
   exact exists_maximal_mixedWeaklyDominatesOpp_of_compact_rep e he_mem he_surj husc hμ'
 

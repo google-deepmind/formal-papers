@@ -6,6 +6,8 @@ module
 
 public import PaperLib.LinearAlgebra.Matrix.ShiftMatrix.Basic
 
+import Mathlib.Algebra.Ring.GeomSum
+
 /-!
 # Kronecker Products of Shift Matrices and Canonical Reindexing
 
@@ -63,6 +65,8 @@ unipotent perturbations `1 + c • (T ⊗ₖ T)`.
   Syst. **25** (1978), 772–781, DOI: `10.1109/tcs.1978.1084534`.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   DOI: `10.1017/cbo9781139020411`.
+* Sanne ter Horst, Alma Naude, *Linear matrix maps for which positivity and complete positivity
+  coincide*, arXiv:2103.14501 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

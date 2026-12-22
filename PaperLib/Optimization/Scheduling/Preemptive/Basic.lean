@@ -44,6 +44,11 @@ Reusable foundation for deterministic preemptive single-machine scheduling
   `PreemptiveScheduling.fully_processed_between_of_intersects`.
 - `PreemptiveScheduling.ofUnitList`, `PreemptiveScheduling.ofNoIdleMap`,
   `PreemptiveScheduling.unitCompletionSlot`.
+
+## References
+
+* Artem Fomin, Boris Goldengorin, *An efficient model for the preemptive single machine
+  scheduling of equal-length jobs*, arXiv:2012.08152 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -41,6 +41,12 @@ definiteness for arbitrary finite point sets and complex or real weights:
   exponential-kernel quadratic form.
 * `Fourier.re_sum_mul_exp_neg_mul_abs_nonneg`: nonnegativity of the real part for complex weights.
 * `Fourier.sum_mul_exp_neg_mul_abs_nonneg`: nonnegativity for real weights.
+
+## References
+
+* Xianchi Tian, Jiawei Wang, Xianfeng Zhao, *Commuting analytic and co-analytic Toeplitz
+  operators on the harmonic Bergman space*, arXiv:2609.14635 (2026) (source licensed under CC0
+  1.0).
 -/
 
 public section

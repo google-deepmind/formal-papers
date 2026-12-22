@@ -37,6 +37,11 @@ Laplace–Riesz kernel used in analytic number theory:
 - `integrable_laplaceRieszKernel`, `integral_laplaceRieszKernel`
 - `integrable_laplaceRieszKernel_mul_exp_neg_mul`, `integral_laplaceRieszKernel_mul_exp_neg_mul`
 - `mellinConvergent_laplaceRieszKernel`, `mellin_laplaceRieszKernel`
+
+## References
+
+* Robert Reynolds, *Extended Watson-Harkins Sum*, arXiv:2302.01907 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -271,7 +276,7 @@ theorem integrable_laplaceRieszKernel {a : ℝ} (ha : 0 < a) {s : ℂ} (hs : 0 <
     rw [Ne, Complex.cpow_eq_zero_iff, not_and_or]
     exact Or.inl (Complex.ofReal_ne_zero.mpr ha.ne')
   rw [Complex.ofReal_exp, Complex.ofReal_neg, Complex.ofReal_mul,
-    Complex.mul_cpow_ofReal_nonneg ha.le hx.le]
+    Complex.ofReal_mul_cpow ha.le]
   calc
     1 / ((a : ℂ) ^ (s - 1) * Complex.Gamma s) *
         (Complex.exp (-((a : ℂ) * x)) * ((a : ℂ) ^ (s - 1) * (x : ℂ) ^ (s - 1))) =

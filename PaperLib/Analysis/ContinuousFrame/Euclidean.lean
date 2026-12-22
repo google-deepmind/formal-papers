@@ -64,6 +64,11 @@ characterizations of Euclidean continuous frames and Parseval frames, diagonal d
   `finTwoSharpFrame_mem_continuousFrameSetLp`, `not_norm_inner_lt_min_finTwoSharpFrame`,
   `continuousFrameSetLp_unit_eq_empty`, `not_isConnected_continuousFrameSetLp_finTwo_count`,
   `not_isConnected_continuousParsevalFrameSetLp_finTwo_count`.
+
+## References
+
+* Nizar El Idrissi, *The topology of finite and infinite-dimensional Stiefel manifolds and the
+  relation to Grassmannians*, arXiv:2311.11800 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -950,7 +955,7 @@ theorem exists_orthonormal_mem_orthogonal_of_add_le_rank
       exact (Cardinal.natCast_lt_aleph0).le.trans
         (le_of_not_gt fun hlt ↦ hinf (Module.rank_lt_aleph0_iff.mp hlt))
   obtain ⟨b, hb⟩ := exists_orthonormal_of_le_rank (𝕜 := 𝕜) (E := Wᗮ) n hrank
-  exact ⟨fun k ↦ (b k : E), (Wᗮ.subtypeₗᵢ).orthonormal_comp_iff.mpr hb, fun k ↦ (b k).2⟩
+  exact ⟨fun k ↦ (b k : E), (Wᗮ.subtypeₗᵢ).orthonormal_comp_iff.mpr hb, fun k ↦ (b k).property⟩
 
 /-- Continuity of the Gramian map `w ↦ Matrix.gram 𝕜 w` on `Fin n → E`. -/
 theorem continuous_gram (n : ℕ) : Continuous fun w : Fin n → E ↦ Matrix.gram 𝕜 w :=

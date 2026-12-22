@@ -56,6 +56,11 @@ recovery of diagonally dominant Hermitian and real symmetric matrices from their
 - `Matrix.gramNonSymmWitnessAFinTwo`, `Matrix.gramNonSymmWitnessBFinTwo`,
   `Matrix.gramNonDiagDomWitnessAFinTwo`, `Matrix.gramNonDiagDomWitnessBFinTwo`,
   `Matrix.gram_rigidity_necessity_witnesses_fin_two`.
+
+## References
+
+* Jesse Friedbaum, Sudarshan Adiga, Ravi Tandon, *Fine-Grained Uncertainty Quantification via
+  Collisions*, arXiv:2411.12127 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

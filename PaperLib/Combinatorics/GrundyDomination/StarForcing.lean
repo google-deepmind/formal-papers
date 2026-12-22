@@ -31,6 +31,11 @@ least two, and chronological induced-subgraph forcing bounds.
   `SimpleGraph.zeroForcingClosure_inter_subset_induce_of_adj`, and
   `SimpleGraph.isZeroForcingSet_induce_of_isForcingSeq`.
 - **Finite witnesses**: concrete evaluations on `pathGraph 3` and `cycleGraph 4`.
+
+## References
+
+* Beth Bjorkman, Sean English, Johnathan Koch, *Cost-Benefit Analysis for PMU Placement in Power
+  Grids*, arXiv:2601.19775 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -338,20 +343,20 @@ private lemma isForcingSeq_append {G : SimpleGraph V} {B : Set V} {L₁ L₂ : L
     G.IsForcingSeq B (L₁ ++ L₂) := by
   rw [isForcingSeq_iff] at h₁ h₂ ⊢
   intro i
-  by_cases hi : i.1 < L₁.length
-  · rw [show forcingPrefix B (L₁ ++ L₂) i.1 = forcingPrefix B L₁ i.1 by
+  by_cases hi : i.val < L₁.length
+  · rw [show forcingPrefix B (L₁ ++ L₂) i.val = forcingPrefix B L₁ i.val by
       simp [forcingPrefix_def, List.take_append_of_le_length hi.le]]
-    simpa [List.getElem_append_left hi] using h₁ ⟨i.1, hi⟩
-  · have hlen : i.1 < L₁.length + L₂.length := List.length_append ▸ i.2
-    rw [show forcingPrefix B (L₁ ++ L₂) i.1 =
-        forcingPrefix (B ∪ {v | v ∈ L₁.map Prod.snd}) L₂ (i.1 - L₁.length) by
+    simpa [List.getElem_append_left hi] using h₁ ⟨i.val, hi⟩
+  · have hlen : i.val < L₁.length + L₂.length := List.length_append ▸ i.isLt
+    rw [show forcingPrefix B (L₁ ++ L₂) i.val =
+        forcingPrefix (B ∪ {v | v ∈ L₁.map Prod.snd}) L₂ (i.val - L₁.length) by
       ext v
       simp only [mem_forcingPrefix, List.take_append,
         List.take_of_length_le (Nat.le_of_not_lt hi), List.map_append, List.mem_append,
         Set.mem_union, Set.mem_ofPred_eq]
       tauto]
     simpa [List.getElem_append_right (Nat.le_of_not_lt hi)] using
-      h₂ ⟨i.1 - L₁.length, by omega⟩
+      h₂ ⟨i.val - L₁.length, by omega⟩
 
 private lemma exists_isForcingSeq_zeroForcingStep [Finite V] (G : SimpleGraph V) (C : Set V) :
     ∃ L : List (V × V), G.IsForcingSeq C L ∧
@@ -368,23 +373,24 @@ private lemma exists_isForcingSeq_zeroForcingStep [Finite V] (G : SimpleGraph V)
   let L : List (V × V) := l.map fun v ↦ (f v, v)
   have hmap : L.map Prod.snd = l := by simp [L, Function.comp_def]
   refine ⟨L, (isForcingSeq_iff G C L).mpr fun i ↦ ?_, ?_⟩
-  · have hi : i.1 < l.length := by simpa [L] using i.2
-    have hli : l[i.1] ∈ D := (hlmem _).mp (List.getElem_mem hi)
-    have hzf : G.ZeroForces C (f l[i.1]) l[i.1] := by
-      simpa [f, hli] using Classical.choose_spec (hforce l[i.1] hli)
+  · have hi : i.val < l.length := by simpa [L] using i.isLt
+    have hli : l[i.val] ∈ D := (hlmem _).mp (List.getElem_mem hi)
+    have hzf : G.ZeroForces C (f l[i.val]) l[i.val] := by
+      simpa [f, hli] using Classical.choose_spec (hforce l[i.val] hli)
     rw [zeroForces_iff] at hzf
-    have hsubC : C ⊆ forcingPrefix C L i.1 := fun _ h ↦ (mem_forcingPrefix C L i.1 _).mpr (Or.inl h)
-    have hnotmem : l[i.1] ∉ forcingPrefix C L i.1 := by
+    have hsubC : C ⊆ forcingPrefix C L i.val :=
+        fun _ h ↦ (mem_forcingPrefix C L i.val _).mpr (Or.inl h)
+    have hnotmem : l[i.val] ∉ forcingPrefix C L i.val := by
       rw [mem_forcingPrefix]
       rintro (hC | htake)
       · exact hli.2 hC
       · simp only [L, List.map_take, List.map_map, Function.comp_def, List.map_id'] at htake
         obtain ⟨j, hj, hjeq⟩ := List.mem_take_iff_getElem.mp htake
-        have hji : j = i.1 := Fin.val_eq_of_eq <| (List.nodup_iff_injective_getElem.mp hlnodup)
-          (a₁ := ⟨j, by omega⟩) (a₂ := ⟨i.1, hi⟩) hjeq
+        have hji : j = i.val := Fin.val_eq_of_eq <| (List.nodup_iff_injective_getElem.mp hlnodup)
+          (a₁ := ⟨j, by omega⟩) (a₂ := ⟨i.val, hi⟩) hjeq
         omega
     simpa [L, List.getElem_map, zeroForces_iff] using
-      (zeroForces_iff (G := G) (forcingPrefix C L i.1) (f l[i.1]) l[i.1]).mpr
+      (zeroForces_iff (G := G) (forcingPrefix C L i.val) (f l[i.val]) l[i.val]).mpr
         ⟨hsubC hzf.1, hnotmem, hzf.2.2.1,
           fun w haw hwP ↦ hzf.2.2.2 w haw fun hwC ↦ hwP (hsubC hwC)⟩
   · ext v
@@ -659,11 +665,11 @@ theorem zeroForcingClosure_inter_induce_subset {G : SimpleGraph V} {X F Y : Set 
               have ha'u : a' = u' := Subtype.ext haeq
               exact ha'u ▸ ha'
             · intro w' haw' hw'S
-              have hw'P : w'.1 ∉ forcingPrefix F L k := fun hwP ↦ by
-                obtain ⟨b', hb', hbeq⟩ := ihk ⟨hwP, w'.2⟩
+              have hw'P : w'.val ∉ forcingPrefix F L k := fun hwP ↦ by
+                obtain ⟨b', hb', hbeq⟩ := ihk ⟨hwP, w'.property⟩
                 have hbw : b' = w' := Subtype.ext hbeq
                 exact hw'S (hbw ▸ hb')
-              exact Subtype.ext (hzf.2.2.2 w'.1 haw' hw'P)
+              exact Subtype.ext (hzf.2.2.2 w'.val haw' hw'P)
         · have hvY : v₀ ∈ Y := hcross L[k] (List.getElem_mem hklt) huX hvX
           exact ⟨⟨v₀, hvX⟩, zeroForcingStep_iterate_mono (Nat.zero_le (k + 1)) (Or.inr hvY), rfl⟩
   rw [← forcingPrefix_of_length_le F L le_rfl]
@@ -702,7 +708,7 @@ theorem isZeroForcingSet_induce_of_isForcingSeq {G : SimpleGraph V} {X F Y : Set
     (G.induce X).IsZeroForcingSet (Subtype.val ⁻¹' ((F ∩ X) ∪ Y)) := by
   rw [isZeroForcingSet_iff]
   refine Set.eq_univ_iff_forall.mpr fun v' ↦ ?_
-  have hvmem : v'.1 ∈ (F ∪ {v | v ∈ L.map Prod.snd}) ∩ X := ⟨hX v'.2, v'.2⟩
+  have hvmem : v'.val ∈ (F ∪ {v | v ∈ L.map Prod.snd}) ∩ X := ⟨hX v'.property, v'.property⟩
   obtain ⟨w', hw', hweq⟩ := zeroForcingClosure_inter_induce_subset hL hcross hvmem
   exact Subtype.ext hweq ▸ hw'
 

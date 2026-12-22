@@ -31,6 +31,12 @@ locally compact abelian (LCA) group realization along with concrete real-line wi
   `Hypergroup.convEval_lcaCommHypergroup`, `Hypergroup.exists_nontrivial_commHypergroup`,
   `Hypergroup.not_hypergroup_nonAssoc`: canonical LCA group realization via Dirac convolution,
   real-line evaluation witness, and non-associative separation counterexample on `ℝ`.
+
+## References
+
+* Żywilla Fechner, Eszter Gselmann, László Székelyhidi, *Moment functions and exponential
+  monomials on commutative hypergroups*, arXiv:2104.14295 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -197,7 +203,7 @@ theorem convEval_sub (h₁ h₂ : C(X, ℂ)) (x y : X) :
 @[simp, grind =]
 theorem convEval_neg (h : C(X, ℂ)) (x y : X) :
     convEval (-h) x y = -convEval h x y := by
-  simp only [convEval_def, ContinuousMap.neg_apply, integral_neg]
+  simp only [convEval_def, neg_apply, integral_neg]
 
 @[simp, grind =]
 theorem convEval_smul (c : ℂ) (h : C(X, ℂ)) (x y : X) :

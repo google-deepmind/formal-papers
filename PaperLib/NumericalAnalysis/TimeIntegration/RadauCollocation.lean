@@ -1,9 +1,7 @@
 module
 
 public import PaperLib.NumericalAnalysis.TimeIntegration.IMEXRungeKutta
-
-import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import PaperLib.NumericalAnalysis.TimeIntegration.RadauCollocationExt
 
 /-!
 # Radau IIA Collocation Runge–Kutta Methods
@@ -11,7 +9,9 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 Right-endpoint collocation nodes, stiff accuracy and last-stage readout collapse for autonomous and
 non-autonomous Runge–Kutta schemes, and the canonical 1-, 2-, and 3-stage Radau IIA implicit
 Runge–Kutta collocation Butcher tableaus (Hairer and Wanner, *Solving Ordinary Differential
-Equations II: Stiff and Differential-Algebraic Problems*, 1991, §IV.5, Table 5.5), including
+Equations II: Stiff and Differential-Algebraic Problems*, 1991, §IV.5, Table 5.5), factored onto
+`Quadrature.radauRightUnitNodes`, `Quadrature.radauRightUnitRule`, and
+`ButcherTableau.radauCollocation` from `RadauCollocationExt`:
 Butcher simplifying assumptions $C(s)$ and $B(2s - 1)$, classical order conditions up to order 3,
 and single-step $O(h^4)$ superconvergence for the 2-stage Radau IIA scheme.
 
@@ -45,9 +45,15 @@ and single-step $O(h^4)$ superconvergence for the 2-stage Radau IIA scheme.
   `ButcherTableau.radauIIA3_hasQuadratureOrder`, `ButcherTableau.radauIIA3_isOrderOne`,
   `ButcherTableau.radauIIA3_isOrderTwo`, `ButcherTableau.radauIIA3_isOrderThree`: 3-stage
   Radau IIA collocation method ($s = 3$, $C(3)$, $B(5)$, order 3).
+
+## References
+
+* Armin Nurkanović, Jonathan Frey, Anton Pozharskiy, Moritz Diehl, *Finite Elements with Switch
+  Detection for Direct Optimal Control of Nonsmooth Systems with Set-Valued Step Functions*,
+  arXiv:2303.18066 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace ButcherTableau
 
@@ -57,7 +63,7 @@ section StiffAccuracy
 
 /-- An `(M + 1)`-stage Butcher tableau `T` has a right-endpoint node if its final abscissa equals
 `1`: `c_M = 1`. -/
-def HasRightEndpointNode {M : ℕ} (T : ButcherTableau (M + 1)) : Prop :=
+@[expose] def HasRightEndpointNode {M : ℕ} (T : ButcherTableau (M + 1)) : Prop :=
   T.nodes (Fin.last M) = 1
 
 /-- Definitional unfolding of `HasRightEndpointNode`. -/
@@ -113,50 +119,42 @@ end StiffAccuracy
 section RadauIIA1
 
 /-- The 1-point Radau IIA collocation node vector `c = (1)` on `[0, 1]`. -/
-def radauIIA1Nodes : Fin 1 → ℝ := ![1]
+@[expose] noncomputable def radauIIA1Nodes : Fin 1 → ℝ := Quadrature.radauRightUnitNodes 0
 
 /-- Definitional unfolding of `radauIIA1Nodes`. -/
-lemma radauIIA1Nodes_def : radauIIA1Nodes = ![1] := rfl
+lemma radauIIA1Nodes_def : radauIIA1Nodes = ![1] := by
+  ext j
+  fin_cases j
+  exact Quadrature.radauRightUnitNodes_zero_eq
 
 /-- Evaluation formula for `radauIIA1Nodes`. -/
 @[simp, grind =]
 lemma radauIIA1Nodes_apply (j : Fin 1) : radauIIA1Nodes j = 1 := by
   fin_cases j
-  rfl
+  exact Quadrature.radauRightUnitNodes_zero_eq
 
 /-- The 1-stage Radau IIA collocation Runge–Kutta Butcher tableau (`s = 1`, order 1). -/
-noncomputable def radauIIA1 : ButcherTableau 1 := collocation radauIIA1Nodes
+@[expose] noncomputable def radauIIA1 : ButcherTableau 1 := radauCollocation 0
 
 /-- Definitional unfolding of `radauIIA1`. -/
 lemma radauIIA1_def : radauIIA1 = collocation radauIIA1Nodes := rfl
 
 /-- The 1-stage Radau IIA collocation tableau coincides identically with
 `backwardEulerTableau`. -/
-theorem radauIIA1_eq_backwardEulerTableau : radauIIA1 = backwardEulerTableau := by
-  have hbasis : Lagrange.basis Finset.univ radauIIA1Nodes 0 = 1 := by
-    rw [Lagrange.basis]
-    simp
-  ext m r
-  · rw [Fin.eq_zero m, Fin.eq_zero r, radauIIA1_def, collocation_matrix_apply,
-      backwardEulerTableau_matrix_apply, hbasis]
-    simp [radauIIA1Nodes_apply]
-  · rw [Fin.eq_zero m, radauIIA1_def, collocation_weights_apply,
-      backwardEulerTableau_weights_apply, hbasis]
-    simp
-  · rw [Fin.eq_zero m, radauIIA1_def, collocation_nodes_apply, radauIIA1Nodes_apply,
-      backwardEulerTableau_nodes_apply]
+theorem radauIIA1_eq_backwardEulerTableau : radauIIA1 = backwardEulerTableau :=
+  radauCollocation_zero_eq_backwardEuler
 
 /-- `radauIIA1` has a right-endpoint node (`c_0 = 1`). -/
-theorem radauIIA1_hasRightEndpointNode : radauIIA1.HasRightEndpointNode := rfl
+theorem radauIIA1_hasRightEndpointNode : radauIIA1.HasRightEndpointNode :=
+  Quadrature.radauRightUnitNodes_last 0
 
 /-- `radauIIA1` is stiffly accurate. -/
 theorem radauIIA1_isStifflyAccurate : radauIIA1.IsStifflyAccurate :=
-  collocation_isStifflyAccurate radauIIA1_hasRightEndpointNode
+  fun r ↦ congrFun (radauCollocation_last_row_eq_weights 0) r
 
 /-- `radauIIA1` satisfies the classical order-1 Butcher condition. -/
-theorem radauIIA1_isOrderOne : radauIIA1.IsOrderOne := by
-  rw [radauIIA1_eq_backwardEulerTableau]
-  exact backwardEulerTableau_isOrderOne
+theorem radauIIA1_isOrderOne : radauIIA1.IsOrderOne :=
+  radauCollocation_isOrderOne 0
 
 /-- `radauIIA1` does not satisfy the classical order-2 Butcher conditions. -/
 theorem not_radauIIA1_isOrderTwo : ¬ radauIIA1.IsOrderTwo := by
@@ -170,75 +168,48 @@ end RadauIIA1
 section RadauIIA2
 
 /-- The 2-point Radau IIA collocation node vector `c = (1/3, 1)` on `[0, 1]`. -/
-noncomputable def radauIIA2Nodes : Fin 2 → ℝ := ![1 / 3, 1]
+@[expose] noncomputable def radauIIA2Nodes : Fin 2 → ℝ := Quadrature.radauRightUnitNodes 1
 
 /-- Definitional unfolding of `radauIIA2Nodes`. -/
-lemma radauIIA2Nodes_def : radauIIA2Nodes = ![1 / 3, 1] := rfl
+lemma radauIIA2Nodes_def : radauIIA2Nodes = ![1 / 3, 1] := by
+  ext j
+  fin_cases j
+  · exact Quadrature.radauRightUnitNodes_one_eq.1
+  · exact Quadrature.radauRightUnitNodes_one_eq.2
 
 /-- First node `c_0 = 1 / 3` of `radauIIA2Nodes`. -/
 @[simp, grind =]
-lemma radauIIA2Nodes_zero : radauIIA2Nodes 0 = 1 / 3 := rfl
+lemma radauIIA2Nodes_zero : radauIIA2Nodes 0 = 1 / 3 :=
+  Quadrature.radauRightUnitNodes_one_eq.1
 
 /-- Second node `c_1 = 1` of `radauIIA2Nodes`. -/
 @[simp, grind =]
-lemma radauIIA2Nodes_one : radauIIA2Nodes 1 = 1 := rfl
+lemma radauIIA2Nodes_one : radauIIA2Nodes 1 = 1 :=
+  Quadrature.radauRightUnitNodes_one_eq.2
 
 /-- The 2-point Radau IIA nodes `(1/3, 1)` are pairwise distinct. -/
-theorem injective_radauIIA2Nodes : Function.Injective radauIIA2Nodes := by
-  intro i j hij
-  fin_cases i <;> fin_cases j
-  · rfl
-  · simp only [Fin.zero_eta, Fin.isValue, radauIIA2Nodes_zero, Fin.mk_one,
-      radauIIA2Nodes_one] at hij
-    norm_num at hij
-  · simp only [Fin.mk_one, Fin.isValue, radauIIA2Nodes_one, Fin.zero_eta,
-      radauIIA2Nodes_zero] at hij
-    norm_num at hij
-  · rfl
+theorem injective_radauIIA2Nodes : Function.Injective radauIIA2Nodes :=
+  Quadrature.injective_radauRightUnitNodes 1
 
 /-- Every 2-point Radau IIA node belongs to `[0, 1]`. -/
-theorem radauIIA2Nodes_mem_Icc (j : Fin 2) : radauIIA2Nodes j ∈ Set.Icc (0 : ℝ) 1 := by
-  fin_cases j
-  · simp only [Fin.zero_eta, Fin.isValue, radauIIA2Nodes_zero, Set.mem_Icc]
-    constructor <;> norm_num
-  · simp only [Fin.mk_one, Fin.isValue, radauIIA2Nodes_one, Set.mem_Icc]
-    constructor <;> norm_num
+theorem radauIIA2Nodes_mem_Icc (j : Fin 2) : radauIIA2Nodes j ∈ Set.Icc (0 : ℝ) 1 :=
+  Quadrature.radauRightUnitNodes_mem_Icc 1 j
 
 /-- The 2-stage Radau IIA collocation Runge–Kutta Butcher tableau (`s = 2`, $C(2)$, $B(3)$,
 order 3). -/
-noncomputable def radauIIA2 : ButcherTableau 2 := collocation radauIIA2Nodes
+@[expose] noncomputable def radauIIA2 : ButcherTableau 2 := radauCollocation 1
 
 /-- Definitional unfolding of `radauIIA2`. -/
 lemma radauIIA2_def : radauIIA2 = collocation radauIIA2Nodes := rfl
 
-private noncomputable def radauIIA2UnitRule : Quadrature.UnitRule 2 where
-  nodes := radauIIA2Nodes
-  weights := ![3 / 4, 1 / 4]
-
-private theorem radauIIA2UnitRule_isExactOfDegree_two :
-    radauIIA2UnitRule.IsExactOfDegree 2 := by
-  rw [Quadrature.UnitRule.isExactOfDegree_iff_pow]
-  intro k hk
-  rw [Quadrature.UnitRule.eval_apply, Fin.sum_univ_two]
-  dsimp [radauIIA2UnitRule]
-  interval_cases k <;> norm_num
-
-private theorem radauIIA2UnitRule_eq_interpolatory :
-    radauIIA2UnitRule = Quadrature.interpolatoryUnitRule radauIIA2Nodes :=
-  Quadrature.eq_interpolatoryUnitRule_of_isExactOfDegree injective_radauIIA2Nodes
-    (radauIIA2UnitRule_isExactOfDegree_two.mono (by omega))
-
 /-- The interpolatory unit quadrature rule on `radauIIA2Nodes` is exact of degree `2` ($B(3)$). -/
 theorem radauIIA2_isExactOfDegree_two :
-    (Quadrature.interpolatoryUnitRule radauIIA2Nodes).IsExactOfDegree 2 := by
-  rw [← radauIIA2UnitRule_eq_interpolatory]
-  exact radauIIA2UnitRule_isExactOfDegree_two
+    (Quadrature.interpolatoryUnitRule radauIIA2Nodes).IsExactOfDegree 2 :=
+  Quadrature.isExactOfDegree_radauRightUnitRule 1
 
 /-- Exact quadrature weight vector `b = (3/4, 1/4)` of `radauIIA2`. -/
 theorem radauIIA2_weights : radauIIA2.weights = ![3 / 4, 1 / 4] := by
-  rw [radauIIA2_def, collocation_weights_eq_interpolatoryUnitRule,
-    ← radauIIA2UnitRule_eq_interpolatory]
-  rfl
+  rw [radauIIA2, radauCollocation_one_eq]
 
 /-- First quadrature weight `b_0 = 3 / 4` of `radauIIA2`. -/
 @[simp, grind =]
@@ -253,28 +224,7 @@ lemma radauIIA2_weights_one : radauIIA2.weights 1 = 1 / 4 :=
 /-- Exact Butcher coefficient matrix `A = [[5/12, -1/12], [3/4, 1/4]]` of `radauIIA2`. -/
 theorem radauIIA2_matrix :
     radauIIA2.matrix = Matrix.of ![![5 / 12, -1 / 12], ![3 / 4, 1 / 4]] := by
-  have hrow0_const := collocation_sum_matrix_mul_eval_poly injective_radauIIA2Nodes
-    (p := 1) (by simp) 0
-  have hrow0_lin := collocation_sum_matrix_mul_eval_poly injective_radauIIA2Nodes
-    (p := Polynomial.X) (by simp) 0
-  rw [Fin.sum_univ_two] at hrow0_const hrow0_lin
-  simp only [Polynomial.eval_one, mul_one, Polynomial.eval_X, integral_one, integral_id,
-    radauIIA2Nodes_zero, radauIIA2Nodes_one, sub_zero] at hrow0_const hrow0_lin
-  change radauIIA2.matrix 0 0 + radauIIA2.matrix 0 1 = 1 / 3 at hrow0_const
-  change radauIIA2.matrix 0 0 * (1 / 3) + radauIIA2.matrix 0 1 =
-    ((1 / 3 : ℝ) ^ 2 - 0 ^ 2) / 2 at hrow0_lin
-  have ha00 : radauIIA2.matrix 0 0 = 5 / 12 := by linarith
-  have ha01 : radauIIA2.matrix 0 1 = -1 / 12 := by linarith
-  ext m r
-  fin_cases m <;> fin_cases r
-  · simpa using ha00
-  · simpa using ha01
-  · change (collocation radauIIA2Nodes).matrix 1 0 = 3 / 4
-    rw [collocation_matrix_eq_weights_of_node_one (r := 0) rfl]
-    exact radauIIA2_weights_zero
-  · change (collocation radauIIA2Nodes).matrix 1 1 = 1 / 4
-    rw [collocation_matrix_eq_weights_of_node_one (r := 1) rfl]
-    exact radauIIA2_weights_one
+  rw [radauIIA2, radauCollocation_one_eq]
 
 /-- Matrix entry `a_{0,0} = 5 / 12` of `radauIIA2`. -/
 @[simp, grind =]
@@ -298,9 +248,8 @@ lemma radauIIA2_matrix_one_one : radauIIA2.matrix 1 1 = 1 / 4 := by
 
 /-- The `ℓ¹` weight norm of `radauIIA2` equals `1`. -/
 @[simp, grind =]
-lemma radauIIA2_weightNorm : radauIIA2.weightNorm = 1 := by
-  rw [weightNorm_def, Fin.sum_univ_two, radauIIA2_weights_zero, radauIIA2_weights_one]
-  norm_num
+lemma radauIIA2_weightNorm : radauIIA2.weightNorm = 1 :=
+  radauCollocation_weightNorm 1
 
 /-- The `ℓ^∞` row-sum norm of `radauIIA2` equals `1`. -/
 @[simp, grind =]
@@ -323,31 +272,32 @@ lemma radauIIA2_rowSumNorm : radauIIA2.rowSumNorm = 1 := by
   exact le_antisymm hle hge
 
 /-- `radauIIA2` has a right-endpoint node (`c_1 = 1`). -/
-theorem radauIIA2_hasRightEndpointNode : radauIIA2.HasRightEndpointNode := rfl
+theorem radauIIA2_hasRightEndpointNode : radauIIA2.HasRightEndpointNode :=
+  Quadrature.radauRightUnitNodes_last 1
 
 /-- `radauIIA2` is stiffly accurate. -/
 theorem radauIIA2_isStifflyAccurate : radauIIA2.IsStifflyAccurate :=
-  collocation_isStifflyAccurate radauIIA2_hasRightEndpointNode
+  fun r ↦ congrFun (radauCollocation_last_row_eq_weights 1) r
 
 /-- `radauIIA2` satisfies the Butcher simplifying assumption $C(2)$ (`HasStageOrder 2`). -/
 theorem radauIIA2_hasStageOrder : radauIIA2.HasStageOrder 2 :=
-  collocation_hasStageOrder injective_radauIIA2Nodes
+  radauCollocation_hasStageOrder 1
 
 /-- `radauIIA2` satisfies the Butcher simplifying assumption $B(3)$ (`HasQuadratureOrder 3`). -/
 theorem radauIIA2_hasQuadratureOrder : radauIIA2.HasQuadratureOrder 3 :=
-  collocation_hasQuadratureOrder radauIIA2_isExactOfDegree_two
+  radauCollocation_hasQuadratureOrder 1
 
 /-- `radauIIA2` satisfies the classical order-1 Butcher condition. -/
 theorem radauIIA2_isOrderOne : radauIIA2.IsOrderOne :=
-  collocation_isOrderOne injective_radauIIA2Nodes
+  radauCollocation_isOrderOne 1
 
 /-- `radauIIA2` satisfies the classical order-2 Butcher conditions. -/
 theorem radauIIA2_isOrderTwo : radauIIA2.IsOrderTwo :=
-  collocation_isOrderTwo radauIIA2_isExactOfDegree_two (by omega)
+  radauCollocation_isOrderTwo (M := 1) le_rfl
 
 /-- `radauIIA2` satisfies the classical order-3 Butcher conditions. -/
 theorem radauIIA2_isOrderThree : radauIIA2.IsOrderThree :=
-  collocation_isOrderThree injective_radauIIA2Nodes radauIIA2_isExactOfDegree_two le_rfl le_rfl
+  radauCollocation_isOrderThree (M := 1) le_rfl
 
 /-- **Single-step $O(h^4)$ superconvergence of 2-stage Radau IIA**: combining stage order $C(2)$
 and quadrature order $B(3)$ yields local truncation error $O(h^4)$ on `0 < h ≤ 1`. -/
@@ -391,141 +341,84 @@ section RadauIIA3
 
 /-- The 3-point Radau IIA collocation node vector
 `c = ((4 - √6) / 10, (4 + √6) / 10, 1)` on `[0, 1]`. -/
-noncomputable def radauIIA3Nodes : Fin 3 → ℝ :=
-  ![(4 - Real.sqrt 6) / 10, (4 + Real.sqrt 6) / 10, 1]
+@[expose] noncomputable def radauIIA3Nodes : Fin 3 → ℝ := Quadrature.radauRightUnitNodes 2
 
 /-- Definitional unfolding of `radauIIA3Nodes`. -/
 lemma radauIIA3Nodes_def :
-    radauIIA3Nodes = ![(4 - Real.sqrt 6) / 10, (4 + Real.sqrt 6) / 10, 1] := rfl
+    radauIIA3Nodes = ![(4 - Real.sqrt 6) / 10, (4 + Real.sqrt 6) / 10, 1] :=
+  Quadrature.radauRightUnitNodes_two_eq
 
 /-- First node `c_0 = (4 - √6) / 10` of `radauIIA3Nodes`. -/
 @[simp, grind =]
-lemma radauIIA3Nodes_zero : radauIIA3Nodes 0 = (4 - Real.sqrt 6) / 10 := rfl
+lemma radauIIA3Nodes_zero : radauIIA3Nodes 0 = (4 - Real.sqrt 6) / 10 := by
+  rw [radauIIA3Nodes_def]; rfl
 
 /-- Second node `c_1 = (4 + √6) / 10` of `radauIIA3Nodes`. -/
 @[simp, grind =]
-lemma radauIIA3Nodes_one : radauIIA3Nodes 1 = (4 + Real.sqrt 6) / 10 := rfl
+lemma radauIIA3Nodes_one : radauIIA3Nodes 1 = (4 + Real.sqrt 6) / 10 := by
+  rw [radauIIA3Nodes_def]; rfl
 
 /-- Third node `c_2 = 1` of `radauIIA3Nodes`. -/
 @[simp, grind =]
-lemma radauIIA3Nodes_two : radauIIA3Nodes 2 = 1 := rfl
-
-private lemma sqrt_six_pos : 0 < Real.sqrt 6 :=
-  Real.sqrt_pos.mpr (by norm_num)
-
-private lemma sqrt_six_lt_three : Real.sqrt 6 < 3 := by
-  have hsq : Real.sqrt 6 ^ 2 < 3 ^ 2 := by
-    rw [Real.sq_sqrt (by norm_num)]
-    norm_num
-  nlinarith [Real.sqrt_nonneg 6]
+lemma radauIIA3Nodes_two : radauIIA3Nodes 2 = 1 :=
+  Quadrature.radauRightUnitNodes_last 2
 
 /-- The 3-point Radau IIA nodes are strictly increasing (`c_0 < c_1 < c_2`). -/
-theorem strictMono_radauIIA3Nodes : StrictMono radauIIA3Nodes := by
-  have hpos := sqrt_six_pos
-  have hlt := sqrt_six_lt_three
-  have h01 : radauIIA3Nodes 0 < radauIIA3Nodes 1 := by
-    simp only [radauIIA3Nodes_zero, radauIIA3Nodes_one]
-    linarith
-  have h12 : radauIIA3Nodes 1 < radauIIA3Nodes 2 := by
-    simp only [radauIIA3Nodes_one, radauIIA3Nodes_two]
-    linarith
-  intro i j hij
-  fin_cases i <;> fin_cases j <;> first | exact absurd hij (by decide) | exact h01 | exact h12 |
-    exact h01.trans h12
+theorem strictMono_radauIIA3Nodes : StrictMono radauIIA3Nodes :=
+  Quadrature.strictMono_radauRightUnitNodes 2
 
 /-- The 3-point Radau IIA nodes are pairwise distinct. -/
 theorem injective_radauIIA3Nodes : Function.Injective radauIIA3Nodes :=
-  strictMono_radauIIA3Nodes.injective
+  Quadrature.injective_radauRightUnitNodes 2
 
 /-- Every 3-point Radau IIA node belongs to `[0, 1]`. -/
-theorem radauIIA3Nodes_mem_Icc (j : Fin 3) : radauIIA3Nodes j ∈ Set.Icc (0 : ℝ) 1 := by
-  have hpos := sqrt_six_pos
-  have hlt := sqrt_six_lt_three
-  fin_cases j
-  · simp only [Fin.zero_eta, Fin.isValue, radauIIA3Nodes_zero, Set.mem_Icc]
-    constructor <;> linarith
-  · simp only [Fin.mk_one, Fin.isValue, radauIIA3Nodes_one, Set.mem_Icc]
-    constructor <;> linarith
-  · simp only [Fin.reduceFinMk, radauIIA3Nodes_two, Set.mem_Icc]
-    constructor <;> norm_num
+theorem radauIIA3Nodes_mem_Icc (j : Fin 3) : radauIIA3Nodes j ∈ Set.Icc (0 : ℝ) 1 :=
+  Quadrature.radauRightUnitNodes_mem_Icc 2 j
 
 /-- The 3-stage Radau IIA collocation Runge–Kutta Butcher tableau (`s = 3`, $C(3)$, $B(5)$,
 order 3). -/
-noncomputable def radauIIA3 : ButcherTableau 3 := collocation radauIIA3Nodes
+@[expose] noncomputable def radauIIA3 : ButcherTableau 3 := radauCollocation 2
 
 /-- Definitional unfolding of `radauIIA3`. -/
 lemma radauIIA3_def : radauIIA3 = collocation radauIIA3Nodes := rfl
 
-private noncomputable def radauIIA3UnitRule : Quadrature.UnitRule 3 where
-  nodes := radauIIA3Nodes
-  weights := ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9]
-
-private theorem radauIIA3UnitRule_isExactOfDegree_four :
-    radauIIA3UnitRule.IsExactOfDegree 4 := by
-  rw [Quadrature.UnitRule.isExactOfDegree_iff_pow]
-  intro k hk
-  rw [Quadrature.UnitRule.eval_apply, Fin.sum_univ_three]
-  dsimp [radauIIA3UnitRule]
-  simp only [one_pow, mul_one]
-  set r : ℝ := Real.sqrt 6
-  have hsq : r ^ 2 = 6 := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 6)
-  interval_cases k
-  · norm_num
-    ring
-  · norm_num
-    linear_combination (1 / 180 : ℝ) * hsq
-  · norm_num
-    linear_combination (1 / 75 : ℝ) * hsq
-  · norm_num
-    linear_combination ((r ^ 2 + 246) / 18000 : ℝ) * hsq
-  · norm_num
-    linear_combination ((40 * r ^ 2 + 2480) / 225000 : ℝ) * hsq
-
-private theorem radauIIA3UnitRule_eq_interpolatory :
-    radauIIA3UnitRule = Quadrature.interpolatoryUnitRule radauIIA3Nodes :=
-  Quadrature.eq_interpolatoryUnitRule_of_isExactOfDegree injective_radauIIA3Nodes
-    (radauIIA3UnitRule_isExactOfDegree_four.mono (by omega))
-
 /-- The interpolatory unit quadrature rule on `radauIIA3Nodes` is exact of degree `4` ($B(5)$). -/
 theorem radauIIA3_isExactOfDegree_four :
-    (Quadrature.interpolatoryUnitRule radauIIA3Nodes).IsExactOfDegree 4 := by
-  rw [← radauIIA3UnitRule_eq_interpolatory]
-  exact radauIIA3UnitRule_isExactOfDegree_four
+    (Quadrature.interpolatoryUnitRule radauIIA3Nodes).IsExactOfDegree 4 :=
+  Quadrature.isExactOfDegree_radauRightUnitRule 2
 
 /-- Exact quadrature weight vector `b = ((16 - √6) / 36, (16 + √6) / 36, 1 / 9)` of `radauIIA3`. -/
 theorem radauIIA3_weights :
-    radauIIA3.weights = ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9] := by
-  rw [radauIIA3_def, collocation_weights_eq_interpolatoryUnitRule,
-    ← radauIIA3UnitRule_eq_interpolatory]
-  rfl
+    radauIIA3.weights = ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9] :=
+  (radauCollocation_weights_eq_radauRightUnitRule 2).trans Quadrature.radauRightUnitRule_two_weights
 
 /-- `radauIIA3` has a right-endpoint node (`c_2 = 1`). -/
-theorem radauIIA3_hasRightEndpointNode : radauIIA3.HasRightEndpointNode := rfl
+theorem radauIIA3_hasRightEndpointNode : radauIIA3.HasRightEndpointNode :=
+  Quadrature.radauRightUnitNodes_last 2
 
 /-- `radauIIA3` is stiffly accurate. -/
 theorem radauIIA3_isStifflyAccurate : radauIIA3.IsStifflyAccurate :=
-  collocation_isStifflyAccurate radauIIA3_hasRightEndpointNode
+  fun r ↦ congrFun (radauCollocation_last_row_eq_weights 2) r
 
 /-- `radauIIA3` satisfies the Butcher simplifying assumption $C(3)$ (`HasStageOrder 3`). -/
 theorem radauIIA3_hasStageOrder : radauIIA3.HasStageOrder 3 :=
-  collocation_hasStageOrder injective_radauIIA3Nodes
+  radauCollocation_hasStageOrder 2
 
 /-- `radauIIA3` satisfies the Butcher simplifying assumption $B(5)$ (`HasQuadratureOrder 5`). -/
 theorem radauIIA3_hasQuadratureOrder : radauIIA3.HasQuadratureOrder 5 :=
-  collocation_hasQuadratureOrder radauIIA3_isExactOfDegree_four
+  radauCollocation_hasQuadratureOrder 2
 
 /-- `radauIIA3` satisfies the classical order-1 Butcher condition. -/
 theorem radauIIA3_isOrderOne : radauIIA3.IsOrderOne :=
-  collocation_isOrderOne injective_radauIIA3Nodes
+  radauCollocation_isOrderOne 2
 
 /-- `radauIIA3` satisfies the classical order-2 Butcher conditions. -/
 theorem radauIIA3_isOrderTwo : radauIIA3.IsOrderTwo :=
-  collocation_isOrderTwo radauIIA3_isExactOfDegree_four (by omega)
+  radauCollocation_isOrderTwo (M := 2) (by omega)
 
 /-- `radauIIA3` satisfies the classical order-3 Butcher conditions. -/
 theorem radauIIA3_isOrderThree : radauIIA3.IsOrderThree :=
-  collocation_isOrderThree injective_radauIIA3Nodes radauIIA3_isExactOfDegree_four
-    (by omega) (by omega)
+  radauCollocation_isOrderThree (M := 2) (by omega)
 
 end RadauIIA3
 

@@ -6,6 +6,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.FieldTheory.Finite.GaloisField
 
 import Mathlib.FieldTheory.IsRealClosed.Real
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Ferrers Diagram Rank-Metric Spaces and the Etzion–Silberstein Bound
@@ -69,6 +70,11 @@ finite-field hypothesis:
   `RankMetric.etzionSilbersteinConjectureAt_zmod_two_full_two`,
   `RankMetric.finrank_le_one_of_isFerrersRankSpace_real_full_three`,
   `RankMetric.not_etzionSilbersteinConjectureAt_real_full_three`.
+
+## References
+
+* Anina Gruica, Alberto Ravagnani, *Rook Theory of the Etzion-Silberstein Conjecture*,
+  arXiv:2209.05114 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -131,12 +137,12 @@ instance instDecidableIsProper (B : FerrersBoard n m) : Decidable B.IsProper :=
 /-- Every cell `(0, j)` in the top row of a proper Ferrers board `B` belongs to `B`. -/
 theorem IsProper.top_row_mem {B : FerrersBoard n m} [h : B.IsProper] (j : Fin m) :
     (⟨0, B.row_pos⟩, j) ∈ B :=
-  B.right_mem (Fin.le_def.mpr (Nat.zero_le j.1)) h.top_left_mem
+  B.right_mem (Fin.le_def.mpr (Nat.zero_le j.val)) h.top_left_mem
 
 /-- Every cell `(i, m - 1)` in the rightmost column of a proper Ferrers board `B` belongs to `B`. -/
 theorem IsProper.last_col_mem {B : FerrersBoard n m} [h : B.IsProper] (i : Fin n) :
     (i, ⟨m - 1, Nat.sub_lt B.col_pos Nat.one_pos⟩) ∈ B :=
-  B.up_mem (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.2)) h.bot_right_mem
+  B.up_mem (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.isLt)) h.bot_right_mem
 
 /-- Every column of a proper Ferrers board `B` has positive height `1 ≤ B.colHeight j`. -/
 theorem IsProper.colHeight_pos {B : FerrersBoard n m} [h : B.IsProper] (j : Fin m) :
@@ -178,7 +184,7 @@ theorem isProper_ofColHeights_iff (c : Fin m → ℕ) (hc_mono : Monotone c) (hc
       hc_mono (Fin.le_def.mpr (Nat.zero_le _))
     have hn : 0 < n := by omega
     refine ⟨hn, hm, fun j ↦ ?_, hlast⟩
-    exact h0.trans (hc_mono (Fin.le_def.mpr (Nat.zero_le j.1)))
+    exact h0.trans (hc_mono (Fin.le_def.mpr (Nat.zero_le j.val)))
 
 /-- The full `n × m` Ferrers board is proper whenever `n` and `m` are nonzero. -/
 instance instIsProperFull (n m : ℕ) [NeZero n] [NeZero m] : (full n m).IsProper where
@@ -226,39 +232,39 @@ variable {n m : ℕ}
 /-- The finite set of cells of `B` remaining after deleting the top `j` rows (`p.1.1 < j`) and the
 rightmost columns `t` with `m + 1 + j ≤ t.1 + d`. -/
 def kappaCells (B : FerrersBoard n m) (d j : ℕ) : Finset (Fin n × Fin m) :=
-  B.cells.filter fun p ↦ j ≤ p.1.1 ∧ p.2.1 + d < m + 1 + j
+  B.cells.filter fun p ↦ j ≤ p.1.val ∧ p.2.val + d < m + 1 + j
 
 /-- Definitional unfolding of `Combinatorics.FerrersBoard.kappaCells`. -/
 theorem kappaCells_def (B : FerrersBoard n m) (d j : ℕ) :
-    B.kappaCells d j = B.cells.filter fun p ↦ j ≤ p.1.1 ∧ p.2.1 + d < m + 1 + j := rfl
+    B.kappaCells d j = B.cells.filter fun p ↦ j ≤ p.1.val ∧ p.2.val + d < m + 1 + j := rfl
 
 @[simp, grind =]
 theorem mem_kappaCells {B : FerrersBoard n m} {d j : ℕ} {p : Fin n × Fin m} :
-    p ∈ B.kappaCells d j ↔ p ∈ B ∧ j ≤ p.1.1 ∧ p.2.1 + d < m + 1 + j := by
+    p ∈ B.kappaCells d j ↔ p ∈ B ∧ j ≤ p.1.val ∧ p.2.val + d < m + 1 + j := by
   simp [kappaCells_def]
 
 /-- The `j`-th Etzion–Silberstein column-height deletion sum
 `∑_{t : t + d < m + 1 + j} (B.colHeight t - j)`. -/
 def kappaAt (B : FerrersBoard n m) (d j : ℕ) : ℕ :=
-  ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ t.1 + d < m + 1 + j), (B.colHeight t - j)
+  ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ t.val + d < m + 1 + j), (B.colHeight t - j)
 
 /-- Definitional unfolding of `Combinatorics.FerrersBoard.kappaAt`. -/
 theorem kappaAt_def (B : FerrersBoard n m) (d j : ℕ) :
     B.kappaAt d j =
-      ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ t.1 + d < m + 1 + j), (B.colHeight t - j) := rfl
+      ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ t.val + d < m + 1 + j), (B.colHeight t - j) := rfl
 
 private theorem card_filter_ge_lt_fin {c j : ℕ} (hc : c ≤ n) :
-    (Finset.univ.filter fun i : Fin n ↦ j ≤ i.1 ∧ i.1 < c).card = c - j := by
+    (Finset.univ.filter fun i : Fin n ↦ j ≤ i.val ∧ i.val < c).card = c - j := by
   rw [← Finset.card_fin (c - j)]
   refine Finset.card_bij
-    (fun i hi ↦ ⟨i.1 - j, by simp only [Finset.mem_filter] at hi; omega⟩)
+    (fun i hi ↦ ⟨i.val - j, by simp only [Finset.mem_filter] at hi; omega⟩)
     (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
   · intro i₁ hi₁ i₂ hi₂ h
     simp only [Finset.mem_filter] at hi₁ hi₂
-    have hv : i₁.1 - j = i₂.1 - j := congrArg Fin.val h
+    have hv : i₁.val - j = i₂.val - j := congrArg Fin.val h
     exact Fin.ext (by omega)
   · intro k _
-    refine ⟨⟨j + k.1, by omega⟩, ?_, ?_⟩
+    refine ⟨⟨j + k.val, by omega⟩, ?_, ?_⟩
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       omega
     · ext; dsimp only; omega
@@ -266,13 +272,13 @@ private theorem card_filter_ge_lt_fin {c j : ℕ} (hc : c ≤ n) :
 /-- The cardinality of `B.kappaCells d j` equals the column-height deletion sum `B.kappaAt d j`. -/
 theorem card_kappaCells_eq_kappaAt (B : FerrersBoard n m) (d j : ℕ) :
     (B.kappaCells d j).card = B.kappaAt d j := by
-  let T : Finset (Fin m) := Finset.univ.filter fun t : Fin m ↦ t.1 + d < m + 1 + j
+  let T : Finset (Fin m) := Finset.univ.filter fun t : Fin m ↦ t.val + d < m + 1 + j
   rw [Finset.card_eq_sum_ones,
     ← Finset.sum_fiberwise_of_maps_to (g := Prod.snd) (t := T)
       (fun p hp ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ p.2, (mem_kappaCells.mp hp).2.2⟩),
     kappaAt_def]
   refine Finset.sum_congr rfl fun t ht ↦ ?_
-  have ht_lt : t.1 + d < m + 1 + j := (Finset.mem_filter.mp ht).2
+  have ht_lt : t.val + d < m + 1 + j := (Finset.mem_filter.mp ht).2
   rw [Finset.sum_const, smul_eq_mul, mul_one, ← card_filter_ge_lt_fin (B.colHeight_le t)]
   refine Finset.card_nbij' Prod.fst (fun i ↦ (i, t)) ?_ ?_ ?_ ?_
   · intro ⟨i, t'⟩ hp
@@ -371,7 +377,7 @@ theorem le_min_of_etzionSilbersteinBound_pos (B : FerrersBoard n m) {d : ℕ}
       exact hpos.trans (B.etzionSilbersteinBound_le_kappaAt (by omega))
     obtain ⟨⟨i, _⟩, hp⟩ := Finset.card_pos.mp h1
     have hi := (mem_kappaCells.mp hp).2.1
-    have hlt := i.2
+    have hlt := i.isLt
     omega
   · have h2 : 1 ≤ (B.kappaCells d 0).card := by
       rw [card_kappaCells_eq_kappaAt]
@@ -392,15 +398,15 @@ theorem kappaAt_transpose_sub (B : FerrersBoard n m) {d j : ℕ} (hj : j < d) :
     dsimp only at hi' ht'
     rw [Finset.mem_coe, mem_kappaCells]
     refine ⟨mem_transpose.mp hqB, ?_, ?_⟩
-    · dsimp only; simp only [Fin.val_rev]; have := t'.2; omega
-    · dsimp only; simp only [Fin.val_rev]; have := i'.2; omega
+    · dsimp only; simp only [Fin.val_rev]; have := t'.isLt; omega
+    · dsimp only; simp only [Fin.val_rev]; have := i'.isLt; omega
   · intro ⟨i, t⟩ hp
     rcases mem_kappaCells.mp (Finset.mem_coe.mp hp) with ⟨hpB, hi, ht⟩
     dsimp only at hi ht
     rw [Finset.mem_coe, mem_kappaCells, mem_transpose, Fin.rev_rev, Fin.rev_rev]
     refine ⟨hpB, ?_, ?_⟩
-    · dsimp only; simp only [Fin.val_rev]; have := t.2; omega
-    · dsimp only; simp only [Fin.val_rev]; have := i.2; omega
+    · dsimp only; simp only [Fin.val_rev]; have := t.isLt; omega
+    · dsimp only; simp only [Fin.val_rev]; have := i.isLt; omega
   · intro ⟨_, _⟩ _; simp
   · intro ⟨_, _⟩ _; simp
 
@@ -438,14 +444,14 @@ theorem etzionSilbersteinBound_full {n m d : ℕ} (hd : 1 ≤ d) (hmin : d ≤ m
     simp only [colHeight_full, Finset.sum_const, smul_eq_mul]
     congr 1
     have hM : m + 1 + j - d ≤ m := by omega
-    have hbij : (Finset.univ.filter fun t : Fin m ↦ t.1 + d < m + 1 + j) =
+    have hbij : (Finset.univ.filter fun t : Fin m ↦ t.val + d < m + 1 + j) =
         Finset.univ.map (Fin.castLEEmb hM) := by
       ext t
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Fin.castLEEmb_apply]
-      refine ⟨fun ht ↦ ⟨⟨t.1, by omega⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ?_⟩
-      have hval : a.1 = t.1 := by simpa only [Fin.val_castLE] using congrArg Fin.val ha
-      have := a.2; omega
+      refine ⟨fun ht ↦ ⟨⟨t.val, by omega⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ?_⟩
+      have hval : a.val = t.val := by simpa only [Fin.val_castLE] using congrArg Fin.val ha
+      have := a.isLt; omega
     rw [hbij, Finset.card_map, Finset.card_fin]
   apply le_antisymm
   · rcases le_total n m with hnm | hmn
@@ -586,10 +592,10 @@ theorem finrank_mapMatrixSubmodule {R₁ R₂ : Type*} [Semiring R₁] [Semiring
     {n m : ℕ} (C : Submodule R₁ (Matrix (Fin n) (Fin m) R₁)) :
     Module.finrank R₂ (mapMatrixSubmodule e C) = Module.finrank R₁ C := by
   let ψ : C ≃+ mapMatrixSubmodule e C :=
-    { toFun M := ⟨M.1.map e, by
-        have h : (M.1.map e).map e.symm = M.1 := by ext i j; simp
-        simpa only [mem_mapMatrixSubmodule, h] using M.2⟩
-      invFun N := ⟨N.1.map e.symm, N.2⟩
+    { toFun M := ⟨M.val.map e, by
+        have h : (M.val.map e).map e.symm = M.val := by ext i j; simp
+        simpa only [mem_mapMatrixSubmodule, h] using M.property⟩
+      invFun N := ⟨N.val.map e.symm, N.property⟩
       left_inv M := Subtype.ext <| by ext i j; simp
       right_inv N := Subtype.ext <| by ext i j; simp
       map_add' A B := Subtype.ext <| by ext i j; simp }
@@ -616,9 +622,7 @@ theorem isFerrersRankSpace_supportedMatrices_one (F : Type*) [Field F] {n m : �
   rw [isFerrersRankSpace_iff]
   refine ⟨le_rfl, fun M _ hne ↦ ?_⟩
   by_contra hlt
-  have hr0 : M.rank = 0 := by omega
-  rw [Matrix.rank_eq_finrank_span_cols, Submodule.finrank_eq_zero, Submodule.span_eq_bot] at hr0
-  exact hne (Matrix.ext fun i j ↦ congrFun (hr0 (M.col j) ⟨j, rfl⟩) i)
+  exact hne (Matrix.rank_eq_zero_iff.mp (by omega))
 
 /-- Transport of `IsFerrersRankSpace` along a field isomorphism `e : F₁ ≃+* F₂`. -/
 theorem IsFerrersRankSpace.map_ringEquiv {F₁ F₂ : Type*} [Field F₁] [Field F₂] (e : F₁ ≃+* F₂)
@@ -632,7 +636,7 @@ theorem IsFerrersRankSpace.map_ringEquiv {F₁ F₂ : Type*} [Field F₁] [Field
   · have hNne : N.map e.symm ≠ 0 := fun h0 ↦ hne <| Matrix.ext fun i j ↦ by
       have hij := congr_fun (congr_fun h0 i) j
       exact e.symm.injective (by simpa [Matrix.map_apply] using hij)
-    have hrank : (N.map e.symm).rank = N.rank := rank_map_ringHom e.symm.toRingHom N
+    have hrank : (N.map e.symm).rank = N.rank := Matrix.rank_map N e.symm.toRingHom
     rw [← hrank]
     exact hC.2 (N.map e.symm) hN hNne
 
@@ -650,23 +654,6 @@ theorem etzionSilbersteinConjectureAt_congr_ringEquiv {F₁ F₂ : Type*} [Field
   ⟨fun ⟨_, hC⟩ ↦ ⟨_, IsOptimalFerrersRankSpace.map_ringEquiv e hC⟩,
     fun ⟨_, hC⟩ ↦ ⟨_, IsOptimalFerrersRankSpace.map_ringEquiv e.symm hC⟩⟩
 
-private theorem matrix_rank_add_le {F : Type*} [Field F] {n m : ℕ}
-    (A B : Matrix (Fin n) (Fin m) F) :
-    (A + B).rank ≤ A.rank + B.rank := by
-  rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols,
-    Matrix.rank_eq_finrank_span_cols]
-  let UA := Submodule.span F (Set.range A.col)
-  let UB := Submodule.span F (Set.range B.col)
-  have hsub : Submodule.span F (Set.range (A + B).col) ≤ UA ⊔ UB := by
-    rw [Submodule.span_le]
-    rintro _ ⟨t, rfl⟩
-    exact Submodule.add_mem_sup (Submodule.subset_span ⟨t, rfl⟩) (Submodule.subset_span ⟨t, rfl⟩)
-  have hle := Submodule.finrank_mono hsub
-  have hgrass := Submodule.finrank_sup_add_finrank_inf_eq UA UB
-  change Module.finrank F (Submodule.span F (Set.range (A + B).col)) ≤
-    Module.finrank F UA + Module.finrank F UB
-  omega
-
 /-- **Etzion–Silberstein Dimension Bound** (Etzion–Silberstein 2009, Theorem 1): over any field
 `F`, for every Ferrers board `B`, integer `1 ≤ d`, and `[B, d]`-space `C ≤ M_{n × m}(F)`,
 `Module.finrank F C ≤ B.etzionSilbersteinBound d`. -/
@@ -679,22 +666,22 @@ theorem finrank_le_etzionSilbersteinBound {F : Type*} [Field F] {n m d : ℕ}
   intro j hj
   rw [← B.card_kappaCells_eq_kappaAt]
   let res : C →ₗ[F] (B.kappaCells d j → F) :=
-    { toFun M p := M.1 p.1.1 p.1.2, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+    { toFun M p := M.val p.val.1 p.val.2, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   have hinj : Function.Injective res := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro M hker
     by_contra hMne
-    have hM0 : M.1 ≠ 0 := fun h0 ↦ hMne (Subtype.ext h0)
-    have hsupp : ∀ i t, (i, t) ∉ B → M.1 i t = 0 :=
-      Combinatorics.FerrersBoard.mem_supportedMatrices.mp (hC.1 M.2)
-    have hdrank : d ≤ M.1.rank := hC.2 M.1 M.2 hM0
-    let Mtop : Matrix (Fin n) (Fin m) F := Matrix.of fun i t ↦ if i.1 < j then M.1 i t else 0
-    let Mright : Matrix (Fin n) (Fin m) F := Matrix.of fun i t ↦ if i.1 < j then 0 else M.1 i t
-    have hsplit : M.1 = Mtop + Mright := by
+    have hM0 : M.val ≠ 0 := fun h0 ↦ hMne (Subtype.ext h0)
+    have hsupp : ∀ i t, (i, t) ∉ B → M.val i t = 0 :=
+      Combinatorics.FerrersBoard.mem_supportedMatrices.mp (hC.1 M.property)
+    have hdrank : d ≤ M.val.rank := hC.2 M.val M.property hM0
+    let Mtop : Matrix (Fin n) (Fin m) F := Matrix.of fun i t ↦ if i.val < j then M.val i t else 0
+    let Mright : Matrix (Fin n) (Fin m) F := Matrix.of fun i t ↦ if i.val < j then 0 else M.val i t
+    have hsplit : M.val = Mtop + Mright := by
       ext i t
       simp only [Mtop, Mright, Matrix.add_apply, Matrix.of_apply]
       split_ifs <;> simp
-    let Stop : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ i.1 < j
+    let Stop : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ i.val < j
     have htop_supp : Function.support Mtop.row ⊆ (Stop : Set (Fin n)) := by
       intro i hi
       rw [Function.mem_support] at hi
@@ -705,21 +692,21 @@ theorem finrank_le_etzionSilbersteinBound {F : Type*} [Field F] {n m d : ℕ}
       simp [Mtop, hge]
     have htop_card : Stop.card ≤ j := by
       have hinj_top : Function.Injective
-          (fun x : Stop ↦ (⟨x.1.1, (Finset.mem_filter.mp x.2).2⟩ : Fin j)) := by
+          (fun x : Stop ↦ (⟨x.val.val, (Finset.mem_filter.mp x.property).2⟩ : Fin j)) := by
         intro x₁ x₂ h
         dsimp only at h
-        have hval : x₁.1.1 = x₂.1.1 := congrArg (Fin.val (n := j)) h
+        have hval : x₁.val.val = x₂.val.val := congrArg (Fin.val (n := j)) h
         exact Subtype.ext (Fin.ext hval)
       simpa only [Fintype.card_coe, Fintype.card_fin] using Fintype.card_le_of_injective _ hinj_top
     have htop_rank : Mtop.rank ≤ j :=
       (Matrix.rank_le_card_of_support_subset Mtop Stop htop_supp).trans htop_card
-    let Sright : Finset (Fin m) := Finset.univ.filter fun t : Fin m ↦ m + 1 + j ≤ t.1 + d
+    let Sright : Finset (Fin m) := Finset.univ.filter fun t : Fin m ↦ m + 1 + j ≤ t.val + d
     have hright_supp : Function.support Mrightᵀ.row ⊆ (Sright : Set (Fin m)) := by
       intro t ht
       rw [Function.mem_support] at ht
       refine Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ t, ?_⟩)
       by_contra hlt
-      have hlt' : t.1 + d < m + 1 + j := Nat.lt_of_not_ge hlt
+      have hlt' : t.val + d < m + 1 + j := Nat.lt_of_not_ge hlt
       apply ht
       ext i
       simp only [Matrix.row_apply, Matrix.transpose_apply, Mright, Matrix.of_apply, Pi.zero_apply]
@@ -733,24 +720,24 @@ theorem finrank_le_etzionSilbersteinBound {F : Type*} [Field F] {n m d : ℕ}
     have hright_card : Sright.card ≤ d - 1 - j := by
       have hinj_right : Function.Injective
           (fun x : Sright ↦
-            (⟨m - 1 - x.1.1, by
-              have h1 := x.1.2
-              have h2 := (Finset.mem_filter.mp x.2).2
+            (⟨m - 1 - x.val.val, by
+              have h1 := x.val.isLt
+              have h2 := (Finset.mem_filter.mp x.property).2
               omega⟩ : Fin (d - 1 - j))) := by
         intro x₁ x₂ h
         dsimp only at h
-        have hval : m - 1 - x₁.1.1 = m - 1 - x₂.1.1 := congrArg Fin.val h
-        have h1 := x₁.1.2
-        have h2 := x₂.1.2
+        have hval : m - 1 - x₁.val.val = m - 1 - x₂.val.val := congrArg Fin.val h
+        have h1 := x₁.val.isLt
+        have h2 := x₂.val.isLt
         exact Subtype.ext (Fin.ext (by omega))
       simpa only [Fintype.card_coe, Fintype.card_fin] using
         Fintype.card_le_of_injective _ hinj_right
     have hright_rank : Mright.rank ≤ d - 1 - j := by
       rw [← Matrix.rank_transpose]
       exact (Matrix.rank_le_card_of_support_subset Mrightᵀ Sright hright_supp).trans hright_card
-    have hsum_rank : M.1.rank ≤ j + (d - 1 - j) := by
+    have hsum_rank : M.val.rank ≤ j + (d - 1 - j) := by
       rw [hsplit]
-      exact (matrix_rank_add_le Mtop Mright).trans (Nat.add_le_add htop_rank hright_rank)
+      exact (Matrix.rank_add_le Mtop Mright).trans (Nat.add_le_add htop_rank hright_rank)
     omega
   calc Module.finrank F C
       = Module.finrank F (LinearMap.range res) := (LinearMap.finrank_range_of_inj hinj).symm
@@ -888,11 +875,11 @@ theorem finrank_le_one_of_isFerrersRankSpace_real_full_three
   let b := Module.finBasis ℝ C
   let i₀ : Fin (Module.finrank ℝ C) := ⟨0, by omega⟩
   let i₁ : Fin (Module.finrank ℝ C) := ⟨1, by omega⟩
-  let A : Matrix (Fin 3) (Fin 3) ℝ := (b i₀).1
-  let N : Matrix (Fin 3) (Fin 3) ℝ := (b i₁).1
+  let A : Matrix (Fin 3) (Fin 3) ℝ := (b i₀).val
+  let N : Matrix (Fin 3) (Fin 3) ℝ := (b i₁).val
   have hA_ne : A ≠ 0 := fun h0 ↦ b.ne_zero i₀ (Subtype.ext h0)
   have hA_rank : A.rank = 3 := by
-    have hge := hC.2 A (b i₀).2 hA_ne
+    have hge := hC.2 A (b i₀).property hA_ne
     have hle := Matrix.rank_le_width A
     omega
   obtain ⟨u, hu⟩ := isUnit_of_rank_eq_three hA_rank
@@ -912,13 +899,13 @@ theorem finrank_le_one_of_isFerrersRankSpace_real_full_three
       intro heq
       have hval : (0 : ℕ) = 1 := congrArg Fin.val heq
       omega
-    simp only [dSub, map_sub, map_smul, map_zero, Finsupp.coe_sub, Finsupp.coe_smul,
-      Finsupp.coe_zero, Pi.sub_apply, Pi.smul_apply, Pi.zero_apply, b.repr_self,
+    simp only [dSub, map_sub, map_smul, map_zero, FunLike.coe_sub, FunLike.coe_smul,
+      FunLike.coe_zero, Pi.sub_apply, Pi.smul_apply, Pi.zero_apply, b.repr_self,
       Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne01.symm, smul_zero, zero_sub,
       neg_eq_zero] at hrepr
     exact one_ne_zero hrepr
-  have hD_ne : dSub.1 ≠ 0 := fun h0 ↦ hdSub_ne (Subtype.ext h0)
-  have hD_eq : dSub.1 = (↑u : Matrix (Fin 3) (Fin 3) ℝ) * (Matrix.scalar (Fin 3) t - M) := by
+  have hD_ne : dSub.val ≠ 0 := fun h0 ↦ hdSub_ne (Subtype.ext h0)
+  have hD_eq : dSub.val = (↑u : Matrix (Fin 3) (Fin 3) ℝ) * (Matrix.scalar (Fin 3) t - M) := by
     have hscalar : (↑u : Matrix (Fin 3) (Fin 3) ℝ) * Matrix.scalar (Fin 3) t = t • A := by
       ext r s
       simp [Matrix.scalar_apply, hu, mul_comm]
@@ -926,13 +913,13 @@ theorem finrank_le_one_of_isFerrersRankSpace_real_full_three
       dsimp only [M]; rw [← mul_assoc, Units.mul_inv, one_mul]
     change t • A - N = _
     rw [mul_sub, hscalar, hmulM]
-  have hD_det : dSub.1.det = 0 := by rw [hD_eq, Matrix.det_mul, hdetM, mul_zero]
-  have hD_rank : dSub.1.rank = 3 := by
-    have hge := hC.2 dSub.1 dSub.2 hD_ne
-    have hle := Matrix.rank_le_width dSub.1
+  have hD_det : dSub.val.det = 0 := by rw [hD_eq, Matrix.det_mul, hdetM, mul_zero]
+  have hD_rank : dSub.val.rank = 3 := by
+    have hge := hC.2 dSub.val dSub.property hD_ne
+    have hle := Matrix.rank_le_width dSub.val
     omega
-  have hD_unit : IsUnit dSub.1.det :=
-    (Matrix.isUnit_iff_isUnit_det dSub.1).mp (isUnit_of_rank_eq_three hD_rank)
+  have hD_unit : IsUnit dSub.val.det :=
+    (Matrix.isUnit_iff_isUnit_det dSub.val).mp (isUnit_of_rank_eq_three hD_rank)
   exact isUnit_iff_ne_zero.mp hD_unit hD_det
 
 /-- **Failure of the Etzion–Silberstein Conjecture over `ℝ`** (Gorla–Ravagnani 2017): over `ℝ`,

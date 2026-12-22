@@ -35,6 +35,12 @@ Degree-sequence realization characterizations and truncation corollaries extendi
   `SimpleGraph.IsBipartiteForestRealizable`, `SimpleGraph.isBipartiteForestRealizable_iff`.
 * `Graph.IsDegreeRealizable`, `Graph.isDegreeRealizable_iff_even`,
   `Graph.IsLooplessDegreeRealizable`, `Graph.isLooplessDegreeRealizable_iff`.
+
+## References
+
+* Uroš Čibej, Aaron Li, István Miklós, Sohaib Nasir, Varun Srikanth, *Constructing bounded
+  degree graphs with prescribed degree and neighbor degree sequences*, arXiv:2109.12993 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,11 +124,11 @@ theorem isErdosGallaiPrefix_zero {n : ℕ} (d : Fin n → ℕ) : IsErdosGallaiPr
   simp [isErdosGallaiPrefix_iff]
 
 private lemma card_filter_fin_lt (n k : ℕ) :
-    #(univ.filter fun i : Fin n ↦ i.1 < k) = min n k := by
-  rw [show (univ.filter fun i : Fin n ↦ i.1 < k) = univ.map (Fin.castLEEmb (min_le_left n k)) by
+    #(univ.filter fun i : Fin n ↦ i.val < k) = min n k := by
+  rw [show (univ.filter fun i : Fin n ↦ i.val < k) = univ.map (Fin.castLEEmb (min_le_left n k)) by
     ext i; simp only [mem_filter, mem_univ, true_and, mem_map, Fin.castLEEmb_apply]
-    exact ⟨fun hi ↦ ⟨⟨i.1, Nat.lt_min.mpr ⟨i.2, hi⟩⟩, rfl⟩,
-      fun ⟨j, hj⟩ ↦ hj ▸ (Nat.lt_min.mp j.2).2⟩, card_map, card_fin]
+    exact ⟨fun hi ↦ ⟨⟨i.val, Nat.lt_min.mpr ⟨i.isLt, hi⟩⟩, rfl⟩,
+      fun ⟨j, hj⟩ ↦ hj ▸ (Nat.lt_min.mp j.isLt).2⟩, card_map, card_fin]
 
 /-- **Erdős–Gallai truncation lemma**: if `∀ i, d i < k`, then `IsErdosGallaiPrefix d k`. -/
 theorem isErdosGallaiPrefix_of_max_lt {n : ℕ} {d : Fin n → ℕ} {k : ℕ} (hd : ∀ i, d i < k) :
@@ -130,7 +136,7 @@ theorem isErdosGallaiPrefix_of_max_lt {n : ℕ} {d : Fin n → ℕ} {k : ℕ} (h
   rw [isErdosGallaiPrefix_def]
   calc (∑ i : Fin n with i.val < k, d i)
       ≤ ∑ _i : Fin n with _i.val < k, (k - 1) := sum_le_sum fun i _ ↦ by have := hd i; omega
-    _ = #(univ.filter fun i : Fin n ↦ i.1 < k) * (k - 1) := by rw [sum_const, smul_eq_mul]
+    _ = #(univ.filter fun i : Fin n ↦ i.val < k) * (k - 1) := by rw [sum_const, smul_eq_mul]
     _ ≤ k * (k - 1) := by
           rw [card_filter_fin_lt]; exact Nat.mul_le_mul_right (k - 1) (min_le_right n k)
     _ ≤ k * (k - 1) + ∑ j : Fin n with k ≤ j.val, min k (d j) := Nat.le_add_right _ _
@@ -139,7 +145,7 @@ theorem isErdosGallaiPrefix_of_max_lt {n : ℕ} {d : Fin n → ℕ} {k : ℕ} (h
 and `d ⟨0, hn⟩ < k`, then `IsErdosGallaiPrefix d k` holds. -/
 theorem isErdosGallaiPrefix_of_antitone_of_lt {n : ℕ} {d : Fin n → ℕ} {k : ℕ}
     (hd : Antitone d) (hn : 0 < n) (hd0 : d ⟨0, hn⟩ < k) : IsErdosGallaiPrefix d k :=
-  isErdosGallaiPrefix_of_max_lt fun i ↦ lt_of_le_of_lt (hd (Fin.le_def.mpr (Nat.zero_le i.1))) hd0
+  isErdosGallaiPrefix_of_max_lt fun i ↦ lt_of_le_of_lt (hd (Fin.le_def.mpr (Nat.zero_le i.val))) hd0
 
 /-- **Erdős–Gallai Theorem (antitone `1 ≤ k ≤ n` form)**: a nonincreasing sequence `d : Fin n → ℕ`
 is graphical iff `∑ i, d i` is even and `IsErdosGallaiPrefix d k` holds for all `1 ≤ k ≤ n`. -/
@@ -312,7 +318,7 @@ theorem isBipartiteGraphical_iff_exists_isZeroOneValued {U W : Type*} [Fintype U
 `(∑ i : Fin m with i.1 < k, r i) ≤ ∑ j : Fin n, min k (c j)`. -/
 theorem galeRyser_le_of_forall_le {m n : ℕ} {r : Fin m → ℕ} {c : Fin n → ℕ} {k : ℕ}
     (hsum : ∑ i, r i ≤ ∑ j, c j) (hc : ∀ j, c j ≤ k) :
-    (∑ i : Fin m with i.1 < k, r i) ≤ ∑ j : Fin n, min k (c j) :=
+    (∑ i : Fin m with i.val < k, r i) ≤ ∑ j : Fin n, min k (c j) :=
   (sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _).trans
     (hsum.trans_eq (sum_congr rfl fun j _ ↦ (min_eq_right (hc j)).symm))
 
@@ -322,7 +328,7 @@ for every `1 ≤ k ≤ m`. -/
 theorem isBipartiteGraphical_iff_galeRyser_antitone {m n : ℕ} {r : Fin m → ℕ}
     (hr : Antitone r) (c : Fin n → ℕ) :
     IsBipartiteGraphical r c ↔ ∑ i, r i = ∑ j, c j ∧
-      ∀ k : ℕ, 1 ≤ k → k ≤ m → (∑ i : Fin m with i.1 < k, r i) ≤ ∑ j : Fin n, min k (c j) := by
+      ∀ k : ℕ, 1 ≤ k → k ≤ m → (∑ i : Fin m with i.val < k, r i) ≤ ∑ j : Fin n, min k (c j) := by
   rw [isBipartiteGraphical_iff_exists_isZeroOneValued,
     Matrix.exists_isZeroOneValued_antitone_iff hr]
   constructor
@@ -339,7 +345,7 @@ theorem isBipartiteGraphical_iff_galeRyser_antitone {m n : ℕ} {r : Fin m → �
         have hlt : ∑ j' : Fin n, min m (c j') < ∑ j' : Fin n, c j' :=
           sum_lt_sum (fun j' _ ↦ min_le_right m (c j')) ⟨j, mem_univ j, by omega⟩
         have hm_ineq := hineq m hm_pos le_rfl
-        have hfull : (∑ i : Fin m with i.1 < m, r i) = ∑ i : Fin m, r i :=
+        have hfull : (∑ i : Fin m with i.val < m, r i) = ∑ i : Fin m, r i :=
           sum_subset (filter_subset _ _) fun i _ hi ↦ by simp at hi
         omega
     refine ⟨hc_le, fun k hkm ↦ ?_, hsum⟩
@@ -353,7 +359,7 @@ holds iff `∑ i, r i = ∑ j, c j` and every `1 ≤ k ≤ m` satisfies the pref
 `r ∘ Tuple.sortDesc r`. -/
 theorem isBipartiteGraphical_iff_galeRyser {m n : ℕ} (r : Fin m → ℕ) (c : Fin n → ℕ) :
     IsBipartiteGraphical r c ↔ ∑ i, r i = ∑ j, c j ∧ ∀ k : ℕ, 1 ≤ k → k ≤ m →
-      (∑ i : Fin m with i.1 < k, r (Tuple.sortDesc r i)) ≤ ∑ j : Fin n, min k (c j) := by
+      (∑ i : Fin m with i.val < k, r (Tuple.sortDesc r i)) ≤ ∑ j : Fin n, min k (c j) := by
   rw [← isBipartiteGraphical_comp_equiv (Tuple.sortDesc r) (Equiv.refl (Fin n)) r c,
     show c ∘ Equiv.refl (Fin n) = c from rfl,
     isBipartiteGraphical_iff_galeRyser_antitone (Tuple.antitone_sortDesc r) c]
@@ -363,7 +369,7 @@ theorem isBipartiteGraphical_iff_galeRyser {m n : ℕ} (r : Fin m → ℕ) (c : 
 `∑ i, r i = ∑ j, c j` and the Gale–Ryser inequality holds for all `k ≥ 1`. -/
 theorem isBipartiteGraphical_iff_galeRyser_forall {m n : ℕ} (r : Fin m → ℕ) (c : Fin n → ℕ) :
     IsBipartiteGraphical r c ↔ ∑ i, r i = ∑ j, c j ∧ ∀ k : ℕ, 1 ≤ k →
-      (∑ i : Fin m with i.1 < k, r (Tuple.sortDesc r i)) ≤ ∑ j : Fin n, min k (c j) := by
+      (∑ i : Fin m with i.val < k, r (Tuple.sortDesc r i)) ≤ ∑ j : Fin n, min k (c j) := by
   refine ⟨fun h ↦ ?_, fun ⟨hsum, hall⟩ ↦
     (isBipartiteGraphical_iff_galeRyser r c).mpr ⟨hsum, fun k hk1 _ ↦ hall k hk1⟩⟩
   obtain ⟨A, hA, rfl, rfl⟩ := (isBipartiteGraphical_iff_exists_isZeroOneValued r c).mp h
@@ -380,7 +386,7 @@ suffices for `IsBipartiteGraphical r c`. -/
 theorem isBipartiteGraphical_iff_galeRyser_le {m n Δ : ℕ} (r : Fin m → ℕ) (c : Fin n → ℕ)
     (hc : ∀ j, c j ≤ Δ) :
     IsBipartiteGraphical r c ↔ ∑ i, r i = ∑ j, c j ∧ ∀ k : ℕ, 1 ≤ k → k ≤ Δ - 1 →
-      (∑ i : Fin m with i.1 < k, r (Tuple.sortDesc r i)) ≤ ∑ j : Fin n, min k (c j) := by
+      (∑ i : Fin m with i.val < k, r (Tuple.sortDesc r i)) ≤ ∑ j : Fin n, min k (c j) := by
   rw [isBipartiteGraphical_iff_galeRyser_forall]
   refine and_congr_right fun hsum ↦ ⟨fun h k hk1 _ ↦ h k hk1, fun h k hk1 ↦ ?_⟩
   by_cases hkΔ : k ≤ Δ - 1
@@ -460,11 +466,11 @@ theorem isForestRealizable_iff_even_and_sum_le {V : Type*} [Fintype V] (d : V �
     have hcard_S : Nat.card ↥(S : Set V) = #S := by rw [Nat.card_coe_set_eq, Set.ncard_coe_finset]
     have hH_edges : H.edgeSet.ncard + 1 ≤ #S :=
       hcard_S ▸ (hacyc.induce (S : Set V)).ncard_edgeSet_add_one_le_card
-    have hH_deg : ∀ x : ↥(S : Set V), H.degree x = d x.1 := fun x ↦ by
-      rw [← H.ncard_neighborSet x, ← hdeg x.1]
-      have hsub : G.neighborSet x.1 ⊆ (S : Set V) := fun y hy ↦ mem_coe.mpr (mem_filter.mpr
-        ⟨mem_univ y, by rw [← hdeg y]; exact (Set.ncard_pos (Set.toFinite _)).mpr ⟨x.1, hy.symm⟩⟩)
-      have himg : Subtype.val '' H.neighborSet x = G.neighborSet x.1 := by
+    have hH_deg : ∀ x : ↥(S : Set V), H.degree x = d x.val := fun x ↦ by
+      rw [← H.ncard_neighborSet x, ← hdeg x.val]
+      have hsub : G.neighborSet x.val ⊆ (S : Set V) := fun y hy ↦ mem_coe.mpr (mem_filter.mpr
+        ⟨mem_univ y, by rw [← hdeg y]; exact (Set.ncard_pos (Set.toFinite _)).mpr ⟨x.val, hy.symm⟩⟩)
+      have himg : Subtype.val '' H.neighborSet x = G.neighborSet x.val := by
         ext y; simp only [Set.mem_image, Subtype.exists]
         exact ⟨fun ⟨a, _, hay, ha⟩ ↦ ha ▸ hay, fun hy ↦ ⟨y, hsub hy, hy, rfl⟩⟩
       rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]
@@ -887,7 +893,7 @@ private lemma sum_degree_eq_two_mul_ncard_of_univ {V : Type u} {β : Type u} [Fi
   have : Finite E(G) := hE
   let eV : V ≃ V(G) := ⟨fun v ↦ ⟨v, hV ▸ Set.mem_univ v⟩, Subtype.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
   have : Fintype V(G) := Fintype.ofEquiv V eV
-  rw [show ∑ v : V, G.degree v = ∑ x : V(G), G.degree x.1 from
+  rw [show ∑ v : V, G.degree v = ∑ x : V(G), G.degree x.val from
     (Equiv.sum_comp eV.symm (fun v ↦ G.degree v)).symm, G.sum_degree_eq_two_mul_ncard_edgeSet]
 
 /-- **Multigraph degree realization theorem**: on a finite vertex type `V`, `d : V → ℕ` is

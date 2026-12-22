@@ -7,7 +7,6 @@ module
 public import PaperLib.Analysis.ODE.DifferentialInclusion
 public import PaperLib.Optimization.VariationalAnalysis.VectorFieldProj
 
-import PaperLib.Analysis.ODE.LyapunovComparison
 import PaperLib.Dynamics.Flow.PoincareSection
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -15,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Carathéodory Projected Dynamical Systems, EVI, and Projected LaSalle Invariance
@@ -625,7 +625,7 @@ theorem norm_sub_le_exp_of_isProjectedFlowSol {P : Set E} (hconv : Convex ℝ P)
     ‖z t - v‖ ≤ ‖z 0 - v‖ * Real.exp (-c * t) := by
   have hsq := norm_sub_sq_le_exp_of_isProjectedFlowSol hconv hF hz hv hdec ht
   refine le_of_sq_le_sq ?_ (by positivity)
-  rw [mul_pow, ← Real.exp_nat_mul]
+  rw [mul_pow, ← Real.exp_natCast_mul]
   convert hsq using 2
   congr 1; ring
 
@@ -848,7 +848,7 @@ theorem tendsto_of_unconstrainedLaSalle {F : E → E} (hF : Continuous F)
   have hV_anti : ∀ u : E, (∀ x, ⟪x - u, F x⟫_ℝ ≤ 0) →
       AntitoneOn (fun s ↦ (1 / 2 : ℝ) * ‖z s - u‖ ^ 2) (Set.Ici 0) := fun u hu a ha _ _ hab ↦ by
     simpa only [neg_zero, zero_mul, Real.exp_zero, mul_one] using
-      ODE.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
+      TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
         (fun s hs ↦ (hV_deriv u s (ha.trans hs)).continuousAt.continuousWithinAt)
         (fun s hs ↦ (hV_deriv u s (ha.trans hs)).hasDerivWithinAt)
         (fun s _ ↦ by simpa using hu (z s)) hab

@@ -48,6 +48,11 @@ This module establishes Moufang's theorem and diassociativity for arbitrary Mouf
   diassociativity, and induced subgroup structures.
 - `Loop.OctonionUnitLoop.isDiassociativeLoop`, `Loop.OctonionUnitLoop.mul_assoc_associating_three`:
   concrete non-associative witnesses on the `16`-element Cayley–Dickson octonion unit loop.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,23 +143,24 @@ theorem intPow_neg_one {L : Type*} [Loop L] (x : L) : intPow x (-1) = leftInv x 
 /-- Induced `Loop` structure on the subtype `↥S` of a subloop `S`. -/
 @[expose, instance_reducible]
 def IsSubloop.toLoop {L : Type u} [Loop L] {S : Set L} (hS : IsSubloop S) : Loop S where
-  mul x y := ⟨x.1 * y.1, hS.mul_mem x.2 y.2⟩
+  mul x y := ⟨x.val * y.val, hS.mul_mem x.property y.property⟩
   one := ⟨1, hS.one_mem⟩
-  ldiv x y := ⟨Quasigroup.ldiv x.1 y.1, hS.ldiv_mem x.2 y.2⟩
-  rdiv x y := ⟨Quasigroup.rdiv x.1 y.1, hS.rdiv_mem x.2 y.2⟩
-  one_mul x := Subtype.ext (one_mul x.1)
-  mul_one x := Subtype.ext (mul_one x.1)
-  mul_ldiv_cancel x y := Subtype.ext (Quasigroup.mul_ldiv_cancel x.1 y.1)
-  ldiv_mul_cancel x y := Subtype.ext (Quasigroup.ldiv_mul_cancel x.1 y.1)
-  rdiv_mul_cancel x y := Subtype.ext (Quasigroup.rdiv_mul_cancel x.1 y.1)
-  mul_rdiv_cancel x y := Subtype.ext (Quasigroup.mul_rdiv_cancel x.1 y.1)
+  ldiv x y := ⟨Quasigroup.ldiv x.val y.val, hS.ldiv_mem x.property y.property⟩
+  rdiv x y := ⟨Quasigroup.rdiv x.val y.val, hS.rdiv_mem x.property y.property⟩
+  one_mul x := Subtype.ext (one_mul x.val)
+  mul_one x := Subtype.ext (mul_one x.val)
+  mul_ldiv_cancel x y := Subtype.ext (Quasigroup.mul_ldiv_cancel x.val y.val)
+  ldiv_mul_cancel x y := Subtype.ext (Quasigroup.ldiv_mul_cancel x.val y.val)
+  rdiv_mul_cancel x y := Subtype.ext (Quasigroup.rdiv_mul_cancel x.val y.val)
+  mul_rdiv_cancel x y := Subtype.ext (Quasigroup.mul_rdiv_cancel x.val y.val)
 
 /-- Induced `Group` structure on an associative subloop `S`. -/
 @[expose, instance_reducible]
 def IsSubloop.groupOfMulAssoc {L : Type u} [Loop L] {S : Set L} (hS : IsSubloop S)
     (hassoc : ∀ x y z : L, x ∈ S → y ∈ S → z ∈ S → (x * y) * z = x * (y * z)) : Group S :=
   let _ := hS.toLoop
-  _root_.Loop.groupOfMulAssoc fun x y z ↦ Subtype.ext (hassoc x.1 y.1 z.1 x.2 y.2 z.2)
+  _root_.Loop.groupOfMulAssoc fun x y z ↦ Subtype.ext
+      (hassoc x.val y.val z.val x.property y.property z.property)
 
 end Defs
 
@@ -1001,7 +1007,8 @@ theorem IsMoufang.isAssociative_subloopClosure (hM : IsMoufang L) {a b c : L}
     let _ := (isSubloop_subloopClosure ({a, b, c} : Set L)).toLoop
     ∀ u v w : subloopClosure ({a, b, c} : Set L), (u * v) * w = u * (v * w) := by
   intro _ u v w
-  exact Subtype.ext (hM.mul_assoc_of_associates_subloopClosure habc u.2 v.2 w.2)
+  exact Subtype.ext (hM.mul_assoc_of_associates_subloopClosure habc u.property v.property
+      w.property)
 
 /-- Every two-generator subloop of a Moufang loop is associative. -/
 theorem IsMoufang.mul_assoc_of_two_gen (hM : IsMoufang L) (x y : L) {u v w : L}

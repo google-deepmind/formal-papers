@@ -337,7 +337,7 @@ theorem char_apply_sup_add_char_inf (U₁ U₂ : Subrepresentation ρ) (g : G) :
     refine ⟨fun hx ↦ ?_, ?_⟩
     · have hv : (x.1 : V) + (x.2 : V) = 0 := congrArg Subtype.val hx
       have heq : (x.1 : V) = -(x.2 : V) := eq_neg_of_add_eq_zero_left hv
-      refine ⟨⟨x.1, x.1.2, heq ▸ U₂.toSubmodule.neg_mem x.2.2⟩, Prod.ext rfl ?_⟩
+      refine ⟨⟨x.1, x.1.property, heq ▸ U₂.toSubmodule.neg_mem x.2.property⟩, Prod.ext rfl ?_⟩
       exact Subtype.ext (neg_eq_of_add_eq_zero_right hv)
     · rintro ⟨w, rfl⟩
       exact Subtype.ext (add_neg_cancel (w : V))
@@ -511,7 +511,7 @@ theorem char_leftRegular_eq_sum_irreducibleCharacter :
       ∑ i : Fin (Nat.card (ConjClasses G)),
         (TauCeti.characterDegree k i : k) • TauCeti.irreducibleCharacter k i := by
   ext g
-  have hg := congrArg (fun f : TauCeti.ClassFunction k G ↦ f.1 g)
+  have hg := congrArg (fun f : TauCeti.ClassFunction k G ↦ f.val g)
     (TauCeti.ClassFunction.ofCharacter_leftRegular_eq_sum (k := k) (G := G))
   simp only [TauCeti.ClassFunction.ofCharacter_apply, Submodule.coe_sum,
     Submodule.coe_smul_of_tower, Finset.sum_apply, Pi.smul_apply,

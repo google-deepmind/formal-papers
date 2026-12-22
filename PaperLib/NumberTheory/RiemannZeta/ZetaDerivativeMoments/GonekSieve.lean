@@ -30,6 +30,8 @@ This module establishes the weak Brun–Titchmarsh prime upper bound in short in
   Trondhjem **19** (1947), 64–67.
 * S. M. Gonek, *An explicit formula of Landau and its applications to the theory of the
   zeta-function*, Contemporary Mathematics **143** (1993), 395–413, Theorem 1.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,7 +302,7 @@ private lemma sum_selbergTerms_ge_log (a L z : ℕ) (hz : 1 ≤ z) :
       Finset.pi l.primeFactors (fun _ ↦ Finset.Icc 1 z)
     have hsum_le_pi :
         ∑ m ∈ (Finset.Icc 1 z).filter (fun m ↦ rad m = l), (1 : ℝ) / (m : ℝ) ≤
-          ∑ e ∈ B, ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (e p.1 p.2) := by
+          ∑ e ∈ B, ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.val : ℝ)) ^ (e p.val p.property) := by
       -- Direct injection from fiber into `B` preserving term values.
       let φ : ℕ → ((p : ℕ) → p ∈ l.primeFactors → ℕ) := fun m p _ ↦ m.factorization p
       have hφ_mem : ∀ m ∈ (Finset.Icc 1 z).filter (fun m ↦ rad m = l), φ m ∈ B := by
@@ -335,7 +337,7 @@ private lemma sum_selbergTerms_ge_log (a L z : ℕ) (hz : 1 ≤ z) :
         simpa [φ] using congrArg (p ^ ·) hval
       have hval_eq : ∀ m ∈ (Finset.Icc 1 z).filter (fun m ↦ rad m = l),
           (1 : ℝ) / (m : ℝ) =
-            ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (φ m p.1 p.2) := by
+            ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.val : ℝ)) ^ (φ m p.val p.property) := by
         intro m hm
         have hm0 : m ≠ 0 := by
           have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hm).1).1; omega
@@ -349,18 +351,19 @@ private lemma sum_selbergTerms_ge_log (a L z : ℕ) (hz : 1 ≤ z) :
         simp [φ, inv_pow, one_div]
       calc ∑ m ∈ (Finset.Icc 1 z).filter (fun m ↦ rad m = l), (1 : ℝ) / (m : ℝ)
           = ∑ m ∈ (Finset.Icc 1 z).filter (fun m ↦ rad m = l),
-              ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (φ m p.1 p.2) :=
+              ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.val : ℝ)) ^ (φ m p.val p.property) :=
             Finset.sum_congr rfl hval_eq
         _ = ∑ e ∈ ((Finset.Icc 1 z).filter (fun m ↦ rad m = l)).image φ,
-              ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (e p.1 p.2) :=
+              ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.val : ℝ)) ^ (e p.val p.property) :=
             (Finset.sum_image (f := fun e ↦ ∏ p ∈ l.primeFactors.attach,
-              ((1 : ℝ) / (p.1 : ℝ)) ^ (e p.1 p.2)) (fun x hx y hy hxy ↦ hφ_inj hx hy hxy)).symm
-        _ ≤ ∑ e ∈ B, ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (e p.1 p.2) :=
+              ((1 : ℝ) / (p.val : ℝ)) ^ (e p.val p.property))
+                (fun x hx y hy hxy ↦ hφ_inj hx hy hxy)).symm
+        _ ≤ ∑ e ∈ B, ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.val : ℝ)) ^ (e p.val p.property) :=
             Finset.sum_le_sum_of_subset_of_nonneg
               (Finset.image_subset_iff.mpr hφ_mem)
               (fun _ _ _ ↦ Finset.prod_nonneg fun _ _ ↦ by positivity)
     have hpi_eq :
-        (∑ e ∈ B, ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (e p.1 p.2)) =
+        (∑ e ∈ B, ∏ p ∈ l.primeFactors.attach, ((1 : ℝ) / (p.val : ℝ)) ^ (e p.val p.property)) =
           ∏ p ∈ l.primeFactors, ∑ k ∈ Finset.Icc 1 z, ((1 : ℝ) / (p : ℝ)) ^ k := by
       simpa [B] using (Finset.prod_sum l.primeFactors (fun _ ↦ Finset.Icc 1 z)
         (fun p k ↦ ((1 : ℝ) / (p : ℝ)) ^ k)).symm

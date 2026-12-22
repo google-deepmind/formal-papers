@@ -18,7 +18,7 @@ positive-definite covariances, diagonal positive-definite covariances, and affin
 pushforwards of the standard Gaussian measure), together with positive and negative witnesses.
 
 1. **Identifiable mixture families** (`MeasureTheory.IsIdentifiableMixtureFamily`): a dictionary
-   `A : Set (Measure Ω)` is identifiable if whenever two finite positive-weight convex combinations
+   `A: Set (Measure Ω)` is identifiable if whenever two finite positive-weight convex combinations
    of pairwise distinct components in `A` coincide as measures, the component counts agree and
    there exists a bijection matching both components and weights. We provide unfolding APIs,
    monotonicity under subset inclusion, a general linear-independence criterion via separating test
@@ -70,11 +70,11 @@ pushforwards of the standard Gaussian measure), together with positive and negat
   `eq_zero_of_sum_mul_exp_inner_multivariateGaussian_eq_zero`,
   `isIdentifiableMixtureFamily_multivariateGaussian_posSemidef`,
   `not_isIdentifiableMixtureFamily_Icc_uniform`.
-- Companion TeX fragment (`\label{sec:mw-gaussian-identifiability}`):
-  - `\label{subsec:mw-identifiable-mixtures}`: `IsIdentifiableMixtureFamily`,
+- Companion TeX fragment:
+  - `IsIdentifiableMixtureFamily`,
     `IsIdentifiableMixtureFamily.mono`, `IsIdentifiableMixtureFamily.eq_card_and_equiv`,
     `isIdentifiableMixtureFamily_dirac`.
-  - `\label{subsec:mw-gaussian-mgf-yakowitz}`:
+  -
     `integral_exp_inner_multivariateGaussian`, `injective_multivariateGaussian_posSemidef`,
     `isIdentifiableMixtureFamily_multivariateGaussian_posSemidef`,
     `isIdentifiableMixtureFamily_multivariateGaussian_posDef`,
@@ -82,10 +82,16 @@ pushforwards of the standard Gaussian measure), together with positive and negat
     `isIdentifiableMixtureFamily_multivariateGaussian_diagonal`,
     `isIdentifiableMixtureFamily_map_affine_stdGaussian_posDef`,
     `isIdentifiableMixtureFamily_map_affine_stdGaussian_diagPosDef`.
-  - `\label{subsec:mw-identifiability-witnesses}`:
+  -
     `isIdentifiableMixtureFamily_multivariateGaussian_fin_two`,
     `exists_distinct_multivariateGaussian_posDef_fin_two`,
     `not_isIdentifiableMixtureFamily_Icc_uniform`.
+
+## References
+
+* Songyan Luo, Yunxin Zhang, *Minkowski-Type Wasserstein Metrics and Barycenters for
+  Location-Scale Mixtures with Application to Domain Adaptation*, arXiv:2606.26482 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -394,7 +400,7 @@ is injective on `EuclideanSpace ℝ ι × {S : Matrix ι ι ℝ // S.PosSemidef}
 theorem injective_multivariateGaussian_posSemidef :
     Function.Injective
       (fun p : EuclideanSpace ℝ ι × {S : Matrix ι ι ℝ // S.PosSemidef} ↦
-        multivariateGaussian p.1 p.2.1) := by
+        multivariateGaussian p.1 p.2.val) := by
   rintro ⟨m₁, S₁, hS₁⟩ ⟨m₂, S₂, hS₂⟩ h
   obtain ⟨rfl, hS⟩ := (multivariateGaussian_eq_iff_of_posSemidef hS₁ hS₂).mp h
   exact Prod.ext rfl (Subtype.ext hS)
@@ -507,8 +513,7 @@ private lemma exists_inner_toEuclideanLin_ne_zero {D : Matrix ι ι ℝ} (hD_sym
   have hij_zero : ⟪ei, D.toEuclideanLin ej⟫_ℝ = 0 := by
     linarith [h_zero (ei + ej), h_zero ei, h_zero ej]
   have hij_val : ⟪ei, D.toEuclideanLin ej⟫_ℝ = D i j := by
-    simp [ei, ej, PiLp.inner_apply, Matrix.ofLp_toLpLin, Matrix.toLin'_apply, Matrix.mulVec,
-      dotProduct, Pi.single_apply]
+    simp [ei, ej, PiLp.inner_apply, Matrix.ofLp_toLpLin, Matrix.mulVec, dotProduct]
   simp only [Matrix.zero_apply]
   exact hij_val.symm.trans hij_zero
 
@@ -701,7 +706,7 @@ theorem isIdentifiableMixtureFamily_multivariateGaussian_posSemidef :
         {μ : Measure (EuclideanSpace ℝ ι) |
           ∃ (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ),
             S.PosSemidef ∧ μ = multivariateGaussian m S} :=
-      hs (e k).2
+      hs (e k).property
     let m : Fin s.card → EuclideanSpace ℝ ι := fun k ↦ (hmem_e k).choose
     let S : Fin s.card → Matrix ι ι ℝ := fun k ↦ (hmem_e k).choose_spec.choose
     have hS_psd (k : Fin s.card) : (S k).PosSemidef :=
@@ -720,7 +725,7 @@ theorem isIdentifiableMixtureFamily_multivariateGaussian_posSemidef :
           c (e k) * Real.exp (⟪t, m k⟫_ℝ + (1 / 2 : ℝ) * ⟪t, (S k).toEuclideanLin t⟫_ℝ) = 0 := by
       have ht := hc t
       rw [← Finset.sum_attach s, Finset.attach_eq_univ,
-        ← e.sum_comp (fun x : s ↦ c x.1 * ∫ y, Real.exp ⟪t, y⟫_ℝ ∂x.1)] at ht
+        ← e.sum_comp (fun x : s ↦ c x.val * ∫ y, Real.exp ⟪t, y⟫_ℝ ∂x.val)] at ht
       rw [← ht]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [hμ_eq k, integral_exp_inner_multivariateGaussian (m k) (hS_psd k) t]

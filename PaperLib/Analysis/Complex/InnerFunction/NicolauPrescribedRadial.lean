@@ -147,10 +147,10 @@ private lemma mul_circle_add_one_ne_zero {b : ℂ} (hb : ‖b‖ < 1) (u : Circl
   linarith
 
 private lemma isOuterElement_one_add {h : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hh_norm : ‖h‖ ≤ 1) (hh_lt : ∀ z : ball (0 : ℂ) 1, ‖h.1 z‖ < 1) :
+    (hh_norm : ‖h‖ ≤ 1) (hh_lt : ∀ z : ball (0 : ℂ) 1, ‖h.val z‖ < 1) :
     IsOuterElement (1 + h) := by
-  have hnz : ∀ z : ball (0 : ℂ) 1, (1 + h).1 z ≠ 0 := fun z hz ↦ by
-    have heq : h.1 z = -1 := eq_neg_of_add_eq_zero_right (show (1 : ℂ) + h.1 z = 0 from hz)
+  have hnz : ∀ z : ball (0 : ℂ) 1, (1 + h).val z ≠ 0 := fun z hz ↦ by
+    have heq : h.val z = -1 := eq_neg_of_add_eq_zero_right (show (1 : ℂ) + h.val z = 0 from hz)
     have hlt := hh_lt z
     rw [heq, norm_neg, norm_one] at hlt
     exact lt_irrefl 1 hlt
@@ -171,8 +171,8 @@ private lemma isOuterElement_one_add {h : HInftyBanachAlg (ball (0 : ℂ) 1)}
   have hu_outer : ∀ n : ℕ, IsOuterElement (u n) := fun n ↦
     isOuterElement_of_isUnit <| (isUnit_hInftyBanachAlg_iff_exists_pos_lower_bound _).mpr
       ⟨1 - r n, sub_pos.mpr (hr_lt n), fun z ↦ by
-        change 1 - r n ≤ ‖(1 : ℂ) + (r n : ℂ) * h.1 z‖
-        have htri := norm_sub_norm_le (1 : ℂ) (-((r n : ℂ) * h.1 z))
+        change 1 - r n ≤ ‖(1 : ℂ) + (r n : ℂ) * h.val z‖
+        have htri := norm_sub_norm_le (1 : ℂ) (-((r n : ℂ) * h.val z))
         rw [sub_neg_eq_add, norm_one, norm_neg, norm_mul,
           Complex.norm_of_nonneg (by linarith [hr_ge n])] at htri
         nlinarith [hr_ge n, (hh_lt z).le]⟩
@@ -208,12 +208,12 @@ private lemma isOuterElement_one_add {h : HInftyBanachAlg (ball (0 : ℂ) 1)}
         (Real.continuousAt_log (norm_ne_zero_iff.mpr (h1h_t ▸ hnz_t))).tendsto.comp
           (continuous_norm.continuousAt.tendsto.comp (hsub (radialBoundaryValue h t)))
   have hlhs_tend : Tendsto (fun n : ℕ ↦
-      Real.log ‖(u n).1 ⟨0, mem_ball_self zero_lt_one⟩‖) atTop
-      (𝓝 (Real.log ‖(1 + h).1 ⟨0, mem_ball_self zero_lt_one⟩‖)) :=
+      Real.log ‖(u n).val ⟨0, mem_ball_self zero_lt_one⟩‖) atTop
+      (𝓝 (Real.log ‖(1 + h).val ⟨0, mem_ball_self zero_lt_one⟩‖)) :=
     (Real.continuousAt_log
       (norm_ne_zero_iff.mpr (hnz ⟨0, mem_ball_self zero_lt_one⟩))).tendsto.comp
-      (continuous_norm.continuousAt.tendsto.comp (hsub (h.1 ⟨0, mem_ball_self zero_lt_one⟩)))
-  have heq : (fun n : ℕ ↦ Real.log ‖(u n).1 ⟨0, mem_ball_self zero_lt_one⟩‖) =
+      (continuous_norm.continuousAt.tendsto.comp (hsub (h.val ⟨0, mem_ball_self zero_lt_one⟩)))
+  have heq : (fun n : ℕ ↦ Real.log ‖(u n).val ⟨0, mem_ball_self zero_lt_one⟩‖) =
       fun n : ℕ ↦ ∫ t : UnitAddCircle, Real.log ‖radialBoundaryValue (u n) t‖ ∂volume :=
     funext fun n ↦ (hu_outer n).2.2.2.2
   rw [heq] at hlhs_tend
@@ -221,7 +221,7 @@ private lemma isOuterElement_one_add {h : HInftyBanachAlg (ball (0 : ℂ) 1)}
 
 private lemma isOuterElement_mul {p q : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hp : IsOuterElement p) (hq : IsOuterElement q) : IsOuterElement (p * q) := by
-  have hnz : ∀ z : ball (0 : ℂ) 1, (p * q).1 z ≠ 0 := fun z ↦
+  have hnz : ∀ z : ball (0 : ℂ) 1, (p * q).val z ≠ 0 := fun z ↦
     mul_ne_zero (hp.1 z) (hq.1 z)
   have hae_nz : ∀ᵐ t : UnitAddCircle ∂volume, radialBoundaryValue (p * q) t ≠ 0 := by
     filter_upwards [ae_radialBoundaryValue_mul p q, hp.2.2.1, hq.2.2.1] with t hmul hp0 hq0
@@ -234,21 +234,21 @@ private lemma isOuterElement_mul {p q : HInftyBanachAlg (ball (0 : ℂ) 1)}
   refine ⟨hnz, fatouRadialLimitProperty (p * q), hae_nz,
     (hp.2.2.2.1.add hq.2.2.2.1).congr hae_log.symm, ?_⟩
   rw [integral_congr_ae hae_log, integral_add hp.2.2.2.1 hq.2.2.2.1, ← hp.2.2.2.2, ← hq.2.2.2.2]
-  change Real.log ‖p.1 ⟨0, mem_ball_self zero_lt_one⟩ * q.1 ⟨0, mem_ball_self zero_lt_one⟩‖ = _
+  change Real.log ‖p.val ⟨0, mem_ball_self zero_lt_one⟩ * q.val ⟨0, mem_ball_self zero_lt_one⟩‖ = _
   rw [norm_mul, Real.log_mul (norm_ne_zero_iff.mpr (hp.1 _)) (norm_ne_zero_iff.mpr (hq.1 _))]
 
 private lemma log_norm_zero_le_integral_log_norm {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hf0 : f.1 ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0) :
-    Real.log ‖f.1 ⟨0, mem_ball_self zero_lt_one⟩‖ ≤
+    (hf0 : f.val ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0) :
+    Real.log ‖f.val ⟨0, mem_ball_self zero_lt_one⟩‖ ≤
       ∫ t : UnitAddCircle, Real.log ‖radialBoundaryValue f t‖ ∂volume := by
   have hf_ne : f ≠ 0 := fun h0 ↦ hf0 (by rw [h0]; rfl)
   obtain ⟨C, v, hC, hv, rfl⟩ := exists_inner_outer_mul_eq hf_ne
-  have hC0 : C.1 ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0 := fun h0 ↦ hf0 (by
-    change C.1 _ * v.1 _ = 0; rw [h0, zero_mul])
-  have hv0 : v.1 ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0 := hv.1 _
-  have hC_le : ‖C.1 ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ 1 :=
-    (BoundedContinuousFunction.norm_coe_le_norm C.1 _).trans hC.norm_le_one
-  have hlogC : Real.log ‖C.1 ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ 0 :=
+  have hC0 : C.val ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0 := fun h0 ↦ hf0 (by
+    change C.val _ * v.val _ = 0; rw [h0, zero_mul])
+  have hv0 : v.val ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0 := hv.1 _
+  have hC_le : ‖C.val ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ 1 :=
+    (BoundedContinuousFunction.norm_coe_le_norm C.val _).trans hC.norm_le_one
+  have hlogC : Real.log ‖C.val ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ 0 :=
     Real.log_nonpos (norm_nonneg _) hC_le
   have hae : (fun t : UnitAddCircle ↦ Real.log ‖radialBoundaryValue (C * v) t‖) =ᵐ[volume]
       fun t : UnitAddCircle ↦ Real.log ‖radialBoundaryValue v t‖ := by
@@ -256,16 +256,16 @@ private lemma log_norm_zero_le_integral_log_norm {f : HInftyBanachAlg (ball (0 :
       ae_norm_radialBoundaryValue_eq_one_of_isInnerElement hC] with t hmul hC1
     rw [hmul, norm_mul, hC1, one_mul]
   rw [integral_congr_ae hae, ← hv.2.2.2.2]
-  change Real.log ‖C.1 ⟨0, mem_ball_self zero_lt_one⟩ * v.1 ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ _
+  change Real.log ‖C.val ⟨0, mem_ball_self zero_lt_one⟩ * v.val ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ _
   rw [norm_mul, Real.log_mul (norm_ne_zero_iff.mpr hC0) (norm_ne_zero_iff.mpr hv0)]
   linarith
 
 private lemma isOuterElement_of_mul_left {p q : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hpq : IsOuterElement (p * q)) : IsOuterElement p := by
-  have hp_nz : ∀ z : ball (0 : ℂ) 1, p.1 z ≠ 0 := fun z h0 ↦
-    hpq.1 z (by change p.1 z * q.1 z = 0; rw [h0, zero_mul])
-  have hq_nz : ∀ z : ball (0 : ℂ) 1, q.1 z ≠ 0 := fun z h0 ↦
-    hpq.1 z (by change p.1 z * q.1 z = 0; rw [h0, mul_zero])
+  have hp_nz : ∀ z : ball (0 : ℂ) 1, p.val z ≠ 0 := fun z h0 ↦
+    hpq.1 z (by change p.val z * q.val z = 0; rw [h0, zero_mul])
+  have hq_nz : ∀ z : ball (0 : ℂ) 1, q.val z ≠ 0 := fun z h0 ↦
+    hpq.1 z (by change p.val z * q.val z = 0; rw [h0, mul_zero])
   have hp_ne : p ≠ 0 := fun h0 ↦ hp_nz ⟨0, mem_ball_self zero_lt_one⟩ (by rw [h0]; rfl)
   have hq_ne : q ≠ 0 := fun h0 ↦ hq_nz ⟨0, mem_ball_self zero_lt_one⟩ (by rw [h0]; rfl)
   have hp_int := integrable_log_norm_radialBoundaryValue hp_ne
@@ -281,12 +281,13 @@ private lemma isOuterElement_of_mul_left {p q : HInftyBanachAlg (ball (0 : ℂ) 
     filter_upwards [ae_radialBoundaryValue_mul p q, hp_nz_ae, hq_nz_ae] with t hmul hp0 hq0
     rw [hmul, norm_mul, Real.log_mul (norm_ne_zero_iff.mpr hp0) (norm_ne_zero_iff.mpr hq0)]
   have hsum_eq :
-      Real.log ‖p.1 ⟨0, mem_ball_self zero_lt_one⟩‖ +
-        Real.log ‖q.1 ⟨0, mem_ball_self zero_lt_one⟩‖ =
+      Real.log ‖p.val ⟨0, mem_ball_self zero_lt_one⟩‖ +
+        Real.log ‖q.val ⟨0, mem_ball_self zero_lt_one⟩‖ =
       (∫ t : UnitAddCircle, Real.log ‖radialBoundaryValue p t‖ ∂volume) +
         (∫ t : UnitAddCircle, Real.log ‖radialBoundaryValue q t‖ ∂volume) := by
     rw [← integral_add hp_int hq_int, ← integral_congr_ae hae_sum, ← hpq.2.2.2.2]
-    change _ = Real.log ‖p.1 ⟨0, mem_ball_self zero_lt_one⟩ * q.1 ⟨0, mem_ball_self zero_lt_one⟩‖
+    change _ = Real.log ‖p.val ⟨0, mem_ball_self zero_lt_one⟩ * q.val ⟨0, mem_ball_self
+        zero_lt_one⟩‖
     rw [norm_mul, Real.log_mul (norm_ne_zero_iff.mpr (hp_nz _)) (norm_ne_zero_iff.mpr (hq_nz _))]
   linarith
 
@@ -314,12 +315,12 @@ private lemma ae_boundary_identities
     {aH bH cH dH : HInftyBanachAlg (ball (0 : ℂ) 1)}
     {I : Circle → HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hc_norm : ‖cH‖ ≤ 1)
-    (ha_nz : ∀ z : ball (0 : ℂ) 1, aH.1 z ≠ 0)
-    (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.1 z‖ < 1)
+    (ha_nz : ∀ z : ball (0 : ℂ) 1, aH.val z ≠ 0)
+    (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.val z‖ < 1)
     (hdet : ∃ u : Circle, ∀ z : ball (0 : ℂ) 1,
-      dH.1 z - cH.1 z * bH.1 z = (u : ℂ) * (blaschkeSeqHInfty 1 ha).1 z * (aH.1 z) ^ 2)
+      dH.val z - cH.val z * bH.val z = (u : ℂ) * (blaschkeSeqHInfty 1 ha).val z * (aH.val z) ^ 2)
     (hI_eq : ∀ (lam : Circle) (z : ball (0 : ℂ) 1),
-      (I lam).1 z = (dH.1 z * (lam : ℂ) + cH.1 z) / (bH.1 z * (lam : ℂ) + 1))
+      (I lam).val z = (dH.val z * (lam : ℂ) + cH.val z) / (bH.val z * (lam : ℂ) + 1))
     (hI_inner : ∀ lam : Circle, IsInnerElement (I lam)) :
     ∀ᵐ t : UnitAddCircle ∂volume,
       ‖radialBoundaryValue dH t‖ = 1 ∧
@@ -331,10 +332,10 @@ private lemma ae_boundary_identities
         ‖(lam : ℂ) * radialBoundaryValue bH t + 1‖ ^ 2 := fun lam ↦ by
     have hmul_eq : I lam * ((lam : ℂ) • bH + 1) = (lam : ℂ) • dH + cH := by
       apply Subtype.ext; ext z
-      change (I lam).1 z * ((lam : ℂ) * bH.1 z + 1) = (lam : ℂ) * dH.1 z + cH.1 z
-      rw [hI_eq lam z, mul_comm (lam : ℂ) (bH.1 z),
+      change (I lam).val z * ((lam : ℂ) * bH.val z + 1) = (lam : ℂ) * dH.val z + cH.val z
+      rw [hI_eq lam z, mul_comm (lam : ℂ) (bH.val z),
         div_mul_cancel₀ _ (mul_circle_add_one_ne_zero (hb_lt z) lam),
-        mul_comm (dH.1 z) (lam : ℂ)]
+        mul_comm (dH.val z) (lam : ℂ)]
     filter_upwards [ae_radialBoundaryValue_mul (I lam) ((lam : ℂ) • bH + 1),
       ae_radialBoundaryValue_add ((lam : ℂ) • bH) 1,
       ae_radialBoundaryValue_smul (lam : ℂ) bH,
@@ -355,7 +356,7 @@ private lemma ae_boundary_identities
   obtain ⟨u, hu⟩ := hdet
   have hdet_alg : dH - cH * bH = (u : ℂ) • (B₀ * (aH * aH)) := by
     apply Subtype.ext; ext z
-    change dH.1 z - cH.1 z * bH.1 z = (u : ℂ) * (B₀.1 z * (aH.1 z * aH.1 z))
+    change dH.val z - cH.val z * bH.val z = (u : ℂ) * (B₀.val z * (aH.val z * aH.val z))
     rw [hu z, sq, mul_assoc]
   have haH_ne : aH ≠ 0 := fun h0 ↦
     ha_nz ⟨0, mem_ball_self zero_lt_one⟩ (by rw [h0]; rfl)
@@ -434,30 +435,30 @@ private lemma exists_mem_Ioo_notMem_countable {x y : ℝ} (hxy : x < y) {s : Set
   exact (ENNReal.ofReal_pos.mpr hpos).ne' hvol0
 
 private lemma dense_blaschkeSeq_ne_zero {a : ℕ → ℂ} (ha : IsBlaschkeSeq a) :
-    Dense {z : ball (0 : ℂ) 1 | (blaschkeSeqHInfty 1 ha).1 z ≠ 0} := by
+    Dense {z : ball (0 : ℂ) 1 | (blaschkeSeqHInfty 1 ha).val z ≠ 0} := by
   rw [Metric.dense_iff]
   intro z ε hε
-  have hz1 : ‖z.1‖ < 1 := mem_ball_zero_iff.mp z.2
-  let δ : ℝ := min ε (1 - ‖z.1‖)
+  have hz1 : ‖z.val‖ < 1 := mem_ball_zero_iff.mp z.property
+  let δ : ℝ := min ε (1 - ‖z.val‖)
   have hδ : 0 < δ := lt_min hε (sub_pos.mpr hz1)
-  have hpre_cnt : ((fun t : ℝ ↦ z.1 + (t : ℂ)) ⁻¹' Set.range a).Countable := by
+  have hpre_cnt : ((fun t : ℝ ↦ z.val + (t : ℂ)) ⁻¹' Set.range a).Countable := by
     refine (Set.countable_range a).preimage ?_
     intro t₁ t₂ h
     exact Complex.ofReal_injective (add_left_cancel h)
   obtain ⟨t, ht_Ioo, ht_notMem⟩ := exists_mem_Ioo_notMem_countable hδ hpre_cnt
-  have hw_ball : z.1 + (t : ℂ) ∈ ball (0 : ℂ) 1 := by
+  have hw_ball : z.val + (t : ℂ) ∈ ball (0 : ℂ) 1 := by
     rw [mem_ball_zero_iff]
-    calc ‖z.1 + (t : ℂ)‖ ≤ ‖z.1‖ + ‖(t : ℂ)‖ := norm_add_le _ _
-      _ = ‖z.1‖ + t := by rw [Complex.norm_of_nonneg ht_Ioo.1.le]
-      _ < ‖z.1‖ + δ := by linarith [ht_Ioo.2]
-      _ ≤ 1 := by linarith [min_le_right ε (1 - ‖z.1‖)]
-  let w : ball (0 : ℂ) 1 := ⟨z.1 + (t : ℂ), hw_ball⟩
+    calc ‖z.val + (t : ℂ)‖ ≤ ‖z.val‖ + ‖(t : ℂ)‖ := norm_add_le _ _
+      _ = ‖z.val‖ + t := by rw [Complex.norm_of_nonneg ht_Ioo.1.le]
+      _ < ‖z.val‖ + δ := by linarith [ht_Ioo.2]
+      _ ≤ 1 := by linarith [min_le_right ε (1 - ‖z.val‖)]
+  let w : ball (0 : ℂ) 1 := ⟨z.val + (t : ℂ), hw_ball⟩
   refine ⟨w, ?_, ?_⟩
   · rw [mem_ball, Subtype.dist_eq, Complex.dist_eq]
-    have hsub : w.1 - z.1 = (t : ℂ) := by simp [w]
+    have hsub : w.val - z.val = (t : ℂ) := by simp [w]
     rw [hsub, Complex.norm_of_nonneg ht_Ioo.1.le]
-    exact ht_Ioo.2.trans_le (min_le_left ε (1 - ‖z.1‖))
-  · change (blaschkeSeqHInfty 1 ha).1 w ≠ 0
+    exact ht_Ioo.2.trans_le (min_le_left ε (1 - ‖z.val‖))
+  · change (blaschkeSeqHInfty 1 ha).val w ≠ 0
     intro h0
     rcases (coe_blaschkeSeqHInfty_eq_zero_iff 1 ha w).mp h0 with ⟨k, hk⟩
     exact ht_notMem ⟨k, hk.symm⟩
@@ -467,15 +468,15 @@ private lemma isOuterElement_aH
     {G : HInftyBanachAlg (ball (0 : ℂ) 1)}
     {aH bH cH dH : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hb_norm : ‖bH‖ ≤ 1)
-    (ha_nz : ∀ z : ball (0 : ℂ) 1, aH.1 z ≠ 0)
-    (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.1 z‖ < 1)
+    (ha_nz : ∀ z : ball (0 : ℂ) 1, aH.val z ≠ 0)
+    (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.val z‖ < 1)
     (hdet : ∃ u : Circle, ∀ z : ball (0 : ℂ) 1,
-      dH.1 z - cH.1 z * bH.1 z = (u : ℂ) * (blaschkeSeqHInfty 1 ha).1 z * (aH.1 z) ^ 2)
+      dH.val z - cH.val z * bH.val z = (u : ℂ) * (blaschkeSeqHInfty 1 ha).val z * (aH.val z) ^ 2)
     (hK_surj : ∀ f : HInftyBanachAlg (ball (0 : ℂ) 1), ‖f‖ ≤ 1 →
       (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), f - G = blaschkeSeqHInfty 1 ha * h) →
       ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
         ∀ z : ball (0 : ℂ) 1,
-          f.1 z * (bH.1 z * ω.1 z + 1) = dH.1 z * ω.1 z + cH.1 z)
+          f.val z * (bH.val z * ω.val z + 1) = dH.val z * ω.val z + cH.val z)
     (hc_mem : ∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), cH - G = blaschkeSeqHInfty 1 ha * h)
     (hae_ac : ∀ᵐ t : UnitAddCircle ∂volume,
       ‖radialBoundaryValue aH t‖ ^ 2 = 1 - ‖radialBoundaryValue cH t‖ ^ 2) :
@@ -523,39 +524,41 @@ private lemma isOuterElement_aH
   let g₁ : HInftyBanachAlg (ball (0 : ℂ) 1) :=
     algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (1 / 2 : ℂ) * (1 + bH * ω)
   let g₂ : HInftyBanachAlg (ball (0 : ℂ) 1) := C * ((u : ℂ) • (C * ω))
-  have hg_eq_on : ∀ z : ball (0 : ℂ) 1, B₀.1 z ≠ 0 → g₁.1 z = g₂.1 z := fun z hBz ↦ by
-    have hf_z : f.1 z = cH.1 z + (1 / 2 : ℂ) * (B₀.1 z * (F.1 z * F.1 z)) := rfl
+  have hg_eq_on : ∀ z : ball (0 : ℂ) 1, B₀.val z ≠ 0 → g₁.val z = g₂.val z := fun z hBz ↦ by
+    have hf_z : f.val z = cH.val z + (1 / 2 : ℂ) * (B₀.val z * (F.val z * F.val z)) := rfl
     have hω_z := hω_eq z
     rw [hf_z] at hω_z
-    have hdet_z : dH.1 z - cH.1 z * bH.1 z =
-        (u : ℂ) * B₀.1 z * (C.1 z * F.1 z) ^ 2 := by
+    have hdet_z : dH.val z - cH.val z * bH.val z =
+        (u : ℂ) * B₀.val z * (C.val z * F.val z) ^ 2 := by
       rw [hu z, ha_eq]; rfl
-    have hprod0 : B₀.1 z * (F.1 z * F.1 z) *
-        ((1 / 2 : ℂ) * (1 + bH.1 z * ω.1 z) - (u : ℂ) * (C.1 z * (C.1 z * ω.1 z))) = 0 := by
-      have h1 : (1 / 2 : ℂ) * (B₀.1 z * (F.1 z * F.1 z)) * (bH.1 z * ω.1 z + 1) =
-          (dH.1 z - cH.1 z * bH.1 z) * ω.1 z := by linear_combination hω_z
+    have hprod0 : B₀.val z * (F.val z * F.val z) *
+        ((1 / 2 : ℂ) * (1 + bH.val z * ω.val z) - (u : ℂ) * (C.val z * (C.val z * ω.val z))) =
+            0 := by
+      have h1 : (1 / 2 : ℂ) * (B₀.val z * (F.val z * F.val z)) * (bH.val z * ω.val z + 1) =
+          (dH.val z - cH.val z * bH.val z) * ω.val z := by linear_combination hω_z
       rw [hdet_z] at h1
       linear_combination h1
-    have hF2_ne : B₀.1 z * (F.1 z * F.1 z) ≠ 0 :=
+    have hF2_ne : B₀.val z * (F.val z * F.val z) ≠ 0 :=
       mul_ne_zero hBz (mul_ne_zero (hF.1 z) (hF.1 z))
     have hdiff0 := (mul_eq_zero.mp hprod0).resolve_left hF2_ne
-    have hres : (1 / 2 : ℂ) * (1 + bH.1 z * ω.1 z) = (u : ℂ) * (C.1 z * (C.1 z * ω.1 z)) :=
+    have hres : (1 / 2 : ℂ) * (1 + bH.val z * ω.val z) =
+        (u : ℂ) * (C.val z * (C.val z * ω.val z)) :=
       sub_eq_zero.mp hdiff0
-    change (1 / 2 : ℂ) * (1 + bH.1 z * ω.1 z) = C.1 z * ((u : ℂ) * (C.1 z * ω.1 z))
+    change (1 / 2 : ℂ) * (1 + bH.val z * ω.val z) = C.val z * ((u : ℂ) * (C.val z * ω.val z))
     rw [hres]; ring
   have hg_eq : g₁ = g₂ :=
     Subtype.ext (BoundedContinuousFunction.ext fun z ↦
-      congrFun (Continuous.ext_on (dense_blaschkeSeq_ne_zero ha) g₁.1.continuous g₂.1.continuous
+      congrFun (Continuous.ext_on (dense_blaschkeSeq_ne_zero ha) g₁.val.continuous g₂.val.continuous
         fun w hw ↦ hg_eq_on w hw) z)
   have hbω_norm : ‖bH * ω‖ ≤ 1 :=
     (norm_mul_le bH ω).trans (by nlinarith [norm_nonneg bH, norm_nonneg ω])
-  have hbω_lt : ∀ z : ball (0 : ℂ) 1, ‖(bH * ω).1 z‖ < 1 := fun z ↦ by
-    change ‖bH.1 z * ω.1 z‖ < 1
+  have hbω_lt : ∀ z : ball (0 : ℂ) 1, ‖(bH * ω).val z‖ < 1 := fun z ↦ by
+    change ‖bH.val z * ω.val z‖ < 1
     rw [norm_mul]
-    have hωz : ‖ω.1 z‖ ≤ 1 := (BoundedContinuousFunction.norm_coe_le_norm ω.1 z).trans hω_norm
-    calc ‖bH.1 z‖ * ‖ω.1 z‖ ≤ ‖bH.1 z‖ * 1 :=
+    have hωz : ‖ω.val z‖ ≤ 1 := (BoundedContinuousFunction.norm_coe_le_norm ω.val z).trans hω_norm
+    calc ‖bH.val z‖ * ‖ω.val z‖ ≤ ‖bH.val z‖ * 1 :=
           mul_le_mul_of_nonneg_left hωz (norm_nonneg _)
-      _ = ‖bH.1 z‖ := mul_one _
+      _ = ‖bH.val z‖ := mul_one _
       _ < 1 := hb_lt z
   have hg₁_outer : IsOuterElement g₁ :=
     isOuterElement_mul (isOuterElement_algebraMap (by norm_num : (1 / 2 : ℂ) ≠ 0))
@@ -577,12 +580,12 @@ private lemma integral_log_norm_one_add_mul_toCircle {α : ℂ} (hα : ‖α‖ 
   have hh_norm : ‖h‖ ≤ 1 := by
     rw [norm_smul, norm_hInftyCoord, mul_one]
     exact hα
-  have hh_lt : ∀ z : ball (0 : ℂ) 1, ‖h.1 z‖ < 1 := fun z ↦ by
-    change ‖α * hInftyCoord.1 z‖ < 1
+  have hh_lt : ∀ z : ball (0 : ℂ) 1, ‖h.val z‖ < 1 := fun z ↦ by
+    change ‖α * hInftyCoord.val z‖ < 1
     rw [norm_mul, coe_hInftyCoord_apply]
-    have hz : ‖z.1‖ < 1 := mem_ball_zero_iff.mp z.2
-    calc ‖α‖ * ‖z.1‖ ≤ 1 * ‖z.1‖ := mul_le_mul_of_nonneg_right hα (norm_nonneg _)
-      _ = ‖z.1‖ := one_mul _
+    have hz : ‖z.val‖ < 1 := mem_ball_zero_iff.mp z.property
+    calc ‖α‖ * ‖z.val‖ ≤ 1 * ‖z.val‖ := mul_le_mul_of_nonneg_right hα (norm_nonneg _)
+      _ = ‖z.val‖ := one_mul _
       _ < 1 := hz
   have houter : IsOuterElement (1 + h) := isOuterElement_one_add hh_norm hh_lt
   have hrbv : ∀ s : UnitAddCircle,
@@ -713,32 +716,32 @@ private noncomputable def diskCirclePt {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
 private lemma continuous_diskCirclePt {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     Continuous (diskCirclePt hr0 hr1) :=
   Continuous.subtype_mk
-    (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle)) _
+    (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)) _
 
 private lemma norm_diskCirclePt {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (t : UnitAddCircle) :
-    ‖(diskCirclePt hr0 hr1 t).1‖ = r := by
+    ‖(diskCirclePt hr0 hr1 t).val‖ = r := by
   change ‖(r : ℂ) * (AddCircle.toCircle t : ℂ)‖ = r
   rw [norm_mul, Complex.norm_of_nonneg hr0.le, Circle.norm_coe, mul_one]
 
 private lemma integrable_log_norm_comp_toCircle
     (φ : HInftyBanachAlg (ball (0 : ℂ) 1)) {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     Integrable (fun t : UnitAddCircle ↦
-      Real.log ‖bcfZeroExtend φ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖) volume := by
-  have hφ_an : AnalyticOnNhd ℂ (bcfZeroExtend φ.1) (ball (0 : ℂ) 1) :=
+      Real.log ‖bcfZeroExtend φ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖) volume := by
+  have hφ_an : AnalyticOnNhd ℂ (bcfZeroExtend φ.val) (ball (0 : ℂ) 1) :=
     (isBoundedHolomorphicOn_bcfZeroExtend φ).1.analyticOnNhd isOpen_ball
   have hsph : sphere (0 : ℂ) |r| ⊆ ball (0 : ℂ) 1 := fun z hz ↦ by
     rw [mem_sphere_zero_iff_norm, abs_of_pos hr0] at hz
     rwa [mem_ball_zero_iff, hz]
-  have hci : CircleIntegrable (fun z ↦ Real.log ‖bcfZeroExtend φ.1 z‖) 0 r :=
+  have hci : CircleIntegrable (fun z ↦ Real.log ‖bcfZeroExtend φ.val z‖) 0 r :=
     (hφ_an.mono hsph).meromorphicOn.circleIntegrable_log_norm
   have h2pi : (2 * Real.pi) ≠ 0 := Real.two_pi_pos.ne'
   have hint_01 : IntervalIntegrable
-      (fun x : ℝ ↦ Real.log ‖bcfZeroExtend φ.1 (circleMap 0 r (2 * Real.pi * x))‖)
+      (fun x : ℝ ↦ Real.log ‖bcfZeroExtend φ.val (circleMap 0 r (2 * Real.pi * x))‖)
       volume 0 1 := by
     have hcomp := IntervalIntegrable.comp_mul_left (c := 2 * Real.pi) hci
     simpa [div_self h2pi] using hcomp
   have hint_Ioc : IntegrableOn
-      (fun x : ℝ ↦ Real.log ‖bcfZeroExtend φ.1
+      (fun x : ℝ ↦ Real.log ‖bcfZeroExtend φ.val
         ((r : ℂ) * (AddCircle.toCircle (QuotientAddGroup.mk x : UnitAddCircle) : ℂ))‖)
       (Ioc 0 1) volume := by
     rw [← intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
@@ -749,15 +752,15 @@ private lemma integrable_log_norm_comp_toCircle
       (volume.restrict (Ioc 0 1)) volume := by
     simpa [zero_add] using AddCircle.measurePreserving_mk (1 : ℝ) 0
   have hcont_val : Continuous (fun t : UnitAddCircle ↦
-      bcfZeroExtend φ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))) := by
+      bcfZeroExtend φ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))) := by
     have heq : (fun t : UnitAddCircle ↦
-        bcfZeroExtend φ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))) =
-        fun t ↦ φ.1 (diskCirclePt hr0 hr1 t) :=
-      funext fun t ↦ bcfZeroExtend_of_mem _ (diskCirclePt hr0 hr1 t).2
+        bcfZeroExtend φ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))) =
+        fun t ↦ φ.val (diskCirclePt hr0 hr1 t) :=
+      funext fun t ↦ bcfZeroExtend_of_mem _ (diskCirclePt hr0 hr1 t).property
     rw [heq]
-    exact φ.1.continuous.comp (continuous_diskCirclePt hr0 hr1)
+    exact φ.val.continuous.comp (continuous_diskCirclePt hr0 hr1)
   have hmeas : Measurable (fun t : UnitAddCircle ↦
-      Real.log ‖bcfZeroExtend φ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖) :=
+      Real.log ‖bcfZeroExtend φ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖) :=
     Real.measurable_log.comp (continuous_norm.comp hcont_val).measurable
   rw [← hmp.map_eq]
   exact (integrable_map_measure hmeas.aestronglyMeasurable hmp.measurable.aemeasurable).mpr hint_Ioc
@@ -768,27 +771,27 @@ section MainExtraction
 
 private lemma blaschkeSeq_ne_zero_diskCirclePt {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (havoid : ∀ k, r ≠ ‖a k‖) (t : UnitAddCircle) :
-    (blaschkeSeqHInfty 1 ha).1 (diskCirclePt hr0 hr1 t) ≠ 0 := by
+    (blaschkeSeqHInfty 1 ha).val (diskCirclePt hr0 hr1 t) ≠ 0 := by
   intro h0
   obtain ⟨k, hk⟩ := (coe_blaschkeSeqHInfty_eq_zero_iff 1 ha (diskCirclePt hr0 hr1 t)).mp h0
-  have hn : ‖(diskCirclePt hr0 hr1 t).1‖ = ‖a k‖ := congrArg norm hk
+  have hn : ‖(diskCirclePt hr0 hr1 t).val‖ = ‖a k‖ := congrArg norm hk
   rw [norm_diskCirclePt hr0 hr1 t] at hn
   exact havoid k hn
 
 private lemma max_norm_pos_of_det {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {aH bH cH dH : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (ha_nz : ∀ z : ball (0 : ℂ) 1, aH.1 z ≠ 0)
+    (ha_nz : ∀ z : ball (0 : ℂ) 1, aH.val z ≠ 0)
     (hdet : ∃ u : Circle, ∀ z : ball (0 : ℂ) 1,
-      dH.1 z - cH.1 z * bH.1 z = (u : ℂ) * (blaschkeSeqHInfty 1 ha).1 z * (aH.1 z) ^ 2)
-    {z : ball (0 : ℂ) 1} (hBz : (blaschkeSeqHInfty 1 ha).1 z ≠ 0) :
-    0 < max ‖dH.1 z‖ ‖cH.1 z‖ := by
+      dH.val z - cH.val z * bH.val z = (u : ℂ) * (blaschkeSeqHInfty 1 ha).val z * (aH.val z) ^ 2)
+    {z : ball (0 : ℂ) 1} (hBz : (blaschkeSeqHInfty 1 ha).val z ≠ 0) :
+    0 < max ‖dH.val z‖ ‖cH.val z‖ := by
   obtain ⟨u, hu⟩ := hdet
   by_contra hle
-  have h0 : max ‖dH.1 z‖ ‖cH.1 z‖ = 0 :=
+  have h0 : max ‖dH.val z‖ ‖cH.val z‖ = 0 :=
     le_antisymm (not_lt.mp hle) (le_max_of_le_left (norm_nonneg _))
-  have hd0 : dH.1 z = 0 := norm_eq_zero.mp
+  have hd0 : dH.val z = 0 := norm_eq_zero.mp
     (le_antisymm ((le_max_left _ _).trans_eq h0) (norm_nonneg _))
-  have hc0 : cH.1 z = 0 := norm_eq_zero.mp
+  have hc0 : cH.val z = 0 := norm_eq_zero.mp
     (le_antisymm ((le_max_right _ _).trans_eq h0) (norm_nonneg _))
   have hdet0 := hu z
   rw [hd0, hc0, zero_mul, sub_zero] at hdet0
@@ -854,17 +857,17 @@ private lemma tendsto_integral_neg_log_max_zero
     {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {aH bH cH dH : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (ha_norm : ‖aH‖ ≤ 1) (hb_norm : ‖bH‖ ≤ 1) (hc_norm : ‖cH‖ ≤ 1) (hd_norm : ‖dH‖ ≤ 1)
-    (ha_nz : ∀ z : ball (0 : ℂ) 1, aH.1 z ≠ 0)
+    (ha_nz : ∀ z : ball (0 : ℂ) 1, aH.val z ≠ 0)
     (ha_outer : IsOuterElement aH)
     (hdet : ∃ u : Circle, ∀ z : ball (0 : ℂ) 1,
-      dH.1 z - cH.1 z * bH.1 z = (u : ℂ) * (blaschkeSeqHInfty 1 ha).1 z * (aH.1 z) ^ 2)
+      dH.val z - cH.val z * bH.val z = (u : ℂ) * (blaschkeSeqHInfty 1 ha).val z * (aH.val z) ^ 2)
     (hae_d1 : ∀ᵐ t : UnitAddCircle ∂volume, ‖radialBoundaryValue dH t‖ = 1)
     {r : ℕ → ℝ} (hr_mem : ∀ n, r n ∈ Ioo (0 : ℝ) 1) (hr_tend : Tendsto r atTop (𝓝 1))
     (hr_avoid : ∀ n k, r n ≠ ‖a k‖) :
     Tendsto (fun n : ℕ ↦
       ∫ t : UnitAddCircle,
-        -Real.log (max ‖dH.1 (diskCirclePt (hr_mem n).1 (hr_mem n).2 t)‖
-          ‖cH.1 (diskCirclePt (hr_mem n).1 (hr_mem n).2 t)‖) ∂volume) atTop (𝓝 0) := by
+        -Real.log (max ‖dH.val (diskCirclePt (hr_mem n).1 (hr_mem n).2 t)‖
+          ‖cH.val (diskCirclePt (hr_mem n).1 (hr_mem n).2 t)‖) ∂volume) atTop (𝓝 0) := by
   let B₀ := blaschkeSeqHInfty 1 ha
   have hB₀_bl : IsBlaschkeElement B₀ := isBlaschkeElement_blaschkeSeqHInfty 1 ha
   have hB₀_in : IsInnerElement B₀ := hB₀_bl.isInnerElement
@@ -873,62 +876,62 @@ private lemma tendsto_integral_neg_log_max_zero
     fun n ↦ diskCirclePt (hr_mem n).1 (hr_mem n).2
   have hzPt_cont : ∀ n : ℕ, Continuous (zPt n) :=
     fun n ↦ continuous_diskCirclePt (hr_mem n).1 (hr_mem n).2
-  have hB₀_nz : ∀ n t, B₀.1 (zPt n t) ≠ 0 :=
+  have hB₀_nz : ∀ n t, B₀.val (zPt n t) ≠ 0 :=
     fun n t ↦ blaschkeSeq_ne_zero_diskCirclePt ha (hr_mem n).1 (hr_mem n).2 (hr_avoid n) t
-  have hmax_pos : ∀ n t, 0 < max ‖dH.1 (zPt n t)‖ ‖cH.1 (zPt n t)‖ :=
+  have hmax_pos : ∀ n t, 0 < max ‖dH.val (zPt n t)‖ ‖cH.val (zPt n t)‖ :=
     fun n t ↦ max_norm_pos_of_det ha ha_nz ⟨u, hu⟩ (hB₀_nz n t)
   let h : ℕ → UnitAddCircle → ℝ := fun n t ↦
-    -Real.log (max ‖dH.1 (zPt n t)‖ ‖cH.1 (zPt n t)‖)
+    -Real.log (max ‖dH.val (zPt n t)‖ ‖cH.val (zPt n t)‖)
   let g : ℕ → UnitAddCircle → ℝ := fun n t ↦
-    -Real.log ‖B₀.1 (zPt n t)‖ - 2 * Real.log ‖aH.1 (zPt n t)‖ + Real.log 2
+    -Real.log ‖B₀.val (zPt n t)‖ - 2 * Real.log ‖aH.val (zPt n t)‖ + Real.log 2
   let gLim : UnitAddCircle → ℝ := fun t ↦
     -2 * Real.log ‖radialBoundaryValue aH t‖ + Real.log 2
   have hh_nn : ∀ n t, 0 ≤ h n t := fun n t ↦ by
     dsimp only [h]
-    have hle1 : max ‖dH.1 (zPt n t)‖ ‖cH.1 (zPt n t)‖ ≤ 1 := max_le
-      ((BoundedContinuousFunction.norm_coe_le_norm dH.1 _).trans hd_norm)
-      ((BoundedContinuousFunction.norm_coe_le_norm cH.1 _).trans hc_norm)
+    have hle1 : max ‖dH.val (zPt n t)‖ ‖cH.val (zPt n t)‖ ≤ 1 := max_le
+      ((BoundedContinuousFunction.norm_coe_le_norm dH.val _).trans hd_norm)
+      ((BoundedContinuousFunction.norm_coe_le_norm cH.val _).trans hc_norm)
     linarith [Real.log_nonpos (hmax_pos n t).le hle1]
   have hh_le_g : ∀ n t, h n t ≤ g n t := fun n t ↦ by
     dsimp only [h, g]
-    have hBpos : 0 < ‖B₀.1 (zPt n t)‖ := norm_pos_iff.mpr (hB₀_nz n t)
-    have hapos : 0 < ‖aH.1 (zPt n t)‖ := norm_pos_iff.mpr (ha_nz (zPt n t))
-    have hineq : ‖B₀.1 (zPt n t)‖ * ‖aH.1 (zPt n t)‖ ^ 2 ≤
-        2 * max ‖dH.1 (zPt n t)‖ ‖cH.1 (zPt n t)‖ := by
-      have h1 : ‖(u : ℂ) * B₀.1 (zPt n t) * (aH.1 (zPt n t)) ^ 2‖ =
-          ‖B₀.1 (zPt n t)‖ * ‖aH.1 (zPt n t)‖ ^ 2 := by
+    have hBpos : 0 < ‖B₀.val (zPt n t)‖ := norm_pos_iff.mpr (hB₀_nz n t)
+    have hapos : 0 < ‖aH.val (zPt n t)‖ := norm_pos_iff.mpr (ha_nz (zPt n t))
+    have hineq : ‖B₀.val (zPt n t)‖ * ‖aH.val (zPt n t)‖ ^ 2 ≤
+        2 * max ‖dH.val (zPt n t)‖ ‖cH.val (zPt n t)‖ := by
+      have h1 : ‖(u : ℂ) * B₀.val (zPt n t) * (aH.val (zPt n t)) ^ 2‖ =
+          ‖B₀.val (zPt n t)‖ * ‖aH.val (zPt n t)‖ ^ 2 := by
         rw [norm_mul, norm_mul, Circle.norm_coe, one_mul, norm_pow]
       rw [← h1, ← hu (zPt n t)]
-      have hbz : ‖bH.1 (zPt n t)‖ ≤ 1 :=
-        (BoundedContinuousFunction.norm_coe_le_norm bH.1 _).trans hb_norm
-      calc ‖dH.1 (zPt n t) - cH.1 (zPt n t) * bH.1 (zPt n t)‖
-          ≤ ‖dH.1 (zPt n t)‖ + ‖cH.1 (zPt n t) * bH.1 (zPt n t)‖ := norm_sub_le _ _
-        _ = ‖dH.1 (zPt n t)‖ + ‖cH.1 (zPt n t)‖ * ‖bH.1 (zPt n t)‖ := by rw [norm_mul]
-        _ ≤ ‖dH.1 (zPt n t)‖ + ‖cH.1 (zPt n t)‖ * 1 := by gcongr
-        _ ≤ 2 * max ‖dH.1 (zPt n t)‖ ‖cH.1 (zPt n t)‖ := by
-            linarith [le_max_left ‖dH.1 (zPt n t)‖ ‖cH.1 (zPt n t)‖,
-              le_max_right ‖dH.1 (zPt n t)‖ ‖cH.1 (zPt n t)‖]
+      have hbz : ‖bH.val (zPt n t)‖ ≤ 1 :=
+        (BoundedContinuousFunction.norm_coe_le_norm bH.val _).trans hb_norm
+      calc ‖dH.val (zPt n t) - cH.val (zPt n t) * bH.val (zPt n t)‖
+          ≤ ‖dH.val (zPt n t)‖ + ‖cH.val (zPt n t) * bH.val (zPt n t)‖ := norm_sub_le _ _
+        _ = ‖dH.val (zPt n t)‖ + ‖cH.val (zPt n t)‖ * ‖bH.val (zPt n t)‖ := by rw [norm_mul]
+        _ ≤ ‖dH.val (zPt n t)‖ + ‖cH.val (zPt n t)‖ * 1 := by gcongr
+        _ ≤ 2 * max ‖dH.val (zPt n t)‖ ‖cH.val (zPt n t)‖ := by
+            linarith [le_max_left ‖dH.val (zPt n t)‖ ‖cH.val (zPt n t)‖,
+              le_max_right ‖dH.val (zPt n t)‖ ‖cH.val (zPt n t)‖]
     have hlog := Real.log_le_log (by positivity) hineq
     rw [Real.log_mul hBpos.ne' (pow_ne_zero 2 hapos.ne'), Real.log_pow,
       Real.log_mul (by norm_num) (hmax_pos n t).ne'] at hlog
     push_cast at hlog
     linarith
   have hh_cont : ∀ n, Continuous (h n) := fun n ↦
-    (((continuous_norm.comp (dH.1.continuous.comp (hzPt_cont n))).max
-      (continuous_norm.comp (cH.1.continuous.comp (hzPt_cont n)))).log
+    (((continuous_norm.comp (dH.val.continuous.comp (hzPt_cont n))).max
+      (continuous_norm.comp (cH.val.continuous.comp (hzPt_cont n)))).log
         fun t ↦ (hmax_pos n t).ne').neg
-  have hlogB_cont : ∀ n, Continuous (fun t ↦ Real.log ‖B₀.1 (zPt n t)‖) := fun n ↦
-    (continuous_norm.comp (B₀.1.continuous.comp (hzPt_cont n))).log fun t ↦
+  have hlogB_cont : ∀ n, Continuous (fun t ↦ Real.log ‖B₀.val (zPt n t)‖) := fun n ↦
+    (continuous_norm.comp (B₀.val.continuous.comp (hzPt_cont n))).log fun t ↦
       norm_ne_zero_iff.mpr (hB₀_nz n t)
-  have hloga_cont : ∀ n, Continuous (fun t ↦ Real.log ‖aH.1 (zPt n t)‖) := fun n ↦
-    (continuous_norm.comp (aH.1.continuous.comp (hzPt_cont n))).log fun t ↦
+  have hloga_cont : ∀ n, Continuous (fun t ↦ Real.log ‖aH.val (zPt n t)‖) := fun n ↦
+    (continuous_norm.comp (aH.val.continuous.comp (hzPt_cont n))).log fun t ↦
       norm_ne_zero_iff.mpr (ha_nz (zPt n t))
   have hg_cont : ∀ n, Continuous (g n) := fun n ↦
     ((hlogB_cont n).neg.sub (continuous_const.mul (hloga_cont n))).add continuous_const
   have hgLim_int : Integrable gLim volume :=
     (ha_outer.2.2.2.1.const_mul (-2)).add (integrable_const (Real.log 2))
-  have haH_avg : ∀ n, Real.circleAverage (fun z ↦ Real.log ‖bcfZeroExtend aH.1 z‖) 0 (r n) =
-      Real.log ‖aH.1 ⟨0, mem_ball_self zero_lt_one⟩‖ := fun n ↦ by
+  have haH_avg : ∀ n, Real.circleAverage (fun z ↦ Real.log ‖bcfZeroExtend aH.val z‖) 0 (r n) =
+      Real.log ‖aH.val ⟨0, mem_ball_self zero_lt_one⟩‖ := fun n ↦ by
     have hcl : closedBall (0 : ℂ) |r n| ⊆ ball (0 : ℂ) 1 := by
       rw [abs_of_pos (hr_mem n).1]; exact closedBall_subset_ball (hr_mem n).2
     have han := (isBoundedHolomorphicOn_bcfZeroExtend aH).1.analyticOnNhd isOpen_ball
@@ -936,29 +939,29 @@ private lemma tendsto_integral_neg_log_max_zero
       rw [bcfZeroExtend_of_mem _ (hcl hz)]; exact ha_nz ⟨z, hcl hz⟩
     rwa [bcfZeroExtend_of_mem _ (mem_ball_self zero_lt_one)] at havg
   have hg_integral : ∀ n, ∫ t : UnitAddCircle, g n t ∂volume =
-      -Real.circleAverage (fun z ↦ Real.log ‖bcfZeroExtend B₀.1 z‖) 0 (r n) -
-        2 * Real.log ‖aH.1 ⟨0, mem_ball_self zero_lt_one⟩‖ + Real.log 2 := fun n ↦ by
-    have hi1 : Integrable (fun t ↦ Real.log ‖B₀.1 (zPt n t)‖) volume :=
+      -Real.circleAverage (fun z ↦ Real.log ‖bcfZeroExtend B₀.val z‖) 0 (r n) -
+        2 * Real.log ‖aH.val ⟨0, mem_ball_self zero_lt_one⟩‖ + Real.log 2 := fun n ↦ by
+    have hi1 : Integrable (fun t ↦ Real.log ‖B₀.val (zPt n t)‖) volume :=
       (hlogB_cont n).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-    have hi2 : Integrable (fun t ↦ Real.log ‖aH.1 (zPt n t)‖) volume :=
+    have hi2 : Integrable (fun t ↦ Real.log ‖aH.val (zPt n t)‖) volume :=
       (hloga_cont n).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-    have hi1n : Integrable (fun t ↦ -Real.log ‖B₀.1 (zPt n t)‖) volume := hi1.neg
-    have hi2m : Integrable (fun t ↦ 2 * Real.log ‖aH.1 (zPt n t)‖) volume := hi2.const_mul 2
-    have hi_sub : Integrable (fun t ↦ -Real.log ‖B₀.1 (zPt n t)‖ -
-        2 * Real.log ‖aH.1 (zPt n t)‖) volume := hi1n.sub hi2m
+    have hi1n : Integrable (fun t ↦ -Real.log ‖B₀.val (zPt n t)‖) volume := hi1.neg
+    have hi2m : Integrable (fun t ↦ 2 * Real.log ‖aH.val (zPt n t)‖) volume := hi2.const_mul 2
+    have hi_sub : Integrable (fun t ↦ -Real.log ‖B₀.val (zPt n t)‖ -
+        2 * Real.log ‖aH.val (zPt n t)‖) volume := hi1n.sub hi2m
     dsimp only [g]
     rw [integral_add hi_sub (integrable_const _), integral_sub hi1n hi2m, integral_neg,
       integral_const_mul, integral_const]
     have havg_eq : ∀ k : HInftyBanachAlg (ball (0 : ℂ) 1),
-        (∫ t : UnitAddCircle, Real.log ‖k.1 (zPt n t)‖ ∂volume) =
-          Real.circleAverage (fun z ↦ Real.log ‖bcfZeroExtend k.1 z‖) 0 (r n) := fun k ↦ by
+        (∫ t : UnitAddCircle, Real.log ‖k.val (zPt n t)‖ ∂volume) =
+          Real.circleAverage (fun z ↦ Real.log ‖bcfZeroExtend k.val z‖) 0 (r n) := fun k ↦ by
       rw [← integral_unitAddCircle_eq_circleAverage]
       exact congrArg (∫ t : UnitAddCircle, · t ∂volume) <| funext fun t ↦
-        congrArg (fun w : ℂ ↦ Real.log ‖w‖) (bcfZeroExtend_of_mem _ (zPt n t).2).symm
+        congrArg (fun w : ℂ ↦ Real.log ‖w‖) (bcfZeroExtend_of_mem _ (zPt n t).property).symm
     rw [havg_eq B₀, havg_eq aH, haH_avg n]
     simp
   have hgLim_integral : ∫ t : UnitAddCircle, gLim t ∂volume =
-      -2 * Real.log ‖aH.1 ⟨0, mem_ball_self zero_lt_one⟩‖ + Real.log 2 := by
+      -2 * Real.log ‖aH.val ⟨0, mem_ball_self zero_lt_one⟩‖ + Real.log 2 := by
     dsimp only [gLim]
     rw [integral_add (ha_outer.2.2.2.1.const_mul (-2)) (integrable_const _),
       integral_const_mul, ← ha_outer.2.2.2.2, integral_const]
@@ -973,7 +976,7 @@ private lemma tendsto_integral_neg_log_max_zero
     rw [hgLim_integral]
     simpa [Function.comp_def, neg_mul] using
       (hB_tend.neg.sub (tendsto_const_nhds (x :=
-        2 * Real.log ‖aH.1 ⟨0, mem_ball_self zero_lt_one⟩‖))).add
+        2 * Real.log ‖aH.val ⟨0, mem_ball_self zero_lt_one⟩‖))).add
         (tendsto_const_nhds (x := Real.log 2))
   have hae_tend : ∀ᵐ t : UnitAddCircle ∂volume,
       Tendsto (fun n : ℕ ↦ g n t - h n t) atTop (𝓝 (gLim t)) := by
@@ -982,16 +985,16 @@ private lemma tendsto_integral_neg_log_max_zero
       hae_d1, ae_norm_radialBoundaryValue_eq_one_of_isInnerElement hB₀_in,
       ha_outer.2.2.1] with t hd_lim hc_lim hB_lim ha_lim hd1 hB1 ha0
     have hnorm_tend : ∀ (k : HInftyBanachAlg (ball (0 : ℂ) 1)) {L : ℂ},
-        HasRadialBoundaryLimitAt k t L → Tendsto (fun n ↦ ‖k.1 (zPt n t)‖) atTop (𝓝 ‖L‖) :=
+        HasRadialBoundaryLimitAt k t L → Tendsto (fun n ↦ ‖k.val (zPt n t)‖) atTop (𝓝 ‖L‖) :=
       fun _ _ hk ↦ (continuous_norm.continuousAt.tendsto.comp (hk.comp hr_lt_tend)).congr fun n ↦
-        congrArg norm (bcfZeroExtend_of_mem _ (zPt n t).2)
-    have hd_n : Tendsto (fun n ↦ ‖dH.1 (zPt n t)‖) atTop (𝓝 1) := by
+        congrArg norm (bcfZeroExtend_of_mem _ (zPt n t).property)
+    have hd_n : Tendsto (fun n ↦ ‖dH.val (zPt n t)‖) atTop (𝓝 1) := by
       simpa only [hd1] using hnorm_tend dH hd_lim
     have hc_n := hnorm_tend cH hc_lim
-    have hB_n : Tendsto (fun n ↦ ‖B₀.1 (zPt n t)‖) atTop (𝓝 1) := by
+    have hB_n : Tendsto (fun n ↦ ‖B₀.val (zPt n t)‖) atTop (𝓝 1) := by
       simpa only [hB1] using hnorm_tend B₀ hB_lim
     have ha_n := hnorm_tend aH ha_lim
-    have hmax_n : Tendsto (fun n ↦ max ‖dH.1 (zPt n t)‖ ‖cH.1 (zPt n t)‖) atTop (𝓝 1) := by
+    have hmax_n : Tendsto (fun n ↦ max ‖dH.val (zPt n t)‖ ‖cH.val (zPt n t)‖) atTop (𝓝 1) := by
       have hc_le : ‖radialBoundaryValue cH t‖ ≤ 1 :=
         (norm_radialBoundaryValue_le_norm cH t).trans hc_norm
       simpa [max_eq_left hc_le] using hd_n.max hc_n
@@ -1012,8 +1015,8 @@ private lemma tendsto_integral_neg_log_max_zero
     linarith [Real.log_nonpos (norm_nonneg _) ha1, Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 2)]
   have hL_pos : 0 < ∫ t : UnitAddCircle, gLim t ∂volume := by
     rw [hgLim_integral]
-    have ha0_le : ‖aH.1 ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ 1 :=
-      (BoundedContinuousFunction.norm_coe_le_norm aH.1 _).trans ha_norm
+    have ha0_le : ‖aH.val ⟨0, mem_ball_self zero_lt_one⟩‖ ≤ 1 :=
+      (BoundedContinuousFunction.norm_coe_le_norm aH.val _).trans ha_norm
     linarith [Real.log_nonpos (norm_nonneg _) ha0_le, Real.log_pos (by norm_num : (1 : ℝ) < 2)]
   exact fatou_tendsto_zero_of_dominating hh_nn hh_le_g hh_cont hg_cont hgLim_int hgLim_nn
     hL_pos hg_int_tend hae_tend
@@ -1022,41 +1025,41 @@ private lemma lintegral_neg_circleAverage_eq_of_mobius
     {bH cH dH : HInftyBanachAlg (ball (0 : ℂ) 1)}
     {I : Circle → HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hc_norm : ‖cH‖ ≤ 1) (hd_norm : ‖dH‖ ≤ 1)
-    (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.1 z‖ < 1)
+    (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.val z‖ < 1)
     (hI_eq : ∀ (lam : Circle) (z : ball (0 : ℂ) 1),
-      (I lam).1 z = (dH.1 z * (lam : ℂ) + cH.1 z) / (bH.1 z * (lam : ℂ) + 1))
+      (I lam).val z = (dH.val z * (lam : ℂ) + cH.val z) / (bH.val z * (lam : ℂ) + 1))
     (hI_inner : ∀ lam : Circle, IsInnerElement (I lam))
     {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
     (hmax_pos : ∀ t : UnitAddCircle,
-      0 < max ‖dH.1 (diskCirclePt hr0 hr1 t)‖ ‖cH.1 (diskCirclePt hr0 hr1 t)‖) :
+      0 < max ‖dH.val (diskCirclePt hr0 hr1 t)‖ ‖cH.val (diskCirclePt hr0 hr1 t)‖) :
     Measurable (fun s : UnitAddCircle ↦ ENNReal.ofReal (-Real.circleAverage
-      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1 z‖) 0 r)) ∧
+      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val z‖) 0 r)) ∧
     ∫⁻ s : UnitAddCircle, ENNReal.ofReal (-Real.circleAverage
-      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1 z‖) 0 r) ∂volume =
+      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val z‖) 0 r) ∂volume =
       ENNReal.ofReal (∫ t : UnitAddCircle,
-        -Real.log (max ‖dH.1 (diskCirclePt hr0 hr1 t)‖
-          ‖cH.1 (diskCirclePt hr0 hr1 t)‖) ∂volume) := by
+        -Real.log (max ‖dH.val (diskCirclePt hr0 hr1 t)‖
+          ‖cH.val (diskCirclePt hr0 hr1 t)‖) ∂volume) := by
   let zPt : UnitAddCircle → ball (0 : ℂ) 1 := diskCirclePt hr0 hr1
   have hzPt_cont : Continuous zPt := continuous_diskCirclePt hr0 hr1
   let F : UnitAddCircle → UnitAddCircle → ℝ≥0∞ := fun s t ↦
-    ENNReal.ofReal (-Real.log ‖(I (AddCircle.toCircle s)).1 (zPt t)‖)
+    ENNReal.ofReal (-Real.log ‖(I (AddCircle.toCircle s)).val (zPt t)‖)
   have hF_meas : Measurable (uncurry F) := by
     have hc_lam : Continuous (fun p : UnitAddCircle × UnitAddCircle ↦
         (AddCircle.toCircle p.1 : ℂ)) :=
-      continuous_subtype_val.comp (AddCircle.continuous_toCircle.comp continuous_fst)
+      continuous_subtypeVal.comp (AddCircle.continuous_toCircle.comp continuous_fst)
     have hcont_num : Continuous (fun p : UnitAddCircle × UnitAddCircle ↦
-        dH.1 (zPt p.2) * (AddCircle.toCircle p.1 : ℂ) + cH.1 (zPt p.2)) :=
-      ((dH.1.continuous.comp (hzPt_cont.comp continuous_snd)).mul hc_lam).add
-        (cH.1.continuous.comp (hzPt_cont.comp continuous_snd))
+        dH.val (zPt p.2) * (AddCircle.toCircle p.1 : ℂ) + cH.val (zPt p.2)) :=
+      ((dH.val.continuous.comp (hzPt_cont.comp continuous_snd)).mul hc_lam).add
+        (cH.val.continuous.comp (hzPt_cont.comp continuous_snd))
     have hcont_den : Continuous (fun p : UnitAddCircle × UnitAddCircle ↦
-        bH.1 (zPt p.2) * (AddCircle.toCircle p.1 : ℂ) + 1) :=
-      ((bH.1.continuous.comp (hzPt_cont.comp continuous_snd)).mul hc_lam).add continuous_const
+        bH.val (zPt p.2) * (AddCircle.toCircle p.1 : ℂ) + 1) :=
+      ((bH.val.continuous.comp (hzPt_cont.comp continuous_snd)).mul hc_lam).add continuous_const
     have hcont_I : Continuous (fun p : UnitAddCircle × UnitAddCircle ↦
-        (I (AddCircle.toCircle p.1)).1 (zPt p.2)) := by
+        (I (AddCircle.toCircle p.1)).val (zPt p.2)) := by
       have heq : (fun p : UnitAddCircle × UnitAddCircle ↦
-          (I (AddCircle.toCircle p.1)).1 (zPt p.2)) =
-          fun p ↦ (dH.1 (zPt p.2) * (AddCircle.toCircle p.1 : ℂ) + cH.1 (zPt p.2)) /
-            (bH.1 (zPt p.2) * (AddCircle.toCircle p.1 : ℂ) + 1) :=
+          (I (AddCircle.toCircle p.1)).val (zPt p.2)) =
+          fun p ↦ (dH.val (zPt p.2) * (AddCircle.toCircle p.1 : ℂ) + cH.val (zPt p.2)) /
+            (bH.val (zPt p.2) * (AddCircle.toCircle p.1 : ℂ) + 1) :=
         funext fun p ↦ hI_eq (AddCircle.toCircle p.1) (zPt p.2)
       rw [heq]
       exact hcont_num.div hcont_den fun p ↦
@@ -1065,47 +1068,47 @@ private lemma lintegral_neg_circleAverage_eq_of_mobius
       (Real.measurable_log.comp (continuous_norm.comp hcont_I).measurable).neg
   let ψ : UnitAddCircle → ℝ≥0∞ := fun s ↦
     ENNReal.ofReal (-Real.circleAverage
-      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1 z‖) 0 r)
+      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val z‖) 0 r)
   have hψ_eq : ∀ s, ψ s = ∫⁻ t : UnitAddCircle, F s t ∂volume := fun s ↦ by
     dsimp only [ψ, F]
     have hφ_in := hI_inner (AddCircle.toCircle s)
     have hint : Integrable (fun t : UnitAddCircle ↦
-        -Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1
+        -Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val
           ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖) volume :=
       (integrable_log_norm_comp_toCircle (I (AddCircle.toCircle s)) hr0 hr1).neg
     have hnn : 0 ≤ᵐ[volume] fun t : UnitAddCircle ↦
-        -Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1
+        -Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val
           ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ :=
       Eventually.of_forall fun t ↦ by
-        change 0 ≤ -Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1
+        change 0 ≤ -Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val
           ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖
-        have hle : ‖bcfZeroExtend (I (AddCircle.toCircle s)).1
+        have hle : ‖bcfZeroExtend (I (AddCircle.toCircle s)).val
             ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ≤ 1 :=
           (norm_bcfZeroExtend_le_norm _ _).trans hφ_in.norm_le_one
         linarith [Real.log_nonpos (norm_nonneg _) hle]
     have havg : -Real.circleAverage
-        (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1 z‖) 0 r =
-        ∫ t : UnitAddCircle, -Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1
+        (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val z‖) 0 r =
+        ∫ t : UnitAddCircle, -Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val
           ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ∂volume := by
       rw [integral_neg, integral_unitAddCircle_eq_circleAverage
-        (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1 z‖) r]
+        (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val z‖) r]
     rw [havg, ofReal_integral_eq_lintegral_ofReal hint hnn]
     congr 1; funext t
     exact congrArg (fun w : ℂ ↦ ENNReal.ofReal (-Real.log ‖w‖))
-      (bcfZeroExtend_of_mem _ (zPt t).2)
+      (bcfZeroExtend_of_mem _ (zPt t).property)
   refine ⟨?_, ?_⟩
   · have heq : ψ = fun s ↦ ∫⁻ t : UnitAddCircle, uncurry F (s, t) ∂volume := funext hψ_eq
     rw [show (fun s : UnitAddCircle ↦ ENNReal.ofReal (-Real.circleAverage
-      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1 z‖) 0 r)) = ψ from rfl, heq]
+      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val z‖) 0 r)) = ψ from rfl, heq]
     exact hF_meas.lintegral_prod_right'
   · simp_rw [show ∀ s, ENNReal.ofReal (-Real.circleAverage
-      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1 z‖) 0 r) =
+      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val z‖) 0 r) =
       ∫⁻ t : UnitAddCircle, F s t ∂volume from hψ_eq]
     rw [lintegral_lintegral_swap hF_meas.aemeasurable]
     have hinner : ∀ t : UnitAddCircle,
         ∫⁻ s : UnitAddCircle, F s t ∂volume =
-          ENNReal.ofReal (-Real.log (max ‖dH.1 (zPt t)‖ ‖cH.1 (zPt t)‖)) := fun t ↦ by
-      have hdc : dH.1 (zPt t) ≠ 0 ∨ cH.1 (zPt t) ≠ 0 := by
+          ENNReal.ofReal (-Real.log (max ‖dH.val (zPt t)‖ ‖cH.val (zPt t)‖)) := fun t ↦ by
+      have hdc : dH.val (zPt t) ≠ 0 ∨ cH.val (zPt t) ≠ 0 := by
         by_contra h0
         push Not at h0
         have hp := hmax_pos t
@@ -1113,17 +1116,17 @@ private lemma lintegral_neg_circleAverage_eq_of_mobius
         exact lt_irrefl 0 hp
       obtain ⟨hint0, heq⟩ := integral_log_norm_mobius_toCircle (hb_lt (zPt t)) hdc
       have hint : Integrable (fun s : UnitAddCircle ↦
-          -Real.log ‖(dH.1 (zPt t) * (AddCircle.toCircle s : ℂ) + cH.1 (zPt t)) /
-            (bH.1 (zPt t) * (AddCircle.toCircle s : ℂ) + 1)‖) volume := hint0.neg
+          -Real.log ‖(dH.val (zPt t) * (AddCircle.toCircle s : ℂ) + cH.val (zPt t)) /
+            (bH.val (zPt t) * (AddCircle.toCircle s : ℂ) + 1)‖) volume := hint0.neg
       have hnn : 0 ≤ᵐ[volume] fun s : UnitAddCircle ↦
-          -Real.log ‖(dH.1 (zPt t) * (AddCircle.toCircle s : ℂ) + cH.1 (zPt t)) /
-            (bH.1 (zPt t) * (AddCircle.toCircle s : ℂ) + 1)‖ :=
+          -Real.log ‖(dH.val (zPt t) * (AddCircle.toCircle s : ℂ) + cH.val (zPt t)) /
+            (bH.val (zPt t) * (AddCircle.toCircle s : ℂ) + 1)‖ :=
         Eventually.of_forall fun s ↦ by
-          change 0 ≤ -Real.log ‖(dH.1 (zPt t) * (AddCircle.toCircle s : ℂ) + cH.1 (zPt t)) /
-            (bH.1 (zPt t) * (AddCircle.toCircle s : ℂ) + 1)‖
+          change 0 ≤ -Real.log ‖(dH.val (zPt t) * (AddCircle.toCircle s : ℂ) + cH.val (zPt t)) /
+            (bH.val (zPt t) * (AddCircle.toCircle s : ℂ) + 1)‖
           have hval := (hI_eq (AddCircle.toCircle s) (zPt t)).symm
           rw [hval]
-          have hle : ‖(I (AddCircle.toCircle s)).1 (zPt t)‖ ≤ 1 :=
+          have hle : ‖(I (AddCircle.toCircle s)).val (zPt t)‖ ≤ 1 :=
             (BoundedContinuousFunction.norm_coe_le_norm _ _).trans
               (hI_inner (AddCircle.toCircle s)).norm_le_one
           linarith [Real.log_nonpos (norm_nonneg _) hle]
@@ -1133,17 +1136,17 @@ private lemma lintegral_neg_circleAverage_eq_of_mobius
         (hI_eq (AddCircle.toCircle s) (zPt t))
     simp_rw [hinner]
     have hcont : Continuous (fun t : UnitAddCircle ↦
-        -Real.log (max ‖dH.1 (zPt t)‖ ‖cH.1 (zPt t)‖)) :=
-      (((continuous_norm.comp (dH.1.continuous.comp hzPt_cont)).max
-        (continuous_norm.comp (cH.1.continuous.comp hzPt_cont))).log
+        -Real.log (max ‖dH.val (zPt t)‖ ‖cH.val (zPt t)‖)) :=
+      (((continuous_norm.comp (dH.val.continuous.comp hzPt_cont)).max
+        (continuous_norm.comp (cH.val.continuous.comp hzPt_cont))).log
           fun t ↦ (hmax_pos t).ne').neg
     have hnn : 0 ≤ᵐ[volume] fun t : UnitAddCircle ↦
-        -Real.log (max ‖dH.1 (zPt t)‖ ‖cH.1 (zPt t)‖) :=
+        -Real.log (max ‖dH.val (zPt t)‖ ‖cH.val (zPt t)‖) :=
       Eventually.of_forall fun t ↦ by
-        change 0 ≤ -Real.log (max ‖dH.1 (zPt t)‖ ‖cH.1 (zPt t)‖)
-        have hle1 : max ‖dH.1 (zPt t)‖ ‖cH.1 (zPt t)‖ ≤ 1 := max_le
-          ((BoundedContinuousFunction.norm_coe_le_norm dH.1 _).trans hd_norm)
-          ((BoundedContinuousFunction.norm_coe_le_norm cH.1 _).trans hc_norm)
+        change 0 ≤ -Real.log (max ‖dH.val (zPt t)‖ ‖cH.val (zPt t)‖)
+        have hle1 : max ‖dH.val (zPt t)‖ ‖cH.val (zPt t)‖ ≤ 1 := max_le
+          ((BoundedContinuousFunction.norm_coe_le_norm dH.val _).trans hd_norm)
+          ((BoundedContinuousFunction.norm_coe_le_norm cH.val _).trans hc_norm)
         linarith [Real.log_nonpos (hmax_pos t).le hle1]
     exact (ofReal_integral_eq_lintegral_ofReal
       (hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)) hnn).symm
@@ -1160,18 +1163,18 @@ theorem exists_blaschke_of_schurNevanlinna_family
     {aH bH cH dH : HInftyBanachAlg (ball (0 : ℂ) 1)}
     {I : Circle → HInftyBanachAlg (ball (0 : ℂ) 1)}
     (ha_norm : ‖aH‖ ≤ 1) (hb_norm : ‖bH‖ ≤ 1) (hc_norm : ‖cH‖ ≤ 1) (hd_norm : ‖dH‖ ≤ 1)
-    (ha_nz : ∀ z : ball (0 : ℂ) 1, aH.1 z ≠ 0)
-    (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.1 z‖ < 1)
+    (ha_nz : ∀ z : ball (0 : ℂ) 1, aH.val z ≠ 0)
+    (hb_lt : ∀ z : ball (0 : ℂ) 1, ‖bH.val z‖ < 1)
     (hdet : ∃ u : Circle, ∀ z : ball (0 : ℂ) 1,
-      dH.1 z - cH.1 z * bH.1 z = (u : ℂ) * (blaschkeSeqHInfty 1 ha).1 z * (aH.1 z) ^ 2)
+      dH.val z - cH.val z * bH.val z = (u : ℂ) * (blaschkeSeqHInfty 1 ha).val z * (aH.val z) ^ 2)
     (hI_eq : ∀ (lam : Circle) (z : ball (0 : ℂ) 1),
-      (I lam).1 z = (dH.1 z * (lam : ℂ) + cH.1 z) / (bH.1 z * (lam : ℂ) + 1))
+      (I lam).val z = (dH.val z * (lam : ℂ) + cH.val z) / (bH.val z * (lam : ℂ) + 1))
     (hI_inner : ∀ lam : Circle, IsInnerElement (I lam))
     (hK_surj : ∀ f : HInftyBanachAlg (ball (0 : ℂ) 1), ‖f‖ ≤ 1 →
       (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), f - G = blaschkeSeqHInfty 1 ha * h) →
       ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
         ∀ z : ball (0 : ℂ) 1,
-          f.1 z * (bH.1 z * ω.1 z + 1) = dH.1 z * ω.1 z + cH.1 z)
+          f.val z * (bH.val z * ω.val z + 1) = dH.val z * ω.val z + cH.val z)
     (hc_mem : ∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), cH - G = blaschkeSeqHInfty 1 ha * h) :
     ∃ lam : Circle, IsBlaschkeElement (I lam) := by
   have hae_bdry := ae_boundary_identities ha hc_norm ha_nz hb_lt hdet hI_eq hI_inner
@@ -1199,7 +1202,7 @@ theorem exists_blaschke_of_schurNevanlinna_family
       (blaschkeSeq_ne_zero_diskCirclePt ha (hr_mem n).1 (hr_mem n).2 (hr_avoid n) t)
   let ψ : ℕ → UnitAddCircle → ℝ≥0∞ := fun n s ↦
     ENNReal.ofReal (-Real.circleAverage
-      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).1 z‖) 0 (r n))
+      (fun z ↦ Real.log ‖bcfZeroExtend (I (AddCircle.toCircle s)).val z‖) 0 (r n))
   have hψ_meas : ∀ n : ℕ, Measurable (ψ n) := fun n ↦ (htonelli n).1
   have hliminf_zero : ∫⁻ s : UnitAddCircle, Filter.liminf (fun n ↦ ψ n s) atTop ∂volume = 0 := by
     refine le_antisymm ?_ bot_le
@@ -1207,8 +1210,8 @@ theorem exists_blaschke_of_schurNevanlinna_family
         ≤ Filter.liminf (fun n ↦ ∫⁻ s : UnitAddCircle, ψ n s ∂volume) atTop :=
           lintegral_liminf_le hψ_meas
       _ = Filter.liminf (fun n ↦ ENNReal.ofReal (∫ t : UnitAddCircle,
-            -Real.log (max ‖dH.1 (diskCirclePt (hr_mem n).1 (hr_mem n).2 t)‖
-              ‖cH.1 (diskCirclePt (hr_mem n).1 (hr_mem n).2 t)‖) ∂volume)) atTop := by
+            -Real.log (max ‖dH.val (diskCirclePt (hr_mem n).1 (hr_mem n).2 t)‖
+              ‖cH.val (diskCirclePt (hr_mem n).1 (hr_mem n).2 t)‖) ∂volume)) atTop := by
           simp_rw [show ∀ n, ∫⁻ s : UnitAddCircle, ψ n s ∂volume = _ from fun n ↦ (htonelli n).2]
       _ = 0 := by
           have ht := ENNReal.continuous_ofReal.continuousAt.tendsto.comp hh_tend

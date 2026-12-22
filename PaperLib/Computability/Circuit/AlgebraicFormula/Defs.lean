@@ -1,6 +1,6 @@
 module
 
-public import CslibFrontier.Foundations.LinearAlgebra.FreeAlgebra
+public import PaperLib.Algebra.FreeAlgebra.MinDegree
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 /-!
@@ -81,7 +81,7 @@ theorem sizeOf_snd_lt_list {F ι : Type*} {cs : List (F × AlgFormula F ι)}
   omega
 
 private lemma attach_map_val {α β : Type*} (l : List α) (g : α → β) :
-    (l.attach.map fun x ↦ g x.1) = l.map g := by
+    (l.attach.map fun x ↦ g x.val) = l.map g := by
   rw [List.map_attach_eq_pmap, List.pmap_eq_map]
 
 section SyntaxAndMeasures
@@ -145,8 +145,8 @@ termination_by f => sizeOf f
 def size : AlgFormula F ι → ℕ
   | .constOne | .var _ => 1
   | .sum cs | .prod cs => (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.2.size).sum
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.2.size).sum
 termination_by f => sizeOf f
 
 private theorem size_eq_match (f : AlgFormula F ι) :
@@ -178,8 +178,8 @@ private theorem size_eq_match (f : AlgFormula F ι) :
 def depth : AlgFormula F ι → ℕ
   | .constOne | .var _ => 0
   | .sum cs | .prod cs => 1 + (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.2.depth).foldr max 0
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.2.depth).foldr max 0
 termination_by f => sizeOf f
 
 private theorem depth_eq_match (f : AlgFormula F ι) :
@@ -211,11 +211,11 @@ private theorem depth_eq_match (f : AlgFormula F ι) :
 def prodDepth : AlgFormula F ι → ℕ
   | .constOne | .var _ => 0
   | .sum cs => (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.2.prodDepth).foldr max 0
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.2.prodDepth).foldr max 0
   | .prod cs => 1 + (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.2.prodDepth).foldr max 0
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.2.prodDepth).foldr max 0
 termination_by f => sizeOf f
 
 private theorem prodDepth_eq_match (f : AlgFormula F ι) :
@@ -251,11 +251,11 @@ private theorem prodDepth_eq_match (f : AlgFormula F ι) :
 def sumDepth : AlgFormula F ι → ℕ
   | .constOne | .var _ => 0
   | .sum cs => 1 + (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.2.sumDepth).foldr max 0
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.2.sumDepth).foldr max 0
   | .prod cs => (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.2.sumDepth).foldr max 0
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.2.sumDepth).foldr max 0
 termination_by f => sizeOf f
 
 private theorem sumDepth_eq_match (f : AlgFormula F ι) :
@@ -293,11 +293,11 @@ def syntacticDegree : AlgFormula F ι → ℕ
   | .constOne => 0
   | .var _ => 1
   | .sum cs => (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.2.syntacticDegree).foldr max 0
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.2.syntacticDegree).foldr max 0
   | .prod cs => (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.2.syntacticDegree).sum
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.2.syntacticDegree).sum
 termination_by f => sizeOf f
 
 private theorem syntacticDegree_eq_match (f : AlgFormula F ι) :
@@ -334,8 +334,8 @@ private theorem syntacticDegree_eq_match (f : AlgFormula F ι) :
 def gateCount : AlgFormula F ι → ℕ
   | .constOne | .var _ => 0
   | .sum cs | .prod cs => 1 + (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.2.gateCount).sum
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.2.gateCount).sum
 termination_by f => sizeOf f
 
 private theorem gateCount_eq_match (f : AlgFormula F ι) :
@@ -368,8 +368,8 @@ def varList : AlgFormula F ι → List ι
   | .constOne => []
   | .var x => [x]
   | .sum cs | .prod cs => (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.2.varList).flatten
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.2.varList).flatten
 termination_by f => sizeOf f
 
 private theorem varList_eq_match (f : AlgFormula F ι) :
@@ -403,11 +403,11 @@ def mapVars (φ : ι → κ) : AlgFormula F ι → AlgFormula F κ
   | .constOne => .constOne
   | .var x => .var (φ x)
   | .sum cs => .sum (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      (cg.1.1, cg.1.2.mapVars φ))
+      have := sizeOf_snd_lt_list cg.property
+      (cg.val.1, cg.val.2.mapVars φ))
   | .prod cs => .prod (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      (cg.1.1, cg.1.2.mapVars φ))
+      have := sizeOf_snd_lt_list cg.property
+      (cg.val.1, cg.val.2.mapVars φ))
 termination_by f => sizeOf f
 
 private theorem mapVars_eq_match (φ : ι → κ) (f : AlgFormula F ι) :
@@ -534,11 +534,11 @@ def ForallGates (P : AlgFormula F ι → Prop) : AlgFormula F ι → Prop
   | .constOne => P .constOne
   | .var x => P (.var x)
   | .sum cs => P (.sum cs) ∧ ∀ cg : {x // x ∈ cs},
-      have := sizeOf_snd_lt_list cg.2
-      ForallGates P cg.1.2
+      have := sizeOf_snd_lt_list cg.property
+      ForallGates P cg.val.2
   | .prod cs => P (.prod cs) ∧ ∀ cg : {x // x ∈ cs},
-      have := sizeOf_snd_lt_list cg.2
-      ForallGates P cg.1.2
+      have := sizeOf_snd_lt_list cg.property
+      ForallGates P cg.val.2
 termination_by f => sizeOf f
 
 @[simp] theorem forallGates_constOne (P : AlgFormula F ι → Prop) :
@@ -637,12 +637,12 @@ def IsNonConstSubformula [Zero F] : AlgFormula F ι → Prop
   | .sum cs =>
     cs ≠ [] ∧ (∃ cg ∈ cs, cg.2 ≠ .constOne) ∧
       ∀ cg : {x // x ∈ cs},
-        have := sizeOf_snd_lt_list cg.2
-        cg.1.1 ≠ 0 ∧ IsNonConstSubformula cg.1.2
+        have := sizeOf_snd_lt_list cg.property
+        cg.val.1 ≠ 0 ∧ IsNonConstSubformula cg.val.2
   | .prod cs =>
     cs ≠ [] ∧ ∀ cg : {x // x ∈ cs},
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.1 ≠ 0 ∧ cg.1.2 ≠ .constOne ∧ IsNonConstSubformula cg.1.2
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.1 ≠ 0 ∧ cg.val.2 ≠ .constOne ∧ IsNonConstSubformula cg.val.2
 termination_by f => sizeOf f
 
 @[simp] theorem isNonConstSubformula_constOne [Zero F] :
@@ -994,11 +994,11 @@ def evalIn (A : Type*) [Semiring A] [SMul F A] (v : ι → A) : AlgFormula F ι 
   | .constOne => 1
   | .var x => v x
   | .sum cs => (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.1 • evalIn A v cg.1.2).sum
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.1 • evalIn A v cg.val.2).sum
   | .prod cs => (cs.attach.map fun cg ↦
-      have := sizeOf_snd_lt_list cg.2
-      cg.1.1 • evalIn A v cg.1.2).prod
+      have := sizeOf_snd_lt_list cg.property
+      cg.val.1 • evalIn A v cg.val.2).prod
 termination_by f => sizeOf f
 
 private theorem evalIn_eq_match (A : Type*) [Semiring A] [SMul F A] (v : ι → A)

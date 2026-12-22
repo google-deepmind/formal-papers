@@ -156,8 +156,9 @@ theorem IsPseudoQuasiMetric.exists_quasiCover_of_forall_not_separated
   by_cases hlt : F.card < m
   · exact ⟨F, hFS, hlt, hcov hlt⟩
   · let emb : Fin m ↪ F := (Fin.castLEEmb (le_of_not_gt hlt)).trans F.equivFin.symm.toEmbedding
-    exact (hno ⟨fun i ↦ (emb i).1, fun i ↦ hFS (emb i).2, fun i j hij ↦
-      hsep _ (emb i).2 _ (emb j).2 fun heq ↦ hij (emb.injective (Subtype.ext heq))⟩).elim
+    exact (hno ⟨fun i ↦ (emb i).val, fun i ↦ hFS (emb i).property, fun i j hij ↦
+      hsep _ (emb i).property _ (emb j).property fun heq ↦ hij (emb.injective
+          (Subtype.ext heq))⟩).elim
 
 end SeparatedFamilies
 
@@ -193,7 +194,8 @@ structure SatisfiesTwoSidedGrowthCondition (d : X → X → ℝ) (T : Set X) (r 
         ∀ H : Fin (admissibleCard (h + 1)) → Set X, (∀ i, (H i).Nonempty) →
           IsTwoSidedSeparatedSetFamily d T a r H →
           ∃ i, F (h + 1) (H i) + c_star * a * (2 : ℝ) ^ ((h : ℝ) / 2) ≤ F h (⋃ j, H j) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩, fun ⟨a, b, c, e, f, g⟩ ↦ ⟨a, b, c, e, f, g⟩⟩
+  ⟨fun h ↦ ⟨h.four_le, h.pos_const, h.nonneg, h.mono, h.anti_level, h.growth⟩, fun ⟨a, b, c, e, f,
+      g⟩ ↦ ⟨a, b, c, e, f, g⟩⟩
 
 /-- One-sided multiscale growth condition on `T` with `r ≥ 4` and `c_star > 0`. -/
 structure SatisfiesGrowthCondition (d : X → X → ℝ) (T : Set X) (r c_star : ℝ)
@@ -221,7 +223,8 @@ structure SatisfiesGrowthCondition (d : X → X → ℝ) (T : Set X) (r c_star :
         ∀ H : Fin (admissibleCard (h + 1)) → Set X, (∀ i, (H i).Nonempty) →
           IsSeparatedSetFamily d T a r H →
           ∃ i, F (h + 1) (H i) + c_star * a * (2 : ℝ) ^ ((h : ℝ) / 2) ≤ F h (⋃ j, H j) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩, fun ⟨a, b, c, e, f, g⟩ ↦ ⟨a, b, c, e, f, g⟩⟩
+  ⟨fun h ↦ ⟨h.four_le, h.pos_const, h.nonneg, h.mono, h.anti_level, h.growth⟩, fun ⟨a, b, c, e, f,
+      g⟩ ↦ ⟨a, b, c, e, f, g⟩⟩
 
 /-- Finite-horizon two-sided multiscale growth condition up to level `h₀`. -/
 structure SatisfiesTruncatedTwoSidedGrowthCondition (d : X → X → ℝ) (T : Set X) (r c_star : ℝ)
@@ -249,7 +252,8 @@ structure SatisfiesTruncatedTwoSidedGrowthCondition (d : X → X → ℝ) (T : S
         ∀ H : Fin (admissibleCard (h + 1)) → Set X, (∀ i, (H i).Nonempty) →
           IsTwoSidedSeparatedSetFamily d T a r H →
           ∃ i, F (h + 1) (H i) + c_star * a * (2 : ℝ) ^ ((h : ℝ) / 2) ≤ F h (⋃ j, H j) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩, fun ⟨a, b, c, e, f, g⟩ ↦ ⟨a, b, c, e, f, g⟩⟩
+  ⟨fun h ↦ ⟨h.four_le, h.pos_const, h.nonneg, h.mono, h.anti_level, h.growth⟩, fun ⟨a, b, c, e, f,
+      g⟩ ↦ ⟨a, b, c, e, f, g⟩⟩
 
 /-- Finite-horizon one-sided growth condition up to level `h₀`. -/
 structure SatisfiesTruncatedGrowthCondition (d : X → X → ℝ) (T : Set X) (r c_star : ℝ)
@@ -277,7 +281,8 @@ structure SatisfiesTruncatedGrowthCondition (d : X → X → ℝ) (T : Set X) (r
         ∀ H : Fin (admissibleCard (h + 1)) → Set X, (∀ i, (H i).Nonempty) →
           IsSeparatedSetFamily d T a r H →
           ∃ i, F (h + 1) (H i) + c_star * a * (2 : ℝ) ^ ((h : ℝ) / 2) ≤ F h (⋃ j, H j) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩, fun ⟨a, b, c, e, f, g⟩ ↦ ⟨a, b, c, e, f, g⟩⟩
+  ⟨fun h ↦ ⟨h.four_le, h.pos_const, h.nonneg, h.mono, h.anti_level, h.growth⟩, fun ⟨a, b, c, e, f,
+      g⟩ ↦ ⟨a, b, c, e, f, g⟩⟩
 
 /-- Antitonicity across arbitrary levels `h₁ ≤ h₂` for a two-sided growth functional. -/
 theorem SatisfiesTwoSidedGrowthCondition.anti_level_of_le {T : Set X} {r c_star : ℝ}
@@ -1390,7 +1395,7 @@ theorem growthHorizon_one : growthHorizon 1 = 0 := by
   have hmem : growthHorizon 1 ∈ {h : ℕ | (2 : ℝ) * (2 : ℝ) ^ h ≤ (1 : ℝ) * ((h : ℝ) - 1)} := by
     by_cases hempty : ({h : ℕ | (2 : ℝ) * (2 : ℝ) ^ h ≤ (1 : ℝ) * ((h : ℝ) - 1)}).Nonempty
     · exact Nat.sSup_mem hempty (bddAbove_growthHorizon_set 1)
-    · rw [growthHorizon_def, Set.not_nonempty_iff_eq_empty.mp hempty, csSup_empty] at hpos
+    · rw [growthHorizon_def, Set.not_nonempty_iff_eq_empty.mp hempty, sSup_empty] at hpos
       exact (lt_irrefl 0 hpos).elim
   simp only [mem_ofPred_eq, one_mul] at hmem
   linarith [show (growthHorizon 1 : ℝ) < (2 : ℝ) ^ growthHorizon 1 by

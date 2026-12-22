@@ -40,6 +40,12 @@ and adaptive advanced composition on arbitrary countably generated measurable sp
 - `InformationTheory.approxIndistinguishable_pure_decomposition`,
   `InformationTheory.kernel_approxIndistinguishable_pure_decomposition`:
   measure and kernel approximate-to-pure mixture decompositions.
+
+## References
+
+* Rustem Islamov, Samuel Horvath, Aurelien Lucchi, Peter Richtarik, Eduard Gorbunov, *Double
+  Momentum and Error Feedback for Clipping with Fast Rates and Differential Privacy*,
+  arXiv:2502.11682 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

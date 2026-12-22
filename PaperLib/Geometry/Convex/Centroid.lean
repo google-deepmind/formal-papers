@@ -68,6 +68,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `doi:10.1007/978-3-540-71133-9`, ISBN 978-3-540-71132-2.
 * M. Berger, *Geometry I*, Universitext, Springer-Verlag, Berlin, 1987,
   `doi:10.1007/978-3-540-93815-6`, ISBN 978-3-540-11658-5.
+* Marek Lassak, *Position of the centroid of a planar convex body*, arXiv:2202.01815 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

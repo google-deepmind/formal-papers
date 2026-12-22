@@ -53,6 +53,11 @@ local nearest points without compactness:
 - J. M. Borwein and D. Preiss, *A smooth variational principle with applications to
   subdifferentiability and to differentiability of convex functions*, Trans. Amer. Math. Soc.
   303(2) (1987), 517–527.
+
+## References
+
+* Heinz H. Bauschke, Manish Krishan Lal, Xianfu Wang, *Projecting onto rectangular hyperbolic
+  paraboloids in Hilbert space*, arXiv:2206.04878 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -507,7 +512,7 @@ theorem not_finiteDimensional_lp_two_nat :
     ext m
     have hcoord : (Finsupp.linearCombination ℝ e l) m = 0 := by rw [hl]; rfl
     rw [Finsupp.linearCombination_apply, Finsupp.sum] at hcoord
-    simp only [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       e, lp.single_apply] at hcoord
     by_cases hm : m ∈ l.support
     · rw [Finset.sum_eq_single m (fun n _ hnm ↦ by simp [Pi.single_eq_of_ne hnm.symm])

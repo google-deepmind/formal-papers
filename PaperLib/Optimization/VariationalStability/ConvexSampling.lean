@@ -41,6 +41,12 @@ together with their finite-sample relaxations over sample tuples `T : ι → I` 
   `VariationalAnalysis.tikhonov_tendsto_of_strictConvexOn`,
   `VariationalAnalysis.tikhonov_tendsto_of_relaxed_superset`.
 - Concrete positive and negative witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Vaibhav Upadhyay, Siddhartha Ganguly, Debasish Chatterjee, *Exact Solutions to a Class of
+  Constrained Optimal Control Problems via Lossless Convexification for Digital Control*,
+  arXiv:2607.12109 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -121,7 +127,7 @@ private lemma isCompact_iInter_preimage {W E κ : Type*} [TopologicalSpace W] [T
     simp only [mem_image, mem_iInter, mem_preimage, Subtype.exists, exists_and_right,
       exists_eq_right, exists_prop, K, mem_ofPred_eq]
   rw [← h_eq]
-  exact hK_closed.isCompact.image continuous_subtype_val
+  exact hK_closed.isCompact.image continuous_subtypeVal
 
 /-- Compactness of `sampledFeasSet` when `P` is compact, `X` is closed, and `g (T i)` is continuous
 on `P`. -/
@@ -137,10 +143,10 @@ theorem fullFeasSet_isCompact {I W E : Type*} [TopologicalSpace W] [TopologicalS
     {P : Set W} {X : Set E} {g : I → W → E} {S : Set I}
     (hP : IsCompact P) (hX : IsClosed X) (hg : ∀ t ∈ S, ContinuousOn (g t) P) :
     IsCompact (fullFeasSet P X g S) := by
-  have h_eq : { w ∈ P | ∀ t : S, g t.1 w ∈ X } = fullFeasSet P X g S := by
+  have h_eq : { w ∈ P | ∀ t : S, g t.val w ∈ X } = fullFeasSet P X g S := by
     ext w; simp [Subtype.forall]
   rw [← h_eq]
-  exact isCompact_iInter_preimage (fun t : S ↦ g t.1) hP hX fun t ↦ hg t.1 t.2
+  exact isCompact_iInter_preimage (fun t : S ↦ g t.val) hP hX fun t ↦ hg t.val t.property
 
 /-- Convexity of `sampledFeasSet` from convexity of `P` and of each sampled fiber. -/
 theorem sampledFeasSet_convex_of_convex {I W E ι : Type*} [AddCommMonoid W] [Module ℝ W]
@@ -168,11 +174,11 @@ theorem fullFeasSet_convex_of_convex {I W E : Type*} [AddCommMonoid W] [Module �
     {P : Set W} {X : Set E} {g : I → W → E} {S : Set I}
     (hP : Convex ℝ P) (hg : ∀ t ∈ S, Convex ℝ { w ∈ P | g t w ∈ X }) :
     Convex ℝ (fullFeasSet P X g S) := by
-  have h_eq : fullFeasSet P X g S = P ∩ ⋂ t : S, { w ∈ P | g t.1 w ∈ X } := by
+  have h_eq : fullFeasSet P X g S = P ∩ ⋂ t : S, { w ∈ P | g t.val w ∈ X } := by
     ext w; simp only [mem_fullFeasSet_iff, mem_inter_iff, mem_iInter, Subtype.forall, mem_ofPred_eq]
     exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, fun t ht ↦ ⟨h1, h2 t ht⟩⟩,
       fun ⟨h1, h2⟩ ↦ ⟨h1, fun t ht ↦ (h2 t ht).2⟩⟩
-  rw [h_eq]; exact hP.inter (convex_iInter fun t ↦ hg t.1 t.2)
+  rw [h_eq]; exact hP.inter (convex_iInter fun t ↦ hg t.val t.property)
 
 /-- Convexity of `fullFeasSet` when `P` and `X` are convex and `g t` is affine on `P` for `t ∈ S`.
 -/
@@ -408,11 +414,11 @@ private lemma exists_surjective_finset_of_card_le {I ι : Type*} [Fintype ι]
   let e₂ := Fintype.equivFin ι
   let t₀ : I₁ := ⟨hI₁.choose, hI₁.choose_spec⟩
   let T : ι → I := fun i ↦
-    if h : (e₂ i).val < Fintype.card I₁ then (e₁.symm ⟨(e₂ i).val, h⟩).1 else t₀.1
+    if h : (e₂ i).val < Fintype.card I₁ then (e₁.symm ⟨(e₂ i).val, h⟩).val else t₀.val
   refine ⟨T, fun i ↦ ?_, fun t ht ↦ ?_⟩
   · dsimp only [T]; split_ifs with h
-    · exact (e₁.symm ⟨(e₂ i).val, h⟩).2
-    · exact t₀.2
+    · exact (e₁.symm ⟨(e₂ i).val, h⟩).property
+    · exact t₀.property
   · have hlt : (e₁ ⟨t, ht⟩).val < Fintype.card I₁ := (e₁ ⟨t, ht⟩).isLt
     have hlt_ι : (e₁ ⟨t, ht⟩).val < Fintype.card ι := lt_of_lt_of_le hlt (by simpa using hcard)
     let i := e₂.symm ⟨(e₁ ⟨t, ht⟩).val, hlt_ι⟩
@@ -428,15 +434,15 @@ private lemma helly_finite_sample_of_iInter_empty {I W₁ E ι : Type*}
     (hQ_comp : IsCompact Q) (hQ_conv : Convex ℝ Q)
     (hdim : Module.finrank ℝ W₁ + 1 ≤ Fintype.card ι)
     (hg₁ : ∀ t ∈ S, IsClosed { w₁ : W₁ | g₁ t w₁ ∈ X } ∧ Convex ℝ { w₁ : W₁ | g₁ t w₁ ∈ X })
-    (hempty : (⋂ t : S, Q ∩ { w₁ : W₁ | g₁ t.1 w₁ ∈ X }) = ∅) :
+    (hempty : (⋂ t : S, Q ∩ { w₁ : W₁ | g₁ t.val w₁ ∈ X }) = ∅) :
     ∃ T ∈ Set.pi univ (fun _ : ι ↦ S), ∀ w₁ ∈ Q, ∃ i, g₁ (T i) w₁ ∉ X := by
   classical
-  let F : S → Set W₁ := fun t ↦ Q ∩ { w₁ : W₁ | g₁ t.1 w₁ ∈ X }
+  let F : S → Set W₁ := fun t ↦ Q ∩ { w₁ : W₁ | g₁ t.val w₁ ∈ X }
   have h_not_all : ¬ (∀ J₀ : Finset S, J₀.card ≤ Module.finrank ℝ W₁ + 1 →
       (⋂ t ∈ J₀, F t).Nonempty) := by
     intro h_all
-    have h_ne := Convex.helly_theorem_compact' (fun t : S ↦ hQ_conv.inter (hg₁ t.1 t.2).2)
-      (fun t : S ↦ hQ_comp.inter_right (hg₁ t.1 t.2).1) h_all
+    have h_ne := Convex.helly_theorem_compact' (fun t : S ↦ hQ_conv.inter (hg₁ t.val t.property).2)
+      (fun t : S ↦ hQ_comp.inter_right (hg₁ t.val t.property).1) h_all
     rw [hempty] at h_ne; exact h_ne.ne_empty rfl
   push Not at h_not_all
   rcases h_not_all with ⟨J₀, hJ₀_card, hJ₀_empty⟩
@@ -446,11 +452,11 @@ private lemma helly_finite_sample_of_iInter_empty {I W₁ E ι : Type*}
     (Finset.card_image_le.trans (hJ₀_card.trans hdim))
   refine ⟨T, fun i _ ↦ ?_, fun w₁ hw₁Q ↦ ?_⟩
   · obtain ⟨(t : S), _, hti⟩ := Finset.mem_image.mp (hT_mem i)
-    exact hti ▸ t.2
+    exact hti ▸ t.property
   · by_contra h_all_in; push Not at h_all_in
     have hw₁_inter : w₁ ∈ ⋂ t ∈ J₀, F t := by
       rw [mem_iInter₂]; intro t htJ₀
-      obtain ⟨i, hi⟩ := hT_surj t.1 (Finset.mem_image_of_mem Subtype.val htJ₀)
+      obtain ⟨i, hi⟩ := hT_surj t.val (Finset.mem_image_of_mem Subtype.val htJ₀)
       exact ⟨hw₁Q, hi ▸ h_all_in i⟩
     rw [hJ₀_empty] at hw₁_inter; exact hw₁_inter
 
@@ -466,7 +472,7 @@ theorem exists_empty_sampledFeasSet_of_empty_fullFeasSet {I W W₁ E ι : Type*}
     (hg₁ : ∀ t ∈ S, IsClosed { w₁ : W₁ | g₁ t w₁ ∈ X } ∧ Convex ℝ { w₁ : W₁ | g₁ t w₁ ∈ X })
     (hempty : fullFeasSet P X (fun t w ↦ g₁ t (L w)) S = ∅) :
     ∃ T ∈ Set.pi univ (fun _ : ι ↦ S), sampledFeasSet P X (fun t w ↦ g₁ t (L w)) T = ∅ := by
-  have h_inter : (⋂ t : S, (L '' P) ∩ { w₁ : W₁ | g₁ t.1 w₁ ∈ X }) = ∅ := by
+  have h_inter : (⋂ t : S, (L '' P) ∩ { w₁ : W₁ | g₁ t.val w₁ ∈ X }) = ∅ := by
     rw [eq_empty_iff_forall_notMem]; rintro w₁ hw₁; rw [mem_iInter] at hw₁
     obtain ⟨t₀, ht₀⟩ := hS
     rcases (hw₁ ⟨t₀, ht₀⟩).1 with ⟨w, hwP, rfl⟩
@@ -500,10 +506,10 @@ theorem exists_lt_sampledValue_of_lt_fullValue {I W W₁ E ι : Type*}
     have h_eq : Subtype.val '' { w : P | J w ≤ γ } = Kγ := by
       ext w; simp only [mem_image, Subtype.exists, exists_and_right, exists_eq_right, exists_prop,
         Kγ, mem_ofPred_eq]
-    rw [← h_eq]; exact hKsub_closed.isCompact.image continuous_subtype_val
+    rw [← h_eq]; exact hKsub_closed.isCompact.image continuous_subtypeVal
   have h_bdd_full : BddBelow (J '' fullFeasSet P X (fun t w ↦ g₁ t (L w)) S) :=
     (hP.bddBelow_image hJcont).mono (image_mono fullFeasSet_subset)
-  have h_inter : (⋂ t : S, (L '' Kγ) ∩ { w₁ : W₁ | g₁ t.1 w₁ ∈ X }) = ∅ := by
+  have h_inter : (⋂ t : S, (L '' Kγ) ∩ { w₁ : W₁ | g₁ t.val w₁ ∈ X }) = ∅ := by
     rw [eq_empty_iff_forall_notMem]; rintro w₁ hw₁; rw [mem_iInter] at hw₁
     obtain ⟨t₀, ht₀⟩ := hS
     rcases (hw₁ ⟨t₀, ht₀⟩).1 with ⟨w, hwKγ, rfl⟩
@@ -608,18 +614,18 @@ theorem exists_sampledFeasSet_eq_fullFeasSet_of_submodule {I W W₁ E ι : Type*
         fullFeasSet P (X : Set E) (fun t w ↦ g₁ t (L w)) S := by
   classical
   obtain ⟨w₀, hw₀_feas⟩ := hne
-  let K : S → Submodule ℝ W₁ := fun t ↦ X.comap (g₁ t.1).linear
+  let K : S → Submodule ℝ W₁ := fun t ↦ X.comap (g₁ t.val).linear
   have h_empty_top : (⨅ t ∈ (∅ : Finset S), K t) = ⊤ := eq_top_iff.mpr fun _ _ ↦ by simp
   have h_top_rank : Module.finrank ℝ ↥(⨅ t ∈ (∅ : Finset S), K t) = Module.finrank ℝ W₁ := by
     rw [h_empty_top]; exact (Submodule.topEquiv : (⊤ : Submodule ℝ W₁) ≃ₗ[ℝ] W₁).finrank_eq
   obtain ⟨I₀, hI₀_card, hM_le⟩ :=
     exists_finset_iInf_submodule_le_aux K (Module.finrank ℝ W₁) ∅ h_top_rank (by simp)
-  have h_mem_iff : ∀ w : W, ∀ t : S, g₁ t.1 (L w) ∈ (X : Set E) ↔ L w - L w₀ ∈ K t := by
+  have h_mem_iff : ∀ w : W, ∀ t : S, g₁ t.val (L w) ∈ (X : Set E) ↔ L w - L w₀ ∈ K t := by
     intro w t
-    have hg_eq : g₁ t.1 (L w) = (g₁ t.1).linear (L w - L w₀) + g₁ t.1 (L w₀) := by
+    have hg_eq : g₁ t.val (L w) = (g₁ t.val).linear (L w - L w₀) + g₁ t.val (L w₀) := by
       rw [← vsub_eq_sub, AffineMap.linear_apply_vsub, vsub_eq_sub, sub_add_cancel]
     rw [hg_eq]; simp only [K, SetLike.mem_coe, Submodule.mem_comap]
-    exact X.add_mem_iff_left (hw₀_feas.2 t.1 t.2)
+    exact X.add_mem_iff_left (hw₀_feas.2 t.val t.property)
   by_cases hI₀_emp : I₀ = ∅
   · obtain ⟨s₀, hs₀⟩ := hS
     refine ⟨fun _ ↦ s₀, fun _ _ ↦ hs₀, Subset.antisymm ?_
@@ -628,16 +634,16 @@ theorem exists_sampledFeasSet_eq_fullFeasSet_of_submodule {I W W₁ E ι : Type*
     have hM_top : (⨅ s ∈ I₀, K s) = ⊤ := eq_top_iff.mpr fun _ _ ↦ by simp [hI₀_emp]
     exact ⟨hw.1, fun t ht ↦ (h_mem_iff w ⟨t, ht⟩).mpr (hM_le ⟨t, ht⟩ (hM_top ▸ trivial))⟩
   · obtain ⟨T_star, hT_mem, hT_surj⟩ := exists_surjective_finset_of_card_le
-      ((Finset.nonempty_iff_ne_empty.mpr hI₀_emp).image Subtype.val)
+      ((Finset.ne_empty_iff_nonempty.mp hI₀_emp).image Subtype.val)
       (Finset.card_image_le.trans (hI₀_card.trans hdim))
     have hT_Pi : T_star ∈ Set.pi univ (fun _ : ι ↦ S) := fun i _ ↦ by
       obtain ⟨(t : S), _, hti⟩ := Finset.mem_image.mp (hT_mem i)
-      exact hti ▸ t.2
+      exact hti ▸ t.property
     refine ⟨T_star, hT_Pi, Subset.antisymm ?_ (fullFeasSet_subset_sampledFeasSet hT_Pi)⟩
     intro w hw; refine ⟨hw.1, fun t ht ↦ ?_⟩
     have hw_M : L w - L w₀ ∈ ⨅ s ∈ I₀, K s := by
       simp only [Submodule.mem_iInf]; intro s hsI₀
-      obtain ⟨i, hi⟩ := hT_surj s.1 (Finset.mem_image_of_mem Subtype.val hsI₀)
+      obtain ⟨i, hi⟩ := hT_surj s.val (Finset.mem_image_of_mem Subtype.val hsI₀)
       exact (h_mem_iff w s).mp (hi ▸ hw.2 i)
     exact (h_mem_iff w ⟨t, ht⟩).mpr (hM_le ⟨t, ht⟩ hw_M)
 
@@ -720,7 +726,7 @@ theorem tikhonov_tendsto_of_strictConvexOn {W : Type*}
         exists_prop, F_opt]
       exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, fun z hz ↦ h2.trans (hw_star_mem.2 hz)⟩,
         fun ⟨h1, h2⟩ ↦ ⟨h1, h2 hw_star_mem.1⟩⟩
-    rw [← h_eq]; exact hFsub_closed.isCompact.image continuous_subtype_val
+    rw [← h_eq]; exact hFsub_closed.isCompact.image continuous_subtypeVal
   have h_uniq : ∀ u ∈ F_opt, IsMinOn η F_opt u → u = w_star := fun u hu hu_min ↦ by
     obtain ⟨_, _, huniq⟩ := existsUnique_isMinOn_strictConvexOn hF_opt_comp hF_opt_conv
       ⟨w_star, hw_star_mem⟩ (hη_cont.mono fun _ h ↦ h.1)
@@ -999,7 +1005,7 @@ private lemma cvxSampNeg_mem_X_iff (v : EuclideanSpace ℝ (Fin 2)) : v ∈ cvxS
 theorem cvxSamp_neg_interior_empty :
     interior (cvxSampNegX : Set (EuclideanSpace ℝ (Fin 2))) = ∅ := by
   by_contra h_ne
-  obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr h_ne
+  obtain ⟨v, hv⟩ := Set.ne_empty_iff_nonempty.mp h_ne
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp isOpen_interior v hv
   let u : EuclideanSpace ℝ (Fin 2) := v + (r / 2) • EuclideanSpace.single 1 (1 : ℝ)
   have hu_ball : u ∈ Metric.ball v r := by

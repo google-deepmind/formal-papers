@@ -28,6 +28,12 @@ and Bochner set-integral `L^2`, `H^1`, `L^\infty`, and singularly perturbed `ε`
 - `FiniteElement.AnisotropicLagrange.setIntegral_rectSet_eq_iterated`,
   `setIntegral_rectSet_eq_iterated_swap`, `abs_l2InnerOn_le`, `abs_gradInnerOn_le`,
   `l2NormOn_add_le`, `h1SeminormOn_add_le`, `energyNormOn_add_le`
+
+## References
+
+* Jin Zhang, Yanhui Lv, *Finite element method for singularly perturbed problems with two
+  parameters on a Bakhvalov-type mesh in 2D*, arXiv:2011.12718 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

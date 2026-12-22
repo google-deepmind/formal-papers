@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.Data.Int.Interval
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -29,6 +30,11 @@ finite norm shells `HurwitzQuaternion.normShell` with the `24`-element unit shel
   `HurwitzQuaternion.isUnit_iff_normSq_eq_one`, `HurwitzQuaternion.exists_normSq_sub_mul_lt`:
   finite norm shells, the `24`-element unit shell, unit criterion, and right norm-Euclidean
   division.
+
+## References
+
+* Ramazan Duran, Murat Guzeltepe, *An Algebraic Construction Technique for Codes over Hurwitz
+  Integers*, arXiv:2206.14080 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -335,10 +335,10 @@ def trivialConnection (A : LieAlgebroid I F₁ V₁) : A.Connection ℝ (Bundle.
               A.anchorDeriv_const_smul_right,
               LinearMapClass.map_smul_of_tower trivialLineEquiv c, RingHom.id_apply] }
       map_add' _ _ := by ext s x; simp [A.anchorDeriv_add_left]
-      map_smul' _ _ := by ext s x; simp [A.anchorDeriv_smul_left]; rfl }
+      map_smul' _ _ := by ext s x; simp [A.anchorDeriv_smul_left] }
   nabla_smul a f s := ContMDiffSection.ext fun x ↦ by
     have hmul : trivialLineEquiv.symm (f • s) = f * trivialLineEquiv.symm s := by ext y; simp
-    simp [hmul, A.anchorDeriv_mul_right]; rfl
+    simp [hmul, A.anchorDeriv_mul_right]
 
 /-- Pointwise evaluation formula for `A.trivialConnection.nabla`. -/
 @[simp] theorem trivialConnection_nabla_apply (A : LieAlgebroid I F₁ V₁) (a : Cₛ^∞⟮I; F₁, V₁⟯)

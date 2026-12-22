@@ -61,6 +61,11 @@ coding over finite alphabets:
   `InformationTheory.prefixCount_witness_zero`, `InformationTheory.natToBits_bitsToNat_witness`,
   `InformationTheory.bitsToNat_natToBits_overflow_witness`,
   `InformationTheory.not_natToBits_lt_overflow_witness`.
+
+## References
+
+* Boris Ryabko, *A general method for the development of constrained codes*, arXiv:2405.14570
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -477,22 +482,22 @@ lemma natToBits_mem_finsetWordsOfLength (len k : ℕ) :
 
 /-- Evaluates a big-endian binary word `bs : List (Fin 2)` as a natural number. -/
 def bitsToNat (bs : List (Fin 2)) : ℕ :=
-  bs.foldl (fun acc b ↦ 2 * acc + b.1) 0
+  bs.foldl (fun acc b ↦ 2 * acc + b.val) 0
 
 /-- Definitional unfolding of `InformationTheory.bitsToNat`. -/
 lemma bitsToNat_def (bs : List (Fin 2)) :
-    bitsToNat bs = bs.foldl (fun acc b ↦ 2 * acc + b.1) 0 := rfl
+    bitsToNat bs = bs.foldl (fun acc b ↦ 2 * acc + b.val) 0 := rfl
 
 /-- The empty bit list evaluates to `0`. -/
 @[simp, grind =] lemma bitsToNat_nil : bitsToNat [] = 0 := rfl
 
 /-- A single-bit list evaluates to its underlying bit value `b.1`. -/
-@[simp, grind =] lemma bitsToNat_singleton (b : Fin 2) : bitsToNat [b] = b.1 := by
+@[simp, grind =] lemma bitsToNat_singleton (b : Fin 2) : bitsToNat [b] = b.val := by
   simp only [bitsToNat_def, List.foldl_cons, List.foldl_nil, Nat.mul_zero, Nat.zero_add]
 
 /-- Appending one least-significant bit `b` doubles `bitsToNat bs` and adds `b.1`. -/
 @[simp, grind =] lemma bitsToNat_append_singleton (bs : List (Fin 2)) (b : Fin 2) :
-    bitsToNat (bs ++ [b]) = 2 * bitsToNat bs + b.1 := by
+    bitsToNat (bs ++ [b]) = 2 * bitsToNat bs + b.val := by
   simp only [bitsToNat_def, List.foldl_append, List.foldl_cons, List.foldl_nil]
 
 /-- Every bit list `bs` evaluates to a natural number strictly smaller than `2 ^ bs.length`. -/
@@ -501,7 +506,7 @@ lemma bitsToNat_lt_two_pow (bs : List (Fin 2)) : bitsToNat bs < 2 ^ bs.length :=
   | nil => simp only [bitsToNat_nil, List.length_nil, pow_zero, Nat.zero_lt_one]
   | append_singleton u b ih =>
     rw [bitsToNat_append_singleton, List.length_append, List.length_singleton, pow_succ]
-    have hb : b.1 < 2 := b.2
+    have hb : b.val < 2 := b.isLt
     omega
 
 /-- Decoding `natToBits len k` recovers `k % 2 ^ len`. -/
@@ -543,10 +548,10 @@ lemma bitsToNat_natToBits_of_lt {len k : ℕ} (hk : k < 2 ^ len) :
   | nil => simp only [List.length_nil, bitsToNat_nil, natToBits_zero]
   | append_singleton u b ih =>
     rw [List.length_append, List.length_singleton, natToBits_succ, bitsToNat_append_singleton]
-    have hb : b.1 < 2 := b.2
-    have hdiv : (2 * bitsToNat u + b.1) / 2 = bitsToNat u := by omega
-    have hmod : (⟨(2 * bitsToNat u + b.1) % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2) = b :=
-      Fin.ext (by change (2 * bitsToNat u + b.1) % 2 = b.1; omega)
+    have hb : b.val < 2 := b.isLt
+    have hdiv : (2 * bitsToNat u + b.val) / 2 = bitsToNat u := by omega
+    have hmod : (⟨(2 * bitsToNat u + b.val) % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2) = b :=
+      Fin.ext (by change (2 * bitsToNat u + b.val) % 2 = b.val; omega)
     rw [hdiv, hmod, ih]
 
 private lemma list_lex_append_of_length_eq {α : Type*} [LinearOrder α] {u v : List α}

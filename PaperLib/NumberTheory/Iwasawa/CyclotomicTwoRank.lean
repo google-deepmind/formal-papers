@@ -66,6 +66,11 @@ $\mathbb{Z}_p$-extensions, and Fukuda-style class group 2-rank stabilization:
   `Iwasawa.ramificationIdx_zpLayer_cyclotomicTwoTower`,
   `Iwasawa.twoRank_classGroup_zpLayer_eq_of_cyclotomicTwoTower`: ramification analysis and 2-rank
   stabilization along cyclotomic $\mathbb{Z}_2$-towers.
+
+## References
+
+* Mohamed Mahmoud Chems-Eddin, *The rank of the 2-class group of some fields with large degree*,
+  arXiv:2001.00865 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,7 +140,8 @@ private theorem algHom_twoPowCyclotomic_apply_eq_of_ratChar_eq_one (n : ℕ) (hn
         (ι.comp (twoPowComplexConj n).toAlgHom) (twoPowZeta n) := by
       change σ.toRingEquiv (ι (twoPowZeta n)) = ι (twoPowComplexConj n (twoPowZeta n))
       rw [hspec, hm1, Units.val_neg, Units.val_one, map_neg, map_one,
-        TauCeti.pow_val_neg_one ht_pow, ← map_inv₀, twoPowComplexConj_zeta]
+        TauCeti.pow_val_neg ht_pow 1, TauCeti.pow_val_one ht_pow, ← map_inv₀,
+        twoPowComplexConj_zeta]
     exact AlgHom.congr_fun (h_ext (ι.comp (twoPowComplexConj n).toAlgHom) hz) x
 
 /-- Under any $\mathbb{Q}$-embedding $\iota : \mathbb{Q}(\zeta_{2^{m+2}}) \hookrightarrow
@@ -157,7 +163,7 @@ theorem realCyclotomicFieldTwoPow_map_eq_zpLayer (m : ℕ)
       exact h
   let j : realCyclotomicFieldTwoPow (m + 2) →ₐ[ℚ] K :=
     (ι.comp (realCyclotomicFieldTwoPow (m + 2)).val).codRestrict K.toSubalgebra fun x ↦
-      hle_K ⟨x.1, x.2, rfl⟩
+      hle_K ⟨x.val, x.property, rfl⟩
   let E : IntermediateField ℚ K := j.fieldRange
   have _ : FiniteDimensional ℚ E := Module.Finite.equiv j.equivFieldRange.toLinearEquiv
   have hE_ne_top : E ≠ ⊤ := (finiteDimensional_iff_ne_top 2 ℚ K E).mp inferInstance
@@ -235,7 +241,7 @@ theorem zpLayer_one_ratCyclotomic_eq_adjoin_sqrt_two :
   have hs_mem : s ∈ (zpLayer 2 ℚ (ratCyclotomicZpExtension 2) 1).map
       (ratCyclotomicZpExtension 2).val := by
     rw [← realCyclotomicFieldTwoPow_map_eq_zpLayer 1 ι]
-    exact ⟨x.1, x.2, rfl⟩
+    exact ⟨x.val, x.property, rfl⟩
   have hle : ℚ⟮s⟯ ≤ (zpLayer 2 ℚ (ratCyclotomicZpExtension 2) 1).map
       (ratCyclotomicZpExtension 2).val := IntermediateField.adjoin_simple_le_iff.mpr hs_mem
   have hs_not_rat : s ∉ (⊥ : IntermediateField ℚ (AlgebraicClosure ℚ)) := by
@@ -340,13 +346,13 @@ private def galRestrictInfCompositumHom {k Ω : Type*} [Field k] [Field Ω] [Alg
   let L₀ := IntermediateField.extendScalars (le_sup_left (a := k₀) (b := K))
   let K_L₀ : IntermediateField k L₀ := K.comap (L₀.val.restrictScalars k)
   let eK : K_L₀ ≃ₐ[k] K :=
-    { toFun := fun y ↦ ⟨y.1.1, y.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, (le_sup_right : K ≤ k₀ ⊔ K) y.2⟩, y.2⟩
+    { toFun := fun y ↦ ⟨y.val.val, y.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, (le_sup_right : K ≤ k₀ ⊔ K) y.property⟩, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
-      commutes' := fun _ ↦ rfl }
+      map_smul' := fun _ _ ↦ rfl }
   have _ : Normal k K_L₀ := Normal.of_algEquiv eK.symm
   let resScal : Gal(L₀/k₀) →* Gal(L₀/k) :=
     { toFun := AlgEquiv.restrictScalars k
@@ -358,14 +364,14 @@ private lemma galRestrictInfCompositumHom_apply {k Ω : Type*} [Field k] [Field 
     (k₀ K : IntermediateField k Ω) [Normal k K]
     (σ : Gal(↥(IntermediateField.extendScalars (le_sup_left (a := k₀) (b := K)))/k₀)) (x : K) :
     ((galRestrictInfCompositumHom k₀ K σ x : K) : Ω) =
-      (σ ⟨x.1, (le_sup_right : K ≤ k₀ ⊔ K) x.2⟩ : Ω) := by
+      (σ ⟨x.val, (le_sup_right : K ≤ k₀ ⊔ K) x.property⟩ : Ω) := by
   let L₀ := IntermediateField.extendScalars (le_sup_left (a := k₀) (b := K))
   let K_L₀ : IntermediateField k L₀ := K.comap (L₀.val.restrictScalars k)
   let eK : K_L₀ ≃ₐ[k] K :=
-    { toFun := fun y ↦ ⟨y.1.1, y.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, (le_sup_right : K ≤ k₀ ⊔ K) y.2⟩, y.2⟩
+    { toFun := fun y ↦ ⟨y.val.val, y.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, (le_sup_right : K ≤ k₀ ⊔ K) y.property⟩, y.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl
-      map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have _ : Normal k K_L₀ := Normal.of_algEquiv eK.symm
   have h1 := AlgEquiv.restrictNormal_commutes (σ.restrictScalars k) K_L₀ (eK.symm x)
   exact congrArg Subtype.val h1
@@ -435,28 +441,28 @@ private lemma galRestrictInfCompositumHom_continuous {k Ω : Type*} [Field k] [F
     (IntermediateField.extendScalars (le_sup_left (a := k₀) (b := E_Ω))).comap L₀.val
   have _ : FiniteDimensional k₀ E_L₀ := by
     have hle_L₀ : E_Ω ≤ k₀ ⊔ K :=
-      le_trans (by rintro _ ⟨x, _, rfl⟩; exact x.2) le_sup_right
+      le_trans (by rintro _ ⟨x, _, rfl⟩; exact x.property) le_sup_right
     have hsup_le : k₀ ⊔ E_Ω ≤ k₀ ⊔ K := sup_le le_sup_left hle_L₀
     let e_E : E_L₀ ≃ₐ[k₀]
         ↥(IntermediateField.extendScalars (le_sup_left (a := k₀) (b := E_Ω))) :=
-      { toFun := fun y ↦ ⟨y.1.1, y.2⟩
-        invFun := fun y ↦ ⟨⟨y.1, hsup_le y.2⟩, y.2⟩
+      { toFun := fun y ↦ ⟨y.val.val, y.property⟩
+        invFun := fun y ↦ ⟨⟨y.val, hsup_le y.property⟩, y.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl
         map_add' := fun _ _ ↦ rfl
-        commutes' := fun _ ↦ rfl }
+        map_smul' := fun _ _ ↦ rfl }
     exact Module.Finite.equiv e_E.symm.toLinearEquiv
   refine mem_nhds_iff.mpr ⟨E_L₀.fixingSubgroup, fun σ hσ ↦ hE_sub ?_,
     IntermediateField.fixingSubgroup_isOpen E_L₀, E_L₀.fixingSubgroup.one_mem⟩
   rw [SetLike.mem_coe, IntermediateField.mem_fixingSubgroup_iff] at hσ ⊢
   intro y hy
   apply Subtype.ext
-  have hy_E : (⟨y.1, (le_sup_right : K ≤ k₀ ⊔ K) y.2⟩ : L₀) ∈ E_L₀ := by
-    change (y.1 : Ω) ∈ (k₀ ⊔ E_Ω : IntermediateField k Ω)
+  have hy_E : (⟨y.val, (le_sup_right : K ≤ k₀ ⊔ K) y.property⟩ : L₀) ∈ E_L₀ := by
+    change (y.val : Ω) ∈ (k₀ ⊔ E_Ω : IntermediateField k Ω)
     exact (le_sup_right : E_Ω ≤ k₀ ⊔ E_Ω) ⟨y, hy, rfl⟩
   rw [galRestrictInfCompositumHom_apply]
-  exact congrArg Subtype.val (hσ ⟨y.1, (le_sup_right : K ≤ k₀ ⊔ K) y.2⟩ hy_E)
+  exact congrArg Subtype.val (hσ ⟨y.val, (le_sup_right : K ≤ k₀ ⊔ K) y.property⟩ hy_E)
 
 private lemma galRestrictInfCompositumHom_range {k Ω : Type*} [Field k] [Field Ω]
     [Algebra k Ω] [IsGalois k Ω] (k₀ K : IntermediateField k Ω) [Normal k K] :
@@ -476,7 +482,7 @@ private lemma galRestrictInfCompositumHom_range {k Ω : Type*} [Field k] [Field 
     · ext x
       have hL := AlgEquiv.restrictNormal_commutes (τ.restrictScalars k) K x
       have hR := AlgEquiv.restrictNormal_commutes τ L₀
-        (⟨x.1, (le_sup_right : K ≤ k₀ ⊔ K) x.2⟩ : L₀)
+        (⟨x.val, (le_sup_right : K ≤ k₀ ⊔ K) x.property⟩ : L₀)
       rw [← AlgEquiv.restrictNormalHom_apply_eq_restrictNormal (K := k) (L := K)] at hL
       rw [← AlgEquiv.restrictNormalHom_apply_eq_restrictNormal (K := k₀) (L := L₀)] at hR
       change ((AlgEquiv.restrictNormalHom K (τ.restrictScalars k) x : K) : Ω) =
@@ -484,13 +490,12 @@ private lemma galRestrictInfCompositumHom_range {k Ω : Type*} [Field k] [Field 
       rw [galRestrictInfCompositumHom_apply, ← hτ]
       exact hL.trans hR.symm
   · rintro ⟨τ, hτ, rfl⟩
-    let τ₀ : Gal(Ω/k₀) :=
-      { toRingEquiv := τ.toRingEquiv
-        commutes' := fun x ↦ (IntermediateField.mem_fixingSubgroup_iff k₀ τ).mp hτ x.1 x.2 }
+    let τ₀ : Gal(Ω/k₀) := AlgEquiv.ofCommutes τ.toRingEquiv fun x ↦
+      (IntermediateField.mem_fixingSubgroup_iff k₀ τ).mp hτ x.val x.property
     refine ⟨AlgEquiv.restrictNormalHom L₀ τ₀, ?_⟩
     ext x
     have hL := AlgEquiv.restrictNormal_commutes τ₀ L₀
-      (⟨x.1, (le_sup_right : K ≤ k₀ ⊔ K) x.2⟩ : L₀)
+      (⟨x.val, (le_sup_right : K ≤ k₀ ⊔ K) x.property⟩ : L₀)
     have hR := AlgEquiv.restrictNormal_commutes τ K x
     rw [← AlgEquiv.restrictNormalHom_apply_eq_restrictNormal (K := k₀) (L := L₀)] at hL
     rw [← AlgEquiv.restrictNormalHom_apply_eq_restrictNormal (K := k) (L := K)] at hR
@@ -517,7 +522,7 @@ private noncomputable def padicIntLevelEquiv (p : ℕ) [hp : Fact p.Prime] (m : 
     have hp0 : (p : ℤ_[p]) ^ m ≠ 0 := pow_ne_zero m (Nat.cast_ne_zero.mpr hp.out.ne_zero)
     refine ⟨fun a b h ↦ Multiplicative.toAdd.injective (mul_left_cancel₀ hp0 ?_),
         fun ⟨x, hx⟩ ↦ ?_⟩
-    · exact congrArg (fun u : (padicIntLevel p m).toSubgroup ↦ (u.1 : Multiplicative ℤ_[p]).toAdd)
+    · exact congrArg (fun u : (padicIntLevel p m).toSubgroup ↦ (u.val : Multiplicative ℤ_[p]).toAdd)
         h
     · obtain ⟨y, hy⟩ := (mem_padicIntLevel_iff p m).mp hx
       refine ⟨Multiplicative.ofAdd y, Subtype.ext (Multiplicative.toAdd.injective ?_)⟩
@@ -581,7 +586,7 @@ private theorem compositum_galois_equiv_exists {p : ℕ} [hp : Fact p.Prime] {k 
         rw [hbot_L₀]; trivial
       obtain ⟨y, hy⟩ := hmem
       have hval : (y : Ω) = x := congrArg Subtype.val hy
-      exact hval ▸ y.2
+      exact hval ▸ y.property
     have _ : FiniteDimensional k K := Module.Finite.of_injective
       (IntermediateField.inclusion hK_le).toLinearMap (RingHom.injective _)
     exact not_finiteDimensional_of_isZpExtension p k K inferInstance
@@ -613,13 +618,13 @@ private theorem compositum_galois_equiv_exists {p : ℕ} [hp : Fact p.Prime] {k 
           (Continuous.subtype_mk hres_cont _) }
     let e_lvl : res.range ≃ₜ* (padicIntLevel p m₀).toSubgroup :=
       let mulEq : res.range ≃* (padicIntLevel p m₀).toSubgroup :=
-        { toFun := fun σ ↦ ⟨κ σ.1, by
+        { toFun := fun σ ↦ ⟨κ σ.val, by
             rw [← padicIntClosedLevel_toSubgroup p m₀, ← hm₀]
-            exact ⟨σ.1, σ.2, rfl⟩⟩
-          invFun := fun z ↦ ⟨κ.symm z.1, by
-            have hmem : κ.symm z.1 ∈ zpGaloisLevel p k K m₀ := by
+            exact ⟨σ.val, σ.property, rfl⟩⟩
+          invFun := fun z ↦ ⟨κ.symm z.val, by
+            have hmem : κ.symm z.val ∈ zpGaloisLevel p k K m₀ := by
               rw [mem_zpGaloisLevel_iff_of_equiv p k K κ, κ.apply_symm_apply]
-              exact (mem_padicIntLevel_iff p m₀).mp z.2
+              exact (mem_padicIntLevel_iff p m₀).mp z.property
             exact hrange_eq.symm ▸ hmem⟩
           left_inv := fun _ ↦ Subtype.ext (κ.symm_apply_apply _)
           right_inv := fun _ ↦ Subtype.ext (κ.apply_symm_apply _)
@@ -627,16 +632,16 @@ private theorem compositum_galois_equiv_exists {p : ℕ} [hp : Fact p.Prime] {k 
       let _ : CompactSpace res.range := isCompact_iff_compactSpace.mp (isCompact_range hres_cont)
       { __ := mulEq
         __ := Continuous.homeoOfEquivCompactToT2 (f := mulEq.toEquiv)
-          (Continuous.subtype_mk (κ.continuous.comp continuous_subtype_val) fun x ↦ by
+          (Continuous.subtype_mk (κ.continuous.comp continuous_subtypeVal) fun x ↦ by
             rw [← padicIntClosedLevel_toSubgroup p m₀, ← hm₀]
-            exact ⟨x.1, x.2, rfl⟩) }
+            exact ⟨x.val, x.property, rfl⟩) }
     let Φ : Gal(L₀/k₀) ≃ₜ* Multiplicative ℤ_[p] :=
       e_range.trans (e_lvl.trans (padicIntLevelEquiv p m₀).symm)
     refine ⟨m₀, hinf_eq, Φ, κ, fun σ ↦ ?_⟩
     have h1 : padicIntLevelEquiv p m₀ (Φ σ) = e_lvl (e_range σ) := by
       simp [Φ]
     exact congrArg (fun u : (padicIntLevel p m₀).toSubgroup ↦
-      (u.1 : Multiplicative ℤ_[p]).toAdd) h1
+      (u.val : Multiplicative ℤ_[p]).toAdd) h1
 
 /-- The compositum `(k₀ ⊔ K) / k₀` of a finite extension `k₀ / k` and a $\mathbb{Z}_p$-extension
 `K / k` inside a Galois extension `Ω / k` is a $\mathbb{Z}_p$-extension. -/
@@ -661,13 +666,13 @@ theorem isZpExtension_sup_left {p : ℕ} [Fact p.Prime] {k Ω : Type*}
       ↥(IntermediateField.extendScalars (le_sup_left (a := k₀) (b := K))) :=
     isZpExtension_extendScalars_sup_left k₀ K
   let e : ↥(IntermediateField.extendScalars (le_sup_left (a := k₀) (b := K))) ≃ₐ[k₀] ↥(k₀ ⊔ K) :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
-      commutes' := fun _ ↦ rfl }
+      map_smul' := fun _ _ ↦ rfl }
   exact IsZpExtension.of_algEquiv e
 
 /-- Identification of the `r`-th layer of the compositum $\mathbb{Z}_p$-extension `(k₀ ⊔ K) / k₀`:
@@ -727,20 +732,20 @@ theorem zpLayer_extendScalars_sup_left_eq {p : ℕ} [Fact p.Prime] {k Ω : Type*
       have hF : k₀ ⊔ (zpLayer p k K (m₀ + r)).map K.val ≤ fixedSubfieldOfL₀ k₀ K σ := by
         refine sup_le (le_fixedSubfieldOfL₀_left k₀ K σ) ?_
         rintro _ ⟨w, hw, rfl⟩
-        refine ⟨(le_sup_right : K ≤ k₀ ⊔ K) w.2, ?_⟩
-        change (σ ⟨w.1, (le_sup_right : K ≤ k₀ ⊔ K) w.2⟩ : Ω) = (w : Ω)
+        refine ⟨(le_sup_right : K ≤ k₀ ⊔ K) w.property, ?_⟩
+        change (σ ⟨w.val, (le_sup_right : K ≤ k₀ ⊔ K) w.property⟩ : Ω) = (w : Ω)
         rw [← galRestrictInfCompositumHom_apply k₀ K σ w]
         exact congrArg (fun g : K ↦ (g : Ω)) (h w hw)
       exact Subtype.ext (hF hy).2
     · intro h y hy
       apply Subtype.ext
       rw [galRestrictInfCompositumHom_apply]
-      have hy_Er : (⟨y.1, (le_sup_right : K ≤ k₀ ⊔ K) y.2⟩ : L₀) ∈ Er := by
-        change (y.1 : Ω) ∈ (k₀ ⊔ (zpLayer p k K (m₀ + r)).map K.val : IntermediateField k Ω)
+      have hy_Er : (⟨y.val, (le_sup_right : K ≤ k₀ ⊔ K) y.property⟩ : L₀) ∈ Er := by
+        change (y.val : Ω) ∈ (k₀ ⊔ (zpLayer p k K (m₀ + r)).map K.val : IntermediateField k Ω)
         exact (le_sup_right :
           (zpLayer p k K (m₀ + r)).map K.val ≤ k₀ ⊔ (zpLayer p k K (m₀ + r)).map K.val)
           ⟨y, hy, rfl⟩
-      exact congrArg Subtype.val (h ⟨y.1, (le_sup_right : K ≤ k₀ ⊔ K) y.2⟩ hy_Er)
+      exact congrArg Subtype.val (h ⟨y.val, (le_sup_right : K ≤ k₀ ⊔ K) y.property⟩ hy_Er)
   have hlayer_eq : zpLayer p k₀ L₀ r = Er := by
     have hff := congrArg IntermediateField.fixedField hfix_layer
     rwa [InfiniteGalois.fixedField_fixingSubgroup, InfiniteGalois.fixedField_fixingSubgroup] at hff
@@ -752,7 +757,7 @@ theorem zpLayer_extendScalars_sup_left_eq {p : ℕ} [Fact p.Prime] {k Ω : Type*
     rw [hlayer_eq] at hw
     exact hw
   · intro hz
-    have hle_K : (zpLayer p k K (m₀ + r)).map K.val ≤ K := by rintro _ ⟨w, _, rfl⟩; exact w.2
+    have hle_K : (zpLayer p k K (m₀ + r)).map K.val ≤ K := by rintro _ ⟨w, _, rfl⟩; exact w.property
     have hz_L₀ : z ∈ L₀ :=
       (sup_le le_sup_left (hle_K.trans le_sup_right) :
         k₀ ⊔ (zpLayer p k K (m₀ + r)).map K.val ≤ k₀ ⊔ K) hz
@@ -888,7 +893,7 @@ theorem isUnramifiedAt_zpLayer_cyclotomicTwoTower_of_not_two
       exact hι_range_le ⟨w, rfl⟩
     exact hle_S hz'
   let fES : E →ₐ[k₀] S :=
-    { toFun := fun x ↦ ⟨x.1.1, hE_le_S ⟨x, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨x.val.val, hE_le_S ⟨x, x.property, rfl⟩⟩
       map_one' := Subtype.ext rfl
       map_mul' := fun _ _ ↦ Subtype.ext rfl
       map_zero' := Subtype.ext rfl
@@ -948,8 +953,8 @@ theorem adjoin_zeta_map_eq_zpLayer_cyclotomicTwoTower
     have hsq : (ι z) ^ 2 = (i₀ : AlgebraicClosure ℚ) ^ 2 := by
       rw [← map_pow, hz_sq, hi₀]; simp
     rcases mul_eq_zero.mp (by linear_combination hsq : (ι z - i₀) * (ι z + i₀) = 0) with h | h
-    · rw [sub_eq_zero.mp h]; exact i₀.2
-    · rw [eq_neg_of_add_eq_zero_left h]; exact k₀.neg_mem i₀.2
+    · rw [sub_eq_zero.mp h]; exact i₀.property
+    · rw [eq_neg_of_add_eq_zero_left h]; exact k₀.neg_mem i₀.property
   refine le_antisymm ?_ ?_
   · refine sup_le (fun w hw ↦ (k₀⟮ι ζ⟯).algebraMap_mem ⟨w, hw⟩) ?_
     rintro _ ⟨w, _, rfl⟩

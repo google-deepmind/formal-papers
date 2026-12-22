@@ -69,6 +69,11 @@ governing splitting error bounds:
 * `Semigroups.lieTrotterKernel`, `Semigroups.pltKernelLinear`,
   `Semigroups.pltKernelQuad`, `Semigroups.strangKernel`, their `_eq_integral`,
   `_nonneg`, and `tendsto_*_zero` theorems.
+
+## References
+
+* Arieh Iserles, Karolina Kropielnicka, *An elementary approach to splittings of unbounded
+  operators*, arXiv:2401.06635 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -403,7 +408,7 @@ theorem StronglyContinuousSemigroup.hasGrowthBound_one_iff_forall_inner_le [Comp
           _ ≤ Real.exp (2 * ω * t) * ‖u‖ ^ 2 :=
               mul_le_mul_of_nonneg_left hle_sq (Real.exp_nonneg _)
           _ = (Real.exp (ω * t) * ‖u‖) ^ 2 := by
-              rw [mul_pow, ← Real.exp_nat_mul]; ring_nf
+              rw [mul_pow, ← Real.exp_natCast_mul]; ring_nf
       exact le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg (Real.exp_nonneg _) (norm_nonneg u)) hsq
     have hclosed : IsClosed {u : X | ‖S.realOperator t u‖ ≤ Real.exp (ω * t) * ‖u‖} :=
       isClosed_le (S.realOperator t).continuous.norm (continuous_const.mul continuous_norm)
@@ -472,10 +477,14 @@ private def pairShiftShearCLM : ShearHilbert →L[ℝ] ShearHilbert :=
   LinearMap.mkContinuous
     { toFun := fun x ↦ ⟨pairShiftShearFun x, pairShiftShearFun_mem x⟩
       map_add' := fun x y ↦ by
-        ext p; simp only [lp.coeFn_add, Pi.add_apply, pairShiftShearFun]; split_ifs <;> simp
+        ext p
+        simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk, pairShiftShearFun]
+        split_ifs <;> simp
       map_smul' := fun c x ↦ by
-        ext p; simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-          pairShiftShearFun]; split_ifs <;> simp }
+        ext p
+        simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.coe_mk,
+          pairShiftShearFun]
+        split_ifs <;> simp }
     1 fun x ↦ by
       rw [one_mul]
       let y : ShearHilbert := ⟨pairShiftShearFun x, pairShiftShearFun_mem x⟩
@@ -623,7 +632,7 @@ theorem exists_contraction_similar_not_exists_hasGrowthBound_one :
         x₀ p = (-5 : ℝ) * (if p = (n, (0 : Fin 2)) then 1 else 0) +
           (if p = (n, (1 : Fin 2)) then 1 else 0) := by
       dsimp only [x₀]
-      rw [lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+      rw [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         lp.coeFn_single, lp.coeFn_single, Pi.single_apply, Pi.single_apply]
     have hx₀_dom : x₀ ∈ S₀.domain := by
       rw [StronglyContinuousSemigroup.ofLpMultiplication_mem_domain_iff,
@@ -651,7 +660,7 @@ theorem exists_contraction_similar_not_exists_hasGrowthBound_one :
         -((n : ℝ) + 1) • lp.single 2 (n, (1 : Fin 2)) 1 := by
       ext ⟨k, j⟩
       rw [StronglyContinuousSemigroup.ofLpMultiplication_generator_apply_apply,
-        hx₀_eval, lp.coeFn_smul, lp.coeFn_single, Pi.smul_apply, smul_eq_mul, Pi.single_apply]
+        hx₀_eval, FunLike.coe_smul, lp.coeFn_single, Pi.smul_apply, smul_eq_mul, Pi.single_apply]
       fin_cases j
       · simp [m]
       · by_cases hk : k = n

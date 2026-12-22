@@ -36,7 +36,6 @@ identity, and `[Nontrivial]` witnesses on `(OnePoint ℂ, 2π ω_FS)` and flat `
   `TauCeti.Manifold.tsukamoto_riemannianEDist_le_pi_div_sqrt_of_isGeodesicallyCompleteAt`,
   `TauCeti.Manifold.tsukamoto_compactSpace_of_isGeodesicallyCompleteAt`.
 * `TauCeti.sq_sum_le_mul_sum_div`, `TauCeti.sq_sum_le_sum_div_of_sum_eq_one`,
-  `TauCeti.SmoothAlmostComplexStructure.prod`,
   `TauCeti.SmoothAlmostComplexStructure.IsRiemannianHermitian.prod`,
   `TauCeti.SmoothAlmostComplexStructure.IsKahlerStructure.prod`,
   `TauCeti.holomorphicSectionalCurvature_prod_ge_inv_add_inv`,
@@ -46,6 +45,11 @@ identity, and `[Nontrivial]` witnesses on `(OnePoint ℂ, 2π ω_FS)` and flat `
 * `TauCeti.onePoint_two_pi_fubiniStudy_hsc_eq_two`,
   `TauCeti.exists_onePoint_kahler_hsc_eq_two_witness`,
   `TauCeti.complex_flat_kahler_hsc_eq_zero_and_not_compactSpace`.
+
+## References
+
+* Mingwei Wang, Xiaokui Yang, *First eigenvalue estimates on complete Kähler manifolds*,
+  arXiv:2507.09203 (2025) (source licensed under CC0 1.0).
 -/
 
 public noncomputable section
@@ -395,7 +399,7 @@ theorem tsukamoto_pathELength_le_ofReal_pi_div_sqrt
           rw [hcomp]; exact congrArg (fun r : ℝ ↦
             TotalSpace.mk' E (γ r) (s₀⁻¹ • curveVelocityWithin I γ (Icc a b) r))
             (by dsimp only [φ]; ring : φ 0 = a)
-        have hnorm := congrArg (fun z : TangentBundle I M ↦ ‖z.2‖) htot
+        have hnorm := congrArg (fun z : TangentBundle I M ↦ ‖z.snd‖) htot
         dsimp only at hnorm; rw [hnorm, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hs_pos]
         exact inv_mul_cancel₀ hs_pos.ne'
       have hminφ : pathELength I (γ ∘ φ) 0 L = edist ((γ ∘ φ) 0) ((γ ∘ φ) L) := by
@@ -529,30 +533,6 @@ variable {E₁ H₁ M₁ E₂ H₂ M₂ : Type*}
   [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
   [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
   [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
-
-/-- The **product smooth almost complex structure** `J₁ ⊕ J₂` on `M₁ × M₂`. -/
-@[expose] def prod (J₁ : SmoothAlmostComplexStructure I₁ M₁)
-    (J₂ : SmoothAlmostComplexStructure I₂ M₂) :
-    SmoothAlmostComplexStructure (I₁.prod I₂) (M₁ × M₂) :=
-  (ContMDiffAlmostComplexStructure.prod (J₁.toContMDiff ⊤) (J₂.toContMDiff ⊤)).toSmooth
-
-/-- Definitional unfolding of `SmoothAlmostComplexStructure.prod`. -/
-theorem prod_def (J₁ : SmoothAlmostComplexStructure I₁ M₁)
-    (J₂ : SmoothAlmostComplexStructure I₂ M₂) :
-    J₁.prod J₂ = (ContMDiffAlmostComplexStructure.prod (J₁.toContMDiff ⊤)
-      (J₂.toContMDiff ⊤)).toSmooth := rfl
-
-/-- `J₁.prod J₂` acts componentwise under `Manifold.tangentSpaceProdEquiv`. -/
-@[simp, grind =]
-theorem prod_apply (J₁ : SmoothAlmostComplexStructure I₁ M₁)
-    (J₂ : SmoothAlmostComplexStructure I₂ M₂) (p : M₁ × M₂)
-    (v : TangentSpace (I₁.prod I₂) p) :
-    J₁.prod J₂ p v = (Manifold.tangentSpaceProdEquiv p).symm
-      (J₁ p.1 (Manifold.tangentSpaceProdEquiv p v).1,
-        J₂ p.2 (Manifold.tangentSpaceProdEquiv p v).2) := by
-  simpa only [prod_def, ContMDiffAlmostComplexStructure.toSmooth_toEndomorphism,
-    toContMDiff_toEndomorphism_apply] using
-    ContMDiffAlmostComplexStructure.prod_apply (J₁.toContMDiff ⊤) (J₂.toContMDiff ⊤) p v
 
 /-- Componentwise action of `J₁.prod J₂` read after `Manifold.tangentSpaceProdEquiv`. -/
 @[grind =]

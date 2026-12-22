@@ -39,6 +39,11 @@ Hankel determinant `1` of the Koebe function `Complex.koebeFun`.
   `Complex.taylorHankelDet_localInvZero_koebeFun_three_one`,
   `Complex.taylorHankelDet_localInvZero_id_three_one`: Koebe and identity inverse third Hankel
   determinant witnesses.
+
+## References
+
+* Mohsan Raza, Nikola Tuneski, *The Third Hankel determinant for inverse coefficients of bounded
+  turning functions*, arXiv:2506.16212 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -72,6 +72,11 @@ cross-intersecting sum theorem:
   `Finset.exists_frankl_cross_counterexample_fin_four`,
   `Finset.exists_shifted_nonstar_clique_and_star_fin_five`: extremal attainment, threshold
   sharpness counterexample, and non-star clique witnesses.
+
+## References
+
+* Yongjiang Wu, Lihua Feng, Yongtao Li, *Proof of Frankl's conjecture on cross-intersecting
+  families*, arXiv:2411.09490 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

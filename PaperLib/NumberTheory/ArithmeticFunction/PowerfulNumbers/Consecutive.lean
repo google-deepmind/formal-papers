@@ -71,6 +71,11 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `PaperLib.Nat.PowSubOneNotPowerfulConjecture.pow_ne_pow_add_one`,
   `PaperLib.Nat.isPowerful_three_sq_sub_one`:
   canonical open-conjecture predicates, conditional implications, and sharpness witnesses.
+
+## References
+
+* Jialai She, *Nonexistence of Consecutive Powerful Triplets Around Cubes with Prime-Square
+  Factors*, arXiv:2507.16828 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

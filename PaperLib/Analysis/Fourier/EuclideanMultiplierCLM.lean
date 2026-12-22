@@ -6,7 +6,11 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.StokesOseenExterior.EuclideanMultiplier
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LpSpace
@@ -273,8 +277,8 @@ private lemma schwartzMultiplierLM_norm_le {d : ℕ} {q s C : ℝ} {m : Ed d →
       eLpNorm_congr_ae hφ.2.1.coeFn_toLp],
     show ‖(SchwartzMap.toLpCLM ℂ ℂ (ENNReal.ofReal q) volume).toLinearMap φ‖ =
       lpNorm (φ : Ed d → ℂ) (ENNReal.ofReal q) volume by
-    rw [ContinuousLinearMap.coe_coe, SchwartzMap.toLpCLM_apply, Lp.norm_def, ← toReal_eLpNorm,
-      eLpNorm_congr_ae (φ.coeFn_toLp (ENNReal.ofReal q) volume)]]
+    rw [ContinuousLinearMap.coe_coe, SchwartzMap.toLpCLM_apply, SchwartzMap.norm_toLp,
+      ← toReal_eLpNorm]]
   exact hφ.2.2
 
 /-- Pointwise operator norm bound `‖euclideanLpMultiplierCLM hm f‖ ≤ C * ‖f‖`. -/
@@ -315,27 +319,6 @@ public theorem coeFn_euclideanLpMultiplierCLM_toLp {d : ℕ} {q s C : ℝ}
   rw [euclideanLpMultiplierCLM_toLp hm φ]
   exact ((isEuclideanLpMultiplier_iff.1 hm).2 φ).2.1.coeFn_toLp
 
-private lemma lp_fourierInv_ae_eq_fourier_neg {d : ℕ} (h : Lp ℂ 2 (volume : Measure (Ed d))) :
-    ((𝓕⁻ h : Lp ℂ 2 (volume : Measure (Ed d))) : Ed d → ℂ) =ᵐ[volume]
-      fun x ↦ (𝓕 h : Lp ℂ 2 (volume : Measure (Ed d))) (-x) := by
-  let R : Lp ℂ 2 (volume : Measure (Ed d)) → Lp ℂ 2 (volume : Measure (Ed d)) :=
-    Lp.compMeasurePreserving Neg.neg (Measure.measurePreserving_neg volume)
-  have hR_eq : ∀ f : Lp ℂ 2 (volume : Measure (Ed d)), 𝓕⁻ f = R (𝓕 f) := fun f ↦ by
-    refine DenseRange.induction_on (SchwartzMap.denseRange_toLpCLM (E := Ed d) (F := ℂ) (p := 2)
-        (μ := volume) ENNReal.ofNat_ne_top) f
-      (isClosed_eq (Lp.fourierTransformₗᵢ _ _).symm.continuous ((Lp.isometry_compMeasurePreserving
-        (Measure.measurePreserving_neg volume)).continuous.comp
-        (Lp.fourierTransformₗᵢ _ _).continuous)) fun φ ↦ ?_
-    change 𝓕⁻ (φ.toLp 2 volume) = R (𝓕 (φ.toLp 2 volume))
-    rw [SchwartzMap.toLp_fourierInv_eq, SchwartzMap.toLp_fourier_eq]; refine Lp.ext ?_
-    have hmp := Measure.measurePreserving_neg (volume : Measure (Ed d))
-    filter_upwards [(𝓕⁻ φ).coeFn_toLp 2 volume, Lp.coeFn_compMeasurePreserving
-        ((𝓕 φ).toLp 2 volume) hmp, hmp.quasiMeasurePreserving.ae_eq_comp
-        ((𝓕 φ).coeFn_toLp 2 volume)] with x hx₁ hx₂ hx₃
-    rw [hx₁, hx₂, hx₃, Function.comp_apply, SchwartzMap.fourierInv_coe,
-      Real.fourierInv_eq_fourier_neg, SchwartzMap.fourier_coe]
-  rw [hR_eq h]; exact Lp.coeFn_compMeasurePreserving (𝓕 h) (Measure.measurePreserving_neg volume)
-
 /-- Almost-everywhere identification of the $L^2$ inverse Fourier transform of `m * 𝓕 φ` with
 `euclideanFourierMultiplierOp m φ`. -/
 public theorem lp2_fourierInv_multiplier_ae {d : ℕ} {m : EuclideanSpace ℝ (Fin d) → ℂ}
@@ -345,12 +328,8 @@ public theorem lp2_fourierInv_multiplier_ae {d : ℕ} {m : EuclideanSpace ℝ (F
     ((𝓕⁻ (hg_mem2.toLp (fun ξ ↦ m ξ * 𝓕 φ ξ)) :
         Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) :
         EuclideanSpace ℝ (Fin d) → ℂ) =ᵐ[volume] euclideanFourierMultiplierOp m φ := by
-  have hmp := Measure.measurePreserving_neg (volume : Measure (Ed d))
-  filter_upwards [lp_fourierInv_ae_eq_fourier_neg (hg_mem2.toLp _),
-    hmp.quasiMeasurePreserving.ae_eq_comp (hg_int.coeFn_fourier_toLp hg_mem2)] with x hx₁ hx₂
-  rw [hx₁]; change ((𝓕 (hg_mem2.toLp _) : Lp ℂ 2 volume) ∘ Neg.neg) x = _
-  rw [hx₂, Function.comp_apply, ← Real.fourierInv_eq_fourier_neg,
-    euclideanFourierMultiplierOp_apply]
+  rw [euclideanFourierMultiplierOp_def]
+  exact hg_int.coeFn_fourierInv_toLp hg_mem2
 
 private def lpCastCLE {d : ℕ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p = q) :
     Lp ℂ p (volume : Measure (Ed d)) ≃L[ℂ] Lp ℂ q (volume : Measure (Ed d)) := by
@@ -387,10 +366,11 @@ public theorem euclideanLpMultiplierCLM_eq_fourierMultiplierCLM {d : ℕ} {C : �
     have hg_int : Integrable g volume := ((isEuclideanLpMultiplier_iff.1 hm).2 φ).1
     have hg_mem2 : MemLp g 2 volume := (Lp.memLp (m_lp • (𝓕 φ).toLp 2 volume)).ae_eq <| by
       filter_upwards [Lp.coeFn_lpSMul (r := 2) m_lp ((𝓕 φ).toLp 2 volume),
-        (𝓕 φ).coeFn_toLp 2 volume, hm_ae] with ξ h₁ h₂ h₃; simp [g, h₁, h₂, h₃]
+        (𝓕 φ).coeFn_toLp two_ne_zero volume, hm_ae] with ξ h₁ h₂ h₃
+      simp [g, h₁, h₂, h₃]
     have hmul_eq : m_lp • 𝓕 (φ.toLp 2 volume) = hg_mem2.toLp g := Lp.ext <| by
       filter_upwards [Lp.coeFn_lpSMul (r := 2) m_lp (𝓕 (φ.toLp 2 volume)),
-        (𝓕 φ).coeFn_toLp 2 volume, hm_ae, hg_mem2.coeFn_toLp] with ξ h₁ h₂ h₃ h₄
+        (𝓕 φ).coeFn_toLp two_ne_zero volume, hm_ae, hg_mem2.coeFn_toLp] with ξ h₁ h₂ h₃ h₄
       rw [SchwartzMap.toLp_fourier_eq] at h₁; simp [g, h₁, h₂, h₃, h₄]
     apply Lp.ext; rw [Lp.fourierMultiplierCLM_apply, hmul_eq]
     have hT₁_ae : (T₁ (φ.toLp 2 volume) : Ed d → ℂ) =ᵐ[volume]
@@ -399,7 +379,8 @@ public theorem euclideanLpMultiplierCLM_eq_fourierMultiplierCLM {d : ℕ} {C : �
       rw [lpCastCLE_symm_toLp (ENNReal.ofReal_ofNat (n := 2)) φ, euclideanLpMultiplierCLM_toLp]
       exact (coeFn_lpCastCLE (ENNReal.ofReal_ofNat (n := 2)) _).trans
         ((isEuclideanLpMultiplier_iff.1 hm).2 φ).2.1.coeFn_toLp
-    exact hT₁_ae.trans (lp2_fourierInv_multiplier_ae hg_int hg_mem2).symm
+    rw [euclideanFourierMultiplierOp_def] at hT₁_ae
+    exact hT₁_ae.trans (hg_int.coeFn_fourierInv_toLp hg_mem2).symm
   have hfun : T₁ = Lp.fourierMultiplierCLM ℂ m_lp := by
     ext1 g
     refine DenseRange.induction_on (SchwartzMap.denseRange_toLpCLM (E := Ed d) (F := ℂ) (p := 2)
@@ -516,12 +497,14 @@ public theorem ofRealCLM_compLpL_realEuclideanLpMultiplierCLM {d : ℕ} {q s C :
   refine DenseRange.induction_on (SchwartzMap.denseRange_toLpCLM (E := Ed d) (F := ℝ)
       (p := ENNReal.ofReal q) (μ := volume) ENNReal.ofReal_ne_top)
     f (isClosed_eq LHS.continuous RHS.continuous) fun φ ↦ ?_
+  have hq0 : ENNReal.ofReal q ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ ENNReal.ofReal q)).ne'
   have hofR_φ : ofRq (φ.toLp (ENNReal.ofReal q) volume) =
       (φ.postcompCLM Complex.ofRealCLM).toLp (ENNReal.ofReal q) volume := Lp.ext <| by
     filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM
-        (φ.toLp (ENNReal.ofReal q) volume), φ.coeFn_toLp (ENNReal.ofReal q) volume,
-      (φ.postcompCLM Complex.ofRealCLM).coeFn_toLp (ENNReal.ofReal q) volume] with x hx₁ hx₂ hx₃
-    simp [ofRq, hx₁, hx₂, hx₃, SchwartzMap.postcompCLM_apply]
+        (φ.toLp (ENNReal.ofReal q) volume), φ.coeFn_toLp hq0 volume,
+      (φ.postcompCLM Complex.ofRealCLM).coeFn_toLp hq0 volume] with x hx₁ hx₂ hx₃
+    dsimp only [ofRq]
+    rw [hx₁, hx₂, hx₃, SchwartzMap.postcompCLM_apply]
   have hRHS_ae : (RHS (φ.toLp (ENNReal.ofReal q) volume) : Ed d → ℂ) =ᵐ[volume]
       euclideanFourierMultiplierOp m (φ.postcompCLM Complex.ofRealCLM) := by
     change ((euclideanLpMultiplierCLM hm)
@@ -550,7 +533,7 @@ example :
       have : Fact (1 ≤ ENNReal.ofReal (2 : ℝ)) := fact_one_le_ofReal (by norm_num)
       ‖euclideanLpMultiplierCLM hm‖ ≤ 1 ∧ ‖realEuclideanLpMultiplierCLM hm‖ ≤ 1 := by
   have hm : IsEuclideanLpMultiplier 1 2 2 1 (fun _ ↦ (1 : ℂ)) :=
-    isEuclideanLpMultiplier_const_one 1 2
+    isEuclideanLpMultiplier_const_one 1 (by norm_num)
   have : Fact (1 ≤ ENNReal.ofReal (2 : ℝ)) := fact_one_le_ofReal (by norm_num)
   exact ⟨hm, norm_euclideanLpMultiplierCLM_le hm, norm_realEuclideanLpMultiplierCLM_le hm⟩
 

@@ -61,6 +61,8 @@ antisymmetrization, the higher Courant bracket, established under standard Lean 
   `doi:10.1007/978-3-0348-8495-2`.
 - R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, Springer, 1982,
   `doi:10.1007/978-1-4757-3951-0`.
+* Rui Sun, *U-duality and Courant Algebroid in Exceptional Field Theory*, arXiv:2211.08286
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

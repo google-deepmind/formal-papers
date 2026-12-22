@@ -33,6 +33,11 @@ Gaussian factor `exp (x ^ 2 / 4)` nor the factorial scaling `√(n!)` can be dro
   unbounded in `x : ℝ` without the Gaussian factor `exp (x ^ 2 / 4)`.
 * `Polynomial.hermite_even_zero_unbounded`: sharpness witness showing `|aeval 0 (hermite (2 * k))|`
   is unbounded in `k : ℕ` without the factorial scaling `√((2 * k)!)`.
+
+## References
+
+* Arlene K. H. Kim, Adityanand Guntuboyina, *Minimax bounds for estimating multivariate Gaussian
+  location mixtures*, arXiv:2012.00444 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

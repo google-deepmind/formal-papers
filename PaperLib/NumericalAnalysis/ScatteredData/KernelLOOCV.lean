@@ -6,7 +6,11 @@ public import PaperLib.NumericalAnalysis.ScatteredData.MaternKernel
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Inertia
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 
 /-!
 # Inverse Multiquadric Kernels, Fekete Cardinal Lagrange Bounds, and Rippa's LOOCV Identity
@@ -68,6 +72,11 @@ top of `PaperLib.NumericalAnalysis.ScatteredData.MaternKernel` and
   `RadialBasis.not_posDef_and_det_eq_zero_inverseMultiquadricKernel_coincident`,
   `RKHS.loocvResidual_gaussian_finTwo_witness`,
   `RKHS.cardinalLagrange_vs_update_gaussian_finTwo_witness`
+
+## References
+
+* Akil Narayan, Liang Yan, Tao Zhou, *Optimal design for kernel interpolation: applications to
+  uncertainty quantification*, arXiv:2104.06291 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -356,8 +365,8 @@ variable {Ω ι : Type*} (H : Type*) [NormedAddCommGroup H]
 
 private lemma posDef_collocationMatrix_sub {x : ι → Ω}
     (hK : (collocationMatrix H x).PosDef) (j : ι) :
-    (collocationMatrix H (fun a : {a // a ≠ j} ↦ x a.1)).PosDef := by
-  have heq : collocationMatrix H (fun a : {a // a ≠ j} ↦ x a.1) =
+    (collocationMatrix H (fun a : {a // a ≠ j} ↦ x a.val)).PosDef := by
+  have heq : collocationMatrix H (fun a : {a // a ≠ j} ↦ x a.val) =
       (collocationMatrix H x).submatrix Subtype.val Subtype.val := by
     ext a b
     simp [collocationMatrix_apply]
@@ -449,9 +458,9 @@ and $z \in \Omega$, $\det(K_{X[j \leftarrow z]}) = \det(K_{X_{-j}})\,P_{X_{-j}}(
 requiring positivity of the updated matrix. -/
 theorem det_collocationMatrix_update_eq_det_submatrix_mul_powerFunction_sq (j : ι) (z : Ω) :
     (collocationMatrix H (Function.update x j z)).det =
-      (collocationMatrix H (fun a : {a // a ≠ j} ↦ x a.1)).det *
-        (powerFunction H (fun a : {a // a ≠ j} ↦ x a.1) z) ^ 2 := by
-  let x' : {a // a ≠ j} → Ω := fun a ↦ x a.1
+      (collocationMatrix H (fun a : {a // a ≠ j} ↦ x a.val)).det *
+        (powerFunction H (fun a : {a // a ≠ j} ↦ x a.val) z) ^ 2 := by
+  let x' : {a // a ≠ j} → Ω := fun a ↦ x a.val
   have hK' : (collocationMatrix H x').PosDef := posDef_collocationMatrix_sub H hK j
   let : Invertible (collocationMatrix H x') := hK'.isUnit.invertible
   let e : {a // a = j} ⊕ {a // a ≠ j} ≃ ι := Equiv.sumCompl (· = j)
@@ -498,8 +507,8 @@ theorem det_collocationMatrix_update_eq_det_submatrix_mul_powerFunction_sq (j : 
 /-- Reciprocal diagonal inverse identity: $((K_X^{-1})_{j, j})^{-1} = P_{X_{-j}}(x_j)^2$. -/
 theorem inv_collocationMatrix_diag_inv_eq_powerFunction_sq (j : ι) :
     ((collocationMatrix H x)⁻¹ j j)⁻¹ =
-      (powerFunction H (fun a : {a // a ≠ j} ↦ x a.1) (x j)) ^ 2 := by
-  let x' : {a // a ≠ j} → Ω := fun a ↦ x a.1
+      (powerFunction H (fun a : {a // a ≠ j} ↦ x a.val) (x j)) ^ 2 := by
+  let x' : {a // a ≠ j} → Ω := fun a ↦ x a.val
   have hK' : (collocationMatrix H x').PosDef := posDef_collocationMatrix_sub H hK j
   rw [Matrix.PosDef.inv_inv_apply_self_eq_sub hK j,
     powerFunction_eq_norm_sub_kernelInterpolant hK' (x j)]
@@ -513,14 +522,14 @@ theorem inv_collocationMatrix_diag_inv_eq_powerFunction_sq (j : ι) :
       collocationMatrix H x' := by
     ext a b
     simp [collocationMatrix_apply, x']
-  have hcol : (fun b : {a // a ≠ j} ↦ collocationMatrix H x b.1 j) =
+  have hcol : (fun b : {a // a ≠ j} ↦ collocationMatrix H x b.val j) =
       fun b : {a // a ≠ j} ↦ RKHS.kernel H (x' b) (x j) 1 := by
     ext b
     simp [collocationMatrix_apply, x']
-  have hrow : (fun a : {a // a ≠ j} ↦ collocationMatrix H x j a.1) =
+  have hrow : (fun a : {a // a ≠ j} ↦ collocationMatrix H x j a.val) =
       fun a : {a // a ≠ j} ↦ RKHS.kernel H (x' a) (x j) 1 := by
     ext a
-    simp [x', kernel_one_symm H (x j) (x a.1)]
+    simp [x', kernel_one_symm H (x j) (x a.val)]
   rw [hnorm, hsub, hcol, hrow]
 
 /-- **RKHS Fekete inequality**: for `(collocationMatrix H x).PosDef`, any $j \in \iota$, and any
@@ -529,7 +538,7 @@ positivity of $K_{X[j \leftarrow z]}$). -/
 theorem sq_cardinalLagrange_le_det_update_div (j : ι) (z : Ω) :
     |cardinalLagrange H x j z| ^ 2 ≤
       (collocationMatrix H (Function.update x j z)).det / (collocationMatrix H x).det := by
-  let x' : {a // a ≠ j} → Ω := fun a ↦ x a.1
+  let x' : {a // a ≠ j} → Ω := fun a ↦ x a.val
   have hK' : (collocationMatrix H x').PosDef := posDef_collocationMatrix_sub H hK j
   let s' : H := kernelInterpolant H x' (fun a ↦ RKHS.kernel H (x' a) z 1)
   have hs'_mem : s' ∈ nodalSubspace H x' := kernelInterpolant_mem_nodalSubspace H x' _
@@ -541,7 +550,7 @@ theorem sq_cardinalLagrange_le_det_update_div (j : ι) (z : Ω) :
       (by rwa [nodalSubspace_def] at hs'_mem)
     obtain ⟨a, rfl⟩ := hu
     rw [RKHS.kerFun_inner]
-    simp [x', cardinalLagrange_apply_node hK j a.1, a.2]
+    simp [x', cardinalLagrange_apply_node hK j a.val, a.property]
   have hinner_eq : ⟪cardinalLagrange H x j, RKHS.kerFun H z 1 - s'⟫_ℝ =
       cardinalLagrange H x j z := by
     rw [inner_sub_right, horth, sub_zero, RKHS.inner_kerFun]
@@ -614,12 +623,12 @@ variable {Ω ι : Type*} [Fintype ι] [DecidableEq ι] (H : Type*) [NormedAddCom
 $e_i = y_i - s_{X_{-i}, y_{-i}}(x_i)$, measuring the prediction error at $x_i$ when node $i$ is
 omitted from the interpolant. -/
 noncomputable def loocvResidual (x : ι → Ω) (y : ι → ℝ) (i : ι) : ℝ :=
-  y i - kernelInterpolant H (fun a : {a // a ≠ i} ↦ x a.1) (fun a ↦ y a.1) (x i)
+  y i - kernelInterpolant H (fun a : {a // a ≠ i} ↦ x a.val) (fun a ↦ y a.val) (x i)
 
 /-- Definitional unfolding of `RKHS.loocvResidual`. -/
 theorem loocvResidual_def (x : ι → Ω) (y : ι → ℝ) (i : ι) :
     loocvResidual H x y i =
-      y i - kernelInterpolant H (fun a : {a // a ≠ i} ↦ x a.1) (fun a ↦ y a.1) (x i) := by
+      y i - kernelInterpolant H (fun a : {a // a ≠ i} ↦ x a.val) (fun a ↦ y a.val) (x i) := by
   rfl
 
 /-- The vector of all leave-one-out cross-validation residuals $E_{X, y} = (e_i)_{i \in \iota}$. -/
@@ -648,7 +657,7 @@ theorem inv_collocationMatrix_diag_pos (i : ι) : 0 < (collocationMatrix H x)⁻
 $e_i = c_i / (K_X^{-1})_{i, i}$ where $c = \mathrm{interpCoeffs}\;H\;x\;y = K_X^{-1} y$. -/
 theorem loocvResidual_eq_interpCoeffs_div_inv_diag (y : ι → ℝ) (i : ι) :
     loocvResidual H x y i = interpCoeffs H x y i / (collocationMatrix H x)⁻¹ i i := by
-  let x' : {a // a ≠ i} → Ω := fun a ↦ x a.1
+  let x' : {a // a ≠ i} → Ω := fun a ↦ x a.val
   have hK' : (collocationMatrix H x').PosDef := posDef_collocationMatrix_sub H hK i
   let c : ι → ℝ := interpCoeffs H x y
   let d : ι → ℝ := interpCoeffs H x (Pi.single i 1)
@@ -656,7 +665,7 @@ theorem loocvResidual_eq_interpCoeffs_div_inv_diag (y : ι → ℝ) (i : ι) :
     simp [d, interpCoeffs_def]
   have hdi_pos : 0 < d i := hdi_eq ▸ inv_collocationMatrix_diag_pos hK i
   let α : ℝ := c i / d i
-  let w : {a // a ≠ i} → ℝ := fun a ↦ c a.1 - α * d a.1
+  let w : {a // a ≠ i} → ℝ := fun a ↦ c a.val - α * d a.val
   have hkill : c i - α * d i = 0 := by
     dsimp only [α]
     rw [div_mul_cancel₀ _ hdi_pos.ne', sub_self]
@@ -666,8 +675,8 @@ theorem loocvResidual_eq_interpCoeffs_div_inv_diag (y : ι → ℝ) (i : ι) :
     have hsplit : ∑ j : ι, (c j - α * d j) • RKHS.kerFun H (x j) 1 =
         ∑ a : {a // a ≠ i}, w a • RKHS.kerFun H (x' a) 1 := by
       rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i), hkill, zero_smul, zero_add]
-      refine Finset.sum_bij (fun a _ ↦ a.1)
-        (fun a _ ↦ Finset.mem_erase.mpr ⟨a.2, Finset.mem_univ _⟩)
+      refine Finset.sum_bij (fun a _ ↦ a.val)
+        (fun a _ ↦ Finset.mem_erase.mpr ⟨a.property, Finset.mem_univ _⟩)
         (fun a b _ _ hab ↦ Subtype.ext hab)
         (fun j hj ↦ ⟨⟨j, (Finset.mem_erase.mp hj).1⟩, Finset.mem_univ _, rfl⟩)
         (fun a _ ↦ rfl) |>.symm
@@ -675,8 +684,8 @@ theorem loocvResidual_eq_interpCoeffs_div_inv_diag (y : ι → ℝ) (i : ι) :
       Finset.smul_sum, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [sub_smul, smul_smul]
-  have hw_eq : w = interpCoeffs H x' (fun a ↦ y a.1) := by
-    refine (collocationMatrix_mulVec_eq_iff hK' w (fun a ↦ y a.1)).mp ?_
+  have hw_eq : w = interpCoeffs H x' (fun a ↦ y a.val) := by
+    refine (collocationMatrix_mulVec_eq_iff hK' w (fun a ↦ y a.val)).mp ?_
     ext b
     have hev := congrArg (fun f : H ↦ f (x' b)) hdiff_H
     have hlhs : (∑ a : {a // a ≠ i}, w a • RKHS.kerFun H (x' a) 1) (x' b) =
@@ -684,13 +693,13 @@ theorem loocvResidual_eq_interpCoeffs_div_inv_diag (y : ι → ℝ) (i : ι) :
       rw [← RKHS.eval_apply (x' b), map_sum]
       simp only [map_smul, RKHS.eval_apply, RKHS.kerFun_apply, smul_eq_mul, Matrix.mulVec,
         dotProduct, collocationMatrix_apply, kernel_one_symm H (x' b) (x' _), mul_comm]
-    have hrhs : (kernelInterpolant H x y - α • cardinalLagrange H x i) (x' b) = y b.1 := by
+    have hrhs : (kernelInterpolant H x y - α • cardinalLagrange H x i) (x' b) = y b.val := by
       simp only [RKHS.coe_sub, RKHS.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, x']
-      rw [kernelInterpolant_apply_node hK, cardinalLagrange_apply_node hK i b.1]
-      simp [b.2]
+      rw [kernelInterpolant_apply_node hK, cardinalLagrange_apply_node hK i b.val]
+      simp [b.property]
     rw [hlhs, hrhs] at hev
     exact hev
-  have hinterp_eq : kernelInterpolant H x' (fun a ↦ y a.1) =
+  have hinterp_eq : kernelInterpolant H x' (fun a ↦ y a.val) =
       kernelInterpolant H x y - α • cardinalLagrange H x i := by
     rw [kernelInterpolant_def, ← hw_eq, hdiff_H]
   have hxi := congrArg (fun f : H ↦ f (x i)) hinterp_eq
@@ -709,7 +718,7 @@ theorem loocvResidual_mul_inv_diag_eq_interpCoeffs (y : ι → ℝ) (i : ι) :
 /-- **Rippa's LOOCV identity (power-function form)**: $e_i = c_i\,P_{X_{-i}}(x_i)^2$. -/
 theorem loocvResidual_eq_interpCoeffs_mul_powerFunction_sq (y : ι → ℝ) (i : ι) :
     loocvResidual H x y i =
-      interpCoeffs H x y i * powerFunction H (fun a : {a // a ≠ i} ↦ x a.1) (x i) ^ 2 := by
+      interpCoeffs H x y i * powerFunction H (fun a : {a // a ≠ i} ↦ x a.val) (x i) ^ 2 := by
   rw [loocvResidual_eq_interpCoeffs_div_inv_diag hK y i, div_eq_mul_inv,
     inv_collocationMatrix_diag_inv_eq_powerFunction_sq hK i]
 
@@ -762,7 +771,7 @@ private lemma gaussian_finTwo_collocation_det :
   have hA : ∀ i j : Fin 2, collocationMatrix hk.KolmogorovSpace x i j =
       if i = j then 1 else Real.exp (-1) := fun i j ↦ by
     fin_cases i <;> fin_cases j <;>
-      simp [collocationMatrix_apply, hk.rkhs_kernel_one, RadialBasis.gaussianKernel_def, x]
+      simp [collocationMatrix_apply, RadialBasis.gaussianKernel_def, x]
   have hdet : (collocationMatrix hk.KolmogorovSpace x).det = 1 - Real.exp (-2) := by
     rw [Matrix.det_fin_two, hA 0 0, hA 1 1, hA 0 1, hA 1 0]
     simp only [Fin.isValue, ↓reduceIte, Fin.reduceEq, one_mul, ← Real.exp_add]
@@ -863,10 +872,10 @@ theorem cardinalLagrange_vs_update_gaussian_finTwo_witness :
   have hlag0 : cardinalLagrange hk.KolmogorovSpace x 0 2 = -Real.exp (-2) := by
     rw [cardinalLagrange_apply_eq, Matrix.mulVec, dotProduct, Fin.sum_univ_two, hinv00, hinv01]
     have hk0 : RKHS.kernel hk.KolmogorovSpace (x 0) 2 1 = Real.exp (-4) := by
-      simp [hk.rkhs_kernel_one, RadialBasis.gaussianKernel_def, x]
+      simp [RadialBasis.gaussianKernel_def, x]
       norm_num
     have hk1 : RKHS.kernel hk.KolmogorovSpace (x 1) 2 1 = Real.exp (-1) := by
-      simp [hk.rkhs_kernel_one, RadialBasis.gaussianKernel_def, x]
+      simp [RadialBasis.gaussianKernel_def, x]
       norm_num
     rw [hk0, hk1]
     have hexp4 : Real.exp (-4) = Real.exp (-2) * Real.exp (-2) := by
@@ -883,10 +892,10 @@ theorem cardinalLagrange_vs_update_gaussian_finTwo_witness :
       collocationMatrix hk.KolmogorovSpace (Function.update x 0 2) i j =
         if i = j then 1 else Real.exp (-1) := fun i j ↦ by
     fin_cases i <;> fin_cases j
-    · simp [hk.rkhs_kernel_one]
-    · simp [hk.rkhs_kernel_one, RadialBasis.gaussianKernel_def, x]; norm_num
-    · simp [hk.rkhs_kernel_one, RadialBasis.gaussianKernel_def, x]; norm_num
-    · simp [hk.rkhs_kernel_one]
+    · simp
+    · simp [RadialBasis.gaussianKernel_def, x]; norm_num
+    · simp [RadialBasis.gaussianKernel_def, x]; norm_num
+    · simp
   have hdet_upd : (collocationMatrix hk.KolmogorovSpace (Function.update x 0 2)).det =
       1 - Real.exp (-2) := by
     rw [Matrix.det_fin_two, hupd 0 0, hupd 1 1, hupd 0 1, hupd 1 0]
@@ -898,7 +907,7 @@ theorem cardinalLagrange_vs_update_gaussian_finTwo_witness :
   have hstrict : |cardinalLagrange hk.KolmogorovSpace x 0 2| ^ 2 <
       (collocationMatrix hk.KolmogorovSpace (Function.update x 0 2)).det /
         (collocationMatrix hk.KolmogorovSpace x).det := by
-    rw [hlag0, hratio, abs_neg, abs_of_pos (Real.exp_pos _), ← Real.exp_nat_mul]
+    rw [hlag0, hratio, abs_neg, abs_of_pos (Real.exp_pos _), ← Real.exp_natCast_mul]
     simp
   have hcramer_neg : ((collocationMatrix hk.KolmogorovSpace x).updateCol 0
       (fun i ↦ RKHS.kernel hk.KolmogorovSpace (x i) 2 1)).det < 0 := by

@@ -66,6 +66,8 @@ $$B = T(k, A, M) = \begin{pmatrix} k & M \\ 0 & A \end{pmatrix}.$$
   Cambridge University Press, 1988, doi:10.1017/cbo9780511629228.
 - V. Gélinas, *The depth, the delooping level and the finitistic dimension*, Adv. Math. **394**
   (2022), 108052, doi:10.1016/j.aim.2021.108052.
+* Luke Kershaw, Jeremy Rickard, *A finite dimensional algebra with infinite delooping level*,
+  arXiv:2305.09109 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

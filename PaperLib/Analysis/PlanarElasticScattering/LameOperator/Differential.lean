@@ -29,6 +29,12 @@ Differential calculus and field-operator foundations of planar isotropic linear 
   `Elasticity.lameNavierOp`, `Elasticity.kupradzeNavierOp`,
   `Elasticity.sum_planarPartial_cauchyStress_eq_lameNavierOp`: planar kinematic/stress operators,
   Lamé–Navier and Kupradze–Navier operators, and the stress-divergence theorem.
+
+## References
+
+* Evripides Georgiades, Michael J. S. Lowe, Richard V. Craster, *Computing leaky Lamb waves for
+  waveguides between elastic half-spaces using spectral collocation*, arXiv:2306.10064 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

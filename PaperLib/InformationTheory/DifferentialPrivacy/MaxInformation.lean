@@ -8,6 +8,7 @@ import Mathlib.Probability.Kernel.Composition.Prod
 import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.Prod
 
 /-!
@@ -30,6 +31,12 @@ mechanisms on independent product distributions (Dwork, Feldman, Hardt, Pitassi,
   `InformationTheory.hasApproxMaxInfo_boolRandomizedResponseKernel`,
   `InformationTheory.not_hasApproxMaxInfo_boolRandomizedResponseKernel_zero_zero`,
   `InformationTheory.exists_boolRandomizedResponseKernel_maxInfo_witness`.
+
+## References
+
+* Milad Sefidgaran, Abdellatif Zaidi, Piotr Krasnowski, *Generalization Guarantees for
+  Representation Learning via Data-Dependent Gaussian Mixture Priors*, arXiv:2502.15540 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

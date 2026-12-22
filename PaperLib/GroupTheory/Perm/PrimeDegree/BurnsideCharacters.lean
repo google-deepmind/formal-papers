@@ -31,6 +31,12 @@ integrality of character values on $q'$-elements.
   `Equiv.Perm.PrimeDegree.sum_psi_zpowers_addLeft_one`,
   `Equiv.Perm.PrimeDegree.psi_qPrime_int_and_lt`: character orthogonality, Sylow $q$-subgroup
   character sums, and $q'$-element trace bounds.
+
+## References
+
+* Arda Demirhan, Jacob Miller, Yixu Qiu, Thomas J. Tucker, Zheng Zhu, *Transitive and
+  non-transitive subgroups of permutation groups*, arXiv:2311.11497 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -228,11 +234,11 @@ private lemma permAct_addLeft_one {q : ℕ} [Fact q.Prime] {L : Type*} [Field L]
 $C \subseteq (\mathrm{ZMod}\,q)^\times$. -/
 def unitSpan {q : ℕ} {L : Type*} [Field L] (ζ : L) (C : Finset (ZMod q)ˣ) :
     Submodule L (ZMod q → L) :=
-  Submodule.span L (Set.range (fun c : C ↦ chiVec ζ (c.1 : ZMod q)))
+  Submodule.span L (Set.range (fun c : C ↦ chiVec ζ (c.val : ZMod q)))
 
 /-- Underlying submodule characterization of `Equiv.Perm.PrimeDegree.unitSpan`. -/
 lemma unitSpan_def {q : ℕ} {L : Type*} [Field L] (ζ : L) (C : Finset (ZMod q)ˣ) :
-    unitSpan ζ C = Submodule.span L (Set.range (fun c : C ↦ chiVec ζ (c.1 : ZMod q))) := by rfl
+    unitSpan ζ C = Submodule.span L (Set.range (fun c : C ↦ chiVec ζ (c.val : ZMod q))) := by rfl
 
 private lemma eq_sum_unitSpan {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [CharZero L]
     {ζ : L} (hζ : IsPrimitiveRoot ζ q) (C : Finset (ZMod q)ˣ) (f : ZMod q → L)
@@ -259,19 +265,19 @@ private lemma mem_unitSpan_iff {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [C
   · induction hf using Submodule.span_induction with
     | mem _ hx =>
       obtain ⟨c, rfl⟩ := hx; intro d hd
-      change (chiBasis hζ).repr (chiVec ζ (c.1 : ZMod q)) d ≠ 0 at hd
-      rw [← chiBasis_apply hζ (c.1 : ZMod q), (chiBasis hζ).repr_self] at hd
+      change (chiBasis hζ).repr (chiVec ζ (c.val : ZMod q)) d ≠ 0 at hd
+      rw [← chiBasis_apply hζ (c.val : ZMod q), (chiBasis hζ).repr_self] at hd
       simp only [Finsupp.single_apply, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false,
         not_not] at hd
-      exact ⟨c.1, c.2, hd⟩
+      exact ⟨c.val, c.property, hd.symm⟩
     | zero => simp
     | add x y _ _ ihx ihy =>
-      intro d hd; rw [map_add, Finsupp.coe_add, Pi.add_apply] at hd
+      intro d hd; rw [map_add, FunLike.coe_add, Pi.add_apply] at hd
       by_cases hx : (chiBasis hζ).repr x d = 0
       · rw [hx, zero_add] at hd; exact ihy d hd
       · exact ihx d hx
     | smul a x _ ihx =>
-      intro d hd; rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hd
+      intro d hd; rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hd
       exact ihx d (right_ne_zero_of_mul hd)
   · rw [eq_sum_unitSpan hζ C f hd]
     exact Submodule.sum_mem _ fun c hc ↦
@@ -281,23 +287,25 @@ private lemma mem_unitSpan_iff {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [C
 noncomputable def unitSpanBasis {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [CharZero L]
     {ζ : L} (hζ : IsPrimitiveRoot ζ q) (C : Finset (ZMod q)ˣ) :
     Module.Basis C L (unitSpan ζ C) := by
-  let v : C → unitSpan ζ C := fun c ↦ ⟨chiVec ζ (c.1 : ZMod q), Submodule.subset_span ⟨c, rfl⟩⟩
+  let v : C → unitSpan ζ C := fun c ↦ ⟨chiVec ζ (c.val : ZMod q), Submodule.subset_span ⟨c, rfl⟩⟩
   have hli : LinearIndependent L v := by
     refine Fintype.linearIndependent_iff.mpr fun α hα c ↦ ?_
-    have h0 : ∑ d : C, α d • chiVec ζ (d.1 : ZMod q) = 0 := by
+    have h0 : ∑ d : C, α d • chiVec ζ (d.val : ZMod q) = 0 := by
       simpa [v] using congrArg Subtype.val hα
-    have h1 : (chiBasis hζ).repr (∑ d : C, α d • chiVec ζ (d.1 : ZMod q)) (c.1 : ZMod q) = 0 := by
-      rw [h0, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    have h1 : (chiBasis hζ).repr (∑ d : C, α d • chiVec ζ (d.val : ZMod q)) (c.val : ZMod q) =
+      0 := by
+      rw [h0, map_zero, FunLike.coe_zero, Pi.zero_apply]
     simp only [map_sum, map_smul, ← chiBasis_apply hζ, (chiBasis hζ).repr_self,
-      Finsupp.coe_finsetSum, Finsupp.coe_smul, Finset.sum_apply, Pi.smul_apply,
+      FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
       Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] at h1
-    have hinj : Function.Injective (fun d : C ↦ (d.1 : ZMod q)) :=
+    have hinj : Function.Injective (fun d : C ↦ (d.val : ZMod q)) :=
       fun _ _ h ↦ Subtype.ext (Units.ext h)
     simpa [hinj.eq_iff] using h1
   have hsp : ⊤ ≤ Submodule.span L (Set.range v) := by
     rw [top_le_iff, eq_top_iff]; rintro ⟨f, hf⟩ _
     have hf' := eq_sum_unitSpan hζ C f ((mem_unitSpan_iff hζ C f).mp hf)
-    have hf_eq : (⟨f, hf⟩ : unitSpan ζ C) = ∑ c : C, (chiBasis hζ).repr f (c.1 : ZMod q) • v c := by
+    have hf_eq : (⟨f, hf⟩ : unitSpan ζ C) =
+      ∑ c : C, (chiBasis hζ).repr f (c.val : ZMod q) • v c := by
       apply Subtype.ext
       ext x
       change f x = _
@@ -314,7 +322,7 @@ $\mathrm{ZMod}\,q$. -/
 @[simp, grind =]
 lemma unitSpanBasis_apply {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [CharZero L]
     {ζ : L} (hζ : IsPrimitiveRoot ζ q) (C : Finset (ZMod q)ˣ) (c : C) :
-    ((unitSpanBasis hζ C c : unitSpan ζ C) : ZMod q → L) = chiVec ζ (c.1 : ZMod q) := by
+    ((unitSpanBasis hζ C c : unitSpan ζ C) : ZMod q → L) = chiVec ζ (c.val : ZMod q) := by
   rw [unitSpanBasis, Module.Basis.coe_mk]
 
 private lemma finrank_unitSpan {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [CharZero L]
@@ -324,7 +332,7 @@ private lemma finrank_unitSpan {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [C
 
 private lemma unitSpan_mono {q : ℕ} {L : Type*} [Field L] (ζ : L)
     {C₁ C₂ : Finset (ZMod q)ˣ} (h : C₁ ⊆ C₂) : unitSpan ζ C₁ ≤ unitSpan ζ C₂ :=
-  Submodule.span_mono (fun _ ⟨c, hc⟩ ↦ ⟨⟨c.1, h c.2⟩, hc⟩)
+  Submodule.span_mono (fun _ ⟨c, hc⟩ ↦ ⟨⟨c.val, h c.property⟩, hc⟩)
 
 private lemma subset_of_unitSpan_le {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [CharZero L]
     {ζ : L} (hζ : IsPrimitiveRoot ζ q) {C₁ C₂ : Finset (ZMod q)ˣ}
@@ -379,7 +387,7 @@ private lemma exists_unitSpan_of_addLeft_invariant {q : ℕ} [Fact q.Prime]
   let C : Finset (ZMod q)ˣ :=
     Finset.univ.filter (fun c : (ZMod q)ˣ ↦ chiVec ζ (c : ZMod q) ∈ U)
   refine ⟨C, le_antisymm ?_
-    (Submodule.span_le.mpr fun _ ⟨c, hc⟩ ↦ hc ▸ (Finset.mem_filter.mp c.2).2)⟩
+    (Submodule.span_le.mpr fun _ ⟨c, hc⟩ ↦ hc ▸ (Finset.mem_filter.mp c.property).2)⟩
   suffices hkey : ∀ (n : ℕ) (v : ZMod q → L), v ∈ U →
       (Finset.univ.filter (fun c : (ZMod q)ˣ ↦ (chiBasis hζ).repr v (c : ZMod q) ≠ 0)).card ≤ n →
       ∀ c₀ : (ZMod q)ˣ, (chiBasis hζ).repr v (c₀ : ZMod q) ≠ 0 →
@@ -416,8 +424,8 @@ private lemma exists_unitSpan_of_addLeft_invariant {q : ℕ} [Fact q.Prime]
           exact Finset.sum_congr rfl fun x _ ↦ by congr 1; ring
         rw [hv'_eq, map_sum]
         simp only [map_smul, ← chiBasis_apply hζ, (chiBasis hζ).repr_self,
-          Finsupp.coe_finsetSum, Finsupp.coe_smul, Finset.sum_apply, Pi.smul_apply,
-          Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+          FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
+          Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
           Finset.mem_univ, reduceIte]
       have hsub : Finset.univ.filter
           (fun c : (ZMod q)ˣ ↦ (chiBasis hζ).repr v' (c : ZMod q) ≠ 0) ⊆ S.erase c₁ := by
@@ -467,27 +475,27 @@ spans on translated cosets. -/
 lemma unitSpan_invariant_image_of_gal {q : ℕ} [Fact q.Prime] {L : Type*} [Field L]
     [CharZero L] [Algebra ℚ L] {ζ : L} (hζ : IsPrimitiveRoot ζ q)
     (A' : Subgroup (Equiv.Perm (ZMod q))) (C : Finset (ZMod q)ˣ)
-    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.1 v ∈ unitSpan ζ C)
+    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.val v ∈ unitSpan ζ C)
     (u : (ZMod q)ˣ) (τ : L ≃ₐ[ℚ] L) (hτ : τ ζ = ζ ^ (u : ZMod q).val) :
     ∀ g : A', ∀ v ∈ unitSpan ζ (C.image (u * ·)),
-      permAct g.1 v ∈ unitSpan ζ (C.image (u * ·)) := by
+      permAct g.val v ∈ unitSpan ζ (C.image (u * ·)) := by
   classical
   intro g v hv
   induction hv using Submodule.span_induction with
   | mem _ hx =>
     obtain ⟨c, rfl⟩ := hx
-    obtain ⟨c₀, hc₀C, hc_eq⟩ := Finset.mem_image.mp c.2
-    have hcc : (c.1 : ZMod q) = ((u * c₀ : (ZMod q)ˣ) : ZMod q) := congrArg Units.val hc_eq.symm
+    obtain ⟨c₀, hc₀C, hc_eq⟩ := Finset.mem_image.mp c.property
+    have hcc : (c.val : ZMod q) = ((u * c₀ : (ZMod q)ˣ) : ZMod q) := congrArg Units.val hc_eq.symm
     dsimp only
     rw [hcc]
     have heq := eq_sum_unitSpan hζ C _ ((mem_unitSpan_iff hζ C _).mp
       (hC g _ (Submodule.subset_span ⟨⟨c₀, hc₀C⟩, rfl⟩)))
-    have hgal : permAct g.1 (chiVec ζ ((u * c₀ : (ZMod q)ˣ) : ZMod q)) =
-        ∑ d ∈ C, τ ((chiBasis hζ).repr (permAct g.1 (chiVec ζ (c₀ : ZMod q))) (d : ZMod q)) •
+    have hgal : permAct g.val (chiVec ζ ((u * c₀ : (ZMod q)ˣ) : ZMod q)) =
+        ∑ d ∈ C, τ ((chiBasis hζ).repr (permAct g.val (chiVec ζ (c₀ : ZMod q))) (d : ZMod q)) •
           chiVec ζ ((u * d : (ZMod q)ˣ) : ZMod q) := by
       rw [Units.val_mul, ← galAct_chiVec hζ.pow_eq_one τ.toRingEquiv u hτ (c₀ : ZMod q)]
-      have hcomm : permAct g.1 (galAct τ.toRingEquiv (chiVec ζ (c₀ : ZMod q))) =
-          galAct τ.toRingEquiv (permAct g.1 (chiVec ζ (c₀ : ZMod q))) := rfl
+      have hcomm : permAct g.val (galAct τ.toRingEquiv (chiVec ζ (c₀ : ZMod q))) =
+          galAct τ.toRingEquiv (permAct g.val (chiVec ζ (c₀ : ZMod q))) := rfl
       conv_lhs => rw [hcomm, heq]
       ext x
       simp only [galAct, AlgEquiv.coe_toRingEquiv, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
@@ -578,28 +586,28 @@ lemma sum_psi_partition_eq_card_fixedPoints {q : ℕ} [Fact q.Prime]
 `Equiv.Perm.PrimeDegree.unitSpan ζ C`. -/
 def restrictPermAct {q : ℕ} {L : Type*} [Field L] (ζ : L)
     (A' : Subgroup (Equiv.Perm (ZMod q))) (C : Finset (ZMod q)ˣ)
-    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.1 v ∈ unitSpan ζ C)
+    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.val v ∈ unitSpan ζ C)
     (g : A') : unitSpan ζ C →ₗ[L] unitSpan ζ C :=
-  (permAct g.1).restrict (fun _ hv ↦ hC g _ hv)
+  (permAct g.val).restrict (fun _ hv ↦ hC g _ hv)
 
 /-- Coercion of `Equiv.Perm.PrimeDegree.restrictPermAct` applied to a vector in `unitSpan ζ C`. -/
 @[simp, grind =]
 lemma restrictPermAct_apply_coe {q : ℕ} {L : Type*} [Field L] (ζ : L)
     (A' : Subgroup (Equiv.Perm (ZMod q))) (C : Finset (ZMod q)ˣ)
-    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.1 v ∈ unitSpan ζ C)
+    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.val v ∈ unitSpan ζ C)
     (g : A') (v : unitSpan ζ C) :
-    ((restrictPermAct ζ A' C hC g v : unitSpan ζ C) : ZMod q → L) = permAct g.1 v.1 := by rfl
+    ((restrictPermAct ζ A' C hC g v : unitSpan ζ C) : ZMod q → L) = permAct g.val v.val := by rfl
 
 /-- Identity law for `Equiv.Perm.PrimeDegree.restrictPermAct`. -/
 lemma restrictPermAct_one {q : ℕ} {L : Type*} [Field L] (ζ : L)
     (A' : Subgroup (Equiv.Perm (ZMod q))) (C : Finset (ZMod q)ˣ)
-    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.1 v ∈ unitSpan ζ C) :
+    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.val v ∈ unitSpan ζ C) :
     restrictPermAct ζ A' C hC 1 = LinearMap.id := by ext v x; simp
 
 /-- Multiplicativity law for `Equiv.Perm.PrimeDegree.restrictPermAct`. -/
 lemma restrictPermAct_mul {q : ℕ} {L : Type*} [Field L] (ζ : L)
     (A' : Subgroup (Equiv.Perm (ZMod q))) (C : Finset (ZMod q)ˣ)
-    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.1 v ∈ unitSpan ζ C) (g h : A') :
+    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.val v ∈ unitSpan ζ C) (g h : A') :
     restrictPermAct ζ A' C hC (g * h) =
       restrictPermAct ζ A' C hC g ∘ₗ restrictPermAct ζ A' C hC h := by
   ext v x; simp
@@ -607,28 +615,28 @@ lemma restrictPermAct_mul {q : ℕ} {L : Type*} [Field L] (ζ : L)
 /-- Trace of `Equiv.Perm.PrimeDegree.restrictPermAct` equals `Equiv.Perm.PrimeDegree.psi`. -/
 lemma trace_restrictPermAct_eq_psi {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [CharZero L]
     {ζ : L} (hζ : IsPrimitiveRoot ζ q) (A' : Subgroup (Equiv.Perm (ZMod q)))
-    (C : Finset (ZMod q)ˣ) (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.1 v ∈ unitSpan ζ C)
-    (g : A') : (restrictPermAct ζ A' C hC g).trace L (unitSpan ζ C) = psi ζ C g.1 := by
+    (C : Finset (ZMod q)ˣ) (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.val v ∈ unitSpan ζ C)
+    (g : A') : (restrictPermAct ζ A' C hC g).trace L (unitSpan ζ C) = psi ζ C g.val := by
   classical
   let b : Module.Basis C L (unitSpan ζ C) := unitSpanBasis hζ C
   rw [LinearMap.trace_eq_matrix_trace L b]
   simp only [Matrix.trace, Matrix.diag, LinearMap.toMatrix_apply]
   have hdiag : ∀ c : C, b.repr (restrictPermAct ζ A' C hC g (b c)) c =
-      (1 / (q : L)) * ∑ x : ZMod q, ζ ^ (((g.1⁻¹ x - x) * (c.1 : ZMod q)).val) := fun c ↦ by
+      (1 / (q : L)) * ∑ x : ZMod q, ζ ^ (((g.val⁻¹ x - x) * (c.val : ZMod q)).val) := fun c ↦ by
     have hval : ((restrictPermAct ζ A' C hC g (b c) : unitSpan ζ C) : ZMod q → L) =
-        ∑ d : C, b.repr (restrictPermAct ζ A' C hC g (b c)) d • chiVec ζ (d.1 : ZMod q) := by
+        ∑ d : C, b.repr (restrictPermAct ζ A' C hC g (b c)) d • chiVec ζ (d.val : ZMod q) := by
       conv_lhs => rw [← b.sum_repr (restrictPermAct ζ A' C hC g (b c))]
       simp only [Submodule.coe_sum, SetLike.val_smul, b, unitSpanBasis_apply]
     have h1 : ((restrictPermAct ζ A' C hC g (b c) : unitSpan ζ C) : ZMod q → L) =
-        permAct g.1 (chiVec ζ (c.1 : ZMod q)) := by simp [b, unitSpanBasis_apply]
+        permAct g.val (chiVec ζ (c.val : ZMod q)) := by simp [b, unitSpanBasis_apply]
     have hrepr_eq : b.repr (restrictPermAct ζ A' C hC g (b c)) c =
-        (chiBasis hζ).repr (permAct g.1 (chiVec ζ (c.1 : ZMod q))) (c.1 : ZMod q) := by
-      have hcongr := congrArg (fun u : ZMod q → L ↦ (chiBasis hζ).repr u (c.1 : ZMod q))
+        (chiBasis hζ).repr (permAct g.val (chiVec ζ (c.val : ZMod q))) (c.val : ZMod q) := by
+      have hcongr := congrArg (fun u : ZMod q → L ↦ (chiBasis hζ).repr u (c.val : ZMod q))
         (hval.symm.trans h1)
       simp only [map_sum, map_smul, ← chiBasis_apply hζ, (chiBasis hζ).repr_self,
-        Finsupp.coe_finsetSum, Finsupp.coe_smul, Finset.sum_apply, Pi.smul_apply,
+        FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
         Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] at hcongr
-      have hinj : Function.Injective (fun d : C ↦ (d.1 : ZMod q)) :=
+      have hinj : Function.Injective (fun d : C ↦ (d.val : ZMod q)) :=
         fun _ _ h ↦ Subtype.ext (Units.ext h)
       simpa [hinj.eq_iff, chiBasis_apply] using hcongr
     rw [hrepr_eq, chiBasis_repr]
@@ -636,7 +644,7 @@ lemma trace_restrictPermAct_eq_psi {q : ℕ} [Fact q.Prime] {L : Type*} [Field L
       by simp only [permAct_apply, chiVec, ← zmod_pow_add hζ.pow_eq_one]; ring_nf)
   simp_rw [hdiag]
   rw [Finset.sum_coe_sort C
-    (fun c : (ZMod q)ˣ ↦ (1 / (q : L)) * ∑ x : ZMod q, ζ ^ (((g.1⁻¹ x - x) * (c : ZMod q)).val)),
+    (fun c : (ZMod q)ˣ ↦ (1 / (q : L)) * ∑ x : ZMod q, ζ ^ (((g.val⁻¹ x - x) * (c : ZMod q)).val)),
     ← Finset.mul_sum, psi]
 
 private lemma psi_conj_eq_psi_inv {q : ℕ} [NeZero q] {L : Type*} [Field L] [Algebra ℚ L]
@@ -653,34 +661,34 @@ private lemma off_diag_repr_eq_zero_of_comm_addLeft {q : ℕ} [Fact q.Prime]
     {L : Type*} [Field L] [CharZero L] {ζ : L} (hζ : IsPrimitiveRoot ζ q)
     (A' : Subgroup (Equiv.Perm (ZMod q))) (htA' : Equiv.addLeft (1 : ZMod q) ∈ A')
     {C₁ C₂ : Finset (ZMod q)ˣ}
-    (hC₁ : ∀ g : A', ∀ v ∈ unitSpan ζ C₁, permAct g.1 v ∈ unitSpan ζ C₁)
-    (hC₂ : ∀ g : A', ∀ v ∈ unitSpan ζ C₂, permAct g.1 v ∈ unitSpan ζ C₂)
+    (hC₁ : ∀ g : A', ∀ v ∈ unitSpan ζ C₁, permAct g.val v ∈ unitSpan ζ C₁)
+    (hC₂ : ∀ g : A', ∀ v ∈ unitSpan ζ C₂, permAct g.val v ∈ unitSpan ζ C₂)
     (F : unitSpan ζ C₂ →ₗ[L] unitSpan ζ C₁)
     (hF : ∀ g : A', restrictPermAct ζ A' C₁ hC₁ g ∘ₗ F = F ∘ₗ restrictPermAct ζ A' C₂ hC₂ g)
-    (c₁ : C₁) (c₂ : C₂) (hne : c₁.1 ≠ c₂.1) :
+    (c₁ : C₁) (c₂ : C₂) (hne : c₁.val ≠ c₂.val) :
     (unitSpanBasis hζ C₁).repr (F (unitSpanBasis hζ C₂ c₂)) c₁ = 0 := by
   classical
   let t₀ : A' := ⟨Equiv.addLeft (1 : ZMod q), htA'⟩
   have ht_comm : restrictPermAct ζ A' C₁ hC₁ t₀ (F (unitSpanBasis hζ C₂ c₂)) =
-      (ζ ^ (-(c₂.1 : ZMod q)).val) • F (unitSpanBasis hζ C₂ c₂) := by
+      (ζ ^ (-(c₂.val : ZMod q)).val) • F (unitSpanBasis hζ C₂ c₂) := by
     have h1 := LinearMap.congr_fun (hF t₀) (unitSpanBasis hζ C₂ c₂)
     simp only [LinearMap.comp_apply] at h1; rw [h1]
     have h2 : restrictPermAct ζ A' C₂ hC₂ t₀ (unitSpanBasis hζ C₂ c₂) =
-        (ζ ^ (-(c₂.1 : ZMod q)).val) • unitSpanBasis hζ C₂ c₂ := by
+        (ζ ^ (-(c₂.val : ZMod q)).val) • unitSpanBasis hζ C₂ c₂ := by
       ext x
       rw [SetLike.val_smul, restrictPermAct_apply_coe, unitSpanBasis_apply, permAct_addLeft_one hζ]
     rw [h2, map_smul]
   have hval : ((F (unitSpanBasis hζ C₂ c₂) : unitSpan ζ C₁) : ZMod q → L) =
       ∑ d : C₁, (unitSpanBasis hζ C₁).repr (F (unitSpanBasis hζ C₂ c₂)) d •
-        chiVec ζ (d.1 : ZMod q) := by
+        chiVec ζ (d.val : ZMod q) := by
     conv_lhs => rw [← (unitSpanBasis hζ C₁).sum_repr (F (unitSpanBasis hζ C₂ c₂))]
     simp [unitSpanBasis_apply]
   have hdiff : ∑ d : C₁,
-      ((ζ ^ (-(d.1 : ZMod q)).val - ζ ^ (-(c₂.1 : ZMod q)).val) *
+      ((ζ ^ (-(d.val : ZMod q)).val - ζ ^ (-(c₂.val : ZMod q)).val) *
         (unitSpanBasis hζ C₁).repr (F (unitSpanBasis hζ C₂ c₂)) d) •
-          chiVec ζ (d.1 : ZMod q) = 0 := by
+          chiVec ζ (d.val : ZMod q) = 0 := by
     have h0 : ((restrictPermAct ζ A' C₁ hC₁ t₀ (F (unitSpanBasis hζ C₂ c₂)) -
-        (ζ ^ (-(c₂.1 : ZMod q)).val) • F (unitSpanBasis hζ C₂ c₂) : unitSpan ζ C₁) :
+        (ζ ^ (-(c₂.val : ZMod q)).val) • F (unitSpanBasis hζ C₂ c₂) : unitSpan ζ C₁) :
           ZMod q → L) = 0 := by
       rw [ht_comm, sub_self, ZeroMemClass.coe_zero]
     rw [Submodule.coe_sub, SetLike.val_smul, restrictPermAct_apply_coe, hval, map_sum,
@@ -688,16 +696,16 @@ private lemma off_diag_repr_eq_zero_of_comm_addLeft {q : ℕ} [Fact q.Prime]
     convert h0 using 2 with d _
     rw [map_smul, permAct_addLeft_one hζ, smul_smul, smul_smul, ← sub_smul]; congr 1; ring
   have h1 : (chiBasis hζ).repr (∑ d : C₁,
-      ((ζ ^ (-(d.1 : ZMod q)).val - ζ ^ (-(c₂.1 : ZMod q)).val) *
+      ((ζ ^ (-(d.val : ZMod q)).val - ζ ^ (-(c₂.val : ZMod q)).val) *
         (unitSpanBasis hζ C₁).repr (F (unitSpanBasis hζ C₂ c₂)) d) •
-        chiVec ζ (d.1 : ZMod q)) (c₁.1 : ZMod q) = 0 := by
-    rw [hdiff, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+        chiVec ζ (d.val : ZMod q)) (c₁.val : ZMod q) = 0 := by
+    rw [hdiff, map_zero, FunLike.coe_zero, Pi.zero_apply]
   simp only [map_sum, map_smul, ← chiBasis_apply hζ, (chiBasis hζ).repr_self,
-    Finsupp.coe_finsetSum, Finsupp.coe_smul, Finset.sum_apply, Pi.smul_apply,
+    FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
     Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] at h1
-  have hinj : Function.Injective (fun d : C₁ ↦ (d.1 : ZMod q)) :=
+  have hinj : Function.Injective (fun d : C₁ ↦ (d.val : ZMod q)) :=
     fun _ _ h ↦ Subtype.ext (Units.ext h)
-  simp only [hinj.eq_iff, Finset.sum_ite_eq', Finset.mem_univ, reduceIte, mul_eq_zero] at h1
+  simp only [hinj.eq_iff, Finset.sum_ite_eq, Finset.mem_univ, reduceIte, mul_eq_zero] at h1
   exact h1.resolve_left (sub_ne_zero.mpr fun heq ↦ hne (Units.ext (zeta_neg_injective hζ heq)))
 
 /-- Any $A'$-equivariant linear map between character spans over disjoint subsets of
@@ -706,8 +714,8 @@ lemma schur_hom_eq_zero_of_disjoint {q : ℕ} [Fact q.Prime]
     {L : Type*} [Field L] [CharZero L] {ζ : L} (hζ : IsPrimitiveRoot ζ q)
     (A' : Subgroup (Equiv.Perm (ZMod q))) (htA' : Equiv.addLeft (1 : ZMod q) ∈ A')
     {C₁ C₂ : Finset (ZMod q)ˣ}
-    (hC₁ : ∀ g : A', ∀ v ∈ unitSpan ζ C₁, permAct g.1 v ∈ unitSpan ζ C₁)
-    (hC₂ : ∀ g : A', ∀ v ∈ unitSpan ζ C₂, permAct g.1 v ∈ unitSpan ζ C₂)
+    (hC₁ : ∀ g : A', ∀ v ∈ unitSpan ζ C₁, permAct g.val v ∈ unitSpan ζ C₁)
+    (hC₂ : ∀ g : A', ∀ v ∈ unitSpan ζ C₂, permAct g.val v ∈ unitSpan ζ C₂)
     (hdisj : _root_.Disjoint C₁ C₂) (F : unitSpan ζ C₂ →ₗ[L] unitSpan ζ C₁)
     (hF : ∀ g : A', restrictPermAct ζ A' C₁ hC₁ g ∘ₗ F = F ∘ₗ restrictPermAct ζ A' C₂ hC₂ g) :
     F = 0 := by
@@ -716,7 +724,7 @@ lemma schur_hom_eq_zero_of_disjoint {q : ℕ} [Fact q.Prime]
   rw [← (unitSpanBasis hζ C₁).sum_repr (F (unitSpanBasis hζ C₂ c₂))]
   have hcoeff : ∀ c₁ : C₁, (unitSpanBasis hζ C₁).repr (F (unitSpanBasis hζ C₂ c₂)) c₁ = 0 :=
     fun c₁ ↦ off_diag_repr_eq_zero_of_comm_addLeft hζ A' htA' hC₁ hC₂ F hF c₁ c₂
-      (fun h ↦ Finset.disjoint_left.mp hdisj c₁.2 (h ▸ c₂.2))
+      (fun h ↦ Finset.disjoint_left.mp hdisj c₁.property (h ▸ c₂.property))
   simp [hcoeff]
 
 /-- Schur's lemma for minimal $A'$-invariant character spans containing the unit translation. -/
@@ -724,9 +732,9 @@ lemma schur_hom_eq_smul_id_of_minimal {q : ℕ} [Fact q.Prime]
     {L : Type*} [Field L] [CharZero L] {ζ : L} (hζ : IsPrimitiveRoot ζ q)
     (A' : Subgroup (Equiv.Perm (ZMod q))) (htA' : Equiv.addLeft (1 : ZMod q) ∈ A')
     {C : Finset (ZMod q)ˣ} (hCne : C.Nonempty)
-    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.1 v ∈ unitSpan ζ C)
+    (hC : ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.val v ∈ unitSpan ζ C)
     (hCmin : ∀ C' : Finset (ZMod q)ˣ, C'.Nonempty →
-      (∀ g : A', ∀ v ∈ unitSpan ζ C', permAct g.1 v ∈ unitSpan ζ C') → C.card ≤ C'.card)
+      (∀ g : A', ∀ v ∈ unitSpan ζ C', permAct g.val v ∈ unitSpan ζ C') → C.card ≤ C'.card)
     (F : unitSpan ζ C →ₗ[L] unitSpan ζ C)
     (hF : ∀ g : A', restrictPermAct ζ A' C hC g ∘ₗ F = F ∘ₗ restrictPermAct ζ A' C hC g) :
     ∃ α : L, F = α • LinearMap.id := by
@@ -743,7 +751,7 @@ lemma schur_hom_eq_smul_id_of_minimal {q : ℕ} [Fact q.Prime]
   refine ⟨α, ?_⟩
   let K : Submodule L (unitSpan ζ C) := LinearMap.ker (F - α • LinearMap.id)
   let U : Submodule L (ZMod q → L) := K.map (unitSpan ζ C).subtype
-  have hU_le : U ≤ unitSpan ζ C := by rintro _ ⟨v, _, rfl⟩; exact v.2
+  have hU_le : U ≤ unitSpan ζ C := by rintro _ ⟨v, _, rfl⟩; exact v.property
   have hK_inv : ∀ g : A', ∀ v ∈ K, restrictPermAct ζ A' C hC g v ∈ K := fun g v hv ↦ by
     rw [LinearMap.mem_ker] at hv ⊢
     have h1 := LinearMap.congr_fun (hF g) v; simp only [LinearMap.comp_apply] at h1
@@ -753,7 +761,7 @@ lemma schur_hom_eq_smul_id_of_minimal {q : ℕ} [Fact q.Prime]
   obtain ⟨C', hUC'⟩ := exists_unitSpan_of_addLeft_invariant hζ U
     (hU_le.trans (unitSpan_mono ζ (Finset.subset_univ C)))
     (by rintro _ ⟨v, hv, rfl⟩; exact ⟨restrictPermAct ζ A' C hC t₀ v, hK_inv t₀ v hv, rfl⟩)
-  have hC'inv : ∀ g : A', ∀ v ∈ unitSpan ζ C', permAct g.1 v ∈ unitSpan ζ C' := fun g v hv ↦ by
+  have hC'inv : ∀ g : A', ∀ v ∈ unitSpan ζ C', permAct g.val v ∈ unitSpan ζ C' := fun g v hv ↦ by
     rw [← hUC'] at hv ⊢; obtain ⟨w, hw, rfl⟩ := hv
     exact ⟨restrictPermAct ζ A' C hC g w, hK_inv g w hw, rfl⟩
   have hc₀K : unitSpanBasis hζ C ⟨c₀, hc₀⟩ ∈ K := by
@@ -769,7 +777,7 @@ lemma schur_hom_eq_smul_id_of_minimal {q : ℕ} [Fact q.Prime]
     rwa [Units.ext heq] at hdC'
   have hCeq : C' = C := Finset.eq_of_subset_of_card_le (subset_of_unitSpan_le hζ (hUC' ▸ hU_le))
     (hCmin C' ⟨c₀, hc₀C'⟩ hC'inv)
-  ext v; obtain ⟨w, hw, hwv⟩ := (hUC' ▸ hCeq ▸ v.2 : (v : ZMod q → L) ∈ U)
+  ext v; obtain ⟨w, hw, hwv⟩ := (hUC' ▸ hCeq ▸ v.property : (v : ZMod q → L) ∈ U)
   have hv_eq : v = w := Subtype.ext hwv.symm
   have hv0 := LinearMap.mem_ker.mp (hv_eq ▸ hw : v ∈ K)
   rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, sub_eq_zero] at hv0
@@ -779,9 +787,9 @@ private lemma sum_psi_mul_conj_eq_sum_diag {q : ℕ} [Fact q.Prime] {L : Type*} 
     [CharZero L] [Algebra ℚ L] {ζ : L} (hζ : IsPrimitiveRoot ζ q)
     (A' : Subgroup (Equiv.Perm (ZMod q))) [Fintype A']
     (σ : L ≃ₐ[ℚ] L) (hσ : σ ζ = (ζ ^ (1 : ZMod q).val)⁻¹) (C₁ C₂ : Finset (ZMod q)ˣ)
-    (hC₁ : ∀ g : A', ∀ v ∈ unitSpan ζ C₁, permAct g.1 v ∈ unitSpan ζ C₁)
-    (hC₂ : ∀ g : A', ∀ v ∈ unitSpan ζ C₂, permAct g.1 v ∈ unitSpan ζ C₂) :
-    (∑ g : A', psi ζ C₁ g.1 * σ (psi ζ C₂ g.1)) =
+    (hC₁ : ∀ g : A', ∀ v ∈ unitSpan ζ C₁, permAct g.val v ∈ unitSpan ζ C₁)
+    (hC₂ : ∀ g : A', ∀ v ∈ unitSpan ζ C₂, permAct g.val v ∈ unitSpan ζ C₂) :
+    (∑ g : A', psi ζ C₁ g.val * σ (psi ζ C₂ g.val)) =
       ∑ c₁ : C₁, ∑ c₂ : C₂,
         ∑ g : A', (unitSpanBasis hζ C₁).repr
             (restrictPermAct ζ A' C₁ hC₁ g (unitSpanBasis hζ C₁ c₁)) c₁ *
@@ -791,13 +799,13 @@ private lemma sum_psi_mul_conj_eq_sum_diag {q : ℕ} [Fact q.Prime] {L : Type*} 
   let b₁ : Module.Basis C₁ L (unitSpan ζ C₁) := unitSpanBasis hζ C₁
   let b₂ : Module.Basis C₂ L (unitSpan ζ C₂) := unitSpanBasis hζ C₂
   have htr₁ : ∀ g : A',
-      psi ζ C₁ g.1 = ∑ c₁ : C₁, b₁.repr (restrictPermAct ζ A' C₁ hC₁ g (b₁ c₁)) c₁ := fun g ↦ by
+      psi ζ C₁ g.val = ∑ c₁ : C₁, b₁.repr (restrictPermAct ζ A' C₁ hC₁ g (b₁ c₁)) c₁ := fun g ↦ by
     rw [← trace_restrictPermAct_eq_psi hζ A' C₁ hC₁ g, LinearMap.trace_eq_matrix_trace L b₁]
     simp only [Matrix.trace, Matrix.diag, LinearMap.toMatrix_apply]
   have htr₂ : ∀ g : A',
-      σ (psi ζ C₂ g.1) = ∑ c₂ : C₂, b₂.repr (restrictPermAct ζ A' C₂ hC₂ g⁻¹ (b₂ c₂)) c₂ :=
+      σ (psi ζ C₂ g.val) = ∑ c₂ : C₂, b₂.repr (restrictPermAct ζ A' C₂ hC₂ g⁻¹ (b₂ c₂)) c₂ :=
     fun g ↦ by
-      rw [psi_conj_eq_psi_inv hζ.pow_eq_one σ hσ C₂ g.1, ← Subgroup.coe_inv,
+      rw [psi_conj_eq_psi_inv hζ.pow_eq_one σ hσ C₂ g.val, ← Subgroup.coe_inv,
         ← trace_restrictPermAct_eq_psi hζ A' C₂ hC₂ g⁻¹, LinearMap.trace_eq_matrix_trace L b₂]
       simp only [Matrix.trace, Matrix.diag, LinearMap.toMatrix_apply]
   simp_rw [htr₁, htr₂, Finset.sum_mul, Finset.mul_sum]
@@ -810,12 +818,13 @@ lemma sum_psi_mul_conj_psi {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [CharZ
     [Fintype A'] (htA' : Equiv.addLeft (1 : ZMod q) ∈ A')
     (σ : L ≃ₐ[ℚ] L) (hσ : σ ζ = (ζ ^ (1 : ZMod q).val)⁻¹)
     {C₁ C₂ : Finset (ZMod q)ˣ} (hC₁ne : C₁.Nonempty) (hC₂ne : C₂.Nonempty)
-    (hC₁ : ∀ g : A', ∀ v ∈ unitSpan ζ C₁, permAct g.1 v ∈ unitSpan ζ C₁)
-    (hC₂ : ∀ g : A', ∀ v ∈ unitSpan ζ C₂, permAct g.1 v ∈ unitSpan ζ C₂)
+    (hC₁ : ∀ g : A', ∀ v ∈ unitSpan ζ C₁, permAct g.val v ∈ unitSpan ζ C₁)
+    (hC₂ : ∀ g : A', ∀ v ∈ unitSpan ζ C₂, permAct g.val v ∈ unitSpan ζ C₂)
     (hC₁min : ∀ C' : Finset (ZMod q)ˣ, C'.Nonempty →
-      (∀ g : A', ∀ v ∈ unitSpan ζ C', permAct g.1 v ∈ unitSpan ζ C') → C₁.card ≤ C'.card)
+      (∀ g : A', ∀ v ∈ unitSpan ζ C', permAct g.val v ∈ unitSpan ζ C') → C₁.card ≤ C'.card)
     (hdisj_or_eq : _root_.Disjoint C₁ C₂ ∨ C₁ = C₂) :
-    ∑ g : A', psi ζ C₁ g.1 * σ (psi ζ C₂ g.1) = if C₁ = C₂ then (Fintype.card A' : L) else 0 := by
+    ∑ g : A', psi ζ C₁ g.val * σ (psi ζ C₂ g.val) = if C₁ =
+      C₂ then (Fintype.card A' : L) else 0 := by
   classical
   let b₁ : Module.Basis C₁ L (unitSpan ζ C₁) := unitSpanBasis hζ C₁
   let b₂ : Module.Basis C₂ L (unitSpan ζ C₂) := unitSpanBasis hζ C₂
@@ -863,14 +872,14 @@ lemma sum_psi_mul_conj_psi {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [CharZ
         b₂.repr (restrictPermAct ζ A' C₂ hC₂ g⁻¹ (b₂ c₂)) c₂) =
       b₁.repr ((∑ g : A', restrictPermAct ζ A' C₁ hC₁ g ∘ₗ mkE c₁ c₂ ∘ₗ
         restrictPermAct ζ A' C₂ hC₂ g⁻¹) (b₂ c₂)) c₁
-    simp only [LinearMap.sum_apply, LinearMap.comp_apply, map_sum, Finsupp.coe_finsetSum,
+    simp only [LinearMap.sum_apply, LinearMap.comp_apply, map_sum, FunLike.coe_sum,
       Finset.sum_apply]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
     change b₁.repr (restrictPermAct ζ A' C₁ hC₁ g (b₁ c₁)) c₁ *
         b₂.repr (restrictPermAct ζ A' C₂ hC₂ g⁻¹ (b₂ c₂)) c₂ =
       b₁.repr (restrictPermAct ζ A' C₁ hC₁ g
         ((b₂.repr (restrictPermAct ζ A' C₂ hC₂ g⁻¹ (b₂ c₂)) c₂) • b₁ c₁)) c₁
-    rw [map_smul, map_smul, Finsupp.smul_apply, smul_eq_mul, mul_comm]
+    rw [map_smul, map_smul, smul_apply, smul_eq_mul, mul_comm]
   rw [sum_psi_mul_conj_eq_sum_diag hζ A' σ hσ C₁ C₂ hC₁ hC₂]
   rcases hdisj_or_eq with hdisj | rfl
   · have hne : C₁ ≠ C₂ := by
@@ -925,10 +934,10 @@ lemma sum_psi_mul_conj_psi {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] [CharZ
         · have hfalse : ∀ x : C₁, ¬ (x = c₁ ∧ x = c₂) := fun x ⟨h1, h2⟩ ↦ h12 (h1.symm.trans h2)
           simp [h12, hfalse]
       rw [hΦ_mkE c₁ c₂, hΦ_scalar (mkE c₁ c₂), LinearMap.smul_apply, LinearMap.id_apply, map_smul,
-        b₁.repr_self, Finsupp.coe_smul, Pi.smul_apply, Finsupp.single_apply, smul_eq_mul, hE_tr]
+        b₁.repr_self, FunLike.coe_smul, Pi.smul_apply, Finsupp.single_apply, smul_eq_mul, hE_tr]
       by_cases h12 : c₁ = c₂
       · subst h12; simp
-      · simp [h12, Ne.symm h12]
+      · simp [h12]
     change (∑ c₁ : C₁, ∑ c₂ : C₁,
       ∑ g : A', b₁.repr (restrictPermAct ζ A' C₁ hC₁ g (b₁ c₁)) c₁ *
         b₁.repr (restrictPermAct ζ A' C₁ hC₁ g⁻¹ (b₁ c₂)) c₂) = _
@@ -1013,12 +1022,12 @@ lemma psi_qPrime_int_and_lt {q M : ℕ} [Fact q.Prime] [NeZero M]
     (hMq : q ∣ M) (A' : Subgroup (Equiv.Perm (ZMod q)))
     (C : Finset (ZMod q)ˣ) (_hCne : C.Nonempty)
     (hC : ∀ g : A', ∀ v ∈ unitSpan (IsCyclotomicExtension.zeta M ℚ L ^ (M / q)) C,
-      permAct g.1 v ∈ unitSpan (IsCyclotomicExtension.zeta M ℚ L ^ (M / q)) C)
+      permAct g.val v ∈ unitSpan (IsCyclotomicExtension.zeta M ℚ L ^ (M / q)) C)
     (g : A') (hgM : orderOf g * q ∣ M) (hgq : ¬ q ∣ orderOf g) :
     (∀ u : (ZMod q)ˣ,
-      psi (IsCyclotomicExtension.zeta M ℚ L ^ (M / q)) (C.image (u * ·)) g.1 =
-      psi (IsCyclotomicExtension.zeta M ℚ L ^ (M / q)) C g.1) ∧
-    ∃ z : ℤ, (z : L) = psi (IsCyclotomicExtension.zeta M ℚ L ^ (M / q)) C g.1 ∧
+      psi (IsCyclotomicExtension.zeta M ℚ L ^ (M / q)) (C.image (u * ·)) g.val =
+      psi (IsCyclotomicExtension.zeta M ℚ L ^ (M / q)) C g.val) ∧
+    ∃ z : ℤ, (z : L) = psi (IsCyclotomicExtension.zeta M ℚ L ^ (M / q)) C g.val ∧
       (1 ∈ C → g ≠ 1 → z < C.card) := by
   classical
   let η : L := IsCyclotomicExtension.zeta M ℚ L
@@ -1051,7 +1060,7 @@ lemma psi_qPrime_int_and_lt {q M : ℕ} [Fact q.Prime] [NeZero M]
     rw [hpow m, pow_orderOf_eq_one g, restrictPermAct_one]; rfl
   let E := AlgebraicClosure L
   let fE : (E ⊗[L] unitSpan ζ C) →ₗ[E] (E ⊗[L] unitSpan ζ C) := f.baseChange E
-  have htr_E : algebraMap L E (psi ζ C g.1) = fE.trace E (E ⊗[L] unitSpan ζ C) := by
+  have htr_E : algebraMap L E (psi ζ C g.val) = fE.trace E (E ⊗[L] unitSpan ζ C) := by
     rw [← trace_restrictPermAct_eq_psi hζ A' C hC g, LinearMap.trace_baseChange]
   have hsplits_E : fE.charpoly.Splits := IsAlgClosed.splits fE.charpoly
   have hroots_card : fE.charpoly.roots.card = C.card := by
@@ -1097,11 +1106,11 @@ lemma psi_qPrime_int_and_lt {q M : ℕ} [Fact q.Prime] [NeZero M]
     refine Multiset.map_congr rfl fun r hr ↦ ?_
     dsimp only [Function.comp_apply, liftRoot, id_eq]; rw [dite_eq_left (hroot_lift r hr)]
     exact (hroot_lift r hr).choose_spec.2
-  have hpsi_sum : psi ζ C g.1 = M_roots.sum := by
+  have hpsi_sum : psi ζ C g.val = M_roots.sum := by
     apply (algebraMap L E).injective
     rw [htr_E, Module.End.trace_eq_sum_roots_charpoly_of_splits hsplits_E, ← hM_map,
       map_multiset_sum]
-  have hgal_inv : ∀ u : (ZMod q)ˣ, psi ζ (C.image (u * ·)) g.1 = psi ζ C g.1 := fun u ↦ by
+  have hgal_inv : ∀ u : (ZMod q)ˣ, psi ζ (C.image (u * ·)) g.val = psi ζ C g.val := fun u ↦ by
     let eCRT : ZMod (m * q) ≃+* ZMod m × ZMod q :=
       ZMod.chineseRemainder (hp.coprime_iff_not_dvd.mpr hgq).symm
     let u_mq : (ZMod (m * q))ˣ :=
@@ -1153,32 +1162,32 @@ lemma psi_qPrime_int_and_lt {q M : ℕ} [Fact q.Prime] [NeZero M]
       have hmod : (((ũ : ZMod M).val : ℕ) : ZMod q) = (u : ZMod q) := by
         rw [← ZMod.cast_natCast hMq, ZMod.natCast_zmod_val, ← ZMod.unitsMap_val hMq, hũ_q]
       rw [h1, ← zmod_pow_val_eq hζ.pow_eq_one, hmod]
-    have hγ_sum : γ (psi ζ C g.1) = psi ζ C g.1 := by
+    have hγ_sum : γ (psi ζ C g.val) = psi ζ C g.val := by
       rw [hpsi_sum, map_multiset_sum]; congr 1
       conv_rhs => rw [← Multiset.map_id' M_roots]
       refine Multiset.map_congr rfl fun μ hμ ↦ ?_
       obtain ⟨j, _, rfl⟩ := hηm.eq_pow_of_pow_eq_one (hM_pow μ hμ); rw [map_pow, hγ_ηm]
-    exact (gal_map_psi hζ.pow_eq_one γ u hγ_ζ C g.1).symm.trans hγ_sum
+    exact (gal_map_psi hζ.pow_eq_one γ u hγ_ζ C g.val).symm.trans hγ_sum
   refine ⟨hgal_inv, ?_⟩
   have hgal_inst : IsGalois ℚ L := IsCyclotomicExtension.isGalois {M} ℚ L
   have hfindim_inst : FiniteDimensional ℚ L := IsCyclotomicExtension.finiteDimensional {M} ℚ L
-  have hrat : ∃ r : ℚ, algebraMap ℚ L r = psi ζ C g.1 :=
+  have hrat : ∃ r : ℚ, algebraMap ℚ L r = psi ζ C g.val :=
     (@IsGalois.mem_range_algebraMap_iff_fixed (F := ℚ) (E := L) _ _ _ hgal_inst hfindim_inst
-      (psi ζ C g.1)).mpr fun τ ↦ by
+      (psi ζ C g.val)).mpr fun τ ↦ by
       have hτζ_prim : IsPrimitiveRoot (τ ζ) q := hζ.map_of_injective τ.injective
       obtain ⟨j, hj_lt, hj⟩ := hζ.eq_pow_of_pow_eq_one hτζ_prim.pow_eq_one
       let u : (ZMod q)ˣ :=
         ZMod.unitOfCoprime j ((hζ.pow_iff_coprime hp.pos j).mp (hj ▸ hτζ_prim))
       have hτ_u : τ ζ = ζ ^ (u : ZMod q).val := by
         rw [← hj]; congr 1; simp [u, ZMod.val_cast_of_lt hj_lt]
-      exact (gal_map_psi hζ.pow_eq_one τ u hτ_u C g.1).trans (hgal_inv u)
+      exact (gal_map_psi hζ.pow_eq_one τ u hτ_u C g.val).trans (hgal_inv u)
   obtain ⟨r, hr⟩ := hrat
-  have hint_L : IsIntegral ℤ (psi ζ C g.1) := by
+  have hint_L : IsIntegral ℤ (psi ζ C g.val) := by
     rw [hpsi_sum]; exact IsIntegral.multiset_sum fun μ hμ ↦
       ⟨Polynomial.X ^ m - 1, Polynomial.monic_X_pow_sub_C 1 hm_ne, by simp [hM_pow μ hμ]⟩
   obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp
     ((isIntegral_algebraMap_iff (R := ℤ) (A := ℚ) (B := L)).mp (hr ▸ hint_L))
-  have hzL : (z : L) = psi ζ C g.1 := by rw [← hr, ← hz]; simp
+  have hzL : (z : L) = psi ζ C g.val := by rw [← hr, ← hz]; simp
   refine ⟨z, hzL, fun h1C hg1 ↦ ?_⟩
   by_contra hle; push Not at hle
   let ι : L →ₐ[ℚ] ℂ :=
@@ -1287,11 +1296,11 @@ lemma psi_qPrime_int_and_lt {q M : ℕ} [Fact q.Prime] [NeZero M]
         hq_lc, map_one, mul_one]
     have haeval := minpoly.aeval L f
     rwa [hmin_eq, map_sub, Polynomial.aeval_X, Polynomial.aeval_C, map_one, sub_eq_zero] at haeval
-  have hchi1 : permAct g.1 (chiVec ζ (1 : ZMod q)) = chiVec ζ (1 : ZMod q) := by
+  have hchi1 : permAct g.val (chiVec ζ (1 : ZMod q)) = chiVec ζ (1 : ZMod q) := by
     simpa [f, unitSpanBasis_apply] using congrArg Subtype.val
       (LinearMap.congr_fun hf_eq_one (unitSpanBasis hζ C ⟨1, h1C⟩))
   have hg1' : g = 1 := by
-    ext x; have hx := congrFun hchi1 (g.1 x)
+    ext x; have hx := congrFun hchi1 (g.val x)
     simp only [permAct_apply, chiVec, one_mul] at hx
     exact (zeta_neg_injective hζ (by simpa [zmod_pow_neg hζ.pow_eq_one] using hx)).symm
   exact hg1 hg1'

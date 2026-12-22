@@ -18,9 +18,10 @@ the uniform distribution on symmetric groups `Equiv.Perm (Fin N)`:
    `hoeffdingLinearQuadraticPermStat`, homogeneous scaling laws, and exact zero-mean and
    unit-scale variance identities under `Equiv.Perm.uniformMeasure (Fin N)` proved under standard
    Lean axioms.
-2. **Varying-space Cramér–Wold device**: convergence in distribution on finite-dimensional real
-   inner product spaces and `EuclideanSpace ℝ ι` across sequences of probability spaces
-   `Ω : ℕ → Type*` from scalar inner-product projections, proved under standard Lean axioms.
+2. **Varying-space Cramér–Wold corollary for standard multivariate Gaussian limits**: convergence
+   in distribution on `EuclideanSpace ℝ ι` across sequences of probability spaces `Ω : ℕ → Type*`
+   from scalar inner-product projections, proved under standard Lean axioms (the general
+   varying-space Cramér–Wold theorem is in `TauCeti.Probability.CramerWold`).
 3. **Degenerate-variance base case and four-cycle sharpness counterexample**: unconditional proof
    under standard Lean axioms of convergence to `gaussianReal 0 0` when the combined permutation
    variance tends to `0`, and a hollow rank-one sign matrix family (`rankOneSignWeightMatrix`)
@@ -40,8 +41,7 @@ the uniform distribution on symmetric groups `Equiv.Perm (Fin N)`:
   `ProbabilityTheory.integral_sum_centered_uniformMeasure`,
   `ProbabilityTheory.integral_hoeffdingLinearQuadraticPermStat_uniformMeasure`,
   `ProbabilityTheory.integral_sq_hoeffdingLinearQuadraticPermStat_uniformMeasure`.
-- `ProbabilityTheory.tendstoInDistribution_of_inner_varying`,
-  `ProbabilityTheory.tendstoInDistribution_multivariateGaussian_zero_one_of_inner`.
+- `ProbabilityTheory.tendstoInDistribution_multivariateGaussian_zero_one_of_inner`.
 - `ProbabilityTheory.tendstoInDistribution_hoeffdingLinearQuadraticPermStat_zero_var`,
   `ProbabilityTheory.balancedSignVec`,
   `ProbabilityTheory.rankOneSignWeightMatrix`,
@@ -50,6 +50,11 @@ the uniform distribution on symmetric groups `Equiv.Perm (Fin N)`:
 - `ProbabilityTheory.zhu_chen_hoeffding_permutation_clt`,
   `ProbabilityTheory.tendsto_singleView_whitenedVec_multivariateGaussian`,
   `ProbabilityTheory.tendsto_singleView_testStat_chiSquared_two`.
+
+## References
+
+* Zexi Cai, Wenbo Fei, Doudou Zhou, *MATES: Multi-view Aggregated Two-Sample Test*,
+  arXiv:2412.16684 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,25 +338,6 @@ end MomentIdentities
 /-! ### 2. Varying-Measure Cramér–Wold Device for Multivariate Gaussian Limits -/
 
 section CramerWoldVarying
-
-/-- **Varying-space Cramér–Wold device**: for a sequence of probability spaces `(Ω k, P k)` and
-values in a finite-dimensional real inner product space `E`, convergence in distribution of all
-scalar projections `ω ↦ ⟪X k ω, t⟫` implies convergence in distribution of `X`. -/
-theorem tendstoInDistribution_of_inner_varying
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
-    {Ω : ℕ → Type*} {mΩ : ∀ k, MeasurableSpace (Ω k)}
-    (P : (k : ℕ) → Measure (Ω k)) [∀ k, IsProbabilityMeasure (P k)]
-    {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} (P' : Measure Ω') [IsProbabilityMeasure P']
-    {X : (k : ℕ) → Ω k → E} {X' : Ω' → E}
-    (hX : ∀ k, AEMeasurable (X k) (P k)) (hX' : AEMeasurable X' P')
-    (hproj : ∀ t : E, TendstoInDistribution (fun k ω ↦ ⟪X k ω, t⟫) atTop
-      (fun ω' ↦ ⟪X' ω', t⟫) P P') :
-    TendstoInDistribution X atTop X' P P' := by
-  refine TendstoInDistribution.of_tendsto_charFun hX hX' fun t ↦ ?_
-  rw [charFun_map_eq_charFun_map_inner_one hX' t]
-  exact ((hproj t).tendsto_charFun 1).congr fun k ↦
-    (charFun_map_eq_charFun_map_inner_one (hX k) t).symm
 
 /-- **Varying-space Cramér–Wold theorem for standard multivariate Gaussian limits**: if for every
 `t : EuclideanSpace ℝ ι`, the inner product `ω ↦ ⟪X k ω, t⟫` under `P k` converges in

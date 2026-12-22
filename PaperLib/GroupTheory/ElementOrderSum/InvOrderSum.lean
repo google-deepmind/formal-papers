@@ -50,6 +50,11 @@ and Rashidi (2023):
   `Group.cyclicInvOrderSum_eq_invOrderSum_iff`: Azad--Khosravi--Rashidi cyclic minimization.
 * `Group.invOrderSum_perm_fin_three`, `Group.invOrderSum_kleinFour`: concrete `[Nontrivial]`
   witnesses.
+
+## References
+
+* Iulia Cătălina Pleşca, Marius Tărnăuceanu, *Finite groups with integer harmonic mean of
+  element orders*, arXiv:2310.00181 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,7 +196,7 @@ theorem Monoid.invOrderSum_subgroup_lt_of_lt {G : Type*} [Group G] [Finite G]
     {H K : Subgroup G} (hHK : H < K) : Monoid.invOrderSum H < Monoid.invOrderSum K := by
   classical
   let _ := Fintype.ofFinite H; let _ := Fintype.ofFinite K
-  obtain ⟨x, hxK, hxH⟩ := IsConcreteLE.exists_of_lt hHK
+  obtain ⟨x, hxK, hxH⟩ := exists_mem_notMem_of_lt hHK
   let f : H →* K := Subgroup.inclusion hHK.le
   have hf : Function.Injective f := Subgroup.inclusion_injective hHK.le
   rw [Monoid.invOrderSum_eq_sum, Monoid.invOrderSum_eq_sum]
@@ -203,7 +208,7 @@ theorem Monoid.invOrderSum_subgroup_lt_of_lt {G : Type*} [Group G] [Finite G]
     simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
     intro y hy
     have hval : (y : G) = x := congrArg Subtype.val hy
-    exact hxH (hval ▸ y.2)
+    exact hxH (hval ▸ y.property)
   have hsub : Finset.univ.image f ⊆ Finset.univ.erase (⟨x, hxK⟩ : K) :=
     Finset.subset_erase.mpr ⟨Finset.subset_univ _, hx_not_mem⟩
   have hx_pos : (0 : ℚ) < (1 : ℚ) / (orderOf (⟨x, hxK⟩ : K) : ℚ) := by
@@ -465,7 +470,7 @@ private lemma invOrderSum_coset_quotient_ge {G : Type*} [Group G] [Finite G]
   have hterm : ∀ a : N,
       (1 : ℚ) / ((Nat.card N : ℚ) * (orderOf (QuotientGroup.mk' N x) : ℚ)) ≤
         (1 : ℚ) / (orderOf (x * (a : G)) : ℚ) := fun a ↦ by
-    have ha1 : QuotientGroup.mk' N (a : G) = 1 := (QuotientGroup.eq_one_iff _).mpr a.2
+    have ha1 : QuotientGroup.mk' N (a : G) = 1 := (QuotientGroup.eq_one_iff _).mpr a.property
     have ha_q : QuotientGroup.mk' N (x * (a : G)) = QuotientGroup.mk' N x := by
       rw [map_mul, ha1, mul_one]
     have hpow_mem : (x * (a : G)) ^ orderOf (QuotientGroup.mk' N x) ∈ N := by
@@ -509,7 +514,7 @@ theorem Group.invOrderSum_quotient_le {G : Type*} [Group G] [Finite G]
           change QuotientGroup.mk' N ((s (QuotientGroup.mk' N g))⁻¹ * g) = 1
           rw [map_mul, map_inv, hs, inv_mul_cancel]⟩⟩
       left_inv := fun ⟨q, a⟩ ↦ by
-        have ha1 : QuotientGroup.mk' N (a : G) = 1 := (QuotientGroup.eq_one_iff _).mpr a.2
+        have ha1 : QuotientGroup.mk' N (a : G) = 1 := (QuotientGroup.eq_one_iff _).mpr a.property
         have hq : QuotientGroup.mk' N (s q * (a : G)) = q := by
           rw [map_mul, ha1, mul_one, hs]
         exact Prod.ext hq (Subtype.ext (by simp [hq]))
@@ -546,7 +551,7 @@ theorem Group.invOrderSum_quotient_eq_iff {G : Type*} [Group G] [Finite G]
             change QuotientGroup.mk' N ((s (QuotientGroup.mk' N g))⁻¹ * g) = 1
             rw [map_mul, map_inv, hs, inv_mul_cancel]⟩⟩
         left_inv := fun ⟨q, a⟩ ↦ by
-          have ha1 : QuotientGroup.mk' N (a : G) = 1 := (QuotientGroup.eq_one_iff _).mpr a.2
+          have ha1 : QuotientGroup.mk' N (a : G) = 1 := (QuotientGroup.eq_one_iff _).mpr a.property
           have hq : QuotientGroup.mk' N (s q * (a : G)) = q := by
             rw [map_mul, ha1, mul_one, hs]
           exact Prod.ext hq (Subtype.ext (by simp [hq]))
@@ -555,8 +560,8 @@ theorem Group.invOrderSum_quotient_eq_iff {G : Type*} [Group G] [Finite G]
         ∑ a : N, (1 : ℚ) / (orderOf (s 1 * (a : G)) : ℚ) := by
       have hs1 : s 1 ∈ N := (QuotientGroup.eq_one_iff (s 1)).mp (hs 1)
       let eN : N ≃ N :=
-        { toFun := fun a ↦ ⟨s 1 * (a : G), N.mul_mem hs1 a.2⟩
-          invFun := fun b ↦ ⟨(s 1)⁻¹ * (b : G), N.mul_mem (N.inv_mem hs1) b.2⟩
+        { toFun := fun a ↦ ⟨s 1 * (a : G), N.mul_mem hs1 a.property⟩
+          invFun := fun b ↦ ⟨(s 1)⁻¹ * (b : G), N.mul_mem (N.inv_mem hs1) b.property⟩
           left_inv := fun a ↦ Subtype.ext (by simp)
           right_inv := fun b ↦ Subtype.ext (by simp) }
       have hsum_N : ∑ a : N, (1 : ℚ) / (orderOf (s 1 * (a : G)) : ℚ) =
@@ -668,7 +673,8 @@ private lemma orderOf_mul_eq_of_not_mem_centralizer {G : Type*} [Group G] [Finit
     have hz' : g ^ (z % (orderOf g : ℤ)).toNat = b := by
       rw [← zpow_natCast, Int.toNat_of_nonneg (Int.emod_nonneg z hpos.ne'), zpow_mod_orderOf, hz]
     exact_mod_cast congrArg Subtype.val hz'
-  obtain ⟨r, hr⟩ := hg_gen ⟨y⁻¹ * (g : G) * y, by simpa using ‹P.Normal›.conj_mem' (g : G) g.2 y⟩
+  obtain ⟨r, hr⟩ :=
+      hg_gen ⟨y⁻¹ * (g : G) * y, by simpa using ‹P.Normal›.conj_mem' (g : G) g.property y⟩
   dsimp only at hr
   have hconj_all : ∀ b : P, y⁻¹ * (b : G) * y = (b : G) ^ r := fun b ↦ by
     obtain ⟨s, hs⟩ := hg_gen b
@@ -712,7 +718,7 @@ private lemma orderOf_mul_eq_of_not_mem_centralizer {G : Type*} [Group G] [Finit
         (by have h1 := orderOf_dvd_natCard a; rwa [← Subgroup.orderOf_coe, hk] at h1)
         hpk_dvd_sum)))
     (by
-      have ha1 : QuotientGroup.mk' P (a : G) = 1 := (QuotientGroup.eq_one_iff _).mpr a.2
+      have ha1 : QuotientGroup.mk' P (a : G) = 1 := (QuotientGroup.eq_one_iff _).mpr a.property
       have hq : QuotientGroup.mk' P (y * (a : G)) = QuotientGroup.mk' P y := by
         rw [map_mul, ha1, mul_one]
       have hdvd := orderOf_map_dvd (QuotientGroup.mk' P) (y * (a : G))
@@ -839,7 +845,7 @@ private lemma sylow_coset_sum_of_mem_centralizer {G : Type*} [Group G] [Finite G
   simp_rw [div_eq_mul_inv]
   rw [Finset.sum_mul]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  have hcomm : Commute y (a : G) := (hy_c (a : G) a.2).symm
+  have hcomm : Commute y (a : G) := (hy_c (a : G) a.property).symm
   obtain ⟨k, hk⟩ := P.isPGroup a
   have ha_dvd : orderOf (a : G) ∣ p ^ k := by
     rw [Subgroup.orderOf_coe]; exact orderOf_dvd_of_pow_eq_one hk
@@ -923,7 +929,7 @@ theorem Sylow.invOrderSum_mul_quotient_le {G : Type*} [Group G] [Finite G]
           rw [map_mul, map_inv, hs, inv_mul_cancel]⟩⟩
       left_inv := fun ⟨q, a⟩ ↦ by
         have ha1 : QuotientGroup.mk' (P : Subgroup G) (a : G) = 1 :=
-          (QuotientGroup.eq_one_iff _).mpr a.2
+          (QuotientGroup.eq_one_iff _).mpr a.property
         have hq : QuotientGroup.mk' (P : Subgroup G) (s q * (a : G)) = q := by
           rw [map_mul, ha1, mul_one, hs]
         exact Prod.ext hq (Subtype.ext (by simp [hq]))
@@ -959,7 +965,7 @@ theorem Sylow.invOrderSum_mul_quotient_eq_iff_le_center {G : Type*} [Group G] [F
           rw [map_mul, map_inv, hs, inv_mul_cancel]⟩⟩
       left_inv := fun ⟨q, a⟩ ↦ by
         have ha1 : QuotientGroup.mk' (P : Subgroup G) (a : G) = 1 :=
-          (QuotientGroup.eq_one_iff _).mpr a.2
+          (QuotientGroup.eq_one_iff _).mpr a.property
         have hq : QuotientGroup.mk' (P : Subgroup G) (s q * (a : G)) = q := by
           rw [map_mul, ha1, mul_one, hs]
         exact Prod.ext hq (Subtype.ext (by simp [hq]))

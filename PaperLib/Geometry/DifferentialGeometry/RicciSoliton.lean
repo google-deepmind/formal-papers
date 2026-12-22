@@ -1,7 +1,12 @@
 module
 
 public import PaperLib.Geometry.DifferentialGeometry.BakryEmery
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
@@ -9,7 +14,6 @@ import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -49,6 +53,11 @@ manifolds:
   `TauCeti.Manifold.mgradient_gaussian_euclideanSpace_ne_zero`,
   `TauCeti.Manifold.not_isGradientRicciSoliton_norm_pow_four_euclideanSpace`: the Euclidean
   Gaussian soliton and quartic non-soliton examples.
+
+## References
+
+* Valter Borges, *Rigidity of bach-flat gradient schouten solitons*, arXiv:2103.12796 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 open Bundle MeasureTheory
@@ -186,7 +195,7 @@ public theorem IsGradientRicciSoliton.mvfderiv_scalarCurvature_eq_two_mul_ricciT
     linarith
   have hd_lap : mvfderiv I (laplaceBeltrami I f) x v = -mvfderiv I cov.scalarCurvature x v := by
     rw [hlap_eq, mvfderiv_sub mdifferentiableAt_const
-      (cov.contMDiff_scalarCurvature.mdifferentiableAt (by simp)),
+      ((cov.contMDiff_scalarCurvature (n := ⊤)).mdifferentiableAt (by simp)),
       sub_apply, mvfderiv_const, zero_apply, zero_sub]
   have hbianchi := hcov.two_mul_sum_derivRicciTensor_eq_mvfderiv_scalarCurvature ht x b v
   have hricci_id := sum_inner_secondCovariantDerivative_mgradient_self hsol.contMDiff x b v
@@ -207,7 +216,7 @@ public theorem IsGradientRicciSoliton.mfderiv_hamilton_eq_zero {f : M → ℝ} {
   have hFd : MDiffAt (T% (mgradient I f)) x :=
     (contMDiff_mgradient (n := ∞) hsol.contMDiff).mdifferentiableAt (by simp)
   have hSdiff : MDiffAt cov.scalarCurvature x :=
-    cov.contMDiff_scalarCurvature.mdifferentiableAt (by simp)
+    (cov.contMDiff_scalarCurvature (n := ⊤)).mdifferentiableAt (by simp)
   have hNdiff : MDiffAt (fun y ↦ ‖mgradient I f y‖ ^ 2) x :=
     (contMDiff_norm_sq_mgradient (n := ∞) hsol.contMDiff).mdifferentiableAt (by simp)
   have hLdiff : MDiffAt (fun y ↦ 2 * lam * f y) x :=
@@ -222,7 +231,8 @@ public theorem IsGradientRicciSoliton.mfderiv_hamilton_eq_zero {f : M → ℝ} {
         funext fun y ↦ (real_inner_self_eq_norm_sq _).symm
       have hm := hcov.mvfderiv_inner_eq (FiberBundle.extend E v) hFd hFd
       simp only [FiberBundle.extend_apply_self] at hm
-      rw [hfun, hm, real_inner_comm _ (mgradient I f x), ← two_mul, ← hessian_def]
+      rw [hfun, hm, real_inner_comm _ (mgradient I f x), ← two_mul,
+        ← I.hessian_eq_inner_leviCivitaConnection_mgradient]
     have hdL : mvfderiv I (fun y ↦ 2 * lam * f y) x v =
         2 * lam * inner ℝ v (mgradient I f x) := by
       have hsmul : (fun y ↦ 2 * lam * f y) = (2 * lam) • f := rfl
@@ -375,7 +385,7 @@ public theorem IsGradientRicciSoliton.hessian_eq_zero_of_nonpos {f : M → ℝ} 
     (u v : TangentSpace I x) :
     hessian I f x u v = 0 := by
   have hgrad0 : mgradient I f = 0 := funext (hsol.mgradient_eq_zero_of_nonpos hlam)
-  rw [hessian_def, hgrad0,
+  rw [I.hessian_eq_inner_leviCivitaConnection_mgradient, hgrad0,
     (CovariantDerivative.leviCivitaConnection I M).isCovariantDerivativeOnUniv.zero]
   simp
 
@@ -422,43 +432,6 @@ section InnerProductModel
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
-private theorem mgradient_norm_sq_eq_symm (x : F) :
-    mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y‖ ^ 2) x =
-      (tangentSpaceCastModel 𝓘(ℝ, F) x).symm ((2 : ℝ) • x) := by
-  symm
-  rw [eq_mgradient_iff]
-  intro v
-  rw [inner_tangentSpace_vectorSpace, mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply,
-    fderiv_norm_sq_apply]
-  change inner ℝ (tangentSpaceCastModel 𝓘(ℝ, F) x
-      ((tangentSpaceCastModel 𝓘(ℝ, F) x).symm ((2 : ℝ) • x)))
-      (NormedSpace.fromTangentSpace x v) = _
-  simp [real_inner_smul_left]
-
-private theorem hessian_norm_sq_model_space (x : F) (u v : TangentSpace 𝓘(ℝ, F) x) :
-    hessian 𝓘(ℝ, F) (fun y : F ↦ ‖y‖ ^ 2) x u v = 2 * inner ℝ u v := by
-  rw [hessian_def]
-  have hm : mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y‖ ^ 2) = fun y : F ↦ (2 : ℝ) • y :=
-    funext mgradient_norm_sq_eq_symm
-  have hhas : HasFDerivAt (fun y : F ↦ (2 : ℝ) • y) ((2 : ℝ) • ContinuousLinearMap.id ℝ F) x :=
-    (hasFDerivAt_id x).const_smul (2 : ℝ)
-  have hdiff : DifferentiableAt ℝ (mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y‖ ^ 2)) x := by
-    rw [hm]
-    exact hhas.differentiableAt
-  have hconn := leviCivitaConnection_eq_fderiv_model_space hdiff
-    (tangentSpaceCastModel 𝓘(ℝ, F) x u)
-  simp only [ContinuousLinearEquiv.symm_apply_apply] at hconn
-  have hfderiv : fderiv ℝ (mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y‖ ^ 2)) x =
-      (2 : ℝ) • ContinuousLinearMap.id ℝ F := by
-    rw [hm]
-    exact hhas.fderiv
-  rw [inner_tangentSpace_vectorSpace]
-  change inner ℝ (tangentSpaceCastModel 𝓘(ℝ, F) x _)
-    (tangentSpaceCastModel 𝓘(ℝ, F) x v) = _
-  rw [hconn, hfderiv]
-  simp only [smul_apply, ContinuousLinearMap.id_apply, real_inner_smul_left]
-  exact congrArg (2 * ·) (inner_tangentSpace_vectorSpace u v).symm
-
 /-- **The Gaussian soliton on a flat inner-product space**: for every $\lambda \in \mathbb{R}$,
 the quadratic potential $f(x) = \frac{\lambda}{2}\|x\|^2$ satisfies
 `IsGradientRicciSoliton 𝓘(ℝ, F) f lam`. -/
@@ -470,7 +443,7 @@ public theorem isGradientRicciSoliton_gaussian_model_space (lam : ℝ) :
     rw [bakryEmeryRicci_apply, ricciTensor_leviCivitaConnection_model_space x,
       LinearMap.zero_apply, LinearMap.zero_apply, zero_add, hsmul,
       hessian_smul 𝓘(ℝ, F) (lam / 2) (contDiff_norm_sq ℝ).contMDiff x u v,
-      hessian_norm_sq_model_space x u v]
+      hessian_norm_sq_model_space x u v, ← inner_tangentSpace_vectorSpace u v]
     ring
 
 /-- On a nontrivial finite-dimensional real inner-product space $F$, the quartic potential
@@ -487,16 +460,12 @@ public theorem not_isGradientRicciSoliton_norm_pow_four_model_space [Nontrivial 
     have hpow2 : ContDiffOn ℝ 2 (fun t : ℝ ↦ t ^ 2) Set.univ :=
       (contDiff_fun_id.pow 2).contDiffOn
     rw [hcomp, laplaceBeltrami_comp 𝓘(ℝ, F) isOpen_univ hpow2 hsq (fun _ ↦ Set.mem_univ _) x,
-      laplaceBeltrami_norm_sq x, mgradient_norm_sq_eq_symm x]
-    have hnorm : ‖(tangentSpaceCastModel 𝓘(ℝ, F) x).symm ((2 : ℝ) • x)‖ = 2 * ‖x‖ := by
-      rw [norm_tangentSpace_vectorSpace]
-      change ‖tangentSpaceCastModel 𝓘(ℝ, F) x _‖ = _
-      simp [norm_smul]
+      laplaceBeltrami_norm_sq x, norm_mgradient_norm_sq_model_space x]
     have hd1 : deriv (fun t : ℝ ↦ t ^ 2) (‖x‖ ^ 2) = 2 * ‖x‖ ^ 2 := by simp
     have hd2 : deriv (deriv fun t : ℝ ↦ t ^ 2) (‖x‖ ^ 2) = 2 := by
       have hd_eq : (deriv fun t : ℝ ↦ t ^ 2) = fun t : ℝ ↦ 2 * t := by ext t; simp
       rw [hd_eq]; simp
-    rw [hd1, hd2, hnorm]
+    rw [hd1, hd2]
     ring
   have htr0 := hsol.scalarCurvature_add_laplaceBeltrami (0 : F)
   rw [scalarCurvature_leviCivitaConnection_model_space, zero_add, hlap 0, norm_zero,
@@ -538,10 +507,12 @@ public theorem mgradient_gaussian_euclideanSpace_ne_zero {d : ℕ} (hd : 0 < d) 
     congrFun hzero e₀
   have hsmul : (fun x : EuclideanSpace ℝ (Fin d) ↦ (lam / 2) * ‖x‖ ^ 2) =
       (lam / 2) • fun x : EuclideanSpace ℝ (Fin d) ↦ ‖x‖ ^ 2 := rfl
-  rw [hsmul, mgradient_smul, Pi.smul_apply, mgradient_norm_sq_eq_symm,
-    ← map_smul, smul_smul, div_mul_cancel₀ _ two_ne_zero] at hx
+  rw [hsmul, mgradient_smul, Pi.smul_apply] at hx
   have hx' : lam • e₀ = 0 := by
-    simpa using congrArg (tangentSpaceCastModel 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) e₀) hx
+    have h1 := congrArg (NormedSpace.fromTangentSpace e₀) hx
+    rw [map_smul, fromTangentSpace_mgradient_norm_sq_model_space, map_zero, smul_smul,
+      div_mul_cancel₀ _ two_ne_zero] at h1
+    exact h1
   exact (smul_eq_zero.mp hx').elim hlam he₀
 
 /-- On `EuclideanSpace ℝ (Fin d)` with $0 < d$, the quartic potential $f(x) = \|x\|^4$ is not a

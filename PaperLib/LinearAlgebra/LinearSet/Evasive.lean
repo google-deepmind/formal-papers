@@ -58,6 +58,11 @@ extension $E / F$ and an $E$-vector space $V$ with `[IsScalarTower F E V]`:
   `Projectivization.finrank_fieldReductionSubmodule_inf_sub`
 * `Projectivization.stdFieldSubspace`, `Projectivization.finrank_stdFieldSubspace`,
   `Projectivization.isHScattered_stdFieldSubspace`
+
+## References
+
+* Gianira N. Alfarano, Alessandro Neri, Beatrice Toesca, *Combinatorial constructions of
+  Schubert subspace codes*, arXiv:2607.07479 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -189,7 +194,7 @@ theorem IsEvasive.map_linearEquiv (e : V ≃ₗ[E] V') {a b : ℕ} {U : Submodul
         ((W.restrictScalars F) ⊓ U).map (e.restrictScalars F).toLinearMap := by
       ext v'
       simp only [Submodule.mem_inf, Submodule.restrictScalars_mem, Submodule.mem_map,
-        LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply, W]
+        LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply, W]
       refine ⟨fun ⟨hv'W', v, hvU, hve⟩ ↦ ⟨v, ⟨⟨v', hv'W', ?_⟩, hvU⟩, hve⟩, ?_⟩
       · rw [← hve, e.symm_apply_apply]
       · rintro ⟨v, ⟨⟨w', hw'W', hw'v⟩, hvU⟩, hve⟩
@@ -210,7 +215,7 @@ theorem isEvasive_map_linearEquiv_iff (e : V ≃ₗ[E] V') {a b : ℕ} {U : Subm
   have hcomp : (U.map (e.restrictScalars F).toLinearMap).map
       (e.symm.restrictScalars F).toLinearMap = U := by
     ext v
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply]
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
     exact ⟨fun ⟨_, ⟨v', hv', rfl⟩, h⟩ ↦ by rwa [← h, e.symm_apply_apply],
       fun hv ↦ ⟨e v, ⟨v, hv, rfl⟩, e.symm_apply_apply v⟩⟩
   rwa [hcomp] at h'
@@ -320,7 +325,7 @@ theorem IsHScattered.finrank_le_finrank {h : ℕ} {U : Submodule F V} [Module.Fi
   have hspan : Submodule.span E (Set.range v) = ⊤ := by
     rw [← hU.span_eq_top]
     refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
-    · rintro _ ⟨i, rfl⟩; exact Submodule.subset_span (b i).2
+    · rintro _ ⟨i, rfl⟩; exact Submodule.subset_span (b i).property
     · intro u hu
       have hrepr : (⟨u, hu⟩ : U) = ∑ i, b.repr ⟨u, hu⟩ i • b i :=
         (b.sum_equivFun ⟨u, hu⟩).symm
@@ -361,7 +366,7 @@ theorem IsHScattered.finrank_span_eq [FiniteDimensional E V] {h : ℕ}
         rw [hx_eq]
         exact Submodule.sum_mem _ fun i _ ↦
           Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-      · rintro _ ⟨i, rfl⟩; exact Submodule.subset_span (bX i).2
+      · rintro _ ⟨i, rfl⟩; exact Submodule.subset_span (bX i).property
     rw [hW₀_eq, ← hX]
     exact (finrank_range_le_card (R := E) vX).trans_eq (Fintype.card_fin _)
   obtain ⟨W, hW₀W, hW⟩ := exists_le_submodule_finrank_eq W₀ hW₀_le hhV
@@ -480,7 +485,7 @@ theorem fieldReductionSubmodule_def (ψ : V ≃ₗ[F] W) (A : Submodule E V) :
 theorem mem_fieldReductionSubmodule (ψ : V ≃ₗ[F] W) {A : Submodule E V} {w : W} :
     w ∈ fieldReductionSubmodule ψ A ↔ ψ.symm w ∈ A := by
   simp only [fieldReductionSubmodule_def, Submodule.mem_map, Submodule.restrictScalars_mem,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   exact ⟨fun ⟨v, hvA, hvw⟩ ↦ by simpa [← hvw] using hvA,
     fun hwA ↦ ⟨ψ.symm w, hwA, ψ.apply_symm_apply w⟩⟩
 
@@ -556,7 +561,7 @@ theorem fieldReductionSubmodule_inf_map (ψ : V ≃ₗ[F] W) (A : Submodule E V)
       ((A.restrictScalars F) ⊓ U).map ψ.toLinearMap := by
   ext w
   simp only [Submodule.mem_inf, mem_fieldReductionSubmodule, Submodule.mem_map,
-    LinearEquiv.coe_coe, Submodule.restrictScalars_mem]
+    LinearEquiv.coe_toLinearMap, Submodule.restrictScalars_mem]
   constructor
   · rintro ⟨hA, v, hvU, rfl⟩
     exact ⟨v, ⟨by simpa using hA, hvU⟩, rfl⟩
@@ -723,12 +728,12 @@ theorem isHScattered_stdFieldSubspace (F E : Type*) [Field F] [Field E] [Algebra
   let m := Module.finrank F I
   let bI := Module.finBasis F I
   have hex : ∀ j : Fin m, ∃ x : Fin r → F, (fun i ↦ algebraMap F E (x i)) = (bI j : Fin r → E) :=
-    fun j ↦ (mem_stdFieldSubspace_iff).mp (bI j).2.2
+    fun j ↦ (mem_stdFieldSubspace_iff).mp (bI j).property.2
   choose x hx using hex
   have hx_li : LinearIndependent F x := by
     rw [Fintype.linearIndependent_iff]
     intro a ha j
-    have hsum_val : (∑ p : Fin m, a p • bI p : I).1 = 0 := by
+    have hsum_val : (∑ p : Fin m, a p • bI p : I).val = 0 := by
       ext i
       have hai : (∑ p : Fin m, a p • x p) i = 0 := congrFun ha i
       have hai_map : algebraMap F E ((∑ p : Fin m, a p • x p) i) = 0 := by rw [hai, map_zero]
@@ -743,7 +748,8 @@ theorem isHScattered_stdFieldSubspace (F E : Type*) [Field F] [Field E] [Algebra
       funext fun j ↦ hx j
     rw [← hfun]
     exact linearIndependent_map_algebraMap hx_li
-  have hW_li : LinearIndependent E (fun j : Fin m ↦ (⟨(bI j : Fin r → E), (bI j).2.1⟩ : W)) :=
+  have hW_li : LinearIndependent E (fun j : Fin m ↦ (⟨(bI j : Fin r →
+      E), (bI j).property.1⟩ : W)) :=
     LinearIndependent.of_comp W.subtype hE_li
   have _ : Module.Finite E W :=
     Module.Finite.of_injective W.subtype W.injective_subtype
@@ -814,7 +820,7 @@ theorem not_isHScattered_top_of_not_finiteDimensional {F E V : Type*} [Field F] 
   have _ : Nontrivial W := Module.nontrivial_of_finrank_pos hpos
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
   let f : E →ₗ[F] ↥(W.restrictScalars F) :=
-    { toFun := fun c ↦ ⟨c • (w : V), W.smul_mem c w.2⟩
+    { toFun := fun c ↦ ⟨c • (w : V), W.smul_mem c w.property⟩
       map_add' := fun c₁ c₂ ↦ Subtype.ext (add_smul c₁ c₂ (w : V))
       map_smul' := fun a c ↦ Subtype.ext (IsScalarTower.smul_assoc a c (w : V)) }
   have hf_inj : Function.Injective f := by

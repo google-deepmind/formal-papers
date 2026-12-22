@@ -132,9 +132,9 @@ private lemma mem_range_tensorProductMap_val (S : Subbialgebra K B) (x : S) :
     ((Bialgebra.comulAlgHom K B).comp S.val) x ∈
       (Algebra.TensorProduct.map S.val S.val).range := by
   rw [AlgHom.mem_range, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, val_apply]
-  obtain ⟨z, hz⟩ := (Subalgebra.isSubbialgebra_iff S.toSubalgebra).mp S.isSubbialgebra x.2
+  obtain ⟨z, hz⟩ := (Subalgebra.isSubbialgebra_iff S.toSubalgebra).mp S.isSubbialgebra x.property
   let e : Subalgebra.toSubmodule S.toSubalgebra →ₗ[K] S :=
-    { toFun := fun a ↦ ⟨a.1, a.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun a ↦ ⟨a.val, a.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   refine ⟨TensorProduct.map e e z, ?_⟩
   have hmap : (Algebra.TensorProduct.map S.val S.val).toLinearMap ∘ₗ TensorProduct.map e e =
       TensorProduct.map (Subalgebra.toSubmodule S.toSubalgebra).subtype
@@ -334,7 +334,7 @@ surjective `K`-bialgebra homomorphism. -/
 theorem BialgHom.rangeRestrict_surjective {A : Type w} [Semiring A] [Bialgebra K A]
     (f : A →ₐc[K] B) : Function.Surjective (BialgHom.rangeRestrict f) := by
   intro y
-  obtain ⟨x, hx⟩ := f.mem_rangeBialg.mp y.2
+  obtain ⟨x, hx⟩ := f.mem_rangeBialg.mp y.property
   exact ⟨x, Subtype.ext hx⟩
 
 /-- Inversion-fixed `ℚ`-subalgebra of `MonoidAlgebra ℚ (Multiplicative (ZMod 3))`. -/
@@ -380,7 +380,7 @@ theorem Subalgebra.not_isSubbialgebra_zmod3InvFixedSubalgebra :
     rw [Subalgebra.mem_zmod3InvFixedSubalgebra]
     simp [u, map_add, MonoidAlgebra.domCongr_single, hg₁_inv, hg₂_inv, add_comm]
   let φ : Module.Dual ℚ (MonoidAlgebra ℚ (Multiplicative (ZMod 3))) :=
-    (Finsupp.lapply g₁).comp (MonoidAlgebra.coeffLinearEquiv ℚ).toLinearMap
+    (FunLike.evalLinearMap ℚ _ g₁).comp (MonoidAlgebra.coeffLinearEquiv ℚ).toLinearMap
   have hmem := ((Submodule.mem_range_mapIncl_iff_forall_dual
     (Subalgebra.toSubmodule Subalgebra.zmod3InvFixedSubalgebra)
     (Subalgebra.toSubmodule Subalgebra.zmod3InvFixedSubalgebra)

@@ -76,6 +76,12 @@ lacunary analysis (Zygmund, *Trigonometric Series*, Vol. I):
   `Nat.card_filter_Icc_one_offDiag_id_intCast_sub_eq_one`,
   `Nat.not_exists_bound_card_filter_Icc_one_offDiag_id_intCast_sub_eq_one`: geometric witness and
   arithmetic-progression sharpness counterexample.
+
+## References
+
+* Christoph Aistleitner, Lorenz Frühwirth, Joscha Prochno, *Diophantine conditions in the law of
+  the iterated logarithm for lacunary systems*, arXiv:2310.20257 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -5,6 +5,7 @@ public import PaperLib.Analysis.UnivalentFunctions.Subordination
 import PaperLib.Analysis.Complex.UnivalentDistortion.BoundaryUnivalence
 import PaperLib.Analysis.Complex.UnivalentDistortion.Distortion
 import PaperLib.Analysis.UnivalentFunctions.Convexity
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -38,6 +39,11 @@ $\Gamma_n(f)$ (`Complex.invLogCoeff`), global half-logarithm series on `ball 0 1
   `Complex.IsSchlicht.exists_holomorphic_half_log_invFunOn`,
   `Complex.logCoeff_one_two_of_eq_comp_cayleySchwarzMap`,
   `Complex.invLogCoeff_one_two_of_eq_comp_cayleySchwarzMap`
+
+## References
+
+* Prachi Prajna Dash, Jugal Kishore Prajapat, *On certain analytic functions defined by
+  differential inequality*, arXiv:2406.13298 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -64,6 +64,8 @@ built on `Combinatorics.boundedWeakCompositions` and `Polynomial.HasLogConcaveCo
 - L. Comtet, *Advanced Combinatorics*, D. Reidel, Dordrecht, 1974, doi:10.1007/978-94-010-2196-8.
 - G. E. Andrews, *The Theory of Partitions*, Cambridge Univ. Press, 1984,
   doi:10.1017/cbo9780511608650.
+* Xiang-dong Hou, *Some Algebraic Questions about the Reed-Muller Code*, arXiv:2209.00169 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -497,7 +499,7 @@ theorem card_boundedWeakCompositions_const_self {n : ℕ} (hn : 1 ≤ n) (k : �
     · simp only [Finset.card_empty, pow_zero, one_mul, Finset.sum_empty, sub_zero, Fintype.card_fin]
       rw [show (k : ℤ) + ((n - 1 : ℕ) : ℤ) = ((k + n - 1 : ℕ) : ℤ) by omega, elemChoose_natCast]
     · intro I _ hIne
-      have hpos : 1 ≤ #I := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hIne)
+      have hpos : 1 ≤ #I := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hIne)
       have hzero :
           elemChoose ((k : ℤ) - ∑ _i ∈ I, ((k : ℤ) + 1) + ((Fintype.card (Fin n) - 1 : ℕ) : ℤ))
               (Fintype.card (Fin n) - 1) = 0 := by
@@ -783,7 +785,7 @@ theorem boundedCompDiff_eq_sum_powerset (hcard : 2 ≤ Fintype.card ι) (s : ι 
     rw [boundedCompDiff_zero, Finset.sum_eq_single (∅ : Finset ι)]
     · simp [elemChoose_natCast]
     · intro I _ hIne
-      have hpos : 1 ≤ #I := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hIne)
+      have hpos : 1 ≤ #I := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hIne)
       have hsum : (1 : ℤ) ≤ ∑ i ∈ I, ((s i : ℤ) + 1) := by
         calc
           (1 : ℤ) ≤ (#I : ℤ) := by exact_mod_cast hpos
@@ -847,7 +849,7 @@ theorem boundedCompDiff_eq_choose_of_le (hcard : 2 ≤ Fintype.card ι) {s : ι 
     rw [show (k : ℤ) + ((Fintype.card ι - 2 : ℕ) : ℤ) =
         ((k + Fintype.card ι - 2 : ℕ) : ℤ) by omega, elemChoose_natCast]
   · intro I _ hIne
-    obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.mpr hIne
+    obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.mp hIne
     have hsum : (k : ℤ) + 1 ≤ ∑ i ∈ I, ((s i : ℤ) + 1) := by
       have hsingle : (s i₀ : ℤ) + 1 ≤ ∑ i ∈ I, ((s i : ℤ) + 1) :=
         Finset.single_le_sum (fun i _ ↦ (by positivity : (0 : ℤ) ≤ (s i : ℤ) + 1)) hi₀
@@ -881,21 +883,22 @@ private lemma boundedCompDiff_eq_coeff_one_sub_mul (s : ι → ℕ) (k : ℕ) :
 $\Delta R_{\bm{s}}(k)$ as the difference of two lower-dimensional bounded composition counts. -/
 theorem boundedCompDiff_peel [DecidableEq ι] (s : ι → ℕ) (i₀ : ι) (k : ℕ) :
     boundedCompDiff s k =
-      (boundedCompCount (fun j : {x : ι // x ≠ i₀} ↦ s j.1) k : ℤ) -
+      (boundedCompCount (fun j : {x : ι // x ≠ i₀} ↦ s j.val) k : ℤ) -
         if s i₀ + 1 ≤ k then
-          (boundedCompCount (fun j : {x : ι // x ≠ i₀} ↦ s j.1) (k - (s i₀ + 1)) : ℤ)
+          (boundedCompCount (fun j : {x : ι // x ≠ i₀} ↦ s j.val) (k - (s i₀ + 1)) : ℤ)
         else 0 := by
   have hrank :
       (rankPoly s).map (Nat.castRingHom ℤ) =
         (∑ j ∈ Finset.range (s i₀ + 1), (Polynomial.X : Polynomial ℤ) ^ j) *
-          (rankPoly (fun j : {x : ι // x ≠ i₀} ↦ s j.1)).map (Nat.castRingHom ℤ) := by
+          (rankPoly (fun j : {x : ι // x ≠ i₀} ↦ s j.val)).map (Nat.castRingHom ℤ) := by
     rw [rankPoly_def, rankPoly_def, Polynomial.map_prod, Polynomial.map_prod,
       ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i₀)]
     congr 1
     · simp only [Polynomial.map_sum, Polynomial.map_pow, Polynomial.map_X]
     · refine Finset.prod_bij (fun x hx ↦ ⟨x, (Finset.mem_erase.mp hx).1⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun y _ ↦ ⟨y.1, Finset.mem_erase.mpr ⟨y.2, Finset.mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
+        (fun y _ ↦ ⟨y.val, Finset.mem_erase.mpr ⟨y.property, Finset.mem_univ _⟩, rfl⟩)
+            (fun _ _ ↦ rfl)
   have hgeom :
       (1 - (Polynomial.X : Polynomial ℤ)) *
           (∑ j ∈ Finset.range (s i₀ + 1), (Polynomial.X : Polynomial ℤ) ^ j) =
@@ -943,8 +946,8 @@ private lemma geomSum_hasLogConcaveCoeffsAt (m : ℕ) :
       rw [Polynomial.lcoeff_apply, Polynomial.coeff_X_pow,
         ite_eq_right_iff.mpr fun h ↦ absurd h.symm hjr]
     · exact fun hr' ↦ absurd (Finset.mem_range.mpr (by omega)) hr'
-  refine ⟨degree_geom_sum_le ℤ m, fun i ↦ by rw [hcoeff i.1 (by omega)]; exact zero_le_one,
-    hasNoInternalZerosFin_of_pos fun i ↦ by rw [hcoeff i.1 (by omega)]; exact zero_lt_one,
+  refine ⟨degree_geom_sum_le ℤ m, fun i ↦ by rw [hcoeff i.val (by omega)]; exact zero_le_one,
+    hasNoInternalZerosFin_of_pos fun i ↦ by rw [hcoeff i.val (by omega)]; exact zero_lt_one,
     fun k hk ↦ by
       dsimp only
       rw [hcoeff k (by omega), hcoeff (k + 2) (by omega), hcoeff (k + 1) (by omega)]
@@ -1015,9 +1018,9 @@ theorem bisnomial_isUnimodalFin (n s : ℕ) :
     IsUnimodalFin (fun i : Fin (n * s + 1) ↦ bisnomial n i s) := by
   obtain ⟨m, hm⟩ := boundedCompCount_isUnimodalFin (fun _ : Fin n ↦ s)
   have hsum : ∑ _ : Fin n, s = n * s := by simp
-  refine ⟨⟨m.1, by omega⟩, fun i j hij hjm ↦ ?_, fun i j hmi hij ↦ ?_⟩
-  · exact hm.mono_left (i := ⟨i.1, by omega⟩) (j := ⟨j.1, by omega⟩) hij hjm
-  · exact hm.anti_right (i := ⟨i.1, by omega⟩) (j := ⟨j.1, by omega⟩) hmi hij
+  refine ⟨⟨m.val, by omega⟩, fun i j hij hjm ↦ ?_, fun i j hmi hij ↦ ?_⟩
+  · exact hm.mono_left (i := ⟨i.val, by omega⟩) (j := ⟨j.val, by omega⟩) hij hjm
+  · exact hm.anti_right (i := ⟨i.val, by omega⟩) (j := ⟨j.val, by omega⟩) hmi hij
 
 /-- Central mode maximality for capacity-bounded weak compositions: for every `k : ℕ`,
 $R_{\bm{s}}(k) \le R_{\bm{s}}(\lfloor (\sum_i s_i) / 2 \rfloor)$. -/
@@ -1028,16 +1031,16 @@ theorem boundedCompCount_le_mid {ι : Type*} [Fintype ι] (s : ι → ℕ) (k : 
   · obtain ⟨m, hm⟩ := boundedCompCount_isUnimodalFin s
     have hmid_lt : S / 2 < S + 1 := by omega
     let mid : Fin (S + 1) := ⟨S / 2, hmid_lt⟩
-    have hrev_val : m.rev.1 = S - m.1 := by simp only [Fin.val_rev]; omega
-    have hsym : boundedCompCount s m.rev.1 = boundedCompCount s m.1 := by
+    have hrev_val : m.rev.val = S - m.val := by simp only [Fin.val_rev]; omega
+    have hsym : boundedCompCount s m.rev.val = boundedCompCount s m.val := by
       rw [hrev_val]; exact boundedCompCount_symm (by omega)
-    have hmax_mid : boundedCompCount s m.1 ≤ boundedCompCount s (S / 2) := by
-      rcases le_or_gt m.1 (S / 2) with hle | hgt
-      · have h1 : boundedCompCount s m.rev.1 ≤ boundedCompCount s mid.1 :=
+    have hmax_mid : boundedCompCount s m.val ≤ boundedCompCount s (S / 2) := by
+      rcases le_or_gt m.val (S / 2) with hle | hgt
+      · have h1 : boundedCompCount s m.rev.val ≤ boundedCompCount s mid.val :=
           hm.anti_right (i := mid) (j := m.rev) (Fin.le_iff_val_le_val.mpr hle)
             (Fin.le_iff_val_le_val.mpr (by rw [hrev_val]; dsimp [mid]; omega))
         rwa [hsym] at h1
-      · have h1 : boundedCompCount s m.rev.1 ≤ boundedCompCount s mid.1 :=
+      · have h1 : boundedCompCount s m.rev.val ≤ boundedCompCount s mid.val :=
           hm.mono_left (i := m.rev) (j := mid)
             (Fin.le_iff_val_le_val.mpr (by rw [hrev_val]; dsimp [mid]; omega))
             (Fin.le_iff_val_le_val.mpr (le_of_lt hgt))

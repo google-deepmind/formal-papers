@@ -37,6 +37,11 @@ for autonomous nonlinear Mayer optimal control problems governed by regular $C^1
 * `Dynamics.mayerValueFun_scalar_integrator_smooth_witness`,
   `Dynamics.not_differentiableAt_mayerValueFun_scalar_integrator_neg_sq`,
   `Dynamics.clarkeGradSubdiff_mayerValueFun_scalar_integrator_neg_sq_witness`.
+
+## References
+
+* Getachew K. Befekadu, *On characterizing optimal learning trajectories in a class of learning
+  problems*, arXiv:2501.16521 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,7 +148,7 @@ theorem bddBelow_image_mayerReachableSet_of_lipschitzOnWith (hf : IsRegularContr
   rintro _ ⟨y, hy, rfl⟩
   have hx := Metric.mem_closedBall_self (x := x) (mul_nonneg hf.nonneg_bound (sub_nonneg.mpr htb))
   have hd := (hΦ.dist_le_mul x hx y hy).trans
-    (mul_le_mul_of_nonneg_left (by rwa [dist_comm, ← Metric.mem_closedBall]) K.2)
+    (mul_le_mul_of_nonneg_left (by rwa [dist_comm, ← Metric.mem_closedBall]) K.val_nonneg)
   rw [Real.dist_eq] at hd; linarith [(le_abs_self _).trans hd]
 
 /-- `Φ '' mayerReachableSet hf htb x` is bounded below whenever `Φ` is globally `K`-Lipschitz. -/
@@ -495,7 +500,7 @@ theorem abs_mayerValueFun_sub_le_of_lipschitzOnWith [Nonempty U] (hf : IsRegular
     rw [dist_self, mul_zero, add_zero] at htraj
     have hdiff : Φ (controlTraj hf htb y₁ u b) - Φ (controlTraj hf htb y₂ u b) ≤
         (K : ℝ) * Real.exp (L * (b - t)) * ‖y₁ - y₂‖ :=
-      ((le_abs_self _).trans hlip_Φ).trans ((mul_le_mul_of_nonneg_left htraj K.2).trans_eq
+      ((le_abs_self _).trans hlip_Φ).trans ((mul_le_mul_of_nonneg_left htraj K.val_nonneg).trans_eq
         (by rw [mul_comm ‖y₁ - y₂‖, ← mul_assoc]; rfl))
     linarith
   exact abs_sub_le_iff.mpr ⟨hone x₁ hx₁ x₂ hx₂, norm_sub_rev x₁ x₂ ▸ hone x₂ hx₂ x₁ hx₁⟩
@@ -584,7 +589,7 @@ theorem isLocallyLipschitzAt_mayerValueFun [Nonempty U] (hf : IsRegularControlFi
   · obtain ⟨K, hK⟩ := exists_lipschitzOnWith_of_isCompact
       (isCompact_closedBall x (1 + M * (b - t))) (fun y _ ↦ hΦ y)
     exact ⟨(K : ℝ) * Real.exp (L * (b - t)), VariationalAnalysis.isLocallyLipschitzWithAt_iff.mpr
-      ⟨mul_nonneg K.2 (Real.exp_nonneg _), Metric.closedBall x 1,
+      ⟨mul_nonneg K.val_nonneg (Real.exp_nonneg _), Metric.closedBall x 1,
         Metric.closedBall_mem_nhds x zero_lt_one, fun y₁ hy₁ y₂ hy₂ ↦
           abs_mayerValueFun_sub_le_of_lipschitzOnWith hf htb hK hy₁ hy₂⟩⟩
   · rw [show mayerValueFun hf Φ b t = Φ from
@@ -899,9 +904,10 @@ theorem isRegularControlField_scalar_integrator :
     IsRegularControlField (fun q : ℝ × Icc (-1 : ℝ) 1 ↦ (q.2 : ℝ)) 1 0 := by
   have hfd : ∀ (x : ℝ) (u : Icc (-1 : ℝ) 1), fderiv ℝ (fun _ : ℝ ↦ (u : ℝ)) x = 0 :=
     fun _ u ↦ fderiv_const_apply (u : ℝ)
-  refine ⟨zero_le_one, le_rfl, continuous_subtype_val.comp continuous_snd,
+  refine ⟨zero_le_one, le_rfl, continuous_subtypeVal.comp continuous_snd,
     fun _ ↦ by dsimp only; exact contDiff_const, ?_,
-    fun _ u ↦ by rw [Real.norm_eq_abs, abs_le]; exact u.2, fun x u ↦ by rw [hfd x u, norm_zero]⟩
+    fun _ u ↦ by rw [Real.norm_eq_abs, abs_le]; exact u.property, fun x u ↦ by rw [hfd x u,
+        norm_zero]⟩
   rw [show (fun q : ℝ × Icc (-1 : ℝ) 1 ↦ fderiv ℝ (fun _ : ℝ ↦ (q.2 : ℝ)) q.1) = 0 from
     funext fun q ↦ hfd q.1 q.2]
   exact continuous_const

@@ -42,6 +42,11 @@ Kohlenbach--Pinto 2022; Leu\c{s}tean--Pinto 2021) over
 - `isRateOfMetastability_of_dist_sq_le_sub`,
   `isRateOfMetastability_of_dist_sq_le_sub_nonmonotone`
 - `isRateOfMetastability_const`, `not_isRateOfMetastability_alt_bool`
+
+## References
+
+* Paulo Firmino, Laurentiu Leustean, *Quantitative results on a generalized viscosity
+  approximation method*, arXiv:2512.09968 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -37,6 +37,11 @@ binary relation carrier `SetRel X X`.
   `exists_nontrivial_nonDiscrete_not_isMonadicUVRel`,
   `exists_nontrivial_nonDiscrete_monadicUVSpace`, `exists_nontrivial_isMonadicUVMap`,
   `exists_nontrivial_isUVMap_not_isMonadicUVMap`: nontrivial positive and negative witnesses.
+
+## References
+
+* Joseph McDonald, *Monadic and cylindric expansions of bounded implication algebras*,
+  arXiv:2606.03400 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -581,7 +586,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- `FunLike` instance for bundled monadic upper Vietoris maps. -/
 instance instFunLike : FunLike (MonadicUVMap X Y) X Y where
-  coe f := f.1
+  coe f := f.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Construct a bundled `MonadicUVMap` from $f : X \to Y$ and `IsMonadicUVMap f`. -/
@@ -600,7 +605,7 @@ lemma mk_def (f : X → Y) (hf : IsMonadicUVMap f) : mk f hf = ⟨f, hf⟩ := rf
 @[simp, grind =] lemma mk_apply (f : X → Y) (hf : IsMonadicUVMap f) (x : X) : mk f hf x = f x := rfl
 
 /-- Every bundled `MonadicUVMap` satisfies `IsMonadicUVMap`. -/
-theorem isMonadicUVMap (f : MonadicUVMap X Y) : IsMonadicUVMap f := f.2
+theorem isMonadicUVMap (f : MonadicUVMap X Y) : IsMonadicUVMap f := f.property
 
 /-- Every bundled `MonadicUVMap` satisfies `IsUVMap`. -/
 theorem isUVMap (f : MonadicUVMap X Y) : IsUVMap f := f.isMonadicUVMap.isUVMap

@@ -36,6 +36,11 @@ anticommuting skew-adjoint complex structures.
   `TauCeti.octonionHurwitzRadonFamily`: explicit Hurwitz–Radon families realizing
   `radonHurwitz n - 1` linear tangent vector fields for `n = 2, 4, 8` (`k = 1, 3, 7`), alongside
   `[Nontrivial]` negative witnesses on `EuclideanSpace ℝ (Fin 2)` and `EuclideanSpace ℝ (Fin 3)`.
+
+## References
+
+* Florian Frick, Michael Harrison, *On inscribed trapezoids and affinely 3-regular maps*,
+  arXiv:2109.05985 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -616,7 +621,7 @@ theorem IsHurwitzRadonFamily.orthonormal_on_sphere {k : ℕ} {J : Fin k → E �
     (hJ : IsHurwitzRadonFamily k J) (x : sphere (0 : E) 1) :
     Orthonormal ℝ (fun i ↦ J i (x : E)) := by
   refine ⟨fun i ↦ ?_, fun _ _ hij ↦ hJ.inner_apply_eq_zero hij x⟩
-  rw [hJ.norm_apply i (x : E), mem_sphere_zero_iff_norm.mp x.2]
+  rw [hJ.norm_apply i (x : E), mem_sphere_zero_iff_norm.mp x.property]
 
 /-- On any finite-dimensional real inner product space `E`, every Hurwitz–Radon family of `k`
 linear operators induces `k` linearly independent continuous tangent vector fields on
@@ -626,7 +631,7 @@ theorem IsHurwitzRadonFamily.isLinearlyIndependentSphereTangentFields [FiniteDim
     IsLinearlyIndependentSphereTangentFields k (fun i (x : sphere (0 : E) 1) ↦ J i (x : E)) := by
   refine ⟨fun i ↦ isSphereTangentField_iff.mpr ⟨?_, fun x ↦ hJ.inner_self_eq_zero i (x : E)⟩,
     fun x ↦ (hJ.orthonormal_on_sphere x).linearIndependent⟩
-  exact (J i).continuous_of_finiteDimensional.comp continuous_subtype_val
+  exact (J i).continuous_of_finiteDimensional.comp continuous_subtypeVal
 
 end HurwitzRadonFamily
 

@@ -4,7 +4,7 @@ public import PaperLib.Analysis.Bifurcation.Basic
 public import Mathlib.Analysis.Calculus.ImplicitContDiff
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Topology.Algebra.Module.Complement
 
 /-!
@@ -26,6 +26,12 @@ $w = \psi(\mu, u)$ and $\Phi(\mu, u) = 0$.
   `fderiv_fderiv_reducedMap_inl_inl`, `fderiv_fderiv_reducedMap_inl_inr`,
   `fderiv_fderiv_reducedMap_inr_inr`, `fderiv_fderiv_complementMap_inr_inr`,
   `coupledQuadraticMap`, `coupledQuadraticSplitting`, `trivialKernelSplitting`.
+
+## References
+
+* Shaoyun Bai, Mohan Swaminathan, *Bifurcations of embedded curves and towards an extension of
+  Taubes' Gromov invariant to Calabi-Yau 3-folds*, arXiv:2106.01206 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +222,7 @@ noncomputable def ofClosedIsCompl : LyapunovSchmidtSplitting L₀ :=
     ContinuousLinearEquiv.ofBijective ((L₀.domRestrict X₁).codRestrict L₀.range (fun w ↦ ⟨w, rfl⟩))
       (by ext w; simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, Submodule.mem_bot]
           exact ⟨fun hw ↦ Submodule.coe_eq_zero.mp (Submodule.disjoint_def.mp hdom.disjoint
-            (w : E) (congrArg Subtype.val hw) w.2), fun hw ↦ by simp [hw]⟩)
+            (w : E) (congrArg Subtype.val hw) w.property), fun hw ↦ by simp [hw]⟩)
       (by rw [LinearMap.range_eq_top]; rintro ⟨_, ⟨x, rfl⟩⟩
           exact ⟨X₁.projectionOntoL L₀.ker htop_dom.symm x,
             Subtype.ext (ContinuousLinearMap.apply_projectionL_ker L₀ htop_dom.symm x)⟩),
@@ -553,9 +559,9 @@ theorem exists_zeroSetHomeomorph_complementMap_reducedMap (hF₀ : F (μ₀, x�
       ∃ e : {p : Λ × (spatialFDeriv (𝕜 := 𝕜) F x₀ μ₀).ker |
           p ∈ U' ∧ S.reducedMap hΩ hmem hf hn p = 0} ≃ₜ {q : Λ × E | q ∈ W ∧ F q = 0},
         (∀ p, (e p : Λ × E) =
-          (p.1.1, x₀ + (p.1.2 : E) + (S.complementMap hΩ hmem hf hn p.1 : E))) ∧
+          (p.val.1, x₀ + (p.val.2 : E) + (S.complementMap hΩ hmem hf hn p.val : E))) ∧
         ∀ q, (e.symm q : Λ × (spatialFDeriv (𝕜 := 𝕜) F x₀ μ₀).ker) =
-          (q.1.1, S.projKer (q.1.2 - x₀)) := by
+          (q.val.1, S.projKer (q.val.2 - x₀)) := by
   obtain ⟨U, V, hU_open, hμU, hV_open, h0V, hψ_cd, _, hmemUV, hUV⟩ :=
     S.exists_isOpen_contDiffOn_complementMap_reducedMap hΩ hmem hf hn hF₀
   obtain ⟨U₀, V', hU₀_open, hV'_open, hμU₀, h0V', hprod_sub⟩ :=
@@ -585,16 +591,17 @@ theorem exists_zeroSetHomeomorph_complementMap_reducedMap (hF₀ : F (μ₀, x�
   have hpk_g : ∀ p, S.projKer ((g p).2 - x₀) = p.2 := fun p ↦ by
     rw [show (g p).2 - x₀ = (p.2 : E) + (ψ p : E) by simp [g, add_assoc],
       map_add, S.projKer_apply_ker, S.projKer_apply_domCompl, add_zero]
-  have hfwd : ∀ p : {p | p ∈ U' ∧ S.reducedMap hΩ hmem hf hn p = 0}, g p.1 ∈ W ∧ F (g p.1) = 0 := by
+  have hfwd : ∀ p : {p | p ∈ U' ∧ S.reducedMap hΩ hmem hf hn p = 0}, g p.val ∈ W ∧
+      F (g p.val) = 0 := by
     rintro ⟨p, hpU', hΦ⟩
     have hpd : S.projDomCompl ((g p).2 - x₀) = ψ p := by
       rw [show (g p).2 - x₀ = (p.2 : E) + (ψ p : E) by simp [g, add_assoc],
         map_add, S.projDomCompl_apply_ker, S.projDomCompl_apply_domCompl, zero_add]
     exact ⟨⟨by simpa [g, hpk_g p] using hpU', by simpa [hpd] using hpU'.2.2⟩,
       ((hUV p hpU'.2.1 (ψ p) (hmemUV p hpU'.2.1).2).2).mpr ⟨rfl, hΦ⟩⟩
-  have hbwd : ∀ q : {q | q ∈ W ∧ F q = 0}, (q.1.1, S.projKer (q.1.2 - x₀)) ∈ U' ∧
-      S.reducedMap hΩ hmem hf hn (q.1.1, S.projKer (q.1.2 - x₀)) = 0 ∧
-      g (q.1.1, S.projKer (q.1.2 - x₀)) = q.1 := by
+  have hbwd : ∀ q : {q | q ∈ W ∧ F q = 0}, (q.val.1, S.projKer (q.val.2 - x₀)) ∈ U' ∧
+      S.reducedMap hΩ hmem hf hn (q.val.1, S.projKer (q.val.2 - x₀)) = 0 ∧
+      g (q.val.1, S.projKer (q.val.2 - x₀)) = q.val := by
     rintro ⟨⟨μ, x⟩, ⟨hpU', hwV'⟩, hFq⟩
     have hm : ((μ, S.projKer (x - x₀)), S.projDomCompl (x - x₀)) ∈ U₀ ×ˢ V' := ⟨hpU'.1, hwV'⟩
     have hiff := (hUV (μ, S.projKer (x - x₀)) hpU'.2.1 (S.projDomCompl (x - x₀))
@@ -603,13 +610,13 @@ theorem exists_zeroSetHomeomorph_complementMap_reducedMap (hF₀ : F (μ₀, x�
     exact ⟨hpU', hΦ, Prod.ext rfl (by simpa only [g, ψ, ← hw_eq] using hdecomp x)⟩
   refine ⟨U', V', hU'_open, hμU', hV'_open, h0V',
     (hU'_open.preimage hc1).inter (hV'_open.preimage hc2), by simp [hμU', h0V'], hW_sub,
-    { toFun := fun p ↦ ⟨g p.1, hfwd p⟩
-      invFun := fun q ↦ ⟨(q.1.1, S.projKer (q.1.2 - x₀)), (hbwd q).1, (hbwd q).2.1⟩
+    { toFun := fun p ↦ ⟨g p.val, hfwd p⟩
+      invFun := fun q ↦ ⟨(q.val.1, S.projKer (q.val.2 - x₀)), (hbwd q).1, (hbwd q).2.1⟩
       left_inv := fun ⟨p, _, _⟩ ↦ Subtype.ext (Prod.ext rfl (hpk_g p))
       right_inv := fun q ↦ Subtype.ext (hbwd q).2.2
       continuous_toFun := Continuous.subtype_mk
-        (hg_cont.comp_continuous continuous_subtype_val fun p ↦ p.2.1) _
-      continuous_invFun := (hc1.comp continuous_subtype_val).subtype_mk _ },
+        (hg_cont.comp_continuous continuous_subtypeVal fun p ↦ p.property.1) _
+      continuous_invFun := (hc1.comp continuous_subtypeVal).subtype_mk _ },
     fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Near $(\mu_0, x_0)$, $F(q) = 0 \iff Q_{X_1}(q_2 - x_0) = \psi \land \Phi = 0$. -/
@@ -673,7 +680,7 @@ private lemma fderiv_reducedMap_base_apply (dp : Λ × (spatialFDeriv (𝕜 := �
   rw [hΦAt.fderiv]
   let w := fderiv 𝕜 (S.complementMap hΩ hmem hf hn) (μ₀, 0) dp
   have hker : fderiv 𝕜 F (μ₀, x₀) (0, (dp.2 : E)) = 0 := by
-    rw [← spatialFDeriv_apply (𝕜 := 𝕜) F x₀ μ₀ (dp.2 : E)]; exact LinearMap.mem_ker.mp dp.2.2
+    rw [← spatialFDeriv_apply (𝕜 := 𝕜) F x₀ μ₀ (dp.2 : E)]; exact LinearMap.mem_ker.mp dp.2.property
   have hw_coker : S.projCoker (fderiv 𝕜 F (μ₀, x₀) (0, (w : E))) = 0 := by
     rw [← spatialFDeriv_apply (𝕜 := 𝕜) F x₀ μ₀ (w : E)]; exact S.projCoker_comp_apply (w : E)
   change S.projCoker (fderiv 𝕜 F (μ₀, x₀) (lsCoordLin S (dp, w))) = _
@@ -719,9 +726,9 @@ theorem mem_closure_nontrivial_iff_reducedMap (htriv : ∀ᶠ μ in 𝓝 μ₀, 
       (inter_mem (ht.preimage_mem_nhds (by simpa using hO)) (continuousAt_fst.preimage_mem_nhds
         (S.eventually_complementMap_zero_of_trivial hΩ hmem hf hn htriv))))
     let p := e.symm ⟨q, hqW, hFq⟩
-    have hp_val : p.1 = (q.1, S.projKer (q.2 - 0)) := he_symm ⟨q, hqW, hFq⟩
-    refine ⟨p.1, hp_val ▸ hqO, p.2.2, fun hp2 ↦ hq2 ?_⟩
-    have hp0 : p.1 = (q.1, (0 : (spatialFDeriv (𝕜 := 𝕜) F 0 μ₀).ker)) := by
+    have hp_val : p.val = (q.1, S.projKer (q.2 - 0)) := he_symm ⟨q, hqW, hFq⟩
+    refine ⟨p.val, hp_val ▸ hqO, p.property.2, fun hp2 ↦ hq2 ?_⟩
+    have hp0 : p.val = (q.1, (0 : (spatialFDeriv (𝕜 := 𝕜) F 0 μ₀).ker)) := by
       rw [hp_val]; exact Prod.ext rfl (hp_val ▸ hp2)
     have hq_eq := congrArg Prod.snd
       ((congrArg Subtype.val (e.apply_symm_apply ⟨q, hqW, hFq⟩)).symm.trans (he p))
@@ -730,13 +737,13 @@ theorem mem_closure_nontrivial_iff_reducedMap (htriv : ∀ᶠ μ in 𝓝 μ₀, 
     let g : Λ × (spatialFDeriv (𝕜 := 𝕜) F 0 μ₀).ker → Λ × E :=
       fun p ↦ (p.1, (0 : E) + (p.2 : E) + (S.complementMap hΩ hmem hf hn p : E))
     have hg_at : ContinuousAt g (μ₀, 0) := continuousAt_fst.prodMk
-      ((continuousAt_const.add (continuous_subtype_val.continuousAt.comp continuousAt_snd)).add
-        (continuous_subtype_val.continuousAt.comp
+      ((continuousAt_const.add (continuous_subtypeVal.continuousAt.comp continuousAt_snd)).add
+        (continuous_subtypeVal.continuousAt.comp
           (S.contDiffAt_complementMap_base hΩ hmem hf hn).continuousAt))
     obtain ⟨p, ⟨hpU', hgpQ⟩, hΦ, hp2⟩ := hcl _ (inter_mem (hU'_open.mem_nhds hμU')
       (hg_at.preimage_mem_nhds (by simpa [g] using hQ)))
     let q := e ⟨p, hpU', hΦ⟩
-    refine ⟨q.1, (he ⟨p, hpU', hΦ⟩) ▸ hgpQ, q.2.2, fun hq2 ↦ hp2 ?_⟩
+    refine ⟨q.val, (he ⟨p, hpU', hΦ⟩) ▸ hgpQ, q.property.2, fun hq2 ↦ hp2 ?_⟩
     simpa [hq2] using congrArg Prod.snd
       ((congrArg Subtype.val (e.symm_apply_apply ⟨p, hpU', hΦ⟩)).symm.trans (he_symm q))
 
@@ -758,7 +765,7 @@ variable {F : Λ × E → Y} {Ω : Set (Λ × E)} {μ₀ : Λ} {n : WithTop ℕ�
     fderiv 𝕜 (S.complementMap hΩ hmem hf (one_pos.trans_le hn).ne') (μ₀, 0) (0, u) = 0 := by
   rw [fderiv_complementMap_base_apply S hΩ hmem hf (one_pos.trans_le hn).ne' (0, u)]
   have hu : fderiv 𝕜 F (μ₀, 0) (0, (u : E)) = 0 := by
-    rw [← spatialFDeriv_apply (𝕜 := 𝕜) F 0 μ₀ (u : E)]; exact LinearMap.mem_ker.mp u.2
+    rw [← spatialFDeriv_apply (𝕜 := 𝕜) F 0 μ₀ (u : E)]; exact LinearMap.mem_ker.mp u.property
   simp [hu]
 
 /-- The partial Fréchet derivative of $\Phi$ at $(\mu_0, 0)$ in any kernel direction vanishes. -/

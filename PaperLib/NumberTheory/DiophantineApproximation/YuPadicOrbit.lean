@@ -435,16 +435,16 @@ theorem translates_pairwise_ne_of_isAlgebraic_coordX {P : Ideal (YuCoordRing k �
         | empty => simp
         | insert a s ha ih =>
           rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
-            Finsupp.add_apply, ih]
+            add_apply, ih]
       ext x
       rw [h1]
       have h2 : ∑ i ∈ p.coeff.support, (p.coeff i • AddMonoidAlgebra.single i (1 : k)).coeff x =
-          ∑ i ∈ p.coeff.support, if i = x then p.coeff i else 0 := by
+          ∑ i ∈ p.coeff.support, if x = i then p.coeff i else 0 := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [AddMonoidAlgebra.coeff_smul, AddMonoidAlgebra.coeff_single, Finsupp.smul_apply,
+        rw [AddMonoidAlgebra.coeff_smul, AddMonoidAlgebra.coeff_single, smul_apply,
           smul_eq_mul, Finsupp.single_apply]
         split_ifs <;> simp
-      rw [h2, Finset.sum_ite_eq' p.coeff.support x]
+      rw [h2, Finset.sum_ite_eq p.coeff.support x]
       split_ifs with hx
       · rfl
       · exact Finsupp.notMem_support_iff.mp hx

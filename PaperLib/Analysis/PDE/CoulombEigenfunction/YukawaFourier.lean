@@ -47,6 +47,12 @@ $G_\lambda = (-\Delta + \lambda^2)^{-1}$.
   for $u \neq 0$.
 * `CoulombEigenfunction.not_differentiableAt_yukawaKernel_three_zero`: non-differentiability of
   $G_\lambda^{(3)}$ at the origin.
+
+## References
+
+* Zhongjian Wang, Jack Xin, Zhiwen Zhang, *A Novel Stochastic Interacting Particle-Field
+  Algorithm for 3D Parabolic-Parabolic Keller-Segel Chemotaxis System*, arXiv:2309.13554 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

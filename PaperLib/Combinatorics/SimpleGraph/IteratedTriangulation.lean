@@ -49,6 +49,12 @@ edge `{.inr f, .inl (faceVerts n f c)}` the missing color
   `SimpleGraph.degree_div_three_le_iteratedTriangulationColorCount`: the two-phase parity invariant
   showing that for every `n ≥ 1` and every vertex `v`, all three colors appear at `v` and their
   multiplicities differ by at most `1`.
+
+## References
+
+* MacKenzie Carr, Eun-Kyung Cho, Nicholas Crawford, Vesna Iršič, Leilani Pai, et al., *On the
+  interval coloring impropriety of graphs*, arXiv:2312.14881 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -854,7 +860,7 @@ theorem sum_iteratedTriangulationColorCount (n : ℕ) (v : IteratedTriangulation
     rfl
   rw [hdeg]
   let f : {w : IteratedTriangulationVertex n // (iteratedTriangulation n).Adj v w} → Fin 3 :=
-    fun w ↦ (iteratedTriangulationOppositeColor n).get v w.1 w.2
+    fun w ↦ (iteratedTriangulationOppositeColor n).get v w.val w.property
   have hfib : (Σ i : Fin 3, {w : {w // (iteratedTriangulation n).Adj v w} // f w = i}) ≃
       {w : IteratedTriangulationVertex n // (iteratedTriangulation n).Adj v w} :=
     Equiv.sigmaFiberEquiv f
@@ -927,7 +933,7 @@ theorem iteratedTriangulationFaceTypeCount_succ_inl (n : ℕ) (v : IteratedTrian
       Fintype.card (Σ j : {j : Fin 3 // j ≠ i},
         {f : IteratedTriangulationFace n //
           ∃ c : Fin 3, iteratedTriangulationFaceVerts n f c = v ∧
-            iteratedTriangulationFaceMissingColor n f c = j.1}) := by
+            iteratedTriangulationFaceMissingColor n f c = j.val}) := by
     rw [Fintype.card_sigma]
     simp_rw [← iteratedTriangulationFaceTypeCount_eq_card]
     exact Finset.sum_subtype (Finset.univ.filter (· ≠ i)) (fun _ ↦ by simp)
@@ -935,11 +941,11 @@ theorem iteratedTriangulationFaceTypeCount_succ_inl (n : ℕ) (v : IteratedTrian
   rw [hsum]
   refine Fintype.card_of_bijective
     (f := fun x ↦
-      let f := x.1.1
-      let j := x.1.2
-      let h := x.2
+      let f := x.val.1
+      let j := x.val.2
+      let h := x.property
       let c := faceIndex n f v
-      have hx1 : x.1 = (f, j) := (Prod.eta x.1).symm
+      have hx1 : x.val = (f, j) := (Prod.eta x.val).symm
       have hne : j ≠ c := by
         rcases h with ⟨c', hc'v, _⟩
         rw [hx1] at hc'v
@@ -975,7 +981,7 @@ theorem iteratedTriangulationFaceTypeCount_succ_inl (n : ℕ) (v : IteratedTrian
       ⟨⟨iteratedTriangulationFaceMissingColor n f c, hki⟩, ⟨f, c, hc_eq, rfl⟩⟩) ?_
   constructor
   · rintro ⟨⟨f₁, j₁⟩, h₁⟩ ⟨⟨f₂, j₂⟩, h₂⟩ hEq
-    have hf : f₁ = f₂ := congrArg (fun x ↦ x.2.1) hEq
+    have hf : f₁ = f₂ := congrArg (fun x ↦ x.2.val) hEq
     subst hf
     rcases h₁ with ⟨c₁, h₁v, h₁col⟩
     rcases h₂ with ⟨c₂, h₂v, h₂col⟩

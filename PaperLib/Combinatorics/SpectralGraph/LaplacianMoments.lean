@@ -7,6 +7,8 @@ module
 public import PaperLib.Combinatorics.SpectralGraph.BoxProduct
 public import Mathlib.Analysis.Matrix.PosDef
 
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+
 /-!
 # Non-Harmonic Laplacian Spectral Moments, Smallest Positive Eigenvalue, and 1D Interval Graphs
 
@@ -145,11 +147,12 @@ vertices minus the number of connected components of `G`. -/
 theorem posEigenvalueCount_eq_card_sub_card_connectedComponent :
     G.posEigenvalueCount = Fintype.card V - Fintype.card G.ConnectedComponent := by
   rw [posEigenvalueCount_eq_rank]
-  have hrank : (G.lapMatrix ℝ).rank = Module.finrank ℝ (LinearMap.range (G.lapMatrix ℝ).toLin') :=
-    rfl
-  have hrn := LinearMap.finrank_range_add_finrank_ker (G.lapMatrix ℝ).toLin'
+  have hrank :
+      (G.lapMatrix ℝ).rank = Module.finrank ℝ (LinearMap.range (G.lapMatrix ℝ).mulVecLin) := by
+    rw [Matrix.range_mulVecLin, Matrix.finrank_span_range_col]
+  have hrn := LinearMap.finrank_range_add_finrank_ker (G.lapMatrix ℝ).mulVecLin
   rw [Module.finrank_pi, ← hrank,
-    ← G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix] at hrn
+    ← G.card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix] at hrn
   omega
 
 /-- A finite simple graph has no strictly positive Laplacian eigenvalues if and only if it is
@@ -523,7 +526,7 @@ theorem laplacianMinPosEigenvalue_of_count_eq_zero (h : G.posEigenvalueCount = 0
   rw [laplacianMinPosEigenvalue_def]
   have hnot : ¬ (Finset.univ.filter fun i : V ↦
       0 < (G.isHermitian_lapMatrix ℝ).eigenvalues i).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty, not_not, ← Finset.card_eq_zero]
+    rw [← Finset.ne_empty_iff_nonempty, not_not, ← Finset.card_eq_zero]
     exact h
   exact dite_eq_right_iff.mpr fun hne ↦ False.elim (hnot hne)
 
@@ -585,9 +588,9 @@ theorem laplacianMinPosEigenvalue_le_of_mulVec_eq_smul {μ : ℝ} (hμ : 0 < μ)
     (hu : u ≠ 0) (heig : G.lapMatrix ℝ *ᵥ u = μ • u) :
     G.laplacianMinPosEigenvalue ≤ μ := by
   have hmem : μ ∈ spectrum ℝ (G.lapMatrix ℝ) := by
-    rw [← Matrix.spectrum_toLin']
+    rw [← Matrix.spectrum_mulVecLin]
     exact (Module.End.hasEigenvalue_of_hasEigenvector (x := u)
-      ⟨Module.End.mem_genEigenspace_one.mpr (by simpa [Matrix.toLin'_apply] using heig), hu⟩
+      ⟨Module.End.mem_genEigenspace_one.mpr (by simpa [Matrix.mulVecLin_apply] using heig), hu⟩
       ).mem_spectrum
   rw [(G.isHermitian_lapMatrix ℝ).spectrum_real_eq_range_eigenvalues] at hmem
   obtain ⟨i, hi⟩ := hmem
@@ -625,7 +628,7 @@ theorem Connected.laplacianMinPosEigenvalue_eq_algebraicConnectivity [Nontrivial
     {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) :
     G.laplacianMinPosEigenvalue = G.algebraicConnectivity := by
   have halg_pos : 0 < G.algebraicConnectivity :=
-    (G.algebraicConnectivity_pos_iff_connected).mpr hG
+    (G.algebraicConnectivity_pos_iff_connected Fintype.one_lt_card).mpr hG
   have hle : G.laplacianMinPosEigenvalue ≤ G.algebraicConnectivity := by
     obtain ⟨u, hu1, _, heig⟩ := G.exists_unit_eigenvector_algebraicConnectivity
     have hu_ne : u ≠ 0 := fun h0 ↦ by simp [h0] at hu1
@@ -667,28 +670,28 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 `(c.toSimpleGraph.lapMatrix ℝ) *ᵥ (u ∘ Subtype.val) = (G.lapMatrix ℝ *ᵥ u) ∘ Subtype.val`. -/
 private lemma lapMatrix_toSimpleGraph_mulVec (c : G.ConnectedComponent) [Fintype c]
     [DecidableEq c] [DecidableRel c.toSimpleGraph.Adj] (u : V → ℝ) (x : c) :
-    (c.toSimpleGraph.lapMatrix ℝ *ᵥ (fun y : c ↦ u y.1)) x = (G.lapMatrix ℝ *ᵥ u) x.1 := by
+    (c.toSimpleGraph.lapMatrix ℝ *ᵥ (fun y : c ↦ u y.val)) x = (G.lapMatrix ℝ *ᵥ u) x.val := by
   classical
   rw [lapMatrix_mulVec_apply', lapMatrix_mulVec_apply']
   symm
-  refine Finset.sum_nbij' (fun y ↦ if h : y ∈ c then ⟨y, h⟩ else x) (fun y ↦ y.1)
+  refine Finset.sum_nbij' (fun y ↦ if h : y ∈ c then ⟨y, h⟩ else x) (fun y ↦ y.val)
     ?_ ?_ ?_ ?_ ?_
   · intro y hy
-    have hadj : G.Adj x.1 y := (G.mem_neighborFinset x.1 y).mp hy
-    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.2 hadj
+    have hadj : G.Adj x.val y := (G.mem_neighborFinset x.val y).mp hy
+    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.property hadj
     simp only [hyc, ↓reduceDIte]
     exact (c.toSimpleGraph.mem_neighborFinset x ⟨y, hyc⟩).mpr hadj
   · intro y hy
-    exact (G.mem_neighborFinset x.1 y.1).mpr ((c.toSimpleGraph.mem_neighborFinset x y).mp hy)
+    exact (G.mem_neighborFinset x.val y.val).mpr ((c.toSimpleGraph.mem_neighborFinset x y).mp hy)
   · intro y hy
-    have hadj : G.Adj x.1 y := (G.mem_neighborFinset x.1 y).mp hy
-    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.2 hadj
+    have hadj : G.Adj x.val y := (G.mem_neighborFinset x.val y).mp hy
+    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.property hadj
     simp [hyc]
   · intro y _
-    simp [y.2]
+    simp [y.property]
   · intro y hy
-    have hadj : G.Adj x.1 y := (G.mem_neighborFinset x.1 y).mp hy
-    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.2 hadj
+    have hadj : G.Adj x.val y := (G.mem_neighborFinset x.val y).mp hy
+    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.property hadj
     simp [hyc]
 
 /-- Extending a vector `v : c → ℝ` on a connected component `c` by `0` outside `c` intertwines
@@ -703,7 +706,7 @@ private lemma lapMatrix_mulVec_extend_component (c : G.ConnectedComponent) [Fint
         (fun y : V ↦ if h : y ∈ c then v ⟨y, h⟩ else 0) ⟨x, hx⟩]
     congr 1
     funext y
-    simp [y.2]
+    simp [y.property]
   · simp only [hx, ↓reduceDIte]
     rw [lapMatrix_mulVec_apply']
     refine Finset.sum_eq_zero fun y hy ↦ ?_
@@ -721,26 +724,33 @@ theorem laplacianMinPosEigenvalue_eq_inf'_connectedComponent
       (Finset.univ.filter fun c : G.ConnectedComponent ↦ 2 ≤ Nat.card c).inf' hnt
         fun c ↦
           let _ := Fintype.ofFinite c
+          let _ := Classical.decEq c
+          let _ := Classical.decRel c.toSimpleGraph.Adj
           c.toSimpleGraph.algebraicConnectivity := by
   classical
   let S := Finset.univ.filter fun c : G.ConnectedComponent ↦ 2 ≤ Nat.card c
   let f : G.ConnectedComponent → ℝ := fun c ↦
     let _ := Fintype.ofFinite c
+    let _ := Classical.decEq c
+    let _ := Classical.decRel c.toSimpleGraph.Adj
     c.toSimpleGraph.algebraicConnectivity
   have hle : G.laplacianMinPosEigenvalue ≤ S.inf' hnt f := by
     refine Finset.le_inf' hnt f fun c hc ↦ ?_
     have hcard2 : 2 ≤ Nat.card c := (Finset.mem_filter.mp hc).2
     let _ : Fintype c := Fintype.ofFinite c
+    let _ : DecidableEq c := Classical.decEq c
+    let _ : DecidableRel c.toSimpleGraph.Adj := Classical.decRel c.toSimpleGraph.Adj
     have _ : Nontrivial c := Finite.one_lt_card_iff_nontrivial.mp (by omega)
     have hconn : c.toSimpleGraph.Connected := c.connected_toSimpleGraph
     have halg_pos : 0 < c.toSimpleGraph.algebraicConnectivity :=
-      c.toSimpleGraph.algebraicConnectivity_pos_iff_connected.mpr hconn
+      (c.toSimpleGraph.algebraicConnectivity_pos_iff_connected
+        ((Nat.card_eq_fintype_card (α := c)).symm ▸ hcard2)).mpr hconn
     obtain ⟨v, hv1, _, heig⟩ := c.toSimpleGraph.exists_unit_eigenvector_algebraicConnectivity
     let u : V → ℝ := fun y ↦ if h : y ∈ c then v ⟨y, h⟩ else 0
     have hu_ne : u ≠ 0 := by
       have hv_ne : v ≠ 0 := fun h0 ↦ by simp [h0] at hv1
       obtain ⟨y, hy⟩ := Function.ne_iff.mp hv_ne
-      exact Function.ne_iff.mpr ⟨y.1, by simpa [u, y.2] using hy⟩
+      exact Function.ne_iff.mpr ⟨y.val, by simpa [u, y.property] using hy⟩
     have hu_eig : G.lapMatrix ℝ *ᵥ u = c.toSimpleGraph.algebraicConnectivity • u := by
       ext x
       rw [lapMatrix_mulVec_extend_component G c v x, Pi.smul_apply, smul_eq_mul]
@@ -755,8 +765,8 @@ theorem laplacianMinPosEigenvalue_eq_inf'_connectedComponent
       let _ : Fintype c₀ := Fintype.ofFinite c₀
       have _ : Nontrivial c₀ := Finite.one_lt_card_iff_nontrivial.mp (by omega)
       obtain ⟨x, y, hxy⟩ := exists_pair_ne c₀
-      have hxy_val : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-      obtain ⟨w⟩ := c₀.reachable_of_mem_supp x.2 y.2
+      have hxy_val : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+      obtain ⟨w⟩ := c₀.reachable_of_mem_supp x.property y.property
       have hex_adj : ∀ {a b : V}, a ≠ b → G.Walk a b → ∃ u v : V, G.Adj u v := by
         intro a b hab p
         cases p with
@@ -777,7 +787,9 @@ theorem laplacianMinPosEigenvalue_eq_inf'_connectedComponent
     obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp hu_ne
     let c : G.ConnectedComponent := G.connectedComponentMk x₀
     let _ : Fintype c := Fintype.ofFinite c
-    let v : c → ℝ := fun y ↦ u y.1
+    let _ : DecidableEq c := Classical.decEq c
+    let _ : DecidableRel c.toSimpleGraph.Adj := Classical.decRel c.toSimpleGraph.Adj
+    let v : c → ℝ := fun y ↦ u y.val
     have hv_ne : v ≠ 0 :=
       Function.ne_iff.mpr ⟨⟨x₀, rfl⟩, hx₀⟩
     have hv_eig : c.toSimpleGraph.lapMatrix ℝ *ᵥ v = (hH.eigenvalues i) • v := by
@@ -840,27 +852,10 @@ section IsoInvariance
 variable {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
   {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
 
-/-- Reindexing `G.lapMatrix R` along a graph isomorphism `e : G ≃g H` produces `H.lapMatrix R`. -/
-private lemma reindex_lapMatrix_iso (e : G ≃g H) :
-    (G.lapMatrix ℝ).reindex e.toEquiv e.toEquiv = H.lapMatrix ℝ := by
-  ext u v
-  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, lapMatrix, Matrix.sub_apply,
-    degMatrix, Matrix.diagonal_apply, adjMatrix_apply]
-  have hdeg : G.degree (e.toEquiv.symm u) = H.degree u := e.symm.degree_eq u
-  have heq : (e.toEquiv.symm u = e.toEquiv.symm v) ↔ (u = v) := e.toEquiv.symm.injective.eq_iff
-  have hadj : G.Adj (e.toEquiv.symm u) (e.toEquiv.symm v) ↔ H.Adj u v := e.symm.map_rel_iff
-  congr 1
-  · by_cases h : u = v
-    · simp only [h, ↓reduceIte, hdeg]
-    · simp only [mt heq.mp h, h, ↓reduceIte]
-  · by_cases h : H.Adj u v
-    · simp only [hadj.mpr h, h, ↓reduceIte]
-    · simp only [mt hadj.mp h, h, ↓reduceIte]
-
 /-- Isomorphic finite simple graphs have equal Laplacian characteristic polynomials over `ℝ`. -/
 theorem Iso.charpoly_lapMatrix_eq (e : G ≃g H) :
     (G.lapMatrix ℝ).charpoly = (H.lapMatrix ℝ).charpoly := by
-  rw [← reindex_lapMatrix_iso e, Matrix.charpoly_reindex]
+  rw [← Iso.reindex_lapMatrix e, Matrix.charpoly_reindex]
 
 /-- Isomorphic finite simple graphs have equal ordered Laplacian eigenvalue tuples. -/
 private lemma Iso.lapMatrix_eigenvalues₀_eq (e : G ≃g H) :
@@ -1133,7 +1128,7 @@ theorem card_connectedComponent_intervalGraph_strictMono_succ {m : ℕ} {pos : F
     rw [← Fintype.card_coe]
     symm
     refine Fintype.card_congr
-      (Equiv.ofBijective (fun h : heads ↦ G.connectedComponentMk h.1) ⟨?_, ?_⟩)
+      (Equiv.ofBijective (fun h : heads ↦ G.connectedComponentMk h.val) ⟨?_, ?_⟩)
     · rintro ⟨a, ha⟩ ⟨b, hb⟩ hab
       have hreach : G.Reachable a b := ConnectedComponent.exact hab
       by_contra hne
@@ -1209,7 +1204,9 @@ theorem card_connectedComponent_intervalGraph_strictMono {n : ℕ} (hn : 0 < n)
     rw [card_connectedComponent_intervalGraph_strictMono_succ hpos r]
     congr 1
     refine congrArg Finset.card (Finset.ext fun i ↦ ?_)
-    simp [Fin.succ, Fin.castSucc, Fin.castAdd, Fin.castLE]
+    have hs : i.succ = ⟨i.val + 1, by omega⟩ := Fin.ext rfl
+    have hc : i.castSucc = ⟨i.val, by omega⟩ := Fin.ext rfl
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, hs, hc]
 
 /-- Small-radius regime: if `r` is strictly smaller than every consecutive gap of a strictly
 increasing point cloud `pos : Fin (m + 1) → ℝ`, then `intervalGraph pos r` has `m + 1` connected
@@ -1247,7 +1244,7 @@ theorem finrank_ker_toLin'_lapMatrix_intervalGraph {ι : Type*} [Fintype ι] [De
     (pos : ι → ℝ) (r : ℝ) [DecidableRel (intervalGraph pos r).Adj] :
     Module.finrank ℝ (LinearMap.ker (Matrix.toLin' ((intervalGraph pos r).lapMatrix ℝ))) =
       Fintype.card (intervalGraph pos r).ConnectedComponent :=
-  ((intervalGraph pos r).card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix).symm
+  ((intervalGraph pos r).card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix).symm
 
 end IntervalGraph
 

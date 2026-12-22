@@ -63,6 +63,12 @@ decompositions, normalized ladder isometries, and finite-dimensional spectral br
 * `Sl2StarRep.spinHalfSz`, `Sl2StarRep.spinHalfSp`, `Sl2StarRep.spinHalfSm`,
   `Sl2StarRep.isSl2StarRep_spinHalf`: explicit spin-$1/2$ Pauli realization on
   `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Julia Liebert, Federico Castillo, Jean-Philippe Labbé, Tomasz Maciazek, Christian Schilling,
+  *Solving one-body ensemble N-representability problems with spin*, arXiv:2412.01805 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -522,43 +528,44 @@ noncomputable def stepRaiseIsometry (h : IsSl2StarRep Sz Sp Sm) (twoS : ℕ) (tw
     (hlo : -(twoS : ℤ) ≤ twoM) (hhi : twoM < (twoS : ℤ)) :
     sector Sz Sp Sm twoS twoM ≃ₗᵢ[ℂ] sector Sz Sp Sm twoS (twoM + 2) :=
   let α : ℝ := Real.sqrt (raiseCoeff twoS twoM)
-  { toFun := fun v ↦ ⟨((α⁻¹ : ℝ) : ℂ) • Sp v.1, Submodule.smul_mem _ _ (h.sp_mem_sector v.2)⟩
+  { toFun := fun v ↦ ⟨((α⁻¹ : ℝ) : ℂ) • Sp v.val,
+    Submodule.smul_mem _ _ (h.sp_mem_sector v.property)⟩
     map_add' := fun u v ↦ Subtype.ext (by simp [map_add, smul_add])
     map_smul' := fun c v ↦ Subtype.ext <| by
       simp only [Submodule.coe_smul, RingHom.id_apply, map_smul]
       rw [smul_comm]
-    invFun := fun w ↦ ⟨((α⁻¹ : ℝ) : ℂ) • Sm w.1, by
+    invFun := fun w ↦ ⟨((α⁻¹ : ℝ) : ℂ) • Sm w.val, by
       simpa using Submodule.smul_mem (sector Sz Sp Sm twoS (twoM + 2 - 2)) ((α⁻¹ : ℝ) : ℂ)
-        (h.sm_mem_sector w.2)⟩
+        (h.sm_mem_sector w.property)⟩
     left_inv := fun v ↦ Subtype.ext <| by
       have hαpos : 0 < α := Real.sqrt_pos.mpr (raiseCoeff_pos hlo hhi)
       have hαsq : α ^ 2 = raiseCoeff twoS twoM := Real.sq_sqrt (raiseCoeff_pos hlo hhi).le
       have hcinv : ((α⁻¹ : ℝ) : ℂ) * ((α⁻¹ : ℝ) : ℂ) * ((raiseCoeff twoS twoM : ℝ) : ℂ) = 1 := by
         rw [← Complex.ofReal_mul, ← Complex.ofReal_mul, ← sq, ← hαsq, inv_pow,
           inv_mul_cancel₀ (pow_ne_zero 2 hαpos.ne'), Complex.ofReal_one]
-      change ((α⁻¹ : ℝ) : ℂ) • Sm (((α⁻¹ : ℝ) : ℂ) • Sp v.1) = v.1
-      rw [map_smul, h.sm_sp_eq_smul_of_mem_sector v.2, smul_smul, smul_smul, hcinv, one_smul]
+      change ((α⁻¹ : ℝ) : ℂ) • Sm (((α⁻¹ : ℝ) : ℂ) • Sp v.val) = v.val
+      rw [map_smul, h.sm_sp_eq_smul_of_mem_sector v.property, smul_smul, smul_smul, hcinv, one_smul]
     right_inv := fun w ↦ Subtype.ext <| by
       have hαpos : 0 < α := Real.sqrt_pos.mpr (raiseCoeff_pos hlo hhi)
       have hαsq : α ^ 2 = raiseCoeff twoS twoM := Real.sq_sqrt (raiseCoeff_pos hlo hhi).le
       have hcinv : ((α⁻¹ : ℝ) : ℂ) * ((α⁻¹ : ℝ) : ℂ) * ((raiseCoeff twoS twoM : ℝ) : ℂ) = 1 := by
         rw [← Complex.ofReal_mul, ← Complex.ofReal_mul, ← sq, ← hαsq, inv_pow,
           inv_mul_cancel₀ (pow_ne_zero 2 hαpos.ne'), Complex.ofReal_one]
-      have hsp := h.sp_sm_eq_smul_of_mem_sector w.2
+      have hsp := h.sp_sm_eq_smul_of_mem_sector w.property
       rw [show twoM + 2 - 2 = twoM by ring] at hsp
-      change ((α⁻¹ : ℝ) : ℂ) • Sp (((α⁻¹ : ℝ) : ℂ) • Sm w.1) = w.1
+      change ((α⁻¹ : ℝ) : ℂ) • Sp (((α⁻¹ : ℝ) : ℂ) • Sm w.val) = w.val
       rw [map_smul, hsp, smul_smul, smul_smul, hcinv, one_smul]
     norm_map' := fun v ↦ by
       have hαpos : 0 < α := Real.sqrt_pos.mpr (raiseCoeff_pos hlo hhi)
       have hαsq : α ^ 2 = raiseCoeff twoS twoM := Real.sq_sqrt (raiseCoeff_pos hlo hhi).le
-      change ‖((α⁻¹ : ℝ) : ℂ) • Sp v.1‖ = ‖v.1‖
+      change ‖((α⁻¹ : ℝ) : ℂ) • Sp v.val‖ = ‖v.val‖
       rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr hαpos.le)]
-      have hsq : ‖Sp v.1‖ ^ 2 = (α * ‖v.1‖) ^ 2 := by
-        rw [h.norm_sq_sp_of_mem_sector v.2, ← hαsq]
+      have hsq : ‖Sp v.val‖ ^ 2 = (α * ‖v.val‖) ^ 2 := by
+        rw [h.norm_sq_sp_of_mem_sector v.property, ← hαsq]
         ring
-      have hnorm : ‖Sp v.1‖ = α * ‖v.1‖ := by
-        rw [← Real.sqrt_sq (norm_nonneg (Sp v.1)), hsq,
-          Real.sqrt_sq (mul_nonneg hαpos.le (norm_nonneg v.1))]
+      have hnorm : ‖Sp v.val‖ = α * ‖v.val‖ := by
+        rw [← Real.sqrt_sq (norm_nonneg (Sp v.val)), hsq,
+          Real.sqrt_sq (mul_nonneg hαpos.le (norm_nonneg v.val))]
       rw [hnorm, ← mul_assoc, inv_mul_cancel₀ hαpos.ne', one_mul] }
 
 /-- Evaluation of `stepRaiseIsometry` in `V`. -/
@@ -566,7 +573,7 @@ noncomputable def stepRaiseIsometry (h : IsSl2StarRep Sz Sp Sm) (twoS : ℕ) (tw
 theorem coe_stepRaiseIsometry_apply (h : IsSl2StarRep Sz Sp Sm) (twoS : ℕ) (twoM : ℤ)
     (hlo : -(twoS : ℤ) ≤ twoM) (hhi : twoM < (twoS : ℤ)) (v : sector Sz Sp Sm twoS twoM) :
     (h.stepRaiseIsometry twoS twoM hlo hhi v : V) =
-      (((Real.sqrt (raiseCoeff twoS twoM))⁻¹ : ℝ) : ℂ) • Sp v.1 := by
+      (((Real.sqrt (raiseCoeff twoS twoM))⁻¹ : ℝ) : ℂ) • Sp v.val := by
   rfl
 
 /-- Evaluation of `stepRaiseIsometry.symm` in `V`. -/
@@ -575,7 +582,7 @@ theorem coe_stepRaiseIsometry_symm_apply (h : IsSl2StarRep Sz Sp Sm) (twoS : ℕ
     (hlo : -(twoS : ℤ) ≤ twoM) (hhi : twoM < (twoS : ℤ))
     (w : sector Sz Sp Sm twoS (twoM + 2)) :
     ((h.stepRaiseIsometry twoS twoM hlo hhi).symm w : V) =
-      (((Real.sqrt (raiseCoeff twoS twoM))⁻¹ : ℝ) : ℂ) • Sm w.1 := by
+      (((Real.sqrt (raiseCoeff twoS twoM))⁻¹ : ℝ) : ℂ) • Sm w.val := by
   rfl
 
 private noncomputable def sectorCast {Sz Sp Sm : V →ₗ[ℂ] V} {twoS : ℕ} {m₁ m₂ : ℤ}
@@ -657,15 +664,15 @@ private theorem iterateRaiseIsometry_comm_of_comm (h : IsSl2StarRep Sz Sp Sm)
     (hhi : twoM + 2 * (k : ℤ) ≤ (twoS : ℤ)) (v : sector Sz Sp Sm twoS twoM) :
     E (iterateRaiseIsometry h twoS twoM k hlo hhi v : V) =
       (iterateRaiseIsometry h twoS twoM k hlo hhi
-        ⟨E v.1, mem_sector_map_of_comm hEz hEp hEm v.2⟩ : V) := by
+        ⟨E v.val, mem_sector_map_of_comm hEz hEp hEm v.property⟩ : V) := by
   induction k generalizing twoM with
   | zero => simp only [iterateRaiseIsometry, coe_sectorCast]
   | succ k ih =>
       simp only [iterateRaiseIsometry, LinearIsometryEquiv.trans_apply, coe_sectorCast]
       have hstep : E (h.stepRaiseIsometry twoS twoM hlo (by omega) v : V) =
           (h.stepRaiseIsometry twoS twoM hlo (by omega)
-            ⟨E v.1, mem_sector_map_of_comm hEz hEp hEm v.2⟩ : V) := by
-        have hp := LinearMap.congr_fun hEp v.1
+            ⟨E v.val, mem_sector_map_of_comm hEz hEp hEm v.property⟩ : V) := by
+        have hp := LinearMap.congr_fun hEp v.val
         simp only [LinearMap.comp_apply] at hp
         simp only [coe_stepRaiseIsometry_apply, map_smul, hp]
       rw [ih (twoM + 2) (by omega) (by omega) _]
@@ -682,22 +689,22 @@ theorem ladderIsometry_comm_of_comm (h : IsSl2StarRep Sz Sp Sm)
     (v : sector Sz Sp Sm twoS twoM) :
     E (h.ladderIsometry twoS twoM twoM' hlo hhi hpar hlo' hhi' hpar' v : V) =
       (h.ladderIsometry twoS twoM twoM' hlo hhi hpar hlo' hhi' hpar'
-        ⟨E v.1, mem_sector_map_of_comm hEz hEp hEm v.2⟩ : V) := by
+        ⟨E v.val, mem_sector_map_of_comm hEz hEp hEm v.property⟩ : V) := by
   let Φ := h.raiseToTopIsometry twoS twoM hlo hhi hpar
   let Ψ := h.raiseToTopIsometry twoS twoM' hlo' hhi' hpar'
-  have hΦ : E (Φ v : V) = (Φ ⟨E v.1, mem_sector_map_of_comm hEz hEp hEm v.2⟩ : V) := by
+  have hΦ : E (Φ v : V) = (Φ ⟨E v.val, mem_sector_map_of_comm hEz hEp hEm v.property⟩ : V) := by
     simp only [Φ, raiseToTopIsometry, LinearIsometryEquiv.trans_apply, coe_sectorCast]
     exact iterateRaiseIsometry_comm_of_comm h hEz hEp hEm twoS twoM _ hlo _ v
   let w : sector Sz Sp Sm twoS twoM' := Ψ.symm (Φ v)
-  have hΨ : E (Ψ w : V) = (Ψ ⟨E w.1, mem_sector_map_of_comm hEz hEp hEm w.2⟩ : V) := by
+  have hΨ : E (Ψ w : V) = (Ψ ⟨E w.val, mem_sector_map_of_comm hEz hEp hEm w.property⟩ : V) := by
     simp only [Ψ, raiseToTopIsometry, LinearIsometryEquiv.trans_apply, coe_sectorCast]
     exact iterateRaiseIsometry_comm_of_comm h hEz hEp hEm twoS twoM' _ hlo' _ w
-  have h_eq : Ψ ⟨E w.1, mem_sector_map_of_comm hEz hEp hEm w.2⟩ =
-      Φ ⟨E v.1, mem_sector_map_of_comm hEz hEp hEm v.2⟩ :=
+  have h_eq : Ψ ⟨E w.val, mem_sector_map_of_comm hEz hEp hEm w.property⟩ =
+      Φ ⟨E v.val, mem_sector_map_of_comm hEz hEp hEm v.property⟩ :=
     Subtype.ext (by rw [← hΨ, show Ψ w = Φ v from Ψ.apply_symm_apply (Φ v), hΦ])
   have h_symm := congrArg Ψ.symm h_eq
   rw [Ψ.symm_apply_apply] at h_symm
-  change E (w : V) = (Ψ.symm (Φ ⟨E v.1, mem_sector_map_of_comm hEz hEp hEm v.2⟩) : V)
+  change E (w : V) = (Ψ.symm (Φ ⟨E v.val, mem_sector_map_of_comm hEz hEp hEm v.property⟩) : V)
   exact congrArg Subtype.val h_symm
 
 /-- **$M$-independence of matrix elements** for spin-$0$ invariant operators. -/
@@ -712,7 +719,7 @@ theorem inner_ladderIsometry_of_comm (h : IsSl2StarRep Sz Sp Sm)
       ⟪(x : V), E (y : V)⟫_ℂ := by
   let Φ := h.ladderIsometry twoS twoM twoM' hlo hhi hpar hlo' hhi' hpar'
   rw [h.ladderIsometry_comm_of_comm hEz hEp hEm hlo hhi hpar hlo' hhi' hpar' y]
-  exact Φ.inner_map_map x ⟨E y.1, mem_sector_map_of_comm hEz hEp hEm y.2⟩
+  exact Φ.inner_map_map x ⟨E y.val, mem_sector_map_of_comm hEz hEp hEm y.property⟩
 
 /-- **$M$-independence of sector traces** for spin-$0$ invariant operators. -/
 theorem trace_restrict_sector_eq_of_comm (h : IsSl2StarRep Sz Sp Sm)
@@ -732,7 +739,7 @@ theorem trace_restrict_sector_eq_of_comm (h : IsSl2StarRep Sz Sp Sm)
     have hΦ : (h.ladderIsometry twoS twoM twoM' hlo hhi hpar hlo' hhi' hpar') (Φ.symm x) = x :=
       Φ.apply_symm_apply x
     rw [hΦ] at hc
-    simpa [Φ, LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simpa [Φ, LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.restrict_apply] using hc
   rw [hconj, LinearMap.trace_conj']
 
@@ -888,15 +895,15 @@ theorem orthogonalFamily_sector (h : IsSl2StarRep Sz Sp Sm) :
     OrthogonalFamily ℂ (fun p : ℕ × ℤ ↦ sector Sz Sp Sm p.1 p.2)
       (fun p ↦ (sector Sz Sp Sm p.1 p.2).subtypeₗᵢ) := by
   intro p q hpq x y
-  rcases mem_sector_iff.mp x.2 with ⟨hxc, hxz⟩
-  rcases mem_sector_iff.mp y.2 with ⟨hyc, hyz⟩
+  rcases mem_sector_iff.mp x.property with ⟨hxc, hxz⟩
+  rcases mem_sector_iff.mp y.property with ⟨hyc, hyz⟩
   by_cases hS : p.1 = q.1
   · exact h.sz_isSymmetric.orthogonalFamily_eigenspaces
       (fun h' ↦ hpq (Prod.ext hS (szEigenvalue_inj h')))
-      ⟨x.1, Module.End.mem_eigenspace_iff.mpr hxz⟩ ⟨y.1, Module.End.mem_eigenspace_iff.mpr hyz⟩
+      ⟨x.val, Module.End.mem_eigenspace_iff.mpr hxz⟩ ⟨y.val, Module.End.mem_eigenspace_iff.mpr hyz⟩
   · exact h.casimirOp_isSymmetric.orthogonalFamily_eigenspaces
       (fun h' ↦ hS (casimirEigenvalue_inj h'))
-      ⟨x.1, Module.End.mem_eigenspace_iff.mpr hxc⟩ ⟨y.1, Module.End.mem_eigenspace_iff.mpr hyc⟩
+      ⟨x.val, Module.End.mem_eigenspace_iff.mpr hxc⟩ ⟨y.val, Module.End.mem_eigenspace_iff.mpr hyc⟩
 
 variable [FiniteDimensional ℂ V]
 
@@ -969,7 +976,7 @@ theorem finrank_casimirSector_eq (h : IsSl2StarRep Sz Sp Sm) (twoS : ℕ) :
     fun i j hij x y ↦ h.orthogonalFamily_sector (i := (twoS, 2 * (i : ℤ) - twoS))
       (j := (twoS, 2 * (j : ℤ) - twoS))
       (fun heq ↦ hij (Fin.ext (by simp only [Prod.mk.injEq, true_and] at heq; omega)))
-      ⟨x.1.1, x.2⟩ ⟨y.1.1, y.2⟩
+      ⟨x.val.val, x.property⟩ ⟨y.val.val, y.property⟩
   have hsup : ⨆ k, S_sub k = ⊤ := by
     rw [← (Submodule.map_injective_of_injective U.injective_subtype).eq_iff, Submodule.map_top,
       Submodule.range_subtype, Submodule.map_iSup]
@@ -984,11 +991,11 @@ theorem finrank_casimirSector_eq (h : IsSl2StarRep Sz Sp Sm) (twoS : ℕ) :
       Module.finrank ℂ (S_sub k) = Module.finrank ℂ (sector Sz Sp Sm twoS (twoS : ℤ)) :=
     fun k ↦ by
       have heq : (S_sub k) ≃ₗ[ℂ] S_fin k := LinearEquiv.ofBijective
-        ((U.subtype.comp (S_sub k).subtype).codRestrict (S_fin k) fun x ↦ x.2)
+        ((U.subtype.comp (S_sub k).subtype).codRestrict (S_fin k) fun x ↦ x.property)
         ⟨fun a b hab ↦ by
            have hval := congrArg (Subtype.val : ↥(S_fin k) → V) hab
            exact Subtype.ext (Subtype.ext hval),
-         fun y ↦ ⟨⟨⟨y.1, hle k y.2⟩, y.2⟩, Subtype.ext rfl⟩⟩
+         fun y ↦ ⟨⟨⟨y.val, hle k y.property⟩, y.property⟩, Subtype.ext rfl⟩⟩
       rw [heq.finrank_eq]
       exact (h.raiseToTopIsometry twoS (2 * (k : ℤ) - twoS) (by omega) (by omega)
         ⟨(twoS : ℤ) - (k : ℤ), by omega⟩).toLinearEquiv.finrank_eq
@@ -1025,18 +1032,18 @@ theorem finrank_sector_top_add_finrank_eigenspace (h : IsSl2StarRep Sz Sp Sm) (t
     rw [hsp, (hW0_iff v).mp hv, map_smul, szEigenvalue_def, szEigenvalue_def]
     push_cast
     module
-  let f : W0 →ₗ[ℂ] W2 := (Sp.comp W0.subtype).codRestrict W2 (fun v ↦ hsp_mem v.1 v.2)
+  let f : W0 →ₗ[ℂ] W2 := (Sp.comp W0.subtype).codRestrict W2 (fun v ↦ hsp_mem v.val v.property)
   have hker : LinearMap.ker f ≃ₗ[ℂ] sector Sz Sp Sm twoS (twoS : ℤ) :=
     LinearEquiv.ofBijective
-      { toFun := fun x ↦ ⟨x.1.1, (h.mem_sector_top_iff_sp_eq_zero).mpr
-          ⟨congrArg Subtype.val (LinearMap.mem_ker.mp x.2),
-            Module.End.mem_eigenspace_iff.mp x.1.2⟩⟩
+      { toFun := fun x ↦ ⟨x.val.val, (h.mem_sector_top_iff_sp_eq_zero).mpr
+          ⟨congrArg Subtype.val (LinearMap.mem_ker.mp x.property),
+            Module.End.mem_eigenspace_iff.mp x.val.property⟩⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
       ⟨fun a b hab ↦ Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val hab)),
        fun y ↦ by
-         obtain ⟨hsp0, hsz⟩ := (h.mem_sector_top_iff_sp_eq_zero).mp y.2
-         exact ⟨⟨⟨y.1, Module.End.mem_eigenspace_iff.mpr hsz⟩,
+         obtain ⟨hsp0, hsz⟩ := (h.mem_sector_top_iff_sp_eq_zero).mp y.property
+         exact ⟨⟨⟨y.val, Module.End.mem_eigenspace_iff.mpr hsz⟩,
            LinearMap.mem_ker.mpr (Subtype.ext hsp0)⟩, Subtype.ext rfl⟩⟩
   have hrange : LinearMap.range f = ⊤ := by
     rw [eq_top_iff]
@@ -1070,8 +1077,8 @@ theorem finrank_sector_top_add_finrank_eigenspace (h : IsSl2StarRep Sz Sp Sm) (t
         ((h.stepRaiseIsometry twoS' (twoS : ℤ) (by omega) (by omega)).apply_symm_apply ⟨z, hz_sec⟩)
       rw [coe_stepRaiseIsometry_apply] at hx
       let α := Real.sqrt (raiseCoeff twoS' (twoS : ℤ))
-      refine ⟨((α⁻¹ : ℝ) : ℂ) • x.1,
-        Submodule.smul_mem _ _ ((hW0_iff _).mpr (mem_sector_iff.mp x.2).2), ?_⟩
+      refine ⟨((α⁻¹ : ℝ) : ℂ) • x.val,
+        Submodule.smul_mem _ _ ((hW0_iff _).mpr (mem_sector_iff.mp x.property).2), ?_⟩
       rw [map_smul, hx]
     obtain ⟨u0, hu0, rfl⟩ := hex
     exact ⟨⟨u0, hu0⟩, Subtype.ext rfl⟩
@@ -1204,12 +1211,12 @@ theorem finrank_sector_spinHalf_one_one :
     · rintro ⟨⟨h0, _⟩, _⟩; simpa using h0
     · intro h1; simp [h1]
   let e : sector spinHalfSz spinHalfSp spinHalfSm 1 1 ≃ₗ[ℂ] ℂ :=
-    { toFun := fun v ↦ v.1 0
+    { toFun := fun v ↦ v.val 0
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun c ↦ ⟨WithLp.toLp 2 ![c, 0], (hmem _).mpr rfl⟩
       left_inv := fun v ↦ Subtype.ext <| PiLp.ext fun i ↦ by
-        fin_cases i <;> simp [(hmem v.1).mp v.2]
+        fin_cases i <;> simp [(hmem v.val).mp v.property]
       right_inv := fun c ↦ rfl }
   rw [e.finrank_eq, Module.finrank_self]
 

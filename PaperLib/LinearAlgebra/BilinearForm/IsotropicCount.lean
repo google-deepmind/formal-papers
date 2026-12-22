@@ -72,6 +72,11 @@ nondegenerate alternating bilinear form `B`, this module enumerates:
   `LinearMap.BilinForm.natCard_isotropic_linearMap_stdSymplecticFinTwoZModThree`,
   `LinearMap.BilinForm.padicValNat_natCard_isotropic_linearMap_stdSymplecticFinTwoZModThree`:
   concrete computations on `Fin 2 → ZMod 3` (`a = 4`, `r = 2`).
+
+## References
+
+* Julian Lawrence Demeio, *Ramified descent*, arXiv:2112.00843 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 namespace LinearMap.BilinForm
@@ -317,8 +322,8 @@ private theorem natCard_isotropic_linearIndependent_eq {F V : Type*} [Field F] [
     let Base := {s : Fin d → V //
       IsIsotropic B (Submodule.span F (Set.range s)) ∧ LinearIndependent F s}
     let Fiber (u : Base) :=
-      {v : V // v ∈ B.orthogonal (Submodule.span F (Set.range u.1)) ∧
-        v ∉ Submodule.span F (Set.range u.1)}
+      {v : V // v ∈ B.orthogonal (Submodule.span F (Set.range u.val)) ∧
+        v ∉ Submodule.span F (Set.range u.val)}
     let fwd : {s : Fin (d + 1) → V //
         IsIsotropic B (Submodule.span F (Set.range s)) ∧ LinearIndependent F s} →
         Σ u : Base, Fiber u :=
@@ -339,12 +344,12 @@ private theorem natCard_isotropic_linearIndependent_eq {F V : Type*} [Field F] [
         have hspan_eq : Submodule.span F (Set.range s) =
             Submodule.span F (Set.range s₀) ⊔ F ∙ v := by
           rw [Fin.range_cons v s₀, Submodule.span_insert, sup_comm]
-        ⟨s, hspan_eq ▸ hB.sup_span_singleton_le_orthogonal hiso₀ horth,
+        ⟨s, hspan_eq ▸ IsAlt.isIsotropic_sup_span_singleton hB hiso₀ horth,
           linearIndependent_finCons.mpr ⟨hli₀, hnotmem⟩⟩
     have hleft : Function.LeftInverse bwd fwd := fun ⟨s, _⟩ ↦ Subtype.ext (Fin.cons_self_tail s)
     have hright : Function.RightInverse bwd fwd := by
       rintro ⟨⟨s₀, _⟩, ⟨v, _⟩⟩
-      have hfst_val : (fwd (bwd ⟨⟨s₀, ‹_›⟩, ⟨v, ‹_›⟩⟩)).1.1 = s₀ := by ext i; simp [fwd, bwd]
+      have hfst_val : (fwd (bwd ⟨⟨s₀, ‹_›⟩, ⟨v, ‹_›⟩⟩)).1.val = s₀ := by ext i; simp [fwd, bwd]
       refine Sigma.ext (Subtype.ext hfst_val) ((Subtype.heq_iff_coe_eq ?_).mpr rfl)
       intro x; rw [hfst_val]
     rw [Fintype.card_congr ⟨fwd, bwd, hleft, hright⟩, Fintype.card_sigma]

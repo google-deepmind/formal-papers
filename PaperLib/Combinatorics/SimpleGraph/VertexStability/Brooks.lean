@@ -32,6 +32,11 @@ with the `8`-vertex tree witnessing sharpness at `Δ(G) = 3` and `χ(G) = 2`:
   `SimpleGraph.indepChromaticVertexStability_akbariSharpTree`,
   `SimpleGraph.indepCliqueVertexStability_akbariSharpTree`,
   `SimpleGraph.akbariSharpTree_witness`
+
+## References
+
+* Stijn Cambie, John Haslegrave, Ross J. Kang, *When removing an independent set is optimal for
+  reducing the chromatic number*, arXiv:2203.13833 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,15 +55,15 @@ private lemma chromaticNumber_le_maxDegree_add_one [Fintype V] (G : SimpleGraph 
   G.isSubgraphDegenerate_maxDegree.colorable_of_finite.chromaticNumber_le
 
 private lemma degree_induce_le [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
-    {S : Set V} [Fintype S] (v : S) : (G.induce S).degree v ≤ G.degree v.1 := by
+    {S : Set V} [Fintype S] (v : S) : (G.induce S).degree v ≤ G.degree v.val := by
   classical
   exact Finset.card_le_card_of_injOn Subtype.val (fun w hw ↦ Finset.mem_coe.mpr
-    ((mem_neighborFinset G v.1 w.1).mpr ((mem_neighborFinset (G.induce S) v w).mp hw)))
+    ((mem_neighborFinset G v.val w.val).mpr ((mem_neighborFinset (G.induce S) v w).mp hw)))
     (fun _ _ _ _ h ↦ Subtype.ext h)
 
 private lemma colorable_induce_mono {G : SimpleGraph V} {S T : Set V} {k : ℕ} (hST : S ⊆ T)
     (hT : (G.induce T).Colorable k) : (G.induce S).Colorable k :=
-  hT.of_hom { toFun := fun v ↦ ⟨v.1, hST v.2⟩, map_rel' := id }
+  hT.of_hom { toFun := fun v ↦ ⟨v.val, hST v.property⟩, map_rel' := id }
 
 private lemma exists_adj_mem_notMem_of_walk {G : SimpleGraph V} {S : Set V} {a b : V}
     (p : G.Walk a b) (ha : a ∈ S) (hb : b ∉ S) : ∃ x ∈ S, ∃ y ∉ S, G.Adj x y := by
@@ -78,26 +83,26 @@ private lemma colorable_induce_compl_singleton_of_maxDegree_le [Fintype V] {G : 
   change (K.induce D.supp).Colorable Δ
   have hDconn : (K.induce D.supp).Connected := D.connected_toSimpleGraph
   have hDdeg : ∀ x : D.supp, (K.induce D.supp).degree x ≤ Δ := fun x ↦
-    (degree_induce_le x).trans ((degree_induce_le x.1).trans (hdeg x.1.1))
+    (degree_induce_le x).trans ((degree_induce_le x.val).trans (hdeg x.val.val))
   obtain ⟨d₀, hd₀D⟩ := D.nonempty_supp
-  obtain ⟨p⟩ := hconn d₀.1 v₀
+  obtain ⟨p⟩ := hconn d₀.val v₀
   let S_D : Set V := {u : V | ∃ hu : u ∈ ({v₀}ᶜ : Set V), (⟨u, hu⟩ : ({v₀}ᶜ : Set V)) ∈ D.supp}
   obtain ⟨x, ⟨hx_ne, hxD⟩, y, hy_not_SD, hxy⟩ :=
-    exists_adj_mem_notMem_of_walk (S := S_D) p ⟨d₀.2, hd₀D⟩ (fun ⟨h, _⟩ ↦ h rfl)
+    exists_adj_mem_notMem_of_walk (S := S_D) p ⟨d₀.property, hd₀D⟩ (fun ⟨h, _⟩ ↦ h rfl)
   have hy_v₀ : y = v₀ := by
     by_contra hy_ne
     have hadjK : K.Adj ⟨x, hx_ne⟩ ⟨y, hy_ne⟩ := hxy
     exact hy_not_SD ⟨hy_ne, (D.mem_supp_congr_adj hadjK).mp hxD⟩
   subst hy_v₀
-  have hss : Finset.image (fun w : D.supp ↦ w.1.1)
+  have hss : Finset.image (fun w : D.supp ↦ w.val.val)
       ((K.induce D.supp).neighborFinset ⟨⟨x, hx_ne⟩, hxD⟩) ⊂ G.neighborFinset x := by
     refine Finset.ssubset_iff_subset_ne.mpr ⟨fun w hw ↦ ?_, fun heq ↦ ?_⟩
     · obtain ⟨w', hw', rfl⟩ := Finset.mem_image.mp hw
-      exact (mem_neighborFinset G x w'.1.1).mpr
+      exact (mem_neighborFinset G x w'.val.val).mpr
         ((mem_neighborFinset (K.induce D.supp) _ w').mp hw')
     · have hmem : y ∈ G.neighborFinset x := (mem_neighborFinset G x y).mpr hxy
       rw [← heq] at hmem; obtain ⟨w', _, hw'eq⟩ := Finset.mem_image.mp hmem
-      exact w'.1.2 (by simpa using hw'eq)
+      exact w'.val.property (by simpa using hw'eq)
   have hlt : (K.induce D.supp).degree ⟨⟨x, hx_ne⟩, hxD⟩ < Δ := by
     have hcard : (K.induce D.supp).degree ⟨⟨x, hx_ne⟩, hxD⟩ < G.degree x := by
       rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree,
@@ -116,17 +121,18 @@ private lemma colorable_induce_compl_of_forall_component_deg [Fintype V] {G : Si
   change ((G.induce (I : Set V)ᶜ).induce D.supp).Colorable Δ
   obtain ⟨⟨d₀, hd₀I⟩, hd₀D⟩ := D.nonempty_supp
   set C : G.ConnectedComponent := G.connectedComponentMk d₀
-  have hD_sub : ∀ w : D.supp, w.1.1 ∈ C.supp := fun w ↦ by
+  have hD_sub : ∀ w : D.supp, w.val.val ∈ C.supp := fun w ↦ by
     obtain ⟨p⟩ := D.connected_toSimpleGraph ⟨⟨d₀, hd₀I⟩, hd₀D⟩ w
-    exact (ConnectedComponent.eq.mpr ⟨p.map { toFun := fun z ↦ z.1.1, map_rel' := id }⟩).symm.trans
+    exact (ConnectedComponent.eq.mpr
+      ⟨p.map { toFun := fun z ↦ z.val.val, map_rel' := id }⟩).symm.trans
       ConnectedComponent.connectedComponentMk_mem
   rcases hcomp C with hcol | ⟨v₀, hv₀C', hv₀I⟩
-  · exact hcol.of_hom { toFun := fun w ↦ ⟨w.1.1, hD_sub w⟩, map_rel' := id }
+  · exact hcol.of_hom { toFun := fun w ↦ ⟨w.val.val, hD_sub w⟩, map_rel' := id }
   · refine (colorable_induce_compl_singleton_of_maxDegree_le
-      (fun x ↦ (degree_induce_le x).trans ((G.degree_le_maxDegree x.1).trans hdeg))
+      (fun x ↦ (degree_induce_le x).trans ((G.degree_le_maxDegree x.val).trans hdeg))
       C.connected_toSimpleGraph ⟨v₀, hv₀C'⟩).of_hom
-      { toFun := fun w ↦ ⟨⟨w.1.1, hD_sub w⟩,
-          fun heq ↦ w.1.2 ((congrArg Subtype.val heq : w.1.1 = v₀) ▸ hv₀I)⟩
+      { toFun := fun w ↦ ⟨⟨w.val.val, hD_sub w⟩,
+          fun heq ↦ w.val.property ((congrArg Subtype.val heq : w.val.val = v₀) ▸ hv₀I)⟩
         map_rel' := id }
 
 private lemma akbari_chi_eq_maxDegree_succ [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -166,13 +172,13 @@ private lemma akbari_chi_eq_maxDegree_succ [Fintype V] {G : SimpleGraph V} [Deci
     intro C hC
     by_contra! hdisj
     exact (Finset.mem_filter.mp hC).2 (hSΔ.of_hom
-      { toFun := fun v ↦ ⟨v.1, fun hvS ↦ hdisj v.1 hvS v.2⟩, map_rel' := id })
+      { toFun := fun v ↦ ⟨v.val, fun hvS ↦ hdisj v.val hvS v.property⟩, map_rel' := id })
   let fHit : bad → S := fun C ↦
-    ⟨Classical.choose (hhit C.1 C.2), (Classical.choose_spec (hhit C.1 C.2)).1⟩
-  have hfHit_mem : ∀ C : bad, (fHit C).1 ∈ C.1.supp :=
-    fun C ↦ (Classical.choose_spec (hhit C.1 C.2)).2
+    ⟨Classical.choose (hhit C.val C.property), (Classical.choose_spec (hhit C.val C.property)).1⟩
+  have hfHit_mem : ∀ C : bad, (fHit C).val ∈ C.val.supp :=
+    fun C ↦ (Classical.choose_spec (hhit C.val C.property)).2
   have hfHit_inj : Function.Injective fHit := fun C₁ C₂ heq ↦
-    Subtype.ext (C₁.1.eq_of_common_vertex (hfHit_mem C₁)
+    Subtype.ext (C₁.val.eq_of_common_vertex (hfHit_mem C₁)
       (congrArg Subtype.val heq ▸ hfHit_mem C₂))
   have hle_card := Fintype.card_le_of_injective fHit hfHit_inj
   simpa [Fintype.card_coe] using hle_card
@@ -206,11 +212,11 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
     (hT₁ : st₁.T = insert st₀.x (st₀.T.erase st₀.u))
     (hu₁ : st₁.u = st₀.z)
     (hnbr_xj : ∀ w ∈ (G.induce (st₀.blk.B : Set V)).neighborFinset ⟨st₀.x, st₀.x_mem⟩,
-      st₀.blk.extNbr ⟨w.1, w.2⟩ = st₀.z) : False := by
+      st₀.blk.extNbr ⟨w.val, w.property⟩ = st₀.z) : False := by
   classical
   have hnbr_adj_z : ∀ w ∈ (G.induce (st₀.blk.B : Set V)).neighborFinset ⟨st₀.x, st₀.x_mem⟩,
-      G.Adj st₀.z w.1 := fun w hw ↦
-    hnbr_xj w hw ▸ (st₀.blk.extNbr_adj w.1 w.2).symm
+      G.Adj st₀.z w.val := fun w hw ↦
+    hnbr_xj w hw ▸ (st₀.blk.extNbr_adj w.val w.property).symm
   by_cases hsmall : Δ ≥ 4 ∨ st₀.blk.B.card = 3
   · have hB_eq_Δ : st₀.blk.B.card = Δ := by
       rcases hsmall with hΔ4 | hcard3
@@ -221,7 +227,7 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
             (by simpa [Nat.sub_add_cancel (by omega : 1 ≤ Δ)] using hcf))
         rw [CliqueFree] at hnot_cf; push Not at hnot_cf
         obtain ⟨K, hK⟩ := hnot_cf
-        have hKne : K.Nonempty := Finset.card_pos.mp (by rw [hK.2]; omega)
+        have hKne : K.Nonempty := Finset.card_pos.mp (by rw [hK.card_eq]; omega)
         obtain ⟨k₀, hk₀⟩ := hKne
         have hcomp_eq : K = Finset.univ := by
           by_contra hne_u
@@ -234,16 +240,16 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
             exists_adj_mem_notMem_of_walk (S := (K : Set (st₀.blk.B : Set V))) p hk₀ hw₀
           have hsub_a : K.erase a ⊆ (G.induce (st₀.blk.B : Set V)).neighborFinset a := fun z hz ↦
             (mem_neighborFinset (G.induce (st₀.blk.B : Set V)) a z).mpr
-              (hK.1 haK (Finset.mem_of_mem_erase hz) (Finset.mem_erase.mp hz).1.symm)
+              (hK.isClique haK (Finset.mem_of_mem_erase hz) (Finset.mem_erase.mp hz).1.symm)
           have heq_a : (G.induce (st₀.blk.B : Set V)).neighborFinset a = K.erase a :=
             (Finset.eq_of_subset_of_card_le hsub_a (by
               rw [card_neighborFinset_eq_degree, st₀.blk.reg a,
-                Finset.card_erase_of_mem haK, hK.2])).symm
+                Finset.card_erase_of_mem haK, hK.card_eq])).symm
           have hb_mem : b ∈ (G.induce (st₀.blk.B : Set V)).neighborFinset a :=
             (mem_neighborFinset (G.induce (st₀.blk.B : Set V)) a b).mpr hab
           rw [heq_a] at hb_mem
           exact hbK (Finset.mem_of_mem_erase hb_mem)
-        rw [← Fintype.card_coe st₀.blk.B, ← Finset.card_univ, ← hcomp_eq, hK.2]
+        rw [← Fintype.card_coe st₀.blk.B, ← Finset.card_univ, ← hcomp_eq, hK.card_eq]
       · have := st₀.blk.card_ge; omega
     have hnbr_all : ∀ w ∈ st₀.blk.B, w ≠ st₀.x →
         ∃ hw : w ∈ st₀.blk.B, (⟨w, hw⟩ : (st₀.blk.B : Set V)) ∈
@@ -255,7 +261,7 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
         obtain ⟨a', ha', rfl⟩ := Finset.mem_image.mp ha
         exact Finset.mem_erase.mpr
           ⟨fun h ↦ ((mem_neighborFinset (G.induce (st₀.blk.B : Set V)) _ _).mp ha').ne'
-            (Subtype.ext h), a'.2⟩
+            (Subtype.ext h), a'.property⟩
       have heq_x : ((G.induce (st₀.blk.B : Set V)).neighborFinset
           ⟨st₀.x, st₀.x_mem⟩).image Subtype.val = st₀.blk.B.erase st₀.x :=
         Finset.eq_of_subset_of_card_le hsub_x (by
@@ -284,7 +290,7 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
           obtain ⟨c', hc', rfl⟩ := Finset.mem_image.mp hc
           exact Finset.mem_erase.mpr
             ⟨fun h ↦ ((mem_neighborFinset (G.induce (st₀.blk.B : Set V)) _ _).mp hc').ne'
-              (Subtype.ext h), c'.2⟩
+              (Subtype.ext h), c'.property⟩
         have heq_a : ((G.induce (st₀.blk.B : Set V)).neighborFinset
             ⟨a, haB⟩).image Subtype.val = st₀.blk.B.erase a :=
           Finset.eq_of_subset_of_card_le hsub_a (by
@@ -325,7 +331,7 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
           have hcard_C : Fintype.card C.supp = 4 := by
             have heq_sub : Fintype.card C.supp = st₀.blk.B.card := by
               have e1 : C.supp ≃ (st₀.blk.B : Set V) :=
-                { toFun := fun v ↦ v.1
+                { toFun := fun v ↦ v.val
                   invFun := fun v ↦ ⟨v, huniv ▸ Set.mem_univ v⟩
                   left_inv := fun _ ↦ rfl
                   right_inv := fun _ ↦ rfl }
@@ -341,11 +347,11 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
       hw₁₂_eq ▸ Finset.mem_insert_self w₁ {w₂}
     have hw₂_mem : w₂ ∈ (G.induce (st₀.blk.B : Set V)).neighborFinset ⟨st₀.x, st₀.x_mem⟩ :=
       hw₁₂_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self w₂)
-    have hxw₁ : G.Adj st₀.x w₁.1 :=
+    have hxw₁ : G.Adj st₀.x w₁.val :=
       (mem_neighborFinset (G.induce (st₀.blk.B : Set V)) _ _).mp hw₁_mem
-    have hxw₂ : G.Adj st₀.x w₂.1 :=
+    have hxw₂ : G.Adj st₀.x w₂.val :=
       (mem_neighborFinset (G.induce (st₀.blk.B : Set V)) _ _).mp hw₂_mem
-    have hw₁₂_nadj : ¬ G.Adj w₁.1 w₂.1 := by
+    have hw₁₂_nadj : ¬ G.Adj w₁.val w₂.val := by
       intro hadj12
       let T3 : Finset (st₀.blk.B : Set V) := {⟨st₀.x, st₀.x_mem⟩, w₁, w₂}
       have hsub_cl : ∀ p q r' : (st₀.blk.B : Set V), q ∈ T3 → r' ∈ T3 → q ≠ r' →
@@ -399,23 +405,23 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
     have hz_S₁ : st₀.z ∈ st₁.T := hu₁ ▸ st₁.u_mem
     have hxz_ne : st₀.x ≠ st₀.z :=
       (st₀.hz_eq ▸ st₀.blk.extNbr_adj st₀.x st₀.x_mem).ne
-    have hw₁_not_S₁ : w₁.1 ∉ st₁.T := fun h ↦ by
+    have hw₁_not_S₁ : w₁.val ∉ st₁.T := fun h ↦ by
       rw [hT₁, Finset.mem_insert] at h
       rcases h with h1 | h2
       · exact hxw₁.ne' h1
-      · exact st₀.blk.disj w₁.1 w₁.2 h2
-    have hw₂_not_S₁ : w₂.1 ∉ st₁.T := fun h ↦ by
+      · exact st₀.blk.disj w₁.val w₁.property h2
+    have hw₂_not_S₁ : w₂.val ∉ st₁.T := fun h ↦ by
       rw [hT₁, Finset.mem_insert] at h
       rcases h with h1 | h2
       · exact hxw₂.ne' h1
-      · exact st₀.blk.disj w₂.1 w₂.2 h2
+      · exact st₀.blk.disj w₂.val w₂.property h2
     let S_mid := (st₁.T.erase st₀.z).erase st₀.x
-    have hw₁_not_mid : w₁.1 ∉ S_mid := fun h ↦
+    have hw₁_not_mid : w₁.val ∉ S_mid := fun h ↦
       hw₁_not_S₁ (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase h))
-    have hw₂_not_mid : w₂.1 ∉ S_mid := fun h ↦
+    have hw₂_not_mid : w₂.val ∉ S_mid := fun h ↦
       hw₂_not_S₁ (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase h))
-    have hw₁₂_val_ne : w₁.1 ≠ w₂.1 := fun h ↦ hw₁₂_ne (Subtype.ext h)
-    let T_star := insert w₁.1 (insert w₂.1 S_mid)
+    have hw₁₂_val_ne : w₁.val ≠ w₂.val := fun h ↦ hw₁₂_ne (Subtype.ext h)
+    let T_star := insert w₁.val (insert w₂.val S_mid)
     have hT_star_card : T_star.card = r := by
       have h2 : st₀.x ∈ st₁.T.erase st₀.z := Finset.mem_erase.mpr ⟨hxz_ne, hx_S₁⟩
       rw [Finset.card_insert_of_notMem (by simp [hw₁₂_val_ne, hw₁_not_mid]),
@@ -429,21 +435,21 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
       rw [Finset.card_pair hxz_ne, st₁.T_card] at h2_le
       omega
     have hw_nbrs : ∀ w ∈ (G.induce (st₀.blk.B : Set V)).neighborFinset ⟨st₀.x, st₀.x_mem⟩,
-        G.neighborFinset w.1 ⊆ insert st₀.z st₀.blk.B := fun w hw a ha ↦ by
-      have hwa := (mem_neighborFinset G w.1 a).mp ha
+        G.neighborFinset w.val ⊆ insert st₀.z st₀.blk.B := fun w hw a ha ↦ by
+      have hwa := (mem_neighborFinset G w.val a).mp ha
       by_cases haB : a ∈ st₀.blk.B
       · exact Finset.mem_insert_of_mem haB
       · exact Finset.mem_insert.mpr
-          (Or.inl ((st₀.blk.extNbr_unique w.1 w.2 a hwa haB).trans (hnbr_xj w hw)))
-    have hz_nbr_eq : G.neighborFinset st₀.z = {st₀.x, w₁.1, w₂.1} := by
-      have hsub : {st₀.x, w₁.1, w₂.1} ⊆ G.neighborFinset st₀.z := fun a ha ↦ by
+          (Or.inl ((st₀.blk.extNbr_unique w.val w.property a hwa haB).trans (hnbr_xj w hw)))
+    have hz_nbr_eq : G.neighborFinset st₀.z = {st₀.x, w₁.val, w₂.val} := by
+      have hsub : {st₀.x, w₁.val, w₂.val} ⊆ G.neighborFinset st₀.z := fun a ha ↦ by
         rw [mem_neighborFinset]
         rcases Finset.mem_insert.mp ha with rfl | ha'
         · exact (st₀.hz_eq ▸ st₀.blk.extNbr_adj st₀.x st₀.x_mem).symm
         · rcases Finset.mem_insert.mp ha' with rfl | ha''
           · exact hnbr_adj_z w₁ hw₁_mem
           · rw [Finset.mem_singleton.mp ha'']; exact hnbr_adj_z w₂ hw₂_mem
-      have hcard3 : ({st₀.x, w₁.1, w₂.1} : Finset V).card = 3 := by
+      have hcard3 : ({st₀.x, w₁.val, w₂.val} : Finset V).card = 3 := by
         rw [Finset.card_insert_of_notMem (by
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
           exact ⟨hxw₁.ne, hxw₂.ne⟩), Finset.card_pair hw₁₂_val_ne]
@@ -466,9 +472,9 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
               (mem_neighborFinset (G.induce (st₀.blk.B : Set V)) _ _).mpr hvy
             rw [hw₁₂_eq] at hy_mem
             rcases Finset.mem_insert.mp hy_mem with h | h
-            · have hyw₁ : y = w₁.1 := congrArg Subtype.val h
+            · have hyw₁ : y = w₁.val := congrArg Subtype.val h
               exact hyw₁ ▸ Finset.mem_coe.mpr (Finset.mem_insert_self _ _)
-            · have hyw₂ : y = w₂.1 := congrArg Subtype.val (Finset.mem_singleton.mp h)
+            · have hyw₂ : y = w₂.val := congrArg Subtype.val (Finset.mem_singleton.mp h)
               exact hyw₂ ▸ Finset.mem_coe.mpr
                 (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
           · exact Or.inr ((st₀.blk.extNbr_unique st₀.x st₀.x_mem y hvy hyB).trans st₀.hz_eq.symm)
@@ -503,9 +509,9 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
           (Finset.mem_insert_of_mem (Finset.mem_erase.mpr
             ⟨fun h ↦ hvB (h ▸ st₀.x_mem), Finset.mem_erase.mpr ⟨hvz, hvS₁⟩⟩))))
       let fCol : ↑(T_star : Set V)ᶜ → Fin 2 := fun v ↦
-        if hvx : v.1 = st₀.x then 0 else if hvz : v.1 = st₀.z then 1
-        else if hvB : v.1 ∈ st₀.blk.B then cB ⟨v.1, Finset.mem_erase.mpr ⟨hvx, hvB⟩⟩
-        else cOut ⟨v.1, h_out_nmem_S₁ v.1 v.2 hvB hvz⟩
+        if hvx : v.val = st₀.x then 0 else if hvz : v.val = st₀.z then 1
+        else if hvB : v.val ∈ st₀.blk.B then cB ⟨v.val, Finset.mem_erase.mpr ⟨hvx, hvB⟩⟩
+        else cOut ⟨v.val, h_out_nmem_S₁ v.val v.property hvB hvz⟩
       refine ⟨Coloring.mk fCol ?_⟩
       intro ⟨a, ha⟩ ⟨b, hb⟩ hab
       have hab' : G.Adj a b := hab
@@ -543,14 +549,14 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
             exact cOut.valid hab'
     have hT_star_edge : finsetEdgeCount G T_star < m := by
       have h1 := finsetEdgeCount_insert_erase G hz_S₁ hw₁_not_S₁
-      let S' := insert w₁.1 (st₁.T.erase st₀.z)
+      let S' := insert w₁.val (st₁.T.erase st₀.z)
       have hxS' : st₀.x ∈ S' := Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hxz_ne, hx_S₁⟩)
-      have hw₂_not_S' : w₂.1 ∉ S' := fun h ↦ by
+      have hw₂_not_S' : w₂.val ∉ S' := fun h ↦ by
         rcases Finset.mem_insert.mp h with h1' | h2'
         · exact hw₁₂_val_ne h1'.symm
         · exact hw₂_not_S₁ (Finset.mem_of_mem_erase h2')
       have h2 := finsetEdgeCount_insert_erase G hxS' hw₂_not_S'
-      have hS'_eq : insert w₂.1 (S'.erase st₀.x) = T_star := by
+      have hS'_eq : insert w₂.val (S'.erase st₀.x) = T_star := by
         ext q
         simp only [T_star, S', S_mid, Finset.mem_insert, Finset.mem_erase]
         constructor
@@ -570,8 +576,8 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
             ⟨(mem_neighborFinset G _ _).mpr
               (st₀.hz_eq ▸ st₀.blk.extNbr_adj st₀.x st₀.x_mem).symm, hx_S₁⟩⟩
         omega
-      have hnw₁_eq1 : (G.neighborFinset w₁.1 ∩ (st₁.T.erase st₀.z)).card = 1 := by
-        have hsub : G.neighborFinset w₁.1 ∩ (st₁.T.erase st₀.z) ⊆ {st₀.x} := fun q hq ↦ by
+      have hnw₁_eq1 : (G.neighborFinset w₁.val ∩ (st₁.T.erase st₀.z)).card = 1 := by
+        have hsub : G.neighborFinset w₁.val ∩ (st₁.T.erase st₀.z) ⊆ {st₀.x} := fun q hq ↦ by
           rw [Finset.mem_singleton]
           obtain ⟨hqN, hqS⟩ := Finset.mem_inter.mp hq
           rcases Finset.mem_insert.mp (hw_nbrs w₁ hw₁_mem hqN) with rfl | hqB
@@ -581,13 +587,13 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
             rcases hqS₁ with rfl | hqTj₀
             · rfl
             · exact (st₀.blk.disj q hqB hqTj₀).elim
-        have hge : 1 ≤ (G.neighborFinset w₁.1 ∩ (st₁.T.erase st₀.z)).card :=
+        have hge : 1 ≤ (G.neighborFinset w₁.val ∩ (st₁.T.erase st₀.z)).card :=
           Finset.card_pos.mpr ⟨st₀.x, Finset.mem_inter.mpr
             ⟨(mem_neighborFinset G _ _).mpr hxw₁.symm, Finset.mem_erase.mpr ⟨hxz_ne, hx_S₁⟩⟩⟩
         have hle := (Finset.card_le_card hsub).trans_eq (Finset.card_singleton _)
         omega
       have hnx_eq1 : (G.neighborFinset st₀.x ∩ S').card = 1 := by
-        have hsub : G.neighborFinset st₀.x ∩ S' ⊆ {w₁.1} := fun q hq ↦ by
+        have hsub : G.neighborFinset st₀.x ∩ S' ⊆ {w₁.val} := fun q hq ↦ by
           rw [Finset.mem_singleton]
           obtain ⟨hqN, hqS'⟩ := Finset.mem_inter.mp hq
           rcases Finset.mem_insert.mp hqS' with rfl | hqS₁
@@ -603,11 +609,11 @@ private lemma akbari_case_eq_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
                 (st₀.blk.extNbr_unique st₀.x st₀.x_mem q hqN' hqB).trans st₀.hz_eq.symm
               exact ((Finset.mem_erase.mp hqS₁).1 hqz).elim
         have hge : 1 ≤ (G.neighborFinset st₀.x ∩ S').card :=
-          Finset.card_pos.mpr ⟨w₁.1, Finset.mem_inter.mpr
+          Finset.card_pos.mpr ⟨w₁.val, Finset.mem_inter.mpr
             ⟨(mem_neighborFinset G _ _).mpr hxw₁, Finset.mem_insert_self _ _⟩⟩
         have hle := (Finset.card_le_card hsub).trans_eq (Finset.card_singleton _)
         omega
-      have hnw₂_eq0 : (G.neighborFinset w₂.1 ∩ (S'.erase st₀.x)).card = 0 := by
+      have hnw₂_eq0 : (G.neighborFinset w₂.val ∩ (S'.erase st₀.x)).card = 0 := by
         rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
         intro q hq
         obtain ⟨hqN, hqS'⟩ := Finset.mem_inter.mp hq
@@ -641,7 +647,7 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
     (hxk : (seq j).x ∈ (seq (k' + 1)).T) (huk_ne : (seq (k' + 1)).u ≠ (seq j).x)
     (hmem_k : ∀ w ∈ (seq j).blk.B, w ∈ (seq (k' + 1)).T ↔ w = (seq j).x)
     (hnbr_xj : ∀ w ∈ (G.induce ((seq j).blk.B : Set V)).neighborFinset ⟨(seq j).x, (seq j).x_mem⟩,
-      (seq j).blk.extNbr ⟨w.1, w.2⟩ = (seq (k' + 1)).u) : False := by
+      (seq j).blk.extNbr ⟨w.val, w.property⟩ = (seq (k' + 1)).u) : False := by
   classical
   set z_last := (seq (k' + 1)).u
   set x_prev := (seq (k' + 1)).v
@@ -651,8 +657,8 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
     exact Finset.disjoint_left.mp (hdisj_lt j (by omega) k' (by omega) hjk') h (seq k').x_mem
   have hz_adj_xprev : G.Adj z_last x_prev := (seq (k' + 1)).adj
   have hz_adj_w : ∀ w ∈ (G.induce ((seq j).blk.B : Set V)).neighborFinset
-      ⟨(seq j).x, (seq j).x_mem⟩, G.Adj z_last w.1 := fun w hw ↦
-    hnbr_xj w hw ▸ ((seq j).blk.extNbr_adj w.1 w.2).symm
+      ⟨(seq j).x, (seq j).x_mem⟩, G.Adj z_last w.val := fun w hw ↦
+    hnbr_xj w hw ▸ ((seq j).blk.extNbr_adj w.val w.property).symm
   have hdeg_xj : ((G.induce ((seq j).blk.B : Set V)).neighborFinset
       ⟨(seq j).x, (seq j).x_mem⟩).card = Δ - 1 := by
     rw [card_neighborFinset_eq_degree, (seq j).blk.reg]
@@ -669,7 +675,7 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
     have hx_not_img : x_prev ∉ ((G.induce ((seq j).blk.B : Set V)).neighborFinset
         ⟨(seq j).x, (seq j).x_mem⟩).image Subtype.val := fun h ↦ by
       obtain ⟨w, _, hweq⟩ := Finset.mem_image.mp h
-      exact hx_prev_not_Bj (hweq ▸ w.2)
+      exact hx_prev_not_Bj (hweq ▸ w.property)
     have hcard_lhs : (insert x_prev (((G.induce ((seq j).blk.B : Set V)).neighborFinset
         ⟨(seq j).x, (seq j).x_mem⟩).image Subtype.val)).card = Δ := by
       rw [Finset.card_insert_of_notMem hx_not_img,
@@ -680,15 +686,15 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
       exact (G.degree_le_maxDegree z_last).trans hdeg)).symm
   obtain ⟨w₁, hw₁⟩ := Finset.card_pos.mp (by rw [hdeg_xj]; omega :
     0 < ((G.induce ((seq j).blk.B : Set V)).neighborFinset ⟨(seq j).x, (seq j).x_mem⟩).card)
-  have hw₁_not_Tk : w₁.1 ∉ (seq (k' + 1)).T := fun h ↦
+  have hw₁_not_Tk : w₁.val ∉ (seq (k' + 1)).T := fun h ↦
     ((mem_neighborFinset (G.induce ((seq j).blk.B : Set V)) _ _).mp hw₁).ne'
-      (Subtype.ext ((hmem_k w₁.1 w₁.2).mp h))
+      (Subtype.ext ((hmem_k w₁.val w₁.property).mp h))
   let S_k := (seq (k' + 1)).T
   have hxz_k_ne : (seq j).x ≠ z_last := huk_ne.symm
-  let T_small := insert w₁.1 ((S_k.erase z_last).erase (seq j).x)
+  let T_small := insert w₁.val ((S_k.erase z_last).erase (seq j).x)
   have hT_small_card : T_small.card = r - 1 := by
     have h2 : (seq j).x ∈ S_k.erase z_last := Finset.mem_erase.mpr ⟨hxz_k_ne, hxk⟩
-    have hw₁_not_er : w₁.1 ∉ (S_k.erase z_last).erase (seq j).x := fun h ↦
+    have hw₁_not_er : w₁.val ∉ (S_k.erase z_last).erase (seq j).x := fun h ↦
       hw₁_not_Tk (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase h))
     rw [Finset.card_insert_of_notMem hw₁_not_er, Finset.card_erase_of_mem h2,
       Finset.card_erase_of_mem (seq (k' + 1)).u_mem, (seq (k' + 1)).T_card]
@@ -709,7 +715,7 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
         (Subtype.ext hweq)
   have hT_small_col : (G.induce (T_small : Set V)ᶜ).Colorable (Δ - 1) := by
     obtain ⟨cOut⟩ := (seq (k' + 1)).T_col
-    obtain ⟨cB₀⟩ := (seq j).blk.erase_col w₁.1 w₁.2
+    obtain ⟨cB₀⟩ := (seq j).blk.erase_col w₁.val w₁.property
     have hcol_avail : ∃ β : Fin (Δ - 1),
         ∀ hz : (seq j).z ∈ (S_k : Set V)ᶜ, cOut ⟨(seq j).z, hz⟩ ≠ β := by
       by_cases hzSk : (seq j).z ∈ (S_k : Set V)ᶜ
@@ -731,11 +737,11 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
           exact heq
       · exact ⟨⟨0, by omega⟩, fun hz ↦ (hzSk hz).elim⟩
     obtain ⟨β, hβ⟩ := hcol_avail
-    have hx_er_w₁ : (seq j).x ∈ (seq j).blk.B.erase w₁.1 :=
+    have hx_er_w₁ : (seq j).x ∈ (seq j).blk.B.erase w₁.val :=
       Finset.mem_erase.mpr ⟨fun heq ↦ ((mem_neighborFinset (G.induce ((seq j).blk.B : Set V))
         _ _).mp hw₁).ne' (Subtype.ext heq.symm), (seq j).x_mem⟩
     let σ : Fin (Δ - 1) ≃ Fin (Δ - 1) := Equiv.swap (cB₀ ⟨(seq j).x, hx_er_w₁⟩) β
-    let cB : (G.induce (((seq j).blk.B.erase w₁.1 : Finset V) : Set V)).Coloring (Fin (Δ - 1)) :=
+    let cB : (G.induce (((seq j).blk.B.erase w₁.val : Finset V) : Set V)).Coloring (Fin (Δ - 1)) :=
       Coloring.mk (fun q ↦ σ (cB₀ q)) (fun h ↦ σ.injective.ne (cB₀.valid h))
     have hcB_x : cB ⟨(seq j).x, hx_er_w₁⟩ = β := Equiv.swap_apply_left _ _
     have h_ext_mem : ∀ q (hqB : q ∈ (seq j).blk.B), q ≠ (seq j).x →
@@ -795,14 +801,14 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
             exact Finset.disjoint_left.mp (hdisj_lt j (by omega) b (by omega) (by omega))
               hqB hq_in_Bb
     have h_out_not_Sk : ∀ v ∈ (T_small : Set V)ᶜ, v ≠ z_last →
-        v ∉ (seq j).blk.B.erase w₁.1 → v ∉ S_k := fun v hv hvz hvB hvS ↦ hv (by
+        v ∉ (seq j).blk.B.erase w₁.val → v ∉ S_k := fun v hv hvz hvB hvS ↦ hv (by
       by_cases hvx : v = (seq j).x
       · exact (hvB (hvx ▸ hx_er_w₁)).elim
       · exact Finset.mem_coe.mpr (Finset.mem_insert_of_mem
           (Finset.mem_erase.mpr ⟨hvx, Finset.mem_erase.mpr ⟨hvz, hvS⟩⟩)))
     have h_no_cross_R_out : ∀ a ∈ (T_small : Set V)ᶜ, ∀ b ∈ (T_small : Set V)ᶜ,
-        G.Adj a b → a = z_last ∨ a ∈ (seq j).blk.B.erase w₁.1 →
-        b ≠ z_last → b ∉ (seq j).blk.B.erase w₁.1 →
+        G.Adj a b → a = z_last ∨ a ∈ (seq j).blk.B.erase w₁.val →
+        b ≠ z_last → b ∉ (seq j).blk.B.erase w₁.val →
         a = (seq j).x ∧ b = (seq j).z := by
       intro a ha b hb hab haR hbz hbB
       rcases haR with rfl | haB
@@ -814,22 +820,22 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
             (Finset.mem_erase.mpr ⟨fun h ↦ hx_prev_not_Bj (h ▸ (seq j).x_mem),
               Finset.mem_erase.mpr ⟨(seq (k' + 1)).adj.ne', (seq (k' + 1)).v_mem⟩⟩)))
         · obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp hbN'
-          by_cases hww₁ : w.1 = w₁.1
+          by_cases hww₁ : w.val = w₁.val
           · exact hb (hww₁ ▸ Finset.mem_coe.mpr (Finset.mem_insert_self _ _))
-          · exact hbB (Finset.mem_erase.mpr ⟨hww₁, w.2⟩)
+          · exact hbB (Finset.mem_erase.mpr ⟨hww₁, w.property⟩)
       · have haB' := Finset.mem_of_mem_erase haB
         by_cases hax : a = (seq j).x
         · subst hax
           by_cases hbBj : b ∈ (seq j).blk.B
           · exfalso
-            have hbw₁ : b = w₁.1 := by
+            have hbw₁ : b = w₁.val := by
               by_contra hne; exact hbB (Finset.mem_erase.mpr ⟨hne, hbBj⟩)
             exact hb (hbw₁ ▸ Finset.mem_coe.mpr (Finset.mem_insert_self _ _))
           · exact ⟨rfl, ((seq j).blk.extNbr_unique (seq j).x haB' b hab hbBj).trans
               (seq j).hz_eq.symm⟩
         · exfalso
           by_cases hbBj : b ∈ (seq j).blk.B
-          · have hbw₁ : b = w₁.1 := by
+          · have hbw₁ : b = w₁.val := by
               by_contra hne; exact hbB (Finset.mem_erase.mpr ⟨hne, hbBj⟩)
             exact hb (hbw₁ ▸ Finset.mem_coe.mpr (Finset.mem_insert_self _ _))
           · have hext := (seq j).blk.extNbr_unique a haB' b hab hbBj
@@ -837,14 +843,14 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
             · exact h_out_not_Sk b hb hbz hbB (hext ▸ hbSk)
             · exact hbz (hext.trans hbz')
     refine ⟨Coloring.mk (fun v ↦
-      if hvz : v.1 = z_last then β
-      else if hvB : v.1 ∈ (seq j).blk.B.erase w₁.1 then cB ⟨v.1, hvB⟩
-      else cOut ⟨v.1, h_out_not_Sk v.1 v.2 hvz hvB⟩) ?_⟩
+      if hvz : v.val = z_last then β
+      else if hvB : v.val ∈ (seq j).blk.B.erase w₁.val then cB ⟨v.val, hvB⟩
+      else cOut ⟨v.val, h_out_not_Sk v.val v.property hvz hvB⟩) ?_⟩
     intro ⟨a, ha⟩ ⟨b, hb⟩ hab
     have hab' : G.Adj a b := hab
     by_cases haz : a = z_last <;> by_cases hbz : b = z_last
     · exact (hab'.ne (haz.trans hbz.symm)).elim
-    · by_cases hbB : b ∈ (seq j).blk.B.erase w₁.1
+    · by_cases hbB : b ∈ (seq j).blk.B.erase w₁.val
       · simp only [haz, hbz, hbB, ↓reduceDIte]
         have hbBj : b ∈ (seq j).blk.B := Finset.mem_of_mem_erase hbB
         have hbw : (⟨b, hbBj⟩ : ((seq j).blk.B : Set V)) ∈
@@ -856,7 +862,7 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
           · obtain ⟨w, hw, hweq⟩ := Finset.mem_image.mp hbN'
             have hweq' : w = ⟨b, hbBj⟩ := Subtype.ext hweq
             exact hweq' ▸ hw
-        have hadj_er : (G.induce (((seq j).blk.B.erase w₁.1 : Finset V) : Set V)).Adj
+        have hadj_er : (G.induce (((seq j).blk.B.erase w₁.val : Finset V) : Set V)).Adj
             ⟨(seq j).x, hx_er_w₁⟩ ⟨b, hbB⟩ := by
           have : G.Adj (seq j).x b :=
             (mem_neighborFinset (G.induce ((seq j).blk.B : Set V)) _ _).mp hbw
@@ -864,7 +870,7 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
         rw [← hcB_x]; exact cB.valid hadj_er
       · obtain ⟨hax, _⟩ := h_no_cross_R_out a ha b hb hab' (Or.inl haz) hbz hbB
         exact (hxz_k_ne (hax.symm.trans haz)).elim
-    · by_cases haB : a ∈ (seq j).blk.B.erase w₁.1
+    · by_cases haB : a ∈ (seq j).blk.B.erase w₁.val
       · simp only [haz, hbz, haB, ↓reduceDIte]
         have haBj : a ∈ (seq j).blk.B := Finset.mem_of_mem_erase haB
         have haw : (⟨a, haBj⟩ : ((seq j).blk.B : Set V)) ∈
@@ -877,7 +883,7 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
           · obtain ⟨w, hw, hweq⟩ := Finset.mem_image.mp haN'
             have hweq' : w = ⟨a, haBj⟩ := Subtype.ext hweq
             exact hweq' ▸ hw
-        have hadj_er : (G.induce (((seq j).blk.B.erase w₁.1 : Finset V) : Set V)).Adj
+        have hadj_er : (G.induce (((seq j).blk.B.erase w₁.val : Finset V) : Set V)).Adj
             ⟨a, haB⟩ ⟨(seq j).x, hx_er_w₁⟩ := by
           have : G.Adj (seq j).x a :=
             (mem_neighborFinset (G.induce ((seq j).blk.B : Set V)) _ _).mp haw
@@ -885,8 +891,8 @@ private lemma akbari_case_lt_absurd [Fintype V] [DecidableEq V] {G : SimpleGraph
         rw [← hcB_x]; exact cB.valid hadj_er
       · obtain ⟨hbx, _⟩ := h_no_cross_R_out b hb a ha hab'.symm (Or.inl hbz) haz haB
         exact (hxz_k_ne (hbx.symm.trans hbz)).elim
-    · by_cases haB : a ∈ (seq j).blk.B.erase w₁.1 <;>
-        by_cases hbB : b ∈ (seq j).blk.B.erase w₁.1
+    · by_cases haB : a ∈ (seq j).blk.B.erase w₁.val <;>
+        by_cases hbB : b ∈ (seq j).blk.B.erase w₁.val
       · simp only [haz, hbz, haB, hbB, ↓reduceDIte]; exact cB.valid hab'
       · simp only [haz, hbz, haB, hbB, ↓reduceDIte]
         obtain ⟨rfl, rfl⟩ := h_no_cross_R_out a ha b hb hab' (Or.inr haB) hbz hbB
@@ -948,7 +954,7 @@ private lemma akbari_chi_eq_maxDegree [Fintype V] {G : SimpleGraph V} [Decidable
       have hx := Classical.choose_spec blk.exists_diff_partner
       { T := T₀, u := u₀, v := v₀, T_card := hT₀_card, T_col := hT₀_col,
         T_edge := hT₀_edge, u_mem := hu₀, v_mem := hv₀, adj := huv₀, blk := blk,
-        x := x.1, x_mem := x.2, x_ne_u := hx.1,
+        x := x.val, x_mem := x.property, x_ne_u := hx.1,
         z := blk.extNbr x, hz_eq := rfl, z_ne_v := hx.2 }
     let nextStep : AkbariStep G Δ r m → AkbariStep G Δ r m := fun st ↦
       let T' := insert st.x (st.T.erase st.u)
@@ -969,10 +975,11 @@ private lemma akbari_chi_eq_maxDegree [Fintype V] {G : SimpleGraph V} [Decidable
               · exact hw0 (Finset.mem_erase.mpr ⟨hwu, hwT⟩)) st.T_col
         obtain ⟨c₁⟩ := hother
         obtain ⟨c₂⟩ := st.blk.erase_col st.x st.x_mem
-        refine ⟨Coloring.mk (fun v ↦ if hv : v.1 ∈ st.blk.B then
-          c₂ ⟨v.1, Finset.mem_erase.mpr ⟨fun heq ↦ v.2 (Finset.mem_coe.mpr
+        refine ⟨Coloring.mk (fun v ↦ if hv : v.val ∈ st.blk.B then
+          c₂ ⟨v.val, Finset.mem_erase.mpr ⟨fun heq ↦ v.property (Finset.mem_coe.mpr
             (heq ▸ Finset.mem_insert_self st.x _)), hv⟩⟩
-          else c₁ ⟨v.1, fun hv0 ↦ v.2 (Finset.mem_coe.mpr (Finset.mem_insert_of_mem hv0)), hv⟩) ?_⟩
+          else c₁ ⟨v.val, fun hv0 ↦ v.property
+            (Finset.mem_coe.mpr (Finset.mem_insert_of_mem hv0)), hv⟩) ?_⟩
         intro ⟨a, ha⟩ ⟨b, hb⟩ hab
         have hab' : G.Adj a b := hab
         have haT₀ : a ∉ st.T.erase st.u :=
@@ -1021,7 +1028,7 @@ private lemma akbari_chi_eq_maxDegree [Fintype V] {G : SimpleGraph V} [Decidable
       have hx' := Classical.choose_spec blk'.exists_diff_partner
       { T := T', u := st.z, v := st.x, T_card := hT'_card, T_col := hT'_col,
         T_edge := hT'_edge, u_mem := hzT', v_mem := hxT', adj := hzx_adj, blk := blk',
-        x := x'.1, x_mem := x'.2, x_ne_u := hx'.1,
+        x := x'.val, x_mem := x'.property, x_ne_u := hx'.1,
         z := blk'.extNbr x', hz_eq := rfl, z_ne_v := hx'.2 }
     let seq : ℕ → AkbariStep G Δ r m := Nat.rec step0 (fun _ st ↦ nextStep st)
     have hdisj : ∀ k : ℕ, ∀ j < k, Disjoint (seq j).blk.B (seq k).blk.B := by
@@ -1104,39 +1111,40 @@ private lemma akbari_chi_eq_maxDegree [Fintype V] {G : SimpleGraph V} [Decidable
           obtain ⟨p⟩ := hconn_er ⟨y₀, hy₀_er⟩ ⟨w, hw⟩
           have hwalk : ∀ {a b : (((seq j).blk.B.erase (seq j).x : Finset V) : Set V)},
               (G.induce (((seq j).blk.B.erase (seq j).x : Finset V) : Set V)).Walk a b →
-              a.1 ∈ (seq k).blk.B → b.1 ∈ (seq k).blk.B := by
+              a.val ∈ (seq k).blk.B → b.val ∈ (seq k).blk.B := by
             intro a b q
             induction q with
             | nil => exact id
             | @cons a₁ a₂ _ ha₁₂ _ ih_w =>
               intro ha₁k
-              have hbT₀ : a₂.1 ∉ (seq k).T.erase (seq k).u := fun hmem ↦
-                (Finset.mem_erase.mp a₂.2).1 ((hmem_k a₂.1 (Finset.mem_of_mem_erase a₂.2)).mp
-                  (Finset.mem_of_mem_erase hmem))
-              exact ih_w ((seq k).blk.boundary a₁.1 ha₁k a₂.1 hbT₀ ha₁₂)
+              have hbT₀ : a₂.val ∉ (seq k).T.erase (seq k).u := fun hmem ↦
+                (Finset.mem_erase.mp a₂.property).1
+                  ((hmem_k a₂.val (Finset.mem_of_mem_erase a₂.property)).mp
+                    (Finset.mem_of_mem_erase hmem))
+              exact ih_w ((seq k).blk.boundary a₁.val ha₁k a₂.val hbT₀ ha₁₂)
           exact hwalk p hy₀k
         have hnbr_xj : ∀ w ∈ (G.induce ((seq j).blk.B : Set V)).neighborFinset
-            ⟨(seq j).x, (seq j).x_mem⟩, (seq j).blk.extNbr ⟨w.1, w.2⟩ = (seq k).u := by
+            ⟨(seq j).x, (seq j).x_mem⟩, (seq j).blk.extNbr ⟨w.val, w.property⟩ = (seq k).u := by
           intro w hw
           have hwadj : (G.induce ((seq j).blk.B : Set V)).Adj ⟨(seq j).x, (seq j).x_mem⟩ w :=
             (mem_neighborFinset (G.induce ((seq j).blk.B : Set V)) _ _).mp hw
-          have hw_er : w.1 ∈ (seq j).blk.B.erase (seq j).x :=
-            Finset.mem_erase.mpr ⟨fun h ↦ hwadj.ne (Subtype.ext h.symm), w.2⟩
-          have hw_Bk : w.1 ∈ (seq k).blk.B := hBj_er_sub hw_er
-          have hxj_adj_w : G.Adj (seq j).x w.1 := hwadj
-          have hadj_w_ext : G.Adj w.1 ((seq j).blk.extNbr ⟨w.1, w.2⟩) :=
-            (seq j).blk.extNbr_adj w.1 w.2
-          have hext_in_Bk : (seq j).blk.extNbr ⟨w.1, w.2⟩ ∈ (seq k).blk.B := by
+          have hw_er : w.val ∈ (seq j).blk.B.erase (seq j).x :=
+            Finset.mem_erase.mpr ⟨fun h ↦ hwadj.ne (Subtype.ext h.symm), w.property⟩
+          have hw_Bk : w.val ∈ (seq k).blk.B := hBj_er_sub hw_er
+          have hxj_adj_w : G.Adj (seq j).x w.val := hwadj
+          have hadj_w_ext : G.Adj w.val ((seq j).blk.extNbr ⟨w.val, w.property⟩) :=
+            (seq j).blk.extNbr_adj w.val w.property
+          have hext_in_Bk : (seq j).blk.extNbr ⟨w.val, w.property⟩ ∈ (seq k).blk.B := by
             by_contra hext_not_Bk
-            have h1 := (seq k).blk.extNbr_unique w.1 hw_Bk (seq j).x hxj_adj_w.symm hxk_not_B
-            have h2 := (seq k).blk.extNbr_unique w.1 hw_Bk _ hadj_w_ext hext_not_Bk
-            have hxeq : (seq j).x = (seq j).blk.extNbr ⟨w.1, w.2⟩ := h1.trans h2.symm
+            have h1 := (seq k).blk.extNbr_unique w.val hw_Bk (seq j).x hxj_adj_w.symm hxk_not_B
+            have h2 := (seq k).blk.extNbr_unique w.val hw_Bk _ hadj_w_ext hext_not_Bk
+            have hxeq : (seq j).x = (seq j).blk.extNbr ⟨w.val, w.property⟩ := h1.trans h2.symm
             exact (seq j).blk.disj (seq j).x (seq j).x_mem
-              (hxeq ▸ (seq j).blk.extNbr_mem_erase w.1 w.2)
-          have hext_not_Tk₀ : (seq j).blk.extNbr ⟨w.1, w.2⟩ ∉ (seq k).T.erase (seq k).u :=
+              (hxeq ▸ (seq j).blk.extNbr_mem_erase w.val w.property)
+          have hext_not_Tk₀ : (seq j).blk.extNbr ⟨w.val, w.property⟩ ∉ (seq k).T.erase (seq k).u :=
             (seq k).blk.disj _ hext_in_Bk
-          have hext_in_Tj : (seq j).blk.extNbr ⟨w.1, w.2⟩ ∈ (seq j).T :=
-            Finset.mem_of_mem_erase ((seq j).blk.extNbr_mem_erase w.1 w.2)
+          have hext_in_Tj : (seq j).blk.extNbr ⟨w.val, w.property⟩ ∈ (seq j).T :=
+            Finset.mem_of_mem_erase ((seq j).blk.extNbr_mem_erase w.val w.property)
           have hex_erased : ∀ s, j ≤ s → s ≤ k →
               ∀ q, q ∈ (seq j).T → q ∉ (seq s).T.erase (seq s).u →
               q = (seq s).u ∨ ∃ a, j ≤ a ∧ a < s ∧ (q = (seq a).u ∨ q = (seq a).z) := by
@@ -1169,12 +1177,13 @@ private lemma akbari_chi_eq_maxDegree [Fintype V] {G : SimpleGraph V} [Decidable
           rcases hex_erased k (by omega) le_rfl _ hext_in_Tj hext_not_Tk₀ with
               h_eq_uk | ⟨a, ha1, ha2, haeq⟩
           · exact h_eq_uk
-          · have h_eq_za : ∃ b, j ≤ b ∧ b < k ∧ (seq j).blk.extNbr ⟨w.1, w.2⟩ = (seq b).z := by
+          · have h_eq_za : ∃ b, j ≤ b ∧ b < k ∧
+                (seq j).blk.extNbr ⟨w.val, w.property⟩ = (seq b).z := by
               rcases haeq with h_ua | h_za
               · by_cases haj : a = j
                 · exfalso
-                  have he_er := (seq j).blk.extNbr_mem_erase w.1 w.2
-                  have he_eq_uj : (seq j).blk.extNbr ⟨w.1, w.2⟩ = (seq j).u :=
+                  have he_er := (seq j).blk.extNbr_mem_erase w.val w.property
+                  have he_eq_uj : (seq j).blk.extNbr ⟨w.val, w.property⟩ = (seq j).u :=
                     h_ua.trans (congrArg (fun n ↦ (seq n).u) haj)
                   rw [he_eq_uj] at he_er
                   exact Finset.notMem_erase _ _ he_er
@@ -1334,9 +1343,9 @@ theorem cliqueVertexStability_akbariSharpTree :
         (S := {1, 3, 6}) ?_).trans_eq (by decide)
     intro K hK
     rw [cliqueNum_akbariSharpTree] at hK
-    have hK2 : K.card = 2 := hK.2
+    have hK2 : K.card = 2 := hK.card_eq
     obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp (by omega : 1 < K.card)
-    have hadj : akbariSharpTree.Adj u v := hK.1 hu hv huv
+    have hadj : akbariSharpTree.Adj u v := hK.isClique hu hv huv
     have hcov : ∀ a b : Fin 8, akbariSharpTree.Adj a b →
         a ∈ ({1, 3, 6} : Finset (Fin 8)) ∨ b ∈ ({1, 3, 6} : Finset (Fin 8)) := by decide
     rcases hcov u v hadj with hu3 | hv3

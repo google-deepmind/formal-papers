@@ -25,6 +25,12 @@ All results are proved under standard Lean axioms.
   limit `W(t, s)` on `evolutionSimplex T` satisfying the diagonal identity, cocycle identity, Kato
   exponential growth bound, joint strong continuity, uniform strong convergence, backward integral
   identity, and backward differentiability on `GraphSpace (A 0)`.
+
+## References
+
+* Roberto de A. Capistrano-Filho, Boumediène Chentouf, Victor H. Gonzalez Martinez, Juan Ricardo
+  Muñoz, *On the boundary stabilization of the KdV-KdV system with time-dependent delay*,
+  arXiv:2305.15532 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -511,53 +517,53 @@ private lemma strongLimit_hasDerivWithinAt_backward {T C m : ℝ}
   have hMW_nn : 0 ≤ MW := mul_nonneg hC (Real.exp_nonneg _)
   let gExt : ℝ → H := fun r ↦
     let p := Set.projIcc (0 : ℝ) t ht0 r
-    W t p.1 (operatorOnGraphL hA₀ (hA p.1 ⟨p.2.1, p.2.2.trans htT⟩)
-      (hdom p.1 ⟨p.2.1, p.2.2.trans htT⟩) z)
+    W t p.val (operatorOnGraphL hA₀ (hA p.val ⟨p.property.1, p.property.2.trans htT⟩)
+      (hdom p.val ⟨p.property.1, p.property.2.trans htT⟩) z)
   have hgExt_cont : Continuous gExt := by
     rw [continuous_iff_continuousAt]
     intro r₀
     set p₀ := Set.projIcc (0 : ℝ) t ht0 r₀
-    set hp₀T : p₀.1 ∈ Icc (0 : ℝ) T := ⟨p₀.2.1, p₀.2.2.trans htT⟩
-    set v₀ : H := operatorOnGraphL hA₀ (hA p₀.1 hp₀T) (hdom p₀.1 hp₀T) z
+    set hp₀T : p₀.val ∈ Icc (0 : ℝ) T := ⟨p₀.property.1, p₀.property.2.trans htT⟩
+    set v₀ : H := operatorOnGraphL hA₀ (hA p₀.val hp₀T) (hdom p₀.val hp₀T) z
     have hproj_cont : Continuous (fun r ↦ (Set.projIcc (0 : ℝ) t ht0 r : ℝ)) :=
-      continuous_subtype_val.comp continuous_projIcc
+      continuous_subtypeVal.comp continuous_projIcc
     have hW_v0 : Continuous (fun r ↦ W t (Set.projIcc (0 : ℝ) t ht0 r : ℝ) v₀) :=
       (hW_cont v₀).comp_continuous (continuous_const.prodMk hproj_cont) fun r ↦
         let p := Set.projIcc (0 : ℝ) t ht0 r
-        ⟨p.2.1, p.2.2, htT⟩
+        ⟨p.property.1, p.property.2, htT⟩
     rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
     have hterm1 : Tendsto
-        (fun r ↦ MW * (L * |(Set.projIcc (0 : ℝ) t ht0 r : ℝ) - p₀.1| * ‖z‖))
+        (fun r ↦ MW * (L * |(Set.projIcc (0 : ℝ) t ht0 r : ℝ) - p₀.val| * ‖z‖))
         (𝓝 r₀) (𝓝 0) := by
-      have habs : Tendsto (fun r ↦ |(Set.projIcc (0 : ℝ) t ht0 r : ℝ) - p₀.1|) (𝓝 r₀) (𝓝 0) := by
+      have habs : Tendsto (fun r ↦ |(Set.projIcc (0 : ℝ) t ht0 r : ℝ) - p₀.val|) (𝓝 r₀) (𝓝 0) := by
         simpa only [p₀, sub_self, abs_zero] using
-          (((hproj_cont.continuousAt (x := r₀)).tendsto.sub_const p₀.1).abs)
+          (((hproj_cont.continuousAt (x := r₀)).tendsto.sub_const p₀.val).abs)
       simpa only [mul_zero, zero_mul] using ((habs.const_mul L).mul_const ‖z‖).const_mul MW
-    have hterm2 : Tendsto (fun r ↦ ‖W t (Set.projIcc (0 : ℝ) t ht0 r : ℝ) v₀ - W t p₀.1 v₀‖)
+    have hterm2 : Tendsto (fun r ↦ ‖W t (Set.projIcc (0 : ℝ) t ht0 r : ℝ) v₀ - W t p₀.val v₀‖)
         (𝓝 r₀) (𝓝 0) :=
       tendsto_iff_norm_sub_tendsto_zero.mp hW_v0.continuousAt.tendsto
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun r ↦ ?_)
       (by simpa only [add_zero] using hterm1.add hterm2)
     set p := Set.projIcc (0 : ℝ) t ht0 r
-    set hpT : p.1 ∈ Icc (0 : ℝ) T := ⟨p.2.1, p.2.2.trans htT⟩
+    set hpT : p.val ∈ Icc (0 : ℝ) T := ⟨p.property.1, p.property.2.trans htT⟩
     have hsplit : gExt r - gExt r₀ =
-        W t p.1 (operatorOnGraphL hA₀ (hA p.1 hpT) (hdom p.1 hpT) z - v₀) +
-          (W t p.1 v₀ - W t p₀.1 v₀) := by
+        W t p.val (operatorOnGraphL hA₀ (hA p.val hpT) (hdom p.val hpT) z - v₀) +
+          (W t p.val v₀ - W t p₀.val v₀) := by
       simp only [gExt, p, p₀, v₀, map_sub]; abel
     rw [hsplit]
     refine (norm_add_le _ _).trans (add_le_add_left ?_ _)
-    have hWbd : ‖W t p.1‖ ≤ MW :=
-      (hW_norm t p.1 p.2.1 p.2.2 htT).trans <|
+    have hWbd : ‖W t p.val‖ ≤ MW :=
+      (hW_norm t p.val p.property.1 p.property.2 htT).trans <|
         mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr <|
-          (mul_le_mul_of_nonneg_right (le_abs_self m) (sub_nonneg.mpr p.2.2)).trans
-            (mul_le_mul_of_nonneg_left (by linarith [p.2.1]) (abs_nonneg m))) hC
-    have hAdiff : ‖operatorOnGraphL hA₀ (hA p.1 hpT) (hdom p.1 hpT) z - v₀‖ ≤
-        L * |p.1 - p₀.1| * ‖z‖ :=
+          (mul_le_mul_of_nonneg_right (le_abs_self m) (sub_nonneg.mpr p.property.2)).trans
+            (mul_le_mul_of_nonneg_left (by linarith [p.property.1]) (abs_nonneg m))) hC
+    have hAdiff : ‖operatorOnGraphL hA₀ (hA p.val hpT) (hdom p.val hpT) z - v₀‖ ≤
+        L * |p.val - p₀.val| * ‖z‖ :=
       (ContinuousLinearMap.le_opNorm
-        (operatorOnGraphL hA₀ (hA p.1 hpT) (hdom p.1 hpT) -
-          operatorOnGraphL hA₀ (hA p₀.1 hp₀T) (hdom p₀.1 hp₀T)) z).trans <|
-        mul_le_mul_of_nonneg_right (hLipA p₀.1 hp₀T p.1 hpT) (norm_nonneg z)
-    exact ((W t p.1).le_opNorm _).trans (mul_le_mul hWbd hAdiff (norm_nonneg _) hMW_nn)
+        (operatorOnGraphL hA₀ (hA p.val hpT) (hdom p.val hpT) -
+          operatorOnGraphL hA₀ (hA p₀.val hp₀T) (hdom p₀.val hp₀T)) z).trans <|
+        mul_le_mul_of_nonneg_right (hLipA p₀.val hp₀T p.val hpT) (norm_nonneg z)
+    exact ((W t p.val).le_opNorm _).trans (mul_le_mul hWbd hAdiff (norm_nonneg _) hMW_nn)
   have hprim : HasDerivAt (fun r ↦ W t 0 (graphInclL (A 0) z) - ∫ u in (0 : ℝ)..r, gExt u)
       (-gExt s) s :=
     ((hasDerivAt_const s (W t 0 (graphInclL (A 0) z))).sub

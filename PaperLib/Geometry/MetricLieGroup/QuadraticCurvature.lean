@@ -302,8 +302,8 @@ theorem metricScalarCurv_def :
 /-- Orthonormal-basis trace formula for `metricScalarCurv`. -/
 theorem metricScalarCurv_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ L) :
     metricScalarCurv L = ∑ i, metricRicci (b i) (b i) :=
-  (TauCeti.bilinFormTrace_eq_sum (metricRicciBilin (L := L)) (stdOrthonormalBasis ℝ L)).symm.trans
-    (TauCeti.bilinFormTrace_eq_sum _ b)
+  (LinearMap.BilinMap.metricTrace_eq_sum (metricRicciBilin (L := L))
+    (stdOrthonormalBasis ℝ L)).symm.trans (LinearMap.BilinMap.metricTrace_eq_sum _ b)
 
 /-- Invariance of `metricScalarCurv` under isometric Lie algebra equivalences. -/
 theorem map_metricScalarCurv {L₂ : Type*} [PaperLib.NormedLieRing L₂]

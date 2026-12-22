@@ -11,7 +11,8 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Valuation.ExtendToLocalization
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 import TauCeti.RingTheory.PowerSeries.OpenDisc.Topology
 import TauCeti.RingTheory.PowerSeries.TateAlgebra
@@ -257,7 +258,7 @@ private lemma wronskianOp_succ_reduced_aux (D : F →+ F)
     (hD : ∀ x y, D (x * y) = D x * y + x * D y)
     {d : ℕ} {y : Fin (d + 2) → F} (hy0 : y 0 ≠ 0)
     (hne' : ∀ k : Fin (d + 1),
-      wronskianOp D (fun j : Fin (d + 1) ↦ D (y j.succ / y 0)) k.1 (D (y k.succ / y 0)) ≠ 0)
+      wronskianOp D (fun j : Fin (d + 1) ↦ D (y j.succ / y 0)) k.val (D (y k.succ / y 0)) ≠ 0)
     {i : ℕ} (hi : i ≤ d) (z : F) :
     wronskianOp D y (i + 1) z =
       y 0 * wronskianOp D (fun k : Fin (d + 1) ↦ D (y k.succ / y 0)) i (D (z / y 0)) := by
@@ -282,7 +283,7 @@ private lemma wronskianOp_succ_reduced_aux (D : F →+ F)
 
 private lemma wronskianOp_ne_zero (D : F →+ F) (hD : ∀ x y, D (x * y) = D x * y + x * D y) :
     ∀ {d : ℕ} (y : Fin (d + 1) → F), LinearIndependent (constSubfield D hD) y →
-      ∀ i : Fin (d + 1), wronskianOp D y i.1 (y i) ≠ 0 := by
+      ∀ i : Fin (d + 1), wronskianOp D y i.val (y i) ≠ 0 := by
   intro d
   induction d with
   | zero =>
@@ -301,7 +302,7 @@ private lemma wronskianOp_ne_zero (D : F →+ F) (hD : ∀ x y, D (x * y) = D x 
       rw [Fin.val_zero, wronskianOp_zero]
       exact hy0
     | succ k =>
-      rw [Fin.val_succ, wronskianOp_succ_reduced_aux D hD hy0 hne' (Nat.lt_succ_iff.mp k.2)]
+      rw [Fin.val_succ, wronskianOp_succ_reduced_aux D hD hy0 hne' (Nat.lt_succ_iff.mp k.isLt)]
       exact mul_ne_zero hy0 (hne' k)
 
 private lemma wronskianOp_succ_reduced (D : F →+ F) (hD : ∀ x y, D (x * y) = D x * y + x * D y)
@@ -319,10 +320,10 @@ private lemma wronskianOp_coeff_decomp [CharZero F] (D : F →+ F)
     (hv_nat : ∀ k : ℕ, k ≠ 0 → (v (k : F))⁻¹ ≤ (k : ℝ≥0)) :
     ∀ {d : ℕ} (y : Fin (d + 1) → F), LinearIndependent (constSubfield D hD) y →
       ∀ m : ℕ, ∃ c : Fin (d + 1) → F,
-        (∀ i : Fin (d + 1), m < i.1 → c i = 0) ∧
-        (∀ i : Fin (d + 1), i.1 ≤ m → v (c i) ≤ (m : ℝ≥0) ^ i.1 * C ^ (m - i.1)) ∧
+        (∀ i : Fin (d + 1), m < i.val → c i = 0) ∧
+        (∀ i : Fin (d + 1), i.val ≤ m → v (c i) ≤ (m : ℝ≥0) ^ i.val * C ^ (m - i.val)) ∧
         ∀ z ∈ Submodule.span (constSubfield D hD) (Set.range y),
-          hasseOp D m z = ∑ i : Fin (d + 1), c i * wronskianOp D y i.1 z := by
+          hasseOp D m z = ∑ i : Fin (d + 1), c i * wronskianOp D y i.val z := by
   intro d
   induction d with
   | zero =>
@@ -367,7 +368,7 @@ private lemma wronskianOp_coeff_decomp [CharZero F] (D : F →+ F)
         simp only [Fin.cons_succ, Fin.val_succ, c_succ]
         refine val_sum_le v (Finset.range m) _ fun k hk ↦ ?_
         rw [Finset.mem_range] at hk
-        by_cases hkr : k < r.1
+        by_cases hkr : k < r.val
         · rw [hc'_zero k r hkr, mul_zero, map_zero]; exact zero_le
         · push Not at hkr
           rw [map_mul, map_mul, map_inv₀, val_div_eq]
@@ -376,15 +377,16 @@ private lemma wronskianOp_coeff_decomp [CharZero F] (D : F →+ F)
             (div_le_iff₀ hvy0).mpr (hD_hasse (m - 1 - k) (y 0))
           calc (v ((k + 1 : ℕ) : F))⁻¹ * (v (hasseOp D (m - 1 - k) (y 0)) / v (y 0)) *
                 v (c' k r)
-              ≤ ((k + 1 : ℕ) : ℝ≥0) * C ^ (m - 1 - k) * ((k : ℝ≥0) ^ r.1 * C ^ (k - r.1)) :=
+              ≤ ((k + 1 : ℕ) : ℝ≥0) * C ^ (m - 1 - k) * ((k : ℝ≥0) ^ r.val * C ^ (k - r.val)) :=
                 mul_le_mul' (mul_le_mul' h1 h2) (hc'_bound k r hkr)
-            _ = (((k + 1 : ℕ) : ℝ≥0) * (k : ℝ≥0) ^ r.1) * (C ^ (m - 1 - k) * C ^ (k - r.1)) := by
+            _ = (((k + 1 : ℕ) : ℝ≥0) * (k : ℝ≥0) ^ r.val) * (C ^ (m - 1 - k) * C ^ (k -
+                r.val)) := by
                 ring
-            _ ≤ ((m : ℝ≥0) * (m : ℝ≥0) ^ r.1) * C ^ (m - (r.1 + 1)) := by
-                rw [← pow_add, show m - 1 - k + (k - r.1) = m - (r.1 + 1) by omega]
+            _ ≤ ((m : ℝ≥0) * (m : ℝ≥0) ^ r.val) * C ^ (m - (r.val + 1)) := by
+                rw [← pow_add, show m - 1 - k + (k - r.val) = m - (r.val + 1) by omega]
                 exact mul_le_mul' (mul_le_mul' (by exact_mod_cast Nat.succ_le_of_lt hk)
-                  (pow_le_pow_left' (by exact_mod_cast le_of_lt hk) _)) le_rfl
-            _ = (m : ℝ≥0) ^ (r.1 + 1) * C ^ (m - (r.1 + 1)) := by rw [pow_succ']
+                  (pow_le_pow_left (by exact_mod_cast le_of_lt hk) _)) le_rfl
+            _ = (m : ℝ≥0) ^ (r.val + 1) * C ^ (m - (r.val + 1)) := by rw [pow_succ']
     · intro z hz
       have hspan : D (z / y 0) ∈ Submodule.span (constSubfield D hD) (Set.range y') := by
         rw [Submodule.mem_span_range_iff_exists_fun] at hz ⊢
@@ -413,17 +415,17 @@ private lemma wronskianOp_coeff_decomp [CharZero F] (D : F →+ F)
           ((k + 1 : ℕ) : F)⁻¹ * hasseOp D (m - 1 - k) (y 0) * hasseOp D k (D (z / y 0)) =
           ∑ r : Fin (d + 1),
             (((k + 1 : ℕ) : F)⁻¹ * (hasseOp D (m - 1 - k) (y 0) / y 0) * c' k r) *
-              wronskianOp D y (r.1 + 1) z := fun k _ ↦ by
+              wronskianOp D y (r.val + 1) z := fun k _ ↦ by
         rw [hc'_eq k _ hspan, Finset.mul_sum]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
-        have hred := wronskianOp_succ_reduced D hD hy (Nat.lt_succ_iff.mp r.2) z
+        have hred := wronskianOp_succ_reduced D hD hy (Nat.lt_succ_iff.mp r.isLt) z
         change ((k + 1 : ℕ) : F)⁻¹ * hasseOp D (m - 1 - k) (y 0) *
-            (c' k r * wronskianOp D y' r.1 (D (z / y 0))) = _
+            (c' k r * wronskianOp D y' r.val (D (z / y 0))) = _
         rw [hred]
         change ((k + 1 : ℕ) : F)⁻¹ * hasseOp D (m - 1 - k) (y 0) *
-            (c' k r * wronskianOp D y' r.1 (D (z / y 0))) =
+            (c' k r * wronskianOp D y' r.val (D (z / y 0))) =
           ((k + 1 : ℕ) : F)⁻¹ * (hasseOp D (m - 1 - k) (y 0) / y 0) * c' k r *
-            (y 0 * wronskianOp D y' r.1 (D (z / y 0)))
+            (y 0 * wronskianOp D y' r.val (D (z / y 0)))
         field_simp [hy0]
       rw [Finset.sum_congr rfl hsub, Finset.sum_comm]
       exact Finset.sum_congr rfl fun r _ ↦ by
@@ -503,38 +505,39 @@ private lemma abstract_dwork_robba [CharZero F] (D : F →+ F)
     ∃ coeff : Fin (d + 1) → F,
       (∀ j : Fin (d + 1), v (coeff j) ≤ ((m + 1 : ℕ) : ℝ≥0) ^ d * C ^ m) ∧
       ∀ z ∈ Submodule.span (constSubfield D hD) (Set.range y),
-        hasseOp D m z = ∑ j : Fin (d + 1), coeff j * (D^[j.1]) z := by
+        hasseOp D m z = ∑ j : Fin (d + 1), coeff j * (D^[j.val]) z := by
   rcases wronskianOp_coeff_decomp D hD v C hD_hasse hv_nat y hy m with
     ⟨c, hc_zero, hc_bound, hc_eq⟩
   choose q hq_zero hq_bound hq_eq using
-    fun i : Fin (d + 1) ↦ wronskianOp_as_deriv_sum D hD v C hD_hasse y hy i.1
-      (Nat.lt_succ_iff.mp i.2)
-  refine ⟨fun j ↦ ∑ i : Fin (d + 1), c i * q i j.1, ?_, ?_⟩
+    fun i : Fin (d + 1) ↦ wronskianOp_as_deriv_sum D hD v C hD_hasse y hy i.val
+      (Nat.lt_succ_iff.mp i.isLt)
+  refine ⟨fun j ↦ ∑ i : Fin (d + 1), c i * q i j.val, ?_, ?_⟩
   · intro j
     refine val_sum_le v Finset.univ _ fun i _ ↦ ?_
-    by_cases him : m < i.1
+    by_cases him : m < i.val
     · rw [hc_zero i him, zero_mul, map_zero]; exact zero_le
-    · by_cases hij : i.1 < j.1
-      · rw [hq_zero i j.1 hij, mul_zero, map_zero]; exact zero_le
+    · by_cases hij : i.val < j.val
+      · rw [hq_zero i j.val hij, mul_zero, map_zero]; exact zero_le
       · push Not at him hij
         rw [map_mul]
-        calc v (c i) * v (q i j.1)
-            ≤ ((m : ℝ≥0) ^ i.1 * C ^ (m - i.1)) * C ^ (i.1 - j.1) :=
-              mul_le_mul' (hc_bound i him) (hq_bound i j.1 hij)
-          _ = (m : ℝ≥0) ^ i.1 * C ^ (m - j.1) := by
-              rw [mul_assoc, ← pow_add, show m - i.1 + (i.1 - j.1) = m - j.1 by omega]
+        calc v (c i) * v (q i j.val)
+            ≤ ((m : ℝ≥0) ^ i.val * C ^ (m - i.val)) * C ^ (i.val - j.val) :=
+              mul_le_mul' (hc_bound i him) (hq_bound i j.val hij)
+          _ = (m : ℝ≥0) ^ i.val * C ^ (m - j.val) := by
+              rw [mul_assoc, ← pow_add, show m - i.val + (i.val - j.val) = m - j.val by omega]
           _ ≤ ((m + 1 : ℕ) : ℝ≥0) ^ d * C ^ m := by
-              refine mul_le_mul' (le_trans (pow_le_pow_left' (by exact_mod_cast Nat.le_succ m) _)
-                (pow_le_pow_right₀ (by exact_mod_cast Nat.succ_pos m) (Nat.lt_succ_iff.mp i.2)))
-                (pow_le_pow_right₀ hC (Nat.sub_le m j.1))
+              refine mul_le_mul' (le_trans (pow_le_pow_left (by exact_mod_cast Nat.le_succ m) _)
+                (pow_le_pow_right₀ (by exact_mod_cast Nat.succ_pos m) (Nat.lt_succ_iff.mp i.isLt)))
+                (pow_le_pow_right₀ hC (Nat.sub_le m j.val))
   · intro z hz
     rw [hc_eq z hz]
     have hrewrite : ∀ i : Fin (d + 1),
-        c i * wronskianOp D y i.1 z = ∑ j : Fin (d + 1), c i * q i j.1 * (D^[j.1]) z := fun i ↦ by
+        c i * wronskianOp D y i.val z = ∑ j : Fin (d + 1), c i * q i j.val * (D^[j.val]) z :=
+            fun i ↦ by
       rw [hq_eq i z, Finset.mul_sum,
         Fin.sum_univ_eq_sum_range (fun j ↦ c i * q i j * (D^[j]) z) (d + 1)]
       have hsub := Finset.sum_subset (f := fun j ↦ c i * q i j * (D^[j]) z)
-        (Finset.range_mono (Nat.succ_le_succ (Nat.lt_succ_iff.mp i.2)))
+        (Finset.range_mono (Nat.succ_le_succ (Nat.lt_succ_iff.mp i.isLt)))
         (fun j _ hj ↦ by rw [hq_zero i j (not_lt.mp (Finset.mem_range.not.mp hj)), mul_zero,
           zero_mul])
       rw [← hsub]
@@ -1120,10 +1123,10 @@ private lemma norm_coeff_le_of_radius [IsUltrametricDist K]
   rcases abstract_dwork_robba Dr hDr vr Cr hCr (fracVal_hasseOp_le hr0)
       (fracVal_nat_inv_le p hr0) y hy_indep m with ⟨dcoeff, hdcoeff_bound, hdcoeff_eq⟩
   have hrow_eq : ∀ γ : Fin n,
-      hasseOp Dr m (UF α γ) = ∑ j : Fin (d + 1), dcoeff j * ((Dr)^[j.1]) (UF α γ) := fun γ ↦
+      hasseOp Dr m (UF α γ) = ∑ j : Fin (d + 1), dcoeff j * ((Dr)^[j.val]) (UF α γ) := fun γ ↦
     hdcoeff_eq _ (by rw [hy_range, ht_span]; exact Submodule.subset_span ⟨γ, rfl⟩)
   have hB_eq : BF m α β / (m.factorial : Fr) =
-      ∑ j : Fin (d + 1), dcoeff j * BF j.1 α β := by
+      ∑ j : Fin (d + 1), dcoeff j * BF j.val α β := by
     have hcancel : ∀ g : Fin n → Fr,
         ∑ γ : Fin n, (∑ l : Fin n, g l * UF l γ) * UinvF γ β = g β := fun g ↦ by
       simp_rw [Finset.sum_mul]
@@ -1134,20 +1137,20 @@ private lemma norm_coeff_le_of_radius [IsUltrametricDist K]
         exact Finset.sum_congr rfl fun γ _ ↦ mul_assoc _ _ _
       simp [hinner, hUF_mul, Matrix.one_apply]
     have hsum : ∑ γ : Fin n, hasseOp Dr m (UF α γ) * UinvF γ β =
-        ∑ γ : Fin n, (∑ j : Fin (d + 1), dcoeff j * ((Dr)^[j.1]) (UF α γ)) * UinvF γ β :=
+        ∑ γ : Fin n, (∑ j : Fin (d + 1), dcoeff j * ((Dr)^[j.val]) (UF α γ)) * UinvF γ β :=
       Finset.sum_congr rfl fun γ _ ↦ by rw [hrow_eq γ]
     have hLHS : ∑ γ : Fin n, hasseOp Dr m (UF α γ) * UinvF γ β =
         BF m α β / (m.factorial : Fr) := by
       simpa only [hasseOp, hDr_UF m, Finset.sum_div, mul_div_right_comm] using
         hcancel (fun l ↦ BF m α l / (m.factorial : Fr))
     have hRHS : ∑ γ : Fin n,
-          (∑ j : Fin (d + 1), dcoeff j * ((Dr)^[j.1]) (UF α γ)) * UinvF γ β =
-        ∑ j : Fin (d + 1), dcoeff j * BF j.1 α β := by
+          (∑ j : Fin (d + 1), dcoeff j * ((Dr)^[j.val]) (UF α γ)) * UinvF γ β =
+        ∑ j : Fin (d + 1), dcoeff j * BF j.val α β := by
       simp_rw [Finset.sum_mul]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simpa only [hDr_UF j.1, Finset.mul_sum, mul_assoc] using
-        hcancel (fun l ↦ dcoeff j * BF j.1 α l)
+      simpa only [hDr_UF j.val, Finset.mul_sum, mul_assoc] using
+        hcancel (fun l ↦ dcoeff j * BF j.val α l)
     rw [← hLHS, hsum, hRHS]
   have hLHS_ge : ‖((U.val α β : PowerSeries.OnOpenDisc.subring K 1) : K⟦X⟧).coeff m‖ ≤
       (vr (BF m α β / (m.factorial : Fr)) : ℝ) := by
@@ -1179,27 +1182,27 @@ private lemma norm_coeff_le_of_radius [IsUltrametricDist K]
     exact hle_norm
   let Mnn : ℝ≥0 := ⟨M, le_trans zero_le_one hM⟩
   have hMnn : 1 ≤ Mnn := hM
-  have hRHS_le : vr (∑ j : Fin (d + 1), dcoeff j * BF j.1 α β) ≤
+  have hRHS_le : vr (∑ j : Fin (d + 1), dcoeff j * BF j.val α β) ≤
       Mnn ^ (n - 1) * ((m + 1 : ℕ) : ℝ≥0) ^ (n - 1) * Cr ^ m := by
     refine val_sum_le vr Finset.univ _ fun j _ ↦ ?_
     rw [map_mul]
-    have hBF_le : vr (BF j.1 α β) ≤ Mnn ^ j.1 := by
-      change vr (algebraMap Rr Fr ⟨iterMatrix B j.1 α β, hBr j.1 α β⟩) ≤ Mnn ^ j.1
+    have hBF_le : vr (BF j.val α β) ≤ Mnn ^ j.val := by
+      change vr (algebraMap Rr Fr ⟨iterMatrix B j.val α β, hBr j.val α β⟩) ≤ Mnn ^ j.val
       rw [fracVal_algebraMap, ← NNReal.coe_le_coe, NNReal.coe_pow]
-      exact gaussVal_mk_le hr0 hr1 (pow_nonneg (le_trans zero_le_one hM) j.1)
-        (norm_coeff_iterMatrix_le hM B hB j.1 α β)
-    have hBF_le' : vr (BF j.1 α β) ≤ Mnn ^ (n - 1) :=
+      exact gaussVal_mk_le hr0 hr1 (pow_nonneg (le_trans zero_le_one hM) j.val)
+        (norm_coeff_iterMatrix_le hM B hB j.val α β)
+    have hBF_le' : vr (BF j.val α β) ≤ Mnn ^ (n - 1) :=
       le_trans hBF_le (pow_le_pow_right₀ hMnn (by omega))
     have hd_le' : vr (dcoeff j) ≤ ((m + 1 : ℕ) : ℝ≥0) ^ (n - 1) * Cr ^ m :=
       le_trans (hdcoeff_bound j) (mul_le_mul'
         (pow_le_pow_right₀ (by exact_mod_cast Nat.succ_pos m) hd_le) le_rfl)
-    calc vr (dcoeff j) * vr (BF j.1 α β)
+    calc vr (dcoeff j) * vr (BF j.val α β)
         ≤ (((m + 1 : ℕ) : ℝ≥0) ^ (n - 1) * Cr ^ m) * Mnn ^ (n - 1) :=
           mul_le_mul' hd_le' hBF_le'
       _ = Mnn ^ (n - 1) * ((m + 1 : ℕ) : ℝ≥0) ^ (n - 1) * Cr ^ m := by ring
   calc ‖((U.val α β : PowerSeries.OnOpenDisc.subring K 1) : K⟦X⟧).coeff m‖
       ≤ (vr (BF m α β / (m.factorial : Fr)) : ℝ) := hLHS_ge
-    _ = (vr (∑ j : Fin (d + 1), dcoeff j * BF j.1 α β) : ℝ) := by rw [hB_eq]
+    _ = (vr (∑ j : Fin (d + 1), dcoeff j * BF j.val α β) : ℝ) := by rw [hB_eq]
     _ ≤ ((Mnn ^ (n - 1) * ((m + 1 : ℕ) : ℝ≥0) ^ (n - 1) * Cr ^ m : ℝ≥0) : ℝ) := by
         exact_mod_cast hRHS_le
     _ = M ^ (n - 1) * ((m + 1 : ℕ) : ℝ) ^ (n - 1) * (r⁻¹) ^ m := by

@@ -4,6 +4,7 @@ public import PaperLib.AlgebraicGeometry.Variety.ComplexZeroSet
 public import PaperLib.RingTheory.Jacobian.PolyImageDim
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.Nullstellensatz
 
 import Mathlib.Algebra.DualNumber
 import Mathlib.Algebra.MvPolynomial.Funext
@@ -35,9 +36,9 @@ This module establishes Steps 1 and 2 of the complex rational-fiber dimension th
    (`MvPolynomial.ringKrullDim_range_rationalMap_lt_card`).
 3. **Step 2 — Positive-dimensional fiber component through `x₀`**:
    Under the same rank hypothesis, for every `x₀ : σ → ℂ` with `eval x₀ den ≠ 0`, there is a prime
-   ideal `p < MvPolynomial.pointVanishingIdeal x₀` with `ringKrullDim (MvPolynomial σ ℂ ⧸ p) = 1`,
+   ideal `p < MvPolynomial.vanishingIdeal ℂ {x₀}` with `ringKrullDim (MvPolynomial σ ℂ ⧸ p) = 1`,
    `den ∉ p`, and `num i * C (eval x₀ den) - C (eval x₀ (num i)) * den ∈ p` for all `i`
-   (`MvPolynomial.exists_isPrime_lt_pointVanishingIdeal_ringKrullDim_eq_one`).
+   (`MvPolynomial.exists_isPrime_lt_vanishingIdeal_singleton_ringKrullDim_eq_one`).
 
 ## Main declarations
 
@@ -45,8 +46,13 @@ This module establishes Steps 1 and 2 of the complex rational-fiber dimension th
   `MvPolynomial.rationalNumJacobiAt_apply`: quotient-rule numerator Jacobian matrix and its API.
 * `MvPolynomial.ringKrullDim_range_rationalMap_lt_card`: Krull dimension bound on the image
   coordinate ring from everywhere-deficient numerator Jacobian rank.
-* `MvPolynomial.exists_isPrime_lt_pointVanishingIdeal_ringKrullDim_eq_one`: existence of a
+* `MvPolynomial.exists_isPrime_lt_vanishingIdeal_singleton_ringKrullDim_eq_one`: existence of a
   1-dimensional prime fiber component containing `x₀` and missing `den`.
+
+## References
+
+* Antoine Legat, Julien M. Hendrickx, *Path-Based Conditions for Local Network Identifiability
+  -- Full Version*, arXiv:2110.00126 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -417,14 +423,14 @@ private lemma exists_eval_det_ne_zero_of_algIndep_rational {σ ι : Type*} [Fint
   have hli := Matrix.linearIndependent_row_iff.mpr
     (Matrix.nonsingular_iff_det_ne_zero.mpr hsub_det)
   have h1 : n = ((rationalNumJacobiAt num den x).submatrix e eqv_σ.symm).rank := by
-    rw [Matrix.rank_eq_finrank_span_row, finrank_span_eq_card hli, Fintype.card_fin]
+    rw [← Matrix.finrank_span_range_row, finrank_span_eq_card hli, Fintype.card_fin]
   have h2 : ((rationalNumJacobiAt num den x).submatrix e eqv_σ.symm).rank ≤
       ((rationalNumJacobiAt num den x).submatrix e id).rank := by
-    rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols]
+    rw [← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col]
     exact Submodule.finrank_mono (Submodule.span_mono fun _ ⟨l, hl⟩ ↦ ⟨eqv_σ.symm l, hl⟩)
   change n ≤ (rationalNumJacobiAt num den x).rank
   refine h1 ▸ h2.trans ?_
-  rw [Matrix.rank_eq_finrank_span_row, Matrix.rank_eq_finrank_span_row]
+  rw [← Matrix.finrank_span_range_row, ← Matrix.finrank_span_range_row]
   exact Submodule.finrank_mono (Submodule.span_mono fun _ ⟨a, ha⟩ ↦ ⟨e a, ha⟩)
 
 /-- **Step 1 (Rational Jacobian Rank vs. Image Coordinate-Ring Dimension)**:
@@ -491,10 +497,10 @@ theorem ringKrullDim_range_rationalMap_lt_card {σ ι : Type*} [Fintype σ] [Fin
   let eqv_t : Fin (Fintype.card σ) ≃ t := (Fintype.equivFinOfCardEq (by
     simpa [heq, Cardinal.mk_fintype] using
       congrArg Cardinal.toNat ht_basis.lift_cardinalMk_eq_trdeg)).symm
-  choose e he using fun a : Fin (Fintype.card σ) ↦ ht_sub (eqv_t a).2
+  choose e he using fun a : Fin (Fintype.card σ) ↦ ht_sub (eqv_t a).property
   have hind : AlgebraicIndependent ℂ (r ∘ e) := by
     have h1 : AlgebraicIndependent ℂ (fun a : Fin (Fintype.card σ) ↦ φ.rangeRestrict (X (e a))) :=
-      (_root_.funext he : _ = fun a ↦ (eqv_t a).1) ▸ ht_basis.1.comp eqv_t eqv_t.injective
+      (_root_.funext he : _ = fun a ↦ (eqv_t a).val) ▸ ht_basis.1.comp eqv_t eqv_t.injective
     exact (_root_.funext fun a ↦ by change r (e a) = φ (X (e a)); simp [φ] :
       r ∘ e = fun a ↦ φ.range.val (φ.rangeRestrict (X (e a)))) ▸
       h1.map' (f := φ.range.val) Subtype.val_injective
@@ -528,7 +534,7 @@ private noncomputable def ringEquivLocalizationAwayQuotient {A : Type*} [CommRin
   have hbwd_ker : ∀ b ∈ P, bwd0 b = 0 := by
     intro b hbP
     obtain ⟨⟨a, s⟩, hmk⟩ := IsLocalization.surj (Submonoid.powers den) b
-    obtain ⟨k, hk⟩ := s.2
+    obtain ⟨k, hk⟩ := s.property
     have hmem : algebraMap A B a ∈ P := by
       rw [← hmk]
       exact P.mul_mem_right _ hbP
@@ -536,9 +542,9 @@ private noncomputable def ringEquivLocalizationAwayQuotient {A : Type*} [CommRin
     have ha0 : bwd0 (algebraMap A B a) = 0 := by
       rw [IsLocalization.Away.lift_eq]
       simp [bwdBase, Ideal.Quotient.eq_zero_iff_mem.mpr hap]
-    have hmul : bwd0 b * bwd0 (algebraMap A B s.1) = 0 := by
+    have hmul : bwd0 b * bwd0 (algebraMap A B s.val) = 0 := by
       rw [← map_mul, hmk, ha0]
-    have hs_unit : IsUnit (bwd0 (algebraMap A B s.1)) := by
+    have hs_unit : IsUnit (bwd0 (algebraMap A B s.val)) := by
       rw [IsLocalization.Away.lift_eq, ← hk, map_pow]
       exact hbwd_unit.pow k
     exact hs_unit.mul_left_eq_zero.mp hmul
@@ -591,12 +597,12 @@ private lemma exists_prime_lt_isMaximal_ringKrullDim_eq_one {D : Type*} [CommRin
     omega
   have hlt : P_spec.asIdeal < M := hlt_spec
   let P := P_spec.asIdeal
-  have hP_prime : P.IsPrime := P_spec.2
+  have hP_prime : P.IsPrime := P_spec.isPrime
   have hP_ht_ge : ((h - 1 : ℕ) : ℕ∞) ≤ P.height := by
     let l_sub : LTSeries (PrimeSpectrum D) :=
       { length := h - 1
-        toFun i := l ⟨i.1, by omega⟩
-        step i := l.step ⟨i.1, by omega⟩ }
+        toFun i := l ⟨i.val, by omega⟩
+        step i := l.step ⟨i.val, by omega⟩ }
     have hsub_last : l_sub.last = P_spec := by
       ext1
       simp [l_sub, P_spec, idx, RelSeries.last]
@@ -660,15 +666,15 @@ private lemma exists_prime_lt_comap_of_quotient_lt {R : Type*} [CommRing R]
 
 /-- **Step 2 (Positive-Dimensional Fiber Component through `x₀`)**:
 Under the global numerator-Jacobian rank deficiency hypothesis, for any `x₀ : σ → ℂ` with
-`eval x₀ den ≠ 0`, there exists a prime ideal `p < pointVanishingIdeal x₀` such that
+`eval x₀ den ≠ 0`, there exists a prime ideal `p < vanishingIdeal ℂ {x₀}` such that
 `ringKrullDim (MvPolynomial σ ℂ ⧸ p) = 1`, `den ∉ p`, and
 `num i * C (eval x₀ den) - C (eval x₀ (num i)) * den ∈ p` for all `i : ι`. -/
-theorem exists_isPrime_lt_pointVanishingIdeal_ringKrullDim_eq_one
+theorem exists_isPrime_lt_vanishingIdeal_singleton_ringKrullDim_eq_one
     {σ ι : Type*} [Fintype σ] [Finite ι]
     (num : ι → MvPolynomial σ ℂ) (den : MvPolynomial σ ℂ)
     (hrk : ∀ x : σ → ℂ, eval x den ≠ 0 → (rationalNumJacobiAt num den x).rank < Fintype.card σ)
     (x₀ : σ → ℂ) (hx₀ : eval x₀ den ≠ 0) :
-    ∃ p : Ideal (MvPolynomial σ ℂ), p.IsPrime ∧ p < pointVanishingIdeal x₀ ∧
+    ∃ p : Ideal (MvPolynomial σ ℂ), p.IsPrime ∧ p < vanishingIdeal ℂ {x₀} ∧
       ringKrullDim (MvPolynomial σ ℂ ⧸ p) = 1 ∧ den ∉ p ∧
       ∀ i : ι, num i * C (eval x₀ den) - C (eval x₀ (num i)) * den ∈ p := by
   classical
@@ -694,14 +700,14 @@ theorem exists_isPrime_lt_pointVanishingIdeal_ringKrullDim_eq_one
   let M : Ideal B := RingHom.ker evB.toRingHom
   have hM_max : M.IsMaximal :=
     RingHom.ker_isMaximal_of_surjective _ fun z ↦ ⟨algebraMap ℂ B z, by simp⟩
-  have hM_under : M.under A = pointVanishingIdeal x₀ := by
+  have hM_under : M.under A = vanishingIdeal ℂ {x₀} := by
     ext f
-    rw [Ideal.under_def, Ideal.mem_comap, RingHom.mem_ker, mem_pointVanishingIdeal_iff]
+    rw [Ideal.under_def, Ideal.mem_comap, RingHom.mem_ker, mem_vanishingIdeal_singleton_iff,
+      aeval_eq_eval]
     change evB_ring (algebraMap A B f) = 0 ↔ eval x₀ f = 0
     rw [IsLocalization.Away.lift_eq]
   have hM_ht : M.height = Fintype.card σ := by
     have hloc := IsLocalization.height_under (Submonoid.powers den) M
-    have : (pointVanishingIdeal x₀).IsMaximal := isMaximal_pointVanishingIdeal x₀
     rw [← hloc, hM_under, MvPolynomial.height_eq_natCard_of_isMaximal, Nat.card_eq_fintype_card]
   let q : Ideal φ.range := M.under φ.range
   have hq_surj : Function.Surjective (evB.comp φ.range.val) := fun z ↦
@@ -755,19 +761,19 @@ theorem exists_isPrime_lt_pointVanishingIdeal_ringKrullDim_eq_one
   have hp_prime : p.IsPrime := hPB_prime.under A
   have hp_den : den ∉ p := fun h ↦
     hPB_prime.ne_top (P_B.eq_top_of_isUnit_mem h (IsLocalization.Away.algebraMap_isUnit den))
-  have hp_lt : p < pointVanishingIdeal x₀ := by
+  have hp_lt : p < vanishingIdeal ℂ {x₀} := by
     refine lt_of_le_of_ne (hM_under ▸ Ideal.comap_mono hPB_lt_M.le) fun heq ↦ ?_
-    obtain ⟨b, hbM, hbP⟩ := IsConcreteLE.exists_of_lt hPB_lt_M
+    obtain ⟨b, hbM, hbP⟩ := exists_mem_notMem_of_lt hPB_lt_M
     obtain ⟨⟨a, s⟩, hmk⟩ := IsLocalization.surj (Submonoid.powers den) b
-    obtain ⟨k, hk⟩ := s.2
-    have ha_M : a ∈ pointVanishingIdeal x₀ := by
+    obtain ⟨k, hk⟩ := s.property
+    have ha_M : a ∈ vanishingIdeal ℂ {x₀} := by
       rw [← hM_under]
       change algebraMap A B a ∈ M
       rw [← hmk]
       exact M.mul_mem_right _ hbM
     have ha_PB : algebraMap A B a ∈ P_B := by rw [← heq] at ha_M; exact ha_M
     rw [← hmk] at ha_PB
-    have hs_unit : IsUnit (algebraMap A B s.1) := by
+    have hs_unit : IsUnit (algebraMap A B s.val) := by
       rw [← hk, map_pow]; exact (IsLocalization.Away.algebraMap_isUnit den).pow k
     obtain ⟨u, hu⟩ := hs_unit
     have hb_in : b ∈ P_B := by

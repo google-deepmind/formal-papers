@@ -56,17 +56,17 @@ variable {V : Type*}
 /-- Canonical point-block incidence on a finite family of blocks `B : Finset (Finset V)`, declaring
 a point `p : V` incident to a block `β : B` when `p ∈ β.1`. -/
 instance instMembershipBlockSubtype (B : Finset (Finset V)) : Membership V B :=
-  ⟨fun β p ↦ p ∈ β.1⟩
+  ⟨fun β p ↦ p ∈ β.val⟩
 
 /-- Point-block membership `p ∈ β` for `β : B` unfolds to `p ∈ β.1`. -/
 @[simp, grind =]
 lemma mem_blockSubtype_iff {B : Finset (Finset V)} {p : V} {β : B} :
-    p ∈ β ↔ p ∈ β.1 := Iff.rfl
+    p ∈ β ↔ p ∈ β.val := Iff.rfl
 
 /-- Decidable point-block incidence on `B : Finset (Finset V)` when `DecidableEq V`. -/
 instance instDecidableMemBlockSubtype [DecidableEq V] (B : Finset (Finset V)) (p : V) (β : B) :
     Decidable (p ∈ β) :=
-  inferInstanceAs (Decidable (p ∈ β.1))
+  inferInstanceAs (Decidable (p ∈ β.val))
 
 variable [Fintype V]
 
@@ -420,18 +420,18 @@ theorem IsTDesign.isBIBD_of_two_le [Fintype V] {t v k l : ℕ} {B : Finset (Fins
 
 private lemma card_filter_eq_natCard_subtype (B : Finset (Finset V))
     (p : Finset V → Prop) [DecidablePred p] :
-    #(B.filter p) = Nat.card {β : B // p β.1} := by
+    #(B.filter p) = Nat.card {β : B // p β.val} := by
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
   refine Finset.card_bij (fun β hβ ↦ ⟨β, (mem_filter.mp hβ).1⟩) ?_ ?_ ?_
   · intro β hβ; rw [mem_filter] at hβ ⊢; exact ⟨mem_univ _, hβ.2⟩
   · intro β₁ _ β₂ _ h; exact congrArg Subtype.val h
-  · intro β hβ; rw [mem_filter] at hβ; exact ⟨β.1, mem_filter.mpr ⟨β.2, hβ.2⟩, rfl⟩
+  · intro β hβ; rw [mem_filter] at hβ; exact ⟨β.val, mem_filter.mpr ⟨β.property, hβ.2⟩, rfl⟩
 
 /-- Under `Finset.instMembershipBlockSubtype`, `Configuration.pointCount V β` equals `#β.1`. -/
 @[simp, grind =]
 lemma pointCount_blockSubtype (B : Finset (Finset V)) (β : B) :
-    Configuration.pointCount V β = #β.1 :=
-  (Nat.card_eq_fintype_card (α := {p : V // p ∈ β.1})).trans (Fintype.card_coe β.1)
+    Configuration.pointCount V β = #β.val :=
+  (Nat.card_eq_fintype_card (α := {p : V // p ∈ β.val})).trans (Fintype.card_coe β.val)
 
 /-- Under `Finset.instMembershipBlockSubtype`, `Configuration.lineCount B p` equals
 `#(B.filter (p ∈ ·))`. -/
@@ -453,8 +453,8 @@ lemma pairLineCount_blockSubtype_eq_card_filter [DecidableEq V] (B : Finset (Fin
 @[simp, grind =]
 lemma blockInterCount_blockSubtype_eq_card_inter [DecidableEq V] (B : Finset (Finset V))
     (β₁ β₂ : B) :
-    Configuration.blockInterCount V β₁ β₂ = #(β₁.1 ∩ β₂.1) := by
-  rw [Configuration.blockInterCount_def, ← Fintype.card_coe (β₁.1 ∩ β₂.1),
+    Configuration.blockInterCount V β₁ β₂ = #(β₁.val ∩ β₂.val) := by
+  rw [Configuration.blockInterCount_def, ← Fintype.card_coe (β₁.val ∩ β₂.val),
     ← Nat.card_eq_fintype_card]
   exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ mem_inter.symm)
 
@@ -463,7 +463,8 @@ theorem IsBIBD.configurationIsBlockDesign [Fintype V] {v k l : ℕ} {B : Finset 
     (hB : B.IsBIBD v k l) : Configuration.IsBlockDesign V B k l := by
   classical
   rw [Configuration.isBlockDesign_iff]
-  refine ⟨⟨fun _ ↦ inferInstance, fun β ↦ (pointCount_blockSubtype B β).trans (hB.card_block β.2)⟩,
+  refine ⟨⟨fun _ ↦ inferInstance, fun β ↦ (pointCount_blockSubtype B β).trans
+      (hB.card_block β.property)⟩,
     fun _ ↦ inferInstance, fun {p₁ p₂} hne ↦ ?_⟩
   rw [pairLineCount_blockSubtype_eq_card_filter]
   exact hB.card_filter_subset_eq (card_pair hne)

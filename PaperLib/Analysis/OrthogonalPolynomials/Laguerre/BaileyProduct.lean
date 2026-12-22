@@ -26,6 +26,12 @@ specialization, together with explicit low-degree specializations at `n = 1` and
   for `-1 < α`.
 * `Polynomial.genLaguerre_mul_genLaguerre_one`,
   `Polynomial.genLaguerre_mul_genLaguerre_two`: explicit specializations at `n = 1` and `n = 2`.
+
+## References
+
+* S. M. Nagiyev, A. M. Jafarova, E. I. Jafarov, *The Wigner function of a semiconfined harmonic
+  oscillator model with a position-dependent effective mass*, arXiv:2302.12673 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -552,7 +552,7 @@ theorem contMDiffAt_iff_exists_contDiffOn_of_isSmoothEmbedding {E : Type*}
     ∀ {φ : Z → ℝ} {xBar : E} (hxBar : xBar ∈ Z),
       ContMDiffAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ) k φ ⟨xBar, hxBar⟩ ↔
         ∃ V : Set E, IsOpen V ∧ xBar ∈ V ∧
-          ∃ g : E → ℝ, ContDiffOn ℝ k g V ∧ ∀ z : Z, z.1 ∈ V → φ z = g z.1 := by
+          ∃ g : E → ℝ, ContDiffOn ℝ k g V ∧ ∀ z : Z, z.val ∈ V → φ z = g z.val := by
   intro inst_cs hemb φ xBar hxBar
   let x₀ : Z := ⟨xBar, hxBar⟩
   constructor
@@ -588,7 +588,7 @@ theorem contMDiffAt_iff_exists_contDiffOn_of_isSmoothEmbedding {E : Type*}
       ((hπ_cd.continuous.comp_continuousOn himm.codChart.continuousOn).isOpen_inter_preimage
         himm.codChart.open_source hB_open).inter hW₀_open
     have hchart_eq : ∀ z : Z, z ∈ himm.domChart.source →
-        himm.codChart z.1 = himm.equiv (himm.domChart z, 0) := fun z hz ↦ by
+        himm.codChart z.val = himm.equiv (himm.domChart z, 0) := fun z hz ↦ by
       have h := himm.writtenInCharts (by
         simpa only [OpenPartialHomeomorph.extend_target, modelWithCornersSelf_coe,
           modelWithCornersSelf_coe_symm, range_id, inter_univ, preimage_id] using
@@ -597,21 +597,21 @@ theorem contMDiffAt_iff_exists_contDiffOn_of_isSmoothEmbedding {E : Type*}
         OpenPartialHomeomorph.extend_coe_symm, modelWithCornersSelf_coe,
         modelWithCornersSelf_coe_symm, id_eq, himm.domChart.left_inv hz] using h
     have hxBarV : xBar ∈ V := ⟨⟨himm.mem_codChart_source, by
-        change π (himm.codChart x₀.1) ∈ B
+        change π (himm.codChart x₀.val) ∈ B
         rw [hchart_eq x₀ hx₀_src]; simpa [π, u₀] using hu₀B⟩,
       show x₀ ∈ Subtype.val ⁻¹' W₀ from hW₀_eq.symm ▸ hx₀_src⟩
     refine ⟨V, hV_open, hxBarV, (φ ∘ himm.domChart.symm) ∘ π ∘ himm.codChart, ?_, fun z hzV ↦ ?_⟩
     · exact hB_cd.comp ((hπ_cd.comp_contDiffOn hcod_cd).mono
         (inter_subset_left.trans inter_subset_left)) fun _ hy ↦ hy.1.2
     · have hz_src : z ∈ himm.domChart.source := hW₀_eq ▸ hzV.2
-      symm; change φ (himm.domChart.symm (π (himm.codChart z.1))) = φ z
+      symm; change φ (himm.domChart.symm (π (himm.codChart z.val))) = φ z
       rw [hchart_eq z hz_src, show π (himm.equiv (himm.domChart z, 0)) = himm.domChart z
         by simp [π], himm.domChart.left_inv hz_src]
   · rintro ⟨V, hV_open, hxBarV, g, hg_cd, hφg⟩
     have hg_mdiff : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) k g xBar :=
       contMDiffAt_iff_contDiffAt.2 (hg_cd.contDiffAt (hV_open.mem_nhds hxBarV))
     refine (hg_mdiff.comp x₀ (hemb.contMDiff x₀)).congr_of_eventuallyEq ?_
-    filter_upwards [(hV_open.preimage continuous_subtype_val).mem_nhds hxBarV] with z hz
+    filter_upwards [(hV_open.preimage continuous_subtypeVal).mem_nhds hxBarV] with z hz
     exact hφg z hz
 
 /-- Equivalence between local ambient `C²` agreement for `f : H → EReal` on `M ∩ U` and local
@@ -629,7 +629,7 @@ theorem exists_contDiffOn_ereal_eq_iff_contMDiffAt_inducedManifold {H : Type*}
         IsManifold 𝓘(ℝ, Fin d → ℝ) (2 : ℕ) ↥(M ∩ U) ∧
         Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, H) (2 : ℕ)
           (Subtype.val : ↥(M ∩ U) → H) ∧
-        ContMDiffAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ) (2 : ℕ) (fun p : ↥(M ∩ U) ↦ (f p.1).toReal)
+        ContMDiffAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ) (2 : ℕ) (fun p : ↥(M ∩ U) ↦ (f p.val).toReal)
           ⟨xBar, hxBar⟩) := by
   constructor
   · rintro ⟨U', hU'_open, _, hxBarU', g, hg, hfg⟩
@@ -640,7 +640,7 @@ theorem exists_contDiffOn_ereal_eq_iff_contMDiffAt_inducedManifold {H : Type*}
       let _ := C
       refine ⟨C, hman, hemb, (contMDiffAt_iff_exists_contDiffOn_of_isSmoothEmbedding hemb
         hxBar).2 ⟨U', hU'_open, hxBarU', g, hg, fun z hzU' ↦ ?_⟩⟩
-      rw [hfg z.1 ⟨z.2.1, hzU'⟩, EReal.toReal_coe]
+      rw [hfg z.val ⟨z.property.1, hzU'⟩, EReal.toReal_coe]
   · rintro ⟨hfin, C, hman, hemb, hmdiff⟩
     let _ := C
     obtain ⟨V, hV_open, hxBarV, g, hg, hφg⟩ :=

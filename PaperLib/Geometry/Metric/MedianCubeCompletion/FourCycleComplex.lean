@@ -452,7 +452,8 @@ canonical $4$-cycle square complex `fourCycleSquareComplex G` satisfies `SquareC
 theorem isMedianGraph_iff_isCATZero_fourCycleSquareComplex :
     IsMedianGraph G ↔ (fourCycleSquareComplex G).IsCATZero :=
   ⟨IsMedianGraph.isCATZero_fourCycleSquareComplex, fun h ↦ by
-    have hm := (fourCycleSquareComplex G).isMedianGraph_oneSkeleton h.1 h.2 h.3 h.4
+    have hm := (fourCycleSquareComplex G).isMedianGraph_oneSkeleton h.simplyConnected
+        h.embeddedSquares h.noSharedConsecutiveEdges h.threeSquareCyclesSpanCube
     rwa [oneSkeleton_fourCycleSquareComplex] at hm⟩
 
 end FourCycleComplexEquiv
@@ -494,14 +495,14 @@ theorem isCATZeroGroup_of_isMedianGraph_mulCayley {G : Type*} [Group G] {S : Set
   let X := SquareComplex.cayley hS_symm hS_one R hR_mul hR_rot hR_rev
   let Y := fourCycleSquareComplex (_root_.SimpleGraph.mulCayley S)
   have hYcat : Y.IsCATZero := hmed.isCATZero_fourCycleSquareComplex
-  have hEdge : ∀ (e : G × S), (_root_.SimpleGraph.mulCayley S).Adj e.1 (e.1 * e.2.1) :=
+  have hEdge : ∀ (e : G × S), (_root_.SimpleGraph.mulCayley S).Adj e.1 (e.1 * e.2.val) :=
     fun ⟨g, s, hs⟩ ↦
     (_root_.SimpleGraph.mulCayley_adj S g (g * s)).2
       ⟨fun h ↦ hS_one (by
         have := mul_left_cancel (h.symm.trans (mul_one g).symm); rwa [← this]),
         Or.inl (by simp [hs])⟩
   let φ : G × S → FourCycleEdge (_root_.SimpleGraph.mulCayley S) :=
-    fun e ↦ ⟨e.1, e.1 * e.2.1, hEdge e⟩
+    fun e ↦ ⟨e.1, e.1 * e.2.val, hEdge e⟩
   let ψ : FourCycleEdge (_root_.SimpleGraph.mulCayley S) → G × S := fun e ↦
     ⟨e.src, ⟨e.src⁻¹ * e.dst, by
       rcases ((_root_.SimpleGraph.mulCayley_adj S e.src e.dst).1 e.adj).2 with h1 | h2
@@ -585,21 +586,21 @@ theorem isCATZeroGroup_of_isMedianGraph_mulCayley {G : Type*} [Group G] {S : Set
     refine ⟨⟨by simpa [X, SquareComplex.oneSkeleton_cayley] using hmed.connected,
       fun u w hw ↦ ?_⟩,
       ?_, ?_, ?_⟩
-    · have hhom := hψ_hom (hYcat.1.2 u (w.map φ) (hφ_path hw))
+    · have hhom := hψ_hom (hYcat.simplyConnected.2 u (w.map φ) (hφ_path hw))
       simpa [List.map_map, Function.comp_def, hψφ] using hhom
     · rw [X.isEmbeddedSquares_iff_diag_ne]
       intro _ _ _ _ hsq
-      exact (Y.isEmbeddedSquares_iff_diag_ne.1 hYcat.2) ((hφ_sq _ _ _ _).1 hsq)
+      exact (Y.isEmbeddedSquares_iff_diag_ne.1 hYcat.embeddedSquares) ((hφ_sq _ _ _ _).1 hsq)
     · rw [X.noSharedConsecutiveEdges_iff_corner_eq]
       intro _ _ _ _ _ _ h1 h2
-      exact (Y.noSharedConsecutiveEdges_iff_corner_eq.1 hYcat.3)
+      exact (Y.noSharedConsecutiveEdges_iff_corner_eq.1 hYcat.noSharedConsecutiveEdges)
         ((hφ_sq _ _ _ _).1 h1) ((hφ_sq _ _ _ _).1 h2)
     · intro _ _ _ _ _ _ _ _ _ hs12 hs23 hs13
       have h1 := (hφ_sq _ _ _ _).1 hs12
       have h2 := (hφ_sq _ _ _ _).1 hs23
       have h3 := (hφ_sq _ _ _ _).1 hs13
       rw [hφ_opp, hφ_opp] at h1 h2 h3
-      obtain ⟨g₁, g₂, g₃, hg1, hg2, hg3⟩ := hYcat.4 h1 h2 h3
+      obtain ⟨g₁, g₂, g₃, hg1, hg2, hg3⟩ := hYcat.threeSquareCyclesSpanCube h1 h2 h3
       refine ⟨ψ g₁, ψ g₂, ψ g₃, ?_, ?_, ?_⟩
       · simpa [hψ_opp, hψφ] using (hψ_sq _ _ _ _).1 hg1
       · simpa [hψ_opp, hψφ] using (hψ_sq _ _ _ _).1 hg2
@@ -627,13 +628,15 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
   let emb : V → (X.Hyperplane → Bool) := X.hyperplaneEmbed v₀
   let VH : Set (X.Hyperplane → Bool) := Set.range emb
   have : CubicalComplex.IsMedianCubeSet VH :=
-    SquareComplex.isMedianCubeSet_range_hyperplaneEmbed hcat.1 hcat.2 hcat.3 hcat.4 v₀
+    SquareComplex.isMedianCubeSet_range_hyperplaneEmbed hcat.simplyConnected hcat.embeddedSquares
+        hcat.noSharedConsecutiveEdges hcat.threeSquareCyclesSpanCube v₀
   have hemb_inj : Function.Injective emb :=
-    X.hyperplaneEmbed_injective hcat.1 hcat.2 hcat.3 hcat.4 v₀
+    X.hyperplaneEmbed_injective hcat.simplyConnected hcat.embeddedSquares
+        hcat.noSharedConsecutiveEdges hcat.threeSquareCyclesSpanCube v₀
   have hedge_flip : ∀ e : FourCycleEdge G,
       emb e.dst = CubicalComplex.flipCoord (emb e.src) (X.hyperplaneOf e) := by
     intro e; ext H
-    have hxor := SquareComplex.hyperplaneEmbed_xor hcat.1 v₀
+    have hxor := SquareComplex.hyperplaneEmbed_xor hcat.simplyConnected v₀
       (SquareComplex.isPath_singleton.2
         (show X.src e = e.src ∧ X.tgt e = e.dst from ⟨rfl, rfl⟩)) H
     change xor (emb e.src H) (emb e.dst H) = X.crossingParity [e] H at hxor
@@ -653,7 +656,8 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
       cases h1 : emb e.src H <;> cases h2 : emb e.dst H <;> simp_all
   have hdist_eq : ∀ u w : V, G.dist u w = (CubicalComplex.diffSet (emb u) (emb w)).ncard := by
     intro u w
-    have h := X.dist_eq_ncard_hyperplaneDiff hcat.1 hcat.2 hcat.3 hcat.4 v₀ u w
+    have h := X.dist_eq_ncard_hyperplaneDiff hcat.simplyConnected hcat.embeddedSquares
+        hcat.noSharedConsecutiveEdges hcat.threeSquareCyclesSpanCube v₀ u w
     rwa [oneSkeleton_fourCycleSquareComplex] at h
   have hadj_iff : ∀ u w : V,
       G.Adj u w ↔ ∃ h : X.Hyperplane, emb w = CubicalComplex.flipCoord (emb u) h := by
@@ -842,7 +846,7 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
   have htoWeight_eq : ∀ (x : PaperLib.CubicalComplex.MedianCubeSpace VH) (n : ℕ)
       (φ : (Fin n → Bool) ↪ V)
       (tx : Fin n → ℝ) (S : Set X.Hyperplane) (hS_fin : S.Finite) (e : Fin n ≃ S),
-      (∀ i, tx i = x.coord (e i).1) →
+      (∀ i, tx i = x.coord (e i).val) →
       (∀ h ∉ S, x.coord h = 0 ∨ x.coord h = 1) →
       (∀ a h, emb (φ a) h = @dite _ (h ∈ S) (Classical.propDecidable _)
         (fun hh ↦ a (e.symm ⟨h, hh⟩)) (fun _ ↦ decide (x.coord h = 1))) →
@@ -887,18 +891,18 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
       rw [finprod_eq_prod_of_mulSupport_subset _ (s := hS_fin.toFinset)
         (fun h hh ↦ hS_fin.mem_toFinset.2 (hsub hh))]
       have hsub2 : ∏ h ∈ hS_fin.toFinset, (if emb (φ a) h then x.coord h else 1 - x.coord h) =
-          ∏ h : S, if emb (φ a) h.1 then x.coord h.1 else 1 - x.coord h.1 :=
+          ∏ h : S, if emb (φ a) h.val then x.coord h.val else 1 - x.coord h.val :=
         Finset.prod_subtype hS_fin.toFinset (fun _ ↦ hS_fin.mem_toFinset)
           (fun h ↦ if emb (φ a) h then x.coord h else 1 - x.coord h)
       rw [hsub2]
       refine (Fintype.prod_equiv e _ _ fun i ↦ ?_).symm
       change (if a i then tx i else 1 - tx i) =
-        if emb (φ a) (e i).1 then x.coord (e i).1 else 1 - x.coord (e i).1
-      rw [hφ_emb, dite_eq_left (e i).2, Subtype.coe_eta, Equiv.symm_apply_apply, htx i]
+        if emb (φ a) (e i).val then x.coord (e i).val else 1 - x.coord (e i).val
+      rw [hφ_emb, dite_eq_left (e i).property, Subtype.coe_eta, Equiv.symm_apply_apply, htx i]
     · rw [cubePoint_apply_of_not_mem _ _ hv]; dsimp only [toWeight]
       have hex : ∃ h ∉ S, emb v h ≠ decide (x.coord h = 1) := by
         by_contra hall; push Not at hall
-        let a : Fin n → Bool := fun i ↦ emb v (e i).1
+        let a : Fin n → Bool := fun i ↦ emb v (e i).val
         have hveq : emb v = emb (φ a) := funext fun h ↦ by
           by_cases hh : h ∈ S
           · rw [hφ_emb, dite_eq_left hh]; simp [a]
@@ -927,7 +931,7 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
         toWeight x = cubePoint φ tx ∧ toWeight y = cubePoint φ ty ∧
         PaperLib.CubicalComplex.MedianCubeSpace.l2Dist x y =
           Real.sqrt (∑ i : Fin n, (tx i - ty i) ^ 2) ∧
-        (∀ i, tx i = x.coord (e i).1) ∧ (∀ h ∉ S, x.coord h = 0 ∨ x.coord h = 1) ∧
+        (∀ i, tx i = x.coord (e i).val) ∧ (∀ h ∉ S, x.coord h = 0 ∨ x.coord h = 1) ∧
         (∀ a h, emb (φ a) h = @dite _ (h ∈ S) (Classical.propDecidable _)
           (fun hh ↦ a (e.symm ⟨h, hh⟩)) (fun _ ↦ decide (x.coord h = 1))) := by
     intro x y hxy
@@ -1004,9 +1008,9 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
         rw [dite_eq_right hn]; simp [hx1]
     let φ : (Fin (Fintype.card S) → Bool) ↪ V :=
       ⟨fun a ↦ eV.symm ⟨_, hmem_VH a⟩, fun a b hab ↦ funext fun i ↦ by
-        have h := congrFun (congrArg Subtype.val (eV.symm.injective hab)) (e i).1
+        have h := congrFun (congrArg Subtype.val (eV.symm.injective hab)) (e i).val
         dsimp only at h
-        rw [dite_eq_left (e i).2, dite_eq_left (e i).2] at h
+        rw [dite_eq_left (e i).property, dite_eq_left (e i).property] at h
         simpa only [Subtype.coe_eta, Equiv.symm_apply_apply] using h⟩
     have hφ_emb : ∀ a h, emb (φ a) h = @dite _ (h ∈ S) (Classical.propDecidable _)
         (fun hh ↦ a (e.symm ⟨h, hh⟩)) (fun _ ↦ decide (x.coord h = 1)) := fun a h ↦
@@ -1023,17 +1027,17 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
       · rintro ⟨h, hh⟩
         by_cases hS : h ∈ S
         · refine ⟨e.symm ⟨h, hS⟩, funext fun i ↦ ?_⟩
-          have := congrFun hh (e i).1
+          have := congrFun hh (e i).val
           by_cases hi : i = e.symm ⟨h, hS⟩
           · subst hi
             rw [CubicalComplex.flipCoord_self]
-            have heeq : (e (e.symm ⟨h, hS⟩)).1 = h := by simp
+            have heeq : (e (e.symm ⟨h, hS⟩)).val = h := by simp
             rw [heeq, CubicalComplex.flipCoord_self, hφ_emb, hφ_emb,
               dite_eq_left hS, dite_eq_left hS] at this
             exact this
-          · have hne : (e i).1 ≠ h := fun heq ↦ hi ((e.eq_symm_apply).2 (Subtype.ext heq))
+          · have hne : (e i).val ≠ h := fun heq ↦ hi ((e.eq_symm_apply).2 (Subtype.ext heq))
             rw [CubicalComplex.flipCoord_ne _ hne, hφ_emb, hφ_emb,
-              dite_eq_left (e i).2, dite_eq_left (e i).2] at this
+              dite_eq_left (e i).property, dite_eq_left (e i).property] at this
             rw [CubicalComplex.flipCoord_ne _ hi]
             simpa only [Subtype.coe_eta, Equiv.symm_apply_apply] using this
         · exfalso
@@ -1042,10 +1046,10 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
             dite_eq_right hS] at this
           exact Bool.not_ne_self _ this.symm
       · rintro ⟨i, rfl⟩
-        refine ⟨(e i).1, funext fun h ↦ ?_⟩
-        by_cases hh : h = (e i).1
-        · subst hh; rw [CubicalComplex.flipCoord_self, hφ_emb, hφ_emb, dite_eq_left (e i).2,
-            dite_eq_left (e i).2]
+        refine ⟨(e i).val, funext fun h ↦ ?_⟩
+        by_cases hh : h = (e i).val
+        · subst hh; rw [CubicalComplex.flipCoord_self, hφ_emb, hφ_emb, dite_eq_left (e i).property,
+            dite_eq_left (e i).property]
           simp only [Subtype.coe_eta, Equiv.symm_apply_apply, CubicalComplex.flipCoord_self]
         · rw [CubicalComplex.flipCoord_ne _ hh, hφ_emb, hφ_emb]
           by_cases hS : h ∈ S
@@ -1053,7 +1057,7 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
             have hne : e.symm ⟨h, hS⟩ ≠ i := fun heq ↦ hh (by rw [← heq]; simp)
             rw [CubicalComplex.flipCoord_ne _ hne]
           · rw [dite_eq_right hS, dite_eq_right hS]
-    refine ⟨Fintype.card S, φ, fun i ↦ x.coord (e i).1, fun i ↦ y.coord (e i).1,
+    refine ⟨Fintype.card S, φ, fun i ↦ x.coord (e i).val, fun i ↦ y.coord (e i).val,
       S, hS_fin, e, hφ_ind, fun i ↦ x.coord_mem_Icc _, fun i ↦ y.coord_mem_Icc _,
       htoWeight_eq x _ φ _ S hS_fin e (fun _ ↦ rfl) hS01x hφ_emb,
       htoWeight_eq y _ φ _ S hS_fin e (fun _ ↦ rfl) hS01y hφ_emb_y, ?_,
@@ -1228,7 +1232,7 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
       ∑ a : Fin n → Bool, (if a i then cubeProdWeight t a else 0) = t i := by
     intro n t i
     let e : {a : Fin n → Bool // a i = true} ≃ ({j : Fin n // j ≠ i} → Bool) :=
-      { toFun := fun a j ↦ a.1 j.1
+      { toFun := fun a j ↦ a.val j.val
         invFun := fun f ↦ ⟨fun j ↦ if hj : j = i then true else f ⟨j, hj⟩, by simp⟩
         left_inv := fun ⟨a, ha⟩ ↦ Subtype.ext (funext fun j ↦ by
           by_cases hj : j = i
@@ -1237,13 +1241,13 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
         right_inv := fun f ↦ funext fun ⟨j, hj⟩ ↦ by simp [hj] }
     have hsub :
         ∑ a ∈ Finset.univ.filter (fun a : Fin n → Bool ↦ a i = true), cubeProdWeight t a =
-        ∑ a : {a : Fin n → Bool // a i = true}, cubeProdWeight t a.1 :=
+        ∑ a : {a : Fin n → Bool // a i = true}, cubeProdWeight t a.val :=
       Finset.sum_subtype (Finset.univ.filter fun a : Fin n → Bool ↦ a i = true)
         (fun _ ↦ by simp) (fun a ↦ cubeProdWeight t a)
     rw [← Finset.sum_filter, hsub]
     have h1 : ∀ a : {a : Fin n → Bool // a i = true},
-        cubeProdWeight t a.1 = t i * ∏ j : {j : Fin n // j ≠ i},
-          if e a j then t j.1 else 1 - t j.1 := by
+        cubeProdWeight t a.val = t i * ∏ j : {j : Fin n // j ≠ i},
+          if e a j then t j.val else 1 - t j.val := by
       intro ⟨a, ha⟩; rw [cubeProdWeight_def]
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
       dsimp only; simp only [ha, ↓reduceIte]; congr 1
@@ -1251,11 +1255,11 @@ theorem IsMedianGraph.isCATZeroSpace_cubeCompletion (hG : IsMedianGraph G) :
         (fun j ↦ if a j then t j else 1 - t j)
     simp_rw [h1, ← Finset.mul_sum]
     have hsum : (∑ a : {a : Fin n → Bool // a i = true},
-        ∏ j : {j : Fin n // j ≠ i}, if e a j then t j.1 else 1 - t j.1) = 1 := by
+        ∏ j : {j : Fin n // j ≠ i}, if e a j then t j.val else 1 - t j.val) = 1 := by
       rw [Fintype.sum_equiv e _ (fun f ↦ ∏ j : {j : Fin n // j ≠ i},
-        if f j then t j.1 else 1 - t j.1) (fun _ ↦ rfl)]
+        if f j then t j.val else 1 - t j.val) (fun _ ↦ rfl)]
       have hp := (Fintype.prod_sum
-        (fun (j : {j : Fin n // j ≠ i}) (b : Bool) ↦ if b then t j.1 else 1 - t j.1)).symm
+        (fun (j : {j : Fin n // j ≠ i}) (b : Bool) ↦ if b then t j.val else 1 - t j.val)).symm
       simpa [Fintype.sum_bool] using hp
     rw [hsum, mul_one]
   have htoCube_inj : Function.Injective toCube := fun x y hxy ↦ by

@@ -146,7 +146,7 @@ private instance instReflectiveChain3Incl : Reflective chain3Incl where
         { app p := homOfLE ⟨le_max_left p.1 p.2, le_rfl⟩
           naturality _ _ _ := Subsingleton.elim _ _ }
       counit :=
-        { app d := homOfLE ⟨max_le le_rfl d.2, le_rfl⟩
+        { app d := homOfLE ⟨max_le le_rfl d.property, le_rfl⟩
           naturality _ _ _ := Subsingleton.elim _ _ }
       left_triangle := by ext; exact Subsingleton.elim _ _
       right_triangle := by ext; exact Subsingleton.elim _ _ }

@@ -6,11 +6,13 @@ public import Mathlib.Topology.CWComplex.Classical.Graph
 public import TauCeti.Topology.CWComplex.Classical.ComplexProjective
 public import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
 public import TauCeti.Topology.CWComplex.Classical.Product
-public import TauCeti.Topology.CWComplex.Classical.RealProjective
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Basic
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Grassmannian
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Inclusion
 public import TauCeti.Topology.CWComplex.Classical.Sigma
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Compression
 public import TauCeti.Topology.CWComplex.Classical.Sphere.Basic
-public import TauCeti.Topology.CWComplex.Classical.WedgeCircles
+public import TauCeti.Topology.CWComplex.Classical.WedgeSum.Circles
 
 import TauCeti.Topology.CWComplex.Classical.Subcomplex
 
@@ -25,7 +27,7 @@ For any relative CW complex `(C, D)`, open and closed cells are continuous image
 balls and are therefore nonempty, path-connected, and connected. When `X` is Hausdorff, every
 absolute CW complex `C` is delta-generated (`TauCeti.instDeltaGeneratedSpaceCWComplex`) and hence
 locally path-connected, so its path components and connected components coincide and are clopen in
-`C`. Each connected component `c : ConnectedComponents C` determines a canonical connected,
+`C`. Each connected component `c: ConnectedComponents C` determines a canonical connected,
 path-connected subcomplex `CWComplex.componentSubcomplex C c`, and `C` decomposes as the
 topological disjoint union (`CWComplex.sigmaComponentHomeomorph`) of its component subcomplexes.
 
@@ -38,7 +40,7 @@ of the `1`-skeleton and an unconditional four-way connectedness equivalence
 
 Finally, `RelCWComplex.cellDim` assigns to `(C, D)` its supremum of inhabited cell dimensions in
 `WithBot ℕ∞`, characterizing empty complexes (`⊥`), finite-dimensional complexes (`< ⊤`), and
-skeletal stabilization (`cellDim C ≤ n ↔ (skeleton C n : Set X) = C`), and satisfying the disjoint
+skeletal stabilization (`cellDim C ≤ n ↔ (skeleton C n: Set X) = C`), and satisfying the disjoint
 union law (`CWComplex.cellDim_sigma`), the product formula (`CWComplex.cellDim_prod`), and exact
 evaluations on discrete spaces, spheres, real and complex projective spaces, and wedges of circles.
 
@@ -66,24 +68,24 @@ evaluations on discrete spaces, spheres, real and complex projective spaces, and
 
 ## Source correspondence
 
-- `\label{subsec:cw-connectedness-dimension}`: module overview (`CWComplex.tex`).
-- `\label{prop:cw-cell-connectedness}`: `RelCWComplex.isPathConnected_openCell`,
+- module overview.
+- `RelCWComplex.isPathConnected_openCell`,
   `RelCWComplex.isConnected_openCell`, `RelCWComplex.isPathConnected_closedCell`,
   `RelCWComplex.isConnected_closedCell`, `CWComplex.pathComponent_eq_connectedComponent`,
   `CWComplex.isOpen_connectedComponent`.
-- `\label{thm:cw-component-subcomplex}`: `CWComplex.componentSubcomplex`,
+- `CWComplex.componentSubcomplex`,
   `CWComplex.openCell_subset_componentSubcomplex_iff`,
   `CWComplex.closedCell_subset_componentSubcomplex_iff`,
   `CWComplex.isPathConnected_componentSubcomplex`, `CWComplex.isConnected_componentSubcomplex`,
   `CWComplex.isOpen_preimage_componentSubcomplex`, `CWComplex.pairwiseDisjoint_componentSubcomplex`,
   `CWComplex.iUnion_componentSubcomplex`, `CWComplex.sigmaComponentHomeomorph`.
-- `\label{thm:cw-one-skeleton-connectivity}`: `CWComplex.joined_zeroCell_iff_reachable`,
+- `CWComplex.joined_zeroCell_iff_reachable`,
   `CWComplex.connectedComponentsEquivGraph`, `CWComplex.isConnected_tfae`,
   `CWComplex.isConnected_iff_isPathConnected`,
   `CWComplex.isConnected_iff_isConnected_skeleton_one`,
   `CWComplex.isConnected_iff_oneSkeletonGraph_connected`.
-- `\label{def:cw-cellular-dimension}`: `RelCWComplex.cellDim`, `CWComplex.cellDim`.
-- `\label{thm:cw-cellular-dimension-laws}`: `RelCWComplex.cellDim_eq_bot_iff`,
+- `RelCWComplex.cellDim`, `CWComplex.cellDim`.
+- `RelCWComplex.cellDim_eq_bot_iff`,
   `CWComplex.cellDim_eq_bot_iff`, `RelCWComplex.cellDim_lt_top_iff_finiteDimensional`,
   `RelCWComplex.cellDim_le_natCast_iff_skeleton_eq`, `RelCWComplex.Subcomplex.cellDim_mono`,
   `CWComplex.cellDim_sigma`, `CWComplex.cellDim_sigmaUniv`, `CWComplex.cellDim_prod`,
@@ -231,7 +233,7 @@ theorem isPathConnected_componentSubcomplex (c : ConnectedComponents C) :
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
   rw [componentSubcomplex_def, connectedComponents_preimage_singleton,
     ← pathComponent_eq_connectedComponent]
-  exact isPathConnected_pathComponent.image continuous_subtype_val
+  exact isPathConnected_pathComponent.image continuous_subtypeVal
 
 /-- Every connected-component subcomplex of a Hausdorff CW complex is connected. -/
 theorem isConnected_componentSubcomplex (c : ConnectedComponents C) :
@@ -268,14 +270,14 @@ end ComponentProperties
 of its connected-component subcomplexes. -/
 def sigmaComponentHomeomorph (C : Set X) [CWComplex C] :
     (Σ c : ConnectedComponents C, (componentSubcomplex C c : Set X)) ≃ₜ C where
-  toFun p := ⟨p.2.1, (componentSubcomplex C p.1).subset_complex p.2.2⟩
-  invFun x := ⟨ConnectedComponents.mk x, ⟨x.1, mem_componentSubcomplex_iff.mpr ⟨x.2, rfl⟩⟩⟩
+  toFun p := ⟨p.2.val, (componentSubcomplex C p.1).subset_complex p.2.property⟩
+  invFun x := ⟨ConnectedComponents.mk x, ⟨x.val, mem_componentSubcomplex_iff.mpr ⟨x.property, rfl⟩⟩⟩
   left_inv p := by
     rcases p with ⟨c, ⟨y, hy⟩⟩
     obtain ⟨_, hyc⟩ := mem_componentSubcomplex_iff.mp hy
     exact Sigma.ext hyc (by subst hyc; rfl)
   right_inv _ := rfl
-  continuous_toFun := continuous_sigma fun _ ↦ continuous_subtype_val.subtype_mk _
+  continuous_toFun := continuous_sigma fun _ ↦ continuous_subtypeVal.subtype_mk _
   continuous_invFun := by
     refine continuous_def.mpr fun U hU ↦ isOpen_iff_forall_mem_open.mpr fun x hx ↦ ?_
     obtain ⟨W, hWopen, hWeq⟩ :=
@@ -283,8 +285,8 @@ def sigmaComponentHomeomorph (C : Set X) [CWComplex C] :
     refine ⟨((↑) : C → X) ⁻¹' ((componentSubcomplex C (ConnectedComponents.mk x) : Set X) ∩ W),
       fun y ⟨hycomp, hyW⟩ ↦ ?_,
       preimage_inter.symm ▸ (isOpen_preimage_componentSubcomplex _).inter
-        (hWopen.preimage continuous_subtype_val),
-      ⟨mem_componentSubcomplex_iff.mpr ⟨x.2, rfl⟩, ?_⟩⟩
+        (hWopen.preimage continuous_subtypeVal),
+      ⟨mem_componentSubcomplex_iff.mpr ⟨x.property, rfl⟩, ?_⟩⟩
     · obtain ⟨_, hyc⟩ := mem_componentSubcomplex_iff.mp hycomp
       have hsigma_eq {c₁ c₂ : ConnectedComponents C} (hc : c₁ = c₂)
           (z₁ : (componentSubcomplex C c₁ : Set X))
@@ -293,13 +295,14 @@ def sigmaComponentHomeomorph (C : Set X) [CWComplex C] :
             ⟨c₂, z₂⟩ := by
         subst hc
         exact congrArg (Sigma.mk c₁) (Subtype.ext hz)
-      change (⟨ConnectedComponents.mk y, ⟨y.1, mem_componentSubcomplex_iff.mpr ⟨y.2, rfl⟩⟩⟩ :
+      change (⟨ConnectedComponents.mk y, ⟨y.val, mem_componentSubcomplex_iff.mpr ⟨y.property,
+          rfl⟩⟩⟩ :
         Σ c' : ConnectedComponents C, (componentSubcomplex C c' : Set X)) ∈ U
-      rw [hsigma_eq hyc _ ⟨y.1, hycomp⟩ rfl]
-      have hmem : (⟨y.1, hycomp⟩ :
+      rw [hsigma_eq hyc _ ⟨y.val, hycomp⟩ rfl]
+      have hmem : (⟨y.val, hycomp⟩ :
           (componentSubcomplex C (ConnectedComponents.mk x) : Set X)) ∈ Subtype.val ⁻¹' W := hyW
       rwa [hWeq] at hmem
-    · have hxW : (⟨x.1, mem_componentSubcomplex_iff.mpr ⟨x.2, rfl⟩⟩ :
+    · have hxW : (⟨x.val, mem_componentSubcomplex_iff.mpr ⟨x.property, rfl⟩⟩ :
           (componentSubcomplex C (ConnectedComponents.mk x) : Set X)) ∈ Subtype.val ⁻¹' W := by
         rwa [hWeq]
       exact hxW
@@ -313,7 +316,7 @@ theorem sigmaComponentHomeomorph_apply {C : Set X} [CWComplex C]
 @[simp]
 theorem sigmaComponentHomeomorph_symm_apply {C : Set X} [CWComplex C] (x : C) :
     (sigmaComponentHomeomorph C).symm x =
-      ⟨ConnectedComponents.mk x, ⟨x.1, mem_componentSubcomplex_iff.mpr ⟨x.2, rfl⟩⟩⟩ := by
+      ⟨ConnectedComponents.mk x, ⟨x.val, mem_componentSubcomplex_iff.mpr ⟨x.property, rfl⟩⟩⟩ := by
   simp [sigmaComponentHomeomorph]
 
 end ComponentSubcomplex
@@ -490,13 +493,13 @@ private lemma reachable_of_joined_zeroCell {C : Set X} [CWComplex C] {u v : cell
     (TauCeti.joined_skeletonLT_iff zero_lt_one rfl (skeleton C 1).subset_complex).mp h
   rcases hsk1 with ⟨γ⟩
   have hclop : IsClopen ((fun t ↦ (γ t : X)) ⁻¹' A) := by
-    refine ⟨(isClosed_oneSkeletonCutSet S).preimage (continuous_subtype_val.comp γ.continuous), ?_⟩
+    refine ⟨(isClosed_oneSkeletonCutSet S).preimage (continuous_subtypeVal.comp γ.continuous), ?_⟩
     rw [← isClosed_compl_iff]
     have heq : ((fun t ↦ (γ t : X)) ⁻¹' A)ᶜ = (fun t ↦ (γ t : X)) ⁻¹' B := by
       ext t
-      exact ⟨fun ht ↦ (hcover (γ t).2).resolve_left ht, fun ht htA ↦ hdisj.le_bot ⟨htA, ht⟩⟩
+      exact ⟨fun ht ↦ (hcover (γ t).property).resolve_left ht, fun ht htA ↦ hdisj.le_bot ⟨htA, ht⟩⟩
     rw [heq]
-    exact (isClosed_oneSkeletonCutSet Sᶜ).preimage (continuous_subtype_val.comp γ.continuous)
+    exact (isClosed_oneSkeletonCutSet Sᶜ).preimage (continuous_subtypeVal.comp γ.continuous)
   have huA : (0 : unitInterval) ∈ (fun t ↦ (γ t : X)) ⁻¹' A := by
     change (γ 0 : X) ∈ A
     rw [γ.source]
@@ -521,10 +524,10 @@ theorem joined_zeroCell_iff_reachable {C : Set X} [CWComplex C] (u v : cell C 0)
   have hgen : ∀ x y : ↑(OneSkeletonGraph C).vertexSet,
       Relation.ReflTransGen (OneSkeletonGraph C).toSimpleGraph.Adj x y →
       Joined
-        (⟨map 0 x.1 ![], closedCell_subset_complex 0 x.1
-          (map_zero_empty_mem_closedCell x.1)⟩ : C)
-        ⟨map 0 y.1 ![], closedCell_subset_complex 0 y.1
-          (map_zero_empty_mem_closedCell y.1)⟩ := by
+        (⟨map 0 x.val ![], closedCell_subset_complex 0 x.val
+          (map_zero_empty_mem_closedCell x.val)⟩ : C)
+        ⟨map 0 y.val ![], closedCell_subset_complex 0 y.val
+          (map_zero_empty_mem_closedCell y.val)⟩ := by
     intro x y hrt
     induction hrt with
     | refl => exact Joined.refl _
@@ -536,23 +539,23 @@ private def graphToConnectedComponents (C : Set X) [CWComplex C] :
   Quot.lift
     (fun w : ↑(OneSkeletonGraph C).vertexSet ↦
       ConnectedComponents.mk
-        (⟨map 0 w.1 ![], closedCell_subset_complex 0 w.1
-          (Subsingleton.elim (![] : Fin 0 → ℝ) 0 ▸ map_zero_mem_closedCell 0 w.1)⟩ : C))
+        (⟨map 0 w.val ![], closedCell_subset_complex 0 w.val
+          (Subsingleton.elim (![] : Fin 0 → ℝ) 0 ▸ map_zero_mem_closedCell 0 w.val)⟩ : C))
     (fun u v (h : (OneSkeletonGraph C).toSimpleGraph.Reachable u v) ↦ by
       rw [ConnectedComponents.coe_eq_coe, _root_.connectedComponent_eq_iff_joined]
-      exact (joined_zeroCell_iff_reachable (C := C) u.1 v.1).mpr h)
+      exact (joined_zeroCell_iff_reachable (C := C) u.val v.val).mpr h)
 
 private lemma bijective_graphToConnectedComponents (C : Set X) [CWComplex C] :
     Bijective (graphToConnectedComponents C) :=
   ⟨SimpleGraph.ConnectedComponent.ind₂ fun u v h ↦
     SimpleGraph.ConnectedComponent.sound <|
-      (joined_zeroCell_iff_reachable (C := C) u.1 v.1).mp <|
+      (joined_zeroCell_iff_reachable (C := C) u.val v.val).mp <|
         (_root_.connectedComponent_eq_iff_joined _ _).mp (ConnectedComponents.coe_eq_coe.mp h),
    fun c ↦ by
     obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
     obtain ⟨a, ha⟩ := TauCeti.exists_joined_skeletonLT (C := C) (n := 0) rfl
       (skeletonLT C 1).subset_complex x
-    obtain ⟨m, hm, u, hau⟩ := mem_skeletonLT_iff.mp a.2
+    obtain ⟨m, hm, u, hau⟩ := mem_skeletonLT_iff.mp a.property
     obtain rfl : m = 0 := by simpa using hm
     rw [openCell_zero_eq_singleton, mem_singleton_iff] at hau
     refine ⟨(OneSkeletonGraph C).toSimpleGraph.connectedComponentMk ⟨u, trivial⟩, ?_⟩
@@ -597,8 +600,8 @@ theorem connectedComponentsEquivGraph_mk {C : Set X} [CWComplex C] (u : cell C 0
 private def skeletonOneGraphIso (C : Set X) [CWComplex C] :
     (OneSkeletonGraph (skeleton C 1 : Set X)).toSimpleGraph ≃g
       (OneSkeletonGraph C).toSimpleGraph where
-  toFun v := ⟨v.1.1, trivial⟩
-  invFun u := ⟨⟨u.1, by simp [skeleton, skeletonLT_I]⟩, trivial⟩
+  toFun v := ⟨v.val.val, trivial⟩
+  invFun u := ⟨⟨u.val, by simp [skeleton, skeletonLT_I]⟩, trivial⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
   map_rel_iff' {v w} := by
@@ -609,7 +612,7 @@ private def skeletonOneGraphIso (C : Set X) [CWComplex C] :
       ⟨fun ⟨e, he⟩ ↦
         ⟨⟨e, by simpa [skeleton, skeletonLT_I] using (by norm_cast : (1 : ℕ∞) < 1 + 1)⟩,
         by simpa using he⟩,
-       fun ⟨e, he⟩ ↦ ⟨e.1, by simpa using he⟩⟩
+       fun ⟨e, he⟩ ↦ ⟨e.val, by simpa using he⟩⟩
 
 /-- A Hausdorff CW complex `C` is connected if and only if the simple graph of its `1`-skeleton is
 connected. -/
@@ -978,7 +981,7 @@ theorem isConnected_and_cellDim_sphere_two :
     refine ⟨⟨EuclideanSpace.single 0 1, mem_sphere_zero_iff_norm.mpr (by simp)⟩,
       ⟨EuclideanSpace.single 1 1, mem_sphere_zero_iff_norm.mpr (by simp)⟩, fun h ↦ ?_⟩
     have h0 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
-      (x.1 : EuclideanSpace ℝ (Fin 3)) 0) h
+      (x.val : EuclideanSpace ℝ (Fin 3)) 0) h
     simp at h0
   exact ⟨hnt, isConnected_sphere hrank 0 zero_le_one, cellDim_sphere (Fintype.card_fin 3)⟩
 

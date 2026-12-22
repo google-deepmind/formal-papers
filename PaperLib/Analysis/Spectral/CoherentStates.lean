@@ -12,7 +12,9 @@ public import PaperLib.Analysis.Fourier.BochnerPlancherel
 import Mathlib.Analysis.Fourier.FourierTransform
 import Mathlib.MeasureTheory.Integral.Prod
 import PaperLib.Analysis.Fourier.TranslationInvariant
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 /-!
 # Coherent States, Husimi Symbols, and Berezin–Lieb Non-Idempotency Bounds
@@ -196,21 +198,19 @@ private def lpRealRestrictTop :
 /-- Canonical `ℝ`-linear embedding of `W^{1,2}(E; ℝ)` into `L²(E; ℝ)`. -/
 def w12RealToL2 :
     TauCeti.W1p (volume : Measure E) ⊤ 2 →L[ℝ] Lp ℝ 2 (volume : Measure E) :=
-  lpRealRestrictTop.toContinuousLinearMap.comp TauCeti.W1p.valueL
+  lpRealRestrictTop.toContinuousLinearMap.comp TauCeti.W1p.value
 
 /-- Almost-everywhere agreement of `w12RealToL2 u` with `TauCeti.W1p.value u`. -/
 theorem w12RealToL2_apply_ae (u : TauCeti.W1p (volume : Measure E) ⊤ 2) :
-    (w12RealToL2 u : E → ℝ) =ᵐ[volume] TauCeti.W1p.value u := by
-  change (lpRealRestrictTop (TauCeti.W1p.valueL u) : E → ℝ) =ᵐ[volume] TauCeti.W1p.value u
-  rw [TauCeti.W1p.valueL_apply]
-  exact (memLp_of_restrict_top (Lp.memLp (TauCeti.W1p.value u))).coeFn_toLp
+    (w12RealToL2 u : E → ℝ) =ᵐ[volume] TauCeti.W1p.value u :=
+  (memLp_of_restrict_top (Lp.memLp (TauCeti.W1p.value u))).coeFn_toLp
 
 /-- Embedding `w12RealToL2 u` into `L²(E; ℂ)` agrees with `LiebThirring.w12ToL2 (mk u 0)`. -/
 theorem ofRealLp_w12RealToL2 (u : TauCeti.W1p (volume : Measure E) ⊤ 2) :
     ofRealLp (w12RealToL2 u) = LiebThirring.w12ToL2 (TauCeti.W12Complex.mk u 0) := by
   let uc := TauCeti.W12Complex.mk u 0
   have hz_ae : (TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) : E → ℝ) =ᵐ[volume]
-      0 := by rw [TauCeti.W1p.value_zero]; exact ae_of_restrict_top (Lp.coeFn_zero ℝ 2 _)
+      0 := ae_of_restrict_top TauCeti.W1p.value_zero_ae
   apply Lp.ext
   filter_upwards [coeFn_ofRealLp (w12RealToL2 u), w12RealToL2_apply_ae u,
     LiebThirring.w12ToL2_apply_ae uc, ae_of_restrict_top (TauCeti.W12Complex.value_apply_ae uc),
@@ -226,7 +226,7 @@ theorem dirichletEnergy_mk_zero (u : TauCeti.W1p (volume : Measure E) ⊤ 2) :
   nth_rw 1 [Opens.coe_top, setIntegral_univ] at hg
   rw [LiebThirring.dirichletEnergy_def, TauCeti.W12Complex.gradRe_def,
     TauCeti.W12Complex.gradIm_def, TauCeti.W12Complex.re_mk, TauCeti.W12Complex.im_mk,
-    TauCeti.W1p.gradient_zero, norm_zero, zero_pow (by decide), add_zero, hg]
+    map_zero, norm_zero, zero_pow (by decide), add_zero, hg]
 
 /-- Conjugate symmetry of the Bochner–Plancherel transform of a real `L²` function:
 `‖(𝓕_B g) (-q)‖ = ‖(𝓕_B g) q‖` almost everywhere. -/
@@ -251,10 +251,11 @@ theorem norm_bochnerPlancherel_ofRealLp_neg_ae (g : Lp ℝ 2 (volume : Measure E
     let φc : E → ℂ := fun x ↦ (φ x : ℂ)
     have hφ_int : Integrable φc volume := φ.integrable.ofReal
     have hφ_mem : MemLp φc 2 volume :=
-      (φ.memLp 2 volume).mono (Complex.continuous_ofReal.comp φ.continuous).aestronglyMeasurable
+      (φ.memLp 2 (by simp) volume).mono
+        (Complex.continuous_ofReal.comp φ.continuous).aestronglyMeasurable
         (ae_of_all _ fun x ↦ by dsimp only [φc]; rw [Complex.norm_real])
     rw [show ofRealLp (φ.toLp 2 volume) = hφ_mem.toLp φc from Lp.ext <| by
-      filter_upwards [coeFn_ofRealLp (φ.toLp 2 volume), φ.coeFn_toLp 2 volume,
+      filter_upwards [coeFn_ofRealLp (φ.toLp 2 volume), φ.coeFn_toLp (p := 2) (by simp) volume,
         hφ_mem.coeFn_toLp] with x h1 h2 h3; rw [h1, h2, h3]]
     have hbf_neg (q : E) : bochnerFourier φc (-q) = star (bochnerFourier φc q) := by
       rw [bochnerFourier_apply, bochnerFourier_apply, star_smul, star_trivial,
@@ -456,7 +457,7 @@ private lemma bochnerPlancherelEquiv_mul_fourierModSymbol
   rw [SchwartzMap.toLpCLM_apply]
   let φp : E → ℂ := fun y ↦ Complex.exp ((⟪p, y⟫_ℝ : ℂ) * Complex.I) * φ y
   have hφ_int : Integrable (φ : E → ℂ) volume := φ.integrable
-  have hφ_mem : MemLp (φ : E → ℂ) 2 volume := φ.memLp 2 volume
+  have hφ_mem : MemLp (φ : E → ℂ) 2 volume := φ.memLp 2 (by simp) volume
   have hexp : Continuous fun y : E ↦ Complex.exp ((⟪p, y⟫_ℝ : ℂ) * Complex.I) := by fun_prop
   have hφp_int : Integrable φp volume := hφ_int.mono
     (hexp.aestronglyMeasurable.mul φ.continuous.aestronglyMeasurable)
@@ -465,12 +466,12 @@ private lemma bochnerPlancherelEquiv_mul_fourierModSymbol
     (hexp.aestronglyMeasurable.mul φ.continuous.aestronglyMeasurable)
     (ae_of_all _ fun y ↦ by dsimp only [φp]; rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul])
   have hto : φ.toLp 2 = hφ_mem.toLp (φ : E → ℂ) :=
-    Lp.ext ((φ.coeFn_toLp 2 volume).trans hφ_mem.coeFn_toLp.symm)
+    Lp.ext ((φ.coeFn_toLp (p := 2) (by simp) volume).trans hφ_mem.coeFn_toLp.symm)
   have hmul_eq : Lp.multiplicationOperator (PaperLib.MeasureTheory.Lp.fourierModSymbol E p)
       (φ.toLp 2) = hφp_mem.toLp φp := Lp.ext <| by
     filter_upwards [Lp.multiplicationOperator_ae (PaperLib.MeasureTheory.Lp.fourierModSymbol E p)
-        (φ.toLp 2), PaperLib.MeasureTheory.Lp.coeFn_fourierModSymbol p, φ.coeFn_toLp 2 volume,
-      hφp_mem.coeFn_toLp] with y h1 h2 h3 h4
+        (φ.toLp 2), PaperLib.MeasureTheory.Lp.coeFn_fourierModSymbol p,
+      φ.coeFn_toLp (p := 2) (by simp) volume, hφp_mem.coeFn_toLp] with y h1 h2 h3 h4
     rw [h1, h2, h3, h4]; dsimp only [φp]; rw [smul_eq_mul]
   rw [hmul_eq, hto]
   apply Lp.ext
@@ -622,14 +623,15 @@ private lemma lintegral_norm_sq_coherentState_inner_schwartz
         ((Complex.continuous_ofReal.comp_aestronglyMeasurable
           ((Lp.aestronglyMeasurable (φ.toLp 2 volume)).comp_quasiMeasurePreserving hqmp)).mul
           (Lp.aestronglyMeasurable ψ)) ?_
-      filter_upwards [hqmp.ae_eq_comp (φ.coeFn_toLp 2 volume)] with y hy
+      filter_upwards [hqmp.ae_eq_comp (φ.coeFn_toLp (p := 2) (by simp) volume)] with y hy
       simp only [Function.comp_apply] at hy
       rw [norm_mul, Complex.norm_real, hy]
       exact mul_le_mul_of_nonneg_right
         (by simpa [M, pow_zero, one_mul] using SchwartzMap.norm_le_seminorm ℝ φ (y - x))
         (norm_nonneg _)
     rw [lintegral_norm_sq_coherentState_inner_momentum_of_memLp (φ.toLp 2 volume) ψ x hh_memLp]
-    refine lintegral_congr_ae ((hqmp.ae_eq_comp (φ.coeFn_toLp 2 volume)).mono fun y hy ↦ ?_)
+    refine lintegral_congr_ae
+      ((hqmp.ae_eq_comp (φ.coeFn_toLp (p := 2) (by simp) volume)).mono fun y hy ↦ ?_)
     simp only [Function.comp_apply] at hy; dsimp only; rw [hy]
   rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   simp_rw [hinner]
@@ -645,14 +647,14 @@ private lemma lintegral_norm_sq_coherentState_inner_schwartz
         ENNReal.ofReal (‖φ.toLp 2 volume‖ ^ 2) * ‖ψ y‖ₑ ^ 2 := by
     rw [lintegral_mul_const' _ _ (ENNReal.pow_ne_top eNorm_ne_top),
       lintegral_sub_left_eq_self' (fun u : E ↦ ENNReal.ofReal (φ u ^ 2)) y]
-    have hmem2 := φ.memLp 2 (volume : Measure E)
+    have hmem2 := φ.memLp 2 (by simp) (volume : Measure E)
     have hint2 : Integrable (fun u : E ↦ φ u ^ 2) volume :=
       ((memLp_two_iff_integrable_sq_norm φ.continuous.aestronglyMeasurable).mp hmem2).congr
         (ae_of_all _ fun u ↦ by simp)
     rw [← ofReal_integral_eq_lintegral_ofReal hint2 (ae_of_all _ fun _ ↦ sq_nonneg _),
       ← integral_norm_sq_eq_norm_sq_lp (𝕜 := ℝ) (φ.toLp 2 volume)]
     exact congrArg (· * ‖ψ y‖ₑ ^ 2) (congrArg ENNReal.ofReal
-      (integral_congr_ae ((φ.coeFn_toLp 2 volume).mono fun u hu ↦ by
+      (integral_congr_ae ((φ.coeFn_toLp (p := 2) (by simp) volume).mono fun u hu ↦ by
         dsimp only; rw [hu, Real.norm_eq_abs, sq_abs])))
   simp_rw [hinner_y]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_enorm_sq_eq_ofReal_norm_sq ψ,

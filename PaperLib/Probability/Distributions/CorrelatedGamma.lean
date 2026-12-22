@@ -16,12 +16,14 @@ import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Mixture.Basic
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Gamma.PDF
 import TauCeti.Probability.Moments.Determinacy
 
@@ -31,6 +33,12 @@ import TauCeti.Probability.Moments.Determinacy
 Beaulieu--Hemachandra (2011) generalized-correlation multivariate Gamma law constructed via a
 hierarchical latent Gamma mixture (`t ~ gammaMeasure m 1` and conditionally independent
 `bealieuGammaMixMeasure m (Ω l) (lam l) t` coordinates).
+
+## References
+
+* Zheng Shi, Haichuan Ding, Shaodan Ma, Kam-Weng Tam, Su Pan, *Inverse Moment Matching Based
+  Analysis of Cooperative HARQ-IR over Time-Correlated Nakagami Fading Channels*,
+  arXiv:2209.10946 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -517,11 +525,11 @@ private lemma bealieuGammaMix_integrable_and_integral {m Ω lam t : ℝ}
       convert (measurable_bealieuGammaMixPDFReal m Ω lam t).mul hf_meas using 1
       ext x; exact (htsum_eq x).symm) hF_nn hF_int hF_sum
   refine ⟨?_, ?_⟩
-  · rw [bealieuGammaMixMeasure_def, TauCeti.Probability.integrable_withDensity_ofReal_iff
+  · rw [bealieuGammaMixMeasure_def, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
       (measurable_bealieuGammaMixPDFReal m Ω lam t).aemeasurable
       (.of_forall (bealieuGammaMixPDFReal_nonneg m Ω lam t))]
     simpa only [smul_eq_mul] using hprod_int
-  · rw [bealieuGammaMixMeasure_def, TauCeti.Probability.integral_withDensity_ofReal
+  · rw [bealieuGammaMixMeasure_def, TauCeti.MeasureTheory.integral_withDensity_ofReal
       (measurable_bealieuGammaMixPDFReal m Ω lam t).aemeasurable
       (.of_forall (bealieuGammaMixPDFReal_nonneg m Ω lam t))]
     simp_rw [smul_eq_mul, htsum_eq, ← hF_eval]
@@ -702,7 +710,7 @@ private lemma integrableOn_bealieuGamma_integrand {n : ℕ} {m : ℝ} {Ω lam : 
         (∏ l, pre l) * Real.exp ((n : ℝ) * ε * t) :=
       (Finset.prod_le_prod₀ (fun l _ ↦ bealieuGammaMixPDFReal_nonneg _ _ _ _ _)
         (fun l _ ↦ bealieuGammaMixPDFReal_le_exp_mul hm (hΩ l) (hlam l) ht.le (hx l) hε)).trans_eq
-        (by rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_fin, ← Real.exp_nat_mul]
+        (by rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_fin, ← exp_natCast_mul]
             congr 2; ring)
     have hne : (n : ℝ) * ε ≤ 1 / 2 := by
       simp only [ε]; rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]; linarith
@@ -895,7 +903,8 @@ theorem bealieuGammaMeasure_eq_withDensity {n : ℕ} (m : ℝ) (Ω lam : Fin n �
         (measurable_uncurry_bealieuGammaMixPDFReal m (Ω l) (lam l)).comp
           (measurable_fst.prodMk ((measurable_pi_apply l).comp measurable_snd)))
     rw [bealieuGammaMeasure_eq_bind hm hΩ hlam]; simp_rw [pi_bealieuGammaMixMeasure_eq_withDensity]
-    rw [Measure.bind_withDensity (gammaMeasure m 1) (volume : Measure (Fin n → ℝ)) hmeas_u]
+    rw [Measure.bind_withDensity (gammaMeasure m 1) (volume : Measure (Fin n → ℝ))
+      hmeas_u.aemeasurable]
     exact withDensity_congr_ae (.of_forall fun x ↦ by
       dsimp only; exact lintegral_gammaMeasure_one_prod_mixPDF hm hΩ hlam x)
   · rw [bealieuGammaMeasure_def, ite_eq_right_iff.mpr fun h ↦ absurd h hvalid,
@@ -954,7 +963,7 @@ theorem bealieuGammaMeasure_map_eval {n : ℕ} {m : ℝ} {Ω lam : Fin n → ℝ
     rw [div_lt_one hden_pos]; have hlt : τ * Ω l < m := (lt_div_iff₀ (hΩ l)).mp hτ; nlinarith
   have hint_bind : Integrable (fun y : ℝ ↦ Real.exp (τ * y))
       ((gammaMeasure m 1).bind fun t ↦ bealieuGammaMixMeasure m (Ω l) (lam l) t) := by
-    rw [Measure.integrable_bind_iff hmeas_mix (by fun_prop)]
+    rw [Measure.integrable_bind_iff hmeas_mix.aemeasurable (by fun_prop)]
     refine ⟨?_, ?_⟩
     · filter_upwards [TauCeti.Probability.ae_pos_gammaMeasure m 1] with t ht
       have hτ_neg : -(m / (Ω l * (1 - lam l ^ 2))) < -τ := by

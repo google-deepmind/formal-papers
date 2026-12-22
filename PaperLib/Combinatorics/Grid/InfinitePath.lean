@@ -25,6 +25,11 @@ incident to a finite vertex set $B \subseteq V$.
   specialization to induced subgraphs $G[S]$ and $G[S \cup A]$ when $A \subseteq B$.
 - `SimpleGraph.exists_not_reachable_of_hasBiInfinitePath_of_le`: subgraph specialization when
   $H' \le G$ and $H$ agree outside $B$.
+
+## References
+
+* Oscar Defrain, Jean-Florent Raymond, *Sparse graphs without long induced paths*,
+  arXiv:2304.09679 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -887,10 +892,10 @@ theorem exists_mem_not_reachable_induce_of_hasBiInfinitePath_union
     have hyA : y ∉ A := fun hyA ↦ hyB (hAB hyA)
     simp [hH_adj, hH'_adj, hxA, hyA]
   obtain ⟨f₀, hf₀⟩ := hbi
-  let f : ℤ → V := fun k ↦ (f₀ k).1
+  let f : ℤ → V := fun k ↦ (f₀ k).val
   have hf : H'.IsBiInfinitePath f :=
     ⟨fun i j hij ↦ hf₀.1 (Subtype.ext hij),
-     fun k ↦ (hH'_adj _ _).mpr ⟨(f₀ k).2, (f₀ (k + 1)).2, hf₀.2 k⟩⟩
+     fun k ↦ (hH'_adj _ _).mpr ⟨(f₀ k).property, (f₀ (k + 1)).property, hf₀.2 k⟩⟩
   have hnoH : ¬ H.HasBiInfinitePath := by
     rintro ⟨g, hg⟩
     refine hno ⟨fun k ↦ ⟨g k, ((hH_adj _ _).mp (hg.2 k)).1⟩,
@@ -899,8 +904,8 @@ theorem exists_mem_not_reachable_induce_of_hasBiInfinitePath_union
     exists_not_reachable_of_biInfinitePath hB hagree hf hnoH
   have huB : f kMinus ∉ B := hl kMinus le_rfl
   have hvB : f kPlus ∉ B := hr kPlus le_rfl
-  have huS : f kMinus ∈ S := (f₀ kMinus).2.resolve_right fun hA ↦ huB (hAB hA)
-  have hvS : f kPlus ∈ S := (f₀ kPlus).2.resolve_right fun hA ↦ hvB (hAB hA)
+  have huS : f kMinus ∈ S := (f₀ kMinus).property.resolve_right fun hA ↦ huB (hAB hA)
+  have hvS : f kPlus ∈ S := (f₀ kPlus).property.resolve_right fun hA ↦ hvB (hAB hA)
   have hreach_ind : (G.induce (S ∪ A)).Reachable ⟨f kMinus, Or.inl huS⟩ ⟨f kPlus, Or.inl hvS⟩ := by
     let n : ℕ := (kPlus - kMinus).toNat
     have heq : kMinus + (n : ℤ) = kPlus := by omega
@@ -914,7 +919,7 @@ theorem exists_mem_not_reachable_induce_of_hasBiInfinitePath_union
     rintro ⟨w⟩
     let φ : G.induce S →g H :=
       { toFun := Subtype.val
-        map_rel' := fun {a b} hab ↦ (hH_adj a.1 b.1).mpr ⟨a.2, b.2, hab⟩ }
+        map_rel' := fun {a b} hab ↦ (hH_adj a.val b.val).mpr ⟨a.property, b.property, hab⟩ }
     exact hnr ⟨w.map φ⟩
   exact ⟨f kMinus, f kPlus, huS, hvS, huB, hvB, hreach_ind, hnot_reach_ind⟩
 

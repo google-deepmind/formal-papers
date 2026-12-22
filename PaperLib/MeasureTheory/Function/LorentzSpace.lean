@@ -199,13 +199,16 @@ theorem eLorentzNorm_same_eq_eLpNorm {E : Type*} [TopologicalSpace E] [Continuou
   rw [hcongr, μ.lintegral_rpow_decreasingRearrangement hf.eNorm hp_pos,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf, ENNReal.toReal_inv, one_div]
 
-/-- **Unconditional diagonal membership equivalence.** For every function `f : α → E` (without
-assuming measurability in advance) and every `p : ℝ≥0∞`, `MemLorentz f p p μ ↔ MemLp f p μ`. -/
+/-- **Diagonal membership equivalence for nonzero exponents.** For every function `f : α → E`
+(without assuming measurability in advance) and every nonzero `p : ℝ≥0∞`,
+`MemLorentz f p p μ ↔ MemLp f p μ`. -/
 theorem memLorentz_same_iff_memLp {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
-    (f : α → E) (p : ℝ≥0∞) (μ : Measure α) : MemLorentz f p p μ ↔ MemLp f p μ := by
+    (f : α → E) {p : ℝ≥0∞} (hp0 : p ≠ 0) (μ : Measure α) : MemLorentz f p p μ ↔ MemLp f p μ := by
   by_cases hf : AEStronglyMeasurable f μ
-  · rw [memLorentz_iff, memLp_iff, eLorentzNorm_same_eq_eLpNorm hf p, and_iff_right hf]
-  · simp [memLorentz_iff, memLp_iff, hf, eLpNorm_of_not_aestronglyMeasurable hf]
+  · rw [memLorentz_iff, memLp_iff_eLpNorm_of_ne_zero hp0, eLorentzNorm_same_eq_eLpNorm hf p,
+      and_iff_right hf]
+  · simp [memLorentz_iff, memLp_iff_eLpNorm_of_ne_zero hp0,
+      eLpNorm_of_not_aestronglyMeasurable hf, hf]
 
 /-- **Distribution-function formula for weak `L^p`.** For `0 < p < ∞` (`p ≠ 0`, `p ≠ ∞`) and any
 `f : α → E`, `eLorentzNorm f p ∞ μ = ⨆ t ∈ Ioi 0, ofReal t * μ {ofReal t < ‖f ·‖ₑ} ^ (1/p)`. -/

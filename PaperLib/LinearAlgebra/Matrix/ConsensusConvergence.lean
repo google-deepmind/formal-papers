@@ -53,6 +53,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Letters **53** (2004), no. 1, 65–78, `doi:10.1016/j.sysconle.2004.02.022`.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139020411`, `ISBN 978-0-521-83940-2`.
+* Mohammad Fereydounian, Aryan Mokhtari, Ramtin Pedarsani, Hamed Hassani, *Provably Private
+  Distributed Averaging Consensus: An Information-Theoretic Approach*, arXiv:2202.09398 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -218,12 +221,12 @@ private lemma exists_complex_eigenvector_norm_eq_realSpectralRadius
       (M.map Complex.ofRealHom) *ᵥ z = μ • z := by
   classical
   let Mℂ : Matrix V V ℂ := M.map Complex.ofRealHom
-  obtain ⟨μ, hμ_mem, hμ_eq⟩ := spectrum.exists_nnNorm_eq_spectralRadius Mℂ
+  obtain ⟨μ, hμ_mem, hμ_eq⟩ := spectrum.exists_eNorm_eq_spectralRadius Mℂ
   have hμ_norm : ‖μ‖ = M.realSpectralRadius := by
     rw [realSpectralRadius_def]
     change ‖μ‖ = (spectralRadius ℂ Mℂ).toReal
-    rw [← hμ_eq, ENNReal.coe_toReal, coe_nnNorm]
-  rw [← Mℂ.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ_mem
+    rw [← hμ_eq, toReal_eNorm]
+  rw [← Mℂ.spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ_mem
   obtain ⟨z, hz⟩ := hμ_mem.exists_hasEigenvector
   exact ⟨μ, z, hμ_norm, hz.2, hz.apply_eq_smul⟩
 
@@ -709,7 +712,7 @@ theorem isConsensusMatrix_completeConsensus_finThree :
     have hmap0 :
         ((0 : Matrix (Fin 3) (Fin 3) ℝ).map Complex.ofRealHom : Matrix (Fin 3) (Fin 3) ℂ) = 0 :=
       (RingHom.mapMatrix (m := Fin 3) Complex.ofRealHom).map_zero
-    rw [hmap0, spectrum.spectralRadius_zero, ENNReal.toReal_zero]
+    rw [hmap0, spectralRadius_zero, ENNReal.toReal_zero]
   refine ⟨⟨hW1, hW2, hrad0 ▸ zero_lt_one⟩, ?_⟩
   rw [sSup_consensusAsymptoticRate_eq_realSpectralRadius (by decide) hW1 hW2, hrad0]
 

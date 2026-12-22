@@ -8,6 +8,7 @@ import PaperLib.Dynamics.NilfactorGowers.PerronContour
 import PaperLib.Dynamics.NilfactorGowers.SiegelWalfisz
 import PaperLib.NumberTheory.Sieve.LandauPageTwisted
 import PaperLib.NumberTheory.Sieve.ProgressionAsymptotic
+import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 
 /-!
 # Landau–Page Asymptotics in Arithmetic Progressions
@@ -25,6 +26,11 @@ This module establishes the uniform exponential-saving asymptotics up to `q ≤ 
   `q ≤ exp (c₁ √(log x))`.
 - `Nat.exists_primeCountingMod_landauPage`, `Nat.exists_primeCountingMod_landauPage_complex`:
   unconditional prime-counting asymptotic in arithmetic progressions up to `q ≤ exp (c₁ √(log x))`.
+
+## References
+
+* JinHua Fei, *Hardy-Littlewood Conjecture and Exceptional real Zero*, arXiv:1407.7289 (2014)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

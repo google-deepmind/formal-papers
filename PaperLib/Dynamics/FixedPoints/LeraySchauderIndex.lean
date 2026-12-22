@@ -26,6 +26,11 @@ projections, and the smooth/Sard finite-fixed-point homotopy approximation theor
   `Dynamics.schauderProjection`, `Dynamics.leraySchauderIndex`,
   `Dynamics.leraySchauderIndex_comp_eq`,
   `Dynamics.exists_finite_fixedPoints_homotopy_of_isCompactAdmissibleOn`.
+
+## References
+
+* Nicolas Monod, Omer Tamuz, Lizzy Teryoshin, *Groups with the fixed-point property*,
+  arXiv:2610.18070 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -177,7 +182,7 @@ theorem finiteDimFixedPointIndex_subspace_reduction {E : Type*} [NormedAddCommGr
         finiteDimFixedPointIndex (f ∘ Submodule.inclusion hle)
           (Submodule.inclusion hle ⁻¹' W₁) := by
   let ι : V₀ → V₁ := Submodule.inclusion hle
-  have hι : Continuous ι := continuous_subtype_val.subtype_mk _
+  have hι : Continuous ι := continuous_subtypeVal.subtype_mk _
   have hcl := hι.closure_preimage_subset W₁
   have hm₁ : MapsTo f (iterateFixedLocus 1 (ι ∘ f) W₁) (ι ⁻¹' W₁) := fun x hx ↦ by
     change ι (f x) ∈ W₁
@@ -252,14 +257,14 @@ theorem IsCompactAdmissibleHomotopyOn.at_mem {H : ℝ → E → E} {U : Set E}
 
 private lemma exists_shrunk_bounded_open {K U : Set E} (hK : IsCompact K) (hU : IsOpen U)
     (hKU : K ⊆ U) : ∃ W : Set E, IsOpen W ∧ Bornology.IsBounded W ∧ K ⊆ W ∧ closure W ⊆ U := by
-  have hpt (x : K) : ∃ r > 0, closedBall x.1 r ⊆ U := by
-    obtain ⟨δ, hδ, hb⟩ := Metric.isOpen_iff.mp hU x.1 (hKU x.2)
+  have hpt (x : K) : ∃ r > 0, closedBall x.val r ⊆ U := by
+    obtain ⟨δ, hδ, hb⟩ := Metric.isOpen_iff.mp hU x.val (hKU x.property)
     exact ⟨min (δ / 2) 1, lt_min (half_pos hδ) zero_lt_one,
       (closedBall_subset_ball ((min_le_left _ _).trans_lt (half_lt_self hδ))).trans hb⟩
   choose r hr_pos hr_sub using hpt
-  obtain ⟨s, hsK⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (r x))
+  obtain ⟨s, hsK⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (r x))
     (fun _ ↦ isOpen_ball) fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, mem_ball_self (hr_pos ⟨y, hy⟩)⟩
-  exact ⟨⋃ x ∈ s, ball x.1 (r x), isOpen_biUnion fun _ _ ↦ isOpen_ball,
+  exact ⟨⋃ x ∈ s, ball x.val (r x), isOpen_biUnion fun _ _ ↦ isOpen_ball,
     (Bornology.isBounded_biUnion_finset s).mpr fun _ _ ↦ isBounded_ball, hsK,
     (closure_minimal (iUnion₂_mono fun _ _ ↦ ball_subset_closedBall)
       (isClosed_biUnion_finset fun _ _ ↦ isClosed_closedBall)).trans
@@ -393,15 +398,15 @@ theorem exists_schauderProjection_of_isCompact {K : Set E} (hK : IsCompact K) {�
 
 /-- Restriction of `g : E → E` to a submodule `V₀ ≤ E`, returning `0` outside `g ⁻¹' V₀`. -/
 noncomputable def restrictToSubmodule (V₀ : Submodule ℝ E) (g : E → E) (x : V₀) : V₀ := by
-  classical exact if h : g x.1 ∈ V₀ then ⟨g x.1, h⟩ else 0
+  classical exact if h : g x.val ∈ V₀ then ⟨g x.val, h⟩ else 0
 
 theorem restrictToSubmodule_def (V₀ : Submodule ℝ E) (g : E → E) (x : V₀) :
     restrictToSubmodule V₀ g x =
-      (by classical exact if h : g x.1 ∈ V₀ then ⟨g x.1, h⟩ else 0) := rfl
+      (by classical exact if h : g x.val ∈ V₀ then ⟨g x.val, h⟩ else 0) := rfl
 
 @[simp, grind =]
 theorem restrictToSubmodule_coe {V₀ : Submodule ℝ E} {g : E → E} {x : V₀}
-    (h : g x.1 ∈ V₀) : (restrictToSubmodule V₀ g x : E) = g x.1 := by
+    (h : g x.val ∈ V₀) : (restrictToSubmodule V₀ g x : E) = g x.val := by
   classical simp [restrictToSubmodule, h]
 
 private lemma continuousOn_toSubmodule {α : Type*} [TopologicalSpace α] {V₀ : Submodule ℝ E}
@@ -438,10 +443,10 @@ private lemma isIterateAdmissibleHomotopy_of_bounded {E₀ : Type*} [NormedAddCo
     (hcont : ContinuousOn (fun p : ℝ × V₀ ↦ H p.1 p.2)
       (Icc (0 : ℝ) 1 ×ˢ closure ((Subtype.val : V₀ → E₀) ⁻¹' W)))
     (hfr : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ closure ((Subtype.val : V₀ → E₀) ⁻¹' W),
-      x.1 ∈ frontier W → H t x ≠ x) :
+      x.val ∈ frontier W → H t x ≠ x) :
     IsIterateAdmissibleHomotopy 1 H ((Subtype.val : V₀ → E₀) ⁻¹' W) := by
-  have hcl := (continuous_subtype_val (p := (· ∈ V₀))).closure_preimage_subset W
-  exact ⟨hWo.preimage continuous_subtype_val, by simpa using hcont,
+  have hcl := (continuous_subtypeVal (p := (· ∈ V₀))).closure_preimage_subset W
+  exact ⟨hWo.preimage continuous_subtypeVal, by simpa using hcont,
     fun ⟨t, x⟩ ⟨ht, hx_cl, hx_fix⟩ ↦ ⟨ht, by
       by_contra hxW; exact hfr t ht x hx_cl ⟨hcl hx_cl, by rwa [hWo.interior_eq]⟩ hx_fix⟩,
     isCompact_homotopyFixed_of_bounded hWb hcont⟩
@@ -466,13 +471,13 @@ theorem isLeraySchauderApprox_iff (f : E → E) (U W : Set E) (V₀ : Submodule 
 private lemma isIterateAdmissiblePair_of_approx {f : E → E} {U W : Set E} {V₀ : Submodule ℝ E}
     [FiniteDimensional ℝ V₀] {g : E → E} (hA : IsLeraySchauderApprox f U W V₀ g) :
     IsIterateAdmissiblePair 1 (restrictToSubmodule V₀ g) ((Subtype.val : V₀ → E) ⁻¹' W) := by
-  have hcl := (continuous_subtype_val (p := (· ∈ V₀))).closure_preimage_subset W
+  have hcl := (continuous_subtypeVal (p := (· ∈ V₀))).closure_preimage_subset W
   refine (isIterateAdmissibleHomotopy_of_bounded (H := fun _ ↦ restrictToSubmodule V₀ g) hA.1
-    hA.2.1 ((continuousOn_toSubmodule (hA.2.2.2.2.2.1.comp continuous_subtype_val.continuousOn hcl)
-      fun x hx ↦ restrictToSubmodule_coe (hA.2.2.2.2.2.2.1 x.1 (hcl hx))).comp
+    hA.2.1 ((continuousOn_toSubmodule (hA.2.2.2.2.2.1.comp continuous_subtypeVal.continuousOn hcl)
+      fun x hx ↦ restrictToSubmodule_coe (hA.2.2.2.2.2.2.1 x.val (hcl hx))).comp
         continuousOn_snd mapsTo_snd_prod) fun _ _ x hx_cl hx_fr hfix ↦ ?_).at_zero
-  have hlt := hA.2.2.2.2.2.2.2 x.1 hx_fr
-  rw [← restrictToSubmodule_coe (hA.2.2.2.2.2.2.1 x.1 (hcl hx_cl)),
+  have hlt := hA.2.2.2.2.2.2.2 x.val hx_fr
+  rw [← restrictToSubmodule_coe (hA.2.2.2.2.2.2.1 x.val (hcl hx_cl)),
     congrArg Subtype.val hfix] at hlt
   exact lt_irrefl _ hlt
 
@@ -505,19 +510,19 @@ private lemma finiteDimIndex_subspace_le {f : E → E} {U W : Set E} {V₀ V : S
       finiteDimFixedPointIndex (restrictToSubmodule V g) ((Subtype.val : V → E) ⁻¹' W) := by
   have hadmV := isIterateAdmissiblePair_of_approx (V₀ := V) ⟨hA.1, hA.2.1, hA.2.2.1, hA.2.2.2.1,
     inferInstance, hA.2.2.2.2.2.1, fun x hx ↦ hle (hA.2.2.2.2.2.2.1 x hx), hA.2.2.2.2.2.2.2⟩
-  let f₁ : V → V₀ := fun x ↦ by classical exact if h : g x.1 ∈ V₀ then ⟨g x.1, h⟩ else 0
-  have hclV := (continuous_subtype_val (p := (· ∈ V))).closure_preimage_subset W
+  let f₁ : V → V₀ := fun x ↦ by classical exact if h : g x.val ∈ V₀ then ⟨g x.val, h⟩ else 0
+  have hclV := (continuous_subtypeVal (p := (· ∈ V))).closure_preimage_subset W
   have heq : EqOn (Submodule.inclusion hle ∘ f₁) (restrictToSubmodule V g)
       (closure ((Subtype.val : V → E) ⁻¹' W)) := fun x hx ↦ by
     classical
-    have hV₀ := hA.2.2.2.2.2.2.1 x.1 (hclV hx)
+    have hV₀ := hA.2.2.2.2.2.2.1 x.val (hclV hx)
     exact Subtype.ext (by simp [f₁, hV₀, restrictToSubmodule_coe (hle hV₀)])
   have hloc : iterateFixedLocus 1 (Submodule.inclusion hle ∘ f₁) ((Subtype.val : V → E) ⁻¹' W) =
       iterateFixedLocus 1 (restrictToSubmodule V g) ((Subtype.val : V → E) ⁻¹' W) := Set.ext fun _ ↦
     ⟨fun ⟨h1, h2⟩ ↦ ⟨(heq h2).symm.trans h1, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨(heq h2).trans h1, h2⟩⟩
   have hsr := (finiteDimFixedPointIndex_subspace_reduction hle
-    (continuousOn_toSubmodule (hA.2.2.2.2.2.1.comp continuous_subtype_val.continuousOn hclV)
-      fun x hx ↦ by classical simp [f₁, hA.2.2.2.2.2.2.1 x.1 (hclV hx)])
+    (continuousOn_toSubmodule (hA.2.2.2.2.2.1.comp continuous_subtypeVal.continuousOn hclV)
+      fun x hx ↦ by classical simp [f₁, hA.2.2.2.2.2.2.1 x.val (hclV hx)])
     ⟨hadmV.isOpen, hadmV.continuousOn.congr heq, hloc ▸ hadmV.subset, hloc ▸ hadmV.isCompact⟩).2
   exact (finiteDimFixedPointIndex_congr_eqOn (fun _ _ ↦ rfl : EqOn (f₁ ∘ Submodule.inclusion hle)
     (restrictToSubmodule V₀ g) _)).symm.trans (((show Submodule.inclusion hle ⁻¹'
@@ -535,34 +540,36 @@ private lemma finiteDimIndex_eq_same_domain {f : E → E} {U W : Set E}
   rw [finiteDimIndex_subspace_le hle₁ h₁, finiteDimIndex_subspace_le hle₂ h₂]
   let H : ℝ → V → V := fun s x ↦
     (1 - s) • restrictToSubmodule V g₁ x + s • restrictToSubmodule V g₂ x
-  have hclV := (continuous_subtype_val (p := (· ∈ V))).closure_preimage_subset W
+  have hclV := (continuous_subtypeVal (p := (· ∈ V))).closure_preimage_subset W
   have hc (g : E → E) (hg : ContinuousOn g (closure W)) (hm : ∀ x ∈ closure W, g x ∈ V) :
       ContinuousOn (fun p : ℝ × V ↦ restrictToSubmodule V g p.2)
         (Icc (0 : ℝ) 1 ×ˢ closure ((Subtype.val : V → E) ⁻¹' W)) :=
     (continuousOn_toSubmodule (V₀ := V) (h := restrictToSubmodule V g)
-      (hg.comp continuous_subtype_val.continuousOn hclV)
-      fun x hx ↦ restrictToSubmodule_coe (hm x.1 (hclV hx))).comp continuousOn_snd mapsTo_snd_prod
+      (hg.comp continuous_subtypeVal.continuousOn hclV)
+      fun x hx ↦ restrictToSubmodule_coe (hm x.val (hclV hx))).comp continuousOn_snd mapsTo_snd_prod
   have hhom := (isFixedPointIndex_finiteDimFixedPointIndex V).homotopy
     (isIterateAdmissibleHomotopy_of_bounded (H := H) h₁.1 h₁.2.1
       (((continuousOn_const.sub continuousOn_fst).smul
         (hc g₁ h₁.2.2.2.2.2.1 fun x hx ↦ hle₁ (h₁.2.2.2.2.2.2.1 x hx))).add
         (continuousOn_fst.smul (hc g₂ h₂.2.2.2.2.2.1 fun x hx ↦ hle₂ (h₂.2.2.2.2.2.2.1 x hx))))
       fun s hs x hx_cl hx_fr hx_fix ↦ by
-        have hx_eq : (1 - s) • g₁ x.1 + s • g₂ x.1 = x.1 := by
+        have hx_eq : (1 - s) • g₁ x.val + s • g₂ x.val = x.val := by
           have h := congrArg Subtype.val hx_fix; dsimp only [H] at h
           rwa [Submodule.coe_add, Submodule.coe_smul_of_tower, Submodule.coe_smul_of_tower,
-            restrictToSubmodule_coe (hle₁ (h₁.2.2.2.2.2.2.1 x.1 (hclV hx_cl))),
-            restrictToSubmodule_coe (hle₂ (h₂.2.2.2.2.2.2.1 x.1 (hclV hx_cl)))] at h
-        have hcomb : x.1 - f x.1 = (1 - s) • (g₁ x.1 - f x.1) + s • (g₂ x.1 - f x.1) := by
-          have h0 : ((1 - s) • g₁ x.1 + s • g₂ x.1) - ((1 - s) + s) • f x.1 =
-              (1 - s) • (g₁ x.1 - f x.1) + s • (g₂ x.1 - f x.1) := by
+            restrictToSubmodule_coe (hle₁ (h₁.2.2.2.2.2.2.1 x.val (hclV hx_cl))),
+            restrictToSubmodule_coe (hle₂ (h₂.2.2.2.2.2.2.1 x.val (hclV hx_cl)))] at h
+        have hcomb : x.val - f x.val =
+            (1 - s) • (g₁ x.val - f x.val) + s • (g₂ x.val - f x.val) := by
+          have h0 : ((1 - s) • g₁ x.val + s • g₂ x.val) - ((1 - s) + s) • f x.val =
+              (1 - s) • (g₁ x.val - f x.val) + s • (g₂ x.val - f x.val) := by
             rw [smul_sub, smul_sub, add_smul]; abel
           rwa [hx_eq, sub_add_cancel, one_smul] at h0
-        have hnorm : ‖x.1 - f x.1‖ ≤ (1 - s) * ‖g₁ x.1 - f x.1‖ + s * ‖g₂ x.1 - f x.1‖ := by
+        have hnorm : ‖x.val - f x.val‖ ≤
+            (1 - s) * ‖g₁ x.val - f x.val‖ + s * ‖g₂ x.val - f x.val‖ := by
           rw [hcomb]; exact (norm_add_le _ _).trans (by
             rw [norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr hs.2),
               Real.norm_of_nonneg hs.1])
-        have hlt₁ := h₁.2.2.2.2.2.2.2 x.1 hx_fr; have hlt₂ := h₂.2.2.2.2.2.2.2 x.1 hx_fr
+        have hlt₁ := h₁.2.2.2.2.2.2.2 x.val hx_fr; have hlt₂ := h₂.2.2.2.2.2.2.2 x.val hx_fr
         rcases eq_or_lt_of_le hs.1 with rfl | hs_pos
         · linarith
         · nlinarith [sub_nonneg.mpr hs.2])
@@ -594,15 +601,15 @@ private lemma finiteDimIndex_eq_of_approx {f : E → E} {U W₁ W₂ : Set E}
       (fun x hx ↦ hKO (subset_closure ⟨x, hcl hx, rfl⟩)) hP_approx
       fun x hx ↦ hbd x ⟨hx.1, fun h0 ↦ hx.2 (hW.interior_eq.symm ▸ hsub h0)⟩
     refine ⟨hAW, (isFixedPointIndex_finiteDimFixedPointIndex V₃).excision
-      (isIterateAdmissiblePair_of_approx hAW) (hW₀o.preimage continuous_subtype_val)
+      (isIterateAdmissiblePair_of_approx hAW) (hW₀o.preimage continuous_subtypeVal)
       (preimage_mono hsub) fun x ⟨hx_fix, hx_cl⟩ ↦ ?_⟩
     by_contra hx0
-    have hx_clW := continuous_subtype_val.closure_preimage_subset W hx_cl
-    have hlt := (hP_approx (f x.1) (hKO (subset_closure ⟨x.1, hcl hx_clW, rfl⟩))).trans_le
-      (hbd x.1 ⟨hx_clW, hx0⟩)
-    have hPx : P (f x.1) = x.1 := by
+    have hx_clW := continuous_subtypeVal.closure_preimage_subset W hx_cl
+    have hlt := (hP_approx (f x.val) (hKO (subset_closure ⟨x.val, hcl hx_clW, rfl⟩))).trans_le
+      (hbd x.val ⟨hx_clW, hx0⟩)
+    have hPx : P (f x.val) = x.val := by
       have h := congrArg Subtype.val (show restrictToSubmodule V₃ (P ∘ f) x = x from hx_fix)
-      rwa [restrictToSubmodule_coe (g := P ∘ f) (hP_mem (f x.1))] at h
+      rwa [restrictToSubmodule_coe (g := P ∘ f) (hP_mem (f x.val))] at h
     rw [hPx] at hlt
     exact lt_irrefl _ hlt
   have ⟨hA₁₃, hexc₁⟩ := hmk h₁.1 h₁.2.1 h₁.2.2.1 h₁.2.2.2.1 inter_subset_left fun x hx ↦
@@ -707,7 +714,7 @@ theorem leraySchauderIndex_const_of_mem {U : Set E} (hU : IsOpen U) {c : E} (hc 
     show restrictToSubmodule V₀ (fun _ ↦ c) = fun _ ↦ ⟨c, hcV₀⟩ by
       ext : 1; exact Subtype.ext (restrictToSubmodule_coe (g := fun _ ↦ c) hcV₀)]
   exact (isFixedPointIndex_finiteDimFixedPointIndex V₀).norm
-    (hWo.preimage continuous_subtype_val) (hcW rfl)
+    (hWo.preimage continuous_subtypeVal) (hcW rfl)
 
 /-- Normalization of `leraySchauderIndex` for a constant map with value `c ∉ U`. -/
 theorem leraySchauderIndex_const_of_notMem {U : Set E} (hU : IsOpen U) {c : E} (hc : c ∉ U) :
@@ -788,8 +795,8 @@ theorem leraySchauderIndex_additivity {f : E → E} {U U₁ U₂ : Set E}
   rw [leraySchauderIndex_eq_of_approx hf hA, leraySchauderIndex_eq_of_approx hf₁ hA₁,
     leraySchauderIndex_eq_of_approx hf₂ hA₂]
   exact (isFixedPointIndex_finiteDimFixedPointIndex V₀).additivity
-    (isIterateAdmissiblePair_of_approx hA) (hW₁o.preimage continuous_subtype_val)
-    (hW₂o.preimage continuous_subtype_val) (preimage_mono subset_union_left)
+    (isIterateAdmissiblePair_of_approx hA) (hW₁o.preimage continuous_subtypeVal)
+    (hW₂o.preimage continuous_subtypeVal) (preimage_mono subset_union_left)
     (preimage_mono subset_union_right)
     ((hdisj.mono (subset_closure.trans hW₁cl) (subset_closure.trans hW₂cl)).preimage Subtype.val)
     fun _ hx ↦ hx.2
@@ -842,22 +849,22 @@ theorem leraySchauderIndex_homotopy {H : ℝ → E → E} {U : Set E}
   rw [leraySchauderIndex_eq_of_approx (hH.at_mem ht0) (hG 0 ht0),
     leraySchauderIndex_eq_of_approx (hH.at_mem ht1) (hG 1 ht1)]
   let GV : ℝ → V₀ → V₀ := fun t ↦ restrictToSubmodule V₀ (P ∘ H t)
-  have hclV := (continuous_subtype_val (p := (· ∈ V₀))).closure_preimage_subset W
+  have hclV := (continuous_subtypeVal (p := (· ∈ V₀))).closure_preimage_subset W
   have hGV_cont : ContinuousOn (fun p : ℝ × V₀ ↦ GV p.1 p.2)
       (Icc (0 : ℝ) 1 ×ˢ closure ((Subtype.val : V₀ → E) ⁻¹' W)) :=
     continuousOn_toSubmodule (hP_cont.comp (hH.2.1.comp (continuousOn_fst.prodMk
-      (continuous_subtype_val.continuousOn.comp continuousOn_snd mapsTo_snd_prod))
-      fun p hp ↦ ⟨hp.1, hWcl (hclV hp.2)⟩) fun p hp ↦ hmemO p.1 hp.1 p.2.1 (hclV hp.2))
+      (continuous_subtypeVal.continuousOn.comp continuousOn_snd mapsTo_snd_prod))
+      fun p hp ↦ ⟨hp.1, hWcl (hclV hp.2)⟩) fun p hp ↦ hmemO p.1 hp.1 p.2.val (hclV hp.2))
       fun p _ ↦ restrictToSubmodule_coe (g := P ∘ H p.1) (hP_mem _)
   refine (isFixedPointIndex_finiteDimFixedPointIndex V₀).homotopy (H := GV)
-    ⟨hWo.preimage continuous_subtype_val, by simpa using hGV_cont, fun ⟨t, x⟩ ⟨ht, hx_cl, hx_fix⟩ ↦
+    ⟨hWo.preimage continuous_subtypeVal, by simpa using hGV_cont, fun ⟨t, x⟩ ⟨ht, hx_cl, hx_fix⟩ ↦
       ⟨ht, ?_⟩, isCompact_homotopyFixed_of_bounded hWb hGV_cont⟩
   by_contra hxW
-  have hx_fr : x.1 ∈ frontier W := ⟨hclV hx_cl, by rwa [hWo.interior_eq]⟩
-  have hGx : P (H t x.1) = x.1 := by
+  have hx_fr : x.val ∈ frontier W := ⟨hclV hx_cl, by rwa [hWo.interior_eq]⟩
+  have hGx : P (H t x.val) = x.val := by
     have h := congrArg Subtype.val hx_fix
     rwa [iterate_one, restrictToSubmodule_coe (g := P ∘ H t) (hP_mem _)] at h
-  have hlt := (hP_approx (H t x.1) (hmemO t ht x.1 hx_fr.1)).trans_le (hlow t ht x.1 hx_fr)
+  have hlt := (hP_approx (H t x.val) (hmemO t ht x.val hx_fr.1)).trans_le (hlow t ht x.val hx_fr)
   rw [hGx] at hlt; exact lt_irrefl _ hlt
 
 private lemma exists_uniform_delta_near_isCompact {E₁ E₂ : Type*} [NormedAddCommGroup E₁]
@@ -879,7 +886,7 @@ private lemma leraySchauder_comp_homotopy_step {E₁ E₂ : Type*} [NormedAddCom
     (hf₁ : ContinuousOn f₁ (closure W₁)) (hg : ContinuousOn g (closure W₂))
     (hQ_cont : ContinuousOn Q (g '' (Subtype.val '' closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂))))
     (hP_mem : ∀ x, f₁ x ∈ V₀)
-    (hQ_lt : ∀ y ∈ closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂), ‖Q (g y.1) - g y.1‖ < η₂)
+    (hQ_lt : ∀ y ∈ closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂), ‖Q (g y.val) - g y.val‖ < η₂)
     (hth_W₁ : thickening η₂ (g '' (Subtype.val '' closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂))) ⊆ W₁)
     (hf₁_unif : ∀ y ∈ g '' (Subtype.val '' closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂)),
       ∀ z : E₁, dist z y < η₂ → ‖f₁ z - f₁ y‖ < ε₂ / 2)
@@ -889,35 +896,37 @@ private lemma leraySchauder_comp_homotopy_step {E₁ E₂ : Type*} [NormedAddCom
       finiteDimFixedPointIndex (restrictToSubmodule V₀ (f₁ ∘ g)) ((Subtype.val : V₀ → E₂) ⁻¹' W₂) =
         finiteDimFixedPointIndex (restrictToSubmodule V₀ (f₁ ∘ Q ∘ g))
           ((Subtype.val : V₀ → E₂) ⁻¹' W₂) ∧
-      ∀ y ∈ closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂), Q (g y.1) ∈ W₁ := by
-  have hcl := (continuous_subtype_val (p := (· ∈ V₀))).closure_preimage_subset W₂
-  let HV₀ : ℝ → V₀ → V₀ := fun t y ↦ ⟨f₁ ((1 - t) • g y.1 + t • Q (g y.1)), hP_mem _⟩
+      ∀ y ∈ closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂), Q (g y.val) ∈ W₁ := by
+  have hcl := (continuous_subtypeVal (p := (· ∈ V₀))).closure_preimage_subset W₂
+  let HV₀ : ℝ → V₀ → V₀ := fun t y ↦ ⟨f₁ ((1 - t) • g y.val + t • Q (g y.val)), hP_mem _⟩
   have hdist (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (y : V₀)
       (hy : y ∈ closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂)) :
-      dist ((1 - t) • g y.1 + t • Q (g y.1)) (g y.1) < η₂ := by
-    rw [dist_eq_norm, show (1 - t) • g y.1 + t • Q (g y.1) - g y.1 = t • (Q (g y.1) - g y.1) by
+      dist ((1 - t) • g y.val + t • Q (g y.val)) (g y.val) < η₂ := by
+    rw [dist_eq_norm, show (1 - t) • g y.val + t • Q (g y.val) - g y.val =
+        t • (Q (g y.val) - g y.val) by
       rw [sub_smul, one_smul, smul_sub]; abel, norm_smul, Real.norm_of_nonneg ht.1]
-    have hq := hQ_lt y hy; nlinarith [ht.1, ht.2, norm_nonneg (Q (g y.1) - g y.1)]
+    have hq := hQ_lt y hy; nlinarith [ht.1, ht.2, norm_nonneg (Q (g y.val) - g y.val)]
   have hW₁ (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (y : V₀)
       (hy : y ∈ closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂)) :
-      (1 - t) • g y.1 + t • Q (g y.1) ∈ W₁ :=
-    hth_W₁ (mem_thickening_iff.mpr ⟨g y.1, ⟨y.1, ⟨y, hy, rfl⟩, rfl⟩, hdist t ht y hy⟩)
-  have hg_cl : ContinuousOn (fun p : ℝ × V₀ ↦ g p.2.1)
+      (1 - t) • g y.val + t • Q (g y.val) ∈ W₁ :=
+    hth_W₁ (mem_thickening_iff.mpr ⟨g y.val, ⟨y.val, ⟨y, hy, rfl⟩, rfl⟩, hdist t ht y hy⟩)
+  have hg_cl : ContinuousOn (fun p : ℝ × V₀ ↦ g p.2.val)
       (Icc (0 : ℝ) 1 ×ˢ closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂)) :=
-    hg.comp (continuous_subtype_val.continuousOn.comp continuousOn_snd mapsTo_snd_prod)
+    hg.comp (continuous_subtypeVal.continuousOn.comp continuousOn_snd mapsTo_snd_prod)
       fun _ hp ↦ hcl hp.2
   have hcont : ContinuousOn (fun p : ℝ × V₀ ↦ HV₀ p.1 p.2)
       (Icc (0 : ℝ) 1 ×ˢ closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂)) :=
     continuousOn_toSubmodule ((hf₁.mono subset_closure).comp
       (((continuousOn_const.sub continuousOn_fst).smul hg_cl).add (continuousOn_fst.smul
-        (hQ_cont.comp hg_cl fun p hp ↦ ⟨p.2.1, ⟨p.2, hp.2, rfl⟩, rfl⟩)))
+        (hQ_cont.comp hg_cl fun p hp ↦ ⟨p.2.val, ⟨p.2, hp.2, rfl⟩, rfl⟩)))
       fun p hp ↦ hW₁ p.1 hp.1 p.2 hp.2) fun _ _ ↦ rfl
   have hadm : IsIterateAdmissibleHomotopy 1 HV₀ ((Subtype.val : V₀ → E₂) ⁻¹' W₂) :=
-    ⟨hW₂o.preimage continuous_subtype_val, by simpa using hcont, fun ⟨t, y⟩ ⟨ht, hy_cl, hy_fix⟩ ↦ by
+    ⟨hW₂o.preimage continuous_subtypeVal, by simpa using hcont, fun ⟨t, y⟩ ⟨ht, hy_cl, hy_fix⟩ ↦ by
       refine ⟨ht, ?_⟩; by_contra hyW₂
-      have hlt := hf₁_unif (g y.1) ⟨y.1, ⟨y, hy_cl, rfl⟩, rfl⟩ _ (hdist t ht y hy_cl)
-      rw [show f₁ ((1 - t) • g y.1 + t • Q (g y.1)) = y.1 from congrArg Subtype.val hy_fix] at hlt
-      linarith [hfr_est y.1 ⟨hcl hy_cl, by rwa [hW₂o.interior_eq]⟩],
+      have hlt := hf₁_unif (g y.val) ⟨y.val, ⟨y, hy_cl, rfl⟩, rfl⟩ _ (hdist t ht y hy_cl)
+      rw [show f₁ ((1 - t) • g y.val + t • Q (g y.val)) =
+          y.val from congrArg Subtype.val hy_fix] at hlt
+      linarith [hfr_est y.val ⟨hcl hy_cl, by rwa [hW₂o.interior_eq]⟩],
       isCompact_homotopyFixed_of_bounded hW₂b hcont⟩
   have h0 : HV₀ 0 = restrictToSubmodule V₀ (f₁ ∘ g) := funext fun y ↦ Subtype.ext (by
     simp [HV₀, restrictToSubmodule_coe (g := f₁ ∘ g) (hP_mem _)])
@@ -984,7 +993,7 @@ theorem leraySchauderIndex_comp_eq {E₁ E₂ : Type*} [NormedAddCommGroup E₁]
       (fun y hy ↦ hKO (subset_closure ⟨g y, (hW₂cl hy).2, rfl⟩))
       (fun y hy ↦ (hP_approx y hy).trans_le (min_le_right _ _))
       fun y hy ↦ by linarith [hlow₂ y hy]
-  have hW₂V₀_cl := (continuous_subtype_val (p := (· ∈ V₀))).closure_preimage_subset W₂
+  have hW₂V₀_cl := (continuous_subtypeVal (p := (· ∈ V₀))).closure_preimage_subset W₂
   have hW₂V₀_comp := isCompact_closure_preimage_of_bounded V₀ hW₂b
   let K₂a : Set E₂ := P '' closure (f '' W₁)
   let K₂b : Set E₂ := Subtype.val '' closure ((Subtype.val : V₀ → E₂) ⁻¹' W₂)
@@ -993,10 +1002,10 @@ theorem leraySchauderIndex_comp_eq {E₁ E₂ : Type*} [NormedAddCommGroup E₁]
   have hK₂b_clW₂ : K₂b ⊆ closure W₂ := fun _ ⟨_, hy, hEq⟩ ↦ hEq ▸ hW₂V₀_cl hy
   have hM_comp : IsCompact (g '' (K₂a ∪ K₂b)) :=
     ((hK₁_comp.image_of_continuousOn (hP_cont.mono hKO)).union
-      (hW₂V₀_comp.image continuous_subtype_val)).image_of_continuousOn
+      (hW₂V₀_comp.image continuous_subtypeVal)).image_of_continuousOn
       (hg.mono (union_subset hK₂a_U₂ (hK₂b_clW₂.trans (hW₂clV₂.trans inter_subset_left))))
   obtain ⟨η₂, hη₂, hth_W₁, hf₁_unif⟩ := exists_uniform_delta_near_isCompact
-    ((hW₂V₀_comp.image continuous_subtype_val).image_of_continuousOn
+    ((hW₂V₀_comp.image continuous_subtypeVal).image_of_continuousOn
       (hgV₂.mono (hK₂b_clW₂.trans hW₂clV₂))) hW₁o
     (fun _ ⟨_, hy, hEq⟩ ↦ hEq ▸ (hW₂cl (hK₂b_clW₂ hy)).2)
     (hf₁_cont.mono subset_closure) (half_pos hε₂)
@@ -1021,7 +1030,7 @@ theorem leraySchauderIndex_comp_eq {E₁ E₂ : Type*} [NormedAddCommGroup E₁]
   have ⟨hadm₂_fin, hhom, hQ_W₁⟩ := leraySchauder_comp_homotopy_step (V₀ := V₀) hW₂o hW₂b hf₁_cont
     (hgV₂.mono hW₂clV₂) (hQ_cont.mono fun _ ⟨y, hy, hEq⟩ ↦ hMO' ⟨y, Or.inr hy, hEq⟩)
     (fun _ ↦ hP_mem _) (fun y hy ↦
-      (hQ_approx (g y.1) (hMO' ⟨y.1, Or.inr ⟨y, hy, rfl⟩, rfl⟩)).trans_le (min_le_right _ _))
+      (hQ_approx (g y.val) (hMO' ⟨y.val, Or.inr ⟨y, hy, rfl⟩, rfl⟩)).trans_le (min_le_right _ _))
     hth_W₁ hf₁_unif fun y hy ↦ by
       have hP_est : ‖f₁ (g y) - f (g y)‖ < ε₂ / 2 :=
         (hP_lt (f (g y)) (subset_closure ⟨g y, (hW₂cl hy.1).2, rfl⟩)).trans_le (min_le_right _ _)
@@ -1029,33 +1038,33 @@ theorem leraySchauderIndex_comp_eq {E₁ E₂ : Type*} [NormedAddCommGroup E₁]
         simpa only [sub_add_sub_cancel] using norm_add_le (y - f₁ (g y)) (f₁ (g y) - f (g y))
       have hlo : ε₂ ≤ ‖y - f (g y)‖ := hlow₂ y hy; linarith
   rw [leraySchauderIndex_eq_of_approx hgf hA₁, leraySchauderIndex_eq_of_approx hfg hA₂, hhom]
-  let f_fin : V₁s → V₀ := fun x ↦ ⟨f₁ x.1, hP_mem (f x.1)⟩
-  let g_fin : V₀ → V₁s := fun y ↦ ⟨Q (g y.1), hQ_mem (g y.1)⟩
+  let f_fin : V₁s → V₀ := fun x ↦ ⟨f₁ x.val, hP_mem (f x.val)⟩
+  let g_fin : V₀ → V₁s := fun y ↦ ⟨Q (g y.val), hQ_mem (g y.val)⟩
   have hgf_eq : g_fin ∘ f_fin = restrictToSubmodule V₁s (Q ∘ g ∘ f₁) := funext fun _ ↦
     Subtype.ext (restrictToSubmodule_coe (g := Q ∘ g ∘ f₁) (hQ_mem _)).symm
   have hfg_eq : f_fin ∘ g_fin = restrictToSubmodule V₀ (f₁ ∘ Q ∘ g) := funext fun _ ↦
     Subtype.ext (restrictToSubmodule_coe (g := f₁ ∘ Q ∘ g) (hP_mem _)).symm
-  have hW₁V₁_cl := (continuous_subtype_val (p := (· ∈ V₁s))).closure_preimage_subset W₁
+  have hW₁V₁_cl := (continuous_subtypeVal (p := (· ∈ V₁s))).closure_preimage_subset W₁
   rw [← hgf_eq, ← hfg_eq]
   refine finiteDimFixedPointIndex_comp_eq (hgf_eq ▸ isIterateAdmissiblePair_of_approx hA₁)
     (hfg_eq ▸ hadm₂_fin)
-    (continuousOn_toSubmodule (hf₁_cont.comp continuous_subtype_val.continuousOn hW₁V₁_cl)
+    (continuousOn_toSubmodule (hf₁_cont.comp continuous_subtypeVal.continuousOn hW₁V₁_cl)
       fun _ _ ↦ rfl)
     (continuousOn_toSubmodule (hQ_cont.comp ((hgV₂.mono hW₂clV₂).comp
-      continuous_subtype_val.continuousOn hW₂V₀_cl)
-      fun y hy ↦ hMO' ⟨y.1, Or.inr ⟨y, hy, rfl⟩, rfl⟩) fun _ _ ↦ rfl)
+      continuous_subtypeVal.continuousOn hW₂V₀_cl)
+      fun y hy ↦ hMO' ⟨y.val, Or.inr ⟨y, hy, rfl⟩, rfl⟩) fun _ _ ↦ rfl)
     (fun x ⟨hx_fix, hx_cl⟩ ↦ ?_) fun y ⟨_, hy_cl⟩ ↦ hQ_W₁ y hy_cl
   have hxcl₁ := hW₁V₁_cl hx_cl
-  have hfx_W₂' : f x.1 ∈ W₂' := by
+  have hfx_W₂' : f x.val ∈ W₂' := by
     by_contra hnot
-    have hlt := hQgf_est x.1 hxcl₁
-    have hlo : ε₁ ≤ ‖x.1 - g (f x.1)‖ := hlow₁ x.1 (Or.inr ⟨hxcl₁, hnot⟩)
-    rw [show Q (g (f₁ x.1)) = x.1 from congrArg Subtype.val hx_fix] at hlt; linarith
-  have hfx_inter : f x.1 ∈ closure W₂' ∩ closure (f '' W₁) :=
-    ⟨subset_closure hfx_W₂', hf_clW₁ ⟨x.1, hxcl₁, rfl⟩⟩
-  exact hth_W₂ (mem_thickening_iff.mpr ⟨f x.1, hfx_inter, by
+    have hlt := hQgf_est x.val hxcl₁
+    have hlo : ε₁ ≤ ‖x.val - g (f x.val)‖ := hlow₁ x.val (Or.inr ⟨hxcl₁, hnot⟩)
+    rw [show Q (g (f₁ x.val)) = x.val from congrArg Subtype.val hx_fix] at hlt; linarith
+  have hfx_inter : f x.val ∈ closure W₂' ∩ closure (f '' W₁) :=
+    ⟨subset_closure hfx_W₂', hf_clW₁ ⟨x.val, hxcl₁, rfl⟩⟩
+  exact hth_W₂ (mem_thickening_iff.mpr ⟨f x.val, hfx_inter, by
     rw [dist_eq_norm]
-    exact (hP_lt (f x.1) hfx_inter.2).trans_le ((min_le_left _ _).trans (min_le_right _ _))⟩)
+    exact (hP_lt (f x.val) hfx_inter.2).trans_le ((min_le_left _ _).trans (min_le_right _ _))⟩)
 
 end LeraySchauderProperties
 
@@ -1077,7 +1086,7 @@ private lemma exists_contDiff_approx_on_isCompact {d : ℕ} {A : Set (Fin d → 
       algebraMap_mem' := fun c ↦ by
         change ContDiff ℝ 1 fun _ : Fin d → ℝ ↦ c; exact contDiff_const }
   let res : C(Fin d → ℝ, ℝ) →⋆ₐ[ℝ] C(A, ℝ) :=
-    ContinuousMap.compStarAlgHom' ℝ ℝ ⟨Subtype.val, continuous_subtype_val⟩
+    ContinuousMap.compStarAlgHom' ℝ ℝ ⟨Subtype.val, continuous_subtypeVal⟩
   let AK : Subalgebra ℝ C(A, ℝ) := Subalgebra.map res C1Alg
   have hsep : AK.SeparatesPoints := fun x y hxy ↦ by
     obtain ⟨i, hi⟩ := Function.ne_iff.mp (Subtype.coe_ne_coe.mpr hxy)
@@ -1089,7 +1098,7 @@ private lemma exists_contDiff_approx_on_isCompact {d : ℕ} {A : Set (Fin d → 
     have : CompactSpace A := isCompact_iff_compactSpace.mp hA
     obtain ⟨⟨qA, hqA⟩, happrox⟩ :=
       ContinuousMap.exists_mem_subalgebra_near_continuous_of_separatesPoints AK hsep
-        (fun x : A ↦ g x.1 i) ((continuous_apply i).comp_continuousOn hg).domRestrict η hη
+        (fun x : A ↦ g x.val i) ((continuous_apply i).comp_continuousOn hg).domRestrict η hη
     obtain ⟨q, hqC1, hqeq⟩ := Subalgebra.mem_map.mp hqA
     exact ⟨q, hqC1, fun x hx ↦ by
       simpa [show qA ⟨x, hx⟩ = q x from DFunLike.congr_fun hqeq.symm ⟨x, hx⟩]
@@ -1116,30 +1125,31 @@ private lemma exists_regular_value_finite_preimage {d : ℕ} {A U_w : Set (Fin d
       (nonpos_iff_eq_zero.mp ((MeasureTheory.measure_mono hsub).trans_eq hvol_zero))
   obtain ⟨w, hw, hw_reg⟩ := hex
   let Z : Set (Fin d → ℝ) := {x ∈ A | Φ x = w}
-  have hiso (x : Z) : ∃ U : Set (Fin d → ℝ), IsOpen U ∧ x.1 ∈ U ∧ U ∩ Z = {x.1} := by
+  have hiso (x : Z) : ∃ U : Set (Fin d → ℝ), IsOpen U ∧ x.val ∈ U ∧ U ∩ Z = {x.val} := by
     let L : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ) :=
-      (LinearMap.equivOfDetNeZero (fderiv ℝ Φ x.1).toLinearMap
-        fun h0 ↦ hw_reg ⟨x.1, ⟨x.2.1, h0⟩, x.2.2⟩).toContinuousLinearEquiv
-    have hs : HasStrictFDerivAt Φ (L : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ)) x.1 :=
-      (show (L : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ)) = fderiv ℝ Φ x.1 by ext : 1; rfl) ▸
+      (LinearMap.equivOfDetNeZero (fderiv ℝ Φ x.val).toLinearMap
+        fun h0 ↦ hw_reg ⟨x.val, ⟨x.property.1, h0⟩, x.property.2⟩).toContinuousLinearEquiv
+    have hs : HasStrictFDerivAt Φ (L : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ)) x.val :=
+      (show (L : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ)) = fderiv ℝ Φ x.val by ext : 1; rfl) ▸
         hΦ.hasStrictFDerivAt one_ne_zero
     let φ := hs.toOpenPartialHomeomorph Φ
     refine ⟨φ.source, φ.open_source, hs.mem_toOpenPartialHomeomorph_source, Set.ext fun y ↦
-      ⟨fun ⟨hyS, hyZ⟩ ↦ φ.injOn hyS hs.mem_toOpenPartialHomeomorph_source (hyZ.2.trans x.2.2.symm),
-      fun (hy : y = x.1) ↦ hy ▸ ⟨hs.mem_toOpenPartialHomeomorph_source, x.2⟩⟩⟩
+      ⟨fun ⟨hyS, hyZ⟩ ↦ φ.injOn hyS hs.mem_toOpenPartialHomeomorph_source
+          (hyZ.2.trans x.property.2.symm),
+      fun (hy : y = x.val) ↦ hy ▸ ⟨hs.mem_toOpenPartialHomeomorph_source, x.property⟩⟩⟩
   choose U hUo hxU hUZ using hiso
   obtain ⟨s, hsZ⟩ := (hA.of_isClosed_subset (hA.isClosed.inter
     (isClosed_eq hΦ.continuous continuous_const)) fun _ hx ↦ hx.1).elim_finite_subcover U hUo
       fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, hxU ⟨y, hy⟩⟩
   refine ⟨w, hw, (s.finite_toSet.image Subtype.val).subset fun y hy ↦ ?_⟩
   rcases mem_iUnion₂.mp (hsZ hy) with ⟨x, hxs, hyU⟩
-  exact ⟨x, hxs, (mem_singleton_iff.mp (hUZ x ▸ ⟨hyU, hy⟩ : y ∈ ({x.1} : Set _))).symm⟩
+  exact ⟨x, hxs, (mem_singleton_iff.mp (hUZ x ▸ ⟨hyU, hy⟩ : y ∈ ({x.val} : Set _))).symm⟩
 
 private lemma exists_sard_regular_perturbation_on_submodule {V₀ : Submodule ℝ E}
     [FiniteDimensional ℝ V₀] {K₀ : Set V₀} (hK₀_comp : IsCompact K₀) {g_V₀ : V₀ → V₀}
     (hgV₀_cont : ContinuousOn g_V₀ K₀) {r : ℝ} (hr : 0 < r) :
     ∃ (ψ : E → E) (w : V₀), Continuous ψ ∧ (∀ z, ψ z ∈ V₀) ∧ (∀ z, ‖ψ z‖ ≤ r) ∧ ‖(w : E)‖ < r ∧
-      {x ∈ K₀ | (g_V₀ x : E) + ψ x.1 + (w : E) = (x : E)}.Finite := by
+      {x ∈ K₀ | (g_V₀ x : E) + ψ x.val + (w : E) = (x : E)}.Finite := by
   let d : ℕ := Module.finrank ℝ V₀
   let e : V₀ ≃L[ℝ] (Fin d → ℝ) := ContinuousLinearEquiv.ofFinrankEq (Module.finrank_fin_fun ℝ).symm
   let A : Set (Fin d → ℝ) := e '' K₀
@@ -1158,28 +1168,28 @@ private lemma exists_sard_regular_perturbation_on_submodule {V₀ : Submodule �
         (mul_lt_mul_of_pos_left (hQe_est (e x) ⟨x, hx, rfl⟩) hCe)).trans_eq
         (mul_div_cancel₀ _ hCe.ne'))
   let K₀E : Set E := Subtype.val '' K₀
-  let toV₀ (z : K₀E) : V₀ := ⟨z.1, let ⟨y₀, _, hy₀⟩ := z.2; hy₀ ▸ y₀.2⟩
+  let toV₀ (z : K₀E) : V₀ := ⟨z.val, let ⟨y₀, _, hy₀⟩ := z.property; hy₀ ▸ y₀.property⟩
   have htoV₀_mem (z : K₀E) : toV₀ z ∈ K₀ := by
-    rcases z.2 with ⟨y₀, hy₀, hyeq⟩; exact (Subtype.ext hyeq.symm : toV₀ z = y₀) ▸ hy₀
+    rcases z.property with ⟨y₀, hy₀, hyeq⟩; exact (Subtype.ext hyeq.symm : toV₀ z = y₀) ▸ hy₀
   let D : V₀ → V₀ := Q_V₀ - g_V₀
   have hD_cont : ContinuousOn D K₀ :=
     (e.symm.continuous.comp (hQe_cd.continuous.comp e.continuous)).continuousOn.sub hgV₀_cont
   let d_fun : K₀E → closedBall (0 : V₀) r := fun z ↦
     ⟨D (toV₀ z), mem_closedBall_zero_iff.mpr (hQV₀_est _ (htoV₀_mem z)).le⟩
   obtain ⟨Ψ, hΨ_ext, _⟩ := TopologicalSpace.dugundji_extension_of_convex
-    (hK₀_comp.image continuous_subtype_val).isClosed ⟨0, mem_closedBall_self hr.le⟩
+    (hK₀_comp.image continuous_subtypeVal).isClosed ⟨0, mem_closedBall_self hr.le⟩
     (convex_closedBall (0 : V₀) r)
-    ⟨d_fun, (hD_cont.comp_continuous (continuous_subtype_val.subtype_mk _) htoV₀_mem).subtype_mk _⟩
+    ⟨d_fun, (hD_cont.comp_continuous (continuous_subtypeVal.subtype_mk _) htoV₀_mem).subtype_mk _⟩
   obtain ⟨_, ⟨w, hw_ball, rfl⟩, hfin_Z⟩ := exists_regular_value_finite_preimage hA_comp
     (e.toHomeomorph.isOpenMap _ (isOpen_ball (x := (0 : V₀)) (ε := r)))
     ⟨e 0, 0, mem_ball_self hr, rfl⟩ (contDiff_id.sub hQe_cd)
   refine ⟨fun z ↦ ((Ψ z : V₀) : E), w,
-    continuous_subtype_val.comp (continuous_subtype_val.comp Ψ.continuous),
-    fun z ↦ (Ψ z).1.2, fun z ↦ mem_closedBall_zero_iff.mp (Ψ z).2,
+    continuous_subtypeVal.comp (continuous_subtypeVal.comp Ψ.continuous),
+    fun z ↦ (Ψ z).val.property, fun z ↦ mem_closedBall_zero_iff.mp (Ψ z).property,
     by simpa using mem_ball_zero_iff.mp hw_ball,
     (hfin_Z.image e.symm).subset fun y ⟨hyK₀, hy_eq⟩ ↦ ?_⟩
-  have hD : ((Ψ y.1 : V₀) : E) = (Q_V₀ y : E) - (g_V₀ y : E) := by
-    let zy : K₀E := ⟨y.1, y, hyK₀, rfl⟩
+  have hD : ((Ψ y.val : V₀) : E) = (Q_V₀ y : E) - (g_V₀ y : E) := by
+    let zy : K₀E := ⟨y.val, y, hyK₀, rfl⟩
     have h1 := congrArg (Subtype.val : closedBall (0 : V₀) r → V₀) (DFunLike.congr_fun hΨ_ext zy)
     have h2 : toV₀ zy = y := Subtype.ext rfl
     exact congrArg (Subtype.val : V₀ → E) (by simpa [d_fun, h2, zy, D] using h1)
@@ -1213,12 +1223,12 @@ theorem exists_finite_fixedPoints_homotopy_of_isCompactAdmissibleOn
     obtain ⟨V₀, hV₀, O, P, _, hKO, hP_cont, hP_mem, hP_approx⟩ :=
       exists_schauderProjection_of_isCompact hS.2.2.1 (show 0 < δ / 3 by positivity)
     let K₀ : Set V₀ := closure ((Subtype.val : V₀ → E) ⁻¹' W₀)
-    have hK₀_cl := (continuous_subtype_val (p := (· ∈ V₀))).closure_preimage_subset W₀
+    have hK₀_cl := (continuous_subtypeVal (p := (· ∈ V₀))).closure_preimage_subset W₀
     let g_V₀ : V₀ → V₀ := restrictToSubmodule V₀ (P ∘ S)
     have hgV₀_cont : ContinuousOn g_V₀ K₀ :=
       continuousOn_toSubmodule (hP_cont.comp ((hS.2.1.mono (hW₀cl.trans (subset_closure.trans
-        hW₁clV))).comp continuous_subtype_val.continuousOn hK₀_cl) fun x hx ↦
-          hKO (subset_closure ⟨x.1, hW₁clV (subset_closure (hW₀cl (hK₀_cl hx))), rfl⟩))
+        hW₁clV))).comp continuous_subtypeVal.continuousOn hK₀_cl) fun x hx ↦
+          hKO (subset_closure ⟨x.val, hW₁clV (subset_closure (hW₀cl (hK₀_cl hx))), rfl⟩))
         fun _ _ ↦ restrictToSubmodule_coe (g := P ∘ S) (hP_mem _)
     obtain ⟨ψ, w, hψ_cont, hψ_mem, hψ_norm, hw_norm, hfin_V₀⟩ :=
       exists_sard_regular_perturbation_on_submodule (isCompact_closure_preimage_of_bounded V₀ hW₀b)
@@ -1231,12 +1241,12 @@ theorem exists_finite_fixedPoints_homotopy_of_isCompactAdmissibleOn
         ((add_le_add_left (norm_add_le _ _) _).trans_lt (by linarith))
     let B₀ : Set V₀ := closedBall (0 : V₀) (δ / 3)
     let Φ_img : K × Icc (0 : ℝ) 1 × B₀ → E := fun q ↦
-      q.1.1 + q.2.1.1 • (P q.1.1 - q.1.1 + (q.2.2.1 : E) + (w : E))
-    have hΦ_cont : Continuous Φ_img := (continuous_subtype_val.comp continuous_fst).add
-      ((continuous_subtype_val.comp (continuous_fst.comp continuous_snd)).smul
-        ((((hP_cont.comp_continuous (continuous_subtype_val.comp continuous_fst)
-          fun q ↦ hKO q.1.2).sub (continuous_subtype_val.comp continuous_fst)).add
-          (continuous_subtype_val.comp (continuous_subtype_val.comp
+      q.1.val + q.2.1.val • (P q.1.val - q.1.val + (q.2.2.val : E) + (w : E))
+    have hΦ_cont : Continuous Φ_img := (continuous_subtypeVal.comp continuous_fst).add
+      ((continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)).smul
+        ((((hP_cont.comp_continuous (continuous_subtypeVal.comp continuous_fst)
+          fun q ↦ hKO q.1.property).sub (continuous_subtypeVal.comp continuous_fst)).add
+          (continuous_subtypeVal.comp (continuous_subtypeVal.comp
             (continuous_snd.comp continuous_snd)))).add continuous_const))
     have : CompactSpace K := isCompact_iff_compactSpace.mp hS.2.2.1
     have : CompactSpace (Icc (0 : ℝ) 1) := isCompact_iff_compactSpace.mp isCompact_Icc
@@ -1283,7 +1293,7 @@ theorem exists_finite_fixedPoints_homotopy_of_isCompactAdmissibleOn
       have hx_eq : P (S x) + ψ x + (w : E) = x :=
         (by abel : P (S x) + ψ x + (w : E) = S x + (P (S x) - S x + ψ x + (w : E))).trans
           (by simpa [H, hχ1 (subset_closure hxW₀)] using hfix)
-      let y : V₀ := ⟨x, hx_eq ▸ V₀.add_mem (V₀.add_mem (hP_mem (S x)) (hψ_mem x)) w.2⟩
+      let y : V₀ := ⟨x, hx_eq ▸ V₀.add_mem (V₀.add_mem (hP_mem (S x)) (hψ_mem x)) w.property⟩
       exact ⟨y, ⟨subset_closure hxW₀, by
         rwa [show (g_V₀ y : E) = P (S x) from
           restrictToSubmodule_coe (g := P ∘ S) (hP_mem _)]⟩, rfl⟩

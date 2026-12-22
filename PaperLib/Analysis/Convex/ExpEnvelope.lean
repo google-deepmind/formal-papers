@@ -39,6 +39,12 @@ supplies concrete numerical gap and width bounds.
   bound $e^{\bar{x}}(x - \bar{x} + 1) \le e^x$ and equality characterization.
 * `Real.exp_zero_lt_expSecant_neg_one_one`, `Real.expLogSecantMaxGap_two_lt_half`,
   `Real.two_lt_lambertExpWidth_half`: concrete majorization and numerical gap/width bounds.
+
+## References
+
+* Thanh-Nha To, Trung Quang Pham, Dang Y Hoang, Hoang-Lai Pham, Tuan Anh Pham, *Max-Min Secrecy
+  Rate Optimization for Secure ISAC Networks: Global Optimization and Low-Complexity Algorithm*,
+  arXiv:2606.13582 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Real

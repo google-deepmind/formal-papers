@@ -64,6 +64,8 @@ All results are proved unconditionally under standard Lean axioms.
   doi:10.1109/18.720546.
 * T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience,
   Hoboken, NJ, 2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9, Zbl 1140.94001.
+* Brani Vidakovic, *Adjusted Kolmogorov Complexity of Binary Words with Empirical Entropy
+  Normalization*, arXiv:2512.21193 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

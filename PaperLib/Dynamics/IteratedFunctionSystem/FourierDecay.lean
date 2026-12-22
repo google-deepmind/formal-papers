@@ -36,6 +36,11 @@ absolute continuity theorem (`(μ ∗ ν) ≪ volume` when `lowerMeasureHausdorf
   `MeasureTheory.not_hasPolynomialFourierDecay_dirac`,
   `MeasureTheory.absolutelyContinuous_of_integrable_norm_charFun_sq`,
   `absolutelyContinuous_conv_of_lowerMeasureHausdorffDim_eq_one_of_hasPolynomialFourierDecay`.
+
+## References
+
+* Balázs Bárány, R. Dániel Prokaj, *On the dimension theory of Okamoto's function*,
+  arXiv:2501.10584 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -869,7 +874,7 @@ private lemma shell_gaussian_integral_le {μ : Measure ℝ} [IsProbabilityMeasur
         · have : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hk0
           nlinarith
       have hexp : Real.exp (-((x - y) ^ 2 / (2 * s))) ≤ q₀ ^ k := by
-        rw [← Real.exp_nat_mul]; refine Real.exp_le_exp.mpr ?_
+        rw [← Real.exp_natCast_mul]; refine Real.exp_le_exp.mpr ?_
         have hdiv := (by linarith : (k : ℝ) / 2 ≤ (k : ℝ) ^ 2 / 2).trans
           ((by field_simp [hs0.ne'] : (k : ℝ) ^ 2 / 2 = ((k : ℝ) ^ 2 * s) / (2 * s)).trans_le
             (div_le_div_of_nonneg_right hsq (by positivity)))

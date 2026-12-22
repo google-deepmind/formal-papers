@@ -52,6 +52,11 @@ Given two commuting projection-valued measures `P : ProjValMeasure X H` and
   compatibility with `compactProdPVM`.
 * `TauCeti.ProjValMeasure.exists_nontrivial_prodPVM_real`: non-degenerate witness on `ℝ × ℝ`
   acting on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -120,7 +125,7 @@ private lemma measurableEmbedding_stdToCompact (Ω : Type*) [MeasurableSpace Ω]
   have hcomp : MeasurableEmbedding ((Subtype.val : stdCompactInterval → ℝ) ∘ stdToCompact Ω) :=
     harctan.comp (MeasureTheory.measurableEmbedding_embeddingReal Ω)
   have hsub : MeasurableEmbedding (Subtype.val : stdCompactInterval → ℝ) :=
-    MeasurableEmbedding.subtype_coe isClosed_Icc.measurableSet
+    MeasurableEmbedding.subtypeVal isClosed_Icc.measurableSet
   refine ⟨Function.Injective.of_comp hcomp.injective,
     hsub.measurable_comp_iff.mp hcomp.measurable, fun s hs ↦ ?_⟩
   rw [← hsub.measurableSet_image, ← Set.image_comp]

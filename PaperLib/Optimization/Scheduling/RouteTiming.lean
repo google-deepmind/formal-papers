@@ -73,6 +73,12 @@ a constructive primal-dual greedy algorithm for prefix-bounded linear waiting-ti
 - **Witnesses**: `Scheduling.routeTiming_feasible_witness_fin3`,
   `Scheduling.greedyPrefixWait_nonmonotone_witness_fin3`,
   `Scheduling.routeTiming_infeasible_witness_fin3`.
+
+## References
+
+* Claudia Bongiovanni, Nikolas Geroliminis, Mor Kaspi, *A ride time-oriented scheduling
+  algorithm for dial-a-ride problems*, arXiv:2211.07347 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -88,9 +94,9 @@ private lemma monotone_fin_of_le_succ {m : ℕ} {f : Fin (m + 1) → ℝ}
     have hEq : a = b := Fin.ext (by omega)
     subst hEq; exact le_rfl
   | succ k ih =>
-    let j : Fin m := ⟨b.1 - 1, by omega⟩
+    let j : Fin m := ⟨b.val - 1, by omega⟩
     have hj_succ : j.succ = b := Fin.ext (by simp [j]; omega)
-    have ha_le : a ≤ j.castSucc := by change a.1 ≤ b.1 - 1; omega
+    have ha_le : a ≤ j.castSucc := by change a.val ≤ b.val - 1; omega
     exact le_trans (ih ha_le (by simp [j]; omega)) (hj_succ ▸ hf j)
 
 /-! ### Fixed-sequence consecutive timing and time-window tightening -/
@@ -248,18 +254,18 @@ variable {m : ℕ}
 
 /-- Cumulative step duration prior to node `i`: `∑ j : Fin m with j.1 < i.1, step j`. -/
 def cumStep (step : Fin m → ℝ) (i : Fin (m + 1)) : ℝ :=
-  ∑ j : Fin m with j.1 < i.1, step j
+  ∑ j : Fin m with j.val < i.val, step j
 
 lemma cumStep_def (step : Fin m → ℝ) (i : Fin (m + 1)) :
-    cumStep step i = ∑ j : Fin m with j.1 < i.1, step j := rfl
+    cumStep step i = ∑ j : Fin m with j.val < i.val, step j := rfl
 
 @[simp]
 lemma cumStep_zero (step : Fin m → ℝ) : cumStep step 0 = 0 := by simp [cumStep]
 
 lemma cumStep_succ (step : Fin m → ℝ) (i : Fin m) :
     cumStep step i.succ = cumStep step i.castSucc + step i := by
-  have hset : (Finset.univ.filter fun j : Fin m ↦ j.1 < i.succ.1) =
-      insert i (Finset.univ.filter fun j : Fin m ↦ j.1 < i.castSucc.1) := by
+  have hset : (Finset.univ.filter fun j : Fin m ↦ j.val < i.succ.val) =
+      insert i (Finset.univ.filter fun j : Fin m ↦ j.val < i.castSucc.val) := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Fin.val_succ, Fin.val_castSucc, Fin.ext_iff]
@@ -269,15 +275,15 @@ lemma cumStep_succ (step : Fin m → ℝ) (i : Fin m) :
 /-- Difference of cumulative step durations between two ordered nodes `a ≤ b`. -/
 theorem cumStep_sub_eq_sum (step : Fin m → ℝ) {a b : Fin (m + 1)} (hab : a ≤ b) :
     cumStep step b - cumStep step a =
-      ∑ j : Fin m with a.1 ≤ j.1 ∧ j.1 < b.1, step j := by
-  have hsub : (Finset.univ.filter fun j : Fin m ↦ j.1 < b.1) =
-      (Finset.univ.filter fun j : Fin m ↦ j.1 < a.1) ∪
-        (Finset.univ.filter fun j : Fin m ↦ a.1 ≤ j.1 ∧ j.1 < b.1) := by
+      ∑ j : Fin m with a.val ≤ j.val ∧ j.val < b.val, step j := by
+  have hsub : (Finset.univ.filter fun j : Fin m ↦ j.val < b.val) =
+      (Finset.univ.filter fun j : Fin m ↦ j.val < a.val) ∪
+        (Finset.univ.filter fun j : Fin m ↦ a.val ≤ j.val ∧ j.val < b.val) := by
     ext j
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-    have hab' : a.1 ≤ b.1 := hab; omega
-  have hdisj : Disjoint (Finset.univ.filter fun j : Fin m ↦ j.1 < a.1)
-      (Finset.univ.filter fun j : Fin m ↦ a.1 ≤ j.1 ∧ j.1 < b.1) :=
+    have hab' : a.val ≤ b.val := hab; omega
+  have hdisj : Disjoint (Finset.univ.filter fun j : Fin m ↦ j.val < a.val)
+      (Finset.univ.filter fun j : Fin m ↦ a.val ≤ j.val ∧ j.val < b.val) :=
     Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
   rw [cumStep, cumStep, hsub, Finset.sum_union hdisj, add_sub_cancel_left]
 
@@ -557,15 +563,16 @@ variable {m : ℕ}
 
 /-- Shifted dual potential `p (i + 1)` for `i < m` and `0` at the terminal index `Fin.last m`. -/
 def dualPotentialNext (p : Fin (m + 1) → ℝ) (i : Fin (m + 1)) : ℝ :=
-  if h : i.1 + 1 < m + 1 then p ⟨i.1 + 1, h⟩ else 0
+  if h : i.val + 1 < m + 1 then p ⟨i.val + 1, h⟩ else 0
 
 lemma dualPotentialNext_def (p : Fin (m + 1) → ℝ) (i : Fin (m + 1)) :
-    dualPotentialNext p i = if h : i.1 + 1 < m + 1 then p ⟨i.1 + 1, h⟩ else 0 := rfl
+    dualPotentialNext p i = if h : i.val + 1 < m + 1 then p ⟨i.val + 1, h⟩ else 0 := rfl
 
 @[simp]
 lemma dualPotentialNext_castSucc (p : Fin (m + 1) → ℝ) (i : Fin m) :
     dualPotentialNext p i.castSucc = p i.succ := by
-  have h : i.castSucc.1 + 1 < m + 1 := by simp only [Fin.val_castSucc]; exact Nat.succ_lt_succ i.2
+  have h : i.castSucc.val + 1 < m + 1 := by
+    simp only [Fin.val_castSucc]; exact Nat.succ_lt_succ i.isLt
   simp only [dualPotentialNext, h, ↓reduceDIte]
   rfl
 
@@ -781,9 +788,9 @@ private lemma unsatPrefixCount_succ_le (Θ w : Fin (m + 1) → ℝ) (k : Fin m) 
     by_cases heq : r = k.succ
     · exact Or.inl heq
     · refine Or.inr ⟨?_, hr.2⟩
-      have h1 : r.1 ≤ k.1 + 1 := hr.1
-      have h2 : r.1 ≠ k.1 + 1 := fun h ↦ heq (Fin.ext h)
-      change r.1 ≤ k.1; omega
+      have h1 : r.val ≤ k.val + 1 := hr.1
+      have h2 : r.val ≠ k.val + 1 := fun h ↦ heq (Fin.ext h)
+      change r.val ≤ k.val; omega
   exact le_trans (Finset.card_le_card hsub) (Finset.card_insert_le _ _)
 
 private lemma unsatPrefixCount_mono_update {Θ w : Fin (m + 1) → ℝ} {i j : Fin (m + 1)} {δ : ℝ}
@@ -892,7 +899,7 @@ theorem greedyPrefixWaitSteps_le (c Δ Θ : Fin (m + 1) → ℝ) :
     greedyPrefixWaitSteps c Δ Θ ≤ 2 * (m + 1) := by
   have hmain : ∀ i : Fin (m + 1),
       let res := greedyPrefixWaitState c Δ Θ i
-      res.2.2 + unsatPrefixCount Θ res.1 i ≤ 2 * (i.1 + 1) := by
+      res.2.2 + unsatPrefixCount Θ res.1 i ≤ 2 * (i.val + 1) := by
     intro i
     induction i using Fin.induction with
     | zero =>
@@ -945,9 +952,9 @@ private lemma dualInv_antitone_on_unsat {c Δ Θ : Fin (m + 1) → ℝ} {i : Fin
     have heq : a = b := Fin.ext (by omega)
     subst heq; exact le_rfl
   | succ k ih =>
-    let r : Fin m := ⟨b.1 - 1, by omega⟩
+    let r : Fin m := ⟨b.val - 1, by omega⟩
     have hr_succ : r.succ = b := Fin.ext (by simp [r]; omega)
-    have ha_le : a ≤ r.castSucc := by change a.1 ≤ b.1 - 1; omega
+    have ha_le : a ≤ r.castSucc := by change a.val ≤ b.val - 1; omega
     have hbi : b ≤ i := ((mem_greedyUnsatIndices_iff Θ w i b).mp hb).1
     have hr_mem : r.castSucc ∈ greedyUnsatIndices Θ w i :=
       mem_greedyUnsatIndices_of_le ha ha_le (le_trans (Fin.castSucc_le_succ r) (hr_succ ▸ hbi))
@@ -1073,9 +1080,9 @@ private lemma greedyStep_primal_dual {c Δ Θ : Fin (m + 1) → ℝ} {i : Fin (m
         have hteq : t = r.castSucc := by
           by_contra hne
           have hsucc_le : r.succ ≤ t := by
-            have h1' : r.1 ≤ t.1 := hrt
-            have h2' : t.1 ≠ r.1 := fun h ↦ hne (Fin.ext h)
-            change r.1 + 1 ≤ t.1; omega
+            have h1' : r.val ≤ t.val := hrt
+            have h2' : t.val ≠ r.val := fun h ↦ hne (Fin.ext h)
+            change r.val + 1 ≤ t.val; omega
           linarith [((mem_greedyUnsatIndices_iff Θ w i r.succ).mp h2).2 t hsucc_le hti]
         subst hteq
         exact le_antisymm (hpInv.upper r.castSucc hr_le_i) htsat
@@ -1165,15 +1172,15 @@ private lemma greedyPrefixWaitState_inv {c Δ Θ : Fin (m + 1) → ℝ}
         by_cases heq : r = k.succ
         · subst heq; rw [hcum_succ]
           exact le_trans (hΔ_mono (Fin.castSucc_le_succ k)) (hΔΘ k.succ)
-        · have h1 : r.1 ≤ k.1 + 1 := hr
-          have h2 : r.1 ≠ k.1 + 1 := fun h ↦ heq (Fin.ext h)
-          exact hpPrev.upper r (show r.1 ≤ k.1 by omega)
+        · have h1 : r.val ≤ k.val + 1 := hr
+          have h2 : r.val ≠ k.val + 1 := fun h ↦ heq (Fin.ext h)
+          exact hpPrev.upper r (show r.val ≤ k.val by omega)
       · intro r hr
         by_cases heq : r = k.castSucc
         · subst heq; exact le_of_eq hEqPrev.symm
-        · have h1 : r.1 < k.1 + 1 := hr
-          have h2 : r.1 ≠ k.1 := fun h ↦ heq (Fin.ext h)
-          exact hpPrev.lower_lt r (show r.1 < k.1 by omega)
+        · have h1 : r.val < k.val + 1 := hr
+          have h2 : r.val ≠ k.val := fun h ↦ heq (Fin.ext h)
+          exact hpPrev.lower_lt r (show r.val < k.val by omega)
       · rw [hcum_succ]; exact hΔ_mono (Fin.castSucc_le_succ k)
     obtain ⟨hpOut, hEqOut, hdOut⟩ :=
       greedyFillPrefix_inv (c := c) (hΔΘ k.succ) (m + 1) w p steps hpLift
@@ -1185,17 +1192,17 @@ private lemma greedyPrefixWaitState_inv {c Δ Θ : Fin (m + 1) → ℝ}
     · intro r hr hdrop
       by_cases heq : r = k
       · subst heq; exact hEqPrev
-      · have h1 : r.1 + 1 ≤ k.1 + 1 := hr
-        have h2 : r.1 ≠ k.1 := fun h ↦ heq (Fin.ext h)
-        exact hd.cs_drop r (show r.1 + 1 ≤ k.1 by omega) hdrop
+      · have h1 : r.val + 1 ≤ k.val + 1 := hr
+        have h2 : r.val ≠ k.val := fun h ↦ heq (Fin.ext h)
+        exact hd.cs_drop r (show r.val + 1 ≤ k.val by omega) hdrop
     · intro r hr hrise
       by_cases heq : r = k
       · rw [heq] at hrise
         have hzero : p k.succ = 0 := hd.supp k.succ hlt_k
         linarith [hd.nonneg k.castSucc]
-      · have h1 : r.1 + 1 ≤ k.1 + 1 := hr
-        have h2 : r.1 ≠ k.1 := fun h ↦ heq (Fin.ext h)
-        exact hd.cs_rise r (show r.1 + 1 ≤ k.1 by omega) hrise
+      · have h1 : r.val + 1 ≤ k.val + 1 := hr
+        have h2 : r.val ≠ k.val := fun h ↦ heq (Fin.ext h)
+        exact hd.cs_rise r (show r.val + 1 ≤ k.val by omega) hrise
 
 /-- Under monotone prefix lower bounds `Δ` with `0 ≤ Δ 0` and `Δ ≤ Θ`, the greedy waiting-time
 vector `greedyPrefixWait c Δ Θ` is prefix-wait feasible. -/

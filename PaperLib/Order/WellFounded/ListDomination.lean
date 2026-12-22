@@ -44,6 +44,8 @@ exists `f : Fin u.length → Fin v.length` with `r u[i] v[f i]` for all `i`).
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed.,
   Cambridge University Press, 2002 (DOI: `10.1017/cbo9780511809088`, ISBN: `0-521-78451-4`,
   MR1902334).
+* Daniel Gratzer, Michael Shulman, Jonathan Sterling, *The directed plump ordering*,
+  arXiv:2202.07329 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

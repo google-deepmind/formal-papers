@@ -112,28 +112,28 @@ theorem abs_centeredSupportFun_sub_le (K : ConvexBody E) (u v : E) :
 
 /-- Continuity of `K.centeredSupportFun` restricted to the unit sphere `Metric.sphere 0 1`. -/
 theorem continuous_centeredSupportFun_on_sphere (K : ConvexBody E) :
-    Continuous fun θ : sphere (0 : E) 1 ↦ K.centeredSupportFun θ.1 :=
+    Continuous fun θ : sphere (0 : E) 1 ↦ K.centeredSupportFun θ.val :=
   K.continuous_innerSupportFun_on_sphere.sub continuous_const
 
 /-- The restriction of `K.centeredSupportFun` to the unit sphere, bundled as an element of
 `C(Metric.sphere (0 : E) 1, ℝ)`. -/
 noncomputable def centeredSupportFunSphere (K : ConvexBody E) : C(sphere (0 : E) 1, ℝ) :=
-  ⟨fun θ ↦ K.centeredSupportFun θ.1, K.continuous_centeredSupportFun_on_sphere⟩
+  ⟨fun θ ↦ K.centeredSupportFun θ.val, K.continuous_centeredSupportFun_on_sphere⟩
 
 /-- Definitional unfolding of `ConvexBody.centeredSupportFunSphere`. -/
 theorem centeredSupportFunSphere_def (K : ConvexBody E) :
     K.centeredSupportFunSphere =
-      ⟨fun θ ↦ K.centeredSupportFun θ.1, K.continuous_centeredSupportFun_on_sphere⟩ := rfl
+      ⟨fun θ ↦ K.centeredSupportFun θ.val, K.continuous_centeredSupportFun_on_sphere⟩ := rfl
 
 @[simp, grind =]
 theorem centeredSupportFunSphere_apply (K : ConvexBody E) (θ : sphere (0 : E) 1) :
-    K.centeredSupportFunSphere θ = K.centeredSupportFun θ.1 := rfl
+    K.centeredSupportFunSphere θ = K.centeredSupportFun θ.val := rfl
 
 @[simp, grind =]
 theorem meanRadius_singleton (x₀ : E) : (singleton x₀).meanRadius = 0 := by
   rw [meanRadius_def]
-  have hfn : (fun θ : sphere (0 : E) 1 ↦ (singleton x₀).innerSupportFun θ.1) =
-      fun θ ↦ ⟪x₀, θ.1⟫_ℝ := funext fun θ ↦ innerSupportFun_singleton x₀ θ.1
+  have hfn : (fun θ : sphere (0 : E) 1 ↦ (singleton x₀).innerSupportFun θ.val) =
+      fun θ ↦ ⟪x₀, θ.val⟫_ℝ := funext fun θ ↦ innerSupportFun_singleton x₀ θ.val
   rw [hfn,
     integral_inner ((TauCeti.Probability.memLp_coe_uniformSphereMeasure 1).integrable le_rfl),
     TauCeti.Probability.integral_coe_uniformSphereMeasure, inner_zero_right]
@@ -165,15 +165,15 @@ theorem abs_meanRadius_sub_le_dist [Nontrivial E] (K L : ConvexBody E) :
       L.integrable_innerSupportFun_uniformSphereMeasure]
   have hnorm_le := norm_integral_le_integral_norm
     (μ := TauCeti.Probability.uniformSphereMeasure E)
-    (fun θ : sphere (0 : E) 1 ↦ K.innerSupportFun θ.1 - L.innerSupportFun θ.1)
+    (fun θ : sphere (0 : E) 1 ↦ K.innerSupportFun θ.val - L.innerSupportFun θ.val)
   have hpt : ∀ θ : sphere (0 : E) 1,
-      ‖K.innerSupportFun θ.1 - L.innerSupportFun θ.1‖ ≤ dist K L := fun θ ↦ by
+      ‖K.innerSupportFun θ.val - L.innerSupportFun θ.val‖ ≤ dist K L := fun θ ↦ by
     rw [dist_eq_norm_innerSupportFunSphere_sub]
-    simpa [ContinuousMap.sub_apply] using
+    simpa [sub_apply] using
       ContinuousMap.norm_coe_le_norm (K.innerSupportFunSphere - L.innerSupportFunSphere) θ
-  calc |∫ θ : sphere (0 : E) 1, (K.innerSupportFun θ.1 - L.innerSupportFun θ.1)
+  calc |∫ θ : sphere (0 : E) 1, (K.innerSupportFun θ.val - L.innerSupportFun θ.val)
           ∂TauCeti.Probability.uniformSphereMeasure E|
-      ≤ ∫ θ : sphere (0 : E) 1, ‖K.innerSupportFun θ.1 - L.innerSupportFun θ.1‖
+      ≤ ∫ θ : sphere (0 : E) 1, ‖K.innerSupportFun θ.val - L.innerSupportFun θ.val‖
           ∂TauCeti.Probability.uniformSphereMeasure E := by
         simpa only [Real.norm_eq_abs] using hnorm_le
     _ ≤ ∫ _ : sphere (0 : E) 1, dist K L ∂TauCeti.Probability.uniformSphereMeasure E :=
@@ -188,7 +188,7 @@ theorem continuous_meanRadius [Nontrivial E] : Continuous (meanRadius (E := E)) 
 
 /-- Nonnegativity of `K.meanRadius` for every convex body `K`. -/
 theorem meanRadius_nonneg (K : ConvexBody E) : 0 ≤ K.meanRadius := by
-  have hneg : ∫ θ : sphere (0 : E) 1, K.innerSupportFun (-θ.1)
+  have hneg : ∫ θ : sphere (0 : E) 1, K.innerSupportFun (-θ.val)
       ∂TauCeti.Probability.uniformSphereMeasure E = K.meanRadius := by
     let g : sphere (0 : E) 1 → sphere (0 : E) 1 :=
       Subtype.map (LinearIsometryEquiv.neg ℝ) fun x hx ↦ by simpa using hx
@@ -197,16 +197,16 @@ theorem meanRadius_nonneg (K : ConvexBody E) : 0 ≤ K.meanRadius := by
       K.continuous_innerSupportFun_on_sphere.aestronglyMeasurable
     rw [(LinearIsometryEquiv.neg ℝ).map_uniformSphereMeasure] at hmap
     rw [meanRadius_def, hmap]; exact integral_congr_ae (Eventually.of_forall fun _ ↦ rfl)
-  have hsum : 0 ≤ ∫ θ : sphere (0 : E) 1, (K.innerSupportFun θ.1 + K.innerSupportFun (-θ.1))
+  have hsum : 0 ≤ ∫ θ : sphere (0 : E) 1, (K.innerSupportFun θ.val + K.innerSupportFun (-θ.val))
       ∂TauCeti.Probability.uniformSphereMeasure E :=
     integral_nonneg fun θ ↦ show (0 : ℝ) ≤ _ by
       obtain ⟨x, hx⟩ := K.nonempty
-      have h1 := K.inner_le_innerSupportFun θ.1 hx
-      have h2 := K.inner_le_innerSupportFun (-θ.1) hx
+      have h1 := K.inner_le_innerSupportFun θ.val hx
+      have h2 := K.inner_le_innerSupportFun (-θ.val) hx
       rw [inner_neg_right] at h2; linarith
-  have hint_neg : Integrable (fun θ : sphere (0 : E) 1 ↦ K.innerSupportFun (-θ.1))
+  have hint_neg : Integrable (fun θ : sphere (0 : E) 1 ↦ K.innerSupportFun (-θ.val))
       (TauCeti.Probability.uniformSphereMeasure E) :=
-    (K.continuous_innerSupportFun.comp continuous_subtype_val.neg).integrable_of_hasCompactSupport
+    (K.continuous_innerSupportFun.comp continuous_subtypeVal.neg).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   rw [integral_add K.integrable_innerSupportFun_uniformSphereMeasure hint_neg,
     ← meanRadius_def, hneg] at hsum
@@ -225,10 +225,10 @@ theorem le_closedBall_meanRadius_add_norm_centeredSupportFunSphere
     let θ : sphere (0 : E) 1 :=
       ⟨‖x‖⁻¹ • x, mem_sphere_zero_iff_norm.mpr (by
         rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hpos.le), inv_mul_cancel₀ hpos.ne'])⟩
-    have hinner : ⟪x, θ.1⟫_ℝ = ‖x‖ := by
+    have hinner : ⟪x, θ.val⟫_ℝ = ‖x‖ := by
       simp only [θ, real_inner_smul_right, real_inner_self_eq_norm_sq]; field_simp [hpos.ne']
-    have hle_sup : ‖x‖ ≤ K.innerSupportFun θ.1 := hinner ▸ K.inner_le_innerSupportFun θ.1 hx
-    have hcent : K.innerSupportFun θ.1 - K.meanRadius ≤ ‖K.centeredSupportFunSphere‖ :=
+    have hle_sup : ‖x‖ ≤ K.innerSupportFun θ.val := hinner ▸ K.inner_le_innerSupportFun θ.val hx
+    have hcent : K.innerSupportFun θ.val - K.meanRadius ≤ ‖K.centeredSupportFunSphere‖ :=
       (le_abs_self _).trans (ContinuousMap.norm_coe_le_norm K.centeredSupportFunSphere θ)
     linarith
 
@@ -254,7 +254,7 @@ theorem integral_abs_le_sqrt_integral_sq [Nontrivial E] (f : C(sphere (0 : E) 1,
 against `uniformSphereMeasure E` satisfies `‖f‖ ≤ 2 * R`. -/
 theorem norm_le_two_mul_of_lipschitz_of_integral_eq_zero [Nontrivial E] {R : ℝ} (hR : 0 ≤ R)
     (f : C(sphere (0 : E) 1, ℝ))
-    (hlip : ∀ θ₁ θ₂ : sphere (0 : E) 1, |f θ₁ - f θ₂| ≤ R * ‖θ₁.1 - θ₂.1‖)
+    (hlip : ∀ θ₁ θ₂ : sphere (0 : E) 1, |f θ₁ - f θ₂| ≤ R * ‖θ₁.val - θ₂.val‖)
     (hmean : ∫ θ : sphere (0 : E) 1, f θ ∂TauCeti.Probability.uniformSphereMeasure E = 0) :
     ‖f‖ ≤ 2 * R := by
   set σ := TauCeti.Probability.uniformSphereMeasure E
@@ -267,7 +267,7 @@ theorem norm_le_two_mul_of_lipschitz_of_integral_eq_zero [Nontrivial E] {R : ℝ
       hmean, sub_zero]
   have hpt : ∀ φ : sphere (0 : E) 1, ‖f θ - f φ‖ ≤ 2 * R := fun φ ↦ by
     rw [Real.norm_eq_abs]
-    have hnorm : ‖θ.1 - φ.1‖ ≤ 2 := (norm_sub_le _ _).trans_eq
+    have hnorm : ‖θ.val - φ.val‖ ≤ 2 := (norm_sub_le _ _).trans_eq
       (by rw [norm_eq_of_mem_sphere θ, norm_eq_of_mem_sphere φ]; norm_num)
     exact (hlip θ φ).trans (by nlinarith)
   calc ‖f θ‖
@@ -323,7 +323,7 @@ private lemma uniformSphereMeasure_cap_ge {d : ℕ} (hd : 2 ≤ d)
     2 * (r / 4) ^ (d - 1) /
         (((d : ℝ) - 1) * ProbabilityTheory.beta (((d : ℝ) - 1) / 2) (((d : ℝ) - 1) / 2)) ≤
       (TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))).real
-        {θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 | ‖θ.1 - θ₀.1‖ ≤ r} := by
+        {θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 | ‖θ.val - θ₀.val‖ ≤ r} := by
   have : NeZero d := ⟨by omega⟩
   have : Nontrivial (EuclideanSpace ℝ (Fin d)) := nontrivial_euclideanSpace_fin d
   have hfin : 2 ≤ Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) := by simpa using hd
@@ -331,23 +331,23 @@ private lemma uniformSphereMeasure_cap_ge {d : ℕ} (hd : 2 ≤ d)
   have hd2r : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
   have ha : 0 < a := by dsimp [a]; linarith
   have hbeta_pos : 0 < ProbabilityTheory.beta a a := ProbabilityTheory.beta_pos ha ha
-  have hθ₀_norm : ‖θ₀.1‖ = 1 := norm_eq_of_mem_sphere θ₀
-  have hθ₀_ne : θ₀.1 ≠ 0 := by intro h; simp [h] at hθ₀_norm
+  have hθ₀_norm : ‖θ₀.val‖ = 1 := norm_eq_of_mem_sphere θ₀
+  have hθ₀_ne : θ₀.val ≠ 0 := by intro h; simp [h] at hθ₀_norm
   set s : ℝ := 1 - r ^ 2 / 2
   set u : ℝ := (s + 1) / 2
   have hu_eq : 1 - u = r ^ 2 / 4 := by dsimp [u, s]; ring
   set σ := TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))
-  set proj : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 → ℝ := fun θ ↦ ⟪θ₀.1, θ.1⟫_ℝ
-  have hcap_eq : {θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 | ‖θ.1 - θ₀.1‖ ≤ r} =
+  set proj : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 → ℝ := fun θ ↦ ⟪θ₀.val, θ.val⟫_ℝ
+  have hcap_eq : {θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 | ‖θ.val - θ₀.val‖ ≤ r} =
       {θ | s ≤ proj θ} := by
     ext θ; simp only [mem_ofPred_eq, proj]
-    have hnorm_sq : ‖θ.1 - θ₀.1‖ ^ 2 = 2 - 2 * ⟪θ₀.1, θ.1⟫_ℝ := by
+    have hnorm_sq : ‖θ.val - θ₀.val‖ ^ 2 = 2 - 2 * ⟪θ₀.val, θ.val⟫_ℝ := by
       rw [norm_sub_sq_real, norm_eq_of_mem_sphere θ, hθ₀_norm, real_inner_comm]; ring
     constructor <;> intro h
-    · have hsq : ‖θ.1 - θ₀.1‖ ^ 2 ≤ r ^ 2 := by nlinarith [norm_nonneg (θ.1 - θ₀.1)]
+    · have hsq : ‖θ.val - θ₀.val‖ ^ 2 ≤ r ^ 2 := by nlinarith [norm_nonneg (θ.val - θ₀.val)]
       rw [hnorm_sq] at hsq; dsimp [s]; linarith
-    · have hsq : ‖θ.1 - θ₀.1‖ ^ 2 ≤ r ^ 2 := by rw [hnorm_sq]; dsimp [s] at h; linarith
-      nlinarith [norm_nonneg (θ.1 - θ₀.1)]
+    · have hsq : ‖θ.val - θ₀.val‖ ^ 2 ≤ r ^ 2 := by rw [hnorm_sq]; dsimp [s] at h; linarith
+      nlinarith [norm_nonneg (θ.val - θ₀.val)]
   rw [hcap_eq]
   have hmeas_proj : Measurable proj := by fun_prop
   have htail_ge : (σ.map proj).real (Ioi s) ≤ σ.real {θ | s ≤ proj θ} := by
@@ -370,10 +370,8 @@ private lemma uniformSphereMeasure_cap_ge {d : ℕ} (hd : 2 ≤ d)
   have hm_pos : 0 < m := by positivity
   have hm_le_1u : m ≤ 1 - u := by dsimp [m]; linarith
   have hm_le_half : m ≤ 1 / 2 := by dsimp [m]; linarith [h1u_mem.2]
-  have hint_left := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha ha
-    (u := 0) (v := m) ⟨le_rfl, zero_le_one⟩ ⟨hm_pos.le, hm_le_1u.trans h1u_mem.2⟩
-  have hint_right := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha ha
-    (u := m) (v := 1 - u) ⟨hm_pos.le, hm_le_1u.trans h1u_mem.2⟩ h1u_mem
+  have hint_left := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha ha (u := 0) (v := m)
+  have hint_right := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha ha (u := m) (v := 1 - u)
   have hsplit : (∫ t in (0 : ℝ)..m, t ^ (a - 1) * (1 - t) ^ (a - 1)) ≤
       ∫ t in (0 : ℝ)..(1 - u), t ^ (a - 1) * (1 - t) ^ (a - 1) := by
     rw [← intervalIntegral.integral_add_adjacent_intervals hint_left hint_right]
@@ -423,7 +421,7 @@ private lemma uniformSphereMeasure_cap_ge {d : ℕ} (hd : 2 ≤ d)
 theorem pow_supNorm_le_sphericalCapBoxConst_mul_l1 {d : ℕ} [NeZero d] {R : ℝ} (hR : 0 < R)
     (f : C(sphere (0 : EuclideanSpace ℝ (Fin d)) 1, ℝ))
     (hlip : ∀ θ₁ θ₂ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-      |f θ₁ - f θ₂| ≤ R * ‖θ₁.1 - θ₂.1‖)
+      |f θ₁ - f θ₂| ≤ R * ‖θ₁.val - θ₂.val‖)
     (hbound : ‖f‖ ≤ 4 * R) :
     ‖f‖ ^ d ≤
       sphericalCapBoxConst d * R ^ (d - 1) *
@@ -464,13 +462,13 @@ theorem pow_supNorm_le_sphericalCapBoxConst_mul_l1 {d : ℕ} [NeZero d] {R : ℝ
     set r : ℝ := M / (2 * R)
     have hr_pos : 0 < r := div_pos hM_pos (by positivity)
     have hr_le2 : r ≤ 2 := by dsimp [r]; rw [div_le_iff₀ (by positivity)]; linarith
-    set C : Set (sphere (0 : EuclideanSpace ℝ (Fin d)) 1) := {θ | ‖θ.1 - θ₀.1‖ ≤ r}
+    set C : Set (sphere (0 : EuclideanSpace ℝ (Fin d)) 1) := {θ | ‖θ.val - θ₀.val‖ ≤ r}
     have hC_meas : MeasurableSet C :=
       (isClosed_le (by fun_prop) continuous_const).measurableSet
     have hC_lower : ∀ θ ∈ C, M / 2 ≤ |f θ| := fun θ hθ ↦ by
       have hdiff := hlip θ₀ θ
       have htri : |f θ₀| - |f θ| ≤ |f θ₀ - f θ| := abs_sub_abs_le_abs_sub _ _
-      have hdist : ‖θ₀.1 - θ.1‖ ≤ r := by rw [norm_sub_rev]; exact hθ
+      have hdist : ‖θ₀.val - θ.val‖ ≤ r := by rw [norm_sub_rev]; exact hθ
       have hRr : R * r = M / 2 := by dsimp [r]; field_simp [hR.ne']
       have hpt := (mul_le_mul_of_nonneg_left hdist hR.le).trans_eq hRr
       linarith
@@ -509,7 +507,7 @@ theorem pow_supNorm_le_sphericalCapBoxConst_mul_l1 {d : ℕ} [NeZero d] {R : ℝ
 theorem pow_supNorm_le_sphericalCapBoxConst_mul_l2 {d : ℕ} [NeZero d] {R : ℝ} (hR : 0 < R)
     (f : C(sphere (0 : EuclideanSpace ℝ (Fin d)) 1, ℝ))
     (hlip : ∀ θ₁ θ₂ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-      |f θ₁ - f θ₂| ≤ R * ‖θ₁.1 - θ₂.1‖)
+      |f θ₁ - f θ₂| ≤ R * ‖θ₁.val - θ₂.val‖)
     (hbound : ‖f‖ ≤ 4 * R) :
     ‖f‖ ^ d ≤
       sphericalCapBoxConst d * R ^ (d - 1) *
@@ -525,7 +523,7 @@ hypothesis required). -/
 theorem pow_supNorm_le_sphericalCapBoxConst_mul_l1_of_integral_eq_zero {d : ℕ} [NeZero d]
     {R : ℝ} (hR : 0 < R) (f : C(sphere (0 : EuclideanSpace ℝ (Fin d)) 1, ℝ))
     (hlip : ∀ θ₁ θ₂ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-      |f θ₁ - f θ₂| ≤ R * ‖θ₁.1 - θ₂.1‖)
+      |f θ₁ - f θ₂| ≤ R * ‖θ₁.val - θ₂.val‖)
     (hmean : ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, f θ
       ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d)) = 0) :
     ‖f‖ ^ d ≤
@@ -541,7 +539,7 @@ hypothesis required). -/
 theorem pow_supNorm_le_sphericalCapBoxConst_mul_l2_of_integral_eq_zero {d : ℕ} [NeZero d]
     {R : ℝ} (hR : 0 < R) (f : C(sphere (0 : EuclideanSpace ℝ (Fin d)) 1, ℝ))
     (hlip : ∀ θ₁ θ₂ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-      |f θ₁ - f θ₂| ≤ R * ‖θ₁.1 - θ₂.1‖)
+      |f θ₁ - f θ₂| ≤ R * ‖θ₁.val - θ₂.val‖)
     (hmean : ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, f θ
       ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d)) = 0) :
     ‖f‖ ^ d ≤
@@ -558,13 +556,13 @@ theorem pow_supNorm_centeredSupportFun_le_mul_l1_of_circumradius_le {d : ℕ} [N
     (K : ConvexBody (EuclideanSpace ℝ (Fin d))) {R : ℝ} (hR : K.circumradius ≤ R) :
     ‖K.centeredSupportFunSphere‖ ^ d ≤
       sphericalCapBoxConst d * R ^ (d - 1) *
-        ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, |K.centeredSupportFun θ.1|
+        ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, |K.centeredSupportFun θ.val|
           ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d)) := by
   have : Nontrivial (EuclideanSpace ℝ (Fin d)) := nontrivial_euclideanSpace_fin d
   have hlip : ∀ θ₁ θ₂ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
       |K.centeredSupportFunSphere θ₁ - K.centeredSupportFunSphere θ₂| ≤
-        R * ‖θ₁.1 - θ₂.1‖ :=
-    fun θ₁ θ₂ ↦ (K.abs_centeredSupportFun_sub_le θ₁.1 θ₂.1).trans
+        R * ‖θ₁.val - θ₂.val‖ :=
+    fun θ₁ θ₂ ↦ (K.abs_centeredSupportFun_sub_le θ₁.val θ₂.val).trans
       (mul_le_mul_of_nonneg_right hR (norm_nonneg _))
   have hmean := K.integral_centeredSupportFun_uniformSphereMeasure
   rcases (K.circumradius_nonneg.trans hR).eq_or_lt with rfl | hR_pos
@@ -583,7 +581,7 @@ theorem pow_supNorm_centeredSupportFun_le_mul_l1 {d : ℕ} [NeZero d]
     (K : ConvexBody (EuclideanSpace ℝ (Fin d))) :
     ‖K.centeredSupportFunSphere‖ ^ d ≤
       sphericalCapBoxConst d * K.circumradius ^ (d - 1) *
-        ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, |K.centeredSupportFun θ.1|
+        ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, |K.centeredSupportFun θ.val|
           ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d)) :=
   pow_supNorm_centeredSupportFun_le_mul_l1_of_circumradius_le K le_rfl
 
@@ -592,7 +590,7 @@ theorem pow_supNorm_centeredSupportFun_le_mul_l2 {d : ℕ} [NeZero d]
     (K : ConvexBody (EuclideanSpace ℝ (Fin d))) :
     ‖K.centeredSupportFunSphere‖ ^ d ≤
       sphericalCapBoxConst d * K.circumradius ^ (d - 1) *
-        Real.sqrt (∫ θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, K.centeredSupportFun θ.1 ^ 2
+        Real.sqrt (∫ θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1, K.centeredSupportFun θ.val ^ 2
           ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))) := by
   have : Nontrivial (EuclideanSpace ℝ (Fin d)) := nontrivial_euclideanSpace_fin d
   exact (pow_supNorm_centeredSupportFun_le_mul_l1 K).trans
@@ -607,7 +605,7 @@ theorem pow_supNorm_centeredSupportFun_iteratedMinkowskiSymmetral_le_mul_l1 {d :
     ‖(K.iteratedMinkowskiSymmetral u n).centeredSupportFunSphere‖ ^ d ≤
       sphericalCapBoxConst d * K.circumradius ^ (d - 1) *
         ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-          |(K.iteratedMinkowskiSymmetral u n).centeredSupportFun θ.1|
+          |(K.iteratedMinkowskiSymmetral u n).centeredSupportFun θ.val|
           ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d)) :=
   pow_supNorm_centeredSupportFun_le_mul_l1_of_circumradius_le
     (K.iteratedMinkowskiSymmetral u n) (K.circumradius_iteratedMinkowskiSymmetral_le u n)
@@ -620,7 +618,7 @@ theorem pow_supNorm_centeredSupportFun_iteratedMinkowskiSymmetral_le_mul_l2 {d :
     ‖(K.iteratedMinkowskiSymmetral u n).centeredSupportFunSphere‖ ^ d ≤
       sphericalCapBoxConst d * K.circumradius ^ (d - 1) *
         Real.sqrt (∫ θ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
-          (K.iteratedMinkowskiSymmetral u n).centeredSupportFun θ.1 ^ 2
+          (K.iteratedMinkowskiSymmetral u n).centeredSupportFun θ.val ^ 2
           ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))) := by
   have : Nontrivial (EuclideanSpace ℝ (Fin d)) := nontrivial_euclideanSpace_fin d
   exact (pow_supNorm_centeredSupportFun_iteratedMinkowskiSymmetral_le_mul_l1 K u n).trans
@@ -660,7 +658,7 @@ theorem exists_convexBody_counterexample_unnormalizedRightConeConst_finTwo :
       ∀ n : ℕ,
         unnormalizedRightConeConst 2 K.circumradius *
           Real.sqrt (∫ θ : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-            (K.iteratedMinkowskiSymmetral u n).centeredSupportFun θ.1 ^ 2
+            (K.iteratedMinkowskiSymmetral u n).centeredSupportFun θ.val ^ 2
               ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))) <
           ‖(K.iteratedMinkowskiSymmetral u n).centeredSupportFunSphere‖ ^ 2 := by
   let e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
@@ -719,7 +717,7 @@ theorem exists_convexBody_counterexample_unnormalizedRightConeConst_finTwo :
         _ ≤ ‖x - x₀‖ + ‖x₀‖ := norm_add_le _ _
     linarith
   have hK_cent : ∀ θ : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-      K.centeredSupportFun θ.1 = (4 / 5 : ℝ) * ⟪e₀, θ.1⟫_ℝ := fun θ ↦ by
+      K.centeredSupportFun θ.val = (4 / 5 : ℝ) * ⟪e₀, θ.val⟫_ℝ := fun θ ↦ by
     have hdecomp : K = singleton x₀ + closedBall (0 : EuclideanSpace ℝ (Fin 2)) _ hr5 :=
       closedBall_eq_singleton_add_closedBall_zero x₀ hr5
     rw [centeredSupportFun_apply, hdecomp, innerSupportFun_add, innerSupportFun_singleton,
@@ -734,11 +732,11 @@ theorem exists_convexBody_counterexample_unnormalizedRightConeConst_finTwo :
       real_inner_self_eq_norm_sq, he₀_norm] at hle
     norm_num at hle; exact hle
   have hl2_eq :
-      ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, K.centeredSupportFun θ.1 ^ 2
+      ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, K.centeredSupportFun θ.val ^ 2
         ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2)) = 8 / 25 := by
     have hfn :
-        (fun θ : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ K.centeredSupportFun θ.1 ^ 2) =
-          fun θ ↦ (16 / 25 : ℝ) * (⟪e₀, θ.1⟫_ℝ * ⟪e₀, θ.1⟫_ℝ) := by
+        (fun θ : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ K.centeredSupportFun θ.val ^ 2) =
+          fun θ ↦ (16 / 25 : ℝ) * (⟪e₀, θ.val⟫_ℝ * ⟪e₀, θ.val⟫_ℝ) := by
       ext θ; rw [hK_cent θ]; ring
     rw [hfn, integral_const_mul,
       TauCeti.Probability.integral_inner_mul_inner_uniformSphereMeasure,
@@ -777,7 +775,7 @@ theorem dist_closedBall_meanRadius_eq_norm_centeredSupportFunSphere [Nontrivial 
   rw [dist_eq_norm_innerSupportFunSphere_sub]
   congr 1
   ext θ
-  simp only [ContinuousMap.sub_apply, innerSupportFunSphere_apply, centeredSupportFunSphere_apply,
+  simp only [sub_apply, innerSupportFunSphere_apply, centeredSupportFunSphere_apply,
     centeredSupportFun_apply, innerSupportFun_closedBall K.meanRadius_nonneg,
     norm_eq_of_mem_sphere θ, mul_one]
 

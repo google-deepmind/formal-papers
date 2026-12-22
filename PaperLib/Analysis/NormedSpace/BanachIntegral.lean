@@ -8,6 +8,7 @@ public import TauCeti.Analysis.Normed.Module.WeakDual.Basic
 public import TauCeti.MeasureTheory.VectorMeasure.RegularSubmodule
 
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Complex Vector Integrals, Banach Embeddings, and Summable Convex Combinations
@@ -50,6 +51,11 @@ This module develops three reusable Banach-space and measure-theoretic tools:
   closed-hull preservation.
 - `WeakDual.norm_evalClosedBallIsometry_finTwo`,
   `MeasureTheory.complexMeasureIntegral_dirac_segment_finTwo`: concrete non-vacuity witnesses.
+
+## References
+
+* Amin Azadi, *Joint q-Numerical Ranges of Continuous Operator-Valued Functions*,
+  arXiv:2610.32504 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -344,8 +350,8 @@ noncomputable def evalClosedBallIsometry : E →ₗᵢ[𝕜] C(dualUnitBall 𝕜
       change ‖evalClosedBall (𝕜 := 𝕜) (E := E) 1 x‖ = ‖x‖
       have hupper : ‖evalClosedBall (𝕜 := 𝕜) (E := E) 1 x‖ ≤ ‖x‖ := by
         have h := (evalClosedBall (𝕜 := 𝕜) (E := E) 1).le_of_opNorm_le
-          (norm_evalClosedBall_le zero_le_one) x
-        simpa [one_mul] using h
+          (norm_evalClosedBall_le (𝕜 := 𝕜) (E := E) 1) x
+        simpa using h
       have hlower : ‖x‖ ≤ ‖evalClosedBall (𝕜 := 𝕜) (E := E) 1 x‖ := by
         obtain ⟨g, hg_norm, hgx⟩ := exists_dual_vector'' 𝕜 x
         let φ : ↥(toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual 𝕜 E) 1 :
@@ -446,14 +452,14 @@ theorem WeakDual.norm_evalClosedBallIsometry_finTwo (x : EuclideanSpace ℂ (Fin
 `s = 1 / 2`. -/
 theorem MeasureTheory.complexMeasureIntegral_dirac_segment_finTwo :
     let F : C(Set.Icc (0 : ℝ) 1, EuclideanSpace ℂ (Fin 2)) :=
-      ⟨fun t ↦ !₂[(t.1 : ℂ), (1 - t.1 : ℂ)], by
+      ⟨fun t ↦ !₂[(t.val : ℂ), (1 - t.val : ℂ)], by
         have hc : Continuous fun t : Set.Icc (0 : ℝ) 1 ↦
-            ((EuclideanSpace.equiv (Fin 2) ℂ).symm ![(t.1 : ℂ), (1 - t.1 : ℂ)]) := by
+            ((EuclideanSpace.equiv (Fin 2) ℂ).symm ![(t.val : ℂ), (1 - t.val : ℂ)]) := by
           refine (EuclideanSpace.equiv (Fin 2) ℂ).symm.continuous.comp ?_
           refine continuous_pi fun i ↦ ?_
           fin_cases i
-          · exact Complex.continuous_ofReal.comp continuous_subtype_val
-          · exact continuous_const.sub (Complex.continuous_ofReal.comp continuous_subtype_val)
+          · exact Complex.continuous_ofReal.comp continuous_subtypeVal
+          · exact continuous_const.sub (Complex.continuous_ofReal.comp continuous_subtypeVal)
         exact hc⟩
     let s : Set.Icc (0 : ℝ) 1 := ⟨1 / 2, by norm_num, by norm_num⟩
     MeasureTheory.complexMeasureIntegral (VectorMeasure.dirac s (1 : ℂ)) F =

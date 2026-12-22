@@ -31,6 +31,12 @@ bounded-interval diffusions under standard Lean axioms:
    `exists_boundedInterval_itoProcess_of_bddAbove_bddBelow_Iic`.
 5. **Witnesses**: `exists_nontrivial_localAdditiveSDESolution_isItoProcess`,
    `not_solvesPathwiseAdditiveSDE_localAdditiveSDESolution_sq`.
+
+## References
+
+* Sebastian Builes, Jhoana P Romero-Leiton, Leon A. Valencia, *A comparative study of three
+  mathematical approaches applied to the reversal of AMR*, arXiv:2411.05235 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +87,8 @@ theorem exists_continuousPath_ae_eq_and_map_eq_canonicalWienerMeasure
       fun t _ ↦ (hW'.hasLaw_eval t).aemeasurable
   have heq : (fun ω ↦ (⟨fun t ↦ Φ ω t, (Φ ω).continuous⟩ : C(ℝ≥0, ℝ))) = Φ := by ext ω t; rfl
   exact ⟨Φ, hΦ_ae, hae,
-    by simpa only [heq] using map_continuousPath_eq_canonicalWienerMeasure hW' fun ω ↦ (Φ ω).2⟩
+    by simpa only [heq] using map_continuousPath_eq_canonicalWienerMeasure hW' fun ω ↦
+        (Φ ω).continuous_toFun⟩
 
 end WienerPathUniqueness
 
@@ -136,23 +143,23 @@ theorem LocallyLipschitz.lipschitzOnWith_of_isCompact {b : ℝ → ℝ} (hb : Lo
   have hb_cont : Continuous b := hb.continuous
   choose Kx Ux hUx hKL using hb
   choose rx hrx hball using fun x ↦ Metric.mem_nhds_iff.mp (hUx x)
-  obtain ⟨t, ht⟩ := hs.elim_finite_subcover (fun x : s ↦ Metric.ball x.1 (rx x.1))
+  obtain ⟨t, ht⟩ := hs.elim_finite_subcover (fun x : s ↦ Metric.ball x.val (rx x.val))
     (fun _ ↦ Metric.isOpen_ball) fun x hx ↦
       mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (hrx x)⟩
   obtain ⟨δ, hδ_pos, hδ⟩ := lebesgue_number_lemma_of_metric hs (ι := t)
-    (c := fun c ↦ Metric.ball c.1.1 (rx c.1.1)) (fun _ ↦ Metric.isOpen_ball) fun x hx ↦ by
+    (c := fun c ↦ Metric.ball c.val.val (rx c.val.val)) (fun _ ↦ Metric.isOpen_ball) fun x hx ↦ by
       obtain ⟨c, hct, hxc⟩ := mem_iUnion₂.mp (ht hx); exact mem_iUnion.mpr ⟨⟨c, hct⟩, hxc⟩
   obtain ⟨M, hM⟩ := hs.exists_bound_of_continuousOn hb_cont.continuousOn
-  let K₁ : ℝ≥0 := t.sup fun c ↦ Kx c.1
+  let K₁ : ℝ≥0 := t.sup fun c ↦ Kx c.val
   let K₂ : ℝ≥0 := (2 * max M 0 / δ).toNNReal
   refine ⟨max K₁ K₂, fun x hx y hy ↦ ?_⟩
   have hdist_le : dist (b x) (b y) ≤ (max K₁ K₂ : ℝ) * dist x y := by
     by_cases hxy : dist x y < δ
     · obtain ⟨c, hc⟩ := hδ x hx
-      have hloc : dist (b x) (b y) ≤ (Kx c.1.1 : ℝ) * dist x y :=
-        (hKL c.1.1).dist_le_mul x (hball c.1.1 (hc (Metric.mem_ball_self hδ_pos))) y
-          (hball c.1.1 (hc (by simpa [Metric.mem_ball, dist_comm] using hxy)))
-      have hKc : Kx c.1.1 ≤ K₁ := Finset.le_sup (f := fun z : s ↦ Kx z.1) c.2
+      have hloc : dist (b x) (b y) ≤ (Kx c.val.val : ℝ) * dist x y :=
+        (hKL c.val.val).dist_le_mul x (hball c.val.val (hc (Metric.mem_ball_self hδ_pos))) y
+          (hball c.val.val (hc (by simpa [Metric.mem_ball, dist_comm] using hxy)))
+      have hKc : Kx c.val.val ≤ K₁ := Finset.le_sup (f := fun z : s ↦ Kx z.val) c.property
       exact hloc.trans (mul_le_mul_of_nonneg_right
         (NNReal.coe_le_coe.mpr (hKc.trans (le_max_left _ _))) dist_nonneg)
     · have hbx : |b x| ≤ max M 0 := (Real.norm_eq_abs _ ▸ hM x hx).trans (le_max_left _ _)
@@ -405,9 +412,9 @@ theorem isStronglyPredictable_localAdditiveSDESolution
     rw [hrect]
     exact (measurableSet_predictable_Ioi_prod (𝓕 := ℱ) (i := sq) MeasurableSet.univ).compl.union
       (measurableSet_predictable_Ioi_prod (𝓕 := ℱ) (i := sq) hE)
-  let B : ℕ → Set (ℝ≥0 × Ω) := fun n ↦ A n \ ⋃ k : Fin n, A k.1
+  let B : ℕ → Set (ℝ≥0 × Ω) := fun n ↦ A n \ ⋃ k : Fin n, A k.val
   have hB_meas : ∀ n, MeasurableSet (B n) := fun n ↦
-    (hA_meas n).diff (MeasurableSet.iUnion fun k ↦ hA_meas k.1)
+    (hA_meas n).diff (MeasurableSet.iUnion fun k ↦ hA_meas k.val)
   refine Measurable.stronglyMeasurable fun U hU ↦ ?_
   have hpre :
       Function.uncurry (fun t ω ↦ localAdditiveSDESolution b y₀ (fun s ↦ W s ω) t) ⁻¹' U =
@@ -423,7 +430,7 @@ theorem isStronglyPredictable_localAdditiveSDESolution
       rw [hloc]
       have hmemB : (t, ω) ∈ B (Nat.find hex) :=
         ⟨Nat.find_spec hex, by
-          simp only [mem_iUnion, not_exists]; exact fun k ↦ Nat.find_min hex k.2⟩
+          simp only [mem_iUnion, not_exists]; exact fun k ↦ Nat.find_min hex k.isLt⟩
       have huniqB : ∀ m : ℕ, (t, ω) ∈ B m → m = Nat.find hex := fun m hm ↦ by
         refine le_antisymm ?_ (Nat.find_min' hex hm.1)
         by_contra! hlt; exact hm.2 (mem_iUnion.mpr ⟨⟨Nat.find hex, hlt⟩, Nat.find_spec hex⟩)
@@ -639,7 +646,7 @@ private lemma surjective_lampertiTransform_Ioo {l r x₀ : ℝ} (hx₀ : x₀ �
     (hσ_cont : ContinuousOn σ (Ioo l r)) (hσ_pos : ∀ x ∈ Ioo l r, 0 < σ x)
     (hbot : Tendsto (lampertiTransform σ x₀) (𝓝[>] l) atBot)
     (htop : Tendsto (lampertiTransform σ x₀) (𝓝[<] r) atTop) :
-    Function.Surjective (fun x : Ioo l r ↦ lampertiTransform σ x₀ x.1) := fun y ↦ by
+    Function.Surjective (fun x : Ioo l r ↦ lampertiTransform σ x₀ x.val) := fun y ↦ by
   have hlr : l < r := hx₀.1.trans hx₀.2
   have : (𝓝[>] l).NeBot := nhdsWithin_Ioi_neBot le_rfl
   have : (𝓝[<] r).NeBot := nhdsWithin_Iio_neBot le_rfl
@@ -657,8 +664,8 @@ noncomputable def boundedIntervalLampertiOrderIso {l r x₀ : ℝ} (hx₀ : x₀
     (hσ_cont : ContinuousOn σ (Ioo l r)) (hσ_pos : ∀ x ∈ Ioo l r, 0 < σ x)
     (hbot : Tendsto (lampertiTransform σ x₀) (𝓝[>] l) atBot)
     (htop : Tendsto (lampertiTransform σ x₀) (𝓝[<] r) atTop) : Ioo l r ≃o ℝ :=
-  StrictMono.orderIsoOfSurjective (fun x : Ioo l r ↦ lampertiTransform σ x₀ x.1)
-    (fun u v huv ↦ strictMonoOn_lampertiTransform_Ioo hx₀ hσ_cont hσ_pos u.2 v.2 huv)
+  StrictMono.orderIsoOfSurjective (fun x : Ioo l r ↦ lampertiTransform σ x₀ x.val)
+    (fun u v huv ↦ strictMonoOn_lampertiTransform_Ioo hx₀ hσ_cont hσ_pos u.property v.property huv)
     (surjective_lampertiTransform_Ioo hx₀ hσ_cont hσ_pos hbot htop)
 
 /-- Pointwise evaluation of `ProbabilityTheory.boundedIntervalLampertiOrderIso`. -/
@@ -668,7 +675,7 @@ lemma boundedIntervalLampertiOrderIso_apply {l r x₀ : ℝ} (hx₀ : x₀ ∈ I
     (hbot : Tendsto (lampertiTransform σ x₀) (𝓝[>] l) atBot)
     (htop : Tendsto (lampertiTransform σ x₀) (𝓝[<] r) atTop) (x : Ioo l r) :
     boundedIntervalLampertiOrderIso hx₀ hσ_cont hσ_pos hbot htop x =
-      lampertiTransform σ x₀ x.1 := by rfl
+      lampertiTransform σ x₀ x.val := by rfl
 
 /-- Functional inverse $\Psi : \mathbb{R} \to \mathbb{R}$ of `ProbabilityTheory.lampertiTransform`
 restricted to $(l, r)$, mapping into $(l, r)$ whenever $x_0 \in (l, r)$ and agreeing with the
@@ -718,11 +725,11 @@ theorem boundedIntervalLampertiInv_eq_orderIso_symm {l r x₀ : ℝ} (hx₀ : x�
     (hbot : Tendsto (lampertiTransform σ x₀) (𝓝[>] l) atBot)
     (htop : Tendsto (lampertiTransform σ x₀) (𝓝[<] r) atTop) (y : ℝ) :
     boundedIntervalLampertiInv l r σ x₀ y =
-      ((boundedIntervalLampertiOrderIso hx₀ hσ_cont hσ_pos hbot htop).symm y).1 := by
+      ((boundedIntervalLampertiOrderIso hx₀ hσ_cont hσ_pos hbot htop).symm y).val := by
   let Λ_iso := boundedIntervalLampertiOrderIso hx₀ hσ_cont hσ_pos hbot htop
-  have happly : lampertiTransform σ x₀ (Λ_iso.symm y).1 = y := Λ_iso.apply_symm_apply y
+  have happly : lampertiTransform σ x₀ (Λ_iso.symm y).val = y := Λ_iso.apply_symm_apply y
   conv_lhs => rw [← happly]
-  exact boundedIntervalLampertiInv_lampertiTransform hx₀ hσ_cont hσ_pos (Λ_iso.symm y).2
+  exact boundedIntervalLampertiInv_lampertiTransform hx₀ hσ_cont hσ_pos (Λ_iso.symm y).property
 
 /-- Right-inverse identity `lampertiTransform σ x₀ (boundedIntervalLampertiInv l r σ x₀ y) = y`. -/
 theorem lampertiTransform_boundedIntervalLampertiInv {l r x₀ : ℝ} (hx₀ : x₀ ∈ Ioo l r) {σ : ℝ → ℝ}
@@ -740,7 +747,7 @@ theorem continuous_boundedIntervalLampertiInv {l r x₀ : ℝ} (hx₀ : x₀ ∈
     (htop : Tendsto (lampertiTransform σ x₀) (𝓝[<] r) atTop) :
     Continuous (boundedIntervalLampertiInv l r σ x₀) := by
   rw [funext (boundedIntervalLampertiInv_eq_orderIso_symm hx₀ hσ_cont hσ_pos hbot htop)]
-  exact continuous_subtype_val.comp
+  exact continuous_subtypeVal.comp
     (boundedIntervalLampertiOrderIso hx₀ hσ_cont hσ_pos hbot htop).symm.continuous
 
 private lemma hasDerivAt_boundedIntervalLampertiInv {l r x₀ : ℝ} (hx₀ : x₀ ∈ Ioo l r) {σ : ℝ → ℝ}

@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Order.Hom.Basic
 
 import Mathlib.Analysis.Analytic.Order
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Complex.CauchyIntegral
@@ -32,6 +33,11 @@ boundary inverse branches $\varphi_{u, A, k}$ on the unit circle $S^1$.
 - `Complex.bijOn_blaschkeBoundaryBranch`, `Complex.blaschkeBoundaryBranch_add_two_pi`,
   `Complex.blaschkeBoundaryBranch_one_replicate_zero`: fiber bijection, cyclic shift under
   $t \mapsto t + 2\pi$, and monomial specialization.
+
+## References
+
+* Tamas Dozsa, Ferenc Schipp, *A generalization of the root function*, arXiv:2108.02042 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,7 +77,7 @@ theorem finite_riesz_blaschke_explicit (u : Circle) {A : Multiset ℂ}
     have heq : (fun z : ℂ ↦ (A.map fun a ↦ 1 - starRingEnd ℂ a * z).prod) =
         fun z ↦ (blaschkeDenom A).eval z := funext fun z ↦ (eval_blaschkeDenom A z).symm
     rw [heq]
-    exact (blaschkeDenom A).differentiable.differentiableOn
+    exact Polynomial.differentiableOn (blaschkeDenom A)
   refine ⟨((differentiableOn_const _).mul hf₁_diff).mul hQ_diff, ?_, ?_⟩
   · intro z hz
     dsimp [S]
@@ -295,7 +301,7 @@ theorem exp_blaschkePhaseFactor_mul_I {a : ℂ} (ha : ‖a‖ < 1) (t : ℝ) :
       starRingEnd ℂ w / w := by
     have hpow : Complex.exp (-(2 : ℂ) * (Complex.arg w : ℂ) * Complex.I) =
         (Complex.exp ((Complex.arg w : ℂ) * Complex.I) ^ 2)⁻¹ := by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_neg]
+      rw [← exp_natCast_mul, ← Complex.exp_neg]
       congr 1
       ring
     rw [hpow, harg, div_pow, inv_div, ← Complex.ofReal_pow, ← mul_conj_ofReal_sq_branch w]
@@ -759,7 +765,7 @@ theorem blaschkeProduct_blaschkeBoundaryBranch (u : Circle) {A : Multiset ℂ}
       (t : ℂ) * Complex.I + (k : ℕ) * (2 * (Real.pi : ℂ) * Complex.I) := by
     push_cast
     field_simp [hcard_ne]
-  rw [hexp, Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
+  rw [hexp, Complex.exp_add, exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
 
 /-- Ordering of boundary inverse angles within a single $2\pi$-fundamental period:
 $0 \le \tau_{u, A, k}(t) - \tau_{u, A, 0}(t) < 2\pi$. -/
@@ -914,7 +920,7 @@ theorem bijOn_blaschkeBoundaryBranch (u : Circle) {A : Multiset ℂ}
       push_cast
       congr 1
       ring
-    rw [hexp_per, Complex.exp_add, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
+    rw [hexp_per, Complex.exp_add, exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
 
 /-- Cyclic shift of boundary inverse branches under $t \mapsto t + 2\pi$. -/
 theorem blaschkeBoundaryBranch_add_two_pi (u : Circle) {A : Multiset ℂ}

@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -7,19 +8,20 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 /-!
 # Real Sinc Function: Derivatives, Monotonicity, and Cone Bounds
 
-This module develops special values, differentiability away from the origin, monotonicity on the
-symmetric intervals $[-\pi, 0]$ and $[0, \pi]$, radial comparisons on $[-\pi, \pi]$, positive cone
-lower bounds at $\pi - 2\delta$, and sign-change / sharpness witnesses beyond $\pi$ for the real
-unnormalized sinc function `Real.sinc`.
+This module develops special values, monotonicity on the symmetric intervals $[-\pi, 0]$ and
+$[0, \pi]$, radial comparisons on $[-\pi, \pi]$, positive cone lower bounds at $\pi - 2\delta$,
+and sign-change / sharpness witnesses beyond $\pi$ for the real unnormalized sinc function
+`Real.sinc`, building on `Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc` and
+`TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc`.
 
 ## Main declarations
 
-* `Real.sinc_pi`, `Real.sinc_neg_pi`, `Real.sinc_pi_div_two`, `Real.sinc_nonneg_of_abs_le_pi`,
-  `Real.abs_sinc_eq_sinc_of_abs_le_pi`: boundary evaluations and nonnegativity on $[-\pi, \pi]$.
-* `Real.hasDerivAt_sinc_of_ne_zero`, `Real.deriv_sinc_neg_of_mem_Ioo`,
-  `Real.strictAntiOn_sinc_Icc`, `Real.antitoneOn_sinc_Icc`, `Real.strictMonoOn_sinc_neg_Icc`,
-  `Real.monotoneOn_sinc_neg_Icc`: derivative formula away from zero, negative derivative on
-  $(0, \pi)$, and strict monotonicity on $[-\pi, 0]$ and $[0, \pi]$.
+* `Real.sinc_pi`, `Real.sinc_neg_pi`, `Real.sinc_pi_div_two`,
+  `Real.abs_sinc_eq_sinc_of_abs_le_pi`: boundary evaluations and absolute-value identity on
+  $[-\pi, \pi]$.
+* `Real.deriv_sinc_neg_of_mem_Ioo`, `Real.strictAntiOn_sinc_Icc`, `Real.antitoneOn_sinc_Icc`,
+  `Real.strictMonoOn_sinc_neg_Icc`, `Real.monotoneOn_sinc_neg_Icc`: negative derivative on
+  $(0, \pi)$ and strict monotonicity on $[-\pi, 0]$ and $[0, \pi]$.
 * `Real.sinc_lt_sinc_of_abs_lt`, `Real.sinc_le_sinc_of_abs_le`,
   `Real.sinc_pi_sub_two_mul_le_sinc`, `Real.sinc_pi_sub_two_mul_pos`,
   `Real.sinc_pi_sub_two_mul_lt_one`, `Real.sinc_pi_sub_two_mul_le_sinc_sub_mul`,
@@ -31,7 +33,6 @@ unnormalized sinc function `Real.sinc`.
 @[expose] public section
 
 open Set
-open scoped Topology
 
 namespace Real
 
@@ -54,27 +55,9 @@ theorem sinc_neg_pi : sinc (-π) = 0 := by
 theorem sinc_pi_div_two : sinc (π / 2) = 2 / π := by
   rw [sinc_of_ne_zero pi_div_two_pos.ne', sin_pi_div_two, one_div_div]
 
-/-- On the closed interval `[-π, π]`, `Real.sinc` is nonnegative. -/
-theorem sinc_nonneg_of_abs_le_pi {x : ℝ} (hx : |x| ≤ π) : 0 ≤ sinc x := by
-  rcases hx.eq_or_lt with h | h
-  · rcases (abs_eq pi_pos.le).mp h with rfl | rfl <;> simp
-  · exact (sinc_pos h).le
-
 /-- On `[-π, π]`, `|sinc x| = sinc x`. -/
 theorem abs_sinc_eq_sinc_of_abs_le_pi {x : ℝ} (hx : |x| ≤ π) : |sinc x| = sinc x :=
-  abs_of_nonneg (sinc_nonneg_of_abs_le_pi hx)
-
-/-- Away from `0`, `Real.sinc` is differentiable with derivative
-`(x * cos x - sin x) / x ^ 2`. -/
-theorem hasDerivAt_sinc_of_ne_zero {x : ℝ} (hx : x ≠ 0) :
-    HasDerivAt sinc ((x * cos x - sin x) / x ^ 2) x := by
-  have heq : sinc =ᶠ[𝓝 x] fun t ↦ sin t / t := by
-    filter_upwards [eventually_ne_nhds hx] with t ht
-    exact sinc_of_ne_zero ht
-  have hd : HasDerivAt (fun t ↦ sin t / t) ((x * cos x - sin x) / x ^ 2) x := by
-    convert (hasDerivAt_sin x).div (hasDerivAt_id' x) hx using 1
-    ring
-  exact hd.congr_of_eventuallyEq heq
+  abs_of_nonneg (sinc_nonneg hx)
 
 private lemma mul_cos_sub_sin_neg_of_mem_Ioo {x : ℝ} (hx : x ∈ Set.Ioo 0 π) :
     x * cos x - sin x < 0 := by
@@ -95,7 +78,10 @@ private lemma mul_cos_sub_sin_neg_of_mem_Ioo {x : ℝ} (hx : x ∈ Set.Ioo 0 π)
 
 /-- On `(0, π)`, the derivative of `Real.sinc` is strictly negative. -/
 theorem deriv_sinc_neg_of_mem_Ioo {x : ℝ} (hx : x ∈ Set.Ioo 0 π) : deriv sinc x < 0 := by
-  rw [(hasDerivAt_sinc_of_ne_zero hx.1.ne').deriv]
+  rw [(hasDerivAt_sinc_of_ne_zero hx.1.ne').deriv,
+    show cos x / x - sin x / x ^ 2 = (x * cos x - sin x) / x ^ 2 by
+      have hx0 : x ≠ 0 := hx.1.ne'
+      field_simp]
   exact div_neg_of_neg_of_pos (mul_cos_sub_sin_neg_of_mem_Ioo hx) (sq_pos_of_pos hx.1)
 
 /-- `Real.sinc` is strictly decreasing on `[0, π]`. -/
@@ -175,9 +161,8 @@ theorem sin_pi_sub_two_mul_div_eq_sinc {δ : ℝ} (hδpi : δ < π / 2) :
   (sinc_of_ne_zero (by linarith only [hδpi] : π - 2 * δ ≠ 0)).symm
 
 /-- Non-tautology witness: `sinc 1 < 1`. -/
-theorem sinc_one_lt_one : sinc 1 < 1 := by
-  simpa using sinc_lt_sinc_of_abs_lt (x := 0) (y := 1) (by norm_num)
-    (by rw [abs_one]; linarith [two_le_pi])
+theorem sinc_one_lt_one : sinc 1 < 1 :=
+  sinc_lt_one one_ne_zero
 
 /-- Sign-change witness beyond `π`: `sinc (3 * π / 2) < 0`. -/
 theorem sinc_three_pi_div_two_neg : sinc (3 * π / 2) < 0 := by

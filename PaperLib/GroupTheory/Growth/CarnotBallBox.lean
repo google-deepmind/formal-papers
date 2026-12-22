@@ -232,7 +232,7 @@ private lemma exists_commPowerWord {H : Type*} [Group H] [DecidableEq H] (S : Fi
     (k : ℕ) (f : Fin (k + 1) → H) (hf : ∀ i, f i ∈ Group.symmUnitFinset S) {n m : ℕ}
     (hn : 1 ≤ n) (hm : m < n ^ (k + 1)) :
     ∃ w : ↥(Group.lowerCentralSeriesOne H (k + 1)),
-      w.1 ∈ Group.wordBall S ((k + 1) * commLen k * n) ∧
+      w.val ∈ Group.wordBall S ((k + 1) * commLen k * n) ∧
       (QuotientGroup.mk w : Group.LowerCentralFactor H (k + 1)) = (simpleCommFactor k f) ^ m := by
   let e : Fin (k + 1) → Fin (k + 1) → ℕ := fun j i ↦
     if i.val < j.val then n else if i.val = j.val then (m / n ^ j.val) % n else 1
@@ -240,10 +240,10 @@ private lemma exists_commPowerWord {H : Type*} [Group H] [DecidableEq H] (S : Fi
     ⟨simpleComm k (fun i ↦ f i ^ e j i), simpleComm_mem k _⟩
   let w : ↥(Group.lowerCentralSeriesOne H (k + 1)) := ((List.finRange (k + 1)).map u).prod
   refine ⟨w, ?_, ?_⟩
-  · have h1 := list_prod_mem_wordBall S (fun j ↦ (u j).1) (fun _ ↦ commLen k * n)
+  · have h1 := list_prod_mem_wordBall S (fun j ↦ (u j).val) (fun _ ↦ commLen k * n)
       (List.finRange (k + 1)) fun j _ ↦ simpleComm_pow_mem_wordBall S k f hf (e j) fun i ↦ by
         dsimp only [e]; split_ifs <;> [exact le_rfl; exact (Nat.mod_lt _ hn).le; exact hn]
-    have hcoe : w.1 = ((List.finRange (k + 1)).map fun j ↦ (u j).1).prod := by
+    have hcoe : w.val = ((List.finRange (k + 1)).map fun j ↦ (u j).val).prod := by
       change (Group.lowerCentralSeriesOne H (k + 1)).subtype w = _
       dsimp only [w]; rw [map_list_prod, List.map_map]; rfl
     rw [hcoe]; simpa [List.map_const', mul_assoc] using h1
@@ -259,31 +259,31 @@ private lemma exists_commPowerWord {H : Type*} [Group H] [DecidableEq H] (S : Fi
 private lemma closure_range_simpleCommFactor {H : Type*} [Group H] {T : Set H}
     (hT : Subgroup.closure T = ⊤) :
     ∀ k : ℕ, Subgroup.closure
-      (Set.range fun f : Fin (k + 1) → T ↦ simpleCommFactor k (fun i ↦ (f i).1)) = ⊤
+      (Set.range fun f : Fin (k + 1) → T ↦ simpleCommFactor k (fun i ↦ (f i).val)) = ⊤
   | 0 => by
     let φ : H →* Group.LowerCentralFactor H 1 := (QuotientGroup.mk' _).comp
       { toFun := fun g ↦ ⟨g, Group.mem_lowerCentralSeriesOne_one g⟩
         map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
-    have himg : φ '' T = Set.range fun f : Fin 1 → T ↦ simpleCommFactor 0 (fun i ↦ (f i).1) :=
+    have himg : φ '' T = Set.range fun f : Fin 1 → T ↦ simpleCommFactor 0 (fun i ↦ (f i).val) :=
       Set.ext fun _ ↦
-        ⟨fun ⟨t, ht, h⟩ ↦ ⟨fun _ ↦ ⟨t, ht⟩, h⟩, fun ⟨f, h⟩ ↦ ⟨(f 0).1, (f 0).2, h⟩⟩
+        ⟨fun ⟨t, ht, h⟩ ↦ ⟨fun _ ↦ ⟨t, ht⟩, h⟩, fun ⟨f, h⟩ ↦ ⟨(f 0).val, (f 0).property, h⟩⟩
     rw [← himg, ← MonoidHom.map_closure, hT, Subgroup.map_top_of_surjective φ
       fun q ↦ QuotientGroup.induction_on q fun ⟨g, _⟩ ↦ ⟨g, rfl⟩]
   | k + 1 => by
     let K := Subgroup.closure
-      (Set.range fun f : Fin (k + 2) → T ↦ simpleCommFactor (k + 1) (fun i ↦ (f i).1))
+      (Set.range fun f : Fin (k + 2) → T ↦ simpleCommFactor (k + 1) (fun i ↦ (f i).val))
     refine top_unique ?_
     rw [← Group.closure_range_lowerCentralPairing (Nat.succ_pos k), Subgroup.closure_le]
     rintro _ ⟨u, v, rfl⟩; let B := Group.lowerCentralPairing H (Nat.succ_pos k)
     have hv_fixed :
-        ∀ t : T, B (QuotientGroup.mk ⟨t.1, Group.mem_lowerCentralSeriesOne_one t.1⟩) v ∈ K :=
+        ∀ t : T, B (QuotientGroup.mk ⟨t.val, Group.mem_lowerCentralSeriesOne_one t.val⟩) v ∈ K :=
       fun t ↦ (show (⊤ : Subgroup (Group.LowerCentralFactor H (k + 1))) ≤
-          K.comap (B (QuotientGroup.mk ⟨t.1, Group.mem_lowerCentralSeriesOne_one t.1⟩)) by
+          K.comap (B (QuotientGroup.mk ⟨t.val, Group.mem_lowerCentralSeriesOne_one t.val⟩)) by
         rw [← closure_range_simpleCommFactor hT k, Subgroup.closure_le]
         rintro _ ⟨g, rfl⟩; refine Subgroup.subset_closure ⟨Fin.cons (α := fun _ ↦ T) t g, ?_⟩
         dsimp only; rw [simpleCommFactor_succ]
-        rw [show Fin.tail (fun i : Fin (k + 2) ↦ (Fin.cons (α := fun _ ↦ T) t g i).1) =
-          fun j : Fin (k + 1) ↦ (g j).1 from funext fun j ↦ by simp [Fin.tail]]; rfl) trivial
+        rw [show Fin.tail (fun i : Fin (k + 2) ↦ (Fin.cons (α := fun _ ↦ T) t g i).val) =
+          fun j : Fin (k + 1) ↦ (g j).val from funext fun j ↦ by simp [Fin.tail]]; rfl) trivial
     exact (show (⊤ : Subgroup (Group.LowerCentralFactor H 1)) ≤ K.comap ((MonoidHom.eval v).comp B)
       by rw [← closure_range_simpleCommFactor hT 0, Subgroup.closure_le]
          rintro _ ⟨f, rfl⟩; exact hv_fixed (f 0)) trivial
@@ -300,14 +300,14 @@ private lemma exists_list_simpleCommFactor_eq {H : Type*} [Group H] [DecidableEq
     intro x hx
     exact Subgroup.subset_closure (Group.subset_symmUnitFinset S hx)
   have hmem : q ∈ Subgroup.closure
-      (Set.range fun f : Fin (k + 1) → T ↦ simpleCommFactor k (fun i ↦ (f i).1)) := by
+      (Set.range fun f : Fin (k + 1) → T ↦ simpleCommFactor k (fun i ↦ (f i).val)) := by
     rw [closure_range_simpleCommFactor hT_cl k]; exact Subgroup.mem_top q
   refine Subgroup.closure_induction
     (p := fun x _ ↦ ∃ L : List (Fin (k + 1) → H), (∀ f ∈ L, ∀ i, f i ∈ Group.symmUnitFinset S) ∧
       (L.map (simpleCommFactor k)).prod = x) ?_ ?_ ?_ ?_ hmem
   · rintro _ ⟨f, rfl⟩
-    exact ⟨[fun i ↦ (f i).1], fun g hg i ↦ by
-      simp only [List.mem_singleton] at hg; subst hg; exact (f i).2, by simp⟩
+    exact ⟨[fun i ↦ (f i).val], fun g hg i ↦ by
+      simp only [List.mem_singleton] at hg; subst hg; exact (f i).property, by simp⟩
   · exact ⟨[], by simp, by simp⟩
   · rintro x y _ _ ⟨L₁, hL₁, rfl⟩ ⟨L₂, hL₂, rfl⟩
     exact ⟨L₁ ++ L₂, fun f hf ↦ (List.mem_append.mp hf).elim (hL₁ f) (hL₂ f),
@@ -447,7 +447,7 @@ theorem HallGroup.exists_wordBall_of_malcevBox [Group.IsNilpotent G] [DecidableE
       have hex_prod : ∀ (M_list : List (Fin (k + 1) → G)),
           (∀ f ∈ M_list, ∀ t, f t ∈ Group.symmUnitFinset S) →
           ∃ v : ↥(Group.lowerCentralSeriesOne G (k + 1)),
-            v.1 ∈ Group.wordBall S (M_list.length * (w * commLen k * N)) ∧
+            v.val ∈ Group.wordBall S (M_list.length * (w * commLen k * N)) ∧
             (QuotientGroup.mk v : Group.LowerCentralFactor G (k + 1)) =
               ((M_list.map (simpleCommFactor k)).prod) ^ quo.natAbs := by
         intro M_list
@@ -503,17 +503,17 @@ theorem HallGroup.exists_wordBall_of_malcevBox [Group.IsNilpotent G] [DecidableE
         change (M.sys.gen i) ^ (-(q : ℤ) * quo) = ((M.sys.gen i) ^ q) ^ (-quo)
         rw [← zpow_natCast, ← zpow_mul]; ring_nf
       have hv_z : ∃ z ∈ Group.lowerCentralSeriesOne G (w + 1),
-          v.1 = (M.sys.gen i) ^ (-(q : ℤ) * quo) * z := by
+          v.val = (M.sys.gen i) ^ (-(q : ℤ) * quo) * z := by
         have hmk_eq : (QuotientGroup.mk ⟨(M.sys.gen i) ^ (-(q : ℤ) * quo), hpow_mem⟩ :
             Group.LowerCentralFactor G (k + 1)) = QuotientGroup.mk v :=
           hpow_zpow.trans hv_eq_gen.symm
         rw [QuotientGroup.eq] at hmk_eq
-        have hmem_w1 : (((M.sys.gen i) ^ (-(q : ℤ) * quo))⁻¹ * v.1) ∈
+        have hmem_w1 : (((M.sys.gen i) ^ (-(q : ℤ) * quo))⁻¹ * v.val) ∈
             Group.lowerCentralSeriesOne G (w + 1) := by
           rw [← hwk]; exact hmk_eq
         exact ⟨_, hmem_w1, by group⟩
       obtain ⟨z, hz_mem, hv_eq⟩ := hv_z
-      let d : G := (M.sys.gen i) ^ (-rem) * v.1
+      let d : G := (M.sys.gen i) ^ (-rem) * v.val
       have hd_eq : d = (M.sys.gen i) ^ (-val) * z := by
         dsimp only [d]; rw [hv_eq, ← mul_assoc, ← zpow_add]; congr 2; linarith
       have hd_wb : d ∈ Group.wordBall S (K_step * B) := by

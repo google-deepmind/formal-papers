@@ -6,7 +6,13 @@ public import PaperLib.Analysis.Normed.BanachLattice.OrderContinuityExamples
 public import Mathlib.Analysis.Complex.Norm
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
-public import TauCeti.Analysis.Normed.Lp.PiLp
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+public import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+public import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+public import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+public import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Complex Banach Lattices, Lattice Modulus, and Canonical Instances
@@ -38,6 +44,11 @@ $|z| = \sup_{\theta \in \mathbb{R}} (\cos \theta \cdot \mathrm{Re}\, z +
 - `Complex.instComplexBanachLattice`, `ZeroAtInftyContinuousMap.instComplexBanachLattice`,
   `ContinuousMap.instComplexBanachLattice`, `Pi.instComplexBanachLattice`,
   `PiLp.instComplexBanachLattice`
+
+## References
+
+* Tobi David Olabiyi, *Multiplication Operator Semigroups on Banach lattice valued continuous
+  function spaces*, arXiv:2510.03607 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

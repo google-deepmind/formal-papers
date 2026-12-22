@@ -33,6 +33,11 @@ product spaces, together with origin-centered transfer lemmas and strong-convexi
   `Optimization.exists_strictly_rDissipative_not_zero_dissipative`,
   `Optimization.exists_generalizedRDissipative_and_tauGrowthGrad`: illustrative examples on
   $\mathbb{R}$.
+
+## References
+
+* Xiaoyu Wang, Mikael Johansson, *On Uniform Boundedness Properties of SGD and its Momentum
+  Variants*, arXiv:2201.10245 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

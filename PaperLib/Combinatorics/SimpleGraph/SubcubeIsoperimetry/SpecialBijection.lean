@@ -40,6 +40,8 @@ every dimension $q$.
 * K. Engel, *An Erdös-Ko-Rado theorem for the subcubes of a cube*, Combinatorica 4(2–3),
   133–140 (1984), DOI: 10.1007/bf02579213.
 * S. Jukna, *Extremal Combinatorics*, Springer (2011), DOI: 10.1007/978-3-642-17364-6.
+* Hans Ulrich Simon, *A Note on the Subcubes of the $n$-Cube*, arXiv:2405.19066 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,30 +70,30 @@ theorem disjoint_Ico_add_iff {i₀ j₀ s : ℕ} (hij : i₀ < j₀) :
 strictly popcount-increasing whenever `i₀ + s ≤ j₀`. -/
 def IsSpecialBijection {i₀ j₀ s : ℕ}
     (P : Finset.Ico i₀ (i₀ + s) ≃ Finset.Ico j₀ (j₀ + s)) : Prop :=
-  (∀ x, x.1.popcount ≤ (P x).1.popcount) ∧
-    (i₀ + s ≤ j₀ → ∀ x, x.1.popcount < (P x).1.popcount)
+  (∀ x, x.val.popcount ≤ (P x).val.popcount) ∧
+    (i₀ + s ≤ j₀ → ∀ x, x.val.popcount < (P x).val.popcount)
 
 theorem isSpecialBijection_def {i₀ j₀ s : ℕ}
     (P : Finset.Ico i₀ (i₀ + s) ≃ Finset.Ico j₀ (j₀ + s)) :
     IsSpecialBijection P =
-      ((∀ x, x.1.popcount ≤ (P x).1.popcount) ∧
-        (i₀ + s ≤ j₀ → ∀ x, x.1.popcount < (P x).1.popcount)) := by rfl
+      ((∀ x, x.val.popcount ≤ (P x).val.popcount) ∧
+        (i₀ + s ≤ j₀ → ∀ x, x.val.popcount < (P x).val.popcount)) := by rfl
 
 @[grind =]
 theorem isSpecialBijection_iff {i₀ j₀ s : ℕ}
     {P : Finset.Ico i₀ (i₀ + s) ≃ Finset.Ico j₀ (j₀ + s)} :
     IsSpecialBijection P ↔
-      (∀ x, x.1.popcount ≤ (P x).1.popcount) ∧
-        (i₀ + s ≤ j₀ → ∀ x, x.1.popcount < (P x).1.popcount) := by exact Iff.rfl
+      (∀ x, x.val.popcount ≤ (P x).val.popcount) ∧
+        (i₀ + s ≤ j₀ → ∀ x, x.val.popcount < (P x).val.popcount) := by exact Iff.rfl
 
 /-- Equivalent formulation of `IsSpecialBijection` for `i₀ < j₀` in terms of `Disjoint` on the
 underlying intervals. -/
 theorem isSpecialBijection_iff_disjoint {i₀ j₀ s : ℕ} (hij : i₀ < j₀)
     {P : Finset.Ico i₀ (i₀ + s) ≃ Finset.Ico j₀ (j₀ + s)} :
     IsSpecialBijection P ↔
-      (∀ x, x.1.popcount ≤ (P x).1.popcount) ∧
+      (∀ x, x.val.popcount ≤ (P x).val.popcount) ∧
         (Disjoint (Finset.Ico i₀ (i₀ + s)) (Finset.Ico j₀ (j₀ + s)) →
-          ∀ x, x.1.popcount < (P x).1.popcount) := by
+          ∀ x, x.val.popcount < (P x).val.popcount) := by
   rw [isSpecialBijection_iff, disjoint_Ico_add_iff hij]
 
 /-- Positive non-vacuity witness on a nontrivial 2-element interval `Finset.Ico 0 2`: shifting by
@@ -101,10 +103,10 @@ theorem exists_isSpecialBijection_zero_two_two :
       ∃ P : Finset.Ico 0 (0 + 2) ≃ Finset.Ico 2 (2 + 2), IsSpecialBijection P := by
   refine ⟨⟨⟨0, by simp⟩, ⟨1, by simp⟩, by decide⟩, ?_⟩
   let P : Finset.Ico 0 (0 + 2) ≃ Finset.Ico 2 (2 + 2) :=
-    { toFun := fun x ↦ ⟨2 + x.1, Finset.mem_Ico.mpr ⟨by omega, by
-        have hx := (Finset.mem_Ico.mp x.2).2; omega⟩⟩
-      invFun := fun y ↦ ⟨y.1 - 2, Finset.mem_Ico.mpr ⟨by omega, by
-        have hy := Finset.mem_Ico.mp y.2; omega⟩⟩
+    { toFun := fun x ↦ ⟨2 + x.val, Finset.mem_Ico.mpr ⟨by omega, by
+        have hx := (Finset.mem_Ico.mp x.property).2; omega⟩⟩
+      invFun := fun y ↦ ⟨y.val - 2, Finset.mem_Ico.mpr ⟨by omega, by
+        have hy := Finset.mem_Ico.mp y.property; omega⟩⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
         dsimp only
@@ -112,16 +114,16 @@ theorem exists_isSpecialBijection_zero_two_two :
       right_inv := fun y ↦ by
         apply Subtype.ext
         dsimp only
-        have hy := (Finset.mem_Ico.mp y.2).1
+        have hy := (Finset.mem_Ico.mp y.property).1
         omega }
   refine ⟨P, ?_⟩
   rw [isSpecialBijection_iff]
-  have hlt : ∀ x : Finset.Ico 0 (0 + 2), x.1.popcount < (P x).1.popcount := by
+  have hlt : ∀ x : Finset.Ico 0 (0 + 2), x.val.popcount < (P x).val.popcount := by
     intro x
-    have hx : x.1 < 2 ^ 1 := by
-      have := (Finset.mem_Ico.mp x.2).2
+    have hx : x.val < 2 ^ 1 := by
+      have := (Finset.mem_Ico.mp x.property).2
       omega
-    change x.1.popcount < (2 ^ 1 + x.1).popcount
+    change x.val.popcount < (2 ^ 1 + x.val).popcount
     rw [popcount_two_pow_add hx]
     omega
   exact ⟨fun x ↦ (hlt x).le, fun _ ↦ hlt⟩
@@ -133,19 +135,19 @@ theorem exists_not_isSpecialBijection_zero_two_two :
       ∃ P : Finset.Ico 0 (0 + 2) ≃ Finset.Ico 2 (2 + 2), ¬ IsSpecialBijection P := by
   refine ⟨⟨⟨0, by simp⟩, ⟨1, by simp⟩, by decide⟩, ?_⟩
   let P : Finset.Ico 0 (0 + 2) ≃ Finset.Ico 2 (2 + 2) :=
-    { toFun := fun x ↦ ⟨3 - x.1, Finset.mem_Ico.mpr ⟨by
-        have hx := (Finset.mem_Ico.mp x.2).2; omega, by omega⟩⟩
-      invFun := fun y ↦ ⟨3 - y.1, Finset.mem_Ico.mpr ⟨by omega, by
-        have hy := Finset.mem_Ico.mp y.2; omega⟩⟩
+    { toFun := fun x ↦ ⟨3 - x.val, Finset.mem_Ico.mpr ⟨by
+        have hx := (Finset.mem_Ico.mp x.property).2; omega, by omega⟩⟩
+      invFun := fun y ↦ ⟨3 - y.val, Finset.mem_Ico.mpr ⟨by omega, by
+        have hy := Finset.mem_Ico.mp y.property; omega⟩⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
         dsimp only
-        have hx := (Finset.mem_Ico.mp x.2).2
+        have hx := (Finset.mem_Ico.mp x.property).2
         omega
       right_inv := fun y ↦ by
         apply Subtype.ext
         dsimp only
-        have hy := Finset.mem_Ico.mp y.2
+        have hy := Finset.mem_Ico.mp y.property
         omega }
   refine ⟨P, ?_⟩
   rw [isSpecialBijection_iff]
@@ -163,10 +165,10 @@ theorem not_exists_isSpecialBijection_one_two_one :
   rintro ⟨P, hP⟩
   let x₁ : Finset.Ico 1 (1 + 1) := ⟨1, by simp⟩
   have hstrict := (isSpecialBijection_iff.mp hP).2 (by omega) x₁
-  have hval : (P x₁).1 = 2 := by
-    have hmem := Finset.mem_Ico.mp (P x₁).2
+  have hval : (P x₁).val = 2 := by
+    have hmem := Finset.mem_Ico.mp (P x₁).property
     omega
-  change (1 : ℕ).popcount < (P x₁).1.popcount at hstrict
+  change (1 : ℕ).popcount < (P x₁).val.popcount at hstrict
   rw [hval, Nat.popcount_one, show (2 : ℕ).popcount = 1 from Nat.popcount_two_pow 1] at hstrict
   omega
 
@@ -176,13 +178,13 @@ section GrahamsLemma
 
 private lemma graham_shift_case {m j₀ s : ℕ} (hs : s ≤ 2 ^ m) (hj : j₀ = 2 ^ m) :
     ∃ P : Finset.Ico 0 s ≃ Finset.Ico j₀ (j₀ + s),
-      ∀ x, x.1.popcount < (P x).1.popcount := by
+      ∀ x, x.val.popcount < (P x).val.popcount := by
   subst hj
   let P : Finset.Ico 0 s ≃ Finset.Ico (2 ^ m) (2 ^ m + s) :=
-    { toFun := fun x ↦ ⟨2 ^ m + x.1, Finset.mem_Ico.mpr ⟨by omega, by
-        have hx := (Finset.mem_Ico.mp x.2).2; omega⟩⟩
-      invFun := fun y ↦ ⟨y.1 - 2 ^ m, Finset.mem_Ico.mpr ⟨by omega, by
-        have hy := Finset.mem_Ico.mp y.2; omega⟩⟩
+    { toFun := fun x ↦ ⟨2 ^ m + x.val, Finset.mem_Ico.mpr ⟨by omega, by
+        have hx := (Finset.mem_Ico.mp x.property).2; omega⟩⟩
+      invFun := fun y ↦ ⟨y.val - 2 ^ m, Finset.mem_Ico.mpr ⟨by omega, by
+        have hy := Finset.mem_Ico.mp y.property; omega⟩⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
         dsimp only
@@ -190,30 +192,30 @@ private lemma graham_shift_case {m j₀ s : ℕ} (hs : s ≤ 2 ^ m) (hj : j₀ =
       right_inv := fun y ↦ by
         apply Subtype.ext
         dsimp only
-        have hy := (Finset.mem_Ico.mp y.2).1
+        have hy := (Finset.mem_Ico.mp y.property).1
         omega }
   refine ⟨P, fun x ↦ ?_⟩
-  have hx : x.1 < 2 ^ m := lt_of_lt_of_le (Finset.mem_Ico.mp x.2).2 hs
-  change x.1.popcount < (2 ^ m + x.1).popcount
+  have hx : x.val < 2 ^ m := lt_of_lt_of_le (Finset.mem_Ico.mp x.property).2 hs
+  change x.val.popcount < (2 ^ m + x.val).popcount
   rw [popcount_two_pow_add hx]
   omega
 
 private lemma graham_upper_case {m j₀ s : ℕ} (hj : 2 ^ m < j₀) (hM : j₀ + s ≤ 2 * 2 ^ m)
     (P' : Finset.Ico 0 s ≃ Finset.Ico (j₀ - 2 ^ m) (j₀ - 2 ^ m + s))
-    (hP' : ∀ x, x.1.popcount ≤ (P' x).1.popcount) :
+    (hP' : ∀ x, x.val.popcount ≤ (P' x).val.popcount) :
     ∃ P : Finset.Ico 0 s ≃ Finset.Ico j₀ (j₀ + s),
-      ∀ x, x.1.popcount < (P x).1.popcount := by
+      ∀ x, x.val.popcount < (P x).val.popcount := by
   let P : Finset.Ico 0 s ≃ Finset.Ico j₀ (j₀ + s) :=
-    { toFun := fun x ↦ ⟨2 ^ m + (P' x).1, Finset.mem_Ico.mpr ⟨by
-        have hp := (Finset.mem_Ico.mp (P' x).2).1; omega, by
-        have hp := (Finset.mem_Ico.mp (P' x).2).2; omega⟩⟩
-      invFun := fun y ↦ P'.symm ⟨y.1 - 2 ^ m, Finset.mem_Ico.mpr ⟨by
-        have hy := (Finset.mem_Ico.mp y.2).1; omega, by
-        have hy := (Finset.mem_Ico.mp y.2).2; omega⟩⟩
+    { toFun := fun x ↦ ⟨2 ^ m + (P' x).val, Finset.mem_Ico.mpr ⟨by
+        have hp := (Finset.mem_Ico.mp (P' x).property).1; omega, by
+        have hp := (Finset.mem_Ico.mp (P' x).property).2; omega⟩⟩
+      invFun := fun y ↦ P'.symm ⟨y.val - 2 ^ m, Finset.mem_Ico.mpr ⟨by
+        have hy := (Finset.mem_Ico.mp y.property).1; omega, by
+        have hy := (Finset.mem_Ico.mp y.property).2; omega⟩⟩
       left_inv := fun x ↦ by
-        have hsub : (⟨2 ^ m + (P' x).1 - 2 ^ m, Finset.mem_Ico.mpr ⟨by
-            have hp := (Finset.mem_Ico.mp (P' x).2).1; omega, by
-            have hp := (Finset.mem_Ico.mp (P' x).2).2; omega⟩⟩ :
+        have hsub : (⟨2 ^ m + (P' x).val - 2 ^ m, Finset.mem_Ico.mpr ⟨by
+            have hp := (Finset.mem_Ico.mp (P' x).property).1; omega, by
+            have hp := (Finset.mem_Ico.mp (P' x).property).2; omega⟩⟩ :
             Finset.Ico (j₀ - 2 ^ m) (j₀ - 2 ^ m + s)) = P' x := by
           apply Subtype.ext
           dsimp only
@@ -222,26 +224,26 @@ private lemma graham_upper_case {m j₀ s : ℕ} (hj : 2 ^ m < j₀) (hM : j₀ 
       right_inv := fun y ↦ by
         apply Subtype.ext
         dsimp only
-        have hy := (Finset.mem_Ico.mp y.2).1
-        have heq : (P' (P'.symm ⟨y.1 - 2 ^ m, Finset.mem_Ico.mpr ⟨by omega, by
-            have hy2 := (Finset.mem_Ico.mp y.2).2; omega⟩⟩)).1 = y.1 - 2 ^ m :=
+        have hy := (Finset.mem_Ico.mp y.property).1
+        have heq : (P' (P'.symm ⟨y.val - 2 ^ m, Finset.mem_Ico.mpr ⟨by omega, by
+            have hy2 := (Finset.mem_Ico.mp y.property).2; omega⟩⟩)).val = y.val - 2 ^ m :=
           congrArg Subtype.val (P'.apply_symm_apply _)
         omega }
   refine ⟨P, fun x ↦ ?_⟩
-  have hp_lt : (P' x).1 < 2 ^ m := by
-    have hp := (Finset.mem_Ico.mp (P' x).2).2
+  have hp_lt : (P' x).val < 2 ^ m := by
+    have hp := (Finset.mem_Ico.mp (P' x).property).2
     omega
   have hle := hP' x
-  change x.1.popcount < (2 ^ m + (P' x).1).popcount
+  change x.val.popcount < (2 ^ m + (P' x).val).popcount
   rw [popcount_two_pow_add hp_lt]
   omega
 
 private lemma graham_straddle_case {m j₀ s : ℕ} (hs_le : s ≤ j₀) (hj_lt : j₀ < 2 ^ m)
     (hM_gt : 2 ^ m < j₀ + s) (hM_le : j₀ + s ≤ 2 * 2 ^ m)
     (Q : Finset.Ico 0 (2 ^ m - j₀) ≃ Finset.Ico (2 ^ m - s) (2 ^ m - s + (2 ^ m - j₀)))
-    (hQ : ∀ u, u.1.popcount < (Q u).1.popcount) :
+    (hQ : ∀ u, u.val.popcount < (Q u).val.popcount) :
     ∃ P : Finset.Ico 0 s ≃ Finset.Ico j₀ (j₀ + s),
-      ∀ x, x.1.popcount < (P x).1.popcount := by
+      ∀ x, x.val.popcount < (P x).val.popcount := by
   let b : ℕ := j₀ + s - 2 ^ m
   have hw_mem : ∀ x : ℕ, b ≤ x → x < s →
       2 ^ m - 1 - x ∈ Finset.Ico (2 ^ m - s) (2 ^ m - s + (2 ^ m - j₀)) := fun x hbx hxs ↦
@@ -250,52 +252,52 @@ private lemma graham_straddle_case {m j₀ s : ℕ} (hs_le : s ≤ j₀) (hj_lt 
       2 ^ m - 1 - y ∈ Finset.Ico 0 (2 ^ m - j₀) := fun y hyj hym ↦
     Finset.mem_Ico.mpr ⟨by omega, by omega⟩
   let fVal : Finset.Ico 0 s → ℕ := fun x ↦
-    if hxb : x.1 < b then
-      2 ^ m + x.1
+    if hxb : x.val < b then
+      2 ^ m + x.val
     else
-      2 ^ m - 1 - (Q.symm ⟨2 ^ m - 1 - x.1,
-        hw_mem x.1 (Nat.le_of_not_lt hxb) (Finset.mem_Ico.mp x.2).2⟩).1
+      2 ^ m - 1 - (Q.symm ⟨2 ^ m - 1 - x.val,
+        hw_mem x.val (Nat.le_of_not_lt hxb) (Finset.mem_Ico.mp x.property).2⟩).val
   have hfMem : ∀ x : Finset.Ico 0 s, fVal x ∈ Finset.Ico j₀ (j₀ + s) := by
     intro x
-    have hxs := (Finset.mem_Ico.mp x.2).2
+    have hxs := (Finset.mem_Ico.mp x.property).2
     dsimp only [fVal]
     split_ifs with hxb
     · exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-    · have hq := (Finset.mem_Ico.mp (Q.symm ⟨2 ^ m - 1 - x.1,
-        hw_mem x.1 (Nat.le_of_not_lt hxb) hxs⟩).2).2
+    · have hq := (Finset.mem_Ico.mp (Q.symm ⟨2 ^ m - 1 - x.val,
+        hw_mem x.val (Nat.le_of_not_lt hxb) hxs⟩).property).2
       exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
   let gVal : Finset.Ico j₀ (j₀ + s) → ℕ := fun y ↦
-    if hym : 2 ^ m ≤ y.1 then
-      y.1 - 2 ^ m
+    if hym : 2 ^ m ≤ y.val then
+      y.val - 2 ^ m
     else
-      2 ^ m - 1 - (Q ⟨2 ^ m - 1 - y.1,
-        hu_mem y.1 (Finset.mem_Ico.mp y.2).1 (Nat.lt_of_not_ge hym)⟩).1
+      2 ^ m - 1 - (Q ⟨2 ^ m - 1 - y.val,
+        hu_mem y.val (Finset.mem_Ico.mp y.property).1 (Nat.lt_of_not_ge hym)⟩).val
   have hgMem : ∀ y : Finset.Ico j₀ (j₀ + s), gVal y ∈ Finset.Ico 0 s := by
     intro y
-    have hy1 := (Finset.mem_Ico.mp y.2).1
-    have hy2 := (Finset.mem_Ico.mp y.2).2
+    have hy1 := (Finset.mem_Ico.mp y.property).1
+    have hy2 := (Finset.mem_Ico.mp y.property).2
     dsimp only [gVal]
     split_ifs with hym
     · exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-    · have hq := (Finset.mem_Ico.mp (Q ⟨2 ^ m - 1 - y.1,
-        hu_mem y.1 hy1 (Nat.lt_of_not_ge hym)⟩).2).1
+    · have hq := (Finset.mem_Ico.mp (Q ⟨2 ^ m - 1 - y.val,
+        hu_mem y.val hy1 (Nat.lt_of_not_ge hym)⟩).property).1
       exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
   let P : Finset.Ico 0 s ≃ Finset.Ico j₀ (j₀ + s) :=
     { toFun := fun x ↦ ⟨fVal x, hfMem x⟩
       invFun := fun y ↦ ⟨gVal y, hgMem y⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
-        have hxs : x.1 < s := (Finset.mem_Ico.mp x.2).2
-        change gVal ⟨fVal x, hfMem x⟩ = x.1
+        have hxs : x.val < s := (Finset.mem_Ico.mp x.property).2
+        change gVal ⟨fVal x, hfMem x⟩ = x.val
         dsimp only [gVal]
-        by_cases hxb : x.1 < b
-        · have hf_eq : fVal x = 2 ^ m + x.1 := by simp [fVal, hxb]
+        by_cases hxb : x.val < b
+        · have hf_eq : fVal x = 2 ^ m + x.val := by simp [fVal, hxb]
           split_ifs with hym
           · omega
           · exfalso; omega
         · let w : Finset.Ico (2 ^ m - s) (2 ^ m - s + (2 ^ m - j₀)) :=
-            ⟨2 ^ m - 1 - x.1, hw_mem x.1 (Nat.le_of_not_lt hxb) hxs⟩
-          have hf_eq : fVal x = 2 ^ m - 1 - (Q.symm w).1 := by simp [fVal, hxb, w]
+            ⟨2 ^ m - 1 - x.val, hw_mem x.val (Nat.le_of_not_lt hxb) hxs⟩
+          have hf_eq : fVal x = 2 ^ m - 1 - (Q.symm w).val := by simp [fVal, hxb, w]
           split_ifs with hym
           · exfalso; omega
           · have hqu : (⟨2 ^ m - 1 - fVal x,
@@ -303,26 +305,26 @@ private lemma graham_straddle_case {m j₀ s : ℕ} (hs_le : s ≤ j₀) (hj_lt 
                 Finset.Ico 0 (2 ^ m - j₀)) = Q.symm w := by
               apply Subtype.ext
               dsimp only
-              have hlt := (Finset.mem_Ico.mp (Q.symm w).2).2
+              have hlt := (Finset.mem_Ico.mp (Q.symm w).property).2
               omega
             rw [hqu, Q.apply_symm_apply]
-            change 2 ^ m - 1 - (2 ^ m - 1 - x.1) = x.1
+            change 2 ^ m - 1 - (2 ^ m - 1 - x.val) = x.val
             omega
       right_inv := fun y ↦ by
         apply Subtype.ext
-        have hy1 := (Finset.mem_Ico.mp y.2).1
-        have hy2 := (Finset.mem_Ico.mp y.2).2
-        change fVal ⟨gVal y, hgMem y⟩ = y.1
+        have hy1 := (Finset.mem_Ico.mp y.property).1
+        have hy2 := (Finset.mem_Ico.mp y.property).2
+        change fVal ⟨gVal y, hgMem y⟩ = y.val
         dsimp only [fVal]
-        by_cases hym : 2 ^ m ≤ y.1
-        · have hg_eq : gVal y = y.1 - 2 ^ m := by simp [gVal, hym]
+        by_cases hym : 2 ^ m ≤ y.val
+        · have hg_eq : gVal y = y.val - 2 ^ m := by simp [gVal, hym]
           split_ifs with hgb
           · omega
           · exfalso; omega
         · let u : Finset.Ico 0 (2 ^ m - j₀) :=
-            ⟨2 ^ m - 1 - y.1, hu_mem y.1 hy1 (Nat.lt_of_not_ge hym)⟩
-          have hg_eq : gVal y = 2 ^ m - 1 - (Q u).1 := by simp [gVal, hym, u]
-          have hqu2 := (Finset.mem_Ico.mp (Q u).2).2
+            ⟨2 ^ m - 1 - y.val, hu_mem y.val hy1 (Nat.lt_of_not_ge hym)⟩
+          have hg_eq : gVal y = 2 ^ m - 1 - (Q u).val := by simp [gVal, hym, u]
+          have hqu2 := (Finset.mem_Ico.mp (Q u).property).2
           split_ifs with hgb
           · exfalso; omega
           · have hqw : (⟨2 ^ m - 1 - gVal y,
@@ -332,56 +334,56 @@ private lemma graham_straddle_case {m j₀ s : ℕ} (hs_le : s ≤ j₀) (hj_lt 
               dsimp only
               omega
             rw [hqw, Q.symm_apply_apply]
-            change 2 ^ m - 1 - (2 ^ m - 1 - y.1) = y.1
+            change 2 ^ m - 1 - (2 ^ m - 1 - y.val) = y.val
             omega }
   refine ⟨P, fun x ↦ ?_⟩
-  have hxs : x.1 < s := (Finset.mem_Ico.mp x.2).2
-  change x.1.popcount < (fVal x).popcount
+  have hxs : x.val < s := (Finset.mem_Ico.mp x.property).2
+  change x.val.popcount < (fVal x).popcount
   dsimp only [fVal]
   split_ifs with hxb
-  · have hxm : x.1 < 2 ^ m := by omega
+  · have hxm : x.val < 2 ^ m := by omega
     rw [popcount_two_pow_add hxm]
     omega
   · let w : Finset.Ico (2 ^ m - s) (2 ^ m - s + (2 ^ m - j₀)) :=
-      ⟨2 ^ m - 1 - x.1, hw_mem x.1 (Nat.le_of_not_lt hxb) hxs⟩
+      ⟨2 ^ m - 1 - x.val, hw_mem x.val (Nat.le_of_not_lt hxb) hxs⟩
     let u := Q.symm w
     have hqu : Q u = w := Q.apply_symm_apply w
-    have hlt : u.1.popcount < w.1.popcount := by simpa [hqu] using hQ u
-    have hx_comp : w.1.popcount + x.1.popcount = m :=
-      Nat.popcount_two_pow_sub_one_sub (by omega : x.1 < 2 ^ m)
-    have hu_comp : (2 ^ m - 1 - u.1).popcount + u.1.popcount = m :=
+    have hlt : u.val.popcount < w.val.popcount := by simpa [hqu] using hQ u
+    have hx_comp : w.val.popcount + x.val.popcount = m :=
+      Nat.popcount_two_pow_sub_one_sub (by omega : x.val < 2 ^ m)
+    have hu_comp : (2 ^ m - 1 - u.val).popcount + u.val.popcount = m :=
       Nat.popcount_two_pow_sub_one_sub (by
-        have := (Finset.mem_Ico.mp u.2).2
-        omega : u.1 < 2 ^ m)
-    change x.1.popcount < (2 ^ m - 1 - u.1).popcount
+        have := (Finset.mem_Ico.mp u.property).2
+        omega : u.val < 2 ^ m)
+    change x.val.popcount < (2 ^ m - 1 - u.val).popcount
     omega
 
 private lemma graham_overlap_step {j₀ s : ℕ} (hj_lt : j₀ < s)
     (R : Finset.Ico 0 j₀ ≃ Finset.Ico s (s + j₀))
-    (hR : ∀ u, u.1.popcount < (R u).1.popcount) :
+    (hR : ∀ u, u.val.popcount < (R u).val.popcount) :
     ∃ P : Finset.Ico 0 s ≃ Finset.Ico j₀ (j₀ + s),
-      ∀ x, x.1.popcount ≤ (P x).1.popcount := by
+      ∀ x, x.val.popcount ≤ (P x).val.popcount := by
   let fVal : Finset.Ico 0 s → ℕ := fun x ↦
-    if hx : x.1 < j₀ then (R ⟨x.1, Finset.mem_Ico.mpr ⟨by omega, hx⟩⟩).1 else x.1
+    if hx : x.val < j₀ then (R ⟨x.val, Finset.mem_Ico.mpr ⟨by omega, hx⟩⟩).val else x.val
   have hfMem : ∀ x : Finset.Ico 0 s, fVal x ∈ Finset.Ico j₀ (j₀ + s) := by
     intro x
-    have hxs := (Finset.mem_Ico.mp x.2).2
+    have hxs := (Finset.mem_Ico.mp x.property).2
     dsimp only [fVal]
     split_ifs with hx
-    · have hr := Finset.mem_Ico.mp (R ⟨x.1, Finset.mem_Ico.mpr ⟨by omega, hx⟩⟩).2
+    · have hr := Finset.mem_Ico.mp (R ⟨x.val, Finset.mem_Ico.mpr ⟨by omega, hx⟩⟩).property
       exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
     · exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
   let gVal : Finset.Ico j₀ (j₀ + s) → ℕ := fun y ↦
-    if hy : s ≤ y.1 then
-      (R.symm ⟨y.1, Finset.mem_Ico.mpr ⟨hy, by
-        have hy2 := (Finset.mem_Ico.mp y.2).2; omega⟩⟩).1
-    else y.1
+    if hy : s ≤ y.val then
+      (R.symm ⟨y.val, Finset.mem_Ico.mpr ⟨hy, by
+        have hy2 := (Finset.mem_Ico.mp y.property).2; omega⟩⟩).val
+    else y.val
   have hgMem : ∀ y : Finset.Ico j₀ (j₀ + s), gVal y ∈ Finset.Ico 0 s := by
     intro y
-    have hy2 := (Finset.mem_Ico.mp y.2).2
+    have hy2 := (Finset.mem_Ico.mp y.property).2
     dsimp only [gVal]
     split_ifs with hy
-    · have hr := (Finset.mem_Ico.mp (R.symm ⟨y.1, Finset.mem_Ico.mpr ⟨hy, by omega⟩⟩).2).2
+    · have hr := (Finset.mem_Ico.mp (R.symm ⟨y.val, Finset.mem_Ico.mpr ⟨hy, by omega⟩⟩).property).2
       exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
     · exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
   let P : Finset.Ico 0 s ≃ Finset.Ico j₀ (j₀ + s) :=
@@ -389,13 +391,13 @@ private lemma graham_overlap_step {j₀ s : ℕ} (hj_lt : j₀ < s)
       invFun := fun y ↦ ⟨gVal y, hgMem y⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
-        have hxs := (Finset.mem_Ico.mp x.2).2
-        change gVal ⟨fVal x, hfMem x⟩ = x.1
+        have hxs := (Finset.mem_Ico.mp x.property).2
+        change gVal ⟨fVal x, hfMem x⟩ = x.val
         dsimp only [gVal]
-        by_cases hx : x.1 < j₀
-        · let u : Finset.Ico 0 j₀ := ⟨x.1, Finset.mem_Ico.mpr ⟨by omega, hx⟩⟩
-          have hf_eq : fVal x = (R u).1 := by simp [fVal, hx, u]
-          have hru1 := (Finset.mem_Ico.mp (R u).2).1
+        by_cases hx : x.val < j₀
+        · let u : Finset.Ico 0 j₀ := ⟨x.val, Finset.mem_Ico.mpr ⟨by omega, hx⟩⟩
+          have hf_eq : fVal x = (R u).val := by simp [fVal, hx, u]
+          have hru1 := (Finset.mem_Ico.mp (R u).property).1
           split_ifs with hy
           · have hsub : (⟨fVal x, Finset.mem_Ico.mpr ⟨hy, by
                 have hf2 := (Finset.mem_Ico.mp (hfMem x)).2; omega⟩⟩ :
@@ -404,20 +406,20 @@ private lemma graham_overlap_step {j₀ s : ℕ} (hj_lt : j₀ < s)
               exact hf_eq
             rw [hsub, R.symm_apply_apply]
           · exfalso; omega
-        · have hf_eq : fVal x = x.1 := by simp [fVal, hx]
+        · have hf_eq : fVal x = x.val := by simp [fVal, hx]
           split_ifs with hy
           · exfalso; omega
           · exact hf_eq
       right_inv := fun y ↦ by
         apply Subtype.ext
-        have hy1 := (Finset.mem_Ico.mp y.2).1
-        have hy2 := (Finset.mem_Ico.mp y.2).2
-        change fVal ⟨gVal y, hgMem y⟩ = y.1
+        have hy1 := (Finset.mem_Ico.mp y.property).1
+        have hy2 := (Finset.mem_Ico.mp y.property).2
+        change fVal ⟨gVal y, hgMem y⟩ = y.val
         dsimp only [fVal]
-        by_cases hy : s ≤ y.1
-        · let v : Finset.Ico s (s + j₀) := ⟨y.1, Finset.mem_Ico.mpr ⟨hy, by omega⟩⟩
-          have hg_eq : gVal y = (R.symm v).1 := by simp [gVal, hy, v]
-          have hrv2 := (Finset.mem_Ico.mp (R.symm v).2).2
+        by_cases hy : s ≤ y.val
+        · let v : Finset.Ico s (s + j₀) := ⟨y.val, Finset.mem_Ico.mpr ⟨hy, by omega⟩⟩
+          have hg_eq : gVal y = (R.symm v).val := by simp [gVal, hy, v]
+          have hrv2 := (Finset.mem_Ico.mp (R.symm v).property).2
           split_ifs with hx
           · have hsub : (⟨gVal y, Finset.mem_Ico.mpr ⟨by omega, hx⟩⟩ : Finset.Ico 0 j₀) =
                 R.symm v := by
@@ -425,38 +427,38 @@ private lemma graham_overlap_step {j₀ s : ℕ} (hj_lt : j₀ < s)
               exact hg_eq
             rw [hsub, R.apply_symm_apply]
           · exfalso; omega
-        · have hg_eq : gVal y = y.1 := by simp [gVal, hy]
+        · have hg_eq : gVal y = y.val := by simp [gVal, hy]
           split_ifs with hx
           · exfalso; omega
           · exact hg_eq }
   refine ⟨P, fun x ↦ ?_⟩
-  change x.1.popcount ≤ (fVal x).popcount
+  change x.val.popcount ≤ (fVal x).popcount
   dsimp only [fVal]
   split_ifs with hx
-  · exact (hR ⟨x.1, Finset.mem_Ico.mpr ⟨by omega, hx⟩⟩).le
+  · exact (hR ⟨x.val, Finset.mem_Ico.mpr ⟨by omega, hx⟩⟩).le
   · exact le_rfl
 
 private lemma graham_aux (M : ℕ) :
     (∀ j₀ s : ℕ, 0 < j₀ → s ≤ j₀ → j₀ + s = M →
       ∃ P : Finset.Ico 0 s ≃ Finset.Ico j₀ (j₀ + s),
-        ∀ x, x.1.popcount < (P x).1.popcount) ∧
+        ∀ x, x.val.popcount < (P x).val.popcount) ∧
     (∀ j₀ s : ℕ, 0 < j₀ → j₀ + s = M →
       ∃ P : Finset.Ico 0 s ≃ Finset.Ico j₀ (j₀ + s),
-        ∀ x, x.1.popcount ≤ (P x).1.popcount) := by
+        ∀ x, x.val.popcount ≤ (P x).val.popcount) := by
   induction M using Nat.strongRecOn with
   | ind M ih =>
     have hA : ∀ j₀ s : ℕ, 0 < j₀ → s ≤ j₀ → j₀ + s = M →
         ∃ P : Finset.Ico 0 s ≃ Finset.Ico j₀ (j₀ + s),
-          ∀ x, x.1.popcount < (P x).1.popcount := by
+          ∀ x, x.val.popcount < (P x).val.popcount := by
       intro j₀ s hj₀ hs_le hM
       rcases Nat.eq_zero_or_pos s with rfl | hs_pos
-      · refine ⟨{ toFun := fun x ↦ (Finset.notMem_empty x.1 (by simpa using x.2)).elim
-                  invFun := fun y ↦ (Finset.notMem_empty y.1 (by
-                    have hy := Finset.mem_Ico.mp y.2; omega)).elim
-                  left_inv := fun x ↦ (Finset.notMem_empty x.1 (by simpa using x.2)).elim
-                  right_inv := fun y ↦ (Finset.notMem_empty y.1 (by
-                    have hy := Finset.mem_Ico.mp y.2; omega)).elim },
-          fun x ↦ (Finset.notMem_empty x.1 (by simpa using x.2)).elim⟩
+      · refine ⟨{ toFun := fun x ↦ (Finset.notMem_empty x.val (by simpa using x.property)).elim
+                  invFun := fun y ↦ (Finset.notMem_empty y.val (by
+                    have hy := Finset.mem_Ico.mp y.property; omega)).elim
+                  left_inv := fun x ↦ (Finset.notMem_empty x.val (by simpa using x.property)).elim
+                  right_inv := fun y ↦ (Finset.notMem_empty y.val (by
+                    have hy := Finset.mem_Ico.mp y.property; omega)).elim },
+          fun x ↦ (Finset.notMem_empty x.val (by simpa using x.property)).elim⟩
       · have hM2 : 2 ≤ M := by omega
         let m : ℕ := Nat.log 2 (M - 1)
         have hm_low : 2 ^ m ≤ M - 1 := Nat.pow_log_le_self 2 (by omega)
@@ -489,8 +491,8 @@ from the initial interval `Finset.Ico 0 (0 + s)` to `Finset.Ico j₀ (j₀ + s)`
 theorem exists_isSpecialBijection_zero {j₀ s : ℕ} (hj₀ : 0 < j₀) :
     ∃ P : Finset.Ico 0 (0 + s) ≃ Finset.Ico j₀ (j₀ + s), IsSpecialBijection P := by
   let hcast : Finset.Ico 0 (0 + s) ≃ Finset.Ico 0 s :=
-    { toFun := fun x ↦ ⟨x.1, by simpa using x.2⟩
-      invFun := fun x ↦ ⟨x.1, by simpa using x.2⟩
+    { toFun := fun x ↦ ⟨x.val, by simpa using x.property⟩
+      invFun := fun x ↦ ⟨x.val, by simpa using x.property⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   by_cases hdisj : 0 + s ≤ j₀
@@ -511,8 +513,8 @@ section SummationInequalities
 
 private lemma sum_finset_equiv {R : Type*} [AddCommMonoid R] {A B : Finset ℕ}
     (P : A ≃ B) (f : ℕ → R) :
-    ∑ x : A, f (P x).1 = ∑ y ∈ B, f y := by
-  rw [P.sum_comp (fun y : B ↦ f y.1), Finset.univ_eq_attach,
+    ∑ x : A, f (P x).val = ∑ y ∈ B, f y := by
+  rw [P.sum_comp (fun y : B ↦ f y.val), Finset.univ_eq_attach,
     ← Finset.sum_attach B f]
 
 /-- If `P` is a special bijection from `Finset.Ico i₀ (i₀ + s)` to `Finset.Ico j₀ (j₀ + s)` and

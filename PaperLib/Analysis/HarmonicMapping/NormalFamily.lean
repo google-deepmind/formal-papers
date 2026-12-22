@@ -49,6 +49,11 @@ This module develops normal-family theory for planar harmonic mappings `ℂ → 
   uniformly convergent sequences of sense-preserving harmonic mappings (Duren 2004).
 * `Complex.isHarmonicNormalFamilyOn_id`, `Complex.not_isHarmonicNormalFamilyOn_nat_mul`: positive
   and sharpness witnesses.
+
+## References
+
+* Nisha Bohra, Gopal Datt, Ritesh Pal, *Lappan's five-point theorem for {\phi}-Normal Harmonic
+  Mappings*, arXiv:2408.05809 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -509,7 +514,7 @@ private lemma exists_subseq_sphere_limit_harmonic {U : Set ℂ} (hU : IsOpen U)
   let H : ℂ → EuclideanSpace ℝ (Fin 3) := fun z ↦ if hz : z ∈ U then H0 ⟨z, hz⟩ else 0
   have hH_res : (H ∘ (Subtype.val : U → ℂ)) = fun x : U ↦ H0 x := by
     funext x
-    simp [H, x.2]
+    simp [H, x.property]
   have hconv : TendstoLocallyUniformlyOn (fun k ↦ riemannSphereMap ∘ f (φ k)) H atTop U := by
     rw [tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe, hH_res]
     exact ContinuousMap.tendsto_iff_tendstoLocallyUniformly.mp hlim
@@ -810,29 +815,32 @@ theorem exists_subseq_marty_harmonic_entire_of_eventually {f : ℕ → ℂ → �
     (hstep m σ hσ).choose_spec.2.choose_spec
   let S : ℕ → {s : ℕ → ℕ // StrictMono s} :=
     Nat.rec ⟨id, strictMono_id⟩ fun m cur ↦
-      ⟨cur.1 ∘ stepTau m cur.1 cur.2, cur.2.comp (stepTau_mono m cur.1 cur.2)⟩
-  let H_fn : (m : ℕ) → ℂ → EuclideanSpace ℝ (Fin 3) := fun m ↦ stepLim m (S m).1 (S m).2
-  have hS_sub : ∀ d m : ℕ, ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (S (m + 1 + d)).1 = (S (m + 1)).1 ∘ ψ := by
+      ⟨cur.val ∘ stepTau m cur.val cur.property, cur.property.comp
+          (stepTau_mono m cur.val cur.property)⟩
+  let H_fn : (m : ℕ) → ℂ → EuclideanSpace ℝ (Fin 3) := fun m ↦ stepLim m (S m).val (S m).property
+  have hS_sub : ∀ d m : ℕ, ∃ ψ : ℕ →
+      ℕ, StrictMono ψ ∧ (S (m + 1 + d)).val = (S (m + 1)).val ∘ ψ := by
     intro d m
     induction d with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ d ih =>
       obtain ⟨ψ, hψ, heq⟩ := ih
-      exact ⟨ψ ∘ stepTau (m + 1 + d) (S (m + 1 + d)).1 (S (m + 1 + d)).2,
-        hψ.comp (stepTau_mono (m + 1 + d) (S (m + 1 + d)).1 (S (m + 1 + d)).2),
-        congrArg (· ∘ stepTau (m + 1 + d) (S (m + 1 + d)).1 (S (m + 1 + d)).2) heq⟩
-  let φ : ℕ → ℕ := fun k ↦ (S (k + 1)).1 k
+      exact ⟨ψ ∘ stepTau (m + 1 + d) (S (m + 1 + d)).val (S (m + 1 + d)).property,
+        hψ.comp (stepTau_mono (m + 1 + d) (S (m + 1 + d)).val (S (m + 1 + d)).property),
+        congrArg (· ∘ stepTau (m + 1 + d) (S (m + 1 + d)).val (S (m + 1 + d)).property) heq⟩
+  let φ : ℕ → ℕ := fun k ↦ (S (k + 1)).val k
   have hφ : StrictMono φ := by
     refine strictMono_nat_of_lt_succ fun k ↦ ?_
-    let τ := stepTau (k + 1) (S (k + 1)).1 (S (k + 1)).2
-    have hle : k + 1 ≤ τ (k + 1) := (stepTau_mono (k + 1) (S (k + 1)).1 (S (k + 1)).2).id_le (k + 1)
-    change (S (k + 1)).1 k < (S (k + 1)).1 (τ (k + 1))
-    exact (S (k + 1)).2 (Nat.lt_of_lt_of_le (Nat.lt_succ_self k) hle)
-  have hdiag_mem : ∀ m k : ℕ, m ≤ k → ∃ p : ℕ, k ≤ p ∧ φ k = (S (m + 1)).1 p := by
+    let τ := stepTau (k + 1) (S (k + 1)).val (S (k + 1)).property
+    have hle : k + 1 ≤ τ (k + 1) :=
+        (stepTau_mono (k + 1) (S (k + 1)).val (S (k + 1)).property).id_le (k + 1)
+    change (S (k + 1)).val k < (S (k + 1)).val (τ (k + 1))
+    exact (S (k + 1)).property (Nat.lt_of_lt_of_le (Nat.lt_succ_self k) hle)
+  have hdiag_mem : ∀ m k : ℕ, m ≤ k → ∃ p : ℕ, k ≤ p ∧ φ k = (S (m + 1)).val p := by
     intro m k hmk
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmk
     obtain ⟨ψ, hψ, heq⟩ := hS_sub d m
-    have heq' : (S (m + d + 1)).1 = (S (m + 1)).1 ∘ ψ := by
+    have heq' : (S (m + d + 1)).val = (S (m + 1)).val ∘ ψ := by
       simpa [Nat.add_assoc, Nat.add_comm 1 d] using heq
     exact ⟨ψ (m + d), hψ.id_le _, congrFun heq' (m + d)⟩
   have hdiag_unif_m : ∀ m : ℕ,
@@ -841,10 +849,10 @@ theorem exists_subseq_marty_harmonic_entire_of_eventually {f : ℕ → ℂ → �
     intro m
     have hcpt_sub : closedBall (0 : ℂ) (m + 1) ⊆ ball (0 : ℂ) (m + 2) :=
       closedBall_subset_ball (by linarith)
-    have hunif_m : TendstoUniformlyOn (fun p ↦ riemannSphereMap ∘ gseq ((S (m + 1)).1 p))
+    have hunif_m : TendstoUniformlyOn (fun p ↦ riemannSphereMap ∘ gseq ((S (m + 1)).val p))
         (H_fn m) atTop (closedBall (0 : ℂ) (m + 1)) :=
       (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_ball).mp
-        (stepSpec m (S m).1 (S m).2).2.2.2 _ hcpt_sub (isCompact_closedBall 0 (m + 1))
+        (stepSpec m (S m).val (S m).property).2.2.2 _ hcpt_sub (isCompact_closedBall 0 (m + 1))
     rw [Metric.tendstoUniformlyOn_iff] at hunif_m ⊢
     intro ε hε
     obtain ⟨N, hN⟩ := eventually_atTop.mp (hunif_m ε hε)
@@ -868,7 +876,7 @@ theorem exists_subseq_marty_harmonic_entire_of_eventually {f : ℕ → ℂ → �
       rw [mem_ball_zero_iff]
       exact lt_of_le_of_lt (Nat.le_ceil ‖z‖) (by linarith)
     have hcont_m : ContinuousAt (H_fn m) z :=
-      (stepSpec m (S m).1 (S m).2).2.1.continuousAt
+      (stepSpec m (S m).val (S m).property).2.1.continuousAt
         (isOpen_ball.mem_nhds (ball_subset_ball (by linarith) hmem))
     refine hcont_m.congr ?_
     filter_upwards [isOpen_ball.mem_nhds hmem] with y hy
@@ -880,7 +888,7 @@ theorem exists_subseq_marty_harmonic_entire_of_eventually {f : ℕ → ℂ → �
       rw [mem_closedBall_zero_iff]
       exact (Nat.le_ceil ‖z‖).trans (by linarith)
     rw [hH_agree m z hz]
-    exact (stepSpec m (S m).1 (S m).2).2.2.1 z (closedBall_subset_ball (by linarith) hz)
+    exact (stepSpec m (S m).val (S m).property).2.2.1 z (closedBall_subset_ball (by linarith) hz)
   have hconv_sph : TendstoLocallyUniformlyOn (fun k ↦ riemannSphereMap ∘ gseq (φ k)) H atTop
       (Set.univ : Set ℂ) := by
     rw [tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_univ]

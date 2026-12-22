@@ -67,6 +67,8 @@ contains the complete graph $K_r$ as a minor (`G.HasCliqueMinor r`).
   Soc. **95** (1984), 261–265.
 - R. Diestel, *Graph Theory*, 5th ed., Graduate Texts in Mathematics **173**, Springer (2017),
   Section 7.2.
+* Yuanqiu Huang, Licheng Zhang, *On the maximum number of edges of k-cacti*, arXiv:2606.06298
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -364,21 +366,21 @@ private lemma exists_dense_neighborhood_minor {V : Type*} [Fintype V] (G : Simpl
   have hFG : IsMinor F G :=
     (hisoF.isMinor_congr_left.mpr (isMinor_induce H (W : Set (Fin m)))).trans hHG
   refine ⟨q, F, hFG, by omega, by omega, fun x ↦ ?_⟩
-  have hadj_v₀ : H.Adj (α x).1 v₀ := ((H.mem_neighborFinset v₀ (α x).1).mp (α x).2).symm
+  have hadj_v₀ : H.Adj (α x).val v₀ := ((H.mem_neighborFinset v₀ (α x).val).mp (α x).property).symm
   have himg :
-      (fun y : Fin q ↦ (α y).1) '' F.neighborSet x =
-        H.neighborSet (α x).1 ∩ H.neighborSet v₀ := by
+      (fun y : Fin q ↦ (α y).val) '' F.neighborSet x =
+        H.neighborSet (α x).val ∩ H.neighborSet v₀ := by
     ext z
     simp only [Set.mem_image, mem_neighborSet, Set.mem_inter_iff]
     refine ⟨?_, ?_⟩
     · rintro ⟨y, hxy, rfl⟩
-      exact ⟨hxy, (H.mem_neighborFinset v₀ (α y).1).mp (α y).2⟩
+      exact ⟨hxy, (H.mem_neighborFinset v₀ (α y).val).mp (α y).property⟩
     · rintro ⟨hxz, hv₀z⟩
       have hzW : z ∈ W := (H.mem_neighborFinset v₀ z).mpr hv₀z
       refine ⟨α.symm ⟨z, hzW⟩, ?_, by simp⟩
-      change H.Adj (α x).1 (α (α.symm ⟨z, hzW⟩)).1
+      change H.Adj (α x).val (α (α.symm ⟨z, hzW⟩)).val
       simpa using hxz
-  have hinj : Function.Injective (fun y : Fin q ↦ (α y).1) :=
+  have hinj : Function.Injective (fun y : Fin q ↦ (α y).val) :=
     Subtype.val_injective.comp α.injective
   rw [← Set.ncard_image_of_injective (F.neighborSet x) hinj, himg]
   exact hH_common hadj_v₀
@@ -500,7 +502,7 @@ private lemma exists_short_connected_subset_of_connected {q : ℕ} (F : SimpleGr
   have hPU : P ⊆ U := by
     intro z hz
     obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hz
-    exact u.2
+    exact u.property
   have hxP : x ∈ P := Finset.mem_map.mpr ⟨⟨x, hx⟩, List.mem_toFinset.mpr p.start_mem_support, rfl⟩
   have hyP : y ∈ P := Finset.mem_map.mpr ⟨⟨y, hy⟩, List.mem_toFinset.mpr p.end_mem_support, rfl⟩
   have hP_card : P.card ≤ 6 := by
@@ -513,7 +515,8 @@ private lemma exists_short_connected_subset_of_connected {q : ℕ} (F : SimpleGr
     have hmem : ∀ z ∈ p.support, z ∈ (p.support.toFinset : Set U) := fun z hz ↦
       Finset.mem_coe.mpr (List.mem_toFinset.mpr hz)
     let hom : GU.induce (p.support.toFinset : Set U) →g F.induce (P : Set (Fin q)) :=
-      { toFun := fun u ↦ ⟨u.1.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨u.1, u.2, rfl⟩)⟩
+      { toFun := fun u ↦ ⟨u.val.val, Finset.mem_coe.mpr
+          (Finset.mem_map.mpr ⟨u.val, u.property, rfl⟩)⟩
         map_rel' := fun h ↦ h }
     have hreach_x : ∀ w : P, (F.induce (P : Set (Fin q))).Reachable ⟨x, hxP⟩ w := by
       rintro ⟨w, hw⟩
@@ -525,10 +528,10 @@ private lemma exists_short_connected_subset_of_connected {q : ℕ} (F : SimpleGr
 
 private lemma card_subtype_filter_notMem {V : Type*} [DecidableEq V]
     (U : Finset V) (S : Finset V) :
-    (Finset.univ.filter fun u : U ↦ u.1 ∉ S).card = (U \ S).card := by
-  refine Finset.card_bij (fun u _ ↦ u.1) (fun u hu ↦ ?_)
+    (Finset.univ.filter fun u : U ↦ u.val ∉ S).card = (U \ S).card := by
+  refine Finset.card_bij (fun u _ ↦ u.val) (fun u hu ↦ ?_)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun z hz ↦ ?_)
-  · exact Finset.mem_sdiff.mpr ⟨u.2, (Finset.mem_filter.mp hu).2⟩
+  · exact Finset.mem_sdiff.mpr ⟨u.property, (Finset.mem_filter.mp hu).2⟩
   · obtain ⟨hzU, hzS⟩ := Finset.mem_sdiff.mp hz
     exact ⟨⟨z, hzU⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hzS⟩, rfl⟩
 
@@ -611,18 +614,19 @@ private lemma exists_resilient_core_minor {q : ℕ} (F : SimpleGraph (Fin q)) {r
         (Finset.card_le_univ U).trans (by simpa using hq_le)
       refine exists_short_connected_subset_of_connected F (hAllConn M hM) hU_le (fun u ↦ ?_) hx hy
       have heq_deg :
-          (F.induce (U : Set (Fin q))).degree u = (U ∩ F.neighborFinset u.1).card := by
+          (F.induce (U : Set (Fin q))).degree u = (U ∩ F.neighborFinset u.val).card := by
         rw [← card_neighborFinset_eq_degree]
-        refine Finset.card_bij (fun w _ ↦ w.1) (fun w hw ↦ ?_)
+        refine Finset.card_bij (fun w _ ↦ w.val) (fun w hw ↦ ?_)
           (fun _ _ _ _ h ↦ Subtype.ext h) (fun z hz ↦ ?_)
-        · have hadj : F.Adj u.1 w.1 := ((F.induce (U : Set (Fin q))).mem_neighborFinset u w).mp hw
-          exact Finset.mem_inter.mpr ⟨w.2, (F.mem_neighborFinset u.1 w.1).mpr hadj⟩
+        · have hadj : F.Adj u.val w.val :=
+            ((F.induce (U : Set (Fin q))).mem_neighborFinset u w).mp hw
+          exact Finset.mem_inter.mpr ⟨w.property, (F.mem_neighborFinset u.val w.val).mpr hadj⟩
         · obtain ⟨hzU, hzN⟩ := Finset.mem_inter.mp hz
           refine ⟨⟨z, hzU⟩,
             ((F.induce (U : Set (Fin q))).mem_neighborFinset u ⟨z, hzU⟩).mpr ?_, rfl⟩
-          exact (F.mem_neighborFinset u.1 z).mp hzN
+          exact (F.mem_neighborFinset u.val z).mp hzN
       rw [heq_deg]
-      have hint := hU_inter M hM' u.1
+      have hint := hU_inter M hM' u.val
       convert hint using 1; ring
   · push Not at hAllConn
     obtain ⟨M₀, hM₀, hNotConn⟩ := hAllConn
@@ -650,26 +654,26 @@ private lemma exists_resilient_core_minor {q : ℕ} (F : SimpleGraph (Fin q)) {r
       obtain ⟨u, huC₀, rfl⟩ := Finset.mem_map.mp hx
       obtain ⟨hzU₀, hzN⟩ := Finset.mem_inter.mp hz
       have hreach_u : GU₀.Reachable a u := (Finset.mem_filter.mp huC₀).2
-      have hadj : GU₀.Adj u ⟨z, hzU₀⟩ := (F.mem_neighborFinset u.1 z).mp hzN
+      have hadj : GU₀.Adj u ⟨z, hzU₀⟩ := (F.mem_neighborFinset u.val z).mp hzN
       exact Finset.mem_map.mpr ⟨⟨z, hzU₀⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hreach_u.trans hadj.reachable⟩, rfl⟩
-    have haC : a.1 ∈ C :=
+    have haC : a.val ∈ C :=
       Finset.mem_map.mpr ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Reachable.refl a⟩, rfl⟩
     have hC_gt : 35 * rs < C.card :=
-      lt_of_lt_of_le (hU₀_inter a.1) (Finset.card_le_card (hC_closed a.1 haC))
-    have hb_disj : U₀ ∩ F.neighborFinset b.1 ⊆ U₀ \ C := by
+      lt_of_lt_of_le (hU₀_inter a.val) (Finset.card_le_card (hC_closed a.val haC))
+    have hb_disj : U₀ ∩ F.neighborFinset b.val ⊆ U₀ \ C := by
       intro z hz
       obtain ⟨hzU₀, hzN⟩ := Finset.mem_inter.mp hz
       refine Finset.mem_sdiff.mpr ⟨hzU₀, fun hzC ↦ ?_⟩
       obtain ⟨u, huC₀, hu_eq⟩ := Finset.mem_map.mp hzC
       obtain ⟨rfl⟩ : u = ⟨z, hzU₀⟩ := Subtype.ext hu_eq
       have hreach_z : GU₀.Reachable a ⟨z, hzU₀⟩ := (Finset.mem_filter.mp huC₀).2
-      have hadj_bz : GU₀.Adj ⟨z, hzU₀⟩ b := ((F.mem_neighborFinset b.1 z).mp hzN).symm
+      have hadj_bz : GU₀.Adj ⟨z, hzU₀⟩ b := ((F.mem_neighborFinset b.val z).mp hzN).symm
       exact hab_not (hreach_z.trans hadj_bz.reachable)
     have hC_sub_U₀ : C ⊆ U₀ := by
-      intro z hz; obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hz; exact u.2
+      intro z hz; obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hz; exact u.property
     have hU₀C_gt : 35 * rs < (U₀ \ C).card :=
-      lt_of_lt_of_le (hU₀_inter b.1) (Finset.card_le_card hb_disj)
+      lt_of_lt_of_le (hU₀_inter b.val) (Finset.card_le_card hb_disj)
     have hC_lt : C.card < 45 * rs := by
       have hadd := Finset.card_sdiff_add_card_eq_card hC_sub_U₀
       have hU₀_le : U₀.card ≤ 80 * rs :=
@@ -684,18 +688,19 @@ private lemma exists_resilient_core_minor {q : ℕ} (F : SimpleGraph (Fin q)) {r
     obtain ⟨rfl⟩ : inst = Classical.decRel G₀.Adj := Subsingleton.elim _ _
     have hG₀_deg : ∀ v : Fin q₀, 35 * rs < (G₀.neighborFinset v).card := by
       intro v
-      have hv_sub : U₀ ∩ F.neighborFinset (φ v).1 ⊆ C := hC_closed (φ v).1 (φ v).2
-      have hcard_eq : (G₀.neighborFinset v).card = (C ∩ F.neighborFinset (φ v).1).card := by
-        refine Finset.card_bij (fun w _ ↦ (φ w).1) (fun w hw ↦ ?_)
+      have hv_sub : U₀ ∩ F.neighborFinset (φ v).val ⊆ C := hC_closed (φ v).val (φ v).property
+      have hcard_eq : (G₀.neighborFinset v).card = (C ∩ F.neighborFinset (φ v).val).card := by
+        refine Finset.card_bij (fun w _ ↦ (φ w).val) (fun w hw ↦ ?_)
           (fun _ _ _ _ h ↦ φ.injective (Subtype.ext h)) (fun z hz ↦ ?_)
         · have hadj : G₀.Adj v w := (G₀.mem_neighborFinset v w).mp hw
-          exact Finset.mem_inter.mpr ⟨(φ w).2, (F.mem_neighborFinset (φ v).1 (φ w).1).mpr hadj⟩
+          exact Finset.mem_inter.mpr ⟨(φ w).property, (F.mem_neighborFinset (φ v).val
+              (φ w).val).mpr hadj⟩
         · obtain ⟨hzC, hzN⟩ := Finset.mem_inter.mp hz
           refine ⟨φ.symm ⟨z, hzC⟩, (G₀.mem_neighborFinset v _).mpr ?_, by simp⟩
-          change F.Adj (φ v).1 (φ (φ.symm ⟨z, hzC⟩)).1
-          simpa using (F.mem_neighborFinset (φ v).1 z).mp hzN
+          change F.Adj (φ v).val (φ (φ.symm ⟨z, hzC⟩)).val
+          simpa using (F.mem_neighborFinset (φ v).val z).mp hzN
       rw [hcard_eq]
-      exact lt_of_lt_of_le (hU₀_inter (φ v).1)
+      exact lt_of_lt_of_le (hU₀_inter (φ v).val)
         (Finset.card_le_card (Finset.subset_inter hv_sub Finset.inter_subset_right))
     have hU'_inter : ∀ M : Finset (Fin q₀), M.card < 5 * rs → ∀ v : Fin q₀,
         30 * rs < ((Finset.univ \ M) ∩ G₀.neighborFinset v).card := by
@@ -796,9 +801,9 @@ private lemma exists_dominating_hitting_tuple {q₀ : ℕ} (G₀ : SimpleGraph (
     (hB_dom : ∀ i : Fin t,
       (Finset.univ \ setNbhd G₀ (B i)).card * 5 ^ ktParamK r ≤ q₀ * 3 ^ ktParamK r) :
     ∃ x : Fin (ktParamS r) → (Finset.univ \ M : Finset (Fin q₀)),
-      (Finset.univ \ setNbhd G₀ (Finset.univ.image fun j ↦ (x j).1)).card * 5 ^ ktParamK r ≤
+      (Finset.univ \ setNbhd G₀ (Finset.univ.image fun j ↦ (x j).val)).card * 5 ^ ktParamK r ≤
         q₀ * 3 ^ ktParamK r ∧
-      ∀ i : Fin t, ∃ j : Fin (ktParamS r), (x j).1 ∈ setNbhd G₀ (B i) := by
+      ∀ i : Fin t, ∃ j : Fin (ktParamS r), (x j).val ∈ setNbhd G₀ (B i) := by
   set k := ktParamK r
   set s := ktParamS r
   have hk : 5 ≤ k := five_le_ktParamK hr
@@ -806,7 +811,7 @@ private lemma exists_dominating_hitting_tuple {q₀ : ℕ} (G₀ : SimpleGraph (
   let U : Finset (Fin q₀) := Finset.univ \ M
   have hU_pos : 0 < U.card := hc.u_pos M hM
   have hq_le : q₀ ≤ 3 * U.card := hc.q_le_three_u M hM
-  let imgX : (Fin s → U) → Finset (Fin q₀) := fun x ↦ Finset.univ.image fun j ↦ (x j).1
+  let imgX : (Fin s → U) → Finset (Fin q₀) := fun x ↦ Finset.univ.image fun j ↦ (x j).val
   let Bad₁ : Finset (Fin s → U) :=
     Finset.univ.filter fun x ↦ q₀ * 3 ^ k < (Finset.univ \ setNbhd G₀ (imgX x)).card * 5 ^ k
   have hBad₁_bound : 2 * Bad₁.card < U.card ^ s := by
@@ -828,17 +833,17 @@ private lemma exists_dominating_hitting_tuple {q₀ : ℕ} (G₀ : SimpleGraph (
               simp_rw [Finset.card_filter]; exact Finset.sum_comm
       rw [hlhs]
       refine Finset.sum_congr rfl fun v _ ↦ ?_
-      let Sv : Finset U := Finset.univ.filter fun u : U ↦ u.1 ∉ G₀.neighborFinset v
+      let Sv : Finset U := Finset.univ.filter fun u : U ↦ u.val ∉ G₀.neighborFinset v
       have hfilt :
           (Finset.univ.filter fun x : Fin s → U ↦ v ∉ setNbhd G₀ (imgX x)) =
             Finset.univ.filter fun x : Fin s → U ↦ ∀ j : Fin s, x j ∈ Sv := by
         ext x
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_setNbhd_iff, imgX,
           Finset.mem_image, Sv]
-        refine ⟨fun h j hadj ↦ h ⟨(x j).1, ⟨j, rfl⟩,
-          ((G₀.mem_neighborFinset v (x j).1).mp hadj).symm⟩, ?_⟩
+        refine ⟨fun h j hadj ↦ h ⟨(x j).val, ⟨j, rfl⟩,
+          ((G₀.mem_neighborFinset v (x j).val).mp hadj).symm⟩, ?_⟩
         rintro h ⟨a, ⟨j, rfl⟩, hadj⟩
-        exact h j ((G₀.mem_neighborFinset v (x j).1).mpr hadj.symm)
+        exact h j ((G₀.mem_neighborFinset v (x j).val).mpr hadj.symm)
       rw [hfilt, card_pi_sub_finset s Sv, card_subtype_filter_notMem U (G₀.neighborFinset v)]
     have hsum_ub :
         (∑ x : Fin s → U, (Finset.univ \ setNbhd G₀ (imgX x)).card) * 5 ^ s ≤
@@ -888,13 +893,13 @@ private lemma exists_dominating_hitting_tuple {q₀ : ℕ} (G₀ : SimpleGraph (
           Nat.mul_lt_mul_of_pos_left (two_mul_three_pow_lt_five_pow hk) (pow_pos hU_pos s)
     exact lt_of_mul_lt_mul_right hlt_mul (Nat.zero_le _)
   let Bad₂ : Fin t → Finset (Fin s → U) := fun i ↦
-    Finset.univ.filter fun x ↦ ∀ j : Fin s, (x j).1 ∉ setNbhd G₀ (B i)
+    Finset.univ.filter fun x ↦ ∀ j : Fin s, (x j).val ∉ setNbhd G₀ (B i)
   let Bad₂All : Finset (Fin s → U) := Finset.univ.biUnion Bad₂
   have hBad₂_bound : 2 * Bad₂All.card < U.card ^ s := by
     have hBad₂_i : ∀ i : Fin t,
         (Bad₂ i).card * 5 ^ (k * s) ≤ U.card ^ s * 3 ^ ((k + 1) * s) := by
       intro i
-      let Si : Finset U := Finset.univ.filter fun u : U ↦ u.1 ∉ setNbhd G₀ (B i)
+      let Si : Finset U := Finset.univ.filter fun u : U ↦ u.val ∉ setNbhd G₀ (B i)
       have hBad₂_eq : Bad₂ i = Finset.univ.filter fun x : Fin s → U ↦ ∀ j : Fin s, x j ∈ Si := by
         ext x; simp [Bad₂, Si]
       rw [hBad₂_eq, card_pi_sub_finset s Si, card_subtype_filter_notMem U (setNbhd G₀ (B i))]
@@ -956,7 +961,7 @@ private lemma connect_tuple_in_core {q₀ : ℕ} (G₀ : SimpleGraph (Fin q₀))
     (hM : M.card < 5 * r * s) (x : Fin s → (Finset.univ \ M : Finset (Fin q₀))) :
     ∃ Bt : Finset (Fin q₀),
       Bt ⊆ Finset.univ \ M ∧
-      (Finset.univ.image fun j ↦ (x j).1) ⊆ Bt ∧
+      (Finset.univ.image fun j ↦ (x j).val) ⊆ Bt ∧
       Bt.Nonempty ∧
       Bt.card < 5 * s ∧
       (G₀.induce (Bt : Set (Fin q₀))).Connected := by
@@ -964,20 +969,20 @@ private lemma connect_tuple_in_core {q₀ : ℕ} (G₀ : SimpleGraph (Fin q₀))
   let U := Finset.univ \ M
   let j₀ : Fin s := ⟨0, by omega⟩
   have hPj_ex : ∀ j : Fin s, ∃ P : Finset (Fin q₀),
-      P ⊆ U ∧ (x j₀).1 ∈ P ∧ (x j).1 ∈ P ∧ P.card ≤ 6 ∧
+      P ⊆ U ∧ (x j₀).val ∈ P ∧ (x j).val ∈ P ∧ P.card ≤ 6 ∧
         (G₀.induce (P : Set (Fin q₀))).Connected :=
-    fun j ↦ hc.short_conn M hM (x j₀).1 (x j₀).2 (x j).1 (x j).2
+    fun j ↦ hc.short_conn M hM (x j₀).val (x j₀).property (x j).val (x j).property
   let P : Fin s → Finset (Fin q₀) := fun j ↦
-    if j = j₀ then {(x j₀).1} else (hPj_ex j).choose
+    if j = j₀ then {(x j₀).val} else (hPj_ex j).choose
   have hP_sub : ∀ j : Fin s, P j ⊆ U := by
     intro j; by_cases hj : j = j₀
     · simp [P, hj, Finset.singleton_subset_iff]
     · simp [P, hj, (hPj_ex j).choose_spec.1]
-  have hP_j₀ : ∀ j : Fin s, (x j₀).1 ∈ P j := by
+  have hP_j₀ : ∀ j : Fin s, (x j₀).val ∈ P j := by
     intro j; by_cases hj : j = j₀
     · simp [P, hj]
     · simp [P, hj, (hPj_ex j).choose_spec.2.1]
-  have hP_j : ∀ j : Fin s, (x j).1 ∈ P j := by
+  have hP_j : ∀ j : Fin s, (x j).val ∈ P j := by
     intro j; by_cases hj : j = j₀
     · subst hj; simp [P]
     · simp [P, hj, (hPj_ex j).choose_spec.2.2.1]
@@ -987,12 +992,12 @@ private lemma connect_tuple_in_core {q₀ : ℕ} (G₀ : SimpleGraph (Fin q₀))
     · simp [P, hj, (hPj_ex j).choose_spec.2.2.2.1]
   have hP_conn : ∀ j : Fin s, (G₀.induce (P j : Set (Fin q₀))).Connected := by
     intro j; by_cases hj : j = j₀
-    · have hP0 : P j = {(x j₀).1} := by simp [P, hj]
+    · have hP0 : P j = {(x j₀).val} := by simp [P, hj]
       rw [hP0]
       refine @Connected.mk _ _ (fun a b ↦ ?_)
-        ⟨⟨(x j₀).1, Finset.mem_coe.mpr (Finset.mem_singleton_self _)⟩⟩
-      have ha : a.1 = (x j₀).1 := Finset.mem_singleton.mp (Finset.mem_coe.mp a.2)
-      have hb : b.1 = (x j₀).1 := Finset.mem_singleton.mp (Finset.mem_coe.mp b.2)
+        ⟨⟨(x j₀).val, Finset.mem_coe.mpr (Finset.mem_singleton_self _)⟩⟩
+      have ha : a.val = (x j₀).val := Finset.mem_singleton.mp (Finset.mem_coe.mp a.property)
+      have hb : b.val = (x j₀).val := Finset.mem_singleton.mp (Finset.mem_coe.mp b.property)
       obtain ⟨rfl⟩ : a = b := Subtype.ext (ha.trans hb.symm)
       exact Reachable.refl a
     · have hPn : P j = (hPj_ex j).choose := ite_eq_right_iff.mpr fun h ↦ absurd h hj
@@ -1001,12 +1006,12 @@ private lemma connect_tuple_in_core {q₀ : ℕ} (G₀ : SimpleGraph (Fin q₀))
   let Bt : Finset (Fin q₀) := Finset.univ.biUnion P
   have hBt_card : Bt.card < 5 * s := by
     have hBt_eq :
-        Bt = insert (x j₀).1
-          ((Finset.univ.erase j₀).biUnion fun j ↦ (P j).erase (x j₀).1) := by
+        Bt = insert (x j₀).val
+          ((Finset.univ.erase j₀).biUnion fun j ↦ (P j).erase (x j₀).val) := by
       ext z
       simp only [Bt, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_insert,
         Finset.mem_erase]
-      by_cases hz : z = (x j₀).1
+      by_cases hz : z = (x j₀).val
       · subst hz; exact ⟨fun _ ↦ Or.inl rfl, fun _ ↦ ⟨j₀, hP_j₀ j₀⟩⟩
       · simp only [hz, false_or]
         refine ⟨fun ⟨j, hjP⟩ ↦ ⟨j, ⟨?_, trivial⟩, ⟨hz, hjP⟩⟩, fun ⟨j, _, _, hjP⟩ ↦ ⟨j, hjP⟩⟩
@@ -1015,20 +1020,20 @@ private lemma connect_tuple_in_core {q₀ : ℕ} (G₀ : SimpleGraph (Fin q₀))
         exact hz hjP
     rw [hBt_eq]
     have hle1 :
-        (insert (x j₀).1
-          ((Finset.univ.erase j₀).biUnion fun j ↦ (P j).erase (x j₀).1)).card ≤
-          1 + ∑ j ∈ Finset.univ.erase j₀, ((P j).erase (x j₀).1).card := by
+        (insert (x j₀).val
+          ((Finset.univ.erase j₀).biUnion fun j ↦ (P j).erase (x j₀).val)).card ≤
+          1 + ∑ j ∈ Finset.univ.erase j₀, ((P j).erase (x j₀).val).card := by
       calc
-        (insert (x j₀).1
-          ((Finset.univ.erase j₀).biUnion fun j ↦ (P j).erase (x j₀).1)).card
-          ≤ ((Finset.univ.erase j₀).biUnion fun j ↦ (P j).erase (x j₀).1).card + 1 :=
+        (insert (x j₀).val
+          ((Finset.univ.erase j₀).biUnion fun j ↦ (P j).erase (x j₀).val)).card
+          ≤ ((Finset.univ.erase j₀).biUnion fun j ↦ (P j).erase (x j₀).val).card + 1 :=
             Finset.card_insert_le _ _
-        _ ≤ (∑ j ∈ Finset.univ.erase j₀, ((P j).erase (x j₀).1).card) + 1 := by
+        _ ≤ (∑ j ∈ Finset.univ.erase j₀, ((P j).erase (x j₀).val).card) + 1 := by
             gcongr; exact Finset.card_biUnion_le
-        _ = 1 + ∑ j ∈ Finset.univ.erase j₀, ((P j).erase (x j₀).1).card := add_comm _ _
-    have hle2 : ∑ j ∈ Finset.univ.erase j₀, ((P j).erase (x j₀).1).card ≤ (s - 1) * 5 := by
+        _ = 1 + ∑ j ∈ Finset.univ.erase j₀, ((P j).erase (x j₀).val).card := add_comm _ _
+    have hle2 : ∑ j ∈ Finset.univ.erase j₀, ((P j).erase (x j₀).val).card ≤ (s - 1) * 5 := by
       calc
-        ∑ j ∈ Finset.univ.erase j₀, ((P j).erase (x j₀).1).card
+        ∑ j ∈ Finset.univ.erase j₀, ((P j).erase (x j₀).val).card
           ≤ ∑ _j ∈ Finset.univ.erase j₀, 5 := by
             refine Finset.sum_le_sum fun j _ ↦ ?_
             rw [Finset.card_erase_of_mem (hP_j₀ j)]
@@ -1039,25 +1044,25 @@ private lemma connect_tuple_in_core {q₀ : ℕ} (G₀ : SimpleGraph (Fin q₀))
             Finset.card_univ, Fintype.card_fin, smul_eq_mul]
     omega
   have hBt_conn : (G₀.induce (Bt : Set (Fin q₀))).Connected := by
-    have hx0_Bt : (x j₀).1 ∈ Bt :=
+    have hx0_Bt : (x j₀).val ∈ Bt :=
       Finset.mem_biUnion.mpr ⟨j₀, Finset.mem_univ j₀, hP_j₀ j₀⟩
     have hreach0 : ∀ w : Bt,
-        (G₀.induce (Bt : Set (Fin q₀))).Reachable ⟨(x j₀).1, hx0_Bt⟩ w := by
+        (G₀.induce (Bt : Set (Fin q₀))).Reachable ⟨(x j₀).val, hx0_Bt⟩ w := by
       rintro ⟨w, hw⟩
       obtain ⟨j, _, hwP⟩ := Finset.mem_biUnion.mp hw
       have hsub_j : (P j : Set (Fin q₀)) ⊆ (Bt : Set (Fin q₀)) := fun z hz ↦
         Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, hz⟩)
       let hom : G₀.induce (P j : Set (Fin q₀)) →g G₀.induce (Bt : Set (Fin q₀)) :=
-        { toFun := fun u ↦ ⟨u.1, hsub_j u.2⟩, map_rel' := fun h ↦ h }
-      obtain ⟨walkP⟩ := (hP_conn j).preconnected ⟨(x j₀).1, hP_j₀ j⟩ ⟨w, hwP⟩
+        { toFun := fun u ↦ ⟨u.val, hsub_j u.property⟩, map_rel' := fun h ↦ h }
+      obtain ⟨walkP⟩ := (hP_conn j).preconnected ⟨(x j₀).val, hP_j₀ j⟩ ⟨w, hwP⟩
       exact ⟨walkP.map hom⟩
-    exact @Connected.mk _ _ (fun a b ↦ (hreach0 a).symm.trans (hreach0 b)) ⟨⟨(x j₀).1, hx0_Bt⟩⟩
+    exact @Connected.mk _ _ (fun a b ↦ (hreach0 a).symm.trans (hreach0 b)) ⟨⟨(x j₀).val, hx0_Bt⟩⟩
   refine ⟨Bt, Finset.biUnion_subset.mpr fun j _ ↦ hP_sub j, ?_, ?_, hBt_card, hBt_conn⟩
   · intro z hz
     rcases Finset.mem_image.mp hz with ⟨j, _, hj_eq⟩
     rw [← hj_eq]
     exact Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, hP_j j⟩
-  · exact ⟨(x j₀).1, Finset.mem_biUnion.mpr ⟨j₀, Finset.mem_univ j₀, hP_j₀ j₀⟩⟩
+  · exact ⟨(x j₀).val, Finset.mem_biUnion.mpr ⟨j₀, Finset.mem_univ j₀, hP_j₀ j₀⟩⟩
 
 private lemma hasCliqueMinor_of_resilient_core {q₀ : ℕ} (G₀ : SimpleGraph (Fin q₀)) {r : ℕ}
     (hr : 3 ≤ r) (hcore : ∀ [DecidableRel G₀.Adj], IsResilientCore G₀ r (ktParamS r)) :
@@ -1103,7 +1108,7 @@ private lemma hasCliqueMinor_of_resilient_core {q₀ : ℕ} (G₀ : SimpleGraph 
       obtain ⟨Bt, hBt_sub_U, himg_sub, hBt_ne, hBt_card, hBt_conn⟩ :=
         connect_tuple_in_core G₀ hs10 hc hM_lt x
       have hBt_dom : (Finset.univ \ setNbhd G₀ Bt).card * 5 ^ k ≤ q₀ * 3 ^ k := by
-        have hnbhd_mono : setNbhd G₀ (Finset.univ.image fun j ↦ (x j).1) ⊆ setNbhd G₀ Bt := by
+        have hnbhd_mono : setNbhd G₀ (Finset.univ.image fun j ↦ (x j).val) ⊆ setNbhd G₀ Bt := by
           intro z hz
           obtain ⟨a, ha, hadj⟩ := mem_setNbhd_iff.mp hz
           exact mem_setNbhd_iff.mpr ⟨a, himg_sub ha, hadj⟩
@@ -1123,7 +1128,7 @@ private lemma hasCliqueMinor_of_resilient_core {q₀ : ℕ} (G₀ : SimpleGraph 
         intro i
         obtain ⟨j, hj⟩ := hx_hit i
         obtain ⟨a, ha, hadj⟩ := mem_setNbhd_iff.mp hj
-        exact ⟨a, ha, (x j).1, himg_sub (Finset.mem_image.mpr ⟨j, Finset.mem_univ j, rfl⟩), hadj⟩
+        exact ⟨a, ha, (x j).val, himg_sub (Finset.mem_image.mpr ⟨j, Finset.mem_univ j, rfl⟩), hadj⟩
       refine ⟨B', ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro i
         cases i using Fin.lastCases with
@@ -1283,7 +1288,7 @@ theorem not_hasCliqueMinor_disjointCliques (m k r : ℕ) (hr : 1 ≤ r) (hkr : k
     ¬ (uniformDisjointCliques m k).HasCliqueMinor r := by
   have hwalk_fst :
       ∀ {S : Set (Fin m × Fin k)} {a b : S},
-        ((uniformDisjointCliques m k).induce S).Walk a b → a.1.1 = b.1.1 := fun w ↦
+        ((uniformDisjointCliques m k).induce S).Walk a b → a.val.1 = b.val.1 := fun w ↦
     map_eq_of_walk_disjointCliques (Embedding.induce _).toHom w
   rw [hasCliqueMinor_iff, isMinor_iff]
   rintro ⟨B, hB⟩

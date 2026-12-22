@@ -36,6 +36,11 @@ Cauchy-convolution identities over a field:
 * `Combinatorics.schroederRecip`, `Combinatorics.sum_schroederRecip_mul_schroederSeq`,
   `Combinatorics.sum_schroederSeq_mul_schroederRecip`: reciprocal formal power series coefficients
   and Cauchy inverse identities.
+
+## References
+
+* Grace Zhang, *Stable Cluster Variables*, arXiv:1810.03699 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -35,6 +35,11 @@ and normal-ordering map from `FreeAlgebra R (ℤ ⊕ ℤ)`.
   `FreeFermion.normalOrder_psi_one_psiStar_one`, `FreeFermion.normalOrder_psiStar_one_psi_one`,
   `FreeFermion.normalMode`, `FreeFermion.normalMode_eq`, `FreeFermion.normalMode_eq_sub_delta`,
   `FreeFermion.dagger_normalMode`.
+
+## References
+
+* Shinsuke Iwao, *On flagged $K$-theoretic symmetric polynomials*, arXiv:2306.00304 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,9 +62,9 @@ def hyperbolicBilin (R : Type*) [CommRing R] :
       rw [Finsupp.sum_smul_index' (fun n ↦ zero_mul (q.2 n)), Finsupp.mul_sum]
       exact Finsupp.sum_congr fun n _ ↦ mul_assoc c (p.1 n) (q.2 n))
     (fun p q₁ q₂ ↦ by
-      simp only [Prod.snd_add, Finsupp.coe_add, Pi.add_apply, mul_add, Finsupp.sum_add])
+      simp only [Prod.snd_add, FunLike.coe_add, Pi.add_apply, mul_add, Finsupp.sum_add])
     (fun c p q ↦ by
-      simp only [Prod.smul_snd, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+      simp only [Prod.smul_snd, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         mul_left_comm, Finsupp.mul_sum])
 
 /-- Definitional evaluation of `hyperbolicBilin`. -/

@@ -60,6 +60,14 @@ Kronecker block-pencil characteristic-polynomial factorizations.
   2013, Section 1.3 and Section 4.1 (simultaneous unitary and orthogonal diagonalization of
   commuting Hermitian and real symmetric families); *Topics in Matrix Analysis*, Cambridge
   University Press, 1991, Section 4.2 (Kronecker products and block-diagonal similarity).
+
+## References
+
+* Joshua W. Moore, Trevor C. Dale, Thomas E. Woolley, *Modelling polarity-driven laminar
+  patterns in bilayer tissues with mixed signalling mechanisms*, arXiv:2209.06753 (2022) (source
+  licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2209.06753):
+  https://github.com/joshwillmoore1/Mixed_Signal_mechanisms.
 -/
 
 public section
@@ -86,10 +94,10 @@ private lemma orthonormal_sumElim_orthogonal {W : Submodule 𝕜 E}
   rintro (i₁ | j₁) (i₂ | j₂)
   · simpa [Submodule.coe_inner] using orthonormal_iff_ite.mp b₁.orthonormal i₁ i₂
   · have h0 : ⟪(b₂ j₂ : E), (b₁ i₁ : E)⟫_𝕜 = 0 :=
-      (Submodule.mem_orthogonal' W (b₂ j₂ : E)).mp (b₂ j₂).2 (b₁ i₁ : E) (b₁ i₁).2
+      (Submodule.mem_orthogonal' W (b₂ j₂ : E)).mp (b₂ j₂).property (b₁ i₁ : E) (b₁ i₁).property
     simpa using inner_eq_zero_symm.mp h0
   · have h0 : ⟪(b₂ j₁ : E), (b₁ i₂ : E)⟫_𝕜 = 0 :=
-      (Submodule.mem_orthogonal' W (b₂ j₁ : E)).mp (b₂ j₁).2 (b₁ i₂ : E) (b₁ i₂).2
+      (Submodule.mem_orthogonal' W (b₂ j₁ : E)).mp (b₂ j₁).property (b₁ i₂ : E) (b₁ i₂).property
     simpa using h0
   · simpa [Submodule.coe_inner] using orthonormal_iff_ite.mp b₂.orthonormal j₁ j₂
 

@@ -301,8 +301,8 @@ theorem good_lambda_smoothCauchyMaxOp {D : ℝ} {Γ : Set ℂ}
                 refine lintegral_congr fun η ↦ ?_
                 by_cases h : η ∈ B_big <;> simp [f_near, h]
             _ ≤ ENNReal.ofReal (32 * r x)⁻¹ * (μ B_big * TauCeti.maximalFunction μ f x) :=
-                mul_le_mul_right (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
-                  (by positivity) hB_fin) _
+                mul_le_mul_right
+                  (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hB_fin) _
             _ ≤ ENNReal.ofReal (32 * r x)⁻¹ *
                   (ENNReal.ofReal (64 * D * (66 * r x)) * TauCeti.maximalFunction μ f x) :=
                 mul_le_mul_right (mul_le_mul_left
@@ -360,8 +360,8 @@ theorem good_lambda_smoothCauchyMaxOp {D : ℝ} {Γ : Set ℂ}
                       lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
                 _ ≤ ENNReal.ofReal ((2 ^ (k + 1) * r0) ^ (-2 : ℝ)) *
                       (μ (Metric.ball x (2 ^ (k + 2) * r0)) * TauCeti.maximalFunction μ f x) :=
-                    mul_le_mul_right (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
-                      (by positivity) hfin) _
+                    mul_le_mul_right
+                      (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hfin) _
                 _ ≤ ENNReal.ofReal ((2 ^ (k + 1) * r0) ^ (-2 : ℝ)) *
                       (ENNReal.ofReal (64 * D * (2 ^ (k + 2) * r0)) *
                         TauCeti.maximalFunction μ f x) :=
@@ -547,7 +547,7 @@ theorem good_lambda_smoothCauchyMaxOp {D : ℝ} {Γ : Set ℂ}
               refine lintegral_congr fun η ↦ ?_
               by_cases h : η ∈ B_big <;> simp [f_near, h]
           _ ≤ μ B_big * TauCeti.maximalFunction μ f x :=
-              TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction (by positivity) hB_fin
+              TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hB_fin
           _ ≤ ENNReal.ofReal (64 * D * (66 * r x)) * ENNReal.ofReal (γ * t) :=
               mul_le_mul' (curveArcLengthMeasure_ball_le hΓ x (by positivity)) hxM
           _ = ENNReal.ofReal (4224 * D * γ * r x * t) := by
@@ -1104,9 +1104,8 @@ theorem david_cauchyIntegral_Lp_bounded_proof {D : ℝ} (hD : 1 ≤ D) {p : ℝ}
           ((Metric.closedBall ζ ε)ᶜ.indicator (fun η : ℂ ↦ ‖η - ζ‖⁻¹)) :=
         ((continuous_id.sub continuous_const).norm.measurable.inv).indicator
           isClosed_closedBall.isOpen_compl.measurableSet
-      rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hq_pos).ne'
+      rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hq_pos).ne'
         ENNReal.ofReal_ne_top hmeas_k.aestronglyMeasurable, ENNReal.toReal_ofReal hq_pos.le]
-      refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
       have hset : (Metric.closedBall ζ ε)ᶜ = {η : ℂ | ε < dist η ζ} := by
         ext η; simp [Metric.mem_closedBall]
       have hle_tail :
@@ -1148,12 +1147,12 @@ theorem david_cauchyIntegral_Lp_bounded_proof {D : ℝ} (hD : 1 ≤ D) {p : ℝ}
         have hhold := ENNReal.lintegral_mul_le_Lp_mul_Lq μ hpq
           hg_sm.eNorm.aemeasurable hk_sm.eNorm.aemeasurable
         refine hhold.trans_lt (ENNReal.mul_lt_top ?_ ?_)
-        · simpa [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne0 hp_ne_top
-            hg_sm.aestronglyMeasurable, hp_toReal, one_div] using hg_memLp
-        · simpa [k, memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal
+        · simpa [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne0 hp_ne_top
+            hg_sm.aestronglyMeasurable, hp_toReal, one_div] using hg_memLp.eLpNorm_lt_top
+        · simpa [k, eLpNorm_eq_lintegral_rpow_eNorm_toReal
             (ENNReal.ofReal_pos.mpr hq_pos).ne' ENNReal.ofReal_ne_top
             hker_memLp.aestronglyMeasurable, ENNReal.toReal_ofReal hq_pos.le, one_div] using
-            hker_memLp
+            hker_memLp.eLpNorm_lt_top
       have hprod : Integrable (fun η : ℂ ↦ ‖g η‖ * k η) μ :=
         ⟨(hg_sm.norm.mul hk_sm).aestronglyMeasurable, hfin⟩
       refine (hprod.integrableOn (s := (Metric.closedBall ζ ε)ᶜ)).congr_fun (fun η hη ↦ ?_)
@@ -1240,6 +1239,7 @@ theorem david_cauchyIntegral_Lp_bounded_proof {D : ℝ} (hD : 1 ≤ D) {p : ℝ}
           ENNReal.rpow_le_rpow hliminf_le (by positivity)
       _ = (Real.toNNReal B_real : ℝ≥0∞) * eLpNorm f (ENNReal.ofReal p) μ := by
           rw [← ENNReal.rpow_mul, mul_one_div_cancel hp_pos.ne', ENNReal.rpow_one]
-  exact ⟨heLp_le.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf), heLp_le⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp_ne0).mpr
+    (heLp_le.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)), heLp_le⟩
 
 end Complex

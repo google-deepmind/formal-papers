@@ -69,6 +69,8 @@ it.
 * D. E. Knuth, *Permutations, matrices, and generalized Young tableaux*, Pacific Journal of
   Mathematics 34 (1970), 709–727.
 * C. Greene, *An extension of Schensted's theorem*, Advances in Mathematics 14 (1974), 254–265.
+* Agastya Goel, Simon Rubinstein-Salzedo, *RSK-Complete Cycle Decompositions*, arXiv:2301.07216
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,12 +166,12 @@ theorem robinsonSchensted_map_of_strictMonoOn {s : Set α} (w : List α)
     (hf : StrictMonoOn f s) (hw : ∀ x ∈ w, x ∈ s) :
     robinsonSchensted (w.map f) =
       ((robinsonSchensted w).1.map (List.map f), (robinsonSchensted w).2) := by
-  let w' : List s := w.attach.map fun x ↦ ⟨x.1, hw x.1 x.2⟩
+  let w' : List s := w.attach.map fun x ↦ ⟨x.val, hw x.val x.property⟩
   have hw_coe : w'.map Subtype.val = w := by
     simp [w', List.map_map, Function.comp_def]
-  have hw_f : w'.map (fun x : s ↦ f x.1) = w.map f := by
+  have hw_f : w'.map (fun x : s ↦ f x.val) = w.map f := by
     simp [w', List.map_map, Function.comp_def]
-  have hf_sub : StrictMono (fun x : s ↦ f x.1) := fun a b hab ↦ hf a.2 b.2 hab
+  have hf_sub : StrictMono (fun x : s ↦ f x.val) := fun a b hab ↦ hf a.property b.property hab
   have h1 := robinsonSchensted_map_of_strictMono
     (f := (Subtype.val : s → α)) (fun _ _ h ↦ h) w'
   have h2 := robinsonSchensted_map_of_strictMono hf_sub w'

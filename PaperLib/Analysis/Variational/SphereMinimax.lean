@@ -3,7 +3,6 @@ Copyright (c) 2026 The PaperLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
-
 public import PaperLib.Analysis.Variational.Ekeland
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Dual
@@ -19,7 +18,6 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Hilbert Sphere Minimax Theory, Lagrange Multipliers, and Augmented Palais--Smale Sequences
-
 This module develops constrained first-order differential calculus and scaling-augmented Ekeland
 mountain-pass minimax theory on Hilbert spheres defined by `T : X →L[ℝ] H`:
 
@@ -71,7 +69,10 @@ mountain-pass minimax theory on Hilbert spheres defined by `T : X →L[ℝ] H`:
 * `Variational.unitCircleWitness_lagrangeMultiplier`,
   `Variational.unitCircleWitness_augSpherePaths_nonempty`,
   `Variational.unitCircleWitness_ps_seq`.
--/
+## References
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized
+  solutions for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*,
+  arXiv:2506.04967 (2025) (CC BY 4.0). -/
 public section
 open Filter Set TauCeti Topology
 open scoped ContDiff RealInnerProductSpace
@@ -87,11 +88,11 @@ bounded above by `‖dJ - lam • dΨ‖` for every scalar `lam : ℝ`. -/
 theorem norm_ker_subtypeL_le_norm_sub_smul (dJ dΨ : X →L[ℝ] ℝ) (lam : ℝ) :
     ‖dJ.comp (LinearMap.ker (dΨ : X →ₗ[ℝ] ℝ)).subtypeL‖ ≤ ‖dJ - lam • dΨ‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
-  have hv : dΨ v.1 = 0 := LinearMap.mem_ker.mp v.2
+  have hv : dΨ v.val = 0 := LinearMap.mem_ker.mp v.property
   calc
-    ‖(dJ.comp (LinearMap.ker (dΨ : X →ₗ[ℝ] ℝ)).subtypeL) v‖ = ‖(dJ - lam • dΨ) v.1‖ := by
+    ‖(dJ.comp (LinearMap.ker (dΨ : X →ₗ[ℝ] ℝ)).subtypeL) v‖ = ‖(dJ - lam • dΨ) v.val‖ := by
       simp [ContinuousLinearMap.comp_apply, hv]
-    _ ≤ ‖dJ - lam • dΨ‖ * ‖v.1‖ := (dJ - lam • dΨ).le_opNorm v.1
+    _ ≤ ‖dJ - lam • dΨ‖ * ‖v.val‖ := (dJ - lam • dΨ).le_opNorm v.val
     _ = ‖dJ - lam • dΨ‖ * ‖v‖ := rfl
 
 end NormedKer
@@ -640,11 +641,11 @@ private lemma exists_tangent_partition_field {T : X →L[ℝ] H} {a : ℝ} (ha :
           ‖w‖ ≤ 1 ∧ |σ| ≤ 1 ∧ P (γ t).1 w = w ∧ fderiv ℝ J_tilde (γ t) (w, σ) < -2 * δ := by
         rcases hgt t ht with htan | hds
         · obtain ⟨w_sub, hw_norm, hw_lt⟩ := exists_unit_fderiv_lt_neg (by positivity) htan
-          have hw_ker : ⟪T (γ t).1, T w_sub.1⟫ = 0 := LinearMap.mem_ker.mp w_sub.2
-          have hw_df : fderiv ℝ J_tilde (γ t) (w_sub.1, 0) < -2 * δ := by
-            rw [← fderiv_fst_apply J_tilde hJ_diff (γ t).1 (γ t).2 w_sub.1]
+          have hw_ker : ⟪T (γ t).1, T w_sub.val⟫ = 0 := LinearMap.mem_ker.mp w_sub.property
+          have hw_df : fderiv ℝ J_tilde (γ t) (w_sub.val, 0) < -2 * δ := by
+            rw [← fderiv_fst_apply J_tilde hJ_diff (γ t).1 (γ t).2 w_sub.val]
             exact hw_lt.trans_eq (by ring)
-          exact ⟨w_sub.1, 0, hw_norm, by norm_num, by simp [P, hw_ker], hw_df⟩
+          exact ⟨w_sub.val, 0, hw_norm, by norm_num, by simp [P, hw_ker], hw_df⟩
         · let d_s : ℝ := deriv (fun r ↦ J_tilde ((γ t).1, r)) (γ t).2
           let σ : ℝ := if 0 ≤ d_s then -1 else 1
           have hσ_abs : |σ| ≤ 1 := by dsimp [σ]; split_ifs <;> norm_num
@@ -688,12 +689,12 @@ private lemma exists_tangent_partition_field {T : X →L[ℝ] H} {a : ℝ} (ha :
   have hψ_zero {t : Icc (0 : ℝ) 1} (ht : t ∈ K) : ψ t ⟨0, by simp⟩ = 0 := by
     have hrt := (hloc_spec t ht).2.1
     have hd : dist (⟨0, by simp⟩ : Icc (0 : ℝ) 1) t = (t : ℝ) := by
-      rw [Subtype.dist_eq, Real.dist_eq, zero_sub, abs_neg, abs_of_nonneg t.2.1]
+      rw [Subtype.dist_eq, Real.dist_eq, zero_sub, abs_neg, abs_of_nonneg t.property.1]
     simp only [ψ, hd]; exact max_eq_left (by linarith)
   have hψ_one {t : Icc (0 : ℝ) 1} (ht : t ∈ K) : ψ t ⟨1, by simp⟩ = 0 := by
     have hrt := (hloc_spec t ht).2.2.1
     have hd : dist (⟨1, by simp⟩ : Icc (0 : ℝ) 1) t = 1 - (t : ℝ) := by
-      rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr t.2.2)]
+      rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr t.property.2)]
     simp only [ψ, hd]; exact max_eq_left (by linarith)
   let S : Icc (0 : ℝ) 1 → ℝ := fun s ↦ ∑ t ∈ F, ψ t s
   have hS_cont : Continuous S := continuous_sum_finset F fun t _ ↦ hψ_cont t
@@ -794,7 +795,7 @@ private lemma exists_high_slice_small_derivs_of_ekeland {T : X →L[ℝ] H} {a :
       change (⨆ r, J_tilde (γ r)) - δ ^ 2 ≤ J_tilde (γ t_max); rw [ht_max]; nlinarith⟩
   rw [mem_augSpherePaths_iff] at hγ_mem
   have hK_int (t : Icc (0 : ℝ) 1) (ht : t ∈ K) : 0 < (t : ℝ) ∧ (t : ℝ) < 1 := by
-    refine ⟨lt_of_le_of_ne t.2.1 fun h0 ↦ ?_, lt_of_le_of_ne t.2.2 fun h1 ↦ ?_⟩
+    refine ⟨lt_of_le_of_ne t.property.1 fun h0 ↦ ?_, lt_of_le_of_ne t.property.2 fun h1 ↦ ?_⟩
     · have ht0 : t = ⟨0, by simp⟩ := Subtype.ext h0.symm
       have hval : J_tilde (γ t) = J_tilde (u₀, 0) := by rw [ht0, hγ_mem.2.1]
       linarith [show (⨆ r, J_tilde (γ r)) - δ ^ 2 ≤ J_tilde (γ t) from ht,
@@ -841,7 +842,7 @@ private lemma exists_high_slice_small_derivs_of_ekeland {T : X →L[ℝ] H} {a :
   have hretract_cont : Continuous fun p : Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1 ↦ retract p.1 p.2 := by
     have hu_cont : Continuous fun p : Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1 ↦ u_pert p.1 p.2 :=
       (continuous_fst.comp (γ.continuous.comp continuous_fst)).add
-        ((continuous_subtype_val.comp continuous_snd).smul (w.continuous.comp continuous_fst))
+        ((continuous_subtypeVal.comp continuous_snd).smul (w.continuous.comp continuous_fst))
     exact (continuous_const.div (T.continuous.comp hu_cont).norm fun p ↦
       (hu_pos p.1 p.2).ne').smul hu_cont
   let R : ℝ := max 1 ‖γ‖
@@ -887,13 +888,13 @@ private lemma exists_high_slice_small_derivs_of_ekeland {T : X →L[ℝ] H} {a :
   have hpath_cont : Continuous fun p : Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1 ↦ path_pert p.1 p.2 :=
     (hretract_cont.comp (continuous_snd.prodMk continuous_fst)).prodMk
       ((continuous_snd.comp (γ.continuous.comp continuous_snd)).add
-        ((continuous_subtype_val.comp continuous_fst).mul (σ.continuous.comp continuous_snd)))
+        ((continuous_subtypeVal.comp continuous_fst).mul (σ.continuous.comp continuous_snd)))
   let F : Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1 → (X × ℝ) →L[ℝ] ℝ :=
     fun p ↦ fderiv ℝ J_tilde ((1 - (p.2.1 : ℝ)) • γ p.1 + (p.2.1 : ℝ) • path_pert p.2.2 p.1)
   have hF_cont : Continuous F := (hJ.continuous_fderiv one_ne_zero).comp
-    (((continuous_const.sub (continuous_subtype_val.comp
+    (((continuous_const.sub (continuous_subtypeVal.comp
         (continuous_fst.comp continuous_snd))).smul (γ.continuous.comp continuous_fst)).add
-      ((continuous_subtype_val.comp (continuous_fst.comp continuous_snd)).smul
+      ((continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)).smul
         (hpath_cont.comp ((continuous_snd.comp continuous_snd).prodMk continuous_fst))))
   have hF_opNorm_ball (p : Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1) {ε : ℝ} (hε : 0 < ε) :
       ∃ r > 0, ∀ q ∈ Metric.ball p r, ‖F q - F p‖ < ε := by
@@ -1401,8 +1402,8 @@ private noncomputable def unitCircleArc : C(Icc (0 : ℝ) 1, EuclideanSpace ℝ 
   continuous_toFun := (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 2 ↦ ℝ)).symm.continuous.comp
     (continuous_pi fun i ↦ by
       fin_cases i
-      · exact Real.continuous_cos.comp (continuous_const.mul continuous_subtype_val)
-      · exact Real.continuous_sin.comp (continuous_const.mul continuous_subtype_val))
+      · exact Real.continuous_cos.comp (continuous_const.mul continuous_subtypeVal)
+      · exact Real.continuous_sin.comp (continuous_const.mul continuous_subtypeVal))
 
 private lemma unitCircleArc_mem_spherePaths :
     unitCircleArc ∈ spherePaths (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2))) 1

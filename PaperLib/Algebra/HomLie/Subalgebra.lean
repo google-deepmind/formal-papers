@@ -27,6 +27,11 @@ and bridges to Mathlib's `LieSubalgebra` and `LieIdeal`.
   and an ideal of `L` when `H.twist` is surjective.
 - `LieSubalgebra.toHomLieSubalgebra`, `LieIdeal.toHomLieIdeal`, `HomLieIdeal.toLieIdeal`:
   bridges with `Mathlib.Algebra.Lie`.
+
+## References
+
+* Shadi Shaqaqha, Nadeen Kdaisat, *Extraction Algorithm of Hom-Lie Algebras Based on Solvable
+  and Nilpotent Groups*, arXiv:2303.14826 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -131,18 +136,19 @@ theorem bracket_mem (S : HomLieSubalgebra H) {x y : L} (hx : x ∈ S) (hy : y �
 /-- Induced Hom-Lie algebra structure on a Hom-Lie subalgebra `S`. -/
 def toHomLieAlgebra (S : HomLieSubalgebra H) : HomLieAlgebra R ↥S where
   twist :=
-    { toFun := fun x ↦ ⟨H.twist x.1, S.twist_mem x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add H.twist x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_smul H.twist r x.1) }
+    { toFun := fun x ↦ ⟨H.twist x.val, S.twist_mem x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add H.twist x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (map_smul H.twist r x.val) }
   bracket :=
     { toFun := fun x ↦
-        { toFun := fun y ↦ ⟨H.bracket x.1 y.1, S.bracket_mem x.2 y.2⟩
-          map_add' := fun y₁ y₂ ↦ Subtype.ext (map_add (H.bracket x.1) y₁.1 y₂.1)
-          map_smul' := fun r y ↦ Subtype.ext (map_smul (H.bracket x.1) r y.1) }
-      map_add' := fun x₁ x₂ ↦ LinearMap.ext fun y ↦ Subtype.ext (H.bracket_add_left x₁.1 x₂.1 y.1)
+        { toFun := fun y ↦ ⟨H.bracket x.val y.val, S.bracket_mem x.property y.property⟩
+          map_add' := fun y₁ y₂ ↦ Subtype.ext (map_add (H.bracket x.val) y₁.val y₂.val)
+          map_smul' := fun r y ↦ Subtype.ext (map_smul (H.bracket x.val) r y.val) }
+      map_add' :=
+        fun x₁ x₂ ↦ LinearMap.ext fun y ↦ Subtype.ext (H.bracket_add_left x₁.val x₂.val y.val)
       map_smul' := fun r x ↦ LinearMap.ext fun y ↦ Subtype.ext (by simp) }
-  bracket_skew' x y := Subtype.ext (H.bracket_skew x.1 y.1)
-  hom_jacobi' x y z := Subtype.ext (H.hom_jacobi x.1 y.1 z.1)
+  bracket_skew' x y := Subtype.ext (H.bracket_skew x.val y.val)
+  hom_jacobi' x y z := Subtype.ext (H.hom_jacobi x.val y.val z.val)
 
 /-- Coercion of `S.toHomLieAlgebra.twist x` to `L`. -/
 @[simp, norm_cast]
@@ -157,12 +163,12 @@ theorem coe_bracket (S : HomLieSubalgebra H) (x y : S) :
 /-- Every Hom-Lie subalgebra of a multiplicative Hom-Lie algebra is multiplicative. -/
 instance instIsMultiplicative (S : HomLieSubalgebra H) [H.IsMultiplicative] :
     S.toHomLieAlgebra.IsMultiplicative where
-  map_bracket' x y := Subtype.ext (HomLieAlgebra.IsMultiplicative.map_bracket x.1 y.1)
+  map_bracket' x y := Subtype.ext (HomLieAlgebra.IsMultiplicative.map_bracket x.val y.val)
 
 /-- Every Hom-Lie subalgebra of an abelian Hom-Lie algebra is abelian. -/
 instance instIsAbelian (S : HomLieSubalgebra H) [H.IsAbelian] :
     S.toHomLieAlgebra.IsAbelian where
-  bracket_eq_zero x y := Subtype.ext (HomLieAlgebra.IsAbelian.bracket_apply x.1 y.1)
+  bracket_eq_zero x y := Subtype.ext (HomLieAlgebra.IsAbelian.bracket_apply x.val y.val)
 
 /-- Bottom Hom-Lie subalgebra `{0}`. -/
 instance instBot : Bot (HomLieSubalgebra H) where
@@ -373,17 +379,17 @@ theorem map_comp {L₃ : Type*} [AddCommGroup L₃] [Module R L₃] {H₃ : HomL
 def equivMapOfEquiv (e : HomLieEquiv H H₂) (S : HomLieSubalgebra H) :
     HomLieEquiv S.toHomLieAlgebra (S.map e.toHomLieHom).toHomLieAlgebra where
   toLinearEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, mem_map e.toHomLieHom S |>.mpr ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        obtain ⟨x, hx, hxy⟩ := (mem_map e.toHomLieHom S).mp y.2
-        have h : e.symm y.1 = x := by rw [← hxy]; exact e.symm_apply_apply x
+    { toFun := fun x ↦ ⟨e x.val, mem_map e.toHomLieHom S |>.mpr ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        obtain ⟨x, hx, hxy⟩ := (mem_map e.toHomLieHom S).mp y.property
+        have h : e.symm y.val = x := by rw [← hxy]; exact e.symm_apply_apply x
         rwa [h]⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      map_add' := fun x₁ x₂ ↦ Subtype.ext (map_add e x₁.1 x₂.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_smul e r x.1) }
-  map_twist' x := Subtype.ext (e.map_twist x.1)
-  map_bracket' x y := Subtype.ext (e.map_bracket x.1 y.1)
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+      map_add' := fun x₁ x₂ ↦ Subtype.ext (map_add e x₁.val x₂.val)
+      map_smul' := fun r x ↦ Subtype.ext (map_smul e r x.val) }
+  map_twist' x := Subtype.ext (e.map_twist x.val)
+  map_bracket' x y := Subtype.ext (e.map_bracket x.val y.val)
 
 end Hom
 
@@ -798,9 +804,9 @@ def leftProdBotEquiv (H₁ : HomLieAlgebra R L₁) (H₂ : HomLieAlgebra R L₂)
     HomLieEquiv H₁ ((⊤ : HomLieIdeal H₁).prod (⊥ : HomLieIdeal H₂)).toHomLieAlgebra where
   toLinearEquiv :=
     { toFun := fun x ↦ ⟨(x, 0), ⟨trivial, rfl⟩⟩
-      invFun := fun y ↦ y.1.1
+      invFun := fun y ↦ y.val.1
       left_inv := fun _ ↦ rfl
-      right_inv := fun y ↦ Subtype.ext (Prod.ext rfl (mem_bot.mp y.2.2).symm)
+      right_inv := fun y ↦ Subtype.ext (Prod.ext rfl (mem_bot.mp y.property.2).symm)
       map_add' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (add_zero 0).symm)
       map_smul' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (smul_zero _).symm) }
   map_twist' _ := Subtype.ext (Prod.ext rfl (map_zero H₂.twist).symm)
@@ -1038,13 +1044,13 @@ def bracketIdealLeft (H : HomLieAlgebra R L) [H.IsMultiplicative] (I J : HomLieI
     HomLieIdeal I.toHomLieAlgebra where
   toSubmodule := (bracketSubmodule H I.toSubmodule J.toSubmodule).comap I.toSubmodule.subtype
   twist_mem' {x} hx := by
-    change H.twist x.1 ∈ bracketSubmodule H I.toSubmodule J.toSubmodule
+    change H.twist x.val ∈ bracketSubmodule H I.toSubmodule J.toSubmodule
     exact (bracketSubalgebra H I J).twist_mem hx
   bracket_mem_left' {x y} hx := by
-    change H.bracket x.1 y.1 ∈ bracketSubmodule H I.toSubmodule J.toSubmodule
-    have hxJ : x.1 ∈ J := (bracketSubmodule_ideal_le_inf H I J hx).2
+    change H.bracket x.val y.val ∈ bracketSubmodule H I.toSubmodule J.toSubmodule
+    have hxJ : x.val ∈ J := (bracketSubmodule_ideal_le_inf H I J hx).2
     rw [bracketSubmodule_comm]
-    exact bracket_mem_bracketSubmodule H hxJ y.2
+    exact bracket_mem_bracketSubmodule H hxJ y.property
 
 /-- Underlying carrier membership in `H.bracketIdealLeft I J`. -/
 @[simp]
@@ -1059,12 +1065,12 @@ def bracketIdealRight (H : HomLieAlgebra R L) [H.IsMultiplicative] (I J : HomLie
     HomLieIdeal J.toHomLieAlgebra where
   toSubmodule := (bracketSubmodule H I.toSubmodule J.toSubmodule).comap J.toSubmodule.subtype
   twist_mem' {x} hx := by
-    change H.twist x.1 ∈ bracketSubmodule H I.toSubmodule J.toSubmodule
+    change H.twist x.val ∈ bracketSubmodule H I.toSubmodule J.toSubmodule
     exact (bracketSubalgebra H I J).twist_mem hx
   bracket_mem_left' {x y} hx := by
-    change H.bracket x.1 y.1 ∈ bracketSubmodule H I.toSubmodule J.toSubmodule
-    have hxI : x.1 ∈ I := (bracketSubmodule_ideal_le_inf H I J hx).1
-    exact bracket_mem_bracketSubmodule H hxI y.2
+    change H.bracket x.val y.val ∈ bracketSubmodule H I.toSubmodule J.toSubmodule
+    have hxI : x.val ∈ I := (bracketSubmodule_ideal_le_inf H I J hx).1
+    exact bracket_mem_bracketSubmodule H hxI y.property
 
 /-- Underlying carrier membership in `H.bracketIdealRight I J`. -/
 @[simp]

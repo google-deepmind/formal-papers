@@ -70,6 +70,11 @@ first Borel–Cantelli lemma together with finite-horizon last-occurrence partit
   `MeasureTheory.tsum_forwardWindow_periodicHarmonicInterval_eq_zero`,
   `MeasureTheory.measure_limsup_periodicHarmonicInterval_eq_zero`: strict `m`-order separation
   witness on `[0, 1]`.
+
+## References
+
+* Alexei Stepanov, *Note on the First Part of Borel-Cantelli Lemma*, arXiv:2301.12123 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,21 +305,21 @@ end Set
 namespace MeasureTheory
 
 private lemma tsum_subtype_ge_eq_tsum_add (f : ℕ → ℝ≥0∞) (n : ℕ) :
-    (∑' k : {k // n ≤ k}, f k.1) = ∑' k : ℕ, f (n + k) := by
+    (∑' k : {k // n ≤ k}, f k.val) = ∑' k : ℕ, f (n + k) := by
   let e : ℕ ≃ {k // n ≤ k} :=
     { toFun := fun k ↦ ⟨n + k, Nat.le_add_right n k⟩
-      invFun := fun k ↦ k.1 - n
+      invFun := fun k ↦ k.val - n
       left_inv := fun k ↦ Nat.add_sub_cancel_left n k
       right_inv := fun ⟨k, hk⟩ ↦ Subtype.ext (Nat.add_sub_of_le hk) }
-  exact (Equiv.tsum_eq e (fun k : {k // n ≤ k} ↦ f k.1)).symm
+  exact (Equiv.tsum_eq e (fun k : {k // n ≤ k} ↦ f k.val)).symm
 
 private lemma tendsto_tsum_subtype_ge_atTop_zero {f : ℕ → ℝ≥0∞} (hf : (∑' k, f k) ≠ ∞) :
-    Tendsto (fun n : ℕ ↦ ∑' k : {k // n ≤ k}, f k.1) atTop (𝓝 0) := by
+    Tendsto (fun n : ℕ ↦ ∑' k : {k // n ≤ k}, f k.val) atTop (𝓝 0) := by
   have h1 := (ENNReal.tendsto_tsum_compl_atTop_zero hf).comp tendsto_finset_range
   refine h1.congr fun n ↦ ?_
   let e : {k // k ∉ Finset.range n} ≃ {k // n ≤ k} :=
     Equiv.subtypeEquivRight fun k ↦ by simp
-  exact Equiv.tsum_eq e (fun k : {k // n ≤ k} ↦ f k.1)
+  exact Equiv.tsum_eq e (fun k : {k // n ≤ k} ↦ f k.val)
 
 private lemma measure_limsup_le_biUnion_Ici {Ω F : Type*} [FunLike F (Set Ω) ℝ≥0∞]
     [OuterMeasureClass F Ω] (μ : F) (E : ℕ → Set Ω) (n : ℕ) :
@@ -374,10 +379,10 @@ variable {Ω F : Type*} [FunLike F (Set Ω) ℝ≥0∞] [OuterMeasureClass F Ω]
 theorem measure_biUnion_Ici_le_sum_range_add_tsum_forwardWindow (μ : F) (E : ℕ → Set Ω)
     (m n : ℕ) :
     μ (⋃ k ≥ n, E k) ≤
-      (∑ j ∈ Finset.range m, μ (E (n + j))) + ∑' k : {k // n ≤ k}, μ (forwardWindow E m k.1) := by
+      (∑ j ∈ Finset.range m, μ (E (n + j))) + ∑' k : {k // n ≤ k}, μ (forwardWindow E m k.val) := by
   have hunion :
-      (⋃ k ≥ n, forwardWindow E m k) = ⋃ k : {k // n ≤ k}, forwardWindow E m k.1 :=
-    (iUnion_subtype (fun k ↦ n ≤ k) (fun k ↦ forwardWindow E m k.1)).symm
+      (⋃ k ≥ n, forwardWindow E m k) = ⋃ k : {k // n ≤ k}, forwardWindow E m k.val :=
+    (iUnion_subtype (fun k ↦ n ≤ k) (fun k ↦ forwardWindow E m k.val)).symm
   rw [Set.biUnion_Ici_eq_biUnion_range_union_iUnion_forwardWindow E m n, hunion]
   exact (measure_union_le _ _).trans
     (add_le_add (measure_biUnion_finset_le _ _) (measure_iUnion_le _))
@@ -389,16 +394,16 @@ theorem measure_limsup_le_liminf_sum_range_of_tsum_forwardWindow_ne_top {E : ℕ
     (hsum : (∑' k, μ (forwardWindow E m k)) ≠ ∞) :
     μ (limsup E atTop) ≤ liminf (fun n ↦ ∑ j ∈ Finset.range m, μ (E (n + j))) atTop := by
   have htail :
-      Tendsto (fun n : ℕ ↦ ∑' k : {k // n ≤ k}, μ (forwardWindow E m k.1)) atTop (𝓝 0) :=
+      Tendsto (fun n : ℕ ↦ ∑' k : {k // n ≤ k}, μ (forwardWindow E m k.val)) atTop (𝓝 0) :=
     tendsto_tsum_subtype_ge_atTop_zero hsum
   have hbound : ∀ n : ℕ, μ (limsup E atTop) ≤
       (∑ j ∈ Finset.range m, μ (E (n + j))) +
-        ∑' k : {k // n ≤ k}, μ (forwardWindow E m k.1) := fun n ↦
+        ∑' k : {k // n ≤ k}, μ (forwardWindow E m k.val) := fun n ↦
     (measure_limsup_le_biUnion_Ici μ E n).trans
       (measure_biUnion_Ici_le_sum_range_add_tsum_forwardWindow μ E m n)
   have hlim : μ (limsup E atTop) ≤ liminf
       ((fun n ↦ ∑ j ∈ Finset.range m, μ (E (n + j))) +
-        fun n ↦ ∑' k : {k // n ≤ k}, μ (forwardWindow E m k.1)) atTop :=
+        fun n ↦ ∑' k : {k // n ≤ k}, μ (forwardWindow E m k.val)) atTop :=
     le_liminf_of_le (by isBoundedDefault) (Eventually.of_forall hbound)
   rwa [ENNReal.liminf_add_of_right_tendsto_zero htail
     (fun n ↦ ∑ j ∈ Finset.range m, μ (E (n + j)))] at hlim
@@ -488,7 +493,7 @@ theorem measure_biUnion_Ici_le_liminf_sum_range_add_tsum_backwardWindow (μ : Me
     (E : ℕ → Set Ω) (m n : ℕ) :
     μ (⋃ k ≥ n, E k) ≤
       liminf (fun k ↦ ∑ r ∈ Finset.range m, μ (E (k + r))) atTop +
-        ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.1) := by
+        ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.val) := by
   let W : ℕ → Set Ω := fun d ↦ ⋃ i ∈ Finset.Icc n (n + m + d), E i
   have hW_mono : Monotone W := fun a b hab ↦
     biUnion_subset_biUnion_left (Finset.Icc_subset_Icc_right (by omega))
@@ -502,7 +507,7 @@ theorem measure_biUnion_Ici_le_liminf_sum_range_add_tsum_backwardWindow (μ : Me
     exact tendsto_measure_iUnion_atTop hW_mono
   have hbound : ∀ d : ℕ, μ (W d) ≤
       (∑ r ∈ Finset.range m, μ (E (n + 1 + d + r))) +
-        ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.1) := fun d ↦ by
+        ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.val) := fun d ↦ by
     refine (measure_biUnion_Icc_le_sum_backwardWindow_add μ E m n d).trans ?_
     have hsum_r : (∑ r ∈ Finset.range m, μ (E (n + d + 1 + r))) =
         ∑ r ∈ Finset.range m, μ (E (n + 1 + d + r)) :=
@@ -523,14 +528,14 @@ theorem measure_biUnion_Ici_le_liminf_sum_range_add_tsum_backwardWindow (μ : Me
     exact sum_le_tsum (Finset.range (d + 1))
   have hliminf_W : μ (⋃ k ≥ n, E k) ≤
       liminf (fun d ↦ (∑ r ∈ Finset.range m, μ (E (n + 1 + d + r))) +
-        ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.1)) atTop := by
+        ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.val)) atTop := by
     rw [← htend.liminf_eq]
     exact liminf_le_liminf (Eventually.of_forall hbound)
-  rcases eq_top_or_lt_top (∑' i : {i // n ≤ i}, μ (backwardWindow E m i.1)) with htop | hS_lt
+  rcases eq_top_or_lt_top (∑' i : {i // n ≤ i}, μ (backwardWindow E m i.val)) with htop | hS_lt
   · rw [htop]
     simp
   · have hadd_cont : Continuous (fun x : ℝ≥0∞ ↦
-        x + ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.1)) := by fun_prop
+        x + ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.val)) := by fun_prop
     have h_shift :
         liminf (fun d ↦ ∑ r ∈ Finset.range m, μ (E (n + 1 + d + r))) atTop =
           liminf (fun k ↦ ∑ r ∈ Finset.range m, μ (E (k + r))) atTop := by
@@ -538,12 +543,12 @@ theorem measure_biUnion_Ici_le_liminf_sum_range_add_tsum_backwardWindow (μ : Me
         Filter.liminf_nat_add (fun k ↦ ∑ r ∈ Finset.range m, μ (E (k + r))) (n + 1)
     have h_comm :
         liminf (fun d ↦ (∑ r ∈ Finset.range m, μ (E (n + 1 + d + r))) +
-            ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.1)) atTop =
+            ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.val)) atTop =
           liminf (fun d ↦ ∑ r ∈ Finset.range m, μ (E (n + 1 + d + r))) atTop +
-            ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.1) :=
+            ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.val) :=
       (Monotone.map_limsInf_of_continuousAt
         (F := atTop.map (fun d ↦ ∑ r ∈ Finset.range m, μ (E (n + 1 + d + r))))
-        (f := fun x : ℝ≥0∞ ↦ x + ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.1))
+        (f := fun x : ℝ≥0∞ ↦ x + ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.val))
         (fun _ _ h ↦ add_le_add_left h _) hadd_cont.continuousAt).symm
     rw [h_comm, h_shift] at hliminf_W
     exact hliminf_W
@@ -555,11 +560,11 @@ theorem measure_limsup_le_liminf_sum_range_of_tsum_backwardWindow_ne_top {E : �
     (hsum : (∑' k, μ (backwardWindow E m k)) ≠ ∞) :
     μ (limsup E atTop) ≤ liminf (fun n ↦ ∑ r ∈ Finset.range m, μ (E (n + r))) atTop := by
   have htail :
-      Tendsto (fun n : ℕ ↦ ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.1)) atTop (𝓝 0) :=
+      Tendsto (fun n : ℕ ↦ ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.val)) atTop (𝓝 0) :=
     tendsto_tsum_subtype_ge_atTop_zero hsum
   have hlim : Tendsto (fun n : ℕ ↦
       liminf (fun k ↦ ∑ r ∈ Finset.range m, μ (E (k + r))) atTop +
-        ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.1)) atTop
+        ∑' i : {i // n ≤ i}, μ (backwardWindow E m i.val)) atTop
       (𝓝 (liminf (fun k ↦ ∑ r ∈ Finset.range m, μ (E (k + r))) atTop)) := by
     simpa only [add_zero] using tendsto_const_nhds.add htail
   refine ge_of_tendsto' hlim fun n ↦

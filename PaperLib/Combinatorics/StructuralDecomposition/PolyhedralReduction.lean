@@ -354,11 +354,11 @@ private theorem isDeg3Slice_reindex_left {D₁ D₂ D : Type} [Fintype D₁] [Fi
     rw [Equiv.apply_symm_apply]
     exact M₁.reindex_incident_iff e (M₁.dualFaceEquiv y) x
   let eSub : {z : M₁.dual.Vert // z ≠ w} ≃ {z : (M₁.reindex e).dual.Vert // z ≠ fEqv w} :=
-    { toFun := fun z ↦ ⟨fEqv z.1, fun h ↦ z.2 (fEqv.injective h)⟩
-      invFun := fun z ↦ ⟨fEqv.symm z.1, fun h ↦
-        z.2 ((fEqv.apply_symm_apply z.1).symm.trans (congrArg fEqv h))⟩
-      left_inv := fun z ↦ Subtype.ext (fEqv.symm_apply_apply z.1)
-      right_inv := fun z ↦ Subtype.ext (fEqv.apply_symm_apply z.1) }
+    { toFun := fun z ↦ ⟨fEqv z.val, fun h ↦ z.property (fEqv.injective h)⟩
+      invFun := fun z ↦ ⟨fEqv.symm z.val, fun h ↦
+        z.property ((fEqv.apply_symm_apply z.val).symm.trans (congrArg fEqv h))⟩
+      left_inv := fun z ↦ Subtype.ext (fEqv.symm_apply_apply z.val)
+      right_inv := fun z ↦ Subtype.ext (fEqv.apply_symm_apply z.val) }
   let eF' : M.dual.Face ≃ Option (M₁.reindex e).dual.Face := eF.trans (Equiv.optionCongr vEqv)
   let eV' : M.dual.Vert ≃
       {z : (M₁.reindex e).dual.Vert // z ≠ fEqv w} ⊕ {i : Fin 3 // cut i = true} :=
@@ -381,7 +381,7 @@ private theorem isDeg3Slice_reindex_left {D₁ D₂ D : Type} [Fintype D₁] [Fi
       rw [hx']
       have hy : y = vEqv (vEqv.symm y) := (vEqv.apply_symm_apply y).symm
       conv_rhs => rw [hy]
-      exact (hinc_eq z.1 (vEqv.symm y)).symm
+      exact (hinc_eq z.val (vEqv.symm y)).symm
     | inr i =>
       have hx' : eV' x = Sum.inr i := by simp [eV', hx]
       rw [hx']
@@ -414,20 +414,20 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
         ∀ i : Fin 3, deg3Cut M d₀ i = true → F ≠ M.faceOf (deg3Dart M d₀ i)}),
       (∀ i : Fin 3, deg3Cut M d₀ i = true ↔ M.faceSize (M.faceOf (deg3Dart M d₀ i)) = 3) ∧
       IsDeg3Slice M'.dual M.dual ∧
-      (∀ (e : {e : D // deg3Keep M d₀ e}) (i : Fin 3), e.1 = deg3Dart M d₀ i →
-        (M'.inv e).1 = deg3Opp M d₀ (i + 1) ∧
-        (eV (M'.vertOf e)).1 = M.vertOf (deg3Opp M d₀ i) ∧
+      (∀ (e : {e : D // deg3Keep M d₀ e}) (i : Fin 3), e.val = deg3Dart M d₀ i →
+        (M'.inv e).val = deg3Opp M d₀ (i + 1) ∧
+        (eV (M'.vertOf e)).val = M.vertOf (deg3Opp M d₀ i) ∧
         eF (M'.faceOf e) = none) ∧
-      (∀ (e : {e : D // deg3Keep M d₀ e}) (i : Fin 3), e.1 = deg3Opp M d₀ (i + 1) →
-        (M'.inv e).1 = deg3Dart M d₀ i ∧
-        (eV (M'.vertOf e)).1 = M.vertOf (deg3Opp M d₀ (i + 1)) ∧
+      (∀ (e : {e : D // deg3Keep M d₀ e}) (i : Fin 3), e.val = deg3Opp M d₀ (i + 1) →
+        (M'.inv e).val = deg3Dart M d₀ i ∧
+        (eV (M'.vertOf e)).val = M.vertOf (deg3Opp M d₀ (i + 1)) ∧
         (∃ hF, eF (M'.faceOf e) = some ⟨M.faceOf (deg3Dart M d₀ i), hF⟩)) ∧
       (∀ (e : {e : D // deg3Keep M d₀ e}),
-        (∀ i : Fin 3, e.1 ≠ deg3Dart M d₀ i ∧ e.1 ≠ deg3Opp M d₀ i) →
-        (M'.inv e).1 = M.inv e.1 ∧
-        (eV (M'.vertOf e)).1 = M.vertOf e.1 ∧
+        (∀ i : Fin 3, e.val ≠ deg3Dart M d₀ i ∧ e.val ≠ deg3Opp M d₀ i) →
+        (M'.inv e).val = M.inv e.val ∧
+        (eV (M'.vertOf e)).val = M.vertOf e.val ∧
         ((∀ i : Fin 3, deg3Cut M d₀ i = false) →
-          ∃ hF, eF (M'.faceOf e) = some ⟨M.faceOf e.1, hF⟩)) := by
+          ∃ hF, eF (M'.faceOf e) = some ⟨M.faceOf e.val, hF⟩)) := by
   classical
   let D' := {e : D // deg3Keep M d₀ e}
   let v : M.Vert := M.vertOf d₀
@@ -442,16 +442,16 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
   let inv' : Perm D' := deg3Inv M d₀ hdeg
   let t : Fin 3 → D' := deg3TriDart M d₀ hdeg
   have ht_val : ∀ i : Fin 3,
-      (t i).1 = if deg3Cut M d₀ i = false then d i else x i := fun i ↦ by
-    change (if h : deg3Cut M d₀ i = false then (⟨d i, _⟩ : D') else ⟨x i, _⟩).1 = _
+      (t i).val = if deg3Cut M d₀ i = false then d i else x i := fun i ↦ by
+    change (if h : deg3Cut M d₀ i = false then (⟨d i, _⟩ : D') else ⟨x i, _⟩).val = _
     split_ifs <;> rfl
   let eV : dartVert rot' ≃ {z : M.Vert // z ≠ v} := deg3VertEquiv M d₀ hdeg
   let : Fintype M.Vert := @Fintype.ofFinite _ (Quotient.finite _)
   let : Fintype M.Face := @Fintype.ofFinite _ (Quotient.finite _)
   have hinv'_invol : Function.Involutive inv' := fun e ↦
-    Subtype.ext (deg3InvFun_involutive M d₀ hdeg e.1)
+    Subtype.ext (deg3InvFun_involutive M d₀ hdeg e.val)
   have hinv'_ne : ∀ e : D', inv' e ≠ e := fun e h ↦
-    deg3InvFun_ne_self M d₀ hdeg e.1 (congrArg Subtype.val h)
+    deg3InvFun_ne_self M d₀ hdeg e.val (congrArg Subtype.val h)
   have hvc3' : (dartGraph rot' inv').IsVertexConnected 3 :=
     deg3_vertexConnected_three M d₀ h12 hdeg
   have hpretrans' :
@@ -461,7 +461,7 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
   let faceRot' : Perm D' := inv' * rot'
   have hfr'_t : ∀ i : Fin 3, faceRot' (t i) = t (i + 2) := fun i ↦ by
     apply Subtype.ext
-    change deg3InvFun M d₀ (deg3RotFun M d₀ (t i).1) = (t (i + 2)).1
+    change deg3InvFun M d₀ (deg3RotFun M d₀ (t i).val) = (t (i + 2)).val
     rw [ht_val i, ht_val (i + 2)]
     split_ifs with hc1 hc2 hc2
     · rw [deg3RotFun_dart M d₀ hdeg]; simp only [hc2, ↓reduceIte]
@@ -489,31 +489,31 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
       change M.inv (deg3Next M d₀ i) = deg3Prev M d₀ (i + 2)
       rw [← hinv, M.inv_inv]
   have hfr'_x_uncut : ∀ i : Fin 3, deg3Cut M d₀ i = false →
-      (faceRot' ⟨x i, deg3Keep_prev M d₀ hdeg i⟩).1 = a (i + 1) := fun i hci ↦ by
+      (faceRot' ⟨x i, deg3Keep_prev M d₀ hdeg i⟩).val = a (i + 1) := fun i hci ↦ by
     change deg3InvFun M d₀ (deg3RotFun M d₀ (x i)) = a (i + 1)
     rw [deg3RotFun_prev M d₀ hdeg]; simp only [hci, ↓reduceIte]
     exact deg3InvFun_dart M d₀ hdeg i
-  have hfr'_other : ∀ e : D', (∀ i : Fin 3, e.1 ≠ d i ∧ e.1 ≠ x i) →
-      (faceRot' e).1 = M.faceRot e.1 := fun e ho ↦ by
-    change deg3InvFun M d₀ (deg3RotFun M d₀ e.1) = M.inv (M.rot e.1)
-    by_cases ha' : ∃ i : Fin 3, e.1 = a i
+  have hfr'_other : ∀ e : D', (∀ i : Fin 3, e.val ≠ d i ∧ e.val ≠ x i) →
+      (faceRot' e).val = M.faceRot e.val := fun e ho ↦ by
+    change deg3InvFun M d₀ (deg3RotFun M d₀ e.val) = M.inv (M.rot e.val)
+    by_cases ha' : ∃ i : Fin 3, e.val = a i
     · rcases ha' with ⟨i, hi⟩
       rw [hi, deg3RotFun_opp M d₀ hdeg]
       have hoy : ∀ j : Fin 3, y i ≠ d j ∧ y i ≠ a j := fun j ↦
         ⟨(deg3Dart_ne_next M d₀ j i).symm, (deg3Opp_ne_next M d₀ hdeg j i).symm⟩
       rw [deg3InvFun_other M d₀ (y i) hoy]; rfl
-    · have ho' : ∀ i : Fin 3, e.1 ≠ x i ∧ e.1 ≠ d i ∧ e.1 ≠ a i := fun i ↦
+    · have ho' : ∀ i : Fin 3, e.val ≠ x i ∧ e.val ≠ d i ∧ e.val ≠ a i := fun i ↦
         ⟨(ho i).2, (ho i).1, fun h ↦ ha' ⟨i, h⟩⟩
-      rw [deg3RotFun_other M d₀ e.1 ho']
-      have hor : ∀ i : Fin 3, M.rot e.1 ≠ d i ∧ M.rot e.1 ≠ a i := fun i ↦
+      rw [deg3RotFun_other M d₀ e.val ho']
+      have hor : ∀ i : Fin 3, M.rot e.val ≠ d i ∧ M.rot e.val ≠ a i := fun i ↦
         ⟨fun h ↦ (ho (i + 2)).1
             (M.rot.injective (h.trans (by rw [deg3Dart_rot M d₀ hdeg, fin3_add2_add1]))),
          fun h ↦ (ho i).2 (M.rot.injective (h.trans (by
            change a i = M.rot (M.rot⁻¹ (a i)); simp)))⟩
-      exact deg3InvFun_other M d₀ (M.rot e.1) hor
+      exact deg3InvFun_other M d₀ (M.rot e.val) hor
   let KeptFace := {f : M.Face // ∀ i : Fin 3, cut i = true → f ≠ F i}
   have hnot_t_kept : ∀ e : D', (∀ i : Fin 3, e ≠ t i) →
-      ∀ i : Fin 3, cut i = true → M.faceOf e.1 ≠ F i := fun e hnt i hci hEq ↦ by
+      ∀ i : Fin 3, cut i = true → M.faceOf e.val ≠ F i := fun e hnt i hci hEq ↦ by
     have hci' : deg3Cut M d₀ i = true := hci
     have hfa : M.faceRot (a (i + 1)) = x i := of_decide_eq_true hci'
     obtain ⟨k, hk⟩ := sameCycle_iff_exists_nat_pow.mp (M.faceOf_eq_iff.mp hEq.symm)
@@ -528,18 +528,18 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
         · right; right; rw [h, hfa]
         · left; rw [h]; exact deg3Prev_faceRot M d₀ i
     rcases h3 k with h | h | h
-    · exact (e.2 i hci').1 (hk.symm.trans h)
-    · exact (e.2 i hci').2 (hk.symm.trans h)
+    · exact (e.property i hci').1 (hk.symm.trans h)
+    · exact (e.property i hci').2 (hk.symm.trans h)
     · apply hnt i; apply Subtype.ext
       rw [ht_val i]; simp only [hci', Bool.true_eq_false, ↓reduceIte]
       exact hk.symm.trans h
   let πF : D' → Option KeptFace := fun e ↦
     if h : ∃ i : Fin 3, e = t i then none
-    else some ⟨M.faceOf e.1, hnot_t_kept e fun i hi ↦ h ⟨i, hi⟩⟩
+    else some ⟨M.faceOf e.val, hnot_t_kept e fun i hi ↦ h ⟨i, hi⟩⟩
   have hπF_t : ∀ i : Fin 3, πF (t i) = none := fun i ↦ by
     dsimp only [πF]; simp only [dite_eq_left_iff]; intro h; exact absurd ⟨i, rfl⟩ h
   have hπF_nt : ∀ (e : D') (h : ∀ i : Fin 3, e ≠ t i),
-      πF e = some ⟨M.faceOf e.1, hnot_t_kept e h⟩ := fun e h ↦ by
+      πF e = some ⟨M.faceOf e.val, hnot_t_kept e h⟩ := fun e h ↦ by
     dsimp only [πF]; split_ifs with h'
     · rcases h' with ⟨i, hi⟩; exact absurd hi (h i)
     · rfl
@@ -551,8 +551,8 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
         hnt (i + 1) (faceRot'.injective (h.trans (by rw [hfr'_t, fin3_add1_add2])))
       rw [hπF_nt e hnt, hπF_nt (faceRot' e) hnt_fr]
       congr 1; apply Subtype.ext
-      change M.faceOf (faceRot' e).1 = M.faceOf e.1
-      by_cases hx' : ∃ i : Fin 3, e.1 = x i
+      change M.faceOf (faceRot' e).val = M.faceOf e.val
+      by_cases hx' : ∃ i : Fin 3, e.val = x i
       · rcases hx' with ⟨i, hi⟩
         have hci : deg3Cut M d₀ i = false := by
           cases hc : deg3Cut M d₀ i
@@ -561,26 +561,26 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
             rw [ht_val i]; simp only [hc, Bool.true_eq_false, ↓reduceIte]; exact hi
         have he_eq : e = ⟨x i, deg3Keep_prev M d₀ hdeg i⟩ := Subtype.ext hi
         rw [he_eq, hfr'_x_uncut i hci, deg3Opp_faceOf M d₀ hdeg i, deg3Prev_faceOf M d₀ i]
-      · have ho : ∀ i : Fin 3, e.1 ≠ d i ∧ e.1 ≠ x i := fun i ↦
+      · have ho : ∀ i : Fin 3, e.val ≠ d i ∧ e.val ≠ x i := fun i ↦
           ⟨fun h ↦ by
               cases hc : deg3Cut M d₀ i
               · apply hnt i; apply Subtype.ext
                 rw [ht_val i]; simp only [hc, ↓reduceIte]; exact h
-              · exact (e.2 i hc).1 h,
+              · exact (e.property i hc).1 h,
            fun h ↦ hx' ⟨i, h⟩⟩
         rw [hfr'_other e ho, M.faceOf_faceRot]
   have hπF_surj : Function.Surjective πF := fun o ↦ by
     cases o with
     | none => exact ⟨t 0, hπF_t 0⟩
     | some f =>
-      obtain ⟨e, he⟩ := Quotient.exists_rep f.1
-      have he' : M.faceOf e = f.1 := he
-      by_cases hFi : ∃ i : Fin 3, f.1 = F i
+      obtain ⟨e, he⟩ := Quotient.exists_rep f.val
+      have he' : M.faceOf e = f.val := he
+      by_cases hFi : ∃ i : Fin 3, f.val = F i
       · rcases hFi with ⟨i, hfi⟩
         have hci : deg3Cut M d₀ i = false := by
           cases hc : deg3Cut M d₀ i
           · rfl
-          · exact absurd hfi (f.2 i hc)
+          · exact absurd hfi (f.property i hc)
         have hnt : ∀ j : Fin 3,
             (⟨x i, deg3Keep_prev M d₀ hdeg i⟩ : D') ≠ t j := fun j h ↦ by
           have h1 := congrArg Subtype.val h; rw [ht_val j] at h1
@@ -624,26 +624,26 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
       have hnt2 : ∀ i : Fin 3, e₂ ≠ t i := fun i h ↦ by
         rw [hπF_nt e₁ hnt1, h, hπF_t] at hEq; cases hEq
       rw [hπF_nt e₁ hnt1, hπF_nt e₂ hnt2] at hEq
-      have hfEq : M.faceOf e₁.1 = M.faceOf e₂.1 :=
+      have hfEq : M.faceOf e₁.val = M.faceOf e₂.val :=
         congrArg Subtype.val (Option.some.inj hEq)
-      by_cases hFi : ∃ i : Fin 3, M.faceOf e₁.1 = F i
+      by_cases hFi : ∃ i : Fin 3, M.faceOf e₁.val = F i
       · rcases hFi with ⟨i, hfi⟩
         have hci : deg3Cut M d₀ i = false := by
           cases hc : deg3Cut M d₀ i
           · rfl
           · exact absurd hfi (hnot_t_kept e₁ hnt1 i hc)
-        have hreach_a : ∀ e : D', (∀ j : Fin 3, e ≠ t j) → M.faceOf e.1 = F i →
+        have hreach_a : ∀ e : D', (∀ j : Fin 3, e ≠ t j) → M.faceOf e.val = F i →
             faceRot'.SameCycle ⟨a (i + 1), deg3Keep_opp M d₀ hdeg i hci⟩ e :=
           fun e hnte hfe ↦ by
-          have hsc : M.faceRot.SameCycle (a (i + 1)) e.1 :=
+          have hsc : M.faceRot.SameCycle (a (i + 1)) e.val :=
             M.faceOf_eq_iff.mp ((deg3Opp_faceOf M d₀ hdeg i).trans hfe.symm)
           obtain ⟨k, hk⟩ := sameCycle_iff_exists_nat_pow.mp hsc
-          let P : ℕ → Prop := fun m ↦ (M.faceRot ^ m) (a (i + 1)) = e.1
+          let P : ℕ → Prop := fun m ↦ (M.faceRot ^ m) (a (i + 1)) = e.val
           have hP : ∃ m, P m := ⟨k, hk⟩
           let m₀ := Nat.find hP
-          have hm₀ : (M.faceRot ^ m₀) (a (i + 1)) = e.1 := Nat.find_spec hP
+          have hm₀ : (M.faceRot ^ m₀) (a (i + 1)) = e.val := Nat.find_spec hP
           have hstep : ∀ n ≤ m₀,
-              ((faceRot' ^ n) ⟨a (i + 1), deg3Keep_opp M d₀ hdeg i hci⟩).1 =
+              ((faceRot' ^ n) ⟨a (i + 1), deg3Keep_opp M d₀ hdeg i hci⟩).val =
                 (M.faceRot ^ n) (a (i + 1)) := by
             intro n hn
             induction n with
@@ -659,7 +659,7 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
                 have h1 : (M.faceRot ^ (n + 1)) (a (i + 1)) = a (i + 1) := by
                   rw [pow_succ', Perm.mul_apply, hEq']; exact deg3Dart_faceRot M d₀ hdeg i
                 have hlt : m₀ - (n + 1) < m₀ := by omega
-                have hsh : (M.faceRot ^ (m₀ - (n + 1))) (a (i + 1)) = e.1 := by
+                have hsh : (M.faceRot ^ (m₀ - (n + 1))) (a (i + 1)) = e.val := by
                   rw [← h1, ← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hn, hm₀]
                 exact Nat.find_min hP hlt hsh
               have hne_x : (M.faceRot ^ n) (a (i + 1)) ≠ x i := fun hEq' ↦ by
@@ -673,12 +673,12 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
                     rw [pow_succ', Perm.mul_apply, h1]; exact deg3Dart_faceRot M d₀ hdeg i
                   have hle2 : n + 2 ≤ m₀ := by omega
                   have hlt : m₀ - (n + 2) < m₀ := by omega
-                  have hsh : (M.faceRot ^ (m₀ - (n + 2))) (a (i + 1)) = e.1 := by
+                  have hsh : (M.faceRot ^ (m₀ - (n + 2))) (a (i + 1)) = e.val := by
                     rw [← h2, ← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hle2, hm₀]
                   exact Nat.find_min hP hlt hsh
               have ho : ∀ j : Fin 3,
-                  ((faceRot' ^ n) ⟨a (i + 1), deg3Keep_opp M d₀ hdeg i hci⟩).1 ≠ d j ∧
-                  ((faceRot' ^ n) ⟨a (i + 1), deg3Keep_opp M d₀ hdeg i hci⟩).1 ≠ x j :=
+                  ((faceRot' ^ n) ⟨a (i + 1), deg3Keep_opp M d₀ hdeg i hci⟩).val ≠ d j ∧
+                  ((faceRot' ^ n) ⟨a (i + 1), deg3Keep_opp M d₀ hdeg i hci⟩).val ≠ x j :=
                 fun j ↦ by
                 rw [hprev]
                 refine ⟨fun h ↦ by
@@ -688,27 +688,27 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
                     have hij := deg3Face_injective M d₀ hdeg
                       (hcur_F.symm.trans (by rw [h, deg3Prev_faceOf M d₀ j]))
                     subst hij; exact hne_x h⟩
-              change (faceRot' ((faceRot' ^ n) _)).1 = M.faceRot ((M.faceRot ^ n) (a (i + 1)))
+              change (faceRot' ((faceRot' ^ n) _)).val = M.faceRot ((M.faceRot ^ n) (a (i + 1)))
               rw [hfr'_other _ ho, hprev]
           exact sameCycle_iff_exists_nat_pow.mpr
             ⟨m₀, Subtype.ext ((hstep m₀ le_rfl).trans hm₀)⟩
         exact (hreach_a e₁ hnt1 hfi).symm.trans (hreach_a e₂ hnt2 (hfEq.symm.trans hfi))
       · obtain ⟨k, hk⟩ := sameCycle_iff_exists_nat_pow.mp (M.faceOf_eq_iff.mp hfEq)
-        have hpow : ∀ n : ℕ, ((faceRot' ^ n) e₁).1 = (M.faceRot ^ n) e₁.1 := fun n ↦ by
+        have hpow : ∀ n : ℕ, ((faceRot' ^ n) e₁).val = (M.faceRot ^ n) e₁.val := fun n ↦ by
           induction n with
           | zero => rfl
           | succ n ih =>
             rw [pow_succ', Perm.mul_apply, pow_succ', Perm.mul_apply]
-            have hcur_F : M.faceOf ((M.faceRot ^ n) e₁.1) = M.faceOf e₁.1 := by
-              have : M.faceRot.SameCycle e₁.1 ((M.faceRot ^ n) e₁.1) :=
+            have hcur_F : M.faceOf ((M.faceRot ^ n) e₁.val) = M.faceOf e₁.val := by
+              have : M.faceRot.SameCycle e₁.val ((M.faceRot ^ n) e₁.val) :=
                 sameCycle_iff_exists_nat_pow.mpr ⟨n, rfl⟩
               exact M.faceOf_eq_iff.mpr this.symm
             have ho : ∀ j : Fin 3,
-                ((faceRot' ^ n) e₁).1 ≠ d j ∧ ((faceRot' ^ n) e₁).1 ≠ x j := fun j ↦ by
+                ((faceRot' ^ n) e₁).val ≠ d j ∧ ((faceRot' ^ n) e₁).val ≠ x j := fun j ↦ by
               rw [ih]
               exact ⟨fun h ↦ hFi ⟨j, hcur_F.symm.trans (by rw [h])⟩,
                 fun h ↦ hFi ⟨j, hcur_F.symm.trans (by rw [h, deg3Prev_faceOf M d₀ j])⟩⟩
-            change (faceRot' ((faceRot' ^ n) e₁)).1 = M.faceRot ((M.faceRot ^ n) e₁.1)
+            change (faceRot' ((faceRot' ^ n) e₁)).val = M.faceRot ((M.faceRot ^ n) e₁.val)
             rw [hfr'_other _ ho, ih]
         exact sameCycle_iff_exists_nat_pow.mpr ⟨k, Subtype.ext ((hpow k).trans hk)⟩
   let eF : dartVert faceRot' ≃ Option KeptFace :=
@@ -741,8 +741,8 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
       have hcomp : Fintype.card KeptFace =
           Fintype.card {f : M.Face // ¬ ∃ i : Fin 3, cut i = true ∧ f = F i} := by
         refine Fintype.card_congr
-          { toFun := fun f ↦ ⟨f.1, fun ⟨i, hci, hEq⟩ ↦ f.2 i hci hEq⟩
-            invFun := fun f ↦ ⟨f.1, fun i hci hEq ↦ f.2 ⟨i, hci, hEq⟩⟩
+          { toFun := fun f ↦ ⟨f.val, fun ⟨i, hci, hEq⟩ ↦ f.property i hci hEq⟩
+            invFun := fun f ↦ ⟨f.val, fun i hci hEq ↦ f.property ⟨i, hci, hEq⟩⟩
             left_inv := fun _ ↦ Subtype.ext rfl
             right_inv := fun _ ↦ Subtype.ext rfl }
       rw [hcomp, Fintype.card_subtype_compl, Fintype.card_subtype, hbad_card]
@@ -856,7 +856,7 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
       change eF (dartVertMk faceRot' (inv' (t (i + 1)))) = _
       rw [dartVertEquivOfMap_mk, hπF_nt _ hnt]
       congr 1; apply Subtype.ext
-      change M.faceOf (deg3InvFun M d₀ (t (i + 1)).1) = _
+      change M.faceOf (deg3InvFun M d₀ (t (i + 1)).val) = _
       rw [ht_val (i + 1)]
       split_ifs with hci
       · change M.faceOf (deg3InvFun M d₀ (d (i + 1))) = F (i + 1)
@@ -867,43 +867,43 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
         change M.faceOf (deg3InvFun M d₀ (x (i + 1))) = M.faceOf (M.inv (x (i + 1)))
         rw [deg3InvFun_other M d₀ _ ho]
     have hinc_M'_iff : ∀ (p : {z : M.Vert // z ≠ v}) (z' : {f : M'.dual.Vert // f ≠ w}),
-        M'.Incident (eV.symm p) z'.1 ↔
-          ∃ f : KeptFace, eF z'.1 = some f ∧ M.Incident p.1 f.1 := by
+        M'.Incident (eV.symm p) z'.val ↔
+          ∃ f : KeptFace, eF z'.val = some f ∧ M.Incident p.val f.val := by
       intro p z'
-      have hsome : ∃ f : KeptFace, eF z'.1 = some f := by
-        cases h : eF z'.1 with
-        | none => exact absurd (eF.injective (h.trans hw_none.symm)) z'.2
+      have hsome : ∃ f : KeptFace, eF z'.val = some f := by
+        cases h : eF z'.val with
+        | none => exact absurd (eF.injective (h.trans hw_none.symm)) z'.property
         | some f => exact ⟨f, rfl⟩
       rcases hsome with ⟨f, hf⟩
       constructor
       · rintro ⟨e, hep, hez⟩
         refine ⟨f, hf, ?_⟩
         have hnt : ∀ i : Fin 3, e ≠ t i := fun i h ↦
-          z'.2 (eF.injective (by
+          z'.property (eF.injective (by
             have h1 : eF (M'.faceOf e) = πF e := rfl
             rw [hez, h, hπF_t] at h1; exact h1.trans hw_none.symm))
-        have hfe : M.faceOf e.1 = f.1 := by
+        have hfe : M.faceOf e.val = f.val := by
           have h1 : eF (M'.faceOf e) = πF e := rfl
           rw [hez, hf, hπF_nt e hnt] at h1
           exact congrArg Subtype.val (Option.some.inj h1.symm)
-        have hnd : ∀ i : Fin 3, e.1 ≠ d i := fun i h ↦ by
+        have hnd : ∀ i : Fin 3, e.val ≠ d i := fun i h ↦ by
           cases hc : deg3Cut M d₀ i
           · apply hnt i; apply Subtype.ext
             rw [ht_val i]; simp only [hc, ↓reduceIte]; exact h
-          · exact (e.2 i hc).1 h
-        have hve : M.vertOf e.1 = p.1 := by
-          have h1 : (eV (M'.vertOf e)).1 = deg3VertVal M d₀ e.1 := rfl
+          · exact (e.property i hc).1 h
+        have hve : M.vertOf e.val = p.val := by
+          have h1 : (eV (M'.vertOf e)).val = deg3VertVal M d₀ e.val := rfl
           rw [hep, Equiv.apply_symm_apply] at h1
-          rw [deg3VertVal_nd M d₀ e.1 hnd] at h1
+          rw [deg3VertVal_nd M d₀ e.val hnd] at h1
           exact h1.symm
-        exact ⟨e.1, hve, hfe⟩
+        exact ⟨e.val, hve, hfe⟩
       · rintro ⟨f', hf', ⟨e, hep, hef⟩⟩
         have hff : f' = f := Option.some.inj (hf'.symm.trans hf)
         subst hff
         have hnd : ∀ i : Fin 3, e ≠ d i := fun i h ↦
-          p.2 (hep.symm.trans (h ▸ deg3Dart_vertOf M d₀ i))
+          p.property (hep.symm.trans (h ▸ deg3Dart_vertOf M d₀ i))
         have hkeep_e : deg3Keep M d₀ e := fun i hci ↦
-          ⟨hnd i, fun h ↦ f'.2 i hci (hef.symm.trans (by rw [h, deg3Opp_faceOf M d₀ hdeg]))⟩
+          ⟨hnd i, fun h ↦ f'.property i hci (hef.symm.trans (by rw [h, deg3Opp_faceOf M d₀ hdeg]))⟩
         let e' : D' := ⟨e, hkeep_e⟩
         have hnt : ∀ i : Fin 3, e' ≠ t i := fun i h ↦ by
           have h1 := congrArg Subtype.val h; rw [ht_val i] at h1
@@ -914,13 +914,13 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
               · exact absurd hc hci
               · rfl
             change e = x i at h1
-            exact f'.2 i hci' (hef.symm.trans (by rw [h1, deg3Prev_faceOf M d₀ i]))
+            exact f'.property i hci' (hef.symm.trans (by rw [h1, deg3Prev_faceOf M d₀ i]))
         refine ⟨e', ?_, ?_⟩
         · apply eV.injective; rw [Equiv.apply_symm_apply]
-          apply Subtype.ext; change deg3VertVal M d₀ e = p.1
+          apply Subtype.ext; change deg3VertVal M d₀ e = p.val
           rw [deg3VertVal_nd M d₀ e hnd]; exact hep
         · apply eF.injective
-          change πF e' = eF z'.1
+          change πF e' = eF z'.val
           rw [hπF_nt e' hnt, hf']
           congr 1; apply Subtype.ext; exact hef
     have hgU_inc : ∀ i j : Fin 3, M'.dual.Incident (g i) (U j) ↔ i ≠ j := fun i j ↦ by
@@ -930,7 +930,7 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
         obtain ⟨f, hf, hMI⟩ :=
           (hinc_M'_iff ⟨u i, deg3Nbr_ne_center M d₀ i⟩ ⟨g i, hg_not_w i⟩).mp hI
         have hfEq := Option.some.inj (hf.symm.trans (hg_eF i))
-        have hval : f.1 = if deg3Cut M d₀ (i + 1) = false then F (i + 1)
+        have hval : f.val = if deg3Cut M d₀ (i + 1) = false then F (i + 1)
             else M.faceOf (M.inv (x (i + 1))) := congrArg Subtype.val hfEq
         rw [hval] at hMI
         split_ifs at hMI with hci
@@ -985,17 +985,17 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
           eF.injective ((hπF_t j).trans hw_none.symm)⟩
     let eVertOpt : M.Vert ≃ Option {z : M.Vert // z ≠ v} :=
       { toFun := fun z ↦ if h : z = v then none else some ⟨z, h⟩
-        invFun := fun o ↦ match o with | none => v | some z => z.1
+        invFun := fun o ↦ match o with | none => v | some z => z.val
         left_inv := fun z ↦ by by_cases h : z = v <;> simp [h]
-        right_inv := fun o ↦ by cases o with | none => simp | some z => simp [z.2] }
+        right_inv := fun o ↦ by cases o with | none => simp | some z => simp [z.property] }
     let eF_s : M.dual.Face ≃ Option M'.dual.Face :=
       M.dualFaceEquiv.trans (eVertOpt.trans (Equiv.optionCongr
         (eV.symm.trans M'.dualFaceEquiv.symm)))
     let eKept : KeptFace ≃ {z : M'.dual.Vert // z ≠ w} :=
       { toFun := fun f ↦ ⟨eF.symm (some f), fun h ↦ by
           have := congrArg eF h; rw [Equiv.apply_symm_apply, hw_none] at this; cases this⟩
-        invFun := fun z ↦ match h : eF z.1 with
-          | none => False.elim (z.2 (eF.injective (h.trans hw_none.symm)))
+        invFun := fun z ↦ match h : eF z.val with
+          | none => False.elim (z.property (eF.injective (h.trans hw_none.symm)))
           | some f => f
         left_inv := fun f ↦ by
           dsimp only; split
@@ -1003,7 +1003,7 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
           · rename_i g' h; rw [Equiv.apply_symm_apply] at h; exact Option.some.inj h.symm
         right_inv := fun z ↦ by
           apply Subtype.ext; dsimp only; split
-          · rename_i h; exact False.elim (z.2 (eF.injective (h.trans hw_none.symm)))
+          · rename_i h; exact False.elim (z.property (eF.injective (h.trans hw_none.symm)))
           · rename_i f h; exact eF.injective (by rw [Equiv.apply_symm_apply, h]) }
     let eFaceSplit : M.dual.Vert ≃ KeptFace ⊕ {i : Fin 3 // cut' i = true} :=
       { toFun := fun f ↦
@@ -1016,8 +1016,8 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
             · exact h0 ⟨hci, hEq⟩
             · exact h1 ⟨hci, hEq⟩⟩
         invFun := fun s ↦ match s with
-          | Sum.inl f => f.1
-          | Sum.inr i => F (i.1 + 1)
+          | Sum.inl f => f.val
+          | Sum.inr i => F (i.val + 1)
         left_inv := fun f ↦ by
           dsimp only
           split_ifs with h0 h1 h2
@@ -1030,9 +1030,9 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
           | inl f =>
             dsimp only
             split_ifs with h0 h1 h2
-            · exact absurd h0.2 (f.2 1 h0.1)
-            · exact absurd h1.2 (f.2 2 h1.1)
-            · exact absurd h2.2 (f.2 0 h2.1)
+            · exact absurd h0.2 (f.property 1 h0.1)
+            · exact absurd h1.2 (f.property 2 h1.1)
+            · exact absurd h2.2 (f.property 0 h2.1)
             · rfl
           | inr i =>
             rcases i with ⟨i, hi⟩
@@ -1057,7 +1057,7 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
     refine ⟨w, g, U, cut', eF_s, eV_s, hg_inj, hg_not_w, hU_inj, hw_inc, hgU_inc, ?_, ?_⟩
     · intro f y
       rw [M.dual_incident_iff f _]
-      have hy_val : M.dualFaceEquiv (eF_s.symm (some y)) = (eV (M'.dualFaceEquiv y)).1 := by
+      have hy_val : M.dualFaceEquiv (eF_s.symm (some y)) = (eV (M'.dualFaceEquiv y)).val := by
         change M.dualFaceEquiv (M.dualFaceEquiv.symm (eVertOpt.symm
           (some (eV (M'.dualFaceEquiv y))))) = _
         rw [Equiv.apply_symm_apply]; rfl
@@ -1065,8 +1065,8 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
       cases hf_sp : eFaceSplit f with
       | inl kf =>
         have hv_eq : eV_s f = Sum.inl (eKept kf) := by simp [eV_s, hf_sp]
-        rw [hv_eq]; dsimp only; rw [M'.dual_incident_iff (eKept kf).1 y]
-        have hf_eq : f = kf.1 := by
+        rw [hv_eq]; dsimp only; rw [M'.dual_incident_iff (eKept kf).val y]
+        have hf_eq : f = kf.val := by
           have := congrArg eFaceSplit.symm hf_sp
           rw [Equiv.symm_apply_apply] at this; exact this
         have hsym := hinc_M'_iff (eV (M'.dualFaceEquiv y)) (eKept kf)
@@ -1080,43 +1080,43 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
       | inr i =>
         have hv_eq : eV_s f = Sum.inr i := by simp [eV_s, hf_sp]
         rw [hv_eq]
-        have hf_eq : f = F (i.1 + 1) := by
+        have hf_eq : f = F (i.val + 1) := by
           have := congrArg eFaceSplit.symm hf_sp
           rw [Equiv.symm_apply_apply] at this; exact this
         rw [hf_eq]
-        have hci : cut (i.1 + 1) = true := i.2
+        have hci : cut (i.val + 1) = true := i.property
         have htri_verts : ∀ p : {z : M.Vert // z ≠ v},
-            M.Incident p.1 (F (i.1 + 1)) ↔ ∃ j : Fin 3, j ≠ i.1 ∧ p.1 = u j := fun p ↦ by
+            M.Incident p.val (F (i.val + 1)) ↔ ∃ j : Fin 3, j ≠ i.val ∧ p.val = u j := fun p ↦ by
           constructor
           · rintro ⟨e, hep, hef⟩
-            have hfa : M.faceRot (a (i.1 + 1 + 1)) = x (i.1 + 1) := of_decide_eq_true hci
+            have hfa : M.faceRot (a (i.val + 1 + 1)) = x (i.val + 1) := of_decide_eq_true hci
             obtain ⟨k, hk⟩ := sameCycle_iff_exists_nat_pow.mp (M.faceOf_eq_iff.mp hef.symm)
-            have h3 : ∀ m : ℕ, (M.faceRot ^ m) (d (i.1 + 1)) = d (i.1 + 1) ∨
-                (M.faceRot ^ m) (d (i.1 + 1)) = a (i.1 + 1 + 1) ∨
-                (M.faceRot ^ m) (d (i.1 + 1)) = x (i.1 + 1) := fun m ↦ by
+            have h3 : ∀ m : ℕ, (M.faceRot ^ m) (d (i.val + 1)) = d (i.val + 1) ∨
+                (M.faceRot ^ m) (d (i.val + 1)) = a (i.val + 1 + 1) ∨
+                (M.faceRot ^ m) (d (i.val + 1)) = x (i.val + 1) := fun m ↦ by
               induction m with
               | zero => left; rfl
               | succ m ih =>
                 rw [pow_succ', Perm.mul_apply]
                 rcases ih with h | h | h
-                · right; left; rw [h]; exact deg3Dart_faceRot M d₀ hdeg (i.1 + 1)
+                · right; left; rw [h]; exact deg3Dart_faceRot M d₀ hdeg (i.val + 1)
                 · right; right; rw [h, hfa]
-                · left; rw [h]; exact deg3Prev_faceRot M d₀ (i.1 + 1)
+                · left; rw [h]; exact deg3Prev_faceRot M d₀ (i.val + 1)
             rcases h3 k with h | h | h
             · exact absurd
-                (hep.symm.trans ((hk.symm.trans h) ▸ deg3Dart_vertOf M d₀ (i.1 + 1))) p.2
-            · refine ⟨i.1 + 2, (fin3_ne_add2 i.1).symm, ?_⟩
+                (hep.symm.trans ((hk.symm.trans h) ▸ deg3Dart_vertOf M d₀ (i.val + 1))) p.property
+            · refine ⟨i.val + 2, (fin3_ne_add2 i.val).symm, ?_⟩
               rw [← hep, ← hk, h, fin3_add1_add1]
-            · refine ⟨i.1 + 1, (fin3_ne_add1 i.1).symm, ?_⟩
+            · refine ⟨i.val + 1, (fin3_ne_add1 i.val).symm, ?_⟩
               rw [← hep, ← hk, h, deg3Prev_vertOf]
           · rintro ⟨j, hji, hpj⟩
             rw [hpj]
-            rcases fin3_cases3 i.1 j with rfl | rfl | rfl
+            rcases fin3_cases3 i.val j with rfl | rfl | rfl
             · exact absurd rfl hji
-            · exact ⟨x (i.1 + 1),
-                deg3Prev_vertOf M d₀ (i.1 + 1), deg3Prev_faceOf M d₀ (i.1 + 1)⟩
-            · exact ⟨a (i.1 + 1 + 1),
-                by rw [fin3_add1_add1], deg3Opp_faceOf M d₀ hdeg (i.1 + 1)⟩
+            · exact ⟨x (i.val + 1),
+                deg3Prev_vertOf M d₀ (i.val + 1), deg3Prev_faceOf M d₀ (i.val + 1)⟩
+            · exact ⟨a (i.val + 1 + 1),
+                by rw [fin3_add1_add1], deg3Opp_faceOf M d₀ hdeg (i.val + 1)⟩
         rw [htri_verts (eV (M'.dualFaceEquiv y))]
         constructor
         · rintro ⟨j, hji, hpj⟩
@@ -1137,7 +1137,7 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
       | inl kf =>
         have hv_eq : eV_s f = Sum.inl (eKept kf) := by simp [eV_s, hf_sp]
         rw [hv_eq]
-        have hf_eq : f = kf.1 := by
+        have hf_eq : f = kf.val := by
           have := congrArg eFaceSplit.symm hf_sp
           rw [Equiv.symm_apply_apply] at this; exact this
         rw [hf_eq]
@@ -1147,20 +1147,20 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
           · dsimp only [cut']; rw [fin3_add2_add1]
             cases hc : cut j
             · rfl
-            · exact absurd hj (kf.2 j hc)
+            · exact absurd hj (kf.property j hc)
           · apply eF.injective
-            have h1 : eF (eKept kf).1 = some kf := by simp [eKept]
+            have h1 : eF (eKept kf).val = some kf := by simp [eKept]
             rw [h1, hg_eF (j + 2)]
             congr 1; apply Subtype.ext
             have hcj : deg3Cut M d₀ j = false := by
               cases hc : deg3Cut M d₀ j
               · rfl
-              · exact absurd hj (kf.2 j hc)
+              · exact absurd hj (kf.property j hc)
             simp [fin3_add2_add1, hcj, hj, F, d]
         · rintro ⟨i, hci, hzg⟩
-          have h1 : eF (eKept kf).1 = some kf := by simp [eKept]
+          have h1 : eF (eKept kf).val = some kf := by simp [eKept]
           rw [hzg, hg_eF i] at h1
-          have hval : kf.1 = F (i + 1) := by
+          have hval : kf.val = F (i + 1) := by
             have := congrArg Subtype.val (Option.some.inj h1.symm)
             have hci' : deg3Cut M d₀ (i + 1) = false := hci
             simpa [hci'] using this
@@ -1168,18 +1168,18 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
       | inr i =>
         have hv_eq : eV_s f = Sum.inr i := by simp [eV_s, hf_sp]
         rw [hv_eq]
-        have hf_eq : f = F (i.1 + 1) := by
+        have hf_eq : f = F (i.val + 1) := by
           have := congrArg eFaceSplit.symm hf_sp
           rw [Equiv.symm_apply_apply] at this; exact this
-        exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨i.1 + 1, hf_eq⟩⟩
+        exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨i.val + 1, hf_eq⟩⟩
   refine ⟨inferInstance, M', eV, eF, deg3Cut_iff_faceSize M d₀ hdeg, hslice, ?_, ?_, ?_⟩
   · intro e i hi
     have hci : deg3Cut M d₀ i = false := by
       cases hc : deg3Cut M d₀ i
       · rfl
-      · exact absurd hi (e.2 i hc).1
-    refine ⟨by change deg3InvFun M d₀ e.1 = a (i + 1); rw [hi, deg3InvFun_dart M d₀ hdeg],
-      by change deg3VertVal M d₀ e.1 = u i; rw [hi, deg3VertVal_dart M d₀ hdeg],
+      · exact absurd hi (e.property i hc).1
+    refine ⟨by change deg3InvFun M d₀ e.val = a (i + 1); rw [hi, deg3InvFun_dart M d₀ hdeg],
+      by change deg3VertVal M d₀ e.val = u i; rw [hi, deg3VertVal_dart M d₀ hdeg],
       by
         have het : e = t i := Subtype.ext (by
           rw [ht_val i]; simp only [hci, ↓reduceIte]; exact hi)
@@ -1188,14 +1188,14 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
     have hci : deg3Cut M d₀ i = false := by
       cases hc : deg3Cut M d₀ i
       · rfl
-      · exact absurd hi (e.2 i hc).2
+      · exact absurd hi (e.property i hc).2
     have hnt : ∀ j : Fin 3, e ≠ t j := fun j h ↦ by
       have h1 := congrArg Subtype.val h; rw [ht_val j] at h1
       split_ifs at h1
       · exact (deg3Dart_ne_opp M d₀ j (i + 1)).symm (hi.symm.trans h1)
       · exact deg3Opp_ne_prev M d₀ hdeg (i + 1) j (hi.symm.trans h1)
-    refine ⟨by change deg3InvFun M d₀ e.1 = d i; rw [hi, deg3InvFun_opp M d₀ hdeg],
-      by change deg3VertVal M d₀ e.1 = u (i + 1)
+    refine ⟨by change deg3InvFun M d₀ e.val = d i; rw [hi, deg3InvFun_opp M d₀ hdeg],
+      by change deg3VertVal M d₀ e.val = u (i + 1)
          rw [hi, deg3VertVal_nd M d₀ _ (fun j ↦ (deg3Dart_ne_opp M d₀ j (i + 1)).symm)],
       ⟨fun j hcj hEq ↦ by
         have := deg3Face_injective M d₀ hdeg hEq; subst this
@@ -1203,12 +1203,12 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
     change πF e = _
     rw [hπF_nt e hnt]
     congr 1; apply Subtype.ext
-    change M.faceOf e.1 = M.faceOf (deg3Dart M d₀ i)
+    change M.faceOf e.val = M.faceOf (deg3Dart M d₀ i)
     rw [hi, deg3Opp_faceOf M d₀ hdeg]
   · intro e ho
-    refine ⟨deg3InvFun_other M d₀ e.1 ho,
-      by change deg3VertVal M d₀ e.1 = M.vertOf e.1
-         exact deg3VertVal_nd M d₀ e.1 (fun i ↦ (ho i).1),
+    refine ⟨deg3InvFun_other M d₀ e.val ho,
+      by change deg3VertVal M d₀ e.val = M.vertOf e.val
+         exact deg3VertVal_nd M d₀ e.val (fun i ↦ (ho i).1),
       fun hall ↦ ?_⟩
     have hnt : ∀ j : Fin 3, e ≠ t j := fun j h ↦ by
       have h1 := congrArg Subtype.val h; rw [ht_val j] at h1
@@ -1224,7 +1224,7 @@ private theorem reduceDeg3_unified {D : Type} [Fintype D] [DecidableEq D] (M : P
 polyhedral map `M'` (`Fintype.card D' < Fintype.card D`) with `IsDeg3Slice M'.dual M.dual`. -/
 theorem exists_deg3_reduction_strict {D : Type} [Fintype D] (M : PolyhedralMap D)
     (h12 : 12 < Fintype.card D) (d₀ : D) (hdeg : M.degree (M.vertOf d₀) = 3)
-    (htri : ∃ i : Fin 3, M.faceSize (M.faceOf ((M.rot ^ i.1) d₀)) = 3) :
+    (htri : ∃ i : Fin 3, M.faceSize (M.faceOf ((M.rot ^ i.val) d₀)) = 3) :
     ∃ (D' : Type) (_ : Fintype D') (M' : PolyhedralMap D'),
       Fintype.card D' < Fintype.card D ∧ IsDeg3Slice M'.dual M.dual := by
   classical
@@ -1243,8 +1243,8 @@ with exact vertex/face equivalences, degree and face-size shifts, and $4$-face n
 correspondences for the Reidemeister-III medial move. -/
 theorem exists_deg3_reduction_case0 {D : Type} [Fintype D] (M : PolyhedralMap D)
     (h12 : 12 < Fintype.card D) (d₀ : D) (hdeg : M.degree (M.vertOf d₀) = 3)
-    (hnotri : ∀ i : Fin 3, M.faceSize (M.faceOf ((M.rot ^ i.1) d₀)) ≠ 3) :
-    let d : Fin 3 → D := fun i ↦ (M.rot ^ i.1) d₀
+    (hnotri : ∀ i : Fin 3, M.faceSize (M.faceOf ((M.rot ^ i.val) d₀)) ≠ 3) :
+    let d : Fin 3 → D := fun i ↦ (M.rot ^ i.val) d₀
     let a : Fin 3 → D := fun i ↦ M.inv (d i)
     let u : Fin 3 → M.Vert := fun i ↦ M.vertOf (a i)
     let F : Fin 3 → M.Face := fun i ↦ M.faceOf (d i)
@@ -1253,21 +1253,21 @@ theorem exists_deg3_reduction_case0 {D : Type} [Fintype D] (M : PolyhedralMap D)
       (eF : M'.Face ≃ Option M.Face),
       IsDeg3Slice M'.dual M.dual ∧
       (∀ z : {z : M.Vert // z ≠ M.vertOf d₀},
-        (∀ i : Fin 3, z.1 = u i → M'.degree (eV.symm z) = M.degree z.1 + 1) ∧
-        ((∀ i : Fin 3, z.1 ≠ u i) → M'.degree (eV.symm z) = M.degree z.1)) ∧
+        (∀ i : Fin 3, z.val = u i → M'.degree (eV.symm z) = M.degree z.val + 1) ∧
+        ((∀ i : Fin 3, z.val ≠ u i) → M'.degree (eV.symm z) = M.degree z.val)) ∧
       M'.faceSize (eF.symm none) = 3 ∧
       (∀ f : M.Face,
         (∀ i : Fin 3, f = F i → M'.faceSize (eF.symm (some f)) = M.faceSize f - 1) ∧
         ((∀ i : Fin 3, f ≠ F i) → M'.faceSize (eF.symm (some f)) = M.faceSize f)) ∧
       (∀ i : Fin 3,
         M'.inv (d i) = a (i + 1) ∧
-        (eV (M'.vertOf (d i))).1 = u i ∧
-        (eV (M'.vertOf (a (i + 1)))).1 = u (i + 1) ∧
+        (eV (M'.vertOf (d i))).val = u i ∧
+        (eV (M'.vertOf (a (i + 1)))).val = u (i + 1) ∧
         eF (M'.faceOf (d i)) = none ∧
         eF (M'.faceOf (a (i + 1))) = some (F i)) ∧
       (∀ e : D, (∀ i : Fin 3, e ≠ d i ∧ e ≠ a i) →
         M'.inv e = M.inv e ∧
-        (eV (M'.vertOf e)).1 = M.vertOf e ∧
+        (eV (M'.vertOf e)).val = M.vertOf e ∧
         eF (M'.faceOf e) = some (M.faceOf e)) := by
   classical
   let d : Fin 3 → D := deg3Dart M d₀
@@ -1313,20 +1313,20 @@ theorem exists_deg3_reduction_case0 {D : Type} [Fintype D] (M : PolyhedralMap D)
       rw [← @PolyhedralMap.reindexFaceEquiv_faceOf _ _ instD' _ M₁ eqD, Equiv.symm_apply_apply]
   have hd_M' : ∀ i : Fin 3,
       M'.inv (d i) = a (i + 1) ∧
-      (eV (M'.vertOf (d i))).1 = u i ∧
+      (eV (M'.vertOf (d i))).val = u i ∧
       eF (M'.faceOf (d i)) = none := fun i ↦ by
     have hp := hd_prop ⟨d i, hkeep_all (d i)⟩ i rfl
     exact ⟨hp.1, by rw [hv_trans]; exact hp.2.1, by rw [hf_trans, hp.2.2]; rfl⟩
   have ha_M' : ∀ i : Fin 3,
       M'.inv (a (i + 1)) = d i ∧
-      (eV (M'.vertOf (a (i + 1)))).1 = u (i + 1) ∧
+      (eV (M'.vertOf (a (i + 1)))).val = u (i + 1) ∧
       eF (M'.faceOf (a (i + 1))) = some (F i) := fun i ↦ by
     have hp := ha_prop ⟨a (i + 1), hkeep_all (a (i + 1))⟩ i rfl
     rcases hp.2.2 with ⟨_, hF_eq⟩
     exact ⟨hp.1, by rw [hv_trans]; exact hp.2.1, by rw [hf_trans, hF_eq]; rfl⟩
   have ho_M' : ∀ e : D, (∀ i : Fin 3, e ≠ d i ∧ e ≠ a i) →
       M'.inv e = M.inv e ∧
-      (eV (M'.vertOf e)).1 = M.vertOf e ∧
+      (eV (M'.vertOf e)).val = M.vertOf e ∧
       eF (M'.faceOf e) = some (M.faceOf e) := fun e ho ↦ by
     have hp := ho_prop ⟨e, hkeep_all e⟩ ho
     rcases hp.2.2 hall_false with ⟨_, hF_eq⟩
@@ -1334,7 +1334,7 @@ theorem exists_deg3_reduction_case0 {D : Type} [Fintype D] (M : PolyhedralMap D)
   have hd_inj : Function.Injective d := deg3Dart_injective M d₀ hdeg
   have hu_inj : Function.Injective u := deg3Nbr_injective M d₀ hdeg
   have hF_inj : Function.Injective F := deg3Face_injective M d₀ hdeg
-  have hval_eV : ∀ e : D, (eV (M'.vertOf e)).1 =
+  have hval_eV : ∀ e : D, (eV (M'.vertOf e)).val =
       if e = d 0 then u 0 else if e = d 1 then u 1 else if e = d 2 then u 2 else M.vertOf e := by
     intro e
     by_cases hd' : ∃ i : Fin 3, e = d i
@@ -1350,22 +1350,22 @@ theorem exists_deg3_reduction_case0 {D : Type} [Fintype D] (M : PolyhedralMap D)
           ⟨fun h ↦ hd' ⟨i, h⟩, fun h ↦ ha' ⟨i + 2, by rwa [fin3_add2_add1]⟩⟩
         rw [(ho_M' e ho).2.1]; simp [(ho 0).1, (ho 1).1, (ho 2).1]
   have hdeg_M' : ∀ z : {z : M.Vert // z ≠ M.vertOf d₀},
-      (∀ i : Fin 3, z.1 = u i → M'.degree (eV.symm z) = M.degree z.1 + 1) ∧
-      ((∀ i : Fin 3, z.1 ≠ u i) → M'.degree (eV.symm z) = M.degree z.1) := fun z ↦ by
-    have hmem_iff : ∀ e : D, M'.vertOf e = eV.symm z ↔ (eV (M'.vertOf e)).1 = z.1 := fun e ↦
+      (∀ i : Fin 3, z.val = u i → M'.degree (eV.symm z) = M.degree z.val + 1) ∧
+      ((∀ i : Fin 3, z.val ≠ u i) → M'.degree (eV.symm z) = M.degree z.val) := fun z ↦ by
+    have hmem_iff : ∀ e : D, M'.vertOf e = eV.symm z ↔ (eV (M'.vertOf e)).val = z.val := fun e ↦
       ⟨fun h ↦ by rw [h, Equiv.apply_symm_apply],
        fun h ↦ eV.injective (by rw [Equiv.apply_symm_apply]; exact Subtype.ext h)⟩
     constructor
     · intro i hi
       rw [M'.degree_def, M.degree_def]
       have hset : {e : D | M'.vertOf e = eV.symm z} =
-          insert (d i) {e : D | M.vertOf e = z.1} := by
+          insert (d i) {e : D | M.vertOf e = z.val} := by
         ext e
         simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, hmem_iff, hval_eV]
         by_cases hde : ∃ j : Fin 3, e = d j
         · rcases hde with ⟨j, rfl⟩
-          have hne_m : M.vertOf (d j) ≠ z.1 := fun h ↦
-            z.2 (h.symm.trans (deg3Dart_vertOf M d₀ j))
+          have hne_m : M.vertOf (d j) ≠ z.val := fun h ↦
+            z.property (h.symm.trans (deg3Dart_vertOf M d₀ j))
           have hval_j : (if d j = d 0 then u 0 else if d j = d 1 then u 1
               else if d j = d 2 then u 2 else M.vertOf (d j)) = u j := by
             fin_cases j <;> simp [hd_inj.ne]
@@ -1375,12 +1375,12 @@ theorem exists_deg3_reduction_case0 {D : Type} [Fintype D] (M : PolyhedralMap D)
               (fun h' ↦ absurd h' (by rwa [hi] at hne_m))⟩
         · have hnd : ∀ j : Fin 3, e ≠ d j := fun j h ↦ hde ⟨j, h⟩
           simp [hnd 0, hnd 1, hnd 2, hnd i]
-      have hnot : d i ∉ {e : D | M.vertOf e = z.1} := fun h ↦
-        z.2 (h.symm.trans (deg3Dart_vertOf M d₀ i))
+      have hnot : d i ∉ {e : D | M.vertOf e = z.val} := fun h ↦
+        z.property (h.symm.trans (deg3Dart_vertOf M d₀ i))
       rw [hset, Set.ncard_insert_of_notMem hnot (Set.toFinite _)]
     · intro hnu
       rw [M'.degree_def, M.degree_def]
-      have hset : {e : D | M'.vertOf e = eV.symm z} = {e : D | M.vertOf e = z.1} := by
+      have hset : {e : D | M'.vertOf e = eV.symm z} = {e : D | M.vertOf e = z.val} := by
         ext e
         simp only [Set.mem_ofPred_eq, hmem_iff, hval_eV]
         by_cases hde : ∃ j : Fin 3, e = d j
@@ -1390,7 +1390,7 @@ theorem exists_deg3_reduction_case0 {D : Type} [Fintype D] (M : PolyhedralMap D)
             fin_cases j <;> simp [hd_inj.ne]
           rw [hval_j]
           exact ⟨fun h ↦ absurd h.symm (hnu j),
-            fun h ↦ absurd (h.symm.trans (deg3Dart_vertOf M d₀ j)) z.2⟩
+            fun h ↦ absurd (h.symm.trans (deg3Dart_vertOf M d₀ j)) z.property⟩
         · have hnd : ∀ j : Fin 3, e ≠ d j := fun j h ↦ hde ⟨j, h⟩
           simp [hnd 0, hnd 1, hnd 2]
       rw [hset]

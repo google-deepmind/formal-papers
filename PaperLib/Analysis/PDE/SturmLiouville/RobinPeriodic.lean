@@ -21,7 +21,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.Fourier.Uniqueness
 
 /-!
@@ -75,6 +75,12 @@ conditions on $[0, \ell]$ ($\ell > 0$) and under $T$-periodic boundary condition
   `SturmLiouville.eq_const_and_zero_of_isPeriodicEigenpair1D_of_drift_ne_zero`,
   `SturmLiouville.isPeriodicEigenvalue1D_of_drift_ne_zero`,
   `SturmLiouville.not_isPeriodicEigenvalue1D_pos_of_drift_ne_zero`.
+
+## References
+
+* Yurij Salmaniw, Alexander P Browning, *Structural identifiability of linear-in-parameter
+  parabolic PDEs through auxiliary elliptic operators*, arXiv:2411.17553 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -696,43 +702,45 @@ theorem isPeriodicEigenvalue1D_noDrift_iff {d lam : ℝ} (hd : 0 < d) :
       have hL := hφ_ode x; rw [advDiffOp1D_apply, zero_mul, add_zero] at hL
       have hid2 : iteratedDeriv 2 φ x = -(lam / d) * φ x := by field_simp [hd.ne']; linarith
       dsimp only [f'', f]; rw [hid2]; push_cast; ring
-    have hfc_zero : ∀ k : ℤ, fourierCoeffOn h02pi f k = 0 := by
+    have hfc_zero : ∀ k : ℤ, AddCircle.fourierCoeffOn h02pi f k = 0 := by
       intro k
-      have hfc_f'' : fourierCoeffOn h02pi f'' k =
-          -(((lam / d : ℝ) : ℂ)) * fourierCoeffOn h02pi f k := by
+      have hfc_f'' : AddCircle.fourierCoeffOn h02pi f'' k =
+          -(((lam / d : ℝ) : ℂ)) * AddCircle.fourierCoeffOn h02pi f k := by
         rw [show f'' = fun x ↦ -(((lam / d : ℝ) : ℂ)) * f x from funext hf''_eq,
-          fourierCoeffOn.const_mul]
+          AddCircle.fourierCoeffOn_const_mul]
       rcases eq_or_ne k 0 with rfl | hk
-      · have h0'' : fourierCoeffOn h02pi f'' 0 = 0 := by
-          rw [fourierCoeffOn_eq_integral]; simp only [neg_zero, fourier_zero, one_smul]
+      · have h0'' : AddCircle.fourierCoeffOn h02pi f'' 0 = 0 := by
+          rw [AddCircle.fourierCoeffOn_eq_integral]; simp only [neg_zero, AddCircle.fourier_zero,
+              one_smul]
           rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hf'_deriv x) hf''_int,
             hf'_per, sub_self, smul_zero]
         rw [h0'', eq_comm, mul_eq_zero, neg_eq_zero, Complex.ofReal_eq_zero,
           div_eq_zero_iff] at hfc_f''
         exact hfc_f''.resolve_left (not_or.mpr ⟨by simpa using hne 0, hd.ne'⟩)
-      · have h1 := fourierCoeffOn_of_hasDerivAt h02pi hk (fun x _ ↦ hf_deriv x)
+      · have h1 := AddCircle.fourierCoeffOn_of_hasDerivAt h02pi hk (fun x _ ↦ hf_deriv x)
           (hf'_cont.intervalIntegrable 0 (2 * Real.pi))
-        have h2 := fourierCoeffOn_of_hasDerivAt h02pi hk (fun x _ ↦ hf'_deriv x) hf''_int
+        have h2 := AddCircle.fourierCoeffOn_of_hasDerivAt h02pi hk (fun x _ ↦ hf'_deriv x) hf''_int
         rw [hf_per, sub_self, mul_zero, zero_sub] at h1
         rw [hf'_per, sub_self, mul_zero, zero_sub] at h2
         have hk_c : (k : ℂ) ≠ 0 := Int.cast_ne_zero.mpr hk
         have hpi_c : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-        have hcomb : ((k : ℂ) ^ 2 - (((lam / d : ℝ) : ℂ))) * fourierCoeffOn h02pi f k = 0 := by
+        have hcomb : ((k : ℂ) ^ 2 -
+            (((lam / d : ℝ) : ℂ))) * AddCircle.fourierCoeffOn h02pi f k = 0 := by
           rw [h2, hfc_f''] at h1
-          have hstep : fourierCoeffOn h02pi f k =
-              (((lam / d : ℝ) : ℂ)) / (k : ℂ) ^ 2 * fourierCoeffOn h02pi f k := by
+          have hstep : AddCircle.fourierCoeffOn h02pi f k =
+              (((lam / d : ℝ) : ℂ)) / (k : ℂ) ^ 2 * AddCircle.fourierCoeffOn h02pi f k := by
             calc
-              fourierCoeffOn h02pi f k
+              AddCircle.fourierCoeffOn h02pi f k
                   = 1 / (-2 * ↑Real.pi * Complex.I * ↑k) *
                       -((↑(2 * Real.pi) - 0) * (1 / (-2 * ↑Real.pi * Complex.I * ↑k) *
                         -((↑(2 * Real.pi) - 0) *
-                          (-↑(lam / d) * fourierCoeffOn h02pi f k)))) := h1
-              _ = (((lam / d : ℝ) : ℂ)) / (k : ℂ) ^ 2 * fourierCoeffOn h02pi f k := by
+                          (-↑(lam / d) * AddCircle.fourierCoeffOn h02pi f k)))) := h1
+              _ = (((lam / d : ℝ) : ℂ)) / (k : ℂ) ^ 2 * AddCircle.fourierCoeffOn h02pi f k := by
                 push_cast; field_simp [hpi_c, hk_c]; ring_nf; rw [Complex.I_sq]; ring
           calc
-            ((k : ℂ) ^ 2 - (((lam / d : ℝ) : ℂ))) * fourierCoeffOn h02pi f k
-                = (k : ℂ) ^ 2 * (fourierCoeffOn h02pi f k -
-                    (((lam / d : ℝ) : ℂ)) / (k : ℂ) ^ 2 * fourierCoeffOn h02pi f k) := by
+            ((k : ℂ) ^ 2 - (((lam / d : ℝ) : ℂ))) * AddCircle.fourierCoeffOn h02pi f k
+                = (k : ℂ) ^ 2 * (AddCircle.fourierCoeffOn h02pi f k -
+                    (((lam / d : ℝ) : ℂ)) / (k : ℂ) ^ 2 * AddCircle.fourierCoeffOn h02pi f k) := by
                   field_simp [hk_c]
             _ = 0 := by rw [← hstep, sub_self, mul_zero]
         refine (mul_eq_zero.mp hcomb).resolve_left fun hdiff ↦ ?_

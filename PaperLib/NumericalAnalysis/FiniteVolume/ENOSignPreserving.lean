@@ -42,6 +42,12 @@ Fjordholm--Mishra--Tadmor (2013) sign-preserving property across cell interfaces
   `NumericalAnalysis.FiniteVolume.enoJump_mul_nonneg_four`, and
   `NumericalAnalysis.FiniteVolume.enoJump_mul_nonneg_of_le_four`, together with jump-ratio
   upper bounds and non-vacuity / sign-reversal sharpness witnesses.
+
+## References
+
+* Chetan Singh, Harish Kumar, Deepak Bhoriya, Dinshaw S. Balsara, *Entropy stable numerical
+  schemes for divergence diminishing Chew, Goldberger & Low equations for plasma flows*,
+  arXiv:2602.20757 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

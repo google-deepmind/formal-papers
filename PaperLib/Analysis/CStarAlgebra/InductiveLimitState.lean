@@ -45,6 +45,9 @@ limits of unital C*-algebras:
   2nd ed., Springer, 1987, §2.6.1.
 - R. V. Kadison and J. R. Ringrose, *Fundamentals of the Theory of Operator Algebras*,
   Vol. II, Academic Press, 1986, §11.4.
+* Abdessatar Souissi, Amenallah Andolsi, *AKLT State is Indeed the Observation Process of a
+  causal Hidden quantum Markov Model*, arXiv:2605.24431 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -186,7 +189,7 @@ theorem state_eq_of_inductiveLimit_eq
   refine DFunLike.ext ψ₁ ψ₂ fun x ↦ ?_
   have h1 : Continuous (fun y : A_inf ↦ ψ₁ y) := (WeakDual.toStrongDual ψ₁).continuous
   have h2 : Continuous (fun y : A_inf ↦ ψ₂ y) := (WeakDual.toStrongDual ψ₂).continuous
-  refine hdense.denseRange_val.induction ?_ (isClosed_eq h1 h2) x
+  refine hdense.denseRange_subtypeVal.induction ?_ (isClosed_eq h1 h2) x
   rintro _ ⟨⟨_, hx⟩, rfl⟩
   rcases Set.mem_iUnion.1 hx with ⟨n, a, rfl⟩
   exact heq n a
@@ -223,7 +226,7 @@ theorem existsUnique_state_of_compatible
       ← compatible_state_chainHom f φ hφ_compat hmr b, hchain]
   let U : Submodule ℂ A_inf := unionSubmodule f j hj_compat
   have hU_dense : Dense (U : Set A_inf) := hdense
-  have hex_val : ∀ x : U, ∃ (n : ℕ) (a : A n), j n a = x.1 := fun x ↦ Set.mem_iUnion.1 x.2
+  have hex_val : ∀ x : U, ∃ (n : ℕ) (a : A n), j n a = x.val := fun x ↦ Set.mem_iUnion.1 x.property
   let gFun : U → ℂ := fun x ↦
     let h := hex_val x
     φ h.choose h.choose_spec.choose
@@ -261,7 +264,7 @@ theorem existsUnique_state_of_compatible
         rw [hsmul, hgFun_apply, hgFun_apply n a hx, RingHom.id_apply, map_smul] }
   have hnorm_bound : ∀ x : U, ‖gLin x‖ ≤ 1 * ‖U.subtype x‖ := by
     intro x
-    rcases Set.mem_iUnion.1 x.2 with ⟨n, a, ha⟩
+    rcases Set.mem_iUnion.1 x.property with ⟨n, a, ha⟩
     have hx_mem : j n a ∈ U := Set.mem_iUnion.2 ⟨n, a, rfl⟩
     have hx : x = ⟨j n a, hx_mem⟩ := Subtype.ext ha.symm
     rw [hx, one_mul]
@@ -273,7 +276,7 @@ theorem existsUnique_state_of_compatible
     intro n a
     have hx : j n a ∈ U := Set.mem_iUnion.2 ⟨n, a, rfl⟩
     change gLin.extendOfNorm U.subtype (U.subtype ⟨j n a, hx⟩) = φ n a
-    rw [LinearMap.extendOfNorm_eq hU_dense.denseRange_val ⟨1, hnorm_bound⟩]
+    rw [LinearMap.extendOfNorm_eq hU_dense.denseRange_subtypeVal ⟨1, hnorm_bound⟩]
     exact hgFun_apply n a hx
   let ψ : WeakDual ℂ A_inf := StrongDual.toWeakDual ψStrong
   have hψ_one : ψ 1 = 1 := by
@@ -281,7 +284,7 @@ theorem existsUnique_state_of_compatible
     rw [← map_one (j 0), hψStrong_apply 0 1]
     exact TauCeti.map_one_of_mem_stateSpace (hφ_state 0)
   have hψ_norm_le : ‖ψStrong‖ ≤ 1 :=
-    LinearMap.opNorm_extendOfNorm_le hU_dense.denseRange_val zero_le_one hnorm_bound
+    LinearMap.opNorm_extendOfNorm_le hU_dense.denseRange_subtypeVal zero_le_one hnorm_bound
   have hψ_norm : ‖WeakDual.toStrongDual ψ‖ = 1 := by
     have h1 : (1 : ℝ) ≤ ‖ψStrong‖ * ‖(1 : A_inf)‖ := by
       calc (1 : ℝ) = ‖(1 : ℂ)‖ := by simp
@@ -328,7 +331,7 @@ theorem existsUnique_starAlgHom_of_compatible
       ← cocone_chainHom_apply f ψ hψ_compat hmr b, hchain]
   let U : Submodule ℂ A_inf := unionSubmodule f j hj_compat
   have hU_dense : Dense (U : Set A_inf) := hdense
-  have hex_val : ∀ x : U, ∃ (n : ℕ) (a : A n), j n a = x.1 := fun x ↦ Set.mem_iUnion.1 x.2
+  have hex_val : ∀ x : U, ∃ (n : ℕ) (a : A n), j n a = x.val := fun x ↦ Set.mem_iUnion.1 x.property
   let gFun : U → B := fun x ↦
     let h := hex_val x
     ψ h.choose h.choose_spec.choose
@@ -366,7 +369,7 @@ theorem existsUnique_starAlgHom_of_compatible
         rw [hsmul, hgFun_apply, hgFun_apply n a hx, RingHom.id_apply, map_smul] }
   have hnorm_bound : ∀ x : U, ‖gLin x‖ ≤ 1 * ‖U.subtype x‖ := by
     intro x
-    rcases Set.mem_iUnion.1 x.2 with ⟨n, a, ha⟩
+    rcases Set.mem_iUnion.1 x.property with ⟨n, a, ha⟩
     have hx_mem : j n a ∈ U := Set.mem_iUnion.2 ⟨n, a, rfl⟩
     have hx : x = ⟨j n a, hx_mem⟩ := Subtype.ext ha.symm
     rw [hx, one_mul]
@@ -378,13 +381,13 @@ theorem existsUnique_starAlgHom_of_compatible
     intro n a
     have hx : j n a ∈ U := Set.mem_iUnion.2 ⟨n, a, rfl⟩
     change gLin.extendOfNorm U.subtype (U.subtype ⟨j n a, hx⟩) = ψ n a
-    rw [LinearMap.extendOfNorm_eq hU_dense.denseRange_val ⟨1, hnorm_bound⟩]
+    rw [LinearMap.extendOfNorm_eq hU_dense.denseRange_subtypeVal ⟨1, hnorm_bound⟩]
     exact hgFun_apply n a hx
   have hmul : ∀ x y : A_inf, ψCLM (x * y) = ψCLM x * ψCLM y := by
     intro x
     have hy_step : ∀ (n : ℕ) (a : A n) (y : A_inf), ψCLM (j n a * y) = ψCLM (j n a) * ψCLM y := by
       intro n a y
-      refine hdense.denseRange_val.induction ?_
+      refine hdense.denseRange_subtypeVal.induction ?_
         (isClosed_eq (ψCLM.continuous.comp (continuous_const.mul continuous_id))
           (continuous_const.mul ψCLM.continuous)) y
       rintro _ ⟨⟨_, hx⟩, rfl⟩
@@ -402,7 +405,7 @@ theorem existsUnique_starAlgHom_of_compatible
       rw [← ha', ← hb', ← map_mul (j r), hψCLM_apply r (a' * b'), map_mul (ψ r),
         h1, h2, hψCLM_apply r a', hψCLM_apply r b', h1, h2]
     intro y
-    refine hdense.denseRange_val.induction ?_
+    refine hdense.denseRange_subtypeVal.induction ?_
       (isClosed_eq (ψCLM.continuous.comp (continuous_id.mul continuous_const))
         (ψCLM.continuous.mul continuous_const)) x
     rintro _ ⟨⟨_, hx⟩, rfl⟩
@@ -410,7 +413,7 @@ theorem existsUnique_starAlgHom_of_compatible
     exact hy_step n a y
   have hstar : ∀ x : A_inf, ψCLM (star x) = star (ψCLM x) := by
     intro x
-    refine hdense.denseRange_val.induction ?_
+    refine hdense.denseRange_subtypeVal.induction ?_
       (isClosed_eq (ψCLM.continuous.comp continuous_star)
         (continuous_star.comp ψCLM.continuous)) x
     rintro _ ⟨⟨_, hx⟩, rfl⟩
@@ -434,7 +437,7 @@ theorem existsUnique_starAlgHom_of_compatible
   ext x
   have hβ_cont : Continuous β :=
     (PositiveContinuousLinearMap.ofClass β : A_inf →L[ℂ] B).continuous
-  refine hdense.denseRange_val.induction ?_ (isClosed_eq hβ_cont ψCLM.continuous) x
+  refine hdense.denseRange_subtypeVal.induction ?_ (isClosed_eq hβ_cont ψCLM.continuous) x
   rintro _ ⟨⟨_, hx⟩, rfl⟩
   rcases Set.mem_iUnion.1 hx with ⟨n, a, rfl⟩
   exact (hβ n a).trans (hψCLM_apply n a).symm
@@ -457,7 +460,7 @@ theorem starAlgHom_injective_of_compatible
     (PositiveContinuousLinearMap.ofClass ψ_inf : A_inf →L[ℂ] B).continuous
   have hisom : ∀ x : A_inf, ‖ψ_inf x‖ = ‖x‖ := by
     intro x
-    refine hdense.denseRange_val.induction ?_
+    refine hdense.denseRange_subtypeVal.induction ?_
       (isClosed_eq (continuous_norm.comp hψ_cont) continuous_norm) x
     rintro _ ⟨⟨_, hx⟩, rfl⟩
     rcases Set.mem_iUnion.1 hx with ⟨n, a, rfl⟩

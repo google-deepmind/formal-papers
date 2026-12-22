@@ -32,6 +32,11 @@ bounds on `zetaLargeValueSet T V = {t ∈ [T, 2T] : ‖riemannZeta (1 / 2 + t * 
   `RiemannZeta.volume_zetaLargeValueSet_le_add_of_split`.
 - `RiemannZeta.volume_soundPrimeSum_regime1_le`,
   `RiemannZeta.volume_soundPrimeSum_regime2_le`.
+
+## References
+
+* Tingyu Tao, *Optimization of the Implicit Constant for Upper Bounds for Moments of the Riemann
+  zeta Function*, arXiv:2407.20023 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -496,7 +501,7 @@ private lemma large_scale_facts {T : ℝ} (hT : Real.exp (Real.exp (Real.exp 100
       rwa [← pow_mul, ← pow_mul] at hb
     have h2 : (2 : ℝ) ^ 340 ≤ (Real.exp 1) ^ 340 :=
       pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_two.le 340
-    have h3 : (Real.exp 1) ^ 340 = Real.exp 340 := by rw [← Real.exp_nat_mul]; norm_num
+    have h3 : (Real.exp 1) ^ 340 = Real.exp 340 := by rw [← Real.exp_natCast_mul]; norm_num
     have h4 : Real.exp 340 ≤ Real.exp 1000 := Real.exp_le_exp.mpr (by norm_num)
     exact (h1.trans h2).trans ((h3 ▸ h4).trans hL₂_ge)
   have hpow8 : L₃ ^ 8 ≤ 40320 * L₂ := by
@@ -615,7 +620,7 @@ private lemma markov_S1_bound {T x z V V₁ L₂ : ℝ} (hT : 0 < T)
   have hpow_r₁ : ((k₁ : ℝ) * L₂ / (Real.exp 1 * V₁ ^ 2)) ^ k₁ ≤
       Real.exp 1 * Real.exp (-(V₁ ^ 2 / L₂)) := by
     have h1 := pow_le_pow_left₀ (by positivity) hr₁_le k₁
-    rw [← Real.exp_nat_mul] at h1
+    rw [← Real.exp_natCast_mul] at h1
     have hk₁_gt := Nat.lt_floor_add_one (V₁ ^ 2 / L₂)
     refine h1.trans ?_
     rw [← Real.exp_add]
@@ -733,7 +738,7 @@ private lemma markov_S2_bound_regime1 {T V x z L₂ L₃ A V₂ : ℝ}
   have hpow_r₂ : ((k₂ : ℝ) * ((11 / 10 : ℝ) * L₃) / (Real.exp 1 * V₂ ^ 2)) ^ k₂ ≤
       Real.exp L₃ * Real.exp (-(9 / 8 : ℝ) * V) := by
     have h1 := pow_le_pow_left₀ (by positivity) hr₂_le k₂
-    rw [← Real.exp_nat_mul] at h1
+    rw [← Real.exp_natCast_mul] at h1
     have hk₂_gt := Nat.lt_floor_add_one (V / A)
     refine h1.trans ?_; rw [← Real.exp_add]; refine Real.exp_le_exp.mpr ?_
     have hmul : (V / A - 1) * ((45 / 100 : ℝ) * L₃) = (9 / 8 : ℝ) * V - (45 / 100 : ℝ) * L₃ := by
@@ -1046,7 +1051,7 @@ private lemma markov_S2_bound_regime2 {T V x z L₂ L₃ A V₂ : ℝ}
   have hpow_r₂ : ((k₂ : ℝ) * ((11 / 10 : ℝ) * L₃) / (Real.exp 1 * V₂ ^ 2)) ^ k₂ ≤
       Real.exp ((3 / 4 : ℝ) * L₃) * Real.exp (-(3 / 2 : ℝ) * (V ^ 2 / L₂)) := by
     have h1 := pow_le_pow_left₀ (by positivity) hr₂_le k₂
-    rw [← Real.exp_nat_mul] at h1
+    rw [← Real.exp_natCast_mul] at h1
     have hk₂_gt := Nat.lt_floor_add_one (V / A)
     refine h1.trans ?_; rw [← Real.exp_add]; refine Real.exp_le_exp.mpr ?_
     have hmul : (V / A - 1) * ((3 / 4 : ℝ) * L₃) =

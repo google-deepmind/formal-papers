@@ -1,7 +1,7 @@
 module
 
+public import PaperLib.Geometry.Euclidean.WaveFront.CurveFlatness
 public import PaperLib.Geometry.WaveFront.LegendreCurve
-public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
 import PaperLib.Analysis.Calculus.SmoothRoot
 import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -18,20 +18,23 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.LinearAlgebra.Determinant
+import Mathlib.Topology.OpenPartialHomeomorph.Basic
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 
 /-!
 # Legendre Curvature Criteria for Planar Cusp Singularities
 
-Develops local smooth $\mathcal{A}$-equivalence of planar curve germs and proves necessary and
-sufficient Legendre curvature recognition criteria for the four foundational cusp singularities of
-smooth Legendre curves in the unit tangent bundle of the Euclidean plane `EuclideanSpace ℝ (Fin 2)`
+Reuses local smooth $\mathcal{A}$-equivalence `PaperLib.WaveFront.IsCurveAEquivAt` and the
+monomial cusp models `PaperLib.WaveFront.cuspModel` from
+`PaperLib.Geometry.Euclidean.WaveFront.CurveFlatness`, and proves necessary and sufficient
+Legendre curvature recognition criteria for the four foundational cusp singularities of smooth
+Legendre curves in the unit tangent bundle of the Euclidean plane `EuclideanSpace ℝ (Fin 2)`
 (following Bruce and Gaffney 1982, Porteous 2001, and Fukunaga and Takahashi 2013), proved
 strictly under standard Lean axioms:
 
-1. **Local smooth $\mathcal{A}$-equivalence and cusp models**: `IsCurveAEquivAt`, reflexivity,
-   symmetry, transitivity, germ congruence, the monomial cusp normal forms
-   `cuspModel i j t = (t ^ i, t ^ j)`, and `IsCuspTypeAt i j γ t₀`.
+1. **Cusp type predicate and normal-form helpers**: `IsCuspTypeAt i j γ t₀` (built on
+   `PaperLib.WaveFront.IsCurveAEquivAt` and `PaperLib.WaveFront.cuspModel`), germ congruence,
+   and `cuspModel_zero_right`.
 2. **Necessary and sufficient Legendre curvature cusp criteria**: complete bidirectional (`↔`)
    characterizations at any interior parameter `t₀ ∈ interior I` of a smooth Legendre curve
    `(γ, ν)` in terms of `legendreL I ν` and `legendreBeta I γ ν` for:
@@ -47,16 +50,18 @@ strictly under standard Lean axioms:
 
 ## Main declarations
 
-* `LegendreCurve.IsCurveAEquivAt`, `LegendreCurve.IsCurveAEquivAt.refl`,
-  `LegendreCurve.IsCurveAEquivAt.symm`, `LegendreCurve.IsCurveAEquivAt.trans`,
-  `LegendreCurve.IsCurveAEquivAt.congr_left`, `LegendreCurve.IsCurveAEquivAt.congr_right`.
-* `LegendreCurve.cuspModel`, `LegendreCurve.contDiff_cuspModel`,
-  `LegendreCurve.IsCuspTypeAt`, `LegendreCurve.IsCuspTypeAt.congr`.
+* `LegendreCurve.IsCuspTypeAt`, `LegendreCurve.IsCuspTypeAt.congr`,
+  `LegendreCurve.cuspModel_zero_right`.
 * `LegendreCurve.isThreeTwoCusp_iff`, `LegendreCurve.isFiveTwoCusp_iff`,
   `LegendreCurve.isFourThreeCusp_iff`, `LegendreCurve.isFiveThreeCusp_iff`.
 * `LegendreCurve.cuspModelNormal`, `LegendreCurve.isLegendreCurveOn_cuspModel`,
   `LegendreCurve.isThreeTwoCusp_circleInvolute_zero`,
   `LegendreCurve.not_isCurveAEquivAt_cuspModel`, `LegendreCurve.IsCuspTypeAt.ne_of_cuspTypes`.
+
+## References
+
+* Nozomi Nakatsuyama, Masatomo Takahashi, *Bertrand Legendre curves in the unit tangent bundle
+  over Euclidean plane*, arXiv:2604.07905 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,118 +71,25 @@ open scoped ContDiff InnerProductSpace
 
 namespace LegendreCurve
 
+export PaperLib.WaveFront (
+  IsCurveAEquivAt isCurveAEquivAt_def isCurveAEquivAt_iff
+  IsCurveAEquivAt.refl IsCurveAEquivAt.symm IsCurveAEquivAt.trans
+  IsCurveAEquivAt.congr_left IsCurveAEquivAt.congr_right
+  IsCurveAEquivAt.of_maps
+  cuspModel cuspModel_def cuspModel_apply_zero cuspModel_apply_one
+  contDiff_cuspModel
+)
+
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
-/-! ### 1. Local smooth $\mathcal{A}$-equivalence of planar curves and cusp normal forms -/
+/-! ### 1. Monomial cusp type predicate -/
 
-/-- Local smooth $\mathcal{A}$-equivalence of planar curve germs `γ₁, γ₂ : ℝ → ℝ²` at `(t₁, t₂)`:
-there exist local smooth diffeomorphisms `φ` of `ℝ` sending `t₁ ↦ t₂` and `Φ` of `ℝ²` sending
-`γ₁ t₁ ↦ γ₂ t₂` such that `Φ (γ₁ t) = γ₂ (φ t)` for all `t` in a neighborhood of `t₁`. -/
-def IsCurveAEquivAt (γ₁ γ₂ : ℝ → ℝ²) (t₁ t₂ : ℝ) : Prop :=
-  ∃ (φ : OpenPartialHomeomorph ℝ ℝ) (Φ : OpenPartialHomeomorph ℝ² ℝ²),
-    t₁ ∈ φ.source ∧ φ t₁ = t₂ ∧ ContDiffAt ℝ ∞ φ t₁ ∧ ContDiffAt ℝ ∞ φ.symm t₂ ∧
-    γ₁ t₁ ∈ Φ.source ∧ Φ (γ₁ t₁) = γ₂ t₂ ∧ ContDiffAt ℝ ∞ Φ (γ₁ t₁) ∧
-      ContDiffAt ℝ ∞ Φ.symm (γ₂ t₂) ∧ ∀ᶠ t in 𝓝 t₁, Φ (γ₁ t) = γ₂ (φ t)
-
-/-- Definitional equality for `LegendreCurve.IsCurveAEquivAt`. -/
-theorem isCurveAEquivAt_def (γ₁ γ₂ : ℝ → ℝ²) (t₁ t₂ : ℝ) :
-    IsCurveAEquivAt γ₁ γ₂ t₁ t₂ =
-      ∃ (φ : OpenPartialHomeomorph ℝ ℝ) (Φ : OpenPartialHomeomorph ℝ² ℝ²),
-        t₁ ∈ φ.source ∧ φ t₁ = t₂ ∧ ContDiffAt ℝ ∞ φ t₁ ∧ ContDiffAt ℝ ∞ φ.symm t₂ ∧
-        γ₁ t₁ ∈ Φ.source ∧ Φ (γ₁ t₁) = γ₂ t₂ ∧ ContDiffAt ℝ ∞ Φ (γ₁ t₁) ∧
-          ContDiffAt ℝ ∞ Φ.symm (γ₂ t₂) ∧ ∀ᶠ t in 𝓝 t₁, Φ (γ₁ t) = γ₂ (φ t) := by rfl
-
-/-- Biconditional unfolding of `LegendreCurve.IsCurveAEquivAt`. -/
-theorem isCurveAEquivAt_iff (γ₁ γ₂ : ℝ → ℝ²) (t₁ t₂ : ℝ) :
-    IsCurveAEquivAt γ₁ γ₂ t₁ t₂ ↔
-      ∃ (φ : OpenPartialHomeomorph ℝ ℝ) (Φ : OpenPartialHomeomorph ℝ² ℝ²),
-        t₁ ∈ φ.source ∧ φ t₁ = t₂ ∧ ContDiffAt ℝ ∞ φ t₁ ∧ ContDiffAt ℝ ∞ φ.symm t₂ ∧
-        γ₁ t₁ ∈ Φ.source ∧ Φ (γ₁ t₁) = γ₂ t₂ ∧ ContDiffAt ℝ ∞ Φ (γ₁ t₁) ∧
-          ContDiffAt ℝ ∞ Φ.symm (γ₂ t₂) ∧ ∀ᶠ t in 𝓝 t₁, Φ (γ₁ t) = γ₂ (φ t) := by rfl
-
-/-- Local smooth $\mathcal{A}$-equivalence of planar curve germs is reflexive. -/
-theorem IsCurveAEquivAt.refl (γ : ℝ → ℝ²) (t : ℝ) : IsCurveAEquivAt γ γ t t :=
-  ⟨OpenPartialHomeomorph.refl ℝ, OpenPartialHomeomorph.refl ℝ²,
-    mem_univ t, rfl, contDiffAt_id, contDiffAt_id,
-    mem_univ (γ t), rfl, contDiffAt_id, contDiffAt_id, Eventually.of_forall fun _ ↦ rfl⟩
-
-/-- Local smooth $\mathcal{A}$-equivalence of continuous planar curve germs is symmetric. -/
-theorem IsCurveAEquivAt.symm {γ₁ γ₂ : ℝ → ℝ²} {t₁ t₂ : ℝ}
-    (hγ₁ : ContinuousAt γ₁ t₁) (h : IsCurveAEquivAt γ₁ γ₂ t₁ t₂) :
-    IsCurveAEquivAt γ₂ γ₁ t₂ t₁ := by
-  obtain ⟨φ, Φ, ht₁, hφt, hφ, hφs, hγt₁, hΦγt, hΦ, hΦs, heq⟩ := h
-  have ht₂ : t₂ ∈ φ.symm.source := hφt ▸ φ.map_source ht₁
-  have hφst : φ.symm t₂ = t₁ := hφt ▸ φ.left_inv ht₁
-  have hγt₂ : γ₂ t₂ ∈ Φ.symm.source := hΦγt ▸ Φ.map_source hγt₁
-  have hΦsγt : Φ.symm (γ₂ t₂) = γ₁ t₁ := hΦγt ▸ Φ.left_inv hγt₁
-  refine ⟨φ.symm, Φ.symm, ht₂, hφst, hφs, hφ, hγt₂, hΦsγt, hΦs, hΦ, ?_⟩
-  have hpull := hφs.continuousAt.tendsto.eventually (hφst ▸ heq)
-  have hsrc : ∀ᶠ s in 𝓝 t₂, γ₁ (φ.symm s) ∈ Φ.source :=
-    ((hφst ▸ hγ₁).comp hφs.continuousAt).eventually
-      (Φ.open_source.mem_nhds (by simpa [hφst] using hγt₁))
-  filter_upwards [φ.open_target.mem_nhds ht₂, hpull, hsrc] with s hst hs hγsrc
-  rw [← show Φ (γ₁ (φ.symm s)) = γ₂ s by rwa [φ.right_inv hst] at hs, Φ.left_inv hγsrc]
-
-/-- Local smooth $\mathcal{A}$-equivalence of continuous planar curve germs is transitive. -/
-theorem IsCurveAEquivAt.trans {γ₁ γ₂ γ₃ : ℝ → ℝ²} {t₁ t₂ t₃ : ℝ}
-    (hγ₁ : ContinuousAt γ₁ t₁)
-    (h₁ : IsCurveAEquivAt γ₁ γ₂ t₁ t₂) (h₂ : IsCurveAEquivAt γ₂ γ₃ t₂ t₃) :
-    IsCurveAEquivAt γ₁ γ₃ t₁ t₃ := by
-  obtain ⟨φ₁, Φ₁, ht₁, hφ₁t, hφ₁, hφ₁s, hγ₁t, hΦ₁γ, hΦ₁, hΦ₁s, heq₁⟩ := h₁
-  obtain ⟨φ₂, Φ₂, ht₂, hφ₂t, hφ₂, hφ₂s, hγ₂t, hΦ₂γ, hΦ₂, hΦ₂s, heq₂⟩ := h₂
-  have hφ₂st : φ₂.symm t₃ = t₂ := hφ₂t ▸ φ₂.left_inv ht₂
-  have hΦ₂sγ : Φ₂.symm (γ₃ t₃) = γ₂ t₂ := hΦ₂γ ▸ Φ₂.left_inv hγ₂t
-  refine ⟨φ₁.trans φ₂, Φ₁.trans Φ₂, ⟨ht₁, by simpa [hφ₁t] using ht₂⟩, by simp [hφ₁t, hφ₂t],
-    (hφ₁t ▸ hφ₂).comp t₁ hφ₁, (hφ₂st ▸ hφ₁s).comp t₃ hφ₂s,
-    ⟨hγ₁t, by simpa [hΦ₁γ] using hγ₂t⟩, by simp [hΦ₁γ, hΦ₂γ],
-    (hΦ₁γ ▸ hΦ₂).comp (γ₁ t₁) hΦ₁, (hΦ₂sγ ▸ hΦ₁s).comp (γ₃ t₃) hΦ₂s, ?_⟩
-  filter_upwards [heq₁, hφ₁.continuousAt.tendsto.eventually (hφ₁t ▸ heq₂),
-    hγ₁.eventually (Φ₁.open_source.mem_nhds hγ₁t)] with t ht₁' ht₂' _
-  simp only [OpenPartialHomeomorph.trans_apply]; rw [ht₁', ht₂']
-
-/-- Left germ congruence for `LegendreCurve.IsCurveAEquivAt` under eventual equality near `t₁`. -/
-theorem IsCurveAEquivAt.congr_left {γ₁ γ₁' γ₂ : ℝ → ℝ²} {t₁ t₂ : ℝ}
-    (hγ : γ₁' =ᶠ[𝓝 t₁] γ₁) (h : IsCurveAEquivAt γ₁ γ₂ t₁ t₂) :
-    IsCurveAEquivAt γ₁' γ₂ t₁ t₂ := by
-  have hpt : γ₁' t₁ = γ₁ t₁ := hγ.eq_of_nhds
-  obtain ⟨φ, Φ, ht₁, hφt, hφ, hφs, hγt₁, hΦγt, hΦ, hΦs, heq⟩ := h
-  refine ⟨φ, Φ, ht₁, hφt, hφ, hφs, hpt.symm ▸ hγt₁, hpt.symm ▸ hΦγt, hpt.symm ▸ hΦ, hΦs, ?_⟩
-  filter_upwards [hγ, heq] with t ht hteq; rw [ht, hteq]
-
-/-- Right germ congruence for `LegendreCurve.IsCurveAEquivAt` under eventual equality near
-`t₂`. -/
-theorem IsCurveAEquivAt.congr_right {γ₁ γ₂ γ₂' : ℝ → ℝ²} {t₁ t₂ : ℝ}
-    (hγ : γ₂ =ᶠ[𝓝 t₂] γ₂') (h : IsCurveAEquivAt γ₁ γ₂ t₁ t₂) :
-    IsCurveAEquivAt γ₁ γ₂' t₁ t₂ := by
-  have hpt : γ₂ t₂ = γ₂' t₂ := hγ.eq_of_nhds
-  obtain ⟨φ, Φ, ht₁, hφt, hφ, hφs, hγt₁, hΦγt, hΦ, hΦs, heq⟩ := h
-  refine ⟨φ, Φ, ht₁, hφt, hφ, hφs, hγt₁, hpt ▸ hΦγt, hΦ, hpt ▸ hΦs, ?_⟩
-  filter_upwards [heq, hφ.continuousAt.tendsto.eventually (hφt ▸ hγ)] with t hteq ht; rw [hteq, ht]
-
-/-- Standard monomial cusp model curve $t \mapsto (t^i, t^j)$ in `ℝ²`. -/
-noncomputable def cuspModel (i j : ℕ) (t : ℝ) : ℝ² := WithLp.toLp 2 ![t ^ i, t ^ j]
-
-/-- Definitional equality for `LegendreCurve.cuspModel`. -/
-theorem cuspModel_def (i j : ℕ) :
-    cuspModel i j = fun t ↦ WithLp.toLp 2 ![t ^ i, t ^ j] := by rfl
-
-@[simp, grind =] theorem cuspModel_apply_zero (i j : ℕ) (t : ℝ) :
-    cuspModel i j t 0 = t ^ i := by rfl
-
-@[simp, grind =] theorem cuspModel_apply_one (i j : ℕ) (t : ℝ) :
-    cuspModel i j t 1 = t ^ j := by rfl
-
+/-- Zero-evaluation of the monomial cusp model `cuspModel i j` when `1 ≤ i` and `1 ≤ j`. -/
 @[simp, grind =] theorem cuspModel_zero_right {i j : ℕ} (hi : 1 ≤ i) (hj : 1 ≤ j) :
     cuspModel i j 0 = 0 := by
   ext k; fin_cases k
   · simp [zero_pow (by omega : i ≠ 0)]
   · simp [zero_pow (by omega : j ≠ 0)]
-
-/-- Every monomial cusp model `cuspModel i j` is globally $C^\infty$. -/
-theorem contDiff_cuspModel (i j : ℕ) : ContDiff ℝ ∞ (cuspModel i j) := by
-  rw [contDiff_euclidean]; intro k; fin_cases k
-  · exact contDiff_id.pow i
-  · exact contDiff_id.pow j
 
 /-- A planar curve `γ : ℝ → ℝ²` has an `(i, j)`-cusp at `t₀` if its germ at `t₀` is locally
 smoothly $\mathcal{A}$-equivalent to the germ of `cuspModel i j` at `0`. -/
@@ -213,12 +125,16 @@ private lemma exists_localDiffeo1D {ψ : ℝ → ℝ} {c : ℝ}
       (φ : ℝ → ℝ) = ψ ∧ 0 ∈ φ.source ∧ φ 0 = 0 ∧
       ContDiffAt ℝ ∞ φ 0 ∧ ContDiffAt ℝ ∞ φ.symm 0 ∧ φ.symm 0 = 0 ∧
       (∀ᶠ w in 𝓝 0, φ (φ.symm w) = w) := by
-  let e : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.equivOfInverse
+  let e : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.ofContinuousLinearMap
     (c • ContinuousLinearMap.id ℝ ℝ) (c⁻¹ • ContinuousLinearMap.id ℝ ℝ)
-    (fun x ↦ by simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
-      smul_eq_mul]; field_simp [hc])
-    (fun x ↦ by simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
-      smul_eq_mul]; field_simp [hc])
+    (ContinuousLinearMap.ext fun x ↦ by
+      simp only [ContinuousLinearMap.comp_apply, smul_apply,
+        ContinuousLinearMap.id_apply, smul_eq_mul]
+      field_simp [hc])
+    (ContinuousLinearMap.ext fun x ↦ by
+      simp only [ContinuousLinearMap.comp_apply, smul_apply,
+        ContinuousLinearMap.id_apply, smul_eq_mul]
+      field_simp [hc])
   have hfderiv : HasFDerivAt ψ (e : ℝ →L[ℝ] ℝ) 0 :=
     hd.hasFDerivAt.congr_fderiv (ContinuousLinearMap.ext fun x ↦ by simp [e, mul_comm])
   have hstrict : HasStrictFDerivAt ψ (e : ℝ →L[ℝ] ℝ) 0 := hψ.hasStrictFDerivAt hfderiv (by simp)
@@ -232,55 +148,28 @@ private lemma exists_localDiffeo1D {ψ : ℝ → ℝ} {c : ℝ}
     hstrict.contDiffAt_toOpenPartialHomeomorph_symm h0_tgt (by rwa [hsymm0]), hsymm0, ?_⟩
   filter_upwards [φ.open_target.mem_nhds h0_tgt] with w hw; exact φ.right_inv hw
 
-private lemma exists_localDiffeo2D {Ψ : ℝ² → ℝ²} {p₀ q₀ : ℝ²} {e : ℝ² ≃L[ℝ] ℝ²}
-    (hΨ : ContDiffAt ℝ ∞ Ψ p₀) (hΨ0 : Ψ p₀ = q₀)
-    (hfderiv : HasFDerivAt Ψ (e : ℝ² →L[ℝ] ℝ²) p₀) :
-    ∃ Φ : OpenPartialHomeomorph ℝ² ℝ²,
-      (Φ : ℝ² → ℝ²) = Ψ ∧ p₀ ∈ Φ.source ∧ Φ p₀ = q₀ ∧
-      ContDiffAt ℝ ∞ Φ p₀ ∧ ContDiffAt ℝ ∞ Φ.symm q₀ := by
-  have hstrict : HasStrictFDerivAt Ψ (e : ℝ² →L[ℝ] ℝ²) p₀ := hΨ.hasStrictFDerivAt hfderiv (by simp)
-  let Φ : OpenPartialHomeomorph ℝ² ℝ² := hstrict.toOpenPartialHomeomorph Ψ
-  have hcoe : (Φ : ℝ² → ℝ²) = Ψ := rfl
-  have hmem : p₀ ∈ Φ.source := hstrict.mem_toOpenPartialHomeomorph_source
-  have hΦ0 : Φ p₀ = q₀ := by rw [hcoe, hΨ0]
-  have hsymm0 : Φ.symm q₀ = p₀ := by simpa [hΦ0] using Φ.left_inv hmem
-  exact ⟨Φ, hcoe, hmem, hΦ0, hcoe ▸ hΨ, hstrict.contDiffAt_toOpenPartialHomeomorph_symm
-    (hΦ0 ▸ Φ.map_source hmem) (by rwa [hsymm0])⟩
-
-private lemma isCurveAEquivAt_of_localDiffeos {γ₁ γ₂ : ℝ → ℝ²}
-    {ψ : ℝ → ℝ} {c : ℝ} {Ψ : ℝ² → ℝ²} {e : ℝ² ≃L[ℝ] ℝ²}
-    (hψ : ContDiffAt ℝ ∞ ψ 0) (hψ0 : ψ 0 = 0) (hd : HasDerivAt ψ c 0) (hc : c ≠ 0)
-    (hΨ : ContDiffAt ℝ ∞ Ψ (γ₁ 0)) (hΨ0 : Ψ (γ₁ 0) = γ₂ 0)
-    (hfderiv : HasFDerivAt Ψ (e : ℝ² →L[ℝ] ℝ²) (γ₁ 0))
-    (heq : ∀ᶠ t in 𝓝 0, Ψ (γ₁ t) = γ₂ (ψ t)) : IsCurveAEquivAt γ₁ γ₂ 0 0 := by
-  obtain ⟨φ, hφ_coe, hφ_mem, hφ0, hφ_cd, hφs_cd, _, _⟩ := exists_localDiffeo1D hψ hψ0 hd hc
-  obtain ⟨Φ, hΦ_coe, hΦ_mem, hΦ0, hΦ_cd, hΦs_cd⟩ := exists_localDiffeo2D hΨ hΨ0 hfderiv
-  exact ⟨φ, Φ, hφ_mem, hφ0, hφ_cd, hφs_cd, hΦ_mem, hΦ0, hΦ_cd, hΦs_cd, by simpa [hφ_coe, hΦ_coe]⟩
-
 private lemma isCurveAEquivAt_of_localDiffeo2D {γ₁ γ₂ : ℝ → ℝ²}
     {Ψ : ℝ² → ℝ²} {e : ℝ² ≃L[ℝ] ℝ²}
     (hΨ : ContDiffAt ℝ ∞ Ψ (γ₁ 0)) (hΨ0 : Ψ (γ₁ 0) = γ₂ 0)
     (hfderiv : HasFDerivAt Ψ (e : ℝ² →L[ℝ] ℝ²) (γ₁ 0))
     (heq : ∀ᶠ t in 𝓝 0, Ψ (γ₁ t) = γ₂ t) : IsCurveAEquivAt γ₁ γ₂ 0 0 :=
-  isCurveAEquivAt_of_localDiffeos contDiffAt_id rfl (hasDerivAt_id 0) one_ne_zero
-    hΨ hΨ0 hfderiv heq
+  IsCurveAEquivAt.of_maps rfl contDiffAt_id (by simp) hΨ0 hΨ e hfderiv heq
 
 private lemma isCurveAEquivAt_comp_symm {γ : ℝ → ℝ²} {φ : OpenPartialHomeomorph ℝ ℝ}
     (h0 : (0 : ℝ) ∈ φ.source) (hφ0 : φ 0 = 0)
     (hφ : ContDiffAt ℝ ∞ φ 0) (hφs : ContDiffAt ℝ ∞ φ.symm 0) :
     IsCurveAEquivAt γ (fun u ↦ γ (φ.symm u)) 0 0 := by
   have hsymm0 : φ.symm 0 = 0 := by simpa [hφ0] using φ.left_inv h0
+  rw [isCurveAEquivAt_iff]
   refine ⟨φ, OpenPartialHomeomorph.refl ℝ², h0, hφ0, hφ, hφs,
     mem_univ (γ 0), by simp [hsymm0], contDiffAt_id, contDiffAt_id, ?_⟩
   filter_upwards [φ.open_source.mem_nhds h0] with t ht; simp [φ.left_inv ht]
 
 private lemma isCurveAEquivAt_shift (γ : ℝ → ℝ²) (t₀ : ℝ) :
-    IsCurveAEquivAt γ (fun s ↦ γ (s + t₀)) t₀ 0 := by
-  let φ : OpenPartialHomeomorph ℝ ℝ := (Homeomorph.subRight t₀).toOpenPartialHomeomorph
-  exact ⟨φ, OpenPartialHomeomorph.refl ℝ², mem_univ t₀, sub_self t₀,
-    (contDiff_id.sub contDiff_const).contDiffAt, (contDiff_id.add contDiff_const).contDiffAt,
-    mem_univ (γ t₀), by simp, contDiffAt_id, contDiffAt_id,
-    Eventually.of_forall fun t ↦ by simp [φ]⟩
+    IsCurveAEquivAt γ (fun s ↦ γ (s + t₀)) t₀ 0 :=
+  IsCurveAEquivAt.of_maps (σ := fun t ↦ t - t₀) (sub_self t₀)
+    (contDiff_id.sub contDiff_const).contDiffAt (by simp) (by simp) contDiffAt_id
+    (ContinuousLinearEquiv.refl ℝ ℝ²) (hasFDerivAt_id _) (Eventually.of_forall fun t ↦ by simp)
 
 private lemma isCuspTypeAt_shift_iff {i j : ℕ} {γ : ℝ → ℝ²} {t₀ : ℝ} (hγ : ContinuousAt γ t₀) :
     IsCuspTypeAt i j γ t₀ ↔ IsCuspTypeAt i j (fun s ↦ γ (s + t₀)) 0 := by
@@ -382,6 +271,7 @@ private lemma converse_cusp_orders {γ ν : ℝ → ℝ²} {ℓ β : ℝ → ℝ
   have hγ0_cd : ContDiffAt ℝ ∞ γ 0 := F.hγ.contDiffAt hI_nhds
   have hν0_cd : ContDiffAt ℝ ∞ ν 0 := F.hν.contDiffAt hI_nhds
   have hμ0_cd : ContDiffAt ℝ ∞ μ 0 := contDiffAt_rot90_comp hν0_cd
+  rw [isCuspTypeAt_iff, isCurveAEquivAt_iff] at hcusp
   obtain ⟨φ, Φ, hφ_src, hφ0, hφ_cd, hφs_cd, hΦ_src, hΦ0_raw, hΦ_cd, hΦs_cd_raw, heq⟩ := hcusp
   have hΦ0 : Φ (γ 0) = 0 := by rwa [cuspModel_zero_right (by omega) (by omega)] at hΦ0_raw
   have hΦs_cd : ContDiffAt ℝ ∞ Φ.symm 0 := by
@@ -615,6 +505,50 @@ private lemma contDiffAt_pairCurve {x y : ℝ → ℝ} {t₀ : ℝ}
     ContDiffAt ℝ ∞ (pairCurve x y) t₀ := by
   rw [contDiffAt_euclidean]; intro k; fin_cases k <;> simpa [pairCurve]
 
+private noncomputable def mat2D (b₀₀ b₀₁ b₁₀ b₁₁ : ℝ) : ℝ² →L[ℝ] ℝ² :=
+  (b₀₀ • (EuclideanSpace.proj 0 : ℝ² →L[ℝ] ℝ) +
+    b₀₁ • (EuclideanSpace.proj 1 : ℝ² →L[ℝ] ℝ)).smulRight (WithLp.toLp 2 ![1, 0]) +
+  (b₁₀ • (EuclideanSpace.proj 0 : ℝ² →L[ℝ] ℝ) +
+    b₁₁ • (EuclideanSpace.proj 1 : ℝ² →L[ℝ] ℝ)).smulRight (WithLp.toLp 2 ![0, 1])
+
+private lemma mat2D_comp_eq_id {b₀₀ b₀₁ b₁₀ b₁₁ c₀₀ c₀₁ c₁₀ c₁₁ : ℝ}
+    (h00 : b₀₀ * c₀₀ + b₀₁ * c₁₀ = 1) (h01 : b₀₀ * c₀₁ + b₀₁ * c₁₁ = 0)
+    (h10 : b₁₀ * c₀₀ + b₁₁ * c₁₀ = 0) (h11 : b₁₀ * c₀₁ + b₁₁ * c₁₁ = 1) :
+    (mat2D b₀₀ b₀₁ b₁₀ b₁₁).comp (mat2D c₀₀ c₀₁ c₁₀ c₁₁) = ContinuousLinearMap.id ℝ ℝ² := by
+  ext v k; fin_cases k
+  · simp only [mat2D, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+      Fin.zero_eta, Fin.isValue, add_apply, ContinuousLinearMap.smulRight_apply, smul_apply,
+      PiLp.proj_apply, smul_eq_mul, PiLp.add_apply, PiLp.smul_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_one, mul_zero, add_zero]
+    linear_combination v 0 * h00 + v 1 * h01
+  · simp only [mat2D, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+      Fin.mk_one, Fin.isValue, add_apply, ContinuousLinearMap.smulRight_apply, smul_apply,
+      PiLp.proj_apply, smul_eq_mul, PiLp.add_apply, PiLp.smul_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_zero, mul_one, zero_add]
+    linear_combination v 0 * h10 + v 1 * h11
+
+private noncomputable def equiv2D {a₀₀ a₀₁ a₁₀ a₁₁ : ℝ}
+    (hd : a₀₀ * a₁₁ - a₀₁ * a₁₀ ≠ 0) : ℝ² ≃L[ℝ] ℝ² :=
+  let d := a₀₀ * a₁₁ - a₀₁ * a₁₀
+  ContinuousLinearEquiv.ofContinuousLinearMap
+    (mat2D a₀₀ a₀₁ a₁₀ a₁₁) (mat2D (a₁₁ / d) (-a₀₁ / d) (-a₁₀ / d) (a₀₀ / d))
+    (mat2D_comp_eq_id
+      (by
+        rw [show a₀₀ * (a₁₁ / d) + a₀₁ * (-a₁₀ / d) = d / d by dsimp [d]; ring]
+        exact div_self hd)
+      (by ring) (by ring)
+      (by
+        rw [show a₁₀ * (-a₀₁ / d) + a₁₁ * (a₀₀ / d) = d / d by dsimp [d]; ring]
+        exact div_self hd))
+    (mat2D_comp_eq_id
+      (by rw [show a₁₁ / d * a₀₀ + -a₀₁ / d * a₁₀ = d / d by dsimp [d]; ring]; exact div_self hd)
+      (by ring) (by ring)
+      (by rw [show -a₁₀ / d * a₀₁ + a₀₀ / d * a₁₁ = d / d by dsimp [d]; ring]; exact div_self hd))
+
+private lemma equiv2D_toContinuousLinearMap {a₀₀ a₀₁ a₁₀ a₁₁ : ℝ}
+    (hd : a₀₀ * a₁₁ - a₀₁ * a₁₀ ≠ 0) :
+    (equiv2D hd : ℝ² →L[ℝ] ℝ²) = mat2D a₀₀ a₀₁ a₁₀ a₁₁ := rfl
+
 private lemma isCurveAEquivAt_of_pair2D {γ₁ γ₂ : ℝ → ℝ²}
     {F₀ F₁ : ℝ² → ℝ} {a₀₀ a₀₁ a₁₀ a₁₁ : ℝ}
     (hd : a₀₀ * a₁₁ - a₀₁ * a₁₀ ≠ 0)
@@ -628,39 +562,14 @@ private lemma isCurveAEquivAt_of_pair2D {γ₁ γ₂ : ℝ → ℝ²}
         a₁₁ • (EuclideanSpace.proj 1 : ℝ² →L[ℝ] ℝ)) (γ₁ 0))
     (heq : ∀ᶠ t in 𝓝 0, WithLp.toLp 2 ![F₀ (γ₁ t), F₁ (γ₁ t)] = γ₂ t) :
     IsCurveAEquivAt γ₁ γ₂ 0 0 := by
-  let p₀ : ℝ² →L[ℝ] ℝ := EuclideanSpace.proj 0
-  let p₁ : ℝ² →L[ℝ] ℝ := EuclideanSpace.proj 1
   let e₀ : ℝ² := WithLp.toLp 2 ![1, 0]
   let e₁ : ℝ² := WithLp.toLp 2 ![0, 1]
-  let mat2 (b₀₀ b₀₁ b₁₀ b₁₁ : ℝ) : ℝ² →L[ℝ] ℝ² :=
-    (b₀₀ • p₀ + b₀₁ • p₁).smulRight e₀ + (b₁₀ • p₀ + b₁₁ • p₁).smulRight e₁
-  have hmul : ∀ (b₀₀ b₀₁ b₁₀ b₁₁ c₀₀ c₀₁ c₁₀ c₁₁ : ℝ),
-      b₀₀ * c₀₀ + b₀₁ * c₁₀ = 1 → b₀₀ * c₀₁ + b₀₁ * c₁₁ = 0 →
-      b₁₀ * c₀₀ + b₁₁ * c₁₀ = 0 → b₁₀ * c₀₁ + b₁₁ * c₁₁ = 1 →
-      ∀ v : ℝ², mat2 b₀₀ b₀₁ b₁₀ b₁₁ (mat2 c₀₀ c₀₁ c₁₀ c₁₁ v) = v := by
-    intro b₀₀ b₀₁ b₁₀ b₁₁ c₀₀ c₀₁ c₁₀ c₁₁ h00 h01 h10 h11 v
-    ext k; fin_cases k
-    · simp only [mat2, p₀, p₁, e₀, e₁, Fin.zero_eta, Fin.isValue, add_apply,
-        ContinuousLinearMap.smulRight_apply, smul_apply, PiLp.proj_apply, smul_eq_mul,
-        PiLp.add_apply, PiLp.smul_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, mul_one, mul_zero, add_zero]
-      linear_combination v 0 * h00 + v 1 * h01
-    · simp only [mat2, p₀, p₁, e₀, e₁, Fin.mk_one, Fin.isValue, add_apply,
-        ContinuousLinearMap.smulRight_apply, smul_apply, PiLp.proj_apply, smul_eq_mul,
-        PiLp.add_apply, PiLp.smul_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, mul_zero, mul_one, zero_add]
-      linear_combination v 0 * h10 + v 1 * h11
-  set d := a₀₀ * a₁₁ - a₀₁ * a₁₀
-  let e : ℝ² ≃L[ℝ] ℝ² := ContinuousLinearEquiv.equivOfInverse
-    (mat2 a₀₀ a₀₁ a₁₀ a₁₁) (mat2 (a₁₁ / d) (-a₀₁ / d) (-a₁₀ / d) (a₀₀ / d))
-    (hmul _ _ _ _ _ _ _ _ (by field_simp [hd]; dsimp [d]; ring)
-      (by field_simp [hd]; ring) (by field_simp [hd]; ring) (by field_simp [hd]; dsimp [d]; ring))
-    (hmul _ _ _ _ _ _ _ _ (by field_simp [hd]; dsimp [d]; ring)
-      (by field_simp [hd]; ring) (by field_simp [hd]; ring) (by field_simp [hd]; dsimp [d]; ring))
   have hΨ_cd : ContDiffAt ℝ ∞ (fun p ↦ WithLp.toLp 2 ![F₀ p, F₁ p]) (γ₁ 0) := by
     rw [contDiffAt_euclidean]; intro k; fin_cases k <;> assumption
-  have hfderiv : HasFDerivAt (fun p ↦ WithLp.toLp 2 ![F₀ p, F₁ p]) (e : ℝ² →L[ℝ] ℝ²) (γ₁ 0) :=
-    ((hF₀_d.smul_const e₀).add (hF₁_d.smul_const e₁)).congr_of_eventuallyEq
+  have hfderiv : HasFDerivAt (fun p ↦ WithLp.toLp 2 ![F₀ p, F₁ p])
+      (equiv2D hd : ℝ² →L[ℝ] ℝ²) (γ₁ 0) := by
+    rw [equiv2D_toContinuousLinearMap]
+    exact ((hF₀_d.smul_const e₀).add (hF₁_d.smul_const e₁)).congr_of_eventuallyEq
       (Eventually.of_forall fun p ↦ by ext k; fin_cases k <;> simp [e₀, e₁])
   exact isCurveAEquivAt_of_localDiffeo2D hΨ_cd (by ext k; fin_cases k <;> simp [hF₀_0, hF₁_0])
     hfderiv heq

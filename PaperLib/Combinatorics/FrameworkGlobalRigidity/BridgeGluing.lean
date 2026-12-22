@@ -634,7 +634,7 @@ private lemma rk_add_ge_of_induce_ne_isMConnected [DecidableEq V] {G : SimpleGra
           refine ⟨heH, fun hv ↦ ?_⟩
           simp only [f, Sym2.mem_map] at hv
           rcases hv with ⟨y, _, hy⟩
-          exact y.2 hy
+          exact y.property hy
       rw [← hU] at hfe
       exact hfe.resolve_left hnot1
     · intro he2
@@ -718,7 +718,7 @@ theorem isMConnected_of_delete_degThree [DecidableEq V] {G : SimpleGraph V} [Dec
       obtain ⟨y, hy⟩ := Finset.card_pos.mp hpos
       exact ⟨y, (G.mem_neighborFinset x y).mp hy⟩
     · obtain ⟨y, hy⟩ := hH'.2 ⟨x, hxv⟩
-      exact ⟨y.1, hy⟩
+      exact ⟨y.val, hy⟩
   rw [isMConnected_iff_rk_add_ge (by omega) hno]
   let EH : Set (Sym2 V) := {e ∈ G.edgeSet | v ∉ e}
   let Dv : Set (Sym2 V) := {e ∈ G.edgeSet | v ∈ e}
@@ -730,7 +730,7 @@ theorem isMConnected_of_delete_degThree [DecidableEq V] {G : SimpleGraph V} [Dec
       induction e using Sym2.inductionOn with
       | _ a b =>
         simp only [EH, Set.mem_preimage, Set.mem_ofPred_eq, Sym2.mem_map]
-        exact ⟨fun ⟨h, _⟩ ↦ h, fun h ↦ ⟨h, fun ⟨y, _, hy⟩ ↦ y.2 hy⟩⟩
+        exact ⟨fun ⟨h, _⟩ ↦ h, fun h ↦ ⟨h, fun ⟨y, _, hy⟩ ↦ y.property hy⟩⟩
     rw [hpre, ← (G.induce {u : V | u ≠ v}).rigidityMatroid_ground 2, Matroid.rk_ground,
       ← rigidityRank_def, hH'.rigidityRank_eq, hcardW]
     omega
@@ -862,9 +862,9 @@ theorem isMConnected_of_oneReduce [DecidableEq V] {G : SimpleGraph V} [Decidable
       have h1 := ((G.oneReduce v x y).mem_neighborFinset ⟨a, hav⟩ u₁).mp hu₁
       have h2 := ((G.oneReduce v x y).mem_neighborFinset ⟨a, hav⟩ u₂).mp hu₂
       rcases (oneReduce_adj G v x y _ _).mp h1 with h1G | ⟨_, heq1⟩
-      · exact ⟨u₁.1, h1G⟩
+      · exact ⟨u₁.val, h1G⟩
       · rcases (oneReduce_adj G v x y _ _).mp h2 with h2G | ⟨hne2, heq2⟩
-        · exact ⟨u₂.1, h2G⟩
+        · exact ⟨u₂.val, h2G⟩
         · exfalso
           rw [← heq1] at heq2
           simp only [Sym2.eq_iff] at heq2
@@ -1034,7 +1034,7 @@ theorem isMConnected_of_oneReduce [DecidableEq V] {G : SimpleGraph V} [Decidable
         refine ⟨Gp.mem_edgeSet.mpr (mem_edgeFinset.mp he), fun hv ↦ ?_⟩
         simp only [f, Sym2.mem_map] at hv
         rcases hv with ⟨w, _, hw⟩
-        exact w.2 hw
+        exact w.property hw
     by_cases h1 : f e₁ = s(x, y)
     · refine ⟨f e₂, hEH_eq.symm ▸ ⟨hmem_EHp e₂ he₂, fun h2 ↦ hne (hf_inj (h1.trans h2.symm))⟩⟩
     · exact ⟨f e₁, hEH_eq.symm ▸ ⟨hmem_EHp e₁ he₁, h1⟩⟩

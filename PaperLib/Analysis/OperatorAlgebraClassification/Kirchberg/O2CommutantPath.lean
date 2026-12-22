@@ -78,7 +78,7 @@ lemma norm_comm_star_unitary (z : unitary E) (x : E) :
       - (star (z : E) * ((z : E) * x - x * (z : E)) * star (z : E)) := by
     rw [mul_sub, sub_mul, ← mul_assoc (star (z : E)), Unitary.coe_star_mul_self, one_mul,
       mul_assoc _ _ (star (z : E)), mul_assoc _ (z : E) (star (z : E)),
-      Unitary.mul_star_self_of_mem z.2, mul_one, neg_sub]
+      Unitary.mul_star_self_of_mem z.property, mul_one, neg_sub]
   have hz : ‖star (z : E)‖ ≤ 1 := by rw [norm_star]; exact norm_unitary_le_one z
   rw [hid, norm_neg]
   calc ‖star (z : E) * ((z : E) * x - x * (z : E)) * star (z : E)‖

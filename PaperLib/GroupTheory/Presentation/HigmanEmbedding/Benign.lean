@@ -11,7 +11,13 @@ import Mathlib.Basic.Countable.Basic
 import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Logic.Equiv.List
-import TauCeti.GroupTheory.HNNExtension
+import TauCeti.GroupTheory.HNNExtension.Basic
+import TauCeti.GroupTheory.HNNExtension.Centralizer
+import TauCeti.GroupTheory.HNNExtension.DehnTwist
+import TauCeti.GroupTheory.HNNExtension.Double
+import TauCeti.GroupTheory.HNNExtension.FreeFactor
+import TauCeti.GroupTheory.HNNExtension.Map
+import TauCeti.GroupTheory.HNNExtension.Torsion
 
 /-!
 # Benign Subgroups, Amalgamated Free Products, and Higman's Rope Trick
@@ -37,6 +43,11 @@ closure operations, Higman's Rope Trick (`Subgroup.IsBenign.exists_fp_embedding_
   `of_mulEquiv`, `isBenign_map_mulEquiv_iff`, `IsBenign.exists_fp_embedding_quotient`.
 * `Subgroup.isBenign_multiplicative_int`, `exists_nontrivial_isBenign`,
   `exists_not_isBenign_freeGroup_fin_two`.
+
+## References
+
+* Igor Dolinka, Robert D. Gray, *Prefix monoids of groups and right units of special inverse
+  monoids*, arXiv:2304.08084 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -387,30 +398,32 @@ private lemma exists_isComplement_adapted {G : Type*} [Group G] (A D : Subgroup 
       1 ∈ T ∧ ∀ x ∈ D, ((hT.equiv x).2 : G) ∈ D := by
   classical
   obtain ⟨T₀, hT₀, h1⟩ := A.exists_isComplement_right 1
-  let hC : T₀ → G := fun t ↦ if h : t.1 ≠ 1 ∧ ∃ a ∈ A, a * t.1 ∈ D then h.2.choose else 1
+  let hC : T₀ → G := fun t ↦ if h : t.val ≠ 1 ∧ ∃ a ∈ A, a * t.val ∈ D then h.2.choose else 1
   have hhA : ∀ t : T₀, hC t ∈ A := fun t ↦ by
     dsimp only [hC]; split_ifs with h
     · exact h.2.choose_spec.1
     · exact A.one_mem
-  let rep : T₀ → G := fun t ↦ hC t * t.1
+  let rep : T₀ → G := fun t ↦ hC t * t.val
   have hT : Subgroup.IsComplement (A : Set G) (Set.range rep) := ⟨by
     rintro ⟨⟨a₁, ha₁⟩, ⟨_, t₁, rfl⟩⟩ ⟨⟨a₂, ha₂⟩, ⟨_, t₂, rfl⟩⟩ heq
     have hinj := hT₀.injective (a₁ := (⟨a₁ * hC t₁, A.mul_mem ha₁ (hhA t₁)⟩, t₁))
       (a₂ := (⟨a₂ * hC t₂, A.mul_mem ha₂ (hhA t₂)⟩, t₂)) (by simpa [rep, mul_assoc] using heq)
     have ht : t₁ = t₂ := congrArg Prod.snd hinj; subst ht
     exact Prod.ext (Subtype.ext (mul_right_cancel (congrArg (fun p ↦ (p.1 : G)) hinj))) rfl,
-    fun g ↦ let p := hT₀.equiv g; ⟨⟨⟨p.1.1 * (hC p.2)⁻¹, A.mul_mem p.1.2 (A.inv_mem (hhA p.2))⟩,
+    fun g ↦ let p :=
+        hT₀.equiv g; ⟨⟨⟨p.1.val * (hC p.2)⁻¹, A.mul_mem p.1.property (A.inv_mem (hhA p.2))⟩,
       ⟨rep p.2, p.2, rfl⟩⟩, by
-      change p.1.1 * (hC p.2)⁻¹ * (hC p.2 * p.2.1) = g
+      change p.1.val * (hC p.2)⁻¹ * (hC p.2 * p.2.val) = g
       simpa [mul_assoc] using hT₀.equiv_fst_mul_equiv_snd g⟩⟩
   refine ⟨Set.range rep, hT, ⟨⟨1, h1⟩, by simp [rep, hC]⟩, fun x hxD ↦ ?_⟩
-  obtain ⟨t, ht⟩ := (hT.equiv x).2.2; rw [← ht]
-  by_cases ht1 : t.1 = 1
+  obtain ⟨t, ht⟩ := (hT.equiv x).2.property; rw [← ht]
+  by_cases ht1 : t.val = 1
   · simp [rep, hC, ht1]
-  · have hex : ∃ a ∈ A, a * t.1 ∈ D := ⟨(hT.equiv x).1.1 * hC t, A.mul_mem (hT.equiv x).1.2 (hhA t),
-      by rwa [mul_assoc, show (hT.equiv x).1.1 * (hC t * t.1) = x by
+  · have hex : ∃ a ∈ A, a * t.val ∈ D :=
+      ⟨(hT.equiv x).1.val * hC t, A.mul_mem (hT.equiv x).1.property (hhA t),
+      by rwa [mul_assoc, show (hT.equiv x).1.val * (hC t * t.val) = x by
         simpa [rep, ← ht] using hT.equiv_fst_mul_equiv_snd x]⟩
-    simpa [rep, hC, (⟨ht1, hex⟩ : t.1 ≠ 1 ∧ _)] using hex.choose_spec.2
+    simpa [rep, hC, (⟨ht1, hex⟩ : t.val ≠ 1 ∧ _)] using hex.choose_spec.2
 
 section PushoutJoin
 open Monoid.PushoutI Monoid.CoprodI
@@ -441,9 +454,9 @@ private lemma pushoutI_inf_of_false_sup_of_le {H : Type*} {G : Bool → Type*}
         exact hfst ▸ hwL (w.toList.head hnil).1 (w.toList.head hnil).2 (List.head_mem hnil)
       · exact (D b).one_mem
     have hap := (D b).mul_mem ha hp_head; have hsnd := hTad b (a * p.head) hap
-    have hfst : ((d.compl b).equiv (a * p.head)).1.1 ∈ H₀.map (φ b) :=
+    have hfst : ((d.compl b).equiv (a * p.head)).1.val ∈ H₀.map (φ b) :=
       hDinf b ⟨(eq_mul_inv_of_mul_eq ((d.compl b).equiv_fst_mul_equiv_snd _)) ▸
-        (D b).mul_mem hap ((D b).inv_mem hsnd), ((d.compl b).equiv _).1.2⟩
+        (D b).mul_mem hap ((D b).inv_mem hsnd), ((d.compl b).equiv _).1.property⟩
     refine ⟨?_, fun j g hg ↦ ?_⟩
     · obtain ⟨h', hh', hh'eq⟩ := hfst
       change (MonoidHom.ofInjective (d.injective b)).symm _ ∈ H₀
@@ -475,11 +488,11 @@ private lemma pushoutI_inf_of_false_sup_of_le {H : Type*} {G : Bool → Type*}
   rw [NormalWord.of_smul_eq_smul, NormalWord.summand_smul_def'] at hwW
   have hp1 : (Word.equivPair false (NormalWord.empty (d := d)).toWord).head = 1 := by
     simp [Word.equivPair_head]
-  have h1 : ((d.compl false).equiv g₁).1.1 ∈ D false :=
+  have h1 : ((d.compl false).equiv g₁).1.val ∈ D false :=
     (congrArg Subtype.val ((MonoidHom.ofInjective (d.injective false)).apply_symm_apply _)) ▸
       hHD false ⟨_, by simpa [hp1, NormalWord.equivPair, NormalWord.rcons] using hwW.1, rfl⟩
-  have h2 : ((d.compl false).equiv g₁).2.1 ∈ D false := by
-    by_cases hne : ((d.compl false).equiv g₁).2.1 = 1
+  have h2 : ((d.compl false).equiv g₁).2.val ∈ D false := by
+    by_cases hne : ((d.compl false).equiv g₁).2.val = 1
     · exact hne ▸ (D false).one_mem
     · refine hwW.2 false _ ?_; change ⟨false, _⟩ ∈ (NormalWord.rcons false _).toList
       simpa [NormalWord.rcons, Word.equivPair_symm, Word.mem_rcons_iff, NormalWord.equivPair, hp1]
@@ -619,9 +632,10 @@ private lemma injective_amalgProd_hnn_self {G K : Type*} [Group G] [Group K]
         ⟨(ι n)⁻¹, by rw [hw'p, heval, map_inv]; rfl⟩)
     | inl g =>
       rcases rest with _ | ⟨y, rest'⟩
-      · have h1 : j₁ (n.1 * g) = 1 := by simpa [Φ, hl, map_mul] using hw
+      · have h1 : j₁ (n.val * g) = 1 := by simpa [Φ, hl, map_mul] using hw
         exact hred1.2 (Sum.inl g) (by simp) ⟨⟨g,
-          (eq_inv_of_mul_eq_one_right (hj₁ (h1.trans (map_one j₁).symm))) ▸ N.inv_mem n.2⟩, rfl⟩
+          (eq_inv_of_mul_eq_one_right (hj₁ (h1.trans
+              (map_one j₁).symm))) ▸ N.inv_mem n.property⟩, rfl⟩
       · cases y with
         | inl _ => exact (List.isChain_cons_cons.mp hred1.1).1 (by simp)
         | inr g' =>
@@ -673,7 +687,7 @@ theorem HNNExtension.inf_of_range_sup_conj_of_range {G K : Type*} [Group G] [Gro
   let Φ := Group.AmalgProd.lift j₁ j₂ hcomm
   have hmap := congrArg (Subgroup.map Φ) <|
     Group.AmalgProd.inf_inl_range_sup_of_le N.subtype_injective N.subtype_injective
-      (H₀ := ⊤) (D₁ := H₀) (D₂ := ⊤) (by rintro _ ⟨n, -, rfl⟩; exact hLH n.2)
+      (H₀ := ⊤) (D₁ := H₀) (D₂ := ⊤) (by rintro _ ⟨n, -, rfl⟩; exact hLH n.property)
       (by rintro _ ⟨-, n, rfl⟩; exact ⟨n, trivial, rfl⟩)
       (fun _ _ ↦ trivial) (by rintro _ ⟨-, n, rfl⟩; exact ⟨n, trivial, rfl⟩)
   rw [Subgroup.map_inf_eq _ _ Φ (injective_amalgProd_hnn_self L hι), Subgroup.map_sup,
@@ -1068,8 +1082,9 @@ private lemma ropeTrick_fp {G K₁ : Type u} [Group G] [Group K₁]
   let eA₀ : M ≃* A₀ := (MonoidHom.ofInjective heMA).trans
     (MulEquiv.subgroupCongr (by ext ⟨k, x⟩; simp [A₀]))
   let φ₀ : A₀ ≃* B₀ := eA₀.symm.trans (MonoidHom.ofInjective heMB)
-  have hφ₀_apply : ∀ m : M, (φ₀ ⟨(m.1, 1), ⟨m.1, m.2, rfl⟩⟩ : K₁ × (G ⧸ N)) = (m.1, ψ m) := by
-    intro m; have h1 : eA₀.symm ⟨(m.1, 1), ⟨m.1, m.2, rfl⟩⟩ = m :=
+  have hφ₀_apply : ∀ m : M, (φ₀ ⟨(m.val, 1), ⟨m.val, m.property, rfl⟩⟩ : K₁ × (G ⧸ N)) =
+      (m.val, ψ m) := by
+    intro m; have h1 : eA₀.symm ⟨(m.val, 1), ⟨m.val, m.property, rfl⟩⟩ = m :=
       eA₀.injective (Subtype.ext (congrArg Subtype.val (eA₀.apply_symm_apply _)))
     change ((MonoidHom.ofInjective heMB) (eA₀.symm _) : K₁ × (G ⧸ N)) = _; rw [h1]; rfl
   let E := HNNExtension (K₁ × (G ⧸ N)) A₀ B₀ φ₀; let s : E := t (φ := φ₀)
@@ -1146,9 +1161,9 @@ private lemma ropeTrick_fp {G K₁ : Type u} [Group G] [Group K₁]
                 = ι₁ z₁.1 * (ι₁ z₂.1 * ι₂' z₁.2) * ι₂' z₂.2 := by group
               _ = ι₁ z₁.1 * (ι₂' z₁.2 * ι₁ z₂.1) * ι₂' z₂.2 := by rw [hcomm12']
               _ = ι₁ z₁.1 * ι₂' z₁.2 * (ι₁ z₂.1 * ι₂' z₂.2) := by group }
-      have hM_rel : ∀ m : M, sQ * ι₁ m.1 * sQ⁻¹ = ι₁ m.1 * ι₂' (ψ m) := by
+      have hM_rel : ∀ m : M, sQ * ι₁ m.val * sQ⁻¹ = ι₁ m.val * ι₂' (ψ m) := by
         let M' := conjMulSubgroup sQ (ι₁.comp M.subtype) (ι₂'.comp ψ)
-          (fun a b ↦ hcomm12' a.1 (ψ b))
+          (fun a b ↦ hcomm12' a.val (ψ b))
         have hM'_top : ∀ a : Group.AmalgProd N.subtype N.subtype, eAM a ∈ M' := fun a ↦ by
           induction a using Group.AmalgProd.induction_on with
           | inl g =>
@@ -1160,9 +1175,9 @@ private lemma ropeTrick_fp {G K₁ : Type u} [Group G] [Group K₁]
             rw [hψ₂ g, map_one, mul_one]; exact hrel2 g
           | mul _ _ iha ihb => rw [map_mul]; exact M'.mul_mem iha ihb
         exact fun m ↦ by simpa [M', conjMulSubgroup] using hM'_top (eAM.symm m)
-      have hHNN_rel : ∀ a : A₀, sQ * f a.1 = f (φ₀ a).1 * sQ := by
+      have hHNN_rel : ∀ a : A₀, sQ * f a.val = f (φ₀ a).val * sQ := by
         rintro ⟨_, m, hm, rfl⟩
-        change sQ * f (m, 1) = f (φ₀ ⟨(m, 1), ⟨m, hm, rfl⟩⟩).1 * sQ
+        change sQ * f (m, 1) = f (φ₀ ⟨(m, 1), ⟨m, hm, rfl⟩⟩).val * sQ
         rw [hφ₀_apply ⟨m, hm⟩]; have h1 := hM_rel ⟨m, hm⟩
         simp only [f, MonoidHom.coe_mk, OneHom.coe_mk, map_one, mul_one]
         calc sQ * ι₁ m = sQ * ι₁ m * sQ⁻¹ * sQ := by group

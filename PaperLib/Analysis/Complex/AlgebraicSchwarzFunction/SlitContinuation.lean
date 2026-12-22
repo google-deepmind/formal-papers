@@ -5,9 +5,12 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
 import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Polynomial.SimpleRoots.Covering
@@ -37,6 +40,11 @@ single-valued analytic continuation on slit complements together with the coinci
   connected complement of a slit passing through the leading-coefficient and discriminant zeros.
 * `Complex.eqOn_of_eqOn_open_of_isConnected`: coincidence of two analytic branches on a connected
   open domain agreeing on a nonempty open subset.
+
+## References
+
+* Tuen-Wai Ng, Xiao Yao, *Rationality of meromorphic functions between real algebraic sets in
+  the plane*, arXiv:2204.06753 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -256,7 +264,7 @@ private lemma interior_image_Icc_eq_empty {γ : ℝ → ℂ} {T : ℝ}
     interior (γ '' Set.Icc 0 T) = ∅ := by
   classical
   by_contra hne
-  obtain ⟨z₀, hz₀⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨z₀, hz₀⟩ := Set.ne_empty_iff_nonempty.mp hne
   obtain ⟨r, hr_pos, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hz₀)
   have hex_mid : ∃ w ∈ Metric.ball z₀ r, w ≠ γ 0 ∧ w ≠ γ T := by
     let p₁ : ℂ := z₀
@@ -310,7 +318,7 @@ private lemma interior_image_Icc_eq_empty {γ : ℝ → ℂ} {T : ℝ}
   let f_eq : ↥(Set.Icc (0 : ℝ) T) ≃ ↥(γ '' Set.Icc 0 T) :=
     Equiv.Set.imageOfInjOn γ (Set.Icc 0 T) hinj
   have hf_cont : Continuous f_eq := by
-    refine Continuous.subtype_mk ?_ (fun x ↦ ⟨x.1, x.2, rfl⟩)
+    refine Continuous.subtype_mk ?_ (fun x ↦ ⟨x.val, x.property, rfl⟩)
     exact continuousOn_iff_continuous_domRestrict.mp hcont
   let e : ↥(Set.Icc (0 : ℝ) T) ≃ₜ ↥(γ '' Set.Icc 0 T) :=
     hf_cont.homeoOfEquivCompactToT2
@@ -319,12 +327,12 @@ private lemma interior_image_Icc_eq_empty {γ : ℝ → ℂ} {T : ℝ}
   let ψ : ℂ → ℝ := fun z ↦ if hz : z ∈ γ '' Set.Icc 0 T then (e.symm ⟨z, hz⟩ : ℝ) else 0
   have hψ_cont : ContinuousOn ψ (Metric.ball z₀ r \ {γ t₀}) := by
     have hcont_sub : Continuous (fun x : ↥(Metric.ball z₀ r \ {γ t₀}) ↦
-        (e.symm ⟨x.1, hsub x.2⟩ : ℝ)) :=
-      continuous_subtype_val.comp (e.symm.continuous.comp
-        (Continuous.subtype_mk continuous_subtype_val (fun x ↦ hsub x.2)))
+        (e.symm ⟨x.val, hsub x.property⟩ : ℝ)) :=
+      continuous_subtypeVal.comp (e.symm.continuous.comp
+        (Continuous.subtype_mk continuous_subtypeVal (fun x ↦ hsub x.property)))
     rw [continuousOn_iff_continuous_domRestrict]
     refine hcont_sub.congr fun x ↦ ?_
-    simp only [Set.domRestrict_apply, ψ, dite_eq_left (hsub x.2)]
+    simp only [Set.domRestrict_apply, ψ, dite_eq_left (hsub x.property)]
   have hψ_val : ∀ t ∈ Set.Icc 0 T, ψ (γ t) = t := by
     intro t ht
     have hmem : γ t ∈ γ '' Set.Icc 0 T := ⟨t, ht, rfl⟩
@@ -506,11 +514,11 @@ theorem exists_isSlit_containing_finset (F : Finset ℂ) {z₀ : ℂ} (hz₀ : z
     have hne : F'.Nonempty := ⟨w, hw⟩
     simp only [y₀, dite_eq_left hne]
     exact Finset.min'_le _ _ (Finset.mem_image_of_mem _ hw)
-  let x_node : ↥S' → ℝ := fun w ↦ w.1.im
-  let y_val : ↥S' → ℝ := fun w ↦ if w.1 = w₀ then w₀.re + 1 else w.1.re
+  let x_node : ↥S' → ℝ := fun w ↦ w.val.im
+  let y_val : ↥S' → ℝ := fun w ↦ if w.val = w₀ then w₀.re + 1 else w.val.re
   have hwd : ∀ i j : ↥S', x_node i = x_node j → y_val i = y_val j := by
     intro i j hij
-    have heq : i.1 = j.1 := hinj_F' i.2 j.2 hij
+    have heq : i.val = j.val := hinj_F' i.property j.property hij
     exact congrArg (fun z : ℂ ↦ if z = w₀ then w₀.re + 1 else z.re) heq
   obtain ⟨q, hq⟩ := (Polynomial.exists_eval_eq_iff x_node y_val).mpr hwd
   let γ' : ℝ → ℂ := fun t ↦
@@ -732,14 +740,14 @@ theorem exists_global_algebraic_branch_on_slit_compl {Q : MvPolynomial (Fin 2) �
     intro i _ z _
     simp only [Fz, Polynomial.coeff_map, Polynomial.coe_evalRingHom]
     exact AnalyticOnNhd.eval_polynomial (P.coeff i) z trivial
-  let Fu : ↥U → Polynomial ℂ := fun b ↦ Fz b.1
+  let Fu : ↥U → Polynomial ℂ := fun b ↦ Fz b.val
   have hFu_cont : ∀ i ≤ d, Continuous (fun b : ↥U ↦ (Fu b).coeff i) := by
     intro i _
     simp only [Fu, Fz, Polynomial.coeff_map, Polynomial.coe_evalRingHom]
-    exact (P.coeff i).continuous.comp continuous_subtype_val
-  have hFu_deg : ∀ b : ↥U, (Fu b).natDegree = d := fun b ↦ hFz_deg b.1 b.2
-  have hFu_sep : ∀ b : ↥U, (Fu b).Separable := fun b ↦ hFz_sep b.1 b.2
-  have hcov : IsCoveringMap (fun q : {q : ↥U × ℂ // (Fu q.1).IsRoot q.2} ↦ q.1.1) :=
+    exact (P.coeff i).continuous.comp continuous_subtypeVal
+  have hFu_deg : ∀ b : ↥U, (Fu b).natDegree = d := fun b ↦ hFz_deg b.val b.property
+  have hFu_sep : ∀ b : ↥U, (Fu b).Separable := fun b ↦ hFz_sep b.val b.property
+  have hcov : IsCoveringMap (fun q : {q : ↥U × ℂ // (Fu q.1).IsRoot q.2} ↦ q.val.1) :=
     TauCeti.Polynomial.isCoveringMap_fst_isRoot hFu_cont hFu_deg hFu_sep
   have hroot₀ : (Fu ⟨z₀, hz₀U⟩).IsRoot (S₀ z₀) := by
     change (Fz z₀).eval (S₀ z₀) = 0
@@ -751,18 +759,18 @@ theorem exists_global_algebraic_branch_on_slit_compl {Q : MvPolynomial (Fin 2) �
   have : LocallyPathConnectedSpace ↥U := hUo.locallyPathConnectedSpace
   obtain ⟨L, ⟨hLa₀, hLproj⟩, _⟩ :=
     hcov.existsUnique_continuousMap_lifts (ContinuousMap.id ↥U) a₀ e₀ rfl
-  have hL_fst : ∀ b : ↥U, (L b).1.1 = b := fun b ↦ congrFun hLproj b
-  let S : ℂ → ℂ := fun z ↦ if hz : z ∈ U then (L ⟨z, hz⟩).1.2 else 0
+  have hL_fst : ∀ b : ↥U, (L b).val.1 = b := fun b ↦ congrFun hLproj b
+  let S : ℂ → ℂ := fun z ↦ if hz : z ∈ U then (L ⟨z, hz⟩).val.2 else 0
   have hS_cont : ContinuousOn S U := by
     rw [continuousOn_iff_continuous_domRestrict]
-    have hcont_sub : Continuous (fun b : ↥U ↦ (L b).1.2) :=
-      continuous_snd.comp (continuous_subtype_val.comp L.continuous)
+    have hcont_sub : Continuous (fun b : ↥U ↦ (L b).val.2) :=
+      continuous_snd.comp (continuous_subtypeVal.comp L.continuous)
     refine hcont_sub.congr fun b ↦ ?_
-    simp [S, b.2]
+    simp [S, b.property]
   have hS_root : ∀ z ∈ U, (Fz z).IsRoot (S z) := by
     intro z hzU
     simp only [S, dite_eq_left hzU]
-    have h1 := (L ⟨z, hzU⟩).2
+    have h1 := (L ⟨z, hzU⟩).property
     rw [hL_fst ⟨z, hzU⟩] at h1
     exact h1
   have hS_simple : ∀ z ∈ U, (Polynomial.derivative (Fz z)).eval (S z) ≠ 0 := by
@@ -773,7 +781,7 @@ theorem exists_global_algebraic_branch_on_slit_compl {Q : MvPolynomial (Fin 2) �
       (fun z hz ↦ (hFz_deg z hz).le) hS_cont hS_root hS_simple
   have hS_z₀ : S z₀ = S₀ z₀ := by
     simp only [S, dite_eq_left hz₀U]
-    exact congrArg (fun x ↦ x.1.2) hLa₀
+    exact congrArg (fun x ↦ x.val.2) hLa₀
   have hS_ev : S =ᶠ[𝓝 z₀] S₀ := by
     have hf_an : AnalyticAt ℂ (fun v : ℂ × ℂ ↦ (Fz v.1).eval v.2) (z₀, S₀ z₀) :=
       TauCeti.Polynomial.analyticAt_eval_of_analyticAt_coeff

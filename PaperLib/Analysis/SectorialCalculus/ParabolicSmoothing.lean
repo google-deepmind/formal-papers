@@ -277,7 +277,7 @@ theorem IsBoundedAnalyticSemigroup.generatorCompRealOperator_add_right
 $(G S(t)) (-R(0, G) x) = S(t) x$. -/
 theorem IsBoundedAnalyticSemigroup.generatorCompRealOperator_neg_resolvent_zero_apply
     (hba : S.IsBoundedAnalyticSemigroup hS) {t : ℝ} (ht : 0 < t)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) (x : X) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet) (x : X) :
     hba.generatorCompRealOperator ht (-((S.complexGenerator hS).resolvent 0 x)) =
       S.realOperator t x := by
   have hmem : (S.complexGenerator hS).resolvent 0 x ∈ (S.complexGenerator hS).domain :=
@@ -297,7 +297,7 @@ theorem IsBoundedAnalyticSemigroup.generatorCompRealOperator_neg_resolvent_zero_
 $(G S(t)) \circ (-R(0, G)) = S(t)$. -/
 theorem IsBoundedAnalyticSemigroup.generatorCompRealOperator_comp_neg_resolvent_zero
     (hba : S.IsBoundedAnalyticSemigroup hS) {t : ℝ} (ht : 0 < t)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet) :
     (hba.generatorCompRealOperator ht).comp (-(S.complexGenerator hS).resolvent 0) =
       S.complexLinearOperator hS t.toNNReal := by
   ext x

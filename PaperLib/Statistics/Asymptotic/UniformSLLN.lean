@@ -54,6 +54,12 @@ pseudometric and metric parameter spaces:
   `ProbabilityTheory.exists_isEmpiricalMaximizerOn_and_isKLIdentifiableOn_witnesses`,
   `ProbabilityTheory.exists_mEstimator_strong_consistency_witness`: `[Nontrivial]` separation and
   active strong-consistency witnesses.
+
+## References
+
+* Shreehari Anand Bodas, Jan-Pieter Dorsman, Michel Mandjes, Liron Ravner, *Dynamic Core
+  Allocation for Malleable Jobs with Unknown Speed-up Parameters*, arXiv:2606.19789 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -626,10 +632,10 @@ on the compact subtype `Θ`. -/
 theorem isWellSeparatedMaximizer_subtype_of_isKLIdentifiableOn {P : Type*} [MetricSpace P]
     {Θ : Set P} {Q : P → ℝ} {pStar : P}
     (hΘ : IsCompact Θ) (hQ : ContinuousOn Q Θ) (hident : IsKLIdentifiableOn Θ Q pStar) :
-    IsWellSeparatedMaximizer (fun x : Θ ↦ Q x.1) ⟨pStar, hident.1⟩ := by
+    IsWellSeparatedMaximizer (fun x : Θ ↦ Q x.val) ⟨pStar, hident.1⟩ := by
   have : CompactSpace Θ := isCompact_iff_compactSpace.mp hΘ
   exact isWellSeparatedMaximizer_of_compact hQ.domRestrict.upperSemicontinuous fun x hx ↦
-    hident.2 x.1 x.2 (fun heq ↦ hx (Subtype.ext heq))
+    hident.2 x.val x.property (fun heq ↦ hx (Subtype.ext heq))
 
 /-- **Compactness separation gap**: if `Q` is continuous and strictly identifiable at `pStar` on a
 compact metric subset `Θ`, then every exterior shell `{p ∈ Θ | ε ≤ dist p pStar}` (`ε > 0`) admits

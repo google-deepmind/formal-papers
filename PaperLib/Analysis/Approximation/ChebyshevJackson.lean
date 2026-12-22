@@ -51,6 +51,8 @@ coefficients, proved unconditionally under standard Lean axioms.
   doi:10.1016/0021-9045(81)90031-9.
 * Yvon Maday and Alfio Quarteroni, *Legendre and Chebyshev spectral approximations of Burgers'
   equation*, Numer. Math. **37** (1981), 321–332, doi:10.1007/bf01400311.
+* Arash A. Amini, Luciano Vinas, *Wasserstein Concentration of Empirical Measures for Dependent
+  Data via the Method of Moments*, arXiv:2601.07228 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -168,10 +170,10 @@ private lemma sum_Icc_eq_sum_range (m : ℕ) (f : ℤ → ℝ) :
     ring
 
 private lemma fourier_two_pi_add_neg (k : ℤ) (θ : ℝ) :
-    fourier (T := 2 * π) k (θ : AddCircle (2 * π)) +
-        fourier (T := 2 * π) k ((-θ : ℝ) : AddCircle (2 * π)) =
+    AddCircle.fourier (T := 2 * π) k (θ : AddCircle (2 * π)) +
+        AddCircle.fourier (T := 2 * π) k ((-θ : ℝ) : AddCircle (2 * π)) =
       ((2 * Real.cos ((k : ℝ) * θ) : ℝ) : ℂ) := by
-  rw [fourier_coe_apply, fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]
   have h1 : 2 * (π : ℂ) * Complex.I * (k : ℤ) * (θ : ℝ) / ((2 * π : ℝ) : ℂ) =
       (k : ℂ) * (θ : ℂ) * Complex.I := by
     push_cast
@@ -235,7 +237,7 @@ private lemma liftCos_properties {L : ℝ} (hL : 0 ≤ L) {g : ℝ → ℝ}
   · intro u v
     obtain ⟨θ, rfl⟩ := QuotientAddGroup.mk'_surjective _ v
     change ‖G_lift u - G_lift (θ : AddCircle (2 * π))‖ ≤ L * dist u (θ : AddCircle (2 * π))
-    obtain ⟨w, hw_coe, hw_norm, _⟩ :=
+    obtain ⟨w, hw_coe, hw_norm⟩ :=
       AddCircle.exists_coe_eq_and_abs_eq_norm (u - (θ : AddCircle (2 * π)))
     have hu_eq : u = ((θ + w : ℝ) : AddCircle (2 * π)) := by
       rw [AddCircle.coe_add, hw_coe, add_sub_cancel]
@@ -336,12 +338,12 @@ private lemma even_trigPoly_re_eq_cos_sum {M : ℝ} (hM : 0 ≤ M) {m : ℕ}
     ∃ a : ℕ → ℝ, (∀ r : ℕ, |a r| ≤ 2 * M) ∧
       ∀ θ : ℝ, (Q (θ : AddCircle (2 * π))).re =
         ∑ r ∈ Finset.range (m + 1), a r * Real.cos ((r : ℝ) * θ) := by
-  let α : ℤ → ℂ := fun r ↦ fourierCoeff (⇑Q) r
+  let α : ℤ → ℂ := fun r ↦ AddCircle.fourierCoeff (⇑Q) r
   have hα_norm : ∀ r : ℤ, ‖α r‖ ≤ M := fun r ↦ by
     dsimp only [α, fourierCoeff]
     refine (norm_integral_le_of_norm_le (integrable_const M)
       (Filter.Eventually.of_forall fun u ↦ ?_)).trans_eq (by simp)
-    rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+    rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
     exact (Q.norm_coe_le_norm u).trans hQ_norm
   let a : ℕ → ℝ := fun r ↦ if r = 0 then (α 0).re else (α r).re + (α (-r)).re
   refine ⟨a, fun r ↦ ?_, fun θ ↦ ?_⟩
@@ -356,24 +358,24 @@ private lemma even_trigPoly_re_eq_cos_sum {M : ℝ} (hM : 0 ≤ M) {m : ℕ}
     have hexp (φ : ℝ) :
         Q (φ : AddCircle (2 * π)) =
           ∑ r ∈ Finset.Icc (-(m : ℤ)) m,
-            α r * fourier (T := 2 * π) r (φ : AddCircle (2 * π)) := by
+            α r * AddCircle.fourier (T := 2 * π) r (φ : AddCircle (2 * π)) := by
       have h := congrArg
         (fun f : AddCircle.trigPolySubspace (2 * π) m ↦
           (f : C(AddCircle (2 * π), ℂ)) (φ : AddCircle (2 * π)))
         (B.sum_repr ⟨Q, hQ_mem⟩).symm
-      rw [Submodule.coe_sum, ContinuousMap.coe_sum, Finset.sum_apply] at h
+      rw [Submodule.coe_sum, FunLike.coe_sum, Finset.sum_apply] at h
       refine h.trans ?_
       have hterm :
           (∑ r : Finset.Icc (-(m : ℤ)) m,
             ((B.repr ⟨Q, hQ_mem⟩ r • B r : AddCircle.trigPolySubspace (2 * π) m) :
               C(AddCircle (2 * π), ℂ)) (φ : AddCircle (2 * π))) =
           ∑ r : Finset.Icc (-(m : ℤ)) m,
-            α r.1 * fourier (T := 2 * π) r.1 (φ : AddCircle (2 * π)) := by
+            α r.val * AddCircle.fourier (T := 2 * π) r.val (φ : AddCircle (2 * π)) := by
         refine Finset.sum_congr rfl fun r _ ↦ ?_
-        rw [Submodule.coe_smul, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul,
+        rw [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           AddCircle.coe_trigPolyBasis, AddCircle.trigPolyBasis_repr_apply]
       exact hterm.trans (Finset.sum_coe_sort (Finset.Icc (-(m : ℤ)) m)
-        fun r ↦ α r * fourier (T := 2 * π) r (φ : AddCircle (2 * π)))
+        fun r ↦ α r * AddCircle.fourier (T := 2 * π) r (φ : AddCircle (2 * π)))
     have h2Q : (2 : ℂ) * Q (θ : AddCircle (2 * π)) =
         ∑ r ∈ Finset.Icc (-(m : ℤ)) m, α r * ((2 * Real.cos ((r : ℝ) * θ) : ℝ) : ℂ) := by
       have hsym : Q ((-θ : ℝ) : AddCircle (2 * π)) = Q (θ : AddCircle (2 * π)) := by
@@ -383,8 +385,8 @@ private lemma even_trigPoly_re_eq_cos_sum {M : ℝ} (hM : 0 ≤ M) {m : ℕ}
             = Q (θ : AddCircle (2 * π)) + Q ((-θ : ℝ) : AddCircle (2 * π)) := by
               rw [hsym]; ring
         _ = ∑ r ∈ Finset.Icc (-(m : ℤ)) m,
-              α r * (fourier (T := 2 * π) r (θ : AddCircle (2 * π)) +
-                fourier (T := 2 * π) r ((-θ : ℝ) : AddCircle (2 * π))) := by
+              α r * (AddCircle.fourier (T := 2 * π) r (θ : AddCircle (2 * π)) +
+                AddCircle.fourier (T := 2 * π) r ((-θ : ℝ) : AddCircle (2 * π))) := by
               rw [hexp θ, hexp (-θ), ← Finset.sum_add_distrib]
               refine Finset.sum_congr rfl fun r _ ↦ by ring
         _ = ∑ r ∈ Finset.Icc (-(m : ℤ)) m, α r * ((2 * Real.cos ((r : ℝ) * θ) : ℝ) : ℂ) := by

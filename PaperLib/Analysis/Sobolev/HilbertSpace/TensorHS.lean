@@ -1,9 +1,7 @@
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
-
-import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Hilbert--Schmidt Iterated-Gradient Tensors
@@ -26,6 +24,12 @@ Hilbert--Schmidt inner product (`Sobolev.iteratedGradientHSInner`) and Hilbert--
 * `Sobolev.exists_iteratedGradient_parallelogram_ne`: explicit witness showing that the
   operator norm on `IteratedGradient (EuclideanSpace ℝ (Fin 2)) 1` violates the parallelogram law
   and differs strictly from the Hilbert--Schmidt norm.
+
+## References
+
+* Huynh P.N. Le, Thuy T. Le, Loc H. Nguyen, *The Carleman convexification method for
+  Hamilton-Jacobi equations on the whole space*, arXiv:2206.09824 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -149,6 +153,7 @@ section InnerProduct
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- Recursive Hilbert--Schmidt inner product on `TauCeti.IteratedGradient E j`. -/
+@[expose]
 def iteratedGradientHSInner : (j : ℕ) → IteratedGradient E j → IteratedGradient E j → ℝ
   | 0, x, y => ⟪x, y⟫_ℝ
   | j + 1, A, B =>
@@ -215,7 +220,7 @@ instance (j : ℕ) : Inner ℝ (IteratedGradientHS E j) where
 
 /-- `InnerProductSpace.Core` witnessing the Hilbert--Schmidt inner product on
 `IteratedGradientHS E j`. -/
-@[instance_reducible]
+@[instance_reducible, expose]
 def IteratedGradientHS.innerProductCore (j : ℕ) :
     InnerProductSpace.Core ℝ (IteratedGradientHS E j) where
   inner X Y := iteratedGradientHSInner j X.ofHS Y.ofHS
@@ -223,11 +228,11 @@ def IteratedGradientHS.innerProductCore (j : ℕ) :
     simpa only [RCLike.conj_to_real] using hsInner_comm j Y.ofHS X.ofHS
   re_inner_nonneg X := by
     simpa only [RCLike.re_to_real] using hsInner_self_nonneg j X.ofHS
-  add_left X Y Z := hsInner_add_left j X.ofHS Y.ofHS Z.ofHS
+  add_left X Y Z := by exact hsInner_add_left j X.ofHS Y.ofHS Z.ofHS
   smul_left X Y c := by
     simpa only [RCLike.conj_to_real, IteratedGradientHS.ofHS_smul] using
       hsInner_smul_left j c X.ofHS Y.ofHS
-  definite X hX := IteratedGradientHS.ext (hsInner_eq_zero j hX)
+  definite X hX := by exact IteratedGradientHS.ext (hsInner_eq_zero j hX)
 
 /-- Hilbert--Schmidt normed group structure on `IteratedGradientHS E j`. -/
 instance (j : ℕ) : NormedAddCommGroup (IteratedGradientHS E j) :=
@@ -398,12 +403,12 @@ theorem IteratedGradientHS.norm_toHS_of_finrank_eq_one {j : ℕ} (hd : finrank �
 variable (E) in
 /-- Continuous linear equivalence between `IteratedGradient E j` and `IteratedGradientHS E j`. -/
 def IteratedGradientHS.toHSCLE (j : ℕ) : IteratedGradient E j ≃L[ℝ] IteratedGradientHS E j :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (LinearMap.mkContinuous (IteratedGradientHS.toHSLinearEquiv E j).toLinearMap
       (Real.sqrt ((finrank ℝ E : ℝ) ^ j)) fun A ↦ IteratedGradientHS.norm_toHS_le A)
     (LinearMap.mkContinuous (IteratedGradientHS.toHSLinearEquiv E j).symm.toLinearMap
       1 fun X ↦ by rw [one_mul]; exact IteratedGradientHS.norm_ofHS_le X)
-    (fun _ ↦ rfl) (fun _ ↦ rfl)
+    (ContinuousLinearMap.ext fun _ ↦ rfl) (ContinuousLinearMap.ext fun _ ↦ rfl)
 
 @[simp] theorem IteratedGradientHS.toHSCLE_apply (j : ℕ) (A : IteratedGradient E j) :
     IteratedGradientHS.toHSCLE E j A = IteratedGradientHS.toHS A := by

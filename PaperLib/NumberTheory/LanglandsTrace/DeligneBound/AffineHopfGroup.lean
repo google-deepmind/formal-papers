@@ -6,19 +6,16 @@ public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.Nullstellensatz
+import TauCeti.RingTheory.TensorProduct.IsDomain
 
 /-!
 # Commutative Hopf Algebras and Identity Component of Affine Algebraic Groups
 
 This file develops the commutative Hopf algebra foundations for reduced affine algebraic groups
 over an algebraically closed field `K`:
-1. Nullstellensatz point separation (`Dwork.exists_algHom_ne_zero_of_isReduced`) and integrity of
-   tensor products of domains over algebraically closed fields
-   (`Dwork.isDomain_tensorProduct_of_isAlgClosed`).
+1. Nullstellensatz point separation (`Dwork.exists_algHom_ne_zero_of_isReduced`).
 2. Commutative Hopf algebras (`Dwork.AffineGroupAlg`), convolution identities (antipode involution
    and anti-comultiplicativity), the group of `K`-points (`Dwork.AffineGroupPt`), and left/right
    translation automorphisms.
@@ -68,82 +65,11 @@ theorem exists_algHom_ne_zero_of_isReduced [IsAlgClosed K] {A : Type*} [CommRing
     MvPolynomial.mem_vanishingIdeal_iff] at hp_not_rad
   push Not at hp_not_rad
   obtain ⟨x, hx_zero, hpx⟩ := hp_not_rad
-  let e : (MvPolynomial s K ⧸ I) ≃ₐ[K] A := Ideal.quotientKerAlgEquivOfSurjective hφ_surj
-  have hI_le : I ≤ RingHom.ker (MvPolynomial.aeval x : MvPolynomial s K →ₐ[K] K).toRingHom := by
-    intro q hq
-    rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-    have hmem := (MvPolynomial.mem_zeroLocus_iff (I := I)).mp hx_zero q hq
-    simpa [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq'] using hmem
-  let χq : (MvPolynomial s K ⧸ I) →ₐ[K] K :=
-    Ideal.Quotient.liftₐ I (MvPolynomial.aeval x) fun q hq => by
-      have := hI_le hq
-      simpa using this
-  refine ⟨χq.comp e.symm.toAlgHom, ?_⟩
-  have h1 : e.symm (φ p) = Ideal.Quotient.mk I p :=
-    e.injective (by rw [AlgEquiv.apply_symm_apply]; rfl)
-  change χq (e.symm (φ p)) ≠ 0
-  rw [h1]
-  change MvPolynomial.aeval x p ≠ 0
-  simpa [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq'] using hpx
-
-/-- The tensor product of two domains over an algebraically closed field `K`, where the first is
-finitely generated over `K`, is an integral domain. -/
-theorem isDomain_tensorProduct_of_isAlgClosed [IsAlgClosed K] {A B : Type*}
-    [CommRing A] [IsDomain A] [Algebra K A] [Algebra.FiniteType K A]
-    [CommRing B] [IsDomain B] [Algebra K B] :
-    IsDomain (A ⊗[K] B) := by
-  classical
-  have : Nontrivial (A ⊗[K] B) := by
-    obtain ⟨χ, _⟩ := exists_algHom_ne_zero_of_isReduced (K := K) (one_ne_zero : (1 : A) ≠ 0)
-    let f : A ⊗[K] B →ₐ[K] B :=
-      (Algebra.TensorProduct.lid K B).toAlgHom.comp
-        (Algebra.TensorProduct.map χ (AlgHom.id K B))
-    exact ⟨⟨0, 1, fun h => zero_ne_one (α := B) (by simpa using congrArg f h)⟩⟩
-  have : NoZeroDivisors (A ⊗[K] B) := ⟨fun {x y} hxy => by
-    by_contra hne
-    push Not at hne
-    rcases hne with ⟨hx0, hy0⟩
-    let b := Module.Basis.ofVectorSpace K B
-    let bA : Module.Basis (Module.Basis.ofVectorSpaceIndex K B) A (A ⊗[K] B) := b.baseChange A
-    have hx_ne : bA.repr x ≠ 0 := fun h => hx0 (bA.repr.injective (by rwa [map_zero]))
-    obtain ⟨i₀, hi₀⟩ := Finsupp.ne_iff.mp hx_ne
-    have hy_ne : bA.repr y ≠ 0 := fun h => hy0 (bA.repr.injective (by rwa [map_zero]))
-    obtain ⟨j₀, hj₀⟩ := Finsupp.ne_iff.mp hy_ne
-    have hprod_ne : bA.repr x i₀ * bA.repr y j₀ ≠ 0 := mul_ne_zero hi₀ hj₀
-    obtain ⟨χ, hχ⟩ := exists_algHom_ne_zero_of_isReduced (K := K) hprod_ne
-    let ev : A ⊗[K] B →ₐ[K] B :=
-      (Algebra.TensorProduct.lid K B).toAlgHom.comp (Algebra.TensorProduct.map χ (AlgHom.id K B))
-    have hev_coord : ∀ (z : A ⊗[K] B) (i : Module.Basis.ofVectorSpaceIndex K B),
-        b.repr (ev z) i = χ (bA.repr z i) := fun z i => by
-      have hz : z = ∑ k ∈ (bA.repr z).support, bA.repr z k • bA k := by
-        conv_lhs => rw [← bA.linearCombination_repr z]
-        rfl
-      conv_lhs => rw [hz, map_sum, map_sum]
-      change (Finsupp.applyAddHom i)
-        (∑ k ∈ (bA.repr z).support, b.repr (ev (bA.repr z k • bA k))) = _
-      rw [map_sum]
-      change ∑ k ∈ (bA.repr z).support, b.repr (ev (bA.repr z k • bA k)) i = _
-      have hterm : ∀ k, b.repr (ev (bA.repr z k • bA k)) i =
-          if k = i then χ (bA.repr z k) else 0 := fun k => by
-        have h1 : ev (bA.repr z k • bA k) = χ (bA.repr z k) • b k := by
-          rw [Module.Basis.baseChange_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-          simp [ev]
-        rw [h1, map_smul, b.repr_self, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
-        split_ifs <;> simp
-      rw [Finset.sum_congr rfl fun k _ => hterm k]
-      by_cases hi : i ∈ (bA.repr z).support
-      · rw [Finset.sum_eq_single i (fun k _ hki => by simp [hki]) (fun h => absurd hi h)]; simp
-      · rw [Finset.sum_eq_zero fun k hk => by simp [show k ≠ i from fun h => hi (h ▸ hk)],
-          Finsupp.notMem_support_iff.mp hi, map_zero]
-    have hmul0 : ev x * ev y = 0 := by rw [← map_mul, hxy, map_zero]
-    rcases mul_eq_zero.mp hmul0 with h1 | h2
-    · have := hev_coord x i₀
-      rw [h1, map_zero, Finsupp.zero_apply] at this
-      exact hχ (by rw [map_mul, ← this, zero_mul])
-    · have := hev_coord y j₀
-      rw [h2, map_zero, Finsupp.zero_apply] at this
-      exact hχ (by rw [map_mul, ← this, mul_zero])⟩
-  exact NoZeroDivisors.to_isDomain (A ⊗[K] B)
+  have hI_le : I ≤ RingHom.ker (MvPolynomial.aeval x : MvPolynomial s K →ₐ[K] K).toRingHom :=
+    fun q hq => (MvPolynomial.mem_zeroLocus_iff (I := I)).mp hx_zero q hq
+  refine ⟨AlgHom.liftOfSurjective φ hφ_surj (MvPolynomial.aeval x) hI_le, ?_⟩
+  rw [AlgHom.liftOfSurjective_apply]
+  exact hpx
 
 end NullstellensatzAndDomains
 
@@ -685,13 +611,12 @@ end HopfAlgebra
 section IdentityComponent
 
 variable {K H : Type*} [Field K] [IsAlgClosed K] [CommRing H] [Algebra K H]
-  [Algebra.FiniteType K H]
 
 /-- The augmentation ideal `ker ε` of a commutative Hopf algebra. -/
 def AffineGroupAlg.augIdeal (hg : AffineGroupAlg K H) : Ideal H :=
   RingHom.ker hg.counit.toRingHom
 
-omit [IsAlgClosed K] [Algebra.FiniteType K H] in
+omit [IsAlgClosed K] in
 lemma AffineGroupAlg.augIdeal_isPrime (hg : AffineGroupAlg K H) :
     hg.augIdeal.IsPrime := by
   rw [AffineGroupAlg.augIdeal]
@@ -709,10 +634,8 @@ theorem AffineGroupAlg.existsUnique_minimalPrime_le_augIdeal (hg : AffineGroupAl
   have hprime₁ : P₁.IsPrime := hP₁_min.1.1
   have : IsDomain (H ⧸ P₀) := Ideal.Quotient.isDomain P₀
   have : IsDomain (H ⧸ P₁) := Ideal.Quotient.isDomain P₁
-  have : Algebra.FiniteType K (H ⧸ P₀) :=
-    Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ K P₀) Ideal.Quotient.mk_surjective
   have : IsDomain ((H ⧸ P₀) ⊗[K] (H ⧸ P₁)) :=
-    isDomain_tensorProduct_of_isAlgClosed (K := K)
+    TauCeti.isDomain_tensorProduct_of_isAlgClosed (K := K) (H ⧸ P₀) (H ⧸ P₁)
   let φ : H →ₐ[K] (H ⧸ P₀) ⊗[K] (H ⧸ P₁) :=
     (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ K P₀) (Ideal.Quotient.mkₐ K P₁)).comp hg.comul
   let Q : Ideal H := RingHom.ker φ.toRingHom
@@ -788,13 +711,12 @@ instance AffineGroupAlg.idCompIdeal_isPrime (hg : AffineGroupAlg K H) :
 /-- Coordinate ring `H° = H ⧸ P₀` of the identity component of `Spec H`. -/
 abbrev AffineGroupAlg.IdCompRing (hg : AffineGroupAlg K H) := H ⧸ hg.idCompIdeal
 
-omit [IsAlgClosed K] [Algebra.FiniteType K H] in
+omit [IsAlgClosed K] in
 lemma AffineGroupAlg.comap_minimalPrime_of_algEquiv (e : H ≃ₐ[K] H) {P : Ideal H}
     (hP : P ∈ minimalPrimes H) : P.comap e.toRingHom ∈ minimalPrimes H := by
-  have : P.IsPrime := hP.1.1
-  have hQ_prime : (P.comap e.toRingHom).IsPrime := Ideal.comap_isPrime e.toRingHom P
+  have hQ_prime : (P.comap e.toRingHom).IsPrime := hP.1.1.comap e.toRingHom
   refine ⟨⟨hQ_prime, bot_le⟩, fun Q ⟨hQ', _⟩ hle => ?_⟩
-  have hmap_prime : (Q.comap e.symm.toRingHom).IsPrime := Ideal.comap_isPrime e.symm.toRingHom Q
+  have hmap_prime : (Q.comap e.symm.toRingHom).IsPrime := hQ'.comap e.symm.toRingHom
   have hmap_le : Q.comap e.symm.toRingHom ≤ P := by
     intro x hx
     have h1 : e.symm x ∈ P.comap e.toRingHom := hle hx
@@ -809,10 +731,8 @@ lemma AffineGroupAlg.comul_idCompIdeal (hg : AffineGroupAlg K H) :
       (((Algebra.TensorProduct.map (Ideal.Quotient.mkₐ K hg.idCompIdeal)
         (Ideal.Quotient.mkₐ K hg.idCompIdeal)).comp hg.comul).toRingHom) := by
   let P₀ := hg.idCompIdeal
-  have : Algebra.FiniteType K (H ⧸ P₀) :=
-    Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ K P₀) Ideal.Quotient.mk_surjective
   have : IsDomain ((H ⧸ P₀) ⊗[K] (H ⧸ P₀)) :=
-    isDomain_tensorProduct_of_isAlgClosed (K := K)
+    TauCeti.isDomain_tensorProduct_of_isAlgClosed (K := K) (H ⧸ P₀) (H ⧸ P₀)
   let φ : H →ₐ[K] (H ⧸ P₀) ⊗[K] (H ⧸ P₀) :=
     (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ K P₀) (Ideal.Quotient.mkₐ K P₀)).comp hg.comul
   let Q : Ideal H := RingHom.ker φ.toRingHom
@@ -1052,7 +972,8 @@ lemma AffineGroupAlg.mem_idCompSubgroup_iff_comap_leftTrans (hg : AffineGroupAlg
     rw [mul_one] at h2
     exact h2.symm.trans h1
 
-lemma AffineGroupAlg.idCompSubgroup_finite_quotient (hg : AffineGroupAlg K H) :
+lemma AffineGroupAlg.idCompSubgroup_finite_quotient [Algebra.FiniteType K H]
+    (hg : AffineGroupAlg K H) :
     Finite (AffineGroupPt hg ⧸ hg.idCompSubgroup) := by
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing K H
   have : hg.idCompSubgroup.Normal := hg.idCompSubgroup_normal
@@ -1096,7 +1017,7 @@ noncomputable def AffineGroupAlg.idCompPtEquiv (hg : AffineGroupAlg K H) :
     fun p hp => by
       change g.toAlgHom (Ideal.Quotient.mk hg.idCompIdeal p) = 0
       rw [Ideal.Quotient.eq_zero_iff_mem.mpr hp, map_zero]⟩
-  invFun g := ⟨Ideal.Quotient.liftₐ hg.idCompIdeal g.1.toAlgHom fun p hp => g.2 hp⟩
+  invFun g := ⟨Ideal.Quotient.liftₐ hg.idCompIdeal g.val.toAlgHom fun p hp => g.property hp⟩
   left_inv g := AffineGroupPt.ext (by
     ext q
     obtain ⟨h, rfl⟩ := Ideal.Quotient.mk_surjective q

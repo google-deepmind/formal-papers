@@ -82,15 +82,15 @@ variable {V V' α β : Type*}
 
 /-- Restrict a coloring `c₀ : Sym2 V → α` of unordered vertex pairs to an edge labeling of `G`. -/
 def ofSym2 (G : SimpleGraph V) (c₀ : Sym2 V → α) : G.EdgeLabeling α :=
-  fun e ↦ c₀ e.1
+  fun e ↦ c₀ e.val
 
 /-- Definitional expansion of `SimpleGraph.EdgeLabeling.ofSym2`. -/
 lemma ofSym2_def (G : SimpleGraph V) (c₀ : Sym2 V → α) :
-    ofSym2 G c₀ = fun e ↦ c₀ e.1 := rfl
+    ofSym2 G c₀ = fun e ↦ c₀ e.val := rfl
 
 @[simp, grind =]
 theorem ofSym2_apply (G : SimpleGraph V) (c₀ : Sym2 V → α) (e : G.edgeSet) :
-    ofSym2 G c₀ e = c₀ e.1 := rfl
+    ofSym2 G c₀ e = c₀ e.val := rfl
 
 @[simp, grind =]
 theorem ofSym2_get (G : SimpleGraph V) (c₀ : Sym2 V → α) {u v : V} (h : G.Adj u v) :
@@ -252,13 +252,13 @@ theorem IsRainbowConnectedColoring.encard_le_card_of_unique_adj {c : G.EdgeLabel
     (hc : G.IsRainbowConnectedColoring c) {w : V} {S : Set V}
     (huniq : ∀ u ∈ S, G.Adj u w ∧ ∀ z, G.Adj u z → z = w) :
     S.encard ≤ ENat.card α := by
-  let f : S → α := fun u ↦ c ⟨s(u.1, w), (huniq u.1 u.2).1⟩
+  let f : S → α := fun u ↦ c ⟨s(u.val, w), (huniq u.val u.property).1⟩
   have hf : Function.Injective f := by
     intro u₁ u₂ hEq
     by_contra hne
-    have hu : u₁.1 ≠ u₂.1 := fun h ↦ hne (Subtype.ext h)
-    exact hc.ne_of_unique_adj hu (huniq u₁.1 u₁.2).1 (huniq u₂.1 u₂.2).1
-      (huniq u₁.1 u₁.2).2 (huniq u₂.1 u₂.2).2 hEq
+    have hu : u₁.val ≠ u₂.val := fun h ↦ hne (Subtype.ext h)
+    exact hc.ne_of_unique_adj hu (huniq u₁.val u₁.property).1 (huniq u₂.val u₂.property).1
+      (huniq u₁.val u₁.property).2 (huniq u₂.val u₂.property).2 hEq
   rw [← ENat.card_coe_set_eq]
   exact ENat.card_le_card_of_injective hf
 

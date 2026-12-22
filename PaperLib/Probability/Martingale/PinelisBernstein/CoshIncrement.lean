@@ -1,11 +1,12 @@
 module
 
-public import CslibFrontier.Foundations.Analysis.SpecialFunctions.Hyperbolic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import PaperLib.Probability.Martingale.Concentration
 
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Hyperbolic Difference Quotient and Pinelis's Deterministic Cosh Increment Inequality
@@ -37,7 +38,7 @@ dimension-free concentration inequalities in arbitrary real inner product spaces
 * `Real.sincosh`, `Real.sincosh_def`, `Real.sincosh_zero`, `Real.sincosh_of_ne_zero`,
   `Real.mul_sincosh`, `Real.sincosh_mul`, `Real.sincosh_neg`, `Real.sincosh_abs`,
   `Real.one_le_sincosh`, `Real.sincosh_pos`, `Real.sincosh_nonneg`,
-  `Real.sincosh_le_cosh`, `Real.continuous_sincosh`, `Real.cosh_add_le_exp_abs_mul_cosh`.
+  `Real.sincosh_le_cosh`, `Real.continuous_sincosh`.
 * `InnerProductSpace.exp_mul_norm_sub_one_sub_le_freedmanCumulant`,
   `InnerProductSpace.cosh_mul_norm_add_le`,
   `InnerProductSpace.cosh_mul_norm_add_le_freedmanCumulant`.
@@ -119,13 +120,31 @@ theorem sincosh_pos (u : ℝ) : 0 < sincosh u :=
 theorem sincosh_nonneg (u : ℝ) : 0 ≤ sincosh u :=
   (sincosh_pos u).le
 
+private lemma sinh_le_mul_cosh_aux {u : ℝ} (hu : 0 ≤ u) : Real.sinh u ≤ u * Real.cosh u := by
+  let f : ℝ → ℝ := fun t ↦ t * Real.cosh t - Real.sinh t
+  have hderiv : ∀ t, HasDerivAt f (t * Real.sinh t) t := fun t ↦ by
+    have h1 := (hasDerivAt_id' t).fun_mul (Real.hasDerivAt_cosh t)
+    have h2 := h1.fun_sub (Real.hasDerivAt_sinh t)
+    simpa [f] using h2.congr_deriv (by ring)
+  have hmono : MonotoneOn f (Set.Ici 0) :=
+    monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (fun t _ ↦ (hderiv t).continuousAt.continuousWithinAt)
+      (fun t _ ↦ (hderiv t).differentiableAt.differentiableWithinAt)
+      (fun t ht ↦ by
+        rw [(hderiv t).deriv]
+        have ht0 : 0 ≤ t := le_of_lt (by simpa [interior_Ici] using ht)
+        exact mul_nonneg ht0 (Real.sinh_nonneg_iff.mpr ht0))
+  have h0 : f 0 ≤ f u := hmono (show (0 : ℝ) ∈ Set.Ici 0 from le_rfl) hu hu
+  simp only [f, zero_mul, Real.sinh_zero, sub_self] at h0
+  linarith
+
 /-- Upper bound `Real.sincosh u ≤ Real.cosh u` for every real number `u`. -/
 theorem sincosh_le_cosh (u : ℝ) : sincosh u ≤ Real.cosh u := by
   rw [← sincosh_abs, ← Real.cosh_abs]
   rcases eq_or_lt_of_le (abs_nonneg u) with h0 | hpos
   · rw [← h0, sincosh_zero, Real.cosh_zero]
   · rw [sincosh_of_ne_zero hpos.ne', div_le_iff₀ hpos, mul_comm]
-    exact sinh_le_mul_cosh hpos.le
+    exact sinh_le_mul_cosh_aux hpos.le
 
 /-- Continuity of `Real.sincosh` across the removable singularity at `0`. -/
 theorem continuous_sincosh : Continuous sincosh := by
@@ -148,18 +167,6 @@ theorem continuous_sincosh : Continuous sincosh := by
     filter_upwards [eventually_ne_nhds hu] with x hx
     exact (sincosh_of_ne_zero hx).symm
 
-/-- Multiplicative shift upper bound for the hyperbolic cosine:
-$\cosh(u + v) \le e^{|v|} \cosh u$ for all $u, v \in \mathbb{R}$. -/
-theorem cosh_add_le_exp_abs_mul_cosh (u v : ℝ) :
-    Real.cosh (u + v) ≤ Real.exp |v| * Real.cosh u := by
-  rw [Real.cosh_eq, Real.cosh_eq]
-  have h1 : Real.exp (u + v) ≤ Real.exp |v| * Real.exp u := by
-    rw [Real.exp_add, mul_comm]
-    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (le_abs_self v)) (Real.exp_pos u).le
-  have h2 : Real.exp (-(u + v)) ≤ Real.exp |v| * Real.exp (-u) := by
-    rw [neg_add, Real.exp_add, mul_comm]
-    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (neg_le_abs v)) (Real.exp_pos (-u)).le
-  linarith
 
 end Real
 
@@ -297,7 +304,7 @@ private lemma cosh_mul_sqrt_norm_add_sq_le {lam η : ℝ} (hlam : 0 ≤ lam) (h�
   have hg''_le : ∀ s, 0 ≤ s → g'' s ≤ lam ^ 2 * ‖d‖ ^ 2 * Real.exp (lam * s * ‖d‖) * g 0 := by
     intro s hs
     have hsinh_le : Real.sinh (lam * r s) ≤ (lam * r s) * Real.cosh (lam * r s) :=
-      Real.sinh_le_mul_cosh (mul_nonneg hlam (hr_pos s).le)
+      Real.sinh_le_mul_cosh_aux (mul_nonneg hlam (hr_pos s).le)
     have hstep1 : g'' s ≤ lam ^ 2 * ‖d‖ ^ 2 * Real.cosh (lam * r s) := by
       have hmul : lam * Real.sinh (lam * r s) * r'' s ≤
           lam * ((lam * r s) * Real.cosh (lam * r s)) * r'' s :=

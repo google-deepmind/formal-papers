@@ -7,10 +7,11 @@ module
 
 public import PaperLib.GroupTheory.ArithmeticLattice.Lattice
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.Topology.MetricSpace.Isometry.Group
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Data.Fintype.Pigeonhole
+import TauCeti.NumberTheory.DiophantineApproximation.Dirichlet
 
 /-!
 # Euclidean Lattices, Geometric Invariants, and Uniform Word-Length Bounds
@@ -20,10 +21,11 @@ For a Euclidean lattice $L \le \mathbb{R}^k$ (`Submodule ℤ (EuclideanSpace ℝ
 normed additive commutative group `E`, this module develops the isometric translation embedding
 into `E ≃ᵢ E` equipped with the pointwise/compact-open topology, cocompactness and uniform
 lattice inheritance in `E ≃ᵢ E`, the metric invariants of Euclidean lattices and their `ℤ`-bases
-(shortest vector, basis radius, shortest generating radius, codiameter bound, and basis word
-length), and a sequential compactness and Dirichlet pigeonhole proof under standard Lean axioms of
-the uniform basis word-length estimate across families of Euclidean lattices with uniformly bounded
-basis radius and uniformly positive shortest vector.
+(basis radius, shortest generating radius, codiameter bound, and basis word length, together with
+their relation to `ZLattice.successiveMinNat`), and a sequential compactness and Dirichlet
+approximation proof under standard Lean axioms of the uniform basis word-length estimate across
+families of Euclidean lattices with uniformly bounded basis radius and uniformly positive first
+successive minimum.
 
 ## Main declarations
 
@@ -38,22 +40,20 @@ basis radius and uniformly positive shortest vector.
   `PaperLib.EuclideanLattice.isUniformLattice_translationSubgroup`,
   `PaperLib.EuclideanLattice.isUniformLattice_translationSubgroup_of_isZLattice`.
 * **Euclidean lattice invariants, basis word length, and codiameter**:
-  `PaperLib.EuclideanLattice.shortestVector`, `PaperLib.EuclideanLattice.shortestVector_pos`,
-  `PaperLib.EuclideanLattice.le_shortestVector_iff`,
-  `PaperLib.EuclideanLattice.shortestVector_zero_dim`,
   `PaperLib.EuclideanLattice.basisRadius`, `PaperLib.EuclideanLattice.basisRadius_le_iff`,
   `PaperLib.EuclideanLattice.shortestGenRadius`,
   `PaperLib.EuclideanLattice.shortestGenRadius_le_basisRadius`,
-  `PaperLib.EuclideanLattice.shortestVector_le_shortestGenRadius`,
+  `PaperLib.EuclideanLattice.successiveMinNat_zero_le_shortestGenRadius`,
   `PaperLib.EuclideanLattice.shortestGenRadius_pos`,
   `PaperLib.EuclideanLattice.basisWordLength`,
   `PaperLib.EuclideanLattice.norm_le_basisWordLength_mul_basisRadius`,
   `PaperLib.EuclideanLattice.exists_dist_add_le_sqrt_mul_basisRadius`,
   `PaperLib.EuclideanLattice.exists_dist_translationSubgroup_le_sqrt_mul_basisRadius`.
 * **Uniform basis word-length bound**: `PaperLib.EuclideanLattice.exists_basisWordLength_le`,
-  `PaperLib.EuclideanLattice.exists_basisWordLength_le_of_shortestVector`.
+  `PaperLib.EuclideanLattice.exists_basisWordLength_le_of_successiveMinNat`.
 * **Concrete witnesses**: `PaperLib.EuclideanLattice.stdIntLattice`,
-  `PaperLib.EuclideanLattice.stdIntBasis`, `PaperLib.EuclideanLattice.shortestVector_stdIntLattice`,
+  `PaperLib.EuclideanLattice.stdIntBasis`,
+  `PaperLib.EuclideanLattice.successiveMinNat_zero_stdIntLattice`,
   `PaperLib.EuclideanLattice.basisRadius_stdIntBasis`,
   `PaperLib.EuclideanLattice.shortestGenRadius_stdIntLattice`,
   `PaperLib.EuclideanLattice.unitCodiameterLattice`,
@@ -67,6 +67,8 @@ basis radius and uniformly positive shortest vector.
   DOI `10.1007/978-3-642-62035-5`.
 * Madabusi S. Raghunathan, *Discrete Subgroups of Lie Groups*, Springer-Verlag, Berlin, 1972,
   DOI `10.1007/978-3-642-86426-1`.
+* Nicola Cavallucci, *GH-convergence of CAT$(0)$-spaces: stability of the Euclidean factor*,
+  arXiv:2309.14762 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,10 +87,11 @@ instance AddSubgroup.isUniformLattice_toAddSubgroup_of_isZLattice {E : Type*}
   have : Free ℤ L := ZLattice.module_free ℝ L
   let b := Free.chooseBasis ℤ L
   let bR := b.ofZLatticeBasis ℝ L
-  have hcov : (L.toAddSubgroup : Set E) + parallelepiped bR = Set.univ := by
+  have hcov : (L.toAddSubgroup : Set E) + parallelepiped ℝ bR = Set.univ := by
     refine eq_univ_iff_forall.mpr fun x ↦ ?_
     have hspan : span ℤ (Set.range bR) ≤ L := (b.ofZLatticeBasis_span ℝ).le
-    refine Set.mem_add.mpr ⟨(ZSpan.floor bR x : E), hspan (ZSpan.floor bR x).2, ZSpan.fract bR x,
+    refine Set.mem_add.mpr ⟨(ZSpan.floor bR x : E), hspan (ZSpan.floor bR x).property,
+      ZSpan.fract bR x,
       ZSpan.fundamentalDomain_subset_parallelepiped bR (ZSpan.fract_mem_fundamentalDomain bR x), ?_⟩
     simp [ZSpan.fract_apply]
   exact { toIsCocompact := .of_isCompact_coe_add_eq_univ bR.parallelepiped.isCompact hcov
@@ -181,8 +184,8 @@ def translationSubgroupHomeomorph (A : AddSubgroup E) : A ≃ₜ translationSubg
   right_inv g := Subtype.ext (addLeft_eval_zero_of_mem_translationSubgroup g.property)
   continuous_toFun :=
     (IsometryEquiv.continuous_iff.mpr fun _ ↦
-      continuous_subtype_val.add continuous_const).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.eval continuous_const).subtype_mk _
+      continuous_subtypeVal.add continuous_const).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.eval continuous_const).subtype_mk _
 
 @[simp]
 theorem coe_translationSubgroupHomeomorph_apply (A : AddSubgroup E) (v : A) :
@@ -220,12 +223,12 @@ private theorem isCompact_closedBallStab_zero {E : Type*} [NormedAddCommGroup E]
       dist (0 : E) (p.1 0 : E) ≤ r}
   have hgraph_closed : IsClosed graph := by
     have hc1 : ∀ x y : E, Continuous fun p : P × P ↦ dist (p.1 x : E) (p.1 y : E) := fun x y ↦
-      (continuous_subtype_val.comp ((continuous_apply x).comp continuous_fst)).dist
-        (continuous_subtype_val.comp ((continuous_apply y).comp continuous_fst))
+      (continuous_subtypeVal.comp ((continuous_apply x).comp continuous_fst)).dist
+        (continuous_subtypeVal.comp ((continuous_apply y).comp continuous_fst))
     have hc2 : ∀ x y : E, Continuous fun p : P × P ↦ dist (p.1 y : E) x := fun x y ↦
-      (continuous_subtype_val.comp ((continuous_apply y).comp continuous_fst)).dist continuous_const
+      (continuous_subtypeVal.comp ((continuous_apply y).comp continuous_fst)).dist continuous_const
     have hc3 : ∀ x y : E, Continuous fun p : P × P ↦ dist y (p.2 x : E) := fun x y ↦
-      continuous_const.dist (continuous_subtype_val.comp ((continuous_apply x).comp continuous_snd))
+      continuous_const.dist (continuous_subtypeVal.comp ((continuous_apply x).comp continuous_snd))
     have hset : graph =
         (⋂ x : E, ⋂ y : E, {p : P × P | dist (p.1 x : E) (p.1 y : E) = dist x y}) ∩
         (⋂ x : E, ⋂ y : E, {p : P × P | dist (p.1 y : E) x = dist y (p.2 x : E)}) ∩
@@ -239,31 +242,31 @@ private theorem isCompact_closedBallStab_zero {E : Type*} [NormedAddCommGroup E]
       isClosed_eq (hc2 x y) (hc3 x y))) ?_
     exact isClosed_le
       (continuous_const.dist
-        (continuous_subtype_val.comp ((continuous_apply (0 : E)).comp continuous_fst)))
+        (continuous_subtypeVal.comp ((continuous_apply (0 : E)).comp continuous_fst)))
       continuous_const
   have hgraph_comp : IsCompact graph := hgraph_closed.isCompact
   have _hgraph_cs : CompactSpace graph := isCompact_iff_compactSpace.mp hgraph_comp
   let toIsom : graph → E ≃ᵢ E := fun q ↦
-    { toFun := fun x ↦ (q.1.1 x : E)
-      invFun := fun x ↦ (q.1.2 x : E)
+    { toFun := fun x ↦ (q.val.1 x : E)
+      invFun := fun x ↦ (q.val.2 x : E)
       left_inv := fun y ↦ by
-        have h := q.2.2.1 (q.1.1 y : E) y
-        have hself : dist (q.1.1 y : E) (q.1.1 y : E) = 0 := dist_self _
+        have h := q.property.2.1 (q.val.1 y : E) y
+        have hself : dist (q.val.1 y : E) (q.val.1 y : E) = 0 := dist_self _
         rw [hself] at h
         exact (dist_eq_zero.mp h.symm).symm
       right_inv := fun x ↦ by
-        have h := q.2.2.1 x (q.1.2 x : E)
+        have h := q.property.2.1 x (q.val.2 x : E)
         rw [dist_self] at h
         exact dist_eq_zero.mp h
-      isometry_toFun := isometry_iff_dist_eq.mpr q.2.1 }
+      isometry_toFun := isometry_iff_dist_eq.mpr q.property.1 }
   have hcont : Continuous toIsom := IsometryEquiv.continuous_iff.mpr fun x ↦
-    continuous_subtype_val.comp
-      ((continuous_apply x).comp (continuous_fst.comp continuous_subtype_val))
+    continuous_subtypeVal.comp
+      ((continuous_apply x).comp (continuous_fst.comp continuous_subtypeVal))
   have hrange : Set.range toIsom = {g : E ≃ᵢ E | dist (0 : E) (g 0) ≤ r} := by
     ext g
     refine ⟨?_, ?_⟩
     · rintro ⟨q, rfl⟩
-      exact q.2.2.2
+      exact q.property.2.2
     · intro hg
       have hf_mem : ∀ y : E, g y ∈ closedBall (0 : E) (r + dist (0 : E) y) := fun y ↦ by
         rw [mem_closedBall, dist_comm]
@@ -322,7 +325,9 @@ instance isCocompact_translationSubgroup {E : Type*} [NormedAddCommGroup E] [Pro
 /-- If `A` is a uniform lattice in a proper normed additive group `E`, then `translationSubgroup A`
 is a uniform lattice in `E ≃ᵢ E`. -/
 instance isUniformLattice_translationSubgroup {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
-    (A : AddSubgroup E) [A.IsUniformLattice] : (translationSubgroup A).IsUniformLattice where
+    (A :
+      AddSubgroup E) [A.IsUniformLattice] : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+      (translationSubgroup A)) where
   toIsCocompact := isCocompact_translationSubgroup A
   discreteTopology := discreteTopology_translationSubgroup A
 
@@ -330,7 +335,8 @@ instance isUniformLattice_translationSubgroup {E : Type*} [NormedAddCommGroup E]
 as a uniform lattice `translationSubgroup L.toAddSubgroup` in `E ≃ᵢ E`. -/
 theorem isUniformLattice_translationSubgroup_of_isZLattice {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] (L : Submodule ℤ E) [DiscreteTopology L]
-    [IsZLattice ℝ L] : (translationSubgroup L.toAddSubgroup).IsUniformLattice := by
+    [IsZLattice ℝ L] : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+      (translationSubgroup L.toAddSubgroup)) := by
   have : ProperSpace E := FiniteDimensional.proper_real E
   have : L.toAddSubgroup.IsUniformLattice :=
     AddSubgroup.isUniformLattice_toAddSubgroup_of_isZLattice L
@@ -343,88 +349,6 @@ end TranslationAction
 section Invariants
 
 variable {k : ℕ}
-
-/-- The length $\tau(L) = \inf \{ \lVert v \rVert : v \in L \setminus \{0\} \}$ of a shortest
-nonzero vector in a `ℤ`-submodule `L` of `EuclideanSpace ℝ (Fin k)` (with Mathlib's `sInf ∅ = 0`
-in dimension `0` or for `⊥`, guarded explicitly by `0 < k` and `[IsZLattice ℝ L]`). -/
-def shortestVector (L : Submodule ℤ (EuclideanSpace ℝ (Fin k))) : ℝ :=
-  sInf {r : ℝ | ∃ v ∈ L, v ≠ 0 ∧ r = ‖v‖}
-
-/-- Definitional unfolding of `PaperLib.EuclideanLattice.shortestVector`. -/
-theorem shortestVector_def (L : Submodule ℤ (EuclideanSpace ℝ (Fin k))) :
-    shortestVector L = sInf {r : ℝ | ∃ v ∈ L, v ≠ 0 ∧ r = ‖v‖} := by rfl
-
-private theorem bddBelow_shortestVectorSet (L : Submodule ℤ (EuclideanSpace ℝ (Fin k))) :
-    BddBelow {r : ℝ | ∃ v ∈ L, v ≠ 0 ∧ r = ‖v‖} :=
-  ⟨0, fun _ ⟨_, _, _, hr⟩ ↦ hr ▸ norm_nonneg _⟩
-
-private theorem nonempty_shortestVectorSet {L : Submodule ℤ (EuclideanSpace ℝ (Fin k))}
-    [DiscreteTopology L] [IsZLattice ℝ L] (hk : 0 < k) :
-    {r : ℝ | ∃ v ∈ L, v ≠ 0 ∧ r = ‖v‖}.Nonempty := by
-  have : Free ℤ L := ZLattice.module_free ℝ L
-  let b := Free.chooseBasis ℤ L
-  have hcard : 0 < Fintype.card (Free.ChooseBasisIndex ℤ L) := by
-    rwa [← finrank_eq_card_chooseBasisIndex, ZLattice.rank ℝ L, finrank_euclideanSpace_fin]
-  obtain ⟨i⟩ := Fintype.card_pos_iff.mp hcard
-  exact ⟨‖(b i : EuclideanSpace ℝ (Fin k))‖, (b i : EuclideanSpace ℝ (Fin k)), (b i).2,
-    fun h ↦ b.ne_zero i (Subtype.ext h), rfl⟩
-
-/-- `shortestVector L` is always nonnegative. -/
-theorem shortestVector_nonneg (L : Submodule ℤ (EuclideanSpace ℝ (Fin k))) :
-    0 ≤ shortestVector L :=
-  Real.sInf_nonneg fun _ ⟨_, _, _, hr⟩ ↦ hr ▸ norm_nonneg _
-
-/-- In dimension `0`, `shortestVector L = 0` since `EuclideanSpace ℝ (Fin 0)` has no nonzero
-vectors. -/
-@[simp]
-theorem shortestVector_zero_dim (L : Submodule ℤ (EuclideanSpace ℝ (Fin 0))) :
-    shortestVector L = 0 := by
-  have hemp : {r : ℝ | ∃ v ∈ L, v ≠ 0 ∧ r = ‖v‖} = ∅ :=
-    eq_empty_of_forall_notMem fun _ ⟨v, _, hv, _⟩ ↦ hv (Subsingleton.elim v 0)
-  rw [shortestVector_def, hemp, Real.sInf_empty]
-
-/-- Every nonzero vector `v ∈ L` has norm at least `shortestVector L`. -/
-theorem shortestVector_le_norm {L : Submodule ℤ (EuclideanSpace ℝ (Fin k))}
-    {v : EuclideanSpace ℝ (Fin k)} (hvL : v ∈ L) (hv0 : v ≠ 0) :
-    shortestVector L ≤ ‖v‖ :=
-  csInf_le (bddBelow_shortestVectorSet L) ⟨v, hvL, hv0, rfl⟩
-
-/-- For a full-rank Euclidean lattice `L` in positive dimension `0 < k`, `shortestVector L` is
-attained by a nonzero vector of `L`. -/
-theorem exists_mem_ne_zero_norm_eq_shortestVector (L : Submodule ℤ (EuclideanSpace ℝ (Fin k)))
-    [DiscreteTopology L] [IsZLattice ℝ L] (hk : 0 < k) :
-    ∃ v ∈ L, v ≠ 0 ∧ ‖v‖ = shortestVector L := by
-  obtain ⟨r₀, v₀, hv₀L, hv₀0, rfl⟩ := nonempty_shortestVectorSet (L := L) hk
-  let S : Set (EuclideanSpace ℝ (Fin k)) :=
-    closedBall 0 ‖v₀‖ ∩ ((L : Set (EuclideanSpace ℝ (Fin k))) \ {0})
-  have hS_fin : S.Finite := by
-    have : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
-    exact (Metric.finite_isBounded_inter_isClosed DiscreteTopology.isDiscrete isBounded_closedBall
-      (AddSubgroup.isClosed_of_discreteTopology (U := L.toAddSubgroup))).subset
-      fun _ hx ↦ ⟨hx.1, hx.2.1⟩
-  obtain ⟨v_min, hv_minS, hv_min_le⟩ := hS_fin.exists_minimalFor (‖·‖) S
-    ⟨v₀, mem_closedBall_zero_iff.mpr le_rfl, hv₀L, hv₀0⟩
-  refine ⟨v_min, hv_minS.2.1, hv_minS.2.2, le_antisymm ?_
-    (shortestVector_le_norm hv_minS.2.1 hv_minS.2.2)⟩
-  refine le_csInf (nonempty_shortestVectorSet (L := L) hk) fun _ ⟨v, hvL, hv0, hr⟩ ↦ hr ▸ ?_
-  by_cases hvB : ‖v‖ ≤ ‖v₀‖
-  · by_contra! hlt
-    exact hlt.not_ge (hv_min_le ⟨mem_closedBall_zero_iff.mpr hvB, hvL, hv0⟩ hlt.le)
-  · exact (mem_closedBall_zero_iff.mp hv_minS.1).trans (lt_of_not_ge hvB).le
-
-/-- In positive dimension `0 < k`, every Euclidean lattice has `0 < shortestVector L`. -/
-theorem shortestVector_pos (L : Submodule ℤ (EuclideanSpace ℝ (Fin k)))
-    [DiscreteTopology L] [IsZLattice ℝ L] (hk : 0 < k) : 0 < shortestVector L := by
-  obtain ⟨v, _, hv0, hnorm⟩ := exists_mem_ne_zero_norm_eq_shortestVector L hk
-  exact hnorm ▸ norm_pos_iff.mpr hv0
-
-/-- In positive dimension `0 < k`, `c ≤ shortestVector L` iff `c ≤ ‖v‖` for all nonzero `v ∈ L`. -/
-theorem le_shortestVector_iff {L : Submodule ℤ (EuclideanSpace ℝ (Fin k))}
-    [DiscreteTopology L] [IsZLattice ℝ L] (hk : 0 < k) {c : ℝ} :
-    c ≤ shortestVector L ↔ ∀ v ∈ L, v ≠ 0 → c ≤ ‖v‖ :=
-  ⟨fun hc _ hvL hv0 ↦ hc.trans (shortestVector_le_norm hvL hv0),
-    fun h ↦ le_csInf (nonempty_shortestVectorSet (L := L) hk)
-      fun _ ⟨v, hvL, hv0, hr⟩ ↦ hr ▸ h v hvL hv0⟩
 
 /-- The basis radius $\lambda(b) = \max_{i} \lVert b_i \rVert$ of a `ℤ`-basis `b` of `L` (defined
 via `Finset.univ.sup` in `ℝ≥0` so that `basisRadius b = 0` cleanly when `k = 0`). -/
@@ -487,10 +411,13 @@ theorem shortestGenRadius_le_basisRadius {L : Submodule ℤ (EuclideanSpace ℝ 
   csInf_le ⟨0, fun _ ⟨b', hb'⟩ ↦ hb' ▸ basisRadius_nonneg b'⟩ ⟨b, rfl⟩
 
 /-- In positive dimension `0 < k`, every full-rank discrete Euclidean lattice `L` satisfies
-`shortestVector L ≤ shortestGenRadius L`. -/
-theorem shortestVector_le_shortestGenRadius (L : Submodule ℤ (EuclideanSpace ℝ (Fin k)))
+`ZLattice.successiveMinNat L (ConvexBody.closedUnitBall _) 0 ≤ shortestGenRadius L`. -/
+theorem successiveMinNat_zero_le_shortestGenRadius (L : Submodule ℤ (EuclideanSpace ℝ (Fin k)))
     [DiscreteTopology L] [IsZLattice ℝ L] (hk : 0 < k) :
-    shortestVector L ≤ shortestGenRadius L := by
+    ZLattice.successiveMinNat L (ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin k))) 0 ≤
+      shortestGenRadius L := by
+  have hfin : 0 < finrank ℝ (EuclideanSpace ℝ (Fin k)) := by simpa using hk
+  rw [ZLattice.successiveMinNat_of_lt _ _ hfin]
   have : Free ℤ L := ZLattice.module_free ℝ L
   let b₀ : Basis (Free.ChooseBasisIndex ℤ L) ℤ L := Free.chooseBasis ℤ L
   have hcard : Fintype.card (Free.ChooseBasisIndex ℤ L) = k := by
@@ -500,14 +427,21 @@ theorem shortestVector_le_shortestGenRadius (L : Submodule ℤ (EuclideanSpace �
   rintro _ ⟨b, rfl⟩
   have hne : (b ⟨0, hk⟩ : EuclideanSpace ℝ (Fin k)) ≠ 0 :=
     fun h ↦ b.ne_zero ⟨0, hk⟩ (Subtype.ext h)
-  exact (shortestVector_le_norm (b ⟨0, hk⟩).2 hne).trans (norm_le_basisRadius b ⟨0, hk⟩)
+  exact (ZLattice.firstMinimum_le_norm L hfin (b ⟨0, hk⟩).property hne).trans
+    (norm_le_basisRadius b ⟨0, hk⟩)
 
 /-- In positive dimension `0 < k`, every full-rank discrete Euclidean lattice `L` satisfies
 `0 < shortestGenRadius L`. -/
 theorem shortestGenRadius_pos (L : Submodule ℤ (EuclideanSpace ℝ (Fin k)))
     [DiscreteTopology L] [IsZLattice ℝ L] (hk : 0 < k) :
-    0 < shortestGenRadius L :=
-  (shortestVector_pos L hk).trans_le (shortestVector_le_shortestGenRadius L hk)
+    0 < shortestGenRadius L := by
+  have hfin : 0 < finrank ℝ (EuclideanSpace ℝ (Fin k)) := by simpa using hk
+  have hpos : 0 < ZLattice.successiveMinNat L
+      (ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin k))) 0 := by
+    rw [ZLattice.successiveMinNat_of_lt _ _ hfin]
+    exact ZLattice.successiveMin_pos L
+      (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall) ⟨0, hfin⟩
+  exact hpos.trans_le (successiveMinNat_zero_le_shortestGenRadius L hk)
 
 /-- The `ℓ¹` word length $\ell_b(v) = \sum_{i=0}^{k-1} |(b.\mathrm{repr}\,v)_i|$ of `v : L` with
 respect to a `ℤ`-basis `b` of `L`. -/
@@ -536,16 +470,12 @@ theorem basisWordLength_add_le {L : Submodule ℤ (EuclideanSpace ℝ (Fin k))}
     basisWordLength b (u + v) ≤ basisWordLength b u + basisWordLength b v := by
   rw [basisWordLength_def, basisWordLength_def, basisWordLength_def, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun i _ ↦ by
-    rw [map_add, Finsupp.add_apply]; exact Int.natAbs_add_le _ _
+    rw [map_add, add_apply]; exact Int.natAbs_add_le _ _
 
 @[simp]
 theorem basisWordLength_basis {L : Submodule ℤ (EuclideanSpace ℝ (Fin k))}
     (b : Basis (Fin k) ℤ L) (i : Fin k) : basisWordLength b (b i) = 1 := by
-  classical
-  have hsum : ∑ j : Fin k, (b.repr (b i) j).natAbs = ∑ j : Fin k, if i = j then 1 else 0 :=
-    Finset.sum_congr rfl fun j _ ↦ by
-      rw [Basis.repr_self, Finsupp.single_apply]; split_ifs <;> rfl
-  rw [basisWordLength_def, hsum, Finset.sum_ite_eq Finset.univ i]; simp
+  simp [basisWordLength, Finsupp.single_apply, apply_ite]
 
 /-- Norm bound `‖v‖ ≤ basisWordLength b v * basisRadius b` for any `v : L`. -/
 theorem norm_le_basisWordLength_mul_basisRadius {L : Submodule ℤ (EuclideanSpace ℝ (Fin k))}
@@ -576,10 +506,10 @@ theorem exists_dist_add_le_sqrt_mul_basisRadius {L : Submodule ℤ (EuclideanSpa
     (x y : EuclideanSpace ℝ (Fin k)) :
     ∃ v ∈ L, dist (x + v) y ≤ Real.sqrt k * basisRadius b := by
   let bR : Basis (Fin k) ℝ (EuclideanSpace ℝ (Fin k)) := b.ofZLatticeBasis ℝ L
-  suffices hround : ∀ (m : ℕ), m ≤ k → ∀ z ∈ span ℝ (bR '' {i : Fin k | i.1 < m}),
-      ∃ v ∈ span ℤ (bR '' {i : Fin k | i.1 < m}), ‖z - v‖ ^ 2 ≤ m * basisRadius b ^ 2 by
-    have htop : y - x ∈ span ℝ (bR '' {i : Fin k | i.1 < k}) := by
-      have himg : bR '' {i : Fin k | i.1 < k} = Set.range bR := by ext w; simp [Fin.is_lt]
+  suffices hround : ∀ (m : ℕ), m ≤ k → ∀ z ∈ span ℝ (bR '' {i : Fin k | i.val < m}),
+      ∃ v ∈ span ℤ (bR '' {i : Fin k | i.val < m}), ‖z - v‖ ^ 2 ≤ m * basisRadius b ^ 2 by
+    have htop : y - x ∈ span ℝ (bR '' {i : Fin k | i.val < k}) := by
+      have himg : bR '' {i : Fin k | i.val < k} = Set.range bR := by ext w; simp [Fin.is_lt]
       rw [himg, bR.span_eq]; trivial
     obtain ⟨w, hw, hnorm⟩ := hround k le_rfl (y - x) htop
     have hwL : w ∈ L := (b.ofZLatticeBasis_span ℝ) ▸ span_mono (image_subset_range _ _) hw
@@ -598,11 +528,11 @@ theorem exists_dist_add_le_sqrt_mul_basisRadius {L : Submodule ℤ (EuclideanSpa
   | succ m ih =>
     intro hm z hz
     let im : Fin k := ⟨m, hm⟩
-    let Sm : Set (EuclideanSpace ℝ (Fin k)) := bR '' {i : Fin k | i.1 < m}
+    let Sm : Set (EuclideanSpace ℝ (Fin k)) := bR '' {i : Fin k | i.val < m}
     let W : Submodule ℝ (EuclideanSpace ℝ (Fin k)) := span ℝ Sm
-    have hsplit : {i : Fin k | i.1 < m + 1} = insert im {i : Fin k | i.1 < m} := by
+    have hsplit : {i : Fin k | i.val < m + 1} = insert im {i : Fin k | i.val < m} := by
       ext i; simp only [mem_ofPred_eq, mem_insert_iff, Fin.ext_iff]
-      change i.1 < m + 1 ↔ i.1 = m ∨ i.1 < m; omega
+      change i.val < m + 1 ↔ i.val = m ∨ i.val < m; omega
     rw [hsplit, image_insert_eq, span_insert, Submodule.mem_sup] at hz
     obtain ⟨u_im, hu_im, w₀, hw₀, rfl⟩ := hz
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hu_im
@@ -661,41 +591,6 @@ end Invariants
 
 section UniformWordLength
 
-/-- **Dirichlet simultaneous approximation on $[0, 1)^k$**: for any `c : Fin k → ℝ` and integer
-`Q ≥ 1`, there exist `q : ℕ` (`1 ≤ q ≤ Q ^ k`) and `m : Fin k → ℤ` such that
-`|(q : ℝ) * c i - m i| ≤ 1 / Q` for every `i : Fin k`. -/
-private theorem exists_simultaneous_dirichlet {k Q : ℕ} (hQ : 0 < Q) (c : Fin k → ℝ) :
-    ∃ (q : ℕ) (m : Fin k → ℤ), 1 ≤ q ∧ q ≤ Q ^ k ∧
-      ∀ i : Fin k, |(q : ℝ) * c i - m i| ≤ (1 : ℝ) / Q := by
-  have hQ_real : (0 : ℝ) < Q := Nat.cast_pos.mpr hQ
-  let cell : (Fin k → ℝ) → (Fin k → Fin Q) := fun x i ↦
-    ⟨⌊Int.fract (x i) * Q⌋₊, (Nat.floor_lt (mul_nonneg (Int.fract_nonneg _) hQ_real.le)).mpr
-      (by simpa using mul_lt_mul_of_pos_right (Int.fract_lt_one (x i)) hQ_real)⟩
-  obtain ⟨a, b, hab, hcell⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun t : Fin (Q ^ k + 1) ↦ cell fun i ↦ (t.1 : ℝ) * c i) (by simp)
-  wlog hlt : a < b generalizing a b
-  · exact this b a hab.symm hcell.symm (lt_of_le_of_ne (le_of_not_gt hlt) hab.symm)
-  have hlt_val : a.1 < b.1 := hlt
-  let q : ℕ := b.1 - a.1
-  have hq_le : q ≤ Q ^ k := by have := Nat.lt_succ_iff.mp b.2; omega
-  refine ⟨q, fun i ↦ ⌊(b.1 : ℝ) * c i⌋ - ⌊(a.1 : ℝ) * c i⌋, by omega, hq_le, fun i ↦ ?_⟩
-  have hci := congrArg (fun f : Fin k → Fin Q ↦ (f i).1) hcell
-  dsimp only [cell] at hci
-  let fb : ℝ := Int.fract ((b.1 : ℝ) * c i)
-  let fa : ℝ := Int.fract ((a.1 : ℝ) * c i)
-  have hfb_lo := Nat.floor_le (mul_nonneg (Int.fract_nonneg ((b.1 : ℝ) * c i)) hQ_real.le)
-  have hfb_hi := Nat.lt_floor_add_one (fb * Q)
-  have hfa_lo := Nat.floor_le (mul_nonneg (Int.fract_nonneg ((a.1 : ℝ) * c i)) hQ_real.le)
-  have hfa_hi := Nat.lt_floor_add_one (fa * Q)
-  change ⌊fa * Q⌋₊ = ⌊fb * Q⌋₊ at hci
-  rw [← hci] at hfb_lo hfb_hi
-  have habs_fract : |fb - fa| ≤ (1 : ℝ) / Q := by
-    rw [le_div_iff₀ hQ_real, ← abs_of_pos hQ_real, ← abs_mul, abs_le]
-    constructor <;> linarith
-  have hident : (q : ℝ) * c i - ((⌊(b.1 : ℝ) * c i⌋ - ⌊(a.1 : ℝ) * c i⌋ : ℤ) : ℝ) = fb - fa := by
-    dsimp only [fb, fa, Int.fract]; rw [Nat.cast_sub hlt_val.le]; push_cast; ring
-  rwa [hident]
-
 /-- If a sequence of Euclidean lattices `L_j` with `ℤ`-bases `b_j` has shortest vector at least
 `τ > 0` and `(b_j i)` converges to `b_inf i` in `EuclideanSpace ℝ (Fin k)` for each `i`, then
 `b_inf` is `ℝ`-linearly independent. -/
@@ -714,15 +609,14 @@ private theorem linearIndependent_limit_of_shortestVector {k : ℕ} {τ : ℝ} (
     have : 0 ≤ 2 * M / τ :=
       div_nonneg (mul_nonneg zero_le_two (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)) hτ.le
     linarith
-  have hQ_pos : 0 < Q := by exact_mod_cast (zero_lt_one.trans hQ_gt1)
-  have hQ_real : (0 : ℝ) < Q := Nat.cast_pos.mpr hQ_pos
+  have hQ_real : (0 : ℝ) < Q := zero_lt_one.trans hQ_gt1
   let c : Fin k → ℝ := fun i ↦ g i / g i₀
-  obtain ⟨q, m, hq1, _, hdir⟩ := exists_simultaneous_dirichlet hQ_pos c
+  obtain ⟨m, q, hq_pos, _, hdir⟩ := TauCeti.simultaneous_dirichlet c hQ_gt1
   have hm_i0 : m i₀ = q := by
-    have hd0 := hdir i₀; rw [show c i₀ = 1 from div_self hi₀, mul_one] at hd0
-    have hint : |(q : ℤ) - m i₀| < 1 := by
-      exact_mod_cast hd0.trans_lt ((div_lt_one hQ_real).mpr hQ_gt1)
-    exact (sub_eq_zero.mp (Int.abs_lt_one_iff.mp hint)).symm
+    have hd0 := hdir i₀; rw [show c i₀ = 1 from div_self hi₀, one_mul] at hd0
+    have hint : |m i₀ - q| < 1 := by
+      exact_mod_cast hd0.trans_lt (inv_lt_one_of_one_lt₀ hQ_gt1)
+    exact sub_eq_zero.mp (Int.abs_lt_one_iff.mp hint)
   let w : ℕ → EuclideanSpace ℝ (Fin k) :=
     fun j ↦ ∑ i : Fin k, m i • (b j i : EuclideanSpace ℝ (Fin k))
   let w_inf : EuclideanSpace ℝ (Fin k) := ∑ i : Fin k, (m i : ℝ) • b_inf i
@@ -732,20 +626,20 @@ private theorem linearIndependent_limit_of_shortestVector {k : ℕ} {τ : ℝ} (
   have hc_sum : ∑ i : Fin k, c i • b_inf i = 0 := by
     have h1 : (g i₀)⁻¹ • ∑ i : Fin k, g i • b_inf i = 0 := by rw [hg, smul_zero]
     rw [Finset.smul_sum] at h1; simpa [c, div_eq_inv_mul, smul_smul] using h1
-  have hw_inf_eq : w_inf = ∑ i : Fin k, ((m i : ℝ) - (q : ℝ) * c i) • b_inf i := by
+  have hw_inf_eq : w_inf = ∑ i : Fin k, ((m i : ℝ) - c i * (q : ℝ)) • b_inf i := by
     simp only [sub_smul, Finset.sum_sub_distrib]
-    have hq_sum : ∑ i : Fin k, ((q : ℝ) * c i) • b_inf i = 0 := by
-      simp_rw [mul_smul, ← Finset.smul_sum, hc_sum, smul_zero]
+    have hq_sum : ∑ i : Fin k, (c i * (q : ℝ)) • b_inf i = 0 := by
+      simp_rw [mul_comm (c _), mul_smul, ← Finset.smul_sum, hc_sum, smul_zero]
     rw [hq_sum, sub_zero]
   have hw_inf_norm : ‖w_inf‖ < τ := by
     calc
-      ‖w_inf‖ ≤ ∑ i : Fin k, ‖((m i : ℝ) - (q : ℝ) * c i) • b_inf i‖ :=
+      ‖w_inf‖ ≤ ∑ i : Fin k, ‖((m i : ℝ) - c i * (q : ℝ)) • b_inf i‖ :=
           hw_inf_eq ▸ norm_sum_le _ _
-      _ = ∑ i : Fin k, |(q : ℝ) * c i - m i| * ‖b_inf i‖ := Finset.sum_congr rfl fun i _ ↦ by
-          rw [norm_smul, Real.norm_eq_abs, abs_sub_comm]
-      _ ≤ ∑ i : Fin k, ((1 : ℝ) / Q) * ‖b_inf i‖ :=
+      _ = ∑ i : Fin k, |(m i : ℝ) - c i * (q : ℝ)| * ‖b_inf i‖ := Finset.sum_congr rfl fun i _ ↦ by
+          rw [norm_smul, Real.norm_eq_abs]
+      _ ≤ ∑ i : Fin k, (Q : ℝ)⁻¹ * ‖b_inf i‖ :=
           Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (hdir i) (norm_nonneg _)
-      _ = M / Q := by rw [← Finset.mul_sum, one_div_mul_eq_div]
+      _ = M / Q := by rw [← Finset.mul_sum, inv_mul_eq_div]
       _ < τ := by
           rw [div_lt_iff₀ hQ_real]
           have := (div_lt_iff₀ hτ).mp (show 2 * M / τ < Q by linarith)
@@ -758,8 +652,8 @@ private theorem linearIndependent_limit_of_shortestVector {k : ℕ} {τ : ℝ} (
         (Subtype.val_injective (h0.trans (L j).coe_zero.symm))
       have hsum_repr : (b j).repr u_j i₀ = m i₀ := by
         classical simp [u_j, map_sum, Basis.repr_self, Finsupp.single_apply]
-      rw [hsum_repr, map_zero, Finsupp.zero_apply] at hrepr; omega
-    simpa [u_j, w] using hshort j _ u_j.2 hu_ne
+      rw [hsum_repr, map_zero, zero_apply] at hrepr; omega
+    simpa [u_j, w] using hshort j _ u_j.property hu_ne
   exact hw_inf_norm.not_ge (ge_of_tendsto hw_tendsto.norm (Eventually.of_forall hw_ge))
 
 private theorem exists_basisWordLength_le_aux (k : ℕ) {τ : ℝ} (hτ : 0 < τ) (lam R : ℝ≥0) :
@@ -884,15 +778,19 @@ theorem exists_basisWordLength_le (k : ℕ) {τ lam R : ℝ}
   exact exists_basisWordLength_le_aux k hτ lam R
 
 /-- Specialization of `PaperLib.EuclideanLattice.exists_basisWordLength_le` in positive dimension
-`0 < k` phrased directly in terms of `τ ≤ shortestVector L`. -/
-theorem exists_basisWordLength_le_of_shortestVector {k : ℕ} (hk : 0 < k) {τ lam R : ℝ}
+`0 < k` phrased directly in terms of `τ ≤ ZLattice.successiveMinNat L (closedUnitBall _) 0`. -/
+theorem exists_basisWordLength_le_of_successiveMinNat {k : ℕ} (hk : 0 < k) {τ lam R : ℝ}
     (hτ : 0 < τ) (hlam : 0 ≤ lam) (hR : 0 ≤ R) :
     ∃ C : ℕ, ∀ (L : Submodule ℤ (EuclideanSpace ℝ (Fin k))) [DiscreteTopology L]
-      [IsZLattice ℝ L] (b : Basis (Fin k) ℤ L), τ ≤ shortestVector L →
+      [IsZLattice ℝ L] (b : Basis (Fin k) ℤ L),
+      τ ≤ ZLattice.successiveMinNat L (ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin k))) 0 →
       basisRadius b ≤ lam → ∀ v : L, ‖(v : EuclideanSpace ℝ (Fin k))‖ ≤ R →
       basisWordLength b v ≤ C := by
+  have hfin : 0 < finrank ℝ (EuclideanSpace ℝ (Fin k)) := by simpa using hk
   obtain ⟨C, hC⟩ := exists_basisWordLength_le k hτ hlam hR
-  exact ⟨C, fun L _ _ b hτL hrad v hv ↦ hC L b ((le_shortestVector_iff hk).mp hτL) hrad v hv⟩
+  refine ⟨C, fun L _ _ b hτL hrad v hv ↦ hC L b (fun w hwL hw0 ↦ ?_) hrad v hv⟩
+  rw [ZLattice.successiveMinNat_of_lt _ _ hfin] at hτL
+  exact hτL.trans (ZLattice.firstMinimum_le_norm L hfin hwL hw0)
 
 end UniformWordLength
 
@@ -946,17 +844,21 @@ theorem basisRadius_stdIntBasis {k : ℕ} (hk : 0 < k) : basisRadius (stdIntBasi
   · have h := norm_le_basisRadius (stdIntBasis k) ⟨0, hk⟩
     rwa [coe_stdIntBasis_apply, PiLp.norm_single, norm_one] at h
 
-/-- For `0 < k`, `stdIntLattice k` has `shortestVector = 1`. -/
+/-- For `0 < k`, `stdIntLattice k` has first Euclidean successive minimum equal to `1`. -/
 @[simp]
-theorem shortestVector_stdIntLattice {k : ℕ} (hk : 0 < k) :
-    shortestVector (stdIntLattice k) = 1 := by
-  refine le_antisymm ?_ ((le_shortestVector_iff hk).mpr fun v hvL hv0 ↦ ?_)
+theorem successiveMinNat_zero_stdIntLattice {k : ℕ} (hk : 0 < k) :
+    ZLattice.successiveMinNat (stdIntLattice k)
+      (ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin k))) 0 = 1 := by
+  have hfin : 0 < finrank ℝ (EuclideanSpace ℝ (Fin k)) := by simpa using hk
+  rw [ZLattice.successiveMinNat_of_lt _ _ hfin]
+  refine le_antisymm ?_
+    (ZLattice.le_firstMinimum_of_forall_le_norm (stdIntLattice k) hfin fun v hvL hv0 ↦ ?_)
   · have hi0 : (stdIntBasis k ⟨0, hk⟩ : EuclideanSpace ℝ (Fin k)) ∈ stdIntLattice k :=
-      (stdIntBasis k ⟨0, hk⟩).2
+      (stdIntBasis k ⟨0, hk⟩).property
     have hnorm : ‖(stdIntBasis k ⟨0, hk⟩ : EuclideanSpace ℝ (Fin k))‖ = 1 := by
       rw [coe_stdIntBasis_apply, PiLp.norm_single, norm_one]
-    exact (shortestVector_le_norm hi0 (by rw [← norm_pos_iff, hnorm]; exact zero_lt_one)).trans_eq
-      hnorm
+    exact (ZLattice.firstMinimum_le_norm (stdIntLattice k) hfin hi0
+      (by rw [← norm_pos_iff, hnorm]; exact zero_lt_one)).trans_eq hnorm
   · obtain ⟨i₀, hi₀⟩ : ∃ i : Fin k, v i ≠ 0 := by
       by_contra! hall; exact hv0 (by ext i; exact hall i)
     obtain ⟨m, hm⟩ := (mem_stdIntLattice_iff.mp hvL) i₀
@@ -976,8 +878,8 @@ theorem shortestGenRadius_stdIntLattice {k : ℕ} (hk : 0 < k) :
     shortestGenRadius (stdIntLattice k) = 1 :=
   le_antisymm
     ((shortestGenRadius_le_basisRadius (stdIntBasis k)).trans_eq (basisRadius_stdIntBasis hk))
-    ((shortestVector_stdIntLattice hk).symm.trans_le
-      (shortestVector_le_shortestGenRadius (stdIntLattice k) hk))
+    ((successiveMinNat_zero_stdIntLattice hk).symm.trans_le
+      (successiveMinNat_zero_le_shortestGenRadius (stdIntLattice k) hk))
 
 /-- Scaled integer lattice `(k + 1)⁻¹ • ℤ^k` in `EuclideanSpace ℝ (Fin k)` whose codiameter is at
 most `1` in every dimension `k : ℕ`. -/
@@ -1037,15 +939,18 @@ theorem exists_dist_add_le_one_unitCodiameterLattice (k : ℕ)
     (mul_inv_cancel₀ (by positivity))
 
 /-- Non-vacuity witness on `EuclideanSpace ℝ (Fin 2)`: `stdIntLattice 2` is a nontrivial Euclidean
-lattice with `shortestVector = 1`, `basisRadius = 1`, `shortestGenRadius = 1`, and uniform-lattice
-translation subgroup in `(EuclideanSpace ℝ (Fin 2) ≃ᵢ EuclideanSpace ℝ (Fin 2))`, whereas
-`(⊥ : Submodule ℤ _)` is not a full-rank `ℤ`-lattice. -/
+lattice with first successive minimum `1`, `basisRadius = 1`, `shortestGenRadius = 1`, and
+uniform-lattice translation subgroup in `(EuclideanSpace ℝ (Fin 2) ≃ᵢ EuclideanSpace ℝ (Fin 2))`,
+whereas `(⊥ : Submodule ℤ _)` is not a full-rank `ℤ`-lattice. -/
 theorem exists_nontrivial_euclideanLattice_fin_two :
-    Nontrivial (EuclideanSpace ℝ (Fin 2)) ∧ shortestVector (stdIntLattice 2) = 1 ∧
+    Nontrivial (EuclideanSpace ℝ (Fin 2)) ∧
+      ZLattice.successiveMinNat (stdIntLattice 2)
+        (ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin 2))) 0 = 1 ∧
       basisRadius (stdIntBasis 2) = 1 ∧ shortestGenRadius (stdIntLattice 2) = 1 ∧
-      (translationSubgroup (stdIntLattice 2).toAddSubgroup).IsUniformLattice ∧
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (translationSubgroup
+        (stdIntLattice 2).toAddSubgroup)) ∧
       ¬ IsZLattice ℝ (⊥ : Submodule ℤ (EuclideanSpace ℝ (Fin 2))) :=
-  ⟨inferInstance, shortestVector_stdIntLattice two_pos, basisRadius_stdIntBasis two_pos,
+  ⟨inferInstance, successiveMinNat_zero_stdIntLattice two_pos, basisRadius_stdIntBasis two_pos,
     shortestGenRadius_stdIntLattice two_pos,
     isUniformLattice_translationSubgroup_of_isZLattice (stdIntLattice 2),
     fun h ↦ (bot_ne_top : (⊥ : Submodule ℝ (EuclideanSpace ℝ (Fin 2))) ≠ ⊤)

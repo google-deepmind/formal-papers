@@ -437,8 +437,8 @@ private lemma prime_factorization_bound_of_oneCusp {N : ℕ} {Γ : Subgroup (GL 
   have hvNC : 2 * r + An.factorization p = e + Cn.factorization p := by
     have h := congrArg (fun n : ℕ ↦ n.factorization p) hNC
     rw [Nat.factorization_mul (pow_ne_zero 2 (pow_ne_zero r hp.ne_zero)) hAn_ne,
-      Nat.factorization_mul hNne hCn_ne, Finsupp.add_apply, Finsupp.add_apply,
-      Nat.factorization_pow, Nat.factorization_pow, Finsupp.smul_apply, Finsupp.smul_apply,
+      Nat.factorization_mul hNne hCn_ne, add_apply, add_apply,
+      Nat.factorization_pow, Nat.factorization_pow, smul_apply, smul_apply,
       hp.factorization_self] at h
     simpa [e] using h
   -- Case split on whether p ∣ An * Dn
@@ -465,7 +465,7 @@ private lemma prime_factorization_bound_of_oneCusp {N : ℕ} {Γ : Subgroup (GL 
         (pow_ne_zero 2 hu_ne))).mpr hdiv1 p
     rw [Nat.factorization_mul (mul_ne_zero hAn_ne hBn_ne) (pow_ne_zero 2 hu_ne),
       Nat.factorization_mul hAn_ne hBn_ne, Nat.factorization_pow] at hle1
-    simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, hvB] at hle1
+    simp only [add_apply, smul_apply, smul_eq_mul, hvB] at hle1
     omega
   · -- ¬ p ∣ An * Dn ⇒ Dn ≠ 0, v_p(An) = 0, v_p(Dn) = 0
     have hDn_ne : Dn ≠ 0 := fun h0 ↦ hpAD (by simp [h0])
@@ -484,7 +484,7 @@ private lemma prime_factorization_bound_of_oneCusp {N : ℕ} {Γ : Subgroup (GL 
       Nat.factorization_mul (pow_ne_zero 2 (pow_ne_zero r hp.ne_zero)) hAn_ne,
       Nat.factorization_pow, Nat.factorization_pow, Nat.factorization_pow]
       at hle2
-    simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, hp.factorization_self,
+    simp only [add_apply, smul_apply, smul_eq_mul, hp.factorization_self,
       hvA, hvD] at hle2
     -- Note 2*r = e + v_p(Cn) ≥ e, and r = e/2 ⇒ e = 2*r ⇒ e - r = r!
     omega
@@ -504,7 +504,7 @@ private lemma exists_crt_unit (N p : ℕ) (hp : p.Prime) (hN : 1 ≤ N) (a : ℤ
         obtain ⟨k, hk⟩ := hpM
         exact ⟨k, by rw [← hNM, hk, pow_succ]; ring⟩
       have hle := (Nat.factorization_le_iff_dvd (pow_ne_zero (e + 1) hp.ne_zero) hNne).mpr this p
-      rw [Nat.factorization_pow, Finsupp.smul_apply, hp.factorization_self] at hle
+      rw [Nat.factorization_pow, smul_apply, hp.factorization_self] at hle
       simp only [smul_eq_mul, mul_one] at hle
       omega
     exact (hp.coprime_iff_not_dvd.mpr hnot).pow_left e
@@ -611,10 +611,10 @@ private lemma level_decomp_of_bounds {N : ℕ} (hN : 1 ≤ N)
     have hNne : N ≠ 0 := by omega
     rw [← Nat.factorization_le_iff_dvd (pow_ne_zero 2 hh_pos.ne') hNne]
     intro p
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul,
       Nat.factorization_mul (pow_ne_zero _ (by norm_num)) (pow_ne_zero _ (by norm_num)),
-      Finsupp.add_apply, Nat.factorization_pow, Nat.factorization_pow,
-      Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul]
+      add_apply, Nat.factorization_pow, Nat.factorization_pow,
+      smul_apply, smul_apply, smul_eq_mul, smul_eq_mul]
     by_cases hp : p.Prime
     · by_cases hp2 : p = 2
       · subst hp2
@@ -644,14 +644,14 @@ private lemma level_decomp_of_bounds {N : ℕ} (hN : 1 ≤ N)
     · have hfac : N.factorization p = 2 * h.factorization p + Q.factorization p := by
         have := congrArg (fun n : ℕ ↦ n.factorization p) hNQ
         rw [Nat.factorization_mul (pow_ne_zero 2 hh_pos.ne') hQ_pos.ne',
-          Nat.factorization_pow, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul] at this
+          Nat.factorization_pow, add_apply, smul_apply, smul_eq_mul] at this
         exact this
       have hhfac : h.factorization p =
           (N.factorization 2 / 2) * (2 : ℕ).factorization p +
           (N.factorization 3 / 2) * (3 : ℕ).factorization p := by
         rw [Nat.factorization_mul (pow_ne_zero _ (by norm_num)) (pow_ne_zero _ (by norm_num)),
-          Finsupp.add_apply, Nat.factorization_pow, Nat.factorization_pow,
-          Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul]
+          add_apply, Nat.factorization_pow, Nat.factorization_pow,
+          smul_apply, smul_apply, smul_eq_mul, smul_eq_mul]
       by_cases hp2 : p = 2
       · subst hp2
         rw [Nat.prime_two.factorization_self,
@@ -781,14 +781,14 @@ private lemma exists_sq_of_mul_sq_aux {h Q d X Y Z : ℕ}
   · obtain ⟨rfl, rfl⟩ := hY0 hY0'
     exact ⟨1, by norm_num⟩
   refine isSquare_of_even_factorization (mul_ne_zero hd_pos.ne' hX0) fun p hp ↦ ?_
-  rw [Nat.factorization_mul hd_pos.ne' hX0, Finsupp.add_apply]
+  rw [Nat.factorization_mul hd_pos.ne' hX0, add_apply]
   have hZev : Even ((h ^ 2 * Q * X * Y).factorization p) := by
-    rw [← hZ2, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    rw [← hZ2, Nat.factorization_pow, smul_apply, smul_eq_mul]
     exact even_two_mul _
   rw [Nat.factorization_mul (mul_ne_zero (mul_ne_zero (pow_ne_zero 2 hh.ne') hQ.ne') hX0) hY0',
     Nat.factorization_mul (mul_ne_zero (pow_ne_zero 2 hh.ne') hQ.ne') hX0,
     Nat.factorization_mul (pow_ne_zero 2 hh.ne') hQ.ne', Nat.factorization_pow] at hZev
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul] at hZev
+  simp only [add_apply, smul_apply, smul_eq_mul] at hZev
   by_cases hpQ : p ∣ Q
   · have hQ1 : Q.factorization p = 1 := by
       have hle := (Nat.squarefree_iff_factorization_le_one hQ.ne').mp hQsq p
@@ -985,7 +985,7 @@ private lemma mem_normSL_mp {h Q : ℕ} (hh : 0 < h)
     rw [← Nat.factorization_le_iff_dvd hd.ne' hk]
     intro p
     have hle := (Nat.factorization_le_iff_dvd hd.ne' (pow_ne_zero 2 hk)).mpr ⟨m, hdm.symm⟩ p
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hle
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul] at hle
     have h1 := (Nat.squarefree_iff_factorization_le_one hd.ne').mp hdsq p
     omega
   obtain ⟨a1, rfl⟩ := hsqfree_dvd he_pos (hQsq.squarefree_of_dvd he_dvd) ha0

@@ -48,6 +48,11 @@ dimensional convex polytopes (`Convex.IsPolytope`), built on
 - `Convex.exists_isAdjacentVertex_lt_unitSquare_fin_two`,
   `Convex.not_exists_isAdjacentVertex_lt_min_unitSquare_fin_two`,
   `Convex.polytopeSkeleton_connected_unitSquare_fin_two`.
+
+## References
+
+* Fan Chung, Sawyer Jack Robertson, *Optimal Transport on Graphs and Stochastically Evolving
+  Trees*, arXiv:2608.14839 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,19 +113,19 @@ theorem IsAdjacentVertex.isEdge {P : Set E} {u v : E} (h : IsAdjacentVertex P u 
 /-- The **1-skeleton graph** of `P`: its vertices are `P.extremePoints ℝ`, and two vertices are
 adjacent iff they satisfy `IsAdjacentVertex P`. -/
 def polytopeSkeleton (P : Set E) : SimpleGraph (P.extremePoints ℝ) where
-  Adj u v := IsAdjacentVertex P u.1 v.1
+  Adj u v := IsAdjacentVertex P u.val v.val
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ h.ne rfl⟩
 
 /-- Definitional unfolding of `Convex.polytopeSkeleton`. -/
 theorem polytopeSkeleton_def (P : Set E) (u v : P.extremePoints ℝ) :
-    (polytopeSkeleton P).Adj u v ↔ IsAdjacentVertex P u.1 v.1 :=
+    (polytopeSkeleton P).Adj u v ↔ IsAdjacentVertex P u.val v.val :=
   Iff.rfl
 
 /-- Characterization of adjacency in `Convex.polytopeSkeleton`. -/
 @[simp, grind =]
 theorem polytopeSkeleton_adj {P : Set E} {u v : P.extremePoints ℝ} :
-    (polytopeSkeleton P).Adj u v ↔ IsAdjacentVertex P u.1 v.1 :=
+    (polytopeSkeleton P).Adj u v ↔ IsAdjacentVertex P u.val v.val :=
   Iff.rfl
 
 end AdjacencyDefs
@@ -394,14 +399,14 @@ private lemma exists_finset_sum_isAdjacentVertex_of_lt {P : Set E} (hP : IsPolyt
   rw [hcenter] at hz_eq
   choose w τ hw_adj hτ_pos hq_sub using fun (i : T) ↦
     exists_pos_smul_isAdjacentVertex_of_mem_vertexFigure_extremePoints hP hv hfv hfw
-      (hq_ext i.1 i.2)
-  have hz_sub : z - v = ∑ i : T, (μ i.1 * τ i) • (w i - v) := by
+      (hq_ext i.val i.property)
+  have hz_sub : z - v = ∑ i : T, (μ i.val * τ i) • (w i - v) := by
     calc z - v = (∑ i ∈ T, μ i • q i) - (∑ i ∈ T, μ i) • v := by rw [hz_eq, hμ_sum, one_smul]
       _ = ∑ i ∈ T, μ i • (q i - v) := by
         rw [Finset.sum_smul, ← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun i _ ↦ by rw [smul_sub]
-      _ = ∑ i : T, μ i.1 • (q i.1 - v) := (Finset.sum_coe_sort T (fun i ↦ μ i • (q i - v))).symm
-      _ = ∑ i : T, (μ i.1 * τ i) • (w i - v) := by
+      _ = ∑ i : T, μ i.val • (q i.val - v) := (Finset.sum_coe_sort T (fun i ↦ μ i • (q i - v))).symm
+      _ = ∑ i : T, (μ i.val * τ i) • (w i - v) := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [hq_sub i, smul_smul]
   have hp₀_sub : p₀ - v = (1 - t₀)⁻¹ • (z - v) := by
@@ -412,17 +417,17 @@ private lemma exists_finset_sum_isAdjacentVertex_of_lt {P : Set E} (hP : IsPolyt
     rw [hzv, smul_smul, inv_mul_cancel₀ h1mt₀_pos.ne', one_smul]
   let S : Finset E := Finset.univ.image w
   let α : E → ℝ := fun u ↦
-    ∑ i ∈ (Finset.univ : Finset T).filter (fun j ↦ w j = u), (1 - t₀)⁻¹ * (μ i.1 * τ i)
+    ∑ i ∈ (Finset.univ : Finset T).filter (fun j ↦ w j = u), (1 - t₀)⁻¹ * (μ i.val * τ i)
   refine ⟨S, α, ?_, ?_, ?_⟩
   · intro u hu
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hu
     exact hw_adj i
   · intro u _
     exact Finset.sum_nonneg fun i _ ↦
-      mul_nonneg (inv_nonneg.mpr h1mt₀_pos.le) (mul_nonneg (hμ_nn i.1 i.2) (hτ_pos i).le)
+      mul_nonneg (inv_nonneg.mpr h1mt₀_pos.le) (mul_nonneg (hμ_nn i.val i.property) (hτ_pos i).le)
   · rw [hp₀_sub, hz_sub, Finset.smul_sum]
-    have hterm : ∑ i : T, (1 - t₀)⁻¹ • ((μ i.1 * τ i) • (w i - v)) =
-        ∑ i : T, ((1 - t₀)⁻¹ * (μ i.1 * τ i)) • (w i - v) :=
+    have hterm : ∑ i : T, (1 - t₀)⁻¹ • ((μ i.val * τ i) • (w i - v)) =
+        ∑ i : T, ((1 - t₀)⁻¹ * (μ i.val * τ i)) • (w i - v) :=
       Finset.sum_congr rfl fun i _ ↦ by rw [smul_smul]
     rw [hterm, ← Finset.sum_fiberwise_of_maps_to (t := S) (g := w)
       (fun i _ ↦ Finset.mem_image_of_mem w (Finset.mem_univ i))]

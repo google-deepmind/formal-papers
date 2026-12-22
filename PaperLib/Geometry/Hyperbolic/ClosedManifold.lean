@@ -427,13 +427,13 @@ noncomputable def IsIsometricTo.mulEquiv {M N : ClosedHypManifold m}
     (h : M.IsIsometricTo N) : M.subgroup ≃* N.subgroup :=
   let g := Classical.choose h
   have hg : conjSubgroup g M.subgroup = N.subgroup := Classical.choose_spec h
-  { toFun := fun x ↦ ⟨g * x.1 * g⁻¹, hg ▸ mem_conjSubgroup_iff.mpr (by
-      rw [show g⁻¹ * (g * x.1 * g⁻¹) * g = x.1 by group]; exact x.2)⟩
-    invFun := fun y ↦ ⟨g⁻¹ * y.1 * g, mem_conjSubgroup_iff.mp (hg.symm ▸ y.2)⟩
+  { toFun := fun x ↦ ⟨g * x.val * g⁻¹, hg ▸ mem_conjSubgroup_iff.mpr (by
+      rw [show g⁻¹ * (g * x.val * g⁻¹) * g = x.val by group]; exact x.property)⟩
+    invFun := fun y ↦ ⟨g⁻¹ * y.val * g, mem_conjSubgroup_iff.mp (hg.symm ▸ y.property)⟩
     left_inv := fun x ↦ Subtype.ext (by group)
     right_inv := fun y ↦ Subtype.ext (by group)
     map_mul' := fun x y ↦ Subtype.ext (by
-      change g * (x.1 * y.1) * g⁻¹ = (g * x.1 * g⁻¹) * (g * y.1 * g⁻¹); group) }
+      change g * (x.val * y.val) * g⁻¹ = (g * x.val * g⁻¹) * (g * y.val * g⁻¹); group) }
 
 /-- Rank is an isometry invariant. -/
 theorem IsIsometricTo.rank_eq {M N : ClosedHypManifold m} (h : M.IsIsometricTo N) :
@@ -460,10 +460,11 @@ theorem IsIsometricTo.isMargulisNumber_iff {M N : ClosedHypManifold m} (h : M.Is
         fun ⟨hγ, hd⟩ ↦ ⟨g⁻¹ * γ * g, ⟨mem_conjSubgroup_iff.mp (hg.symm ▸ hγ),
           by rw [← dist_smul g]; simpa [mul_smul] using hd⟩, by group⟩⟩
     obtain ⟨u, hu⟩ := (hA.2 (g⁻¹ • x)).exists_generator
-    rw [← hmap]; refine ⟨⟨⟨(MulAut.conj g) u.1, Subgroup.mem_map_of_mem _ u.2⟩, fun y ↦ ?_⟩⟩
-    obtain ⟨a, ha, hay⟩ := Subgroup.mem_map.mp y.2; obtain ⟨k, hk⟩ := hu ⟨a, ha⟩
-    refine ⟨k, Subtype.ext ?_⟩; change ((MulAut.conj g) u.1) ^ k = y.1
-    rw [← map_zpow, show u.1 ^ k = a from congrArg Subtype.val hk]; exact hay
+    rw [← hmap]; refine ⟨⟨⟨(MulAut.conj g) u.val, Subgroup.mem_map_of_mem _ u.property⟩, fun y ↦
+        ?_⟩⟩
+    obtain ⟨a, ha, hay⟩ := Subgroup.mem_map.mp y.property; obtain ⟨k, hk⟩ := hu ⟨a, ha⟩
+    refine ⟨k, Subtype.ext ?_⟩; change ((MulAut.conj g) u.val) ^ k = y.val
+    rw [← map_zpow, show u.val ^ k = a from congrArg Subtype.val hk]; exact hay
   exact ⟨hfwd h, hfwd h.symm⟩
 
 /-- Injectivity radius is an isometry invariant. -/
@@ -749,13 +750,13 @@ theorem isCyclicCover_congr {M₁ M₂ N₁ N₂ : ClosedHypManifold m}
     refine ⟨gB * g * gA⁻¹, by rw [hsub, ← hgB]; exact Subgroup.map_mono hle,
       by rw [hsub, ← hgB, relIndex_conjSubgroup]; exact hidx, ?_⟩
     let eB : B₁.subgroup ≃* B₂.subgroup :=
-      { toFun := fun x ↦ ⟨gB * x.1 * gB⁻¹, hgB ▸ mem_conjSubgroup_iff.mpr (by
-          rw [show gB⁻¹ * (gB * x.1 * gB⁻¹) * gB = x.1 by group]; exact x.2)⟩
-        invFun := fun y ↦ ⟨gB⁻¹ * y.1 * gB, mem_conjSubgroup_iff.mp (hgB.symm ▸ y.2)⟩
+      { toFun := fun x ↦ ⟨gB * x.val * gB⁻¹, hgB ▸ mem_conjSubgroup_iff.mpr (by
+          rw [show gB⁻¹ * (gB * x.val * gB⁻¹) * gB = x.val by group]; exact x.property)⟩
+        invFun := fun y ↦ ⟨gB⁻¹ * y.val * gB, mem_conjSubgroup_iff.mp (hgB.symm ▸ y.property)⟩
         left_inv := fun x ↦ Subtype.ext (by group)
         right_inv := fun y ↦ Subtype.ext (by group)
         map_mul' := fun x y ↦ Subtype.ext (by
-          change gB * (x.1 * y.1) * gB⁻¹ = (gB * x.1 * gB⁻¹) * (gB * y.1 * gB⁻¹); group) }
+          change gB * (x.val * y.val) * gB⁻¹ = (gB * x.val * gB⁻¹) * (gB * y.val * gB⁻¹); group) }
     let H₁ := (conjSubgroup g A₁.subgroup).subgroupOf B₁.subgroup
     have hmap_eq : H₁.map eB.toMonoidHom =
         (conjSubgroup (gB * g * gA⁻¹) A₂.subgroup).subgroupOf B₂.subgroup := by
@@ -921,9 +922,9 @@ noncomputable def circleManifold (L : ℝ) (hL : 0 < L) : ClosedHypManifold 0 wh
   fg := inferInstance
   cocompact := by
     refine ⟨L, hL.le, fun x ↦ ?_⟩
-    let s : ℝ := Real.arsinh (x.toHyperboloid.1.2.snd)
-    have hfst_zero : x.toHyperboloid.1.2.fst = 0 := Subsingleton.elim _ _
-    have hx_time : x.toHyperboloid.1.1 = Real.cosh s := by
+    let s : ℝ := Real.arsinh (x.toHyperboloid.val.2.snd)
+    have hfst_zero : x.toHyperboloid.val.2.fst = 0 := Subsingleton.elim _ _
+    have hx_time : x.toHyperboloid.val.1 = Real.cosh s := by
       have hsq := x.time_sq
       rw [WithLp.prod_norm_sq_eq_of_L2, hfst_zero, norm_zero, zero_pow two_ne_zero, zero_add,
         Real.norm_eq_abs, sq_abs] at hsq
@@ -935,7 +936,7 @@ noncomputable def circleManifold (L : ℝ) (hL : 0 < L) : ClosedHypManifold 0 wh
       rw [HyperboloidSpace.toHyperboloid_smul, OrthochronousLorentz.coe_smul_hyperboloid,
         HyperboloidSpace.val_origin, lorentzBoost_apply_base]
       exact Prod.ext hx_time ((WithLp.ext_iff 2).mpr (Prod.ext hfst_zero
-        (show x.toHyperboloid.1.2.snd = Real.sinh s from (Real.sinh_arsinh _).symm)))
+        (show x.toHyperboloid.val.2.snd = Real.sinh s from (Real.sinh_arsinh _).symm)))
     let k : ℤ := Int.floor (s / L)
     refine ⟨(lorentzBoostSO (E := EuclideanSpace ℝ (Fin 0)) L :
       OrthochronousLorentz (HypVec 0)) ^ k, Subgroup.zpow_mem_zpowers _ _, ?_⟩

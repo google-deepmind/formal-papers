@@ -4,10 +4,11 @@ public import PaperLib.RingTheory.QuasiFrobenius.Annihilator
 public import PaperLib.RingTheory.QuasiFrobenius.Defs
 public import PaperLib.RingTheory.SimpleModule.Socle
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
-public import TauCeti.LinearAlgebra.Dual.Opposite
+public import TauCeti.Algebra.Module.Injective.Envelope.Indecomposable
+public import TauCeti.LinearAlgebra.Dual.Opposite.Basic
+public import TauCeti.LinearAlgebra.Dual.Opposite.Injective
 public import TauCeti.RingTheory.Idempotents.Primitive.Top
 
-import TauCeti.Algebra.Module.Injective.Envelope.Existence
 import TauCeti.RingTheory.Idempotents.Simple.Basic
 
 /-!
@@ -24,8 +25,7 @@ characterization of quasi-Frobenius rings and the ideal-lattice order anti-isomo
 
 ## Main declarations
 
-* `TauCeti.IsIndecomposableModule.isEssential_of_ne_bot`,
-  `TauCeti.IsIndecomposableModule.isSimpleModule_socle`, `TauCeti.nonempty_linearEquiv_iff_socle`.
+* `TauCeti.IsIndecomposableModule.isSimpleModule_socle`, `TauCeti.nonempty_linearEquiv_iff_socle`.
 * `Ring.IndecomposableProjectiveIsoClass`, `Ring.SimpleModuleIsoClass`, `Ring.nakayamaSocleEquiv`,
   `Ring.isSimpleModule_iff_exists_isPrimitiveIdempotent_socle`.
 * `Ring.exists_injective_linearMap_of_isSimpleModule`, `Ring.exists_linearMap_apply_ne_zero`,
@@ -47,23 +47,6 @@ variable {R : Type u} {Q : Type v} [Ring R] [AddCommGroup Q] [Module R Q]
 
 section InjectiveOnly
 variable [Module.Injective R Q]
-
-/-- **Every nonzero submodule of an indecomposable injective module is essential.** -/
-theorem IsIndecomposableModule.isEssential_of_ne_bot (hQ : IsIndecomposableModule R Q)
-    {N : Submodule R Q} (hN : N ≠ ⊥) : IsEssential N := by
-  obtain ⟨P, hNP_range, hEnv⟩ :=
-    LinearMap.exists_isInjectiveEnvelope_submodule N.subtype N.injective_subtype
-  have hNP : N ≤ P := by simpa only [Submodule.range_subtype] using hNP_range
-  have : Nontrivial P := P.nontrivial_iff_ne_bot.mpr fun h0 ↦ hN (le_bot_iff.mp (h0 ▸ hNP))
-  have : Module.Injective R P := hEnv.moduleInjective
-  obtain ⟨ρ, hρ⟩ := Module.Injective.out P.subtype P.injective_subtype LinearMap.id
-  have hbij : Function.Bijective P.subtype := hQ.bijective_of_bijective_comp
-    (by rw [show ρ ∘ₗ P.subtype = LinearMap.id from LinearMap.ext hρ]; exact Function.bijective_id)
-  have hess := hEnv.isEssential_range.map P.injective_subtype
-    (by rw [LinearMap.range_eq_top.mpr hbij.2]; exact isEssential_top)
-  rwa [← LinearMap.range_comp,
-    show P.subtype ∘ₗ N.subtype.codRestrict P (fun x ↦ hNP_range ⟨x, rfl⟩) = N.subtype from rfl,
-    Submodule.range_subtype] at hess
 
 /-- **Uniformity**: any two nonzero submodules of an indecomposable injective module intersect. -/
 theorem IsIndecomposableModule.inf_ne_bot (hQ : IsIndecomposableModule R Q)
@@ -373,7 +356,7 @@ instance instFiniteIndecomposableProjectiveIsoClass :
     (Ideal.span {e i} : Ideal R) (hprim i).isIndecomposableModule) (Quotient.ind fun P ↦ ?_)
   obtain ⟨i, ⟨φ⟩⟩ :=
     @CompleteOrthogonalIdempotents.exists_linearEquiv_span_singleton_of_isIndecomposableModule
-      R _ _ _ _ e he hprim P.1 _ _ P.2.1 P.2.2
+      R _ _ _ _ e he hprim P.val _ _ P.property.1 P.property.2
   exact ⟨i, Quotient.sound ⟨φ.symm.toModuleIso⟩⟩
 
 /-- Over a left Artinian ring `R`, `SimpleModuleIsoClass R` is finite. -/
@@ -384,11 +367,12 @@ instance instFiniteSimpleModuleIsoClass : Finite (SimpleModuleIsoClass R) := by
   have : ∀ i, IsSimpleModule R (top i) :=
     fun i ↦ (hprim i).isSimpleModule_quotient_jacobson_smul_top
   refine Finite.of_surjective (fun i ↦ SimpleModuleIsoClass.mk R (top i)) (Quotient.ind fun S ↦ ?_)
-  have : IsSimpleModule R S.1 := S.2; have : Nontrivial S.1 := IsSimpleModule.nontrivial R S.1
-  obtain ⟨i, f, hf⟩ := he.exists_surjective_of_isSimpleModule S.1
+  have : IsSimpleModule R S.val := S.property; have : Nontrivial S.val :=
+      IsSimpleModule.nontrivial R S.val
+  obtain ⟨i, f, hf⟩ := he.exists_surjective_of_isSimpleModule S.val
   have := (he.idem i).projective_span_singleton
   exact ⟨i, Quotient.sound
-    ⟨((hprim i).isIndecomposableModule.quotientJacobsonEquivOfSurjective S.1 f hf).toModuleIso⟩⟩
+    ⟨((hprim i).isIndecomposableModule.quotientJacobsonEquivOfSurjective S.val f hf).toModuleIso⟩⟩
 
 section LeftSelfInjectiveBijection
 variable [IsLeftSelfInjective R]
@@ -434,30 +418,34 @@ variable (R : Type u) [Ring R] [IsArtinianRing R] [IsLeftSelfInjective R]
 /-- Map `[P] ↦ [socle R P]` on isomorphism classes over left Artinian left self-injective `R`. -/
 def nakayamaSocleMap : IndecomposableProjectiveIsoClass R → SimpleModuleIsoClass R :=
   Quotient.map'
-    (fun P ↦ ⟨ModuleCat.of R (TauCeti.socle R P.1),
-      @isSimpleModule_socle_of_projective_of_isIndecomposableModule R _ _ _ P.1 _ _ P.2.1 P.2.2⟩)
+    (fun P ↦ ⟨ModuleCat.of R (TauCeti.socle R P.val),
+      @isSimpleModule_socle_of_projective_of_isIndecomposableModule R _ _ _ P.val _ _ P.property.1
+          P.property.2⟩)
     fun _ _ ⟨i⟩ ↦ ⟨(TauCeti.socleEquiv i.toLinearEquiv).toModuleIso⟩
 
 theorem nakayamaSocleMap_def :
     nakayamaSocleMap R = (Quotient.map'
-      (fun P ↦ ⟨ModuleCat.of R (TauCeti.socle R P.1),
-        @isSimpleModule_socle_of_projective_of_isIndecomposableModule R _ _ _ P.1 _ _ P.2.1 P.2.2⟩)
+      (fun P ↦ ⟨ModuleCat.of R (TauCeti.socle R P.val),
+        @isSimpleModule_socle_of_projective_of_isIndecomposableModule R _ _ _ P.val _ _
+            P.property.1 P.property.2⟩)
       fun _ _ ⟨i⟩ ↦ ⟨(TauCeti.socleEquiv i.toLinearEquiv).toModuleIso⟩ :
       IndecomposableProjectiveIsoClass R → SimpleModuleIsoClass R) := by rfl
 
 private theorem nakayamaSocleMap_bijective : Function.Bijective (nakayamaSocleMap R) := by
   constructor
   · intro q₁ q₂ h; refine Quotient.inductionOn₂ q₁ q₂ (fun P₁ P₂ h ↦ Quotient.sound ?_) h
-    obtain ⟨hA₁, hI₁⟩ := @isArtinian_and_injective_of_projective R _ _ _ P₁.1 _ _ P₁.2.1 P₁.2.2
-    obtain ⟨hA₂, hI₂⟩ := @isArtinian_and_injective_of_projective R _ _ _ P₂.1 _ _ P₂.2.1 P₂.2.2
+    obtain ⟨hA₁, hI₁⟩ :=
+        @isArtinian_and_injective_of_projective R _ _ _ P₁.val _ _ P₁.property.1 P₁.property.2
+    obtain ⟨hA₂, hI₂⟩ :=
+        @isArtinian_and_injective_of_projective R _ _ _ P₂.val _ _ P₂.property.1 P₂.property.2
     obtain ⟨α⟩ := Quotient.exact h
-    obtain ⟨φ⟩ := (@TauCeti.nonempty_linearEquiv_iff_socle R _ P₁.1 P₂.1 _ _ _ _
+    obtain ⟨φ⟩ := (@TauCeti.nonempty_linearEquiv_iff_socle R _ P₁.val P₂.val _ _ _ _
       hI₁ hI₂ hA₁ hA₂).mpr ⟨α.toLinearEquiv⟩
     exact ⟨φ.toModuleIso⟩
   · intro q; refine Quotient.inductionOn q fun S ↦ ?_
-    have : IsSimpleModule R S.1 := S.2
+    have : IsSimpleModule R S.val := S.property
     obtain ⟨e, he, ⟨φ⟩⟩ :=
-      exists_isPrimitiveIdempotent_linearEquiv_socle_of_isSimpleModule (R := R) S.1
+      exists_isPrimitiveIdempotent_linearEquiv_socle_of_isSimpleModule (R := R) S.val
     have := he.isIdempotentElem.projective_span_singleton
     exact ⟨IndecomposableProjectiveIsoClass.mk R (Ideal.span {e} : Ideal R)
       he.isIndecomposableModule, Quotient.sound ⟨φ.symm.toModuleIso⟩⟩
@@ -592,27 +580,27 @@ variable {R : Type u} [Ring R]
 theorem isNoetherianRing_op_of_isArtinianRing_of_isLeftSelfInjective
     [IsArtinianRing R] [IsLeftSelfInjective R] : IsNoetherianRing Rᵐᵒᵖ := by
   let emb : {K : Submodule Rᵐᵒᵖ R // K.FG} ↪o (Ideal R)ᵒᵈ :=
-    { toFun := fun K ↦ OrderDual.toDual (leftAnnihilator (K.1 : Set R))
+    { toFun := fun K ↦ OrderDual.toDual (leftAnnihilator (K.val : Set R))
       inj' := fun K₁ K₂ h ↦ Subtype.ext <| by
-        rw [← rightAnnihilator_leftAnnihilator_eq_of_fg K₁.2,
-          ← rightAnnihilator_leftAnnihilator_eq_of_fg K₂.2, OrderDual.toDual.injective h]
+        rw [← rightAnnihilator_leftAnnihilator_eq_of_fg K₁.property,
+          ← rightAnnihilator_leftAnnihilator_eq_of_fg K₂.property, OrderDual.toDual.injective h]
       map_rel_iff' := fun {K₁ K₂} ↦ by
-        change leftAnnihilator (K₂.1 : Set R) ≤ leftAnnihilator (K₁.1 : Set R) ↔ K₁.1 ≤ K₂.1
-        exact ⟨fun h ↦ rightAnnihilator_leftAnnihilator_eq_of_fg K₁.2 ▸
-          rightAnnihilator_leftAnnihilator_eq_of_fg K₂.2 ▸ rightAnnihilator_anti h,
+        change leftAnnihilator (K₂.val : Set R) ≤ leftAnnihilator (K₁.val : Set R) ↔ K₁.val ≤ K₂.val
+        exact ⟨fun h ↦ rightAnnihilator_leftAnnihilator_eq_of_fg K₁.property ▸
+          rightAnnihilator_leftAnnihilator_eq_of_fg K₂.property ▸ rightAnnihilator_anti h,
           fun h ↦ leftAnnihilator_anti h⟩ }
   have hwf : WellFounded (fun a b : {K : _ // Submodule.FG K} ↦ b < a) := emb.dual.wellFoundedLT
   have : IsNoetherian Rᵐᵒᵖ R := ⟨fun J ↦ by
-    obtain ⟨K₀, hK₀J, hmax⟩ := WellFounded.has_min hwf {K | K.1 ≤ J}
+    obtain ⟨K₀, hK₀J, hmax⟩ := WellFounded.has_min hwf {K | K.val ≤ J}
       ⟨⟨⊥, Submodule.fg_bot⟩, (bot_le : (⊥ : Submodule Rᵐᵒᵖ R) ≤ J)⟩
-    have hJK₀ : J = K₀.1 := le_antisymm (fun x hx ↦ by
+    have hJK₀ : J = K₀.val := le_antisymm (fun x hx ↦ by
       let K₁ : {K : Submodule Rᵐᵒᵖ R // K.FG} :=
-        ⟨K₀.1 ⊔ Submodule.span Rᵐᵒᵖ {x}, K₀.2.sup (Submodule.fg_span_singleton x)⟩
+        ⟨K₀.val ⊔ Submodule.span Rᵐᵒᵖ {x}, K₀.property.sup (Submodule.fg_span_singleton x)⟩
       have heq : K₀ = K₁ := eq_of_le_of_not_lt (Subtype.mk_le_mk.mpr le_sup_left)
         (hmax K₁ (sup_le hK₀J ((Submodule.span_singleton_le_iff_mem x J).mpr hx)))
-      have hxK₁ : x ∈ K₁.1 := Submodule.mem_sup_right (Submodule.mem_span_singleton_self x)
+      have hxK₁ : x ∈ K₁.val := Submodule.mem_sup_right (Submodule.mem_span_singleton_self x)
       rwa [← congrArg Subtype.val heq] at hxK₁) hK₀J
-    exact hJK₀ ▸ K₀.2⟩
+    exact hJK₀ ▸ K₀.property⟩
   exact isNoetherian_of_linearEquiv (MulOpposite.opLinearEquiv Rᵐᵒᵖ)
 
 /-- Over left Artinian left self-injective `R`, `rightAnnihilator (leftAnnihilator J) = J`. -/
@@ -640,7 +628,7 @@ theorem leftAnnihilator_rightAnnihilator_eq_of_isArtinianRing_of_isLeftSelfInjec
   have hKL : K ≤ L := fun x hx ↦ by
     obtain ⟨z, hzL, hzx⟩ := Submodule.mem_map.mp (hTL hx)
     exact sub_add_cancel x z ▸ L.add_mem (hIL ((Submodule.Quotient.eq I).mp hzx.symm)) hzL
-  let q : K →ₗ[R] T := (I.mkQ ∘ₗ K.subtype).codRestrict T fun x ↦ x.2
+  let q : K →ₗ[R] T := (I.mkQ ∘ₗ K.subtype).codRestrict T fun x ↦ x.property
   let φ : K →ₗ[R] R := ι ∘ₗ q
   obtain ⟨g, hg⟩ := IsLeftSelfInjective.baer_self K φ
   let c : R := g 1
@@ -818,46 +806,51 @@ variable (R)
 /-- **Minimal-left to maximal-right ideal bijection** over a quasi-Frobenius ring `R`. -/
 def minimalLeftIdealEquivMaximalRightIdeal :
     {I : Ideal R // IsAtom I} ≃ {J : Submodule Rᵐᵒᵖ R // IsCoatom J} where
-  toFun I := ⟨rightAnnihilator (I.1 : Set R), (isCoatom_rightAnnihilator_iff I.1).mpr I.2⟩
-  invFun J := ⟨leftAnnihilator (J.1 : Set R), (isAtom_leftAnnihilator_iff J.1).mpr J.2⟩
-  left_inv I := Subtype.ext (leftAnnihilator_rightAnnihilator I.1)
-  right_inv J := Subtype.ext (rightAnnihilator_leftAnnihilator J.1)
+  toFun I := ⟨rightAnnihilator (I.val : Set R),
+      (isCoatom_rightAnnihilator_iff I.val).mpr I.property⟩
+  invFun J := ⟨leftAnnihilator (J.val : Set R), (isAtom_leftAnnihilator_iff J.val).mpr J.property⟩
+  left_inv I := Subtype.ext (leftAnnihilator_rightAnnihilator I.val)
+  right_inv J := Subtype.ext (rightAnnihilator_leftAnnihilator J.val)
 
 theorem minimalLeftIdealEquivMaximalRightIdeal_def :
     (minimalLeftIdealEquivMaximalRightIdeal R : {I : Ideal R // IsAtom I} → _) = fun I ↦
-      ⟨rightAnnihilator (I.1 : Set R), (isCoatom_rightAnnihilator_iff I.1).mpr I.2⟩ := by rfl
+      ⟨rightAnnihilator (I.val : Set R),
+          (isCoatom_rightAnnihilator_iff I.val).mpr I.property⟩ := by rfl
 
 /-- **Minimal-right to maximal-left ideal bijection** over a quasi-Frobenius ring `R`. -/
 def minimalRightIdealEquivMaximalLeftIdeal :
     {J : Submodule Rᵐᵒᵖ R // IsAtom J} ≃ {I : Ideal R // I.IsMaximal} where
-  toFun J := ⟨leftAnnihilator (J.1 : Set R), (isMaximal_leftAnnihilator_iff J.1).mpr J.2⟩
-  invFun I := ⟨rightAnnihilator (I.1 : Set R), (isAtom_rightAnnihilator_iff_isMaximal I.1).mpr I.2⟩
-  left_inv J := Subtype.ext (rightAnnihilator_leftAnnihilator J.1)
-  right_inv I := Subtype.ext (leftAnnihilator_rightAnnihilator I.1)
+  toFun J := ⟨leftAnnihilator (J.val : Set R), (isMaximal_leftAnnihilator_iff J.val).mpr J.property⟩
+  invFun I := ⟨rightAnnihilator (I.val : Set R),
+      (isAtom_rightAnnihilator_iff_isMaximal I.val).mpr I.property⟩
+  left_inv J := Subtype.ext (rightAnnihilator_leftAnnihilator J.val)
+  right_inv I := Subtype.ext (leftAnnihilator_rightAnnihilator I.val)
 
 theorem minimalRightIdealEquivMaximalLeftIdeal_def :
     (minimalRightIdealEquivMaximalLeftIdeal R : {J : Submodule Rᵐᵒᵖ R // IsAtom J} → _) = fun J ↦
-      ⟨leftAnnihilator (J.1 : Set R), (isMaximal_leftAnnihilator_iff J.1).mpr J.2⟩ := by rfl
+      ⟨leftAnnihilator (J.val : Set R), (isMaximal_leftAnnihilator_iff J.val).mpr J.property⟩ :=
+          by rfl
 
 variable {R}
 @[simp, grind =] theorem minimalLeftIdealEquivMaximalRightIdeal_apply
     (I : {I : Ideal R // IsAtom I}) :
     (minimalLeftIdealEquivMaximalRightIdeal R I : Submodule Rᵐᵒᵖ R) =
-      rightAnnihilator (I.1 : Set R) := by rfl
+      rightAnnihilator (I.val : Set R) := by rfl
 
 @[simp, grind =] theorem minimalLeftIdealEquivMaximalRightIdeal_symm_apply
     (J : {J : Submodule Rᵐᵒᵖ R // IsCoatom J}) :
     ((minimalLeftIdealEquivMaximalRightIdeal R).symm J : Ideal R) =
-      leftAnnihilator (J.1 : Set R) := by rfl
+      leftAnnihilator (J.val : Set R) := by rfl
 
 @[simp, grind =] theorem minimalRightIdealEquivMaximalLeftIdeal_apply
     (J : {J : Submodule Rᵐᵒᵖ R // IsAtom J}) :
-    (minimalRightIdealEquivMaximalLeftIdeal R J : Ideal R) = leftAnnihilator (J.1 : Set R) := by rfl
+    (minimalRightIdealEquivMaximalLeftIdeal R J : Ideal R) = leftAnnihilator (J.val : Set R) :=
+        by rfl
 
 @[simp, grind =] theorem minimalRightIdealEquivMaximalLeftIdeal_symm_apply
     (I : {I : Ideal R // I.IsMaximal}) :
     ((minimalRightIdealEquivMaximalLeftIdeal R).symm I : Submodule Rᵐᵒᵖ R) =
-      rightAnnihilator (I.1 : Set R) := by rfl
+      rightAnnihilator (I.val : Set R) := by rfl
 end LatticeDualityExplicit
 end Ring
 
@@ -886,7 +879,7 @@ theorem isAtom_span_two_zmod_four :
       hK.ne (le_antisymm hK.le ((Ideal.span_singleton_le_iff_mem K).mpr (h ▸ hx)))
   · have h1 : (1 : ZMod 4) ∈ Ideal.span {(2 : ZMod 4)} := htop ▸ Submodule.mem_top
     rw [Ideal.mem_span_singleton'] at h1; revert h1; decide
-  · obtain ⟨x, hxK, hxnot⟩ := IsConcreteLE.exists_of_lt hK
+  · obtain ⟨x, hxK, hxnot⟩ := exists_mem_notMem_of_lt hK
     have hx0 : x ≠ (0 : ZMod 4) := fun e ↦ hxnot (e ▸ Submodule.zero_mem _)
     have hx2 : x ≠ (2 : ZMod 4) := fun e ↦ hxnot (e ▸ Ideal.mem_span_singleton_self (2 : ZMod 4))
     have h13 : ∀ y : ZMod 4, y ≠ 0 → y ≠ 2 → y * y = 1 := by decide

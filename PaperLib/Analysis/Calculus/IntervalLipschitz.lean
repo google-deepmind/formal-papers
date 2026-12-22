@@ -55,6 +55,11 @@ and sharpness and counterexample witnesses on `ℝ`.
   `Real.not_lipschitzOnWith_invFunOn_cube`,
   `Real.cube_contDiff_strictMono_and_not_lipschitzOnWith_invFunOn`: positive, zero-function
   sharpness, and cubic non-Lipschitz inverse witnesses on `ℝ`.
+
+## References
+
+* Michael Schönlein, *Feedback equivalence and uniform ensemble reachability*, arXiv:2106.00658
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

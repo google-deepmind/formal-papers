@@ -37,6 +37,11 @@ inversion, and tensor-product factorizations under standard Lean axioms.
   `Fourier.integral_centeredBox_eq_of_support_subset`.
 * `Fourier.boxFourierCoeff_prod`, `Fourier.boxFourierCoeff_boxFourierMode`,
   `Fourier.boxFourierCoeff_coord_apply`, `Fourier.boxFourierCoeff_coord_mul_apply`.
+
+## References
+
+* Mihail Nedjalkov, Mauro Ballicchia, Robert Kosik, Josef Weinbub, *Gauge-Invariant
+  Semi-Discrete Wigner Theory*, arXiv:2208.09208 (2022) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -333,15 +338,15 @@ private lemma mem_centeredBoxIoc_div_iff {L : ι → ℝ} (hL : ∀ i, 0 < L i) 
 private def boxScaleEquiv (L : ι → ℝ) (hL : ∀ i, 0 < L i) :
     {s : ι → ℝ // s ∈ centeredBoxIoc L} ≃ᵐ
       {y : ι → ℝ // ∀ i, y i ∈ Set.Ioc (-(1 / 2 : ℝ)) (-(1 / 2 : ℝ) + 1)} where
-  toFun s := ⟨fun i ↦ s.1 i / L i, (mem_centeredBoxIoc_div_iff hL s.1).2 s.2⟩
-  invFun y := ⟨fun i ↦ L i * y.1 i, (mem_centeredBoxIoc_div_iff hL _).1 (fun i ↦ by
-    simpa [mul_div_cancel_left₀ _ (hL i).ne'] using y.2 i)⟩
+  toFun s := ⟨fun i ↦ s.val i / L i, (mem_centeredBoxIoc_div_iff hL s.val).2 s.property⟩
+  invFun y := ⟨fun i ↦ L i * y.val i, (mem_centeredBoxIoc_div_iff hL _).1 (fun i ↦ by
+    simpa [mul_div_cancel_left₀ _ (hL i).ne'] using y.property i)⟩
   left_inv s := Subtype.ext (funext fun i ↦ mul_div_cancel₀ _ (hL i).ne')
   right_inv y := Subtype.ext (funext fun i ↦ mul_div_cancel_left₀ _ (hL i).ne')
   measurable_toFun := Measurable.subtype_mk (measurable_pi_iff.2 fun i ↦
-    ((measurable_pi_apply i).comp measurable_subtype_coe).div_const _)
+    ((measurable_pi_apply i).comp measurable_subtypeVal).div_const _)
   measurable_invFun := Measurable.subtype_mk (measurable_pi_iff.2 fun i ↦
-    ((measurable_pi_apply i).comp measurable_subtype_coe).const_mul _)
+    ((measurable_pi_apply i).comp measurable_subtypeVal).const_mul _)
 
 /-- Measurable equivalence between `centeredBoxIoc L` and `UnitAddTorus ι`. -/
 def boxToUnitTorusEquiv (L : ι → ℝ) (hL : ∀ i, 0 < L i) :
@@ -351,14 +356,14 @@ def boxToUnitTorusEquiv (L : ι → ℝ) (hL : ∀ i, 0 < L i) :
 /-- Forward evaluation of `boxToUnitTorusEquiv`. -/
 @[simp] theorem boxToUnitTorusEquiv_apply {L : ι → ℝ} (hL : ∀ i, 0 < L i)
     (s : {s : ι → ℝ // s ∈ centeredBoxIoc L}) (i : ι) :
-    boxToUnitTorusEquiv L hL s i = ((s.1 i / L i : ℝ) : UnitAddCircle) := by
+    boxToUnitTorusEquiv L hL s i = ((s.val i / L i : ℝ) : UnitAddCircle) := by
   rw [boxToUnitTorusEquiv]; rfl
 
 /-- Inverse evaluation of `boxToUnitTorusEquiv`. -/
 @[simp] theorem boxToUnitTorusEquiv_symm_apply {L : ι → ℝ} (hL : ∀ i, 0 < L i)
     (z : UnitAddTorus ι) (i : ι) :
-    ((boxToUnitTorusEquiv L hL).symm z).1 i =
-      L i * (AddCircle.equivIoc 1 (-(1 / 2 : ℝ)) (z i)).1 := by rw [boxToUnitTorusEquiv]; rfl
+    ((boxToUnitTorusEquiv L hL).symm z).val i =
+      L i * (AddCircle.equivIoc 1 (-(1 / 2 : ℝ)) (z i)).val := by rw [boxToUnitTorusEquiv]; rfl
 
 private def lpCastTorusMeasure {μ₁ μ₂ : Measure (UnitAddTorus ι)} (h : μ₁ = μ₂) :
     Lp ℂ 2 μ₁ ≃ₗᵢ[ℂ] Lp ℂ 2 μ₂ := h ▸ LinearIsometryEquiv.refl ℂ (Lp ℂ 2 μ₁)
@@ -379,9 +384,9 @@ private theorem map_coord_div_volume {L : ι → ℝ} (hL : ∀ i, 0 < L i) :
   classical
   let f : (ι → ℝ) →ₗ[ℝ] (ι → ℝ) := Matrix.toLin' (Matrix.diagonal fun i ↦ (L i)⁻¹)
   have hfeq : ⇑f = fun s : ι → ℝ ↦ fun i ↦ s i / L i := by
-    ext s i; simp [f, Matrix.toLin'_apply, Matrix.mulVec_diagonal, div_eq_inv_mul]
+    ext s i; simp [f, Matrix.mulVec_diagonal, div_eq_inv_mul]
   have hdet : LinearMap.det f = (boxVolume L)⁻¹ := by
-    simp [f, LinearMap.det_toLin', Matrix.det_diagonal, boxVolume_def, Finset.prod_inv_distrib]
+    simp [f, Matrix.det_diagonal, boxVolume_def, Finset.prod_inv_distrib]
   rw [← hfeq, Real.map_linearMap_volume_pi_eq_smul_volume_pi
     (hdet ▸ inv_ne_zero (boxVolume_ne_zero hL)), hdet, inv_inv, abs_of_pos (boxVolume_pos hL)]
 
@@ -405,25 +410,25 @@ theorem measurePreserving_boxToUnitTorusEquiv {L : ι → ℝ} (hL : ∀ i, 0 < 
     rw [Measure.map_smul (ENNReal.ofReal (boxVolume L)⁻¹) hscale_meas.aemeasurable]
     have hmap_comap : Measure.map (boxScaleEquiv L hL) (Measure.comap Subtype.val volume) =
         ENNReal.ofReal (boxVolume L) • Measure.comap Subtype.val volume := by
-      refine (MeasurableEmbedding.subtype_coe hS₀).map_injective ?_
+      refine (MeasurableEmbedding.subtypeVal hS₀).map_injective ?_
       have hcomm : (Subtype.val : S₀ → ι → ℝ) ∘ ⇑(boxScaleEquiv L hL) =
           divMap ∘ (Subtype.val : centeredBoxIoc L → ι → ℝ) := rfl
       have hmm1 : Measure.map (Subtype.val : S₀ → ι → ℝ)
           (Measure.map (boxScaleEquiv L hL) (Measure.comap Subtype.val volume)) =
           Measure.map ((Subtype.val : S₀ → ι → ℝ) ∘ ⇑(boxScaleEquiv L hL))
             (Measure.comap Subtype.val volume) :=
-        Measure.map_map measurable_subtype_coe hscale_meas
+        Measure.map_map measurable_subtypeVal hscale_meas
       have hmm2 : Measure.map divMap
           (Measure.map (Subtype.val : centeredBoxIoc L → ι → ℝ)
             (Measure.comap Subtype.val volume)) =
           Measure.map (divMap ∘ (Subtype.val : centeredBoxIoc L → ι → ℝ))
             (Measure.comap Subtype.val volume) :=
-        Measure.map_map hdiv_meas measurable_subtype_coe
-      rw [Measure.map_smul (ENNReal.ofReal (boxVolume L)) measurable_subtype_coe.aemeasurable,
-        hmm1, hcomm, ← hmm2, map_comap_subtype_coe (measurableSet_centeredBoxIoc L),
+        Measure.map_map hdiv_meas measurable_subtypeVal
+      rw [Measure.map_smul (ENNReal.ofReal (boxVolume L)) measurable_subtypeVal.aemeasurable,
+        hmm1, hcomm, ← hmm2, map_comap_subtypeVal (measurableSet_centeredBoxIoc L),
         ← hpre, ← Measure.restrict_map hdiv_meas hS₀, map_coord_div_volume hL,
         Measure.restrict_smul]
-      congr 1; exact (map_comap_subtype_coe hS₀ volume).symm
+      congr 1; exact (map_comap_subtypeVal hS₀ volume).symm
     rw [hmap_comap, smul_smul, ← ENNReal.ofReal_mul (inv_nonneg.2 (boxVolume_pos hL).le),
       inv_mul_cancel₀ (boxVolume_ne_zero hL), ENNReal.ofReal_one, one_smul]
   have htorus_mp :
@@ -456,7 +461,7 @@ theorem integral_centeredBox_comp_toUnitTorus {L : ι → ℝ} (hL : ∀ i, 0 < 
     _ = boxVolume L • ∫ z : UnitAddTorus ι, g z := by rw [hmp]
 
 private def boxLiftTorus {L : ι → ℝ} (hL : ∀ i, 0 < L i)
-    (f : (ι → ℝ) → E) (z : UnitAddTorus ι) : E := f ((boxToUnitTorusEquiv L hL).symm z).1
+    (f : (ι → ℝ) → E) (z : UnitAddTorus ι) : E := f ((boxToUnitTorusEquiv L hL).symm z).val
 
 private lemma mFourierCoeff_boxLiftTorus {L : ι → ℝ} (hL : ∀ i, 0 < L i)
     (f : (ι → ℝ) → E) (n : ι → ℤ) :
@@ -478,9 +483,9 @@ private lemma memLp_boxLiftTorus {L : ι → ℝ} (hL : ∀ i, 0 < L i) {f : (ι
     MemLp (boxLiftTorus hL f) p (volume : Measure (UnitAddTorus ι)) := by
   have hf' : MemLp f p (Measure.map (Subtype.val : centeredBoxIoc L → ι → ℝ)
       (Measure.comap Subtype.val volume)) := by
-    rwa [map_comap_subtype_coe (measurableSet_centeredBoxIoc L),
+    rwa [map_comap_subtypeVal (measurableSet_centeredBoxIoc L),
       ← Measure.restrict_congr_set (centeredBox_ae_eq_centeredBoxIoc L)]
-  exact ((hf'.comp_of_map measurable_subtype_coe.aemeasurable).smul_measure
+  exact ((hf'.comp_of_map measurable_subtypeVal.aemeasurable).smul_measure
     (c := ENNReal.ofReal (boxVolume L)⁻¹) ENNReal.ofReal_ne_top).comp_measurePreserving
     (measurePreserving_boxToUnitTorusEquiv hL).symm
 
@@ -703,12 +708,12 @@ private lemma inv_mul_integral_exp_waveVector {L : ℝ} (hL : 0 < L) (n : ℤ) :
       if n = 0 then 1 else 0 := by
   have hcoeff : (L : ℂ)⁻¹ * ∫ t in (-(L / 2))..(L / 2),
         Complex.exp (-Complex.I * ((2 * Real.pi * (n : ℝ) / L) * t : ℝ)) =
-      fourierCoeffOn (by linarith : -(L / 2) < L / 2)
-        (fun t : ℝ ↦ fourier 0 (t : AddCircle (L / 2 - -(L / 2)))) n := by
-    rw [fourierCoeffOn_eq_integral, show L / 2 - -(L / 2) = L by ring]
-    simp only [real_smul, one_div, Complex.ofReal_inv, fourier_zero, smul_eq_mul, mul_one]
+      AddCircle.fourierCoeffOn (by linarith : -(L / 2) < L / 2)
+        (fun t : ℝ ↦ AddCircle.fourier 0 (t : AddCircle (L / 2 - -(L / 2)))) n := by
+    rw [AddCircle.fourierCoeffOn_eq_integral, show L / 2 - -(L / 2) = L by ring]
+    simp only [real_smul, one_div, Complex.ofReal_inv, AddCircle.fourier_zero, smul_eq_mul, mul_one]
     refine congrArg ((L : ℂ)⁻¹ * ·) (intervalIntegral.integral_congr fun t _ ↦ ?_)
-    rw [fourier_coe_apply]; congr 1; push_cast; ring
+    rw [AddCircle.fourier_coe_apply]; congr 1; push_cast; ring
   rw [hcoeff, TauCeti.fourierCoeffOn_fourier (by linarith) 0 n, Pi.single_apply]
 
 /-- Product factorization for `boxFourierCoeff` of `s ↦ ∏ i, g i (s i)`. -/

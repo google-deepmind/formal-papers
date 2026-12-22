@@ -34,6 +34,11 @@ This module provides two core ingredients for the compact partition Brauer theor
   uniform Hales--Jewett dimension threshold for the algebraic combinatorial Brauer lemma.
 - `AddCommGroup.exists_brauer_triple_at_dim`, `AddCommGroup.exists_brauer_triple_of_comm`:
   algebraic combinatorial Brauer lemma for commuting endomorphisms.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,12 +115,12 @@ private lemma hasSum_brauer_integral [T2Space K] {g : K → ℝ}
   let T : Set (PontryaginDual (Multiplicative K)) :=
     Function.support fun χ ↦ ‖haarFourierCoeff gC χ‖ ^ 2
   have : Countable T := (summable_norm_haarFourierCoeff_sq hgC_lp).countable_support.to_subtype
-  let H : T → K → ℂ := fun χ v ↦ ((‖haarFourierCoeff gC χ.1‖ ^ 2 : ℝ) : ℂ) *
-    (χ.1 (Multiplicative.ofAdd w) : ℂ) * (F v * star ((ψ χ.1 (Multiplicative.ofAdd v) : ℂ)))
+  let H : T → K → ℂ := fun χ v ↦ ((‖haarFourierCoeff gC χ.val‖ ^ 2 : ℝ) : ℂ) *
+    (χ.val (Multiplicative.ofAdd w) : ℂ) * (F v * star ((ψ χ.val (Multiplicative.ofAdd v) : ℂ)))
   have hH_int : ∀ χ : T, Integrable (H χ) (addHaarProb K) := fun χ ↦ by
-    have hmul : Integrable (fun v ↦ F v * star (haarCharacterCMap (ψ χ.1) v)) (addHaarProb K) :=
+    have hmul : Integrable (fun v ↦ F v * star (haarCharacterCMap (ψ χ.val) v)) (addHaarProb K) :=
       hF_int.norm.mono' (hF_int.aestronglyMeasurable.mul
-        (continuous_star.comp (haarCharacterCMap (ψ χ.1)).continuous).aestronglyMeasurable)
+        (continuous_star.comp (haarCharacterCMap (ψ χ.val)).continuous).aestronglyMeasurable)
         (Eventually.of_forall fun v ↦ by
           rw [norm_mul, norm_star, haarCharacterCMap_apply, Circle.norm_coe, mul_one])
     simpa only [H, haarCharacterCMap_apply] using hmul.const_mul _
@@ -123,7 +128,7 @@ private lemma hasSum_brauer_integral [T2Space K] {g : K → ℝ}
     (integral_mono_ae hF_int.norm (integrable_const 1) hF_bound).trans (by simp)
   have hsum_int := hasSum_integral_of_summable_integral_norm hH_int <|
     Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) (fun χ ↦ by
-      have hnorm : (fun v ↦ ‖H χ v‖) = fun v ↦ ‖haarFourierCoeff gC χ.1‖ ^ 2 * ‖F v‖ := by
+      have hnorm : (fun v ↦ ‖H χ v‖) = fun v ↦ ‖haarFourierCoeff gC χ.val‖ ^ 2 * ‖F v‖ := by
         ext v; simp only [H, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_sq,
           Circle.norm_coe, mul_one, norm_star]
       rw [hnorm, integral_const_mul]; exact mul_le_of_le_one_right (sq_nonneg _) hF_norm_le)
@@ -162,15 +167,15 @@ private lemma hasSum_brauer_integral [T2Space K] {g : K → ℝ}
     exact integral_congr_ae <| Eventually.of_forall fun v ↦
       (brauerInner_eq_haarRealConv φ₁ φ₂ w v).symm
   have hH_eval : ∀ χ : T, (∫ v, H χ v ∂(addHaarProb K)) =
-      ((‖haarFourierCoeff gC χ.1‖ ^ 2 : ℝ) : ℂ) * haarFourierCoeff F (ψ χ.1) *
-        (χ.1 (Multiplicative.ofAdd w) : ℂ) := fun χ ↦ by
+      ((‖haarFourierCoeff gC χ.val‖ ^ 2 : ℝ) : ℂ) * haarFourierCoeff F (ψ χ.val) *
+        (χ.val (Multiplicative.ofAdd w) : ℂ) := fun χ ↦ by
     simp only [H, integral_const_mul]
-    change _ * (∫ v, F v * star ((ψ χ.1 (Multiplicative.ofAdd v) : ℂ)) ∂(addHaarProb K)) = _
-    rw [← haarFourierCoeff_def F (ψ χ.1)]; ring
+    change _ * (∫ v, F v * star ((ψ χ.val (Multiplicative.ofAdd v) : ℂ)) ∂(addHaarProb K)) = _
+    rw [← haarFourierCoeff_def F (ψ χ.val)]; ring
   rw [hrhs_eq] at hsum_int
   have hsum_sub : HasSum (fun χ : T ↦
-      ((‖haarFourierCoeff gC χ.1‖ ^ 2 : ℝ) : ℂ) * haarFourierCoeff F (ψ χ.1) *
-        (χ.1 (Multiplicative.ofAdd w) : ℂ))
+      ((‖haarFourierCoeff gC χ.val‖ ^ 2 : ℝ) : ℂ) * haarFourierCoeff F (ψ χ.val) *
+        (χ.val (Multiplicative.ofAdd w) : ℂ))
       ((∫ v, ∫ u, g (φ₂ v) * g (w + u) * g (u + φ₁ v) ∂(addHaarProb K) ∂(addHaarProb K) : ℝ) :
         ℂ) := by
     simpa only [hH_eval] using hsum_int
@@ -187,36 +192,39 @@ private lemma tsum_compl_fourier_tail_le {α : Type*} {f g b : α → ℝ}
     (hf_le : (∑' x, f x ^ 2) ≤ 1) {m₁ : ℕ} (hm₁ : 0 < m₁) (hg_le : (∑' x, g x ^ 2) ≤ m₁)
     (Λ : Finset α) {c : ℝ} (hc : 0 < c) (hΛ : ∀ x ∉ Λ, f x ≤ c / (6 * Real.sqrt m₁))
     (hb_nonneg : ∀ x, 0 ≤ b x) (hb_le : ∀ x, b x ≤ 2) :
-    (∑' x : ↑(Λ : Set α)ᶜ, f x.1 ^ 2 * g x.1 * b x.1) ≤ c / 3 := by
+    (∑' x : ↑(Λ : Set α)ᶜ, f x.val ^ 2 * g x.val * b x.val) ≤ c / 3 := by
   have hm₁R : (0 : ℝ) < (m₁ : ℝ) := Nat.cast_pos.mpr hm₁
   have hsqrt : 0 < Real.sqrt (m₁ : ℝ) := Real.sqrt_pos.mpr hm₁R
   have hdom : Summable fun x ↦ (c / (6 * (m₁ : ℝ))) * ((m₁ : ℝ) * f x ^ 2 + g x ^ 2) :=
     ((hf_sum.mul_left (m₁ : ℝ)).add hg_sum).mul_left _
   have hpt : ∀ x : ↑(Λ : Set α)ᶜ,
-      f x.1 ^ 2 * g x.1 * b x.1 ≤ (c / (6 * (m₁ : ℝ))) * ((m₁ : ℝ) * f x.1 ^ 2 + g x.1 ^ 2) :=
+      f x.val ^ 2 * g x.val * b x.val ≤
+          (c / (6 * (m₁ : ℝ))) * ((m₁ : ℝ) * f x.val ^ 2 + g x.val ^ 2) :=
     fun x ↦ by
-      have ham : f x.1 * g x.1 ≤ ((m₁ : ℝ) * f x.1 ^ 2 + g x.1 ^ 2) / (2 * Real.sqrt (m₁ : ℝ)) := by
+      have ham : f x.val * g x.val ≤
+          ((m₁ : ℝ) * f x.val ^ 2 + g x.val ^ 2) / (2 * Real.sqrt (m₁ : ℝ)) := by
         rw [le_div_iff₀ (mul_pos two_pos hsqrt)]
-        have hsq := two_mul_le_add_sq (Real.sqrt (m₁ : ℝ) * f x.1) (g x.1)
+        have hsq := two_mul_le_add_sq (Real.sqrt (m₁ : ℝ) * f x.val) (g x.val)
         rw [mul_pow, Real.sq_sqrt hm₁R.le] at hsq
-        exact (by ring : f x.1 * g x.1 * (2 * Real.sqrt (m₁ : ℝ)) =
-          2 * (Real.sqrt (m₁ : ℝ) * f x.1) * g x.1).le.trans hsq
-      rw [show f x.1 ^ 2 * g x.1 * b x.1 = f x.1 * b x.1 * (f x.1 * g x.1) by ring]
-      refine (mul_le_mul (mul_le_mul (hΛ x.1 x.2) (hb_le x.1) (hb_nonneg x.1) (by positivity)) ham
-        (mul_nonneg (hf_nonneg x.1) (hg_nonneg x.1)) (by positivity)).trans_eq ?_
+        exact (by ring : f x.val * g x.val * (2 * Real.sqrt (m₁ : ℝ)) =
+          2 * (Real.sqrt (m₁ : ℝ) * f x.val) * g x.val).le.trans hsq
+      rw [show f x.val ^ 2 * g x.val * b x.val = f x.val * b x.val * (f x.val * g x.val) by ring]
+      refine (mul_le_mul (mul_le_mul (hΛ x.val x.property) (hb_le x.val) (hb_nonneg x.val)
+          (by positivity)) ham
+        (mul_nonneg (hf_nonneg x.val) (hg_nonneg x.val)) (by positivity)).trans_eq ?_
       have hsq : Real.sqrt (m₁ : ℝ) ^ 2 = (m₁ : ℝ) := Real.sq_sqrt hm₁R.le
       calc (c / (6 * Real.sqrt (m₁ : ℝ))) * 2 *
-            (((m₁ : ℝ) * f x.1 ^ 2 + g x.1 ^ 2) / (2 * Real.sqrt (m₁ : ℝ)))
-          = (c / (6 * (Real.sqrt (m₁ : ℝ) ^ 2))) * ((m₁ : ℝ) * f x.1 ^ 2 + g x.1 ^ 2) := by
+            (((m₁ : ℝ) * f x.val ^ 2 + g x.val ^ 2) / (2 * Real.sqrt (m₁ : ℝ)))
+          = (c / (6 * (Real.sqrt (m₁ : ℝ) ^ 2))) * ((m₁ : ℝ) * f x.val ^ 2 + g x.val ^ 2) := by
             field_simp [hsqrt.ne']
-        _ = (c / (6 * (m₁ : ℝ))) * ((m₁ : ℝ) * f x.1 ^ 2 + g x.1 ^ 2) := by rw [hsq]
-  have hsub : Summable fun x : ↑(Λ : Set α)ᶜ ↦ f x.1 ^ 2 * g x.1 * b x.1 :=
+        _ = (c / (6 * (m₁ : ℝ))) * ((m₁ : ℝ) * f x.val ^ 2 + g x.val ^ 2) := by rw [hsq]
+  have hsub : Summable fun x : ↑(Λ : Set α)ᶜ ↦ f x.val ^ 2 * g x.val * b x.val :=
     Summable.of_nonneg_of_le (fun x ↦ mul_nonneg (mul_nonneg (sq_nonneg _) (hg_nonneg _))
       (hb_nonneg _)) hpt (hdom.subtype _)
   have hpos : 0 ≤ ∑ x ∈ Λ, (c / (6 * (m₁ : ℝ))) * ((m₁ : ℝ) * f x ^ 2 + g x ^ 2) :=
     Finset.sum_nonneg fun _ _ ↦ mul_nonneg (div_nonneg hc.le (by positivity)) (by positivity)
-  calc (∑' x : ↑(Λ : Set α)ᶜ, f x.1 ^ 2 * g x.1 * b x.1)
-      ≤ ∑' x : ↑(Λ : Set α)ᶜ, (c / (6 * (m₁ : ℝ))) * ((m₁ : ℝ) * f x.1 ^ 2 + g x.1 ^ 2) :=
+  calc (∑' x : ↑(Λ : Set α)ᶜ, f x.val ^ 2 * g x.val * b x.val)
+      ≤ ∑' x : ↑(Λ : Set α)ᶜ, (c / (6 * (m₁ : ℝ))) * ((m₁ : ℝ) * f x.val ^ 2 + g x.val ^ 2) :=
           hsub.tsum_le_tsum hpt (hdom.subtype _)
     _ ≤ ∑' x, (c / (6 * (m₁ : ℝ))) * ((m₁ : ℝ) * f x ^ 2 + g x ^ 2) :=
           (le_add_of_nonneg_left hpos).trans_eq (hdom.sum_add_tsum_compl (s := Λ))
@@ -302,10 +310,11 @@ theorem containsBohrSetOfRank_brauer_integral_of_zero_pos [T2Space K]
     rw [tsum_norm_haarFourierCoeff_sq hF_lp]
     exact (mul_le_mul_of_nonneg_left hF_L2_le (Nat.cast_nonneg _)).trans
       (by rw [mul_one]; exact Nat.cast_le.mpr hm₁)
-  have htail_le : (∑' χ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, ‖term χ.1‖) ≤ c / 3 := by
-    have hnorm_eq : (fun χ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ ↦ ‖term χ.1‖) =
-        fun χ ↦ ‖haarFourierCoeff gC χ.1‖ ^ 2 * ‖a χ.1‖ *
-          ‖(χ.1 (Multiplicative.ofAdd w) : ℂ) - 1‖ := by
+  have htail_le : (∑' χ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, ‖term χ.val‖) ≤
+      c / 3 := by
+    have hnorm_eq : (fun χ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ ↦ ‖term χ.val‖) =
+        fun χ ↦ ‖haarFourierCoeff gC χ.val‖ ^ 2 * ‖a χ.val‖ *
+          ‖(χ.val (Multiplicative.ofAdd w) : ℂ) - 1‖ := by
       ext χ; simp only [term, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_sq]
     rw [hnorm_eq]
     have hb_le : ∀ χ : PontryaginDual (Multiplicative K),
@@ -322,7 +331,7 @@ theorem containsBohrSetOfRank_brauer_integral_of_zero_pos [T2Space K]
     |R w - R 0| = ‖∑' χ, term χ‖ := by rw [hdiff_sum.tsum_eq, Complex.norm_real, Real.norm_eq_abs]
     _ ≤ ∑' χ, ‖term χ‖ := norm_tsum_le_tsum_norm hnorm_sum
     _ = (∑ χ ∈ Λ, ‖term χ‖) +
-          ∑' χ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, ‖term χ.1‖ :=
+          ∑' χ : ↑(Λ : Set (PontryaginDual (Multiplicative K)))ᶜ, ‖term χ.val‖ :=
         (hnorm_sum.sum_add_tsum_compl (s := Λ)).symm
     _ ≤ c / 3 + c / 3 := add_le_add hmain_le htail_le
     _ = 2 * c / 3 := by ring
@@ -410,13 +419,13 @@ private lemma comp_thetaAddHom_snd {K : Type*} [AddCommGroup K] {φ₁ φ₂ : K
     show r - 1 - m = r - (m + 1) by omega]; rfl
 
 private def alphaAddHom {K : Type*} [AddCommGroup K] (φ₁ φ₂ : K →+ K) (r s ℓ : ℕ) :
-    Fin (s + 1) → K →+ K := Fin.cases 0 fun b : Fin s ↦ psiAddHom φ₁ φ₂ r (ℓ + b.1)
+    Fin (s + 1) → K →+ K := Fin.cases 0 fun b : Fin s ↦ psiAddHom φ₁ φ₂ r (ℓ + b.val)
 
 private def betaAddHom {K : Type*} [AddCommGroup K] (φ₁ φ₂ : K →+ K) (r s ℓ : ℕ) :
-    Fin (s + 1) → K →+ K := Fin.cases 0 fun b : Fin s ↦ psiAddHom φ₁ φ₂ r (ℓ + 1 + b.1)
+    Fin (s + 1) → K →+ K := Fin.cases 0 fun b : Fin s ↦ psiAddHom φ₁ φ₂ r (ℓ + 1 + b.val)
 
 private def gammaAddHom {K : Type*} [AddCommGroup K] (φ₁ φ₂ : K →+ K) (r s ℓ : ℕ) :
-    Fin (s + 1) → K →+ K := Fin.cases 0 fun b : Fin s ↦ thetaAddHom φ₁ φ₂ r (ℓ + b.1)
+    Fin (s + 1) → K →+ K := Fin.cases 0 fun b : Fin s ↦ thetaAddHom φ₁ φ₂ r (ℓ + b.val)
 
 private lemma comp_gammaAddHom_fst {K : Type*} [AddCommGroup K] (φ₁ φ₂ : K →+ K)
     {r s ℓ : ℕ} (hℓ : ℓ + s ≤ r) (a : Fin (s + 1)) :
@@ -430,7 +439,7 @@ private lemma comp_gammaAddHom_snd {K : Type*} [AddCommGroup K] {φ₁ φ₂ : K
     φ₂.comp (gammaAddHom φ₁ φ₂ r s ℓ a) = betaAddHom φ₁ φ₂ r s ℓ a :=
   Fin.cases (by simp [gammaAddHom, betaAddHom]) (fun b ↦ by
     simp only [gammaAddHom, betaAddHom, Fin.cases_succ]
-    rw [comp_thetaAddHom_snd hcomm r (ℓ + b.1)]; congr 1; omega) a
+    rw [comp_thetaAddHom_snd hcomm r (ℓ + b.val)]; congr 1; omega) a
 
 private lemma alphaAddHom_succ_eq_beta {K : Type*} [AddCommGroup K] (φ₁ φ₂ : K →+ K)
     (r s ℓ : ℕ) (a : Fin (s + 1)) :
@@ -458,10 +467,10 @@ private def IsAdmissiblePattern (N r : ℕ) (p : BrauerPattern N r) : Prop :=
     (∃ j, (p.2.2 j).isSome) ∧ (p.1 = true ∨ ∃ j, (p.2.1 j).isSome)
 
 private def evalOptPsi {K : Type*} [AddCommGroup K] (φ₁ φ₂ : K →+ K) (r : ℕ) :
-    Option (Fin r) → K →+ K | none => 0 | some m => psiAddHom φ₁ φ₂ r m.1
+    Option (Fin r) → K →+ K | none => 0 | some m => psiAddHom φ₁ φ₂ r m.val
 
 private def evalOptTheta {K : Type*} [AddCommGroup K] (φ₁ φ₂ : K →+ K) (r : ℕ) :
-    Option (Fin r) → K →+ K | none => 0 | some m => thetaAddHom φ₁ φ₂ r m.1
+    Option (Fin r) → K →+ K | none => 0 | some m => thetaAddHom φ₁ φ₂ r m.val
 
 private def evalPatternU {K : Type*} [AddCommGroup K] (φ₁ φ₂ : K →+ K) (r N : ℕ)
     (p : BrauerPattern N r) (u₀ : K) (y : Fin N → K) : K :=
@@ -507,7 +516,7 @@ private lemma exists_admissiblePattern_base {K : Type*} [AddCommGroup K]
   let i0 : Fin (brauerDim 1) := ⟨0, brauerDim_pos 1⟩
   have huniv : (Finset.univ : Finset (Fin (brauerDim 1))) = {i0} := by
     ext j; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff, Fin.ext_iff, i0]
-    exact Nat.lt_one_iff.mp j.2
+    exact Nat.lt_one_iff.mp j.isLt
   let p : BrauerPattern (brauerDim 1) r :=
     (true, fun _ ↦ none, fun _ ↦ some ⟨r - 1, Nat.sub_lt hr zero_lt_one⟩)
   have hu_eq : evalPatternU φ₁ φ₂ r (brauerDim 1) p u₀ y = u₀ := by
@@ -604,11 +613,11 @@ private lemma exists_admissiblePattern_aux {K : Type*} [AddCommGroup K]
           (∃ t, w' t ≠ 0) ∧ c (∑ t, betaAddHom φ₁ φ₂ r (s + 1) ℓ (w' t) (y' t)) = c₀
       · rcases hcase with ⟨w', ⟨t₀, ht₀⟩, hc_beta⟩
         let uMap : Fin (brauerDim (s + 1)) → Option (Fin r) := fun i ↦ match l.idxFun i with
-          | .inl a => Fin.cases none (fun b : Fin (s + 1) ↦ some ⟨ℓ + b.1, by omega⟩) a
+          | .inl a => Fin.cases none (fun b : Fin (s + 1) ↦ some ⟨ℓ + b.val, by omega⟩) a
           | .inr _ => none
         let vMap : Fin (brauerDim (s + 1)) → Option (Fin r) := fun i ↦ match l.idxFun i with
           | .inl _ => none
-          | .inr t => Fin.cases none (fun b : Fin (s + 1) ↦ some ⟨ℓ + b.1, by omega⟩) (w' t)
+          | .inr t => Fin.cases none (fun b : Fin (s + 1) ↦ some ⟨ℓ + b.val, by omega⟩) (w' t)
         let p : BrauerPattern (brauerDim (s + 1)) r := (true, uMap, vMap)
         have hvalid : IsAdmissiblePattern (brauerDim (s + 1)) r p := by
           refine ⟨fun i ⟨hu, hv⟩ ↦ ?_, ?_, Or.inl rfl⟩
@@ -753,18 +762,18 @@ theorem exists_brauer_triple_at_dim {K : Type*} [AddCommGroup K] (φ₁ φ₂ : 
       (∀ j, ¬ ((uIdx j).isSome ∧ (vIdx j).isSome)) ∧
       (∃ j, (vIdx j).isSome) ∧ (useU0 = true ∨ ∃ j, (uIdx j).isSome) ∧
       (let u := (if useU0 then u₀ else 0) + ∑ j, (uIdx j).elim 0
-        (fun m ↦ (iterAddHom φ₁ (r - m.1)).comp (iterAddHom φ₂ m.1)) (y j)
+        (fun m ↦ (iterAddHom φ₁ (r - m.val)).comp (iterAddHom φ₂ m.val)) (y j)
        let v := ∑ j, (vIdx j).elim 0
-        (fun m ↦ (iterAddHom φ₁ (r - 1 - m.1)).comp (iterAddHom φ₂ m.1)) (y j)
+        (fun m ↦ (iterAddHom φ₁ (r - 1 - m.val)).comp (iterAddHom φ₂ m.val)) (y j)
        c (φ₂ v) = c u ∧ c (u + φ₁ v) = c u) := by
   obtain ⟨p, hp_valid, hp1, hp2⟩ := exists_admissiblePattern_aux φ₁ φ₂ hcomm c r hr le_rfl
     Finset.univ (by simp) u₀ y (fun _ ↦ Finset.mem_univ _) (fun _ _ ↦ Finset.mem_univ _)
   have hu : (if p.1 then u₀ else 0) + ∑ j, (p.2.1 j).elim 0
-      (fun m ↦ (iterAddHom φ₁ (r - m.1)).comp (iterAddHom φ₂ m.1)) (y j) =
+      (fun m ↦ (iterAddHom φ₁ (r - m.val)).comp (iterAddHom φ₂ m.val)) (y j) =
       evalPatternU φ₁ φ₂ r (brauerDim r) p u₀ y :=
     congrArg _ (Finset.sum_congr rfl fun j _ ↦ by cases p.2.1 j <;> rfl)
   have hv : ∑ j, (p.2.2 j).elim 0
-      (fun m ↦ (iterAddHom φ₁ (r - 1 - m.1)).comp (iterAddHom φ₂ m.1)) (y j) =
+      (fun m ↦ (iterAddHom φ₁ (r - 1 - m.val)).comp (iterAddHom φ₂ m.val)) (y j) =
       evalPatternV φ₁ φ₂ r (brauerDim r) p y :=
     Finset.sum_congr rfl fun j _ ↦ by cases p.2.2 j <;> rfl
   exact ⟨p.1, p.2.1, p.2.2, hp_valid.1, hp_valid.2.1, hp_valid.2.2,
@@ -782,9 +791,9 @@ theorem exists_brauer_triple_of_comm {K : Type*} [AddCommGroup K] (φ₁ φ₂ :
         (∀ j, ¬ ((uIdx j).isSome ∧ (vIdx j).isSome)) ∧
         (∃ j, (vIdx j).isSome) ∧ (useU0 = true ∨ ∃ j, (uIdx j).isSome) ∧
         (let u := (if useU0 then u₀ else 0) + ∑ j, (uIdx j).elim 0
-          (fun m ↦ (iterAddHom φ₁ (r - m.1)).comp (iterAddHom φ₂ m.1)) (y j)
+          (fun m ↦ (iterAddHom φ₁ (r - m.val)).comp (iterAddHom φ₂ m.val)) (y j)
          let v := ∑ j, (vIdx j).elim 0
-          (fun m ↦ (iterAddHom φ₁ (r - 1 - m.1)).comp (iterAddHom φ₂ m.1)) (y j)
+          (fun m ↦ (iterAddHom φ₁ (r - 1 - m.val)).comp (iterAddHom φ₂ m.val)) (y j)
          c (φ₂ v) = c u ∧ c (u + φ₁ v) = c u) :=
   ⟨brauerDim r, brauerDim_pos r, exists_brauer_triple_at_dim φ₁ φ₂ hcomm hr c⟩
 

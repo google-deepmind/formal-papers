@@ -25,8 +25,8 @@ all under standard Lean axioms.
 
 ## Main declarations
 
-- **Principal eigenvector (`\label{def:specgraph-princratio-eigenvector}`,
-  `\label{prop:specgraph-princratio-eigenvector-api}`)**: `SimpleGraph.principalEigenvector`,
+- **Principal eigenvector (
+ )**: `SimpleGraph.principalEigenvector`,
   `SimpleGraph.principalEigenvector_def`, `SimpleGraph.principalEigenvector_congr`,
   `SimpleGraph.principalEigenvector_of_not_connected`,
   `SimpleGraph.Connected.principalEigenvector_pos`,
@@ -39,30 +39,35 @@ all under standard Lean axioms.
   `SimpleGraph.Connected.exists_pos_smul_principalEigenvector_of_nonneg_mulVec_eq_smul`,
   `SimpleGraph.Connected.principalEigenvector_comp_aut`,
   `SimpleGraph.Iso.principalEigenvector_comp`.
-- **Principal ratio (`\label{def:specgraph-princratio-ratio}`,
-  `\label{prop:specgraph-princratio-ratio-api}`)**: `SimpleGraph.principalRatio`,
+- **Principal ratio (
+ )**: `SimpleGraph.principalRatio`,
   `SimpleGraph.principalRatio_def`, `SimpleGraph.principalRatio_of_not_connected`,
   `SimpleGraph.principalRatio_congr`, `SimpleGraph.Connected.principalRatio_eq_sup'_div_inf'`,
   `SimpleGraph.Connected.principalRatio_pos`, `SimpleGraph.Connected.one_le_principalRatio`,
   `SimpleGraph.Connected.div_le_principalRatio`,
   `SimpleGraph.Connected.exists_max_min_principalRatio`, `SimpleGraph.Iso.principalRatio_eq`,
   `SimpleGraph.Connected.principalRatio_eq_one_iff_isRegular`.
-- **Distance & diameter bounds (`\label{thm:specgraph-princratio-diam-bounds}`)**:
+- **Distance & diameter bounds**:
   `SimpleGraph.Connected.principalEigenvector_div_le_adjSpectralRadius_pow_dist`,
   `SimpleGraph.Connected.principalRatio_le_adjSpectralRadius_pow_diam`,
   `SimpleGraph.Connected.principalRatio_le_maxDegree_pow_diam`,
   `SimpleGraph.Connected.principalRatio_le_card_sub_one_pow_diam`.
-- **Regularity & quadratic-mean degree (`\label{thm:specgraph-princratio-regular-quad}`)**:
+- **Regularity & quadratic-mean degree**:
   `SimpleGraph.adjSpectralRadius_eq_of_isRegularOfDegree`,
   `SimpleGraph.IsRegularOfDegree.adjSpectralRadius_eq_of_connected`,
   `SimpleGraph.Connected.adjSpectralRadius_eq_maxDegree_iff_isRegular`,
   `SimpleGraph.sqrt_sum_sq_degree_div_card_le_adjSpectralRadius`.
-- **Cioabă–Gregory–Nikiforov (2007) (`\label{thm:specgraph-princratio-cgn}`)**:
+- **Cioabă–Gregory–Nikiforov (2007)**:
   `SimpleGraph.Connected.cioabaGregoryNikiforov_maxDegree_sub_adjSpectralRadius`.
-- **Concrete witnesses (`\label{prop:specgraph-princratio-witnesses}`)**:
+- **Concrete witnesses**:
   `SimpleGraph.principalRatio_completeGraph_fin_three`,
   `SimpleGraph.principalRatio_pathGraph_three`,
   `SimpleGraph.cioabaGregoryNikiforov_pathGraph_three_witness`.
+
+## References
+
+* Yueheng Zhang, *On the principal eigenvector of a graph*, arXiv:2107.14421 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -729,7 +734,7 @@ section CioabaGregoryNikiforov
 
 private lemma sum_path_diff_sq_le_lapMatrix_dotProduct {G : SimpleGraph V} [DecidableEq V]
     [DecidableRel G.Adj] {u v : V} (p : G.Walk v u) (hp : p.IsPath) (q : V → ℝ) :
-    ∑ i : Fin p.length, (q (p.getVert i.1) - q (p.getVert (i.1 + 1))) ^ 2 ≤
+    ∑ i : Fin p.length, (q (p.getVert i.val) - q (p.getVert (i.val + 1))) ^ 2 ≤
       q ⬝ᵥ (G.lapMatrix ℝ *ᵥ q) := by
   have hgetVert_inj : ∀ {a b : ℕ}, a ≤ p.length → b ≤ p.length →
       p.getVert a = p.getVert b → a = b := by
@@ -740,8 +745,8 @@ private lemma sum_path_diff_sq_le_lapMatrix_dotProduct {G : SimpleGraph V} [Deci
     exact (List.Nodup.getElem_inj_iff hp.support_nodup).mp heq
   let f : Fin p.length ⊕ Fin p.length → V × V := fun s ↦
     match s with
-    | .inl i => (p.getVert i.1, p.getVert (i.1 + 1))
-    | .inr i => (p.getVert (i.1 + 1), p.getVert i.1)
+    | .inl i => (p.getVert i.val, p.getVert (i.val + 1))
+    | .inr i => (p.getVert (i.val + 1), p.getVert i.val)
   have hf_inj : Function.Injective f := by
     rintro (i | i) (j | j) h
     · have hi := hgetVert_inj i.isLt.le j.isLt.le (congrArg Prod.fst h)
@@ -769,14 +774,15 @@ private lemma sum_path_diff_sq_le_lapMatrix_dotProduct {G : SimpleGraph V} [Deci
   have hsum_lhs :
       ∑ s : Fin p.length ⊕ Fin p.length,
           (if G.Adj (f s).1 (f s).2 then (q (f s).1 - q (f s).2) ^ 2 else 0) =
-        2 * ∑ i : Fin p.length, (q (p.getVert i.1) - q (p.getVert (i.1 + 1))) ^ 2 := by
+        2 * ∑ i : Fin p.length, (q (p.getVert i.val) - q (p.getVert (i.val + 1))) ^ 2 := by
     rw [Fintype.sum_sum_type, two_mul]
     congr 1
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hadj : G.Adj (p.getVert i.1) (p.getVert (i.1 + 1)) := p.adj_getVert_succ i.isLt
+      have hadj : G.Adj (p.getVert i.val) (p.getVert (i.val + 1)) := p.adj_getVert_succ i.isLt
       simp [f, hadj]
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hadj : G.Adj (p.getVert (i.1 + 1)) (p.getVert i.1) := (p.adj_getVert_succ i.isLt).symm
+      have hadj : G.Adj (p.getVert (i.val + 1)) (p.getVert i.val) :=
+          (p.adj_getVert_succ i.isLt).symm
       simp only [f, hadj, ↓reduceIte]
       ring
   rw [hlap]
@@ -868,7 +874,7 @@ theorem Connected.cioabaGregoryNikiforov_maxDegree_sub_adjSpectralRadius {G : Si
       one_div_le_one_div_of_le hcard_pos hdenom
     linarith [hvu ▸ hu_sq]
   · have htel :
-        q v - q u = ∑ i : Fin p.length, (q (p.getVert i.1) - q (p.getVert (i.1 + 1))) := by
+        q v - q u = ∑ i : Fin p.length, (q (p.getVert i.val) - q (p.getVert (i.val + 1))) := by
       have htel_nat : ∀ m ≤ p.length,
           q (p.getVert 0) - q (p.getVert m) =
             ∑ i ∈ Finset.range m, (q (p.getVert i) - q (p.getVert (i + 1))) := by
@@ -883,15 +889,15 @@ theorem Connected.cioabaGregoryNikiforov_maxDegree_sub_adjSpectralRadius {G : Si
           rw [p.getVert_zero, p.getVert_length]
         _ = ∑ i ∈ Finset.range p.length, (q (p.getVert i) - q (p.getVert (i + 1))) :=
           htel_nat p.length le_rfl
-        _ = ∑ i : Fin p.length, (q (p.getVert i.1) - q (p.getVert (i.1 + 1))) :=
+        _ = ∑ i : Fin p.length, (q (p.getVert i.val) - q (p.getVert (i.val + 1))) :=
           (Fin.sum_univ_eq_sum_range _ _).symm
     have hcs : (q u - q v) ^ 2 ≤ (p.length : ℝ) *
-        ∑ i : Fin p.length, (q (p.getVert i.1) - q (p.getVert (i.1 + 1))) ^ 2 := by
+        ∑ i : Fin p.length, (q (p.getVert i.val) - q (p.getVert (i.val + 1))) ^ 2 := by
       rw [show (q u - q v) ^ 2 = (q v - q u) ^ 2 by ring, htel]
       simpa using sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin p.length)))
-        (f := fun i ↦ q (p.getVert i.1) - q (p.getVert (i.1 + 1)))
+        (f := fun i ↦ q (p.getVert i.val) - q (p.getVert (i.val + 1)))
     have hsum_lap :
-        ∑ i : Fin p.length, (q (p.getVert i.1) - q (p.getVert (i.1 + 1))) ^ 2 ≤
+        ∑ i : Fin p.length, (q (p.getVert i.val) - q (p.getVert (i.val + 1))) ^ 2 ≤
           q ⬝ᵥ (G.lapMatrix ℝ *ᵥ q) :=
       sum_path_diff_sq_le_lapMatrix_dotProduct p hp_path q
     have hlen_le_diam : (p.length : ℝ) ≤ (G.diam : ℝ) := by
@@ -902,9 +908,9 @@ theorem Connected.cioabaGregoryNikiforov_maxDegree_sub_adjSpectralRadius {G : Si
         calc
           (q u - q v) ^ 2
               ≤ (p.length : ℝ) *
-                  ∑ i : Fin p.length, (q (p.getVert i.1) - q (p.getVert (i.1 + 1))) ^ 2 := hcs
+                  ∑ i : Fin p.length, (q (p.getVert i.val) - q (p.getVert (i.val + 1))) ^ 2 := hcs
           _ ≤ (G.diam : ℝ) *
-                  ∑ i : Fin p.length, (q (p.getVert i.1) - q (p.getVert (i.1 + 1))) ^ 2 :=
+                  ∑ i : Fin p.length, (q (p.getVert i.val) - q (p.getVert (i.val + 1))) ^ 2 :=
               mul_le_mul_of_nonneg_right hlen_le_diam
                 (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
           _ ≤ (G.diam : ℝ) * (q ⬝ᵥ (G.lapMatrix ℝ *ᵥ q)) :=

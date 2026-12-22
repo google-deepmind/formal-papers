@@ -6,6 +6,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
 # Fractional Brownian Sobolev Space: Hölder Embedding and Dyadic Approximation Rate
@@ -47,6 +48,11 @@ Nualart 2006):
   `ProbabilityTheory.FbmSobolevSpace.dyadicCellAvg_zero`,
   `ProbabilityTheory.FbmSobolevSpace.norm_sq_dyadicCellAvg_sub_ofHolder_le`,
   `ProbabilityTheory.FbmSobolevSpace.tendsto_dyadicCellAvg`.
+
+## References
+
+* Horatio Boedihardjo, Xi Geng, *On the lack of Gaussian tail for rough line integrals along
+  fractional Brownian paths*, arXiv:2206.12161 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -170,23 +176,13 @@ private theorem lintegral_ofReal_sq_eq_eLpNorm_sq {α : Type*} [MeasurableSpace 
   exact lintegral_congr fun x ↦ by
     rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
 
-private theorem setLIntegral_Ioo_rpow {α a : ℝ} (hα : -1 < α) (ha : 0 ≤ a) :
-    ∫⁻ t in Ioo (0 : ℝ) a, ENNReal.ofReal (t ^ α) = ENNReal.ofReal (a ^ (α + 1) / (α + 1)) := by
-  have hpos : 0 < α + 1 := by linarith
-  rcases ha.eq_or_lt with rfl | hlt
-  · simp [Real.zero_rpow hpos.ne']
-  · have hnn : ∀ᵐ t ∂(volume.restrict (Ioo 0 a)), 0 ≤ t ^ α :=
-      ae_restrict_of_forall_mem measurableSet_Ioo fun t ht ↦ Real.rpow_nonneg ht.1.le _
-    rw [← ofReal_integral_eq_lintegral_ofReal ((intervalIntegral.integrableOn_Ioo_rpow_iff hlt).mpr
-        hα) hnn, ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hlt.le,
-      integral_rpow (Or.inl hα), Real.zero_rpow hpos.ne', sub_zero]
-
 private theorem setLIntegral_Ioo_sub_left_rpow {α c : ℝ} (hα : -1 < α) (hc : 0 ≤ c) :
     ∫⁻ y in Ioo (0 : ℝ) c, ENNReal.ofReal ((c - y) ^ α) =
       ENNReal.ofReal (c ^ (α + 1) / (α + 1)) := by
   have hchg := (measurePreserving_sub_left_real c).setLIntegral_comp_preimage_emb
     (Homeomorph.subLeft c).measurableEmbedding (fun t : ℝ ↦ ENNReal.ofReal (t ^ α)) (Ioo 0 c)
-  rw [preimage_sub_left_Ioo, sub_self, sub_zero] at hchg; rw [hchg, setLIntegral_Ioo_rpow hα hc]
+  rw [preimage_sub_left_Ioo, sub_self, sub_zero] at hchg
+  rw [hchg, TauCeti.lintegral_ofReal_rpow_Ioo hα hc]
 
 private theorem setLIntegral_Ioi_rpow_neg {H c : ℝ} (hH1 : H < 1 / 2) (hc : 0 < c) :
     ∫⁻ t in Ioi c, ENNReal.ofReal (t ^ (-(2 - 2 * H))) =
@@ -226,7 +222,7 @@ private theorem setLIntegral_Ioo_symm_abs_rpow {H γ : ℝ} (hγ : 1 / 2 - H < �
       rw [show (fun y : ℝ ↦ y - x) ⁻¹' Ioo (0 : ℝ) (1 - x) = Ioo x (1 : ℝ) from
         Set.ext fun _ ↦ ⟨fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩,
           fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩⟩] at hchg
-      rw [← setLIntegral_Ioo_rpow hα (sub_nonneg.mpr hx.2.le), ← hchg]
+      rw [← TauCeti.lintegral_ofReal_rpow_Ioo hα (sub_nonneg.mpr hx.2.le), ← hchg]
       exact setLIntegral_congr_fun measurableSet_Ioo fun y hy ↦ by
         rw [abs_sub_comm, abs_of_pos (sub_pos.mpr hy.1)]
     have hdisj : Disjoint (Ioo (0 : ℝ) x) (Ioo x 1) :=
@@ -236,7 +232,7 @@ private theorem setLIntegral_Ioo_symm_abs_rpow {H γ : ℝ} (hγ : 1 / 2 - H < �
   rw [setLIntegral_congr_fun measurableSet_Ioo hinner,
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     lintegral_add_left (Measurable.ennreal_ofReal (by fun_prop)),
-    setLIntegral_Ioo_rpow (by linarith) zero_le_one,
+    TauCeti.lintegral_ofReal_rpow_Ioo (by linarith) zero_le_one,
     setLIntegral_Ioo_sub_left_rpow (by linarith) zero_le_one, Real.one_rpow,
     ← ENNReal.ofReal_add (div_nonneg zero_le_one (by linarith))
       (div_nonneg zero_le_one (by linarith)), ← ENNReal.ofReal_mul (inv_nonneg.mpr hα1.le)]
@@ -342,7 +338,7 @@ private theorem setLIntegral_Ioo_sq_add_rpow_le {H h : ℝ} (hH0 : 0 < H) (hH1 :
       rw [one_div, Real.rpow_neg (by linarith [hu.1, mem_Ioi.mp hv])]).le
   refine (setLIntegral_mono_ae' measurableSet_Ioo (.of_forall hinner)).trans ?_
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    setLIntegral_Ioo_rpow (by linarith : -1 < 2 * H - 1) hh.le,
+    TauCeti.lintegral_ofReal_rpow_Ioo (by linarith : -1 < 2 * H - 1) hh.le,
     show (2 * H - 1) + 1 = 2 * H by ring, ← ENNReal.ofReal_mul (inv_nonneg.mpr (by linarith))]
   exact ENNReal.ofReal_le_ofReal (le_of_eq (by field_simp (disch := linarith)))
 
@@ -572,7 +568,8 @@ theorem dyadicStep_zero {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1 / 2) (m : ℕ) :
 theorem dyadicStep_mem_indicatorSpan {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1 / 2) (m : ℕ)
     (c : Fin (2 ^ m) → ℝ) :
     dyadicStep hH0 hH1 m c ∈
-      Submodule.span ℝ (Set.range fun t : Set.Icc (0 : ℝ≥0) 1 ↦ indicator hH0 hH1 t.1 t.2.2) := by
+      Submodule.span ℝ (Set.range fun t : Set.Icc
+          (0 : ℝ≥0) 1 ↦ indicator hH0 hH1 t.val t.property.2) := by
   rw [dyadicStep_def]
   refine Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ ?_
   let s : ℝ≥0 := ⟨(k : ℝ) / (2 : ℝ) ^ m, by positivity⟩
@@ -581,10 +578,12 @@ theorem dyadicStep_mem_indicatorSpan {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1 / 2) (
     change (k : ℝ) / (2 : ℝ) ^ m ≤ 1; rw [div_le_one (by positivity)]; exact_mod_cast k.isLt.le
   have ht : t ≤ 1 := dyadic_hi_le_one m k
   have ht_mem : indicator hH0 hH1 t ht ∈
-      Submodule.span ℝ (Set.range fun x : Set.Icc (0 : ℝ≥0) 1 ↦ indicator hH0 hH1 x.1 x.2.2) :=
+      Submodule.span ℝ (Set.range fun x : Set.Icc
+          (0 : ℝ≥0) 1 ↦ indicator hH0 hH1 x.val x.property.2) :=
     Submodule.subset_span ⟨⟨t, ⟨zero_le, ht⟩⟩, rfl⟩
   have hs_mem : indicator hH0 hH1 s hs ∈
-      Submodule.span ℝ (Set.range fun x : Set.Icc (0 : ℝ≥0) 1 ↦ indicator hH0 hH1 x.1 x.2.2) :=
+      Submodule.span ℝ (Set.range fun x : Set.Icc
+          (0 : ℝ≥0) 1 ↦ indicator hH0 hH1 x.val x.property.2) :=
     Submodule.subset_span ⟨⟨s, ⟨zero_le, hs⟩⟩, rfl⟩
   have hsub := Submodule.sub_mem _ ht_mem hs_mem
   rwa [indicator_sub_eq_indicatorIoc hH0 hH1 hs ht (dyadic_lo_le_hi m k)] at hsub
@@ -669,14 +668,14 @@ private theorem dyadic_cell_of_mem_Ioo {m : ℕ} {t : ℝ} (ht0 : 0 < t) (ht1 : 
 
 private lemma dyadic_not_far_of_near {m : ℕ} (a b : Fin (2 ^ m)) {x y : ℝ}
     (hx : x ∈ dyadicCellIoo m a) (hy : y ∈ dyadicCellIoo m b)
-    (hxy : |x - y| < (2 : ℝ) ^ (-(m : ℝ))) : ¬(a.1 + 2 ≤ b.1) := fun h2le ↦ by
+    (hxy : |x - y| < (2 : ℝ) ^ (-(m : ℝ))) : ¬(a.val + 2 ≤ b.val) := fun h2le ↦ by
   have hh : (2 : ℝ) ^ (-(m : ℝ)) = 1 / (2 : ℝ) ^ m := by
     rw [Real.rpow_neg zero_le_two, Real.rpow_natCast, one_div]
-  have h3 : ((a.1 + 1 : ℕ) : ℝ) + 1 ≤ (b.1 : ℝ) := by exact_mod_cast h2le
-  have : (1 : ℝ) / (2 : ℝ) ^ m ≤ ((b.1 : ℝ) - ((a.1 + 1 : ℕ) : ℝ)) / (2 : ℝ) ^ m := by
+  have h3 : ((a.val + 1 : ℕ) : ℝ) + 1 ≤ (b.val : ℝ) := by exact_mod_cast h2le
+  have : (1 : ℝ) / (2 : ℝ) ^ m ≤ ((b.val : ℝ) - ((a.val + 1 : ℕ) : ℝ)) / (2 : ℝ) ^ m := by
     gcongr; linarith
   have hdiff : (2 : ℝ) ^ (-(m : ℝ)) ≤ y - x := by
-    rw [hh]; linarith [hx.2, hy.1, div_sub_div_same (b.1 : ℝ) ((a.1 + 1 : ℕ) : ℝ) ((2 : ℝ) ^ m)]
+    rw [hh]; linarith [hx.2, hy.1, div_sub_div_same (b.val : ℝ) ((a.val + 1 : ℕ) : ℝ) ((2 : ℝ) ^ m)]
   linarith [le_abs_self (y - x), abs_sub_comm x y]
 
 private theorem dyadic_adj_sq_div_le {H γ L B h : ℝ} (hγ : 0 < γ) (hL : 0 ≤ L) (hB : 0 ≤ B)
@@ -706,7 +705,7 @@ private theorem dyadic_adj_sq_div_le {H γ L B h : ℝ} (hγ : 0 < γ) (hL : 0 �
 private theorem dyadic_adj_sum_lintegral_le {H γ B : ℝ} (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (m : ℕ) :
     let h : ℝ := (2 : ℝ) ^ (-(m : ℝ))
-    ∑ k : Fin (2 ^ m - 1), ∫⁻ p in adjUnion m k.1,
+    ∑ k : Fin (2 ^ m - 1), ∫⁻ p in adjUnion m k.val,
         ENNReal.ofReal ((2 * B ^ 2 * h ^ (2 * γ)) / |p.1 - p.2| ^ (2 - 2 * H)) ≤
       ENNReal.ofReal (2 * B ^ 2 * h ^ (2 * γ + 2 * H - 1) / (H * (1 - 2 * H))) := by
   intro h
@@ -761,21 +760,21 @@ private theorem dyadic_adj_sum_lintegral_le {H γ B : ℝ} (hH0 : 0 < H) (hH1 : 
     rw [Measure.volume_eq_prod, ← Measure.prod_restrict, ← Measure.prod_restrict,
       lintegral_prod _ hUjmp_m.aemeasurable, lintegral_prod_symm _ hUjmp_m.aemeasurable]
     exact lintegral_congr fun x ↦ lintegral_congr fun y ↦ by dsimp only [Ujmp]; rw [abs_sub_comm]
-  have hsum : ∑ k : Fin (2 ^ m - 1), ∫⁻ p in adjUnion m k.1, Ujmp p ≤
+  have hsum : ∑ k : Fin (2 ^ m - 1), ∫⁻ p in adjUnion m k.val, Ujmp p ≤
       ((2 ^ m - 1 : ℕ) : ℝ≥0∞) *
         (2 * ENNReal.ofReal (B ^ 2 * h ^ (2 * γ + 2 * H) / (H * (1 - 2 * H)))) := by
-    calc ∑ k : Fin (2 ^ m - 1), ∫⁻ p in adjUnion m k.1, Ujmp p
+    calc ∑ k : Fin (2 ^ m - 1), ∫⁻ p in adjUnion m k.val, Ujmp p
         = ∑ k : Fin (2 ^ m - 1),
-            2 * ∫⁻ p in dyadicCellIoo m k.1 ×ˢ dyadicCellIoo m (k.1 + 1), Ujmp p :=
+            2 * ∫⁻ p in dyadicCellIoo m k.val ×ˢ dyadicCellIoo m (k.val + 1), Ujmp p :=
           Finset.sum_congr rfl fun k _ ↦ by
-            have hdisj : Disjoint (dyadicCellIoo m k.1 ×ˢ dyadicCellIoo m (k.1 + 1))
-                (dyadicCellIoo m (k.1 + 1) ×ˢ dyadicCellIoo m k.1) :=
+            have hdisj : Disjoint (dyadicCellIoo m k.val ×ˢ dyadicCellIoo m (k.val + 1))
+                (dyadicCellIoo m (k.val + 1) ×ˢ dyadicCellIoo m k.val) :=
               Set.disjoint_left.mpr fun _ h1 h2 ↦ not_lt_of_ge h1.1.2.le h2.1.1
-            have hm2 : MeasurableSet (dyadicCellIoo m (k.1 + 1) ×ˢ dyadicCellIoo m k.1) :=
+            have hm2 : MeasurableSet (dyadicCellIoo m (k.val + 1) ×ˢ dyadicCellIoo m k.val) :=
               measurableSet_Ioo.prod measurableSet_Ioo
-            rw [adjUnion, lintegral_union hm2 hdisj, hsymm k.1, ← two_mul]
+            rw [adjUnion, lintegral_union hm2 hdisj, hsymm k.val, ← two_mul]
       _ ≤ ∑ _k : Fin (2 ^ m - 1), _ :=
-          Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (hpair k.1) zero_le
+          Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (hpair k.val) zero_le
       _ = _ := by rw [Finset.sum_const, Finset.card_fin, nsmul_eq_mul]
   refine hsum.trans ?_
   rw [← ENNReal.ofReal_natCast (2 ^ m - 1), show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num,
@@ -805,7 +804,7 @@ private theorem dyadic_pt_near_le {H γ L B : ℝ} (hγ : 0 < γ) (hL : 0 ≤ L)
     let Ujmp : ℝ × ℝ → ℝ≥0∞ :=
       fun q ↦ ENNReal.ofReal ((2 * B ^ 2 * h ^ (2 * γ)) / |q.1 - q.2| ^ (2 - 2 * H))
     ENNReal.ofReal ((e p.1 - e p.2) ^ 2 / |p.1 - p.2| ^ (2 - 2 * H)) ≤
-      Fnear.indicator Uhol p + ∑ k' : Fin (2 ^ m - 1), (adjUnion m k'.1).indicator Ujmp p := by
+      Fnear.indicator Uhol p + ∑ k' : Fin (2 ^ m - 1), (adjUnion m k'.val).indicator Ujmp p := by
   intro h Fnear Uhol Ujmp
   have hh_nn : 0 ≤ h := by dsimp [h]; positivity
   have hpN : p ∈ Fnear := ⟨mk_mem_prod h1I h2I, hnear⟩
@@ -816,25 +815,25 @@ private theorem dyadic_pt_near_le {H γ L B : ℝ} (hγ : 0 < γ) (hL : 0 ≤ L)
     exact hbd.trans (add_le_add (Set.indicator_of_mem hpN Uhol).symm.le
       ((Set.indicator_of_mem hpA Ujmp).symm.trans_le <| Finset.single_le_sum
         (a := (⟨a, Nat.lt_sub_of_add_lt ha⟩ : Fin (2 ^ m - 1)))
-        (f := fun k' : Fin (2 ^ m - 1) ↦ (adjUnion m k'.1).indicator Ujmp p)
+        (f := fun k' : Fin (2 ^ m - 1) ↦ (adjUnion m k'.val).indicator Ujmp p)
         (fun _ _ ↦ zero_le) (Finset.mem_univ _)))
-  rcases lt_trichotomy j.1 k.1 with hjk | heq | hkj
-  · have hj1 : j.1 + 1 = k.1 := by have := dyadic_not_far_of_near j k hjJ hkJ hnear; omega
-    have hj_adj : j.1 + 1 < 2 ^ m := hj1 ▸ k.isLt
-    have hjmp := hc_jump j.1 hj_adj
-    rw [show c ⟨j.1 + 1, hj_adj⟩ = c k from congrArg c (Fin.ext hj1), abs_sub_comm] at hjmp
-    exact hadj j.1 hj_adj (Or.inl (mk_mem_prod hjJ (hj1 ▸ hkJ))) hjmp
+  rcases lt_trichotomy j.val k.val with hjk | heq | hkj
+  · have hj1 : j.val + 1 = k.val := by have := dyadic_not_far_of_near j k hjJ hkJ hnear; omega
+    have hj_adj : j.val + 1 < 2 ^ m := hj1 ▸ k.isLt
+    have hjmp := hc_jump j.val hj_adj
+    rw [show c ⟨j.val + 1, hj_adj⟩ = c k from congrArg c (Fin.ext hj1), abs_sub_comm] at hjmp
+    exact hadj j.val hj_adj (Or.inl (mk_mem_prod hjJ (hj1 ▸ hkJ))) hjmp
   · refine le_self_add.trans' ?_; rw [Set.indicator_of_mem hpN]; refine ENNReal.ofReal_le_ofReal ?_
     rw [show (e p.1 - e p.2) ^ 2 = (g p.1 - g p.2) ^ 2 by rw [hj_eq, hk_eq, Fin.ext heq]; ring]
     exact (holder_sq_div_rpow_le hγ hL hhol).trans ((le_mul_of_one_le_left
       (mul_nonneg (sq_nonneg _) (Real.rpow_nonneg (abs_nonneg _) _)) one_le_two).trans_eq
         (mul_assoc _ _ _).symm)
-  · have hk1 : k.1 + 1 = j.1 := by
+  · have hk1 : k.val + 1 = j.val := by
       have := dyadic_not_far_of_near k j hkJ hjJ (by simpa only [abs_sub_comm] using hnear); omega
-    have hk_adj : k.1 + 1 < 2 ^ m := hk1 ▸ j.isLt
-    have hjmp := hc_jump k.1 hk_adj
-    rw [show c ⟨k.1 + 1, hk_adj⟩ = c j from congrArg c (Fin.ext hk1)] at hjmp
-    exact hadj k.1 hk_adj (Or.inr (mk_mem_prod (hk1 ▸ hjJ) hkJ)) hjmp
+    have hk_adj : k.val + 1 < 2 ^ m := hk1 ▸ j.isLt
+    have hjmp := hc_jump k.val hk_adj
+    rw [show c ⟨k.val + 1, hk_adj⟩ = c j from congrArg c (Fin.ext hk1)] at hjmp
+    exact hadj k.val hk_adj (Or.inr (mk_mem_prod (hk1 ▸ hjJ) hkJ)) hjmp
 
 private theorem dyadic_pt_ae_bound {H γ L A B : ℝ} (hγ : 0 < γ) (hL : 0 ≤ L) (hA : 0 ≤ A)
     (hB : 0 ≤ B) {g : ℝ → ℝ}
@@ -856,7 +855,7 @@ private theorem dyadic_pt_ae_bound {H γ L A B : ℝ} (hγ : 0 < γ) (hL : 0 ≤
             ENNReal.ofReal ((4 * A ^ 2 * h ^ (2 * γ)) / |q.1 - q.2| ^ (2 - 2 * H))) p +
           {p ∈ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 | |p.1 - p.2| < h}.indicator (fun q ↦
             ENNReal.ofReal (2 * L ^ 2 * |q.1 - q.2| ^ (2 * γ + 2 * H - 2))) p +
-          ∑ k : Fin (2 ^ m - 1), (adjUnion m k.1).indicator
+          ∑ k : Fin (2 ^ m - 1), (adjUnion m k.val).indicator
             (fun q ↦ ENNReal.ofReal ((2 * B ^ 2 * h ^ (2 * γ)) / |q.1 - q.2| ^ (2 - 2 * H))) p := by
   intro h e
   have hh_pos : 0 < h := by dsimp [h]; positivity
@@ -963,7 +962,7 @@ private theorem dyadic_near_lintegral_le {H γ L : ℝ} (hγ : 1 / 2 - H < γ) {
   rw [hs]
   simp_rw [ENNReal.ofReal_mul (by positivity : 0 ≤ 2 * L ^ 2),
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  rw [setLIntegral_Ioo_rpow (by linarith) hh_pos.le,
+  rw [TauCeti.lintegral_ofReal_rpow_Ioo (by linarith) hh_pos.le,
     show 2 * γ + 2 * H - 2 + 1 = 2 * γ + 2 * H - 1 by ring,
     show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_mul zero_le_two]
@@ -1070,7 +1069,7 @@ theorem norm_sq_dyadicStep_sub_ofHolder_le {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1 
             ENNReal.ofReal ((4 * A ^ 2 * h ^ (2 * γ)) / |q.1 - q.2| ^ (2 - 2 * H))) p) +
           Fnear.indicator (fun q ↦
             ENNReal.ofReal (2 * L ^ 2 * |q.1 - q.2| ^ (2 * γ + 2 * H - 2))) p) +
-          ∑ k : Fin (2 ^ m - 1), (adjUnion m k.1).indicator
+          ∑ k : Fin (2 ^ m - 1), (adjUnion m k.val).indicator
             (fun q ↦ ENNReal.ofReal ((2 * B ^ 2 * h ^ (2 * γ)) / |q.1 - q.2| ^ (2 - 2 * H))) p ≤ _
     have hm123 : Measurable fun p : ℝ × ℝ ↦ (extProd.indicator (fun q ↦
           ENNReal.ofReal ((A ^ 2 * h ^ (2 * γ)) / |q.1 - q.2| ^ (2 - 2 * H))) p +
@@ -1082,7 +1081,7 @@ theorem norm_sq_dyadicStep_sub_ofHolder_le {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1 
     rw [lintegral_add_left hm123, lintegral_add_left hm12, lintegral_add_left hme,
       lintegral_indicator measurableSet_extProd, lintegral_indicator hFfar_m,
       lintegral_indicator hFnear_m, lintegral_finsetSum _ fun k _ ↦
-        (Measurable.ennreal_ofReal (by fun_prop)).indicator (measurableSet_adjUnion m k.1)]
+        (Measurable.ennreal_ofReal (by fun_prop)).indicator (measurableSet_adjUnion m k.val)]
     simp only [lintegral_indicator (measurableSet_adjUnion m _)]
     have h1 := setLIntegral_ext_const_mul hH0 hH1 (by positivity : 0 ≤ A ^ 2 * h ^ (2 * γ))
     have h2 := dyadic_far_lintegral_le (A := A) (γ := γ) hH1 hh_pos

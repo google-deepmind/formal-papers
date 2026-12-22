@@ -46,6 +46,12 @@ data under open-positive measures.
   `OptimalControl.box_variational_switching_continuousOn_of_local`: topological upgrades from
   `(ν.restrict S)`-almost everywhere switching to pointwise `∀ x ∈ S` for continuous `u` and `φ` on
   open sets under `Measure.IsOpenPosMeasure`.
+
+## References
+
+* Jiguang Yu, Louis Shuo Wang, Ye Liang, *Age-Structured Harvesting Models: A Structural
+  Comparison of Rate-Control and Effort-Control Optimality Systems*, arXiv:2603.09767 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

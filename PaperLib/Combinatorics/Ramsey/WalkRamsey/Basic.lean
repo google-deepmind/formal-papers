@@ -33,6 +33,11 @@ Foundational walk Ramsey infrastructure for `Digraph V` with arrow-family colori
   `PaperLib.Digraph.exists_nat_assignment_iff`
 - Potentials: `PaperLib.Digraph.longestColorFlashLen`, `PaperLib.Digraph.flashPotential`,
   `PaperLib.Digraph.flashPotential_lt_of_adj`, `PaperLib.Digraph.flashPotential_mem_endpoints_iff`
+
+## References
+
+* António Girão, Freddie Illingworth, Lukas Michel, Michael Savery, Alex Scott, *Flashes and
+  rainbows in tournaments*, arXiv:2305.13422 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -841,11 +846,11 @@ theorem flashColorSet_subset_incidentColorSet {D : Digraph V}
 
 theorem inColorSet_finite [Finite V] (D : Digraph V) (c : TauCeti.Assignment D.AdjHom κ)
     (v : V) : (inColorSet D c v).Finite :=
-  (Set.finite_range (fun u : {u : V // D.Adj u v} ↦ c ⟨u.2⟩)).subset
+  (Set.finite_range (fun u : {u : V // D.Adj u v} ↦ c ⟨u.property⟩)).subset
     fun _ ⟨u, hu, ha⟩ ↦ ⟨⟨u, hu⟩, ha⟩
 theorem outColorSet_finite [Finite V] (D : Digraph V) (c : TauCeti.Assignment D.AdjHom κ)
     (v : V) : (outColorSet D c v).Finite :=
-  (Set.finite_range (fun u : {u : V // D.Adj v u} ↦ c ⟨u.2⟩)).subset
+  (Set.finite_range (fun u : {u : V // D.Adj v u} ↦ c ⟨u.property⟩)).subset
     fun _ ⟨u, hu, ha⟩ ↦ ⟨⟨u, hu⟩, ha⟩
 theorem incidentColorSet_finite [Finite V] (D : Digraph V)
     (c : TauCeti.Assignment D.AdjHom κ) (v : V) : (incidentColorSet D c v).Finite :=
@@ -1129,8 +1134,8 @@ private lemma ncard_range_eq_of_kernel {α : Type*} (f₁ : α → κ) (f₂ : �
     (hker : ∀ x y : α, f₁ x = f₁ y ↔ f₂ x = f₂ y) :
     (Set.range f₁).ncard = (Set.range f₂).ncard := by
   classical
-  have h1 : ∀ y : Set.range f₁, ∃ x : α, f₁ x = y.1 := fun y ↦ y.2
-  have h2 : ∀ z : Set.range f₂, ∃ x : α, f₂ x = z.1 := fun z ↦ z.2
+  have h1 : ∀ y : Set.range f₁, ∃ x : α, f₁ x = y.val := fun y ↦ y.property
+  have h2 : ∀ z : Set.range f₂, ∃ x : α, f₂ x = z.val := fun z ↦ z.property
   let e : Set.range f₁ ≃ Set.range f₂ :=
     { toFun := fun y ↦ ⟨f₂ (h1 y).choose, (h1 y).choose, rfl⟩
       invFun := fun z ↦ ⟨f₁ (h2 z).choose, (h2 z).choose, rfl⟩
@@ -1172,11 +1177,11 @@ private lemma isOutRobust_imp_of_kernel [Nonempty κ] {D : Digraph V}
     rw [walkColors_def, List.mem_map] at hmem
     obtain ⟨arr, _, hcol⟩ := hmem; exact hb ⟨arr.1, arr.2.1, arr.2.2, hcol⟩
 private lemma inColorSet_eq_range (D : Digraph V) (c : TauCeti.Assignment D.AdjHom κ) (v : V) :
-    inColorSet D c v = Set.range (fun u : {u : V // D.Adj u v} ↦ c ⟨u.2⟩) := by
-  ext a; exact ⟨fun ⟨u, hu, ha⟩ ↦ ⟨⟨u, hu⟩, ha⟩, fun ⟨u, hu⟩ ↦ ⟨u.1, u.2, hu⟩⟩
+    inColorSet D c v = Set.range (fun u : {u : V // D.Adj u v} ↦ c ⟨u.property⟩) := by
+  ext a; exact ⟨fun ⟨u, hu, ha⟩ ↦ ⟨⟨u, hu⟩, ha⟩, fun ⟨u, hu⟩ ↦ ⟨u.val, u.property, hu⟩⟩
 private lemma outColorSet_eq_range (D : Digraph V) (c : TauCeti.Assignment D.AdjHom κ) (v : V) :
-    outColorSet D c v = Set.range (fun u : {u : V // D.Adj v u} ↦ c ⟨u.2⟩) := by
-  ext a; exact ⟨fun ⟨u, hu, ha⟩ ↦ ⟨⟨u, hu⟩, ha⟩, fun ⟨u, hu⟩ ↦ ⟨u.1, u.2, hu⟩⟩
+    outColorSet D c v = Set.range (fun u : {u : V // D.Adj v u} ↦ c ⟨u.property⟩) := by
+  ext a; exact ⟨fun ⟨u, hu, ha⟩ ↦ ⟨⟨u, hu⟩, ha⟩, fun ⟨u, hu⟩ ↦ ⟨u.val, u.property, hu⟩⟩
 
 /-- On a finite vertex type, any arrow-family coloring `c` into an arbitrary universe `κ` can be
 compressed to a coloring `c₀` into `ℕ` with the exact same equality kernel, preserving `HasFlash`,
@@ -1200,7 +1205,7 @@ theorem exists_nat_assignment_iff [Finite V] {D : Digraph V} (c : TauCeti.Assign
   let R : Set κ := Set.range (fun a : Σ v w : V, D.AdjHom v w ↦ c a.2.2)
   have : Finite R := (Set.finite_range _).to_subtype
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin R
-  let φ : κ → ℕ := fun x ↦ if hx : x ∈ R then (e ⟨x, hx⟩).1 else 0
+  let φ : κ → ℕ := fun x ↦ if hx : x ∈ R then (e ⟨x, hx⟩).val else 0
   let c₀ : TauCeti.Assignment D.AdjHom ℕ := c.map φ
   have hker : ∀ ⦃u₁ v₁ u₂ v₂ : V⦄ (e₁ : D.AdjHom u₁ v₁) (e₂ : D.AdjHom u₂ v₂),
       c₀ e₁ = c₀ e₂ ↔ c e₁ = c e₂ := fun u₁ v₁ u₂ v₂ e₁ e₂ ↦ by
@@ -1221,9 +1226,9 @@ theorem exists_nat_assignment_iff [Finite V] {D : Digraph V} (c : TauCeti.Assign
     fun _ _ _ ↦ ⟨isInRobust_imp_of_kernel hker, isInRobust_imp_of_kernel hsymm⟩,
     fun _ _ _ ↦ ⟨isOutRobust_imp_of_kernel hker, isOutRobust_imp_of_kernel hsymm⟩,
     fun v ↦ by rw [inColorSet_eq_range, inColorSet_eq_range]
-               exact ncard_range_eq_of_kernel _ _ fun u₁ u₂ ↦ hker ⟨u₁.2⟩ ⟨u₂.2⟩,
+               exact ncard_range_eq_of_kernel _ _ fun u₁ u₂ ↦ hker ⟨u₁.property⟩ ⟨u₂.property⟩,
     fun v ↦ by rw [outColorSet_eq_range, outColorSet_eq_range]
-               exact ncard_range_eq_of_kernel _ _ fun u₁ u₂ ↦ hker ⟨u₁.2⟩ ⟨u₂.2⟩⟩
+               exact ncard_range_eq_of_kernel _ _ fun u₁ u₂ ↦ hker ⟨u₁.property⟩ ⟨u₂.property⟩⟩
 
 end ColorSetsAndRobustness
 

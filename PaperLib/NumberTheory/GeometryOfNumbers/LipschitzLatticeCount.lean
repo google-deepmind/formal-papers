@@ -41,6 +41,11 @@ terms of `D`, `M`, and `L / λ₁`.
   `ZLattice.abs_ncard_inter_sub_volume_div_covolume_le_of_subset_closedBall`,
   `ZLattice.abs_ncard_inter_sub_volume_div_covolume_le_of_zero_notMem`.
 - **Sharpness counterexample**: `ZLattice.exists_counterexample_without_radius_L`.
+
+## References
+
+* Shabnam Akhtari, Jeffrey D. Vaaler, Martin Widmer, *Effective equidistribution of norm one
+  elements in CM-fields*, arXiv:2507.10387 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -399,12 +404,12 @@ private lemma ncard_add_neg_fundamentalDomain_inter_le_two_pow {D : ℕ}
   let m : Fin D → ℝ := fun j ↦ sInf ((fun u ↦ B.repr u j) '' T)
   have hbdd : ∀ j, BddBelow ((fun u ↦ B.repr u j) '' T) := fun j ↦ ⟨B.repr u₀ j - δ, by
     rintro _ ⟨u, hu, rfl⟩; have h := abs_le.mp (hT u₀ hu₀ u hu j)
-    rw [map_sub, Finsupp.coe_sub, Pi.sub_apply] at h; linarith⟩
+    rw [map_sub, FunLike.coe_sub, Pi.sub_apply] at h; linarith⟩
   have hm_le : ∀ j, ∀ u ∈ T, m j ≤ B.repr u j := fun j u hu ↦ csInf_le (hbdd j) ⟨u, hu, rfl⟩
   have h_le_m : ∀ j, ∀ u ∈ T, B.repr u j ≤ m j + δ := fun j u hu ↦ by
     have hle : B.repr u j - δ ≤ m j := le_csInf ⟨B.repr u₀ j, u₀, hu₀, rfl⟩ <| by
       rintro _ ⟨v, hv, rfl⟩; have h := abs_le.mp (hT u hu v hv j)
-      rw [map_sub, Finsupp.coe_sub, Pi.sub_apply] at h; linarith
+      rw [map_sub, FunLike.coe_sub, Pi.sub_apply] at h; linarith
     linarith
   let φ : EuclideanSpace ℝ (Fin D) → (Fin D → Bool) :=
     fun w j ↦ decide (B.repr w j = (⌊m j⌋ : ℝ) + 1)
@@ -413,7 +418,7 @@ private lemma ncard_add_neg_fundamentalDomain_inter_le_two_pow {D : ℕ}
     intro w ⟨hwTF, hwΛ⟩ j; obtain ⟨u, huT, z, hzF, rfl⟩ := Set.mem_add.mp hwTF
     have hF : u - (u + z) ∈ F := by simpa [sub_eq_add_neg] using hzF
     rw [ZSpan.mem_fundamentalDomain] at hF
-    have hFj := hF j; rw [map_sub, Finsupp.coe_sub, Pi.sub_apply] at hFj
+    have hFj := hF j; rw [map_sub, FunLike.coe_sub, Pi.sub_apply] at hFj
     have hrepr : B.repr (u + z) j = (b.repr ⟨u + z, hwΛ⟩ j : ℝ) := by
       simpa [B] using b.ofZLatticeBasis_repr_apply ℝ Λ ⟨u + z, hwΛ⟩ j
     set k : ℤ := b.repr ⟨u + z, hwΛ⟩ j
@@ -534,7 +539,7 @@ private lemma abs_ncard_inter_sub_volume_div_covolume_le_tight {D M : ℕ} {L : 
     (ZSpan.fundamentalDomain_isBounded B) (ZSpan.fundamentalDomain_measurableSet B)
     (fun _ w₁ h₁ w₂ h₂ k₁ k₂ ↦
       ZSpan.eq_of_sub_mem_fundamentalDomain B ((hmem w₁).mp h₁) ((hmem w₂).mp h₂) k₁ k₂)
-    (fun x ↦ ⟨(ZSpan.floor B x : _), (hmem _).mpr (ZSpan.floor B x).2,
+    (fun x ↦ ⟨(ZSpan.floor B x : _), (hmem _).mpr (ZSpan.floor B x).property,
       ZSpan.fract_mem_fundamentalDomain B x⟩) hSb
   have hcov_pos : 0 < ZLattice.covolume Λ volume := ZLattice.covolume_pos Λ volume
   have hcount_div : |((S ∩ (Λ : Set _)).ncard : ℝ) - volume.real S / ZLattice.covolume Λ volume| ≤

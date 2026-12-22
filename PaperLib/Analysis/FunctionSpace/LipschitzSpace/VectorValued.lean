@@ -81,6 +81,8 @@ embed linearly and isometrically via `PaperLib.ContinuousLinearMap.toPointedLips
 * N. Weaver, *Lipschitz Algebras*, 2nd ed., World Scientific, 2018.
 * Ş. Cobzaş, R. Miculescu, and A. Nicolae, *Lipschitz Functions*, Springer International
   Publishing, 2019, doi:10.1007/978-3-030-16489-8.
+* K. Mahesh Krishna, *Improving Casazza-Kalton-Christensen-van Eijndhoven Perturbation with
+  Applications*, arXiv:2109.02127 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

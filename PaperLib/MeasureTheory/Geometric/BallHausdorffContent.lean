@@ -106,8 +106,8 @@ theorem ballHausdorffContent_le_sum_finset {Y : Type*} [PseudoMetricSpace Y] (d 
   let c : ℕ → Option (Y × ℝ≥0) :=
     fun n ↦ if hn : n < N then some (x ⟨n, hn⟩, r ⟨n, hn⟩) else none
   have hcov' : S ⊆ ⋃ n, Option.elim (c n) ∅ fun p ↦ Metric.ball p.1 p.2 := by
-    refine hcov.trans (iUnion_subset fun i ↦ subset_iUnion_of_subset i.1 ?_)
-    simp [c, i.2]
+    refine hcov.trans (iUnion_subset fun i ↦ subset_iUnion_of_subset i.val ?_)
+    simp [c, i.isLt]
   refine (iInf₂_le c hcov').trans_eq ?_
   rw [tsum_eq_sum (s := Finset.range N) fun n hn ↦ by
     have hnot : ¬ n < N := by simpa [Finset.mem_range] using hn
@@ -115,7 +115,7 @@ theorem ballHausdorffContent_le_sum_finset {Y : Type*} [PseudoMetricSpace Y] (d 
   refine Finset.sum_bij (fun n hn ↦ ⟨n, Finset.mem_range.mp hn⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ Fin.val_eq_of_eq h)
-    (fun i _ ↦ ⟨i.1, Finset.mem_range.mpr i.2, rfl⟩)
+    (fun i _ ↦ ⟨i.val, Finset.mem_range.mpr i.isLt, rfl⟩)
     (fun n hn ↦ by simp [c, Finset.mem_range.mp hn])
 
 /-- Finite subadditivity of `ballHausdorffContent`. -/
@@ -171,7 +171,7 @@ theorem ballHausdorffContent_zero_eq_zero_iff {Y : Type*} [PseudoMetricSpace Y] 
     ballHausdorffContent 0 S = 0 ↔ S = ∅ := by
   refine ⟨fun h0 ↦ ?_, fun h ↦ by simp [h]⟩
   by_contra hne
-  have h1 := ballHausdorffContent_nonempty_zero (nonempty_iff_ne_empty.mpr hne)
+  have h1 := ballHausdorffContent_nonempty_zero (Set.ne_empty_iff_nonempty.mp hne)
   rw [h0] at h1
   exact absurd h1 (by simp)
 
@@ -214,15 +214,15 @@ theorem hausdorffContent_le_two_pow_mul_ballHausdorffContent {Y : Type*} [Metric
       have hdiam : ediam (Metric.ball p.1 (p.2 : ℝ)) ≤ 2 * (p.2 : ℝ≥0∞) := by
         refine ediam_le fun a ha b hb ↦ ?_
         have ha' : edist a p.1 < (p.2 : ℝ≥0∞) := by
-          rw [edist_nndist, ENNReal.coe_lt_coe]
+          rw [eDist_nnDist, ENNReal.coe_lt_coe]
           exact Metric.mem_ball.mp ha
         have hb' : edist p.1 b < (p.2 : ℝ≥0∞) := by
-          rw [edist_comm, edist_nndist, ENNReal.coe_lt_coe]
+          rw [edist_comm, eDist_nnDist, ENNReal.coe_lt_coe]
           exact Metric.mem_ball.mp hb
         exact (edist_triangle a p.1 b).trans
           ((add_le_add ha'.le hb'.le).trans_eq (two_mul _).symm)
       exact (ENNReal.rpow_le_rpow hdiam hd).trans_eq (ENNReal.mul_rpow_of_nonneg _ _ hd)
-    · have hp0 : p.2 = 0 := Subtype.ext (le_antisymm (not_lt.mp hp) p.2.2)
+    · have hp0 : p.2 = 0 := le_antisymm (not_lt.mp hp) bot_le
       simp [hp0]
 
 /-- Open-ball Hausdorff content is bounded above by diameter-based Hausdorff content whenever
@@ -319,7 +319,7 @@ theorem ballHausdorffContent_eq_zero_iff_hausdorffContent_eq_zero {Y : Type*} [M
     · rintro rfl; simp
     · intro h0
       by_contra hne
-      obtain ⟨y, hy⟩ := nonempty_iff_ne_empty.mpr hne
+      obtain ⟨y, hy⟩ := Set.ne_empty_iff_nonempty.mp hne
       have h1 : (1 : ℝ≥0∞) ≤ hausdorffContent 0 S := le_iInf₂ fun t ht ↦ by
         obtain ⟨k, hk⟩ := mem_iUnion.mp (ht hy)
         exact le_trans (by rw [iSup_pos ⟨y, hk⟩, ENNReal.rpow_zero])

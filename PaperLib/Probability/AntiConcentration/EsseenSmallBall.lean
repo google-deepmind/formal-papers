@@ -828,7 +828,7 @@ theorem norm_integral_cexp_tilted_inner_le_of_forall_torusNorm {Ω : Type*} [Mea
             mul_le_mul_of_nonneg_left hcos_prod
               (Finset.prod_nonneg fun _ _ ↦ Real.exp_nonneg _)
         _ = (Real.exp (-(M / (256 * B ^ 4)) + 32 * B ^ 2 * ‖u‖ ^ 2)) ^ 4 := by
-            rw [← Real.exp_sum, ← Real.exp_add, ← Real.exp_nat_mul]
+            rw [← Real.exp_sum, ← Real.exp_add, ← exp_natCast_mul]
             congr 1
             have hu_sum : ∑ j : Fin n, 128 * B ^ 2 * u j ^ 2 = 128 * B ^ 2 * ‖u‖ ^ 2 := by
               rw [← Finset.mul_sum, EuclideanSpace.norm_sq_eq]
@@ -840,9 +840,9 @@ theorem norm_integral_cexp_tilted_inner_le_of_forall_torusNorm {Ω : Type*} [Mea
     rw [hprod_eq]
     exact (pow_le_pow_iff_left₀ (norm_nonneg _) (Real.exp_nonneg _) (by decide : 4 ≠ 0)).mp hpow4
 
-/-- **Exponentially tilted characteristic-function decay (`\label{lem:tilted-charfun-bound}`(ii)).**
+/-- **Exponentially tilted characteristic-function decay ( (ii)).**
 For every `B > 0`, there exists `c ∈ (0, 1)` depending only on `B` such that for any `X ∼ Col_n(μ)`
-with `μ ∈ Γ_B` and all `u v : EuclideanSpace ℝ (Fin n)`,
+with `μ ∈ Γ_B` and all `u v: EuclideanSpace ℝ (Fin n)`,
 `‖∫ exp(2π i ⟨X, v⟩ + ⟨X, u⟩) dP‖ ≤ exp(-c inf_{r ∈ [1, c⁻¹]} torusNorm(r • v)² + c⁻¹ ‖u‖²)`. -/
 theorem exists_const_tilted_charFun_bound {B : ℝ} (hB : 0 < B) :
     ∃ c ∈ Set.Ioo (0 : ℝ) 1,
@@ -1201,12 +1201,12 @@ private lemma sixteen_le_exp_half_of_eight_le {x : ℝ} (hx : 8 ≤ x) :
   have he1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   calc (16 : ℝ) = 2 ^ 4 := by norm_num
     _ ≤ (Real.exp 1) ^ 4 := pow_le_pow_left₀ zero_le_two he1 4
-    _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+    _ = Real.exp 4 := by rw [← exp_natCast_mul]; norm_num
     _ ≤ Real.exp (x / 2) := Real.exp_le_exp.mpr (by linarith)
 
 /-- **Rudelson–Vershynin inverse Littlewood–Offord theorem**
-(`\label{thm:rv-inverse-littlewood-offord}`(i)). For every `B > 0` and `γ ∈ (0, 1)`, there exist
-constants `C > 0` and `c > 0` depending only on `(B, γ)` such that for every `n : ℕ`, `α ∈ (0, 1)`,
+( (i)). For every `B > 0` and `γ ∈ (0, 1)`, there exist
+constants `C > 0` and `c > 0` depending only on `(B, γ)` such that for every `n: ℕ`, `α ∈ (0, 1)`,
 `X ∼ Col_n(μ)` (`μ ∈ Γ_B`), unit vector `v`, and `ε > 0` with `C / ε < leastCommonDenom α γ v`
 (where `leastCommonDenom α γ v` carries threshold `Real.sqrt (α * n)`),
 `levyConc (fun ω ↦ ⟨X ω, v⟩) P ε ≤ C * ε + exp(-c * α * n)`. -/
@@ -1276,8 +1276,8 @@ theorem exists_rv_inverse_littlewood_offord {B γ : ℝ} (hB : 0 < B) (hγ : γ 
         ((Real.exp_le_exp.mpr (by linarith)).trans (le_add_of_nonneg_left (by positivity)))
 
 /-- **Small-ball and large-deviation negative correlation**
-(`\label{thm:rv-inverse-littlewood-offord}`(ii)). For every `B > 0` and `γ ∈ (0, 1)`, there exist
-constants `C > 0` and `c > 0` depending only on `(B, γ)` such that for every `n : ℕ`, `α ∈ (0, 1)`,
+( (ii)). For every `B > 0` and `γ ∈ (0, 1)`, there exist
+constants `C > 0` and `c > 0` depending only on `(B, γ)` such that for every `n: ℕ`, `α ∈ (0, 1)`,
 `X ∼ Col_n(μ)` (`μ ∈ Γ_B`), unit vectors `v, u`, `ε > 0` with `C / ε < leastCommonDenom α γ v`, and
 `t ≥ 0`, `P(|⟨X, v⟩| ≤ ε ∧ t ≤ ⟨X, u⟩) ≤ C * ε * exp(-c * t²) + exp(-c * (α * n + t²))`. -/
 theorem exists_linear_small_ball_large_dev_neg_corr {B γ : ℝ} (hB : 0 < B)

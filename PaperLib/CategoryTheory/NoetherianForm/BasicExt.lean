@@ -51,6 +51,11 @@ the axioms in `PaperLib.CategoryTheory.NoetherianForm.Defs`:
   `CategoryTheory.Functor.IsRelNormal.sup`,
   `CategoryTheory.Functor.lessRestrictedModularLaw_left`,
   `CategoryTheory.Functor.lessRestrictedModularLaw_right`.
+
+## References
+
+* Kishan Dayaram, Amartya Goswami, Zurab Janelidze, *Isbell's subfactor projections in a
+  noetherian form*, arXiv:2408.05731 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,25 +142,26 @@ and `F.invImage f` define an order isomorphism between the sublattices `[ker f, 
 and `[⊥, im f]` in `Fiber F H`. -/
 noncomputable def fiberIntervalOrderIso [F.IsModularForm] {G H : 𝒞} (f : G ⟶ H) :
     Set.Icc (F.ker f) ⊤ ≃o Set.Icc (⊥ : Fiber F H) (F.im f) where
-  toFun X := ⟨F.dirImage f X.1, bot_le, F.dirImage_le_im f X.1⟩
-  invFun Y := ⟨F.invImage f Y.1, F.ker_le_invImage f Y.1, le_top⟩
-  left_inv X := Subtype.ext (F.invImage_dirImage_of_mem f X.2.1)
-  right_inv Y := Subtype.ext (F.dirImage_invImage_of_mem f Y.2.2)
+  toFun X := ⟨F.dirImage f X.val, bot_le, F.dirImage_le_im f X.val⟩
+  invFun Y := ⟨F.invImage f Y.val, F.ker_le_invImage f Y.val, le_top⟩
+  left_inv X := Subtype.ext (F.invImage_dirImage_of_mem f X.property.1)
+  right_inv Y := Subtype.ext (F.dirImage_invImage_of_mem f Y.property.2)
   map_rel_iff' {X₁ X₂} := by
     refine ⟨fun h ↦ ?_, fun h ↦ F.dirImage_mono f h⟩
-    have h' : F.invImage f (F.dirImage f X₁.1) ≤ F.invImage f (F.dirImage f X₂.1) :=
+    have h' : F.invImage f (F.dirImage f X₁.val) ≤ F.invImage f (F.dirImage f X₂.val) :=
       F.invImage_mono f h
-    rwa [F.invImage_dirImage_of_mem f X₁.2.1, F.invImage_dirImage_of_mem f X₂.2.1] at h'
+    rwa [F.invImage_dirImage_of_mem f X₁.property.1, F.invImage_dirImage_of_mem f X₂.property.1]
+        at h'
 
 @[simp]
 lemma fiberIntervalOrderIso_apply [F.IsModularForm] {G H : 𝒞} (f : G ⟶ H)
     (X : Set.Icc (F.ker f) ⊤) :
-    (F.fiberIntervalOrderIso f X : Fiber F H) = F.dirImage f X.1 := rfl
+    (F.fiberIntervalOrderIso f X : Fiber F H) = F.dirImage f X.val := rfl
 
 @[simp]
 lemma fiberIntervalOrderIso_symm_apply [F.IsModularForm] {G H : 𝒞} (f : G ⟶ H)
     (Y : Set.Icc (⊥ : Fiber F H) (F.im f)) :
-    ((F.fiberIntervalOrderIso f).symm Y : Fiber F G) = F.invImage f Y.1 := rfl
+    ((F.fiberIntervalOrderIso f).symm Y : Fiber F G) = F.invImage f Y.val := rfl
 
 /-- The interval `Set.Icc (F.ker f) ⊤` is closed under meets and joins, preserved by
 `dirImage f`. -/

@@ -11,44 +11,31 @@ public import Mathlib.Analysis.LocallyConvex.Bounded
 
 import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Analysis.Convex.Strict.Extreme
-import Mathlib.Analysis.Convex.Uniform
+import Mathlib.Analysis.Convex.Uniform.Function
+import Mathlib.Analysis.Convex.Uniform.Space
 import Mathlib.Analysis.InnerProductSpace.OfNorm
 import Mathlib.Analysis.LocallyConvex.AbsConvex
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Convex.Caratheodory
 import TauCeti.Analysis.Convex.Extreme
+import TauCeti.Analysis.Convex.KreinMilman
 
 /-!
 # Milman's Partial Converse to the Krein–Milman Theorem
 
-Milman's partial converse to the Krein–Milman theorem in Hausdorff locally convex real topological
-vector spaces, together with supporting finite-union convex hull compactness lemmas, Krein–Milman
-generating-set characterizations, and concrete examples:
+Corollaries of Milman's partial converse (`TauCeti.extremePoints_closure_convexHull_subset_closure`)
+in Hausdorff locally convex real topological vector spaces, together with finite-union convex
+combination characterizations, Krein–Milman generating-set characterizations, and concrete examples:
 
 1. **Extreme-point absorption and finite convex unions**: any positive-weight finite convex
    combination equal to an extreme point of a convex set has every participating vertex equal to
-   that extreme point (`Convex.eq_of_mem_extremePoints_of_sum_smul`); the convex hull of a finite
-   union of nonempty convex sets consists of convex combinations picking one point from each set
-   (`Convex.mem_convexHull_biUnion_iff`), and in a real topological vector space the convex hull of
-   a finite union of compact convex sets is compact (`Convex.isCompact_convexHull_biUnion`,
-   `Convex.isCompact_convexHull_union`).
-2. **Milman's partial converse**: if `S` is a subset of a Hausdorff locally convex real topological
-   vector space `E` whose closed convex hull `closure (convexHull ℝ S)` is compact, then every
-   extreme point of `closure (convexHull ℝ S)` lies in `closure S`
-   (`Convex.extremePoints_closure_convexHull_subset_closure_of_isCompact`,
-   `Convex.extremePoints_closedConvexHull_subset_closure`). In particular, if `S` is closed or
-   compact (or contained in a compact convex set `K`, or `E` is quasi-complete or finite
-   dimensional), then `closure (convexHull ℝ S)` is compact and
-   `(closure (convexHull ℝ S)).extremePoints ℝ ⊆ S`
-   (`Convex.extremePoints_closure_convexHull_subset_of_isClosed`,
-   `Convex.extremePoints_closure_convexHull_subset_of_isCompact`,
-   `Convex.extremePoints_closedConvexHull_subset_of_isCompact`,
-   `Convex.extremePoints_closure_convexHull_subset_of_isClosed_of_subset`,
-   `Convex.extremePoints_closure_convexHull_subset_of_subset`,
-   `Convex.isCompact_closure_convexHull_of_quasiComplete`,
-   `Convex.extremePoints_closure_convexHull_subset_of_quasiComplete`,
-   `Convex.isCompact_closure_convexHull_of_finiteDimensional`,
-   `Convex.extremePoints_closure_convexHull_subset_finiteDimensional`).
+   that extreme point (`Convex.eq_of_mem_extremePoints_of_sum_smul`), and the convex hull of a
+   finite union of nonempty convex sets consists of convex combinations picking one point from each
+   set (`Convex.mem_convexHull_biUnion_iff`).
+2. **Corollaries of Milman's partial converse**: building on
+   `TauCeti.extremePoints_closure_convexHull_subset_closure`, we derive `closedConvexHull`,
+   closed-subset, compact-subset, ambient compact-convex, quasi-complete, and finite-dimensional
+   specializations.
 3. **Krein–Milman characterization of closed generating sets**: for a compact convex set `K` and a
    subset `S ⊆ K`, `closure (convexHull ℝ S) = K` holds if and only if
    `K.extremePoints ℝ ⊆ closure S`
@@ -62,11 +49,8 @@ generating-set characterizations, and concrete examples:
 
 ## Main declarations
 
-* `Convex.eq_of_mem_extremePoints_of_sum_smul`,
-  `Convex.mem_convexHull_biUnion_iff`, `Convex.isCompact_convexHull_biUnion`,
-  `Convex.isCompact_convexHull_union`.
-* `Convex.extremePoints_closure_convexHull_subset_closure_of_isCompact`,
-  `Convex.extremePoints_closedConvexHull_subset_closure`,
+* `Convex.eq_of_mem_extremePoints_of_sum_smul`, `Convex.mem_convexHull_biUnion_iff`.
+* `Convex.extremePoints_closedConvexHull_subset_closure`,
   `Convex.extremePoints_closure_convexHull_subset_of_isClosed`,
   `Convex.extremePoints_closure_convexHull_subset_of_isCompact`,
   `Convex.extremePoints_closedConvexHull_subset_of_isCompact`,
@@ -82,6 +66,11 @@ generating-set characterizations, and concrete examples:
   `Convex.closure_extremePoints_subset_of_closure_convexHull_eq`.
 * `Convex.extremePoints_closure_convexHull_sphere_fin2`,
   `Convex.not_extremePoints_closure_convexHull_Ioo_subset`.
+
+## References
+
+* Matti Richter, *Positive Harmonic Functions on Graphs with Nilpotent Group Actions*,
+  arXiv:2305.01354 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,17 +93,13 @@ theorem eq_of_mem_extremePoints_of_sum_smul {𝕜 E ι : Type*}
     (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i = 1) (hz : ∀ i ∈ t, z i ∈ K)
     (hxsum : ∑ i ∈ t, w i • z i = x) {i : ι} (hi : i ∈ t) (hwi : w i ≠ 0) :
     z i = x := by
-  classical
-  let t' : Finset ι := {j ∈ t | w j ≠ 0}
-  have hwpos : ∀ j ∈ t', 0 < w j := fun j hj =>
-    (hw₀ j (Finset.mem_filter.mp hj).1).lt_of_ne' (Finset.mem_filter.mp hj).2
-  have hcm : t'.centerMass w z = x := by
-    rw [centerMass_filter_ne_zero, centerMass_eq_of_sum_1 _ _ hw₁, hxsum]
-  have hzK : convexHull 𝕜 (z '' t') ⊆ K :=
-    convexHull_min (Set.image_subset_iff.mpr fun j hj => hz j (Finset.mem_filter.mp hj).1) hK
+  have hcm : t.centerMass w z = x := by
+    rw [centerMass_eq_of_sum_1 _ _ hw₁, hxsum]
+  have hzK : convexHull 𝕜 (z '' t) ⊆ K :=
+    convexHull_min (Set.image_subset_iff.mpr fun j hj => hz j hj) hK
   have hmem : z i ∈ ({x} : Set E) :=
-    (isExtreme_singleton.mpr hx).mem_of_centerMass_mem hwpos hzK
-      (hcm ▸ Set.mem_singleton x) (Finset.mem_filter.mpr ⟨hi, hwi⟩)
+    (isExtreme_singleton.mpr hx).mem_of_centerMass_mem hw₀ hzK
+      (hcm ▸ Set.mem_singleton x) hi ((hw₀ i hi).lt_of_ne' hwi)
   exact Set.mem_singleton_iff.mp hmem
 
 /-- A point lies in the convex hull of a finite union of nonempty convex sets `K i` (`i ∈ F`) if
@@ -196,98 +181,6 @@ theorem mem_convexHull_biUnion_iff {𝕜 E ι : Type*}
     refine (convex_convexHull 𝕜 _).sum_mem hw₀ hw₁ fun i hi => subset_convexHull 𝕜 _ ?_
     exact mem_iUnion₂.mpr ⟨i, hi, hk i hi⟩
 
-/-- In a real topological vector space, the convex hull of a finite union of compact convex sets
-is compact. -/
-private theorem isCompact_convexHull_biUnion {E ι : Type*}
-    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
-    {F : Finset ι} {K : ι → Set E}
-    (hK_comp : ∀ i ∈ F, IsCompact (K i)) (hK_conv : ∀ i ∈ F, Convex ℝ (K i)) :
-    IsCompact (convexHull ℝ (⋃ i ∈ F, K i)) := by
-  classical
-  let F' : Finset ι := {i ∈ F | (K i).Nonempty}
-  have hunion : (⋃ i ∈ F, K i) = ⋃ i ∈ F', K i := by
-    ext x
-    simp only [mem_iUnion, exists_prop]
-    constructor
-    · rintro ⟨i, hi, hxi⟩
-      exact ⟨i, Finset.mem_filter.mpr ⟨hi, ⟨x, hxi⟩⟩, hxi⟩
-    · rintro ⟨i, hi, hxi⟩
-      exact ⟨i, (Finset.mem_filter.mp hi).1, hxi⟩
-  rw [hunion]
-  by_cases hF' : F' = ∅
-  · simp [hF']
-  have hK_ne' : ∀ i ∈ F', (K i).Nonempty := fun i hi => (Finset.mem_filter.mp hi).2
-  have hK_comp' : ∀ i ∈ F', IsCompact (K i) := fun i hi => hK_comp i (Finset.mem_filter.mp hi).1
-  have hK_conv' : ∀ i ∈ F', Convex ℝ (K i) := fun i hi => hK_conv i (Finset.mem_filter.mp hi).1
-  let Δ : Set (F' → ℝ) := (Set.univ.pi fun _ => Set.Icc (0 : ℝ) 1) ∩ { t | ∑ i, t i = 1 }
-  let PK : Set (F' → E) := Set.univ.pi fun i => K i.1
-  have hΔ : IsCompact Δ :=
-    (isCompact_univ_pi fun _ => isCompact_Icc).inter_right
-      (isClosed_eq (by fun_prop) continuous_const)
-  have hPK : IsCompact PK := isCompact_univ_pi fun i => hK_comp' i.1 i.2
-  let φ : (F' → ℝ) × (F' → E) → E := fun p => ∑ i : F', p.1 i • p.2 i
-  have himg : convexHull ℝ (⋃ i ∈ F', K i) = φ '' (Δ ×ˢ PK) := by
-    ext x
-    rw [mem_convexHull_biUnion_iff hK_ne' hK_conv']
-    constructor
-    · rintro ⟨w, k, hw₀, hw₁, hk, rfl⟩
-      have hw_le : ∀ i ∈ F', w i ≤ 1 := fun i hi => by
-        rw [← hw₁]
-        exact single_le_sum hw₀ hi
-      refine ⟨(fun i : F' => w i.1, fun i : F' => k i.1),
-        ⟨⟨fun i _ => ⟨hw₀ i.1 i.2, hw_le i.1 i.2⟩, ?_⟩, fun i _ => hk i.1 i.2⟩, ?_⟩
-      · change (∑ i ∈ F'.attach, w i.1) = 1
-        rw [Finset.sum_attach F' w]
-        exact hw₁
-      · change (∑ i ∈ F'.attach, w i.1 • k i.1) = ∑ i ∈ F', w i • k i
-        exact Finset.sum_attach F' (fun i => w i • k i)
-    · rintro ⟨⟨t, k⟩, ⟨⟨ht₀, ht₁⟩, hk⟩, rfl⟩
-      have hchoice : ∀ i : ι, ∃ z : E, i ∈ F' → z ∈ K i := fun i =>
-        if hi : i ∈ F' then let ⟨z, hz⟩ := hK_ne' i hi; ⟨z, fun _ => hz⟩
-        else ⟨0, fun h => False.elim (hi h)⟩
-      choose k₀ hk₀ using hchoice
-      refine ⟨fun i => if hi : i ∈ F' then t ⟨i, hi⟩ else 0,
-        fun i => if hi : i ∈ F' then k ⟨i, hi⟩ else k₀ i, ?_, ?_, ?_, ?_⟩
-      · intro i hi
-        simpa [hi] using (ht₀ ⟨i, hi⟩ (mem_univ _)).1
-      · rw [← Finset.sum_attach F' (fun i => if hi : i ∈ F' then t ⟨i, hi⟩ else 0)]
-        have hcongr : ∑ x ∈ F'.attach, (if hi : x.1 ∈ F' then t ⟨x.1, hi⟩ else 0) =
-            ∑ x ∈ F'.attach, t x :=
-          Finset.sum_congr rfl fun x _ => by simp [x.2]
-        rw [hcongr]
-        exact ht₁
-      · intro i hi
-        simpa [hi] using hk ⟨i, hi⟩ (mem_univ _)
-      · have hterm : ∀ i ∈ F',
-            (if hi : i ∈ F' then t ⟨i, hi⟩ else 0) •
-              (if hi : i ∈ F' then k ⟨i, hi⟩ else k₀ i) =
-              if hi : i ∈ F' then t ⟨i, hi⟩ • k ⟨i, hi⟩ else 0 := by
-          intro i hi
-          simp [hi]
-        rw [sum_congr rfl hterm,
-          ← Finset.sum_attach F' (fun i => if hi : i ∈ F' then t ⟨i, hi⟩ • k ⟨i, hi⟩ else 0)]
-        exact Finset.sum_congr rfl fun x _ => by simp [x.2]
-  rw [himg]
-  exact (hΔ.prod hPK).image (by fun_prop)
-
-/-- In a real topological vector space, the convex hull of the union of two compact convex sets is
-compact. -/
-theorem isCompact_convexHull_union {E : Type*}
-    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
-    {K₁ K₂ : Set E} (hK₁ : IsCompact K₁) (hc₁ : Convex ℝ K₁)
-    (hK₂ : IsCompact K₂) (hc₂ : Convex ℝ K₂) :
-    IsCompact (convexHull ℝ (K₁ ∪ K₂)) := by
-  let K : Bool → Set E := fun b => if b then K₁ else K₂
-  have hunion : K₁ ∪ K₂ = ⋃ b ∈ (Finset.univ : Finset Bool), K b := by
-    ext x
-    simp [K, or_comm]
-  rw [hunion]
-  refine isCompact_convexHull_biUnion ?_ ?_
-  · rintro (_ | _) _ <;> simp [K, hK₁, hK₂]
-  · rintro (_ | _) _ <;> simp [K, hc₁, hc₂]
-
 end FiniteConvexUnions
 
 /-! ### Section 2: Milman's Partial Converse to the Krein–Milman Theorem -/
@@ -297,87 +190,6 @@ section MilmanConverse
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [T2Space E]
   [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
 
-/-- **Milman's partial converse (closure form)**: in a Hausdorff locally convex real topological
-vector space, if the closed convex hull `closure (convexHull ℝ S)` is compact, then all of its
-extreme points lie in `closure S`. -/
-theorem extremePoints_closure_convexHull_subset_closure_of_isCompact {S : Set E}
-    (hK : IsCompact (closure (convexHull ℝ S))) :
-    (closure (convexHull ℝ S)).extremePoints ℝ ⊆ closure S := by
-  classical
-  intro x hx
-  have hxK : x ∈ closure (convexHull ℝ S) := hx.1
-  let S' : Set E := closure S
-  have hS'_sub : S' ⊆ closure (convexHull ℝ S) := closure_mono (subset_convexHull ℝ S)
-  have hS'_comp : IsCompact S' := hK.of_isClosed_subset isClosed_closure hS'_sub
-  have hcl_eq : closure (convexHull ℝ S') = closure (convexHull ℝ S) := by
-    rw [← closedConvexHull_eq_closure_convexHull, ← closedConvexHull_eq_closure_convexHull,
-      closedConvexHull_closure_eq_closedConvexHull]
-  rw [mem_closure_iff]
-  intro U hU_open hxU
-  have hU_nhds : U ∈ 𝓝 x := hU_open.mem_nhds hxU
-  have h0_nhds : (fun z : E => x + z) ⁻¹' U ∈ 𝓝 (0 : E) := by
-    have hcont : Continuous (fun z : E => x + z) := continuous_const_add x
-    exact hcont.continuousAt.preimage_mem_nhds (by simpa using hU_nhds)
-  obtain ⟨W, ⟨hW_nhds, hW_closed, hW_abs⟩, hWU⟩ :=
-    (nhds_hasBasis_absConvex_closed ℝ E).mem_iff.mp h0_nhds
-  have h0_intW : (0 : E) ∈ interior W := mem_interior_iff_mem_nhds.mpr hW_nhds
-  let cover : E → Set E := fun y => y +ᵥ interior W
-  have hcover_open : ∀ y, IsOpen (cover y) := fun y => isOpen_interior.vadd y
-  have hcover_mem : ∀ y, y ∈ cover y := fun y => ⟨0, h0_intW, by simp⟩
-  have hsubcover : S' ⊆ ⋃ y ∈ S', cover y := fun y hy => mem_iUnion₂.mpr ⟨y, hy, hcover_mem y⟩
-  obtain ⟨F₀, hF₀S', hF₀_fin, hS'_cover₀⟩ :=
-    hS'_comp.elim_finite_subcover_image (fun y _ => hcover_open y) hsubcover
-  let F : Finset E := hF₀_fin.toFinset
-  have hFS' : ∀ y ∈ F, y ∈ S' := fun y hy => hF₀S' (hF₀_fin.mem_toFinset.mp hy)
-  have hS'_cover : S' ⊆ ⋃ y ∈ F, cover y := by
-    intro s hs
-    obtain ⟨y, hyF₀, hsy⟩ := mem_iUnion₂.mp (hS'_cover₀ hs)
-    exact mem_iUnion₂.mpr ⟨y, hF₀_fin.mem_toFinset.mpr hyF₀, hsy⟩
-  let K : E → Set E := fun y => closure (convexHull ℝ (S' ∩ (y +ᵥ W)))
-  have hK_ne : ∀ y ∈ F, (K y).Nonempty := fun y hy =>
-    ⟨y, subset_closure <| subset_convexHull ℝ _ ⟨hFS' y hy, ⟨0, interior_subset h0_intW, by simp⟩⟩⟩
-  have hK_conv : ∀ y ∈ F, Convex ℝ (K y) := fun y _ => (convex_convexHull ℝ _).closure
-  have hK_sub_K : ∀ y ∈ F, K y ⊆ closure (convexHull ℝ S) := by
-    intro y _
-    rw [← hcl_eq]
-    exact closure_mono (convexHull_mono inter_subset_left)
-  have hK_comp : ∀ y ∈ F, IsCompact (K y) := fun y hy =>
-    hK.of_isClosed_subset isClosed_closure (hK_sub_K y hy)
-  have hK_sub_W : ∀ y ∈ F, K y ⊆ y +ᵥ W := fun y _ =>
-    closure_minimal (convexHull_min inter_subset_right (hW_abs.2.vadd y)) (hW_closed.vadd y)
-  let C : Set E := convexHull ℝ (⋃ y ∈ F, K y)
-  have hC_comp : IsCompact C := isCompact_convexHull_biUnion hK_comp hK_conv
-  have hS_sub_C : S ⊆ C := by
-    intro s hs
-    have hs' : s ∈ S' := subset_closure hs
-    obtain ⟨y, hyF, hsy⟩ := mem_iUnion₂.mp (hS'_cover hs')
-    have hsyW : s ∈ y +ᵥ W := (vadd_set_mono interior_subset) hsy
-    refine subset_convexHull ℝ _ (mem_iUnion₂.mpr ⟨y, hyF, ?_⟩)
-    exact subset_closure (subset_convexHull ℝ _ ⟨hs', hsyW⟩)
-  have hK_sub_C : closure (convexHull ℝ S) ⊆ C :=
-    closure_minimal (convexHull_min hS_sub_C (convex_convexHull ℝ _)) hC_comp.isClosed
-  have hxC : x ∈ C := hK_sub_C hxK
-  rw [mem_convexHull_biUnion_iff hK_ne hK_conv] at hxC
-  obtain ⟨w, k, hw₀, hw₁, hk, hsum⟩ := hxC
-  have hex_ne : ∃ y₀ ∈ F, w y₀ ≠ 0 := by
-    by_contra hzero
-    push Not at hzero
-    have hsum0 : ∑ y ∈ F, w y = 0 := sum_eq_zero hzero
-    linarith
-  obtain ⟨y₀, hy₀F, hwy₀⟩ := hex_ne
-  have hky₀_eq : k y₀ = x :=
-    (convex_convexHull ℝ S).closure.eq_of_mem_extremePoints_of_sum_smul hx hw₀ hw₁
-      (fun y hy => hK_sub_K y hy (hk y hy)) hsum hy₀F hwy₀
-  have hxy₀W : x ∈ y₀ +ᵥ W := hky₀_eq ▸ hK_sub_W y₀ hy₀F (hk y₀ hy₀F)
-  obtain ⟨v, hvW, hvy₀⟩ := hxy₀W
-  change y₀ + v = x at hvy₀
-  have hvneg : -v ∈ W := hW_abs.1.neg_mem_iff.mpr hvW
-  have hy₀U : y₀ ∈ U := by
-    have hxU' : x + -v ∈ U := hWU hvneg
-    have heq : x + -v = y₀ := by rw [← hvy₀]; abel
-    rwa [heq] at hxU'
-  exact mem_closure_iff.mp (hFS' y₀ hy₀F) U hU_open hy₀U
-
 /-- **Milman's partial converse (`closedConvexHull` closure form)**: if `closedConvexHull ℝ S` is
 compact in a Hausdorff locally convex real topological vector space, then its extreme points lie
 in `closure S`. -/
@@ -385,7 +197,7 @@ theorem extremePoints_closedConvexHull_subset_closure {S : Set E}
     (hK : IsCompact (closedConvexHull ℝ S)) :
     (closedConvexHull ℝ S).extremePoints ℝ ⊆ closure S := by
   rw [closedConvexHull_eq_closure_convexHull] at hK ⊢
-  exact extremePoints_closure_convexHull_subset_closure_of_isCompact hK
+  exact TauCeti.extremePoints_closure_convexHull_subset_closure hK
 
 /-- **Milman's partial converse (closed subset form)**: if `S` is closed and
 `closure (convexHull ℝ S)` is compact in a Hausdorff locally convex real topological vector space,
@@ -393,7 +205,7 @@ then every extreme point of `closure (convexHull ℝ S)` belongs to `S`. -/
 theorem extremePoints_closure_convexHull_subset_of_isClosed {S : Set E}
     (hS : IsClosed S) (hK : IsCompact (closure (convexHull ℝ S))) :
     (closure (convexHull ℝ S)).extremePoints ℝ ⊆ S :=
-  (extremePoints_closure_convexHull_subset_closure_of_isCompact hK).trans hS.closure_eq.subset
+  (TauCeti.extremePoints_closure_convexHull_subset_closure hK).trans hS.closure_eq.subset
 
 /-- **Milman's partial converse (compact subset form)**: if `S` and `closure (convexHull ℝ S)` are
 compact in a Hausdorff locally convex real topological vector space, then every extreme point of
@@ -421,7 +233,7 @@ theorem extremePoints_closure_convexHull_subset_closure_of_isCompact_of_subset {
     closure_minimal (convexHull_min hSK hK_conv) hK_comp.isClosed
   have hcl_comp : IsCompact (closure (convexHull ℝ S)) :=
     hK_comp.of_isClosed_subset isClosed_closure hcl_sub
-  exact extremePoints_closure_convexHull_subset_closure_of_isCompact hcl_comp
+  exact TauCeti.extremePoints_closure_convexHull_subset_closure hcl_comp
 
 /-- **Milman's partial converse inside a compact convex ambient set (closed subset form)**: if `S`
 is closed and `S ⊆ K` for a compact convex set `K`, then
@@ -606,7 +418,7 @@ theorem not_extremePoints_closure_convexHull_Ioo_subset :
     rw [hcl]
     exact Set.extremePoints_Icc zero_le_one
   have hsub_cl : (closure (convexHull ℝ S)).extremePoints ℝ ⊆ closure S :=
-    extremePoints_closure_convexHull_subset_closure_of_isCompact hK
+    TauCeti.extremePoints_closure_convexHull_subset_closure hK
   have hnot : ¬ ((closure (convexHull ℝ S)).extremePoints ℝ ⊆ S) := by
     intro h
     have h0 : (0 : ℝ) ∈ S := h (by rw [hext]; simp)

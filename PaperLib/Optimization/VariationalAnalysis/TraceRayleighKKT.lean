@@ -30,9 +30,8 @@ stationarity equivalences, and positive-definite affine-hyperplane quadratic min
 * `Matrix.PosDef.dotProduct_inv_mulVec_pos`, `Matrix.affineQuadMinimizer`,
   `Matrix.affineQuadMinimizer_def`, `Matrix.dotProduct_affineQuadMinimizer`,
   `Matrix.mulVec_affineQuadMinimizer`, `Matrix.affineQuadMinimizer_le`,
-  `Matrix.affineQuadMinimizer_eq_iff`, `Matrix.affineQuadMinimizer_kkt_iff`,
-  `Matrix.PosSemidef.add_smul_one_posDef`: closed-form quadratic minimization on the affine
-  hyperplane `u ⬝ᵥ w = 1` (`u ≠ 0`) for positive-definite `G`, plus ridge regularization.
+  `Matrix.affineQuadMinimizer_eq_iff`, `Matrix.affineQuadMinimizer_kkt_iff`: closed-form quadratic
+  minimization on the affine hyperplane `u ⬝ᵥ w = 1` (`u ≠ 0`) for positive-definite `G`.
 * `Matrix.symmTwoWitness`, `Matrix.symmTwoWitness_def`, `Matrix.symmTwoWitness_apply`,
   `Matrix.posDef_symmTwoWitness`, `Matrix.affineQuadMinimizer_symmTwoWitness`,
   `Matrix.symmTwoWitness_quad_lower_bound`, `Matrix.symmTwoAntiWitness`,
@@ -42,6 +41,11 @@ stationarity equivalences, and positive-definite affine-hyperplane quadratic min
   `Matrix.genTrace_min_symmTwoAntiWitness_symmTwoWitness`: concrete non-diagonal `2 × 2` symmetric
   positive-definite witnesses instantiating affine quadratic minimization and generalized trace
   minimization.
+
+## References
+
+* Alaeddine Zahir, Khalide Jbilou, Ahmed Ratnani, *Higher order multi-dimension reduction
+  methods via Einstein product*, arXiv:2403.18171 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,13 +60,13 @@ private lemma unitary_transpose_mul_self {κ : Type*} [Fintype κ] [DecidableEq 
     (U : unitaryGroup κ ℝ) :
     (U : Matrix κ κ ℝ)ᵀ * (U : Matrix κ κ ℝ) = 1 := by
   simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-    Unitary.star_mul_self_of_mem U.2
+    Unitary.star_mul_self_of_mem U.property
 
 private lemma unitary_mul_transpose_self {κ : Type*} [Fintype κ] [DecidableEq κ]
     (U : unitaryGroup κ ℝ) :
     (U : Matrix κ κ ℝ) * (U : Matrix κ κ ℝ)ᵀ = 1 := by
   simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-    Unitary.mul_star_self_of_mem U.2
+    Unitary.mul_star_self_of_mem U.property
 
 private lemma inner_toLp_eq_dotProduct {ι : Type*} [Fintype ι] (x y : ι → ℝ) :
     ⟪WithLp.toLp 2 x, WithLp.toLp 2 y⟫_ℝ = x ⬝ᵥ y := by
@@ -449,13 +453,6 @@ theorem affineQuadMinimizer_kkt_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
   · rintro rfl
     exact ⟨dotProduct_affineQuadMinimizer hG hu, _, mulVec_affineQuadMinimizer hG u⟩
 
-/-- Adding a positive scalar multiple of the identity to a real positive-semidefinite matrix yields
-a positive-definite matrix (Tikhonov / ridge regularization). -/
-theorem PosSemidef.add_smul_one_posDef {ι : Type*} [Finite ι] [DecidableEq ι]
-    {G : Matrix ι ι ℝ} (hG : G.PosSemidef) {reg : ℝ} (hreg : 0 < reg) :
-    (G + reg • (1 : Matrix ι ι ℝ)).PosDef := by
-  have := Fintype.ofFinite ι; exact (PosDef.one.smul hreg).posSemidef_add hG
-
 end AffineQuadMin
 
 /-! ### 4. Concrete Nontrivial Witnesses -/
@@ -589,7 +586,7 @@ theorem genEigenvaluesInc_symmTwoAntiWitness_symmTwoWitness_zero :
     OrthonormalBasis.mk hqOrth hspan
   let μFin : Fin 2 → ℝ := ![3, (1 : ℝ) / 3]
   have hμFin_anti : Antitone μFin := fun i j hij ↦ by
-    change i.1 ≤ j.1 at hij
+    change i.val ≤ j.val at hij
     fin_cases i <;> fin_cases j <;> dsimp only at hij ⊢
     all_goals first
       | (norm_num [μFin]; done)
@@ -613,7 +610,7 @@ theorem genEigenvaluesInc_symmTwoAntiWitness_symmTwoWitness_zero :
   have hspec := (isSymmetric_toEuclideanLin_iff.mpr
     (PaperLib.Matrix.IsHermitian.invSqrtMul isHermitian_symmTwoAntiWitness
       (B := B))).eigenvalues_eq_of_eigenbasis
-    finrank_euclideanSpace b hμ_anti hRedEig
+    finrank_euclideanSpace b.toBasis hμ_anti hRedEig
   rw [IsHermitian.eigenvaluesInc_def, IsHermitian.eigenvalues₀,
     congr_fun hspec (⟨0, by simp⟩ : Fin (Fintype.card (Fin 2))).rev]
   have hrev : e (⟨0, by simp⟩ : Fin (Fintype.card (Fin 2))).rev = 1 := Fin.ext rfl

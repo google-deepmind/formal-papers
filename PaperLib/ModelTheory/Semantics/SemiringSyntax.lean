@@ -33,6 +33,11 @@ relational vocabularies:
   `NNFFormula.exsOfFin`, `NNFFormula.allsBound`, `NNFFormula.allsAux`, `NNFFormula.alls`,
   `NNFFormula.allsOfFin`, `NNFFormula.neg`, `NNFFormula.toBoundedFormula`,
   `BoundedFormula.toNNF`, `BoundedFormula.realize_toNNF`
+
+## References
+
+* Erich Grädel, Lovro Mrkonjić, *Elementary equivalence versus isomorphism in semiring
+  semantics*, arXiv:2102.05473 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

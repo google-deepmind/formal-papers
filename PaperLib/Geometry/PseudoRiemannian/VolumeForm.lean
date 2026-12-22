@@ -45,6 +45,11 @@ and provides concrete Minkowski, Euclidean, and neutral signature witnesses.
   `exists_eventually_roughVolumeForm_chartLocalFrame_eq`, `isSmoothForm_roughVolumeForm`,
   `volumeForm`, `volumeForm_apply`, `volumeForm_neg_orientation`, `volumeForm_mul_volumeForm`:
   smooth pseudo-Riemannian manifold volume form and chart-density sign relation.
+
+## References
+
+* Damianos Iosifidis, *Solving Linear Tensor Equations II: Including Parity Odd Terms in
+  $4$-dimensions*, arXiv:2112.07975 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -880,7 +885,7 @@ def volumeForm (o : TauCeti.Manifold.Orientation I M (Fin m)) : TauCeti.SmoothFo
 
 @[simp, grind =] theorem volumeForm_apply (o : TauCeti.Manifold.Orientation I M (Fin m))
     (x : M) (v : Fin m → TangentSpace I x) :
-    (g.volumeForm o).1 x v =
+    (g.volumeForm o).val x v =
       LinearMap.BilinForm.volumeForm (g x).toBilinForm
         ((o.finrank_tangentSpace_eq x).trans (Fintype.card_fin m)) (o.orientationAt x) v := by
   simp [volumeForm]
@@ -890,12 +895,12 @@ def volumeForm (o : TauCeti.Manifold.Orientation I M (Fin m)) : TauCeti.SmoothFo
   ext x v
   simp only [volumeForm_apply, TauCeti.Manifold.Orientation.orientationAt_neg,
     LinearMap.BilinForm.volumeForm_neg_orientation, _root_.neg_apply,
-    TauCeti.SmoothForm.neg_toRoughForm, Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
+    TauCeti.SmoothForm.neg_toRoughForm, Pi.neg_apply]
 
 /-- Pointwise determinant product identity for the smooth manifold volume form. -/
 theorem volumeForm_mul_volumeForm (o : TauCeti.Manifold.Orientation I M (Fin m))
     (x : M) (u v : Fin m → TangentSpace I x) :
-    (g.volumeForm o).1 x u * (g.volumeForm o).1 x v =
+    (g.volumeForm o).val x u * (g.volumeForm o).val x v =
       (-1 : ℝ) ^ sigNeg (g x).toBilinForm.toQuadraticMap *
         (Matrix.of fun i j ↦ g x (u i) (v j)).det := by
   simpa only [volumeForm_apply, ContinuousLinearMap.toBilinForm_apply] using

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumberTheory.Jacobsthal.Basic
 
+import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.Tactic.Positivity
 
@@ -26,6 +27,12 @@ $H(r)$ exactly for $r \le 3$.
 - `Nat.jacobsthalMax_zero`, `Nat.jacobsthalMax_one`, `Nat.jacobsthalMax_two`,
   `Nat.jacobsthalMax_three`: exact small-rank evaluations $H(0) = 1$, $H(1) = 2$, $H(2) = 4$,
   and $H(3) = 6$.
+
+## References
+
+* Grace Natalie Jaffe, *Denominators in the Farey Sequence, the Stern Sequence, and the
+  Frobenius Problem with Relatively Prime Multipliers*, arXiv:2610.17267 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,7 +52,7 @@ private lemma strictMono_nth_prime : StrictMono (Nat.nth Nat.Prime) :=
   Nat.nth_strictMono Nat.infinite_setOfPred_prime
 
 private lemma nth_prime_le_orderEmb {n r : ℕ} (hcard : n.primeFactors.card = r) (j : Fin r) :
-    Nat.nth Nat.Prime j.1 ≤ n.primeFactors.orderEmbOfFin hcard j := by
+    Nat.nth Nat.Prime j.val ≤ n.primeFactors.orderEmbOfFin hcard j := by
   let s := n.primeFactors
   let f := s.orderEmbOfFin hcard
   rcases j with ⟨j, hj⟩
@@ -61,7 +68,7 @@ private lemma nth_prime_le_orderEmb {n r : ℕ} (hcard : n.primeFactors.card = r
 
 private lemma nth_prime_add_one_le_orderEmb {n r : ℕ} (hodd : ¬ 2 ∣ n)
     (hcard : n.primeFactors.card = r) (j : Fin r) :
-    Nat.nth Nat.Prime (j.1 + 1) ≤ n.primeFactors.orderEmbOfFin hcard j := by
+    Nat.nth Nat.Prime (j.val + 1) ≤ n.primeFactors.orderEmbOfFin hcard j := by
   let s := n.primeFactors
   let f := s.orderEmbOfFin hcard
   rcases j with ⟨j, hj⟩
@@ -372,10 +379,10 @@ private def primes21 : List ℕ :=
   [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73]
 
 private lemma nth_prime_eq_primes21 (j : Fin 21) :
-    Nat.nth Nat.Prime j.1 = primes21[j.1]'(by simp [primes21]) := by
+    Nat.nth Nat.Prime j.val = primes21[j.val]'(by simp [primes21]) := by
   have hcount : ∀ i : Fin 21,
-      Nat.Prime (primes21[i.1]'(by simp [primes21])) ∧
-        Nat.count Nat.Prime (primes21[i.1]'(by simp [primes21])) = i.1 := by decide
+      Nat.Prime (primes21[i.val]'(by simp [primes21])) ∧
+        Nat.count Nat.Prime (primes21[i.val]'(by simp [primes21])) = i.val := by decide
   obtain ⟨hp, hc⟩ := hcount j
   have hnth := Nat.nth_count hp
   rw [hc] at hnth; exact hnth
@@ -404,8 +411,8 @@ private lemma mid_sieve_ineq {r : ℕ} (hr8 : 8 ≤ r) (hr21 : r ≤ 21) :
     (10 * r - 11 : ℚ) <
       (2 ^ r : ℚ) * (1 - ∑ j ∈ Finset.Ico 2 r, (1 : ℚ) / (Nat.nth Nat.Prime j : ℚ)) := by
   have hceil : ∀ i : Fin 21,
-      1000 ≤ (ceil1000Inv21[i.1]'(by simp [ceil1000Inv21])) *
-        (primes21[i.1]'(by simp [primes21])) := by decide
+      1000 ≤ (ceil1000Inv21[i.val]'(by simp [ceil1000Inv21])) *
+        (primes21[i.val]'(by simp [primes21])) := by decide
   have hdec : ∀ k ∈ Finset.Ico 8 22,
       1000 * (10 * k - 11) + 2 ^ k * (∑ j ∈ Finset.Ico 2 k, ceil1000Inv21[j]!) <
         2 ^ k * 1000 := by decide
@@ -631,8 +638,8 @@ private lemma jacobsthal_le_two_pow_of_squarefree_ge_eight {n : ℕ} (hsq : Squa
   let s := n.primeFactors
   have hs_card : s.card = r := (ArithmeticFunction.cardDistinctFactors_eq_card_primeFactors).symm
   let f := s.orderEmbOfFin hs_card
-  let I₁ : Finset (Fin r) := Finset.univ.filter fun j ↦ j.1 < t
-  let I₂ : Finset (Fin r) := Finset.univ.filter fun j ↦ t ≤ j.1
+  let I₁ : Finset (Fin r) := Finset.univ.filter fun j ↦ j.val < t
+  let I₂ : Finset (Fin r) := Finset.univ.filter fun j ↦ t ≤ j.val
   have hdisj : Disjoint I₁ I₂ := Finset.disjoint_left.mpr fun ⟨j, _⟩ hj₁ hj₂ ↦ by
     simp only [I₁, I₂, Finset.mem_filter] at hj₁ hj₂; omega
   have hunion : I₁ ∪ I₂ = Finset.univ := by
@@ -671,7 +678,7 @@ private lemma jacobsthal_le_two_pow_of_squarefree_ge_eight {n : ℕ} (hsq : Squa
         Finset.dvd_prod_of_mem f hjI₁, hP_sq.ne_zero⟩
   have hP_card : P.primeFactors.card = t := by
     rw [hP_pf, Finset.card_image_of_injective _ f.injective, hI₁_card]
-  have hf_ge : ∀ j : Fin r, Nat.nth Nat.Prime j.1 ≤ f j := fun j ↦ nth_prime_le_orderEmb hs_card j
+  have hf_ge : ∀ j : Fin r, Nat.nth Nat.Prime j.val ≤ f j := fun j ↦ nth_prime_le_orderEmb hs_card j
   set α : ℚ := ∏ p ∈ P.primeFactors, (1 - (1 : ℚ) / (p : ℚ))
   have hα_eq : α = ∏ j ∈ I₁, (1 - (1 : ℚ) / (f j : ℚ)) := by
     dsimp only [α]; rw [hP_pf, Finset.prod_image (fun x _ y _ h ↦ f.injective h)]
@@ -684,33 +691,33 @@ private lemma jacobsthal_le_two_pow_of_squarefree_ge_eight {n : ℕ} (hsq : Squa
   have hα_min : ∏ j ∈ Finset.range t, (1 - (1 : ℚ) / (Nat.nth Nat.Prime j : ℚ)) ≤ α := by
     rw [hα_eq]
     have hbij : ∏ j ∈ Finset.range t, (1 - (1 : ℚ) / (Nat.nth Nat.Prime j : ℚ)) =
-        ∏ j ∈ I₁, (1 - (1 : ℚ) / (Nat.nth Nat.Prime j.1 : ℚ)) := by
+        ∏ j ∈ I₁, (1 - (1 : ℚ) / (Nat.nth Nat.Prime j.val : ℚ)) := by
       rw [himg, Finset.prod_image (fun x _ y _ h ↦ Fin.castLE_injective ht_le h),
         ← Fin.prod_univ_eq_prod_range]; rfl
     rw [hbij]
     refine Finset.prod_le_prod₀ (fun j _ ↦ ?_) (fun j _ ↦ ?_)
-    · have h2 : (2 : ℚ) ≤ (Nat.nth Nat.Prime j.1 : ℚ) := by
-        exact_mod_cast (prime_nth_prime j.1).two_le
-      have h1 : (1 : ℚ) / (Nat.nth Nat.Prime j.1 : ℚ) ≤ 1 := by
+    · have h2 : (2 : ℚ) ≤ (Nat.nth Nat.Prime j.val : ℚ) := by
+        exact_mod_cast (prime_nth_prime j.val).two_le
+      have h1 : (1 : ℚ) / (Nat.nth Nat.Prime j.val : ℚ) ≤ 1 := by
         rw [div_le_one (by linarith)]; linarith
       linarith
-    · have hp_pos : (0 : ℚ) < (Nat.nth Nat.Prime j.1 : ℚ) := by
-        exact_mod_cast (prime_nth_prime j.1).pos
-      have hfj : (Nat.nth Nat.Prime j.1 : ℚ) ≤ (f j : ℚ) := by exact_mod_cast hf_ge j
+    · have hp_pos : (0 : ℚ) < (Nat.nth Nat.Prime j.val : ℚ) := by
+        exact_mod_cast (prime_nth_prime j.val).pos
+      have hfj : (Nat.nth Nat.Prime j.val : ℚ) ≤ (f j : ℚ) := by exact_mod_cast hf_ge j
       linarith [one_div_le_one_div_of_le hp_pos hfj]
   have hS_le : ∑ j ∈ I₂, (1 : ℚ) / (f j : ℚ) ≤
       ∑ j ∈ Finset.Ico t r, (1 : ℚ) / (Nat.nth Nat.Prime j : ℚ) := by
     have hbij : ∑ j ∈ Finset.Ico t r, (1 : ℚ) / (Nat.nth Nat.Prime j : ℚ) =
-        ∑ j ∈ I₂, (1 : ℚ) / (Nat.nth Nat.Prime j.1 : ℚ) := by
+        ∑ j ∈ I₂, (1 : ℚ) / (Nat.nth Nat.Prime j.val : ℚ) := by
       refine Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_Ico.mp hj).2⟩) ?_ ?_ ?_ (fun _ _ ↦ rfl)
       · intro j hj; simp only [I₂, Finset.mem_filter, Finset.mem_univ, true_and]
         exact (Finset.mem_Ico.mp hj).1
       · intro j₁ _ j₂ _ h; simpa [Fin.ext_iff] using h
       · intro j hj; simp only [I₂, Finset.mem_filter, Finset.mem_univ, true_and] at hj
-        exact ⟨j.1, Finset.mem_Ico.mpr ⟨hj, j.2⟩, by simp⟩
+        exact ⟨j.val, Finset.mem_Ico.mpr ⟨hj, j.isLt⟩, by simp⟩
     rw [hbij]
     refine Finset.sum_le_sum fun j _ ↦ one_div_le_one_div_of_le
-      (by exact_mod_cast (prime_nth_prime j.1).pos) (by exact_mod_cast hf_ge j)
+      (by exact_mod_cast (prime_nth_prime j.val).pos) (by exact_mod_cast hf_ge j)
   have hineq := sieve_margin_ineq hr rfl hα_pos hα_min hS_le
   have hLq : (2 ^ r : ℚ) = (L : ℚ) := by dsimp only [L]; push_cast; rfl
   rw [show (if r ≤ 21 then 2 else 2 * r / 3) = t from rfl, hLq] at hineq
@@ -758,12 +765,12 @@ private lemma jacobsthal_le_two_pow_of_squarefree (r : ℕ) :
             rw [← Fin.sum_univ_eq_sum_range]
             refine Finset.sum_le_sum fun j _ ↦ ?_
             have hge := nth_prime_add_one_le_orderEmb h2 hs_card j
-            have hp_pos := (prime_nth_prime (j.1 + 1)).pos
+            have hp_pos := (prime_nth_prime (j.val + 1)).pos
             have hL1 : 1 ≤ 2 ^ r := Nat.one_le_two_pow
             rw [show 2 ^ r + f j - 1 = (2 ^ r - 1) + f j by omega,
               Nat.add_div_right _ (lt_of_lt_of_le hp_pos hge),
-              show 2 ^ r + Nat.nth Nat.Prime (j.1 + 1) - 1 =
-                (2 ^ r - 1) + Nat.nth Nat.Prime (j.1 + 1) by omega,
+              show 2 ^ r + Nat.nth Nat.Prime (j.val + 1) - 1 =
+                (2 ^ r - 1) + Nat.nth Nat.Prime (j.val + 1) by omega,
               Nat.add_div_right _ hp_pos]
             exact Nat.add_le_add_right (Nat.div_le_div_left hge hp_pos) 1
           exact lt_of_le_of_lt (hsum_eq ▸ hle_sum) (odd_small_union_bound hr_pos hr7)

@@ -44,6 +44,12 @@ illustrated by concrete positive and negative witnesses on `⊤ : SimpleGraph (F
   `SimpleGraph.card_connectedComponent_deleteEdges_eq_two_of_min_isExtraEdgeCut`,
   `SimpleGraph.exists_biconnected_eq_of_min_isExtraEdgeCut`,
   `SimpleGraph.extraEdgeConnectivity_eq_iInf_biconnectedMinEdgeBoundaryCard`.
+
+## References
+
+* Yali Sun, Mingzu Zhang, Xing Feng, Xing Yang, *A concentration phenomenon for $h$-extra
+  edge-connectivity reliability analysis of enhanced hypercubes $Q_{n,2}$ with exponentially
+  many faulty links*, arXiv:2404.17150 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -483,9 +489,9 @@ theorem exists_biconnected_eq_of_min_isExtraEdgeCut (hG : G.Connected) {h : ℕ}
   have hind_conn : ∀ C : G₀.ConnectedComponent, (G.induce C.supp).Connected := fun C ↦ by
     have hneC : Nonempty C.supp := Set.nonempty_coe_sort.mpr C.nonempty_supp
     refine ⟨fun x y ↦ ?_⟩
-    have hr : G₀.Reachable x.1 y.1 := ConnectedComponent.exact
-      (((ConnectedComponent.mem_supp_iff C x.1).mp x.2).trans
-        ((ConnectedComponent.mem_supp_iff C y.1).mp y.2).symm)
+    have hr : G₀.Reachable x.val y.val := ConnectedComponent.exact
+      (((ConnectedComponent.mem_supp_iff C x.val).mp x.property).trans
+        ((ConnectedComponent.mem_supp_iff C y.val).mp y.property).symm)
     obtain ⟨w⟩ := hr
     have hwalk : ∀ {a b : V} (p : G₀.Walk a b) (ha : a ∈ C.supp) (hb : b ∈ C.supp),
         (G.induce C.supp).Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
@@ -497,7 +503,7 @@ theorem exists_biconnected_eq_of_min_isExtraEdgeCut (hG : G.Connected) {h : ℕ}
         have hc : c ∈ C.supp := (C.mem_supp_congr_adj hac).mp ha
         have hadj_ind : (G.induce C.supp).Adj ⟨a, ha⟩ ⟨c, hc⟩ := (deleteEdges_adj.mp hac).1
         exact hadj_ind.reachable.trans (ih hc hb)
-    exact hwalk w x.2 y.2
+    exact hwalk w x.property y.property
   have hS₁_bi : G.IsBiconnectedSubset S₁ := by
     refine ⟨?_, ?_⟩
     · rw [show (S₁ : Set V) = C₁.supp from Set.coe_toFinset C₁.supp]

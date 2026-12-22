@@ -45,6 +45,11 @@ This module develops the ring-general structural calculus of `Algebra.WeakCellul
 * `Algebra.WeakCellularBasis.bilinearScalar`,
   `Algebra.WeakCellularBasis.basis_mul_mul_basis_sub_mem`
 * `Algebra.WeakCellularBasis.ofCellularBasis`, `Algebra.WeakCellularBasis.toCellularBasis`
+
+## References
+
+* Yanbo Li, *Radicals of symmetric cellular algebras*, arXiv:0911.3524 (2009) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -133,7 +138,7 @@ theorem lowerSpan_mono : Monotone c.lowerSpan := fun _ _ h ↦ by
 /-- Elements congruent modulo `c.lowerSpan μ` have identical coordinates in cell `μ`. -/
 theorem repr_eq_of_sub_mem_lowerSpan {μ : Λ} {x y : A} (h : x - y ∈ c.lowerSpan μ)
     (s t : M μ) : c.basis.repr x ⟨μ, s, t⟩ = c.basis.repr y ⟨μ, s, t⟩ := by
-  rw [← sub_eq_zero, ← Finsupp.sub_apply, ← map_sub]
+  rw [← sub_eq_zero, ← sub_apply, ← map_sub]
   exact c.mem_lowerSpan_iff.1 h _ (lt_irrefl μ)
 
 /-- The closed cell ideal `A(≤ μ)` spanned by basis elements in cells `ν ≤ μ`. -/
@@ -290,7 +295,7 @@ noncomputable def cellRep (μ : Λ) : A →ₐ[R] Matrix (M μ) (M μ) R where
   map_one' := by
     classical
     ext u s
-    simp [Matrix.one_apply, Finsupp.single_apply, eq_comm]
+    simp [Matrix.one_apply, Finsupp.single_apply]
   map_mul' a b := by
     ext w s
     have h := c.mul_mem_lowerSpan a (c.mul_basis_sub_sum_mem' b μ s s)
@@ -304,8 +309,7 @@ noncomputable def cellRep (μ : Λ) : A →ₐ[R] Matrix (M μ) (M μ) R where
   commutes' r := by
     classical
     ext u s
-    simp [Algebra.algebraMap_eq_smul_one, Matrix.algebraMap_matrix_apply, Finsupp.single_apply,
-      eq_comm]
+    simp [Algebra.algebraMap_eq_smul_one, Matrix.algebraMap_matrix_apply, Finsupp.single_apply]
 
 /-- Matrix expansion of `c.cellRep μ a`. -/
 theorem cellRep_def (μ : Λ) (a : A) :
@@ -680,7 +684,7 @@ private theorem linearIndependent_symmetrizedVec (c : WeakCellularBasis R A M) (
     simpa [Finsupp.sum_apply'] using h0
   have hsum : ∑ j ∈ s, c.basis.repr (g j • symmetrizedVec c u j) k = g k := by
     rw [Finset.sum_eq_single k]
-    · rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
+    · rw [map_smul, smul_apply, smul_eq_mul]
       have h1 : c.basis.repr (symmetrizedVec c u k) k = 1 := by
         have := c.repr_eq_of_sub_mem_lowerSpan (symmetrizedVec_sub_basis_mem c u hu k.1 k.2.1 k.2.2)
           k.2.1 k.2.2
@@ -695,8 +699,8 @@ private theorem linearIndependent_symmetrizedVec (c : WeakCellularBasis R A M) (
           symmetrizedVec_sub_basis_mem c u hu j.1 j.2.1 j.2.2
         have hdiff_coord : c.basis.repr (symmetrizedVec c u j - c.basis j) k = 0 :=
           c.mem_lowerSpan_iff.1 hdiff k fun hlt ↦ hnotlt hlt
-        simp only [map_sub, Finsupp.sub_apply, sub_eq_zero, Basis.repr_self, Finsupp.single_apply,
-          hjk, ↓reduceIte] at hdiff_coord
+        simp only [map_sub, sub_apply, sub_eq_zero, Basis.repr_self, Finsupp.single_apply,
+          hjk.symm, ↓reduceIte] at hdiff_coord
         simp [map_smul, hdiff_coord]
     · intro hk
       exact absurd (Finset.mem_filter.mp hk_mem).1 hk
@@ -805,7 +809,7 @@ theorem toCellularBasis_cellRep [∀ μ, DecidableEq (M μ)] (c : WeakCellularBa
   rw [heq, ← c.toCellularBasis_lowerSpan h2 μ] at htot
   have hcoord := (c.toCellularBasis h2).repr_eq_of_sub_mem_lowerSpan htot u s
   rw [(c.toCellularBasis h2).cellRep_apply, hcoord]
-  simp [b', Finsupp.single_apply, eq_comm]
+  simp [b', Finsupp.single_apply]
 
 /-- Symmetrization preserves the Gram matrices `gramMatrix μ`. -/
 @[simp]

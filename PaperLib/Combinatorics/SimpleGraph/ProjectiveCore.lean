@@ -40,6 +40,9 @@ projectivity for simple graphs, proving that the triangle $K_3$ is projective.
 * K. Okrasa, P. Rzążewski, *Fine-grained complexity of the graph homomorphism problem for
   bounded-treewidth graphs*, SIAM Journal on Discrete Mathematics 35(2) (2021), 1215–1242,
   doi:10.1137/20M1353708.
+* Robert Ganian, Thekla Hamm, Viktoriia Korchemna, Karolina Okrasa, Kirill Simonov, *The
+  Fine-Grained Complexity of Graph Homomorphism Parameterized by Clique-Width*, arXiv:2210.06845
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -252,7 +255,7 @@ theorem isProjectiveGraph_completeGraph_fin_three :
       f (tup A x y) = x ∨ f (tup A x y) = y := by
     intro A x y hxy
     have hthird : ∃ z : Fin 3, z ≠ x ∧ z ≠ y :=
-      ⟨⟨(6 - x.1 - y.1) % 3, by omega⟩,
+      ⟨⟨(6 - x.val - y.val) % 3, by omega⟩,
         by fin_cases x <;> fin_cases y <;> simp_all,
         by fin_cases x <;> fin_cases y <;> simp_all⟩
     obtain ⟨z, hzx, hzy⟩ := hthird

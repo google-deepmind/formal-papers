@@ -306,7 +306,7 @@ def resPrimary (ℓ : ℕ) (M : Rep.{u} R G) (H : Subgroup G) (q : ℤ) :
 @[simp, grind =]
 theorem resPrimary_apply_val (ℓ : ℕ) (M : Rep.{u} R G) (H : Subgroup G) (q : ℤ)
     (x : pPowerTorsion ℓ R (tateCohomology M q)) :
-    ((resPrimary ℓ M H q).hom x : tateCohomology (Rep.res H.subtype M) q) = res M H q x.1 :=
+    ((resPrimary ℓ M H q).hom x : tateCohomology (Rep.res H.subtype M) q) = res M H q x.val :=
   rfl
 
 private theorem isIso_restrict_of_bijOn {A B : Type u}
@@ -534,7 +534,7 @@ theorem bijective_tateCohomology_zero_res_zmod_of_dvd_natCard
     rw [hnormH, LinearMap.zero_apply] at hz
     exact ⟨0, by rw [hnormG, LinearMap.zero_apply]; exact hz⟩
   · induction y using H0_induction_on with | h y =>
-    exact ⟨H0π _ ⟨y.1, fun _ ↦ rfl⟩, by rw [H0π_comp_H0Res_apply]; rfl⟩
+    exact ⟨H0π _ ⟨y.val, fun _ ↦ rfl⟩, by rw [H0π_comp_H0Res_apply]; rfl⟩
 
 private theorem mem_pPowerTorsion_zmod {G : Type} [Group G] [Fintype G]
     (ℓ : ℕ) (N : Rep (ZMod ℓ) G) (q : ℤ) (x : tateCohomology N q) :
@@ -604,7 +604,7 @@ theorem bijective_tateCohomology_res_zmod_of_isModPrimeHomologyIso_of_not_dvd_in
           rw [haug _ fun _ _ ↦ rfl, Submodule.mem_bot]
           exact hxy'
         · induction y using HNegOne_induction_on with | h y =>
-          exact ⟨HNegOneπ _ ⟨y.1, by simp [hnormH]⟩, by rw [HNegOneπ_comp_HNegOneCor_apply]; rfl⟩
+          exact ⟨HNegOneπ _ ⟨y.val, by simp [hnormH]⟩, by rw [HNegOneπ_comp_HNegOneCor_apply]; rfl⟩
       | succ n =>
         exact bijective_res_zmod_of_bijective_cor ℓ hℓ H hndvd (Int.negSucc (n + 1))
           (bijective_tateCohomology_negSucc_cor_zmod_of_isModPrimeHomologyIso ℓ H hB n)
@@ -705,17 +705,17 @@ attribute [local instance] Subgroup.fintypeOfFinite
 def conjSubgroupEquiv {K H : Subgroup Γ} (g : Γ)
     (hle : H.map (MulAut.conj g).toMonoidHom ≤ K) :
     H ≃* ((H.map (MulAut.conj g).toMonoidHom).subgroupOf K : Subgroup K) where
-  toFun h := ⟨⟨g * h.1 * g⁻¹, hle ⟨h.1, h.2, rfl⟩⟩, ⟨h.1, h.2, rfl⟩⟩
+  toFun h := ⟨⟨g * h.val * g⁻¹, hle ⟨h.val, h.property, rfl⟩⟩, ⟨h.val, h.property, rfl⟩⟩
   invFun k :=
-    ⟨g⁻¹ * k.1.1 * g, by
-      rcases k.2 with ⟨x, hx, hkx⟩
-      change g * x * g⁻¹ = k.1.1 at hkx
-      have heq : g⁻¹ * k.1.1 * g = x := by rw [← hkx]; group
+    ⟨g⁻¹ * k.val.val * g, by
+      rcases k.property with ⟨x, hx, hkx⟩
+      change g * x * g⁻¹ = k.val.val at hkx
+      have heq : g⁻¹ * k.val.val * g = x := by rw [← hkx]; group
       rwa [heq]⟩
   left_inv h := Subtype.ext (by group)
   right_inv k := Subtype.ext (Subtype.ext (by group))
   map_mul' a b := Subtype.ext (Subtype.ext (by
-    change g * (a.1 * b.1) * g⁻¹ = (g * a.1 * g⁻¹) * (g * b.1 * g⁻¹); group))
+    change g * (a.val * b.val) * g⁻¹ = (g * a.val * g⁻¹) * (g * b.val * g⁻¹); group))
 
 /-- **Stabilizer-level Tate restriction along a conjugated inclusion**: given `g H g⁻¹ ≤ K`
 between finite subgroups `H, K ≤ Γ` and a trivial coefficient module `M`, the induced map
@@ -745,7 +745,7 @@ theorem conjResPrimary_apply_val (R : Type u) [CommRing R] (ℓ : ℕ) (M : Type
     (hle : H.map (MulAut.conj g).toMonoidHom ≤ K) (q : ℤ)
     (x : pPowerTorsion ℓ R (tateCohomology (Rep.trivial R K M) q)) :
     ((conjResPrimary R ℓ M g hle q).hom x : tateCohomology (Rep.trivial R H M) q) =
-      conjRes R M g hle q x.1 :=
+      conjRes R M g hle q x.val :=
   rfl
 
 /-- `conjResPrimary` is an isomorphism whenever the conjugated subgroup `(g H g⁻¹).subgroupOf K`
@@ -858,18 +858,18 @@ theorem isTorsionCell_of_incCount_pos (X : FiniteStabilizerCellComplex Γ cell)
 /-- The `ℓ`-torsion subcomplex `X_(ℓ)` of `X`. -/
 def torsionSubcomplex (X : FiniteStabilizerCellComplex Γ cell) (ℓ : ℕ) :
     FiniteStabilizerCellComplex Γ (fun p ↦ {σ : cell p // X.IsTorsionCell ℓ p σ}) where
-  stabilizer p σ := X.stabilizer p σ.1
-  finiteStabilizer p σ := X.finiteStabilizer p σ.1
-  incCount p τ σ := X.incCount p τ.1 σ.1
-  incConj p τ σ i := X.incConj p τ.1 σ.1 i
-  incSign p τ σ i := X.incSign p τ.1 σ.1 i
-  incStabLe p τ σ i := X.incStabLe p τ.1 σ.1 i
+  stabilizer p σ := X.stabilizer p σ.val
+  finiteStabilizer p σ := X.finiteStabilizer p σ.val
+  incCount p τ σ := X.incCount p τ.val σ.val
+  incConj p τ σ i := X.incConj p τ.val σ.val i
+  incSign p τ σ i := X.incSign p τ.val σ.val i
+  incStabLe p τ σ i := X.incStabLe p τ.val σ.val i
   boundarySupport p τ :=
     let _ := Classical.decPred (X.IsTorsionCell ℓ p)
-    (X.boundarySupport p τ.1).subtype (X.IsTorsionCell ℓ p)
+    (X.boundarySupport p τ.val).subtype (X.IsTorsionCell ℓ p)
   incCount_eq_zero_of_not_mem p τ σ hσ := by
     let _ := Classical.decPred (X.IsTorsionCell ℓ p)
-    exact X.incCount_eq_zero_of_not_mem p τ.1 σ.1 fun hmem ↦ hσ (Finset.mem_subtype.mpr hmem)
+    exact X.incCount_eq_zero_of_not_mem p τ.val σ.val fun hmem ↦ hσ (Finset.mem_subtype.mpr hmem)
 
 /-- **Restriction of `E₁` to the `ℓ`-torsion subcomplex `X_(ℓ)` is an isomorphism**:
 cells outside `X_(ℓ)` have vanishing `ℓ`-primary Tate cohomology. -/
@@ -891,7 +891,7 @@ def e1PrimaryComplexTorsionSubcomplexIso (X : FiniteStabilizerCellComplex Γ cel
     exact Subsingleton.elim x 0
   refine HomologicalComplex.Hom.isoOfComponents (fun p ↦ ?_) (fun i j hij ↦ ?_)
   · refine LinearEquiv.toModuleIso
-      { toFun := fun f σ ↦ f σ.1
+      { toFun := fun f σ ↦ f σ.val
         invFun := fun g σ ↦ if h : X.IsTorsionCell ℓ p σ then g ⟨σ, h⟩ else 0
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
@@ -906,14 +906,14 @@ def e1PrimaryComplexTorsionSubcomplexIso (X : FiniteStabilizerCellComplex Γ cel
       LinearMap.ext fun (f : X.e1PrimaryTerm R ℓ M q i) ↦ funext fun τ ↦ ?_
     rw [e1PrimaryComplex_d, e1PrimaryComplex_d]
     let g : cell i →
-        pPowerTorsion ℓ R (tateCohomology (Rep.trivial R (X.stabilizer (i + 1) τ.1) M) q) :=
-      fun σ ↦ (X.e1PrimaryEntry R ℓ M q i τ.1 σ).hom (f σ)
-    change ∑ σ ∈ (X.boundarySupport i τ.1).subtype (X.IsTorsionCell ℓ i), g σ.1 =
-      ∑ σ ∈ X.boundarySupport i τ.1, g σ
+        pPowerTorsion ℓ R (tateCohomology (Rep.trivial R (X.stabilizer (i + 1) τ.val) M) q) :=
+      fun σ ↦ (X.e1PrimaryEntry R ℓ M q i τ.val σ).hom (f σ)
+    change ∑ σ ∈ (X.boundarySupport i τ.val).subtype (X.IsTorsionCell ℓ i), g σ.val =
+      ∑ σ ∈ X.boundarySupport i τ.val, g σ
     rw [Finset.sum_subtype_eq_sum_filter]
     refine Finset.sum_subset (Finset.filter_subset _ _) fun σ hmem hnot ↦ ?_
     have hnotT : ¬ X.IsTorsionCell ℓ i σ := fun hT ↦ hnot (Finset.mem_filter.mpr ⟨hmem, hT⟩)
-    change (X.e1PrimaryEntry R ℓ M q i τ.1 σ).hom (f σ) = 0
+    change (X.e1PrimaryEntry R ℓ M q i τ.val σ).hom (f σ) = 0
     rw [hzero i σ hnotT (f σ), map_zero]
 
 end FiniteStabilizerCellComplex
@@ -1012,7 +1012,7 @@ namespace FiniteStabilizerCellComplex
 
 variable {Γ : Type u} [Group Γ] {cell : ℕ → Type u}
 
-/-- **Condition A** (`\label{cell condition}`): a `p`-cell orbit `σ` lies in the boundary of
+/-- **Condition A**: a `p`-cell orbit `σ` lies in the boundary of
 precisely two distinct `(p + 1)`-cell orbits `τ₁ ≠ τ₂`, each with a single signed incidence `±1`,
 no other `(p + 1)`-cell meets `σ`, and `Γ_{τ₁} ≃* Γ_{τ₂}`. -/
 structure ConditionA (X : FiniteStabilizerCellComplex Γ cell) (p : ℕ)
@@ -1040,7 +1040,7 @@ private theorem e1PrimaryEntry_eq_zero_of_incCount_eq_zero (X : FiniteStabilizer
     (R : Type u) [CommRing R] (ℓ : ℕ) (M : Type u) [AddCommGroup M] [Module R M] (q : ℤ)
     {p : ℕ} {τ : cell (p + 1)} {σ : cell p} (hcnt : X.incCount p τ σ = 0) :
     X.e1PrimaryEntry R ℓ M q p τ σ = 0 := by
-  have hempty : IsEmpty (Fin (X.incCount p τ σ)) := ⟨fun i ↦ Nat.not_lt_zero i.1 (hcnt ▸ i.2)⟩
+  have hempty : IsEmpty (Fin (X.incCount p τ σ)) := ⟨fun i ↦ Nat.not_lt_zero i.val (hcnt ▸ i.isLt)⟩
   exact Finset.sum_eq_zero fun i _ ↦ hempty.elim i
 
 private theorem isIso_e1PrimaryEntry_of_incCount_one (X : FiniteStabilizerCellComplex Γ cell)
@@ -1298,12 +1298,12 @@ def e1PrimaryDiffComponentBlock (X : FiniteStabilizerCellComplex Γ cell)
     (R : Type u) [CommRing R] (ℓ : ℕ) (M : Type u) [AddCommGroup M] [Module R M] (q : ℤ)
     (C : X.quotientGraph.ConnectedComponent) :
     (∀ v : {v : cell 0 // X.quotientGraph.connectedComponentMk v = C},
-      pPowerTorsion ℓ R (tateCohomology (Rep.trivial R (X.stabilizer 0 v.1) M) q)) →ₗ[R]
+      pPowerTorsion ℓ R (tateCohomology (Rep.trivial R (X.stabilizer 0 v.val) M) q)) →ₗ[R]
     (∀ e : {e : cell 1 // ∀ v ∈ X.boundarySupport 0 e,
         X.quotientGraph.connectedComponentMk v = C},
-      pPowerTorsion ℓ R (tateCohomology (Rep.trivial R (X.stabilizer 1 e.1) M) q)) where
-  toFun f e := ∑ v ∈ (X.boundarySupport 0 e.1).attach,
-    (X.e1PrimaryEntry R ℓ M q 0 e.1 v.1).hom (f ⟨v.1, e.2 v.1 v.2⟩)
+      pPowerTorsion ℓ R (tateCohomology (Rep.trivial R (X.stabilizer 1 e.val) M) q)) where
+  toFun f e := ∑ v ∈ (X.boundarySupport 0 e.val).attach,
+    (X.e1PrimaryEntry R ℓ M q 0 e.val v.val).hom (f ⟨v.val, e.property v.val v.property⟩)
   map_add' f g := funext fun e ↦ by simp only [Pi.add_apply, map_add, Finset.sum_add_distrib]
   map_smul' r f := funext fun e ↦ by
     simp only [Pi.smul_apply, map_smul, RingHom.id_apply, Finset.smul_sum]
@@ -1315,11 +1315,11 @@ theorem e1PrimaryDiff_restrict_component (X : FiniteStabilizerCellComplex Γ cel
     (C : X.quotientGraph.ConnectedComponent) (f : X.e1PrimaryTerm R ℓ M q 0)
     (e : {e : cell 1 // ∀ v ∈ X.boundarySupport 0 e,
       X.quotientGraph.connectedComponentMk v = C}) :
-    (X.e1PrimaryDiff R ℓ M q 0).hom f e.1 =
-      X.e1PrimaryDiffComponentBlock R ℓ M q C (fun v ↦ f v.1) e := by
+    (X.e1PrimaryDiff R ℓ M q 0).hom f e.val =
+      X.e1PrimaryDiffComponentBlock R ℓ M q C (fun v ↦ f v.val) e := by
   rw [e1PrimaryDiff_apply]
-  exact (Finset.sum_attach (X.boundarySupport 0 e.1)
-    fun v ↦ (X.e1PrimaryEntry R ℓ M q 0 e.1 v).hom (f v)).symm
+  exact (Finset.sum_attach (X.boundarySupport 0 e.val)
+    fun v ↦ (X.e1PrimaryEntry R ℓ M q 0 e.val v).hom (f v)).symm
 
 /-- Product equivalence decomposing `E₁^{0,q}` over connected components of `X.quotientGraph`. -/
 def e1PrimaryTermZeroEquivPiComponents (X : FiniteStabilizerCellComplex Γ cell)
@@ -1327,8 +1327,8 @@ def e1PrimaryTermZeroEquivPiComponents (X : FiniteStabilizerCellComplex Γ cell)
     (X.e1PrimaryTerm R ℓ M q 0) ≃ₗ[R]
       ∀ C : X.quotientGraph.ConnectedComponent,
         ∀ v : {v : cell 0 // X.quotientGraph.connectedComponentMk v = C},
-          pPowerTorsion ℓ R (tateCohomology (Rep.trivial R (X.stabilizer 0 v.1) M) q) where
-  toFun f _ v := f v.1
+          pPowerTorsion ℓ R (tateCohomology (Rep.trivial R (X.stabilizer 0 v.val) M) q) where
+  toFun f _ v := f v.val
   invFun g v := g (X.quotientGraph.connectedComponentMk v) ⟨v, rfl⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -1343,8 +1343,8 @@ def e1PrimaryTermOneEquivPiComponents (X : FiniteStabilizerCellComplex Γ cell)
       ∀ C : X.quotientGraph.ConnectedComponent,
         ∀ e : {e : cell 1 // ∀ v ∈ X.boundarySupport 0 e,
             X.quotientGraph.connectedComponentMk v = C},
-          pPowerTorsion ℓ R (tateCohomology (Rep.trivial R (X.stabilizer 1 e.1) M) q) where
-  toFun f _ e := f e.1
+          pPowerTorsion ℓ R (tateCohomology (Rep.trivial R (X.stabilizer 1 e.val) M) q) where
+  toFun f _ e := f e.val
   invFun g e :=
     let v0 := (hne e).choose
     g (X.quotientGraph.connectedComponentMk v0)

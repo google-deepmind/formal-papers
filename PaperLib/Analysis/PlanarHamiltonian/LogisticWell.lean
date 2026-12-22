@@ -26,6 +26,12 @@ and `IsHamiltonianWell` well verification up to arbitrary energy `E_max > 0`.
   `ODE.hasDerivAt_logisticWellSecondDeriv`, `ODE.hasDerivAt_logisticWellThirdDeriv`.
 * `ODE.schaaf_logistic_discriminant_eq`, `ODE.schaaf_logistic_discriminant_pos`,
   `ODE.isHamiltonianWell_logisticWell_of_bounds`, `ODE.isHamiltonianWell_logisticWell`.
+
+## References
+
+* Marina Pireddu, *Chaotic dynamics in the presence of medical malpractice litigation: A
+  topological proof via linked twist maps for two evolutionary game theoretic contexts*,
+  arXiv:2012.02835 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -47,6 +47,11 @@ phase-space forms and exact $L^1(E \times E)$ norm $2^d$, one-dimensional compat
   `stftFun_real`, `stft_real`, `gaussianWindow_real`, `gaussianWindowLp_real`,
   `exists_ne_ambiguity_self_eq`, `exists_norm_ambiguity_self_eq_not_lpPhaseEquiv`,
   `exists_orthogonal_windows_stftSynthesis_zero`.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *Phaseless sampling on square-root lattices*, arXiv:2209.11127
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -549,7 +554,8 @@ theorem integrable_gaussianWindow : Integrable (gaussianWindow (E := E)) volume 
 
 /-- `L²(E, ℂ)` membership of `gaussianWindow`. -/
 theorem memLp_two_gaussianWindow : MemLp (gaussianWindow (E := E)) 2 volume := by
-  rw [← coe_gaussianWindowSchwartz]; exact (gaussianWindowSchwartz E).memLp 2 volume
+  rw [← coe_gaussianWindowSchwartz]
+  exact (gaussianWindowSchwartz E).memLp 2 (by norm_num) volume
 
 variable (E) in
 /-- Canonical `L²(E, ℂ)`-normalized multidimensional Gaussian window in `Lp ℂ 2 volume`. -/

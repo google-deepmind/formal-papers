@@ -69,6 +69,11 @@ Dahmani–Guirardel external pillar:
   `TauCeti.IsWordHyperbolicGroup.computablePred_eqConstraintSatisfiable_qiRational`,
   `TauCeti.IsWordHyperbolicGroup.computablePred_eqConstraintSatisfiable_recognisable`,
   `TauCeti.IsWordHyperbolicGroup.computablePred_eqConstraintSatisfiable_abelianization`.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

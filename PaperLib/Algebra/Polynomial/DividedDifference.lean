@@ -38,6 +38,11 @@ Serre-type integer-valued polynomiality and derivative-vanishing criteria.
   `Lagrange.exists_iteratedDeriv_eq_zero_of_iteratedDeriv_lt`: discrete iterated Rolle's theorem,
   Rolle's theorem for divided differences, Vandermonde cofactor factorization and denominator
   clearing, and vanishing of divided differences under archimedean derivative bounds.
+
+## References
+
+* Amir Kalev, Itay Hen, *Quantum Algorithm for Simulating Hamiltonian Dynamics with an
+  Off-diagonal Series Expansion*, arXiv:2006.02539 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

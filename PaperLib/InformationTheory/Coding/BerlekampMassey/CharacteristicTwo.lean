@@ -37,6 +37,11 @@ even-step binary Berlekamp–Massey iteration over characteristic-$2$ fields:
   `InformationTheory.binaryBMDisc_eq_berlekampMasseyDisc`,
   `InformationTheory.fibZMod2_binaryBMRun_two`: state/discrepancy equivalence with standard
   Berlekamp–Massey and concrete witness over `ZMod 2`.
+
+## References
+
+* Hong-fu Chou, *Early-Stopped Technique for BCH Decoding Algorithm Under Tolerant Fault
+  Probability*, arXiv:2306.08533 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -186,7 +186,7 @@ theorem frobeniusBracketPow_span_singleton (a : R) (p e : ℕ) [ExpChar R p] :
 /-- Frobenius bracket powers commute with binary ideal sums: `(I ⊔ J)^[p^e] = I^[p^e] ⊔ J^[p^e]`. -/
 theorem sup_frobeniusBracketPow (I J : Ideal R) (p e : ℕ) [ExpChar R p] :
     (I ⊔ J).frobeniusBracketPow p e = I.frobeniusBracketPow p e ⊔ J.frobeniusBracketPow p e :=
-  Ideal.map_sup (iterateFrobenius R p e) I J
+  Ideal.map_sup I J (iterateFrobenius R p e)
 
 /-- Frobenius bracket powers commute with ideal products: `(I * J)^[p^e] = I^[p^e] * J^[p^e]`. -/
 theorem mul_frobeniusBracketPow (I J : Ideal R) (p e : ℕ) [ExpChar R p] :
@@ -338,7 +338,7 @@ theorem _root_.RingHom.faithfullyFlat_iterateFrobenius_iff_flat (p : ℕ) [ExpCh
     (iterateFrobenius R p e).FaithfullyFlat ↔ (iterateFrobenius R p e).Flat := by
   rw [RingHom.FaithfullyFlat.iff_flat_and_comap_surjective]
   exact ⟨And.left, fun h ↦ ⟨h, fun P ↦ ⟨P, PrimeSpectrum.ext <| Ideal.ext fun _ ↦
-    P.2.pow_mem_iff_mem (p ^ e) (expChar_pow_pos R p e)⟩⟩⟩
+    P.isPrime.pow_mem_iff_mem (p ^ e) (expChar_pow_pos R p e)⟩⟩⟩
 
 /-- Over a commutative ring `R` with flat Frobenius endomorphism, Frobenius bracket powers commute
 with binary intersections: `(I ⊓ J)^[p^e] = I^[p^e] ⊓ J^[p^e]`. -/

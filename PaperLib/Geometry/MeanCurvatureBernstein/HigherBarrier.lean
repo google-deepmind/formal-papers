@@ -111,7 +111,7 @@ private lemma hasFDerivAt_coord_sq (i : Fin 8) (z : EuclideanSpace ℝ (Fin 8)) 
 
 private lemma fderiv_halfSqPair_single (z : EuclideanSpace ℝ (Fin 8)) (i : Fin 8) :
     fderiv ℝ halfSqPair z (EuclideanSpace.single i 1) =
-      if i.1 < 4 then (2 * z i, 0) else (0, 2 * z i) := by
+      if i.val < 4 then (2 * z i, 0) else (0, 2 * z i) := by
   have hA : HasFDerivAt halfSqA
       (((2 * z 0) • EuclideanSpace.proj (𝕜 := ℝ) 0 +
         (2 * z 1) • EuclideanSpace.proj (𝕜 := ℝ) 1) +
@@ -132,7 +132,7 @@ private lemma fderiv_halfSqPair_single (z : EuclideanSpace ℝ (Fin 8)) (i : Fin
 private lemma fderiv_comp_halfSqPair_single {ψ : ℝ × ℝ → ℝ} {y : EuclideanSpace ℝ (Fin 8)}
     (hψ : DifferentiableAt ℝ ψ (halfSqPair y)) (i : Fin 8) :
     fderiv ℝ (fun x ↦ ψ (halfSqPair x)) y (EuclideanSpace.single i 1) =
-      if i.1 < 4 then 2 * y i * fderiv ℝ ψ (halfSqPair y) (1, 0)
+      if i.val < 4 then 2 * y i * fderiv ℝ ψ (halfSqPair y) (1, 0)
       else 2 * y i * fderiv ℝ ψ (halfSqPair y) (0, 1) := by
   have hΦ : DifferentiableAt ℝ halfSqPair y :=
     contDiff_halfSqPair.differentiable (by norm_num) y
@@ -151,15 +151,15 @@ private lemma sndFDeriv_comp_halfSqPair_single {ψ : ℝ × ℝ → ℝ} {z : Eu
     fderiv ℝ (fderiv ℝ (fun x ↦ ψ (halfSqPair x))) z
         (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) =
       (if i = j then
-          (if i.1 < 4 then 2 * fderiv ℝ ψ (halfSqPair z) (1, 0)
+          (if i.val < 4 then 2 * fderiv ℝ ψ (halfSqPair z) (1, 0)
            else 2 * fderiv ℝ ψ (halfSqPair z) (0, 1))
         else 0) +
       4 * z i * z j *
-        (if i.1 < 4 then
-          (if j.1 < 4 then fderiv ℝ (fderiv ℝ ψ) (halfSqPair z) (1, 0) (1, 0)
+        (if i.val < 4 then
+          (if j.val < 4 then fderiv ℝ (fderiv ℝ ψ) (halfSqPair z) (1, 0) (1, 0)
            else fderiv ℝ (fderiv ℝ ψ) (halfSqPair z) (1, 0) (0, 1))
          else
-          (if j.1 < 4 then fderiv ℝ (fderiv ℝ ψ) (halfSqPair z) (1, 0) (0, 1)
+          (if j.val < 4 then fderiv ℝ (fderiv ℝ ψ) (halfSqPair z) (1, 0) (0, 1)
            else fderiv ℝ (fderiv ℝ ψ) (halfSqPair z) (0, 1) (0, 1))) := by
   set f : EuclideanSpace ℝ (Fin 8) → ℝ := fun x ↦ ψ (halfSqPair x)
   have hf2 : ContDiffAt ℝ 2 f z :=
@@ -177,12 +177,12 @@ private lemma sndFDeriv_comp_halfSqPair_single {ψ : ℝ × ℝ → ℝ} {z : Eu
     filter_upwards [hψ.eventually (by simp)] with p hp
     exact hp.differentiableAt (by simp)
   have hev : (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) =ᶠ[𝓝 z]
-      fun x ↦ 2 * x i * fderiv ℝ ψ (halfSqPair x) (if i.1 < 4 then (1, 0) else (0, 1)) := by
+      fun x ↦ 2 * x i * fderiv ℝ ψ (halfSqPair x) (if i.val < 4 then (1, 0) else (0, 1)) := by
     have hcont : ContinuousAt halfSqPair z := contDiff_halfSqPair.continuous.continuousAt
     filter_upwards [hcont.preimage_mem_nhds hev_ψ] with x hx
     rw [fderiv_comp_halfSqPair_single hx i]
     split_ifs <;> rfl
-  set v : ℝ × ℝ := if i.1 < 4 then (1, 0) else (0, 1)
+  set v : ℝ × ℝ := if i.val < 4 then (1, 0) else (0, 1)
   have hd_left : HasFDerivAt (fun x : EuclideanSpace ℝ (Fin 8) ↦ 2 * x i)
       ((2 : ℝ) • EuclideanSpace.proj (𝕜 := ℝ) i) z := by
     simpa using (EuclideanSpace.proj (𝕜 := ℝ) i).hasFDerivAt (x := z) |>.const_mul (2 : ℝ)
@@ -208,7 +208,7 @@ private lemma sndFDeriv_comp_halfSqPair_single {ψ : ℝ × ℝ → ℝ} {z : Eu
   rw [hproj]
   by_cases hij : i = j
   · subst hij
-    by_cases hi : i.1 < 4
+    by_cases hi : i.val < 4
     · have hv : v = (1, 0) := by simp [v, hi]
       have hsm : (2 * z i, (0 : ℝ)) = (2 * z i) • ((1 : ℝ), (0 : ℝ)) := by simp
       simp only [↓reduceIte, hi]
@@ -217,7 +217,7 @@ private lemma sndFDeriv_comp_halfSqPair_single {ψ : ℝ × ℝ → ℝ} {z : Eu
       have hsm : ((0 : ℝ), 2 * z i) = (2 * z i) • ((0 : ℝ), (1 : ℝ)) := by simp
       simp only [↓reduceIte, hi]
       rw [hv, hsm, map_smul, smul_apply, smul_eq_mul]; ring
-  · by_cases hi : i.1 < 4 <;> by_cases hj : j.1 < 4
+  · by_cases hi : i.val < 4 <;> by_cases hj : j.val < 4
     · have hv : v = (1, 0) := by simp [v, hi]
       have hsm : (2 * z j, (0 : ℝ)) = (2 * z j) • ((1 : ℝ), (0 : ℝ)) := by simp
       simp only [hij, ↓reduceIte, hi, hj]
@@ -297,7 +297,7 @@ theorem graphAreaElement_cube_mul_graphMeanCurvature_comp_halfSq
     simp only [hrow, Finset.sum_sub_distrib, ← Finset.mul_sum]
   rw [hmul, EuclideanSpace.real_norm_sq_eq]
   have hgrad (i : Fin 8) : (∇ f z) i =
-      if i.1 < 4 then 2 * z i * fderiv ℝ ψ (halfSqA z, halfSqB z) (1, 0)
+      if i.val < 4 then 2 * z i * fderiv ℝ ψ (halfSqA z, halfSqB z) (1, 0)
       else 2 * z i * fderiv ℝ ψ (halfSqA z, halfSqB z) (0, 1) := by
     rw [gradient_euclidean_apply]
     exact fderiv_comp_halfSqPair_single hψd i

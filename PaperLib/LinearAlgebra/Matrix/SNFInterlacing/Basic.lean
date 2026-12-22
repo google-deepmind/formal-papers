@@ -44,6 +44,11 @@ prime-modular rank characterization of invariant-factor divisibility over `ZMod 
 * `Matrix.rank_map_zmod_eq_card_not_dvd`, `Matrix.prime_dvd_invFactor_iff_rank_zmod_le`,
   `Matrix.not_prime_dvd_invFactor_iff_lt_rank_zmod`, `Matrix.rank_zmod_submatrix_interlacing`:
   prime-modular rank characterization of invariant-factor divisibility.
+
+## References
+
+* Bryant Gipson, *Subgraph Isomorphism, Integer Linear Programming, and Lattices: A Linear
+  Algebraic Framework*, arXiv:2610.33235 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -237,18 +242,18 @@ section RectDiagMinors
 
 /-- The `i`-th element of any `k`-element subset of `Fin m` has value at least `i`. -/
 lemma fin_val_le_orderIsoOfFin {m k : ℕ} (S : Finset (Fin m)) (hcard : S.card = k) (i : Fin k) :
-    (i : ℕ) ≤ (S.orderIsoOfFin hcard i).1.val := by
+    (i : ℕ) ≤ (S.orderIsoOfFin hcard i).val.val := by
   cases k with
   | zero => exact i.elim0
   | succ k' =>
     induction i using Fin.induction with
     | zero => exact Nat.zero_le _
     | succ i ih =>
-      have hlt : (S.orderIsoOfFin hcard i.castSucc).1 < (S.orderIsoOfFin hcard i.succ).1 :=
+      have hlt : (S.orderIsoOfFin hcard i.castSucc).val < (S.orderIsoOfFin hcard i.succ).val :=
         Subtype.coe_lt_coe.mpr
           ((S.orderIsoOfFin hcard).strictMono Fin.castSucc_lt_succ)
-      change (i : ℕ) + 1 ≤ (S.orderIsoOfFin hcard i.succ).1.val
-      have : (i : ℕ) < (S.orderIsoOfFin hcard i.succ).1.val := lt_of_le_of_lt ih hlt
+      change (i : ℕ) + 1 ≤ (S.orderIsoOfFin hcard i.succ).val.val
+      have : (i : ℕ) < (S.orderIsoOfFin hcard i.succ).val.val := lt_of_le_of_lt ih hlt
       omega
 
 private lemma dvd_prod_of_embedding_monotone {m k : ℕ} (hk : k ≤ m)
@@ -259,12 +264,12 @@ private lemma dvd_prod_of_embedding_monotone {m k : ℕ} (hk : k ≤ m)
   have hcard : S.card = k := by
     rw [Finset.card_image_of_injective _ e.injective, Finset.card_fin]
   let g : Fin k ≃o S := S.orderIsoOfFin hcard
-  have hS_prod : ∏ i : Fin k, d (e i) = ∏ i : Fin k, d (g i).1 := by
+  have hS_prod : ∏ i : Fin k, d (e i) = ∏ i : Fin k, d (g i).val := by
     rw [← Finset.prod_image (f := fun x ↦ d x) (by intro a _ b _ h; exact e.injective h)]
     change ∏ x ∈ S, d x = _
     rw [← Finset.prod_coe_sort S]
-    exact (Fintype.prod_equiv g.toEquiv (fun i : Fin k ↦ d (g i).1)
-      (fun x : S ↦ d x.1) (fun _ ↦ rfl)).symm
+    exact (Fintype.prod_equiv g.toEquiv (fun i : Fin k ↦ d (g i).val)
+      (fun x : S ↦ d x.val) (fun _ ↦ rfl)).symm
   rw [hS_prod]
   exact Finset.prod_dvd_prod_of_dvd _ _ fun i _ ↦ hd_dvd (fin_val_le_orderIsoOfFin S hcard i)
 
@@ -463,7 +468,8 @@ theorem snfRank_submatrix_equiv {m n m' n' : ℕ} (A : Matrix (Fin m) (Fin n) �
 theorem finrank_ker_map_rat_eq_sub_snfRank {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) :
     Module.finrank ℚ (LinearMap.ker (A.map (Int.castRingHom ℚ)).mulVecLin) = n - A.snfRank := by
   have h := (A.map (Int.castRingHom ℚ)).mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, ← snfRank_def, Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h
+  rw [Matrix.finrank_range_mulVecLin, ← snfRank_def, Module.finrank_fintype_fun_eq_card,
+    Fintype.card_fin] at h
   omega
 
 /-- The `i`-th (`0`-indexed) Smith normal form invariant factor of `A : Matrix (Fin m) (Fin n) ℤ`,
@@ -657,10 +663,10 @@ private lemma rank_submatrix_castSucc_add_one {K : Type*} [Field K] {m n : ℕ}
     (A : Matrix (Fin (m + 1)) (Fin n) K) :
     A.rank ≤ (A.submatrix Fin.castSucc id).rank + 1 := by
   have hrow_eq : A.rank = Module.finrank K (Submodule.span K (Set.range A.row)) := by
-    rw [rank_eq_finrank_span_row]
+    rw [← finrank_span_range_row]
   have hsub_eq : (A.submatrix Fin.castSucc id).rank =
       Module.finrank K (Submodule.span K (Set.range (A.submatrix Fin.castSucc id).row)) := by
-    rw [rank_eq_finrank_span_row]
+    rw [← finrank_span_range_row]
   rw [hrow_eq, hsub_eq]
   have hspan_le : Submodule.span K (Set.range A.row) ≤
       Submodule.span K (Set.range (A.submatrix Fin.castSucc id).row) ⊔
@@ -701,23 +707,23 @@ lemma exists_perm_submatrix_castSucc {m' m : ℕ} (r : Fin m' ↪ Fin m) :
   let f : Fin m → Fin m := fun i ↦
     match eSum.symm i with
     | Sum.inl a => r a
-    | Sum.inr b => (g b).1
+    | Sum.inr b => (g b).val
   have hf_inj : Function.Injective f := by
     intro i₁ i₂ heq
-    have hcases (x : Fin m') (a : Fin (m - m')) : r x ≠ (g a).1 := by
+    have hcases (x : Fin m') (a : Fin (m - m')) : r x ≠ (g a).val := by
       intro h
-      have hmem : r x ∈ rest := h ▸ (g a).2
+      have hmem : r x ∈ rest := h ▸ (g a).property
       rw [Finset.mem_sdiff] at hmem
       exact hmem.2 (Finset.mem_image_of_mem _ (Finset.mem_univ x))
     have hinj_sum : ∀ s₁ s₂ : Fin m' ⊕ Fin (m - m'),
-        Sum.elim r (fun b ↦ (g b).1) s₁ = Sum.elim r (fun b ↦ (g b).1) s₂ → s₁ = s₂ := by
+        Sum.elim r (fun b ↦ (g b).val) s₁ = Sum.elim r (fun b ↦ (g b).val) s₂ → s₁ = s₂ := by
       rintro (a₁ | b₁) (a₂ | b₂) h
       · exact congrArg Sum.inl (r.injective h)
       · exact False.elim (hcases a₁ b₂ h)
       · exact False.elim (hcases a₂ b₁ h.symm)
       · exact congrArg Sum.inr (g.injective (Subtype.ext h))
-    have h0 : Sum.elim r (fun b ↦ (g b).1) (eSum.symm i₁) =
-        Sum.elim r (fun b ↦ (g b).1) (eSum.symm i₂) := by
+    have h0 : Sum.elim r (fun b ↦ (g b).val) (eSum.symm i₁) =
+        Sum.elim r (fun b ↦ (g b).val) (eSum.symm i₂) := by
       cases h1 : eSum.symm i₁ <;> cases h2 : eSum.symm i₂ <;>
         simpa [f, h1, h2] using heq
     exact eSum.symm.injective (hinj_sum _ _ h0)
@@ -833,9 +839,9 @@ private lemma rank_rectDiagonal_of_field {K : Type*} [Field K] [DecidableEq K]
     (rectDiagonal m n d).rank = (Finset.univ.filter fun j : Fin r ↦ d j ≠ 0).card := by
   classical
   let s : Finset (Fin r) := Finset.univ.filter fun j : Fin r ↦ d j ≠ 0
-  let v : s → (Fin m → K) := fun j ↦ Pi.single (Fin.castLE hrm j.1) (1 : K)
+  let v : s → (Fin m → K) := fun j ↦ Pi.single (Fin.castLE hrm j.val) (1 : K)
   have hv_lin : LinearIndependent K v := by
-    have hinj : Function.Injective (fun j : s ↦ Fin.castLE hrm j.1) := fun j₁ j₂ h ↦
+    have hinj : Function.Injective (fun j : s ↦ Fin.castLE hrm j.val) := fun j₁ j₂ h ↦
       Subtype.ext (Fin.castLE_injective hrm h)
     exact (Pi.linearIndependent_single_one (Fin m) K).comp _ hinj
   have hrange : LinearMap.range (rectDiagonal m n d).mulVecLin =
@@ -900,7 +906,7 @@ private lemma rank_rectDiagonal_of_field {K : Type*} [Field K] [DecidableEq K]
           have : (i : ℕ) < r := h ▸ j.isLt
           exact hi ⟨this, lt_of_lt_of_le this hrn⟩
         rw [Pi.single_eq_of_ne hmi.symm]
-  rw [Matrix.rank, hrange, finrank_span_eq_card hv_lin, Fintype.card_coe]
+  rw [← Matrix.finrank_range_mulVecLin, hrange, finrank_span_eq_card hv_lin, Fintype.card_coe]
 
 /-- For a prime `p`, the rank over `ZMod p` of `A : Matrix (Fin m) (Fin n) ℤ` equals the number
 of nonzero invariant factors of `A` not divisible by `p`. -/

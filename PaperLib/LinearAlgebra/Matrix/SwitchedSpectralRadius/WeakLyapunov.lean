@@ -57,6 +57,12 @@ finiteness conjecture:
   `Matrix.hasSpectralFiniteness_of_daiHuangXiaoWeakLyapunovConjectureAt`,
   `Matrix.daiHuangXiaoWeakLyapunovConjectureAt_zero`,
   `Matrix.daiHuangXiaoWeakLyapunovConjectureAt_one`.
+
+## References
+
+* Xiongping Dai, Yu Huang, Mingqing Xiao, *Stability Criteria via Common Non-strict Lyapunov
+  Matrix for Discrete-time Linear Switched Systems*, arXiv:1108.0239 (2011) (source licensed
+  under CC BY 3.0).
 -/
 
 public section

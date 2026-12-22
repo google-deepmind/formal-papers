@@ -25,6 +25,11 @@ concrete sharpness and separation witnesses on $K_2$, $K_3$, $K_4$, and $C_4$.
   `SimpleGraph.vdChromaticIndex_and_sdChromaticIndex_top_fin_three`,
   `SimpleGraph.vdChromaticIndex_and_sdChromaticIndex_top_fin_four`,
   `SimpleGraph.vdChromaticIndex_and_sdChromaticIndex_cycleGraph_four`.
+
+## References
+
+* Yuping Gao Songling Shan Guanghui Wang, *Vertex‐Distinguishing and Sum‐Distinguishing Edge
+  Coloring of Regular Graphs*, arXiv:2412.05352 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,11 +69,11 @@ private lemma sum_neighborFinset_top_eq_erase {W : Type*} [Fintype W] [Decidable
     (hf : ∀ (x y : W) (h : (⊤ : SimpleGraph W).Adj x y), φ ⟨s(x, y), h⟩ = f x y) (u : W) :
     (⊤ : SimpleGraph W).inducedWeight φ u = ∑ v ∈ Finset.univ.erase u, f u v := by
   rw [(⊤ : SimpleGraph W).inducedWeight_eq_sum_neighborFinset φ u]
-  refine Finset.sum_bij (fun w _ ↦ w.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
-    (fun w _ ↦ hf u w.1 _)
+  refine Finset.sum_bij (fun w _ ↦ w.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+    (fun w _ ↦ hf u w.val _)
   · intro w _
     exact Finset.mem_erase.mpr
-      ⟨((mem_neighborFinset (⊤ : SimpleGraph W) u w.1).mp w.2).symm, Finset.mem_univ _⟩
+      ⟨((mem_neighborFinset (⊤ : SimpleGraph W) u w.val).mp w.property).symm, Finset.mem_univ _⟩
   · intro v hv
     exact ⟨⟨v, (mem_neighborFinset (⊤ : SimpleGraph W) u v).mpr (Finset.mem_erase.mp hv).1.symm⟩,
       Finset.mem_attach _ _, rfl⟩
@@ -560,12 +565,12 @@ theorem vdChromaticIndex_and_sdChromaticIndex_cycleGraph_four :
           cycleFourColor x (x - 1) + cycleFourColor x (x + 1) := fun x ↦ by
         rw [(cycleGraph 4).inducedWeight_eq_sum_neighborFinset φ x,
           ← Finset.sum_pair (by fin_cases x <;> decide : x - 1 ≠ x + 1)]
-        refine Finset.sum_bij (fun w _ ↦ w.1)
-          (fun w _ ↦ by simpa [cycleGraph_neighborFinset] using w.2)
+        refine Finset.sum_bij (fun w _ ↦ w.val)
+          (fun w _ ↦ by simpa [cycleGraph_neighborFinset] using w.property)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun y hy ↦ ⟨⟨y, by simpa [cycleGraph_neighborFinset] using hy⟩,
             Finset.mem_attach _ _, rfl⟩)
-          (fun w _ ↦ hφ_apply x w.1 _)
+          (fun w _ ↦ hφ_apply x w.val _)
       have hwt_val : ∀ x : Fin 4, (cycleGraph 4).inducedWeight φ x =
           match x.val with | 0 => 4 | 1 => 3 | 2 => 6 | _ => 7 := fun x ↦ by
         rw [hwt x]; fin_cases x <;> rfl

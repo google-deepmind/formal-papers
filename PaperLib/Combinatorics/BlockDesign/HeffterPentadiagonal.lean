@@ -34,6 +34,11 @@ empty pairs of consecutive cyclic diagonals covering the entire `k ≡ 1 (mod 4)
   for `q ≥ 2`.
 - `BlockDesign.exists_isIntegerHeffterArray_one_mod_four`: existence of `H(n; k)` for `5 ≤ k ≤ n`,
   `k % 4 = 1`, and `n % 4 = 0 ∨ n % 4 = 3`.
+
+## References
+
+* Marco Buratti, Anita Pasotti, *Shiftable Heffter spaces*, arXiv:2412.15685 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

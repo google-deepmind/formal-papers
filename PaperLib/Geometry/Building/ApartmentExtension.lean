@@ -21,7 +21,7 @@ four foundational pillars of combinatorial building theory:
    minimal strict galleries whose endpoints differ by a single right or left panel step, obtained by
    placing the relevant chambers into a common apartment and applying geodesic convexity.
 3. **Building Automorphisms**: bijections `f : C ≃ C` intertwining `δ` with a lifted Coxeter diagram
-   automorphism `cs.diagramAut hθ`, including uniqueness of `θ` on nonempty buildings, groupoid
+   automorphism `cs.diagramAut θ hθ`, including uniqueness of `θ` on nonempty buildings, groupoid
    closure, chamber-distance invariance, and preservation of parabolic residues and panels.
 4. **Uniform Building Lattices and Local Finiteness**: cocompact building-automorphism actions with
    finite spherical-residue stabilizers, proving finiteness of panels, chamber metric balls (for
@@ -52,6 +52,11 @@ four foundational pillars of combinatorial building theory:
   `CoxeterSystem.isUniformBuildingLattice_thinDist`,
   `CoxeterSystem.isUniformBuildingLattice_rankOneThickDist`: uniform building lattices, local
   finiteness of panels and chamber balls, and thin/thick non-vacuity witnesses.
+
+## References
+
+* Damian Osajda, Piotr Przytycki, *Coxeter groups are biautomatic*, arXiv:2206.07804 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,16 +246,17 @@ private lemma residueGateProj_eq_of_isLeftDescent_isWeylIsometryOn {δ : C → C
 theorem exists_isWeylIsometryOn_insert_mul_simple {δ : C → C → W} [cs.IsWeylBuilding δ]
     {A₀ : Set W} {α : A₀ → C} (hα : cs.IsWeylIsometryOn δ α) {u : W} (hu : u ∈ A₀) (i : B) :
     ∃ α' : (insert (u * cs.simple i) A₀ : Set W) → C,
-      cs.IsWeylIsometryOn δ α' ∧ ∀ x : A₀, α' ⟨x.1, Set.mem_insert_of_mem _ x.2⟩ = α x := by
+      cs.IsWeylIsometryOn δ α' ∧
+          ∀ x : A₀, α' ⟨x.val, Set.mem_insert_of_mem _ x.property⟩ = α x := by
   classical
   have hα' := cs.isWeylIsometryOn_iff.mp hα
   by_cases hmem : u * cs.simple i ∈ A₀
-  · refine ⟨fun z ↦ α ⟨z.1, (Set.insert_eq_of_mem hmem).subset z.2⟩,
+  · refine ⟨fun z ↦ α ⟨z.val, (Set.insert_eq_of_mem hmem).subset z.property⟩,
       cs.isWeylIsometryOn_iff.mpr fun a b ↦ hα' _ _, fun _ ↦ rfl⟩
   let x := α ⟨u, hu⟩
   have hex_y : ∃ y : C, δ x y = cs.simple i ∧
-      ∀ v : A₀, δ y (α v) = (u * cs.simple i)⁻¹ * v.1 := by
-    by_cases hneg : ∃ v₀ : A₀, cs.IsLeftDescent (u⁻¹ * v₀.1) i
+      ∀ v : A₀, δ y (α v) = (u * cs.simple i)⁻¹ * v.val := by
+    by_cases hneg : ∃ v₀ : A₀, cs.IsLeftDescent (u⁻¹ * v₀.val) i
     · obtain ⟨v₀, hv₀⟩ := hneg
       let y := cs.residueGateProj δ {i} x (α v₀)
       have hxy : δ x y = cs.simple i := by
@@ -264,13 +270,14 @@ theorem exists_isWeylIsometryOn_insert_mul_simple {δ : C → C → W} [cs.IsWey
           have hnot_ld : ¬ cs.IsLeftDescent (δ y (α v₀)) i := by
             rw [cs.dist_symm δ (α v₀) y, cs.isLeftDescent_inv_iff]
             exact (cs.isMinimalCosetRep_iff.mp hm) i (Set.mem_singleton i)
-          rw [hyx, show δ x (α v₀) = u⁻¹ * v₀.1 from hα' ⟨u, hu⟩ v₀] at hnot_ld
+          rw [hyx, show δ x (α v₀) = u⁻¹ * v₀.val from hα' ⟨u, hu⟩ v₀] at hnot_ld
           exact hnot_ld hv₀
         · exact hs
       refine ⟨y, hxy, fun v ↦ ?_⟩
-      by_cases hdv : cs.IsLeftDescent (u⁻¹ * v.1) i
+      by_cases hdv : cs.IsLeftDescent (u⁻¹ * v.val) i
       · have hy_eq : y = cs.residueGateProj δ {i} x (α v) :=
-          cs.residueGateProj_eq_of_isLeftDescent_isWeylIsometryOn hα hu i v₀.2 v.2 hv₀ hdv
+          cs.residueGateProj_eq_of_isLeftDescent_isWeylIsometryOn hα hu i v₀.property v.property
+              hv₀ hdv
         have hgate := cs.isGate_residueGateProj δ {i} x (α v)
         have hfac : δ (α v) x = δ (α v) y * δ y x := by
           simpa [← hy_eq] using hgate.dist_eq (cs.self_mem_buildingResidue δ {i} x)
@@ -278,38 +285,38 @@ theorem exists_isWeylIsometryOn_insert_mul_simple {δ : C → C → W} [cs.IsWey
           rw [cs.dist_symm δ (α v) x, hfac, mul_inv_rev]
         rw [cs.dist_symm δ x y, hxy, cs.inv_simple, cs.inv_simple,
           ← cs.dist_symm δ (α v) y,
-          show δ x (α v) = u⁻¹ * v.1 from hα' ⟨u, hu⟩ v] at hinv
+          show δ x (α v) = u⁻¹ * v.val from hα' ⟨u, hu⟩ v] at hinv
         have hmul := congrArg (cs.simple i * ·) hinv.symm
         simpa [mul_assoc, cs.inv_simple, cs.simple_mul_simple_cancel_left] using hmul
       · have hdist := cs.dist_step_left_of_not_isLeftDescent (x := y) (y := x) (z := α v)
-          (by rwa [show δ x (α v) = u⁻¹ * v.1 from hα' ⟨u, hu⟩ v]) (cs.simpleAdj_symm hxy)
-        rw [show δ x (α v) = u⁻¹ * v.1 from hα' ⟨u, hu⟩ v] at hdist
+          (by rwa [show δ x (α v) = u⁻¹ * v.val from hα' ⟨u, hu⟩ v]) (cs.simpleAdj_symm hxy)
+        rw [show δ x (α v) = u⁻¹ * v.val from hα' ⟨u, hu⟩ v] at hdist
         simpa [mul_assoc, cs.inv_simple] using hdist
     · push Not at hneg
       obtain ⟨y, hxy, -⟩ := IsWeylBuilding.exists_step_right (cs := cs) (δ := δ) x x i
       refine ⟨y, hxy, fun v ↦ ?_⟩
       have hdist := cs.dist_step_left_of_not_isLeftDescent (x := y) (y := x) (z := α v)
-        (by rw [show δ x (α v) = u⁻¹ * v.1 from hα' ⟨u, hu⟩ v]; exact hneg v)
+        (by rw [show δ x (α v) = u⁻¹ * v.val from hα' ⟨u, hu⟩ v]; exact hneg v)
         (cs.simpleAdj_symm hxy)
-      rw [show δ x (α v) = u⁻¹ * v.1 from hα' ⟨u, hu⟩ v] at hdist
+      rw [show δ x (α v) = u⁻¹ * v.val from hα' ⟨u, hu⟩ v] at hdist
       simpa [mul_assoc, cs.inv_simple] using hdist
   obtain ⟨y, -, hy_dist⟩ := hex_y
   let α' : (insert (u * cs.simple i) A₀ : Set W) → C :=
-    fun z ↦ if hz : z.1 ∈ A₀ then α ⟨z.1, hz⟩ else y
+    fun z ↦ if hz : z.val ∈ A₀ then α ⟨z.val, hz⟩ else y
   have hval_new : ∀ z : (insert (u * cs.simple i) A₀ : Set W),
-      z.1 ∉ A₀ → z.1 = u * cs.simple i := fun z hz ↦
-    (Set.mem_insert_iff.mp z.2).resolve_right hz
-  refine ⟨α', cs.isWeylIsometryOn_iff.mpr fun a b ↦ ?_, fun z ↦ by simp [α', z.2]⟩
+      z.val ∉ A₀ → z.val = u * cs.simple i := fun z hz ↦
+    (Set.mem_insert_iff.mp z.property).resolve_right hz
+  refine ⟨α', cs.isWeylIsometryOn_iff.mpr fun a b ↦ ?_, fun z ↦ by simp [α', z.property]⟩
   dsimp only [α']
   split_ifs with ha hb hb
-  · exact hα' ⟨a.1, ha⟩ ⟨b.1, hb⟩
-  · have hb_eq : b.1 = u * cs.simple i := hval_new b hb
-    rw [cs.dist_symm δ y (α ⟨a.1, ha⟩), hy_dist ⟨a.1, ha⟩, hb_eq]
+  · exact hα' ⟨a.val, ha⟩ ⟨b.val, hb⟩
+  · have hb_eq : b.val = u * cs.simple i := hval_new b hb
+    rw [cs.dist_symm δ y (α ⟨a.val, ha⟩), hy_dist ⟨a.val, ha⟩, hb_eq]
     simp
-  · have ha_eq : a.1 = u * cs.simple i := hval_new a ha
-    rw [hy_dist ⟨b.1, hb⟩, ha_eq]
-  · have ha_eq : a.1 = u * cs.simple i := hval_new a ha
-    have hb_eq : b.1 = u * cs.simple i := hval_new b hb
+  · have ha_eq : a.val = u * cs.simple i := hval_new a ha
+    rw [hy_dist ⟨b.val, hb⟩, ha_eq]
+  · have ha_eq : a.val = u * cs.simple i := hval_new a ha
+    have hb_eq : b.val = u * cs.simple i := hval_new b hb
     rw [cs.dist_self δ y, ha_eq, hb_eq, inv_mul_cancel]
 
 private lemma exists_mem_notMem_mul_simple_of_ne_univ {A : Set W}
@@ -337,10 +344,10 @@ building `(C, δ)`, every partial Weyl isometry `α : A₀ → C` (`A₀ ⊆ W`)
 isometry `β : W → C`. -/
 theorem exists_isWeylIsometry_extend {δ : C → C → W} [cs.IsWeylBuilding δ] [Nonempty C]
     {A₀ : Set W} {α : A₀ → C} (hα : cs.IsWeylIsometryOn δ α) :
-    ∃ β : W → C, cs.IsWeylIsometry δ β ∧ ∀ x : A₀, β x.1 = α x := by
+    ∃ β : W → C, cs.IsWeylIsometry δ β ∧ ∀ x : A₀, β x.val = α x := by
   classical
   have hα' := cs.isWeylIsometryOn_iff.mp hα
-  let G₀ : Set (W × C) := (fun x : A₀ ↦ (x.1, α x)) '' Set.univ
+  let G₀ : Set (W × C) := (fun x : A₀ ↦ (x.val, α x)) '' Set.univ
   let IsIsoGraph : Set (W × C) → Prop := fun G ↦
     (∀ p ∈ G, ∀ q ∈ G, δ p.2 q.2 = p.1⁻¹ * q.1)
   have hG₀_iso : IsIsoGraph G₀ := by
@@ -351,7 +358,7 @@ theorem exists_isWeylIsometry_extend {δ : C → C → W} [cs.IsWeylBuilding δ]
       exact ⟨G₀, Set.Subset.rfl, ⟨(u, α ⟨u, hu⟩), ⟨⟨u, hu⟩, Set.mem_univ _, rfl⟩⟩, hG₀_iso⟩
     · obtain ⟨c₀⟩ := ‹Nonempty C›
       refine ⟨{(1, c₀)}, ?_, Set.singleton_nonempty _, ?_⟩
-      · rintro _ ⟨x, -, rfl⟩; exact False.elim (hne ⟨x.1, x.2⟩)
+      · rintro _ ⟨x, -, rfl⟩; exact False.elim (hne ⟨x.val, x.property⟩)
       · rintro _ rfl _ rfl; simp [cs.dist_self δ c₀]
   obtain ⟨G₁, hG₀_sub, hG₁_ne, hG₁_iso⟩ := hex_base
   let S : Set (Set (W × C)) := {G | G₁ ⊆ G ∧ IsIsoGraph G}
@@ -376,15 +383,15 @@ theorem exists_isWeylIsometry_extend {δ : C → C → W} [cs.IsWeylBuilding δ]
   have hdom_univ : dom = Set.univ := by
     by_contra hnu
     obtain ⟨u, hu, i, hui⟩ := cs.exists_mem_notMem_mul_simple_of_ne_univ hdom_ne hnu
-    let αG : dom → C := fun w ↦ ((Set.mem_image _ _ _).mp w.2).choose.2
-    have hαG_mem : ∀ w : dom, (w.1, αG w) ∈ G := fun w ↦ by
-      have hspec := ((Set.mem_image _ _ _).mp w.2).choose_spec
+    let αG : dom → C := fun w ↦ ((Set.mem_image _ _ _).mp w.property).choose.2
+    have hαG_mem : ∀ w : dom, (w.val, αG w) ∈ G := fun w ↦ by
+      have hspec := ((Set.mem_image _ _ _).mp w.property).choose_spec
       rcases hspec with ⟨hp, hfst⟩
-      change (w.1, _) ∈ G
+      change (w.val, _) ∈ G
       rw [← hfst]
       exact hp
     have hαG_iso : cs.IsWeylIsometryOn δ αG := cs.isWeylIsometryOn_iff.mpr fun a b ↦
-      hG_iso (a.1, αG a) (hαG_mem a) (b.1, αG b) (hαG_mem b)
+      hG_iso (a.val, αG a) (hαG_mem a) (b.val, αG b) (hαG_mem b)
     obtain ⟨α', hα'_iso, hα'_ext⟩ :=
       cs.exists_isWeylIsometryOn_insert_mul_simple hαG_iso hu i
     have hα'_iso' := cs.isWeylIsometryOn_iff.mp hα'_iso
@@ -425,8 +432,8 @@ theorem exists_isWeylIsometry_extend {δ : C → C → W} [cs.IsWeylBuilding δ]
   refine ⟨β, cs.isWeylIsometry_iff.mpr fun a b ↦
     hG_iso (a, β a) (hall_w a).choose_spec (b, β b) (hall_w b).choose_spec,
     fun x ↦ ?_⟩
-  have hx_mem : (x.1, α x) ∈ G := hG₁_sub (hG₀_sub ⟨x, Set.mem_univ _, rfl⟩)
-  exact hG_func (hall_w x.1).choose_spec hx_mem
+  have hx_mem : (x.val, α x) ∈ G := hG₁_sub (hG₀_sub ⟨x, Set.mem_univ _, rfl⟩)
+  exact hG_func (hall_w x.val).choose_spec hx_mem
 
 /-- **Apartment coverage of pairs of chambers**: any two chambers `x, y : C` in a Weyl-distance
 building lie in a common apartment parametrized by a global Weyl isometry `α : W → C` with
@@ -436,21 +443,21 @@ theorem exists_isApartment_mem_pair {δ : C → C → W} [cs.IsWeylBuilding δ] 
   classical
   have : Nonempty C := ⟨x⟩
   let A₀ : Set W := {1, δ x y}
-  let α₀ : A₀ → C := fun w ↦ if w.1 = 1 then x else y
+  let α₀ : A₀ → C := fun w ↦ if w.val = 1 then x else y
   have hα₀ : cs.IsWeylIsometryOn δ α₀ := by
     rw [cs.isWeylIsometryOn_iff]
     intro a b
     dsimp only [α₀]
-    have ha_cases : a.1 = 1 ∨ a.1 = δ x y := Set.mem_insert_iff.mp a.2
-    have hb_cases : b.1 = 1 ∨ b.1 = δ x y := Set.mem_insert_iff.mp b.2
+    have ha_cases : a.val = 1 ∨ a.val = δ x y := Set.mem_insert_iff.mp a.property
+    have hb_cases : b.val = 1 ∨ b.val = δ x y := Set.mem_insert_iff.mp b.property
     split_ifs with ha hb hb
     · rw [ha, hb, cs.dist_self δ x, inv_one, mul_one]
-    · have hb_eq : b.1 = δ x y := hb_cases.resolve_left hb
+    · have hb_eq : b.val = δ x y := hb_cases.resolve_left hb
       rw [ha, hb_eq, inv_one, one_mul]
-    · have ha_eq : a.1 = δ x y := ha_cases.resolve_left ha
+    · have ha_eq : a.val = δ x y := ha_cases.resolve_left ha
       rw [ha_eq, hb, mul_one, cs.dist_symm δ x y]
-    · have ha_eq : a.1 = δ x y := ha_cases.resolve_left ha
-      have hb_eq : b.1 = δ x y := hb_cases.resolve_left hb
+    · have ha_eq : a.val = δ x y := ha_cases.resolve_left ha
+      have hb_eq : b.val = δ x y := hb_cases.resolve_left hb
       rw [ha_eq, hb_eq, cs.dist_self δ y, inv_mul_cancel]
   obtain ⟨β, hβ, hβ_ext⟩ := cs.exists_isWeylIsometry_extend hα₀
   refine ⟨β, hβ, ?_, ?_⟩
@@ -821,36 +828,36 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W) 
 
 /-- A bijection `f : C ≃ C` is a **(possibly type-permuting) building automorphism** of `(C, δ)`
 if there exists a diagram automorphism `θ : B ≃ B` of `M` such that
-`δ (f x) (f y) = cs.diagramAut hθ (δ x y)` for all `x, y : C`. -/
+`δ (f x) (f y) = cs.diagramAut θ hθ (δ x y)` for all `x, y : C`. -/
 def IsBuildingAut (δ : C → C → W) (f : C ≃ C) : Prop :=
   ∃ (θ : B ≃ B) (hθ : M.IsDiagramAutomorphism θ),
-    ∀ x y : C, δ (f x) (f y) = cs.diagramAut hθ (δ x y)
+    ∀ x y : C, δ (f x) (f y) = cs.diagramAut θ hθ (δ x y)
 
 /-- Definitional unfolding of `cs.IsBuildingAut δ f`. -/
 theorem isBuildingAut_def (δ : C → C → W) (f : C ≃ C) :
     cs.IsBuildingAut δ f =
       (∃ (θ : B ≃ B) (hθ : M.IsDiagramAutomorphism θ),
-        ∀ x y : C, δ (f x) (f y) = cs.diagramAut hθ (δ x y)) := (rfl)
+        ∀ x y : C, δ (f x) (f y) = cs.diagramAut θ hθ (δ x y)) := (rfl)
 
 /-- Logical characterization of `cs.IsBuildingAut δ f`. -/
 @[grind =] theorem isBuildingAut_iff {δ : C → C → W} {f : C ≃ C} :
     cs.IsBuildingAut δ f ↔
       ∃ (θ : B ≃ B) (hθ : M.IsDiagramAutomorphism θ),
-        ∀ x y : C, δ (f x) (f y) = cs.diagramAut hθ (δ x y) := Iff.rfl
+        ∀ x y : C, δ (f x) (f y) = cs.diagramAut θ hθ (δ x y) := Iff.rfl
 
 /-- In a nonempty Weyl-distance building, the diagram automorphism `θ : B ≃ B` induced by a
 building automorphism `f : C ≃ C` is unique. -/
 theorem IsBuildingAut.unique_diagramAut {cs : CoxeterSystem M W} {δ : C → C → W}
     [cs.IsWeylBuilding δ] [Nonempty C] {f : C ≃ C}
     {θ₁ θ₂ : B ≃ B} {hθ₁ : M.IsDiagramAutomorphism θ₁} {hθ₂ : M.IsDiagramAutomorphism θ₂}
-    (hf₁ : ∀ x y : C, δ (f x) (f y) = cs.diagramAut hθ₁ (δ x y))
-    (hf₂ : ∀ x y : C, δ (f x) (f y) = cs.diagramAut hθ₂ (δ x y)) : θ₁ = θ₂ := by
+    (hf₁ : ∀ x y : C, δ (f x) (f y) = cs.diagramAut θ₁ hθ₁ (δ x y))
+    (hf₂ : ∀ x y : C, δ (f x) (f y) = cs.diagramAut θ₂ hθ₂ (δ x y)) : θ₁ = θ₂ := by
   obtain ⟨x⟩ := ‹Nonempty C›
   ext i
   obtain ⟨y, hxy, -⟩ := IsWeylBuilding.exists_step_right (cs := cs) (δ := δ) x x i
   have h1 := hf₁ x y
   have h2 := hf₂ x y
-  rw [hxy, cs.diagramAut_apply_simple] at h1 h2
+  rw [hxy, cs.diagramAut_simple] at h1 h2
   exact cs.simple_injective (h1.symm.trans h2)
 
 /-- A chosen diagram automorphism `B ≃ B` witnessing `cs.IsBuildingAut δ f` (uniquely determined
@@ -866,7 +873,7 @@ theorem IsBuildingAut.isDiagramAutomorphism_diagramEquiv {cs : CoxeterSystem M W
 /-- A building automorphism `f` intertwines `δ` with `cs.diagramAut` of `hf.diagramEquiv`. -/
 theorem IsBuildingAut.map_dist {cs : CoxeterSystem M W} {δ : C → C → W}
     {f : C ≃ C} (hf : cs.IsBuildingAut δ f) (x y : C) :
-    δ (f x) (f y) = cs.diagramAut hf.isDiagramAutomorphism_diagramEquiv (δ x y) :=
+    δ (f x) (f y) = cs.diagramAut hf.diagramEquiv hf.isDiagramAutomorphism_diagramEquiv (δ x y) :=
   hf.choose_spec.choose_spec x y
 
 /-- Every building automorphism preserves numerical chamber distance. -/
@@ -913,8 +920,7 @@ theorem IsBuildingAut.trans {cs : CoxeterSystem M W} {δ : C → C → W} {f g :
   obtain ⟨θ₂, hθ₂, hmap₂⟩ := hg
   refine ⟨θ₁.trans θ₂, hθ₁.trans hθ₂, fun x y ↦ ?_⟩
   simp only [Equiv.trans_apply]
-  rw [hmap₂, hmap₁, cs.diagramAut_trans hθ₁ hθ₂]
-  rfl
+  rw [hmap₂, hmap₁, cs.diagramAut_apply_diagramAut]
 
 /-- On a nonempty building, the diagram automorphism of `f.trans g` is
 `hf.diagramEquiv.trans hg.diagramEquiv`. -/
@@ -926,19 +932,16 @@ theorem IsBuildingAut.trans {cs : CoxeterSystem M W} {δ : C → C → W} {f g :
     (hθ₂ := hf.isDiagramAutomorphism_diagramEquiv.trans hg.isDiagramAutomorphism_diagramEquiv)
     fun x y ↦ by
       simp only [Equiv.trans_apply]
-      rw [hg.map_dist, hf.map_dist,
-        cs.diagramAut_trans hf.isDiagramAutomorphism_diagramEquiv
-          hg.isDiagramAutomorphism_diagramEquiv]
-      rfl
+      rw [hg.map_dist, hf.map_dist, cs.diagramAut_apply_diagramAut]
 
 private lemma mem_parabolic_image_diagramAut_iff {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ)
     {J : Set B} {w : W} :
-    cs.diagramAut hθ w ∈ cs.parabolic (θ '' J) ↔ w ∈ cs.parabolic J := by
+    cs.diagramAut θ hθ w ∈ cs.parabolic (θ '' J) ↔ w ∈ cs.parabolic J := by
   constructor
   · intro h
     obtain ⟨ω, hωJ, hωprod⟩ := cs.exists_wordProd_eq_of_mem_parabolic h
     have hmap : cs.wordProd (ω.map θ.symm) = w := by
-      have h1 := congrArg (cs.diagramAut hθ.symm) hωprod
+      have h1 := congrArg (cs.diagramAut θ.symm hθ.symm) hωprod
       simpa [cs.diagramAut_wordProd] using h1
     rw [← hmap]
     refine cs.wordProd_mem_parabolic fun i hi ↦ ?_
@@ -956,7 +959,7 @@ private lemma mem_parabolic_image_diagramAut_iff {θ : B ≃ B} (hθ : M.IsDiagr
 `cs.buildingResidue δ J c` onto the `(θ '' J)`-residue `cs.buildingResidue δ (θ '' J) (f c)`. -/
 theorem IsBuildingAut.image_buildingResidue {cs : CoxeterSystem M W} {δ : C → C → W}
     {f : C ≃ C} {θ : B ≃ B} {hθ : M.IsDiagramAutomorphism θ}
-    (hf : ∀ x y : C, δ (f x) (f y) = cs.diagramAut hθ (δ x y)) (J : Set B) (c : C) :
+    (hf : ∀ x y : C, δ (f x) (f y) = cs.diagramAut θ hθ (δ x y)) (J : Set B) (c : C) :
     f '' cs.buildingResidue δ J c = cs.buildingResidue δ (θ '' J) (f c) := by
   ext y
   simp only [Set.mem_image, cs.mem_buildingResidue_iff]
@@ -974,7 +977,7 @@ theorem IsBuildingAut.image_buildingResidue {cs : CoxeterSystem M W} {δ : C →
 `cs.panel δ i c` onto the `(θ i)`-panel `cs.panel δ (θ i) (f c)`. -/
 theorem IsBuildingAut.image_panel {cs : CoxeterSystem M W} {δ : C → C → W}
     {f : C ≃ C} {θ : B ≃ B} {hθ : M.IsDiagramAutomorphism θ}
-    (hf : ∀ x y : C, δ (f x) (f y) = cs.diagramAut hθ (δ x y)) (i : B) (c : C) :
+    (hf : ∀ x y : C, δ (f x) (f y) = cs.diagramAut θ hθ (δ x y)) (i : B) (c : C) :
     f '' cs.panel δ i c = cs.panel δ (θ i) (f c) := by
   rw [← cs.buildingResidue_singleton, ← cs.buildingResidue_singleton,
     ← Set.image_singleton (f := θ)]
@@ -1021,8 +1024,8 @@ theorem isUniformBuildingLattice_def (δ : C → C → W) (Γ : Type*) [Group Γ
 private lemma finite_parabolic_empty : Finite (cs.parabolic (∅ : Set B)) := by
   have : Subsingleton (cs.parabolic (∅ : Set B)) := ⟨fun a b ↦ by
     ext
-    have ha : (a : W) = 1 := Subgroup.mem_bot.mp (cs.parabolic_empty ▸ a.2)
-    have hb : (b : W) = 1 := Subgroup.mem_bot.mp (cs.parabolic_empty ▸ b.2)
+    have ha : (a : W) = 1 := Subgroup.mem_bot.mp (cs.parabolic_empty ▸ a.property)
+    have hb : (b : W) = 1 := Subgroup.mem_bot.mp (cs.parabolic_empty ▸ b.property)
     rw [ha, hb]⟩
   exact Finite.of_subsingleton
 
@@ -1179,7 +1182,7 @@ theorem isUniformBuildingLattice_thinDist :
     exact Finite.of_subsingleton
   · have hsub : {w : W | w • cs.buildingResidue cs.thinDist J c =
         cs.buildingResidue cs.thinDist J c} ⊆
-        (fun p : cs.parabolic J ↦ c * p.1 * c⁻¹) '' Set.univ := by
+        (fun p : cs.parabolic J ↦ c * p.val * c⁻¹) '' Set.univ := by
       intro w hw
       have hc_mem : w • c ∈ cs.buildingResidue cs.thinDist J c := by
         rw [← hw]

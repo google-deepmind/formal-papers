@@ -37,6 +37,11 @@ Kulakoff (Berkovich, *Groups of Prime Power Order*, Vol. 1, Theorem 1.10):
   `IsPGroup.dvd_natCard_cyclicSubgroupsOfOrder_pow_of_odd`,
   `IsPGroup.natCard_cyclicSubgroups_modEq_two_of_odd`: Miller / Kulakoff odd-prime congruences.
 * `IsPGroup.natCard_cyclicSubgroups_zmod_three_prod`: odd-prime witness $C_3 \times C_3$.
+
+## References
+
+* Iulia Cătălina Pleşca, Marius Tărnăuceanu, *Finite groups with integer harmonic mean of
+  element orders*, arXiv:2310.00181 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -414,13 +419,13 @@ private lemma dvd_cyclicSubgroupsOfOrder_of_odd_cyclic_maximal {G : Type*} [Grou
       show Subgroup.zpowers a = ⊤ from eq_top_iff.mpr fun y _ ↦ ha y,
       Nat.card_congr Subgroup.topEquiv.toEquiv, hM₀card]
   have hM₀_eq : M₀ = Subgroup.zpowers (a : G) :=
-    (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr a.2)
+    (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr a.property)
       (by rw [Nat.card_zpowers, ha_ord, hM₀card])).symm
   obtain ⟨b, hb⟩ : ∃ b : G, b ∉ M₀ := by
     by_contra hall; push Not at hall
     exact hM₀co.1 (eq_top_iff.mpr fun x _ ↦ hall x)
   have hconj_mem : b * (a : G) * b⁻¹ ∈ Subgroup.zpowers (a : G) := by
-    have hmem : b * (a : G) * b⁻¹ ∈ M₀ := hM₀norm.conj_mem a.1 a.2 b
+    have hmem : b * (a : G) * b⁻¹ ∈ M₀ := hM₀norm.conj_mem a.val a.property b
     exact hM₀_eq ▸ hmem
   rw [Subgroup.mem_zpowers_iff] at hconj_mem
   obtain ⟨r0, hr0⟩ := hconj_mem
@@ -505,7 +510,7 @@ private lemma dvd_cyclicSubgroupsOfOrder_of_odd_cyclic_maximal {G : Type*} [Grou
     obtain ⟨x, hxM, j, rfl⟩ := hcoset g
     have hM₀comm : IsMulCommutative M₀ := hM₀cyc.isMulCommutative
     have hcx : x * (a : G) ^ (p ^ (m - 1)) = (a : G) ^ (p ^ (m - 1)) * x :=
-      congrArg Subtype.val (mul_comm' (⟨x, hxM⟩ : M₀) ⟨_, M₀.pow_mem a.2 _⟩)
+      congrArg Subtype.val (mul_comm' (⟨x, hxM⟩ : M₀) ⟨_, M₀.pow_mem a.property _⟩)
     calc (x * b ^ j) * (a : G) ^ (p ^ (m - 1))
         = x * (b ^ j * (a : G) ^ (p ^ (m - 1))) := by group
       _ = x * ((a : G) ^ (p ^ (m - 1)) * b ^ j) := by rw [(hcb.pow_left j).eq]
@@ -592,7 +597,7 @@ private lemma dvd_cyclicSubgroupsOfOrder_of_odd_cyclic_maximal {G : Type*} [Grou
       have hs_eq : s - 1 = m := Nat.pow_right_injective hp.out.two_le (hord_xp2.symm.trans hord_xp)
       exact hnc (isCyclic_of_orderOf_eq_card x (by rw [hs, show s = m + 1 by omega, hcard]))
   have hrange_eq : φ.range = Subgroup.zpowers ((a : G) ^ p) :=
-    le_antisymm hrange_le (Subgroup.zpowers_le.mpr ⟨a.1, rfl⟩)
+    le_antisymm hrange_le (Subgroup.zpowers_le.mpr ⟨a.val, rfl⟩)
   have hrange_card : Nat.card φ.range = p ^ (m - 1) := by
     rw [hrange_eq, Nat.card_zpowers, orderOf_pow, ha_ord,
       Nat.gcd_eq_right (dvd_pow_self p (by omega)),
@@ -636,7 +641,7 @@ private lemma dvd_cyclicSubgroupsOfOrder_of_odd_cyclic_maximal {G : Type*} [Grou
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         refine ⟨fun h ↦ h.2, fun hxy ↦ ⟨(hslice_eq x).mpr ?_, hxy⟩⟩
         have hy_ord : orderOf y = p ^ (k - 1) := (Finset.mem_filter.mp hy).2
-        have hval : φ x = y.1 := congrArg Subtype.val hxy
+        have hval : φ x = y.val := congrArg Subtype.val hxy
         rw [hval, Subgroup.orderOf_coe, hy_ord]
       · intro x hx
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
@@ -745,12 +750,12 @@ private lemma odd_prime_congruences_aux :
         simp only [Group.mem_cyclicSubgroupsOfOrder_iff, Set.mem_empty_iff_false, iff_false]
         rintro ⟨hHcyc, hHcard⟩
         obtain ⟨g, hg⟩ := hHcyc.exists_generator
-        have hord : orderOf g.1 = p ^ k := by
+        have hord : orderOf g.val = p ^ k := by
           rw [Subgroup.orderOf_coe, ← Nat.card_zpowers,
             show Subgroup.zpowers g = ⊤ from eq_top_iff.mpr fun y _ ↦ hg y,
             Nat.card_congr Subgroup.topEquiv.toEquiv, hHcard]
         have hdvd : p ^ k ∣ p ^ 1 := by
-          rw [pow_one, ← hord]; exact orderOf_dvd_of_pow_eq_one (hexp g.1)
+          rw [pow_one, ← hord]; exact orderOf_dvd_of_pow_eq_one (hexp g.val)
         have hle := (Nat.pow_dvd_pow_iff_le_right hp.out.one_lt).mp hdvd
         omega
       rw [hemp, Nat.card_coe_set_eq, Set.ncard_empty]

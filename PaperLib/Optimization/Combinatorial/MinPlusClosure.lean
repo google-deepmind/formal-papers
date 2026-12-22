@@ -62,6 +62,9 @@ Reusable algebraic min-plus closure infrastructure over ordered additive structu
   Combinatorics **24**, Springer-Verlag, Berlin, 2003.
 - B. Korte and J. Vygen, *Combinatorial Optimization: Theory and Algorithms*, Algorithms and
   Combinatorics **21**, Springer, Berlin, 2012, `doi:10.1007/3-540-29297-7`.
+* Tengkuo Zhu, Stephen D. Boyles, Avinash Unnikrishnan, *Electric Vehicle Traveling Salesman
+  Problem with Drone with Fixed-time-full-charge Policy*, arXiv:2201.07992 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

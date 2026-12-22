@@ -34,6 +34,11 @@ $s \mapsto -\zeta'(s)/\zeta(s)$ on $(0, \infty)$:
 - `RiemannZeta.tendsto_invNegLogDerivZeta_nhdsGT_zero`,
   `RiemannZeta.tendsto_invNegLogDerivZeta_atTop`
 - `RiemannZeta.negLogDerivZeta_two_lt_four`, `RiemannZeta.negLogDerivZeta_two_lt_log_hundred`
+
+## References
+
+* Bruno Ebner, Daniel Hlubinka, *A goodness-of-fit test for the Zeta distribution with unknown
+  parameter*, arXiv:2512.24128 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -334,7 +339,7 @@ theorem negLogDerivZeta_two_lt_log_hundred : negLogDerivZeta 2 < Real.log 100 :=
   have hexp : Real.exp 4 < 100 := by
     have hexp1 : Real.exp 1 < 3 := lt_trans Real.exp_one_lt_d9 (by norm_num)
     have hpow : Real.exp 1 ^ 4 < 3 ^ 4 := pow_lt_pow_left₀ hexp1 (Real.exp_pos 1).le (by norm_num)
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← Real.exp_natCast_mul] at hpow
     norm_num at hpow
     linarith
   have h4 : 4 < Real.log 100 := by

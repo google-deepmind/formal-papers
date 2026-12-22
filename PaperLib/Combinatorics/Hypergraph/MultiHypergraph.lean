@@ -36,6 +36,11 @@ parallel and sequential `k`-stripping, and the maximality and order-invariance o
   sequential `k`-stripping, and unique maximality and order-invariance of the `k`-core.
 - `MultiHypergraph.parallelTriangleWitness`, `MultiHypergraph.regularCycleWitness`,
   `MultiHypergraph.nonuniformWitness`: concrete `[Nontrivial]` witnesses on `Fin 3` and `Fin 4`.
+
+## References
+
+* Béla Bollobás, David Pritchard, Thomas Rothvoß, Alex Scott, *Cover-Decomposition and
+  Polychromatic Numbers*, arXiv:1009.6144 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -350,10 +355,10 @@ on the nose. -/
 /-- Explicit coordinate-swap equivalence `(v, e) ↦ (e, v)` between the flags of `H` and the flags
 of `H.dual`. -/
 def flagsDualEquiv (H : MultiHypergraph V E) : H.flags ≃ H.dual.flags where
-  toFun p := ⟨p.1.swap, by
+  toFun p := ⟨p.val.swap, by
     rcases p with ⟨⟨_, _⟩, hp⟩; rw [mem_flags_iff_mem_verts_and_edges] at hp ⊢
     simpa [and_left_comm, and_comm] using hp⟩
-  invFun p := ⟨p.1.swap, by
+  invFun p := ⟨p.val.swap, by
     rcases p with ⟨⟨_, _⟩, hp⟩; rw [mem_flags_iff_mem_verts_and_edges] at hp ⊢
     simpa [and_left_comm, and_comm] using hp⟩
   left_inv _ := by ext <;> rfl
@@ -361,11 +366,11 @@ def flagsDualEquiv (H : MultiHypergraph V E) : H.flags ≃ H.dual.flags where
 
 /-- Forward action of `H.flagsDualEquiv`: coordinate swap on the underlying flag pair. -/
 @[simp, grind =] lemma flagsDualEquiv_apply (H : MultiHypergraph V E) (p : H.flags) :
-    (H.flagsDualEquiv p : E × V) = p.1.swap := rfl
+    (H.flagsDualEquiv p : E × V) = p.val.swap := rfl
 
 /-- Inverse action of `H.flagsDualEquiv`: coordinate swap on the underlying dual flag pair. -/
 @[simp, grind =] lemma flagsDualEquiv_symm_apply (H : MultiHypergraph V E) (p : H.dual.flags) :
-    (H.flagsDualEquiv.symm p : V × E) = p.1.swap := rfl
+    (H.flagsDualEquiv.symm p : V × E) = p.val.swap := rfl
 
 /-- `H` and `H.dual` have the same number of flags. -/
 @[simp, grind =] theorem card_flags_dual (H : MultiHypergraph V E) : #H.dual.flags = #H.flags := by
@@ -407,10 +412,10 @@ def leviGraphDualIso (H : MultiHypergraph V E) : H.leviGraph ≃g H.dual.leviGra
     | inl v =>
       cases w with
       | inl _ => exact Iff.rfl
-      | inr e => change (e : E) ∈ H.dual.inc (v : V) ↔ (v : V) ∈ H.inc (e : E); simp [e.2]
+      | inr e => change (e : E) ∈ H.dual.inc (v : V) ↔ (v : V) ∈ H.inc (e : E); simp [e.property]
     | inr e =>
       cases w with
-      | inl v => change (e : E) ∈ H.dual.inc (v : V) ↔ (v : V) ∈ H.inc (e : E); simp [e.2]
+      | inl v => change (e : E) ∈ H.dual.inc (v : V) ↔ (v : V) ∈ H.inc (e : E); simp [e.property]
       | inr _ => exact Iff.rfl
 
 /-- The underlying equivalence of `H.leviGraphDualIso` is `Equiv.sumComm H.verts H.edges`. -/
@@ -430,8 +435,10 @@ def leviGraphDualIso (H : MultiHypergraph V E) : H.leviGraph ≃g H.dual.leviGra
 incident-edge finset `H.incEdges v`. -/
 def leviGraphNeighborInlEquiv (H : MultiHypergraph V E) (v : H.verts) :
     H.leviGraph.neighborSet (Sum.inl v) ≃ H.incEdges v where
-  toFun | ⟨Sum.inr e, h⟩ => ⟨e.1, mem_incEdges_iff.mpr ⟨e.2, h⟩⟩ | ⟨Sum.inl _, h⟩ => False.elim h
-  invFun e := ⟨Sum.inr ⟨e.1, (mem_incEdges_iff.mp e.2).1⟩, (mem_incEdges_iff.mp e.2).2⟩
+  toFun | ⟨Sum.inr e, h⟩ => ⟨e.val, mem_incEdges_iff.mpr ⟨e.property, h⟩⟩ | ⟨Sum.inl _,
+    h⟩ => False.elim h
+  invFun e := ⟨Sum.inr ⟨e.val, (mem_incEdges_iff.mp e.property).1⟩,
+    (mem_incEdges_iff.mp e.property).2⟩
   left_inv | ⟨Sum.inr _, _⟩ => rfl | ⟨Sum.inl _, h⟩ => False.elim h
   right_inv _ := rfl
 
@@ -445,14 +452,14 @@ lemma coe_leviGraphNeighborInlEquiv_inr (H : MultiHypergraph V E) (v : H.verts) 
 @[simp, grind =] lemma coe_leviGraphNeighborInlEquiv_symm (H : MultiHypergraph V E) (v : H.verts)
     (e : H.incEdges v) :
     ((H.leviGraphNeighborInlEquiv v).symm e : H.verts ⊕ H.edges) =
-      Sum.inr ⟨e.1, (mem_incEdges_iff.mp e.2).1⟩ := rfl
+      Sum.inr ⟨e.val, (mem_incEdges_iff.mp e.property).1⟩ := rfl
 
 /-- Explicit equivalence between the Levi-graph neighbor set of an edge node `Sum.inr e` and its
 incident-vertex finset `H.inc e`. -/
 def leviGraphNeighborInrEquiv (H : MultiHypergraph V E) (e : H.edges) :
     H.leviGraph.neighborSet (Sum.inr e) ≃ H.inc e where
-  toFun | ⟨Sum.inl v, h⟩ => ⟨v.1, h⟩ | ⟨Sum.inr _, h⟩ => False.elim h
-  invFun v := ⟨Sum.inl ⟨v.1, H.inc_subset_verts e.2 v.2⟩, v.2⟩
+  toFun | ⟨Sum.inl v, h⟩ => ⟨v.val, h⟩ | ⟨Sum.inr _, h⟩ => False.elim h
+  invFun v := ⟨Sum.inl ⟨v.val, H.inc_subset_verts e.property v.property⟩, v.property⟩
   left_inv | ⟨Sum.inl _, _⟩ => rfl | ⟨Sum.inr _, h⟩ => False.elim h
   right_inv _ := rfl
 
@@ -466,7 +473,7 @@ lemma coe_leviGraphNeighborInrEquiv_inl (H : MultiHypergraph V E) (e : H.edges) 
 @[simp, grind =]
 lemma coe_leviGraphNeighborInrEquiv_symm (H : MultiHypergraph V E) (e : H.edges) (v : H.inc e) :
     ((H.leviGraphNeighborInrEquiv e).symm v : H.verts ⊕ H.edges) =
-      Sum.inl ⟨v.1, H.inc_subset_verts e.2 v.2⟩ := rfl
+      Sum.inl ⟨v.val, H.inc_subset_verts e.property v.property⟩ := rfl
 
 /-- Every vertex node `Sum.inl v` in `H.leviGraph` has `Nat.card` neighbor count `H.degree v`. -/
 @[grind =] theorem natCard_neighborSet_leviGraph_inl (H : MultiHypergraph V E) (v : H.verts) :

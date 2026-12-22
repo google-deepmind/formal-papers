@@ -7,7 +7,7 @@ public import TauCeti.Probability.BrownianMotion.ExponentialMartingale
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.LocalIntegral.Stopping
 import PaperLib.Probability.StochasticIntegration.Elementary
-import TauCeti.Probability.BrownianMotion.GridExponential
+import TauCeti.MeasureTheory.Function.DeLaValleePoussin
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
 
 /-!
@@ -22,19 +22,17 @@ continuous Brownian Doléans–Dade stochastic exponential directly on
    `TauCeti.Probability.IsFilteredPreBrownianReal.stochasticExp`, strict positivity, time-zero
    normalization, reduction to `TauCeti.Probability.exponentialMartingale` on constant integrands,
    stopping-time commutation, Yor's multiplicative identity, and the real power identity.
-2. **Bounded-integrand `L²`-martingales**: passing from `TauCeti.Probability.gridExponential`
+2. **Bounded-integrand `L²`-martingales**: passing from discrete-grid exponential martingales
    along clamped `L²`-approximating simple holdings proves that `hW.stochasticExp H` is a true
    `L²`-martingale with `∫ (Z_t)^2 ≤ exp (K^2 t)` for every uniformly bounded predictable
    integrand `H`.
-3. **Uniform-integrability and quadratic-variation convergence tools**: `Lᵖ`-to-`L¹` uniform
-   integrability (`MeasureTheory.unifIntegrable_one_of_lintegral_rpow_le`), set-integral passage
-   to the limit under uniform `Lᵖ` bounds, and convergence in measure of `itoQuadVar` under `L²`
-   convergence of integrands.
+3. **Uniform-integrability and quadratic-variation convergence tools**: set-integral passage
+   to the limit under uniform `Lᵖ` bounds (via `TauCeti.unifIntegrable_of_lintegral_ofReal_le`),
+   and convergence in measure of `itoQuadVar` under `L²` convergence of integrands.
 
 ## Main declarations
 
-* `MeasureTheory.unifIntegrable_one_of_lintegral_rpow_le`,
-  `MeasureTheory.tendsto_setIntegral_of_ae_tendsto_of_lintegral_rpow_le`,
+* `MeasureTheory.tendsto_setIntegral_of_ae_tendsto_of_lintegral_rpow_le`,
   `ProbabilityTheory.tendstoInMeasure_itoQuadVar_of_tendsto_eLpNorm`,
   `ProbabilityTheory.exists_seq_simpleHolding_bdd_tendsto_eLpNorm`.
 * `ProbabilityTheory.doleansDadeExp`, `ProbabilityTheory.doleansDadeExp_def`,
@@ -63,61 +61,6 @@ open scoped NNReal ENNReal Topology
 
 namespace MeasureTheory
 
-/-- A uniform `Lᵖ` (`p > 1`) moment bound implies `L¹` uniform integrability. -/
-theorem unifIntegrable_one_of_lintegral_rpow_le {Ω E : Type*} [MeasurableSpace Ω]
-    [NormedAddCommGroup E] {P : Measure Ω} {f : ℕ → Ω → E} {p : ℝ}
-    (hp : 1 < p) {B : ℝ≥0∞} (hB : B ≠ ∞) (hf_meas : ∀ n, AEStronglyMeasurable (f n) P)
-    (hbound : ∀ n, ∫⁻ ω, ‖f n ω‖ₑ ^ p ∂P ≤ B) : UnifIntegrable f 1 P := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  have h1q : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by
-    rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp.le
-  have hα : 0 < 1 - 1 / p := by
-    rw [sub_pos, div_lt_one hp0]; exact hp
-  have hLq (n : ℕ) : eLpNorm (f n) (ENNReal.ofReal p) P ≤ B ^ (1 / p) := by
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne'
-      ENNReal.ofReal_ne_top (hf_meas n), ENNReal.toReal_ofReal hp0.le]
-    exact ENNReal.rpow_le_rpow (hbound n) (by positivity)
-  have hM_ne_top : B ^ (1 / p) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by positivity) hB
-  rw [unifIntegrable_iff]
-  intro ε hε
-  by_cases hM0 : B ^ (1 / p) = 0
-  · refine ⟨1, zero_lt_one, fun n s _ ↦ ?_⟩
-    have hstep := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := P.restrict s) h1q
-      (hf_meas n).restrict
-    have hmono : eLpNorm (f n) (ENNReal.ofReal p) (P.restrict s) ≤ B ^ (1 / p) :=
-      (eLpNorm_mono_measure _ Measure.restrict_le_self).trans (hLq n)
-    calc eLpNorm (f n) 1 (P.restrict s)
-        ≤ B ^ (1 / p) * (P.restrict s Set.univ) ^ (1 / (1 : ℝ≥0∞).toReal -
-            1 / (ENNReal.ofReal p).toReal) :=
-          hstep.trans (by gcongr)
-      _ = 0 := by rw [hM0, zero_mul]
-      _ ≤ ε := bot_le
-  · let ε' : ℝ≥0∞ := min ε 1
-    have hε'_pos : 0 < ε' := lt_min hε zero_lt_one
-    have hε'_ne_top : ε' ≠ ∞ := ((min_le_right ε 1).trans_lt ENNReal.one_lt_top).ne
-    let δ : ℝ≥0∞ := (ε' / B ^ (1 / p)) ^ (1 / (1 - 1 / p))
-    have hdiv_pos : 0 < ε' / B ^ (1 / p) := ENNReal.div_pos hε'_pos.ne' hM_ne_top
-    have hdiv_ne_top : ε' / B ^ (1 / p) ≠ ∞ := ENNReal.div_ne_top hε'_ne_top hM0
-    refine ⟨δ, ENNReal.rpow_pos hdiv_pos hdiv_ne_top, fun n s hs ↦ ?_⟩
-    have hstep := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := P.restrict s) h1q
-      (hf_meas n).restrict
-    have hmono : eLpNorm (f n) (ENNReal.ofReal p) (P.restrict s) ≤ B ^ (1 / p) :=
-      (eLpNorm_mono_measure _ Measure.restrict_le_self).trans (hLq n)
-    have hexp : 1 / (1 : ℝ≥0∞).toReal - 1 / (ENNReal.ofReal p).toReal = 1 - 1 / p := by
-      rw [ENNReal.toReal_one, div_one, ENNReal.toReal_ofReal hp0.le]
-    have hPs : P.restrict s Set.univ ≤ δ := by
-      rwa [Measure.restrict_apply_univ]
-    calc eLpNorm (f n) 1 (P.restrict s)
-        ≤ B ^ (1 / p) * δ ^ (1 - 1 / p) := by
-          rw [hexp] at hstep
-          refine hstep.trans ?_
-          gcongr
-      _ = B ^ (1 / p) * (ε' / B ^ (1 / p)) := by
-          dsimp only [δ]
-          rw [← ENNReal.rpow_mul, one_div_mul_cancel hα.ne', ENNReal.rpow_one]
-      _ = ε' := ENNReal.mul_div_cancel hM0 hM_ne_top
-      _ ≤ ε := min_le_left ε 1
-
 /-- An a.e.-convergent sequence of `Lᵖ`-bounded (`p > 1`) functions into a real normed space on a
 finite measure space converges in `L¹(P)`, so its integrals over any set converge to the limit's
 integral. -/
@@ -143,27 +86,32 @@ theorem tendsto_setIntegral_of_ae_tendsto_of_lintegral_rpow_le {Ω E : Type*}
           lintegral_liminf_le' fun n ↦ (hf_meas n).eNorm.pow_const p
       _ ≤ liminf (fun _ : ℕ ↦ B) atTop := liminf_le_liminf (.of_forall hbound)
       _ = B := liminf_const B
-  have hg_memLp_p : MemLp g (ENNReal.ofReal p) P := by
-    change eLpNorm g (ENNReal.ofReal p) P < ∞
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne'
-      ENNReal.ofReal_ne_top hg_meas, ENNReal.toReal_ofReal hp0.le]
-    exact ENNReal.rpow_lt_top_of_nonneg (by positivity)
-      (hg_rpow.trans_lt hB.lt_top).ne
+  have hg_memLp_p : MemLp g (ENNReal.ofReal p) P :=
+    (memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp0).ne'
+      ENNReal.ofReal_ne_top hg_meas).mpr <| by
+      rw [ENNReal.toReal_ofReal hp0.le]
+      exact hg_rpow.trans_lt hB.lt_top
   have hg_memLp : MemLp g 1 P :=
     hg_memLp_p.mono_exponent (by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp.le)
-  have hUI : UnifIntegrable f 1 P := unifIntegrable_one_of_lintegral_rpow_le hp hB hf_meas hbound
+  have hUI : UnifIntegrable f 1 P :=
+    unifIntegrable_of_lintegral_ofReal_le (Φ := fun t ↦ t ^ p)
+      ((tendsto_rpow_atTop (sub_pos.mpr hp)).congr' <| by
+        filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
+        exact Real.rpow_sub_one ht.ne' p)
+      hf_meas hB fun n ↦ by
+        refine (lintegral_congr fun ω ↦ ?_).trans_le (hbound n)
+        rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp0.le, ofReal_norm]
   have hL1 : Tendsto (fun n ↦ eLpNorm (f n - g) 1 P) atTop (𝓝 0) :=
     tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hf_meas hg_memLp hUI hlim
   have hL1_real : Tendsto (fun n ↦ (eLpNorm (f n - g) 1 P).toReal) atTop (𝓝 0) := by
     simpa only [Function.comp_def, ENNReal.toReal_zero] using
       (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hL1
   have hf_int : ∀ n, Integrable (f n) P := fun n ↦ by
-    have hmem : MemLp (f n) (ENNReal.ofReal p) P := by
-      change eLpNorm (f n) (ENNReal.ofReal p) P < ∞
-      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne'
-        ENNReal.ofReal_ne_top (hf_meas n), ENNReal.toReal_ofReal hp0.le]
-      exact ENNReal.rpow_lt_top_of_nonneg (by positivity)
-        ((hbound n).trans_lt hB.lt_top).ne
+    have hmem : MemLp (f n) (ENNReal.ofReal p) P :=
+      (memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp0).ne'
+        ENNReal.ofReal_ne_top (hf_meas n)).mpr <| by
+        rw [ENNReal.toReal_ofReal hp0.le]
+        exact (hbound n).trans_lt hB.lt_top
     exact memLp_one_iff_integrable.mp
       (hmem.mono_exponent (by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp.le))
   refine ⟨memLp_one_iff_integrable.mp hg_memLp, hg_rpow, fun s ↦ ?_⟩
@@ -308,115 +256,106 @@ private lemma abs_clamp_le {K x : ℝ} (hK : 0 ≤ K) :
   refine ⟨abs_le.mpr ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩, ?_⟩
   simpa only [sub_zero] using abs_clamp_sub_le (y := 0) hK (by simpa [abs_zero] using hK)
 
-/-- Split-grid realization of a bounded `simpleHolding` exponential at two times `s ≤ t`:
-constructs a monotone grid `γ` and predictable coefficients `θ` on `[0, t]` such that
-`gridExponential γ θ W` evaluates to `Z s` at step `n + 1` and `Z t` at step `2 * n + 1`. -/
-private lemma simpleHolding_split_grid_eq {Ω : Type*} {W : ℝ≥0 → Ω → ℝ}
-    {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ} (hτ : MonotoneOn τ (Set.Iic n))
-    {s t : ℝ≥0} (hst : s ≤ t) :
-    let γ : ℕ → ℝ≥0 := fun j ↦
-      if j ≤ n then min (τ j) s
-      else if j ≤ 2 * n + 1 then min (max (τ (j - (n + 1))) s) t
-      else t
-    let θ : ℕ → Ω → ℝ := fun j ω ↦
-      if _ : j < n then (if τ j ≤ s then a j ω else 0)
-      else if _ : n + 1 ≤ j ∧ j < 2 * n + 1 then
-        (if τ (j - (n + 1)) ≤ t then a (j - (n + 1)) ω else 0)
-      else 0
-    let Z : ℝ≥0 → Ω → ℝ := fun u ω ↦ Real.exp (simpleGains τ n a W u ω -
-      (1 / 2) * itoQuadVar (simpleHolding τ n a) u ω)
-    gridExponential γ θ W (n + 1) = Z s ∧ gridExponential γ θ W (2 * n + 1) = Z t := by
-  intro γ θ Z
-  have hZ_eq (u : ℝ≥0) (ω : Ω) :
-      Z u ω = Real.exp (∑ j ∈ range n,
-        (a j ω * (W (min (τ (j + 1)) u) ω - W (min (τ j) u) ω) -
-          a j ω ^ 2 * ((min (τ (j + 1)) u : ℝ) - (min (τ j) u : ℝ)) / 2)) := by
-    dsimp only [Z]
-    rw [itoQuadVar_apply, nnvolume_def, setIntegral_sq_simpleHolding hτ a u ω,
-      simpleGains_def, Finset.mul_sum, ← Finset.sum_sub_distrib]
-    congr 1; refine Finset.sum_congr rfl fun j _ ↦ by ring
-  constructor
-  · ext ω
-    rw [gridExponential_def, sum_range_succ, hZ_eq]
-    have hθn : θ n ω = 0 := by simp [θ]
-    simp only [hθn, zero_mul, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div,
-      sub_self, add_zero]
-    congr 1
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hj' : j < n := mem_range.mp hj
-    have hγj : γ j = min (τ j) s := by simp [γ, hj'.le]
-    have hγj1 : γ (j + 1) = min (τ (j + 1)) s := by simp [γ, show j + 1 ≤ n by omega]
-    rw [hγj, hγj1]
-    by_cases hjs : τ j ≤ s
-    · have hθj : θ j ω = a j ω := by simp [θ, hj', hjs]
-      rw [hθj]; simp [NNReal.coe_min]
-    · have hθj : θ j ω = 0 := by simp [θ, hj', hjs]
-      have hsj : s ≤ τ j := le_of_not_ge hjs
-      have hsj1 : s ≤ τ (j + 1) :=
-        hsj.trans (hτ (mem_Iic.mpr hj'.le) (mem_Iic.mpr (by omega)) (Nat.le_succ j))
-      rw [hθj, min_eq_right hsj, min_eq_right hsj1,
-        min_eq_right (NNReal.coe_le_coe.mpr hsj), min_eq_right (NNReal.coe_le_coe.mpr hsj1)]
-      ring
-  · ext ω
-    rw [gridExponential_def, hZ_eq]
-    congr 1
-    rw [show 2 * n + 1 = (n + 1) + n by omega, sum_range_add, sum_range_succ]
-    have hθn : θ n ω = 0 := by simp [θ]
-    simp only [hθn, zero_mul, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div,
-      sub_self, add_zero, ← sum_add_distrib]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hk' : k < n := mem_range.mp hk
-    have hstep : τ k ≤ τ (k + 1) :=
-      hτ (mem_Iic.mpr hk'.le) (mem_Iic.mpr (by omega)) (Nat.le_succ k)
-    have hγk : γ k = min (τ k) s := by simp [γ, hk'.le]
-    have hγk1 : γ (k + 1) = min (τ (k + 1)) s := by simp [γ, show k + 1 ≤ n by omega]
-    have hγnk : γ (n + 1 + k) = min (max (τ k) s) t := by
-      simp [γ, show ¬ n + 1 + k ≤ n by omega, show n + 1 + k ≤ 2 * n + 1 by omega]
-    have hγnk1 : γ (n + 1 + k + 1) = min (max (τ (k + 1)) s) t := by
-      simp [γ, show ¬ n + 1 + k + 1 ≤ n by omega, show n + 1 + k + 1 ≤ 2 * n + 1 by omega,
-        show n + 1 + k + 1 - (n + 1) = k + 1 by omega]
-    rw [hγk, hγk1, hγnk, hγnk1]
-    have hθ2_eq : θ (n + 1 + k) ω = if τ k ≤ t then a k ω else 0 := by
-      have hnot : ¬ n + 1 + k < n := by omega
-      have hcond : n + 1 ≤ n + 1 + k ∧ n + 1 + k < 2 * n + 1 := by omega
-      simp only [θ, hnot, hcond, and_self, ↓reduceDIte, add_tsub_cancel_left]
-    have hθ1_eq : θ k ω = if τ k ≤ s then a k ω else 0 := by simp [θ, hk']
-    rw [hθ1_eq, hθ2_eq]
-    by_cases h1 : τ (k + 1) ≤ s
-    · have hk_s : τ k ≤ s := hstep.trans h1
-      have hk_t : τ k ≤ t := hk_s.trans hst
-      have hk1_t : τ (k + 1) ≤ t := h1.trans hst
-      rw [ite_eq_left hk_s, ite_eq_left hk_t, min_eq_left hk_s, min_eq_left h1, max_eq_right hk_s,
-        max_eq_right h1, min_eq_left hst, min_eq_left hk_t, min_eq_left hk1_t,
-        min_eq_left (NNReal.coe_le_coe.mpr hk_t), min_eq_left (NNReal.coe_le_coe.mpr hk1_t)]
-      ring
-    · push Not at h1
-      by_cases h2 : τ k ≤ s
-      · have hk_t : τ k ≤ t := h2.trans hst
-        rw [ite_eq_left h2, ite_eq_left hk_t, min_eq_left h2, min_eq_right h1.le, max_eq_right h2,
-          min_eq_left hst, max_eq_left h1.le, min_eq_left hk_t,
-          min_eq_left (NNReal.coe_le_coe.mpr hk_t), NNReal.coe_min]
-        ring
-      · push Not at h2
-        rw [ite_eq_right (not_le_of_gt h2), min_eq_right h2.le, min_eq_right h1.le,
-          max_eq_left h2.le, max_eq_left h1.le]
-        by_cases h3 : τ k ≤ t
-        · rw [ite_eq_left h3, min_eq_left h3,
-            min_eq_left (NNReal.coe_le_coe.mpr h3), NNReal.coe_min]
-          ring
-        · push Not at h3
-          have h4 : t ≤ τ (k + 1) := h3.le.trans hstep
-          rw [ite_eq_right (not_le_of_gt h3), min_eq_right h3.le, min_eq_right h4,
-            min_eq_right (NNReal.coe_le_coe.mpr h3.le), min_eq_right (NNReal.coe_le_coe.mpr h4)]
-          ring
+/-- Single-interval Doléans–Dade exponential factor
+`exp (c ω * (W r₂ ω - W r₁ ω) - (1 / 2) * (c ω) ^ 2 * (r₂ - r₁))`. -/
+private def gridExpFactor {Ω : Type*} (W : ℝ≥0 → Ω → ℝ) (r₁ r₂ : ℝ≥0) (c : Ω → ℝ) (ω : Ω) : ℝ :=
+  Real.exp (c ω * (W r₂ ω - W r₁ ω) - (1 / 2) * (c ω) ^ 2 * ((r₂ : ℝ) - (r₁ : ℝ)))
+
+private lemma lintegral_exp_sub_half_sq_gaussianReal (v : ℝ≥0) (c : ℝ) :
+    ∫⁻ y, ENNReal.ofReal (Real.exp (c * y - (1 / 2) * c ^ 2 * (v : ℝ)))
+      ∂gaussianReal 0 v = 1 := by
+  have heq : (fun y : ℝ ↦ Real.exp (c * y - (1 / 2) * c ^ 2 * (v : ℝ))) =
+      fun y ↦ Real.exp (-((1 / 2) * c ^ 2 * (v : ℝ))) * Real.exp (c * y) := by
+    ext y; rw [← Real.exp_add]; congr 1; ring
+  have hint : Integrable (fun y : ℝ ↦ Real.exp (c * y - (1 / 2) * c ^ 2 * (v : ℝ)))
+      (gaussianReal 0 v) := by
+    rw [heq]
+    exact (integrable_exp_mul_gaussianReal c).const_mul _
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ (Real.exp_pos _).le), heq,
+    integral_const_mul]
+  have hmgf : ∫ y, Real.exp (c * y) ∂gaussianReal 0 v = Real.exp ((v : ℝ) * c ^ 2 / 2) := by
+    have h := congr_fun (mgf_id_gaussianReal (μ := 0) (v := v)) c
+    simpa [mgf] using h
+  rw [hmgf, ← Real.exp_add]
+  have h0 : -((1 / 2) * c ^ 2 * (v : ℝ)) + (v : ℝ) * c ^ 2 / 2 = 0 := by ring
+  rw [h0, Real.exp_zero, ENNReal.ofReal_one]
+
+private lemma lintegral_mul_gridExpFactor {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ}
+    (hW : IsFilteredPreBrownianReal ℱ W P) {r₁ r₂ : ℝ≥0} (hr : r₁ ≤ r₂)
+    {X : Ω → ℝ≥0∞} {c : Ω → ℝ} (hX : Measurable[ℱ r₁] X) (hc : Measurable[ℱ r₁] c) :
+    ∫⁻ ω, X ω * ENNReal.ofReal (gridExpFactor W r₁ r₂ c ω) ∂P = ∫⁻ ω, X ω ∂P := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hXc : Measurable[ℱ r₁] (fun ω ↦ (X ω, c ω)) := hX.prodMk hc
+  have hXc_m : Measurable (fun ω ↦ (X ω, c ω)) := hXc.mono (ℱ.le r₁) le_rfl
+  have hΔ_m : Measurable (W r₂ - W r₁) :=
+    ((hW.adapted r₂).mono (ℱ.le r₂) le_rfl).sub ((hW.adapted r₁).mono (ℱ.le r₁) le_rfl)
+  have hindep : IndepFun (fun ω ↦ (X ω, c ω)) (W r₂ - W r₁) P :=
+    (IndepFun_iff_Indep _ _ _).mpr
+      (indep_of_indep_of_le_left (hW.indep_sub hr).symm hXc.comap_le)
+  have hmap : Measure.map (fun ω ↦ ((X ω, c ω), (W r₂ - W r₁) ω)) P =
+      (Measure.map (fun ω ↦ (X ω, c ω)) P).prod (gaussianReal 0 (r₂ - r₁)) := by
+    rw [(indepFun_iff_map_prod_eq_prod_map_map hXc_m.aemeasurable hΔ_m.aemeasurable).mp hindep,
+      (hW.hasLaw_sub_of_le hr).map_eq]
+  let g : (ℝ≥0∞ × ℝ) × ℝ → ℝ≥0∞ := fun p ↦
+    p.1.1 * ENNReal.ofReal (Real.exp (p.1.2 * p.2 - (1 / 2) * p.1.2 ^ 2 * ((r₂ - r₁ : ℝ≥0) : ℝ)))
+  have hg_meas : Measurable g :=
+    measurable_fst.fst.mul (ENNReal.measurable_ofReal.comp
+      (Real.continuous_exp.measurable.comp ((measurable_fst.snd.mul measurable_snd).sub
+        ((measurable_const.mul (measurable_fst.snd.pow_const 2)).mul measurable_const))))
+  have hrew : (fun ω ↦ X ω * ENNReal.ofReal (gridExpFactor W r₁ r₂ c ω)) =
+      fun ω ↦ g ((X ω, c ω), (W r₂ - W r₁) ω) := by
+    ext ω
+    simp only [g, gridExpFactor, Pi.sub_apply, NNReal.coe_sub hr]
+  rw [hrew, ← lintegral_map hg_meas (hXc_m.prodMk hΔ_m), hmap,
+    lintegral_prod g hg_meas.aemeasurable]
+  have hinner : ∀ xc : ℝ≥0∞ × ℝ,
+      ∫⁻ y, g (xc, y) ∂gaussianReal 0 (r₂ - r₁) = xc.1 := fun ⟨x, c₀⟩ ↦ by
+    simp only [g]
+    have hm : Measurable (fun y : ℝ ↦
+        ENNReal.ofReal (Real.exp (c₀ * y - (1 / 2) * c₀ ^ 2 * ((r₂ - r₁ : ℝ≥0) : ℝ)))) :=
+      ENNReal.measurable_ofReal.comp (Real.continuous_exp.measurable.comp
+        ((measurable_const.mul measurable_id).sub measurable_const))
+    rw [lintegral_const_mul _ hm, lintegral_exp_sub_half_sq_gaussianReal, mul_one]
+  simp_rw [hinner]
+  exact lintegral_map measurable_fst hXc_m
+
+private lemma lintegral_mul_sq_gridExpFactor_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ}
+    (hW : IsFilteredPreBrownianReal ℱ W P) {r₁ r₂ : ℝ≥0} (hr : r₁ ≤ r₂)
+    {X : Ω → ℝ≥0∞} {c : Ω → ℝ} {K : ℝ}
+    (hX : Measurable[ℱ r₁] X) (hc : Measurable[ℱ r₁] c) (hb : ∀ ω, |c ω| ≤ K) :
+    ∫⁻ ω, X ω * ENNReal.ofReal ((gridExpFactor W r₁ r₂ c ω) ^ 2) ∂P ≤
+      ENNReal.ofReal (Real.exp (K ^ 2 * ((r₂ : ℝ) - (r₁ : ℝ)))) * ∫⁻ ω, X ω ∂P := by
+  have hrew : (fun ω ↦ X ω * ENNReal.ofReal ((gridExpFactor W r₁ r₂ c ω) ^ 2)) =
+      fun ω ↦ (X ω * ENNReal.ofReal (Real.exp ((c ω) ^ 2 * ((r₂ : ℝ) - (r₁ : ℝ))))) *
+        ENNReal.ofReal (gridExpFactor W r₁ r₂ (fun ω' ↦ 2 * c ω') ω) := by
+    ext ω
+    rw [mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le]
+    congr 2
+    simp only [gridExpFactor, sq, ← Real.exp_add]
+    congr 1; ring
+  have hX' : Measurable[ℱ r₁]
+      (fun ω ↦ X ω * ENNReal.ofReal (Real.exp ((c ω) ^ 2 * ((r₂ : ℝ) - (r₁ : ℝ))))) :=
+    hX.mul (ENNReal.measurable_ofReal.comp
+      (Real.continuous_exp.measurable.comp ((hc.pow_const 2).mul measurable_const)))
+  have hc2 : Measurable[ℱ r₁] (fun ω' ↦ 2 * c ω') := measurable_const.mul hc
+  rw [hrew, lintegral_mul_gridExpFactor hW hr hX' hc2,
+    ← lintegral_const_mul _ (hX.mono (ℱ.le r₁) le_rfl)]
+  refine lintegral_mono fun ω ↦ ?_
+  rw [mul_comm (X ω)]
+  have hsq : (c ω) ^ 2 ≤ K ^ 2 := by
+    rw [← sq_abs (c ω)]
+    exact pow_le_pow_left₀ (abs_nonneg _) (hb ω) 2
+  have hr' : 0 ≤ (r₂ : ℝ) - (r₁ : ℝ) := sub_nonneg.mpr (NNReal.coe_le_coe.mpr hr)
+  gcongr
 
 /-- Martingale set-integral identity, unit expectation, and uniform `L²` bound for the stochastic
-exponential of a bounded `simpleHolding`, derived directly from
-`TauCeti.Probability.gridExponential` via a `(2 * n + 1)`-step split grid. -/
+exponential of a bounded `simpleHolding`. -/
 private lemma simpleHolding_exp_grid_props {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsFilteredPreBrownianReal ℱ W P) {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ} {K : ℝ}
-    (hK0 : 0 ≤ K) (hτ0 : τ 0 = 0) (hτ : MonotoneOn τ (Set.Iic n))
+    (hτ0 : τ 0 = 0) (hτ : MonotoneOn τ (Set.Iic n))
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
     (hb : ∀ j < n, ∀ ω, |a j ω| ≤ K) {s t : ℝ≥0} (hst : s ≤ t) :
     let Z : ℝ≥0 → Ω → ℝ := fun u ω ↦ Real.exp (simpleGains τ n a W u ω -
@@ -427,94 +366,275 @@ private lemma simpleHolding_exp_grid_props {Ω : Type*} {mΩ : MeasurableSpace �
       (∫ ω, (Z t ω) ^ 2 ∂P ≤ Real.exp (K ^ 2 * (t : ℝ))) := by
   intro Z
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let γ : ℕ → ℝ≥0 := fun j ↦
-    if j ≤ n then min (τ j) s
-    else if j ≤ 2 * n + 1 then min (max (τ (j - (n + 1))) s) t
-    else t
-  let θ : ℕ → Ω → ℝ := fun j ω ↦
-    if _ : j < n then (if τ j ≤ s then a j ω else 0)
-    else if _ : n + 1 ≤ j ∧ j < 2 * n + 1 then
-      (if τ (j - (n + 1)) ≤ t then a (j - (n + 1)) ω else 0)
-    else 0
-  have hγ_mono : Monotone γ := by
-    refine monotone_nat_of_le_succ fun j ↦ ?_
-    dsimp only [γ]
-    by_cases h1 : j < n
-    · rw [ite_eq_left h1.le, ite_eq_left (by omega : j + 1 ≤ n)]
-      exact min_le_min_right s (hτ (mem_Iic.mpr h1.le) (mem_Iic.mpr (by omega)) (Nat.le_succ j))
-    · by_cases h2 : j = n
-      · subst h2
-        rw [ite_eq_left le_rfl, ite_eq_right (by omega), ite_eq_left (by omega), Nat.sub_self, hτ0]
-        exact (min_le_right _ _).trans (le_min (le_max_right _ _) hst)
-      · by_cases h3 : j < 2 * n + 1
-        · rw [ite_eq_right (by omega), ite_eq_left h3.le, ite_eq_right (by omega),
-            ite_eq_left (by omega)]
-          have hk : j - (n + 1) ≤ n := by omega
-          have hk1 : j + 1 - (n + 1) ≤ n := by omega
-          have hsub : j - (n + 1) ≤ j + 1 - (n + 1) := by omega
-          exact min_le_min_right t
-            (max_le_max_right s (hτ (mem_Iic.mpr hk) (mem_Iic.mpr hk1) hsub))
-        · by_cases h4 : j = 2 * n + 1
-          · subst h4
-            rw [ite_eq_right (by omega), ite_eq_left le_rfl, ite_eq_right (by omega),
-              ite_eq_right (by omega)]
-            exact min_le_right _ _
-          · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
-              ite_eq_right (by omega)]
-  have hθ_meas : ∀ j, Measurable[ℱ (γ j)] (θ j) := by
-    intro j
-    by_cases h1 : j < n
-    · have hγj : γ j = min (τ j) s := by simp [γ, h1.le]
-      rw [hγj]
-      by_cases hjs : τ j ≤ s
-      · rw [min_eq_left hjs]
-        have : θ j = a j := by ext ω; simp [θ, h1, hjs]
-        rw [this]; exact (ha j h1).measurable
-      · have : θ j = 0 := by ext ω; simp [θ, h1, hjs]
-        rw [this]; exact measurable_const
-    · by_cases h2 : n + 1 ≤ j ∧ j < 2 * n + 1
-      · have hγj : γ j = min (max (τ (j - (n + 1))) s) t := by
-          simp [γ, show ¬ j ≤ n by omega, h2.2.le]
-        rw [hγj]
-        by_cases hjt : τ (j - (n + 1)) ≤ t
-        · have : θ j = a (j - (n + 1)) := by
-            ext ω; simp only [θ, h1, h2, hjt, and_self, ↓reduceDIte, ↓reduceIte]
-          rw [this]
-          exact (ha (j - (n + 1)) (by omega)).measurable.mono
-            (ℱ.mono (le_min (le_max_left _ _) hjt)) le_rfl
-        · have : θ j = 0 := by
-            ext ω; simp only [θ, h1, h2, hjt, and_self, ↓reduceDIte, ↓reduceIte, Pi.zero_apply]
-          rw [this]; exact measurable_const
-      · have : θ j = 0 := by
-          ext ω; simp only [θ, h1, h2, ↓reduceDIte, Pi.zero_apply]
-        rw [this]; exact measurable_const
-  have hθ_bdd : ∀ j, ∀ᵐ ω ∂P, |θ j ω| ≤ K := fun j ↦ .of_forall fun ω ↦ by
-    dsimp only [θ]
-    split_ifs with h1 hjs h2 hjt
-    · exact hb j h1 ω
-    · simpa using hK0
-    · exact hb (j - (n + 1)) (by omega) ω
-    · simpa using hK0
-    · simpa using hK0
-  obtain ⟨hgrid_s, hgrid_t⟩ := simpleHolding_split_grid_eq (W := W) (a := a) hτ hst
-  have hgrid_s' : gridExponential γ θ W (n + 1) = Z s := hgrid_s
-  have hgrid_t' : gridExponential γ θ W (2 * n + 1) = Z t := hgrid_t
-  have hγ_s : γ (n + 1) = s := by
-    simp [γ, show ¬ n + 1 ≤ n by omega, show n + 1 ≤ 2 * n + 1 by omega, hτ0, hst]
-  have hγ_0 : γ 0 = 0 := by simp [γ, hτ0]
-  have hγ_end : γ (2 * n + 1) ≤ t := by
-    simp only [γ, show ¬ 2 * n + 1 ≤ n by omega, le_rfl, ↓reduceIte]; exact min_le_right _ _
-  refine ⟨fun A hA ↦ ?_, ?_, ?_, ?_⟩
-  · have hmart := hW.martingale_gridExponential hγ_mono hθ_meas hθ_bdd
-    have heq := hmart.setIntegral_eq (by omega : n + 1 ≤ 2 * n + 1)
-      ((ℱ.measurableSet_comp_iff hγ_mono (n + 1)).mpr (hγ_s.symm ▸ hA))
-    simpa only [hgrid_s', hgrid_t'] using heq.symm
-  · simpa only [hgrid_t'] using hW.integral_gridExponential hγ_mono hθ_meas hθ_bdd (2 * n + 1)
-  · simpa only [hgrid_t'] using hW.memLp_two_gridExponential hγ_mono hθ_meas hθ_bdd (2 * n + 1)
-  · have hsq := hW.integral_sq_gridExponential_le hγ_mono hθ_meas hθ_bdd (2 * n + 1)
-    rw [hgrid_t', hγ_0, NNReal.coe_zero, sub_zero] at hsq
-    exact hsq.trans (Real.exp_le_exp.mpr
-      (mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.mpr hγ_end) (sq_nonneg K)))
+  let G : ℕ → ℝ≥0 → Ω → ℝ := fun k u ω ↦
+    ∏ j ∈ Finset.range k, gridExpFactor W (min (τ j) u) (min (τ (j + 1)) u) (a j) ω
+  have hG_pos (k : ℕ) (u : ℝ≥0) (ω : Ω) : 0 < G k u ω :=
+    Finset.prod_pos fun _ _ ↦ Real.exp_pos _
+  have hZ_eq : ∀ u ω, Z u ω = G n u ω := fun u ω ↦ by
+    dsimp only [Z, G]
+    rw [itoQuadVar_apply, nnvolume_def, setIntegral_sq_simpleHolding hτ a u ω, simpleGains_def,
+      Finset.mul_sum, ← Finset.sum_sub_distrib, Real.exp_sum]
+    refine Finset.prod_congr rfl fun j _ ↦ ?_
+    simp only [gridExpFactor]
+    rw [min_comm (τ (j + 1)) u, min_comm (τ j) u, NNReal.coe_min, NNReal.coe_min,
+      min_comm (τ (j + 1) : ℝ) (u : ℝ), min_comm (τ j : ℝ) (u : ℝ)]
+    congr 1; ring
+  have hG_meas : ∀ k ≤ n, ∀ u : ℝ≥0, Measurable[ℱ (min (τ k) u)] (G k u) := by
+    intro k
+    induction k with
+    | zero => intro _ u; exact measurable_const
+    | succ k ih =>
+      intro hk u
+      have hτk : τ k ≤ τ (k + 1) :=
+        hτ (mem_Iic.mpr (by omega)) (mem_Iic.mpr hk) (Nat.le_succ k)
+      have hmin_le : min (τ k) u ≤ min (τ (k + 1)) u := min_le_min_right u hτk
+      have hstep : (G (k + 1) u) = fun ω ↦
+          G k u ω * gridExpFactor W (min (τ k) u) (min (τ (k + 1)) u) (a k) ω := by
+        ext ω; exact Finset.prod_range_succ _ k
+      rw [hstep]
+      refine ((ih (by omega) u).mono (ℱ.mono hmin_le) le_rfl).mul ?_
+      by_cases hu : u ≤ τ k
+      · have h1 : min (τ k) u = u := min_eq_right hu
+        have h2 : min (τ (k + 1)) u = u := min_eq_right (hu.trans hτk)
+        have hconst : gridExpFactor W (min (τ k) u) (min (τ (k + 1)) u) (a k) = fun _ ↦ 1 := by
+          ext ω; simp [gridExpFactor, h1, h2]
+        rw [hconst]; exact measurable_const
+      · push Not at hu
+        have htk_le : τ k ≤ min (τ (k + 1)) u := le_min hτk hu.le
+        have ha_m : Measurable[ℱ (min (τ (k + 1)) u)] (a k) :=
+          (ha k (by omega)).measurable.mono (ℱ.mono htk_le) le_rfl
+        have hW2 : Measurable[ℱ (min (τ (k + 1)) u)] (W (min (τ (k + 1)) u)) :=
+          hW.adapted _
+        have hW1 : Measurable[ℱ (min (τ (k + 1)) u)] (W (min (τ k) u)) :=
+          (hW.adapted _).mono (ℱ.mono hmin_le) le_rfl
+        exact Real.continuous_exp.measurable.comp
+          ((ha_m.mul (hW2.sub hW1)).sub ((measurable_const.mul (ha_m.pow_const 2)).mul
+            measurable_const))
+  have hG_L2 : ∀ k ≤ n, ∀ u : ℝ≥0,
+      ∫⁻ ω, ENNReal.ofReal ((G k u ω) ^ 2) ∂P ≤
+        ENNReal.ofReal (Real.exp (K ^ 2 * (((min (τ k) u : ℝ≥0) : ℝ) - (τ 0 : ℝ)))) := by
+    intro k
+    induction k with
+    | zero =>
+      intro _ u
+      simp [G, hτ0]
+    | succ k ih =>
+      intro hk u
+      have hτk : τ k ≤ τ (k + 1) :=
+        hτ (mem_Iic.mpr (by omega)) (mem_Iic.mpr hk) (Nat.le_succ k)
+      have hstep (ω : Ω) : (G (k + 1) u ω) ^ 2 = (G k u ω) ^ 2 *
+          (gridExpFactor W (min (τ k) u) (min (τ (k + 1)) u) (a k) ω) ^ 2 := by
+        rw [show G (k + 1) u ω = G k u ω *
+            gridExpFactor W (min (τ k) u) (min (τ (k + 1)) u) (a k) ω from
+          Finset.prod_range_succ _ k, mul_pow]
+      by_cases hu : u ≤ τ k
+      · have h1 : min (τ k) u = u := min_eq_right hu
+        have h2 : min (τ (k + 1)) u = u := min_eq_right (hu.trans hτk)
+        have hmin : min (τ (k + 1)) u = min (τ k) u := h2.trans h1.symm
+        have heq : (fun ω ↦ ENNReal.ofReal ((G (k + 1) u ω) ^ 2)) =
+            fun ω ↦ ENNReal.ofReal ((G k u ω) ^ 2) := by
+          ext ω; simp [hstep ω, gridExpFactor, h1, h2]
+        rw [heq, hmin]
+        exact ih (by omega) u
+      · push Not at hu
+        have h1 : min (τ k) u = τ k := min_eq_left hu.le
+        have hle : τ k ≤ min (τ (k + 1)) u := le_min hτk hu.le
+        have hrew : (fun ω ↦ ENNReal.ofReal ((G (k + 1) u ω) ^ 2)) = fun ω ↦
+            ENNReal.ofReal ((G k u ω) ^ 2) *
+              ENNReal.ofReal ((gridExpFactor W (τ k) (min (τ (k + 1)) u) (a k) ω) ^ 2) := by
+          ext ω; rw [hstep ω, h1, ENNReal.ofReal_mul (sq_nonneg _)]
+        have hX_m : Measurable[ℱ (τ k)] (fun ω ↦ ENNReal.ofReal ((G k u ω) ^ 2)) :=
+          ENNReal.measurable_ofReal.comp
+            (((hG_meas k (by omega) u).mono (ℱ.mono (min_le_left _ _)) le_rfl).pow_const 2)
+        rw [hrew]
+        refine (lintegral_mul_sq_gridExpFactor_le hW hle hX_m (ha k (by omega)).measurable
+          (hb k (by omega))).trans ?_
+        calc ENNReal.ofReal (Real.exp (K ^ 2 * (((min (τ (k + 1)) u : ℝ≥0) : ℝ) - (τ k : ℝ)))) *
+              ∫⁻ ω, ENNReal.ofReal ((G k u ω) ^ 2) ∂P
+            ≤ ENNReal.ofReal (Real.exp (K ^ 2 * (((min (τ (k + 1)) u : ℝ≥0) : ℝ) - (τ k : ℝ)))) *
+              ENNReal.ofReal (Real.exp (K ^ 2 * (((min (τ k) u : ℝ≥0) : ℝ) - (τ 0 : ℝ)))) := by
+              gcongr; exact ih (by omega) u
+          _ = ENNReal.ofReal
+                (Real.exp (K ^ 2 * (((min (τ (k + 1)) u : ℝ≥0) : ℝ) - (τ 0 : ℝ)))) := by
+              rw [h1, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+              congr 2; ring
+  have hG_one : ∀ k ≤ n, ∀ u : ℝ≥0, ∫⁻ ω, ENNReal.ofReal (G k u ω) ∂P = 1 := by
+    intro k
+    induction k with
+    | zero => intro _ u; simp [G]
+    | succ k ih =>
+      intro hk u
+      have hτk : τ k ≤ τ (k + 1) :=
+        hτ (mem_Iic.mpr (by omega)) (mem_Iic.mpr hk) (Nat.le_succ k)
+      have hstep (ω : Ω) : G (k + 1) u ω = G k u ω *
+          gridExpFactor W (min (τ k) u) (min (τ (k + 1)) u) (a k) ω :=
+        Finset.prod_range_succ _ k
+      by_cases hu : u ≤ τ k
+      · have h1 : min (τ k) u = u := min_eq_right hu
+        have h2 : min (τ (k + 1)) u = u := min_eq_right (hu.trans hτk)
+        have heq : (fun ω ↦ ENNReal.ofReal (G (k + 1) u ω)) =
+            fun ω ↦ ENNReal.ofReal (G k u ω) := by
+          ext ω; simp [hstep ω, gridExpFactor, h1, h2]
+        rw [heq]
+        exact ih (by omega) u
+      · push Not at hu
+        have h1 : min (τ k) u = τ k := min_eq_left hu.le
+        have hle : τ k ≤ min (τ (k + 1)) u := le_min hτk hu.le
+        have hrew : (fun ω ↦ ENNReal.ofReal (G (k + 1) u ω)) = fun ω ↦
+            ENNReal.ofReal (G k u ω) *
+              ENNReal.ofReal (gridExpFactor W (τ k) (min (τ (k + 1)) u) (a k) ω) := by
+          ext ω; rw [hstep ω, h1, ENNReal.ofReal_mul (hG_pos k u ω).le]
+        have hX_m : Measurable[ℱ (τ k)] (fun ω ↦ ENNReal.ofReal (G k u ω)) :=
+          ENNReal.measurable_ofReal.comp
+            ((hG_meas k (by omega) u).mono (ℱ.mono (min_le_left _ _)) le_rfl)
+        rw [hrew, lintegral_mul_gridExpFactor hW hle hX_m (ha k (by omega)).measurable]
+        exact ih (by omega) u
+  have hG_mart : ∀ k ≤ n, ∀ A, MeasurableSet[ℱ s] A →
+      ∫⁻ ω, A.indicator (fun ω ↦ ENNReal.ofReal (G k t ω)) ω ∂P =
+        ∫⁻ ω, A.indicator (fun ω ↦ ENNReal.ofReal (G k s ω)) ω ∂P := by
+    intro k
+    induction k with
+    | zero => intro _ A _; rfl
+    | succ k ih =>
+      intro hk A hA
+      have hτk : τ k ≤ τ (k + 1) :=
+        hτ (mem_Iic.mpr (by omega)) (mem_Iic.mpr hk) (Nat.le_succ k)
+      have hstep (u : ℝ≥0) (ω : Ω) : G (k + 1) u ω = G k u ω *
+          gridExpFactor W (min (τ k) u) (min (τ (k + 1)) u) (a k) ω :=
+        Finset.prod_range_succ _ k
+      by_cases hs : s ≤ τ k
+      · have hs_eq : G (k + 1) s = G k s := by
+          ext ω
+          have h1 : min (τ k) s = s := min_eq_right hs
+          have h2 : min (τ (k + 1)) s = s := min_eq_right (hs.trans hτk)
+          simp [hstep s ω, gridExpFactor, h1, h2]
+        rw [hs_eq]
+        by_cases ht : t ≤ τ k
+        · have ht_eq : G (k + 1) t = G k t := by
+            ext ω
+            have h1 : min (τ k) t = t := min_eq_right ht
+            have h2 : min (τ (k + 1)) t = t := min_eq_right (ht.trans hτk)
+            simp [hstep t ω, gridExpFactor, h1, h2]
+          rw [ht_eq]
+          exact ih (by omega) A hA
+        · push Not at ht
+          have h1 : min (τ k) t = τ k := min_eq_left ht.le
+          have hle : τ k ≤ min (τ (k + 1)) t := le_min hτk ht.le
+          have hrew : A.indicator (fun ω ↦ ENNReal.ofReal (G (k + 1) t ω)) = fun ω ↦
+              A.indicator (fun ω' ↦ ENNReal.ofReal (G k t ω')) ω *
+                ENNReal.ofReal (gridExpFactor W (τ k) (min (τ (k + 1)) t) (a k) ω) := by
+            ext ω
+            by_cases hω : ω ∈ A
+            · simp [hω, hstep t ω, h1, ENNReal.ofReal_mul (hG_pos k t ω).le]
+            · simp [hω]
+          have hX_m : Measurable[ℱ (τ k)] (A.indicator (fun ω' ↦ ENNReal.ofReal (G k t ω'))) :=
+            (ENNReal.measurable_ofReal.comp
+              ((hG_meas k (by omega) t).mono (ℱ.mono (min_le_left _ _)) le_rfl)).indicator
+              (ℱ.mono hs A hA)
+          rw [hrew, lintegral_mul_gridExpFactor hW hle hX_m (ha k (by omega)).measurable]
+          exact ih (by omega) A hA
+      · push Not at hs
+        have ht : τ k < t := hs.trans_le hst
+        by_cases hs2 : τ (k + 1) ≤ s
+        · have hts_eq : G (k + 1) t = G (k + 1) s := by
+            ext ω
+            refine Finset.prod_congr rfl fun j hj ↦ ?_
+            have hj' : j < k + 1 := mem_range.mp hj
+            have hj1 : τ j ≤ s :=
+              (hτ (mem_Iic.mpr (by omega)) (mem_Iic.mpr hk) (by omega)).trans hs2
+            have hj2 : τ (j + 1) ≤ s :=
+              (hτ (mem_Iic.mpr (by omega)) (mem_Iic.mpr hk) (by omega)).trans hs2
+            rw [min_eq_left (hj1.trans hst), min_eq_left (hj2.trans hst),
+              min_eq_left hj1, min_eq_left hj2]
+          rw [hts_eq]
+        · push Not at hs2
+          have hGk_eq : G k t = G k s := by
+            ext ω
+            refine Finset.prod_congr rfl fun j hj ↦ ?_
+            have hj' : j < k := mem_range.mp hj
+            have hj1 : τ j ≤ s :=
+              (hτ (mem_Iic.mpr (by omega)) (mem_Iic.mpr (by omega)) (by omega)).trans hs.le
+            have hj2 : τ (j + 1) ≤ s :=
+              (hτ (mem_Iic.mpr (by omega)) (mem_Iic.mpr (by omega)) (by omega)).trans hs.le
+            rw [min_eq_left (hj1.trans hst), min_eq_left (hj2.trans hst),
+              min_eq_left hj1, min_eq_left hj2]
+          have hfac : ∀ ω, G (k + 1) t ω =
+              G (k + 1) s ω * gridExpFactor W s (min (τ (k + 1)) t) (a k) ω := fun ω ↦ by
+            rw [hstep t ω, hstep s ω, hGk_eq, min_eq_left ht.le, min_eq_left hs.le,
+              min_eq_right hs2.le, mul_assoc]
+            congr 1
+            simp only [gridExpFactor, ← Real.exp_add]
+            congr 1; ring
+          have hle : s ≤ min (τ (k + 1)) t := le_min hs2.le hst
+          have hrew : A.indicator (fun ω ↦ ENNReal.ofReal (G (k + 1) t ω)) = fun ω ↦
+              A.indicator (fun ω' ↦ ENNReal.ofReal (G (k + 1) s ω')) ω *
+                ENNReal.ofReal (gridExpFactor W s (min (τ (k + 1)) t) (a k) ω) := by
+            ext ω
+            by_cases hω : ω ∈ A
+            · simp [hω, hfac ω, ENNReal.ofReal_mul (hG_pos (k + 1) s ω).le]
+            · simp [hω]
+          have hX_m : Measurable[ℱ s] (A.indicator (fun ω' ↦ ENNReal.ofReal (G (k + 1) s ω'))) :=
+            (ENNReal.measurable_ofReal.comp
+              ((hG_meas (k + 1) hk s).mono (ℱ.mono (min_le_right _ _)) le_rfl)).indicator hA
+          have ha_s : Measurable[ℱ s] (a k) :=
+            (ha k (by omega)).measurable.mono (ℱ.mono hs.le) le_rfl
+          rw [hrew, lintegral_mul_gridExpFactor hW hle hX_m ha_s]
+  have hZ_meas (u : ℝ≥0) : Measurable (Z u) := by
+    have heq : Z u = G n u := funext (hZ_eq u)
+    rw [heq]
+    exact (hG_meas n le_rfl u).mono (ℱ.le _) le_rfl
+  have hZ_L2 (u : ℝ≥0) : ∫⁻ ω, ENNReal.ofReal ((Z u ω) ^ 2) ∂P ≤
+      ENNReal.ofReal (Real.exp (K ^ 2 * (u : ℝ))) := by
+    have heq : (fun ω ↦ ENNReal.ofReal ((Z u ω) ^ 2)) = fun ω ↦ ENNReal.ofReal ((G n u ω) ^ 2) := by
+      ext ω; rw [hZ_eq]
+    rw [heq]
+    refine (hG_L2 n le_rfl u).trans (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_))
+    rw [hτ0, NNReal.coe_zero, sub_zero]
+    exact mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.mpr (min_le_right _ _)) (sq_nonneg K)
+  have hZ_memLp (u : ℝ≥0) : MemLp (Z u) 2 P := by
+    refine (memLp_iff_lintegral_rpow_eNorm_lt_top (OfNat.ofNat_ne_zero 2) ENNReal.ofNat_ne_top
+      (hZ_meas u).aestronglyMeasurable).mpr ?_
+    have hcongr : (∫⁻ ω, ‖Z u ω‖ₑ ^ (2 : ℝ≥0∞).toReal ∂P) =
+        ∫⁻ ω, ENNReal.ofReal ((Z u ω) ^ 2) ∂P := lintegral_congr fun ω ↦ by
+      rw [ENNReal.toReal_ofNat, Real.eNorm_eq_ofReal (Real.exp_pos _).le, ENNReal.rpow_two,
+        ENNReal.ofReal_pow (Real.exp_pos _).le 2]
+    rw [hcongr]
+    exact (hZ_L2 u).trans_lt ENNReal.ofReal_lt_top
+  refine ⟨fun A hA ↦ ?_, ?_, hZ_memLp t, ?_⟩
+  · have hA_m : MeasurableSet A := ℱ.le s A hA
+    have ht_int : IntegrableOn (Z t) A P := ((hZ_memLp t).integrable one_le_two).integrableOn
+    have hs_int : IntegrableOn (Z s) A P := ((hZ_memLp s).integrable one_le_two).integrableOn
+    have hof : ENNReal.ofReal (∫ ω in A, Z t ω ∂P) = ENNReal.ofReal (∫ ω in A, Z s ω ∂P) := by
+      rw [ofReal_integral_eq_lintegral_ofReal ht_int (.of_forall fun _ ↦ (Real.exp_pos _).le),
+        ofReal_integral_eq_lintegral_ofReal hs_int (.of_forall fun _ ↦ (Real.exp_pos _).le),
+        ← lintegral_indicator hA_m, ← lintegral_indicator hA_m]
+      have h1 : A.indicator (fun ω ↦ ENNReal.ofReal (Z t ω)) =
+          A.indicator (fun ω ↦ ENNReal.ofReal (G n t ω)) := by
+        ext ω; by_cases hω : ω ∈ A <;> simp [hω, hZ_eq]
+      have h2 : A.indicator (fun ω ↦ ENNReal.ofReal (Z s ω)) =
+          A.indicator (fun ω ↦ ENNReal.ofReal (G n s ω)) := by
+        ext ω; by_cases hω : ω ∈ A <;> simp [hω, hZ_eq]
+      rw [h1, h2]
+      exact hG_mart n le_rfl A hA
+    exact (ENNReal.ofReal_eq_ofReal_iff
+      (setIntegral_nonneg hA_m fun _ _ ↦ (Real.exp_pos _).le)
+      (setIntegral_nonneg hA_m fun _ _ ↦ (Real.exp_pos _).le)).mp hof
+  · have ht_int : Integrable (Z t) P := (hZ_memLp t).integrable one_le_two
+    have hof : ENNReal.ofReal (∫ ω, Z t ω ∂P) = ENNReal.ofReal 1 := by
+      rw [ofReal_integral_eq_lintegral_ofReal ht_int (.of_forall fun _ ↦ (Real.exp_pos _).le),
+        ENNReal.ofReal_one]
+      have h1 : (fun ω ↦ ENNReal.ofReal (Z t ω)) = fun ω ↦ ENNReal.ofReal (G n t ω) := by
+        ext ω; rw [hZ_eq]
+      rw [h1]
+      exact hG_one n le_rfl t
+    exact (ENNReal.ofReal_eq_ofReal_iff
+      (integral_nonneg fun _ ↦ (Real.exp_pos _).le) zero_le_one).mp hof
+  · have hsq_int : Integrable (fun ω ↦ (Z t ω) ^ 2) P := (hZ_memLp t).integrable_sq
+    have hof : ENNReal.ofReal (∫ ω, (Z t ω) ^ 2 ∂P) ≤
+        ENNReal.ofReal (Real.exp (K ^ 2 * (t : ℝ))) := by
+      rw [ofReal_integral_eq_lintegral_ofReal hsq_int (.of_forall fun _ ↦ sq_nonneg _)]
+      exact hZ_L2 t
+    exact (ENNReal.ofReal_le_ofReal_iff (Real.exp_pos _).le).mp hof
 
 /-- Pointwise clamping commutes with `simpleHolding` on any monotone partition. -/
 private lemma simpleHolding_clamp_eq {Ω : Type*} {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ} {K : ℝ}
@@ -883,7 +1003,7 @@ theorem martingale_stochasticExp_of_bdd (hW : IsFilteredPreBrownianReal ℱ W P)
       hs_ae.mono fun ω hω ↦ hω.comp (hφ₁.comp hφ₂).tendsto_atTop
     have hL2_bd (u : ℝ≥0) (k : ℕ) :
         ∫⁻ ω, ‖Z (ψ k) u ω‖ₑ ^ (2 : ℝ) ∂P ≤ ENNReal.ofReal (Real.exp (K ^ 2 * (u : ℝ))) := by
-      have hprops := simpleHolding_exp_grid_props hW hK0 (hτ0 (ψ k)) (hτ_mono (ψ k))
+      have hprops := simpleHolding_exp_grid_props hW (hτ0 (ψ k)) (hτ_mono (ψ k))
         (ha'_sm (ψ k)) (ha'_bdd (ψ k)) (le_refl u)
       have hsq_int : Integrable (fun ω ↦ (Z (ψ k) u ω) ^ 2) P := hprops.2.2.1.integrable_sq
       have hcongr : (∫⁻ ω, ‖Z (ψ k) u ω‖ₑ ^ (2 : ℝ) ∂P) =
@@ -898,12 +1018,12 @@ theorem martingale_stochasticExp_of_bdd (hW : IsFilteredPreBrownianReal ℱ W P)
       (one_lt_two) ENNReal.ofReal_ne_top (fun k ↦ hZ_meas (ψ k) s) (hL2_bd s) hs_ae'
     refine ⟨ht_int, fun A hA ↦ ?_, ?_, ?_⟩
     · refine tendsto_nhds_unique (ht_set A) ((hs_set A).congr fun k ↦ ?_)
-      exact ((simpleHolding_exp_grid_props hW hK0 (hτ0 (ψ k)) (hτ_mono (ψ k))
+      exact ((simpleHolding_exp_grid_props hW (hτ0 (ψ k)) (hτ_mono (ψ k))
         (ha'_sm (ψ k)) (ha'_bdd (ψ k)) hst).1 A hA).symm
     · have h1 := ht_set univ
       simp only [setIntegral_univ] at h1
       exact tendsto_nhds_unique h1 (tendsto_const_nhds.congr fun k ↦
-        ((simpleHolding_exp_grid_props hW hK0 (hτ0 (ψ k)) (hτ_mono (ψ k))
+        ((simpleHolding_exp_grid_props hW (hτ0 (ψ k)) (hτ_mono (ψ k))
           (ha'_sm (ψ k)) (ha'_bdd (ψ k)) hst).2.1).symm)
     · have hsq_int : Integrable (fun ω ↦ (hW.stochasticExp H t ω) ^ 2) P := by
         refine ⟨(ht_int.aestronglyMeasurable.pow 2), hasFiniteIntegral_iff_eNorm.mpr ?_⟩
@@ -916,7 +1036,7 @@ theorem martingale_stochasticExp_of_bdd (hW : IsFilteredPreBrownianReal ℱ W P)
         rw [Real.eNorm_eq_ofReal (hW.stochasticExp_nonneg H t ω), ENNReal.rpow_two,
           ENNReal.ofReal_pow (hW.stochasticExp_nonneg H t ω) 2]
       exact (ENNReal.ofReal_le_ofReal_iff (Real.exp_pos _).le).mp hof
-  refine ⟨⟨hW.stronglyAdapted_stochasticExp hH_pred, fun s t hst ↦ ?_⟩,
+  refine ⟨⟨hW.stronglyAdapted_stochasticExp hH_pred, fun {s t} hst ↦ ?_⟩,
     fun t ↦ (hpair t t le_rfl).2.2.1, fun t ↦ (hpair t t le_rfl).2.2.2⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hpair t t le_rfl).1
     (fun A _ _ ↦ (hpair s s le_rfl).1.integrableOn)

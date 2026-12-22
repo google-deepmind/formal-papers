@@ -300,7 +300,7 @@ section SupportAndGluing
 `i₀` has at most one nonzero entry, then `B` itself is totally unimodular. -/
 theorem isTotallyUnimodular_of_delete_row_and_atMostOne {m n : Type*}
     {B : Matrix m n ℤ} (hS : B.IsSignMatrix) (i₀ : m)
-    (hdel : (B.submatrix (fun i : {i : m // i ≠ i₀} ↦ i.1) id).IsTotallyUnimodular)
+    (hdel : (B.submatrix (fun i : {i : m // i ≠ i₀} ↦ i.val) id).IsTotallyUnimodular)
     (huniq : ∀ j₁ j₂ : n, B i₀ j₁ ≠ 0 → B i₀ j₂ ≠ 0 → j₁ = j₂) :
     B.IsTotallyUnimodular := by
   classical
@@ -340,7 +340,7 @@ theorem isTotallyUnimodular_of_delete_row_and_atMostOne {m n : Type*}
             have hminor : ((B.submatrix f g).submatrix r₀.succAbove c₀.succAbove).det ∈
                 Set.range (SignType.cast : SignType → ℤ) := by
               have hsub : (B.submatrix f g).submatrix r₀.succAbove c₀.succAbove =
-                  (B.submatrix (fun i : {i : m // i ≠ i₀} ↦ i.1) id).submatrix
+                  (B.submatrix (fun i : {i : m // i ≠ i₀} ↦ i.val) id).submatrix
                     (fun a ↦ ⟨f (r₀.succAbove a), hdup (r₀.succAbove a) (Fin.succAbove_ne r₀ a)⟩)
                     (g ∘ c₀.succAbove) := by
                 ext a b; rfl
@@ -364,7 +364,7 @@ theorem isTotallyUnimodular_of_delete_row_and_atMostOne {m n : Type*}
           rw [hzero]; exact ⟨0, rfl⟩
   · push Not at hhit
     have hsub : B.submatrix f g =
-        (B.submatrix (fun i : {i : m // i ≠ i₀} ↦ i.1) id).submatrix
+        (B.submatrix (fun i : {i : m // i ≠ i₀} ↦ i.val) id).submatrix
           (fun a ↦ ⟨f a, hhit a⟩) g := by
       ext a b; rfl
     rw [hsub]
@@ -425,8 +425,8 @@ lemma IsMinimalNonRegular.row_two_le_card {m n : ℕ} {A : Matrix (Fin m) (Fin n
             congrArg Subtype.val (e_inv.apply_symm_apply ⟨i, hi⟩)
           simpa [heq] using hB'S.2 (e ⟨i, hi⟩) j
     have hBdel :
-        (B.submatrix (fun i : {i : Fin (m' + 1) // i ≠ i₀} ↦ i.1) id).IsTotallyUnimodular := by
-      have hsub : B.submatrix (fun i : {i : Fin (m' + 1) // i ≠ i₀} ↦ i.1) id =
+        (B.submatrix (fun i : {i : Fin (m' + 1) // i ≠ i₀} ↦ i.val) id).IsTotallyUnimodular := by
+      have hsub : B.submatrix (fun i : {i : Fin (m' + 1) // i ≠ i₀} ↦ i.val) id =
           B'.submatrix e id := by
         ext ⟨i, hi⟩ j; simp [B, hi]
       rw [hsub]

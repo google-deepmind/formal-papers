@@ -30,6 +30,11 @@ $3$-vertex-connected plane triangulations of every order $n \ge 4$.
   `SimpleGraph.PlanarRotation.IsTriangularRotation.exists_triangular_face_dart`.
 * `SimpleGraph.stellarSubdivide`, `SimpleGraph.PlanarRotation.stellarSubdivide`,
   `SimpleGraph.exists_triangulation_planarRotation`.
+
+## References
+
+* Daniel W. Cranston, Bernard Lidický, Xiaonan Liu, Abhinav Shantanam, *Planar Tur\'{a}n Numbers
+  of Cycles: A Counterexample*, arXiv:2110.02043 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1125,7 +1130,7 @@ theorem IsVertexConnected.stellarSubdivide [Finite V] {G : SimpleGraph V}
   have hG_conn : (G.induce (S₀ : Set V)ᶜ).Connected := hdel S₀ hS₀_card
   let hom : G.induce (S₀ : Set V)ᶜ →g
       (SimpleGraph.stellarSubdivide G a b c).induce (S : Set (Option V))ᶜ :=
-    { toFun := fun u ↦ ⟨some u.1, fun hmem ↦ u.2 (Finset.mem_coe.mpr
+    { toFun := fun u ↦ ⟨some u.val, fun hmem ↦ u.property (Finset.mem_coe.mpr
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmem⟩))⟩
       map_rel' := id }
   have hreach_some : ∀ (u v : V) (hu : some u ∉ S) (hv : some v ∉ S),

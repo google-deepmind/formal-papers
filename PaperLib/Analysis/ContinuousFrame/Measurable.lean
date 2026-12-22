@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import PaperLib.Analysis.ContinuousFrame.Defs
 public import PaperLib.Analysis.SeipSamplingInterpolation.HilbertFrame
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -119,6 +120,8 @@ characterizations, and concrete non-vacuity and sharpness witnesses on `Euclidea
   (2003), 127–147, DOI: 10.1023/A:1021312429186.
 - S. T. Ali, J.-P. Antoine, and J.-P. Gazeau, *Coherent States, Wavelets, and Their
   Generalizations*, 2nd ed., Springer, 2014, DOI: 10.1007/978-1-4614-8535-3.
+* Nizar El Idrissi, *The topology of finite and infinite-dimensional Stiefel manifolds and the
+  relation to Grassmannians*, arXiv:2311.11800 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -142,60 +145,55 @@ variable (𝕜) in
 `x ↦ ⟪v, u x⟫_𝕜` for all `v : H`. -/
 theorem forall_measurable_inner_left_iff_right {u : X → H} :
     (∀ v : H, Measurable fun x ↦ ⟪u x, v⟫_𝕜) ↔
-      ∀ v : H, Measurable fun x ↦ ⟪v, u x⟫_𝕜 := by
-  refine ⟨fun h v ↦ ?_, fun h v ↦ ?_⟩
-  · have hfun : (fun x ↦ ⟪v, u x⟫_𝕜) = fun x ↦ conj ⟪u x, v⟫_𝕜 :=
-      funext fun x ↦ (inner_conj_symm _ _).symm
-    exact hfun ▸ RCLike.continuous_conj.measurable.comp (h v)
-  · have hfun : (fun x ↦ ⟪u x, v⟫_𝕜) = fun x ↦ conj ⟪v, u x⟫_𝕜 :=
-      funext fun x ↦ (inner_conj_symm _ _).symm
-    exact hfun ▸ RCLike.continuous_conj.measurable.comp (h v)
+      ∀ v : H, Measurable fun x ↦ ⟪v, u x⟫_𝕜 :=
+  isWeaklyMeasurableInner_iff_inner_left.symm
 
 variable (𝕜) in
 /-- A measurable-space indexed family `u : X → H` over `𝕜` is a continuous `B`-Bessel family
-with respect to `μ : Measure X` if `0 ≤ B`, `x ↦ ⟪u x, v⟫_𝕜` is measurable for every `v : H`,
-and `x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2` is `μ`-integrable with integral at most `B * ‖v‖ ^ 2`. -/
+with respect to `μ : Measure X` if `u` is weakly measurable (`IsWeaklyMeasurableInner 𝕜 u`) and
+satisfies `IsContinuousBesselWithBound 𝕜 μ u B`. -/
+@[expose]
 def IsMeasurableContinuousBesselWithBound (u : X → H) (μ : Measure X) (B : ℝ) : Prop :=
-  0 ≤ B ∧ (∀ v : H, Measurable fun x ↦ ⟪u x, v⟫_𝕜) ∧
-    ∀ v : H, Integrable (fun x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2) μ ∧
-      (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2
+  IsWeaklyMeasurableInner 𝕜 u ∧ IsContinuousBesselWithBound 𝕜 μ u B
 
 /-- Characterization of `PaperLib.InnerProductSpace.IsMeasurableContinuousBesselWithBound`. -/
 theorem isMeasurableContinuousBesselWithBound_iff {u : X → H} {μ : Measure X} {B : ℝ} :
     IsMeasurableContinuousBesselWithBound 𝕜 u μ B ↔
       0 ≤ B ∧ (∀ v : H, Measurable fun x ↦ ⟪u x, v⟫_𝕜) ∧
         ∀ v : H, Integrable (fun x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2) μ ∧
-          (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2 := by rfl
+          (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2 :=
+  ⟨fun ⟨hm, hB, hv⟩ ↦ ⟨hB, isWeaklyMeasurableInner_iff_inner_left.mp hm, hv⟩,
+    fun ⟨hB, hm, hv⟩ ↦ ⟨isWeaklyMeasurableInner_iff_inner_left.mpr hm, hB, hv⟩⟩
 
 /-- Nonnegativity of the Bessel bound `B` for a continuous `B`-Bessel family. -/
 theorem IsMeasurableContinuousBesselWithBound.nonneg {u : X → H} {μ : Measure X} {B : ℝ}
-    (hu : IsMeasurableContinuousBesselWithBound 𝕜 u μ B) : 0 ≤ B := hu.1
+    (hu : IsMeasurableContinuousBesselWithBound 𝕜 u μ B) : 0 ≤ B := hu.2.nonneg
 
 /-- Measurability of `x ↦ ⟪u x, v⟫_𝕜` for a continuous `B`-Bessel family. -/
 theorem IsMeasurableContinuousBesselWithBound.measurable {u : X → H} {μ : Measure X} {B : ℝ}
     (hu : IsMeasurableContinuousBesselWithBound 𝕜 u μ B) (v : H) :
-    Measurable fun x ↦ ⟪u x, v⟫_𝕜 := hu.2.1 v
+    Measurable fun x ↦ ⟪u x, v⟫_𝕜 := isWeaklyMeasurableInner_iff_inner_left.mp hu.1 v
 
 /-- `μ`-integrability of `x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2` for a continuous `B`-Bessel family. -/
 theorem IsMeasurableContinuousBesselWithBound.integrable {u : X → H} {μ : Measure X} {B : ℝ}
     (hu : IsMeasurableContinuousBesselWithBound 𝕜 u μ B) (v : H) :
-    Integrable (fun x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2) μ := (hu.2.2 v).1
+    Integrable (fun x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2) μ := hu.2.integrable v
 
 /-- Continuous Bessel upper bound `(∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2`. -/
 theorem IsMeasurableContinuousBesselWithBound.integral_le {u : X → H} {μ : Measure X} {B : ℝ}
     (hu : IsMeasurableContinuousBesselWithBound 𝕜 u μ B) (v : H) :
-    (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2 := (hu.2.2 v).2
+    (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2 := hu.2.integral_le v
 
 /-- Monotonicity of the continuous Bessel bound `B`. -/
 theorem IsMeasurableContinuousBesselWithBound.mono {u : X → H} {μ : Measure X} {B B' : ℝ}
     (hu : IsMeasurableContinuousBesselWithBound 𝕜 u μ B) (hBB' : B ≤ B') :
     IsMeasurableContinuousBesselWithBound 𝕜 u μ B' :=
-  ⟨hu.nonneg.trans hBB', hu.2.1, fun v ↦
-    ⟨hu.integrable v, (hu.integral_le v).trans (mul_le_mul_of_nonneg_right hBB' (sq_nonneg ‖v‖))⟩⟩
+  ⟨hu.1, hu.2.mono hBB'⟩
 
 variable (𝕜) in
 /-- A family `u : X → H` is a continuous Bessel family with respect to `μ` if it is a
 continuous `B`-Bessel family for some `B : ℝ`. -/
+@[expose]
 def IsMeasurableContinuousBessel (u : X → H) (μ : Measure X) : Prop :=
   ∃ B, IsMeasurableContinuousBesselWithBound 𝕜 u μ B
 
@@ -230,12 +228,11 @@ theorem IsMeasurableContinuousBessel.integrable {u : X → H} {μ : Measure X}
 
 variable (𝕜) in
 /-- A family `u : X → H` over `𝕜` is a continuous `(A, B)`-frame with respect to `μ : Measure X`
-if `0 < A ≤ B`, `x ↦ ⟪u x, v⟫_𝕜` is measurable for every `v : H`, and `x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2`
-is `μ`-integrable with integral in `[A * ‖v‖ ^ 2, B * ‖v‖ ^ 2]`. -/
+if `u` is weakly measurable (`IsWeaklyMeasurableInner 𝕜 u`) and satisfies
+`IsContinuousFrameWithBounds 𝕜 μ u A B`. -/
+@[expose]
 def IsMeasurableContinuousFrameWithBounds (u : X → H) (μ : Measure X) (A B : ℝ) : Prop :=
-  0 < A ∧ A ≤ B ∧ (∀ v : H, Measurable fun x ↦ ⟪u x, v⟫_𝕜) ∧
-    ∀ v : H, Integrable (fun x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2) μ ∧
-      A * ‖v‖ ^ 2 ≤ (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ∧ (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2
+  IsWeaklyMeasurableInner 𝕜 u ∧ IsContinuousFrameWithBounds 𝕜 μ u A B
 
 /-- Characterization of `PaperLib.InnerProductSpace.IsMeasurableContinuousFrameWithBounds`. -/
 theorem isMeasurableContinuousFrameWithBounds_iff {u : X → H} {μ : Measure X} {A B : ℝ} :
@@ -243,45 +240,47 @@ theorem isMeasurableContinuousFrameWithBounds_iff {u : X → H} {μ : Measure X}
       0 < A ∧ A ≤ B ∧ (∀ v : H, Measurable fun x ↦ ⟪u x, v⟫_𝕜) ∧
         ∀ v : H, Integrable (fun x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2) μ ∧
           A * ‖v‖ ^ 2 ≤ (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ∧
-            (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2 := by rfl
+            (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2 :=
+  ⟨fun ⟨hm, hA, hAB, hv⟩ ↦ ⟨hA, hAB, isWeaklyMeasurableInner_iff_inner_left.mp hm, hv⟩,
+    fun ⟨hA, hAB, hm, hv⟩ ↦ ⟨isWeaklyMeasurableInner_iff_inner_left.mpr hm, hA, hAB, hv⟩⟩
 
 /-- Positivity of the lower continuous frame bound `A`. -/
 theorem IsMeasurableContinuousFrameWithBounds.lower_pos {u : X → H} {μ : Measure X} {A B : ℝ}
-    (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) : 0 < A := hf.1
+    (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) : 0 < A := hf.2.lower_pos
 
 /-- Ordering `A ≤ B` between the lower and upper continuous frame bounds. -/
 theorem IsMeasurableContinuousFrameWithBounds.le {u : X → H} {μ : Measure X} {A B : ℝ}
-    (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) : A ≤ B := hf.2.1
+    (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) : A ≤ B := hf.2.le
 
 /-- Positivity of the upper continuous frame bound `B`. -/
 theorem IsMeasurableContinuousFrameWithBounds.upper_pos {u : X → H} {μ : Measure X} {A B : ℝ}
-    (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) : 0 < B := hf.1.trans_le hf.2.1
+    (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) : 0 < B := hf.2.upper_pos
 
 /-- Measurability of `x ↦ ⟪u x, v⟫_𝕜` for a continuous `(A, B)`-frame. -/
 theorem IsMeasurableContinuousFrameWithBounds.measurable {u : X → H} {μ : Measure X} {A B : ℝ}
     (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) (v : H) :
-    Measurable fun x ↦ ⟪u x, v⟫_𝕜 := hf.2.2.1 v
+    Measurable fun x ↦ ⟪u x, v⟫_𝕜 := isWeaklyMeasurableInner_iff_inner_left.mp hf.1 v
 
 /-- `μ`-integrability of `x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2` for a continuous `(A, B)`-frame. -/
 theorem IsMeasurableContinuousFrameWithBounds.integrable {u : X → H} {μ : Measure X} {A B : ℝ}
     (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) (v : H) :
-    Integrable (fun x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2) μ := (hf.2.2.2 v).1
+    Integrable (fun x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2) μ := hf.2.integrable v
 
 /-- Lower continuous frame inequality `A * ‖v‖ ^ 2 ≤ ∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ`. -/
 theorem IsMeasurableContinuousFrameWithBounds.lower_le {u : X → H} {μ : Measure X} {A B : ℝ}
     (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) (v : H) :
-    A * ‖v‖ ^ 2 ≤ ∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ := (hf.2.2.2 v).2.1
+    A * ‖v‖ ^ 2 ≤ ∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ := hf.2.lower_le v
 
 /-- Upper continuous frame inequality `(∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2`. -/
 theorem IsMeasurableContinuousFrameWithBounds.le_upper {u : X → H} {μ : Measure X} {A B : ℝ}
     (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) (v : H) :
-    (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2 := (hf.2.2.2 v).2.2
+    (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖v‖ ^ 2 := hf.2.le_upper v
 
 /-- Every continuous `(A, B)`-frame is a continuous `B`-Bessel family. -/
 theorem IsMeasurableContinuousFrameWithBounds.isMeasurableContinuousBesselWithBound {u : X → H}
     {μ : Measure X} {A B : ℝ} (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) :
     IsMeasurableContinuousBesselWithBound 𝕜 u μ B :=
-  ⟨hf.upper_pos.le, hf.2.2.1, fun v ↦ ⟨hf.integrable v, hf.le_upper v⟩⟩
+  ⟨hf.1, hf.2.isContinuousBesselWithBound⟩
 
 /-- Every continuous `(A, B)`-frame is a continuous Bessel family. -/
 theorem IsMeasurableContinuousFrameWithBounds.isMeasurableContinuousBessel {u : X → H}
@@ -294,21 +293,13 @@ theorem IsMeasurableContinuousFrameWithBounds.mono {u : X → H} {μ : Measure X
     (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) (hA' : 0 < A') (hAA' : A' ≤ A)
     (hBB' : B ≤ B') :
     IsMeasurableContinuousFrameWithBounds 𝕜 u μ A' B' :=
-  ⟨hA', hAA'.trans (hf.le.trans hBB'), hf.2.2.1, fun v ↦
-    ⟨hf.integrable v,
-      (mul_le_mul_of_nonneg_right hAA' (sq_nonneg ‖v‖)).trans (hf.lower_le v),
-      (hf.le_upper v).trans (mul_le_mul_of_nonneg_right hBB' (sq_nonneg ‖v‖))⟩⟩
+  ⟨hf.1, hf.2.mono hA' hAA' hBB'⟩
 
 /-- A continuous frame is `μ`-a.e. total: if `⟪u x, v⟫_𝕜 = 0` for `μ`-a.e. `x`, then `v = 0`. -/
 theorem IsMeasurableContinuousFrameWithBounds.eq_zero_of_ae_inner_eq_zero {u : X → H}
     {μ : Measure X} {A B : ℝ} (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B) {v : H}
-    (hv : ∀ᵐ x ∂μ, ⟪u x, v⟫_𝕜 = 0) : v = 0 := by
-  have hint0 : ∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ = ∫ _ : X, (0 : ℝ) ∂μ :=
-    integral_congr_ae (hv.mono fun x hx ↦ by simp [hx])
-  rw [integral_zero] at hint0
-  have hle : A * ‖v‖ ^ 2 ≤ 0 := hint0 ▸ hf.lower_le v
-  exact norm_eq_zero.mp
-    (sq_eq_zero_iff.mp (le_antisymm (nonpos_of_mul_nonpos_right hle hf.lower_pos) (sq_nonneg _)))
+    (hv : ∀ᵐ x ∂μ, ⟪u x, v⟫_𝕜 = 0) : v = 0 :=
+  hf.2.eq_zero_of_ae_inner_eq_zero hv
 
 /-- A continuous frame is total: if `⟪u x, v⟫_𝕜 = 0` for all `x`, then `v = 0`. -/
 theorem IsMeasurableContinuousFrameWithBounds.eq_zero_of_forall_inner_eq_zero {u : X → H}
@@ -331,6 +322,7 @@ theorem IsMeasurableContinuousFrameWithBounds.dense_span [CompleteSpace H] {u : 
 variable (𝕜) in
 /-- A family `u : X → H` is a continuous frame with respect to `μ` if it is a continuous
 `(A, B)`-frame for some `0 < A ≤ B`. -/
+@[expose]
 def IsMeasurableContinuousFrame (u : X → H) (μ : Measure X) : Prop :=
   ∃ A B, IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B
 
@@ -369,6 +361,7 @@ theorem IsMeasurableContinuousFrame.dense_span [CompleteSpace H] {u : X → H} {
 
 variable (𝕜) in
 /-- A continuous `A`-tight frame is a continuous `(A, A)`-frame. -/
+@[expose]
 def IsMeasurableContinuousTightFrameWithBound (u : X → H) (μ : Measure X) (A : ℝ) : Prop :=
   IsMeasurableContinuousFrameWithBounds 𝕜 u μ A A
 
@@ -381,7 +374,8 @@ theorem isMeasurableContinuousTightFrameWithBound_iff {u : X → H} {μ : Measur
 `A`-tight frame. -/
 theorem IsMeasurableContinuousTightFrameWithBound.integral_eq {u : X → H} {μ : Measure X} {A : ℝ}
     (hf : IsMeasurableContinuousTightFrameWithBound 𝕜 u μ A) (v : H) :
-    (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) = A * ‖v‖ ^ 2 := le_antisymm (hf.le_upper v) (hf.lower_le v)
+    (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) = A * ‖v‖ ^ 2 :=
+  IsTightContinuousFrameWithBound.integral_eq hf.2 v
 
 /-- Every continuous `A`-tight frame is a continuous frame. -/
 theorem IsMeasurableContinuousTightFrameWithBound.isMeasurableContinuousFrame {u : X → H}
@@ -398,6 +392,7 @@ theorem IsMeasurableContinuousTightFrameWithBound.isMeasurableContinuousBesselWi
 variable (𝕜) in
 /-- A family `u : X → H` is a continuous tight frame if it is a continuous `A`-tight frame for
 some `A > 0`. -/
+@[expose]
 def IsMeasurableContinuousTightFrame (u : X → H) (μ : Measure X) : Prop :=
   ∃ A, IsMeasurableContinuousTightFrameWithBound 𝕜 u μ A
 
@@ -418,6 +413,7 @@ theorem IsMeasurableContinuousTightFrame.isMeasurableContinuousFrame {u : X → 
 
 variable (𝕜) in
 /-- A continuous Parseval frame is a continuous `(1, 1)`-frame. -/
+@[expose]
 def IsMeasurableContinuousParsevalFrame (u : X → H) (μ : Measure X) : Prop :=
   IsMeasurableContinuousFrameWithBounds 𝕜 u μ 1 1
 
@@ -430,8 +426,8 @@ theorem isMeasurableContinuousParsevalFrame_iff {u : X → H} {μ : Measure X} :
 Parseval frame. -/
 theorem IsMeasurableContinuousParsevalFrame.integral_eq {u : X → H} {μ : Measure X}
     (hp : IsMeasurableContinuousParsevalFrame 𝕜 u μ) (v : H) :
-    (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) = ‖v‖ ^ 2 := by
-  simpa using IsMeasurableContinuousTightFrameWithBound.integral_eq hp v
+    (∫ x, ‖⟪u x, v⟫_𝕜‖ ^ 2 ∂μ) = ‖v‖ ^ 2 :=
+  IsParsevalContinuousFrame.integral_eq hp.2 v
 
 /-- Every continuous Parseval frame is a continuous `1`-tight frame. -/
 theorem IsMeasurableContinuousParsevalFrame.isMeasurableContinuousTightFrameWithBound {u : X → H}
@@ -467,7 +463,7 @@ theorem IsMeasurableContinuousBesselWithBound.congr_ae {u u' : X → H} {μ : Me
     (hu : IsMeasurableContinuousBesselWithBound 𝕜 u μ B)
     (hmeas : ∀ v : H, Measurable fun x ↦ ⟪u' x, v⟫_𝕜) (hae : u =ᵐ[μ] u') :
     IsMeasurableContinuousBesselWithBound 𝕜 u' μ B := by
-  refine ⟨hu.nonneg, hmeas, fun v ↦ ?_⟩
+  refine ⟨isWeaklyMeasurableInner_iff_inner_left.mpr hmeas, hu.nonneg, fun v ↦ ?_⟩
   have hfun : (fun x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2) =ᵐ[μ] fun x ↦ ‖⟪u' x, v⟫_𝕜‖ ^ 2 :=
     hae.mono fun _ hx ↦ by dsimp only; rw [hx]
   exact ⟨(hu.integrable v).congr hfun, (integral_congr_ae hfun).symm.trans_le (hu.integral_le v)⟩
@@ -495,7 +491,7 @@ theorem IsMeasurableContinuousFrameWithBounds.congr_ae {u u' : X → H} {μ : Me
     (hf : IsMeasurableContinuousFrameWithBounds 𝕜 u μ A B)
     (hmeas : ∀ v : H, Measurable fun x ↦ ⟪u' x, v⟫_𝕜) (hae : u =ᵐ[μ] u') :
     IsMeasurableContinuousFrameWithBounds 𝕜 u' μ A B := by
-  refine ⟨hf.lower_pos, hf.le, hmeas, fun v ↦ ?_⟩
+  refine ⟨isWeaklyMeasurableInner_iff_inner_left.mpr hmeas, hf.lower_pos, hf.le, fun v ↦ ?_⟩
   have hfun : (fun x ↦ ‖⟪u x, v⟫_𝕜‖ ^ 2) =ᵐ[μ] fun x ↦ ‖⟪u' x, v⟫_𝕜‖ ^ 2 :=
     hae.mono fun _ hx ↦ by dsimp only; rw [hx]
   have hint_eq := integral_congr_ae hfun

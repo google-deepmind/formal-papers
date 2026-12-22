@@ -32,6 +32,12 @@ transformations on Sasaki-like almost contact B-metric manifolds, built directly
   `IsSasakiLike.contactHomothety_ricciTensor_of_isEinstein`,
   `IsSasakiLike.contactHomothety_scalarCurvature_of_isEinstein`,
   `IsSasakiLike.contactHomothety_associatedScalarCurvature_of_isEinstein`.
+
+## References
+
+* Mancho Manev, *Ricci--Bourguignon Almost Solitons with Special Potential on Sasaki-like Almost
+  Contact Complex Riemannian Manifolds*, arXiv:2405.14364 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -293,28 +299,28 @@ private lemma contMDiff_sasakiDiffForm (S : AlmostContactBMetricStructure I M) (
   have hterm : ∀ i : Fin (Module.finrank ℝ E),
       ContMDiffAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E) ∞
         (fun y ↦ ((b₀.coord i).toContinuousLinearMap).smulRight
-          (((ContinuousLinearMap.smulRightL ℝ E E) (Bsec y (b₀ i))) (ξsec y))) x := fun i ↦
-    ((ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] E))
+          (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E) (Bsec y (b₀ i))) (ξsec y))) x := fun i ↦
+    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E →L[ℝ] E))
       (b₀.coord i).toContinuousLinearMap).contDiff.comp_contMDiffAt
-      (((ContinuousLinearMap.smulRightL ℝ E E).contDiff.comp_contMDiffAt
+      (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).contDiff.comp_contMDiffAt
         (hb.clm_apply contMDiffAt_const)).clm_apply hξ)
   have hp : ContMDiffAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E) ∞
       (fun y ↦ ∑ i : Fin (Module.finrank ℝ E),
         ((b₀.coord i).toContinuousLinearMap).smulRight
-          (((ContinuousLinearMap.smulRightL ℝ E E) (Bsec y (b₀ i))) (ξsec y))) x := by
+          (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E) (Bsec y (b₀ i))) (ξsec y))) x := by
     have hsum_fn : (fun y ↦ ∑ i : Fin (Module.finrank ℝ E),
         ((b₀.coord i).toContinuousLinearMap).smulRight
-          (((ContinuousLinearMap.smulRightL ℝ E E) (Bsec y (b₀ i))) (ξsec y))) =
+          (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E) (Bsec y (b₀ i))) (ξsec y))) =
         ∑ i : Fin (Module.finrank ℝ E), fun y ↦
           ((b₀.coord i).toContinuousLinearMap).smulRight
-            (((ContinuousLinearMap.smulRightL ℝ E E) (Bsec y (b₀ i))) (ξsec y)) :=
+            (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E) (Bsec y (b₀ i))) (ξsec y)) :=
       funext fun y ↦ (Finset.sum_apply y Finset.univ
         (fun i y ↦ ((b₀.coord i).toContinuousLinearMap).smulRight
-          (((ContinuousLinearMap.smulRightL ℝ E E) (Bsec y (b₀ i))) (ξsec y)))).symm
+          (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E) (Bsec y (b₀ i))) (ξsec y)))).symm
     rw [hsum_fn]
     exact Finset.sum_induction (s := Finset.univ)
       (fun i y ↦ ((b₀.coord i).toContinuousLinearMap).smulRight
-        (((ContinuousLinearMap.smulRightL ℝ E E) (Bsec y (b₀ i))) (ξsec y)))
+        (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E) (Bsec y (b₀ i))) (ξsec y)))
       (fun g ↦ ContMDiffAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E) ∞ g x)
       (fun _ _ h1 h2 ↦ h1.add h2) contMDiffAt_const fun i _ ↦ hterm i
   refine hp.congr_of_eventuallyEq ?_
@@ -412,7 +418,7 @@ private lemma contMDiff_sasakiDiffForm (S : AlmostContactBMetricStructure I M) (
       sasakiDiffForm_apply, S.ξ_def, map_smul]
   have hrhs : ∀ i : Fin (Module.finrank ℝ E),
       (((b₀.coord i).toContinuousLinearMap).smulRight
-        (((ContinuousLinearMap.smulRightL ℝ E E) (Bsec y (b₀ i))) (ξsec y)) u v) =
+        (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E) (Bsec y (b₀ i))) (ξsec y)) u v) =
       (b₀.coord i u * (q * S.metric y (S.φ y ((Trivialization.symmL ℝ
         (trivializationAt E (TangentSpace I) x) y) (b₀ i)))
         (S.φ y ((Trivialization.symmL ℝ (trivializationAt E (TangentSpace I) x) y) v)) -
@@ -453,15 +459,16 @@ private lemma isLeviCivitaConnection_contactHomothety_addOneForm
     let f3 : M → ℝ := fun y ↦ (1 - p - q) * S.etaTensor y (Y y) (Z y)
     have hfun : (fun y ↦ gpq y (Y y) (Z y)) = fun y ↦ (f1 y + f2 y) + f3 y :=
       funext fun y ↦ by simp [gpq, f1, f2, f3, contactHomothetyMetric_apply, S.etaTensor_apply]
-    have hd1 : MDiffAt (fun y ↦ S.metric y (Y y) (Z y)) x := S.metric.mdifferentiableAt_apply hY hZ
+    have hd1 : MDiffAt (fun y ↦ S.metric y (Y y) (Z y)) x :=
+      S.metric.mdifferentiableAt_apply (by simp) hY hZ
     have hd2 : MDiffAt (fun y ↦ S.associatedMetric y (Y y) (Z y)) x :=
-      S.associatedMetric.mdifferentiableAt_apply hY hZ
+      S.associatedMetric.mdifferentiableAt_apply (by simp) hY hZ
     have hd3 : MDiffAt (fun y ↦ S.etaTensor y (Y y) (Z y)) x := by
       have he : (fun y ↦ S.etaTensor y (Y y) (Z y)) = fun y ↦ S.η y (Y y) * S.η y (Z y) :=
         funext fun y ↦ S.etaTensor_apply y (Y y) (Z y)
       rw [he]; exact (S.mdifferentiableAt_η_apply hY).mul (S.mdifferentiableAt_η_apply hZ)
     have hB2 := S.cov.derivBilinearTensor_apply
-      (fun _ _ hσ hτ ↦ S.associatedMetric.mdifferentiableAt_apply hσ hτ) hY hZ (X x)
+      (fun _ _ hσ hτ ↦ S.associatedMetric.mdifferentiableAt_apply (by simp) hσ hτ) hY hZ (X x)
     have hB3 := S.cov.derivBilinearTensor_apply
       (fun σ τ hσ hτ ↦ by
         have he : (fun y ↦ S.etaTensor y (σ y) (τ y)) = fun y ↦ S.η y (σ y) * S.η y (τ y) :=
@@ -654,10 +661,10 @@ theorem contactHomothety_ricciTensor_eq (hs : S.IsSasakiLike) {p q : ℝ} (hpq :
       let f2 : M → ℝ := fun y ↦ (1 - p) * S.metric y (Z y) (S.φ y (V y))
       let f : M → ℝ := fun y ↦ f1 y - f2 y
       have hm1_diff : MDiffAt (fun y ↦ S.metric y (S.φ y (Z y)) (S.φ y (V y))) x :=
-        S.metric.mdifferentiableAt_apply (S.mdifferentiableAt_φ_apply hZ)
+        S.metric.mdifferentiableAt_apply (by simp) (S.mdifferentiableAt_φ_apply hZ)
           (S.mdifferentiableAt_φ_apply hVm)
       have hm2_diff : MDiffAt (fun y ↦ S.metric y (Z y) (S.φ y (V y))) x :=
-        S.metric.mdifferentiableAt_apply hZ (S.mdifferentiableAt_φ_apply hVm)
+        S.metric.mdifferentiableAt_apply (by simp) hZ (S.mdifferentiableAt_φ_apply hVm)
       have hf1 : MDiffAt f1 x := (mdifferentiableAt_const (c := q)).mul hm1_diff
       have hf2 : MDiffAt f2 x := (mdifferentiableAt_const (c := 1 - p)).mul hm2_diff
       have hf_diff : MDiffAt f x := hf1.sub hf2
@@ -683,7 +690,7 @@ theorem contactHomothety_ricciTensor_eq (hs : S.IsSasakiLike) {p q : ℝ} (hpq :
         dsimp only [f1, f2]
         rw [mvfderiv_fun_mul (mdifferentiableAt_const (c := q)) hm1_diff,
           mvfderiv_fun_mul (mdifferentiableAt_const (c := 1 - p)) hm2_diff]
-        simp [mvfderiv_const]; rfl
+        simp [mvfderiv_const]
       rw [hcov_fξ, hmvf, hm1, hm2, hφZ, hφV, (S.isSasakiLike_iff_alt.1 hs) x d (Z x),
         (S.isSasakiLike_iff_alt.1 hs) x d (V x), hs.cov_ξ, hA_val, hA_val]
       simp only [f, f1, f2, φ_pair, map_add, map_smul, map_zero, add_apply, smul_apply,

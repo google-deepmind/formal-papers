@@ -1,12 +1,17 @@
 module
 
+public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import PaperLib.RepresentationTheory.Modular.GreenVertex
-public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Opposite
 public import TauCeti.RepresentationTheory.Induction.Mackey.Decomposition
 
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
+import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 import TauCeti.RingTheory.KrullSchmidt.Henselian
 
 /-!
@@ -19,7 +24,7 @@ $N_G(Q) \le N$, and Mackey off-diagonal splittings `Rep.mackeyOffDiag H N V`.
 
 ## Main declarations
 
-- `Subgroup.normalizerInvConjAut`, `Rep.normalizerConj`, `Rep.IsGreenSource`: Green source API.
+- `Rep.normalizerConj`, `Rep.IsGreenSource`: Green source API.
 - `Rep.exists_isGreenSource`, `Rep.IsGreenSource.nonempty_retract_res`,
   `Rep.IsGreenSource.exists_normalizerConj_iso`: Green source existence and $N_G(P)$-uniqueness.
 - `Rep.trace_eq_zero_of_mem_relTraceEndIdeal_of_dvd_index`, `Rep.IsGreenVertex.exists_sylow_eq`,
@@ -38,31 +43,6 @@ open scoped MonoidAlgebra Pointwise
 namespace Subgroup
 section NormalizerSeparation
 variable {G : Type*} [Group G]
-
-/-- Automorphism `u ↦ n⁻¹ u n` of `P ≤ G` induced by `n ∈ Subgroup.normalizer (P : Set G)`. -/
-def normalizerInvConjAut (P : Subgroup G) {n : G}
-    (hn : n ∈ Subgroup.normalizer (P : Set G)) : MulAut P where
-  toFun u := ⟨n⁻¹ * (u : G) * n, by
-    simpa using (Subgroup.mem_normalizer_iff.mp (Subgroup.inv_mem _ hn) u).mp u.2⟩
-  invFun u := ⟨n * (u : G) * n⁻¹, (Subgroup.mem_normalizer_iff.mp hn u).mp u.2⟩
-  left_inv u := Subtype.ext (by group)
-  right_inv u := Subtype.ext (by group)
-  map_mul' _ _ := Subtype.ext (by simp only [Subgroup.coe_mul]; group)
-
-@[simp, grind =] theorem coe_normalizerInvConjAut_apply (P : Subgroup G) {n : G}
-    (hn : n ∈ Subgroup.normalizer (P : Set G)) (u : P) :
-    (normalizerInvConjAut P hn u : G) = n⁻¹ * (u : G) * n := rfl
-
-@[simp, grind =] theorem coe_normalizerInvConjAut_symm_apply (P : Subgroup G) {n : G}
-    (hn : n ∈ Subgroup.normalizer (P : Set G)) (u : P) :
-    ((normalizerInvConjAut P hn).symm u : G) = n * (u : G) * n⁻¹ := rfl
-
-/-- Contravariant composition law for `Subgroup.normalizerInvConjAut` as monoid homomorphisms. -/
-theorem toMonoidHom_normalizerConjAut_comp (P : Subgroup G) {n₁ n₂ : G}
-    (hn₁ : n₁ ∈ Subgroup.normalizer (P : Set G)) (hn₂ : n₂ ∈ Subgroup.normalizer (P : Set G)) :
-    (normalizerInvConjAut P hn₂).toMonoidHom.comp (normalizerInvConjAut P hn₁).toMonoidHom =
-      (normalizerInvConjAut P (Subgroup.mul_mem _ hn₁ hn₂)).toMonoidHom :=
-  MonoidHom.ext fun _ ↦ Subtype.ext (by simp; group)
 
 private lemma mem_normalizer_of_le_inf_conj_smul {P : Subgroup G} [Finite P] {s : G}
     (hle : P ≤ P ⊓ MulAut.conj s • P) : s ∈ Subgroup.normalizer (P : Set G) := by
@@ -133,7 +113,7 @@ theorem not_isSubconjugate_subgroupOf_of_notMem {Q N : Subgroup G} [Finite Q]
     (Subgroup.IsConjugate.card_eq (Subgroup.isConjugate_iff.mpr ⟨g⁻¹ * (n : G), rfl⟩)).symm
   have hgn := hQN
     (Subgroup.conjAct_pointwise_smul_iff.mp (Subgroup.eq_of_le_of_card_ge hle_Q hcard.ge))
-  exact hg ((by group : g = (n : G) * (g⁻¹ * (n : G))⁻¹) ▸ N.mul_mem n.2 (N.inv_mem hgn))
+  exact hg ((by group : g = (n : G) * (g⁻¹ * (n : G))⁻¹) ▸ N.mul_mem n.property (N.inv_mem hgn))
 
 /-- Under `N_G(Q) ≤ N`, `[Finite Q]`, `g ∉ N`, and `P' ⪯_N (N ⊓ g • Q).subgroupOf N`, `P'` is
 never `N`-conjugate to `Q.subgroupOf N`. -/
@@ -233,21 +213,8 @@ private lemma module_finite_biproduct {ι : Type u} [Finite ι] (B : ι → Rep.
 then `X` is a retract of `B i` for some index `i`. -/
 theorem exists_retract_of_retract_biproduct {ι : Type*} [Finite ι] {X : Rep.{u} k G}
     [IsLocalRing (End X)] {B : ι → Rep.{u} k G} [HasBiproduct B] (r : Retract X (biproduct B)) :
-    ∃ i : ι, Nonempty (Retract X (B i)) := by
-  classical
-  cases nonempty_fintype ι
-  have hsum : ∑ i : ι, End.of (r.i ≫ biproduct.π B i ≫ biproduct.ι B i ≫ r.r) = 1 := by
-    ext
-    have h1 : ∑ i : ι, biproduct.π B i ≫ biproduct.ι B i ≫ r.r = r.r := by
-      simp only [← Category.assoc, ← Preadditive.sum_comp, biproduct.total, Category.id_comp]
-    simp only [End.sum_asHom, End.one_asHom, ← Preadditive.comp_sum, h1, r.retract]
-  obtain ⟨i, -, hi⟩ := IsLocalRing.exists_of_isUnit_sum (hsum ▸ isUnit_one : IsUnit (∑ i, _))
-  have hIso : IsIso (r.i ≫ biproduct.π B i ≫ biproduct.ι B i ≫ r.r) :=
-    (isUnit_iff_isIso _).mp hi
-  exact ⟨i, ⟨⟨r.i ≫ biproduct.π B i,
-    biproduct.ι B i ≫ r.r ≫ inv (r.i ≫ biproduct.π B i ≫ biproduct.ι B i ≫ r.r),
-    by simpa only [Category.assoc] using
-      IsIso.hom_inv_id (r.i ≫ biproduct.π B i ≫ biproduct.ι B i ≫ r.r)⟩⟩⟩
+    ∃ i : ι, Nonempty (Retract X (B i)) :=
+  TauCeti.exists_nonempty_retract_of_retract_biproduct B r
 
 /-- Any retract between indecomposable objects in `Rep k G` is an isomorphism. -/
 theorem nonempty_iso_of_retract_indecomposable {X Y : Rep.{u} k G}
@@ -335,17 +302,17 @@ def resConjSymmIso (n : G) (X : Rep.{u} k G) :
 `n ∈ Subgroup.normalizer (P : Set G)`. -/
 abbrev normalizerConj (P : Subgroup G) {n : G}
     (hn : n ∈ Subgroup.normalizer (P : Set G)) (V : Rep.{u} k P) : Rep.{u} k P :=
-  Rep.res (Subgroup.normalizerInvConjAut P hn).toMonoidHom V
+  Rep.res (P.normalizerMonoidHom ⟨n, hn⟩).symm.toMonoidHom V
 
 theorem normalizerConj_def (P : Subgroup G) {n : G}
     (hn : n ∈ Subgroup.normalizer (P : Set G)) (V : Rep.{u} k P) :
-    normalizerConj P hn V = Rep.res (Subgroup.normalizerInvConjAut P hn).toMonoidHom V := rfl
+    normalizerConj P hn V = Rep.res (P.normalizerMonoidHom ⟨n, hn⟩).symm.toMonoidHom V := rfl
 
 /-- `Rep.normalizerConj` preserves indecomposability in `Rep k P`. -/
 theorem indecomposable_normalizerConj_iff (P : Subgroup G) {n : G}
     (hn : n ∈ Subgroup.normalizer (P : Set G)) (V : Rep.{u} k P) :
     Indecomposable (Rep.normalizerConj P hn V) ↔ Indecomposable V := by
-  let E := MulEquiv.resFunctorEquiv (k := k) (Subgroup.normalizerInvConjAut P hn)
+  let E := MulEquiv.resFunctorEquiv (k := k) (P.normalizerMonoidHom ⟨n, hn⟩).symm
   have hobj : E.functor.obj V = Rep.normalizerConj P hn V := by
     rw [MulEquiv.resFunctorEquiv_functor]
   refine ⟨fun h ↦ (E.inverse.indecomposable_obj_of_map_bijective (hobj ▸ h)
@@ -358,9 +325,10 @@ theorem indecomposable_normalizerConj_iff (P : Subgroup G) {n : G}
 def indNormalizerConjIso (P : Subgroup G) {n : G}
     (hn : n ∈ Subgroup.normalizer (P : Set G)) (V : Rep.{u} k P) :
     Rep.ind P.subtype (Rep.normalizerConj P hn V) ≅ Rep.ind P.subtype V :=
-  let eAut := Subgroup.normalizerInvConjAut P hn
+  let eAut := (P.normalizerMonoidHom ⟨n, hn⟩).symm
   have hcomp : P.subtype.comp eAut.symm.toMonoidHom =
-      (MulAut.conj n).toMonoidHom.comp P.subtype := MonoidHom.ext fun _ ↦ rfl
+      (MulAut.conj n).toMonoidHom.comp P.subtype :=
+    MonoidHom.ext fun u ↦ Subgroup.normalizerMonoidHom_apply_apply_coe P ⟨n, hn⟩ u
   (Rep.indFunctor k P.subtype).mapIso ((TauCeti.Rep.indFunctorMulEquivIso eAut.symm).symm.app V) ≪≫
     (TauCeti.Rep.indFunctorCompIso eAut.symm.toMonoidHom P.subtype).app V ≪≫
     (eqToIso (congrArg (Rep.indFunctor.{u} k) hcomp)).app V ≪≫
@@ -373,11 +341,13 @@ def normalizerConjResIso (P : Subgroup G) {n : G}
     (hn : n ∈ Subgroup.normalizer (P : Set G)) (M : Rep.{u} k G) :
     Rep.normalizerConj P hn (Rep.res P.subtype M) ≅ Rep.res P.subtype M where
   hom := Rep.ofHom ⟨M.ρ n, fun u ↦ LinearMap.ext fun m ↦ by
-    change M.ρ n (M.ρ (n⁻¹ * (u : G) * n) m) = M.ρ (u : G) (M.ρ n m)
-    simp only [← mul_apply_eq_comp, ← map_mul]; group⟩
+    change M.ρ n (M.ρ ((P.normalizerMonoidHom ⟨n, hn⟩).symm u : G) m) = M.ρ (u : G) (M.ρ n m)
+    simp only [Subgroup.normalizerMonoidHom_apply_symm_apply_coe, ← mul_apply_eq_comp, ← map_mul]
+    group⟩
   inv := Rep.ofHom ⟨M.ρ n⁻¹, fun u ↦ LinearMap.ext fun m ↦ by
-    change M.ρ n⁻¹ (M.ρ (u : G) m) = M.ρ (n⁻¹ * (u : G) * n) (M.ρ n⁻¹ m)
-    simp only [← mul_apply_eq_comp, ← map_mul]; group⟩
+    change M.ρ n⁻¹ (M.ρ (u : G) m) = M.ρ ((P.normalizerMonoidHom ⟨n, hn⟩).symm u : G) (M.ρ n⁻¹ m)
+    simp only [Subgroup.normalizerMonoidHom_apply_symm_apply_coe, ← mul_apply_eq_comp, ← map_mul]
+    group⟩
   hom_inv_id := Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun (m : M.V) ↦ by
     change M.ρ n⁻¹ (M.ρ n m) = m; simp [← mul_apply_eq_comp, ← map_mul]))
   inv_hom_id := Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun (m : M.V) ↦ by
@@ -492,7 +462,7 @@ def mackeySummandIdCosetIso {H N : Subgroup G} (hHN : H ≤ N) {s : G} (hs : s �
     ext x
     rw [Subgroup.mem_subgroupOf, TauCeti.mackeySubgroup_def, Subgroup.mem_inf,
       TauCeti.mem_conj_smul, TauCeti.mem_conj_smul]
-    exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨x.2, hx⟩⟩
+    exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨x.property, hx⟩⟩
   let eSub := MulEquiv.subgroupCongr hsub_eq
   let eTot := eSub.trans (TauCeti.conjSubgroupEquiv sN (H.subgroupOf N))
   have hcomp_sub : ((TauCeti.mackeySubgroup s H N).subgroupOf N).subtype =
@@ -566,12 +536,13 @@ def mackeySummandSelfNormalizerIso (P : Subgroup G) {s : G}
     rw [TauCeti.mackeySubgroup_def]
     exact le_inf le_rfl fun p hp ↦ (TauCeti.mem_conj_smul s P p).mpr
       (by simpa using (Subgroup.mem_normalizer_iff.mp (Subgroup.inv_mem _ hs) p).mp hp)
-  have htop : (TauCeti.mackeySubgroup s P P).subgroupOf P = ⊤ := eq_top_iff.mpr fun p _ ↦ hle p.2
+  have htop : (TauCeti.mackeySubgroup s P P).subgroupOf P = ⊤ :=
+      eq_top_iff.mpr fun p _ ↦ hle p.property
   let eTop := (MulEquiv.subgroupCongr htop).trans Subgroup.topEquiv
   have hsub : ((TauCeti.mackeySubgroup s P P).subgroupOf P).subtype = eTop.toMonoidHom :=
     MonoidHom.ext fun _ ↦ rfl
   have hres : (TauCeti.mackeyToH s P P).comp eTop.symm.toMonoidHom =
-      (Subgroup.normalizerInvConjAut P hs).toMonoidHom :=
+      (P.normalizerMonoidHom ⟨s, hs⟩).symm.toMonoidHom :=
     MonoidHom.ext fun x ↦ Subtype.ext (by simp [eTop])
   exact (eqToIso (congrArg (Rep.indFunctor.{u} k) hsub)).app _ ≪≫
     (TauCeti.Rep.indFunctorMulEquivIso eTop).app _ ≪≫
@@ -621,7 +592,7 @@ theorem exists_isGreenSource {P : Subgroup G} {M : Rep.{u} k G} [Module.Finite k
   have : PreservesBiproductsOfShape (Fin n) F := inferInstance
   let eInd := F.mapIso eRes ≪≫ F.mapBiproduct U
   obtain ⟨σM, hσM⟩ := Rep.isRelProjective_iff.mp hP.isRelProjective
-  obtain ⟨i, ⟨ri⟩⟩ := exists_retract_of_retract_biproduct
+  obtain ⟨i, ⟨ri⟩⟩ := TauCeti.exists_nonempty_retract_of_retract_biproduct _
     ((⟨σM, (Rep.indResAdjunction k P.subtype).counit.app M, hσM⟩ : Retract M _).trans
       (Retract.ofIso eInd))
   exact ⟨U i, hU_fin i, ⟨⟨biproduct.ι U i ≫ eRes.inv, eRes.hom ≫ biproduct.π U i, by simp⟩⟩,
@@ -640,7 +611,7 @@ instance instModuleFiniteMackeyOffDiag (H N : Subgroup G) (V : Rep.{u} k H) [Mod
       Module.Finite k (Subtype.restrict (· ≠ DoubleCoset.mk N H (1 : G))
         (fun x : DoubleCoset.Quotient (N : Set G) (H : Set G) ↦
           Rep.mackeySummand H N x.out V) d) := by
-    have : FiniteDimensional k (Rep.res (TauCeti.mackeyToH d.1.out H N) V) :=
+    have : FiniteDimensional k (Rep.res (TauCeti.mackeyToH d.val.out H N) V) :=
       inferInstanceAs (Module.Finite k V.V)
     exact TauCeti.Rep.finiteDimensional_ind _
   exact @module_finite_biproduct _ _ _ _ _ _ _ hfin
@@ -669,16 +640,16 @@ theorem exists_notMem_isSubconjugate_of_retract_mackeyOffDiag {Q N : Subgroup G}
   let fam (Z : Rep.{u} k N) := Subtype.restrict (· ≠ DoubleCoset.mk N N (1 : G))
     fun x : DoubleCoset.Quotient (N : Set G) (N : Set G) ↦ Rep.mackeySummand N N x.out Z
   let rOff : Retract (mackeyOffDiag N N W) (mackeyOffDiag N N Wtilde) :=
-    { i := biproduct.map fun d ↦ (Rep.mackeySummandFunctor N N d.1.out).map rWWtilde.i
-      r := biproduct.map fun d ↦ (Rep.mackeySummandFunctor N N d.1.out).map rWWtilde.r
+    { i := biproduct.map fun d ↦ (Rep.mackeySummandFunctor N N d.val.out).map rWWtilde.i
+      r := biproduct.map fun d ↦ (Rep.mackeySummandFunctor N N d.val.out).map rWWtilde.r
       retract := by
         refine biproduct.hom_ext' _ _ fun d ↦ biproduct.hom_ext _ _ fun d' ↦ ?_
         simp only [Category.assoc, biproduct.ι_map_assoc, biproduct.map_π, Category.id_comp]
         by_cases hdd : d = d'
         · subst hdd
           rw [biproduct.ι_π_self_assoc (fam Wtilde) d, biproduct.ι_π_self (fam W) d,
-            ← (Rep.mackeySummandFunctor N N d.1.out).map_comp, rWWtilde.retract]
-          exact (Rep.mackeySummandFunctor N N d.1.out).map_id W
+            ← (Rep.mackeySummandFunctor N N d.val.out).map_comp, rWWtilde.retract]
+          exact (Rep.mackeySummandFunctor N N d.val.out).map_id W
         · rw [biproduct.ι_π_ne_assoc (fam Wtilde) hdd, zero_comp, comp_zero,
             biproduct.ι_π_ne (fam W) hdd] }
   let eQN := Subgroup.subgroupOfEquivOfLe hQleN
@@ -694,13 +665,13 @@ theorem exists_notMem_isSubconjugate_of_retract_mackeyOffDiag {Q N : Subgroup G}
       (Rep.resFunctor N.subtype).mapIso ((TauCeti.Rep.indFunctorSubgroupOfIso hQleN).app Wres) ≪≫
       resIndMackeyOffDiagIso hQleN V ≪≫ biprod.mapIso eWtildeV (Iso.refl (mackeyOffDiag Q N V))
   obtain ⟨eCancel⟩ := nonempty_iso_right_of_biprod_iso eBiprod
-  obtain ⟨d, ⟨rLd⟩⟩ := exists_retract_of_retract_biproduct
+  obtain ⟨d, ⟨rLd⟩⟩ := TauCeti.exists_nonempty_retract_of_retract_biproduct _
     ((rL.trans rOff).trans (Retract.ofIso eCancel))
-  have hg_notMem : d.1.out ∉ N :=
-    fun hmem ↦ d.2 ((doubleCoset_out_mem_iff_eq_mk_one hQleN d.1).mp hmem)
-  have hL_rel := (isRelProjective_mackeySummand Q N d.1.out V).of_retract rLd.i rLd.r rLd.retract
+  have hg_notMem : d.val.out ∉ N :=
+    fun hmem ↦ d.property ((doubleCoset_out_mem_iff_eq_mk_one hQleN d.val).mp hmem)
+  have hL_rel := (isRelProjective_mackeySummand Q N d.val.out V).of_retract rLd.i rLd.r rLd.retract
   obtain ⟨P_L, hPL_le, hPL_vtx⟩ := Rep.exists_isGreenVertex_le _ hL_ind hL_rel
-  exact ⟨d.1.out, hg_notMem, hL_rel, P_L, hPL_vtx,
+  exact ⟨d.val.out, hg_notMem, hL_rel, P_L, hPL_vtx,
     Subgroup.isSubconjugate_iff.mpr ⟨1, by simpa using hPL_le⟩⟩
 
 private theorem exists_normalizerConj_iso_of_retract_mackey {P : Subgroup G}
@@ -713,7 +684,8 @@ private theorem exists_normalizerConj_iso_of_retract_mackey {P : Subgroup G}
   let eMack := Rep.mackeyDecomposition (H := P) (K := P) V ≪≫
     directSumIsoBiproduct (fun D : DoubleCoset.Quotient (P : Set G) (P : Set G) ↦
       Rep.mackeySummand P P D.out V)
-  obtain ⟨D, ⟨rXD⟩⟩ := exists_retract_of_retract_biproduct (rXV.trans (Retract.ofIso eMack))
+  obtain ⟨D, ⟨rXD⟩⟩ := TauCeti.exists_nonempty_retract_of_retract_biproduct _
+    (rXV.trans (Retract.ofIso eMack))
   let s : G := D.out
   let Ps : Subgroup G := P ⊓ MulAut.conj s • P
   have hX_rel : X.IsRelProjective (Ps.subgroupOf P) :=
@@ -731,10 +703,9 @@ private def normalizerConjInvCancelIso (P : Subgroup G) {s : G}
     (hs : s ∈ Subgroup.normalizer (P : Set G)) (V : Rep.{u} k P) :
     V ≅ Rep.normalizerConj P (Subgroup.inv_mem _ hs) (Rep.normalizerConj P hs V) :=
   eqToIso (by
-    have hcomp_id : (Subgroup.normalizerInvConjAut P hs).toMonoidHom.comp
-        (Subgroup.normalizerInvConjAut P (Subgroup.inv_mem _ hs)).toMonoidHom = MonoidHom.id P :=
-      (Subgroup.toMonoidHom_normalizerConjAut_comp P (Subgroup.inv_mem _ hs) hs).trans
-        (MonoidHom.ext fun _ ↦ Subtype.ext (by simp))
+    have hcomp_id : (P.normalizerMonoidHom ⟨s, hs⟩).symm.toMonoidHom.comp
+        (P.normalizerMonoidHom ⟨s⁻¹, Subgroup.inv_mem _ hs⟩).symm.toMonoidHom = MonoidHom.id P :=
+      MonoidHom.ext fun _ ↦ Subtype.ext (by simp; group)
     change (Rep.resFunctor (MonoidHom.id P)).obj V = (Rep.resFunctor _ ⋙ Rep.resFunctor _).obj V
     rw [← MonoidHom.resFunctor_comp, hcomp_id])
 
@@ -753,9 +724,9 @@ theorem IsGreenSource.nonempty_retract_res {P : Subgroup G} {M : Rep.{u} k G} [M
   have hs_inv : s⁻¹ ∈ Subgroup.normalizer (P : Set G) := Subgroup.inv_mem _ hs
   let eUntwist : V ≅ Rep.normalizerConj P hs_inv U :=
     normalizerConjInvCancelIso P hs V ≪≫
-      (Rep.resFunctor (Subgroup.normalizerInvConjAut P hs_inv).toMonoidHom).mapIso eUV.symm
+      (Rep.resFunctor (P.normalizerMonoidHom ⟨s⁻¹, hs_inv⟩).symm.toMonoidHom).mapIso eUV.symm
   exact ⟨(Retract.ofIso eUntwist).trans
-    ((rUM.map (Rep.resFunctor (Subgroup.normalizerInvConjAut P hs_inv).toMonoidHom)).trans
+    ((rUM.map (Rep.resFunctor (P.normalizerMonoidHom ⟨s⁻¹, hs_inv⟩).symm.toMonoidHom)).trans
       (Retract.ofIso (normalizerConjResIso P hs_inv M)))⟩
 
 /-- Every Green source `V` of a finite-dimensional `M : Rep k G` at `P` is finite-dimensional
@@ -789,10 +760,14 @@ theorem IsGreenSource.exists_normalizerConj_iso {P : Subgroup G} {M : Rep.{u} k 
   have hn : s₁⁻¹ * s₂ ∈ Subgroup.normalizer (P : Set G) := Subgroup.mul_mem _ hs₁_inv hs₂
   let e2 : Rep.normalizerConj P hs₁_inv (Rep.normalizerConj P hs₂ W) ≅
       Rep.normalizerConj P hn W := eqToIso (by
+    have hcomp : (P.normalizerMonoidHom ⟨s₂, hs₂⟩).symm.toMonoidHom.comp
+        (P.normalizerMonoidHom ⟨s₁⁻¹, hs₁_inv⟩).symm.toMonoidHom =
+        (P.normalizerMonoidHom ⟨s₁⁻¹ * s₂, hn⟩).symm.toMonoidHom :=
+      MonoidHom.ext fun _ ↦ Subtype.ext (by simp; group)
     change ((Rep.resFunctor _ ⋙ Rep.resFunctor _).obj W) = _
-    rw [← MonoidHom.resFunctor_comp, Subgroup.toMonoidHom_normalizerConjAut_comp P hs₁_inv hs₂])
+    rw [← MonoidHom.resFunctor_comp, hcomp])
   exact ⟨s₁⁻¹ * s₂, hn, ⟨normalizerConjInvCancelIso P hs₁ V ≪≫
-    (Rep.resFunctor (Subgroup.normalizerInvConjAut P hs₁_inv).toMonoidHom).mapIso
+    (Rep.resFunctor (P.normalizerMonoidHom ⟨s₁⁻¹, hs₁_inv⟩).symm.toMonoidHom).mapIso
       (eUV.symm ≪≫ eUW) ≪≫ e2⟩⟩
 
 
@@ -872,7 +847,7 @@ theorem IsGreenSource.not_dvd_finrank_source_of_not_dvd_finrank (p : ℕ) [Fact 
   let eMack := Rep.mackeyDecomposition (H := P) (K := P) V ≪≫
     directSumIsoBiproduct (fun D : DoubleCoset.Quotient (P : Set G) (P : Set G) ↦
       Rep.mackeySummand P P D.out V)
-  obtain ⟨D, ⟨rU₀D⟩⟩ := exists_retract_of_retract_biproduct
+  obtain ⟨D, ⟨rU₀D⟩⟩ := TauCeti.exists_nonempty_retract_of_retract_biproduct _
     ((rU₀.trans (rMV.map (Rep.resFunctor P.subtype))).trans (Retract.ofIso eMack))
   let s : G := D.out
   let Ps : Subgroup G := P ⊓ MulAut.conj s • P

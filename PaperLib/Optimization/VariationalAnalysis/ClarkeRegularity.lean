@@ -82,6 +82,11 @@ seminormed and normed vector spaces (Clarke 1983, Ch. 2.2–2.3):
   `VariationalAnalysis.not_hasStrongDerivAt_xSqSinInv_zero`,
   `VariationalAnalysis.isClarkeRegularAt_abs_zero`,
   `VariationalAnalysis.not_isClarkeRegularAt_neg_abs_zero`.
+
+## References
+
+* Yuhki Hosoya, *Clarke Differentials and the Envelope Theorem in Dynamic Programming*,
+  arXiv:2509.17103 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -422,7 +427,7 @@ theorem isClosed_toWeakDual_preimage_clarkeSubdiff (f : E → ℝ) (x : E) :
     ext ξ; simp [WeakDual.toStrongDual_apply]
   rw [heq]
   exact isClosed_iInter fun v ↦
-    isClosed_le (continuous_coe_real_ereal.comp (WeakDual.eval_continuous (𝕜 := ℝ) v))
+    isClosed_le (continuous_coe_real_ereal.comp (WeakDual.continuous_eval continuous_id v))
       continuous_const
 
 /-- Banach–Alaoglu weak-* compactness of `clarkeSubdiff f x` under

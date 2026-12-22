@@ -10,7 +10,8 @@ import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.NumberTheory.Multiplicity
 import TauCeti.Algebra.Module.Torsion.EulerQuotient
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.Iwasawa.CyclotomicGrowth
+import TauCeti.RingTheory.Iwasawa.Cyclotomic.Growth
+import TauCeti.RingTheory.Iwasawa.Cyclotomic.Primary
 import TauCeti.RingTheory.Iwasawa.VerticalBlock
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Norm
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
@@ -48,6 +49,11 @@ uniqueness of $(\mu, \lambda, \nu)$ with realizations over $\mathbb{Z}_p\llbrack
   `Iwasawa.padicInt_vertical_growth_witness`,
   `Iwasawa.padicInt_horizontal_growth_witness`,
   `Iwasawa.padicInt_augmentation_nu_growth_witness`: uniqueness and explicit realizations.
+
+## References
+
+* Debanjana Kundu, Katharina Mueller, *Understanding ramification of branched
+  {$\mathbb{Z}_p$}-covers*, arXiv:2508.15677 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,11 +112,6 @@ theorem residueDegree_eq_finrank (p : ℕ) (O : Type*) [CommRing O] [IsLocalRing
 private lemma natCast_mem_maximalIdeal (p : ℕ) (O : Type*) [CommRing O] [IsLocalRing O]
     [CharP (ResidueField O) p] : (p : O) ∈ maximalIdeal O := by
   rw [← residue_eq_zero_iff, map_natCast, CharP.cast_eq_zero]
-
-private lemma natCast_mem_jacobson_bot (p : ℕ) (O : Type*) [CommRing O] [IsLocalRing O]
-    [CharP (ResidueField O) p] : (p : O) ∈ (⊥ : Ideal O).jacobson := by
-  rw [IsLocalRing.jacobson_eq_maximalIdeal ⊥ bot_ne_top]
-  exact natCast_mem_maximalIdeal p O
 
 section MixedCharDVR
 
@@ -221,8 +222,7 @@ private lemma associated_norm_nuSeries {p : ℕ} [Fact p.Prime] {O : Type*} [Com
       ((p : O) ^ (G.natDegree * (n - n₀))) := by
   rw [nuSeries_eq_prod_cyclotomic]
   exact hG.associated_norm_mk_prod_cyclotomic_prime_pow_comp_X_add_one
-    (span_natCast_eq_maximalIdeal_pow_ramificationIndex p O).symm.le
-    (natCast_mem_jacobson_bot p O) hn₀ n
+    (span_natCast_eq_maximalIdeal_pow_ramificationIndex p O).symm.le hn₀ n
 
 section UnconditionalNu
 

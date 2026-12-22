@@ -11,7 +11,8 @@ import PaperLib.Probability.Concentration.GaussianLinearForm
 import PaperLib.Probability.EmpiricalProcess.DudleyContinuity
 import PaperLib.Statistics.HighDimensional.SubgaussianProcess
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Unit Hypercube CDFs and Continuous $F_\mu$-Pinned Gaussian Bridge Laws
@@ -48,6 +49,11 @@ continuity), and its univariate uniform specialization to the standard Brownian 
   `ProbabilityTheory.map_brownianBridge_one_eq_pinnedBridgeLaw_volume`,
   `ProbabilityTheory.map_continuousMapCube01OneEquiv_pinnedBridgeLaw_volume_eq_stdWienerChord`,
   `ProbabilityTheory.hasLaw_norm_brownianBridge_one_pinnedBridgeLaw_volume`.
+
+## References
+
+* Youri Davydov, Arkady Tempelman, *Randomized limit theorems for stationary ergodic random
+  processes and fields*, arXiv:2201.08981 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -195,8 +201,8 @@ theorem cubeCdf_volume {l : ℕ} (x : Cube01 l) :
   rw [cubeCdf, measureReal_def, hpi, show (volume : Measure (Cube01 l)) =
       Measure.pi (fun _ : Fin l ↦ (volume : Measure I)) from rfl, Measure.pi_pi]
   simp_rw [_root_.unitInterval.volume_Iic]
-  rw [← ENNReal.ofReal_prod_of_nonneg fun r _ ↦ (x r).2.1,
-    ENNReal.toReal_ofReal (Finset.prod_nonneg fun r _ ↦ (x r).2.1)]
+  rw [← ENNReal.ofReal_prod_of_nonneg fun r _ ↦ (x r).property.1,
+    ENNReal.toReal_ofReal (Finset.prod_nonneg fun r _ ↦ (x r).property.1)]
 
 @[fun_prop]
 theorem continuous_cubeCdf_volume {l : ℕ} :
@@ -379,7 +385,7 @@ theorem not_hasLipschitzCubeMarginals_dirac_one {l : ℕ} (hl : 1 ≤ l) :
   intro h
   let r₀ : Fin l := ⟨0, hl⟩
   let a : I := ⟨1 / 2, by norm_num, by norm_num⟩
-  have hle : a ≤ (1 : I) := a.2.2
+  have hle : a ≤ (1 : I) := a.property.2
   have hbound := h r₀ hle
   have hmem : (1 : Cube01 l) ∈ {z : Cube01 l | a < z r₀ ∧ z r₀ ≤ 1} := by
     refine ⟨?_, le_rfl⟩
@@ -564,15 +570,16 @@ private lemma dudleyEntropyLinteg_holderCube01_lt_top (l : ℕ) :
         let kr : ℕ := min (Nat.floor ((m : ℝ) * (z.val r : ℝ))) m
         have hkr_le : (kr : ℝ) ≤ (m : ℝ) * (z.val r : ℝ) := by
           rcases le_or_gt (Nat.floor ((m : ℝ) * (z.val r : ℝ))) m with hle | hgt
-          · simpa [kr, min_eq_left hle] using Nat.floor_le (mul_nonneg hm_pos.le (z.val r).2.1)
+          · simpa [kr, min_eq_left hle] using Nat.floor_le (mul_nonneg hm_pos.le
+              (z.val r).property.1)
           · have : (m : ℝ) < (Nat.floor ((m : ℝ) * (z.val r : ℝ)) : ℝ) := by exact_mod_cast hgt
             simp only [kr, min_eq_right hgt.le]
-            linarith [Nat.floor_le (mul_nonneg hm_pos.le (z.val r).2.1)]
+            linarith [Nat.floor_le (mul_nonneg hm_pos.le (z.val r).property.1)]
         have hmx_le : (m : ℝ) * (z.val r : ℝ) ≤ (kr : ℝ) + 1 := by
           rcases le_or_gt (Nat.floor ((m : ℝ) * (z.val r : ℝ))) m with hle | hgt
           · simp only [kr, min_eq_left hle]
             exact (Nat.lt_floor_add_one ((m : ℝ) * (z.val r : ℝ))).le
-          · simp only [kr, min_eq_right hgt.le]; nlinarith [(z.val r).2.2]
+          · simp only [kr, min_eq_right hgt.le]; nlinarith [(z.val r).property.2]
         have hnn : 0 ≤ (z.val r : ℝ) - (kr : ℝ) / (m : ℝ) := by
           rw [sub_nonneg, div_le_iff₀ hm_pos]; linarith
         have hle_inv : (z.val r : ℝ) - (kr : ℝ) / (m : ℝ) ≤ (m : ℝ)⁻¹ := by
@@ -651,11 +658,11 @@ private lemma isGaussianProcess_and_moments_map_of_ae_eval {l : ℕ} {Ω : Type*
     (∀ x y : Cube01 l, cov[fun f : C(Cube01 l, ℝ) ↦ f x, fun f ↦ f y; P.map Φ] = K x y) := by
   refine ⟨⟨fun J ↦ ?_⟩, fun x ↦ ?_, fun x y ↦ ?_⟩
   · have hJ_meas : Measurable (fun f : C(Cube01 l, ℝ) ↦ J.restrict (f ·)) :=
-      Measurable.of_eval fun j ↦ ContinuousMap.measurable_eval j.1
+      Measurable.of_eval fun j ↦ ContinuousMap.measurable_eval j.val
     have hJ_ae : ((fun f : C(Cube01 l, ℝ) ↦ J.restrict (f ·)) ∘ Φ) =ᵐ[P]
         fun ω ↦ J.restrict (fun x ↦ X x ω) := by
       filter_upwards [(ae_ball_iff J.countable_toSet).mpr fun x _ ↦ hae x] with ω hω
-      ext j; exact hω j.1 j.2
+      ext j; exact hω j.val j.property
     refine ⟨hJ_meas.aemeasurable, ?_⟩
     change IsGaussian ((P.map Φ).map (fun f : C(Cube01 l, ℝ) ↦ J.restrict (f ·)))
     rw [AEMeasurable.map_map_of_aemeasurable hJ_meas.aemeasurable hΦ, Measure.map_congr hJ_ae]
@@ -716,13 +723,13 @@ private lemma exists_pinnedBridgeLaw_of_hasLipschitzCubeMarginals {l : ℕ}
         ← covariance_self (measurable_cubeQuadrantIndicator b.val).aemeasurable,
         covariance_cubeQuadrantIndicator, covariance_cubeQuadrantIndicator,
         covariance_cubeQuadrantIndicator]
-    have hvar_le : Var[fun ω ↦ X a ω - X b ω; P₀].toNNReal ≤ (1 * nndist a b) ^ 2 := by
+    have hvar_le : Var[fun ω ↦ X a ω - X b ω; P₀].toNNReal ≤ (1 * nnDist a b) ^ 2 := by
       rw [one_mul, ← NNReal.coe_le_coe, Real.coe_toNNReal _ (variance_nonneg _ _)]
       calc Var[fun ω ↦ X a ω - X b ω; P₀]
         _ ≤ (l : ℝ) * dist a.val b.val := hvar_eq ▸ variance_sub_cubeQuadrantIndicator_le hlip _ _
         _ ≤ (max 1 l : ℝ) * dist a.val b.val :=
             mul_le_mul_of_nonneg_right (by exact_mod_cast le_max_right 1 l) dist_nonneg
-        _ = ((nndist a b : ℝ≥0) : ℝ) ^ 2 := by rw [coe_nndist, holderCube01_dist_sq]
+        _ = ((nnDist a b : ℝ≥0) : ℝ) ^ 2 := by rw [coe_nnDist, holderCube01_dist_sq]
     exact hlaw.hasSubgaussianMGF_gaussianReal_zero.mono hvar_le
   have hX_bdd : ∀ z : HolderCube01 l, HasSubgaussianMGF (X z) ((1 : ℝ≥0) ^ 2) P₀ := fun z ↦ by
     have hlaw : HasLaw (X z) (gaussianReal 0 (K z.val z.val).toNNReal) P₀ := by
@@ -757,7 +764,7 @@ lemma cubeMarginalUnitCdf_def {l : ℕ} (μ : Measure (Cube01 l)) (r : Fin l) :
 @[fun_prop]
 lemma measurable_cubeCoordReal {l : ℕ} (r : Fin l) :
     Measurable (fun z : Cube01 l ↦ (z r : ℝ)) :=
-  continuous_subtype_val.measurable.comp (measurable_pi_apply r)
+  continuous_subtypeVal.measurable.comp (measurable_pi_apply r)
 
 /-- For every Borel probability measure `μ` on `Cube01 l`, `cubeMarginalUnitCdf μ r` is a unit
 CDF on `ℝ`. -/
@@ -770,11 +777,11 @@ lemma isUnitCdf_cubeMarginalUnitCdf {l : ℕ} (μ : Measure (Cube01 l))
   rw [isUnitCdf_def]
   refine ⟨monotone_cdf _, (cdf _).right_continuous, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · have hemp : (fun z : Cube01 l ↦ (z r : ℝ)) ⁻¹' Set.Iic x = ∅ :=
-      Set.eq_empty_of_forall_notMem fun z hz ↦ ((z r).2.1.trans hz).not_gt hx
+      Set.eq_empty_of_forall_notMem fun z hz ↦ ((z r).property.1.trans hz).not_gt hx
     rw [cubeMarginalUnitCdf_def, cdf_eq_real, map_measureReal_apply hm measurableSet_Iic, hemp,
       measureReal_empty]
   · have huniv : (fun z : Cube01 l ↦ (z r : ℝ)) ⁻¹' Set.Iic x = Set.univ :=
-      Set.eq_univ_of_forall fun z ↦ (z r).2.2.trans hx
+      Set.eq_univ_of_forall fun z ↦ (z r).property.2.trans hx
     rw [cubeMarginalUnitCdf_def, cdf_eq_real, map_measureReal_apply hm measurableSet_Iic, huniv,
       probReal_univ]
 
@@ -842,7 +849,8 @@ private lemma exists_sklar_pit_coupling {l : ℕ} (μ : Measure (Cube01 l)) [IsP
       rw [hp r]
     rw [measureReal_congr hae_ev]
     exact distributionalTransform_measureReal_le (hF r) (hY_meas r) (hΘ_meas r)
-      (hY_cdf r) (hΘ_law r) (indepFun_prod (measurable_cubeCoordReal r) (measurable_pi_apply r)) t.2
+      (hY_cdf r) (hΘ_law r) (indepFun_prod (measurable_cubeCoordReal r)
+          (measurable_pi_apply r)) t.property
   have hae_ind : ∀ᵐ p ∂P_pit, ∀ x : Cube01 l,
       cubeQuadrantIndicator x p.1 = cubeQuadrantIndicator (cubeMarginalMap μ x) (U p) := by
     filter_upwards [hae_U, ae_all_iff.mpr fun r ↦
@@ -851,7 +859,7 @@ private lemma exists_sklar_pit_coupling {l : ℕ} (μ : Measure (Cube01 l)) [IsP
     have hiff : p.1 ∈ cubeQuadrant x ↔ U p ∈ cubeQuadrant (cubeMarginalMap μ x) :=
       forall_congr' fun r ↦ by
         change Y r p ≤ (x r : ℝ) ↔ (U p r : ℝ) ≤ cubeMarginalCdf μ r (x r)
-        rw [← hprec r, ← hpU r, unitQuantile_le_iff (hF r) (U p r).2.2 (x r).2,
+        rw [← hprec r, ← hpU r, unitQuantile_le_iff (hF r) (U p r).property.2 (x r).property,
           show F r (x r : ℝ) = cubeMarginalCdf μ r (x r) from cubeMarginalUnitCdf_coe μ r (x r)]
     by_cases hx : p.1 ∈ cubeQuadrant x
     · simp [hx, hiff.mp hx]
@@ -1039,10 +1047,10 @@ theorem map_continuousMapCube01OneEquiv_pinnedBridgeLaw_volume_eq_stdWienerChord
       (stdWienerMeasure : Measure C(I, ℝ)).map
         (fun w : C(I, ℝ) ↦
           (⟨fun t : I ↦ w t - (t : ℝ) * w 1,
-            w.continuous.sub (continuous_subtype_val.mul continuous_const)⟩ : C(I, ℝ))) := by
+            w.continuous.sub (continuous_subtypeVal.mul continuous_const)⟩ : C(I, ℝ))) := by
   let chord : C(I, ℝ) → C(I, ℝ) := fun w ↦
     ⟨fun t : I ↦ w t - (t : ℝ) * w 1,
-      w.continuous.sub (continuous_subtype_val.mul continuous_const)⟩
+      w.continuous.sub (continuous_subtypeVal.mul continuous_const)⟩
   have hchord_cont : Continuous chord :=
     (LipschitzWith.of_dist_le_mul (K := 2) fun w₁ w₂ ↦
       (ContinuousMap.dist_le (by positivity)).mpr fun t ↦ by
@@ -1053,7 +1061,7 @@ theorem map_continuousMapCube01OneEquiv_pinnedBridgeLaw_volume_eq_stdWienerChord
               simpa [abs_mul] using abs_sub (w₁ t - w₂ t) ((t : ℝ) * (w₁ 1 - w₂ 1))
           _ ≤ dist w₁ w₂ + 1 * dist w₁ w₂ := add_le_add
               (Real.dist_eq (w₁ t) (w₂ t) ▸ ContinuousMap.dist_apply_le_dist t)
-              (mul_le_mul (by rw [abs_of_nonneg t.2.1]; exact t.2.2)
+              (mul_le_mul (by rw [abs_of_nonneg t.property.1]; exact t.property.2)
                 (Real.dist_eq (w₁ 1) (w₂ 1) ▸ ContinuousMap.dist_apply_le_dist 1)
                 (abs_nonneg _) zero_le_one)
           _ = (2 : ℝ≥0) * dist w₁ w₂ := by push_cast; ring).continuous
@@ -1065,12 +1073,12 @@ theorem map_continuousMapCube01OneEquiv_pinnedBridgeLaw_volume_eq_stdWienerChord
       (chord ∘ unitIntervalRestrict gluedWienerProcess continuous_gluedWienerProcess) := by
     filter_upwards [hae_B] with ω hω
     ext t
-    have hle : Real.toNNReal (t : ℝ) ≤ 1 := Real.toNNReal_le_one.mpr t.2.2
-    have ht_eq : (⟨t.1, t.2.1⟩ : ℝ≥0) = Real.toNNReal (t : ℝ) := by
-      ext; exact (Real.coe_toNNReal _ t.2.1).symm
-    have h1_eq : (⟨(1 : I).1, (1 : I).2.1⟩ : ℝ≥0) = 1 := by ext; simp
+    have hle : Real.toNNReal (t : ℝ) ≤ 1 := Real.toNNReal_le_one.mpr t.property.2
+    have ht_eq : (⟨t.val, t.property.1⟩ : ℝ≥0) = Real.toNNReal (t : ℝ) := by
+      ext; exact (Real.coe_toNNReal _ t.property.1).symm
+    have h1_eq : (⟨(1 : I).val, (1 : I).property.1⟩ : ℝ≥0) = 1 := by ext; simp
     change B ω (fun _ ↦ t) = _
-    rw [hω (fun _ ↦ t), brownianBridge_of_le zero_lt_one hle, Real.coe_toNNReal _ t.2.1,
+    rw [hω (fun _ ↦ t), brownianBridge_of_le zero_lt_one hle, Real.coe_toNNReal _ t.property.1,
       NNReal.coe_one, div_one]
     change _ = unitIntervalRestrict gluedWienerProcess continuous_gluedWienerProcess ω t -
       (t : ℝ) * unitIntervalRestrict gluedWienerProcess continuous_gluedWienerProcess ω 1

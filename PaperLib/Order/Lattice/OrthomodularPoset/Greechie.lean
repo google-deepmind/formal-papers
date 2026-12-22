@@ -49,6 +49,11 @@ $\{a_{0,0}, a_{0,1}\}$ and no infimum).
   `PaperLib.Greechie3x3.not_exists_isGLB_coatom12_coatom22`,
   `PaperLib.Greechie3x3.not_exists_lattice`: concrete non-lattice witnesses establishing that
   `PaperLib.Greechie3x3` admits no compatible `Lattice` structure.
+
+## References
+
+* Ivan Chajda, Helmut Länger, *Tense logic based on finite orthomodular posets*,
+  arXiv:2208.09946 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

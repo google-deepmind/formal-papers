@@ -40,6 +40,12 @@ representation of `Complex.Gamma⁻¹` and Cauchy's integral formula on axis-ali
 - `Real.exists_bound_exp_neg_cos_mul_rpow_mittagLeffler_self`: uniform exponential growth bound
   $\mathrm{e}^{-t \cos(\pi/\alpha)} t^{\alpha - 1} |E_{\alpha,\alpha}(-t^\alpha)| \le C$ for
   $\alpha > 2$ and $t \ge 0$.
+
+## References
+
+* Uyen Le, Dmitry E. Pelinovsky, *Green's function for the fractional KdV equation on the
+  periodic domain via Mittag-Leffler's function*, arXiv:2101.02269 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -158,7 +164,7 @@ private lemma ml_term_tsum_eq (α : ℝ) (β z w : ℂ)
       z ^ n * Complex.exp (Complex.exp w + (1 - ((α : ℂ) * n + β)) * w) =
         Complex.exp (Complex.exp w + (1 - β) * w) * (z * Complex.exp (-((α : ℂ) * w))) ^ n := by
     intro n
-    rw [mul_pow, ← Complex.exp_nat_mul]
+    rw [mul_pow, ← Complex.exp_natCast_mul]
     have hexp :
         Complex.exp (Complex.exp w + (1 - ((α : ℂ) * n + β)) * w) =
           Complex.exp (Complex.exp w + (1 - β) * w) *
@@ -201,7 +207,7 @@ private lemma tsum_integral_ml_piece_shifted {s : Set ℝ} (hs : MeasurableSet s
     have hsplit : F n t =
         Complex.exp (Complex.exp (γ t) + (1 - β) * γ t) *
           (z * Complex.exp (-((α : ℂ) * γ t))) ^ n := by
-      dsimp only [F]; rw [mul_pow, ← Complex.exp_nat_mul]
+      dsimp only [F]; rw [mul_pow, ← Complex.exp_natCast_mul]
       have hexp :
           Complex.exp (Complex.exp (γ t) + (1 - ((α : ℂ) * n + β)) * γ t) =
             Complex.exp (Complex.exp (γ t) + (1 - β) * γ t) *

@@ -48,6 +48,11 @@ order-convexity of axis intersections.
   `FreeGroup.exists_interval_of_le_encard_inter`:
   integer parameterization of cyclically reduced axes, order-convexity of intersections in the
   Cayley tree, and extraction of contiguous intervals of axis edges.
+
+## References
+
+* Dongxiao Zhao, Qiang Zhang, *A note on test elements for monomorphisms of free groups*,
+  arXiv:2408.13449 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

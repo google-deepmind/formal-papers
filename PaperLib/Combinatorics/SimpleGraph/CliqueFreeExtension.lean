@@ -60,6 +60,11 @@ graphs:
   `SimpleGraph.isCountablyUniversalCliqueFree_iff_hasCliqueFreeExtensionProperty`.
 * `SimpleGraph.exists_isCountablyUniversalCliqueFree`.
 * `SimpleGraph.not_hasCliqueFreeExtensionProperty_of_vaddInvariant`.
+
+## References
+
+* F. V. Petrov, A. M. Vershik, *Uncountable Graphs and Invariant Measures on the Set of
+  Universal Countable Graphs*, arXiv:0804.3386 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -79,7 +84,8 @@ private lemma not_cliqueFree_induce_of_subset {G : SimpleGraph V} {S A : Finset 
   classical
   intro hA
   let T : Finset (A : Set V) := S.attach.map
-    ⟨fun v ↦ ⟨v.1, hSA v.1 v.2⟩, fun ⟨u, hu⟩ ⟨v, hv⟩ huv ↦ Subtype.ext (by simpa using huv)⟩
+    ⟨fun v ↦ ⟨v.val, hSA v.val v.property⟩, fun ⟨u, hu⟩ ⟨v,
+      hv⟩ huv ↦ Subtype.ext (by simpa using huv)⟩
   have hT : (G.induce A).IsNClique k T := by
     rw [isNClique_induce_iff]
     convert hS using 2
@@ -88,7 +94,7 @@ private lemma not_cliqueFree_induce_of_subset {G : SimpleGraph V} {S A : Finset 
     · intro hv
       obtain ⟨w, hw, rfl⟩ := Finset.mem_map.mp hv
       obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hw
-      exact u.2
+      exact u.property
     · intro hv
       exact Finset.mem_map.mpr ⟨⟨v, hSA v hv⟩,
         Finset.mem_map.mpr ⟨⟨v, hv⟩, Finset.mem_attach _ _, rfl⟩, rfl⟩
@@ -141,7 +147,7 @@ private lemma cliqueFree_induce_insert_isolated [DecidableEq V] {s : ℕ} (hs : 
   let S : Finset V := T.map (.subtype _)
   have hS : G.IsNClique (s - 1) S := (isNClique_induce_iff _ T (s - 1)).mp hT
   have hSsub : ∀ v ∈ S, v ∈ insert y A := fun v hv ↦
-    let ⟨w, _, hw⟩ := Finset.mem_map.mp hv; hw ▸ w.2
+    let ⟨w, _, hw⟩ := Finset.mem_map.mp hv; hw ▸ w.property
   have hy_not_mem : y ∉ S := by
     intro hyS
     have hcard : 1 < S.card := by have := hS.card_eq; omega
@@ -176,7 +182,7 @@ theorem hasCliqueFreeExtensionProperty_iff_unrestricted {s : ℕ} (hs : 3 ≤ s)
         have hyI : y ∈ I₀ := Finset.mem_filter.mpr ⟨hy_mem, hyS⟩
         rw [hI] at hyI
         simp at hyI
-      · have hI_ne : I₀.Nonempty := Finset.nonempty_iff_ne_empty.mpr hI
+      · have hI_ne : I₀.Nonempty := Finset.ne_empty_iff_nonempty.mp hI
         have hI_cf : (G.induce I₀).CliqueFree (s - 1) := by
           have hbot : G.induce I₀ = ⊥ := by
             ext ⟨u, hu⟩ ⟨v, hv⟩
@@ -292,7 +298,7 @@ of `G` extends to an automorphism of `G`. -/
 def IsCountablyUniversal (G : SimpleGraph V) : Prop :=
   (∀ (n : ℕ) (H : SimpleGraph (Fin n)), Nonempty (H ↪g G)) ∧
     ∀ (A B : Finset V) (φ : G.induce A ≃g G.induce B),
-      ∃ Φ : G ≃g G, ∀ x : A, Φ x.1 = (φ x).1
+      ∃ Φ : G ≃g G, ∀ x : A, Φ x.val = (φ x).val
 
 /-- Logical characterization of `SimpleGraph.IsCountablyUniversal`. -/
 @[simp, grind =]
@@ -300,7 +306,7 @@ theorem isCountablyUniversal_iff :
     G.IsCountablyUniversal ↔
       (∀ (n : ℕ) (H : SimpleGraph (Fin n)), Nonempty (H ↪g G)) ∧
         ∀ (A B : Finset V) (φ : G.induce A ≃g G.induce B),
-          ∃ Φ : G ≃g G, ∀ x : A, Φ x.1 = (φ x).1 :=
+          ∃ Φ : G ≃g G, ∀ x : A, Φ x.val = (φ x).val :=
   Iff.rfl
 
 /-- Definitional equality for `SimpleGraph.IsCountablyUniversal`. -/
@@ -308,7 +314,7 @@ theorem isCountablyUniversal_def (G : SimpleGraph V) :
     G.IsCountablyUniversal =
       ((∀ (n : ℕ) (H : SimpleGraph (Fin n)), Nonempty (H ↪g G)) ∧
         ∀ (A B : Finset V) (φ : G.induce A ≃g G.induce B),
-          ∃ Φ : G ≃g G, ∀ x : A, Φ x.1 = (φ x).1) :=
+          ∃ Φ : G ≃g G, ∀ x : A, Φ x.val = (φ x).val) :=
   propext isCountablyUniversal_iff
 
 /-- A simple graph `G` is **countably `s`-clique-free universal** if `G` is `s`-clique-free,
@@ -318,7 +324,7 @@ def IsCountablyUniversalCliqueFree (G : SimpleGraph V) (s : ℕ) : Prop :=
   G.CliqueFree s ∧
     (∀ (n : ℕ) (H : SimpleGraph (Fin n)), H.CliqueFree s → Nonempty (H ↪g G)) ∧
     ∀ (A B : Finset V) (φ : G.induce A ≃g G.induce B),
-      ∃ Φ : G ≃g G, ∀ x : A, Φ x.1 = (φ x).1
+      ∃ Φ : G ≃g G, ∀ x : A, Φ x.val = (φ x).val
 
 /-- Logical characterization of `SimpleGraph.IsCountablyUniversalCliqueFree`. -/
 @[simp, grind =]
@@ -327,7 +333,7 @@ theorem isCountablyUniversalCliqueFree_iff {s : ℕ} :
       G.CliqueFree s ∧
         (∀ (n : ℕ) (H : SimpleGraph (Fin n)), H.CliqueFree s → Nonempty (H ↪g G)) ∧
         ∀ (A B : Finset V) (φ : G.induce A ≃g G.induce B),
-          ∃ Φ : G ≃g G, ∀ x : A, Φ x.1 = (φ x).1 :=
+          ∃ Φ : G ≃g G, ∀ x : A, Φ x.val = (φ x).val :=
   Iff.rfl
 
 /-- Definitional equality for `SimpleGraph.IsCountablyUniversalCliqueFree`. -/
@@ -336,14 +342,14 @@ theorem isCountablyUniversalCliqueFree_def (G : SimpleGraph V) (s : ℕ) :
       (G.CliqueFree s ∧
         (∀ (n : ℕ) (H : SimpleGraph (Fin n)), H.CliqueFree s → Nonempty (H ↪g G)) ∧
         ∀ (A B : Finset V) (φ : G.induce A ≃g G.induce B),
-          ∃ Φ : G ≃g G, ∀ x : A, Φ x.1 = (φ x).1) :=
+          ∃ Φ : G ≃g G, ∀ x : A, Φ x.val = (φ x).val) :=
   propext isCountablyUniversalCliqueFree_iff
 
 private lemma iso_extend_aut_transfer (e : G ≃g H)
     (hext : ∀ (A B : Finset V) (φ : G.induce A ≃g G.induce B),
-      ∃ Φ : G ≃g G, ∀ x : A, Φ x.1 = (φ x).1)
+      ∃ Φ : G ≃g G, ∀ x : A, Φ x.val = (φ x).val)
     (A' B' : Finset W) (φ' : H.induce A' ≃g H.induce B') :
-    ∃ Φ' : H ≃g H, ∀ x : A', Φ' x.1 = (φ' x).1 := by
+    ∃ Φ' : H ≃g H, ∀ x : A', Φ' x.val = (φ' x).val := by
   let A : Finset V := A'.map e.symm.toEquiv.toEmbedding
   let B : Finset V := B'.map e.symm.toEquiv.toEmbedding
   have hbijA : Set.BijOn e.symm (A' : Set W) (A : Set V) := by
@@ -358,11 +364,11 @@ private lemma iso_extend_aut_transfer (e : G ≃g H)
   obtain ⟨Φ, hΦ⟩ := hext A B φ
   refine ⟨(e.symm.trans Φ).trans e, fun x ↦ ?_⟩
   have hx := hΦ (eA x)
-  have hφx : (φ (eA x)).1 = e.symm (φ' x).1 := by
+  have hφx : (φ (eA x)).val = e.symm (φ' x).val := by
     dsimp [φ]
     rw [eA.symm_apply_apply]
     rfl
-  change e (Φ (eA x).1) = (φ' x).1
+  change e (Φ (eA x).val) = (φ' x).val
   rw [hx, hφx, e.apply_symm_apply]
 
 /-- Graph isomorphisms preserve countable universality. -/
@@ -452,7 +458,7 @@ theorem nonempty_embedding {s : ℕ} (hG : G.HasCliqueFreeExtensionProperty s) :
       let S : Finset V := T.map (.subtype _)
       have hS : G.IsNClique (s - 1) S := (isNClique_induce_iff _ T (s - 1)).mp hT
       have hSsub : S ⊆ (Finset.univ.filter p).image f := fun v hv ↦
-        let ⟨w, _, hw⟩ := Finset.mem_map.mp hv; hw ▸ w.2
+        let ⟨w, _, hw⟩ := Finset.mem_map.mp hv; hw ▸ w.property
       let I : Finset (Fin n) := Finset.univ.filter fun i ↦ f i ∈ S
       have hIf_eq : I.image f = S := by
         ext v
@@ -507,14 +513,14 @@ private theorem exists_iso_extends_of_isExtensionPair [Countable V] [Countable W
     (hGH : let := G.structure; let := H.structure; Language.graph.IsExtensionPair V W)
     (hHG : let := G.structure; let := H.structure; Language.graph.IsExtensionPair W V)
     {A : Finset V} {B : Finset W} (φ : G.induce A ≃g H.induce B) :
-    ∃ Φ : G ≃g H, ∀ x : A, Φ x.1 = (φ x).1 := by
+    ∃ Φ : G ≃g H, ∀ x : A, Φ x.val = (φ x).val := by
   classical
   let := G.structure
   let := H.structure
   let n : ℕ := A.card
   let eA : A ≃ Fin n := A.equivFin
-  let a : Fin n → V := fun i ↦ (eA.symm i).1
-  let b : Fin n → W := fun i ↦ (φ (eA.symm i)).1
+  let a : Fin n → V := fun i ↦ (eA.symm i).val
+  let b : Fin n → W := fun i ↦ (φ (eA.symm i)).val
   have hab : SameAtomicType (L := Language.graph) a b := by
     rw [sameAtomicType_iff]
     refine ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩
@@ -536,13 +542,13 @@ private theorem exists_iso_extends_of_isExtensionPair [Countable V] [Countable W
   let Φ : G ≃g H := ⟨e.toEquiv, fun {u v} ↦ e.map_rel Language.adj ![u, v]⟩
   refine ⟨Φ, fun x ↦ ?_⟩
   let i : Fin n := eA x
-  have hax : a i = x.1 := congrArg Subtype.val (eA.symm_apply_apply x)
-  have hbx : b i = (φ x).1 := congrArg (fun u ↦ (φ u).1) (eA.symm_apply_apply x)
-  have hxdom : x.1 ∈ g.1.dom := (hax ▸ ha' i) ▸ (a' i).2
+  have hax : a i = x.val := congrArg Subtype.val (eA.symm_apply_apply x)
+  have hbx : b i = (φ x).val := congrArg (fun u ↦ (φ u).val) (eA.symm_apply_apply x)
+  have hxdom : x.val ∈ g.val.dom := (hax ▸ ha' i) ▸ (a' i).property
   have he_eq := PartialEquiv.toEquiv_apply_of_le hge hxdom
-  have ha'_eq : a' i = ⟨x.1, hxdom⟩ := Subtype.ext ((ha' i).trans hax)
-  have hΦx : Φ x.1 = (e.toEmbedding.toPartialEquiv.toEquiv
-      ⟨x.1, PartialEquiv.dom_le_dom hge hxdom⟩ : W) := rfl
+  have ha'_eq : a' i = ⟨x.val, hxdom⟩ := Subtype.ext ((ha' i).trans hax)
+  have hΦx : Φ x.val = (e.toEmbedding.toPartialEquiv.toEquiv
+      ⟨x.val, PartialEquiv.dom_le_dom hge hxdom⟩ : W) := rfl
   rw [hΦx, he_eq, ← ha'_eq]
   exact (hb' i).trans hbx
 
@@ -552,7 +558,7 @@ theorem HasExtensionProperty.exists_iso_extends [Countable V] [Countable W]
     {G : SimpleGraph V} {H : SimpleGraph W}
     (hG : G.HasExtensionProperty) (hH : H.HasExtensionProperty)
     {A : Finset V} {B : Finset W} (φ : G.induce A ≃g H.induce B) :
-    ∃ Φ : G ≃g H, ∀ x : A, Φ x.1 = (φ x).1 :=
+    ∃ Φ : G ≃g H, ∀ x : A, Φ x.val = (φ x).val :=
   exists_iso_extends_of_isExtensionPair (hH.isExtensionPair G) (hG.isExtensionPair H) φ
 
 private theorem isExtensionPair_of_cliqueFree {G : SimpleGraph V} {H : SimpleGraph W} {s : ℕ}
@@ -578,12 +584,12 @@ private theorem isExtensionPair_of_cliqueFree {G : SimpleGraph V} {H : SimpleGra
     let S : Finset W := T.map (.subtype _)
     have hS : H.IsNClique (s - 1) S := (isNClique_induce_iff _ T (s - 1)).mp hT
     have hSsub : S ⊆ (Finset.univ.filter p).image b := fun w hw ↦
-      let ⟨u, _, hu⟩ := Finset.mem_map.mp hw; hu ▸ u.2
-    have hex : ∀ w : S, ∃ i : Fin n, b i = w.1 ∧ p i := fun w ↦ by
-      obtain ⟨i, hi, hiw⟩ := Finset.mem_image.mp (hSsub w.2)
+      let ⟨u, _, hu⟩ := Finset.mem_map.mp hw; hu ▸ u.property
+    have hex : ∀ w : S, ∃ i : Fin n, b i = w.val ∧ p i := fun w ↦ by
+      obtain ⟨i, hi, hiw⟩ := Finset.mem_image.mp (hSsub w.property)
       exact ⟨i, hiw, (Finset.mem_filter.mp hi).2⟩
     let ι : S → Fin n := fun w ↦ (hex w).choose
-    have hιb (w : S) : b (ι w) = w.1 := (hex w).choose_spec.1
+    have hιb (w : S) : b (ι w) = w.val := (hex w).choose_spec.1
     have hιp (w : S) : p (ι w) := (hex w).choose_spec.2
     have ha_inj : Function.Injective (fun w : S ↦ a (ι w)) := by
       intro w₁ w₂ hw
@@ -599,7 +605,7 @@ private theorem isExtensionPair_of_cliqueFree {G : SimpleGraph V} {H : SimpleGra
       have hne : w₁ ≠ w₂ := fun h ↦ huv (congrArg (fun w ↦ a (ι w)) h)
       have hadjW : H.Adj (b (ι w₁)) (b (ι w₂)) := by
         rw [hιb w₁, hιb w₂]
-        exact hS.isClique w₁.2 w₂.2 (fun h ↦ hne (Subtype.ext h))
+        exact hS.isClique w₁.property w₂.property (fun h ↦ hne (Subtype.ext h))
       exact (hadj (ι w₁) (ι w₂)).mpr hadjW
     have hK₀ : G.IsNClique (s - 1) K₀ := ⟨hK₀cl, hK₀card⟩
     have hxK₀ : ∀ u ∈ K₀, G.Adj x u := fun u hu ↦
@@ -622,7 +628,7 @@ theorem HasCliqueFreeExtensionProperty.exists_iso_extends [Countable V] [Countab
     (hGcf : G.CliqueFree s) (hHcf : H.CliqueFree s)
     (hG : G.HasCliqueFreeExtensionProperty s) (hH : H.HasCliqueFreeExtensionProperty s)
     {A : Finset V} {B : Finset W} (φ : G.induce A ≃g H.induce B) :
-    ∃ Φ : G ≃g H, ∀ x : A, Φ x.1 = (φ x).1 :=
+    ∃ Φ : G ≃g H, ∀ x : A, Φ x.val = (φ x).val :=
   exists_iso_extends_of_isExtensionPair
     (isExtensionPair_of_cliqueFree (by omega) hGcf hH)
     (isExtensionPair_of_cliqueFree (by omega) hHcf hG) φ
@@ -635,11 +641,11 @@ theorem HasCliqueFreeExtensionProperty.nonempty_iso [Countable V] [Countable W]
     (hG : G.HasCliqueFreeExtensionProperty s) (hH : H.HasCliqueFreeExtensionProperty s) :
     Nonempty (G ≃g H) := by
   let φ : G.induce (∅ : Finset V) ≃g H.induce (∅ : Finset W) :=
-    { toFun := fun x ↦ (Finset.notMem_empty x.1 x.2).elim
-      invFun := fun y ↦ (Finset.notMem_empty y.1 y.2).elim
-      left_inv := fun x ↦ (Finset.notMem_empty x.1 x.2).elim
-      right_inv := fun y ↦ (Finset.notMem_empty y.1 y.2).elim
-      map_rel_iff' := fun {x} ↦ (Finset.notMem_empty x.1 x.2).elim }
+    { toFun := fun x ↦ (Finset.notMem_empty x.val x.property).elim
+      invFun := fun y ↦ (Finset.notMem_empty y.val y.property).elim
+      left_inv := fun x ↦ (Finset.notMem_empty x.val x.property).elim
+      right_inv := fun y ↦ (Finset.notMem_empty y.val y.property).elim
+      map_rel_iff' := fun {x} ↦ (Finset.notMem_empty x.val x.property).elim }
   obtain ⟨Φ, _⟩ := hG.exists_iso_extends hs hGcf hHcf hH φ
   exact ⟨Φ⟩
 
@@ -677,10 +683,10 @@ private noncomputable def onePointExtGraph [DecidableEq V] (G : SimpleGraph V) (
   exact
     { Adj := fun i j ↦
         if hi : i = Fin.last S.card then
-          if hj : j = Fin.last S.card then False else (e.symm (Fin.castPred j hj)).1 ∈ A
+          if hj : j = Fin.last S.card then False else (e.symm (Fin.castPred j hj)).val ∈ A
         else if hj : j = Fin.last S.card then
-          (e.symm (Fin.castPred i hi)).1 ∈ A
-        else G.Adj (e.symm (Fin.castPred i hi)).1 (e.symm (Fin.castPred j hj)).1
+          (e.symm (Fin.castPred i hi)).val ∈ A
+        else G.Adj (e.symm (Fin.castPred i hi)).val (e.symm (Fin.castPred j hj)).val
       symm := ⟨by
         intro i j
         split_ifs with hi hj hj <;> simp_all [G.adj_comm]⟩
@@ -691,7 +697,7 @@ private noncomputable def onePointExtGraph [DecidableEq V] (G : SimpleGraph V) (
 private lemma onePointExtGraph_castSucc_adj [DecidableEq V] (G : SimpleGraph V) (A B : Finset V)
     (i j : Fin (A ∪ B).card) :
     (onePointExtGraph G A B).Adj i.castSucc j.castSucc ↔
-      G.Adj ((A ∪ B).equivFin.symm i).1 ((A ∪ B).equivFin.symm j).1 := by
+      G.Adj ((A ∪ B).equivFin.symm i).val ((A ∪ B).equivFin.symm j).val := by
   have hi : i.castSucc ≠ Fin.last (A ∪ B).card := (Fin.castSucc_lt_last i).ne
   have hj : j.castSucc ≠ Fin.last (A ∪ B).card := (Fin.castSucc_lt_last j).ne
   simp [onePointExtGraph, hi, hj]
@@ -699,13 +705,13 @@ private lemma onePointExtGraph_castSucc_adj [DecidableEq V] (G : SimpleGraph V) 
 private lemma onePointExtGraph_last_castSucc_adj [DecidableEq V] (G : SimpleGraph V)
     (A B : Finset V) (j : Fin (A ∪ B).card) :
     (onePointExtGraph G A B).Adj (Fin.last (A ∪ B).card) j.castSucc ↔
-      ((A ∪ B).equivFin.symm j).1 ∈ A := by
+      ((A ∪ B).equivFin.symm j).val ∈ A := by
   have hj : j.castSucc ≠ Fin.last (A ∪ B).card := (Fin.castSucc_lt_last j).ne
   simp [onePointExtGraph, hj]
 
 private theorem onePointExtGraph_witness [DecidableEq V] {G : SimpleGraph V}
     (hext : ∀ (A B : Finset V) (φ : G.induce A ≃g G.induce B),
-      ∃ Φ : G ≃g G, ∀ x : A, Φ x.1 = (φ x).1)
+      ∃ Φ : G ≃g G, ∀ x : A, Φ x.val = (φ x).val)
     {A B : Finset V} (hAB : Disjoint A B)
     (himg : Nonempty (onePointExtGraph G A B ↪g G)) :
     ∃ z, z ∉ B ∧ (∀ u ∈ A, G.Adj z u) ∧ ∀ w ∈ B, ¬ G.Adj z w := by
@@ -728,14 +734,14 @@ private theorem onePointExtGraph_witness [DecidableEq V] {G : SimpleGraph V}
     { toEquiv := gEquiv
       map_rel_iff' := by
         intro x y
-        change G.Adj (f (e x).castSucc) (f (e y).castSucc) ↔ G.Adj x.1 y.1
+        change G.Adj (f (e x).castSucc) (f (e y).castSucc) ↔ G.Adj x.val y.val
         rw [f.map_adj_iff]
-        change H.Adj (e x).castSucc (e y).castSucc ↔ G.Adj x.1 y.1
+        change H.Adj (e x).castSucc (e y).castSucc ↔ G.Adj x.val y.val
         rw [onePointExtGraph_castSucc_adj]
         simp [S, e] }
   obtain ⟨Φ, hΦ⟩ := hext B' S φ.symm
   let z : V := Φ (f (Fin.last S.card))
-  have hΦ_apply : ∀ x : S, Φ (f (e x).castSucc) = x.1 := fun x ↦ by
+  have hΦ_apply : ∀ x : S, Φ (f (e x).castSucc) = x.val := fun x ↦ by
     have h1 := hΦ (g x)
     have h2 : φ.symm (g x) = x := φ.symm_apply_apply x
     simpa [φ, gEquiv, g] using h1.trans (congrArg Subtype.val h2)
@@ -788,17 +794,18 @@ theorem isCountablyUniversalCliqueFree_iff_hasCliqueFreeExtensionProperty [Count
           (Finset.mem_erase.mp hi).1
         let A_verts : Finset (A : Set V) := K'.attach.map
           ⟨fun i ↦
-            let j : Fin S.card := Fin.castPred i.1 (hK'_not_last i.1 i.2)
-            ⟨(e.symm j).1, by
-              have hadj : H.Adj (Fin.last S.card) i.1 :=
-                hK.isClique hlast (Finset.mem_erase.mp i.2).2 (hK'_not_last i.1 i.2).symm
-              have hi_eq : j.castSucc = i.1 := Fin.castSucc_castPred _ _
+            let j : Fin S.card := Fin.castPred i.val (hK'_not_last i.val i.property)
+            ⟨(e.symm j).val, by
+              have hadj : H.Adj (Fin.last S.card) i.val :=
+                hK.isClique hlast (Finset.mem_erase.mp i.property).2
+                  (hK'_not_last i.val i.property).symm
+              have hi_eq : j.castSucc = i.val := Fin.castSucc_castPred _ _
               rw [← hi_eq] at hadj
               exact (onePointExtGraph_last_castSucc_adj G A B j).mp hadj⟩,
           fun i₁ i₂ h ↦ Subtype.ext (by
-            have h' : e.symm (Fin.castPred i₁.1 (hK'_not_last i₁.1 i₁.2)) =
-                e.symm (Fin.castPred i₂.1 (hK'_not_last i₂.1 i₂.2)) :=
-              Subtype.ext (congrArg (fun x : (A : Set V) ↦ x.1) h)
+            have h' : e.symm (Fin.castPred i₁.val (hK'_not_last i₁.val i₁.property)) =
+                e.symm (Fin.castPred i₂.val (hK'_not_last i₂.val i₂.property)) :=
+              Subtype.ext (congrArg (fun x : (A : Set V) ↦ x.val) h)
             have h'' := congrArg Fin.castSucc (e.symm.injective h')
             rwa [Fin.castSucc_castPred, Fin.castSucc_castPred] at h'')⟩
         have hAcl : (G.induce A).IsNClique (s - 1) A_verts := by
@@ -806,27 +813,27 @@ theorem isCountablyUniversalCliqueFree_iff_hasCliqueFreeExtensionProperty [Count
           obtain ⟨i₁, _, rfl⟩ := Finset.mem_map.mp hu
           obtain ⟨i₂, _, rfl⟩ := Finset.mem_map.mp hv
           have hne : i₁ ≠ i₂ := fun h ↦ huv (congrArg _ h)
-          have hadjH := hK'.isClique i₁.2 i₂.2 (fun h ↦ hne (Subtype.ext h))
-          have h1 := Fin.castSucc_castPred i₁.1 (hK'_not_last i₁.1 i₁.2)
-          have h2 := Fin.castSucc_castPred i₂.1 (hK'_not_last i₂.1 i₂.2)
+          have hadjH := hK'.isClique i₁.property i₂.property (fun h ↦ hne (Subtype.ext h))
+          have h1 := Fin.castSucc_castPred i₁.val (hK'_not_last i₁.val i₁.property)
+          have h2 := Fin.castSucc_castPred i₂.val (hK'_not_last i₂.val i₂.property)
           rw [← h1, ← h2] at hadjH
           exact (onePointExtGraph_castSucc_adj G A B _ _).mp hadjH
         exact hA A_verts hAcl
       · let V_verts : Finset V := K.attach.map
-          ⟨fun i ↦ (e.symm (Fin.castPred i.1 (fun h ↦ hlast (h ▸ i.2)))).1,
+          ⟨fun i ↦ (e.symm (Fin.castPred i.val (fun h ↦ hlast (h ▸ i.property)))).val,
           fun i₁ i₂ h ↦ Subtype.ext (by
             have h'' := e.symm.injective (Subtype.ext h)
-            have h1 := Fin.castSucc_castPred i₁.1 (fun h' ↦ hlast (h' ▸ i₁.2))
-            have h2 := Fin.castSucc_castPred i₂.1 (fun h' ↦ hlast (h' ▸ i₂.2))
+            have h1 := Fin.castSucc_castPred i₁.val (fun h' ↦ hlast (h' ▸ i₁.property))
+            have h2 := Fin.castSucc_castPred i₂.val (fun h' ↦ hlast (h' ▸ i₂.property))
             rw [← h1, ← h2, h''])⟩
         have hGcl : G.IsNClique s V_verts := by
           refine ⟨fun u hu v hv huv ↦ ?_, by simpa [V_verts] using hK.card_eq⟩
           obtain ⟨i₁, _, rfl⟩ := Finset.mem_map.mp hu
           obtain ⟨i₂, _, rfl⟩ := Finset.mem_map.mp hv
           have hne : i₁ ≠ i₂ := fun h ↦ huv (congrArg _ h)
-          have hadjH := hK.isClique i₁.2 i₂.2 (fun h ↦ hne (Subtype.ext h))
-          have h1 := Fin.castSucc_castPred i₁.1 (fun h' ↦ hlast (h' ▸ i₁.2))
-          have h2 := Fin.castSucc_castPred i₂.1 (fun h' ↦ hlast (h' ▸ i₂.2))
+          have hadjH := hK.isClique i₁.property i₂.property (fun h ↦ hne (Subtype.ext h))
+          have h1 := Fin.castSucc_castPred i₁.val (fun h' ↦ hlast (h' ▸ i₁.property))
+          have h2 := Fin.castSucc_castPred i₂.val (fun h' ↦ hlast (h' ▸ i₂.property))
           rw [← h1, ← h2] at hadjH
           exact (onePointExtGraph_castSucc_adj G A B _ _).mp hadjH
         exact hcf V_verts hGcl
@@ -1030,7 +1037,7 @@ theorem not_hasCliqueFreeExtensionProperty_of_vaddInvariant
     have hKcard := hK.card_eq
     have hKsub : ∀ u ∈ K, u ∈ S := fun u hu ↦
       let ⟨w, _, hw⟩ := Finset.mem_map.mp hu
-      hw ▸ w.2
+      hw ▸ w.property
     have hK_lt : K.card < s - 1 := by
       by_cases hKC : ∃ c₁ ∈ K, c₁ ∈ C
       · by_cases hKCb : ∃ y ∈ K, y ∈ C.image (· + b)

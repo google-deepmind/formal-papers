@@ -24,6 +24,11 @@ evaluation formulas for `deltaB`, `deltaM`, `partialOp`, `hB`, `hM`, `hT`, and `
 * `LieAlgebra.RelRotaBaxter.Cohomology.deltaB_zero_apply`, `deltaB_one_apply`,
   `deltaM_zero_apply`, `deltaM_one_apply`, `partialOp_one_apply`: explicit degree-`1` and
   degree-`2` differential evaluations.
+
+## References
+
+* Qinxiu Sun, Qianwen Zhu, *Non-abelian extensions of relative Rota-Baxter Lie algebras and
+  Wells type exact sequences*, arXiv:2404.02752 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -14,9 +14,10 @@ public import TauCeti.MeasureTheory.Measure.Hausdorff
 
 import PaperLib.Analysis.ConvexPolyhedronSobolev.ConvexLipschitzDomain
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Convex.Differentiability
-import TauCeti.Analysis.Convex.SubgradientImage
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure
+import TauCeti.Analysis.Convex.Subgradient.Image
+import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 
 /-!
 # Automatic `C¹` Regularity of Convex Functions and `ℋ^{d-1}`-a.e. `C¹` Convex Boundaries
@@ -27,8 +28,8 @@ This module establishes two classical regularity pillars for convex functions an
    - Almost-everywhere differentiability on measurable convex subsets
      (`ConvexOn.ae_restrict_differentiableAt`).
    - Automatic continuity of `gradient f` and `fderiv ℝ f` on `{x ∈ U | DifferentiableAt ℝ f x}`
-     for a convex function `f` on an open subset `U` of any real Hilbert space, yielding
-     `ContDiffOn ℝ 1 f V` on any open differentiable subset `V ⊆ U`
+     for a convex function `f` on an open subset `U` of any real Hilbert space, and
+     `ContDiffOn ℝ 1 f V` on any open differentiable subset `V ⊆ U` of a real normed space
      (`ConvexOn.contDiffOn_one_of_differentiableOn`).
    - Singleton-subgradient characterization of differentiability in finite dimension
      (`ConvexOn.hasGradientAt_of_unique_subgradient`,
@@ -90,6 +91,12 @@ This module establishes two classical regularity pillars for convex functions an
   `Set.convexRegularBoundary_ball_one`, `Set.openUnitSquare2`,
   `Set.not_hasUniqueInwardNormal_openUnitSquare2_zero`,
   `Set.hasUniqueInwardNormal_openUnitSquare2_midpoint`, `not_continuousAt_gradient_abs_zero`
+
+## References
+
+* Qingyue Zhao, Kaixuan Ji, Heyang Zhao, Quanquan Gu, *Fast Rates for Offline Contextual Bandits
+  with Forward-KL Regularization under Single-Policy Concentrability*, arXiv:2605.09214 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -144,15 +151,11 @@ theorem ConvexOn.continuousWithinAt_gradient_differentiable {U : Set E} {f : E �
   have hdom₀ : ∀ᶠ z in 𝓝 x₀, fE z ≠ ⊤ :=
     Filter.eventually_of_mem (hU.mem_nhds hx₀) fun z hz ↦ by
       simp only [fE, hz, ↓reduceIte, ne_eq, EReal.coe_ne_top, not_false_eq_true]
-  rw [Metric.continuousWithinAt_iff]
-  intro ε hε
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1
-    (eventually_forall_mem_subdifferential_norm_sub_le hdom₀
-      (hd₀.hasGradientAt.congr_of_eventuallyEq heq₀) (half_pos hε))
-  refine ⟨δ, hδ, fun x hx hdist ↦ ?_⟩
-  have hle := hball hdist (gradient f x) (gradient_mem_subdifferential_ite hf hU hx.1 hx.2)
-  rw [dist_eq_norm]
-  linarith
+  exact (tendsto_snd_subdifferentialNhds hdom₀
+    (hd₀.hasGradientAt.congr_of_eventuallyEq heq₀)).comp
+    (tendsto_subdifferentialNhds (tendsto_id.mono_left nhdsWithin_le_nhds)
+      (eventually_nhdsWithin_of_forall (s := {x ∈ U | DifferentiableAt ℝ f x}) fun x hx ↦
+        gradient_mem_subdifferential_ite hf hU hx.1 hx.2))
 
 /-- **Automatic continuity of the gradient of a convex function on its differentiability locus.** -/
 theorem ConvexOn.continuousOn_gradient_differentiable {U : Set E} {f : E → ℝ}
@@ -177,19 +180,20 @@ theorem ConvexOn.continuousOn_fderiv_differentiable {U : Set E} {f : E → ℝ}
     ContinuousOn (fderiv ℝ f) {x ∈ U | DifferentiableAt ℝ f x} :=
   fun _ hx ↦ hf.continuousWithinAt_fderiv_differentiable hU hx.1 hx.2
 
+end Hilbert
+
 /-- **Automatic `C¹` regularity of a differentiable convex function.** If `f : E → ℝ` is convex on
-an open subset `U` of a real Hilbert space and differentiable on an open subset `V ⊆ U`, then `f`
+an open subset `U` of a real normed space and differentiable on an open subset `V ⊆ U`, then `f`
 is `ContDiffOn ℝ 1` on `V`. -/
-theorem ConvexOn.contDiffOn_one_of_differentiableOn {U V : Set E} {f : E → ℝ}
-    (hf : ConvexOn ℝ U f) (hU : IsOpen U) (hV : IsOpen V) (hVU : V ⊆ U)
-    (hdiff : DifferentiableOn ℝ f V) : ContDiffOn ℝ 1 f V := by
-  have hsub : V ⊆ {x ∈ U | DifferentiableAt ℝ f x} :=
-    fun x hx ↦ ⟨hVU hx, (hdiff x hx).differentiableAt (hV.mem_nhds hx)⟩
+theorem ConvexOn.contDiffOn_one_of_differentiableOn {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {U V : Set E} {f : E → ℝ} (hf : ConvexOn ℝ U f) (hU : IsOpen U)
+    (hV : IsOpen V) (hVU : V ⊆ U) (hdiff : DifferentiableOn ℝ f V) : ContDiffOn ℝ 1 f V := by
   rw [show (1 : WithTop ℕ∞) = ((0 : ℕ) + 1) by norm_num,
     contDiffOn_succ_iff_fderiv_of_isOpen hV]
-  exact ⟨hdiff, by simp, contDiffOn_zero.2 ((hf.continuousOn_fderiv_differentiable hU).mono hsub)⟩
-
-end Hilbert
+  refine ⟨hdiff, by simp, contDiffOn_zero.2 fun x hx ↦ ?_⟩
+  exact (hf.continuousAt_fderiv (hU.mem_nhds (hVU hx))
+    (Filter.eventually_of_mem (hV.mem_nhds hx) fun y hy ↦
+      (hdiff y hy).differentiableAt (hV.mem_nhds hy))).continuousWithinAt
 
 section FiniteDimSubgradient
 
@@ -206,53 +210,21 @@ theorem ConvexOn.hasGradientAt_of_unique_subgradient {U : Set E} {f : E → ℝ}
   classical
   let fE : E → EReal := fun z ↦ if z ∈ U then (f z : EReal) else ⊤
   have hconvE : Convex ℝ {p : E × ℝ | fE p.1 ≤ p.2} := convexOn_iff_convex_epigraph_ite.1 hf
-  have hmem_iff : ∀ {z g : E}, z ∈ U →
-      (g ∈ subdifferential (innerₗ E) fE z ↔ ∀ y ∈ U, f z + inner ℝ (y - z) g ≤ f y) := by
-    intro z g hz
-    simpa only [innerₗ_apply_apply] using mem_subdifferential_ite_iff (innerₗ E) (u := f) hz
-  obtain ⟨δ, hδ, hKsub⟩ := nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hx₀)
-  let K : Set E := closedBall x₀ δ
-  have hKint : K ⊆ interior {z | fE z ≠ ⊤} := by
+  have hmem_iff : ∀ {g : E},
+      g ∈ subdifferential (innerₗ E) fE x₀ ↔ ∀ y ∈ U, f x₀ + inner ℝ (y - x₀) g ≤ f y := by
+    intro g
+    simpa only [innerₗ_apply_apply] using mem_subdifferential_ite_iff (innerₗ E) (u := f) hx₀
+  have hx₀_int : x₀ ∈ interior {z | fE z ≠ ⊤} := by
     rwa [setOf_ite_ne_top, hU.interior_eq]
-  let T : E → E := fun z ↦
-    if h : (subdifferential (innerₗ E) fE z).Nonempty then h.choose else g₀
-  have hT_mem : ∀ z ∈ K, T z ∈ subdifferential (innerₗ E) fE z := fun z hz ↦ by
-    have hne := nonempty_subdifferential_of_mem_interior hconvE ite_ne_bot (hKint hz)
-    simpa only [T, dite_eq_left hne] using hne.choose_spec
-  have hTx₀ : T x₀ = g₀ :=
-    huniq (T x₀) ((hmem_iff hx₀).1 (hT_mem x₀ (mem_closedBall_self hδ.le)))
-  have hT_cont : ContinuousAt T x₀ := by
-    rw [Metric.continuousAt_iff, hTx₀]
-    intro ε hε
-    by_contra hnot
-    push Not at hnot
-    choose z hz_dist hz_far using fun n : ℕ ↦
-      hnot (min δ (1 / ((n : ℝ) + 1))) (lt_min hδ (by positivity))
-    have hGcomp :=
-      isCompact_setOf_mem_subdifferential hconvE ite_ne_bot (isCompact_closedBall x₀ δ) hKint
-    have hzK : ∀ n, z n ∈ K := fun n ↦ (hz_dist n).le.trans (min_le_left _ _)
-    obtain ⟨⟨x₁, g₁⟩, hg₁, φ, hφ_mono, hφ_lim⟩ :=
-      hGcomp.tendsto_subseq (x := fun n ↦ (z n, T (z n))) fun n ↦ ⟨hzK n, hT_mem (z n) (hzK n)⟩
-    have hz_lim : Tendsto z atTop (𝓝 x₀) := by
-      rw [Metric.tendsto_atTop]
-      intro η hη
-      obtain ⟨N, hN⟩ := exists_nat_one_div_lt hη
-      refine ⟨N, fun n hn ↦ (hz_dist n).trans_le ((min_le_right _ _).trans ?_)⟩
-      exact (one_div_le_one_div_of_le (by positivity) (by gcongr)).trans hN.le
-    have hx₁ : x₁ = x₀ :=
-      tendsto_nhds_unique (continuous_fst.continuousAt.tendsto.comp hφ_lim)
-        (hz_lim.comp hφ_mono.tendsto_atTop)
-    have hg₁_eq : g₁ = g₀ := by
-      subst hx₁
-      exact huniq g₁ ((hmem_iff hx₀).1 hg₁.2)
-    have hTlim : Tendsto (fun k ↦ T (z (φ k))) atTop (𝓝 g₀) :=
-      hg₁_eq ▸ continuous_snd.continuousAt.tendsto.comp hφ_lim
-    obtain ⟨k, hk⟩ := Metric.tendsto_atTop.1 hTlim ε hε
-    exact not_lt_of_ge (hz_far (φ k)) (hk k le_rfl)
-  have hgradE := hasGradientAt_toReal_of_continuousAt_subgradient hT_cont
-    (Filter.eventually_of_mem (closedBall_mem_nhds x₀ hδ) hT_mem)
-  rw [hTx₀] at hgradE
-  exact hgradE.congr_of_eventuallyEq
+  have hdE : DifferentiableAt ℝ (fun z ↦ (fE z).toReal) x₀ :=
+    (differentiableAt_toReal_iff_subsingleton_subdifferential hconvE ite_ne_bot hx₀_int).2
+      fun g₁ hg₁ g₂ hg₂ ↦ (huniq g₁ (hmem_iff.1 hg₁)).trans (huniq g₂ (hmem_iff.1 hg₂)).symm
+  have hdom : ∀ᶠ z in 𝓝 x₀, fE z ≠ ⊤ :=
+    Filter.eventually_of_mem (hU.mem_nhds hx₀) fun z hz ↦ by
+      simp only [fE, hz, ↓reduceIte, ne_eq, EReal.coe_ne_top, not_false_eq_true]
+  have hgradE : gradient (fun z ↦ (fE z).toReal) x₀ = g₀ :=
+    gradient_toReal_eq_of_mem_subdifferential (hmem_iff.2 hg₀) hdom hdE
+  exact (hgradE ▸ hdE.hasGradientAt).congr_of_eventuallyEq
     (Filter.eventually_of_mem (hU.mem_nhds hx₀) fun z hz ↦ by
       simp only [fE, hz, ↓reduceIte, EReal.toReal_coe])
 
@@ -814,7 +786,7 @@ theorem continuousOn_inwardUnitNormal {D : Set F} (hconv : Convex ℝ D) (hopen 
       hconv.exists_convex_isLipschitzChartWith hopen hx₀.1
     have hbound : ∀ y ∈ ball 0 b, |φ y| < a := fun _ hy ↦ hchart.abs_lt_of_two_mul_lt hlt hy
     set W : Set F := e ⁻¹' normalCylinder a b
-    have hW_nhds : W ∈ 𝓝 x₀ := hchart.preimage_normalCylinder_mem_nhds hex₀
+    have hW_nhds : W ∈ 𝓝 x₀ := hchart.toIsLipschitzChart.preimage_normalCylinder_mem_nhds hex₀
     have hgraph_eq : ∀ {x : F}, x ∈ frontier D → x ∈ W →
         e.symm (normalGraphEmbedding φ (e x).snd) = x := fun {x} hxF hxW ↦ by
       apply e.injective
@@ -859,14 +831,14 @@ theorem euclideanHausdorffMeasure_frontier_sdiff_convexRegularBoundary_eq_zero
   by_cases hnt : Nontrivial F
   · let E := EuclideanSpace ℝ (Fin (finrank ℝ F - 1))
     choose L e φ a b hex hchart hlt hφconv hpre using fun x : frontier D ↦
-      hconv.exists_convex_isLipschitzChartWith hopen x.2
+      hconv.exists_convex_isLipschitzChartWith hopen x.property
     obtain ⟨c, hcs, hc_cnt, hcov⟩ := TopologicalSpace.countable_cover_nhdsWithin
       (s := frontier D)
       (f := fun x ↦ if hx : x ∈ frontier D then
         e ⟨x, hx⟩ ⁻¹' normalCylinder (a ⟨x, hx⟩) (b ⟨x, hx⟩) else ∅)
       fun x hx ↦ by
         simpa only [dite_eq_left hx] using mem_nhdsWithin_of_mem_nhds
-          ((hchart ⟨x, hx⟩).preimage_normalCylinder_mem_nhds (hex ⟨x, hx⟩))
+          ((hchart ⟨x, hx⟩).toIsLipschitzChart.preimage_normalCylinder_mem_nhds (hex ⟨x, hx⟩))
     have hsub : frontier D \ D.convexRegularBoundary ⊆
         ⋃ x ∈ c, (frontier D \ D.convexRegularBoundary) ∩
           (if hx : x ∈ frontier D then

@@ -29,6 +29,11 @@ parametric continuity invariance.
   `Dynamics.brouwerDegree_eq_of_eq_on_frontier`,
   `Dynamics.brouwerDegree_eq_of_norm_sub_lt_on_frontier`: Kronecker existence, boundary
   determination, and Poincaré–Bohl / Rouché perturbation invariance.
+
+## References
+
+* Grzegorz Gabor, Krzysztof Rykaczewski, *Fixed Points of Cone Mapping with the Application to
+  Neural Networks*, arXiv:2207.09947 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -469,7 +474,7 @@ class BrouwerDegreeTheory (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
   congr_closure : ∀ {f g : E → E} {U : Set E} {p : E},
     Set.EqOn f g (closure U) → deg f U p = deg g U p
   /-- Kronecker solution property: if `deg f U p ≠ 0` for an admissible triple, then `p ∈ f '' U`.
-  -/
+-/
   mem_image_of_deg_ne_zero : ∀ {f : E → E} {U : Set E} {p : E},
     IsOpen U → Bornology.IsBounded U → ContinuousOn f (closure U) →
     p ∉ f '' frontier U → deg f U p ≠ 0 → p ∈ f '' U

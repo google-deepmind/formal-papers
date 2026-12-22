@@ -45,6 +45,12 @@ extreme singular-value sandwiches and non-vacuity/sharpness witnesses on `Fin 2`
   via `Matrix.realEigenModuli` and `Matrix.singularValues_map_real_complex`.
 - `Matrix.exists_strict_weyl_witness_fin_two`, `Matrix.exists_singular_weyl_witness_fin_two`:
   `Fin 2` upper-triangular strict-inequality and singular sharpness witnesses.
+
+## References
+
+* Pierre Matalon, Nicole Spillane, *Any nonincreasing convergence curves are simultaneously
+  possible for GMRES and weighted GMRES, as well as for left and right preconditioned GMRES*,
+  arXiv:2506.17193 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

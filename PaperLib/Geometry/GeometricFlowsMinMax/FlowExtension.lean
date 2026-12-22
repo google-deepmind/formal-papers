@@ -57,9 +57,9 @@ private theorem dualBasis_sum_apply {E : Type*} [NormedAddCommGroup E] [NormedSp
     Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul]
   rw [Finset.sum_eq_single i₀, Finset.sum_eq_single j₀]
   · simp
-  · intro j _ hj; simp [Ne.symm hj]
+  · intro j _ hj; simp [hj]
   · intro h; exact absurd (Finset.mem_univ j₀) h
-  · intro i _ hi; exact Finset.sum_eq_zero fun j _ ↦ by simp [Ne.symm hi]
+  · intro i _ hi; exact Finset.sum_eq_zero fun j _ ↦ by simp [hi]
   · intro h; exact absurd (Finset.mem_univ i₀) h
 
 private theorem tendstoUniformlyOn_sum {E W ι : Type*} [NormedAddCommGroup W]
@@ -1061,7 +1061,7 @@ theorem hamilton_positive_ricci_of_short_time_existence [ConnectedSpace M]
     have heq : (fun x : M ↦ metricScalarCurvature g_init x) =
         (leviCivitaConnection I M).scalarCurvature :=
       funext fun x ↦ metricScalarCurvature_eq_scalarCurvature g_init (fun _ _ _ ↦ rfl) x
-    rw [heq]; exact (leviCivitaConnection I M).contMDiff_scalarCurvature.continuous
+    rw [heq]; exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).continuous
   obtain ⟨xm, _, hxm⟩ :=
     isCompact_univ.exists_isMinOn ⟨x0, mem_univ x0⟩ hR0_cont.continuousOn
   let R_min : ℝ := metricScalarCurvature g_init xm

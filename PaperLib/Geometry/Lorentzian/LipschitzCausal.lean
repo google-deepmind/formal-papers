@@ -9,6 +9,7 @@ public import PaperLib.Geometry.Lorentzian.ProductSpacetime
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -28,6 +29,11 @@ global hyperbolicity, inextendible Lipschitz curves, and Lipschitz Cauchy surfac
 * `TauCeti.Manifold.LipCausalLe`, `TauCeti.Manifold.lipCausalSegment`,
   `TauCeti.Manifold.IsLipCausalSpacetime`, `TauCeti.Manifold.IsLipGloballyHyperbolic`,
   `TauCeti.Manifold.IsInextendibleLipFutureCausalCurve`, `TauCeti.Manifold.IsLipCauchySurface`.
+
+## References
+
+* Annegret Burtscher, Leonardo García-Heveling, *Global Hyperbolicity through the Eyes of the
+  Null Distance*, arXiv:2209.15610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,17 +195,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {X : Type*} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
 
-local instance {g_R : ContMDiffRiemannianMetric I ∞ E (fun x : X ↦ TangentSpace I x)}
+local instance instT2SpaceWithMetricLipCausal
+    {g_R : ContMDiffRiemannianMetric I ∞ E (fun x : X ↦ TangentSpace I x)}
     [T2Space X] : T2Space (WithMetric g_R) :=
   (WithMetric.homeomorph g_R).symm.t2Space
 
-local instance {g_R : ContMDiffRiemannianMetric I ∞ E (fun x : X ↦ TangentSpace I x)}
+local instance instPreconnectedSpaceWithMetricLipCausal
+    {g_R : ContMDiffRiemannianMetric I ∞ E (fun x : X ↦ TangentSpace I x)}
     [PreconnectedSpace X] : PreconnectedSpace (WithMetric g_R) :=
   PreconnectedSpace.mk <| by
     rw [← (WithMetric.homeomorph g_R).symm.surjective.range_eq, ← image_univ]
     exact isPreconnected_univ.image _ (WithMetric.homeomorph g_R).symm.continuous.continuousOn
 
-local instance {g_R : ContMDiffRiemannianMetric I ∞ E (fun x : X ↦ TangentSpace I x)}
+local instance instT3SpaceWithMetricLipCausal
+    {g_R : ContMDiffRiemannianMetric I ∞ E (fun x : X ↦ TangentSpace I x)}
     [T2Space X] : T3Space (WithMetric g_R) := by
   have : LocallyCompactSpace X := Manifold.locallyCompact_of_finiteDimensional I
   have : LocallyCompactSpace (WithMetric g_R) :=
@@ -332,7 +341,7 @@ theorem IsLocalLipschitzCurveOn.ae_mdifferentiableAt_Icc
     (fun t₀ ht₀ ↦ inter_mem_nhdsWithin _ (Metric.ball_mem_nhds t₀ (hr t₀ ht₀)))
   rw [Measure.restrict_congr_set Ioo_ae_eq_Icc.symm]
   refine ae_restrict_of_ae_restrict_of_subset (s := Ioo a b)
-    (t := ⋃ p ∈ F, Ioo a b ∩ Metric.ball p.1 (r p.1 p.2))
+    (t := ⋃ p ∈ F, Ioo a b ∩ Metric.ball p.val (r p.val p.property))
     (fun t ht ↦ let ⟨p, hpF, htp⟩ := mem_iUnion₂.mp (hF (Ioo_subset_Icc_self ht))
       mem_iUnion₂.mpr ⟨p, hpF, ht, htp.2⟩) ?_
   rw [ae_restrict_biUnion_finset_iff]; rintro ⟨t₀, ht₀⟩ _

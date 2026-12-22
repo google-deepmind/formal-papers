@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Optimization.AdaptiveSubmodular.IndepFamily
 public import PaperLib.Optimization.AdaptiveSubmodular.Policy
 
 /-!
@@ -28,6 +27,12 @@ weighted hereditary adaptive greedy decision-tree policies over finite ground se
   `AdaptiveSubmodular.selectedSet_hereditaryGreedyDet_mem`,
   `AdaptiveSubmodular.isFeasiblePolicy_hereditaryGreedySampled`,
   `AdaptiveSubmodular.policyRange_hereditaryGreedyDet_subset`.
+
+## References
+
+* Shaojie Tang, *Beyond Pointwise Submodularity: Non-Monotone Adaptive Submodular Maximization
+  subject to Knapsack and $k$-System Constraints*, arXiv:2104.04853 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

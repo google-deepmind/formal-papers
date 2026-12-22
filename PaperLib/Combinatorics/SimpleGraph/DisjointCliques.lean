@@ -48,6 +48,11 @@ to uniform product partitions `Fin m × Fin k` ($m K_k$) and variable-size index
 - `SimpleGraph.sigmaDisjointCliques`, `SimpleGraph.sigmaDisjointCliques_def`,
   `SimpleGraph.sigmaDisjointCliques_adj`, `SimpleGraph.sigmaDisjointCliques_adj_iff_fst_eq_and_ne`,
   `SimpleGraph.instDecidableRelSigmaDisjointCliques`, `SimpleGraph.degree_sigmaDisjointCliques`.
+
+## References
+
+* Saeed Shaebani, *Concerning FAT Colorings of Graphs*, arXiv:2512.11153 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -275,7 +280,7 @@ theorem sigmaDisjointCliques_adj_iff_fst_eq_and_ne {ι : Type*} (sizes : ι → 
 @[simp, grind =]
 theorem sigmaDisjointCliques_adj {ι : Type*} (sizes : ι → ℕ)
     {a b : Σ i : ι, Fin (sizes i)} :
-    (sigmaDisjointCliques sizes).Adj a b ↔ a.1 = b.1 ∧ a.2.1 ≠ b.2.1 := by
+    (sigmaDisjointCliques sizes).Adj a b ↔ a.1 = b.1 ∧ a.2.val ≠ b.2.val := by
   rw [sigmaDisjointCliques_adj_iff_fst_eq_and_ne]
   rcases a with ⟨i, u⟩
   rcases b with ⟨j, v⟩

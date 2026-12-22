@@ -51,6 +51,11 @@ This module develops the ideal theory of commutative Krasner $(m, n)$-hyperrings
   `MNHyperideal.IsStrictNAryPrimary`, `MNHyperideal.IsNArySPrime`,
   `MNHyperideal.IsNArySPrimary`, `MNHyperideal.IsStrictNArySPrimary`: $n$-ary multiplicative
   subsets and $n$-ary prime, primary, $S$-prime, and $S$-primary hyperideal predicates.
+
+## References
+
+* Mahdi Anbarloei, *On weakly S-primary hyyperideals*, arXiv:2408.01758 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

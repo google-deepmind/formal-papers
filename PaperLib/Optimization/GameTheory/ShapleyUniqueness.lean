@@ -97,7 +97,7 @@ theorem unanimityGame_of_subset {T S : Finset ι} (h : T ⊆ S) :
 theorem unanimityGame_of_not_subset {T S : Finset ι} (h : ¬ T ⊆ S) :
     unanimityGame T S = 0 := by
   have hT : T.Nonempty :=
-    Finset.nonempty_iff_ne_empty.mpr fun hTeq ↦ h (hTeq ▸ Finset.empty_subset S)
+    Finset.ne_empty_iff_nonempty.mp fun hTeq ↦ h (hTeq ▸ Finset.empty_subset S)
   rw [unanimityGame_eq_canonical hT, GameTheory.CooperativeGame.unanimityGame_of_not_subset hT h]
 
 /-- Every unanimity game on a nonempty coalition `T` is grounded (`unanimityGame T ∅ = 0`). -/
@@ -412,22 +412,22 @@ grounded cooperative games, `fun v ↦ shapleyValue v.1` is the unique value ope
 efficiency, symmetry, the null-player property, and additivity. -/
 theorem existsUnique_shapley_axioms :
     ∃! Φ : {v : Finset ι → ℝ // IsGrounded v} → (ι → ℝ),
-      (∀ v, IsEfficient v.1 (Φ v)) ∧
+      (∀ v, IsEfficient v.val (Φ v)) ∧
       (∀ v (i j : ι),
-        (∀ S : Finset ι, i ∉ S → j ∉ S → v.1 (insert i S) = v.1 (insert j S)) →
+        (∀ S : Finset ι, i ∉ S → j ∉ S → v.val (insert i S) = v.val (insert j S)) →
           Φ v i = Φ v j) ∧
       (∀ v (i : ι),
-        (∀ S : Finset ι, i ∉ S → v.1 (insert i S) = v.1 S) → Φ v i = 0) ∧
-      (∀ u w, Φ ⟨u.1 + w.1, u.2.add w.2⟩ = Φ u + Φ w) := by
-  refine ⟨fun v ↦ shapleyValue v.1, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+        (∀ S : Finset ι, i ∉ S → v.val (insert i S) = v.val S) → Φ v i = 0) ∧
+      (∀ u w, Φ ⟨u.val + w.val, u.property.add w.property⟩ = Φ u + Φ w) := by
+  refine ⟨fun v ↦ shapleyValue v.val, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
   · intro v
-    exact isEfficient_shapleyValue v.2
+    exact isEfficient_shapleyValue v.property
   · intro v i j hsym
     exact shapleyValue_eq_of_symmetric hsym
   · intro v i hnull
     exact shapleyValue_eq_zero_of_nullPlayer hnull
   · intro u w
-    exact shapleyValue_add u.1 w.1
+    exact shapleyValue_add u.val w.val
   · rintro Φ ⟨heff, hsym, hnull, hadd⟩
     classical
     ext ⟨v, hv⟩ i

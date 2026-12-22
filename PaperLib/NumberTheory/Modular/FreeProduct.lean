@@ -35,6 +35,12 @@ and the conjugacy and order classifications of finite-order elements in general 
   `ModularGroup.orderOf_mem_of_isOfFinOrder_sl2z`,
   `ModularGroup.exists_isOfFinOrder_sl2z_orderOf_iff`,
   `ModularGroup.not_isOfFinOrder_coe_T`, `ModularGroup.not_isOfFinOrder_T`.
+
+## References
+
+* Debattam Das, Krishnendu Gongopadhyay, Khushi Mishra, *Combinatorial Structure of Inert and
+  Ambiguous Classes in Modular Group*, arXiv:2602.19176 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

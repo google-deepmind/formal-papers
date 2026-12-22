@@ -52,6 +52,8 @@ the vanishing of anti-diagonal entries of skew-persymmetric matrices when `2` is
 * J. R. Weaver, "Centrosymmetric (cross-symmetric) matrices, their basic properties, eigenvalues,
   and eigenvectors", *The American Mathematical Monthly* 92 (1985), 711–717,
   doi:10.1080/00029890.1985.11971719.
+* Jordan Bounds, Ellis Edinkrah, *Commuting maps on the Heisenberg algebra*, arXiv:2511.16638
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

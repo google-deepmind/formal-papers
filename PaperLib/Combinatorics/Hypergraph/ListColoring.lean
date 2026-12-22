@@ -75,7 +75,8 @@ theorem IsConnected.exists_mem_edgeSet_ne_of_not_isConstantListAssignment {H : H
   obtain ⟨-, -, hrel⟩ := (vertReachable_def H u v).mp (((isConnected_def H).mp hconn).2 hu hv)
   clear hu hv; induction hrel with
   | refl => rfl
-  | @tail x y _ hadj ih => rcases hadj with ⟨e, he, hx, hy⟩; exact ih.trans (hall e he x hx y hy)
+  | @tail x y _ hadj ih =>
+    rcases hadj with ⟨-, e, he, hx, hy⟩; exact ih.trans (hall e he x hx y hy)
 
 /-- A map `c : V → γ` is an *`L`-coloring* of `H` if `c v ∈ L v` on `V(H)` and `c` is proper. -/
 def IsListColoring (H : Hypergraph V) (L : V → Finset γ) (c : V → γ) : Prop :=
@@ -97,24 +98,24 @@ lemma isListColoring_def (H : Hypergraph V) (L : V → Finset γ) (c : V → γ)
 respects `L` on `V(H)` and is non-monochromatic on every hyperedge `e ∈ E(H)`. -/
 theorem isListColoring_iff_on_vertexSet {H : Hypergraph V} {L : V → Finset γ} {c' : V → γ}
     {c : V(H) → γ} (hc : ∀ u : V(H), c' u = c u) :
-    H.IsListColoring L c' ↔ (∀ v : V(H), c v ∈ L v.1) ∧
+    H.IsListColoring L c' ↔ (∀ v : V(H), c v ∈ L v.val) ∧
       ∀ e ∈ E(H), ∃ (u : V(H)) (v : V(H)), (u : V) ∈ e ∧ (v : V) ∈ e ∧ c u ≠ c v := by
   rw [isListColoring_def, H.isProperColoring_iff_on_vertexSet hc]
-  refine and_congr_left fun _ ↦ ⟨fun h v ↦ hc v ▸ h v.1 v.2, fun h v hv ↦ ?_⟩
+  refine and_congr_left fun _ ↦ ⟨fun h v ↦ hc v ▸ h v.val v.property, fun h v hv ↦ ?_⟩
   have hv' := h ⟨v, hv⟩; rwa [← hc ⟨v, hv⟩] at hv'
 
 private abbrev VertexListColoring (H : Hypergraph V) (L : V → Finset γ) : Type _ :=
-  {c : V(H) → γ // (∀ v : V(H), c v ∈ L v.1) ∧
+  {c : V(H) → γ // (∀ v : V(H), c v ∈ L v.val) ∧
     ∀ e ∈ E(H), ∃ (u : V(H)) (v : V(H)), (u : V) ∈ e ∧ (v : V) ∈ e ∧ c u ≠ c v}
 
 /-- Natural cardinality of `V(H)`-restricted proper `L`-colorings of `H`. -/
 noncomputable def listColoringCount (H : Hypergraph V) (L : V → Finset γ) : ℕ :=
-  Nat.card {c : V(H) → γ // (∀ v : V(H), c v ∈ L v.1) ∧
+  Nat.card {c : V(H) → γ // (∀ v : V(H), c v ∈ L v.val) ∧
     ∀ e ∈ E(H), ∃ (u : V(H)) (v : V(H)), (u : V) ∈ e ∧ (v : V) ∈ e ∧ c u ≠ c v}
 
 /-- Definitional unfolding of `Hypergraph.listColoringCount`. -/
 lemma listColoringCount_def (H : Hypergraph V) (L : V → Finset γ) :
-    H.listColoringCount L = Nat.card {c : V(H) → γ // (∀ v : V(H), c v ∈ L v.1) ∧
+    H.listColoringCount L = Nat.card {c : V(H) → γ // (∀ v : V(H), c v ∈ L v.val) ∧
       ∀ e ∈ E(H), ∃ (u : V(H)) (v : V(H)), (u : V) ∈ e ∧ (v : V) ∈ e ∧ c u ≠ c v} := rfl
 
 /-- The empty hypergraph `⊥` has list coloring count `1` for every list assignment `L`. -/
@@ -122,34 +123,34 @@ lemma listColoringCount_def (H : Hypergraph V) (L : V → Finset γ) :
     (⊥ : Hypergraph V).listColoringCount L = 1 := by
   rw [listColoringCount_def]
   have : Unique (VertexListColoring (⊥ : Hypergraph V) L) :=
-    { default := ⟨fun u ↦ (Set.notMem_empty _ u.2).elim,
-        ⟨fun u ↦ (Set.notMem_empty _ u.2).elim, by simp⟩⟩
-      uniq := fun ⟨_, _⟩ ↦ Subtype.ext (funext fun u ↦ (Set.notMem_empty _ u.2).elim) }
+    { default := ⟨fun u ↦ (Set.notMem_empty _ u.property).elim,
+        ⟨fun u ↦ (Set.notMem_empty _ u.property).elim, by simp⟩⟩
+      uniq := fun ⟨_, _⟩ ↦ Subtype.ext (funext fun u ↦ (Set.notMem_empty _ u.property).elim) }
   exact Nat.card_unique
 
 /-- Bijection with `{c : V → γ // H.IsListColoring L c}` when `V(H) = Set.univ`. -/
 def listColoringEquivOfVertexSetEqUniv {H : Hypergraph V} (hV : V(H) = Set.univ)
-    (L : V → Finset γ) : {c : V(H) → γ // (∀ v : V(H), c v ∈ L v.1) ∧
+    (L : V → Finset γ) : {c : V(H) → γ // (∀ v : V(H), c v ∈ L v.val) ∧
       ∀ e ∈ E(H), ∃ (u : V(H)) (v : V(H)), (u : V) ∈ e ∧ (v : V) ∈ e ∧ c u ≠ c v} ≃
       {c : V → γ // H.IsListColoring L c} where
-  toFun c := ⟨fun v ↦ c.1 ⟨v, hV ▸ Set.mem_univ v⟩,
-    (H.isListColoring_iff_on_vertexSet (fun _ ↦ rfl)).mpr c.2⟩
-  invFun c := ⟨fun u ↦ c.1 u.1, (H.isListColoring_iff_on_vertexSet (fun _ ↦ rfl)).mp c.2⟩
+  toFun c := ⟨fun v ↦ c.val ⟨v, hV ▸ Set.mem_univ v⟩,
+    (H.isListColoring_iff_on_vertexSet (fun _ ↦ rfl)).mpr c.property⟩
+  invFun c := ⟨fun u ↦ c.val u.val, (H.isListColoring_iff_on_vertexSet (fun _ ↦ rfl)).mp c.property⟩
   left_inv _ := Subtype.ext (funext fun ⟨_, _⟩ ↦ rfl)
   right_inv _ := Subtype.ext rfl
 
 /-- Evaluation of the forward map of `listColoringEquivOfVertexSetEqUniv` at a vertex `v`. -/
 @[simp, grind =] theorem listColoringEquivOfVertexSetEqUniv_apply_coe {H : Hypergraph V}
     (hV : V(H) = Set.univ) (L : V → Finset γ)
-    (c : {c : V(H) → γ // (∀ v : V(H), c v ∈ L v.1) ∧
+    (c : {c : V(H) → γ // (∀ v : V(H), c v ∈ L v.val) ∧
       ∀ e ∈ E(H), ∃ (u : V(H)) (v : V(H)), (u : V) ∈ e ∧ (v : V) ∈ e ∧ c u ≠ c v}) (v : V) :
     (H.listColoringEquivOfVertexSetEqUniv hV L c : V → γ) v =
-      c.1 ⟨v, hV ▸ Set.mem_univ v⟩ := rfl
+      c.val ⟨v, hV ▸ Set.mem_univ v⟩ := rfl
 
 /-- Evaluation of the inverse map of `listColoringEquivOfVertexSetEqUniv` at `u : V(H)`. -/
 @[simp, grind =] theorem listColoringEquivOfVertexSetEqUniv_symm_apply_coe {H : Hypergraph V}
     (hV : V(H) = Set.univ) (L : V → Finset γ) (c : {c : V → γ // H.IsListColoring L c}) (u : V(H)) :
-    ((H.listColoringEquivOfVertexSetEqUniv hV L).symm c : V(H) → γ) u = c.1 u.1 := rfl
+    ((H.listColoringEquivOfVertexSetEqUniv hV L).symm c : V(H) → γ) u = c.val u.val := rfl
 
 /-- Cardinality of `{c : V → γ // H.IsListColoring L c}` when `V(H) = Set.univ`. -/
 theorem listColoringCount_eq_card_isListColoring {H : Hypergraph V} (hV : V(H) = Set.univ)
@@ -158,10 +159,10 @@ theorem listColoringCount_eq_card_isListColoring {H : Hypergraph V} (hV : V(H) =
   rw [listColoringCount_def]; exact Nat.card_congr (H.listColoringEquivOfVertexSetEqUniv hV L)
 
 private def listColoringPiEquiv (H : Hypergraph V) (L : V → Finset γ) :
-    VertexListColoring H L ≃ {f : ∀ v : V(H), ↥(L v.1) //
+    VertexListColoring H L ≃ {f : ∀ v : V(H), ↥(L v.val) //
       ∀ e ∈ E(H), ∃ (u : V(H)) (v : V(H)), (u : V) ∈ e ∧ (v : V) ∈ e ∧ (f u : γ) ≠ (f v : γ)} where
-  toFun c := ⟨fun v ↦ ⟨c.1 v, c.2.1 v⟩, c.2.2⟩
-  invFun f := ⟨fun v ↦ (f.1 v).1, fun v ↦ (f.1 v).2, f.2⟩
+  toFun c := ⟨fun v ↦ ⟨c.val v, c.property.1 v⟩, c.property.2⟩
+  invFun f := ⟨fun v ↦ (f.val v).val, fun v ↦ (f.val v).property, f.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -177,22 +178,23 @@ theorem listColoringCount_eq_chromaticCount_of_isConstantListAssignment {H : Hyp
   rcases V(H).eq_empty_or_nonempty with hemp | ⟨v₀, hv₀⟩
   · have : IsEmpty V(H) := ⟨fun ⟨_, hu⟩ ↦ by rw [hemp] at hu; exact hu⟩
     exact Nat.card_congr
-      { toFun := fun c ↦ ⟨isEmptyElim, fun e he ↦ let ⟨u, _⟩ := c.2.2 e he; isEmptyElim u⟩
+      { toFun := fun c ↦ ⟨isEmptyElim, fun e he ↦ let ⟨u, _⟩ := c.property.2 e he; isEmptyElim u⟩
         invFun := fun c ↦ ⟨isEmptyElim, isEmptyElim,
-          fun e he ↦ let ⟨u, _⟩ := c.2 e he; isEmptyElim u⟩
+          fun e he ↦ let ⟨u, _⟩ := c.property e he; isEmptyElim u⟩
         left_inv := fun _ ↦ Subtype.ext (funext isEmptyElim)
         right_inv := fun _ ↦ Subtype.ext (funext isEmptyElim) }
   · let φ : ↥(L v₀) ≃ Fin k := Finset.equivFinOfCardEq (hL v₀ hv₀)
-    have hLv : ∀ v : V(H), L v.1 = L v₀ := fun v ↦ hconst v.1 v.2 v₀ hv₀
+    have hLv : ∀ v : V(H), L v.val = L v₀ := fun v ↦ hconst v.val v.property v₀ hv₀
     refine Nat.card_congr
-      { toFun := fun c ↦ ⟨fun v ↦ φ ⟨c.1 v, hLv v ▸ c.2.1 v⟩, fun e he ↦ ?_⟩
-        invFun := fun c ↦ ⟨fun v ↦ (φ.symm (c.1 v)).1, fun v ↦ (hLv v).symm ▸ (φ.symm (c.1 v)).2,
+      { toFun := fun c ↦ ⟨fun v ↦ φ ⟨c.val v, hLv v ▸ c.property.1 v⟩, fun e he ↦ ?_⟩
+        invFun := fun c ↦ ⟨fun v ↦ (φ.symm (c.val v)).val, fun v ↦ (hLv v).symm ▸ (φ.symm
+            (c.val v)).property,
           fun e he ↦ ?_⟩
         left_inv := fun _ ↦ Subtype.ext <| funext fun _ ↦ by simp
         right_inv := fun _ ↦ Subtype.ext <| funext fun _ ↦ by simp }
-    · obtain ⟨u, v, hu, hv, hne⟩ := c.2.2 e he
+    · obtain ⟨u, v, hu, hv, hne⟩ := c.property.2 e he
       exact ⟨u, v, hu, hv, fun h ↦ hne (congrArg Subtype.val (φ.injective h))⟩
-    · obtain ⟨u, v, hu, hv, hne⟩ := c.2 e he
+    · obtain ⟨u, v, hu, hv, hne⟩ := c.property e he
       exact ⟨u, v, hu, hv, fun h ↦ hne (φ.symm.injective (Subtype.ext h))⟩
 
 private lemma listColoringCount_const_range (H : Hypergraph V) (k : ℕ) :
@@ -209,16 +211,17 @@ theorem exists_nat_listAssignment_eq_listColoringCount {H : Hypergraph V} (hV : 
   classical
   let U : Finset γ := hV.toFinset.biUnion L
   let φ : ↥U ≃ Fin #U := U.equivFin
-  let f : γ → ℕ := fun x ↦ if hx : x ∈ U then (φ ⟨x, hx⟩).1 else 0
+  let f : γ → ℕ := fun x ↦ if hx : x ∈ U then (φ ⟨x, hx⟩).val else 0
   have hsubU : ∀ {v : V}, v ∈ V(H) → L v ⊆ U := fun hv ↦
     Finset.subset_biUnion_of_mem L (hV.mem_toFinset.mpr hv)
   have hinjU : Set.InjOn f (U : Set γ) := fun x hx y hy hxy ↦ by
     dsimp only [f] at hxy
     rw [dite_eq_left (Finset.mem_coe.mp hx), dite_eq_left (Finset.mem_coe.mp hy)] at hxy
     exact congrArg Subtype.val (φ.injective (Fin.ext hxy))
-  let ψ (v : V(H)) : ↥(L v.1) ≃ ↥((L v.1).image f) := Equiv.ofBijective
-    (fun x ↦ ⟨f x.1, Finset.mem_image_of_mem f x.2⟩)
-    ⟨fun x y h ↦ Subtype.ext (hinjU (hsubU v.2 x.2) (hsubU v.2 y.2) (congrArg Subtype.val h)),
+  let ψ (v : V(H)) : ↥(L v.val) ≃ ↥((L v.val).image f) := Equiv.ofBijective
+    (fun x ↦ ⟨f x.val, Finset.mem_image_of_mem f x.property⟩)
+    ⟨fun x y h ↦ Subtype.ext (hinjU (hsubU v.property x.property) (hsubU v.property y.property)
+        (congrArg Subtype.val h)),
       fun ⟨y, hy⟩ ↦ let ⟨x, hx, hfx⟩ := Finset.mem_image.mp hy; ⟨⟨x, hx⟩, Subtype.ext hfx⟩⟩
   refine ⟨fun v ↦ (L v).image f, fun v hv ↦ Finset.card_image_of_injOn
     (hinjU.mono (Finset.coe_subset.mpr (hsubU hv))), ?_, ?_⟩
@@ -235,15 +238,16 @@ theorem exists_nat_listAssignment_eq_listColoringCount {H : Hypergraph V} (hV : 
       Nat.card_congr (H.listColoringPiEquiv (fun v ↦ (L v).image f)),
       Nat.card_congr (H.listColoringPiEquiv L)]
     refine Nat.card_congr
-      { toFun := fun g ↦ ⟨fun v ↦ (ψ v).symm (g.1 v), fun e he ↦ ?_⟩
-        invFun := fun g ↦ ⟨fun v ↦ ψ v (g.1 v), fun e he ↦ ?_⟩
-        left_inv := fun g ↦ Subtype.ext <| funext fun v ↦ (ψ v).apply_symm_apply (g.1 v)
-        right_inv := fun g ↦ Subtype.ext <| funext fun v ↦ (ψ v).symm_apply_apply (g.1 v) }
-    · obtain ⟨u, v, hu, hv, hne⟩ := g.2 e he; refine ⟨u, v, hu, hv, fun h ↦ hne ?_⟩
-      exact (congrArg Subtype.val ((ψ u).apply_symm_apply (g.1 u))).symm.trans
-        ((congrArg f h).trans (congrArg Subtype.val ((ψ v).apply_symm_apply (g.1 v))))
-    · obtain ⟨u, v, hu, hv, hne⟩ := g.2 e he
-      exact ⟨u, v, hu, hv, fun h ↦ hne (hinjU (hsubU u.2 (g.1 u).2) (hsubU v.2 (g.1 v).2) h)⟩
+      { toFun := fun g ↦ ⟨fun v ↦ (ψ v).symm (g.val v), fun e he ↦ ?_⟩
+        invFun := fun g ↦ ⟨fun v ↦ ψ v (g.val v), fun e he ↦ ?_⟩
+        left_inv := fun g ↦ Subtype.ext <| funext fun v ↦ (ψ v).apply_symm_apply (g.val v)
+        right_inv := fun g ↦ Subtype.ext <| funext fun v ↦ (ψ v).symm_apply_apply (g.val v) }
+    · obtain ⟨u, v, hu, hv, hne⟩ := g.property e he; refine ⟨u, v, hu, hv, fun h ↦ hne ?_⟩
+      exact (congrArg Subtype.val ((ψ u).apply_symm_apply (g.val u))).symm.trans
+        ((congrArg f h).trans (congrArg Subtype.val ((ψ v).apply_symm_apply (g.val v))))
+    · obtain ⟨u, v, hu, hv, hne⟩ := g.property e he
+      exact ⟨u, v, hu, hv, fun h ↦ hne (hinjU (hsubU u.property (g.val u).property)
+          (hsubU v.property (g.val v).property) h)⟩
 
 end ListAssignmentsAndColorings
 
@@ -362,11 +366,11 @@ theorem isChoosable_iff_listChromFunc_pos {H : Hypergraph V} (hV : V(H).Finite) 
     obtain ⟨c, hc₀⟩ := hc L₀ hL₀; rw [← hcount, listColoringCount_def]
     have : Finite _ := H.finite_vertexListColoring hV L₀
     exact Nat.card_pos_iff.mpr
-      ⟨⟨⟨fun u ↦ c u.1, (H.isListColoring_iff_on_vertexSet (fun _ ↦ rfl)).mp hc₀⟩⟩, ‹_›⟩
+      ⟨⟨⟨fun u ↦ c u.val, (H.isListColoring_iff_on_vertexSet (fun _ ↦ rfl)).mp hc₀⟩⟩, ‹_›⟩
   · have hposL := lt_of_lt_of_le hpos (H.listChromFunc_le_listColoringCount hV hL)
     rw [listColoringCount_def] at hposL; obtain ⟨⟨c₀, hc₀⟩, -⟩ := Nat.card_pos_iff.mp hposL
     exact ⟨fun v ↦ if hv : v ∈ V(H) then c₀ ⟨v, hv⟩ else 0,
-      (H.isListColoring_iff_on_vertexSet (fun u ↦ dite_eq_left u.2)).mpr hc₀⟩
+      (H.isListColoring_iff_on_vertexSet (fun u ↦ dite_eq_left u.property)).mpr hc₀⟩
 
 /-- Universe-polymorphic palette equivalence for `IsChoosable` when `V(H)` is finite. -/
 theorem isChoosable_iff_forall_type.{u} {H : Hypergraph V} (hV : V(H).Finite) (k : ℕ) :
@@ -378,7 +382,7 @@ theorem isChoosable_iff_forall_type.{u} {H : Hypergraph V} (hV : V(H).Finite) (k
       (H.listChromFunc_le_listColoringCount hV hL)
     rw [listColoringCount_def] at hpos; obtain ⟨⟨c₀, hc₀⟩, -⟩ := Nat.card_pos_iff.mp hpos
     exact ⟨fun v ↦ if hv : v ∈ V(H) then c₀ ⟨v, hv⟩ else Classical.choice hne,
-      (H.isListColoring_iff_on_vertexSet (fun u ↦ dite_eq_left u.2)).mpr hc₀⟩
+      (H.isListColoring_iff_on_vertexSet (fun u ↦ dite_eq_left u.property)).mpr hc₀⟩
   · let emb : ℕ ↪ ULift.{u} ℕ := ⟨ULift.up, ULift.up_injective⟩
     obtain ⟨c, hc⟩ := hall (ULift.{u} ℕ) (fun v ↦ (L v).map emb) (fun v hv ↦ by simp [hL v hv])
     refine ⟨fun v ↦ (c v).down, fun v hv ↦ ?_, fun e he ↦ ?_⟩
@@ -459,53 +463,55 @@ theorem commonColorCount_lt_of_ne {H : Hypergraph V} {k : ℕ} {W : Set V} {u v 
     (by rw [hL u (hWV hu), hL v (hWV hv)])
 
 private lemma forall_mem_eq_iff_vertReachable_pi {H : Hypergraph V} {S : Set (Set V)}
-    (hS : S ⊆ E(H)) {L : V → Finset γ} (f : ∀ v : V(H), ↥(L v.1)) :
+    (hS : S ⊆ E(H)) {L : V → Finset γ} (f : ∀ v : V(H), ↥(L v.val)) :
     (∀ e ∈ S, ∀ u v : V(H), (u : V) ∈ e → (v : V) ∈ e → (f u : γ) = (f v : γ)) ↔
       ∀ u v : V(H), (H.spanningSub S).VertReachable (u : V) (v : V) → (f u : γ) = (f v : γ) := by
   refine ⟨fun hmono u v hreach ↦ ?_, fun hreach e he u v hu hv ↦
     hreach u v (VertReachable.of_mem_edgeSet (mem_spanningSub_edgeSet_iff.mpr ⟨he, hS he⟩) hu hv)⟩
-  obtain ⟨-, -, hrel⟩ := (vertReachable_def (H.spanningSub S) u.1 v.1).mp hreach
+  obtain ⟨-, -, hrel⟩ := (vertReachable_def (H.spanningSub S) u.val v.val).mp hreach
   have key : ∀ {x y : V} (hx : x ∈ V(H)) (hy : y ∈ V(H)),
       Relation.ReflTransGen (H.spanningSub S).Adj x y → (f ⟨x, hx⟩ : γ) = (f ⟨y, hy⟩ : γ) := by
     intro x y hx hy hr; induction hr with
     | refl => rfl
     | @tail z w _ hadj ih =>
-      obtain ⟨e, he, hz, hw⟩ := hadj; obtain ⟨heS, heE⟩ := mem_spanningSub_edgeSet_iff.mp he
+      obtain ⟨-, e, he, hz, hw⟩ := hadj; obtain ⟨heS, heE⟩ := mem_spanningSub_edgeSet_iff.mp he
       have hzV : z ∈ V(H) := H.mem_vertexSet_of_mem_edgeSet heE hz
       exact (ih hzV).trans (hmono e heS ⟨z, hzV⟩ ⟨w, hy⟩ hz hw)
-  exact key u.2 v.2 hrel
+  exact key u.property v.property hrel
 
 private noncomputable def constOnComponentsListEquiv {H : Hypergraph V} (hV : V(H).Finite)
     (S : Set (Set V)) (L : V → Finset γ) :
-    {f : ∀ v : V(H), ↥(L v.1) //
+    {f : ∀ v : V(H), ↥(L v.val) //
       ∀ u v : V(H), (H.spanningSub S).VertReachable (u : V) (v : V) → (f u : γ) = (f v : γ)} ≃
-      ∀ C : ↥((H.spanningSub S).finite_components hV).toFinset, ↥(commonColors C.1 L) :=
+      ∀ C : ↥((H.spanningSub S).finite_components hV).toFinset, ↥(commonColors C.val L) :=
   let compOf (u : V(H)) : ↥((H.spanningSub S).finite_components hV).toFinset :=
-    ⟨(H.spanningSub S).componentOf u.1, ((H.spanningSub S).finite_components hV).mem_toFinset.mpr
-      ((H.spanningSub S).componentOf_mem_components u.2)⟩
+    ⟨(H.spanningSub S).componentOf u.val, ((H.spanningSub S).finite_components hV).mem_toFinset.mpr
+      ((H.spanningSub S).componentOf_mem_components u.property)⟩
   { toFun := fun f C ↦
-      let hC := ((H.spanningSub S).finite_components hV).mem_toFinset.mp C.2
+      let hC := ((H.spanningSub S).finite_components hV).mem_toFinset.mp C.property
       let hne := (H.spanningSub S).nonempty_of_mem_components hC
       let w₀ : V(H) := ⟨hne.choose,
         (H.spanningSub S).subset_vertexSet_of_mem_components hC hne.choose_spec⟩
-      ⟨(f.1 w₀ : γ), mem_commonColors_iff.mpr fun x hxC ↦ by
+      ⟨(f.val w₀ : γ), mem_commonColors_iff.mpr fun x hxC ↦ by
         have hxV : x ∈ V(H) := (H.spanningSub S).subset_vertexSet_of_mem_components hC hxC
         have hCw₀ := (H.spanningSub S).componentOf_eq_of_mem_components hC hne.choose_spec
-        rw [f.2 w₀ ⟨x, hxV⟩ (mem_componentOf_iff.mp (hCw₀.symm ▸ hxC))]; exact (f.1 ⟨x, hxV⟩).2⟩
-    invFun := fun g ↦ ⟨fun u ↦ ⟨(g (compOf u)).1, mem_commonColors_iff.mp (g (compOf u)).2 u.1
-        ((H.spanningSub S).mem_componentOf_self u.2)⟩, fun u v huv ↦ by
+        rw [f.property w₀ ⟨x, hxV⟩ (mem_componentOf_iff.mp (hCw₀.symm ▸ hxC))]; exact
+            (f.val ⟨x, hxV⟩).property⟩
+    invFun := fun g ↦ ⟨fun u ↦ ⟨(g (compOf u)).val, mem_commonColors_iff.mp (g
+        (compOf u)).property u.val
+        ((H.spanningSub S).mem_componentOf_self u.property)⟩, fun u v huv ↦ by
       dsimp only
       have hcomp : compOf u = compOf v :=
-        Subtype.ext (((H.spanningSub S).componentOf_eq_componentOf_iff u.2).mpr huv)
-      exact congrArg (fun C ↦ (g C).1) hcomp⟩
+        Subtype.ext (((H.spanningSub S).componentOf_eq_componentOf_iff u.property).mpr huv)
+      exact congrArg (fun C ↦ (g C).val) hcomp⟩
     left_inv := fun f ↦ Subtype.ext <| funext fun u ↦ Subtype.ext <| by
-      dsimp only; set hC := (H.spanningSub S).componentOf_mem_components u.2
+      dsimp only; set hC := (H.spanningSub S).componentOf_mem_components u.property
       set hne := (H.spanningSub S).nonempty_of_mem_components hC
-      exact (f.2 u ⟨hne.choose, _⟩ (mem_componentOf_iff.mp hne.choose_spec)).symm
+      exact (f.property u ⟨hne.choose, _⟩ (mem_componentOf_iff.mp hne.choose_spec)).symm
     right_inv := fun g ↦ funext fun C ↦ Subtype.ext <| by
-      dsimp only; set hC := ((H.spanningSub S).finite_components hV).mem_toFinset.mp C.2
+      dsimp only; set hC := ((H.spanningSub S).finite_components hV).mem_toFinset.mp C.property
       set hne := (H.spanningSub S).nonempty_of_mem_components hC
-      exact congrArg (fun D ↦ (g D).1)
+      exact congrArg (fun D ↦ (g D).val)
         (Subtype.ext ((H.spanningSub S).componentOf_eq_of_mem_components hC hne.choose_spec)) }
 
 /-- **Inclusion–exclusion powerset formula for `listColoringCount` (`Finset.sum`).** -/
@@ -518,9 +524,9 @@ theorem listColoringCount_eq_sum_powerset {H : Hypergraph V} (hV : V(H).Finite)
   have : Finite V(H) := hV.to_subtype
   let _ : Fintype V(H) := Fintype.ofFinite V(H)
   set hEfin := H.finite_edgeSet_of_finite_vertexSet hV; set E₀ := hEfin.toFinset
-  let isMono (e : Set V) (f : ∀ v : V(H), ↥(L v.1)) : Prop :=
+  let isMono (e : Set V) (f : ∀ v : V(H), ↥(L v.val)) : Prop :=
     ∀ u v : V(H), (u : V) ∈ e → (v : V) ∈ e → (f u : γ) = (f v : γ)
-  have hprod : ∀ f : ∀ v : V(H), ↥(L v.1),
+  have hprod : ∀ f : ∀ v : V(H), ↥(L v.val),
       (∏ e ∈ E₀, (1 - (if isMono e f then (1 : ℤ) else 0))) =
         if ∀ e ∈ E(H), ∃ (u : V(H)) (v : V(H)),
           (u : V) ∈ e ∧ (v : V) ∈ e ∧ (f u : γ) ≠ (f v : γ) then 1 else 0 := fun f ↦ by
@@ -531,10 +537,10 @@ theorem listColoringCount_eq_sum_powerset {H : Hypergraph V} (hV : V(H).Finite)
     · push Not at hprop; obtain ⟨e, he, hm⟩ := hprop; have hm' : isMono e f := hm
       exact Finset.prod_eq_zero (hEfin.mem_toFinset.mpr he) (by rw [ite_eq_left hm', sub_self])
   have hlhs : (H.listColoringCount L : ℤ) =
-      ∑ f : ∀ v : V(H), ↥(L v.1), ∏ e ∈ E₀, (1 - (if isMono e f then (1 : ℤ) else 0)) := by
+      ∑ f : ∀ v : V(H), ↥(L v.val), ∏ e ∈ E₀, (1 - (if isMono e f then (1 : ℤ) else 0)) := by
     rw [Finset.sum_congr rfl fun f _ ↦ hprod f, Finset.sum_boole, listColoringCount_def,
       Nat.card_congr (H.listColoringPiEquiv L), Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hexpand : ∀ f : ∀ v : V(H), ↥(L v.1),
+  have hexpand : ∀ f : ∀ v : V(H), ↥(L v.val),
       (∏ e ∈ E₀, (1 - (if isMono e f then (1 : ℤ) else 0))) =
         ∑ t ∈ E₀.powerset, (-1 : ℤ) ^ #t * (if ∀ e ∈ t, isMono e f then 1 else 0) := fun f ↦ by
     simp only [sub_eq_add_neg]; rw [Finset.prod_one_add]; refine Finset.sum_congr rfl fun t _ ↦ ?_
@@ -546,14 +552,14 @@ theorem listColoringCount_eq_sum_powerset {H : Hypergraph V} (hV : V(H).Finite)
       rw [ite_eq_right (fun h ↦ hnm (h e het)), mul_zero]
       exact Finset.prod_eq_zero het (by simp [hnm])
   have hinter : ∀ t ∈ E₀.powerset,
-      (∑ f : ∀ v : V(H), ↥(L v.1), if ∀ e ∈ t, isMono e f then (1 : ℤ) else 0) =
+      (∑ f : ∀ v : V(H), ↥(L v.val), if ∀ e ∈ t, isMono e f then (1 : ℤ) else 0) =
         ∏ C ∈ ((H.spanningSub (t : Set (Set V))).finite_components hV).toFinset,
           (commonColorCount C L : ℤ) := fun t ht ↦ by
     have htE : (t : Set (Set V)) ⊆ E(H) := fun e he ↦
       hEfin.mem_toFinset.mp (Finset.mem_powerset.mp ht (Finset.mem_coe.mp he))
     rw [Finset.sum_boole, ← Nat.cast_prod]; norm_cast
-    have hcard_eq : #(Finset.univ.filter fun f : ∀ v : V(H), ↥(L v.1) ↦ ∀ e ∈ t, isMono e f) =
-        Nat.card {f : ∀ v : V(H), ↥(L v.1) //
+    have hcard_eq : #(Finset.univ.filter fun f : ∀ v : V(H), ↥(L v.val) ↦ ∀ e ∈ t, isMono e f) =
+        Nat.card {f : ∀ v : V(H), ↥(L v.val) //
           ∀ u v : V(H), (H.spanningSub (t : Set (Set V))).VertReachable (u : V) (v : V) →
             (f u : γ) = (f v : γ)} := by
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]; congr 1; ext f
@@ -598,7 +604,7 @@ theorem components_spanningSub_union_singleton_eq_of_componentCount_eq {H : Hype
     induction hrel with
     | refl => exact VertReachable.refl huS
     | @tail x y _ hadj ih =>
-      obtain ⟨f, hf, hx, hy⟩ := hadj; obtain ⟨hfU, hfE⟩ := mem_spanningSub_edgeSet_iff.mp hf
+      obtain ⟨-, f, hf, hx, hy⟩ := hadj; obtain ⟨hfU, hfE⟩ := mem_spanningSub_edgeSet_iff.mp hf
       rcases hfU with hfS | rfl
       · exact ih.trans (VertReachable.of_mem_edgeSet
           (mem_spanningSub_edgeSet_iff.mpr ⟨hfS, hfE⟩) hx hy)
@@ -676,7 +682,7 @@ theorem isConnected_induce_of_mem_components {H : Hypergraph V} {C : Set V}
   induction hrel with
   | refl => exact VertReachable.refl huI
   | @tail x y _ hadj ih =>
-    obtain ⟨e, he, hx, hy⟩ := hadj
+    obtain ⟨-, e, he, hx, hy⟩ := hadj
     have hxC : x ∈ C := H.induce_vertexSet_of_mem_components hC ▸ ih.mem_right
     have heC : e ⊆ C := H.componentOf_eq_of_mem_components hC hxC ▸
       H.subset_componentOf_of_mem_edgeSet he hx
@@ -743,46 +749,52 @@ theorem size_eq_sum_induce_components {H : Hypergraph V} (hV : V(H).Finite)
   congr 1; ext e; simp [mem_induce_edgeSet_iff]
 
 private lemma apply_compOf_eq {H : Hypergraph V} {K : Finset (Set V)}
-    {f : ∀ C : ↥K, V(H.induce C.1) → γ} {D C : ↥K} (hDC : D = C) (x : V)
-    (hxD : x ∈ V(H.induce D.1)) (hxC : x ∈ V(H.induce C.1)) :
+    {f : ∀ C : ↥K, V(H.induce C.val) → γ} {D C : ↥K} (hDC : D = C) (x : V)
+    (hxD : x ∈ V(H.induce D.val)) (hxC : x ∈ V(H.induce C.val)) :
     f D ⟨x, hxD⟩ = f C ⟨x, hxC⟩ := by subst hDC; rfl
 
 private noncomputable def listColoringComponentEquiv {H : Hypergraph V} (hV : V(H).Finite)
     (hne : H.HasNonemptyEdges) (L : V → Finset γ) :
     VertexListColoring H L ≃
-      ∀ C : ↥(H.finite_components hV).toFinset, VertexListColoring (H.induce C.1) L := by
+      ∀ C : ↥(H.finite_components hV).toFinset, VertexListColoring (H.induce C.val) L := by
   classical
   let K := (H.finite_components hV).toFinset
-  have hsub : ∀ {X : Set V} (u : V(H.induce X)), u.1 ∈ V(H) := fun ⟨_, hu⟩ ↦ by
+  have hsub : ∀ {X : Set V} (u : V(H.induce X)), u.val ∈ V(H) := fun ⟨_, hu⟩ ↦ by
     rw [induce_vertexSet] at hu; exact hu.1
-  let compOf (v : V(H)) : ↥K := ⟨H.componentOf v.1,
-    (H.finite_components hV).mem_toFinset.mpr (H.componentOf_mem_components v.2)⟩
-  have hmem_compOf : ∀ v : V(H), v.1 ∈ V(H.induce (compOf v).1) := fun v ↦ by
-    rw [induce_vertexSet]; exact ⟨v.2, H.mem_componentOf_self v.2⟩
-  have hcompOf_eq : ∀ (v : V(H)) (C : ↥K), v.1 ∈ V(H.induce C.1) → compOf v = C := fun v C hvC ↦ by
+  let compOf (v : V(H)) : ↥K := ⟨H.componentOf v.val,
+    (H.finite_components hV).mem_toFinset.mpr (H.componentOf_mem_components v.property)⟩
+  have hmem_compOf : ∀ v : V(H), v.val ∈ V(H.induce (compOf v).val) := fun v ↦ by
+    rw [induce_vertexSet]; exact ⟨v.property, H.mem_componentOf_self v.property⟩
+  have hcompOf_eq : ∀ (v : V(H)) (C : ↥K), v.val ∈ V(H.induce C.val) → compOf v = C :=
+      fun v C hvC ↦ by
     apply Subtype.ext; rw [induce_vertexSet] at hvC
-    exact H.componentOf_eq_of_mem_components ((H.finite_components hV).mem_toFinset.mp C.2) hvC.2
+    exact H.componentOf_eq_of_mem_components
+        ((H.finite_components hV).mem_toFinset.mp C.property) hvC.2
   refine
-    { toFun := fun c C ↦ ⟨fun u ↦ c.1 ⟨u.1, hsub u⟩, ⟨fun u ↦ c.2.1 ⟨u.1, hsub u⟩, fun e he ↦ by
+    { toFun := fun c C ↦ ⟨fun u ↦ c.val ⟨u.val, hsub u⟩, ⟨fun u ↦ c.property.1 ⟨u.val, hsub u⟩,
+        fun e he ↦ by
           obtain ⟨heH, heC⟩ := mem_induce_edgeSet_iff.mp he
-          obtain ⟨u, v, hue, hve, hne'⟩ := c.2.2 e heH
-          exact ⟨⟨u.1, by rw [induce_vertexSet]; exact ⟨u.2, heC hue⟩⟩,
-            ⟨v.1, by rw [induce_vertexSet]; exact ⟨v.2, heC hve⟩⟩, hue, hve, hne'⟩⟩⟩
-      invFun := fun g ↦ ⟨fun v ↦ (g (compOf v)).1 ⟨v.1, hmem_compOf v⟩,
-        ⟨fun v ↦ (g (compOf v)).2.1 ⟨v.1, hmem_compOf v⟩, fun e heH ↦ by
+          obtain ⟨u, v, hue, hve, hne'⟩ := c.property.2 e heH
+          exact ⟨⟨u.val, by rw [induce_vertexSet]; exact ⟨u.property, heC hue⟩⟩,
+            ⟨v.val, by rw [induce_vertexSet]; exact ⟨v.property, heC hve⟩⟩, hue, hve, hne'⟩⟩⟩
+      invFun := fun g ↦ ⟨fun v ↦ (g (compOf v)).val ⟨v.val, hmem_compOf v⟩,
+        ⟨fun v ↦ (g (compOf v)).property.1 ⟨v.val, hmem_compOf v⟩, fun e heH ↦ by
           obtain ⟨C₀, ⟨hC₀, heC₀⟩, -⟩ := H.existsUnique_mem_components_of_mem_edgeSet hne heH
           let C' : ↥K := ⟨C₀, (H.finite_components hV).mem_toFinset.mpr hC₀⟩
-          obtain ⟨u, v, hue, hve, hne'⟩ := (g C').2.2 e (mem_induce_edgeSet_iff.mpr ⟨heH, heC₀⟩)
-          refine ⟨⟨u.1, hsub u⟩, ⟨v.1, hsub v⟩, hue, hve, fun heq ↦ hne' ?_⟩
-          have h1 := apply_compOf_eq (f := fun D ↦ (g D).1)
-            (hcompOf_eq ⟨u.1, hsub u⟩ C' u.2) u.1 (hmem_compOf ⟨u.1, hsub u⟩) u.2
-          have h2 := apply_compOf_eq (f := fun D ↦ (g D).1)
-            (hcompOf_eq ⟨v.1, hsub v⟩ C' v.2) v.1 (hmem_compOf ⟨v.1, hsub v⟩) v.2
+          obtain ⟨u, v, hue, hve, hne'⟩ :=
+              (g C').property.2 e (mem_induce_edgeSet_iff.mpr ⟨heH, heC₀⟩)
+          refine ⟨⟨u.val, hsub u⟩, ⟨v.val, hsub v⟩, hue, hve, fun heq ↦ hne' ?_⟩
+          have h1 := apply_compOf_eq (f := fun D ↦ (g D).val)
+            (hcompOf_eq ⟨u.val, hsub u⟩ C' u.property) u.val
+                (hmem_compOf ⟨u.val, hsub u⟩) u.property
+          have h2 := apply_compOf_eq (f := fun D ↦ (g D).val)
+            (hcompOf_eq ⟨v.val, hsub v⟩ C' v.property) v.val
+                (hmem_compOf ⟨v.val, hsub v⟩) v.property
           exact h1.symm.trans (heq.trans h2)⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun g ↦ funext fun C ↦ Subtype.ext <| funext fun u ↦
-        apply_compOf_eq (f := fun D ↦ (g D).1)
-          (hcompOf_eq ⟨u.1, hsub u⟩ C u.2) u.1 (hmem_compOf ⟨u.1, hsub u⟩) u.2 }
+        apply_compOf_eq (f := fun D ↦ (g D).val)
+          (hcompOf_eq ⟨u.val, hsub u⟩ C u.property) u.val (hmem_compOf ⟨u.val, hsub u⟩) u.property }
 
 /-- **Connected-component product factorization of `listColoringCount`.** -/
 theorem listColoringCount_eq_prod_components_induce {H : Hypergraph V} (hV : V(H).Finite)
@@ -849,11 +861,11 @@ theorem isUniform_completeBipartiteTwoFour : completeBipartiteTwoFour.IsUniform 
     (by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl | rfl | rfl <;> decide)⟩
 
 private lemma isProperColoring_bipartition {γ : Type*} {x y : γ} (hxy : x ≠ y) :
-    completeBipartiteTwoFour.IsProperColoring (fun i : Fin 6 ↦ if i.1 < 2 then x else y) := by
+    completeBipartiteTwoFour.IsProperColoring (fun i : Fin 6 ↦ if i.val < 2 then x else y) := by
   rw [isProperColoring_def, completeBipartiteTwoFour_edgeSet]
   rintro _ ⟨a, ha, b, hb, rfl⟩; refine ⟨a, by simp, b, by simp, ?_⟩
-  have ha2 : a.1 < 2 := by rcases ha with rfl | rfl <;> decide
-  have hb2 : ¬ b.1 < 2 := by rcases hb with rfl | rfl | rfl | rfl <;> decide
+  have ha2 : a.val < 2 := by rcases ha with rfl | rfl <;> decide
+  have hb2 : ¬ b.val < 2 := by rcases hb with rfl | rfl | rfl | rfl <;> decide
   simp [ha2, hb2, hxy]
 
 /-- `completeBipartiteTwoFour` is properly `2`-colorable (`0 < chromaticCount 2`). -/
@@ -955,7 +967,7 @@ theorem exists_listAssignment_and_listColoring_witnesses :
   let H := completeBipartiteTwoFour
   let L₁ : Fin 6 → Finset ℕ := fun _ ↦ Finset.range 2
   let L₂ : Fin 6 → Finset ℕ := fun i ↦ if i = 0 then {0} else {0, 1}
-  let c₁ : Fin 6 → ℕ := fun i ↦ if i.1 < 2 then 0 else 1
+  let c₁ : Fin 6 → ℕ := fun i ↦ if i.val < 2 then 0 else 1
   refine ⟨H, L₁, L₂, c₁, fun _ ↦ 0, isUniform_completeBipartiteTwoFour,
     H.isKListAssignment_const_range 2, fun hL₂ ↦ by have h0 := hL₂ 0 trivial; simp [L₂] at h0,
     H.isConstantListAssignment_const _, ?_, ?_, fun h ↦

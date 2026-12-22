@@ -64,6 +64,8 @@ convergent denominator degree $\deg q_n(\alpha)$:
   Acta Arith. 95 (2000), 139–166 (doi:10.4064/aa-95-2-139-166).
 - R. P. Stanley, *Enumerative Combinatorics, Vol. 2*, Cambridge Univ. Press, 1999
   (doi:10.1017/cbo9780511609589, ISBN 978-0-521-56069-6).
+* Dmitry Gayfulin, Erez Nesharim, *Sums of Laurent series with bounded partial quotients*,
+  arXiv:2511.11832 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

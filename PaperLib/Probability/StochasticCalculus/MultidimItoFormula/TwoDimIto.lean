@@ -41,6 +41,12 @@ distinct independent coordinates `B i`, `B j` (`i ≠ j`) of an independent filt
   `locallyBrownianIntegrable_partial_snd_comp_mul`,
   `locallyBrownianIntegrable_partial_fst_comp_mul_on`,
   `locallyBrownianIntegrable_partial_snd_comp_mul_on`.
+
+## References
+
+* Chiara Amorino, Jacek Malecki, Radomyra Shevchenko, *Drift parameter estimation for
+  interacting particle systems with singular repulsion*, arXiv:2610.20090 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -566,9 +572,10 @@ private lemma locallyBrownianIntegrable_bivariate_continuousOn_mul_on
   obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
     (hg.comp (hcX.prodMk hcY).continuousOn fun s hs ↦ hmemω s hs.2)
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 ⟨le_rfl, zero_le⟩)
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hmem' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 S)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp S
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] using
+      hσlp S
   refine (hmem'.const_mul C).mono
     (((hH_pred.mul hσ.isStronglyPredictable).mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable

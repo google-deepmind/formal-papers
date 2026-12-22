@@ -35,6 +35,11 @@ extending `PaperLib.Combinatorics.SimpleGraph.Eulerian` and
   `SimpleGraph.not_hasTrailOfVertices_of_card_edgeFinset_lt`,
   `SimpleGraph.not_hasTrailOfVertices_of_card_edgeFinset_eq_of_two_lt_odd`,
   `SimpleGraph.hasTrailOfVertices_of_isActiveConnected_of_card_odd_le_two`.
+
+## References
+
+* Masatoshi Osumi, *Ramsey Numbers of Trails*, arXiv:2109.00734 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -208,7 +213,7 @@ theorem HasTrailOfVertices.exists_fin_isTrailGraph_isContained {V : Type*} {G : 
     simp at hmem
   have hL_pos : 0 < L.length := List.length_pos_of_ne_nil hL_ne
   let r : ℕ := L.length
-  let f : Fin r → V := fun i ↦ L[i.1]
+  let f : Fin r → V := fun i ↦ L[i.val]
   have hf_inj : Function.Injective f := fun i j hij ↦
     Fin.ext ((List.Nodup.getElem_inj_iff hL_nd).mp hij)
   let H : SimpleGraph (Fin r) :=

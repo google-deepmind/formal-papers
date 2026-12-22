@@ -59,15 +59,15 @@ theorem exists_subseq_tendstoUniformlyOn_of_holderOnWith
       (∀ x ∈ K, ‖g x‖ ≤ M) ∧ HolderOnWith H α g K := by
   classical
   let _ : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  have hcont_sub (k : ℕ) : Continuous (fun x : K ↦ f k x.1) :=
-    ((hhol k).continuousOn hα).comp_continuous continuous_subtype_val fun x ↦ x.2
+  have hcont_sub (k : ℕ) : Continuous (fun x : K ↦ f k x.val) :=
+    ((hhol k).continuousOn hα).comp_continuous continuous_subtypeVal fun x ↦ x.property
   let F : ℕ → BoundedContinuousFunction K Y := fun k ↦
-    BoundedContinuousFunction.mkOfCompact ⟨fun x : K ↦ f k x.1, hcont_sub k⟩
+    BoundedContinuousFunction.mkOfCompact ⟨fun x : K ↦ f k x.val, hcont_sub k⟩
   have hcomp_cl : IsCompact (closure (range F)) := by
     refine BoundedContinuousFunction.arzela_ascoli (closedBall (0 : Y) (max M 0))
       (isCompact_closedBall _ _) (range F) ?_ ?_
     · rintro _ x ⟨k, rfl⟩
-      exact mem_closedBall_zero_iff.2 ((hbdd k x.1 x.2).trans (le_max_left M 0))
+      exact mem_closedBall_zero_iff.2 ((hbdd k x.val x.property).trans (le_max_left M 0))
     · refine Metric.equicontinuous_of_continuity_modulus (fun t ↦ (H : ℝ) * t ^ (α : ℝ)) ?_ _ ?_
       · have hα_pos : (0 : ℝ) < (α : ℝ) := NNReal.coe_pos.mpr hα
         have hlim : Tendsto (fun t : ℝ ↦ (H : ℝ) * t ^ (α : ℝ)) (𝓝 0) (𝓝 0) := by
@@ -76,7 +76,7 @@ theorem exists_subseq_tendstoUniformlyOn_of_holderOnWith
               (Real.continuousAt_rpow_const 0 (α : ℝ) (Or.inr hα_pos.le)).tendsto
         exact hlim
       · rintro x y ⟨_, k, rfl⟩
-        exact (holderOnWith_iff_dist_le.mp (hhol k)) x.1 x.2 y.1 y.2
+        exact (holderOnWith_iff_dist_le.mp (hhol k)) x.val x.property y.val y.property
   obtain ⟨g_bcf, -, φ, hφ_mono, hφ_lim⟩ :=
     hcomp_cl.tendsto_subseq (fun k ↦ subset_closure (mem_range_self k))
   let g : X → Y := fun x ↦ if hx : x ∈ K then g_bcf ⟨x, hx⟩ else 0
@@ -85,7 +85,7 @@ theorem exists_subseq_tendstoUniformlyOn_of_holderOnWith
     rw [continuousOn_iff_continuous_domRestrict]
     have heq : K.domRestrict g = g_bcf := by
       funext x
-      exact hg_eq x.1 x.2
+      exact hg_eq x.val x.property
     rw [heq]
     exact g_bcf.continuous
   have hunif : TendstoUniformlyOn (fun k ↦ f (φ k)) g atTop K := by
@@ -352,10 +352,10 @@ theorem exists_holderOnWith_of_locally_holder
     (hloc : ∀ x ∈ K, ∃ δ > 0, ∃ C : ℝ≥0, HolderOnWith C α f (K ∩ ball x δ)) :
     ∃ C : ℝ≥0, HolderOnWith C α f K := by
   by_cases hKne : K.Nonempty
-  · choose δ hδ_pos C_loc hC_loc using fun x : K ↦ hloc x.1 x.2
-    have hcov : K ⊆ ⋃ x : K, ball x.1 (δ x / 2) := fun y hy ↦
+  · choose δ hδ_pos C_loc hC_loc using fun x : K ↦ hloc x.val x.property
+    have hcov : K ⊆ ⋃ x : K, ball x.val (δ x / 2) := fun y hy ↦
       mem_iUnion.mpr ⟨⟨y, hy⟩, mem_ball_self (half_pos (hδ_pos ⟨y, hy⟩))⟩
-    obtain ⟨t, ht_cov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (δ x / 2))
+    obtain ⟨t, ht_cov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (δ x / 2))
       (fun _ ↦ isOpen_ball) hcov
     have ht_ne : t.Nonempty := by
       obtain ⟨y, hy⟩ := hKne
@@ -380,11 +380,11 @@ theorem exists_holderOnWith_of_locally_holder
       rw [mem_iUnion₂] at hxcov
       obtain ⟨p, hpt, hxp⟩ := hxcov
       have hrp : r₀ ≤ δ p / 2 := hx_min p hpt
-      have hxp' : x ∈ K ∩ ball p.1 (δ p) := ⟨hx, mem_ball.mpr (by
+      have hxp' : x ∈ K ∩ ball p.val (δ p) := ⟨hx, mem_ball.mpr (by
         have := mem_ball.mp hxp; linarith [hδ_pos p])⟩
-      have hyp' : y ∈ K ∩ ball p.1 (δ p) := ⟨hy, mem_ball.mpr (by
+      have hyp' : y ∈ K ∩ ball p.val (δ p) := ⟨hy, mem_ball.mpr (by
         have h1 := mem_ball.mp hxp
-        have h2 := dist_triangle y x p.1
+        have h2 := dist_triangle y x p.val
         rw [dist_comm y x] at h2
         linarith)⟩
       have hloc_le := (holderOnWith_iff_dist_le.mp (hC_loc p)) x hxp' y hyp'

@@ -987,20 +987,21 @@ theorem exists_deriv_bounds_of_isCkHolderJordanDomain {α : ℝ} {D : Set ℂ} {
   have hgc : ContinuousOn g (closure D) := by
     have : CompactSpace (closedBall (0 : ℂ) 1) :=
       isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : ℂ) 1)
-    let fRes : closedBall (0 : ℂ) 1 → closure D := fun z ↦ ⟨f z.1, hbij_cl.mapsTo z.2⟩
+    let fRes : closedBall (0 : ℂ) 1 → closure D := fun z ↦ ⟨f z.val, hbij_cl.mapsTo z.property⟩
     have hfRes_bij : Function.Bijective fRes :=
-      ⟨fun x y h ↦ Subtype.ext (hf_inj x.2 y.2 (congrArg Subtype.val h)),
-       fun y ↦ by obtain ⟨x, hx, hfx⟩ := hbij_cl.surjOn y.2; exact ⟨⟨x, hx⟩, Subtype.ext hfx⟩⟩
+      ⟨fun x y h ↦ Subtype.ext (hf_inj x.property y.property (congrArg Subtype.val h)),
+       fun y ↦ by obtain ⟨x, hx, hfx⟩ :=
+           hbij_cl.surjOn y.property; exact ⟨⟨x, hx⟩, Subtype.ext hfx⟩⟩
     let eqv : closedBall (0 : ℂ) 1 ≃ closure D := Equiv.ofBijective fRes hfRes_bij
     let e : closedBall (0 : ℂ) 1 ≃ₜ closure D :=
       Continuous.homeoOfEquivCompactToT2 (f := eqv) (hfc.mapsToRestrict hbij_cl.mapsTo)
-    have hge : ∀ y : closure D, g y.1 = (e.symm y).1 := fun y ↦
-      hf_inj (hgbij_cl.mapsTo y.2) (e.symm y).2
+    have hge : ∀ y : closure D, g y.val = (e.symm y).val := fun y ↦
+      hf_inj (hgbij_cl.mapsTo y.property) (e.symm y).property
         (by
-          have he : f (e.symm y).1 = y.1 := congrArg Subtype.val (e.apply_symm_apply y)
-          rw [hright y.2, he])
+          have he : f (e.symm y).val = y.val := congrArg Subtype.val (e.apply_symm_apply y)
+          rw [hright y.property, he])
     rw [continuousOn_iff_continuous_domRestrict]
-    convert continuous_subtype_val.comp e.symm.continuous using 1
+    convert continuous_subtypeVal.comp e.symm.continuous using 1
     ext y; exact hge y
   have hgd : DifferentiableOn ℂ g D := by
     have hinv := DifferentiableOn.invFunOn hfd isOpen_ball hfbij.injOn

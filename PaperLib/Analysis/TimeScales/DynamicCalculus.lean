@@ -19,6 +19,11 @@ arbitrary time scale `𝕋 : TimeScale`:
    `TimeScale.hasDerivWithinAt_signedDeltaIntegral_of_continuousWithinAt` and
    `TimeScale.hasDeltaDerivAt_signedDeltaIntegral_of_exists_gt`, and the second fundamental theorem
    `TimeScale.deltaIntegral_eq_sub_of_hasDeltaDerivAt`.
+
+## References
+
+* Abdul Awal Hadi Ahmed, Bipan Hazarika, *On Abstract Nonlinear Integro-Dynamic Equations in
+  Time Scale*, arXiv:2404.11616 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

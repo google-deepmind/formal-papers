@@ -4,6 +4,7 @@ public import PaperLib.Analysis.SpecialFunctions.ComplexFieldBeta.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 
 /-!
@@ -53,6 +54,11 @@ integral representation:
 - `Complex.gammaC_half_eq_one`, `Complex.gammaC_five_fourths_one_fourth`,
   `Complex.gammaC_five_fourths_one_fourth_ne_neg_sin`:
   non-vacuity evaluations and odd-spin reflection sign witness.
+
+## References
+
+* Yury A. Neretin, *On the Dotsenko-Fateev complex twin of the Selberg integral and its
+  extensions*, arXiv:2212.09112 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

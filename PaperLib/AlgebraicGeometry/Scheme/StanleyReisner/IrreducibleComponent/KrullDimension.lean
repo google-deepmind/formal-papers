@@ -101,11 +101,11 @@ private lemma ringKrullDim_quotient_iInf_of_finite {B : Type*} [CommRing B] {α 
       ⋃ a : α, PrimeSpectrum.zeroLocus (I a : Set B) := by
     rw [← Finset.inf_univ_eq_iInf, hfin]; ext; simp
   let X := PrimeSpectrum.zeroLocus ((⨅ a, I a : Ideal B) : Set B)
-  have hcover : ∀ x : X, ∃ a : α, x.1 ∈ PrimeSpectrum.zeroLocus (I a : Set B) := fun x ↦
-    Set.mem_iUnion.mp (hzl ▸ x.2)
+  have hcover : ∀ x : X, ∃ a : α, x.val ∈ PrimeSpectrum.zeroLocus (I a : Set B) := fun x ↦
+    Set.mem_iUnion.mp (hzl ▸ x.property)
   rw [← Ideal.topologicalKrullDim_zeroLocus, TauCeti.topologicalKrullDim_eq_iSup_of_isClosed
     (X := X) (fun a : α ↦ (Subtype.val : X → _) ⁻¹' PrimeSpectrum.zeroLocus (I a : Set B))
-    (fun a ↦ (PrimeSpectrum.isClosed_zeroLocus _).preimage continuous_subtype_val) hcover]
+    (fun a ↦ (PrimeSpectrum.isClosed_zeroLocus _).preimage continuous_subtypeVal) hcover]
   refine iSup_congr fun a ↦ ?_
   rw [Topology.IsEmbedding.subtypeVal.topologicalKrullDim_preimage, Subtype.range_coe,
     Set.inter_eq_left.mpr (PrimeSpectrum.zeroLocus_anti_mono (iInf_le I a)),
@@ -114,7 +114,7 @@ private lemma ringKrullDim_quotient_iInf_of_finite {B : Type*} [CommRing B] {α 
 private lemma ringKrullDim_quotient_biInf_of_finite {B : Type*} [CommRing B] {α : Type*} [Finite α]
     (P : α → Prop) (I : α → Ideal B) : ringKrullDim (B ⧸ ⨅ (a : α) (_ : P a), I a) =
       ⨆ (a : α) (_ : P a), ringKrullDim (B ⧸ I a) := by
-  rw [(iInf_subtype' : (⨅ (a : α) (_ : P a), I a) = ⨅ s : {a : α // P a}, I s.1),
+  rw [(iInf_subtype' : (⨅ (a : α) (_ : P a), I a) = ⨅ s : {a : α // P a}, I s.val),
     ringKrullDim_quotient_iInf_of_finite, iSup_subtype']
 
 end FiniteIntersectionKrullDim
@@ -249,8 +249,9 @@ theorem isPureDimensional_stanleyReisnerScheme_iff {F : _root_.LowerSet (Set ι)
   rw [TauCeti.isPureDimensional_primeSpectrum_iff, MvPolynomial.minimalPrimes_stanleyReisnerRing,
     Set.forall_mem_image]
   have hdim : ∀ ⦃S : Set ι⦄, S ∈ F → ringKrullDim (_root_.MvPolynomial.StanleyReisnerRing k F ⧸
-      Ideal.map (_root_.MvPolynomial.stanleyReisnerMk k F)
-        (_root_.MvPolynomial.coordVarIdeal k Sᶜ)) =
+      (Ideal.map (_root_.MvPolynomial.stanleyReisnerMk k F)
+        (_root_.MvPolynomial.coordVarIdeal k Sᶜ) :
+          Ideal (_root_.MvPolynomial.StanleyReisnerRing k F))) =
       (Nat.card ↥S : WithBot ℕ∞) := fun S hS ↦ by
     let φ : _root_.MvPolynomial.StanleyReisnerRing k F →+* _root_.MvPolynomial ↥S k :=
       (MvPolynomial.stanleyReisnerToFace k hS).toRingHom
@@ -290,7 +291,7 @@ private lemma isFacet_faceIdeal_coe_iff_of_ne_bot {K : _root_.PreAbstractSimplic
   rw [_root_.LowerSet.isFacet_iff, coe_mem_faceIdeal_iff]
   refine ⟨fun ⟨hmem, hmax⟩ ↦ ?_, fun ⟨hσK, hmax⟩ ↦ ⟨Or.inr hσK, fun T hT hσT ↦ ?_⟩⟩
   · rcases hmem with h | hσK
-    · subst h; obtain ⟨τ, hτ, -⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hK)
+    · subst h; obtain ⟨τ, hτ, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hK)
       have hsub := hmax (coe_mem_faceIdeal_iff.mpr (Or.inr hτ)) (by simp)
       exact ((K.isRelLowerSet_faces hτ).1.ne_empty
         (Finset.coe_inj.mp (Set.Subset.antisymm hsub (by simp)))).elim
@@ -308,7 +309,7 @@ private lemma isFacet_faceIdeal_coe_iff_of_ne_bot {K : _root_.PreAbstractSimplic
 theorem ringKrullDim_stanleyReisnerRing {K : _root_.PreAbstractSimplicialComplex ι} (hK : K ≠ ⊥)
     (k : Type*) [Field k] : ringKrullDim (K.StanleyReisnerRing k) = K.dimension + 1 := by
   rw [MvPolynomial.ringKrullDim_stanleyReisnerRing_of_field]
-  obtain ⟨σ₀, hσ₀, -⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hK)
+  obtain ⟨σ₀, hσ₀, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hK)
   refine le_antisymm (iSup₂_le fun S hS ↦ ?_) ?_
   · let σ : Finset ι := S.toFinite.toFinset
     have hσS : (σ : Set ι) = S := Set.Finite.coe_toFinset _

@@ -89,6 +89,8 @@ differentiation.
   EMS Textbooks in Mathematics, European Mathematical Society, 2006, `doi:10.4171/017`.
 - E. Hairer and G. Wanner, *Solving Ordinary Differential Equations II: Stiff and
   Differential-Algebraic Problems*, Springer, 1996, `doi:10.1007/978-3-642-05221-7`.
+* Nedialko S. Nedialkov, John D. Pryce, *Sub-ODEs Simplify Taylor Series Algorithms for Ordinary
+  Differential Equations*, arXiv:2503.21078 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -476,23 +478,23 @@ theorem totalJetDeriv_eq_sum_range {g : 𝕜 → (ι → ℕ → 𝕜) → 𝕜}
 `M` at `t`, `deriv (fun s ↦ g s (jetProlong x s)) t = totalJetDeriv g t (jetProlong x t)`. -/
 theorem deriv_jetProlong_comp_eq_totalJetDeriv
     {g : 𝕜 → (ι → ℕ → 𝕜) → 𝕜} {M : ℕ} {G : 𝕜 × (ι → Fin (M + 1) → 𝕜) → 𝕜}
-    (hg : ∀ s X, g s X = G (s, fun j k ↦ X j k.1)) {x : 𝕜 → ι → 𝕜} {t : 𝕜}
-    (hG : DifferentiableAt 𝕜 G (t, fun j k ↦ jetProlong x t j k.1))
+    (hg : ∀ s X, g s X = G (s, fun j k ↦ X j k.val)) {x : 𝕜 → ι → 𝕜} {t : 𝕜}
+    (hG : DifferentiableAt 𝕜 G (t, fun j k ↦ jetProlong x t j k.val))
     (hx : ∀ j k, k ≤ M → DifferentiableAt 𝕜 (iteratedDeriv k (fun s ↦ x s j)) t) :
     deriv (fun s ↦ g s (jetProlong x s)) t = totalJetDeriv g t (jetProlong x t) := by
-  let Y₀ : ι → Fin (M + 1) → 𝕜 := fun j k ↦ jetProlong x t j k.1
-  let V : ι → Fin (M + 1) → 𝕜 := fun j k ↦ jetProlong x t j (k.1 + 1)
+  let Y₀ : ι → Fin (M + 1) → 𝕜 := fun j k ↦ jetProlong x t j k.val
+  let V : ι → Fin (M + 1) → 𝕜 := fun j k ↦ jetProlong x t j (k.val + 1)
   let L := fderiv 𝕜 G (t, Y₀)
   have hfderiv : HasFDerivAt G L (t, Y₀) := hG.hasFDerivAt
   -- Step 1: differentiate the finite-order trajectory curve and apply the Fréchet chain rule.
-  have hΨ : HasDerivAt (fun s ↦ fun j (k : Fin (M + 1)) ↦ jetProlong x s j k.1) V t := by
+  have hΨ : HasDerivAt (fun s ↦ fun j (k : Fin (M + 1)) ↦ jetProlong x s j k.val) V t := by
     refine hasDerivAt_pi.mpr fun j ↦ hasDerivAt_pi.mpr fun k ↦ ?_
-    have hd := (hx j k.1 (Nat.lt_succ_iff.mp k.2)).hasDerivAt
+    have hd := (hx j k.val (Nat.lt_succ_iff.mp k.isLt)).hasDerivAt
     rwa [← iteratedDeriv_succ] at hd
-  have hcomp : HasDerivAt (fun s ↦ G (s, fun j k ↦ jetProlong x s j k.1)) (L (1, V)) t :=
+  have hcomp : HasDerivAt (fun s ↦ G (s, fun j k ↦ jetProlong x s j k.val)) (L (1, V)) t :=
     hfderiv.comp_hasDerivAt t ((hasDerivAt_id t).prodMk hΨ)
   have hlhs : deriv (fun s ↦ g s (jetProlong x s)) t = L (1, V) := by
-    rw [show (fun s ↦ g s (jetProlong x s)) = fun s ↦ G (s, fun j k ↦ jetProlong x s j k.1) from
+    rw [show (fun s ↦ g s (jetProlong x s)) = fun s ↦ G (s, fun j k ↦ jetProlong x s j k.val) from
       funext fun s ↦ hg s _, hcomp.deriv]
   -- Step 2: identify the explicit time derivative and each coordinate partial jet derivative.
   have htime : deriv (fun s ↦ g s (jetProlong x t)) t = L (1, 0) := by
@@ -501,17 +503,17 @@ theorem deriv_jetProlong_comp_eq_totalJetDeriv
     rw [show (fun s ↦ g s (jetProlong x t)) = fun s ↦ G (s, Y₀) from funext fun s ↦ hg s _,
       ht_der.deriv]
   have hpart : ∀ j (k : Fin (M + 1)),
-      partialJet g j k.1 t (jetProlong x t) = L (0, Pi.single j (Pi.single k 1)) := by
+      partialJet g j k.val t (jetProlong x t) = L (0, Pi.single j (Pi.single k 1)) := by
     intro j k
     let e : ι → Fin (M + 1) → 𝕜 := Pi.single j (Pi.single k 1)
-    have hfun : (fun w ↦ g t (updateJet (jetProlong x t) j k.1 w)) =
+    have hfun : (fun w ↦ g t (updateJet (jetProlong x t) j k.val w)) =
         fun w ↦ G (t, Y₀ + (w - Y₀ j k) • e) := by
       ext w; rw [hg]; congr 2; ext j' k'
       by_cases hj : j' = j
       · subst hj
         by_cases hk : k' = k
         · subst hk; simp [Y₀, e]
-        · simp [Y₀, e, hk, show k'.1 ≠ k.1 from fun h ↦ hk (Fin.ext h)]
+        · simp [Y₀, e, hk, show k'.val ≠ k.val from fun h ↦ hk (Fin.ext h)]
       · simp [Y₀, e, hj]
     have hlin : HasDerivAt (fun w ↦ Y₀ + (w - Y₀ j k) • e) e (Y₀ j k) := by
       have hd := (hasDerivAt_const (Y₀ j k) Y₀).add
@@ -524,8 +526,8 @@ theorem deriv_jetProlong_comp_eq_totalJetDeriv
   have hord : HasOrderBound g M := fun j d hd s X w ↦ by
     rw [hg, hg]; congr 2; ext j' k
     by_cases hj : j' = j
-    · subst hj; exact updateJet_ne_ord (ne_of_lt (k.2.trans_le hd)) X j' w
-    · exact updateJet_ne_var hj X d k.1 w
+    · subst hj; exact updateJet_ne_ord (ne_of_lt (k.isLt.trans_le hd)) X j' w
+    · exact updateJet_ne_var hj X d k.val w
   have hdecomp : (1, V) = (1, 0) +
       ∑ j : ι, ∑ k : Fin (M + 1), V j k • ((0 : 𝕜), Pi.single j (Pi.single k (1 : 𝕜))) := by
     ext <;> [simp [Prod.fst_sum]; simp [Prod.snd_sum, Pi.single_apply]]
@@ -661,8 +663,8 @@ theorem diffRowDAE_def (r : ι) (F : ι → 𝕜 → (ι → ℕ → 𝕜) → �
 /-- Smooth local solutions of `F` near `t₀` remain local solutions of `diffRowDAE r F` near `t₀`. -/
 theorem IsJetDAESolutionNear.diffRowDAE {F : ι → 𝕜 → (ι → ℕ → 𝕜) → 𝕜} {x : 𝕜 → ι → 𝕜} {t₀ : 𝕜}
     (hsol : IsJetDAESolutionNear F x t₀) (r : ι) {M : ℕ} {G : 𝕜 × (ι → Fin (M + 1) → 𝕜) → 𝕜}
-    (hFr : ∀ s X, F r s X = G (s, fun j k ↦ X j k.1))
-    (hG : ∀ᶠ t in 𝓝 t₀, DifferentiableAt 𝕜 G (t, fun j k ↦ jetProlong x t j k.1))
+    (hFr : ∀ s X, F r s X = G (s, fun j k ↦ X j k.val))
+    (hG : ∀ᶠ t in 𝓝 t₀, DifferentiableAt 𝕜 G (t, fun j k ↦ jetProlong x t j k.val))
     (hx : ∀ᶠ t in 𝓝 t₀, ∀ j k, k ≤ M → DifferentiableAt 𝕜 (iteratedDeriv k (fun s ↦ x s j)) t) :
     IsJetDAESolutionNear (NumericalAnalysis.diffRowDAE r F) x t₀ := by
   have hFr_zero : (fun s ↦ F r s (jetProlong x s)) =ᶠ[𝓝 t₀] 0 := hsol.mono fun s hs ↦ hs r

@@ -110,7 +110,7 @@ private lemma jacobiMatrix_mulVec_row (α β : ℕ → ℝ) {n : ℕ} (u : Fin n
     · rw [dite_eq_right hi1, Finset.sum_eq_zero]
       intro k _
       rw [ite_eq_right]
-      have hk := k.2
+      have hk := k.isLt
       omega
 
 /-- **Three-term recurrence in matrix-vector form**: for `1 ≤ n` and every `x : ℝ`,
@@ -151,7 +151,7 @@ theorem jacobiMatrix_mulVec_orthonormalMomentVec
       rw [ite_eq_right hi0] at hrec
       linarith
   · have hi_eq : (i : ℕ) = n - 1 := by
-      have := i.2
+      have := i.isLt
       omega
     have hieq : i = ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ := Fin.ext hi_eq
     have hn_eq : (i : ℕ) + 1 = n := by omega

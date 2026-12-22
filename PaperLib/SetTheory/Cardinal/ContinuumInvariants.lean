@@ -79,6 +79,11 @@ Rothberger's Gap Theorem (1941):
   `Topology.isEventuallyBoundedSeq_range_add_nat`,
   `Topology.not_isMaximalAlmostDisjointFamily_singleton_univ`,
   `Set.isNatSplittingFamily_setOf_infinite`, `Set.not_isNatSplittingFamily_even_odd`
+
+## References
+
+* Mario Jardón Santos, *A note on infinite partitions of free products of Boolean algebras*,
+  arXiv:2202.13451 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -136,12 +141,12 @@ private lemma exists_infinite_split_of_infinite {X : Set ℕ} (hX : X.Infinite) 
       have hmn := he_inj h
       omega).mono ?_
     rintro _ ⟨k, rfl⟩
-    exact ⟨(e (2 * k)).2, ⟨k, rfl⟩⟩
+    exact ⟨(e (2 * k)).property, ⟨k, rfl⟩⟩
   · refine (infinite_range_of_injective (f := fun k : ℕ ↦ (e (2 * k + 1) : ℕ)) fun m n h ↦ by
       have hmn := he_inj h
       omega).mono ?_
     rintro _ ⟨k, rfl⟩
-    refine ⟨(e (2 * k + 1)).2, ?_⟩
+    refine ⟨(e (2 * k + 1)).property, ?_⟩
     rintro ⟨m, hm⟩
     have hmn := he_inj hm
     omega
@@ -324,12 +329,12 @@ theorem isEventuallyBoundedSeq_of_countable {ℱ : Set (ℕ → ℕ)} (hℱ : �
   rcases ℱ.eq_empty_or_nonempty with rfl | hne
   · exact ⟨fun _ ↦ 0, fun _ h ↦ False.elim h⟩
   · obtain ⟨e, he⟩ := hℱ.exists_surjective hne
-    refine ⟨fun n ↦ (Finset.range (n + 1)).sup (fun k ↦ (e k).1 n), fun f hf ↦ ?_⟩
+    refine ⟨fun n ↦ (Finset.range (n + 1)).sup (fun k ↦ (e k).val n), fun f hf ↦ ?_⟩
     obtain ⟨k, hk⟩ := he ⟨f, hf⟩
     refine eventually_atTop.mpr ⟨k, fun n hn ↦ ?_⟩
-    have hfk : f = (e k).1 := (congrArg Subtype.val hk).symm
+    have hfk : f = (e k).val := (congrArg Subtype.val hk).symm
     rw [hfk]
-    exact Finset.le_sup (f := fun j ↦ (e j).1 n) (Finset.mem_range.mpr (Nat.lt_succ_of_le hn))
+    exact Finset.le_sup (f := fun j ↦ (e j).val n) (Finset.mem_range.mpr (Nat.lt_succ_of_le hn))
 
 /-- Standard Lean axioms lower bound $\aleph_1 \le \mathfrak{b}$. -/
 theorem aleph_one_le_boundingNumber : ℵ₁ ≤ boundingNumber := by
@@ -352,14 +357,14 @@ theorem not_isMaximalAlmostDisjointFamily_of_countable {𝒜 : Set (Set ℕ)} (h
   have h𝒜_card : #𝒜 = ℵ₀ :=
     le_antisymm (le_aleph0_iff_set_countable.mpr h𝒜) (aleph0_le_mk_set.mpr hmad.infinite)
   obtain ⟨e⟩ := Cardinal.eq.mp ((mk_denumerable ℕ).trans h𝒜_card.symm)
-  let A : ℕ → Set ℕ := fun n ↦ (e n).1
+  let A : ℕ → Set ℕ := fun n ↦ (e n).val
   let D : ℕ → Set ℕ := fun n ↦ A n \ ⋃ k < n, A k
   have hD_inf : ∀ n : ℕ, (D n).Infinite := by
     intro n
-    have hAn_inf : (A n).Infinite := hmad.isAlmostDisjointFamily.infinite_of_mem (e n).2
+    have hAn_inf : (A n).Infinite := hmad.isAlmostDisjointFamily.infinite_of_mem (e n).property
     have hfin : (⋃ k < n, (A n ∩ A k)).Finite :=
       (finite_lt_nat n).biUnion fun k hk ↦
-        hmad.isAlmostDisjointFamily.finite_inter (e n).2 (e k).2
+        hmad.isAlmostDisjointFamily.finite_inter (e n).property (e k).property
           fun h ↦ (mem_ofPred_eq.mp hk).ne' (e.injective (Subtype.ext h))
     have heq : D n = A n \ ⋃ k < n, (A n ∩ A k) := by
       ext m
@@ -408,56 +413,56 @@ theorem not_isNatSplittingFamily_of_countable {S : Set (Set ℕ)} (hS : S.Counta
   rcases S.eq_empty_or_nonempty with rfl | hne
   · exact Set.not_isNatSplittingFamily_empty hsplit
   · obtain ⟨e, he⟩ := hS.exists_surjective hne
-    let Y : ℕ → Set ℕ := fun n ↦ (e n).1
+    let Y : ℕ → Set ℕ := fun n ↦ (e n).val
     classical
     let step : {T : Set ℕ // T.Infinite} → ℕ → {T : Set ℕ // T.Infinite} := fun T n ↦
-      if h : (T.1 ∩ Y n).Infinite then ⟨T.1 ∩ Y n, h⟩
-      else ⟨T.1 \ Y n, by
-        have heq : T.1 \ Y n = T.1 \ (T.1 ∩ Y n) := by
+      if h : (T.val ∩ Y n).Infinite then ⟨T.val ∩ Y n, h⟩
+      else ⟨T.val \ Y n, by
+        have heq : T.val \ Y n = T.val \ (T.val ∩ Y n) := by
           ext m
           simp only [Set.mem_sdiff, mem_inter_iff, not_and]
           exact ⟨fun ⟨hm, hn⟩ ↦ ⟨hm, fun _ ↦ hn⟩, fun ⟨hm, hn⟩ ↦ ⟨hm, hn hm⟩⟩
         rw [heq]
-        exact T.2.sdiff (Set.not_infinite.mp h)⟩
+        exact T.property.sdiff (Set.not_infinite.mp h)⟩
     let Xseq : ℕ → {T : Set ℕ // T.Infinite} :=
       Nat.rec ⟨Set.univ, infinite_univ⟩ fun n T ↦ step T n
-    have hXseq_succ : ∀ n : ℕ, (Xseq (n + 1)).1 ⊆ (Xseq n).1 := fun n ↦ by
-      change (step (Xseq n) n).1 ⊆ (Xseq n).1
+    have hXseq_succ : ∀ n : ℕ, (Xseq (n + 1)).val ⊆ (Xseq n).val := fun n ↦ by
+      change (step (Xseq n) n).val ⊆ (Xseq n).val
       dsimp only [step]
       split_ifs
       · exact inter_subset_left
       · exact sdiff_subset
-    have hXseq_anti : Antitone (fun n ↦ (Xseq n).1) :=
+    have hXseq_anti : Antitone (fun n ↦ (Xseq n).val) :=
       antitone_nat_of_succ_le hXseq_succ
     obtain ⟨x, hx_strict, hx_mem⟩ :=
-      exists_strictMono_mem_of_forall_infinite fun n ↦ (Xseq (n + 1)).2
+      exists_strictMono_mem_of_forall_infinite fun n ↦ (Xseq (n + 1)).property
     have hX_inf : (range x).Infinite := infinite_range_of_injective hx_strict.injective
     obtain ⟨Z, hZS, hXZ_inter, hXZ_diff⟩ := hsplit (range x) hX_inf
     obtain ⟨k, hk⟩ := he ⟨Z, hZS⟩
     have hYk : Y k = Z := congrArg Subtype.val hk
-    have htail_sub : range x \ (Xseq (k + 1)).1 ⊆ x '' Iio k := by
+    have htail_sub : range x \ (Xseq (k + 1)).val ⊆ x '' Iio k := by
       rintro _ ⟨⟨n, rfl⟩, hn_not⟩
       refine ⟨n, ?_, rfl⟩
       by_contra hle
       rw [mem_Iio, not_lt] at hle
       exact hn_not (hXseq_anti (Nat.succ_le_succ hle) (hx_mem n))
-    have htail_fin : (range x \ (Xseq (k + 1)).1).Finite :=
+    have htail_fin : (range x \ (Xseq (k + 1)).val).Finite :=
       ((finite_Iio k).image x).subset htail_sub
-    by_cases hcase : ((Xseq k).1 ∩ Y k).Infinite
-    · have hsub_Y : (Xseq (k + 1)).1 ⊆ Y k := by
-        change (step (Xseq k) k).1 ⊆ Y k
+    by_cases hcase : ((Xseq k).val ∩ Y k).Infinite
+    · have hsub_Y : (Xseq (k + 1)).val ⊆ Y k := by
+        change (step (Xseq k) k).val ⊆ Y k
         dsimp only [step]
         split_ifs
         exact inter_subset_right
-      have hdiff_sub : range x \ Z ⊆ range x \ (Xseq (k + 1)).1 :=
+      have hdiff_sub : range x \ Z ⊆ range x \ (Xseq (k + 1)).val :=
         fun m hm ↦ ⟨hm.1, fun hmk ↦ hm.2 (hYk ▸ hsub_Y hmk)⟩
       exact hXZ_diff (htail_fin.subset hdiff_sub)
-    · have hdisj_Y : Disjoint (Xseq (k + 1)).1 (Y k) := by
-        change Disjoint (step (Xseq k) k).1 (Y k)
+    · have hdisj_Y : Disjoint (Xseq (k + 1)).val (Y k) := by
+        change Disjoint (step (Xseq k) k).val (Y k)
         dsimp only [step]
         split_ifs
         exact disjoint_sdiff_self_left
-      have hinter_sub : range x ∩ Z ⊆ range x \ (Xseq (k + 1)).1 :=
+      have hinter_sub : range x ∩ Z ⊆ range x \ (Xseq (k + 1)).val :=
         fun m hm ↦ ⟨hm.1, fun hmk ↦ hdisj_Y.notMem_of_mem_left hmk (hYk ▸ hm.2)⟩
       exact hXZ_inter (htail_fin.subset hinter_sub)
 
@@ -575,9 +580,9 @@ theorem partitionNumber_pomegaFin_eq :
     exact hP_card ▸ partitionNumber_le_of_isPartition hP_part hP_inf
   · obtain ⟨P, hP, hPinf, hPcard⟩ := exists_isPartition_card_eq (B := I.BooleanQuotient)
     rw [isPartition_iff, isDisjointFamily_iff] at hP
-    let rep : P → Set ℕ := fun p ↦ Classical.choose (I.mkBooleanQuotient_surjective p.1)
-    have hrep : ∀ p : P, I.mkBooleanQuotient (rep p) = p.1 :=
-      fun p ↦ Classical.choose_spec (I.mkBooleanQuotient_surjective p.1)
+    let rep : P → Set ℕ := fun p ↦ Classical.choose (I.mkBooleanQuotient_surjective p.val)
+    have hrep : ∀ p : P, I.mkBooleanQuotient (rep p) = p.val :=
+      fun p ↦ Classical.choose_spec (I.mkBooleanQuotient_surjective p.val)
     have hrep_inj : Function.Injective rep := fun p q hpq ↦ Subtype.ext <| by
       rw [← hrep p, ← hrep q, hpq]
     let 𝒜 : Set (Set ℕ) := Set.range rep
@@ -587,11 +592,11 @@ theorem partitionNumber_pomegaFin_eq :
       · rintro _ ⟨p, rfl⟩
         refine Order.Ideal.mkBooleanQuotient_finiteIdeal_ne_bot_iff.mp ?_
         rw [hrep p]
-        exact fun hbot ↦ hP.1.1 (hbot ▸ p.2)
+        exact fun hbot ↦ hP.1.1 (hbot ▸ p.property)
       · rintro _ ⟨p, rfl⟩ _ ⟨q, rfl⟩ hne
         refine Order.Ideal.disjoint_mkBooleanQuotient_finiteIdeal_iff.mp ?_
         rw [hrep p, hrep q]
-        exact hP.1.2 p.2 q.2 fun h ↦ hne (congrArg rep (Subtype.ext h))
+        exact hP.1.2 p.property q.property fun h ↦ hne (congrArg rep (Subtype.ext h))
       · have : Infinite P := hPinf.to_subtype
         exact Set.infinite_range_of_injective hrep_inj
       · obtain ⟨a, haP, hdisj⟩ :=
@@ -599,7 +604,7 @@ theorem partitionNumber_pomegaFin_eq :
         refine ⟨rep ⟨a, haP⟩, ⟨⟨a, haP⟩, rfl⟩, ?_⟩
         intro hfin
         apply hdisj
-        change Disjoint (⟨a, haP⟩ : P).1 (I.mkBooleanQuotient X)
+        change Disjoint (⟨a, haP⟩ : P).val (I.mkBooleanQuotient X)
         rw [← hrep ⟨a, haP⟩, Order.Ideal.disjoint_mkBooleanQuotient_finiteIdeal_iff,
           Set.inter_comm]
         exact hfin
@@ -638,9 +643,9 @@ theorem splittingNumber_pomegaFin_eq :
       _ = Cardinal.splittingNumber := hScard
   · obtain ⟨P, hP, hPcard⟩ := exists_isSplittingFamily_card_eq (B := I.BooleanQuotient)
     rw [isSplittingFamily_iff] at hP
-    let rep : P → Set ℕ := fun p ↦ Classical.choose (I.mkBooleanQuotient_surjective p.1)
-    have hrep : ∀ p : P, I.mkBooleanQuotient (rep p) = p.1 :=
-      fun p ↦ Classical.choose_spec (I.mkBooleanQuotient_surjective p.1)
+    let rep : P → Set ℕ := fun p ↦ Classical.choose (I.mkBooleanQuotient_surjective p.val)
+    have hrep : ∀ p : P, I.mkBooleanQuotient (rep p) = p.val :=
+      fun p ↦ Classical.choose_spec (I.mkBooleanQuotient_surjective p.val)
     let S : Set (Set ℕ) := Set.range rep
     have hS_split : Set.IsNatSplittingFamily S := by
       intro X hX
@@ -789,16 +794,16 @@ theorem boundingNumber_le_of_isRothbergerGap_pomegaFin
     exact Cardinal.aleph0_ne_zero (h𝒜_card.symm.trans (by simp))
   have h𝒜_count : 𝒜.Countable := Cardinal.le_aleph0_iff_set_countable.mp h𝒜_card.le
   obtain ⟨e, he⟩ := h𝒜_count.exists_surjective h𝒜_ne
-  let A : ℕ → Set ℕ := fun n ↦ Classical.choose (I.mkBooleanQuotient_surjective (e n).1)
-  have hA_mk : ∀ n : ℕ, I.mkBooleanQuotient (A n) = (e n).1 :=
-    fun n ↦ Classical.choose_spec (I.mkBooleanQuotient_surjective (e n).1)
-  let B : ℬ → Set ℕ := fun b ↦ Classical.choose (I.mkBooleanQuotient_surjective b.1)
-  have hB_mk : ∀ b : ℬ, I.mkBooleanQuotient (B b) = b.1 :=
-    fun b ↦ Classical.choose_spec (I.mkBooleanQuotient_surjective b.1)
+  let A : ℕ → Set ℕ := fun n ↦ Classical.choose (I.mkBooleanQuotient_surjective (e n).val)
+  have hA_mk : ∀ n : ℕ, I.mkBooleanQuotient (A n) = (e n).val :=
+    fun n ↦ Classical.choose_spec (I.mkBooleanQuotient_surjective (e n).val)
+  let B : ℬ → Set ℕ := fun b ↦ Classical.choose (I.mkBooleanQuotient_surjective b.val)
+  have hB_mk : ∀ b : ℬ, I.mkBooleanQuotient (B b) = b.val :=
+    fun b ↦ Classical.choose_spec (I.mkBooleanQuotient_surjective b.val)
   have hfin : ∀ b : ℬ, ∀ n : ℕ, (A n ∩ B b).Finite := fun b n ↦ by
     refine Order.Ideal.disjoint_mkBooleanQuotient_finiteIdeal_iff.mp ?_
     rw [hA_mk n, hB_mk b]
-    exact hdisj (e n).1 (e n).2 b.1 b.2
+    exact hdisj (e n).val (e n).property b.val b.property
   let f : ℬ → (ℕ → ℕ) := fun b n ↦ ((hfin b n).toFinset.sup id) + 1
   have hf_lt : ∀ b : ℬ, ∀ n : ℕ, ∀ m ∈ A n ∩ B b, m < f b n := fun b n m hm ↦
     Nat.lt_succ_of_le (Finset.le_sup (f := id) ((hfin b n).mem_toFinset.mpr hm))
@@ -823,19 +828,19 @@ theorem boundingNumber_le_of_isRothbergerGap_pomegaFin
     refine ⟨I.mkBooleanQuotient C, ?_, fun a ha ↦ ?_, fun b hb ↦ ?_⟩
     · obtain ⟨b₀, hb₀⟩ := hℬ_ne
       have hle : b₀ ≤ I.mkBooleanQuotient C := by
-        change (⟨b₀, hb₀⟩ : ℬ).1 ≤ I.mkBooleanQuotient C
+        change (⟨b₀, hb₀⟩ : ℬ).val ≤ I.mkBooleanQuotient C
         rw [← hB_mk ⟨b₀, hb₀⟩, Order.Ideal.mkBooleanQuotient_finiteIdeal_le_iff]
         exact hBC_fin ⟨b₀, hb₀⟩
       intro hc
       rw [hc, le_bot_iff] at hle
       exact hℬ_bot (hle ▸ hb₀)
     · obtain ⟨n, hn⟩ := he ⟨a, ha⟩
-      change Disjoint (⟨a, ha⟩ : 𝒜).1 (I.mkBooleanQuotient C)
+      change Disjoint (⟨a, ha⟩ : 𝒜).val (I.mkBooleanQuotient C)
       rw [← hn, ← hA_mk n, Order.Ideal.disjoint_mkBooleanQuotient_finiteIdeal_iff]
       refine (Finset.range (g n)).finite_toSet.subset ?_
       rintro m ⟨hmA, hmC⟩
       exact Finset.mem_coe.mpr (Finset.mem_range.mpr (hmC n hmA))
-    · change (⟨b, hb⟩ : ℬ).1 ≤ I.mkBooleanQuotient C
+    · change (⟨b, hb⟩ : ℬ).val ≤ I.mkBooleanQuotient C
       rw [← hB_mk ⟨b, hb⟩, Order.Ideal.mkBooleanQuotient_finiteIdeal_le_iff]
       exact hBC_fin ⟨b, hb⟩
   exact (Cardinal.boundingNumber_le_of_not_isEventuallyBoundedSeq hℱ_unb).trans

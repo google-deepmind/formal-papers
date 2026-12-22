@@ -60,6 +60,12 @@ inner product spaces:
 - `ProbabilityTheory.exists_nontrivial_minibatch_rademacher_bool`,
   `ProbabilityTheory.exists_biased_minibatch_counterexample_bool`: fair-coin examples on `Bool`
   illustrating the bound and showing necessity of the zero-mean hypothesis.
+
+## References
+
+* Yanpeng Liang, Luo Luo, *On the Complexity of Finding Stationary Points in Stochastic $(L_0,
+  L_1)$-Smooth Nonconvex Optimization*, arXiv:2610.21692 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

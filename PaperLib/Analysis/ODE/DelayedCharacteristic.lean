@@ -51,6 +51,11 @@ $$x''(t) + \mu x'(t) + k x(t) + \gamma x(t - \tau) = 0.$$
   `ODE.isEmpty_linearEquiv_continuousMap_Icc`,
   `ODE.not_nonempty_continuousLinearEquiv_continuousMap_Icc`.
 * Witnesses: `ODE.exists_delayedCharPoly_stability_and_crossing_witnesses`.
+
+## References
+
+* Mattia Coccolo, Miguel A. F. Sanjuán, *Nonlinear delayed forcing drives a non-delayed Duffing
+  oscillator*, arXiv:2309.07512 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -816,7 +821,7 @@ end CriticalDelayAndStability
 section HistorySpaceDimension
 
 private noncomputable def monomialOnIcc (a b : ℝ) (n : ℕ) : C(Set.Icc a b, ℝ) :=
-  ⟨fun t ↦ (t : ℝ) ^ n, continuous_subtype_val.pow n⟩
+  ⟨fun t ↦ (t : ℝ) ^ n, continuous_subtypeVal.pow n⟩
 
 private lemma linearIndependent_monomialOnIcc {a b : ℝ} (hab : a < b) :
     LinearIndependent ℝ (monomialOnIcc a b) := by
@@ -828,7 +833,7 @@ private lemma linearIndependent_monomialOnIcc {a b : ℝ} (hab : a < b) :
       rw [hg]; rfl
     have hsum : (∑ k ∈ s, g k • monomialOnIcc a b k) ⟨x, hx⟩ =
         ∑ k ∈ s, g k * x ^ k := by
-      simp [ContinuousMap.coe_sum, ContinuousMap.coe_smul, monomialOnIcc, smul_eq_mul]
+      simp [monomialOnIcc, smul_eq_mul]
     have heval : p.eval x = ∑ k ∈ s, g k * x ^ k := by
       simp [p, Polynomial.eval_finsetSum]
     rw [Polynomial.IsRoot.def, heval, ← hsum, hpt]
@@ -842,7 +847,7 @@ private lemma linearIndependent_monomialOnIcc {a b : ℝ} (hab : a < b) :
 private lemma false_of_finiteDimensional_continuousMap_Icc {a b : ℝ}
     [FiniteDimensional ℝ C(Set.Icc a b, ℝ)] (hab : a < b) : False := by
   let d : ℕ := Module.finrank ℝ C(Set.Icc a b, ℝ)
-  have hli : LinearIndependent ℝ (fun j : Fin (d + 1) ↦ monomialOnIcc a b j.1) :=
+  have hli : LinearIndependent ℝ (fun j : Fin (d + 1) ↦ monomialOnIcc a b j.val) :=
     (linearIndependent_monomialOnIcc hab).comp Fin.val Fin.val_injective
   have hcard := hli.fintype_card_le_finrank
   rw [Fintype.card_fin] at hcard

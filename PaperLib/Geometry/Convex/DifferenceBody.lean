@@ -573,7 +573,7 @@ theorem two_pow_mul_volumeReal_le_sub_self {K : Set E}
     rw [Subsingleton.eq_univ_of_nonempty (hKne.sub hKne), Subsingleton.eq_univ_of_nonempty hKne,
       hn, pow_zero, one_mul]
   have hKneg : NullMeasurableSet (-K) volume := by
-    rw [neg_eq_neg_one_smul_set]; exact Measure.NullMeasurableSet.const_smul hK (-1)
+    rw [neg_eq_neg_one_smul_set]; exact NullMeasurableSet.const_smul hK (-1)
   have hbm := TauCeti.volume_real_rpow_add_volume_real_rpow_le hn hKne hKne.neg hKneg
     (by rwa [← sub_eq_add_neg])
   rw [← sub_eq_add_neg, volumeReal_neg] at hbm

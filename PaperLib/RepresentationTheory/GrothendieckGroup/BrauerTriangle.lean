@@ -8,7 +8,8 @@ import Mathlib.RepresentationTheory.Maschke
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.Algebra.Module.Projective.Lift
 import TauCeti.Algebra.Module.Projective.LinearMap
-import TauCeti.Algebra.Module.Projective.Reduction
+import TauCeti.Algebra.Module.Projective.Reduction.Basic
+import TauCeti.Algebra.Module.Projective.Reduction.Lift
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -776,7 +777,7 @@ theorem homPairingK_cartanMap (w : ExactK0.{u} (finiteProjectiveModulesExactStru
       (cartanMap K[G] w) = w := by
     rw [← cartanEquiv_apply K[G] (finiteModules_le_admitsFiniteResolution K[G])]
     exact (cartanEquiv K[G] (finiteModules_le_admitsFiniteResolution K[G])).symm_apply_apply w
-  simp only [homPairingK, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [homPairingK, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     AddEquiv.coe_toIntLinearEquiv, h]
 
 /-- Evaluation of `TauCeti.homPairingK` on two module classes `[M]` and `[N]` equals
@@ -809,8 +810,8 @@ theorem homPairingK_comm (x y : ExactK0.{u} (finiteModulesExactStructure K[G])) 
     | add a b ha hb => simp only [map_add, LinearMap.add_apply, ha, hb]
     | neg a ha => simp only [map_neg, LinearMap.neg_apply, ha]
     | of N =>
-      have : Module.Finite K[G] M.obj := M.2
-      have : Module.Finite K[G] N.obj := N.2
+      have : Module.Finite K[G] M.obj := M.property
+      have : Module.Finite K[G] N.obj := N.property
       have : Module.Finite K M.obj := Module.Finite.trans K[G] M.obj
       have : Module.Finite K N.obj := Module.Finite.trans K[G] N.obj
       rw [homPairingK_of_of, homPairingK_of_of]
@@ -856,7 +857,7 @@ theorem homPairingK_brauerLiftK0 [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
       let eρL : ρLM.Equiv L.toRepresentation :=
         { toLinearEquiv := eL
           isIntertwining' := fun g ↦ LinearMap.ext fun x ↦ by
-            simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, eL, ρLM,
+            simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, eL, ρLM,
               Representation.ofModule'_apply]
             rw [_root_.Representation.asModuleEquiv_map_smul,
               _root_.Representation.asAlgebraHom_single, one_smul] }

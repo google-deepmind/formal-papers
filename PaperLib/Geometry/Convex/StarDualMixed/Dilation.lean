@@ -52,6 +52,11 @@ properties for star bodies in real normed spaces:
 - `Convex.starDilationFactor_closedBall_two_one_finTwo`,
   `Convex.starDilation_closedBall_one_two_finTwo`,
   `Convex.sInf_subset_closedBall_one_two_finTwo`.
+
+## References
+
+* Trí Minh Lê, *Power-law asymptotics of fractional $L^p$ polar projection bodies*,
+  arXiv:2601.05153 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,7 +115,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `sSup { (erayGauge K u).toReal ^ (-s) * (erayGauge L u).toReal ^ s | u ∈ sphere 0 1 }`. -/
 def starDilationFactor (s : ℝ) (K L : Set E) : ℝ :=
   sSup ((fun u : sphere (0 : E) 1 ↦
-    (erayGauge K u.1).toReal ^ (-s) * (erayGauge L u.1).toReal ^ s) '' univ)
+    (erayGauge K u.val).toReal ^ (-s) * (erayGauge L u.val).toReal ^ s) '' univ)
 
 /-- The dilation factor `starDilation K L = starDilationFactor 1 K L`. -/
 def starDilation (K L : Set E) : ℝ :=
@@ -120,7 +125,7 @@ def starDilation (K L : Set E) : ℝ :=
 theorem starDilationFactor_def (s : ℝ) (K L : Set E) :
     starDilationFactor s K L =
       sSup ((fun u : sphere (0 : E) 1 ↦
-        (erayGauge K u.1).toReal ^ (-s) * (erayGauge L u.1).toReal ^ s) '' univ) :=
+        (erayGauge K u.val).toReal ^ (-s) * (erayGauge L u.val).toReal ^ s) '' univ) :=
   rfl
 
 /-- Definitional unfolding of `Convex.starDilation`. -/
@@ -141,11 +146,11 @@ theorem starDilationFactor_nonneg (s : ℝ) (K L : Set E) :
 theorem continuous_erayGauge_rpow_mul {s : ℝ} (hs : 0 ≤ s) {K L : Set E}
     (hK : IsBoundedStarBody K) (hL : IsStarSetBody L) :
     Continuous (fun u : sphere (0 : E) 1 ↦
-      (erayGauge K u.1).toReal ^ (-s) * (erayGauge L u.1).toReal ^ s) := by
-  have h1 : Continuous (fun u : sphere (0 : E) 1 ↦ (erayGauge K u.1).toReal ^ (-s)) :=
+      (erayGauge K u.val).toReal ^ (-s) * (erayGauge L u.val).toReal ^ s) := by
+  have h1 : Continuous (fun u : sphere (0 : E) 1 ↦ (erayGauge K u.val).toReal ^ (-s)) :=
     hK.continuous_erayGauge.rpow_const fun u ↦
-      Or.inl (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne'
-  have h2 : Continuous (fun u : sphere (0 : E) 1 ↦ (erayGauge L u.1).toReal ^ s) :=
+      Or.inl (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne'
+  have h2 : Continuous (fun u : sphere (0 : E) 1 ↦ (erayGauge L u.val).toReal ^ s) :=
     hL.continuous_erayGauge.rpow_const fun _ ↦ Or.inr hs
   exact h1.mul h2
 
@@ -153,12 +158,12 @@ theorem continuous_erayGauge_rpow_mul {s : ℝ} (hs : 0 ≤ s) {K L : Set E}
 `0 ≤ s`, `K` is a bounded star body, and `L` is a possibly-unbounded star body. -/
 theorem le_starDilationFactor [ProperSpace E] {s : ℝ} (hs : 0 ≤ s) {K L : Set E}
     (hK : IsBoundedStarBody K) (hL : IsStarSetBody L) (u : sphere (0 : E) 1) :
-    (erayGauge K u.1).toReal ^ (-s) * (erayGauge L u.1).toReal ^ s ≤
+    (erayGauge K u.val).toReal ^ (-s) * (erayGauge L u.val).toReal ^ s ≤
       starDilationFactor s K L := by
   have : CompactSpace (sphere (0 : E) 1) :=
     isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E) 1)
   have hbdd : BddAbove ((fun v : sphere (0 : E) 1 ↦
-      (erayGauge K v.1).toReal ^ (-s) * (erayGauge L v.1).toReal ^ s) '' univ) :=
+      (erayGauge K v.val).toReal ^ (-s) * (erayGauge L v.val).toReal ^ s) '' univ) :=
     (isCompact_univ.image (continuous_erayGauge_rpow_mul hs hK hL)).bddAbove
   exact le_csSup hbdd ⟨u, trivial, rfl⟩
 
@@ -167,7 +172,7 @@ theorem le_starDilationFactor [ProperSpace E] {s : ℝ} (hs : 0 ≤ s) {K L : Se
 theorem exists_eq_starDilationFactor [ProperSpace E] [Nontrivial E] {s : ℝ} (hs : 0 ≤ s)
     {K L : Set E} (hK : IsBoundedStarBody K) (hL : IsStarSetBody L) :
     ∃ u₀ : sphere (0 : E) 1,
-      (erayGauge K u₀.1).toReal ^ (-s) * (erayGauge L u₀.1).toReal ^ s =
+      (erayGauge K u₀.val).toReal ^ (-s) * (erayGauge L u₀.val).toReal ^ s =
         starDilationFactor s K L := by
   have : CompactSpace (sphere (0 : E) 1) :=
     isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E) 1)
@@ -185,14 +190,14 @@ theorem exists_eq_starDilationFactor [ProperSpace E] [Nontrivial E] {s : ℝ} (h
 theorem starDilationFactor_eq_sup_erayRadial (s : ℝ) (K L : Set E) :
     starDilationFactor s K L =
       sSup ((fun u : sphere (0 : E) 1 ↦
-        (erayRadial K u.1).toReal ^ s * (erayRadial L u.1).toReal ^ (-s)) '' univ) := by
+        (erayRadial K u.val).toReal ^ s * (erayRadial L u.val).toReal ^ (-s)) '' univ) := by
   rw [starDilationFactor_def]
   congr 1
   refine Set.image_congr fun u _ ↦ ?_
-  have hK_eq : (erayRadial K u.1).toReal ^ s = (erayGauge K u.1).toReal ^ (-s) := by
+  have hK_eq : (erayRadial K u.val).toReal ^ s = (erayGauge K u.val).toReal ^ (-s) := by
     rw [erayRadial_def, ENNReal.toReal_inv, Real.inv_rpow ENNReal.toReal_nonneg,
       Real.rpow_neg ENNReal.toReal_nonneg]
-  have hL_eq : (erayRadial L u.1).toReal ^ (-s) = (erayGauge L u.1).toReal ^ s := by
+  have hL_eq : (erayRadial L u.val).toReal ^ (-s) = (erayGauge L u.val).toReal ^ s := by
     rw [erayRadial_def, ENNReal.toReal_inv, Real.inv_rpow ENNReal.toReal_nonneg,
       Real.rpow_neg ENNReal.toReal_nonneg, inv_inv]
   rw [hK_eq, hL_eq]
@@ -205,15 +210,15 @@ theorem starDilationFactor_pos [ProperSpace E] [Nontrivial E] {s : ℝ} {K L : S
   have : CompactSpace (sphere (0 : E) 1) :=
     isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E) 1)
   have hcont : Continuous (fun u : sphere (0 : E) 1 ↦
-      (erayGauge K u.1).toReal ^ (-s) * (erayGauge L u.1).toReal ^ s) :=
+      (erayGauge K u.val).toReal ^ (-s) * (erayGauge L u.val).toReal ^ s) :=
     (hK.continuous_erayGauge.rpow_const fun u ↦
-      Or.inl (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne').mul
+      Or.inl (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne').mul
       (hL.continuous_erayGauge.rpow_const fun u ↦
-        Or.inl (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne')
+        Or.inl (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne')
   obtain ⟨u, -⟩ := sphere_nonempty_of_nontrivial (E := E)
-  have hpos : 0 < (erayGauge K u.1).toReal ^ (-s) * (erayGauge L u.1).toReal ^ s :=
-    mul_pos (Real.rpow_pos_of_pos (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)) _)
-      (Real.rpow_pos_of_pos (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)) _)
+  have hpos : 0 < (erayGauge K u.val).toReal ^ (-s) * (erayGauge L u.val).toReal ^ s :=
+    mul_pos (Real.rpow_pos_of_pos (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)) _)
+      (Real.rpow_pos_of_pos (hL.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)) _)
   exact hpos.trans_le (le_csSup (isCompact_univ.image hcont).bddAbove ⟨u, trivial, rfl⟩)
 
 /-- Positive scaling in the first argument: `starDilationFactor s (c • K) L = c ^ s * ...`. -/
@@ -223,9 +228,9 @@ theorem starDilationFactor_smul_left (s : ℝ) {c : ℝ} (hc : 0 < c) (K L : Set
     ← Set.image_comp]
   congr 1
   refine Set.image_congr fun u _ ↦ ?_
-  change (erayGauge (c • K) u.1).toReal ^ (-s) * (erayGauge L u.1).toReal ^ s =
-    c ^ s * ((erayGauge K u.1).toReal ^ (-s) * (erayGauge L u.1).toReal ^ s)
-  rw [toReal_erayGauge_smul_set_pos K hc u.1,
+  change (erayGauge (c • K) u.val).toReal ^ (-s) * (erayGauge L u.val).toReal ^ s =
+    c ^ s * ((erayGauge K u.val).toReal ^ (-s) * (erayGauge L u.val).toReal ^ s)
+  rw [toReal_erayGauge_smul_set_pos K hc u.val,
     Real.mul_rpow (inv_nonneg.mpr hc.le) ENNReal.toReal_nonneg,
     Real.inv_rpow hc.le, Real.rpow_neg hc.le, inv_inv, mul_assoc]
 
@@ -236,9 +241,9 @@ theorem starDilationFactor_smul_right (s : ℝ) {c : ℝ} (hc : 0 < c) (K L : Se
     mul_sSup_of_pos (Real.rpow_pos_of_pos hc (-s)), ← Set.image_comp]
   congr 1
   refine Set.image_congr fun u _ ↦ ?_
-  change (erayGauge K u.1).toReal ^ (-s) * (erayGauge (c • L) u.1).toReal ^ s =
-    c ^ (-s) * ((erayGauge K u.1).toReal ^ (-s) * (erayGauge L u.1).toReal ^ s)
-  rw [toReal_erayGauge_smul_set_pos L hc u.1,
+  change (erayGauge K u.val).toReal ^ (-s) * (erayGauge (c • L) u.val).toReal ^ s =
+    c ^ (-s) * ((erayGauge K u.val).toReal ^ (-s) * (erayGauge L u.val).toReal ^ s)
+  rw [toReal_erayGauge_smul_set_pos L hc u.val,
     Real.mul_rpow (inv_nonneg.mpr hc.le) ENNReal.toReal_nonneg,
     Real.inv_rpow hc.le, ← Real.rpow_neg hc.le]
   ring
@@ -247,14 +252,14 @@ theorem starDilationFactor_smul_right (s : ℝ) {c : ℝ} (hc : 0 < c) (K L : Se
 unit sphere with `0 < c`, then `starDilationFactor s K L = c ^ s`. -/
 theorem starDilationFactor_eq_dilate [Nontrivial E] (s : ℝ) {K L : Set E}
     (hK : IsBoundedStarBody K) {c : ℝ} (hc : 0 < c)
-    (hL : ∀ u : sphere (0 : E) 1, (erayGauge L u.1).toReal = c * (erayGauge K u.1).toReal) :
+    (hL : ∀ u : sphere (0 : E) 1, (erayGauge L u.val).toReal = c * (erayGauge K u.val).toReal) :
     starDilationFactor s K L = c ^ s := by
   rw [starDilationFactor_def]
   have hconst : (fun u : sphere (0 : E) 1 ↦
-      (erayGauge K u.1).toReal ^ (-s) * (erayGauge L u.1).toReal ^ s) = fun _ ↦ c ^ s := by
+      (erayGauge K u.val).toReal ^ (-s) * (erayGauge L u.val).toReal ^ s) = fun _ ↦ c ^ s := by
     funext u
-    have hpos : 0 < (erayGauge K u.1).toReal :=
-      hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)
+    have hpos : 0 < (erayGauge K u.val).toReal :=
+      hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)
     rw [hL u, Real.mul_rpow hc.le hpos.le, mul_left_comm, ← Real.rpow_add hpos, neg_add_cancel,
       Real.rpow_zero, mul_one]
   rw [hconst, sphere_nonempty_of_nontrivial.image_const, csSup_singleton]
@@ -275,10 +280,10 @@ theorem starDilationFactor_neg_neg (s : ℝ) (K L : Set E) :
   simp only [mem_image, mem_univ, true_and]
   constructor
   · rintro ⟨u, rfl⟩
-    refine ⟨⟨-u.1, by simp⟩, ?_⟩
+    refine ⟨⟨-u.val, by simp⟩, ?_⟩
     simp [erayGauge_neg_set]
   · rintro ⟨u, rfl⟩
-    refine ⟨⟨-u.1, by simp⟩, ?_⟩
+    refine ⟨⟨-u.val, by simp⟩, ?_⟩
     simp [erayGauge_neg_set]
 
 /-- Linear-isometry invariance: `starDilationFactor s (φ '' K) (φ '' L) = starDilationFactor s K L`.
@@ -294,14 +299,14 @@ theorem starDilationFactor_image_linearIsometryEquiv (s : ℝ) (φ : E ≃ₗᵢ
   have himgL : φ '' L = φ.toLinearEquiv '' L := rfl
   constructor
   · rintro ⟨v, rfl⟩
-    refine ⟨⟨φ.symm v.1, by simp⟩, ?_⟩
+    refine ⟨⟨φ.symm v.val, by simp⟩, ?_⟩
     rw [himgK, himgL, erayGauge_image_linearEquiv, erayGauge_image_linearEquiv]
     rfl
   · rintro ⟨u, rfl⟩
-    refine ⟨⟨φ u.1, by simp⟩, ?_⟩
+    refine ⟨⟨φ u.val, by simp⟩, ?_⟩
     rw [himgK, himgL, erayGauge_image_linearEquiv, erayGauge_image_linearEquiv]
-    change (erayGauge K (φ.symm (φ u.1))).toReal ^ (-s) *
-      (erayGauge L (φ.symm (φ u.1))).toReal ^ s = _
+    change (erayGauge K (φ.symm (φ u.val))).toReal ^ (-s) *
+      (erayGauge L (φ.symm (φ u.val))).toReal ^ s = _
     rw [φ.symm_apply_apply]
 
 /-- Exact dilation factor between centered closed balls of positive radii. -/
@@ -310,8 +315,8 @@ theorem starDilationFactor_closedBall [Nontrivial E] (s : ℝ) {r₁ r₂ : ℝ}
     starDilationFactor s (closedBall (0 : E) r₁) (closedBall (0 : E) r₂) = (r₁ / r₂) ^ s := by
   refine starDilationFactor_eq_dilate s (isBoundedStarBody_closedBall hr₁) (div_pos hr₁ hr₂)
     fun u ↦ ?_
-  rw [erayGauge_closedBall hr₂ u.1, erayGauge_closedBall hr₁ u.1,
-    mem_sphere_zero_iff_norm.mp u.2, ENNReal.toReal_ofReal (div_nonneg zero_le_one hr₂.le),
+  rw [erayGauge_closedBall hr₂ u.val, erayGauge_closedBall hr₁ u.val,
+    mem_sphere_zero_iff_norm.mp u.property, ENNReal.toReal_ofReal (div_nonneg zero_le_one hr₂.le),
     ENNReal.toReal_ofReal (div_nonneg zero_le_one hr₁.le)]
   field_simp
 
@@ -343,14 +348,15 @@ theorem starDilation_eq_sInf_subset [ProperSpace E] [Nontrivial E] {K L : Set E}
         rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
           inv_mul_cancel₀ hnorm_pos.ne']
       let u : sphere (0 : E) 1 := ⟨‖x‖⁻¹ • x, hu_mem⟩
-      have hx_eq : ‖x‖ • u.1 = x := by
+      have hx_eq : ‖x‖ • u.val = x := by
         change ‖x‖ • (‖x‖⁻¹ • x) = x
         rw [smul_smul, mul_inv_cancel₀ hnorm_pos.ne', one_smul]
       have hbound := le_starDilationFactor zero_le_one hK hL.toIsStarSetBody u
       rw [Real.rpow_neg_one, Real.rpow_one] at hbound
-      have hguK_pos : 0 < (erayGauge K u.1).toReal :=
-        hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)
-      have hguL_le : (erayGauge L u.1).toReal ≤ starDilation K L * (erayGauge K u.1).toReal := by
+      have hguK_pos : 0 < (erayGauge K u.val).toReal :=
+        hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)
+      have hguL_le : (erayGauge L u.val).toReal ≤
+          starDilation K L * (erayGauge K u.val).toReal := by
         have h := mul_le_mul_of_nonneg_left hbound hguK_pos.le
         rw [← mul_assoc, mul_inv_cancel₀ hguK_pos.ne', one_mul, ← starDilation_def] at h
         linarith
@@ -358,15 +364,15 @@ theorem starDilation_eq_sInf_subset [ProperSpace E] [Nontrivial E] {K L : Set E}
         (ENNReal.toReal_mono ENNReal.one_ne_top (hK.erayGauge_le_one_of_mem hxK)).trans_eq
           ENNReal.toReal_one
       have hgxL_lt : (erayGauge L x).toReal < lam := by
-        have h1 : (erayGauge L x).toReal = ‖x‖ * (erayGauge L u.1).toReal := by
+        have h1 : (erayGauge L x).toReal = ‖x‖ * (erayGauge L u.val).toReal := by
           conv_lhs => rw [← hx_eq]
-          exact toReal_erayGauge_smul_pos L hnorm_pos u.1
-        have h2 : (erayGauge K x).toReal = ‖x‖ * (erayGauge K u.1).toReal := by
+          exact toReal_erayGauge_smul_pos L hnorm_pos u.val
+        have h2 : (erayGauge K x).toReal = ‖x‖ * (erayGauge K u.val).toReal := by
           conv_lhs => rw [← hx_eq]
-          exact toReal_erayGauge_smul_pos K hnorm_pos u.1
+          exact toReal_erayGauge_smul_pos K hnorm_pos u.val
         calc (erayGauge L x).toReal
-            = ‖x‖ * (erayGauge L u.1).toReal := h1
-          _ ≤ ‖x‖ * (starDilation K L * (erayGauge K u.1).toReal) :=
+            = ‖x‖ * (erayGauge L u.val).toReal := h1
+          _ ≤ ‖x‖ * (starDilation K L * (erayGauge K u.val).toReal) :=
             mul_le_mul_of_nonneg_left hguL_le hnorm_pos.le
           _ = starDilation K L * (erayGauge K x).toReal := by rw [h2]; ring
           _ ≤ starDilation K L * 1 := mul_le_mul_of_nonneg_left hgxK_le hd_pos.le
@@ -386,15 +392,15 @@ theorem starDilation_eq_sInf_subset [ProperSpace E] [Nontrivial E] {K L : Set E}
     rintro _ ⟨u, -, rfl⟩
     dsimp only
     rw [Real.rpow_neg_one, Real.rpow_one]
-    have hguK_pos : 0 < (erayGauge K u.1).toReal :=
-      hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)
-    have hgauge_le : (erayGauge (lam • L) u.1).toReal ≤ (erayGauge K u.1).toReal :=
-      ENNReal.toReal_mono (hK.erayGauge_ne_top u.1) (erayGauge_anti hsub u.1)
-    rw [toReal_erayGauge_smul_set_pos L hlam_pos u.1] at hgauge_le
+    have hguK_pos : 0 < (erayGauge K u.val).toReal :=
+      hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)
+    have hgauge_le : (erayGauge (lam • L) u.val).toReal ≤ (erayGauge K u.val).toReal :=
+      ENNReal.toReal_mono (hK.erayGauge_ne_top u.val) (erayGauge_anti hsub u.val)
+    rw [toReal_erayGauge_smul_set_pos L hlam_pos u.val] at hgauge_le
     have hmul := mul_le_mul_of_nonneg_left hgauge_le hlam_pos.le
     rw [← mul_assoc, mul_inv_cancel₀ hlam_pos.ne', one_mul] at hmul
-    calc (erayGauge K u.1).toReal⁻¹ * (erayGauge L u.1).toReal
-        ≤ (erayGauge K u.1).toReal⁻¹ * (lam * (erayGauge K u.1).toReal) :=
+    calc (erayGauge K u.val).toReal⁻¹ * (erayGauge L u.val).toReal
+        ≤ (erayGauge K u.val).toReal⁻¹ * (lam * (erayGauge K u.val).toReal) :=
           mul_le_mul_of_nonneg_left hmul (inv_nonneg.mpr hguK_pos.le)
       _ = lam := by rw [← mul_assoc, mul_comm _ lam, mul_assoc,
           inv_mul_cancel₀ hguK_pos.ne', mul_one]
@@ -406,7 +412,7 @@ theorem starDilation_eq_sInf_subset [ProperSpace E] [Nontrivial E] {K L : Set E}
     have hm_gt : starDilation K L < m := by dsimp [m]; linarith
     have hm_lt : m < b := by dsimp [m]; linarith
     exact hm_lt.not_ge (hb (hmem_of_gt m hm_gt))
-  exact (hglb.csInf_eq ⟨starDilation K L + 1, hmem_of_gt _ (by linarith)⟩).symm
+  exact hglb.sInf_eq.symm
 
 end InclusionInfimum
 
@@ -430,23 +436,23 @@ theorem starDilationFactor_ge_volume_ratio [Nontrivial E] {s : ℝ} (hs : 0 < s)
   set M : ℝ := starDilationFactor s K L
   have hM_pos : 0 < M := starDilationFactor_pos hK hL
   have hpt : ∀ u : sphere (0 : E) 1,
-      (erayRadial K u.1).toReal ^ n ≤ M ^ ((n : ℝ) / s) * (erayRadial L u.1).toReal ^ n := by
+      (erayRadial K u.val).toReal ^ n ≤ M ^ ((n : ℝ) / s) * (erayRadial L u.val).toReal ^ n := by
     intro u
-    have hu : u.1 ≠ 0 := ne_zero_of_mem_sphere u.2
-    have hrK_pos : 0 < (erayRadial K u.1).toReal :=
-      ENNReal.toReal_pos (hK.erayRadial_pos u.1).ne' (hK.erayRadial_ne_top hu)
-    have hrL_pos : 0 < (erayRadial L u.1).toReal :=
-      ENNReal.toReal_pos (hL.erayRadial_pos u.1).ne' (hL.erayRadial_ne_top hu)
-    have hle : (erayRadial K u.1).toReal ^ s * (erayRadial L u.1).toReal ^ (-s) ≤ M := by
+    have hu : u.val ≠ 0 := ne_zero_of_mem_sphere u.property
+    have hrK_pos : 0 < (erayRadial K u.val).toReal :=
+      ENNReal.toReal_pos (hK.erayRadial_pos u.val).ne' (hK.erayRadial_ne_top hu)
+    have hrL_pos : 0 < (erayRadial L u.val).toReal :=
+      ENNReal.toReal_pos (hL.erayRadial_pos u.val).ne' (hL.erayRadial_ne_top hu)
+    have hle : (erayRadial K u.val).toReal ^ s * (erayRadial L u.val).toReal ^ (-s) ≤ M := by
       have h := le_starDilationFactor hs.le hK hL.toIsStarSetBody u
-      have hK_eq : (erayRadial K u.1).toReal ^ s = (erayGauge K u.1).toReal ^ (-s) := by
+      have hK_eq : (erayRadial K u.val).toReal ^ s = (erayGauge K u.val).toReal ^ (-s) := by
         rw [erayRadial_def, ENNReal.toReal_inv, Real.inv_rpow ENNReal.toReal_nonneg,
           Real.rpow_neg ENNReal.toReal_nonneg]
-      have hL_eq : (erayRadial L u.1).toReal ^ (-s) = (erayGauge L u.1).toReal ^ s := by
+      have hL_eq : (erayRadial L u.val).toReal ^ (-s) = (erayGauge L u.val).toReal ^ s := by
         rw [erayRadial_def, ENNReal.toReal_inv, Real.inv_rpow ENNReal.toReal_nonneg,
           Real.rpow_neg ENNReal.toReal_nonneg, inv_inv]
       rwa [hK_eq, hL_eq]
-    have hle' : (erayRadial K u.1).toReal ^ s ≤ M * (erayRadial L u.1).toReal ^ s := by
+    have hle' : (erayRadial K u.val).toReal ^ s ≤ M * (erayRadial L u.val).toReal ^ s := by
       have h := mul_le_mul_of_nonneg_right hle (Real.rpow_pos_of_pos hrL_pos s).le
       rw [mul_assoc, ← Real.rpow_add hrL_pos, neg_add_cancel, Real.rpow_zero, mul_one] at h
       exact h
@@ -458,12 +464,12 @@ theorem starDilationFactor_ge_volume_ratio [Nontrivial E] {s : ℝ} (hs : 0 < s)
     exact hrpow
   have : CompactSpace (sphere (0 : E) 1) :=
     isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E) 1)
-  have hintK : Integrable (fun u : sphere (0 : E) 1 ↦ (erayRadial K u.1).toReal ^ n)
+  have hintK : Integrable (fun u : sphere (0 : E) 1 ↦ (erayRadial K u.val).toReal ^ n)
       (volume : Measure E).toSphere :=
     (hK.continuous_toReal_erayRadial.pow n).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hintL : Integrable
-      (fun u : sphere (0 : E) 1 ↦ M ^ ((n : ℝ) / s) * (erayRadial L u.1).toReal ^ n)
+      (fun u : sphere (0 : E) 1 ↦ M ^ ((n : ℝ) / s) * (erayRadial L u.val).toReal ^ n)
       (volume : Measure E).toSphere :=
     (continuous_const.mul (hL.continuous_toReal_erayRadial.pow n)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
@@ -494,7 +500,7 @@ theorem starDilationFactor_ge_volume_ratio [Nontrivial E] {s : ℝ} (hs : 0 < s)
 theorem starDilationFactor_eq_volume_ratio_of_dilate [Nontrivial E] {s : ℝ} {K L : Set E}
     (hK : IsBoundedStarBody K) (hL : IsBoundedStarBody L)
     (hdil : ∃ c : ℝ, 0 < c ∧
-      ∀ u : sphere (0 : E) 1, (erayGauge L u.1).toReal = c * (erayGauge K u.1).toReal) :
+      ∀ u : sphere (0 : E) 1, (erayGauge L u.val).toReal = c * (erayGauge K u.val).toReal) :
     (volume : Measure E).real K ^ (s / (Module.finrank ℝ E : ℝ)) *
       (volume : Measure E).real L ^ (-s / (Module.finrank ℝ E : ℝ)) =
         starDilationFactor s K L := by
@@ -505,8 +511,8 @@ theorem starDilationFactor_eq_volume_ratio_of_dilate [Nontrivial E] {s : ℝ} {K
     ENNReal.toReal_pos hK.volume_pos.ne' hK.volume_lt_top.ne
   have hvolL_eq : (volume : Measure E).real L = (c⁻¹) ^ n * (volume : Measure E).real K := by
     rw [hL.volume_real_eq, hK.volume_real_eq]
-    have hfun : (fun u : sphere (0 : E) 1 ↦ (erayRadial L u.1).toReal ^ n) =
-        fun u : sphere (0 : E) 1 ↦ (c⁻¹) ^ n * (erayRadial K u.1).toReal ^ n := by
+    have hfun : (fun u : sphere (0 : E) 1 ↦ (erayRadial L u.val).toReal ^ n) =
+        fun u : sphere (0 : E) 1 ↦ (c⁻¹) ^ n * (erayRadial K u.val).toReal ^ n := by
       funext u
       rw [erayRadial_def, ENNReal.toReal_inv, hgauge u, mul_inv, mul_pow, erayRadial_def,
         ENNReal.toReal_inv]

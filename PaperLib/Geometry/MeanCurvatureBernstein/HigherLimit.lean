@@ -63,38 +63,39 @@ private theorem exists_uniform_subseq_compact {P : Type*} [NormedAddCommGroup P]
     ∃ (g : E8 → P) (ψ : ℕ → ℕ),
       ContinuousOn g K ∧ StrictMono ψ ∧ TendstoUniformlyOn (fun n ↦ F (ψ n)) g atTop K := by
   classical
-  have hcont (n : ℕ) : Continuous (fun x : K ↦ F n x.1) := by
+  have hcont (n : ℕ) : Continuous (fun x : K ↦ F n x.val) := by
     rw [Metric.continuous_iff]
     intro x ε hε
     let δ : ℝ := (ε / (L + 1)) ^ α⁻¹
     have hδ : 0 < δ := Real.rpow_pos_of_pos (by positivity) _
     refine ⟨δ, hδ, fun y hy ↦ ?_⟩
-    have hxy : ‖y.1 - x.1‖ < δ := by simpa [Subtype.dist_eq, dist_eq_norm] using hy
-    have hpow : ‖y.1 - x.1‖ ^ α ≤ δ ^ α :=
+    have hxy : ‖y.val - x.val‖ < δ := by simpa [Subtype.dist_eq, dist_eq_norm] using hy
+    have hpow : ‖y.val - x.val‖ ^ α ≤ δ ^ α :=
       Real.rpow_le_rpow (norm_nonneg _) hxy.le hα.le
     have hδpow : δ ^ α = ε / (L + 1) := by
       dsimp only [δ]
       rw [← Real.rpow_mul (by positivity), inv_mul_cancel₀ hα.ne', Real.rpow_one]
     rw [dist_eq_norm]
-    calc ‖F n y.1 - F n x.1‖ ≤ L * ‖y.1 - x.1‖ ^ α := hhol n y.1 y.2 x.1 x.2
+    calc ‖F n y.val - F n x.val‖ ≤ L * ‖y.val - x.val‖ ^ α :=
+        hhol n y.val y.property x.val x.property
       _ ≤ L * (ε / (L + 1)) := mul_le_mul_of_nonneg_left (hδpow ▸ hpow) hL
       _ = ε * (L / (L + 1)) := by ring
       _ < ε * 1 := mul_lt_mul_of_pos_left ((div_lt_one (by linarith)).2 (by linarith)) hε
       _ = ε := mul_one ε
   let f (n : ℕ) : BoundedContinuousFunction K P :=
-    BoundedContinuousFunction.mkOfCompact ⟨fun x : K ↦ F n x.1, hcont n⟩
+    BoundedContinuousFunction.mkOfCompact ⟨fun x : K ↦ F n x.val, hcont n⟩
   let A : Set (BoundedContinuousFunction K P) := range f
   have hin : ∀ h : BoundedContinuousFunction K P, ∀ x : K, h ∈ A → h x ∈ closedBall (0 : P) C := by
     rintro _ x ⟨n, rfl⟩
-    simpa [f, mem_closedBall_zero_iff] using hbd n x.1 x.2
-  have heq : Equicontinuous (fun (h : A) (x : K) ↦ h.1 x) := by
+    simpa [f, mem_closedBall_zero_iff] using hbd n x.val x.property
+  have heq : Equicontinuous (fun (h : A) (x : K) ↦ h.val x) := by
     intro x₀
     rw [Metric.equicontinuousAt_iff_pair]
     intro ε hε
     let δ : ℝ := (ε / (L + 1)) ^ α⁻¹ / 2
     have hδ : 0 < δ := by positivity
     refine ⟨Metric.ball x₀ δ, Metric.ball_mem_nhds x₀ hδ, fun x hx y hy ⟨_, n, rfl⟩ ↦ ?_⟩
-    have hxy : ‖x.1 - y.1‖ < (ε / (L + 1)) ^ α⁻¹ := by
+    have hxy : ‖x.val - y.val‖ < (ε / (L + 1)) ^ α⁻¹ := by
       have hx' : dist x x₀ < δ := hx
       have hy' : dist y x₀ < δ := hy
       have htri : dist x y < 2 * δ := by
@@ -102,13 +103,14 @@ private theorem exists_uniform_subseq_compact {P : Type*} [NormedAddCommGroup P]
         linarith
       have h2 : 2 * δ = (ε / (L + 1)) ^ α⁻¹ := by dsimp only [δ]; ring
       simpa [Subtype.dist_eq, dist_eq_norm, h2] using htri
-    have hpow : ‖x.1 - y.1‖ ^ α ≤ ((ε / (L + 1)) ^ α⁻¹) ^ α :=
+    have hpow : ‖x.val - y.val‖ ^ α ≤ ((ε / (L + 1)) ^ α⁻¹) ^ α :=
       Real.rpow_le_rpow (norm_nonneg _) hxy.le hα.le
     have hδpow : ((ε / (L + 1)) ^ α⁻¹) ^ α = ε / (L + 1) := by
       rw [← Real.rpow_mul (by positivity), inv_mul_cancel₀ hα.ne', Real.rpow_one]
-    change dist (F n x.1) (F n y.1) < ε
+    change dist (F n x.val) (F n y.val) < ε
     rw [dist_eq_norm]
-    calc ‖F n x.1 - F n y.1‖ ≤ L * ‖x.1 - y.1‖ ^ α := hhol n x.1 x.2 y.1 y.2
+    calc ‖F n x.val - F n y.val‖ ≤ L * ‖x.val - y.val‖ ^ α :=
+        hhol n x.val x.property y.val y.property
       _ ≤ L * (ε / (L + 1)) := mul_le_mul_of_nonneg_left (hδpow ▸ hpow) hL
       _ = ε * (L / (L + 1)) := by ring
       _ < ε * 1 := mul_lt_mul_of_pos_left ((div_lt_one (by linarith)).2 (by linarith)) hε
@@ -337,38 +339,40 @@ private theorem exists_diagonal_c2_limit
     exact ⟨shift ∘ χ, g, hshift.comp hχ, hg, hunif⟩
   -- Build nested subsequences `sub N` converging uniformly on `closedBall 0 N` (for `N ≥ 1`).
   let nextSub (N : ℕ) (p : {φ : ℕ → ℕ // StrictMono φ}) : {φ : ℕ → ℕ // StrictMono φ} :=
-    let h := Classical.choose_spec (hstep N p.1 p.2)
-    ⟨p.1 ∘ Classical.choose (hstep N p.1 p.2), p.2.comp (Classical.choose_spec h).1⟩
+    let h := Classical.choose_spec (hstep N p.val p.property)
+    ⟨p.val ∘ Classical.choose (hstep N p.val p.property), p.property.comp
+        (Classical.choose_spec h).1⟩
   let seqRec : ℕ → {φ : ℕ → ℕ // StrictMono φ} :=
     Nat.rec ⟨id, strictMono_id⟩ fun N p ↦ nextSub N p
   have hsub_unif (N : ℕ) : ∃ g : E8 → Jet2,
       ContinuousOn g (closedBall (0 : E8) ((N : ℝ) + 1)) ∧
-      TendstoUniformlyOn (fun n ↦ jet ((seqRec (N + 1)).1 n)) g atTop
+      TendstoUniformlyOn (fun n ↦ jet ((seqRec (N + 1)).val n)) g atTop
         (closedBall (0 : E8) ((N : ℝ) + 1)) := by
-    have h := Classical.choose_spec (hstep N (seqRec N).1 (seqRec N).2)
+    have h := Classical.choose_spec (hstep N (seqRec N).val (seqRec N).property)
     exact ⟨Classical.choose h, (Classical.choose_spec h).2.1, (Classical.choose_spec h).2.2⟩
   choose gBall hgBall_cont hgBall_unif using hsub_unif
-  have hnest : ∀ j k, j ≤ k → ∃ f : ℕ → ℕ, StrictMono f ∧ (seqRec k).1 = (seqRec j).1 ∘ f := by
+  have hnest : ∀ j k, j ≤ k → ∃ f : ℕ → ℕ, StrictMono f ∧ (seqRec k).val = (seqRec j).val ∘ f := by
     intro j k hjk
     induction k, hjk using Nat.le_induction with
     | base => exact ⟨id, strictMono_id, rfl⟩
     | succ m hjm ih =>
       obtain ⟨f, hf, heq⟩ := ih
-      let stepF := Classical.choose (hstep m (seqRec m).1 (seqRec m).2)
+      let stepF := Classical.choose (hstep m (seqRec m).val (seqRec m).property)
       have hstep_mono : StrictMono stepF :=
-        (Classical.choose_spec (Classical.choose_spec (hstep m (seqRec m).1 (seqRec m).2))).1
+        (Classical.choose_spec (Classical.choose_spec (hstep m (seqRec m).val
+            (seqRec m).property))).1
       refine ⟨f ∘ stepF, hf.comp hstep_mono, ?_⟩
-      change (seqRec m).1 ∘ stepF = (seqRec j).1 ∘ (f ∘ stepF)
+      change (seqRec m).val ∘ stepF = (seqRec j).val ∘ (f ∘ stepF)
       rw [heq]; rfl
-  let diag : ℕ → ℕ := fun n ↦ (seqRec n).1 n
+  let diag : ℕ → ℕ := fun n ↦ (seqRec n).val n
   have hdiag_mono : StrictMono diag := by
     refine strictMono_nat_of_lt_succ fun n ↦ ?_
-    let stepF := Classical.choose (hstep n (seqRec n).1 (seqRec n).2)
+    let stepF := Classical.choose (hstep n (seqRec n).val (seqRec n).property)
     have hstep_mono : StrictMono stepF :=
-      (Classical.choose_spec (Classical.choose_spec (hstep n (seqRec n).1 (seqRec n).2))).1
+      (Classical.choose_spec (Classical.choose_spec (hstep n (seqRec n).val (seqRec n).property))).1
     have h1 : n + 1 ≤ stepF (n + 1) := hstep_mono.id_le (n + 1)
     have h2 : n < stepF (n + 1) := Nat.lt_of_succ_le h1
-    exact (seqRec n).2 h2
+    exact (seqRec n).property h2
   have hdiag_unif (N : ℕ) :
       TendstoUniformlyOn (fun n ↦ jet (diag n)) (gBall N) atTop
         (closedBall (0 : E8) ((N : ℝ) + 1)) := by
@@ -378,7 +382,7 @@ private theorem exists_diagonal_c2_limit
     obtain ⟨M₀, hM₀⟩ := eventually_atTop.1 hu
     refine eventually_atTop.2 ⟨max (N + 1) M₀, fun n hn x hx ↦ ?_⟩
     obtain ⟨f, hf_mono, heq⟩ := hnest (N + 1) n (le_of_max_le_left hn)
-    have hdiag_eq : diag n = (seqRec (N + 1)).1 (f n) := congrFun heq n
+    have hdiag_eq : diag n = (seqRec (N + 1)).val (f n) := congrFun heq n
     rw [hdiag_eq]
     exact hM₀ (f n) (le_trans (le_of_max_le_right hn) (hf_mono.id_le n)) x hx
   -- Glue the local limits `gBall N` into a single global continuous limit `gLim : E8 → Jet2`.

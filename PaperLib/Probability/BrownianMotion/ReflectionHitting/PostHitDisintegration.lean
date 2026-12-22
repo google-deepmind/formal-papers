@@ -7,6 +7,7 @@ public import PaperLib.Probability.GaussianTail.SzarekWerner
 
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Probability.Distributions.Levy.Cdf
+import TauCeti.Probability.Process.Version
 
 /-!
 # Post-Hit Disintegration and First-Passage Interval Bounds
@@ -547,7 +548,7 @@ for all `k < j`, with strictly positive total mass shift above `k`. -/
 theorem exists_single_crossing_hittingIntervalWeight {n : ℕ} (hn : 2 ≤ n)
     {t : Fin (n + 1) → ℝ} (ht0 : t 0 = 0) (ht1 : t (Fin.last n) = 1) (ht : StrictMono t)
     {b₁ b₂ : ℝ} (hb₁ : 0 < b₁) (hb : b₁ < b₂) :
-    ∃ k : Fin n, k.1 + 1 < n ∧
+    ∃ k : Fin n, k.val + 1 < n ∧
       (∀ j : Fin n, j ≤ k →
         hittingIntervalWeight b₂ (t j.castSucc) (t j.succ) ≤
           hittingIntervalWeight b₁ (t j.castSucc) (t j.succ)) ∧
@@ -585,11 +586,11 @@ theorem exists_single_crossing_hittingIntervalWeight {n : ℕ} (hn : 2 ≤ n)
     rw [Finset.sum_sub_distrib, sum_hittingIntervalWeight_eq_one t ht0 ht1 b₂,
       sum_hittingIntervalWeight_eq_one t ht0 ht1 b₁, sub_self]
   by_cases hcase : w b₂ jStar ≤ w b₁ jStar
-  · have hjStar_lt : jStar.1 + 1 < n := by
+  · have hjStar_lt : jStar.val + 1 < n := by
       by_contra hge
       have hpos : 0 < ∑ j : Fin n, (w b₁ j - w b₂ j) :=
         Finset.sum_pos' (fun j _ ↦ sub_nonneg.mpr <|
-          (eq_or_lt_of_le (Fin.le_def.mpr (by omega : j.1 ≤ jStar.1))).elim
+          (eq_or_lt_of_le (Fin.le_def.mpr (by omega : j.val ≤ jStar.val))).elim
             (fun h ↦ h ▸ hcase) fun h ↦ (hbefore j h).le)
           ⟨⟨0, by omega⟩, Finset.mem_univ _,
             sub_pos.mpr (hbefore _ (Fin.lt_def.mpr (by simp; omega)))⟩
@@ -606,15 +607,15 @@ theorem exists_single_crossing_hittingIntervalWeight {n : ℕ} (hn : 2 ≤ n)
         have hgt : jStar < ⟨n - 1, by omega⟩ := Fin.lt_def.mpr (by simp; omega)
         rw [ite_eq_left hgt]; exact sub_pos.mpr (hafter _ hgt)⟩⟩
   · push Not at hcase
-    have hjStar_pos : 0 < jStar.1 := by
+    have hjStar_pos : 0 < jStar.val := by
       by_contra h0
       have hpos : 0 < ∑ j : Fin n, (w b₂ j - w b₁ j) :=
         Finset.sum_pos' (fun j _ ↦ sub_nonneg.mpr <|
-          (eq_or_lt_of_le (Fin.le_def.mpr (by omega : jStar.1 ≤ j.1))).elim
+          (eq_or_lt_of_le (Fin.le_def.mpr (by omega : jStar.val ≤ j.val))).elim
             (fun h ↦ h ▸ hcase.le) fun h ↦ (hafter j h).le)
           ⟨jStar, Finset.mem_univ _, sub_pos.mpr hcase⟩
       linarith
-    let k : Fin n := ⟨jStar.1 - 1, by omega⟩
+    let k : Fin n := ⟨jStar.val - 1, by omega⟩
     have hk_lt_jStar : k < jStar := Fin.lt_def.mpr (by dsimp [k]; omega)
     have hkj (j : Fin n) (hj : k < j) : jStar ≤ j :=
       Fin.le_def.mpr (by have := Fin.lt_def.mp hj; dsimp [k] at this; omega)
@@ -643,7 +644,7 @@ theorem strictMonoOn_sum_mul_hittingIntervalWeight {n : ℕ} (hn : 2 ≤ n)
   let d : Fin n → ℝ := fun j ↦
     hittingIntervalWeight b₂ (t j.castSucc) (t j.succ) -
       hittingIntervalWeight b₁ (t j.castSucc) (t j.succ)
-  let k1 : Fin n := ⟨k.1 + 1, hk_lt⟩
+  let k1 : Fin n := ⟨k.val + 1, hk_lt⟩
   have hsum_d : ∑ j : Fin n, d j = 0 := by
     simp only [d, Finset.sum_sub_distrib, sum_hittingIntervalWeight_eq_one t ht0 ht1 b₂,
       sum_hittingIntervalWeight_eq_one t ht0 ht1 b₁, sub_self]
@@ -673,7 +674,7 @@ theorem strictMonoOn_sum_mul_hittingIntervalWeight {n : ℕ} (hn : 2 ≤ n)
       ∑ j : Fin n, a j * d j := by
     rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun _ _ ↦ by dsimp [d]; ring
   have hpos_diff : 0 < (a k1 - a k) * ∑ j : Fin n, if k < j then d j else 0 :=
-    mul_pos (sub_pos.mpr (ha (Fin.lt_def.mpr (Nat.lt_succ_self k.1)))) hpos
+    mul_pos (sub_pos.mpr (ha (Fin.lt_def.mpr (Nat.lt_succ_self k.val)))) hpos
   have hsum_neg : ∑ j : Fin n, (if j ≤ k then d j else 0) =
       -(∑ j : Fin n, if k < j then d j else 0) := by linarith [hsplit d]
   have hcomb : a k1 * (∑ j : Fin n, if k < j then d j else 0) +
@@ -714,13 +715,13 @@ interval index `j : Fin n`, and hitting time `s : ℝ`: the probability that a s
 motion started at `0` stays strictly below `0` at the remaining offsets
 `(t_{j+1} - s, ..., t_n - s)`. -/
 def postHitResidualProb {n : ℕ} (t : Fin (n + 1) → ℝ≥0) (j : Fin n) (s : ℝ) : ℝ :=
-  posGridProb (fun i : Fin (n - j.1) ↦ Real.toNNReal ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - s))
+  posGridProb (fun i : Fin (n - j.val) ↦ Real.toNNReal ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - s))
 
 /-- Definitional unfolding of `ProbabilityTheory.postHitResidualProb`. -/
 theorem postHitResidualProb_def {n : ℕ} (t : Fin (n + 1) → ℝ≥0) (j : Fin n) (s : ℝ) :
     postHitResidualProb t j s =
-      posGridProb (fun i : Fin (n - j.1) ↦
-        Real.toNNReal ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - s)) := rfl
+      posGridProb (fun i : Fin (n - j.val) ↦
+        Real.toNNReal ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - s)) := rfl
 
 /-- `postHitResidualProb t j s` is nonnegative. -/
 theorem postHitResidualProb_nonneg {n : ℕ} (t : Fin (n + 1) → ℝ≥0) (j : Fin n) (s : ℝ) :
@@ -740,11 +741,11 @@ theorem antitone_postHitResidualProb {n : ℕ} {t : Fin (n + 1) → ℝ≥0} (ht
   by_cases hs₂ : s₂ ≤ (t j.succ : ℝ)
   · rw [postHitResidualProb_def, postHitResidualProb_def]
     have hshift :
-        (fun i : Fin (n - j.1) ↦ Real.toNNReal ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - s₁)) =
-        fun i : Fin (n - j.1) ↦
-          Real.toNNReal ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - s₂) + Real.toNNReal (s₂ - s₁) := by
+        (fun i : Fin (n - j.val) ↦ Real.toNNReal ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - s₁)) =
+        fun i : Fin (n - j.val) ↦
+          Real.toNNReal ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - s₂) + Real.toNNReal (s₂ - s₁) := by
       ext i
-      have hi_ge : (t j.succ : ℝ) ≤ (t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) :=
+      have hi_ge : (t j.succ : ℝ) ≤ (t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) :=
         NNReal.coe_le_coe.mpr (ht (Fin.le_def.mpr (by simp)))
       rw [← Real.toNNReal_add (sub_nonneg.mpr (hs₂.trans hi_ge)) (sub_nonneg.mpr hle),
         sub_add_sub_cancel]
@@ -754,7 +755,7 @@ theorem antitone_postHitResidualProb {n : ℕ} {t : Fin (n + 1) → ℝ≥0} (ht
     have hzero : postHitResidualProb t j s₂ = 0 := by
       rw [postHitResidualProb_def]
       refine posGridProb_eq_zero_of_exists_zero ⟨⟨0, by omega⟩, ?_⟩
-      rw [show (⟨j.1 + 1 + 0, by omega⟩ : Fin (n + 1)) = j.succ from Fin.ext (by simp)]
+      rw [show (⟨j.val + 1 + 0, by omega⟩ : Fin (n + 1)) = j.succ from Fin.ext (by simp)]
       exact Real.toNNReal_of_nonpos (sub_nonpos.mpr hs₂.le)
     rw [hzero]
     exact postHitResidualProb_nonneg t j s₁
@@ -775,12 +776,12 @@ theorem measurable_postHitResidualProb {n : ℕ} {t : Fin (n + 1) → ℝ≥0} (
 /-- **Post-hit upper persistence coefficient** $a_{j+1}$ for grid `t : Fin (n + 1) → ℝ≥0` and
 index `j : Fin n`: `posGridProb (t_{j+1} - t_j, ..., t_n - t_j)`. -/
 def postHitUpperTerm {n : ℕ} (t : Fin (n + 1) → ℝ≥0) (j : Fin n) : ℝ :=
-  posGridProb (fun i : Fin (n - j.1) ↦ t ⟨j.1 + 1 + i.1, by omega⟩ - t j.castSucc)
+  posGridProb (fun i : Fin (n - j.val) ↦ t ⟨j.val + 1 + i.val, by omega⟩ - t j.castSucc)
 
 /-- Definitional unfolding of `ProbabilityTheory.postHitUpperTerm`. -/
 theorem postHitUpperTerm_def {n : ℕ} (t : Fin (n + 1) → ℝ≥0) (j : Fin n) :
     postHitUpperTerm t j =
-      posGridProb (fun i : Fin (n - j.1) ↦ t ⟨j.1 + 1 + i.1, by omega⟩ - t j.castSucc) := rfl
+      posGridProb (fun i : Fin (n - j.val) ↦ t ⟨j.val + 1 + i.val, by omega⟩ - t j.castSucc) := rfl
 
 /-- `postHitUpperTerm t j` equals `postHitResidualProb t j (t j.castSucc)` on any monotone grid. -/
 theorem postHitUpperTerm_eq_postHitResidualProb {n : ℕ} {t : Fin (n + 1) → ℝ≥0} (ht : Monotone t)
@@ -788,7 +789,7 @@ theorem postHitUpperTerm_eq_postHitResidualProb {n : ℕ} {t : Fin (n + 1) → �
     postHitUpperTerm t j = postHitResidualProb t j (t j.castSucc : ℝ) := by
   rw [postHitUpperTerm_def, postHitResidualProb_def]
   refine congrArg posGridProb (funext fun i ↦ ?_)
-  have hle : t j.castSucc ≤ t ⟨j.1 + 1 + i.1, by omega⟩ := ht (Fin.le_def.mpr (by simp; omega))
+  have hle : t j.castSucc ≤ t ⟨j.val + 1 + i.val, by omega⟩ := ht (Fin.le_def.mpr (by simp; omega))
   rw [← NNReal.coe_sub hle, Real.toNNReal_coe]
 
 /-- `postHitUpperTerm t j` is nonnegative. -/
@@ -804,9 +805,9 @@ theorem postHitUpperTerm_last {n : ℕ} (hn : 1 ≤ n) {t : Fin (n + 1) → ℝ�
   let j : Fin n := ⟨n - 1, by omega⟩
   have hpos : 0 < t (Fin.last n) - t j.castSucc :=
     tsub_pos_of_lt (ht (Fin.lt_def.mpr (by dsimp [j]; omega)))
-  have heq : (fun i : Fin (n - j.1) ↦ t ⟨j.1 + 1 + i.1, by omega⟩ - t j.castSucc) =
-      fun _ : Fin (n - j.1) ↦ t (Fin.last n) - t j.castSucc := funext fun i ↦ by
-    rw [show (⟨j.1 + 1 + i.1, by omega⟩ : Fin (n + 1)) = Fin.last n from
+  have heq : (fun i : Fin (n - j.val) ↦ t ⟨j.val + 1 + i.val, by omega⟩ - t j.castSucc) =
+      fun _ : Fin (n - j.val) ↦ t (Fin.last n) - t j.castSucc := funext fun i ↦ by
+    rw [show (⟨j.val + 1 + i.val, by omega⟩ : Fin (n + 1)) = Fin.last n from
       Fin.ext (by dsimp [j]; omega)]
   rw [heq]
   exact posGridProb_const_pos (by dsimp [j]; omega) hpos
@@ -823,13 +824,13 @@ theorem postHitResidualProb_le_postHitUpperTerm {n : ℕ} {t : Fin (n + 1) → �
 Brownian persistence inequality (`half_mul_posGridProb_tail_le`). -/
 theorem half_mul_postHitUpperTerm_succ_le_postHitResidualProb {n : ℕ} {t : Fin (n + 1) → ℝ≥0}
     (ht : Monotone t) (j : Fin n) {s : ℝ} (hs : s < (t j.succ : ℝ)) :
-    (1 / 2 : ℝ) * (if h : j.1 + 1 < n then postHitUpperTerm t ⟨j.1 + 1, h⟩ else 1) ≤
+    (1 / 2 : ℝ) * (if h : j.val + 1 < n then postHitUpperTerm t ⟨j.val + 1, h⟩ else 1) ≤
       postHitResidualProb t j s := by
-  let m : ℕ := n - j.1 - 1
-  let u : Fin (m + 1) → ℝ≥0 := fun k ↦ Real.toNNReal ((t ⟨j.1 + 1 + k.1, by omega⟩ : ℝ) - s)
+  let m : ℕ := n - j.val - 1
+  let u : Fin (m + 1) → ℝ≥0 := fun k ↦ Real.toNNReal ((t ⟨j.val + 1 + k.val, by omega⟩ : ℝ) - s)
   have hu0_pos : 0 < u 0 := by
     dsimp only [u]
-    rw [show (⟨j.1 + 1 + (0 : Fin (m + 1)).1, by omega⟩ : Fin (n + 1)) = j.succ from
+    rw [show (⟨j.val + 1 + (0 : Fin (m + 1)).val, by omega⟩ : Fin (n + 1)) = j.succ from
       Fin.ext (by simp)]
     exact Real.toNNReal_pos.mpr (sub_pos.mpr hs)
   have hu_mono : Monotone u := fun a b hab ↦
@@ -838,30 +839,31 @@ theorem half_mul_postHitUpperTerm_succ_le_postHitResidualProb {n : ℕ} {t : Fin
   have hres_eq : postHitResidualProb t j s = posGridProb u := by
     rw [postHitResidualProb_def]
     exact le_antisymm
-      (posGridProb_le_of_range_subset fun x ⟨k, hk⟩ ↦ ⟨⟨k.1, by omega⟩, by simpa [u] using hk⟩)
-      (posGridProb_le_of_range_subset fun x ⟨k, hk⟩ ↦ ⟨⟨k.1, by omega⟩, by simpa [u] using hk⟩)
+      (posGridProb_le_of_range_subset fun x ⟨k, hk⟩ ↦ ⟨⟨k.val, by omega⟩, by simpa [u] using hk⟩)
+      (posGridProb_le_of_range_subset fun x ⟨k, hk⟩ ↦ ⟨⟨k.val, by omega⟩, by simpa [u] using hk⟩)
   rw [hres_eq]
   have hhalf := half_mul_posGridProb_tail_le hu0_pos hu_mono
-  by_cases hjn : j.1 + 1 < n
+  by_cases hjn : j.val + 1 < n
   · rw [dite_eq_left hjn]
     have hterm (i : Fin m) : u i.succ - u 0 =
-        t ⟨j.1 + 1 + 1 + i.1, by omega⟩ - t (⟨j.1 + 1, hjn⟩ : Fin n).castSucc := by
+        t ⟨j.val + 1 + 1 + i.val, by omega⟩ - t (⟨j.val + 1, hjn⟩ : Fin n).castSucc := by
       apply NNReal.coe_injective
-      have hcast : (⟨j.1 + 1, hjn⟩ : Fin n).castSucc = j.succ := Fin.ext (by simp)
-      have hle_t : t j.succ ≤ t ⟨j.1 + 1 + 1 + i.1, by omega⟩ :=
+      have hcast : (⟨j.val + 1, hjn⟩ : Fin n).castSucc = j.succ := Fin.ext (by simp)
+      have hle_t : t j.succ ≤ t ⟨j.val + 1 + 1 + i.val, by omega⟩ :=
         ht (Fin.le_def.mpr (by simp; omega))
       rw [NNReal.coe_sub (hu_mono (Fin.zero_le i.succ)), NNReal.coe_sub (hcast.symm ▸ hle_t), hcast]
       dsimp only [u]
-      rw [show (⟨j.1 + 1 + (0 : Fin (m + 1)).1, by omega⟩ : Fin (n + 1)) = j.succ from
+      rw [show (⟨j.val + 1 + (0 : Fin (m + 1)).val, by omega⟩ : Fin (n + 1)) = j.succ from
             Fin.ext (by simp),
-        show (⟨j.1 + 1 + i.succ.1, by omega⟩ : Fin (n + 1)) = ⟨j.1 + 1 + 1 + i.1, by omega⟩ from
+        show (⟨j.val + 1 + i.succ.val, by omega⟩ : Fin (n + 1)) =
+            ⟨j.val + 1 + 1 + i.val, by omega⟩ from
             Fin.ext (by simp; omega),
         Real.coe_toNNReal _ (sub_nonneg.mpr (hs.le.trans (NNReal.coe_le_coe.mpr hle_t))),
         Real.coe_toNNReal _ (sub_nonneg.mpr hs.le)]
       ring
-    have hm_eq : m = n - (⟨j.1 + 1, hjn⟩ : Fin n).1 := by dsimp [m]; omega
+    have hm_eq : m = n - (⟨j.val + 1, hjn⟩ : Fin n).val := by dsimp [m]; omega
     have htail_eq :
-        posGridProb (fun i : Fin m ↦ u i.succ - u 0) = postHitUpperTerm t ⟨j.1 + 1, hjn⟩ := by
+        posGridProb (fun i : Fin m ↦ u i.succ - u 0) = postHitUpperTerm t ⟨j.val + 1, hjn⟩ := by
       rw [postHitUpperTerm_def]
       refine le_antisymm
         (posGridProb_le_of_range_subset fun x ⟨i, hi⟩ ↦
@@ -872,7 +874,8 @@ theorem half_mul_postHitUpperTerm_succ_le_postHitResidualProb {n : ℕ} {t : Fin
   · rw [dite_eq_right hjn]
     have h1 : posGridProb (fun i : Fin m ↦ u i.succ - u 0) = 1 := by
       rw [posGridProb_def, show {ω : ℝ≥0 → ℝ | ∀ i : Fin m, 0 < ω (u i.succ - u 0)} = Set.univ by
-        ext ω; simp only [mem_ofPred_eq, mem_univ, iff_true]; exact fun i ↦ absurd i.2 (by omega),
+        ext ω; simp only [mem_ofPred_eq, mem_univ, iff_true]; exact fun i ↦ absurd i.isLt
+            (by omega),
         measureReal_def]
       simp
     simpa only [h1] using hhalf
@@ -905,14 +908,14 @@ $\underline{\beta}_T(b) = \frac{1}{2} \sum_{j=0}^{n-2} a_{j+2}\,w_b(t_j, t_{j+1}
 \frac{1}{2} w_b(t_{n-1}, t_n)$. -/
 def postHitLowerBound {n : ℕ} (t : Fin (n + 1) → ℝ≥0) (b : ℝ) : ℝ :=
   (1 / 2 : ℝ) * ∑ j : Fin n,
-    (if h : j.1 + 1 < n then postHitUpperTerm t ⟨j.1 + 1, h⟩ else 1) *
+    (if h : j.val + 1 < n then postHitUpperTerm t ⟨j.val + 1, h⟩ else 1) *
       hittingIntervalWeight b (t j.castSucc) (t j.succ)
 
 /-- Definitional unfolding of `ProbabilityTheory.postHitLowerBound`. -/
 theorem postHitLowerBound_def {n : ℕ} (t : Fin (n + 1) → ℝ≥0) (b : ℝ) :
     postHitLowerBound t b =
       (1 / 2 : ℝ) * ∑ j : Fin n,
-        (if h : j.1 + 1 < n then postHitUpperTerm t ⟨j.1 + 1, h⟩ else 1) *
+        (if h : j.val + 1 < n then postHitUpperTerm t ⟨j.val + 1, h⟩ else 1) *
           hittingIntervalWeight b (t j.castSucc) (t j.succ) := rfl
 
 /-- Elementary last-interval lower bound on `postHitLowerBound t b`:
@@ -926,7 +929,7 @@ theorem half_mul_hittingIntervalWeight_last_le_postHitLowerBound {n : ℕ} (hn :
   rw [postHitLowerBound_def]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   let jlast : Fin n := ⟨n - 1, by omega⟩
-  have hnn (j : Fin n) : 0 ≤ (if h : j.1 + 1 < n then postHitUpperTerm t ⟨j.1 + 1, h⟩ else 1) *
+  have hnn (j : Fin n) : 0 ≤ (if h : j.val + 1 < n then postHitUpperTerm t ⟨j.val + 1, h⟩ else 1) *
       hittingIntervalWeight b (t j.castSucc) (t j.succ) := by
     refine mul_nonneg ?_
       (hittingIntervalWeight_nonneg hb (NNReal.coe_le_coe.mpr (ht j.castSucc_le_succ)))
@@ -993,58 +996,6 @@ private lemma levyMeasure_singleton_zero (b x : ℝ) : levyMeasure 0 (b ^ 2) {x}
   rw [levyMeasure_eq_withDensity, withDensity_apply _ (measurableSet_singleton x),
     Measure.restrict_singleton, lintegral_smul_measure, Real.volume_singleton, zero_smul]
 
-/-- Every `IsBrownianReal B P` admits a `P`-indistinguishable version `W` with everywhere-continuous
-sample paths, `W 0 = 0` everywhere, and measurable coordinates `W t`. -/
-private lemma isBrownianReal_exists_clean_version (hB : IsBrownianReal B P) :
-    ∃ W : ℝ≥0 → Ω → ℝ, IsBrownianReal W P ∧ (∀ ω, Continuous (W · ω)) ∧
-      (∀ ω, W 0 ω = 0) ∧ (∀ t, Measurable (W t)) ∧
-      ∀ᵐ ω ∂P, ∀ t : ℝ≥0, B t ω = W t ω := by
-  classical
-  let N₀ : Set Ω := toMeasurable P {ω | ¬ Continuous (B · ω)}
-  have hN₀_null : P N₀ = 0 := (measure_toMeasurable _).trans (ae_iff.mp hB.cont)
-  have hN₀_ae : ∀ᵐ ω ∂P, ω ∉ N₀ := compl_mem_ae_iff.mpr hN₀_null
-  let W₀ : ℝ≥0 → Ω → ℝ := fun t ω ↦ if ω ∈ N₀ then 0 else B t ω
-  have hW₀_cont (ω : Ω) : Continuous (W₀ · ω) := by
-    by_cases hω : ω ∈ N₀
-    · simpa only [W₀, ite_eq_left hω] using continuous_const
-    · have hc : Continuous (B · ω) := by
-        by_contra hnc; exact hω (subset_toMeasurable P _ hnc)
-      simpa only [W₀, ite_eq_right hω] using hc
-  let f : Ω → C(ℝ≥0, ℝ) := fun ω ↦ ⟨fun t ↦ W₀ t ω, hW₀_cont ω⟩
-  have hf_ae : AEMeasurable f P :=
-    (ContinuousMap.aemeasurable_iff_eval_of_dense dense_univ).mpr fun t _ ↦
-      (hB.aemeasurable t).congr (hN₀_ae.mono fun ω hω ↦ (ite_eq_right hω).symm)
-  let f' : Ω → C(ℝ≥0, ℝ) := hf_ae.mk f
-  have hN₁_null : P (toMeasurable P {ω | f' ω 0 ≠ 0}) = 0 := by
-    refine (measure_toMeasurable _).trans (ae_iff.mp ?_)
-    filter_upwards [hN₀_ae, hB.eval_zero_ae_eq_zero, hf_ae.ae_eq_mk] with ω hω h0 hmk
-    have hval : f ω 0 = f' ω 0 := congrFun (congrArg DFunLike.coe hmk) 0
-    have hfw : f ω 0 = B 0 ω := ite_eq_right hω
-    simpa only [not_not, ← hval, hfw] using h0
-  let N₁ : Set Ω := toMeasurable P {ω | f' ω 0 ≠ 0}
-  let W : ℝ≥0 → Ω → ℝ := fun t ω ↦ if ω ∈ N₁ then 0 else f' ω t
-  have hW_cont (ω : Ω) : Continuous (W · ω) := by
-    by_cases hω : ω ∈ N₁
-    · simpa only [W, ite_eq_left hω] using continuous_const
-    · simpa only [W, ite_eq_right hω] using (f' ω).continuous
-  have hW_zero (ω : Ω) : W 0 ω = 0 := by
-    by_cases hω : ω ∈ N₁
-    · exact ite_eq_left hω
-    · rw [show W 0 ω = f' ω 0 from ite_eq_right hω]
-      by_contra hne; exact hω (subset_toMeasurable P _ hne)
-  have hW_meas (t : ℝ≥0) : Measurable (W t) :=
-    Measurable.ite (measurableSet_toMeasurable P _) measurable_const
-      ((ContinuousMap.measurable_eval t).comp hf_ae.measurable_mk)
-  have hBW : ∀ᵐ ω ∂P, ∀ t : ℝ≥0, B t ω = W t ω := by
-    filter_upwards [hN₀_ae, compl_mem_ae_iff.mpr hN₁_null, hf_ae.ae_eq_mk] with ω h0 h1 hmk t
-    have hval : f ω t = f' ω t := congrFun (congrArg DFunLike.coe hmk) t
-    have h1' : ω ∉ N₁ := h1
-    change B t ω = if ω ∈ N₁ then 0 else f' ω t
-    rw [ite_eq_right h1', ← hval]
-    exact (ite_eq_right h0).symm
-  exact ⟨W, ⟨hB.toIsPreBrownianReal.congr fun t ↦ hBW.mono fun _ h ↦ h t,
-    Eventually.of_forall hW_cont⟩, hW_cont, hW_zero, hW_meas, hBW⟩
-
 /-- **Exact first-passage interval probability on `IsBrownianReal`**: for any standard Brownian
 motion `hB : IsBrownianReal B P`, threshold `0 < b`, and endpoints `0 ≤ u ≤ v`,
 `P.real {ω | (u : WithTop ℝ≥0) < levelPassageTime B b ω ∧
@@ -1055,8 +1006,11 @@ theorem IsBrownianReal.probReal_levelPassageTime_Ioc_div_eq_hittingIntervalWeigh
         levelPassageTime B b ω ≤ (v : WithTop ℝ≥0)} / (2 * gaussianQ b) =
       hittingIntervalWeight b u v := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨W, hW_bm, hW_cont, hW_zero, hW_meas, hBW⟩ := isBrownianReal_exists_clean_version hB
-  let hms : ∀ t, StronglyMeasurable (W t) := fun t ↦ (hW_meas t).stronglyMeasurable
+  obtain ⟨W, hms, hW_cont, hW_zero, hWB⟩ := exists_stronglyMeasurable_continuous_eval_eq_indist
+    (fun t ↦ (hB.aemeasurable t).aestronglyMeasurable) hB.cont 0 0 hB.eval_zero_ae_eq_zero
+  have hW_bm : IsBrownianReal W P :=
+    ⟨hB.toIsPreBrownianReal.congr fun t ↦ (hWB.ae_eq_eval t).symm, Eventually.of_forall hW_cont⟩
+  have hW_meas : ∀ t, Measurable (W t) := fun t ↦ (hms t).measurable
   have hW_filt := hW_bm.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hms
   have hlaw_τ := hW_filt.hasLaw_levelPassageTime_levyMeasure hW_cont hW_zero hb
   have hτ_fin : ∀ᵐ ω ∂P, levelPassageTime W b ω < ⊤ :=
@@ -1071,14 +1025,9 @@ theorem IsBrownianReal.probReal_levelPassageTime_Ioc_div_eq_hittingIntervalWeigh
       {ω | (u : WithTop ℝ≥0) < levelPassageTime B b ω ∧
         levelPassageTime B b ω ≤ (v : WithTop ℝ≥0)} =ᵐ[P]
       (fun ω ↦ (((levelPassageTime W b ω).untopD 0 : ℝ≥0) : ℝ)) ⁻¹' Ioc (u : ℝ) (v : ℝ) := by
-    filter_upwards [hBW, hτ_fin] with ω hω hfin
+    filter_upwards [hWB.symm.ae_eq, hτ_fin] with ω hω hfin
     have hhit : levelPassageTime B b ω = levelPassageTime W b ω := by
-      simp only [levelPassageTime_def, hittingAfter]
-      have hset : {j : ℝ≥0 | 0 ≤ j ∧ B j ω ∈ Ici b} = {j : ℝ≥0 | 0 ≤ j ∧ W j ω ∈ Ici b} := by
-        ext j; simp only [mem_ofPred_eq, hω j]
-      by_cases h : ∃ j : ℝ≥0, 0 ≤ j ∧ W j ω ∈ Ici b
-      · rw [ite_eq_left (by simpa only [hω] using h), ite_eq_left h, hset]
-      · rw [ite_eq_right (by simpa only [hω] using h), ite_eq_right h]
+      simp only [levelPassageTime_def, hω]
     obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp hfin.ne
     simp only [hhit, ← hr, mem_preimage, mem_Ioc, WithTop.coe_lt_coe, WithTop.coe_le_coe,
       WithTop.untopD_coe, NNReal.coe_lt_coe, NNReal.coe_le_coe]
@@ -1106,8 +1055,8 @@ private lemma ae_missed_grid_eq_iUnion_shifted {W : ℝ≥0 → Ω → ℝ}
       ⋃ j : Fin n,
         {ω | (((levelPassageTime W b ω).untopD 0 : ℝ≥0) : ℝ) ∈
             Ioc (t j.castSucc : ℝ) (t j.succ : ℝ) ∧
-          ∀ i : Fin (n - j.1), shiftedBrownian W (levelPassageTime W b)
-            (Real.toNNReal ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) -
+          ∀ i : Fin (n - j.val), shiftedBrownian W (levelPassageTime W b)
+            (Real.toNNReal ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) -
               (((levelPassageTime W b ω).untopD 0 : ℝ≥0) : ℝ))) ω < 0} := by
   let τ := levelPassageTime W b
   let τR : Ω → ℝ := fun ω ↦ (((τ ω).untopD 0 : ℝ≥0) : ℝ)
@@ -1122,7 +1071,8 @@ private lemma ae_missed_grid_eq_iUnion_shifted {W : ℝ≥0 → Ω → ℝ}
     constructor
     · rintro ⟨s, ⟨_, hs1⟩, hbs⟩
       have hle : (r : WithTop ℝ≥0) ≤ s := hr.trans_le
-        (hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ s) (mem_Ici.mpr hbs.le))
+        (Function.hittingAfter_le_of_mem (f := fun x ↦ W x ω) (bot_le : (0 : ℝ≥0) ≤ s)
+          (mem_Ici.mpr hbs.le))
       exact ⟨hτR_val ▸ hpos, NNReal.coe_le_coe.mpr ((WithTop.coe_le_coe.mp hle).trans hs1)⟩
     · rintro ⟨_, hle1⟩
       have hne1 : (r : ℝ) ≠ 1 := by simpa only [hτR_val, ht1, NNReal.coe_one] using hne (Fin.last n)
@@ -1149,32 +1099,34 @@ private lemma ae_missed_grid_eq_iUnion_shifted {W : ℝ≥0 → Ω → ℝ}
     let j : Fin n := S.min' hS_ne
     have hj_le : (r : ℝ) ≤ (t j.succ : ℝ) := (Finset.mem_filter.mp (S.min'_mem hS_ne)).2
     have hj_gt : (t j.castSucc : ℝ) < r := by
-      by_cases hj0 : j.1 = 0
+      by_cases hj0 : j.val = 0
       · rw [show j.castSucc = 0 from Fin.ext (by simp [hj0]), ht0]; exact hr01.1
-      · let jp : Fin n := ⟨j.1 - 1, by omega⟩
+      · let jp : Fin n := ⟨j.val - 1, by omega⟩
         have hnot : jp ∉ S := fun hm ↦
           (S.min'_le jp hm).not_gt (Fin.lt_def.mpr (by dsimp [jp]; omega))
         have hgt := not_le.mp fun h ↦ hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
         rwa [show jp.succ = j.castSucc from Fin.ext (by simp [jp]; omega)] at hgt
     refine ⟨j, ⟨hj_gt, hj_le⟩, fun i ↦ ?_⟩
-    let k : Fin n := ⟨j.1 + i.1, by omega⟩
-    have hidx : (⟨j.1 + 1 + i.1, by omega⟩ : Fin (n + 1)) = k.succ := Fin.ext (by simp [k]; omega)
+    let k : Fin n := ⟨j.val + i.val, by omega⟩
+    have hidx : (⟨j.val + 1 + i.val, by omega⟩ : Fin (n + 1)) = k.succ :=
+        Fin.ext (by simp [k]; omega)
     rw [hidx, hsh (t k.succ) (NNReal.coe_le_coe.mp (hj_le.trans
       (NNReal.coe_le_coe.mpr (ht.monotone (Fin.le_def.mpr (by simp [k]))))))]
     exact hgrid k
   · rintro ⟨j, ⟨hj_gt, hj_le⟩, hpost⟩
     refine ⟨fun k ↦ ?_, ⟨lt_of_le_of_lt (NNReal.coe_nonneg _) hj_gt,
       hj_le.trans (NNReal.coe_le_coe.mpr ((ht.monotone (Fin.le_last _)).trans_eq ht1))⟩⟩
-    by_cases hkj : k.1 < j.1
+    by_cases hkj : k.val < j.val
     · have hlt_r : t k.succ < r := NNReal.coe_lt_coe.mp <|
         (NNReal.coe_le_coe.mpr (ht.monotone (Fin.le_def.mpr (by simp; omega)))).trans_lt hj_gt
       have hle_b := hspec.2 (t k.succ) (hr ▸ WithTop.coe_le_coe.mpr hlt_r.le)
       by_contra hge_b
-      have hhit := hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ t k.succ)
+      have hhit := Function.hittingAfter_le_of_mem (f := fun x ↦ W x ω)
+        (bot_le : (0 : ℝ≥0) ≤ t k.succ)
         (mem_Ici.mpr (le_antisymm hle_b (not_lt.mp hge_b)).ge)
       exact hlt_r.not_ge (WithTop.coe_le_coe.mp (hr.trans_le hhit))
-    · let i : Fin (n - j.1) := ⟨k.1 - j.1, by omega⟩
-      have hidx : (⟨j.1 + 1 + i.1, by omega⟩ : Fin (n + 1)) = k.succ :=
+    · let i : Fin (n - j.val) := ⟨k.val - j.val, by omega⟩
+      have hidx : (⟨j.val + 1 + i.val, by omega⟩ : Fin (n + 1)) = k.succ :=
         Fin.ext (by dsimp [i]; omega)
       have hp := hpost i
       rwa [hidx, hsh (t k.succ) (NNReal.coe_le_coe.mp (hj_le.trans
@@ -1190,8 +1142,8 @@ private lemma probReal_postHit_slice_eq_integral [IsProbabilityMeasure P]
     let τ := levelPassageTime W b
     let τR : Ω → ℝ := fun ω ↦ (((τ ω).untopD 0 : ℝ≥0) : ℝ)
     let Ej : Set Ω := {ω | τR ω ∈ Ioc (t j.castSucc : ℝ) (t j.succ : ℝ) ∧
-      ∀ i : Fin (n - j.1), shiftedBrownian W τ
-        (Real.toNNReal ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - τR ω)) ω < 0}
+      ∀ i : Fin (n - j.val), shiftedBrownian W τ
+        (Real.toNNReal ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - τR ω)) ω < 0}
     MeasurableSet Ej ∧
       P.real Ej = ∫ s in Ioc (t j.castSucc : ℝ) (t j.succ : ℝ),
         postHitResidualProb t j s * levyHittingDensity b s := by
@@ -1217,9 +1169,9 @@ private lemma probReal_postHit_slice_eq_integral [IsProbabilityMeasure P]
       MeasurableSpace.comap_iSup]
     refine iSup_le fun s ↦ ?_
     rw [MeasurableSpace.comap_comp,
-      show ((fun γ : C(unitInterval, ℝ) ↦ γ s.1) ∘ U) =
-          (fun f : ℝ≥0 → ℝ ↦ f ⟨s.1.1, s.1.2.1⟩) ∘ (fun ω r ↦ Wsh r ω) from
-        funext fun ω ↦ unitIntervalRestrict_apply Wsh hWsh_cont ω s.1,
+      show ((fun γ : C(unitInterval, ℝ) ↦ γ s.val) ∘ U) =
+          (fun f : ℝ≥0 → ℝ ↦ f ⟨s.val.val, s.val.property.1⟩) ∘ (fun ω r ↦ Wsh r ω) from
+        funext fun ω ↦ unitIntervalRestrict_apply Wsh hWsh_cont ω s.val,
       ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (measurable_pi_apply _).comap_le
   have hind_τU : IndepFun τR U P :=
@@ -1235,32 +1187,32 @@ private lemma probReal_postHit_slice_eq_integral [IsProbabilityMeasure P]
   have htoI_cont : Continuous toI := continuous_projIcc
   let Sj : Set (ℝ × C(unitInterval, ℝ)) :=
     {p | p.1 ∈ Ioc (t j.castSucc : ℝ) (t j.succ : ℝ) ∧
-      ∀ i : Fin (n - j.1), p.2 (toI ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - p.1)) < 0}
+      ∀ i : Fin (n - j.val), p.2 (toI ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - p.1)) < 0}
   have hSj_meas : MeasurableSet Sj := by
     have h2 : MeasurableSet {p : ℝ × C(unitInterval, ℝ) |
-        ∀ i : Fin (n - j.1), p.2 (toI ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - p.1)) < 0} := by
+        ∀ i : Fin (n - j.val), p.2 (toI ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - p.1)) < 0} := by
       rw [show {p : ℝ × C(unitInterval, ℝ) |
-          ∀ i : Fin (n - j.1), p.2 (toI ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - p.1)) < 0} =
-          ⋂ i : Fin (n - j.1),
+          ∀ i : Fin (n - j.val), p.2 (toI ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - p.1)) < 0} =
+          ⋂ i : Fin (n - j.val),
             {p : ℝ × C(unitInterval, ℝ) |
-              p.2 (toI ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - p.1)) < 0}
+              p.2 (toI ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - p.1)) < 0}
         from by ext p; simp]
       refine MeasurableSet.iInter fun i ↦ measurableSet_lt ?_ measurable_const
       exact (continuous_eval.comp (continuous_snd.prodMk
         (htoI_cont.comp (continuous_const.sub continuous_fst)))).measurable
     exact (measurableSet_Ioc.preimage measurable_fst).inter h2
-  have htoI_eq (s : ℝ) (hs : s ∈ Ioc (t j.castSucc : ℝ) (t j.succ : ℝ)) (i : Fin (n - j.1)) :
-      unitInterval.toNNReal (toI ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - s)) =
-        Real.toNNReal ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - s) := by
-    have hnn : 0 ≤ (t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - s :=
+  have htoI_eq (s : ℝ) (hs : s ∈ Ioc (t j.castSucc : ℝ) (t j.succ : ℝ)) (i : Fin (n - j.val)) :
+      unitInterval.toNNReal (toI ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - s)) =
+        Real.toNNReal ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - s) := by
+    have hnn : 0 ≤ (t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - s :=
       sub_nonneg.mpr (hs.2.trans (NNReal.coe_le_coe.mpr (ht.monotone (Fin.le_def.mpr (by simp)))))
-    have hle1 : (t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - s ≤ 1 := by
-      have hti : (t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) ≤ 1 :=
+    have hle1 : (t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - s ≤ 1 := by
+      have hti : (t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) ≤ 1 :=
         NNReal.coe_le_coe.mpr ((ht.monotone (Fin.le_last _)).trans_eq ht1)
       linarith [NNReal.coe_nonneg (t j.castSucc), hs.1]
     apply NNReal.coe_injective
-    change (Set.projIcc 0 1 zero_le_one ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - s) : ℝ) =
-      (Real.toNNReal ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - s) : ℝ)
+    change (Set.projIcc 0 1 zero_le_one ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - s) : ℝ) =
+      (Real.toNNReal ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - s) : ℝ)
     rw [Set.projIcc_of_mem zero_le_one ⟨hnn, hle1⟩, Real.coe_toNNReal _ hnn]
   have hEj_pre : Ej = (fun ω ↦ (τR ω, U ω)) ⁻¹' Sj := by
     ext ω
@@ -1277,8 +1229,9 @@ private lemma probReal_postHit_slice_eq_integral [IsProbabilityMeasure P]
         else 0 := by
     by_cases hs : s ∈ Ioc (t j.castSucc : ℝ) (t j.succ : ℝ)
     · rw [ite_eq_left hs]
-      let g : Fin (n - j.1) → ℝ≥0 := fun i ↦ Real.toNNReal ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - s)
-      have hpre : U ⁻¹' (Prod.mk s ⁻¹' Sj) = {ω | ∀ i : Fin (n - j.1), Wsh (g i) ω < 0} := by
+      let g : Fin (n - j.val) → ℝ≥0 :=
+          fun i ↦ Real.toNNReal ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - s)
+      have hpre : U ⁻¹' (Prod.mk s ⁻¹' Sj) = {ω | ∀ i : Fin (n - j.val), Wsh (g i) ω < 0} := by
         ext ω
         simp only [mem_preimage, Sj, mem_ofPred_eq, hs, true_and]
         refine forall_congr' fun i ↦ ?_
@@ -1332,8 +1285,12 @@ theorem IsBrownianReal.prob_missed_grid_given_hit_eq_postHitBiasIntegral
         (2 * gaussianQ b) =
       postHitBiasIntegral t b := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨W, hW_bm, hW_cont, hW_zero, hW_meas, hBW⟩ := isBrownianReal_exists_clean_version hB
-  let hms : ∀ s, StronglyMeasurable (W s) := fun s ↦ (hW_meas s).stronglyMeasurable
+  obtain ⟨W, hms, hW_cont, hW_zero, hWB⟩ := exists_stronglyMeasurable_continuous_eval_eq_indist
+    (fun t ↦ (hB.aemeasurable t).aestronglyMeasurable) hB.cont 0 0 hB.eval_zero_ae_eq_zero
+  have hW_bm : IsBrownianReal W P :=
+    ⟨hB.toIsPreBrownianReal.congr fun t ↦ (hWB.ae_eq_eval t).symm, Eventually.of_forall hW_cont⟩
+  have hW_meas : ∀ s, Measurable (W s) := fun s ↦ (hms s).measurable
+  have hBW : ∀ᵐ ω ∂P, ∀ t : ℝ≥0, B t ω = W t ω := hWB.symm.ae_eq.mono fun _ h t ↦ congrFun h t
   let ℱ := Filtration.natural W hms
   have hW_filt := hW_bm.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hms
   let τ := levelPassageTime W b
@@ -1361,8 +1318,8 @@ theorem IsBrownianReal.prob_missed_grid_given_hit_eq_postHitBiasIntegral
     hτ_fin hτR_pos hτR_ne hosc
   let Ej : Fin n → Set Ω := fun j ↦
     {ω | τR ω ∈ Ioc (t j.castSucc : ℝ) (t j.succ : ℝ) ∧
-      ∀ i : Fin (n - j.1), shiftedBrownian W τ
-        (Real.toNNReal ((t ⟨j.1 + 1 + i.1, by omega⟩ : ℝ) - τR ω)) ω < 0}
+      ∀ i : Fin (n - j.val), shiftedBrownian W τ
+        (Real.toNNReal ((t ⟨j.val + 1 + i.val, by omega⟩ : ℝ) - τR ω)) ω < 0}
   have hslice (j : Fin n) :=
     probReal_postHit_slice_eq_integral hW_filt hW_cont hW_zero hW_meas ht1 ht hb hτ_st hτ_fin j
   have hEj_disj : Pairwise (Function.onFun Disjoint Ej) := fun j₁ j₂ hne ↦ by

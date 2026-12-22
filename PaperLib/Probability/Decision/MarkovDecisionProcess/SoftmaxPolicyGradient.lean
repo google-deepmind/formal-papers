@@ -25,6 +25,11 @@ Schuurmans, 2020), global Lipschitz continuity and quadratic smoothness of the p
 local quadratic Taylor remainder bounds, and the exact self-adjoint Hessian operator at
 `softmaxOptLogits` together with its shift kernel and strict positive-definiteness on the
 row-centered subspace.
+
+## References
+
+* Wouter Jongeneel, Daniel Kuhn, Mengmeng Li, *A Large Deviations Perspective on Policy Gradient
+  Algorithms*, arXiv:2311.07411 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

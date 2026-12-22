@@ -3,6 +3,8 @@ module
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.MetricSpace.Closeds
 
+import Mathlib.Data.Finset.Sort
+
 /-!
 # Belov--Chistyakov Regular Selection Theorem for Bounded Variation Set-Valued Maps
 
@@ -30,6 +32,11 @@ corollaries.
   `F t = {g t}`, recovering `f = g` on `Set.Icc a b` with equal total variation.
 - `SetValuedMap.not_exists_boundedVariationOn_selection_Ioc`: sharpness counterexample showing that
   compactness of the fiber sets cannot be dropped even when pairwise Hausdorff distances vanish.
+
+## References
+
+* Parneet Kaur, Rattan Lal, Ankit Kumar, *On the Set-Valued Katugampola Fractional Integral:
+  Properties and Regular Selections*, arXiv:2609.00702 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,82 +110,87 @@ private lemma exists_grid_adjacent_selection {a b : ℝ} {F : ℝ → Set X}
     {h_ne : ∀ t ∈ Icc a b, (F t).Nonempty}
     {h_comp : ∀ t ∈ Icc a b, IsCompact (F t)}
     {x₀ : X} {n : ℕ} (s : Fin (n + 1) → Icc a b) (hs : Monotone s)
-    (k : Fin (n + 1)) {yk : X} (hyk : yk ∈ F (s k).1) :
+    (k : Fin (n + 1)) {yk : X} (hyk : yk ∈ F (s k).val) :
     ∃ y : Fin (n + 1) → X,
-      (∀ i, y i ∈ F (s i).1) ∧
+      (∀ i, y i ∈ F (s i).val) ∧
       y k = yk ∧
       ∀ m : Fin n,
         edist (y m.castSucc) (y m.succ) ≤
-          eVariationOn (compactHull F h_ne h_comp x₀) (Icc (s m.castSucc).1 (s m.succ).1) := by
-  let fwdStep (m : ℕ) (prev : { x : X // ∀ h : k.1 + m < n + 1, x ∈ F (s ⟨k.1 + m, h⟩).1 }) :
-      { x : X // ∀ h : k.1 + (m + 1) < n + 1, x ∈ F (s ⟨k.1 + (m + 1), h⟩).1 } :=
-    if h : k.1 + (m + 1) < n + 1 then
-      let hprev : k.1 + m < n + 1 := Nat.lt_of_succ_lt h
-      let iPrev : Fin (n + 1) := ⟨k.1 + m, hprev⟩
-      let iNext : Fin (n + 1) := ⟨k.1 + (m + 1), h⟩
+          eVariationOn (compactHull F h_ne h_comp x₀) (Icc (s m.castSucc).val (s m.succ).val) := by
+  let fwdStep (m : ℕ) (prev : { x : X // ∀ h : k.val + m < n + 1, x ∈ F (s ⟨k.val + m, h⟩).val }) :
+      { x : X // ∀ h : k.val + (m + 1) < n + 1, x ∈ F (s ⟨k.val + (m + 1), h⟩).val } :=
+    if h : k.val + (m + 1) < n + 1 then
+      let hprev : k.val + m < n + 1 := Nat.lt_of_succ_lt h
+      let iPrev : Fin (n + 1) := ⟨k.val + m, hprev⟩
+      let iNext : Fin (n + 1) := ⟨k.val + (m + 1), h⟩
       let hEx := exists_mem_right_edist_le (h_ne := h_ne) (h_comp := h_comp) (x₀ := x₀)
-        (s iPrev).2 (s iNext).2 (hs (Fin.mk_le_mk.mpr (Nat.le_succ _))) (prev.2 hprev)
+        (s iPrev).property (s iNext).property (hs (Fin.mk_le_mk.mpr (Nat.le_succ _)))
+          (prev.property hprev)
       ⟨Classical.choose hEx, fun _ ↦ (Classical.choose_spec hEx).1⟩
     else
       ⟨yk, fun h' ↦ False.elim (h h')⟩
   let seqFwd : ∀ m : ℕ,
-      { x : X // ∀ h : k.1 + m < n + 1, x ∈ F (s ⟨k.1 + m, h⟩).1 } :=
+      { x : X // ∀ h : k.val + m < n + 1, x ∈ F (s ⟨k.val + m, h⟩).val } :=
     Nat.rec ⟨yk, fun _ ↦ hyk⟩ fwdStep
-  let bwdStep (m : ℕ) (prev : { x : X // ∀ h : m ≤ k.1,
-      x ∈ F (s ⟨k.1 - m, Nat.sub_lt_of_lt k.2⟩).1 }) :
-      { x : X // ∀ h : m + 1 ≤ k.1,
-        x ∈ F (s ⟨k.1 - (m + 1), Nat.sub_lt_of_lt k.2⟩).1 } :=
-    if h : m + 1 ≤ k.1 then
-      let hprev : m ≤ k.1 := Nat.le_of_succ_le h
-      let iPrev : Fin (n + 1) := ⟨k.1 - m, Nat.sub_lt_of_lt k.2⟩
-      let iNext : Fin (n + 1) := ⟨k.1 - (m + 1), Nat.sub_lt_of_lt k.2⟩
+  let bwdStep (m : ℕ) (prev : { x : X // ∀ h : m ≤ k.val,
+      x ∈ F (s ⟨k.val - m, Nat.sub_lt_of_lt k.isLt⟩).val }) :
+      { x : X // ∀ h : m + 1 ≤ k.val,
+        x ∈ F (s ⟨k.val - (m + 1), Nat.sub_lt_of_lt k.isLt⟩).val } :=
+    if h : m + 1 ≤ k.val then
+      let hprev : m ≤ k.val := Nat.le_of_succ_le h
+      let iPrev : Fin (n + 1) := ⟨k.val - m, Nat.sub_lt_of_lt k.isLt⟩
+      let iNext : Fin (n + 1) := ⟨k.val - (m + 1), Nat.sub_lt_of_lt k.isLt⟩
       let hEx := exists_mem_left_edist_le (h_ne := h_ne) (h_comp := h_comp) (x₀ := x₀)
-        (s iNext).2 (s iPrev).2 (hs (Fin.mk_le_mk.mpr (Nat.sub_le_sub_left (Nat.le_succ m) k.1)))
-        (prev.2 hprev)
+        (s iNext).property (s iPrev).property (hs (Fin.mk_le_mk.mpr (Nat.sub_le_sub_left
+          (Nat.le_succ m) k.val)))
+        (prev.property hprev)
       ⟨Classical.choose hEx, fun _ ↦ (Classical.choose_spec hEx).1⟩
     else
       ⟨yk, fun h' ↦ False.elim (h h')⟩
   let seqBwd : ∀ m : ℕ,
-      { x : X // ∀ h : m ≤ k.1, x ∈ F (s ⟨k.1 - m, Nat.sub_lt_of_lt k.2⟩).1 } :=
+      { x : X // ∀ h : m ≤ k.val, x ∈ F (s ⟨k.val - m, Nat.sub_lt_of_lt k.isLt⟩).val } :=
     Nat.rec ⟨yk, fun _ ↦ hyk⟩ bwdStep
   let y : Fin (n + 1) → X := fun i ↦
-    if k.1 ≤ i.1 then (seqFwd (i.1 - k.1)).1 else (seqBwd (k.1 - i.1)).1
+    if k.val ≤ i.val then (seqFwd (i.val - k.val)).val else (seqBwd (k.val - i.val)).val
   refine ⟨y, ?_, ?_, ?_⟩
   · intro i
     dsimp only [y]
     split_ifs with hki
-    · have hi : (⟨k.1 + (i.1 - k.1), by omega⟩ : Fin (n + 1)) = i := by
+    · have hi : (⟨k.val + (i.val - k.val), by omega⟩ : Fin (n + 1)) = i := by
         ext
         dsimp
         omega
-      simpa only [hi] using (seqFwd (i.1 - k.1)).2 (by omega)
-    · have hi : (⟨k.1 - (k.1 - i.1), Nat.sub_lt_of_lt k.2⟩ : Fin (n + 1)) = i := by
+      simpa only [hi] using (seqFwd (i.val - k.val)).property (by omega)
+    · have hi : (⟨k.val - (k.val - i.val), Nat.sub_lt_of_lt k.isLt⟩ : Fin (n + 1)) = i := by
         ext
         dsimp
         omega
-      simpa only [hi] using (seqBwd (k.1 - i.1)).2 (by omega)
-  · have hyk_eq : y k = (seqFwd (k.1 - k.1)).1 :=
+      simpa only [hi] using (seqBwd (k.val - i.val)).property (by omega)
+  · have hyk_eq : y k = (seqFwd (k.val - k.val)).val :=
       ite_eq_left_iff.mpr fun hnot ↦ False.elim (hnot le_rfl)
     rw [hyk_eq, Nat.sub_self]
     rfl
   · intro m
-    by_cases hkm : k.1 ≤ m.1
-    · have hkm1 : k.1 ≤ m.succ.1 := by simp [Fin.val_succ]; omega
-      have hdiff : m.succ.1 - k.1 = (m.1 - k.1) + 1 := by simp [Fin.val_succ]; omega
-      have hlt : k.1 + ((m.1 - k.1) + 1) < n + 1 := by omega
-      have hy0 : y m.castSucc = (seqFwd (m.1 - k.1)).1 :=
+    by_cases hkm : k.val ≤ m.val
+    · have hkm1 : k.val ≤ m.succ.val := by simp [Fin.val_succ]; omega
+      have hdiff : m.succ.val - k.val = (m.val - k.val) + 1 := by simp [Fin.val_succ]; omega
+      have hlt : k.val + ((m.val - k.val) + 1) < n + 1 := by omega
+      have hy0 : y m.castSucc = (seqFwd (m.val - k.val)).val :=
         ite_eq_left_iff.mpr fun hnot ↦ False.elim (hnot hkm)
-      have hy1 : y m.succ = (seqFwd ((m.1 - k.1) + 1)).1 := by
-        have h1 : y m.succ = (seqFwd (m.succ.1 - k.1)).1 :=
+      have hy1 : y m.succ = (seqFwd ((m.val - k.val) + 1)).val := by
+        have h1 : y m.succ = (seqFwd (m.succ.val - k.val)).val :=
           ite_eq_left_iff.mpr fun hnot ↦ False.elim (hnot hkm1)
         rw [h1]
-        exact congrArg (fun d ↦ (seqFwd d).1) hdiff
-      have hstep : seqFwd ((m.1 - k.1) + 1) = fwdStep (m.1 - k.1) (seqFwd (m.1 - k.1)) := rfl
-      have h_eq1 : (⟨k.1 + (m.1 - k.1), Nat.lt_of_succ_lt hlt⟩ : Fin (n + 1)) = m.castSucc := by
+        exact congrArg (fun d ↦ (seqFwd d).val) hdiff
+      have hstep : seqFwd ((m.val - k.val) + 1) = fwdStep (m.val - k.val) (seqFwd
+        (m.val - k.val)) :=
+        rfl
+      have h_eq1 : (⟨k.val + (m.val - k.val), Nat.lt_of_succ_lt hlt⟩ : Fin (n + 1)) =
+        m.castSucc := by
         ext
         dsimp
         omega
-      have h_eq2 : (⟨k.1 + ((m.1 - k.1) + 1), hlt⟩ : Fin (n + 1)) = m.succ := by
+      have h_eq2 : (⟨k.val + ((m.val - k.val) + 1), hlt⟩ : Fin (n + 1)) = m.succ := by
         ext
         simp only [Fin.val_succ]
         omega
@@ -187,35 +199,35 @@ private lemma exists_grid_adjacent_selection {a b : ℝ} {F : ℝ → Set X}
       split_ifs
       simpa only [h_eq1, h_eq2] using (Classical.choose_spec
         (exists_mem_right_edist_le (h_ne := h_ne) (h_comp := h_comp) (x₀ := x₀)
-          (s ⟨k.1 + (m.1 - k.1), Nat.lt_of_succ_lt hlt⟩).2
-          (s ⟨k.1 + ((m.1 - k.1) + 1), hlt⟩).2
+          (s ⟨k.val + (m.val - k.val), Nat.lt_of_succ_lt hlt⟩).property
+          (s ⟨k.val + ((m.val - k.val) + 1), hlt⟩).property
           (hs (Fin.mk_le_mk.mpr (Nat.le_succ _)))
-          ((seqFwd (m.1 - k.1)).2 (Nat.lt_of_succ_lt hlt)))).2
-    · have hm1k : m.succ.1 ≤ k.1 := by simp [Fin.val_succ]; omega
-      have hdiff : k.1 - m.1 = (k.1 - m.succ.1) + 1 := by simp [Fin.val_succ]; omega
-      have hle : (k.1 - m.succ.1) + 1 ≤ k.1 := by omega
-      have hy0 : y m.castSucc = (seqBwd ((k.1 - m.succ.1) + 1)).1 := by
-        have h0 : y m.castSucc = (seqBwd (k.1 - m.1)).1 :=
+          ((seqFwd (m.val - k.val)).property (Nat.lt_of_succ_lt hlt)))).2
+    · have hm1k : m.succ.val ≤ k.val := by simp [Fin.val_succ]; omega
+      have hdiff : k.val - m.val = (k.val - m.succ.val) + 1 := by simp [Fin.val_succ]; omega
+      have hle : (k.val - m.succ.val) + 1 ≤ k.val := by omega
+      have hy0 : y m.castSucc = (seqBwd ((k.val - m.succ.val) + 1)).val := by
+        have h0 : y m.castSucc = (seqBwd (k.val - m.val)).val :=
           ite_eq_right_iff.mpr fun hle' ↦ False.elim (hkm hle')
         rw [h0]
-        exact congrArg (fun d ↦ (seqBwd d).1) hdiff
-      have hy1 : y m.succ = (seqBwd (k.1 - m.succ.1)).1 := by
+        exact congrArg (fun d ↦ (seqBwd d).val) hdiff
+      have hy1 : y m.succ = (seqBwd (k.val - m.succ.val)).val := by
         rcases eq_or_lt_of_le hm1k with heq | hlt
         · have hsucc_k : m.succ = k := Fin.ext heq
-          have hyk_eq : y k = (seqFwd (k.1 - k.1)).1 :=
+          have hyk_eq : y k = (seqFwd (k.val - k.val)).val :=
             ite_eq_left_iff.mpr fun hnot ↦ False.elim (hnot le_rfl)
           rw [hsucc_k, hyk_eq, Nat.sub_self]
           rfl
-        · have hnot : ¬ k.1 ≤ m.succ.1 := not_le.mpr hlt
+        · have hnot : ¬ k.val ≤ m.succ.val := not_le.mpr hlt
           exact ite_eq_right_iff.mpr fun hle' ↦ False.elim (hnot hle')
-      have hstep : seqBwd ((k.1 - m.succ.1) + 1) =
-          bwdStep (k.1 - m.succ.1) (seqBwd (k.1 - m.succ.1)) := rfl
-      have h_eq1 : (⟨k.1 - ((k.1 - m.succ.1) + 1), Nat.sub_lt_of_lt k.2⟩ : Fin (n + 1)) =
+      have hstep : seqBwd ((k.val - m.succ.val) + 1) =
+          bwdStep (k.val - m.succ.val) (seqBwd (k.val - m.succ.val)) := rfl
+      have h_eq1 : (⟨k.val - ((k.val - m.succ.val) + 1), Nat.sub_lt_of_lt k.isLt⟩ : Fin (n + 1)) =
           m.castSucc := by
         ext
         simp only [Fin.val_castSucc, Fin.val_succ]
         omega
-      have h_eq2 : (⟨k.1 - (k.1 - m.succ.1), Nat.sub_lt_of_lt k.2⟩ : Fin (n + 1)) =
+      have h_eq2 : (⟨k.val - (k.val - m.succ.val), Nat.sub_lt_of_lt k.isLt⟩ : Fin (n + 1)) =
           m.succ := by
         ext
         simp only [Fin.val_succ]
@@ -225,17 +237,17 @@ private lemma exists_grid_adjacent_selection {a b : ℝ} {F : ℝ → Set X}
       split_ifs
       simpa only [h_eq1, h_eq2] using (Classical.choose_spec
         (exists_mem_left_edist_le (h_ne := h_ne) (h_comp := h_comp) (x₀ := x₀)
-          (s ⟨k.1 - ((k.1 - m.succ.1) + 1), Nat.sub_lt_of_lt k.2⟩).2
-          (s ⟨k.1 - (k.1 - m.succ.1), Nat.sub_lt_of_lt k.2⟩).2
-          (hs (Fin.mk_le_mk.mpr (Nat.sub_le_sub_left (Nat.le_succ _) k.1)))
-          ((seqBwd (k.1 - m.succ.1)).2 (Nat.le_of_succ_le hle)))).2
+          (s ⟨k.val - ((k.val - m.succ.val) + 1), Nat.sub_lt_of_lt k.isLt⟩).property
+          (s ⟨k.val - (k.val - m.succ.val), Nat.sub_lt_of_lt k.isLt⟩).property
+          (hs (Fin.mk_le_mk.mpr (Nat.sub_le_sub_left (Nat.le_succ _) k.val)))
+          ((seqBwd (k.val - m.succ.val)).property (Nat.le_of_succ_le hle)))).2
 
 private lemma edist_le_of_adjacent_eVariationOn {a b : ℝ} {f : ℝ → NonemptyCompacts X}
     {n : ℕ} {s : Fin (n + 1) → Icc a b} (hs : Monotone s) {y : Fin (n + 1) → X}
     (hadj : ∀ m : Fin n,
-      edist (y m.castSucc) (y m.succ) ≤ eVariationOn f (Icc (s m.castSucc).1 (s m.succ).1))
+      edist (y m.castSucc) (y m.succ) ≤ eVariationOn f (Icc (s m.castSucc).val (s m.succ).val))
     {i j : Fin (n + 1)} (hij : i ≤ j) :
-    edist (y i) (y j) ≤ eVariationOn f (Icc (s i).1 (s j).1) := by
+    edist (y i) (y j) ≤ eVariationOn f (Icc (s i).val (s j).val) := by
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Fin.le_iff_val_le_val.mp hij)
   revert j
   induction d with
@@ -246,22 +258,22 @@ private lemma edist_le_of_adjacent_eVariationOn {a b : ℝ} {f : ℝ → Nonempt
     simp
   | succ d ih =>
     intro j hij hd
-    have hprev_lt : i.1 + d < n + 1 := by omega
-    let jPrev : Fin (n + 1) := ⟨i.1 + d, hprev_lt⟩
-    let m : Fin n := ⟨i.1 + d, Nat.succ_lt_succ_iff.mp (by omega)⟩
+    have hprev_lt : i.val + d < n + 1 := by omega
+    let jPrev : Fin (n + 1) := ⟨i.val + d, hprev_lt⟩
+    let m : Fin n := ⟨i.val + d, Nat.succ_lt_succ_iff.mp (by omega)⟩
     have hm_cast : m.castSucc = jPrev := Fin.ext rfl
     have hm_succ : m.succ = j := Fin.ext (by simp [m]; omega)
-    have hle1 : i ≤ jPrev := Fin.mk_le_mk.mpr (Nat.le_add_right i.1 d)
+    have hle1 : i ≤ jPrev := Fin.mk_le_mk.mpr (Nat.le_add_right i.val d)
     have hle2 : jPrev ≤ j := hm_cast ▸ hm_succ ▸ m.castSucc_le_succ
     calc edist (y i) (y j)
         ≤ edist (y i) (y jPrev) + edist (y jPrev) (y j) := edist_triangle _ _ _
-      _ ≤ eVariationOn f (Icc (s i).1 (s jPrev).1) +
-            eVariationOn f (Icc (s jPrev).1 (s j).1) := by
+      _ ≤ eVariationOn f (Icc (s i).val (s jPrev).val) +
+            eVariationOn f (Icc (s jPrev).val (s j).val) := by
           refine add_le_add (ih hle1 rfl) ?_
           simpa only [hm_cast, hm_succ] using hadj m
-      _ = eVariationOn f (Icc (s i).1 (s j).1) := by
+      _ = eVariationOn f (Icc (s i).val (s j).val) := by
           simpa only [univ_inter] using
-            eVariationOn.Icc_add_Icc f (hs hle1) (hs hle2) (mem_univ (s jPrev).1)
+            eVariationOn.Icc_add_Icc f (hs hle1) (hs hle2) (mem_univ (s jPrev).val)
 
 private lemma eVariationOn_le_of_edist_le_eVariationOn {a b : ℝ} {f : ℝ → X}
     {g : ℝ → NonemptyCompacts X}
@@ -332,29 +344,30 @@ theorem exists_selection_edist_le_eVariationOn
   have hF_nc_eq : F_nc = compactHull F h_ne h_comp x₀ := rfl
   rw [hF_nc_eq]
   let Ω := ∀ t : Icc a b, X
-  let K_all : Set Ω := Set.pi univ fun t : Icc a b ↦ F t.1
-  have hK_all_compact : IsCompact K_all := isCompact_univ_pi fun t ↦ h_comp t.1 t.2
-  have hK_all_closed : IsClosed K_all := isClosed_set_pi fun t _ ↦ (h_comp t.1 t.2).isClosed
+  let K_all : Set Ω := Set.pi univ fun t : Icc a b ↦ F t.val
+  have hK_all_compact : IsCompact K_all := isCompact_univ_pi fun t ↦ h_comp t.val t.property
+  have hK_all_closed : IsClosed K_all :=
+    isClosed_set_pi fun t _ ↦ (h_comp t.val t.property).isClosed
   let K : Finset (Icc a b) → Set Ω := fun P ↦
     K_all ∩ {g : Ω | g ⟨t₀, ht₀⟩ = x₀ ∧
-      ∀ u ∈ P, ∀ v ∈ P, u.1 ≤ v.1 →
-        edist (g u) (g v) ≤ eVariationOn (compactHull F h_ne h_comp x₀) (Icc u.1 v.1)}
+      ∀ u ∈ P, ∀ v ∈ P, u.val ≤ v.val →
+        edist (g u) (g v) ≤ eVariationOn (compactHull F h_ne h_comp x₀) (Icc u.val v.val)}
   have hK_closed : ∀ P, IsClosed (K P) := by
     intro P
     dsimp only [K]
     rw [ofPred_and]
     refine hK_all_closed.inter <|
       (isClosed_eq (continuous_apply (⟨t₀, ht₀⟩ : Icc a b)) continuous_const).inter ?_
-    have h_eq : {g : Ω | ∀ u ∈ P, ∀ v ∈ P, u.1 ≤ v.1 →
-        edist (g u) (g v) ≤ eVariationOn (compactHull F h_ne h_comp x₀) (Icc u.1 v.1)} =
-        ⋂ u ∈ P, ⋂ v ∈ P, ⋂ (_ : u.1 ≤ v.1),
+    have h_eq : {g : Ω | ∀ u ∈ P, ∀ v ∈ P, u.val ≤ v.val →
+        edist (g u) (g v) ≤ eVariationOn (compactHull F h_ne h_comp x₀) (Icc u.val v.val)} =
+        ⋂ u ∈ P, ⋂ v ∈ P, ⋂ (_ : u.val ≤ v.val),
           {g : Ω | edist (g u) (g v) ≤
-            eVariationOn (compactHull F h_ne h_comp x₀) (Icc u.1 v.1)} := by
+            eVariationOn (compactHull F h_ne h_comp x₀) (Icc u.val v.val)} := by
       ext g
       simp only [mem_ofPred_eq, mem_iInter]
     rw [h_eq]
     refine isClosed_biInter fun u _ ↦ isClosed_biInter fun v _ ↦
-      isClosed_iInter fun (_ : u.1 ≤ v.1) ↦ ?_
+      isClosed_iInter fun (_ : u.val ≤ v.val) ↦ ?_
     exact isClosed_le ((continuous_apply u).edist (continuous_apply v)) continuous_const
   have hK_compact : ∀ P, IsCompact (K P) := fun P ↦
     hK_all_compact.of_isClosed_subset (hK_closed P) inter_subset_left
@@ -374,28 +387,28 @@ theorem exists_selection_edist_le_eVariationOn
     let n : ℕ := Q.card - 1
     have hcard : Q.card = n + 1 := (Nat.sub_add_cancel (Finset.card_pos.mpr hQ_ne)).symm
     let iso : Fin (n + 1) ≃o Q := Q.orderIsoOfFin hcard
-    let s : Fin (n + 1) → Icc a b := fun i ↦ (iso i).1
+    let s : Fin (n + 1) → Icc a b := fun i ↦ (iso i).val
     have hs_mono : Monotone s := fun i j hij ↦ iso.monotone hij
     let k : Fin (n + 1) := iso.symm ⟨⟨t₀, ht₀⟩, Finset.mem_insert_self _ _⟩
-    have hsk : (s k).1 = t₀ := by
+    have hsk : (s k).val = t₀ := by
       simp [s, k]
     obtain ⟨y, hy_mem, hyk, hy_adj⟩ := exists_grid_adjacent_selection (h_ne := h_ne)
       (h_comp := h_comp) (x₀ := x₀) s hs_mono k (hsk.symm ▸ hx₀)
     have hy_all : ∀ i j : Fin (n + 1), i ≤ j →
-        edist (y i) (y j) ≤ eVariationOn (compactHull F h_ne h_comp x₀) (Icc (s i).1 (s j).1) :=
+        edist (y i) (y j) ≤ eVariationOn (compactHull F h_ne h_comp x₀) (Icc (s i).val (s j).val) :=
       fun _ _ hij ↦ edist_le_of_adjacent_eVariationOn hs_mono hy_adj hij
     let g : Ω := fun t ↦
       if ht : t ∈ Q then
         y (iso.symm ⟨t, ht⟩)
       else
-        (h_ne t.1 t.2).choose
+        (h_ne t.val t.property).choose
     refine ⟨g, ?_, ?_, ?_⟩
     · intro t _
       dsimp only [g]
       split_ifs with ht
-      · have hst : (s (iso.symm ⟨t, ht⟩)).1 = t.1 := by simp [s]
+      · have hst : (s (iso.symm ⟨t, ht⟩)).val = t.val := by simp [s]
         simpa only [hst] using hy_mem (iso.symm ⟨t, ht⟩)
-      · exact (h_ne t.1 t.2).choose_spec
+      · exact (h_ne t.val t.property).choose_spec
     · have ht₀Q : (⟨t₀, ht₀⟩ : Icc a b) ∈ Q := Finset.mem_insert_self _ _
       simp only [g, ht₀Q, ↓reduceDIte]
       exact hyk
@@ -404,8 +417,8 @@ theorem exists_selection_edist_le_eVariationOn
       have hvQ : v ∈ Q := Finset.mem_insert_of_mem hv
       have h_le_Q : (⟨u, huQ⟩ : Q) ≤ ⟨v, hvQ⟩ := huv
       have h_iso_le : iso.symm ⟨u, huQ⟩ ≤ iso.symm ⟨v, hvQ⟩ := iso.symm.monotone h_le_Q
-      have hsu : (s (iso.symm ⟨u, huQ⟩)).1 = u.1 := by simp [s]
-      have hsv : (s (iso.symm ⟨v, hvQ⟩)).1 = v.1 := by simp [s]
+      have hsu : (s (iso.symm ⟨u, huQ⟩)).val = u.val := by simp [s]
+      have hsv : (s (iso.symm ⟨v, hvQ⟩)).val = v.val := by simp [s]
       simp only [g, huQ, hvQ, ↓reduceDIte]
       simpa only [hsu, hsv] using hy_all _ _ h_iso_le
   have h_nonempty_Icc : Nonempty (Icc a b) := (nonempty_Icc.mpr hab).to_subtype

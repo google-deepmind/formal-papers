@@ -29,6 +29,11 @@ finite multi-hypergraphs (`MultiHypergraph V E`).
 - `MultiHypergraph.regularCycleWitness_matchingNumber_eq`,
   `MultiHypergraph.regularCycleWitness_vertexCoverNumber_eq`: nontrivial triangle witness `K_3`
   with `ν*(K_3) = τ*(K_3) = 3 / 2`.
+
+## References
+
+* Hoang Ly, Emina Soljanin, V. Lalitha, *On the Service Rate Region of Reed-Muller Codes*,
+  arXiv:2501.13105 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,12 +234,12 @@ theorem exists_isFracVertexCover_and_isFracMatching_eq_of_nonempty_inc {H : Mult
   have hP : ∃ x : ↥H.verts → ℝ, LinearProgramming.IsIneqPrimalFeasible A b x := by
     refine ⟨fun _ ↦ 1,
       LinearProgramming.isIneqPrimalFeasible_iff.mpr ⟨fun e ↦ ?_, fun _ ↦ zero_le_one⟩⟩
-    obtain ⟨v, hv⟩ := hH e.1 e.2
-    let v' : ↥H.verts := ⟨v, H.inc_subset_verts e.2 hv⟩
+    obtain ⟨v, hv⟩ := hH e.val e.property
+    let v' : ↥H.verts := ⟨v, H.inc_subset_verts e.property hv⟩
     calc b e = 1 := rfl
-      _ = if (v' : V) ∈ H.inc e.1 then (1 : ℝ) else 0 := by simp [v', hv]
-      _ ≤ ∑ u : ↥H.verts, if (u : V) ∈ H.inc e.1 then (1 : ℝ) else 0 :=
-        Finset.single_le_sum (f := fun u : ↥H.verts ↦ if (u : V) ∈ H.inc e.1 then (1 : ℝ) else 0)
+      _ = if (v' : V) ∈ H.inc e.val then (1 : ℝ) else 0 := by simp [v', hv]
+      _ ≤ ∑ u : ↥H.verts, if (u : V) ∈ H.inc e.val then (1 : ℝ) else 0 :=
+        Finset.single_le_sum (f := fun u : ↥H.verts ↦ if (u : V) ∈ H.inc e.val then (1 : ℝ) else 0)
           (fun _ _ ↦ by split_ifs <;> norm_num) (Finset.mem_univ v')
       _ = (A *ᵥ fun _ : ↥H.verts ↦ (1 : ℝ)) e := by simp [A, Matrix.mulVec, dotProduct]
   have hD : ∃ u : ↥H.edges → ℝ, LinearProgramming.IsIneqDualFeasible A c u :=
@@ -252,7 +257,7 @@ theorem exists_isFracVertexCover_and_isFracMatching_eq_of_nonempty_inc {H : Mult
           = ∑ v : ↥H.verts, if (v : V) ∈ H.inc e then x v else 0 := by
             simp [A, Matrix.mulVec, dotProduct]
         _ = ∑ v : ↥H.verts, if (v : V) ∈ H.inc e then y v else 0 :=
-          Finset.sum_congr rfl fun v _ ↦ by simp [y, v.2]
+          Finset.sum_congr rfl fun v _ ↦ by simp [y, v.property]
         _ = ∑ v ∈ H.verts, if v ∈ H.inc e then y v else 0 :=
           Finset.sum_coe_sort H.verts (fun v ↦ if v ∈ H.inc e then y v else 0)
         _ = ∑ v ∈ H.inc e, y v := by
@@ -265,10 +270,10 @@ theorem exists_isFracVertexCover_and_isFracMatching_eq_of_nonempty_inc {H : Mult
       ext e; rw [mem_incEdges_iff, Finset.mem_filter]
     have hAu : (Aᵀ *ᵥ u) ⟨v, hv⟩ = ∑ e ∈ H.incEdges v, w e := by
       calc (Aᵀ *ᵥ u) ⟨v, hv⟩
-          = ∑ e : ↥H.edges, if v ∈ H.inc e.1 then u e else 0 := by
+          = ∑ e : ↥H.edges, if v ∈ H.inc e.val then u e else 0 := by
             simp [A, Matrix.mulVec, dotProduct]
         _ = ∑ e : ↥H.edges, if (e : E) ∈ H.edges ∧ v ∈ H.inc e then w e else 0 :=
-          Finset.sum_congr rfl fun e _ ↦ by simp [w, e.2]
+          Finset.sum_congr rfl fun e _ ↦ by simp [w, e.property]
         _ = ∑ e ∈ H.edges, if e ∈ H.edges ∧ v ∈ H.inc e then w e else 0 :=
           Finset.sum_coe_sort H.edges (fun e ↦ if e ∈ H.edges ∧ v ∈ H.inc e then w e else 0)
         _ = ∑ e ∈ H.incEdges v, w e := by
@@ -277,10 +282,10 @@ theorem exists_isFracVertexCover_and_isFracMatching_eq_of_nonempty_inc {H : Mult
     simpa [c, hAu] using hu.1 ⟨v, hv⟩
   have hy_size : H.vertexCoverSize y = c ⬝ᵥ x := by
     rw [vertexCoverSize_def, ← Finset.sum_coe_sort H.verts y]
-    simpa [c, dotProduct] using Finset.sum_congr rfl fun v _ ↦ by simp [y, v.2]
+    simpa [c, dotProduct] using Finset.sum_congr rfl fun v _ ↦ by simp [y, v.property]
   have hw_size : H.matchingSize w = b ⬝ᵥ u := by
     rw [matchingSize_def, ← Finset.sum_coe_sort H.edges w]
-    simpa [b, dotProduct] using Finset.sum_congr rfl fun e _ ↦ by simp [w, e.2]
+    simpa [b, dotProduct] using Finset.sum_congr rfl fun e _ ↦ by simp [w, e.property]
   have hmatch_eq_cover : H.matchingSize w = H.vertexCoverSize y := by rw [hw_size, hy_size, ← hEq]
   have hmatch_num : H.matchingSize w = H.matchingNumber := by
     refine le_antisymm (matchingSize_le_matchingNumber hH hw_match) ?_

@@ -218,14 +218,14 @@ private lemma aeval_hermite_eq_sum_partialMatching_finset {α : Type*} [Decidabl
         · have h2 := M.card_eq_two {a, b'} hb'
           rw [hb'a] at h2; simp at h2
         · exact Finset.mem_singleton.mp hb'b
-      let bwd : ((b : T) × PartialMatching (T.erase b.1)) → PartialMatching S := fun p ↦
-        have hab : a ≠ p.1.1 := (Finset.mem_erase.mp p.1.2).1.symm
-        { edges := insert {a, p.1.1} p.2.edges
+      let bwd : ((b : T) × PartialMatching (T.erase b.val)) → PartialMatching S := fun p ↦
+        have hab : a ≠ p.1.val := (Finset.mem_erase.mp p.1.property).1.symm
+        { edges := insert {a, p.1.val} p.2.edges
           subset_mem := fun e he z hz ↦ by
             rcases Finset.mem_insert.mp he with rfl | he'
             · rcases Finset.mem_insert.mp hz with rfl | hzb
               · exact haS
-              · exact Finset.mem_of_mem_erase ((Finset.mem_singleton.mp hzb) ▸ p.1.2)
+              · exact Finset.mem_of_mem_erase ((Finset.mem_singleton.mp hzb) ▸ p.1.property)
             · exact Finset.mem_of_mem_erase (Finset.mem_of_mem_erase (p.2.subset_mem e he' hz))
           card_eq_two := fun e he ↦ by
             rcases Finset.mem_insert.mp he with rfl | he'
@@ -250,9 +250,9 @@ private lemma aeval_hermite_eq_sum_partialMatching_finset {α : Type*} [Decidabl
       have hsum_sigma :
           (∑ M ∈ Finset.univ.filter fun M : PartialMatching S ↦ a ∈ M.covered,
             (-1 : ℝ) ^ M.edges.card * x ^ (S.card - 2 * M.edges.card)) =
-          ∑ p : (b : T) × PartialMatching (T.erase b.1),
+          ∑ p : (b : T) × PartialMatching (T.erase b.val),
             -((-1 : ℝ) ^ p.2.edges.card *
-              x ^ ((T.erase p.1.1).card - 2 * p.2.edges.card)) := by
+              x ^ ((T.erase p.1.val).card - 2 * p.2.edges.card)) := by
         refine Finset.sum_bij'
           (fun M hM ↦
             have hcov : a ∈ M.covered := (Finset.mem_filter.mp hM).2
@@ -278,7 +278,7 @@ private lemma aeval_hermite_eq_sum_partialMatching_finset {α : Type*} [Decidabl
           (fun p _ ↦ bwd p)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-            Finset.mem_biUnion.mpr ⟨{a, p.1.1}, Finset.mem_insert_self _ _,
+            Finset.mem_biUnion.mpr ⟨{a, p.1.val}, Finset.mem_insert_self _ _,
               Finset.mem_insert_self a _⟩⟩)
           (fun M hM ↦ by
             have hcov : a ∈ M.covered := (Finset.mem_filter.mp hM).2
@@ -286,21 +286,21 @@ private lemma aeval_hermite_eq_sum_partialMatching_finset {α : Type*} [Decidabl
             exact PartialMatching.ext (Finset.insert_erase hb_spec.2))
           (fun p _ ↦ by
             have hcov' : a ∈ (bwd p).covered :=
-              Finset.mem_biUnion.mpr ⟨{a, p.1.1}, Finset.mem_insert_self _ _,
+              Finset.mem_biUnion.mpr ⟨{a, p.1.val}, Finset.mem_insert_self _ _,
                 Finset.mem_insert_self a _⟩
-            have huniq_b : (hpartner (bwd p) hcov').choose = p.1.1 :=
-              ((hpartner (bwd p) hcov').choose_spec.2 p.1.1
-                ⟨p.1.2, Finset.mem_insert_self _ _⟩).symm
-            have hnot_mem : {a, p.1.1} ∉ p.2.edges := fun h ↦ by
-              have ha_in := p.2.subset_mem {a, p.1.1} h (Finset.mem_insert_self a _)
+            have huniq_b : (hpartner (bwd p) hcov').choose = p.1.val :=
+              ((hpartner (bwd p) hcov').choose_spec.2 p.1.val
+                ⟨p.1.property, Finset.mem_insert_self _ _⟩).symm
+            have hnot_mem : {a, p.1.val} ∉ p.2.edges := fun h ↦ by
+              have ha_in := p.2.subset_mem {a, p.1.val} h (Finset.mem_insert_self a _)
               exact (Finset.mem_erase.mp (Finset.mem_of_mem_erase ha_in)).1 rfl
             refine Sigma.ext (Subtype.ext huniq_b) ?_
-            have hheq : ∀ {b₁ b₂ : T} (hb : b₁ = b₂) (M₁ : PartialMatching (T.erase b₁.1))
-                (M₂ : PartialMatching (T.erase b₂.1)),
+            have hheq : ∀ {b₁ b₂ : T} (hb : b₁ = b₂) (M₁ : PartialMatching (T.erase b₁.val))
+                (M₂ : PartialMatching (T.erase b₂.val)),
                 M₁.edges = M₂.edges → HEq M₁ M₂ := by
               rintro b₁ _ rfl M₁ M₂ h; exact heq_of_eq (PartialMatching.ext h)
             refine hheq (Subtype.ext huniq_b) _ _ ?_
-            change (insert {a, p.1.1} p.2.edges).erase {a, (hpartner (bwd p) hcov').choose} =
+            change (insert {a, p.1.val} p.2.edges).erase {a, (hpartner (bwd p) hcov').choose} =
               p.2.edges
             rw [huniq_b, Finset.erase_insert hnot_mem])
           (fun M hM ↦ by
@@ -320,11 +320,12 @@ private lemma aeval_hermite_eq_sum_partialMatching_finset {α : Type*} [Decidabl
             ring)
       rw [hsum_sigma, Fintype.sum_sigma]
       have hinner : ∀ b : T,
-          (∑ M' : PartialMatching (T.erase b.1),
-            -((-1 : ℝ) ^ M'.edges.card * x ^ ((T.erase b.1).card - 2 * M'.edges.card))) =
+          (∑ M' : PartialMatching (T.erase b.val),
+            -((-1 : ℝ) ^ M'.edges.card * x ^ ((T.erase b.val).card - 2 * M'.edges.card))) =
           -Polynomial.aeval x (Polynomial.hermite k) := fun b ↦ by
         rw [Finset.sum_neg_distrib,
-          ← ih k (by omega) (T.erase b.1) (by rw [Finset.card_erase_of_mem b.2, hTcard]; omega) x]
+          ← ih k (by omega) (T.erase b.val)
+              (by rw [Finset.card_erase_of_mem b.property, hTcard]; omega) x]
       simp_rw [hinner, Finset.sum_const, Finset.card_univ, Fintype.card_coe, hTcard, nsmul_eq_mul]
       push_cast; ring
     rw [hpart1, hpart2]; ring
@@ -375,7 +376,8 @@ private lemma sum_powerset_neg_one_pow {α : Type*} [DecidableEq α] (S : Finset
   induction S using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
-    rw [Finset.powerset_insert, Finset.sum_union, ite_eq_right (Finset.insert_ne_empty a s)]
+    rw [Finset.powerset_insert, Finset.sum_union,
+      ite_eq_right (Finset.insert_nonempty a s).ne_empty]
     · have h2 : ∑ K ∈ s.powerset.image (insert a), (-1 : ℝ) ^ K.card =
           -(∑ K ∈ s.powerset, (-1 : ℝ) ^ K.card) := by
         rw [Finset.sum_image, ← Finset.sum_neg_distrib]
@@ -637,34 +639,35 @@ private lemma sum_validM_eq_sum_goodPairs {p r : ℕ} (hp : 2 ≤ p) (α : Fin p
       π.parts.filter fun B ↦ ∃ u : Fin p, B ⊆ rows u
     (∑ M : ValidM,
       ∑ ν ∈ ((Finset.univ.filter (IsIndecomposablePartition
-          (rowFinpartition (fun u ↦ rows u \ (M.1 u).covered)
+          (rowFinpartition (fun u ↦ rows u \ (M.val u).covered)
             (fun _ _ hab ↦ (hdisj hab).mono Finset.sdiff_subset Finset.sdiff_subset)
-            (Finset.mem_filter.mp M.2).2))).filter (fun ν ↦
+            (Finset.mem_filter.mp M.property).2))).filter (fun ν ↦
           ∀ B ∈ ν.parts, B.card = 2)).filter (fun ν ↦
           ∀ B ∈ ν.parts, ∀ x ∈ B, ∀ y ∈ B, x.1 = y.1 → x.2.1 = y.2.1),
-        (-1 : ℝ) ^ (∑ u : Fin p, (M.1 u).edges.card) * ∏ B ∈ ν.parts, w B) =
+        (-1 : ℝ) ^ (∑ u : Fin p, (M.val u).edges.card) * ∏ B ∈ ν.parts, w B) =
       ∑ π ∈ GoodPairs, (∏ B ∈ π.parts, w B) *
         ∑ K ∈ (WithinRow π).powerset, (-1 : ℝ) ^ K.card := by
   intro Node ρ I ValidM GoodPairs WithinRow
   let LeftSet (M : ValidM) :
-      Finset (Finpartition (Finset.univ.biUnion fun u ↦ rows u \ (M.1 u).covered)) :=
+      Finset (Finpartition (Finset.univ.biUnion fun u ↦ rows u \ (M.val u).covered)) :=
     ((Finset.univ.filter (IsIndecomposablePartition
-        (rowFinpartition (fun u ↦ rows u \ (M.1 u).covered)
+        (rowFinpartition (fun u ↦ rows u \ (M.val u).covered)
           (fun a b hab ↦ (hdisj hab).mono Finset.sdiff_subset Finset.sdiff_subset)
-          (Finset.mem_filter.mp M.2).2))).filter (fun ν ↦
+          (Finset.mem_filter.mp M.property).2))).filter (fun ν ↦
         ∀ B ∈ ν.parts, B.card = 2)).filter (fun ν ↦
         ∀ B ∈ ν.parts, ∀ x ∈ B, ∀ y ∈ B, x.1 = y.1 → x.2.1 = y.2.1)
   let LeftIdx := (M : ValidM) × LeftSet M
-  let RightIdx := (π : GoodPairs) × { K : Finset (Finset Node) // K ∈ (WithinRow π.1).powerset }
+  let RightIdx := (π : GoodPairs) × { K : Finset (Finset Node) // K ∈ (WithinRow π.val).powerset }
   have hL : (∑ M : ValidM,
       ∑ ν ∈ LeftSet M,
-        (-1 : ℝ) ^ (∑ u : Fin p, (M.1 u).edges.card) * ∏ B ∈ ν.parts, w B) =
-      ∑ x : LeftIdx, (-1 : ℝ) ^ (∑ u : Fin p, (x.1.1 u).edges.card) * ∏ B ∈ x.2.1.parts, w B := by
+        (-1 : ℝ) ^ (∑ u : Fin p, (M.val u).edges.card) * ∏ B ∈ ν.parts, w B) =
+      ∑ x : LeftIdx, (-1 : ℝ) ^ (∑ u : Fin p,
+          (x.1.val u).edges.card) * ∏ B ∈ x.2.val.parts, w B := by
     rw [Fintype.sum_sigma]
     exact Finset.sum_congr rfl fun M _ ↦ (Finset.sum_coe_sort (LeftSet M) _).symm
   have hR : (∑ π ∈ GoodPairs, (∏ B ∈ π.parts, w B) *
         ∑ K ∈ (WithinRow π).powerset, (-1 : ℝ) ^ K.card) =
-      ∑ y : RightIdx, (-1 : ℝ) ^ y.2.1.card * ∏ B ∈ y.1.1.parts, w B := by
+      ∑ y : RightIdx, (-1 : ℝ) ^ y.2.val.card * ∏ B ∈ y.1.val.parts, w B := by
     rw [Fintype.sum_sigma, ← Finset.sum_coe_sort GoodPairs]
     refine Finset.sum_congr rfl fun π _ ↦ ?_
     rw [Finset.mul_sum, ← Finset.sum_coe_sort]
@@ -826,11 +829,11 @@ private lemma sum_validM_eq_sum_goodPairs {p r : ℕ} (hp : 2 ≤ p) (α : Fin p
             (hK_parts (Finset.mem_filter.mp h₂).1) hne_B }
     have hM_ne : ∀ u : Fin p, (rows u \ (M u).covered).Nonempty := fun u ↦ by
       have hne_u' : ∃ u' : Fin p, u' ≠ u := by
-        by_cases hu0 : u.1 = 0
+        by_cases hu0 : u.val = 0
         · refine ⟨⟨1, by omega⟩, fun h ↦ ?_⟩
-          have hv : (1 : ℕ) = u.1 := congrArg Fin.val h; omega
+          have hv : (1 : ℕ) = u.val := congrArg Fin.val h; omega
         · refine ⟨⟨0, by omega⟩, fun h ↦ ?_⟩
-          have hv : (0 : ℕ) = u.1 := congrArg Fin.val h; omega
+          have hv : (0 : ℕ) = u.val := congrArg Fin.val h; omega
       obtain ⟨u', hu'⟩ := hne_u'
       have hss : ({rows u} : Finset (Finset Node)) ⊂ ρ.parts := by
         rw [show ρ.parts = Finset.univ.image rows from rowFinpartition_parts rows hdisj hne]
@@ -992,7 +995,7 @@ private lemma sum_validM_eq_sum_goodPairs {p r : ℕ} (hp : 2 ≤ p) (α : Fin p
         apply Subtype.ext; funext u; exact PartialMatching.ext (hMeq u)
       refine Sigma.ext hM_fun ?_
       have hheq : ∀ {M₁ M₂ : ValidM} (h : M₁ = M₂) (ν₁ : LeftSet M₁) (ν₂ : LeftSet M₂),
-          ν₁.1.parts = ν₂.1.parts → HEq ν₁ ν₂ := by
+          ν₁.val.parts = ν₂.val.parts → HEq ν₁ ν₂ := by
         rintro M₁ _ rfl ν₁ ν₂ hp; exact heq_of_eq (Subtype.ext (Finpartition.ext hp))
       refine hheq hM_fun _ _ ?_
       change (ν.parts ∪ Finset.univ.biUnion fun u ↦ (M u).edges) \
@@ -1025,9 +1028,9 @@ private lemma sum_validM_eq_sum_goodPairs {p r : ℕ} (hp : 2 ≤ p) (α : Fin p
         rw [hKeq, Finset.sdiff_union_of_subset hK_parts]
       refine Sigma.ext hπeq ?_
       have hheq : ∀ {π₁ π₂ : GoodPairs} (h : π₁ = π₂)
-          (K₁ : { K // K ∈ (WithinRow π₁.1).powerset })
-          (K₂ : { K // K ∈ (WithinRow π₂.1).powerset }),
-          K₁.1 = K₂.1 → HEq K₁ K₂ := by
+          (K₁ : { K // K ∈ (WithinRow π₁.val).powerset })
+          (K₂ : { K // K ∈ (WithinRow π₂.val).powerset }),
+          K₁.val = K₂.val → HEq K₁ K₂ := by
         rintro π₁ _ rfl K₁ K₂ h; exact heq_of_eq (Subtype.ext h)
       exact hheq hπeq _ _ hKeq)
     (fun ⟨⟨M, hM⟩, ⟨ν, hν⟩⟩ _ ↦ by
@@ -1187,22 +1190,24 @@ theorem jointCumulant_prod_hermite_eq_sum_noSelfLoop
     rw [hzero, mul_zero]
   rw [hdrop_empty, ← Finset.sum_coe_sort ValidM]
   have hls : ∀ M : ValidM,
-      (-1 : ℝ) ^ (∑ u : Fin p, (M.1 u).edges.card) *
-        jointCumulant Finset.univ (fun u ω ↦ ∏ x ∈ rows u \ (M.1 u).covered, W x ω) P =
+      (-1 : ℝ) ^ (∑ u : Fin p, (M.val u).edges.card) *
+        jointCumulant Finset.univ (fun u ω ↦ ∏ x ∈ rows u \ (M.val u).covered, W x ω) P =
       ∑ ν ∈ ((Finset.univ.filter (IsIndecomposablePartition
-          (rowFinpartition (fun u ↦ rows u \ (M.1 u).covered)
+          (rowFinpartition (fun u ↦ rows u \ (M.val u).covered)
             (fun a b hab ↦ (hdisj hab).mono Finset.sdiff_subset Finset.sdiff_subset)
-            (Finset.mem_filter.mp M.2).2))).filter (fun ν ↦
+            (Finset.mem_filter.mp M.property).2))).filter (fun ν ↦
           ∀ B ∈ ν.parts, B.card = 2)).filter (fun ν ↦
           ∀ B ∈ ν.parts, ∀ x ∈ B, ∀ y ∈ B, x.1 = y.1 → x.2.1 = y.2.1),
-        (-1 : ℝ) ^ (∑ u : Fin p, (M.1 u).edges.card) * ∏ B ∈ ν.parts, jointCumulant B W P := by
+        (-1 : ℝ) ^ (∑ u : Fin p, (M.val u).edges.card) * ∏ B ∈ ν.parts, jointCumulant B W P := by
     intro M
     have : Nonempty (Fin p) := ⟨⟨0, by omega⟩⟩
     have hdisj' : Pairwise fun a b : Fin p ↦
-        Disjoint (rows a \ (M.1 a).covered) (rows b \ (M.1 b).covered) :=
+        Disjoint (rows a \ (M.val a).covered) (rows b \ (M.val b).covered) :=
       fun a b hab ↦ (hdisj hab).mono Finset.sdiff_subset Finset.sdiff_subset
-    have hne' : ∀ u : Fin p, (rows u \ (M.1 u).covered).Nonempty := (Finset.mem_filter.mp M.2).2
-    rw [jointCumulant_prod_eq_sum_indecomposable (fun u ↦ rows u \ (M.1 u).covered) hdisj' hne' W P,
+    have hne' : ∀ u : Fin p, (rows u \ (M.val u).covered).Nonempty :=
+        (Finset.mem_filter.mp M.property).2
+    rw [jointCumulant_prod_eq_sum_indecomposable (fun u ↦ rows u \
+        (M.val u).covered) hdisj' hne' W P,
       Finset.mul_sum]
     refine (Finset.sum_subset
       ((Finset.filter_subset _ _).trans (Finset.filter_subset _ _)) fun ν hν hnot ↦ ?_).symm

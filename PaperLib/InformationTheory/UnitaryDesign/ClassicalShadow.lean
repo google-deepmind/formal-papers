@@ -29,6 +29,11 @@ contraction and Hermitian bounds over unitary `3`-designs, proved under standard
   `Matrix.empiricalShadowThirdMoment_twoDesignShadowInverse_le_three_trace_sq`,
   `Matrix.empiricalShadowThirdMoment_twoDesignShadowInverse_le_of_trace_eq_zero`: exact `3`-design
   third-moment trace contraction and universal / traceless Hermitian shadow bounds.
+
+## References
+
+* Mohsen Heidari, Wojciech Szpankowski, *New Bounds on Quantum Sample Complexity of Measurement
+  Classes*, arXiv:2408.12683 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -533,7 +538,7 @@ private lemma density_hermitian_moment_bounds {σ O : Matrix d d ℂ} (hσ : σ.
       ((σ * O).trace.re) ^ 2 ≤ (σ * (O * O)).trace.re := by
   classical
   let U : Matrix d d ℂ := hσ.isHermitian.eigenvectorUnitary
-  rcases unitary_mul_eq_one hσ.isHermitian.eigenvectorUnitary.2 with ⟨hUstarU, hUUstar⟩
+  rcases unitary_mul_eq_one hσ.isHermitian.eigenvectorUnitary.property with ⟨hUstarU, hUUstar⟩
   let ev : d → ℝ := hσ.isHermitian.eigenvalues
   have hev_nonneg (i : d) : 0 ≤ ev i := hσ.posSemidef.eigenvalues_nonneg i
   let D : Matrix d d ℂ := diagonal (RCLike.ofReal ∘ ev)

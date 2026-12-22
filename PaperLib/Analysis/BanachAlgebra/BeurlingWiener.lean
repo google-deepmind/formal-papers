@@ -48,6 +48,11 @@ multidimensional Fourier series, and polynomial-weight matrix and non-GRS expone
 * `BanachAlgebra.isUnit_matrix_polyWeight_witness`,
   `BanachAlgebra.not_isUnit_matrix_polyWeight_witness`,
   `BanachAlgebra.not_isUnit_expWeight_half_shift_witness`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Lukas Köhldorfer, Peter Balazs, *Wiener pairs of Banach algebras of operator-valued matrices*,
+  arXiv:2407.16416 (2024) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section
@@ -272,8 +277,8 @@ variable [AddGroup G] [Fact (WeightSpace.IsSubmultWeight ν)]
 omit [AddGroup G] [Fact (WeightSpace.IsSubmultWeight ν)] in
 private theorem hν_nn (g : G) : 0 ≤ ν g := ((Fact.out : ∀ x, 0 < ν x) g).le
 private def fiberEquiv (g : G) : G ≃ {p : G × G // p.1 + p.2 = g} :=
-  ⟨fun h ↦ ⟨(h, -h + g), add_neg_cancel_left h g⟩, fun p ↦ p.1.1, fun _ ↦ rfl,
-    fun p ↦ Subtype.ext <| Prod.ext rfl (eq_neg_add_of_add_eq p.2).symm⟩
+  ⟨fun h ↦ ⟨(h, -h + g), add_neg_cancel_left h g⟩, fun p ↦ p.val.1, fun _ ↦ rfl,
+    fun p ↦ Subtype.ext <| Prod.ext rfl (eq_neg_add_of_add_eq p.property).symm⟩
 omit [AddGroup G] [Fact (WeightSpace.IsSubmultWeight ν)] in
 private theorem hasSum_weighted_norm_mul_pair (a b : WeightedConvAlgebra ν B) :
     HasSum (fun p : G × G ↦ (ν p.1 * ‖a.ofConv p.1‖) * (ν p.2 * ‖b.ofConv p.2‖)) (‖a‖ * ‖b‖) :=
@@ -283,30 +288,30 @@ private theorem hasSum_weighted_norm_mul_pair (a b : WeightedConvAlgebra ν B) :
 omit [Fact (WeightSpace.IsSubmultWeight ν)] in
 private theorem hasSum_fiber (a b : WeightedConvAlgebra ν B) :
     HasSum (fun g : G ↦ ∑' p : {p : G × G // p.1 + p.2 = g},
-      (ν p.1.1 * ‖a.ofConv p.1.1‖) * (ν p.1.2 * ‖b.ofConv p.1.2‖)) (‖a‖ * ‖b‖) :=
+      (ν p.val.1 * ‖a.ofConv p.val.1‖) * (ν p.val.2 * ‖b.ofConv p.val.2‖)) (‖a‖ * ‖b‖) :=
   (hasSum_weighted_norm_mul_pair a b).tsum_fiberwise (fun p : G × G ↦ p.1 + p.2)
 private theorem conv_fiber_term_le (a b : WeightedConvAlgebra ν B) (g : G)
     (p : {p : G × G // p.1 + p.2 = g}) :
-    ν g * ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ ≤
-      (ν p.1.1 * ‖a.ofConv p.1.1‖) * (ν p.1.2 * ‖b.ofConv p.1.2‖) := by
+    ν g * ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ ≤
+      (ν p.val.1 * ‖a.ofConv p.val.1‖) * (ν p.val.2 * ‖b.ofConv p.val.2‖) := by
   have hsub : WeightSpace.IsSubmultWeight ν := Fact.out
-  calc ν g * ‖a.ofConv p.1.1 * b.ofConv p.1.2‖
-      = ν (p.1.1 + p.1.2) * ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ := by rw [p.2]
-    _ ≤ (ν p.1.1 * ν p.1.2) * (‖a.ofConv p.1.1‖ * ‖b.ofConv p.1.2‖) :=
-        mul_le_mul (hsub p.1.1 p.1.2) (_root_.norm_mul_le _ _) (norm_nonneg _)
+  calc ν g * ‖a.ofConv p.val.1 * b.ofConv p.val.2‖
+      = ν (p.val.1 + p.val.2) * ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ := by rw [p.property]
+    _ ≤ (ν p.val.1 * ν p.val.2) * (‖a.ofConv p.val.1‖ * ‖b.ofConv p.val.2‖) :=
+        mul_le_mul (hsub p.val.1 p.val.2) (_root_.norm_mul_le _ _) (norm_nonneg _)
           (mul_nonneg (hν_nn _) (hν_nn _))
-    _ = (ν p.1.1 * ‖a.ofConv p.1.1‖) * (ν p.1.2 * ‖b.ofConv p.1.2‖) := by ring
+    _ = (ν p.val.1 * ‖a.ofConv p.val.1‖) * (ν p.val.2 * ‖b.ofConv p.val.2‖) := by ring
 /-- Summability of `‖a.ofConv p.1 * b.ofConv p.2‖` over `{p : G × G // p.1 + p.2 = g}`. -/
 theorem summable_norm_ofConv_mul_fiber (a b : WeightedConvAlgebra ν B) (g : G) :
-    Summable fun p : {p : G × G // p.1 + p.2 = g} ↦ ‖a.ofConv p.1.1 * b.ofConv p.1.2‖ := by
+    Summable fun p : {p : G × G // p.1 + p.2 = g} ↦ ‖a.ofConv p.val.1 * b.ofConv p.val.2‖ := by
   have hwg : 0 < ν g := (Fact.out : ∀ x, 0 < ν x) g
   simpa only [inv_mul_cancel_left₀ hwg.ne'] using (Summable.of_nonneg_of_le
     (fun _ ↦ mul_nonneg (hν_nn g) (norm_nonneg _)) (conv_fiber_term_le a b g)
     ((hasSum_weighted_norm_mul_pair a b).summable.subtype _)).mul_left (ν g)⁻¹
 private theorem conv_fiber_norm_le (a b : WeightedConvAlgebra ν B) (g : G) :
-    ν g * ‖∑' p : {p : G × G // p.1 + p.2 = g}, a.ofConv p.1.1 * b.ofConv p.1.2‖ ≤
+    ν g * ‖∑' p : {p : G × G // p.1 + p.2 = g}, a.ofConv p.val.1 * b.ofConv p.val.2‖ ≤
       ∑' p : {p : G × G // p.1 + p.2 = g},
-        (ν p.1.1 * ‖a.ofConv p.1.1‖) * (ν p.1.2 * ‖b.ofConv p.1.2‖) := by
+        (ν p.val.1 * ‖a.ofConv p.val.1‖) * (ν p.val.2 * ‖b.ofConv p.val.2‖) := by
   have hs := summable_norm_ofConv_mul_fiber a b g
   exact (mul_le_mul_of_nonneg_left (norm_tsum_le_tsum_norm hs) (hν_nn g)).trans <|
     (hs.tsum_mul_left (ν g)).symm.trans_le <| (hs.mul_left (ν g)).tsum_le_tsum
@@ -315,16 +320,18 @@ private theorem conv_fiber_norm_le (a b : WeightedConvAlgebra ν B) (g : G) :
 /-- Weighted discrete group convolution on `WeightedConvAlgebra ν B`. -/
 instance instMul : Mul (WeightedConvAlgebra ν B) where
   mul a b := toConv <| SequenceSpace.WeightedLp.ofSummableOne
-    (fun g ↦ ∑' p : {p : G × G // p.1 + p.2 = g}, a.ofConv p.1.1 * b.ofConv p.1.2) (by
+    (fun g ↦ ∑' p : {p : G × G // p.1 + p.2 = g}, a.ofConv p.val.1 * b.ofConv p.val.2) (by
       exact Summable.of_nonneg_of_le (fun g ↦ mul_nonneg (hν_nn g) (norm_nonneg _))
         (conv_fiber_norm_le a b) (hasSum_fiber a b).summable)
 @[simp, grind =] theorem ofConv_mul_apply (a b : WeightedConvAlgebra ν B) (g : G) :
-    (a * b).ofConv g = ∑' p : {p : G × G // p.1 + p.2 = g}, a.ofConv p.1.1 * b.ofConv p.1.2 := by
+    (a * b).ofConv g = ∑' p : {p : G × G // p.1 + p.2 =
+        g}, a.ofConv p.val.1 * b.ofConv p.val.2 := by
   change (toConv (SequenceSpace.WeightedLp.ofSummableOne _ _)).ofConv g = _; simp
 /-- On an additive group, `(a * b).ofConv g = ∑' h : G, a.ofConv h * b.ofConv (-h + g)`. -/
 theorem ofConv_mul_eq_tsum_neg_add (a b : WeightedConvAlgebra ν B) (g : G) :
     (a * b).ofConv g = ∑' h : G, a.ofConv h * b.ofConv (-h + g) := by
-  rw [ofConv_mul_apply]; exact ((fiberEquiv g).tsum_eq fun p ↦ a.ofConv p.1.1 * b.ofConv p.1.2).symm
+  rw [ofConv_mul_apply]; exact
+      ((fiberEquiv g).tsum_eq fun p ↦ a.ofConv p.val.1 * b.ofConv p.val.2).symm
 /-- On an abelian group, `(a * b).ofConv g = ∑' h : G, a.ofConv h * b.ofConv (g - h)`. -/
 theorem ofConv_mul_eq_tsum_sub {G' : Type*} [AddCommGroup G'] {ν' : G' → ℝ}
     [Fact (∀ g, 0 < ν' g)] [Fact (WeightSpace.IsSubmultWeight ν')]
@@ -348,7 +355,7 @@ theorem norm_mul_le (a b : WeightedConvAlgebra ν B) : ‖a * b‖ ≤ ‖a‖ *
 
 variable [CompleteSpace B]
 theorem summable_ofConv_mul_fiber (a b : WeightedConvAlgebra ν B) (g : G) :
-    Summable fun p : {p : G × G // p.1 + p.2 = g} ↦ a.ofConv p.1.1 * b.ofConv p.1.2 :=
+    Summable fun p : {p : G × G // p.1 + p.2 = g} ↦ a.ofConv p.val.1 * b.ofConv p.val.2 :=
   (summable_norm_ofConv_mul_fiber a b g).of_norm
 private theorem summable_ofConv_mul_neg_add (a b : WeightedConvAlgebra ν B) (g : G) :
     Summable fun h : G ↦ a.ofConv h * b.ofConv (-h + g) :=
@@ -487,8 +494,8 @@ instance instStarRing [CompleteSpace B] [Fact (WeightSpace.IsSubmultWeight ν)] 
   star_mul a b := by
     ext g; rw [ofConv_star_apply, ofConv_mul_apply, ofConv_mul_apply]
     let e : {p : G × G // p.1 + p.2 = -g} ≃ {q : G × G // q.1 + q.2 = g} :=
-      ⟨fun p ↦ ⟨(-p.1.2, -p.1.1), by rw [← neg_add_rev, p.2, neg_neg]⟩,
-        fun q ↦ ⟨(-q.1.2, -q.1.1), by rw [← neg_add_rev, q.2]⟩,
+      ⟨fun p ↦ ⟨(-p.val.2, -p.val.1), by rw [← neg_add_rev, p.property, neg_neg]⟩,
+        fun q ↦ ⟨(-q.val.2, -q.val.1), by rw [← neg_add_rev, q.property]⟩,
         fun p ↦ by ext <;> simp, fun q ↦ by ext <;> simp⟩
     exact (summable_ofConv_mul_fiber a b (-g)).hasSum.star.tsum_eq.symm.trans <|
       (tsum_congr fun p ↦ by simp [e, star_mul]).trans (e.tsum_eq _)
@@ -842,8 +849,8 @@ theorem evalTorus_mul (hw : ∀ k, 1 ≤ w k) (a b : WeightedConvAlgebra w B)
     (summable_norm_evalTorus_term hw a ξ) (summable_norm_evalTorus_term hw b ξ)).tsum_eq
   rw [WeightedConvAlgebra.ofConv_mul_eq_tsum_sub]
   let e : (Fin d → ℤ) ≃ {p : (Fin d → ℤ) × (Fin d → ℤ) // p.1 + p.2 = k} :=
-    ⟨fun m ↦ ⟨(m, k - m), add_sub_cancel m k⟩, fun p ↦ p.1.1, fun _ ↦ rfl,
-      fun p ↦ Subtype.ext <| Prod.ext rfl (eq_sub_of_add_eq' p.2).symm⟩
+    ⟨fun m ↦ ⟨(m, k - m), add_sub_cancel m k⟩, fun p ↦ p.val.1, fun _ ↦ rfl,
+      fun p ↦ Subtype.ext <| Prod.ext rfl (eq_sub_of_add_eq' p.property).symm⟩
   have hfib : Summable fun m : Fin d → ℤ ↦ a.ofConv m * b.ofConv (k - m) :=
     e.summable_iff.2 (WeightedConvAlgebra.summable_ofConv_mul_fiber a b k)
   refine (hfib.hasSum.const_smul
@@ -914,22 +921,17 @@ theorem norm_algHom_single_basis (hw_grs : WeightSpace.HasGRSCondition w)
     ‖φ (WeightedConvAlgebra.single (Pi.single j (1 : ℤ)) 1)‖ = 1 := by
   have hnorm_le (z : Fin d → ℤ) : ‖φ (WeightedConvAlgebra.single z (1 : ℂ))‖ ≤ 1 := by
     let x : WeightedConvAlgebra w ℂ := WeightedConvAlgebra.single z 1
-    have hpow_le (n : ℕ) : ‖φ x‖ ^ n ≤ w (n • z) * w 0 := by
-      have hspec := spectrum.norm_le_norm_mul_of_mem (AlgHom.apply_mem_spectrum φ (x ^ n))
-      rwa [map_pow, norm_pow, single_zpow_pow, WeightedConvAlgebra.norm_single, norm_one, mul_one,
-        WeightedConvAlgebra.norm_one_eq, norm_one, mul_one] at hspec
-    have hw0_lim : Tendsto (fun n : ℕ ↦ (w 0) ^ ((n : ℝ)⁻¹)) atTop (𝓝 1) := by
-      simpa only [Function.comp_apply, Real.rpow_zero] using tendsto_const_nhds.rpow
-        (tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop)
-        (Or.inl ((Fact.out : ∀ g, 0 < w g) 0).ne')
-    refine ge_of_tendsto (by simpa only [mul_one] using (hw_grs z).mul hw0_lim) ?_
+    have hpow_le (n : ℕ) : ‖φ x‖ ^ n ≤ w (n • z) := by
+      have hspec := spectrum.norm_le_norm_of_mem (AlgHom.apply_mem_spectrum φ (x ^ n))
+      rwa [map_pow, norm_pow, single_zpow_pow, WeightedConvAlgebra.norm_single, norm_one,
+        mul_one] at hspec
+    refine ge_of_tendsto (hw_grs z) ?_
     filter_upwards [eventually_ge_atTop 1] with n hn
     have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
     have h1 := Real.rpow_le_rpow (pow_nonneg (norm_nonneg _) n) (hpow_le n)
       (inv_nonneg.mpr hn_pos.le)
     rwa [← Real.rpow_natCast ‖φ x‖ n, ← Real.rpow_mul (norm_nonneg _), mul_inv_cancel₀ hn_pos.ne',
-      Real.rpow_one, Real.mul_rpow ((Fact.out : ∀ g, 0 < w g) _).le
-      ((Fact.out : ∀ g, 0 < w g) 0).le] at h1
+      Real.rpow_one] at h1
   have h1 := hnorm_le (Pi.single j 1)
   have h2 : ‖φ (WeightedConvAlgebra.single (Pi.single j (-1 : ℤ)) 1)‖ ≤ 1 := by
     simpa only [Pi.single_neg] using hnorm_le (-Pi.single j 1)
@@ -992,8 +994,8 @@ theorem exists_evalTorus_eq_algHom (hw_grs : WeightSpace.HasGRSCondition w)
     exact congrArg (c * ·) <| Finset.prod_congr rfl fun j _ ↦ by rw [hzpow j (k j), hbasis j]
   refine ⟨ξ, fun a ↦ ?_⟩
   let φCLM : WeightedConvAlgebra w ℂ →L[ℂ] ℂ :=
-    φ.toLinearMap.mkContinuous ‖(1 : WeightedConvAlgebra w ℂ)‖ fun b ↦
-      (AlgHom.norm_apply_le_self_mul_norm_one φ b).trans_eq (mul_comm _ _)
+    φ.toLinearMap.mkContinuous 1 fun b ↦
+      (NonUnitalAlgHom.norm_apply_le_self φ b).trans_eq (one_mul _).symm
   have hsum := (WeightedConvAlgebra.hasSum_single a).mapL φCLM
   rw [show (fun k : Fin d → ℤ ↦ φCLM (WeightedConvAlgebra.single k (a.ofConv k))) =
       fun k : Fin d → ℤ ↦
@@ -1262,8 +1264,9 @@ theorem isUnit_weightedConvAlgebra_iff (hw_grs : WeightSpace.HasGRSCondition w)
       rw [WeightedConvAlgebra.ofConv_mul_apply, WeightedConvAlgebra.ofConv_mul_apply]
       let e : {p : (Fin d → ℤ) × (Fin d → ℤ) // p.1 + p.2 = -g} ≃
           {q : (Fin d → ℤ) × (Fin d → ℤ) // q.1 + q.2 = g} :=
-        ⟨fun p ↦ ⟨(-p.1.2, -p.1.1), by rw [← neg_add, add_comm p.1.2 p.1.1, p.2, neg_neg]⟩,
-          fun q ↦ ⟨(-q.1.2, -q.1.1), by rw [← neg_add, add_comm q.1.2 q.1.1, q.2]⟩,
+        ⟨fun p ↦ ⟨(-p.val.2, -p.val.1), by rw [← neg_add, add_comm p.val.2 p.val.1, p.property,
+            neg_neg]⟩,
+          fun q ↦ ⟨(-q.val.2, -q.val.1), by rw [← neg_add, add_comm q.val.2 q.val.1, q.property]⟩,
           fun p ↦ by ext <;> simp, fun q ↦ by ext <;> simp⟩
       exact (tsum_congr fun p ↦ by simp [e, aOp, v, MulOpposite.op_mul]).trans
         ((e.tsum_eq _).trans ((WeightedConvAlgebra.summable_ofConv_mul_fiber a v g).hasSum.map
@@ -1445,7 +1448,7 @@ theorem not_isUnit_expWeight_half_shift_witness :
       by_cases h0 : 0 ≤ g 0
       · lift g 0 to ℕ using h0 with n
         rw [zpow_natCast, Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg n),
-          show Real.exp (n : ℝ) = (Real.exp 1) ^ n by rw [← Real.exp_nat_mul, mul_one]]
+          show Real.exp (n : ℝ) = (Real.exp 1) ^ n by rw [← Real.exp_natCast_mul, mul_one]]
         exact pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_lt_exp one_ne_zero]) n
       · exact (zpow_le_one_of_nonpos₀ (by norm_num) (by omega)).trans
           (Real.one_le_exp (abs_nonneg _))

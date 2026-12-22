@@ -36,6 +36,12 @@ including the linear-power endpoint `α = 1` (`ℒ_w(‖∇w‖²)`).
 * `RiemannianGeometry.div_two_linearizedPLaplaceDiv_norm_sq_ge_euclideanSpace_fin2_witness`:
   concrete non-vacuity witness on `EuclideanSpace ℝ (Fin 2)` at the endpoint `α = 1` with `p = 2`
   and `w(y) = ‖y‖²`.
+
+## References
+
+* Jie He, Youde Wang, Guodong Wei, *Gradient estimate for solutions of the equation $\Delta_p
+  v+av^{q}=0$ on a complete Riemannian manifold*, arXiv:2304.08238 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

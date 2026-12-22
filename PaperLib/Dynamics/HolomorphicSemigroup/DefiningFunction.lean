@@ -41,6 +41,12 @@ three core results:
 - `Complex.isKoenigsDomain_domainOfDefiningFun`,
   `Complex.koenigsImRange_domainOfDefiningFun`,
   `Complex.definingFun_domainOfDefiningFun`
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +178,7 @@ theorem IsKoenigsDomain.eq_domainOfDefiningFun {Ω : Set ℂ} (hΩ : IsKoenigsDo
 theorem upperSemicontinuousOn_definingFun_of_isOpen {Ω : Set ℂ} (hΩo : IsOpen Ω) :
     UpperSemicontinuousOn (definingFun Ω) (koenigsImRange Ω) := by
   intro y₀ hy₀ c hc
-  rw [definingFun_def, sInf_lt_iff] at hc
+  rw [gt_iff_lt, definingFun_def, sInf_lt_iff] at hc
   obtain ⟨_, ⟨x, hx, rfl⟩, hxc⟩ := hc
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hΩo ((x : ℂ) + (y₀ : ℂ) * I) hx
   filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds y₀ hr)] with y hy

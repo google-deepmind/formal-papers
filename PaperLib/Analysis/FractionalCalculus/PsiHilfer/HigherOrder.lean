@@ -41,6 +41,11 @@ smooth strictly increasing profile $\Psi \in C^n([a, b])$ satisfying
   `PaperLib.MeasureTheory.eq_neg_integral_add_sum_of_psiRiemannLiouvilleDerivOrder_eq`:
   kernel annihilation and kernel/nonhomogeneous inversion characterization for
   $n - 1 < \alpha \le n$.
+
+## References
+
+* Faouzi Haddouchi, *Existence results for a generalized fractional boundary value problem in
+  $b$-metric space*, arXiv:2106.00045 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -735,7 +740,7 @@ private lemma eq_sum_sub_rpow_of_iteratedDeriv_eq_zero_aux
       ContDiffOn ℝ (m + 1 : ℕ) g (Ioo c d) →
       (∀ w ∈ Ioo c d, iteratedDeriv (m + 1) g w = 0) →
       ∃ coeff : Fin (m + 1) → E, ∀ w ∈ Icc c d,
-        g w = ∑ k : Fin (m + 1), ((w - c) ^ (m - k.1)) • coeff k
+        g w = ∑ k : Fin (m + 1), ((w - c) ^ (m - k.val)) • coeff k
   | 0, g, hg0, hg1, hzero => by
     have hg_cont : ContinuousOn g (Icc c d) := contDiffOn_zero.mp hg0
     have hg_diff : DifferentiableOn ℝ g (Ioo c d) := hg1.differentiableOn one_ne_zero
@@ -787,19 +792,19 @@ private lemma eq_sum_sub_rpow_of_iteratedDeriv_eq_zero_aux
       eq_sum_sub_rpow_of_iteratedDeriv_eq_zero_aux hcd m hg'_0 hg'_1 hg'_zero
     let P : ℝ → E := fun w ↦
       g c + ∑ k : Fin (m + 1),
-        ((w - c) ^ (m + 1 - k.1) / ((m + 1 - k.1 : ℕ) : ℝ)) • coeff' k
+        ((w - c) ^ (m + 1 - k.val) / ((m + 1 - k.val : ℕ) : ℝ)) • coeff' k
     have hP_deriv : ∀ w : ℝ,
-        HasDerivAt P (∑ k : Fin (m + 1), ((w - c) ^ (m - k.1)) • coeff' k) w := fun w ↦ by
+        HasDerivAt P (∑ k : Fin (m + 1), ((w - c) ^ (m - k.val)) • coeff' k) w := fun w ↦ by
       have hsum : HasDerivAt (fun x ↦ ∑ k : Fin (m + 1),
-            ((x - c) ^ (m + 1 - k.1) / ((m + 1 - k.1 : ℕ) : ℝ)) • coeff' k)
-          (∑ k : Fin (m + 1), ((w - c) ^ (m - k.1)) • coeff' k) w := by
+            ((x - c) ^ (m + 1 - k.val) / ((m + 1 - k.val : ℕ) : ℝ)) • coeff' k)
+          (∑ k : Fin (m + 1), ((w - c) ^ (m - k.val)) • coeff' k) w := by
         refine HasDerivAt.fun_sum fun k _ ↦ ?_
-        have hk_lt : k.1 < m + 1 := k.isLt
-        have hdeg : m + 1 - k.1 = (m - k.1) + 1 := by omega
-        have hden : ((m + 1 - k.1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-        have hpow : HasDerivAt (fun x : ℝ ↦ (x - c) ^ (m + 1 - k.1))
-            (((m + 1 - k.1 : ℕ) : ℝ) * (w - c) ^ (m - k.1) * 1) w := by
-          simpa [hdeg] using ((hasDerivAt_id' w).sub_const c).fun_pow (m + 1 - k.1)
+        have hk_lt : k.val < m + 1 := k.isLt
+        have hdeg : m + 1 - k.val = (m - k.val) + 1 := by omega
+        have hden : ((m + 1 - k.val : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+        have hpow : HasDerivAt (fun x : ℝ ↦ (x - c) ^ (m + 1 - k.val))
+            (((m + 1 - k.val : ℕ) : ℝ) * (w - c) ^ (m - k.val) * 1) w := by
+          simpa [hdeg] using ((hasDerivAt_id' w).sub_const c).fun_pow (m + 1 - k.val)
         refine ((hpow.div_const _).smul_const (coeff' k)).congr_deriv ?_
         congr 1
         field_simp [hden]
@@ -815,15 +820,15 @@ private lemma eq_sum_sub_rpow_of_iteratedDeriv_eq_zero_aux
         ← hcoeff' w hw_cc]
     have hPc : g c = P c := by
       have hsum0 : ∑ k : Fin (m + 1),
-          ((c - c) ^ (m + 1 - k.1) / ((m + 1 - k.1 : ℕ) : ℝ)) • coeff' k = 0 := by
+          ((c - c) ^ (m + 1 - k.val) / ((m + 1 - k.val : ℕ) : ℝ)) • coeff' k = 0 := by
         refine Finset.sum_eq_zero fun k _ ↦ ?_
-        have hpos : m + 1 - k.1 ≠ 0 := by omega
+        have hpos : m + 1 - k.val ≠ 0 := by omega
         rw [sub_self, zero_pow hpos, zero_div, zero_smul]
       dsimp only [P]
       rw [hsum0, add_zero]
     have hg_eq_P : ∀ w ∈ Icc c d, g w = P w := eq_of_derivWithin_eq hg_diff hP_diff hderiv_eq hPc
     let coeff : Fin (m + 2) → E :=
-      Fin.snoc (fun k : Fin (m + 1) ↦ ((m + 1 - k.1 : ℕ) : ℝ)⁻¹ • coeff' k) (g c)
+      Fin.snoc (fun k : Fin (m + 1) ↦ ((m + 1 - k.val : ℕ) : ℝ)⁻¹ • coeff' k) (g c)
     refine ⟨coeff, fun w hw ↦ ?_⟩
     rw [hg_eq_P w hw, Fin.sum_univ_castSucc]
     simp only [coeff, Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc, Fin.val_last,
@@ -842,7 +847,7 @@ theorem eq_sum_sub_rpow_of_iteratedDeriv_eq_zero
     (hg1 : ContDiffOn ℝ n g (Ioo c d))
     (hzero : ∀ w ∈ Ioo c d, iteratedDeriv n g w = 0) :
     ∃ coeff : Fin n → E, ∀ w ∈ Icc c d,
-      g w = ∑ k : Fin n, ((w - c) ^ (n - 1 - k.1)) • coeff k := by
+      g w = ∑ k : Fin n, ((w - c) ^ (n - 1 - k.val)) • coeff k := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hn)
   exact eq_sum_sub_rpow_of_iteratedDeriv_eq_zero_aux hcd m (by simpa using hg0) hg1 hzero
 
@@ -990,7 +995,7 @@ theorem eq_sum_sub_rpow_of_psiRiemannLiouvilleDerivOrder_eq_zero_of_eqOn
     (hg_cdn : ContDiffOn ℝ n g (Ioo (Ψ a) (Ψ b)))
     (hzero : ∀ t ∈ Ioo a b, psiRiemannLiouvilleDerivOrder Ψ n α a u t = 0) :
     ∃ c : Fin n → E, ∀ t ∈ Ioc a b,
-      u t = ∑ k : Fin n, (Ψ t - Ψ a) ^ (α - ((k.1 + 1 : ℕ) : ℝ)) • c k := by
+      u t = ∑ k : Fin n, (Ψ t - Ψ a) ^ (α - ((k.val + 1 : ℕ) : ℝ)) • c k := by
   let v : ℝ → E := u ∘ IsPsiScale.invFun Ψ a b
   have hg_unital : ∀ w ∈ Ioc (Ψ a) (Ψ b),
       g w = unitalRiemannLiouvilleIntegral ((n : ℝ) - α) (Ψ a) v w := fun w hw ↦ by
@@ -1023,26 +1028,26 @@ theorem eq_sum_sub_rpow_of_psiRiemannLiouvilleDerivOrder_eq_zero_of_eqOn
       rw [Function.comp_apply, hΨ.invFun_apply (Ioc_subset_Icc_self ht)]
     rw [hu_eq, hcoeff _ (Ioc_subset_Icc_self hΨt_oc)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hk_le : k.1 + 1 ≤ n := k.isLt
-    have hexp : (n : ℝ) - ((k.1 + 1 : ℕ) : ℝ) = ((n - 1 - k.1 : ℕ) : ℝ) := by
+    have hk_le : k.val + 1 ≤ n := k.isLt
+    have hexp : (n : ℝ) - ((k.val + 1 : ℕ) : ℝ) = ((n - 1 - k.val : ℕ) : ℝ) := by
       rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_one]
       push_cast; ring
     rw [hexp, Real.rpow_natCast]
   · have hna_pos : 0 < (n : ℝ) - α := sub_pos.mpr hα_lt
     have hna_lt : (n : ℝ) - α < 1 := by linarith
     let c : Fin n → E := fun k ↦
-      (Real.Gamma ((n : ℝ) - (k.1 : ℝ)) / Real.Gamma (α - (k.1 : ℝ))) • coeff k
-    let term : Fin n → ℝ → E := fun k w ↦ (w - Ψ a) ^ (α - ((k.1 + 1 : ℕ) : ℝ)) • c k
+      (Real.Gamma ((n : ℝ) - (k.val : ℝ)) / Real.Gamma (α - (k.val : ℝ))) • coeff k
+    let term : Fin n → ℝ → E := fun k w ↦ (w - Ψ a) ^ (α - ((k.val + 1 : ℕ) : ℝ)) • c k
     let s_fun : ℝ → E := fun w ↦ ∑ k : Fin n, term k w
     have hv_mem : MemWeightedContinuousOn ((n : ℝ) - α) (Ψ a) (Ψ b) v :=
       (memPsiWeightedContinuousOn_iff_comp_invFun hΨ).mp hu_mem
     have hterm_mem : ∀ k : Fin n,
         MemWeightedContinuousOn ((n : ℝ) - α) (Ψ a) (Ψ b) (term k) := fun k ↦ by
-      have hk_le : (k.1 : ℝ) ≤ (n : ℝ) - 1 := by
-        have hk1 : k.1 ≤ n - 1 := by omega
-        have h1 : (k.1 : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := by exact_mod_cast hk1
+      have hk_le : (k.val : ℝ) ≤ (n : ℝ) - 1 := by
+        have hk1 : k.val ≤ n - 1 := by omega
+        have h1 : (k.val : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := by exact_mod_cast hk1
         rwa [Nat.cast_sub hn, Nat.cast_one] at h1
-      refine (memWeightedContinuousOn_sub_rpow_smul (δ := α - (k.1 : ℝ))
+      refine (memWeightedContinuousOn_sub_rpow_smul (δ := α - (k.val : ℝ))
         (by linarith) (c k)).congr fun w _ ↦ ?_
       dsimp only [term]
       congr 2
@@ -1061,38 +1066,38 @@ theorem eq_sum_sub_rpow_of_psiRiemannLiouvilleDerivOrder_eq_zero_of_eqOn
           RiemannLiouvilleIntegrable ((n : ℝ) - α) (Ψ a) (term k) w := fun k ↦
         riemannLiouvilleIntegrable_of_memWeightedContinuousOn hna_pos hna_lt (hterm_mem k) hw_cc
       have hrl_v : riemannLiouvilleIntegral ((n : ℝ) - α) (Ψ a) v w =
-          ∑ k : Fin n, ((w - Ψ a) ^ (n - 1 - k.1)) • coeff k := by
+          ∑ k : Fin n, ((w - Ψ a) ^ (n - 1 - k.val)) • coeff k := by
         rw [← unitalRiemannLiouvilleIntegral_of_pos hna_pos, ← hg_unital w hw, hcoeff w hw_cc]
       have hrl_s : riemannLiouvilleIntegral ((n : ℝ) - α) (Ψ a) s_fun w =
-          ∑ k : Fin n, ((w - Ψ a) ^ (n - 1 - k.1)) • coeff k := by
+          ∑ k : Fin n, ((w - Ψ a) ^ (n - 1 - k.val)) • coeff k := by
         rw [riemannLiouvilleIntegral_finset_sum Finset.univ fun k _ ↦ hterm_int k]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         have hΨw : Ψ a < w := hw.1
-        have hk_lt : k.1 < n := k.isLt
-        have hk_le_real : (k.1 : ℝ) ≤ (n : ℝ) - 1 := by
-          have : k.1 ≤ n - 1 := by omega
-          have h1 : (k.1 : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := by exact_mod_cast this
+        have hk_lt : k.val < n := k.isLt
+        have hk_le_real : (k.val : ℝ) ≤ (n : ℝ) - 1 := by
+          have : k.val ≤ n - 1 := by omega
+          have h1 : (k.val : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := by exact_mod_cast this
           rwa [Nat.cast_sub hn, Nat.cast_one] at h1
-        have hαk_pos : 0 < α - (k.1 : ℝ) := by linarith
-        have hnk_pos : 0 < (n : ℝ) - (k.1 : ℝ) := by linarith
-        have hG1 : Real.Gamma (α - (k.1 : ℝ)) ≠ 0 := (Real.Gamma_pos_of_pos hαk_pos).ne'
-        have hG2 : Real.Gamma ((n : ℝ) - (k.1 : ℝ)) ≠ 0 := (Real.Gamma_pos_of_pos hnk_pos).ne'
+        have hαk_pos : 0 < α - (k.val : ℝ) := by linarith
+        have hnk_pos : 0 < (n : ℝ) - (k.val : ℝ) := by linarith
+        have hG1 : Real.Gamma (α - (k.val : ℝ)) ≠ 0 := (Real.Gamma_pos_of_pos hαk_pos).ne'
+        have hG2 : Real.Gamma ((n : ℝ) - (k.val : ℝ)) ≠ 0 := (Real.Gamma_pos_of_pos hnk_pos).ne'
         dsimp only [term]
         rw [riemannLiouvilleIntegral_def]
         simp_rw [smul_smul]
         rw [integral_smul_const]
         have hscal : (∫ z in Ioo (Ψ a) w, ((w - z) ^ ((n : ℝ) - α - 1) /
-              Real.Gamma ((n : ℝ) - α)) * (z - Ψ a) ^ (α - ((k.1 + 1 : ℕ) : ℝ))) =
-            Real.Gamma (α - (k.1 : ℝ)) / Real.Gamma ((n : ℝ) - (k.1 : ℝ)) *
-              (w - Ψ a) ^ (n - 1 - k.1) := by
+              Real.Gamma ((n : ℝ) - α)) * (z - Ψ a) ^ (α - ((k.val + 1 : ℕ) : ℝ))) =
+            Real.Gamma (α - (k.val : ℝ)) / Real.Gamma ((n : ℝ) - (k.val : ℝ)) *
+              (w - Ψ a) ^ (n - 1 - k.val) := by
           have hsub := riemannLiouvilleIntegral_sub_rpow hna_pos
-            (β := α - ((k.1 + 1 : ℕ) : ℝ)) (by push_cast; linarith) hΨw
+            (β := α - ((k.val + 1 : ℕ) : ℝ)) (by push_cast; linarith) hΨw
           rw [riemannLiouvilleIntegral_def] at hsub
           simp_rw [smul_eq_mul] at hsub
-          have h1 : α - ((k.1 + 1 : ℕ) : ℝ) + 1 = α - (k.1 : ℝ) := by push_cast; ring
-          have h2 : (n : ℝ) - α + (α - ((k.1 + 1 : ℕ) : ℝ)) + 1 = (n : ℝ) - (k.1 : ℝ) := by
+          have h1 : α - ((k.val + 1 : ℕ) : ℝ) + 1 = α - (k.val : ℝ) := by push_cast; ring
+          have h2 : (n : ℝ) - α + (α - ((k.val + 1 : ℕ) : ℝ)) + 1 = (n : ℝ) - (k.val : ℝ) := by
             push_cast; ring
-          have h3 : (n : ℝ) - α + (α - ((k.1 + 1 : ℕ) : ℝ)) = ((n - 1 - k.1 : ℕ) : ℝ) := by
+          have h3 : (n : ℝ) - α + (α - ((k.val + 1 : ℕ) : ℝ)) = ((n - 1 - k.val : ℕ) : ℝ) := by
             rw [Nat.cast_sub (by omega), Nat.cast_sub hn, Nat.cast_one]
             push_cast; ring
           rwa [h1, h2, h3, Real.rpow_natCast] at hsub
@@ -1131,7 +1136,7 @@ theorem eq_sum_sub_rpow_of_psiRiemannLiouvilleDerivOrder_eq_zero
       (Ioo (Ψ a) (Ψ b)))
     (hzero : ∀ t ∈ Ioo a b, psiRiemannLiouvilleDerivOrder Ψ n α a u t = 0) :
     ∃ c : Fin n → E, ∀ t ∈ Ioc a b,
-      u t = ∑ k : Fin n, (Ψ t - Ψ a) ^ (α - ((k.1 + 1 : ℕ) : ℝ)) • c k :=
+      u t = ∑ k : Fin n, (Ψ t - Ψ a) ^ (α - ((k.val + 1 : ℕ) : ℝ)) • c k :=
   eq_sum_sub_rpow_of_psiRiemannLiouvilleDerivOrder_eq_zero_of_eqOn
     hn hα_lo hα_hi hΨ hΨcd hu_mem (fun _ _ ↦ rfl) hg_cd0 hg_cdn hzero
 
@@ -1157,7 +1162,7 @@ theorem eq_neg_integral_add_sum_of_psiRiemannLiouvilleDerivOrder_eq_of_eqOn
     (heq : ∀ t ∈ Ioo a b, psiRiemannLiouvilleDerivOrder Ψ n α a u t + h t = 0) :
     ∃ c : Fin n → E, ∀ t ∈ Ioc a b,
       u t = -psiRiemannLiouvilleIntegral Ψ α a h t +
-        ∑ k : Fin n, (Ψ t - Ψ a) ^ (α - ((k.1 + 1 : ℕ) : ℝ)) • c k := by
+        ∑ k : Fin n, (Ψ t - Ψ a) ^ (α - ((k.val + 1 : ℕ) : ℝ)) • c k := by
   have hα_pos : 0 < α := by
     have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
     linarith
@@ -1292,7 +1297,7 @@ theorem eq_neg_integral_add_sum_of_psiRiemannLiouvilleDerivOrder_eq
     (heq : ∀ t ∈ Ioo a b, psiRiemannLiouvilleDerivOrder Ψ n α a u t + h t = 0) :
     ∃ c : Fin n → E, ∀ t ∈ Ioc a b,
       u t = -psiRiemannLiouvilleIntegral Ψ α a h t +
-        ∑ k : Fin n, (Ψ t - Ψ a) ^ (α - ((k.1 + 1 : ℕ) : ℝ)) • c k :=
+        ∑ k : Fin n, (Ψ t - Ψ a) ^ (α - ((k.val + 1 : ℕ) : ℝ)) • c k :=
   eq_neg_integral_add_sum_of_psiRiemannLiouvilleDerivOrder_eq_of_eqOn
     hn hα_lo hα_hi hΨ hΨcd hu_mem (fun _ _ ↦ rfl) hg_cd0 hg_cdn hh heq
 

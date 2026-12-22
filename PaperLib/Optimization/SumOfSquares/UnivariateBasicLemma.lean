@@ -36,6 +36,11 @@ Lemma over Archimedean ordered real closed fields.
   `Polynomial.mem_quadraticModuleClosure_of_forall_eval_pos_of_bounded`
 - `Polynomial.exists_pos_bezout_of_bounded_uniBasicClosedSet`,
   `Polynomial.exists_isSumSq_bezout_of_bounded_mul`
+
+## References
+
+* Jose Abel Castellanos-Joo, Deepak Kapur, *Computing Certificates in Archimedean Univariate
+  Saturated Quadratic Modules*, arXiv:2605.18980 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -885,8 +890,8 @@ theorem mem_quadraticModuleClosure_of_forall_eval_pos_of_bounded {K : Type*} [Fi
   obtain ⟨h_bd, hh_mem, hh_even, hh_lc⟩ :=
     exists_even_natDegree_leadingCoeff_neg_mem_quadraticModuleClosure ⟨B, hB⟩
   have hh_ne : h_bd ≠ 0 := leadingCoeff_ne_zero.mp hh_lc.ne
-  choose D_g hD_g using fun g : G ↦ exists_rat_sumSq_near (hσ_ss g.1 g.2)
-  let D : ℕ := Finset.univ.sup fun g : G ↦ D_g g + g.1.natDegree
+  choose D_g hD_g using fun g : G ↦ exists_rat_sumSq_near (hσ_ss g.val g.property)
+  let D : ℕ := Finset.univ.sup fun g : G ↦ D_g g + g.val.natDegree
   let M : ℕ := D + 1; let W : ℝ[X] := X ^ (2 * M) * (-h_bd.map ι.toRingHom)
   have hW_deg : W.natDegree = 2 * M + h_bd.natDegree := by
     have hne : -h_bd.map ι.toRingHom ≠ 0 := by simp [hh_ne]
@@ -919,7 +924,7 @@ theorem mem_quadraticModuleClosure_of_forall_eval_pos_of_bounded {K : Type*} [Fi
     rw [Real.sq_sqrt (div_nonneg hε_pos.le (by have : 0 ≤ M₁ := le_max_right _ _; positivity)),
       div_mul_eq_div_div, le_div_iff₀ (by have : 0 ≤ M₁ := le_max_right _ _; positivity)] at h1
     nlinarith [sq_nonneg (q : ℝ)]
-  let C_g (g : G) : ℝ := ∑ i ∈ Finset.range (g.1.natDegree + 1), |(g.1.map ι.toRingHom).coeff i|
+  let C_g (g : G) : ℝ := ∑ i ∈ Finset.range (g.val.natDegree + 1), |(g.val.map ι.toRingHom).coeff i|
   let η_g (g : G) : ℝ := (q : ℝ) ^ 2 / (2 * ((G.card : ℝ) + 1) * (C_g g + 1))
   have hη_pos (g : G) : 0 < η_g g := by
     have hCg : 0 ≤ C_g g := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
@@ -927,29 +932,31 @@ theorem mem_quadraticModuleClosure_of_forall_eval_pos_of_bounded {K : Type*} [Fi
   let σ_Q (g : G) : ℚ[X] := (hD_g g (hη_pos g)).choose
   have hσ_Q_ss (g : G) : IsSumSq (σ_Q g) := (hD_g g (hη_pos g)).choose_spec.1
   have hE_bound : ∀ y : ℝ,
-      |(∑ g : G, (σ g.1 - (σ_Q g).map (Rat.castHom ℝ)) * (g.1.map ι.toRingHom)).eval y| ≤
+      |(∑ g : G, (σ g.val - (σ_Q g).map (Rat.castHom ℝ)) * (g.val.map ι.toRingHom)).eval y| ≤
         ((q : ℝ) ^ 2 / 2) * (1 + y ^ (2 * D)) := fun y ↦ by
     have hm1 : 1 ≤ max 1 |y| := le_max_left _ _
     rw [← coe_evalRingHom, map_sum]
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    calc ∑ g : G, |((σ g.1 - (σ_Q g).map (Rat.castHom ℝ)) * (g.1.map ι.toRingHom)).eval y|
+    calc ∑ g : G, |((σ g.val - (σ_Q g).map (Rat.castHom ℝ)) * (g.val.map ι.toRingHom)).eval y|
         ≤ ∑ _g : G, ((q : ℝ) ^ 2 / (2 * ((G.card : ℝ) + 1))) * (1 + y ^ (2 * D)) := by
           refine Finset.sum_le_sum fun g _ ↦ ?_
           have h1 := (hD_g g (hη_pos g)).choose_spec.2 y
           have hCg : 0 ≤ C_g g := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
-          have h2 : |(g.1.map ι.toRingHom).eval y| ≤ (C_g g + 1) * (max 1 |y|) ^ g.1.natDegree :=
+          have h2 : |(g.val.map ι.toRingHom).eval y| ≤
+              (C_g g + 1) * (max 1 |y|) ^ g.val.natDegree :=
             (abs_eval_le_sum_coeff_mul_max_pow natDegree_map_le y).trans
               (mul_le_mul_of_nonneg_right (by linarith) (by positivity))
-          have hle_D : 2 * D_g g + g.1.natDegree ≤ 2 * D := by
-            have := Finset.le_sup (f := fun g : G ↦ D_g g + g.1.natDegree) (Finset.mem_univ g)
+          have hle_D : 2 * D_g g + g.val.natDegree ≤ 2 * D := by
+            have := Finset.le_sup (f := fun g : G ↦ D_g g + g.val.natDegree) (Finset.mem_univ g)
             omega
           have hpow := (pow_le_pow_right₀ hm1 hle_D).trans
             (max_one_abs_pow_le_one_add_even_pow y le_rfl)
           rw [eval_mul, abs_mul]
-          calc |(σ g.1 - (σ_Q g).map (Rat.castHom ℝ)).eval y| * |(g.1.map ι.toRingHom).eval y|
-              ≤ (η_g g * (max 1 |y|) ^ (2 * D_g g)) * ((C_g g + 1) * (max 1 |y|) ^ g.1.natDegree) :=
+          calc |(σ g.val - (σ_Q g).map (Rat.castHom ℝ)).eval y| * |(g.val.map ι.toRingHom).eval y|
+              ≤ (η_g g * (max 1 |y|) ^ (2 * D_g g)) * ((C_g g +
+                  1) * (max 1 |y|) ^ g.val.natDegree) :=
                 mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
-            _ = (η_g g * (C_g g + 1)) * (max 1 |y|) ^ (2 * D_g g + g.1.natDegree) := by
+            _ = (η_g g * (C_g g + 1)) * (max 1 |y|) ^ (2 * D_g g + g.val.natDegree) := by
                 rw [pow_add]; ring
             _ ≤ ((q : ℝ) ^ 2 / (2 * ((G.card : ℝ) + 1))) * (1 + y ^ (2 * D)) := by
                 have hη_eq : η_g g * (C_g g + 1) = (q : ℝ) ^ 2 / (2 * ((G.card : ℝ) + 1)) := by
@@ -966,14 +973,15 @@ theorem mem_quadraticModuleClosure_of_forall_eval_pos_of_bounded {K : Type*} [Fi
                   mul_le_mul_of_nonneg_right (by linarith) (by positivity)
               _ = (q : ℝ) ^ 2 / 2 := by field_simp [show (G.card : ℝ) + 1 ≠ 0 by positivity]
           exact mul_le_mul_of_nonneg_right hG_le h12D
-  let R_K : K[X] := f - ∑ g : G, (σ_Q g).map (Rat.castHom K) * g.1 - (C (q : K) * X ^ M) ^ 2 * h_bd
+  let R_K : K[X] :=
+      f - ∑ g : G, (σ_Q g).map (Rat.castHom K) * g.val - (C (q : K) * X ^ M) ^ 2 * h_bd
   have hRK_pos : ∀ x : K, 0 < R_K.eval x := fun x ↦ by
-    have hsum_G : ∑ g ∈ G, σ g * g.map ι.toRingHom = ∑ g : G, σ g.1 * g.1.map ι.toRingHom :=
+    have hsum_G : ∑ g ∈ G, σ g * g.map ι.toRingHom = ∑ g : G, σ g.val * g.val.map ι.toRingHom :=
       (Finset.sum_coe_sort G fun g ↦ σ g * g.map ι.toRingHom).symm
-    have hfeq' : f.map ι.toRingHom = C ε + σ₀ + ∑ g : G, σ g.1 * g.1.map ι.toRingHom := by
+    have hfeq' : f.map ι.toRingHom = C ε + σ₀ + ∑ g : G, σ g.val * g.val.map ι.toRingHom := by
       rw [← hsum_G]; exact (sub_eq_iff_eq_add'.mp hfeq).trans (by ring)
     have hRK_map : R_K.map ι.toRingHom =
-        (C ε + σ₀) + (∑ g : G, (σ g.1 - (σ_Q g).map (Rat.castHom ℝ)) * (g.1.map ι.toRingHom)) +
+        (C ε + σ₀) + (∑ g : G, (σ g.val - (σ_Q g).map (Rat.castHom ℝ)) * (g.val.map ι.toRingHom)) +
           C ((q : ℝ) ^ 2) * W := by
       simp only [R_K, Polynomial.map_sub, Polynomial.map_sum, Polynomial.map_mul,
         Polynomial.map_pow, Polynomial.map_C, map_X, map_ratCast ι.toRingHom q, hfeq']
@@ -997,13 +1005,13 @@ theorem mem_quadraticModuleClosure_of_forall_eval_pos_of_bounded {K : Type*} [Fi
     rw [← hι.lt_iff_lt, map_zero]; change 0 < ι.toRingHom (R_K.eval x); rwa [← eval_map_apply]
   have hRK_ss := ((forall_eval_nonneg_tfae R_K).out 1 3).mp fun x ↦ (hRK_pos x).le
   have hqm := AddSubmonoid.isQuadraticModule_quadraticModuleClosure (G : Set K[X])
-  rw [show f = R_K + (∑ g : G, (σ_Q g).map (Rat.castHom K) * g.1) +
+  rw [show f = R_K + (∑ g : G, (σ_Q g).map (Rat.castHom K) * g.val) +
       (C (q : K) * X ^ M) ^ 2 * h_bd by dsimp [R_K]; ring]
   refine (AddSubmonoid.quadraticModuleClosure _).add_mem
     ((AddSubmonoid.quadraticModuleClosure _).add_mem (hqm.mem_of_isSumSq hRK_ss)
       (AddSubmonoid.sum_mem _ fun g _ ↦ hqm.isSumSq_mul_mem
         (isSumSq_map_ringHom (Polynomial.mapRingHom (Rat.castHom K)) (hσ_Q_ss g))
-        (AddSubmonoid.subset_quadraticModuleClosure _ g.2)))
+        (AddSubmonoid.subset_quadraticModuleClosure _ g.property)))
     (hqm.sq_mul_mem _ hh_mem)
 
 end ArchimedeanAndPutinar

@@ -245,7 +245,7 @@ private lemma finset_tail_chaining_cond_tail [DecidableEq k]
             (by rw [← pow_add, pow_succ]; congr 1; omega)
         refine hcast.trans ((pow_le_pow_left₀ zero_le_two
           (by linarith [Real.add_one_le_exp (1 : ℝ)] : (2 : ℝ) ≤ Real.exp 1) _).trans_eq ?_)
-        rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+        rw [← exp_natCast_mul]; congr 1; push_cast; ring
       have h1 : ∑ B ∈ T (n + 1), ∑ C ∈ T n, μ.real (bad n B C) ≤
           ((T (n + 1)).card : ℝ) * ((T n).card : ℝ) * (2 * Real.exp (-8 * (2 : ℝ) ^ n * u ^ 2)) :=
         (Finset.sum_le_sum fun B hB ↦ Finset.sum_le_sum fun C hC ↦
@@ -263,7 +263,7 @@ private lemma finset_tail_chaining_cond_tail [DecidableEq k]
         calc (1 / 2 : ℝ) ^ j = ((Real.exp (Real.log 2))⁻¹) ^ j := by
               rw [one_div, Real.exp_log two_pos]
           _ = Real.exp (-(j : ℝ) * Real.log 2) := by
-              rw [← Real.exp_neg, ← Real.exp_nat_mul]; congr 1; ring
+              rw [← Real.exp_neg, ← exp_natCast_mul]; congr 1; ring
       have hpow_ge : (1 + (j : ℝ)) * p ≤ (2 : ℝ) ^ (n₀ + j) := by
         rw [pow_add, mul_comm ((2 : ℝ) ^ n₀)]
         refine (mul_le_mul_of_nonneg_left hn₀ (by positivity)).trans
@@ -834,7 +834,8 @@ private lemma exists_dense_seq_in_matrix_set {𝕜 m k : Type*} [RCLike 𝕜] [F
   have : Nonempty ↥𝒜 := ⟨⟨h𝒜.choose, h𝒜.choose_spec⟩⟩
   obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense (↥𝒜)
   obtain ⟨g, hg⟩ := hD_count.exists_eq_range hD_dense.nonempty
-  refine ⟨fun n ↦ (g n : Matrix m k 𝕜), fun n ↦ (g n).2, fun A hA ↦ Metric.mem_closure_iff.mpr ?_⟩
+  refine ⟨fun n ↦ (g n : Matrix m k 𝕜), fun n ↦
+      (g n).property, fun A hA ↦ Metric.mem_closure_iff.mpr ?_⟩
   intro ε hε
   obtain ⟨y, hyD, hy_dist⟩ := Metric.mem_closure_iff.mp (hD_dense ⟨A, hA⟩) ε hε
   rw [hg] at hyD; obtain ⟨n, rfl⟩ := hyD; exact ⟨(g n : Matrix m k 𝕜), ⟨n, rfl⟩, hy_dist⟩

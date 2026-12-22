@@ -49,6 +49,11 @@ Spectral parameter theory for the weighted Carathéodory Prüfer phase
   `ODE.strictMono_weightedSLPruferPhase_terminal`, `ODE.continuous_weightedSLPruferPhase`.
 * `ODE.tendsto_weightedSLPruferPhase_atTop`, `ODE.tendsto_weightedSLPruferPhase_atBot`,
   `ODE.not_strictMono_weightedSLPruferPhase_initial`.
+
+## References
+
+* Yuri Ashrafyan, Dominik L. Michels, *On Ambarzumyan-type Inverse Problems of Vibrating String
+  Equations*, arXiv:2008.13035 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

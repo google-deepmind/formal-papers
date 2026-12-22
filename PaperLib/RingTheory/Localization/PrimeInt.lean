@@ -355,7 +355,7 @@ theorem prime_pow_dvd_prime_pow_iff {p : ℕ} [hp : Fact p.Prime]
       exact mul_left_cancel₀ (pow_ne_zero v (Nat.cast_ne_zero.mpr hp.out.ne_zero)) h1
     have hmem : ((t * s : (Ideal.span {(p : ℤ)}).primeCompl) : ℤ) ∈ Ideal.span {(p : ℤ)} :=
       Ideal.mem_span_singleton.mpr ⟨(t : ℤ) * q * z, hts⟩
-    exact (t * s).2 hmem
+    exact (t * s).property hmem
   · intro hle
     rcases Nat.pow_dvd_pow p hle with ⟨c, hc⟩
     refine ⟨(c : S), ?_⟩
@@ -529,7 +529,7 @@ theorem ZMod.isUnit_intCast_prime_pow_of_mem_primeCompl {p : ℕ} [Fact p.Prime]
     exact isUnit_of_subsingleton _
   · have hp : p.Prime := Fact.out
     have hnotdvd : ¬ p ∣ (s : ℤ).natAbs := by
-      have hs := s.2
+      have hs := s.property
       rwa [Ideal.mem_primeCompl_iff, Ideal.mem_span_singleton, Int.ofNat_dvd_left] at hs
     have hu_nat : IsUnit (((s : ℤ).natAbs : ℕ) : ZMod (p ^ k)) :=
       (ZMod.isUnit_natCast_iff_not_dvd_pow hp hk).mpr hnotdvd

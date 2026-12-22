@@ -33,6 +33,11 @@ via the characteristic Goursat–Volterra Neumann series under standard Lean axi
   `ODE.IsFaddeevPotential.levinKernelRight_eq_goursat`, ray `L¹`/`L²` bounds and integrability, and
   boundary-ray absolute continuity `ODE.exists_integrableOn_deriv_levinKernelRight_shift`,
   `ODE.exists_integrableOn_deriv_levinKernelLeft_shift`.
+
+## References
+
+* Vladislav V. Kravchenko, *Spectral parameter power series for Zakharov-Shabat direct and
+  inverse scattering problems*, arXiv:2505.02169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

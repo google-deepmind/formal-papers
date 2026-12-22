@@ -16,6 +16,11 @@ with modified Brauer tree `Γ' := leafSlideConfig Γ h₀ hd` and two-term tilti
 `T := leafSlideTiltingObj K Γ h₀ hd`, this module proves that
 `leafSlideToEndOpAlgHom : Γ'.FullBrauerAlgebra K →ₐ[K] (End T)ᵐᵒᵖ` is injective via the
 symmetric Frobenius pairing on `Γ'.BrauerAlgebra K` and diagonal corner evaluation in `(End T)ᵐᵒᵖ`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,9 +252,9 @@ private theorem prunedHom_diag_basis_of_ne (X' : (leafSlideConfig Γ h₀ hd).Po
     (hsrc : b.sourcePolygon = X') (htgt : b.targetPolygon = X') :
     ∃ c : Γ.projCorner K (leafSlidePolygonEquiv hd X') (leafSlidePolygonEquiv hd X'),
       (b = .specialCycle X' →
-        Γ.coordLinear K (.specialCycle (leafSlidePolygonEquiv hd X')) c.1 = 1) ∧
+        Γ.coordLinear K (.specialCycle (leafSlidePolygonEquiv hd X')) c.val = 1) ∧
       (b ≠ .specialCycle X' →
-        Γ.coordLinear K (.specialCycle (leafSlidePolygonEquiv hd X')) c.1 = 0) ∧
+        Γ.coordLinear K (.specialCycle (leafSlidePolygonEquiv hd X')) c.val = 0) ∧
       leafSlidePrunedToEndOpAlgHom K Γ h₀ hd (b.toAlgebra K) =
         leafSlideEndOpOf K Γ h₀ hd 0
           (πLeafSlideRest K Γ h₀ _ hX ≫ projCornerHom K Γ _ _ c ≫
@@ -325,7 +330,7 @@ private theorem prunedHom_diag_basis_of_ne (X' : (leafSlideConfig Γ h₀ hd).Po
         have hlt_kr : kp * r < Γ.specialCycleLength f := by
           rw [Γ.specialCycleLength_apply, ← hkp_eq, Nat.mul_comm (Γ.m (Γ.s f))]
           exact (Nat.mul_lt_mul_left hkp_pos).mpr hr_lt_Γ
-        have hc_val : aF.1 ^ r =
+        have hc_val : aF.val ^ r =
             (BasisIndex.properOrbit f (kp * r) (Nat.mul_pos hkp_pos hr_pos)
               hlt_kr).toAlgebra K := by
           dsimp only [aF]
@@ -336,11 +341,11 @@ private theorem prunedHom_diag_basis_of_ne (X' : (leafSlideConfig Γ h₀ hd).Po
           rw [← map_pow, ofPath_fullOrbitTotalPath_mul_self K Γ hfix_f r hr_pos,
             Γ.fromFullPathAlgHom_fullOrbitTotalPath_of_not_isTruncated K f hnt_f (kp * r),
             BasisIndex.toAlgebra_properOrbit K f (kp * r) _ _ (ht := hnt_f)]
-        have hc_mem : aF.1 ^ r ∈ Γ.projCorner K X X := by
+        have hc_mem : aF.val ^ r ∈ Γ.projCorner K X X := by
           dsimp only [X]
           rw [← hf_X]
           exact corner_pow_mem K Γ aF r hr_pos
-        refine ⟨⟨aF.1 ^ r, hc_mem⟩, (fun h ↦ by cases h), fun _ ↦ ?_, ?_⟩
+        refine ⟨⟨aF.val ^ r, hc_mem⟩, (fun h ↦ by cases h), fun _ ↦ ?_, ?_⟩
         · dsimp only
           rw [hc_val]
           exact Γ.coordLinear_toAlgebra_of_ne K fun h ↦ by cases h
@@ -403,8 +408,8 @@ private theorem prunedHom_diag_basis_of_eq (X' : (leafSlideConfig Γ h₀ hd).Po
     ∃ (c₁ : K) (c : Γ.projCorner K (Γ.polygonOf h₀) (Γ.polygonOf h₀))
       (hc : leafSlidePivotHom K Γ h₀ hd ≫ projCornerHom K Γ _ _ c =
         c₁ • leafSlidePivotHom K Γ h₀ hd),
-      (b = .specialCycle X' → Γ.coordLinear K (.specialCycle (Γ.polygonOf h₀)) c.1 = 1) ∧
-      (b ≠ .specialCycle X' → Γ.coordLinear K (.specialCycle (Γ.polygonOf h₀)) c.1 = 0) ∧
+      (b = .specialCycle X' → Γ.coordLinear K (.specialCycle (Γ.polygonOf h₀)) c.val = 1) ∧
+      (b ≠ .specialCycle X' → Γ.coordLinear K (.specialCycle (Γ.polygonOf h₀)) c.val = 0) ∧
       leafSlidePrunedToEndOpAlgHom K Γ h₀ hd (b.toAlgebra K) =
         leafSlideEndOpOf K Γ h₀ hd (c₁ • 𝟙 _)
           (fstLeafSlideW K Γ h₀ ≫ projCornerHom K Γ _ _ c ≫ inlLeafSlideW K Γ h₀)
@@ -472,14 +477,14 @@ private theorem prunedHom_diag_basis_of_eq (X' : (leafSlideConfig Γ h₀ hd).Po
     have haW_zero : leafSlidePivotHom K Γ h₀ hd ≫ projCornerHom K Γ W W aW = 0 :=
       pivotHom_comp_orbitCorner_hp0_turn K Γ h₀ hd
     have hc_zero : leafSlidePivotHom K Γ h₀ hd ≫
-        projCornerHom K Γ W W ⟨aW.1 ^ r, corner_pow_mem K Γ aW r hr_pos⟩ =
+        projCornerHom K Γ W W ⟨aW.val ^ r, corner_pow_mem K Γ aW r hr_pos⟩ =
         (0 : K) • leafSlidePivotHom K Γ h₀ hd := by
       rw [pivot_comp_corner_pow_eq_zero K Γ h₀ hd aW haW_zero r hr_pos, zero_smul]
     have hkp_hp0 : kp = Γ.valency (Γ.s hp0) := rfl
     have hlt_kr : kp * r < Γ.specialCycleLength hp0 := by
       rw [Γ.specialCycleLength_apply, ← hkp_hp0, Nat.mul_comm (Γ.m (Γ.s hp0))]
       exact (Nat.mul_lt_mul_left hkp_pos).mpr hr_lt
-    have hc_val : aW.1 ^ r =
+    have hc_val : aW.val ^ r =
         (BasisIndex.properOrbit hp0 (kp * r) (Nat.mul_pos hkp_pos hr_pos)
           hlt_kr).toAlgebra K := by
       dsimp only [aW]
@@ -491,7 +496,7 @@ private theorem prunedHom_diag_basis_of_eq (X' : (leafSlideConfig Γ h₀ hd).Po
         ofPath_fullOrbitTotalPath_mul_self K Γ (Γ.σ_pow_valency_apply hp0) r hr_pos,
         Γ.fromFullPathAlgHom_fullOrbitTotalPath_of_not_isTruncated K hp0 hnt_hp0 (kp * r),
         BasisIndex.toAlgebra_properOrbit K hp0 (kp * r) _ _ (ht := hnt_hp0)]
-    refine ⟨0, ⟨aW.1 ^ r, corner_pow_mem K Γ aW r hr_pos⟩, hc_zero,
+    refine ⟨0, ⟨aW.val ^ r, corner_pow_mem K Γ aW r hr_pos⟩, hc_zero,
       (fun h ↦ by cases h), fun _ ↦ ?_, ?_⟩
     · dsimp only
       rw [hc_val]
@@ -548,18 +553,18 @@ private theorem coordLinear_specialCycle_eq_zero_of_prunedHom_eq_zero
   rw [← hw_coord]
   let S := Finset.univ.filter (fun b : Γ'.BasisIndex ↦
     b.sourcePolygon = X' ∧ b.targetPolygon = X')
-  have hw_sum : ∑ b : S, Γ'.coordLinear K b.1 w • b.1.toAlgebra K = w :=
+  have hw_sum : ∑ b : S, Γ'.coordLinear K b.val w • b.val.toAlgebra K = w :=
     (Finset.sum_coe_sort S (fun b ↦ Γ'.coordLinear K b w • b.toAlgebra K)).trans
       (sum_filter_corner K Γ' X' X' hw_mem)
   have hcyc_mem : (BasisIndex.specialCycle X' : Γ'.BasisIndex) ∈ S :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl, rfl⟩
   by_cases hX : leafSlidePolygonEquiv hd X' = Γ.polygonOf (Γ.σ h₀)
   · choose c₁ c hc hcyc_eq hcyc_ne hmap_b using fun b : S ↦
-      prunedHom_diag_basis_of_eq K Γ h₀ hd X' hX b.1 (Finset.mem_filter.mp b.2).2.1
-        (Finset.mem_filter.mp b.2).2.2
-    let c₁' : S → K := fun b ↦ Γ'.coordLinear K b.1 w * c₁ b
+      prunedHom_diag_basis_of_eq K Γ h₀ hd X' hX b.val (Finset.mem_filter.mp b.property).2.1
+        (Finset.mem_filter.mp b.property).2.2
+    let c₁' : S → K := fun b ↦ Γ'.coordLinear K b.val w * c₁ b
     let c' : S → Γ.projCorner K (Γ.polygonOf h₀) (Γ.polygonOf h₀) :=
-      fun b ↦ Γ'.coordLinear K b.1 w • c b
+      fun b ↦ Γ'.coordLinear K b.val w • c b
     have hc' : ∀ b : S, leafSlidePivotHom K Γ h₀ hd ≫ projCornerHom K Γ _ _ (c' b) =
         c₁' b • leafSlidePivotHom K Γ h₀ hd := fun b ↦ by
       dsimp only [c', c₁']
@@ -579,7 +584,7 @@ private theorem coordLinear_specialCycle_eq_zero_of_prunedHom_eq_zero
     obtain ⟨q, hq⟩ := exists_projCornerHom K Γ (Γ.polygonOf h₀) (Γ.polygonOf (Γ.σ h₀))
       (inlLeafSlideW K Γ h₀ ≫ h_hom)
     have hmul_left : (∑ b : S, c₁' b) • Γ.vertexIdem K (Γ.polygonOf (Γ.σ h₀)) =
-        Γ.arrowElem K h₀ hd.not_isTruncated_s * q.1 := by
+        Γ.arrowElem K h₀ hd.not_isTruncated_s * q.val := by
       rw [leafSlideDiff_def, Category.assoc, hq, leafSlidePivotHom_def, projCornerHom_comp,
         ← projCornerHom_vertexIdem K Γ (Γ.polygonOf (Γ.σ h₀)), ← projCornerHom_smul] at hh₁
       exact congrArg Subtype.val (projCornerHom_injective K Γ _ _ hh₁)
@@ -592,7 +597,7 @@ private theorem coordLinear_specialCycle_eq_zero_of_prunedHom_eq_zero
       exact haug
     rw [hC₁_zero, zero_smul] at hmul_left
     let aW := ∑ b : S, c' b
-    have haW_eq : aW.1 = q.1 * Γ.arrowElem K h₀ hd.not_isTruncated_s := by
+    have haW_eq : aW.val = q.val * Γ.arrowElem K h₀ hd.not_isTruncated_s := by
       have hcomp := congrArg (fun φ ↦ inlLeafSlideW K Γ h₀ ≫ φ ≫ fstLeafSlideW K Γ h₀) hh₀
       simp only [Category.assoc] at hcomp
       rw [inlLeafSlideW_fstLeafSlideW, Category.comp_id, ← Category.assoc (inlLeafSlideW K Γ h₀),
@@ -601,16 +606,16 @@ private theorem coordLinear_specialCycle_eq_zero_of_prunedHom_eq_zero
       rw [inlLeafSlideW_fstLeafSlideW, Category.comp_id, ← Category.assoc, hq,
         leafSlidePivotHom_def, projCornerHom_comp] at hcomp
       exact congrArg Subtype.val (projCornerHom_injective K Γ _ _ hcomp)
-    have hfrob_zero : Γ.frobeniusForm K aW.1 = 0 := by
+    have hfrob_zero : Γ.frobeniusForm K aW.val = 0 := by
       rw [haW_eq, Γ.frobeniusForm_mul_comm K, ← hmul_left, map_zero]
-    have hfrob_eq : Γ.frobeniusForm K aW.1 =
-        Γ.coordLinear K (.specialCycle (Γ.polygonOf h₀)) aW.1 := by
+    have hfrob_eq : Γ.frobeniusForm K aW.val =
+        Γ.coordLinear K (.specialCycle (Γ.polygonOf h₀)) aW.val := by
       rw [Γ.frobeniusForm_def K, LinearMap.sum_apply, Finset.sum_eq_single (Γ.polygonOf h₀)]
       · intro V _ hVW
-        exact (Γ.mem_projCorner_iff_coordLinear K _ _).mp aW.2 (.specialCycle V)
+        exact (Γ.mem_projCorner_iff_coordLinear K _ _).mp aW.property (.specialCycle V)
           (Or.inl hVW)
       · exact fun hnot ↦ absurd (Finset.mem_univ _) hnot
-    have haW_coord : Γ.coordLinear K (.specialCycle (Γ.polygonOf h₀)) aW.1 =
+    have haW_coord : Γ.coordLinear K (.specialCycle (Γ.polygonOf h₀)) aW.val =
         Γ'.coordLinear K (.specialCycle X') w := by
       dsimp only [aW, c']
       rw [Submodule.coe_sum, map_sum,
@@ -618,15 +623,15 @@ private theorem coordLinear_specialCycle_eq_zero_of_prunedHom_eq_zero
       · rw [Submodule.coe_smul, map_smul, hcyc_eq ⟨.specialCycle X', hcyc_mem⟩ rfl,
           smul_eq_mul, mul_one]
       · intro b _ hb_ne
-        have hb_ne' : b.1 ≠ .specialCycle X' := fun h ↦ hb_ne (Subtype.ext h)
+        have hb_ne' : b.val ≠ .specialCycle X' := fun h ↦ hb_ne (Subtype.ext h)
         rw [Submodule.coe_smul, map_smul, hcyc_ne b hb_ne', smul_zero]
       · exact fun hnot ↦ absurd (Finset.mem_univ _) hnot
     rw [← haW_coord, ← hfrob_eq, hfrob_zero]
   · let X := leafSlidePolygonEquiv hd X'
     choose c hcyc_eq hcyc_ne hmap_b using fun b : S ↦
-      prunedHom_diag_basis_of_ne K Γ h₀ hd X' hX b.1 (Finset.mem_filter.mp b.2).2.1
-        (Finset.mem_filter.mp b.2).2.2
-    let c' : S → Γ.projCorner K X X := fun b ↦ Γ'.coordLinear K b.1 w • c b
+      prunedHom_diag_basis_of_ne K Γ h₀ hd X' hX b.val (Finset.mem_filter.mp b.property).2.1
+        (Finset.mem_filter.mp b.property).2.2
+    let c' : S → Γ.projCorner K X X := fun b ↦ Γ'.coordLinear K b.val w • c b
     have hsum_zero : leafSlideEndOpOf K Γ h₀ hd 0
         (πLeafSlideRest K Γ h₀ X hX ≫ projCornerHom K Γ X X (∑ b : S, c' b) ≫
           ιLeafSlideRest K Γ h₀ X hX)
@@ -646,7 +651,7 @@ private theorem coordLinear_specialCycle_eq_zero_of_prunedHom_eq_zero
       comp_zero] at hcomp
     have haX_zero : ∑ b : S, c' b = 0 :=
       projCornerHom_injective K Γ X X (hcomp.trans (projCornerHom_zero K Γ X X).symm)
-    have haX_coord : Γ.coordLinear K (.specialCycle X) (∑ b : S, c' b).1 =
+    have haX_coord : Γ.coordLinear K (.specialCycle X) (∑ b : S, c' b).val =
         Γ'.coordLinear K (.specialCycle X') w := by
       dsimp only [c']
       rw [Submodule.coe_sum, map_sum,
@@ -654,7 +659,7 @@ private theorem coordLinear_specialCycle_eq_zero_of_prunedHom_eq_zero
       · rw [Submodule.coe_smul, map_smul, hcyc_eq ⟨.specialCycle X', hcyc_mem⟩ rfl,
           smul_eq_mul, mul_one]
       · intro b _ hb_ne
-        have hb_ne' : b.1 ≠ .specialCycle X' := fun h ↦ hb_ne (Subtype.ext h)
+        have hb_ne' : b.val ≠ .specialCycle X' := fun h ↦ hb_ne (Subtype.ext h)
         rw [Submodule.coe_smul, map_smul, hcyc_ne b hb_ne', smul_zero]
       · exact fun hnot ↦ absurd (Finset.mem_univ _) hnot
     rw [← haX_coord, haX_zero, Submodule.coe_zero, map_zero]

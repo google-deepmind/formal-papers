@@ -46,6 +46,12 @@ Betsakos–Karamanlis 2025, `sec:prereq`):
 - `Complex.IsNonEllipticSemigroup.isHyperbolic_iff_bdd_koenigsImRange`,
   `Complex.IsHyperbolicSemigroup.koenigsImRange_width_eq`
 - `Complex.exists_hyperbolic_and_parabolic_semigroups`
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

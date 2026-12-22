@@ -66,6 +66,8 @@ only that the evaluation points $\alpha : \iota \to F$ be pairwise distinct
 * S. Kopparty, S. Saraf, and S. Yekhanin, *High-rate codes with sublinear-time decoding*,
   J. ACM 61 (2014), no. 5, Art. 28.
 * S. Kopparty, *List-decoding multiplicity codes*, Theory Comput. 11 (2015), 149–182.
+* Yeyuan Chen, Zihan Zhang, *Explicit Folded Reed-Solomon and Multiplicity Codes Achieve Relaxed
+  Generalized Singleton Bounds*, arXiv:2408.15925 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,14 +170,14 @@ degree-bounded polynomial `f ∈ Polynomial.degreeLT F k` to the tuple of evalua
 derivatives `fun i j ↦ (Polynomial.hasseDeriv (j : ℕ) f.1).eval (α i)`. -/
 def multEvalLinearMap (s : ℕ) (α : ι → F) (k : ℕ) :
     Polynomial.degreeLT F k →ₗ[F] (ι → Fin s → F) where
-  toFun f i j := (Polynomial.hasseDeriv (j : ℕ) f.1).eval (α i)
+  toFun f i j := (Polynomial.hasseDeriv (j : ℕ) f.val).eval (α i)
   map_add' f g := by ext i j; simp
   map_smul' c f := by ext i j; simp [Polynomial.eval_smul]
 
 /-- Explicit linear-map constructor equation for `multEvalLinearMap`. -/
 theorem multEvalLinearMap_def (s : ℕ) (α : ι → F) (k : ℕ) :
     multEvalLinearMap s α k =
-      { toFun := fun f i j ↦ (Polynomial.hasseDeriv (j : ℕ) f.1).eval (α i)
+      { toFun := fun f i j ↦ (Polynomial.hasseDeriv (j : ℕ) f.val).eval (α i)
         map_add' := fun f g ↦ by ext i j; simp
         map_smul' := fun c f ↦ by ext i j; simp [Polynomial.eval_smul] } := (rfl)
 
@@ -184,7 +186,7 @@ evaluation coordinate `i` and Hasse-derivative order `j`. -/
 @[simp, grind =]
 theorem multEvalLinearMap_apply (s : ℕ) (α : ι → F) (k : ℕ)
     (f : Polynomial.degreeLT F k) (i : ι) (j : Fin s) :
-    multEvalLinearMap s α k f i j = (Polynomial.hasseDeriv (j : ℕ) f.1).eval (α i) := (rfl)
+    multEvalLinearMap s α k f i j = (Polynomial.hasseDeriv (j : ℕ) f.val).eval (α i) := (rfl)
 
 /-- The **order-$s$ univariate multiplicity code** `multiplicityCode s α k ≤ (ι → Fin s → F)` of
 degree bound `k` associated to multiplicity order `s` and evaluation locus `α : ι → F`. -/
@@ -317,7 +319,7 @@ theorem coe_multEncodingEquiv_apply {s : ℕ} {α : ι → F}
 theorem multEvalLinearMap_multEncodingEquiv_symm {s : ℕ} {α : ι → F}
     (hα : Function.Injective α) {k : ℕ} (hk : k ≤ s * Fintype.card ι)
     (x : multiplicityCode s α k) :
-    multEvalLinearMap s α k ((multEncodingEquiv hα hk).symm x) = x.1 := by
+    multEvalLinearMap s α k ((multEncodingEquiv hα hk).symm x) = x.val := by
   rw [← coe_multEncodingEquiv_apply hα hk, LinearEquiv.apply_symm_apply]
 
 /-- When `α : ι → F` is injective and `k ≤ s * Fintype.card ι`, `multiplicityCode s α k` has
@@ -357,11 +359,11 @@ theorem card_zero_filter_multEvalLinearMap_mul_lt [DecidableEq F]
     (s : ℕ) {α : ι → F} (hα : Function.Injective α) {k : ℕ}
     {f : Polynomial.degreeLT F k} (hf0 : f ≠ 0) :
     (Finset.univ.filter fun i ↦ multEvalLinearMap s α k f i = 0).card * s < k := by
-  have hf_val : f.1 ≠ 0 := Subtype.coe_injective.ne hf0
-  have hdeg : f.1.natDegree < k :=
-    (Polynomial.natDegree_lt_iff_degree_lt hf_val).mpr (Polynomial.mem_degreeLT.mp f.2)
+  have hf_val : f.val ≠ 0 := Subtype.coe_injective.ne hf0
+  have hdeg : f.val.natDegree < k :=
+    (Polynomial.natDegree_lt_iff_degree_lt hf_val).mpr (Polynomial.mem_degreeLT.mp f.property)
   let Z : Finset ι := Finset.univ.filter fun i ↦ multEvalLinearMap s α k f i = 0
-  have hdvd : (∏ i ∈ Z, (X - C (α i)) ^ s) ∣ f.1 := by
+  have hdvd : (∏ i ∈ Z, (X - C (α i)) ^ s) ∣ f.val := by
     refine prod_pow_X_sub_C_dvd_of_eval_hasseDeriv_eq_zero hα fun i hi j hj ↦ ?_
     have hzero : multEvalLinearMap s α k f i = 0 := (Finset.mem_filter.mp hi).2
     exact congrFun hzero ⟨j, hj⟩
@@ -462,7 +464,7 @@ section ConcreteWitness
 
 /-- Local primality fact for `5`, used to synthesize `Field (ZMod 5)` in the concrete witnesses
 below without leaking a global instance. -/
-local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨by decide⟩
+private local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨by decide⟩
 
 private theorem injective_evalPoints_zmod_five :
     Function.Injective (![0, 1, 2] : Fin 3 → ZMod 5) := by

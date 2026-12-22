@@ -25,6 +25,11 @@ localized multi-Brownian Itô processes (`ProbabilityTheory.IsMultiLocalItoProce
 * `ProbabilityTheory.IsMultiLocalItoProcess.mul`,
   `ProbabilityTheory.IsMultiLocalItoProcess.comp_mvPolynomial`,
   `ProbabilityTheory.IsMultiLocalItoProcess.ae_eq_of_mvPolynomial_approx`.
+
+## References
+
+* Jingdong Zhang, Luan Yang, Qunxi Zhu, Wei Lin, *FESSNC: Fast Exponentially Stable and Safe
+  Neural Controller*, arXiv:2405.11406 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -411,8 +416,8 @@ private lemma exists_bdd_of_continuous_box_poly {d : ℕ} {Ω : Type*} {Z : Fin 
     ∃ C : ℝ, 0 ≤ C ∧ ∀ s ω, |g (fun l ↦ Z l s ω)| ≤ C := by
   have : CompactSpace {x : Fin d → ℝ // ∀ l, |x l| ≤ L} := compactSpace_box_poly L
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (hg.comp continuous_subtype_val :
-      Continuous fun x : {x : Fin d → ℝ // ∀ l, |x l| ≤ L} ↦ g x.1).continuousOn
+    (hg.comp continuous_subtypeVal :
+      Continuous fun x : {x : Fin d → ℝ // ∀ l, |x l| ≤ L} ↦ g x.val).continuousOn
   refine ⟨max 0 C, le_max_left _ _, fun s ω ↦ ?_⟩
   have hle := hC (⟨fun l ↦ Z l s ω, fun l ↦ hZ_bdd l s ω⟩ :
     {x : Fin d → ℝ // ∀ l, |x l| ≤ L}) (mem_univ _)
@@ -427,7 +432,7 @@ private lemma tendstoInMeasure_itoIntegral_pderiv_poly {d : ℕ}
     {f₁ : Fin d → (Fin d → ℝ) → ℝ} (hf₁ : ∀ i, Continuous (f₁ i))
     {Pn : ℕ → MvPolynomial (Fin d) ℝ}
     (herr1 : ∀ i : Fin d, Tendsto (fun n ↦ ⨆ x : {x : Fin d → ℝ // ∀ l, |x l| ≤ L},
-      |f₁ i x.1 - MvPolynomial.eval x.1 (MvPolynomial.pderiv i (Pn n))|) atTop (𝓝 0))
+      |f₁ i x.val - MvPolynomial.eval x.val (MvPolynomial.pderiv i (Pn n))|) atTop (𝓝 0))
     (t : ℝ≥0) (k : κ) :
     TendstoInMeasure (multiWienerMeasure κ)
       (fun n ω ↦ (isFilteredPreBrownianReal_multiWienerCoord (κ := κ) k).itoIntegral
@@ -454,9 +459,9 @@ private lemma tendstoInMeasure_itoIntegral_pderiv_poly {d : ℕ}
   have he1_le (i : Fin d) (n : ℕ) {x : Fin d → ℝ} (hx : ∀ l, |x l| ≤ L) :
       |f₁ i x - MvPolynomial.eval x (MvPolynomial.pderiv i (Pn n))| ≤
         ⨆ y : {y : Fin d → ℝ // ∀ l, |y l| ≤ L},
-          |f₁ i y.1 - MvPolynomial.eval y.1 (MvPolynomial.pderiv i (Pn n))| :=
+          |f₁ i y.val - MvPolynomial.eval y.val (MvPolynomial.pderiv i (Pn n))| :=
     le_ciSup ((isCompact_range ((continuous_abs.comp <|
-      (hf₁ i).sub (continuous_mvPolynomial_eval _)).comp continuous_subtype_val)).bddAbove) ⟨x, hx⟩
+      (hf₁ i).sub (continuous_mvPolynomial_eval _)).comp continuous_subtypeVal)).bddAbove) ⟨x, hx⟩
   have hmem (n : ℕ) (i : Fin d) : MemLp (Function.uncurry (fun s ω ↦
       (MvPolynomial.eval (fun l ↦ Z l s ω) (MvPolynomial.pderiv i (Pn n)) -
         f₁ i (fun l ↦ Z l s ω)) * β i k s ω)) 2 ((timeMeasure t).prod P) := by
@@ -520,11 +525,12 @@ theorem IsMultiLocalItoProcess.ae_eq_of_mvPolynomial_approx {d : ℕ}
     {f₂ : Fin d → Fin d → (Fin d → ℝ) → ℝ} (hf₂ : ∀ i j, Continuous (f₂ i j))
     {Pn : ℕ → MvPolynomial (Fin d) ℝ}
     (herr0 : Tendsto (fun n ↦ ⨆ x : {x : Fin d → ℝ // ∀ l, |x l| ≤ L},
-      |f x.1 - MvPolynomial.eval x.1 (Pn n)|) atTop (𝓝 0))
+      |f x.val - MvPolynomial.eval x.val (Pn n)|) atTop (𝓝 0))
     (herr1 : ∀ i : Fin d, Tendsto (fun n ↦ ⨆ x : {x : Fin d → ℝ // ∀ l, |x l| ≤ L},
-      |f₁ i x.1 - MvPolynomial.eval x.1 (MvPolynomial.pderiv i (Pn n))|) atTop (𝓝 0))
+      |f₁ i x.val - MvPolynomial.eval x.val (MvPolynomial.pderiv i (Pn n))|) atTop (𝓝 0))
     (herr2 : ∀ i j : Fin d, Tendsto (fun n ↦ ⨆ x : {x : Fin d → ℝ // ∀ l, |x l| ≤ L},
-      |f₂ i j x.1 - MvPolynomial.eval x.1 (MvPolynomial.pderiv i (MvPolynomial.pderiv j (Pn n)))|)
+      |f₂ i j x.val -
+          MvPolynomial.eval x.val (MvPolynomial.pderiv i (MvPolynomial.pderiv j (Pn n)))|)
       atTop (𝓝 0))
     (t : ℝ≥0) :
     (fun ω ↦ f (fun i ↦ Z i t ω)) =ᵐ[multiWienerMeasure κ] fun ω ↦
@@ -540,14 +546,14 @@ theorem IsMultiLocalItoProcess.ae_eq_of_mvPolynomial_approx {d : ℕ}
   have : CompactSpace {x : Fin d → ℝ // ∀ l, |x l| ≤ L} := compactSpace_box_poly L
   have hZ_pred (l : Fin d) := (hZ l).isStronglyPredictable_X
   have hbdd_range {g : (Fin d → ℝ) → ℝ} (hg : Continuous g) :
-      BddAbove (range fun x : {x : Fin d → ℝ // ∀ l, |x l| ≤ L} ↦ g x.1) :=
-    (isCompact_range (hg.comp continuous_subtype_val)).bddAbove
+      BddAbove (range fun x : {x : Fin d → ℝ // ∀ l, |x l| ≤ L} ↦ g x.val) :=
+    (isCompact_range (hg.comp continuous_subtypeVal)).bddAbove
   let e0 (n : ℕ) : ℝ := ⨆ x : {x : Fin d → ℝ // ∀ l, |x l| ≤ L},
-    |f x.1 - MvPolynomial.eval x.1 (Pn n)|
+    |f x.val - MvPolynomial.eval x.val (Pn n)|
   let e1 (i : Fin d) (n : ℕ) : ℝ := ⨆ x : {x : Fin d → ℝ // ∀ l, |x l| ≤ L},
-    |f₁ i x.1 - MvPolynomial.eval x.1 (MvPolynomial.pderiv i (Pn n))|
+    |f₁ i x.val - MvPolynomial.eval x.val (MvPolynomial.pderiv i (Pn n))|
   let e2 (i j : Fin d) (n : ℕ) : ℝ := ⨆ x : {x : Fin d → ℝ // ∀ l, |x l| ≤ L},
-    |f₂ i j x.1 - MvPolynomial.eval x.1 (MvPolynomial.pderiv i (MvPolynomial.pderiv j (Pn n)))|
+    |f₂ i j x.val - MvPolynomial.eval x.val (MvPolynomial.pderiv i (MvPolynomial.pderiv j (Pn n)))|
   have he0_le (n : ℕ) {x : Fin d → ℝ} (hx : ∀ l, |x l| ≤ L) :
       |f x - MvPolynomial.eval x (Pn n)| ≤ e0 n :=
     le_ciSup (hbdd_range <| continuous_abs.comp <| hf.sub (continuous_mvPolynomial_eval _)) ⟨x, hx⟩

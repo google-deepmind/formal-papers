@@ -47,6 +47,12 @@ inequality and Salmensuu modular dense convolution lower bound.
 - `ZMod.exists_pollard_eq_zmod7`, `ZMod.exists_pollard_fails_composite_zmod6`,
   `ZMod.exists_dense_tupleAddConvolution_witness_zmod5`,
   `ZMod.exists_dense_tupleFunAddConvolution_witness_zmod7`
+
+## References
+
+* Marcelo Campos, Matthew Coulson, Oriol Serra, Maximilian Wötzel, *The Typical Approximate
+  Structure of Sets with Bounded Sumset*, arXiv:2108.06253 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

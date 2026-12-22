@@ -4,7 +4,17 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 
 import PaperLib.Analysis.NonlinearKineticDecoupling.TransportStability
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
@@ -970,20 +980,21 @@ theorem hasWeakFDerivOn_peanoDrift :
         L.locallyIntegrableOn_comp (locallyIntegrableOn_univ.mpr locallyIntegrable_peanoDriftDeriv)
   refine TauCeti.hasWeakFDerivOn_of_forall_integral_fderiv_smul
     continuous_peanoDrift.locallyIntegrable hU (fun g hg hgc v ↦ ?_) ⊤
+  have hg1 : ContDiff ℝ 1 g := hg.of_le (by simp)
   obtain ⟨R, hR⟩ := hgc.isCompact.isBounded.subset_closedBall (0 : ℝ)
   set M := max R 0 + 1; have hM : 0 < M := by positivity
   have hnot_ball : ∀ x, x ∉ Set.Ioc (-M) M → x ∉ tsupport g := fun x hx hmem ↦ by
     have hb := hR hmem; rw [Metric.mem_closedBall, Real.dist_eq, sub_zero, abs_le] at hb
     exact hx ⟨by linarith [le_max_left R 0], by linarith [le_max_left R 0]⟩
   have h0 : (∫ x in (-M)..M, (deriv g x * peanoDrift x + g x * peanoDriftDeriv x)) = 0 := by
-    rw [integral_peano_ibp_interval hg (by linarith) hM.le]
+    rw [integral_peano_ibp_interval hg1 (by linarith) hM.le]
     have hgM : g M = 0 := image_eq_zero_of_notMem_tsupport fun hmem ↦ by
       have hb := hR hmem; rw [Metric.mem_closedBall, Real.dist_eq, sub_zero, abs_le] at hb
       linarith [le_max_left R 0]
     simp [hgM, image_eq_zero_of_notMem_tsupport (hnot_ball (-M) (by simp))]
   rw [intervalIntegral.integral_add
       (f := fun x ↦ deriv g x * peanoDrift x) (g := fun x ↦ g x * peanoDriftDeriv x)
-      ((Continuous.mul (hg.continuous_deriv le_rfl) continuous_peanoDrift).intervalIntegrable
+      ((Continuous.mul (hg1.continuous_deriv le_rfl) continuous_peanoDrift).intervalIntegrable
         (-M) M)
       ((intervalIntegrable_peanoDriftDeriv (-M) M).continuousOn_mul hg.continuous.continuousOn),
     intervalIntegral.integral_of_le (by linarith), intervalIntegral.integral_of_le (by linarith),
@@ -992,7 +1003,7 @@ theorem hasWeakFDerivOn_peanoDrift :
     setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
       simp [image_eq_zero_of_notMem_tsupport (hnot_ball x hx)]] at h0
   have hfd : ∀ x, fderiv ℝ g x v = v * deriv g x := fun x ↦ by
-    simp [congrArg (· v) (hg.differentiable one_ne_zero x).hasDerivAt.hasFDerivAt.fderiv]
+    simp [congrArg (· v) (hg1.differentiable one_ne_zero x).hasDerivAt.hasFDerivAt.fderiv]
   simp only [hfd, smul_eq_mul, smul_apply, ContinuousLinearMap.id_apply, mul_assoc,
     show ∀ x, g x * (peanoDriftDeriv x * v) = v * (g x * peanoDriftDeriv x) from fun _ ↦ by ring,
     integral_const_mul]

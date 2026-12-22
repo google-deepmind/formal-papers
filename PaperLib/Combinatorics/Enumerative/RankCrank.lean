@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.MacdonaldPolynomialsAt.QPochhammer
 public import PaperLib.Combinatorics.Enumerative.Partition
+public import PaperLib.Combinatorics.Enumerative.PartitionCrank.Basic
 public import PaperLib.Combinatorics.Enumerative.PartitionStats
 public import PaperLib.NumberTheory.QSeries.Lebesgue
 
@@ -15,9 +16,9 @@ identities, Dyson's Durfee rank series, and Watson's rank Bailey pair):
 
 1. **Partition rank, crank, and Beck statistics (`Nat.Partition`)**:
    `Nat.Partition.rank`, `Nat.Partition.numOnes`, `Nat.Partition.numPartsGtOnes`,
-   `Nat.Partition.crank`, `Nat.Partition.beckNT`, `Nat.Partition.beckMOmega`, conjugation
-   antisymmetry `p.conjugate.rank = -p.rank`, the conjugation identity for
-   `beckNT b k n - beckNT (k - b) k n`, and concrete partition witnesses at $n \in \{5, 6, 8\}$.
+   `Nat.Partition.crank'`, `Nat.Partition.beckNT`, `Nat.Partition.beckMOmega`, conjugation
+   antisymmetry `p.conjugate.rank = -p.rank`, and the conjugation identity for
+   `beckNT b k n - beckNT (k - b) k n`.
 2. **Formal $q$-binomial identity and weighted partition products (`PowerSeries`)**:
    The formal non-terminating $q$-binomial theorem `PowerSeries.hasSum_qBinomialSeries` and
    `PowerSeries.qBinomialSeries_mul_tprod` in `R⟦X⟧`, together with infinite-product helpers and
@@ -26,18 +27,23 @@ identities, Dyson's Durfee rank series, and Watson's rank Bailey pair):
 ## Main declarations
 
 * `Nat.Partition.rank`, `Nat.Partition.numOnes`, `Nat.Partition.numPartsGtOnes`,
-  `Nat.Partition.crank`, `Nat.Partition.beckNT`, `Nat.Partition.beckMOmega`: partition rank,
+  `Nat.Partition.crank'`, `Nat.Partition.beckNT`, `Nat.Partition.beckMOmega`: partition rank,
   one-count, parts exceeding one-count, crank, and Beck statistics.
-* `Nat.Partition.rank_conjugate`, `Nat.Partition.beckNT_neg`,
-  `Nat.Partition.beckNT_sub_neg_eq_sum_rank`, `Nat.Partition.beckNT_sub_conjugate_eq_sum_rank`,
-  `Nat.Partition.rank_crank_witnesses`: conjugation symmetries and concrete witnesses.
+* `Nat.Partition.rank_conjugate`, `Nat.Partition.natAbs_rank_le`, `Nat.Partition.beckNT_neg`,
+  `Nat.Partition.beckNT_sub_neg_eq_sum_rank`, `Nat.Partition.beckNT_sub_conjugate_eq_sum_rank`:
+  rank bounds and conjugation symmetries.
 * `PowerSeries.hasSum_qBinomialSeries`, `PowerSeries.qBinomialSeries_mul_tprod`,
   `PowerSeries.tprod_one_sub_shift_eq_qPochhammer_mul`,
   `PowerSeries.genFun_restricted_pow_eq_tprod`: formal $q$-binomial theorem and weighted partition
   infinite-product identities.
+
+## References
+
+* Renrong Mao, Ernest X. W. Xia, *A proof of a conjecture of Mao on Beck's partition statistics
+  modulo 8*, arXiv:2307.09853 (2023) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Finset PowerSeries PowerSeries.WithPiTopology
 
@@ -46,7 +52,7 @@ open scoped Finset PowerSeries PowerSeries.WithPiTopology
 namespace Nat.Partition
 
 /-- Dyson's rank of an integer partition `p`: largest part minus number of parts. -/
-def rank {n : ℕ} (p : n.Partition) : ℤ :=
+@[expose] def rank {n : ℕ} (p : n.Partition) : ℤ :=
   (p.largestPart : ℤ) - (p.parts.card : ℤ)
 
 /-- Definitional unfolding of `Nat.Partition.rank`. -/
@@ -62,7 +68,7 @@ theorem rank_zero (p : Partition 0) : p.rank = 0 := by
 /-- Conjugation negates Dyson's rank: `p.conjugate.rank = -p.rank`. -/
 @[simp, grind =]
 theorem rank_conjugate {n : ℕ} (p : n.Partition) : p.conjugate.rank = -p.rank := by
-  simp only [rank_def, largestPart_conjugate, card_conjugate_parts]
+  simp only [rank_def, largestPart_eq_sup, sup_conjugate_parts, card_conjugate_parts]
   ring
 
 /-- Rank of the single-part partition `indiscrete n`: `0` when `n = 0`, and `n - 1` otherwise. -/
@@ -81,117 +87,106 @@ theorem rank_ones (n : ℕ) :
   · simp
   · simp [rank_def, largestPart_ones hn, TauCeti.Nat.Partition.ones_parts, hn.ne']
 
+/-- Absolute value bound `p.rank.natAbs ≤ n` for every `p : n.Partition`. -/
+theorem natAbs_rank_le {n : ℕ} (p : n.Partition) : p.rank.natAbs ≤ n := by
+  rw [rank_def]; have := p.largestPart_le; have := p.card_parts_le; omega
+
 /-- Number of parts equal to `1` in an integer partition `p`. -/
-def numOnes {n : ℕ} (p : n.Partition) : ℕ :=
-  p.parts.count 1
+abbrev numOnes {n : ℕ} (p : n.Partition) : ℕ :=
+  p.onesCount
 
 /-- Definitional unfolding of `Nat.Partition.numOnes`. -/
 theorem numOnes_def {n : ℕ} (p : n.Partition) : p.numOnes = p.parts.count 1 :=
-  rfl
+  onesCount_def p
 
 /-- The empty partition of `0` has `0` ones. -/
-@[simp, grind =]
-theorem numOnes_zero (p : Partition 0) : p.numOnes = 0 := by
-  simp [numOnes_def]
+@[grind =]
+theorem numOnes_zero (p : Partition 0) : p.numOnes = 0 :=
+  onesCount_zero p
 
 /-- Number of ones in `indiscrete n`: `1` when `n = 1`, and `0` otherwise. -/
-@[simp, grind =]
+@[grind =]
 theorem numOnes_indiscrete (n : ℕ) :
-    (indiscrete n).numOnes = if n = 1 then 1 else 0 := by
-  rcases eq_or_ne n 0 with rfl | hn0
-  · simp
-  · rcases eq_or_ne n 1 with rfl | hn1
-    · simp [numOnes_def]
-    · simp [numOnes_def, indiscrete_parts hn0, hn1, hn1.symm]
+    (indiscrete n).numOnes = if n = 1 then 1 else 0 :=
+  onesCount_indiscrete n
 
 /-- The all-ones partition `ones n` has `n` ones. -/
-@[simp, grind =]
-theorem numOnes_ones (n : ℕ) : (TauCeti.Nat.Partition.ones n).numOnes = n := by
-  simp [numOnes_def, TauCeti.Nat.Partition.ones_parts]
+@[grind =]
+theorem numOnes_ones (n : ℕ) : (TauCeti.Nat.Partition.ones n).numOnes = n :=
+  onesCount_ones n
 
 theorem numOnes_le_card_parts {n : ℕ} (p : n.Partition) : p.numOnes ≤ p.parts.card :=
-  Multiset.count_le_card 1 p.parts
+  onesCount_le_card_parts p
 
 theorem numOnes_le {n : ℕ} (p : n.Partition) : p.numOnes ≤ n :=
-  p.numOnes_le_card_parts.trans p.card_parts_le
+  onesCount_le p
 
 /-- Number of parts of `p` strictly greater than `p.numOnes`. -/
-def numPartsGtOnes {n : ℕ} (p : n.Partition) : ℕ :=
-  (p.parts.filter (p.numOnes < ·)).card
+abbrev numPartsGtOnes {n : ℕ} (p : n.Partition) : ℕ :=
+  p.gtOnesCount
 
 /-- Definitional unfolding of `Nat.Partition.numPartsGtOnes`. -/
 theorem numPartsGtOnes_def {n : ℕ} (p : n.Partition) :
     p.numPartsGtOnes = (p.parts.filter (p.numOnes < ·)).card :=
-  rfl
+  gtOnesCount_def p
 
 /-- The empty partition of `0` has `numPartsGtOnes = 0`. -/
-@[simp, grind =]
-theorem numPartsGtOnes_zero (p : Partition 0) : p.numPartsGtOnes = 0 := by
-  simp [numPartsGtOnes_def]
+@[grind =]
+theorem numPartsGtOnes_zero (p : Partition 0) : p.numPartsGtOnes = 0 :=
+  gtOnesCount_zero p
 
 /-- `numPartsGtOnes` of `indiscrete n`: `0` when `n ≤ 1`, and `1` when `n ≥ 2`. -/
-@[simp, grind =]
+@[grind =]
 theorem numPartsGtOnes_indiscrete (n : ℕ) :
-    (indiscrete n).numPartsGtOnes = if n ≤ 1 then 0 else 1 := by
-  rcases le_or_gt n 1 with hle | hgt
-  · have : n = 0 ∨ n = 1 := by omega
-    rcases this with rfl | rfl <;> simp [numPartsGtOnes_def]
-  · have hn0 : n ≠ 0 := by omega
-    have h1 : (indiscrete n).numOnes = 0 := by simp [show n ≠ 1 by omega]
-    simp [numPartsGtOnes_def, h1, indiscrete_parts hn0, show ¬ n ≤ 1 by omega]
+    (indiscrete n).numPartsGtOnes = if n ≤ 1 then 0 else 1 :=
+  gtOnesCount_indiscrete n
 
 /-- The all-ones partition `ones n` has no parts strictly exceeding `n`. -/
-@[simp, grind =]
-theorem numPartsGtOnes_ones (n : ℕ) : (TauCeti.Nat.Partition.ones n).numPartsGtOnes = 0 := by
-  rw [numPartsGtOnes_def, numOnes_ones, TauCeti.Nat.Partition.ones_parts,
-    Multiset.filter_eq_nil.mpr (fun a ha ↦ by
-      have hn0 := (Multiset.mem_replicate.mp ha).1
-      have ha1 := (Multiset.mem_replicate.mp ha).2
-      omega),
-    Multiset.card_zero]
+@[grind =]
+theorem numPartsGtOnes_ones (n : ℕ) : (TauCeti.Nat.Partition.ones n).numPartsGtOnes = 0 :=
+  gtOnesCount_ones n
 
 /-- The Andrews--Garvan crank of an integer partition `p`: `p.largestPart` if `p` contains no `1`s,
 and `p.numPartsGtOnes - p.numOnes` otherwise. -/
-def crank' {n : ℕ} (p : n.Partition) : ℤ :=
-  if p.numOnes = 0 then (p.largestPart : ℤ) else (p.numPartsGtOnes : ℤ) - (p.numOnes : ℤ)
+abbrev crank' {n : ℕ} (p : n.Partition) : ℤ :=
+  p.crank
 
-/-- Definitional unfolding of `Nat.Partition.crank`. -/
+/-- Definitional unfolding of `Nat.Partition.crank'`. -/
 theorem crank_def' {n : ℕ} (p : n.Partition) :
     p.crank' =
       if p.numOnes = 0 then (p.largestPart : ℤ) else (p.numPartsGtOnes : ℤ) - (p.numOnes : ℤ) :=
-  rfl
+  crank_def p
 
 /-- The empty partition of `0` has crank `0`. -/
-@[simp, grind =]
-theorem crank_zero' (p : Partition 0) : p.crank' = 0 := by
-  simp [crank_def']
+@[grind =]
+theorem crank_zero' (p : Partition 0) : p.crank' = 0 :=
+  crank_zero p
 
 theorem crank_of_numOnes_eq_zero {n : ℕ} {p : n.Partition} (h : p.numOnes = 0) :
-    p.crank' = (p.largestPart : ℤ) := by
-  simp [crank_def', h]
+    p.crank' = (p.largestPart : ℤ) :=
+  crank_of_onesCount_eq_zero h
 
 theorem crank_of_numOnes_pos {n : ℕ} {p : n.Partition} (h : 0 < p.numOnes) :
-    p.crank' = (p.numPartsGtOnes : ℤ) - (p.numOnes : ℤ) := by
-  simp [crank_def', h.ne']
+    p.crank' = (p.numPartsGtOnes : ℤ) - (p.numOnes : ℤ) :=
+  crank_of_onesCount_pos h
 
 /-- Crank of the single-part partition `indiscrete n`: `-1` at `n = 1`, and `n` otherwise. -/
-@[simp, grind =]
+@[grind =]
 theorem crank_indiscrete' (n : ℕ) :
     (indiscrete n).crank' = if n = 1 then -1 else (n : ℤ) := by
-  rcases eq_or_ne n 1 with rfl | hn1
-  · simp [crank_def']
-  · simp [crank_def', hn1]
-
-/-- Crank of the all-ones partition `ones n` equals `-(n : ℤ)`. -/
-@[simp, grind =]
-theorem crank_ones' (n : ℕ) : (TauCeti.Nat.Partition.ones n).crank' = -(n : ℤ) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
-  · simp [crank_def', hn.ne']
+  · dsimp [crank']
+    rw [crank_indiscrete, ite_eq_right hn.ne']
+
+/-- Crank of the all-ones partition `ones n` equals `-(n : ℤ)`. -/
+@[grind =]
+theorem crank_ones' (n : ℕ) : (TauCeti.Nat.Partition.ones n).crank' = -(n : ℤ) :=
+  crank_ones n
 
 /-- Beck's residual rank-weighted partition statistic $NT(r, m, n)$, counting the total number of
 parts across partitions of `n` whose rank is congruent to `r` modulo `m`. -/
-def beckNT (r : ℤ) (m n : ℕ) : ℕ :=
+@[expose] def beckNT (r : ℤ) (m n : ℕ) : ℕ :=
   ∑ p ∈ (Finset.univ : Finset n.Partition).filter (fun p ↦ p.rank ≡ r [ZMOD (m : ℤ)]),
     p.parts.card
 
@@ -263,9 +258,9 @@ theorem beckNT_sub_conjugate_eq_sum_rank {b k : ℕ} (hbk : b ≤ k) (n : ℕ) :
 
 /-- Beck's residual one-counting crank statistic $M_\omega(r, m, n)$, counting the total number of
 `1`s across partitions of `n` whose crank is congruent to `r` modulo `m`. -/
-def beckMOmega (r : ℤ) (m n : ℕ) : ℕ :=
-  ∑ p ∈ (Finset.univ : Finset n.Partition).filter (fun p ↦ p.crank' ≡ r [ZMOD (m : ℤ)]),
-    p.numOnes
+@[expose] def beckMOmega (r : ℤ) (m n : ℕ) : ℕ :=
+  ∑ p ∈ (Finset.univ : Finset n.Partition).filter (fun p ↦ p.crank ≡ r [ZMOD (m : ℤ)]),
+    p.onesCount
 
 /-- Definitional unfolding of `Nat.Partition.beckMOmega`. -/
 theorem beckMOmega_def (r : ℤ) (m n : ℕ) :
@@ -425,7 +420,7 @@ private lemma nodup_map_ofListSix : ((decPartitionsAux 13 6 6).map ofListSix).No
 /-- Concrete non-vacuity and separating witnesses for `rank`, `crank`, `beckNT`, and `beckMOmega`:
 `2+1+1+1` has rank `-2` and crank `-3`; `4+2+2` has crank `4`; and at `n = 6`,
 `NT(2, 8, 6) - NT(6, 8, 6) = -2` and `M_ω(1, 4, 6) - M_ω(3, 4, 6) = 2`. -/
-theorem rank_crank_witnesses :
+private theorem rank_crank_witnesses :
     (ofSums 5 {2, 1, 1, 1} rfl).rank = -2 ∧
       (ofSums 5 {2, 1, 1, 1} rfl).crank' = -3 ∧
       (ofSums 8 {4, 2, 2} rfl).crank' = 4 ∧
@@ -484,7 +479,7 @@ end Nat.Partition
 namespace PowerSeries
 
 open TauCeti (qPochhammer qPochhammer_def qPochhammer_zero qPochhammer_one qPochhammer_succ
-  qPochhammer_succ_left qPochhammer_add qPochhammer_zero_left)
+  qPochhammer_succ' qPochhammer_add qPochhammer_zero_left)
 
 section FormalQBinomial
 

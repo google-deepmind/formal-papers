@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Polynomial.RestrictedZeros.Defs
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Real.Pi.Bounds
 
@@ -37,6 +38,11 @@ $D^+ = \{z \in \mathbb{C} : \|z\| \le 1,\ \mathrm{Im}\,z \ge 0\}$.
   `Polynomial.X_sub_I_pow_notMem_unitIntervalZeroClass`,
   `Polynomial.lpNorm_derivative_div_lpNorm_X_sub_C_eq`: non-real witness $(X - i)^n \in \Pi_n(D^+)
   \setminus \Pi_n$ and unbounded-root sharpness counterexample $X - R$ ($R > 1$).
+
+## References
+
+* Mikhail A. Komarov, *On reverse Markov-Nikol'skii inequalities for polynomials with restricted
+  zeros*, arXiv:2405.19158 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

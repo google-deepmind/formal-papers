@@ -42,6 +42,11 @@ prefix means, and suffix sums under `Equiv.Perm.uniformMeasure` on finite symmet
   `Equiv.Perm.integral_sum_prefixMean_sub_sq_le`, `Equiv.Perm.integral_sum_prefixSum_sub_sq`,
   `Equiv.Perm.integral_sum_tail_sq`, `Equiv.Perm.prefixVariance_fin_two`,
   `Equiv.Perm.prefixVariance_fin_three`.
+
+## References
+
+* Qi He, Peiran Yu, Ziyi Chen, Heng Huang, *Revisiting Convergence: Shuffling Complexity Beyond
+  Lipschitz Smoothness*, arXiv:2507.08913 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -363,11 +368,11 @@ theorem integral_prefixMean_subtype_sub_sq {n k : ℕ} (hn : 2 ≤ n) (hk1 : 1 �
     [MeasurableSpace (Perm (Fin n))] [MeasurableSingletonClass (Perm (Fin n))]
     (v : Fin n → E) :
     ∫ σ : Perm (Fin n),
-      ‖((k : ℝ)⁻¹) • (∑ j : {i : Fin n // (i : ℕ) < k}, v (σ j.1)) -
+      ‖((k : ℝ)⁻¹) • (∑ j : {i : Fin n // (i : ℕ) < k}, v (σ j.val)) -
         ((n : ℝ)⁻¹) • ∑ i : Fin n, v i‖ ^ 2 ∂(uniformMeasure (Fin n)) =
       (((n : ℝ) - (k : ℝ)) / ((k : ℝ) * ((n : ℝ) - 1))) *
         ((n : ℝ)⁻¹ * ∑ i : Fin n, ‖v i - ((n : ℝ)⁻¹) • ∑ m : Fin n, v m‖ ^ 2) := by
-  have hrew (σ : Perm (Fin n)) : ∑ j : {i : Fin n // (i : ℕ) < k}, v (σ j.1) =
+  have hrew (σ : Perm (Fin n)) : ∑ j : {i : Fin n // (i : ℕ) < k}, v (σ j.val) =
       ∑ j ∈ Finset.univ.filter (fun i : Fin n ↦ (i : ℕ) < k), v (σ j) := by
     rw [← Finset.sum_subtype (Finset.univ.filter (fun i : Fin n ↦ (i : ℕ) < k))
       (by simp) (fun j ↦ v (σ j))]

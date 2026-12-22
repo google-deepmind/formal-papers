@@ -33,6 +33,11 @@ $L^2(\rho)$.
 - **Concentration and mass-loss witnesses**:
   `MeasureTheory.vague_tendsto_dirac_inv_nat`,
   `MeasureTheory.vague_tendsto_dirac_nat_zero`.
+
+## References
+
+* Henryk Zähle, *A definition of qualitative robustness for general point estimators, and
+  examples*, arXiv:1406.7711 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -144,11 +149,11 @@ private theorem exists_subseq_tendsto_forall_of_bdd {a : ℕ → ℕ → ℝ} {C
       { p : (ℕ → ℕ) × ℝ //
         StrictMono p.1 ∧ Tendsto (fun n ↦ a (k + 1) (p.1 n)) atTop (𝓝 p.2) } :=
     fun k prev ↦
-      let h := hstep (k + 1) prev.1.1 prev.2.1
+      let h := hstep (k + 1) prev.val.1 prev.property.1
       let τ := Classical.choose h
       let ℓ := Classical.choose (Classical.choose_spec h)
       let hspec := Classical.choose_spec (Classical.choose_spec h)
-      ⟨(prev.1.1 ∘ τ, ℓ), prev.2.1.comp hspec.1, hspec.2⟩
+      ⟨(prev.val.1 ∘ τ, ℓ), prev.property.1.comp hspec.1, hspec.2⟩
   let base : { p : (ℕ → ℕ) × ℝ //
       StrictMono p.1 ∧ Tendsto (fun n ↦ a 0 (p.1 n)) atTop (𝓝 p.2) } :=
     let h := hstep 0 id strictMono_id
@@ -157,12 +162,13 @@ private theorem exists_subseq_tendsto_forall_of_bdd {a : ℕ → ℕ → ℝ} {C
   let build : (k : ℕ) → { p : (ℕ → ℕ) × ℝ // StrictMono p.1 ∧
       Tendsto (fun n ↦ a k (p.1 n)) atTop (𝓝 p.2) } :=
     Nat.rec base step
-  have hstep_sub : ∀ k, ∃ τ : ℕ → ℕ, StrictMono τ ∧ (build (k + 1)).1.1 = (build k).1.1 ∘ τ := by
+  have hstep_sub : ∀ k, ∃ τ : ℕ →
+    ℕ, StrictMono τ ∧ (build (k + 1)).val.1 = (build k).val.1 ∘ τ := by
     intro k
-    let h := hstep (k + 1) (build k).1.1 (build k).2.1
+    let h := hstep (k + 1) (build k).val.1 (build k).property.1
     exact ⟨Classical.choose h, (Classical.choose_spec (Classical.choose_spec h)).1, rfl⟩
   have hsub : ∀ k m, k ≤ m →
-      ∃ ρ : ℕ → ℕ, StrictMono ρ ∧ (build m).1.1 = (build k).1.1 ∘ ρ := by
+      ∃ ρ : ℕ → ℕ, StrictMono ρ ∧ (build m).val.1 = (build k).val.1 ∘ ρ := by
     intro k m hkm
     induction hkm with
     | refl => exact ⟨id, strictMono_id, rfl⟩
@@ -171,25 +177,25 @@ private theorem exists_subseq_tendsto_forall_of_bdd {a : ℕ → ℕ → ℝ} {C
       obtain ⟨τ, hτ_mono, hτ_eq⟩ := hstep_sub m
       refine ⟨ρ ∘ τ, hρ_mono.comp hτ_mono, ?_⟩
       rw [hτ_eq, hρ_eq, Function.comp_assoc]
-  let φ : ℕ → ℕ := fun n ↦ (build n).1.1 n
+  let φ : ℕ → ℕ := fun n ↦ (build n).val.1 n
   have hφ_strict : StrictMono φ := by
     refine strictMono_nat_of_lt_succ fun n ↦ ?_
     obtain ⟨ρ, hρ_mono, hρ_eq⟩ := hsub n (n + 1) (Nat.le_succ n)
-    have h1 : φ (n + 1) = (build n).1.1 (ρ (n + 1)) := by
-      change (build (n + 1)).1.1 (n + 1) = (build n).1.1 (ρ (n + 1))
+    have h1 : φ (n + 1) = (build n).val.1 (ρ (n + 1)) := by
+      change (build (n + 1)).val.1 (n + 1) = (build n).val.1 (ρ (n + 1))
       rw [hρ_eq]; rfl
     rw [h1]
-    exact (build n).2.1 (lt_of_lt_of_le (Nat.lt_succ_self n) (hρ_mono.id_le (n + 1)))
-  refine ⟨φ, fun k ↦ (build k).1.2, hφ_strict, fun k ↦ ?_⟩
-  have htail : ∀ n, k ≤ n → ∃ m, n ≤ m ∧ φ n = (build k).1.1 m := by
+    exact (build n).property.1 (lt_of_lt_of_le (Nat.lt_succ_self n) (hρ_mono.id_le (n + 1)))
+  refine ⟨φ, fun k ↦ (build k).val.2, hφ_strict, fun k ↦ ?_⟩
+  have htail : ∀ n, k ≤ n → ∃ m, n ≤ m ∧ φ n = (build k).val.1 m := by
     intro n hkn
     obtain ⟨ρ, hρ_mono, hρ_eq⟩ := hsub k n hkn
     refine ⟨ρ n, hρ_mono.id_le n, ?_⟩
-    change (build n).1.1 n = (build k).1.1 (ρ n)
+    change (build n).val.1 n = (build k).val.1 (ρ n)
     rw [hρ_eq]; rfl
   rw [Metric.tendsto_atTop]
   intro ε hε
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (build k).2.2 ε hε
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (build k).property.2 ε hε
   refine ⟨max k N, fun n hn ↦ ?_⟩
   obtain ⟨m, hnm, hφ_eq⟩ := htail n (le_trans (le_max_left k N) hn)
   rw [hφ_eq]

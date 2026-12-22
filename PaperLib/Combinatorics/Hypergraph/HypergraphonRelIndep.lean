@@ -32,6 +32,11 @@ The proof combines:
 ## Main declarations
 
 * `UniformHypergraphon.condExp_loeb_eq_lower`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,12 +73,12 @@ private lemma exists_internal_simple_approx {n : ℕ → ℕ} (hn : ∀ m, 0 < n
     have h3 : 2 * K * (ε / (4 * K)) = ε / 2 := by field_simp; ring
     have h4 : 2 * K * (1 / ((N₀ : ℝ) + 1)) = 2 * K / ((N₀ : ℝ) + 1) := by ring
     linarith
-  let lo : Fin M → ℝ := fun j ↦ -K + (j.1 : ℝ) * (2 * K / (M : ℝ))
-  let hi : Fin M → ℝ := fun j ↦ -K + ((j.1 : ℝ) + 1) * (2 * K / (M : ℝ))
+  let lo : Fin M → ℝ := fun j ↦ -K + (j.val : ℝ) * (2 * K / (M : ℝ))
+  let hi : Fin M → ℝ := fun j ↦ -K + ((j.val : ℝ) + 1) * (2 * K / (M : ℝ))
   let bin : Fin M → Set (LoebSpace n k) := fun j ↦
-    if j.1 + 1 = M then φ ⁻¹' Set.Icc (lo j) (hi j) else φ ⁻¹' Set.Ico (lo j) (hi j)
+    if j.val + 1 = M then φ ⁻¹' Set.Icc (lo j) (hi j) else φ ⁻¹' Set.Ico (lo j) (hi j)
   have hbin_meas : ∀ j : Fin M, MeasurableSet[loebSub n k S] (bin j) := fun j ↦ by
-    by_cases hj : j.1 + 1 = M
+    by_cases hj : j.val + 1 = M
     · simp only [bin, hj, ↓reduceIte]; exact hφ_meas measurableSet_Icc
     · simp only [bin, hj, ↓reduceIte]; exact hφ_meas measurableSet_Ico
   have hbin_amb : ∀ j : Fin M, MeasurableSet (bin j) := fun j ↦
@@ -82,39 +87,39 @@ private lemma exists_internal_simple_approx {n : ℕ → ℕ} (hn : ∀ m, 0 < n
     fun {j₁ j₂} hne ↦ by
     rw [Set.disjoint_left]
     intro x h1 h2
-    have hlt_or : j₁.1 < j₂.1 ∨ j₂.1 < j₁.1 := lt_or_gt_of_ne (Fin.val_ne_of_ne hne)
+    have hlt_or : j₁.val < j₂.val ∨ j₂.val < j₁.val := lt_or_gt_of_ne (Fin.val_ne_of_ne hne)
     rcases hlt_or with hlt | hgt
-    · have hj1 : j₁.1 + 1 ≠ M := by omega
+    · have hj1 : j₁.val + 1 ≠ M := by omega
       simp only [bin, hj1, ↓reduceIte, Set.mem_preimage, Set.mem_Ico] at h1
       have h2lo : lo j₂ ≤ φ x := by
-        by_cases hj2 : j₂.1 + 1 = M
+        by_cases hj2 : j₂.val + 1 = M
         · simp only [bin, hj2, ↓reduceIte, Set.mem_preimage, Set.mem_Icc] at h2; exact h2.1
         · simp only [bin, hj2, ↓reduceIte, Set.mem_preimage, Set.mem_Ico] at h2; exact h2.1
       have hcmp : hi j₁ ≤ lo j₂ := by
         dsimp only [hi, lo]
         have hstep_nn : 0 ≤ 2 * K / (M : ℝ) := by positivity
-        have hle : (j₁.1 : ℝ) + 1 ≤ (j₂.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
+        have hle : (j₁.val : ℝ) + 1 ≤ (j₂.val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
         nlinarith
       linarith [h1.2]
-    · have hj2 : j₂.1 + 1 ≠ M := by omega
+    · have hj2 : j₂.val + 1 ≠ M := by omega
       simp only [bin, hj2, ↓reduceIte, Set.mem_preimage, Set.mem_Ico] at h2
       have h1lo : lo j₁ ≤ φ x := by
-        by_cases hj1 : j₁.1 + 1 = M
+        by_cases hj1 : j₁.val + 1 = M
         · simp only [bin, hj1, ↓reduceIte, Set.mem_preimage, Set.mem_Icc] at h1; exact h1.1
         · simp only [bin, hj1, ↓reduceIte, Set.mem_preimage, Set.mem_Ico] at h1; exact h1.1
       have hcmp : hi j₂ ≤ lo j₁ := by
         dsimp only [hi, lo]
         have hstep_nn : 0 ≤ 2 * K / (M : ℝ) := by positivity
-        have hle : (j₂.1 : ℝ) + 1 ≤ (j₁.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
+        have hle : (j₂.val : ℝ) + 1 ≤ (j₁.val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
         nlinarith
       linarith [h2.2]
   have hlo_abs : ∀ j : Fin M, |lo j| ≤ K := fun j ↦ by
     dsimp only [lo]
     rw [abs_le]
     have hstep_nn : 0 ≤ 2 * K / (M : ℝ) := by positivity
-    have hj_le : (j.1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast j.2.le
-    have hmul : (j.1 : ℝ) * (2 * K / (M : ℝ)) ≤ 2 * K := by
-      calc (j.1 : ℝ) * (2 * K / (M : ℝ)) ≤ (M : ℝ) * (2 * K / (M : ℝ)) := by gcongr
+    have hj_le : (j.val : ℝ) ≤ (M : ℝ) := by exact_mod_cast j.isLt.le
+    have hmul : (j.val : ℝ) * (2 * K / (M : ℝ)) ≤ 2 * K := by
+      calc (j.val : ℝ) * (2 * K / (M : ℝ)) ≤ (M : ℝ) * (2 * K / (M : ℝ)) := by gcongr
         _ = 2 * K := mul_div_cancel₀ _ hMpos.ne'
     exact ⟨by nlinarith, by linarith⟩
   have hcover : ∀ x, |φ x| ≤ K → ∃ j : Fin M, x ∈ bin j := fun x hbdd ↦ by
@@ -243,7 +248,7 @@ private lemma exists_internal_simple_approx {n : ℕ → ℕ} (hn : ∀ m, 0 < n
         · intro h; exact (h (Finset.mem_univ j₀)).elim
       rw [hg_val]
       have hmem_Icc : φ x ∈ Set.Icc (lo j₀) (hi j₀) := by
-        by_cases hlast : j₀.1 + 1 = M
+        by_cases hlast : j₀.val + 1 = M
         · simp only [bin, hlast, ↓reduceIte, Set.mem_preimage] at hj₀; exact hj₀
         · simp only [bin, hlast, ↓reduceIte, Set.mem_preimage, Set.mem_Ico] at hj₀
           exact ⟨hj₀.1, hj₀.2.le⟩
@@ -318,7 +323,7 @@ private lemma integral_internal_simple_eq_ultraLim {n : ℕ → ℕ} (hn : ∀ m
         (∑ j : Fin M, c j * (internalSet S (A j)).indicator (1 : LoebSpace n k → ℝ) x)
         ∂(loebMeasure n hn k) =
       ultraLim (fun m ↦ (∑ u ∈ D m,
-        ∑ j : Fin M, if (fun i : S ↦ u ⟨i.1, hST i.2⟩) ∈ A j m then c j else 0) /
+        ∑ j : Fin M, if (fun i : S ↦ u ⟨i.val, hST i.property⟩) ∈ A j m then c j else 0) /
           (n m : ℝ) ^ #T) := by
   classical
   have hInt : ∀ j : Fin M, Integrable
@@ -370,7 +375,7 @@ private lemma integral_internal_simple_eq_ultraLim {n : ℕ → ℕ} (hn : ∀ m
   congr 1
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hfilt : (D m).filter (fun u ↦ (fun i : S ↦ u ⟨i.1, hST i.2⟩) ∈ A j m) =
+  have hfilt : (D m).filter (fun u ↦ (fun i : S ↦ u ⟨i.val, hST i.property⟩) ∈ A j m) =
       D m ∩ liftFinset hST (A j m) := by
     ext u; simp [Finset.mem_inter, mem_liftFinset]
   rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul,
@@ -381,22 +386,22 @@ private lemma exists_slice_abs_ge {k N : ℕ} (hN : 0 < N)
     (B : ∀ T : Finset (Fin k), Finset (T → Fin N))
     (f : (S → Fin N) → ℝ) :
     let D_full : Finset (↥(Finset.univ : Finset (Fin k)) → Fin N) :=
-      Finset.univ.filter fun w ↦ ∀ T ∈ I, (fun i : T ↦ w ⟨i.1, Finset.mem_univ _⟩) ∈ B T
+      Finset.univ.filter fun w ↦ ∀ T ∈ I, (fun i : T ↦ w ⟨i.val, Finset.mem_univ _⟩) ∈ B T
     ∃ y : ↥(Sᶜ : Finset (Fin k)) → Fin N,
       let D_slice : Finset (S → Fin N) :=
         Finset.univ.filter fun u ↦ ∀ T ∈ I,
           (fun i : T ↦
-            if h : i.1 ∈ S then u ⟨i.1, h⟩ else y ⟨i.1, Finset.mem_compl.mpr h⟩) ∈ B T
-      |(∑ w ∈ D_full, f (fun i : S ↦ w ⟨i.1, Finset.mem_univ _⟩)) / (N : ℝ) ^ k| ≤
+            if h : i.val ∈ S then u ⟨i.val, h⟩ else y ⟨i.val, Finset.mem_compl.mpr h⟩) ∈ B T
+      |(∑ w ∈ D_full, f (fun i : S ↦ w ⟨i.val, Finset.mem_univ _⟩)) / (N : ℝ) ^ k| ≤
         |(∑ u ∈ D_slice, f u) / (N : ℝ) ^ #S| := by
   classical
   intro D_full
   let glue : (S → Fin N) → (↥(Sᶜ : Finset (Fin k)) → Fin N) →
       (↥(Finset.univ : Finset (Fin k)) → Fin N) :=
-    fun u y i ↦ if h : i.1 ∈ S then u ⟨i.1, h⟩ else y ⟨i.1, Finset.mem_compl.mpr h⟩
+    fun u y i ↦ if h : i.val ∈ S then u ⟨i.val, h⟩ else y ⟨i.val, Finset.mem_compl.mpr h⟩
   let D_slice : (↥(Sᶜ : Finset (Fin k)) → Fin N) → Finset (S → Fin N) := fun y ↦
     Finset.univ.filter fun u ↦ ∀ T ∈ I,
-      (fun i : T ↦ if h : i.1 ∈ S then u ⟨i.1, h⟩ else y ⟨i.1, Finset.mem_compl.mpr h⟩) ∈ B T
+      (fun i : T ↦ if h : i.val ∈ S then u ⟨i.val, h⟩ else y ⟨i.val, Finset.mem_compl.mpr h⟩) ∈ B T
   let val : (↥(Sᶜ : Finset (Fin k)) → Fin N) → ℝ := fun y ↦ (∑ u ∈ D_slice y, f u) / (N : ℝ) ^ #S
   have hne : (Finset.univ : Finset (↥(Sᶜ : Finset (Fin k)) → Fin N)).Nonempty :=
     ⟨fun _ ↦ ⟨0, hN⟩, Finset.mem_univ _⟩
@@ -406,8 +411,8 @@ private lemma exists_slice_abs_ge {k N : ℕ} (hN : 0 < N)
       (↥(Finset.univ : Finset (Fin k)) → Fin N) :=
     { toFun := fun p ↦ glue p.1 p.2
       invFun := fun w ↦
-        (fun i : S ↦ w ⟨i.1, Finset.mem_univ _⟩,
-         fun i : ↥(Sᶜ : Finset (Fin k)) ↦ w ⟨i.1, Finset.mem_univ _⟩)
+        (fun i : S ↦ w ⟨i.val, Finset.mem_univ _⟩,
+         fun i : ↥(Sᶜ : Finset (Fin k)) ↦ w ⟨i.val, Finset.mem_univ _⟩)
       left_inv := fun ⟨u, y⟩ ↦ by
         ext ⟨i, hi⟩
         · simp [glue, hi]
@@ -416,11 +421,11 @@ private lemma exists_slice_abs_ge {k N : ℕ} (hN : 0 < N)
       right_inv := fun w ↦ by
         ext ⟨i, _⟩
         by_cases hi : i ∈ S <;> simp [glue, hi] }
-  have hsum_eq : ∑ w ∈ D_full, f (fun i : S ↦ w ⟨i.1, Finset.mem_univ _⟩) =
+  have hsum_eq : ∑ w ∈ D_full, f (fun i : S ↦ w ⟨i.val, Finset.mem_univ _⟩) =
       ∑ y : ↥(Sᶜ : Finset (Fin k)) → Fin N, ∑ u ∈ D_slice y, f u := by
-    have h1 : ∑ w ∈ D_full, f (fun i : S ↦ w ⟨i.1, Finset.mem_univ _⟩) =
+    have h1 : ∑ w ∈ D_full, f (fun i : S ↦ w ⟨i.val, Finset.mem_univ _⟩) =
         ∑ w : ↥(Finset.univ : Finset (Fin k)) → Fin N,
-          if w ∈ D_full then f (fun i : S ↦ w ⟨i.1, Finset.mem_univ _⟩) else 0 := by
+          if w ∈ D_full then f (fun i : S ↦ w ⟨i.val, Finset.mem_univ _⟩) else 0 := by
       rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
     rw [h1, ← e.sum_comp, Fintype.sum_prod_type_right]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
@@ -440,7 +445,7 @@ private lemma exists_slice_abs_ge {k N : ℕ} (hN : 0 < N)
   have hcard_fun : (Fintype.card ((Sᶜ : Finset (Fin k)) → Fin N) : ℝ) =
       (N : ℝ) ^ #(Sᶜ : Finset (Fin k)) := by
     rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_coe]; push_cast; rfl
-  have havg : (∑ w ∈ D_full, f (fun i : S ↦ w ⟨i.1, Finset.mem_univ _⟩)) / (N : ℝ) ^ k =
+  have havg : (∑ w ∈ D_full, f (fun i : S ↦ w ⟨i.val, Finset.mem_univ _⟩)) / (N : ℝ) ^ k =
       (∑ y : (Sᶜ : Finset (Fin k)) → Fin N, val y) / (N : ℝ) ^ #(Sᶜ : Finset (Fin k)) := by
     rw [hsum_eq, hpow]
     dsimp only [val]
@@ -543,21 +548,21 @@ theorem condExp_loeb_eq_lower {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k : ℕ}
     have hslice_ex : ∀ m, ∃ y : ↥(Sᶜ : Finset (Fin k)) → Fin (n m),
         let D_sl : Finset (S → Fin (n m)) :=
           Finset.univ.filter fun u ↦ ∀ T ∈ ℐ,
-            (fun i : T ↦ if h : i.1 ∈ S then u ⟨i.1, h⟩
-              else y ⟨i.1, Finset.mem_compl.mpr h⟩) ∈ B T m
-        |(∑ w ∈ D_full m, f_m m (fun i : S ↦ w ⟨i.1, Finset.mem_univ _⟩)) / (n m : ℝ) ^ k| ≤
+            (fun i : T ↦ if h : i.val ∈ S then u ⟨i.val, h⟩
+              else y ⟨i.val, Finset.mem_compl.mpr h⟩) ∈ B T m
+        |(∑ w ∈ D_full m, f_m m (fun i : S ↦ w ⟨i.val, Finset.mem_univ _⟩)) / (n m : ℝ) ^ k| ≤
           |(∑ u ∈ D_sl, f_m m u) / (n m : ℝ) ^ #S| := fun m ↦ by
       have hD_filter : D_full m =
           Finset.univ.filter fun w : ↥(Finset.univ : Finset (Fin k)) → Fin (n m) ↦
-            ∀ T ∈ ℐ, (fun i : T ↦ w ⟨i.1, Finset.mem_univ _⟩) ∈ B T m := by
+            ∀ T ∈ ℐ, (fun i : T ↦ w ⟨i.val, Finset.mem_univ _⟩) ∈ B T m := by
         ext w; simp [hD_mem]
       rw [hD_filter]
       exact exists_slice_abs_ge (hn m) S ℐ (fun T ↦ B T m) (f_m m)
     choose y hy_le using hslice_ex
     let Bslice : ∀ T : Finset (Fin k), ∀ m, Finset ((T ∩ S : Finset (Fin k)) → Fin (n m)) :=
       fun T m ↦ Finset.univ.filter fun v ↦
-        (fun i : T ↦ if h : i.1 ∈ S then v ⟨i.1, Finset.mem_inter.mpr ⟨i.2, h⟩⟩
-          else y m ⟨i.1, Finset.mem_compl.mpr h⟩) ∈ B T m
+        (fun i : T ↦ if h : i.val ∈ S then v ⟨i.val, Finset.mem_inter.mpr ⟨i.property, h⟩⟩
+          else y m ⟨i.val, Finset.mem_compl.mpr h⟩) ∈ B T m
     obtain ⟨D_sl, hD_sl_eq, hD_sl_mem⟩ := biInter_internalSet_eq_sub ℐ S
       (fun T ↦ T ∩ S) (fun _ _ ↦ Finset.inter_subset_right) Bslice
     let Mstar : Set (LoebSpace n k) := ⋂ T ∈ ℐ, internalSet (T ∩ S) (Bslice T)
@@ -570,12 +575,12 @@ theorem condExp_loeb_eq_lower {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k : ℕ}
     have hMstar_amb : MeasurableSet Mstar := loebLower_le n k S Mstar hMstar_lo
     have hD_sl_eq' : ∀ m, D_sl m =
         Finset.univ.filter fun u : S → Fin (n m) ↦ ∀ T ∈ ℐ,
-          (fun i : T ↦ if h : i.1 ∈ S then u ⟨i.1, h⟩
-            else y m ⟨i.1, Finset.mem_compl.mpr h⟩) ∈ B T m := fun m ↦ by
+          (fun i : T ↦ if h : i.val ∈ S then u ⟨i.val, h⟩
+            else y m ⟨i.val, Finset.mem_compl.mpr h⟩) ∈ B T m := fun m ↦ by
       ext u
       simp only [hD_sl_mem, Bslice, Finset.mem_filter, Finset.mem_univ, true_and]
     have hI_M : ∫ x in Mset, sφ x ∂(loebMeasure n hn k) =
-        ultraLim (fun m ↦ (∑ w ∈ D_full m, f_m m (fun i : S ↦ w ⟨i.1, Finset.mem_univ _⟩)) /
+        ultraLim (fun m ↦ (∑ w ∈ D_full m, f_m m (fun i : S ↦ w ⟨i.val, Finset.mem_univ _⟩)) /
           (n m : ℝ) ^ k) := by
       have hcard : #(Finset.univ : Finset (Fin k)) = k := by simp
       have h := integral_internal_simple_eq_ultraLim hn S c C Finset.univ (Finset.subset_univ S)
@@ -587,7 +592,7 @@ theorem condExp_loeb_eq_lower {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k : ℕ}
       have h := integral_internal_simple_eq_ultraLim hn S c C S Finset.Subset.rfl D_sl
       simpa only [Mstar, hD_sl_eq, sφ, f_m] using h
     let aseq : ℕ → ℝ := fun m ↦
-      (∑ w ∈ D_full m, f_m m (fun i : S ↦ w ⟨i.1, Finset.mem_univ _⟩)) / (n m : ℝ) ^ k
+      (∑ w ∈ D_full m, f_m m (fun i : S ↦ w ⟨i.val, Finset.mem_univ _⟩)) / (n m : ℝ) ^ k
     let bseq : ℕ → ℝ := fun m ↦ (∑ u ∈ D_sl m, f_m m u) / (n m : ℝ) ^ #S
     let Ksum : ℝ := ∑ j : Fin M, |c j|
     have hf_le : ∀ m u, |f_m m u| ≤ Ksum := fun m u ↦ by
@@ -599,8 +604,8 @@ theorem condExp_loeb_eq_lower {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k : ℕ}
       refine Eventually.of_forall fun m ↦ abs_le.mp ?_
       have hpos : (0 : ℝ) < (n m : ℝ) ^ k := by have := hn m; positivity
       rw [abs_div, abs_of_pos hpos]
-      calc |∑ w ∈ D_full m, f_m m (fun i : S ↦ w ⟨i.1, Finset.mem_univ _⟩)| / (n m : ℝ) ^ k
-          ≤ (∑ w ∈ D_full m, |f_m m (fun i : S ↦ w ⟨i.1, Finset.mem_univ _⟩)|) / (n m : ℝ) ^ k :=
+      calc |∑ w ∈ D_full m, f_m m (fun i : S ↦ w ⟨i.val, Finset.mem_univ _⟩)| / (n m : ℝ) ^ k
+          ≤ (∑ w ∈ D_full m, |f_m m (fun i : S ↦ w ⟨i.val, Finset.mem_univ _⟩)|) / (n m : ℝ) ^ k :=
             div_le_div_of_nonneg_right (Finset.abs_sum_le_sum_abs _ _) hpos.le
         _ ≤ (∑ _w ∈ D_full m, Ksum) / (n m : ℝ) ^ k :=
             div_le_div_of_nonneg_right (Finset.sum_le_sum fun w _ ↦ hf_le m _) hpos.le

@@ -346,7 +346,7 @@ private lemma sum_inv_primeFactors_bounded_le {S P : Finset ℕ} {M e₀ : ℕ}
       ∏ p ∈ P, ∑ e ∈ Finset.Icc e₀ M, ((p ^ e : ℕ) : ℝ)⁻¹ := by
   classical
   rw [Finset.prod_sum]
-  set F : (∀ p ∈ P, ℕ) → ℕ := fun f ↦ ∏ p ∈ P.attach, p.1 ^ f p.1 p.2
+  set F : (∀ p ∈ P, ℕ) → ℕ := fun f ↦ ∏ p ∈ P.attach, p.val ^ f p.val p.property
   have hsub : S ⊆ (P.pi fun _ ↦ Finset.Icc e₀ M).image F := fun n hn ↦ by
     have hn_ne : n ≠ 0 := Nat.pos_iff_ne_zero.mp (hpos n hn)
     refine Finset.mem_image.mpr ⟨fun p _ ↦ n.factorization p,

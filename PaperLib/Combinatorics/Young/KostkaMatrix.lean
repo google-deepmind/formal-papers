@@ -64,6 +64,11 @@ characters of `S_n`, and the dominance monotonicity of Kostka numbers `K_{α, γ
   of Kostka numbers.
 - `Nat.Partition.kostkaMatrix_three_witnesses`:
   concrete `n = 3` inverse-entry and strict-monotonicity witnesses.
+
+## References
+
+* Ernesto Vallejo, Pedro David Sánchez Salazar, *On the computation of Kronecker coefficients I:
+  column-row polytopes*, arXiv:2510.16278 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,8 +151,8 @@ private theorem domStat_lt_of_dominates_of_ne {n : ℕ} {α β : n.Partition}
     have hcolβ : (ofPartition β).colLen 0 ≤ i := by
       rw [YoungDiagram.colLen_zero_ofPartition]
       exact β.card_parts_le.trans hi
-    rw [YoungDiagram.rowLen_eq_zero_of_colLen_le hcolα,
-      YoungDiagram.rowLen_eq_zero_of_colLen_le hcolβ]
+    rw [YoungDiagram.rowLen_eq_zero_iff.mpr hcolα,
+      YoungDiagram.rowLen_eq_zero_iff.mpr hcolβ]
 
 private theorem sub_one_ne_zero_imp {n : ℕ} {α β : n.Partition}
     (h : (kostkaMatrix n - 1) α β ≠ 0) :
@@ -502,7 +507,7 @@ private theorem diagramKostkaNumber_squeeze_zero_one_le (μ : YoungDiagram) (w :
   set cut_a : ℕ → ℕ := fun r ↦ if r = 0 then a else 0
   set cut_orig : ℕ → ℕ := fun r ↦ if r = 0 then a + 1 else 0
   have hcut_a : ∀ T : {T : SemistandardYoungTableau μ // ⇑T.content = w₁},
-      T.1.IsCut 0 cut_a := by
+      T.val.IsCut 0 cut_a := by
     rintro ⟨T, hT⟩
     have h0 : T.rowCountLt 0 1 = a + 1 := by
       rw [← content_zero_eq_rowCountLt, congrFun hT 0, hw₁0]
@@ -521,45 +526,45 @@ private theorem diagramKostkaNumber_squeeze_zero_one_le (μ : YoungDiagram) (w :
           · dsimp [cut_a]; rw [rowCountLt_add_two_two_eq_zero]
         cut_succ_le := fun r ↦ by dsimp [cut_a]; exact Nat.zero_le _ }
   have hcontent_recut : ∀ T : {T : SemistandardYoungTableau μ // ⇑T.content = w₁},
-      ⇑(T.1.recut 0 cut_a (hcut_a T)).content = w₂ := by
+      ⇑(T.val.recut 0 cut_a (hcut_a T)).content = w₂ := by
     intro T
-    have hT0 : T.1.content 0 = a + 1 := (congrFun T.2 0).trans hw₁0
-    have hT1 : T.1.content 1 = b - 1 := (congrFun T.2 1).trans hw₁1
-    have hc0 : (T.1.recut 0 cut_a (hcut_a T)).content 0 = a := by
-      rw [content_zero_eq_rowCountLt, T.1.rowCountLt_recut_succ (hcut_a T) 0]
+    have hT0 : T.val.content 0 = a + 1 := (congrFun T.property 0).trans hw₁0
+    have hT1 : T.val.content 1 = b - 1 := (congrFun T.property 1).trans hw₁1
+    have hc0 : (T.val.recut 0 cut_a (hcut_a T)).content 0 = a := by
+      rw [content_zero_eq_rowCountLt, T.val.rowCountLt_recut_succ (hcut_a T) 0]
       rfl
-    have hc_add : (T.1.recut 0 cut_a (hcut_a T)).content 0 +
-        (T.1.recut 0 cut_a (hcut_a T)).content 1 = T.1.content 0 + T.1.content 1 :=
-      T.1.content_recut_add (hcut_a T)
+    have hc_add : (T.val.recut 0 cut_a (hcut_a T)).content 0 +
+        (T.val.recut 0 cut_a (hcut_a T)).content 1 = T.val.content 0 + T.val.content 1 :=
+      T.val.content_recut_add (hcut_a T)
     rw [hc0, hT0, hT1] at hc_add
     funext x
     rcases eq_or_ne x 0 with rfl | hx0
     · exact hc0.trans hw₂0.symm
     rcases eq_or_ne x 1 with rfl | hx1
     · rw [hw₂1]; omega
-    · rw [T.1.content_recut_of_ne (hcut_a T) hx0 hx1, congrFun T.2 x, hw_gt x hx0 hx1]
+    · rw [T.val.content_recut_of_ne (hcut_a T) hx0 hx1, congrFun T.property x, hw_gt x hx0 hx1]
   let φ : {T : SemistandardYoungTableau μ // ⇑T.content = w₁} →
       {T : SemistandardYoungTableau μ // ⇑T.content = w₂} :=
-    fun T ↦ ⟨T.1.recut 0 cut_a (hcut_a T), hcontent_recut T⟩
+    fun T ↦ ⟨T.val.recut 0 cut_a (hcut_a T), hcontent_recut T⟩
   have hφ_inj : Function.Injective φ := by
     intro T₁ T₂ hEq
-    have hval : T₁.1.recut 0 cut_a (hcut_a T₁) = T₂.1.recut 0 cut_a (hcut_a T₂) :=
+    have hval : T₁.val.recut 0 cut_a (hcut_a T₁) = T₂.val.recut 0 cut_a (hcut_a T₂) :=
       congrArg Subtype.val hEq
     have hrow_eq : ∀ T : {T : SemistandardYoungTableau μ // ⇑T.content = w₁},
-        (fun r ↦ T.1.rowCountLt r 1) = cut_orig := fun T ↦ funext fun r ↦ by
+        (fun r ↦ T.val.rowCountLt r 1) = cut_orig := fun T ↦ funext fun r ↦ by
       rcases r with _ | r
-      · dsimp [cut_orig]; rw [← content_zero_eq_rowCountLt, congrFun T.2 0, hw₁0]
-      · dsimp [cut_orig]; exact rowCountLt_succ_one_eq_zero T.1 r
-    have hcut_orig₁ : T₁.1.IsCut 0 cut_orig := hrow_eq T₁ ▸ T₁.1.isCut_rowCountLt 0
-    have hcut_orig₂ : T₂.1.IsCut 0 cut_orig := hrow_eq T₂ ▸ T₂.1.isCut_rowCountLt 0
-    have hrec₁ : (T₁.1.recut 0 cut_a (hcut_a T₁)).recut 0 cut_orig
-        ((hcut_a T₁).recut hcut_orig₁) = T₁.1 := by
+      · dsimp [cut_orig]; rw [← content_zero_eq_rowCountLt, congrFun T.property 0, hw₁0]
+      · dsimp [cut_orig]; exact rowCountLt_succ_one_eq_zero T.val r
+    have hcut_orig₁ : T₁.val.IsCut 0 cut_orig := hrow_eq T₁ ▸ T₁.val.isCut_rowCountLt 0
+    have hcut_orig₂ : T₂.val.IsCut 0 cut_orig := hrow_eq T₂ ▸ T₂.val.isCut_rowCountLt 0
+    have hrec₁ : (T₁.val.recut 0 cut_a (hcut_a T₁)).recut 0 cut_orig
+        ((hcut_a T₁).recut hcut_orig₁) = T₁.val := by
       rw [SemistandardYoungTableau.recut_recut]
-      simpa [hrow_eq T₁] using T₁.1.recut_rowCountLt 0
-    have hrec₂ : (T₂.1.recut 0 cut_a (hcut_a T₂)).recut 0 cut_orig
-        ((hcut_a T₂).recut hcut_orig₂) = T₂.1 := by
+      simpa [hrow_eq T₁] using T₁.val.recut_rowCountLt 0
+    have hrec₂ : (T₂.val.recut 0 cut_a (hcut_a T₂)).recut 0 cut_orig
+        ((hcut_a T₂).recut hcut_orig₂) = T₂.val := by
       rw [SemistandardYoungTableau.recut_recut]
-      simpa [hrow_eq T₂] using T₂.1.recut_rowCountLt 0
+      simpa [hrow_eq T₂] using T₂.val.recut_rowCountLt 0
     refine Subtype.ext ?_
     rw [← hrec₁, ← hrec₂]
     ext r c
@@ -694,9 +699,9 @@ private theorem exists_brylawski_step {n : ℕ} {γ ν : n.Partition}
   classical
   set g : ℕ → ℕ := (ofPartition γ).rowLen
   set v : ℕ → ℕ := (ofPartition ν).rowLen
-  have hg_zero : ∀ r ≥ n, g r = 0 := fun r hr ↦ YoungDiagram.rowLen_eq_zero_of_colLen_le
+  have hg_zero : ∀ r ≥ n, g r = 0 := fun r hr ↦ YoungDiagram.rowLen_eq_zero_iff.mpr
     (by rw [YoungDiagram.colLen_zero_ofPartition]; exact γ.card_parts_le.trans hr)
-  have hv_zero : ∀ r ≥ n, v r = 0 := fun r hr ↦ YoungDiagram.rowLen_eq_zero_of_colLen_le
+  have hv_zero : ∀ r ≥ n, v r = 0 := fun r hr ↦ YoungDiagram.rowLen_eq_zero_iff.mpr
     (by rw [YoungDiagram.colLen_zero_ofPartition]; exact ν.card_parts_le.trans hr)
   have hg_sum : ∑ r ∈ Finset.range n, g r = n := by
     rw [← YoungDiagram.card_eq_sum_range_rowLen (ofPartition γ)
@@ -976,7 +981,7 @@ theorem kostkaMatrix_three_witnesses :
     have hne : (⟨T₁, hT₁⟩ : {T : SemistandardYoungTableau (ofPartition p21) //
         ⇑T.content = (ofPartition p111).rowLen}) ≠ ⟨T₂, hT₂⟩ := by
       intro hEq
-      have h01 : T₁ 0 1 = T₂ 0 1 := congrFun (congrFun (congrArg (fun x ↦ x.1.entry) hEq) 0) 1
+      have h01 : T₁ 0 1 = T₂ 0 1 := congrFun (congrFun (congrArg (fun x ↦ x.val.entry) hEq) 0) 1
       change (1 : ℕ) = 2 at h01
       omega
     let _ : Fintype {T : SemistandardYoungTableau (ofPartition p21) //

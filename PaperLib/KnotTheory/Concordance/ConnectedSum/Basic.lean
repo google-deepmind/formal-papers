@@ -335,13 +335,13 @@ private theorem reflection_orthogonal_range_reflection_I (x : E) :
   have hi1 : ⟪ι Complex.I, ι 1⟫ = 0 := by rw [real_inner_comm, h1i]
   simp only [LinearIsometry.coe_toLinearMap]
   rw [map_add, map_add, map_add,
-    reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hz1,
-    reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hzi,
+    reflection_orthogonal_singleton_eq_self_iff.mpr hz1,
+    reflection_orthogonal_singleton_eq_self_iff.mpr hzi,
     Submodule.reflection_mem_subspace_eq_self hz, hw]
   simp only [map_add, map_smul, map_neg,
     Submodule.reflection_orthogonalComplement_singleton_eq_neg,
-    reflection_orthogonal_singleton_eq_self_of_inner_eq_zero h1i,
-    reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hi1,
+    reflection_orthogonal_singleton_eq_self_iff.mpr h1i,
+    reflection_orthogonal_singleton_eq_self_iff.mpr hi1,
     LinearIsometry.reflection_orthogonal_range_apply]
   module
 

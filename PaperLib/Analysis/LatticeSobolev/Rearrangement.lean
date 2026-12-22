@@ -88,6 +88,11 @@ and `LatticeSobolev.discreteSchwarzRearr`):
   `LatticeSobolev.LatticeH1.dirichletEnergy_discreteSchwarzRearr_le`,
   `LatticeSobolev.LatticeH1.norm_discreteSchwarzRearr_le`: multi-dimensional discrete Pólya–Szegő
   inequality and bundled `H¹(ℤ^N)` contraction.
+
+## References
+
+* Zhentao He, Chao Ji, Yifan Tao, *Existence of normalized solutions to nonlinear Schrödinger
+  equations on lattice graphs*, arXiv:2507.01591 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,7 +110,7 @@ section Admissibility
 
 private def coordSplitEquiv {N : ℕ} (i : Fin N) :
     {y : Fin N → ℤ // y i = 0} × ℤ ≃ (Fin N → ℤ) where
-  toFun p := Function.update p.1.1 i p.2
+  toFun p := Function.update p.1.val i p.2
   invFun x := (⟨Function.update x i 0, Function.update_self i 0 x⟩, x i)
   left_inv := by
     rintro ⟨⟨y, hy⟩, z⟩
@@ -342,16 +347,16 @@ theorem discreteSchwarzRearr_nonneg_of_pos {N : ℕ} (hN : 1 ≤ N)
     exact foldl_coordSchwarzRearr_nonneg _ (fun y ↦ coordSchwarzRearr_nonneg 0 u y) x
 
 private lemma sigmaSubtype_ext {B : Type*} {P : B → ℤ → Prop}
-    {p q : Σ b : B, {z : ℤ // P b z}} (hb : p.1 = q.1) (hz : p.2.1 = q.2.1) : p = q := by
+    {p q : Σ b : B, {z : ℤ // P b z}} (hb : p.1 = q.1) (hz : p.2.val = q.2.val) : p = q := by
   rcases p with ⟨_, _, _⟩; rcases q with ⟨_, _, _⟩; dsimp at hb hz; subst hb hz; rfl
 
 private def posFiberEquiv {N : ℕ} (i : Fin N) (f : (Fin N → ℤ) → ℝ) :
     {x : Fin N → ℤ // 0 < f x} ≃
-      Σ b : {y : Fin N → ℤ // y i = 0}, {z : ℤ // 0 < f (Function.update b.1 i z)} where
+      Σ b : {y : Fin N → ℤ // y i = 0}, {z : ℤ // 0 < f (Function.update b.val i z)} where
   toFun x :=
-    ⟨⟨Function.update x.1 i 0, Function.update_self i 0 x.1⟩,
-      ⟨x.1 i, by simpa only [Function.update_idem, Function.update_eq_self] using x.2⟩⟩
-  invFun p := ⟨Function.update p.1.1 i p.2.1, p.2.2⟩
+    ⟨⟨Function.update x.val i 0, Function.update_self i 0 x.val⟩,
+      ⟨x.val i, by simpa only [Function.update_idem, Function.update_eq_self] using x.property⟩⟩
+  invFun p := ⟨Function.update p.1.val i p.2.val, p.2.property⟩
   left_inv x := by ext j; simp only [Function.update_idem, Function.update_eq_self]
   right_inv := by
     rintro ⟨⟨y, hy⟩, ⟨z, hz⟩⟩
@@ -370,28 +375,28 @@ theorem exists_posSupport_equiv_coordSchwarzRearr {N : ℕ} {u : (Fin N → ℤ)
       ∀ x, coordSchwarzRearr i u (e x) = u x := by
   let Base := {y : Fin N → ℤ // y i = 0}
   have hfib : ∀ b : Base,
-      ∃ eb : {z : ℤ // 0 < u (Function.update b.1 i z)} ≃
-          {z : ℤ // 0 < coordSchwarzRearr i u (Function.update b.1 i z)},
-        ∀ z, coordSchwarzRearr i u (Function.update b.1 i (eb z)) =
-          u (Function.update b.1 i z) := fun b ↦ by
-    obtain ⟨eb, heb⟩ := exists_posSupport_equiv_lineSchwarzRearr (hu.lineSlice i b.1)
+      ∃ eb : {z : ℤ // 0 < u (Function.update b.val i z)} ≃
+          {z : ℤ // 0 < coordSchwarzRearr i u (Function.update b.val i z)},
+        ∀ z, coordSchwarzRearr i u (Function.update b.val i (eb z)) =
+          u (Function.update b.val i z) := fun b ↦ by
+    obtain ⟨eb, heb⟩ := exists_posSupport_equiv_lineSchwarzRearr (hu.lineSlice i b.val)
     refine ⟨eb.trans
-      { toFun := fun z ↦ ⟨z.1, by simpa only [coordSchwarzRearr_update] using z.2⟩
-        invFun := fun z ↦ ⟨z.1, by simpa only [coordSchwarzRearr_update] using z.2⟩
+      { toFun := fun z ↦ ⟨z.val, by simpa only [coordSchwarzRearr_update] using z.property⟩
+        invFun := fun z ↦ ⟨z.val, by simpa only [coordSchwarzRearr_update] using z.property⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }, fun z ↦ ?_⟩
-    change coordSchwarzRearr i u (Function.update b.1 i (eb z).1) = _
+    change coordSchwarzRearr i u (Function.update b.val i (eb z).val) = _
     rw [coordSchwarzRearr_update]
     exact heb z
   choose ef hef using hfib
   let e := (posFiberEquiv i u).trans
     ((Equiv.sigmaCongrRight ef).trans (posFiberEquiv i (coordSchwarzRearr i u)).symm)
   refine ⟨e, fun x ↦ ?_⟩
-  let b : Base := ⟨Function.update x.1 i 0, Function.update_self i 0 x.1⟩
-  let z : {w : ℤ // 0 < u (Function.update b.1 i w)} :=
-    ⟨x.1 i, by simpa only [b, Function.update_idem, Function.update_eq_self] using x.2⟩
+  let b : Base := ⟨Function.update x.val i 0, Function.update_self i 0 x.val⟩
+  let z : {w : ℤ // 0 < u (Function.update b.val i w)} :=
+    ⟨x.val i, by simpa only [b, Function.update_idem, Function.update_eq_self] using x.property⟩
   have hval := hef b z
-  change coordSchwarzRearr i u (Function.update b.1 i (ef b z).1) = _
+  change coordSchwarzRearr i u (Function.update b.val i (ef b z).val) = _
   simpa only [b, z, Function.update_idem, Function.update_eq_self] using hval
 
 private lemma encard_pred_eq_of_posSupport_equiv {N : ℕ} {u w : (Fin N → ℤ) → ℝ}
@@ -401,14 +406,14 @@ private lemma encard_pred_eq_of_posSupport_equiv {N : ℕ} {u w : (Fin N → ℤ
   have he_symm : ∀ y : {y : Fin N → ℤ // 0 < w y}, u (e.symm y) = w y := fun y ↦ by
     have h := he (e.symm y); rw [e.apply_symm_apply] at h; exact h.symm
   refine Set.encard_congr
-    { toFun := fun y ↦ ⟨(e.symm ⟨y.1, hP _ y.2⟩).1, by
-        change P (u (e.symm ⟨y.1, hP _ y.2⟩)); rw [he_symm]; exact y.2⟩
-      invFun := fun x ↦ ⟨(e ⟨x.1, hP _ x.2⟩).1, by
-        change P (w (e ⟨x.1, hP _ x.2⟩)); rw [he]; exact x.2⟩
+    { toFun := fun y ↦ ⟨(e.symm ⟨y.val, hP _ y.property⟩).val, by
+        change P (u (e.symm ⟨y.val, hP _ y.property⟩)); rw [he_symm]; exact y.property⟩
+      invFun := fun x ↦ ⟨(e ⟨x.val, hP _ x.property⟩).val, by
+        change P (w (e ⟨x.val, hP _ x.property⟩)); rw [he]; exact x.property⟩
       left_inv := fun y ↦ Subtype.ext (by
-        dsimp only; exact congrArg Subtype.val (e.apply_symm_apply ⟨y.1, hP _ y.2⟩))
+        dsimp only; exact congrArg Subtype.val (e.apply_symm_apply ⟨y.val, hP _ y.property⟩))
       right_inv := fun x ↦ Subtype.ext (by
-        dsimp only; exact congrArg Subtype.val (e.symm_apply_apply ⟨x.1, hP _ x.2⟩)) }
+        dsimp only; exact congrArg Subtype.val (e.symm_apply_apply ⟨x.val, hP _ x.property⟩)) }
 
 /-- Coordinate Steiner rearrangement preserves admissibility on `Fin N → ℤ`. -/
 theorem IsLatticeAdmissible.coordSchwarzRearr {N : ℕ} {u : (Fin N → ℤ) → ℝ}
@@ -480,7 +485,7 @@ private lemma tsum_comp_eq_of_posSupport_equiv {M : Type*} [AddCommMonoid M] [To
     ∑' y : Fin N → ℤ, g (w y) = ∑' x : Fin N → ℤ, g (u x) := by
   rw [← tsum_subtype_eq_of_support_subset (support_comp_nonneg_subset hw0 hg0),
     ← tsum_subtype_eq_of_support_subset (support_comp_nonneg_subset hu0 hg0)]
-  exact (e.tsum_eq fun y : {y : Fin N → ℤ // 0 < w y} ↦ g (w y.1)).symm.trans
+  exact (e.tsum_eq fun y : {y : Fin N → ℤ // 0 < w y} ↦ g (w y.val)).symm.trans
     (tsum_congr fun x ↦ congrArg g (he x))
 
 /-- Extended-nonnegative Cavalieri identity on `Fin N → ℤ`: composing an admissible profile `u`
@@ -498,11 +503,11 @@ private lemma summable_comp_iff_of_posSupport_equiv {N : ℕ} {u w : (Fin N → 
     (he : ∀ x, w (e x) = u x) {g : ℝ → ℝ} (hg0 : g 0 = 0) :
     Summable (fun y : Fin N → ℤ ↦ g (w y)) ↔ Summable (fun x : Fin N → ℤ ↦ g (u x)) := by
   have hw_iff : Summable (fun y : Fin N → ℤ ↦ g (w y)) ↔
-      Summable (fun y : {y : Fin N → ℤ // 0 < w y} ↦ g (w y.1)) :=
+      Summable (fun y : {y : Fin N → ℤ // 0 < w y} ↦ g (w y.val)) :=
     (Subtype.val_injective.summable_iff fun y hy ↦ by
       by_contra hne; exact hy ⟨⟨y, support_comp_nonneg_subset hw0 hg0 hne⟩, rfl⟩).symm
   have hu_iff : Summable (fun x : Fin N → ℤ ↦ g (u x)) ↔
-      Summable (fun x : {x : Fin N → ℤ // 0 < u x} ↦ g (u x.1)) :=
+      Summable (fun x : {x : Fin N → ℤ // 0 < u x} ↦ g (u x.val)) :=
     (Subtype.val_injective.summable_iff fun x hx ↦ by
       by_contra hne; exact hx ⟨⟨x, support_comp_nonneg_subset hu0 hg0 hne⟩, rfl⟩).symm
   rw [hw_iff, hu_iff, ← e.summable_iff]
@@ -565,7 +570,7 @@ theorem norm_lp_discreteSchwarzRearr_eq {N : ℕ} {u : (Fin N → ℤ) → ℝ}
       ‖(⟨u, hup⟩ : lp (fun _ : Fin N → ℤ ↦ ℝ) p)‖ := by
   rcases eq_or_ne p ⊤ with rfl | htop
   · rw [lp.norm_eq_ciSup, lp.norm_eq_ciSup]
-    simp only [Real.norm_eq_abs]
+    simp only [Real.norm_eq_abs, lp.coe_mk]
     rw [show (fun y ↦ |discreteSchwarzRearr u y|) = discreteSchwarzRearr u from
           funext fun y ↦ abs_of_nonneg (discreteSchwarzRearr_nonneg hu.nonneg y),
         show (fun x ↦ |u x|) = u from funext fun x ↦ abs_of_nonneg (hu.nonneg x)]
@@ -806,21 +811,21 @@ theorem discreteSchwarzRearr_single {N : ℕ} (x₀ : Fin N → ℤ) {c : ℝ} (
   obtain ⟨e, he⟩ := exists_posSupport_equiv_discreteSchwarzRearr hu
   have hx0_pos : 0 < (Pi.single x₀ c : (Fin N → ℤ) → ℝ) x₀ := by simpa using hc_pos
   let y₀ := e ⟨x₀, hx0_pos⟩
-  have hy0_val : discreteSchwarzRearr (Pi.single x₀ c) y₀.1 = c := by simpa using he ⟨x₀, hx0_pos⟩
+  have hy0_val : discreteSchwarzRearr (Pi.single x₀ c) y₀.val = c := by simpa using he ⟨x₀, hx0_pos⟩
   have huniq_src : ∀ w : {x : Fin N → ℤ // 0 < (Pi.single x₀ c : (Fin N → ℤ) → ℝ) x},
       w = ⟨x₀, hx0_pos⟩ := fun ⟨x, hx⟩ ↦ Subtype.ext (by
     by_contra hne; simp [Pi.single_eq_of_ne (M := fun _ ↦ ℝ) hne c] at hx)
   have h0_pos : 0 < discreteSchwarzRearr (Pi.single x₀ c) 0 := by
-    linarith [hsymm.apply_le_zero y₀.1]
-  have hy0_eq_zero : y₀.1 = 0 := by
-    simpa [y₀] using (congrArg (fun z ↦ (e z).1) (huniq_src (e.symm ⟨0, h0_pos⟩))).symm
+    linarith [hsymm.apply_le_zero y₀.val]
+  have hy0_eq_zero : y₀.val = 0 := by
+    simpa [y₀] using (congrArg (fun z ↦ (e z).val) (huniq_src (e.symm ⟨0, h0_pos⟩))).symm
   ext y
   rcases eq_or_ne y 0 with rfl | hy
   · rw [Pi.single_eq_same, ← hy0_eq_zero, hy0_val]
   · rw [Pi.single_eq_of_ne (M := fun _ ↦ ℝ) hy]
     refine le_antisymm ?_ (hsymm.nonneg y)
     by_contra! hy_pos
-    have happ := congrArg (fun z ↦ (e z).1) (huniq_src (e.symm ⟨y, hy_pos⟩))
+    have happ := congrArg (fun z ↦ (e z).val) (huniq_src (e.symm ⟨y, hy_pos⟩))
     simp only [Equiv.apply_symm_apply] at happ
     exact hy (happ.trans hy0_eq_zero)
 
@@ -924,7 +929,8 @@ theorem IsDiscreteSchwarzSymmetric.apply_le_norm_mul_of_lt_natAbs {N : ℕ}
   have hp_real : 0 < p.toReal := ENNReal.toReal_pos hp0.ne' hptop
   have hnorm : ‖(⟨u, hup⟩ : lp (fun _ : Fin N → ℤ ↦ ℝ) p)‖ =
       (∑' y : Fin N → ℤ, |u y| ^ p.toReal) ^ (1 / p.toReal) := by
-    simpa only [Real.norm_eq_abs] using lp.norm_eq_tsum_rpow hp_real (⟨u, hup⟩ : lp _ p)
+    simpa only [Real.norm_eq_abs, lp.coe_mk] using
+      lp.norm_eq_tsum_rpow hp_real (⟨u, hup⟩ : lp _ p)
   rw [hnorm]
   exact hu.apply_le_of_lt_natAbs hp0 hptop hup hx
 
@@ -952,7 +958,8 @@ theorem IsDiscreteSchwarzSymmetric.apply_le_of_ne_zero {N : ℕ}
       spiral_fiber_sum_rpow_le hp0 hptop hu hup x i (2 * latticeSupNorm x) hrk
   have hnorm : ‖(⟨u, hup⟩ : lp (fun _ : Fin N → ℤ ↦ ℝ) p)‖ =
       (∑' y : Fin N → ℤ, |u y| ^ p.toReal) ^ (1 / p.toReal) := by
-    simpa only [Real.norm_eq_abs] using lp.norm_eq_tsum_rpow hp_real (⟨u, hup⟩ : lp _ p)
+    simpa only [Real.norm_eq_abs, lp.coe_mk] using
+      lp.norm_eq_tsum_rpow hp_real (⟨u, hup⟩ : lp _ p)
   rw [hnorm, mul_comm]
   exact le_tsum_rpow_mul_inv_of_mul_le (hu.nonneg x) (by positivity) hp_real
     (tsum_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _) hmul
@@ -1159,6 +1166,7 @@ private lemma sdiff_box_sum_rpow_le {N : ℕ} {p q : ℝ≥0∞}
       (s \ cubeBoxFinset N K)).trans (Real.rpow_le_rpow (lp.norm_nonneg' _) hwM hp_real.le)
     have h2 := (lp.sum_rpow_le_norm_rpow hp_real (⟨v, hvp⟩ : lp _ p)
       (s \ cubeBoxFinset N K)).trans (Real.rpow_le_rpow (lp.norm_nonneg' _) hvM hp_real.le)
+    simp only [lp.coe_mk] at h1 h2
     linarith
   have hδ_eq : δ ^ (q.toReal - p.toReal) * (2 * M ^ p.toReal) =
       (2 * M ^ q.toReal) * ((2 * K + 1 : ℕ) : ℝ) ^ (-(q.toReal - p.toReal) / p.toReal) := by
@@ -1209,7 +1217,7 @@ theorem exists_subseq_norm_tendsto_zero_of_isDiscreteSchwarzSymmetric {N : ℕ}
   have hu_mem : ∀ n, u n ∈ Set.pi Set.univ fun _ : Fin N → ℤ ↦ Set.Icc (0 : ℝ) M := fun n x _ ↦ by
     refine ⟨(hS n).nonneg x, ?_⟩
     have hle := lp.norm_apply_le_norm hp.ne' (⟨u n, hmem n⟩ : lp _ p) x
-    rw [Real.norm_eq_abs, abs_of_nonneg ((hS n).nonneg x)] at hle
+    rw [lp.coe_mk, Real.norm_eq_abs, abs_of_nonneg ((hS n).nonneg x)] at hle
     exact hle.trans (hM n)
   obtain ⟨v, _, φ, hφ, hv_tend⟩ :=
     (isCompact_univ_pi fun _ ↦ isCompact_Icc).tendsto_subseq hu_mem
@@ -1281,14 +1289,14 @@ theorem exists_subseq_tendsto_lp_of_isDiscreteSchwarzSymmetric {N : ℕ}
     (hS : ∀ n, IsDiscreteSchwarzSymmetric (u n)) :
     ∃ (v : lp (fun _ : Fin N → ℤ ↦ ℝ) q) (φ : ℕ → ℕ),
       StrictMono φ ∧ IsDiscreteSchwarzSymmetric v ∧
-      Tendsto (fun k ↦ lp.linearMapOfLE ℝ (fun _ : Fin N → ℤ ↦ ℝ) hpq.le (u (φ k)))
+      Tendsto (fun k ↦ lp.inclusionLinearMap ℝ (fun _ : Fin N → ℤ ↦ ℝ) hpq.le (u (φ k)))
         atTop (𝓝 v) := by
   have hp0 : 0 < p := zero_lt_one.trans_le Fact.out
   obtain ⟨M, hM⟩ : ∃ M, ∀ n, ‖u n‖ ≤ M :=
     hbdd.exists_norm_le.imp fun _ ↦ Set.forall_mem_range.mp
   obtain ⟨v₀, hvp, φ, hφ, hvS, hnorm_tend⟩ :=
     exists_subseq_norm_tendsto_zero_of_isDiscreteSchwarzSymmetric hp0 hpq hq
-      (fun n ↦ ⇑(u n)) hS (fun n ↦ (u n).2) ⟨M, hM⟩
+      (fun n ↦ ⇑(u n)) hS (fun n ↦ (u n).memℓp) ⟨M, hM⟩
   let v : lp (fun _ : Fin N → ℤ ↦ ℝ) q := ⟨v₀, hvp.of_exponent_ge hpq.le⟩
   exact ⟨v, φ, hφ, hvS, tendsto_iff_norm_sub_tendsto_zero.mpr (hnorm_tend.congr fun _ ↦ rfl)⟩
 
@@ -1338,24 +1346,24 @@ theorem dirichletEnergy_coordSchwarzRearr_le {N : ℕ} {u : (Fin N → ℤ) → 
   refine hFw_sum.prod.tsum_le_tsum (fun b ↦ ?_) hFu_sum.prod
   rcases eq_or_ne j i with rfl | hji
   · have hw_eq : (fun z : ℤ ↦ Fw (coordSplitEquiv j (b, z))) = fun z ↦
-        (lineSchwarzRearr (fun s ↦ u (Function.update b.1 j s)) (z + 1) -
-          lineSchwarzRearr (fun s ↦ u (Function.update b.1 j s)) z) ^ 2 :=
+        (lineSchwarzRearr (fun s ↦ u (Function.update b.val j s)) (z + 1) -
+          lineSchwarzRearr (fun s ↦ u (Function.update b.val j s)) z) ^ 2 :=
       funext fun z ↦ by simp [coordSplitEquiv, Fw, update_add_single_self]
     have hu_eq : (fun z : ℤ ↦ Fu (coordSplitEquiv j (b, z))) = fun z ↦
-        (u (Function.update b.1 j (z + 1)) - u (Function.update b.1 j z)) ^ 2 :=
+        (u (Function.update b.val j (z + 1)) - u (Function.update b.val j z)) ^ 2 :=
       funext fun z ↦ by simp [coordSplitEquiv, Fu, update_add_single_self]
     rw [hw_eq, hu_eq]
-    exact tsum_sq_diff_lineSchwarzRearr_le (fun _ ↦ hnonneg _) (memℓp_lineSlice_two hu j b.1)
+    exact tsum_sq_diff_lineSchwarzRearr_le (fun _ ↦ hnonneg _) (memℓp_lineSlice_two hu j b.val)
   · have hw_eq : (fun z : ℤ ↦ Fw (coordSplitEquiv i (b, z))) = fun z ↦
-        (lineSchwarzRearr (fun s ↦ u (Function.update (b.1 + Pi.single j 1) i s)) z -
-          lineSchwarzRearr (fun s ↦ u (Function.update b.1 i s)) z) ^ 2 :=
-      funext fun z ↦ by simp [coordSplitEquiv, Fw, update_add_single_of_ne b.1 hji z]
+        (lineSchwarzRearr (fun s ↦ u (Function.update (b.val + Pi.single j 1) i s)) z -
+          lineSchwarzRearr (fun s ↦ u (Function.update b.val i s)) z) ^ 2 :=
+      funext fun z ↦ by simp [coordSplitEquiv, Fw, update_add_single_of_ne b.val hji z]
     have hu_eq : (fun z : ℤ ↦ Fu (coordSplitEquiv i (b, z))) = fun z ↦
-        (u (Function.update (b.1 + Pi.single j 1) i z) - u (Function.update b.1 i z)) ^ 2 :=
-      funext fun z ↦ by simp [coordSplitEquiv, Fu, update_add_single_of_ne b.1 hji z]
+        (u (Function.update (b.val + Pi.single j 1) i z) - u (Function.update b.val i z)) ^ 2 :=
+      funext fun z ↦ by simp [coordSplitEquiv, Fu, update_add_single_of_ne b.val hji z]
     rw [hw_eq, hu_eq]
     exact tsum_sq_sub_lineSchwarzRearr_le (fun _ ↦ hnonneg _) (fun _ ↦ hnonneg _)
-      (memℓp_lineSlice_two hu i (b.1 + Pi.single j 1)) (memℓp_lineSlice_two hu i b.1)
+      (memℓp_lineSlice_two hu i (b.val + Pi.single j 1)) (memℓp_lineSlice_two hu i b.val)
 
 private lemma foldl_dirichletEnergy_le {N : ℕ} (l : List (Fin N)) {u : (Fin N → ℤ) → ℝ}
     (hnonneg : ∀ x, 0 ≤ u x) (hu : Memℓp u 2) :

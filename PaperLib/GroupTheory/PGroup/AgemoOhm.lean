@@ -3,7 +3,13 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import TauCeti.GroupTheory.PLowerCentralSeries
 
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 
 /-!
 # Agemo and Ohm Characteristic Power–Torsion Subgroups
@@ -90,6 +96,11 @@ These two subgroup constructions are fundamental invariants of `p`-group theory:
   `natCard_top_agemo_two_one_multiplicative_zmod_eight`,
   `top_ohm_two_one_perm_fin_three`, `not_isPGroup_two_perm_fin_three`: domain-authentic
   non-abelian and non-`p`-group separation witnesses.
+
+## References
+
+* Stefanos Aivazidis, Maria Loukaki, *Subgroup congruences for groups of prime power order*,
+  arXiv:2201.07504 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

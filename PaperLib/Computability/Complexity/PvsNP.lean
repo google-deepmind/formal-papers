@@ -161,7 +161,7 @@ private lemma nthUnaryToken_le_length (s : List Bool) (r : ℕ) :
   exact (List.length_filter_le _ _).trans (by simp)
 
 private def localClauseRow {n : ℕ} (c : ThreeSATClause n) : List ℕ :=
-  [c.1.1.1, cond c.1.2 1 0, c.2.1.1.1, cond c.2.1.2 1 0, c.2.2.1.1, cond c.2.2.2 1 0]
+  [c.1.1.val, cond c.1.2 1 0, c.2.1.1.val, cond c.2.1.2 1 0, c.2.2.1.val, cond c.2.2.2 1 0]
 
 private def localThreeSATTokens (Φ : ThreeSATInstance) : List ℕ :=
   Φ.numVars :: Φ.clauses.flatMap localClauseRow
@@ -215,7 +215,7 @@ private def decodeVar (s : List Bool) (hn : nthUnaryToken s 0 ≠ 0) (k : ℕ) :
   if hk : k < nthUnaryToken s 0 then ⟨k, hk⟩ else ⟨0, Nat.pos_of_ne_zero hn⟩
 
 private lemma decodeVar_val (s : List Bool) (hn : nthUnaryToken s 0 ≠ 0) (k : ℕ) :
-    (decodeVar s hn k).1 =
+    (decodeVar s hn k).val =
       if decide (k < nthUnaryToken s 0) then k else 0 := by
   dsimp only [decodeVar]
   split_ifs <;> simp_all
@@ -248,8 +248,8 @@ private lemma threeSATInstance_ext_of_map {n₁ n₂ : ℕ}
     {cs₁ : List (ThreeSATClause n₁)} {cs₂ : List (ThreeSATClause n₂)}
     (hn : n₁ = n₂)
     (hmap :
-      cs₁.map (fun c ↦ ((c.1.1.1, c.1.2), (c.2.1.1.1, c.2.1.2), (c.2.2.1.1, c.2.2.2))) =
-      cs₂.map (fun c ↦ ((c.1.1.1, c.1.2), (c.2.1.1.1, c.2.1.2), (c.2.2.1.1, c.2.2.2)))) :
+      cs₁.map (fun c ↦ ((c.1.1.val, c.1.2), (c.2.1.1.val, c.2.1.2), (c.2.2.1.val, c.2.2.2))) =
+      cs₂.map (fun c ↦ ((c.1.1.val, c.1.2), (c.2.1.1.val, c.2.1.2), (c.2.2.1.val, c.2.2.2)))) :
     (⟨n₁, cs₁⟩ : ThreeSATInstance) = ⟨n₂, cs₂⟩ := by
   subst hn
   congr 1
@@ -290,12 +290,12 @@ private lemma decodeBoolListToThreeSAT_encodeThreeSAT (Φ : ThreeSATInstance) :
     have hc4 := nthUnaryToken_encodeThreeSAT_clause ⟨n, cs⟩ hj1 4 (by omega)
     have hc5 := nthUnaryToken_encodeThreeSAT_clause ⟨n, cs⟩ hj1 5 (by omega)
     dsimp only [localClauseRow] at hc0 hc1 hc2 hc3 hc4 hc5
-    change nthUnaryToken (encodeThreeSAT ⟨n, cs⟩) (6 * j + 1) = (cs[j]'hj1).1.1.1 at hc0
+    change nthUnaryToken (encodeThreeSAT ⟨n, cs⟩) (6 * j + 1) = (cs[j]'hj1).1.1.val at hc0
     change nthUnaryToken (encodeThreeSAT ⟨n, cs⟩) (6 * j + 2) = cond (cs[j]'hj1).1.2 1 0 at hc1
-    change nthUnaryToken (encodeThreeSAT ⟨n, cs⟩) (6 * j + 3) = (cs[j]'hj1).2.1.1.1 at hc2
+    change nthUnaryToken (encodeThreeSAT ⟨n, cs⟩) (6 * j + 3) = (cs[j]'hj1).2.1.1.val at hc2
     change nthUnaryToken (encodeThreeSAT ⟨n, cs⟩) (6 * j + 4) =
       cond (cs[j]'hj1).2.1.2 1 0 at hc3
-    change nthUnaryToken (encodeThreeSAT ⟨n, cs⟩) (6 * j + 5) = (cs[j]'hj1).2.2.1.1 at hc4
+    change nthUnaryToken (encodeThreeSAT ⟨n, cs⟩) (6 * j + 5) = (cs[j]'hj1).2.2.1.val at hc4
     change nthUnaryToken (encodeThreeSAT ⟨n, cs⟩) (6 * j + 6) =
       cond (cs[j]'hj1).2.2.2 1 0 at hc5
     rw [show 6 * j + 1 + 1 = 6 * j + 2 by omega,
@@ -389,7 +389,7 @@ private lemma inNP_decodeBoolListToThreeSAT :
            (decodeVar s hn (nthUnaryToken s (6 * j + 5)),
             decide (nthUnaryToken s (6 * j + 5 + 1) = 1)))) (List.mem_range.mpr hj))
       rw [ThreeSATClause.satisfies_iff] at hsat
-      have hget (v : Fin n) : w.getD v.1 false = τ v := by
+      have hget (v : Fin n) : w.getD v.val false = τ v := by
         dsimp only [w]
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp)]
         simp
@@ -402,7 +402,7 @@ private lemma inNP_decodeBoolListToThreeSAT :
       exact hsat
     · rintro ⟨w, _, hw⟩
       have hclauses := (hV_eq w).mp hw
-      refine ⟨fun v ↦ w.getD v.1 false, fun c hc ↦ ?_⟩
+      refine ⟨fun v ↦ w.getD v.val false, fun c hc ↦ ?_⟩
       rcases List.mem_map.mp hc with ⟨j, hj, rfl⟩
       rw [List.mem_range] at hj
       have hcj := hclauses j hj

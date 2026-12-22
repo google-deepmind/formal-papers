@@ -71,6 +71,8 @@ This module develops (under standard Lean axioms):
   American Mathematical Society, 2015, DOI `10.1090/gsm/163`.
 * Lawrence C. Washington, *Introduction to Cyclotomic Fields*, Springer, 1997,
   DOI `10.1007/978-1-4612-1934-7`.
+* Bhawesh Mishra, *Polynomials with factors of the form $(x^q-a)$ with roots modulo every
+  integer*, arXiv:2408.05872 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

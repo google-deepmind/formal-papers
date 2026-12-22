@@ -175,8 +175,7 @@ private lemma mvfderiv_eq_zero_of_mfderiv_comp_boundary_eq_zero [IsManifold (�
       (TauCeti.mem_euclideanHalfSpaceBoundary.mpr hv0)
   have happ := congrArg (fun L ↦ L u) (mfderiv_comp bx hg hinc_md)
   rw [hmf0, zero_apply, ContinuousLinearMap.comp_apply, hvu] at happ
-  rw [mvfderiv_apply_eq_mfderiv_apply]
-  exact happ.symm
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← happ, map_zero]
 
 /-- At a boundary point `x ∈ ∂M`, a differentiable function that vanishes on `∂M` in a
 neighborhood of `x` has zero directional derivative along every tangential vector. -/
@@ -190,7 +189,7 @@ private lemma mvfderiv_eq_zero_of_eventually_boundary_eq_zero [IsManifold (𝓡�
   let bx : (𝓡∂ (n + 1)).boundary M := ⟨x, hx⟩
   have hzero : (g ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) =ᶠ[𝓝 bx]
       fun _ : (𝓡∂ (n + 1)).boundary M ↦ (0 : ℝ) := by
-    filter_upwards [(continuous_subtype_val :
+    filter_upwards [(continuous_subtypeVal :
       Continuous (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)).continuousAt.eventually hbd]
       with y hy
     exact hy y.property
@@ -410,7 +409,7 @@ theorem boundarySecondFundamentalForm_eq_neg_inner_of_tangent {x : M}
       frameCovariantDerivative_apply] at happ
     exact happ
   have hframe_self : ∀ i : Fin (n + 1), t.localFrame b i x = b i := fun i ↦ by
-    rw [← symmL_basis_eq_localFrame b hx_base i, t.symmL_apply hx_base]
+    rw [← symmL_basis_eq_localFrame b i, t.symmL_apply hx_base]
     exact TangentBundle.trivializationAt_symm_apply_self x (b i)
   have hZ0_md : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ)
       (LinearMap.piApply (t.localFrameCoeff (𝓡∂ (n + 1)) b 0) Z) x :=
@@ -531,8 +530,8 @@ theorem hessian_tangent_unitOutwardNormal_eq_neg_boundarySecondFundamentalForm
   have hgrad_md : MDiffAt (T% (mgradient (𝓡∂ (n + 1)) u)) x :=
     (contMDiffAt_mgradient (n := 1) (by simpa only [one_add_one_eq_two] using hu)).mdifferentiableAt
       one_ne_zero
-  rw [hessian_def, boundarySecondFundamentalForm_eq_neg_inner_of_tangent hx hgrad_md hneumann hv,
-    neg_neg]
+  rw [(𝓡∂ (n + 1)).hessian_eq_inner_leviCivitaConnection_mgradient,
+    boundarySecondFundamentalForm_eq_neg_inner_of_tangent hx hgrad_md hneumann hv, neg_neg]
 
 /-- **Neumann boundary Hessian identity along the gradient**: if `u` is `C²` at `x ∈ ∂M` and
 satisfies the homogeneous Neumann boundary condition `⟪∇u, ν⟫ = 0` on `∂M` near `x`, then
@@ -623,7 +622,7 @@ theorem boundarySecondFundamentalForm_euclideanHalfSpace (n : ℕ)
     change y ∈ (chartAt (EuclideanHalfSpace (n + 1)) x).source
     rw [WithMetric.mem_chartAt_source_iff]; trivial
   have hframe_eq : ∀ (i : Fin (n + 1)) (y : M), t.localFrame b i y = b i := fun i y ↦ by
-    rw [← symmL_basis_eq_localFrame b (hmem_all y) i]
+    rw [← symmL_basis_eq_localFrame b i]
     change (t.symmL ℝ y) (b i) = b i
     have hinv : t.continuousLinearMapAt ℝ y (t.symmL ℝ y (b i)) = b i :=
       t.continuousLinearMapAt_symmL (hmem_all y) (b i)
@@ -762,7 +761,7 @@ theorem mvfderiv_eq_zero_of_isLocalMax_of_tangent {F : M → ℝ} {x : M}
     ((TauCeti.isSmoothEmbedding_subtypeVal_boundary (n := n) (k := 1) M).contMDiff
       |>.mdifferentiable one_ne_zero) bx
   have hmax_bd : IsLocalMax (F ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) bx :=
-    hmax.comp_continuous continuous_subtype_val.continuousAt
+    hmax.comp_continuous continuous_subtypeVal.continuousAt
   have hmax_chart : IsLocalMax ((F ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) ∘
       (extChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) bx).symm)
       (extChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) bx bx) := by
@@ -854,7 +853,7 @@ theorem mvfderiv_unitOutwardNormal_nonneg_of_isLocalMax {F : M → ℝ} {x : M}
     hmax_ray.hasDerivWithinAt_Ici_nonpos hcomp_deriv
   have hmv_eq : mvfderiv (𝓡∂ (n + 1)) F x (-ν) =
       fderivWithin ℝ (F ∘ φ.symm) (range (𝓡∂ (n + 1))) z₀ w := by
-    rw [mvfderiv_apply_eq_mfderiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     simp only [mfderiv, hF]
     rfl
   rw [← hmv_eq, map_neg] at hnonpos
@@ -917,7 +916,7 @@ theorem mgradient_eq_zero_of_isLocalMax_boundary_of_isConvexBoundary
       (leviCivitaConnection (𝓡∂ (n + 1)) M (mgradient (𝓡∂ (n + 1)) u) x ν)
     have hH : inner ℝ (leviCivitaConnection (𝓡∂ (n + 1)) M (mgradient (𝓡∂ (n + 1)) u) x ν)
         (mgradient (𝓡∂ (n + 1)) u x) = hessian (𝓡∂ (n + 1)) u x g ν := by
-      rw [← hessian_def, hessian_symm x hu ν g]
+      rw [← (𝓡∂ (n + 1)).hessian_eq_inner_leviCivitaConnection_mgradient, hessian_symm x hu ν g]
     change mvfderiv (𝓡∂ (n + 1)) (fun y ↦ ‖mgradient (𝓡∂ (n + 1)) u y‖ ^ 2) x ν = _
     linarith
   have hmv_pow_ν : mvfderiv (𝓡∂ (n + 1)) (fun y ↦ ‖mgradient (𝓡∂ (n + 1)) u y‖ ^ p) x ν =
@@ -1121,7 +1120,8 @@ private lemma mvfderiv_extend_eq_fderivWithin_comp_extChartAt_symm
         (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) φ y)) := by
     have h1 := (hG_mfd.comp y hφ_md.hasMFDerivAt.hasMFDerivWithinAt hmaps).hasMFDerivAt hy_nhds
     exact h1.congr_of_eventuallyEq hcomp_eq
-  rw [mvfderiv_apply_eq_mfderiv_apply, hcomp_mfd.mfderiv]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    hcomp_mfd.mfderiv]
   change (fderivWithin ℝ (F ∘ φ.symm) (range (𝓡∂ (n + 1))) (φ y))
       (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) φ y (FiberBundle.extend E v y)) =
     fderivWithin ℝ (F ∘ φ.symm) (range (𝓡∂ (n + 1))) z v
@@ -1253,7 +1253,7 @@ theorem hessian_nonpos_of_isLocalMax_of_mgradient_eq_zero {F : M → ℝ} {x : M
     rw [hc0] at hcomp
     have hmv_eq : mvfderiv (𝓡∂ (n + 1)) h x w =
         fderivWithin ℝ (h ∘ φ.symm) (range (𝓡∂ (n + 1))) z₀ wE := by
-      rw [mvfderiv_apply_eq_mfderiv_apply]
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
       simp only [mfderiv, hh_md]
       rfl
     rw [hmv_eq]

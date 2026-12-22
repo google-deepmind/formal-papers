@@ -10,7 +10,10 @@ import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Nearly Uniform Convexity and the Uniform Kadec–Klee Property
@@ -628,7 +631,7 @@ theorem IsKNearlyUniformlyConvex.succ {k : ℕ} (hk : 1 ≤ k) [IsKNearlyUniform
   have hidx' : StrictMono idx' := by
     refine Fin.strictMono_iff_lt_succ.2 fun i ↦ ?_
     rcases lt_or_eq_of_le (Nat.succ_le_of_lt i.isLt) with hi | hi
-    · let j : Fin k := ⟨i.1 + 1, hi⟩
+    · let j : Fin k := ⟨i.val + 1, hi⟩
       have hij : i < j := Fin.mk_lt_mk.2 (Nat.lt_succ_self _)
       have hisucc : i.succ = Fin.castSucc j := Fin.ext rfl
       rw [hisucc]

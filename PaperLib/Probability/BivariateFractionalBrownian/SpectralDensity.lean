@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Fourier.Uniqueness
+import TauCeti.Analysis.SpecialFunctions.Integrals.CosinePower
 
 /-!
 # Spectral Density and Bochner–Herglotz Theorem for Bivariate Fractional Gaussian Noise
@@ -45,6 +46,11 @@ under standard Lean axioms.
   `ProbabilityTheory.tendsto_re_bivariateFgnSpectralDensity_nhdsNE_zero`,
   `ProbabilityTheory.tendsto_bivariateFgnSpectralDensity_self_nhdsNE_zero`: small-frequency
   power-law asymptotics as `μ → 0⁺`, `μ → 0⁻`, and `μ → 0`.
+
+## References
+
+* Hubert Woszczek, Agnieszka Wylomanska, *Cyclic fractional Gaussian noise: time and frequency
+  domain properties*, arXiv:2604.22813 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -487,9 +493,9 @@ private lemma integrable_unfoldedSpectralDensity {H₁ H₂ : ℝ} (hH₁0 : 0 <
   let bound : ℝ → ℝ := fun y ↦ 2 * ‖c‖ * ((1 - Real.cos y) * |y| ^ (-(H₁ + H₂ + 1)))
   have hpos : IntegrableOn bound (Ioi 0) :=
     IntegrableOn.congr_fun
-      ((integrableOn_one_sub_cos_mul_rpow_Ioi (by linarith : 0 < H₁ + H₂)
-        (by linarith : H₁ + H₂ < 2) 1).const_mul (2 * ‖c‖))
-      (fun y (hy : 0 < y) ↦ by simp only [bound, one_mul, abs_of_pos hy]) measurableSet_Ioi
+      ((TauCeti.integrableOn_rpow_neg_mul_one_sub_cos (t := 1) (by linarith : 0 < H₁ + H₂)
+        (by linarith : H₁ + H₂ < 2)).const_mul (2 * ‖c‖))
+      (fun y (hy : 0 < y) ↦ by simp only [bound, one_mul, abs_of_pos hy]; ring) measurableSet_Ioi
   have hneg : IntegrableOn bound (Iic 0) := by
     have h := (Measure.measurePreserving_neg (volume : Measure ℝ)).integrableOn_comp_preimage
       (f := bound) (Homeomorph.neg ℝ).measurableEmbedding (s := Ioi 0)
@@ -683,9 +689,9 @@ private lemma integrableOn_harmonic_diff_Ioi {H₁ H₂ : ℝ} (hH₁0 : 0 < H�
   have hre : IntegrableOn (fun y : ℝ ↦ ((1 - Real.cos (|t| * y)) + (1 - Real.cos (|s| * y)) -
       (1 - Real.cos (|t - s| * y))) * y ^ (-(H₁ + H₂ + 1))) (Ioi 0) :=
     IntegrableOn.congr_fun
-      (((integrableOn_one_sub_cos_mul_rpow_Ioi hp0 hp2 |t|).add
-        (integrableOn_one_sub_cos_mul_rpow_Ioi hp0 hp2 |s|)).sub
-        (integrableOn_one_sub_cos_mul_rpow_Ioi hp0 hp2 |t - s|))
+      (((TauCeti.integrableOn_rpow_neg_mul_one_sub_cos (t := |t|) hp0 hp2).add
+        (TauCeti.integrableOn_rpow_neg_mul_one_sub_cos (t := |s|) hp0 hp2)).sub
+        (TauCeti.integrableOn_rpow_neg_mul_one_sub_cos (t := |t - s|) hp0 hp2))
       (fun y _ ↦ by simp only [Pi.sub_apply, Pi.add_apply]; ring) measurableSet_Ioi
   refine IntegrableOn.congr_fun
     (((hre.const_mul (Real.cos (-θ))).sub
@@ -1076,7 +1082,7 @@ private lemma continuousOn_bivariateFgnSpectralDensity_Ioo {H₁ H₂ : ℝ} (hH
     (g := fun μ : ℝ ↦ ∑' n : ℤ, bivariateFgnSpectralTerm kind H₁ H₂ ρ σ₁ σ₂ μ n)
     ((continuousOn_tsum hcont_term hu_sum hle_term).continuousAt
       (Icc_mem_nhds (by dsimp [a]; linarith [hμ₀.1]) (by dsimp [b]; linarith [hμ₀.2])))
-    continuous_subtype_val.continuousAt
+    continuous_subtypeVal.continuousAt
 
 /-- **Fourier-series inversion under `ℓ¹(ℤ)` summability:** whenever `H₁, H₂ ∈ (0, 1)` and
 `bivariateFgnCov kind H₁ H₂ ρ σ₁ σ₂` is summable over `ℤ`, the spectral density equals its
@@ -1097,7 +1103,7 @@ theorem bivariateFgnSpectralDensity_eq_tsum_of_summable (kind : BivariateFbmKind
   let F : AddCircle (2 * Real.pi) → ℂ := hf_per.lift
   let c : ℤ → ℂ := fun k ↦
     (1 / (2 * (Real.pi : ℂ))) * (bivariateFgnCov kind H₁ H₂ ρ σ₁ σ₂ (-k) : ℂ)
-  let G : AddCircle (2 * Real.pi) → ℂ := fun x ↦ ∑' k : ℤ, fourier k x • c k
+  let G : AddCircle (2 * Real.pi) → ℂ := fun x ↦ ∑' k : ℤ, AddCircle.fourier k x • c k
   have hc_sum : Summable (fun k : ℤ ↦ ‖c k‖) := by
     have hnorm : (fun k : ℤ ↦ ‖c k‖) =
         fun k : ℤ ↦ (1 / (2 * Real.pi)) * ‖bivariateFgnCov kind H₁ H₂ ρ σ₁ σ₂ (-k)‖ := by
@@ -1109,12 +1115,12 @@ theorem bivariateFgnSpectralDensity_eq_tsum_of_summable (kind : BivariateFbmKind
   have hF_lift : F = AddCircle.liftIoc (2 * Real.pi) (-Real.pi) f := by
     ext x
     let z := AddCircle.equivIoc (2 * Real.pi) (-Real.pi) x
-    have hz : (z.1 : AddCircle (2 * Real.pi)) = x := by
+    have hz : (z.val : AddCircle (2 * Real.pi)) = x := by
       simpa [z, AddCircle.equivIoc] using
         (QuotientAddGroup.equivIocMod_symm_apply Real.two_pi_pos (-Real.pi) z).symm.trans
           ((QuotientAddGroup.equivIocMod Real.two_pi_pos (-Real.pi)).symm_apply_apply x)
-    rw [← hz, AddCircle.liftIoc_coe_apply z.2]
-    exact hf_per.lift_coe z.1
+    rw [← hz, AddCircle.liftIoc_coe_apply z.property]
+    exact hf_per.lift_coe z.val
   have hF_int : Integrable F AddCircle.haarAddCircle := by
     have hint_Ioc : IntegrableOn f (Ioc (-Real.pi) (-Real.pi + 2 * Real.pi)) volume := by
       rw [show -Real.pi + 2 * Real.pi = Real.pi by ring]
@@ -1123,20 +1129,23 @@ theorem bivariateFgnSpectralDensity_eq_tsum_of_summable (kind : BivariateFbmKind
     exact memLp_one_iff_integrable.mp
       ((memLp_one_iff_integrable.mpr hint_Ioc).memLp_liftIoc).haarAddCircle
   have hG_cont : Continuous G :=
-    continuous_tsum (fun k ↦ (fourier k).continuous.smul continuous_const) hc_sum fun k x ↦ by
-      rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
-  have hcoeff : ∀ n : ℤ, fourierCoeff F n = fourierCoeff G n := fun n ↦ by
-    rw [fourierCoeff_tsum_fourier_smul hc_sum, fourierCoeff_eq_intervalIntegral F n (-Real.pi),
+    continuous_tsum (fun k ↦ (AddCircle.fourier k).continuous.smul continuous_const) hc_sum
+      fun k x ↦ by
+        rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
+  have hcoeff : ∀ n : ℤ, AddCircle.fourierCoeff F n = AddCircle.fourierCoeff G n := fun n ↦ by
+    rw [AddCircle.fourierCoeff_tsum_fourier_smul hc_sum,
+      AddCircle.fourierCoeff_eq_intervalIntegral F n (-Real.pi),
       show -Real.pi + 2 * Real.pi = Real.pi by ring,
       intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
     have hcongr :
         (∫ x in Ioc (-Real.pi) Real.pi,
-            fourier (-n) (x : AddCircle (2 * Real.pi)) • F (x : AddCircle (2 * Real.pi))) =
+            AddCircle.fourier (-n) (x : AddCircle (2 * Real.pi)) •
+              F (x : AddCircle (2 * Real.pi))) =
           ∫ x in Ioc (-Real.pi) Real.pi,
             Complex.exp (Complex.I * ((-n : ℤ) : ℂ) * (x : ℂ)) * f x := by
       refine setIntegral_congr_fun measurableSet_Ioc fun x _ ↦ ?_
       dsimp only [F]
-      rw [fourier_coe_apply, hf_per.lift_coe, smul_eq_mul]
+      rw [AddCircle.fourier_coe_apply, hf_per.lift_coe, smul_eq_mul]
       congr 2
       have hpi_ne : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
       push_cast; field_simp [hpi_ne]
@@ -1181,7 +1190,7 @@ theorem bivariateFgnSpectralDensity_eq_tsum_of_summable (kind : BivariateFbmKind
     rw [← (Equiv.neg ℤ).tsum_eq, ← tsum_mul_left]
     refine tsum_congr fun h ↦ ?_
     dsimp only [c]
-    rw [Equiv.neg_apply, neg_neg, smul_eq_mul, fourier_coe_apply]
+    rw [Equiv.neg_apply, neg_neg, smul_eq_mul, AddCircle.fourier_coe_apply]
     have hexp : 2 * Real.pi * Complex.I * ((-h : ℤ) : ℂ) * (μ : ℂ) / ((2 * Real.pi : ℝ) : ℂ) =
         -Complex.I * (h : ℂ) * (μ : ℂ) := by
       have hpi_ne : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero

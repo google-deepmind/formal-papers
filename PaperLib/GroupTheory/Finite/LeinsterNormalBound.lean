@@ -36,6 +36,11 @@ of order $p^2 q r$ (with $p, q, r$ pairwise distinct primes) and of squarefree o
   $\tau(G) > 7$.
 * `Group.seven_lt_normalSubgroupCount_of_isLeinster_of_card_eq_four_distinct_primes`:
   if $G$ is a Leinster group of order $p q r s$ ($p < q < r < s$ primes), then $\tau(G) > 7$.
+
+## References
+
+* Sekhar Jyoti Baishya, *On Leinster groups of order pqrs*, arXiv:1911.04829 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -181,8 +186,8 @@ private lemma card_commutator_inf_eq_of_index_eq_six {G : Type*} [Group G] [Fini
   have hker : Nat.card f.ker = Nat.card ↥(_root_.commutator G ⊓ N) := by
     have hk : f.ker = N.subgroupOf (_root_.commutator G) := by
       ext ⟨x, hx⟩; simp [f, MonoidHom.mem_ker, QuotientGroup.eq_one_iff]; rfl
-    exact hk ▸ Nat.card_congr ⟨fun x ↦ ⟨x.1.1, x.1.2, x.2⟩,
-      fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    exact hk ▸ Nat.card_congr ⟨fun x ↦ ⟨x.val.val, x.val.property, x.property⟩,
+      fun y ↦ ⟨⟨y.val, y.property.1⟩, y.property.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hmul := f.ker.card_mul_index; rw [Subgroup.index_ker, hrng, hQc, hker] at hmul; omega
 
 private lemma normalSubgroupOrderSum_of_isCyclic {Q : Type*} [Group Q] [Finite Q]
@@ -194,19 +199,19 @@ private lemma normalSubgroupOrderSum_of_isCyclic {Q : Type*} [Group Q] [Finite Q
   let _ := Fintype.ofFinite (Subgroup.normalSublattice (Multiplicative (ZMod d)))
   rw [normalSubgroupOrderSum_eq_sum]
   let iso : Subgroup.normalSublattice (Multiplicative (ZMod d)) ≃ d.divisors :=
-    { toFun := fun K ↦ ⟨(ZMod.addSubgroupOrderIsoDivisors d (Subgroup.toAddSubgroup' K.1)).1,
-        Nat.mem_divisors.mpr ⟨(ZMod.addSubgroupOrderIsoDivisors d _).2, hd0⟩⟩
+    { toFun := fun K ↦ ⟨(ZMod.addSubgroupOrderIsoDivisors d (Subgroup.toAddSubgroup' K.val)).val,
+        Nat.mem_divisors.mpr ⟨(ZMod.addSubgroupOrderIsoDivisors d _).property, hd0⟩⟩
       invFun := fun k ↦ ⟨((ZMod.addSubgroupOrderIsoDivisors d).symm
-        ⟨k.1, (Nat.mem_divisors.mp k.2).1⟩).toSubgroup,
+        ⟨k.val, (Nat.mem_divisors.mp k.property).1⟩).toSubgroup,
         Subgroup.mem_normalSublattice_iff.mpr (Subgroup.normal_of_isMulCommutative _)⟩
       left_inv := fun K ↦ Subtype.ext (Subgroup.toAddSubgroup'.injective
         ((ZMod.addSubgroupOrderIsoDivisors d).symm_apply_apply _))
       right_inv := fun k ↦ Subtype.ext (by
         dsimp only; rw [OrderIso.symm_apply_apply, RelIso.apply_symm_apply]) }
-  refine (Fintype.sum_equiv iso _ (fun k ↦ k.1) fun K ↦ ?_).trans
+  refine (Fintype.sum_equiv iso _ (fun k ↦ k.val) fun K ↦ ?_).trans
     (Finset.sum_coe_sort d.divisors (fun x ↦ x))
-  change Nat.card (K.1 : Subgroup (Multiplicative (ZMod d))) =
-    (ZMod.addSubgroupOrderIsoDivisors d (Subgroup.toAddSubgroup' K.1)).1
+  change Nat.card (K.val : Subgroup (Multiplicative (ZMod d))) =
+    (ZMod.addSubgroupOrderIsoDivisors d (Subgroup.toAddSubgroup' K.val)).val
   rw [ZMod.addSubgroupOrderIsoDivisors_apply_val]
   exact Nat.card_congr (Multiplicative.toAdd.subtypeEquiv fun _ ↦ Iff.rfl)
 
@@ -251,7 +256,8 @@ private lemma exists_partition_commutator {G : Type*} [Group G] (hL : IsLeinster
     ext M; simp only [I, Finset.mem_insert, Finset.mem_filter, Finset.mem_univ,
       Finset.mem_image, true_and]
     refine ⟨?_, fun ⟨K, hK⟩ ↦ hK ▸ by
-      by_cases ht : f K = ⊤ <;> [exact Or.inl ht; exact Or.inr ⟨Set.mem_Ici.mp (eIci K).2, ht⟩]⟩
+      by_cases ht : f K =
+          ⊤ <;> [exact Or.inl ht; exact Or.inr ⟨Set.mem_Ici.mp (eIci K).property, ht⟩]⟩
     rintro (rfl | ⟨hN, _⟩)
     · exact ⟨⊤, by simp [f]⟩
     · exact ⟨eIci.symm ⟨M, Set.mem_Ici.mpr hN⟩, by simp [f]⟩
@@ -694,12 +700,12 @@ private lemma eight_le_normalSubgroupCount_of_two_index_six {G : Type*} [Group G
     exact eq_inv_of_mul_eq_one_left (by rwa [hZ_bot] at hyZ)
   have hH_norm : ∀ H : Subgroup A, (H.map A.subtype).Normal := fun H ↦ ⟨fun _ ⟨h, hh, heq⟩ q ↦
     heq ▸ (exists_mem_or_mul_of_index_two hA_idx hx_not_A q).elim
-      (fun hqA ↦ ⟨h, hh, by simp [hcomm_A q hqA h.1 h.2, mul_assoc]⟩)
+      (fun hqA ↦ ⟨h, hh, by simp [hcomm_A q hqA h.val h.property, mul_assoc]⟩)
       fun ⟨c, hc, hq⟩ ↦ ⟨h⁻¹, H.inv_mem hh, by
-        change (h.1)⁻¹ = q * h.1 * q⁻¹
-        calc (h.1)⁻¹ = x * h.1 * x⁻¹ := (hx_inv h.1 h.2).symm
-          _ = x * (c * h.1 * c⁻¹) * x⁻¹ := by rw [hcomm_A c hc h.1 h.2]; simp
-          _ = q * h.1 * q⁻¹ := by rw [hq, mul_inv_rev]; simp only [mul_assoc]⟩⟩
+        change (h.val)⁻¹ = q * h.val * q⁻¹
+        calc (h.val)⁻¹ = x * h.val * x⁻¹ := (hx_inv h.val h.property).symm
+          _ = x * (c * h.val * c⁻¹) * x⁻¹ := by rw [hcomm_A c hc h.val h.property]; simp
+          _ = q * h.val * q⁻¹ := by rw [hq, mul_inv_rev]; simp only [mul_assoc]⟩⟩
   have hmap_A : ∀ {N : Subgroup G}, N ≤ D →
       ((N.map (QuotientGroup.mk' K)).subgroupOf A).map A.subtype =
         N.map (QuotientGroup.mk' K) := fun hND ↦ by
@@ -728,8 +734,8 @@ private lemma eight_le_normalSubgroupCount_of_two_index_six {G : Type*} [Group G
   have hgeom := hA_3.natCard_isCoatom_eq_geom_sum
   have _ := finite_normalSublattice G; let _ := Fintype.ofFinite (Subgroup.normalSublattice G)
   let mkG : {M : Subgroup A | IsCoatom M} → Subgroup.normalSublattice G := fun M ↦
-    have : (M.1.map A.subtype).Normal := hH_norm M.1
-    ⟨(M.1.map A.subtype).comap (QuotientGroup.mk' K),
+    have : (M.val.map A.subtype).Normal := hH_norm M.val
+    ⟨(M.val.map A.subtype).comap (QuotientGroup.mk' K),
       Subgroup.mem_normalSublattice_iff.mpr inferInstance⟩
   have hmkG_inj : Function.Injective mkG := fun M M' h ↦ Subtype.ext (by
     have h1 := congrArg (fun L : Subgroup.normalSublattice G ↦
@@ -739,9 +745,9 @@ private lemma eight_le_normalSubgroupCount_of_two_index_six {G : Type*} [Group G
     ext a; simpa [Subgroup.mem_subgroupOf] using SetLike.ext_iff.mp h1 a)
   let idx : Subgroup.normalSublattice G → ℕ := fun L ↦ (L : Subgroup G).index
   have hmkG_idx : ∀ M : {M : Subgroup A | IsCoatom M}, idx (mkG M) = 6 := fun M ↦ by
-    have hM_card : Nat.card M.1 = 3 := card_eq_of_index_mul
-      (hA_3.normal_and_index_eq_prime_of_isCoatom M.2).2 (by linarith only [hA_card])
-    exact ((M.1.map A.subtype).index_comap_of_surjective (QuotientGroup.mk'_surjective K)).trans
+    have hM_card : Nat.card M.val = 3 := card_eq_of_index_mul
+      (hA_3.normal_and_index_eq_prime_of_isCoatom M.property).2 (by linarith only [hA_card])
+    exact ((M.val.map A.subtype).index_comap_of_surjective (QuotientGroup.mk'_surjective K)).trans
       (index_eq_of_card_mul (by rw [card_map_subtype, hM_card]) (by linarith only [hQ_card]))
   let S := Finset.univ.image mkG
   have hS_card : 4 ≤ S.card := by
@@ -888,8 +894,8 @@ private lemma card_injOn_of_four_qr {G : Type*} [Group G] [Finite G]
   have hprime_sup : ∀ {l : ℕ}, l.Prime → ∀ {M₁ M₂ : Subgroup.normalSublattice G}, M₁ ≠ M₂ →
       Nat.card (M₁ : Subgroup G) = l → Nat.card (M₂ : Subgroup G) = l →
       Nat.card ↥((M₁ : Subgroup G) ⊔ M₂) = l ^ 2 := fun {l} hl {M₁ M₂} hne hc1 hc2 ↦ by
-    have _ := Subgroup.mem_normalSublattice_iff.mp M₁.2
-    have _ := Subgroup.mem_normalSublattice_iff.mp M₂.2; have hU_lt := hinf_lt hne hc1 hc2
+    have _ := Subgroup.mem_normalSublattice_iff.mp M₁.property
+    have _ := Subgroup.mem_normalSublattice_iff.mp M₂.property; have hU_lt := hinf_lt hne hc1 hc2
     have hU1 : Nat.card ↥((M₁ : Subgroup G) ⊓ M₂) = 1 := ((Nat.dvd_prime hl).mp
       (hc1 ▸ Subgroup.card_dvd_of_le (inf_le_left : (M₁ : Subgroup G) ⊓ M₂ ≤ M₁))).resolve_right
       (by omega)
@@ -906,8 +912,8 @@ private lemma card_injOn_of_four_qr {G : Type*} [Group G] [Finite G]
       4 * q * r = 4 * l * t → ∀ M₁ ∈ E, ∀ M₂ ∈ E, Nat.card (M₁ : Subgroup G) = 2 * l →
         Nat.card (M₂ : Subgroup G) = 2 * l → M₁ = M₂ :=
     fun {l t} hl ht hl2 _ hlt h4eq M₁ _ M₂ _ hc1 hc2 ↦ by
-      by_contra hne; have _ := Subgroup.mem_normalSublattice_iff.mp M₁.2
-      have _ := Subgroup.mem_normalSublattice_iff.mp M₂.2; have hU_lt := hinf_lt hne hc1 hc2
+      by_contra hne; have _ := Subgroup.mem_normalSublattice_iff.mp M₁.property
+      have _ := Subgroup.mem_normalSublattice_iff.mp M₂.property; have hU_lt := hinf_lt hne hc1 hc2
       let U := (M₁ : Subgroup G) ⊓ M₂
       have hmul := card_sup_mul_card_inf (M₁ : Subgroup G) M₂; rw [hc1, hc2] at hmul
       obtain ⟨m, hm⟩ : l ∣ Nat.card U := by
@@ -938,8 +944,8 @@ private lemma card_injOn_of_four_qr {G : Type*} [Group G] [Finite G]
         [exact absurd ht4 (by decide); exact (by decide : ¬ Nat.Prime 4) ht]
   intro M₁ hM1 M₂ hM2 hcard
   have hM1_ne : (M₁ : Subgroup G) ≠ ⊥ := fun h ↦ ((hE_iff M₁).mp hM1).1 (Subtype.ext h)
-  have _ := Subgroup.mem_normalSublattice_iff.mp M₁.2
-  have _ := Subgroup.mem_normalSublattice_iff.mp M₂.2
+  have _ := Subgroup.mem_normalSublattice_iff.mp M₁.property
+  have _ := Subgroup.mem_normalSublattice_iff.mp M₂.property
   rcases by simpa [Finset.mem_insert, Finset.mem_singleton] using
       card_mem_of_four_qr hsolv hq hr hq2 hr2 hG hD hM1_ne ((hE_iff M₁).mp hM1).2
     with h2 | hq1 | hr1 | h2q | h2r
@@ -960,7 +966,7 @@ private lemma two_mem_of_six_mem_four_qr {G : Type*} [Group G] [Finite G]
     (hE_iff : ∀ M, M ∈ E ↔ M ≠ ⊥ ∧ ¬ (_root_.commutator G ≤ (M : Subgroup G)))
     {M : Subgroup.normalSublattice G} (_hME : M ∈ E) (hM6 : Nat.card (M : Subgroup G) = 6) :
     ∃ K ∈ E, Nat.card (K : Subgroup G) = 2 := by
-  let D := _root_.commutator G; have hM_norm := Subgroup.mem_normalSublattice_iff.mp M.2
+  let D := _root_.commutator G; have hM_norm := Subgroup.mem_normalSublattice_iff.mp M.property
   let Q3 : Subgroup G := (M : Subgroup G) ⊓ D
   obtain ⟨m, hm⟩ := hD ▸ Subgroup.card_dvd_of_le (le_sup_right : D ≤ (M : Subgroup G) ⊔ D)
   have hmul := card_sup_mul_card_inf (M : Subgroup G) D; rw [hM6, hD, hm] at hmul
@@ -1026,17 +1032,17 @@ private lemma two_mem_of_six_mem_four_qr {G : Type*} [Group G] [Finite G]
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨k, hk_ord⟩ :=
     exists_prime_orderOf_dvd_card' (G := (M : Subgroup G)) 2 (by rw [hM6]; decide)
-  let K : Subgroup G := Subgroup.zpowers k.1
-  have hk_ord1 : orderOf k.1 = 2 := (Subgroup.orderOf_mk k.1 k.2).symm ▸ hk_ord
+  let K : Subgroup G := Subgroup.zpowers k.val
+  have hk_ord1 : orderOf k.val = 2 := (Subgroup.orderOf_mk k.val k.property).symm ▸ hk_ord
   have hK_card : Nat.card K = 2 := by rw [Nat.card_zpowers, hk_ord1]
   have hK_norm : K.Normal := ⟨fun _ hn g ↦ by
     obtain ⟨i, rfl⟩ := Subgroup.mem_zpowers_iff.mp hn
-    let k' : (M : Subgroup G) := ⟨g * k.1 * g⁻¹, hM_norm.conj_mem k.1 k.2 g⟩
+    let k' : (M : Subgroup G) := ⟨g * k.val * g⁻¹, hM_norm.conj_mem k.val k.property g⟩
     have _ : (Subgroup.zpowers k).Normal := Subgroup.normal_of_isMulCommutative _
     have heq := Subgroup.eq_of_normal_of_card_eq_of_squarefree (G := (M : Subgroup G))
       (M := Subgroup.zpowers k') (N := Subgroup.zpowers k) (hM6 ▸ squarefree_six)
       (by rw [Nat.card_zpowers, Nat.card_zpowers, hk_ord, Subgroup.orderOf_mk]
-          exact (MulEquiv.orderOf_eq (MulAut.conj g) k.1).trans hk_ord1)
+          exact (MulEquiv.orderOf_eq (MulAut.conj g) k.val).trans hk_ord1)
     obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.mp (heq ▸ Subgroup.mem_zpowers k')
     rw [← conj_zpow]
     exact K.zpow_mem (Subgroup.mem_zpowers_iff.mpr ⟨j, by simpa using congrArg Subtype.val hj⟩) i⟩
@@ -1065,7 +1071,7 @@ private lemma four_qr_contradiction {G : Type*} [Group G] [Finite G]
     have := Nat.mul_pos hq.pos hr.pos; omega
   have hS_sub : ∀ n ∈ S, n = 2 ∨ n = q ∨ n = r ∨ n = 2 * q ∨ n = 2 * r := fun n hn ↦ by
     obtain ⟨M, hME, rfl⟩ := Finset.mem_image.mp hn
-    have _ := Subgroup.mem_normalSublattice_iff.mp M.2
+    have _ := Subgroup.mem_normalSublattice_iff.mp M.property
     simpa [Finset.mem_insert, Finset.mem_singleton] using card_mem_of_four_qr hsolv hq hr hq2 hr2
       hG hD (fun h ↦ ((hE_iff M).mp hME).1 (Subtype.ext h)) ((hE_iff M).mp hME).2
   by_cases hq5 : 5 ≤ q
@@ -1180,12 +1186,12 @@ private lemma abelianization_two_primes_five {G : Type*} [Group G] [Finite G]
         have h15 : 15 * (1 + a + b) ≤ 9 * (a * b) := by nlinarith only [ha3, hb5]
         rw [hI_ab, ← hNd]; nlinarith only [h15]
       have hE6 := mul_sum_card_le_of_le_index hE_le fun M hME ↦
-        have := Subgroup.mem_normalSublattice_iff.mp M.2
+        have := Subgroup.mem_normalSublattice_iff.mp M.property
         six_le_index_of_not_commutator_le ((hE_iff M).mp hME).2
       omega
   have hD4' := hD4 rfl
   have h10 : ∀ M ∈ E, 10 ≤ (M : Subgroup G).index := fun M hME ↦ by
-    have := Subgroup.mem_normalSublattice_iff.mp M.2
+    have := Subgroup.mem_normalSublattice_iff.mp M.property
     refine ten_le_index_of_not_eight_dvd hnot8 ((hE_iff M).mp hME).2 fun hM6 ↦ ?_
     let D := _root_.commutator G; change 4 ≤ Nat.card D at hD4'
     have hinf := card_commutator_inf_eq_of_index_eq_six hM6 ((hE_iff M).mp hME).2
@@ -1303,7 +1309,7 @@ theorem seven_lt_normalSubgroupCount_of_isLeinster_of_card_eq_prime_sq_mul_prime
         have hk10 : k ∣ 10 :=
           (Nat.coprime_self_add_right.mpr (Nat.coprime_one_right k)).dvd_of_dvd_mul_right hNk
         have hk_le : k ≤ 10 := Nat.le_of_dvd (by decide) hk10; have hk5 : 5 ≤ k := by omega
-        have _ : (N : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp N.2
+        have _ : (N : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp N.property
         interval_cases hk : k <;> first
           | exact absurd hk10 (by decide)
           | exact false_of_card_eq_sixty_commutator_six_normal_five
@@ -1342,7 +1348,7 @@ theorem seven_lt_normalSubgroupCount_of_isLeinster_of_card_eq_prime_sq_mul_prime
           · have : 3 ≤ q := by have := hq.two_le; omega
             nlinarith only [this, hr.two_le]
         have hE6 := mul_sum_card_le_of_le_index (by omega : E.card ≤ 3) fun M hME ↦
-          have := Subgroup.mem_normalSublattice_iff.mp M.2
+          have := Subgroup.mem_normalSublattice_iff.mp M.property
           six_le_index_of_not_commutator_le ((hE_iff M).mp hME).2
         have hI_le : 2 * ∑ M ∈ I, Nat.card (M : Subgroup G) + Nat.card (_root_.commutator G) ≤
             Nat.card G := by
@@ -1356,14 +1362,14 @@ theorem seven_lt_normalSubgroupCount_of_isLeinster_of_card_eq_prime_sq_mul_prime
       · have hD_idx : (_root_.commutator G).index = 2 :=
           (Subgroup.index_eq_card _).trans (hd_eq.trans ha2)
         have h10_ne6 : ∀ M ∈ E, (M : Subgroup G).index ≠ 6 → 10 ≤ (M : Subgroup G).index :=
-          fun M hME h6' ↦ have := Subgroup.mem_normalSublattice_iff.mp M.2
+          fun M hME h6' ↦ have := Subgroup.mem_normalSublattice_iff.mp M.property
             ten_le_index_of_not_eight_dvd hnot8 ((hE_iff M).mp hME).2 h6'
         by_cases hex : ∃ M₀ ∈ E, (M₀ : Subgroup G).index = 6
         · obtain ⟨M₀, hM₀E, hM₀6⟩ := hex
           have hEr_idx : ∀ M ∈ E.erase M₀, 10 ≤ (M : Subgroup G).index := fun M hM ↦ by
             have hME := Finset.mem_of_mem_erase hM; refine h10_ne6 M hME fun h6 ↦ ?_
-            have := Subgroup.mem_normalSublattice_iff.mp M.2
-            have := Subgroup.mem_normalSublattice_iff.mp M₀.2
+            have := Subgroup.mem_normalSublattice_iff.mp M.property
+            have := Subgroup.mem_normalSublattice_iff.mp M₀.property
             have := eight_le_normalSubgroupCount_of_two_index_six (by omega) hD_idx
               (fun h ↦ (Finset.mem_erase.mp hM).1 (Subtype.ext h)) h6 hM₀6
               ((hE_iff M).mp hME).2 ((hE_iff M₀).mp hM₀E).2; omega
@@ -1378,7 +1384,7 @@ theorem seven_lt_normalSubgroupCount_of_isLeinster_of_card_eq_prime_sq_mul_prime
             (by omega : E.card ≤ 4) (fun M hME ↦ h10_ne6 M hME (hex M hME)), hG60]
       · have ha3 : 3 ≤ a := by have := ha.two_le; omega
         have hE12 := mul_sum_card_le_of_le_index (by omega : E.card ≤ 4) fun M hME ↦
-          have := Subgroup.mem_normalSublattice_iff.mp M.2
+          have := Subgroup.mem_normalSublattice_iff.mp M.property
           twelve_le_index_of_prime_abelianization hsolv ha ha3 hd_eq ((hE_iff M).mp hME).2
         nlinarith only [hsum_eq, hI_val, hNd, ha3, hE12, hG60]
 
@@ -1437,7 +1443,7 @@ theorem seven_lt_normalSubgroupCount_of_isLeinster_of_card_eq_four_distinct_prim
       obtain ⟨rfl, rfl, hI_val, hNd', h10⟩ := abelianization_two_primes_five (by omega) hnot8
         ha hb hab hE_iff (by omega) hsum_eq (hd_eq ▸ hI_sum) (hd_eq ▸ hNd) hD4
       have h14 : ∀ M ∈ E, 14 ≤ (M : Subgroup G).index := fun M hME ↦ by
-        have := Subgroup.mem_normalSublattice_iff.mp M.2
+        have := Subgroup.mem_normalSublattice_iff.mp M.property
         have hMn := ((hE_iff M).mp hME).2; have h10' := h10 M hME
         by_contra hlt; have hlt' : (M : Subgroup G).index < 14 := by omega
         interval_cases hi : (M : Subgroup G).index
@@ -1454,15 +1460,15 @@ theorem seven_lt_normalSubgroupCount_of_isLeinster_of_card_eq_four_distinct_prim
         rw [hI_sum, divisors_prime_erase ha, Finset.sum_singleton, mul_one]
       let idx : Subgroup.normalSublattice G → ℕ := fun M ↦ (M : Subgroup G).index
       have h_inj : Set.InjOn idx E := fun M₁ _ M₂ _ heq ↦ Subtype.ext (by
-        have := Subgroup.mem_normalSublattice_iff.mp M₁.2
-        have := Subgroup.mem_normalSublattice_iff.mp M₂.2; dsimp only [idx] at heq
+        have := Subgroup.mem_normalSublattice_iff.mp M₁.property
+        have := Subgroup.mem_normalSublattice_iff.mp M₂.property; dsimp only [idx] at heq
         exact Subgroup.eq_of_normal_of_card_eq_of_squarefree hsq (Nat.eq_of_mul_eq_mul_right
           (Nat.pos_of_ne_zero Subgroup.index_ne_zero_of_finite)
           (by rw [(M₁ : Subgroup G).card_mul_index, ← (M₂ : Subgroup G).card_mul_index, heq])))
       let S := E.image idx
       have hS_mem : ∀ n ∈ S, 6 ≤ n ∧ ¬ n.Prime ∧ Squarefree n ∧ n ∣ Nat.card G := fun n hn ↦ by
         obtain ⟨M, hME, rfl⟩ := Finset.mem_image.mp hn
-        have := Subgroup.mem_normalSublattice_iff.mp M.2; have hMn := ((hE_iff M).mp hME).2
+        have := Subgroup.mem_normalSublattice_iff.mp M.property; have hMn := ((hE_iff M).mp hME).2
         exact ⟨six_le_index_of_not_commutator_le hMn, not_prime_index_of_not_commutator_le hMn,
           hsq.squarefree_of_dvd (Subgroup.index_dvd_card (H := (M : Subgroup G))),
           Subgroup.index_dvd_card (H := (M : Subgroup G))⟩

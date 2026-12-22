@@ -25,6 +25,22 @@ universe-polymorphic variable carrier `α : Type u`.
   `LKDeriv.botLFull`, `LKDeriv.idFull`, `LKDeriv.negL`, `LKDeriv.negR`, `LKDeriv.topR`.
 - `G3Deriv`, `PropForm.LKProves`, `PropForm.LKCutFreeProves`, `PropForm.LIProves`,
   `PropForm.LMProves`, `PropForm.G3Proves`.
+
+## References
+
+* Gentzen, G. (1935), Untersuchungen über das logische Schließen, Mathematische Zeitschrift 39,
+  DOI:10.1007/BF01201353 — foundational definition of LK and LJ sequent calculi.
+* Kleene, S. C. (1952), Introduction to Metamathematics, North-Holland — classical source for
+  the structural-free sequent calculus G3.
+* Schütte, K. (1977), Proof Theory, Springer — proof-theory monograph alluded to anonymously in
+  the JSONL notes.
+* Troelstra, A. S. & Schwichtenberg, H. (2000), Basic Proof Theory (2nd ed.), Cambridge
+  University Press — standard textbook covering LK, LI, LM, and G3 (also cited in the paper's
+  Technical Background)
+* Related mechanization: Isabelle/HOL: Michaelis, J. & Nipkow, T. (2017), Formalized Proof
+  Systems for Propositional Logic, Archive of Formal Proofs.
+* Alexander V. Gheorghiu, David J. Pym, *Semantic Foundations of Reductive Reasoning*,
+  arXiv:2412.14758 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

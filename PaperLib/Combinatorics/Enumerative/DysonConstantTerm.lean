@@ -41,6 +41,11 @@ unit-circle evaluation relating the equal-exponent Dyson polynomial to
   Dyson's constant term theorem over any commutative ring `R`.
 * `Combinatorics.evalLaurentPoly_dysonLaurentPoly_const_eq_prod_norm`: unit-circle identity
   relating `dysonLaurentPoly` at constant exponent `k` to `∏_{i < j} ‖z_j - z_i‖ ^ (2 * k)`.
+
+## References
+
+* Christopher D. Sinclair, Jonathan M. Wells, *Hyperpfaffian Correlations for Beta-Ensembles:
+  Beta an Even Square Integer*, arXiv:2509.05487 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,7 +248,7 @@ private lemma integral_evalLaurentPoly_mul_exp_zeroTwoPi {M : ℕ}
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [mul_assoc]; congr 1; rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [← Complex.exp_int_mul, ← Complex.exp_add]; congr 1; push_cast; ring
+    rw [← Complex.exp_intCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring
   have hint (k : Fin M → ℤ) :
       Integrable (fun θ : Fin M → ℝ ↦ f.coeff k * ∏ i : Fin M,
           Complex.exp (Complex.I * ((k i - m i : ℤ) : ℂ) * (θ i : ℂ)))
@@ -316,7 +321,8 @@ private lemma dense_injective_exp_I (M : ℕ) :
   intro θ ε hε
   let B : Set ℝ :=
     ⋃ (p : {p : Fin M × Fin M // p.1 ≠ p.2}) (n : ℤ),
-      {(2 * Real.pi * (n : ℝ) - (θ p.1.1 - θ p.1.2)) / ((p.1.1.1 : ℝ) - (p.1.2.1 : ℝ))}
+      {(2 * Real.pi * (n : ℝ) - (θ p.val.1 - θ p.val.2)) /
+        ((p.val.1.val : ℝ) - (p.val.2.val : ℝ))}
   have hB : B.Countable :=
     Set.countable_iUnion fun _ ↦ Set.countable_iUnion fun _ ↦ Set.countable_singleton _
   let δ : ℝ := ε / ((M : ℝ) + 1)
@@ -327,42 +333,43 @@ private lemma dense_injective_exp_I (M : ℕ) :
       ENNReal.ofReal_eq_zero] at hle
     linarith
   obtain ⟨t, ht_Ioo, ht_not⟩ := Set.not_subset.mp hnot
-  refine ⟨fun i ↦ θ i + t * (i.1 : ℝ), ?_, ?_⟩
+  refine ⟨fun i ↦ θ i + t * (i.val : ℝ), ?_, ?_⟩
   · rw [Metric.mem_ball, dist_pi_lt_iff hε]
     intro i
     rw [Real.dist_eq, add_sub_cancel_left,
       abs_of_nonneg (mul_nonneg ht_Ioo.1.le (Nat.cast_nonneg _))]
-    have hi : (i.1 : ℝ) < (M : ℝ) + 1 := by
-      have : (i.1 : ℝ) < (M : ℝ) := Nat.cast_lt.mpr i.isLt
+    have hi : (i.val : ℝ) < (M : ℝ) + 1 := by
+      have : (i.val : ℝ) < (M : ℝ) := Nat.cast_lt.mpr i.isLt
       linarith
     calc
-      t * (i.1 : ℝ) < δ * ((M : ℝ) + 1) := by
-        rcases eq_or_lt_of_le (Nat.cast_nonneg (α := ℝ) i.1) with h0 | hpos
+      t * (i.val : ℝ) < δ * ((M : ℝ) + 1) := by
+        rcases eq_or_lt_of_le (Nat.cast_nonneg (α := ℝ) i.val) with h0 | hpos
         · rw [← h0, mul_zero]; positivity
         · exact mul_lt_mul ht_Ioo.2 hi.le hpos hδ.le
       _ = ε := div_mul_cancel₀ ε (by positivity)
   · intro i j hij
     by_contra hne
-    have hcexp : Complex.exp (Complex.I * ((θ i + t * (i.1 : ℝ) : ℝ) : ℂ)) =
-        Complex.exp (Complex.I * ((θ j + t * (j.1 : ℝ) : ℝ) : ℂ)) := hij
+    have hcexp : Complex.exp (Complex.I * ((θ i + t * (i.val : ℝ) : ℝ) : ℂ)) =
+        Complex.exp (Complex.I * ((θ j + t * (j.val : ℝ) : ℝ) : ℂ)) := hij
     obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp hcexp
-    have hdiv : ((θ i + t * (i.1 : ℝ) : ℝ) : ℂ) =
-        ((θ j + t * (j.1 : ℝ) : ℝ) : ℂ) + (n : ℂ) * (2 * (Real.pi : ℂ)) := by
+    have hdiv : ((θ i + t * (i.val : ℝ) : ℝ) : ℂ) =
+        ((θ j + t * (j.val : ℝ) : ℝ) : ℂ) + (n : ℂ) * (2 * (Real.pi : ℂ)) := by
       apply mul_left_cancel₀ Complex.I_ne_zero
       calc
-        Complex.I * ((θ i + t * (i.1 : ℝ) : ℝ) : ℂ)
-            = Complex.I * ((θ j + t * (j.1 : ℝ) : ℝ) : ℂ) + (n : ℂ) * (2 * Real.pi * Complex.I) :=
+        Complex.I * ((θ i + t * (i.val : ℝ) : ℝ) : ℂ)
+            = Complex.I * ((θ j + t * (j.val : ℝ) : ℝ) : ℂ) +
+                (n : ℂ) * (2 * Real.pi * Complex.I) :=
           hn
-        _ = Complex.I * (((θ j + t * (j.1 : ℝ) : ℝ) : ℂ) + (n : ℂ) * (2 * (Real.pi : ℂ))) := by
+        _ = Complex.I * (((θ j + t * (j.val : ℝ) : ℝ) : ℂ) + (n : ℂ) * (2 * (Real.pi : ℂ))) := by
           ring
-    have hreal : θ i + t * (i.1 : ℝ) = θ j + t * (j.1 : ℝ) + 2 * Real.pi * (n : ℝ) := by
+    have hreal : θ i + t * (i.val : ℝ) = θ j + t * (j.val : ℝ) + 2 * Real.pi * (n : ℝ) := by
       have hre := congrArg Complex.re hdiv
       simp only [Complex.ofReal_re, Complex.add_re, Complex.mul_re, Complex.intCast_re,
         Complex.intCast_im, Complex.ofReal_im, Complex.re_ofNat, Complex.im_ofNat] at hre
       linarith
-    have hdiff : (i.1 : ℝ) - (j.1 : ℝ) ≠ 0 := fun h0 ↦
+    have hdiff : (i.val : ℝ) - (j.val : ℝ) ≠ 0 := fun h0 ↦
       hne (Fin.ext (Nat.cast_injective (sub_eq_zero.mp h0)))
-    have ht_eq : t = (2 * Real.pi * (n : ℝ) - (θ i - θ j)) / ((i.1 : ℝ) - (j.1 : ℝ)) :=
+    have ht_eq : t = (2 * Real.pi * (n : ℝ) - (θ i - θ j)) / ((i.val : ℝ) - (j.val : ℝ)) :=
       eq_div_of_mul_eq hdiff (by linarith)
     exact ht_not (Set.mem_iUnion.mpr ⟨⟨(i, j), hne⟩, Set.mem_iUnion.mpr ⟨n, ht_eq⟩⟩)
 
@@ -377,7 +384,7 @@ private lemma continuous_evalLaurentPoly_exp {M : ℕ} (f : AddMonoidAlgebra ℂ
     rw [evalLaurentPoly_def, Finsupp.sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     congr 1; refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [← Complex.exp_int_mul]; congr 1; ring
+    rw [← Complex.exp_intCast_mul]; congr 1; ring
   rw [hrew]
   exact continuous_finsetSum _ fun k _ ↦ continuous_const.mul <|
     continuous_finsetProd _ fun i _ ↦ Complex.continuous_exp.comp <|
@@ -476,7 +483,7 @@ private lemma isNonposCoord_sub {R : Type*} [CommRing R] {M : ℕ} (r : Fin (M +
     (hf : IsNonposCoord r f) (hg : IsNonposCoord r g) :
     IsNonposCoord r (f - g) := by
   intro k hk
-  rw [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply] at hk
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply] at hk
   by_cases hfk : f.coeff k = 0
   · exact hg k (fun hgk ↦ hk (by simp [hfk, hgk]))
   · exact hf k hfk
@@ -691,7 +698,7 @@ theorem dysonConstantTerm_succ_of_eq_zero (R : Type*) [CommRing R] {M : ℕ}
           (Pi.single (r.succAbove i') (1 : ℤ) - Pi.single r 1) (1 : R)) = 0 := by
         ext k
         rw [coeff_sliceZero, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_zero,
-          Finsupp.coe_zero, Pi.zero_apply]
+          FunLike.coe_zero, Pi.zero_apply]
         refine Finsupp.single_eq_of_ne fun heq ↦ ?_
         have hval := congrFun heq r
         simp [insertZero, hir.symm] at hval
@@ -802,7 +809,7 @@ theorem dysonConstantTerm_eq_multinomial (R : Type*) [CommRing R] {M : ℕ} (a :
           refine Finset.induction_on (Finset.univ : Finset (Fin (M' + 1))) (by simp)
             fun r s hr ih ↦ ?_
           rw [Finset.sum_insert hr, Finset.sum_insert hr, AddMonoidAlgebra.coeff_add,
-            Finsupp.add_apply, ih]
+            add_apply, ih]
         rw [dysonLaurentPoly_eq_sum_update R (Nat.succ_pos M') ha, hsum0,
           multinomial_univ_eq_sum_update (Nat.succ_pos M') ha, Nat.cast_sum]
         refine Finset.sum_congr rfl fun r _ ↦ ?_

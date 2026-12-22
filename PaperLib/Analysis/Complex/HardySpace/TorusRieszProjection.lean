@@ -51,6 +51,11 @@ All results are proved under standard Lean axioms.
   `AddCircle.fourierCoeff_coRieszProjection`, `AddCircle.rieszProjection_mem_hardyLpSubmodule`,
   `AddCircle.rieszProjection_eq_self_of_mem_hardyLpSubmodule`, `AddCircle.rieszProjection_idem`,
   `AddCircle.rieszProjection_two_eq`.
+
+## References
+
+* Vladan Jaguzović, *On Hollenbeck-Verbitsky conjecture for $4/3 < p < 2$ and reverse Riesz-type
+  inequalities for $2<p<4$*, arXiv:2408.17093 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,11 +121,11 @@ private def fourierCoeffCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : ℤ) :
     { toFun := fun f ↦ fourierCoeff (f : AddCircle (1 : ℝ) → ℂ) n
       map_add' := fun f g ↦ by
         have hfg := fourierCoeff_congr_ae (T := (1 : ℝ)) (Lp.coeFn_add f g)
-        have hadd := fourierCoeff.add (integrable_of_lp f) (integrable_of_lp g)
+        have hadd := fourierCoeff_add (integrable_of_lp f) (integrable_of_lp g)
         exact (congrFun hfg n).trans (congrFun hadd n)
       map_smul' := fun c f ↦ by
         have hcf := fourierCoeff_congr_ae (T := (1 : ℝ)) (Lp.coeFn_smul c f)
-        have hsmul := fourierCoeff.const_smul (f : AddCircle (1 : ℝ) → ℂ) c n
+        have hsmul := fourierCoeff_const_smul (f : AddCircle (1 : ℝ) → ℂ) c n
         exact (congrFun hcf n).trans hsmul }
     1
     (fun f ↦ by simpa using eLpNorm_fourierCoeff_le p f n)
@@ -142,11 +147,11 @@ def hardyLpSubmodule (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     simp [fourierCoeff] at h0 ⊢
   add_mem' := fun {f g} hf hg n hn ↦ by
     have hfg := congrFun (fourierCoeff_congr_ae (T := (1 : ℝ)) (Lp.coeFn_add f g)) n
-    have hadd := congrFun (fourierCoeff.add (integrable_of_lp f) (integrable_of_lp g)) n
+    have hadd := congrFun (fourierCoeff_add (integrable_of_lp f) (integrable_of_lp g)) n
     rw [hfg, hadd, Pi.add_apply, hf n hn, hg n hn, add_zero]
   smul_mem' := fun c {f} hf n hn ↦ by
     have hcf := congrFun (fourierCoeff_congr_ae (T := (1 : ℝ)) (Lp.coeFn_smul c f)) n
-    have hsmul := fourierCoeff.const_smul (f : AddCircle (1 : ℝ) → ℂ) c n
+    have hsmul := fourierCoeff_const_smul (f : AddCircle (1 : ℝ) → ℂ) c n
     rw [hcf, hsmul, hf n hn, smul_zero]
 
 /-- Membership in `hardyLpSubmodule p` means that all negative Fourier coefficients vanish. -/
@@ -161,12 +166,12 @@ theorem mem_hardyLpSubmodule_iff {p : ℝ≥0∞} [Fact (1 ≤ p)]
 theorem isClosed_hardyLpSubmodule (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     IsClosed (hardyLpSubmodule p : Set (Lp ℂ p (haarAddCircle (T := 1)))) := by
   have hset : (hardyLpSubmodule p : Set (Lp ℂ p μT)) =
-      ⋂ n : {n : ℤ // n < 0}, ((fourierCoeffCLM p n.1).ker : Set (Lp ℂ p μT)) := by
+      ⋂ n : {n : ℤ // n < 0}, ((fourierCoeffCLM p n.val).ker : Set (Lp ℂ p μT)) := by
     ext f
     simp only [SetLike.mem_coe, mem_hardyLpSubmodule_iff, Set.mem_iInter, LinearMap.mem_ker,
       ContinuousLinearMap.coe_coe, fourierCoeffCLM_apply, Subtype.forall]
   rw [hset]
-  exact isClosed_iInter fun n ↦ (fourierCoeffCLM p n.1).isClosed_ker
+  exact isClosed_iInter fun n ↦ (fourierCoeffCLM p n.val).isClosed_ker
 
 /-- At exponent `p = 2`, `hardyLpSubmodule 2` coincides with `TauCeti.hardySubmodule`. -/
 theorem hardyLpSubmodule_two_eq :
@@ -911,7 +916,7 @@ private theorem starProjection_fourierLp (n : ℤ) :
     by_cases hkn : k = n
     · simp only [hkn, hn, ↓reduceIte]
     · simp only [hkn, ↓reduceIte, ite_self]
-  · simp only [hn, ↓reduceIte, map_zero, lp.coeFn_zero, Pi.zero_apply]
+  · simp only [hn, ↓reduceIte, map_zero, FunLike.coe_zero, Pi.zero_apply]
     split_ifs with hk hkn
     · exact absurd hkn (fun h ↦ hn (h ▸ hk))
     · rfl
@@ -1128,9 +1133,9 @@ private theorem eLpNorm_starProjection_le_of_two_lt {p : ℝ≥0∞} (hp2 : 2 < 
         (SimpleFunc.memLp_of_isFiniteMeasure g r μT).ae_eq hg2.coeFn_toLp.symm
       exact (eLpNorm_starProjection_even_le m (hg2.toLp g) hgr).trans_eq
         (by rw [eLpNorm_congr_ae hg2.coeFn_toLp])
-  refine ⟨C, ContinuousLinearMap.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top
-    TauCeti.hardySubmodule.starProjection (one_le_two.trans hp2.le) hp
-    fun g hg ↦ ?_⟩
+  refine ⟨C, fun f _ ↦ Continuous.eLpNorm_apply_le_of_forall_simpleFunc
+    TauCeti.hardySubmodule.starProjection.continuous ENNReal.ofNat_ne_top
+    (fun g hg ↦ ?_) f⟩
   have hres : eLpNorm (TauCeti.hardySubmodule.starProjection (hg.toLp g) :
       AddCircle (1 : ℝ) → ℂ) p μT ≤
       (((1 : ℝ≥0) ^ (1 - θ) * M₁ ^ θ : ℝ≥0) : ℝ≥0∞) *
@@ -1171,7 +1176,7 @@ private theorem eLpNorm_starProjection_le_of_lt_two {p : ℝ≥0∞} (hp1 : 1 < 
     filter_upwards [hg2.coeFn_toLp] with x hx
     rw [hx, SimpleFunc.coe_map, Function.comp_apply, norm_star]
   have hg₂_mem_q : MemLp (g₂ : AddCircle (1 : ℝ) → ℂ) q μT := by
-    rw [memLp_iff, hg₂_norm]; exact hg.eLpNorm_lt_top
+    rw [memLp_iff_eLpNorm_of_pos (zero_lt_two.trans hq2), hg₂_norm]; exact hg.eLpNorm_lt_top
   have hint_eq : ∫ x : AddCircle (1 : ℝ), (Pf : AddCircle (1 : ℝ) → ℂ) x * g x ∂μT =
       ∫ x : AddCircle (1 : ℝ),
         star ((TauCeti.hardySubmodule.starProjection g₂ : AddCircle (1 : ℝ) → ℂ) x) *
@@ -1225,72 +1230,14 @@ private theorem exists_eLpNorm_starProjection_le {p : ℝ≥0∞} (hp1 : 1 < p) 
 
 /-! ### The `Lᵖ` Riesz Projection (`1 < p < ∞`) -/
 
-private noncomputable def rieszProjectionReal (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (hp1 : 1 < p) (hp : p ≠ ∞) : Lp ℂ p μT →L[ℝ] Lp ℂ p μT :=
-  ContinuousLinearMap.strongTypeExtension
-    (TauCeti.hardySubmodule.starProjection.restrictScalars ℝ)
-    (exists_eLpNorm_starProjection_le hp1 hp).choose
-    (exists_eLpNorm_starProjection_le hp1 hp).choose_spec
-    hp
-
-private theorem rieszProjectionReal_apply_of_memLp (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (hp1 : 1 < p) (hp : p ≠ ∞) (f : Lp ℂ 2 μT)
-    (hf : MemLp (f : AddCircle (1 : ℝ) → ℂ) p μT) :
-    (rieszProjectionReal p hp1 hp (hf.toLp f) : AddCircle (1 : ℝ) → ℂ) =ᵐ[μT]
-      (TauCeti.hardySubmodule.starProjection f : AddCircle (1 : ℝ) → ℂ) :=
-  ContinuousLinearMap.strongTypeExtension_apply_of_memLp
-    (TauCeti.hardySubmodule.starProjection.restrictScalars ℝ)
-    (exists_eLpNorm_starProjection_le hp1 hp).choose
-    (exists_eLpNorm_starProjection_le hp1 hp).choose_spec hp f hf
-
 /-- The bounded complex-linear Riesz projection on `Lᵖ(𝕋)` for `1 < p < ∞`, extending the
 orthogonal projection `TauCeti.hardySubmodule.starProjection` from `L² ∩ Lᵖ` by density. -/
 def rieszProjection (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp1 : 1 < p) (hp : p ≠ ∞) :
-    Lp ℂ p (haarAddCircle (T := 1)) →L[ℂ] Lp ℂ p (haarAddCircle (T := 1)) where
-  toLinearMap :=
-    { toFun := rieszProjectionReal p hp1 hp
-      map_add' := (rieszProjectionReal p hp1 hp).map_add
-      map_smul' := fun c f ↦ by
-        have hdense := dense_lpTwoSubmodule (E := ℂ) (p := p) (μ := μT) hp
-        refine congrFun (Continuous.ext_on hdense
-          ((rieszProjectionReal p hp1 hp).continuous.comp (continuous_const_smul c))
-          ((continuous_const_smul c).comp (rieszProjectionReal p hp1 hp).continuous)
-          fun x hx ↦ ?_) f
-        have hx2 : MemLp (x : AddCircle (1 : ℝ) → ℂ) 2 μT := (mem_lpTwoSubmodule x).mp hx
-        have hcx2 : MemLp ((c • x : Lp ℂ p μT) : AddCircle (1 : ℝ) → ℂ) 2 μT :=
-          (hx2.const_smul c).ae_eq (Lp.coeFn_smul c x).symm
-        let xL : lpTwoSubmodule (E := ℂ) (p := p) (μ := μT) := ⟨x, hx⟩
-        let cxL : lpTwoSubmodule (E := ℂ) (p := p) (μ := μT) :=
-          ⟨c • x, (mem_lpTwoSubmodule (c • x)).mpr hcx2⟩
-        have hp_x : MemLp (lpTwoSubmodule.toL2 xL : AddCircle (1 : ℝ) → ℂ) p μT :=
-          (Lp.memLp x).ae_eq (lpTwoSubmodule.toL2_ae xL).symm
-        have hp_cx : MemLp (lpTwoSubmodule.toL2 cxL : AddCircle (1 : ℝ) → ℂ) p μT :=
-          (Lp.memLp (c • x)).ae_eq (lpTwoSubmodule.toL2_ae cxL).symm
-        have h2_eq : lpTwoSubmodule.toL2 cxL = c • lpTwoSubmodule.toL2 xL := by
-          apply Lp.ext
-          filter_upwards [lpTwoSubmodule.toL2_ae cxL, Lp.coeFn_smul c x,
-            Lp.coeFn_smul c (lpTwoSubmodule.toL2 xL), lpTwoSubmodule.toL2_ae xL]
-            with t h1 h2 h3 h4
-          rw [h1, h2, Pi.smul_apply, h3, Pi.smul_apply, h4]
-        have h_left := rieszProjectionReal_apply_of_memLp p hp1 hp (lpTwoSubmodule.toL2 cxL) hp_cx
-        have h_right := rieszProjectionReal_apply_of_memLp p hp1 hp (lpTwoSubmodule.toL2 xL) hp_x
-        have h_toLp_x : hp_x.toLp (lpTwoSubmodule.toL2 xL) = x :=
-          Lp.ext (hp_x.coeFn_toLp.trans (lpTwoSubmodule.toL2_ae xL))
-        have h_toLp_cx : hp_cx.toLp (lpTwoSubmodule.toL2 cxL) = c • x :=
-          Lp.ext (hp_cx.coeFn_toLp.trans (lpTwoSubmodule.toL2_ae cxL))
-        have hmap : (TauCeti.hardySubmodule.starProjection (lpTwoSubmodule.toL2 cxL) :
-            AddCircle (1 : ℝ) → ℂ) =ᵐ[μT]
-            c • (TauCeti.hardySubmodule.starProjection (lpTwoSubmodule.toL2 xL) :
-              AddCircle (1 : ℝ) → ℂ) := by
-          rw [h2_eq, map_smul]
-          exact Lp.coeFn_smul c (TauCeti.hardySubmodule.starProjection (lpTwoSubmodule.toL2 xL))
-        apply Lp.ext
-        filter_upwards [h_left, h_right, Lp.coeFn_smul c (rieszProjectionReal p hp1 hp x), hmap]
-          with t htL htR htS hmt
-        dsimp only [Function.comp_def]
-        rw [h_toLp_cx] at htL; rw [h_toLp_x] at htR
-        rw [htL, hmt, Pi.smul_apply, ← htR, htS, Pi.smul_apply] }
-  cont := (rieszProjectionReal p hp1 hp).continuous
+    Lp ℂ p (haarAddCircle (T := 1)) →L[ℂ] Lp ℂ p (haarAddCircle (T := 1)) :=
+  LinearMap.strongTypeExtension
+    (TauCeti.hardySubmodule.starProjection : Lp ℂ 2 μT →ₗ[ℂ] Lp ℂ 2 μT)
+    (exists_eLpNorm_starProjection_le hp1 hp).choose
+    (exists_eLpNorm_starProjection_le hp1 hp).choose_spec
 
 /-- The complementary projection `I - rieszProjection` onto the negative-frequency subspace of
 `Lᵖ(𝕋)` for `1 < p < ∞`. -/
@@ -1332,10 +1279,11 @@ theorem rieszProjection_fourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp1 : 1 < p
   have hae : (rieszProjection p hp1 hp (fourierLp (T := 1) p n) : AddCircle (1 : ℝ) → ℂ) =ᵐ[μT]
       (TauCeti.hardySubmodule.starProjection (fourierLp (T := 1) 2 n) :
         AddCircle (1 : ℝ) → ℂ) := by
-    change (rieszProjectionReal p hp1 hp (fourierLp (T := 1) p n) : AddCircle (1 : ℝ) → ℂ) =ᵐ[μT]
-      _
     rw [← htoLp]
-    exact rieszProjectionReal_apply_of_memLp p hp1 hp (fourierLp (T := 1) 2 n) hmem
+    exact LinearMap.strongTypeExtension_apply_of_memLp
+      (TauCeti.hardySubmodule.starProjection : Lp ℂ 2 μT →ₗ[ℂ] Lp ℂ 2 μT)
+      (exists_eLpNorm_starProjection_le hp1 hp).choose
+      (exists_eLpNorm_starProjection_le hp1 hp).choose_spec hp (fourierLp (T := 1) 2 n) hmem
   apply Lp.ext; rw [starProjection_fourierLp] at hae; refine hae.trans ?_
   split_ifs with hn
   · exact (coeFn_fourierLp (T := 1) 2 n).trans (coeFn_fourierLp (T := 1) p n).symm

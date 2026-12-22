@@ -91,6 +91,8 @@ Plain `public section` suffices since `PaperLib.Ring.IsUURing` is `Prop`-valued.
   **131**, Springer, New York, 2001, DOI `10.1007/978-1-4419-8616-0`.
 * H. Chen, *Rings Related to Stable Range Conditions*, Series in Algebra **11**, World Scientific,
   Hackensack, NJ, 2011, DOI `10.1142/8006`.
+* Jian Cui, Peter Danchev, Danya Jin, *Rings whose Nil-Clean and Clean Elements are Uniquely
+  Nil-Clean*, arXiv:2307.16237 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +119,7 @@ variable {R S : Type*} [_root_.Ring R] [_root_.Ring S]
 @[grind =]
 theorem isUURing_iff :
     IsUURing R ↔ ∀ ⦃u : R⦄, IsUnit u → IsNilpotent (u - 1) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isNilpotent_sub_one_of_isUnit, fun h ↦ ⟨h⟩⟩
 
 /-- In a $UU$-ring, every unit is a unipotent element (`u = 1 + q` with `q` nilpotent). -/
 theorem IsUURing.isUnipotentElement_of_isUnit [IsUURing R] {u : R} (hu : IsUnit u) :
@@ -160,13 +162,11 @@ theorem RingEquiv.isUURing_iff {R S : Type*} [_root_.Ring R] [_root_.Ring S] (e 
   · have hn : IsNilpotent (e.symm u - 1) :=
       @Ring.IsUURing.isNilpotent_sub_one_of_isUnit R _ h _ (hu.map e.symm.toRingHom)
     have hmap := hn.map e.toRingHom
-    rwa [map_sub, map_one, _root_.RingEquiv.toRingHom_eq_coe, _root_.RingEquiv.coe_toRingHom,
-      e.apply_symm_apply] at hmap
+    rwa [map_sub, map_one, _root_.RingEquiv.coe_toRingHom, e.apply_symm_apply] at hmap
   · have hn : IsNilpotent (e u - 1) :=
       @Ring.IsUURing.isNilpotent_sub_one_of_isUnit S _ h _ (hu.map e.toRingHom)
     have hmap := hn.map e.symm.toRingHom
-    rwa [map_sub, map_one, _root_.RingEquiv.toRingHom_eq_coe, _root_.RingEquiv.coe_toRingHom,
-      e.symm_apply_apply] at hmap
+    rwa [map_sub, map_one, _root_.RingEquiv.coe_toRingHom, e.symm_apply_apply] at hmap
 
 namespace Ring
 
@@ -318,7 +318,7 @@ instance Subring.instIsUURing {R : Type*} [_root_.Ring R] [Ring.IsUURing R] (S :
 instance IsIdempotentElem.instIsUURingCorner {R : Type*} [_root_.Ring R] [Ring.IsUURing R] {e : R}
     (he : _root_.IsIdempotentElem e) : Ring.IsUURing he.Corner :=
   Ring.IsUURing.of_nonUnitalRingHom_injective
-    { toFun := fun x ↦ x.1
+    { toFun := fun x ↦ x.val
       map_zero' := rfl
       map_add' := fun _ _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }
@@ -448,16 +448,16 @@ instance instIsUURingUpperTriangularSubring {n R : Type*} [Fintype n] [LinearOrd
     Ring.IsUURing (_root_.Matrix.upperTriangularSubring n R) where
   isNilpotent_sub_one_of_isUnit {M} hM := by
     obtain ⟨U, hU⟩ := hM
-    let Uval : _root_.Matrix n n R := (U : _root_.Matrix.upperTriangularSubring n R).1
-    let Vval : _root_.Matrix n n R := ((↑U⁻¹ : _root_.Matrix.upperTriangularSubring n R)).1
+    let Uval : _root_.Matrix n n R := (U : _root_.Matrix.upperTriangularSubring n R).val
+    let Vval : _root_.Matrix n n R := ((↑U⁻¹ : _root_.Matrix.upperTriangularSubring n R)).val
     have hUtri : Uval.IsUpperTriangular :=
       _root_.Matrix.mem_upperTriangularSubring.mp
-        (U : _root_.Matrix.upperTriangularSubring n R).2
+        (U : _root_.Matrix.upperTriangularSubring n R).property
     have hVtri : Vval.IsUpperTriangular :=
       _root_.Matrix.mem_upperTriangularSubring.mp
-        ((↑U⁻¹ : _root_.Matrix.upperTriangularSubring n R)).2
-    have hMtri : M.1.IsUpperTriangular := _root_.Matrix.mem_upperTriangularSubring.mp M.2
-    have hdiag_unit (i : n) : IsUnit (M.1 i i) := by
+        ((↑U⁻¹ : _root_.Matrix.upperTriangularSubring n R)).property
+    have hMtri : M.val.IsUpperTriangular := _root_.Matrix.mem_upperTriangularSubring.mp M.property
+    have hdiag_unit (i : n) : IsUnit (M.val i i) := by
       rw [← hU]
       refine isUnit_iff_exists.mpr ⟨Vval i i, ?_, ?_⟩
       · have hm := congrFun (congrFun (congrArg Subtype.val (Units.mul_inv U)) i) i
@@ -468,7 +468,7 @@ instance instIsUURingUpperTriangularSubring {n R : Type*} [Fintype n] [LinearOrd
         rwa [_root_.Subring.coe_mul,
           _root_.Matrix.mul_apply_diag_of_isUpperTriangular hVtri hUtri i,
           OneMemClass.coe_one, _root_.Matrix.one_apply_eq] at hm
-    have hnil_val : IsNilpotent (M.1 - 1) :=
+    have hnil_val : IsNilpotent (M.val - 1) :=
       hMtri.isNilpotent_sub_one_of_diag fun i ↦
         Ring.IsUURing.isNilpotent_sub_one_of_isUnit (hdiag_unit i)
     obtain ⟨k, hk⟩ := hnil_val
@@ -587,7 +587,7 @@ private lemma isNilpotent_step1_card :
         exact hle
       have hx0 : x = 0 := by
         ext g
-        rw [_root_.MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        rw [_root_.MonoidAlgebra.coeff_zero, zero_apply]
         have hg1 : g = 1 := Subsingleton.elim g 1
         subst hg1
         have haug : _root_.MonoidAlgebra.augmentation S H x = x.coeff 1 := by
@@ -615,10 +615,10 @@ private lemma isNilpotent_step1_card :
         rw [hr_card]
         exact dvd_pow_self p hr_pos.ne'
       obtain ⟨z₀, hz₀_ord⟩ := exists_prime_orderOf_dvd_card' p hp_dvd
-      let z : H := z₀.1
-      have hz_cent : z ∈ Subgroup.center H := z₀.2
+      let z : H := z₀.val
+      have hz_cent : z ∈ Subgroup.center H := z₀.property
       have hz_ord : orderOf z = p := by
-        rw [← Subgroup.orderOf_mk z z₀.2]
+        rw [← Subgroup.orderOf_mk z z₀.property]
         exact hz₀_ord
       let N : Subgroup H := Subgroup.zpowers z
       have hN_norm : N.Normal :=
@@ -697,7 +697,7 @@ private lemma isNilpotent_step2_finite {p : ℕ} [Fact p.Prime] {R H : Type*} [_
   have hcoeff_mem (g : H) : (x ^ M).coeff g ∈ P := by
     rw [← Ideal.Quotient.eq_zero_iff_mem]
     have hc : (ψ (x ^ M)).coeff g = 0 := by
-      rw [map_pow, hM, _root_.MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      rw [map_pow, hM, _root_.MonoidAlgebra.coeff_zero, zero_apply]
     simpa only [ψ, _root_.MonoidAlgebra.coeff_mapRingHom] using hc
   choose wcoeff hwcoeff using fun g ↦ Ideal.mem_span_singleton'.mp (hcoeff_mem g)
   classical
@@ -740,7 +740,8 @@ theorem isNilpotent_mem_ker_augmentation_of_isLocallyFinite_of_isPGroup
     _root_.MonoidAlgebra.mapDomainRingHom R H.subtype
   have hmem_H {g : G} (hg : g ∈ x.coeff.support) : g ∈ H := Subgroup.subset_closure hg
   let xH : _root_.MonoidAlgebra R H :=
-    ∑ g ∈ x.coeff.support.attach, _root_.MonoidAlgebra.single ⟨g.1, hmem_H g.2⟩ (x.coeff g.1)
+    ∑ g ∈ x.coeff.support.attach, _root_.MonoidAlgebra.single ⟨g.val, hmem_H g.property⟩
+        (x.coeff g.val)
   have hι_xH : ι xH = x := by
     rw [map_sum]
     conv_rhs => rw [← x.sum_coeff_single, Finsupp.sum, ← Finset.sum_attach]
@@ -861,15 +862,15 @@ theorem isUURing_and_not_isIdempotentCentral_upperTriangular_two_zmod_two :
         _root_.Matrix.single 0 0 1 = _root_.Matrix.single 0 0 1
     rw [_root_.Matrix.single_mul_single_same, mul_one]
   have hcomm := @_root_.Ring.IsIdempotentCentral.commute_of_isIdempotentElem _ _ hab E₀₀ he E₀₁
-  have hlhs : (E₀₀ * E₀₁).1 0 1 = 1 := by
-    have hm : (E₀₀ * E₀₁).1 =
+  have hlhs : (E₀₀ * E₀₁).val 0 1 = 1 := by
+    have hm : (E₀₀ * E₀₁).val =
         _root_.Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : _root_.ZMod 2) := by
       change _root_.Matrix.single (0 : Fin 2) (0 : Fin 2) (1 : _root_.ZMod 2) *
           _root_.Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : _root_.ZMod 2) =
         _root_.Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : _root_.ZMod 2)
       rw [_root_.Matrix.single_mul_single_same, mul_one]
     rw [hm, _root_.Matrix.single_apply_same]
-  have hrhs : (E₀₁ * E₀₀).1 0 1 = 0 := by
+  have hrhs : (E₀₁ * E₀₀).val 0 1 = 0 := by
     change (_root_.Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : _root_.ZMod 2) *
         _root_.Matrix.single (0 : Fin 2) (0 : Fin 2) (1 : _root_.ZMod 2)) 0 1 = 0
     rw [_root_.Matrix.mul_apply, Fin.sum_univ_two]
@@ -960,9 +961,9 @@ theorem exists_not_isNilpotent_mem_ker_augmentation_zmod_two_zmod_three :
         rw [hg2]
         decide
       rw [_root_.MonoidAlgebra.coeff_add, _root_.MonoidAlgebra.coeff_single,
-        _root_.MonoidAlgebra.coeff_single, _root_.MonoidAlgebra.coeff_zero, Finsupp.add_apply,
+        _root_.MonoidAlgebra.coeff_single, _root_.MonoidAlgebra.coeff_zero, add_apply,
         Finsupp.single_eq_same, Finsupp.single_eq_of_ne (Ne.symm hne_g2g), add_zero,
-        Finsupp.zero_apply] at hc
+        zero_apply] at hc
       exact one_ne_zero hc
     have hx_not_nil : ¬ IsNilpotent x := by
       rintro ⟨k, hk⟩
@@ -972,7 +973,7 @@ theorem exists_not_isNilpotent_mem_ker_augmentation_zmod_two_zmod_three :
           (fun z : _root_.MonoidAlgebra (_root_.ZMod 2) (Multiplicative (_root_.ZMod 3)) ↦
             z.coeff 1) hk
         rw [_root_.MonoidAlgebra.one_def, _root_.MonoidAlgebra.coeff_single,
-          _root_.MonoidAlgebra.coeff_zero, Finsupp.single_eq_same, Finsupp.zero_apply] at hc
+          _root_.MonoidAlgebra.coeff_zero, Finsupp.single_eq_same, zero_apply] at hc
         exact one_ne_zero hc
       · rw [hx_idem.pow_succ_eq d] at hk
         exact hx_ne hk

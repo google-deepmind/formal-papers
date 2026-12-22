@@ -67,10 +67,10 @@ theorem minDegree_ge_of_stressMatrix_rank {V : Type*} [Fintype V] [DecidableEq V
   have hs_card : s.card ≤ d + 1 := by
     rw [Finset.card_insert_of_notMem hv_not_mem]
     omega
-  have hind : AffineIndependent ℝ (fun i : s ↦ p i.1) := hp.inGeneralPosition s hs_card
+  have hind : AffineIndependent ℝ (fun i : s ↦ p i.val) := hp.inGeneralPosition s hs_card
   let v₀ : s := ⟨v, Finset.mem_insert_self v (G.neighborFinset v)⟩
-  have hli := (affineIndependent_iff_linearIndependent_vsub ℝ (fun i : s ↦ p i.1) v₀).mp hind
-  have hsum_zero : ∑ w : {i : s // i ≠ v₀}, ω v w.1.1 • (p w.1.1 - p v) = 0 := by
+  have hli := (affineIndependent_iff_linearIndependent_vsub ℝ (fun i : s ↦ p i.val) v₀).mp hind
+  have hsum_zero : ∑ w : {i : s // i ≠ v₀}, ω v w.val.val • (p w.val.val - p v) = 0 := by
     have hbal := hω.sum_smul_sub_eq_zero v
     have hneg : ∑ j : V, ω v j • (p j - p v) = 0 := by
       have : ∑ j : V, ω v j • (p j - p v) = -(∑ j : V, ω v j • (p v - p j)) := by
@@ -85,17 +85,17 @@ theorem minDegree_ge_of_stressMatrix_rank {V : Type*} [Fintype V] [DecidableEq V
       rw [hω.isFrameworkStress.eq_zero_of_not_adj hnotadj, zero_smul]
     rw [hfilt] at hneg
     let e : {i : s // i ≠ v₀} ≃ G.neighborFinset v :=
-      { toFun := fun w ↦ ⟨w.1.1, by
-          rcases Finset.mem_insert.mp w.1.2 with heq | hmem
-          · exact (w.2 (Subtype.ext heq)).elim
+      { toFun := fun w ↦ ⟨w.val.val, by
+          rcases Finset.mem_insert.mp w.val.property with heq | hmem
+          · exact (w.property (Subtype.ext heq)).elim
           · exact hmem⟩
-        invFun := fun w ↦ ⟨⟨w.1, Finset.mem_insert_of_mem w.2⟩, fun h ↦
+        invFun := fun w ↦ ⟨⟨w.val, Finset.mem_insert_of_mem w.property⟩, fun h ↦
           hv_not_mem (by
-            have hval : w.1 = v := congrArg Subtype.val h
-            simpa [hval] using w.2)⟩
+            have hval : w.val = v := congrArg Subtype.val h
+            simpa [hval] using w.property)⟩
         left_inv := fun w ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun w ↦ Subtype.ext rfl }
-    have hsum_eq : ∑ w : {i : s // i ≠ v₀}, ω v w.1.1 • (p w.1.1 - p v) =
+    have hsum_eq : ∑ w : {i : s // i ≠ v₀}, ω v w.val.val • (p w.val.val - p v) =
         ∑ j ∈ G.neighborFinset v, ω v j • (p j - p v) := by
       rw [← Finset.sum_coe_sort (G.neighborFinset v)]
       exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
@@ -105,7 +105,7 @@ theorem minDegree_ge_of_stressMatrix_rank {V : Type*} [Fintype V] [DecidableEq V
     · have hj_mem : j ∈ G.neighborFinset v := (SimpleGraph.mem_neighborFinset G v j).mpr hadj
       have hne : (⟨j, Finset.mem_insert_of_mem hj_mem⟩ : s) ≠ v₀ := fun h ↦
         hadj.ne (congrArg Subtype.val h).symm
-      exact Fintype.linearIndependent_iff.mp hli (fun w ↦ ω v w.1.1) hsum_zero
+      exact Fintype.linearIndependent_iff.mp hli (fun w ↦ ω v w.val.val) hsum_zero
         ⟨⟨j, Finset.mem_insert_of_mem hj_mem⟩, hne⟩
     · exact hω.isFrameworkStress.eq_zero_of_not_adj hadj
   have hω_col : ∀ i : V, ω i v = 0 := fun i ↦ (hω.isFrameworkStress.symm i v).trans (hω_row i)
@@ -124,7 +124,7 @@ theorem minDegree_ge_of_stressMatrix_rank {V : Type*} [Fintype V] [DecidableEq V
   have hker_eq := ker_stressMatrix_eq_range_stressAffineEvalMap hspan hω (by omega)
   rw [hker_eq] at hev_ker
   obtain ⟨⟨ℓ, c⟩, hφ⟩ := hev_ker
-  let p' : {u : V // u ≠ v} → EuclideanSpace ℝ (Fin d) := fun u ↦ p u.1
+  let p' : {u : V // u ≠ v} → EuclideanSpace ℝ (Fin d) := fun u ↦ p u.val
   have hp' : IsGenericConfig p' := hp.comp_injective Subtype.val_injective
   have hcard_eq1 : Fintype.card {u : V // u = v} = 1 := Fintype.card_unique
   have hcard' : d + 1 ≤ Fintype.card {u : V // u ≠ v} := by
@@ -133,9 +133,9 @@ theorem minDegree_ge_of_stressMatrix_rank {V : Type*} [Fintype V] [DecidableEq V
   have hinj' := stressAffineEvalMap_injective_of_affineSpan_eq_top (hp'.affineSpan_eq_top hcard')
   have hzero' : stressAffineEvalMap p' (ℓ, c) = stressAffineEvalMap p' (0, 0) := by
     ext u
-    have hu := congr_fun hφ u.1
+    have hu := congr_fun hφ u.val
     rw [stressAffineEvalMap_apply] at hu ⊢
-    simpa [p', ev, Pi.single_eq_of_ne u.2] using hu
+    simpa [p', ev, Pi.single_eq_of_ne u.property] using hu
   have hpair : (ℓ, c) = (0, 0) := hinj' hzero'
   have hv_eq := congr_fun hφ v
   rw [stressAffineEvalMap_apply] at hv_eq
@@ -154,15 +154,16 @@ private noncomputable def conicPolyMatrix {V : Type*} (G : SimpleGraph V) (d : �
     Matrix {e : V × V // G.Adj e.1 e.2} {rs : Fin d × Fin d // rs.1 ≤ rs.2}
       (MvPolynomial (V × Fin d) ℚ) :=
   Matrix.of fun e rs ↦
-    (if rs.1.1 = rs.1.2 then (1 : MvPolynomial (V × Fin d) ℚ) else 2) *
-      (MvPolynomial.X (e.1.1, rs.1.1) - MvPolynomial.X (e.1.2, rs.1.1)) *
-      (MvPolynomial.X (e.1.1, rs.1.2) - MvPolynomial.X (e.1.2, rs.1.2))
+    (if rs.val.1 = rs.val.2 then (1 : MvPolynomial (V × Fin d) ℚ) else 2) *
+      (MvPolynomial.X (e.val.1, rs.val.1) - MvPolynomial.X (e.val.2, rs.val.1)) *
+      (MvPolynomial.X (e.val.1, rs.val.2) - MvPolynomial.X (e.val.2, rs.val.2))
 
 private lemma sum_fin_symm_eq_sum_le {d : ℕ} (M : Fin d → Fin d → ℝ)
     (hM : ∀ r s, M r s = M s r) (w : Fin d → ℝ) :
     ∑ r : Fin d, ∑ s : Fin d, w r * w s * M r s =
       ∑ rs : {rs : Fin d × Fin d // rs.1 ≤ rs.2},
-        (if rs.1.1 = rs.1.2 then (1 : ℝ) else 2) * w rs.1.1 * w rs.1.2 * M rs.1.1 rs.1.2 := by
+        (if rs.val.1 =
+            rs.val.2 then (1 : ℝ) else 2) * w rs.val.1 * w rs.val.2 * M rs.val.1 rs.val.2 := by
   let f : Fin d × Fin d → ℝ := fun rs ↦ w rs.1 * w rs.2 * M rs.1 rs.2
   have hprod : ∑ r : Fin d, ∑ s : Fin d, w r * w s * M r s = ∑ rs : Fin d × Fin d, f rs :=
     (Fintype.sum_prod_type f).symm
@@ -198,7 +199,7 @@ private lemma sum_fin_symm_eq_sum_le {d : ℕ} (M : Fin d → Fin d → ℝ)
       intro rs _ heq hlt
       exact hlt.ne heq
   have hrhs : ∑ rs : {rs : Fin d × Fin d // rs.1 ≤ rs.2},
-      (if rs.1.1 = rs.1.2 then (1 : ℝ) else 2) * w rs.1.1 * w rs.1.2 * M rs.1.1 rs.1.2 =
+      (if rs.val.1 = rs.val.2 then (1 : ℝ) else 2) * w rs.val.1 * w rs.val.2 * M rs.val.1 rs.val.2 =
       ∑ rs ∈ S_le, (if rs.1 = rs.2 then (1 : ℝ) else 2) * f rs := by
     rw [Finset.sum_subtype (p := fun rs : Fin d × Fin d ↦ rs.1 ≤ rs.2) S_le
       (fun rs ↦ by simp [S_le]) (fun rs ↦ (if rs.1 = rs.2 then (1 : ℝ) else 2) * f rs)]
@@ -235,14 +236,14 @@ private lemma inner_symm_eq_conic_mulVec {V : Type*} {d : ℕ} {G : SimpleGraph 
     (q : V → EuclideanSpace ℝ (Fin d))
     (S : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin d)) (hS : S.IsSymmetric)
     (e : {e : V × V // G.Adj e.1 e.2}) :
-    ⟪q e.1.1 - q e.1.2, S (q e.1.1 - q e.1.2)⟫_ℝ =
+    ⟪q e.val.1 - q e.val.2, S (q e.val.1 - q e.val.2)⟫_ℝ =
       ∑ rs : {rs : Fin d × Fin d // rs.1 ≤ rs.2},
         (MvPolynomial.aeval (R := ℚ) (fun x : V × Fin d ↦ q x.1 x.2)
           (conicPolyMatrix G d e rs)) *
-          ⟪EuclideanSpace.basisFun (Fin d) ℝ rs.1.1,
-            S (EuclideanSpace.basisFun (Fin d) ℝ rs.1.2)⟫_ℝ := by
+          ⟪EuclideanSpace.basisFun (Fin d) ℝ rs.val.1,
+            S (EuclideanSpace.basisFun (Fin d) ℝ rs.val.2)⟫_ℝ := by
   let b := EuclideanSpace.basisFun (Fin d) ℝ
-  let w : EuclideanSpace ℝ (Fin d) := q e.1.1 - q e.1.2
+  let w : EuclideanSpace ℝ (Fin d) := q e.val.1 - q e.val.2
   have hw : w = ∑ r : Fin d, w r • b r := by
     simpa [b] using (b.sum_repr w).symm
   have hSw : S w = ∑ s : Fin d, w s • S (b s) := by
@@ -265,7 +266,7 @@ private lemma inner_symm_eq_conic_mulVec {V : Type*} {d : ℕ} {G : SimpleGraph 
   refine Finset.sum_congr rfl fun rs _ ↦ ?_
   have haeval : MvPolynomial.aeval (R := ℚ) (fun x : V × Fin d ↦ q x.1 x.2)
       (conicPolyMatrix G d e rs) =
-      (if rs.1.1 = rs.1.2 then (1 : ℝ) else 2) * w rs.1.1 * w rs.1.2 := by
+      (if rs.val.1 = rs.val.2 then (1 : ℝ) else 2) * w rs.val.1 * w rs.val.2 := by
     simp only [conicPolyMatrix, Matrix.of_apply, map_mul, map_sub, MvPolynomial.aeval_X, w,
       PiLp.sub_apply]
     split_ifs <;> simp
@@ -276,8 +277,8 @@ private lemma exists_symm_of_conic_vec {d : ℕ}
     ∃ S : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin d),
       S.IsSymmetric ∧
       ∀ rs : {rs : Fin d × Fin d // rs.1 ≤ rs.2},
-        ⟪EuclideanSpace.basisFun (Fin d) ℝ rs.1.1,
-          S (EuclideanSpace.basisFun (Fin d) ℝ rs.1.2)⟫_ℝ = x rs := by
+        ⟪EuclideanSpace.basisFun (Fin d) ℝ rs.val.1,
+          S (EuclideanSpace.basisFun (Fin d) ℝ rs.val.2)⟫_ℝ = x rs := by
   let b := EuclideanSpace.basisFun (Fin d) ℝ
   let M : Fin d → Fin d → ℝ := fun r s ↦
     if h : r ≤ s then x ⟨(r, s), h⟩ else x ⟨(s, r), le_of_not_ge h⟩
@@ -323,8 +324,8 @@ private lemma exists_symm_of_conic_vec {d : ℕ}
     refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun s _ ↦ ?_
     rw [real_inner_comm (b r) (S (b s)), hSb r s, hSb s r, hM_symm r s]
   refine ⟨S, hS_symm, fun rs ↦ ?_⟩
-  rw [hSb rs.1.1 rs.1.2]
-  simp [M, rs.2]
+  rw [hSb rs.val.1 rs.val.2]
+  simp [M, rs.property]
 
 private lemma forall_symm_eq_zero_iff_linearIndependent_row {V : Type*} [Finite V] {d : ℕ}
     {G : SimpleGraph V} (q : V → EuclideanSpace ℝ (Fin d)) :
@@ -353,12 +354,12 @@ private lemma forall_symm_eq_zero_iff_linearIndependent_row {V : Type*} [Finite 
     intro rs
     rw [← hSx rs, hS0, LinearMap.zero_apply, inner_zero_right]
   · let b := EuclideanSpace.basisFun (Fin d) ℝ
-    let x : {rs : Fin d × Fin d // rs.1 ≤ rs.2} → ℝ := fun rs ↦ ⟪b rs.1.1, S (b rs.1.2)⟫_ℝ
+    let x : {rs : Fin d × Fin d // rs.1 ≤ rs.2} → ℝ := fun rs ↦ ⟪b rs.val.1, S (b rs.val.2)⟫_ℝ
     have hx : ∑ rs : {rs : Fin d × Fin d // rs.1 ≤ rs.2}, x rs • Aᵀ.row rs = 0 := by
       ext e
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, Matrix.row_apply,
         Matrix.transpose_apply, A, Matrix.map_apply]
-      have h0 := hadj e.2
+      have h0 := hadj e.property
       rw [inner_symm_eq_conic_mulVec q S hS e] at h0
       rw [← h0]
       refine Finset.sum_congr rfl fun rs _ ↦ ?_
@@ -459,23 +460,23 @@ private lemma forall_symm_eq_zero_of_minDegree_ge {k : ℕ} :
     let G' : SimpleGraph V' := G.comap Subtype.val
     have hdeg' : ∀ u : V', (k + 1) + 1 ≤ G'.degree u := fun u ↦ by
       rw [← SimpleGraph.card_neighborFinset_eq_degree]
-      have hcard_le : ((G.neighborFinset u.1).erase v₀).card ≤ (G'.neighborFinset u).card := by
+      have hcard_le : ((G.neighborFinset u.val).erase v₀).card ≤ (G'.neighborFinset u).card := by
         refine Finset.card_le_card_of_injOn
           (fun w ↦ if h : w = v₀ then ⟨w₀, hw₀_adj.ne.symm⟩ else ⟨w, h⟩) ?_ ?_
         · intro w hw
           have hne_w : w ≠ v₀ := (Finset.mem_erase.mp hw).1
-          have hadj_w : G.Adj u.1 w :=
-            (SimpleGraph.mem_neighborFinset G u.1 w).mp (Finset.mem_erase.mp hw).2
+          have hadj_w : G.Adj u.val w :=
+            (SimpleGraph.mem_neighborFinset G u.val w).mp (Finset.mem_erase.mp hw).2
           simpa [hne_w, SimpleGraph.mem_neighborFinset, G'] using hadj_w
         · intro w₁ hw₁ w₂ hw₂ h
           have h1 : w₁ ≠ v₀ := (Finset.mem_erase.mp hw₁).1
           have h2 : w₂ ≠ v₀ := (Finset.mem_erase.mp hw₂).1
           simp only [h1, h2, ↓reduceDIte] at h
           exact congrArg Subtype.val h
-      have herase : (G.neighborFinset u.1).card - 1 ≤ ((G.neighborFinset u.1).erase v₀).card :=
+      have herase : (G.neighborFinset u.val).card - 1 ≤ ((G.neighborFinset u.val).erase v₀).card :=
         Finset.pred_card_le_card_erase
       rw [SimpleGraph.card_neighborFinset_eq_degree] at herase
-      have hu := hdeg u.1
+      have hu := hdeg u.val
       omega
     obtain ⟨p', hp'⟩ := exists_isGenericConfig V' (k + 1)
     let ι : EuclideanSpace ℝ (Fin (k + 1)) →ₗ[ℝ] EuclideanSpace ℝ (Fin (k + 2)) :=
@@ -510,8 +511,8 @@ private lemma forall_symm_eq_zero_of_minDegree_ge {k : ℕ} :
         hS (ι x) (ι y), hinner_ι_π]
     have hA_adj : ∀ ⦃u w : V'⦄, G'.Adj u w → ⟪p' u - p' w, A (p' u - p' w)⟫_ℝ = 0 := by
       intro u w huw
-      have hsub : q₀ u.1 - q₀ w.1 = ι (p' u - p' w) := by
-        simp only [q₀, u.2, w.2, ↓reduceDIte, map_sub, Subtype.coe_eta]
+      have hsub : q₀ u.val - q₀ w.val = ι (p' u - p' w) := by
+        simp only [q₀, u.property, w.property, ↓reduceDIte, map_sub, Subtype.coe_eta]
       change ⟪p' u - p' w, π (S (ι (p' u - p' w)))⟫_ℝ = 0
       rw [← hinner_ι_π, ← hsub]
       exact hadj huw
@@ -521,16 +522,18 @@ private lemma forall_symm_eq_zero_of_minDegree_ge {k : ℕ} :
       have : π (S (ι y)) = 0 := by
         simpa [A] using LinearMap.congr_fun hA0 y
       rw [this, inner_zero_right]
-    let N := {w : V' // G.Adj v₀ w.1}
-    let pN : N → EuclideanSpace ℝ (Fin (k + 1)) := fun w ↦ p' w.1
+    let N := {w : V' // G.Adj v₀ w.val}
+    let pN : N → EuclideanSpace ℝ (Fin (k + 1)) := fun w ↦ p' w.val
     have hpN : IsGenericConfig pN := hp'.comp_injective Subtype.val_injective
     have hcardN : (k + 1) + 1 ≤ Fintype.card N := by
       have heq : Fintype.card N = (G.neighborFinset v₀).card := by
         let eN : N ≃ G.neighborFinset v₀ :=
-          { toFun := fun w ↦ ⟨w.1.1, (SimpleGraph.mem_neighborFinset G v₀ w.1.1).mpr w.2⟩
+          { toFun := fun w ↦ ⟨w.val.val,
+              (SimpleGraph.mem_neighborFinset G v₀ w.val.val).mpr w.property⟩
             invFun := fun w ↦
-              have hw_adj : G.Adj v₀ w.1 := (SimpleGraph.mem_neighborFinset G v₀ w.1).mp w.2
-              ⟨⟨w.1, hw_adj.ne.symm⟩, hw_adj⟩
+              have hw_adj : G.Adj v₀ w.val :=
+                  (SimpleGraph.mem_neighborFinset G v₀ w.val).mp w.property
+              ⟨⟨w.val, hw_adj.ne.symm⟩, hw_adj⟩
             left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
             right_inv := fun _ ↦ Subtype.ext rfl }
         exact (Fintype.card_congr eN).trans (Fintype.card_coe (G.neighborFinset v₀))
@@ -543,15 +546,15 @@ private lemma forall_symm_eq_zero_of_minDegree_ge {k : ℕ} :
     have haff0 : stressAffineEvalMap pN (ℓ, c) = stressAffineEvalMap pN (0, 0) := by
       ext w
       rw [stressAffineEvalMap_apply, stressAffineEvalMap_apply]
-      have hadj_w : G.Adj v₀ w.1.1 := w.2
+      have hadj_w : G.Adj v₀ w.val.val := w.property
       have h0 := hadj hadj_w
-      have hqw : q₀ v₀ - q₀ w.1.1 = e_last - ι (p' w.1) := by
-        simp [q₀, w.1.2]
+      have hqw : q₀ v₀ - q₀ w.val.val = e_last - ι (p' w.val) := by
+        simp [q₀, w.val.property]
       rw [hqw, map_sub, inner_sub_left, inner_sub_right, inner_sub_right,
-        hιSι (p' w.1) (p' w.1), sub_zero] at h0
-      have hsym : ⟪e_last, S (ι (p' w.1))⟫_ℝ = ⟪ι (p' w.1), S e_last⟫_ℝ := by
-        rw [← hS e_last (ι (p' w.1)), real_inner_comm]
-      rw [hsym, hinner_ι_π, real_inner_comm (π (S e_last)) (p' w.1)] at h0
+        hιSι (p' w.val) (p' w.val), sub_zero] at h0
+      have hsym : ⟪e_last, S (ι (p' w.val))⟫_ℝ = ⟪ι (p' w.val), S e_last⟫_ℝ := by
+        rw [← hS e_last (ι (p' w.val)), real_inner_comm]
+      rw [hsym, hinner_ι_π, real_inner_comm (π (S e_last)) (p' w.val)] at h0
       simp only [ℓ, c, pN, ContinuousLinearMap.coe_coe, innerSL_apply_apply,
         real_inner_smul_left, LinearMap.zero_apply, add_zero]
       linarith

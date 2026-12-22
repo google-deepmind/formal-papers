@@ -7,26 +7,23 @@ module
 public import PaperLib.NumberTheory.ZetaDerivativeMoments.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
-import PaperLib.Analysis.MellinTransform.Inversion
 import PaperLib.NumberTheory.RiemannZeta.RiemannSiegel.OscillatoryIntegral
-import Mathlib.Analysis.Analytic.IsolatedZeros
-import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 
 /-!
-# Stationary-Phase Mellin Integrand Bounds and Complex Cahen–Mellin Formula
+# Stationary-Phase Mellin Integrand Bounds
 
 This module develops the Gamma-function vertical-strip estimates, Stirling amplitude-phase
-factorization, complex Cahen–Mellin formula on `0 < w.re`, and weighted van der Corput oscillatory
-integral bounds for the `χ(1 - s) r^{-s}` Mellin kernel used to prove Milinovich–Ng's (2014,
-Lemma 5.2; Conrey–Ghosh–Gonek 1998, Lemma 2; Gonek 1984, Lemma 2) stationary-phase integral
-asymptotic under standard Lean axioms.
+factorization, and weighted van der Corput oscillatory integral bounds for the `χ(1 - s) r^{-s}`
+Mellin kernel used to prove Milinovich–Ng's (2014, Lemma 5.2; Conrey–Ghosh–Gonek 1998, Lemma 2;
+Gonek 1984, Lemma 2) stationary-phase integral asymptotic under standard Lean axioms.
 
 ## Main definitions
 
@@ -37,12 +34,9 @@ asymptotic under standard Lean axioms.
 
 ## Main results
 
-* `PaperLib.RiemannZeta.DerivativeMoments.complex_cahen_mellin_gamma`: complex Cahen–Mellin
-  inversion `(2 π)⁻¹ ∫_{-∞}^∞ exp(-(σ + i t) log w) Γ(σ + i t) dt = exp(-w)` for
-  `σ ∈ [1 / 4, 2]` and `0 < w.re`.
-* `PaperLib.RiemannZeta.DerivativeMoments.norm_Gamma_vertical_le_inv_one_add_sq`,
-  `PaperLib.RiemannZeta.DerivativeMoments.norm_Gamma_le_exp_neg_mul_abs`: vertical quadratic and
-  exponential decay of `Complex.Gamma` on `Re(s) ∈ [1 / 4, 2]`.
+* `PaperLib.RiemannZeta.DerivativeMoments.exists_real_Gamma_bound`,
+  `PaperLib.RiemannZeta.DerivativeMoments.norm_Gamma_vertical_le_inv_one_add_sq`: vertical
+  quadratic decay of `Complex.Gamma` on `Re(s) ∈ [1 / 4, 2]`.
 * `PaperLib.RiemannZeta.DerivativeMoments.norm_integral_gammaMellinOsc_le_of_first_deriv`,
   `PaperLib.RiemannZeta.DerivativeMoments.norm_integral_gammaMellinOsc_le_of_second_deriv`,
   `PaperLib.RiemannZeta.DerivativeMoments.norm_integral_damped_gammaMellinOsc_quarter_le`:
@@ -57,10 +51,12 @@ asymptotic under standard Lean axioms.
   *Invent. Math.* 75 (1), 123–141, Lemma 2.
 * M. B. Milinovich and N. Ng (2014), "Lower bounds for moments of `ζ'(ρ)`",
   *Int. Math. Res. Not. IMRN* (12), 3190–3216, Lemma 5.2.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
-Riemann zeta function, stationary phase, Cahen-Mellin, Stirling approximation, van der Corput
+Riemann zeta function, stationary phase, Stirling approximation, van der Corput
 -/
 
 public section
@@ -72,7 +68,7 @@ namespace PaperLib
 
 namespace RiemannZeta.DerivativeMoments
 
-/-! ## Section 1: Gamma Vertical Bounds, Stirling Factorization, and Complex Cahen–Mellin -/
+/-! ## Section 1: Gamma Vertical Bounds and Stirling Factorization -/
 
 private noncomputable def phase (r t : ℝ) : ℝ :=
   t * Real.log (t / (2 * Real.pi * Real.exp 1 * r)) - Real.pi / 4
@@ -130,11 +126,6 @@ theorem norm_Gamma_vertical_le_inv_one_add_sq {C : ℝ}
       _ ≤ C := (hC σ hσ).2
   rw [le_div_iff₀ hden]
   linarith
-
-private lemma arg_eq_arctan_of_re_pos {z : ℂ} (hz : 0 < z.re) :
-    z.arg = Real.arctan (z.im / z.re) := by
-  have harg : |z.arg| < Real.pi / 2 := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz)
-  exact (Real.arctan_eq_of_tan_eq (Complex.tan_arg z) (abs_lt.mp harg)).symm
 
 private noncomputable def stirlingPhaseRem (σ t : ℝ) : ℂ :=
   TauCeti.logGamma ((σ : ℂ) + (t : ℂ) * Complex.I) -
@@ -218,7 +209,7 @@ private lemma log_add_mul_I_eq {σ t : ℝ} (ht : 0 < t) :
     have h := Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (w := s) (by simp [s, ht])
     simpa [s] using h
   have harg_z : z.arg = -Real.arctan (σ / t) := by
-    rw [arg_eq_arctan_of_re_pos hz_re]
+    rw [Complex.arg_eq_arctan_of_re_pos hz_re]
     simp only [z, sub_re, one_re, mul_re, Complex.I_re, Complex.ofReal_re, zero_mul,
       Complex.I_im, Complex.ofReal_im, mul_zero, sub_zero, sub_im, one_im, mul_im, one_mul,
       zero_add, zero_sub, div_one, Real.arctan_neg]
@@ -253,10 +244,13 @@ private lemma norm_stirlingPhaseRem_le {σ t : ℝ} (hσ : σ ∈ Set.Icc (1 / 4
   have hu_lt1 : ‖u‖ < 1 := lt_of_le_of_lt hu_half (by norm_num)
   have hst : ‖TauCeti.logGamma s - ((s - 1 / 2) * Complex.log s - s +
       (Real.log (2 * Real.pi) / 2 : ℝ))‖ ≤ 2 / t := by
-    have h1 := TauCeti.norm_logGamma_sub_stirling_le (s := s) (δ := Real.pi / 2)
-      (by positivity) (by linarith [Real.pi_pos]) (abs_arg_add_mul_I_le hσ_pos) hs_ne
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at h1
-    exact h1.trans (div_le_div_of_nonneg_left zero_le_two ht_pos hs_norm)
+    rw [← TauCeti.stirlingRemainder_def]
+    have h1 := (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (z := s)
+      (by simp [s, hσ_pos.le]) hs_ne).le
+    calc ‖TauCeti.stirlingRemainder s‖
+      _ ≤ 1 / (6 * ‖s‖) := h1
+      _ ≤ 1 / (6 * t) := by gcongr
+      _ ≤ 2 / t := by rw [div_le_div_iff₀ (by positivity) ht_pos]; linarith
   have hlog : Complex.log s = (Real.log t : ℂ) + Complex.I * ((Real.pi / 2 : ℝ) : ℂ) +
       Complex.log (1 + u) := by
     rw [log_add_mul_I_eq ht_pos]
@@ -366,11 +360,22 @@ private lemma norm_deriv_stirlingPhaseRem_le {σ t : ℝ} (hσ : σ ∈ Set.Icc 
   have hu_lt1 : ‖u‖ < 1 := lt_of_le_of_lt hu_half (by norm_num)
   have hdig : ‖Complex.digamma s - Complex.log s + (2 * s)⁻¹‖ ≤ 2 / t ^ 2 := by
     have h1 := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le (s := s)
-      (δ := Real.pi / 2) (by positivity) (by linarith [Real.pi_pos])
-      (abs_arg_add_mul_I_le hσ_pos)
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at h1
-    exact h1.trans (div_le_div_of_nonneg_left zero_le_two (by positivity)
-      (pow_le_pow_left₀ ht_pos.le hs_norm 2))
+      (δ := Real.pi / 2) (by positivity) (abs_arg_add_mul_I_le hσ_pos)
+    have hsin : (1 / 2 : ℝ) ≤ Real.sin (Real.pi / 2 / 2) := by
+      rw [show Real.pi / 2 / 2 = Real.pi / 4 by ring, Real.sin_pi_div_four]
+      have hsqrt : (1 : ℝ) ≤ Real.sqrt 2 := by
+        rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by norm_num)
+      linarith
+    have hden : t ^ 2 ≤ 8 * Real.sin (Real.pi / 2 / 2) ^ 3 * ‖s‖ ^ 2 := by
+      have h8 : (1 : ℝ) ≤ 8 * Real.sin (Real.pi / 2 / 2) ^ 3 := by
+        have h3 : (1 / 2 : ℝ) ^ 3 ≤ Real.sin (Real.pi / 2 / 2) ^ 3 :=
+          pow_le_pow_left₀ (by positivity) hsin 3
+        linarith
+      calc t ^ 2 = 1 * t ^ 2 := (one_mul _).symm
+        _ ≤ 8 * Real.sin (Real.pi / 2 / 2) ^ 3 * ‖s‖ ^ 2 :=
+            mul_le_mul h8 (pow_le_pow_left₀ ht_pos.le hs_norm 2) (by positivity) (by positivity)
+    exact h1.trans ((div_le_div_of_nonneg_left zero_le_one (by positivity) hden).trans
+      (by gcongr; norm_num))
   have hlog : Complex.log s = (Real.log t : ℂ) + Complex.I * ((Real.pi / 2 : ℝ) : ℂ) +
       Complex.log (1 + u) := by
     rw [log_add_mul_I_eq ht_pos]; congr 2; dsimp only [u]; ring
@@ -642,212 +647,6 @@ private lemma integral_norm_deriv_stirlingAmp_ge_half {r σ a b : ℝ} (hr : 0 <
     _ = 8 * Real.sqrt (2 * Real.pi) * Real.exp 3 * r ^ (-σ) * b ^ (σ - 1 / 2) := by
       dsimp only [K]; ring
 
-/-- Exponential vertical decay `‖Γ(σ + i t)‖ ≤ M exp(-θ₀ |t|)` on `σ ∈ [1 / 4, 2]` for any
-`0 < θ₀ < π / 2`. -/
-theorem norm_Gamma_le_exp_neg_mul_abs {σ θ₀ : ℝ} (hσ : σ ∈ Set.Icc (1 / 4 : ℝ) 2)
-    (hθ₀ : 0 < θ₀) (hθ₁ : θ₀ < Real.pi / 2) :
-    ∃ M > 0, ∀ t : ℝ, ‖Complex.Gamma ((σ : ℂ) + (t : ℂ) * Complex.I)‖ ≤
-      M * Real.exp (-θ₀ * |t|) := by
-  obtain ⟨C₀, hC₀_pos, hC₀⟩ := exists_real_Gamma_bound
-  set η : ℝ := Real.pi / 2 - θ₀
-  have hη : 0 < η := sub_pos.mpr hθ₁
-  set M₁ : ℝ := C₀ * Real.exp (4 * θ₀)
-  set M₂ : ℝ := (Real.sqrt (2 * Real.pi) * Real.exp 3 * (2 * Real.pi) ^ σ) * (2 / η ^ 2)
-  refine ⟨max M₁ M₂, lt_of_lt_of_le (by positivity : 0 < M₁) (le_max_left _ _), fun t ↦ ?_⟩
-  by_cases ht : |t| < 4
-  · have hG : ‖Complex.Gamma ((σ : ℂ) + (t : ℂ) * Complex.I)‖ ≤ C₀ := by
-      have h1 := Complex.norm_Gamma_le_Gamma_re (s := (σ : ℂ) + (t : ℂ) * Complex.I)
-        (by simp; linarith [hσ.1])
-      have hre : ((σ : ℂ) + (t : ℂ) * Complex.I).re = σ := by simp
-      rw [hre] at h1
-      exact h1.trans (hC₀ σ hσ).1
-    have hexp : Real.exp (-4 * θ₀) ≤ Real.exp (-θ₀ * |t|) :=
-      Real.exp_le_exp.mpr (by nlinarith)
-    calc ‖Complex.Gamma ((σ : ℂ) + (t : ℂ) * Complex.I)‖
-      _ ≤ C₀ := hG
-      _ = M₁ * Real.exp (-4 * θ₀) := by
-        dsimp only [M₁]; rw [mul_assoc, ← Real.exp_add]; simp
-      _ ≤ max M₁ M₂ * Real.exp (-θ₀ * |t|) :=
-        mul_le_mul (le_max_left _ _) hexp (Real.exp_pos _).le
-          (le_trans (by positivity) (le_max_left _ _))
-  · push Not at ht
-    set u : ℝ := |t|
-    have hu_pos : 0 < u := by linarith
-    have hconj_norm : ‖Complex.Gamma ((σ : ℂ) + (t : ℂ) * Complex.I)‖ =
-        ‖Complex.Gamma ((σ : ℂ) + (u : ℂ) * Complex.I)‖ := by
-      dsimp only [u]
-      rcases le_total 0 t with h | h
-      · rw [abs_of_nonneg h]
-      · rw [abs_of_nonpos h]
-        have hc : (σ : ℂ) + ((-t : ℝ) : ℂ) * Complex.I =
-            starRingEnd ℂ ((σ : ℂ) + (t : ℂ) * Complex.I) := by
-          apply Complex.ext <;> simp
-        rw [hc, Complex.Gamma_conj, Complex.norm_conj]
-    rw [hconj_norm]
-    have hfac := stirlingAmp_mul_exp_phase (r := 1) (σ := σ) (t := u)
-      zero_lt_one (by linarith [hσ.1]) hu_pos
-    have hnorm := congrArg norm hfac
-    simp only [norm_mul, Complex.norm_exp, mul_re, Complex.I_re, Complex.ofReal_re, zero_mul,
-      Complex.I_im, Complex.ofReal_im, mul_zero, sub_self, Real.exp_zero, mul_one] at hnorm
-    have hnorm_pow : ‖(2 * Real.pi * (1 : ℝ) : ℂ) ^ (-((σ : ℂ) + (u : ℂ) * Complex.I))‖ =
-        (2 * Real.pi) ^ (-σ) := by
-      rw [Complex.ofReal_one, mul_one,
-        show (2 * Real.pi : ℂ) = ((2 * Real.pi : ℝ) : ℂ) by push_cast; rfl,
-        Complex.norm_cpow_eq_rpow_re_of_pos (by positivity)]
-      simp
-    have hnorm_e :
-        Real.exp (-Complex.I * (Real.pi : ℂ) * ((σ : ℂ) + (u : ℂ) * Complex.I) / 2).re =
-          Real.exp (Real.pi * u / 2) := by
-      congr 1
-      simp only [Complex.div_ofNat_re, Complex.mul_re, Complex.mul_im, Complex.neg_re,
-        Complex.neg_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im,
-        Complex.add_re, Complex.add_im]
-      ring
-    rw [hnorm_pow, hnorm_e] at hnorm
-    have hA := norm_stirlingAmp_le (r := 1) zero_lt_one hσ ht
-    rw [Real.one_rpow, mul_one] at hA
-    have hG_le : ‖Complex.Gamma ((σ : ℂ) + (u : ℂ) * Complex.I)‖ ≤
-        Real.sqrt (2 * Real.pi) * Real.exp 3 * (2 * Real.pi) ^ σ *
-          u ^ (σ - 1 / 2) * Real.exp (-Real.pi * u / 2) := by
-      have h1 : ‖Complex.Gamma ((σ : ℂ) + (u : ℂ) * Complex.I)‖ *
-          ((2 * Real.pi) ^ (-σ) * Real.exp (Real.pi * u / 2)) ≤
-          Real.sqrt (2 * Real.pi) * Real.exp 3 * u ^ (σ - 1 / 2) := by
-        rw [← mul_assoc, ← hnorm]; exact hA
-      have hmul := mul_le_mul_of_nonneg_right h1
-        (mul_nonneg (Real.rpow_nonneg (by positivity : (0 : ℝ) ≤ 2 * Real.pi) σ)
-          (Real.exp_pos (-Real.pi * u / 2)).le)
-      have hcancel : (2 * Real.pi) ^ (-σ) * Real.exp (Real.pi * u / 2) *
-          ((2 * Real.pi) ^ σ * Real.exp (-Real.pi * u / 2)) = 1 := by
-        calc _ = ((2 * Real.pi) ^ (-σ) * (2 * Real.pi) ^ σ) *
-              (Real.exp (Real.pi * u / 2) * Real.exp (-Real.pi * u / 2)) := by ring
-          _ = 1 * 1 := by
-            rw [← Real.rpow_add (by positivity), neg_add_cancel, Real.rpow_zero,
-              ← Real.exp_add, show Real.pi * u / 2 + -Real.pi * u / 2 = 0 by ring,
-              Real.exp_zero]
-          _ = 1 := mul_one 1
-      calc ‖Complex.Gamma ((σ : ℂ) + (u : ℂ) * Complex.I)‖
-        _ = ‖Complex.Gamma ((σ : ℂ) + (u : ℂ) * Complex.I)‖ *
-            ((2 * Real.pi) ^ (-σ) * Real.exp (Real.pi * u / 2)) *
-            ((2 * Real.pi) ^ σ * Real.exp (-Real.pi * u / 2)) := by rw [mul_assoc, hcancel, mul_one]
-        _ ≤ Real.sqrt (2 * Real.pi) * Real.exp 3 * u ^ (σ - 1 / 2) *
-            ((2 * Real.pi) ^ σ * Real.exp (-Real.pi * u / 2)) := hmul
-        _ = _ := by ring
-    have hpoly : u ^ (σ - 1 / 2) * Real.exp (-η * u) ≤ 2 / η ^ 2 := by
-      have h1 : u ^ (σ - 1 / 2) ≤ u ^ (2 : ℝ) :=
-        Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith [hσ.2])
-      have h2 : (η * u) ^ 2 / 2 ≤ Real.exp (η * u) := by
-        have := Real.sum_le_exp_of_nonneg (by positivity : 0 ≤ η * u) 3
-        simp [Finset.sum_range_succ, Nat.factorial] at this
-        nlinarith [mul_nonneg hη.le hu_pos.le]
-      have h3 : u ^ 2 ≤ (2 / η ^ 2) * Real.exp (η * u) := by
-        rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity : 0 < η ^ 2)]
-        nlinarith
-      calc u ^ (σ - 1 / 2) * Real.exp (-η * u)
-        _ ≤ u ^ (2 : ℝ) * Real.exp (-η * u) := by gcongr
-        _ = u ^ 2 * Real.exp (-η * u) := by rw [Real.rpow_two]
-        _ ≤ ((2 / η ^ 2) * Real.exp (η * u)) * Real.exp (-η * u) := by gcongr
-        _ = 2 / η ^ 2 := by rw [mul_assoc, ← Real.exp_add]; simp
-    calc ‖Complex.Gamma ((σ : ℂ) + (u : ℂ) * Complex.I)‖
-      _ ≤ Real.sqrt (2 * Real.pi) * Real.exp 3 * (2 * Real.pi) ^ σ *
-            (u ^ (σ - 1 / 2) * Real.exp (-η * u)) * Real.exp (-θ₀ * u) := by
-        refine hG_le.trans_eq ?_
-        rw [show Real.sqrt (2 * Real.pi) * Real.exp 3 * (2 * Real.pi) ^ σ *
-              (u ^ (σ - 1 / 2) * Real.exp (-η * u)) * Real.exp (-θ₀ * u) =
-            Real.sqrt (2 * Real.pi) * Real.exp 3 * (2 * Real.pi) ^ σ * u ^ (σ - 1 / 2) *
-              (Real.exp (-η * u) * Real.exp (-θ₀ * u)) by ring, ← Real.exp_add]
-        congr 2; dsimp only [η]; ring
-      _ ≤ M₂ * Real.exp (-θ₀ * u) := by
-        dsimp only [M₂]; gcongr
-      _ ≤ max M₁ M₂ * Real.exp (-θ₀ * u) := by gcongr; exact le_max_right _ _
-
-/-- **Complex Cahen–Mellin formula for `Complex.Gamma`**: for `σ ∈ [1 / 4, 2]` and `0 < w.re`,
-`(2 π)⁻¹ ∫_{-∞}^∞ exp(-(σ + i t) log w) Γ(σ + i t) dt = exp(-w)`. -/
-theorem complex_cahen_mellin_gamma {σ : ℝ} (hσ : σ ∈ Set.Icc (1 / 4 : ℝ) 2)
-    {w : ℂ} (hw : 0 < w.re) :
-    (2 * Real.pi : ℂ)⁻¹ *
-      ∫ t : ℝ, Complex.exp (-((σ : ℂ) + (t : ℂ) * Complex.I) * Complex.log w) *
-        Complex.Gamma ((σ : ℂ) + (t : ℂ) * Complex.I) = Complex.exp (-w) := by
-  have hσ_pos : 0 < σ := by linarith [hσ.1]
-  have hw_arg : |w.arg| < Real.pi / 2 := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hw)
-  set θ₀ : ℝ := (|w.arg| + Real.pi / 2) / 2
-  have hθ₀_pos : 0 < θ₀ := by dsimp only [θ₀]; linarith [abs_nonneg w.arg, Real.pi_pos]
-  have hθ₀_lt : θ₀ < Real.pi / 2 := by dsimp only [θ₀]; linarith
-  have hw_arg_lt : |w.arg| < θ₀ := by dsimp only [θ₀]; linarith
-  obtain ⟨M, _, hM⟩ := norm_Gamma_le_exp_neg_mul_abs hσ hθ₀_pos hθ₀_lt
-  have hmeas : AEStronglyMeasurable
-      (fun t : ℝ ↦ Complex.Gamma ((σ : ℂ) + (t : ℂ) * Complex.I)) volume := by
-    refine Continuous.aestronglyMeasurable (continuous_iff_continuousAt.mpr fun t ↦ ?_)
-    refine (Complex.differentiableAt_Gamma _ fun m hm ↦ ?_).continuousAt.comp (by fun_prop)
-    have hre := congrArg Complex.re hm; simp at hre; linarith
-  have han1 : AnalyticOnNhd ℂ (MeasureTheory.holomorphicMellinInv σ Complex.Gamma)
-      {z : ℂ | z ≠ 0 ∧ |z.arg| < θ₀} :=
-    MeasureTheory.analyticOnNhd_holomorphicMellinInv_of_exp_decay_of_le_pi
-      (by linarith [Real.pi_pos]) hmeas hM
-  have han2 : AnalyticOnNhd ℂ (fun z : ℂ ↦ Complex.exp (-z)) {z : ℂ | z ≠ 0 ∧ |z.arg| < θ₀} :=
-    fun z _ ↦ (analyticAt_id.neg).cexp
-  set U : Set ℂ := {z : ℂ | 0 < z.re ∧ |z.im| < Real.tan θ₀ * z.re}
-  have htan_pos : 0 < Real.tan θ₀ := Real.tan_pos_of_pos_of_lt_pi_div_two hθ₀_pos hθ₀_lt
-  have harctan_pos : Real.arctan (Real.tan θ₀) = θ₀ :=
-    Real.arctan_tan (by linarith) hθ₀_lt
-  have harctan_neg : Real.arctan (-Real.tan θ₀) = -θ₀ := by
-    rw [Real.arctan_neg, harctan_pos]
-  have hU_sub : U ⊆ {z : ℂ | z ≠ 0 ∧ |z.arg| < θ₀} := fun z ⟨hz_re, hz_im⟩ ↦ by
-    have hz_ne : z ≠ 0 := fun h ↦ by simp [h] at hz_re
-    refine ⟨hz_ne, ?_⟩
-    rw [arg_eq_arctan_of_re_pos hz_re, abs_lt]
-    have h1 := abs_lt.mp hz_im
-    have hlo : -Real.tan θ₀ < z.im / z.re := (lt_div_iff₀ hz_re).mpr (by linarith)
-    have hhi : z.im / z.re < Real.tan θ₀ := (div_lt_iff₀ hz_re).mpr (by linarith)
-    exact ⟨harctan_neg ▸ Real.arctan_strictMono hlo, harctan_pos ▸ Real.arctan_strictMono hhi⟩
-  have hU_conv : Convex ℝ U := by
-    intro x hx y hy a b ha hb hab
-    have hre : 0 < (a • x + b • y).re := by
-      simp only [Complex.add_re, Complex.real_smul, Complex.mul_re, Complex.ofReal_re,
-        Complex.ofReal_im, zero_mul, sub_zero]
-      rcases ha.eq_or_lt with rfl | ha'
-      · simp only [zero_add] at hab; subst hab; simpa using hy.1
-      · nlinarith [hx.1, hy.1]
-    refine ⟨hre, ?_⟩
-    simp only [Complex.add_im, Complex.add_re, Complex.real_smul, Complex.mul_im, Complex.mul_re,
-      Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero, sub_zero]
-    have h1 := abs_lt.mp hx.2
-    have h2 := abs_lt.mp hy.2
-    rw [abs_lt]
-    rcases ha.eq_or_lt with rfl | ha'
-    · simp only [zero_add] at hab; subst hab; exact ⟨by simpa using h2.1, by simpa using h2.2⟩
-    · exact ⟨by nlinarith, by nlinarith⟩
-  have hw_mem : w ∈ U := by
-    refine ⟨hw, ?_⟩
-    have h := abs_lt.mp (arg_eq_arctan_of_re_pos hw ▸ hw_arg_lt)
-    have hlo : -Real.tan θ₀ < w.im / w.re :=
-      Real.arctan_strictMono.lt_iff_lt.mp (harctan_neg.symm ▸ h.1)
-    have hhi : w.im / w.re < Real.tan θ₀ :=
-      Real.arctan_strictMono.lt_iff_lt.mp (harctan_pos.symm ▸ h.2)
-    rw [abs_lt]
-    exact ⟨by linarith [(lt_div_iff₀ hw).mp hlo], by linarith [(div_lt_iff₀ hw).mp hhi]⟩
-  have h1_mem : (1 : ℂ) ∈ U := ⟨by simp, by simp [htan_pos]⟩
-  have hfreq : ∃ᶠ z in 𝓝[≠] (1 : ℂ),
-      MeasureTheory.holomorphicMellinInv σ Complex.Gamma z = Complex.exp (-z) := by
-    rw [Filter.frequently_iff]
-    intro s hs
-    rw [mem_nhdsWithin] at hs
-    obtain ⟨V, hV_open, h1V, hV_sub⟩ := hs
-    obtain ⟨δ, hδ_pos, hball⟩ := Metric.isOpen_iff.mp hV_open 1 h1V
-    set x : ℝ := 1 + δ / 2
-    have hx_pos : 0 < x := by positivity
-    have hx_ne : (x : ℂ) ≠ 1 := fun h ↦ by
-      have := congrArg Complex.re h; simp [x] at this; linarith
-    have hx_ball : (x : ℂ) ∈ Metric.ball (1 : ℂ) δ := by
-      rw [Metric.mem_ball, Complex.dist_eq, show (x : ℂ) - 1 = ((δ / 2 : ℝ) : ℂ) by
-        push_cast [x]; ring, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-      linarith
-    refine ⟨(x : ℂ), hV_sub ⟨hball hx_ball, hx_ne⟩, ?_⟩
-    rw [MeasureTheory.holomorphicMellinInv_ofReal_eq_mellinInv σ Complex.Gamma hx_pos,
-      Complex.mellinInv_Gamma hσ_pos hx_pos, Complex.ofReal_exp, Complex.ofReal_neg]
-  have heq := (han1.mono hU_sub).eqOn_of_preconnected_of_frequently_eq (han2.mono hU_sub)
-    hU_conv.isPreconnected h1_mem hfreq hw_mem
-  simpa [MeasureTheory.holomorphicMellinInv_apply, smul_eq_mul] using heq
-
 /-! ## Section 2: Phase Calculus, Damped Amplitude Variation, and Van der Corput Bounds -/
 
 private lemma hasDerivAt_phase {r t : ℝ} (hr : 0 < r) (ht : 0 < t) :
@@ -1090,12 +889,12 @@ theorem gammaMellinOsc_eq_exp_log_mul_Gamma {r : ℝ} (hr : 0 < r) (s : ℂ) :
   rw [hexp_eq]; ring
 
 /-- Decomposition `χ(1 - s) r^{-s} = gammaMellinOsc r s + gammaMellinConj r s` for `r > 0`. -/
-theorem zetaChi_mul_cpow_eq_gammaMellin_add {r : ℝ} (hr : 0 < r) (s : ℂ) :
+theorem zetaChi_mul_cpow_eq_gammaMellin_add {r : ℝ} (_hr : 0 < r) (s : ℂ) :
     zetaChi (1 - s) * (r : ℂ) ^ (-s) = gammaMellinOsc r s + gammaMellinConj r s := by
   rw [zetaChi_one_sub]
   have hpow : (2 * Real.pi : ℂ) ^ (-s) * (r : ℂ) ^ (-s) = (2 * Real.pi * r : ℂ) ^ (-s) := by
     rw [show (2 * Real.pi : ℂ) = ((2 * Real.pi : ℝ) : ℂ) by push_cast; rfl,
-      ← Complex.mul_cpow_ofReal_nonneg (by positivity : (0 : ℝ) ≤ 2 * Real.pi) hr.le]
+      ← Complex.ofReal_mul_cpow (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
   have hcos : (2 : ℂ) * Complex.cos ((Real.pi : ℂ) * s / 2) =
       Complex.exp (Complex.I * (Real.pi : ℂ) * s / 2) +
         Complex.exp (-Complex.I * (Real.pi : ℂ) * s / 2) := by

@@ -180,7 +180,7 @@ theorem card_sub_one_mul_effectiveInClass [Finite k] (hF : IsFunctionField k F)
     change 0 ≤ φ z ∧ (Place.orderSystem hF).divisorClass (φ z) =
       (Place.orderSystem hF).divisorClass D₀
     rw [hφ_ne z hz0]
-    refine ⟨(mem_riemannRochSpace_units_iff hF (z := Units.mk0 (z : F) hz0)).mp z.2, ?_⟩
+    refine ⟨(mem_riemannRochSpace_units_iff hF (z := Units.mk0 (z : F) hz0)).mp z.property, ?_⟩
     rw [map_add, (Divisor.divisorClass_eq_zero_iff hF).mpr ⟨Units.mk0 (z : F) hz0, rfl⟩, zero_add]
   have hfib_card : ∀ D ∈ hEfin.toFinset, (Lnz.filter fun z ↦ φ z = D).card = Nat.card k - 1 := by
     intro D hD

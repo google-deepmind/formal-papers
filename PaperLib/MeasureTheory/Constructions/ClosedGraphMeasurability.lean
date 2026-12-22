@@ -64,6 +64,8 @@ Kuratowski--Ryll-Nardzewski selection from
   no. 5, 859–903, `doi:10.1137/0315056`.
 * C. D. Aliprantis and K. C. Border, *Infinite Dimensional Analysis: A Hitchhiker's Guide*,
   3rd ed., Springer, Berlin, 2006, `doi:10.1007/3-540-29587-9`.
+* Michael Sucker, Peter Ochs, *A Generalization Result for Convergence in Learning-to-Optimize*,
+  arXiv:2410.07704 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -170,8 +172,8 @@ $\mathrm{dom}(\Phi)$. -/
 theorem IsEffrosMeasurable.restrictDom
     [MeasurableSpace X] [TopologicalSpace Y] {Φ : X → Set Y}
     (hΦ : IsEffrosMeasurable Φ) :
-    IsEffrosMeasurable (fun x : SetValuedMap.dom Φ ↦ Φ x.1) :=
-  hΦ.comp_measurable measurable_subtype_coe
+    IsEffrosMeasurable (fun x : SetValuedMap.dom Φ ↦ Φ x.val) :=
+  hΦ.comp_measurable measurable_subtypeVal
 
 /-- Let $X$ be a topological measurable space with measurable open sets, let $Y$ be a
 $\sigma$-compact Polish space equipped with its Borel $\sigma$-field, and let
@@ -182,11 +184,11 @@ theorem exists_measurable_mem_dom_of_isClosed_graph
     [TopologicalSpace Y] [PolishSpace Y] [SigmaCompactSpace Y]
     [MeasurableSpace Y] [BorelSpace Y] {Φ : X → Set Y}
     (hgr : IsClosed (SetValuedMap.graph Φ)) :
-    ∃ v : SetValuedMap.dom Φ → Y, Measurable v ∧ ∀ x : SetValuedMap.dom Φ, v x ∈ Φ x.1 := by
+    ∃ v : SetValuedMap.dom Φ → Y, Measurable v ∧ ∀ x : SetValuedMap.dom Φ, v x ∈ Φ x.val := by
   obtain ⟨v, hv⟩ := exists_everywhereMeasurableSelection_of_isEffrosMeasurable
-    (Φ := fun x : SetValuedMap.dom Φ ↦ Φ x.1)
-    (fun x ↦ x.2)
-    (fun x ↦ isClosed_apply_of_isClosed_graph hgr x.1)
+    (Φ := fun x : SetValuedMap.dom Φ ↦ Φ x.val)
+    (fun x ↦ x.property)
+    (fun x ↦ isClosed_apply_of_isClosed_graph hgr x.val)
     (IsEffrosMeasurable.of_isClosed_graph hgr).restrictDom
   exact ⟨v, hv.1, hv.2⟩
 
@@ -274,7 +276,7 @@ private theorem exists_nontrivial_closedGraph_selection :
       IsClosed (SetValuedMap.graph Φ) ∧
       IsEffrosMeasurable Φ ∧
       MeasurableSet (SetValuedMap.dom Φ) ∧
-      ∃ v : SetValuedMap.dom Φ → ℝ, Measurable v ∧ ∀ x : SetValuedMap.dom Φ, v x ∈ Φ x.1 := by
+      ∃ v : SetValuedMap.dom Φ → ℝ, Measurable v ∧ ∀ x : SetValuedMap.dom Φ, v x ∈ Φ x.val := by
   classical
   let Φ : ℝ → Set ℝ := fun x ↦ if 0 ≤ x then Set.Icc x (x + 1) else ∅
   have hdom : SetValuedMap.dom Φ = Set.Ici (0 : ℝ) := by

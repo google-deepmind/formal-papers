@@ -5,6 +5,7 @@ public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
 
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -70,6 +71,11 @@ diagonal ridge regularization for positive-semidefinite covariance matrices:
   `ProbabilityTheory.eigenvalues₀_diagRidgeCov_ge`.
 * `ProbabilityTheory.exists_fin2_besselSampleCov_det_zero_diagRidgeCov_posDef`,
   `ProbabilityTheory.exists_fin2_besselSampleCov_posDef`.
+
+## References
+
+* Julian G. Soltes, *QUASAR: An Evolutionary Algorithm to Accelerate High-Dimensional Numerical
+  Optimization*, arXiv:2511.13843 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -463,7 +469,7 @@ end SymmetryAndPSD
 
 section RankAndSingularity
 
-variable {κ ι : Type*} [Fintype κ] [Fintype ι]
+variable {κ ι : Type*} [Fintype κ]
 
 /-- When `Fintype.card κ ≤ 1`, the Bessel-corrected sample covariance matrix has rank `0`. -/
 theorem rank_besselSampleCov_of_card_le_one (X : κ → EuclideanSpace ℝ ι)
@@ -473,8 +479,9 @@ theorem rank_besselSampleCov_of_card_le_one (X : κ → EuclideanSpace ℝ ι)
 
 /-- **Centered-sample rank bound**: for any nonempty finite sample (`1 ≤ Fintype.card κ`), the
 rank of `ProbabilityTheory.besselSampleCov` is at most `Fintype.card κ - 1`. -/
-theorem rank_besselSampleCov_le (X : κ → EuclideanSpace ℝ ι) (hκ : 1 ≤ Fintype.card κ) :
+theorem rank_besselSampleCov_le [Finite ι] (X : κ → EuclideanSpace ℝ ι) (hκ : 1 ≤ Fintype.card κ) :
     (besselSampleCov X).rank ≤ Fintype.card κ - 1 := by
+  have := Fintype.ofFinite ι
   rcases eq_or_lt_of_le hκ with h1 | hgt
   · rw [← h1, rank_besselSampleCov_of_card_le_one X (by omega)]
   · let D : Matrix κ ι ℝ := Matrix.of fun i k ↦ (X i - TauCeti.finiteMean ℝ X) k
@@ -506,7 +513,8 @@ theorem rank_besselSampleCov_le (X : κ → EuclideanSpace ℝ ι) (hκ : 1 ≤ 
 /-- **Small-sample singularity**: whenever the ambient dimension is at least `1` and the sample
 size satisfies `Fintype.card κ ≤ Fintype.card ι`, `besselSampleCov X` has rank strictly less
 than `Fintype.card ι` and therefore vanishing determinant. -/
-theorem det_besselSampleCov_eq_zero_of_card_le [DecidableEq ι] (X : κ → EuclideanSpace ℝ ι)
+theorem det_besselSampleCov_eq_zero_of_card_le [Fintype ι] [DecidableEq ι]
+    (X : κ → EuclideanSpace ℝ ι)
     (hι : 1 ≤ Fintype.card ι) (hκ : Fintype.card κ ≤ Fintype.card ι) :
     (besselSampleCov X).det = 0 := by
   have hrank_lt : (besselSampleCov X).rank < Fintype.card ι := by
@@ -520,7 +528,7 @@ theorem det_besselSampleCov_eq_zero_of_card_le [DecidableEq ι] (X : κ → Eucl
 
 /-- Whenever `1 ≤ Fintype.card ι` and `Fintype.card κ ≤ Fintype.card ι`, the Bessel-corrected
 sample covariance matrix is never positive definite. -/
-theorem not_posDef_besselSampleCov_of_card_le (X : κ → EuclideanSpace ℝ ι)
+theorem not_posDef_besselSampleCov_of_card_le [Fintype ι] (X : κ → EuclideanSpace ℝ ι)
     (hι : 1 ≤ Fintype.card ι) (hκ : Fintype.card κ ≤ Fintype.card ι) :
     ¬ (besselSampleCov X).PosDef := by
   classical
@@ -528,7 +536,7 @@ theorem not_posDef_besselSampleCov_of_card_le (X : κ → EuclideanSpace ℝ ι)
 
 /-- When `1 ≤ Fintype.card κ`, all sorted eigenvalues of `besselSampleCov X` from index
 `Fintype.card κ - 1` onward vanish. -/
-theorem eigenvalues₀_besselSampleCov_eq_zero_of_card_le [DecidableEq ι]
+theorem eigenvalues₀_besselSampleCov_eq_zero_of_card_le [Fintype ι] [DecidableEq ι]
     (X : κ → EuclideanSpace ℝ ι) (hκ : 1 ≤ Fintype.card κ) (i : Fin (Fintype.card ι))
     (hi : Fintype.card κ - 1 ≤ (i : ℕ)) :
     (isHermitian_besselSampleCov X).eigenvalues₀ i = 0 :=
@@ -664,7 +672,7 @@ private lemma eigenvalues₀_smul_one (ε : ℝ) (j : Fin (Fintype.card ι)) :
     (isHermitian_smul_one (ι := ι) ε).eigenvalues₀ j = ε := by
   let E : Matrix ι ι ℝ := ε • (1 : Matrix ι ι ℝ)
   let hE : E.IsHermitian := isHermitian_smul_one ε
-  rw [← hE.eigenvalues_apply_equivOfCardEq j, hE.eigenvalues_eq, dotProduct_comm]
+  rw [← Matrix.IsHermitian.eigenvalues_apply_equivOfCardEq hE j, hE.eigenvalues_eq, dotProduct_comm]
   have hmul :
       E *ᵥ ⇑(hE.eigenvectorBasis
           (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι)) j)) =

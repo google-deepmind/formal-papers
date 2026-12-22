@@ -339,7 +339,7 @@ theorem satisfiesPoissonStein_def (r : ℝ≥0) (μ : Measure ℕ) :
 theorem satisfiesPoissonStein_poissonMeasure (r : ℝ≥0) :
     SatisfiesPoissonStein r (poissonMeasure r) := by
   have hk : Integrable (fun k : ℕ ↦ (k : ℝ)) Po(r) := by
-    simpa using TauCeti.Probability.integrable_natCast_rpow_poissonMeasure r zero_le_one
+    simpa using TauCeti.Probability.integrable_natCast_rpow_poissonMeasure r 1
   refine ⟨hk, fun g ⟨B, hB⟩ ↦ ?_⟩
   have hint_g1 : Integrable (fun k ↦ g (k + 1)) Po(r) :=
     integrable_of_bounded .of_discrete ⟨B, fun k ↦ hB (k + 1)⟩

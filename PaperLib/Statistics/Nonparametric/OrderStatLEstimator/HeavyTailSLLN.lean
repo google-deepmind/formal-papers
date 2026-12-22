@@ -21,6 +21,12 @@ fractional-moment integrability criterion for `μ.quantile` against `betaMeasure
 - `ProbabilityTheory.integrable_quantile_betaMeasure_of_fractional_moments`,
   `ProbabilityTheory.tendsto_expectedOrderStatEst_ae_of_fractional_moments`,
   `ProbabilityTheory.tendsto_expectedOrderStatEst_ae_of_integrable`.
+
+## References
+
+* Tommaso Lando, Mohammed Es-Salih Benjrada, *A new class of tests for convex-ordered families
+  based on expected order statistics*, arXiv:2501.14075 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

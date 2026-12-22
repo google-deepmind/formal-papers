@@ -60,33 +60,33 @@ theorem biInter_mem_internalAlgebra {k : ℕ} {N : ℕ → ℕ} {S : Finset (Fin
 
 /-- Code space for the strict lower partition on subsets of `s` of size `1, ..., |s| - 1`. -/
 abbrev LowerCode {k : ℕ} (M : ℕ → ℕ) (s : Finset (Fin k)) : Type :=
-  ∀ t : {t : Finset (Fin k) // t ∈ subSets (s.card - 1) s}, Fin (M t.1.card)
+  ∀ t : {t : Finset (Fin k) // t ∈ subSets (s.card - 1) s}, Fin (M t.val.card)
 
 /-- The full strict lower partition map on `s`. -/
 def fullLower {k : ℕ} {N : ℕ → ℕ} {M : ℕ → ℕ}
     (π : ∀ t : Finset (Fin k), UltraSpace k N → Fin (M t.card))
     (s : Finset (Fin k)) (x : UltraSpace k N) : LowerCode M s :=
-  fun t ↦ π t.1 x
+  fun t ↦ π t.val x
 
 @[simp]
 theorem fullLower_apply {k : ℕ} {N : ℕ → ℕ} {M : ℕ → ℕ}
     (π : ∀ t : Finset (Fin k), UltraSpace k N → Fin (M t.card))
     (s : Finset (Fin k)) (x : UltraSpace k N)
     (t : {t : Finset (Fin k) // t ∈ subSets (s.card - 1) s}) :
-    fullLower π s x t = π t.1 x := by
+    fullLower π s x t = π t.val x := by
   rfl
 
 theorem mem_fullLower_fiber_self {k : ℕ} {N : ℕ → ℕ} {M : ℕ → ℕ}
     (π : ∀ t : Finset (Fin k), UltraSpace k N → Fin (M t.card))
     (s : Finset (Fin k)) (x : UltraSpace k N) :
-    x ∈ fullLower π s ⁻¹' {(fun t ↦ π t.1 x : LowerCode M s)} := by
+    x ∈ fullLower π s ⁻¹' {(fun t ↦ π t.val x : LowerCode M s)} := by
   rfl
 
 theorem fullLower_fiber_eq_iInter {k : ℕ} {N : ℕ → ℕ} {M : ℕ → ℕ}
     (π : ∀ t : Finset (Fin k), UltraSpace k N → Fin (M t.card))
     (s : Finset (Fin k)) (a : LowerCode M s) :
     fullLower π s ⁻¹' {a} =
-      ⋂ t : {t : Finset (Fin k) // t ∈ subSets (s.card - 1) s}, π t.1 ⁻¹' {a t} := by
+      ⋂ t : {t : Finset (Fin k) // t ∈ subSets (s.card - 1) s}, π t.val ⁻¹' {a t} := by
   ext x
   simp [fullLower, funext_iff]
 
@@ -97,14 +97,14 @@ theorem fullLower_fiber_mem_internalAlgebra {k : ℕ} {N : ℕ → ℕ} {M : ℕ
     (a : LowerCode M s) :
     fullLower π s ⁻¹' {a} ∈ internalAlgebra s := by
   rw [fullLower_fiber_eq_iInter]
-  have h1 : (⋂ t : {t : Finset (Fin k) // t ∈ subSets (s.card - 1) s}, π t.1 ⁻¹' {a t}) =
+  have h1 : (⋂ t : {t : Finset (Fin k) // t ∈ subSets (s.card - 1) s}, π t.val ⁻¹' {a t}) =
       ⋂ t ∈ (Finset.univ : Finset {t : Finset (Fin k) // t ∈ subSets (s.card - 1) s}),
-        π t.1 ⁻¹' {a t} := by
+        π t.val ⁻¹' {a t} := by
     ext x; simp
   rw [h1]
   refine biInter_mem_internalAlgebra Finset.univ fun t _ ↦ ?_
-  have ht := mem_subSets.mp t.2
-  exact internalAlgebra_mono ht.1 (hπ t.1 (a t) ht.2.1 ht.2.2)
+  have ht := mem_subSets.mp t.property
+  exact internalAlgebra_mono ht.1 (hπ t.val (a t) ht.2.1 ht.2.2)
 
 theorem fullLower_fiber_measurableSet_lowerSigma {k : ℕ} {N : ℕ → ℕ} {M : ℕ → ℕ}
     {π : ∀ t : Finset (Fin k), UltraSpace k N → Fin (M t.card)}
@@ -114,16 +114,16 @@ theorem fullLower_fiber_measurableSet_lowerSigma {k : ℕ} {N : ℕ → ℕ} {M 
     MeasurableSet[lowerSigma s] (fullLower π s ⁻¹' {a}) := by
   rw [fullLower_fiber_eq_iInter]
   refine MeasurableSet.iInter fun t ↦ ?_
-  have ht := mem_subSets.mp t.2
-  have hss : t.1 ⊂ s := Finset.ssubset_iff_subset_ne.mpr ⟨ht.1, fun heq ↦ by
+  have ht := mem_subSets.mp t.property
+  have hss : t.val ⊂ s := Finset.ssubset_iff_subset_ne.mpr ⟨ht.1, fun heq ↦ by
     have := congrArg Finset.card heq; omega⟩
   exact coordSigma_le_lowerSigma hss _
-    (measurableSet_coordSigma_of_mem_internalAlgebra (hπ t.1 (a t) ht.2.1 ht.2.2))
+    (measurableSet_coordSigma_of_mem_internalAlgebra (hπ t.val (a t) ht.2.1 ht.2.2))
 
 theorem fullLower_fiber_eq_atomSet {k : ℕ} {N : ℕ → ℕ} {M : ℕ → ℕ}
     (π : ∀ t : Finset (Fin k), UltraSpace k N → Fin (M t.card))
     (c : ∀ t : Finset (Fin k), Fin (M t.card)) (s : Finset (Fin k)) :
-    fullLower π s ⁻¹' {(fun t ↦ c t.1 : LowerCode M s)} = atomSet π c (s.card - 1) s := by
+    fullLower π s ⁻¹' {(fun t ↦ c t.val : LowerCode M s)} = atomSet π c (s.card - 1) s := by
   ext x
   rw [atomSet_def]
   simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_iInter, atomCell_def, funext_iff,
@@ -135,14 +135,14 @@ theorem finCondExpVal_cellCondExp_eq_atomDensity {k : ℕ} {N : ℕ → ℕ} (hN
     (hπ : ∀ t c, 1 ≤ t.card → t.card ≤ s.card - 1 → π t ⁻¹' {c} ∈ internalAlgebra t)
     (hπs : ∀ c, π s ⁻¹' {c} ∈ internalAlgebra s)
     (c : ∀ t : Finset (Fin k), Fin (M t.card)) :
-    finCondExpVal (loebMeasure hN) (fullLower π s) (cellCondExp hN π s (c s)) (fun t ↦ c t.1) =
+    finCondExpVal (loebMeasure hN) (fullLower π s) (cellCondExp hN π s (c s)) (fun t ↦ c t.val) =
       atomDensity hN π c s := by
   let μ : Measure (UltraSpace k N) := loebMeasure hN
-  have hfib : fullLower π s ⁻¹' {(fun t ↦ c t.1 : LowerCode M s)} = atomSet π c (s.card - 1) s :=
+  have hfib : fullLower π s ⁻¹' {(fun t ↦ c t.val : LowerCode M s)} = atomSet π c (s.card - 1) s :=
     fullLower_fiber_eq_atomSet π c s
   have hlower : MeasurableSet[lowerSigma s] (atomSet π c (s.card - 1) s) := by
     rw [← hfib]
-    exact fullLower_fiber_measurableSet_lowerSigma hs hπ (fun t ↦ c t.1)
+    exact fullLower_fiber_measurableSet_lowerSigma hs hπ (fun t ↦ c t.val)
   have hcell_m : MeasurableSet (π s ⁻¹' {c s}) :=
     measurableSet_of_mem_internalAlgebra (hπs (c s))
   have hatom_m : MeasurableSet (atomSet π c (s.card - 1) s) :=
@@ -299,7 +299,7 @@ theorem exists_partition_tower {k r : ℕ} (hr : 2 ≤ r) (hrk : r ≤ k)
     {N : ℕ → ℕ} (hN : ∀ n, 0 < N n)
     {ε₁ : ℝ} (hε₁ : 0 < ε₁) (hε₁_le : ε₁ ≤ 1)
     (S : {e : Finset (Fin k) // e.card = r} → Set (UltraSpace k N))
-    (hS : ∀ e, MeasurableSet[lowerSigma e.1] (S e)) :
+    (hS : ∀ e, MeasurableSet[lowerSigma e.val] (S e)) :
     ∃ (M : ℕ → ℕ) (π : ∀ s : Finset (Fin k), UltraSpace k N → Fin (M s.card))
       (R δ γ η : ℕ → ℝ),
       (∀ l, 1 ≤ l → l ≤ r - 1 → 0 < M l) ∧
@@ -318,7 +318,7 @@ theorem exists_partition_tower {k r : ℕ} (hr : 2 ≤ r) (hrk : r ≤ k)
           R l * (δ l) ^ (k.choose l)) ∧
       (∀ e : {e : Finset (Fin k) // e.card = r},
         ∫ x, |(S e).indicator (fun _ ↦ (1 : ℝ)) x -
-          finCondExp (loebMeasure hN) (fullLower π e.1)
+          finCondExp (loebMeasure hN) (fullLower π e.val)
             ((S e).indicator (fun _ ↦ (1 : ℝ))) x| ∂(loebMeasure hN) < η r) ∧
       (∀ (s : Finset (Fin k)) (c : Fin (M s.card)),
         2 ≤ s.card → s.card ≤ r - 1 →
@@ -352,15 +352,15 @@ theorem exists_partition_tower {k r : ℕ} (hr : 2 ≤ r) (hrk : r ≤ k)
             R l * (δ l) ^ (k.choose l)) ∧
         (∀ e : {e : Finset (Fin k) // e.card = r},
           let β : UltraSpace k N →
-              {t : Finset (Fin k) // t ∈ e.1.powersetCard (r - 1)} → Fin (M (r - 1)) :=
-            fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.2).2]) (π t.1 x)
+              {t : Finset (Fin k) // t ∈ e.val.powersetCard (r - 1)} → Fin (M (r - 1)) :=
+            fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.property).2]) (π t.val x)
           ∫ x, |(S e).indicator (fun _ ↦ (1 : ℝ)) x -
             finCondExp μ β ((S e).indicator (fun _ ↦ (1 : ℝ))) x| ∂μ < η r / 2) ∧
         (∀ (s : Finset (Fin k)) (c : Fin (M s.card)),
           low + 1 ≤ s.card → s.card ≤ r - 1 →
           let β : UltraSpace k N →
               {t : Finset (Fin k) // t ∈ s.powersetCard (s.card - 1)} → Fin (M (s.card - 1)) :=
-            fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.2).2]) (π t.1 x)
+            fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.property).2]) (π t.val x)
           ∫ x, |cellCondExp hN π s c x -
             finCondExp μ β (cellCondExp hN π s c) x| ∂μ < η s.card / 2) := by
     intro d
@@ -380,7 +380,7 @@ theorem exists_partition_tower {k r : ℕ} (hr : 2 ≤ r) (hrk : r ≤ k)
       obtain ⟨Mtop, hMtop, πtop, hπtop, happrox⟩ :=
         exists_levelPartition_l1_approx hN (j := r) (by omega)
           (Q := {e : Finset (Fin k) // e.card = r})
-          (target := fun e ↦ e.1) (htarget := fun e ↦ e.2)
+          (target := fun e ↦ e.val) (htarget := fun e ↦ e.property)
           (f := fun e ↦ (S e).indicator (fun _ ↦ (1 : ℝ)))
           (hf_meas := fun e ↦ measurable_const.indicator (hS e))
           (hf_mem := fun e x ↦ by by_cases hx : x ∈ S e <;> simp [hx])
@@ -433,10 +433,10 @@ theorem exists_partition_tower {k r : ℕ} (hr : 2 ≤ r) (hrk : r ≤ k)
       obtain ⟨M_new, hM_new, π_new, hπ_new, happrox_low⟩ :=
         exists_levelPartition_l1_approx hN (j := low) (by omega)
           (Q := {s : Finset (Fin k) // s.card = low} × Fin (M low))
-          (target := fun q ↦ q.1.1) (htarget := fun q ↦ q.1.2)
-          (f := fun q ↦ cellCondExp hN π q.1.1 (Fin.cast (congrArg M q.1.2.symm) q.2))
-          (hf_meas := fun q ↦ measurable_cellCondExp hN π q.1.1 _)
-          (hf_mem := fun q x ↦ cellCondExp_mem_Icc hN π q.1.1 _ x)
+          (target := fun q ↦ q.1.val) (htarget := fun q ↦ q.1.property)
+          (f := fun q ↦ cellCondExp hN π q.1.val (Fin.cast (congrArg M q.1.property.symm) q.2))
+          (hf_meas := fun q ↦ measurable_cellCondExp hN π q.1.val _)
+          (hf_mem := fun q x ↦ cellCondExp_mem_Icc hN π q.1.val _ x)
           (η := η_low / 2) (by positivity)
       let M' : ℕ → ℕ := fun l ↦ if l = low' then M_new else M l
       let π' : ∀ s : Finset (Fin k), UltraSpace k N → Fin (M' s.card) :=
@@ -519,18 +519,18 @@ theorem exists_partition_tower {k r : ℕ} (hr : 2 ≤ r) (hrk : r ≤ k)
         dsimp only [η']
         rw [ite_eq_right (by omega)]
         let β₀ : UltraSpace k N →
-            {t : Finset (Fin k) // t ∈ e.1.powersetCard (r - 1)} → Fin (M (r - 1)) :=
-          fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.2).2]) (π t.1 x)
-        let eCast : ({t : Finset (Fin k) // t ∈ e.1.powersetCard (r - 1)} → Fin (M (r - 1))) ≃
-            ({t : Finset (Fin k) // t ∈ e.1.powersetCard (r - 1)} → Fin (M' (r - 1))) :=
+            {t : Finset (Fin k) // t ∈ e.val.powersetCard (r - 1)} → Fin (M (r - 1)) :=
+          fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.property).2]) (π t.val x)
+        let eCast : ({t : Finset (Fin k) // t ∈ e.val.powersetCard (r - 1)} → Fin (M (r - 1))) ≃
+            ({t : Finset (Fin k) // t ∈ e.val.powersetCard (r - 1)} → Fin (M' (r - 1))) :=
           Equiv.piCongrRight fun _ ↦
             (Fin.castOrderIso (by dsimp only [M']; rw [ite_eq_right (by omega)])).toEquiv
-        have hβ_eq : (fun x (t : {t : Finset (Fin k) // t ∈ e.1.powersetCard (r - 1)}) ↦
-            Fin.cast (by rw [(Finset.mem_powersetCard.mp t.2).2]) (π' t.1 x)) =
+        have hβ_eq : (fun x (t : {t : Finset (Fin k) // t ∈ e.val.powersetCard (r - 1)}) ↦
+            Fin.cast (by rw [(Finset.mem_powersetCard.mp t.property).2]) (π' t.val x)) =
             eCast ∘ β₀ := by
           funext x t
-          have htne : t.1.card ≠ low' := by
-            have htc := (Finset.mem_powersetCard.mp t.2).2; omega
+          have htne : t.val.card ≠ low' := by
+            have htc := (Finset.mem_powersetCard.mp t.property).2; omega
           apply Fin.ext
           simp [eCast, β₀, π', updateLevel, htne]
         rw [hβ_eq]
@@ -550,12 +550,12 @@ theorem exists_partition_tower {k r : ℕ} (hr : 2 ≤ r) (hrk : r ≤ k)
           rw [hcell_eq]
           let q : {s : Finset (Fin k) // s.card = low} × Fin (M low) :=
             (⟨s, hs⟩, Fin.cast (by rw [hM's, hs]) c)
-          have hcast_eq : Fin.cast (congrArg M q.1.2.symm) q.2 = Fin.cast hM's c := by
+          have hcast_eq : Fin.cast (congrArg M q.1.property.symm) q.2 = Fin.cast hM's c := by
             apply Fin.ext; rfl
           rw [← hcast_eq]
           let β_new : UltraSpace k N →
               {t : Finset (Fin k) // t ∈ s.powersetCard (low - 1)} → Fin M_new :=
-            fun x t ↦ π_new t.1 x
+            fun x t ↦ π_new t.val x
           let eCast :
               ({t : Finset (Fin k) // t ∈ s.powersetCard (low - 1)} → Fin M_new) ≃
               ({t : Finset (Fin k) // t ∈ s.powersetCard (s.card - 1)} → Fin (M' (s.card - 1))) :=
@@ -565,11 +565,11 @@ theorem exists_partition_tower {k r : ℕ} (hr : 2 ≤ r) (hrk : r ≤ k)
                 (by dsimp only [M']; rw [hs, ite_eq_left hlow'_eq.symm])).toEquiv
           have hβ_eq :
               (fun x (t : {t : Finset (Fin k) // t ∈ s.powersetCard (s.card - 1)}) ↦
-                Fin.cast (by rw [(Finset.mem_powersetCard.mp t.2).2]) (π' t.1 x)) =
+                Fin.cast (by rw [(Finset.mem_powersetCard.mp t.property).2]) (π' t.val x)) =
               eCast ∘ β_new := by
             funext x t
-            have ht_card : t.1.card = low' := by
-              have htc := (Finset.mem_powersetCard.mp t.2).2; omega
+            have ht_card : t.val.card = low' := by
+              have htc := (Finset.mem_powersetCard.mp t.property).2; omega
             apply Fin.ext
             simp [eCast, β_new, π', updateLevel, ht_card]
           rw [hβ_eq]
@@ -588,7 +588,7 @@ theorem exists_partition_tower {k r : ℕ} (hr : 2 ≤ r) (hrk : r ≤ k)
           rw [hcell_eq]
           let β₀ : UltraSpace k N →
               {t : Finset (Fin k) // t ∈ s.powersetCard (s.card - 1)} → Fin (M (s.card - 1)) :=
-            fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.2).2]) (π t.1 x)
+            fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.property).2]) (π t.val x)
           let eCast :
               ({t : Finset (Fin k) // t ∈ s.powersetCard (s.card - 1)} →
                 Fin (M (s.card - 1))) ≃
@@ -598,11 +598,11 @@ theorem exists_partition_tower {k r : ℕ} (hr : 2 ≤ r) (hrk : r ≤ k)
               (Fin.castOrderIso (by dsimp only [M']; rw [ite_eq_right (by omega)])).toEquiv
           have hβ_eq :
               (fun x (t : {t : Finset (Fin k) // t ∈ s.powersetCard (s.card - 1)}) ↦
-                Fin.cast (by rw [(Finset.mem_powersetCard.mp t.2).2]) (π' t.1 x)) =
+                Fin.cast (by rw [(Finset.mem_powersetCard.mp t.property).2]) (π' t.val x)) =
               eCast ∘ β₀ := by
             funext x t
-            have htne : t.1.card ≠ low' := by
-              have htc := (Finset.mem_powersetCard.mp t.2).2; omega
+            have htne : t.val.card ≠ low' := by
+              have htc := (Finset.mem_powersetCard.mp t.property).2; omega
             apply Fin.ext
             simp [eCast, β₀, π', updateLevel, htne]
           rw [hβ_eq]
@@ -617,36 +617,36 @@ theorem exists_partition_tower {k r : ℕ} (hr : 2 ≤ r) (hrk : r ≤ k)
     hδ_eq, hη_eq, hparam, ?_, ?_⟩
   · intro e
     let β : UltraSpace k N →
-        {t : Finset (Fin k) // t ∈ e.1.powersetCard (r - 1)} → Fin (M (r - 1)) :=
-      fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.2).2]) (π t.1 x)
-    let proj : LowerCode M e.1 →
-        {t : Finset (Fin k) // t ∈ e.1.powersetCard (r - 1)} → Fin (M (r - 1)) :=
+        {t : Finset (Fin k) // t ∈ e.val.powersetCard (r - 1)} → Fin (M (r - 1)) :=
+      fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.property).2]) (π t.val x)
+    let proj : LowerCode M e.val →
+        {t : Finset (Fin k) // t ∈ e.val.powersetCard (r - 1)} → Fin (M (r - 1)) :=
       fun a t ↦
-        have ht : t.1 ∈ subSets (e.1.card - 1) e.1 := by
-          rw [mem_subSets, e.2]
-          have htp := Finset.mem_powersetCard.mp t.2
+        have ht : t.val ∈ subSets (e.val.card - 1) e.val := by
+          rw [mem_subSets, e.property]
+          have htp := Finset.mem_powersetCard.mp t.property
           exact ⟨htp.1, by omega, by omega⟩
-        Fin.cast (by rw [(Finset.mem_powersetCard.mp t.2).2]) (a ⟨t.1, ht⟩)
-    have hproj : ∀ x, β x = proj (fullLower π e.1 x) := fun _ ↦ rfl
-    have hfull_m : ∀ a : LowerCode M e.1, MeasurableSet (fullLower π e.1 ⁻¹' {a}) := fun a ↦
+        Fin.cast (by rw [(Finset.mem_powersetCard.mp t.property).2]) (a ⟨t.val, ht⟩)
+    have hproj : ∀ x, β x = proj (fullLower π e.val x) := fun _ ↦ rfl
+    have hfull_m : ∀ a : LowerCode M e.val, MeasurableSet (fullLower π e.val ⁻¹' {a}) := fun a ↦
       measurableSet_of_mem_internalAlgebra
         (fullLower_fiber_mem_internalAlgebra (fun t c h1 h2 ↦ hπ_mem t c h1 (by omega)) a)
     have hSe_int : Integrable ((S e).indicator (fun _ ↦ (1 : ℝ))) μ :=
-      (integrable_const (1 : ℝ)).indicator (lowerSigma_le_ambient e.1 _ (hS e))
+      (integrable_const (1 : ℝ)).indicator (lowerSigma_le_ambient e.val _ (hS e))
     have href := integral_abs_sub_finCondExp_refine hfull_m proj hproj hSe_int
     linarith [htop_approx e]
   · intro s c hs1 hs2
     let β : UltraSpace k N →
         {t : Finset (Fin k) // t ∈ s.powersetCard (s.card - 1)} → Fin (M (s.card - 1)) :=
-      fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.2).2]) (π t.1 x)
+      fun x t ↦ Fin.cast (by rw [(Finset.mem_powersetCard.mp t.property).2]) (π t.val x)
     let proj : LowerCode M s →
         {t : Finset (Fin k) // t ∈ s.powersetCard (s.card - 1)} → Fin (M (s.card - 1)) :=
       fun a t ↦
-        have ht : t.1 ∈ subSets (s.card - 1) s := by
+        have ht : t.val ∈ subSets (s.card - 1) s := by
           rw [mem_subSets]
-          have htp := Finset.mem_powersetCard.mp t.2
+          have htp := Finset.mem_powersetCard.mp t.property
           exact ⟨htp.1, by omega, by omega⟩
-        Fin.cast (by rw [(Finset.mem_powersetCard.mp t.2).2]) (a ⟨t.1, ht⟩)
+        Fin.cast (by rw [(Finset.mem_powersetCard.mp t.property).2]) (a ⟨t.val, ht⟩)
     have hproj : ∀ x, β x = proj (fullLower π s x) := fun _ ↦ rfl
     have hfull_m : ∀ a : LowerCode M s, MeasurableSet (fullLower π s ⁻¹' {a}) := fun a ↦
       measurableSet_of_mem_internalAlgebra

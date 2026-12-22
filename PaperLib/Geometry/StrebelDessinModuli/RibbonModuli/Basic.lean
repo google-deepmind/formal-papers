@@ -466,22 +466,22 @@ private theorem color_edgeRev_eq_not {c : M.Vertex → Bool}
     have := hc d; cases h1 : c (M.vertexOf (M.edgeRev d)) <;>
       cases h2 : c (M.vertexOf d) <;> simp_all
   let rB : Equiv.Perm E :=
-    ⟨fun d ↦ ⟨M.rot d.1, by rw [M.vertexOf_rot]; exact d.2⟩,
-     fun d ↦ ⟨M.rot⁻¹ d.1, by rw [hinv]; exact d.2⟩,
-     fun d ↦ Subtype.ext (M.rot.symm_apply_apply d.1),
-     fun d ↦ Subtype.ext (M.rot.apply_symm_apply d.1)⟩
+    ⟨fun d ↦ ⟨M.rot d.val, by rw [M.vertexOf_rot]; exact d.property⟩,
+     fun d ↦ ⟨M.rot⁻¹ d.val, by rw [hinv]; exact d.property⟩,
+     fun d ↦ Subtype.ext (M.rot.symm_apply_apply d.val),
+     fun d ↦ Subtype.ext (M.rot.apply_symm_apply d.val)⟩
   let rW : Equiv.Perm E :=
-    ⟨fun d ↦ ⟨M.edgeRev (M.rot (M.edgeRev d.1)), by
-        rw [hflip, M.vertexOf_rot, hflip, d.2]; rfl⟩,
-     fun d ↦ ⟨M.edgeRev (M.rot⁻¹ (M.edgeRev d.1)), by
-        rw [hflip, hinv, hflip, d.2]; rfl⟩,
+    ⟨fun d ↦ ⟨M.edgeRev (M.rot (M.edgeRev d.val)), by
+        rw [hflip, M.vertexOf_rot, hflip, d.property]; rfl⟩,
+     fun d ↦ ⟨M.edgeRev (M.rot⁻¹ (M.edgeRev d.val)), by
+        rw [hflip, hinv, hflip, d.property]; rfl⟩,
      fun d ↦ Subtype.ext <| by simp [M.edgeRev_apply_apply],
      fun d ↦ Subtype.ext <| by simp [M.edgeRev_apply_apply]⟩
   { E := E, B := {v : M.Vertex // c v = true}, W := {v : M.Vertex // c v = false}
     fintypeE := inferInstance, fintypeB := inferInstance, fintypeW := inferInstance
     decidableEqE := inferInstance, decidableEqB := inferInstance, decidableEqW := inferInstance
-    blackEnd := fun d ↦ ⟨M.vertexOf d.1, d.2⟩
-    whiteEnd := fun d ↦ ⟨M.vertexOf (M.edgeRev d.1), by rw [hflip, d.2]; rfl⟩
+    blackEnd := fun d ↦ ⟨M.vertexOf d.val, d.property⟩
+    whiteEnd := fun d ↦ ⟨M.vertexOf (M.edgeRev d.val), by rw [hflip, d.property]; rfl⟩
     rotB := rB, rotW := rW
     blackEnd_surjective := fun ⟨v, hv⟩ ↦ by
       obtain ⟨d, rfl⟩ := M.vertexOf_surjective v; exact ⟨⟨d, hv⟩, rfl⟩
@@ -489,7 +489,7 @@ private theorem color_edgeRev_eq_not {c : M.Vertex → Bool}
       obtain ⟨d, rfl⟩ := M.vertexOf_surjective v
       exact ⟨⟨M.edgeRev d, by rw [hflip, hv]; rfl⟩, Subtype.ext (by simp [M.edgeRev_apply_apply])⟩
     isCycleOn_rotB := fun ⟨v, _⟩ ↦ by
-      have hz : ∀ (m : ℤ) (z : E), ((rB ^ m) z).1 = (M.rot ^ m) z.1 := fun m ↦ by
+      have hz : ∀ (m : ℤ) (z : E), ((rB ^ m) z).val = (M.rot ^ m) z.val := fun m ↦ by
         induction m with
         | zero => intro _; rfl
         | succ _ ih => intro z; rw [zpow_add_one, Equiv.Perm.mul_apply, zpow_add_one,
@@ -498,16 +498,16 @@ private theorem color_edgeRev_eq_not {c : M.Vertex → Bool}
             Equiv.Perm.mul_apply, ih]; rfl
       refine ⟨⟨fun d hd ↦ ?_, rB.injective.injOn, fun d hd ↦ ?_⟩, fun x hx y hy ↦ ?_⟩
       · simp only [Set.mem_preimage, Set.mem_singleton_iff, Subtype.mk.injEq] at hd ⊢
-        change M.vertexOf (M.rot d.1) = v; rw [M.vertexOf_rot, hd]
+        change M.vertexOf (M.rot d.val) = v; rw [M.vertexOf_rot, hd]
       · simp only [Set.mem_preimage, Set.mem_singleton_iff, Subtype.mk.injEq] at hd
         refine ⟨rB⁻¹ d, ?_, rB.apply_symm_apply d⟩
         simp only [Set.mem_preimage, Set.mem_singleton_iff, Subtype.mk.injEq]
-        change M.vertexOf (M.rot⁻¹ d.1) = v; rw [hinv, hd]
+        change M.vertexOf (M.rot⁻¹ d.val) = v; rw [hinv, hd]
       · simp only [Set.mem_preimage, Set.mem_singleton_iff, Subtype.mk.injEq] at hx hy
         obtain ⟨n, hn⟩ := M.vertexOf_eq_vertexOf_iff.mp (hx.trans hy.symm)
         exact ⟨n, Subtype.ext ((hz n x).trans hn)⟩
     isCycleOn_rotW := fun ⟨v, _⟩ ↦ by
-      have hz : ∀ (m : ℤ) (z : E), ((rW ^ m) z).1 = M.edgeRev ((M.rot ^ m) (M.edgeRev z.1)) :=
+      have hz : ∀ (m : ℤ) (z : E), ((rW ^ m) z).val = M.edgeRev ((M.rot ^ m) (M.edgeRev z.val)) :=
         fun m ↦ by
         induction m with
         | zero => intro z; simp [M.edgeRev_apply_apply]
@@ -517,12 +517,12 @@ private theorem color_edgeRev_eq_not {c : M.Vertex → Bool}
             Equiv.Perm.mul_apply, ih]; dsimp [rW]; rw [M.edgeRev_apply_apply]
       refine ⟨⟨fun d hd ↦ ?_, rW.injective.injOn, fun d hd ↦ ?_⟩, fun x hx y hy ↦ ?_⟩
       · simp only [Set.mem_preimage, Set.mem_singleton_iff, Subtype.mk.injEq] at hd ⊢
-        change M.vertexOf (M.edgeRev (M.edgeRev (M.rot (M.edgeRev d.1)))) = v
+        change M.vertexOf (M.edgeRev (M.edgeRev (M.rot (M.edgeRev d.val)))) = v
         rw [M.edgeRev_apply_apply, M.vertexOf_rot, hd]
       · simp only [Set.mem_preimage, Set.mem_singleton_iff, Subtype.mk.injEq] at hd
         refine ⟨rW⁻¹ d, ?_, rW.apply_symm_apply d⟩
         simp only [Set.mem_preimage, Set.mem_singleton_iff, Subtype.mk.injEq]
-        change M.vertexOf (M.edgeRev (M.edgeRev (M.rot⁻¹ (M.edgeRev d.1)))) = v
+        change M.vertexOf (M.edgeRev (M.edgeRev (M.rot⁻¹ (M.edgeRev d.val)))) = v
         rw [M.edgeRev_apply_apply, hinv, hd]
       · simp only [Set.mem_preimage, Set.mem_singleton_iff, Subtype.mk.injEq] at hx hy
         obtain ⟨n, hn⟩ := M.vertexOf_eq_vertexOf_iff.mp (hx.trans hy.symm)
@@ -533,27 +533,27 @@ def isoOfBipartiteToBipartiteOfColoring (c : M.Vertex → Bool)
     (hc : ∀ d : M.D, c (M.vertexOf (M.edgeRev d)) ≠ c (M.vertexOf d)) :
     (ofBipartite (toBipartiteOfColoring M c hc)).Iso M where
   dart :=
-    { toFun := fun ⟨b, d⟩ ↦ if b then d.1 else M.edgeRev d.1
+    { toFun := fun ⟨b, d⟩ ↦ if b then d.val else M.edgeRev d.val
       invFun := fun d ↦
         if hd : c (M.vertexOf d) = true then ⟨true, ⟨d, hd⟩⟩
         else ⟨false, ⟨M.edgeRev d, by
           rw [color_edgeRev_eq_not M hc, Bool.eq_false_iff.mpr hd]; rfl⟩⟩
       left_inv := fun ⟨b, d⟩ ↦ by
         cases b
-        · have hne : c (M.vertexOf (M.edgeRev d.1)) ≠ true := by
-            rw [color_edgeRev_eq_not M hc, d.2]; decide
+        · have hne : c (M.vertexOf (M.edgeRev d.val)) ≠ true := by
+            rw [color_edgeRev_eq_not M hc, d.property]; decide
           simp only [Bool.false_eq_true, ↓reduceIte, hne, ↓reduceDIte, M.edgeRev_apply_apply]; rfl
-        · simp only [↓reduceIte, d.2, ↓reduceDIte]; rfl
+        · simp only [↓reduceIte, d.property, ↓reduceDIte]; rfl
       right_inv := fun d ↦ by
         by_cases hd : c (M.vertexOf d) = true <;> simp [hd, M.edgeRev_apply_apply] }
   map_rot := by
     rintro ⟨false | true, d⟩
-    · change M.edgeRev (M.edgeRev (M.rot (M.edgeRev d.1))) = M.rot (M.edgeRev d.1)
+    · change M.edgeRev (M.edgeRev (M.rot (M.edgeRev d.val))) = M.rot (M.edgeRev d.val)
       rw [M.edgeRev_apply_apply]
     · rfl
   map_edgeRev := by
     rintro ⟨false | true, d⟩
-    · change d.1 = M.edgeRev (M.edgeRev d.1); rw [M.edgeRev_apply_apply]
+    · change d.val = M.edgeRev (M.edgeRev d.val); rw [M.edgeRev_apply_apply]
     · rfl
 
 /-- **Bipartite ribbon graph bridge**: `M` is bipartite iff isomorphic to `ofBipartite Γ`. -/
@@ -668,7 +668,7 @@ theorem IsConnected.aut_eq_one_of_dart_apply_eq {M : PaperLib.RibbonGraph.{u}} (
   obtain ⟨σ, hσ⟩ := hpre.exists_smul_eq d x
   have hσ' : (σ : Equiv.Perm M.D) d = x := hσ
   rw [Aut.one_dart, Equiv.Perm.one_apply]
-  exact hσ' ▸ (hle σ.2 d).mp hd
+  exact hσ' ▸ (hle σ.property d).mp hd
 
 /-- An uncolored ribbon graph is regular when connected with transitive `Aut` action on darts. -/
 def IsRegular (M : PaperLib.RibbonGraph.{u}) : Prop :=
@@ -960,7 +960,7 @@ theorem closure_blackGen_whiteGen_eq_top :
     ((TauCeti.BipartiteRibbonGraph.isConnected_def Γ).mp hΓ.isConnected).2.exists_smul_eq
       e₀ (f.edge e₀)
   have hg' : (g : Equiv.Perm Γ.E) e₀ = f.edge e₀ := hg
-  obtain ⟨h, hhH, hh⟩ := (hle g.2 e₀).mp ⟨1, one_mem H, by simp⟩
+  obtain ⟨h, hhH, hh⟩ := (hle g.property e₀).mp ⟨1, one_mem H, by simp⟩
   have hfix : (h⁻¹ * f).edge e₀ = e₀ := by
     rw [TauCeti.BipartiteRibbonGraph.Aut.mul_edge, TauCeti.BipartiteRibbonGraph.Aut.inv_edge,
       Equiv.Perm.mul_apply, ← hg', ← hh, Equiv.Perm.inv_def, h.edge.symm_apply_apply]

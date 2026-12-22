@@ -284,7 +284,7 @@ private lemma linearMap_ext_stdBasisForm {k : ℕ} {W : Type*} [AddCommGroup W] 
     have hs : stdBasis7.toBasis.exteriorPower k s =
         ιMulti ℝ k (stdBasis7 ∘ powersetCard.ofFinEmbEquiv.symm s) := by
       rw [basis_apply, ιMulti_family, OrthonormalBasis.coe_toBasis]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hs]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hs]
     exact h _ (powersetCard.ofFinEmbEquiv.symm s).strictMono
   exact LinearMap.congr_fun heq x
 
@@ -439,7 +439,7 @@ theorem stdG2Form_def :
 theorem stdG2Form_apply_basis (i j k : Fin 7) :
     stdG2Form ![stdBasis7 i, stdBasis7 j, stdBasis7 k] = (g2TripleSign i j k : ℝ) := by
   rw [stdG2Form_def]
-  simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.sub_apply,
+  simp only [add_apply, sub_apply,
     stdBasisForm_apply_three, g2TripleSign]
   push_cast; rfl
 
@@ -477,7 +477,7 @@ theorem stdG2DualForm_apply_basis (i j p q : Fin 7) :
     stdG2DualForm ![stdBasis7 i, stdBasis7 j, stdBasis7 p, stdBasis7 q] =
       (g2QuadSign i j p q : ℝ) := by
   rw [stdG2DualForm_eq]
-  simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.sub_apply,
+  simp only [add_apply, sub_apply,
     stdBasisForm_apply_four, g2QuadSign]
   push_cast; rfl
 
@@ -521,7 +521,7 @@ theorem stdG2Form_wedge_stdG2DualForm : stdG2Form.wedge stdG2DualForm = (7 : ℝ
   ext v
   rw [stdG2DualForm_def, stdOrientation7.wedge_formHodgeStar_apply (by simp),
     alternatingFormInner_stdG2Form_self]
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, stdVol7,
+  simp only [smul_apply, smul_eq_mul, stdVol7,
     Orientation.volumeFormL_apply]
   rfl
 
@@ -538,7 +538,7 @@ theorem wedge_stdG2DualForm_eq_zero_iff (γ : Ω[3]) :
     γ.wedge stdG2DualForm = 0 ↔ alternatingFormInner V₇ 3 γ stdG2Form = 0 := by
   have hvol : γ.wedge stdG2DualForm = (alternatingFormInner V₇ 3 γ stdG2Form) • stdVol7 := by
     ext v; rw [stdG2DualForm_def, stdOrientation7.wedge_formHodgeStar_apply (by simp)]
-    simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, stdVol7,
+    simp only [smul_apply, smul_eq_mul, stdVol7,
       Orientation.volumeFormL_apply]; rfl
   rw [hvol, smul_eq_zero]; simp [stdVol7_ne_zero]
 
@@ -749,7 +749,7 @@ theorem g2TwoToOneMap_comp_g2OneToTwoMap (α : Ω[1]) :
   have hinner : alternatingFormInner V₇ 2
       (stdG2Form.curryLeft (stdBasis7 m)) (stdG2Form.curryLeft (stdBasis7 k)) =
       3 * (kDelta m k : ℝ) := by linarith
-  rw [hinner, ContinuousAlternatingMap.smul_apply, smul_eq_mul, stdBasisForm_apply_basis,
+  rw [hinner, smul_apply, smul_eq_mul, stdBasisForm_apply_basis,
     Matrix.det_fin_one]
   simp only [Matrix.of_apply, Matrix.cons_val_zero, kDelta_cast]
   congr 1; by_cases hmk : m = k
@@ -816,7 +816,7 @@ theorem g2WedgeStarTwo_sq (β : Ω[2]) :
     g2OneToTwoMap_comp_g2TwoToOneMap] at h2
   ext v
   have hv := congrArg (fun ω : Ω[2] ↦ ω v) h2
-  simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [add_apply, smul_apply,
     smul_eq_mul] at hv ⊢
   linarith
 
@@ -942,7 +942,7 @@ theorem g2OneToTwoMap_mem (α : Ω[1]) : g2OneToTwoMap α ∈ g2LambdaTwo7 := by
   have h := g2OneToTwoMap_comp_g2TwoToOneMap (g2OneToTwoMap α)
   rw [g2TwoToOneMap_comp_g2OneToTwoMap, map_smul] at h
   ext v; have hv := congrArg (fun ω : Ω[2] ↦ ω v) h
-  simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [add_apply, smul_apply,
     smul_eq_mul] at hv ⊢
   linarith
 
@@ -955,8 +955,8 @@ def g2OneToTwo7 : Ω[1] ≃ₗ[ℝ] g2LambdaTwo7 :=
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul g2OneToTwoMap _ _) }
     ((1 / 3 : ℝ) • (g2TwoToOneMap.comp g2LambdaTwo7.subtype))
     (LinearMap.ext fun β ↦ Subtype.ext <| by
-      change g2OneToTwoMap ((1 / 3 : ℝ) • g2TwoToOneMap β.1) = β.1
-      rw [map_smul, g2OneToTwoMap_comp_g2TwoToOneMap, mem_g2LambdaTwo7_iff.1 β.2]; module)
+      change g2OneToTwoMap ((1 / 3 : ℝ) • g2TwoToOneMap β.val) = β.val
+      rw [map_smul, g2OneToTwoMap_comp_g2TwoToOneMap, mem_g2LambdaTwo7_iff.1 β.property]; module)
     (LinearMap.ext fun α ↦ by
       change (1 / 3 : ℝ) • g2TwoToOneMap (g2OneToTwoMap α) = α
       rw [g2TwoToOneMap_comp_g2OneToTwoMap]; module)
@@ -1001,7 +1001,7 @@ theorem stdG2Form_metric_recovery (X Y : V₇) :
       ⟪X, Y⟫_ℝ • stdVol7 := by
   have hmemY : stdG2Form.curryLeft Y ∈ g2LambdaTwo7 := by
     rw [← formHodgeStar_wedge_stdG2DualForm_eq_curryLeft Y]
-    exact (g2OneToTwo7 (alternatingFormEquiv V₇ 1 (ιMulti ℝ 1 ![Y]))).2
+    exact (g2OneToTwo7 (alternatingFormEquiv V₇ 1 (ιMulti ℝ 1 ![Y]))).property
   have hwedgeY : (stdG2Form.curryLeft Y).wedge stdG2Form =
       (2 : ℝ) • ⋆₂₅ (stdG2Form.curryLeft Y) := by
     have h := congrArg ⋆₂₅ (mem_g2LambdaTwo7_iff.1 hmemY)
@@ -1009,11 +1009,11 @@ theorem stdG2Form_metric_recovery (X Y : V₇) :
   ext v
   have hassoc := ContinuousAlternatingMap.wedge_assoc
     (stdG2Form.curryLeft X) (stdG2Form.curryLeft Y) stdG2Form v
-  rw [ContinuousAlternatingMap.smul_apply, hassoc, show v ∘ Fin.cast (Nat.add_assoc 2 2 3).symm = v
+  rw [smul_apply, hassoc, show v ∘ Fin.cast (Nat.add_assoc 2 2 3).symm = v
     from rfl, hwedgeY, ContinuousAlternatingMap.wedge_smul_right,
-    ContinuousAlternatingMap.smul_apply, stdOrientation7.wedge_formHodgeStar_apply (by simp),
+    smul_apply, stdOrientation7.wedge_formHodgeStar_apply (by simp),
     alternatingFormInner_curryLeft_stdG2Form]
-  simp only [smul_eq_mul, ContinuousAlternatingMap.smul_apply, stdVol7,
+  simp only [smul_eq_mul, smul_apply, stdVol7,
     Orientation.volumeFormL_apply]
   change (1 / 6 : ℝ) * (2 * (3 * ⟪X, Y⟫_ℝ * stdOrientation7.volumeForm v)) =
     ⟪X, Y⟫_ℝ * stdOrientation7.volumeForm v
@@ -1151,7 +1151,7 @@ theorem formHodgeStar_one_eq_neg_quarter_wedge_stdG2Form (α : Ω[1]) :
       g2OneToThree7Map_apply]
   rw [hl, map_smul] at h
   ext v; have hv := congrArg (fun ω : Ω[6] ↦ ω v) h
-  simp only [ContinuousAlternatingMap.neg_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [neg_apply, smul_apply,
     smul_eq_mul] at hv ⊢
   linarith
 

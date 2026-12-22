@@ -29,6 +29,11 @@ modules (`VertexAlgebra`):
   `VertexAlgebra.IsCompletelyReducible`, `VertexAlgebra.IsRationalIn`, `VertexAlgebra.IsRational`,
   `VertexAlgebra.isDirectSumOfCopies_of_isHolomorphic_of_isCompletelyReducible`.
 - Positive & negative witnesses on `(ℂ, 0)`, `(ℂ[X], 0)`, and the rank-$1$ Heisenberg VOA.
+
+## References
+
+* Masahiko Miyamoto, *Rationality of holomorphic vertex operator algebras*, arXiv:2303.12268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -656,7 +661,7 @@ theorem isNatGradable_iff {W : FormalVertexModule A M} {weight : ℤ → Submodu
       (∀ {k : ℤ} {a : V}, a ∈ weight k → ∀ {n : ℕ} {u : M}, u ∈ grad n → ∀ m : ℤ,
         (k + (n : ℤ) - m - 1 < 0 → ((W.field a)[[m]]) u = 0) ∧
         (∀ r : ℕ, (r : ℤ) = k + (n : ℤ) - m - 1 → ((W.field a)[[m]]) u ∈ grad r)) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.isInternal, h.ncoeff_mem⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 end NatGradable
 end VertexAlgebra
 section GradedSubmodule
@@ -698,7 +703,7 @@ theorem isGradedSubmodule_iff_decomposeLinearEquiv {grad : ℕ → Submodule K M
       conv_lhs => rw [← hcoe]; rw [DirectSum.coeAddMonoidHom_eq_dfinsuppSum, DFinsupp.sum]
     rw [hsum]
     exact Submodule.sum_mem _ fun i _ ↦
-      Submodule.mem_iSup_of_mem i ⟨hcomp x hx i, (DirectSum.decomposeLinearEquiv grad x i).2⟩
+      Submodule.mem_iSup_of_mem i ⟨hcomp x hx i, (DirectSum.decomposeLinearEquiv grad x i).property⟩
 
 /-- Equivalence of `Submodule.IsGradedSubmodule` with
 `DirectSum.IsInternal (fun n ↦ (U ⊓ grad n).comap U.subtype)` when `DirectSum.IsInternal grad`. -/
@@ -714,9 +719,9 @@ theorem isGradedSubmodule_iff_isInternal {grad : ℕ → Submodule K M}
         (⨆ (j : ℕ) (_ : j ≠ i), U ⊓ grad j).comap U.subtype :=
       iSup₂_le fun j hj ↦
         Submodule.comap_mono (le_iSup₂ (f := fun j (_ : j ≠ i) ↦ U ⊓ grad j) j hj)
-    exact Subtype.ext (Submodule.disjoint_def.mp (hind' i) x.1 hx₁ (hle hx₂))
+    exact Subtype.ext (Submodule.disjoint_def.mp (hind' i) x.val hx₁ (hle hx₂))
   refine ⟨fun hU ↦ ⟨hind, eq_top_iff.mpr fun x _ ↦ ?_⟩, fun ⟨_, htop⟩ x hx ↦ ?_⟩
-  · have hx' : (x : M) ∈ ⨆ n : ℕ, U ⊓ grad n := hU x.2
+  · have hx' : (x : M) ∈ ⨆ n : ℕ, U ⊓ grad n := hU x.property
     have hmap : (⨆ n : ℕ, (U ⊓ grad n).comap U.subtype).map U.subtype = ⨆ n : ℕ, U ⊓ grad n := by
       rw [Submodule.map_iSup]; refine iSup_congr fun n ↦ ?_
       rw [Submodule.map_comap_eq, Submodule.range_subtype, inf_eq_right.mpr inf_le_left]
@@ -752,7 +757,7 @@ theorem submodule (hW : IsNatGradable W weight grad) {U : Submodule K M}
     fun {k a} ha {n u} hu m ↦ ?_⟩
   obtain ⟨hneg, hpos⟩ := hW.ncoeff_mem ha hu.2 m
   exact ⟨fun hlt ↦ Subtype.ext (by simpa using hneg hlt),
-    fun r hr ↦ ⟨by simpa using hUsub.ncoeff_mem a u.2 m, by simpa using hpos r hr⟩⟩
+    fun r hr ↦ ⟨by simpa using hUsub.ncoeff_mem a u.property m, by simpa using hpos r hr⟩⟩
 
 /-- Induced `ℕ`-grading on `hUsub.quotient` modulo a graded vertex submodule `U`. -/
 theorem quotient (hW : IsNatGradable W weight grad) {U : Submodule K M}
@@ -874,14 +879,14 @@ theorem isGradedSubmodule_ker (hW : IsNatGradable W weight grad)
   rw [LinearMap.mem_ker, FormalVertexModuleHom.coe_toLinearMap] at hx ⊢
   have hmap_dec : ∀ y : M, DirectSum.decomposeLinearEquiv grad₂ (f y) n =
       ⟨f ((DirectSum.decomposeLinearEquiv grad y n : grad n) : M),
-        hf n (DirectSum.decomposeLinearEquiv grad y n).2⟩ := fun y ↦
+        hf n (DirectSum.decomposeLinearEquiv grad y n).property⟩ := fun y ↦
     DirectSum.Decomposition.inductionOn (ℳ := grad) (motive := fun z ↦
       DirectSum.decomposeLinearEquiv grad₂ (f z) n =
         ⟨f ((DirectSum.decomposeLinearEquiv grad z n : grad n) : M),
-          hf n (DirectSum.decomposeLinearEquiv grad z n).2⟩) (Subtype.ext (by simp))
+          hf n (DirectSum.decomposeLinearEquiv grad z n).property⟩) (Subtype.ext (by simp))
       (fun {i} z ↦ Subtype.ext <| by
         rw [DirectSum.decomposeLinearEquiv_apply_coe grad i z,
-          DirectSum.decomposeLinearEquiv_apply_coe grad₂ i ⟨f z.1, hf i z.2⟩]
+          DirectSum.decomposeLinearEquiv_apply_coe grad₂ i ⟨f z.val, hf i z.property⟩]
         by_cases hin : i = n
         · subst hin; rw [DirectSum.lof_eq_of, DirectSum.lof_eq_of, DirectSum.of_eq_same,
             DirectSum.of_eq_same]
@@ -907,7 +912,7 @@ theorem isGradedSubmodule_of_eigenspace [CharZero K] (hW : IsNatGradable W weigh
       ((DirectSum.decomposeLinearEquiv grad (T z) j : grad j) : M) =
         (c₀ + (j : K)) • ((DirectSum.decomposeLinearEquiv grad z j : grad j) : M)) (by simp)
       (fun {i} z ↦ by
-        rw [hT i z.2, map_smul, DirectSum.decomposeLinearEquiv_apply_coe grad i z]
+        rw [hT i z.property, map_smul, DirectSum.decomposeLinearEquiv_apply_coe grad i z]
         by_cases hij : i = j
         · subst hij; rw [DirectSum.smul_apply, DirectSum.lof_eq_of, DirectSum.of_eq_same,
             Submodule.coe_smul]
@@ -1246,12 +1251,12 @@ theorem isRationalIn_zero_derivation_complex.{v} :
         fun h ↦ b.ne_zero i (congrArg Subtype.val h).symm⟩, fun S _ ↦ or_iff_not_imp_left.mpr
         fun hbot ↦ ?_⟩
     obtain ⟨x, hxS, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hbot
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.2
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property
     have hc0 : c ≠ 0 := fun h0 ↦ hx0 (Subtype.ext (by rw [← hc, h0, zero_smul]; rfl))
     have hbi : (⟨b i, Submodule.subset_span rfl⟩ : U i) ∈ S := by
       convert S.smul_mem c⁻¹ hxS using 1; apply Subtype.ext; simp [← hc, inv_smul_smul₀ hc0]
     exact eq_top_iff.mpr fun y _ ↦ by
-      obtain ⟨d, hd⟩ := Submodule.mem_span_singleton.mp y.2
+      obtain ⟨d, hd⟩ := Submodule.mem_span_singleton.mp y.property
       convert S.smul_mem d hbi using 1; exact Subtype.ext hd.symm
 
 /-- **Positive witness (rational)**: `(ℂ, 0)` with weight concentrated in degree `0` is rational. -/
@@ -1308,8 +1313,8 @@ theorem not_isRational_euler_polynomial_complex :
     have h1 : (1 : Polynomial ℂ) ∈ ⨆ i : ι, U i := by rw [hInt.submodule_iSup_eq_top]; trivial
     rw [iSup_of_empty, Submodule.mem_bot] at h1; exact one_ne_zero h1
   obtain ⟨i⟩ := hne; have : Nontrivial (U i) := (hIrr i).nontrivial
-  obtain ⟨p, hp0⟩ := exists_ne (0 : U i); have hp1 : p.1 ≠ 0 := fun h ↦ hp0 (Subtype.ext h)
-  let I := Ideal.span ({Polynomial.X * p.1} : Set (Polynomial ℂ))
+  obtain ⟨p, hp0⟩ := exists_ne (0 : U i); have hp1 : p.val ≠ 0 := fun h ↦ hp0 (Subtype.ext h)
+  let I := Ideal.span ({Polynomial.X * p.val} : Set (Polynomial ℂ))
   let S : Submodule ℂ (U i) := (I.restrictScalars ℂ).comap (U i).subtype
   have hSsub : (hU i).submodule.IsSubmodule S := by
     rw [FormalVertexModule.isSubmodule_iff]; intro a q hq n
@@ -1317,12 +1322,13 @@ theorem not_isRational_euler_polynomial_complex :
     rw [FormalVertexModule.IsSubmodule.coe_ncoeff_submodule_field_apply]
     exact (isSubmodule_ideal_poly_complex I).ncoeff_mem a hq n
   rcases (hIrr i).eq_bot_or_eq_top hSsub with hbot | htop
-  · have hXp_mem : Polynomial.X * p.1 ∈ U i := by
-      simpa [A] using (hU i).ncoeff_mem Polynomial.X p.2 (-1)
-    have hmem : (⟨Polynomial.X * p.1, hXp_mem⟩ : U i) ∈ S := Ideal.subset_span (Set.mem_singleton _)
+  · have hXp_mem : Polynomial.X * p.val ∈ U i := by
+      simpa [A] using (hU i).ncoeff_mem Polynomial.X p.property (-1)
+    have hmem : (⟨Polynomial.X * p.val, hXp_mem⟩ : U i) ∈ S :=
+        Ideal.subset_span (Set.mem_singleton _)
     rw [hbot, Submodule.mem_bot] at hmem
     exact mul_ne_zero Polynomial.X_ne_zero hp1 (congrArg Subtype.val hmem)
-  · have hmem : p.1 ∈ I := by change p ∈ S; rw [htop]; trivial
+  · have hmem : p.val ∈ I := by change p ∈ S; rw [htop]; trivial
     obtain ⟨q, hq⟩ := Ideal.mem_span_singleton.mp hmem
     have hq0 : q ≠ 0 := fun h0 ↦ hp1 (by simpa [h0] using hq)
     have hdeg := congrArg Polynomial.natDegree hq

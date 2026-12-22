@@ -4,7 +4,8 @@ public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import PaperLib.Analysis.BanachLocalTheory.MaureyPisier
-public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Basic
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Lp
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 
 import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
@@ -118,6 +119,9 @@ Maurey convexification bound:
 - Tuomas Hytönen, Jan van Neerven, Mark Veraar, and Lutz Weis, *Analysis in Banach Spaces.
   Volume I: Martingales and Littlewood--Paley Theory*, Ergebnisse der Mathematik und ihrer
   Grenzgebiete (3), Vol. 63, Springer, Cham, 2016, DOI `10.1007/978-3-319-48520-1`.
+* Vladimir Kadets, Artur Kulykov, Olha Shevchenko, *Connection between the Riemann integrability
+  of a multi-valued function and of its convex hull*, arXiv:2105.10681 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1020,14 +1024,14 @@ theorem not_isBConvex_lp_top : ¬ IsBConvex ℝ (lp (fun _ : ℕ ↦ ℝ) ∞) :
     · rw [Real.norm_eq_abs, abs_unit_int_cast]
     · simp
   obtain ⟨θ, hθ⟩ := hbound x hx_norm
-  set m₀ : ℕ := (e θ).1
-  have hm₀ : m₀ < 2 ^ k := (e θ).2
+  set m₀ : ℕ := (e θ).val
+  have hm₀ : m₀ < 2 ^ k := (e θ).isLt
   have heval : (∑ i : Fin k, θ i • x i) m₀ = (k : ℝ) := by
     let ev := lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) ∞ m₀
     rw [show (∑ i : Fin k, θ i • x i) m₀ = ∑ i : Fin k, (θ i • x i) m₀ from
       map_sum ev (fun i : Fin k ↦ θ i • x i) univ]
     have hterm (i : Fin k) : (θ i • x i) m₀ = 1 := by
-      rw [unit_smul_eq_cast, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [unit_smul_eq_cast, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       have hxm : (x i) m₀ = ((θ i : ℤ) : ℝ) := by
         change (if hm : m₀ < 2 ^ k then ((e.symm ⟨m₀, hm⟩ i : ℤ) : ℝ) else 0) = _
         simp only [hm₀, ↓reduceDIte, show (⟨m₀, hm₀⟩ : Fin (2 ^ k)) = e θ from rfl,
@@ -1058,15 +1062,15 @@ private lemma finset_product_marginal_smul {E : Type*} [AddCommGroup E] [Module 
     (w : ∀ i, ι i → ℝ) (hw1 : ∀ i, ∑ j, w i j = 1) (i₀ : Fin n) (g : ι i₀ → E) :
     ∑ ω : (∀ i, ι i), (∏ i : Fin n, w i (ω i)) • g (ω i₀) = ∑ j : ι i₀, w i₀ j • g j := by
   let Ω := ∀ i : Fin n, ι i
-  let Ω' := ∀ i : {i : Fin n // i ≠ i₀}, ι i.1
+  let Ω' := ∀ i : {i : Fin n // i ≠ i₀}, ι i.val
   let e : Ω ≃ ι i₀ × Ω' := Equiv.piSplitAt i₀ ι
   have heq : ∑ ω : Ω, (∏ i : Fin n, w i (ω i)) • g (ω i₀) =
-      ∑ p : ι i₀ × Ω', (w i₀ p.1 * ∏ i : {i : Fin n // i ≠ i₀}, w i.1 (p.2 i)) • g p.1 := by
+      ∑ p : ι i₀ × Ω', (w i₀ p.1 * ∏ i : {i : Fin n // i ≠ i₀}, w i.val (p.2 i)) • g p.1 := by
     refine Fintype.sum_equiv e (fun ω : Ω ↦ (∏ i : Fin n, w i (ω i)) • g (ω i₀))
-      (fun p : ι i₀ × Ω' ↦ (w i₀ p.1 * ∏ i : {i : Fin n // i ≠ i₀}, w i.1 (p.2 i)) • g p.1)
+      (fun p : ι i₀ × Ω' ↦ (w i₀ p.1 * ∏ i : {i : Fin n // i ≠ i₀}, w i.val (p.2 i)) • g p.1)
       fun ω ↦ ?_
     change (∏ i : Fin n, w i (ω i)) • g (ω i₀) =
-      (w i₀ (ω i₀) * ∏ i : {i : Fin n // i ≠ i₀}, w i.1 (ω i.1)) • g (ω i₀)
+      (w i₀ (ω i₀) * ∏ i : {i : Fin n // i ≠ i₀}, w i.val (ω i.val)) • g (ω i₀)
     congr 1
     rw [← Finset.mul_prod_erase univ (fun i ↦ w i (ω i)) (Finset.mem_univ i₀)]
     congr 1
@@ -1074,11 +1078,11 @@ private lemma finset_product_marginal_smul {E : Type*} [AddCommGroup E] [Module 
       (fun _ ↦ by simp) (fun i ↦ w i (ω i))
   rw [heq, Fintype.sum_prod_type]
   refine sum_congr rfl fun j _ ↦ ?_
-  have hsmul : ∑ ω' : Ω', (w i₀ j * ∏ i, w i.1 (ω' i)) • g j =
-      (∑ ω' : Ω', ∏ i : {i : Fin n // i ≠ i₀}, w i.1 (ω' i)) • (w i₀ j • g j) := by
+  have hsmul : ∑ ω' : Ω', (w i₀ j * ∏ i, w i.val (ω' i)) • g j =
+      (∑ ω' : Ω', ∏ i : {i : Fin n // i ≠ i₀}, w i.val (ω' i)) • (w i₀ j • g j) := by
     rw [sum_smul]
     exact sum_congr rfl fun ω' _ ↦ by rw [mul_comm, mul_smul]
-  rw [hsmul, ← Fintype.prod_sum (fun i : {i : Fin n // i ≠ i₀} ↦ fun k ↦ w i.1 k)]
+  rw [hsmul, ← Fintype.prod_sum (fun i : {i : Fin n // i ≠ i₀} ↦ fun k ↦ w i.val k)]
   simp [hw1]
 
 private lemma product_symmetrization_rpow {E : Type*} [NormedAddCommGroup E]

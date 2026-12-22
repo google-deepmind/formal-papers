@@ -64,6 +64,11 @@ a proper subfield of `ℝ` by separating `√2` or `√3`, and record concrete s
   `Real.not_isRatSqrt_two_sqrt_three`, `Real.ratSqrtSubfield_two_inf_ratSqrtSubfield_three`:
   non-vacuity witnesses, properness in `ℝ`, and `ℚ(√3)` / `ℚ(√2)` separation and intersection
   specializations.
+
+## References
+
+* Berthold-Georg Englert, *Thomas-Fermi equation revisited: A variation on a theme by Majorana*,
+  arXiv:2603.29482 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,17 +387,17 @@ private lemma conj_involutive {d : ℕ} (hd : ¬ IsSquare d) {x : ℝ} (hx : IsR
 noncomputable def ratSqrtConjEquiv {d : ℕ} (hd : ¬ IsSquare d) :
     ratSqrtSubfield d ≃+* ratSqrtSubfield d where
   toFun x :=
-    ⟨(mem_ratSqrtSubfield.mp x.2).conj,
-      mem_ratSqrtSubfield.mpr (mem_ratSqrtSubfield.mp x.2).isRatSqrt_conj⟩
+    ⟨(mem_ratSqrtSubfield.mp x.property).conj,
+      mem_ratSqrtSubfield.mpr (mem_ratSqrtSubfield.mp x.property).isRatSqrt_conj⟩
   invFun x :=
-    ⟨(mem_ratSqrtSubfield.mp x.2).conj,
-      mem_ratSqrtSubfield.mpr (mem_ratSqrtSubfield.mp x.2).isRatSqrt_conj⟩
-  left_inv x := Subtype.ext (conj_involutive hd (mem_ratSqrtSubfield.mp x.2))
-  right_inv x := Subtype.ext (conj_involutive hd (mem_ratSqrtSubfield.mp x.2))
+    ⟨(mem_ratSqrtSubfield.mp x.property).conj,
+      mem_ratSqrtSubfield.mpr (mem_ratSqrtSubfield.mp x.property).isRatSqrt_conj⟩
+  left_inv x := Subtype.ext (conj_involutive hd (mem_ratSqrtSubfield.mp x.property))
+  right_inv x := Subtype.ext (conj_involutive hd (mem_ratSqrtSubfield.mp x.property))
   map_mul' x y := Subtype.ext <| by
-    have hx' : IsRatSqrt d x := mem_ratSqrtSubfield.mp x.2
-    have hy' : IsRatSqrt d y := mem_ratSqrtSubfield.mp y.2
-    have hxy' : IsRatSqrt d ↑(x * y) := mem_ratSqrtSubfield.mp (x * y).2
+    have hx' : IsRatSqrt d x := mem_ratSqrtSubfield.mp x.property
+    have hy' : IsRatSqrt d y := mem_ratSqrtSubfield.mp y.property
+    have hxy' : IsRatSqrt d ↑(x * y) := mem_ratSqrtSubfield.mp (x * y).property
     change hxy'.conj = hx'.conj * hy'.conj
     obtain ⟨a₁, b₁, hx⟩ := id hx'
     obtain ⟨a₂, b₂, hy⟩ := id hy'
@@ -415,9 +420,9 @@ noncomputable def ratSqrtConjEquiv {d : ℕ} (hd : ¬ IsSquare d) :
         rw [Real.mul_self_sqrt d.cast_nonneg]
       _ = ((a₁ : ℝ) - (b₁ : ℝ) * √(d : ℝ)) * ((a₂ : ℝ) - (b₂ : ℝ) * √(d : ℝ)) := by ring
   map_add' x y := Subtype.ext <| by
-    have hx' : IsRatSqrt d x := mem_ratSqrtSubfield.mp x.2
-    have hy' : IsRatSqrt d y := mem_ratSqrtSubfield.mp y.2
-    have hxy' : IsRatSqrt d ↑(x + y) := mem_ratSqrtSubfield.mp (x + y).2
+    have hx' : IsRatSqrt d x := mem_ratSqrtSubfield.mp x.property
+    have hy' : IsRatSqrt d y := mem_ratSqrtSubfield.mp y.property
+    have hxy' : IsRatSqrt d ↑(x + y) := mem_ratSqrtSubfield.mp (x + y).property
     change hxy'.conj = hx'.conj + hy'.conj
     obtain ⟨a₁, b₁, hx⟩ := id hx'
     obtain ⟨a₂, b₂, hy⟩ := id hy'
@@ -432,7 +437,8 @@ noncomputable def ratSqrtConjEquiv {d : ℕ} (hd : ¬ IsSquare d) :
 /-- Coercion to `ℝ` of `Real.ratSqrtConjEquiv hd x` equals `(mem_ratSqrtSubfield.mp x.2).conj`. -/
 @[simp]
 theorem ratSqrtConjEquiv_apply_coe {d : ℕ} (hd : ¬ IsSquare d) (x : ratSqrtSubfield d) :
-    ((ratSqrtConjEquiv hd x : ratSqrtSubfield d) : ℝ) = (mem_ratSqrtSubfield.mp x.2).conj := by
+    ((ratSqrtConjEquiv hd x : ratSqrtSubfield d) : ℝ) =
+        (mem_ratSqrtSubfield.mp x.property).conj := by
   rfl
 
 /-- `Real.ratSqrtConjEquiv hd` is self-inverse. -/
@@ -445,7 +451,7 @@ theorem ratSqrtConjEquiv_symm {d : ℕ} (hd : ¬ IsSquare d) :
 @[simp]
 theorem ratSqrtConjEquiv_apply_apply {d : ℕ} (hd : ¬ IsSquare d) (x : ratSqrtSubfield d) :
     ratSqrtConjEquiv hd (ratSqrtConjEquiv hd x) = x :=
-  Subtype.ext (conj_involutive hd (mem_ratSqrtSubfield.mp x.2))
+  Subtype.ext (conj_involutive hd (mem_ratSqrtSubfield.mp x.property))
 
 /-- When `¬ IsSquare d`, `Real.ratSqrtConjEquiv hd` fixes rational casts in
 `Real.ratSqrtSubfield d`. -/

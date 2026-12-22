@@ -889,7 +889,7 @@ theorem exists_knnEstimator_distinct_fin3 :
   let X : Fin 3 → ℝ := fun i ↦ (i : ℝ)
   let y : Fin 3 → ℝ := fun i ↦ 2 * (i : ℝ) + 2
   have hdist : ∀ i : Fin 3, dist (-1 : ℝ) (X i) = (i : ℝ) + 1 := fun i ↦ by
-    have hi : (0 : ℝ) ≤ (i : ℝ) := Nat.cast_nonneg i.1
+    have hi : (0 : ℝ) ≤ (i : ℝ) := Nat.cast_nonneg i.val
     rw [Real.dist_eq, abs_of_nonpos (by linarith)]
     ring
   have hinj : Function.Injective (fun i : Fin 3 ↦ dist (-1 : ℝ) (X i)) := by

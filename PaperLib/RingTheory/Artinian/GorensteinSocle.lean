@@ -6,6 +6,7 @@ public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.Algebra.Module.Submodule.Essential
 public import TauCeti.RingTheory.SimpleModule.Socle
 public import TauCeti.RingTheory.TrivSqZeroExt
+import TauCeti.RingTheory.Length
 
 /-!
 # Gorenstein Artinian Local Rings, Socle Essentiality, and Canonical Modules
@@ -94,18 +95,18 @@ theorem le_socle_socle (I : Ideal R) : I ≤ Ideal.socle (I.socle R) R := by
 
 /-- Functorial `R`-linear restriction `I.socle M →ₗ[R] I.socle N` of `f : M →ₗ[R] N`. -/
 def socleMap (I : Ideal R) (f : M →ₗ[R] N) : I.socle M →ₗ[R] I.socle N where
-  toFun x := ⟨f x.1, fun a ha ↦ by rw [← f.map_smul, x.2 a ha, map_zero]⟩
-  map_add' x y := Subtype.ext (f.map_add x.1 y.1)
-  map_smul' r x := Subtype.ext (f.map_smul r x.1)
+  toFun x := ⟨f x.val, fun a ha ↦ by rw [← f.map_smul, x.property a ha, map_zero]⟩
+  map_add' x y := Subtype.ext (f.map_add x.val y.val)
+  map_smul' r x := Subtype.ext (f.map_smul r x.val)
 
 /-- Pointwise unfolding formula for `Ideal.socleMap`. -/
 lemma socleMap_def (I : Ideal R) (f : M →ₗ[R] N) (x : I.socle M) :
-    I.socleMap f x = ⟨f x.1, fun a ha ↦ by rw [← f.map_smul, x.2 a ha, map_zero]⟩ := rfl
+    I.socleMap f x = ⟨f x.val, fun a ha ↦ by rw [← f.map_smul, x.property a ha, map_zero]⟩ := rfl
 
 /-- Coercion of `I.socleMap f x` to `N` evaluates to `f x.1`. -/
 @[simp, grind =]
 theorem coe_socleMap_apply (I : Ideal R) (f : M →ₗ[R] N) (x : I.socle M) :
-    (I.socleMap f x : N) = f x.1 := rfl
+    (I.socleMap f x : N) = f x.val := rfl
 
 /-- `Ideal.socleMap` sends `LinearMap.id` to `LinearMap.id`. -/
 @[simp]
@@ -134,7 +135,7 @@ lemma socleEquiv_def (I : Ideal R) (e : M ≃ₗ[R] N) :
 /-- Coercion of `I.socleEquiv e x` to `N` evaluates to `e x.1`. -/
 @[simp, grind =]
 theorem coe_socleEquiv_apply (I : Ideal R) (e : M ≃ₗ[R] N) (x : I.socle M) :
-    (I.socleEquiv e x : N) = e x.1 := rfl
+    (I.socleEquiv e x : N) = e x.val := rfl
 
 /-- `Ideal.socleEquiv` sends `LinearEquiv.refl` to `LinearEquiv.refl`. -/
 @[simp]
@@ -161,9 +162,9 @@ theorem map_subtype_ker_socleMap (I : Ideal R) (f : M →ₗ[R] N) :
 /-- Binary product compatibility `I.socle (M × N) ≃ₗ[R] I.socle M × I.socle N`. -/
 def socleProdEquiv (I : Ideal R) (M₁ N₁ : Type*) [AddCommMonoid M₁] [Module R M₁]
     [AddCommMonoid N₁] [Module R N₁] : I.socle (M₁ × N₁) ≃ₗ[R] I.socle M₁ × I.socle N₁ where
-  toFun x := (⟨x.1.1, fun a ha ↦ congrArg Prod.fst (x.2 a ha)⟩,
-    ⟨x.1.2, fun a ha ↦ congrArg Prod.snd (x.2 a ha)⟩)
-  invFun x := ⟨(x.1.1, x.2.1), fun a ha ↦ Prod.ext (x.1.2 a ha) (x.2.2 a ha)⟩
+  toFun x := (⟨x.val.1, fun a ha ↦ congrArg Prod.fst (x.property a ha)⟩,
+    ⟨x.val.2, fun a ha ↦ congrArg Prod.snd (x.property a ha)⟩)
+  invFun x := ⟨(x.1.val, x.2.val), fun a ha ↦ Prod.ext (x.1.property a ha) (x.2.property a ha)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -173,19 +174,19 @@ def socleProdEquiv (I : Ideal R) (M₁ N₁ : Type*) [AddCommMonoid M₁] [Modul
 @[simp]
 theorem socleProdEquiv_apply (I : Ideal R) (x : I.socle (M × N)) :
     I.socleProdEquiv M N x =
-      (⟨x.1.1, fun a ha ↦ congrArg Prod.fst (x.2 a ha)⟩,
-       ⟨x.1.2, fun a ha ↦ congrArg Prod.snd (x.2 a ha)⟩) := rfl
+      (⟨x.val.1, fun a ha ↦ congrArg Prod.fst (x.property a ha)⟩,
+       ⟨x.val.2, fun a ha ↦ congrArg Prod.snd (x.property a ha)⟩) := rfl
 
 /-- Inverse evaluation of `Ideal.socleProdEquiv`. -/
 @[simp]
 theorem socleProdEquiv_symm_apply (I : Ideal R) (x : I.socle M × I.socle N) :
-    ((I.socleProdEquiv M N).symm x : M × N) = (x.1.1, x.2.1) := rfl
+    ((I.socleProdEquiv M N).symm x : M × N) = (x.1.val, x.2.val) := rfl
 
 /-- Arbitrary indexed product compatibility `I.socle (∀ j, M j) ≃ₗ[R] ∀ j, I.socle (M j)`. -/
 def soclePiEquiv (I : Ideal R) {ι : Type*} (M : ι → Type*) [∀ j, AddCommMonoid (M j)]
     [∀ j, Module R (M j)] : I.socle (∀ j, M j) ≃ₗ[R] ∀ j, I.socle (M j) where
-  toFun x j := ⟨x.1 j, fun a ha ↦ congrFun (x.2 a ha) j⟩
-  invFun x := ⟨fun j ↦ (x j).1, fun a ha ↦ funext fun j ↦ (x j).2 a ha⟩
+  toFun x j := ⟨x.val j, fun a ha ↦ congrFun (x.property a ha) j⟩
+  invFun x := ⟨fun j ↦ (x j).val, fun a ha ↦ funext fun j ↦ (x j).property a ha⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -195,13 +196,13 @@ def soclePiEquiv (I : Ideal R) {ι : Type*} (M : ι → Type*) [∀ j, AddCommMo
 @[simp]
 theorem coe_soclePiEquiv_apply (I : Ideal R) {ι : Type*} {M : ι → Type*}
     [∀ j, AddCommMonoid (M j)] [∀ j, Module R (M j)] (x : I.socle (∀ j, M j)) (j : ι) :
-    (I.soclePiEquiv M x j : M j) = x.1 j := rfl
+    (I.soclePiEquiv M x j : M j) = x.val j := rfl
 
 /-- Coordinatewise inverse evaluation of `Ideal.soclePiEquiv`. -/
 @[simp]
 theorem coe_soclePiEquiv_symm_apply (I : Ideal R) {ι : Type*} {M : ι → Type*}
     [∀ j, AddCommMonoid (M j)] [∀ j, Module R (M j)] (x : ∀ j, I.socle (M j)) (j : ι) :
-    ((I.soclePiEquiv M).symm x : ∀ j, M j) j = (x j).1 := rfl
+    ((I.soclePiEquiv M).symm x : ∀ j, M j) j = (x j).val := rfl
 end CommSemiring
 end Ideal
 
@@ -273,18 +274,11 @@ theorem Submodule.eq_of_le_of_length_ge [IsArtinian R M] [IsNoetherian R M]
   refine hAB.eq_of_not_lt fun hlt ↦ hlen.not_gt ?_
   simpa only [Module.length_submodule] using Submodule.height_strictMono hlt
 
-/-- An injective linear map into a finite-length module of equal length is surjective. -/
-theorem LinearMap.surjective_of_injective_of_length_eq [IsArtinian R N] [IsNoetherian R N]
-    {f : M →ₗ[R] N} (hf : Function.Injective f) (hlen : Module.length R M = Module.length R N) :
-    Function.Surjective f := by
-  rw [← LinearMap.range_eq_top]; by_contra hne
-  exact ((LinearEquiv.ofInjective f hf).symm.length_eq.trans hlen).not_lt (Submodule.length_lt hne)
-
 /-- An injective linear map into a finite-length module of equal length is bijective. -/
 theorem LinearMap.bijective_of_injective_of_length_eq [IsArtinian R N] [IsNoetherian R N]
     {f : M →ₗ[R] N} (hf : Function.Injective f) (hlen : Module.length R M = Module.length R N) :
     Function.Bijective f :=
-  ⟨hf, LinearMap.surjective_of_injective_of_length_eq hf hlen⟩
+  ⟨hf, TauCeti.surjective_of_injective_of_length_eq hf (hlen.trans_ne Module.length_ne_top) hlen⟩
 
 private lemma inf_socle_eq_bot_iff_of_isEssential {I : Ideal R}
     (hEss : TauCeti.IsEssential (I.socle M)) (K : Submodule R M) :
@@ -293,7 +287,8 @@ private lemma inf_socle_eq_bot_iff_of_isEssential {I : Ideal R}
 
 private lemma socle_eq_bot_iff_of_isEssential {I : Ideal R}
     (hEss : TauCeti.IsEssential (I.socle M)) : I.socle M = ⊥ ↔ Subsingleton M :=
-  ⟨fun h ↦ TauCeti.isEssential_bot_iff.mp (h ▸ hEss), fun _ ↦ Subsingleton.elim _ _⟩
+  ⟨fun h ↦ (Submodule.subsingleton_iff R).mp (TauCeti.isEssential_bot_iff.mp (h ▸ hEss)),
+    fun _ ↦ Subsingleton.elim _ _⟩
 
 private lemma one_le_length_socle_of_isEssential [Nontrivial M] {I : Ideal R}
     (hEss : TauCeti.IsEssential (I.socle M)) : 1 ≤ Module.length R (I.socle M) :=
@@ -363,8 +358,8 @@ theorem IsLocalRing.socle_maximalIdeal_eq_socle :
     refine isSimpleModule_iff_toSpanSingleton_surjective.mpr
       ⟨⟨⟨0, Submodule.zero_mem _⟩, ⟨x, Submodule.mem_span_singleton_self x⟩,
         fun h ↦ hx0 (congrArg Subtype.val h.symm)⟩, fun y hy z ↦ ?_⟩
-    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp y.2
-    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp z.2
+    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp y.property
+    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp z.property
     have hrm : r ∉ IsLocalRing.maximalIdeal R := fun hmem ↦
       hy (Subtype.ext (hr.symm.trans (hx r hmem)))
     obtain ⟨u, rfl⟩ := IsLocalRing.notMem_maximalIdeal.mp hrm
@@ -467,7 +462,7 @@ variable {R S : Type*} [CommRing R] [CommRing S] [IsLocalRing R] [IsLocalRing S]
 theorem Ideal.length_socle_le_add_of_covBy {I J : Ideal S} (hIJ : I ⋖ J) :
     Module.length S (I.socle S) ≤
       Module.length S (J.socle S) + Module.length S ((IsLocalRing.maximalIdeal S).socle S) := by
-  obtain ⟨x, hxJ, hxI⟩ := IsConcreteLE.exists_of_lt hIJ.lt
+  obtain ⟨x, hxJ, hxI⟩ := exists_mem_notMem_of_lt hIJ.lt
   have hsup : I ⊔ Ideal.span {x} = J := by
     have hlt : I < I ⊔ Ideal.span {x} := lt_of_le_of_ne le_sup_left fun heq ↦
       hxI (heq ▸ Ideal.mem_sup_right (Ideal.mem_span_singleton_self x))
@@ -482,10 +477,10 @@ theorem Ideal.length_socle_le_add_of_covBy {I J : Ideal S} (hIJ : I ⋖ J) :
       exact hm _
     rwa [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap] at h0
   let f : I.socle S →ₗ[S] (IsLocalRing.maximalIdeal S).socle S :=
-    { toFun := fun s ↦ ⟨x * s.1, fun m hm ↦ by
-        simpa [smul_eq_mul, mul_assoc] using s.2 (m * x) (hmul m hm)⟩
-      map_add' := fun s₁ s₂ ↦ Subtype.ext (mul_add x s₁.1 s₂.1)
-      map_smul' := fun r s ↦ Subtype.ext (by simp [smul_eq_mul, mul_left_comm x r s.1]) }
+    { toFun := fun s ↦ ⟨x * s.val, fun m hm ↦ by
+        simpa [smul_eq_mul, mul_assoc] using s.property (m * x) (hmul m hm)⟩
+      map_add' := fun s₁ s₂ ↦ Subtype.ext (mul_add x s₁.val s₂.val)
+      map_smul' := fun r s ↦ Subtype.ext (by simp [smul_eq_mul, mul_left_comm x r s.val]) }
   have hker : LinearMap.ker f.rangeRestrict =
       Submodule.comap (I.socle S).subtype (J.socle S) := by
     ext ⟨s, hs⟩
@@ -511,11 +506,6 @@ theorem Ideal.length_socle_le_add_of_covBy {I J : Ideal S} (hIJ : I ⋖ J) :
   exact add_le_add_right (Module.length_le_of_injective (LinearMap.range f).subtype
     (Submodule.subtype_injective _)) _
 
-/-- A ring isomorphism between local rings maps maximal ideal onto maximal ideal. -/
-theorem RingEquiv.map_maximalIdeal (e : R ≃+* S) :
-    Ideal.map e (IsLocalRing.maximalIdeal R) = IsLocalRing.maximalIdeal S :=
-  IsLocalRing.eq_maximalIdeal (Ideal.map_isMaximal_of_equiv e)
-
 /-- A ring isomorphism between local rings preserves and reflects membership in the maximal
 ideal. -/
 theorem RingEquiv.mem_maximalIdeal_iff (e : R ≃+* S) {x : R} :
@@ -529,36 +519,26 @@ theorem RingEquiv.length_socle_maximalIdeal_eq (e : R ≃+* S) :
   have : RingHomSurjective e.toRingHom := ⟨e.surjective⟩
   let f : (IsLocalRing.maximalIdeal R).socle R →ₛₗ[e.toRingHom]
       (IsLocalRing.maximalIdeal S).socle S :=
-    { toFun := fun x ↦ ⟨e x.1, fun s hs ↦ by
+    { toFun := fun x ↦ ⟨e x.val, fun s hs ↦ by
         obtain ⟨r, rfl⟩ := e.surjective s
-        simpa [smul_eq_mul] using congrArg e (x.2 r (e.mem_maximalIdeal_iff.mp hs))⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add e x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_mul e r x.1) }
+        simpa [smul_eq_mul] using congrArg e (x.property r (e.mem_maximalIdeal_iff.mp hs))⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add e x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (map_mul e r x.val) }
   have hf : Function.Bijective f :=
     ⟨fun _ _ h ↦ Subtype.ext (e.injective (congrArg Subtype.val h)), fun y ↦
-      ⟨⟨e.symm y.1, fun r hr ↦ by
-        simpa [smul_eq_mul] using congrArg e.symm (y.2 (e r) (e.mem_maximalIdeal_iff.mpr hr))⟩,
-       Subtype.ext (e.apply_symm_apply y.1)⟩⟩
+      ⟨⟨e.symm y.val, fun r hr ↦ by
+        simpa [smul_eq_mul] using congrArg e.symm (y.property (e r)
+            (e.mem_maximalIdeal_iff.mpr hr))⟩,
+       Subtype.ext (e.apply_symm_apply y.val)⟩⟩
   rw [Module.length, Module.length, WithBot.unbot_inj,
     Order.krullDim_eq_of_orderIso (Submodule.orderIsoMapComapOfBijective f hf)]
-
-private lemma isArtinianRing_of_ringEquiv {A B : Type*} [CommRing A] [CommRing B]
-    (e : A ≃+* B) [IsArtinianRing A] : IsArtinianRing B := by
-  let _ : Algebra A B := e.toRingHom.toAlgebra
-  let eL : A ≃ₗ[A] B :=
-    { toFun := e, invFun := e.symm, left_inv := e.left_inv, right_inv := e.right_inv,
-      map_add' := map_add e,
-      map_smul' := fun r x ↦ by
-        rw [RingHom.id_apply, smul_eq_mul, Algebra.smul_def, map_mul]; rfl }
-  have : Module.Finite A B := Module.Finite.equiv eL
-  exact IsArtinianRing.of_finite A B
 
 /-- `IsLocalRing.IsGorensteinArtin` is invariant under ring equivalences. -/
 theorem RingEquiv.isGorensteinArtin_iff (e : R ≃+* S) :
     IsLocalRing.IsGorensteinArtin R ↔ IsLocalRing.IsGorensteinArtin S :=
-  ⟨fun h ↦ ⟨have := h.isArtinianRing; isArtinianRing_of_ringEquiv e,
+  ⟨fun h ↦ ⟨have := h.isArtinianRing; e.isArtinianRing,
       e.length_socle_maximalIdeal_eq ▸ h.length_socle_eq_one⟩,
-   fun h ↦ ⟨have := h.isArtinianRing; isArtinianRing_of_ringEquiv e.symm,
+   fun h ↦ ⟨have := h.isArtinianRing; e.symm.isArtinianRing,
       e.length_socle_maximalIdeal_eq.symm ▸ h.length_socle_eq_one⟩⟩
 
 variable (R) in
@@ -767,15 +747,15 @@ theorem TrivSqZeroExt.length_maximalIdeal :
   let σ : TrivSqZeroExt K M →+* K := (TrivSqZeroExt.fstHom K K M).toRingHom
   have : RingHomSurjective σ := ⟨fun r ↦ ⟨TrivSqZeroExt.inl r, rfl⟩⟩
   let f : IsLocalRing.maximalIdeal (TrivSqZeroExt K M) →ₛₗ[σ] M :=
-    { toFun := fun x ↦ x.1.snd
+    { toFun := fun x ↦ x.val.snd
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun a x ↦ by
-        have hx : x.1.fst = 0 := TrivSqZeroExt.mem_maximalIdeal_iff_fst_eq_zero.mp x.2
+        have hx : x.val.fst = 0 := TrivSqZeroExt.mem_maximalIdeal_iff_fst_eq_zero.mp x.property
         simp [σ, hx] }
   have hf : Function.Bijective f :=
     ⟨fun x y h ↦ Subtype.ext <| TrivSqZeroExt.ext
-      ((TrivSqZeroExt.mem_maximalIdeal_iff_fst_eq_zero.mp x.2).trans
-        (TrivSqZeroExt.mem_maximalIdeal_iff_fst_eq_zero.mp y.2).symm) h,
+      ((TrivSqZeroExt.mem_maximalIdeal_iff_fst_eq_zero.mp x.property).trans
+        (TrivSqZeroExt.mem_maximalIdeal_iff_fst_eq_zero.mp y.property).symm) h,
      fun m ↦ ⟨⟨TrivSqZeroExt.inr m, TrivSqZeroExt.mem_maximalIdeal_iff_fst_eq_zero.mpr rfl⟩, rfl⟩⟩
   rw [Module.length, Module.length, WithBot.unbot_inj,
     Order.krullDim_eq_of_orderIso (Submodule.orderIsoMapComapOfBijective f hf)]
@@ -889,7 +869,7 @@ theorem nontrivial_socle (hω : Module.IsCanonicalModule R ω) :
 /-- Every canonical module over a commutative local ring is nontrivial. -/
 theorem nontrivial (hω : Module.IsCanonicalModule R ω) : Nontrivial ω := by
   obtain ⟨x, y, hxy⟩ := hω.nontrivial_socle
-  exact ⟨⟨x.1, y.1, fun h ↦ hxy (Subtype.ext h)⟩⟩
+  exact ⟨⟨x.val, y.val, fun h ↦ hxy (Subtype.ext h)⟩⟩
 
 /-- Transport of `Module.IsCanonicalModule` along an `R`-linear isomorphism. -/
 theorem of_linearEquiv (hω : Module.IsCanonicalModule R ω) (e : ω ≃ₗ[R] ω') :

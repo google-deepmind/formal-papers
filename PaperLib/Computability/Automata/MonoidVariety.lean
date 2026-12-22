@@ -63,6 +63,8 @@ inclusion chain `I < J < DA < A < M` (Eilenberg, 1976; Pin, 1986; Tilson, 1987):
 * J.-É. Pin, *Varieties of Formal Languages*, Plenum Press, 1986, ISBN 978-0-306-42294-2.
 * B. Tilson, *Categories as algebra: an essential ingredient in the theory of monoids*, Journal of
   Pure and Applied Algebra **48** (1987), 83–198, `doi:10.1016/0022-4049(87)90108-3`.
+* Nathan Grosshans, Pierre McKenzie, Luc Segoufin, *Tameness and the power of programs over
+  monoids in DA*, arXiv:2101.07495 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -307,11 +309,11 @@ theorem contains_pi (V : MonoidVariety) {ι : Type*} [Finite ι] {M : ι → Typ
   classical
   let _ : DecidableEq ι := Classical.decEq ι
   let _ : Fintype ι := Fintype.ofFinite ι
-  suffices ∀ s : Finset ι, V.Contains (∀ i : s, M i.1) by
+  suffices ∀ s : Finset ι, V.Contains (∀ i : s, M i.val) by
     have huniv := this Finset.univ
-    let e : (∀ i : (Finset.univ : Finset ι), M i.1) ≃* ∀ i : ι, M i :=
+    let e : (∀ i : (Finset.univ : Finset ι), M i.val) ≃* ∀ i : ι, M i :=
       { toFun := fun f i ↦ f ⟨i, Finset.mem_univ i⟩
-        invFun := fun f i ↦ f i.1
+        invFun := fun f i ↦ f i.val
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl }
@@ -320,13 +322,13 @@ theorem contains_pi (V : MonoidVariety) {ι : Type*} [Finite ι] {M : ι → Typ
   induction s using Finset.induction_on with
   | empty => exact V.contains_of_subsingleton _
   | @insert a s ha ih =>
-    have hprod : V.Contains (M a × ∀ i : ↥s, M i.1) := V.contains_prod (h a) ih
-    let e : (∀ i : ↥(insert a s), M i.1) ≃* M a × ∀ i : ↥s, M i.1 :=
+    have hprod : V.Contains (M a × ∀ i : ↥s, M i.val) := V.contains_prod (h a) ih
+    let e : (∀ i : ↥(insert a s), M i.val) ≃* M a × ∀ i : ↥s, M i.val :=
       { toFun := fun f ↦ (f ⟨a, Finset.mem_insert_self a s⟩,
-          fun i ↦ f ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
+          fun i ↦ f ⟨i.val, Finset.mem_insert_of_mem i.property⟩)
         invFun := fun p i ↦
-          if hia : i.1 = a then cast (congrArg M hia.symm) p.1
-          else p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left hia⟩
+          if hia : i.val = a then cast (congrArg M hia.symm) p.1
+          else p.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left hia⟩
         left_inv := fun f ↦ funext fun ⟨val, hmem⟩ ↦ by
           dsimp only
           split_ifs with hia
@@ -335,7 +337,7 @@ theorem contains_pi (V : MonoidVariety) {ι : Type*} [Finite ι] {M : ι → Typ
         right_inv := fun ⟨x, g⟩ ↦ Prod.ext
           (by simp)
           (funext fun i ↦ by
-            have hne : i.1 ≠ a := fun hEq ↦ ha (hEq ▸ i.2)
+            have hne : i.val ≠ a := fun hEq ↦ ha (hEq ▸ i.property)
             simp [hne])
         map_mul' := fun _ _ ↦ rfl }
     exact V.contains_of_divides hprod (MonoidDivides.of_mulEquiv e)
@@ -454,7 +456,7 @@ def trivial : MonoidVariety :=
   ofPred (fun M _ _ ↦ Subsingleton M) inferInstance
     (fun {M N} _ _ _ _ hN ⟨U, _, hf⟩ ↦ by
       have _ : Subsingleton N := hN
-      have _ : Subsingleton U := ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.1 b.1)⟩
+      have _ : Subsingleton U := ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.val b.val)⟩
       exact Function.Surjective.subsingleton hf)
     (fun {M N} _ _ _ _ hM hN ↦ by
       have _ : Subsingleton M := hM
@@ -471,7 +473,7 @@ def comm : MonoidVariety :=
       rw [← map_mul, ← map_mul]
       congr 1
       ext
-      exact hN a.1 b.1)
+      exact hN a.val b.val)
     (fun {M N} instM _ instN _ hM hN ↦ by
       let _ := instM; let _ := instN
       intro (a : M × N) (b : M × N)
@@ -490,8 +492,8 @@ def jTrivial : MonoidVariety :=
         rw [← map_mul, idempotentPower_divides f (a * b)]
       rw [hpow]
       refine ⟨?_, ?_⟩
-      · rw [← map_mul]; congr 1; ext; exact (hN a.1 b.1).1
-      · rw [← map_mul]; congr 1; ext; exact (hN a.1 b.1).2)
+      · rw [← map_mul]; congr 1; ext; exact (hN a.val b.val).1
+      · rw [← map_mul]; congr 1; ext; exact (hN a.val b.val).2)
     (fun {M N} instM finM instN finN hM hN ↦ by
       let _ := instM; let _ := finM; let _ := instN; let _ := finN
       rintro ⟨a₁, a₂⟩ ⟨b₁, b₂⟩
@@ -516,7 +518,7 @@ def da : MonoidVariety :=
       rw [hpow, ← map_mul, ← map_mul]
       congr 1
       ext
-      exact hN a.1 b.1)
+      exact hN a.val b.val)
     (fun {M N} instM finM instN finN hM hN ↦ by
       let _ := instM; let _ := finM; let _ := instN; let _ := finN
       rintro ⟨a₁, a₂⟩ ⟨b₁, b₂⟩
@@ -535,7 +537,7 @@ def aperiodic : MonoidVariety :=
       rw [pow_succ, idempotentPower_divides f a, ← map_mul]
       congr 1
       ext
-      exact (hN a.1).trans (pow_succ a.1 _))
+      exact (hN a.val).trans (pow_succ a.val _))
     (fun {M N} instM finM instN finN hM hN ↦ by
       let _ := instM; let _ := finM; let _ := instN; let _ := finN
       intro (a : M × N)
@@ -698,25 +700,26 @@ theorem isLocally_of_divides (V : MonoidVariety) {S T : Type*} [Semigroup S] [Se
     exact Semigroup.powSucc_eq_self_of_isIdempotentElem he (ωU - 1)
   let W : Submonoid (Semigroup.Corner (f₀ : T) hf₀_idem) :=
     { carrier := {c | c.val ∈ U}
-      one_mem' := f₀.2
+      one_mem' := f₀.property
       mul_mem' := fun ha hb ↦ U.mul_mem ha hb }
   let g : W →* Semigroup.Corner e he :=
     { toFun := fun c ↦
-        ⟨f ⟨c.1.val, c.2⟩,
+        ⟨f ⟨c.val.val, c.property⟩,
           by
-            have h1 : f (f₀ * ⟨c.1.val, c.2⟩) = f ⟨c.1.val, c.2⟩ := by
-              congr 1; ext; exact c.1.mul_left
+            have h1 : f (f₀ * ⟨c.val.val, c.property⟩) = f ⟨c.val.val, c.property⟩ := by
+              congr 1; ext; exact c.val.mul_left
             rwa [map_mul, hff₀] at h1,
           by
-            have h2 : f (⟨c.1.val, c.2⟩ * f₀) = f ⟨c.1.val, c.2⟩ := by
-              congr 1; ext; exact c.1.mul_right
+            have h2 : f (⟨c.val.val, c.property⟩ * f₀) = f ⟨c.val.val, c.property⟩ := by
+              congr 1; ext; exact c.val.mul_right
             rwa [map_mul, hff₀] at h2⟩
       map_one' := by ext; exact hff₀
-      map_mul' := fun a b ↦ by ext; exact map_mul f ⟨a.1.val, a.2⟩ ⟨b.1.val, b.2⟩ }
+      map_mul' := fun a b ↦ by ext; exact map_mul f ⟨a.val.val, a.property⟩ ⟨b.val.val,
+          b.property⟩ }
   refine V.contains_of_divides (hT (f₀ : T) hf₀_idem) ⟨W, g, fun c ↦ ?_⟩
   obtain ⟨w, hfw⟩ := hf c.val
-  let x : Semigroup.Corner (f₀ : T) hf₀_idem := Semigroup.Corner.compress hf₀_idem w.1
-  have hxU : x.val ∈ U := U.mul_mem (U.mul_mem f₀.2 w.2) f₀.2
+  let x : Semigroup.Corner (f₀ : T) hf₀_idem := Semigroup.Corner.compress hf₀_idem w.val
+  have hxU : x.val ∈ U := U.mul_mem (U.mul_mem f₀.property w.property) f₀.property
   refine ⟨⟨x, hxU⟩, ?_⟩
   ext
   change f (f₀ * w * f₀) = c.val

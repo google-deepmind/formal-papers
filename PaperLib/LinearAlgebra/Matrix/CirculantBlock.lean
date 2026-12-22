@@ -6,8 +6,8 @@ module
 
 public import PaperLib.LinearAlgebra.Matrix.CirculantDFT
 public import PaperLib.LinearAlgebra.Matrix.CirculantSpectral
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
@@ -50,15 +50,25 @@ unitary DFT matrix `Matrix.dftMatrix` from `PaperLib.LinearAlgebra.Matrix.Circul
    - `Matrix.isUnit_circulantBlock_iff_isUnit_poly`,
      `Matrix.isUnit_circulantBlock_iff_isUnit_det_poly`, `Matrix.isCirculantBlock_inv`, and
      `Matrix.circulantBlockSubgroup`.
-6. **Rational MCB cyclotomic singularity reduction and concrete witnesses**:
+6. **Rational MCB cyclotomic singularity reduction and sharpness**:
    - `Matrix.det_circulantBlock_eq_zero_iff_exists_divisor_det_eval_eq_zero` and
      `Matrix.det_eq_zero_iff_exists_divisor_of_isCirculantBlock`: a rational `MCB_{r, t}` matrix
      is singular if and only if `E(ω_k)` is singular for some divisor `k ∣ r`.
-   - `Matrix.circulantBlock_rat_witness_fin2_fin3` and
-     `Matrix.circulantBlock_complex_sharpness_fin1_fin3`.
+   - `Matrix.circulantBlock_complex_sharpness_fin1_fin3`: complex sharpness witness.
+
+## References
+
+- Robert M. Gray, *Toeplitz and Circulant Matrices: A Review*, Foundations and Trends in
+  Communications and Information Theory (2006), DOI `10.1561/0100000006`.
+- T. De Mazancourt and D. Gerlic, *The inverse of a block-circulant matrix*, IEEE Transactions on
+  Antennas and Propagation (1983), DOI `10.1109/tap.1983.1143132`.
+- Julio Cesar Ruiz Claeyssen and Liara Aparecida dos Santos Leal, *Diagonalization and spectral
+  decomposition of factor block circulant matrices*, Linear Algebra and its Applications (1988),
+  DOI `10.1016/0024-3795(88)90124-3`.
+* Amir Dahari, Nati Linial, *Hyperpaths*, arXiv:2011.09936 (2020) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Polynomial Matrix
 
@@ -70,6 +80,7 @@ section CyclicShift
 
 /-- The `r × r` cyclic shift permutation matrix `P` over `R`, defined as the column-circulant
 matrix whose first column has `1` in position `1 % r` and `0` elsewhere. -/
+@[expose]
 def cyclicShift (R : Type*) [Zero R] [One R] (r : ℕ) : Matrix (Fin r) (Fin r) R :=
   Matrix.circulant (fun i : Fin r ↦ if (i : ℕ) = 1 % r then 1 else 0)
 
@@ -167,6 +178,7 @@ end CyclicShift
 section ComplexDFT
 
 /-- The standard primitive complex `r`-th root of unity `ω_r = exp (2 π i / r)`. -/
+@[expose]
 noncomputable def primRootComplex (r : ℕ) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I / r)
 
@@ -188,7 +200,7 @@ theorem primRootComplex_pow_self (r : ℕ) :
 /-- For positive `k ∣ r` with `0 < r`, `primRootComplex k = (primRootComplex r) ^ (r / k)`. -/
 theorem primRootComplex_div_eq_pow {k r : ℕ} (hk : 0 < k) (hr : 0 < r) (hkr : k ∣ r) :
     primRootComplex k = (primRootComplex r) ^ (r / k) := by
-  rw [primRootComplex_def, primRootComplex_def, ← Complex.exp_nat_mul]
+  rw [primRootComplex_def, primRootComplex_def, ← Complex.exp_natCast_mul]
   congr 1
   rcases hkr with ⟨m, rfl⟩
   have hm : m ≠ 0 := by
@@ -263,7 +275,7 @@ theorem dftMatrix_mul_circulant_mul_inv {r : ℕ} (hr : 0 < r) (c : Fin r → �
   rw [htr, Matrix.mul_assoc, hinv, Matrix.mul_one]
   congr 1
   ext j
-  rw [dftCirculantEigenvalue_eq_eval_circulantPoly, primRootComplex_def, ← Complex.exp_int_mul]
+  rw [dftCirculantEigenvalue_eq_eval_circulantPoly, primRootComplex_def, ← Complex.exp_intCast_mul]
   congr 2
   have hr0 : (r : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hr.ne'
   push_cast
@@ -277,6 +289,7 @@ section CirculantBlockBasic
 
 /-- A `t × t` block matrix whose `(α, β)`-th block is the `r × r` circulant matrix
 `Matrix.circulant (c α β)`. -/
+@[expose]
 def circulantBlock {R : Type*} {r t : ℕ} (c : Fin t → Fin t → Fin r → R) :
     Matrix (Fin t × Fin r) (Fin t × Fin r) R :=
   Matrix.of fun p q ↦ Matrix.circulant (c p.1 q.1) p.2 q.2
@@ -359,6 +372,7 @@ theorem circulantBlock_mul {R : Type*} [NonUnitalNonAssocSemiring R] {r t : ℕ}
   simpa only [Matrix.mul_apply, Matrix.circulant_apply] using hmul
 
 /-- Predicate characterizing matrices with circulant blocks (`MCB_{r, t}`). -/
+@[expose]
 def IsCirculantBlock {R : Type*} {r t : ℕ}
     (E : Matrix (Fin t × Fin r) (Fin t × Fin r) R) : Prop :=
   ∃ c : Fin t → Fin t → Fin r → R, E = circulantBlock c
@@ -423,6 +437,7 @@ theorem isCirculantBlock_mul {R : Type*} [NonUnitalNonAssocSemiring R] {r t : �
 
 /-- The `R`-subalgebra of `Matrix (Fin t × Fin r) (Fin t × Fin r) R` consisting of matrices with
 circulant blocks (`MCB_{r, t}(R)`). -/
+@[expose]
 def circulantBlockSubalgebra (R : Type*) [CommSemiring R] (r t : ℕ) [NeZero r] :
     Subalgebra R (Matrix (Fin t × Fin r) (Fin t × Fin r) R) where
   carrier := {E | IsCirculantBlock E}
@@ -442,6 +457,7 @@ theorem mem_circulantBlockSubalgebra {R : Type*} [CommSemiring R] {r t : ℕ} [N
 
 /-- The quotient polynomial matrix `E(P) ∈ M_t(R[X]/(X^r - 1))` associated to the block generators
 `c : Fin t → Fin t → Fin r → R`. -/
+@[expose]
 noncomputable def circulantBlockPoly {R : Type*} [CommRing R] {r t : ℕ}
     (c : Fin t → Fin t → Fin r → R) :
     Matrix (Fin t) (Fin t) (AdjoinRoot (Polynomial.X ^ r - 1 : R[X])) :=
@@ -461,6 +477,7 @@ theorem circulantBlockPoly_apply {R : Type*} [CommRing R] {r t : ℕ}
 
 /-- The scalar `t × t` evaluation matrix `E(z) ∈ M_t(S)` obtained by evaluating each entry
 representer polynomial `Matrix.circulantPoly (c α β)` at `z : S`. -/
+@[expose]
 noncomputable def circulantBlockEval {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
     {r t : ℕ} (c : Fin t → Fin t → Fin r → R) (z : S) : Matrix (Fin t) (Fin t) S :=
   Matrix.of fun α β ↦ Polynomial.aeval z (Matrix.circulantPoly (c α β))
@@ -546,19 +563,14 @@ shift matrix `cyclicShift R r`. -/
 noncomputable def circulantBlockAlgEquiv (R : Type*) [CommRing R] (r t : ℕ) [NeZero r] :
     Matrix (Fin t) (Fin t) (AdjoinRoot (Polynomial.X ^ r - 1 : R[X])) ≃ₐ[R]
       circulantBlockSubalgebra R r t :=
-  let evalShift : AdjoinRoot (Polynomial.X ^ r - 1 : R[X]) →ₐ[R] Matrix (Fin r) (Fin r) R :=
-    Ideal.Quotient.liftₐ (Ideal.span {(Polynomial.X ^ r - 1 : R[X])})
-      (Polynomial.aeval (cyclicShift R r)) fun p hp ↦ by
-        rcases Ideal.mem_span_singleton.mp hp with ⟨q, rfl⟩
-        rw [map_mul, adjoinRoot_aeval_cyclicShift_zero, zero_mul]
   let φ : Matrix (Fin t) (Fin t) (AdjoinRoot (Polynomial.X ^ r - 1 : R[X])) →ₐ[R]
       circulantBlockSubalgebra R r t :=
     { toFun := fun M ↦
-        ⟨Matrix.of fun p q ↦ evalShift (M p.1 q.1) p.2 q.2, by
-          refine ⟨fun α β i ↦ evalShift (M α β) i 0, ?_⟩
+        ⟨Matrix.of fun p q ↦ adjoinRootToCirculantAlgHom R r (M p.1 q.1) p.2 q.2, by
+          refine ⟨fun α β i ↦ adjoinRootToCirculantAlgHom R r (M α β) i 0, ?_⟩
           ext ⟨α, i⟩ ⟨β, j⟩
           obtain ⟨c, hc⟩ := adjoinRoot_exists_circulantPoly (M α β)
-          have hval : evalShift (M α β) = Matrix.circulant c := by
+          have hval : adjoinRootToCirculantAlgHom R r (M α β) = Matrix.circulant c := by
             rw [hc]
             exact adjoinRootToCirculantAlgHom_mk_circulantPoly c
           simp only [Matrix.of_apply, circulantBlock_apply, hval, Matrix.circulant_apply,
@@ -600,15 +612,16 @@ noncomputable def circulantBlockAlgEquiv (R : Type*) [CommRing R] (r t : ℕ) [N
       apply adjoinRootToCirculantAlgHom_injective
       ext i j
       have h := congrFun (congrFun (congrArg Subtype.val hMN) (α, i)) (β, j)
-      simpa [φ, evalShift, adjoinRootToCirculantAlgHom] using h
+      simpa [φ] using h
     · rintro ⟨E, hE⟩
       rcases hE with ⟨c, rfl⟩
       refine ⟨circulantBlockPoly c, ?_⟩
       apply Subtype.ext
       ext ⟨α, i⟩ ⟨β, j⟩
-      have hval : evalShift (circulantBlockPoly c α β) = Matrix.circulant (c α β) :=
+      have hval : adjoinRootToCirculantAlgHom R r (circulantBlockPoly c α β) =
+          Matrix.circulant (c α β) :=
         adjoinRootToCirculantAlgHom_mk_circulantPoly (c α β)
-      change evalShift (circulantBlockPoly c α β) i j = c α β (i - j)
+      change adjoinRootToCirculantAlgHom R r (circulantBlockPoly c α β) i j = c α β (i - j)
       rw [hval, Matrix.circulant_apply]
 
 @[simp, grind =]
@@ -641,6 +654,7 @@ end CirculantBlockBasic
 section BlockDiagonalization
 
 /-- The block-diagonal DFT matrix `I_t ⊗ F_r` on `Fin t × Fin r`. -/
+@[expose]
 noncomputable def blockDftMatrix (r t : ℕ) : Matrix (Fin t × Fin r) (Fin t × Fin r) ℂ :=
   Matrix.of fun p q ↦ if p.1 = q.1 then dftMatrix r p.2 q.2 else 0
 
@@ -1043,10 +1057,11 @@ theorem isCirculantBlock_inv {K : Type*} [Field K] {r t : ℕ} [NeZero r]
     have h := congrArg Subtype.val u.inv_mul
     simpa [hu] using h
   rw [Matrix.inv_eq_left_inv hleft]
-  exact (↑u⁻¹ : circulantBlockSubalgebra K r t).2
+  exact (↑u⁻¹ : circulantBlockSubalgebra K r t).property
 
 /-- The subgroup of `GL (Fin t × Fin r) K` consisting of all nonsingular matrices with circulant
 blocks (`MCB_{r, t}(K) ∩ GL_{rt}(K)`). -/
+@[expose]
 def circulantBlockSubgroup (K : Type*) [Field K] (r t : ℕ) [NeZero r] :
     Subgroup (Matrix.GeneralLinearGroup (Fin t × Fin r) K) where
   carrier := {g | IsCirculantBlock (g : Matrix (Fin t × Fin r) (Fin t × Fin r) K)}
@@ -1184,7 +1199,7 @@ section Witnesses
 2. The `2 × 2` block matrix with `3 × 3` circulant blocks `![1, 1, 1]` on the diagonal and `0` off
    the diagonal is singular (`det = 0`), with `E(ω_1)` nonsingular (`det = 9 ≠ 0`) and `E(ω_3)`
    singular (`det = 0`). -/
-theorem circulantBlock_rat_witness_fin2_fin3 :
+private theorem circulantBlock_rat_witness_fin2_fin3 :
     let cId : Fin 2 → Fin 2 → Fin 3 → ℚ :=
       fun α β ↦ if α = β then Pi.single 0 1 else 0
     let cSing : Fin 2 → Fin 2 → Fin 3 → ℚ :=

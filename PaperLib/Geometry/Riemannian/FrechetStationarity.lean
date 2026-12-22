@@ -54,6 +54,12 @@ axioms:
   `Riemannian.lipschitzOn_sin_cos_witness_euclideanSpace`:
   concrete non-degenerate witnesses on `EuclideanSpace ℝ (Fin 2)`, including a boundary Fréchet
   minimizer on the unit square `[0, 1]^2`.
+
+## References
+
+* Duc Toan Nguyen, César A. Uribe, *Intrinsic Decentralized Stochastic Riemannian Optimization
+  on Manifolds with Bounded Sectional Curvature*, arXiv:2603.17096 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public noncomputable section
@@ -286,10 +292,11 @@ private theorem mfderiv_smul_totalSpace_apply {p₀ : M} {ζ : ℝ → TangentBu
     (hζ_vel : mfderiv 𝓘(ℝ, ℝ) I.tangent ζ 0 (1 : ℝ) =
       (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) (F := E) (V := TangentSpace I) p₀).symm
         (u, v)) :
-    mfderiv 𝓘(ℝ, ℝ) I.tangent (fun t ↦ (⟨(ζ t).proj, c • (ζ t).2⟩ : TangentBundle I M)) 0 (1 : ℝ) =
+    mfderiv 𝓘(ℝ, ℝ) I.tangent (fun t ↦ (⟨(ζ t).proj, c • (ζ t).snd⟩ : TangentBundle I M)) 0
+        (1 : ℝ) =
       (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) (F := E) (V := TangentSpace I) p₀).symm
         (u, c • v) := by
-  let ζc : ℝ → TangentBundle I M := fun t ↦ ⟨(ζ t).proj, c • (ζ t).2⟩
+  let ζc : ℝ → TangentBundle I M := fun t ↦ ⟨(ζ t).proj, c • (ζ t).snd⟩
   have hζc0 : ζc 0 = zeroSection E (TangentSpace I) p₀ := by
     dsimp only [ζc]
     rw [hζ0]
@@ -321,7 +328,7 @@ private theorem mfderiv_smul_totalSpace_apply {p₀ : M} {ζ : ℝ → TangentBu
       (FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp hζ_c1.continuousAt
     filter_upwards [hproj_cont.preimage_mem_nhds
       (triv.open_baseSet.mem_nhds (hζ_proj_eq.symm ▸ hp₀_base))] with t ht
-    exact (triv.linear ℝ ht).map_smul c (ζ t).2
+    exact (triv.linear ℝ ht).map_smul c (ζ t).snd
   have hfib_deriv : HasDerivAt
       (fun t ↦ (trivializationAt E (TangentSpace I) (ζc 0).proj (ζc t)).2)
       (triv.continuousLinearMapAt ℝ p₀ (c • v)) 0 := by
@@ -371,7 +378,7 @@ private theorem exists_geodesic_interp_curve {X : Set M} {r : ℝ}
           c • (hβ0 ▸ curveVelocity I β 0 : TangentSpace I p₀) := by
   let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  set F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.2)
+  set F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.snd)
   set z₀ : TangentBundle I M := zeroSection E (TangentSpace I) p₀
   have hFz₀ : F z₀ = (p₀, p₀) := by simp [F, z₀, zeroSection]
   have hloc := isLocalDiffeomorphAt_prodMk_proj_riemannianExp_zeroSection (I := I) (M := M) p₀
@@ -380,8 +387,8 @@ private theorem exists_geodesic_interp_curve {X : Set M} {r : ℝ}
   have hΦinv₀ : Φinv (p₀, p₀) = z₀ := hFz₀ ▸ hloc.localInverse_left_inv hloc.localInverse_mem_target
   -- Lift `(α t, β t)` to `TM` via `Φinv`, rescale fibers by `c`, and apply `exp`.
   let ζ : ℝ → TangentBundle I M := fun t ↦ Φinv (α t, β t)
-  let ζc : ℝ → TangentBundle I M := fun t ↦ ⟨(ζ t).proj, c • (ζ t).2⟩
-  let γ : ℝ → M := fun t ↦ riemannianExp I M (ζc t).proj (ζc t).2
+  let ζc : ℝ → TangentBundle I M := fun t ↦ ⟨(ζ t).proj, c • (ζ t).snd⟩
+  let γ : ℝ → M := fun t ↦ riemannianExp I M (ζc t).proj (ζc t).snd
   have hζ0 : ζ 0 = z₀ := by simp [ζ, hα0, hβ0, hΦinv₀]
   have hζc0 : ζc 0 = z₀ := by
     dsimp only [ζc]
@@ -396,7 +403,7 @@ private theorem exists_geodesic_interp_curve {X : Set M} {r : ℝ}
   have hζc_c1 : ContMDiffAt 𝓘(ℝ, ℝ) I.tangent 1 ζc 0 :=
     (contMDiffAt_const (c := c)).smul_totalSpace hζ_c1
   have hexp_c1 : ContMDiffAt I.tangent I 1
-      (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.2) (ζc 0) := by
+      (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) (ζc 0) := by
     rw [hζc0]
     exact ((contMDiffOn_riemannianExp_tangentBundle (I := I) (M := M)).contMDiffAt
       (isOpen_setOfPred_mem_expDomain.mem_nhds (zero_mem_expDomain p₀))).of_le (by simp)
@@ -405,10 +412,10 @@ private theorem exists_geodesic_interp_curve {X : Set M} {r : ℝ}
   have hr_pos : 0 < r := by
     have h0 := mem_ball_zero_iff.mp (hU p₀ hp₀).zero_mem
     rwa [norm_zero] at h0
-  have hev_dom : ∀ᶠ t in 𝓝 (0 : ℝ), (α t, β t) ∈ Φinv.source ∧ ‖(ζ t).2‖ < r := by
+  have hev_dom : ∀ᶠ t in 𝓝 (0 : ℝ), (α t, β t) ∈ Φinv.source ∧ ‖(ζ t).snd‖ < r := by
     refine Filter.Eventually.and
       (hpair_c1.continuousAt.preimage_mem_nhds (Φinv.open_source.mem_nhds (by rwa [hα0, hβ0]))) ?_
-    have h0_lt : ‖(ζ 0).2‖ < r := by
+    have h0_lt : ‖(ζ 0).snd‖ < r := by
       rw [hζ0]; convert hr_pos using 1; exact norm_zero (E := TangentSpace I p₀)
     exact ((TauCeti.continuous_norm_bundle E (TangentSpace I)).continuousAt.comp
       hζ_c1.continuousAt).preimage_mem_nhds (isOpen_Iio.mem_nhds h0_lt)
@@ -425,7 +432,7 @@ private theorem exists_geodesic_interp_curve {X : Set M} {r : ℝ}
     obtain ⟨ht_src, ht_norm⟩ := hδ_sub ht_ball
     have hF_ζ : F (ζ t) = (α t, β t) := hloc.localInverse_right_inv ht_src
     have hmk : ∀ (z : TangentBundle I M) (_ : z.proj = α t),
-        riemannianExp I M z.proj z.2 = β t → ‖z.2‖ < r →
+        riemannianExp I M z.proj z.snd = β t → ‖z.snd‖ < r →
         z = TotalSpace.mk' E (α t) (riemannianLog I M (α t) (Metric.ball 0 r) (β t)) := by
       rintro ⟨b, w⟩ rfl hexp_w hnorm_w
       have hw : w ∈ Metric.ball (0 : TangentSpace I (α t)) r := mem_ball_zero_iff.mpr hnorm_w

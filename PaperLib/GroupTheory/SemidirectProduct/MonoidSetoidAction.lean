@@ -594,7 +594,7 @@ private lemma equiv_of_finset_val_map_eq {β₁ β₂ γ : Type*} {f : β₁ →
         simpa only [Finset.empty_val, Multiset.map_zero, eq_comm, Multiset.map_eq_zero,
           Finset.val_eq_zero] using h
       subst hs₂
-      exact ⟨Equiv.equivOfIsEmpty _ _, fun x ↦ False.elim (Finset.notMem_empty x.1 x.2)⟩
+      exact ⟨Equiv.equivOfIsEmpty _ _, fun x ↦ False.elim (Finset.notMem_empty x.val x.property)⟩
   | @insert a s₁ ha ih =>
       intro s₂ h
       rw [Finset.insert_val_of_notMem ha, Multiset.map_cons] at h
@@ -609,34 +609,36 @@ private lemma equiv_of_finset_val_map_eq {β₁ β₂ γ : Type*} {f : β₁ →
       obtain ⟨e', he'⟩ := ih (s₂.erase b) h
       let e : {x // x ∈ insert a s₁} ≃ {y // y ∈ s₂} :=
         { toFun := fun x ↦
-            if hxa : x.1 = a then ⟨b, hb_mem⟩
-            else ⟨(e' ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hxa⟩).1,
-              Finset.mem_of_mem_erase (e' ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hxa⟩).2⟩
+            if hxa : x.val = a then ⟨b, hb_mem⟩
+            else ⟨(e' ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hxa⟩).val,
+              Finset.mem_of_mem_erase (e' ⟨x.val,
+                  (Finset.mem_insert.mp x.property).resolve_left hxa⟩).property⟩
           invFun := fun y ↦
-            if hyb : y.1 = b then ⟨a, Finset.mem_insert_self a s₁⟩
-            else ⟨(e'.symm ⟨y.1, Finset.mem_erase.mpr ⟨hyb, y.2⟩⟩).1,
-              Finset.mem_insert_of_mem (e'.symm ⟨y.1, Finset.mem_erase.mpr ⟨hyb, y.2⟩⟩).2⟩
+            if hyb : y.val = b then ⟨a, Finset.mem_insert_self a s₁⟩
+            else ⟨(e'.symm ⟨y.val, Finset.mem_erase.mpr ⟨hyb, y.property⟩⟩).val,
+              Finset.mem_insert_of_mem
+                  (e'.symm ⟨y.val, Finset.mem_erase.mpr ⟨hyb, y.property⟩⟩).property⟩
           left_inv := fun x ↦ by
-            by_cases hxa : x.1 = a
+            by_cases hxa : x.val = a
             · simp only [hxa, ↓reduceDIte]
               exact Subtype.ext hxa.symm
-            · have hx₁ : x.1 ∈ s₁ := (Finset.mem_insert.mp x.2).resolve_left hxa
-              have hneb : (e' ⟨x.1, hx₁⟩).1 ≠ b :=
-                (Finset.mem_erase.mp (e' ⟨x.1, hx₁⟩).2).1
+            · have hx₁ : x.val ∈ s₁ := (Finset.mem_insert.mp x.property).resolve_left hxa
+              have hneb : (e' ⟨x.val, hx₁⟩).val ≠ b :=
+                (Finset.mem_erase.mp (e' ⟨x.val, hx₁⟩).property).1
               simp only [hxa, hneb, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply]
           right_inv := fun y ↦ by
-            by_cases hyb : y.1 = b
+            by_cases hyb : y.val = b
             · simp only [hyb, ↓reduceDIte]
               exact Subtype.ext hyb.symm
-            · have hy_er : y.1 ∈ s₂.erase b := Finset.mem_erase.mpr ⟨hyb, y.2⟩
-              have hnea : (e'.symm ⟨y.1, hy_er⟩).1 ≠ a :=
-                fun hEq ↦ ha (hEq ▸ (e'.symm ⟨y.1, hy_er⟩).2)
+            · have hy_er : y.val ∈ s₂.erase b := Finset.mem_erase.mpr ⟨hyb, y.property⟩
+              have hnea : (e'.symm ⟨y.val, hy_er⟩).val ≠ a :=
+                fun hEq ↦ ha (hEq ▸ (e'.symm ⟨y.val, hy_er⟩).property)
               simp only [hyb, hnea, ↓reduceDIte, Subtype.coe_eta, Equiv.apply_symm_apply] }
       refine ⟨e, fun x ↦ ?_⟩
-      by_cases hxa : x.1 = a
+      by_cases hxa : x.val = a
       · simp only [e, Equiv.coe_fn_mk, hxa, ↓reduceDIte, hb_eq]
       · simp only [e, Equiv.coe_fn_mk, hxa, ↓reduceDIte]
-        exact he' ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hxa⟩
+        exact he' ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hxa⟩
 
 /-- Two equivalence relations on a finite type `α` have the same block-size partition if and only
 if they lie in the same `Equiv.Perm α`-orbit. -/
@@ -649,7 +651,7 @@ theorem blockPartition_eq_iff_exists_perm_smul {α : Type*} [Fintype α] {r₁ r
     have hparts : P₁.parts.val.map Finset.card = P₂.parts.val.map Finset.card := by
       simpa only [parts_blockPartition] using congrArg Nat.Partition.parts h
     obtain ⟨eB, heB⟩ := equiv_of_finset_val_map_eq P₁.parts P₂.parts hparts
-    let eElt (B : P₁.parts) : B.1 ≃ (eB B).1 :=
+    let eElt (B : P₁.parts) : B.val ≃ (eB B).val :=
       Fintype.equivOfCardEq (by rw [Fintype.card_coe, Fintype.card_coe, heB B])
     let eUniv : α ≃ (Finset.univ : Finset α) :=
       { toFun := fun x ↦ ⟨x, Finset.mem_univ x⟩
@@ -660,10 +662,10 @@ theorem blockPartition_eq_iff_exists_perm_smul {α : Type*} [Fintype α] {r₁ r
       ((eUniv.trans P₁.equivSigmaParts).trans (eB.sigmaCongr eElt)).trans
         (P₂.equivSigmaParts.symm.trans eUniv.symm)
     have hpart_apply : ∀ z : α,
-        P₂.part (σ z) = (eB ⟨P₁.part z, P₁.part_mem.2 (Finset.mem_univ z)⟩).1 := fun z ↦ by
+        P₂.part (σ z) = (eB ⟨P₁.part z, P₁.part_mem.2 (Finset.mem_univ z)⟩).val := fun z ↦ by
       let Bz : P₁.parts := ⟨P₁.part z, P₁.part_mem.2 (Finset.mem_univ z)⟩
-      let yz : (eB Bz).1 := eElt Bz ⟨z, P₁.mem_part (Finset.mem_univ z)⟩
-      exact P₂.part_eq_of_mem (eB Bz).2 yz.2
+      let yz : (eB Bz).val := eElt Bz ⟨z, P₁.mem_part (Finset.mem_univ z)⟩
+      exact P₂.part_eq_of_mem (eB Bz).property yz.property
     refine ⟨σ, ?_⟩
     ext x y
     rw [smul_rel_iff, ← Setoid.toUnivSetoid_finpartitionOrderIso r₁,
@@ -956,11 +958,11 @@ theorem isCoarser_blockPartition_of_le {α : Type*} [Fintype α] {d e : Setoid �
   have hQP : Q ≤ P := Setoid.finpartitionOrderIso.monotone h
   let F : P.parts → Finset Q.parts :=
     fun A ↦ Finset.univ.filter (fun B : Q.parts ↦ Finpartition.refinementParent hQP B = A)
-  let g : P.parts → Multiset ℕ := fun A ↦ (F A).val.map (fun B : Q.parts ↦ #B.1)
+  let g : P.parts → Multiset ℕ := fun A ↦ (F A).val.map (fun B : Q.parts ↦ #B.val)
   refine ⟨(Finset.univ : Finset P.parts).val.map g, ?_, ?_, ?_⟩
   · intro m hm
     obtain ⟨A, -, rfl⟩ := Multiset.mem_map.mp hm
-    obtain ⟨B, hB, hBA⟩ := Finpartition.exists_le_of_le hQP A.2
+    obtain ⟨B, hB, hBA⟩ := Finpartition.exists_le_of_le hQP A.property
     have hmem : (⟨B, hB⟩ : Q.parts) ∈ F A :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finpartition.refinementParent_eq_iff hQP).mpr hBA⟩
     exact Multiset.ne_zero_iff_exists_mem.mpr ⟨#B, Multiset.mem_map_of_mem _ hmem⟩
@@ -985,21 +987,21 @@ theorem isCoarser_blockPartition_of_le {α : Type*} [Fintype α] {d e : Setoid �
         Multiset.count_eq_one_of_mem (Finset.univ : Finset Q.parts).nodup (Finset.mem_univ B)]
     have hmap : ((Finset.univ : Finset P.parts).val.map g).join =
         (((Finset.univ : Finset P.parts).val.map (fun A ↦ (F A).val)).join).map
-          (fun B : Q.parts ↦ #B.1) := by
+          (fun B : Q.parts ↦ #B.val) := by
       rw [Multiset.map_join, Multiset.map_map]
       rfl
     rw [hmap, hjoin, Finset.univ_eq_attach, parts_blockPartition]
-    have hatt : Q.parts.attach.val.map (fun B : Q.parts ↦ #B.1) =
+    have hatt : Q.parts.attach.val.map (fun B : Q.parts ↦ #B.val) =
         (Q.parts.attach.val.map Subtype.val).map Finset.card := by
       rw [Multiset.map_map]
       rfl
     rw [hatt, Finset.attach_val, Multiset.attach_map_val]
   · rw [Multiset.map_map]
-    have hsum : (Multiset.sum ∘ g) = fun A : P.parts ↦ #A.1 := by
+    have hsum : (Multiset.sum ∘ g) = fun A : P.parts ↦ #A.val := by
       ext A
       exact Finpartition.sum_card_filter_refinementParent_eq hQP A
     rw [hsum, Finset.univ_eq_attach, parts_blockPartition]
-    have hatt : P.parts.attach.val.map (fun A : P.parts ↦ #A.1) =
+    have hatt : P.parts.attach.val.map (fun A : P.parts ↦ #A.val) =
         (P.parts.attach.val.map Subtype.val).map Finset.card := by
       rw [Multiset.map_map]
       rfl

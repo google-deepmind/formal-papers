@@ -37,6 +37,11 @@ representability axioms and Kinser class duality.
 - **Rank axioms & open conjectures**: `Matroid.RankTerm`, `Matroid.RankFormula`,
   `Matroid.FiniteRankAxiomImpossibilityConjecture`, `Matroid.KinserClassNotDualClosedConjecture`,
   `Matroid.KinserDualShiftConjecture`, `Matroid.KinserInfDualClosedConjecture`.
+
+## References
+
+* Amanda Cameron, *Kinser inequalities and related matroids*, arXiv:1401.0500 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -79,19 +84,19 @@ theorem satisfiesIngleton_def (M : Matroid α) :
 a matroid `M` (for `n ≥ 4`, and `0` otherwise). -/
 noncomputable def kinserLHS (M : Matroid α) (n : ℕ) (X : Fin n → Set α) : ℕ :=
   if hn : 4 ≤ n then
-    (∑ i : Fin n with 2 ≤ i.1, M.rk (X i)) +
+    (∑ i : Fin n with 2 ≤ i.val, M.rk (X i)) +
       M.rk (X ⟨0, by omega⟩ ∪ X ⟨1, by omega⟩) +
       M.rk (X ⟨0, by omega⟩ ∪ X ⟨2, by omega⟩ ∪ X ⟨n - 1, by omega⟩) +
-      ∑ i : Fin n with 3 ≤ i.1, M.rk (X ⟨1, by omega⟩ ∪ X ⟨i.1 - 1, by omega⟩ ∪ X i)
+      ∑ i : Fin n with 3 ≤ i.val, M.rk (X ⟨1, by omega⟩ ∪ X ⟨i.val - 1, by omega⟩ ∪ X i)
   else 0
 
 /-- Definitional expansion of `Matroid.kinserLHS` for `4 ≤ n`. -/
 theorem kinserLHS_def (M : Matroid α) {n : ℕ} (hn : 4 ≤ n) (X : Fin n → Set α) :
     M.kinserLHS n X =
-      (∑ i : Fin n with 2 ≤ i.1, M.rk (X i)) +
+      (∑ i : Fin n with 2 ≤ i.val, M.rk (X i)) +
         M.rk (X ⟨0, by omega⟩ ∪ X ⟨1, by omega⟩) +
         M.rk (X ⟨0, by omega⟩ ∪ X ⟨2, by omega⟩ ∪ X ⟨n - 1, by omega⟩) +
-        ∑ i : Fin n with 3 ≤ i.1, M.rk (X ⟨1, by omega⟩ ∪ X ⟨i.1 - 1, by omega⟩ ∪ X i) := by
+        ∑ i : Fin n with 3 ≤ i.val, M.rk (X ⟨1, by omega⟩ ∪ X ⟨i.val - 1, by omega⟩ ∪ X i) := by
   rw [kinserLHS]; split_ifs; rfl
 
 /-- `kinserLHS` vanishes for `n < 4`. -/
@@ -106,8 +111,8 @@ noncomputable def kinserRHS (M : Matroid α) (n : ℕ) (X : Fin n → Set α) : 
   if hn : 4 ≤ n then
     M.rk (X ⟨0, by omega⟩ ∪ X ⟨2, by omega⟩) +
       M.rk (X ⟨0, by omega⟩ ∪ X ⟨n - 1, by omega⟩) +
-      (∑ i : Fin n with 2 ≤ i.1, M.rk (X ⟨1, by omega⟩ ∪ X i)) +
-      ∑ i : Fin n with 3 ≤ i.1, M.rk (X ⟨i.1 - 1, by omega⟩ ∪ X i)
+      (∑ i : Fin n with 2 ≤ i.val, M.rk (X ⟨1, by omega⟩ ∪ X i)) +
+      ∑ i : Fin n with 3 ≤ i.val, M.rk (X ⟨i.val - 1, by omega⟩ ∪ X i)
   else 0
 
 /-- Definitional expansion of `Matroid.kinserRHS` for `4 ≤ n`. -/
@@ -115,8 +120,8 @@ theorem kinserRHS_def (M : Matroid α) {n : ℕ} (hn : 4 ≤ n) (X : Fin n → S
     M.kinserRHS n X =
       M.rk (X ⟨0, by omega⟩ ∪ X ⟨2, by omega⟩) +
         M.rk (X ⟨0, by omega⟩ ∪ X ⟨n - 1, by omega⟩) +
-        (∑ i : Fin n with 2 ≤ i.1, M.rk (X ⟨1, by omega⟩ ∪ X i)) +
-        ∑ i : Fin n with 3 ≤ i.1, M.rk (X ⟨i.1 - 1, by omega⟩ ∪ X i) := by
+        (∑ i : Fin n with 2 ≤ i.val, M.rk (X ⟨1, by omega⟩ ∪ X i)) +
+        ∑ i : Fin n with 3 ≤ i.val, M.rk (X ⟨i.val - 1, by omega⟩ ∪ X i) := by
   rw [kinserRHS]; split_ifs; rfl
 
 /-- `kinserRHS` vanishes for `n < 4`. -/
@@ -199,8 +204,8 @@ theorem kinserLHS_four_eq (M : Matroid α) (X : Fin 4 → Set α) :
       M.rk (X 2) + M.rk (X 3) + M.rk (X 0 ∪ X 1) +
         M.rk (X 0 ∪ X 2 ∪ X 3) + M.rk (X 1 ∪ X 2 ∪ X 3) := by
   rw [kinserLHS_def M le_rfl]
-  have hf2 : (Finset.univ.filter fun i : Fin 4 ↦ 2 ≤ i.1) = {2, 3} := by decide
-  have hf3 : (Finset.univ.filter fun i : Fin 4 ↦ 3 ≤ i.1) = {3} := by decide
+  have hf2 : (Finset.univ.filter fun i : Fin 4 ↦ 2 ≤ i.val) = {2, 3} := by decide
+  have hf3 : (Finset.univ.filter fun i : Fin 4 ↦ 3 ≤ i.val) = {3} := by decide
   rw [hf2, hf3, Finset.sum_pair (by decide), Finset.sum_singleton]
   rfl
 
@@ -210,8 +215,8 @@ theorem kinserRHS_four_eq (M : Matroid α) (X : Fin 4 → Set α) :
       M.rk (X 0 ∪ X 2) + M.rk (X 0 ∪ X 3) +
         (M.rk (X 1 ∪ X 2) + M.rk (X 1 ∪ X 3)) + M.rk (X 2 ∪ X 3) := by
   rw [kinserRHS_def M le_rfl]
-  have hf2 : (Finset.univ.filter fun i : Fin 4 ↦ 2 ≤ i.1) = {2, 3} := by decide
-  have hf3 : (Finset.univ.filter fun i : Fin 4 ↦ 3 ≤ i.1) = {3} := by decide
+  have hf2 : (Finset.univ.filter fun i : Fin 4 ↦ 2 ≤ i.val) = {2, 3} := by decide
+  have hf3 : (Finset.univ.filter fun i : Fin 4 ↦ 3 ≤ i.val) = {3} := by decide
   rw [hf2, hf3, Finset.sum_pair (by decide), Finset.sum_singleton]
   rfl
 
@@ -354,14 +359,14 @@ private lemma kinser_prefix_telescope {K V : Type*} [DivisionRing K] [AddCommGro
     ∀ m : ℕ, 2 ≤ m → m < n →
       ∃ P : Submodule K V, FiniteDimensional K ↥P ∧ P ≤ S ⟨1, by omega⟩ ∧
         (∀ k : ℕ, 2 ≤ k → k ≤ m → ∃ hk : k < n, P ≤ S ⟨k, hk⟩) ∧
-        (∑ i : Fin n with 2 ≤ i.1 ∧ i.1 ≤ m, Module.finrank K ↥(S i)) +
+        (∑ i : Fin n with 2 ≤ i.val ∧ i.val ≤ m, Module.finrank K ↥(S i)) +
           Module.finrank K ↥(S ⟨1, by omega⟩) +
-          (∑ i : Fin n with 3 ≤ i.1 ∧ i.1 ≤ m,
-            Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S ⟨i.1 - 1, by omega⟩ ⊔ S i)) ≤
+          (∑ i : Fin n with 3 ≤ i.val ∧ i.val ≤ m,
+            Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S ⟨i.val - 1, by omega⟩ ⊔ S i)) ≤
           Module.finrank K ↥P +
-            (∑ i : Fin n with 2 ≤ i.1 ∧ i.1 ≤ m, Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S i)) +
-            (∑ i : Fin n with 3 ≤ i.1 ∧ i.1 ≤ m,
-              Module.finrank K ↥(S ⟨i.1 - 1, by omega⟩ ⊔ S i)) := by
+            (∑ i : Fin n with 2 ≤ i.val ∧ i.val ≤ m, Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S i)) +
+            (∑ i : Fin n with 3 ≤ i.val ∧ i.val ≤ m,
+              Module.finrank K ↥(S ⟨i.val - 1, by omega⟩ ⊔ S i)) := by
   intro m hm2 hmn
   induction m with
   | zero => omega
@@ -374,12 +379,13 @@ private lemma kinser_prefix_telescope {K V : Type*} [DivisionRing K] [AddCommGro
         have hjeq : j = 2 := by omega
         subst hjeq
         exact ⟨by omega, inf_le_right⟩
-      · have hf2 : (Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.1 ∧ i.1 ≤ 2) = {⟨2, by omega⟩} := by
+      · have hf2 : (Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.val ∧
+          i.val ≤ 2) = {⟨2, by omega⟩} := by
           ext x
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
             Fin.ext_iff]
           omega
-        have hf3 : (Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.1 ∧ i.1 ≤ 2) = ∅ := by
+        have hf3 : (Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.val ∧ i.val ≤ 2) = ∅ := by
           ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
             iff_false]; omega
         rw [hf2, hf3, Finset.sum_singleton, Finset.sum_singleton, Finset.sum_empty,
@@ -417,32 +423,32 @@ private lemma kinser_prefix_telescope {K V : Type*} [DivisionRing K] [AddCommGro
         have h := Submodule.finrank_sup_add_finrank_inf_eq Pk (S ⟨k + 1, hmn⟩)
         rwa [sup_comm Pk (S ⟨k + 1, hmn⟩)] at h
       have hsplit2 : ∀ f : Fin n → ℕ,
-          (∑ i : Fin n with 2 ≤ i.1 ∧ i.1 ≤ k + 1, f i) =
-            (∑ i : Fin n with 2 ≤ i.1 ∧ i.1 ≤ k, f i) + f ⟨k + 1, hmn⟩ := by
+          (∑ i : Fin n with 2 ≤ i.val ∧ i.val ≤ k + 1, f i) =
+            (∑ i : Fin n with 2 ≤ i.val ∧ i.val ≤ k, f i) + f ⟨k + 1, hmn⟩ := by
         intro f
-        have hdisj : Disjoint (Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.1 ∧ i.1 ≤ k)
+        have hdisj : Disjoint (Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.val ∧ i.val ≤ k)
             ({⟨k + 1, hmn⟩} : Finset (Fin n)) := by
           simp only [Finset.disjoint_singleton_right, Finset.mem_filter, Finset.mem_univ,
             true_and]
           omega
-        have hun : (Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.1 ∧ i.1 ≤ k + 1) =
-            (Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.1 ∧ i.1 ≤ k) ∪ {⟨k + 1, hmn⟩} := by
+        have hun : (Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.val ∧ i.val ≤ k + 1) =
+            (Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.val ∧ i.val ≤ k) ∪ {⟨k + 1, hmn⟩} := by
           ext x
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
             Finset.mem_singleton, Fin.ext_iff]
           omega
         rw [hun, Finset.sum_union hdisj, Finset.sum_singleton]
       have hsplit3 : ∀ f : Fin n → ℕ,
-          (∑ i : Fin n with 3 ≤ i.1 ∧ i.1 ≤ k + 1, f i) =
-            (∑ i : Fin n with 3 ≤ i.1 ∧ i.1 ≤ k, f i) + f ⟨k + 1, hmn⟩ := by
+          (∑ i : Fin n with 3 ≤ i.val ∧ i.val ≤ k + 1, f i) =
+            (∑ i : Fin n with 3 ≤ i.val ∧ i.val ≤ k, f i) + f ⟨k + 1, hmn⟩ := by
         intro f
-        have hdisj : Disjoint (Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.1 ∧ i.1 ≤ k)
+        have hdisj : Disjoint (Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.val ∧ i.val ≤ k)
             ({⟨k + 1, hmn⟩} : Finset (Fin n)) := by
           simp only [Finset.disjoint_singleton_right, Finset.mem_filter, Finset.mem_univ,
             true_and]
           omega
-        have hun : (Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.1 ∧ i.1 ≤ k + 1) =
-            (Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.1 ∧ i.1 ≤ k) ∪ {⟨k + 1, hmn⟩} := by
+        have hun : (Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.val ∧ i.val ≤ k + 1) =
+            (Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.val ∧ i.val ≤ k) ∪ {⟨k + 1, hmn⟩} := by
           ext x
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
             Finset.mem_singleton, Fin.ext_iff]
@@ -456,21 +462,21 @@ private lemma kinser_prefix_telescope {K V : Type*} [DivisionRing K] [AddCommGro
         · obtain ⟨hj_lt, hle⟩ := hPk_le j hj2 (by omega)
           exact ⟨hj_lt, inf_le_left.trans hle⟩
       · rw [hsplit2 (fun i ↦ Module.finrank K ↥(S i)),
-          hsplit3 (fun i ↦ Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S ⟨i.1 - 1, by omega⟩ ⊔ S i)),
+          hsplit3 (fun i ↦ Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S ⟨i.val - 1, by omega⟩ ⊔ S i)),
           hsplit2 (fun i ↦ Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S i)),
-          hsplit3 (fun i ↦ Module.finrank K ↥(S ⟨i.1 - 1, by omega⟩ ⊔ S i))]
+          hsplit3 (fun i ↦ Module.finrank K ↥(S ⟨i.val - 1, by omega⟩ ⊔ S i))]
         have ht1 :
             Module.finrank K
-                ↥(S ⟨1, by omega⟩ ⊔ S ⟨(⟨k + 1, hmn⟩ : Fin n).1 - 1, by omega⟩ ⊔ S ⟨k + 1, hmn⟩) =
+                ↥(S ⟨1, by omega⟩ ⊔ S ⟨(⟨k + 1, hmn⟩ : Fin n).val - 1, by omega⟩ ⊔ S ⟨k + 1, hmn⟩) =
               Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S ⟨k, by omega⟩ ⊔ S ⟨k + 1, hmn⟩) := by
-          have hi : (⟨(⟨k + 1, hmn⟩ : Fin n).1 - 1, by omega⟩ : Fin n) = ⟨k, by omega⟩ :=
+          have hi : (⟨(⟨k + 1, hmn⟩ : Fin n).val - 1, by omega⟩ : Fin n) = ⟨k, by omega⟩ :=
             Fin.ext (Nat.add_sub_cancel k 1)
           rw [hi]
         have ht2 :
             Module.finrank K
-                ↥(S ⟨(⟨k + 1, hmn⟩ : Fin n).1 - 1, by omega⟩ ⊔ S ⟨k + 1, hmn⟩) =
+                ↥(S ⟨(⟨k + 1, hmn⟩ : Fin n).val - 1, by omega⟩ ⊔ S ⟨k + 1, hmn⟩) =
               Module.finrank K ↥(S ⟨k, by omega⟩ ⊔ S ⟨k + 1, hmn⟩) := by
-          have hi : (⟨(⟨k + 1, hmn⟩ : Fin n).1 - 1, by omega⟩ : Fin n) = ⟨k, by omega⟩ :=
+          have hi : (⟨(⟨k + 1, hmn⟩ : Fin n).val - 1, by omega⟩ : Fin n) = ⟨k, by omega⟩ :=
             Fin.ext (Nat.add_sub_cancel k 1)
           rw [hi]
         rw [ht1, ht2]
@@ -482,16 +488,16 @@ private lemma kinser_prefix_telescope {K V : Type*} [DivisionRing K] [AddCommGro
 theorem kinser_submodule_finrank {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
     {n : ℕ} (hn : 4 ≤ n) (S : Fin n → Submodule K V)
     [∀ i : Fin n, FiniteDimensional K ↥(S i)] :
-    (∑ i : Fin n with 2 ≤ i.1, Module.finrank K ↥(S i)) +
+    (∑ i : Fin n with 2 ≤ i.val, Module.finrank K ↥(S i)) +
         Module.finrank K ↥(S ⟨0, by omega⟩ ⊔ S ⟨1, by omega⟩) +
         Module.finrank K ↥(S ⟨0, by omega⟩ ⊔ S ⟨2, by omega⟩ ⊔ S ⟨n - 1, by omega⟩) +
-        (∑ i : Fin n with 3 ≤ i.1,
-          Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S ⟨i.1 - 1, by omega⟩ ⊔ S i)) ≤
+        (∑ i : Fin n with 3 ≤ i.val,
+          Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S ⟨i.val - 1, by omega⟩ ⊔ S i)) ≤
       Module.finrank K ↥(S ⟨0, by omega⟩ ⊔ S ⟨2, by omega⟩) +
         Module.finrank K ↥(S ⟨0, by omega⟩ ⊔ S ⟨n - 1, by omega⟩) +
-        (∑ i : Fin n with 2 ≤ i.1, Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S i)) +
-        (∑ i : Fin n with 3 ≤ i.1,
-          Module.finrank K ↥(S ⟨i.1 - 1, by omega⟩ ⊔ S i)) := by
+        (∑ i : Fin n with 2 ≤ i.val, Module.finrank K ↥(S ⟨1, by omega⟩ ⊔ S i)) +
+        (∑ i : Fin n with 3 ≤ i.val,
+          Module.finrank K ↥(S ⟨i.val - 1, by omega⟩ ⊔ S i)) := by
   classical
   let T : Submodule K V :=
     (Finset.Icc 2 (n - 1)).inf fun k ↦ if hk : k < n then S ⟨k, hk⟩ else ⊥
@@ -541,11 +547,11 @@ theorem kinser_submodule_finrank {K V : Type*} [DivisionRing K] [AddCommGroup V]
     exact (hP_le k hk_cc.1 hk_cc.2).2
   have hP_finrank_le : Module.finrank K ↥P ≤ Module.finrank K ↥(s1 ⊓ T) :=
     Submodule.finrank_mono hP_le_T
-  have hfilt2 : (Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.1 ∧ i.1 ≤ n - 1) =
-      Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.1 := by
+  have hfilt2 : (Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.val ∧ i.val ≤ n - 1) =
+      Finset.univ.filter fun i : Fin n ↦ 2 ≤ i.val := by
     ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
-  have hfilt3 : (Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.1 ∧ i.1 ≤ n - 1) =
-      Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.1 := by
+  have hfilt3 : (Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.val ∧ i.val ≤ n - 1) =
+      Finset.univ.filter fun i : Fin n ↦ 3 ≤ i.val := by
     ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
   rw [hfilt2, hfilt3] at hP_tel
   change _ + Module.finrank K ↥s1 + _ ≤ _ at hP_tel
@@ -686,18 +692,18 @@ theorem RankTerm.eval_subset_ground {α : Type*} (M : Matroid α) {k : ℕ} (X :
 /-- The explicit `RankFormula n` encoding the `n`-th Kinser inequality (for `4 ≤ n`). -/
 def kinserFormula {n : ℕ} (hn : 4 ≤ n) : RankFormula n :=
   let singletons : List (ℕ × RankTerm n) :=
-    (List.finRange n).filterMap fun i ↦ if 2 ≤ i.1 then some (1, .var i) else none
+    (List.finRange n).filterMap fun i ↦ if 2 ≤ i.val then some (1, .var i) else none
   let lhsTriples : List (ℕ × RankTerm n) :=
     (List.finRange n).filterMap fun i ↦
-      if 3 ≤ i.1 then
-        some (1, .union (.union (.var ⟨1, by omega⟩) (.var ⟨i.1 - 1, by omega⟩)) (.var i))
+      if 3 ≤ i.val then
+        some (1, .union (.union (.var ⟨1, by omega⟩) (.var ⟨i.val - 1, by omega⟩)) (.var i))
       else none
   let rhsPairs2 : List (ℕ × RankTerm n) :=
     (List.finRange n).filterMap fun i ↦
-      if 2 ≤ i.1 then some (1, .union (.var ⟨1, by omega⟩) (.var i)) else none
+      if 2 ≤ i.val then some (1, .union (.var ⟨1, by omega⟩) (.var i)) else none
   let rhsPairs3 : List (ℕ × RankTerm n) :=
     (List.finRange n).filterMap fun i ↦
-      if 3 ≤ i.1 then some (1, .union (.var ⟨i.1 - 1, by omega⟩) (.var i)) else none
+      if 3 ≤ i.val then some (1, .union (.var ⟨i.val - 1, by omega⟩) (.var i)) else none
   .le
     (singletons ++
       [(1, .union (.var ⟨0, by omega⟩) (.var ⟨1, by omega⟩)),

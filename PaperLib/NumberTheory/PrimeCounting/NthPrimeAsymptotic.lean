@@ -34,6 +34,11 @@ zero-indexed prime enumerations) and $\log P_k \sim k \log k$ as $k \to \infty$.
   `Nat.nth Nat.Prime k ~ k * Real.log k` as $k \to \infty$.
 - `PaperLib.Nat.log_primorialProd_isEquivalent_mul_log`: asymptotic equivalence
   `Real.log (Nat.primorialProd k) ~ k * Real.log k` as $k \to \infty$.
+
+## References
+
+* Asaf Cohen Antonir, Asaf Shapira, *An Elementary Proof of a Theorem of Hardy and Ramanujan*,
+  arXiv:2207.09410 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

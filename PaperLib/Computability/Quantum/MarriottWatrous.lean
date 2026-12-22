@@ -7,14 +7,16 @@ module
 
 public import PaperLib.Computability.Quantum.MarriottWatrous.Rounds
 
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 
 /-!
 # Marriott–Watrous Strong In-Place Amplification and Witness-Preserving Post-Selection
@@ -84,11 +86,19 @@ public section
 
 namespace PaperLib.Computability.Quantum
 
-open Cslib Cslib.Quantum Cslib.Quantum.GateCode Finset
-open _root_.Turing.MultiTapeTM (ComputableInPolyTime encList encPair encUnary)
+open Finset PaperLib.Computability WitnessPurification
+open _root_.Computability
 open scoped InnerProductSpace
 
 /-! ### 1. Canonical Marriott–Watrous strong in-place amplification (Theorem 3.3) -/
+
+private lemma sum_smul_ket {m : ℕ} (ψ : Qubits m) : ∑ z : Fin m → Bool, ψ.ofLp z • ket z = ψ := by
+  ext w; simp [ket, Pi.single_apply]
+
+private lemma measureProb_smul {ι : Type*} (c : ℂ) (ψ : EuclideanSpace ℂ ι) (S : Finset ι) :
+    measureProb (c • ψ) S = ‖c‖ ^ 2 * measureProb ψ S := by
+  simp only [measureProb, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow,
+    ← mul_sum]
 
 private lemma initState_shift_split {n m k W : ℕ} (hW : m + k ≤ W)
     (x : List Bool) (hx : x.length ≤ n) (ψ : Qubits m) :
@@ -108,11 +118,11 @@ private lemma initState_shift_split {n m k W : ℕ} (hW : m + k ≤ W)
     congr 1; funext q
     by_cases hq : n ≤ q.val
     · have hq_sub : q = blockEmb n h_emb ⟨q.val - n, by omega⟩ :=
-        Fin.ext (Nat.sub_add_cancel hq).symm
+        Fin.ext (by simp; omega)
       conv_rhs => rw [hq_sub, glue_apply_emb]
       by_cases hqm : q.val < n + m
       · have hq_wit : q = blockEmb n h_wit ⟨q.val - n, by omega⟩ :=
-          Fin.ext (Nat.sub_add_cancel hq).symm
+          Fin.ext (by simp; omega)
         conv_lhs => rw [hq_wit, glue_apply_emb]
         have h1 : (⟨q.val - n, by omega⟩ : Fin W) = blockEmb 0 hwA0 ⟨q.val - n, by omega⟩ :=
           Fin.ext (by simp)
@@ -139,22 +149,22 @@ private lemma measureProb_embedState_shift {n W : ℕ} (x : List Bool)
     (w : Fin W) (φ : Qubits W) :
     measureProb (embedState (blockEmb n (le_refl (n + W))) (inputState (n + W) x) φ)
         (univ.filter fun Y : Fin (n + W) → Bool ↦
-          Y ⟨n + w.val, Nat.add_lt_add_left w.2 n⟩ = true) =
+          Y ⟨n + w.val, Nat.add_lt_add_left w.isLt n⟩ = true) =
       measureProb φ (univ.filter fun y : Fin W → Bool ↦ y w = true) := by
   let e : Fin W ↪ Fin (n + W) := blockEmb n (le_refl (n + W))
   rw [measureProb, measureProb, sum_filter, sum_filter]
   have hterm (Y : Fin (n + W) → Bool) :
-      (if Y ⟨n + w.val, Nat.add_lt_add_left w.2 n⟩ = true then
+      (if Y ⟨n + w.val, Nat.add_lt_add_left w.isLt n⟩ = true then
         ‖(embedState e (inputState (n + W) x) φ).ofLp Y‖ ^ 2
       else 0) =
       if AgreeOff e Y (inputState (n + W) x) then
         if (Y ∘ e) w = true then ‖φ.ofLp (Y ∘ e)‖ ^ 2 else 0
       else 0 := by
     rw [embedState_apply]
-    have hew : e w = ⟨n + w.val, Nat.add_lt_add_left w.2 n⟩ := Fin.ext (by simp [e]; omega)
+    have hew : e w = ⟨n + w.val, Nat.add_lt_add_left w.isLt n⟩ := Fin.ext (by simp [e])
     by_cases ha : AgreeOff e Y (inputState (n + W) x)
     · simp only [ha, ↓reduceIte, Function.comp_apply, hew]
-    · by_cases hy : Y ⟨n + w.val, Nat.add_lt_add_left w.2 n⟩ = true <;> simp [ha, hy]
+    · by_cases hy : Y ⟨n + w.val, Nat.add_lt_add_left w.isLt n⟩ = true <;> simp [ha, hy]
   rw [sum_congr rfl fun Y _ ↦ hterm Y, sum_agreeOff e (inputState (n + W) x)]
   simp only [glue_comp]
 
@@ -191,7 +201,6 @@ private lemma mwStrong_local_state {m k R : ℕ} (hk : 0 < k) (adv : Fin (m + k)
   refine classicalRun_glue _ (fun g hg i ↦ ?_) (fun g hg i ↦ ?_) w _
   · have hi2 : (blockEmb 0 hwA0 i).val < m + k := by simp [blockEmb_apply_val]
     have hge := (workspace_le_mwAgreeBase m k R).trans (mwMajPostCodes_mem_target_ge hg)
-    dsimp only [GateCode.target] at hge
     omega
   · intro hmem
     have hi2 : (blockEmb 0 hwA0 i).val < m + k := by simp [blockEmb_apply_val]
@@ -231,8 +240,8 @@ private lemma mwStrong_postMajAux_props {m k R : ℕ} :
     have hq_off : ∀ j : Fin (m + k), blockEmb 0 hwA0 j ≠ q := by
       intro j hj
       have := congrArg Fin.val hj
-      simp only [blockEmb_apply_val, Nat.add_zero, q, w] at this
-      have := j.2; have := workspace_le_mwRecWire m k (i.val + 1); omega
+      simp only [blockEmb_apply_val, Nat.zero_add, q, w] at this
+      have := j.isLt; have := workspace_le_mwRecWire m k (i.val + 1); omega
     have heq := (ha1 q hq_off).symm.trans (ha2 q hq_off)
     have hkeep (z : Fin (2 * R) → Bool) :
         postMajAux z q = mwRecConfig W m k (2 * R) (recBitsOfAgree (2 * R) z) q := by
@@ -245,7 +254,7 @@ private lemma mwStrong_postMajAux_props {m k R : ℕ} :
     rw [hkeep z₁, hkeep z₂] at heq
     have hq_eval (z : Fin (2 * R) → Bool) :
         mwRecConfig W m k (2 * R) (recBitsOfAgree (2 * R) z) q = recBitsOfAgree (2 * R) z i := by
-      simpa [q, w, i.2] using mwRecConfig_apply_recWire_succ (W := W)
+      simpa [q, w, i.isLt] using mwRecConfig_apply_recWire_succ (W := W)
         (recBitsOfAgree (2 * R) z) hw_lt
     rw [hq_eval z₁, hq_eval z₂] at heq
     exact heq
@@ -306,10 +315,10 @@ theorem mwStrong_eigenbasis_measureProb {n m k R : ℕ} (hk : 0 < k)
   intro Wtot h_wit initState stAfterMW majWire
   let W := mwPostBase m k R
   have hwA0 : 0 + (m + k) ≤ W := by have := workspace_le_mwPostBase m k R; omega
-  have hwf := wellFormed_mwStrongCodes (R := R) hk adv.2 hgsA
+  have hwf := wellFormed_mwStrongCodes (R := R) hk adv.isLt hgsA
   dsimp only [stAfterMW, initState]
   rw [initState_shift_split (workspace_le_mwPostBase m k R) x hx ψ,
-    Circuit.ofCodes_map_shift (le_refl Wtot) hwf, Circuit.eval_mapWires_embedState,
+    eval_workspace_ofCodes_shift (le_refl Wtot) hwf,
     measureProb_embedState_shift x ⟨mwMajWire m k R, mwMajWire_lt_mwPostBase m k R⟩]
   obtain ⟨γ, hstate, hnorm⟩ := mwStrong_local_state (R := R) hk adv hgsA hψ heig
   obtain ⟨hmaj_bit, hdisj⟩ := mwStrong_postMajAux_props (m := m) (k := k) (R := R)
@@ -325,8 +334,8 @@ theorem mwStrong_eigenbasis_measureProb {n m k R : ℕ} (hk : 0 < k)
   have hwMaj_off : ∀ i : Fin (m + k), blockEmb 0 hwA0 i ≠ wMaj := by
     intro i hi
     have := congrArg Fin.val hi
-    simp only [blockEmb_apply_val, Nat.add_zero, wMaj] at this
-    have := i.2; have := workspace_le_mwMajWire m k R; omega
+    simp only [blockEmb_apply_val, Nat.zero_add, wMaj] at this
+    have := i.isLt; have := workspace_le_mwMajWire m k R; omega
   change measureProb (Circuit.eval (Circuit.ofCodes W (mwStrongCodes m k adv.val R gsA))
       (embedState (blockEmb 0 hwA0) (zeroBasis W) (initEmb m k ψ)))
     (univ.filter fun Y ↦ Y wMaj = true) = _
@@ -493,7 +502,7 @@ theorem mwStrong_amplification {n m k R : ℕ} (hk : 0 < k)
     linarith
   · let W := mwPostBase m k R
     have hwA0 : 0 + (m + k) ≤ W := by have := workspace_le_mwPostBase m k R; omega
-    have hwf := wellFormed_mwStrongCodes (R := R) hk adv.2 hgsA
+    have hwf := wellFormed_mwStrongCodes (R := R) hk adv.isLt hgsA
     let U := Circuit.eval (Circuit.ofCodes (m + k) gsA)
     let Urev := Circuit.eval (Circuit.ofCodes (m + k) gsA.reverse)
     let P₁ := projOutcomes (fun y : Fin (m + k) → Bool ↦ y adv = true)
@@ -510,7 +519,7 @@ theorem mwStrong_amplification {n m k R : ℕ} (hk : 0 < k)
     have hacc_eq (φ : Qubits m) : accProb φ = ‖L φ‖ ^ 2 := by
       dsimp only [accProb, L]
       rw [initState_shift_split (workspace_le_mwPostBase m k R) x hx φ,
-        Circuit.ofCodes_map_shift (le_refl Wtot) hwf, Circuit.eval_mapWires_embedState,
+        eval_workspace_ofCodes_shift (le_refl Wtot) hwf,
         measureProb_embedState_shift x wMaj, ← norm_projOutcomes_sq]
       rfl
     have horth_w₀ {j₁ j₂} (hne : j₁ ≠ j₂) :
@@ -527,7 +536,7 @@ theorem mwStrong_amplification {n m k R : ℕ} (hk : 0 < k)
         (projOutcomes_add_projOutcomes_not _ _).symm
       have htot_inner :
           ⟪Urev (P₁ (U (initEmb m k (b j₁)))), Urev (P₁ (U (initEmb m k (b j₂))))⟫_ℂ = 0 := by
-        rw [LinearIsometryEquiv.inner_map_map,
+        rw [LinearIsometry.inner_map_map,
           inner_acceptMap_eq_inner_acceptOp adv gsA (b j₁) (b j₂)]
         change ⟪b j₁, Q (b j₂)⟫_ℂ = 0
         rw [heig j₂, inner_smul_right, b.orthonormal.2 hne, mul_zero]
@@ -582,8 +591,8 @@ theorem mwStrong_amplification {n m k R : ℕ} (hk : 0 < k)
         have hwMaj_off : ∀ i : Fin (m + k), blockEmb 0 hwA0 i ≠ wMaj := by
           intro i hi
           have := congrArg Fin.val hi
-          simp only [blockEmb_apply_val, Nat.add_zero, wMaj] at this
-          have := i.2; have := workspace_le_mwMajWire m k R; omega
+          simp only [blockEmb_apply_val, Nat.zero_add, wMaj] at this
+          have := i.isLt; have := workspace_le_mwMajWire m k R; omega
         change ∑ Y : Fin W → Bool,
             ⟪(projOutcomes (fun Y ↦ Y wMaj = true)
                 (embedState (blockEmb 0 hwA0) (postMajAux z₁) v1)).ofLp Y,
@@ -705,20 +714,22 @@ theorem mwRecWire_lt_mwWidth {m k R t : ℕ} (ht : t ≤ 2 * R + 1) :
   (mwRecWire_lt_mwPostBase ht).trans_le (mwPostBase_le_mwWidth m k R)
 
 /-- `mwWidth` is computable in polynomial time from unary `m, k, R`. -/
-@[fun_prop]
 theorem computableInPolyTime_mwWidth {γ : Type} {enc : γ ↪ List Bool} {m k R : γ → ℕ}
-    (hm : ComputableInPolyTime m enc encUnary) (hk : ComputableInPolyTime k enc encUnary)
-    (hR : ComputableInPolyTime R enc encUnary) :
-    ComputableInPolyTime (fun c ↦ mwWidth (m c) (k c) (R c)) enc encUnary := by
-  unfold mwWidth; fun_prop
+    (hm : MultiTapePolyTime m enc encUnary) (hk : MultiTapePolyTime k enc encUnary)
+    (hR : MultiTapePolyTime R enc encUnary) :
+    MultiTapePolyTime (fun c ↦ mwWidth (m c) (k c) (R c)) enc encUnary :=
+  (polyTime_add ((computableInPolyTime_mwPostBase hm hk hR).comp
+      (HasCslibEncoding.of_cslib (ea := unaryUnit)))
+    (computableInPolyTime_const enc unaryUnit 2)).comp (HasCslibEncoding.to_cslib (ea := unaryUnit))
 
 /-- `mwAmpWire` is computable in polynomial time from unary `m, k, R`. -/
-@[fun_prop]
 theorem computableInPolyTime_mwAmpWire {γ : Type} {enc : γ ↪ List Bool} {m k R : γ → ℕ}
-    (hm : ComputableInPolyTime m enc encUnary) (hk : ComputableInPolyTime k enc encUnary)
-    (hR : ComputableInPolyTime R enc encUnary) :
-    ComputableInPolyTime (fun c ↦ mwAmpWire (m c) (k c) (R c)) enc encUnary := by
-  unfold mwAmpWire; fun_prop
+    (hm : MultiTapePolyTime m enc encUnary) (hk : MultiTapePolyTime k enc encUnary)
+    (hR : MultiTapePolyTime R enc encUnary) :
+    MultiTapePolyTime (fun c ↦ mwAmpWire (m c) (k c) (R c)) enc encUnary :=
+  (polyTime_add ((computableInPolyTime_mwPostBase hm hk hR).comp
+      (HasCslibEncoding.of_cslib (ea := unaryUnit)))
+    (computableInPolyTime_const enc unaryUnit 1)).comp (HasCslibEncoding.to_cslib (ea := unaryUnit))
 
 @[simp]
 theorem mwHadCount_eq (m k adv R : ℕ) (gsA : List GateCode) :
@@ -727,9 +738,10 @@ theorem mwHadCount_eq (m k adv R : ℕ) (gsA : List GateCode) :
       hadamardCount (l₁ ++ l₂) = hadamardCount l₁ + hadamardCount l₂ := by
     simp [hadamardCount_eq_countP]
   have hpost : hadamardCount (mwPostCodes m k R) = 0 := by
-    simp [mwPostCodes, hadd, hadamardCount_mwMajPostCodes]
-  simp only [mwCodes, hadd, hadamardCount_mwRoundList, hpost, hadamardCount_cons_false,
-    hadamardCount_nil]; ring
+    rw [mwPostCodes, hadd, hadamardCount_mwMajPostCodes]; simp [hadamardCount_eq_countP]
+  have h0 (t : ℕ) (cs : List ℕ) : hadamardCount [(false, t, cs)] = 0 := by
+    simp [hadamardCount_eq_countP]
+  simp only [mwCodes, hadd, hadamardCount_mwRoundList, hpost, h0]; ring
 
 theorem isClassical_mwPostCodes {m k R : ℕ} :
     IsClassical (mwWidth m k R) (mwPostCodes m k R) := by
@@ -777,24 +789,40 @@ theorem wellFormed_mwCodes {m k adv R : ℕ} {gsA : List GateCode}
   · exact (isClassical_mwPostCodes g hg).2
 
 /-- `mwCodes` is computable in polynomial time from unary `m, k, adv, R` and gate list `gsA`. -/
-@[fun_prop]
 theorem computableInPolyTime_mwCodes {γ : Type} {enc : γ ↪ List Bool}
     {m k adv R : γ → ℕ} {gsA : γ → List GateCode}
-    (hm : ComputableInPolyTime m enc encUnary)
-    (hk : ComputableInPolyTime k enc encUnary)
-    (hadv : ComputableInPolyTime adv enc encUnary)
-    (hR : ComputableInPolyTime R enc encUnary)
-    (hgsA : ComputableInPolyTime gsA enc (encList encGateCode)) :
-    ComputableInPolyTime (fun c ↦ mwCodes (m c) (k c) (adv c) (R c) (gsA c))
+    (hm : MultiTapePolyTime m enc encUnary) (hk : MultiTapePolyTime k enc encUnary)
+    (hadv : MultiTapePolyTime adv enc encUnary) (hR : MultiTapePolyTime R enc encUnary)
+    (hgsA : MultiTapePolyTime gsA enc (encList encGateCode)) :
+    MultiTapePolyTime (fun c ↦ mwCodes (m c) (k c) (adv c) (R c) (gsA c))
       enc (encList encGateCode) := by
-  have hrounds := computableInPolyTime_mwRoundList hm hk hadv hR hgsA
-  have hmaj := computableInPolyTime_mwMajPostCodes hm hk hR
-  have hpost : ComputableInPolyTime (fun c ↦ mwPostCodes (m c) (k c) (R c))
-      enc (encList encGateCode) := by
-    simp only [mwPostCodes, mwAmpWire]
-    fun_prop
-  simp only [mwCodes]
-  fun_prop
+  have hof := HasCslibEncoding.of_cslib (ea := unaryUnit)
+  have hto := HasCslibEncoding.to_cslib (ea := unaryUnit)
+  have h1 := computableInPolyTime_const enc unaryUnit 1
+  have h2 := computableInPolyTime_const enc unaryUnit 2
+  have h2R := polyTime_mul h2 (hR.comp hof)
+  have hpostB := (computableInPolyTime_mwPostBase hm hk hR).comp hof
+  have hmajW := (computableInPolyTime_mwMajWire hm hk hR).comp hof
+  have hampW := (computableInPolyTime_mwAmpWire hm hk hR).comp hof
+  have hrec0 := (computableInPolyTime_mwRecWire hm hk
+    ((computableInPolyTime_const enc unaryUnit 0).comp hto)).comp hof
+  have hrec2R := (computableInPolyTime_mwRecWire hm hk (h2R.comp hto)).comp hof
+  have hrec2R1 := (computableInPolyTime_mwRecWire hm hk ((polyTime_add h2R h1).comp hto)).comp hof
+  have hinit := poly_frameGate0 false hrec0
+  have hrounds := computableInPolyTime_of_encode_eq (ec := (id : List Bool → List Bool))
+    (computableInPolyTime_mwRoundList hm hk hadv hR hgsA) fun _ ↦ rfl
+  have hgs_raw := computableInPolyTime_of_encode_eq (ec := (id : List Bool → List Bool))
+    hgsA fun _ ↦ rfl
+  have hrecLast := poly_frameGate1 false hrec2R1 (hadv.comp hof)
+  have hmaj := computableInPolyTime_of_encode_eq (ec := (id : List Bool → List Bool))
+    (computableInPolyTime_mwMajPostCodes hm hk hR) fun _ ↦ rfl
+  have hpost1 := poly_frameGate2 false hpostB hmajW hrec2R
+  have hpost2 := poly_frameGate2 false hampW hpostB hrec2R1
+  refine computableInPolyTime_of_encode_eq (polyTime_list_append (polyTime_list_append
+    (polyTime_list_append hinit hrounds) (polyTime_list_append hgs_raw hrecLast))
+    (polyTime_list_append hmaj (polyTime_list_append hpost1 hpost2))) fun c ↦ ?_
+  simp only [id_eq, Function.comp_apply, mwCodes, mwPostCodes, encList_append, encList_cons,
+    encList_nil, List.append_nil, List.append_assoc]
 
 /-! ### 3. Exact spectral-eigenbasis joint factorization and gap specializations -/
 
@@ -824,9 +852,9 @@ private lemma readBit_classicalRun_mwPostCodes {m k R : ℕ}
   have hne1 : mwAmpWire m k R ≠ mwPostBase m k R := by unfold mwAmpWire; omega
   have hne2 : mwRecWire m k (2 * R + 1) ≠ mwPostBase m k R :=
     (mwRecWire_lt_mwPostBase le_rfl).ne
-  simp only [target_mk, hpost_lt, and_true, hne1, decide_false, Bool.false_and, Bool.xor_false,
-    decide_true, Bool.true_and, controls_mk, List.all_cons, List.all_nil, Bool.and_true,
-    hne2, haux₂_post (mwAmpWire m k R) (by unfold mwAmpWire; omega),
+  simp only [target_mk, hpost_lt, and_true, hne1, false_and, decide_false, Bool.false_and,
+    Bool.xor_false, decide_true, Bool.true_and, controls_mk, List.all_cons, List.all_nil,
+    Bool.and_true, hne2, haux₂_post (mwAmpWire m k R) (by unfold mwAmpWire; omega),
     haux₂_post (mwPostBase m k R) le_rfl, Bool.false_xor, hmaj,
     haux₂_rec (2 * R) (by omega), haux₂_rec (2 * R + 1) le_rfl]
   have haux_rec (t : ℕ) (ht : t ≤ 2 * R + 1) :
@@ -957,7 +985,6 @@ theorem mw_eigenbasis_joint_factorization {n m k R : ℕ} (hk : 0 < k)
           simp [blockEmb_apply_val]
         rcases hg with hg | hg
         · have hge := (workspace_le_mwAgreeBase m k R).trans (mwMajPostCodes_mem_target_ge hg)
-          dsimp only [GateCode.target] at hge
           omega
         · simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
           rcases hg with rfl | rfl
@@ -972,11 +999,11 @@ theorem mw_eigenbasis_joint_factorization {n m k R : ℕ} (hk : 0 < k)
           omega
         · simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
           rcases hg with rfl | rfl
-          · simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+          · simp only [controls_mk, List.mem_cons, List.not_mem_nil, or_false] at hmem
             rcases hmem with hmem | hmem
             · have := workspace_le_mwMajWire m k R; omega
             · have := workspace_le_mwRecWire m k (2 * R); omega
-          · simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+          · simp only [controls_mk, List.mem_cons, List.not_mem_nil, or_false] at hmem
             rcases hmem with hmem | hmem
             · have := workspace_le_mwPostBase m k R; omega
             · have := workspace_le_mwRecWire m k (2 * R + 1); omega
@@ -988,7 +1015,7 @@ theorem mw_eigenbasis_joint_factorization {n m k R : ℕ} (hk : 0 < k)
       embedState (blockEmb n h_mw_emb) (inputState Wtot x)
         (embedState (blockEmb 0 hwA0) (zeroBasis (mwWidth m k R)) v₁) :=
     initState_shift_split hwA x hx ψ
-  have hwf_mw := wellFormed_mwCodes (R := R) hk adv.2 hgsA
+  have hwf_mw := wellFormed_mwCodes (R := R) hk adv.isLt hgsA
   let fullAux (z : Fin (2 * R) → Bool) (bLast : Bool) : Fin Wtot → Bool :=
     glue (blockEmb n h_mw_emb) (postAux z bLast) (inputState Wtot x)
   let liftBranch (z : Fin (2 * R) → Bool) (bLast : Bool) : Qubits (n + (m + k)) :=
@@ -1014,7 +1041,7 @@ theorem mw_eigenbasis_joint_factorization {n m k R : ℕ} (hk : 0 < k)
         rfl
       · by_cases hq2 : q.val < n + (m + k)
         · have hsub1 : q = blockEmb n h_mw_emb ⟨q.val - n, by omega⟩ :=
-            Fin.ext (Nat.sub_add_cancel (not_lt.mp hq1)).symm
+            Fin.ext (by simp; omega)
           have hsub2 : q = blockEmb 0 hW_sub0 ⟨q.val, hq2⟩ := Fin.ext (by simp)
           conv_lhs => rw [hsub1, glue_apply_emb]
           conv_rhs => rw [hsub2, glue_apply_emb]
@@ -1022,10 +1049,10 @@ theorem mw_eigenbasis_joint_factorization {n m k R : ℕ} (hk : 0 < k)
               blockEmb 0 hwA0 ⟨q.val - n, by omega⟩ := Fin.ext (by simp)
           have hw2 : (⟨q.val, hq2⟩ : Fin (n + (m + k))) =
               blockEmb n (Nat.le_refl _) ⟨q.val - n, by omega⟩ :=
-            Fin.ext (Nat.sub_add_cancel (not_lt.mp hq1)).symm
+            Fin.ext (by simp; omega)
           rw [hw1, glue_apply_emb, hw2, glue_apply_emb]
         · have hsub1 : q = blockEmb n h_mw_emb ⟨q.val - n, by omega⟩ :=
-            Fin.ext (Nat.sub_add_cancel (not_lt.mp hq1)).symm
+            Fin.ext (by simp; omega)
           rw [glue_of_not (blockEmb 0 hW_sub0) _ _
             (fun j hj ↦ by have := congrArg Fin.val hj; simp at this; omega)]
           dsimp [fullAux]
@@ -1038,8 +1065,7 @@ theorem mw_eigenbasis_joint_factorization {n m k R : ℕ} (hk : 0 < k)
       ∑ z : Fin (2 * R) → Bool, ∑ bLast : Bool,
         embedState (blockEmb 0 hW_sub0) (fullAux z bLast) (liftBranch z bLast) := by
     dsimp [stAfterMW]
-    rw [hinit_eq, Circuit.ofCodes_map_shift h_mw_emb hwf_mw,
-      Circuit.eval_mapWires_embedState, hlocal_mw, map_sum]
+    rw [hinit_eq, eval_workspace_ofCodes_shift h_mw_emb hwf_mw, hlocal_mw, map_sum]
     refine sum_congr rfl fun z _ ↦ ?_
     rw [map_sum]
     exact sum_congr rfl fun bLast _ ↦ hmerge_emb z bLast
@@ -1067,10 +1093,10 @@ theorem mw_eigenbasis_joint_factorization {n m k R : ℕ} (hk : 0 < k)
       have hq_off : ∀ i : Fin (n + (m + k)), blockEmb 0 hW_sub0 i ≠ q := by
         intro i hi
         have := congrArg Fin.val hi
-        simp only [blockEmb_apply_val, Nat.add_zero, q, w] at this
-        have := i.2; have := workspace_le_mwRecWire m k (t + 1); omega
+        simp only [blockEmb_apply_val, Nat.zero_add, q, w] at this
+        have := i.isLt; have := workspace_le_mwRecWire m k (t + 1); omega
       have heq_Y : fullAux z₁ b₁ q = fullAux z₂ b₂ q := (ha1 q hq_off).symm.trans (ha2 q hq_off)
-      have hq_emb : q = blockEmb n h_mw_emb ⟨w, hw_lt⟩ := Fin.ext (by simp [q]; omega)
+      have hq_emb : q = blockEmb n h_mw_emb ⟨w, hw_lt⟩ := Fin.ext (by simp [q])
       simp only [fullAux, hq_emb, glue_apply_emb] at heq_Y
       have hpost_keep (z : Fin (2 * R) → Bool) (b : Bool) :
           postAux z b ⟨w, hw_lt⟩ =
@@ -1104,8 +1130,8 @@ theorem mw_eigenbasis_joint_factorization {n m k R : ℕ} (hk : 0 < k)
       have hcast : (⟨2 * R, Nat.lt_succ_of_le le_rfl⟩ : Fin (2 * R + 1)) = Fin.last (2 * R) := rfl
       simpa [hcast] using hlast
     have hz : z₁ = z₂ := recBitsOfAgree_injective (2 * R) (funext fun i ↦ by
-      have hi := hrec_eq i.val i.2.le
-      have hcast : (⟨i.val, Nat.lt_succ_of_le i.2.le⟩ : Fin (2 * R + 1)) = i.castSucc := rfl
+      have hi := hrec_eq i.val i.isLt.le
+      have hcast : (⟨i.val, Nat.lt_succ_of_le i.isLt.le⟩ : Fin (2 * R + 1)) = i.castSucc := rfl
       simpa [hcast] using hi)
     exact Prod.ext hz hb
   have hamp_fullAux (z : Fin (2 * R) → Bool) (bLast : Bool) :
@@ -1113,7 +1139,7 @@ theorem mw_eigenbasis_joint_factorization {n m k R : ℕ} (hk : 0 < k)
         (decide (R < (univ.filter fun i : Fin (2 * R) ↦ z i = true).card) &&
           walkEnd (2 * R) z && bLast) := by
     have hq_emb : ampWire = blockEmb n h_mw_emb ⟨mwAmpWire m k R, mwAmpWire_lt_mwWidth m k R⟩ :=
-      Fin.ext (by simp [ampWire]; omega)
+      Fin.ext (by simp [ampWire])
     dsimp only [fullAux, postAux]
     rw [hq_emb, glue_apply_emb,
       ← readBit_fin (classicalRun (mwPostCodes m k R) _)
@@ -1122,8 +1148,8 @@ theorem mw_eigenbasis_joint_factorization {n m k R : ℕ} (hk : 0 < k)
   have hamp_off : ∀ i : Fin (n + (m + k)), blockEmb 0 hW_sub0 i ≠ ampWire := by
     intro i hi
     have := congrArg Fin.val hi
-    simp only [blockEmb_apply_val, Nat.add_zero, ampWire, mwAmpWire] at this
-    have := i.2; have := workspace_le_mwPostBase m k R; omega
+    simp only [blockEmb_apply_val, Nat.zero_add, ampWire, mwAmpWire] at this
+    have := i.isLt; have := workspace_le_mwPostBase m k R; omega
   have hsum_prob (vec : (Fin (2 * R) → Bool) → Bool → Qubits (n + (m + k)))
       (T : Finset (Fin (n + (m + k)) → Bool)) :
       measureProb
@@ -1239,7 +1265,7 @@ theorem mw_eigenbasis_joint_factorization {n m k R : ℕ} (hk : 0 < k)
   have hmw_le_one : mwAcceptProb ≤ 1 := by
     dsimp [mwAcceptProb, stAfterMW, initState]
     refine (measureProb_le_measureProb_univ _ _).trans_eq ?_
-    rw [measureProb_univ, LinearIsometryEquiv.norm_map, LinearIsometry.norm_map, hψ, one_pow]
+    rw [measureProb_univ, LinearIsometry.norm_map, LinearIsometry.norm_map, hψ, one_pow]
   exact ⟨hp0, hp1, hmw_eq, hmw_le_one, hjoint_eq⟩
 
 /-- **General gap specialization of witness-preserving post-selected Marriott–Watrous
@@ -1377,10 +1403,10 @@ example :
     (∀ g ∈ mwCodes 1 1 0 1 [(true, 0, [])], WellFormed (mwWidth 1 1 1) g) ∧
     hadamardCount (mwCodes 1 1 0 1 [(true, 0, [])]) = 3 :=
   ⟨wellFormed_mwStrongCodes Nat.one_pos (by omega)
-      (fun g hg ↦ by rw [List.mem_singleton] at hg; subst hg; exact ⟨by omega, rfl⟩),
-    by simp [mwStrongHadCount_eq],
+      (fun g hg ↦ by rw [List.mem_singleton] at hg; subst hg; exact ⟨rfl, by simp, by simp⟩),
+    by rw [mwStrongHadCount_eq]; rfl,
     wellFormed_mwCodes Nat.one_pos (by omega)
-      (fun g hg ↦ by rw [List.mem_singleton] at hg; subst hg; exact ⟨by omega, rfl⟩),
-    by simp [mwHadCount_eq]⟩
+      (fun g hg ↦ by rw [List.mem_singleton] at hg; subst hg; exact ⟨rfl, by simp, by simp⟩),
+    by rw [mwHadCount_eq]; rfl⟩
 
 end PaperLib.Computability.Quantum

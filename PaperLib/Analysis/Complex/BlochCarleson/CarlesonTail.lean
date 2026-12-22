@@ -37,6 +37,11 @@ sequences with strictly increasing uniformly separated moduli.
   `Complex.isUniformlySeparatedSeq_dyadicBlaschkeSeq_pow`,
   `Complex.not_isUniformlySeparatedSeq_harmonicRadialSeq_add`, and
   `Complex.not_isUniformlySeparatedSeq_dyadicBlaschkeSeq_cons_head`.
+
+## References
+
+* Ole Christensen, Marzieh Hasannasab, Friedrich Philipp, Diana Stoeva, *The mystery of Carleson
+  frames*, arXiv:2312.11978 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -127,19 +132,19 @@ theorem IsUniformlySeparatedSeq.comp_injective {ι ι' : Type*} {z : ι → ℂ}
   obtain ⟨hzb, δ, hδ, hsep⟩ := isUniformlySeparatedSeq_iff.mp hz
   refine isUniformlySeparatedSeq_iff.mpr ⟨fun k ↦ hzb (f k), δ, hδ, fun k ↦ ?_⟩
   refine multipliable_and_le_tprod_of_forall_finset_prod_ge
-    (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb (f j.1)) (hzb (f k))).le)
+    (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb (f j.val)) (hzb (f k))).le)
     hδ fun s ↦ ?_
   let emb : {j : ι' // j ≠ k} ↪ {i : ι // i ≠ f k} :=
-    ⟨fun j ↦ ⟨f j.1, fun h ↦ j.2 (hf h)⟩,
+    ⟨fun j ↦ ⟨f j.val, fun h ↦ j.property (hf h)⟩,
       fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h))⟩
   obtain ⟨hm, hge⟩ := hsep (f k)
-  calc δ ≤ ∏' i : {i : ι // i ≠ f k}, TauCeti.pseudoHyperbolicExpr (z i.1) (z (f k)) := hge
-    _ ≤ ∏ i ∈ s.map emb, TauCeti.pseudoHyperbolicExpr (z i.1) (z (f k)) :=
+  calc δ ≤ ∏' i : {i : ι // i ≠ f k}, TauCeti.pseudoHyperbolicExpr (z i.val) (z (f k)) := hge
+    _ ≤ ∏ i ∈ s.map emb, TauCeti.pseudoHyperbolicExpr (z i.val) (z (f k)) :=
         tprod_le_finset_prod_of_le_one
           (fun i ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)
-          (fun i ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb i.1) (hzb (f k))).le)
+          (fun i ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb i.val) (hzb (f k))).le)
           hm (s.map emb)
-    _ = ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr ((z ∘ f) j.1) ((z ∘ f) k) := by
+    _ = ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr ((z ∘ f) j.val) ((z ∘ f) k) := by
         rw [Finset.prod_map]
         rfl
 
@@ -147,7 +152,7 @@ theorem IsUniformlySeparatedSeq.comp_injective {ι ι' : Type*} {z : ι → ℂ}
 `S : Set ι` remains uniformly Blaschke separated. -/
 theorem IsUniformlySeparatedSeq.subtype {ι : Type*} {z : ι → ℂ}
     (hz : IsUniformlySeparatedSeq z) (S : Set ι) :
-    IsUniformlySeparatedSeq (fun j : S ↦ z j.1) :=
+    IsUniformlySeparatedSeq (fun j : S ↦ z j.val) :=
   hz.comp_injective Subtype.val_injective
 
 private lemma pseudoHyperbolicExpr_norm_le {a b : ℂ} (ha : ‖a‖ < 1) (hb : ‖b‖ < 1) :
@@ -174,19 +179,19 @@ theorem IsUniformlySeparatedSeq.of_norm {ι : Type*} {z : ι → ℂ}
     exact mem_ball_zero_iff.mpr hk
   refine isUniformlySeparatedSeq_iff.mpr ⟨hzb, δ, hδ, fun k ↦ ?_⟩
   refine multipliable_and_le_tprod_of_forall_finset_prod_ge
-    (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb j.1) (hzb k)).le)
+    (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb j.val) (hzb k)).le)
     hδ fun s ↦ ?_
   obtain ⟨hm, hge⟩ := hsep k
-  calc δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (‖z j.1‖ : ℂ) (‖z k‖ : ℂ) := hge
-    _ ≤ ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (‖z j.1‖ : ℂ) (‖z k‖ : ℂ) :=
+  calc δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (‖z j.val‖ : ℂ) (‖z k‖ : ℂ) := hge
+    _ ≤ ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (‖z j.val‖ : ℂ) (‖z k‖ : ℂ) :=
         tprod_le_finset_prod_of_le_one
           (fun j ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)
-          (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hnb j.1) (hnb k)).le)
+          (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hnb j.val) (hnb k)).le)
           hm s
-    _ ≤ ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) :=
+    _ ≤ ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) :=
         Finset.prod_le_prod₀ (fun j _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _) fun j _ ↦
           pseudoHyperbolicExpr_norm_le
-            (mem_ball_zero_iff.mp (hzb j.1)) (mem_ball_zero_iff.mp (hzb k))
+            (mem_ball_zero_iff.mp (hzb j.val)) (mem_ball_zero_iff.mp (hzb k))
 
 end SubsequenceAndNorm
 
@@ -243,16 +248,16 @@ private lemma exists_pos_le_pseudoHyperbolicExpr_of_isBlaschkeSeq {ι : Type*} {
 separated, then the full sequence `z` is uniformly Blaschke separated. -/
 theorem IsUniformlySeparatedSeq.of_cofinite {ι : Type*} {z : ι → ℂ}
     (hz : ∀ k : ι, z k ∈ ball (0 : ℂ) 1) (hinj : Function.Injective z) (s : Finset ι)
-    (htail : IsUniformlySeparatedSeq (fun i : {i : ι // i ∉ s} ↦ z i.1)) :
+    (htail : IsUniformlySeparatedSeq (fun i : {i : ι // i ∉ s} ↦ z i.val)) :
     IsUniformlySeparatedSeq z := by
   classical
-  let z' : {i : ι // i ∉ s} → ℂ := fun i ↦ z i.1
+  let z' : {i : ι // i ∉ s} → ℂ := fun i ↦ z i.val
   obtain ⟨_, δ₁, hδ₁, hsep₁⟩ := isUniformlySeparatedSeq_iff.mp htail
   have hbl₁ : IsBlaschkeSeq z' := htail.isBlaschkeSeq
   have hbound_s : ∀ a : ι, a ∈ s →
       ∃ c : ℝ, 0 < c ∧ ∀ k : {i : ι // i ∉ s}, c ≤ TauCeti.pseudoHyperbolicExpr (z a) (z' k) :=
     fun a ha ↦ exists_pos_le_pseudoHyperbolicExpr_of_isBlaschkeSeq hbl₁ (hz a) fun k heq ↦
-      k.2 (hinj heq ▸ ha)
+      k.property (hinj heq ▸ ha)
   let c : ι → ℝ := fun a ↦ if ha : a ∈ s then (hbound_s a ha).choose else 1
   have hc_pos : ∀ a ∈ s, 0 < c a := fun a ha ↦ by
     simp only [c, ha, ↓reduceDIte]
@@ -270,10 +275,10 @@ theorem IsUniformlySeparatedSeq.of_cofinite {ι : Type*} {z : ι → ℂ}
     refine mul_pos (Finset.prod_pos fun a ha ↦ ?_) ?_
     · exact pseudoHyperbolicExpr_pos_of_ne (hz a) (hz k)
         (fun h ↦ (Finset.mem_erase.mp ha).1 (hinj h))
-    · have hB_ne : (blaschkeSeqHInfty 1 hbl₁).1 ⟨z k, hz k⟩ ≠ 0 := by
+    · have hB_ne : (blaschkeSeqHInfty 1 hbl₁).val ⟨z k, hz k⟩ ≠ 0 := by
         rw [ne_eq, coe_blaschkeSeqHInfty_eq_zero_iff]
         rintro ⟨i, hi⟩
-        exact i.2 (hinj hi ▸ hk)
+        exact i.property (hinj hi ▸ hk)
       rw [← norm_blaschkeSeqHInfty_apply 1 hbl₁ ⟨z k, hz k⟩]
       exact norm_pos_iff.mpr hB_ne
   obtain ⟨δ_in, hδ_in_pos, hδ_in_le⟩ : ∃ δ_in : ℝ, 0 < δ_in ∧ ∀ k ∈ s, δ_in ≤ P_in k := by
@@ -285,51 +290,51 @@ theorem IsUniformlySeparatedSeq.of_cofinite {ι : Type*} {z : ι → ℂ}
   have hδ_pos : 0 < δ := lt_min hδ_out_pos hδ_in_pos
   refine isUniformlySeparatedSeq_iff.mpr ⟨hz, δ, hδ_pos, fun k ↦ ?_⟩
   refine multipliable_and_le_tprod_of_forall_finset_prod_ge
-    (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz j.1) (hz k)).le)
+    (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz j.val) (hz k)).le)
     hδ_pos fun F ↦ ?_
-  let F_in : Finset {j : ι // j ≠ k} := F.filter (fun j ↦ j.1 ∈ s)
-  let F_out : Finset {j : ι // j ≠ k} := F.filter (fun j ↦ j.1 ∉ s)
+  let F_in : Finset {j : ι // j ≠ k} := F.filter (fun j ↦ j.val ∈ s)
+  let F_out : Finset {j : ι // j ≠ k} := F.filter (fun j ↦ j.val ∉ s)
   have hF_split :
-      ∏ j ∈ F, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) =
-        (∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) *
-          (∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) :=
-    (Finset.prod_filter_mul_prod_filter_not F (fun j ↦ j.1 ∈ s)
-      (fun j ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k))).symm
+      ∏ j ∈ F, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) =
+        (∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) *
+          (∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) :=
+    (Finset.prod_filter_mul_prod_filter_not F (fun j ↦ j.val ∈ s)
+      (fun j ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k))).symm
   rw [hF_split]
   by_cases hks : k ∈ s
   · have hsub_in : F_in.image Subtype.val ⊆ s.erase k := fun a ha ↦ by
       rcases Finset.mem_image.mp ha with ⟨j, hj, rfl⟩
-      exact Finset.mem_erase.mpr ⟨j.2, (Finset.mem_filter.mp hj).2⟩
+      exact Finset.mem_erase.mpr ⟨j.property, (Finset.mem_filter.mp hj).2⟩
     have hprod_in :
         ∏ a ∈ s.erase k, TauCeti.pseudoHyperbolicExpr (z a) (z k) ≤
-          ∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := by
+          ∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := by
       have himg : ∏ a ∈ F_in.image Subtype.val, TauCeti.pseudoHyperbolicExpr (z a) (z k) =
-          ∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) :=
+          ∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) :=
         Finset.prod_image fun _ _ _ _ h ↦ Subtype.ext h
       rw [← himg]
       exact Finset.prod_le_prod_of_subset_of_le_one₀ hsub_in
         (fun a _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)
         (fun a _ _ ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz a) (hz k)).le)
-    have hF_out_not : ∀ j ∈ F_out, j.1 ∉ s := fun j hj ↦ (Finset.mem_filter.mp hj).2
+    have hF_out_not : ∀ j ∈ F_out, j.val ∉ s := fun j hj ↦ (Finset.mem_filter.mp hj).2
     let T_out : Finset {i : ι // i ∉ s} :=
-      F_out.attach.image fun j ↦ ⟨j.1.1, hF_out_not j.1 j.2⟩
+      F_out.attach.image fun j ↦ ⟨j.val.val, hF_out_not j.val j.property⟩
     have hprod_out :
         ∏' i : {i : ι // i ∉ s}, TauCeti.pseudoHyperbolicExpr (z k) (z' i) ≤
-          ∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := by
+          ∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := by
       have himg : ∏ i ∈ T_out, TauCeti.pseudoHyperbolicExpr (z k) (z' i) =
-          ∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := by
+          ∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := by
         rw [Finset.prod_image
           (g := fun j : {j : {j : ι // j ≠ k} // j ∈ F_out} ↦
-            (⟨j.1.1, hF_out_not j.1 j.2⟩ : {i : ι // i ∉ s}))
+            (⟨j.val.val, hF_out_not j.val j.property⟩ : {i : ι // i ∉ s}))
           fun _ _ _ _ h ↦
-            Subtype.ext (Subtype.ext (congrArg (fun x : {i : ι // i ∉ s} ↦ x.1) h))]
+            Subtype.ext (Subtype.ext (congrArg (fun x : {i : ι // i ∉ s} ↦ x.val) h))]
         refine (Finset.prod_attach F_out
-          (fun j ↦ TauCeti.pseudoHyperbolicExpr (z k) (z j.1))).trans ?_
+          (fun j ↦ TauCeti.pseudoHyperbolicExpr (z k) (z j.val))).trans ?_
         exact Finset.prod_congr rfl fun j _ ↦ TauCeti.pseudoHyperbolicExpr_comm _ _
       rw [← himg]
       exact tprod_le_finset_prod_of_le_one
         (fun i ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)
-        (fun i ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz k) (hz i.1)).le)
+        (fun i ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz k) (hz i.val)).le)
         (multipliable_pseudoHyperbolicExpr hbl₁ (hz k)) T_out
     have hprod_in_nn : 0 ≤ ∏ a ∈ s.erase k, TauCeti.pseudoHyperbolicExpr (z a) (z k) :=
       Finset.prod_nonneg fun _ _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _
@@ -337,16 +342,16 @@ theorem IsUniformlySeparatedSeq.of_cofinite {ι : Type*} {z : ι → ℂ}
       tprod_nonneg fun _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _
     calc δ ≤ δ_in := min_le_right _ _
       _ ≤ P_in k := hδ_in_le k hks
-      _ ≤ (∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) *
-            (∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) :=
+      _ ≤ (∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) *
+            (∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) :=
           mul_le_mul hprod_in hprod_out hprod_out_nn (hprod_in_nn.trans hprod_in)
   · let k' : {i : ι // i ∉ s} := ⟨k, hks⟩
     have hsub_in : F_in.image Subtype.val ⊆ s := fun a ha ↦ by
       rcases Finset.mem_image.mp ha with ⟨j, hj, rfl⟩
       exact (Finset.mem_filter.mp hj).2
-    have hprod_in : ∏ a ∈ s, c a ≤ ∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := by
+    have hprod_in : ∏ a ∈ s, c a ≤ ∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := by
       have himg : ∏ a ∈ F_in.image Subtype.val, TauCeti.pseudoHyperbolicExpr (z a) (z k) =
-          ∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) :=
+          ∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) :=
         Finset.prod_image fun _ _ _ _ h ↦ Subtype.ext h
       calc ∏ a ∈ s, c a
           ≤ ∏ a ∈ s, TauCeti.pseudoHyperbolicExpr (z a) (z k) :=
@@ -355,32 +360,32 @@ theorem IsUniformlySeparatedSeq.of_cofinite {ι : Type*} {z : ι → ℂ}
             Finset.prod_le_prod_of_subset_of_le_one₀ hsub_in
               (fun a _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)
               (fun a _ _ ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz a) (hz k)).le)
-        _ = ∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := himg
-    have hF_out_not : ∀ j ∈ F_out, j.1 ∉ s := fun j hj ↦ (Finset.mem_filter.mp hj).2
+        _ = ∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := himg
+    have hF_out_not : ∀ j ∈ F_out, j.val ∉ s := fun j hj ↦ (Finset.mem_filter.mp hj).2
     let T_out : Finset {i : {i : ι // i ∉ s} // i ≠ k'} :=
       F_out.attach.image fun j ↦
-        ⟨⟨j.1.1, hF_out_not j.1 j.2⟩, fun h ↦ j.1.2 (congrArg Subtype.val h)⟩
+        ⟨⟨j.val.val, hF_out_not j.val j.property⟩, fun h ↦ j.val.property (congrArg Subtype.val h)⟩
     obtain ⟨hm₁, hge₁⟩ := hsep₁ k'
-    have hprod_out : δ₁ ≤ ∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := by
-      have himg : ∏ i ∈ T_out, TauCeti.pseudoHyperbolicExpr (z' i.1) (z' k') =
-          ∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := by
+    have hprod_out : δ₁ ≤ ∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := by
+      have himg : ∏ i ∈ T_out, TauCeti.pseudoHyperbolicExpr (z' i.val) (z' k') =
+          ∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := by
         dsimp only [T_out]
         rw [Finset.prod_image fun a _ b _ h ↦
-          Subtype.ext (Subtype.ext (congrArg (fun x ↦ x.1.1) h))]
-        exact Finset.prod_attach F_out (fun j ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k))
+          Subtype.ext (Subtype.ext (congrArg (fun x ↦ x.val.val) h))]
+        exact Finset.prod_attach F_out (fun j ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k))
       calc δ₁ ≤ ∏' i : {i : {i : ι // i ∉ s} // i ≠ k'},
-              TauCeti.pseudoHyperbolicExpr (z' i.1) (z' k') := hge₁
-        _ ≤ ∏ i ∈ T_out, TauCeti.pseudoHyperbolicExpr (z' i.1) (z' k') :=
+              TauCeti.pseudoHyperbolicExpr (z' i.val) (z' k') := hge₁
+        _ ≤ ∏ i ∈ T_out, TauCeti.pseudoHyperbolicExpr (z' i.val) (z' k') :=
             tprod_le_finset_prod_of_le_one
               (fun i ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)
-              (fun i ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz i.1.1) (hz k)).le)
+              (fun i ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hz i.val.val) (hz k)).le)
               hm₁ T_out
-        _ = ∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := himg
+        _ = ∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := himg
     have hprod_c_nn : 0 ≤ ∏ a ∈ s, c a := Finset.prod_nonneg fun a ha ↦ (hc_pos a ha).le
     calc δ ≤ δ_out := min_le_left _ _
       _ = (∏ a ∈ s, c a) * δ₁ := mul_comm _ _
-      _ ≤ (∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) *
-            (∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) :=
+      _ ≤ (∏ j ∈ F_in, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) *
+            (∏ j ∈ F_out, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) :=
           mul_le_mul hprod_in hprod_out hδ₁.le (hprod_c_nn.trans hprod_in)
 
 /-- **Tail Stability for Shifted $\mathbb{N}$-Indexed Sequences**: if `z : ℕ → ℂ` is an injective
@@ -392,15 +397,15 @@ theorem IsUniformlySeparatedSeq.of_nat_add {z : ℕ → ℂ}
     IsUniformlySeparatedSeq z := by
   refine IsUniformlySeparatedSeq.of_cofinite hz hinj (Finset.range n) ?_
   let e : {i : ℕ // i ∉ Finset.range n} ≃ ℕ :=
-    { toFun := fun i ↦ i.1 - n
+    { toFun := fun i ↦ i.val - n
       invFun := fun k ↦ ⟨k + n, by simp⟩
       left_inv := fun i ↦ Subtype.ext <| by
-        have hge : n ≤ i.1 := by simpa [Finset.mem_range] using i.2
+        have hge : n ≤ i.val := by simpa [Finset.mem_range] using i.property
         exact Nat.sub_add_cancel hge
       right_inv := fun k ↦ Nat.add_sub_cancel k n }
-  have heq : (fun k : ℕ ↦ z (k + n)) ∘ e = fun i : {i : ℕ // i ∉ Finset.range n} ↦ z i.1 := by
+  have heq : (fun k : ℕ ↦ z (k + n)) ∘ e = fun i : {i : ℕ // i ∉ Finset.range n} ↦ z i.val := by
     ext i
-    have hge : n ≤ i.1 := by simpa [Finset.mem_range] using i.2
+    have hge : n ≤ i.val := by simpa [Finset.mem_range] using i.property
     simp only [Function.comp_apply, e, Equiv.coe_fn_mk, Nat.sub_add_cancel hge]
   simpa only [heq] using htail.comp_equiv e
 
@@ -409,7 +414,7 @@ theorem IsUniformlySeparatedSeq.of_nat_add {z : ℕ → ℂ}
 then `z` is uniformly Blaschke separated. -/
 theorem IsUniformlySeparatedSeq.of_nat_ge {z : ℕ → ℂ}
     (hz : ∀ k : ℕ, z k ∈ ball (0 : ℂ) 1) (hinj : Function.Injective z) {n : ℕ}
-    (htail : IsUniformlySeparatedSeq (fun k : {k : ℕ // n ≤ k} ↦ z k.1)) :
+    (htail : IsUniformlySeparatedSeq (fun k : {k : ℕ // n ≤ k} ↦ z k.val)) :
     IsUniformlySeparatedSeq z := by
   refine IsUniformlySeparatedSeq.of_cofinite hz hinj (Finset.range n) ?_
   let e : {i : ℕ // i ∉ Finset.range n} ≃ {k : ℕ // n ≤ k} :=
@@ -442,12 +447,12 @@ theorem IsUniformlySeparatedSeq.option_elim {ι : Type*} {z : ι → ℂ}
     · exact congrArg some (hz.injective h)
   refine IsUniformlySeparatedSeq.of_cofinite hzb hinj {none} ?_
   let e : {o : Option ι // o ∉ ({none} : Finset (Option ι))} ≃ ι :=
-    { toFun := fun o ↦ o.1.get (Option.isSome_iff_ne_none.mpr (by simpa using o.2))
+    { toFun := fun o ↦ o.val.get (Option.isSome_iff_ne_none.mpr (by simpa using o.property))
       invFun := fun k ↦ ⟨some k, by simp⟩
       left_inv := fun o ↦ Subtype.ext (Option.some_get _)
       right_inv := fun _ ↦ rfl }
   have heq : z ∘ e = fun o : {o : Option ι // o ∉ ({none} : Finset (Option ι))} ↦
-      Option.elim' w z o.1 := by
+      Option.elim' w z o.val := by
     ext o
     rcases o with ⟨_ | k, hk⟩
     · simp at hk

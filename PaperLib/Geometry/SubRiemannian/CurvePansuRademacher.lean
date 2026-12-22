@@ -33,6 +33,12 @@ curves into arbitrary stratified Carnot groups (`CarnotGroup`), together with th
 - `CarnotGroup.ae_hasCurvePansuDerivAt_of_lipschitzWith`
 - `CarnotGroup.verticalCurveHeisenbergOne`, `CarnotGroup.holderWith_verticalCurveHeisenbergOne`,
   `CarnotGroup.not_curvePansuDifferentiableWithinAt_vertical_heisenbergOne`
+
+## References
+
+* Gareth Speight, Scott Zimmerman, *Directional Pliability, Whitney Extension, and Lusin
+  Approximation for Curves in Carnot Groups*, arXiv:2505.14678 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

@@ -26,6 +26,11 @@ $n = 1$ sharpness witnesses under standard Lean axioms.
   query lower bounds for comparison sorting.
 - `QuantumQuery.partialQueryComplexity_permCompSet_one`,
   `QuantumQuery.bitQueryComplexity_permCompSet_one`: $n = 1$ zero-query sharpness witnesses.
+
+## References
+
+* Nikhil S. Mande, Swagato Sanyal, Viktor Zamaraev, *Complexity of learning matchings and half
+  graphs via edge queries*, arXiv:2507.03151 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +76,7 @@ theorem permCompOracle_injective (n : ℕ) : Function.Injective (permCompOracle 
     rw [heq, Finset.card_map]
     have hval : (Finset.univ.filter fun r : Fin n ↦ r ≤ τ i) =
         (Finset.range ((τ i).val + 1)).attach.map
-          ⟨fun m ↦ ⟨m.1, Nat.lt_of_lt_of_le (Finset.mem_range.mp m.2) (τ i).isLt⟩,
+          ⟨fun m ↦ ⟨m.val, Nat.lt_of_lt_of_le (Finset.mem_range.mp m.property) (τ i).isLt⟩,
             fun a b hab ↦ Subtype.ext (congrArg Fin.val hab)⟩ := by
       ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Finset.mem_attach, Subtype.exists, Finset.mem_range, Fin.ext_iff]
@@ -306,7 +311,7 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
   let shift (π : Equiv.Perm (Fin n)) (p : ℕ × ℕ) (hp : p ∈ pairs) : Equiv.Perm (Fin n) :=
     π.trans (cycleRank p.1 p.2 ((hmem_pairs p).mp hp).2)
   let Γdir (π σ : Equiv.Perm (Fin n)) : ℝ :=
-    ∑ p ∈ pairs.attach, if σ = shift π p.1 p.2 then (1 : ℝ) / (p.1.2 : ℝ) else 0
+    ∑ p ∈ pairs.attach, if σ = shift π p.val p.property then (1 : ℝ) / (p.val.2 : ℝ) else 0
   let Γperm (π σ : Equiv.Perm (Fin n)) : ℝ := Γdir π σ + Γdir σ π
   let Hn : ℝ := ∑ d ∈ Finset.Icc 1 (n - 1), ((n - d : ℕ) : ℝ) / (d : ℝ)
   have hHn_pos : 0 < Hn := by
@@ -323,7 +328,7 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
   have hdir_sum_row : ∀ π : Equiv.Perm (Fin n),
       ∑ σ : Equiv.Perm (Fin n), Γdir π σ = Hn := fun π ↦ by
     have h1 : ∑ σ : Equiv.Perm (Fin n), Γdir π σ =
-        ∑ p ∈ pairs.attach, (1 : ℝ) / (p.1.2 : ℝ) := by
+        ∑ p ∈ pairs.attach, (1 : ℝ) / (p.val.2 : ℝ) := by
       simp only [Γdir]; rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun p _ ↦ by simp
     rw [h1, Finset.sum_attach (s := pairs) (f := fun p ↦ (1 : ℝ) / (p.2 : ℝ))]
@@ -350,18 +355,18 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
   have hdir_sum_col : ∀ π : Equiv.Perm (Fin n),
       ∑ σ : Equiv.Perm (Fin n), Γdir σ π = Hn := fun π ↦ by
     have h1 : ∑ σ : Equiv.Perm (Fin n), Γdir σ π =
-        ∑ p ∈ pairs.attach, (1 : ℝ) / (p.1.2 : ℝ) := by
+        ∑ p ∈ pairs.attach, (1 : ℝ) / (p.val.2 : ℝ) := by
       simp only [Γdir]; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       have huniq : ∀ σ : Equiv.Perm (Fin n),
-          π = shift σ p.1 p.2 ↔
-            σ = π.trans (cycleRank p.1.1 p.1.2 ((hmem_pairs p.1).mp p.2).2).symm :=
+          π = shift σ p.val p.property ↔
+            σ = π.trans (cycleRank p.val.1 p.val.2 ((hmem_pairs p.val).mp p.property).2).symm :=
         fun σ ↦ ⟨fun h ↦ by rw [h]; ext x; simp [shift],
           fun h ↦ by rw [h]; ext x; simp [shift]⟩
       simp_rw [huniq]; simp
     have hrow := hdir_sum_row π
     have hrow' : ∑ σ : Equiv.Perm (Fin n), Γdir π σ =
-        ∑ p ∈ pairs.attach, (1 : ℝ) / (p.1.2 : ℝ) := by
+        ∑ p ∈ pairs.attach, (1 : ℝ) / (p.val.2 : ℝ) := by
       simp only [Γdir]; rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun p _ ↦ by simp
     linarith
   have hrow_sum : ∀ π : Equiv.Perm (Fin n), ∑ σ : Equiv.Perm (Fin n), Γperm π σ = 2 * Hn :=
@@ -396,26 +401,26 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
           if permCompOracle n π (i, j) ≠ permCompOracle n σ (i, j)
           then Γdir π σ * wPerm π σ (i, j) else 0) =
         ∑ p ∈ pairs.attach,
-          if permCompOracle n π (i, j) ≠ permCompOracle n (shift π p.1 p.2) (i, j)
-          then (1 / (p.1.2 : ℝ)) * wPerm π (shift π p.1 p.2) (i, j) else 0 := by
+          if permCompOracle n π (i, j) ≠ permCompOracle n (shift π p.val p.property) (i, j)
+          then (1 / (p.val.2 : ℝ)) * wPerm π (shift π p.val p.property) (i, j) else 0 := by
       have hpull : ∀ σ : Equiv.Perm (Fin n),
           (if permCompOracle n π (i, j) ≠ permCompOracle n σ (i, j)
             then Γdir π σ * wPerm π σ (i, j) else 0) =
           ∑ p ∈ pairs.attach,
-            if permCompOracle n π (i, j) ≠ permCompOracle n σ (i, j) ∧ σ = shift π p.1 p.2
-            then (1 / (p.1.2 : ℝ)) * wPerm π σ (i, j) else 0 := fun σ ↦ by
+            if permCompOracle n π (i, j) ≠ permCompOracle n σ (i, j) ∧ σ = shift π p.val p.property
+            then (1 / (p.val.2 : ℝ)) * wPerm π σ (i, j) else 0 := fun σ ↦ by
         split_ifs with hc
         · dsimp only [Γdir]; rw [Finset.sum_mul]
           refine Finset.sum_congr rfl fun p _ ↦ ?_
           simp only [and_iff_right hc]
-          by_cases hs : σ = shift π p.1 p.2
+          by_cases hs : σ = shift π p.val p.property
           · simp only [eq_true hs, ↓reduceIte, one_div]
           · simp only [hs, ↓reduceIte, zero_mul]
         · symm; refine Finset.sum_eq_zero fun p _ ↦ ?_
           simp only [hc, false_and, ↓reduceIte]
       simp_rw [hpull]; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
-      rw [Finset.sum_eq_single (shift π p.1 p.2)]
+      rw [Finset.sum_eq_single (shift π p.val p.property)]
       · simp only [and_true]
       · intro σ _ hne
         simp only [hne, and_false, ↓reduceIte]
@@ -428,13 +433,13 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
       omega
     have hr_eq : r = big - small := by dsimp [r, big, small]; omega
     let active := pairs.attach.filter fun p ↦
-      permCompOracle n π (i, j) ≠ permCompOracle n (shift π p.1 p.2) (i, j)
-    have hact_char : ∀ p ∈ active, p.1.1 + p.1.2 = big ∧ p.1.1 ≤ small := fun p hp ↦ by
+      permCompOracle n π (i, j) ≠ permCompOracle n (shift π p.val p.property) (i, j)
+    have hact_char : ∀ p ∈ active, p.val.1 + p.val.2 = big ∧ p.val.1 ≤ small := fun p hp ↦ by
       have hne := (Finset.mem_filter.mp hp).2
-      have h := (hmem_pairs p.1).mp p.2
+      have h := (hmem_pairs p.val).mp p.property
       rw [cycleRank_comp_ne_iff h.2 h.1 π i j] at hne
       dsimp only [big, small]; omega
-    let sMap (p : {x // x ∈ pairs}) : ℕ := small + 1 - p.1.1
+    let sMap (p : {x // x ∈ pairs}) : ℕ := small + 1 - p.val.1
     let F (s : ℕ) : ℝ := (1 / ((r + s - 1 : ℕ) : ℝ)) * Real.sqrt ((r : ℝ) / (s : ℝ))
     have hinj : Set.InjOn sMap active := fun p₁ hp₁ p₂ hp₂ heq ↦ by
       have hc₁ := hact_char p₁ hp₁; have hc₂ := hact_char p₂ hp₂
@@ -448,17 +453,19 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
         have := (π i).isLt; have := (π j).isLt; dsimp [small]; omega
       omega
     have hterm : ∀ p ∈ active,
-        (1 / (p.1.2 : ℝ)) * wPerm π (shift π p.1 p.2) (i, j) ≤ F (sMap p) := fun p hp ↦ by
+        (1 / (p.val.2 : ℝ)) * wPerm π (shift π p.val p.property) (i, j) ≤ F (sMap p) :=
+            fun p hp ↦ by
       have hc := hact_char p hp
-      have h := (hmem_pairs p.1).mp p.2
-      have hd_eq : p.1.2 = r + sMap p - 1 := by simp only [sMap]; omega
-      have hdist : (((shift π p.1 p.2 i).val - (shift π p.1 p.2 j).val : ℤ).natAbs) =
+      have h := (hmem_pairs p.val).mp p.property
+      have hd_eq : p.val.2 = r + sMap p - 1 := by simp only [sMap]; omega
+      have hdist : (((shift π p.val p.property i).val -
+          (shift π p.val p.property j).val : ℤ).natAbs) =
           sMap p := by
         simp only [shift, Equiv.trans_apply, cycleRank_val h.2, sMap]
         dsimp only [big, small] at hc ⊢
         split_ifs <;> omega
       simp only [wPerm, hij, ↓reduceIte, hdist, hd_eq, F]; exact le_rfl
-    calc ∑ p ∈ active, (1 / (p.1.2 : ℝ)) * wPerm π (shift π p.1 p.2) (i, j)
+    calc ∑ p ∈ active, (1 / (p.val.2 : ℝ)) * wPerm π (shift π p.val p.property) (i, j)
         ≤ ∑ p ∈ active, F (sMap p) := Finset.sum_le_sum hterm
       _ = ∑ s ∈ active.image sMap, F s := (Finset.sum_image hinj).symm
       _ ≤ ∑ s ∈ Finset.Icc 1 n, F s :=
@@ -471,31 +478,32 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
     let r : ℕ := ((π i).val - (π j).val : ℤ).natAbs
     have hr : 1 ≤ r := rankDist_pos π hij
     let invShift (p : {x // x ∈ pairs}) : Equiv.Perm (Fin n) :=
-      π.trans (cycleRank p.1.1 p.1.2 ((hmem_pairs p.1).mp p.2).2).symm
+      π.trans (cycleRank p.val.1 p.val.2 ((hmem_pairs p.val).mp p.property).2).symm
     have hrew : (∑ σ : Equiv.Perm (Fin n),
           if permCompOracle n π (i, j) ≠ permCompOracle n σ (i, j)
           then Γdir σ π * wPerm π σ (i, j) else 0) =
         ∑ p ∈ pairs.attach,
           if permCompOracle n π (i, j) ≠ permCompOracle n (invShift p) (i, j)
-          then (1 / (p.1.2 : ℝ)) * wPerm π (invShift p) (i, j) else 0 := by
+          then (1 / (p.val.2 : ℝ)) * wPerm π (invShift p) (i, j) else 0 := by
       have hpull : ∀ σ : Equiv.Perm (Fin n),
           (if permCompOracle n π (i, j) ≠ permCompOracle n σ (i, j)
             then Γdir σ π * wPerm π σ (i, j) else 0) =
           ∑ p ∈ pairs.attach,
-            if permCompOracle n π (i, j) ≠ permCompOracle n σ (i, j) ∧ π = shift σ p.1 p.2
-            then (1 / (p.1.2 : ℝ)) * wPerm π σ (i, j) else 0 := fun σ ↦ by
+            if permCompOracle n π (i, j) ≠ permCompOracle n σ (i, j) ∧ π = shift σ p.val p.property
+            then (1 / (p.val.2 : ℝ)) * wPerm π σ (i, j) else 0 := fun σ ↦ by
         split_ifs with hc
         · dsimp only [Γdir]; rw [Finset.sum_mul]
           refine Finset.sum_congr rfl fun p _ ↦ ?_
           simp only [and_iff_right hc]
-          by_cases hs : π = shift σ p.1 p.2
+          by_cases hs : π = shift σ p.val p.property
           · simp only [eq_true hs, ↓reduceIte, one_div]
           · simp only [hs, ↓reduceIte, zero_mul]
         · symm; refine Finset.sum_eq_zero fun p _ ↦ ?_
           simp only [hc, false_and, ↓reduceIte]
       simp_rw [hpull]; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
-      have huniq : ∀ σ : Equiv.Perm (Fin n), π = shift σ p.1 p.2 ↔ σ = invShift p := fun σ ↦
+      have huniq : ∀ σ : Equiv.Perm (Fin n), π = shift σ p.val p.property ↔ σ = invShift p :=
+          fun σ ↦
         ⟨fun h ↦ by dsimp only [invShift]; rw [h]; ext x; simp [shift],
           fun h ↦ by rw [h]; ext x; simp [shift, invShift]⟩
       simp_rw [huniq]
@@ -513,22 +521,22 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
     have hr_eq : r = big - small := by dsimp [r, big, small]; omega
     let active := pairs.attach.filter fun p ↦
       permCompOracle n π (i, j) ≠ permCompOracle n (invShift p) (i, j)
-    have hact_char : ∀ p ∈ active, p.1.1 = small ∧ big ≤ p.1.1 + p.1.2 := fun p hp ↦ by
+    have hact_char : ∀ p ∈ active, p.val.1 = small ∧ big ≤ p.val.1 + p.val.2 := fun p hp ↦ by
       have hne : permCompOracle n (invShift p) (i, j) ≠ permCompOracle n π (i, j) :=
         (Finset.mem_filter.mp hp).2.symm
-      have h := (hmem_pairs p.1).mp p.2
-      have hπeq : π = (invShift p).trans (cycleRank p.1.1 p.1.2 h.2) := by
+      have h := (hmem_pairs p.val).mp p.property
+      have hπeq : π = (invShift p).trans (cycleRank p.val.1 p.val.2 h.2) := by
         ext x; simp [invShift]
       rw [hπeq, cycleRank_comp_ne_iff h.2 h.1] at hne
       have hval_inv : ∀ x : Fin n,
           (invShift p x).val =
-            if (π x).val = p.1.1 then p.1.1 + p.1.2
-            else if p.1.1 < (π x).val ∧ (π x).val ≤ p.1.1 + p.1.2 then (π x).val - 1
+            if (π x).val = p.val.1 then p.val.1 + p.val.2
+            else if p.val.1 < (π x).val ∧ (π x).val ≤ p.val.1 + p.val.2 then (π x).val - 1
             else (π x).val := fun x ↦ by
         dsimp [invShift, cycleRank]; split_ifs <;> rfl
       rw [hval_inv i, hval_inv j] at hne
       dsimp only [big, small]; split_ifs at hne <;> omega
-    let sMap (p : {x // x ∈ pairs}) : ℕ := p.1.1 + p.1.2 + 1 - big
+    let sMap (p : {x // x ∈ pairs}) : ℕ := p.val.1 + p.val.2 + 1 - big
     let F (s : ℕ) : ℝ := (1 / ((r + s - 1 : ℕ) : ℝ)) * Real.sqrt ((r : ℝ) / (s : ℝ))
     have hinj : Set.InjOn sMap active := fun p₁ hp₁ p₂ hp₂ heq ↦ by
       have hc₁ := hact_char p₁ hp₁; have hc₂ := hact_char p₂ hp₂
@@ -536,16 +544,16 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
       apply Subtype.ext; apply Prod.ext <;> omega
     have hsub : active.image sMap ⊆ Finset.Icc 1 n := fun s hs ↦ by
       rcases Finset.mem_image.mp hs with ⟨p, hp, rfl⟩
-      have hc := hact_char p hp; have h := (hmem_pairs p.1).mp p.2
+      have hc := hact_char p hp; have h := (hmem_pairs p.val).mp p.property
       simp only [Finset.mem_Icc, sMap]; omega
     have hterm : ∀ p ∈ active,
-        (1 / (p.1.2 : ℝ)) * wPerm π (invShift p) (i, j) ≤ F (sMap p) := fun p hp ↦ by
-      have hc := hact_char p hp; have h := (hmem_pairs p.1).mp p.2
-      have hd_eq : p.1.2 = r + sMap p - 1 := by simp only [sMap]; omega
+        (1 / (p.val.2 : ℝ)) * wPerm π (invShift p) (i, j) ≤ F (sMap p) := fun p hp ↦ by
+      have hc := hact_char p hp; have h := (hmem_pairs p.val).mp p.property
+      have hd_eq : p.val.2 = r + sMap p - 1 := by simp only [sMap]; omega
       have hval_inv : ∀ x : Fin n,
           (invShift p x).val =
-            if (π x).val = p.1.1 then p.1.1 + p.1.2
-            else if p.1.1 < (π x).val ∧ (π x).val ≤ p.1.1 + p.1.2 then (π x).val - 1
+            if (π x).val = p.val.1 then p.val.1 + p.val.2
+            else if p.val.1 < (π x).val ∧ (π x).val ≤ p.val.1 + p.val.2 then (π x).val - 1
             else (π x).val := fun x ↦ by
         dsimp [invShift, cycleRank]; split_ifs <;> rfl
       have hdist : (((invShift p i).val - (invShift p j).val : ℤ).natAbs) = sMap p := by
@@ -553,7 +561,7 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
         dsimp only [big, small] at hc ⊢
         split_ifs <;> omega
       simp only [wPerm, hij, ↓reduceIte, hdist, hd_eq, F]; exact le_rfl
-    calc ∑ p ∈ active, (1 / (p.1.2 : ℝ)) * wPerm π (invShift p) (i, j)
+    calc ∑ p ∈ active, (1 / (p.val.2 : ℝ)) * wPerm π (invShift p) (i, j)
         ≤ ∑ p ∈ active, F (sMap p) := Finset.sum_le_sum hterm
       _ = ∑ s ∈ active.image sMap, F s := (Finset.sum_image hinj).symm
       _ ≤ ∑ s ∈ Finset.Icc 1 n, F s :=
@@ -564,7 +572,7 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
     fun x y q ↦ wPerm (ePerm.symm x) (ePerm.symm y) q
   let Λ : ℝ := 4 / Hn
   have hΛ_pos : 0 < Λ := by positivity
-  have hePerm_val : ∀ σ : Equiv.Perm (Fin n), (ePerm σ).1 = permCompOracle n σ := fun _ ↦ rfl
+  have hePerm_val : ∀ σ : Equiv.Perm (Fin n), (ePerm σ).val = permCompOracle n σ := fun _ ↦ rfl
   have hadv := le_partialQueryComplexity_of_symmWeightedAdversary
     (D := Fin n × Fin n) (R := Bool) (O := permCompSet n)
     (S := permCompSet n) (f := id) (θ := 1 / 3) (Λ := Λ)
@@ -574,14 +582,15 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
     (fun x y hxy ↦ by
       subst hxy
       have h0 : Γdir (ePerm.symm x) (ePerm.symm x) = 0 :=
-        Finset.sum_eq_zero fun p _ ↦ by simp [Ne.symm (hshift_ne (ePerm.symm x) p.1 p.2)]
+        Finset.sum_eq_zero fun p _ ↦ by simp [Ne.symm (hshift_ne (ePerm.symm x) p.val p.property)]
       simp [Γ, Γperm, h0])
     (by
       have hp0 : (0, 1) ∈ pairs := (hmem_pairs (0, 1)).mpr ⟨le_rfl, by omega⟩
       refine ⟨ePerm 1, ePerm (shift 1 (0, 1) hp0), ?_⟩
       have hge : 1 ≤ Γdir 1 (shift 1 (0, 1) hp0) := by
         have h := Finset.single_le_sum (s := pairs.attach)
-          (f := fun p ↦ if shift 1 (0, 1) hp0 = shift 1 p.1 p.2 then (1 : ℝ) / (p.1.2 : ℝ) else 0)
+          (f := fun p ↦ if shift 1 (0, 1) hp0 =
+              shift 1 p.val p.property then (1 : ℝ) / (p.val.2 : ℝ) else 0)
           (fun p _ ↦ by split_ifs <;> positivity) (Finset.mem_attach _ ⟨(0, 1), hp0⟩)
         have hterm0 :
             (if shift 1 (0, 1) hp0 = shift 1 (0, 1) hp0 then (1 : ℝ) / ((1 : ℕ) : ℝ) else 0) = 1 :=
@@ -600,18 +609,18 @@ theorem quantum_sorting_lower_bound {n : ℕ} (hn : 2 ≤ n) :
       by_cases hij : i = j
       · subst hij
         have hzero : ∀ y : permCompSet n,
-            (if x.1 (i, i) ≠ y.1 (i, i) then Γ x y * w x y (i, i) else 0) = 0 := fun y ↦ by
-          have heq : x.1 (i, i) = y.1 (i, i) := by
-            rcases (mem_permCompSet n x.1).mp x.2 with ⟨π, hπ⟩
-            rcases (mem_permCompSet n y.1).mp y.2 with ⟨σ, hσ⟩
+            (if x.val (i, i) ≠ y.val (i, i) then Γ x y * w x y (i, i) else 0) = 0 := fun y ↦ by
+          have heq : x.val (i, i) = y.val (i, i) := by
+            rcases (mem_permCompSet n x.val).mp x.property with ⟨π, hπ⟩
+            rcases (mem_permCompSet n y.val).mp y.property with ⟨σ, hσ⟩
             rw [← hπ, ← hσ]; simp
           simp [heq]
         simp_rw [hzero]; norm_num
       · rw [← Equiv.sum_comp ePerm]
-        have hπx : x.1 = permCompOracle n (ePerm.symm x) := by
+        have hπx : x.val = permCompOracle n (ePerm.symm x) := by
           have := ePerm.apply_symm_apply x; exact (congrArg Subtype.val this).symm
         have heq : (∑ σ : Equiv.Perm (Fin n),
-              if x.1 (i, j) ≠ (ePerm σ).1 (i, j)
+              if x.val (i, j) ≠ (ePerm σ).val (i, j)
               then Γ x (ePerm σ) * w x (ePerm σ) (i, j) else 0) =
             (∑ σ : Equiv.Perm (Fin n),
               if permCompOracle n (ePerm.symm x) (i, j) ≠ permCompOracle n σ (i, j)
@@ -714,8 +723,8 @@ theorem partialQueryComplexity_permCompSet_one :
     partialQueryComplexity 0 (permCompSet 1) id = 0 := by
   let x₀ : permCompSet 1 := ⟨permCompOracle 1 1, (mem_permCompSet 1 _).mpr ⟨1, rfl⟩⟩
   have huniq : ∀ x : permCompSet 1, x = x₀ := fun x ↦ by
-    rcases (mem_permCompSet 1 x.1).mp x.2 with ⟨π, hπ⟩
-    apply Subtype.ext; change x.1 = permCompOracle 1 1
+    rcases (mem_permCompSet 1 x.val).mp x.property with ⟨π, hπ⟩
+    apply Subtype.ext; change x.val = permCompOracle 1 1
     rw [← hπ, Subsingleton.elim π 1]
   have hle := partialQueryComplexity_le_of_alg (θ := 0) (S := permCompSet 1) (f := id)
     (constBitQuantumAlgorithm ((0 : Fin 1), (0 : Fin 1)) x₀) fun x ↦ by
@@ -729,8 +738,8 @@ theorem bitQueryComplexity_permCompSet_one :
     bitQueryComplexity 0 (permCompSet 1) id = 0 := by
   let x₀ : permCompSet 1 := ⟨permCompOracle 1 1, (mem_permCompSet 1 _).mpr ⟨1, rfl⟩⟩
   have huniq : ∀ x : permCompSet 1, x = x₀ := fun x ↦ by
-    rcases (mem_permCompSet 1 x.1).mp x.2 with ⟨π, hπ⟩
-    apply Subtype.ext; change x.1 = permCompOracle 1 1
+    rcases (mem_permCompSet 1 x.val).mp x.property with ⟨π, hπ⟩
+    apply Subtype.ext; change x.val = permCompOracle 1 1
     rw [← hπ, Subsingleton.elim π 1]
   have hle := bitQueryComplexity_le_of_alg (θ := 0) (S := permCompSet 1) (f := id)
     (constBitQuantumAlgorithm ((0 : Fin 1), (0 : Fin 1)) x₀)

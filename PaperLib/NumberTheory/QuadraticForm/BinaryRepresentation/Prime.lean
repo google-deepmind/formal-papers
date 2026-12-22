@@ -100,9 +100,9 @@ private def primeReprMatrices (f : BinaryQuadraticForm ℤ) (p : ℕ) : Set SL(2
 private theorem primeReprMatrices_to_shell_bijective {f : BinaryQuadraticForm ℤ} (ha : 0 < f.a)
     (hD : f.discrim < 0) {p : ℕ} (hp : p.Prime) :
     Function.Bijective (fun γ : ↥(primeReprMatrices f p) ↦
-      (⟨(γ.1 1 1, -γ.1 1 0), by
-        obtain ⟨r, -, hγ⟩ := γ.2; rw [mem_reprShell_iff_of_posDef ha hD]
-        calc f.eval (γ.1 1 1) (-γ.1 1 0) = (γ.1 • f).eval 1 0 := by rw [eval_smul]; simp
+      (⟨(γ.val 1 1, -γ.val 1 0), by
+        obtain ⟨r, -, hγ⟩ := γ.property; rw [mem_reprShell_iff_of_posDef ha hD]
+        calc f.eval (γ.val 1 1) (-γ.val 1 0) = (γ.val • f).eval 1 0 := by rw [eval_smul]; simp
           _ = (p : ℤ) := by rw [eval_one_zero, hγ, primeNormForm_a]⟩ : ↥(f.reprShell p))) := by
   constructor
   · rintro ⟨γ₁, r₁, hr₁, hγ₁⟩ ⟨γ₂, r₂, hr₂, hγ₂⟩ heq
@@ -169,9 +169,10 @@ private theorem prod_stabilizer_to_primeReprMatrices_bijective (f : BinaryQuadra
     (p : ℕ) :
     Function.Bijective
       (fun x : ↥(f.equivModRootFinset p) × ↥(stabilizer SL(2, ℤ) f) ↦
-        (⟨Classical.choose (mem_equivModRootFinset.mp x.1.2).2 * x.2.1, x.1.1, x.1.2, by
-            rw [mul_smul, mem_stabilizer_iff.mp x.2.2]
-            exact Classical.choose_spec (mem_equivModRootFinset.mp x.1.2).2⟩ :
+        (⟨Classical.choose (mem_equivModRootFinset.mp x.1.property).2 * x.2.val, x.1.val,
+          x.1.property, by
+            rw [mul_smul, mem_stabilizer_iff.mp x.2.property]
+            exact Classical.choose_spec (mem_equivModRootFinset.mp x.1.property).2⟩ :
           ↥(primeReprMatrices f p))) := by
   constructor
   · rintro ⟨⟨r₁, hr₁⟩, ⟨σ₁, hσ₁⟩⟩ ⟨⟨r₂, hr₂⟩, ⟨σ₂, hσ₂⟩⟩ heq

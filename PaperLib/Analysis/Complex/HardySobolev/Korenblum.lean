@@ -9,7 +9,8 @@ public import PaperLib.Analysis.Complex.HardySobolev.Algebra
 public import PaperLib.Analysis.Complex.HardySpace.CanonicalFactorization
 public import PaperLib.Analysis.Complex.HardySpace.Disk
 public import PaperLib.Analysis.Complex.HardySpace.SingularInner
-public import TauCeti.Analysis.Complex.Herglotz
+public import TauCeti.Analysis.Complex.Herglotz.Basic
+public import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 
 import PaperLib.Analysis.Complex.InnerFunction.Radial
 import PaperLib.Meta.Megatheorem
@@ -82,6 +83,8 @@ $\mathcal{S}_0^2(\mathbb{D})$.
   **138**, American Mathematical Society, 2007, `doi:10.1090/surv/138`.
 * J. B. Garnett, *Bounded Analytic Functions*, rev. 1st ed., Graduate Texts in Mathematics **236**,
   Springer, 2007, `doi:10.1007/0-387-49763-3`.
+* Željko Čučković, Bhupendra Paudyal, *Invariant subspaces of the shift plus complex Volterra
+  operator*, arXiv:1501.05985 (2015) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -179,13 +182,14 @@ theorem isAssociatedInner_one (K : Set ℂ) :
 /-- The coordinate inner multiplier `fourierLp ∞ 1` ($z$) is associated with every set `K`
 (its only zero in $\mathbb{D}$ is $0$, with no accumulation points on $\partial\mathbb{D}$). -/
 theorem isAssociatedInner_fourierLp_one (K : Set ℂ) :
-    IsAssociatedInner K (fourierLp (T := 1) ∞ 1) := by
-  refine ⟨TauCeti.isInnerMultiplier_fourierLp_natCast 1, ?_, fourierLp (T := 1) ∞ 1, 1, 1, 0,
+    IsAssociatedInner K (AddCircle.fourierLp (T := 1) ∞ 1) := by
+  refine ⟨TauCeti.isInnerMultiplier_fourierLp_natCast 1, ?_, AddCircle.fourierLp (T :=
+      1) ∞ 1, 1, 1, 0,
     TauCeti.isBlaschkeMultiplier_fourierLp_one, TauCeti.isSingularInnerMultiplier_one,
     (mul_one _).symm, inferInstance, Measure.MutuallySingular.zero_left, ?_, by simp⟩
   · intro ζ hζ hcl
     have hsing : {z : ℂ | z ∈ ball (0 : ℂ) 1 ∧
-        (TauCeti.toeplitz (fourierLp (T := 1) ∞ 1)
+        (TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
           (TauCeti.hardyBasis 0)).diskFunction z = 0} = {0} := by
       ext z
       simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff,
@@ -373,8 +377,8 @@ theorem isClosedIdeal_korenblumZeroSubmodule {G : Lp ℂ ∞ (AddCircle.haarAddC
     (hG : TauCeti.IsInnerMultiplier G) (K : Set ℂ) :
     NonUnitalAlgebra.IsClosedIdeal ℂ (korenblumZeroSubmodule G K) :=
   (NonUnitalAlgebra.isClosedIdeal_iff_left ℂ).mpr
-    ⟨(isClosed_korenblumSubmodule hG K).preimage continuous_subtype_val,
-      fun a _ hf ↦ mul_mem_korenblumSubmodule hG.mem_hardyMultiplierAlgebra K a.1 hf⟩
+    ⟨(isClosed_korenblumSubmodule hG K).preimage continuous_subtypeVal,
+      fun a _ hf ↦ mul_mem_korenblumSubmodule hG.mem_hardyMultiplierAlgebra K a.val hf⟩
 
 /-- The whole space $\mathcal{S}^2(\mathbb{D})$ is realized as $I_{\mathcal{S}^2}(1; \emptyset)$. -/
 theorem korenblumSubmodule_one_empty :
@@ -412,10 +416,11 @@ theorem korenblumSubmodule_eq_bot_of_measure_pos
     filter_upwards [Lp.multiplicationOperator_ae (toHardyMultiplier f)
         ((TauCeti.hardyBasis 0 : TauCeti.HardySpace) :
           Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))),
-      coeFn_fourierLp (T := 1) 2 0,
+      AddCircle.coeFn_fourierLp (T := 1) 2 0,
       ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) (AddCircle.haarAddCircle (T := 1))
         (boundaryContinuousMap f)] with t hmul h0 hcont
-    rw [hmul, TauCeti.coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero,
+    rw [hmul, TauCeti.coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0,
+        AddCircle.fourier_zero,
       smul_eq_mul, mul_one]
     exact hcont
   have hpre_zero : (AddCircle.haarAddCircle (T := 1))
@@ -453,7 +458,7 @@ theorem korenblumSubmodule_eq_bot_of_measure_pos
   have hK_zero : unitCircleMeasure K = 0 := by
     rw [← map_toCircle_volume_eq_unitCircleMeasure]
     have hmeas : Measurable (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) :=
-      (continuous_subtype_val.comp AddCircle.continuous_toCircle).measurable
+      (continuous_subtypeVal.comp AddCircle.continuous_toCircle).measurable
     by_cases hKm : MeasurableSet K
     · rw [Measure.map_apply hmeas hKm, hvol_eq]; exact hpre_zero
     · have hsub_null :
@@ -621,7 +626,7 @@ theorem korenblumZeroSubmodule_one_singleton_ne_bot :
   refine ⟨isClosed_singleton, by simp, ?_, isAssociatedInner_one _, ?_⟩
   · rw [← map_toCircle_volume_eq_unitCircleMeasure]
     have hmeas : Measurable (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) :=
-      (continuous_subtype_val.comp AddCircle.continuous_toCircle).measurable
+      (continuous_subtypeVal.comp AddCircle.continuous_toCircle).measurable
     rw [Measure.map_apply hmeas (measurableSet_singleton (1 : ℂ))]
     have hpre : (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) ⁻¹' {(1 : ℂ)} = {0} := by
       ext t
@@ -659,17 +664,18 @@ theorem korenblumZeroSubmodule_one_singleton_ne_bot :
         subst hζ
         have hmono : ∀ n : ℕ, (monomial n).toDiskAlgebra = diskCoord ^ n := fun n ↦
           eq_of_eqOn_ball_diskAlgebra fun z ↦ by
-            rw [toDiskAlgebra_apply_of_mem_ball _ z.2, toHardy_monomial,
+            rw [toDiskAlgebra_apply_of_mem_ball _ z.property, toHardy_monomial,
               TauCeti.HardySpace.diskFunction_hardyBasis]
-            have hpow : ∀ k : ℕ, (diskCoord ^ k : DiskAlgebra).1
-                ⟨z.1, ball_subset_closedBall z.2⟩ = z.1 ^ k := by
+            have hpow : ∀ k : ℕ, (diskCoord ^ k : DiskAlgebra).val
+                ⟨z.val, ball_subset_closedBall z.property⟩ = z.val ^ k := by
               intro k
               induction k with
               | zero => simp
               | succ j ih =>
                 rw [pow_succ]
-                change (diskCoord ^ j : DiskAlgebra).1 ⟨z.1, ball_subset_closedBall z.2⟩ *
-                  diskCoord.1 ⟨z.1, ball_subset_closedBall z.2⟩ = z.1 ^ (j + 1)
+                change (diskCoord ^ j : DiskAlgebra).val ⟨z.val, ball_subset_closedBall
+                    z.property⟩ *
+                  diskCoord.val ⟨z.val, ball_subset_closedBall z.property⟩ = z.val ^ (j + 1)
                 rw [ih, coe_diskCoord_apply, pow_succ]
             exact (hpow n).symm
         change (toDiskAlgebraAlgHom (monomial 1 - monomial 2) :
@@ -678,18 +684,18 @@ theorem korenblumZeroSubmodule_one_singleton_ne_bot :
         change ((monomial 1).toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ)) ⟨1, hζc⟩ -
           ((monomial 2).toDiskAlgebra : C(closedBall (0 : ℂ) 1, ℂ)) ⟨1, hζc⟩ = 0
         rw [hmono 1, hmono 2]
-        have h1 : (diskCoord ^ 1 : DiskAlgebra).1 ⟨1, hζc⟩ = 1 := by
+        have h1 : (diskCoord ^ 1 : DiskAlgebra).val ⟨1, hζc⟩ = 1 := by
           rw [pow_one, coe_diskCoord_apply]
-        have h2 : (diskCoord ^ 2 : DiskAlgebra).1 ⟨1, hζc⟩ = 1 := by
+        have h2 : (diskCoord ^ 2 : DiskAlgebra).val ⟨1, hζc⟩ = 1 := by
           rw [pow_two]
-          change diskCoord.1 ⟨1, hζc⟩ * diskCoord.1 ⟨1, hζc⟩ = 1
+          change diskCoord.val ⟨1, hζc⟩ * diskCoord.val ⟨1, hζc⟩ = 1
           rw [coe_diskCoord_apply, mul_one]
         rw [h1, h2, sub_self]
     rw [hbot, Submodule.mem_bot] at hf_mem
-    have hcoeff := congrArg (fun g : zeroSubspace ↦ TauCeti.hardyBasis.repr g.1.toHardy 1) hf_mem
+    have hcoeff := congrArg (fun g : zeroSubspace ↦ TauCeti.hardyBasis.repr g.val.toHardy 1) hf_mem
     simp only [ZeroMemClass.coe_zero, toHardy_zero, map_zero] at hcoeff
     change TauCeti.hardyBasis.repr (TauCeti.hardyBasis 1 - TauCeti.hardyBasis 2) 1 = 0 at hcoeff
-    rw [map_sub, lp.coeFn_sub, Pi.sub_apply, HilbertBasis.repr_self, HilbertBasis.repr_self,
+    rw [map_sub, FunLike.coe_sub, Pi.sub_apply, HilbertBasis.repr_self, HilbertBasis.repr_self,
       lp.single_apply, lp.single_apply, Pi.single_eq_same,
       Pi.single_eq_of_ne (by decide : (1 : ℕ) ≠ 2), sub_zero] at hcoeff
     exact one_ne_zero hcoeff
@@ -733,11 +739,11 @@ theorem not_isClosed_span_monomial_sharpness :
     · exact ⟨0, fun n _ ↦ by simp⟩
     · rintro u v _ _ ⟨N₁, hN₁⟩ ⟨N₂, hN₂⟩
       refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩
-      rw [toHardy_add, map_add, lp.coeFn_add, Pi.add_apply,
+      rw [toHardy_add, map_add, FunLike.coe_add, Pi.add_apply,
         hN₁ n ((le_max_left _ _).trans hn), hN₂ n ((le_max_right _ _).trans hn), add_zero]
     · rintro a u _ ⟨N, hN⟩
       refine ⟨N, fun n hn ↦ ?_⟩
-      rw [toHardy_smul, map_smul, lp.coeFn_smul, Pi.smul_apply, hN n hn, smul_zero]
+      rw [toHardy_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, hN n hn, smul_zero]
   obtain ⟨N, hN⟩ := hfin
   have h0 := hN (N + 1) (Nat.le_succ N)
   dsimp only [f] at h0
@@ -745,7 +751,7 @@ theorem not_isClosed_span_monomial_sharpness :
     PaperLib.HardySpace.hardyBasis_repr_volterraOp_succ] at h0
   have hgN : TauCeti.hardyBasis.repr g N = c N := by
     dsimp only [g]
-    exact congrFun (congrArg Subtype.val (TauCeti.hardyBasis.repr.apply_symm_apply ⟨c, hc_mem⟩)) N
+    rw [LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   rw [hgN] at h0
   have hne1 : c N ≠ 0 := pow_ne_zero N (inv_ne_zero (by norm_num : (2 : ℂ) ≠ 0))
   have hne2 : ((N + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero N)

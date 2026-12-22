@@ -283,29 +283,29 @@ theorem SatisfiesPowerset.powerset_sep_mem (hM : M.SatisfiesPowerset) {x : ZFSet
 $\mathcal{L}_{\in}$-formula `ψ` on `x ∩ M` in `(M, ∈)` has its exact image as a set `y ∈ M`. -/
 def SatisfiesReplacement (M : ZFClass.{u}) : Prop :=
   ∀ x ∈ M, ∀ ψ : Language.set.Formula (M ⊕ Fin 2),
-    (∀ a : M, a.1 ∈ x → ∃! b : M, ψ.Realize (Sum.elim id ![a, b])) →
+    (∀ a : M, a.val ∈ x → ∃! b : M, ψ.Realize (Sum.elim id ![a, b])) →
     ∃ y ∈ M, ∀ z : ZFSet.{u}, z ∈ y ↔
-      ∃ hz : z ∈ M, ∃ a : M, a.1 ∈ x ∧ ψ.Realize (Sum.elim id ![a, ⟨z, hz⟩])
+      ∃ hz : z ∈ M, ∃ a : M, a.val ∈ x ∧ ψ.Realize (Sum.elim id ![a, ⟨z, hz⟩])
 
 theorem satisfiesReplacement_def (M : ZFClass.{u}) :
     M.SatisfiesReplacement = ∀ x ∈ M, ∀ ψ : Language.set.Formula (M ⊕ Fin 2),
-      (∀ a : M, a.1 ∈ x → ∃! b : M, ψ.Realize (Sum.elim id ![a, b])) →
+      (∀ a : M, a.val ∈ x → ∃! b : M, ψ.Realize (Sum.elim id ![a, b])) →
       ∃ y ∈ M, ∀ z : ZFSet.{u}, z ∈ y ↔
-        ∃ hz : z ∈ M, ∃ a : M, a.1 ∈ x ∧ ψ.Realize (Sum.elim id ![a, ⟨z, hz⟩]) := rfl
+        ∃ hz : z ∈ M, ∃ a : M, a.val ∈ x ∧ ψ.Realize (Sum.elim id ![a, ⟨z, hz⟩]) := rfl
 
 @[grind =] theorem satisfiesReplacement_iff :
     M.SatisfiesReplacement ↔ ∀ x ∈ M, ∀ ψ : Language.set.Formula (M ⊕ Fin 2),
-      (∀ a : M, a.1 ∈ x → ∃! b : M, ψ.Realize (Sum.elim id ![a, b])) →
+      (∀ a : M, a.val ∈ x → ∃! b : M, ψ.Realize (Sum.elim id ![a, b])) →
       ∃ y ∈ M, ∀ z : ZFSet.{u}, z ∈ y ↔
-        ∃ hz : z ∈ M, ∃ a : M, a.1 ∈ x ∧ ψ.Realize (Sum.elim id ![a, ⟨z, hz⟩]) := Iff.rfl
+        ∃ hz : z ∈ M, ∃ a : M, a.val ∈ x ∧ ψ.Realize (Sum.elim id ![a, ⟨z, hz⟩]) := Iff.rfl
 
 /-- Equivalence between the `Formula (M ⊕ Fin 2)` and `BoundedFormula M 2` formulations of
 `ZFClass.SatisfiesReplacement`. -/
 theorem satisfiesReplacement_iff_boundedFormula :
     M.SatisfiesReplacement ↔ ∀ x ∈ M, ∀ ψ : Language.set.BoundedFormula M 2,
-      (∀ a : M, a.1 ∈ x → ∃! b : M, ψ.Realize id ![a, b]) →
+      (∀ a : M, a.val ∈ x → ∃! b : M, ψ.Realize id ![a, b]) →
       ∃ y ∈ M, ∀ z : ZFSet.{u}, z ∈ y ↔
-        ∃ hz : z ∈ M, ∃ a : M, a.1 ∈ x ∧ ψ.Realize id ![a, ⟨z, hz⟩] := by
+        ∃ hz : z ∈ M, ∃ a : M, a.val ∈ x ∧ ψ.Realize id ![a, ⟨z, hz⟩] := by
   refine ⟨fun h x hx ψ huniq ↦ ?_, fun h x hx ψ huniq ↦ ?_⟩
   · convert h x hx ψ.toFormula ?_ using 4 with y _ z
     · simp only [BoundedFormula.realize_toFormula, Sum.elim_comp_inl, Sum.elim_comp_inr]
@@ -500,10 +500,10 @@ theorem IsAlmostUniversal.satisfiesReplacement (halm : M.IsAlmostUniversal)
   classical
   intro x hx ψ huniq
   let f : x → ZFSet.{u} := fun u ↦
-    if hu : u.1 ∈ M then (Classical.choose (huniq ⟨u.1, hu⟩ u.2)).1 else x
+    if hu : u.val ∈ M then (Classical.choose (huniq ⟨u.val, hu⟩ u.property)).val else x
   have hfM : (ZFSet.range f : ZFClass.{u}) ⊆ M := by
     intro z hz; obtain ⟨u, rfl⟩ := ZFSet.mem_range.mp hz; dsimp only [f]
-    split_ifs with hu; exacts [(Classical.choose (huniq ⟨u.1, hu⟩ u.2)).2, hx]
+    split_ifs with hu; exacts [(Classical.choose (huniq ⟨u.val, hu⟩ u.property)).property, hx]
   obtain ⟨b, hb, hsub⟩ := halm (ZFSet.range f) hfM
   let g : M ⊕ Fin 2 → (M ⊕ Fin 1) ⊕ Fin 1 :=
     Sum.elim (Sum.inl ∘ Sum.inl) ![Sum.inr 0, Sum.inl (Sum.inr 0)]
@@ -512,7 +512,7 @@ theorem IsAlmostUniversal.satisfiesReplacement (halm : M.IsAlmostUniversal)
       BoundedFormula.relabel g ψ
   let φ : Language.set.Formula (M ⊕ Fin 1) := θ.ex
   have hθ : ∀ v : M, φ.Realize (Sum.elim id ![v]) ↔
-      ∃ a : M, a.1 ∈ x ∧ ψ.Realize (Sum.elim id ![a, v]) := by
+      ∃ a : M, a.val ∈ x ∧ ψ.Realize (Sum.elim id ![a, v]) := by
     intro v; rw [Formula.Realize, BoundedFormula.realize_ex]; refine exists_congr fun a ↦ ?_
     rw [show Fin.snoc (default : Fin 0 → M) a = ![a] from funext (Fin.forall_fin_one.mpr rfl)]
     simp only [θ, BoundedFormula.realize_inf, Term.realize_bdMem, relMap_memSymb,
@@ -529,8 +529,8 @@ theorem IsAlmostUniversal.satisfiesReplacement (halm : M.IsAlmostUniversal)
   rw [ZFSet.mem_sep]; refine ⟨fun ⟨_, hz, h⟩ ↦ ⟨hz, (hθ ⟨z, hz⟩).mp h⟩, ?_⟩
   rintro ⟨hz, a, hax, hψ⟩
   have hchoose := (Classical.choose_spec (huniq a hax)).2 ⟨z, hz⟩ hψ
-  refine ⟨hsub (ZFSet.mem_range.mpr ⟨⟨a.1, hax⟩, ?_⟩), hz, (hθ ⟨z, hz⟩).mpr ⟨a, hax, hψ⟩⟩
-  dsimp only [f]; split_ifs with h; exacts [congrArg Subtype.val hchoose.symm, (h a.2).elim]
+  refine ⟨hsub (ZFSet.mem_range.mpr ⟨⟨a.val, hax⟩, ?_⟩), hz, (hθ ⟨z, hz⟩).mpr ⟨a, hax, hψ⟩⟩
+  dsimp only [f]; split_ifs with h; exacts [congrArg Subtype.val hchoose.symm, (h a.property).elim]
 
 /-- **Almost-Universality Criterion for $\mathrm{ZF}$ Models**: every transitive, rudimentarily
 closed, almost-universal class satisfying relativized Comprehension is a $\mathrm{ZF}$-model. -/
@@ -608,13 +608,14 @@ theorem isAlmostUniversal_of_filtration {W : Ordinal.{u} → ZFSet.{u}} {M : ZFC
     (hmem : ∀ α, W α ∈ M) : M.IsAlmostUniversal := by
   classical
   intro a ha
-  have hex : ∀ i : Shrink.{u} a, ∃ α : Ordinal.{u}, ((equivShrink.{u} a).symm i).1 ∈ W α := by
-    intro i; have hiM : ((equivShrink.{u} a).symm i).1 ∈ M := ha ((equivShrink.{u} a).symm i).2
+  have hex : ∀ i : Shrink.{u} a, ∃ α : Ordinal.{u}, ((equivShrink.{u} a).symm i).val ∈ W α := by
+    intro i; have hiM : ((equivShrink.{u} a).symm i).val ∈ M :=
+        ha ((equivShrink.{u} a).symm i).property
     rwa [← hunion, Set.mem_iUnion] at hiM
   let γ : Shrink.{u} a → Ordinal.{u} := fun i ↦ Classical.choose (hex i)
   refine ⟨W (⨆ i, γ i), hmem _, fun z hza ↦ ?_⟩
   let i : Shrink.{u} a := equivShrink.{u} a ⟨z, hza⟩
-  have hzi : ((equivShrink.{u} a).symm i).1 ∈ W (γ i) := Classical.choose_spec (hex i)
+  have hzi : ((equivShrink.{u} a).symm i).val ∈ W (γ i) := Classical.choose_spec (hex i)
   rw [Equiv.symm_apply_apply] at hzi; exact hmono (Ordinal.le_iSup γ i) hzi
 
 /-- **Cumulative-Filtration Criterion**: if `(W α)` is a monotone ordinal-indexed hierarchy of
@@ -714,17 +715,19 @@ theorem satisfiesReplacement_vonNeumann_of_isRegular_of_isStrongLimit {κ : Card
   let M : ZFClass.{u} := (ZFSet.vonNeumann κ.ord : ZFClass.{u})
   intro x hx ψ huniq
   have hx_card : x.card < κ := (ZFSet.mem_hereditarilyLT_iff.mp (hH.symm ▸ hx)).2.card_lt
-  have huM : ∀ u : x, u.1 ∈ M := fun u ↦ (ZFSet.isTransitive_vonNeumann κ.ord).mem_trans u.2 hx
-  let F : x → M := fun u ↦ Classical.choose (huniq ⟨u.1, huM u⟩ u.2)
-  have hyH : ZFSet.range (fun u : x ↦ (F u).1) ∈ ZFSet.hereditarilyLT κ :=
-    ZFSet.range_mem_hereditarilyLT hreg hx_card fun u ↦ hH.symm ▸ (F u).2
-  refine ⟨ZFSet.range (fun u : x ↦ (F u).1), hH ▸ hyH, fun z ↦ ?_⟩
+  have huM : ∀ u : x, u.val ∈ M :=
+      fun u ↦ (ZFSet.isTransitive_vonNeumann κ.ord).mem_trans u.property hx
+  let F : x → M := fun u ↦ Classical.choose (huniq ⟨u.val, huM u⟩ u.property)
+  have hyH : ZFSet.range (fun u : x ↦ (F u).val) ∈ ZFSet.hereditarilyLT κ :=
+    ZFSet.range_mem_hereditarilyLT hreg hx_card fun u ↦ hH.symm ▸ (F u).property
+  refine ⟨ZFSet.range (fun u : x ↦ (F u).val), hH ▸ hyH, fun z ↦ ?_⟩
   rw [ZFSet.mem_range]
   refine ⟨fun ⟨u, hfu⟩ ↦ hfu ▸
-    ⟨(F u).2, ⟨u.1, huM u⟩, u.2, (Classical.choose_spec (huniq ⟨u.1, huM u⟩ u.2)).1⟩, ?_⟩
+    ⟨(F u).property, ⟨u.val, huM u⟩, u.property, (Classical.choose_spec
+        (huniq ⟨u.val, huM u⟩ u.property)).1⟩, ?_⟩
   rintro ⟨hz, a, hax, hψ⟩
-  have hchoose := (Classical.choose_spec (huniq ⟨a.1, huM ⟨a.1, hax⟩⟩ hax)).2 ⟨z, hz⟩ hψ
-  exact ⟨⟨a.1, hax⟩, congrArg Subtype.val hchoose.symm⟩
+  have hchoose := (Classical.choose_spec (huniq ⟨a.val, huM ⟨a.val, hax⟩⟩ hax)).2 ⟨z, hz⟩ hψ
+  exact ⟨⟨a.val, hax⟩, congrArg Subtype.val hchoose.symm⟩
 
 /-- If `κ` is strongly inaccessible, `(ZFSet.vonNeumann κ.ord : ZFClass.{u})` satisfies
 relativized Replacement. -/
@@ -861,18 +864,19 @@ private def isSuccFormula {M : ZFClass.{u}} {n : ℕ}
 
 private lemma realize_isSuccFormula {M : ZFClass.{u}} (hM : M.IsTransitiveClass) {n : ℕ}
     (u w : Language.set.Term (M ⊕ Fin n)) (xs : Fin n → M) :
-    (isSuccFormula u w).Realize id xs ↔ (w.realize (Sum.elim id xs)).1 =
-      insert (u.realize (Sum.elim id xs)).1 (u.realize (Sum.elim id xs)).1 := by
+    (isSuccFormula u w).Realize id xs ↔ (w.realize (Sum.elim id xs)).val =
+      insert (u.realize (Sum.elim id xs)).val (u.realize (Sum.elim id xs)).val := by
   simp only [isSuccFormula, BoundedFormula.realize_all, BoundedFormula.realize_iff,
     BoundedFormula.realize_sup, Term.realize_bdMem, BoundedFormula.realize_bdEqual,
     relMap_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one, Term.realize_liftAt_one_self,
     Term.realize_var, Sum.elim_inr, Fin.snoc_last, Subtype.ext_iff]
   refine ⟨fun h ↦ ?_, fun h _ ↦ by simp [h, or_comm]⟩
   ext z; rw [ZFSet.mem_insert_iff]
-  refine ⟨fun hzw ↦ ((h ⟨z, hM.mem_of_mem (w.realize (Sum.elim id xs)).2 hzw⟩).mp hzw).symm, ?_⟩
+  refine ⟨fun hzw ↦ ((h ⟨z, hM.mem_of_mem (w.realize
+      (Sum.elim id xs)).property hzw⟩).mp hzw).symm, ?_⟩
   rintro (rfl | hzu)
   exacts [(h (u.realize (Sum.elim id xs))).mpr (Or.inr rfl),
-    (h ⟨z, hM.mem_of_mem (u.realize (Sum.elim id xs)).2 hzu⟩).mpr (Or.inl hzu)]
+    (h ⟨z, hM.mem_of_mem (u.realize (Sum.elim id xs)).property hzu⟩).mpr (Or.inl hzu)]
 
 private def rungRelFormula {M : ZFClass.{u}} {n : ℕ} (cω : M)
     (f k z : Language.set.Term (M ⊕ Fin n)) : Language.set.BoundedFormula M n :=
@@ -883,15 +887,16 @@ private def rungRelFormula {M : ZFClass.{u}} {n : ℕ} (cω : M)
 private lemma realize_rungRelFormula {M : ZFClass.{u}} (hM : M.IsTransitiveClass)
     (hrud : M.IsRudimentaryClosed) {n : ℕ} (cω : M)
     (f k z : Language.set.Term (M ⊕ Fin n)) (xs : Fin n → M) :
-    (rungRelFormula cω f k z).Realize id xs ↔ (z.realize (Sum.elim id xs)).1 ∉ cω.1 ∧
-      ({(k.realize (Sum.elim id xs)).1, (z.realize (Sum.elim id xs)).1} : ZFSet.{u}) ∈
-        (f.realize (Sum.elim id xs)).1 := by
+    (rungRelFormula cω f k z).Realize id xs ↔ (z.realize (Sum.elim id xs)).val ∉ cω.val ∧
+      ({(k.realize (Sum.elim id xs)).val, (z.realize (Sum.elim id xs)).val} : ZFSet.{u}) ∈
+        (f.realize (Sum.elim id xs)).val := by
   simp only [rungRelFormula, BoundedFormula.realize_inf, BoundedFormula.realize_not,
     BoundedFormula.realize_ex, realize_isUpairFormula hM, Term.realize_bdMem, relMap_memSymb,
     Matrix.cons_val_zero, Matrix.cons_val_one, Term.realize_liftAt_one_self,
     Term.realize_var, Sum.elim_inl, Sum.elim_inr, id_eq, Fin.snoc_last]
   refine and_congr_right' ⟨fun ⟨_, hp, hpf⟩ ↦ hp ▸ hpf, fun hmem ↦ ?_⟩
-  exact ⟨⟨_, hrud.upair_mem (k.realize (Sum.elim id xs)).2 (z.realize (Sum.elim id xs)).2⟩,
+  exact ⟨⟨_, hrud.upair_mem (k.realize (Sum.elim id xs)).property (z.realize
+      (Sum.elim id xs)).property⟩,
     rfl, hmem⟩
 
 private def addOmegaGraphFormula {M : ZFClass.{u}} (c₀ cω : M) :
@@ -913,17 +918,18 @@ private def addOmegaGraphFormula {M : ZFClass.{u}} (c₀ cω : M) :
 
 private def IsOmegaAddRung (M : ZFClass.{u}) (a b f : ZFSet.{u}) : Prop :=
   (ZFSet.omega.{u} ∉ ZFSet.omega.{u} ∧ ({∅, ZFSet.omega} : ZFSet.{u}) ∈ f) ∧
-    (∀ k z k' z' : M, (((k.1 ∈ a ∧ (z.1 ∉ ZFSet.omega ∧ ({k.1, z.1} : ZFSet.{u}) ∈ f)) ∧
-      k'.1 = insert k.1 k.1) ∧ z'.1 = insert z.1 z.1) →
-      z'.1 ∉ ZFSet.omega ∧ ({k'.1, z'.1} : ZFSet.{u}) ∈ f) ∧
-    (∀ k z₁ z₂ : M, ((((k.1 ∈ a ∨ k.1 = a) ∧ (z₁.1 ∉ ZFSet.omega ∧ ({k.1, z₁.1} : ZFSet.{u}) ∈ f)) ∧
-      (z₂.1 ∉ ZFSet.omega ∧ ({k.1, z₂.1} : ZFSet.{u}) ∈ f)) → z₁.1 = z₂.1)) ∧
+    (∀ k z k' z' : M, (((k.val ∈ a ∧ (z.val ∉ ZFSet.omega ∧ ({k.val, z.val} : ZFSet.{u}) ∈ f)) ∧
+      k'.val = insert k.val k.val) ∧ z'.val = insert z.val z.val) →
+      z'.val ∉ ZFSet.omega ∧ ({k'.val, z'.val} : ZFSet.{u}) ∈ f) ∧
+    (∀ k z₁ z₂ : M, ((((k.val ∈ a ∨ k.val = a) ∧ (z₁.val ∉ ZFSet.omega ∧
+        ({k.val, z₁.val} : ZFSet.{u}) ∈ f)) ∧
+      (z₂.val ∉ ZFSet.omega ∧ ({k.val, z₂.val} : ZFSet.{u}) ∈ f)) → z₁.val = z₂.val)) ∧
     (b ∉ ZFSet.omega ∧ ({a, b} : ZFSet.{u}) ∈ f)
 
 private lemma realize_addOmegaGraphFormula {M : ZFClass.{u}} (hM : M.IsTransitiveClass)
     (hrud : M.IsRudimentaryClosed) (a b : M) :
     (addOmegaGraphFormula ⟨∅, hrud.empty_mem⟩ ⟨ZFSet.omega, hrud.omega_mem⟩).Realize
-      id ![a, b] ↔ ∃ f : M, IsOmegaAddRung M a.1 b.1 f.1 := by
+      id ![a, b] ↔ ∃ f : M, IsOmegaAddRung M a.val b.val f.val := by
   simp only [addOmegaGraphFormula, IsOmegaAddRung, BoundedFormula.realize_ex,
     BoundedFormula.realize_inf, BoundedFormula.realize_all, BoundedFormula.realize_imp,
     BoundedFormula.realize_sup, realize_rungRelFormula hM hrud, realize_isSuccFormula hM,
@@ -945,24 +951,24 @@ private lemma omega0_add_nat_toZFSet_mem_of_isRudimentaryClosed {M : ZFClass.{u}
 
 private noncomputable def omegaAddRungSet (n : ℕ) : ZFSet.{u} :=
   ZFSet.range fun j : Fin (n + 1) ↦
-    ({(j.1 : Ordinal.{u}).toZFSet, (Ordinal.omega0 + (j.1 : Ordinal.{u})).toZFSet} : ZFSet.{u})
+    ({(j.val : Ordinal.{u}).toZFSet, (Ordinal.omega0 + (j.val : Ordinal.{u})).toZFSet} : ZFSet.{u})
 
 private lemma upair_mem_omegaAddRungSet_inv {n : ℕ} {k z : ZFSet.{u}}
     (hk : k ∈ ZFSet.omega) (hz : z ∉ ZFSet.omega)
     (hmem : ({k, z} : ZFSet.{u}) ∈ omegaAddRungSet n) :
     ∃ j : Fin (n + 1),
-      k = (j.1 : Ordinal.{u}).toZFSet ∧ z = (Ordinal.omega0 + (j.1 : Ordinal.{u})).toZFSet := by
+      k = (j.val : Ordinal.{u}).toZFSet ∧ z = (Ordinal.omega0 + (j.val : Ordinal.{u})).toZFSet := by
   obtain ⟨j, hj⟩ := ZFSet.mem_range.mp hmem
-  have hk_in : k ∈ ({(j.1 : Ordinal.{u}).toZFSet,
-      (Ordinal.omega0 + (j.1 : Ordinal.{u})).toZFSet} : ZFSet.{u}) := hj ▸ ZFSet.mem_insert k {z}
-  have hz_in : z ∈ ({(j.1 : Ordinal.{u}).toZFSet,
-      (Ordinal.omega0 + (j.1 : Ordinal.{u})).toZFSet} : ZFSet.{u}) :=
+  have hk_in : k ∈ ({(j.val : Ordinal.{u}).toZFSet,
+      (Ordinal.omega0 + (j.val : Ordinal.{u})).toZFSet} : ZFSet.{u}) := hj ▸ ZFSet.mem_insert k {z}
+  have hz_in : z ∈ ({(j.val : Ordinal.{u}).toZFSet,
+      (Ordinal.omega0 + (j.val : Ordinal.{u})).toZFSet} : ZFSet.{u}) :=
     hj ▸ ZFSet.mem_insert_of_mem k (ZFSet.mem_singleton.mpr rfl)
   rw [ZFSet.mem_insert_iff, ZFSet.mem_singleton] at hk_in hz_in
-  have hj_omega : (j.1 : Ordinal.{u}).toZFSet ∈ (ZFSet.omega : ZFSet.{u}) :=
+  have hj_omega : (j.val : Ordinal.{u}).toZFSet ∈ (ZFSet.omega : ZFSet.{u}) :=
     ZFSet.omega_eq_toZFSet_omega0 ▸
-      Ordinal.toZFSet_mem_toZFSet_iff.mpr (Ordinal.natCast_lt_omega0 j.1)
-  exact ⟨j, hk_in.resolve_right fun h ↦ omega0_add_nat_toZFSet_notMem_omega j.1 (h ▸ hk),
+      Ordinal.toZFSet_mem_toZFSet_iff.mpr (Ordinal.natCast_lt_omega0 j.val)
+  exact ⟨j, hk_in.resolve_right fun h ↦ omega0_add_nat_toZFSet_notMem_omega j.val (h ▸ hk),
     hz_in.resolve_left fun h ↦ hz (h ▸ hj_omega)⟩
 
 private lemma isOmegaAddRung_omegaAddRungSet {M : ZFClass.{u}} (n : ℕ) :
@@ -971,23 +977,23 @@ private lemma isOmegaAddRung_omegaAddRungSet {M : ZFClass.{u}} (n : ℕ) :
   refine ⟨⟨ZFSet.mem_irrefl _, ZFSet.mem_range.mpr ⟨0, by simp [ZFSet.omega_eq_toZFSet_omega0]⟩⟩,
     ?_, ?_, ⟨omega0_add_nat_toZFSet_notMem_omega n, ZFSet.mem_range.mpr ⟨Fin.last n, rfl⟩⟩⟩
   · rintro k z k' z' ⟨⟨⟨hk_lt, hz_not, hkz⟩, hk'⟩, hz'⟩
-    have hk_omega : k.1 ∈ (ZFSet.omega : ZFSet.{u}) := ZFSet.omega_eq_toZFSet_omega0 ▸
+    have hk_omega : k.val ∈ (ZFSet.omega : ZFSet.{u}) := ZFSet.omega_eq_toZFSet_omega0 ▸
       (ZFSet.isOrdinal_toZFSet _).mem_trans hk_lt
         (Ordinal.toZFSet_mem_toZFSet_iff.mpr (Ordinal.natCast_lt_omega0 n))
     obtain ⟨j, hkj, hzj⟩ := upair_mem_omegaAddRungSet_inv hk_omega hz_not hkz
-    have hjn : j.1 < n := by
+    have hjn : j.val < n := by
       exact_mod_cast (Ordinal.toZFSet_mem_toZFSet_iff.mp (hkj ▸ hk_lt) :
-        (j.1 : Ordinal.{u}) < (n : Ordinal.{u}))
-    let j' : Fin (n + 1) := ⟨j.1 + 1, Nat.succ_lt_succ hjn⟩
-    have hk'_eq : k'.1 = (j'.1 : Ordinal.{u}).toZFSet := by
+        (j.val : Ordinal.{u}) < (n : Ordinal.{u}))
+    let j' : Fin (n + 1) := ⟨j.val + 1, Nat.succ_lt_succ hjn⟩
+    have hk'_eq : k'.val = (j'.val : Ordinal.{u}).toZFSet := by
       dsimp only [j']; rw [hk', hkj, Nat.cast_add, Nat.cast_one, Ordinal.toZFSet_add_one]
-    have hz'_eq : z'.1 = (Ordinal.omega0 + (j'.1 : Ordinal.{u})).toZFSet := by
+    have hz'_eq : z'.val = (Ordinal.omega0 + (j'.val : Ordinal.{u})).toZFSet := by
       dsimp only [j']
       rw [hz', hzj, Nat.cast_add, Nat.cast_one, ← add_assoc, Ordinal.toZFSet_add_one]
-    exact ⟨hz'_eq ▸ omega0_add_nat_toZFSet_notMem_omega j'.1,
+    exact ⟨hz'_eq ▸ omega0_add_nat_toZFSet_notMem_omega j'.val,
       ZFSet.mem_range.mpr ⟨j', by rw [hk'_eq, hz'_eq]⟩⟩
   · rintro k z₁ z₂ ⟨⟨hk_le, hz₁_not, hkz₁⟩, hz₂_not, hkz₂⟩
-    have hk_omega : k.1 ∈ (ZFSet.omega : ZFSet.{u}) := by
+    have hk_omega : k.val ∈ (ZFSet.omega : ZFSet.{u}) := by
       rw [ZFSet.omega_eq_toZFSet_omega0]
       exact hk_le.elim
         (fun h ↦ (ZFSet.isOrdinal_toZFSet _).mem_trans h
@@ -1011,8 +1017,8 @@ private lemma eq_omega0_add_of_isOmegaAddRung {M : ZFClass.{u}} (hrud : M.IsRudi
       let kM : M := ⟨(m : Ordinal.{u}).toZFSet, hrud.natCast_toZFSet_mem m⟩
       let zM : M := ⟨(Ordinal.omega0 + (m : Ordinal.{u})).toZFSet,
         omega0_add_nat_toZFSet_mem_of_isRudimentaryClosed hrud m⟩
-      have hstep := hrung.2.1 kM zM ⟨insert kM.1 kM.1, hrud.succ_mem kM.2⟩
-        ⟨insert zM.1 zM.1, hrud.succ_mem zM.2⟩
+      have hstep := hrung.2.1 kM zM ⟨insert kM.val kM.val, hrud.succ_mem kM.property⟩
+        ⟨insert zM.val zM.val, hrud.succ_mem zM.property⟩
         ⟨⟨⟨Ordinal.toZFSet_mem_toZFSet_iff.mpr (by exact_mod_cast hmn),
           omega0_add_nat_toZFSet_notMem_omega m, ih (Nat.le_of_lt hmn)⟩, rfl⟩, rfl⟩
       simpa [kM, zM, Nat.cast_add, Nat.cast_one, ← add_assoc] using hstep.2
@@ -1034,9 +1040,9 @@ theorem not_satisfiesReplacement_vonNeumann_omega0_add_omega0 :
   let ψ : Language.set.BoundedFormula M 2 :=
     addOmegaGraphFormula ⟨∅, hrud.empty_mem⟩ ⟨ZFSet.omega, hrud.omega_mem⟩
   have hfM_all : ∀ n : ℕ, omegaAddRungSet.{u} n ∈ M := fun n ↦
-    hrud.range_fin_mem fun j ↦ hrud.upair_mem (hrud.natCast_toZFSet_mem j.1)
-      (omega0_add_nat_toZFSet_mem_of_isRudimentaryClosed hrud j.1)
-  have huniq : ∀ a : M, a.1 ∈ ZFSet.omega → ∃! b : M, ψ.Realize id ![a, b] := by
+    hrud.range_fin_mem fun j ↦ hrud.upair_mem (hrud.natCast_toZFSet_mem j.val)
+      (omega0_add_nat_toZFSet_mem_of_isRudimentaryClosed hrud j.val)
+  have huniq : ∀ a : M, a.val ∈ ZFSet.omega → ∃! b : M, ψ.Realize id ![a, b] := by
     intro a ha; rw [ZFSet.omega_eq_toZFSet_omega0, Ordinal.mem_toZFSet_iff] at ha
     obtain ⟨o, ho, ha_eq⟩ := ha; obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp ho
     refine ⟨⟨(Ordinal.omega0 + (n : Ordinal.{u})).toZFSet,
@@ -1044,7 +1050,7 @@ theorem not_satisfiesReplacement_vonNeumann_omega0_add_omega0 :
     · dsimp only [ψ]; rw [realize_addOmegaGraphFormula hM hrud, ← ha_eq]
       exact ⟨⟨omegaAddRungSet n, hfM_all n⟩, isOmegaAddRung_omegaAddRungSet n⟩
     · dsimp only [ψ] at hb; rw [realize_addOmegaGraphFormula hM hrud, ← ha_eq] at hb
-      obtain ⟨f, hf⟩ := hb; exact Subtype.ext (eq_omega0_add_of_isOmegaAddRung hrud hf b.2)
+      obtain ⟨f, hf⟩ := hb; exact Subtype.ext (eq_omega0_add_of_isOmegaAddRung hrud hf b.property)
   obtain ⟨y, hyM, hy⟩ :=
     satisfiesReplacement_iff_boundedFormula.mp hrep ZFSet.omega hrud.omega_mem ψ huniq
   have hall : ∀ n : ℕ, Ordinal.omega0 + (n : Ordinal.{u}) < y.rank := fun n ↦ by

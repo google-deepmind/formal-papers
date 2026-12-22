@@ -75,6 +75,8 @@ parallel strips.
 - G. P. McCormick, *Computability of global solutions to factorable nonconvex programs:
   Part I — Convex underestimating problems*, Mathematical Programming 10 (1976), 147–175.
   DOI: `10.1007/bf01580665`.
+* Alexander Brown, Greg Droge, Jacob Gunther, *A Position Allocation Approach to the Scheduling
+  of Battery-Electric Bus Charging*, arXiv:2405.11365 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

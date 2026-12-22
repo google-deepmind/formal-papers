@@ -56,6 +56,11 @@ syzygy-freeness for 2 and 3 concurrent planar lines.
   (`0 < r`, `2 * d ≤ 3 * r + 1`) syzygy-freeness for concurrent planar lines.
 * `SimplexSpline.posPow_two_witness`, `SimplexSpline.smoothing_cofactor_witness`, and
   `SimplexSpline.syzygy_two_lines_sharpness_witness`: concrete positive and negative witnesses.
+
+## References
+
+* Xin Li, *On the dimension of splines spaces over T-meshes with smoothing cofactor-conformality
+  method*, arXiv:1210.5312 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -212,11 +217,11 @@ private lemma coeff_toPoly0 (P : Mv2) (k l : ℕ) :
       split_ifs with hl heq heq
       · rfl
       · subst hl; exact (heq (by ext i; fin_cases i <;> simp)).elim
-      · exact (hl (by simpa using congrArg (fun q : Fin 2 →₀ ℕ ↦ q 1) heq.symm)).elim
+      · exact (hl (by simpa using congrArg (fun q : Fin 2 →₀ ℕ ↦ q 1) heq)).elim
       · rfl
     · simp only [Polynomial.coeff_zero, ← hm, MvPolynomial.coeff_monomial]
       symm; rw [ite_eq_right_iff]
-      intro h; exact (hk (by simpa using congrArg (fun q : Fin 2 →₀ ℕ ↦ q 0) h.symm)).elim
+      intro h; exact (hk (by simpa using congrArg (fun q : Fin 2 →₀ ℕ ↦ q 0) h)).elim
   | add p q hp hq => simp [map_add, hp, hq]
 
 /-- **Bivariate polynomial identity theorem**: a polynomial in `MvPolynomial (Fin 2) ℝ` vanishing
@@ -275,7 +280,7 @@ theorem polyEval2Equiv_def (d : ℕ) :
 
 @[simp, grind =] theorem polyEval2Equiv_apply (d : ℕ)
     (P : MvPolynomial.restrictTotalDegree (Fin 2) ℝ d) :
-    (polyEval2Equiv d P : EuclideanSpace ℝ (Fin 2) → ℝ) = polyEval2 P.1 := rfl
+    (polyEval2Equiv d P : EuclideanSpace ℝ (Fin 2) → ℝ) = polyEval2 P.val := rfl
 
 /-- `polyFun2 d` is finite-dimensional over `ℝ`. -/
 instance instModuleFinitePolyFun2 (d : ℕ) : Module.Finite ℝ (polyFun2 d) :=
@@ -401,7 +406,7 @@ theorem totalDegree_affineAlgEquiv2 (c₀ c₁ a₀₀ a₀₁ a₁₀ a₁₁ :
   have hdeg : ∀ (f : Fin 2 → Mv2), (∀ i, (f i).totalDegree ≤ 1) →
       ∀ Q : Mv2, (MvPolynomial.aeval f Q).totalDegree ≤ Q.totalDegree := fun f hf Q ↦
     (MvPolynomial.mem_restrictTotalDegree (Fin 2) Q.totalDegree _).mp
-      (MvPolynomial.aeval_mem_restrictTotalDegree hf
+      (MvPolynomial.aeval_mem_restrictTotalDegree Q (fun i _ ↦ hf i)
         ((MvPolynomial.mem_restrictTotalDegree (Fin 2) Q.totalDegree Q).mpr le_rfl))
   refine le_antisymm
     (hdeg _ (fun i ↦ by fin_cases i <;> exact totalDegree_linear_form_le _ _ _) P) ?_
@@ -466,7 +471,7 @@ private lemma X_zero_pow_dvd_of_coeff_eq_zero {r : ℕ} {Q : Mv2}
     refine Finset.sum_congr rfl fun m hm ↦ ?_
     have hlt : r < m 0 := by by_contra! h; exact (MvPolynomial.mem_support_iff.mp hm) (hcoeff m h)
     have hexp : Finsupp.single (0 : Fin 2) (r + 1) + (m - Finsupp.single 0 (r + 1)) = m := by
-      ext i; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      ext i; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
       fin_cases i <;> simp; omega
     rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul_monomial, one_mul, hexp]⟩
 
@@ -752,11 +757,11 @@ theorem syzygy_free_two_lines {d r : ℕ} (hbound : d ≤ 2 * r + 1)
     rw [totalDegree_affineAlgEquiv2]
     exact ((MvPolynomial.mem_restrictTotalDegree (Fin 2) _ _).mp hq₁).trans (by omega)
   have hQ1 : e q₁ = 0 := by
-    ext m; simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    ext m; simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     by_cases hm1 : m 1 ≤ r
     · have h0 := congrArg (fun f : Mv2 ↦ f.coeff (m + Finsupp.single 0 (r + 1))) hsum'
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply,
-        AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply] at h0
+      simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply,
+        AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply] at h0
       have hc1 : (e q₁ * MvPolynomial.X 0 ^ (r + 1)).coeff (m + Finsupp.single 0 (r + 1)) =
           (e q₁).coeff m := by
         rw [MvPolynomial.X_pow_eq_monomial, mul_comm, MvPolynomial.coeff_monomial_mul', one_mul]
@@ -876,7 +881,7 @@ theorem syzygy_free_three_lines {d r : ℕ} (hr : 0 < r) (hbound : 2 * d ≤ 3 *
     have := hdeg_s H k hH s (MvPolynomial.mem_support_iff.mp hs)
     exact (Polynomial.natDegree_C_mul_le _ _).trans (by rw [Polynomial.natDegree_X_pow]; omega)
   have hev1_inj : ∀ (H : Mv2) k, H.IsHomogeneous k → ev1 H = 0 → H = 0 := fun H k hH hev ↦ by
-    ext s; simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    ext s; simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     by_cases hs : s 0 + s 1 = k
     · have hcoeff : (ev1 H).coeff (s 0) = H.coeff s := by
         conv_lhs => rw [H.as_sum, map_sum]

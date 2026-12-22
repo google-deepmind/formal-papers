@@ -72,6 +72,11 @@ converse of `Subgroup.index_eq_three_of_sq_notMem` from `TauCeti.GroupTheory.Ind
   index-three dichotomy on `ℤ`.
 - `Subgroup.perm_fin_three_index_three_nonnormal_witness`: `[Nontrivial]` witness for the
   non-normal branch of the index-three dichotomy on `Equiv.Perm (Fin 3)`.
+
+## References
+
+* Nir Lazarovich, *Finite index rigidity of hyperbolic groups*, arXiv:2302.04484 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

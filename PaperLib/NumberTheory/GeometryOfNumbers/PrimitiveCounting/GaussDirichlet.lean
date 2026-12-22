@@ -26,6 +26,11 @@ finite-dimensional real normed space `E` equipped with a full discrete `ℤ`-lat
   `ZLattice.finite_closedBall_inter_lattice`, `ZLattice.finite_inter_smul_of_isBounded`,
   `ZLattice.tendsto_ncard_inter_smul_div_pow`,
   `ZLattice.tendsto_ncard_diff_zero_inter_smul_div_pow`.
+
+## References
+
+* Jayadev S. Athreya, David Aulicino, Harry Richman, *Counting Tripods on the Torus*,
+  arXiv:2111.01891 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -378,7 +383,7 @@ theorem tendsto_ncard_inter_smul_div_pow
       change (bR.repr ((∑ j, u j • b j : L) : E)) i = (u i : ℝ)
       have hi : b.repr (∑ j, u j • b j) i = u i := congrFun (b.repr_sum_self u) i
       rw [b.ofZLatticeBasis_repr_apply ℝ L (∑ j, u j • b j) i, hi]
-    refine ⟨hvec ▸ (∑ i, u i • b i).2, ⟨p, hpP, φ.injective ?_⟩⟩
+    refine ⟨hvec ▸ (∑ i, u i • b i).property, ⟨p, hpP, φ.injective ?_⟩⟩
     ext i; rw [φ.apply_symm_apply, map_smul, Pi.smul_apply, smul_eq_mul, hpφ,
       mul_div_cancel₀ _ hR.ne']
   · intro u₁ _ u₂ _ heq

@@ -54,6 +54,11 @@ and develops the set-composition / surjection interface for `Nat.Partition` conn
   `Nat.Partition.lex_le_of_zeroOne_surjections`,
   `Nat.Partition.card_inter_eq_of_zeroOne_conjugate`,
   `Nat.Partition.exists_perm_fix_map_of_zeroOne_conjugate`
+
+## References
+
+* Fabio Scarabotti, *Representation theory of the group of automorphisms of a finite rooted
+  tree*, arXiv:2405.15391 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,11 +72,11 @@ namespace Matrix
 section FerrersUniqueness
 
 private lemma card_filter_fin_lt_eq {m k : ℕ} (hk : k ≤ m) :
-    (univ.filter fun i : Fin m ↦ i.1 < k).card = k := by
-  have hbij : (univ.filter fun i : Fin m ↦ i.1 < k) = univ.map (Fin.castLEEmb hk) := by
+    (univ.filter fun i : Fin m ↦ i.val < k).card = k := by
+  have hbij : (univ.filter fun i : Fin m ↦ i.val < k) = univ.map (Fin.castLEEmb hk) := by
     ext i
     simp only [mem_filter, mem_univ, true_and, mem_map, Fin.castLEEmb_apply]
-    exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+    exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
   rw [hbij, card_map, card_fin]
 
 /-- **Uniqueness of the Ferrers matrix**: any `{0, 1}`-valued `m × n` matrix whose row sums equal
@@ -82,32 +87,32 @@ theorem eq_ferrersMatrix_of_rowSum_colSum_conjugateTuple {m n : ℕ} {c : Fin n 
     (hrow : A.rowSum = conjugateTuple m c) (hcol : A.colSum = c) :
     A = ferrersMatrix m c := by
   have hpref : ∀ (k : ℕ), k ≤ m → ∀ j : Fin n,
-      (∑ i : Fin m with i.1 < k, A i j) = min k (c j) := by
+      (∑ i : Fin m with i.val < k, A i j) = min k (c j) := by
     intro k hk
     have hle : ∀ j ∈ (univ : Finset (Fin n)),
-        (∑ i : Fin m with i.1 < k, A i j) ≤ min k (c j) := by
+        (∑ i : Fin m with i.val < k, A i j) ≤ min k (c j) := by
       intro j _
       refine le_min ?_ ?_
-      · calc ∑ i : Fin m with i.1 < k, A i j
-            ≤ ∑ _i : Fin m with _i.1 < k, 1 :=
+      · calc ∑ i : Fin m with i.val < k, A i j
+            ≤ ∑ _i : Fin m with _i.val < k, 1 :=
               sum_le_sum fun i _ ↦ (isZeroOneValued_nat_iff_le_one A).mp hA i j
           _ = k := by simp [card_filter_fin_lt_eq hk]
       · rw [← hcol, colSum_apply]
         exact sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _
-    have hsum_eq : ∑ j : Fin n, (∑ i : Fin m with i.1 < k, A i j) =
+    have hsum_eq : ∑ j : Fin n, (∑ i : Fin m with i.val < k, A i j) =
         ∑ j : Fin n, min k (c j) := by
       rw [Finset.sum_comm]
-      have hlhs : ∑ i : Fin m with i.1 < k, ∑ j : Fin n, A i j =
+      have hlhs : ∑ i : Fin m with i.val < k, ∑ j : Fin n, A i j =
           TauCeti.prefixSum k (conjugateTuple m c) := by
         rw [TauCeti.prefixSum_def, ← hrow]; rfl
       rw [hlhs, prefixSum_conjugateTuple_eq_sum_min c hk]
     intro j
     exact (sum_eq_sum_iff_of_le hle).mp hsum_eq j (mem_univ j)
   ext i j
-  have h0 := hpref i.1 (Nat.le_of_lt i.2) j
-  have h1 := hpref (i.1 + 1) i.2 j
-  have hinsert : (univ.filter fun t : Fin m ↦ t.1 < i.1 + 1) =
-      insert i (univ.filter fun t : Fin m ↦ t.1 < i.1) := by
+  have h0 := hpref i.val (Nat.le_of_lt i.isLt) j
+  have h1 := hpref (i.val + 1) i.isLt j
+  have hinsert : (univ.filter fun t : Fin m ↦ t.val < i.val + 1) =
+      insert i (univ.filter fun t : Fin m ↦ t.val < i.val) := by
     ext t; simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]; omega
   rw [hinsert, sum_insert (by simp), h0] at h1
   rw [ferrersMatrix_apply]
@@ -293,7 +298,7 @@ private lemma exists_perm_comp_eq_of_card_fiber_eq {V W : Type*} [Fintype V] [De
   refine ⟨(Equiv.sigmaFiberEquiv f).symm.trans
     ((Equiv.sigmaCongrRight e).trans (Equiv.sigmaFiberEquiv g)), ?_⟩
   ext v
-  exact (e (f v) ⟨v, rfl⟩).2
+  exact (e (f v) ⟨v, rfl⟩).property
 
 private lemma sum_card_inter_right {V X Y : Type*} [Fintype V] [Fintype Y]
     [DecidableEq X] [DecidableEq Y] (f : V → X) (g : V → Y) (x : X) :
@@ -337,22 +342,22 @@ private lemma list_sum_take_succ (l : List ℕ) (k : ℕ) :
       List.getD_eq_default _ _ hle, add_zero]
 
 private lemma prefixSum_getD_eq_sum_take (l : List ℕ) {m k : ℕ} (hk : k ≤ m) :
-    TauCeti.prefixSum k (fun i : Fin m ↦ l.getD i.1 0) = (l.take k).sum := by
+    TauCeti.prefixSum k (fun i : Fin m ↦ l.getD i.val 0) = (l.take k).sum := by
   induction k with
   | zero => simp [TauCeti.prefixSum_def]
   | succ k ih =>
-    have hinsert : (univ.filter fun i : Fin m ↦ i.1 < k + 1) =
-        insert ⟨k, hk⟩ (univ.filter fun i : Fin m ↦ i.1 < k) := by
+    have hinsert : (univ.filter fun i : Fin m ↦ i.val < k + 1) =
+        insert ⟨k, hk⟩ (univ.filter fun i : Fin m ↦ i.val < k) := by
       ext i; simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]; omega
     rw [TauCeti.prefixSum_def, hinsert, sum_insert (by simp), ← TauCeti.prefixSum_def,
       ih (Nat.le_of_lt hk), list_sum_take_succ, add_comm]
 
 private lemma conjugateTuple_eq_getD_sort_conjugate {N m n : ℕ} {ν : N.Partition}
     {c : Fin n → ℕ} (hc : Finset.univ.val.map c = ν.parts) (i : Fin m) :
-    Matrix.conjugateTuple m c i = (ν.conjugate.parts.sort (· ≥ ·)).getD i.1 0 := by
+    Matrix.conjugateTuple m c i = (ν.conjugate.parts.sort (· ≥ ·)).getD i.val 0 := by
   rw [Matrix.conjugateTuple_apply]
-  have hfilt : (univ.filter fun j : Fin n ↦ i.1 < c j).card =
-      (ν.parts.filter (i.1 < ·)).card := by
+  have hfilt : (univ.filter fun j : Fin n ↦ i.val < c j).card =
+      (ν.parts.filter (i.val < ·)).card := by
     rw [← hc, Multiset.filter_map, Multiset.card_map]; rfl
   rw [hfilt, ← YoungDiagram.colLen_ofPartition, ← YoungDiagram.rowLen_transpose,
     ← YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_ofPartition]
@@ -401,32 +406,32 @@ theorem exists_zeroOne_surjection_of_partition {V X : Type*} [Fintype V] [Fintyp
   let g : V → Fin μ.conjugate.parts.card :=
     fun v ↦ Fin.castLE (hle (f v)) (e (f v) ⟨v, rfl⟩)
   have hfib_card : ∀ y : Fin μ.conjugate.parts.card,
-      Fintype.card {v : V // g v = y} = (YoungDiagram.ofPartition μ.conjugate).rowLen y.1 := by
+      Fintype.card {v : V // g v = y} = (YoungDiagram.ofPartition μ.conjugate).rowLen y.val := by
     intro y
-    have hbij : {v : V // g v = y} ≃ {x : X // y.1 < Fintype.card {w : V // f w = x}} :=
+    have hbij : {v : V // g v = y} ≃ {x : X // y.val < Fintype.card {w : V // f w = x}} :=
       { toFun := fun ⟨v, hv⟩ ↦
           ⟨f v, by
-            have hval : (e (f v) ⟨v, rfl⟩).1 = y.1 := by simpa [g] using congrArg Fin.val hv
-            exact hval ▸ (e (f v) ⟨v, rfl⟩).2⟩
+            have hval : (e (f v) ⟨v, rfl⟩).val = y.val := by simpa [g] using congrArg Fin.val hv
+            exact hval ▸ (e (f v) ⟨v, rfl⟩).isLt⟩
         invFun := fun ⟨x, hx⟩ ↦
-          let w := (e x).symm ⟨y.1, hx⟩
-          ⟨w.1, by
+          let w := (e x).symm ⟨y.val, hx⟩
+          ⟨w.val, by
             apply Fin.ext
             simp only [g, Fin.val_castLE]
-            have hstep : ∀ {v : V} (hv : f v = x), (e (f v) ⟨v, rfl⟩).1 = (e x ⟨v, hv⟩).1 := by
+            have hstep : ∀ {v : V} (hv : f v = x), (e (f v) ⟨v, rfl⟩).val = (e x ⟨v, hv⟩).val := by
               intro v hv; subst hv; rfl
-            rw [hstep w.2]; simp [w]⟩
+            rw [hstep w.property]; simp [w]⟩
         left_inv := fun ⟨v, hv⟩ ↦ by
           apply Subtype.ext
-          have hval : (e (f v) ⟨v, rfl⟩).1 = y.1 := by simpa [g] using congrArg Fin.val hv
-          have hfin : (⟨y.1, hval ▸ (e (f v) ⟨v, rfl⟩).2⟩ :
+          have hval : (e (f v) ⟨v, rfl⟩).val = y.val := by simpa [g] using congrArg Fin.val hv
+          have hfin : (⟨y.val, hval ▸ (e (f v) ⟨v, rfl⟩).isLt⟩ :
               Fin (Fintype.card {w : V // f w = f v})) = e (f v) ⟨v, rfl⟩ := Fin.ext hval.symm
-          change ((e (f v)).symm ⟨y.1, _⟩).1 = v
+          change ((e (f v)).symm ⟨y.val, _⟩).val = v
           rw [hfin, Equiv.symm_apply_apply]
-        right_inv := fun ⟨x, hx⟩ ↦ Subtype.ext ((e x).symm ⟨y.1, hx⟩).2 }
+        right_inv := fun ⟨x, hx⟩ ↦ Subtype.ext ((e x).symm ⟨y.val, hx⟩).property }
     rw [Fintype.card_congr hbij, Fintype.card_subtype]
-    have hfilt : (univ.filter fun x : X ↦ y.1 < Fintype.card {w : V // f w = x}).card =
-        (μ.parts.filter (y.1 < ·)).card := by
+    have hfilt : (univ.filter fun x : X ↦ y.val < Fintype.card {w : V // f w = x}).card =
+        (μ.parts.filter (y.val < ·)).card := by
       rw [parts_ofSurjection, Multiset.filter_map, Multiset.card_map]; rfl
     rw [hfilt, ← YoungDiagram.colLen_ofPartition, ← YoungDiagram.rowLen_transpose,
       ← YoungDiagram.ofPartition_conjugate]
@@ -434,8 +439,8 @@ theorem exists_zeroOne_surjection_of_partition {V X : Type*} [Fintype V] [Fintyp
     intro y
     have hpos : 0 < Fintype.card {v : V // g v = y} := by
       rw [hfib_card y]
-      have hy_lt : y.1 < (YoungDiagram.ofPartition μ.conjugate).colLen 0 := by
-        rw [YoungDiagram.colLen_zero_ofPartition]; exact y.2
+      have hy_lt : y.val < (YoungDiagram.ofPartition μ.conjugate).colLen 0 := by
+        rw [YoungDiagram.colLen_zero_ofPartition]; exact y.isLt
       exact YoungDiagram.mem_iff_lt_rowLen.mp (YoungDiagram.mem_iff_lt_colLen.mpr hy_lt)
     obtain ⟨⟨v, hv⟩⟩ := Fintype.card_pos_iff.mp hpos
     exact ⟨v, hv⟩
@@ -445,7 +450,7 @@ theorem exists_zeroOne_surjection_of_partition {V X : Type*} [Fintype V] [Fintyp
     simp_rw [hfib_card]
     rw [multiset_map_univ_fin]
     have hofFn : List.ofFn (fun y : Fin μ.conjugate.parts.card ↦
-        (YoungDiagram.ofPartition μ.conjugate).rowLen y.1) =
+        (YoungDiagram.ofPartition μ.conjugate).rowLen y.val) =
         (YoungDiagram.ofPartition μ.conjugate).rowLens := by
       apply List.ext_getElem
       · simp [YoungDiagram.length_rowLens]
@@ -455,11 +460,11 @@ theorem exists_zeroOne_surjection_of_partition {V X : Type*} [Fintype V] [Fintyp
     refine Fintype.card_le_one_iff.mpr ?_
     rintro ⟨v₁, hv₁x, hv₁y⟩ ⟨v₂, hv₂x, hv₂y⟩
     apply Subtype.ext
-    have hval : (e x ⟨v₁, hv₁x⟩).1 = (e x ⟨v₂, hv₂x⟩).1 := by
-      have h1 : (e (f v₁) ⟨v₁, rfl⟩).1 = y.1 := by simpa [g] using congrArg Fin.val hv₁y
-      have h2 : (e (f v₂) ⟨v₂, rfl⟩).1 = y.1 := by simpa [g] using congrArg Fin.val hv₂y
-      have hc1 : (e (f v₁) ⟨v₁, rfl⟩).1 = (e x ⟨v₁, hv₁x⟩).1 := by subst hv₁x; rfl
-      have hc2 : (e (f v₂) ⟨v₂, rfl⟩).1 = (e x ⟨v₂, hv₂x⟩).1 := by subst hv₂x; rfl
+    have hval : (e x ⟨v₁, hv₁x⟩).val = (e x ⟨v₂, hv₂x⟩).val := by
+      have h1 : (e (f v₁) ⟨v₁, rfl⟩).val = y.val := by simpa [g] using congrArg Fin.val hv₁y
+      have h2 : (e (f v₂) ⟨v₂, rfl⟩).val = y.val := by simpa [g] using congrArg Fin.val hv₂y
+      have hc1 : (e (f v₁) ⟨v₁, rfl⟩).val = (e x ⟨v₁, hv₁x⟩).val := by subst hv₁x; rfl
+      have hc2 : (e (f v₂) ⟨v₂, rfl⟩).val = (e x ⟨v₂, hv₂x⟩).val := by subst hv₂x; rfl
       omega
     exact Subtype.mk.inj ((e x).injective (Fin.ext hval))
 

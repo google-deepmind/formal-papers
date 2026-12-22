@@ -6,7 +6,13 @@ public import PaperLib.AlgebraicGeometry.Picard.Ample
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Dehomogenization
 
 import PaperLib.AlgebraicGeometry.EffectiveCartierDivisor.LinearSystem
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorial
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
+import TauCeti.AlgebraicGeometry.AffineScheme.PrimesOver
+import TauCeti.AlgebraicGeometry.AffineScheme.PullbackOpen
+import TauCeti.AlgebraicGeometry.AffineScheme.RelativeHom
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Modules.Dual
 import TauCeti.CategoryTheory.Monoidal.Rigid.OfClosed
@@ -39,6 +45,11 @@ line bundle `L_div := K ⊗ J.sheaf` and chart-compatible morphism `Φ : Y ⟶ p
 * `AlgebraicGeometry.exists_morphism_projectiveSpace_of_principalization`: end-to-end
   extension of a rational map defined by homogeneous polynomials of uniform degree along a
   principalization morphism `f : Y ⟶ projectiveSpace R n`.
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,36 +123,45 @@ theorem sectionRatio_npow_tmulSection {X : Scheme.{u}} (L : InvertibleSheaf X)
     {U : X.Opens} (hU : U ≤ L.obj.nonvanishingLocus s)
     (hUk : U ≤ (L.npow k).obj.nonvanishingLocus (L.npowSection k ⊤ s))
     (hUk1 : U ≤ (L.npow (k + 1)).obj.nonvanishingLocus (L.npowSection (k + 1) ⊤ s)) :
-    (L.npow (k + 1)).sectionRatio (L.npowSection (k + 1) ⊤ s) (tmulSection (L.npow k) L ⊤ u₁ u₂)
-        hUk1 =
-      (L.npow k).sectionRatio (L.npowSection k ⊤ s) u₁ hUk * L.sectionRatio s u₂ hU := by
-  refine (InvertibleSheaf.eq_sectionRatio_of_smul_eq (L.npow (k + 1)) _ _ hUk1 ?_).symm
+    X.presheaf.map (homOfLE hUk1).op
+        ((L.npow (k + 1)).sectionRatio (fun x ↦ x) (L.npowSection (k + 1) ⊤ s)
+          (tmulSection (L.npow k) L ⊤ u₁ u₂)) =
+      X.presheaf.map (homOfLE hUk).op
+          ((L.npow k).sectionRatio (fun x ↦ x) (L.npowSection k ⊤ s) u₁) *
+        X.presheaf.map (homOfLE hU).op (L.sectionRatio (fun x ↦ x) s u₂) := by
+  refine ((InvertibleSheaf.eq_map_sectionRatio_iff (L.npow (k + 1)) (fun x ↦ x) _ _ hUk1
+    _).mpr ?_).symm
   have hsmul :
-      ((L.npow k).sectionRatio (L.npowSection k ⊤ s) u₁ hUk * L.sectionRatio s u₂ hU) •
+      (X.presheaf.map (homOfLE hUk).op
+          ((L.npow k).sectionRatio (fun x ↦ x) (L.npowSection k ⊤ s) u₁) *
+        X.presheaf.map (homOfLE hU).op (L.sectionRatio (fun x ↦ x) s u₂)) •
         ((L.npow k).tensorProduct L).obj.presheaf.map U.leTop.op
           (tmulSection (L.npow k) L ⊤ (L.npowSection k ⊤ s) s) =
       ((L.npow k).tensorProduct L).obj.presheaf.map U.leTop.op
         (tmulSection (L.npow k) L ⊤ u₁ u₂) := by
     rw [map_tmulSection, map_tmulSection, mul_smul, ← tmulSection_smul_right,
-      InvertibleSheaf.sectionRatio_smul L s u₂ hU, ← tmulSection_smul_left,
-      InvertibleSheaf.sectionRatio_smul (L.npow k) _ u₁ hUk]
+      InvertibleSheaf.map_sectionRatio_smul L (fun x ↦ x) s u₂ hU, ← tmulSection_smul_left,
+      InvertibleSheaf.map_sectionRatio_smul (L.npow k) (fun x ↦ x) _ u₁ hUk]
   rw [L.npowSection_succ k ⊤ s]
   exact hsmul
 
 /-- Section ratio of `monomialTupleSection L s d w` against `L.npowSection d ⊤ (s i)` factors as
-the product of `L.sectionRatio (s i) (s (w r)) hU`. -/
+the product of `L.sectionRatio (fun x ↦ x) (s i) (s (w r))`. -/
 theorem sectionRatio_monomialTupleSection {X : Scheme.{u}} (L : InvertibleSheaf X)
     (s : Fin (n + 1) → Γ(L.obj, ⊤)) (i : Fin (n + 1)) (d : ℕ) (w : Fin d → Fin (n + 1))
     {U : X.Opens} (hU : U ≤ L.obj.nonvanishingLocus (s i))
     (hUd : U ≤ (L.npow d).obj.nonvanishingLocus (L.npowSection d ⊤ (s i))) :
-    (L.npow d).sectionRatio (L.npowSection d ⊤ (s i)) (monomialTupleSection L s d w) hUd =
-      ∏ r : Fin d, L.sectionRatio (s i) (s (w r)) hU := by
+    X.presheaf.map (homOfLE hUd).op
+        ((L.npow d).sectionRatio (fun x ↦ x) (L.npowSection d ⊤ (s i))
+          (monomialTupleSection L s d w)) =
+      ∏ r : Fin d, X.presheaf.map (homOfLE hU).op
+        (L.sectionRatio (fun x ↦ x) (s i) (s (w r))) := by
   induction d with
   | zero =>
     simp only [Fin.prod_univ_zero]
     have heq : monomialTupleSection L s 0 w = L.npowSection 0 ⊤ (s i) := by
       rw [monomialTupleSection_zero, L.npowSection_zero]
-    rw [heq, InvertibleSheaf.sectionRatio_self]
+    rw [heq, InvertibleSheaf.sectionRatio_self, map_one]
   | succ k ih =>
     have hUk : U ≤ (L.npow k).obj.nonvanishingLocus (L.npowSection k ⊤ (s i)) :=
       le_nonvanishingLocus_npowSection L (s i) hU k
@@ -161,23 +181,23 @@ when `m.sum (fun _ k ↦ k) = d`. -/
 def tupleOfDegree (m : Fin (n + 1) →₀ ℕ) (d : ℕ) (hm : m.sum (fun _ k ↦ k) = d) :
     Fin d → Fin (n + 1) :=
   fun r ↦
-    ((List.finRange (n + 1)).flatMap fun j ↦ List.replicate (m j) j)[r.1]'
-      (by rw [list_flatMap_replicate_length, hm]; exact r.2)
+    ((List.finRange (n + 1)).flatMap fun j ↦ List.replicate (m j) j)[r.val]'
+      (by rw [list_flatMap_replicate_length, hm]; exact r.isLt)
 
 /-- Definitional unfolding of `tupleOfDegree`. -/
 theorem tupleOfDegree_def (m : Fin (n + 1) →₀ ℕ) (d : ℕ) (hm : m.sum (fun _ k ↦ k) = d)
     (r : Fin d) :
     tupleOfDegree m d hm r =
-      ((List.finRange (n + 1)).flatMap fun j ↦ List.replicate (m j) j)[r.1]'
-        (by rw [list_flatMap_replicate_length, hm]; exact r.2) := by
+      ((List.finRange (n + 1)).flatMap fun j ↦ List.replicate (m j) j)[r.val]'
+        (by rw [list_flatMap_replicate_length, hm]; exact r.isLt) := by
   rfl
 
 private lemma prod_fin_list_get {α M : Type*} [CommMonoid M] (l : List α) (f : α → M) :
-    ∏ r : Fin l.length, f l[r.1] = (l.map f).prod := by
+    ∏ r : Fin l.length, f l[r.val] = (l.map f).prod := by
   induction l with
   | nil => simp
   | cons a t ih =>
-    change (∏ r : Fin (t.length + 1), f (a :: t)[r.1]) = _
+    change (∏ r : Fin (t.length + 1), f (a :: t)[r.val]) = _
     rw [Fin.prod_univ_succ, List.map_cons, List.prod_cons]
     simpa only [Fin.val_zero, List.getElem_cons_zero, Fin.val_succ, List.getElem_cons_succ]
       using congrArg (f a * ·) ih
@@ -188,7 +208,7 @@ theorem prod_tupleOfDegree {M : Type*} [CommMonoid M] (m : Fin (n + 1) →₀ �
     ∏ r : Fin d, f (tupleOfDegree m d hm r) = ∏ j : Fin (n + 1), f j ^ m j := by
   let l := (List.finRange (n + 1)).flatMap fun j ↦ List.replicate (m j) j
   have hl : l.length = d := (list_flatMap_replicate_length m).trans hm
-  have h1 : ∏ r : Fin d, f (tupleOfDegree m d hm r) = ∏ r : Fin l.length, f l[r.1] :=
+  have h1 : ∏ r : Fin d, f (tupleOfDegree m d hm r) = ∏ r : Fin l.length, f l[r.val] :=
     Fintype.prod_equiv (finCongr hl).symm _ _ fun _ ↦ rfl
   rw [h1, prod_fin_list_get]
   dsimp only [l]
@@ -219,15 +239,16 @@ theorem homogSection_def {X : Scheme.{u}} [X.Over (Spec (.of R))] (L : Invertibl
         else 0 := by
   rfl
 
-private lemma sectionRatio_zero_num {X : Scheme.{u}} (L : InvertibleSheaf X) (s : Γ(L.obj, ⊤))
-    {U : X.Opens} (hU : U ≤ L.obj.nonvanishingLocus s) :
-    L.sectionRatio s 0 hU = 0 :=
-  (InvertibleSheaf.eq_sectionRatio_of_smul_eq L s 0 hU (by rw [zero_smul, map_zero])).symm
+private lemma sectionRatio_zero_num {X : Scheme.{u}} (L : InvertibleSheaf X) (s : Γ(L.obj, ⊤)) :
+    L.sectionRatio (fun x ↦ x) s 0 = 0 := by
+  have h := ((InvertibleSheaf.eq_map_sectionRatio_iff L (fun x ↦ x) s 0 le_rfl 0).mpr
+    (by rw [zero_smul, map_zero])).symm
+  simpa using h
 
 private lemma sectionRatio_sum_num {X : Scheme.{u}} {α : Type*} (t : Finset α)
-    (L : InvertibleSheaf X) (s : Γ(L.obj, ⊤)) (g : α → Γ(L.obj, ⊤))
-    {U : X.Opens} (hU : U ≤ L.obj.nonvanishingLocus s) :
-    L.sectionRatio s (∑ a ∈ t, g a) hU = ∑ a ∈ t, L.sectionRatio s (g a) hU := by
+    (L : InvertibleSheaf X) (s : Γ(L.obj, ⊤)) (g : α → Γ(L.obj, ⊤)) :
+    L.sectionRatio (fun x ↦ x) s (∑ a ∈ t, g a) =
+      ∑ a ∈ t, L.sectionRatio (fun x ↦ x) s (g a) := by
   classical
   induction t using Finset.induction with
   | empty => simp [sectionRatio_zero_num]
@@ -236,9 +257,12 @@ private lemma sectionRatio_sum_num {X : Scheme.{u}} {α : Type*} (t : Finset α)
 
 private lemma sectionRatio_smul_top_num {X : Scheme.{u}} (L : InvertibleSheaf X)
     (s u : Γ(L.obj, ⊤)) (c : Γ(X, ⊤)) {U : X.Opens} (hU : U ≤ L.obj.nonvanishingLocus s) :
-    L.sectionRatio s (c • u) hU = X.presheaf.map U.leTop.op c * L.sectionRatio s u hU := by
-  refine (InvertibleSheaf.eq_sectionRatio_of_smul_eq L s (c • u) hU ?_).symm
-  rw [mul_smul, InvertibleSheaf.sectionRatio_smul, ← Scheme.Modules.map_smul]
+    X.presheaf.map (homOfLE hU).op (L.sectionRatio (fun x ↦ x) s (c • u)) =
+      X.presheaf.map U.leTop.op c *
+        X.presheaf.map (homOfLE hU).op (L.sectionRatio (fun x ↦ x) s u) := by
+  refine ((InvertibleSheaf.eq_map_sectionRatio_iff L (fun x ↦ x) s (c • u) hU _).mpr ?_).symm
+  rw [mul_smul, InvertibleSheaf.map_sectionRatio_smul L (fun x ↦ x) s u hU,
+    ← Scheme.Modules.map_smul]
 
 /-- For a homogeneous polynomial `F` of degree `d`, the section ratio of `homogSection R L s d F`
 against `L.npowSection d ⊤ (s i)` on `L.obj.nonvanishingLocus (s i)` equals
@@ -249,14 +273,17 @@ theorem sectionRatio_homogSection_eq_projectiveSpaceChartHom {X : Scheme.{u}}
     (hF : F ∈ MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R d)
     (hUd : L.obj.nonvanishingLocus (s i) ≤
       (L.npow d).obj.nonvanishingLocus (L.npowSection d ⊤ (s i))) :
-    (L.npow d).sectionRatio (L.npowSection d ⊤ (s i)) (homogSection R L s d F) hUd =
+    X.presheaf.map (homOfLE hUd).op
+        ((L.npow d).sectionRatio (fun x ↦ x) (L.npowSection d ⊤ (s i))
+          (homogSection R L s d F)) =
       L.projectiveSpaceChartHom R s i (TauCeti.dehomogenize i F) := by
   let U := L.obj.nonvanishingLocus (s i)
   let _ : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
   have haeval : L.projectiveSpaceChartHom R s i (TauCeti.dehomogenize i F) =
-      MvPolynomial.aeval (fun k : Fin (n + 1) ↦ L.sectionRatio (s i) (s k) le_rfl) F := by
+      MvPolynomial.aeval (fun k : Fin (n + 1) ↦ L.sectionRatio (fun x ↦ x) (s i) (s k)) F := by
     rw [InvertibleSheaf.projectiveSpaceChartHom_def]
-    change MvPolynomial.aeval (fun j : Fin n ↦ L.sectionRatio (s i) (s (i.succAbove j)) le_rfl)
+    change MvPolynomial.aeval
+        (fun j : Fin n ↦ L.sectionRatio (fun x ↦ x) (s i) (s (i.succAbove j)))
         (TauCeti.dehomogenize i F) = _
     rw [TauCeti.aeval_dehomogenize]
     congr 2
@@ -265,15 +292,16 @@ theorem sectionRatio_homogSection_eq_projectiveSpaceChartHom {X : Scheme.{u}}
     · rw [Fin.insertNth_apply_same, InvertibleSheaf.sectionRatio_self]
     · obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hki
       rw [Fin.insertNth_apply_succAbove]
-  rw [haeval, homogSection_def, sectionRatio_sum_num]
+  rw [haeval, homogSection_def, sectionRatio_sum_num, map_sum]
   conv_rhs => rw [F.as_sum, map_sum]
   refine Finset.sum_congr rfl fun m hm_supp ↦ ?_
   have hm_deg : m.sum (fun _ k ↦ k) = d := by
     simpa [Finsupp.weight_apply] using
       (MvPolynomial.mem_homogeneousSubmodule d F).mp hF (MvPolynomial.mem_support_iff.mp hm_supp)
   rw [dite_eq_left hm_deg, sectionRatio_smul_top_num,
-    sectionRatio_monomialTupleSection L s i d _ le_rfl hUd,
-    prod_tupleOfDegree (f := fun k ↦ L.sectionRatio (s i) (s k) le_rfl),
+    sectionRatio_monomialTupleSection L s i d _ le_rfl hUd]
+  simp only [homOfLE_refl, op_id, X.presheaf.map_id, ConcreteCategory.id_apply]
+  rw [prod_tupleOfDegree (f := fun k ↦ L.sectionRatio (fun x ↦ x) (s i) (s k)),
     MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
   have hnat : X.presheaf.map U.leTop.op ((X.baseRingToStructurePresheaf R).app (op ⊤) (F.coeff m)) =
       (X.baseRingToStructurePresheaf R).app (op U) (F.coeff m) :=
@@ -302,21 +330,25 @@ private lemma map_pullbackSectionsLE_top {X Y : Scheme.{u}} (f : Y ⟶ X) (K : I
 
 /-- Pulling back global sections along `f : Y ⟶ X` commutes with `sectionRatio`. -/
 theorem sectionRatio_pullbackSectionsLE {X Y : Scheme.{u}} (f : Y ⟶ X) (K : InvertibleSheaf X)
-    (u v : Γ(K.obj, ⊤)) {U : X.Opens} {W : Y.Opens} (hU : U ≤ K.obj.nonvanishingLocus u)
-    (hW : W ≤ f ⁻¹ᵁ U)
+    (u v : Γ(K.obj, ⊤)) {W : Y.Opens} (hW : W ≤ f ⁻¹ᵁ K.obj.nonvanishingLocus u)
     (hW' : W ≤ ((InvertibleSheaf.pullback f).obj K).obj.nonvanishingLocus
       (f.pullbackSectionsLE K.obj ⊤ ⊤ f.preimage_top.ge u)) :
-    ((InvertibleSheaf.pullback f).obj K).sectionRatio
-        (f.pullbackSectionsLE K.obj ⊤ ⊤ f.preimage_top.ge u)
-        (f.pullbackSectionsLE K.obj ⊤ ⊤ f.preimage_top.ge v) hW' =
-      f.appLE U W hW (K.sectionRatio u v hU) := by
-  refine (InvertibleSheaf.eq_sectionRatio_of_smul_eq ((InvertibleSheaf.pullback f).obj K) _ _ hW'
-    ?_).symm
+    Y.presheaf.map (homOfLE hW').op
+        (((InvertibleSheaf.pullback f).obj K).sectionRatio (fun x ↦ x)
+          (f.pullbackSectionsLE K.obj ⊤ ⊤ f.preimage_top.ge u)
+          (f.pullbackSectionsLE K.obj ⊤ ⊤ f.preimage_top.ge v)) =
+      f.appLE (K.obj.nonvanishingLocus u) W hW (K.sectionRatio (fun x ↦ x) u v) := by
+  refine ((InvertibleSheaf.eq_map_sectionRatio_iff ((InvertibleSheaf.pullback f).obj K)
+    (fun x ↦ x) _ _ hW' _).mpr ?_).symm
   rw [map_pullbackSectionsLE_top f K hW u, map_pullbackSectionsLE_top f K hW v]
-  have hsmul : f.appLE U W hW (K.sectionRatio u v hU) •
-      f.pullbackSectionsLE K.obj U W hW (K.obj.presheaf.map U.leTop.op u) =
-      f.pullbackSectionsLE K.obj U W hW (K.obj.presheaf.map U.leTop.op v) := by
-    rw [← (f.pullbackSectionsLE K.obj U W hW).map_smulₛₗ, InvertibleSheaf.sectionRatio_smul]
+  have hsmul : f.appLE (K.obj.nonvanishingLocus u) W hW (K.sectionRatio (fun x ↦ x) u v) •
+      f.pullbackSectionsLE K.obj (K.obj.nonvanishingLocus u) W hW
+        (K.obj.presheaf.map (K.obj.nonvanishingLocus u).leTop.op u) =
+      f.pullbackSectionsLE K.obj (K.obj.nonvanishingLocus u) W hW
+        (K.obj.presheaf.map (K.obj.nonvanishingLocus u).leTop.op v) := by
+    rw [← (f.pullbackSectionsLE K.obj (K.obj.nonvanishingLocus u) W hW).map_smulₛₗ]
+    congr 1
+    simpa using InvertibleSheaf.map_sectionRatio_smul K (fun x ↦ x) u v le_rfl
   exact hsmul
 
 /-- Pulling back an ideal sheaf of a global section agrees with the zero-locus ideal sheaf of the
@@ -328,7 +360,7 @@ theorem zeroLocusIdealSheaf_comap {X Y : Scheme.{u}} (f : Y ⟶ X) (K : Invertib
         (f.pullbackSectionsLE K.obj ⊤ ⊤ f.preimage_top.ge u) := by
   let K' := (InvertibleSheaf.pullback f).obj K
   let u' := f.pullbackSectionsLE K.obj ⊤ ⊤ f.preimage_top.ge u
-  have hchart (y : Y) : ∃ W : Y.affineOpens, y ∈ W.1 ∧
+  have hchart (y : Y) : ∃ W : Y.affineOpens, y ∈ W.val ∧
       ((K.zeroLocusIdealSheaf u).comap f).ideal W = (K'.zeroLocusIdealSheaf u').ideal W := by
     obtain ⟨V, t, hxV⟩ := Scheme.Modules.exists_mem_trivialization K.obj (f.base y)
     obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUV⟩ :=
@@ -775,9 +807,10 @@ theorem sectionRatio_dividedSection (K : InvertibleSheaf Y) {J : Y.IdealSheafDat
     (hu₁ : K.zeroLocusIdealSheaf u₁ ≤ J) (hu₂ : K.zeroLocusIdealSheaf u₂ ≤ J)
     {W : Y.Opens} (hW : W ≤ K.obj.nonvanishingLocus u₁)
     (hW' : W ≤ (dividedLineBundle K hJ).obj.nonvanishingLocus (dividedSection K hJ u₁ hu₁)) :
-    (dividedLineBundle K hJ).sectionRatio
-        (dividedSection K hJ u₁ hu₁) (dividedSection K hJ u₂ hu₂) hW' =
-      K.sectionRatio u₁ u₂ hW := by
+    Y.presheaf.map (homOfLE hW').op
+        ((dividedLineBundle K hJ).sectionRatio (fun x ↦ x)
+          (dividedSection K hJ u₁ hu₁) (dividedSection K hJ u₂ hu₂)) =
+      Y.presheaf.map (homOfLE hW).op (K.sectionRatio (fun x ↦ x) u₁ u₂) := by
   let L_div := dividedLineBundle K hJ
   let D := hJ.divisorLineBundle
   let Φ := dividedLineBundleTensorDivisorIso K hJ
@@ -788,18 +821,26 @@ theorem sectionRatio_dividedSection (K : InvertibleSheaf Y) {J : Y.IdealSheafDat
     rw [nonvanishingLocus_tmulSection, hJ.nonvanishingLocus_canonicalSection,
       nonvanishingLocus_dividedSection_inf_compl]
     exact hW
-  have h1 : (L_div.tensorProduct D).sectionRatio (tmulSection L_div D ⊤ t₁ hJ.canonicalSection)
-      (tmulSection L_div D ⊤ t₂ hJ.canonicalSection) hW_tmul =
-      K.sectionRatio u₁ u₂ hW := by
+  have h1 : Y.presheaf.map (homOfLE hW_tmul).op
+        ((L_div.tensorProduct D).sectionRatio (fun x ↦ x)
+          (tmulSection L_div D ⊤ t₁ hJ.canonicalSection)
+          (tmulSection L_div D ⊤ t₂ hJ.canonicalSection)) =
+      Y.presheaf.map (homOfLE hW).op (K.sectionRatio (fun x ↦ x) u₁ u₂) := by
     have hs := sectionRatio_hom_app Φ (tmulSection L_div D ⊤ t₁ hJ.canonicalSection)
       (tmulSection L_div D ⊤ t₂ hJ.canonicalSection) hW_tmul
-    dsimp only [L_div, D, Φ, t₁, t₂] at hs
-    simp_rw [dividedLineBundleTensorDivisorIso_hom_app_tmulSection] at hs
-    exact hs.symm
+    have h_app {a₁ a₂ : Γ(K.obj, ⊤)} (ha₁ : a₁ = u₁) (ha₂ : a₂ = u₂)
+        (h : W ≤ K.obj.nonvanishingLocus a₁) :
+        Y.presheaf.map (homOfLE h).op (K.sectionRatio (fun x ↦ x) a₁ a₂) =
+          Y.presheaf.map (homOfLE hW).op (K.sectionRatio (fun x ↦ x) u₁ u₂) := by
+      subst ha₁; subst ha₂; rfl
+    exact hs.symm.trans (h_app
+      (dividedLineBundleTensorDivisorIso_hom_app_tmulSection K hJ u₁ hu₁)
+      (dividedLineBundleTensorDivisorIso_hom_app_tmulSection K hJ u₂ hu₂) _)
   rw [← h1]
-  refine eq_sectionRatio_of_smul_eq (L_div.tensorProduct D) _ _ hW_tmul ?_
+  refine (InvertibleSheaf.eq_map_sectionRatio_iff (L_div.tensorProduct D) (fun x ↦ x) _ _
+    hW_tmul _).mpr ?_
   rw [map_tmulSection, map_tmulSection, ← tmulSection_smul_left,
-    InvertibleSheaf.sectionRatio_smul L_div t₁ t₂ hW']
+    InvertibleSheaf.map_sectionRatio_smul L_div (fun x ↦ x) t₁ t₂ hW']
 
 /-- If `u : ι → Γ(K.obj, ⊤)` generates `J` as an ideal sheaf
 (`⨆ k, K.zeroLocusIdealSheaf (u k) = J`), then the divided sections
@@ -817,7 +858,7 @@ theorem isGeneratingSectionFamily_dividedSection {ι : Type*} (K : InvertibleShe
   obtain ⟨U, hUV, hyU, g, hg_reg, hg_span⟩ := hJ.exists_eq_span_singleton_le V hyV
   let a : ι → Γ(Y, U) := fun k ↦
     Scheme.Modules.trivializationCoordinate L_div.obj tr (homOfLE hUV)
-      (L_div.obj.presheaf.map U.1.leTop.op (t k))
+      (L_div.obj.presheaf.map U.val.leTop.op (t k))
   have hI_eq : (⨆ k : ι, L_div.zeroLocusIdealSheaf (t k) * J) = J := by
     refine Eq.trans ?_ hsup
     refine iSup_congr fun k ↦ ?_
@@ -842,14 +883,14 @@ theorem isGeneratingSectionFamily_dividedSection {ι : Type*} (K : InvertibleShe
     exact hb_eq
   have h1_mem : (1 : Γ(Y, U)) ∈ ⨆ k : ι, Ideal.span {a k} := hb_one ▸ hb_mem
   by_contra hnot
-  have hU_aff : IsAffineOpen U.1 := U.2
+  have hU_aff : IsAffineOpen U.val := U.property
   have hle : (⨆ k : ι, Ideal.span {a k}) ≤ (hU_aff.primeIdealOf ⟨y, hyU⟩).asIdeal := by
     refine iSup_le fun k ↦ Ideal.span_le.mpr (Set.singleton_subset_iff.mpr ?_)
     rw [SetLike.mem_coe]
     by_contra hnot_mem
     rw [← hU_aff.mem_basicOpen_iff_notMem_primeIdealOf ⟨y, hyU⟩ (a k)] at hnot_mem
-    have hmem : y ∈ U.1 ⊓ L_div.obj.nonvanishingLocus (t k) := by
-      rw [← Scheme.Modules.nonvanishingLocus_map (M := L_div.obj) U.1.leTop (t k),
+    have hmem : y ∈ U.val ⊓ L_div.obj.nonvanishingLocus (t k) := by
+      rw [← Scheme.Modules.nonvanishingLocus_map (M := L_div.obj) U.val.leTop (t k),
         Scheme.Modules.nonvanishingLocus_eq_basicOpen tr (homOfLE hUV) _]
       exact hnot_mem
     exact hnot (Opens.mem_iSup.mpr ⟨k, hmem.2⟩)
@@ -905,7 +946,7 @@ theorem exists_morphism_projectiveSpace_of_principalization
             ψ (MvPolynomial.X j) =
               f.appLE (Od.obj.nonvanishingLocus (F_sec k)) W
                 (hW.trans (fun _ hx ↦ hx.2))
-                (Od.sectionRatio (F_sec k) (F_sec (k.succAbove j)) le_rfl) ∧
+                (Od.sectionRatio (fun x ↦ x) (F_sec k) (F_sec (k.succAbove j))) ∧
             ψ (MvPolynomial.X j) * (u_k : Γ(Y, W)) =
               f.appLE (O1.obj.nonvanishingLocus (Z i)) W hW_i
                 (O1.projectiveSpaceChartHom R Z i
@@ -980,16 +1021,22 @@ theorem exists_morphism_projectiveSpace_of_principalization
     let a_k_U : Γ(projectiveSpace R n, U_i) :=
       O1.projectiveSpaceChartHom R Z i (TauCeti.dehomogenize i (F k))
     have ha_k_ratio : a_k_U =
-        Od.sectionRatio (O1.npowSection d ⊤ (Z i)) (F_sec k) hU_di :=
+        (projectiveSpace R n).presheaf.map (homOfLE hU_di).op
+          (Od.sectionRatio (fun x ↦ x) (O1.npowSection d ⊤ (Z i)) (F_sec k)) :=
       (sectionRatio_homogSection_eq_projectiveSpaceChartHom O1 Z i d (F k) (hF k) hU_di).symm
     let a_k_ik : Γ(projectiveSpace R n, U_ik) :=
       (projectiveSpace R n).presheaf.map (homOfLE hU_ik_i).op a_k_U
-    have ha_k_ik_eq : a_k_ik = Od.sectionRatio (O1.npowSection d ⊤ (Z i)) (F_sec k) hU_ik_di := by
+    have ha_k_ik_eq : a_k_ik =
+        (projectiveSpace R n).presheaf.map (homOfLE hU_ik_di).op
+          (Od.sectionRatio (fun x ↦ x) (O1.npowSection d ⊤ (Z i)) (F_sec k)) := by
       dsimp only [a_k_ik]
-      rw [ha_k_ratio, InvertibleSheaf.sectionRatio_res]
+      rw [ha_k_ratio, ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
+      rfl
     let u_ik : Γ(projectiveSpace R n, U_ik)ˣ :=
       Od.overlapRatioUnit (F_sec k) (O1.npowSection d ⊤ (Z i)) hU_ik_k hU_ik_di
-    have hu_ik_val : (u_ik : Γ(projectiveSpace R n, U_ik)) = a_k_ik := ha_k_ik_eq.symm
+    have hu_ik_val : (u_ik : Γ(projectiveSpace R n, U_ik)) = a_k_ik :=
+      (InvertibleSheaf.overlapRatioUnit_val Od (F_sec k) (O1.npowSection d ⊤ (Z i))
+        hU_ik_k hU_ik_di).trans ha_k_ik_eq.symm
     let u_k : Γ(Y, W)ˣ := Units.map (f.appLE U_ik W hW).hom.toMonoidHom u_ik
     have hu_k_val : (u_k : Γ(Y, W)) = f.appLE U_i W hW_i a_k_U := by
       change (f.appLE U_ik W hW) (u_ik : Γ(projectiveSpace R n, U_ik)) = _
@@ -1004,37 +1051,52 @@ theorem exists_morphism_projectiveSpace_of_principalization
         ((Y.baseRingToStructurePresheaf R).naturality (homOfLE hW_Vk).op) r).symm
     · have hψ_X : ψ (MvPolynomial.X j) =
           f.appLE (Od.obj.nonvanishingLocus (F_sec k)) W (hW.trans fun _ hx ↦ hx.2)
-            (Od.sectionRatio (F_sec k) (F_sec (k.succAbove j)) le_rfl) := by
+            (Od.sectionRatio (fun x ↦ x) (F_sec k) (F_sec (k.succAbove j))) := by
         change Y.presheaf.map (homOfLE hW_Vk).op
           (L_div.projectiveSpaceChartHom R t k (MvPolynomial.X j)) = _
-        rw [InvertibleSheaf.projectiveSpaceChartHom_X, InvertibleSheaf.sectionRatio_res,
+        rw [InvertibleSheaf.projectiveSpaceChartHom_X,
           sectionRatio_dividedSection K hJ (u k) (u (k.succAbove j)) _ _ hW_uk hW_Vk,
-          sectionRatio_pullbackSectionsLE f Od (F_sec k) (F_sec (k.succAbove j)) le_rfl _ hW_uk]
+          sectionRatio_pullbackSectionsLE f Od (F_sec k) (F_sec (k.succAbove j)) _ hW_uk]
       refine ⟨hψ_X, ?_⟩
       rw [hψ_X, hu_k_val]
       have hres_lhs : f.appLE (Od.obj.nonvanishingLocus (F_sec k)) W (hW.trans fun _ hx ↦ hx.2)
-            (Od.sectionRatio (F_sec k) (F_sec (k.succAbove j)) le_rfl) =
-          f.appLE U_ik W hW (Od.sectionRatio (F_sec k) (F_sec (k.succAbove j)) hU_ik_k) := by
-        rw [← InvertibleSheaf.sectionRatio_res Od (F_sec k) (F_sec (k.succAbove j)) le_rfl
-          (homOfLE hU_ik_k)]
-        exact (ConcreteCategory.congr_hom (f.map_appLE hW (homOfLE hU_ik_k).op) _).symm
+            (Od.sectionRatio (fun x ↦ x) (F_sec k) (F_sec (k.succAbove j))) =
+          f.appLE U_ik W hW
+            ((projectiveSpace R n).presheaf.map (homOfLE hU_ik_k).op
+              (Od.sectionRatio (fun x ↦ x) (F_sec k) (F_sec (k.succAbove j)))) :=
+        (ConcreteCategory.congr_hom (f.map_appLE hW (homOfLE hU_ik_k).op) _).symm
       have hres_ak : f.appLE U_i W hW_i a_k_U = f.appLE U_ik W hW a_k_ik :=
         (ConcreteCategory.congr_hom (f.map_appLE hW (homOfLE hU_ik_i).op) a_k_U).symm
       let a_j_U := O1.projectiveSpaceChartHom R Z i (TauCeti.dehomogenize i (F (k.succAbove j)))
       have ha_j_ratio : a_j_U =
-          Od.sectionRatio (O1.npowSection d ⊤ (Z i)) (F_sec (k.succAbove j)) hU_di :=
+          (projectiveSpace R n).presheaf.map (homOfLE hU_di).op
+            (Od.sectionRatio (fun x ↦ x) (O1.npowSection d ⊤ (Z i)) (F_sec (k.succAbove j))) :=
         (sectionRatio_homogSection_eq_projectiveSpaceChartHom O1 Z i d (F (k.succAbove j))
           (hF (k.succAbove j)) hU_di).symm
       have hres_aj : f.appLE U_i W hW_i a_j_U =
-          f.appLE U_ik W hW (Od.sectionRatio (O1.npowSection d ⊤ (Z i)) (F_sec (k.succAbove j))
-            hU_ik_di) := by
-        rw [ha_j_ratio, ← InvertibleSheaf.sectionRatio_res Od _ _ hU_di (homOfLE hU_ik_i)]
+          f.appLE U_ik W hW
+            ((projectiveSpace R n).presheaf.map (homOfLE hU_ik_di).op
+              (Od.sectionRatio (fun x ↦ x) (O1.npowSection d ⊤ (Z i))
+                (F_sec (k.succAbove j)))) := by
+        rw [ha_j_ratio]
+        have hcomp :
+            (projectiveSpace R n).presheaf.map (homOfLE hU_ik_i).op
+                ((projectiveSpace R n).presheaf.map (homOfLE hU_di).op
+                  (Od.sectionRatio (fun x ↦ x) (O1.npowSection d ⊤ (Z i))
+                    (F_sec (k.succAbove j)))) =
+              (projectiveSpace R n).presheaf.map (homOfLE hU_ik_di).op
+                (Od.sectionRatio (fun x ↦ x) (O1.npowSection d ⊤ (Z i))
+                  (F_sec (k.succAbove j))) := by
+          rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
+          rfl
+        rw [← hcomp]
         exact (ConcreteCategory.congr_hom (f.map_appLE hW (homOfLE hU_ik_i).op) _).symm
       rw [hres_lhs, hres_ak, hres_aj, ← map_mul]
       congr 1
       rw [ha_k_ik_eq]
-      refine InvertibleSheaf.eq_sectionRatio_of_smul_eq Od _ _ hU_ik_di ?_
-      rw [mul_smul, InvertibleSheaf.sectionRatio_smul, InvertibleSheaf.sectionRatio_smul]
+      refine (InvertibleSheaf.eq_map_sectionRatio_iff Od (fun x ↦ x) _ _ hU_ik_di _).mpr ?_
+      rw [mul_smul, InvertibleSheaf.map_sectionRatio_smul Od (fun x ↦ x) _ _ hU_ik_di,
+        InvertibleSheaf.map_sectionRatio_smul Od (fun x ↦ x) _ _ hU_ik_k]
 
 end ProjectiveExtension
 

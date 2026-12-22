@@ -24,6 +24,11 @@ determinacy.
 * `KimuraDrift.ae_eq_kimuraWeakTrajectory_of_isKimuraWeakSolution`: any `f'` satisfying
   `IsKimuraWeakSolution (kimuraSelectionDrift η β) f₀ f'` agrees with
   `kimuraWeakTrajectory η β f₀` almost everywhere on $[0, \infty)$.
+
+## References
+
+* Chenghua Duan, Chun Liu, Xingye Yue, *The Cumulative Distribution Function Based Method for
+  Random Drift Model*, arXiv:2310.17117 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -389,8 +394,8 @@ private lemma ae_eigenmode_integral_eq (η β : ℝ) {f₀ : Measure ℝ} {f₁ 
   let ψ_ext : ℝ → ℝ := fun x ↦ ψ (projIcc (0 : ℝ) 1 zero_le_one x)
   have hψ_ext_cont : Continuous ψ_ext :=
     hψ.continuousOn.comp_continuous
-      (continuous_subtype_val.comp (continuous_projIcc (a := (0 : ℝ)) (b := 1) (h := zero_le_one)))
-      fun x ↦ (projIcc (0 : ℝ) 1 zero_le_one x).2
+      (continuous_subtypeVal.comp (continuous_projIcc (a := (0 : ℝ)) (b := 1) (h := zero_le_one)))
+      fun x ↦ (projIcc (0 : ℝ) 1 zero_le_one x).property
   have hd_meas : AEStronglyMeasurable d (volume.restrict (Ici 0)) := by
     have hm1 : AEStronglyMeasurable (fun t ↦ ∫ x in Icc (0 : ℝ) 1, ψ x ∂(f₁ t))
         (volume.restrict (Ici 0)) :=

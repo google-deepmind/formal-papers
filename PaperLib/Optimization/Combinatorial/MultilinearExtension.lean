@@ -75,6 +75,12 @@ function $f : 2^\iota \to \mathbb{R}$:
   `Optimization.lovaszExtension_add_empty_le_multilinearExtension`,
   `Optimization.lovaszExtension_le_multilinearExtension_of_map_empty`,
   `Optimization.exists_nonmonotone_submodular_multilinearExtension_fin_two`.
+
+## References
+
+* Shengminjie Chen, Donglei Du, Wenguo Yang, Dachuan Xu, Suixiang Gao, *Continuous Non-monotone
+  DR-submodular Maximization with Down-closed Convex Constraint*, arXiv:2307.09616 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

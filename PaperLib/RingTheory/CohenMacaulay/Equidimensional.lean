@@ -358,9 +358,9 @@ private noncomputable def algEquivQuotientComapQuotient (k : Type*) {R : Type*}
   let f : R →ₐ[k] (R ⧸ I) ⧸ K := (Ideal.Quotient.mkₐ k K).comp (Ideal.Quotient.mkₐ k I)
   have hf : Function.Surjective f :=
     Ideal.Quotient.mk_surjective.comp Ideal.Quotient.mk_surjective
-  have hker : RingHom.ker f.toRingHom = K.comap (Ideal.Quotient.mk I) := by
+  have hker : RingHom.ker (f : R →+* (R ⧸ I) ⧸ K) = K.comap (Ideal.Quotient.mk I) := by
     ext x
-    simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.coe_comp,
+    simp only [RingHom.mem_ker, RingHom.coe_coe, AlgHom.coe_comp,
       Function.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem,
       Ideal.mem_comap, f]
   (Ideal.quotientEquivAlgOfEq k hker.symm).trans (Ideal.quotientKerAlgEquivOfSurjective hf)
@@ -375,7 +375,7 @@ private def algEquivProdPiSum {k R : Type*} [CommRing k] [CommRing R] [Algebra k
   right_inv f := funext fun s ↦ by cases s <;> rfl
   map_mul' _ _ := funext fun s ↦ by cases s <;> rfl
   map_add' _ _ := funext fun s ↦ by cases s <;> rfl
-  commutes' _ := funext fun s ↦ by cases s <;> rfl
+  map_smul' _ _ := funext fun s ↦ by cases s <;> rfl
 
 private lemma quotEquivOfEq_pi_apply {R : Type*} [CommRing R] {α : Type*}
     (T : α → Ideal R) (f : (a : α) → R ⧸ T a) {a b : α} (h : a = b) :
@@ -395,7 +395,7 @@ private def algEquivPiEquiv {k R : Type*} [CommRing k] [CommRing R] [Algebra k R
     quotEquivOfEq_pi_apply (fun x ↦ T (e.symm x)) g (e.apply_symm_apply b)
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 private def algEquivPiFinOne {k A : Type*} [CommRing k] [CommRing A] [Algebra k A] :
     A ≃ₐ[k] (Fin 1 → A) where
@@ -405,11 +405,11 @@ private def algEquivPiFinOne {k A : Type*} [CommRing k] [CommRing A] [Algebra k 
   right_inv f := funext fun i ↦ by rw [Fin.eq_zero i]
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 private def algEquivQuotientBot (k R : Type*) [CommRing k] [CommRing R] [Algebra k R] :
     R ≃ₐ[k] (R ⧸ (⊥ : Ideal R)) :=
-  AlgEquiv.ofRingEquiv (f := (RingEquiv.quotientBot R).symm) fun _ ↦ rfl
+  AlgEquiv.ofCommutes (e := (RingEquiv.quotientBot R).symm) fun _ ↦ rfl
 
 private theorem affine_quotient_decomposition (k : Type v) (R : Type u) [Field k] [CommRing R]
     [Algebra k R] [Algebra.FiniteType k R] [IsNoetherianRing R] (I : Ideal R) :
@@ -438,7 +438,7 @@ private theorem affine_quotient_decomposition (k : Type v) (R : Type u) [Field k
       right_inv := fun _ ↦ funext fun i ↦ i.elim0
       map_mul' := fun _ _ ↦ funext fun i ↦ i.elim0
       map_add' := fun _ _ ↦ funext fun i ↦ i.elim0
-      commutes' := fun _ ↦ funext fun i ↦ i.elim0 }⟩, fun i ↦ i.elim0⟩
+      map_smul' := fun _ _ ↦ funext fun i ↦ i.elim0 }⟩, fun i ↦ i.elim0⟩
   · by_cases hidemp : ∀ e : R ⧸ I, IsIdempotentElem e → e = 0 ∨ e = 1
     · have hconn : ConnectedSpace (PrimeSpectrum (R ⧸ I)) :=
         TauCeti.connectedSpace_primeSpectrum_iff_idempotent_eq_zero_or_one.mpr hidemp

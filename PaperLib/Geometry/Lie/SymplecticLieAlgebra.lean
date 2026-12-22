@@ -222,20 +222,21 @@ variable {mul}
 /-- Restriction of a bilinear multiplication `mul` to a multiplicative subalgebra `S`. -/
 def subalgebraLSAProduct {S : Submodule R U} (hS : IsLSASubalgebra mul S) : S →ₗ[R] S →ₗ[R] S where
   toFun x :=
-    { toFun := fun y ↦ ⟨mul x.1 y.1, hS x.1 x.2 y.1 y.2⟩
+    { toFun := fun y ↦ ⟨mul x.val y.val, hS x.val x.property y.val y.property⟩
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp }
   map_add' _ _ := LinearMap.ext fun _ ↦ by ext; simp
   map_smul' _ _ := LinearMap.ext fun _ ↦ by ext; simp
 
 @[simp, grind =] theorem subalgebraLSAProduct_coe_apply {S : Submodule R U}
-    (hS : IsLSASubalgebra mul S) (x y : S) : (subalgebraLSAProduct hS x y : U) = mul x.1 y.1 := rfl
+    (hS : IsLSASubalgebra mul S) (x y : S) : (subalgebraLSAProduct hS x y : U) =
+        mul x.val y.val := rfl
 
 /-- Restricting a left-symmetric product to a subalgebra yields a left-symmetric product. -/
 theorem isLeftSymmetric_subalgebraLSAProduct {S : Submodule R U} (hS : IsLSASubalgebra mul S)
     (hls : IsLeftSymmetric mul) : IsLeftSymmetric (subalgebraLSAProduct hS) := fun x y z ↦ by
   ext; simpa only [mulAssociator_apply, Submodule.coe_sub, subalgebraLSAProduct_coe_apply] using
-    hls x.1 y.1 z.1
+    hls x.val y.val z.val
 
 /-- Induced bilinear multiplication on `U ⧸ K` modulo a two-sided LSA ideal `K`. -/
 def quotientLSAProduct {K : Submodule R U} (hK : IsLSAIdeal mul ⊤ K) :
@@ -268,7 +269,7 @@ theorem isLeftSymmetric_quotientLSAProduct {K : Submodule R U} (hK : IsLSAIdeal 
 /-- Pulling back an LSA ideal `K` inside `S` along `S.subtype` gives a two-sided ideal of `S`. -/
 theorem isLSAIdeal_comap_subtype {S K : Submodule R U} (hS : IsLSASubalgebra mul S)
     (hK : IsLSAIdeal mul S K) : IsLSAIdeal (subalgebraLSAProduct hS) ⊤ (K.comap S.subtype) :=
-  ⟨le_top, fun s _ k hk ↦ hK.2 s.1 s.2 k.1 (Submodule.mem_comap.mp hk)⟩
+  ⟨le_top, fun s _ k hk ↦ hK.2 s.val s.property k.val (Submodule.mem_comap.mp hk)⟩
 
 /-- Induced bilinear multiplication on the subquotient `S ⧸ K.comap S.subtype`. -/
 def subquotientLSAProduct {S K : Submodule R U} (hS : IsLSASubalgebra mul S)
@@ -461,30 +462,30 @@ private instance : Module K (LSALeftAction mul S) := inferInstanceAs (Module K L
 private instance [FiniteDimensional K L] : FiniteDimensional K (LSALeftAction mul S) :=
   inferInstanceAs (FiniteDimensional K L)
 
-private instance : Bracket S (LSALeftAction mul S) := ⟨fun s v ↦ mul s.1 v⟩
+private instance : Bracket S (LSALeftAction mul S) := ⟨fun s v ↦ mul s.val v⟩
 
 @[instance_reducible]
 private def lieRingModule (hls : IsLeftSymmetric mul)
     (hcomm : commBracket mul = LieAlgebra.lieBracket K L) :
     LieRingModule S (LSALeftAction mul S) where
-  add_lie s₁ s₂ v := map_add (mul.flip (v : L)) s₁.1 s₂.1
-  lie_add s v₁ v₂ := map_add (mul s.1) (v₁ : L) (v₂ : L)
+  add_lie s₁ s₂ v := map_add (mul.flip (v : L)) s₁.val s₂.val
+  lie_add s v₁ v₂ := map_add (mul s.val) (v₁ : L) (v₂ : L)
   leibniz_lie s₁ s₂ v := by
     let v' : L := v
-    have hbr : ⁅s₁.1, s₂.1⁆ = commBracket mul s₁.1 s₂.1 := by
+    have hbr : ⁅s₁.val, s₂.val⁆ = commBracket mul s₁.val s₂.val := by
       rw [hcomm, LieAlgebra.lieBracket_apply]
-    have hcurv : mul (commBracket mul s₁.1 s₂.1) v' =
-        mul s₁.1 (mul s₂.1 v') - mul s₂.1 (mul s₁.1 v') := by
+    have hcurv : mul (commBracket mul s₁.val s₂.val) v' =
+        mul s₁.val (mul s₂.val v') - mul s₂.val (mul s₁.val v') := by
       simpa [leftMul_apply, LieRing.of_associative_ring_bracket, mul_apply_eq_comp] using
-        LinearMap.congr_fun (hls.leftMul_commBracket s₁.1 s₂.1) v'
+        LinearMap.congr_fun (hls.leftMul_commBracket s₁.val s₂.val) v'
     exact (by rw [hbr, hcurv, sub_add_cancel] :
-      mul s₁.1 (mul s₂.1 v') = mul ⁅s₁.1, s₂.1⁆ v' + mul s₂.1 (mul s₁.1 v'))
+      mul s₁.val (mul s₂.val v') = mul ⁅s₁.val, s₂.val⁆ v' + mul s₂.val (mul s₁.val v'))
 
 private lemma lieModule (hls : IsLeftSymmetric mul)
     (hcomm : commBracket mul = LieAlgebra.lieBracket K L) :
     @LieModule K S (LSALeftAction mul S) _ _ _ _ _ (lieRingModule hls hcomm) :=
   @LieModule.mk K S (LSALeftAction mul S) _ _ _ _ _ (lieRingModule hls hcomm)
-    (fun r s v ↦ map_smul (mul.flip (v : L)) r s.1) (fun r s v ↦ map_smul (mul s.1) r (v : L))
+    (fun r s v ↦ map_smul (mul.flip (v : L)) r s.val) (fun r s v ↦ map_smul (mul s.val) r (v : L))
 end LSALeftAction
 
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
@@ -504,10 +505,10 @@ theorem IsLeftSymmetric.isSolvable_of_forall_isNilpotent_rightMul {mul : L →�
   let f : LieModule.Cohomology.oneCochain K S (LSALeftAction mul S) := S.toSubmodule.subtype
   have hf : LieModule.Cohomology.d₁₂ K S (LSALeftAction mul S) f = 0 := by
     ext s₁ s₂
-    change mul s₁.1 s₂.1 - mul s₂.1 s₁.1 - ⁅s₁.1, s₂.1⁆ = 0
-    have hbr : mul s₁.1 s₂.1 - mul s₂.1 s₁.1 = ⁅s₁.1, s₂.1⁆ := by
+    change mul s₁.val s₂.val - mul s₂.val s₁.val - ⁅s₁.val, s₂.val⁆ = 0
+    have hbr : mul s₁.val s₂.val - mul s₂.val s₁.val = ⁅s₁.val, s₂.val⁆ := by
       simpa [commBracket_apply, LieAlgebra.lieBracket_apply] using
-        LinearMap.congr_fun (LinearMap.congr_fun hcomm s₁.1) s₂.1
+        LinearMap.congr_fun (LinearMap.congr_fun hcomm s₁.val) s₂.val
     rw [hbr, sub_self]
   obtain ⟨v, hv⟩ := LieModule.Cohomology.exists_eq_lie_of_d₁₂_eq_zero hf
   have hS_bot : S.toSubmodule = ⊥ := by
@@ -788,13 +789,14 @@ def orthoKernelIdeal : LieIdeal R (orthoLieSubalgebra ω hω I) :=
 instance instIsLieAbelianOrthoKernelIdeal : IsLieAbelian (orthoKernelIdeal ω hω I) := by
   have hω' := (isSymplecticLieAlgebra_lieBracket_iff ω).mp hω
   refine ⟨fun a b ↦ Subtype.ext (Subtype.ext ?_)⟩
-  change ⁅(a.1 : L), (b.1 : L)⁆ = 0
-  refine hω'.2.1.1 ⁅(a.1 : L), (b.1 : L)⁆ fun z ↦ ?_
-  have hcoc := (LinearMap.BilinForm.isLieTwoCocycle_iff.mp hω'.2.2) a.1.1 b.1.1 z
-  have h1 : ω ⁅(b.1 : L), z⁆ a.1.1 = 0 := LinearMap.BilinForm.mem_orthogonal_iff.mp a.1.2 _
-    (by rw [← lie_skew b.1.1 z]; exact I.neg_mem (I.lie_mem b.2))
-  have h2 : ω ⁅z, (a.1 : L)⁆ b.1.1 = 0 :=
-    LinearMap.BilinForm.mem_orthogonal_iff.mp b.1.2 _ (I.lie_mem a.2)
+  change ⁅(a.val : L), (b.val : L)⁆ = 0
+  refine hω'.2.1.1 ⁅(a.val : L), (b.val : L)⁆ fun z ↦ ?_
+  have hcoc := (LinearMap.BilinForm.isLieTwoCocycle_iff.mp hω'.2.2) a.val.val b.val.val z
+  have h1 : ω ⁅(b.val : L), z⁆ a.val.val = 0 :=
+      LinearMap.BilinForm.mem_orthogonal_iff.mp a.val.property _
+    (by rw [← lie_skew b.val.val z]; exact I.neg_mem (I.lie_mem b.property))
+  have h2 : ω ⁅z, (a.val : L)⁆ b.val.val = 0 :=
+    LinearMap.BilinForm.mem_orthogonal_iff.mp b.val.property _ (I.lie_mem a.property)
   rwa [h1, h2, add_zero, add_zero] at hcoc
 
 /-- The orthogonal reduction `I⊥ ⧸ (I ⊓ I⊥)` of `(L, ω)` along a Lie ideal `I`. -/
@@ -806,23 +808,24 @@ def orthoReducedForm : LinearMap.BilinForm R (OrthoReducedLieAlgebra ω hω I) :
   let K := (orthoKernelIdeal ω hω I).toSubmodule
   let hωa : ω.IsAlt := ((isSymplecticLieAlgebra_lieBracket_iff ω).mp hω).1
   let step : S →ₗ[R] Module.Dual R (S ⧸ K) :=
-    { toFun := fun x ↦ K.liftQ (ω x.1 ∘ₗ S.toSubmodule.subtype) fun k hk ↦ by
-        rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype, ← hωa.neg_eq k.1 x.1,
-          LinearMap.BilinForm.mem_orthogonal_iff.mp x.2 k.1 hk, neg_zero]
+    { toFun := fun x ↦ K.liftQ (ω x.val ∘ₗ S.toSubmodule.subtype) fun k hk ↦ by
+        rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype, ← hωa.neg_eq k.val
+            x.val,
+          LinearMap.BilinForm.mem_orthogonal_iff.mp x.property k.val hk, neg_zero]
       map_add' := fun _ _ ↦ K.linearMap_qext <| LinearMap.ext fun _ ↦ by simp
       map_smul' := fun _ _ ↦ K.linearMap_qext <| LinearMap.ext fun _ ↦ by simp }
   K.liftQ step fun k hk ↦ by
     rw [LinearMap.mem_ker]; refine K.linearMap_qext <| LinearMap.ext fun y ↦ ?_
-    change ω k.1 y.1 = 0; exact LinearMap.BilinForm.mem_orthogonal_iff.mp y.2 k.1 hk
+    change ω k.val y.val = 0; exact LinearMap.BilinForm.mem_orthogonal_iff.mp y.property k.val hk
 
 @[simp, grind =] theorem orthoReducedForm_mk_mk (x y : orthoLieSubalgebra ω hω I) :
     orthoReducedForm ω hω I ((orthoKernelIdeal ω hω I).mkQ x)
-      ((orthoKernelIdeal ω hω I).mkQ y) = ω x.1 y.1 := rfl
+      ((orthoKernelIdeal ω hω I).mkQ y) = ω x.val y.val := rfl
 
 /-- The reduced bilinear form `orthoReducedForm ω hω I` is alternating. -/
 theorem isAlt_orthoReducedForm : (orthoReducedForm ω hω I).IsAlt := fun q ↦ by
   obtain ⟨x, rfl⟩ := (orthoKernelIdeal ω hω I).surjective_mkQ q
-  exact ((isSymplecticLieAlgebra_lieBracket_iff ω).mp hω).1.self_eq_zero x.1
+  exact ((isSymplecticLieAlgebra_lieBracket_iff ω).mp hω).1.self_eq_zero x.val
 
 /-- The reduced bilinear form `orthoReducedForm ω hω I` is a Lie $2$-cocycle. -/
 theorem isLieTwoCocycle_orthoReducedForm : (orthoReducedForm ω hω I).IsLieTwoCocycle := by
@@ -832,7 +835,7 @@ theorem isLieTwoCocycle_orthoReducedForm : (orthoReducedForm ω hω I).IsLieTwoC
   obtain ⟨z, rfl⟩ := (orthoKernelIdeal ω hω I).surjective_mkQ q₃
   simp only [← LieHom.map_lie, orthoReducedForm_mk_mk, LieSubalgebra.coe_bracket]
   exact (LinearMap.BilinForm.isLieTwoCocycle_iff.mp
-    ((isSymplecticLieAlgebra_lieBracket_iff ω).mp hω).2.2) x.1 y.1 z.1
+    ((isSymplecticLieAlgebra_lieBracket_iff ω).mp hω).2.2) x.val y.val z.val
 
 /-- General orthogonal ideal reduction over any commutative ring under double orthogonality. -/
 theorem isSymplecticLieAlgebra_orthoReducedForm_of_orthogonal_orthogonal_le
@@ -848,7 +851,7 @@ theorem isSymplecticLieAlgebra_orthoReducedForm_of_orthogonal_orthogonal_le
   refine hdouble (LinearMap.BilinForm.mem_orthogonal_iff.mpr fun y hy ↦ ?_)
   have hxy := hq ((orthoKernelIdeal ω hω I).mkQ ⟨y, hy⟩)
   rw [orthoReducedForm_mk_mk] at hxy
-  rw [← ((isSymplecticLieAlgebra_lieBracket_iff ω).mp hω).1.neg_eq x.1 y, hxy, neg_zero]
+  rw [← ((isSymplecticLieAlgebra_lieBracket_iff ω).mp hω).1.neg_eq x.val y, hxy, neg_zero]
 end OrthogonalReduction
 
 section OrthogonalReductionFiniteDim
@@ -992,20 +995,21 @@ theorem symplecticLieAlgebra_witness_abelian_prod [Nontrivial R] :
     hspan_ideal.isLSASubalgebra, hspan_ideal, hspan_triv, ?_, isLSAMorphism_id _, ?_⟩
   · let T := AffineLine.translationIdeal R
     let eT : T ≃ₗ[R] R :=
-      { toFun := fun t ↦ t.1.2
+      { toFun := fun t ↦ t.val.2
         invFun := fun r ↦ ⟨(0, r), AffineLine.mem_translationIdeal.mpr rfl⟩
-        left_inv := fun t ↦ Subtype.ext (Prod.ext (AffineLine.mem_translationIdeal.mp t.2).symm rfl)
+        left_inv := fun t ↦ Subtype.ext (Prod.ext
+            (AffineLine.mem_translationIdeal.mp t.property).symm rfl)
         right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     let e : (T × T) ≃ₗ[R] (R × R) := eT.prodCongr eT
     let ω : LinearMap.BilinForm R (T × T) :=
       (stdSymplecticForm R).compl₁₂ e.toLinearMap e.toLinearMap
     have hab : IsLieAbelian (T × T) := ⟨fun x y ↦ Prod.ext
       (Subtype.ext (Prod.ext rfl (by
-        simp [AffineLine.mem_translationIdeal.mp x.1.2,
-          AffineLine.mem_translationIdeal.mp y.1.2])))
+        simp [AffineLine.mem_translationIdeal.mp x.1.property,
+          AffineLine.mem_translationIdeal.mp y.1.property])))
       (Subtype.ext (Prod.ext rfl (by
-        simp [AffineLine.mem_translationIdeal.mp x.2.2,
-          AffineLine.mem_translationIdeal.mp y.2.2])))⟩
+        simp [AffineLine.mem_translationIdeal.mp x.2.property,
+          AffineLine.mem_translationIdeal.mp y.2.property])))⟩
     have : Nontrivial (T × T) := e.symm.injective.nontrivial
     have hnd : ω.Nondegenerate :=
       ⟨fun x hx ↦ e.injective ((nondegenerate_stdSymplecticForm R).1 (e x) fun w ↦ by

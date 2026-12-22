@@ -5,19 +5,23 @@ public import PaperLib.LinearAlgebra.QuantumInformation.ProjectiveMeasurement
 /-!
 # Kraus Operator-Sum Quantum Channels and Pure-State Extreme Points
 
-This module develops finite-dimensional Hilbert-space Kraus operator-sum maps (`krausApply`),
-trace-preserving quantum channels (`IsTracePreservingKraus`), positivity, trace preservation, and
-density-operator preservation under Kraus channels, action on rank-one pure-state operators,
-convex combinations of trace-preserving Kraus channels, and the pure-state rank-one extreme-point
-theorem (`eq_smul_of_sum_rankOne_eq_rankOne` and
+This module develops finite-dimensional Hilbert-space Kraus operator-sum superoperators
+(`krausLinear`, `krausApply`), trace-preserving quantum channels (`IsTracePreservingKraus`),
+positivity, trace preservation, and density-operator preservation under Kraus channels, action on
+rank-one pure-state operators, convex combinations of trace-preserving Kraus channels, and the
+pure-state rank-one extreme-point theorem (`eq_smul_of_sum_rankOne_eq_rankOne` and
 `IsTracePreservingKraus.apply_eq_smul_of_krausApply_rankOne`), together with non-vacuity and
 sharpness witnesses on `EuclideanSpace ℂ (Fin 2)`.
 
 ## Main declarations
 
+- `QuantumInformation.krausLinear`, `QuantumInformation.krausLinear_def`,
+  `QuantumInformation.krausLinear_apply`: rectangular Kraus operator-sum linear superoperator
+  $\Phi_L(\rho) = \sum_{s \in \iota} L_s \rho L_s^\dagger$ on $(H \to_{\mathbb{C}} H) \to
+  (K \to_{\mathbb{C}} K)$.
 - `QuantumInformation.krausApply`, `QuantumInformation.krausApply_def`,
   `QuantumInformation.krausApply_apply`, `QuantumInformation.krausApply_add`,
-  `QuantumInformation.krausApply_smul`: Kraus operator-sum map
+  `QuantumInformation.krausApply_smul`: endomorphism Kraus operator-sum map
   $\Phi_K(\rho) = \sum_{i \in \iota} K_i \rho K_i^\dagger$ and its algebraic evaluation API.
 - `QuantumInformation.IsTracePreservingKraus`, `QuantumInformation.isTracePreservingKraus_iff`,
   `QuantumInformation.IsTracePreservingKraus.sum_adjoint_mul_eq_one`,
@@ -36,15 +40,56 @@ sharpness witnesses on `EuclideanSpace ℂ (Fin 2)`.
   `QuantumInformation.IsTracePreservingKraus.apply_eq_smul_of_krausApply_rankOne`: rank-one
   decomposition rigidity and the pure-state extreme-point theorem for trace-preserving Kraus
   channels.
+
+## References
+
+* Hüseyin Talha Şenyaşa, Gokhan Torun, *Golden states in resource theory of superposition*,
+  arXiv:2111.05690 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section KrausChannels
 
 open scoped InnerProductSpace ComplexOrder
 
 namespace QuantumInformation
+
+section RectangularKraus
+
+variable {ι H K : Type*} [Fintype ι]
+variable [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
+variable [NormedAddCommGroup K] [InnerProductSpace ℂ K] [FiniteDimensional ℂ K]
+
+/-- Rectangular Kraus operator-sum linear superoperator
+$\Phi_L(\rho) = \sum_{s \in \iota} L_s \circ \rho \circ L_s^\dagger$ associated with a finite
+family of Kraus operators $L : \iota \to (H \to_{\mathbb{C}} K)$ between finite-dimensional
+complex inner product spaces. -/
+@[expose] noncomputable def krausLinear (L : ι → (H →ₗ[ℂ] K)) :
+    (H →ₗ[ℂ] H) →ₗ[ℂ] (K →ₗ[ℂ] K) where
+  toFun ρ := ∑ s, L s ∘ₗ ρ ∘ₗ (L s).adjoint
+  map_add' _ _ := by
+    ext x
+    simp [Finset.sum_add_distrib]
+  map_smul' _ _ := by
+    ext x
+    simp [Finset.smul_sum]
+
+/-- Definitional expansion of `krausLinear`. -/
+lemma krausLinear_def (L : ι → (H →ₗ[ℂ] K)) :
+    krausLinear L =
+      { toFun := fun ρ ↦ ∑ s, L s ∘ₗ ρ ∘ₗ (L s).adjoint
+        map_add' := fun _ _ ↦ by ext x; simp [Finset.sum_add_distrib]
+        map_smul' := fun _ _ ↦ by ext x; simp [Finset.smul_sum] } :=
+  rfl
+
+/-- Evaluation of `krausLinear` on an operator $\rho : H \to_{\mathbb{C}} H$. -/
+@[simp, grind =]
+lemma krausLinear_apply (L : ι → (H →ₗ[ℂ] K)) (ρ : H →ₗ[ℂ] H) :
+    krausLinear L ρ = ∑ s, L s ∘ₗ ρ ∘ₗ (L s).adjoint :=
+  rfl
+
+end RectangularKraus
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
 
@@ -63,13 +108,14 @@ private lemma adjoint_smul_sqrt_mul_smul_sqrt (p : ℝ) (hp : 0 ≤ p) (A : H �
 /-- Kraus operator-sum map $\Phi_K(\rho) = \sum_{i \in \iota} K_i \rho K_i^\dagger$ associated
 with a finite family of Kraus operators $K : \iota \to (H \to_{\mathbb{C}} H)$ on a
 finite-dimensional complex inner product space $H$. -/
-noncomputable def krausApply {ι : Type*} [Fintype ι] (K : ι → (H →ₗ[ℂ] H))
+@[expose] noncomputable def krausApply {ι : Type*} [Fintype ι] (K : ι → (H →ₗ[ℂ] H))
     (ρ : H →ₗ[ℂ] H) : H →ₗ[ℂ] H :=
-  ∑ i : ι, K i * ρ * LinearMap.adjoint (K i)
+  krausLinear K ρ
 
 /-- Operator-level definitional expansion of `krausApply`:
 $\Phi_K(\rho) = \sum_{i \in \iota} K_i \rho K_i^\dagger$. -/
-lemma krausApply_def {ι : Type*} [Fintype ι] (K : ι → (H →ₗ[ℂ] H)) (ρ : H →ₗ[ℂ] H) :
+lemma krausApply_def {ι : Type*} [Fintype ι] (K : ι → (H →ₗ[ℂ] H))
+    (ρ : H →ₗ[ℂ] H) :
     krausApply K ρ = ∑ i : ι, K i * ρ * LinearMap.adjoint (K i) :=
   rfl
 
@@ -83,15 +129,15 @@ lemma krausApply_apply {ι : Type*} [Fintype ι] (K : ι → (H →ₗ[ℂ] H))
 /-- Additivity of the Kraus operator-sum map `krausApply` in the input operator $\rho$. -/
 lemma krausApply_add {ι : Type*} [Fintype ι] (K : ι → (H →ₗ[ℂ] H))
     (ρ₁ ρ₂ : H →ₗ[ℂ] H) :
-    krausApply K (ρ₁ + ρ₂) = krausApply K ρ₁ + krausApply K ρ₂ := by
-  simp only [krausApply_def, mul_add, add_mul, Finset.sum_add_distrib]
+    krausApply K (ρ₁ + ρ₂) = krausApply K ρ₁ + krausApply K ρ₂ :=
+  (krausLinear K).map_add ρ₁ ρ₂
 
 /-- Complex scalar homogeneity of the Kraus operator-sum map `krausApply` in the input operator
 $\rho$. -/
 lemma krausApply_smul {ι : Type*} [Fintype ι] (K : ι → (H →ₗ[ℂ] H))
     (c : ℂ) (ρ : H →ₗ[ℂ] H) :
-    krausApply K (c • ρ) = c • krausApply K ρ := by
-  simp only [krausApply_def, mul_smul_comm, smul_mul_assoc, Finset.smul_sum]
+    krausApply K (c • ρ) = c • krausApply K ρ :=
+  (krausLinear K).map_smul c ρ
 
 /-- Real scalar homogeneity of the Kraus operator-sum map `krausApply` in the input operator
 $\rho$. -/
@@ -103,12 +149,12 @@ lemma krausApply_real_smul {ι : Type*} [Fintype ι] (K : ι → (H →ₗ[ℂ] 
 /-- Evaluation of the Kraus operator-sum map `krausApply` at the zero operator $0$. -/
 @[simp]
 lemma krausApply_zero {ι : Type*} [Fintype ι] (K : ι → (H →ₗ[ℂ] H)) :
-    krausApply K (0 : H →ₗ[ℂ] H) = 0 := by
-  simp [krausApply_def]
+    krausApply K (0 : H →ₗ[ℂ] H) = 0 :=
+  (krausLinear K).map_zero
 
 /-- Trace-preservation (completeness) condition $\sum_{i \in \iota} K_i^\dagger K_i = \mathrm{id}_H$
 for a finite family of Kraus operators $K : \iota \to (H \to_{\mathbb{C}} H)$. -/
-def IsTracePreservingKraus {ι : Type*} [Fintype ι] (K : ι → (H →ₗ[ℂ] H)) : Prop :=
+@[expose] def IsTracePreservingKraus {ι : Type*} [Fintype ι] (K : ι → (H →ₗ[ℂ] H)) : Prop :=
   ∑ i : ι, LinearMap.adjoint (K i) * K i = 1
 
 /-- Unfolding characterization of `IsTracePreservingKraus`:
@@ -211,8 +257,8 @@ theorem krausApply_convexCombo {α : Type*} [Fintype α] {ι : α → Type*}
 
 /-- Convex combinations of trace-preserving Kraus channels: if each $K_a$ is trace-preserving and
 $p : \alpha \to \mathbb{R}$ is a probability weight ($p(a) \ge 0$ and $\sum_a p(a) = 1$), then
-`fun q : (a : α) × ι a ↦ (Real.sqrt (p q.1) : ℂ) • K q.1 q.2` is trace-preserving and acts on
-every $\rho$ as $\sum_a p(a)\,\Phi_{K_a}(\rho)$. -/
+`fun q : (a : α) × ι a ↦ (Real.sqrt (p q.1) : ℂ) • K q.1 q.2` is trace-preserving and acts
+on every $\rho$ as $\sum_a p(a)\,\Phi_{K_a}(\rho)$. -/
 theorem IsTracePreservingKraus.convexCombo {α : Type*} [Fintype α] {ι : α → Type*}
     [∀ a, Fintype (ι a)] {K : ∀ a, ι a → (H →ₗ[ℂ] H)}
     (hK : ∀ a, IsTracePreservingKraus (K a)) {p : α → ℝ}
@@ -287,7 +333,8 @@ theorem eq_smul_of_sum_rankOne_eq_rankOne {ι : Type*} [Fintype ι] (φ : ι →
   · exact sub_eq_zero.mp (by simpa [P] using hP_zero i)
   · have hi : φ i = ⟪ψ, φ i⟫_ℂ • ψ := sub_eq_zero.mp (by simpa [P] using hP_zero i)
     calc
-      ‖⟪ψ, φ i⟫_ℂ‖ ^ 2 = (‖⟪ψ, φ i⟫_ℂ‖ * ‖ψ‖) ^ 2 := by rw [hψ, mul_one]
+      ‖⟪ψ, φ i⟫_ℂ‖ ^ 2 = (‖⟪ψ, φ i⟫_ℂ‖ * ‖ψ‖) ^ 2 := by
+        rw [hψ, mul_one]
       _ = ‖⟪ψ, φ i⟫_ℂ • ψ‖ ^ 2 := by rw [norm_smul]
       _ = ‖φ i‖ ^ 2 := by rw [← hi]
 

@@ -8,7 +8,14 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import PaperLib.Analysis.MellinTransform.Asymptotics
 import PaperLib.Analysis.MellinTransform.Inversion
 import PaperLib.Analysis.SpecialFunctions.VerticalStirling
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Fox $H$-Function, Mellin--Barnes Strip Theory, and Integral Identities
@@ -41,6 +48,13 @@ via its Mellin--Barnes vertical-contour integral representation (Mathai, Saxena,
 7. **Non-vacuity and sharpness witnesses**: `Hypergeometric.foxH_zero_one_one_zero_one_witness`,
    `Hypergeometric.foxH_one_one_one_one_witness`, and
    `Hypergeometric.not_isFoxHStrip_nonpos_abscissa`.
+
+## References
+
+* Wamberto J. L. Queiroz, Higo T. P. Silva, Hugerles S. Silva, Alexandros-Apostolos A.
+  Boulogeorgos, *On the Performance of THz Wireless Systems over $α$-$\mathcal{F}$ Channels with
+  Beam Misalignment, Mobility and Hardware Impairments*, arXiv:2509.19235 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,19 +75,19 @@ section Kernel
  ((∏ m ≤ j, Γ(1 - b j - B j * s)) * (∏ n ≤ j, Γ(a j + A j * s)))`. -/
 def foxHKernel {p q : ℕ} (m n : ℕ) (a : Fin p → ℂ) (A : Fin p → ℝ)
     (b : Fin q → ℂ) (B : Fin q → ℝ) (s : ℂ) : ℂ :=
-  ((∏ j : Fin q with j.1 < m, Complex.Gamma (b j + (B j : ℂ) * s)) *
-    (∏ j : Fin p with j.1 < n, Complex.Gamma (1 - a j - (A j : ℂ) * s))) /
-  ((∏ j : Fin q with m ≤ j.1, Complex.Gamma (1 - b j - (B j : ℂ) * s)) *
-    (∏ j : Fin p with n ≤ j.1, Complex.Gamma (a j + (A j : ℂ) * s)))
+  ((∏ j : Fin q with j.val < m, Complex.Gamma (b j + (B j : ℂ) * s)) *
+    (∏ j : Fin p with j.val < n, Complex.Gamma (1 - a j - (A j : ℂ) * s))) /
+  ((∏ j : Fin q with m ≤ j.val, Complex.Gamma (1 - b j - (B j : ℂ) * s)) *
+    (∏ j : Fin p with n ≤ j.val, Complex.Gamma (a j + (A j : ℂ) * s)))
 
 /-- Definitional expansion of `Hypergeometric.foxHKernel`. -/
 theorem foxHKernel_def {p q : ℕ} (m n : ℕ) (a : Fin p → ℂ) (A : Fin p → ℝ)
     (b : Fin q → ℂ) (B : Fin q → ℝ) (s : ℂ) :
     foxHKernel m n a A b B s =
-      ((∏ j : Fin q with j.1 < m, Complex.Gamma (b j + (B j : ℂ) * s)) *
-        (∏ j : Fin p with j.1 < n, Complex.Gamma (1 - a j - (A j : ℂ) * s))) /
-      ((∏ j : Fin q with m ≤ j.1, Complex.Gamma (1 - b j - (B j : ℂ) * s)) *
-        (∏ j : Fin p with n ≤ j.1, Complex.Gamma (a j + (A j : ℂ) * s))) :=
+      ((∏ j : Fin q with j.val < m, Complex.Gamma (b j + (B j : ℂ) * s)) *
+        (∏ j : Fin p with j.val < n, Complex.Gamma (1 - a j - (A j : ℂ) * s))) /
+      ((∏ j : Fin q with m ≤ j.val, Complex.Gamma (1 - b j - (B j : ℂ) * s)) *
+        (∏ j : Fin p with n ≤ j.val, Complex.Gamma (a j + (A j : ℂ) * s))) :=
   rfl
 
 /-- Empty-parameter evaluation `foxHKernel 0 0 ![] ![] ![] ![] s = 1`. -/
@@ -99,20 +113,20 @@ theorem foxHKernel_neg {p q : ℕ} (m n : ℕ) (a : Fin p → ℂ) (A : Fin p �
     foxHKernel n m (fun j ↦ 1 - b j) B (fun j ↦ 1 - a j) A (-s) =
       foxHKernel m n a A b B s := by
   simp only [foxHKernel_def]
-  have h1 : (∏ j : Fin p with j.1 < n, Complex.Gamma ((1 - a j) + (A j : ℂ) * (-s))) =
-      ∏ j : Fin p with j.1 < n, Complex.Gamma (1 - a j - (A j : ℂ) * s) :=
+  have h1 : (∏ j : Fin p with j.val < n, Complex.Gamma ((1 - a j) + (A j : ℂ) * (-s))) =
+      ∏ j : Fin p with j.val < n, Complex.Gamma (1 - a j - (A j : ℂ) * s) :=
     Finset.prod_congr rfl fun j _ ↦ by congr 1; ring
-  have h2 : (∏ j : Fin q with j.1 < m, Complex.Gamma (1 - (1 - b j) - (B j : ℂ) * (-s))) =
-      ∏ j : Fin q with j.1 < m, Complex.Gamma (b j + (B j : ℂ) * s) :=
+  have h2 : (∏ j : Fin q with j.val < m, Complex.Gamma (1 - (1 - b j) - (B j : ℂ) * (-s))) =
+      ∏ j : Fin q with j.val < m, Complex.Gamma (b j + (B j : ℂ) * s) :=
     Finset.prod_congr rfl fun j _ ↦ by congr 1; ring
-  have h3 : (∏ j : Fin p with n ≤ j.1, Complex.Gamma (1 - (1 - a j) - (A j : ℂ) * (-s))) =
-      ∏ j : Fin p with n ≤ j.1, Complex.Gamma (a j + (A j : ℂ) * s) :=
+  have h3 : (∏ j : Fin p with n ≤ j.val, Complex.Gamma (1 - (1 - a j) - (A j : ℂ) * (-s))) =
+      ∏ j : Fin p with n ≤ j.val, Complex.Gamma (a j + (A j : ℂ) * s) :=
     Finset.prod_congr rfl fun j _ ↦ by congr 1; ring
-  have h4 : (∏ j : Fin q with m ≤ j.1, Complex.Gamma ((1 - b j) + (B j : ℂ) * (-s))) =
-      ∏ j : Fin q with m ≤ j.1, Complex.Gamma (1 - b j - (B j : ℂ) * s) :=
+  have h4 : (∏ j : Fin q with m ≤ j.val, Complex.Gamma ((1 - b j) + (B j : ℂ) * (-s))) =
+      ∏ j : Fin q with m ≤ j.val, Complex.Gamma (1 - b j - (B j : ℂ) * s) :=
     Finset.prod_congr rfl fun j _ ↦ by congr 1; ring
-  rw [h1, h2, h3, h4, mul_comm (∏ j : Fin p with j.1 < n, _),
-    mul_comm (∏ j : Fin p with n ≤ j.1, _)]
+  rw [h1, h2, h3, h4, mul_comm (∏ j : Fin p with j.val < n, _),
+    mul_comm (∏ j : Fin p with n ≤ j.val, _)]
 
 end Kernel
 
@@ -124,14 +138,14 @@ section ConvergenceStrip
 `a* = ∑_{j < n} A j - ∑_{n ≤ j} A j + ∑_{j < m} B j - ∑_{m ≤ j} B j` governing exponential
 vertical decay `exp (-π * a* * |Im s| / 2)` of `Hypergeometric.foxHKernel`. -/
 def foxHConvergenceCoeff {p q : ℕ} (m n : ℕ) (A : Fin p → ℝ) (B : Fin q → ℝ) : ℝ :=
-  (∑ j : Fin p with j.1 < n, A j) - (∑ j : Fin p with n ≤ j.1, A j) +
-    (∑ j : Fin q with j.1 < m, B j) - (∑ j : Fin q with m ≤ j.1, B j)
+  (∑ j : Fin p with j.val < n, A j) - (∑ j : Fin p with n ≤ j.val, A j) +
+    (∑ j : Fin q with j.val < m, B j) - (∑ j : Fin q with m ≤ j.val, B j)
 
 /-- Definitional expansion of `Hypergeometric.foxHConvergenceCoeff`. -/
 theorem foxHConvergenceCoeff_def {p q : ℕ} (m n : ℕ) (A : Fin p → ℝ) (B : Fin q → ℝ) :
     foxHConvergenceCoeff m n A B =
-      (∑ j : Fin p with j.1 < n, A j) - (∑ j : Fin p with n ≤ j.1, A j) +
-        (∑ j : Fin q with j.1 < m, B j) - (∑ j : Fin q with m ≤ j.1, B j) :=
+      (∑ j : Fin p with j.val < n, A j) - (∑ j : Fin p with n ≤ j.val, A j) +
+        (∑ j : Fin q with j.val < m, B j) - (∑ j : Fin q with m ≤ j.val, B j) :=
   rfl
 
 /-- Validity predicate for the vertical Mellin--Barnes integration line `Re(s) = c` of the
@@ -140,8 +154,8 @@ numerator poles along `Re(s) = c`, and `Complex.VerticalIntegrable (foxHKernel m
 def IsFoxHStrip {p q : ℕ} (m n : ℕ) (a : Fin p → ℂ) (A : Fin p → ℝ)
     (b : Fin q → ℂ) (B : Fin q → ℝ) (c : ℝ) : Prop :=
   m ≤ q ∧ n ≤ p ∧ (∀ j, 0 < A j) ∧ (∀ j, 0 < B j) ∧
-  (∀ j : Fin q, j.1 < m → 0 < (b j).re + B j * c) ∧
-  (∀ j : Fin p, j.1 < n → 0 < 1 - (a j).re - A j * c) ∧
+  (∀ j : Fin q, j.val < m → 0 < (b j).re + B j * c) ∧
+  (∀ j : Fin p, j.val < n → 0 < 1 - (a j).re - A j * c) ∧
   Complex.VerticalIntegrable (foxHKernel m n a A b B) c
 
 /-- Characterization of `Hypergeometric.IsFoxHStrip`. -/
@@ -150,8 +164,8 @@ theorem isFoxHStrip_iff {p q : ℕ} (m n : ℕ) (a : Fin p → ℂ) (A : Fin p �
     (b : Fin q → ℂ) (B : Fin q → ℝ) (c : ℝ) :
     IsFoxHStrip m n a A b B c ↔
       m ≤ q ∧ n ≤ p ∧ (∀ j, 0 < A j) ∧ (∀ j, 0 < B j) ∧
-      (∀ j : Fin q, j.1 < m → 0 < (b j).re + B j * c) ∧
-      (∀ j : Fin p, j.1 < n → 0 < 1 - (a j).re - A j * c) ∧
+      (∀ j : Fin q, j.val < m → 0 < (b j).re + B j * c) ∧
+      (∀ j : Fin p, j.val < n → 0 < 1 - (a j).re - A j * c) ∧
       Complex.VerticalIntegrable (foxHKernel m n a A b B) c :=
   Iff.rfl
 
@@ -354,26 +368,26 @@ private lemma exists_vertical_strip_foxHKernel_bound {p q : ℕ} (m n : ℕ)
   have hT₄_le : ∀ j, T₄ j ≤ T₀ := fun j ↦
     ((le_finset_fold_max _ 1 T₄).2 j (Finset.mem_univ j)).trans
       ((le_max_right _ _).trans (le_max_right _ _))
-  have hP₁ : 0 < ∏ j : Fin q with j.1 < m, C₁ j := Finset.prod_pos fun j _ ↦ hC₁ j
-  have hP₂ : 0 < ∏ j : Fin p with j.1 < n, C₂ j := Finset.prod_pos fun j _ ↦ hC₂ j
-  have hP₃ : 0 < ∏ j : Fin q with m ≤ j.1, C₃ j := Finset.prod_pos fun j _ ↦ hC₃ j
-  have hP₄ : 0 < ∏ j : Fin p with n ≤ j.1, C₄ j := Finset.prod_pos fun j _ ↦ hC₄ j
-  let C : ℝ := ((∏ j : Fin q with j.1 < m, C₁ j) * (∏ j : Fin p with j.1 < n, C₂ j)) /
-    ((∏ j : Fin q with m ≤ j.1, C₃ j) * (∏ j : Fin p with n ≤ j.1, C₄ j))
-  let μ : ℝ := ((∑ j : Fin q with j.1 < m, μ₁ j) + (∑ j : Fin p with j.1 < n, μ₂ j)) -
-    ((∑ j : Fin q with m ≤ j.1, μ₃ j) + (∑ j : Fin p with n ≤ j.1, μ₄ j))
+  have hP₁ : 0 < ∏ j : Fin q with j.val < m, C₁ j := Finset.prod_pos fun j _ ↦ hC₁ j
+  have hP₂ : 0 < ∏ j : Fin p with j.val < n, C₂ j := Finset.prod_pos fun j _ ↦ hC₂ j
+  have hP₃ : 0 < ∏ j : Fin q with m ≤ j.val, C₃ j := Finset.prod_pos fun j _ ↦ hC₃ j
+  have hP₄ : 0 < ∏ j : Fin p with n ≤ j.val, C₄ j := Finset.prod_pos fun j _ ↦ hC₄ j
+  let C : ℝ := ((∏ j : Fin q with j.val < m, C₁ j) * (∏ j : Fin p with j.val < n, C₂ j)) /
+    ((∏ j : Fin q with m ≤ j.val, C₃ j) * (∏ j : Fin p with n ≤ j.val, C₄ j))
+  let μ : ℝ := ((∑ j : Fin q with j.val < m, μ₁ j) + (∑ j : Fin p with j.val < n, μ₂ j)) -
+    ((∑ j : Fin q with m ≤ j.val, μ₃ j) + (∑ j : Fin p with n ≤ j.val, μ₄ j))
   refine ⟨C, μ, T₀, div_pos (mul_pos hP₁ hP₂) (mul_pos hP₃ hP₄), hT₀, fun σ hσm t ht ↦ ?_⟩
   have ht_pos : 0 < |t| := zero_lt_one.trans_le (hT₀.trans ht)
-  have hnum1 := prod_norm_le_rpow_exp (Finset.univ.filter fun j : Fin q ↦ j.1 < m)
+  have hnum1 := prod_norm_le_rpow_exp (Finset.univ.filter fun j : Fin q ↦ j.val < m)
     (fun j ↦ Complex.Gamma (b j + (B j : ℂ) * ((σ : ℂ) + (t : ℂ) * Complex.I)))
     C₁ μ₁ B ht_pos fun j _ ↦ hb₁ j σ hσm t ((hT₁_le j).trans ht)
-  have hnum2 := prod_norm_le_rpow_exp (Finset.univ.filter fun j : Fin p ↦ j.1 < n)
+  have hnum2 := prod_norm_le_rpow_exp (Finset.univ.filter fun j : Fin p ↦ j.val < n)
     (fun j ↦ Complex.Gamma (1 - a j - (A j : ℂ) * ((σ : ℂ) + (t : ℂ) * Complex.I)))
     C₂ μ₂ A ht_pos fun j _ ↦ hb₂ j σ hσm t ((hT₂_le j).trans ht)
-  have hden1 := prod_rpow_exp_le_norm (Finset.univ.filter fun j : Fin q ↦ m ≤ j.1)
+  have hden1 := prod_rpow_exp_le_norm (Finset.univ.filter fun j : Fin q ↦ m ≤ j.val)
     (fun j ↦ Complex.Gamma (1 - b j - (B j : ℂ) * ((σ : ℂ) + (t : ℂ) * Complex.I)))
     C₃ μ₃ B ht_pos (fun j _ ↦ hC₃ j) fun j _ ↦ hb₃ j σ hσm t ((hT₃_le j).trans ht)
-  have hden2 := prod_rpow_exp_le_norm (Finset.univ.filter fun j : Fin p ↦ n ≤ j.1)
+  have hden2 := prod_rpow_exp_le_norm (Finset.univ.filter fun j : Fin p ↦ n ≤ j.val)
     (fun j ↦ Complex.Gamma (a j + (A j : ℂ) * ((σ : ℂ) + (t : ℂ) * Complex.I)))
     C₄ μ₄ A ht_pos (fun j _ ↦ hC₄ j) fun j _ ↦ hb₄ j σ hσm t ((hT₄_le j).trans ht)
   rw [foxHKernel_def, norm_div, norm_mul, norm_mul]
@@ -381,12 +395,12 @@ private lemma exists_vertical_strip_foxHKernel_bound {p q : ℕ} (m n : ℕ)
     (by positivity) (mul_le_mul hden1 hden2 (by positivity) (norm_nonneg _))).trans_eq ?_
   dsimp [C, μ, foxHConvergenceCoeff]
   rw [Real.rpow_sub ht_pos, Real.rpow_add ht_pos, Real.rpow_add ht_pos,
-    show Real.exp (-π * ((∑ j : Fin p with j.1 < n, A j) - (∑ j : Fin p with n ≤ j.1, A j) +
-      (∑ j : Fin q with j.1 < m, B j) - (∑ j : Fin q with m ≤ j.1, B j)) / 2 * |t|) =
-      (Real.exp (-π * (∑ j : Fin q with j.1 < m, B j) / 2 * |t|) *
-        Real.exp (-π * (∑ j : Fin p with j.1 < n, A j) / 2 * |t|)) /
-      (Real.exp (-π * (∑ j : Fin q with m ≤ j.1, B j) / 2 * |t|) *
-        Real.exp (-π * (∑ j : Fin p with n ≤ j.1, A j) / 2 * |t|)) by
+    show Real.exp (-π * ((∑ j : Fin p with j.val < n, A j) - (∑ j : Fin p with n ≤ j.val, A j) +
+      (∑ j : Fin q with j.val < m, B j) - (∑ j : Fin q with m ≤ j.val, B j)) / 2 * |t|) =
+      (Real.exp (-π * (∑ j : Fin q with j.val < m, B j) / 2 * |t|) *
+        Real.exp (-π * (∑ j : Fin p with j.val < n, A j) / 2 * |t|)) /
+      (Real.exp (-π * (∑ j : Fin q with m ≤ j.val, B j) / 2 * |t|) *
+        Real.exp (-π * (∑ j : Fin p with n ≤ j.val, A j) / 2 * |t|)) by
       rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_sub]; congr 1; ring]
   field_simp [hP₃.ne', hP₄.ne', (Real.rpow_pos_of_pos ht_pos _).ne', (Real.exp_pos _).ne']
 
@@ -404,10 +418,10 @@ private lemma differentiableAt_finset_prod_aux {ι : Type*} (S : Finset ι)
 
 private lemma differentiableAt_foxHKernel_of_not_neg_nat {p q : ℕ} (m n : ℕ)
     (a : Fin p → ℂ) (A : Fin p → ℝ) (b : Fin q → ℂ) (B : Fin q → ℝ) {s : ℂ}
-    (hb_num : ∀ j : Fin q, j.1 < m → ∀ k : ℕ, b j + (B j : ℂ) * s ≠ -(k : ℂ))
-    (ha_num : ∀ j : Fin p, j.1 < n → ∀ k : ℕ, 1 - a j - (A j : ℂ) * s ≠ -(k : ℂ))
-    (hb_den : ∀ j : Fin q, m ≤ j.1 → ∀ k : ℕ, 1 - b j - (B j : ℂ) * s ≠ -(k : ℂ))
-    (ha_den : ∀ j : Fin p, n ≤ j.1 → ∀ k : ℕ, a j + (A j : ℂ) * s ≠ -(k : ℂ)) :
+    (hb_num : ∀ j : Fin q, j.val < m → ∀ k : ℕ, b j + (B j : ℂ) * s ≠ -(k : ℂ))
+    (ha_num : ∀ j : Fin p, j.val < n → ∀ k : ℕ, 1 - a j - (A j : ℂ) * s ≠ -(k : ℂ))
+    (hb_den : ∀ j : Fin q, m ≤ j.val → ∀ k : ℕ, 1 - b j - (B j : ℂ) * s ≠ -(k : ℂ))
+    (ha_den : ∀ j : Fin p, n ≤ j.val → ∀ k : ℕ, a j + (A j : ℂ) * s ≠ -(k : ℂ)) :
     DifferentiableAt ℂ (foxHKernel m n a A b B) s := by
   refine ((differentiableAt_finset_prod_aux _ _ s fun j hj ↦
       (Complex.differentiableAt_Gamma _ (hb_num j (Finset.mem_filter.mp hj).2)).comp s
@@ -429,10 +443,10 @@ private lemma differentiableAt_foxHKernel_of_not_neg_nat {p q : ℕ} (m n : ℕ)
 
 private lemma differentiableAt_foxHKernel_of_re_pos {p q : ℕ} (m n : ℕ)
     (a : Fin p → ℂ) (A : Fin p → ℝ) (b : Fin q → ℂ) (B : Fin q → ℝ) {s : ℂ}
-    (hb_num : ∀ j : Fin q, j.1 < m → 0 < (b j).re + B j * s.re)
-    (ha_num : ∀ j : Fin p, j.1 < n → 0 < 1 - (a j).re - A j * s.re)
-    (hb_den : ∀ j : Fin q, m ≤ j.1 → 0 < 1 - (b j).re - B j * s.re)
-    (ha_den : ∀ j : Fin p, n ≤ j.1 → 0 < (a j).re + A j * s.re) :
+    (hb_num : ∀ j : Fin q, j.val < m → 0 < (b j).re + B j * s.re)
+    (ha_num : ∀ j : Fin p, j.val < n → 0 < 1 - (a j).re - A j * s.re)
+    (hb_den : ∀ j : Fin q, m ≤ j.val → 0 < 1 - (b j).re - B j * s.re)
+    (ha_den : ∀ j : Fin p, n ≤ j.val → 0 < (a j).re + A j * s.re) :
     DifferentiableAt ℂ (foxHKernel m n a A b B) s := by
   refine differentiableAt_foxHKernel_of_not_neg_nat m n a A b B
     (fun j hj k hk ↦ ?_) (fun j hj k hk ↦ ?_) (fun j hj k hk ↦ ?_) (fun j hj k hk ↦ ?_)
@@ -499,10 +513,10 @@ theorem isFoxHStrip_of_foxHConvergenceCoeff_pos {p q : ℕ} (m n : ℕ)
     (a : Fin p → ℂ) (A : Fin p → ℝ) (b : Fin q → ℂ) (B : Fin q → ℝ) (c : ℝ)
     (hm : m ≤ q) (hn : n ≤ p) (hA : ∀ j, 0 < A j) (hB : ∀ j, 0 < B j)
     (hconv : 0 < foxHConvergenceCoeff m n A B)
-    (hb_num : ∀ j : Fin q, j.1 < m → 0 < (b j).re + B j * c)
-    (ha_num : ∀ j : Fin p, j.1 < n → 0 < 1 - (a j).re - A j * c)
-    (hb_den : ∀ j : Fin q, m ≤ j.1 → ∀ k : ℕ, 1 - (b j).re - B j * c ≠ -(k : ℝ))
-    (ha_den : ∀ j : Fin p, n ≤ j.1 → ∀ k : ℕ, (a j).re + A j * c ≠ -(k : ℝ)) :
+    (hb_num : ∀ j : Fin q, j.val < m → 0 < (b j).re + B j * c)
+    (ha_num : ∀ j : Fin p, j.val < n → 0 < 1 - (a j).re - A j * c)
+    (hb_den : ∀ j : Fin q, m ≤ j.val → ∀ k : ℕ, 1 - (b j).re - B j * c ≠ -(k : ℝ))
+    (ha_den : ∀ j : Fin p, n ≤ j.val → ∀ k : ℕ, (a j).re + A j * c ≠ -(k : ℝ)) :
     IsFoxHStrip m n a A b B c := by
   refine ⟨hm, hn, hA, hB, hb_num, ha_num, ?_⟩
   have hcont : Continuous fun t : ℝ ↦ foxHKernel m n a A b B ((c : ℂ) + (t : ℂ) * Complex.I) := by
@@ -543,10 +557,10 @@ def IsFoxHOpenStrip {p q : ℕ} (m n : ℕ) (a : Fin p → ℂ) (A : Fin p → �
     (b : Fin q → ℂ) (B : Fin q → ℝ) (c₁ c₂ : ℝ) : Prop :=
   c₁ < c₂ ∧ m ≤ q ∧ n ≤ p ∧ (∀ j, 0 < A j) ∧ (∀ j, 0 < B j) ∧
   0 < foxHConvergenceCoeff m n A B ∧
-  (∀ j : Fin q, j.1 < m → 0 ≤ (b j).re + B j * c₁) ∧
-  (∀ j : Fin p, j.1 < n → 0 ≤ 1 - (a j).re - A j * c₂) ∧
-  (∀ j : Fin q, m ≤ j.1 → 0 ≤ 1 - (b j).re - B j * c₂) ∧
-  (∀ j : Fin p, n ≤ j.1 → 0 ≤ (a j).re + A j * c₁)
+  (∀ j : Fin q, j.val < m → 0 ≤ (b j).re + B j * c₁) ∧
+  (∀ j : Fin p, j.val < n → 0 ≤ 1 - (a j).re - A j * c₂) ∧
+  (∀ j : Fin q, m ≤ j.val → 0 ≤ 1 - (b j).re - B j * c₂) ∧
+  (∀ j : Fin p, n ≤ j.val → 0 ≤ (a j).re + A j * c₁)
 
 /-- Characterization of `Hypergeometric.IsFoxHOpenStrip`. -/
 @[simp, grind =]
@@ -555,10 +569,10 @@ theorem isFoxHOpenStrip_iff {p q : ℕ} (m n : ℕ) (a : Fin p → ℂ) (A : Fin
     IsFoxHOpenStrip m n a A b B c₁ c₂ ↔
       c₁ < c₂ ∧ m ≤ q ∧ n ≤ p ∧ (∀ j, 0 < A j) ∧ (∀ j, 0 < B j) ∧
       0 < foxHConvergenceCoeff m n A B ∧
-      (∀ j : Fin q, j.1 < m → 0 ≤ (b j).re + B j * c₁) ∧
-      (∀ j : Fin p, j.1 < n → 0 ≤ 1 - (a j).re - A j * c₂) ∧
-      (∀ j : Fin q, m ≤ j.1 → 0 ≤ 1 - (b j).re - B j * c₂) ∧
-      (∀ j : Fin p, n ≤ j.1 → 0 ≤ (a j).re + A j * c₁) := Iff.rfl
+      (∀ j : Fin q, j.val < m → 0 ≤ (b j).re + B j * c₁) ∧
+      (∀ j : Fin p, j.val < n → 0 ≤ 1 - (a j).re - A j * c₂) ∧
+      (∀ j : Fin q, m ≤ j.val → 0 ≤ 1 - (b j).re - B j * c₂) ∧
+      (∀ j : Fin p, n ≤ j.val → 0 ≤ (a j).re + A j * c₁) := Iff.rfl
 
 private lemma IsFoxHOpenStrip.isFoxHStrip {p q : ℕ} {m n : ℕ}
     {a : Fin p → ℂ} {A : Fin p → ℝ} {b : Fin q → ℂ} {B : Fin q → ℝ} {c₁ c₂ c : ℝ}
@@ -861,8 +875,8 @@ private lemma hasMellin_log_one_add {s : ℂ} (hs₀ : -1 < s.re) (hs₁ : s.re 
     have hcongr : EqOn (fun t : ℝ ↦ G (u, t))
         (fun t : ℝ ↦ ((u : ℂ) ^ (-s - 1) * (u : ℂ)) *
           (((u * t : ℝ) : ℂ) ^ ((s + 1) - 1) * (1 + ((u * t : ℝ) : ℂ))⁻¹)) (Ioi 0) := by
-      intro t (ht : 0 < t); dsimp only [G]
-      rw [add_sub_cancel_right, Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hu0.le ht.le]
+      intro t _; dsimp only [G]
+      rw [add_sub_cancel_right, Complex.ofReal_mul, Complex.ofReal_mul_cpow hu0.le]
       have hpow_eq : (u : ℂ) ^ (-s - 1) * ((u : ℂ) * (u : ℂ) ^ s) = 1 := by
         calc (u : ℂ) ^ (-s - 1) * ((u : ℂ) * (u : ℂ) ^ s)
             = (u : ℂ) ^ (-s - 1) * ((u : ℂ) ^ (1 : ℂ) * (u : ℂ) ^ s) := by rw [Complex.cpow_one]
@@ -1011,25 +1025,25 @@ private lemma norm_cpow_ofReal_mul_rpow_neg {α x σ c t : ℝ} (hα : 0 < α) (
 
 private lemma ofReal_mul_rpow_cpow_neg {α x σ : ℝ} (hα : 0 < α) (hx : 0 < x) (s : ℂ) :
     ((α * x ^ σ : ℝ) : ℂ) ^ (-s) = (α : ℂ) ^ (-s) * (x : ℂ) ^ (-((σ : ℂ) * s)) := by
-  rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hα.le (Real.rpow_nonneg hx.le _),
+  rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hα.le,
     Complex.ofReal_cpow hx.le σ, show -((σ : ℂ) * s) = (σ : ℂ) * (-s) by ring,
     Complex.cpow_mul_ofReal_nonneg hx.le, Complex.ofReal_cpow hx.le σ]
 
 private lemma prod_fin_cons_lt {p : ℕ} (n : ℕ) (a₀ : ℂ) (a : Fin p → ℂ)
     (σ₀ : ℝ) (A : Fin p → ℝ) (s : ℂ) :
-    (∏ j : Fin (p + 1) with j.1 < n + 1,
+    (∏ j : Fin (p + 1) with j.val < n + 1,
       Complex.Gamma (1 - (Fin.cons a₀ a : Fin (p + 1) → ℂ) j -
         ((Fin.cons σ₀ A : Fin (p + 1) → ℝ) j : ℂ) * s)) =
       Complex.Gamma (1 - a₀ - (σ₀ : ℂ) * s) *
-        ∏ j : Fin p with j.1 < n, Complex.Gamma (1 - a j - (A j : ℂ) * s) := by
+        ∏ j : Fin p with j.val < n, Complex.Gamma (1 - a j - (A j : ℂ) * s) := by
   simp only [Finset.prod_filter, Fin.prod_univ_succ]; simp
 
 private lemma prod_fin_cons_ge {p : ℕ} (n : ℕ) (a₀ : ℂ) (a : Fin p → ℂ)
     (σ₀ : ℝ) (A : Fin p → ℝ) (s : ℂ) :
-    (∏ j : Fin (p + 1) with n + 1 ≤ j.1,
+    (∏ j : Fin (p + 1) with n + 1 ≤ j.val,
       Complex.Gamma ((Fin.cons a₀ a : Fin (p + 1) → ℂ) j +
         ((Fin.cons σ₀ A : Fin (p + 1) → ℝ) j : ℂ) * s)) =
-      ∏ j : Fin p with n ≤ j.1, Complex.Gamma (a j + (A j : ℂ) * s) := by
+      ∏ j : Fin p with n ≤ j.val, Complex.Gamma (a j + (A j : ℂ) * s) := by
   simp only [Finset.prod_filter, Fin.prod_univ_succ]; simp
 
 private lemma integrable_mul_foxHKernel_cpow_prod {p q : ℕ} (m n : ℕ)
@@ -1161,17 +1175,17 @@ theorem integral_Ioc_rpow_mul_foxHReal {p q : ℕ} {m n : ℕ}
         (Fin.snoc b (-w / (σ : ℂ))) (Fin.snoc B 1) s_t =
         foxHKernel m n a A b B s_t * (w / (σ : ℂ) - s_t)⁻¹ := by
       dsimp only [foxHKernel]
-      have hnum_b : (∏ j : Fin (q + 1) with j.1 < m,
+      have hnum_b : (∏ j : Fin (q + 1) with j.val < m,
           Complex.Gamma ((Fin.snoc b (-w / (σ : ℂ)) : Fin (q + 1) → ℂ) j +
             ((Fin.snoc B 1 : Fin (q + 1) → ℝ) j : ℂ) * s_t)) =
-          ∏ j : Fin q with j.1 < m, Complex.Gamma (b j + (B j : ℂ) * s_t) := by
+          ∏ j : Fin q with j.val < m, Complex.Gamma (b j + (B j : ℂ) * s_t) := by
         simp only [Finset.prod_filter, Fin.prod_univ_succAbove _ (Fin.last q)]
         simp [not_lt.mpr hm]
-      have hden_b : (∏ j : Fin (q + 1) with m ≤ j.1,
+      have hden_b : (∏ j : Fin (q + 1) with m ≤ j.val,
           Complex.Gamma (1 - (Fin.snoc b (-w / (σ : ℂ)) : Fin (q + 1) → ℂ) j -
             ((Fin.snoc B 1 : Fin (q + 1) → ℝ) j : ℂ) * s_t)) =
           Complex.Gamma (1 + w / (σ : ℂ) - s_t) *
-            ∏ j : Fin q with m ≤ j.1, Complex.Gamma (1 - b j - (B j : ℂ) * s_t) := by
+            ∏ j : Fin q with m ≤ j.val, Complex.Gamma (1 - b j - (B j : ℂ) * s_t) := by
         simp only [Finset.prod_filter, Fin.prod_univ_succAbove _ (Fin.last q),
           Fin.val_last, hm, ↓reduceIte, Fin.snoc_last, Complex.ofReal_one, one_mul,
           Fin.succAbove_last, Fin.val_castSucc, Fin.snoc_castSucc]
@@ -1197,10 +1211,10 @@ theorem integral_Ioc_rpow_mul_foxHReal {p q : ℕ} {m n : ℕ}
       have hG_arg : 1 - (1 - w / (σ : ℂ)) - s_t = w / (σ : ℂ) - s_t := by ring
       rw [hnum_b, prod_fin_cons_lt, hden_b, prod_fin_cons_ge, Complex.ofReal_one, one_mul,
         hG_arg, hG_rec]
-      generalize (∏ j : Fin q with j.1 < m, Complex.Gamma (b j + (B j : ℂ) * s_t)) = P₁
-      generalize (∏ j : Fin p with j.1 < n, Complex.Gamma (1 - a j - (A j : ℂ) * s_t)) = P₂
-      generalize (∏ j : Fin q with m ≤ j.1, Complex.Gamma (1 - b j - (B j : ℂ) * s_t)) = Q₁
-      generalize (∏ j : Fin p with n ≤ j.1, Complex.Gamma (a j + (A j : ℂ) * s_t)) = Q₂
+      generalize (∏ j : Fin q with j.val < m, Complex.Gamma (b j + (B j : ℂ) * s_t)) = P₁
+      generalize (∏ j : Fin p with j.val < n, Complex.Gamma (1 - a j - (A j : ℂ) * s_t)) = P₂
+      generalize (∏ j : Fin q with m ≤ j.val, Complex.Gamma (1 - b j - (B j : ℂ) * s_t)) = Q₁
+      generalize (∏ j : Fin p with n ≤ j.val, Complex.Gamma (a j + (A j : ℂ) * s_t)) = Q₂
       generalize Complex.Gamma (w / (σ : ℂ) - s_t) = G₀ at hG_ne ⊢
       field_simp [hwσ_ne, hG_ne]
     rw [hker_aug, ofReal_mul_rpow_cpow_neg hα hγ]

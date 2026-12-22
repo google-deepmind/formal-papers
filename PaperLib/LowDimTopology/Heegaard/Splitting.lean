@@ -2,7 +2,8 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.LensSpace.Splitting
 
-import PaperLib.GroupTheory.FreeGroup.SchreierRank
+import TauCeti.GroupTheory.Finiteness
+import TauCeti.GroupTheory.FreeGroup.Rank
 
 /-!
 # Topological Classification of Handlebodies, Heegaard Surfaces, and Lens Space Genus
@@ -14,10 +15,10 @@ three-dimensional lens spaces $L(m; \ell_0, \ell_1)$ ($m \ge 1$), and finite-quo
 on Heegaard genus.
 
 1. **Exact free-group rank and topological classification of standard handlebodies**:
-   building on `FreeGroup.rank_eq_card` (from `PaperLib.GroupTheory.FreeGroup.SchreierRank`)
+   building on `TauCeti.rank_freeGroup` (from `TauCeti.GroupTheory.FreeGroup.Rank`)
    and `TauCeti.nonempty_fundamentalGroup_handlebody_mulEquiv_freeGroup`, we prove the exact
-   rank formulas `TauCeti.rank_fundamentalGroup_planarSurface` and
-   `TauCeti.rank_fundamentalGroup_handlebody`, deduce the homeomorphism classification
+   rank formula `TauCeti.rank_fundamentalGroup_planarSurface`, deduce (together with upstream
+   `TauCeti.rank_fundamentalGroup_handlebody`) the homeomorphism classification
    `TauCeti.nonempty_homeomorph_handlebody_iff` (`Nonempty (handlebody g₁ ≃ₜ handlebody g₂) ↔
    g₁ = g₂`), establish uniqueness of the splitting genus from either piece
    (`TauCeti.HeegaardSplitting.eq_genus_of_nonempty_homeomorph_left` and
@@ -36,8 +37,7 @@ on Heegaard genus.
    3-manifold without boundary (`Module.finrank ℝ E = 3`), invariance of domain yields the explicit
    homeomorphisms `TauCeti.HeegaardSplitting.surfaceHomeomorphFrontierLeft` and
    `TauCeti.HeegaardSplitting.surfaceHomeomorphFrontierRight` onto `frontier (handlebody s.genus)`,
-   from which we deduce nonemptiness and path-connectedness of `s.surface`, ambient
-   path-connectedness `HeegaardSplitting.pathConnectedSpace`, and regular closedness
+   from which we deduce nonemptiness and path-connectedness of `s.surface` and regular closedness
    `closure (interior s.left) = s.left` and `closure (interior s.right) = s.right`.
 3. **Unconditional lens space Heegaard genus dichotomy and finite-quotient genus bounds**:
    we construct the explicit homeomorphism `TauCeti.LensSpace.homeomorphSphereOne` between the unit
@@ -54,11 +54,12 @@ on Heegaard genus.
 
 ## Main declarations
 
-* `TauCeti.rank_fundamentalGroup_planarSurface`, `TauCeti.rank_fundamentalGroup_handlebody`,
+* `TauCeti.rank_fundamentalGroup_planarSurface`,
   `TauCeti.nonempty_homeomorph_handlebody_iff`, `TauCeti.isEmpty_homeomorph_handlebody_of_ne`,
   `TauCeti.isEmpty_homeomorph_handlebody_zero_one`,
   `TauCeti.isEmpty_homeomorph_solidTorus_handlebody_two`:
-  exact fundamental-group ranks and homeomorphism classification of standard handlebodies.
+  exact planar-surface fundamental-group rank and homeomorphism classification of standard
+  handlebodies.
 * `TauCeti.closure_interior_planarSurface`, `TauCeti.closure_interior_handlebody`:
   regular closedness of standard planar surfaces and handlebodies.
 * `TauCeti.HeegaardSplitting.eq_genus_of_nonempty_homeomorph_left`,
@@ -86,7 +87,6 @@ on Heegaard genus.
   `TauCeti.HeegaardSplitting.nonempty_surface_homeomorph_frontier_handlebody`,
   `TauCeti.HeegaardSplitting.nonempty_surface`,
   `TauCeti.HeegaardSplitting.isPathConnected_surface`,
-  `TauCeti.HeegaardSplitting.pathConnectedSpace`,
   `TauCeti.HeegaardSplitting.closure_interior_left`,
   `TauCeti.HeegaardSplitting.closure_interior_right`:
   3-manifold boundary identification, path-connectedness, and regular closedness.
@@ -96,7 +96,7 @@ on Heegaard genus.
   `TauCeti.LensSpace.heegaardGenus_eq_rank_fundamentalGroup`,
   `TauCeti.LensSpace.heegaardGenus_eq_zero_iff`, `TauCeti.LensSpace.heegaardGenus_eq_one_iff`:
   unconditional lens space Heegaard genus dichotomy and Waldhausen identity for all `m ≥ 1`.
-* `TauCeti.finite_monoidHom_of_fg`, `TauCeti.card_monoidHom_le_pow_rank`,
+* `TauCeti.card_monoidHom_le_pow_rank`,
   `TauCeti.card_monoidHom_fundamentalGroup_le_pow_heegaardGenus`,
   `TauCeti.le_heegaardGenus_of_surjective_pi_zmod`,
   `TauCeti.one_le_heegaardGenus_lensSpace_prime`:
@@ -128,15 +128,7 @@ basepoint `z`. -/
 theorem rank_fundamentalGroup_planarSurface (g : ℕ) (z : planarSurface g) :
     Group.rank (FundamentalGroup (planarSurface g) z) = g := by
   obtain ⟨e⟩ := nonempty_fundamentalGroup_planarSurface_mulEquiv_freeGroup z
-  rw [Group.rank_congr e, FreeGroup.rank_eq_card, Nat.card_fin]
-
-/-- The fundamental group of the standard genus-`g` handlebody `handlebody g` has rank `g` at
-every basepoint `x`. -/
-@[simp]
-theorem rank_fundamentalGroup_handlebody (g : ℕ) (x : handlebody g) :
-    Group.rank (FundamentalGroup (handlebody g) x) = g := by
-  obtain ⟨e⟩ := nonempty_fundamentalGroup_handlebody_mulEquiv_freeGroup x
-  rw [Group.rank_congr e, FreeGroup.rank_eq_card, Nat.card_fin]
+  rw [Group.rank_congr e, rank_freeGroup, Nat.card_fin]
 
 /-- **Topological classification of standard handlebodies**: two standard handlebodies
 `handlebody g₁` and `handlebody g₂` are homeomorphic if and only if `g₁ = g₂`. -/
@@ -145,7 +137,7 @@ theorem nonempty_homeomorph_handlebody_iff {g₁ g₂ : ℕ} :
     Nonempty (handlebody g₁ ≃ₜ handlebody g₂) ↔ g₁ = g₂ := by
   refine ⟨fun ⟨e⟩ ↦ ?_, fun h ↦ h ▸ ⟨Homeomorph.refl _⟩⟩
   let x : handlebody g₁ := Classical.arbitrary _
-  rw [← rank_fundamentalGroup_handlebody g₁ x, ← rank_fundamentalGroup_handlebody g₂ (e x)]
+  rw [← rank_fundamentalGroup_handlebody x, ← rank_fundamentalGroup_handlebody (e x)]
   exact Group.rank_congr (FundamentalGroup.homeomorphMulEquiv e x)
 
 /-- Standard handlebodies of distinct genera `g₁ ≠ g₂` admit no homeomorphism between them. -/
@@ -174,17 +166,13 @@ instance instNontrivialHandlebody (g : ℕ) : Nontrivial (handlebody g) := by
     have hn : ‖((g + 1 : ℝ) : ℂ)‖ = g + 1 := by
       rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
     refine mem_planarSurface.2 ⟨hn.le, fun k ↦ ?_⟩
-    have hk : ((k : ℕ) : ℝ) + 1 ≤ g := by exact_mod_cast k.isLt
-    have hk0 : (0 : ℝ) ≤ (k : ℕ) := Nat.cast_nonneg _
-    have hc : ‖((2 * k + 1 - g : ℝ) : ℂ)‖ ≤ g - 1 := by
-      rw [Complex.norm_real, Real.norm_eq_abs, abs_le]
-      constructor <;> linarith
-    have htri := norm_sub_norm_le ((g + 1 : ℝ) : ℂ) ((2 * k + 1 - g : ℝ) : ℂ)
+    have hc := planarSurface.norm_holeCenter_le k
+    have htri := norm_sub_norm_le ((g + 1 : ℝ) : ℂ) (planarSurface.holeCenter g k : ℂ)
     linarith
   refine ⟨⟨(((g + 1 : ℝ) : ℂ), -1), mem_handlebody.2 ⟨hz, le_rfl, by norm_num⟩⟩,
     ⟨(((g + 1 : ℝ) : ℂ), 1), mem_handlebody.2 ⟨hz, by norm_num, le_rfl⟩⟩, ?_⟩
   intro h
-  have h2 := congrArg (fun p : handlebody g ↦ p.1.2) h
+  have h2 := congrArg (fun p : handlebody g ↦ p.val.2) h
   norm_num at h2
 
 end HandlebodyClassification
@@ -199,7 +187,8 @@ section HandlebodyRegularClosed
 private theorem mem_closure_interior_planarSurface {g : ℕ} {z : ℂ} (hz : z ∈ planarSurface g) :
     z ∈ closure (interior (planarSurface g)) := by
   have hzM := mem_planarSurface.1 hz
-  let O : Set ℂ := ball 0 (g + 1) ∩ ⋂ k : Fin g, (closedBall ((2 * k + 1 - g : ℝ) : ℂ) 2⁻¹)ᶜ
+  let O : Set ℂ :=
+    ball 0 (g + 1) ∩ ⋂ k : Fin g, (closedBall (planarSurface.holeCenter g k : ℂ) 2⁻¹)ᶜ
   have hOopen : IsOpen O :=
     isOpen_ball.inter (isOpen_iInter_of_finite fun _ ↦ isClosed_closedBall.isOpen_compl)
   have hOsub : O ⊆ interior (planarSurface g) := by
@@ -210,23 +199,9 @@ private theorem mem_closure_interior_planarSurface {g : ℕ} {z : ℂ} (hz : z �
     rw [mem_compl_iff, mem_closedBall, dist_eq_norm, not_le] at hwk
     exact hwk.le
   refine closure_mono hOsub ?_
-  by_cases hhole : ∃ k : Fin g, ‖z - ((2 * k + 1 - g : ℝ) : ℂ)‖ < 3 / 4
+  by_cases hhole : ∃ k : Fin g, ‖z - (planarSurface.holeCenter g k : ℂ)‖ < 3 / 4
   · obtain ⟨k₀, hk₀⟩ := hhole
-    have hc_le (k : Fin g) : ‖((2 * k + 1 - g : ℝ) : ℂ)‖ ≤ g - 1 := by
-      have hk : ((k : ℕ) : ℝ) + 1 ≤ g := by exact_mod_cast k.isLt
-      have hk0 : (0 : ℝ) ≤ (k : ℕ) := Nat.cast_nonneg _
-      rw [Complex.norm_real, Real.norm_eq_abs, abs_le]
-      constructor <;> linarith
-    have hc_sep {i j : Fin g} (hij : i ≠ j) :
-        2 ≤ ‖((2 * i + 1 - g : ℝ) : ℂ) - ((2 * j + 1 - g : ℝ) : ℂ)‖ := by
-      have hij' : (i : ℕ) ≠ j := Fin.val_injective.ne hij
-      rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
-      rcases hij'.lt_or_gt with h | h
-      · have h' : ((i : ℕ) : ℝ) + 1 ≤ (j : ℕ) := by exact_mod_cast h
-        rw [abs_sub_comm, abs_of_nonneg] <;> linarith
-      · have h' : ((j : ℕ) : ℝ) + 1 ≤ (i : ℕ) := by exact_mod_cast h
-        rw [abs_of_nonneg] <;> linarith
-    let c₀ : ℂ := ((2 * k₀ + 1 - g : ℝ) : ℂ)
+    let c₀ : ℂ := (planarSurface.holeCenter g k₀ : ℂ)
     have hzc₀_ge : 2⁻¹ ≤ ‖z - c₀‖ := hzM.2 k₀
     let seq : ℕ → ℂ := fun n ↦ c₀ + (1 + (4 * (n + 1 : ℝ))⁻¹) • (z - c₀)
     have htend : Filter.Tendsto seq Filter.atTop (𝓝 z) := by
@@ -246,16 +221,18 @@ private theorem mem_closure_interior_planarSurface {g : ℕ} {z : ℂ} (hz : z �
       rw [hdiff, norm_smul, Real.norm_of_nonneg (by positivity)]
     refine ⟨mem_ball_zero_iff.2 ?_, mem_iInter.2 fun k ↦ ?_⟩
     · have htri := norm_le_norm_add_norm_sub' (seq n) c₀
-      have hc0 := hc_le k₀
+      have hc0 := planarSurface.norm_holeCenter_le k₀
       nlinarith
     · rw [mem_compl_iff, mem_closedBall, dist_eq_norm, not_le]
       rcases eq_or_ne k k₀ with rfl | hkk
       · change 2⁻¹ < ‖seq n - c₀‖
         rw [hnorm_diff]
         nlinarith
-      · have hsep : 2 ≤ ‖((2 * k + 1 - g : ℝ) : ℂ) - c₀‖ := hc_sep hkk
-        have htri := norm_sub_le_norm_sub_add_norm_sub ((2 * k + 1 - g : ℝ) : ℂ) (seq n) c₀
-        rw [norm_sub_rev ((2 * k + 1 - g : ℝ) : ℂ) (seq n)] at htri
+      · have hsep : 2 ≤ ‖(planarSurface.holeCenter g k : ℂ) - c₀‖ :=
+          planarSurface.two_le_norm_holeCenter_sub hkk
+        have htri := norm_sub_le_norm_sub_add_norm_sub
+          (planarSurface.holeCenter g k : ℂ) (seq n) c₀
+        rw [norm_sub_rev (planarSurface.holeCenter g k : ℂ) (seq n)] at htri
         nlinarith
   · simp only [not_exists, not_lt] at hhole
     let seq : ℕ → ℂ := fun n ↦ (1 - (8 * (g + 1 : ℝ) * (n + 1 : ℝ))⁻¹) • z
@@ -291,7 +268,7 @@ private theorem mem_closure_interior_planarSurface {g : ℕ} {z : ℂ} (hz : z �
         calc δ * ‖z‖ ≤ (8 * (g + 1 : ℝ))⁻¹ * ((g : ℝ) + 1) :=
               mul_le_mul hδ_le hzM.1 (norm_nonneg z) (by positivity)
           _ = 8⁻¹ := by field_simp
-      have htri := norm_sub_le_norm_sub_add_norm_sub z (seq n) ((2 * k + 1 - g : ℝ) : ℂ)
+      have htri := norm_sub_le_norm_sub_add_norm_sub z (seq n) (planarSurface.holeCenter g k : ℂ)
       rw [norm_sub_rev z (seq n)] at htri
       linarith [hhole k]
 
@@ -464,18 +441,20 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 `frontier (handlebody s.genus)`. -/
 def surfaceHomeomorphFrontierLeft (hE : finrank ℝ E = 3) (e : s.left ≃ₜ handlebody s.genus) :
     s.surface ≃ₜ frontier (handlebody s.genus) where
-  toFun x := ⟨e ⟨x.1, x.2.1⟩, (s.coe_mem_right_iff hE e ⟨x.1, x.2.1⟩).1 x.2.2⟩
-  invFun y := ⟨e.symm ⟨y.1, (isClosed_handlebody s.genus).frontier_subset y.2⟩,
-    (e.symm ⟨y.1, (isClosed_handlebody s.genus).frontier_subset y.2⟩).2, by
+  toFun x := ⟨e ⟨x.val, x.property.1⟩,
+      (s.coe_mem_right_iff hE e ⟨x.val, x.property.1⟩).1 x.property.2⟩
+  invFun y := ⟨e.symm ⟨y.val, (isClosed_handlebody s.genus).frontier_subset y.property⟩,
+    (e.symm ⟨y.val, (isClosed_handlebody s.genus).frontier_subset y.property⟩).property, by
     rw [s.coe_mem_right_iff hE e, e.apply_symm_apply]
-    exact y.2⟩
+    exact y.property⟩
   left_inv x := by
     apply Subtype.ext
-    change ((e.symm (e ⟨x.1, x.2.1⟩) : s.left) : M) = x.1
+    change ((e.symm (e ⟨x.val, x.property.1⟩) : s.left) : M) = x.val
     rw [e.symm_apply_apply]
   right_inv y := by
     apply Subtype.ext
-    change (e (e.symm ⟨y.1, (isClosed_handlebody s.genus).frontier_subset y.2⟩) : ℂ × ℝ) = y.1
+    change (e (e.symm ⟨y.val,
+        (isClosed_handlebody s.genus).frontier_subset y.property⟩) : ℂ × ℝ) = y.val
     rw [e.apply_symm_apply]
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
@@ -484,31 +463,34 @@ def surfaceHomeomorphFrontierLeft (hE : finrank ℝ E = 3) (e : s.left ≃ₜ ha
 @[simp]
 theorem coe_surfaceHomeomorphFrontierLeft_apply (hE : finrank ℝ E = 3)
     (e : s.left ≃ₜ handlebody s.genus) (x : s.surface) :
-    (s.surfaceHomeomorphFrontierLeft hE e x : ℂ × ℝ) = e ⟨x.1, x.2.1⟩ := rfl
+    (s.surfaceHomeomorphFrontierLeft hE e x : ℂ × ℝ) = e ⟨x.val, x.property.1⟩ := rfl
 
 /-- Underlying point of `(surfaceHomeomorphFrontierLeft hE e).symm y` in `M`. -/
 @[simp]
 theorem coe_surfaceHomeomorphFrontierLeft_symm_apply (hE : finrank ℝ E = 3)
     (e : s.left ≃ₜ handlebody s.genus) (y : frontier (handlebody s.genus)) :
     ((s.surfaceHomeomorphFrontierLeft hE e).symm y : M) =
-      e.symm ⟨y.1, (isClosed_handlebody s.genus).frontier_subset y.2⟩ := rfl
+      e.symm ⟨y.val, (isClosed_handlebody s.genus).frontier_subset y.property⟩ := rfl
 
 /-- Symmetric counterpart of `surfaceHomeomorphFrontierLeft`: on a 3-manifold without boundary,
 any homeomorphism `e : s.right ≃ₜ handlebody s.genus` restricts to a homeomorphism
 `s.surface ≃ₜ frontier (handlebody s.genus)`. -/
 def surfaceHomeomorphFrontierRight (hE : finrank ℝ E = 3) (e : s.right ≃ₜ handlebody s.genus) :
     s.surface ≃ₜ frontier (handlebody s.genus) where
-  toFun x := ⟨e ⟨x.1, x.2.2⟩, (s.coe_mem_left_iff hE e ⟨x.1, x.2.2⟩).1 x.2.1⟩
-  invFun y := ⟨e.symm ⟨y.1, (isClosed_handlebody s.genus).frontier_subset y.2⟩, by
+  toFun x := ⟨e ⟨x.val, x.property.2⟩,
+      (s.coe_mem_left_iff hE e ⟨x.val, x.property.2⟩).1 x.property.1⟩
+  invFun y := ⟨e.symm ⟨y.val, (isClosed_handlebody s.genus).frontier_subset y.property⟩, by
     rw [s.coe_mem_left_iff hE e, e.apply_symm_apply]
-    exact y.2, (e.symm ⟨y.1, (isClosed_handlebody s.genus).frontier_subset y.2⟩).2⟩
+    exact y.property, (e.symm ⟨y.val,
+        (isClosed_handlebody s.genus).frontier_subset y.property⟩).property⟩
   left_inv x := by
     apply Subtype.ext
-    change ((e.symm (e ⟨x.1, x.2.2⟩) : s.right) : M) = x.1
+    change ((e.symm (e ⟨x.val, x.property.2⟩) : s.right) : M) = x.val
     rw [e.symm_apply_apply]
   right_inv y := by
     apply Subtype.ext
-    change (e (e.symm ⟨y.1, (isClosed_handlebody s.genus).frontier_subset y.2⟩) : ℂ × ℝ) = y.1
+    change (e (e.symm ⟨y.val,
+        (isClosed_handlebody s.genus).frontier_subset y.property⟩) : ℂ × ℝ) = y.val
     rw [e.apply_symm_apply]
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
@@ -517,14 +499,14 @@ def surfaceHomeomorphFrontierRight (hE : finrank ℝ E = 3) (e : s.right ≃ₜ 
 @[simp]
 theorem coe_surfaceHomeomorphFrontierRight_apply (hE : finrank ℝ E = 3)
     (e : s.right ≃ₜ handlebody s.genus) (x : s.surface) :
-    (s.surfaceHomeomorphFrontierRight hE e x : ℂ × ℝ) = e ⟨x.1, x.2.2⟩ := rfl
+    (s.surfaceHomeomorphFrontierRight hE e x : ℂ × ℝ) = e ⟨x.val, x.property.2⟩ := rfl
 
 /-- Underlying point of `(surfaceHomeomorphFrontierRight hE e).symm y` in `M`. -/
 @[simp]
 theorem coe_surfaceHomeomorphFrontierRight_symm_apply (hE : finrank ℝ E = 3)
     (e : s.right ≃ₜ handlebody s.genus) (y : frontier (handlebody s.genus)) :
     ((s.surfaceHomeomorphFrontierRight hE e).symm y : M) =
-      e.symm ⟨y.1, (isClosed_handlebody s.genus).frontier_subset y.2⟩ := rfl
+      e.symm ⟨y.val, (isClosed_handlebody s.genus).frontier_subset y.property⟩ := rfl
 
 /-- On a 3-manifold without boundary, the Heegaard surface `s.surface` is homeomorphic to the
 standard closed orientable surface `frontier (handlebody s.genus)` of genus `s.genus`. -/
@@ -533,27 +515,12 @@ theorem nonempty_surface_homeomorph_frontier_handlebody (hE : finrank ℝ E = 3)
   s.nonempty_homeomorph_left.map (s.surfaceHomeomorphFrontierLeft hE)
 
 /-- On a 3-manifold without boundary, the Heegaard surface `s.surface` is path-connected. -/
-theorem isPathConnected_surface (hE : finrank ℝ E = 3) : IsPathConnected s.surface := by
-  obtain ⟨e⟩ := s.nonempty_surface_homeomorph_frontier_handlebody hE
-  have : PathConnectedSpace (frontier (handlebody s.genus)) :=
-    isPathConnected_iff_pathConnectedSpace.1 (isPathConnected_frontier_handlebody s.genus)
-  exact isPathConnected_iff_pathConnectedSpace.2 e.symm.toHomotopyEquiv.pathConnectedSpace
+theorem isPathConnected_surface (hE : finrank ℝ E = 3) : IsPathConnected s.surface :=
+  s.isPathConnected_left_inter_right hE
 
 /-- On a 3-manifold without boundary, the Heegaard surface `s.surface` is nonempty. -/
 theorem nonempty_surface (hE : finrank ℝ E = 3) : s.surface.Nonempty :=
   (s.isPathConnected_surface hE).nonempty
-
-include s in
-/-- Every 3-manifold without boundary admitting a Heegaard splitting is path-connected, as the
-union of two path-connected handlebodies meeting along a nonempty Heegaard surface. -/
-protected theorem pathConnectedSpace (hE : finrank ℝ E = 3) : PathConnectedSpace M := by
-  obtain ⟨eL⟩ := s.nonempty_homeomorph_left
-  obtain ⟨eR⟩ := s.nonempty_homeomorph_right
-  have hL : IsPathConnected s.left :=
-    isPathConnected_iff_pathConnectedSpace.2 eL.symm.toHomotopyEquiv.pathConnectedSpace
-  have hR : IsPathConnected s.right :=
-    isPathConnected_iff_pathConnectedSpace.2 eR.symm.toHomotopyEquiv.pathConnectedSpace
-  exact pathConnectedSpace_iff_univ.2 (s.union_eq_univ ▸ hL.union hR (s.nonempty_surface hE))
 
 /-- **Regular closedness (left piece)**: on a 3-manifold without boundary, the first handlebody of
 a Heegaard splitting equals the closure of its interior. -/
@@ -570,7 +537,7 @@ theorem closure_interior_left (hE : finrank ℝ E = 3) : closure (interior s.lef
     obtain ⟨W, hW, rfl⟩ := isOpen_induced_iff.1 hV
     have hpcl : (p : ℂ × ℝ) ∈ closure (interior (handlebody s.genus)) := by
       rw [closure_interior_handlebody]
-      exact p.2
+      exact p.property
     obtain ⟨y, hyW, hyI⟩ := _root_.mem_closure_iff.1 hpcl W hW hpV
     exact ⟨⟨y, interior_subset hyI⟩, hyW, hyI⟩
   have hpre : ⇑e.symm '' U ⊆ (↑) ⁻¹' interior s.left := by
@@ -585,7 +552,7 @@ theorem closure_interior_left (hE : finrank ℝ E = 3) : closure (interior s.lef
       exact mem_univ _
     exact image_closure_subset_closure_image e.symm.continuous this
   exact closure_mono (image_preimage_subset _ _)
-    (image_closure_subset_closure_image continuous_subtype_val ⟨⟨x, hx⟩, hxcl, rfl⟩)
+    (image_closure_subset_closure_image continuous_subtypeVal ⟨⟨x, hx⟩, hxcl, rfl⟩)
 
 /-- **Regular closedness (right piece)**: on a 3-manifold without boundary, the second handlebody
 of a Heegaard splitting equals the closure of its interior. -/
@@ -713,19 +680,11 @@ section FiniteQuotientBounds
 /-- Restricting homomorphisms `G →* Q` to a generating finset `S` of `G` is injective. -/
 private theorem injective_restrict_generating_finset {G Q : Type*} [Group G] [Group Q]
     {S : Finset G} (hSgen : Subgroup.closure (S : Set G) = ⊤) :
-    Injective (fun (φ : G →* Q) (s : ↥S) ↦ φ s.1) := fun φ₁ φ₂ h ↦ by
+    Injective (fun (φ : G →* Q) (s : ↥S) ↦ φ s.val) := fun φ₁ φ₂ h ↦ by
   have htop : (⊤ : Subgroup G) ≤ MonoidHom.eqLocus φ₁ φ₂ := by
     rw [← hSgen, Subgroup.closure_le]
     exact fun s hs ↦ congrFun h ⟨s, hs⟩
   exact MonoidHom.ext fun g ↦ htop (Subgroup.mem_top g)
-
-/-- For a finitely generated group `G` and a finite group `Q`, the set of group homomorphisms
-`G →* Q` is finite. -/
-theorem finite_monoidHom_of_fg (G Q : Type*) [Group G] [Group.FG G] [Group Q] [Finite Q] :
-    Finite (G →* Q) := by
-  classical
-  obtain ⟨S, -, hSgen⟩ := Group.rank_spec G
-  exact Finite.of_injective _ (injective_restrict_generating_finset hSgen)
 
 /-- **Finite-target homomorphism bound by group rank**: if `G` is finitely generated and `Q` is a
 finite group, then `Nat.card (G →* Q) ≤ (Nat.card Q) ^ Group.rank G`, since every homomorphism out
@@ -762,8 +721,7 @@ theorem le_heegaardGenus_of_surjective_pi_zmod {E M : Type*}
   have hp : 1 < p := (Fact.out : p.Prime).one_lt
   have : Group.FG (FundamentalGroup M x) :=
     (Classical.arbitrary (HeegaardSplitting M)).fg_fundamentalGroup hE x
-  have : Finite (FundamentalGroup M x →* Multiplicative (ZMod p)) :=
-    finite_monoidHom_of_fg (FundamentalGroup M x) (Multiplicative (ZMod p))
+  have : Finite (FundamentalGroup M x →* Multiplicative (ZMod p)) := IsMulFG.finite_monoidHom
   let V := Fin k → Multiplicative (ZMod p)
   have hcomp : Injective (fun ψ : V →* Multiplicative (ZMod p) ↦ ψ.comp φ) :=
     fun ψ₁ ψ₂ h ↦ (MonoidHom.cancel_right hφ).1 h

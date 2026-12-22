@@ -11,6 +11,7 @@ import PaperLib.Geometry.Riemannian.HeatKernel.DomainComparison
 import PaperLib.Geometry.Riemannian.HeatKernel.LocalEllipticEstimate
 import PaperLib.Geometry.Riemannian.HeatKernel.SmoothMonotoneLimit
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Global Resolvent Limit and Weak Omori–Yau Equivalence
@@ -39,6 +40,12 @@ All results are proved under standard Lean axioms.
   `PaperLib.RiemannianGeometry.weakOmoriYau_of_exhaustionResolventOne_eq_inv`: equivalence between
   the weak Omori–Yau maximum principle and the identity `λ w ≡ 1` for the exhaustion resolvent
   limit.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,58 +68,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
 /-! ### Private local helpers -/
-
-omit [I.Boundaryless] [T2Space M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Pointwise inequality on an open set from an a.e. inequality of continuous functions. -/
-private lemma le_of_ae_le_on_open {Ω : Opens M} {f g : M → ℝ}
-    (hf : ContinuousOn f (Ω : Set M)) (hg : ContinuousOn g (Ω : Set M))
-    (hle : f ≤ᵐ[(riemannianVolume I M).restrict (Ω : Set M)] g) :
-    ∀ x ∈ (Ω : Set M), f x ≤ g x := by
-  let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  intro x hx
-  by_contra hlt
-  push Not at hlt
-  let U : Set M := (Ω : Set M) ∩ {y | g y < f y}
-  have hU_open : IsOpen U := by
-    convert (hf.sub hg).isOpen_inter_preimage Ω.isOpen (isOpen_Ioi (a := (0 : ℝ))) using 1
-    ext y
-    simp only [U, mem_inter_iff, mem_ofPred_eq, mem_preimage, mem_Ioi, Pi.sub_apply, sub_pos]
-  have hpos : 0 < riemannianVolume I M U :=
-    hU_open.measure_pos (riemannianVolume I M) ⟨x, hx, hlt⟩
-  have hnull : riemannianVolume I M U = 0 := by
-    have hle' : (riemannianVolume I M).restrict (Ω : Set M) {y | ¬ f y ≤ g y} = 0 := by
-      simpa only [Filter.EventuallyLE, ae_iff] using hle
-    rw [Measure.restrict_apply' Ω.isOpen.measurableSet] at hle'
-    exact measure_mono_null (show U ⊆ {y | ¬ f y ≤ g y} ∩ (Ω : Set M) from
-      fun y hy ↦ ⟨not_le.mpr hy.2, hy.1⟩) hle'
-  exact hpos.ne' hnull
-
-omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
-  [MeasurableSpace M] [BorelSpace M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- Locality of `laplaceBeltrami` for `C²` functions agreeing on a neighborhood of `x`. -/
-private lemma laplaceBeltrami_congr_of_eventuallyEq {f g : M → ℝ} {x : M}
-    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hfg : f =ᶠ[𝓝 x] g) :
-    laplaceBeltrami I f x = laplaceBeltrami I g x := by
-  let _ : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
-  let _ : IsManifold I ((1 : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  have hg : ContMDiffAt I 𝓘(ℝ) 2 g x := hf.congr_of_eventuallyEq hfg.symm
-  have hgrad {u : M → ℝ} (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) :
-      MDifferentiableAt I I.tangent (fun y ↦ (⟨y, mgradient I u y⟩ : TangentBundle I M)) x :=
-    (contMDiffAt_mgradient (I := I) (n := 1)
-      (by simpa only [one_add_one_eq_two] using hu)).mdifferentiableAt (by simp)
-  have hev : ∀ᶠ y in 𝓝 x, mgradient I f y = mgradient I g y := by
-    filter_upwards [hfg.eventuallyEq_nhds] with y hy
-    apply ext_inner_right ℝ
-    intro v
-    rw [inner_mgradient, inner_mgradient, hy.mvfderiv_eq]
-  have hcov := (CovariantDerivative.leviCivitaConnection I M).isCovariantDerivativeOnUniv
-  rw [laplaceBeltrami_def, divergence_def,
-    hcov.congr_of_eventuallyEq (hgrad hf) (hgrad hg) Filter.univ_mem hev,
-    ← divergence_def, ← laplaceBeltrami_def]
 
 omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
   [MeasurableSpace M] [BorelSpace M]
@@ -211,6 +166,9 @@ theorem smoothDirichletResolventOne_pde (hdim : 1 ≤ Module.finrank ℝ E)
     ∀ x ∈ (Ω : Set M),
       -laplaceBeltrami I (smoothDirichletResolventOne I hdim Ω hΩ hlam) x +
         lam * smoothDirichletResolventOne I hdim Ω hΩ hlam x = 1 := by
+  let _ : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
+  let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   have hspec := Classical.choose_spec (exists_smooth_dirichletResolvent_one I hdim Ω hΩ hlam)
   intro x hx
   have hw2 : ContMDiffAt I 𝓘(ℝ) 2
@@ -265,15 +223,14 @@ theorem smoothDirichletResolventOne_eq_of_ae_eq (hdim : 1 ≤ Module.finrank ℝ
     (hw_ae : (dirichletResolventL2 I Ω hlam (oneLpOpens I Ω hΩ) : M → ℝ)
       =ᵐ[(riemannianVolume I M).restrict (Ω : Set M)] w) :
     ∀ x ∈ (Ω : Set M), w x = smoothDirichletResolventOne I hdim Ω hΩ hlam x := by
+  let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
   have hsm_cont : ContinuousOn (smoothDirichletResolventOne I hdim Ω hΩ hlam) (Ω : Set M) :=
     (contMDiffOn_smoothDirichletResolventOne I hdim Ω hΩ hlam).continuousOn
   have hae : w =ᵐ[(riemannianVolume I M).restrict (Ω : Set M)]
       smoothDirichletResolventOne I hdim Ω hΩ hlam :=
     hw_ae.symm.trans (smoothDirichletResolventOne_ae_eq I hdim Ω hΩ hlam)
-  intro x hx
-  exact le_antisymm
-    (le_of_ae_le_on_open I hw_cont hsm_cont hae.le x hx)
-    (le_of_ae_le_on_open I hsm_cont hw_cont hae.symm.le x hx)
+  exact Measure.eqOn_of_ae_eq hae hw_cont hsm_cont
+    (by rw [Ω.isOpen.interior_eq]; exact subset_closure)
 
 /-! ### Section 2: Exhaustion Resolvent Limit -/
 
@@ -324,22 +281,6 @@ theorem exhaustionResolventOne_bounds (hdim : 1 ≤ Module.finrank ℝ E)
   · exact le_of_tendsto' (htend.const_mul lam) fun k ↦
       (smoothDirichletResolventOne_bounds I hdim (Ω k) (hΩ_comp k) hlam x).2
 
-omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [MeasurableSpace M] [BorelSpace M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- Every compact subset of `M` is contained in a single stage `Ω k₀` of a monotone open cover. -/
-private lemma exists_subset_stage_of_isCompact {Ω : ℕ → Opens M}
-    (hΩ_mono : Monotone Ω) (hΩ_cover : (⋃ k, (Ω k : Set M)) = Set.univ)
-    {K : Set M} (hK : IsCompact K) :
-    ∃ k₀ : ℕ, K ⊆ (Ω k₀ : Set M) := by
-  have hsub : K ⊆ ⋃ k : ℕ, (Ω k : Set M) := by rw [hΩ_cover]; exact subset_univ K
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun k ↦ (Ω k : Set M)) (fun k ↦ (Ω k).isOpen) hsub
-  refine ⟨t.sup id, fun x hx ↦ ?_⟩
-  obtain ⟨k, hk, hxk⟩ := mem_iUnion₂.mp (ht hx)
-  exact hΩ_mono (Finset.le_sup (f := id) hk) hxk
-
 /-- Global `C^∞` regularity and pointwise elliptic PDE `-Δ w + λ w = 1` for the exhaustion
 resolvent limit `exhaustionResolventOne`. -/
 theorem contMDiff_and_pde_exhaustionResolventOne (hdim : 1 ≤ Module.finrank ℝ E)
@@ -377,7 +318,9 @@ theorem contMDiff_and_pde_exhaustionResolventOne (hdim : 1 ≤ Module.finrank �
     have hK_comp : IsCompact (hkCoordFromEuc I hdim' p '' Metric.closedBall ξ₀ r) :=
       (isCompact_closedBall ξ₀ r).image_of_continuousOn
         ((contMDiffOn_hkCoordFromEuc (I := I) hdim' p).continuousOn.mono hcl_sub)
-    obtain ⟨k₀, hk₀⟩ := exists_subset_stage_of_isCompact hΩ_mono hΩ_cover hK_comp
+    obtain ⟨k₀, hk₀⟩ := hK_comp.elim_directed_cover (fun k ↦ (Ω k : Set M))
+      (fun k ↦ (Ω k).isOpen) (by rw [hΩ_cover]; exact subset_univ _)
+      (Monotone.directed_le fun i j hij ↦ hΩ_mono hij)
     have hcl_in_Ω : ∀ k ≥ k₀,
         hkCoordFromEuc I hdim' p '' Metric.closedBall ξ₀ r ⊆ (Ω k : Set M) :=
       fun k hk ↦ hk₀.trans (hΩ_mono hk)
@@ -579,7 +522,7 @@ theorem weakOmoriYau_of_exhaustionResolventOne_eq_inv [Nonempty M]
         (Ω k : Set M) :=
       continuousOn_const.mul (continuousOn_const.sub (continuousOn_const.mul
         (contMDiffOn_smoothDirichletResolventOne I hdim (Ω k) (hΩ_comp k) hlam).continuousOn))
-    exact le_of_ae_le_on_open I hv_c2.continuous.continuousOn hcont_rhs hae x₀ (hΩ_mono hk hk₀)
+    exact hv_c2.continuous.continuousOn.le_of_ae_le (Ω k).isOpen hcont_rhs hae x₀ (hΩ_mono hk hk₀)
   have hlim_rhs : Tendsto
       (fun k ↦ A * (1 - lam * smoothDirichletResolventOne I hdim (Ω k) (hΩ_comp k) hlam x₀))
       atTop (𝓝 (0 : ℝ)) := by

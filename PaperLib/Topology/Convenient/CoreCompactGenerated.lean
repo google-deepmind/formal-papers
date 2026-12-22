@@ -51,6 +51,11 @@ This module develops core-compactly generated topological spaces (`Topology.Core
 - `Topology.coreCompactlyGeneratedSpace_prop`, `Topology.coreCompactlyGeneratedSpace_real`,
   `Topology.coreCompactSpace_prod_real_prop`, `Topology.coreCompactlyGeneratedSpace_rat`,
   `Topology.not_isOpen_eval_withScott_opens_rat`: `[Nontrivial]` positive and separating witnesses.
+
+## References
+
+* Qingguo Li, Hualin Miao, *The core compactly generated topology*, arXiv:2305.00372 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -551,10 +556,10 @@ private lemma exists_directedOn_closure_card_le_aux {P : Type u} [Preorder P] {D
     ∃ T : Set P, S ⊆ T ∧ T ⊆ D ∧ T.Nonempty ∧ DirectedOn (· ≤ ·) T ∧ #T ≤ max ℵ₀ #S := by
   classical
   have hpair : ∀ x y : D, ∃ z : D, (x : P) ≤ z ∧ (y : P) ≤ z := fun x y ↦ by
-    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.1 x.2 y.1 y.2
+    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.val x.property y.val y.property
     exact ⟨⟨z, hzD⟩, hxz, hyz⟩
   choose ub hub₁ hub₂ using hpair
-  let step : Set D → Set D := fun A ↦ A ∪ (fun p : A × A ↦ ub p.1.1 p.2.1) '' Set.univ
+  let step : Set D → Set D := fun A ↦ A ∪ (fun p : A × A ↦ ub p.1.val p.2.val) '' Set.univ
   let A₀ : Set D := (↑) ⁻¹' S
   let F : ℕ → Set D := fun n ↦ Nat.rec A₀ (fun _ prev ↦ step prev) n
   have hF_mono : ∀ n, F n ⊆ F (n + 1) := fun n _ hx ↦ Or.inl hx
@@ -566,7 +571,7 @@ private lemma exists_directedOn_closure_card_le_aux {P : Type u} [Preorder P] {D
   let U : Set D := ⋃ n, F n
   let T : Set P := (↑) '' U
   have hST : S ⊆ T := fun x hxS ↦ ⟨⟨x, hSD hxS⟩, Set.mem_iUnion.mpr ⟨0, hxS⟩, rfl⟩
-  have hTD : T ⊆ D := by rintro _ ⟨x, _, rfl⟩; exact x.2
+  have hTD : T ⊆ D := by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hTne : T.Nonempty := hSne.mono hST
   have hTdir : DirectedOn (· ≤ ·) T := by
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
@@ -585,15 +590,15 @@ private lemma exists_directedOn_closure_card_le_aux {P : Type u} [Preorder P] {D
     induction n with
     | zero =>
       have hA₀ : #↥(F 0) = #S := Cardinal.mk_congr
-        { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-          invFun := fun x ↦ ⟨⟨x.1, hSD x.2⟩, x.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+          invFun := fun x ↦ ⟨⟨x.val, hSD x.property⟩, x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       exact hA₀.le.trans (le_max_right _ _)
     | succ n ihn =>
       have hstep : #↥(step (F n)) ≤ #↥(F n) + #↥(F n) * #↥(F n) := by
         refine (Cardinal.mk_union_le (F n) _).trans (add_le_add le_rfl ?_)
-        let g : ↥(F n) × ↥(F n) → D := fun p ↦ ub p.1.1 p.2.1
+        let g : ↥(F n) × ↥(F n) → D := fun p ↦ ub p.1.val p.2.val
         calc #↥(g '' Set.univ)
             ≤ #(↥(F n) × ↥(F n)) := by
               simpa using Cardinal.mk_image_le (f := g) (s := Set.univ)
@@ -617,9 +622,9 @@ private lemma wellFoundedOn_lt_range_of_monotone {ι P : Type*} [LinearOrder ι]
     [Preorder P] {f : ι → P} (hf : Monotone f) :
     (Set.range f).WellFoundedOn (· < ·) := by
   classical
-  let idx : Set.range f → ι := fun x ↦ wellFounded_lt.min {i : ι | f i = x.1} x.2
-  have hidx_eq : ∀ x : Set.range f, f (idx x) = x.1 :=
-    fun x ↦ wellFounded_lt.min_mem {i : ι | f i = x.1} x.2
+  let idx : Set.range f → ι := fun x ↦ wellFounded_lt.min {i : ι | f i = x.val} x.property
+  have hidx_eq : ∀ x : Set.range f, f (idx x) = x.val :=
+    fun x ↦ wellFounded_lt.min_mem {i : ι | f i = x.val} x.property
   have hsub : ∀ a b : Set.range f, Subrel (· < ·) (· ∈ Set.range f) a b →
       InvImage (· < ·) idx a b := by
     intro x y hxy
@@ -677,14 +682,15 @@ private lemma dirSupInacc_of_wellOrderedChain_aux :
           #A ≤ max ℵ₀ #(Set.Iic α)
       have hrec_step :
           ∀ (α : κ.ord.ToType) (f : ∀ β < α, {A : Set P // Good β A}),
-            {A : Set P // Good α A ∧ ∀ β (h : β < α), (f β h).1 ⊆ A} := by
+            {A : Set P // Good α A ∧ ∀ β (h : β < α), (f β h).val ⊆ A} := by
         intro α f
-        let S : Set P := {(e α : P)} ∪ ⋃ (β : {β // β < α}), (f β.1 β.2).1
+        let S : Set P := {(e α : P)} ∪ ⋃ (β : {β // β < α}), (f β.val β.property).val
         have hSD : S ⊆ D := by
           intro x hx
           rcases hx with hx1 | hx2
-          · rw [Set.mem_singleton_iff.mp hx1]; exact (e α).2
-          · rw [Set.mem_iUnion] at hx2; obtain ⟨β, hxβ⟩ := hx2; exact (f β.1 β.2).2.1 hxβ
+          · rw [Set.mem_singleton_iff.mp hx1]; exact (e α).property
+          · rw [Set.mem_iUnion] at hx2; obtain ⟨β, hxβ⟩ :=
+              hx2; exact (f β.val β.property).property.1 hxβ
         have hSne : S.Nonempty := ⟨(e α : P), Or.inl rfl⟩
         let μ : Cardinal.{u} := max ℵ₀ #(Set.Iic α)
         have hμ_inf : ℵ₀ ≤ μ := le_max_left _ _
@@ -692,22 +698,23 @@ private lemma dirSupInacc_of_wellOrderedChain_aux :
           refine (Cardinal.mk_union_le _ _).trans ?_
           have hsing : #({(e α : P)} : Set P) ≤ μ := by
             simpa using (Cardinal.one_le_aleph0.trans hμ_inf)
-          have hU_le : #(⋃ (β : {β // β < α}), (f β.1 β.2).1) ≤ μ := by
-            have hbound : ∀ β : {β // β < α}, #((f β.1 β.2).1) ≤ μ := fun β ↦
-              (f β.1 β.2).2.2.2.2.2.trans
-                (max_le_max_left _ (Cardinal.mk_le_mk_of_subset (Set.Iic_subset_Iic.mpr β.2.le)))
+          have hU_le : #(⋃ (β : {β // β < α}), (f β.val β.property).val) ≤ μ := by
+            have hbound : ∀ β : {β // β < α}, #((f β.val β.property).val) ≤ μ := fun β ↦
+              (f β.val β.property).property.2.2.2.2.trans
+                (max_le_max_left _ (Cardinal.mk_le_mk_of_subset
+                    (Set.Iic_subset_Iic.mpr β.property.le)))
             have hidx : #{β : κ.ord.ToType // β < α} ≤ μ :=
               (Cardinal.mk_le_mk_of_subset (s := Set.Iio α) (t := Set.Iic α)
                 Set.Iio_subset_Iic_self).trans (le_max_right _ _)
-            calc #(⋃ (β : {β // β < α}), (f β.1 β.2).1)
-                ≤ Cardinal.sum (fun β : {β // β < α} ↦ #((f β.1 β.2).1)) :=
+            calc #(⋃ (β : {β // β < α}), (f β.val β.property).val)
+                ≤ Cardinal.sum (fun β : {β // β < α} ↦ #((f β.val β.property).val)) :=
                   Cardinal.mk_iUnion_le_sum_mk
               _ ≤ Cardinal.sum (fun _ : {β // β < α} ↦ μ) :=
                   Cardinal.sum_le_sum _ _ hbound
               _ = #{β : κ.ord.ToType // β < α} * μ := by simp [Cardinal.sum_const]
               _ ≤ μ * μ := mul_le_mul' hidx le_rfl
               _ = μ := Cardinal.mul_eq_self hμ_inf
-          calc #({(e α : P)} : Set P) + #(⋃ (β : {β // β < α}), (f β.1 β.2).1)
+          calc #({(e α : P)} : Set P) + #(⋃ (β : {β // β < α}), (f β.val β.property).val)
               ≤ μ + μ := add_le_add hsing hU_le
             _ = μ := Cardinal.add_eq_self hμ_inf
         have hcl := exists_directedOn_closure_card_le_aux hSD hSne hdir
@@ -719,7 +726,7 @@ private lemma dirSupInacc_of_wellOrderedChain_aux :
       let B : κ.ord.ToType → Set P :=
         WellFounded.fix wellFounded_lt fun α f ↦
           if h : ∀ (β : κ.ord.ToType) (hβ : β < α), Good β (f β hβ) then
-            (hrec_step α fun β hβ ↦ ⟨f β hβ, h β hβ⟩).1
+            (hrec_step α fun β hβ ↦ ⟨f β hβ, h β hβ⟩).val
           else D
       have hB_good : ∀ α, Good α (B α) ∧ ∀ β < α, B β ⊆ B α := by
         intro α
@@ -727,16 +734,16 @@ private lemma dirSupInacc_of_wellOrderedChain_aux :
         | ind α ihα =>
           have hprev : ∀ (β : κ.ord.ToType) (hβ : β < α), Good β (B β) :=
             fun β hβ ↦ (ihα β hβ).1
-          have hBeq : B α = (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).1 := by
+          have hBeq : B α = (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).val := by
             have hfix : B α =
                 (if h : ∀ (β : κ.ord.ToType) (hβ : β < α), Good β (B β) then
-                  (hrec_step α fun β hβ ↦ ⟨B β, h β hβ⟩).1
+                  (hrec_step α fun β hβ ↦ ⟨B β, h β hβ⟩).val
                 else D) := WellFounded.fix_eq _ _ α
             rw [hfix]
             split_ifs
             rfl
           rw [hBeq]
-          exact (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).2
+          exact (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).property
       have hB_mono : Monotone B := fun α β hαβ ↦ by
         rcases hαβ.eq_or_lt with rfl | hlt
         · exact Subset.rfl
@@ -797,7 +804,7 @@ private lemma withScott_locallyCompactSpace_of_linearOrder_sup
       by_cases hemp : U₀ᶜ = ∅
       · exact Or.inl (Set.compl_empty_iff.mp hemp)
       · right
-        have hne : U₀ᶜ.Nonempty := Set.nonempty_iff_ne_empty.mpr hemp
+        have hne : U₀ᶜ.Nonempty := Set.ne_empty_iff_nonempty.mp hemp
         obtain ⟨a, ha⟩ := hsup U₀ᶜ hne
         have ha_not : a ∉ U₀ := by
           intro haU
@@ -886,10 +893,10 @@ private lemma subChain_isLUB {P : Type u} [PartialOrder P] [Order.IsDirectedComp
     {C : Set P} (hCchain : IsChain (· ≤ ·) C)
     (S : Set {w : P | ∃ E : Set P, E ⊆ C ∧ E.Nonempty ∧ IsLUB E w}) (hSne : S.Nonempty) :
     ∃ v : {w : P | ∃ E : Set P, E ⊆ C ∧ E.Nonempty ∧ IsLUB E w},
-      IsLUB S v ∧ IsLUB (Subtype.val '' S) v.1 := by
+      IsLUB S v ∧ IsLUB (Subtype.val '' S) v.val := by
   classical
   let C' := {w : P | ∃ E : Set P, E ⊆ C ∧ E.Nonempty ∧ IsLUB E w}
-  have hex : ∀ w : C', ∃ E : Set P, E ⊆ C ∧ E.Nonempty ∧ IsLUB E w.1 := fun w ↦ w.2
+  have hex : ∀ w : C', ∃ E : Set P, E ⊆ C ∧ E.Nonempty ∧ IsLUB E w.val := fun w ↦ w.property
   choose E hEC hEne hElub using hex
   let U : Set P := ⋃ w ∈ S, E w
   have hUC : U ⊆ C := Set.iUnion₂_subset fun w _ ↦ hEC w
@@ -900,7 +907,7 @@ private lemma subChain_isLUB {P : Type u} [PartialOrder P] [Order.IsDirectedComp
   have hUdir : DirectedOn (· ≤ ·) U := (hCchain.mono hUC).directedOn
   obtain ⟨v, hv⟩ := Order.IsDirectedComplete.exists_isLUB hUne hUdir
   refine ⟨⟨v, U, hUC, hUne, hv⟩, ⟨fun w hwS ↦ ?_, fun b hb ↦ ?_⟩, ⟨?_, fun b hb ↦ hv.2 ?_⟩⟩
-  · change w.1 ≤ v
+  · change w.val ≤ v
     exact (hElub w).2 fun x hx ↦ hv.1 (Set.mem_biUnion hwS hx)
   · refine hv.2 ?_
     rintro x hxU
@@ -917,12 +924,12 @@ private lemma withScott_locallyCompactSpace_of_orderIso {α β : Type*} [Preorde
     LocallyCompactSpace (WithScott β) := by
   have he_cont :
       Continuous (fun x : WithScott α ↦ WithScott.toScott (e (WithScott.ofScott x))) := by
-    rw [← IsScott.scottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial)]
+    rw [← IsScott.upperScottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial)]
     intro D _ _ _ a hDlub
     exact e.isLUB_image'.mpr hDlub
   have he_symm_cont :
       Continuous (fun y : WithScott β ↦ WithScott.toScott (e.symm (WithScott.ofScott y))) := by
-    rw [← IsScott.scottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial)]
+    rw [← IsScott.upperScottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial)]
     intro D _ _ _ b hDlub
     exact e.symm.isLUB_image'.mpr hDlub
   let h : WithScott α ≃ₜ WithScott β :=
@@ -965,14 +972,14 @@ instance WithScott.instUCoreCompactlyGeneratedSpace {P : Type u} [PartialOrder P
   have hc₀_ex : ∃ c : C, ∀ y : C, ¬ (y : P) < c := by
     obtain ⟨c, _, hcmin⟩ := hCwf.has_min Set.univ ⟨⟨hCne.some, hCne.some_mem⟩, trivial⟩
     exact ⟨c, fun y hy ↦ hcmin y trivial hy⟩
-  let c₀ : P := hc₀_ex.choose.1
-  have hc₀_mem : c₀ ∈ C := hc₀_ex.choose.2
+  let c₀ : P := hc₀_ex.choose.val
+  have hc₀_mem : c₀ ∈ C := hc₀_ex.choose.property
   have hc₀_min : ∀ y ∈ C, ¬ y < c₀ := fun y hy ↦ hc₀_ex.choose_spec ⟨y, hy⟩
   have hbot_mem : c₀ ∈ C' :=
     ⟨{c₀}, Set.singleton_subset_iff.mpr hc₀_mem, Set.singleton_nonempty c₀, isLUB_singleton⟩
   let botC' : C' := ⟨c₀, hbot_mem⟩
   have hbot_le : ∀ w : C', botC' ≤ w := fun w ↦ by
-    obtain ⟨E, hEC, ⟨x, hxE⟩, hlub⟩ := w.2
+    obtain ⟨E, hEC, ⟨x, hxE⟩, hlub⟩ := w.property
     have hcx : c₀ ≤ x := by
       rcases hCchain.total hc₀_mem (hEC hxE) with h | h
       · exact h
@@ -981,16 +988,16 @@ instance WithScott.instUCoreCompactlyGeneratedSpace {P : Type u} [PartialOrder P
         · exact le_of_eq heq.symm
     exact hcx.trans (hlub.1 hxE)
   let le_total_C' : ∀ w₁ w₂ : C', w₁ ≤ w₂ ∨ w₂ ≤ w₁ := fun w₁ w₂ ↦ by
-    obtain ⟨E₁, hE₁C, _, hE₁lub⟩ := w₁.2
-    obtain ⟨E₂, hE₂C, _, hE₂lub⟩ := w₂.2
+    obtain ⟨E₁, hE₁C, _, hE₁lub⟩ := w₁.property
+    obtain ⟨E₂, hE₂C, _, hE₂lub⟩ := w₂.property
     by_cases h : w₁ ≤ w₂
     · exact Or.inl h
     · right
-      have hex : ∃ x ∈ E₁, ¬ x ≤ w₂.1 := by
+      have hex : ∃ x ∈ E₁, ¬ x ≤ w₂.val := by
         by_contra! hall
         exact h (hE₁lub.2 hall)
       obtain ⟨x, hxE₁, hnot⟩ := hex
-      have hE₂ub : w₂.1 ≤ x := hE₂lub.2 fun y hyE₂ ↦ by
+      have hE₂ub : w₂.val ≤ x := hE₂lub.2 fun y hyE₂ ↦ by
         rcases hCchain.total (hE₁C hxE₁) (hE₂C hyE₂) with hxy | hyx
         · exact False.elim (hnot (hxy.trans (hE₂lub.1 hyE₂)))
         · exact hyx
@@ -1017,8 +1024,9 @@ instance WithScott.instUCoreCompactlyGeneratedSpace {P : Type u} [PartialOrder P
     withScott_locallyCompactSpace_of_orderIso e
   have hCC_L : PaperLib.CoreCompactSpace (WithScott L) :=
     @PaperLib.instCoreCompactSpaceOfLocallyCompactSpace (WithScott L) _ hLC_L
-  let f : WithScott L → WithScott P := fun x ↦ WithScott.toScott (eqL.symm (WithScott.ofScott x)).1
-  have hf_scott : ScottContinuous f := by
+  let f : WithScott L → WithScott P :=
+      fun x ↦ WithScott.toScott (eqL.symm (WithScott.ofScott x)).val
+  have hf_scott : UpperScottContinuous f := by
     intro D hDne _ b hDlub
     let S : Set C' := eqL.symm '' (WithScott.ofScott '' D)
     have hSne : S.Nonempty := (hDne.image _).image _
@@ -1039,17 +1047,17 @@ instance WithScott.instUCoreCompactlyGeneratedSpace {P : Type u} [PartialOrder P
     rw [himg_eq]
     have hsub := subChain_isLUB hCchain S hSne
     have hveq : hsub.choose = eqL.symm b.ofScott := hsub.choose_spec.1.unique hLub_pre
-    have hsub2 : IsLUB (Subtype.val '' S) (eqL.symm b.ofScott).1 := by
+    have hsub2 : IsLUB (Subtype.val '' S) (eqL.symm b.ofScott).val := by
       rw [← hveq]
       exact hsub.choose_spec.2
     exact hsub2
   have hf_cont : Continuous f :=
-    (IsScott.scottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial)).mp
-      (scottContinuousOn_univ.mpr hf_scott)
+    (IsScott.upperScottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial)).mp
+      (upperScottContinuousOn_univ.mpr hf_scott)
   have hpre_open : IsOpen (f ⁻¹' U) :=
     hU (CoreCompactCat.of (WithScott L)) ⟨f, hf_cont⟩
   let C_L : Set (WithScott L) :=
-    {x | ∃ c ∈ C, (eqL.symm x.ofScott).1 = c}
+    {x | ∃ c ∈ C, (eqL.symm x.ofScott).val = c}
   have hCL_ne : C_L.Nonempty := by
     obtain ⟨c, hc⟩ := hCne
     let c' : C' :=
@@ -1061,33 +1069,34 @@ instance WithScott.instUCoreCompactlyGeneratedSpace {P : Type u} [PartialOrder P
     rintro x ⟨cx, hcx, hx⟩ y ⟨cy, hcy, hy⟩
     rcases hCchain.total hcx hcy with hxy | hyx
     · refine ⟨y, ⟨cy, hcy, hy⟩, ?_, le_rfl⟩
-      change (eqL.symm x.ofScott).1 ≤ (eqL.symm y.ofScott).1
+      change (eqL.symm x.ofScott).val ≤ (eqL.symm y.ofScott).val
       rw [hx, hy]; exact hxy
     · refine ⟨x, ⟨cx, hcx, hx⟩, le_rfl, ?_⟩
-      change (eqL.symm y.ofScott).1 ≤ (eqL.symm x.ofScott).1
+      change (eqL.symm y.ofScott).val ≤ (eqL.symm x.ofScott).val
       rw [hx, hy]; exact hyx
   let u' : C' := ⟨u, C, Subset.rfl, hCne, hClub⟩
   let uL : WithScott L := WithScott.toScott (eqL u')
   have hCL_lub : IsLUB C_L uL := by
     refine ⟨?_, fun q hq ↦ ?_⟩
     · rintro x ⟨c, hc, hx⟩
-      change (eqL.symm x.ofScott).1 ≤ (eqL.symm (eqL u')).1
+      change (eqL.symm x.ofScott).val ≤ (eqL.symm (eqL u')).val
       simp only [Equiv.symm_apply_apply, hx]
       exact hClub.1 hc
-    · change (eqL.symm (eqL u')).1 ≤ (eqL.symm q.ofScott).1
+    · change (eqL.symm (eqL u')).val ≤ (eqL.symm q.ofScott).val
       simp only [Equiv.symm_apply_apply]
       refine hClub.2 fun c hc ↦ ?_
       let c' : C' := ⟨c, {c}, Set.singleton_subset_iff.mpr hc, Set.singleton_nonempty c,
         isLUB_singleton⟩
       have hxq := hq (show WithScott.toScott (eqL c') ∈ C_L from ⟨c, hc, by
         dsimp only [c']; simp only [WithScott.ofScott_toScott, Equiv.symm_apply_apply]⟩)
-      change (eqL.symm (WithScott.ofScott (WithScott.toScott (eqL c')))).1 ≤ (eqL.symm q.ofScott).1
+      change (eqL.symm (WithScott.ofScott (WithScott.toScott (eqL c')))).val ≤
+          (eqL.symm q.ofScott).val
         at hxq
       dsimp only [c'] at hxq
       simp only [WithScott.ofScott_toScott, Equiv.symm_apply_apply] at hxq
       exact hxq
   have huL : uL ∈ f ⁻¹' U := by
-    change (eqL.symm (eqL u')).1 ∈ U₀
+    change (eqL.symm (eqL u')).val ∈ U₀
     dsimp only [u']
     rw [Equiv.symm_apply_apply]
     exact huU

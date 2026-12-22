@@ -45,9 +45,14 @@ rooted tree automorphism groups `SeqTreeAut X`, building on
   `SeqTreeAut.IsBranchSubgroup`, `SeqTreeAut.IsBranchSubgroup.infinite`,
   `SeqTreeAut.IsBranchSubgroup.not_isMulCommutative`, `SeqTreeAut.isBranchSubgroup_top`,
   `SeqTreeAut.not_isBranchSubgroup_bot`
+
+## References
+
+* Alex Bishop, Eduard Schesler, *A branch group with unsolvable conjugacy problem*,
+  arXiv:2509.12161 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped SeqTreeWord
 
@@ -72,15 +77,15 @@ private lemma seqTreeWord_not_both_isPrefix_of_incomparable {X : ℕ → Type*}
     {u v z : SeqTreeWord X} (huv : ¬ u ≤_pref v) (hvu : ¬ v ≤_pref u)
     (huz : u ≤_pref z) (hvz : v ≤_pref z) : False := by
   rcases le_total u.1 v.1 with hle | hle
-  · exact huv ⟨hle, fun i ↦ (huz.2 i).trans (hvz.2 ⟨i.1, lt_of_lt_of_le i.2 hle⟩).symm⟩
-  · exact hvu ⟨hle, fun i ↦ (hvz.2 i).trans (huz.2 ⟨i.1, lt_of_lt_of_le i.2 hle⟩).symm⟩
+  · exact huv ⟨hle, fun i ↦ (huz.2 i).trans (hvz.2 ⟨i.val, lt_of_lt_of_le i.isLt hle⟩).symm⟩
+  · exact hvu ⟨hle, fun i ↦ (hvz.2 i).trans (huz.2 ⟨i.val, lt_of_lt_of_le i.isLt hle⟩).symm⟩
 
 private def levelWordRelabelEquiv {X Y : ℕ → Type*} (e : ∀ n, X n ≃ Y n) (n : ℕ) :
     LevelWord X n ≃ LevelWord Y n where
-  toFun v i := e i.1 (v i)
-  invFun v i := (e i.1).symm (v i)
-  left_inv v := funext fun i ↦ (e i.1).symm_apply_apply (v i)
-  right_inv v := funext fun i ↦ (e i.1).apply_symm_apply (v i)
+  toFun v i := e i.val (v i)
+  invFun v i := (e i.val).symm (v i)
+  left_inv v := funext fun i ↦ (e i.val).symm_apply_apply (v i)
+  right_inv v := funext fun i ↦ (e i.val).apply_symm_apply (v i)
 
 namespace SeqTreeAut
 
@@ -92,7 +97,7 @@ variable {X : ℕ → Type*}
 
 /-- Vertex stabilizer $\mathrm{St}_G(v) := \{g \in G \mid g \cdot v = v\} \le
 \mathrm{Aut}(\mathcal{T}_X)$. -/
-def vertexStabilizer (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ} (v : LevelWord X ℓ) :
+@[expose] def vertexStabilizer (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ} (v : LevelWord X ℓ) :
     Subgroup (SeqTreeAut X) where
   carrier := {g | g ∈ G ∧ g • v = v}
   one_mem' := ⟨G.one_mem, one_smul _ v⟩
@@ -135,19 +140,19 @@ theorem vertexStabilizer_nil (G : Subgroup (SeqTreeAut X)) (v : LevelWord X 0) :
 
 /-- Section homomorphism $\mathrm{St}_{\mathrm{Aut}(\mathcal{T}_X)}(v) \to
 \mathrm{Aut}(\mathcal{T}_{X^{[\ell]}})$ sending $g \mapsto g|_v$. -/
-def vertexStabilizerRestrictHom {ℓ : ℕ} (v : LevelWord X ℓ) :
+@[expose] def vertexStabilizerRestrictHom {ℓ : ℕ} (v : LevelWord X ℓ) :
     vertexStabilizer (⊤ : Subgroup (SeqTreeAut X)) v →* SeqTreeAut (SeqTreeShift X ℓ) where
-  toFun g := g.1.restrict v
+  toFun g := g.val.restrict v
   map_one' := one_restrict v
   map_mul' g₁ g₂ := by
-    have hg₂ : g₂.1 • v = v := mem_vertexStabilizer_top_iff.mp g₂.2
-    change (g₁.1 * g₂.1).restrict v = g₁.1.restrict v * g₂.1.restrict v
+    have hg₂ : g₂.val • v = v := mem_vertexStabilizer_top_iff.mp g₂.property
+    change (g₁.val * g₂.val).restrict v = g₁.val.restrict v * g₂.val.restrict v
     rw [restrict_mul, hg₂]
 
 @[simp, grind =]
 theorem vertexStabilizerRestrictHom_apply {ℓ : ℕ} (v : LevelWord X ℓ)
     (g : vertexStabilizer (⊤ : Subgroup (SeqTreeAut X)) v) :
-    vertexStabilizerRestrictHom v g = g.1.restrict v := rfl
+    vertexStabilizerRestrictHom v g = g.val.restrict v := rfl
 
 theorem mem_vertexStabilizer_apply_iff {G : Subgroup (SeqTreeAut X)} {h : SeqTreeAut X}
     (hh : h ∈ G) {ℓ : ℕ} (v : LevelWord X ℓ) {g : SeqTreeAut X} :
@@ -173,7 +178,7 @@ theorem vertexStabilizer_top_apply (h : SeqTreeAut X) {ℓ : ℕ} (v : LevelWord
 
 /-- Level-$n$ stabilizer $\mathrm{St}_G(n) := G \cap \ker(\mathrm{res}_n) \le
 \mathrm{Aut}(\mathcal{T}_X)$. -/
-def levelStabilizer (G : Subgroup (SeqTreeAut X)) (n : ℕ) : Subgroup (SeqTreeAut X) :=
+@[expose] def levelStabilizer (G : Subgroup (SeqTreeAut X)) (n : ℕ) : Subgroup (SeqTreeAut X) :=
   G ⊓ (SeqTreeAut.truncHom n).ker
 
 /-- Definitional unfolding of `SeqTreeAut.levelStabilizer G n`. -/
@@ -207,7 +212,7 @@ theorem mem_levelStabilizer_iff_forall_fst_le {G : Subgroup (SeqTreeAut X)} {n :
       (congrArg (SeqTruncatedTreeAut.levelHom ⟨k, Nat.lt_succ_of_le hk⟩) h) v
     rw [levelHom_truncHom, map_one, Equiv.Perm.one_apply] at htr
     simpa [mk_levelHom] using congrArg (fun w : LevelWord X k ↦ (⟨k, w⟩ : SeqTreeWord X)) htr
-  · have hv := h ⟨k.1, v⟩ (Nat.le_of_lt_succ k.2); rw [← mk_levelHom] at hv
+  · have hv := h ⟨k.val, v⟩ (Nat.le_of_lt_succ k.isLt); rw [← mk_levelHom] at hv
     simpa [levelHom_truncHom] using eq_of_heq (Sigma.mk.inj_iff.mp hv).2
 
 /-- When every $X_k$ is nonempty, $\mathrm{St}_G(n)$ is characterized by $\pi_n(g) = 1$. -/
@@ -371,7 +376,7 @@ section RigidStabilizers
 variable {X : ℕ → Type*}
 
 /-- Word action of the canonical rigid lift $\iota_v(\gamma)$ on `SeqTreeWord X`. -/
-noncomputable def rigidLiftFun {d : ℕ} (v : LevelWord X d)
+@[expose] noncomputable def rigidLiftFun {d : ℕ} (v : LevelWord X d)
     (γ : SeqTreeAut (SeqTreeShift X d)) (u : SeqTreeWord X) : SeqTreeWord X := by
   classical
   exact if (⟨d, v⟩ : SeqTreeWord X) ≤_pref u then SeqTreeWord.append v (γ (u.drop d)) else u
@@ -427,17 +432,17 @@ private lemma isPrefix_rigidLiftFun {d : ℕ} (v : LevelWord X d)
         by_contra hlt; apply hv₁
         have hdu₁ : d ≤ u₁.1 := Nat.le_of_not_ge hlt
         refine ⟨hdu₁, fun i ↦ ?_⟩
-        have hi₁ := lt_of_lt_of_le i.2 hdu₁
-        exact (SeqTreeWord.append_snd_lt v w₂ (lt_of_lt_of_le hi₁ hu.fst_le) i.2).symm.trans
-          (hu.2 ⟨i.1, hi₁⟩).symm
+        have hi₁ := lt_of_lt_of_le i.isLt hdu₁
+        exact (SeqTreeWord.append_snd_lt v w₂ (lt_of_lt_of_le hi₁ hu.fst_le) i.isLt).symm.trans
+          (hu.2 ⟨i.val, hi₁⟩).symm
       have hu₁ : u₁ ≤_pref (⟨d, v⟩ : SeqTreeWord X) := ⟨hlen, fun i ↦
         (hu.2 i).trans (SeqTreeWord.append_snd_lt v w₂
-          (lt_of_lt_of_le i.2 hu.fst_le) (lt_of_lt_of_le i.2 hlen))⟩
+          (lt_of_lt_of_le i.isLt hu.fst_le) (lt_of_lt_of_le i.isLt hlen))⟩
       exact hu₁.trans (SeqTreeWord.isPrefix_append v (γ w₂))
     · rwa [rigidLiftFun_of_not_isPrefix hv₁, rigidLiftFun_of_not_isPrefix hv₂]
 
 /-- Permutation of `SeqTreeWord X` induced by the canonical rigid lift $\iota_v(\gamma)$. -/
-noncomputable def rigidLiftPerm {d : ℕ} (v : LevelWord X d)
+@[expose] noncomputable def rigidLiftPerm {d : ℕ} (v : LevelWord X d)
     (γ : SeqTreeAut (SeqTreeShift X d)) : Equiv.Perm (SeqTreeWord X) where
   toFun := rigidLiftFun v γ
   invFun := rigidLiftFun v γ⁻¹
@@ -447,7 +452,7 @@ noncomputable def rigidLiftPerm {d : ℕ} (v : LevelWord X d)
 /-- Canonical rigid lift homomorphism $\iota_v : \mathrm{Aut}(\mathcal{T}_{X^{[d]}}) \to
 \mathrm{Aut}(\mathcal{T}_X)$ mapping $v w \mapsto v\,\gamma(w)$ and fixing words without prefix
 $\langle d, v \rangle$. -/
-noncomputable def rigidLift {d : ℕ} (v : LevelWord X d) :
+@[expose] noncomputable def rigidLift {d : ℕ} (v : LevelWord X d) :
     SeqTreeAut (SeqTreeShift X d) →* SeqTreeAut X where
   toFun γ := ⟨rigidLiftPerm v γ, by exact length_rigidLiftFun v γ,
     by exact fun {_ _} hu ↦ isPrefix_rigidLiftFun v γ hu⟩
@@ -490,10 +495,10 @@ theorem levelHom_rigidLift {d : ℕ} (v : LevelWord X d) (γ : SeqTreeAut (SeqTr
 theorem truncHom_rigidLift {d : ℕ} (v : LevelWord X d) (γ : SeqTreeAut (SeqTreeShift X d)) :
     truncHom d (rigidLift v γ) = 1 := by
   refine SeqTruncatedTreeAut.ext fun k u ↦ ?_
-  have hword : rigidLift v γ ⟨k.1, u⟩ = ⟨k.1, u⟩ := by
-    by_cases hp : (⟨d, v⟩ : SeqTreeWord X) ≤_pref ⟨k.1, u⟩
+  have hword : rigidLift v γ ⟨k.val, u⟩ = ⟨k.val, u⟩ := by
+    by_cases hp : (⟨d, v⟩ : SeqTreeWord X) ≤_pref ⟨k.val, u⟩
     · rw [← seqTreeWord_eq_of_isPrefix_of_fst_eq hp
-        (Nat.le_antisymm (Nat.le_of_lt_succ k.2) hp.fst_le).symm]
+        (Nat.le_antisymm (Nat.le_of_lt_succ k.isLt) hp.fst_le).symm]
       exact rigidLift_apply_self v γ
     · exact rigidLift_of_not_isPrefix hp γ
   rw [← mk_levelHom] at hword
@@ -538,13 +543,13 @@ private lemma seqTreeWord_isPrefix_append_append {ℓ d : ℕ} (v : LevelWord X 
     (⟨ℓ + d, LevelWord.append v u⟩ : SeqTreeWord X) ≤_pref
       SeqTreeWord.append v (SeqTreeWord.append u w) := by
   refine ⟨by rw [SeqTreeWord.fst_append, SeqTreeWord.fst_append]; dsimp only; omega, fun i ↦ ?_⟩
-  by_cases hi : i.1 < ℓ
-  · have hi' : i = Fin.castAdd d ⟨i.1, hi⟩ := rfl
+  by_cases hi : i.val < ℓ
+  · have hi' : i = Fin.castAdd d ⟨i.val, hi⟩ := rfl
     dsimp only
     rw [hi', LevelWord.append_castAdd]
     exact (SeqTreeWord.append_snd_lt v (SeqTreeWord.append u w) _ hi).symm
   · obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_lt hi)
-    have hmd : m < d := by have hi_lt := i.2; dsimp only at hi_lt; omega
+    have hmd : m < d := by have hi_lt := i.isLt; dsimp only at hi_lt; omega
     have hm_lt : ℓ + m < (SeqTreeWord.append v (SeqTreeWord.append u w)).1 := by
       rw [SeqTreeWord.fst_append, SeqTreeWord.fst_append]; omega
     have h1 := SeqTreeWord.append_snd_add v (SeqTreeWord.append u w) m hm_lt
@@ -597,6 +602,7 @@ theorem rigidLift_append_apply {ℓ d : ℕ} (v : LevelWord X ℓ) (u : LevelWor
 
 /-- Single-letter canonical rigid lift $\iota_x : \mathrm{Aut}(\mathcal{T}_{X^{[1]}}) \to
 \mathrm{Aut}(\mathcal{T}_X)$ at $x \in X_0$. -/
+@[expose]
 noncomputable def rigidLiftLetter (x : X 0) : SeqTreeAut (SeqTreeShift X 1) →* SeqTreeAut X :=
   rigidLift (LevelWord.singletonEquiv x)
 
@@ -649,7 +655,7 @@ private theorem apply_self_of_forall_not_isPrefix {g : SeqTreeAut X} {ℓ : ℕ}
 
 /-- Rigid vertex stabilizer $\mathrm{Rist}_G(v) := \{g \in G \mid \forall u \in \mathcal{T}_X,\;
 \langle \ell, v \rangle \not\le_{\mathrm{pref}} u \implies g(u) = u\}$. -/
-def rigidVertexStabilizer (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ} (v : LevelWord X ℓ) :
+@[expose] def rigidVertexStabilizer (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ} (v : LevelWord X ℓ) :
     Subgroup (SeqTreeAut X) where
   carrier := {g | g ∈ G ∧ ∀ u : SeqTreeWord X, ¬ (⟨ℓ, v⟩ : SeqTreeWord X) ≤_pref u → g u = u}
   one_mem' := ⟨G.one_mem, fun u _ ↦ one_apply u⟩
@@ -790,7 +796,7 @@ theorem rigidVertexStabilizer_top_apply (h : SeqTreeAut X) {ℓ : ℕ} (v : Leve
 
 /-- Rigid section subgroup $S_G(v) := \{g|_v \mid g \in \mathrm{Rist}_G(v)\} \le
 \mathrm{Aut}(\mathcal{T}_{X^{[\ell]}})$. -/
-def rigidSectionSubgroup (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ} (v : LevelWord X ℓ) :
+@[expose] def rigidSectionSubgroup (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ} (v : LevelWord X ℓ) :
     Subgroup (SeqTreeAut (SeqTreeShift X ℓ)) :=
   ((vertexStabilizerRestrictHom v).comp
     (Subgroup.inclusion
@@ -812,33 +818,35 @@ theorem rigidSectionSubgroup_eq_comap (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ} 
   exact eq_rigidLift_restrict_of_mem_rigidVertexStabilizer_top ⟨Subgroup.mem_top g, hg.2⟩ ▸ hg.1
 
 /-- Canonical group isomorphism $\mathrm{Rist}_G(v) \xrightarrow{\sim} S_G(v)$. -/
-noncomputable def rigidVertexStabilizerMulEquiv (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ}
+@[expose] noncomputable def rigidVertexStabilizerMulEquiv (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ}
     (v : LevelWord X ℓ) : rigidVertexStabilizer G v ≃* rigidSectionSubgroup G v where
-  toFun g := ⟨g.1.restrict v, mem_rigidSectionSubgroup_iff.mpr ⟨g.1, g.2, rfl⟩⟩
-  invFun γ := ⟨rigidLift v γ.1,
-    Subgroup.mem_comap.mp ((SetLike.ext_iff.mp (rigidSectionSubgroup_eq_comap G v) γ.1).mp γ.2),
-    fun _ hu ↦ rigidLift_of_not_isPrefix hu γ.1⟩
+  toFun g := ⟨g.val.restrict v, mem_rigidSectionSubgroup_iff.mpr ⟨g.val, g.property, rfl⟩⟩
+  invFun γ := ⟨rigidLift v γ.val,
+    Subgroup.mem_comap.mp ((SetLike.ext_iff.mp
+        (rigidSectionSubgroup_eq_comap G v) γ.val).mp γ.property),
+    fun _ hu ↦ rigidLift_of_not_isPrefix hu γ.val⟩
   left_inv g := Subtype.ext
-    (eq_rigidLift_restrict_of_mem_rigidVertexStabilizer_top ⟨Subgroup.mem_top _, g.2.2⟩).symm
-  right_inv γ := Subtype.ext (restrict_rigidLift_self v γ.1)
+    (eq_rigidLift_restrict_of_mem_rigidVertexStabilizer_top ⟨Subgroup.mem_top _, g.property.2⟩).symm
+  right_inv γ := Subtype.ext (restrict_rigidLift_self v γ.val)
   map_mul' g₁ g₂ := Subtype.ext <| by
-    have hg₂ := (rigidVertexStabilizer_le_vertexStabilizer G v g₂.2).2
-    change (g₁.1 * g₂.1).restrict v = g₁.1.restrict v * g₂.1.restrict v
+    have hg₂ := (rigidVertexStabilizer_le_vertexStabilizer G v g₂.property).2
+    change (g₁.val * g₂.val).restrict v = g₁.val.restrict v * g₂.val.restrict v
     rw [restrict_mul, hg₂]
 
 @[simp, grind =]
 theorem rigidVertexStabilizerMulEquiv_apply_coe (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ}
     (v : LevelWord X ℓ) (g : rigidVertexStabilizer G v) :
     ((rigidVertexStabilizerMulEquiv G v g : rigidSectionSubgroup G v) :
-      SeqTreeAut (SeqTreeShift X ℓ)) = g.1.restrict v := rfl
+      SeqTreeAut (SeqTreeShift X ℓ)) = g.val.restrict v := rfl
 
 @[simp, grind =]
 theorem rigidVertexStabilizerMulEquiv_symm_apply_coe (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ}
     (v : LevelWord X ℓ) (γ : rigidSectionSubgroup G v) :
-    ((rigidVertexStabilizerMulEquiv G v).symm γ : SeqTreeAut X) = rigidLift v γ.1 := rfl
+    ((rigidVertexStabilizerMulEquiv G v).symm γ : SeqTreeAut X) = rigidLift v γ.val := rfl
 
 /-- Rigid level-$n$ stabilizer $\mathrm{RiSt}_G(n) := \langle \bigcup_{v \in X^n}
 \mathrm{Rist}_G(v) \rangle \le \mathrm{Aut}(\mathcal{T}_X)$. -/
+@[expose]
 def rigidLevelStabilizer (G : Subgroup (SeqTreeAut X)) (n : ℕ) : Subgroup (SeqTreeAut X) :=
   ⨆ v : LevelWord X n, rigidVertexStabilizer G v
 
@@ -941,6 +949,7 @@ variable {X Y : ℕ → Type*}
 
 /-- Subgroup $\{g|_v \mid g \in \mathrm{St}_G(v)\} \le \mathrm{Aut}(\mathcal{T}_{X^{[\ell]}})$.
 -/
+@[expose]
 def vertexStabilizerSectionSubgroup (G : Subgroup (SeqTreeAut X)) {ℓ : ℕ} (v : LevelWord X ℓ) :
     Subgroup (SeqTreeAut (SeqTreeShift X ℓ)) :=
   ((vertexStabilizerRestrictHom v).comp
@@ -1082,16 +1091,16 @@ theorem IsLevelTransitive.infinite [hX : ∀ n, Nontrivial (X n)] {G : Subgroup 
   have hpair : ∀ k, ∃ a b : X k, a ≠ b := fun k ↦ exists_pair_ne (X k)
   choose a b hab using hpair
   let ι : LevelWord (fun _ ↦ Fin 2) m → LevelWord X m :=
-    fun w k ↦ if w k = 0 then a k.1 else b k.1
+    fun w k ↦ if w k = 0 then a k.val else b k.val
   have hinj : Function.Injective ι := fun w₁ w₂ h ↦ funext fun k ↦ by
     have hk := congrFun h k; dsimp [ι] at hk
     have h12 : ∀ t : Fin 2, t = 0 ∨ t = 1 := fun t ↦ by omega
     rcases h12 (w₁ k) with h1 | h1 <;> rcases h12 (w₂ k) with h2 | h2
     · exact h1.trans h2.symm
-    · simp only [h1, h2, ↓reduceIte] at hk; exact absurd hk (hab k.1)
-    · simp only [h1, h2, ↓reduceIte] at hk; exact absurd hk.symm (hab k.1)
+    · simp only [h1, h2, ↓reduceIte] at hk; exact absurd hk (hab k.val)
+    · simp only [h1, h2, ↓reduceIte] at hk; exact absurd hk.symm (hab k.val)
     · exact h1.trans h2.symm
-  let u₀ : LevelWord X m := fun k ↦ a k.1
+  let u₀ : LevelWord X m := fun k ↦ a k.val
   have hsurj : Function.Surjective (fun g : G ↦ g • u₀) := fun v ↦ (hG m).exists_smul_eq u₀ v
   have hfin_level : Finite (LevelWord X m) := Finite.of_surjective _ hsurj
   have hle₁ := Nat.card_le_card_of_injective ι hinj
@@ -1110,7 +1119,7 @@ theorem IsLevelTransitive.infinite_of_two_le_card (hX : ∀ n, 2 ≤ Nat.card (X
 
 /-- A subgroup $G \le \mathrm{Aut}(\mathcal{T}_X)$ is a *branch subgroup* if $G$ is
 level-transitive and `(rigidLevelStabilizer G n).relIndex G ≠ 0` for every $n \in \mathbb{N}$. -/
-def IsBranchSubgroup (G : Subgroup (SeqTreeAut X)) : Prop :=
+@[expose] def IsBranchSubgroup (G : Subgroup (SeqTreeAut X)) : Prop :=
   IsLevelTransitive G ∧ ∀ n : ℕ, (rigidLevelStabilizer G n).relIndex G ≠ 0
 
 /-- Definitional unfolding of `SeqTreeAut.IsBranchSubgroup G`. -/
@@ -1210,7 +1219,7 @@ theorem IsBranchSubgroup.relabelMulEquiv (e : ∀ n, X n ≃ Y n) {G : Subgroup 
       refine QuotientGroup.eq.mpr ?_
       change (eG g₁)⁻¹ * (eG g₂) ∈ H₂
       rw [← map_inv, ← map_mul]
-      exact Subgroup.mem_map.mpr ⟨(g₁⁻¹ * g₂).1, hrel, rfl⟩
+      exact Subgroup.mem_map.mpr ⟨(g₁⁻¹ * g₂).val, hrel, rfl⟩
   have hq_surj : Function.Surjective q := fun y ↦ by
     obtain ⟨g, rfl⟩ := Quotient.exists_rep y
     obtain ⟨g₀, hg₀⟩ := eG.surjective g
@@ -1237,7 +1246,7 @@ theorem IsBranchSubgroup.not_isMulCommutative [∀ n, Nontrivial (X n)]
     have hgu' : g • u = u' := hgu
     have hrG : r ∈ G := rigidVertexStabilizer_le G u hr
     have hcomm_gr : g * r = r * g :=
-      congrArg Subtype.val (hcomm.is_comm.1 (⟨g, hgG⟩ : G) ⟨r, hrG⟩)
+      congrArg Subtype.val (hcomm.is_comm.comm (⟨g, hgG⟩ : G) ⟨r, hrG⟩)
     have hr_u' : r ∈ rigidVertexStabilizer G u' := by
       rw [← hgu', rigidVertexStabilizer_apply_eq_map_conj hgG u]
       exact Subgroup.mem_map.mpr

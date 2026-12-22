@@ -7,7 +7,12 @@ public import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.MvPolynomial.Dominant
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Sheared Type I Tame Threefold Automorphism and Fixed-Variable Sharpness
@@ -46,6 +51,11 @@ subalgebra non-containment condition that none of the three top homogeneous form
 - `MvPolynomial.exists_tame_pairwise_algIndep_not_mem_adjoin_without_fixed_var`,
   `MvPolynomial.not_forall_not_mem_tameSubgroup_without_fixed_var`: sharpness of the fixed-variable
   hypothesis over every characteristic-zero field `F`.
+
+## References
+
+* Jorge A. C. Huarcaya, Joe Palacios, *On polynomial automorphisms of Nagata type*,
+  arXiv:2401.12523 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

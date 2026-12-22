@@ -18,8 +18,14 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.NumberTheory.LSeries.SumCoeff
-import TauCeti.NumberTheory.LSeries.RiemannZeta
-import TauCeti.NumberTheory.Mertens
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.Mertens.Basic
+import TauCeti.NumberTheory.Mertens.CofinalCutoff
+import TauCeti.NumberTheory.Mertens.EulerProductBound
+import TauCeti.NumberTheory.Mertens.Rescaling
+import TauCeti.NumberTheory.Mertens.ThetaTransfer
+import TauCeti.NumberTheory.Mertens.Totient
 
 /-!
 # Mellin-Transform and Dirichlet-Series Identities for `riemannZeta₁`

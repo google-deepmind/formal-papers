@@ -442,15 +442,15 @@ private lemma dir_absorber_of_family {V : Type*} [Fintype V] [DecidableEq V]
     (finCongr hU_card.symm).trans
       ((finCongr (Fintype.card_coe U).symm).trans (Fintype.equivFin U).symm)
   let avail : Fin t → Finset (Fin Q) := fun j ↦
-    univ.filter fun q : Fin Q ↦ IsDirSwapTuple D hk1 (u_enum j).1 (c_gap j) (d_gap j) B₀ (tups q)
+    univ.filter fun q : Fin Q ↦ IsDirSwapTuple D hk1 (u_enum j).val (c_gap j) (d_gap j) B₀ (tups q)
   have havail_lb : ∀ j ∈ (univ : Finset (Fin t)), #(univ : Finset (Fin t)) ≤ #(avail j) := by
     intro j _
     rw [card_univ, Fintype.card_fin]
-    obtain ⟨S, hSt, hSok⟩ := htup_hit (u_enum j).1 j
+    obtain ⟨S, hSt, hSok⟩ := htup_hit (u_enum j).val j
     exact hSt.trans (card_le_card fun q hq ↦ mem_filter.mpr ⟨mem_univ _, hSok q hq⟩)
   obtain ⟨φ, hφ_mem, hφ_injOn⟩ := exists_greedy_inj_assign ⟨0, hQ_pos⟩ univ avail havail_lb
   have hφ_inj : Function.Injective φ := fun j₁ j₂ h ↦ hφ_injOn (mem_univ _) (mem_univ _) h
-  have hφ_ok : ∀ j : Fin t, IsDirSwapTuple D hk1 (u_enum j).1 (c_gap j) (d_gap j) B₀
+  have hφ_ok : ∀ j : Fin t, IsDirSwapTuple D hk1 (u_enum j).val (c_gap j) (d_gap j) B₀
       (tups (φ j)) := fun j ↦ (mem_filter.mp (hφ_mem j (mem_univ j))).2
   have hSwap_exists : ∀ j : Fin t,
       ∃ f : Fin (L_swap + 1) → V,
@@ -458,15 +458,15 @@ private lemma dir_absorber_of_family {V : Type*} [Fintype V] [DecidableEq V]
         f (Fin.last L_swap) = gyOf (φ j) ⟨4 * m_abs + 1, by omega⟩ ∧
         (∀ r : Fin L_swap, D.Adj (f r.castSucc) (f r.succ)) ∧
         slotInteriorFinset f =
-          insert (u_enum j).1 ((slotInteriorFinset (baseF (φ j))).erase (yOf (φ j))) := by
+          insert (u_enum j).val ((slotInteriorFinset (baseF (φ j))).erase (yOf (φ j))) := by
     intro j
-    let q := φ j; let u := (u_enum j).1
+    let q := φ j; let u := (u_enum j).val
     have hu_not_base : u ∉ (Pw_out q).toFinset ∧ u ∉ slotInteriorFinset (PmidOf q) ∧
         u ∉ (Py_out q).toFinset ∧ u ≠ gwOf q ⟨0, by omega⟩ ∧
         u ≠ gyOf q ⟨4 * m_abs + 1, by omega⟩ := by
       have hu_not_res : u ∉ insert v_start ((univ.image leftV ∪ univ.image rightV) ∪
           univ.biUnion fun i : Fin Q ↦ slotInteriorFinset (baseSlot i)) :=
-        disjoint_left.mp hU_disj (u_enum j).2
+        disjoint_left.mp hU_disj (u_enum j).property
       have hneL : u ≠ gwOf q ⟨0, by omega⟩ := fun h ↦ hu_not_res (mem_insert_of_mem
         (mem_union_left _ (mem_union_left _ (mem_image.mpr ⟨⟨t + q.val, by omega⟩, mem_univ _,
           by simp [leftV, show ¬ (t + q.val < t) by omega, h]⟩))))
@@ -600,7 +600,7 @@ private lemma dir_absorber_of_family {V : Type*} [Fintype V] [DecidableEq V]
       · split_ifs at hq with hj
         · rw [hswapF_int hj.choose, mem_insert, mem_erase] at hq
           rcases hq with rfl | ⟨_, hvB⟩
-          · exact Or.inr (u_enum hj.choose).2
+          · exact Or.inr (u_enum hj.choose).property
           · exact Or.inl ⟨φ hj.choose, hvB⟩
         · exact Or.inl ⟨q, hq⟩
     · rintro (⟨q, hvB⟩ | hvU)
@@ -841,38 +841,38 @@ private theorem exists_orientedPath_absorber_of_many_true_runs {ν τ η γ_run 
     have : 1 ≤ #(ℱ' ∩ 𝒢 (v_start, ⟨0, by omega⟩)) := ht1.trans (Nat.cast_le (α := ℝ).mp h1)
     omega
   have hg_disj_eq : ∀ {q₁ q₂ : Fin Q} {p₁ p₂ : Fin r_tup},
-      (eℱ q₁).1 p₁ = (eℱ q₂).1 p₂ → q₁ = q₂ ∧ p₁ = p₂ := fun {q₁ q₂ p₁ p₂} hEq ↦ by
+      (eℱ q₁).val p₁ = (eℱ q₂).val p₂ → q₁ = q₂ ∧ p₁ = p₂ := fun {q₁ q₂ p₁ p₂} hEq ↦ by
     by_cases hq : q₁ = q₂
-    · subst hq; exact ⟨rfl, hℱ_inj (eℱ q₁).1 (filter_subset _ _ (eℱ q₁).2) hEq⟩
+    · subst hq; exact ⟨rfl, hℱ_inj (eℱ q₁).val (filter_subset _ _ (eℱ q₁).property) hEq⟩
     · exfalso
-      have hne : (eℱ q₁).1 ≠ (eℱ q₂).1 := fun h ↦ hq (eℱ.injective (Subtype.ext h))
-      exact hℱ_disj (eℱ q₁).1 (filter_subset _ _ (eℱ q₁).2)
-        (eℱ q₂).1 (filter_subset _ _ (eℱ q₂).2) hne p₁ p₂ hEq
+      have hne : (eℱ q₁).val ≠ (eℱ q₂).val := fun h ↦ hq (eℱ.injective (Subtype.ext h))
+      exact hℱ_disj (eℱ q₁).val (filter_subset _ _ (eℱ q₁).property)
+        (eℱ q₂).val (filter_subset _ _ (eℱ q₂).property) hne p₁ p₂ hEq
   let R_conn : ℕ := Q * C_per
   let qIdx : Fin R_conn → Fin Q := fun s ↦
     ⟨s.val / C_per, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq s.isLt (Nat.mul_comm Q C_per))⟩
   let cIdx : Fin R_conn → Fin C_per := fun s ↦ ⟨s.val % C_per, Nat.mod_lt _ (by omega)⟩
   let connU : Fin R_conn → V := fun s ↦
     let q := qIdx s; let c := (cIdx s).val
-    if c < 2 * m_abs then (eℱ q).1 ⟨1 + (2 * c + 1), by omega⟩
-    else if c = 2 * m_abs then (eℱ q).1 ⟨1 + (4 * m_abs + 1), by omega⟩
-    else (eℱ q).1 ⟨1 + 2 * k_abs + (2 * (c - (2 * m_abs + 1)) + 1), by omega⟩
+    if c < 2 * m_abs then (eℱ q).val ⟨1 + (2 * c + 1), by omega⟩
+    else if c = 2 * m_abs then (eℱ q).val ⟨1 + (4 * m_abs + 1), by omega⟩
+    else (eℱ q).val ⟨1 + 2 * k_abs + (2 * (c - (2 * m_abs + 1)) + 1), by omega⟩
   let connV : Fin R_conn → V := fun s ↦
     let q := qIdx s; let c := (cIdx s).val
-    if c < 2 * m_abs then (eℱ q).1 ⟨1 + (2 * c + 2), by omega⟩
-    else if c = 2 * m_abs then (eℱ q).1 ⟨1 + 2 * k_abs, by omega⟩
-    else (eℱ q).1 ⟨1 + 2 * k_abs + (2 * (c - (2 * m_abs + 1)) + 2), by omega⟩
+    if c < 2 * m_abs then (eℱ q).val ⟨1 + (2 * c + 2), by omega⟩
+    else if c = 2 * m_abs then (eℱ q).val ⟨1 + 2 * k_abs, by omega⟩
+    else (eℱ q).val ⟨1 + 2 * k_abs + (2 * (c - (2 * m_abs + 1)) + 2), by omega⟩
   have hconn_ne : ∀ s : Fin R_conn, connU s ≠ connV s := fun s hEq ↦ by
     dsimp only [connU, connV] at hEq; split_ifs at hEq with h1 h2
     all_goals (have hp := congrArg Fin.val (hg_disj_eq hEq).2; dsimp [k_abs] at hp; omega)
-  let ResTup : Finset V := B₀ ∪ univ.biUnion fun q : Fin Q ↦ univ.image (eℱ q).1
+  let ResTup : Finset V := B₀ ∪ univ.biUnion fun q : Fin Q ↦ univ.image (eℱ q).val
   have hResTup_card : (#ResTup : ℝ) + (∑ _s : Fin R_conn, (K_conn : ℝ)) ≤
       (#B₀ : ℝ) + (Q : ℝ) * (V_per : ℝ) := by
     have h1 : #ResTup ≤ #B₀ + Q * r_tup := by
       refine (card_union_le _ _).trans (Nat.add_le_add_left ?_ _)
       refine card_biUnion_le.trans ?_
       exact (sum_le_sum fun _ _ ↦ card_image_le.trans_eq
-        (by rw [card_univ, Fintype.card_fin])).trans_eq (by simp [smul_eq_mul])
+        (by rw [card_univ, Fintype.card_fin])).trans_eq (by simp)
     have h2 : ∑ _s : Fin R_conn, (K_conn : ℝ) = (Q : ℝ) * (C_per : ℝ) * (K_conn : ℝ) := by
       rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]; dsimp [R_conn]; push_cast; ring
     have h1r : (#ResTup : ℝ) ≤ (#B₀ : ℝ) + (Q : ℝ) * (r_tup : ℝ) := by exact_mod_cast h1
@@ -921,21 +921,21 @@ private theorem exists_orientedPath_absorber_of_many_true_runs {ν τ η γ_run 
         linarith)
     (by have := mul_le_mul_of_nonneg_right (min_le_right (ν ^ 3 / 16) ((1 - 4 * τ) / 4)) hn_pos.le
         have := (div_le_iff₀ (sub_pos.mpr h4τ)).mp hn_tau; linarith)
-    hn_nu dirs v_start c_gap d_gap hc_inj hd_inj hcd_ne hcd_av0 (fun q ↦ (eℱ q).1)
+    hn_nu dirs v_start c_gap d_gap hc_inj hd_inj hcd_ne hcd_av0 (fun q ↦ (eℱ q).val)
     (fun q p ↦ by
-      obtain ⟨ι, hι⟩ := (mem_filter.mp (eℱ q).2).2
+      obtain ⟨ι, hι⟩ := (mem_filter.mp (eℱ q).property).2
       have h := (mem_filter.mp hι).2
       rw [isDirSwapTuple_def] at h
       exact (h.2.1 p).2)
     hg_disj_eq
     (fun q ↦ by
-      obtain ⟨⟨w, j⟩, hι⟩ := (mem_filter.mp (eℱ q).2).2; exact ⟨w, j, (mem_filter.mp hι).2⟩)
+      obtain ⟨⟨w, j⟩, hι⟩ := (mem_filter.mp (eℱ q).property).2; exact ⟨w, j, (mem_filter.mp hι).2⟩)
     (fun w j ↦ by
-      refine ⟨univ.filter fun q : Fin Q ↦ (eℱ q).1 ∈ 𝒢 (w, j), ?_,
+      refine ⟨univ.filter fun q : Fin Q ↦ (eℱ q).val ∈ 𝒢 (w, j), ?_,
         fun q hq ↦ (mem_filter.mp (mem_filter.mp hq).2).2⟩
-      have hbij : #(univ.filter fun q : Fin Q ↦ (eℱ q).1 ∈ 𝒢 (w, j)) = #(ℱ' ∩ 𝒢 (w, j)) :=
-        card_bij (fun q _ ↦ (eℱ q).1)
-          (fun q hq ↦ mem_inter.mpr ⟨(eℱ q).2, (mem_filter.mp hq).2⟩)
+      have hbij : #(univ.filter fun q : Fin Q ↦ (eℱ q).val ∈ 𝒢 (w, j)) = #(ℱ' ∩ 𝒢 (w, j)) :=
+        card_bij (fun q _ ↦ (eℱ q).val)
+          (fun q hq ↦ mem_inter.mpr ⟨(eℱ q).property, (mem_filter.mp hq).2⟩)
           (fun _ _ _ _ h ↦ eℱ.injective (Subtype.ext h))
           (fun g hg ↦ ⟨eℱ.symm ⟨g, (mem_inter.mp hg).1⟩,
             mem_filter.mpr ⟨mem_univ _, by rw [eℱ.apply_symm_apply]; exact (mem_inter.mp hg).2⟩,
@@ -963,22 +963,22 @@ private theorem exists_orientedPath_absorber_of_many_true_runs {ν τ η γ_run 
       · have hc1' : (cIdx s).val < 2 * m_abs := hcv ▸ hc1
         refine ⟨?_, ?_⟩
         · rw [h1]; simp only [hc1, hc1', ↓reduceIte]
-          exact congrArg (eℱ q).1 (Fin.ext (by dsimp only; rw [hcv]))
+          exact congrArg (eℱ q).val (Fin.ext (by dsimp only; rw [hcv]))
         · rw [h2]; simp only [hc1, hc1', ↓reduceIte]
-          exact congrArg (eℱ q).1 (Fin.ext (by dsimp only; rw [hcv]))
+          exact congrArg (eℱ q).val (Fin.ext (by dsimp only; rw [hcv]))
       · have hc1' : ¬ (cIdx s).val < 2 * m_abs := hcv ▸ hc1
         by_cases hc2 : c.val = 2 * m_abs
         · have hc2' : (cIdx s).val = 2 * m_abs := hcv ▸ hc2
           refine ⟨?_, ?_⟩
           · rw [h1]; simp only [hc2, hc2', Nat.lt_irrefl, ↓reduceIte]
           · rw [h2]; simp only [hc2, hc2', Nat.lt_irrefl, ↓reduceIte]
-            exact congrArg (eℱ q).1 (Fin.ext rfl)
+            exact congrArg (eℱ q).val (Fin.ext rfl)
         · have hc2' : (cIdx s).val ≠ 2 * m_abs := hcv ▸ hc2
           refine ⟨?_, ?_⟩
           · rw [h1]; simp only [hc1, hc1', hc2, hc2', ↓reduceIte]
-            exact congrArg (eℱ q).1 (Fin.ext (by dsimp only [k_abs]; rw [hcv]))
+            exact congrArg (eℱ q).val (Fin.ext (by dsimp only [k_abs]; rw [hcv]))
           · rw [h2]; simp only [hc1, hc1', hc2, hc2', ↓reduceIte]
-            exact congrArg (eℱ q).1 (Fin.ext (by dsimp only [k_abs]; rw [hcv])))
+            exact congrArg (eℱ q).val (Fin.ext (by dsimp only [k_abs]; rw [hcv])))
     (fun s r ↦ (hPconn_ok s).2.2.2.1 r)
     (fun s v hv ↦ (hPconn_ok s).2.2.2.2 v hv)
     hPconn_disj q_pos hq_gap

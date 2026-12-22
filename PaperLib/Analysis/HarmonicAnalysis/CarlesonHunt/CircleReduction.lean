@@ -40,7 +40,7 @@ private lemma continuous_circlePartialSum' {T : ℝ} [Fact (0 < T)] (N : ℕ)
     (g : AddCircle T → ℂ) : Continuous (circlePartialSum N g) := by
   rw [circlePartialSum_def]
   exact continuous_finsetSum (Finset.Icc (-(N : ℤ)) N) fun k _ ↦
-    (fourier k).continuous.smul continuous_const
+    (AddCircle.fourier k).continuous.smul continuous_const
 
 private lemma measurable_iSup_circlePartialSum {T : ℝ} [Fact (0 < T)] (g : AddCircle T → ℂ) :
     Measurable (fun x : AddCircle T ↦ ⨆ N : ℕ, ‖circlePartialSum N g x‖ₑ) :=
@@ -151,36 +151,36 @@ private lemma lintegral_enorm_phi_rpow_lt_top {pr : ℝ} (hpr : 1 ≤ pr) :
 /-! ### 2. Exact Carleson-Operator Identity for Trigonometric Polynomials on `AddCircle 1` -/
 
 private lemma fourier_mode_mul_phi_integrable (k : ℤ) (y : ℝ) :
-    Integrable (fun t : ℝ ↦ fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) *
+    Integrable (fun t : ℝ ↦ AddCircle.fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) *
       phi (t - y)) volume := by
   have hphi_int : Integrable (fun t : ℝ ↦ phi (t - y)) volume :=
     phi.integrable.comp_sub_right y
   refine hphi_int.norm.mono' ?_ (Eventually.of_forall fun t ↦ ?_)
-  · exact (((fourier (T := (1 : ℝ)) k).continuous.comp
+  · exact (((AddCircle.fourier (T := (1 : ℝ)) k).continuous.comp
       (AddCircle.continuous_mk' (1 : ℝ))).mul
       (phi.continuous.comp (continuous_id.sub continuous_const))).aestronglyMeasurable
-  · rw [norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+  · rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
 
 private lemma fourier_mode_mul_phi (k : ℤ) (y ξ : ℝ) :
-    𝓕 (fun t : ℝ ↦ fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) *
+    𝓕 (fun t : ℝ ↦ AddCircle.fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) *
         phi (t - y)) ξ =
       Complex.exp (↑(-2 * π * y * (ξ - k)) * Complex.I) * phiHat (ξ - k) := by
   rw [Real.fourier_eq']
   have hshift :
       ∫ t : ℝ, Complex.exp (↑(-2 * π * (t * ξ)) * Complex.I) *
-          (fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) * phi (t - y)) =
+          (AddCircle.fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) * phi (t - y)) =
         ∫ u : ℝ, Complex.exp (↑(-2 * π * ((u + y) * ξ)) * Complex.I) *
-          (fourier (T := (1 : ℝ)) k ((u + y : ℝ) : AddCircle (1 : ℝ)) * phi u) := by
+          (AddCircle.fourier (T := (1 : ℝ)) k ((u + y : ℝ) : AddCircle (1 : ℝ)) * phi u) := by
     have h := integral_add_right_eq_self (μ := volume) (fun t : ℝ ↦
       Complex.exp (↑(-2 * π * (t * ξ)) * Complex.I) *
-        (fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) * phi (t - y))) y
+        (AddCircle.fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) * phi (t - y))) y
     exact h.symm.trans (integral_congr_ae (Eventually.of_forall fun u ↦ by
       simp only [add_sub_cancel_right]))
   have hmain :
       ∫ v : ℝ, Complex.exp (↑(-2 * π * inner ℝ v ξ) * Complex.I) •
-          (fourier (T := (1 : ℝ)) k (v : AddCircle (1 : ℝ)) * phi (v - y)) =
+          (AddCircle.fourier (T := (1 : ℝ)) k (v : AddCircle (1 : ℝ)) * phi (v - y)) =
         ∫ u : ℝ, Complex.exp (↑(-2 * π * ((u + y) * ξ)) * Complex.I) *
-          (fourier (T := (1 : ℝ)) k ((u + y : ℝ) : AddCircle (1 : ℝ)) * phi u) := by
+          (AddCircle.fourier (T := (1 : ℝ)) k ((u + y : ℝ) : AddCircle (1 : ℝ)) * phi u) := by
     rw [← hshift]
     refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
     simp only [smul_eq_mul, RCLike.inner_apply, conj_trivial, mul_comm ξ t]
@@ -193,7 +193,7 @@ private lemma fourier_mode_mul_phi (k : ℤ) (y ξ : ℝ) :
   rw [← hphi, ← integral_const_mul]
   refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
   dsimp only
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   have hexp :
       Complex.exp (↑(-2 * π * ((u + y) * ξ)) * Complex.I) *
           Complex.exp (2 * ↑π * Complex.I * ↑k * ↑(u + y) / ↑(1 : ℝ)) =
@@ -228,7 +228,7 @@ private lemma setIntegral_Iic_mode_of_ge {k : ℤ} {q : ℝ} (hq : (k : ℝ) + 1
     ∫ ξ in Set.Iic q,
         Complex.exp (↑(2 * π * ξ * x) * Complex.I) *
           (Complex.exp (↑(-2 * π * y * (ξ - k)) * Complex.I) * phiHat (ξ - k)) =
-      fourier (T := (1 : ℝ)) k (x : AddCircle (1 : ℝ)) * phi (x - y) := by
+      AddCircle.fourier (T := (1 : ℝ)) k (x : AddCircle (1 : ℝ)) * phi (x - y) := by
   let g : ℝ → ℂ := fun ξ ↦
     Complex.exp (↑(2 * π * ξ * x) * Complex.I) *
       (Complex.exp (↑(-2 * π * y * (ξ - k)) * Complex.I) * phiHat (ξ - k))
@@ -251,7 +251,7 @@ private lemma setIntegral_Iic_mode_of_ge {k : ℤ} {q : ℝ} (hq : (k : ℝ) + 1
   rw [hshift, phi_apply_eq_fourierInv (x - y), ← integral_const_mul]
   refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
   dsimp only [g]
-  rw [add_sub_cancel_right, fourier_coe_apply]
+  rw [add_sub_cancel_right, AddCircle.fourier_coe_apply]
   have hexp :
       Complex.exp (↑(2 * π * (u + k) * x) * Complex.I) *
           Complex.exp (↑(-2 * π * y * u) * Complex.I) =
@@ -284,22 +284,24 @@ private lemma setIntegral_Iic_mode_of_le {k : ℤ} {q : ℝ} (hq : q ≤ (k : �
 
 private lemma circlePartialSum_trigPoly (s : Finset ℤ) (c : ℤ → ℂ) (N : ℕ)
     (z : AddCircle (1 : ℝ)) :
-    circlePartialSum N (fun w : AddCircle (1 : ℝ) ↦ ∑ k ∈ s, c k * fourier k w) z =
-      ∑ k ∈ s, if k ∈ Finset.Icc (-(N : ℤ)) N then c k * fourier k z else 0 := by
-  let P : AddCircle (1 : ℝ) → ℂ := fun w ↦ ∑ k ∈ s, c k * fourier k w
-  have hcoeff : ∀ m : ℤ, fourierCoeff P m = if m ∈ s then c m else 0 := fun m ↦ by
-    have hP_eq : P = ∑ k ∈ s, fun w : AddCircle (1 : ℝ) ↦ c k * fourier k w := by
+    circlePartialSum N (fun w : AddCircle (1 : ℝ) ↦ ∑ k ∈ s, c k * AddCircle.fourier k w) z =
+      ∑ k ∈ s, if k ∈ Finset.Icc (-(N : ℤ)) N then c k * AddCircle.fourier k z else 0 := by
+  let P : AddCircle (1 : ℝ) → ℂ := fun w ↦ ∑ k ∈ s, c k * AddCircle.fourier k w
+  have hcoeff : ∀ m : ℤ, AddCircle.fourierCoeff P m = if m ∈ s then c m else 0 := fun m ↦ by
+    have hP_eq : P = ∑ k ∈ s, fun w : AddCircle (1 : ℝ) ↦ c k * AddCircle.fourier k w := by
       ext w
       simp [P]
     have hsum_int : ∀ k ∈ s,
-        Integrable (fun w : AddCircle (1 : ℝ) ↦ c k * fourier k w) haarAddCircle := fun k _ ↦
-      (continuous_const.mul (fourier k).continuous).integrable_of_hasCompactSupport
-        (.of_compactSpace _)
-    rw [hP_eq, fourierCoeff.sum s (fun k w ↦ c k * fourier k w) hsum_int, Finset.sum_apply]
+        Integrable (fun w : AddCircle (1 : ℝ) ↦ c k * AddCircle.fourier k w) haarAddCircle :=
+      fun k _ ↦
+        (continuous_const.mul (AddCircle.fourier k).continuous).integrable_of_hasCompactSupport
+          (.of_compactSpace _)
+    rw [hP_eq, AddCircle.fourierCoeff_sum s (fun k w ↦ c k * AddCircle.fourier k w) hsum_int,
+      Finset.sum_apply]
     have hterm : ∀ k ∈ s,
-        fourierCoeff (fun w : AddCircle (1 : ℝ) ↦ c k * fourier k w) m =
+        AddCircle.fourierCoeff (fun w : AddCircle (1 : ℝ) ↦ c k * AddCircle.fourier k w) m =
           if m = k then c k else 0 := fun k _ ↦ by
-      rw [fourierCoeff.const_mul, fourierCoeff_fourier, Pi.single_apply]
+      rw [AddCircle.fourierCoeff_const_mul, AddCircle.fourierCoeff_fourier, Pi.single_apply]
       by_cases hmk : m = k
       · simp [hmk]
       · simp [hmk]
@@ -315,9 +317,9 @@ private lemma circlePartialSum_trigPoly (s : Finset ℤ) (c : ℤ → ℂ) (N : 
         simp [hne]
   rw [circlePartialSum_apply]
   have h1 :
-      ∑ m ∈ Finset.Icc (-(N : ℤ)) N, fourier m z • fourierCoeff P m =
+      ∑ m ∈ Finset.Icc (-(N : ℤ)) N, AddCircle.fourier m z • AddCircle.fourierCoeff P m =
         ∑ m ∈ Finset.Icc (-(N : ℤ)) N,
-          if m ∈ s then c m * fourier m z else 0 := by
+          if m ∈ s then c m * AddCircle.fourier m z else 0 := by
     refine Finset.sum_congr rfl fun m _ ↦ ?_
     rw [hcoeff m]
     by_cases hm : m ∈ s
@@ -329,7 +331,7 @@ private lemma circlePartialSum_trigPoly (s : Finset ℤ) (c : ℤ → ℂ) (N : 
   simp [and_comm]
 
 private lemma trigPoly_carlesonOp_identity (s : Finset ℤ) (c : ℤ → ℂ) (y : ℝ) :
-    let P : AddCircle (1 : ℝ) → ℂ := fun z ↦ ∑ k ∈ s, c k * fourier k z
+    let P : AddCircle (1 : ℝ) → ℂ := fun z ↦ ∑ k ∈ s, c k * AddCircle.fourier k z
     let F : ℝ → ℂ := fun t ↦ P (t : AddCircle (1 : ℝ)) * phi (t - y)
     Integrable F volume ∧ Integrable (𝓕 F) volume ∧
       (∀ {p : ℝ≥0∞}, 1 < p → p ≠ ⊤ → MemLp F p volume) ∧
@@ -338,7 +340,8 @@ private lemma trigPoly_carlesonOp_identity (s : Finset ℤ) (c : ℤ → ℂ) (y
           phi (x - y) * circlePartialSum N P (x : AddCircle (1 : ℝ))) := by
   intro P F
   have hF_eq : F = fun t : ℝ ↦
-      ∑ k ∈ s, c k * (fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) * phi (t - y)) := by
+      ∑ k ∈ s, c k * (AddCircle.fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) *
+        phi (t - y)) := by
     ext t
     simp [F, P, Finset.sum_mul, mul_assoc]
   have hF_int : Integrable F volume := by
@@ -351,10 +354,10 @@ private lemma trigPoly_carlesonOp_identity (s : Finset ℤ) (c : ℤ → ℂ) (y
     have hsum_eq :
         (fun t : ℝ ↦ Complex.exp (↑(-2 * π * inner ℝ t ξ) * Complex.I) •
             ∑ k ∈ s, c k *
-              (fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) * phi (t - y))) =
+              (AddCircle.fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) * phi (t - y))) =
           fun t : ℝ ↦ ∑ k ∈ s, c k *
             (Complex.exp (↑(-2 * π * inner ℝ t ξ) * Complex.I) •
-              (fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) * phi (t - y))) := by
+              (AddCircle.fourier (T := (1 : ℝ)) k (t : AddCircle (1 : ℝ)) * phi (t - y))) := by
       ext t
       rw [Finset.smul_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -368,7 +371,8 @@ private lemma trigPoly_carlesonOp_identity (s : Finset ℤ) (c : ℤ → ℂ) (y
             ((Complex.continuous_ofReal.comp
               (continuous_const.mul (continuous_id.inner continuous_const))).mul
               continuous_const)).smul
-          (((fourier (T := (1 : ℝ)) k).continuous.comp (AddCircle.continuous_mk' (1 : ℝ))).mul
+          (((AddCircle.fourier (T := (1 : ℝ)) k).continuous.comp
+            (AddCircle.continuous_mk' (1 : ℝ))).mul
             (phi.continuous.comp (continuous_id.sub continuous_const))))).aestronglyMeasurable
       · simp only [smul_eq_mul, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, le_rfl]]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -385,15 +389,15 @@ private lemma trigPoly_carlesonOp_identity (s : Finset ℤ) (c : ℤ → ℂ) (y
     have hpr_pos : 0 < p.toReal := lt_trans zero_lt_one hpr_gt1
     have hF_cont : Continuous F := by
       have hP_cont : Continuous P := continuous_finsetSum s fun k _ ↦
-        continuous_const.mul (fourier k).continuous
+        continuous_const.mul (AddCircle.fourier k).continuous
       exact (hP_cont.comp (AddCircle.continuous_mk' (1 : ℝ))).mul
         (phi.continuous.comp (continuous_id.sub continuous_const))
     let M : ℝ := ∑ k ∈ s, ‖c k‖
     have hP_bd : ∀ z : AddCircle (1 : ℝ), ‖P z‖ ≤ M := fun z ↦ by
-      calc ‖∑ k ∈ s, c k * fourier k z‖
-          ≤ ∑ k ∈ s, ‖c k * fourier k z‖ := norm_sum_le _ _
+      calc ‖∑ k ∈ s, c k * AddCircle.fourier k z‖
+          ≤ ∑ k ∈ s, ‖c k * AddCircle.fourier k z‖ := norm_sum_le _ _
         _ = M := Finset.sum_congr rfl fun k _ ↦ by
-            rw [norm_mul, fourier_apply, Circle.norm_coe, mul_one]
+            rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, mul_one]
     have hlt : ∫⁻ t : ℝ, ‖F t‖ₑ ^ p.toReal < ⊤ := by
       have hmono : ∀ t : ℝ, ‖F t‖ₑ ^ p.toReal ≤
           ENNReal.ofReal M ^ p.toReal * ‖phi (t - y)‖ₑ ^ p.toReal := fun t ↦ by
@@ -415,7 +419,8 @@ private lemma trigPoly_carlesonOp_identity (s : Finset ℤ) (c : ℤ → ℂ) (y
         _ < ⊤ := ENNReal.mul_lt_top
             (ENNReal.rpow_lt_top_of_nonneg hpr_pos.le ENNReal.ofReal_ne_top)
             (lintegral_enorm_phi_rpow_lt_top hpr_gt1.le)
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne hp_top hF_cont.aestronglyMeasurable]
+    rw [memLp_iff_eLpNorm_of_ne_zero hp_ne,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne hp_top hF_cont.aestronglyMeasurable]
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlt.ne
   have hid : ∀ (N : ℕ) (x : ℝ),
       carlesonOp ((N : ℝ) + 1 / 2) F x - carlesonOp (-(N : ℝ) - 1 / 2) F x =
@@ -533,7 +538,7 @@ private lemma lintegral_Ioc_mul_phi_rpow {pr : ℝ} {H : AddCircle (1 : ℝ) →
 
 private lemma lintegral_iSup_trigPoly_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ⊤) :
     ∃ C : ℝ≥0, ∀ (s : Finset ℤ) (c : ℤ → ℂ),
-      let P : AddCircle (1 : ℝ) → ℂ := fun z ↦ ∑ k ∈ s, c k * fourier k z
+      let P : AddCircle (1 : ℝ) → ℂ := fun z ↦ ∑ k ∈ s, c k * AddCircle.fourier k z
       ∫⁻ b : AddCircle (1 : ℝ), (⨆ N : ℕ, ‖circlePartialSum N P b‖ₑ) ^ p.toReal
           ∂haarAddCircle ≤
         (C : ℝ≥0∞) ^ p.toReal * ∫⁻ b : AddCircle (1 : ℝ), ‖P b‖ₑ ^ p.toReal ∂haarAddCircle := by
@@ -547,7 +552,7 @@ private lemma lintegral_iSup_trigPoly_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top :
     fun b ↦ (⨆ N : ℕ, ‖circlePartialSum N P b‖ₑ) ^ pr
   let H₂ : AddCircle (1 : ℝ) → ℝ≥0∞ := fun b ↦ ‖P b‖ₑ ^ pr
   have hP_cont : Continuous P := continuous_finsetSum s fun k _ ↦
-    continuous_const.mul (fourier k).continuous
+    continuous_const.mul (AddCircle.fourier k).continuous
   have hH₁_meas : Measurable H₁ := (measurable_iSup_circlePartialSum P).pow_const pr
   have hH₂_meas : Measurable H₂ := hP_cont.measurable.eNorm.pow_const pr
   have hy_bound : ∀ y : ℝ,
@@ -622,16 +627,17 @@ private lemma tendsto_circlePartialSum_circleCesaroMean {T : ℝ} [Fact (0 < T)]
     Tendsto (fun M : ℕ ↦ circlePartialSum N (circleCesaroMean M f) x)
       atTop (𝓝 (circlePartialSum N f x)) := by
   have hcoeff : ∀ k : ℤ,
-      Tendsto (fun M : ℕ ↦ fourierCoeff (circleCesaroMean M f) k)
-        atTop (𝓝 (fourierCoeff f k)) := fun k ↦ by
+      Tendsto (fun M : ℕ ↦ AddCircle.fourierCoeff (circleCesaroMean M f) k)
+        atTop (𝓝 (AddCircle.fourierCoeff f k)) := fun k ↦ by
     have hev : ∀ᶠ M : ℕ in atTop,
-        fourierCoeff (circleCesaroMean M f) k =
-          ((1 - |(k : ℝ)| / (M : ℝ) : ℝ) : ℂ) * fourierCoeff f k := by
+        AddCircle.fourierCoeff (circleCesaroMean M f) k =
+          ((1 - |(k : ℝ)| / (M : ℝ) : ℝ) : ℂ) * AddCircle.fourierCoeff f k := by
       refine eventually_atTop.mpr ⟨k.natAbs + 1, fun M hM ↦ ?_⟩
       have hCM : circleCesaroMean M f =
           ∑ m ∈ Finset.Ioo (-(M : ℤ)) M,
             fun w : AddCircle T ↦
-              (((1 - |(m : ℝ)| / (M : ℝ) : ℝ) : ℂ) * fourierCoeff f m) * fourier m w := by
+              (((1 - |(m : ℝ)| / (M : ℝ) : ℝ) : ℂ) * AddCircle.fourierCoeff f m) *
+                AddCircle.fourier m w := by
         ext w
         rw [circleCesaroMean_eq_sum, Finset.sum_apply]
         refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -639,20 +645,23 @@ private lemma tendsto_circlePartialSum_circleCesaroMean {T : ℝ} [Fact (0 < T)]
         ring
       have hsum_int : ∀ m ∈ Finset.Ioo (-(M : ℤ)) M,
           Integrable (fun w : AddCircle T ↦
-            (((1 - |(m : ℝ)| / (M : ℝ) : ℝ) : ℂ) * fourierCoeff f m) * fourier m w)
+            (((1 - |(m : ℝ)| / (M : ℝ) : ℝ) : ℂ) * AddCircle.fourierCoeff f m) *
+              AddCircle.fourier m w)
             haarAddCircle := fun m _ ↦
-        (continuous_const.mul (fourier m).continuous).integrable_of_hasCompactSupport
+        (continuous_const.mul (AddCircle.fourier m).continuous).integrable_of_hasCompactSupport
           (.of_compactSpace _)
-      rw [hCM, fourierCoeff.sum (Finset.Ioo (-(M : ℤ)) M)
-        (fun m w ↦ (((1 - |(m : ℝ)| / (M : ℝ) : ℝ) : ℂ) * fourierCoeff f m) * fourier m w)
+      rw [hCM, AddCircle.fourierCoeff_sum (Finset.Ioo (-(M : ℤ)) M)
+        (fun m w ↦ (((1 - |(m : ℝ)| / (M : ℝ) : ℝ) : ℂ) * AddCircle.fourierCoeff f m) *
+          AddCircle.fourier m w)
         hsum_int, Finset.sum_apply]
       have hk_mem : k ∈ Finset.Ioo (-(M : ℤ)) M := by
         rw [Finset.mem_Ioo]
         omega
       rw [Finset.sum_eq_single k (fun m _ hmk ↦ by
-        rw [fourierCoeff.const_mul, fourierCoeff_fourier, Pi.single_eq_of_ne (Ne.symm hmk),
-          mul_zero]) (fun h ↦ absurd hk_mem h)]
-      rw [fourierCoeff.const_mul, fourierCoeff_fourier, Pi.single_eq_same, mul_one]
+        rw [AddCircle.fourierCoeff_const_mul, AddCircle.fourierCoeff_fourier,
+          Pi.single_eq_of_ne (Ne.symm hmk), mul_zero]) (fun h ↦ absurd hk_mem h)]
+      rw [AddCircle.fourierCoeff_const_mul, AddCircle.fourierCoeff_fourier,
+        Pi.single_eq_same, mul_one]
     have hreal : Tendsto (fun M : ℕ ↦ (1 : ℝ) - |(k : ℝ)| / (M : ℝ)) atTop (𝓝 1) := by
       have hdiv : Tendsto (fun M : ℕ ↦ |(k : ℝ)| / (M : ℝ)) atTop (𝓝 0) := by
         simpa only [Function.comp_def, mul_zero, div_eq_mul_inv] using
@@ -660,8 +669,8 @@ private lemma tendsto_circlePartialSum_circleCesaroMean {T : ℝ} [Fact (0 < T)]
             (tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop)
       simpa only [sub_zero] using tendsto_const_nhds.sub hdiv
     have hcomplex :
-        Tendsto (fun M : ℕ ↦ ((1 - |(k : ℝ)| / (M : ℝ) : ℝ) : ℂ) * fourierCoeff f k)
-          atTop (𝓝 (fourierCoeff f k)) := by
+        Tendsto (fun M : ℕ ↦ ((1 - |(k : ℝ)| / (M : ℝ) : ℝ) : ℂ) * AddCircle.fourierCoeff f k)
+          atTop (𝓝 (AddCircle.fourierCoeff f k)) := by
       simpa only [Function.comp_def, Complex.ofReal_one, one_mul] using
         ((Complex.continuous_ofReal.tendsto 1).comp hreal).mul tendsto_const_nhds
     exact hcomplex.congr' (hev.mono fun _ h ↦ h.symm)
@@ -704,20 +713,22 @@ private lemma eLpNorm_iSup_circlePartialSum_one_le {p : ℝ≥0∞} (hp : 1 < p)
         (C : ℝ≥0∞) ^ pr * ∫⁻ x : AddCircle (1 : ℝ), ‖f x‖ₑ ^ pr ∂haarAddCircle := fun M ↦ by
     have hCM_eq : circleCesaroMean M f =
         fun z : AddCircle (1 : ℝ) ↦ ∑ k ∈ Finset.Ioo (-(M : ℤ)) M,
-          (((1 - |(k : ℝ)| / (M : ℝ) : ℝ) : ℂ) * fourierCoeff f k) * fourier k z := by
+          (((1 - |(k : ℝ)| / (M : ℝ) : ℝ) : ℂ) * AddCircle.fourierCoeff f k) *
+            AddCircle.fourier k z := by
       ext z
       rw [circleCesaroMean_eq_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       simp only [smul_eq_mul]
       ring
     have hpoly := hC (Finset.Ioo (-(M : ℤ)) M)
-      (fun k ↦ ((1 - |(k : ℝ)| / (M : ℝ) : ℝ) : ℂ) * fourierCoeff f k)
+      (fun k ↦ ((1 - |(k : ℝ)| / (M : ℝ) : ℝ) : ℂ) * AddCircle.fourierCoeff f k)
     dsimp only at hpoly
     rw [← hCM_eq] at hpoly
     have hpoly_rhs :
         ∫⁻ b : AddCircle (1 : ℝ),
             ‖∑ k ∈ Finset.Ioo (-(M : ℤ)) M,
-              (((1 - |(k : ℝ)| / (M : ℝ) : ℝ) : ℂ) * fourierCoeff f k) * fourier k b‖ₑ ^ pr
+              (((1 - |(k : ℝ)| / (M : ℝ) : ℝ) : ℂ) * AddCircle.fourierCoeff f k) *
+                AddCircle.fourier k b‖ₑ ^ pr
             ∂haarAddCircle =
           ∫⁻ b : AddCircle (1 : ℝ), ‖circleCesaroMean M f b‖ₑ ^ pr ∂haarAddCircle :=
       lintegral_congr fun b ↦ by rw [hCM_eq]
@@ -727,7 +738,7 @@ private lemma eLpNorm_iSup_circlePartialSum_one_le {p : ℝ≥0∞} (hp : 1 < p)
       have hCM_asm : AEStronglyMeasurable (circleCesaroMean M f) haarAddCircle := by
         rw [hCM_eq]
         exact (continuous_finsetSum _ fun k _ ↦
-          continuous_const.mul (fourier k).continuous).aestronglyMeasurable
+          continuous_const.mul (AddCircle.fourier k).continuous).aestronglyMeasurable
       rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne hp_top hCM_asm,
         eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne hp_top hf.aestronglyMeasurable] at hle
       have hr := ENNReal.rpow_le_rpow hle hpr_pos.le
@@ -833,13 +844,14 @@ private lemma measurePreserving_homeomorphAddCircle {T : ℝ} [hT : Fact (0 < T)
 
 private lemma fourier_homeomorphAddCircle {T : ℝ} [hT : Fact (0 < T)] (k : ℤ)
     (y : AddCircle (1 : ℝ)) :
-    fourier (T := T) k
+    AddCircle.fourier (T := T) k
         ((homeomorphAddCircle (1 : ℝ) T one_ne_zero hT.out.ne').toMeasurableEquiv y) =
-      fourier (T := (1 : ℝ)) k y := by
+      AddCircle.fourier (T := (1 : ℝ)) k y := by
   refine QuotientAddGroup.induction_on y fun t ↦ ?_
-  change fourier (T := T) k
+  change AddCircle.fourier (T := T) k
       (homeomorphAddCircle (1 : ℝ) T one_ne_zero hT.out.ne' (t : AddCircle (1 : ℝ))) = _
-  rw [homeomorphAddCircle_apply_mk, inv_one, one_mul, fourier_coe_apply, fourier_coe_apply]
+  rw [homeomorphAddCircle_apply_mk, inv_one, one_mul, AddCircle.fourier_coe_apply,
+    AddCircle.fourier_coe_apply]
   congr 1
   have hTc : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hT.out.ne'
   push_cast
@@ -860,15 +872,17 @@ theorem eLpNorm_iSup_circlePartialSum_le
     measurePreserving_homeomorphAddCircle
   have hfe_mem : MemLp (f ∘ e) p haarAddCircle :=
     hf.comp_measurePreserving he_mp
-  have hcoeff : ∀ k : ℤ, fourierCoeff (f ∘ e) k = fourierCoeff f k := fun k ↦ by
-    rw [fourierCoeff, fourierCoeff]
-    have hfun : (fun y : AddCircle (1 : ℝ) ↦
-        fourier (T := (1 : ℝ)) (-k) y • (f ∘ e) y) =
-        fun y : AddCircle (1 : ℝ) ↦ fourier (T := T) (-k) (e y) • f (e y) := by
-      ext y
-      exact congrArg (· • f (e y)) (fourier_homeomorphAddCircle (-k) y).symm
-    rw [hfun]
-    exact he_mp.integral_comp' (fun x : AddCircle T ↦ fourier (T := T) (-k) x • f x)
+  have hcoeff : ∀ k : ℤ, AddCircle.fourierCoeff (f ∘ e) k = AddCircle.fourierCoeff f k :=
+    fun k ↦ by
+      rw [AddCircle.fourierCoeff, AddCircle.fourierCoeff]
+      have hfun : (fun y : AddCircle (1 : ℝ) ↦
+          AddCircle.fourier (T := (1 : ℝ)) (-k) y • (f ∘ e) y) =
+          fun y : AddCircle (1 : ℝ) ↦ AddCircle.fourier (T := T) (-k) (e y) • f (e y) := by
+        ext y
+        exact congrArg (· • f (e y)) (fourier_homeomorphAddCircle (-k) y).symm
+      rw [hfun]
+      exact he_mp.integral_comp'
+        (fun x : AddCircle T ↦ AddCircle.fourier (T := T) (-k) x • f x)
   have hpsum : ∀ (N : ℕ) (y : AddCircle (1 : ℝ)),
       circlePartialSum N (f ∘ e) y = circlePartialSum N f (e y) := fun N y ↦ by
     simp only [circlePartialSum_apply]

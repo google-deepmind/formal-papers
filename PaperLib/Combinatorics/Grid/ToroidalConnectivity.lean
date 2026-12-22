@@ -34,6 +34,12 @@ toroidal grid graphs `SimpleGraph.toroidalGridGraph N M`:
   `SimpleGraph.card_cyclicRect`, `SimpleGraph.card_neighborFinset_inter_cyclicRect_le_one`,
   `SimpleGraph.two_le_card_neighborFinset_inter_cyclicRect`.
 - `SimpleGraph.connected_induce_compl_cyclicRect`.
+
+## References
+
+* Ge Chen, Yongyuan Yu, *Convergence Analysis and Strategy Control of Evolutionary Games with
+  Imitation Rule on Toroidal Grid: A Full Version*, arXiv:2306.16628 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -62,10 +68,11 @@ private lemma connected_of_iso {V W : Type*} {G : SimpleGraph V} {H : SimpleGrap
 private def induceIsoOfEquiv {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (φ : G ≃g H) (S : Set V) (T : Set W) (hST : ∀ v, v ∈ S ↔ φ v ∈ T) :
     G.induce S ≃g H.induce T where
-  toFun v := ⟨φ v.1, (hST v.1).mp v.2⟩
-  invFun w := ⟨φ.symm w.1, (hST (φ.symm w.1)).mpr (by rw [φ.apply_symm_apply]; exact w.2)⟩
-  left_inv v := Subtype.ext (φ.symm_apply_apply v.1)
-  right_inv w := Subtype.ext (φ.apply_symm_apply w.1)
+  toFun v := ⟨φ v.val, (hST v.val).mp v.property⟩
+  invFun w := ⟨φ.symm w.val,
+    (hST (φ.symm w.val)).mpr (by rw [φ.apply_symm_apply]; exact w.property)⟩
+  left_inv v := Subtype.ext (φ.symm_apply_apply v.val)
+  right_inv w := Subtype.ext (φ.apply_symm_apply w.val)
   map_rel_iff' {v₁ v₂} := by
     simp only [induce_adj, Equiv.coe_fn_mk]
     exact φ.map_rel_iff

@@ -55,6 +55,12 @@ problem via target truncation:
   `Optimization.wolsey_greedy_cover_cost_le_card_mul_maxInit`,
   `Optimization.greedyCoverSet_cost_le`, `Optimization.wolsey_fin2_witness`,
   `Optimization.wolsey_harmonic_fin3_witness`.
+
+## References
+
+* Jiguang Yu, Nicholas Brendle, Joel T. Johnson, David Starobinski, *Physics-grounded Mechanism
+  Design for Spectrum Sharing between Passive and Active Users*, arXiv:2603.18776 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,27 +143,13 @@ theorem isPolymatroidFn_truncateSetFn {E : Type*} [DecidableEq E]
   ⟨truncateSetFn_empty_of_nonneg hf.map_empty hΓ, monotone_truncateSetFn hf.monotone Γ,
     isSubmodular_truncateSetFn hf.submodular hf.monotone Γ⟩
 
-private lemma sub_le_sum_marginalReturn_of_disjoint {E K : Type*} [DecidableEq E] [AddCommGroup K]
-    [PartialOrder K] [IsOrderedAddMonoid K] {f : Finset E → K} (hf : TauCeti.IsSubmodular f)
-    (S D : Finset E) (hSD : Disjoint S D) :
-    f (S ∪ D) - f S ≤ ∑ x ∈ D, marginalReturn f x S := by
-  induction D using Finset.induction_on with
-  | empty => simp
-  | @insert x D' hxD ih =>
-    rw [Finset.disjoint_insert_right] at hSD
-    have hxSD : x ∉ S ∪ D' := by simp [hSD.1, hxD]
-    have hmr := hf.marginalReturn_le_of_subset Finset.subset_union_left hxSD
-    have hsum := add_le_add hmr (ih hSD.2)
-    rw [Finset.sum_insert hxD]
-    simpa only [marginalReturn_def, Finset.union_insert, sub_add_sub_cancel] using hsum
-
 /-- Submodular difference bound on nested finite subsets `S ⊆ T`. -/
 theorem sub_le_sum_marginalReturn_of_subset {E K : Type*}
     [DecidableEq E] [AddCommGroup K] [PartialOrder K] [IsOrderedAddMonoid K]
     {f : Finset E → K} (hf : TauCeti.IsSubmodular f) {S T : Finset E} (hST : S ⊆ T) :
     f T - f S ≤ ∑ x ∈ T \ S, marginalReturn f x S := by
-  have h := sub_le_sum_marginalReturn_of_disjoint hf S (T \ S) Finset.disjoint_sdiff
-  rwa [Finset.union_sdiff_of_subset hST] at h
+  simpa only [Finset.union_eq_right.mpr hST, marginalReturn_def] using
+    hf.sub_le_sum_insert_sub S T
 
 /-- **Monotone Submodular Difference Bound**: for any monotone submodular function `f` into an
 ordered abelian group and any two finite sets `S` and `T`,
@@ -165,10 +157,9 @@ ordered abelian group and any two finite sets `S` and `T`,
 theorem sub_le_sum_marginalReturn_of_monotone {E K : Type*}
     [DecidableEq E] [AddCommGroup K] [PartialOrder K] [IsOrderedAddMonoid K]
     {f : Finset E → K} (hf : TauCeti.IsSubmodular f) (hmono : Monotone f) (S T : Finset E) :
-    f T - f S ≤ ∑ x ∈ T \ S, marginalReturn f x S := by
-  have h := sub_le_sum_marginalReturn_of_disjoint hf S (T \ S) Finset.disjoint_sdiff
-  rw [Finset.union_sdiff_self_eq_union] at h
-  exact (sub_le_sub_right (hmono Finset.subset_union_right) (f S)).trans h
+    f T - f S ≤ ∑ x ∈ T \ S, marginalReturn f x S :=
+  (sub_le_sub_right (hmono Finset.subset_union_right) (f S)).trans
+    (hf.sub_le_sum_insert_sub S T)
 
 /-- Counterexample showing that monotonicity is necessary for `truncateSetFn` to preserve
 submodularity: on `Fin 2`, `f S = if S = {0} then 0 else if S = {1} then 2 else 1` is submodular
@@ -193,7 +184,8 @@ theorem exists_isSubmodular_not_isSubmodular_truncateSetFn :
     have hinter : ({0} : Finset (Fin 2)) ⊓ {1} = ∅ := by decide
     have h01_val : f0 {0, 1} = 1 := by decide
     have hif1 : f {0, 1} = 1 := by simp only [f, h01_val, Int.cast_one]
-    have hif2 : f ∅ = 1 := by simp [f, f0]
+    have h0_val : f0 ∅ = 1 := by decide
+    have hif2 : f ∅ = 1 := by simp only [f, h0_val, Int.cast_one]
     have hif3 : f {0} = 0 := by simp [f, f0]
     have hif4 : f {1} = 2 := by simp [f, f0]
     rw [h01, hinter] at h
@@ -390,20 +382,20 @@ theorem nodup_of_isGreedyCoverRun {E : Type*} [DecidableEq E] {f : Finset E → 
     {Γ : ℝ} {xs : List E} (hrun : IsGreedyCoverRun f p Γ xs) : xs.Nodup := by
   rw [List.nodup_iff_injective_getElem]
   intro i j hij
-  rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
-  · have hmem : xs[i.1] ∈ greedyPrefix xs j.1 := by
+  rcases lt_trichotomy i.val j.val with hlt | heq | hgt
+  · have hmem : xs[i.val] ∈ greedyPrefix xs j.val := by
       rw [greedyPrefix_def, List.mem_toFinset, List.mem_take_iff_getElem]
-      exact ⟨i.1, Nat.lt_min.mpr ⟨hlt, hlt.trans j.2⟩, rfl⟩
-    have hij' : xs[i.1] = xs[j.1] := hij
+      exact ⟨i.val, Nat.lt_min.mpr ⟨hlt, hlt.trans j.isLt⟩, rfl⟩
+    have hij' : xs[i.val] = xs[j.val] := hij
     rw [hij'] at hmem
-    exact False.elim ((hrun.step j.2).notMem hmem)
+    exact False.elim ((hrun.step j.isLt).notMem hmem)
   · exact Fin.ext heq
-  · have hmem : xs[j.1] ∈ greedyPrefix xs i.1 := by
+  · have hmem : xs[j.val] ∈ greedyPrefix xs i.val := by
       rw [greedyPrefix_def, List.mem_toFinset, List.mem_take_iff_getElem]
-      exact ⟨j.1, Nat.lt_min.mpr ⟨hgt, hgt.trans i.2⟩, rfl⟩
-    have hij' : xs[i.1] = xs[j.1] := hij
+      exact ⟨j.val, Nat.lt_min.mpr ⟨hgt, hgt.trans i.isLt⟩, rfl⟩
+    have hij' : xs[i.val] = xs[j.val] := hij
     rw [← hij'] at hmem
-    exact False.elim ((hrun.step i.2).notMem hmem)
+    exact False.elim ((hrun.step i.isLt).notMem hmem)
 
 /-- Dot-notation alias for `nodup_of_isGreedyCoverRun`. -/
 theorem IsGreedyCoverRun.nodup {E : Type*} [DecidableEq E] {f : Finset E → ℝ} {p : E → ℝ}
@@ -717,19 +709,19 @@ theorem wolsey_greedy_cover_cost_le {E : Type*} [DecidableEq E] {f : Finset E �
         _ = (∑ y ∈ S_opt, p y) *
             (marginalReturn g xs[k] (greedyPrefix xs k) / (Γ - g (greedyPrefix xs k))) := by ring
     exact hpk_le.trans (mul_le_mul_of_nonneg_left hlog_step hopt_nonneg)
-  have hsum_prefix : ∑ k : Fin r, p xs[k.1] ≤ Real.log (Γ / Δ_min) * ∑ y ∈ S_opt, p y := by
-    have hsum_le : ∑ k : Fin r, p xs[k.1] ≤
+  have hsum_prefix : ∑ k : Fin r, p xs[k.val] ≤ Real.log (Γ / Δ_min) * ∑ y ∈ S_opt, p y := by
+    have hsum_le : ∑ k : Fin r, p xs[k.val] ≤
         ∑ k ∈ Finset.range r, (∑ y ∈ S_opt, p y) *
           (Real.log (Γ - g (greedyPrefix xs k)) -
             Real.log (Γ - g (greedyPrefix xs (k + 1)))) := by
       rw [← Fin.sum_univ_eq_sum_range]
-      exact Finset.sum_le_sum fun k _ ↦ hprefix_cost k.1 k.2
+      exact Finset.sum_le_sum fun k _ ↦ hprefix_cost k.val k.isLt
     rw [← Finset.mul_sum, Finset.sum_range_sub' (fun k ↦ Real.log (Γ - g (greedyPrefix xs k))),
       greedyPrefix_zero, hg.map_empty, sub_zero, hlast_rem] at hsum_le
     have hΔmin_pos : 0 < Δ_min := by
       rw [Finset.lt_inf'_iff]
       intro k _
-      exact hΔ_pos k.1 k.2
+      exact hΔ_pos k.val k.isLt
     have hΔmin_le : Δ_min ≤ marginalReturn g xs[r] (greedyPrefix xs r) :=
       Finset.inf'_le
         (fun k : Fin xs.length ↦ marginalReturn (truncateSetFn f Γ) xs[k] (greedyPrefix xs k))
@@ -740,24 +732,24 @@ theorem wolsey_greedy_cover_cost_le {E : Type*} [DecidableEq E] {f : Finset E �
       exact Real.log_le_log (div_pos hΓ (hΔ_pos r hr_lt))
         (div_le_div_of_nonneg_left hΓ.le hΔmin_pos hΔmin_le)
     calc
-      ∑ k : Fin r, p xs[k.1]
+      ∑ k : Fin r, p xs[k.val]
           ≤ (∑ y ∈ S_opt, p y) *
               (Real.log Γ - Real.log (marginalReturn g xs[r] (greedyPrefix xs r))) := hsum_le
       _ ≤ (∑ y ∈ S_opt, p y) * Real.log (Γ / Δ_min) :=
         mul_le_mul_of_nonneg_left hlog_le hopt_nonneg
       _ = Real.log (Γ / Δ_min) * ∑ y ∈ S_opt, p y := mul_comm _ _
-  have hsum_tot : ∑ x ∈ xs.toFinset, p x = (∑ k : Fin r, p xs[k.1]) + p xs[r] := by
+  have hsum_tot : ∑ x ∈ xs.toFinset, p x = (∑ k : Fin r, p xs[k.val]) + p xs[r] := by
     rw [List.sum_toFinset _ (nodup_of_isGreedyCoverRun hrun), list_sum_eq_sum_fin]
-    have hfin : ∑ k : Fin xs.length, p xs[k] = ∑ k : Fin (r + 1), p xs[k.1] :=
-      Finset.sum_bij (fun k _ ↦ ⟨k.1, Nat.lt_of_lt_of_eq k.2 hr⟩)
+    have hfin : ∑ k : Fin xs.length, p xs[k] = ∑ k : Fin (r + 1), p xs[k.val] :=
+      Finset.sum_bij (fun k _ ↦ ⟨k.val, Nat.lt_of_lt_of_eq k.isLt hr⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-        (fun b _ ↦ ⟨⟨b.1, Nat.lt_of_lt_of_eq b.2 hr.symm⟩, Finset.mem_univ _, rfl⟩)
+        (fun b _ ↦ ⟨⟨b.val, Nat.lt_of_lt_of_eq b.isLt hr.symm⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hfin, Fin.sum_univ_castSucc]
     rfl
   rw [hsum_tot]
   calc
-    (∑ k : Fin r, p xs[k.1]) + p xs[r]
+    (∑ k : Fin r, p xs[k.val]) + p xs[r]
         ≤ Real.log (Γ / Δ_min) * (∑ y ∈ S_opt, p y) + ∑ y ∈ S_opt, p y :=
       add_le_add hsum_prefix hlast_cost
     _ = (1 + Real.log (Γ / Δ_min)) * ∑ y ∈ S_opt, p y := by ring
@@ -786,7 +778,7 @@ theorem wolsey_greedy_cover_cost_le_of_le_maxInit {E : Type*} [Fintype E] [Decid
   have hΔmin_pos : 0 < Δ_min := by
     rw [Finset.lt_inf'_iff]
     intro k _
-    exact marginalReturn_pos_of_isGreedyCoverRun hg.submodular hp hrun k.2
+    exact marginalReturn_pos_of_isGreedyCoverRun hg.submodular hp hrun k.isLt
   have hlog_le : Real.log (Γ / Δ_min) ≤ Real.log (Δ_max / Δ_min) :=
     Real.log_le_log (div_pos hΓ hΔmin_pos) (div_le_div_of_nonneg_right hΓ_le hΔmin_pos.le)
   have hopt_nonneg : 0 ≤ ∑ x ∈ S_opt, p x := Finset.sum_nonneg fun x _ ↦ (hp x).le
@@ -818,7 +810,7 @@ theorem wolsey_greedy_cover_cost_le_card_mul_maxInit {E : Type*} [Fintype E] [De
   have hΔmin_pos : 0 < Δ_min := by
     rw [Finset.lt_inf'_iff]
     intro k _
-    exact marginalReturn_pos_of_isGreedyCoverRun hg.submodular hp hrun k.2
+    exact marginalReturn_pos_of_isGreedyCoverRun hg.submodular hp hrun k.isLt
   have hΓ_le : Γ ≤ (S_opt.card : ℝ) * Δ_max := by
     calc
       Γ = truncateSetFn f Γ S_opt := (truncateSetFn_eq_of_le hopt).symm
@@ -987,7 +979,7 @@ theorem wolsey_harmonic_fin3_witness :
     · exact (Finset.inf'_le _ (Finset.mem_univ ⟨0, by simp⟩)).trans_eq (hmr 0 (by simp))
     · rw [Finset.le_inf'_iff]
       intro k _
-      exact (hmr k.1 k.2).ge
+      exact (hmr k.val k.isLt).ge
   have hbound_clean : ∑ x ∈ ([0, 1, 2] : List (Fin 3)).toFinset, p x ≤
       (1 + Real.log (3 / Finset.univ.inf' hlen
         (fun k : Fin ([0, 1, 2] : List (Fin 3)).length ↦

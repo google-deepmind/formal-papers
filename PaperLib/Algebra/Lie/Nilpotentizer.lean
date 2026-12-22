@@ -7,7 +7,9 @@ module
 
 public import PaperLib.Algebra.Lie.Hypercenter
 public import PaperLib.Algebra.Lie.Reductive
-public import TauCeti.Algebra.Lie.Pi
+public import TauCeti.Algebra.Lie.Pi.Basic
+public import TauCeti.Algebra.Lie.Pi.Ideals
+public import TauCeti.Algebra.Lie.Pi.Subdirect
 
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.Lie.Subalgebra.Engel
@@ -67,6 +69,8 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
 * [J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*][humphreys1972],
   Graduate Texts in Mathematics, Vol. 9, Springer-Verlag, New York–Berlin, 1972,
   doi:10.1007/978-1-4612-6398-2, MR323842.
+* David Towers, Ismael Gutierrez, Luis Fernandez, *The nilpotent graph of a finite0-dimensional
+  Lie algebra*, arXiv:2506.19758 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -296,7 +300,7 @@ variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 private lemma isNilpotent_map (f : L →ₗ⁅R⁆ L') (S : LieSubalgebra R L)
     [LieRing.IsNilpotent S] : LieRing.IsNilpotent (S.map f) := by
   have hr : (f.comp S.incl).range = S.map f := by
-    ext z; simp [LieHom.mem_range, LieSubalgebra.mem_map]
+    ext z; simp [LieSubalgebra.mem_map]
   rw [← hr]
   exact (LieHom.surjective_rangeRestrict (f.comp S.incl)).lieAlgebra_isNilpotent
 
@@ -587,8 +591,8 @@ theorem isNilpotent_lieSpan_pair_prod_iff (a₁ a₂ : L₁) (b₁ b₂ : L₂) 
     have : LieRing.IsNilpotent S₁ := h1
     have : LieRing.IsNilpotent S₂ := h2
     let eP : P ≃ₗ⁅R⁆ S₁ × S₂ :=
-      { toFun := fun z ↦ (⟨z.1.1, z.2.1⟩, ⟨z.1.2, z.2.2⟩)
-        invFun := fun p ↦ ⟨(p.1.1, p.2.1), p.1.2, p.2.2⟩
+      { toFun := fun z ↦ (⟨z.val.1, z.property.1⟩, ⟨z.val.2, z.property.2⟩)
+        invFun := fun p ↦ ⟨(p.1.val, p.2.val), p.1.property, p.2.property⟩
         left_inv := fun _ ↦ Subtype.ext (Prod.ext rfl rfl)
         right_inv := fun _ ↦ Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
         map_add' := fun _ _ ↦ rfl
@@ -682,8 +686,8 @@ theorem isNilpotent_lieSpan_pair_pi_iff {ι : Type*} [Finite ι] (L : ι → Typ
       · exact LieSubalgebra.subset_lieSpan (by simp)
       · exact LieSubalgebra.subset_lieSpan (by simp)
     let eP : P ≃ₗ⁅R⁆ (∀ i, Si i) :=
-      { toFun := fun z i ↦ ⟨z.1 i, z.2 i⟩
-        invFun := fun f ↦ ⟨fun i ↦ (f i).1, fun i ↦ (f i).2⟩
+      { toFun := fun z i ↦ ⟨z.val i, z.property i⟩
+        invFun := fun f ↦ ⟨fun i ↦ (f i).val, fun i ↦ (f i).property⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl
@@ -787,7 +791,7 @@ theorem nilpotentizer_subset_nilradical_of_isNilpotent_derivedSeries (K L : Type
     rw [LieAlgebra.isNilpotent_iff_forall (R := K)]
     intro z
     have hz_ad : IsNilpotent (ad K L (z : L)) :=
-      TauCeti.LieAlgebra.isNilpotent_ad_of_mem_span_singleton_sup_nilradical hx_ad z.2
+      TauCeti.LieAlgebra.isNilpotent_ad_of_mem_span_singleton_sup_nilradical hx_ad z.property
     obtain ⟨m, hm⟩ := hz_ad
     refine ⟨m, LinearMap.ext fun w ↦ Subtype.ext ?_⟩
     have hpow : ∀ k : ℕ, (((ad K I z) ^ k) w : L) = ((ad K L (z : L)) ^ k) (w : L) := by

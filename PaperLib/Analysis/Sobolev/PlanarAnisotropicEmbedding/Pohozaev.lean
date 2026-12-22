@@ -6,10 +6,12 @@ public import PaperLib.Analysis.Sobolev.PlanarAnisotropicEmbedding.Scaling
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Pohozaev Identities for Weak Stationary KP-II Solutions
@@ -39,6 +41,12 @@ under continuous subcritical growth bounds $|f(t)| \le C_f (|t|^{q-1} + |t|^{p-1
 * `PlanarKP.pohozaev_identity_power_of_weak`, `PlanarKP.pohozaev_lambda_relation_power_of_weak`,
   `PlanarKP.eq_zero_of_weak_power_of_nonneg`, `PlanarKP.eq_zero_of_weak_power_nonpos`,
   `PlanarKP.pohozaev_zero_witness`, `PlanarKP.pohozaev_not_hold_without_weak_eq`
+
+## References
+
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -716,7 +724,8 @@ private lemma tendsto_lpNorm_normed_convolution_sub {f : E₂ → ℝ}
 private lemma convolution_normedBump_memLp2 (ρ : ContDiffBump (0 : E₂)) {f : E₂ → ℝ}
     (hf : MemLp f 2 (volume : Measure E₂)) :
     MemLp (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] f) 2 volume :=
-  (TauCeti.eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top ρ hf).trans_lt hf.eLpNorm_lt_top
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+    (TauCeti.eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top ρ hf).trans_lt hf.eLpNorm_lt_top
 
 private lemma lpNorm_convolution_normedBump_le (ρ : ContDiffBump (0 : E₂)) {f : E₂ → ℝ}
     (hf : MemLp f 2 (volume : Measure E₂)) :
@@ -1162,7 +1171,7 @@ theorem pohozaev_action_identity_of_weak {u : PlanarKPEnergy} {lambda_ : ℝ} {f
   have hu_n_bdd (n : ℕ) (z : E₂) : |kpMoll n u.val z| ≤ ‖u_cont‖ := by
     rw [hu_n_eq n z]; simpa [kpMoll, Real.norm_eq_abs] using ContDiffBump.norm_normed_convolution_le
       (μ := volume) (kpBump n) (g := (u_cont : E₂ → ℝ))
-      (fun w ↦ by simpa [Real.norm_eq_abs] using hu_bdd w) z
+      (.of_forall fun w ↦ by simpa [Real.norm_eq_abs] using hu_bdd w) z
   have hcomp_unif {G : ℝ → ℝ} (hG : Continuous G) :
       TendstoUniformly (fun n z ↦ G (kpMoll n u.val z)) (fun z ↦ G (u_cont z)) atTop := by
     have huc := isCompact_Icc.uniformContinuousOn_of_continuous

@@ -38,6 +38,11 @@ convergence to the continuum whole-line heat kernel.
   `TauCeti.heatKernel`, real Fourier inversion, uniform Local CLT (in both `TauCeti.heatKernel`
   and explicit Gaussian forms, plus compact-box specialization), and concrete non-vacuity
   witnesses.
+
+## References
+
+* Florent Barret, Niccolo Torri, *Hydrodynamic limit of the Schelling model with spontaneous
+  Glauber and Kawasaki dynamics*, arXiv:2302.09866 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -525,12 +530,12 @@ private lemma summable_and_tsum_exp_neg_mul_abs {c : ℝ} (hc : 0 < c) :
     ext (n | n)
     · change Real.exp (-c * |((n : ℤ) : ℝ)|) = r ^ n
       rw [Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) n)]
-      dsimp only [r]; rw [← Real.exp_nat_mul]; congr 1; ring
+      dsimp only [r]; rw [← Real.exp_natCast_mul]; congr 1; ring
     · change Real.exp (-c * |((Int.negSucc n) : ℝ)|) = r * r ^ n
       have hcast : ((Int.negSucc n) : ℝ) = -((n : ℝ) + 1) := by
         rw [Int.cast_negSucc]; push_cast; ring
       rw [hcast, abs_neg, abs_of_nonneg (by positivity)]
-      dsimp only [r]; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+      dsimp only [r]; rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   rw [hfg]
   refine ⟨Summable.int_rec hgeom (hgeom.mul_left r), ?_⟩
   rw [tsum_int_rec hgeom (hgeom.mul_left r), tsum_mul_left, tsum_geometric_of_lt_one hr0 hr1]
@@ -607,11 +612,11 @@ private lemma weighted_l1_l2_of_unweighted_and_exp_moment {f : ℤ → ℝ} {M E
       (M ^ (2 * (1 - δ)) * E ^ (2 * δ)) * Real.exp (-2 * |(z : ℝ)|) := by
     have hsq_eq : (f z) ^ 2 * Real.exp (2 * Λ * |(z : ℝ)|) =
         (f z * Real.exp (Λ * |(z : ℝ)|)) ^ 2 := by
-      rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+      rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
     have hrhs_eq : (M ^ (1 - δ) * E ^ δ * Real.exp (-|(z : ℝ)|)) ^ 2 =
         (M ^ (2 * (1 - δ)) * E ^ (2 * δ)) * Real.exp (-2 * |(z : ℝ)|) := by
       rw [mul_pow, mul_pow, ← Real.rpow_natCast, ← Real.rpow_natCast,
-        ← Real.rpow_mul hM_nn, ← Real.rpow_mul hE_nn, ← Real.exp_nat_mul]
+        ← Real.rpow_mul hM_nn, ← Real.rpow_mul hE_nn, ← Real.exp_natCast_mul]
       push_cast
       rw [show (1 - δ) * 2 = 2 * (1 - δ) by ring, show δ * 2 = 2 * δ by ring,
         show 2 * -|(z : ℝ)| = -2 * |(z : ℝ)| by ring]

@@ -34,6 +34,12 @@ planar Sobolev embedding `H¹(𝕋²) ↪ L^∞(𝕋²)` fails even on the solen
 ## Main declarations
 
 * `PeriodicBox.not_exists_unitSupNorm_grad_le_h2_solenoidal`.
+
+## References
+
+* John D. Gibbon, Kolluru Venkata Kiran, Nadia Bihari Padhan, Rahul Pandit, *An analytical and
+  computational study of the incompressible Toner-Tu Equations*, arXiv:2206.00414 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

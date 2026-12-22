@@ -36,6 +36,11 @@ double-counting existence lemmas for linear codes of prescribed minimum Hamming 
   `InformationTheory.le_hammingMinDist_of_submodule`, and
   `InformationTheory.exists_isSelfDual_of_lagrangian_equiv`: Pless–Pierce double-counting
   existence lemmas for codes and self-dual codes with minimum distance at least `d`.
+
+## References
+
+* Maouche Youcef, *Linear codes with arbitrary dimensional hull and pure LCD code*,
+  arXiv:2306.00285 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +94,7 @@ private lemma natCard_selfDual_of_finrank_zero {F V : Type*} [Field F] [AddCommG
     Nat.card {W : Submodule F V // B.orthogonal W = W} = 1 := by
   have : Subsingleton V := Module.finrank_zero_iff.mp hdim
   have : Unique {W : Submodule F V // B.orthogonal W = W} :=
-    ⟨⟨⊥, Subsingleton.elim _ _⟩, fun W ↦ Subtype.ext (Subsingleton.elim W.1 ⊥)⟩
+    ⟨⟨⊥, Subsingleton.elim _ _⟩, fun W ↦ Subtype.ext (Subsingleton.elim W.val ⊥)⟩
   simp
 
 private lemma eq_prod_range_succ_of_mul_sub_one {N q m A P : ℕ} (hq : 2 ≤ q) (hm : 1 ≤ m)
@@ -250,11 +255,12 @@ private lemma natCard_selfDual_mul_sub_one {F V : Type*} [Field F] [Fintype F]
         Finset.card_bij (fun v hv ↦ ⟨v, (Finset.mem_filter.mp hv).2⟩)
           (fun v hv ↦ Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp
             (Finset.mem_filter.mp hv).1).1 (congrArg Subtype.val h), Finset.mem_univ _⟩)
-          (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun u hu ↦ ⟨u.1, Finset.mem_filter.mpr
+          (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun u hu ↦ ⟨u.val, Finset.mem_filter.mpr
             ⟨Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hu).1 (Subtype.ext h),
               Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-                (LinearMap.BilinForm.mem_orthogonal_iff.mp (hWsd.symm ▸ u.2)) u.1 u.2⟩⟩,
-              u.2⟩, rfl⟩)
+                (LinearMap.BilinForm.mem_orthogonal_iff.mp
+                    (hWsd.symm ▸ u.property)) u.val u.property⟩⟩,
+              u.property⟩, rfl⟩)
       rw [hbij, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
         Module.card_eq_pow_finrank (K := F) (V := W), hfinW]
     rw [Finset.sum_congr rfl hterm, Finset.sum_const, smul_eq_mul]
@@ -486,10 +492,11 @@ theorem exists_hyperbolicPair_and_discr {F V : Type*} [Field F]
     · rw [LinearMap.BilinForm.toMatrix_apply, Matrix.fromBlocks_apply₁₁]
       fin_cases i <;> fin_cases j <;> simp [bProd, J2, bP, hvv, hvw, hwv, hww]
     · rw [LinearMap.BilinForm.toMatrix_apply, Matrix.fromBlocks_apply₁₂, Matrix.zero_apply]
-      simpa [bProd] using (LinearMap.BilinForm.mem_orthogonal_iff.mp (bQ j).2) (bP i).1 (bP i).2
+      simpa [bProd] using (LinearMap.BilinForm.mem_orthogonal_iff.mp (bQ j).property) (bP i).val
+          (bP i).property
     · rw [LinearMap.BilinForm.toMatrix_apply, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply]
       simpa [bProd] using hSymm.eq_iff.mp
-        ((LinearMap.BilinForm.mem_orthogonal_iff.mp (bQ i).2) (bP j).1 (bP j).2)
+        ((LinearMap.BilinForm.mem_orthogonal_iff.mp (bQ i).property) (bP j).val (bP j).property)
     · simp [bProd, LinearMap.BilinForm.toMatrix_apply]
   rw [show (LinearMap.BilinForm.toMatrix bV B).det = (LinearMap.BilinForm.toMatrix bProd B).det by
     rw [show LinearMap.BilinForm.toMatrix bV B =
@@ -518,7 +525,7 @@ theorem natCard_isotropic_of_hasHyperbolicDiscr.{u} {F : Type u} [Field F] [Fint
     intro V _ _ _ B _ _ hdim _
     have hsub : Subsingleton V := Module.finrank_zero_iff.mp (by simpa using hdim)
     have : Unique {x : V // B x x = 0} :=
-      ⟨⟨0, by simp⟩, fun x ↦ Subtype.ext (Subsingleton.elim x.1 0)⟩
+      ⟨⟨0, by simp⟩, fun x ↦ Subtype.ext (Subsingleton.elim x.val 0)⟩
     simp
   | succ r ih =>
     intro V _ _ _ B hSymm hND hdim hdiscr
@@ -536,24 +543,24 @@ theorem natCard_isotropic_of_hasHyperbolicDiscr.{u} {F : Type u} [Field F] [Fint
     have hfinQ : Module.finrank F Q = 2 * r := by omega
     have hmemQ : ∀ x : V, x ∈ Q ↔ B v x = 0 ∧ B w x = 0 := mem_orthogonal_span_pair_iff B v w
     let eV : (F × F × Q) ≃ V :=
-      { toFun := fun ⟨a, b, u⟩ ↦ a • v + b • w + u.1
+      { toFun := fun ⟨a, b, u⟩ ↦ a • v + b • w + u.val
         invFun := fun x ↦ (B x w, B x v, ⟨x - B x w • v - B x v • w, (hmemQ _).mpr ⟨by
           simp [map_sub, map_smul, hvv, hvw, LinearMap.BilinForm.isSymm_def.mp hSymm v x], by
           simp [map_sub, map_smul, hww, hwv, LinearMap.BilinForm.isSymm_def.mp hSymm w x]⟩⟩)
         left_inv := fun ⟨a, b, u⟩ ↦ by
-          have h1 : B (a • v + b • w + u.1) w = a := by
-            simp [hvw, hww, hSymm.eq_iff.mp ((hmemQ u.1).mp u.2).2]
-          have h2' : B (a • v + b • w + u.1) v = b := by
-            simp [hvv, hwv, hSymm.eq_iff.mp ((hmemQ u.1).mp u.2).1]
+          have h1 : B (a • v + b • w + u.val) w = a := by
+            simp [hvw, hww, hSymm.eq_iff.mp ((hmemQ u.val).mp u.property).2]
+          have h2' : B (a • v + b • w + u.val) v = b := by
+            simp [hvv, hwv, hSymm.eq_iff.mp ((hmemQ u.val).mp u.property).1]
           refine Prod.ext h1 (Prod.ext h2' (Subtype.ext ?_)); simp only [h1, h2']; abel
         right_inv := fun x ↦ by dsimp only; abel }
     have hB_eval : ∀ a b : F, ∀ u : Q,
-        B (eV (a, b, u)) (eV (a, b, u)) = 2 * a * b + B u.1 u.1 := fun a b u ↦ by
-      have hvu : B v u.1 = 0 := ((hmemQ u.1).mp u.2).1
-      have hwu : B w u.1 = 0 := ((hmemQ u.1).mp u.2).2
+        B (eV (a, b, u)) (eV (a, b, u)) = 2 * a * b + B u.val u.val := fun a b u ↦ by
+      have hvu : B v u.val = 0 := ((hmemQ u.val).mp u.property).1
+      have hwu : B w u.val = 0 := ((hmemQ u.val).mp u.property).2
       simp only [eV, Equiv.coe_fn_mk, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
         smul_eq_mul, hvv, hvw, hwv, hww, hvu, hwu, hSymm.eq_iff.mp hvu, hSymm.eq_iff.mp hwu]; ring
-    let S := Finset.univ.filter fun t : F × F × Q ↦ 2 * t.1 * t.2.1 + B t.2.2.1 t.2.2.1 = 0
+    let S := Finset.univ.filter fun t : F × F × Q ↦ 2 * t.1 * t.2.1 + B t.2.2.val t.2.2.val = 0
     have hcard_eq : Nat.card {x : V // B x x = 0} = S.card := by
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
       exact Finset.card_bij (fun x _ ↦ eV.symm x) (fun x hx ↦ Finset.mem_filter.mpr
@@ -594,14 +601,14 @@ theorem natCard_isotropic_of_hasHyperbolicDiscr.{u} {F : Type u} [Field F] [Fint
           simp only [Prod.mk.injEq] at h
           simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at ht₁ ht₂
           have ha : t₁.1 = t₂.1 := mul_right_cancel₀ (mul_ne_zero h2 ht₁.2) (by
-            have h1 : t₁.1 * (2 * t₁.2.1) = -B t₁.2.2.1 t₁.2.2.1 := by linear_combination ht₁.1
-            have h2' : t₂.1 * (2 * t₁.2.1) = -B t₁.2.2.1 t₁.2.2.1 := by
+            have h1 : t₁.1 * (2 * t₁.2.1) = -B t₁.2.2.val t₁.2.2.val := by linear_combination ht₁.1
+            have h2' : t₂.1 * (2 * t₁.2.1) = -B t₁.2.2.val t₁.2.2.val := by
               rw [h.1, h.2]; linear_combination ht₂.1
             exact h1.trans h2'.symm)
           exact Prod.ext ha (Prod.ext h.1 h.2))
         (fun ⟨b, u⟩ hbu ↦ by
           have hb : b ≠ 0 := (Finset.mem_erase.mp (Finset.mem_product.mp hbu).1).1
-          refine ⟨(-(B u.1 u.1) / (2 * b), b, u), Finset.mem_filter.mpr
+          refine ⟨(-(B u.val u.val) / (2 * b), b, u), Finset.mem_filter.mpr
             ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hb⟩, rfl⟩
           have h2b : 2 * b ≠ 0 := mul_ne_zero h2 hb; field_simp [h2b]; ring)
     have hIH := ih (B.restrict Q) (hSymm.restrict Q) hQ_nd hfinQ hQ_discr
@@ -688,7 +695,7 @@ theorem natCard_lagrangians_of_isAlt.{u} {F : Type u} [Field F] [Fintype F] (s :
         hyperbolicPlane_props hAlt.isRefl hND (hAlt.self_eq_zero v) (hAlt.self_eq_zero w) hvw hwv
       change Module.finrank F Q + 2 = Module.finrank F W at hfinQ_add
       rw [Nat.card_congr (selfDualContainingEquiv hAlt.isRefl (hAlt.self_eq_zero v) hvw hwv)]
-      exact ih (ω.restrict Q) (fun x ↦ hAlt.self_eq_zero x.1) hQ_nd (by omega)
+      exact ih (ω.restrict Q) (fun x ↦ hAlt.self_eq_zero x.val) hQ_nd (by omega)
     have hdouble := natCard_selfDual_mul_sub_one hAlt.isRefl hND hdim hconst
     have hiso : Nat.card {v : W // ω v v = 0} = q ^ (2 * (s + 1)) := by
       have := Fintype.ofFinite W
@@ -804,8 +811,8 @@ theorem exists_isSelfDual_of_lagrangian_equiv.{u} {F W : Type u} [Field F] [Fint
       {U : Submodule F W // ω.orthogonal U = U})
     (proj : Lperp → W)
     (hproj_mem : ∀ (C : {C : Submodule F (Fin (2 * r) → F) // C.IsSelfDual}) (v : Lperp),
-      v.1 ∈ C.1 ↔ proj v ∈ (eLag C).1)
-    (hproj_ne : ∀ (v : Lperp), v.1 ≠ 0 → hammingNorm v.1 ≤ d - 1 → proj v ≠ 0)
+      v.val ∈ C.val ↔ proj v ∈ (eLag C).val)
+    (hproj_ne : ∀ (v : Lperp), v.val ≠ 0 → hammingNorm v.val ≤ d - 1 → proj v ≠ 0)
     (hvol : TauCeti.hammingBallVolume (Fintype.card F) (2 * r) (d - 1) - 1 <
       (Fintype.card F - 1) * (Fintype.card F ^ (r - 1) + 1)) :
     ∃ C : TauCeti.LinearCode F (Fin (2 * r)),
@@ -829,9 +836,10 @@ theorem exists_isSelfDual_of_lagrangian_equiv.{u} {F W : Type u} [Field F] [Fint
         let eV : {C : Submodule F (Fin (2 * r) → F) // C.IsSelfDual ∧ v ∈ C} ≃
             {U : Submodule F W // ω.orthogonal U = U ∧ w₀ ∈ U} :=
           { toFun := fun ⟨C, hCsd, hvC⟩ ↦
-              ⟨(eLag ⟨C, hCsd⟩).1, (eLag ⟨C, hCsd⟩).2, (hproj_mem ⟨C, hCsd⟩ ⟨v, hvLp⟩).mp hvC⟩
+              ⟨(eLag ⟨C, hCsd⟩).val, (eLag ⟨C, hCsd⟩).property,
+                  (hproj_mem ⟨C, hCsd⟩ ⟨v, hvLp⟩).mp hvC⟩
             invFun := fun ⟨U, hUlag, hw₀U⟩ ↦
-              ⟨(eLag.symm ⟨U, hUlag⟩).1, (eLag.symm ⟨U, hUlag⟩).2,
+              ⟨(eLag.symm ⟨U, hUlag⟩).val, (eLag.symm ⟨U, hUlag⟩).property,
                 (hproj_mem (eLag.symm ⟨U, hUlag⟩) ⟨v, hvLp⟩).mpr (by
                   rw [eLag.apply_symm_apply]; exact hw₀U)⟩
             left_inv := fun ⟨C, hCsd, _⟩ ↦ by
@@ -847,7 +855,7 @@ theorem exists_isSelfDual_of_lagrangian_equiv.{u} {F W : Type u} [Field F] [Fint
         rw [Nat.card_congr eV,
           Nat.card_congr (selfDualContainingEquiv hAlt.isRefl (hAlt.self_eq_zero w₀) hvw hwv)]
         exact (natCard_lagrangians_of_isAlt (r - 2) (ω.restrict Q)
-          (fun x ↦ hAlt.self_eq_zero x.1) hQ_nd (by omega)).le
+          (fun x ↦ hAlt.self_eq_zero x.val) hQ_nd (by omega)).le
       · have : IsEmpty {C : Submodule F (Fin (2 * r) → F) // C.IsSelfDual ∧ v ∈ C} :=
           ⟨fun ⟨C, hCsd, hvC⟩ ↦ hvLp (hSD_le C hCsd hvC)⟩
         simp)

@@ -51,6 +51,8 @@ even, positive-index, and type-B scaled corollaries.
 * R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge Univ. Press, 1999,
   `doi:10.1017/cbo9780511609589`.
 * L. Comtet, *Advanced Combinatorics*, D. Reidel, 1974, `doi:10.1007/978-94-010-2196-8`.
+* Qiongqiong Pan, *A new combinatorial formula for alternating descent polynomials*,
+  arXiv:2207.06212 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

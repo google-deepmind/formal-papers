@@ -677,7 +677,7 @@ theorem toHomogeneousPolynomialLaw_def (Q : QuadraticMap R M N) :
       DividedPowerAlgebra.homogeneousLawEquiv R M N 2 Q.liftDividedSquare := (rfl)
 
 /-- The polynomial law `M →ₚₗ[R] N` attached to `Q : QuadraticMap R M N`. -/
-def toPolynomialLaw (Q : QuadraticMap R M N) : M →ₚₗ[R] N := Q.toHomogeneousPolynomialLaw.1
+def toPolynomialLaw (Q : QuadraticMap R M N) : M →ₚₗ[R] N := Q.toHomogeneousPolynomialLaw.val
 
 /-- Explicit formula for `QuadraticMap.toPolynomialLaw`. -/
 theorem toPolynomialLaw_def (Q : QuadraticMap R M N) :
@@ -693,7 +693,7 @@ theorem toPolynomialLaw_def (Q : QuadraticMap R M N) :
 /-- `Q.toPolynomialLaw` is homogeneous of degree `2`. -/
 theorem isHomogeneousOfDegree_toPolynomialLaw (Q : QuadraticMap R M N) :
     Q.toPolynomialLaw.IsHomogeneousOfDegree 2 :=
-  PolynomialLaw.mem_homogeneousSubmodule.mp Q.toHomogeneousPolynomialLaw.2
+  PolynomialLaw.mem_homogeneousSubmodule.mp Q.toHomogeneousPolynomialLaw.property
 
 /-- Component formula for `Q.toPolynomialLaw` over any commutative `R`-algebra `A`. -/
 theorem toPolynomialLaw_toFun (Q : QuadraticMap R M N) (A : Type*) [CommSemiring A] [Algebra R A]
@@ -953,7 +953,7 @@ theorem extendScalars_def (Q : QuadraticMap R M P) :
       rw [show b ⊗ₜ[R] y = b • ((1 : A) ⊗ₜ[R] y) by rw [smul_tmul', smul_eq_mul, mul_one],
         DividedPowerAlgebra.dp_one_smul]
     rw [ha, hb, smul_mul_smul_comm]
-  rw [hpol, liftExtendScalarsLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe, hcross,
+  rw [hpol, liftExtendScalarsLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hcross,
     AlgebraTensorModule.lift_tmul]
   exact (LinearMap.smul_apply (a * b) Q.liftDividedSquare (dividedSquareCrossBilin R M x y)).trans
     (congrArg ((a * b) • ·) (liftDividedSquare_dividedSquareCrossBilin Q x y))
@@ -1104,7 +1104,7 @@ theorem charFreeBaseChange_def (Q : QuadraticForm R M) :
 @[simp, grind =] theorem charFreeBaseChange_tmul (Q : QuadraticForm R M) (a : A) (x : M) :
     QuadraticForm.charFreeBaseChange A Q (a ⊗ₜ[R] x) = Q x • (a ^ 2) := by
   rw [charFreeBaseChange_def, LinearMap.compQuadraticMap_apply,
-    QuadraticMap.charFreeBaseChange_tmul, LinearEquiv.coe_coe,
+    QuadraticMap.charFreeBaseChange_tmul, LinearEquiv.coe_toLinearMap,
     AlgebraTensorModule.rid_tmul, Algebra.smul_def, mul_comm]
 
 /-- On unit pure tensors `1 ⊗ₜ x`, `QuadraticForm.charFreeBaseChange A Q` evaluates to

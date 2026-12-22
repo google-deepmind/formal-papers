@@ -33,6 +33,11 @@ weighted-integral functionals, and companion compound Poisson distributions $H^b
   `ProbabilityTheory.symmSpectralMeasure`, `ProbabilityTheory.companionInfDivLaw`:
   symmetrization, i.i.d. weighted-sum distributions, tail/integral/truncated-moment functionals
   $p(\delta)$, $\lambda_d(u)$, $M(\tau)$, and companion compound Poisson laws $H^b$.
+
+## References
+
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

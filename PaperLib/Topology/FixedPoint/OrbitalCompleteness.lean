@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Dynamics.FixedPoints.Defs
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -31,6 +32,11 @@ iterated quasi-contractions.
   `Metric.IsCiricQuasiContractionWith.dist_iterate_fixedPoint_le`,
   `Metric.IsCiricQuasiContractionWith.existsUnique_fixedPt_of_iterate`: Ćirić's (1974)
   quasi-contractions and fixed-point theorems (Theorems 1 and 2 of Ćirić, 1974).
+
+## References
+
+* Nguyen Van Dung, Poom Kumam, Kanokwan Sitthithakerngkiet, *A generalization of Ćirić fixed
+  point theorems*, arXiv:1309.5589 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -806,7 +812,7 @@ theorem dist_iterate_fixedPoint_le_of_iterate [Nonempty X] {k : ℕ} (hk : 1 ≤
     dist (T^[n] x) xStar ≤
       q ^ (n / k) / (1 - q) *
         (Finset.univ.sup' ⟨⟨0, hk⟩, Finset.mem_univ _⟩
-          (fun i : Fin k ↦ dist (T^[i.1] x) (T^[i.1 + k] x))) := by
+          (fun i : Fin k ↦ dist (T^[i.val] x) (T^[i.val + k] x))) := by
   have hk_pos : 0 < k := hk
   have hxfixk : xStar = hT.fixedPoint (hcomp.iterate k) :=
     hT.eq_fixedPoint_of_isFixedPt (hcomp.iterate k) (hxStar.iterate k)
@@ -821,8 +827,8 @@ theorem dist_iterate_fixedPoint_le_of_iterate [Nonempty X] {k : ℕ} (hk : 1 ≤
   rw [← hdecomp, ← hxfixk, ← Function.iterate_add_apply, add_comm k j] at h1
   have hsup : dist (T^[j] x) (T^[j + k] x) ≤
       Finset.univ.sup' ⟨⟨0, hk⟩, Finset.mem_univ _⟩
-        (fun i : Fin k ↦ dist (T^[i.1] x) (T^[i.1 + k] x)) :=
-    Finset.le_sup' (fun i : Fin k ↦ dist (T^[i.1] x) (T^[i.1 + k] x))
+        (fun i : Fin k ↦ dist (T^[i.val] x) (T^[i.val + k] x)) :=
+    Finset.le_sup' (fun i : Fin k ↦ dist (T^[i.val] x) (T^[i.val + k] x))
       (Finset.mem_univ ⟨j, hj⟩)
   have hcoeff : 0 ≤ q ^ m / (1 - q) :=
     div_nonneg (pow_nonneg hT.nonneg m) (sub_pos.mpr hT.lt_one).le
@@ -835,7 +841,7 @@ theorem tendsto_iterate_of_iterate [Nonempty X] {k : ℕ} (hk : 1 ≤ k)
     {xStar : X} (hxStar : Function.IsFixedPt T xStar) (x : X) :
     Tendsto (fun n ↦ T^[n] x) atTop (𝓝 xStar) := by
   let M : ℝ := Finset.univ.sup' ⟨⟨0, hk⟩, Finset.mem_univ _⟩
-    (fun i : Fin k ↦ dist (T^[i.1] x) (T^[i.1 + k] x))
+    (fun i : Fin k ↦ dist (T^[i.val] x) (T^[i.val + k] x))
   have htend_pow : Tendsto (fun m : ℕ ↦ q ^ m / (1 - q) * M) atTop (𝓝 0) := by
     have hpow := tendsto_pow_atTop_nhds_zero_of_lt_one hT.nonneg hT.lt_one
     simpa using (hpow.div_const (1 - q)).mul_const M

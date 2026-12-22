@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Optimization.Combinatorial.FarthestPointClustering
 public import PaperLib.Topology.MetricSpace.WeakMetric
 public import Mathlib.Analysis.SpecialFunctions.Exp
 
@@ -12,7 +13,11 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 # Minimax-Diameter Clustering and Multiplicative Log-Ratio Metrics
 
 This module develops finite cluster diameters, Gonzalez's farthest-point-first (FPF)
-`2`-approximation algorithm for minimax-diameter `K`-clustering on arbitrary pseudometric spaces,
+`2`-approximation algorithm for minimax-diameter `K`-clustering on arbitrary pseudometric spaces
+(factored onto `Optimization.pointSetDist`, `Optimization.coveringRadius`,
+`Optimization.farthestPointStep`, `Optimization.farthestPointSeq`, and
+`Optimization.farthestPointCenters` in
+`PaperLib.Optimization.Combinatorial.FarthestPointClustering`),
 and the logarithmic Chebyshev metric bridge for coordinatewise multiplicative ratio clustering on
 positive vectors, all proved unconditionally under standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`):
@@ -24,7 +29,8 @@ positive vectors, all proved unconditionally under standard Lean axioms (`propex
 2. **Gonzalez's Farthest-Point-First `2`-approximation**: `PaperLib.Metric.pointFinsetDist`,
    `PaperLib.Metric.farthestPointFrom`, `PaperLib.Metric.fpfCenter`,
    `PaperLib.Metric.fpfPrefixSet`, `PaperLib.Metric.fpfCoveringRadius`,
-   `PaperLib.Metric.fpfAssign`, and `PaperLib.Metric.fpfPartition`, together with partition
+   `PaperLib.Metric.fpfAssign`, and `PaperLib.Metric.fpfPartition`, bridged to
+   `PaperLib.Optimization.Combinatorial.FarthestPointClustering`, together with partition
    validity (`PaperLib.Metric.isFinsetPartition_fpfPartition`), covering-radius diameter upper
    bound (`PaperLib.Metric.maxClusterDiam_fpfPartition_le_two_mul_radius`), pigeonhole lower bound
    (`PaperLib.Metric.fpfCoveringRadius_le_maxClusterDiam`), and Gonzalez's `2`-approximation
@@ -90,6 +96,8 @@ positive vectors, all proved unconditionally under standard Lean axioms (`propex
   `doi:10.1007/3-540-29297-7`.
 * G. L. Nemhauser and L. A. Wolsey, *Integer and Combinatorial Optimization*, John Wiley & Sons,
   New York, 1988, `doi:10.1002/9781118627372`.
+* Guillermo Gallego, Gerardo Berbeglia, *Bounds and Heuristics for Multi-Product Personalized
+  Pricing*, arXiv:2102.03038 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -296,168 +304,163 @@ section GonzalezFPF
 
 variable {α : Type*} [PseudoMetricSpace α]
 
-/-- Distance `min_{c ∈ T} dist x c` from a point `x` to a nonempty finite center set `T`. -/
+/-- Distance `min_{c ∈ T} dist x c` from a point `x` to a nonempty finite center set `T`
+(factored onto `Optimization.pointSetDist`). -/
 @[expose] noncomputable def pointFinsetDist (x : α) (T : Finset α) (hT : T.Nonempty) : ℝ :=
-  T.inf' hT (fun c ↦ dist x c)
+  let _ := hT
+  _root_.Optimization.pointSetDist dist x T
 
 /-- Definitional formula for `PaperLib.Metric.pointFinsetDist`. -/
 theorem pointFinsetDist_def (x : α) (T : Finset α) (hT : T.Nonempty) :
-    pointFinsetDist x T hT = T.inf' hT (fun c ↦ dist x c) := rfl
+    pointFinsetDist x T hT = T.inf' hT (fun c ↦ dist x c) := by
+  simpa [pointFinsetDist] using _root_.Optimization.pointSetDist_of_nonempty dist x hT
+
+/-- Bridge identifying `PaperLib.Metric.pointFinsetDist` with `Optimization.pointSetDist`. -/
+theorem pointFinsetDist_eq_pointSetDist (x : α) (T : Finset α) (hT : T.Nonempty) :
+    pointFinsetDist x T hT = _root_.Optimization.pointSetDist dist x T := rfl
 
 /-- `pointFinsetDist x T hT ≤ dist x c` for every center `c ∈ T`. -/
-theorem pointFinsetDist_le {x : α} {T : Finset α} (hT : T.Nonempty) {c : α} (hc : c ∈ T) :
-    pointFinsetDist x T hT ≤ dist x c :=
-  Finset.inf'_le (fun c ↦ dist x c) hc
+theorem pointFinsetDist_le {x : α} {T : Finset α} (_hT : T.Nonempty) {c : α} (hc : c ∈ T) :
+    pointFinsetDist x T _hT ≤ dist x c :=
+  _root_.Optimization.pointSetDist_le_of_mem hc
 
 /-- Every nonempty finite center set `T` contains a nearest center realizing `pointFinsetDist`. -/
 theorem exists_mem_pointFinsetDist_eq (x : α) (T : Finset α) (hT : T.Nonempty) :
-    ∃ c ∈ T, pointFinsetDist x T hT = dist x c := by
-  obtain ⟨c, hc, hmin⟩ := Finset.exists_min_image T (fun c ↦ dist x c) hT
-  exact ⟨c, hc, le_antisymm (pointFinsetDist_le hT hc) (Finset.le_inf' hT _ hmin)⟩
+    ∃ c ∈ T, pointFinsetDist x T hT = dist x c :=
+  _root_.Optimization.exists_mem_pointSetDist_eq hT
 
 /-- Nonnegativity of `PaperLib.Metric.pointFinsetDist`. -/
 theorem pointFinsetDist_nonneg (x : α) (T : Finset α) (hT : T.Nonempty) :
     0 ≤ pointFinsetDist x T hT :=
-  Finset.le_inf' hT _ fun _ _ ↦ dist_nonneg
+  _root_.Optimization.pointSetDist_nonneg (fun _ _ ↦ dist_nonneg) x T
 
 /-- Antitonicity of `pointFinsetDist x T` with respect to enlarging the center set `T`. -/
-theorem pointFinsetDist_anti (x : α) {T₁ T₂ : Finset α} (hT₁ : T₁.Nonempty) (hT₂ : T₂.Nonempty)
-    (hsub : T₁ ⊆ T₂) : pointFinsetDist x T₂ hT₂ ≤ pointFinsetDist x T₁ hT₁ := by
-  obtain ⟨c, hc, hEq⟩ := exists_mem_pointFinsetDist_eq x T₁ hT₁
-  exact (pointFinsetDist_le hT₂ (hsub hc)).trans_eq hEq.symm
+theorem pointFinsetDist_anti (x : α) {T₁ T₂ : Finset α} (hT₁ : T₁.Nonempty) (_hT₂ : T₂.Nonempty)
+    (hsub : T₁ ⊆ T₂) : pointFinsetDist x T₂ _hT₂ ≤ pointFinsetDist x T₁ hT₁ :=
+  _root_.Optimization.pointSetDist_antitone hsub hT₁
 
-/-- A point in `S` maximizing `pointFinsetDist · T hT`. -/
+/-- A point in `S` maximizing `pointFinsetDist · T hT`
+(factored onto `Optimization.farthestPointStep`). -/
 @[expose] noncomputable def farthestPointFrom (S : Finset α) (hS : S.Nonempty) (T : Finset α)
     (hT : T.Nonempty) : α :=
-  Classical.choose (Finset.exists_max_image S (fun x ↦ pointFinsetDist x T hT) hS)
+  let _ := hT
+  _root_.Optimization.farthestPointStep dist hS T
+
+/-- Bridge identifying `PaperLib.Metric.farthestPointFrom` with
+`Optimization.farthestPointStep`. -/
+theorem farthestPointFrom_eq_farthestPointStep (S : Finset α) (hS : S.Nonempty) (T : Finset α)
+    (hT : T.Nonempty) :
+    farthestPointFrom S hS T hT = _root_.Optimization.farthestPointStep dist hS T := rfl
 
 /-- `farthestPointFrom S hS T hT` belongs to `S`. -/
-theorem farthestPointFrom_mem (S : Finset α) (hS : S.Nonempty) (T : Finset α) (hT : T.Nonempty) :
-    farthestPointFrom S hS T hT ∈ S :=
-  (Classical.choose_spec (Finset.exists_max_image S (fun x ↦ pointFinsetDist x T hT) hS)).1
+theorem farthestPointFrom_mem (S : Finset α) (hS : S.Nonempty) (T : Finset α) (_hT : T.Nonempty) :
+    farthestPointFrom S hS T _hT ∈ S :=
+  _root_.Optimization.farthestPointStep_mem hS T
 
 /-- Maximality of `farthestPointFrom S hS T hT` over all points of `S`. -/
 theorem le_pointFinsetDist_farthestPointFrom (S : Finset α) (hS : S.Nonempty) (T : Finset α)
     (hT : T.Nonempty) {x : α} (hx : x ∈ S) :
-    pointFinsetDist x T hT ≤ pointFinsetDist (farthestPointFrom S hS T hT) T hT :=
-  (Classical.choose_spec (Finset.exists_max_image S (fun x ↦ pointFinsetDist x T hT) hS)).2 x hx
+    pointFinsetDist x T hT ≤ pointFinsetDist (farthestPointFrom S hS T hT) T hT := by
+  calc pointFinsetDist x T hT
+      ≤ _root_.Optimization.coveringRadius dist S T :=
+        _root_.Optimization.pointSetDist_le_coveringRadius hx
+    _ = pointFinsetDist (farthestPointFrom S hS T hT) T hT :=
+        (_root_.Optimization.pointSetDist_farthestPointStep_eq hS T).symm
 
 /-- The `t`-th center selected by Gonzalez's Farthest-Point-First (FPF) procedure on `S` starting
-at `c₀`. -/
+at `c₀` (factored onto `Optimization.farthestPointSeq`). -/
 @[expose] noncomputable def fpfCenter [DecidableEq α] (S : Finset α) (hS : S.Nonempty)
-    (c₀ : α) : ℕ → α
-  | 0 => c₀
-  | t + 1 =>
-    let prev : Finset α := (Finset.range (t + 1)).attach.image fun r ↦ fpfCenter S hS c₀ r.1
-    have hprev : prev.Nonempty :=
-      ⟨fpfCenter S hS c₀ 0, Finset.mem_image.mpr
-        ⟨⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ t)⟩, Finset.mem_attach _ _, rfl⟩⟩
-    farthestPointFrom S hS prev hprev
-decreasing_by
-  all_goals first | exact Nat.zero_lt_succ _ | exact Finset.mem_range.mp ‹↥(Finset.range _)›.2
+    (c₀ : α) : ℕ → α :=
+  let _ := ‹DecidableEq α›
+  _root_.Optimization.farthestPointSeq dist id hS c₀
 
 /-- Initial FPF center equation `fpfCenter S hS c₀ 0 = c₀`. -/
 @[simp, grind =]
 theorem fpfCenter_zero [DecidableEq α] (S : Finset α) (hS : S.Nonempty) (c₀ : α) :
-    fpfCenter S hS c₀ 0 = c₀ := by
-  simp [fpfCenter]
+    fpfCenter S hS c₀ 0 = c₀ :=
+  _root_.Optimization.farthestPointSeq_zero dist id hS c₀
 
-/-- The set `{fpfCenter S hS c₀ r | r < k}` of the first `k` FPF centers. -/
+/-- Bridge identifying `PaperLib.Metric.fpfCenter` with `Optimization.farthestPointSeq`. -/
+theorem fpfCenter_eq_farthestPointSeq [DecidableEq α] (S : Finset α) (hS : S.Nonempty)
+    (c₀ : α) (t : ℕ) :
+    fpfCenter S hS c₀ t = _root_.Optimization.farthestPointSeq dist id hS c₀ t := rfl
+
+/-- The set `{fpfCenter S hS c₀ r | r < k}` of the first `k` FPF centers
+(factored onto `Optimization.farthestPointCenters`). -/
 @[expose] noncomputable def fpfPrefixSet [DecidableEq α] (S : Finset α) (hS : S.Nonempty) (c₀ : α)
     (k : ℕ) : Finset α :=
-  (Finset.range k).image (fpfCenter S hS c₀)
+  let _ := ‹DecidableEq α›
+  _root_.Optimization.farthestPointCenters dist id hS c₀ k
 
 /-- Definitional formula for `PaperLib.Metric.fpfPrefixSet`. -/
 theorem fpfPrefixSet_def [DecidableEq α] (S : Finset α) (hS : S.Nonempty) (c₀ : α) (k : ℕ) :
-    fpfPrefixSet S hS c₀ k = (Finset.range k).image (fpfCenter S hS c₀) := rfl
+    fpfPrefixSet S hS c₀ k = (Finset.range k).image (fpfCenter S hS c₀) :=
+  _root_.Optimization.farthestPointCenters_eq_image_range dist id hS c₀ k
 
-private lemma fpfPrefixSet_eq_attach [DecidableEq α] (S : Finset α) (hS : S.Nonempty) (c₀ : α)
-    (k : ℕ) :
-    fpfPrefixSet S hS c₀ k =
-      (Finset.range k).attach.image fun r ↦ fpfCenter S hS c₀ r.1 := by
-  ext x
-  simp [fpfPrefixSet_def]
+/-- Bridge identifying `PaperLib.Metric.fpfPrefixSet` with
+`Optimization.farthestPointCenters`. -/
+theorem fpfPrefixSet_eq_farthestPointCenters [DecidableEq α] (S : Finset α) (hS : S.Nonempty)
+    (c₀ : α) (k : ℕ) :
+    fpfPrefixSet S hS c₀ k = _root_.Optimization.farthestPointCenters dist id hS c₀ k := rfl
 
 /-- Nonemptiness of `fpfPrefixSet S hS c₀ (t + 1)`. -/
 theorem fpfPrefixSet_nonempty [DecidableEq α] (S : Finset α) (hS : S.Nonempty) (c₀ : α)
     (t : ℕ) : (fpfPrefixSet S hS c₀ (t + 1)).Nonempty :=
-  ⟨fpfCenter S hS c₀ 0, Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ t), rfl⟩⟩
+  _root_.Optimization.farthestPointCenters_nonempty dist id hS c₀
+    (Nat.succ_le_succ (Nat.zero_le t))
 
 /-- Nonemptiness of `fpfPrefixSet S hS c₀ K` for `1 ≤ K`. -/
 theorem fpfPrefixSet_nonempty_of_one_le [DecidableEq α] (S : Finset α) (hS : S.Nonempty) (c₀ : α)
-    {K : ℕ} (hK : 1 ≤ K) : (fpfPrefixSet S hS c₀ K).Nonempty := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : K ≠ 0)
-  exact fpfPrefixSet_nonempty S hS c₀ k
+    {K : ℕ} (hK : 1 ≤ K) : (fpfPrefixSet S hS c₀ K).Nonempty :=
+  _root_.Optimization.farthestPointCenters_nonempty dist id hS c₀ hK
 
 /-- Recursive step equation for `PaperLib.Metric.fpfCenter` in terms of
 `PaperLib.Metric.fpfPrefixSet`. -/
 theorem fpfCenter_succ [DecidableEq α] (S : Finset α) (hS : S.Nonempty) (c₀ : α) (t : ℕ) :
     fpfCenter S hS c₀ (t + 1) =
       farthestPointFrom S hS (fpfPrefixSet S hS c₀ (t + 1))
-        (fpfPrefixSet_nonempty S hS c₀ t) := by
-  conv_lhs => rw [fpfCenter]
-  congr 1
-  exact (fpfPrefixSet_eq_attach S hS c₀ (t + 1)).symm
+        (fpfPrefixSet_nonempty S hS c₀ t) :=
+  _root_.Optimization.farthestPointSeq_succ dist id hS c₀ t
 
 /-- Every FPF center belongs to `S` provided the initial center `c₀` belongs to `S`. -/
 theorem fpfCenter_mem [DecidableEq α] {S : Finset α} (hS : S.Nonempty) {c₀ : α} (hc₀ : c₀ ∈ S) :
-    ∀ t : ℕ, fpfCenter S hS c₀ t ∈ S
-  | 0 => by simpa using hc₀
-  | t + 1 => by
-    rw [fpfCenter_succ]
-    exact farthestPointFrom_mem S hS _ _
+    ∀ t : ℕ, fpfCenter S hS c₀ t ∈ S :=
+  _root_.Optimization.farthestPointSeq_mem hS hc₀
 
-/-- Covering radius `max_{x ∈ S} min_{c ∈ T_K} dist x c` of the `K`-center FPF set `T_K` on `S`,
-realized as `pointFinsetDist (fpfCenter S hS c₀ K) T_K`. -/
+/-- Covering radius `max_{x ∈ S} min_{c ∈ T_K} dist x c` of the `K`-center FPF set `T_K` on `S`
+(factored onto `Optimization.coveringRadius`). -/
 @[expose] noncomputable def fpfCoveringRadius [DecidableEq α] (S : Finset α) (hS : S.Nonempty)
     (c₀ : α) (K : ℕ) (hK : 1 ≤ K) : ℝ :=
-  pointFinsetDist (fpfCenter S hS c₀ K) (fpfPrefixSet S hS c₀ K)
-    (fpfPrefixSet_nonempty_of_one_le S hS c₀ hK)
+  let _ := ‹DecidableEq α›
+  let _ := hK
+  _root_.Optimization.coveringRadius dist S
+    (_root_.Optimization.farthestPointCenters dist id hS c₀ K)
+
+/-- Bridge identifying `PaperLib.Metric.fpfCoveringRadius` with `Optimization.coveringRadius`. -/
+theorem fpfCoveringRadius_eq_coveringRadius [DecidableEq α] (S : Finset α) (hS : S.Nonempty)
+    (c₀ : α) (K : ℕ) (hK : 1 ≤ K) :
+    fpfCoveringRadius S hS c₀ K hK =
+      _root_.Optimization.coveringRadius dist S
+        (_root_.Optimization.farthestPointCenters dist id hS c₀ K) := rfl
 
 /-- Nonnegativity of `PaperLib.Metric.fpfCoveringRadius`. -/
 theorem fpfCoveringRadius_nonneg [DecidableEq α] (S : Finset α) (hS : S.Nonempty) (c₀ : α)
     (K : ℕ) (hK : 1 ≤ K) : 0 ≤ fpfCoveringRadius S hS c₀ K hK :=
-  pointFinsetDist_nonneg _ _ _
+  _root_.Optimization.coveringRadius_nonneg (fun _ _ ↦ dist_nonneg) S _
 
 /-- Every point `x ∈ S` lies within `fpfCoveringRadius S hS c₀ K hK` of the first `K` centers. -/
 theorem pointFinsetDist_le_fpfCoveringRadius [DecidableEq α] (S : Finset α) (hS : S.Nonempty)
     (c₀ : α) {K : ℕ} (hK : 1 ≤ K) {x : α} (hx : x ∈ S) :
     pointFinsetDist x (fpfPrefixSet S hS c₀ K) (fpfPrefixSet_nonempty_of_one_le S hS c₀ hK) ≤
-      fpfCoveringRadius S hS c₀ K hK := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : K ≠ 0)
-  rw [fpfCoveringRadius, fpfCenter_succ]
-  exact le_pointFinsetDist_farthestPointFrom S hS _ _ hx
+      fpfCoveringRadius S hS c₀ K hK :=
+  _root_.Optimization.pointSetDist_le_coveringRadius hx
 
 /-- Pairwise separation of the first `K + 1` FPF centers: for `a < b ≤ K`,
 `fpfCoveringRadius S hS c₀ K hK ≤ dist (fpfCenter S hS c₀ b) (fpfCenter S hS c₀ a)`. -/
 theorem fpfCoveringRadius_le_dist [DecidableEq α] (S : Finset α) (hS : S.Nonempty) {c₀ : α}
-    (hc₀ : c₀ ∈ S) {K : ℕ} (hK : 1 ≤ K) {a b : ℕ} (hab : a < b) (hbK : b ≤ K) :
-    fpfCoveringRadius S hS c₀ K hK ≤ dist (fpfCenter S hS c₀ b) (fpfCenter S hS c₀ a) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : K ≠ 0)
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : b ≠ 0)
-  have ham : a < m + 1 := hab
-  have hmk : m + 1 ≤ k + 1 := hbK
-  have hsub : fpfPrefixSet S hS c₀ (m + 1) ⊆ fpfPrefixSet S hS c₀ (k + 1) := by
-    intro y hy
-    rw [fpfPrefixSet_def] at hy ⊢
-    rcases Finset.mem_image.mp hy with ⟨r, hr, rfl⟩
-    exact Finset.mem_image.mpr
-      ⟨r, Finset.mem_range.mpr ((Finset.mem_range.mp hr).trans_le hmk), rfl⟩
-  have hca : fpfCenter S hS c₀ a ∈ fpfPrefixSet S hS c₀ (m + 1) := by
-    rw [fpfPrefixSet_def]
-    exact Finset.mem_image.mpr ⟨a, Finset.mem_range.mpr ham, rfl⟩
-  have hcK_mem : fpfCenter S hS c₀ (k + 1) ∈ S := fpfCenter_mem hS hc₀ (k + 1)
-  calc fpfCoveringRadius S hS c₀ (k + 1) hK
-      = pointFinsetDist (fpfCenter S hS c₀ (k + 1)) (fpfPrefixSet S hS c₀ (k + 1))
-          (fpfPrefixSet_nonempty S hS c₀ k) := rfl
-    _ ≤ pointFinsetDist (fpfCenter S hS c₀ (k + 1)) (fpfPrefixSet S hS c₀ (m + 1))
-          (fpfPrefixSet_nonempty S hS c₀ m) := pointFinsetDist_anti _ _ _ hsub
-    _ ≤ pointFinsetDist (fpfCenter S hS c₀ (m + 1)) (fpfPrefixSet S hS c₀ (m + 1))
-          (fpfPrefixSet_nonempty S hS c₀ m) := by
-        rw [fpfCenter_succ S hS c₀ m]
-        exact le_pointFinsetDist_farthestPointFrom S hS _ _ hcK_mem
-    _ ≤ dist (fpfCenter S hS c₀ (m + 1)) (fpfCenter S hS c₀ a) :=
-        pointFinsetDist_le (fpfPrefixSet_nonempty S hS c₀ m) hca
+    (_hc₀ : c₀ ∈ S) {K : ℕ} (hK : 1 ≤ K) {a b : ℕ} (hab : a < b) (hbK : b ≤ K) :
+    fpfCoveringRadius S hS c₀ K hK ≤ dist (fpfCenter S hS c₀ b) (fpfCenter S hS c₀ a) :=
+  _root_.Optimization.coveringRadius_farthestPointCenters_le_dist hS hK hab hbK
 
 /-- Nearest FPF center assignment `fpfAssign S hS c₀ K hK x ∈ fpfPrefixSet S hS c₀ K`. -/
 @[expose] noncomputable def fpfAssign [DecidableEq α] (S : Finset α) (hS : S.Nonempty) (c₀ : α)
@@ -544,31 +547,10 @@ theorem fpfCoveringRadius_le_maxClusterDiam [DecidableEq α] (S : Finset α) (hS
     {c₀ : α} (hc₀ : c₀ ∈ S) {K : ℕ} (hK : 1 ≤ K) {P : Finset (Finset α)} (hcard : P.card ≤ K)
     (hcov : ∀ x ∈ S, ∃ C ∈ P, x ∈ C) :
     fpfCoveringRadius S hS c₀ K hK ≤ maxClusterDiam P := by
-  classical
-  have hmap : ∀ r : Fin (K + 1), ∃ C ∈ P, fpfCenter S hS c₀ r.1 ∈ C :=
-    fun r ↦ hcov (fpfCenter S hS c₀ r.1) (fpfCenter_mem hS hc₀ r.1)
-  let ψ : Fin (K + 1) → Finset α := fun r ↦ Classical.choose (hmap r)
-  have hψ_mem : ∀ r ∈ (Finset.univ : Finset (Fin (K + 1))), ψ r ∈ P :=
-    fun r _ ↦ (Classical.choose_spec (hmap r)).1
-  have hψ_in : ∀ r : Fin (K + 1), fpfCenter S hS c₀ r.1 ∈ ψ r :=
-    fun r ↦ (Classical.choose_spec (hmap r)).2
-  have hlt : P.card < (Finset.univ : Finset (Fin (K + 1))).card := by
-    rw [Finset.card_fin]; omega
-  obtain ⟨r₁, _, r₂, _, hrne, hψeq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to hlt hψ_mem
-  have hval_ne : r₁.1 ≠ r₂.1 := fun h ↦ hrne (Fin.ext h)
-  rcases lt_or_gt_of_ne hval_ne with h12 | h21
-  · have hle : fpfCoveringRadius S hS c₀ K hK ≤
-        dist (fpfCenter S hS c₀ r₂.1) (fpfCenter S hS c₀ r₁.1) :=
-      fpfCoveringRadius_le_dist S hS hc₀ hK h12 (Nat.lt_succ_iff.mp r₂.2)
-    have hdiam : dist (fpfCenter S hS c₀ r₂.1) (fpfCenter S hS c₀ r₁.1) ≤ finsetDiam (ψ r₁) :=
-      dist_le_finsetDiam (hψeq ▸ hψ_in r₂) (hψ_in r₁)
-    exact (hle.trans hdiam).trans (finsetDiam_le_maxClusterDiam (hψ_mem r₁ (Finset.mem_univ r₁)))
-  · have hle : fpfCoveringRadius S hS c₀ K hK ≤
-        dist (fpfCenter S hS c₀ r₁.1) (fpfCenter S hS c₀ r₂.1) :=
-      fpfCoveringRadius_le_dist S hS hc₀ hK h21 (Nat.lt_succ_iff.mp r₁.2)
-    have hdiam : dist (fpfCenter S hS c₀ r₁.1) (fpfCenter S hS c₀ r₂.1) ≤ finsetDiam (ψ r₁) :=
-      dist_le_finsetDiam (hψ_in r₁) (hψeq ▸ hψ_in r₂)
-    exact (hle.trans hdiam).trans (finsetDiam_le_maxClusterDiam (hψ_mem r₁ (Finset.mem_univ r₁)))
+  refine _root_.Optimization.coveringRadius_farthestPointCenters_le_of_cover
+    hS hc₀ hK hcard hcov ?_
+  intro C hC x hx y hy _ _
+  exact (dist_le_finsetDiam hy hx).trans (finsetDiam_le_maxClusterDiam hC)
 
 /-- **Gonzalez's `2`-Approximation Theorem for Minimax-Diameter Clustering**: for any `K ≥ 1`, any
 `c₀ ∈ S`, and any `K`-partition `P` of `S`,

@@ -27,6 +27,11 @@ establishes the complete lattice structure on $\Delta^+$ under the pointwise ord
   `ProbabilityTheory.DistanceDistributionFun.instCompleteLattice`: complete lattice structure on
   $\Delta^+$ under the pointwise order, with pointwise binary lattice operations and arbitrary
   suprema, and left-continuous regularization for arbitrary infima.
+
+## References
+
+* Hongliang Lai, Mengyu Luo, Jie Zhang, *When is the operation $τ_{T,L}$ a triangle function on
+  $\Delta^+$?*, arXiv:2510.26439 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,7 +187,7 @@ instance instCompleteLattice : CompleteLattice DistanceDistributionFun where
     ofISupLt (fun x ↦ if x = 0 then 0 else 1) (by simp) (by simp)
       (fun x y hxy ↦ by
         by_cases hy : y = 0
-        · subst hy; simp [le_zero_iff.mp hxy]
+        · subst hy; simp [nonpos_iff_eq_zero.mp hxy]
         · simp [hy, unitInterval.le_one'])
       (fun x hx0 _ ↦ by
         simp only [hx0.ne', ↓reduceIte]
@@ -250,7 +255,7 @@ instance instCompleteLattice : CompleteLattice DistanceDistributionFun where
         · simp [hx0]
         · by_cases hytop : y = ⊤
           · simp [hytop, unitInterval.le_one']
-          · have hy0 : y ≠ 0 := fun h ↦ hx0 (le_zero_iff.mp (h ▸ hxy))
+          · have hy0 : y ≠ 0 := fun h ↦ hx0 (nonpos_iff_eq_zero.mp (h ▸ hxy))
             have hxtop : x ≠ ⊤ := fun h ↦ hytop (top_le_iff.mp (h ▸ hxy))
             simp only [hx0, hxtop, hy0, hytop, ↓reduceIte]
             exact iSup_lt_mono_proof hxy)

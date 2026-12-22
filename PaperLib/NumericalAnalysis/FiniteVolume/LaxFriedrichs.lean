@@ -8,22 +8,22 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 Reusable 1D finite-volume infrastructure directly on canonical `ℝ`, `ℤ`, `ℕ`, and real vector
 space carriers (zero proxy structs):
 
-1. **1D uniform cell geometry on $\mathbb{Z}$** (`\label{def:fv-uniform-grid-cfl}`):
+1. **1D uniform cell geometry on $\mathbb{Z}$**:
    cell edges `cellLeftEdge`, `cellRightEdge`, cell centers `cellCenter`, exact cell averages
    `cellAverageInt` on normed real vector spaces, discrete time levels `timePoint`, and cell
    membership predicate `IsCellIndex` with explicit floor selector `cellIndex` and uniqueness.
 2. **Conservative finite-volume updates and exact discrete conservation**
-   (`\label{thm:fv-conservative-telescoping}`): `conservativeUpdate` over arbitrary real modules,
+: `conservativeUpdate` over arbitrary real modules,
    integer interval telescoping `sum_Icc_sub_pred_int`, exact discrete conservation over finite
    index intervals `sum_Icc_conservativeUpdate`, periodic/matching-boundary mass conservation, and
    constant-state preservation.
 3. **Global Lax–Friedrichs numerical flux and CFL stability**
-   (`\label{def:fv-lax-friedrichs}`, `\label{def:fv-uniform-grid-cfl}`):
+:
    `laxFriedrichsFlux` on arbitrary real modules, consistency `laxFriedrichsFlux_self`,
    constant-state preservation `conservativeUpdate_laxFriedrichsFlux_const`, explicit CFL time step
    `cflTimeStep`, and `SatisfiesCFLCondition` with projections, monotonicity, and positive/negative
    witnesses.
-4. **Finite-difference derivative selectors** (`\label{thm:fv-diff-selectors}`):
+4. **Finite-difference derivative selectors**:
    `forwardDiff`, `backwardDiff`, and `centralDiff` on arbitrary real modules, exactness on
    constant, affine, and quadratic profiles (`centralDiff_quadratic_eq_deriv`), and the
    minimum-magnitude derivative selector `minAbsDerivSelector` (which, unlike `minmod`, retains
@@ -52,6 +52,11 @@ space carriers (zero proxy structs):
   `minAbsDerivSelector_self`, `minAbsDerivSelector_zero_left`, `minAbsDerivSelector_zero_right`,
   `minAbsDerivSelector_forwardDiff_backwardDiff_affine`,
   `minAbsDerivSelector_forwardDiff_backwardDiff_const`.
+
+## References
+
+* Zhaoli Guo, *Well-balanced lattice Boltzmann equation for two-phase flows*, arXiv:2012.11075
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

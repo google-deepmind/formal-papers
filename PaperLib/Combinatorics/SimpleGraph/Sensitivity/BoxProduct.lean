@@ -62,6 +62,11 @@ and `SimpleGraph.boxPower`):
   `SimpleGraph.Subgraph.IsPerfectMatching.exists_boxProd_left`,
   `SimpleGraph.Subgraph.IsPerfectMatching.exists_piBoxProd`
 - `SimpleGraph.excessSensitivity_le_of_twoSidedImbalance`
+
+## References
+
+* Zhen-Mu Hong, Zi-Yi Wu, Zheng-Jiang Xia, *Graph Sensitivity of Cartesian Products with Matched
+  Bridges*, arXiv:2610.09483 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -665,7 +670,7 @@ theorem excessSensitivity_le_of_twoSidedImbalance {V : Type*} [Fintype V]
     have h0 : G.twoSidedImbalance D = 0 := by
       rw [twoSidedImbalance_def]
       change sSup S = 0
-      rw [Set.not_nonempty_iff_eq_empty.mp hem, csSup_empty]
+      rw [Set.not_nonempty_iff_eq_empty.mp hem, sSup_empty]
       rfl
     omega
   have hbdd : BddAbove S := by

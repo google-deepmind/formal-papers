@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Optimization.FirstOrder.BregmanMirror.Legendre
+public import PaperLib.Analysis.FormalizedPaper.BregmanDivergence
+public import PaperLib.Optimization.VariationalAnalysis.ProximalAverage
 public import PaperLib.Optimization.FirstOrder.AffineSmoothness
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 
@@ -13,7 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.Differentiability
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Difference-of-Convex Objectives, Majorization-Minimization (DCA), and Cluster Criticality
@@ -78,6 +79,12 @@ differentiable convex $H : E \to \mathbb{R}$, together with the Difference-of-Co
 - **Positive & negative witnesses**: `Optimization.exists_nonconvex_dc_convergent_witness`,
   `Optimization.exists_coercive_nonconvex_dc_sublevel_witness`,
   `Optimization.exists_sign_flipped_minorizer_counterexample`.
+
+## References
+
+* Reza Rahimi Baghbadorani, Ali Nikseresht, Jehum Cho, Yashar Ghiassi-Farrokhfal, *Dynamic
+  Congestion Pricing in Distribution Networks via a Convex-Analytic Bilevel Reformulation*,
+  arXiv:2607.03359 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,7 +93,6 @@ open Filter Set Topology
 open TauCeti (subdifferential)
 open VariationalAnalysis (InGamma0 IsProperPotential)
 open scoped InnerProductSpace
-open PaperLib.Optimization (mem_subdifferential_of_tendsto_inGamma0)
 
 namespace Optimization
 
@@ -560,8 +566,39 @@ theorem isDCCriticalPoint_of_tendsto_isDCASequence [CompleteSpace E] {G : E → 
     (hgrad_cont.tendsto uStar).comp hzm_lim
   have hsub_mem : ∀ k, gradient H (z (m k)) ∈ subdifferential (innerₗ E) G (z (m k + 1)) :=
     fun k ↦ gradient_mem_subdifferential_of_isMinOn_dcMajorizer hG.isProperPotential (hz (m k))
-  have hu_mem : gradient H uStar ∈ subdifferential (innerₗ E) G zStar :=
-    mem_subdifferential_of_tendsto_inGamma0 hG hzms_lim hgrad_lim (Eventually.of_forall hsub_mem)
+  have hu_mem : gradient H uStar ∈ subdifferential (innerₗ E) G zStar := by
+    have hbound : ∀ w : E, G w ≠ ⊤ →
+        G zStar ≤ (((G w).toReal - ⟪w - zStar, gradient H uStar⟫_ℝ : ℝ) : EReal) := by
+      intro w hw
+      have hlim_rhs : Tendsto
+          (fun k ↦ (((G w).toReal - ⟪w - z (m k + 1), gradient H (z (m k))⟫_ℝ : ℝ) : EReal))
+          atTop (𝓝 (((G w).toReal - ⟪w - zStar, gradient H uStar⟫_ℝ : ℝ) : EReal)) :=
+        continuous_coe_real_ereal.continuousAt.tendsto.comp
+          (tendsto_const_nhds.sub ((tendsto_const_nhds.sub hzms_lim).inner hgrad_lim))
+      calc G zStar
+          ≤ liminf G (𝓝 zStar) := hG.lowerSemicontinuous.le_liminf zStar
+        _ ≤ liminf (fun k ↦ G (z (m k + 1))) atTop :=
+            liminf_le_liminf_of_le (u := G) hzms_lim
+        _ ≤ liminf (fun k ↦
+              (((G w).toReal - ⟪w - z (m k + 1), gradient H (z (m k))⟫_ℝ : ℝ) : EReal))
+              atTop := by
+            refine liminf_le_liminf (Eventually.of_forall fun k ↦ ?_)
+            have h1 := TauCeti.toReal_add_le_toReal_of_mem_subdifferential (innerₗ E)
+              (hsub_mem k) hw
+            rw [innerₗ_apply_apply] at h1
+            rw [← EReal.coe_toReal (TauCeti.ne_top_of_mem_subdifferential (innerₗ E) (hsub_mem k))
+              (hG.ne_bot (z (m k + 1))), EReal.coe_le_coe_iff]
+            linarith
+        _ = (((G w).toReal - ⟪w - zStar, gradient H uStar⟫_ℝ : ℝ) : EReal) :=
+            hlim_rhs.liminf_eq
+    obtain ⟨w₀, hw₀⟩ := hG.exists_ne_top
+    have hzStar_top : G zStar ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top _) (hbound w₀ hw₀)
+    refine (TauCeti.mem_subdifferential_iff_forall_toReal_add_le (innerₗ E)
+      hG.ne_bot hzStar_top).2 fun w hw ↦ ?_
+    have hle := hbound w hw
+    rw [← EReal.coe_toReal hzStar_top (hG.ne_bot zStar), EReal.coe_le_coe_iff] at hle
+    rw [innerₗ_apply_apply]
+    linarith
   have hbreg_sub :
       Tendsto (fun k ↦ H (z (m k + 1)) - H (z (m k)) -
           ⟪gradient H (z (m k)), z (m k + 1) - z (m k)⟫_ℝ) atTop (𝓝 0) :=

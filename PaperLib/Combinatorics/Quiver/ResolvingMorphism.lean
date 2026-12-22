@@ -39,6 +39,11 @@ universe-polymorphic quivers:
    `Prefunctor.isSynchronizing_comp_iff`).
 5. **Concrete finite examples** (`Quiver.TwoResetVertex`, `Quiver.twoResetPrefunctor`,
    `Quiver.TwoCycleVertex`, `Quiver.twoCyclePrefunctor`).
+
+## References
+
+* Theo Morrison, *A note on conjectures generalizing the road colouring theorem*,
+  arXiv:2209.06304 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1052,7 +1057,7 @@ def stabilityQuotientMap {φ : V ⥤q W} (hφ : φ.IsRightResolver) : V ⥤q Sta
 def stabilityQuotientFactor {φ : V ⥤q W} (hφ : φ.IsRightResolver) :
     StabilityQuotient hφ ⥤q W where
   obj := stabilityQuotientObj hφ
-  map e := e.1
+  map e := e.val
 
 @[simp] theorem stabilityQuotientMap_obj {φ : V ⥤q W} (hφ : φ.IsRightResolver) (I : V) :
     (stabilityQuotientMap hφ).obj I = Quotient.mk (stabilitySetoid hφ) I := by rfl
@@ -1073,22 +1078,22 @@ theorem stabilityQuotientMap_isRightResolver {φ : V ⥤q W} (hφ : φ.IsRightRe
     simp only [star_apply, Sigma.mk.inj_iff] at hstar
     have hsub : ∀ {x₁ x₂ : StabilityQuotient hφ} (hx : x₁ = x₂)
         (g₁ : (stabilityQuotientMap hφ).obj I ⟶ x₁) (g₂ : (stabilityQuotientMap hφ).obj I ⟶ x₂),
-        HEq g₁ g₂ → HEq g₁.1 g₂.1 := by
+        HEq g₁ g₂ → HEq g₁.val g₂.val := by
       rintro _ _ rfl _ _ h; cases eq_of_heq h; rfl
     have hobj : φ.obj J₁ = φ.obj J₂ := by simpa using congrArg (stabilityQuotientObj hφ) hstar.1
     exact (hφ.star_bijective I).1 (by
       simp only [star_apply, Sigma.mk.inj_iff]; exact ⟨hobj, hsub hstar.1 _ _ hstar.2⟩)
   · rintro ⟨x₂, e⟩
-    obtain ⟨⟨J, f⟩, hstar⟩ := (hφ.star_bijective I).2 ⟨stabilityQuotientObj hφ x₂, e.1⟩
+    obtain ⟨⟨J, f⟩, hstar⟩ := (hφ.star_bijective I).2 ⟨stabilityQuotientObj hφ x₂, e.val⟩
     rw [star_apply] at hstar; obtain ⟨hJ, hfg⟩ := Sigma.mk.inj hstar
     have hx₂ : (stabilityQuotientMap hφ).obj J = x₂ := by
-      have hlift : liftEnd hφ I (e.1.toPath.cast rfl rfl) = J := by
+      have hlift : liftEnd hφ I (e.val.toPath.cast rfl rfl) = J := by
         refine liftEnd_eq_of_mapPath hφ (p := f.toPath) hJ ?_
-        rw [Path.cast_eq_iff_heq]; exact toPath_heq_of_heq hJ (φ.map f) e.1 hfg
-      rw [← hlift]; exact e.2 I rfl
+        rw [Path.cast_eq_iff_heq]; exact toPath_heq_of_heq hJ (φ.map f) e.val hfg
+      rw [← hlift]; exact e.property I rfl
     have hmk : ∀ {y₁ y₂ : StabilityQuotient hφ} (hy : y₁ = y₂)
         (g₁ : (stabilityQuotientMap hφ).obj I ⟶ y₁) (g₂ : (stabilityQuotientMap hφ).obj I ⟶ y₂),
-        HEq g₁.1 g₂.1 → (⟨y₁, g₁⟩ : Star ((stabilityQuotientMap hφ).obj I)) = ⟨y₂, g₂⟩ := by
+        HEq g₁.val g₂.val → (⟨y₁, g₁⟩ : Star ((stabilityQuotientMap hφ).obj I)) = ⟨y₂, g₂⟩ := by
       rintro _ _ rfl ⟨_, _⟩ ⟨_, _⟩ hg; cases eq_of_heq hg; rfl
     refine ⟨⟨J, f⟩, ?_⟩; simp only [star_apply]; exact hmk hx₂ _ _ hfg
 

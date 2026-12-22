@@ -66,6 +66,8 @@ words, and prefix-filtered free program lists under standard Lean axioms.
   4th ed., Springer, 2019, ISBN 978-3-030-11297-4.
 - R. G. Downey and D. R. Hirschfeldt, *Algorithmic Randomness and Complexity*, Springer, 2010,
   ISBN 978-0-387-95567-4.
+* Nikolay Vereshchagin, *On information content in certain objects*, arXiv:2307.04530 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,8 +236,8 @@ private noncomputable def witnessProgLt (F : List Bool → List Bool →. List B
     (y : List Bool) (r : ℕ)
     (x : {x : List Bool | plainComplexityCondOn F x y < r}) :
     {σ : List Bool | σ.length < r} :=
-  let h : ∃ p : List Bool, (p.length : ℕ∞) < r ∧ x.1 ∈ F p y :=
-    plainComplexityCondOn_lt_iff.mp x.2
+  let h : ∃ p : List Bool, (p.length : ℕ∞) < r ∧ x.val ∈ F p y :=
+    plainComplexityCondOn_lt_iff.mp x.property
   ⟨Classical.choose h, by
     rw [Set.mem_ofPred_eq]
     exact Nat.cast_lt.mp (Classical.choose_spec h).1⟩
@@ -244,10 +246,10 @@ private lemma witnessProgLt_injective (F : List Bool → List Bool →. List Boo
     (y : List Bool) (r : ℕ) :
     Function.Injective (witnessProgLt F y r) := by
   intro x₁ x₂ h
-  have h₁ := (Classical.choose_spec (plainComplexityCondOn_lt_iff.mp x₁.2)).2
-  have h₂ := (Classical.choose_spec (plainComplexityCondOn_lt_iff.mp x₂.2)).2
-  have heq : Classical.choose (plainComplexityCondOn_lt_iff.mp x₁.2) =
-      Classical.choose (plainComplexityCondOn_lt_iff.mp x₂.2) :=
+  have h₁ := (Classical.choose_spec (plainComplexityCondOn_lt_iff.mp x₁.property)).2
+  have h₂ := (Classical.choose_spec (plainComplexityCondOn_lt_iff.mp x₂.property)).2
+  have heq : Classical.choose (plainComplexityCondOn_lt_iff.mp x₁.property) =
+      Classical.choose (plainComplexityCondOn_lt_iff.mp x₂.property) :=
     Subtype.ext_iff.mp h
   rw [heq] at h₁
   exact Subtype.ext (Part.mem_unique h₁ h₂)
@@ -298,10 +300,10 @@ theorem exists_length_eq_and_le_plainComplexityCondOn
     (finite_plainComplexityCondOn_lt F y n).to_subtype
   let f : {x : List Bool // x ∈ stringsOfLength n} →
       {x : List Bool | plainComplexityCondOn F x y < n} :=
-    fun x ↦ ⟨x.1, hlt x.1 (mem_stringsOfLength.mp x.2)⟩
+    fun x ↦ ⟨x.val, hlt x.val (mem_stringsOfLength.mp x.property)⟩
   have hinj : Function.Injective f := by
     intro x₁ x₂ hxy
-    have hval : (f x₁).1 = (f x₂).1 := congrArg Subtype.val hxy
+    have hval : (f x₁).val = (f x₂).val := congrArg Subtype.val hxy
     exact Subtype.ext hval
   have hle : Nat.card {x : List Bool // x ∈ stringsOfLength n} ≤ 2 ^ n - 1 :=
     (Nat.card_le_card_of_injective f hinj).trans (card_plainComplexityCondOn_lt F y n)

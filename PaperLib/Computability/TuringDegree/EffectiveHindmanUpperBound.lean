@@ -745,10 +745,11 @@ private lemma computableIn_stage28Iter (Z : Set ℕ) (ec₀ : Code) (r : ℕ) :
 /-- Inductive invariant along every prefix of stages staying in Case B (`hitA = false`). -/
 private theorem stage28_prefix_inv {r : ℕ} {c : ℕ → Fin r} {ec_init : Code}
     (hrpos : 0 < r)
-    (hec_init : ∀ x, Code.eval (Set.funGraph fun n ↦ (c n).1).oracle ec_init x = Part.some (c x).1)
+    (hec_init : ∀ x, Code.eval (Set.funGraph fun n ↦ (c n).val).oracle ec_init x =
+      Part.some (c x).val)
     (n : ℕ)
-    (hno : ∀ m ≤ n, (stage28Iter (Set.funGraph fun k ↦ (c k).1) ec_init r m).1.1.1 = false) :
-    let Z := Set.funGraph fun k ↦ (c k).1
+    (hno : ∀ m ≤ n, (stage28Iter (Set.funGraph fun k ↦ (c k).val) ec_init r m).1.1.1 = false) :
+    let Z := Set.funGraph fun k ↦ (c k).val
     let st := stage28Iter Z ec_init r n
     ∃ T cn : ℕ → ℕ,
       (∀ i, Code.eval (Set.jump^[st.1.1.2] Z).oracle st.1.2.1 i = Part.some (T i)) ∧
@@ -758,15 +759,15 @@ private theorem stage28_prefix_inv {r : ℕ} {c : ℕ → Fin r} {ec_init : Code
       0 < st.2.1.1 ∧
       (∀ e > 0, cn e < st.2.1.1) ∧
       (∀ a b, 0 < a → 0 < b → cn a = cn b →
-        (c (evalMask T a)).1 = (c (evalMask T b)).1) ∧
+        (c (evalMask T a)).val = (c (evalMask T b)).val) ∧
       (0 < n → ValidFinSet st.2.2 st.2.1.2) := by
-  let Z := Set.funGraph fun k ↦ (c k).1
+  let Z := Set.funGraph fun k ↦ (c k).val
   let st28 := stage28Iter Z ec_init r
   induction n with
   | zero =>
-    refine ⟨fun k ↦ 2 ^ k, fun x ↦ (c x).1, fun i ↦ eval_twoPowSeqCode _ i,
+    refine ⟨fun k ↦ 2 ^ k, fun x ↦ (c x).val, fun i ↦ eval_twoPowSeqCode _ i,
       by simpa [st28, stage28Iter, stage28Init, Z] using hec_init, isBlockSeq_two_pow,
-      fun _ ↦ Nat.zero_le _, hrpos, fun e _ ↦ (c e).2,
+      fun _ ↦ Nat.zero_le _, hrpos, fun e _ ↦ (c e).isLt,
       fun a b _ _ hab ↦ by rw [evalMask_two_pow_seq, evalMask_two_pow_seq]; exact hab,
       fun h ↦ absurd h (Nat.lt_irrefl 0)⟩
   | succ n ih =>
@@ -813,7 +814,7 @@ private theorem stage28_prefix_inv {r : ℕ} {c : ℕ → Fin r} {ec_init : Code
       simp only [hhit_n, Bool.false_eq_true, ↓reduceIte, res, hisA_f, k, k', d, hBnext_eq,
         hMnext_eq]
     dsimp only []
-    rw [show stage28Iter (Set.funGraph fun k ↦ (c k).1) ec_init r (n + 1) =
+    rw [show stage28Iter (Set.funGraph fun k ↦ (c k).val) ec_init r (n + 1) =
         stage28Iter Z ec_init r (n + 1) from rfl, hst_succ]
     have hMsub_pos : 0 < res.2.2.1.2 := hVsub.pos_bound
     have hBnext_valid : ValidFinSet Bnext Mnext := by
@@ -862,12 +863,13 @@ private theorem stage28_prefix_inv {r : ℕ} {c : ℕ → Fin r} {ec_init : Code
 sequence at a finite jump level of `Z`. -/
 private theorem stage28_caseA_solution {r : ℕ} {c : ℕ → Fin r} {ec_init : Code}
     (hrpos : 0 < r)
-    (hec_init : ∀ x, Code.eval (Set.funGraph fun n ↦ (c n).1).oracle ec_init x = Part.some (c x).1)
-    (hA : ∃ n, (stage28Iter (Set.funGraph fun k ↦ (c k).1) ec_init r n).1.1.1 = true) :
+    (hec_init : ∀ x, Code.eval (Set.funGraph fun n ↦ (c n).val).oracle ec_init x =
+      Part.some (c x).val)
+    (hA : ∃ n, (stage28Iter (Set.funGraph fun k ↦ (c k).val) ec_init r n).1.1.1 = true) :
     ∃ H : Set ℕ, (∀ x ∈ H, 0 < x) ∧ Combinatorics.IsHindmanSolution c H ∧
-      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).1).omegaJump.jump.oracle := by
+      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).val).omegaJump.jump.oracle := by
   classical
-  let Z := Set.funGraph fun k ↦ (c k).1
+  let Z := Set.funGraph fun k ↦ (c k).val
   let st28 := stage28Iter Z ec_init r
   let n₀ := Nat.find hA
   have hn₀_t : (st28 n₀).1.1.1 = true := Nat.find_spec hA
@@ -919,16 +921,17 @@ private theorem stage28_caseA_solution {r : ℕ} {c : ℕ → Fin r} {ec_init : 
 the apartness and validity bounds and admit arbitrarily long monochromatic block-sum sequences. -/
 private theorem stage28_caseB_data {r : ℕ} {c : ℕ → Fin r} {ec_init : Code}
     (hrpos : 0 < r)
-    (hec_init : ∀ x, Code.eval (Set.funGraph fun n ↦ (c n).1).oracle ec_init x = Part.some (c x).1)
-    (hnoA : ∀ n, (stage28Iter (Set.funGraph fun k ↦ (c k).1) ec_init r n).1.1.1 = false) :
-    let st28 := stage28Iter (Set.funGraph fun k ↦ (c k).1) ec_init r
+    (hec_init : ∀ x, Code.eval (Set.funGraph fun n ↦ (c n).val).oracle ec_init x =
+      Part.some (c x).val)
+    (hnoA : ∀ n, (stage28Iter (Set.funGraph fun k ↦ (c k).val) ec_init r n).1.1.1 = false) :
+    let st28 := stage28Iter (Set.funGraph fun k ↦ (c k).val) ec_init r
     (∀ n, 0 < n → ValidFinSet (st28 n).2.2 (st28 n).2.1.2) ∧
     (∀ n, ∀ b ∈ (st28 (n + 1)).2.2, (st28 n).2.1.2 ≤ padicValNat 2 b) ∧
     (∀ L : ℕ, ∃ (col0 : ℕ) (bs : List ℕ) (hlen : bs.length = L),
       (∀ i (hi : i < L), bs[i]'(hlen ▸ hi) ∈ (st28 (i + 1)).2.2) ∧
-      ∀ u ∈ blockNU bs, (c u).1 = col0) := by
+      ∀ u ∈ blockNU bs, (c u).val = col0) := by
   classical
-  let Z := Set.funGraph fun k ↦ (c k).1
+  let Z := Set.funGraph fun k ↦ (c k).val
   let st28 := stage28Iter Z ec_init r
   have hall : ∀ n, ∃ T cn : ℕ → ℕ,
       (∀ i, Code.eval (Set.jump^[(st28 n).1.1.2] Z).oracle (st28 n).1.2.1 i = Part.some (T i)) ∧
@@ -958,7 +961,7 @@ private theorem stage28_caseB_data {r : ℕ} {c : ℕ → Fin r} {ec_init : Code
   have hT0_eq : ∀ i, Tseq 0 i = 2 ^ i := fun i ↦ by
     have h1 := hT_eval 0 i
     exact Part.some_inj.mp (h1.symm.trans (eval_twoPowSeqCode _ i))
-  have hc0_eq : ∀ x, cSeq 0 x = (c x).1 := fun x ↦ by
+  have hc0_eq : ∀ x, cSeq 0 x = (c x).val := fun x ↦ by
     have h1 := hc_eval 0 x
     exact Part.some_inj.mp
       (h1.symm.trans (by simpa [st28, stage28Iter, stage28Init] using hec_init x))
@@ -1032,10 +1035,10 @@ private theorem stage28_caseB_data {r : ℕ} {c : ℕ → Fin r} {ec_init : Code
   have htel : ∀ n v, (∃ a > 0, cSeq n a = v) →
       ∃ (col0 : ℕ) (bs : List ℕ) (hlen : bs.length = n),
         (∀ i (hi : i < n), bs[i]'(hlen ▸ hi) ∈ (st28 (i + 1)).2.2) ∧
-        (∀ u ∈ blockNU bs, (c u).1 = col0) ∧
+        (∀ u ∈ blockNU bs, (c u).val = col0) ∧
         ∀ a > 0, cSeq n a = v →
-          (c (evalMask (Tseq n) a)).1 = col0 ∧
-          ∀ u ∈ blockNU bs, (c (u + evalMask (Tseq n) a)).1 = col0 := by
+          (c (evalMask (Tseq n) a)).val = col0 ∧
+          ∀ u ∈ blockNU bs, (c (u + evalMask (Tseq n) a)).val = col0 := by
     intro n
     induction n with
     | zero =>
@@ -1118,11 +1121,12 @@ private theorem stage28_caseB_data {r : ℕ} {c : ℕ → Fin r} {ec_init : Code
 monochromatic block-sum tree built in `Z.omegaJump`. -/
 private theorem stage28_caseB_solution {r : ℕ} {c : ℕ → Fin r} {ec_init : Code}
     (hrpos : 0 < r)
-    (hec_init : ∀ x, Code.eval (Set.funGraph fun n ↦ (c n).1).oracle ec_init x = Part.some (c x).1)
-    (hnoA : ∀ n, (stage28Iter (Set.funGraph fun k ↦ (c k).1) ec_init r n).1.1.1 = false) :
+    (hec_init : ∀ x, Code.eval (Set.funGraph fun n ↦ (c n).val).oracle ec_init x =
+      Part.some (c x).val)
+    (hnoA : ∀ n, (stage28Iter (Set.funGraph fun k ↦ (c k).val) ec_init r n).1.1.1 = false) :
     ∃ H : Set ℕ, (∀ x ∈ H, 0 < x) ∧ Combinatorics.IsHindmanSolution c H ∧
-      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).1).omegaJump.jump.oracle := by
-  let Z := Set.funGraph fun k ↦ (c k).1
+      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).val).omegaJump.jump.oracle := by
+  let Z := Set.funGraph fun k ↦ (c k).val
   let st28 := stage28Iter Z ec_init r
   obtain ⟨hBV, hB_ge_M, hmono_fin⟩ := stage28_caseB_data hrpos hec_init hnoA
   have hst28_comp : ComputableIn {Z.omegaJump.oracle} st28 :=
@@ -1132,7 +1136,7 @@ private theorem stage28_caseB_solution {r : ℕ} {c : ℕ → Fin r} {ec_init : 
     ComputableIn.snd.comp (ComputableIn.snd.comp (hst28_comp.comp Primrec.succ.computableIn))
   let inTreeFinal : List ℕ → Bool := fun σ ↦
     ((List.range σ.length).all fun j ↦ (boundsFinal j).contains (σ.getD j 0)) &&
-    ((blockNU σ).all fun u ↦ (c u).1 == (c (σ.getD 0 0)).1)
+    ((blockNU σ).all fun u ↦ (c u).val == (c (σ.getD 0 0)).val)
   have hinTree_comp : ComputableIn {Z.omegaJump.oracle}
       (fun s : ℕ ↦ if inTreeFinal (ofNat (List ℕ) s) then 1 else 0) := by
     have hσ : Primrec fun s : ℕ ↦ ofNat (List ℕ) s := Primrec.ofNat (List ℕ)
@@ -1189,13 +1193,13 @@ private theorem stage28_caseB_solution {r : ℕ} {c : ℕ → Fin r} {ec_init : 
         (Primrec.beq.comp Primrec.snd (Primrec.snd.comp Primrec.fst)).to₂
     have hpart2 : ComputableIn {Z.omegaJump.oracle} (fun s : ℕ ↦
         (blockNU (ofNat (List ℕ) s)).all fun u ↦
-          (c u).1 == (c ((ofNat (List ℕ) s).getD 0 0)).1) := by
+          (c u).val == (c ((ofNat (List ℕ) s).getD 0 0)).val) := by
       refine RecursiveIn.of_eq (hcheck2_prim.computableIn.comp (hys.pair hy0)) fun s ↦ ?_
       have hys_eq : safeEvalList Z 0 ec_init (blockNU (ofNat (List ℕ) s)) =
-          (blockNU (ofNat (List ℕ) s)).map fun u ↦ (c u).1 :=
+          (blockNU (ofNat (List ℕ) s)).map fun u ↦ (c u).val :=
         safeEvalList_eq fun u _ ↦ hec_init u
       have hy0_eq : safeEvalLevel Z 0 ec_init ((ofNat (List ℕ) s).getD 0 0) =
-          (c ((ofNat (List ℕ) s).getD 0 0)).1 :=
+          (c ((ofNat (List ℕ) s).getD 0 0)).val :=
         safeEvalLevel_eq (hec_init _)
       simp only [hys_eq, hy0_eq, List.all_map, Function.comp_def]
     have hbool := Primrec.and.computableIn.comp (hpart1.pair hpart2)
@@ -1285,8 +1289,8 @@ private theorem stage28_caseB_solution {r : ℕ} {c : ℕ → Fin r} {ec_init : 
 unconditionally under standard Lean axioms via Towsner (2012, Section 2). -/
 theorem blassHirstSimpson_omegaPlusOne_upperBound_proved (r : ℕ) (c : ℕ → Fin r) :
     ∃ H : Set ℕ, (∀ x ∈ H, 0 < x) ∧ Combinatorics.IsHindmanSolution c H ∧
-      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).1).omegaJump.jump.oracle := by
-  let Z : Set ℕ := Set.funGraph fun n ↦ (c n).1
+      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).val).omegaJump.jump.oracle := by
+  let Z : Set ℕ := Set.funGraph fun n ↦ (c n).val
   rcases Nat.eq_zero_or_pos r with rfl | hrpos
   · exact Fin.elim0 (c 0)
   by_cases hr1 : r = 1
@@ -1299,7 +1303,7 @@ theorem blassHirstSimpson_omegaPlusOne_upperBound_proved (r : ℕ) (c : ℕ → 
     obtain ⟨hpos, hsol⟩ := isHindmanSolution_range_of_blockSeq hg_blk hg_mono
     exact ⟨Set.range g, hpos, hsol, turingReducible_range_of_strictMono hg_blk.strictMono hg_comp⟩
   obtain ⟨ec_init, hec_init⟩ :=
-    exists_code_of_computableIn (O := Z) (Set.turingReducible_oracle_funGraph fun n ↦ (c n).1)
+    exists_code_of_computableIn (O := Z) (Set.turingReducible_oracle_funGraph fun n ↦ (c n).val)
   by_cases hA : ∃ n, (stage28Iter Z ec_init r n).1.1.1 = true
   · exact stage28_caseA_solution hrpos hec_init hA
   · exact stage28_caseB_solution hrpos hec_init fun n ↦

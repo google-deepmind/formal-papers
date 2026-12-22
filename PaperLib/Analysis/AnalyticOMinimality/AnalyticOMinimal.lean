@@ -37,7 +37,7 @@ syntactic Puiseux expansions and uniform polynomial boundedness of `ℝ_{an, D, 
 * `Real.anDivOMinimalStructure`: the geometric o-minimal structure `ℝ_{an, D, inv, (·)^{1/k}}`.
 -/
 
-@[expose] public section
+public section
 
 open Filter Topology
 
@@ -47,7 +47,7 @@ namespace Real
 
 /-- A function `f : ℝ → ℝ` is *meromorphic at `0+`* if it agrees on a right neighborhood `(0, δ)`
 with a quotient `P / Q` of functions real-analytic at `0`, with `Q ≠ 0` on `(0, δ)`. -/
-def IsMeromorphicAtPosZero (f : ℝ → ℝ) : Prop :=
+@[expose] def IsMeromorphicAtPosZero (f : ℝ → ℝ) : Prop :=
   ∃ P Q : ℝ → ℝ, AnalyticAt ℝ P 0 ∧ AnalyticAt ℝ Q 0 ∧
     ∀ᶠ u in 𝓝[>] (0 : ℝ), Q u ≠ 0 ∧ f u = P u / Q u
 
@@ -594,16 +594,16 @@ private lemma finite_zeros_on_Icc_of_analyticOnNhd {U : Set ℝ} {f : ℝ → �
         exact hVsub hxV hne_xt hxZ.2
       · rintro rfl; exact ⟨htV, ht⟩
   choose V hVopen htV hVinter using hZ_iso
-  have hcov : Z ⊆ ⋃ t : Z, V t.1 t.2 := fun t ht ↦ Set.mem_iUnion.mpr ⟨⟨t, ht⟩, htV t ht⟩
-  obtain ⟨F, hF⟩ := hZ_comp.elim_finite_subcover (fun t : Z ↦ V t.1 t.2)
-    (fun t ↦ hVopen t.1 t.2) hcov
+  have hcov : Z ⊆ ⋃ t : Z, V t.val t.property := fun t ht ↦ Set.mem_iUnion.mpr ⟨⟨t, ht⟩, htV t ht⟩
+  obtain ⟨F, hF⟩ := hZ_comp.elim_finite_subcover (fun t : Z ↦ V t.val t.property)
+    (fun t ↦ hVopen t.val t.property) hcov
   have hZ_sub : Z ⊆ (Subtype.val '' (F : Set Z)) := by
     intro x hx
     have hxU := hF hx
     simp only [Set.mem_iUnion] at hxU
     rcases hxU with ⟨t, htF, hxV⟩
-    have hxt : x ∈ V t.1 t.2 ∩ Z := ⟨hxV, hx⟩
-    rw [hVinter t.1 t.2] at hxt
+    have hxt : x ∈ V t.val t.property ∩ Z := ⟨hxV, hx⟩
+    rw [hVinter t.val t.property] at hxt
     exact ⟨t, htF, hxt.symm⟩
   exact (F.finite_toSet.image Subtype.val).subset hZ_sub
 
@@ -877,7 +877,7 @@ private lemma isPiecewiseMeromorphic_exists_finset_constant_sign {f : ℝ → �
       rcases finite_zeros_on_univ_of_meromorphic han_univ hinfP hinfN with h0 | hfin
       · exact ⟨∅, fun t _ _ _ ↦ Filter.Eventually.of_forall fun x ↦ h0 trivial⟩
       · exact ⟨hfin.toFinset, fun t _ htZ hft ↦ (htZ (hfin.mem_toFinset.mpr hft)).elim⟩
-    · have hSne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hSem
+    · have hSne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hSem
       let m := S.min' hSne
       let M := S.max' hSne
       have hmS : m ∈ S := Finset.min'_mem S hSne
@@ -910,7 +910,7 @@ private lemma isPiecewiseMeromorphic_exists_finset_constant_sign {f : ℝ → �
         · exact ⟨hfin.toFinset, fun t ht htZ hft ↦ (htZ (hfin.mem_toFinset.mpr ⟨ht, hft⟩)).elim⟩
       choose Zlo hZlo using hZ_lo
       choose Zhi hZhi using hZ_hi
-      choose Zmid hZmid using fun p : adjPairs ↦ hZ_mid p.1 p.2
+      choose Zmid hZmid using fun p : adjPairs ↦ hZ_mid p.val p.property
       let Z₀ : Finset ℝ := Zlo ∪ Zhi ∪ Finset.univ.biUnion Zmid
       refine ⟨Z₀, fun t htS htZ hft ↦ ?_⟩
       by_cases htm : t < m
@@ -986,7 +986,7 @@ private lemma exists_finset_openIntervals_cover_compl (Z : Finset ℝ) :
     refine ⟨{Set.univ}, fun I hI ↦ ?_, by simp⟩
     rcases Finset.mem_singleton.mp hI with rfl
     exact ⟨.univ, isPreconnected_univ, by simp⟩
-  · have hZne : Z.Nonempty := Finset.nonempty_iff_ne_empty.mpr hZ
+  · have hZne : Z.Nonempty := Finset.ne_empty_iff_nonempty.mp hZ
     let m := Z.min' hZne
     let M := Z.max' hZne
     let adjPairs : Finset (ℝ × ℝ) :=
@@ -1175,8 +1175,8 @@ private lemma isPiecewiseMeromorphic_of_isTermFun_anDivFamily {f : (Fin 1 → �
       | 1 => exact hdiv.elim
       | 2 =>
         rcases Set.mem_singleton_iff.mp hdiv with rfl
-        have heq : (fun t : ℝ ↦ Real.wResDivFun (fun j : Fin 2 ↦ g j ![t])) =
-            (fun t : ℝ ↦ Real.wResDivFun ![g 0 ![t], g 1 ![t]]) := by
+        have heq : (fun t : ℝ ↦ Real.restrictedDivFun (fun j : Fin 2 ↦ g j ![t])) =
+            (fun t : ℝ ↦ Real.restrictedDivFun ![g 0 ![t], g 1 ![t]]) := by
           ext t; congr 1; ext j; fin_cases j <;> rfl
         rw [heq]
         exact isPiecewiseMeromorphic_comp_restrictedDiv (ih 0) (ih 1)
@@ -1283,7 +1283,7 @@ namespace Real
 
 /-- The geometric o-minimal structure `ℝ_{an, D, inv, (·)^{1/k}}` induced by
 `FirstOrder.Language.isOMinimal_realExpansion_anDivRootFamily`. -/
-noncomputable def anDivOMinimalStructure : OMinimalStructure :=
+@[expose] noncomputable def anDivOMinimalStructure : OMinimalStructure :=
   FirstOrder.Language.toOMinimalStructureOfRealExpansion
     FirstOrder.Language.isOMinimal_realExpansion_anDivRootFamily
 

@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.Complex.Compact
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
@@ -24,7 +25,7 @@ import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
 # Zero Foliations of Semipositive `(1, 1)`-Forms and Compact Complex Curves
 
 Cauchy--Schwarz inequality and kernel characterization for semipositive `(1, 1)`-forms on complex
-manifolds, the characteristic zero foliation of a closed constant-rank semipositive `(1, 1)`-form,
+manifolds, the characteristic foliation of a closed constant-rank semipositive `(1, 1)`-form,
 Stokes vanishing for exact semipositive `(1, 1)`-forms on compact Riemann surfaces, holomorphic leaf
 factorization via Frobenius weak embeddedness, Liouville / maximum-modulus non-existence of compact
 complex curves when leaves admit injective holomorphic immersions into complex normed spaces, and
@@ -40,37 +41,38 @@ concrete `[Nontrivial]` witnesses on `ℂ × ℂ` and `ℍ × ℂ`.
   `TauCeti.SmoothTwoForm.J_mem_ker_bilinFormAt_iff`,
   `TauCeti.SmoothTwoForm.mfderiv_mem_ker_bilinFormAt_of_mpullback_eval₂_eq_zero`,
   `TauCeti.SmoothTwoForm.mfderiv_mem_ker_bilinFormAt_iff_mpullback_eval₂_eq_zero`.
-- **Zero foliation**:
-  `TauCeti.SmoothTwoForm.zeroFoliation`, `TauCeti.SmoothTwoForm.zeroFoliation_def`,
-  `TauCeti.SmoothTwoForm.zeroFoliation_distribution`,
-  `TauCeti.SmoothTwoForm.mem_zeroFoliation_iff_mem_ker`,
-  `TauCeti.SmoothTwoForm.mem_zeroFoliation_iff_eval₂_J_eq_zero`.
+- **Characteristic foliation**:
+  `TauCeti.SmoothTwoForm.mem_characteristicFoliation_iff_eval₂_J_eq_zero`.
 - **Stokes vanishing and horizontality on compact Riemann surfaces**:
   `TauCeti.SmoothTwoForm.eval_basis_nonneg_of_isSemipositive`,
   `TauCeti.SmoothTwoForm.eval_complexBasis_nonneg_of_isSemipositive`,
   `TauCeti.SmoothTwoForm.exists_pos_eval_basis_of_isSemipositive_of_ne_zero`,
   `TauCeti.SmoothTwoForm.eq_zero_of_isSemipositive_of_exact`,
   `TauCeti.SmoothTwoForm.mpullback_eq_zero_of_isSemipositive_of_exact`,
-  `TauCeti.SmoothTwoForm.isHorizontalMap_zeroFoliation_of_exact`.
+  `TauCeti.SmoothTwoForm.isHorizontalMap_characteristicFoliation_of_exact`.
 - **Leaf factorization and non-existence of compact complex curves**:
   `TauCeti.SmoothTwoForm.range_subset_leaf_of_exact`,
   `TauCeti.SmoothTwoForm.exists_holomorphic_factor_of_integralManifold`,
   `TauCeti.SmoothTwoForm.eq_const_of_leaf_manifold_holomorphic_normedSpace`,
   `TauCeti.SmoothTwoForm.eq_const_of_leaf_holomorphic_normedSpace`,
   `TauCeti.SmoothTwoForm.not_isCompact_isComplexCurveSubmanifold_of_leaf_manifold`,
-  `TauCeti.SmoothTwoForm.not_isCompact_isComplexCurveSubmanifold`,
-  `TauCeti.RoughForm.mextDeriv_comp_opens_eq_extDeriv`.
+  `TauCeti.SmoothTwoForm.not_isCompact_isComplexCurveSubmanifold`.
 - **Concrete witnesses on `ℂ × ℂ` and `ℍ × ℂ`**:
   `Complex.SemipositiveFoliation.prodComplexTransverseNormSq`,
   `Complex.SemipositiveFoliation.prodComplexTransverseSemipositiveForm`,
   `Complex.SemipositiveFoliation.isSemipositive_prodComplexTransverseSemipositiveForm`,
   `Complex.SemipositiveFoliation.finrank_ker_prodComplexTransverseSemipositiveForm`,
-  `Complex.SemipositiveFoliation.leaf_zeroFoliation_prodComplexTransverseSemipositiveForm`,
+  `Complex.SemipositiveFoliation.leaf_prodComplexTransverseSemipositiveForm`,
   `Complex.SemipositiveFoliation.not_isCompact_isComplexCurveSubmanifold_prodComplex`,
   `Complex.SemipositiveFoliation.upperHalfProdComplex`,
   `Complex.SemipositiveFoliation.upperHalfProdTransverseSemipositiveForm`,
   `Complex.SemipositiveFoliation.isSemipositive_upperHalfProdTransverseSemipositiveForm`,
   `Complex.SemipositiveFoliation.not_isCompact_isComplexCurveSubmanifold_upperHalfProdComplex`.
+
+## References
+
+* Sima Verbitsky, *Curves on Oeljeklaus-Toma Manifolds*, arXiv:1111.3828 (2011) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -220,62 +222,22 @@ theorem mfderiv_mem_ker_bilinFormAt_of_mpullback_eval₂_eq_zero
 
 end CauchySchwarzAndKernel
 
-/-! ### 2. Zero Foliation of a Closed Constant-Rank Semipositive `(1, 1)`-Form -/
+/-! ### 2. Characteristic Foliation of a Closed Constant-Rank Semipositive `(1, 1)`-Form -/
 
-section ZeroFoliation
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-
-/-- The **zero foliation** of a closed constant-rank smooth two-form `σ`: the `C^n` characteristic
-foliation of rank `k` whose tangent distribution is `x ↦ ker σ_x`. -/
-def zeroFoliation [IsManifold 𝓘(ℝ, E) ∞ M] {n : ℕ∞ω} [ENat.LEInfty n]
-    [IsManifold 𝓘(ℝ, E) (n + 1) M] (σ : SmoothTwoForm 𝓘(ℝ, E) M) (hclosed : σ.IsClosed)
-    {k : ℕ} (hk : ∀ x, Module.finrank ℝ (LinearMap.ker (σ.bilinFormAt x)) = k) (hn : 1 ≤ n) :
-    TauCeti.Foliation 𝓘(ℝ, E) n M k :=
-  (σ : SmoothForm 𝓘(ℝ, E) M ℝ 2).characteristicFoliation hclosed hk hn
-
-/-- Definitional formula for `SmoothTwoForm.zeroFoliation`. -/
-theorem zeroFoliation_def [IsManifold 𝓘(ℝ, E) ∞ M] {n : ℕ∞ω} [ENat.LEInfty n]
-    [IsManifold 𝓘(ℝ, E) (n + 1) M] (σ : SmoothTwoForm 𝓘(ℝ, E) M) (hclosed : σ.IsClosed)
-    {k : ℕ} (hk : ∀ x, Module.finrank ℝ (LinearMap.ker (σ.bilinFormAt x)) = k) (hn : 1 ≤ n) :
-    σ.zeroFoliation hclosed hk hn =
-      (σ : SmoothForm 𝓘(ℝ, E) M ℝ 2).characteristicFoliation hclosed hk hn :=
-  (rfl)
-
-/-- The tangent distribution of `σ.zeroFoliation` at `x` is `ker σ_x`. -/
-@[simp]
-theorem zeroFoliation_distribution [IsManifold 𝓘(ℝ, E) ∞ M] {n : ℕ∞ω} [ENat.LEInfty n]
-    [IsManifold 𝓘(ℝ, E) (n + 1) M] (σ : SmoothTwoForm 𝓘(ℝ, E) M) (hclosed : σ.IsClosed)
-    {k : ℕ} (hk : ∀ x, Module.finrank ℝ (LinearMap.ker (σ.bilinFormAt x)) = k) (hn : 1 ≤ n)
-    (x : M) :
-    (σ.zeroFoliation hclosed hk hn).distribution x = LinearMap.ker (σ.bilinFormAt x) :=
-  SmoothForm.characteristicFoliation_distribution _ _ _ hn x
-
-/-- Membership in the tangent distribution of `σ.zeroFoliation` at `x` is membership in
-`ker σ_x`. -/
-theorem mem_zeroFoliation_iff_mem_ker [IsManifold 𝓘(ℝ, E) ∞ M] {n : ℕ∞ω} [ENat.LEInfty n]
-    [IsManifold 𝓘(ℝ, E) (n + 1) M] (σ : SmoothTwoForm 𝓘(ℝ, E) M) (hclosed : σ.IsClosed)
-    {k : ℕ} (hk : ∀ x, Module.finrank ℝ (LinearMap.ker (σ.bilinFormAt x)) = k) (hn : 1 ≤ n)
-    (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
-    v ∈ (σ.zeroFoliation hclosed hk hn).distribution x ↔ v ∈ LinearMap.ker (σ.bilinFormAt x) := by
-  rw [zeroFoliation_distribution]
-
-end ZeroFoliation
-
-/-- On a complex manifold, membership in the zero foliation distribution of a closed constant-rank
-semipositive `(1, 1)`-form is characterized by `σ_x(v, J_M v) = 0`. -/
-theorem mem_zeroFoliation_iff_eval₂_J_eq_zero
+/-- On a complex manifold, membership in the characteristic foliation distribution of a closed
+constant-rank semipositive `(1, 1)`-form is characterized by `σ_x(v, J_M v) = 0`. -/
+theorem mem_characteristicFoliation_iff_eval₂_J_eq_zero
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     {n : ℕ∞ω} [ENat.LEInfty n] [IsManifold 𝓘(ℝ, E) (n + 1) M]
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsSemipositive E) (hclosed : σ.IsClosed)
     {k : ℕ} (hk : ∀ x, Module.finrank ℝ (LinearMap.ker (σ.bilinFormAt x)) = k) (hn : 1 ≤ n)
     (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
-    v ∈ (σ.zeroFoliation hclosed hk hn).distribution x ↔
+    v ∈ (σ.characteristicFoliation hclosed hk hn).distribution x ↔
       σ.eval₂ x v (SmoothAlmostComplexStructure.ofComplexManifold E M x v) = 0 := by
   have _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
-  rw [mem_zeroFoliation_iff_mem_ker, mem_ker_bilinFormAt_iff_eval₂_J_eq_zero hσ x v]
+  rw [SmoothForm.characteristicFoliation_distribution,
+    mem_ker_bilinFormAt_iff_eval₂_J_eq_zero hσ x v]
 
 /-! ### 3. Stokes Vanishing for Exact Semipositive `(1, 1)`-Forms on Compact Riemann Surfaces -/
 
@@ -295,7 +257,7 @@ private lemma orientationAt_reindex_complex_eq (x : C) :
 private lemma eval_complex_basisOneI_eq (τ : SmoothTwoForm 𝓘(ℝ, ℂ) C) (x : C) :
     let b : Module.Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℂ) x) := Complex.basisOneI
     let u₁ : TangentSpace 𝓘(ℝ, ℂ) x := (1 : ℂ)
-    τ.1 x b =
+    τ.val x b =
       τ.eval₂ x u₁ (SmoothAlmostComplexStructure.ofComplexManifold ℂ C x u₁) := by
   intro b u₁
   have heval := SmoothBundleForm.eval₂_apply τ x u₁
@@ -313,7 +275,7 @@ private lemma eval₂_J_eq_normSq_mul_basisOneI {τ : SmoothTwoForm 𝓘(ℝ, �
     let b : Module.Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℂ) x) := Complex.basisOneI
     let z : ℂ := v
     τ.eval₂ x v (SmoothAlmostComplexStructure.ofComplexManifold ℂ C x v) =
-      (z.re ^ 2 + z.im ^ 2) * τ.1 x b := by
+      (z.re ^ 2 + z.im ^ 2) * τ.val x b := by
   intro b z
   let J := SmoothAlmostComplexStructure.ofComplexManifold ℂ C
   let u₁ : TangentSpace 𝓘(ℝ, ℂ) x := (1 : ℂ)
@@ -349,13 +311,13 @@ theorem eval_basis_nonneg_of_isSemipositive {τ : SmoothTwoForm 𝓘(ℝ, ℂ) C
     (c : Module.Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℂ) x))
     (hc : c.orientation =
       ((complexManifoldOrientation ℂ C).reindex (finCongr (by simp))).orientationAt x) :
-    0 ≤ τ.1 x c := by
+    0 ≤ τ.val x c := by
   let b : Module.Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℂ) x) := Complex.basisOneI
   have hb_orient : b.orientation = c.orientation := by
     change Complex.orientation = c.orientation
     exact (orientationAt_reindex_complex_eq x).symm.trans hc.symm
   have hdet : 0 < b.det c := (Module.Basis.orientation_eq_iff_det_pos b c).mp hb_orient
-  rw [ContinuousAlternatingMap.apply_eq_det_mul (τ.1 x) b, eval_complex_basisOneI_eq]
+  rw [ContinuousAlternatingMap.apply_eq_det_mul (τ.val x) b, eval_complex_basisOneI_eq]
   exact mul_nonneg hdet.le (hτ.eval₂_nonneg x ((1 : ℂ) : TangentSpace 𝓘(ℝ, ℂ) x))
 
 /-- On a `1`-dimensional complex manifold `C`, any semipositive `(1, 1)`-form evaluates
@@ -365,7 +327,7 @@ theorem eval_complexBasis_nonneg_of_isSemipositive {τ : SmoothTwoForm 𝓘(ℝ,
     (hτ : τ.IsSemipositive ℂ) (x : C)
     (c : Module.Basis (Fin (2 * Module.finrank ℂ ℂ)) ℝ (TangentSpace 𝓘(ℝ, ℂ) x))
     (hc : c.orientation = (complexManifoldOrientation ℂ C).orientationAt x) :
-    0 ≤ τ.1 x (c ∘ (finCongr (by simp : 2 * Module.finrank ℂ ℂ = 2)).symm) := by
+    0 ≤ τ.val x (c ∘ (finCongr (by simp : 2 * Module.finrank ℂ ℂ = 2)).symm) := by
   let eIdx : Fin (2 * Module.finrank ℂ ℂ) ≃ Fin 2 := finCongr (by simp)
   let c2 : Module.Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℂ) x) := c.reindex eIdx
   have hc2 : c2.orientation =
@@ -384,15 +346,15 @@ theorem exists_pos_eval_basis_of_isSemipositive_of_ne_zero {τ : SmoothTwoForm �
     ∃ (x₀ : C) (c₀ : Module.Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℂ) x₀)),
       c₀.orientation =
         ((complexManifoldOrientation ℂ C).reindex (finCongr (by simp))).orientationAt x₀ ∧
-        0 < τ.1 x₀ c₀ := by
+        0 < τ.val x₀ c₀ := by
   have hex : ∃ x₀ : C,
-      τ.1 x₀ (Complex.basisOneI : Module.Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℂ) x₀)) ≠ 0 := by
+      τ.val x₀ (Complex.basisOneI : Module.Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℂ) x₀)) ≠ 0 := by
     by_contra hall
     push Not at hall
     apply hne
     refine hτ.isRealOneOne.eq_zero_of_forall_eval₂_J_eq_zero fun x v ↦ ?_
     rw [eval₂_J_eq_normSq_mul_basisOneI hτ.isRealOneOne x v]
-    change ((v : ℂ).re ^ 2 + (v : ℂ).im ^ 2) * τ.1 x Complex.basisOneI = 0
+    change ((v : ℂ).re ^ 2 + (v : ℂ).im ^ 2) * τ.val x Complex.basisOneI = 0
     rw [hall x, mul_zero]
   obtain ⟨x₀, hx₀⟩ := hex
   let c₀ : Module.Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℂ) x₀) := Complex.basisOneI
@@ -400,7 +362,7 @@ theorem exists_pos_eval_basis_of_isSemipositive_of_ne_zero {τ : SmoothTwoForm �
       ((complexManifoldOrientation ℂ C).reindex (finCongr (by simp))).orientationAt x₀ := by
     change Complex.orientation = _
     exact (orientationAt_reindex_complex_eq x₀).symm
-  have hge : 0 ≤ τ.1 x₀ c₀ := by
+  have hge : 0 ≤ τ.val x₀ c₀ := by
     rw [eval_complex_basisOneI_eq]
     exact hτ.eval₂_nonneg x₀ ((1 : ℂ) : TangentSpace 𝓘(ℝ, ℂ) x₀)
   exact ⟨x₀, c₀, hc₀, lt_of_le_of_ne hge (Ne.symm hx₀)⟩
@@ -422,16 +384,16 @@ theorem eq_zero_of_isSemipositive_of_exact {τ : SmoothTwoForm 𝓘(ℝ, ℂ) C}
   obtain ⟨x₀, c₀, hc₀, hpos₀⟩ := exists_pos_eval_basis_of_isSemipositive_of_ne_zero hτ hne
   let o : Manifold.Orientation 𝓘(ℝ, ℂ) C (Fin 2) :=
     (complexManifoldOrientation ℂ C).reindex (finCongr (by simp))
-  have hzero : integralTopForm o τ.1 = 0 := by
-    have hη_smooth : IsSmoothForm 𝓘(ℝ, ℂ) 1 η.1 := η.isSmoothForm.of_le (by simp)
-    have hη_cpt : IsCompact (_root_.tsupport (α := ℂ [⋀^Fin 1]→L[ℝ] ℝ) η.1) :=
+  have hzero : integralTopForm o τ.val = 0 := by
+    have hη_smooth : IsSmoothForm 𝓘(ℝ, ℂ) 1 η.val := η.isSmoothForm.of_le (by simp)
+    have hη_cpt : IsCompact (_root_.tsupport (α := ℂ [⋀^Fin 1]→L[ℝ] ℝ) η.val) :=
       (isClosed_tsupport _).isCompact
     have hstokes := integralTopForm_mextDeriv_eq_zero (I := 𝓘(ℝ, ℂ)) (M := C) o hη_smooth hη_cpt
-    have hmext : TauCeti.mextDeriv η.1 = τ.1 := by
-      have h1 := congrArg (fun φ : SmoothTwoForm 𝓘(ℝ, ℂ) C ↦ φ.1) hη
+    have hmext : TauCeti.mextDeriv η.val = τ.val := by
+      have h1 := congrArg (fun φ : SmoothTwoForm 𝓘(ℝ, ℂ) C ↦ φ.val) hη
       rwa [mextDerivₗ_apply] at h1
     rwa [hmext] at hstokes
-  have hpos : 0 < integralTopForm o τ.1 :=
+  have hpos : 0 < integralTopForm o τ.val :=
     integralTopForm_pos o (τ.isSmoothForm.of_le bot_le) (isClosed_tsupport _).isCompact
       (eval_basis_nonneg_of_isSemipositive hτ) ⟨x₀, c₀, hc₀, hpos₀⟩
   exact lt_irrefl 0 (hzero ▸ hpos)
@@ -454,8 +416,9 @@ theorem mpullback_eq_zero_of_isSemipositive_of_exact
   exact eq_zero_of_isSemipositive_of_exact hpb_semi hpb_exact
 
 /-- Any holomorphic map from a compact Hausdorff Riemann surface into a complex manifold carrying
-an exact closed constant-rank semipositive `(1, 1)`-form is horizontal for its zero foliation. -/
-theorem isHorizontalMap_zeroFoliation_of_exact
+an exact closed constant-rank semipositive `(1, 1)`-form is horizontal for its characteristic
+foliation. -/
+theorem isHorizontalMap_characteristicFoliation_of_exact
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℝ E]
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     {n : ℕ∞ω} [ENat.LEInfty n] [IsManifold 𝓘(ℝ, E) (n + 1) M]
@@ -463,14 +426,14 @@ theorem isHorizontalMap_zeroFoliation_of_exact
     {k : ℕ} (hk : ∀ x, Module.finrank ℝ (LinearMap.ker (σ.bilinFormAt x)) = k) (hn : 1 ≤ n)
     {η : SmoothForm 𝓘(ℝ, E) M ℝ 1} (hη : mextDerivₗ 𝓘(ℝ, E) 1 η = σ)
     {f : C → M} (hf : ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, E) ∞ f) :
-    TauCeti.IsHorizontalMap 𝓘(ℝ, ℂ) (σ.zeroFoliation hclosed hk hn).distribution f := by
+    TauCeti.IsHorizontalMap 𝓘(ℝ, ℂ) (σ.characteristicFoliation hclosed hk hn).distribution f := by
   have hfR : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, E) ∞ f := by
     simpa only [modelWithCornersSelf_restrictScalars] using (hf.restrictScalars ℝ)
   have hpb_zero : SmoothForm.mpullback f hfR σ = 0 :=
     mpullback_eq_zero_of_isSemipositive_of_exact hσ hη hf hfR
   rw [TauCeti.isHorizontalMap_iff]
   intro x v
-  rw [mem_zeroFoliation_iff_mem_ker]
+  rw [SmoothForm.characteristicFoliation_distribution]
   refine mfderiv_mem_ker_bilinFormAt_of_mpullback_eval₂_eq_zero hσ hf (hfR := hfR) ?_
   rw [hpb_zero]
   simp [SmoothBundleForm.eval₂_apply]
@@ -529,7 +492,7 @@ private lemma mdifferentiable_of_comp_holomorphic_immersion
 /-- **Leaf containment for holomorphic maps from compact connected Riemann surfaces.**
 If `C` is a compact connected Hausdorff Riemann surface and `f : C → M` is holomorphic into a
 complex manifold carrying an exact closed constant-rank semipositive `(1, 1)`-form `σ`, then
-`Set.range f` is contained in a single leaf of `σ.zeroFoliation`. -/
+`Set.range f` is contained in a single leaf of `σ.characteristicFoliation`. -/
 theorem range_subset_leaf_of_exact
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℝ E]
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
@@ -540,20 +503,20 @@ theorem range_subset_leaf_of_exact
     {C : Type*} [TopologicalSpace C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ, ℂ) ∞ C]
     [T2Space C] [CompactSpace C] [ConnectedSpace C]
     {f : C → M} (hf : ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, E) ∞ f) (x₀ : C) :
-    Set.range f ⊆ (σ.zeroFoliation hclosed hk hn).leaf (f x₀) := by
-  have hhor := isHorizontalMap_zeroFoliation_of_exact hσ hclosed hk hn hη hf
+    Set.range f ⊆ (σ.characteristicFoliation hclosed hk hn).leaf (f x₀) := by
+  have hhor := isHorizontalMap_characteristicFoliation_of_exact hσ hclosed hk hn hη hf
   have hfR : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, E) 1 f := by
     have hinf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, E) ∞ f := by
       simpa only [modelWithCornersSelf_restrictScalars] using (hf.restrictScalars ℝ)
     exact hinf.of_le (by simp)
   have _ : IsManifold 𝓘(ℝ, ℂ) 1 C := IsManifold.of_le (n := ∞) (by simp)
   exact TauCeti.Foliation.range_subset_leaf_of_isHorizontalMap
-    (σ.zeroFoliation hclosed hk hn) hhor hfR x₀
+    (σ.characteristicFoliation hclosed hk hn) hhor hfR x₀
 
 /-- **Holomorphic factorization through an injective holomorphic integral manifold.**
-If `ι : N → M` is an injective holomorphic integral immersion of `σ.zeroFoliation` with `N` second
-countable, and `f : C → M` is a holomorphic map whose range lies in `Set.range ι`, then `f` factors
-holomorphically through `ι`. -/
+If `ι : N → M` is an injective holomorphic integral immersion of `σ.characteristicFoliation` with
+`N` second countable, and `f : C → M` is a holomorphic map whose range lies in `Set.range ι`, then
+`f` factors holomorphically through `ι`. -/
 theorem exists_holomorphic_factor_of_integralManifold
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
@@ -564,7 +527,8 @@ theorem exists_holomorphic_factor_of_integralManifold
     {N : Type*} [TopologicalSpace N] [ChartedSpace F N] [IsManifold 𝓘(ℂ, F) ∞ N]
     [SecondCountableTopology N]
     {ι : N → M} (hinj : Function.Injective ι) (hι : ContMDiff 𝓘(ℂ, F) 𝓘(ℂ, E) ∞ ι)
-    (hint : IsIntegralManifold 𝓘(ℝ, F) ∞ (σ.zeroFoliation hclosed hk hn).distribution ι)
+    (hint : IsIntegralManifold 𝓘(ℝ, F) ∞
+      (σ.characteristicFoliation hclosed hk hn).distribution ι)
     {C : Type*} [TopologicalSpace C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ, ℂ) ∞ C]
     {f : C → M} (hf : ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, E) ∞ f) (hrange : Set.range f ⊆ Set.range ι) :
     ∃ h : C → N, MDifferentiable 𝓘(ℂ, ℂ) 𝓘(ℂ, F) h ∧
@@ -577,20 +541,21 @@ theorem exists_holomorphic_factor_of_integralManifold
     have hinf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, E) ∞ f := by
       simpa only [modelWithCornersSelf_restrictScalars] using (hf.restrictScalars ℝ)
     exact hinf.of_le (by simp)
-  have hDeq : (σ.zeroFoliation hclosed hk hn).distribution =
+  have hDeq : (σ.characteristicFoliation hclosed hk hn).distribution =
       fun x ↦ LinearMap.ker (σ.bilinFormAt x) :=
-    funext (zeroFoliation_distribution σ hclosed hk hn)
+    funext (SmoothForm.characteristicFoliation_distribution σ hclosed hk hn)
   let hmr : ((⊤ : ℕ∞) : ℕ∞ω) + 1 ≤ (∞ : ℕ∞ω) := by simp
   have hinv' :
       let _ : IsManifold 𝓘(ℝ, E) 1 M :=
         .of_le ((show (1 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) + 1 from le_add_self).trans hmr)
-      IsInvolutiveDistribution 𝓘(ℝ, E) (σ.zeroFoliation hclosed hk hn).distribution := by
-    convert (σ.zeroFoliation hclosed hk hn).isInvolutiveDistribution
+      IsInvolutiveDistribution 𝓘(ℝ, E)
+        (σ.characteristicFoliation hclosed hk hn).distribution := by
+    convert (σ.characteristicFoliation hclosed hk hn).isInvolutiveDistribution
   have hD' :
       let _ : IsManifold 𝓘(ℝ, E) 1 M :=
         .of_le ((show (1 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) + 1 from le_add_self).trans hmr)
       IsContMDiffDistribution 𝓘(ℝ, E) (⊤ : ℕ∞) k
-        (σ.zeroFoliation hclosed hk hn).distribution := by
+        (σ.characteristicFoliation hclosed hk hn).distribution := by
     rw [hDeq]
     convert (σ : SmoothForm 𝓘(ℝ, E) M ℝ 2).isContMDiffDistribution_ker_bilinFormAt
       (n := ((⊤ : ℕ∞) : ℕ∞ω)) hk
@@ -625,8 +590,9 @@ theorem eq_const_of_leaf_manifold_holomorphic_normedSpace
     [T2Space C] [CompactSpace C] [ConnectedSpace C]
     {f : C → M} (hf : ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, E) ∞ f) (x₀ : C)
     {ι : N → M} (hinj : Function.Injective ι) (hι : ContMDiff 𝓘(ℂ, F') 𝓘(ℂ, E) ∞ ι)
-    (hint : IsIntegralManifold 𝓘(ℝ, F') ∞ (σ.zeroFoliation hclosed hk hn).distribution ι)
-    (hleaf : (σ.zeroFoliation hclosed hk hn).leaf (f x₀) ⊆ Set.range ι)
+    (hint : IsIntegralManifold 𝓘(ℝ, F') ∞
+      (σ.characteristicFoliation hclosed hk hn).distribution ι)
+    (hleaf : (σ.characteristicFoliation hclosed hk hn).leaf (f x₀) ⊆ Set.range ι)
     {ψ : N → F} (hψ_inj : Function.Injective ψ) (hψ : MDifferentiable 𝓘(ℂ, F') 𝓘(ℂ, F) ψ) :
     ∃ y₀ : M, ∀ x : C, f x = y₀ := by
   have _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
@@ -642,7 +608,7 @@ theorem eq_const_of_leaf_manifold_holomorphic_normedSpace
 
 /-- **Constancy of holomorphic maps from compact connected Riemann surfaces.** If `F` is a
 finite-dimensional complex normed space (such as `Fin t → ℂ` or `ℂ`) and every leaf of
-`σ.zeroFoliation` admits an injective holomorphic integral immersion from `F`, then every
+`σ.characteristicFoliation` admits an injective holomorphic integral immersion from `F`, then every
 holomorphic map `f : C → M` from a compact connected Hausdorff Riemann surface `C` is constant. -/
 theorem eq_const_of_leaf_holomorphic_normedSpace
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
@@ -653,8 +619,8 @@ theorem eq_const_of_leaf_holomorphic_normedSpace
     {η : SmoothForm 𝓘(ℝ, E) M ℝ 1} (hη : mextDerivₗ 𝓘(ℝ, E) 1 η = σ)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
     (hleaf : ∀ y : M, ∃ ι : F → M, Function.Injective ι ∧ ContMDiff 𝓘(ℂ, F) 𝓘(ℂ, E) ∞ ι ∧
-      IsIntegralManifold 𝓘(ℝ, F) ∞ (σ.zeroFoliation hclosed hk hn).distribution ι ∧
-      (σ.zeroFoliation hclosed hk hn).leaf y ⊆ Set.range ι)
+      IsIntegralManifold 𝓘(ℝ, F) ∞ (σ.characteristicFoliation hclosed hk hn).distribution ι ∧
+      (σ.characteristicFoliation hclosed hk hn).leaf y ⊆ Set.range ι)
     {C : Type*} [TopologicalSpace C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ, ℂ) ∞ C]
     [T2Space C] [CompactSpace C] [hconn : ConnectedSpace C]
     {f : C → M} (hf : ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, E) ∞ f) :
@@ -663,38 +629,6 @@ theorem eq_const_of_leaf_holomorphic_normedSpace
   obtain ⟨ι, hinj, hι, hint, hsub⟩ := hleaf (f x₀)
   exact eq_const_of_leaf_manifold_holomorphic_normedSpace hσ hclosed hk hn hη hf x₀ hinj hι
     hint hsub Function.injective_id mdifferentiable_id
-
-private lemma contMDiff_id_chartedSpaceComp_finOne
-    (U : Type*) [TopologicalSpace U] [cs : ChartedSpace (Fin 1 → ℂ) U] :
-    let Φ : (Fin 1 → ℂ) ≃ₘ^∞⟮𝓘(ℂ, Fin 1 → ℂ), 𝓘(ℂ, ℂ)⟯ ℂ :=
-      (ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ).toDiffeomorph
-    let _ : ChartedSpace ℂ (Fin 1 → ℂ) :=
-      Φ.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
-    let _ : ChartedSpace ℂ U := ChartedSpace.comp ℂ (Fin 1 → ℂ) U
-    ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, Fin 1 → ℂ) ∞ (id : U → U) := by
-  intro Φ _ _ x
-  rw [contMDiffAt_iff, ModelWithCorners.range_eq_univ]
-  refine ⟨continuousAt_id, ?_⟩
-  have hev : (extChartAt 𝓘(ℂ, Fin 1 → ℂ) x ∘ (id : U → U) ∘
-      (extChartAt 𝓘(ℂ, ℂ) x).symm) =ᶠ[𝓝 (extChartAt 𝓘(ℂ, ℂ) x x)] Φ.symm := by
-    filter_upwards [(isOpen_extChartAt_target (I := 𝓘(ℂ, ℂ)) x).mem_nhds
-        (mem_extChartAt_target (I := 𝓘(ℂ, ℂ)) x)] with y hy
-    change chartAt (Fin 1 → ℂ) x ((chartAt (Fin 1 → ℂ) x).symm (Φ.symm y)) = Φ.symm y
-    have hy' : Φ.symm y ∈ (chartAt (Fin 1 → ℂ) x).target := by
-      simp only [extChartAt, OpenPartialHomeomorph.extend_target,
-        modelWithCornersSelf_coe_symm, preimage_id, ModelWithCorners.range_eq_univ,
-        inter_univ] at hy
-      change y ∈ ((chartAt (Fin 1 → ℂ) x).trans Φ.toHomeomorph.toOpenPartialHomeomorph).target at hy
-      rw [OpenPartialHomeomorph.trans_target] at hy
-      exact hy.2
-    exact (chartAt (Fin 1 → ℂ) x).right_inv hy'
-  have hΦ : ContDiffAt ℂ ∞ Φ.symm (extChartAt 𝓘(ℂ, ℂ) x x) :=
-    Φ.symm.contMDiff.contMDiffAt.contDiffAt
-  exact (hΦ.contDiffWithinAt (s := Set.univ)).congr_of_eventuallyEq (nhdsWithin_le_nhds hev) (by
-    change chartAt (Fin 1 → ℂ) x
-      ((chartAt (Fin 1 → ℂ) x).symm (Φ.symm (Φ (chartAt (Fin 1 → ℂ) x x)))) =
-      Φ.symm (Φ (chartAt (Fin 1 → ℂ) x x))
-    rw [Φ.symm_apply_apply, (chartAt (Fin 1 → ℂ) x).right_inv (mem_chart_target _ x)])
 
 /-- **Non-existence of compact complex curves (manifold leaf version).**
 On a Hausdorff complex manifold `M` carrying an exact closed constant-rank semipositive
@@ -714,8 +648,8 @@ theorem not_isCompact_isComplexCurveSubmanifold_of_leaf_manifold
       (_ : IsManifold 𝓘(ℂ, F') ∞ N) (_ : SecondCountableTopology N)
       (ι : N → M) (ψ : N → F),
       Function.Injective ι ∧ ContMDiff 𝓘(ℂ, F') 𝓘(ℂ, E) ∞ ι ∧
-      IsIntegralManifold 𝓘(ℝ, F') ∞ (σ.zeroFoliation hclosed hk hn).distribution ι ∧
-      (σ.zeroFoliation hclosed hk hn).leaf y ⊆ Set.range ι ∧
+      IsIntegralManifold 𝓘(ℝ, F') ∞ (σ.characteristicFoliation hclosed hk hn).distribution ι ∧
+      (σ.characteristicFoliation hclosed hk hn).leaf y ⊆ Set.range ι ∧
       Function.Injective ψ ∧ MDifferentiable 𝓘(ℂ, F') 𝓘(ℂ, F) ψ)
     {C : Set M} (hC : Complex.IsComplexCurveSubmanifold 𝓘(ℂ, E) C) (hcpt : IsCompact C) :
     False := by
@@ -738,17 +672,14 @@ theorem not_isCompact_isComplexCurveSubmanifold_of_leaf_manifold
   have hval_inf : ContMDiff 𝓘(ℂ, Fin 1 → ℂ) 𝓘(ℂ, E) ∞ (Subtype.val : C → M) :=
     hval.of_le le_top
   have hinc_inf : ContMDiff 𝓘(ℂ, Fin 1 → ℂ) 𝓘(ℂ, Fin 1 → ℂ) ∞ (Subtype.val : U → C) :=
-    contMDiff_subtype_val.of_le le_top
+    contMDiff_subtypeVal.of_le le_top
   let Φ : (Fin 1 → ℂ) ≃ₘ^∞⟮𝓘(ℂ, Fin 1 → ℂ), 𝓘(ℂ, ℂ)⟯ ℂ :=
     (ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ).toDiffeomorph
-  let _ : ChartedSpace ℂ (Fin 1 → ℂ) :=
-    Φ.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
-  let _ : ChartedSpace ℂ U := ChartedSpace.comp ℂ (Fin 1 → ℂ) U
+  let _ : ChartedSpace ℂ U := Φ.toHomeomorph.chartedSpaceComp U
   have _ : IsManifold 𝓘(ℂ, ℂ) ∞ U := Φ.isManifold_chartedSpaceComp U
-  have hid_md : ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, Fin 1 → ℂ) ∞ (id : U → U) :=
-    contMDiff_id_chartedSpaceComp_finOne U
   let fU : U → M := fun y ↦ (y : M)
-  have hfU : ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, E) ∞ fU := (hval_inf.comp hinc_inf).comp hid_md
+  have hfU : ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, E) ∞ fU :=
+    (Φ.contMDiff_chartedSpaceComp_left_iff (M := U)).mpr (hval_inf.comp hinc_inf)
   let y₀ : U := ⟨x₀, mem_connectedComponent⟩
   obtain ⟨N, _, _, _, _, ι, ψ, hinj, hι, hint, hsub, hψ_inj, hψ⟩ := hleaf (fU y₀)
   obtain ⟨z₀, hz₀⟩ := eq_const_of_leaf_manifold_holomorphic_normedSpace hσ hclosed hk hn hη hfU y₀
@@ -790,8 +721,8 @@ theorem not_isCompact_isComplexCurveSubmanifold
     {η : SmoothForm 𝓘(ℝ, E) M ℝ 1} (hη : mextDerivₗ 𝓘(ℝ, E) 1 η = σ)
     (F : Type*) [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
     (hleaf : ∀ y : M, ∃ ι : F → M, Function.Injective ι ∧ ContMDiff 𝓘(ℂ, F) 𝓘(ℂ, E) ∞ ι ∧
-      IsIntegralManifold 𝓘(ℝ, F) ∞ (σ.zeroFoliation hclosed hk hn).distribution ι ∧
-      (σ.zeroFoliation hclosed hk hn).leaf y ⊆ Set.range ι)
+      IsIntegralManifold 𝓘(ℝ, F) ∞ (σ.characteristicFoliation hclosed hk hn).distribution ι ∧
+      (σ.characteristicFoliation hclosed hk hn).leaf y ⊆ Set.range ι)
     {C : Set M} (hC : Complex.IsComplexCurveSubmanifold 𝓘(ℂ, E) C) (hcpt : IsCompact C) :
     False := by
   have _ : FiniteDimensional ℝ F := .trans ℝ ℂ F
@@ -804,46 +735,6 @@ theorem not_isCompact_isComplexCurveSubmanifold
 end LeafFactorizationAndNonExistence
 
 end TauCeti.SmoothTwoForm
-
-namespace TauCeti.RoughForm
-
-/-- The manifold exterior derivative of a form on an open subset of a real normed space agrees
-with the flat exterior derivative of its ambient extension. -/
-theorem mextDeriv_comp_opens_eq_extDeriv
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ContinuousSMul ℝ E]
-    {U : TopologicalSpace.Opens E} {k : ℕ}
-    {Θ : RoughForm 𝓘(ℝ, E) U ℝ k} {Θ_amb : E → E [⋀^Fin k]→L[ℝ] ℝ}
-    (hΘ : Θ = Θ_amb ∘ Subtype.val) (p : U) :
-    mextDeriv Θ p = extDeriv Θ_amb p.1 := by
-  have hp_eq : extChartAt 𝓘(ℝ, E) p p = (p : E) := by
-    simp [extChartAt, TopologicalSpace.Opens.chartAt_eq, OpenPartialHomeomorph.subtypeRestr_coe]
-  have hcoe_symm : ∀ z ∈ (extChartAt 𝓘(ℝ, E) p).target,
-      ((extChartAt 𝓘(ℝ, E) p).symm z : E) = z := fun z hz ↦ by
-    simpa [extChartAt_model_space_eq_id] using U.coe_extChartAt_symm_apply p hz
-  have hinChart : Θ.inChartAt p =ᶠ[𝓝 (extChartAt 𝓘(ℝ, E) p p)] Θ_amb := by
-    filter_upwards [(isOpen_extChartAt_target (I := 𝓘(ℝ, E)) p).mem_nhds
-        (mem_extChartAt_target p)] with z hz
-    ext v
-    rw [RoughForm.inChartAt_apply, hΘ, Function.comp_apply, hcoe_symm z hz]
-    congr 1
-    funext i
-    simp only [ModelWithCorners.range_eq_univ, mfderivWithin_univ]
-    have hid : (Subtype.val ∘ (extChartAt 𝓘(ℝ, E) p).symm) =ᶠ[𝓝 z] id := by
-      filter_upwards [(isOpen_extChartAt_target (I := 𝓘(ℝ, E)) p).mem_nhds hz] with w hw
-      exact hcoe_symm w hw
-    let vz : TangentSpace 𝓘(ℝ, E) z := (NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm (v i)
-    have h1 : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E)
-        (Subtype.val ∘ (extChartAt 𝓘(ℝ, E) p).symm) z vz : E) = v i := by
-      rw [mfderiv_eq_fderiv, ((hasFDerivAt_id z).congr_of_eventuallyEq hid).fderiv]
-      rfl
-    have h2 : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p).symm z vz : E) = v i := by
-      rw [← TauCeti.Manifold.mfderiv_subtype_val_comp_apply (U := U) vz]
-      exact h1
-    exact h2
-  rw [mextDeriv_def, ModelWithCorners.range_eq_univ, extDerivWithin_univ,
-    hinChart.extDeriv_eq, hp_eq]
-
-end TauCeti.RoughForm
 
 /-! ### 5. Concrete `[Nontrivial]` Witnesses on `ℂ × ℂ` and `ℍ × ℂ` -/
 
@@ -916,7 +807,7 @@ theorem prodComplexTransverseSemipositiveForm_eval₂ (p v w : ℂ × ℂ) :
       (Complex.imCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ)) q := fun q ↦
     (Complex.imCLM.hasFDerivAt (x := q.1)).comp q hasFDerivAt_fst
   have hΘ : ∀ (q u : ℂ × ℂ),
-      (realHalfDC (ℂ × ℂ) prodComplexTransverseNormSq).1 q ![u] =
+      (realHalfDC (ℂ × ℂ) prodComplexTransverseNormSq).val q ![u] =
         q.1.re * u.1.im - q.1.im * u.1.re := by
     intro q u
     rw [realHalfDC_apply (E := ℂ × ℂ) prodComplexTransverseNormSq q u,
@@ -937,14 +828,14 @@ theorem prodComplexTransverseSemipositiveForm_eval₂ (p v w : ℂ × ℂ) :
       zero_mul, one_mul, zero_sub, zero_add]
     ring
   let Θ : (ℂ × ℂ) → (ℂ × ℂ) [⋀^Fin 1]→L[ℝ] ℝ :=
-    (realHalfDC (ℂ × ℂ) prodComplexTransverseNormSq).1
+    (realHalfDC (ℂ × ℂ) prodComplexTransverseNormSq).val
   have hdΘ : Differentiable ℝ Θ :=
     (isSmoothForm_modelSpace_iff.1
       (realHalfDC (ℂ × ℂ) prodComplexTransverseNormSq).isSmoothForm).differentiable (by simp)
   let v' : TangentSpace 𝓘(ℝ, ℂ × ℂ) p := v
   let w' : TangentSpace 𝓘(ℝ, ℂ × ℂ) p := w
   have heval : prodComplexTransverseSemipositiveForm.eval₂ p v w =
-      (prodComplexTransverseSemipositiveForm.1 p) ![v', w'] :=
+      (prodComplexTransverseSemipositiveForm.val p) ![v', w'] :=
     SmoothBundleForm.eval₂_apply prodComplexTransverseSemipositiveForm p v' w'
   rw [heval, prodComplexTransverseSemipositiveForm, coe_realIDelDelBar]
   change (mextDeriv Θ p) ![v, w] = 2 * (v.1.re * w.1.im - v.1.im * w.1.re)
@@ -1034,16 +925,17 @@ theorem finrank_ker_prodComplexTransverseSemipositiveForm (p : ℂ × ℂ) :
     LinearMap.finrank_range_of_inj (fun a b h ↦ congrArg Prod.snd h)]
   exact Complex.finrank_real_complex
 
-/-- Each vertical slice `w ↦ (y.1, w)` is an injective holomorphic integral immersion of the zero
-foliation of `prodComplexTransverseSemipositiveForm`, and its image is the leaf through `y`. -/
-theorem leaf_zeroFoliation_prodComplexTransverseSemipositiveForm (y : ℂ × ℂ) :
+/-- Each vertical slice `w ↦ (y.1, w)` is an injective holomorphic integral immersion of the
+characteristic foliation of `prodComplexTransverseSemipositiveForm`, and its image is the leaf
+through `y`. -/
+theorem leaf_prodComplexTransverseSemipositiveForm (y : ℂ × ℂ) :
     let ι : ℂ → ℂ × ℂ := fun w ↦ (y.1, w)
     Function.Injective ι ∧ ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, ℂ × ℂ) ∞ ι ∧
       IsIntegralManifold 𝓘(ℝ, ℂ) ∞
-        (prodComplexTransverseSemipositiveForm.zeroFoliation
+        (prodComplexTransverseSemipositiveForm.characteristicFoliation
           isClosed_prodComplexTransverseSemipositiveForm
           finrank_ker_prodComplexTransverseSemipositiveForm le_rfl).distribution ι ∧
-      (prodComplexTransverseSemipositiveForm.zeroFoliation
+      (prodComplexTransverseSemipositiveForm.characteristicFoliation
         isClosed_prodComplexTransverseSemipositiveForm
         finrank_ker_prodComplexTransverseSemipositiveForm le_rfl).leaf y = Set.range ι := by
   intro ι
@@ -1057,19 +949,19 @@ theorem leaf_zeroFoliation_prodComplexTransverseSemipositiveForm (y : ℂ × ℂ
     rw [mfderiv_eq_fderiv]
     exact ((hasFDerivAt_const y.1 w).prodMk (hasFDerivAt_id w)).fderiv
   have hint : IsIntegralManifold 𝓘(ℝ, ℂ) ∞
-      (prodComplexTransverseSemipositiveForm.zeroFoliation
+      (prodComplexTransverseSemipositiveForm.characteristicFoliation
         isClosed_prodComplexTransverseSemipositiveForm
         finrank_ker_prodComplexTransverseSemipositiveForm le_rfl).distribution ι := by
     rw [isIntegralManifold_iff]
     refine ⟨⟨0⟩, isImmersion_prodMk_right_model y.1, fun w ↦ ?_⟩
     rw [Submodule.ext_iff]
     intro v
-    rw [SmoothTwoForm.zeroFoliation_distribution,
+    rw [SmoothForm.characteristicFoliation_distribution,
       mem_ker_prodComplexTransverseSemipositiveForm_iff (ι w) v, hmf w, LinearMap.mem_range]
     change (∃ u : ℂ, ((0, u) : ℂ × ℂ) = (v : ℂ × ℂ)) ↔ (v : ℂ × ℂ).1 = 0
     exact ⟨fun ⟨u, hu⟩ ↦ by rw [← hu], fun h ↦ ⟨(v : ℂ × ℂ).2, Prod.ext h.symm rfl⟩⟩
   refine ⟨hinj, hιC, hint, ?_⟩
-  set F := prodComplexTransverseSemipositiveForm.zeroFoliation
+  set F := prodComplexTransverseSemipositiveForm.characteristicFoliation
     isClosed_prodComplexTransverseSemipositiveForm
     finrank_ker_prodComplexTransverseSemipositiveForm le_rfl
   refine Set.Subset.antisymm ?_ ?_
@@ -1077,7 +969,8 @@ theorem leaf_zeroFoliation_prodComplexTransverseSemipositiveForm (y : ℂ × ℂ
       ⟨fun _ ↦ rfl, fun h ↦ h.symm, fun h₁ h₂ ↦ h₂.trans h₁⟩
     have hsame : F.SameLeaf ≤ fun a b : ℂ × ℂ ↦ b.1 = a.1 := by
       refine F.sameLeaf_le hr fun a b hab ↦ ?_
-      obtain ⟨γ, hγ, htan, rfl, rfl⟩ := F.joinedByTangentCurve_iff.mp hab
+      obtain ⟨γ, hpath, rfl, rfl⟩ := F.joinedByTangentCurve_iff.mp hab
+      obtain ⟨hγ, htan⟩ := F.isLeafwisePath_iff.mp hpath
       have hdiff : DifferentiableOn ℝ γ (Set.Icc 0 1) :=
         (contMDiffOn_iff_contDiffOn.mp hγ).differentiableOn one_ne_zero
       have hconst := constant_of_derivWithin_zero
@@ -1089,7 +982,7 @@ theorem leaf_zeroFoliation_prodComplexTransverseSemipositiveForm (y : ℂ × ℂ
           ((hdiff u hu').hasDerivWithinAt)).derivWithin (uniqueDiffOn_Icc zero_lt_one u hu')]
         have hmem := htan u hu'
         rw [TauCeti.Manifold.curveVelocityWithin_eq_derivWithin,
-          SmoothTwoForm.zeroFoliation_distribution] at hmem
+          SmoothForm.characteristicFoliation_distribution] at hmem
         exact (mem_ker_prodComplexTransverseSemipositiveForm_iff (γ u)
           (derivWithin γ (Set.Icc 0 1) u)).mp hmem
     intro z hz
@@ -1112,7 +1005,7 @@ theorem not_isCompact_isComplexCurveSubmanifold_prodComplex :
     finrank_ker_prodComplexTransverseSemipositiveForm le_rfl
     (realIDelDelBar_def prodComplexTransverseNormSq).symm ℂ
     (fun y ↦ ?_) hC hcpt
-  obtain ⟨hinj, hι, hint, hleaf⟩ := leaf_zeroFoliation_prodComplexTransverseSemipositiveForm y
+  obtain ⟨hinj, hι, hint, hleaf⟩ := leaf_prodComplexTransverseSemipositiveForm y
   exact ⟨fun w ↦ (y.1, w), hinj, hι, hint, hleaf.subset⟩
 
 /-- Open upper-half-plane product domain `ℍ × ℂ = {(z₁, z₂) ∈ ℂ × ℂ | 0 < Im z₁}` as an open
@@ -1123,13 +1016,13 @@ def upperHalfProdComplex : TopologicalSpace.Opens (ℂ × ℂ) :=
 /-- Smooth potential `φ(z₁, z₂) = (Im z₁)⁻¹` on `ℍ × ℂ`. -/
 def upperHalfProdInvIm :
     C^∞⟮𝓘(ℝ, ℂ × ℂ), upperHalfProdComplex; 𝓘(ℝ, ℝ), ℝ⟯ :=
-  ⟨fun p : upperHalfProdComplex ↦ (p.1.1.im)⁻¹, by
+  ⟨fun p : upperHalfProdComplex ↦ (p.val.1.im)⁻¹, by
     have him : ContDiff ℝ ∞ (fun p : ℂ × ℂ ↦ p.1.im) :=
       Complex.imCLM.contDiff.comp contDiff_fst
     have hcomp : ContMDiff 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℝ) ∞
-        (fun p : upperHalfProdComplex ↦ p.1.1.im) :=
-      him.contMDiff.comp contMDiff_subtype_val
-    exact hcomp.inv₀ fun (p : upperHalfProdComplex) ↦ ne_of_gt p.2⟩
+        (fun p : upperHalfProdComplex ↦ p.val.1.im) :=
+      him.contMDiff.comp contMDiff_subtypeVal
+    exact hcomp.inv₀ fun (p : upperHalfProdComplex) ↦ ne_of_gt p.property⟩
 
 /-- Exact semipositive `(1, 1)`-form `σ = i ∂ ∂bar ((Im z₁)⁻¹)` on `ℍ × ℂ`. -/
 def upperHalfProdTransverseSemipositiveForm :
@@ -1139,19 +1032,19 @@ def upperHalfProdTransverseSemipositiveForm :
 private lemma upperHalfProdTransverseSemipositiveForm_eval₂ (p : upperHalfProdComplex)
     (v w : ℂ × ℂ) :
     upperHalfProdTransverseSemipositiveForm.eval₂ p v w =
-      ((p.1.1.im) ^ 3)⁻¹ * (v.1.re * w.1.im - v.1.im * w.1.re) := by
+      ((p.val.1.im) ^ 3)⁻¹ * (v.1.re * w.1.im - v.1.im * w.1.re) := by
   let g : ℂ × ℂ → ℝ := fun q ↦ (q.1.im)⁻¹
   have him_fderiv : ∀ q : ℂ × ℂ, HasFDerivAt (fun x : ℂ × ℂ ↦ x.1.im)
       (Complex.imCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ)) q := fun q ↦
     (Complex.imCLM.hasFDerivAt (x := q.1)).comp q hasFDerivAt_fst
-  have hg_fderiv : ∀ q ∈ upperHalfProdComplex.1, HasFDerivAt g
+  have hg_fderiv : ∀ q ∈ upperHalfProdComplex.carrier, HasFDerivAt g
       ((-(q.1.im ^ 2)⁻¹) • (Complex.imCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ))) q := by
     intro q hq
     have hq_ne : q.1.im ≠ 0 := ne_of_gt hq
     refine ((hasFDerivAt_inv hq_ne).comp q (him_fderiv q)).congr_fderiv ?_
     refine ContinuousLinearMap.ext fun u ↦ ?_
     simp [ContinuousLinearMap.toSpanSingleton_apply, mul_comm]
-  have hΘ_amb : ∀ (q : ℂ × ℂ) (hq : q ∈ upperHalfProdComplex.1) (u : ℂ × ℂ),
+  have hΘ_amb : ∀ (q : ℂ × ℂ) (hq : q ∈ upperHalfProdComplex.carrier) (u : ℂ × ℂ),
       -(2⁻¹ : ℝ) * fderiv ℝ g q (Complex.I • u) = (2 * q.1.im ^ 2)⁻¹ * u.1.re := by
     intro q hq u
     have hq_ne : q.1.im ≠ 0 := ne_of_gt hq
@@ -1161,92 +1054,90 @@ private lemma upperHalfProdTransverseSemipositiveForm_eval₂ (p : upperHalfProd
       Complex.mul_im, Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_add]
     field_simp
   have hΘ : ∀ (q : upperHalfProdComplex) (u : TangentSpace 𝓘(ℝ, ℂ × ℂ) q),
-      (realHalfDC (ℂ × ℂ) upperHalfProdInvIm).1 q ![u] =
-        (2 * q.1.1.im ^ 2)⁻¹ * (u : ℂ × ℂ).1.re := by
+      (realHalfDC (ℂ × ℂ) upperHalfProdInvIm).val q ![u] =
+        (2 * q.val.1.im ^ 2)⁻¹ * (u : ℂ × ℂ).1.re := by
     intro q u
     let u₀ : ℂ × ℂ := u
-    rw [realHalfDC_apply (E := ℂ × ℂ) upperHalfProdInvIm q u, mvfderiv_apply_eq_mfderiv_apply]
+    rw [realHalfDC_apply (E := ℂ × ℂ) upperHalfProdInvIm q u]
     have hcomp_eq : (upperHalfProdInvIm : upperHalfProdComplex → ℝ) = g ∘ Subtype.val := rfl
-    have hmd_g : MDifferentiableAt 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℝ) g q.1 :=
-      (hg_fderiv q.1 q.2).differentiableAt.mdifferentiableAt
+    have hmd_g : MDifferentiableAt 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℝ) g q.val :=
+      (hg_fderiv q.val q.property).differentiableAt.mdifferentiableAt
     have hmd_val : MDifferentiableAt 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ)
         (Subtype.val : upperHalfProdComplex → ℂ × ℂ) q :=
-      contMDiff_subtype_val.mdifferentiableAt (n := 1) (by simp)
-    rw [hcomp_eq, mfderiv_comp q hmd_g hmd_val, mfderiv_eq_fderiv,
+      contMDiff_subtypeVal.mdifferentiableAt (n := 1) (by simp)
+    rw [hcomp_eq, mvfderiv_comp q hmd_g hmd_val, mvfderiv_eq_fderiv,
       TauCeti.Manifold.mfderiv_subtype_val]
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe]
-    have huJ : (NormedSpace.fromTangentSpace (𝕜 := ℝ) q.1)
+    have huJ : (NormedSpace.fromTangentSpace (𝕜 := ℝ) q.val)
         ((TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℂ × ℂ)) q)
           (SmoothAlmostComplexStructure.ofComplexManifold (ℂ × ℂ) upperHalfProdComplex q u)) =
         Complex.I • u₀ := by
       rw [NormedSpace.fromTangentSpace_apply, TauCeti.Manifold.tangentSpaceOpenEquiv_apply]
       exact SmoothAlmostComplexStructure.ofComplexManifold_apply (E := ℂ × ℂ) q u₀
-    rw [huJ, NormedSpace.fromTangentSpace_symm_apply]
-    exact hΘ_amb q.1 q.2 u₀
+    rw [huJ]
+    exact hΘ_amb q.val q.property u₀
   let Θ : upperHalfProdComplex → (ℂ × ℂ) [⋀^Fin 1]→L[ℝ] ℝ :=
-    (realHalfDC (ℂ × ℂ) upperHalfProdInvIm).1
+    (realHalfDC (ℂ × ℂ) upperHalfProdInvIm).val
   let baseAlt : (ℂ × ℂ) [⋀^Fin 1]→L[ℝ] ℝ :=
     ContinuousAlternatingMap.ofSubsingleton ℝ (ℂ × ℂ) ℝ (0 : Fin 1)
       (Complex.reCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ))
   let Θ_amb : (ℂ × ℂ) → (ℂ × ℂ) [⋀^Fin 1]→L[ℝ] ℝ :=
     fun q ↦ (2 * q.1.im ^ 2)⁻¹ • baseAlt
-  have hΘ_eq : ∀ q : upperHalfProdComplex, Θ q = Θ_amb q.1 := by
+  have hΘ_eq : ∀ q : upperHalfProdComplex, Θ q = Θ_amb q.val := by
     intro q
     ext u
     have hu : u = ![u 0] := (FinVec.etaExpand_eq u).symm
     have h1 := hΘ q (u 0)
     rw [hu]
-    change (realHalfDC (ℂ × ℂ) upperHalfProdInvIm).1 q ![u 0] =
-      ((2 * q.1.1.im ^ 2)⁻¹ • baseAlt) ![u 0]
-    rw [h1, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    change (realHalfDC (ℂ × ℂ) upperHalfProdInvIm).val q ![u 0] =
+      ((2 * q.val.1.im ^ 2)⁻¹ • baseAlt) ![u 0]
+    rw [h1, smul_apply, smul_eq_mul]
     simp [baseAlt]
-  have hΘ_amb_on : ContDiffOn ℝ ∞ Θ_amb upperHalfProdComplex.1 := by
-    have him2 : ContDiffOn ℝ ∞ (fun q : ℂ × ℂ ↦ 2 * q.1.im ^ 2) upperHalfProdComplex.1 :=
+  have hΘ_amb_on : ContDiffOn ℝ ∞ Θ_amb upperHalfProdComplex.carrier := by
+    have him2 : ContDiffOn ℝ ∞ (fun q : ℂ × ℂ ↦ 2 * q.1.im ^ 2) upperHalfProdComplex.carrier :=
       (contDiff_const.mul ((Complex.imCLM.contDiff.comp contDiff_fst).pow 2)).contDiffOn
-    have hinv2 : ContDiffOn ℝ ∞ (fun q : ℂ × ℂ ↦ (2 * q.1.im ^ 2)⁻¹) upperHalfProdComplex.1 :=
+    have hinv2 : ContDiffOn ℝ ∞ (fun q : ℂ × ℂ ↦ (2 * q.1.im ^ 2)⁻¹) upperHalfProdComplex.carrier :=
       him2.inv fun q hq ↦ mul_ne_zero two_ne_zero (pow_ne_zero 2 (ne_of_gt hq))
     exact hinv2.smul contDiffOn_const
-  have hdΘ_amb : DifferentiableAt ℝ Θ_amb p.1 :=
+  have hdΘ_amb : DifferentiableAt ℝ Θ_amb p.val :=
     (hΘ_amb_on.differentiableOn (by simp)).differentiableAt
-      (upperHalfProdComplex.2.mem_nhds p.2)
-  have hmext_eq : mextDeriv (I := 𝓘(ℝ, ℂ × ℂ)) Θ p = extDeriv Θ_amb p.1 := by
-    have hΘ_eq' : Θ = Θ_amb ∘ Subtype.val := funext hΘ_eq
-    exact TauCeti.RoughForm.mextDeriv_comp_opens_eq_extDeriv hΘ_eq' p
+      (upperHalfProdComplex.is_open'.mem_nhds p.property)
+  have hmext_eq : mextDeriv (I := 𝓘(ℝ, ℂ × ℂ)) Θ p = extDeriv Θ_amb p.val :=
+    TauCeti.mextDeriv_opens_eq_extDeriv hΘ_eq p
   let v' : TangentSpace 𝓘(ℝ, ℂ × ℂ) p := v
   let w' : TangentSpace 𝓘(ℝ, ℂ × ℂ) p := w
   have heval : upperHalfProdTransverseSemipositiveForm.eval₂ p v w =
-      (upperHalfProdTransverseSemipositiveForm.1 p) ![v', w'] :=
+      (upperHalfProdTransverseSemipositiveForm.val p) ![v', w'] :=
     SmoothBundleForm.eval₂_apply upperHalfProdTransverseSemipositiveForm p v' w'
   rw [heval, upperHalfProdTransverseSemipositiveForm, coe_realIDelDelBar]
-  change (mextDeriv Θ p) ![v, w] = ((p.1.1.im) ^ 3)⁻¹ * (v.1.re * w.1.im - v.1.im * w.1.re)
+  change (mextDeriv Θ p) ![v, w] = ((p.val.1.im) ^ 3)⁻¹ * (v.1.re * w.1.im - v.1.im * w.1.re)
   rw [hmext_eq]
-  change (extDeriv Θ_amb p.1) ![v, w] =
-    ((p.1.1.im) ^ 3)⁻¹ * (v.1.re * w.1.im - v.1.im * w.1.re)
+  change (extDeriv Θ_amb p.val) ![v, w] =
+    ((p.val.1.im) ^ 3)⁻¹ * (v.1.re * w.1.im - v.1.im * w.1.re)
   rw [extDeriv_apply_pair_of_differentiableAt hdΘ_amb v w]
-  have hp_ne : p.1.1.im ≠ 0 := ne_of_gt p.2
+  have hp_ne : p.val.1.im ≠ 0 := ne_of_gt p.property
   have hcoord : ∀ (u q : ℂ × ℂ), Θ_amb q (fun _ ↦ u) = (2 * q.1.im ^ 2)⁻¹ * u.1.re := by
     intro u q
     simp [Θ_amb, baseAlt]
   have hinv_sq : HasFDerivAt (fun q : ℂ × ℂ ↦ (2 * q.1.im ^ 2)⁻¹)
-      ((-(p.1.1.im ^ 3)⁻¹) • (Complex.imCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ))) p.1 := by
+      ((-(p.val.1.im ^ 3)⁻¹) • (Complex.imCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ))) p.val := by
     have him2 : HasFDerivAt (fun q : ℂ × ℂ ↦ 2 * q.1.im ^ 2)
-        ((4 * p.1.1.im) • (Complex.imCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ))) p.1 := by
-      refine (((him_fderiv p.1).pow 2).const_mul 2).congr_fderiv
+        ((4 * p.val.1.im) • (Complex.imCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ))) p.val := by
+      refine (((him_fderiv p.val).pow 2).const_mul 2).congr_fderiv
         (ContinuousLinearMap.ext fun u ↦ ?_)
       simp only [smul_apply, ContinuousLinearMap.comp_apply,
         ContinuousLinearMap.coe_fst', Complex.imCLM_apply, smul_eq_mul]
       ring
     refine ((hasFDerivAt_inv (mul_ne_zero two_ne_zero (pow_ne_zero 2 hp_ne))).comp
-      p.1 him2).congr_fderiv ?_
+      p.val him2).congr_fderiv ?_
     refine ContinuousLinearMap.ext fun u ↦ ?_
     simp [ContinuousLinearMap.toSpanSingleton_apply]
     field_simp
     ring
   have hd_u : ∀ u : ℂ × ℂ, HasFDerivAt (fun q : ℂ × ℂ ↦ Θ_amb q (fun _ ↦ u))
-      ((-(p.1.1.im ^ 3)⁻¹ * u.1.re) •
-        (Complex.imCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ))) p.1 := by
+      ((-(p.val.1.im ^ 3)⁻¹ * u.1.re) •
+        (Complex.imCLM.comp (ContinuousLinearMap.fst ℝ ℂ ℂ))) p.val := by
     intro u
     have hfun : (fun q : ℂ × ℂ ↦ Θ_amb q (fun _ ↦ u)) =
         fun q : ℂ × ℂ ↦ (2 * q.1.im ^ 2)⁻¹ * u.1.re := funext (hcoord u)
@@ -1272,7 +1163,7 @@ theorem isSemipositive_upperHalfProdTransverseSemipositiveForm :
   rw [hJ, upperHalfProdTransverseSemipositiveForm_eval₂ p v₀ (Complex.I • v₀)]
   simp only [Prod.smul_fst, smul_eq_mul, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
     zero_mul, one_mul, zero_sub, zero_add]
-  have him_pos : 0 < ((p.1.1.im) ^ 3)⁻¹ := inv_pos.mpr (pow_pos p.2 3)
+  have him_pos : 0 < ((p.val.1.im) ^ 3)⁻¹ := inv_pos.mpr (pow_pos p.property 3)
   have hsq : 0 ≤ v₀.1.re * v₀.1.re - v₀.1.im * -v₀.1.im := by
     nlinarith [sq_nonneg v₀.1.re, sq_nonneg v₀.1.im]
   exact mul_nonneg him_pos.le hsq
@@ -1305,8 +1196,8 @@ theorem not_isCompact_isComplexCurveSubmanifold_upperHalfProdComplex :
     rw [hJ, upperHalfProdTransverseSemipositiveForm_eval₂ p v₀ (Complex.I • v₀)]
     simp only [Prod.smul_fst, smul_eq_mul, Complex.mul_re, Complex.mul_im, Complex.I_re,
       Complex.I_im, zero_mul, one_mul, zero_sub, zero_add]
-    have him_ne : ((p.1.1.im ^ 3)⁻¹) ≠ 0 := inv_ne_zero (pow_ne_zero 3 (ne_of_gt p.2))
-    change (p.1.1.im ^ 3)⁻¹ * (v₀.1.re * v₀.1.re - v₀.1.im * -v₀.1.im) = 0 ↔ v₀.1 = 0
+    have him_ne : ((p.val.1.im ^ 3)⁻¹) ≠ 0 := inv_ne_zero (pow_ne_zero 3 (ne_of_gt p.property))
+    change (p.val.1.im ^ 3)⁻¹ * (v₀.1.re * v₀.1.re - v₀.1.im * -v₀.1.im) = 0 ↔ v₀.1 = 0
     constructor
     · intro h
       have h0 : v₀.1.re ^ 2 + v₀.1.im ^ 2 = 0 := by
@@ -1346,7 +1237,7 @@ theorem not_isCompact_isComplexCurveSubmanifold_upperHalfProdComplex :
     isSemipositive_upperHalfProdTransverseSemipositiveForm hclosed hk le_rfl
     (realIDelDelBar_def upperHalfProdInvIm).symm ℂ
     (fun y ↦ ?_) hC hcpt
-  let ι : ℂ → upperHalfProdComplex := fun w ↦ ⟨(y.1.1, w), y.2⟩
+  let ι : ℂ → upperHalfProdComplex := fun w ↦ ⟨(y.val.1, w), y.property⟩
   have hinj : Function.Injective ι := fun w₁ w₂ h ↦
     congrArg Prod.snd (congrArg Subtype.val h)
   have hιC : ContMDiff 𝓘(ℂ, ℂ) 𝓘(ℂ, ℂ × ℂ) ∞ ι :=
@@ -1359,28 +1250,31 @@ theorem not_isCompact_isComplexCurveSubmanifold_upperHalfProdComplex :
     intro w
     refine ContinuousLinearMap.ext fun z ↦ ?_
     rw [← TauCeti.Manifold.mfderiv_subtype_val_comp_apply (U := upperHalfProdComplex) z]
-    have hcomp_eq : (Subtype.val ∘ ι : ℂ → ℂ × ℂ) = fun s ↦ (y.1.1, id s) := rfl
+    have hcomp_eq : (Subtype.val ∘ ι : ℂ → ℂ × ℂ) = fun s ↦ (y.val.1, id s) := rfl
     rw [hcomp_eq, mfderiv_eq_fderiv,
-      ((hasFDerivAt_const y.1.1 w).prodMk (hasFDerivAt_id w)).fderiv]
+      ((hasFDerivAt_const y.val.1 w).prodMk (hasFDerivAt_id w)).fderiv]
     rfl
   have hint : IsIntegralManifold 𝓘(ℝ, ℂ) ∞
-      (upperHalfProdTransverseSemipositiveForm.zeroFoliation hclosed hk le_rfl).distribution ι := by
+      (upperHalfProdTransverseSemipositiveForm.characteristicFoliation hclosed hk
+        le_rfl).distribution ι := by
     rw [isIntegralManifold_iff]
     refine ⟨⟨0⟩, hιR.isImmersion_of_injective_mfderiv (by simp) fun w ↦ ?_, fun w ↦ ?_⟩
     · rw [hmf w]
       exact fun a b h ↦ congrArg Prod.snd h
     · rw [Submodule.ext_iff]
       intro v
-      rw [SmoothTwoForm.zeroFoliation_distribution, hker_iff (ι w) v, hmf w, LinearMap.mem_range]
+      rw [SmoothForm.characteristicFoliation_distribution, hker_iff (ι w) v, hmf w,
+        LinearMap.mem_range]
       change (∃ u : ℂ, ((0, u) : ℂ × ℂ) = (v : ℂ × ℂ)) ↔ (v : ℂ × ℂ).1 = 0
       exact ⟨fun ⟨u, hu⟩ ↦ by rw [← hu], fun h ↦ ⟨(v : ℂ × ℂ).2, Prod.ext h.symm rfl⟩⟩
-  set F := upperHalfProdTransverseSemipositiveForm.zeroFoliation hclosed hk le_rfl
+  set F := upperHalfProdTransverseSemipositiveForm.characteristicFoliation hclosed hk le_rfl
   refine ⟨ι, hinj, hιC, hint, ?_⟩
-  have hr : Equivalence fun a b : upperHalfProdComplex ↦ b.1.1 = a.1.1 :=
+  have hr : Equivalence fun a b : upperHalfProdComplex ↦ b.val.1 = a.val.1 :=
     ⟨fun _ ↦ rfl, fun h ↦ h.symm, fun h₁ h₂ ↦ h₂.trans h₁⟩
-  have hsame : F.SameLeaf ≤ fun a b : upperHalfProdComplex ↦ b.1.1 = a.1.1 := by
+  have hsame : F.SameLeaf ≤ fun a b : upperHalfProdComplex ↦ b.val.1 = a.val.1 := by
     refine F.sameLeaf_le hr fun a b hab ↦ ?_
-    obtain ⟨γ, hγ, htan, rfl, rfl⟩ := F.joinedByTangentCurve_iff.mp hab
+    obtain ⟨γ, hpath, rfl, rfl⟩ := F.joinedByTangentCurve_iff.mp hab
+    obtain ⟨hγ, htan⟩ := F.isLeafwisePath_iff.mp hpath
     have hval_γ : ContMDiffOn 𝓘(ℝ, ℝ) 𝓘(ℝ, ℂ × ℂ) 1 (Subtype.val ∘ γ) (Set.Icc 0 1) :=
       (TauCeti.ContMDiffOn.subtypeVal_comp_iff upperHalfProdComplex γ (Set.Icc 0 1)).mpr hγ
     have hdiff : DifferentiableOn ℝ (Subtype.val ∘ γ) (Set.Icc 0 1) :=
@@ -1393,7 +1287,7 @@ theorem not_isCompact_isComplexCurveSubmanifold_upperHalfProdComplex :
       rw [((ContinuousLinearMap.fst ℝ ℂ ℂ).hasFDerivAt.comp_hasDerivWithinAt u
         ((hdiff u hu').hasDerivWithinAt)).derivWithin (uniqueDiffOn_Icc zero_lt_one u hu')]
       have hmem := htan u hu'
-      rw [SmoothTwoForm.zeroFoliation_distribution] at hmem
+      rw [SmoothForm.characteristicFoliation_distribution] at hmem
       have hmem' := (hker_iff (γ u)
         (TauCeti.Manifold.curveVelocityWithin 𝓘(ℝ, ℂ × ℂ) γ (Set.Icc 0 1) u)).mp hmem
       have hvel : TauCeti.Manifold.curveVelocityWithin 𝓘(ℝ, ℂ × ℂ)
@@ -1401,7 +1295,7 @@ theorem not_isCompact_isComplexCurveSubmanifold_upperHalfProdComplex :
           mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (Subtype.val : upperHalfProdComplex → ℂ × ℂ) (γ u)
             (TauCeti.Manifold.curveVelocityWithin 𝓘(ℝ, ℂ × ℂ) γ (Set.Icc 0 1) u) :=
         TauCeti.Manifold.curveVelocityWithin_map
-          (contMDiff_subtype_val.mdifferentiableAt (n := 1) (by simp))
+          (contMDiff_subtypeVal.mdifferentiableAt (n := 1) (by simp))
           (uniqueDiffOn_Icc zero_lt_one u hu')
           ((hγ.mdifferentiableOn one_ne_zero) u hu')
       rw [TauCeti.Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
@@ -1411,7 +1305,7 @@ theorem not_isCompact_isComplexCurveSubmanifold_upperHalfProdComplex :
           (TauCeti.Manifold.curveVelocityWithin 𝓘(ℝ, ℂ × ℂ) γ (Set.Icc 0 1) u : ℂ × ℂ) := hvel
       exact (congrArg Prod.fst hvel').trans hmem'
   intro z hz
-  exact ⟨z.1.2, Subtype.ext (Prod.ext (hsame y z (F.mem_leaf.mp hz)).symm rfl)⟩
+  exact ⟨z.val.2, Subtype.ext (Prod.ext (hsame y z (F.mem_leaf.mp hz)).symm rfl)⟩
 
 end Witnesses
 

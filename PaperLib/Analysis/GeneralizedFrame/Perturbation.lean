@@ -37,6 +37,11 @@ building on `PaperLib.Analysis.NormedSpace.CasazzaChristensen`.
   `InnerProductSpace.IsGFrame.of_finset_frame_sub_le`,
   `InnerProductSpace.IsGFrameWithBounds.of_finset_synthesis_sub_le`,
   `InnerProductSpace.IsGFrame.of_finset_synthesis_sub_le`.
+
+## References
+
+* Jyoti, Ruchi, Lalit Kumar Vashisht, *Nagy and Pollard-Hilding-Type Stability of
+  Hilbert-Schmidt Frames*, arXiv:2609.22528 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -1128,8 +1128,8 @@ theorem mellinGammaZeta_comp_mul_left {a : ℝ} (ha : 0 < a) {f : ℝ → E} {c_
   have hpow_zero : (a : ℂ) ^ (-s) * (a : ℂ) ^ s = 1 := by
     rw [← Complex.cpow_add _ _ ha_c, neg_add_cancel, Complex.cpow_zero]
   have hmul_pow : ∀ u : ℝ, 0 < u →
-      (u : ℂ) ^ (s - 1) = (a : ℂ) ^ (-s) * ((a : ℂ) * ((a * u : ℝ) : ℂ) ^ (s - 1)) := fun u hu ↦ by
-    rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg ha.le hu.le, ← mul_assoc, ← mul_assoc]
+      (u : ℂ) ^ (s - 1) = (a : ℂ) ^ (-s) * ((a : ℂ) * ((a * u : ℝ) : ℂ) ^ (s - 1)) := fun u _ ↦ by
+    rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow ha.le, ← mul_assoc, ← mul_assoc]
     have h1 : (a : ℂ) ^ (-s) * (a : ℂ) * (a : ℂ) ^ (s - 1) = 1 := by
       calc (a : ℂ) ^ (-s) * (a : ℂ) * (a : ℂ) ^ (s - 1)
         _ = (a : ℂ) * ((a : ℂ) ^ (-s) * (a : ℂ) ^ (s - 1)) := by ring

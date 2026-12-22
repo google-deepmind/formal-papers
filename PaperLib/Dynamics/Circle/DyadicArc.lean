@@ -207,11 +207,11 @@ theorem disjoint_interior_equalArcPartition {N : ℕ} {i j : Fin N} (hij : i ≠
   have hN : 2 ≤ N := by by_contra hlt; exact hij (Fin.ext (by omega))
   rw [interior_equalArcPartition hN i, interior_equalArcPartition hN j, disjoint_iff_inter_eq_empty]
   by_contra hne
-  have h := nonempty_circleIoo_div_inter_iff (by omega : 0 < N) (a := (i.1 : ℤ))
-    (b := (i.1 : ℤ) + 1) (c := (j.1 : ℤ)) (by omega); push_cast at h
-  obtain ⟨k, h1, h2⟩ := h.mp (nonempty_iff_ne_empty.mpr hne)
-  have hmod : (i.1 : ℤ) % N = (j.1 : ℤ) % N := by
-    rw [show (i.1 : ℤ) = (j.1 : ℤ) + k * N by omega, Int.add_mul_emod_self_right]
+  have h := nonempty_circleIoo_div_inter_iff (by omega : 0 < N) (a := (i.val : ℤ))
+    (b := (i.val : ℤ) + 1) (c := (j.val : ℤ)) (by omega); push_cast at h
+  obtain ⟨k, h1, h2⟩ := h.mp (ne_empty_iff_nonempty.mp hne)
+  have hmod : (i.val : ℤ) % N = (j.val : ℤ) % N := by
+    rw [show (i.val : ℤ) = (j.val : ℤ) + k * N by omega, Int.add_mul_emod_self_right]
   rw [Int.emod_eq_of_lt (Nat.cast_nonneg _) (by exact_mod_cast i.isLt),
     Int.emod_eq_of_lt (Nat.cast_nonneg _) (by exact_mod_cast j.isLt)] at hmod
   exact hij (Fin.ext (by exact_mod_cast hmod))
@@ -220,7 +220,8 @@ theorem disjoint_interior_equalArcPartition {N : ℕ} {i j : Fin N} (hij : i ≠
 theorem iUnion_equalArcPartition_eq_univ {N : ℕ} (hN : 1 ≤ N) :
     ⋃ i : Fin N, equalArcPartition N i = Set.univ := by
   refine eq_univ_iff_forall.mpr fun z ↦ ?_
-  let x : ℝ := (AddCircle.equivIco (1 : ℝ) 0 z : ℝ); have hx := (AddCircle.equivIco (1 : ℝ) 0 z).2
+  let x : ℝ := (AddCircle.equivIco (1 : ℝ) 0 z : ℝ); have hx :=
+      (AddCircle.equivIco (1 : ℝ) 0 z).property
   have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr (by omega)
   have hk_lt : ⌊(N : ℝ) * x⌋₊ < N := (Nat.floor_lt (mul_nonneg hN_pos.le hx.1)).mpr
     (by linarith [mul_lt_mul_of_pos_left (by linarith [hx.2] : x < 1) hN_pos])
@@ -275,31 +276,32 @@ private lemma exists_int_mul_window_iff {m N a b : ℕ} (hb : b < N) :
 theorem equalArcPartition_subset_image_circleMulMap_iff {m : ℕ} (hm : 1 ≤ m) {N : ℕ}
     (i j : Fin N) :
     equalArcPartition N j ⊆ circleMulMap m '' equalArcPartition N i ↔
-      ∃ r : ℕ, r < m ∧ j.1 = (m * i.1 + r) % N := by
+      ∃ r : ℕ, r < m ∧ j.val = (m * i.val + r) % N := by
   have hN_r : (0 : ℝ) < N := Nat.cast_pos.mpr (Fin.pos i)
-  rw [← exists_int_mul_window_iff (a := i.1) j.isLt, image_circleMulMap_equalArcPartition hm N i]
+  rw [← exists_int_mul_window_iff (a := i.val) j.isLt, image_circleMulMap_equalArcPartition hm N i]
   refine ⟨fun hsub ↦ ?_, fun ⟨k, h1, h2⟩ ↦ ?_⟩
-  · let mid : ℝ := ((j.1 : ℝ) + 1 / 2) / N
+  · let mid : ℝ := ((j.val : ℝ) + 1 / 2) / N
     have hmid : (mid : UnitAddCircle) ∈ equalArcPartition N j :=
       (mem_equalArcPartition_iff N j _).mpr ⟨mid,
         ⟨div_le_div_of_nonneg_right (by linarith) hN_r.le,
           div_le_div_of_nonneg_right (by linarith) hN_r.le⟩, rfl⟩
     obtain ⟨x, ⟨hx1, hx2⟩, hxm⟩ := (mem_circleIcc_iff _ _ _).mp (hsub hmid)
     obtain ⟨k, hk⟩ := (UnitAddCircle.coe_eq_coe_iff_exists_int_sub x mid).mp hxm
-    have hmul : x * N = (j.1 : ℝ) + 1 / 2 + k * N := by
+    have hmul : x * N = (j.val : ℝ) + 1 / 2 + k * N := by
       rw [show x = mid + k by linarith]; dsimp only [mid]; field_simp
     have h1 := mul_le_mul_of_nonneg_right hx1 hN_r.le
     have h2 := mul_le_mul_of_nonneg_right hx2 hN_r.le; field_simp at h1 h2
-    have : (m * i.1 : ℤ) < (j.1 : ℤ) + k * N + 1 := by exact_mod_cast (by push_cast; linarith :
-      ((m * i.1 : ℤ) : ℝ) < ((j.1 : ℤ) + k * N + 1 : ℤ))
-    have : (j.1 : ℤ) + k * N < m * ((i.1 : ℤ) + 1) := by exact_mod_cast (by push_cast; linarith :
-      ((j.1 : ℤ) + k * N : ℝ) < (((m : ℤ) * ((i.1 : ℤ) + 1) : ℤ) : ℝ))
+    have : (m * i.val : ℤ) < (j.val : ℤ) + k * N + 1 := by exact_mod_cast (by push_cast; linarith :
+      ((m * i.val : ℤ) : ℝ) < ((j.val : ℤ) + k * N + 1 : ℤ))
+    have : (j.val : ℤ) + k * N < m * ((i.val : ℤ) + 1) := by
+        exact_mod_cast (by push_cast; linarith :
+      ((j.val : ℤ) + k * N : ℝ) < (((m : ℤ) * ((i.val : ℤ) + 1) : ℤ) : ℝ))
     exact ⟨k, by omega, by omega⟩
-  · rw [equalArcPartition_apply, ← circleIcc_add_int ((j.1 : ℝ) / N) (((j.1 : ℝ) + 1) / N) k]
+  · rw [equalArcPartition_apply, ← circleIcc_add_int ((j.val : ℝ) / N) (((j.val : ℝ) + 1) / N) k]
     refine circleIcc_mono
-      (by rw [show (j.1 : ℝ) / N + k = ((j.1 : ℝ) + k * N) / N by field_simp]
+      (by rw [show (j.val : ℝ) / N + k = ((j.val : ℝ) + k * N) / N by field_simp]
           exact div_le_div_of_nonneg_right (by exact_mod_cast h1) hN_r.le)
-      (by rw [show ((j.1 : ℝ) + 1) / N + k = ((j.1 : ℝ) + 1 + k * N) / N by field_simp]
+      (by rw [show ((j.val : ℝ) + 1) / N + k = ((j.val : ℝ) + 1 + k * N) / N by field_simp]
           exact div_le_div_of_nonneg_right (by exact_mod_cast h2) hN_r.le)
 
 /-- Exact arithmetic characterization of interior image overlap under `circleMulMap m`. -/
@@ -307,7 +309,7 @@ theorem nonempty_image_interior_equalArcPartition_iff {m : ℕ} (hm : 1 ≤ m) {
     (i j : Fin N) :
     (circleMulMap m '' interior (equalArcPartition N i) ∩
         interior (equalArcPartition N j)).Nonempty ↔
-      ∃ r : ℕ, r < m ∧ j.1 = (m * i.1 + r) % N := by
+      ∃ r : ℕ, r < m ∧ j.val = (m * i.val + r) % N := by
   rcases eq_or_lt_of_le (Nat.succ_le_of_lt (Fin.pos i)) with hN1 | hN2
   · obtain rfl : N = 1 := hN1.symm
     obtain rfl : i = 0 := Subsingleton.elim i 0; obtain rfl : j = 0 := Subsingleton.elim j 0
@@ -315,11 +317,11 @@ theorem nonempty_image_interior_equalArcPartition_iff {m : ℕ} (hm : 1 ≤ m) {
       image_univ_of_surjective (surjective_circleMulMap hm), univ_inter]
     exact ⟨fun _ ↦ ⟨0, by omega, by simp⟩, fun _ ↦ ⟨0, mem_univ _⟩⟩
   · rw [image_circleMulMap_interior_equalArcPartition hm hN2 i, interior_equalArcPartition hN2 j,
-      ← exists_int_mul_window_iff (a := i.1) j.isLt]
-    have hlt : (m : ℤ) * i.1 < m * ((i.1 : ℤ) + 1) := by
+      ← exists_int_mul_window_iff (a := i.val) j.isLt]
+    have hlt : (m : ℤ) * i.val < m * ((i.val : ℤ) + 1) := by
       have : (0 : ℤ) < m := by exact_mod_cast hm
       nlinarith
-    have h := nonempty_circleIoo_div_inter_iff (by omega : 0 < N) hlt (c := (j.1 : ℤ))
+    have h := nonempty_circleIoo_div_inter_iff (by omega : 0 < N) hlt (c := (j.val : ℤ))
     push_cast at h; exact h
 
 /-- Markov equivalence: interior image overlap is equivalent to full atom covering. -/
@@ -341,7 +343,7 @@ theorem equalArcPartition_subset_image_of_inter_interior_nonempty {m : ℕ} (hm 
 /-- Doubling transition criterion: atom `j` is covered iff `j ≡ 2 * i` or `2 * i + 1 (mod N)`. -/
 theorem equalArcPartition_subset_image_circleMulMap_two_iff {N : ℕ} (i j : Fin N) :
     equalArcPartition N j ⊆ circleMulMap 2 '' equalArcPartition N i ↔
-      j.1 = (2 * i.1) % N ∨ j.1 = (2 * i.1 + 1) % N := by
+      j.val = (2 * i.val) % N ∨ j.val = (2 * i.val + 1) % N := by
   rw [equalArcPartition_subset_image_circleMulMap_iff (by omega : 1 ≤ 2) i j]
   refine ⟨fun ⟨r, hr, hj⟩ ↦ ?_, fun h ↦ h.elim
     (fun h0 ↦ ⟨0, by omega, by simpa using h0⟩) (fun h1 ↦ ⟨1, by omega, h1⟩)⟩
@@ -456,7 +458,7 @@ private lemma exists_add_mul_between_iff {a b j m : ℤ} :
 
 /-- Atoms of `equalArcPartition (2 ^ k)` coincide with level-$k$ dyadic arcs. -/
 theorem equalArcPartition_pow_eq_dyadicArc (k : ℕ) (i : Fin (2 ^ k)) :
-    equalArcPartition (2 ^ k) i = dyadicArc (i.1 : ℤ) k := by
+    equalArcPartition (2 ^ k) i = dyadicArc (i.val : ℤ) k := by
   rw [equalArcPartition_apply, dyadicArc_def]; push_cast; rfl
 
 /-- Shifting the index of `dyadicArc i n` by any integer multiple of $2^n$ preserves the arc. -/
@@ -697,26 +699,26 @@ section DyadicWordCoding
 /-- A word `w : Fin n → Fin (2 ^ k)` is dyadic-admissible if $w_{t+1} \equiv 2 w_t$ or
 $2 w_t + 1 \pmod{2^k}$ for each consecutive pair. -/
 def IsDyadicAdmissibleWord (k : ℕ) {n : ℕ} (w : Fin n → Fin (2 ^ k)) : Prop :=
-  ∀ t s : Fin n, s.1 = t.1 + 1 →
-    (w s).1 = (2 * (w t).1) % 2 ^ k ∨ (w s).1 = (2 * (w t).1 + 1) % 2 ^ k
+  ∀ t s : Fin n, s.val = t.val + 1 →
+    (w s).val = (2 * (w t).val) % 2 ^ k ∨ (w s).val = (2 * (w t).val + 1) % 2 ^ k
 
 lemma isDyadicAdmissibleWord_def (k : ℕ) {n : ℕ} (w : Fin n → Fin (2 ^ k)) :
-    IsDyadicAdmissibleWord k w = (∀ t s : Fin n, s.1 = t.1 + 1 →
-      (w s).1 = (2 * (w t).1) % 2 ^ k ∨ (w s).1 = (2 * (w t).1 + 1) % 2 ^ k) := rfl
+    IsDyadicAdmissibleWord k w = (∀ t s : Fin n, s.val = t.val + 1 →
+      (w s).val = (2 * (w t).val) % 2 ^ k ∨ (w s).val = (2 * (w t).val + 1) % 2 ^ k) := rfl
 
 @[simp, grind =] lemma isDyadicAdmissibleWord_iff (k : ℕ) {n : ℕ} (w : Fin n → Fin (2 ^ k)) :
-    IsDyadicAdmissibleWord k w ↔ ∀ t s : Fin n, s.1 = t.1 + 1 →
-      (w s).1 = (2 * (w t).1) % 2 ^ k ∨ (w s).1 = (2 * (w t).1 + 1) % 2 ^ k := Iff.rfl
+    IsDyadicAdmissibleWord k w ↔ ∀ t s : Fin n, s.val = t.val + 1 →
+      (w s).val = (2 * (w t).val) % 2 ^ k ∨ (w s).val = (2 * (w t).val + 1) % 2 ^ k := Iff.rfl
 
 /-- Bridge between `IsDyadicAdmissibleWord` and Markov atom covering under `circleMulMap 2`. -/
 theorem isDyadicAdmissibleWord_iff_subset_image (k : ℕ) {n : ℕ} (w : Fin n → Fin (2 ^ k)) :
-    IsDyadicAdmissibleWord k w ↔ ∀ t s : Fin n, s.1 = t.1 + 1 →
+    IsDyadicAdmissibleWord k w ↔ ∀ t s : Fin n, s.val = t.val + 1 →
       equalArcPartition (2 ^ k) (w s) ⊆ circleMulMap 2 '' equalArcPartition (2 ^ k) (w t) :=
   forall₃_congr fun t s _ ↦ (equalArcPartition_subset_image_circleMulMap_two_iff (w t) (w s)).symm
 
 /-- Bridge between `IsDyadicAdmissibleWord` and interior image overlap under `circleMulMap 2`. -/
 theorem isDyadicAdmissibleWord_iff_inter_interior (k : ℕ) {n : ℕ} (w : Fin n → Fin (2 ^ k)) :
-    IsDyadicAdmissibleWord k w ↔ ∀ t s : Fin n, s.1 = t.1 + 1 →
+    IsDyadicAdmissibleWord k w ↔ ∀ t s : Fin n, s.val = t.val + 1 →
       (circleMulMap 2 '' interior (equalArcPartition (2 ^ k) (w t)) ∩
         interior (equalArcPartition (2 ^ k) (w s))).Nonempty := by
   rw [isDyadicAdmissibleWord_iff_subset_image]
@@ -784,49 +786,49 @@ theorem dyadicWordToNatAux_div_two_pow (k : ℕ) {m n : ℕ} (hm : 1 ≤ m) (hmn
 /-- Canonical dyadic index in `Fin (2 ^ (k + n - 1))` of a nonempty word ($1 \le n$). -/
 def dyadicWordIndex (k : ℕ) {n : ℕ} (hn : 1 ≤ n) (w : Fin n → Fin (2 ^ k)) :
     Fin (2 ^ (k + n - 1)) :=
-  ⟨dyadicWordToNatAux k n (fun j ↦ if hj : j < n then (w ⟨j, hj⟩).1 else 0),
+  ⟨dyadicWordToNatAux k n (fun j ↦ if hj : j < n then (w ⟨j, hj⟩).val else 0),
     dyadicWordToNatAux_lt k hn _⟩
 
 lemma dyadicWordIndex_def (k : ℕ) {n : ℕ} (hn : 1 ≤ n) (w : Fin n → Fin (2 ^ k)) :
     dyadicWordIndex k hn w = ⟨dyadicWordToNatAux k n
-      (fun j ↦ if hj : j < n then (w ⟨j, hj⟩).1 else 0), dyadicWordToNatAux_lt k hn _⟩ := rfl
+      (fun j ↦ if hj : j < n then (w ⟨j, hj⟩).val else 0), dyadicWordToNatAux_lt k hn _⟩ := rfl
 
 @[simp, grind =] lemma val_dyadicWordIndex (k : ℕ) {n : ℕ} (hn : 1 ≤ n)
-    (w : Fin n → Fin (2 ^ k)) : (dyadicWordIndex k hn w).1 =
-      dyadicWordToNatAux k n (fun j ↦ if hj : j < n then (w ⟨j, hj⟩).1 else 0) := rfl
+    (w : Fin n → Fin (2 ^ k)) : (dyadicWordIndex k hn w).val =
+      dyadicWordToNatAux k n (fun j ↦ if hj : j < n then (w ⟨j, hj⟩).val else 0) := rfl
 
 lemma val_dyadicWordIndex_one (k : ℕ) (w : Fin 1 → Fin (2 ^ k)) :
-    (dyadicWordIndex k le_rfl w).1 = (w 0).1 := by simp [Nat.mod_eq_of_lt (w 0).isLt]
+    (dyadicWordIndex k le_rfl w).val = (w 0).val := by simp [Nat.mod_eq_of_lt (w 0).isLt]
 
 private lemma val_dyadicWordIndex_succ_succ (k m : ℕ) (w : Fin (m + 2) → Fin (2 ^ k)) :
-    (dyadicWordIndex k (Nat.le_add_left 1 (m + 1)) w).1 =
-      2 * (dyadicWordIndex k (Nat.le_add_left 1 m) (fun j : Fin (m + 1) ↦ w j.castSucc)).1 +
-        (w (Fin.last (m + 1))).1 % 2 := by
+    (dyadicWordIndex k (Nat.le_add_left 1 (m + 1)) w).val =
+      2 * (dyadicWordIndex k (Nat.le_add_left 1 m) (fun j : Fin (m + 1) ↦ w j.castSucc)).val +
+        (w (Fin.last (m + 1))).val % 2 := by
   rw [val_dyadicWordIndex, dyadicWordToNatAux_succ_succ, val_dyadicWordIndex,
     dyadicWordToNatAux_congr k (m + 1) (w₂ := fun j ↦
-      if hj : j < m + 1 then (w (⟨j, hj⟩ : Fin (m + 1)).castSucc).1 else 0)
+      if hj : j < m + 1 then (w (⟨j, hj⟩ : Fin (m + 1)).castSucc).val else 0)
       fun j hj ↦ by simp [hj, show j < m + 2 by omega],
     dite_eq_left (by omega : m + 1 < m + 2)]; rfl
 
 /-- Inverse sliding-window binary encoder sending `idx : Fin (2 ^ (k + n - 1))` to the word
 whose symbol $t$ is $\lfloor \mathrm{idx} / 2^{n - 1 - t} \rfloor \bmod 2^k$. -/
 def dyadicWordOfIndex (k n : ℕ) (idx : Fin (2 ^ (k + n - 1))) : Fin n → Fin (2 ^ k) :=
-  fun t ↦ ⟨(idx.1 / 2 ^ (n - 1 - t.1)) % 2 ^ k, Nat.mod_lt _ (Nat.two_pow_pos k)⟩
+  fun t ↦ ⟨(idx.val / 2 ^ (n - 1 - t.val)) % 2 ^ k, Nat.mod_lt _ (Nat.two_pow_pos k)⟩
 
 lemma dyadicWordOfIndex_def (k n : ℕ) (idx : Fin (2 ^ (k + n - 1))) :
     dyadicWordOfIndex k n idx =
-      fun t ↦ ⟨(idx.1 / 2 ^ (n - 1 - t.1)) % 2 ^ k, Nat.mod_lt _ (Nat.two_pow_pos k)⟩ := rfl
+      fun t ↦ ⟨(idx.val / 2 ^ (n - 1 - t.val)) % 2 ^ k, Nat.mod_lt _ (Nat.two_pow_pos k)⟩ := rfl
 
 @[simp, grind =] lemma val_dyadicWordOfIndex (k n : ℕ) (idx : Fin (2 ^ (k + n - 1))) (t : Fin n) :
-    (dyadicWordOfIndex k n idx t).1 = (idx.1 / 2 ^ (n - 1 - t.1)) % 2 ^ k := rfl
+    (dyadicWordOfIndex k n idx t).val = (idx.val / 2 ^ (n - 1 - t.val)) % 2 ^ k := rfl
 
 /-- Every word produced by `dyadicWordOfIndex` is dyadic-admissible. -/
 theorem isDyadicAdmissibleWord_dyadicWordOfIndex {k n : ℕ} (idx : Fin (2 ^ (k + n - 1))) :
     IsDyadicAdmissibleWord k (dyadicWordOfIndex k n idx) := by
   intro t s hst; simp only [val_dyadicWordOfIndex]
-  let d := n - 1 - s.1; let q := idx.1 / 2 ^ d
-  rw [show idx.1 / 2 ^ (n - 1 - t.1) = q / 2 by
-    rw [show n - 1 - t.1 = d + 1 by omega, pow_succ, ← Nat.div_div_eq_div_mul]]
+  let d := n - 1 - s.val; let q := idx.val / 2 ^ d
+  rw [show idx.val / 2 ^ (n - 1 - t.val) = q / 2 by
+    rw [show n - 1 - t.val = d + 1 by omega, pow_succ, ← Nat.div_div_eq_div_mul]]
   have hmod : q % 2 ^ k = (2 * (q / 2 % 2 ^ k) + q % 2) % 2 ^ k := by
     conv_lhs => rw [← Nat.div_add_mod q 2]
     rw [Nat.add_mod, Nat.mul_mod]; (conv_rhs => rw [Nat.add_mod, Nat.mul_mod]); simp
@@ -841,8 +843,8 @@ theorem leftInverse_dyadicWordOfIndex {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n)
     (idx : Fin (2 ^ (k + n - 1))) : dyadicWordIndex k hn (dyadicWordOfIndex k n idx) = idx := by
   apply Fin.ext; rw [val_dyadicWordIndex]
   suffices h : ∀ m, 1 ≤ m → m ≤ n → dyadicWordToNatAux k m
-      (fun j ↦ if hj : j < n then (dyadicWordOfIndex k n idx ⟨j, hj⟩).1 else 0) =
-      idx.1 / 2 ^ (n - m) by simpa using h n hn le_rfl
+      (fun j ↦ if hj : j < n then (dyadicWordOfIndex k n idx ⟨j, hj⟩).val else 0) =
+      idx.val / 2 ^ (n - m) by simpa using h n hn le_rfl
   intro m hm hmn; obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le' hm
   induction p with
   | zero =>
@@ -858,28 +860,28 @@ theorem leftInverse_dyadicWordOfIndex {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n)
       pow_succ, ← Nat.div_div_eq_div_mul, Nat.div_add_mod]
 
 private lemma mod_two_pow_eq_of_admissible {k n : ℕ} (hk : 1 ≤ k) {w : Fin n → Fin (2 ^ k)}
-    (hw : IsDyadicAdmissibleWord k w) : ∀ t : Fin n, dyadicWordToNatAux k (t.1 + 1)
-      (fun j ↦ if hj : j < n then (w ⟨j, hj⟩).1 else 0) % 2 ^ k = (w t).1 := by
+    (hw : IsDyadicAdmissibleWord k w) : ∀ t : Fin n, dyadicWordToNatAux k (t.val + 1)
+      (fun j ↦ if hj : j < n then (w ⟨j, hj⟩).val else 0) % 2 ^ k = (w t).val := by
   intro ⟨t, ht⟩
   induction t with
   | zero => simp [ht, Nat.mod_eq_of_lt (w ⟨0, ht⟩).isLt]
   | succ t ih =>
     have ht' : t < n := by omega
     rw [show t + 1 + 1 = t + 2 from rfl, dyadicWordToNatAux_succ_succ, dite_eq_left ht,
-      Nat.add_mod, Nat.mul_mod, ih ht', show (2 % 2 ^ k * (w ⟨t, ht'⟩).1 % 2 ^ k +
-        (w ⟨t + 1, ht⟩).1 % 2 % 2 ^ k) % 2 ^ k =
-        (2 * (w ⟨t, ht'⟩).1 + (w ⟨t + 1, ht⟩).1 % 2) % 2 ^ k by
+      Nat.add_mod, Nat.mul_mod, ih ht', show (2 % 2 ^ k * (w ⟨t, ht'⟩).val % 2 ^ k +
+        (w ⟨t + 1, ht⟩).val % 2 % 2 ^ k) % 2 ^ k =
+        (2 * (w ⟨t, ht'⟩).val + (w ⟨t + 1, ht⟩).val % 2) % 2 ^ k by
       (conv_rhs => rw [Nat.add_mod, Nat.mul_mod]); simp [Nat.mod_eq_of_lt (w ⟨t, ht'⟩).isLt]]
     rcases hw ⟨t, ht'⟩ ⟨t + 1, ht⟩ rfl with h0 | h1
-    · rw [show (w ⟨t + 1, ht⟩).1 % 2 = 0 by rw [h0, mod_two_pow_mod_two hk]; omega, add_zero, h0]
-    · rw [show (w ⟨t + 1, ht⟩).1 % 2 = 1 by rw [h1, mod_two_pow_mod_two hk]; omega, h1]
+    · rw [show (w ⟨t + 1, ht⟩).val % 2 = 0 by rw [h0, mod_two_pow_mod_two hk]; omega, add_zero, h0]
+    · rw [show (w ⟨t + 1, ht⟩).val % 2 = 1 by rw [h1, mod_two_pow_mod_two hk]; omega, h1]
 
 /-- Right inverse ($k \ge 1, n \ge 1$): re-encoding the index of an admissible word recovers it. -/
 theorem rightInverse_dyadicWordOfIndex {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n)
     {w : Fin n → Fin (2 ^ k)} (hw : IsDyadicAdmissibleWord k w) :
     dyadicWordOfIndex k n (dyadicWordIndex k hn w) = w := by
   funext t; apply Fin.ext
-  rw [val_dyadicWordOfIndex, val_dyadicWordIndex, show n - 1 - t.1 = n - (t.1 + 1) by omega,
+  rw [val_dyadicWordOfIndex, val_dyadicWordIndex, show n - 1 - t.val = n - (t.val + 1) by omega,
     dyadicWordToNatAux_div_two_pow k (Nat.succ_pos _) (Nat.succ_le_of_lt t.isLt)]
   exact mod_two_pow_eq_of_admissible hk hw t
 
@@ -887,53 +889,53 @@ theorem rightInverse_dyadicWordOfIndex {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n)
 ($k \ge 1$) and dyadic indices in `Fin (2 ^ (k + n - 1))`. -/
 def dyadicWordEquiv {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n) :
     { w : Fin n → Fin (2 ^ k) // IsDyadicAdmissibleWord k w } ≃ Fin (2 ^ (k + n - 1)) where
-  toFun w := dyadicWordIndex k hn w.1
+  toFun w := dyadicWordIndex k hn w.val
   invFun idx := ⟨dyadicWordOfIndex k n idx, isDyadicAdmissibleWord_dyadicWordOfIndex idx⟩
-  left_inv w := Subtype.ext (rightInverse_dyadicWordOfIndex hk hn w.2)
+  left_inv w := Subtype.ext (rightInverse_dyadicWordOfIndex hk hn w.property)
   right_inv idx := leftInverse_dyadicWordOfIndex hk hn idx
 
 lemma dyadicWordEquiv_def {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n) :
-    dyadicWordEquiv hk hn = ⟨fun w ↦ dyadicWordIndex k hn w.1,
+    dyadicWordEquiv hk hn = ⟨fun w ↦ dyadicWordIndex k hn w.val,
       fun idx ↦ ⟨dyadicWordOfIndex k n idx, isDyadicAdmissibleWord_dyadicWordOfIndex idx⟩,
-      fun w ↦ Subtype.ext (rightInverse_dyadicWordOfIndex hk hn w.2),
+      fun w ↦ Subtype.ext (rightInverse_dyadicWordOfIndex hk hn w.property),
       leftInverse_dyadicWordOfIndex hk hn⟩ := rfl
 
 @[simp, grind =] lemma dyadicWordEquiv_apply {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n)
     (w : { w : Fin n → Fin (2 ^ k) // IsDyadicAdmissibleWord k w }) :
-    dyadicWordEquiv hk hn w = dyadicWordIndex k hn w.1 := rfl
+    dyadicWordEquiv hk hn w = dyadicWordIndex k hn w.val := rfl
 
 @[simp, grind =] lemma dyadicWordEquiv_symm_apply {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n)
     (idx : Fin (2 ^ (k + n - 1))) :
-    ((dyadicWordEquiv hk hn).symm idx).1 = dyadicWordOfIndex k n idx := rfl
+    ((dyadicWordEquiv hk hn).symm idx).val = dyadicWordOfIndex k n idx := rfl
 
 /-- Shift-modulo law ($k \ge 1$): dropping the leading letter reduces the index mod $2^{k + m}$. -/
 theorem dyadicWordIndex_tail_eq_mod {k m : ℕ} (hk : 1 ≤ k) {w : Fin (m + 2) → Fin (2 ^ k)}
     (hw : IsDyadicAdmissibleWord k w) :
-    (dyadicWordIndex k (Nat.le_add_left 1 m) (fun j : Fin (m + 1) ↦ w j.succ)).1 =
-      (dyadicWordIndex k (Nat.le_add_left 1 (m + 1)) w).1 % 2 ^ (k + m) := by
+    (dyadicWordIndex k (Nat.le_add_left 1 m) (fun j : Fin (m + 1) ↦ w j.succ)).val =
+      (dyadicWordIndex k (Nat.le_add_left 1 (m + 1)) w).val % 2 ^ (k + m) := by
   induction m with
   | zero =>
-    rw [val_dyadicWordIndex_one, show (dyadicWordIndex k (Nat.le_add_left 1 1) w).1 =
-        2 * (w 0).1 + (w 1).1 % 2 by simp [val_dyadicWordIndex, Nat.mod_eq_of_lt (w 0).isLt],
+    rw [val_dyadicWordIndex_one, show (dyadicWordIndex k (Nat.le_add_left 1 1) w).val =
+        2 * (w 0).val + (w 1).val % 2 by simp [val_dyadicWordIndex, Nat.mod_eq_of_lt (w 0).isLt],
       add_zero]
-    change (w 1).1 = _
+    change (w 1).val = _
     rcases hw 0 1 rfl with h0 | h1
-    · rw [show (w 1).1 % 2 = 0 by rw [h0, mod_two_pow_mod_two hk]; omega, add_zero, h0]
-    · rw [show (w 1).1 % 2 = 1 by rw [h1, mod_two_pow_mod_two hk]; omega, h1]
+    · rw [show (w 1).val % 2 = 0 by rw [h0, mod_two_pow_mod_two hk]; omega, add_zero, h0]
+    · rw [show (w 1).val % 2 = 1 by rw [h1, mod_two_pow_mod_two hk]; omega, h1]
   | succ m ih =>
     let w' : Fin (m + 2) → Fin (2 ^ k) := fun j ↦ w j.castSucc
     have hih := ih (fun t s hst ↦ hw t.castSucc s.castSucc (by simpa using hst))
     have hlt_tail := (dyadicWordIndex k (Nat.le_add_left 1 (m + 1))
       (fun j : Fin (m + 2) ↦ w j.succ)).isLt
-    set A := (dyadicWordIndex k (Nat.le_add_left 1 (m + 1)) w').1
-    set B := (dyadicWordIndex k (Nat.le_add_left 1 m) (fun j : Fin (m + 1) ↦ w' j.succ)).1
-    set r := (w (Fin.last (m + 2))).1 % 2
+    set A := (dyadicWordIndex k (Nat.le_add_left 1 (m + 1)) w').val
+    set B := (dyadicWordIndex k (Nat.le_add_left 1 m) (fun j : Fin (m + 1) ↦ w' j.succ)).val
+    set r := (w (Fin.last (m + 2))).val % 2
     have hA : A = 2 ^ (k + m) * (A / 2 ^ (k + m)) + B := by
       rw [hih]; exact (Nat.div_add_mod A (2 ^ (k + m))).symm
     have htail' : (dyadicWordIndex k (Nat.le_add_left 1 (m + 1))
-        (fun j : Fin (m + 2) ↦ w j.succ)).1 = 2 * B + r := by
+        (fun j : Fin (m + 2) ↦ w j.succ)).val = 2 * B + r := by
       simpa [B, w', r] using val_dyadicWordIndex_succ_succ k m (fun j : Fin (m + 2) ↦ w j.succ)
-    have hfull' : (dyadicWordIndex k (Nat.le_add_left 1 (m + 2)) w).1 = 2 * A + r :=
+    have hfull' : (dyadicWordIndex k (Nat.le_add_left 1 (m + 2)) w).val = 2 * A + r :=
       val_dyadicWordIndex_succ_succ k (m + 1) w
     rw [hfull', htail', hA,
       show 2 * (2 ^ (k + m) * (A / 2 ^ (k + m)) + B) + r =
@@ -945,24 +947,24 @@ theorem dyadicWordIndex_tail_eq_mod {k m : ℕ} (hk : 1 ≤ k) {w : Fin (m + 2) 
 $\bigcap_{t < n} E_2^{-t}(A_{w_t}) = I_{\mathrm{idx}(w),\, k + n - 1}$. -/
 theorem iInter_preimage_equalArcPartition_pow_eq_dyadicArc {k n : ℕ} (hk : 2 ≤ k) (hn : 1 ≤ n)
     {w : Fin n → Fin (2 ^ k)} (hw : IsDyadicAdmissibleWord k w) :
-    (⋂ t : Fin n, (circleMulMap 2)^[t.1] ⁻¹' equalArcPartition (2 ^ k) (w t)) =
-      dyadicArc ((dyadicWordIndex k hn w).1 : ℤ) (k + n - 1) := by
+    (⋂ t : Fin n, (circleMulMap 2)^[t.val] ⁻¹' equalArcPartition (2 ^ k) (w t)) =
+      dyadicArc ((dyadicWordIndex k hn w).val : ℤ) (k + n - 1) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   induction m with
   | zero =>
-    rw [show (⋂ t : Fin 1, (circleMulMap 2)^[t.1] ⁻¹' equalArcPartition (2 ^ k) (w t)) =
+    rw [show (⋂ t : Fin 1, (circleMulMap 2)^[t.val] ⁻¹' equalArcPartition (2 ^ k) (w t)) =
       equalArcPartition (2 ^ k) (w 0) by ext z; simp [Fin.forall_fin_one],
       equalArcPartition_pow_eq_dyadicArc, val_dyadicWordIndex_one]; simp
   | succ m ih =>
     let tail : Fin (m + 1) → Fin (2 ^ k) := fun j ↦ w j.succ
-    have hsplit : (⋂ t : Fin (m + 2), (circleMulMap 2)^[t.1] ⁻¹'
+    have hsplit : (⋂ t : Fin (m + 2), (circleMulMap 2)^[t.val] ⁻¹'
         equalArcPartition (2 ^ k) (w t)) = equalArcPartition (2 ^ k) (w 0) ∩ circleMulMap 2 ⁻¹'
-        (⋂ t : Fin (m + 1), (circleMulMap 2)^[t.1] ⁻¹' equalArcPartition (2 ^ k) (tail t)) := by
+        (⋂ t : Fin (m + 1), (circleMulMap 2)^[t.val] ⁻¹' equalArcPartition (2 ^ k) (tail t)) := by
       ext z; simp only [mem_iInter, mem_inter_iff, mem_preimage, Fin.forall_fin_succ,
         Fin.val_zero, Function.iterate_zero_apply, Fin.val_succ, Function.iterate_succ_apply, tail]
     rw [hsplit, ih (Nat.le_add_left 1 m) hw.tail, equalArcPartition_pow_eq_dyadicArc]
-    set I := (dyadicWordIndex k (Nat.le_add_left 1 (m + 1)) w).1
-    set J := (dyadicWordIndex k (Nat.le_add_left 1 m) tail).1
+    set I := (dyadicWordIndex k (Nat.le_add_left 1 (m + 1)) w).val
+    set J := (dyadicWordIndex k (Nat.le_add_left 1 m) tail).val
     have hmod_int : (J : ℤ) ≡ (I : ℤ) [ZMOD (2 : ℤ) ^ (k + m)] := by
       change (J : ℤ) % (2 : ℤ) ^ (k + m) = (I : ℤ) % (2 : ℤ) ^ (k + m)
       have hJ : (J : ℤ) = ((I % 2 ^ (k + m) : ℕ) : ℤ) := by
@@ -971,29 +973,29 @@ theorem iInter_preimage_equalArcPartition_pow_eq_dyadicArc {k n : ℕ} (hk : 2 �
     rw [show dyadicArc (J : ℤ) (k + (m + 1) - 1) = dyadicArc (I : ℤ) (k - 1 + (m + 1)) by
       rw [show k + (m + 1) - 1 = k + m by omega, show k - 1 + (m + 1) = k + m by omega]
       exact dyadicArc_eq_of_modEq hmod_int]
-    have hdiv : I / 2 ^ (m + 1) = (w 0).1 := (dyadicWordToNatAux_div_two_pow k (m := 1)
+    have hdiv : I / 2 ^ (m + 1) = (w 0).val := (dyadicWordToNatAux_div_two_pow k (m := 1)
       (n := m + 2) le_rfl (by omega) _).trans (by
         rw [dyadicWordToNatAux_one, dite_eq_left (by omega : 0 < m + 2)]
         exact Nat.mod_eq_of_lt (w 0).isLt)
-    have hdm : (w 0).1 * 2 ^ (m + 1) + I % 2 ^ (m + 1) = I := by
+    have hdm : (w 0).val * 2 ^ (m + 1) + I % 2 ^ (m + 1) = I := by
       rw [mul_comm, ← hdiv, Nat.div_add_mod]
     have hrem := Nat.mod_lt I (Nat.two_pow_pos (m + 1))
     rw [show k + (m + 1 + 1) - 1 = k + (m + 1) by omega]
     exact dyadicArc_inter_preimage_eq hk
-      (by exact_mod_cast (by omega : (w 0).1 * 2 ^ (m + 1) ≤ I))
-      (by exact_mod_cast (by nlinarith : I + 1 ≤ ((w 0).1 + 1) * 2 ^ (m + 1)))
+      (by exact_mod_cast (by omega : (w 0).val * 2 ^ (m + 1) ≤ I))
+      (by exact_mod_cast (by nlinarith : I + 1 ≤ ((w 0).val + 1) * 2 ^ (m + 1)))
 
 /-- Every admissible finite cylinder of `equalArcPartition (2 ^ k)` ($k \ge 2, n \ge 1$) under
 `circleMulMap 2` is connected. -/
 theorem isConnected_iInter_preimage_equalArcPartition_pow {k n : ℕ} (hk : 2 ≤ k) (hn : 1 ≤ n)
     {w : Fin n → Fin (2 ^ k)} (hw : IsDyadicAdmissibleWord k w) :
-    IsConnected (⋂ t : Fin n, (circleMulMap 2)^[t.1] ⁻¹' equalArcPartition (2 ^ k) (w t)) :=
+    IsConnected (⋂ t : Fin n, (circleMulMap 2)^[t.val] ⁻¹' equalArcPartition (2 ^ k) (w t)) :=
   iInter_preimage_equalArcPartition_pow_eq_dyadicArc hk hn hw ▸ isConnected_dyadicArc _ _
 
 /-! ### Non-vacuity and sharpness witnesses -/
 
 private lemma iInter_two_zero_zero_eq :
-    (⋂ t : Fin 2, (circleMulMap 2)^[t.1] ⁻¹'
+    (⋂ t : Fin 2, (circleMulMap 2)^[t.val] ⁻¹'
       equalArcPartition (2 ^ 1) ((![(0 : Fin (2 ^ 1)), 0]) t)) =
       equalArcPartition 2 0 ∩ circleMulMap 2 ⁻¹' equalArcPartition 2 0 := by
   ext z; simp [Fin.forall_fin_two]
@@ -1021,30 +1023,30 @@ theorem isDyadicAdmissibleWord_two_zero_zero :
 
 /-- Sharpness of $2 \le k$ in `iInter_preimage_equalArcPartition_pow_eq_dyadicArc` at $k = 1$. -/
 theorem iInter_preimage_equalArcPartition_two_zero_zero_ne_dyadicArc :
-    (⋂ t : Fin 2, (circleMulMap 2)^[t.1] ⁻¹'
+    (⋂ t : Fin 2, (circleMulMap 2)^[t.val] ⁻¹'
       equalArcPartition (2 ^ 1) ((![(0 : Fin (2 ^ 1)), 0]) t)) ≠
-    dyadicArc ((dyadicWordIndex 1 (by omega : 1 ≤ 2) (![(0 : Fin (2 ^ 1)), 0])).1 : ℤ)
+    dyadicArc ((dyadicWordIndex 1 (by omega : 1 ≤ 2) (![(0 : Fin (2 ^ 1)), 0])).val : ℤ)
       (1 + 2 - 1) := by
   rw [iInter_two_zero_zero_eq, equalArcPartition_two_zero_inter_preimage_eq,
     show dyadicArc ((dyadicWordIndex 1 (by omega : 1 ≤ 2)
-      (![(0 : Fin (2 ^ 1)), 0])).1 : ℤ) (1 + 2 - 1) = circleIcc (0 : ℝ) (1 / 4) by
+      (![(0 : Fin (2 ^ 1)), 0])).val : ℤ) (1 + 2 - 1) = circleIcc (0 : ℝ) (1 / 4) by
         rw [dyadicArc_def, show (dyadicWordIndex 1 (by omega : 1 ≤ 2)
-          (![(0 : Fin (2 ^ 1)), 0])).1 = 0 by decide]; norm_num]
+          (![(0 : Fin (2 ^ 1)), 0])).val = 0 by decide]; norm_num]
   exact fun h ↦ coe_half_notMem_circleIcc_zero_quarter (h ▸ Or.inr rfl)
 
 /-- Sharpness of $2 \le k$ for connectedness: at $k = 1$ ($N = 2$), `[0, 0]` is disconnected. -/
 theorem not_isConnected_iInter_preimage_equalArcPartition_two_zero_zero :
-    ¬ IsConnected (⋂ t : Fin 2, (circleMulMap 2)^[t.1] ⁻¹'
+    ¬ IsConnected (⋂ t : Fin 2, (circleMulMap 2)^[t.val] ⁻¹'
       equalArcPartition (2 ^ 1) ((![(0 : Fin (2 ^ 1)), 0]) t)) :=
   iInter_two_zero_zero_eq ▸ not_isConnected_equalArcPartition_two_zero_inter_preimage
 
 /-- Positive witness at the sharp threshold $k = 2$ ($N = 4$): `[0, 0]` gives `dyadicArc 0 3`. -/
 theorem iInter_preimage_equalArcPartition_four_zero_zero_eq :
-    (⋂ t : Fin 2, (circleMulMap 2)^[t.1] ⁻¹'
+    (⋂ t : Fin 2, (circleMulMap 2)^[t.val] ⁻¹'
       equalArcPartition (2 ^ 2) ((![(0 : Fin (2 ^ 2)), 0]) t)) = dyadicArc 0 3 := by
   have hadm : IsDyadicAdmissibleWord 2 (![(0 : Fin (2 ^ 2)), 0]) := fun t s hst ↦ by
     fin_cases t <;> fin_cases s <;> simp_all
-  have hidx : (dyadicWordIndex 2 (by omega : 1 ≤ 2) (![(0 : Fin (2 ^ 2)), 0])).1 = 0 := by decide
+  have hidx : (dyadicWordIndex 2 (by omega : 1 ≤ 2) (![(0 : Fin (2 ^ 2)), 0])).val = 0 := by decide
   simpa [hidx] using iInter_preimage_equalArcPartition_pow_eq_dyadicArc (k := 2) (by omega)
     (by omega : 1 ≤ 2) hadm
 end DyadicWordCoding

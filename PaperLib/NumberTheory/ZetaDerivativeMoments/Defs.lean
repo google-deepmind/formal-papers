@@ -45,6 +45,11 @@ $\zeta'(\rho)$, under standard Lean axioms.
 
 * S. M. Gonek (1984), *Invent. Math.* **75**, 123–141; K. Soundararajan (2009),
   *Ann. of Math.* (2) **170**, 981–993; S. Kirila (2020), *Mathematika* **66**, 475–497.
+
+## References
+
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -159,8 +164,8 @@ theorem zetaChi_one_sub (s : ℂ) :
     rw [show (Real.pi : ℂ) * (1 - s) / 2 = (Real.pi : ℂ) / 2 - (Real.pi : ℂ) * s / 2 by ring,
       Complex.sin_pi_div_two_sub]
   have hmul : (2 : ℂ) ^ (-s) * (Real.pi : ℂ) ^ (-s) = (2 * Real.pi : ℂ) ^ (-s) := by
-    simpa only [Complex.ofReal_mul, Complex.ofReal_ofNat] using
-      (Complex.mul_cpow_ofReal_nonneg two_pos.le Real.pi_pos.le (-s)).symm
+    simpa only [Complex.ofReal_ofNat] using
+      (Complex.ofReal_mul_cpow two_pos.le (Real.pi : ℂ) (-s)).symm
   rw [h2, hpi, hgam, hsin, mul_assoc (2 : ℂ) ((2 : ℂ) ^ (-s)) ((Real.pi : ℂ) ^ (-s)), hmul]
 
 /-- Product identity `χ(s) * χ(1 - s) = 1` away from integers. -/
@@ -176,8 +181,8 @@ theorem zetaChi_mul_zetaChi_one_sub {s : ℂ} (hs : ∀ n : ℤ, s ≠ n) :
   have h2pipow : (Real.pi : ℂ) ^ (s - 1) * (2 * Real.pi : ℂ) ^ (-s) =
       (2 : ℂ) ^ (-s) * (Real.pi : ℂ)⁻¹ := by
     have hmul : (2 * Real.pi : ℂ) ^ (-s) = (2 : ℂ) ^ (-s) * (Real.pi : ℂ) ^ (-s) := by
-      simpa only [Complex.ofReal_mul, Complex.ofReal_ofNat] using
-        Complex.mul_cpow_ofReal_nonneg two_pos.le Real.pi_pos.le (-s)
+      simpa only [Complex.ofReal_ofNat] using
+        Complex.ofReal_mul_cpow two_pos.le (Real.pi : ℂ) (-s)
     rw [hmul, mul_left_comm, ← Complex.cpow_add _ _ hpi_ne,
       show s - 1 + -s = (-1 : ℂ) by ring, Complex.cpow_neg_one]
   have htrig : Complex.sin ((Real.pi : ℂ) * s / 2) * Complex.cos ((Real.pi : ℂ) * s / 2) =

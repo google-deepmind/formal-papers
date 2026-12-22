@@ -54,6 +54,11 @@ equivalence `Real.IsCFEquiv` ($\exists n, m \ge 1,\ \alpha_n = \beta_m$):
   `Real.not_isCFEquiv_goldenRatio_sqrt_two`,
   `Real.add_ne_intCast_and_sub_ne_intCast_of_isCFEquiv_goldenRatio_sqrt_two`: characterizations of
   `φ` and `√2` equivalence classes, quadratic-field membership, and linear disjointness.
+
+## References
+
+* Viktoria Rudykh, Nikita Shulga, *Difference of irrationality measure functions*,
+  arXiv:2305.10264 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

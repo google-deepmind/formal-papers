@@ -2,6 +2,12 @@ module
 
 public import PaperLib.Computability.Complexity.EdmondsMatching.Hierarchy
 import Mathlib.Data.List.GetD
+import Mathlib.Data.List.Nodup
+import Mathlib.Data.Nat.Cast.Defs
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Set
+import Mathlib.Tactic.Tauto
 
 /-!
 # Edmonds' Maximum Weight Matching Algorithm: Top-Down Blossom Rebasing
@@ -1245,7 +1251,14 @@ theorem rebaseOneBlossom_step {N : ℕ} {W : List ℤ} {T : ℕ} {st : EdmondsSt
                 fun p => (p.1.bid, p.2)).map g) := by
           rw [List.map_map]; rfl
         rw [hcomp]
-        exact (hsub_nr.map g).sum_eq
+        have hperm_sum : ∀ {l₁ l₂ : List ℤ}, l₁.Perm l₂ → l₁.sum = l₂.sum := by
+          intro l₁ l₂ hp
+          induction hp with
+          | nil => rfl
+          | cons _ _ ih => simp [ih]
+          | swap _ _ _ => simp; ring
+          | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+        exact hperm_sum (hsub_nr.map g)
       rw [hsum_eq1]
       have hzero_lt : ∀ r ∈ newReqs, decide (N ≤ r.1) = false → g r = 0 := by
         intro r hr hf

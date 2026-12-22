@@ -40,6 +40,11 @@ and simple chains `C_{n, q, S}`.
   `NicholsAlgebra.GeneralizedDynkinDiagram.SimpleChainVertexCond`,
   `NicholsAlgebra.GeneralizedDynkinDiagram.IsSimpleChain`,
   `NicholsAlgebra.GeneralizedDynkinDiagram.simpleChainGDD`
+
+## References
+
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -424,6 +429,33 @@ theorem isConnected_ofBraiding_iff (q : Matrix I I G) :
     (ofBraiding q).IsConnected ↔ (diagramGraph q).Connected := by
   rw [isConnected_iff, graph_ofBraiding]
 
+/-- Every vertex of a connected generalized Dynkin diagram on a nontrivial vertex set is adjacent
+to at least one other vertex in `D.graph`. -/
+theorem IsConnected.exists_graph_adj {D : GeneralizedDynkinDiagram I G} [Nontrivial I]
+    (h : D.IsConnected) (i : I) : ∃ j : I, D.graph.Adj i j := by
+  obtain ⟨j, hij⟩ := exists_ne i
+  obtain ⟨w⟩ := h.preconnected i j
+  cases w with
+  | nil => exact absurd rfl hij
+  | cons hadj _ => exact ⟨_, hadj⟩
+
+/-- Every vertex of a connected generalized Dynkin diagram on a nontrivial vertex set has at least
+one distinct neighbor with non-unit edge label. -/
+theorem IsConnected.exists_edgeLabel_ne_one {D : GeneralizedDynkinDiagram I G} [Nontrivial I]
+    (h : D.IsConnected) (i : I) : ∃ j : I, j ≠ i ∧ D.edgeLabel i j ≠ 1 := by
+  obtain ⟨j, hadj⟩ := h.exists_graph_adj i
+  exact ⟨j, ((D.graph_adj_iff_ne_and_edgeLabel_ne_one i j).mp hadj).1.symm,
+    (D.graph_adj i j).mp hadj⟩
+
+/-- A generalized Dynkin diagram on a nontrivial vertex set whose edge labels are all `1` is not
+connected. -/
+theorem not_isConnected_of_edgeLabel_eq_one {D : GeneralizedDynkinDiagram I G} [Nontrivial I]
+    (h : ∀ i j : I, D.edgeLabel i j = 1) : ¬ D.IsConnected := by
+  intro hconn
+  obtain ⟨i⟩ := hconn.nonempty
+  obtain ⟨j, _, hne⟩ := hconn.exists_edgeLabel_ne_one i
+  exact hne (h i j)
+
 /-- Isomorphism between two generalized Dynkin diagrams, given by a bijection of vertex sets
 preserving vertex labels and edge labels. -/
 structure Iso (D₁ : GeneralizedDynkinDiagram I G) (D₂ : GeneralizedDynkinDiagram J G) where
@@ -435,12 +467,14 @@ structure Iso (D₁ : GeneralizedDynkinDiagram I G) (D₂ : GeneralizedDynkinDia
   edgeLabel_eq : ∀ i₁ i₂ : I, D₂.edgeLabel (equiv i₁) (equiv i₂) = D₁.edgeLabel i₁ i₂
 
 /-- Reflexive identity isomorphism of a generalized Dynkin diagram. -/
+@[expose]
 def Iso.refl (D : GeneralizedDynkinDiagram I G) : Iso D D where
   equiv := Equiv.refl I
   vertexLabel_eq _ := rfl
   edgeLabel_eq _ _ := rfl
 
 /-- Symmetric inverse of a generalized Dynkin diagram isomorphism. -/
+@[expose]
 def Iso.symm {D₁ : GeneralizedDynkinDiagram I G} {D₂ : GeneralizedDynkinDiagram J G}
     (e : Iso D₁ D₂) : Iso D₂ D₁ where
   equiv := e.equiv.symm
@@ -454,6 +488,7 @@ def Iso.symm {D₁ : GeneralizedDynkinDiagram I G} {D₂ : GeneralizedDynkinDiag
     exact h.symm
 
 /-- Composition of generalized Dynkin diagram isomorphisms. -/
+@[expose]
 def Iso.trans {D₁ : GeneralizedDynkinDiagram I G} {D₂ : GeneralizedDynkinDiagram J G}
     {D₃ : GeneralizedDynkinDiagram K_idx G} (e₁ : Iso D₁ D₂) (e₂ : Iso D₂ D₃) : Iso D₁ D₃ where
   equiv := e₁.equiv.trans e₂.equiv
@@ -482,6 +517,7 @@ theorem IsIso.trans {D₁ : GeneralizedDynkinDiagram I G} {D₂ : GeneralizedDyn
 
 /-- A generalized Dynkin diagram isomorphism induces a graph isomorphism of underlying simple
 graphs. -/
+@[expose]
 def Iso.graphIso {D₁ : GeneralizedDynkinDiagram I G} {D₂ : GeneralizedDynkinDiagram J G}
     (e : Iso D₁ D₂) : D₁.graph ≃g D₂.graph where
   toEquiv := e.equiv
@@ -515,10 +551,11 @@ theorem reindex_edgeLabel (D : GeneralizedDynkinDiagram I G) (e : J ≃ I) (j₁
     (D.reindex e).edgeLabel j₁ j₂ = D.edgeLabel (e j₁) (e j₂) := by rfl
 
 /-- Canonical isomorphism `D.reindex e ≃ D`. -/
+@[expose]
 def reindexIso (D : GeneralizedDynkinDiagram I G) (e : J ≃ I) : Iso (D.reindex e) D where
   equiv := e
-  vertexLabel_eq _ := rfl
-  edgeLabel_eq _ _ := rfl
+  vertexLabel_eq j := (reindex_vertexLabel D e j).symm
+  edgeLabel_eq j₁ j₂ := (reindex_edgeLabel D e j₁ j₂).symm
 
 theorem isIso_reindex (D : GeneralizedDynkinDiagram I G) (e : J ≃ I) :
     (D.reindex e).IsIso D := ⟨D.reindexIso e⟩
@@ -570,15 +607,16 @@ theorem omitVertex_edgeLabel {n : ℕ} (D : GeneralizedDynkinDiagram (Fin (n + 1
 
 /-- Any diagram isomorphism on `Fin (n + 1)` carries `D₁.omitVertex k` isomorphically onto
 `D₂.omitVertex (e.equiv k)`. -/
+@[expose]
 noncomputable def Iso.omitVertex {n : ℕ} {D₁ D₂ : GeneralizedDynkinDiagram (Fin (n + 1)) G}
     (e : Iso D₁ D₂) (k : Fin (n + 1)) :
     Iso (D₁.omitVertex k) (D₂.omitVertex (e.equiv k)) := by
   let subEquiv : {x : Fin (n + 1) // x ≠ k} ≃ {y : Fin (n + 1) // y ≠ e.equiv k} :=
-    { toFun := fun x ↦ ⟨e.equiv x.1, fun hy ↦ x.2 (e.equiv.injective hy)⟩
-      invFun := fun y ↦ ⟨e.equiv.symm y.1,
-        fun hx ↦ y.2 ((e.equiv.apply_symm_apply y.1).symm.trans (congrArg e.equiv hx))⟩
-      left_inv := fun x ↦ Subtype.ext (e.equiv.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.equiv.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e.equiv x.val, fun hy ↦ x.property (e.equiv.injective hy)⟩
+      invFun := fun y ↦ ⟨e.equiv.symm y.val,
+        fun hx ↦ y.property ((e.equiv.apply_symm_apply y.val).symm.trans (congrArg e.equiv hx))⟩
+      left_inv := fun x ↦ Subtype.ext (e.equiv.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.equiv.apply_symm_apply y.val) }
   let embSub (m : Fin (n + 1)) : Fin n ≃ {x : Fin (n + 1) // x ≠ m} :=
     Equiv.ofBijective (fun i ↦ ⟨m.succAbove i, Fin.succAbove_ne m i⟩)
       ⟨fun i j hij ↦ Fin.succAbove_right_injective (congrArg Subtype.val hij),
@@ -792,18 +830,18 @@ theorem isLabelledChain_def {G : Type*} [CommGroup G] {n : ℕ}
   `(d_k + 1 = 0 ∧ m_{k,k-1} m_{k,k+1} - 1 = 0) ∨ (d_k m_{k,k-1} = 1 ∧ d_k m_{k,k+1} = 1)`. -/
 def SimpleChainVertexCond {K : Type*} [CommRing K] {n : ℕ} (hn : 2 ≤ n)
     (D : GeneralizedDynkinDiagram (Fin n) Kˣ) (k : Fin n) : Prop :=
-  if hk0 : k.1 = 0 then
+  if hk0 : k.val = 0 then
     ((D.vertexLabel k : K) * (D.edgeLabel k ⟨1, by omega⟩ : K) - 1) *
       ((D.vertexLabel k : K) + 1) = 0
-  else if hkn : k.1 = n - 1 then
+  else if hkn : k.val = n - 1 then
     ((D.vertexLabel k : K) * (D.edgeLabel k ⟨n - 2, by omega⟩ : K) - 1) *
       ((D.vertexLabel k : K) + 1) = 0
   else
     ((D.vertexLabel k : K) + 1 = 0 ∧
-      (D.edgeLabel k ⟨k.1 - 1, by omega⟩ : K) *
-        (D.edgeLabel k ⟨k.1 + 1, by omega⟩ : K) - 1 = 0) ∨
-    ((D.vertexLabel k : K) * (D.edgeLabel k ⟨k.1 - 1, by omega⟩ : K) = 1 ∧
-      (D.vertexLabel k : K) * (D.edgeLabel k ⟨k.1 + 1, by omega⟩ : K) = 1)
+      (D.edgeLabel k ⟨k.val - 1, by omega⟩ : K) *
+        (D.edgeLabel k ⟨k.val + 1, by omega⟩ : K) - 1 = 0) ∨
+    ((D.vertexLabel k : K) * (D.edgeLabel k ⟨k.val - 1, by omega⟩ : K) = 1 ∧
+      (D.vertexLabel k : K) * (D.edgeLabel k ⟨k.val + 1, by omega⟩ : K) = 1)
 
 /-- Heckenberger's simple chain predicate for `n ≥ 2`: `D` is a labelled chain satisfying
 `SimpleChainVertexCond` at every vertex `k : Fin n`. -/
@@ -813,7 +851,7 @@ def IsSimpleChain {K : Type*} [CommRing K] {n : ℕ} (hn : 2 ≤ n)
 
 @[simp]
 theorem simpleChainVertexCond_of_zero {K : Type*} [CommRing K] {n : ℕ} (hn : 2 ≤ n)
-    (D : GeneralizedDynkinDiagram (Fin n) Kˣ) {k : Fin n} (hk : k.1 = 0) :
+    (D : GeneralizedDynkinDiagram (Fin n) Kˣ) {k : Fin n} (hk : k.val = 0) :
     SimpleChainVertexCond hn D k ↔
       ((D.vertexLabel k : K) * (D.edgeLabel k ⟨1, by omega⟩ : K) - 1) *
         ((D.vertexLabel k : K) + 1) = 0 := by
@@ -821,7 +859,7 @@ theorem simpleChainVertexCond_of_zero {K : Type*} [CommRing K] {n : ℕ} (hn : 2
 
 @[simp]
 theorem simpleChainVertexCond_of_last {K : Type*} [CommRing K] {n : ℕ} (hn : 2 ≤ n)
-    (D : GeneralizedDynkinDiagram (Fin n) Kˣ) {k : Fin n} (hk : k.1 = n - 1) :
+    (D : GeneralizedDynkinDiagram (Fin n) Kˣ) {k : Fin n} (hk : k.val = n - 1) :
     SimpleChainVertexCond hn D k ↔
       ((D.vertexLabel k : K) * (D.edgeLabel k ⟨n - 2, by omega⟩ : K) - 1) *
         ((D.vertexLabel k : K) + 1) = 0 := by
@@ -829,13 +867,13 @@ theorem simpleChainVertexCond_of_last {K : Type*} [CommRing K] {n : ℕ} (hn : 2
   simp only [SimpleChainVertexCond, hk, hn1, ↓reduceDIte]
 
 theorem simpleChainVertexCond_of_interior {K : Type*} [CommRing K] {n : ℕ} (hn : 2 ≤ n)
-    (D : GeneralizedDynkinDiagram (Fin n) Kˣ) {k : Fin n} (hk0 : k.1 ≠ 0) (hkn : k.1 ≠ n - 1) :
+    (D : GeneralizedDynkinDiagram (Fin n) Kˣ) {k : Fin n} (hk0 : k.val ≠ 0) (hkn : k.val ≠ n - 1) :
     SimpleChainVertexCond hn D k ↔
       ((D.vertexLabel k : K) + 1 = 0 ∧
-        (D.edgeLabel k ⟨k.1 - 1, by omega⟩ : K) *
-          (D.edgeLabel k ⟨k.1 + 1, by omega⟩ : K) - 1 = 0) ∨
-      ((D.vertexLabel k : K) * (D.edgeLabel k ⟨k.1 - 1, by omega⟩ : K) = 1 ∧
-        (D.vertexLabel k : K) * (D.edgeLabel k ⟨k.1 + 1, by omega⟩ : K) = 1) := by
+        (D.edgeLabel k ⟨k.val - 1, by omega⟩ : K) *
+          (D.edgeLabel k ⟨k.val + 1, by omega⟩ : K) - 1 = 0) ∨
+      ((D.vertexLabel k : K) * (D.edgeLabel k ⟨k.val - 1, by omega⟩ : K) = 1 ∧
+        (D.vertexLabel k : K) * (D.edgeLabel k ⟨k.val + 1, by omega⟩ : K) = 1) := by
   simp only [SimpleChainVertexCond, hk0, hkn, ↓reduceDIte]
 
 @[simp]
@@ -854,17 +892,17 @@ noncomputable def simpleChainGDD {K : Type*} [CommRing K] (n : ℕ) (q : Kˣ)
     (S : Finset (Fin n)) : GeneralizedDynkinDiagram (Fin n) Kˣ where
   vertexLabel k := by
     classical
-    exact if hk : k.1 + 1 < n then
+    exact if hk : k.val + 1 < n then
       let εk : Kˣ := if k ∈ S then q else q⁻¹
-      let εnext : Kˣ := if (⟨k.1 + 1, hk⟩ : Fin n) ∈ S then q else q⁻¹
+      let εnext : Kˣ := if (⟨k.val + 1, hk⟩ : Fin n) ∈ S then q else q⁻¹
       if εk = εnext then εnext⁻¹ else -1
     else
       if k ∈ S then -1 else q
   edgeLabel i j := by
     classical
-    exact if h1 : j.1 = i.1 + 1 then
+    exact if h1 : j.val = i.val + 1 then
       if j ∈ S then q else q⁻¹
-    else if h2 : i.1 = j.1 + 1 then
+    else if h2 : i.val = j.val + 1 then
       if i ∈ S then q else q⁻¹
     else 1
   edgeLabel_self i := by
@@ -876,30 +914,30 @@ noncomputable def simpleChainGDD {K : Type*} [CommRing K] (n : ℕ) (q : Kˣ)
 
 @[simp]
 theorem simpleChainGDD_edgeLabel_succ {K : Type*} [CommRing K] {n : ℕ} (q : Kˣ)
-    (S : Finset (Fin n)) {i j : Fin n} (h : j.1 = i.1 + 1) :
+    (S : Finset (Fin n)) {i j : Fin n} (h : j.val = i.val + 1) :
     (simpleChainGDD n q S).edgeLabel i j = if j ∈ S then q else q⁻¹ := by
   classical simp [simpleChainGDD, h]
 
 @[simp]
 theorem simpleChainGDD_edgeLabel_of_not_adj {K : Type*} [CommRing K] {n : ℕ} (q : Kˣ)
-    (S : Finset (Fin n)) {i j : Fin n} (h1 : j.1 ≠ i.1 + 1) (h2 : i.1 ≠ j.1 + 1) :
+    (S : Finset (Fin n)) {i j : Fin n} (h1 : j.val ≠ i.val + 1) (h2 : i.val ≠ j.val + 1) :
     (simpleChainGDD n q S).edgeLabel i j = 1 := by
   classical simp [simpleChainGDD, h1, h2]
 
 @[simp]
 theorem simpleChainGDD_vertexLabel_of_lt {K : Type*} [CommRing K] {n : ℕ} (q : Kˣ)
-    (S : Finset (Fin n)) {k : Fin n} (hk : k.1 + 1 < n) :
+    (S : Finset (Fin n)) {k : Fin n} (hk : k.val + 1 < n) :
     (simpleChainGDD n q S).vertexLabel k = by
       classical
       exact
         let εk : Kˣ := if k ∈ S then q else q⁻¹
-        let εnext : Kˣ := if (⟨k.1 + 1, hk⟩ : Fin n) ∈ S then q else q⁻¹
+        let εnext : Kˣ := if (⟨k.val + 1, hk⟩ : Fin n) ∈ S then q else q⁻¹
         if εk = εnext then εnext⁻¹ else -1 := by
   classical simp [simpleChainGDD, hk]
 
 @[simp]
 theorem simpleChainGDD_vertexLabel_of_not_lt {K : Type*} [CommRing K] {n : ℕ} (q : Kˣ)
-    (S : Finset (Fin n)) {k : Fin n} (hk : ¬ k.1 + 1 < n) :
+    (S : Finset (Fin n)) {k : Fin n} (hk : ¬ k.val + 1 < n) :
     (simpleChainGDD n q S).vertexLabel k = if k ∈ S then -1 else q := by
   classical simp [simpleChainGDD, hk]
 
@@ -915,33 +953,33 @@ theorem isSimpleChain_simpleChainGDD {K : Type*} [CommRing K] {n : ℕ}
   have hqinv : q⁻¹ ≠ 1 := inv_ne_one.mpr hq
   refine ⟨fun i j hij ↦ ?_, fun k ↦ ?_⟩
   · classical
-    change (simpleChainGDD n q S).edgeLabel i j ≠ 1 ↔ |(j.1 : ℤ) - (i.1 : ℤ)| = 1
+    change (simpleChainGDD n q S).edgeLabel i j ≠ 1 ↔ |(j.val : ℤ) - (i.val : ℤ)| = 1
     rw [int_abs_sub_eq_one_iff]
-    by_cases h1 : j.1 = i.1 + 1
+    by_cases h1 : j.val = i.val + 1
     · rw [simpleChainGDD_edgeLabel_succ q S h1]
       simp only [h1, true_or, iff_true]
       split_ifs <;> assumption
-    · by_cases h2 : i.1 = j.1 + 1
+    · by_cases h2 : i.val = j.val + 1
       · rw [(simpleChainGDD n q S).edgeLabel_symm, simpleChainGDD_edgeLabel_succ q S h2]
         simp only [h2, or_true, iff_true]
         split_ifs <;> assumption
       · simp [simpleChainGDD, h1, h2]
   · classical
-    have hk_bound : k.1 < n := k.2
+    have hk_bound : k.val < n := k.isLt
     unfold SimpleChainVertexCond
     split_ifs with hk0 hkn
-    · have hk_lt : k.1 + 1 < n := by omega
-      have hsucc : (⟨1, by omega⟩ : Fin n).1 = k.1 + 1 := by dsimp; omega
+    · have hk_lt : k.val + 1 < n := by omega
+      have hsucc : (⟨1, by omega⟩ : Fin n).val = k.val + 1 := by dsimp; omega
       have hedge := simpleChainGDD_edgeLabel_succ q S hsucc
-      have hfin1 : (⟨k.1 + 1, hk_lt⟩ : Fin n) = ⟨1, by omega⟩ := by
+      have hfin1 : (⟨k.val + 1, hk_lt⟩ : Fin n) = ⟨1, by omega⟩ := by
         ext; dsimp; omega
       rw [hedge]
       simp only [simpleChainGDD, hk_lt, ↓reduceDIte, hfin1]
       set ε0 : Kˣ := if k ∈ S then q else q⁻¹
       set ε1 : Kˣ := if (⟨1, by omega⟩ : Fin n) ∈ S then q else q⁻¹
       by_cases heq : ε0 = ε1 <;> simp [heq]
-    · have hk_nlt : ¬ k.1 + 1 < n := by omega
-      have hprev : k.1 = (⟨n - 2, by omega⟩ : Fin n).1 + 1 := by dsimp; omega
+    · have hk_nlt : ¬ k.val + 1 < n := by omega
+      have hprev : k.val = (⟨n - 2, by omega⟩ : Fin n).val + 1 := by dsimp; omega
       have hedge : (simpleChainGDD n q S).edgeLabel k ⟨n - 2, by omega⟩ =
           if k ∈ S then q else q⁻¹ := by
         rw [(simpleChainGDD n q S).edgeLabel_symm]
@@ -949,20 +987,20 @@ theorem isSimpleChain_simpleChainGDD {K : Type*} [CommRing K] {n : ℕ}
       rw [hedge]
       simp only [simpleChainGDD, hk_nlt, ↓reduceDIte]
       by_cases hmem : k ∈ S <;> simp [hmem]
-    · have hk_lt : k.1 + 1 < n := by omega
-      have hprev : k.1 = (⟨k.1 - 1, by omega⟩ : Fin n).1 + 1 := by dsimp; omega
-      have hnext : (⟨k.1 + 1, by omega⟩ : Fin n).1 = k.1 + 1 := rfl
-      have hedge_prev : (simpleChainGDD n q S).edgeLabel k ⟨k.1 - 1, by omega⟩ =
+    · have hk_lt : k.val + 1 < n := by omega
+      have hprev : k.val = (⟨k.val - 1, by omega⟩ : Fin n).val + 1 := by dsimp; omega
+      have hnext : (⟨k.val + 1, by omega⟩ : Fin n).val = k.val + 1 := rfl
+      have hedge_prev : (simpleChainGDD n q S).edgeLabel k ⟨k.val - 1, by omega⟩ =
           if k ∈ S then q else q⁻¹ := by
         rw [(simpleChainGDD n q S).edgeLabel_symm]
         exact simpleChainGDD_edgeLabel_succ q S hprev
-      have hedge_next : (simpleChainGDD n q S).edgeLabel k ⟨k.1 + 1, by omega⟩ =
-          if (⟨k.1 + 1, by omega⟩ : Fin n) ∈ S then q else q⁻¹ :=
+      have hedge_next : (simpleChainGDD n q S).edgeLabel k ⟨k.val + 1, by omega⟩ =
+          if (⟨k.val + 1, by omega⟩ : Fin n) ∈ S then q else q⁻¹ :=
         simpleChainGDD_edgeLabel_succ q S hnext
       rw [hedge_prev, hedge_next]
       simp only [simpleChainGDD, hk_lt, ↓reduceDIte]
       set εk : Kˣ := if k ∈ S then q else q⁻¹
-      set εn : Kˣ := if (⟨k.1 + 1, by omega⟩ : Fin n) ∈ S then q else q⁻¹
+      set εn : Kˣ := if (⟨k.val + 1, by omega⟩ : Fin n) ∈ S then q else q⁻¹
       by_cases heq : εk = εn
       · right
         simp [heq]

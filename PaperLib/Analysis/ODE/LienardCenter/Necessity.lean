@@ -27,6 +27,12 @@ Strict branch-equation Grönwall comparison, winding-step contradiction, Cherkas
 characterization (`ODE.isPhaseCenter_iff_eventually_odd_of_analytic`), and active witnesses
 (`ODE.isIsochronousCenter_harmonic`, `ODE.isPhaseCenter_harmonic`,
 `ODE.not_isPhaseCenter_quadDamping`).
+
+## References
+
+* Olga S. Rozanova, *Criterion of singularity formation for radial solutions of the pressureless
+  Euler-Poisson equations in exceptional dimension*, arXiv:2408.13794 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -224,14 +230,14 @@ private lemma cherkas_branch_sq_ode {g y y' Z u φ F : ℝ → ℝ} {a b σ r₁
       exact intermediate_value_Icc' hab.le hZ_c this
   let _ : CompactSpace (Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
   let he := Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective
-    (fun t : Icc a b ↦ ⟨Z t.1, hZ_maps t.1 t.2⟩)
+    (fun t : Icc a b ↦ ⟨Z t.val, hZ_maps t.val t.property⟩)
     ⟨fun _ _ h ↦ Subtype.ext (hZ_inj (Subtype.coe_prop _) (Subtype.coe_prop _)
        (congrArg Subtype.val h)),
-     fun z ↦ let ⟨t, ht, htz⟩ := hZ_surj z.1 z.2; ⟨⟨t, ht⟩, Subtype.ext htz⟩⟩)
+     fun z ↦ let ⟨t, ht, htz⟩ := hZ_surj z.val z.property; ⟨⟨t, ht⟩, Subtype.ext htz⟩⟩)
     ((continuousOn_iff_continuous_domRestrict.mp hZ_c).subtype_mk _)
   let t_inv : ℝ → ℝ := fun z ↦ if hz : z ∈ Icc z_lo z_hi then (he.symm ⟨z, hz⟩ : ℝ) else a
   have ht_inv_c : ContinuousOn t_inv (Icc z_lo z_hi) := continuousOn_iff_continuous_domRestrict.mpr
-    ((continuous_subtype_val.comp he.symm.continuous).congr fun ⟨z, hz⟩ ↦ by
+    ((continuous_subtypeVal.comp he.symm.continuous).congr fun ⟨z, hz⟩ ↦ by
       change (he.symm ⟨z, hz⟩ : ℝ) = t_inv z; dsimp [t_inv]; simp [hz])
   have ht_inv_mem : ∀ z ∈ Icc z_lo z_hi, t_inv z ∈ Icc a b := fun z hz ↦ by
     dsimp [t_inv]; simp [hz]
@@ -557,7 +563,7 @@ private lemma eventually_odd_of_isPhaseCenter {f g : ℝ → ℝ} (hf : Analytic
     refine ⟨?_, by simp only [tsub_le_iff_right, le_add_iff_nonneg_right]; positivity⟩
     have : (j : ℝ) ≤ k := by exact_mod_cast hj
     nlinarith [Real.two_pi_pos]
-  choose t_seq ht_seq using fun j : {j : ℕ // j ≤ k} ↦ h_seq j.1 j.2
+  choose t_seq ht_seq using fun j : {j : ℕ // j ≤ k} ↦ h_seq j.val j.property
   let t₀_fn : ℕ → ℝ := fun j ↦ if hj : j ≤ k then t_seq ⟨j, hj⟩ else T
   have ht_0 : t₀_fn 0 = 0 := by
     have h0 := (ht_seq ⟨0, Nat.zero_le k⟩).2

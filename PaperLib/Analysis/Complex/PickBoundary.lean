@@ -37,6 +37,11 @@ and boundary density and atom recovery for holomorphic extensions of Stieltjes f
 * `Complex.representsBergPick_neg_stieltjesExtension`,
   `Complex.measure_map_restrict_eq_withDensity_of_tendstoUniformlyOn`,
   `Complex.measureReal_singleton_eq_iff_tendsto_neg_mul_im`: Stieltjes boundary inversion.
+
+## References
+
+* Christian Berg, *A complete Bernstein function related to the fractal dimension of Pascal's
+  pyramid modulo a prime*, arXiv:2402.08378 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -952,8 +957,8 @@ theorem measure_restrict_eq_withDensity_of_tendstoUniformlyOn (h : RepresentsBer
   set μ_U : Measure U := μ.comap ι
   set ν_U : Measure U := ν.comap ι
   have hμU_loc : IsLocallyFiniteMeasure μ_U := ⟨fun u ↦ by
-    obtain ⟨V, hVnhds, hVfin⟩ := hμloc.1 (ι u)
-    refine ⟨ι ⁻¹' V, continuous_subtype_val.continuousAt.preimage_mem_nhds hVnhds, ?_⟩
+    obtain ⟨V, hVnhds, hVfin⟩ := hμloc.finiteAtNhds (ι u)
+    refine ⟨ι ⁻¹' V, continuous_subtypeVal.continuousAt.preimage_mem_nhds hVnhds, ?_⟩
     rw [hemb.comap_apply]
     exact lt_of_le_of_lt (measure_mono (image_preimage_subset ι V)) hVfin⟩
   have hνU_loc : IsLocallyFiniteMeasure ν_U := ⟨fun u ↦ by
@@ -961,7 +966,7 @@ theorem measure_restrict_eq_withDensity_of_tendstoUniformlyOn (h : RepresentsBer
     refine ⟨K, hKnhds, ?_⟩
     rw [hemb.comap_apply]
     set K' : Set ℝ := ι '' K
-    have hK'comp : IsCompact K' := hKcomp.image continuous_subtype_val
+    have hK'comp : IsCompact K' := hKcomp.image continuous_subtypeVal
     have hK'U : K' ⊆ U := Subtype.coe_image_subset U K
     obtain ⟨C, hC⟩ := hK'comp.exists_bound_of_continuousOn (hφ_cont.mono hK'U)
     rw [withDensity_apply _ hK'comp.measurableSet,
@@ -976,12 +981,12 @@ theorem measure_restrict_eq_withDensity_of_tendstoUniformlyOn (h : RepresentsBer
     refine Measure.ext_of_integral_eq_on_compactlySupported fun g₀ ↦ ?_
     set g : ℝ → ℝ := Function.extend ι g₀ 0
     have hg_cont : Continuous g := g₀.hasCompactSupport.continuous_extend_zero hU g₀.continuous
-    have hg_supp : HasCompactSupport g := g₀.hasCompactSupport.extend_zero continuous_subtype_val
+    have hg_supp : HasCompactSupport g := g₀.hasCompactSupport.extend_zero continuous_subtypeVal
     set K : Set ℝ := ι '' tsupport g₀
-    have hKcomp : IsCompact K := g₀.hasCompactSupport.image continuous_subtype_val
+    have hKcomp : IsCompact K := g₀.hasCompactSupport.image continuous_subtypeVal
     have hKU : K ⊆ U := Subtype.coe_image_subset U _
     have htsupp : tsupport g = K :=
-      g₀.hasCompactSupport.tsupport_extend_zero continuous_subtype_val Subtype.val_injective
+      g₀.hasCompactSupport.tsupport_extend_zero continuous_subtypeVal Subtype.val_injective
     have hg_out : ∀ x ∉ K, g x = 0 := fun x hx ↦
       image_eq_zero_of_notMem_tsupport (htsupp.symm ▸ hx)
     have hg_outU : ∀ x ∉ U, g x = 0 := fun x hx ↦ hg_out x fun hxK ↦ hx (hKU hxK)

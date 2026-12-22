@@ -39,6 +39,11 @@ is independent of `w ↦ w 1` under `multivariateGaussian 0 K`.
   `ProbabilityTheory.measureReal_multivariateGaussian_finTwo_nonpos_half`,
   `ProbabilityTheory.measureReal_multivariateGaussian_finTwo_nonpos_neg_half`: non-vacuity and
   correlation-sensitivity witnesses at `ρ = 0`, `ρ = 1 / 2`, and `ρ = -1 / 2`.
+
+## References
+
+* Silvio C. Patricio, *Boundary inference for the Makeham term in mortality models*,
+  arXiv:2610.03685 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

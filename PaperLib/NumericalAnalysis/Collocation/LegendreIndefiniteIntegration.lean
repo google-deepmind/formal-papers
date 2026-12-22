@@ -10,6 +10,7 @@ public import PaperLib.NumericalAnalysis.Collocation.IndefiniteIntegration
 import PaperLib.Analysis.ODE.RouthHurwitz
 import PaperLib.NumericalAnalysis.Quadrature.LagrangeInterpolation
 import Mathlib.Algebra.Algebra.Spectrum.Basic
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.FieldTheory.IsRealClosed.Real
@@ -41,6 +42,11 @@ Stenger's spectral positivity fails without the orthogonal polynomial node distr
   `Collocation.hasPositiveRealSpectrum_legendre_indefIntMatrixNeg_three`.
 * **Sharpness counterexample**:
   `Collocation.exists_nodes_not_hasPositiveRealSpectrum`.
+
+## References
+
+* Frank Stenger, *Indefinite Integration Operators Identities and their Approximations*,
+  arXiv:1809.05607 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -38,6 +38,8 @@ rational-approximation and $B$-process dual exponential sums:
 
 * S. W. Graham and G. Kolesnik, *Van der Corput's Method of Exponential Sums* (1991), London
   Mathematical Society Lecture Note Series **126**, Cambridge University Press, Chapter 3.
+* Joshua Stucky, *Certain floor function sums over powers*, arXiv:2208.05589 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

@@ -58,6 +58,11 @@ centerless perfect BFC conjecture of Neumann and Vaughan-Lee (1977).
   `Group.neumannVaughanLeeConjecture_iff_isNBFC`, `Group.neumannVaughanLeeConjecture_univ_iff`,
   `Group.natCard_le_bfcNumber_sq_of_neumannVaughanLee`,
   `Group.natCard_le_sq_of_neumannVaughanLee`, `Group.natCard_le_bfcNumber_sq_of_subsingleton`.
+
+## References
+
+* Ilya Gorshkov, *On the order of a finite group with trivial centre and bounded conjugacy
+  classes*, arXiv:2609.31387 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -370,7 +375,7 @@ theorem relIndex_iInf_centralizer_finset_le {n : ℕ} [Group.IsNBFC G n]
         relIndex_iInf_le (L := H) _
     _ ≤ ∏ _x : ↥S, n :=
         Finset.prod_le_prod fun x _ ↦
-          (H.centralizerIndex_def x.1).symm.trans_le (H.centralizerIndex_le x.1)
+          (H.centralizerIndex_def x.val).symm.trans_le (H.centralizerIndex_le x.val)
     _ = n ^ S.card := by simp
 
 /-- **Iterated Poincaré finiteness (indexed tuple form)**: in an $n$-BFC group, the intersection of
@@ -635,7 +640,7 @@ theorem exists_fin_sup_closure_eq_top_and_le_logb_index {C : Type*} [Group C]
   · have hrng : Set.range (fun i : Fin S.card ↦ (S.equivFin.symm i : C)) = (S : Set C) := by
       ext x
       simp only [Set.mem_range, Finset.mem_coe]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (S.equivFin.symm i).2,
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (S.equivFin.symm i).property,
         fun hx ↦ ⟨S.equivFin ⟨x, hx⟩, by simp⟩⟩
     rwa [hrng]
 
@@ -663,7 +668,7 @@ namespace MulAut
 
 private lemma evalGeneratingSet_injective {G : Type*} [Group G] {S : Finset G}
     (hS : Subgroup.closure (S : Set G) = ⊤) :
-    Function.Injective (fun (φ : MulAut G) (x : ↥S) ↦ φ x.1) := by
+    Function.Injective (fun (φ : MulAut G) (x : ↥S) ↦ φ x.val) := by
   intro φ ψ hEq
   have hle : (⊤ : Subgroup G) ≤ φ.toMonoidHom.eqLocus ψ.toMonoidHom := by
     rw [← hS, Subgroup.closure_le]
@@ -680,7 +685,7 @@ theorem finite_of_finite (G : Type*) [Group G] [Finite G] : Finite (MulAut G) :=
 theorem natCard_le_pow_rank (G : Type*) [Group G] [Finite G] :
     Nat.card (MulAut G) ≤ Nat.card G ^ Group.rank G := by
   obtain ⟨S, hcard, hS⟩ := Group.rank_spec G
-  let evalS : MulAut G → (↥S → G) := fun φ x ↦ φ x.1
+  let evalS : MulAut G → (↥S → G) := fun φ x ↦ φ x.val
   have hinj : Function.Injective evalS := evalGeneratingSet_injective hS
   calc Nat.card (MulAut G)
       ≤ Nat.card (↥S → G) := Nat.card_le_card_of_injective evalS hinj
@@ -703,7 +708,7 @@ theorem natCard_lt_pow_rank (G : Type*) [Group G] [Finite G] [Nontrivial G] :
     Nat.card (MulAut G) < Nat.card G ^ Group.rank G := by
   classical
   obtain ⟨S, hcard, hS⟩ := Group.rank_spec G
-  let evalS : MulAut G → (↥S → G) := fun φ x ↦ φ x.1
+  let evalS : MulAut G → (↥S → G) := fun φ x ↦ φ x.val
   have hinj : Function.Injective evalS := evalGeneratingSet_injective hS
   have hnsurj : ¬ Function.Surjective evalS := by
     intro hsurj

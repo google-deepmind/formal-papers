@@ -336,19 +336,19 @@ variable {G : Type*}
 (Quotient s)`, given forward by direct image under `Quotient.mk s` and backward by preimage. -/
 def saturatedSetOrderIso (s : _root_.Setoid G) :
     {U : Set G // IsSaturated s U} ≃o Set (Quotient s) where
-  toFun U := Quotient.mk s '' U.1
+  toFun U := Quotient.mk s '' U.val
   invFun W := ⟨Quotient.mk s ⁻¹' W, isSaturated_preimage_quotientMk s W⟩
-  left_inv U := Subtype.ext U.2.preimage_image_quotientMk
+  left_inv U := Subtype.ext U.property.preimage_image_quotientMk
   right_inv W := Set.image_preimage_eq W Quotient.mk_surjective
   map_rel_iff' {U V} := by
-    change Quotient.mk s '' U.1 ⊆ Quotient.mk s '' V.1 ↔ U.1 ⊆ V.1
-    rw [Set.image_subset_iff, V.2.preimage_image_quotientMk]
+    change Quotient.mk s '' U.val ⊆ Quotient.mk s '' V.val ↔ U.val ⊆ V.val
+    rw [Set.image_subset_iff, V.property.preimage_image_quotientMk]
 
 /-- Applying `PaperLib.Setoid.saturatedSetOrderIso` sends a saturated subset $U$ to
 `Quotient.mk s '' U.1`. -/
 @[simp, grind =]
 theorem saturatedSetOrderIso_apply (s : _root_.Setoid G) (U : {U : Set G // IsSaturated s U}) :
-    saturatedSetOrderIso s U = Quotient.mk s '' U.1 := by
+    saturatedSetOrderIso s U = Quotient.mk s '' U.val := by
   rfl
 
 /-- Applying `(PaperLib.Setoid.saturatedSetOrderIso s).symm` sends $W$ to the saturated preimage

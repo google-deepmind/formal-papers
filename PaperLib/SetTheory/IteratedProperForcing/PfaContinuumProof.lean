@@ -46,7 +46,7 @@ private lemma isDense_D_mem (r : ℕ → Bool) (γ : Ω₁.{u}) : IsDense (D_mem
   refine ⟨q, oneStepExt_le p _, ?_⟩
   change emb13 γ ∈ (q.chain q.top : Set Ω₃.{u})
   rw [oneStepExt_top]
-  exact IsConcreteLE.le_iff.mp (extra_le_oneStepExt_chain p _) rfl
+  exact le_iff_mem_imp_mem.mp (extra_le_oneStepExt_chain p _) rfl
 
 private lemma isDense_D_len (r : ℕ → Bool) (γ : Ω₁.{u}) : IsDense (D_len r γ) := by
   induction γ using WellFoundedLT.induction with
@@ -61,13 +61,13 @@ private lemma isDense_D_len (r : ℕ → Bool) (γ : Ω₁.{u}) : IsDense (D_len
         ⟨{Sum.inr p} ∪ Set.range (fun n : ℕ ↦ Sum.inl (ULift.up n)),
           (Set.countable_singleton _).union (Set.countable_range _)⟩
       obtain ⟨W, hW𝒞, hW₀W⟩ := h𝒞.2 W₀
-      have hpW : Sum.inr p ∈ W := IsConcreteLE.le_iff.mp hW₀W (Or.inl rfl)
+      have hpW : Sum.inr p ∈ W := le_iff_mem_imp_mem.mp hW₀W (Or.inl rfl)
       obtain ⟨q, hqp, hq_strong⟩ := hmaster W hW𝒞 p hpW
       refine ⟨q, hqp, ?_⟩
       change γ ≤ q.top
       by_contra hlt
       obtain ⟨n, hn⟩ := canonLadder_cofinal γ hlim (lt_of_not_ge hlt)
-      have hnW : Sum.inl (ULift.up n) ∈ W := IsConcreteLE.le_iff.mp hW₀W (Or.inr ⟨n, rfl⟩)
+      have hnW : Sum.inl (ULift.up n) ∈ W := le_iff_mem_imp_mem.mp hW₀W (Or.inr ⟨n, rfl⟩)
       obtain ⟨s, hsD, _, hqs⟩ := hq_strong (ULift.up n) hnW
       exact not_lt_of_ge (hsD.trans hqs.1) hn
     · by_cases hzero : γ = zeroΩ₁
@@ -186,24 +186,24 @@ private noncomputable def collapseΩ₂ {S : Set Ω₃.{u}} (hS : #S < Cardinal.
     (OrderIso.ofRelIsoLT (Ordinal.enum ((· < ·) : S → S → Prop))).symm
   let eω : Set.Iio (Cardinal.aleph 2 : Cardinal.{u}).ord ≃o Ω₂.{u} := Ordinal.ToType.mk
   { toFun := fun x ↦
-      ⟨eω ⟨(e₁ x).1, Set.mem_Iio.mpr
-          ((Set.mem_Iio.mp (e₁ x).2).trans (type_lt_aleph_two_ord hS))⟩, by
-        change eω ⟨(e₁ x).1, _⟩ < eω ⟨Ordinal.type _, _⟩
+      ⟨eω ⟨(e₁ x).val, Set.mem_Iio.mpr
+          ((Set.mem_Iio.mp (e₁ x).property).trans (type_lt_aleph_two_ord hS))⟩, by
+        change eω ⟨(e₁ x).val, _⟩ < eω ⟨Ordinal.type _, _⟩
         rw [eω.lt_iff_lt]
-        exact (e₁ x).2⟩
+        exact (e₁ x).property⟩
     invFun := fun y ↦
-      e₁.symm ⟨(eω.symm y.1).1, by
-        have hlt : eω.symm y.1 < eω.symm (otΩ₂ hS) := eω.symm.strictMono y.2
-        have hlt' : eω.symm y.1 < ⟨Ordinal.type ((· < ·) : S → S → Prop),
+      e₁.symm ⟨(eω.symm y.val).val, by
+        have hlt : eω.symm y.val < eω.symm (otΩ₂ hS) := eω.symm.strictMono y.property
+        have hlt' : eω.symm y.val < ⟨Ordinal.type ((· < ·) : S → S → Prop),
             type_lt_aleph_two_ord hS⟩ := by
           simpa [otΩ₂, eω] using hlt
         exact hlt'⟩
     left_inv := fun x ↦ by simp [eω, e₁]
     right_inv := fun y ↦ by apply Subtype.ext; simp [eω, e₁]
     map_rel_iff' := fun {x y} ↦ by
-      change eω ⟨(e₁ x).1, _⟩ ≤ eω ⟨(e₁ y).1, _⟩ ↔ x ≤ y
+      change eω ⟨(e₁ x).val, _⟩ ≤ eω ⟨(e₁ y).val, _⟩ ↔ x ≤ y
       rw [eω.le_iff_le]
-      change (e₁ x).1 ≤ (e₁ y).1 ↔ x ≤ y
+      change (e₁ x).val ≤ (e₁ y).val ↔ x ≤ y
       exact e₁.le_iff_le }
 
 private noncomputable def isoOfEqOtΩ₂ {S S' : Set Ω₃.{u}} (hS : #S < Cardinal.aleph 2)
@@ -267,11 +267,11 @@ private lemma isClub_iso_match
            ↥((⋃ ξ : Ω₁.{u}, (N' ξ : Set Ω₃.{u})) ∩ P)) :
     IsClub {ξ : Ω₁.{u} |
       ∀ x (hx : x ∈ (⋃ η : Ω₁.{u}, (N η : Set Ω₃.{u})) ∩ P),
-        x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso ⟨x, hx⟩).1 ∈ (N' ξ : Set Ω₃.{u})} := by
+        x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso ⟨x, hx⟩).val ∈ (N' ξ : Set Ω₃.{u})} := by
   let U := ⋃ η : Ω₁.{u}, (N η : Set Ω₃.{u})
   let U' := ⋃ η : Ω₁.{u}, (N' η : Set Ω₃.{u})
   let E : Set Ω₁.{u} := {ξ | ∀ x (hx : x ∈ U ∩ P),
-    x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso ⟨x, hx⟩).1 ∈ (N' ξ : Set Ω₃.{u})}
+    x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso ⟨x, hx⟩).val ∈ (N' ξ : Set Ω₃.{u})}
   refine ⟨?_, ?_⟩
   · rw [dirSupClosed_iff_of_linearOrder]
     intro t ht htne ξ hlub
@@ -284,22 +284,24 @@ private lemma isClub_iso_match
       constructor
       · rintro ⟨η, hη, hxη⟩
         obtain ⟨ζ, hζt, hηζ, hζξ⟩ := hcof η hη
-        have hxζ : x ∈ (N ζ : Set Ω₃.{u}) := IsConcreteLE.le_iff.mp (hmono η ζ hηζ.le) hxη
+        have hxζ : x ∈ (N ζ : Set Ω₃.{u}) := le_iff_mem_imp_mem.mp (hmono η ζ hηζ.le) hxη
         exact ⟨ζ, hζξ, (ht hζt x hx).mp hxζ⟩
       · rintro ⟨η, hη, hyη⟩
         obtain ⟨ζ, hζt, hηζ, hζξ⟩ := hcof η hη
-        have hyζ : (iso ⟨x, hx⟩).1 ∈ (N' ζ : Set Ω₃.{u}) :=
-          IsConcreteLE.le_iff.mp (hmono' η ζ hηζ.le) hyη
+        have hyζ : (iso ⟨x, hx⟩).val ∈ (N' ζ : Set Ω₃.{u}) :=
+          le_iff_mem_imp_mem.mp (hmono' η ζ hηζ.le) hyη
         exact ⟨ζ, hζξ, (ht hζt x hx).mpr hyζ⟩
   · intro α
     have hstep : ∀ β : Ω₁.{u}, ∃ γ : Ω₁.{u}, β < γ ∧
-        (∀ x (hx : x ∈ U ∩ P), x ∈ (N β : Set Ω₃.{u}) → (iso ⟨x, hx⟩).1 ∈ (N' γ : Set Ω₃.{u})) ∧
+        (∀ x (hx : x ∈ U ∩ P), x ∈ (N β : Set Ω₃.{u}) → (iso ⟨x, hx⟩).val ∈ (N' γ : Set Ω₃.{u})) ∧
         (∀ y (hy : y ∈ U' ∩ P), y ∈ (N' β : Set Ω₃.{u}) →
-          (iso.symm ⟨y, hy⟩).1 ∈ (N γ : Set Ω₃.{u})) := fun β ↦ by
+          (iso.symm ⟨y, hy⟩).val ∈ (N γ : Set Ω₃.{u})) := fun β ↦ by
       let fwd : ↥((N β : Set Ω₃.{u}) ∩ P) → Ω₁.{u} := fun z ↦
-        (Set.mem_iUnion.mp (iso ⟨z.1, ⟨Set.mem_iUnion.mpr ⟨β, z.2.1⟩, z.2.2⟩⟩).2.1).choose
+        (Set.mem_iUnion.mp (iso ⟨z.val, ⟨Set.mem_iUnion.mpr ⟨β, z.property.1⟩,
+            z.property.2⟩⟩).property.1).choose
       let bwd : ↥((N' β : Set Ω₃.{u}) ∩ P) → Ω₁.{u} := fun z ↦
-        (Set.mem_iUnion.mp (iso.symm ⟨z.1, ⟨Set.mem_iUnion.mpr ⟨β, z.2.1⟩, z.2.2⟩⟩).2.1).choose
+        (Set.mem_iUnion.mp (iso.symm ⟨z.val, ⟨Set.mem_iUnion.mpr ⟨β, z.property.1⟩,
+            z.property.2⟩⟩).property.1).choose
       have hcnt1 : ((N β : Set Ω₃.{u}) ∩ P).Countable :=
         (N β).countable_coe.mono Set.inter_subset_left
       have hcnt2 : ((N' β : Set Ω₃.{u}) ∩ P).Countable :=
@@ -314,16 +316,18 @@ private lemma isClub_iso_match
       · intro x hx hxβ
         let z : ↥((N β : Set Ω₃.{u}) ∩ P) := ⟨x, ⟨hxβ, hx.2⟩⟩
         have hlt : fwd z < γ := hγ (fwd z) (Or.inl (Or.inr ⟨z, rfl⟩))
-        have hmem : (iso ⟨x, hx⟩).1 ∈ (N' (fwd z) : Set Ω₃.{u}) :=
-          (Set.mem_iUnion.mp (iso ⟨z.1, ⟨Set.mem_iUnion.mpr ⟨β, z.2.1⟩, z.2.2⟩⟩).2.1).choose_spec
-        exact IsConcreteLE.le_iff.mp (hmono' (fwd z) γ hlt.le) hmem
+        have hmem : (iso ⟨x, hx⟩).val ∈ (N' (fwd z) : Set Ω₃.{u}) :=
+          (Set.mem_iUnion.mp (iso ⟨z.val, ⟨Set.mem_iUnion.mpr ⟨β, z.property.1⟩,
+              z.property.2⟩⟩).property.1).choose_spec
+        exact le_iff_mem_imp_mem.mp (hmono' (fwd z) γ hlt.le) hmem
       · intro y hy hyβ
         let z : ↥((N' β : Set Ω₃.{u}) ∩ P) := ⟨y, ⟨hyβ, hy.2⟩⟩
         have hlt : bwd z < γ := hγ (bwd z) (Or.inr ⟨z, rfl⟩)
-        have hmem : (iso.symm ⟨y, hy⟩).1 ∈ (N (bwd z) : Set Ω₃.{u}) :=
+        have hmem : (iso.symm ⟨y, hy⟩).val ∈ (N (bwd z) : Set Ω₃.{u}) :=
           (Set.mem_iUnion.mp
-            (iso.symm ⟨z.1, ⟨Set.mem_iUnion.mpr ⟨β, z.2.1⟩, z.2.2⟩⟩).2.1).choose_spec
-        exact IsConcreteLE.le_iff.mp (hmono (bwd z) γ hlt.le) hmem
+            (iso.symm ⟨z.val, ⟨Set.mem_iUnion.mpr ⟨β, z.property.1⟩,
+                z.property.2⟩⟩).property.1).choose_spec
+        exact le_iff_mem_imp_mem.mp (hmono (bwd z) γ hlt.le) hmem
     choose next hnext_gt hnext_fwd hnext_bwd using hstep
     let f : ℕ → Ω₁.{u} := Nat.rec α fun _ acc ↦ next acc
     have hinc : ∀ n, f n < f (n + 1) := fun n ↦ hnext_gt (f n)
@@ -336,15 +340,15 @@ private lemma isClub_iso_match
     constructor
     · rintro ⟨η, hη, hxη⟩
       obtain ⟨n, hn⟩ := exists_lt_of_lt_supSeqΩ₁ hη
-      have hx_fn : x ∈ (N (f n) : Set Ω₃.{u}) := IsConcreteLE.le_iff.mp (hmono η (f n) hn.le) hxη
+      have hx_fn : x ∈ (N (f n) : Set Ω₃.{u}) := le_iff_mem_imp_mem.mp (hmono η (f n) hn.le) hxη
       exact ⟨f (n + 1), (hinc (n + 1)).trans_le (le_supSeqΩ₁ f (n + 2)),
         hnext_fwd (f n) x hx hx_fn⟩
     · rintro ⟨η, hη, hyη⟩
       obtain ⟨n, hn⟩ := exists_lt_of_lt_supSeqΩ₁ hη
-      have hy_fn : (iso ⟨x, hx⟩).1 ∈ (N' (f n) : Set Ω₃.{u}) :=
-        IsConcreteLE.le_iff.mp (hmono' η (f n) hn.le) hyη
-      have hx_next := hnext_bwd (f n) (iso ⟨x, hx⟩).1 (iso ⟨x, hx⟩).2 hy_fn
-      have hback : (iso.symm (iso ⟨x, hx⟩)).1 = x := congrArg Subtype.val (iso.symm_apply_apply _)
+      have hy_fn : (iso ⟨x, hx⟩).val ∈ (N' (f n) : Set Ω₃.{u}) :=
+        le_iff_mem_imp_mem.mp (hmono' η (f n) hn.le) hyη
+      have hx_next := hnext_bwd (f n) (iso ⟨x, hx⟩).val (iso ⟨x, hx⟩).property hy_fn
+      have hback : (iso.symm (iso ⟨x, hx⟩)).val = x := congrArg Subtype.val (iso.symm_apply_apply _)
       rw [hback] at hx_next
       exact ⟨f (n + 1), (hinc (n + 1)).trans_le (le_supSeqΩ₁ f (n + 2)), hx_next⟩
 
@@ -369,7 +373,7 @@ private lemma isClub_range_emb13_eq_Iio
       · rintro ⟨⟨η, hη, hxη⟩, hx1⟩
         obtain ⟨ζ, hζt, hηζ, hζξ⟩ := hcof η hη
         have hxζ : x ∈ (N ζ : Set Ω₃.{u}) ∩ Set.range emb13.{u} :=
-          ⟨IsConcreteLE.le_iff.mp (hmono η ζ hηζ.le) hxη, hx1⟩
+          ⟨le_iff_mem_imp_mem.mp (hmono η ζ hηζ.le) hxη, hx1⟩
         rw [ht hζt] at hxζ
         obtain ⟨γ, hγζ, rfl⟩ := hxζ
         exact ⟨γ, hγζ.trans hζξ, rfl⟩
@@ -385,7 +389,7 @@ private lemma isClub_range_emb13_eq_Iio
         (∀ δ : Ω₁.{u}, emb13 δ ∈ (N β : Set Ω₃.{u}) → δ < γ) := fun β ↦ by
       have hcnt1 : (Set.Iio β).Countable := Set.countable_Iio_aleph_one_toType β
       have : Countable (Set.Iio β) := hcnt1.to_subtype
-      let covFn : Set.Iio β → Ω₁.{u} := fun d ↦ (hcov d.1).choose
+      let covFn : Set.Iio β → Ω₁.{u} := fun d ↦ (hcov d.val).choose
       have hcnt2 : (emb13 ⁻¹' (N β : Set Ω₃.{u})).Countable :=
         (N β).countable_coe.preimage emb13.injective
       have hS_cnt : ({β} ∪ Set.range covFn ∪ (emb13 ⁻¹' (N β : Set Ω₃.{u}))).Countable :=
@@ -394,7 +398,7 @@ private lemma isClub_range_emb13_eq_Iio
       refine ⟨γ, hγ β (Or.inl (Or.inl rfl)), ?_, ?_⟩
       · intro δ hδ
         have hlt : covFn ⟨δ, hδ⟩ < γ := hγ _ (Or.inl (Or.inr ⟨⟨δ, hδ⟩, rfl⟩))
-        exact IsConcreteLE.le_iff.mp (hmono _ γ hlt.le) (hcov δ).choose_spec
+        exact le_iff_mem_imp_mem.mp (hmono _ γ hlt.le) (hcov δ).choose_spec
       · intro δ hδ
         exact hγ δ (Or.inr hδ)
     choose next hnext_gt hnext_cov hnext_bnd using hstep
@@ -411,7 +415,7 @@ private lemma isClub_range_emb13_eq_Iio
     · rintro ⟨⟨η, hη, hxη⟩, ⟨δ, rfl⟩⟩
       obtain ⟨n, hn⟩ := exists_lt_of_lt_supSeqΩ₁ hη
       have hx_fn : emb13 δ ∈ (N (f n) : Set Ω₃.{u}) :=
-        IsConcreteLE.le_iff.mp (hmono η (f n) hn.le) hxη
+        le_iff_mem_imp_mem.mp (hmono η (f n) hn.le) hxη
       have hδ_lt : δ < f (n + 1) := hnext_bnd (f n) δ hx_fn
       exact ⟨δ, hδ_lt.trans_le (le_supSeqΩ₁ f (n + 1)), rfl⟩
     · rintro ⟨δ, hδξ, rfl⟩
@@ -433,7 +437,7 @@ private lemma isClub_limitPoints_of_isClub {C : Set Ω₁.{u}} (hC : IsClub C) :
       exact ⟨γ, hγC, hηγ, hγζ.trans hζξ⟩
   · intro α
     have hstep : ∀ β : Ω₁.{u}, ∃ γ ∈ C, β < γ := fun β ↦ by
-      obtain ⟨γ, hγC, hβγ⟩ := hC.2 (Order.succ β)
+      obtain ⟨γ, hγC, hβγ⟩ := hC.isCofinal (Order.succ β)
       exact ⟨γ, hγC, (lt_succ_Ω₁ β).trans_le hβγ⟩
     choose next hnext_C hnext_gt using hstep
     let f : ℕ → Ω₁.{u} := Nat.rec α fun _ acc ↦ next acc
@@ -473,12 +477,12 @@ private lemma isSuccLimit_ot2_of_limit
   refine isSuccLimit_otOfCountable (countable_inter_range2 (N ξ)) ?_ ?_
   · obtain ⟨η, hη⟩ := (Order.isLimitElement_iff_isSuccLimit.mpr hlim).1
     obtain ⟨x, hx, hx2, _⟩ := hgrow₂ η
-    exact ⟨x, IsConcreteLE.le_iff.mp (hmono _ ξ (hlt η hη).le) hx, hx2⟩
+    exact ⟨x, le_iff_mem_imp_mem.mp (hmono _ ξ (hlt η hη).le) hx, hx2⟩
   · rintro y ⟨hyξ, hy2⟩
     rw [hcont ξ hlim] at hyξ
     obtain ⟨η, hη, hyη⟩ := Set.mem_iUnion₂.mp hyξ
     obtain ⟨x, hx, hx2, hlt_yx⟩ := hgrow₂ η
-    exact ⟨x, ⟨IsConcreteLE.le_iff.mp (hmono _ ξ (hlt η hη).le) hx, hx2⟩, hlt_yx y hyη hy2⟩
+    exact ⟨x, ⟨le_iff_mem_imp_mem.mp (hmono _ ξ (hlt η hη).le) hx, hx2⟩, hlt_yx y hyη hy2⟩
 
 private lemma isSuccLimit_ot3_of_limit
     {N : Ω₁.{u} → Set.CountableSubset Ω₃.{u}}
@@ -495,22 +499,23 @@ private lemma isSuccLimit_ot3_of_limit
   refine isSuccLimit_otOfCountable (N ξ).countable_coe ?_ ?_
   · obtain ⟨η, hη⟩ := (Order.isLimitElement_iff_isSuccLimit.mpr hlim).1
     obtain ⟨x, hx, _⟩ := hgrow₃ η
-    exact ⟨x, IsConcreteLE.le_iff.mp (hmono _ ξ (hlt η hη).le) hx⟩
+    exact ⟨x, le_iff_mem_imp_mem.mp (hmono _ ξ (hlt η hη).le) hx⟩
   · intro y hyξ
     rw [hcont ξ hlim] at hyξ
     obtain ⟨η, hη, hyη⟩ := Set.mem_iUnion₂.mp hyξ
     obtain ⟨x, hx, hlt_yx⟩ := hgrow₃ η
-    exact ⟨x, IsConcreteLE.le_iff.mp (hmono _ ξ (hlt η hη).le) hx, hlt_yx y hyη⟩
+    exact ⟨x, le_iff_mem_imp_mem.mp (hmono _ ξ (hlt η hη).le) hx, hlt_yx y hyη⟩
 
 private noncomputable def restrictOrderIso {U U' A A' : Set Ω₃.{u}} (iso : U ≃o U')
     (hA : A ⊆ U) (hA' : A' ⊆ U')
-    (hmatch : ∀ x (hx : x ∈ U), x ∈ A ↔ (iso ⟨x, hx⟩).1 ∈ A') :
+    (hmatch : ∀ x (hx : x ∈ U), x ∈ A ↔ (iso ⟨x, hx⟩).val ∈ A') :
     A ≃o A' where
-  toFun z := ⟨(iso ⟨z.1, hA z.2⟩).1, (hmatch z.1 (hA z.2)).mp z.2⟩
-  invFun w := ⟨(iso.symm ⟨w.1, hA' w.2⟩).1, by
-    have h1 := hmatch (iso.symm ⟨w.1, hA' w.2⟩).1 (iso.symm ⟨w.1, hA' w.2⟩).2
+  toFun z := ⟨(iso ⟨z.val, hA z.property⟩).val, (hmatch z.val (hA z.property)).mp z.property⟩
+  invFun w := ⟨(iso.symm ⟨w.val, hA' w.property⟩).val, by
+    have h1 := hmatch (iso.symm ⟨w.val, hA' w.property⟩).val
+        (iso.symm ⟨w.val, hA' w.property⟩).property
     rw [OrderIso.apply_symm_apply] at h1
-    exact h1.mpr w.2⟩
+    exact h1.mpr w.property⟩
   left_inv z := by
     apply Subtype.ext
     simp only [Subtype.coe_eta, OrderIso.symm_apply_apply]
@@ -557,10 +562,10 @@ private lemma codeReal_ne_of_bit {hpfa : ProperForcingAxiom.{u}} {r r' : ℕ →
     (Set.orderIsoOfEq _ _ (Set.inter_univ U)).trans
       ((isoOfEqOtΩ₂ hU hU' heq3).trans (Set.orderIsoOfEq _ _ (Set.inter_univ U').symm))
   have hE₂ : IsClub {ξ : Ω₁.{u} | ∀ x (hx : x ∈ U ∩ Set.range emb23.{u}),
-      x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso2 ⟨x, hx⟩).1 ∈ (N' ξ : Set Ω₃.{u})} :=
+      x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso2 ⟨x, hx⟩).val ∈ (N' ξ : Set Ω₃.{u})} :=
     isClub_iso_match hmono hmono' hcont hcont' (Set.range emb23.{u}) iso2
   have hE₃ : IsClub {ξ : Ω₁.{u} | ∀ x (hx : x ∈ U ∩ Set.univ),
-      x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso3 ⟨x, hx⟩).1 ∈ (N' ξ : Set Ω₃.{u})} :=
+      x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso3 ⟨x, hx⟩).val ∈ (N' ξ : Set Ω₃.{u})} :=
     isClub_iso_match hmono hmono' hcont hcont' Set.univ iso3
   have hD₁ : IsClub {ξ : Ω₁.{u} | (N ξ : Set Ω₃.{u}) ∩ Set.range emb13.{u} = emb13 '' Set.Iio ξ} :=
     isClub_range_emb13_eq_Iio hmono hcov hcont
@@ -569,9 +574,9 @@ private lemma codeReal_ne_of_bit {hpfa : ProperForcingAxiom.{u}} {r r' : ℕ →
     isClub_range_emb13_eq_Iio hmono' hcov' hcont'
   have hne : Order.cof Ω₁.{u} ≠ ℵ₀ := Order.cof_aleph_one_ord_toType_ne_aleph0.{u}
   have hF : ({ξ : Ω₁.{u} | ∀ x (hx : x ∈ U ∩ Set.range emb23.{u}),
-        x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso2 ⟨x, hx⟩).1 ∈ (N' ξ : Set Ω₃.{u})} ∩
+        x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso2 ⟨x, hx⟩).val ∈ (N' ξ : Set Ω₃.{u})} ∩
       {ξ : Ω₁.{u} | ∀ x (hx : x ∈ U ∩ Set.univ),
-        x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso3 ⟨x, hx⟩).1 ∈ (N' ξ : Set Ω₃.{u})} ∩
+        x ∈ (N ξ : Set Ω₃.{u}) ↔ (iso3 ⟨x, hx⟩).val ∈ (N' ξ : Set Ω₃.{u})} ∩
       {ξ : Ω₁.{u} | (N ξ : Set Ω₃.{u}) ∩ Set.range emb13.{u} = emb13 '' Set.Iio ξ} ∩
       {ξ : Ω₁.{u} | (N' ξ : Set Ω₃.{u}) ∩ Set.range emb13.{u} = emb13 '' Set.Iio ξ}) ∈
       Order.clubFilter Ω₁.{u} hne :=
@@ -612,7 +617,7 @@ private lemma codeReal_ne_of_bit {hpfa : ProperForcingAxiom.{u}} {r r' : ℕ →
       ↥((N' ξ : Set Ω₃.{u}) ∩ Set.range emb23.{u}) :=
     restrictOrderIso iso2 (fun x hx ↦ ⟨Set.mem_iUnion.mpr ⟨ξ, hx.1⟩, hx.2⟩)
       (fun x hx ↦ ⟨Set.mem_iUnion.mpr ⟨ξ, hx.1⟩, hx.2⟩)
-      (fun x hx ↦ ⟨fun hx1 ↦ ⟨(hξE2 x hx).mp hx1.1, (iso2 ⟨x, hx⟩).2.2⟩,
+      (fun x hx ↦ ⟨fun hx1 ↦ ⟨(hξE2 x hx).mp hx1.1, (iso2 ⟨x, hx⟩).property.2⟩,
         fun hx2 ↦ ⟨(hξE2 x hx).mpr hx2.1, hx.2⟩⟩)
   let j3 : ↥(N ξ : Set Ω₃.{u}) ≃o ↥(N' ξ : Set Ω₃.{u}) :=
     restrictOrderIso iso3 (fun x hx ↦ ⟨Set.mem_iUnion.mpr ⟨ξ, hx⟩, trivial⟩)
@@ -624,16 +629,16 @@ private lemma codeReal_ne_of_bit {hpfa : ProperForcingAxiom.{u}} {r r' : ℕ →
   have hk0_lt_k1 : k₀ < k₁ := by
     obtain ⟨y, hyν, hy_ge⟩ := hk0_ge
     have hyU : y ∈ U ∩ Set.univ := ⟨Set.mem_iUnion.mpr ⟨ν, hyν⟩, trivial⟩
-    have hy'ν : (j3 ⟨y, IsConcreteLE.le_iff.mp hle0 hyν⟩).1 ∈ (N' ν : Set Ω₃.{u}) :=
+    have hy'ν : (j3 ⟨y, le_iff_mem_imp_mem.mp hle0 hyν⟩).val ∈ (N' ν : Set Ω₃.{u}) :=
       (hνE3 y hyU).mp hyν
     have hlt1 : (collapseOfCountable (N' ξ).countable_coe
-        ⟨(j3 ⟨y, IsConcreteLE.le_iff.mp hle0 hyν⟩).1, IsConcreteLE.le_iff.mp hle1 hy'ν⟩).1 <
+        ⟨(j3 ⟨y, le_iff_mem_imp_mem.mp hle0 hyν⟩).val, le_iff_mem_imp_mem.mp hle1 hy'ν⟩).val <
         canonLadder (ot3 (N' ξ)) hot3'_lim k₁ := hk1_lt _ hy'ν
     have heq_y : (collapseOfCountable (N ξ).countable_coe
-        ⟨y, IsConcreteLE.le_iff.mp hle0 hyν⟩).1 =
+        ⟨y, le_iff_mem_imp_mem.mp hle0 hyν⟩).val =
         (collapseOfCountable (N' ξ).countable_coe
-          ⟨(j3 ⟨y, IsConcreteLE.le_iff.mp hle0 hyν⟩).1, IsConcreteLE.le_iff.mp hle1 hy'ν⟩).1 :=
-      hcol3_eq ⟨y, IsConcreteLE.le_iff.mp hle0 hyν⟩
+          ⟨(j3 ⟨y, le_iff_mem_imp_mem.mp hle0 hyν⟩).val, le_iff_mem_imp_mem.mp hle1 hy'ν⟩).val :=
+      hcol3_eq ⟨y, le_iff_mem_imp_mem.mp hle0 hyν⟩
     have hlad_eq : canonLadder (ot3 (N ξ)) hot3_lim k₀ = canonLadder (ot3 (N' ξ)) hot3'_lim k₀ := by
       congr 1
     have hchain : canonLadder (ot3 (N' ξ)) hot3'_lim k₀ <
@@ -643,18 +648,19 @@ private lemma codeReal_ne_of_bit {hpfa : ProperForcingAxiom.{u}} {r r' : ℕ →
     exact (canonLadder_strictMono (ot3 (N' ξ)) hot3'_lim).lt_iff_lt.mp hchain
   have hk1_lt_k0 : k₁ < k₀ := by
     obtain ⟨x', hx'ν, hx'_ge⟩ := hk1_ge
-    let xsub := j2.symm ⟨x', ⟨IsConcreteLE.le_iff.mp hle1 hx'ν.1, hx'ν.2⟩⟩
-    have hxU : xsub.1 ∈ U ∩ Set.range emb23.{u} := ⟨Set.mem_iUnion.mpr ⟨ξ, xsub.2.1⟩, xsub.2.2⟩
-    have hback : (iso2 ⟨xsub.1, hxU⟩).1 = x' :=
-      congrArg Subtype.val (j2.apply_symm_apply ⟨x', ⟨IsConcreteLE.le_iff.mp hle1 hx'ν.1, hx'ν.2⟩⟩)
-    have hxν : xsub.1 ∈ (N ν : Set Ω₃.{u}) ∩ Set.range emb23.{u} :=
-      ⟨(hνE2 xsub.1 hxU).mpr (hback.symm ▸ hx'ν.1), xsub.2.2⟩
+    let xsub := j2.symm ⟨x', ⟨le_iff_mem_imp_mem.mp hle1 hx'ν.1, hx'ν.2⟩⟩
+    have hxU : xsub.val ∈ U ∩ Set.range emb23.{u} :=
+        ⟨Set.mem_iUnion.mpr ⟨ξ, xsub.property.1⟩, xsub.property.2⟩
+    have hback : (iso2 ⟨xsub.val, hxU⟩).val = x' :=
+      congrArg Subtype.val (j2.apply_symm_apply ⟨x', ⟨le_iff_mem_imp_mem.mp hle1 hx'ν.1, hx'ν.2⟩⟩)
+    have hxν : xsub.val ∈ (N ν : Set Ω₃.{u}) ∩ Set.range emb23.{u} :=
+      ⟨(hνE2 xsub.val hxU).mpr (hback.symm ▸ hx'ν.1), xsub.property.2⟩
     have hlt0 : (collapseOfCountable (countable_inter_range2 (N ξ))
-        ⟨xsub.1, ⟨IsConcreteLE.le_iff.mp hle0 hxν.1, hxν.2⟩⟩).1 <
-        canonLadder (ot2 (N ξ)) hot2_lim k₀ := hk0_lt xsub.1 hxν
-    have heq_x : (collapseOfCountable (countable_inter_range2 (N ξ)) xsub).1 =
+        ⟨xsub.val, ⟨le_iff_mem_imp_mem.mp hle0 hxν.1, hxν.2⟩⟩).val <
+        canonLadder (ot2 (N ξ)) hot2_lim k₀ := hk0_lt xsub.val hxν
+    have heq_x : (collapseOfCountable (countable_inter_range2 (N ξ)) xsub).val =
         (collapseOfCountable (countable_inter_range2 (N' ξ))
-          ⟨x', ⟨IsConcreteLE.le_iff.mp hle1 hx'ν.1, hx'ν.2⟩⟩).1 := by
+          ⟨x', ⟨le_iff_mem_imp_mem.mp hle1 hx'ν.1, hx'ν.2⟩⟩).val := by
       have h := hcol2_eq xsub
       simpa [xsub] using h
     have hlad_eq : canonLadder (ot2 (N ξ)) hot2_lim k₀ = canonLadder (ot2 (N' ξ)) hot2'_lim k₀ := by

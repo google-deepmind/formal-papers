@@ -37,11 +37,15 @@ generating function, and closed-form evaluations at `± i * lam`.
   `Polynomial.eq_mul_eval_meixnerPollaczek_of_recurrence`,
   `Polynomial.eval_meixnerPollaczek_I_mul_self`,
   `Polynomial.eval_meixnerPollaczek_neg_I_mul_self`.
-* `Polynomial.meixnerPollaczek_witness_one`, `Polynomial.meixnerPollaczek_witness_two`:
-  concrete non-vacuity witnesses at degrees `1` and `2`.
+
+## References
+
+* Gabriel López Garza, *Applications of Laguerre transform to solve Schr\"{o}dinger-type
+  equations and Differential Equations of order four*, arXiv:2308.02428 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -129,7 +133,7 @@ private lemma exp_I_mul_one_sub_exp_neg_two_mul_I (phi : ℂ) :
 
 /-- The `n`-th Meixner–Pollaczek polynomial $P_n^{(\lambda)}(X; \phi) \in \mathbb{C}[X]$ defined
 in pole-free polynomial form for all complex parameters `lam phi : ℂ`. -/
-noncomputable def meixnerPollaczek (lam phi : ℂ) (n : ℕ) : ℂ[X] :=
+@[expose] noncomputable def meixnerPollaczek (lam phi : ℂ) (n : ℕ) : ℂ[X] :=
   C (Complex.exp (Complex.I * (n : ℂ) * phi) / (n ! : ℂ)) *
     ∑ k ∈ range (n + 1),
       C ((n.choose k : ℂ) * (-1 : ℂ) ^ k *
@@ -232,7 +236,7 @@ theorem coeff_meixnerPollaczek_self (lam phi : ℂ) (n : ℕ) :
     rw [hcoeff]
     have hexp_pow : Complex.exp (Complex.I * (n : ℂ) * phi) =
         (Complex.exp (Complex.I * phi)) ^ n := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1; ring
     have hprod : (-Complex.I * (Complex.exp (Complex.I * phi) *
         (1 - Complex.exp (-2 * Complex.I * phi)))) ^ n = (2 * Complex.sin phi) ^ n := by
@@ -517,7 +521,7 @@ private lemma coeff_prod_mpFactor_eq_meixnerPollaczek (lam phi z : ℂ) (n : ℕ
   rw [hswap_idx, hstep1, hstep2, hswap, hstep3, eval_meixnerPollaczek]
   have hun : u ^ n = Complex.exp (Complex.I * (n : ℂ) * phi) := by
     dsimp only [u]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1; ring
   rw [hun]
 
@@ -816,7 +820,7 @@ theorem eval_meixnerPollaczek_neg_I_mul_self (lam phi : ℂ) (n : ℕ) :
 
 /-- Concrete degree-`1` non-vacuity witness at `lam = 1`, `phi = π / 2`:
 `P_1^{(1)}(X; π / 2) = 2 * X` has `natDegree = 1` and agrees with its `₂F₁` formula. -/
-theorem meixnerPollaczek_witness_one :
+example :
     meixnerPollaczek 1 ((Real.pi : ℂ) / 2) 1 = C 2 * X ∧
       (meixnerPollaczek 1 ((Real.pi : ℂ) / 2) 1).natDegree = 1 ∧
       (meixnerPollaczek 1 ((Real.pi : ℂ) / 2) 1).eval 1 =
@@ -837,7 +841,7 @@ theorem meixnerPollaczek_witness_one :
 
 /-- Concrete degree-`2` non-vacuity witness at `lam = 1`, `phi = π / 2`:
 `P_2^{(1)}(X; π / 2) = 2 * X ^ 2 - 1` has `natDegree = 2` and real evaluations on `ℝ`. -/
-theorem meixnerPollaczek_witness_two :
+example :
     meixnerPollaczek 1 ((Real.pi : ℂ) / 2) 2 = C 2 * X ^ 2 - 1 ∧
       (meixnerPollaczek 1 ((Real.pi : ℂ) / 2) 2).natDegree = 2 ∧
       ((meixnerPollaczek 1 ((Real.pi : ℂ) / 2) 2).eval (3 : ℂ)).im = 0 := by

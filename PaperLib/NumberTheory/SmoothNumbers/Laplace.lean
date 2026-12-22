@@ -82,6 +82,8 @@ $\int_0^\infty \rho(u)\,\mathrm{d}u = e^\gamma$:
   doi:10.1017/cbo9780511618314.
 * G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*, 3rd ed., Graduate
   Studies in Mathematics 163, American Mathematical Society, 2015, doi:10.1090/gsm/163.
+* Qiyu Yang, Shengbo Zhao, *An Omega result for partial sums of the Riemann zeta function*,
+  arXiv:2609.18938 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -586,7 +588,7 @@ private lemma one_sub_pow_le_exp_neg {s : ℝ} {n : ℕ} (hs0 : 0 ≤ s) (hsn : 
       (1 - s / (n : ℝ)) ^ n ≤ (Real.exp (-(s / (n : ℝ)))) ^ n :=
         pow_le_pow_left₀ hnonneg hstep n
       _ = Real.exp (-s) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         field_simp [hn_pos.ne']
 

@@ -270,7 +270,7 @@ theorem tendsto_sum_range_choose_zero_of_tendsto_mul_one_sub_atTop {p : ℕ → 
   have hp_exp : p n ^ (n - r) ≤ exp (-(((n - r : ℕ) : ℝ) * (1 - p n))) := by
     have hle := pow_le_pow_left₀ hn.1
       (by simpa using add_one_le_exp (-(1 - p n)) : p n ≤ exp (-(1 - p n))) (n - r)
-    rwa [← exp_nat_mul, mul_neg] at hle
+    rwa [← exp_natCast_mul, mul_neg] at hle
   exact (mul_le_mul (mul_le_mul_of_nonneg_right hch (pow_nonneg h1_nn r)) hp_exp
     (pow_nonneg hn.1 _) (by positivity)).trans_eq
     (by dsimp only [Function.comp_apply]; rw [mul_pow, mul_pow]; ring)
@@ -642,7 +642,7 @@ theorem hasLaw_movingMax_frechet {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → 
       fun ω ↦ (m : ℝ) ^ (-α⁻¹) * (Finset.range m).sup'
         (Finset.nonempty_range_iff.mpr (by omega)) (fun j ↦ Z (i + j) ω) := by
     ext ω; rw [zero_add]; congr 1; refine le_antisymm ?_ ?_ <;> rw [Finset.sup'_le_iff]
-    · intro j _; exact Finset.le_sup' (f := fun k ↦ Z (i + k) ω) (Finset.mem_range.mpr j.2)
+    · intro j _; exact Finset.le_sup' (f := fun k ↦ Z (i + k) ω) (Finset.mem_range.mpr j.isLt)
     · intro j hj; exact Finset.le_sup' (f := fun k : Fin m ↦ Z (i + k) ω)
         (Finset.mem_univ ⟨j, Finset.mem_range.mp hj⟩)
   have hloc : 0 + (m : ℝ) ^ (-α⁻¹) * (if α⁻¹ = (0 : ℝ) then 1 + α⁻¹ * log (Fintype.card (Fin m))
@@ -683,7 +683,7 @@ theorem hasExtremalIndex_movingMax_frechet {Ω : Type*} [MeasurableSpace Ω] {Z 
     have hlog := ((continuousAt_log (exp_pos (-τ)).ne').tendsto.comp hpow_F).neg
     rw [log_exp, neg_neg] at hlog; refine hlog.congr' (hu_pos.mono fun n hn ↦ ?_)
     dsimp only [Function.comp_apply]
-    rw [cdf_canonical_frechet hα, ite_eq_left hn, ← exp_nat_mul, log_exp]; ring
+    rw [cdf_canonical_frechet hα, ite_eq_left hn, ← exp_natCast_mul, log_exp]; ring
   have hshift_nu : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ) * u (n + 1) ^ (-α)) atTop (𝓝 τ) :=
     (tendsto_add_atTop_iff_nat 1).mpr hn_u
   have hratio : Tendsto (fun n : ℕ ↦ ((n + m : ℕ) : ℝ) / ((m : ℝ) * ((n + 1 : ℕ) : ℝ))) atTop
@@ -727,7 +727,7 @@ theorem hasExtremalIndex_movingMax_frechet {Ω : Type*} [MeasurableSpace Ω] {Z 
       intro j hj; rw [Finset.mem_range] at hj; exact h (i + j) (by omega)
   dsimp only; rw [hev_block, measureReal_setOf_max_le_iid (hindep.precomp Fin.val_injective)
       (fun r : Fin (n + m) ↦ hlaw r), Fintype.card_fin, cdf_canonical_frechet hα,
-    ite_eq_left (mul_pos (rpow_pos_of_pos hm_pos _) hun_pos), ← exp_nat_mul]; congr 1
+    ite_eq_left (mul_pos (rpow_pos_of_pos hm_pos _) hun_pos), ← exp_natCast_mul]; congr 1
   rw [mul_rpow (rpow_nonneg hm_pos.le _) hun_pos.le, ← rpow_mul hm_pos.le,
     show α⁻¹ * -α = -1 by field_simp [hα.ne'], rpow_neg_one]
   field_simp [hm_pos.ne', (by positivity : ((n + 1 : ℕ) : ℝ) ≠ 0)]

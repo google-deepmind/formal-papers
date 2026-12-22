@@ -5,7 +5,7 @@ public import PaperLib.Optimization.VariationalAnalysis.InfimalConvolution
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.GradientFlow.MoreauYosida.Basic
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
@@ -33,6 +33,12 @@ iterations, and block soft-thresholding of the Hilbert norm, built on `TauCeti.m
 - `VariationalAnalysis.existsUnique_tendsto_toWeakSpace_krasnoselskiiMann_proximalOp`,
   `VariationalAnalysis.existsUnique_tendsto_toWeakSpace_iterate_proximalOp`,
   `VariationalAnalysis.proximalOp_norm`.
+
+## References
+
+* Ewa Bednarczuk, Giovanni Bruccola, Gabriele Scrivanti, The Hung Tran, *Forward-Backward
+  algorithms for weakly convex problems*, arXiv:2303.14021 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

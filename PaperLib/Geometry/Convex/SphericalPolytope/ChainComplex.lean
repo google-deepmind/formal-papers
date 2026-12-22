@@ -73,6 +73,11 @@ Subdivision-invariant $\mathbb{F}_2$-polyhedral chain complexes on unit spheres
   `Convex.polyBoundary_polyClass_orthantSphericalPolytopeFinTwo_ne_zero`,
   `Convex.polyAug_polyBoundary_orthantSphericalPolytopeFinTwo`,
   `Convex.subsingleton_sphericalPolyChain_finTwo_of_two_le`.
+
+## References
+
+* Hehui Wu, Ningyuan Yang, *A Chain-Level Borsuk--Ulam Obstruction Proof of Norine's
+  Antipodal-Coloring Conjecture*, arXiv:2607.19276 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1162,7 +1167,7 @@ theorem card_facetsFinset_one {E : Type*} [NormedAddCommGroup E] [InnerProductSp
     simp only [Set.mem_ofPred_eq, isFacet_iff, ssubset_iff_subset_ne, Set.empty_subset, true_and]
     constructor
     · rintro ⟨hFQ, hne_empty, _, hFQ_ne⟩
-      have hFne : F.Nonempty := Set.nonempty_iff_ne_empty.mpr (Ne.symm hne_empty)
+      have hFne : F.Nonempty := Set.ne_empty_iff_nonempty.mp (Ne.symm hne_empty)
       have hFlt := affineDim_lt_of_isFace_ne hQ_poly.convex hFQ hFne hFQ_ne
       exact ⟨hFQ, hFne, hFQ_ne, by omega⟩
     · rintro ⟨hFQ, hFne, hFQ_ne, _⟩
@@ -1359,9 +1364,9 @@ theorem ker_normOp_sphericalPolyComplex (E : Type*) [NormedAddCommGroup E]
     · rw [Finset.mem_singleton.mp hR2]
       exact mem_topCellsOfComplex_iff.mpr (hKneg (mem_topCellsOfComplex_iff.mp hRT))
   let rep : {p : Finset (SphericalPolytope E j) // p ∈ orbits} → SphericalPolytope E j :=
-    fun p ↦ (horbit_ne p.1 p.2).choose
-  have hrep_mem (p : {p : Finset (SphericalPolytope E j) // p ∈ orbits}) : rep p ∈ p.1 :=
-    (horbit_ne p.1 p.2).choose_spec
+    fun p ↦ (horbit_ne p.val p.property).choose
+  have hrep_mem (p : {p : Finset (SphericalPolytope E j) // p ∈ orbits}) : rep p ∈ p.val :=
+    (horbit_ne p.val p.property).choose_spec
   refine ⟨∑ p ∈ orbits.attach, refinementCoeff z (rep p) • polyClass (rep p), ?_⟩
   rw [AlgebraicTopology.ZModTwoAugComplex.normOp_apply, sphericalPolyComplex_inv, map_sum,
     ← Finset.sum_add_distrib]
@@ -1369,11 +1374,11 @@ theorem ker_normOp_sphericalPolyComplex (E : Type*) [NormedAddCommGroup E]
       (∑ p ∈ orbits.attach,
         (refinementCoeff z (rep p) • polyClass (rep p) +
           polyAntipodalMap E j (refinementCoeff z (rep p) • polyClass (rep p)))) =
-      ∑ p ∈ orbits.attach, ∑ Q ∈ p.1, refinementCoeff z Q • polyClass Q := by
+      ∑ p ∈ orbits.attach, ∑ Q ∈ p.val, refinementCoeff z Q • polyClass Q := by
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [map_smul, polyAntipodalMap_polyClass, ← hpair_eq_of_mem p.2 (hrep_mem p),
+    rw [map_smul, polyAntipodalMap_polyClass, ← hpair_eq_of_mem p.property (hrep_mem p),
       Finset.sum_pair (SphericalPolytope.neg_ne_self (rep p)).symm,
-      (hcoeff_eq (rep p) (hmem_T p.2 _ (hrep_mem p))).trans (hcoeff_neg (rep p))]
+      (hcoeff_eq (rep p) (hmem_T p.property _ (hrep_mem p))).trans (hcoeff_neg (rep p))]
   have hdisj : (orbits : Set (Finset (SphericalPolytope E j))).PairwiseDisjoint id := by
     intro p₁ hp₁ p₂ hp₂ hne; dsimp only [Function.onFun, id_eq]; rw [Finset.disjoint_left]
     exact fun x hx₁ hx₂ ↦ hne ((hpair_eq_of_mem hp₁ hx₁).symm.trans (hpair_eq_of_mem hp₂ hx₂))
@@ -1413,8 +1418,8 @@ theorem polyBoundary_zero_polyClass_ne_zero {E : Type*} [NormedAddCommGroup E]
   have hmem := (polyQuotMap_eq_zero_iff (j := 0)).mp h0
   rw [subdivisionSubmodule_zero_eq_bot, Submodule.mem_bot] at hmem
   have heval := congrArg (fun z : FreeSphericalChain E 0 ↦ z F₁) hmem
-  rw [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne,
-    Finsupp.zero_apply, add_zero] at heval
+  rw [add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne,
+    zero_apply, add_zero] at heval
   exact one_ne_zero heval
 
 /-- The polyhedral boundary of `orthantSphericalPolytopeFinTwo` is nonzero in degree `0`. -/

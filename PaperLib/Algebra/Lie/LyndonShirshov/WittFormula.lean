@@ -48,6 +48,11 @@ Necklace/Lyndon enumeration `List.lyndonWords` and `FreeGroup.wittNecklace`:
   identifications and cumulative nilpotent Witt dimension sums.
 * `FreeLieAlgebra.finrank_homogeneousSubmodule_fin_two_three`,
   `FreeLieAlgebra.finrank_lowerCentralSeries_quotient_fin_two_two`: concrete binary witnesses.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *Estimations of the low dimensional homology of Lie
+  algebras with large abelian ideals*, arXiv:1302.6728 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -95,7 +100,7 @@ private lemma isPrimitive_rotate {α : Type*} {l : List α} (hl : IsPrimitive l)
   exact hl.2 m hm0 hm hback
 
 private lemma list_ofFn_shiftWord {α : Type*} {d : ℕ} (hd : 0 < d) (k : ℕ) (w : Fin d → α) :
-    List.ofFn (fun i : Fin d ↦ w ⟨(i.1 + k) % d, Nat.mod_lt _ hd⟩) = (List.ofFn w).rotate k := by
+    List.ofFn (fun i : Fin d ↦ w ⟨(i.val + k) % d, Nat.mod_lt _ hd⟩) = (List.ofFn w).rotate k := by
   apply List.ext_getElem
   · simp
   · intro i hi1 hi2
@@ -117,12 +122,12 @@ theorem card_lyndonWords_eq_wittNecklace (α : Type*) [Fintype α] [LinearOrder 
   let f : (p : List α × Fin d) → p ∈ S → (Fin d → Fin (Fintype.card α)) :=
     fun p hp j ↦
       have hlen : p.1.length = d := (mem_lyndonWords_iff.mp (Finset.mem_product.mp hp).1).1
-      e ((p.1.rotate p.2.1)[j.1]'(by rw [List.length_rotate, hlen]; exact j.2))
+      e ((p.1.rotate p.2.val)[j.val]'(by rw [List.length_rotate, hlen]; exact j.isLt))
   have hf_mem : ∀ p hp, f p hp ∈ T := by
     intro ⟨w, k⟩ hp
     have hmem := (Finset.mem_product.mp hp).1
     obtain ⟨hlen, hw⟩ := mem_lyndonWords_iff.mp hmem
-    have hprim : IsPrimitive (w.rotate k.1) := isPrimitive_rotate hw.isPrimitive k.1
+    have hprim : IsPrimitive (w.rotate k.val) := isPrimitive_rotate hw.isPrimitive k.val
     rw [FreeGroup.mem_aperiodicWords]
     refine Nat.dvd_antisymm (FreeGroup.minPeriod_dvd_self hd _) ?_
     by_contra hnot
@@ -132,7 +137,7 @@ theorem card_lyndonWords_eq_wittNecklace (α : Type*) [Fintype α] [LinearOrder 
     have hfix := FreeGroup.shiftWord_minPeriod hd (f (w, k) hp)
     set m := FreeGroup.minPeriod hd (f (w, k) hp)
     have hm0 : 0 < m := FreeGroup.minPeriod_pos hd _
-    have hrot : (w.rotate k.1).rotate m = w.rotate k.1 := by
+    have hrot : (w.rotate k.val).rotate m = w.rotate k.val := by
       apply List.ext_getElem
       · simp
       · intro i hi1 hi2
@@ -147,7 +152,7 @@ theorem card_lyndonWords_eq_wittNecklace (α : Type*) [Fintype α] [LinearOrder 
     intro ⟨w₁, k₁⟩ hp₁ ⟨w₂, k₂⟩ hp₂ hfeq
     obtain ⟨hlen₁, hw₁⟩ := mem_lyndonWords_iff.mp (Finset.mem_product.mp hp₁).1
     obtain ⟨hlen₂, hw₂⟩ := mem_lyndonWords_iff.mp (Finset.mem_product.mp hp₂).1
-    have hrot_eq : w₁.rotate k₁.1 = w₂.rotate k₂.1 := by
+    have hrot_eq : w₁.rotate k₁.val = w₂.rotate k₂.val := by
       apply List.ext_getElem
       · simp [hlen₁, hlen₂]
       · intro i hi1 hi2
@@ -170,29 +175,29 @@ theorem card_lyndonWords_eq_wittNecklace (α : Type*) [Fintype α] [LinearOrder 
       by_contra hne
       have h12 : w₁ < w₂ :=
         (isLyndon_iff_unique_min_rotation.mp hw₁).2.1 w₂
-          (hw_rot w₁ w₂ hlen₁ hlen₂ k₁.2 k₂.2 hrot_eq) (Ne.symm hne)
+          (hw_rot w₁ w₂ hlen₁ hlen₂ k₁.isLt k₂.isLt hrot_eq) (Ne.symm hne)
       have h21 : w₂ < w₁ :=
         (isLyndon_iff_unique_min_rotation.mp hw₂).2.1 w₁
-          (hw_rot w₂ w₁ hlen₂ hlen₁ k₂.2 k₁.2 hrot_eq.symm) hne
+          (hw_rot w₂ w₁ hlen₂ hlen₁ k₂.isLt k₁.isLt hrot_eq.symm) hne
       exact lt_asymm h12 h21
     subst hw₁₂
-    have hk_aux : ∀ (a b : Fin d), a.1 < b.1 → w₁.rotate a.1 = w₁.rotate b.1 → False := by
+    have hk_aux : ∀ (a b : Fin d), a.val < b.val → w₁.rotate a.val = w₁.rotate b.val → False := by
       intro a b hlt hro
-      have hback := congrArg (fun l : List α ↦ l.rotate (d - a.1)) hro
-      rw [List.rotate_rotate, List.rotate_rotate, Nat.add_sub_cancel' a.2.le] at hback
+      have hback := congrArg (fun l : List α ↦ l.rotate (d - a.val)) hro
+      rw [List.rotate_rotate, List.rotate_rotate, Nat.add_sub_cancel' a.isLt.le] at hback
       have hrot_d : w₁.rotate d = w₁ := hlen₁ ▸ List.rotate_length w₁
       rw [hrot_d] at hback
-      have hrot_m : w₁.rotate (b.1 - a.1) = w₁ := by
-        have hmod : (b.1 + (d - a.1)) % w₁.length = b.1 - a.1 := by
-          have : b.1 + (d - a.1) = d + (b.1 - a.1) := by omega
+      have hrot_m : w₁.rotate (b.val - a.val) = w₁ := by
+        have hmod : (b.val + (d - a.val)) % w₁.length = b.val - a.val := by
+          have : b.val + (d - a.val) = d + (b.val - a.val) := by omega
           rw [this, hlen₁, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
-        rw [← List.rotate_mod w₁ (b.1 + (d - a.1)), hmod] at hback
+        rw [← List.rotate_mod w₁ (b.val + (d - a.val)), hmod] at hback
         exact hback.symm
-      exact (isPrimitive_iff.mp hw₁.isPrimitive).2 (b.1 - a.1)
+      exact (isPrimitive_iff.mp hw₁.isPrimitive).2 (b.val - a.val)
         (Nat.sub_pos_of_lt hlt) (by omega) hrot_m
     have hk_eq : k₁ = k₂ := by
       apply Fin.ext
-      rcases lt_trichotomy k₁.1 k₂.1 with hlt | heq | hgt
+      rcases lt_trichotomy k₁.val k₂.val with hlt | heq | hgt
       · exact False.elim (hk_aux k₁ k₂ hlt hrot_eq)
       · exact heq
       · exact False.elim (hk_aux k₂ k₁ hgt hrot_eq.symm)
@@ -209,8 +214,8 @@ theorem card_lyndonWords_eq_wittNecklace (α : Type*) [Fintype α] [LinearOrder 
       rw [hl_len] at hm
       have hfix : FreeGroup.shiftWord hd m u = u := by
         funext i
-        have hget : (l.rotate m)[i.1]'(by rw [List.length_rotate, hl_len]; exact i.2) =
-            l[i.1]'(by rw [hl_len]; exact i.2) := by
+        have hget : (l.rotate m)[i.val]'(by rw [List.length_rotate, hl_len]; exact i.isLt) =
+            l[i.val]'(by rw [hl_len]; exact i.isLt) := by
           simp only [hrot]
         rw [List.getElem_rotate] at hget
         dsimp only [l] at hget
@@ -242,16 +247,16 @@ theorem card_lyndonWords_eq_wittNecklace (α : Type*) [Fintype α] [LinearOrder 
     have hp_mem : (w, r) ∈ S := Finset.mem_product.mpr
       ⟨mem_lyndonWords_iff.mpr ⟨hw_len, hw_lyndon⟩, Finset.mem_univ _⟩
     refine ⟨(w, r), hp_mem, funext fun j ↦ ?_⟩
-    have hw_rot_r : w.rotate r.1 = l := by
-      rw [← hw_eq, List.rotate_rotate, ← List.rotate_mod l (k + r.1), hl_len]
+    have hw_rot_r : w.rotate r.val = l := by
+      rw [← hw_eq, List.rotate_rotate, ← List.rotate_mod l (k + r.val), hl_len]
       have hmod : (k + (d - k) % d) % d = 0 := by
         rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.add_sub_cancel' hk_lt.le, Nat.mod_self]
       change l.rotate ((k + (d - k) % d) % d) = l
       rw [hmod, List.rotate_zero]
-    have hget : (w.rotate r.1)[j.1]'(by rw [List.length_rotate, hw_len]; exact j.2) =
+    have hget : (w.rotate r.val)[j.val]'(by rw [List.length_rotate, hw_len]; exact j.isLt) =
         e.symm (u j) := by
-      have hget' : (w.rotate r.1)[j.1]'(by rw [List.length_rotate, hw_len]; exact j.2) =
-          l[j.1]'(by rw [hl_len]; exact j.2) := by
+      have hget' : (w.rotate r.val)[j.val]'(by rw [List.length_rotate, hw_len]; exact j.isLt) =
+          l[j.val]'(by rw [hl_len]; exact j.isLt) := by
         simp [hw_rot_r]
       rw [hget']
       dsimp only [l]
@@ -284,30 +289,31 @@ section HomogeneousWitt
 
 private lemma word_nlsw_mem_homogeneousSubmodule (R : Type uR) [CommRing R]
     {X : Type uX} [LinearOrder X] (d : ℕ)
-    (t : {t : {t : FreeMagma X // t.IsNLSW} // t.1.length = d}) :
-    TauCeti.FreeLieAlgebra.word R t.1.1 ∈ TauCeti.FreeLieAlgebra.homogeneousSubmodule R X d := by
-  simpa [t.2] using TauCeti.FreeLieAlgebra.word_mem_homogeneousSubmodule R t.1.1
+    (t : {t : {t : FreeMagma X // t.IsNLSW} // t.val.length = d}) :
+    TauCeti.FreeLieAlgebra.word R t.val.val ∈ TauCeti.FreeLieAlgebra.homogeneousSubmodule R X d :=
+        by
+  simpa [t.property] using TauCeti.FreeLieAlgebra.word_mem_homogeneousSubmodule R t.val.val
 
 /-- **Explicit Lyndon--Shirshov homogeneous basis**: over any commutative ring `R` and linearly
 ordered alphabet `X`, the non-associative Lyndon--Shirshov elements of degree `d` form an
 `R`-module basis of `TauCeti.FreeLieAlgebra.homogeneousSubmodule R X d`. -/
 noncomputable def homogeneousSubmoduleBasis (R : Type uR) [CommRing R]
     (X : Type uX) [LinearOrder X] (d : ℕ) :
-    Module.Basis {t : {t : FreeMagma X // t.IsNLSW} // t.1.length = d} R
+    Module.Basis {t : {t : FreeMagma X // t.IsNLSW} // t.val.length = d} R
       (TauCeti.FreeLieAlgebra.homogeneousSubmodule R X d) := by
   classical
-  let v : {t : {t : FreeMagma X // t.IsNLSW} // t.1.length = d} →
+  let v : {t : {t : FreeMagma X // t.IsNLSW} // t.val.length = d} →
       TauCeti.FreeLieAlgebra.homogeneousSubmodule R X d :=
-    fun t ↦ ⟨TauCeti.FreeLieAlgebra.word R t.1.1, word_nlsw_mem_homogeneousSubmodule R d t⟩
+    fun t ↦ ⟨TauCeti.FreeLieAlgebra.word R t.val.val, word_nlsw_mem_homogeneousSubmodule R d t⟩
   have hli : LinearIndependent R v := by
     have hcomp : ((TauCeti.FreeLieAlgebra.homogeneousSubmodule R X d).subtype ∘ v) =
-        fun t : {t : {t : FreeMagma X // t.IsNLSW} // t.1.length = d} ↦
-          nlswBasis R X t.1 := by
+        fun t : {t : {t : FreeMagma X // t.IsNLSW} // t.val.length = d} ↦
+          nlswBasis R X t.val := by
       funext t
-      exact (nlswBasis_apply t.1).symm
+      exact (nlswBasis_apply t.val).symm
     have hli_nl : LinearIndependent R
-        (fun t : {t : {t : FreeMagma X // t.IsNLSW} // t.1.length = d} ↦
-          nlswBasis R X t.1) :=
+        (fun t : {t : {t : FreeMagma X // t.IsNLSW} // t.val.length = d} ↦
+          nlswBasis R X t.val) :=
       (nlswBasis R X).linearIndependent.comp Subtype.val Subtype.coe_injective
     rw [← hcomp] at hli_nl
     exact LinearIndependent.of_comp _ hli_nl
@@ -315,18 +321,18 @@ noncomputable def homogeneousSubmoduleBasis (R : Type uR) [CommRing R]
     rintro ⟨x, hx⟩ _
     let r := (nlswBasis R X).repr x
     let s := r.support
-    have hx_sum : ∑ t ∈ s, r t • TauCeti.FreeLieAlgebra.word R t.1 = x := by
+    have hx_sum : ∑ t ∈ s, r t • TauCeti.FreeLieAlgebra.word R t.val = x := by
       have hrepr := (nlswBasis R X).linearCombination_repr x
       simp only [Finsupp.linearCombination_apply, Finsupp.sum, nlswBasis_apply] at hrepr
       exact hrepr
     let part : ℕ → FreeLieAlgebra R X :=
-      fun n ↦ ∑ t ∈ s.filter (fun t ↦ t.1.length = n), r t • TauCeti.FreeLieAlgebra.word R t.1
+      fun n ↦ ∑ t ∈ s.filter (fun t ↦ t.val.length = n), r t • TauCeti.FreeLieAlgebra.word R t.val
     have hpart_mem : ∀ n, part n ∈ TauCeti.FreeLieAlgebra.homogeneousSubmodule R X n := by
       intro n
       refine Submodule.sum_mem _ fun t ht ↦ Submodule.smul_mem _ _ ?_
-      have hlen : t.1.length = n := (Finset.mem_filter.mp ht).2
-      exact hlen ▸ TauCeti.FreeLieAlgebra.word_mem_homogeneousSubmodule R t.1
-    let S' : Finset ℕ := insert d (s.image fun t ↦ t.1.length)
+      have hlen : t.val.length = n := (Finset.mem_filter.mp ht).2
+      exact hlen ▸ TauCeti.FreeLieAlgebra.word_mem_homogeneousSubmodule R t.val
+    let S' : Finset ℕ := insert d (s.image fun t ↦ t.val.length)
     let u : ℕ → FreeLieAlgebra R X := fun n ↦ if n = d then part d - x else part n
     have hu_mem : ∀ n ∈ S', u n ∈ TauCeti.FreeLieAlgebra.homogeneousSubmodule R X n := by
       intro n _
@@ -334,17 +340,17 @@ noncomputable def homogeneousSubmoduleBasis (R : Type uR) [CommRing R]
       · subst hnd; simpa [u] using Submodule.sub_mem _ (hpart_mem n) hx
       · simpa [u, hnd] using hpart_mem n
     have hsum_part : ∑ n ∈ S', part n = x := by
-      have hfib : (∑ n ∈ s.image (fun t ↦ t.1.length), part n) =
-          ∑ t ∈ s, r t • TauCeti.FreeLieAlgebra.word R t.1 := by
+      have hfib : (∑ n ∈ s.image (fun t ↦ t.val.length), part n) =
+          ∑ t ∈ s, r t • TauCeti.FreeLieAlgebra.word R t.val := by
         simpa [part] using (Finset.sum_fiberwise_of_maps_to
-          (s := s) (t := s.image fun t : {t : FreeMagma X // t.IsNLSW} ↦ t.1.length)
-          (g := fun t : {t : FreeMagma X // t.IsNLSW} ↦ t.1.length)
+          (s := s) (t := s.image fun t : {t : FreeMagma X // t.IsNLSW} ↦ t.val.length)
+          (g := fun t : {t : FreeMagma X // t.IsNLSW} ↦ t.val.length)
           (fun _ ht ↦ Finset.mem_image_of_mem _ ht)
-          (fun t ↦ r t • TauCeti.FreeLieAlgebra.word R t.1))
-      by_cases hd_mem : d ∈ s.image (fun t ↦ t.1.length)
+          (fun t ↦ r t • TauCeti.FreeLieAlgebra.word R t.val))
+      by_cases hd_mem : d ∈ s.image (fun t ↦ t.val.length)
       · dsimp only [S']; rw [Finset.insert_eq_of_mem hd_mem, hfib, hx_sum]
       · have hpart_d0 : part d = 0 := by
-          have hempty : s.filter (fun t ↦ t.1.length = d) = ∅ := by
+          have hempty : s.filter (fun t ↦ t.val.length = d) = ∅ := by
             ext t
             simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
             intro ht hlen
@@ -364,43 +370,44 @@ noncomputable def homogeneousSubmoduleBasis (R : Type uR) [CommRing R]
     have hud0 : u d = 0 := hind d (Finset.mem_insert_self d _)
     have hx_part : part d = x := sub_eq_zero.mp (by simpa [u] using hud0)
     have hsub_sum : (⟨x, hx⟩ : TauCeti.FreeLieAlgebra.homogeneousSubmodule R X d) =
-        ∑ t ∈ (s.filter (fun t ↦ t.1.length = d)).attach,
-          r t.1 • v ⟨t.1, (Finset.mem_filter.mp t.2).2⟩ := by
+        ∑ t ∈ (s.filter (fun t ↦ t.val.length = d)).attach,
+          r t.val • v ⟨t.val, (Finset.mem_filter.mp t.property).2⟩ := by
       apply Subtype.ext
       simp only [Submodule.coe_sum, SetLike.val_smul, v]
       rw [← hx_part]
-      exact (Finset.sum_attach (s.filter (fun t ↦ t.1.length = d))
-        fun t ↦ r t • TauCeti.FreeLieAlgebra.word R t.1).symm
+      exact (Finset.sum_attach (s.filter (fun t ↦ t.val.length = d))
+        fun t ↦ r t • TauCeti.FreeLieAlgebra.word R t.val).symm
     rw [hsub_sum]
     exact Submodule.sum_mem _ fun t _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨t.1, (Finset.mem_filter.mp t.2).2⟩, rfl⟩)
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨t.val,
+          (Finset.mem_filter.mp t.property).2⟩, rfl⟩)
   exact Module.Basis.mk hli hsp
 
 /-- Evaluation of `FreeLieAlgebra.homogeneousSubmoduleBasis R X d` at an index `t`. -/
 @[simp]
 theorem homogeneousSubmoduleBasis_apply (R : Type uR) [CommRing R]
     (X : Type uX) [LinearOrder X] (d : ℕ)
-    (t : {t : {t : FreeMagma X // t.IsNLSW} // t.1.length = d}) :
+    (t : {t : {t : FreeMagma X // t.IsNLSW} // t.val.length = d}) :
     (homogeneousSubmoduleBasis R X d t : FreeLieAlgebra R X) =
-      TauCeti.FreeLieAlgebra.word R t.1.1 := by
+      TauCeti.FreeLieAlgebra.word R t.val.val := by
   simp [homogeneousSubmoduleBasis]
 
 private def homogeneousBasisIndexEquivLyndon (X : Type uX) [Fintype X] [LinearOrder X] (d : ℕ) :
-    {t : {t : FreeMagma X // t.IsNLSW} // t.1.length = d} ≃
+    {t : {t : FreeMagma X // t.IsNLSW} // t.val.length = d} ≃
       ↥(List.lyndonWords (OrderDual X) d : Finset (List (OrderDual X))) where
   toFun t :=
-    ⟨(t.1.1.yield.toList).map OrderDual.toDual, List.mem_lyndonWords_iff.mpr
-      ⟨by simp [← FreeMagma.length_eq_yield_length, t.2],
-        FreeMonoid.isALSW_iff_list_isLyndon.mp t.1.2.isALSW⟩⟩
+    ⟨(t.val.val.yield.toList).map OrderDual.toDual, List.mem_lyndonWords_iff.mpr
+      ⟨by simp [← FreeMagma.length_eq_yield_length, t.property],
+        FreeMonoid.isALSW_iff_list_isLyndon.mp t.val.property.isALSW⟩⟩
   invFun l :=
-    let w : FreeMonoid X := FreeMonoid.ofList (l.1.map OrderDual.ofDual)
-    have hly : List.IsLyndon l.1 := (List.mem_lyndonWords_iff.mp l.2).2
-    have hlen : l.1.length = d := (List.mem_lyndonWords_iff.mp l.2).1
+    let w : FreeMonoid X := FreeMonoid.ofList (l.val.map OrderDual.ofDual)
+    have hly : List.IsLyndon l.val := (List.mem_lyndonWords_iff.mp l.property).2
+    have hlen : l.val.length = d := (List.mem_lyndonWords_iff.mp l.property).1
     have hal : FreeMonoid.IsALSW w := FreeMonoid.isALSW_iff_list_isLyndon.mpr <| by
       simpa [w, List.map_map] using hly
     let t := (FreeMagma.nlswEquivAlsw X).symm ⟨w, hal⟩
     ⟨t, by
-      have hy : t.1.yield = w := FreeMonoid.yield_stdBracket hal.ne_one
+      have hy : t.val.yield = w := FreeMonoid.yield_stdBracket hal.ne_one
       rw [FreeMagma.length_eq_yield_length, hy]
       simpa [w] using hlen⟩
   left_inv t := by
@@ -411,11 +418,11 @@ private def homogeneousBasisIndexEquivLyndon (X : Type uX) [Fintype X] [LinearOr
     simp [List.map_map]
   right_inv l := by
     apply Subtype.ext
-    have hal : FreeMonoid.IsALSW (FreeMonoid.ofList (l.1.map OrderDual.ofDual)) :=
+    have hal : FreeMonoid.IsALSW (FreeMonoid.ofList (l.val.map OrderDual.ofDual)) :=
       FreeMonoid.isALSW_iff_list_isLyndon.mpr <| by simpa [List.map_map] using
-        (List.mem_lyndonWords_iff.mp l.2).2
-    change ((((FreeMagma.nlswEquivAlsw X).symm ⟨FreeMonoid.ofList (l.1.map OrderDual.ofDual),
-      hal⟩).1.yield).toList).map OrderDual.toDual = l.1
+        (List.mem_lyndonWords_iff.mp l.property).2
+    change ((((FreeMagma.nlswEquivAlsw X).symm ⟨FreeMonoid.ofList (l.val.map OrderDual.ofDual),
+      hal⟩).val.yield).toList).map OrderDual.toDual = l.val
     rw [FreeMagma.nlswEquivAlsw_symm_apply, FreeMonoid.yield_stdBracket hal.ne_one]
     simp [List.map_map]
 
@@ -427,7 +434,7 @@ theorem finrank_homogeneousSubmodule_eq_card_lyndonWords (R : Type uR) [CommRing
       (List.lyndonWords (OrderDual X) d).card := by
   classical
   let e := homogeneousBasisIndexEquivLyndon X d
-  let _ : Fintype {t : {t : FreeMagma X // t.IsNLSW} // t.1.length = d} :=
+  let _ : Fintype {t : {t : FreeMagma X // t.IsNLSW} // t.val.length = d} :=
     Fintype.ofEquiv _ e.symm
   rw [Module.finrank_eq_card_basis (homogeneousSubmoduleBasis R X d), Fintype.card_congr e,
     Fintype.card_coe]
@@ -588,9 +595,9 @@ private lemma finite_and_finrank_quot_lowerCentralSeries_free (k : Type uR) [Fie
         T'.map S'.mkQ :=
       (Submodule.quotEquivOfEq _ _ hker_φ.symm).trans
         (φ.quotKerEquivRange.trans (LinearEquiv.ofEq _ _ hrange_φ))
-    let _ : Fintype {t : {t : FreeMagma X // t.IsNLSW} // t.1.length = c + 2} :=
+    let _ : Fintype {t : {t : FreeMagma X // t.IsNLSW} // t.val.length = c + 2} :=
       Fintype.ofEquiv _ (homogeneousBasisIndexEquivLyndon X (c + 2)).symm
-    let bHom : Module.Basis {t : {t : FreeMagma X // t.IsNLSW} // t.1.length = c + 2} k
+    let bHom : Module.Basis {t : {t : FreeMagma X // t.IsNLSW} // t.val.length = c + 2} k
         (↥(L (c + 1)) ⧸ (L (c + 2)).comap (L (c + 1)).subtype) :=
       (homogeneousSubmoduleBasis k X (c + 2)).map
         (lowerCentralQuotientEquivHomogeneous k X (Nat.succ_pos (c + 1))).symm

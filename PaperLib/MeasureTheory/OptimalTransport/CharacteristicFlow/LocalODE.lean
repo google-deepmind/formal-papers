@@ -47,6 +47,12 @@ differentiability:
   `ODE.caraMaxSol_dichotomy`.
 * `ODE.variational_nonautFlow_spec`,
   `ODE.IsGlobalCaratheodoryField.hasFDerivAt_nonautFlow`.
+
+## References
+
+* Nicholas Karris, Evangelos A. Nikitopoulos, Ioannis G. Kevrekidis, Seungjoon Lee, Alexander
+  Cloninger, *Using Linearized Optimal Transport to Predict the Evolution of Stochastic Particle
+  Systems*, arXiv:2408.01857 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

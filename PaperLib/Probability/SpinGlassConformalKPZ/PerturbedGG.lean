@@ -52,7 +52,7 @@ lemma continuous_ghirlandaGuerraDefect_measure {n : ℕ}
       BoundedContinuousFunction.mkOfBound g (C + C) fun Q y ↦ by
         rw [Real.dist_eq]
         exact (abs_sub _ _).trans (add_le_add (hC Q (Set.mem_univ Q)) (hC y (Set.mem_univ y)))
-    exact ProbabilityMeasure.continuous_integral_boundedContinuousFunction gb
+    exact ProbabilityMeasure.continuous_integral gb
   have h1 := hint_bnd ⟨fun Q ↦ Ψ (overlapPrincipal n Q) * f (Q (0, n)), hΨQ.mul (hfQ n)⟩
   have h2 := hint_bnd ⟨fun Q ↦ Ψ (overlapPrincipal n Q), hΨQ⟩
   have h3 := hint_bnd ⟨fun Q ↦ f (Q (0, 1)), hfQ 1⟩
@@ -323,7 +323,7 @@ lemma integral_abs_ghirlandaGuerraDefect_ext_monomial_le {N m : ℕ} (hNm : m �
       fun x ↦ by
         change |(x : ℝ) ^ (k + 1) - 0| ≤ 1
         rw [sub_zero, abs_pow]
-        exact pow_le_one₀ (abs_nonneg _) (abs_le.mpr x.2)
+        exact pow_le_one₀ (abs_nonneg _) (abs_le.mpr x.property)
     rw [ghirlandaGuerraDefect_const hn _ Ψ.continuous 0, sub_zero] at h0
     linarith
   have hgg_int : Integrable (fun u ↦
@@ -346,15 +346,15 @@ lemma integral_abs_ghirlandaGuerraDefect_ext_monomial_le {N m : ℕ} (hNm : m �
     have hu1 : 1 ≤ u p := (hu p).1
     have hmon := abs_ghirlandaGuerraDefect_ext_monomial_le hN m hn β_eff h u p
       Ψ.continuous.measurable (fun A ↦ ContinuousMap.norm_coe_le_norm Ψ A)
-    have hcoef_nn : 0 ≤ pertScale N * pertWeight p.1 * u p * (n : ℝ) :=
-      mul_nonneg (mul_nonneg (mul_nonneg (pertScale_nonneg N) (pertWeight_nonneg p.1))
+    have hcoef_nn : 0 ≤ pertScale N * pertWeight p.val * u p * (n : ℝ) :=
+      mul_nonneg (mul_nonneg (mul_nonneg (pertScale_nonneg N) (pertWeight_nonneg p.val))
         (by linarith)) (Nat.cast_nonneg n)
     rw [abs_mul, abs_of_nonneg hcoef_nn] at hmon
     have hle_lhs :
         c * (n : ℝ) * |ghirlandaGuerraDefect n (pertExtOverlapLawAt N m β_eff h u) Ψ fk| ≤
-          pertScale N * pertWeight p.1 * u p * (n : ℝ) *
+          pertScale N * pertWeight p.val * u p * (n : ℝ) *
             |ghirlandaGuerraDefect n (pertExtOverlapLawAt N m β_eff h u) Ψ fk| := by
-      have : c * (n : ℝ) ≤ pertScale N * pertWeight p.1 * u p * (n : ℝ) := by
+      have : c * (n : ℝ) ≤ pertScale N * pertWeight p.val * u p * (n : ℝ) := by
         change pertScale N * pertWeight k * (n : ℝ) ≤
           pertScale N * pertWeight k * u p * (n : ℝ)
         nlinarith [hc_pos, hn_pos]
@@ -368,7 +368,7 @@ lemma integral_abs_ghirlandaGuerraDefect_ext_monomial_le {N m : ℕ} (hNm : m �
       _ ≤ c * (M * (Vfun u + Ffun u)) := hmul
       _ = M * (c * Vfun u + c * Ffun u) := by ring
   let B0 : ((Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ)) → ℝ := fun q ↦
-    (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ * ∑ α : Fin (p.1 + 1) → Fin N, |q.2 ⟨p, α⟩|
+    (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ * ∑ α : Fin (p.val + 1) → Fin N, |q.2 ⟨p, α⟩|
   have hB_sq_int : Integrable (fun q ↦ B0 q ^ 2) (pertExtGZMeasure N m) :=
     integrable_pertExtFieldBound_sq N m p
   have hB0_int : Integrable B0 (pertExtGZMeasure N m) :=
@@ -550,7 +550,7 @@ lemma eventually_forall_integral_abs_ghirlandaGuerraDefect_poly_lt {n : ℕ} (hn
       ∫ u, |ghirlandaGuerraDefect n (pertExtOverlapLawAt N m β_eff h u) Ψ
         (fun x ↦ P.eval (x : ℝ))| ∂pertParamMeasure N < ε := by
   have hP_cont : Continuous (fun x : Set.Icc (-1 : ℝ) 1 ↦ P.eval (x : ℝ)) :=
-    P.continuous.comp continuous_subtype_val
+    P.continuous.comp continuous_subtypeVal
   have hP_eq (μ : ProbabilityMeasure OverlapArray) :
       ghirlandaGuerraDefect n μ Ψ (fun x ↦ P.eval (x : ℝ)) =
         ∑ k ∈ Finset.range P.natDegree,
@@ -564,7 +564,7 @@ lemma eventually_forall_integral_abs_ghirlandaGuerraDefect_poly_lt {n : ℕ} (hn
     have htail_cont : Continuous (fun x : Set.Icc (-1 : ℝ) 1 ↦
         ∑ k ∈ Finset.range P.natDegree, P.coeff (k + 1) * (x : ℝ) ^ (k + 1)) :=
       continuous_finsetSum _ fun k _ ↦
-        continuous_const.mul (continuous_subtype_val.pow (k + 1))
+        continuous_const.mul (continuous_subtypeVal.pow (k + 1))
     rw [hdecomp, ghirlandaGuerraDefect_add μ Ψ.continuous continuous_const htail_cont,
       ghirlandaGuerraDefect_const hn μ Ψ.continuous (P.coeff 0), zero_add]
     clear hdecomp htail_cont
@@ -574,10 +574,10 @@ lemma eventually_forall_integral_abs_ghirlandaGuerraDefect_poly_lt {n : ℕ} (hn
       have hsum_cont : Continuous (fun x : Set.Icc (-1 : ℝ) 1 ↦
           ∑ j ∈ s, P.coeff (j + 1) * (x : ℝ) ^ (j + 1)) :=
         continuous_finsetSum _ fun j _ ↦
-          continuous_const.mul (continuous_subtype_val.pow (j + 1))
+          continuous_const.mul (continuous_subtypeVal.pow (j + 1))
       have hk_cont : Continuous (fun x : Set.Icc (-1 : ℝ) 1 ↦
           P.coeff (k + 1) * (x : ℝ) ^ (k + 1)) :=
-        continuous_const.mul (continuous_subtype_val.pow (k + 1))
+        continuous_const.mul (continuous_subtypeVal.pow (k + 1))
       have hfn_eq : (fun x : Set.Icc (-1 : ℝ) 1 ↦
           ∑ j ∈ insert k s, P.coeff (j + 1) * (x : ℝ) ^ (j + 1)) =
           fun x : Set.Icc (-1 : ℝ) 1 ↦ P.coeff (k + 1) * (x : ℝ) ^ (k + 1) +
@@ -611,7 +611,7 @@ lemma eventually_forall_integral_abs_ghirlandaGuerraDefect_poly_lt {n : ℕ} (hn
         |ghirlandaGuerraDefect n (pertExtOverlapLawAt N m β_eff h u) Ψ
           (fun x ↦ (x : ℝ) ^ (k + 1))|) :=
       ((continuous_ghirlandaGuerraDefect_measure Ψ
-        ⟨fun x ↦ (x : ℝ) ^ (k + 1), continuous_subtype_val.pow (k + 1)⟩).comp
+        ⟨fun x ↦ (x : ℝ) ^ (k + 1), continuous_subtypeVal.pow (k + 1)⟩).comp
         (continuous_pertExtOverlapLawAt N m β_eff h)).abs
     have hbdd_P (u : Fin N → ℝ) :
         |ghirlandaGuerraDefect n (pertExtOverlapLawAt N m β_eff h u) Ψ
@@ -629,11 +629,11 @@ lemma eventually_forall_integral_abs_ghirlandaGuerraDefect_poly_lt {n : ℕ} (hn
         |ghirlandaGuerraDefect n (pertExtOverlapLawAt N m β_eff h u) Ψ
             (fun x ↦ (x : ℝ) ^ (k + 1))| ≤ 3 * ‖Ψ‖ := by
       have hk_cont : Continuous (fun x : Set.Icc (-1 : ℝ) 1 ↦ (x : ℝ) ^ (k + 1)) :=
-        continuous_subtype_val.pow (k + 1)
+        continuous_subtypeVal.pow (k + 1)
       have h0 := ghirlandaGuerraDefect_abs_sub_le hn (pertExtOverlapLawAt N m β_eff h u)
         Ψ.continuous (fun A ↦ ContinuousMap.norm_coe_le_norm Ψ A)
         hk_cont continuous_const (δ := 1) fun x ↦ by
-          rw [sub_zero, abs_pow]; exact pow_le_one₀ (abs_nonneg _) (abs_le.mpr x.2)
+          rw [sub_zero, abs_pow]; exact pow_le_one₀ (abs_nonneg _) (abs_le.mpr x.property)
       rw [ghirlandaGuerraDefect_const hn _ Ψ.continuous 0, sub_zero] at h0
       linarith
     have hIntP : Integrable (fun u : Fin N → ℝ ↦
@@ -716,7 +716,7 @@ theorem eventually_forall_integral_abs_ghirlandaGuerraDefect_lt {n : ℕ} (hn : 
   have hδ : 0 < δ := by positivity
   obtain ⟨P, hP⟩ := exists_polynomial_near_continuousMap (-1 : ℝ) 1 f δ hδ
   have hP_cont : Continuous (fun x : Set.Icc (-1 : ℝ) 1 ↦ P.eval (x : ℝ)) :=
-    P.continuous.comp continuous_subtype_val
+    P.continuous.comp continuous_subtypeVal
   have hfg (x : Set.Icc (-1 : ℝ) 1) : |f x - P.eval (x : ℝ)| ≤ δ := by
     have h1 := ContinuousMap.norm_coe_le_norm (P.toContinuousMapOn (Set.Icc (-1 : ℝ) 1) - f) x
     simpa [abs_sub_comm] using h1.trans hP.le

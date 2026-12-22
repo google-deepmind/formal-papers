@@ -34,6 +34,12 @@ Over a measure space $(\Omega, \Sigma, \mu)$, this module develops:
   `inclusionCLM`, `instHasIsometricFatouProperty`, `equivLpTop`, `lpEquivLp`,
   `eq_zero_of_forall_exists_meas_lt`, `subsingleton_of_forall_exists_meas_lt`,
   `subsingleton_lp_Icc_of_lt`, `nontrivial_and_subsingleton_lp_Icc`.
+
+## References
+
+* Roger Arnau, Jose M. Calabuig, Ezgi Erdoğan, Enrique A. Sánchez Pérez, *Lattice Lipschitz
+  superposition operators on Banach function spaces*, arXiv:2406.03895 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -823,7 +829,7 @@ variable (μ X) in
 an arbitrary measure space `(Ω, μ)`, the multiplier space `MultiplierSpace μ X X` is linearly
 isometric to `Lp ℝ ∞ μ`. -/
 def equivLpTop : MultiplierSpace μ X X ≃ₗᵢ[ℝ] Lp ℝ ∞ μ where
-  toFun h := ⟨h.val, Lp.mem_Lp_iff_eLpNorm_lt_top.mpr <|
+  toFun h := ⟨h.val, (Lp.mem_Lp_iff_eLpNorm_lt_top_of_ne_zero ENNReal.top_ne_zero).mpr <|
     (eLpNorm_top_le_of_ae_abs_le (ae_abs_le_norm_of_endo h)).trans_lt ENNReal.ofReal_lt_top⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -831,8 +837,9 @@ def equivLpTop : MultiplierSpace μ X X ≃ₗᵢ[ℝ] Lp ℝ ∞ μ where
   left_inv _ := MultiplierSpace.ext rfl
   right_inv _ := Subtype.ext rfl
   norm_map' h := by
-    let g : Lp ℝ ∞ μ := ⟨h.val, Lp.mem_Lp_iff_eLpNorm_lt_top.mpr <|
-      (eLpNorm_top_le_of_ae_abs_le (ae_abs_le_norm_of_endo h)).trans_lt ENNReal.ofReal_lt_top⟩
+    let g : Lp ℝ ∞ μ :=
+      ⟨h.val, (Lp.mem_Lp_iff_eLpNorm_lt_top_of_ne_zero ENNReal.top_ne_zero).mpr <|
+        (eLpNorm_top_le_of_ae_abs_le (ae_abs_le_norm_of_endo h)).trans_lt ENNReal.ofReal_lt_top⟩
     exact le_antisymm (Lp.norm_def g ▸ (ENNReal.toReal_mono ENNReal.ofReal_ne_top
         (eLpNorm_top_le_of_ae_abs_le (ae_abs_le_norm_of_endo h))).trans_eq
         (ENNReal.toReal_ofReal (norm_nonneg h)))
@@ -994,7 +1001,8 @@ private lemma eLpNorm_le_of_lp_multiplier (hp : p ≠ ∞) (hq_le_p : q ≤ p) (
 `MultiplierSpace μ (Lp ℝ p μ) (Lp ℝ q μ)` is linearly isometric to `Lp ℝ r μ`. -/
 def lpEquivLp (hp : p ≠ ∞) (hq_le_p : q ≤ p) (hqr : q⁻¹ = p⁻¹ + r⁻¹) :
     MultiplierSpace μ (Lp ℝ p μ) (Lp ℝ q μ) ≃ₗᵢ[ℝ] Lp ℝ r μ where
-  toFun h := ⟨h.val, Lp.mem_Lp_iff_eLpNorm_lt_top.mpr <|
+  toFun h := ⟨h.val, (Lp.mem_Lp_iff_eLpNorm_lt_top_of_ne_zero
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne').mpr <|
     (eLpNorm_le_of_lp_multiplier hp hq_le_p hqr h).trans_lt ENNReal.ofReal_lt_top⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -1002,7 +1010,8 @@ def lpEquivLp (hp : p ≠ ∞) (hq_le_p : q ≤ p) (hqr : q⁻¹ = p⁻¹ + r⁻
   left_inv _ := MultiplierSpace.ext rfl
   right_inv _ := Subtype.ext rfl
   norm_map' h := by
-    let g : Lp ℝ r μ := ⟨h.val, Lp.mem_Lp_iff_eLpNorm_lt_top.mpr <|
+    let g : Lp ℝ r μ := ⟨h.val, (Lp.mem_Lp_iff_eLpNorm_lt_top_of_ne_zero
+        (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne').mpr <|
       (eLpNorm_le_of_lp_multiplier hp hq_le_p hqr h).trans_lt ENNReal.ofReal_lt_top⟩
     exact le_antisymm (Lp.norm_def g ▸ (ENNReal.toReal_mono ENNReal.ofReal_ne_top
         (eLpNorm_le_of_lp_multiplier hp hq_le_p hqr h)).trans_eq

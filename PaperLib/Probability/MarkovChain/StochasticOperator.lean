@@ -4,6 +4,7 @@ public import PaperLib.Probability.MarkovChain.PositiveRecurrence
 public import PaperLib.Probability.MarkovChain.PotentialTheory
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import TauCeti.Probability.MarkovChain.Examples.Absorbing
 
 import TauCeti.Probability.Kernel.Invariance
 
@@ -16,10 +17,12 @@ countable measurable state space `(S, 𝒮)` with measurable singletons:
 1. **Doubly stochastic kernels**: A transition kernel `κ : Kernel S S` is doubly stochastic
    (`Kernel.IsDoublyStochastic κ`) if every column sums to `1`, i.e., `∀ y, ∑' x, κ x {y} = 1`.
    On a countable space this is equivalent to invariance of counting measure `Measure.count`.
-   For an irreducible Markov kernel with a recurrent state `x`, every `κ`-invariant measure `μ`
-   with `μ {x} ≠ ∞` equals `μ {x} • κ.excursionMeasure x`; consequently, an irreducible doubly
-   stochastic Markov kernel on an infinite state space admits no invariant probability measure,
-   has no positive recurrent state, and makes every recurrent state null recurrent.
+   Using uniqueness of invariant measures up to scaling
+   (`Kernel.Invariant.eq_smul_cycleOccupation`), at a recurrent state `x` of an irreducible doubly
+   stochastic Markov kernel the cycle occupation measure `κ.cycleOccupation x` equals
+   `Measure.count`; consequently, on an infinite state space such a kernel admits no invariant
+   probability measure, has no positive recurrent state, and makes every recurrent state null
+   recurrent.
 2. **Taboo-harmonic transience criterion** (Lawler Ch. 2; Ouvrard Cor. 16.48): A real-valued
    function `v : S → ℝ` is taboo-harmonic for `κ` at `x₀` (`Kernel.IsTabooHarmonic κ x₀ v`) if
    `0 ≤ v x ≤ 1` for all `x ≠ x₀`, `∃ x ≠ x₀, 0 < v x`, and
@@ -44,7 +47,8 @@ countable measurable state space `(S, 𝒮)` with measurable singletons:
 * `ProbabilityTheory.Kernel.IsDoublyStochastic`,
   `ProbabilityTheory.Kernel.isDoublyStochastic_iff_invariant_count`,
   `ProbabilityTheory.Kernel.IsDoublyStochastic.invariant_count`,
-  `ProbabilityTheory.Kernel.Invariant.eq_smul_excursionMeasure_of_isRecurrent`,
+  `ProbabilityTheory.Kernel.IsDoublyStochastic.cycleOccupation_eq_count`,
+  `ProbabilityTheory.Kernel.IsDoublyStochastic.meanReturnTime_eq_count_univ`,
   `ProbabilityTheory.Kernel.IsDoublyStochastic.not_isPositiveRecurrent`,
   `ProbabilityTheory.Kernel.IsDoublyStochastic.not_exists_invariant_isProbabilityMeasure`,
   `ProbabilityTheory.Kernel.IsDoublyStochastic.isNullRecurrent_of_isRecurrent`.
@@ -151,49 +155,14 @@ theorem IsDoublyStochastic.pow [Countable S] [MeasurableSingletonClass S]
     {κ : Kernel S S} (hκ : κ.IsDoublyStochastic) (n : ℕ) : (κ ^ n).IsDoublyStochastic :=
   isDoublyStochastic_iff_invariant_count.mpr (hκ.invariant_count.pow n)
 
-/-- **Uniqueness up to scaling of invariant measures on irreducible recurrent chains.** If `κ` is
-an irreducible Markov kernel with a recurrent state `x` and `μ` is a `κ`-invariant measure with
-`μ {x} ≠ ∞`, then `μ = μ {x} • κ.excursionMeasure x`. -/
-theorem Invariant.eq_smul_excursionMeasure_of_isRecurrent [MeasurableSingletonClass S]
-    {κ : Kernel S S} [IsMarkovKernel κ] [κ.IsIrreducible Measure.count]
-    {μ : Measure S} (hμ : κ.Invariant μ) {x : S} (hx : κ.IsRecurrent x)
-    (hx_fin : μ {x} ≠ ∞) : μ = μ {x} • κ.excursionMeasure x := by
-  classical
-  have : Countable S := countable_of_isIrreducible_count (κ := κ)
-  set μ₀ : Measure S := μ {x} • κ.excursionMeasure x
-  have hμ₀_inv : κ.Invariant μ₀ := by
-    rw [Invariant, Measure.comp_smul, hx.invariant_excursionMeasure.def]
-  have hle : ∀ y : S, μ₀ {y} ≤ μ {y} := fun y ↦ smul_excursionMeasure_le_of_invariant hμ x {y}
-  refine Measure.ext_iff_singleton.mpr fun y₀ ↦ ?_
-  by_contra hne
-  have hlt : μ₀ {y₀} < μ {y₀} := lt_of_le_of_ne (hle y₀) (Ne.symm hne)
-  obtain ⟨r, hr⟩ := exists_pos_pow_apply_singleton (κ := κ) y₀ x
-  have hmul_lt : μ₀ {y₀} * (κ ^ r) y₀ {x} < μ {y₀} * (κ ^ r) y₀ {x} := by
-    rw [mul_comm (μ₀ {y₀}), mul_comm (μ {y₀})]
-    exact ENNReal.mul_lt_mul_right hr.ne' (measure_ne_top _ _) hlt
-  have hsum_μ₀ : ∑' y : S, μ₀ {y} * (κ ^ r) y {x} = μ {x} := by
-    rw [invariant_iff_singleton.mp (hμ₀_inv.pow r) x]; simp [μ₀]
-  have hsum_μ : ∑' y : S, μ {y} * (κ ^ r) y {x} = μ {x} :=
-    invariant_iff_singleton.mp (hμ.pow r) x
-  have htail_le : (∑' y : S, if y = y₀ then 0 else μ₀ {y} * (κ ^ r) y {x}) ≤
-      ∑' y : S, if y = y₀ then 0 else μ {y} * (κ ^ r) y {x} :=
-    tsum_le_tsum fun y ↦ by split_ifs; exacts [le_rfl, mul_le_mul_left (hle y) _]
-  have htail_ne_top : (∑' y : S, if y = y₀ then 0 else μ₀ {y} * (κ ^ r) y {x}) ≠ ∞ :=
-    ne_top_of_le_ne_top (hsum_μ₀ ▸ hx_fin) (tsum_le_tsum fun y ↦ by split_ifs <;> simp)
-  have hstrict : ∑' y : S, μ₀ {y} * (κ ^ r) y {x} < ∑' y : S, μ {y} * (κ ^ r) y {x} := by
-    rw [tsum_eq_add_tsum_ite y₀, tsum_eq_add_tsum_ite (f := fun y ↦ μ {y} * (κ ^ r) y {x}) y₀]
-    exact ENNReal.add_lt_add_of_lt_of_le htail_ne_top hmul_lt htail_le
-  rw [hsum_μ₀, hsum_μ] at hstrict
-  exact lt_irrefl _ hstrict
-
-/-- At a recurrent state `x` of an irreducible doubly stochastic Markov kernel, the excursion
+/-- At a recurrent state `x` of an irreducible doubly stochastic Markov kernel, the cycle
 occupation measure coincides with counting measure `Measure.count`. -/
-theorem IsDoublyStochastic.excursionMeasure_eq_count [MeasurableSingletonClass S]
+theorem IsDoublyStochastic.cycleOccupation_eq_count [MeasurableSingletonClass S]
     {κ : Kernel S S} [IsMarkovKernel κ] [κ.IsIrreducible Measure.count]
     (hκ : κ.IsDoublyStochastic) {x : S} (hx : κ.IsRecurrent x) :
-    κ.excursionMeasure x = Measure.count := by
+    κ.cycleOccupation x = Measure.count := by
   have : Countable S := countable_of_isIrreducible_count (κ := κ)
-  have heq := hκ.invariant_count.eq_smul_excursionMeasure_of_isRecurrent hx (by simp)
+  have heq := hκ.invariant_count.eq_smul_cycleOccupation hx (by simp)
   simpa using heq.symm
 
 /-- At a recurrent state `x` of an irreducible doubly stochastic Markov kernel, the mean return
@@ -202,7 +171,7 @@ theorem IsDoublyStochastic.meanReturnTime_eq_count_univ [MeasurableSingletonClas
     {κ : Kernel S S} [IsMarkovKernel κ] [κ.IsIrreducible Measure.count]
     (hκ : κ.IsDoublyStochastic) {x : S} (hx : κ.IsRecurrent x) :
     κ.meanReturnTime x = Measure.count (Set.univ : Set S) := by
-  rw [← excursionMeasure_univ, hκ.excursionMeasure_eq_count hx]
+  rw [← cycleOccupation_univ, hκ.cycleOccupation_eq_count hx]
 
 /-- On an infinite state space, no state of an irreducible doubly stochastic Markov kernel is
 positive recurrent. -/
@@ -223,7 +192,7 @@ theorem IsDoublyStochastic.not_exists_invariant_isProbabilityMeasure
     ¬ ∃ π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π := by
   rintro ⟨π, hprob, hinv⟩
   obtain ⟨x⟩ := ‹Infinite S›.nonempty
-  exact hκ.not_isPositiveRecurrent x (hinv.isPositiveRecurrent_of_isIrreducible x)
+  exact hκ.not_isPositiveRecurrent x (hinv.isPositiveRecurrent x)
 
 /-- On an infinite state space, every recurrent state of an irreducible doubly stochastic Markov
 kernel is null recurrent. -/
@@ -327,18 +296,17 @@ variable [MeasurableSingletonClass S]
 private lemma return_prob_eq_transitionOp_entranceProb (κ : Kernel S S) [IsMarkovKernel κ]
     (x₀ : S) :
     markovChainLaw (Measure.dirac x₀) κ
-        {ω | hittingAfter (fun n ω ↦ ω n) {x₀} 1 ω ≠ ⊤} =
+        {ω | Function.hittingAfter ω {x₀} 1 ≠ ⊤} =
       κ.transitionOp (κ.entranceProb {x₀}) x₀ := by
-  have hE : MeasurableSet {ω : ℕ → S | hittingAfter (fun n ω ↦ ω n) {x₀} 0 ω ≠ ⊤} :=
+  have hE : MeasurableSet {ω : ℕ → S | Function.hittingAfter ω {x₀} 0 ≠ ⊤} :=
     measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton x₀) 0
-  have hpre : {ω : ℕ → S | hittingAfter (fun n ω ↦ ω n) {x₀} 1 ω ≠ ⊤} =
-      (shift S)^[1] ⁻¹' {ω : ℕ → S | hittingAfter (fun n ω ↦ ω n) {x₀} 0 ω ≠ ⊤} := by
+  have hpre : {ω : ℕ → S | Function.hittingAfter ω {x₀} 1 ≠ ⊤} =
+      (shift S)^[1] ⁻¹' {ω : ℕ → S | Function.hittingAfter ω {x₀} 0 ≠ ⊤} := by
     ext ω
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, iterate_one, ne_eq,
-      hittingAfter_eq_top_iff, not_forall, not_not, zero_le]
-    refine ⟨fun ⟨j, hj1, hj⟩ ↦ ⟨j - 1, trivial, ?_⟩,
-      fun ⟨j, _, hj⟩ ↦ ⟨j + 1, by omega, by simpa [shift_apply] using hj⟩⟩
-    simpa [shift_apply, Nat.sub_add_cancel hj1] using hj
+      Function.hittingAfter_eq_top_iff, not_forall, zero_le, true_implies, not_not]
+    exact ⟨fun ⟨j, hj1, hj⟩ ↦ ⟨j - 1, by simpa [shift_apply, Nat.sub_add_cancel hj1] using hj⟩,
+      fun ⟨j, hj⟩ ↦ ⟨j + 1, by omega, by simpa [shift_apply] using hj⟩⟩
   rw [hpre, ← Measure.map_apply (measurable_shift_iterate 1) hE,
     Measure.markovChainLaw_map_shift_iterate, pow_one, Measure.dirac_bind κ.measurable,
     Measure.markovChainLaw_eq_comp, Measure.bind_apply hE κ.markovChainKernel.aemeasurable]
@@ -698,14 +666,9 @@ theorem norm_transitionLinftyCLM_le_one (κ : Kernel S S) [IsMarkovKernel κ] :
 
 /-- The spectrum of `κ.transitionLinftyCLM` lies in the closed unit disk `Metric.closedBall 0 1`. -/
 theorem spectrum_transitionLinftyCLM_subset_closedBall (κ : Kernel S S) [IsMarkovKernel κ] :
-    spectrum ℂ κ.transitionLinftyCLM ⊆ Metric.closedBall 0 1 := by
-  refine (spectrum.subset_closedBall_norm_mul κ.transitionLinftyCLM).trans
-    (Metric.closedBall_subset_closedBall ?_)
-  have h1 : ‖(1 : lp (fun _ : S ↦ ℂ) ⊤ →L[ℂ] lp (fun _ : S ↦ ℂ) ⊤)‖ ≤ 1 :=
-    ContinuousLinearMap.norm_id_le
-  calc ‖κ.transitionLinftyCLM‖ * ‖(1 : lp (fun _ : S ↦ ℂ) ⊤ →L[ℂ] lp (fun _ : S ↦ ℂ) ⊤)‖
-      ≤ 1 * 1 := mul_le_mul (norm_transitionLinftyCLM_le_one κ) h1 (norm_nonneg _) zero_le_one
-    _ = 1 := one_mul 1
+    spectrum ℂ κ.transitionLinftyCLM ⊆ Metric.closedBall 0 1 :=
+  (spectrum.subset_closedBall_norm κ.transitionLinftyCLM).trans
+    (Metric.closedBall_subset_closedBall (norm_transitionLinftyCLM_le_one κ))
 
 private lemma memℓp_and_norm_le_of_col_bound (κ : Kernel S S) [IsMarkovKernel κ]
     (α : ℝ≥0∞) [Fact (1 ≤ α)] {C : ℝ≥0} (hC : ∀ y : S, ∑' x : S, κ x {y} ≤ C)
@@ -827,16 +790,9 @@ theorem norm_transitionLpCLM_le_one (κ : Kernel S S) [IsMarkovKernel κ]
 /-- The spectrum of `κ.transitionLpCLM α hC` lies in `Metric.closedBall 0 (C ^ (1 / α.toReal))`. -/
 theorem spectrum_transitionLpCLM_subset_closedBall_rpow (κ : Kernel S S) [IsMarkovKernel κ]
     (α : ℝ≥0∞) [Fact (1 ≤ α)] {C : ℝ≥0} (hC : ∀ y : S, ∑' x : S, κ x {y} ≤ C) :
-    spectrum ℂ (κ.transitionLpCLM α hC) ⊆ Metric.closedBall 0 ((C : ℝ) ^ (1 / α.toReal)) := by
-  refine (spectrum.subset_closedBall_norm_mul (κ.transitionLpCLM α hC)).trans
-    (Metric.closedBall_subset_closedBall ?_)
-  have h1 : ‖(1 : lp (fun _ : S ↦ ℂ) α →L[ℂ] lp (fun _ : S ↦ ℂ) α)‖ ≤ 1 :=
-    ContinuousLinearMap.norm_id_le
-  calc ‖κ.transitionLpCLM α hC‖ * ‖(1 : lp (fun _ : S ↦ ℂ) α →L[ℂ] lp (fun _ : S ↦ ℂ) α)‖
-      ≤ (C : ℝ) ^ (1 / α.toReal) * 1 :=
-        mul_le_mul (norm_transitionLpCLM_le κ α hC) h1 (norm_nonneg _)
-          (Real.rpow_nonneg C.coe_nonneg _)
-    _ = (C : ℝ) ^ (1 / α.toReal) := mul_one _
+    spectrum ℂ (κ.transitionLpCLM α hC) ⊆ Metric.closedBall 0 ((C : ℝ) ^ (1 / α.toReal)) :=
+  (spectrum.subset_closedBall_norm (κ.transitionLpCLM α hC)).trans
+    (Metric.closedBall_subset_closedBall (norm_transitionLpCLM_le κ α hC))
 
 /-- When `C ≤ 1`, the spectrum of `κ.transitionLpCLM α hC` lies in `Metric.closedBall 0 1`. -/
 theorem spectrum_transitionLpCLM_subset_closedBall (κ : Kernel S S) [IsMarkovKernel κ]
@@ -973,7 +929,7 @@ private lemma tsum_integerWalk_toReal_mul (p : unitInterval) (k : ℤ) (g : ℤ 
       rw [hzero y hy.1 hy.2]; simp
   rw [hfin, Finset.sum_pair (by omega : k + 1 ≠ k - 1),
     integerWalk_apply_add_one, integerWalk_apply_sub_one,
-    ENNReal.toReal_ofReal p.2.1, ENNReal.toReal_ofReal (sub_nonneg.mpr p.2.2)]
+    ENNReal.toReal_ofReal p.property.1, ENNReal.toReal_ofReal (sub_nonneg.mpr p.property.2)]
 
 /-- Positive `[Nontrivial]` witness: every finite deterministic cycle `cycleKernel n` (`n ≥ 1`) is
 doubly stochastic (in particular on `Fin 2`). -/

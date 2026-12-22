@@ -93,11 +93,11 @@ instance instFintypeNonzeroBitVec (m : ℕ) : Fintype (NonzeroBitVec m) :=
 
 /-- At $m = 0$, `NonzeroBitVec 0` is empty. -/
 instance instIsEmptyNonzeroBitVecZero : IsEmpty (NonzeroBitVec 0) :=
-  ⟨fun v ↦ v.2 (Subsingleton.elim _ _)⟩
+  ⟨fun v ↦ v.property (Subsingleton.elim _ _)⟩
 
 /-- Extensionality for `NonzeroBitVec m` via underlying vector equality. -/
 @[ext]
-theorem NonzeroBitVec.ext {m : ℕ} {u v : NonzeroBitVec m} (h : u.1 = v.1) : u = v :=
+theorem NonzeroBitVec.ext {m : ℕ} {u v : NonzeroBitVec m} (h : u.val = v.val) : u = v :=
   Subtype.ext h
 
 /-- There are $2^m - 1$ nonzero vectors in $\mathbb{F}_2^m$. -/
@@ -117,11 +117,11 @@ vector $0 \in \mathbb{F}_2^m$ and `some v` at `v.1`. -/
 def optionNonzeroBitVecEquiv (m : ℕ) : Option (NonzeroBitVec m) ≃ (Fin m → ZMod 2) where
   toFun
     | none => 0
-    | some v => v.1
+    | some v => v.val
   invFun x := if hv : x = 0 then none else some (⟨x, hv⟩ : NonzeroBitVec m)
   left_inv
     | none => by simp
-    | some v => by simp [v.2]; rfl
+    | some v => by simp [v.property]; rfl
   right_inv x := by by_cases hx : x = 0 <;> simp [hx]
 
 @[simp]
@@ -129,7 +129,7 @@ theorem optionNonzeroBitVecEquiv_none (m : ℕ) : optionNonzeroBitVecEquiv m non
 
 @[simp]
 theorem optionNonzeroBitVecEquiv_some (m : ℕ) (v : NonzeroBitVec m) :
-    optionNonzeroBitVecEquiv m (some v) = v.1 := rfl
+    optionNonzeroBitVecEquiv m (some v) = v.val := rfl
 
 @[simp]
 theorem optionNonzeroBitVecEquiv_symm_zero (m : ℕ) :
@@ -138,8 +138,8 @@ theorem optionNonzeroBitVecEquiv_symm_zero (m : ℕ) :
 
 @[simp]
 theorem optionNonzeroBitVecEquiv_symm_coe (m : ℕ) (v : NonzeroBitVec m) :
-    (optionNonzeroBitVecEquiv m).symm v.1 = some v := by
-  simp [optionNonzeroBitVecEquiv, v.2]; rfl
+    (optionNonzeroBitVecEquiv m).symm v.val = some v := by
+  simp [optionNonzeroBitVecEquiv, v.property]; rfl
 
 private lemma projectivization_mk_zmod_two_rep {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
     (v : V) (hv : v ≠ 0) :
@@ -152,17 +152,17 @@ private lemma projectivization_mk_zmod_two_rep {V : Type*} [AddCommGroup V] [Mod
 $\mathbb{P}(\mathbb{F}_2^m)$. -/
 noncomputable def nonzeroBitVecEquivProj (m : ℕ) :
     NonzeroBitVec m ≃ Projectivization (ZMod 2) (Fin m → ZMod 2) where
-  toFun v := Projectivization.mk (ZMod 2) v.1 v.2
+  toFun v := Projectivization.mk (ZMod 2) v.val v.property
   invFun p := (⟨p.rep, p.rep_ne_zero⟩ : NonzeroBitVec m)
   left_inv v := NonzeroBitVec.ext <| by
-    obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep (ZMod 2) v.1 v.2
+    obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep (ZMod 2) v.val v.property
     have ha1 : a = 1 := Subsingleton.elim a 1
     simpa [ha1] using ha.symm
   right_inv p := Projectivization.mk_rep p
 
 @[simp]
 theorem nonzeroBitVecEquivProj_apply (m : ℕ) (v : NonzeroBitVec m) :
-    nonzeroBitVecEquivProj m v = Projectivization.mk (ZMod 2) v.1 v.2 := rfl
+    nonzeroBitVecEquivProj m v = Projectivization.mk (ZMod 2) v.val v.property := rfl
 
 @[simp]
 theorem nonzeroBitVecEquivProj_symm_apply (m : ℕ)
@@ -179,7 +179,7 @@ section BinaryHamming
 sending a word `x` to the syndrome $\sum_{v \ne 0} x_v v$. -/
 def hammingParityCheck (m : ℕ) :
     (NonzeroBitVec m → ZMod 2) →ₗ[ZMod 2] (Fin m → ZMod 2) where
-  toFun x := ∑ v, x v • v.1
+  toFun x := ∑ v, x v • v.val
   map_add' x y := by simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
   map_smul' c x := by
     simp only [Pi.smul_apply, smul_eq_mul, Finset.smul_sum, ← smul_smul, RingHom.id_apply]
@@ -187,7 +187,7 @@ def hammingParityCheck (m : ℕ) :
 /-- Definitional expansion of `TauCeti.hammingParityCheck`. -/
 theorem hammingParityCheck_def (m : ℕ) :
     hammingParityCheck m =
-      { toFun := fun x ↦ ∑ v, x v • v.1
+      { toFun := fun x ↦ ∑ v, x v • v.val
         map_add' := fun x y ↦ by simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
         map_smul' := fun c x ↦ by
           simp only [Pi.smul_apply, smul_eq_mul, Finset.smul_sum, ← smul_smul,
@@ -195,11 +195,11 @@ theorem hammingParityCheck_def (m : ℕ) :
 
 @[simp, grind =]
 theorem hammingParityCheck_apply (m : ℕ) (x : NonzeroBitVec m → ZMod 2) :
-    hammingParityCheck m x = ∑ v, x v • v.1 := rfl
+    hammingParityCheck m x = ∑ v, x v • v.val := rfl
 
 /-- Evaluating `hammingParityCheck m` on `Pi.single v c` returns `c • v.1`. -/
 theorem hammingParityCheck_single (m : ℕ) (v : NonzeroBitVec m) (c : ZMod 2) :
-    hammingParityCheck m (Pi.single v c) = c • v.1 := by
+    hammingParityCheck m (Pi.single v c) = c • v.val := by
   rw [hammingParityCheck_apply, Fintype.sum_eq_single v] <;> simp +contextual
 
 /-- For every `m : ℕ`, the parity-check map `hammingParityCheck m` is surjective. -/
@@ -214,11 +214,11 @@ theorem hammingParityCheck_surjective (m : ℕ) : Function.Surjective (hammingPa
 /-- The parity-check matrix $H_m \in \mathbb{F}_2^{m \times (2^m - 1)}$ of `binaryHammingCode m`,
 whose columns are all nonzero vectors in $\mathbb{F}_2^m$. -/
 def hammingParityCheckMatrix (m : ℕ) : Matrix (Fin m) (NonzeroBitVec m) (ZMod 2) :=
-  Matrix.of fun i v ↦ v.1 i
+  Matrix.of fun i v ↦ v.val i
 
 @[simp]
 theorem hammingParityCheckMatrix_apply (m : ℕ) (i : Fin m) (v : NonzeroBitVec m) :
-    hammingParityCheckMatrix m i v = v.1 i := rfl
+    hammingParityCheckMatrix m i v = v.val i := rfl
 
 /-- Left multiplication by `hammingParityCheckMatrix m` equals `hammingParityCheck m`. -/
 theorem mulVecLin_hammingParityCheckMatrix (m : ℕ) :
@@ -236,7 +236,7 @@ theorem binaryHammingCode_def (m : ℕ) :
 
 @[simp, grind =]
 theorem mem_binaryHammingCode_iff {m : ℕ} {x : NonzeroBitVec m → ZMod 2} :
-    x ∈ binaryHammingCode m ↔ ∑ v, x v • v.1 = 0 := by
+    x ∈ binaryHammingCode m ↔ ∑ v, x v • v.val = 0 := by
   rw [binaryHammingCode_def, LinearMap.mem_ker, hammingParityCheck_apply]
 
 /-- `hammingParityCheckMatrix m` is a parity-check matrix for `binaryHammingCode m`. -/
@@ -256,12 +256,12 @@ theorem binaryHammingCode_eq_reindex_projectiveHammingCode (m : ℕ)
   constructor
   · intro hx
     refine ⟨x ∘ (nonzeroBitVecEquivProj m).symm, ?_, fun v ↦ congrArg x (NonzeroBitVec.ext
-      (projectivization_mk_zmod_two_rep v.1 v.2))⟩
+      (projectivization_mk_zmod_two_rep v.val v.property))⟩
     rw [mem_projectiveHammingCode_iff, ← (nonzeroBitVecEquivProj m).sum_comp]
     refine (Finset.sum_congr rfl fun v _ ↦ ?_).trans hx
     rw [Function.comp_apply, nonzeroBitVecEquivProj_apply, nonzeroBitVecEquivProj_symm_apply]
-    have hrep := projectivization_mk_zmod_two_rep v.1 v.2
-    have hsub : (⟨(Projectivization.mk (ZMod 2) v.1 v.2).rep,
+    have hrep := projectivization_mk_zmod_two_rep v.val v.property
+    have hsub : (⟨(Projectivization.mk (ZMod 2) v.val v.property).rep,
         Projectivization.rep_ne_zero _⟩ : NonzeroBitVec m) = v := NonzeroBitVec.ext hrep
     rw [hsub, hrep]
   · rintro ⟨y, hy, hyx⟩
@@ -403,7 +403,7 @@ semiring `R`, mapping `π` covariantly to `LinearEquiv.funCongrLeft R R π.symm`
 noncomputable def permMulEquivPermutationGroup (R ι : Type*) [Semiring R] [Nontrivial R] :
     Equiv.Perm ι ≃* permutationGroup R ι where
   toFun π := ⟨LinearEquiv.funCongrLeft R R π.symm, funCongrLeft_mem_permutationGroup π⟩
-  invFun f := Classical.choose (mem_permutationGroup.mp f.2)
+  invFun f := Classical.choose (mem_permutationGroup.mp f.property)
   left_inv π := by
     classical
     dsimp only
@@ -421,7 +421,7 @@ noncomputable def permMulEquivPermutationGroup (R ι : Type*) [Semiring R] [Nont
     by_contra hne
     have h1' : π i = π' i := by simpa using h1
     exact hne h1'.symm
-  right_inv f := Subtype.ext (Classical.choose_spec (mem_permutationGroup.mp f.2))
+  right_inv f := Subtype.ext (Classical.choose_spec (mem_permutationGroup.mp f.property))
   map_mul' π₁ π₂ := Subtype.ext <| by
     change LinearEquiv.funCongrLeft R R (π₁ * π₂).symm =
       LinearEquiv.funCongrLeft R R π₁.symm * LinearEquiv.funCongrLeft R R π₂.symm
@@ -466,13 +466,13 @@ theorem existsUnique_linearEquiv_of_mem_permutationAut_ker {P : (ι → F) →�
     ∃! L : V ≃ₗ[F] V, ∀ x, P (f x) = L (P x) := by
   have hfmap : (LinearMap.ker P).map f.toLinearMap = LinearMap.ker P := (mem_permutationAut.mp hf).2
   have hker_le : LinearMap.ker P ≤ LinearMap.ker (P.comp f.toLinearMap) := fun x hx ↦ by
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     exact LinearMap.mem_ker.mp (hfmap ▸ Submodule.mem_map_of_mem hx)
   have hker_symm_le : LinearMap.ker P ≤ LinearMap.ker (P.comp f.symm.toLinearMap) :=
     fun x hx ↦ by
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe]
+      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       obtain ⟨y, hy, hyx⟩ := Submodule.mem_map.mp (hfmap.symm ▸ hx)
-      have hfy : f.symm x = y := by rw [← hyx, LinearEquiv.coe_coe, f.symm_apply_apply]
+      have hfy : f.symm x = y := by rw [← hyx, LinearEquiv.coe_toLinearMap, f.symm_apply_apply]
       exact hfy ▸ LinearMap.mem_ker.mp hy
   let q := P.quotKerEquivOfSurjective hP
   let L₁ : V →ₗ[F] V :=
@@ -526,21 +526,22 @@ theorem mem_permutationAut_ker_iff_exists_linearEquiv [Finite ι] [DecidableEq �
 code automorphism to its induced linear automorphism on the syndrome space `V`. -/
 noncomputable def permutationAutKerToGL (P : (ι → F) →ₗ[F] V) (hP : Function.Surjective P) :
     permutationAut (LinearMap.ker P) →* (V ≃ₗ[F] V) where
-  toFun g := Classical.choose (existsUnique_linearEquiv_of_mem_permutationAut_ker hP g.2).exists
+  toFun g := Classical.choose
+      (existsUnique_linearEquiv_of_mem_permutationAut_ker hP g.property).exists
   map_one' := LinearEquiv.ext fun v ↦ by
     obtain ⟨x, rfl⟩ := hP v
     have hspec := Classical.choose_spec
       (existsUnique_linearEquiv_of_mem_permutationAut_ker hP
-        (1 : permutationAut (LinearMap.ker P)).2).exists
+        (1 : permutationAut (LinearMap.ker P)).property).exists
     simpa using (hspec x).symm
   map_mul' g₁ g₂ := LinearEquiv.ext fun v ↦ by
     obtain ⟨x, rfl⟩ := hP v
     have hs12 := Classical.choose_spec
-      (existsUnique_linearEquiv_of_mem_permutationAut_ker hP (g₁ * g₂).2).exists x
+      (existsUnique_linearEquiv_of_mem_permutationAut_ker hP (g₁ * g₂).property).exists x
     have hs1 := Classical.choose_spec
-      (existsUnique_linearEquiv_of_mem_permutationAut_ker hP g₁.2).exists
+      (existsUnique_linearEquiv_of_mem_permutationAut_ker hP g₁.property).exists
     have hs2 := Classical.choose_spec
-      (existsUnique_linearEquiv_of_mem_permutationAut_ker hP g₂.2).exists x
+      (existsUnique_linearEquiv_of_mem_permutationAut_ker hP g₂.property).exists x
     have h12 : P ((g₁ : (ι → F) ≃ₗ[F] (ι → F)) ((g₂ : (ι → F) ≃ₗ[F] (ι → F)) x)) = _ := hs12
     rw [hs1, hs2] at h12
     rw [mul_apply_eq_comp, ← h12]
@@ -550,7 +551,7 @@ theorem permutationAutKerToGL_apply (P : (ι → F) →ₗ[F] V) (hP : Function.
     (g : permutationAut (LinearMap.ker P)) (x : ι → F) :
     permutationAutKerToGL P hP g (P x) = P ((g : (ι → F) ≃ₗ[F] (ι → F)) x) :=
   (Classical.choose_spec
-    (existsUnique_linearEquiv_of_mem_permutationAut_ker hP g.2).exists x).symm
+    (existsUnique_linearEquiv_of_mem_permutationAut_ker hP g.property).exists x).symm
 
 end MacWilliams
 
@@ -560,23 +561,23 @@ section BinaryHammingAut
 def glToNonzeroBitVecPerm (m : ℕ) :
     ((Fin m → ZMod 2) ≃ₗ[ZMod 2] (Fin m → ZMod 2)) →* Equiv.Perm (NonzeroBitVec m) where
   toFun K :=
-    { toFun := fun v ↦ (⟨K v.1, (map_ne_zero_iff K K.injective).mpr v.2⟩ : NonzeroBitVec m)
+    { toFun := fun v ↦ (⟨K v.val, (map_ne_zero_iff K K.injective).mpr v.property⟩ : NonzeroBitVec m)
       invFun := fun v ↦
-        (⟨K.symm v.1, (map_ne_zero_iff K.symm K.symm.injective).mpr v.2⟩ : NonzeroBitVec m)
-      left_inv := fun v ↦ NonzeroBitVec.ext (K.symm_apply_apply v.1)
-      right_inv := fun v ↦ NonzeroBitVec.ext (K.apply_symm_apply v.1) }
+        (⟨K.symm v.val, (map_ne_zero_iff K.symm K.symm.injective).mpr v.property⟩ : NonzeroBitVec m)
+      left_inv := fun v ↦ NonzeroBitVec.ext (K.symm_apply_apply v.val)
+      right_inv := fun v ↦ NonzeroBitVec.ext (K.apply_symm_apply v.val) }
   map_one' := Equiv.ext fun _ ↦ NonzeroBitVec.ext rfl
   map_mul' _ _ := Equiv.ext fun _ ↦ NonzeroBitVec.ext rfl
 
 @[simp]
 theorem glToNonzeroBitVecPerm_apply_coe (m : ℕ)
     (K : (Fin m → ZMod 2) ≃ₗ[ZMod 2] (Fin m → ZMod 2)) (v : NonzeroBitVec m) :
-    (glToNonzeroBitVecPerm m K v).1 = K v.1 := rfl
+    (glToNonzeroBitVecPerm m K v).val = K v.val := rfl
 
 @[simp]
 theorem glToNonzeroBitVecPerm_symm_apply_coe (m : ℕ)
     (K : (Fin m → ZMod 2) ≃ₗ[ZMod 2] (Fin m → ZMod 2)) (v : NonzeroBitVec m) :
-    ((glToNonzeroBitVecPerm m K).symm v).1 = K.symm v.1 := rfl
+    ((glToNonzeroBitVecPerm m K).symm v).val = K.symm v.val := rfl
 
 /-- Every invertible linear transformation of $\mathbb{F}_2^m$ induces a permutation automorphism
 of `binaryHammingCode m`. -/
@@ -597,33 +598,34 @@ noncomputable def binaryHammingCodeAutEquivGL (m : ℕ) :
     permutationAut (binaryHammingCode m) ≃*
       ((Fin m → ZMod 2) ≃ₗ[ZMod 2] (Fin m → ZMod 2)) where
   toFun g := permutationAutKerToGL (hammingParityCheck m) (hammingParityCheck_surjective m)
-    ⟨g.1, binaryHammingCode_def m ▸ g.2⟩
+    ⟨g.val, binaryHammingCode_def m ▸ g.property⟩
   invFun K :=
     ⟨LinearEquiv.funCongrLeft (ZMod 2) (ZMod 2) (glToNonzeroBitVecPerm m K).symm,
       glToNonzeroBitVecPerm_mem_permutationAut m K⟩
   left_inv g := by
     apply Subtype.ext
     let gk : permutationAut (LinearMap.ker (hammingParityCheck m)) :=
-      ⟨g.1, binaryHammingCode_def m ▸ g.2⟩
+      ⟨g.val, binaryHammingCode_def m ▸ g.property⟩
     let K := permutationAutKerToGL (hammingParityCheck m) (hammingParityCheck_surjective m) gk
-    let fg : permutationGroup (ZMod 2) (NonzeroBitVec m) := ⟨g.1, (mem_permutationAut.mp g.2).1⟩
+    let fg : permutationGroup (ZMod 2) (NonzeroBitVec m) :=
+        ⟨g.val, (mem_permutationAut.mp g.property).1⟩
     let π := (permMulEquivPermutationGroup (ZMod 2) (NonzeroBitVec m)).symm fg
     have hπ : π = glToNonzeroBitVecPerm m K := by
       apply Equiv.ext; intro v; apply NonzeroBitVec.ext
       have hs : LinearEquiv.funCongrLeft (ZMod 2) (ZMod 2) π.symm (Pi.single v 1) =
           Pi.single (π v) 1 := by
         ext j; simp [LinearMap.funLeft_apply, Pi.single_apply, Equiv.symm_apply_eq]
-      have hfg : fg.1 (Pi.single v 1) = Pi.single (π v) 1 := by
+      have hfg : fg.val (Pi.single v 1) = Pi.single (π v) 1 := by
         rw [← permMulEquivPermutationGroup_symm_apply_coe (ZMod 2) (NonzeroBitVec m) fg, hs]
       have hk := permutationAutKerToGL_apply (hammingParityCheck m)
         (hammingParityCheck_surjective m) gk (Pi.single v 1)
-      have h1 : hammingParityCheck m (Pi.single (π v) 1) = (π v).1 := by
+      have h1 : hammingParityCheck m (Pi.single (π v) 1) = (π v).val := by
         rw [hammingParityCheck_single, one_smul]
-      have h2 : hammingParityCheck m (Pi.single v 1) = v.1 := by
+      have h2 : hammingParityCheck m (Pi.single v 1) = v.val := by
         rw [hammingParityCheck_single, one_smul]
-      rw [← h1, ← hfg]; change hammingParityCheck m (gk.1 (Pi.single v 1)) = K v.1
+      rw [← h1, ← hfg]; change hammingParityCheck m (gk.val (Pi.single v 1)) = K v.val
       rw [← hk, h2]
-    change LinearEquiv.funCongrLeft (ZMod 2) (ZMod 2) (glToNonzeroBitVecPerm m K).symm = g.1
+    change LinearEquiv.funCongrLeft (ZMod 2) (ZMod 2) (glToNonzeroBitVecPerm m K).symm = g.val
     rw [← hπ, permMulEquivPermutationGroup_symm_apply_coe]
   right_inv K := by
     apply LinearEquiv.ext; intro y
@@ -635,21 +637,22 @@ noncomputable def binaryHammingCodeAutEquivGL (m : ℕ) :
       (hammingParityCheck m x) = K (hammingParityCheck m x)
     rw [permutationAutKerToGL_apply, hammingParityCheck_apply, hammingParityCheck_apply, map_sum]
     refine Fintype.sum_equiv (glToNonzeroBitVecPerm m K).symm _ _ fun v ↦ ?_
-    change (x ((glToNonzeroBitVecPerm m K).symm v)) • v.1 =
-      K (x ((glToNonzeroBitVecPerm m K).symm v) • ((glToNonzeroBitVecPerm m K).symm v).1)
+    change (x ((glToNonzeroBitVecPerm m K).symm v)) • v.val =
+      K (x ((glToNonzeroBitVecPerm m K).symm v) • ((glToNonzeroBitVecPerm m K).symm v).val)
     simp [map_smul]
   map_mul' g₁ g₂ :=
     (permutationAutKerToGL (hammingParityCheck m) (hammingParityCheck_surjective m)).map_mul
-      ⟨g₁.1, binaryHammingCode_def m ▸ g₁.2⟩ ⟨g₂.1, binaryHammingCode_def m ▸ g₂.2⟩
+      ⟨g₁.val, binaryHammingCode_def m ▸ g₁.property⟩ ⟨g₂.val, binaryHammingCode_def m ▸
+          g₂.property⟩
 
 @[simp]
 theorem binaryHammingCodeAutEquivGL_apply_coe (m : ℕ) (g : permutationAut (binaryHammingCode m))
     (v : NonzeroBitVec m) :
-    binaryHammingCodeAutEquivGL m g v.1 =
+    binaryHammingCodeAutEquivGL m g v.val =
       hammingParityCheck m ((g : (NonzeroBitVec m → ZMod 2) ≃ₗ[ZMod 2]
         (NonzeroBitVec m → ZMod 2)) (Pi.single v 1)) := by
   let gk : permutationAut (LinearMap.ker (hammingParityCheck m)) :=
-    ⟨g.1, binaryHammingCode_def m ▸ g.2⟩
+    ⟨g.val, binaryHammingCode_def m ▸ g.property⟩
   have h := permutationAutKerToGL_apply (hammingParityCheck m) (hammingParityCheck_surjective m)
     gk (Pi.single v 1)
   rw [hammingParityCheck_single, one_smul] at h
@@ -693,8 +696,8 @@ private lemma exists_linearEquiv_comp_eq_of_linearIndependent {k m : ℕ}
 
 private lemma exists_mem_permutationAut_binaryHammingCode_of_linearIndependent {k m : ℕ}
     {u v : Fin k → NonzeroBitVec m}
-    (hu : LinearIndependent (ZMod 2) fun i ↦ (u i).1)
-    (hv : LinearIndependent (ZMod 2) fun i ↦ (v i).1) :
+    (hu : LinearIndependent (ZMod 2) fun i ↦ (u i).val)
+    (hv : LinearIndependent (ZMod 2) fun i ↦ (v i).val) :
     ∃ π : Equiv.Perm (NonzeroBitVec m),
       LinearEquiv.funCongrLeft (ZMod 2) (ZMod 2) π.symm ∈
         permutationAut (binaryHammingCode m) ∧ ∀ i, π (u i) = v i := by
@@ -703,10 +706,10 @@ private lemma exists_mem_permutationAut_binaryHammingCode_of_linearIndependent {
     fun i ↦ NonzeroBitVec.ext (hK i)⟩
 
 private lemma linearIndependent_single_nonzeroBitVec {m : ℕ} (u : NonzeroBitVec m) :
-    LinearIndependent (ZMod 2) (fun _ : Fin 1 ↦ u.1) := by
+    LinearIndependent (ZMod 2) (fun _ : Fin 1 ↦ u.val) := by
   rw [Fintype.linearIndependent_iff]; intro a ha i
-  have h0 : a 0 • u.1 = 0 := by simpa using ha
-  rw [Fin.eq_zero i]; exact (smul_eq_zero.mp h0).resolve_right u.2
+  have h0 : a 0 • u.val = 0 := by simpa using ha
+  rw [Fin.eq_zero i]; exact (smul_eq_zero.mp h0).resolve_right u.property
 
 /-- **Transitivity on nonzero vectors**: $\mathrm{Aut}(\mathcal{H}_m)$ acts transitively on
 `NonzeroBitVec m` (non-vacuous whenever $1 \le m$). -/
@@ -726,23 +729,23 @@ private lemma zmod_two_add_eq_zero_iff (a b : ZMod 2) : a + b = 0 ↔ a = b := b
 
 private lemma linearIndependent_pair_of_ne_nonzeroBitVec {m : ℕ} {u₁ u₂ : NonzeroBitVec m}
     (hne : u₁ ≠ u₂) :
-    LinearIndependent (ZMod 2) (fun i : Fin 2 ↦ (if i = 0 then u₁ else u₂).1) := by
+    LinearIndependent (ZMod 2) (fun i : Fin 2 ↦ (if i = 0 then u₁ else u₂).val) := by
   rw [Fintype.linearIndependent_iff]
   intro a ha i
-  have hsum : a 0 • u₁.1 + a 1 • u₂.1 = 0 := by simpa [Fin.sum_univ_two] using ha
+  have hsum : a 0 • u₁.val + a 1 • u₂.val = 0 := by simpa [Fin.sum_univ_two] using ha
   have ha0 : a 0 = 0 := by
     rcases zmod_two_eq_zero_or_one (a 0) with h0 | h0 <;>
       rcases zmod_two_eq_zero_or_one (a 1) with h1 | h1
     · exact h0
-    · simp only [h0, h1, zero_smul, one_smul, zero_add] at hsum; exact absurd hsum u₂.2
-    · simp only [h0, h1, zero_smul, one_smul, add_zero] at hsum; exact absurd hsum u₁.2
+    · simp only [h0, h1, zero_smul, one_smul, zero_add] at hsum; exact absurd hsum u₂.property
+    · simp only [h0, h1, zero_smul, one_smul, add_zero] at hsum; exact absurd hsum u₁.property
     · simp only [h0, h1, one_smul] at hsum
-      have hsub : u₁.1 = u₂.1 :=
-        funext fun j ↦ (zmod_two_add_eq_zero_iff (u₁.1 j) (u₂.1 j)).mp (congrFun hsum j)
+      have hsub : u₁.val = u₂.val :=
+        funext fun j ↦ (zmod_two_add_eq_zero_iff (u₁.val j) (u₂.val j)).mp (congrFun hsum j)
       exact absurd (NonzeroBitVec.ext hsub) hne
   have ha1 : a 1 = 0 := by
     rw [ha0, zero_smul, zero_add] at hsum
-    exact (smul_eq_zero.mp hsum).resolve_right u₂.2
+    exact (smul_eq_zero.mp hsum).resolve_right u₂.property
   by_cases hi : i = 0
   · rwa [hi]
   · rwa [Fin.eq_one_of_ne_zero i hi]
@@ -767,8 +770,8 @@ $\mathbb{F}_2$-bases `u, v : Fin m → NonzeroBitVec m`, there exists a permutat
 `binaryHammingCode m` mapping `u i` to `v i` for every `i : Fin m`. -/
 theorem exists_mem_permutationAut_binaryHammingCode_basis_eq {m : ℕ}
     {u v : Fin m → NonzeroBitVec m}
-    (hu : LinearIndependent (ZMod 2) fun i ↦ (u i).1)
-    (hv : LinearIndependent (ZMod 2) fun i ↦ (v i).1) :
+    (hu : LinearIndependent (ZMod 2) fun i ↦ (u i).val)
+    (hv : LinearIndependent (ZMod 2) fun i ↦ (v i).val) :
     ∃ π : Equiv.Perm (NonzeroBitVec m),
       LinearEquiv.funCongrLeft (ZMod 2) (ZMod 2) π.symm ∈
         permutationAut (binaryHammingCode m) ∧ ∀ i, π (u i) = v i :=
@@ -794,14 +797,14 @@ theorem extendedBinaryHammingCode_def (m : ℕ) :
       reindex (parityExtension (binaryHammingCode m)) (optionNonzeroBitVecEquiv m).symm := rfl
 
 private lemma sum_smul_nonzeroBitVec_eq_sum_bitVec {m : ℕ} (x : (Fin m → ZMod 2) → ZMod 2) :
-    ∑ v : NonzeroBitVec m, x v.1 • v.1 = ∑ v : Fin m → ZMod 2, x v • v := by
+    ∑ v : NonzeroBitVec m, x v.val • v.val = ∑ v : Fin m → ZMod 2, x v • v := by
   symm
   rw [← Finset.sum_erase_add _ _ (Finset.mem_univ (0 : Fin m → ZMod 2)), smul_zero, add_zero]
   exact Finset.sum_bij
     (fun v hv ↦ (⟨v, (Finset.mem_erase.mp hv).1⟩ : NonzeroBitVec m))
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun v _ ↦ ⟨v.1, Finset.mem_erase.mpr ⟨v.2, Finset.mem_univ _⟩, rfl⟩)
+    (fun v _ ↦ ⟨v.val, Finset.mem_erase.mpr ⟨v.property, Finset.mem_univ _⟩, rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- **Vector-sum and parity-check characterization of $\mathcal{H}_m^*$**: a binary word on
@@ -857,7 +860,7 @@ theorem four_le_hammingNorm_of_mem_extendedBinaryHammingCode {m : ℕ}
     {x : (Fin m → ZMod 2) → ZMod 2} (hx : x ∈ extendedBinaryHammingCode m) (hx0 : x ≠ 0) :
     4 ≤ hammingNorm x := by
   obtain ⟨hsum1, hsum2⟩ := mem_extendedBinaryHammingCode_iff.mp hx
-  let x' : NonzeroBitVec m → ZMod 2 := fun v ↦ x v.1
+  let x' : NonzeroBitVec m → ZMod 2 := fun v ↦ x v.val
   have hx' : x' ∈ binaryHammingCode m := by
     rw [mem_binaryHammingCode_iff]
     simpa [x', sum_smul_nonzeroBitVec_eq_sum_bitVec] using hsum1
@@ -879,7 +882,7 @@ theorem four_le_hammingNorm_of_mem_extendedBinaryHammingCode {m : ℕ}
         (fun v hv ↦ (⟨v, (Finset.mem_filter.mp hv).2.1⟩ : NonzeroBitVec m))
         (fun v hv ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hv).2.2⟩)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun v hv ↦ ⟨v.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.2,
+        (fun v hv ↦ ⟨v.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.property,
           (Finset.mem_filter.mp hv).2⟩, rfl⟩)
     rw [hsplit, hammingNorm]
     exact Finset.card_le_card fun v hv ↦
@@ -916,12 +919,6 @@ theorem four_single_mem_extendedBinaryHammingCode {m : ℕ} (x y : Fin m → ZMo
     exact funext fun j ↦ zmod_two_add_self (x j + y j)
   · simp only [Pi.add_apply, Finset.sum_add_distrib, sum_single_one]; decide
 
-private lemma hammingNorm_single_le_one {α : Type*} [Fintype α] [DecidableEq α]
-    (z : α) (c : ZMod 2) : hammingNorm (Pi.single z c : α → ZMod 2) ≤ 1 := by
-  rw [hammingNorm]
-  refine (Finset.card_le_card (t := {z}) fun v hv ↦ Finset.mem_singleton.mpr ?_).trans (by simp)
-  by_contra hne; simp [hne] at hv
-
 /-- When $2 \le m$, `extendedBinaryHammingCode m` has exact minimum distance `4`. -/
 @[simp]
 theorem hammingMinDist_extendedBinaryHammingCode {m : ℕ} (hm : 2 ≤ m) :
@@ -952,9 +949,9 @@ theorem hammingMinDist_extendedBinaryHammingCode {m : ℕ} (hm : 2 ≤ m) :
       hammingNorm_add_le _ _
     exact ht1.trans <| (add_le_add (ht2.trans (add_le_add ht3 (hammingNorm_single_le_one e₁ 1)))
       (hammingNorm_single_le_one (e₀ + e₁) 1)).trans <| by
-      have h1 := hammingNorm_single_le_one (0 : Fin m → ZMod 2) 1
-      have h2 := hammingNorm_single_le_one e₀ 1
-      change hammingNorm s₀ ≤ 1 at h1; change hammingNorm se₀ ≤ 1 at h2; omega
+      have h1 : hammingNorm s₀ ≤ 1 := hammingNorm_single_le_one (0 : Fin m → ZMod 2) 1
+      have h2 : hammingNorm se₀ ≤ 1 := hammingNorm_single_le_one e₀ 1
+      omega
   have hC : (extendedBinaryHammingCode m).toAddSubgroup ≠ ⊥ := fun hbot ↦
     hw0 (AddSubgroup.mem_bot.mp (hbot ▸ hw_mem))
   refine le_antisymm

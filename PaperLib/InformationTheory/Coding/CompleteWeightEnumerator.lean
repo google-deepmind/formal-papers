@@ -78,6 +78,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   North-Holland Mathematical Library 16, Chapter 5, §§2 and 6, ISBN 0-444-85193-3.
 * W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes* (2003), Cambridge University
   Press, Cambridge, §§1.2--1.4, §7.2, and §7.9, ISBN 978-0-521-78280-7.
+* Mohammad Rowshan, *Bias-Aware BP Decoding of Quantum Codes via Directional Degeneracy*,
+  arXiv:2601.07240 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -291,7 +293,7 @@ theorem sum_neg_one_pow_dotProduct_euclideanDual {ι R : Type*} [Fintype ι] [Co
   split_ifs with hv
   · have hterm : ∀ u : C.euclideanDual, (-1 : R) ^ ((u : ι → ZMod 2) ⬝ᵥ v).val = 1 := by
       intro u
-      have hdot : (u : ι → ZMod 2) ⬝ᵥ v = 0 := Submodule.mem_euclideanDual'.mp u.2 v hv
+      have hdot : (u : ι → ZMod 2) ⬝ᵥ v = 0 := Submodule.mem_euclideanDual'.mp u.property v hv
       simp [hdot]
     simp only [hterm, sum_const, card_univ, nsmul_eq_mul, mul_one, Nat.card_eq_fintype_card]
   · have hvdual : v ∉ C.euclideanDual.euclideanDual := by

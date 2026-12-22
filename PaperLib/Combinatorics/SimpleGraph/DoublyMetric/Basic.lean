@@ -8,6 +8,7 @@ import PaperLib.Combinatorics.SimpleGraph.GraphBurning
 import PaperLib.Combinatorics.VertexSpan.Metric
 import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 import Mathlib.Combinatorics.SimpleGraph.Finite
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Doubly Resolving Sets and Doubly Metric Dimension of Simple Graphs
@@ -47,6 +48,12 @@ This module develops doubly resolving pairs, doubly resolving sets, and the doub
   `SimpleGraph.Connected.doublyMetricDim_le_card_sub_one`.
 * `SimpleGraph.doublyMetricDim_top`, `SimpleGraph.IsTree.doublyMetricDim_eq`,
   `SimpleGraph.doublyMetricDim_pathGraph`, `SimpleGraph.doublyMetricDim_cycleGraph`.
+
+## References
+
+* Jozef Kratica, Vera Kovačević-Vujčić, Mirjana Čangalović, *A new lower bound for doubly metric
+  dimension and related extremal differences*, arXiv:2310.06071 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -592,7 +599,7 @@ private lemma cycleDist_zero (n : ℕ) [NeZero n] (u : Fin n) :
 private lemma cycleGraph_odd_endpoints_doublyResolving {n : ℕ} [NeZero n] (hn : 3 ≤ n)
     (hodd : Odd n) :
     (cycleGraph n).IsDoublyResolvingSet ({0, ⟨n / 2, by omega⟩} : Set (Fin n)) := by
-  rw [(connected_cycleGraph (by omega)).isDoublyResolvingSet_iff_sub_ne]
+  rw [(connected_cycleGraph (n := n)).isDoublyResolvingSet_iff_sub_ne]
   intro u v huv
   refine ⟨0, Set.mem_insert _ _, ⟨n / 2, by omega⟩, Set.mem_insert_of_mem _ rfl, ?_⟩
   simp only [dist_cycleGraph]
@@ -613,7 +620,7 @@ private lemma cycleGraph_odd_endpoints_doublyResolving {n : ℕ} [NeZero n] (hn 
 private lemma cycleGraph_even_triple_doublyResolving {n : ℕ} [NeZero n] (hn : 4 ≤ n)
     (heven : Even n) :
     (cycleGraph n).IsDoublyResolvingSet ({0, 1, ⟨n / 2, by omega⟩} : Set (Fin n)) := by
-  rw [(connected_cycleGraph (by omega)).isDoublyResolvingSet_iff_sub_ne]
+  rw [(connected_cycleGraph (n := n)).isDoublyResolvingSet_iff_sub_ne]
   intro u v huv
   obtain ⟨k, hk⟩ := heven
   have h1val : (1 : Fin n).val = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
@@ -645,17 +652,6 @@ private lemma cycleGraph_even_triple_doublyResolving {n : ℕ} [NeZero n] (hn : 
     rw [hc1 u hu1 hu2 huk, hc1 v hv1 hv2 hvk, hc0 u, hc0 v]
     split_ifs <;> omega
 
-private def cycleRotateIso (n : ℕ) [NeZero n] (a : Fin n) : cycleGraph n ≃g cycleGraph n where
-  toFun i := i - a
-  invFun i := i + a
-  left_inv i := sub_add_cancel i a
-  right_inv i := add_sub_cancel_right i a
-  map_rel_iff' {x y} := by
-    by_cases hn1 : n = 1
-    · subst hn1; simp [cycleGraph_one_eq_bot]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by have := NeZero.ne n; omega⟩
-      simp only [Equiv.coe_fn_mk, cycleGraph_adj, sub_sub_sub_cancel_right]
-
 private lemma three_le_doublyMetricDim_cycleGraph_even {n : ℕ} (hn : 4 ≤ n) (heven : Even n) :
     3 ≤ (cycleGraph n).doublyMetricDim := by
   have : NeZero n := ⟨by omega⟩
@@ -674,10 +670,10 @@ private lemma three_le_doublyMetricDim_cycleGraph_even {n : ℕ} (hn : 4 ≤ n) 
       · obtain ⟨a, b, -, hSab⟩ := Finset.card_eq_two.mp heq2
         exact ⟨a, b, fun x hx ↦ by rw [hSab] at hx; simpa using hx⟩
   have hS' : (cycleGraph n).IsDoublyResolvingSet ({0, b - a} : Set (Fin n)) := by
-    refine ((cycleRotateIso n a).isDoublyResolvingSet_iff.mpr hS).mono ?_
+    refine ((TauCeti.cycleGraphAddRightIso (-a)).isDoublyResolvingSet_iff.mpr hS).mono ?_
     rintro y ⟨x, hx, rfl⟩
-    rcases hSab hx with rfl | rfl <;> simp [cycleRotateIso]
-  rw [(connected_cycleGraph (by omega)).isDoublyResolvingSet_iff_sub_ne] at hS'
+    rcases hSab hx with rfl | rfl <;> simp [TauCeti.cycleGraphAddRightIso_apply, sub_eq_add_neg]
+  rw [(connected_cycleGraph (n := n)).isDoublyResolvingSet_iff_sub_ne] at hS'
   set d : Fin n := b - a
   have hno : ∀ u v : Fin n, u ≠ v →
       (cycleDist n u 0 : ℤ) - cycleDist n u d =

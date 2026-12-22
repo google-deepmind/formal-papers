@@ -49,6 +49,12 @@ proved under standard Lean axioms.
   `IsGeneralizedQuadrangle.exists_isThreeByThreeGrid_of_two_two`,
   `IsGeneralizedQuadrangle.nonempty_duality_of_two_two`: uniqueness of $\mathrm{GQ}(2, 2)$ and
   existence of ovoids, spreads, $3 \times 3$ grids, and self-dualities.
+
+## References
+
+* Klaus Metsch, *The chromatic number of a two families of generalized Kneser graphs related to
+  finite generalized quadrangles and finite projective 3-spaces*, arXiv:2102.06688 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,23 +84,23 @@ lemma Iso.collinear_iff (e : Iso blocks₁ blocks₂) (x y : P₁) :
     (pointPencil blocks₂ (e.pointEquiv x)).card = (pointPencil blocks₁ x).card := by
   let he : {l : B₁ // l ∈ pointPencil blocks₁ x} ≃
       {l : B₂ // l ∈ pointPencil blocks₂ (e.pointEquiv x)} :=
-    ⟨fun l ↦ ⟨Iso.blockEquiv e l.1, by
-        rw [mem_pointPencil, Iso.mem_blocks_iff]; exact (mem_pointPencil blocks₁).mp l.2⟩,
-      fun l ↦ ⟨(Iso.blockEquiv e).symm l.1, by
+    ⟨fun l ↦ ⟨Iso.blockEquiv e l.val, by
+        rw [mem_pointPencil, Iso.mem_blocks_iff]; exact (mem_pointPencil blocks₁).mp l.property⟩,
+      fun l ↦ ⟨(Iso.blockEquiv e).symm l.val, by
         rw [mem_pointPencil, ← Iso.mem_blocks_iff e, Equiv.apply_symm_apply]
-        exact (mem_pointPencil blocks₂).mp l.2⟩,
-      fun l ↦ Subtype.ext ((Iso.blockEquiv e).symm_apply_apply l.1),
-      fun l ↦ Subtype.ext ((Iso.blockEquiv e).apply_symm_apply l.1)⟩
+        exact (mem_pointPencil blocks₂).mp l.property⟩,
+      fun l ↦ Subtype.ext ((Iso.blockEquiv e).symm_apply_apply l.val),
+      fun l ↦ Subtype.ext ((Iso.blockEquiv e).apply_symm_apply l.val)⟩
   simpa [Fintype.card_coe] using (Fintype.card_congr he).symm
 
 /-- Block cardinalities are preserved by `BlockIncidence.Iso`. -/
 @[simp] lemma Iso.card_blocks_eq (e : Iso blocks₁ blocks₂) (b : B₁) :
     (blocks₂ (Iso.blockEquiv e b)).card = (blocks₁ b).card := by
   let he : {x : P₁ // x ∈ blocks₁ b} ≃ {y : P₂ // y ∈ blocks₂ (Iso.blockEquiv e b)} :=
-    ⟨fun x ↦ ⟨e.pointEquiv x.1, (Iso.mem_blocks_iff e x.1 b).mpr x.2⟩,
-      fun y ↦ ⟨e.pointEquiv.symm y.1, (Iso.mem_blocks_symm_iff e y.1 b).mpr y.2⟩,
-      fun x ↦ Subtype.ext (e.pointEquiv.symm_apply_apply x.1),
-      fun y ↦ Subtype.ext (e.pointEquiv.apply_symm_apply y.1)⟩
+    ⟨fun x ↦ ⟨e.pointEquiv x.val, (Iso.mem_blocks_iff e x.val b).mpr x.property⟩,
+      fun y ↦ ⟨e.pointEquiv.symm y.val, (Iso.mem_blocks_symm_iff e y.val b).mpr y.property⟩,
+      fun x ↦ Subtype.ext (e.pointEquiv.symm_apply_apply x.val),
+      fun y ↦ Subtype.ext (e.pointEquiv.apply_symm_apply y.val)⟩
   simpa [Fintype.card_coe] using (Fintype.card_congr he).symm
 
 /-- Transport `IsGeneralizedQuadrangle` forward along `BlockIncidence.Iso`. -/
@@ -265,9 +271,9 @@ noncomputable def parabolicQ42PointEquivProj :
     ParabolicQ42Point ≃ {p : ℙ (ZMod 2) (Fin 5 → ZMod 2) // IsOnParabolicQ42 p} where
   toFun p := ⟨Projectivization.mk (ZMod 2) p.val p.ne_zero, by
     rw [isOnParabolicQ42_iff, proj_rep_mk_zmod2]; exact p.singular⟩
-  invFun p := ⟨p.1.rep, p.1.rep_ne_zero, p.2⟩
+  invFun p := ⟨p.val.rep, p.val.rep_ne_zero, p.property⟩
   left_inv p := ParabolicQ42Point.ext (proj_rep_mk_zmod2 p.val p.ne_zero)
-  right_inv p := Subtype.ext (Projectivization.mk_rep p.1)
+  right_inv p := Subtype.ext (Projectivization.mk_rep p.val)
 
 /-- Forward evaluation of `BlockIncidence.parabolicQ42PointEquivProj`. -/
 @[simp, grind =] lemma coe_parabolicQ42PointEquivProj_apply (p : ParabolicQ42Point) :
@@ -277,7 +283,7 @@ noncomputable def parabolicQ42PointEquivProj :
 /-- Inverse evaluation of `BlockIncidence.parabolicQ42PointEquivProj`. -/
 @[simp, grind =] lemma val_parabolicQ42PointEquivProj_symm_apply
     (p : {p : ℙ (ZMod 2) (Fin 5 → ZMod 2) // IsOnParabolicQ42 p}) :
-    (parabolicQ42PointEquivProj.symm p).val = p.1.rep := by rfl
+    (parabolicQ42PointEquivProj.symm p).val = p.val.rep := by rfl
 
 private def lift4Fun (v : Fin 4 → ZMod 2) : Fin 5 → ZMod 2
   | 0 => v 0 | 1 => v 1 | 2 => v 2 | 3 => v 3 | 4 => v 0 * v 1 + v 2 * v 3
@@ -332,12 +338,12 @@ the point set of `W(2)`. -/
 def parabolicQ42PointEquivW2 : ParabolicQ42Point ≃ Fin 15 where
   toFun p := symplecticW2PointEquiv.symm
     ⟨proj4Map p.val, proj4_ne_zero_of_singular p.ne_zero p.singular⟩
-  invFun x := ⟨lift4Fun (symplecticW2PointEquiv x).1,
-    fun h ↦ (symplecticW2PointEquiv x).2
-      (by rw [← proj4_lift4 (symplecticW2PointEquiv x).1, h, map_zero]),
+  invFun x := ⟨lift4Fun (symplecticW2PointEquiv x).val,
+    fun h ↦ (symplecticW2PointEquiv x).property
+      (by rw [← proj4_lift4 (symplecticW2PointEquiv x).val, h, map_zero]),
     parabolicQ42Form_lift4 _⟩
   left_inv p := ParabolicQ42Point.ext <| by
-    change lift4Fun (symplecticW2PointEquiv (symplecticW2PointEquiv.symm _)).1 = p.val
+    change lift4Fun (symplecticW2PointEquiv (symplecticW2PointEquiv.symm _)).val = p.val
     rw [Equiv.apply_symm_apply]; exact lift4_proj4_of_singular p.singular
   right_inv x := symplecticW2PointEquiv.injective <| by
     rw [Equiv.apply_symm_apply]; exact Subtype.ext (proj4_lift4 _)
@@ -346,7 +352,7 @@ def parabolicQ42PointEquivW2 : ParabolicQ42Point ≃ Fin 15 where
 coordinates. -/
 @[simp, grind =] lemma symplecticW2Vec_parabolicQ42PointEquivW2 (p : ParabolicQ42Point) :
     symplecticW2Vec (parabolicQ42PointEquivW2 p) = fun i : Fin 4 ↦ p.val i.castSucc := by
-  change (symplecticW2PointEquiv (symplecticW2PointEquiv.symm _)).1 = _
+  change (symplecticW2PointEquiv (symplecticW2PointEquiv.symm _)).val = _
   rw [Equiv.apply_symm_apply]; rfl
 
 /-- `Fintype` instance on `ParabolicQ42Point` induced by `parabolicQ42PointEquivW2`. -/
@@ -397,12 +403,13 @@ private lemma isTotallyIsotropicPlane_map_proj4 (L : ParabolicQ42Line) :
 private def liftPlane (W : Submodule (ZMod 2) (Fin 4 → ZMod 2))
     (hW : IsTotallyIsotropicPlane W) : ParabolicQ42Line :=
   let f : W →ₗ[ZMod 2] (Fin 5 → ZMod 2) :=
-    ⟨⟨fun v ↦ lift4Fun v.1, fun v w ↦ lift4_add_of_symplectic_zero (hW.2 v.1 v.2 w.1 w.2)⟩,
-      fun c v ↦ lift4_smul c v.1⟩
+    ⟨⟨fun v ↦ lift4Fun v.val,
+        fun v w ↦ lift4_add_of_symplectic_zero (hW.2 v.val v.property w.val w.property)⟩,
+      fun c v ↦ lift4_smul c v.val⟩
   have hf_inj : Function.Injective f := fun v w h ↦ Subtype.ext <| by
     simpa [f, proj4_lift4] using congrArg proj4Map h
   ⟨LinearMap.range f, by rw [LinearMap.finrank_range_of_inj hf_inj, hW.1],
-    fun _ ⟨v, hv⟩ ↦ hv ▸ parabolicQ42Form_lift4 v.1⟩
+    fun _ ⟨v, hv⟩ ↦ hv ▸ parabolicQ42Form_lift4 v.val⟩
 
 private lemma mem_liftPlane_iff (W : Submodule (ZMod 2) (Fin 4 → ZMod 2))
     (hW : IsTotallyIsotropicPlane W) (x : Fin 5 → ZMod 2) :
@@ -415,12 +422,12 @@ private lemma mem_liftPlane_iff (W : Submodule (ZMod 2) (Fin 4 → ZMod 2))
 noncomputable def parabolicQ42LineEquivW2 : ParabolicQ42Line ≃ Fin 15 where
   toFun L := symplecticW2LineEquiv.symm
     ⟨L.subspace.map proj4Map, isTotallyIsotropicPlane_map_proj4 L⟩
-  invFun l := liftPlane (symplecticW2LineEquiv l).1 (symplecticW2LineEquiv l).2
+  invFun l := liftPlane (symplecticW2LineEquiv l).val (symplecticW2LineEquiv l).property
   left_inv L := ParabolicQ42Line.ext <| by
     ext x
     rw [mem_liftPlane_iff]
     have heq : (symplecticW2LineEquiv (symplecticW2LineEquiv.symm
-        ⟨L.subspace.map proj4Map, isTotallyIsotropicPlane_map_proj4 L⟩)).1 =
+        ⟨L.subspace.map proj4Map, isTotallyIsotropicPlane_map_proj4 L⟩)).val =
         L.subspace.map proj4Map := by rw [Equiv.apply_symm_apply]
     constructor
     · rintro ⟨v, hv, rfl⟩
@@ -547,13 +554,13 @@ theorem Iso.isThreeByThreeGrid_map_iff {P₁ B₁ P₂ B₂ : Type*}
         blocks₂ l ⊆ T.map e.pointEquiv.toEmbedding} =
       Nat.card {l : B₁ // p ∈ blocks₁ l ∧ blocks₁ l ⊆ T} := fun p ↦
     Nat.card_congr
-      ⟨fun l ↦ ⟨(Iso.blockEquiv e).symm l.1,
-          (Iso.mem_blocks_iff e p _).mp (by simpa using l.2.1),
-          (hsub _).mp (by simpa using l.2.2)⟩,
-       fun l ↦ ⟨Iso.blockEquiv e l.1, (Iso.mem_blocks_iff e p l.1).mpr l.2.1,
-          (hsub l.1).mpr l.2.2⟩,
-       fun l ↦ Subtype.ext ((Iso.blockEquiv e).apply_symm_apply l.1),
-       fun l ↦ Subtype.ext ((Iso.blockEquiv e).symm_apply_apply l.1)⟩
+      ⟨fun l ↦ ⟨(Iso.blockEquiv e).symm l.val,
+          (Iso.mem_blocks_iff e p _).mp (by simpa using l.property.1),
+          (hsub _).mp (by simpa using l.property.2)⟩,
+       fun l ↦ ⟨Iso.blockEquiv e l.val, (Iso.mem_blocks_iff e p l.val).mpr l.property.1,
+          (hsub l.val).mpr l.property.2⟩,
+       fun l ↦ Subtype.ext ((Iso.blockEquiv e).apply_symm_apply l.val),
+       fun l ↦ Subtype.ext ((Iso.blockEquiv e).symm_apply_apply l.val)⟩
   exact ⟨fun h p hp ↦ by rw [← heq_card p]; exact h (e.pointEquiv p) (Finset.mem_map_of_mem _ hp),
     fun h q hq ↦ by
       rcases Finset.mem_map.mp hq with ⟨p, hp, rfl⟩
@@ -670,11 +677,11 @@ theorem IsThreeByThreeGrid.card_external_chambers_eq_nine {P L : Type*} [Fintype
     (hT : IsThreeByThreeGrid blocks T) :
     Nat.card {c : P × L // c.1 ∈ T ∧ c.1 ∈ blocks c.2 ∧ ¬ blocks c.2 ⊆ T} = 9 := by
   let he : {c : P × L // c.1 ∈ T ∧ c.1 ∈ blocks c.2 ∧ ¬ blocks c.2 ⊆ T} ≃ {p : P // p ∈ T} :=
-    ⟨fun c ↦ ⟨c.1.1, c.2.1⟩,
-     fun p ↦ ⟨(p.1, (hT.existsUnique_external_line p.2).choose), p.2,
-       (hT.existsUnique_external_line p.2).choose_spec.1⟩,
-     fun c ↦ Subtype.ext (Prod.ext rfl ((hT.existsUnique_external_line c.2.1).unique
-       (hT.existsUnique_external_line c.2.1).choose_spec.1 c.2.2)),
+    ⟨fun c ↦ ⟨c.val.1, c.property.1⟩,
+     fun p ↦ ⟨(p.val, (hT.existsUnique_external_line p.property).choose), p.property,
+       (hT.existsUnique_external_line p.property).choose_spec.1⟩,
+     fun c ↦ Subtype.ext (Prod.ext rfl ((hT.existsUnique_external_line c.property.1).unique
+       (hT.existsUnique_external_line c.property.1).choose_spec.1 c.property.2)),
      fun _ ↦ rfl⟩
   rw [Nat.card_congr he, Nat.card_eq_fintype_card, Fintype.card_coe, hT.1]
 
@@ -850,11 +857,12 @@ private lemma card_ker_dotFunctional_eq (a : Fin 5 → ZMod 2) :
       (w2HyperplaneFinset a).card := by
   let he : {p : ParabolicQ42Point // p.val ∈ LinearMap.ker (dotFunctional a)} ≃
       {x : Fin 15 // x ∈ w2HyperplaneFinset a} :=
-    ⟨fun p ↦ ⟨parabolicQ42PointEquivW2 p.1, (mem_w2HyperplaneFinset_iff a p.1).mpr p.2⟩,
-     fun x ↦ ⟨parabolicQ42PointEquivW2.symm x.1,
-       (mem_w2HyperplaneFinset_iff a _).mp (by simp [x.2])⟩,
-     fun p ↦ Subtype.ext (parabolicQ42PointEquivW2.symm_apply_apply p.1),
-     fun x ↦ Subtype.ext (parabolicQ42PointEquivW2.apply_symm_apply x.1)⟩
+    ⟨fun p ↦ ⟨parabolicQ42PointEquivW2 p.val,
+       (mem_w2HyperplaneFinset_iff a p.val).mpr p.property⟩,
+     fun x ↦ ⟨parabolicQ42PointEquivW2.symm x.val,
+       (mem_w2HyperplaneFinset_iff a _).mp (by simp [x.property])⟩,
+     fun p ↦ Subtype.ext (parabolicQ42PointEquivW2.symm_apply_apply p.val),
+     fun x ↦ Subtype.ext (parabolicQ42PointEquivW2.apply_symm_apply x.val)⟩
   rw [Nat.card_congr he, Nat.card_eq_fintype_card, Fintype.card_coe]
 
 private lemma w2_grid_line_meets_r1 {TW2 : Finset (Fin 15)} {r₀ r₁ r₂ c : Fin 15}

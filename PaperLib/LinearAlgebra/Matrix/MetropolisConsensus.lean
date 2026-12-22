@@ -63,6 +63,12 @@ Control Letters* 53 (2004), 65–78; Horn & Johnson, *Matrix Analysis*).
   `SimpleGraph.secondEigenvalueNorm_bot_fin2`: strict positive definiteness of `1 + M`, strict
   disagreement contraction `λ < 1` on connected graphs, and concrete connected/disconnected
   sharpness examples on `Fin 3` and `Fin 2`.
+
+## References
+
+* Peiwen Qiu, Yining Li, Zhuqing Liu, Prashant Khanduri, Jia Liu, et al., *DIAMOND: Taming
+  Sample and Communication Complexities in Decentralized Bilevel Optimization*, arXiv:2212.02376
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

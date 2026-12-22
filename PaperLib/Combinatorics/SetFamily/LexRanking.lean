@@ -42,6 +42,12 @@ strict `Finset.lexLt`-predecessor count inside `univ.powersetCard k`, characteri
   `PaperLib.Finset.lexUnrank_sixteen_twelve_twelve`,
   `PaperLib.Finset.lexRank_lexUnrank_thirtyFour_fifteen`: complete `Fin 4`, `k = 2` table and fast
   large-parameter kernel witnesses.
+
+## References
+
+* Ilias Kotsireas, Christoph Koutschan, Dursun Bulutoglu, David Arquette, Jonathan Turner, et
+  al., *Legendre pairs of lengths $\ell\equiv0$ (mod 5)*, arXiv:2111.02105 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -414,27 +420,27 @@ theorem mem_lexInitSeg_iff_lexRank_lt {n k m : ℕ} {A : Finset (Fin n)} :
 /-- Canonical bijection between `{A : Finset (Fin n) // #A = k}` and `Fin (n.choose k)` induced
 by `PaperLib.Finset.lexRank` and `PaperLib.Finset.lexUnrank`. -/
 @[expose] def lexRankEquiv (n k : ℕ) : {A : Finset (Fin n) // #A = k} ≃ Fin (n.choose k) where
-  toFun A := ⟨lexRank A.1, lexRank_lt_choose A.2⟩
-  invFun r := ⟨lexUnrank n k r.1, card_lexUnrank r.2⟩
-  left_inv A := Subtype.ext (lexUnrank_lexRank A.2)
-  right_inv r := Fin.ext (lexRank_lexUnrank r.2)
+  toFun A := ⟨lexRank A.val, lexRank_lt_choose A.property⟩
+  invFun r := ⟨lexUnrank n k r.val, card_lexUnrank r.isLt⟩
+  left_inv A := Subtype.ext (lexUnrank_lexRank A.property)
+  right_inv r := Fin.ext (lexRank_lexUnrank r.isLt)
 
 /-- Forward evaluation of `PaperLib.Finset.lexRankEquiv`. -/
 @[simp]
 theorem lexRankEquiv_apply {n k : ℕ} (A : {A : Finset (Fin n) // #A = k}) :
-    lexRankEquiv n k A = ⟨lexRank A.1, lexRank_lt_choose A.2⟩ := rfl
+    lexRankEquiv n k A = ⟨lexRank A.val, lexRank_lt_choose A.property⟩ := rfl
 
 /-- Inverse evaluation of `PaperLib.Finset.lexRankEquiv`. -/
 @[simp]
 theorem lexRankEquiv_symm_apply {n k : ℕ} (r : Fin (n.choose k)) :
-    (lexRankEquiv n k).symm r = ⟨lexUnrank n k r.1, card_lexUnrank r.2⟩ := rfl
+    (lexRankEquiv n k).symm r = ⟨lexUnrank n k r.val, card_lexUnrank r.isLt⟩ := rfl
 
 /-- Order preservation of `PaperLib.Finset.lexRankEquiv`: `lexRankEquiv n k A < lexRankEquiv n k B
 ↔ lexLt A.1 B.1`. -/
 theorem lexRankEquiv_lt_iff_lexLt {n k : ℕ} {A B : {A : Finset (Fin n) // #A = k}} :
-    lexRankEquiv n k A < lexRankEquiv n k B ↔ lexLt A.1 B.1 := by
+    lexRankEquiv n k A < lexRankEquiv n k B ↔ lexLt A.val B.val := by
   simp only [Fin.lt_def, lexRankEquiv_apply]
-  exact lexRank_lt_lexRank_iff_lexLt A.2 B.2
+  exact lexRank_lt_lexRank_iff_lexLt A.property B.property
 
 end OrderAndEquiv
 

@@ -202,8 +202,9 @@ private lemma graphFrobenius_aux {ι : Type*} [Fintype ι] :
       rw [List.countP_append, hU_eq, hEv_map]
       omega
     let splitEquiv : ({w // w ∈ V} → ι) ≃ ι × ({w // w ∈ V'} → ι) :=
-      { toFun := fun x ↦ (x ⟨v, hv⟩, fun w ↦ x ⟨w.1, Finset.mem_of_mem_erase w.2⟩)
-        invFun := fun p w ↦ if h : w.1 = v then p.1 else p.2 ⟨w.1, Finset.mem_erase.mpr ⟨h, w.2⟩⟩
+      { toFun := fun x ↦ (x ⟨v, hv⟩, fun w ↦ x ⟨w.val, Finset.mem_of_mem_erase w.property⟩)
+        invFun := fun p w ↦ if h : w.val =
+            v then p.1 else p.2 ⟨w.val, Finset.mem_erase.mpr ⟨h, w.property⟩⟩
         left_inv := fun x ↦ by
           funext w; dsimp only; split_ifs with h
           · exact congrArg x (Subtype.ext h.symm)
@@ -211,7 +212,7 @@ private lemma graphFrobenius_aux {ι : Type*} [Fintype ι] :
         right_inv := fun ⟨a, y⟩ ↦ by
           ext
           · simp
-          · rename_i w; simp [Finset.ne_of_mem_erase w.2] }
+          · rename_i w; simp [Finset.ne_of_mem_erase w.property] }
     rw [← Equiv.sum_comp splitEquiv.symm, Fintype.sum_prod_type_right]
     have hinner (y : {w // w ∈ V'} → ι) :
         ∑ a : ι,
@@ -653,7 +654,7 @@ theorem integral_norm_linearForm_pow_le {ι : Type*} [Fintype ι]
     have hgf := graphFrobenius_le V [] U (by simp) hU hdeg
     simp only [List.map_nil, List.prod_nil, one_mul] at hgf
     let toAssign (f : Fin k → ι) (v : {v // v ∈ V}) : ι :=
-      f (Classical.choose (Finset.mem_image.mp v.2))
+      f (Classical.choose (Finset.mem_image.mp v.property))
     have hinj : Set.InjOn toAssign (Good.filter fun f ↦ canonicalKernel f = p) := by
       intro f₁ hf₁ f₂ hf₂ heq
       have hp1 : canonicalKernel f₁ = p := (Finset.mem_filter.mp hf₁).2
@@ -752,16 +753,16 @@ theorem bulk_int_norm_offDiagQuad_pow_le {ι : Type*} [Fintype ι] [DecidableEq 
     rw [hdiag, zero_add]
     exact Finset.sum_congr rfl fun j hj ↦ by simp [W, (Finset.ne_of_mem_erase hj).symm]
   let coeff (r : Fin k) (p : OffIdx) : ℂ :=
-    if r.val < q then B p.1.1 p.1.2 else conj (B p.1.1 p.1.2)
+    if r.val < q then B p.val.1 p.val.2 else conj (B p.val.1 p.val.2)
   let factor (f : Fin k → OffIdx) (s : Fin m) (ω : Ω) : ℂ :=
     let rb := eFin.symm s
     if rb.1.val < q then
-      if rb.2 = 0 then star (ξ (f rb.1).1.1 ω) else ξ (f rb.1).1.2 ω
+      if rb.2 = 0 then star (ξ (f rb.1).val.1 ω) else ξ (f rb.1).val.2 ω
     else
-      if rb.2 = 0 then ξ (f rb.1).1.1 ω else star (ξ (f rb.1).1.2 ω)
+      if rb.2 = 0 then ξ (f rb.1).val.1 ω else star (ξ (f rb.1).val.2 ω)
   let flatIdx (f : Fin k → OffIdx) (s : Fin m) : ι :=
     let rb := eFin.symm s
-    if rb.2 = 0 then (f rb.1).1.1 else (f rb.1).1.2
+    if rb.2 = 0 then (f rb.1).val.1 else (f rb.1).val.2
   let conjFlag (s : Fin m) : Bool :=
     let rb := eFin.symm s
     if rb.1.val < q then decide (rb.2 = 0) else decide (rb.2 ≠ 0)
@@ -771,7 +772,8 @@ theorem bulk_int_norm_offDiagQuad_pow_le {ι : Type*} [Fintype ι] [DecidableEq 
     dsimp only [factor, flatIdx, conjFlag]
     by_cases hq' : (eFin.symm s).1.val < q <;> by_cases h0 : (eFin.symm s).2 = 0 <;> simp [hq', h0]
   have hoff_sum (ω : Ω) :
-      offDiagQuadForm B ξ ω = ∑ p : OffIdx, B p.1.1 p.1.2 * (star (ξ p.1.1 ω) * ξ p.1.2 ω) := by
+      offDiagQuadForm B ξ ω =
+          ∑ p : OffIdx, B p.val.1 p.val.2 * (star (ξ p.val.1 ω) * ξ p.val.2 ω) := by
     rw [offDiagQuadForm_def]
     let S : Finset (ι × ι) := Finset.univ.filter fun p ↦ p.1 ≠ p.2
     have h1 : (∑ i : ι, ∑ j ∈ Finset.univ.erase i, star (ξ i ω) * B i j * ξ j ω) =
@@ -792,8 +794,8 @@ theorem bulk_int_norm_offDiagQuad_pow_le {ι : Type*} [Fintype ι] [DecidableEq 
     have hstep (r : Fin k) :
         (if r.val < q then offDiagQuadForm B ξ ω else conj (offDiagQuadForm B ξ ω)) =
           ∑ p : OffIdx, coeff r p *
-            ((if r.val < q then star (ξ p.1.1 ω) else ξ p.1.1 ω) *
-              (if r.val < q then ξ p.1.2 ω else star (ξ p.1.2 ω))) := by
+            ((if r.val < q then star (ξ p.val.1 ω) else ξ p.val.1 ω) *
+              (if r.val < q then ξ p.val.2 ω else star (ξ p.val.2 ω))) := by
       rw [hoff_sum ω]; split_ifs with hr
       · simp [coeff, hr]
       · simp only [coeff, hr, ↓reduceIte, map_sum, map_mul, Complex.star_def, conj_conj]
@@ -841,11 +843,11 @@ theorem bulk_int_norm_offDiagQuad_pow_le {ι : Type*} [Fintype ι] [DecidableEq 
   rw [← Finset.sum_subset (Finset.subset_univ Good) fun f _ hf ↦ hvanish f hf]
   have hterm_le (f : Fin k → OffIdx) :
       ‖(∏ r : Fin k, coeff r (f r)) * ∫ ω, (∏ s : Fin m, factor f s ω) ∂P‖ ≤
-        ((m : ℝ) * M) * ∏ r : Fin k, W (f r).1.1 (f r).1.2 := by
+        ((m : ℝ) * M) * ∏ r : Fin k, W (f r).val.1 (f r).val.2 := by
     rw [norm_mul, norm_prod, mul_comm]
-    have hc_norm : ∏ r : Fin k, ‖coeff r (f r)‖ = ∏ r : Fin k, W (f r).1.1 (f r).1.2 :=
+    have hc_norm : ∏ r : Fin k, ‖coeff r (f r)‖ = ∏ r : Fin k, W (f r).val.1 (f r).val.2 :=
       Finset.prod_congr rfl fun r _ ↦ by
-        dsimp only [coeff, W]; simp only [(f r).2, ↓reduceIte]; split_ifs <;> simp
+        dsimp only [coeff, W]; simp only [(f r).property, ↓reduceIte]; split_ifs <;> simp
     rw [hc_norm]
     refine mul_le_mul_of_nonneg_right ?_ (Finset.prod_nonneg fun r _ ↦ hW_nn _ _)
     refine norm_integral_prod_fin_le hm (g := fun s ω ↦ factor f s ω) (fun s ↦ ?_) (fun s ↦ ?_)
@@ -869,10 +871,10 @@ theorem bulk_int_norm_offDiagQuad_pow_le {ι : Type*} [Fintype ι] [DecidableEq 
         by simp [(canonicalKernel_eq_iff (flatIdx f) t s).mpr hft], hts.symm⟩
     · have hflat := (canonicalKernel_eq_iff (flatIdx f) _ _).mp hEq
       simp only [flatIdx, Equiv.symm_apply_apply, ↓reduceIte, one_ne_zero] at hflat
-      exact (f r).2 hflat
+      exact (f r).property hflat
   have hfiber_le (p : Fin m → Fin m) (hp : p ∈ ValidP) :
       ∑ f ∈ Good.filter (fun f ↦ canonicalKernel (flatIdx f) = p),
-        (∏ r : Fin k, W (f r).1.1 (f r).1.2) ≤
+        (∏ r : Fin k, W (f r).val.1 (f r).val.2) ≤
       (∑ i : ι, ∑ j ∈ Finset.univ.erase i, ‖B i j‖ ^ 2) ^ q := by
     have ⟨hp_deg, hp_loopless⟩ := (Finset.mem_filter.mp hp).2
     set V : Finset ℕ := Finset.univ.image fun s : Fin m ↦ (p s).val
@@ -936,7 +938,7 @@ theorem bulk_int_norm_offDiagQuad_pow_le {ι : Type*} [Fintype ι] [DecidableEq 
     have hgf := graphFrobenius_le V E [] hE (by simp) hdeg
     simp only [List.map_nil, List.prod_nil, mul_one] at hgf
     let toAssign (f : Fin k → OffIdx) (v : {v // v ∈ V}) : ι :=
-      flatIdx f (Classical.choose (Finset.mem_image.mp v.2))
+      flatIdx f (Classical.choose (Finset.mem_image.mp v.property))
     have hassign_eq (f : Fin k → OffIdx) (hf : canonicalKernel (flatIdx f) = p) (s : Fin m) :
         toAssign f ⟨(p s).val, Finset.mem_image_of_mem _ (Finset.mem_univ s)⟩ = flatIdx f s := by
       have hv : (p s).val ∈ V := Finset.mem_image_of_mem _ (Finset.mem_univ s)
@@ -960,7 +962,7 @@ theorem bulk_int_norm_offDiagQuad_pow_le {ι : Type*} [Fintype ι] [DecidableEq 
       (E.map fun e ↦ if h1 : e.1 ∈ V then if h2 : e.2.1 ∈ V then
         e.2.2 (x ⟨e.1, h1⟩) (x ⟨e.2.1, h2⟩) else 0 else 0).prod
     have hterm_eq : ∀ f ∈ Good.filter (fun f ↦ canonicalKernel (flatIdx f) = p),
-        (∏ r : Fin k, W (f r).1.1 (f r).1.2) = F (toAssign f) := by
+        (∏ r : Fin k, W (f r).val.1 (f r).val.2) = F (toAssign f) := by
       intro f hf
       have hp_eq : canonicalKernel (flatIdx f) = p := (Finset.mem_filter.mp hf).2
       dsimp only [F]
@@ -979,7 +981,7 @@ theorem bulk_int_norm_offDiagQuad_pow_le {ι : Type*} [Fintype ι] [DecidableEq 
         List.prod_replicate, hW_sq, k, pow_mul,
         Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
     calc ∑ f ∈ Good.filter (fun f ↦ canonicalKernel (flatIdx f) = p),
-            (∏ r : Fin k, W (f r).1.1 (f r).1.2)
+            (∏ r : Fin k, W (f r).val.1 (f r).val.2)
         = ∑ f ∈ Good.filter (fun f ↦ canonicalKernel (flatIdx f) = p), F (toAssign f) :=
           Finset.sum_congr rfl hterm_eq
       _ = ∑ x ∈ (Good.filter fun f ↦ canonicalKernel (flatIdx f) = p).image toAssign, F x :=
@@ -1000,12 +1002,13 @@ theorem bulk_int_norm_offDiagQuad_pow_le {ι : Type*} [Fintype ι] [DecidableEq 
   calc ‖∑ f ∈ Good, (∏ r : Fin k, coeff r (f r)) * ∫ ω, (∏ s : Fin m, factor f s ω) ∂P‖
       ≤ ∑ f ∈ Good, ‖(∏ r : Fin k, coeff r (f r)) * ∫ ω, (∏ s : Fin m, factor f s ω) ∂P‖ :=
         norm_sum_le _ _
-    _ ≤ ∑ f ∈ Good, ((m : ℝ) * M) * ∏ r : Fin k, W (f r).1.1 (f r).1.2 :=
+    _ ≤ ∑ f ∈ Good, ((m : ℝ) * M) * ∏ r : Fin k, W (f r).val.1 (f r).val.2 :=
         Finset.sum_le_sum fun f _ ↦ hterm_le f
-    _ = ((m : ℝ) * M) * ∑ f ∈ Good, ∏ r : Fin k, W (f r).1.1 (f r).1.2 := by rw [← Finset.mul_sum]
+    _ = ((m : ℝ) * M) * ∑ f ∈ Good, ∏ r : Fin k, W (f r).val.1 (f r).val.2 := by
+        rw [← Finset.mul_sum]
     _ = ((m : ℝ) * M) * ∑ p ∈ ValidP,
           ∑ f ∈ Good.filter (fun f ↦ canonicalKernel (flatIdx f) = p),
-            ∏ r : Fin k, W (f r).1.1 (f r).1.2 := by
+            ∏ r : Fin k, W (f r).val.1 (f r).val.2 := by
         rw [Finset.sum_fiberwise_of_maps_to hmaps]
     _ ≤ ((m : ℝ) * M) * ∑ _p ∈ ValidP,
           (∑ i : ι, ∑ j ∈ Finset.univ.erase i, ‖B i j‖ ^ 2) ^ q :=

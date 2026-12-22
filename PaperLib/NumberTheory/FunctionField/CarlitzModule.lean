@@ -30,6 +30,12 @@ explicit torsion witnesses over $\mathbb{F}_2[T]$ and $\mathbb{F}_3[T]$.
 * `Polynomial.separable_carlitzPolyMap`, `Carlitz.natCard_torsion_of_splits`,
   `Carlitz.finrank_torsion_of_splits`, `Carlitz.torsionEquivQuot`,
   `Carlitz.torsionQuotLinearEquiv`, `Carlitz.torsionAutMulEquivUnits`: Hayes--Carlitz theorem.
+
+## References
+
+* Ernst-Ulrich Gekeler, *Modular forms for \(\mathrm{GL}(r, \mathbb{F}_{q}[T])\): Hecke
+  operators and growth of expansion coefficients*, arXiv:2511.01712 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -367,7 +373,7 @@ theorem leadingCoeff_carlitzPoly {a : F[X]} (ha : a ≠ 0) :
   rw [← hf]
   have hcast : ((Nat.card F : ℕ) : F[X]) = 0 := by
     let _ := Fintype.ofFinite F
-    rw [Nat.card_eq_fintype_card, ← Polynomial.C_eq_natCast, FiniteField.cast_card_eq_zero,
+    rw [Nat.card_eq_fintype_card, ← Polynomial.C_eq_natCast, Nat.cast_card_eq_zero,
       map_zero]
   have hderiv : ∀ g : Polynomial F[X],
       derivative (qLinearizedMap F[X] (Nat.card F) g) = C (g.coeff 0) := fun g ↦ by
@@ -544,21 +550,21 @@ variable (F B) in
 `Polynomial.carlitzTorsionSubmodule F B a`. -/
 noncomputable def torsionLinearEquivSubmodule (a : F[X]) :
     torsion F B a ≃ₗ[F] carlitzTorsionSubmodule F B a where
-  toFun x := ⟨x.1.ofCarlitz, mem_torsion_iff.mp x.2⟩
-  invFun y := ⟨toCarlitz y.1, mem_torsion_iff.mpr y.2⟩
-  left_inv x := Subtype.ext (toCarlitz_ofCarlitz x.1)
+  toFun x := ⟨x.val.ofCarlitz, mem_torsion_iff.mp x.property⟩
+  invFun y := ⟨toCarlitz y.val, mem_torsion_iff.mpr y.property⟩
+  left_inv x := Subtype.ext (toCarlitz_ofCarlitz x.val)
   right_inv _ := Subtype.ext rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 /-- Forward coercion of `Carlitz.torsionLinearEquivSubmodule`. -/
 @[simp] theorem coe_torsionLinearEquivSubmodule_apply {a : F[X]} (x : torsion F B a) :
-    (torsionLinearEquivSubmodule F B a x : B) = x.1.ofCarlitz := rfl
+    (torsionLinearEquivSubmodule F B a x : B) = x.val.ofCarlitz := rfl
 
 /-- Inverse coercion of `Carlitz.torsionLinearEquivSubmodule`. -/
 @[simp] theorem coe_torsionLinearEquivSubmodule_symm_apply {a : F[X]}
     (y : carlitzTorsionSubmodule F B a) :
-    ((torsionLinearEquivSubmodule F B a).symm y : Carlitz F B) = toCarlitz y.1 := rfl
+    ((torsionLinearEquivSubmodule F B a).symm y : Carlitz F B) = toCarlitz y.val := rfl
 
 end ModuleAction
 
@@ -658,7 +664,7 @@ theorem natCard_carlitzTorsionSubmodule_of_splits (hinj : Function.Injective (al
     rw [Multiset.mem_toFinset, mem_roots hne, IsRoot.def, eval_carlitzPolyMap,
       mem_carlitzTorsionSubmodule_iff]
   let e : S ≃ carlitzTorsionSubmodule F L a :=
-    ⟨fun x ↦ ⟨x.1, (hmem x.1).mp x.2⟩, fun y ↦ ⟨y.1, (hmem y.1).mpr y.2⟩,
+    ⟨fun x ↦ ⟨x.val, (hmem x.val).mp x.property⟩, fun y ↦ ⟨y.val, (hmem y.val).mpr y.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [← Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe,
     Multiset.toFinset_card_of_nodup (nodup_roots (separable_carlitzPolyMap hinj ha)),
@@ -720,7 +726,7 @@ private lemma exists_torsionBy_annihilator_eq_span
         rw [hcard (hdvd_prev.trans hpea), hcard hpea]; exact hcard_lt hp he1 hpea
       have hnot_top : ¬ (Submodule.torsionBy R M (p ^ e) ≤ Submodule.torsionBy R M (p ^ (e - 1))) :=
         fun hge ↦ hlt_card.ne (congrArg (fun S : Submodule R M ↦ Nat.card S) (le_antisymm hle hge))
-      obtain ⟨x, hx_curr, hx_not_prev⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_top
+      obtain ⟨x, hx_curr, hx_not_prev⟩ := not_le_iff_exists_mem_notMem.mp hnot_top
       refine ⟨⟨x, hx_curr⟩, ?_⟩
       obtain ⟨g, hg⟩ := IsPrincipalIdealRing.principal (Ideal.torsionOf R M x)
       have hg_dvd : g ∣ p ^ e := by
@@ -746,7 +752,7 @@ private lemma exists_torsionBy_annihilator_eq_span
       Submodule.torsionBy_le_torsionBy_of_dvd (R := R) (M := M) a₁ (a₁ * a₂) (dvd_mul_right a₁ a₂)
     have hle₂ :=
       Submodule.torsionBy_le_torsionBy_of_dvd (R := R) (M := M) a₂ (a₁ * a₂) (dvd_mul_left a₂ a₁)
-    have hmem12 := Submodule.add_mem _ (hle₁ x₁.2) (hle₂ x₂.2)
+    have hmem12 := Submodule.add_mem _ (hle₁ x₁.property) (hle₂ x₂.property)
     refine ⟨⟨(x₁ : M) + (x₂ : M), hmem12⟩, le_antisymm (fun m hm ↦ ?_) ?_⟩
     · rw [Ideal.mem_torsionOf_iff, smul_add] at hm
       have hm₁ : (a₂ * m) • (x₁ : M) = 0 := by
@@ -804,7 +810,7 @@ noncomputable def torsionAutOfUnits {a : F[X]} (u : (F[X] ⧸ Ideal.span {a})ˣ)
 theorem torsionAutOfUnits_mk {a m : F[X]} (u : (F[X] ⧸ Ideal.span {a})ˣ)
     (hu : (u : F[X] ⧸ Ideal.span {a}) = Ideal.Quotient.mk (Ideal.span {a}) m)
     (x : torsion F B a) :
-    (torsionAutOfUnits u x : Carlitz F B).ofCarlitz = carlitzHom F B m x.1.ofCarlitz := by
+    (torsionAutOfUnits u x : Carlitz F B).ofCarlitz = carlitzHom F B m x.val.ofCarlitz := by
   rw [torsionAutOfUnits_apply_apply, hu, Submodule.torsionBy.mk_ideal_smul, SetLike.val_smul,
     ofCarlitz_smul]
 

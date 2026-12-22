@@ -5,7 +5,9 @@ public import PaperLib.MeasureTheory.Integral.BilinearRiesz
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.MeasureTheory.Integral.Exp.Decay
-import TauCeti.MeasureTheory.Integral.RieszPotential
+import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 /-!
 # Asymmetric Hardy–Littlewood–Sobolev Inequality and Riesz Energy Positivity
@@ -885,7 +887,8 @@ theorem memLp_sq_sub_sq_rieszSelfExponent {ν : Measure E} {μ : ℝ}
   have hsq : ∀ {u : E → ℝ}, MemLp u (bilinearRieszExp E μ) ν →
       MemLp (fun x : E ↦ (u x) ^ 2) q ν := fun {u} hu ↦ by
     have hmeas : AEStronglyMeasurable (fun x : E ↦ (u x) ^ 2) ν := hu.aestronglyMeasurable.pow 2
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hq0 hqt hmeas]
+    rw [memLp_iff_eLpNorm_of_ne_zero hq0,
+      eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hq0 hqt hmeas]
     have heq : ∫⁻ x, ‖(u x) ^ 2‖ₑ ^ q.toReal ∂ν = ∫⁻ x, ‖u x‖ₑ ^ (2 * q).toReal ∂ν :=
       lintegral_congr fun x ↦ by
         rw [eNorm_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, ENNReal.toReal_mul]

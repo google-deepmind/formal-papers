@@ -13,41 +13,41 @@ This module proves the **Raynaud–Gruson (1971) / Perry (2010) theorem on faith
 descent of projectivity** under standard Lean axioms
 (and Stacks Project Tag 059S):
 
-1. **Countable back-and-forth (zig-zag) closure (`\label{lem:pd-adapted-zigzag}`)**: given an
-   internal direct sum decomposition `S ⊗[R] M = ⨁ a : A, D a` into countably generated
-   `S`-submodules and any `x₀ : M`, iterating finite direct-sum supports and countable pure-tensor
+1. **Countable back-and-forth (zig-zag) closure**: given an
+   internal direct sum decomposition `S ⊗[R] M = ⨁ a: A, D a` into countably generated
+   `S`-submodules and any `x₀: M`, iterating finite direct-sum supports and countable pure-tensor
    preimages produces countable subsets `C ⊆ M` (`x₀ ∈ C`) and `Δ ⊆ A` such that
    `(Submodule.span R C).baseChange S = ⨆ a ∈ Δ, D a`.
-2. **Adapted-pair quotient projectivity (`\label{lem:pd-adapted-quotient}`)**: for a faithfully
+2. **Adapted-pair quotient projectivity**: for a faithfully
    flat commutative `R`-algebra `S` and adapted pairs `(N₁, J₁)` and `(N₂, J₂)` with `N₁ ≤ N₂`
    and `J₁ ⊆ J₂`, we establish an `S`-linear equivalence
-   `S ⊗[R] (↥N₂ ⧸ N₁.comap N₂.subtype) ≃ₗ[S] ⨁ a : ↑(J₂ \ J₁), D a.1`, deduce that
+   `S ⊗[R] (↥N₂ ⧸ N₁.comap N₂.subtype) ≃ₗ[S] ⨁ a: ↑(J₂ \ J₁), D a.1`, deduce that
    `↥N₂ ⧸ N₁.comap N₂.subtype` is flat and Mittag–Leffler over `R`, and when
    `N₂ = N₁ ⊔ Submodule.span R C` for a countable set `C`, invoke the Bass–Raynaud–Gruson
    countable criterion (`PaperLib.Module.projective_of_countable_span_of_flat_of_isMittagLeffler`)
    to prove projectivity of the quotient and construct a projective complement `K ≤ N₂` with
    `Disjoint N₁ K` and `N₁ ⊔ K = N₂`.
-3. **Transfinite adapted dévissage and descent (`\label{thm:pd-raynaud-gruson-perry}`)**: applying
+3. **Transfinite adapted dévissage and descent**: applying
    Kaplansky's decomposition theorem (`Module.Projective.exists_isInternal_countable_projective`) to
    `S ⊗[R] M`, constructing a continuous ordinal-indexed adapted filtration `(N α, J α)` up to
    `γ = (Order.succ (Cardinal.mk M)).ord`, and splitting each successor step yields an internal
-   direct sum decomposition `M ≃ₗ[R] ⨁ a : γ.ToType, K α` into projective `R`-modules.
-4. **Sharpness witnesses (`\label{prop:pd-descent-sharpness}`)**: explicit witnesses over
+   direct sum decomposition `M ≃ₗ[R] ⨁ a: γ.ToType, K α` into projective `R`-modules.
+4. **Sharpness witnesses**: explicit witnesses over
    `ℤ ↪ ℚ` (flat, not faithfully flat) and `ℤ ↠ ZMod 2` (surjective, not flat) showing that
    neither flatness alone nor surjectivity alone suffices for descent of projectivity.
 
 ## Main declarations
 
 * `PaperLib.Submodule.exists_countable_span_baseChange_eq_biSup`: countable back-and-forth closure
-  for adapted submodules (`\label{lem:pd-adapted-zigzag}`).
+  for adapted submodules.
 * `PaperLib.Submodule.projective_quotient_and_exists_complement_of_adapted_countable_sup`:
   projectivity and splitting of countably incrementing adapted quotients
-  (`\label{lem:pd-adapted-quotient}`).
+.
 * `PaperLib.Submodule.baseChange_quotient_linearEquiv_directSum`,
   `PaperLib.Submodule.projective_baseChange_quotient_of_adapted`,
   `PaperLib.Submodule.flat_and_isMittagLeffler_quotient_of_adapted`: adapted-pair quotient
   equivalence, base-changed projectivity, and flatness/Mittag–Lefferness
-  (`\label{lem:pd-adapted-quotient}`).
+.
 * `PaperLib.Module.Projective.of_faithfullyFlat_tensorProduct`,
   `PaperLib.Module.projective_tensorProduct_iff_of_faithfullyFlat`,
   `PaperLib.Module.Projective.of_isBaseChange_of_faithfullyFlat`,
@@ -55,7 +55,7 @@ descent of projectivity** under standard Lean axioms
   `PaperLib.RingHom.FaithfullyFlat.projective_of_tensorProduct`,
   `PaperLib.RingHom.FaithfullyFlat.projective_tensorProduct_iff`:
   Raynaud–Gruson / Perry faithfully flat descent of projectivity
-  (`\label{thm:pd-raynaud-gruson-perry}`).
+.
 * `PaperLib.Module.not_faithfullyFlat_int_rat`,
   `PaperLib.Module.subsingleton_rat_tensor_int_quot_two`,
   `PaperLib.Module.projective_rat_tensor_int_quot_two`, `PaperLib.Module.ratTensorRatEquiv`,
@@ -64,7 +64,12 @@ descent of projectivity** under standard Lean axioms
   `PaperLib.Module.projective_zModTwo_tensor_int_quot_two`,
   `PaperLib.Module.Projective.descent_sharpness_flat_not_faithfullyFlat`,
   `PaperLib.Module.Projective.descent_sharpness_surjective_not_flat`:
-  sharpness witnesses (`\label{prop:pd-descent-sharpness}`).
+  sharpness witnesses.
+
+## References
+
+* Nathaniel Gallup, *Well-Ordered Flag Spaces as Functors of Points*, arXiv:2112.00327 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,7 @@ theorem exists_countable_span_baseChange_eq_biSup
               rw [DirectSum.coeLinearMap_of]
     rw [hsum]
     exact Submodule.sum_mem _ fun a ha ↦
-      le_biSup D (show a ∈ (suppM x : Set A) from Finset.mem_coe.mpr ha) (d a).2
+      le_biSup D (show a ∈ (suppM x : Set A) from Finset.mem_coe.mpr ha) (d a).property
   let F_set (z : S ⊗[R] M) : Finset M := (TensorProduct.exists_finset z).choose.image Prod.snd
   have hmem_F (z : S ⊗[R] M) :
       z ∈ Submodule.span S (TensorProduct.mk R S M 1 '' (F_set z : Set M)) := by
@@ -135,15 +140,15 @@ theorem exists_countable_span_baseChange_eq_biSup
   let G (a : A) : Set (D a) := (hcnt a).choose
   have hG_cnt (a : A) : (G a).Countable := (hcnt a).choose_spec.1
   have hG_span (a : A) : Submodule.span S (G a) = ⊤ := (hcnt a).choose_spec.2
-  let M_of (a : A) : Set M := ⋃ g ∈ G a, (F_set g.1 : Set M)
+  let M_of (a : A) : Set M := ⋃ g ∈ G a, (F_set g.val : Set M)
   have hM_of_cnt (a : A) : (M_of a).Countable :=
-    (hG_cnt a).biUnion fun g _ ↦ (F_set g.1).finite_toSet.countable
+    (hG_cnt a).biUnion fun g _ ↦ (F_set g.val).finite_toSet.countable
   have hD_le_M_of (a : A) : D a ≤ Submodule.span S (TensorProduct.mk R S M 1 '' M_of a) := by
     have hD_span : D a = Submodule.span S ((D a).subtype '' G a) := by
       rw [← Submodule.map_span, hG_span a, Submodule.map_top, Submodule.range_subtype]
     rw [hD_span, Submodule.span_le]
     rintro _ ⟨g, hg, rfl⟩
-    exact Submodule.span_mono (Set.image_mono (Set.subset_biUnion_of_mem hg)) (hmem_F g.1)
+    exact Submodule.span_mono (Set.image_mono (Set.subset_biUnion_of_mem hg)) (hmem_F g.val)
   let Δ_of (C' : Set M) : Set A := ⋃ x ∈ C', (suppM x : Set A)
   let C_seq : ℕ → Set M := Nat.rec {x₀} fun _ C' ↦ C' ∪ ⋃ a ∈ Δ_of C', M_of a
   let Δ_seq (n : ℕ) : Set A := Δ_of (C_seq n)
@@ -196,13 +201,13 @@ private noncomputable def biSupLinearEquivDirectSum
     {P : Type*} [AddCommGroup P] [Module S P]
     {A : Type u_a} [DecidableEq A]
     (D : A → Submodule S P) (hD : DirectSum.IsInternal D) (s : Set A) :
-    ↥(⨆ a ∈ s, D a) ≃ₗ[S] (⨁ a : s, D a.1) := by
+    ↥(⨆ a ∈ s, D a) ≃ₗ[S] (⨁ a : s, D a.val) := by
   classical
-  have hDs : DirectSum.IsInternal (fun i : s ↦ (D i.1).comap (⨆ j ∈ s, D j).subtype) :=
+  have hDs : DirectSum.IsInternal (fun i : s ↦ (D i.val).comap (⨆ j ∈ s, D j).subtype) :=
     DirectSum.isInternal_biSup_submodule_of_iSupIndep s
       (hD.submodule_iSupIndep.comp Subtype.val_injective)
   exact (LinearEquiv.ofBijective (DirectSum.coeLinearMap _) hDs).symm.trans
-    (DirectSum.congrLinearEquiv fun i : s ↦ Submodule.submoduleOfEquivOfLe (le_biSup D i.2))
+    (DirectSum.congrLinearEquiv fun i : s ↦ Submodule.submoduleOfEquivOfLe (le_biSup D i.property))
 
 /-- **Adapted-pair quotient direct-sum isomorphism**: if `S` is flat over `R`, `S ⊗[R] M` is
 decomposed as an internal direct sum `⨁ a : A, D a`, and `N₁ ≤ N₂` are `R`-submodules of `M`
@@ -216,7 +221,7 @@ theorem baseChange_quotient_linearEquiv_directSum
     {J₁ J₂ : Set A} (hJ : J₁ ⊆ J₂)
     (h₁ : N₁.baseChange S = ⨆ a ∈ J₁, D a)
     (h₂ : N₂.baseChange S = ⨆ a ∈ J₂, D a) :
-    Nonempty ((S ⊗[R] (↥N₂ ⧸ N₁.comap N₂.subtype)) ≃ₗ[S] (⨁ a : ↑(J₂ \ J₁), D a.1)) := by
+    Nonempty ((S ⊗[R] (↥N₂ ⧸ N₁.comap N₂.subtype)) ≃ₗ[S] (⨁ a : ↑(J₂ \ J₁), D a.val)) := by
   let K : Submodule R ↥N₂ := N₁.comap N₂.subtype
   let incl : ↥N₁ →ₗ[R] ↥N₂ := Submodule.inclusion hN
   let q : ↥N₂ →ₗ[R] (↥N₂ ⧸ K) := K.mkQ
@@ -250,7 +255,7 @@ theorem baseChange_quotient_linearEquiv_directSum
     · rintro _ ⟨_, ⟨w, rfl⟩, rfl⟩
       change (e₂ (incl.baseChange S w) : S ⊗[R] M) ∈ N₁.baseChange S
       rw [hval w]
-      exact (N₁.toBaseChange S w).2
+      exact (N₁.toBaseChange S w).property
     · intro y hy
       obtain ⟨w, hw⟩ := Submodule.toBaseChange_surjective' S N₁ hy
       refine ⟨incl.baseChange S w, ⟨w, rfl⟩, Subtype.ext ((hval w).trans hw)⟩
@@ -292,7 +297,7 @@ theorem baseChange_quotient_linearEquiv_directSum
     exact (N₁.baseChange S).neg_mem (h₁ ▸ hb₁)
   let e_sdiff : (N₂.baseChange S ⧸ K₂) ≃ₗ[S] ↥B₃ :=
     (LinearEquiv.ofBijective ψ ⟨hψ_inj, hψ_surj⟩).symm
-  let e_ds : ↥B₃ ≃ₗ[S] (⨁ a : ↑(J₂ \ J₁), D a.1) :=
+  let e_ds : ↥B₃ ≃ₗ[S] (⨁ a : ↑(J₂ \ J₁), D a.val) :=
     biSupLinearEquivDirectSum D hD (J₂ \ J₁)
   exact ⟨e_quot_S.trans (e_sub.trans (e_sdiff.trans e_ds))⟩
 
@@ -310,7 +315,7 @@ theorem projective_baseChange_quotient_of_adapted
     (h₂ : N₂.baseChange S = ⨆ a ∈ J₂, D a) :
     Module.Projective S (S ⊗[R] (↥N₂ ⧸ N₁.comap N₂.subtype)) := by
   obtain ⟨e⟩ := baseChange_quotient_linearEquiv_directSum D hD hN hJ h₁ h₂
-  have _ : ∀ a : ↑(J₂ \ J₁), Module.Projective S (D a.1) := fun a ↦ hproj a.1
+  have _ : ∀ a : ↑(J₂ \ J₁), Module.Projective S (D a.val) := fun a ↦ hproj a.val
   exact Module.Projective.of_equiv' e.symm
 
 /-- **Adapted-pair quotient flatness and Mittag–Lefferness**: if `S` is faithfully flat over `R`
@@ -410,9 +415,9 @@ theorem projective_quotient_and_exists_complement_of_adapted_countable_sup
       rw [map_sub, ← LinearMap.comp_apply, hσ, LinearMap.id_apply, sub_self]
     have hdiff : y - σ (K_sub.mkQ y) ∈ K_sub :=
       (Submodule.Quotient.mk_eq_zero K_sub).mp hdiff_q
-    have h1 : x - (σ (K_sub.mkQ y)).1 ∈ N₁ := hdiff
-    have h2 : (σ (K_sub.mkQ y)).1 ∈ K := ⟨σ (K_sub.mkQ y), ⟨K_sub.mkQ y, rfl⟩, rfl⟩
-    rw [show x = (x - (σ (K_sub.mkQ y)).1) + (σ (K_sub.mkQ y)).1 by abel]
+    have h1 : x - (σ (K_sub.mkQ y)).val ∈ N₁ := hdiff
+    have h2 : (σ (K_sub.mkQ y)).val ∈ K := ⟨σ (K_sub.mkQ y), ⟨K_sub.mkQ y, rfl⟩, rfl⟩
+    rw [show x = (x - (σ (K_sub.mkQ y)).val) + (σ (K_sub.mkQ y)).val by abel]
     exact Submodule.add_mem_sup h1 h2
   have hσ_inj : Function.Injective σ :=
     Function.LeftInverse.injective (LinearMap.congr_fun hσ)
@@ -437,7 +442,7 @@ is disjoint from `⨆ b : {b : I // b < a}, D b.1`, then `D` is supremum-indepen
 -/
 private theorem iSupIndep_of_disjoint_iSup_lt {R : Type u} [Ring R] {I P : Type*}
     [LinearOrder I] [AddCommGroup P] [Module R P] (D : I → Submodule R P)
-    (hdisj : ∀ a : I, Disjoint (D a) (⨆ b : {b : I // b < a}, D b.1)) : iSupIndep D := by
+    (hdisj : ∀ a : I, Disjoint (D a) (⨆ b : {b : I // b < a}, D b.val)) : iSupIndep D := by
   classical
   rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
   have key : ∀ (n : ℕ) (s : Finset I), s.card = n → ∀ (v : I → P),
@@ -454,12 +459,12 @@ private theorem iSupIndep_of_disjoint_iSup_lt {R : Type u} [Ring R] {I P : Type*
       have hm_mem : m ∈ s := Finset.max'_mem s hs_ne
       have hsplit : v m + ∑ j ∈ s.erase m, v j = 0 :=
         (Finset.add_sum_erase s v hm_mem).trans hsum
-      have hvm_sup : v m ∈ ⨆ b : {b : I // b < m}, D b.1 := by
+      have hvm_sup : v m ∈ ⨆ b : {b : I // b < m}, D b.val := by
         rw [eq_neg_of_add_eq_zero_left hsplit]
         refine Submodule.neg_mem _ (Submodule.sum_mem _ fun j hj ↦ ?_)
         have hj_mem : j ∈ s := Finset.mem_of_mem_erase hj
         have hj_lt : j < m := lt_of_le_of_ne (Finset.le_max' s j hj_mem) (Finset.ne_of_mem_erase hj)
-        exact le_iSup (fun b : {b : I // b < m} ↦ D b.1) ⟨j, hj_lt⟩ (hv j hj_mem)
+        exact le_iSup (fun b : {b : I // b < m} ↦ D b.val) ⟨j, hj_lt⟩ (hv j hj_mem)
       have hvm_zero : v m = 0 := Submodule.disjoint_def.mp (hdisj m) (v m) (hv m hm_mem) hvm_sup
       have herase_zero := ih (s.erase m)
         (by rw [Finset.card_erase_of_mem hm_mem, hs, Nat.succ_sub_one]) v
@@ -472,9 +477,9 @@ private theorem iSupIndep_of_disjoint_iSup_lt {R : Type u} [Ring R] {I P : Type*
 
 private theorem le_iSup_toType_of_lt {P : Type*} [CompleteLattice P] (f : Ordinal.{v} → P)
     {α β : Ordinal.{v}} (hlt : α < β) :
-    f α ≤ ⨆ a : β.ToType, f (Ordinal.ToType.toOrd a).1 := by
+    f α ≤ ⨆ a : β.ToType, f (Ordinal.ToType.toOrd a).val := by
   let a : β.ToType := Ordinal.ToType.mk ⟨α, hlt⟩
-  have ha : (Ordinal.ToType.toOrd a).1 = α := by simp [a]
+  have ha : (Ordinal.ToType.toOrd a).val = α := by simp [a]
   exact le_iSup_of_le a (by rw [ha])
 
 namespace Module
@@ -500,7 +505,8 @@ theorem Projective.of_faithfullyFlat_tensorProduct
     else p
   let pair : Ordinal.{v} → Submodule R M × Set A := fun o ↦
     Ordinal.limitRecOn o (⊥, ∅) (fun _ p ↦ succPair p)
-      (fun o _ f ↦ (⨆ β : Set.Iio o, (f β.1 β.2).1, ⋃ β : Set.Iio o, (f β.1 β.2).2))
+      (fun o _ f ↦ (⨆ β : Set.Iio o, (f β.val β.property).1, ⋃ β : Set.Iio o,
+          (f β.val β.property).2))
   let N : Ordinal.{v} → Submodule R M := fun o ↦ (pair o).1
   let J : Ordinal.{v} → Set A := fun o ↦ (pair o).2
   have hpair_zero : pair 0 = (⊥, ∅) := Ordinal.limitRecOn_zero _ _ _
@@ -509,7 +515,7 @@ theorem Projective.of_faithfullyFlat_tensorProduct
   have hpair_succ (α : Ordinal.{v}) : pair (α + 1) = succPair (pair α) :=
     Ordinal.limitRecOn_add_one α _ _ _
   have hpair_limit {o : Ordinal.{v}} (ho : Order.IsSuccLimit o) :
-      pair o = (⨆ β : Set.Iio o, N β.1, ⋃ β : Set.Iio o, J β.1) :=
+      pair o = (⨆ β : Set.Iio o, N β.val, ⋃ β : Set.Iio o, J β.val) :=
     Ordinal.limitRecOn_limit o _ _ _ ho
   have hN_le_succ (α : Ordinal.{v}) : N α ≤ N (α + 1) := by
     change (pair (α + 1)).1 ≥ (pair α).1
@@ -537,7 +543,7 @@ theorem Projective.of_faithfullyFlat_tensorProduct
       rcases lt_or_eq_of_le hαβ with hlt | rfl
       · change N α ≤ (pair o).1
         rw [hpair_limit ho]
-        exact le_iSup (fun β : Set.Iio o ↦ N β.1) ⟨α, hlt⟩
+        exact le_iSup (fun β : Set.Iio o ↦ N β.val) ⟨α, hlt⟩
       · exact le_rfl
   have hJ_mono : Monotone J := by
     intro α β hαβ
@@ -551,7 +557,7 @@ theorem Projective.of_faithfullyFlat_tensorProduct
       rcases lt_or_eq_of_le hαβ with hlt | rfl
       · change J α ⊆ (pair o).2
         rw [hpair_limit ho]
-        exact Set.subset_iUnion (fun β : Set.Iio o ↦ J β.1) ⟨α, hlt⟩
+        exact Set.subset_iUnion (fun β : Set.Iio o ↦ J β.val) ⟨α, hlt⟩
       · exact Set.Subset.rfl
   have hadapted : ∀ α : Ordinal.{v}, (N α).baseChange S = ⨆ a ∈ J α, D a := by
     intro α
@@ -572,16 +578,16 @@ theorem Projective.of_faithfullyFlat_tensorProduct
         simp only [Set.mem_union, iSup_or, iSup_sup_eq]
       · exact ih
     | limit o ho ih =>
-      have hNo : N o = ⨆ β : Set.Iio o, N β.1 := congrArg Prod.fst (hpair_limit ho)
-      have hJo : J o = ⋃ β : Set.Iio o, J β.1 := congrArg Prod.snd (hpair_limit ho)
+      have hNo : N o = ⨆ β : Set.Iio o, N β.val := congrArg Prod.fst (hpair_limit ho)
+      have hJo : J o = ⋃ β : Set.Iio o, J β.val := congrArg Prod.snd (hpair_limit ho)
       rw [hNo, hJo, Submodule.baseChange_iSup]
       refine le_antisymm ?_ ?_
       · refine iSup_le fun β ↦ ?_
-        rw [ih β.1 β.2]
-        exact biSup_mono (Set.subset_iUnion (fun γ : Set.Iio o ↦ J γ.1) β)
+        rw [ih β.val β.property]
+        exact biSup_mono (Set.subset_iUnion (fun γ : Set.Iio o ↦ J γ.val) β)
       · refine iSup₂_le fun a ha ↦ ?_
         obtain ⟨β, hβa⟩ := Set.mem_iUnion.mp ha
-        exact le_iSup_of_le β ((ih β.1 β.2).symm ▸ le_biSup D hβa)
+        exact le_iSup_of_le β ((ih β.val β.property).symm ▸ le_biSup D hβa)
   have hsucc_cnt : ∀ α : Ordinal.{v},
       ∃ C : Set M, C.Countable ∧ N (α + 1) = N α ⊔ Submodule.span R C := by
     intro α
@@ -597,7 +603,7 @@ theorem Projective.of_faithfullyFlat_tensorProduct
   have hN_top : N γ = ⊤ := by
     by_contra hne_top
     have hcompl_ne : ∀ α < γ, ((N α : Set M)ᶜ).Nonempty := fun α hα ↦ by
-      rw [Set.nonempty_iff_ne_empty, Ne, Set.compl_empty_iff]
+      rw [← Set.ne_empty_iff_nonempty, Ne, Set.compl_empty_iff]
       intro hu
       apply hne_top
       rw [eq_top_iff]
@@ -637,7 +643,7 @@ theorem Projective.of_faithfullyFlat_tensorProduct
     exact ⟨K, hK_le, hK_disj, hK_sup, hK_proj⟩
   choose K hK_le hK_disj hK_sup hK_proj using hstep_comp
   have hsup_eq : ∀ β : Ordinal.{v},
-      (⨆ α : β.ToType, K (Ordinal.ToType.toOrd α).1) = N β := by
+      (⨆ α : β.ToType, K (Ordinal.ToType.toOrd α).val) = N β := by
     intro β
     induction β using Ordinal.limitRecOn with
     | zero =>
@@ -648,30 +654,30 @@ theorem Projective.of_faithfullyFlat_tensorProduct
       rw [← hK_sup β, ← ih]
       refine le_antisymm (iSup_le fun a ↦ ?_) (sup_le ?_ ?_)
       · let α := Ordinal.ToType.toOrd a
-        have hα_lt : α.1 < Order.succ β := α.2
+        have hα_lt : α.val < Order.succ β := α.property
         rcases Order.lt_succ_iff_eq_or_lt.mp hα_lt with heq | hlt
-        · change K α.1 ≤ _; rw [heq]; exact le_sup_right
+        · change K α.val ≤ _; rw [heq]; exact le_sup_right
         · exact le_sup_of_le_left (le_iSup_toType_of_lt K hlt)
       · exact iSup_le fun b ↦ le_iSup_toType_of_lt K
-          (lt_trans (Set.mem_Iio.mp (Ordinal.ToType.toOrd b).2) (Order.lt_succ β))
+          (lt_trans (Set.mem_Iio.mp (Ordinal.ToType.toOrd b).property) (Order.lt_succ β))
       · exact le_iSup_toType_of_lt K (Order.lt_succ β)
     | limit o ho ih =>
-      have hNo : N o = ⨆ β : Set.Iio o, N β.1 := congrArg Prod.fst (hpair_limit ho)
+      have hNo : N o = ⨆ β : Set.Iio o, N β.val := congrArg Prod.fst (hpair_limit ho)
       refine le_antisymm (iSup_le fun a ↦ ?_) ?_
-      · exact (hK_le _).trans (hN_mono (ho.succ_lt (Ordinal.ToType.toOrd a).2).le)
+      · exact (hK_le _).trans (hN_mono (ho.succ_lt (Ordinal.ToType.toOrd a).property).le)
       · rw [hNo]
         refine iSup_le fun β ↦ ?_
-        rw [← ih β.1 β.2]
+        rw [← ih β.val β.property]
         exact iSup_le fun a ↦ le_iSup_toType_of_lt K
-          ((Set.mem_Iio.mp (Ordinal.ToType.toOrd a).2).trans (Set.mem_Iio.mp β.2))
-  let K_fam : γ.ToType → Submodule R M := fun a ↦ K (Ordinal.ToType.toOrd a).1
+          ((Set.mem_Iio.mp (Ordinal.ToType.toOrd a).property).trans (Set.mem_Iio.mp β.property))
+  let K_fam : γ.ToType → Submodule R M := fun a ↦ K (Ordinal.ToType.toOrd a).val
   have hK_indep : iSupIndep K_fam := by
     refine iSupIndep_of_disjoint_iSup_lt K_fam fun a ↦ ?_
-    let α := (Ordinal.ToType.toOrd a).1
+    let α := (Ordinal.ToType.toOrd a).val
     refine (hK_disj α).symm.mono_right ?_
     rw [← hsup_eq α]
     exact iSup_le fun b ↦ le_iSup_toType_of_lt K
-      (Subtype.mk_lt_mk.mp (Ordinal.ToType.mk.symm.lt_iff_lt.mpr b.2))
+      (Subtype.mk_lt_mk.mp (Ordinal.ToType.mk.symm.lt_iff_lt.mpr b.property))
   have hK_top : (⨆ a : γ.ToType, K_fam a) = ⊤ := (hsup_eq γ).trans hN_top
   have hK_int : DirectSum.IsInternal K_fam :=
     DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hK_indep hK_top

@@ -35,6 +35,11 @@ puncture arguments.
   `Complex.isPlurisubharmonicOn_gluing_subset_of_le`: boundary-limit and real-valued continuous
   specializations.
 * `Complex.isPlurisubharmonicOn_gluing`: symmetric two-set gluing on `U₁ ∪ U₂`.
+
+## References
+
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

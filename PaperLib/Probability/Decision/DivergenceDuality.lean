@@ -47,6 +47,11 @@ induced risk measures on finite probability spaces.
 * `ProbabilityTheory.fDivRisk_fin2_tv_witness`,
   `ProbabilityTheory.fDivRisk_fin2_strict_delta_witness`: concrete two-state non-vacuity and
   strict-monotonicity witnesses.
+
+## References
+
+* Rui Ding, *f-Betas and Portfolio Optimization with f-Divergence induced Risk Measures*,
+  arXiv:2302.00452 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

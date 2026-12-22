@@ -4,10 +4,12 @@ public import PaperLib.Analysis.Fourier.Delsarte
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 import PaperLib.Statistics.Nonparametric.MultidimensionalFejerKernel.Approximation
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Positive-Definite Fourier Theory and the Delsarte Extremal Problem on `UnitAddTorus`
@@ -69,6 +71,8 @@ primal and dual Delsarte extremal problems on the compact additive torus
   Univ. Press, 1996. DOI: `10.1017/cbo9780511530005`.
 * R. J. Blattner, *Positive definite measures*, Proc. Amer. Math. Soc. 14 (1963), no. 3,
   423–428. DOI: `10.1090/s0002-9939-1963-0147580-9`.
+* Frederik Broucke, Máté Matolcsi, Szilárd Gy. Révész, *On a question of Gowers related to
+  Littlewood's conjecture*, arXiv:2607.27780 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -90,7 +94,8 @@ variable {ι : Type*} [Fintype ι]
 
 private lemma mFourier_apply_neg (k : ι → ℤ) (x : UnitAddTorus ι) :
     mFourier k (-x) = mFourier (-k) x := by
-  simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, fourier_apply, smul_neg, neg_smul]
+  simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_apply, smul_neg,
+      neg_smul]
 
 private lemma mFourier_sub (k : ι → ℤ) (x y : UnitAddTorus ι) :
     mFourier k (x - y) = mFourier k x * mFourier (-k) y := by
@@ -180,7 +185,7 @@ theorem isPosDefFourier_const {c : ℝ} (hc : 0 ≤ c) :
   have h1 : mFourierCoeff (fun _ : UnitAddTorus ι ↦ (c : ℂ)) k =
       (c : ℂ) * mFourierCoeff (mFourier (0 : ι → ℤ)) k := by
     simp only [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, mFourier_zero,
-      ContinuousMap.one_apply, smul_eq_mul, mul_one, ← integral_const_mul]
+      one_apply, smul_eq_mul, mul_one, ← integral_const_mul]
     refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
     dsimp only
     ring
@@ -194,7 +199,7 @@ private lemma re_mFourierCoeff_zero_eq_integral (f : C(UnitAddTorus ι, ℝ)) :
     (mFourierCoeff (fun x ↦ (f x : ℂ)) 0).re = ∫ x : UnitAddTorus ι, f x := by
   have hint : Integrable f := f.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
   rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
-  simp only [neg_zero, mFourier_zero, ContinuousMap.one_apply, one_smul]
+  simp only [neg_zero, mFourier_zero, one_apply, one_smul]
   have hcomm := Complex.reCLM.integral_comp_comm (Complex.ofRealCLM.integrable_comp hint)
   simpa using hcomm.symm
 
@@ -484,7 +489,7 @@ theorem IsPosDefMeasure.sub_toReal_univ_mul_integral_nonneg {μ : Measure (UnitA
   have hle := sum_le_hasSum ({0} : Finset (ι → ℤ))
     (fun k _ ↦ mul_nonneg (hφ k).2 (by simpa using (hμ.2 (-k)).2)) hsum
   simp only [Finset.sum_singleton, re_mFourierCoeff_zero_eq_integral, mFourier_zero,
-    ContinuousMap.one_apply, integral_const, measureReal_def, Complex.real_smul, mul_one,
+    one_apply, integral_const, measureReal_def, Complex.real_smul, mul_one,
     Complex.ofReal_re] at hle
   linarith
 

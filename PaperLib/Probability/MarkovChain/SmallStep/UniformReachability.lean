@@ -26,6 +26,11 @@ homogeneous Markov chains on any measurable space $\alpha$:
   $n_0$-step reachability.
 * `ProbabilityTheory.markovChain_ae_frequently_mem_of_uniform_reach`: almost-sure infinitely-often
   visits from uniform $n_0$-step reachability.
+
+## References
+
+* Johann Bauer, Sheldon West, Eduardo Alonso, Mark Broom, *Mutation-Bias Learning in Games*,
+  arXiv:2405.18190 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ private theorem markovChain_ae_not_mem_after_eq_zero {α : Type*} [MeasurableSpa
   let P := TauCeti.Probability.markovChainLaw ν κ
   let stride : ℕ := n₀ + 1
   let B : ℕ → Set (ℕ → α) :=
-    fun k ↦ ⋂ j : Fin k, {ω : ℕ → α | ω (j.1 * stride + n₀) ∉ U}
+    fun k ↦ ⋂ j : Fin k, {ω : ℕ → α | ω (j.val * stride + n₀) ∉ U}
   have hB_dec : ∀ k, P (B k) ≤ (1 - ENNReal.ofReal η) ^ k := by
     intro k
     induction k with
@@ -96,18 +101,18 @@ private theorem markovChain_ae_not_mem_after_eq_zero {α : Type*} [MeasurableSpa
       simp [B]
     | succ k ih =>
       let p : ℕ := k * stride
-      have hidx : ∀ j : Fin k, j.1 * stride + n₀ < p + 1 := fun j ↦ by
-        have h1 : j.1 * stride + n₀ < (j.1 + 1) * stride := by
+      have hidx : ∀ j : Fin k, j.val * stride + n₀ < p + 1 := fun j ↦ by
+        have h1 : j.val * stride + n₀ < (j.val + 1) * stride := by
           rw [Nat.add_one_mul]
           dsimp [stride]
           omega
-        have h2 : (j.1 + 1) * stride ≤ k * stride := Nat.mul_le_mul_right stride j.2
+        have h2 : (j.val + 1) * stride ≤ k * stride := Nat.mul_le_mul_right stride j.isLt
         omega
       let A_k : Set (Fin (p + 1) → α) :=
-        ⋂ j : Fin k, {w : Fin (p + 1) → α | w ⟨j.1 * stride + n₀, hidx j⟩ ∉ U}
+        ⋂ j : Fin k, {w : Fin (p + 1) → α | w ⟨j.val * stride + n₀, hidx j⟩ ∉ U}
       have hA_meas : MeasurableSet A_k :=
         MeasurableSet.iInter fun j ↦ ((measurable_pi_apply _) hU_meas).compl
-      have hBk_eq : B k = (fun ω (i : Fin (p + 1)) ↦ ω i.1) ⁻¹' A_k := by
+      have hBk_eq : B k = (fun ω (i : Fin (p + 1)) ↦ ω i.val) ⁻¹' A_k := by
         ext ω
         simp [B, A_k]
       have hBsucc_eq : B (k + 1) =
@@ -117,13 +122,13 @@ private theorem markovChain_ae_not_mem_after_eq_zero {α : Type*} [MeasurableSpa
           TauCeti.Probability.shift_iterate_apply]
         constructor
         · intro h
-          refine ⟨fun j ↦ h ⟨j.1, Nat.lt_succ_of_lt j.2⟩, ?_⟩
+          refine ⟨fun j ↦ h ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩, ?_⟩
           have hp : n₀ + p = k * stride + n₀ := by dsimp [p]; ring
           simpa [hp] using h ⟨k, Nat.lt_succ_self k⟩
         · rintro ⟨h1, h2⟩ j
-          rcases Nat.lt_succ_iff_lt_or_eq.1 j.2 with hlt | heq
-          · exact h1 ⟨j.1, hlt⟩
-          · have hp : n₀ + p = j.1 * stride + n₀ := by dsimp [p]; rw [heq]; ring
+          rcases Nat.lt_succ_iff_lt_or_eq.1 j.isLt with hlt | heq
+          · exact h1 ⟨j.val, hlt⟩
+          · have hp : n₀ + p = j.val * stride + n₀ := by dsimp [p]; rw [heq]; ring
             simpa [hp] using h2
       have hshift_eq := Measure.markovChainLaw_restrict_map_shift_iterate ν κ p hA_meas
       rw [← hBk_eq] at hshift_eq
@@ -182,7 +187,7 @@ private theorem markovChain_ae_not_mem_after_eq_zero {α : Type*} [MeasurableSpa
     intro k
     rw [Set.mem_iInter]
     intro j
-    exact hω (j.1 * stride + n₀)
+    exact hω (j.val * stride + n₀)
   have hlt1 : 1 - ENNReal.ofReal η < 1 := by
     have hpos : 0 < ENNReal.ofReal η := ENNReal.ofReal_pos.2 hη
     exact ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero hpos.ne'

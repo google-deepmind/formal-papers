@@ -466,13 +466,13 @@ section Uniqueness
 private lemma liftNegOneToZero_inclusion {n : ℕ} {ε : ℝ} (hε : 0 < ε)
     (u : H^{0}(CoordinateSpace n, ℂ)) :
     BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ -1 + 1)
-        (TauCeti.mollifierLift1CLM (-1) hε
+        (symbolMollifierLift1CLM (-1) hε
           (BesselPotentialSpace.inclusion (by linarith : (-1 : ℝ) ≤ 0) u)) =
-      TauCeti.mollifierCLM 0 ε u := by
+      symbolMollifierCLM 0 ε u := by
   apply BesselPotentialSpace.ext
   rw [BesselPotentialSpace.toDistr_inclusion,
     ← BesselPotentialSpace.toDistr_inclusion (show (-1 : ℝ) ≤ -1 + 1 by linarith),
-    TauCeti.inclusion_mollifierLift1CLM, ← TauCeti.inclusion_mollifierCLM,
+    inclusion_symbolMollifierLift1CLM, ← inclusion_symbolMollifierCLM,
     BesselPotentialSpace.toDistr_inclusion]
 
 private lemma mollified_homog_pde_eq {n m : ℕ} {ε : ℝ} (hε : 0 < ε)
@@ -486,17 +486,17 @@ private lemma mollified_homog_pde_eq {n m : ℕ} {ε : ℝ} (hε : 0 < ε)
           (∑ j : Fin m, (sobolevMap 0 (b i j) (hb i j) (W j)).toDistr) + 0)
     (i : Fin m) :
     BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ -1 + 1)
-        (TauCeti.mollifierLift1CLM (-1) hε (dtW i)) =
+        (symbolMollifierLift1CLM (-1) hε (dtW i)) =
       (Complex.I : ℂ) •
           ((sobolevMap 1 (a i) (ha i)
-              ((TauCeti.mollifierLift1CLM 0 hε (W i)).copy 1 (by ring))).copy 0 (by ring)) +
+              ((symbolMollifierLift1CLM 0 hε (W i)).copy 1 (by ring))).copy 0 (by ring)) +
         (Complex.I : ℂ) • mollifierCommCLM ε (ha i) (W i) +
         (Complex.I : ℂ) •
           ∑ j : Fin m,
-            TauCeti.mollifierCLM 0 ε ((sobolevMap 0 (b i j) (hb i j) (W j)).copy 0 (by ring)) := by
+            symbolMollifierCLM 0 ε ((sobolevMap 0 (b i j) (hb i j) (W j)).copy 0 (by ring)) := by
   let lift0 : H^{-1}(CoordinateSpace n, ℂ) →L[ℂ] H^{0}(CoordinateSpace n, ℂ) :=
     (BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ -1 + 1)).comp
-      (TauCeti.mollifierLift1CLM (-1) hε)
+      (symbolMollifierLift1CLM (-1) hε)
   have hdtW_eq : dtW i =
       (Complex.I : ℂ) • ((sobolevMap 0 (a i) (ha i) (W i)).copy (-1) (by ring)) +
       (Complex.I : ℂ) •
@@ -514,7 +514,7 @@ private lemma mollified_homog_pde_eq {n m : ℕ} {ε : ℝ} (hε : 0 < ε)
   have hlift_a :
       lift0 ((sobolevMap 0 (a i) (ha i) (W i)).copy (-1) (by ring)) =
         ((sobolevMap 1 (a i) (ha i)
-            ((TauCeti.mollifierLift1CLM 0 hε (W i)).copy 1 (by ring))).copy 0 (by ring)) +
+            ((symbolMollifierLift1CLM 0 hε (W i)).copy 1 (by ring))).copy 0 (by ring)) +
           mollifierCommCLM ε (ha i) (W i) := by
     apply BesselPotentialSpace.ext
     rw [BesselPotentialSpace.toDistr_add, BesselPotentialSpace.toDistr_copy _ (by ring),
@@ -525,9 +525,9 @@ private lemma mollified_homog_pde_eq {n m : ℕ} {ε : ℝ} (hε : 0 < ε)
       lift0 (BesselPotentialSpace.inclusion (by linarith : (-1 : ℝ) ≤ 0)
         (∑ j : Fin m, (sobolevMap 0 (b i j) (hb i j) (W j)).copy 0 (by ring))) =
         ∑ j : Fin m,
-          TauCeti.mollifierCLM 0 ε ((sobolevMap 0 (b i j) (hb i j) (W j)).copy 0 (by ring)) := by
+          symbolMollifierCLM 0 ε ((sobolevMap 0 (b i j) (hb i j) (W j)).copy 0 (by ring)) := by
     change BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ -1 + 1)
-        (TauCeti.mollifierLift1CLM (-1) hε
+        (symbolMollifierLift1CLM (-1) hε
           (BesselPotentialSpace.inclusion (by linarith : (-1 : ℝ) ≤ 0) _)) = _
     rw [liftNegOneToZero_inclusion hε, map_sum]
   change lift0 (dtW i) = _
@@ -593,9 +593,9 @@ theorem diagonalHyperbolic_unique {n m : ℕ} {T : ℝ}
         ((ContinuousOnUniform.continuousOn_sobolevMap_general 0
           (hb'_cont i j) (hb'U i j)).clm_apply (hW_cont j))
     choose δb hδb_pos hδb using fun i j : Fin m ↦
-      TauCeti.uniform_tendsto_mollifierCLM_on_Icc (hbW_cont i j) (show 0 < r₂ by positivity)
+      uniform_tendsto_symbolMollifierCLM_on_Icc (hbW_cont i j) (show 0 < r₂ by positivity)
     choose δw hδw_pos hδw using fun j : Fin m ↦
-      TauCeti.uniform_tendsto_mollifierCLM_on_Icc (hW_cont j) (show 0 < r₃ by positivity)
+      uniform_tendsto_symbolMollifierCLM_on_Icc (hW_cont j) (show 0 < r₃ by positivity)
     obtain ⟨δ₁, hδ₁, hδ_c'⟩ := exists_pos_le_finite hδc_pos
     obtain ⟨δ₂, hδ₂, hδ_b'⟩ := exists_pos_le_finite (f := fun p : Fin m × Fin m ↦ δb p.1 p.2)
       fun p ↦ hδb_pos p.1 p.2
@@ -608,16 +608,16 @@ theorem diagonalHyperbolic_unique {n m : ℕ} {T : ℝ}
     have hδ_w : ∀ j, δ ≤ δw j := fun j ↦
       ((min_le_right _ _).trans (min_le_right _ _)).trans (hδ_w' j)
     have hE_eps : ∀ ε : ℝ, 0 < ε → ε < δ → ∀ t ∈ Set.Icc 0 T,
-        ∑ i : Fin m, ‖TauCeti.mollifierCLM 0 ε (W i t)‖ ^ 2 ≤ Real.exp (γ * T) * (T * η) := by
+        ∑ i : Fin m, ‖symbolMollifierCLM 0 ε (W i t)‖ ^ 2 ≤ Real.exp (γ * T) * (T * η) := by
       intro ε hε hε_lt
       let wε : Fin m → ℝ → H^{0}(CoordinateSpace n, ℂ) :=
-        fun i τ ↦ TauCeti.mollifierCLM 0 ε (W i τ)
+        fun i τ ↦ symbolMollifierCLM 0 ε (W i τ)
       let lift0 : H^{-1}(CoordinateSpace n, ℂ) →L[ℂ] H^{0}(CoordinateSpace n, ℂ) :=
         (BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ -1 + 1)).comp
-          (TauCeti.mollifierLift1CLM (-1) hε)
+          (symbolMollifierLift1CLM (-1) hε)
       let Eε : ℝ → ℝ := fun τ ↦ ∑ i : Fin m, ‖wε i τ‖ ^ 2
       have hEε_cont : ContinuousOn Eε (Set.Icc 0 T) := continuousOn_sum_real Finset.univ fun i _ ↦
-        (((TauCeti.mollifierCLM 0 ε).continuous.comp_continuousOn (hW_cont i)).norm).pow 2
+        (((symbolMollifierCLM 0 ε).continuous.comp_continuousOn (hW_cont i)).norm).pow 2
       have hEε_0 : Eε 0 = 0 := by simp [Eε, wε, hW_zero]
       have hEε_deriv : ∀ t ∈ Set.Icc 0 T,
           ∃ dE : ℝ, HasDerivWithinAt Eε dE (Set.Icc 0 T) t ∧ dE ≤ γ * Eε t + η := fun t ht ↦ by
@@ -648,20 +648,20 @@ theorem diagonalHyperbolic_unique {n m : ℕ} {T : ℝ}
         let rem : Fin m → H^{0}(CoordinateSpace n, ℂ) := fun i ↦
           (Complex.I : ℂ) • mollifierCommCLM ε (ha'U i t) (W i t) +
             (Complex.I : ℂ) • ∑ j : Fin m,
-              (TauCeti.mollifierCLM 0 ε (bW i j t) -
+              (symbolMollifierCLM 0 ε (bW i j t) -
                 (sobolevMap 0 (b' i j t) (hb'U i j t) (wε j t)).copy 0 (by ring))
         have hrem_norm : ∀ i : Fin m, ‖rem i‖ ≤ s := fun i ↦ by
           have h1 : ‖(Complex.I : ℂ) • mollifierCommCLM ε (ha'U i t) (W i t)‖ ≤ r₁ := by
             rw [norm_smul, Complex.norm_I, one_mul]
             exact (hδc i ε hε (lt_of_lt_of_le hε_lt (hδ_c i)) t ht).le
           have h2 : ∀ j : Fin m,
-              ‖TauCeti.mollifierCLM 0 ε (bW i j t) -
+              ‖symbolMollifierCLM 0 ε (bW i j t) -
                   (sobolevMap 0 (b' i j t) (hb'U i j t) (wε j t)).copy 0 (by ring)‖ ≤
                 r₂ + Mb * r₃ := fun j ↦ by
             have hsplit :
-                TauCeti.mollifierCLM 0 ε (bW i j t) -
+                symbolMollifierCLM 0 ε (bW i j t) -
                     (sobolevMap 0 (b' i j t) (hb'U i j t) (wε j t)).copy 0 (by ring) =
-                  (TauCeti.mollifierCLM 0 ε (bW i j t) - bW i j t) +
+                  (symbolMollifierCLM 0 ε (bW i j t) - bW i j t) +
                     (sobolevMap 0 (b' i j t) (hb'U i j t) (W j t - wε j t)).copy 0 (by ring) := by
               apply BesselPotentialSpace.ext
               simp only [bW, BesselPotentialSpace.toDistr_add, BesselPotentialSpace.toDistr_sub]
@@ -672,7 +672,7 @@ theorem diagonalHyperbolic_unique {n m : ℕ} {T : ℝ}
                 BesselPotentialSpace.toDistr_sub]
               abel
             rw [hsplit]
-            have hA : ‖TauCeti.mollifierCLM 0 ε (bW i j t) - bW i j t‖ ≤ r₂ :=
+            have hA : ‖symbolMollifierCLM 0 ε (bW i j t) - bW i j t‖ ≤ r₂ :=
               (hδb i j ε (by rw [abs_of_pos hε]; exact lt_of_lt_of_le hε_lt (hδ_b i j)) t ht).le
             have hB : ‖(sobolevMap 0 (b' i j t) (hb'U i j t) (W j t - wε j t)).copy 0
                 (by ring)‖ ≤ Mb * r₃ := by
@@ -686,7 +686,7 @@ theorem diagonalHyperbolic_unique {n m : ℕ} {T : ℝ}
             exact (norm_add_le _ _).trans (add_le_add hA hB)
           have hsum_rem :
               ‖(Complex.I : ℂ) • ∑ j : Fin m,
-                  (TauCeti.mollifierCLM 0 ε (bW i j t) -
+                  (symbolMollifierCLM 0 ε (bW i j t) -
                     (sobolevMap 0 (b' i j t) (hb'U i j t) (wε j t)).copy 0 (by ring))‖ ≤
                 (m : ℝ) * (r₂ + Mb * r₃) := by
             rw [norm_smul, Complex.norm_I, one_mul]
@@ -708,7 +708,7 @@ theorem diagonalHyperbolic_unique {n m : ℕ} {T : ℝ}
             2 * (⟪(lift0 (dtW i t)).toLp, (wε i t).toLp⟫_ℂ).re ≤
               2 * C_p * ‖wε i t‖ ^ 2 +
                 2 * Mb * (∑ j : Fin m, ‖wε j t‖ * ‖wε i t‖) + (‖wε i t‖ ^ 2 + s ^ 2) := fun i ↦ by
-          let v : H^{1}(CoordinateSpace n, ℂ) := (TauCeti.mollifierLift1CLM 0 hε (W i t)).copy 1
+          let v : H^{1}(CoordinateSpace n, ℂ) := (symbolMollifierLift1CLM 0 hε (W i t)).copy 1
             (by ring)
           have hv_inc :
               BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ 1) v = wε i t := by
@@ -716,14 +716,14 @@ theorem diagonalHyperbolic_unique {n m : ℕ} {T : ℝ}
             rw [BesselPotentialSpace.toDistr_inclusion,
               BesselPotentialSpace.toDistr_copy _ (by ring),
               ← BesselPotentialSpace.toDistr_inclusion (show (0 : ℝ) ≤ 0 + 1 by linarith),
-              TauCeti.inclusion_mollifierLift1CLM]
+              inclusion_symbolMollifierLift1CLM]
           have hdecomp' : lift0 (dtW i t) =
               (Complex.I : ℂ) • ((sobolevMap 1 (a' i t) (ha'U i t) v).copy 0 (by ring)) +
               (Complex.I : ℂ) •
                 (∑ j : Fin m, (sobolevMap 0 (b' i j t) (hb'U i j t) (wε j t)).copy 0 (by ring)) +
               rem i := by
             change BesselPotentialSpace.inclusion (by linarith : (0 : ℝ) ≤ -1 + 1)
-              (TauCeti.mollifierLift1CLM (-1) hε (dtW i t)) = _
+              (symbolMollifierLift1CLM (-1) hε (dtW i t)) = _
             rw [mollified_homog_pde_eq hε (fun k ↦ ha'U k t) (fun k l ↦ hb'U k l t) hpde_t i]
             dsimp only [rem, v, bW]
             rw [Finset.sum_sub_distrib, smul_sub]
@@ -800,10 +800,10 @@ theorem diagonalHyperbolic_unique {n m : ℕ} {T : ℝ}
         (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht.2 hγ0))
         (mul_le_mul_of_nonneg_right ht.2 hη.le) (mul_nonneg ht.1 hη.le) (Real.exp_pos _).le)
     intro t ht
-    have htend : Tendsto (fun ε : ℝ ↦ ∑ i : Fin m, ‖TauCeti.mollifierCLM 0 ε (W i t)‖ ^ 2)
+    have htend : Tendsto (fun ε : ℝ ↦ ∑ i : Fin m, ‖symbolMollifierCLM 0 ε (W i t)‖ ^ 2)
         (𝓝[>] (0 : ℝ)) (𝓝 (∑ i : Fin m, ‖W i t‖ ^ 2)) :=
       tendsto_sum_real Finset.univ fun i _ ↦
-        (((TauCeti.tendsto_mollifierCLM_zero 0 (W i t)).mono_left nhdsWithin_le_nhds).norm).pow 2
+        (((tendsto_symbolMollifierCLM_zero 0 (W i t)).mono_left nhdsWithin_le_nhds).norm).pow 2
     exact le_of_tendsto htend (by
       filter_upwards [Ioo_mem_nhdsGT hδ_pos] with ε hε; exact hE_eps ε hε.1 hε.2 t ht)
   intro i t ht

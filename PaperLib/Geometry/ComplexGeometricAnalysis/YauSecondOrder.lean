@@ -125,8 +125,10 @@ theorem hermMat_ellipticity_of_trace_le_and_det_ge {n : ℕ}
     U * Matrix.diagonal (fun j ↦ (Real.sqrt (evH j) : ℂ)) * star U
   let Si : Matrix (Fin n) (Fin n) ℂ :=
     U * Matrix.diagonal (fun j ↦ ((Real.sqrt (evH j))⁻¹ : ℂ)) * star U
-  have hU_star : star U * U = 1 := Unitary.star_mul_self_of_mem hH.isHermitian.eigenvectorUnitary.2
-  have hU_mul : U * star U = 1 := Unitary.mul_star_self_of_mem hH.isHermitian.eigenvectorUnitary.2
+  have hU_star : star U * U = 1 :=
+      Unitary.star_mul_self_of_mem hH.isHermitian.eigenvectorUnitary.property
+  have hU_mul : U * star U = 1 :=
+      Unitary.mul_star_self_of_mem hH.isHermitian.eigenvectorUnitary.property
   have hS_herm : Sᴴ = S := conjTranspose_unitary_diag_real U (fun j ↦ Real.sqrt (evH j))
   have hSi_herm : Siᴴ = Si := by
     have h := conjTranspose_unitary_diag_real U (fun j ↦ (Real.sqrt (evH j))⁻¹)
@@ -247,7 +249,7 @@ theorem hermMat_ellipticity_of_trace_le_and_det_ge {n : ℕ}
   have hw_norm : (star u ⬝ᵥ u).re = ∑ j : Fin n, ‖w j‖ ^ 2 := by
     have h1 : star u ⬝ᵥ u = star w ⬝ᵥ w := by
       have hV : V * star V = 1 :=
-        Unitary.mul_star_self_of_mem hA_pos.isHermitian.eigenvectorUnitary.2
+        Unitary.mul_star_self_of_mem hA_pos.isHermitian.eigenvectorUnitary.property
       calc star u ⬝ᵥ u = star u ⬝ᵥ ((V * star V) *ᵥ u) := by rw [hV, Matrix.one_mulVec]
         _ = (star u ᵥ* V) ⬝ᵥ (star V *ᵥ u) := by
             rw [← Matrix.mulVec_mulVec u V (star V), Matrix.dotProduct_mulVec]
@@ -294,7 +296,7 @@ theorem hermMat_ellipticity_of_trace_le_and_det_ge {n : ℕ}
 /-- **Coercivity of `Δ_{τ₂} Q₂(0)` in terms of the Calabi third-order quantity `S`**
 (used in `YauThirdOrder` to obtain the `C³` bound via `S + B * Q`). -/
 theorem laplaceBeltrami_kahlerTrace_ge_coercive {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
-    (hw₀ : w₀.1 = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
+    (hw₀ : w₀.val = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
     (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     {C_ell C_geom B_F : ℝ} (hCell_ge1 : 1 ≤ C_ell)
@@ -306,7 +308,7 @@ theorem laplaceBeltrami_kahlerTrace_ge_coercive {n : ℕ} {W : Opens (Fin n → 
     (hH_d2 : ∀ a b, ‖iteratedFDeriv ℝ 2 (fun w ↦ extZero (hermMat σ₂) w a b) 0‖ ≤ C_geom)
     {F₂ : (Fin n → ℂ) → ℝ} (hF₂_cd : ContDiffAt ℝ 2 F₂ 0)
     (hF₂_d2 : ‖iteratedFDeriv ℝ 2 F₂ 0‖ ≤ B_F)
-    (hMA_W : ∀ w : W, (hermMat τ₂ w).det.re = Real.exp (F₂ w.1) * (hermMat σ₂ w).det.re) :
+    (hMA_W : ∀ w : W, (hermMat τ₂ w).det.re = Real.exp (F₂ w.val) * (hermMat σ₂ w).det.re) :
     let _ := kahlerRiemannianBundle hτ₂
     let _ := kahlerSmoothRiemannianBundle hτ₂
     let _ : IsManifold 𝓘(ℝ, Fin n → ℂ) 2 W := IsManifold.of_le (m := 2) (n := ∞) (by simp)
@@ -416,7 +418,7 @@ section YauSecondOrderEstimate
 /-- Normal-coordinate bound at a maximum point of `log Q - A φ`: extracts the uniform upper
 bound on `kahlerTrace hσ₂ τ₂ w₀` from `Δ_{τ₂} (log Q₂) - A Δ_{τ₂} φ ≤ 0`. -/
 private lemma yau_c2_at_max_point {n : ℕ} (hn_pos : 1 ≤ n)
-    {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.1 = 0)
+    {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.val = 0)
     {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
     (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
@@ -425,7 +427,7 @@ private lemma yau_c2_at_max_point {n : ℕ} (hn_pos : 1 ≤ n)
     (hdelH : ∀ a b c, wirtDel (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     (hdelBarH : ∀ a b c, wirtDelBar (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     {F₂ : (Fin n → ℂ) → ℝ} (hF₂_cd : ContDiffAt ℝ 2 F₂ 0)
-    (hMA_W : ∀ w : W, (hermMat τ₂ w).det.re = Real.exp (F₂ w.1) * (hermMat σ₂ w).det.re)
+    (hMA_W : ∀ w : W, (hermMat τ₂ w).det.re = Real.exp (F₂ w.val) * (hermMat σ₂ w).det.re)
     {C_geom B_F M_F : ℝ} (hCgeom_pos : 0 < C_geom) (hBF_nn : 0 ≤ B_F) (hMF_nn : 0 ≤ M_F)
     (hH_d2 : ∀ a b, ‖iteratedFDeriv ℝ 2 (fun w ↦ extZero (hermMat σ₂) w a b) 0‖ ≤ C_geom)
     (hF_d2 : ‖iteratedFDeriv ℝ 2 F₂ 0‖ ≤ B_F)
@@ -638,24 +640,24 @@ theorem yau_c2_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {n : ℕ} (hn_pos : 1 ≤ n) (hn : Module.finrank ℂ E = n)
     (cov : HolomorphicCover E M n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {c₀ C₀ C_H : ℝ} (hc₀ : 0 < c₀) (hC₀ : 0 < C₀) (hCH : 1 ≤ C_H)
-    (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+    (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
       (∀ v : Fin n → ℂ,
         c₀ * (star v ⬝ᵥ v).re ≤ (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ∧
         (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ≤ C₀ * (star v ⬝ᵥ v).re) ∧
       (∀ k ≤ 3, ∀ a b : Fin n,
-        ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.1‖ ≤ C_H))
+        ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.val‖ ≤ C_H))
     {M_F C_F : ℝ} (hMF_nn : 0 ≤ M_F) (hCF_nn : 0 ≤ C_F) :
     ∃ C_Q : ℝ, 0 < C_Q ∧
       let C_ell : ℝ := max 1 (max C_Q (Real.exp M_F * C_Q ^ (n - 1)))
       ∀ (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯), (σ.perturbedForm φ).IsKahlerForm E →
         ∀ (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯),
         (∀ x, |F x| ≤ M_F) →
-        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
           ∀ k ≤ 3, ‖iteratedFDeriv ℝ k
-            (extZero (F := ℝ) (fun y : cov.dom i ↦ F (cov.chart i y))) z.1‖ ≤ C_F) →
-        (∀ x, ((σ.perturbedForm φ).wedgePow n).1 x = Real.exp (F x) • (σ.wedgePow n).1 x) →
+            (extZero (F := ℝ) (fun y : cov.dom i ↦ F (cov.chart i y))) z.val‖ ≤ C_F) →
+        (∀ x, ((σ.perturbedForm φ).wedgePow n).val x = Real.exp (F x) • (σ.wedgePow n).val x) →
         (∀ x : M, kahlerTrace hσ (σ.perturbedForm φ) x ≤ C_Q) ∧
-        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+        (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
           ∀ v : Fin n → ℂ,
             (c₀ * C_ell⁻¹) * (star v ⬝ᵥ v).re ≤
               (star v ⬝ᵥ (hermMat (cov.pullbackForm (σ.perturbedForm φ) i) z *ᵥ v)).re ∧
@@ -705,9 +707,9 @@ theorem yau_c2_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
       exact (contDiffAt_extZero_of_contMDiffAt (k := ∞)
         (F.contMDiff.comp hΨR w₀)).of_le (by simp)
     have hMA_W (w : W) :
-        (hermMat τ₂ w).det.re = Real.exp (F₂ w.1) * (hermMat σ₂ w).det.re := by
+        (hermMat τ₂ w).det.re = Real.exp (F₂ w.val) * (hermMat σ₂ w).det.re := by
       have h1 := det_hermMat_eq_exp_mul_det_of_wedgePow hσ.invariant hτ.invariant hMA hΨ w
-      simpa [F₂, extZero_of_mem _ w.2] using h1
+      simpa [F₂, extZero_of_mem _ w.property] using h1
     let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
     let _ : IsManifold 𝓘(ℝ, E) 2 M := IsManifold.of_le (m := 2) (n := ∞) (by simp)
     let _ := kahlerRiemannianBundle hτ
@@ -721,7 +723,7 @@ theorem yau_c2_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     have hG_eq : G = (logQ : M → ℝ) - A • (φ : M → ℝ) := rfl
     have hG_lap_nonpos : TauCeti.Manifold.laplaceBeltrami 𝓘(ℝ, E) G x₀ ≤ 0 :=
       TauCeti.Manifold.laplaceBeltrami_nonpos_of_isLocalMax (hlogQ_c2.sub hAφ_c2).contMDiffAt
-        (hx₀_max.isLocalMax Filter.univ_mem)
+        BoundarylessManifold.isInteriorPoint (hx₀_max.isLocalMax Filter.univ_mem)
     rw [hG_eq, TauCeti.Manifold.laplaceBeltrami_sub 𝓘(ℝ, E) hlogQ_c2 hAφ_c2 x₀,
       TauCeti.Manifold.laplaceBeltrami_smul 𝓘(ℝ, E) A hφ_c2 x₀] at hG_lap_nonpos
     let S_inv : ℝ := ∑ p : Fin n, (lam p)⁻¹
@@ -759,7 +761,7 @@ theorem yau_c2_bound {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
       rw [← hΨ_w₀]; exact kahlerTrace_mpullback_holo hσ hτ.invariant hΨ w₀
     have hF0_bd : |F₂ 0| ≤ M_F := by
       have h1 : F₂ 0 = F x₀ := by
-        rw [← hw₀]; simp only [F₂, extZero_of_mem _ w₀.2, hΨ_w₀]
+        rw [← hw₀]; simp only [F₂, extZero_of_mem _ w₀.property, hΨ_w₀]
       rw [h1]; exact hF_bd x₀
     have hQ0_le : kahlerTrace hσ τ x₀ ≤ C_Qx0 := by
       rw [← hQ0_eq]

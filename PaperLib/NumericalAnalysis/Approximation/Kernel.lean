@@ -97,12 +97,12 @@ theorem fillDistance_empty_left (Ω : Set E) : fillDistance ∅ Ω = 0 := by
 /-- The separation radius $q_X = \frac{1}{2} \inf \{d(x, x') : x, x' \in X,\, x \ne x'\}$ of a
 point set $X \subseteq E$. -/
 noncomputable def separationRadius (X : Set E) : ℝ :=
-  (1 / 2 : ℝ) * sInf ((fun p : X × X ↦ dist p.1.1 p.2.1) '' {p : X × X | p.1 ≠ p.2})
+  (1 / 2 : ℝ) * sInf ((fun p : X × X ↦ dist p.1.val p.2.val) '' {p : X × X | p.1 ≠ p.2})
 
 /-- Definitional unfolding of `Metric.separationRadius`. -/
 theorem separationRadius_def (X : Set E) :
     separationRadius X =
-      (1 / 2 : ℝ) * sInf ((fun p : X × X ↦ dist p.1.1 p.2.1) '' {p : X × X | p.1 ≠ p.2}) := by
+      (1 / 2 : ℝ) * sInf ((fun p : X × X ↦ dist p.1.val p.2.val) '' {p : X × X | p.1 ≠ p.2}) := by
   rfl
 
 /-- The separation radius of a subsingleton subset of a pseudo-metric space is zero. -/
@@ -193,9 +193,9 @@ theorem subsingleton_inter_ball_separationRadius (X : Set E) (y : E) :
   rintro x₁ ⟨hx₁X, hx₁B⟩ x₂ ⟨hx₂X, hx₂B⟩
   by_contra hne
   have hmem : dist x₁ x₂ ∈
-      (fun p : X × X ↦ dist p.1.1 p.2.1) '' {p : X × X | p.1 ≠ p.2} :=
+      (fun p : X × X ↦ dist p.1.val p.2.val) '' {p : X × X | p.1 ≠ p.2} :=
     ⟨(⟨x₁, hx₁X⟩, ⟨x₂, hx₂X⟩), fun h ↦ hne (congrArg Subtype.val h), rfl⟩
-  have hbdd : BddBelow ((fun p : X × X ↦ dist p.1.1 p.2.1) '' {p : X × X | p.1 ≠ p.2}) := by
+  have hbdd : BddBelow ((fun p : X × X ↦ dist p.1.val p.2.val) '' {p : X × X | p.1 ≠ p.2}) := by
     refine ⟨0, ?_⟩
     rintro _ ⟨p, -, rfl⟩
     exact dist_nonneg
@@ -223,7 +223,7 @@ theorem separationRadius_pos {X : Set E} (hfin : X.Finite) (hnt : X.Nontrivial) 
     0 < separationRadius X := by
   have : Finite X := hfin.to_subtype
   obtain ⟨x₁, hx₁, x₂, hx₂, hne⟩ := hnt
-  let S : Set ℝ := (fun p : X × X ↦ dist p.1.1 p.2.1) '' {p : X × X | p.1 ≠ p.2}
+  let S : Set ℝ := (fun p : X × X ↦ dist p.1.val p.2.val) '' {p : X × X | p.1 ≠ p.2}
   have hSfin : S.Finite := (Set.toFinite {p : X × X | p.1 ≠ p.2}).image _
   have hSne : S.Nonempty :=
     ⟨dist x₁ x₂, (⟨x₁, hx₁⟩, ⟨x₂, hx₂⟩), fun h ↦ hne (congrArg Subtype.val h), rfl⟩
@@ -456,42 +456,29 @@ namespace Matrix.PosSemidef
 /-- The canonical real reproducing kernel Hilbert space structure on the Kolmogorov space
 `hk.KolmogorovSpace` of a positive-semidefinite scalar kernel `K : Ω → Ω → ℝ`, with point
 evaluation `f ↦ (x ↦ ⟪hk.kolmogorovFeature x, f⟫_ℝ)`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def rkhs {Ω : Type*} {K : Ω → Ω → ℝ} (hk : Matrix.PosSemidef K) :
-    RKHS ℝ hk.KolmogorovSpace Ω ℝ where
-  coeCLM := ContinuousLinearMap.pi fun x ↦ innerSL ℝ (hk.kolmogorovFeature x)
-  coeCLM_injective := by
-    refine (injective_iff_map_eq_zero _).mpr fun f hf ↦ ?_
-    let S : Set hk.KolmogorovSpace := Submodule.span ℝ (Set.range hk.kolmogorovFeature)
-    have hspan : EqOn (fun g : hk.KolmogorovSpace ↦ ⟪f, g⟫_ℝ) (fun _ ↦ (0 : ℝ)) S := by
-      intro g hg
-      induction hg using Submodule.span_induction with
-      | mem u hu =>
-        obtain ⟨x, rfl⟩ := hu
-        simpa [real_inner_comm] using congrFun hf x
-      | zero => simp
-      | add u v _ _ hu hv => simp [inner_add_right, hu, hv]
-      | smul c u _ hu => simp [real_inner_smul_right, hu]
-    have hdense : Dense S :=
-      Submodule.dense_iff_topologicalClosure_eq_top.mpr hk.kolmogorovFeature_dense
-    have hzero := Continuous.ext_on hdense (innerSL ℝ f).continuous continuous_const hspan
-    exact inner_self_eq_zero.mp (congrFun hzero f)
+    RKHS ℝ hk.KolmogorovSpace Ω ℝ :=
+  letI : Fact (TauCeti.positiveDefiniteKernelOperator K).PosSemidef :=
+    ⟨TauCeti.posSemidef_positiveDefiniteKernelOperator hk⟩
+  inferInstance
 
 /-- Definitional formula for the continuous evaluation map `RKHS.coeCLM` of `hk.rkhs`. -/
 theorem rkhs_coeCLM_def {Ω : Type*} {K : Ω → Ω → ℝ} (hk : Matrix.PosSemidef K) :
     let : RKHS ℝ hk.KolmogorovSpace Ω ℝ := hk.rkhs
     RKHS.coeCLM ℝ (H := hk.KolmogorovSpace) =
       ContinuousLinearMap.pi fun x ↦ innerSL ℝ (hk.kolmogorovFeature x) := by
-  rfl
+  intro
+  ext f x
+  exact (hk.inner_kolmogorovFeature_left x f).symm
 
 /-- Point evaluation in the Kolmogorov RKHS `hk.rkhs` is given by inner product with
 `hk.kolmogorovFeature x`. -/
-@[simp]
 theorem rkhs_apply {Ω : Type*} {K : Ω → Ω → ℝ} (hk : Matrix.PosSemidef K)
     (f : hk.KolmogorovSpace) (x : Ω) :
     let : RKHS ℝ hk.KolmogorovSpace Ω ℝ := hk.rkhs
-    f x = ⟪hk.kolmogorovFeature x, f⟫_ℝ := by
-  rfl
+    f x = ⟪hk.kolmogorovFeature x, f⟫_ℝ :=
+  (hk.inner_kolmogorovFeature_left x f).symm
 
 /-- The reproducing kernel section `RKHS.kerFun hk.KolmogorovSpace x 1` coincides with
 `hk.kolmogorovFeature x`. -/
@@ -500,8 +487,8 @@ theorem rkhs_kerFun_one {Ω : Type*} {K : Ω → Ω → ℝ} (hk : Matrix.PosSem
     let : RKHS ℝ hk.KolmogorovSpace Ω ℝ := hk.rkhs
     RKHS.kerFun hk.KolmogorovSpace x 1 = hk.kolmogorovFeature x := by
   intro
-  refine ext_inner_left ℝ fun f ↦ ?_
-  simp [rkhs_apply, real_inner_comm]
+  refine ext_inner_right ℝ fun f ↦ ?_
+  simp
 
 /-- The scalar reproducing kernel of `hk.rkhs` recovers the original kernel `K`. -/
 @[simp]
@@ -710,7 +697,7 @@ theorem existsUnique_cpdSaddlePoint {Ω : Type*} {P : Submodule ℝ (Ω → ℝ)
         have hk := h1 k
         rw [hc] at hk
         simpa [q, Submodule.coe_sum, Finset.sum_apply] using hk
-      have hq0 : q = 0 := Subtype.ext (huni (q : Ω → ℝ) q.2 hqx)
+      have hq0 : q = 0 := Subtype.ext (huni (q : Ω → ℝ) q.property hqx)
       exact funext (Fintype.linearIndependent_iff.mp b.linearIndependent d hq0)
     exact Prod.ext hc hd
   have hbij : Function.Bijective T := ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩

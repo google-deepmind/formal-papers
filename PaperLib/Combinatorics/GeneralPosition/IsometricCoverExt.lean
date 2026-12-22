@@ -1,6 +1,7 @@
 module
 
-public import PaperLib.Combinatorics.GeneralPosition.Basic
+public import PaperLib.Combinatorics.GeneralPosition.IsometricCover
+public import PaperLib.Combinatorics.GeneralPosition.ComponentPartition
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
@@ -51,7 +52,6 @@ independence, and isometric embeddings into Cartesian products and cycles:
   `SimpleGraph.isGeneralPositionSet_image_iff_of_forall_edist_eq`,
   `SimpleGraph.isGeneralPositionSet_preimage_of_forall_edist_eq`,
   `SimpleGraph.generalPositionNumber_le_of_forall_edist_eq`,
-  `SimpleGraph.Subgraph.isGeneralPositionSet_preimage_of_edist_eq`,
   `SimpleGraph.Subgraph.ncard_inter_le_generalPositionNumber_of_edist_eq`,
   `SimpleGraph.ncard_inter_le_generalPositionNumber_of_edist_eq`,
   `SimpleGraph.generalPositionNumber_le_sum_of_isometricCover`,
@@ -73,6 +73,11 @@ independence, and isometric embeddings into Cartesian products and cycles:
   `SimpleGraph.induceProdIsoBoxProd_symm_apply`, `SimpleGraph.edist_induce_prod_of_edist_eq`,
   `SimpleGraph.isConvexSet_Icc_pathGraph`, `SimpleGraph.edist_induce_Icc_pathGraph`,
   `SimpleGraph.edist_pathGraph_cycleGraph_add`.
+
+## References
+
+* Sandi Klavžar, Balázs Patkós, Gregor Rus, Ismael G. Yero, *On general position sets in
+  Cartesian products*, arXiv:1907.04535 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -279,18 +284,10 @@ theorem generalPositionNumber_le_of_forall_edist_eq [Finite W] {f : V → W}
   have himg := (isGeneralPositionSet_image_iff_of_forall_edist_eq hf).mpr hS
   exact himg.ncard_le_generalPositionNumber
 
-/-- Preimages of general position sets in an isometric subgraph are general position sets in the
-subgraph. -/
-private theorem Subgraph.isGeneralPositionSet_preimage_of_edist_eq {K : G.Subgraph}
-    (hK : ∀ u v : K.verts, K.coe.edist u v = G.edist u.1 v.1)
-    {X : Set V} (hX : G.IsGeneralPositionSet X) :
-    K.coe.IsGeneralPositionSet (Subtype.val ⁻¹' X) :=
-  isGeneralPositionSet_preimage_of_forall_edist_eq hK hX
-
 /-- Any general position set `X` intersects an isometric subgraph `K` in at most
 `K.coe.generalPositionNumber` vertices. -/
 theorem Subgraph.ncard_inter_le_generalPositionNumber_of_edist_eq [Finite V] {K : G.Subgraph}
-    (hK : ∀ u v : K.verts, K.coe.edist u v = G.edist u.1 v.1)
+    (hK : ∀ u v : K.verts, K.coe.edist u v = G.edist u.val v.val)
     {X : Set V} (hX : G.IsGeneralPositionSet X) :
     (X ∩ K.verts).ncard ≤ K.coe.generalPositionNumber := by
   have himg : (Subtype.val '' (Subtype.val ⁻¹' X : Set K.verts) : Set V) = X ∩ K.verts := by
@@ -302,7 +299,7 @@ theorem Subgraph.ncard_inter_le_generalPositionNumber_of_edist_eq [Finite V] {K 
 /-- Any general position set `X` intersects an isometric subset `S` in at most
 `(G.induce S).generalPositionNumber` vertices. -/
 theorem ncard_inter_le_generalPositionNumber_of_edist_eq [Finite V] {S : Set V}
-    (hS : ∀ u v : S, (G.induce S).edist u v = G.edist u.1 v.1)
+    (hS : ∀ u v : S, (G.induce S).edist u v = G.edist u.val v.val)
     {X : Set V} (hX : G.IsGeneralPositionSet X) :
     (X ∩ S).ncard ≤ (G.induce S).generalPositionNumber := by
   have himg : (Subtype.val '' (Subtype.val ⁻¹' X : Set S) : Set V) = X ∩ S := by
@@ -315,57 +312,33 @@ theorem ncard_inter_le_generalPositionNumber_of_edist_eq [Finite V] {S : Set V}
 `H i` (`i : ι`), then `G.generalPositionNumber ≤ ∑ i, (H i).coe.generalPositionNumber`. -/
 theorem generalPositionNumber_le_sum_of_isometricCover [Finite V] (G : SimpleGraph V)
     {ι : Type*} [Fintype ι] (H : ι → G.Subgraph)
-    (hiso : ∀ i, ∀ u v : (H i).verts, (H i).coe.edist u v = G.edist u.1 v.1)
+    (hiso : ∀ i, ∀ u v : (H i).verts, (H i).coe.edist u v = G.edist u.val v.val)
     (hcov : (⋃ i : ι, (H i).verts) = Set.univ) :
-    G.generalPositionNumber ≤ ∑ i : ι, (H i).coe.generalPositionNumber := by
-  classical
-  have _ : Fintype V := Fintype.ofFinite V
-  obtain ⟨X, hX, hcard⟩ := G.exists_isGeneralPositionSet_ncard_eq
-  let Xf : Finset V := X.toFinite.toFinset
-  have hXf : (Xf : Set V) = X := X.toFinite.coe_toFinset
-  have hsub : Xf ⊆ Finset.univ.biUnion fun i : ι ↦ Xf ∩ ((H i).verts.toFinite.toFinset) := by
-    intro v hv
-    have hvU : v ∈ ⋃ i : ι, (H i).verts := hcov ▸ Set.mem_univ v
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hvU
-    exact Finset.mem_biUnion.mpr
-      ⟨i, Finset.mem_univ i, Finset.mem_inter.mpr ⟨hv, ((H i).verts.toFinite.mem_toFinset).mpr hi⟩⟩
-  calc G.generalPositionNumber
-      = X.ncard := hcard.symm
-    _ = Xf.card := by rw [← hXf, Set.ncard_coe_finset]
-    _ ≤ (Finset.univ.biUnion fun i : ι ↦ Xf ∩ (H i).verts.toFinite.toFinset).card :=
-        Finset.card_le_card hsub
-    _ ≤ ∑ i : ι, (Xf ∩ (H i).verts.toFinite.toFinset).card := Finset.card_biUnion_le
-    _ ≤ ∑ i : ι, (H i).coe.generalPositionNumber := by
-        refine Finset.sum_le_sum fun i _ ↦ ?_
-        have hcoe : ((Xf ∩ (H i).verts.toFinite.toFinset : Finset V) : Set V) =
-            X ∩ (H i).verts := by
-          ext v
-          simp [Xf]
-        rw [← Set.ncard_coe_finset, hcoe]
-        exact (H i).ncard_inter_le_generalPositionNumber_of_edist_eq (hiso i) hX
+    G.generalPositionNumber ≤ ∑ i : ι, (H i).coe.generalPositionNumber :=
+  Subgraph.IsIsometricCover.generalPositionNumber_le_sum ⟨hiso, hcov⟩
 
 private def induceTopIsoInduce (G : SimpleGraph V) (S : Set V) :
     ((⊤ : G.Subgraph).induce S).coe ≃g G.induce S where
-  toFun p := ⟨p.1, p.2⟩
-  invFun p := ⟨p.1, p.2⟩
+  toFun p := ⟨p.val, p.property⟩
+  invFun p := ⟨p.val, p.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  map_rel_iff' {a b} := ⟨fun h ↦ ⟨a.2, b.2, h⟩, fun h ↦ h.2.2⟩
+  map_rel_iff' {a b} := ⟨fun h ↦ ⟨a.property, b.property, h⟩, fun h ↦ h.2.2⟩
 
 /-- Isometric-cover bound formulated for an indexed cover by isometric vertex subsets. -/
 theorem generalPositionNumber_le_sum_of_isometricSet_cover [Finite V] (G : SimpleGraph V)
     {ι : Type*} [Fintype ι] (S : ι → Set V)
-    (hiso : ∀ i, ∀ u v : S i, (G.induce (S i)).edist u v = G.edist u.1 v.1)
+    (hiso : ∀ i, ∀ u v : S i, (G.induce (S i)).edist u v = G.edist u.val v.val)
     (hcov : (⋃ i : ι, S i) = Set.univ) :
     G.generalPositionNumber ≤ ∑ i : ι, (G.induce (S i)).generalPositionNumber := by
   let H : ι → G.Subgraph := fun i ↦ (⊤ : G.Subgraph).induce (S i)
-  have hHis : ∀ i, ∀ u v : (H i).verts, (H i).coe.edist u v = G.edist u.1 v.1 := by
+  have hHis : ∀ i, ∀ u v : (H i).verts, (H i).coe.edist u v = G.edist u.val v.val := by
     intro i u v
     let e : (H i).coe ≃g G.induce (S i) := induceTopIsoInduce G (S i)
     calc (H i).coe.edist u v
         = (G.induce (S i)).edist (e u) (e v) := (e.edist_eq u v).symm
-      _ = G.edist (e u).1 (e v).1 := hiso i (e u) (e v)
-      _ = G.edist u.1 v.1 := rfl
+      _ = G.edist (e u).val (e v).val := hiso i (e u) (e v)
+      _ = G.edist u.val v.val := rfl
   have hHcov : (⋃ i : ι, (H i).verts) = Set.univ := by simpa [H] using hcov
   refine (G.generalPositionNumber_le_sum_of_isometricCover H hHis hHcov).trans_eq ?_
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -382,50 +355,27 @@ variable {V : Type*} {G : SimpleGraph V}
 /-- The partition of `S : Set V` into the vertex sets of the connected components of
 `G.induce S`. -/
 @[expose] def inducedComponentPartition (G : SimpleGraph V) (S : Set V) : Set (Set V) :=
-  Set.range fun c : (G.induce S).ConnectedComponent ↦ (Subtype.val '' c.supp : Set V)
+  G.induceComponentSets S
 
 /-- Definitional expansion of `SimpleGraph.inducedComponentPartition`. -/
 lemma inducedComponentPartition_def (G : SimpleGraph V) (S : Set V) :
     G.inducedComponentPartition S =
       Set.range fun c : (G.induce S).ConnectedComponent ↦ (Subtype.val '' c.supp : Set V) :=
-  rfl
+  G.induceComponentSets_def S
 
 /-- Membership characterization for `SimpleGraph.inducedComponentPartition`. -/
 @[simp, grind =]
 theorem mem_inducedComponentPartition_iff {S A : Set V} :
     A ∈ G.inducedComponentPartition S ↔
       ∃ c : (G.induce S).ConnectedComponent, Subtype.val '' c.supp = A :=
-  Iff.rfl
-
-private lemma inducedComponentPartition_isPartition (G : SimpleGraph V) (S : Set V) :
-    (∀ A ∈ G.inducedComponentPartition S, A.Nonempty) ∧
-      (G.inducedComponentPartition S).PairwiseDisjoint id ∧
-      ⋃₀ (G.inducedComponentPartition S) = S := by
-  refine ⟨?_, ?_, ?_⟩
-  · rintro A ⟨c, rfl⟩
-    obtain ⟨v, hv⟩ := c.nonempty_supp
-    exact ⟨v.1, v, hv, rfl⟩
-  · rintro A ⟨c₁, rfl⟩ B ⟨c₂, rfl⟩ hne
-    rw [Function.onFun, id_def, Set.disjoint_left]
-    rintro x ⟨u₁, hu₁, rfl⟩ ⟨u₂, hu₂, heq⟩
-    obtain rfl : u₁ = u₂ := Subtype.ext heq.symm
-    have hcc : c₁ = c₂ := ConnectedComponent.eq_of_common_vertex hu₁ hu₂
-    exact hne (congrArg (fun c ↦ Subtype.val '' c.supp) hcc)
-  · ext v
-    refine ⟨?_, fun hv ↦ ?_⟩
-    · rintro ⟨A, ⟨c, rfl⟩, u, _, rfl⟩
-      exact u.2
-    · let c := (G.induce S).connectedComponentMk ⟨v, hv⟩
-      exact ⟨Subtype.val '' c.supp, ⟨c, rfl⟩, ⟨v, hv⟩, rfl, rfl⟩
+  mem_induceComponentSets
 
 /-- A family `P : Set (Set V)` is a *distance-constant partition* of `S : Set V` in `G` if `P`
 partitions `S` into nonempty pairwise disjoint parts such that `G.edist u v` depends only on the
 parts containing `u` and `v` for distinct parts. -/
-def IsDistanceConstantPartition (G : SimpleGraph V) (S : Set V) (P : Set (Set V)) : Prop :=
-  ((∀ A ∈ P, A.Nonempty) ∧ P.PairwiseDisjoint id ∧ ⋃₀ P = S) ∧
-    ∀ ⦃A B : Set V⦄, A ∈ P → B ∈ P → A ≠ B →
-      ∀ ⦃u₁ u₂ v₁ v₂ : V⦄, u₁ ∈ A → u₂ ∈ A → v₁ ∈ B → v₂ ∈ B →
-        G.edist u₁ v₁ = G.edist u₂ v₂
+@[expose] def IsDistanceConstantPartition (G : SimpleGraph V) (S : Set V)
+    (P : Set (Set V)) : Prop :=
+  ((∀ A ∈ P, A.Nonempty) ∧ P.PairwiseDisjoint id ∧ ⋃₀ P = S) ∧ G.IsDistanceConstant P
 
 /-- Definitional expansion of `SimpleGraph.IsDistanceConstantPartition`. -/
 lemma isDistanceConstantPartition_def (G : SimpleGraph V) (S : Set V) (P : Set (Set V)) :
@@ -433,8 +383,11 @@ lemma isDistanceConstantPartition_def (G : SimpleGraph V) (S : Set V) (P : Set (
       ((∀ A ∈ P, A.Nonempty) ∧ P.PairwiseDisjoint id ∧ ⋃₀ P = S) ∧
         ∀ ⦃A B : Set V⦄, A ∈ P → B ∈ P → A ≠ B →
           ∀ ⦃u₁ u₂ v₁ v₂ : V⦄, u₁ ∈ A → u₂ ∈ A → v₁ ∈ B → v₂ ∈ B →
-            G.edist u₁ v₁ = G.edist u₂ v₂ :=
-  Iff.rfl
+            G.edist u₁ v₁ = G.edist u₂ v₂ := by
+  simp only [IsDistanceConstantPartition, isDistanceConstant_iff]
+  exact and_congr_right fun _ ↦
+    ⟨fun h _ _ hA hB hne _ _ _ _ hu₁ hu₂ hv₁ hv₂ ↦ h hA hB hne hu₁ hu₂ hv₁ hv₂,
+     fun h _ _ hA hB hne _ _ hu₁ hu₂ _ _ hv₁ hv₂ ↦ h hA hB hne hu₁ hu₂ hv₁ hv₂⟩
 
 /-- Logical characterization of `SimpleGraph.IsDistanceConstantPartition`. -/
 @[simp, grind =]
@@ -444,12 +397,13 @@ theorem isDistanceConstantPartition_iff {S : Set V} {P : Set (Set V)} :
         ∀ ⦃A B : Set V⦄, A ∈ P → B ∈ P → A ≠ B →
           ∀ ⦃u₁ u₂ v₁ v₂ : V⦄, u₁ ∈ A → u₂ ∈ A → v₁ ∈ B → v₂ ∈ B →
             G.edist u₁ v₁ = G.edist u₂ v₂ :=
-  Iff.rfl
+  isDistanceConstantPartition_def G S P
 
 /-- A distance-constant partition `P` of `S` in `G` is *intransitive* if no three distinct parts
 `A, B, C ∈ P` satisfy `G.edist a c = G.edist a b + G.edist b c` for representatives
 `a ∈ A`, `b ∈ B`, `c ∈ C`. -/
-def IsIntransitiveDistancePartition (G : SimpleGraph V) (S : Set V) (P : Set (Set V)) : Prop :=
+@[expose] def IsIntransitiveDistancePartition (G : SimpleGraph V) (S : Set V)
+    (P : Set (Set V)) : Prop :=
   G.IsDistanceConstantPartition S P ∧
     ∀ ⦃A B C : Set V⦄, A ∈ P → B ∈ P → C ∈ P → A ≠ B → B ≠ C → A ≠ C →
       ∀ ⦃a b c : V⦄, a ∈ A → b ∈ B → c ∈ C →
@@ -474,73 +428,6 @@ theorem isIntransitiveDistancePartition_iff {S : Set V} {P : Set (Set V)} :
             G.edist a c ≠ G.edist a b + G.edist b c :=
   Iff.rfl
 
-private lemma isClique_component_of_isGeneralPositionSet {S : Set V}
-    (hS : G.IsGeneralPositionSet S) :
-    ∀ A ∈ G.inducedComponentPartition S, G.IsClique A := by
-  rintro A ⟨c, rfl⟩ u hu v hv huv
-  rcases hu with ⟨u', hu', rfl⟩
-  rcases hv with ⟨v', hv', rfl⟩
-  have hne : u' ≠ v' := fun h ↦ huv (congrArg Subtype.val h)
-  have hreach : (G.induce S).Reachable u' v' :=
-    ConnectedComponent.reachable_of_mem_supp c hu' hv'
-  obtain ⟨p, hp⟩ := hreach.exists_walk_length_eq_dist
-  by_contra hadj
-  cases p with
-  | nil => exact hne rfl
-  | @cons _ w _ h01 q =>
-    cases q with
-    | nil => exact hadj h01
-    | @cons _ z _ h12 r =>
-      have hne_uz : u' ≠ z := by
-        rintro rfl
-        have hlt : r.length < (Walk.cons h01 (Walk.cons h12 r)).length := by simp
-        have hle := dist_le r
-        omega
-      have hnadj_uz : ¬ (G.induce S).Adj u' z := by
-        intro hadj_uz
-        have hle := dist_le (Walk.cons hadj_uz r)
-        have hlt : (Walk.cons hadj_uz r).length < (Walk.cons h01 (Walk.cons h12 r)).length := by
-          simp
-        omega
-      have h01' : G.Adj u'.1 w.1 := h01
-      have h12' : G.Adj w.1 z.1 := h12
-      have hne_uz' : u'.1 ≠ z.1 := fun h ↦ hne_uz (Subtype.ext h)
-      have hnadj_uz' : ¬ G.Adj u'.1 z.1 := fun hadj_uz ↦ hnadj_uz hadj_uz
-      have hed : G.edist u'.1 z.1 = 2 :=
-        edist_eq_two_iff.mpr
-          ⟨hne_uz', hnadj_uz', ⟨w.1, G.mem_commonNeighbors.mpr ⟨h01', h12'.symm⟩⟩⟩
-      have hgp := isGeneralPositionSet_iff_edist_ne.mp hS u'.2 z.2 w.2
-        ((Adj.reachable h01').trans (Adj.reachable h12')) h01'.ne.symm h12'.ne
-      rw [hed, edist_eq_one_iff_adj.mpr h01', edist_eq_one_iff_adj.mpr h12'] at hgp
-      exact hgp rfl
-
-private lemma dist_eq_of_mem_component_of_isGeneralPositionSet (hG : G.Connected) {S : Set V}
-    (hS : G.IsGeneralPositionSet S)
-    (hcl : ∀ A ∈ G.inducedComponentPartition S, G.IsClique A)
-    {c₁ c₂ : (G.induce S).ConnectedComponent} (hc : c₁ ≠ c₂)
-    {u₁ u₂ v : S} (hu₁ : u₁ ∈ c₁.supp) (hu₂ : u₂ ∈ c₁.supp) (hv : v ∈ c₂.supp) :
-    G.dist u₁.1 v.1 = G.dist u₂.1 v.1 := by
-  rcases eq_or_ne u₁ u₂ with rfl | hne
-  · rfl
-  · have hA : G.IsClique (Subtype.val '' c₁.supp) := hcl _ ⟨c₁, rfl⟩
-    have hadj : G.Adj u₁.1 u₂.1 :=
-      hA ⟨u₁, hu₁, rfl⟩ ⟨u₂, hu₂, rfl⟩ (fun h ↦ hne (Subtype.ext h))
-    have huv₁ : u₁.1 ≠ v.1 :=
-      fun h ↦ hc (ConnectedComponent.eq_of_common_vertex hu₁ (Subtype.ext h ▸ hv))
-    have huv₂ : u₂.1 ≠ v.1 :=
-      fun h ↦ hc (ConnectedComponent.eq_of_common_vertex hu₂ (Subtype.ext h ▸ hv))
-    have hd₁ : G.dist u₁.1 u₂.1 = 1 := dist_eq_one_iff_adj.mpr hadj
-    have hd₂ : G.dist u₂.1 u₁.1 = 1 := dist_eq_one_iff_adj.mpr hadj.symm
-    have ht₁ : G.dist u₁.1 v.1 ≤ 1 + G.dist u₂.1 v.1 := hd₁ ▸ hG.dist_triangle
-    have ht₂ : G.dist u₂.1 v.1 ≤ 1 + G.dist u₁.1 v.1 := hd₂ ▸ hG.dist_triangle
-    have hdist_gp := hG.preconnected.isGeneralPositionSet_iff_dist_ne.mp hS
-    by_contra hneq
-    rcases lt_or_gt_of_ne hneq with hlt | hgt
-    · have heq : G.dist u₂.1 v.1 = G.dist u₂.1 u₁.1 + G.dist u₁.1 v.1 := by omega
-      exact hdist_gp u₂.2 v.2 u₁.2 (fun h ↦ hne (Subtype.ext h)) huv₁ heq
-    · have heq : G.dist u₁.1 v.1 = G.dist u₁.1 u₂.1 + G.dist u₂.1 v.1 := by omega
-      exact hdist_gp u₁.2 v.2 u₂.2 (fun h ↦ hne (Subtype.ext h.symm)) huv₂ heq
-
 /-- **Anand–Chandran–Changat–Klavžar–Thomas Characterization**: in a connected graph `G`,
 `S : Set V` is a general position set if and only if every connected component of `G.induce S` is a
 clique in `G` and the component vertex sets form an intransitive distance-constant partition of
@@ -550,127 +437,22 @@ theorem Connected.isGeneralPositionSet_iff_isClique_and_isIntransitiveDistancePa
     G.IsGeneralPositionSet S ↔
       (∀ A ∈ G.inducedComponentPartition S, G.IsClique A) ∧
         G.IsIntransitiveDistancePartition S (G.inducedComponentPartition S) := by
-  refine ⟨fun hS ↦ ?_, fun ⟨hcl, hidp⟩ ↦ ?_⟩
-  · have hcl : ∀ A ∈ G.inducedComponentPartition S, G.IsClique A :=
-      isClique_component_of_isGeneralPositionSet hS
-    refine ⟨hcl, ⟨inducedComponentPartition_isPartition G S, ?_⟩, ?_⟩
-    · intro A B hA hB hne u₁ u₂ v₁ v₂ hu₁ hu₂ hv₁ hv₂
-      rcases hA with ⟨c₁, rfl⟩
-      rcases hB with ⟨c₂, rfl⟩
-      have hc : c₁ ≠ c₂ := fun h ↦ hne (congrArg (fun c ↦ Subtype.val '' c.supp) h)
-      rcases hu₁ with ⟨u₁', hu₁', rfl⟩
-      rcases hu₂ with ⟨u₂', hu₂', rfl⟩
-      rcases hv₁ with ⟨v₁', hv₁', rfl⟩
-      rcases hv₂ with ⟨v₂', hv₂', rfl⟩
-      have h₁ := dist_eq_of_mem_component_of_isGeneralPositionSet hG hS hcl hc hu₁' hu₂' hv₁'
-      have h₂ := dist_eq_of_mem_component_of_isGeneralPositionSet hG hS hcl hc.symm hv₁' hv₂' hu₂'
-      have heq : G.dist u₁'.1 v₁'.1 = G.dist u₂'.1 v₂'.1 := by
-        rw [h₁, G.dist_comm (u := u₂'.1) (v := v₁'.1), h₂, G.dist_comm]
-      rw [← (hG u₁'.1 v₁'.1).coe_dist_eq_edist, ← (hG u₂'.1 v₂'.1).coe_dist_eq_edist, heq]
-    · intro A B C hA hB hC hAB hBC hAC a b c ha hb hc
-      have hpart := inducedComponentPartition_isPartition G S
-      have hsub : ∀ {X : Set V}, X ∈ G.inducedComponentPartition S → X ⊆ S := by
-        rintro X ⟨cx, rfl⟩ x ⟨x', _, rfl⟩
-        exact x'.2
-      have hdisjAB : Disjoint A B := hpart.2.1 hA hB hAB
-      have hdisjBC : Disjoint B C := hpart.2.1 hB hC hBC
-      have hab : a ≠ b := fun heq ↦ Set.disjoint_left.mp hdisjAB ha (heq ▸ hb)
-      have hbc : b ≠ c := fun heq ↦ Set.disjoint_left.mp hdisjBC hb (heq ▸ hc)
-      exact (isGeneralPositionSet_iff_edist_ne.mp hS)
-        (hsub hA ha) (hsub hC hc) (hsub hB hb) (hG a c) hab.symm hbc
-  · rw [isGeneralPositionSet_iff_edist_ne]
-    intro u v x hu hv hx _ hxu hxv heq
-    let cu := (G.induce S).connectedComponentMk ⟨u, hu⟩
-    let cv := (G.induce S).connectedComponentMk ⟨v, hv⟩
-    let cx := (G.induce S).connectedComponentMk ⟨x, hx⟩
-    let Au : Set V := Subtype.val '' cu.supp
-    let Av : Set V := Subtype.val '' cv.supp
-    let Ax : Set V := Subtype.val '' cx.supp
-    have hAu : Au ∈ G.inducedComponentPartition S := ⟨cu, rfl⟩
-    have hAv : Av ∈ G.inducedComponentPartition S := ⟨cv, rfl⟩
-    have hAx : Ax ∈ G.inducedComponentPartition S := ⟨cx, rfl⟩
-    have huA : u ∈ Au := ⟨⟨u, hu⟩, rfl, rfl⟩
-    have hvA : v ∈ Av := ⟨⟨v, hv⟩, rfl, rfl⟩
-    have hxA : x ∈ Ax := ⟨⟨x, hx⟩, rfl, rfl⟩
-    by_cases hux_c : cu = cx
-    · have hAxu : Ax = Au := congrArg (fun c ↦ Subtype.val '' c.supp) hux_c.symm
-      have hxAu : x ∈ Au := hAxu ▸ hxA
-      have hadj_ux : G.Adj u x := hcl Au hAu huA hxAu hxu.symm
-      have hed_ux : G.edist u x = 1 := edist_eq_one_iff_adj.mpr hadj_ux
-      by_cases huv_c : cu = cv
-      · have hAvu : Av = Au := congrArg (fun c ↦ Subtype.val '' c.supp) huv_c.symm
-        have hvAu : v ∈ Au := hAvu ▸ hvA
-        have hadj_xv : G.Adj x v := hcl Au hAu hxAu hvAu hxv
-        have hed_xv : G.edist x v = 1 := edist_eq_one_iff_adj.mpr hadj_xv
-        rw [hed_ux, hed_xv] at heq
-        have hle : G.edist u v ≤ 1 := by
-          rcases eq_or_ne u v with rfl | huv
-          · simp
-          · rw [edist_eq_one_iff_adj.mpr (hcl Au hAu huA hvAu huv)]
-        rw [heq] at hle
-        exact absurd hle (by decide)
-      · have hne : Au ≠ Av := fun h ↦ by
-          have hvAu : v ∈ Au := h ▸ hvA
-          rcases hvAu with ⟨v', hv', heqv⟩
-          have hveq : (⟨v, hv⟩ : S) = v' := Subtype.ext heqv.symm
-          exact huv_c (ConnectedComponent.eq_of_common_vertex (hveq ▸ hv') rfl)
-        have hdc := hidp.1.2 hAu hAv hne huA hxAu hvA hvA
-        rw [hed_ux, hdc] at heq
-        have hne_top : G.edist x v ≠ ⊤ := edist_ne_top_iff_reachable.mpr (hG x v)
-        have hne_eq : G.edist x v ≠ 1 + G.edist x v := by
-          intro h1
-          have hdist : G.dist x v = 1 + G.dist x v := by
-            have := congrArg ENat.toNat h1
-            rwa [ENat.toNat_add (by simp) hne_top, ENat.toNat_one] at this
-          omega
-        exact hne_eq heq
-    · by_cases hxv_c : cx = cv
-      · have hAxv : Ax = Av := congrArg (fun c ↦ Subtype.val '' c.supp) hxv_c
-        have hxAv : x ∈ Av := hAxv ▸ hxA
-        have hadj_xv : G.Adj x v := hcl Av hAv hxAv hvA hxv
-        have hed_xv : G.edist x v = 1 := edist_eq_one_iff_adj.mpr hadj_xv
-        have hne : Au ≠ Av := fun h ↦ by
-          have huAv : u ∈ Av := h.symm ▸ huA
-          rcases huAv with ⟨u', hu', hequ⟩
-          have hueq : (⟨u, hu⟩ : S) = u' := Subtype.ext hequ.symm
-          exact hux_c ((ConnectedComponent.eq_of_common_vertex rfl (hueq ▸ hu')).trans hxv_c.symm)
-        have hdc := hidp.1.2 hAu hAv hne huA huA hvA hxAv
-        rw [hed_xv, hdc] at heq
-        have hne_top : G.edist u x ≠ ⊤ := edist_ne_top_iff_reachable.mpr (hG u x)
-        have hne_eq : G.edist u x ≠ G.edist u x + 1 := by
-          intro h1
-          have hdist : G.dist u x = G.dist u x + 1 := by
-            have := congrArg ENat.toNat h1
-            rwa [ENat.toNat_add hne_top (by simp), ENat.toNat_one] at this
-          omega
-        exact hne_eq heq
-      · by_cases huv_c : cu = cv
-        · have hAvu : Av = Au := congrArg (fun c ↦ Subtype.val '' c.supp) huv_c.symm
-          have hvAu : v ∈ Au := hAvu ▸ hvA
-          have hle : G.edist u v ≤ 1 := by
-            rcases eq_or_ne u v with rfl | huv
-            · simp
-            · rw [edist_eq_one_iff_adj.mpr (hcl Au hAu huA hvAu huv)]
-          have hpos1 : 1 ≤ G.edist u x := Order.one_le_iff_pos.mpr (edist_pos_of_ne hxu.symm)
-          have hpos2 : 1 ≤ G.edist x v := Order.one_le_iff_pos.mpr (edist_pos_of_ne hxv)
-          have hge : 2 ≤ G.edist u x + G.edist x v := by
-            calc (2 : ℕ∞) = 1 + 1 := rfl
-              _ ≤ G.edist u x + G.edist x v := add_le_add hpos1 hpos2
-          rw [← heq] at hge
-          exact absurd (hge.trans hle) (by decide)
-        · have hne_ux : Au ≠ Ax := fun h ↦ by
-            rcases (h.symm ▸ huA : u ∈ Ax) with ⟨u', hu', hequ⟩
-            have hueq : (⟨u, hu⟩ : S) = u' := Subtype.ext hequ.symm
-            exact hux_c (ConnectedComponent.eq_of_common_vertex rfl (hueq ▸ hu'))
-          have hne_xv : Ax ≠ Av := fun h ↦ by
-            rcases (h ▸ hxA : x ∈ Av) with ⟨x', hx', heqx⟩
-            have hxeq : (⟨x, hx⟩ : S) = x' := Subtype.ext heqx.symm
-            exact hxv_c (ConnectedComponent.eq_of_common_vertex rfl (hxeq ▸ hx'))
-          have hne_uv : Au ≠ Av := fun h ↦ by
-            rcases (h.symm ▸ huA : u ∈ Av) with ⟨u', hu', hequ⟩
-            have hueq : (⟨u, hu⟩ : S) = u' := Subtype.ext hequ.symm
-            exact huv_c (ConnectedComponent.eq_of_common_vertex rfl (hueq ▸ hu'))
-          exact hidp.2 hAu hAx hAv hne_ux hne_xv hne_uv huA hxA hvA heq
+  change G.IsGeneralPositionSet S ↔
+    (∀ A ∈ G.induceComponentSets S, G.IsClique A) ∧
+      G.IsIntransitiveDistancePartition S (G.induceComponentSets S)
+  rw [G.isGeneralPositionSet_iff_induceComponentSets S]
+  refine and_congr_right fun _ ↦ ?_
+  simp only [isIntransitiveDistancePartition_iff, isDistanceConstantPartition_iff,
+    isIntransitivePartition_iff, sUnion_induceComponentSets, and_true]
+  refine ⟨fun ⟨hconst, hne, hdisj, hint⟩ ↦
+      ⟨⟨⟨hne, hdisj⟩, fun _ _ hA hB hne' _ _ _ _ hu₁ hu₂ hv₁ hv₂ ↦
+          hconst hA hB hne' hu₁ hu₂ hv₁ hv₂⟩,
+        fun A B C hA hB hC hAB hBC hAC a b c ha hb hc heq ↦
+          hint hA hB hC hAB hBC hAC ha hb hc ⟨hG a c, heq.symm⟩⟩,
+    fun ⟨⟨⟨hne, hdisj⟩, hconst⟩, hint⟩ ↦
+      ⟨fun _ _ hA hB hne' _ _ hu₁ hu₂ _ _ hv₁ hv₂ ↦ hconst hA hB hne' hu₁ hu₂ hv₁ hv₂,
+        hne, hdisj, fun A B C hA hB hC hAB hBC hAC a b c ha hb hc ⟨_, heq⟩ ↦
+          hint hA hB hC hAB hBC hAC ha hb hc heq.symm⟩⟩
 
 private lemma coloring_fin_two_even_length_iff (c : G.Coloring (Fin 2)) {x y : V}
     (p : G.Walk x y) : Even p.length ↔ c x = c y := by
@@ -892,8 +674,8 @@ theorem edist_prod_map_of_edist_eq {V₁ V₂ W₁ W₂ : Type*} {G₁ : SimpleG
 @[expose] def induceProdIsoBoxProd {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
     (S : Set V) (T : Set W) :
     (G □ H).induce (S ×ˢ T) ≃g (G.induce S) □ (H.induce T) where
-  toFun p := (⟨p.1.1, p.2.1⟩, ⟨p.1.2, p.2.2⟩)
-  invFun q := ⟨(q.1.1, q.2.1), q.1.2, q.2.2⟩
+  toFun p := (⟨p.val.1, p.property.1⟩, ⟨p.val.2, p.property.2⟩)
+  invFun q := ⟨(q.1.val, q.2.val), q.1.property, q.2.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' {p q} := by
@@ -902,21 +684,21 @@ theorem edist_prod_map_of_edist_eq {V₁ V₂ W₁ W₂ : Type*} {G₁ : SimpleG
 @[simp, grind =]
 theorem induceProdIsoBoxProd_apply {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
     (S : Set V) (T : Set W) (p : (S ×ˢ T : Set (V × W))) :
-    induceProdIsoBoxProd G H S T p = (⟨p.1.1, p.2.1⟩, ⟨p.1.2, p.2.2⟩) :=
+    induceProdIsoBoxProd G H S T p = (⟨p.val.1, p.property.1⟩, ⟨p.val.2, p.property.2⟩) :=
   rfl
 
 @[simp, grind =]
 theorem induceProdIsoBoxProd_symm_apply {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
     (S : Set V) (T : Set W) (q : S × T) :
-    ((induceProdIsoBoxProd G H S T).symm q : V × W) = (q.1.1, q.2.1) :=
+    ((induceProdIsoBoxProd G H S T).symm q : V × W) = (q.1.val, q.2.val) :=
   rfl
 
 /-- The Cartesian product `S ×ˢ T` of two isometric subsets is an isometric subset of `G □ H`. -/
 theorem edist_induce_prod_of_edist_eq {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     {S : Set V} {T : Set W}
-    (hS : ∀ u v : S, (G.induce S).edist u v = G.edist u.1 v.1)
-    (hT : ∀ u v : T, (H.induce T).edist u v = H.edist u.1 v.1) (u v : (S ×ˢ T : Set (V × W))) :
-    ((G □ H).induce (S ×ˢ T)).edist u v = (G □ H).edist u.1 v.1 := by
+    (hS : ∀ u v : S, (G.induce S).edist u v = G.edist u.val v.val)
+    (hT : ∀ u v : T, (H.induce T).edist u v = H.edist u.val v.val) (u v : (S ×ˢ T : Set (V × W))) :
+    ((G □ H).induce (S ×ˢ T)).edist u v = (G □ H).edist u.val v.val := by
   rw [← (induceProdIsoBoxProd G H S T).edist_eq u v, edist_boxProd, edist_boxProd,
     induceProdIsoBoxProd_apply, induceProdIsoBoxProd_apply, hS _ _, hT _ _]
 
@@ -938,7 +720,7 @@ theorem isConvexSet_Icc_pathGraph (n : ℕ) (a b : Fin n) :
 
 /-- Every closed order interval `Set.Icc a b` in `pathGraph n` preserves `edist`. -/
 theorem edist_induce_Icc_pathGraph (n : ℕ) (a b : Fin n) (u v : Set.Icc a b) :
-    ((pathGraph n).induce (Set.Icc a b)).edist u v = (pathGraph n).edist u.1 v.1 :=
+    ((pathGraph n).induce (Set.Icc a b)).edist u v = (pathGraph n).edist u.val v.val :=
   (isConvexSet_Icc_pathGraph n a b).edist_induce u v
 
 /-- Any path `pathGraph m` of order `m ≤ s / 2 + 1` embeds isometrically into `cycleGraph s`

@@ -22,37 +22,37 @@ import TauCeti.Analysis.InnerProductSpace.Complexification
 This module proves the operator-valued Riesz-type representation theorem on `[0, ∞)` for
 polynomials with bounded self-adjoint operator coefficients on an arbitrary real Hilbert space
 (Cimprič and Zalar, *J. Math. Anal. Appl.* 401 (2013), Proposition 3(2);
-`\label{thm:opr-half-line-riesz}`):
+ ):
 
-For any complete real Hilbert space `H` and any operator polynomial `F : Polynomial (H →L[ℝ] H)`
+For any complete real Hilbert space `H` and any operator polynomial `F: Polynomial (H →L[ℝ] H)`
 satisfying `0 ≤ F.eval (algebraMap ℝ (H →L[ℝ] H) t)` for all `t ≥ 0` (which automatically forces
-all coefficients `F.coeff k` to be self-adjoint), there exist `n m : ℕ` and finite families
-`U : Fin n → Polynomial (H →L[ℝ] H)` and `V : Fin m → Polynomial (H →L[ℝ] H)` (in fact with
+all coefficients `F.coeff k` to be self-adjoint), there exist `n m: ℕ` and finite families
+`U: Fin n → Polynomial (H →L[ℝ] H)` and `V: Fin m → Polynomial (H →L[ℝ] H)` (in fact with
 `n = 2` and `m = 2`) such that
-`F = (∑ i : Fin n, star (U i) * U i) + Polynomial.X * (∑ j : Fin m, star (V j) * V j)`.
+`F = (∑ i: Fin n, star (U i) * U i) + Polynomial.X * (∑ j: Fin m, star (V j) * V j)`.
 
 The proof proceeds in four stages:
 1. **Complex real-line operator Fejér–Riesz factorization**
    (`ContinuousLinearMap.exists_star_mul_self_of_nonneg_real`,
-   `\label{thm:opr-complex-real-line}`): via the Cayley transform `s = i (1 - z) / (1 + z)`, a
-   complex operator polynomial `G : Polynomial (K →L[ℂ] K)` positive on `ℝ` lifts to an
+ ): via the Cayley transform `s = i (1 - z) / (1 + z)`, a
+   complex operator polynomial `G: Polynomial (K →L[ℂ] K)` positive on `ℝ` lifts to an
    operator Laurent polynomial positive on the unit circle, which factors as `star W * W` by
    Rosenblum's operator Fejér–Riesz theorem
    (`PaperLib.LaurentPolynomial.exists_outer_operator_fejerRiesz`).
 2. **Complex half-line `[0, ∞)` Riesz factorization**
    (`ContinuousLinearMap.exists_star_mul_self_add_X_mul_of_nonneg`,
-   `\label{thm:opr-complex-half-line}`): applying real-line factorization to `s ↦ F(s²)` and
+ ): applying real-line factorization to `s ↦ F(s²)` and
    separating `W` into even and odd parts produces `F = star A * A + X * (star B * B)`.
 3. **Real real-line sum of two Hermitian squares**
    (`ContinuousLinearMap.exists_two_star_mul_self_of_nonneg_real`,
-   `\label{thm:opr-real-real-line}`): complexifying `G : Polynomial (H →L[ℝ] H)` to the `L²`
+ ): complexifying `G: Polynomial (H →L[ℝ] H)` to the `L²`
    complexification `WithLp 2 (TauCeti.Complexification H)` and splitting the complex spectral
    factor into real and imaginary operator parts yields `G = star U₀ * U₀ + star U₁ * U₁`.
 4. **Half-line `[0, ∞)` Riesz representation**
    (`ContinuousLinearMap.exists_four_star_mul_self_add_X_mul_of_nonneg`,
    `ContinuousLinearMap.exists_sum_star_mul_self_add_X_mul_of_nonneg`,
    `ContinuousLinearMap.nonneg_eval_of_nonneg_iff_exists_sum_star_mul_self_add_X_mul`,
-   `\label{thm:opr-half-line-riesz}`): applying Step 3 to `s ↦ F(s²)` and separating the two
+ ): applying Step 3 to `s ↦ F(s²)` and separating the two
    factors into even and odd parts produces four real operator polynomials `A₀, A₁, B₀, B₁` with
    `F(X) = star A₀ * A₀ + star A₁ * A₁ + X (star B₀ * B₀ + star B₁ * B₁)`.
 
@@ -61,7 +61,7 @@ The proof proceeds in four stages:
 * `ContinuousLinearMap.eval_star_algebraMap_real`: evaluation of `star P` at a real scalar equals
   `(P.eval (algebraMap ℝ (H →L[ℝ] H) t))†`.
 * `ContinuousLinearMap.eval_star_algebraMap_complex_ofReal`: evaluation of `star P` at a real
-  scalar `(s : ℂ)` equals `(P.eval (algebraMap ℂ (K →L[ℂ] K) (s : ℂ)))†`.
+  scalar `(s: ℂ)` equals `(P.eval (algebraMap ℂ (K →L[ℂ] K) (s: ℂ)))†`.
 * `ContinuousLinearMap.eval_sum_star_mul_self_add_X_mul`: pointwise evaluation formula for
   a sum of Hermitian polynomial squares plus `X` times a sum of Hermitian polynomial squares.
 * `ContinuousLinearMap.exists_star_mul_self_of_nonneg_real`: real-line Fejér–Riesz
@@ -81,6 +81,11 @@ The proof proceeds in four stages:
 * `ContinuousLinearMap.exists_nonneg_halfLine_riesz_witness_fin_two` and
   `ContinuousLinearMap.exists_not_nonneg_halfLine_riesz_witness_fin_two`: positive and negative
   witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Samya Kumar Ray, *Unique operator space structures on a family of two dimensional Banach
+  spaces*, arXiv:2610.04608 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,7 +238,7 @@ private lemma eq_zero_of_eval_algebraMap_eq_zero_on_infinite {𝕜 E : Type*} [R
   have hf_coeff (n : ℕ) : f.coeff n = φ (R.coeff n) := by
     rw [finset_sum_coeff]
     simp_rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-    rw [Finset.sum_ite_eq' R.support n (fun m ↦ φ (R.coeff m))]
+    rw [Finset.sum_ite_eq R.support n (fun m ↦ φ (R.coeff m))]
     by_cases hn : n ∈ R.support
     · exact ite_eq_left_iff.mpr fun hnot ↦ absurd hn hnot
     · rw [ite_eq_right_iff.mpr fun hmem ↦ absurd hmem hn,
@@ -336,29 +341,6 @@ private lemma unitCircleEval_toLaurent_algebraMap {A : Type*} [Semiring A] [Alge
     rw [Polynomial.toLaurent_C_mul_T, unitCircleEval_C_mul_T, zpow_natCast,
       Polynomial.eval_monomial, Algebra.smul_def, Algebra.commutes, map_pow]
 
-private lemma coeff_toLaurent_natCast {R : Type*} [Semiring R] (q : Polynomial R) (k : ℕ) :
-    q.toLaurent.coeff (k : ℤ) = q.coeff k := by
-  induction q using Polynomial.induction_on' with
-  | add p₁ p₂ h₁ h₂ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, h₁, h₂,
-      Polynomial.coeff_add]
-  | monomial m a =>
-    rw [Polynomial.toLaurent_C_mul_T, ← LaurentPolynomial.single_eq_C_mul_T,
-      AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Polynomial.coeff_monomial,
-      Finsupp.single_apply]
-    simp [Nat.cast_inj]
-
-private lemma coeff_toLaurent_of_neg {R : Type*} [Semiring R] (q : Polynomial R) {d : ℤ}
-    (hd : d < 0) :
-    q.toLaurent.coeff d = 0 := by
-  induction q using Polynomial.induction_on' with
-  | add p₁ p₂ h₁ h₂ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, h₁, h₂, add_zero]
-  | monomial m a =>
-    rw [Polynomial.toLaurent_C_mul_T, ← LaurentPolynomial.single_eq_C_mul_T,
-      AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-    exact ite_eq_right_iff.mpr fun h ↦ absurd h (by omega)
-
 private lemma cayley_zpow_mul_one_add_pow {z : ℂ} (hz : ‖z‖ = 1) (m : ℕ) :
     z ^ (-(m : ℤ)) * (1 + z) ^ (2 * m) = ((‖1 + z‖ ^ (2 * m) : ℝ) : ℂ) := by
   have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
@@ -449,10 +431,10 @@ private lemma real_poly_coeff_eval_complex_nonneg {K : Type*} [NormedAddCommGrou
   rw [smul_apply, inner_smul_right, Complex.mul_re, ← Complex.ofReal_pow, Complex.ofReal_re,
     Complex.ofReal_im, zero_mul, sub_zero, mul_comm]
 
-/-- **Complex real-line operator Fejér–Riesz factorization (`\label{thm:opr-complex-real-line}`).**
-Every operator polynomial `G : Polynomial (K →L[ℂ] K)` on a complete complex Hilbert space `K`
-that satisfies `0 ≤ G.eval (algebraMap ℂ (K →L[ℂ] K) (s : ℂ))` for all `s : ℝ` factors as
-`G = star W * W` for some `W : Polynomial (K →L[ℂ] K)` with `2 * W.natDegree ≤ G.natDegree`. -/
+/-- **Complex real-line operator Fejér–Riesz factorization.**
+Every operator polynomial `G: Polynomial (K →L[ℂ] K)` on a complete complex Hilbert space `K`
+that satisfies `0 ≤ G.eval (algebraMap ℂ (K →L[ℂ] K) (s: ℂ))` for all `s: ℝ` factors as
+`G = star W * W` for some `W: Polynomial (K →L[ℂ] K)` with `2 * W.natDegree ≤ G.natDegree`. -/
 theorem exists_star_mul_self_of_nonneg_real {K : Type u} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] [CompleteSpace K] (G : Polynomial (K →L[ℂ] K))
     (hG : ∀ s : ℝ, 0 ≤ G.eval (algebraMap ℂ (K →L[ℂ] K) (s : ℂ))) :
@@ -555,13 +537,14 @@ theorem exists_star_mul_self_of_nonneg_real {K : Type u} [NormedAddCommGroup K]
   let p : (K →L[ℂ] K)[T;T⁻¹] := LaurentPolynomial.T (-(m : ℤ)) * Q.toLaurent
   have hsupp : ∀ k : ℤ, (m : ℤ) < |k| → p.coeff k = 0 := by
     intro k hk
-    rw [LaurentPolynomial.coeff_T_mul, sub_neg_eq_add]
+    dsimp only [p]
+    rw [LaurentPolynomial.T_mul, LaurentPolynomial.coeff_mul_T, sub_neg_eq_add]
     rw [lt_abs] at hk
     by_cases hneg : k + (m : ℤ) < 0
-    · exact coeff_toLaurent_of_neg Q hneg
+    · exact LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg Q hneg
     · have hnonneg : 0 ≤ k + (m : ℤ) := not_lt.mp hneg
       lift k + (m : ℤ) to ℕ using hnonneg with r hr
-      rw [coeff_toLaurent_natCast]
+      rw [LaurentPolynomial.coeff_toLaurent_natCast]
       have hr_gt : 2 * m < r := by
         rcases hk with hk | hk <;> omega
       exact Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hQ_deg hr_gt)
@@ -773,14 +756,14 @@ private lemma evenPart_coeff {A : Type*} [Semiring A] (W : Polynomial A) (k : �
     (evenPart W).coeff k = if k < W.natDegree / 2 + 1 then W.coeff (2 * k) else 0 := by
   rw [evenPart, finset_sum_coeff]
   simp_rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq' (Finset.range (W.natDegree / 2 + 1)) k (fun i ↦ W.coeff (2 * i))]
+  rw [Finset.sum_ite_eq (Finset.range (W.natDegree / 2 + 1)) k (fun i ↦ W.coeff (2 * i))]
   simp [Finset.mem_range]
 
 private lemma oddPart_coeff {A : Type*} [Semiring A] (W : Polynomial A) (k : ℕ) :
     (oddPart W).coeff k = if k < W.natDegree / 2 + 1 then W.coeff (2 * k + 1) else 0 := by
   rw [oddPart, finset_sum_coeff]
   simp_rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq' (Finset.range (W.natDegree / 2 + 1)) k (fun i ↦ W.coeff (2 * i + 1))]
+  rw [Finset.sum_ite_eq (Finset.range (W.natDegree / 2 + 1)) k (fun i ↦ W.coeff (2 * i + 1))]
   simp [Finset.mem_range]
 
 private lemma evenPart_natDegree_mul_two_le {A : Type*} [Semiring A] (W : Polynomial A) :
@@ -861,9 +844,9 @@ private lemma adjoint_add_smul_comp_add_sub {𝕜 : Type*} [RCLike 𝕜] {E : Ty
   abel
 
 /-- **Complex half-line `[0, ∞)` operator Riesz representation
-(`\label{thm:opr-complex-half-line}`).**
-Every operator polynomial `F : Polynomial (K →L[ℂ] K)` on a complete complex Hilbert space `K`
-satisfying `0 ≤ F.eval (algebraMap ℂ (K →L[ℂ] K) (t : ℂ))` for all `t ≥ 0` decomposes as
+.**
+Every operator polynomial `F: Polynomial (K →L[ℂ] K)` on a complete complex Hilbert space `K`
+satisfying `0 ≤ F.eval (algebraMap ℂ (K →L[ℂ] K) (t: ℂ))` for all `t ≥ 0` decomposes as
 `F = star A * A + Polynomial.X * (star B * B)` with `2 * A.natDegree ≤ F.natDegree` and either
 `B = 0` or `2 * B.natDegree + 1 ≤ F.natDegree`. -/
 theorem exists_star_mul_self_add_X_mul_of_nonneg {K : Type u} [NormedAddCommGroup K]
@@ -1006,27 +989,6 @@ private lemma inner_eq_complexifyL2_re_inner {H : Type*} [NormedAddCommGroup H]
       T.complexifyL2 (WithLp.toLp 2 (TauCeti.Complexification.ofReal x))⟫_ℂ).re := by
   rw [ContinuousLinearMap.complexifyL2_toLp_ofReal, WithLp.complexification_re_inner]; simp
 
-private def ofRealL2 (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] :
-    H →L[ℝ] WithLp 2 (TauCeti.Complexification H) :=
-  LinearMap.mkContinuous
-    { toFun := fun x ↦ WithLp.toLp 2 (TauCeti.Complexification.ofReal x)
-      map_add' := fun _ _ ↦ by apply WithLp.ofLp_injective 2; ext <;> simp
-      map_smul' := fun _ _ ↦ by apply WithLp.ofLp_injective 2; ext <;> simp } 1 fun x ↦ by
-    change ‖WithLp.toLp 2 (TauCeti.Complexification.ofReal x)‖ ≤ 1 * ‖x‖
-    rw [one_mul, WithLp.complexification_norm_toLp_ofReal]
-
-private def reL2 (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] :
-    WithLp 2 (TauCeti.Complexification H) →L[ℝ] H :=
-  LinearMap.mkContinuous
-    { toFun := fun z ↦ z.ofLp.re
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun r z ↦ by
-        change (r • z).ofLp.re = r • z.ofLp.re
-        rw [WithLp.ofLp_smul, TauCeti.Complexification.real_smul_re] } 1 fun z ↦ by
-    change ‖z.ofLp.re‖ ≤ 1 * ‖z‖
-    rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), WithLp.complexification_norm_sq_eq]
-    linarith [sq_nonneg ‖z.ofLp.im‖]
-
 private def imL2 (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] :
     WithLp 2 (TauCeti.Complexification H) →L[ℝ] H :=
   LinearMap.mkContinuous
@@ -1043,7 +1005,8 @@ private def projOpHom {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ 
     (p : WithLp 2 (TauCeti.Complexification H) →L[ℝ] H) :
     (WithLp 2 (TauCeti.Complexification H) →L[ℂ]
       WithLp 2 (TauCeti.Complexification H)) →+ (H →L[ℝ] H) where
-  toFun B := p.comp ((B.restrictScalars ℝ).comp (ofRealL2 H))
+  toFun B :=
+    p.comp ((B.restrictScalars ℝ).comp (WithLp.complexificationOfRealₗᵢ H).toContinuousLinearMap)
   map_zero' := by ext x; simp
   map_add' _ _ := by ext x; simp
 
@@ -1053,7 +1016,8 @@ private lemma projOpHom_smul_ofReal {H : Type*} [NormedAddCommGroup H] [InnerPro
       WithLp 2 (TauCeti.Complexification H)) :
     projOpHom p ((c : ℂ) • B) = c • projOpHom p B := by
   ext x
-  change p (((c : ℂ) • B) (ofRealL2 H x)) = c • p (B (ofRealL2 H x))
+  change p (((c : ℂ) • B) (WithLp.complexificationOfRealₗᵢ H x)) =
+    c • p (B (WithLp.complexificationOfRealₗᵢ H x))
   rw [smul_apply, Complex.coe_smul, map_smul]
 
 private def mapAddPoly {A B : Type*} [Semiring A] [Semiring B] (φ : A →+ B)
@@ -1064,7 +1028,7 @@ private lemma mapAddPoly_coeff {A B : Type*} [Semiring A] [Semiring B] (φ : A �
     (W : Polynomial A) (k : ℕ) : (mapAddPoly φ W).coeff k = φ (W.coeff k) := by
   rw [mapAddPoly, finset_sum_coeff]
   simp_rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq' W.support k (fun i ↦ φ (W.coeff i))]
+  rw [Finset.sum_ite_eq W.support k (fun i ↦ φ (W.coeff i))]
   by_cases hk : k ∈ W.support
   · exact ite_eq_left_iff.mpr fun h ↦ absurd hk h
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hk, Polynomial.notMem_support_iff.mp hk, map_zero]
@@ -1095,16 +1059,25 @@ private lemma re_inner_adjoint_comp_self_ofReal {H : Type*} [NormedAddCommGroup 
       WithLp 2 (TauCeti.Complexification H)) (y x : H) :
     (⟪WithLp.toLp 2 (TauCeti.Complexification.ofReal y),
         (T† ∘L T) (WithLp.toLp 2 (TauCeti.Complexification.ofReal x))⟫_ℂ).re =
-      ⟪y, ((projOpHom (reL2 H) T)† ∘L projOpHom (reL2 H) T +
+      ⟪y, ((projOpHom (WithLp.complexificationReCLM H) T)† ∘L
+          projOpHom (WithLp.complexificationReCLM H) T +
         (projOpHom (imL2 H) T)† ∘L projOpHom (imL2 H) T) x⟫_ℝ := by
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right,
     WithLp.complexification_re_inner, add_apply, inner_add_right,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_inner_right]
-  rfl
+  have hre (v : H) : projOpHom (WithLp.complexificationReCLM H) T v =
+      (T (WithLp.toLp 2 (TauCeti.Complexification.ofReal v))).ofLp.re := by
+    change WithLp.complexificationReCLM H (T (WithLp.complexificationOfRealₗᵢ H v)) = _
+    rw [WithLp.complexificationReCLM_apply, WithLp.complexificationOfRealₗᵢ_apply]
+  have him (v : H) : projOpHom (imL2 H) T v =
+      (T (WithLp.toLp 2 (TauCeti.Complexification.ofReal v))).ofLp.im := by
+    change (T (WithLp.complexificationOfRealₗᵢ H v)).ofLp.im = _
+    rw [WithLp.complexificationOfRealₗᵢ_apply]
+  rw [hre, hre, him, him]
 
 /-- **Real real-line operator Fejér–Riesz sum-of-two-squares representation
-(`\label{thm:opr-real-real-line}`).** -/
+.** -/
 theorem exists_two_star_mul_self_of_nonneg_real {H : Type u} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] (G : Polynomial (H →L[ℝ] H))
     (hG : ∀ s : ℝ, 0 ≤ G.eval (algebraMap ℝ (H →L[ℝ] H) s)) :
@@ -1118,7 +1091,8 @@ theorem exists_two_star_mul_self_of_nonneg_real {H : Type u} [NormedAddCommGroup
     rw [eval_complexifyPoly, nonneg_complexifyL2_iff]; exact hG s
   obtain ⟨W, hW_eq, hW_deg⟩ := exists_star_mul_self_of_nonneg_real (complexifyPoly G) hGℂ_pos
   have hGℂ_deg : (complexifyPoly G).natDegree ≤ G.natDegree := Polynomial.natDegree_map_le
-  refine ⟨mapAddPoly (projOpHom (reL2 H)) W, mapAddPoly (projOpHom (imL2 H)) W, ?_,
+  refine ⟨mapAddPoly (projOpHom (WithLp.complexificationReCLM H)) W,
+    mapAddPoly (projOpHom (imL2 H)) W, ?_,
     (Nat.mul_le_mul_left 2 (mapAddPoly_natDegree_le _ W)).trans (hW_deg.trans hGℂ_deg),
     (Nat.mul_le_mul_left 2 (mapAddPoly_natDegree_le _ W)).trans (hW_deg.trans hGℂ_deg)⟩
   refine eq_of_eval_algebraMap_real_eq_on_infinite Set.infinite_univ fun s _ ↦ ?_
@@ -1134,7 +1108,7 @@ theorem exists_two_star_mul_self_of_nonneg_real {H : Type u} [NormedAddCommGroup
   rw [inner_eq_complexifyL2_re_inner, h1, re_inner_adjoint_comp_self_ofReal]
 
 /-- Positivity of `F.eval (algebraMap ℝ (H →L[ℝ] H) t)` for all `t ≥ 0` forces every
-coefficient `F.coeff k` to be self-adjoint (`\label{lem:opr-half-line-selfadjoint}`). -/
+coefficient `F.coeff k` to be self-adjoint. -/
 theorem isSelfAdjoint_coeff_of_forall_eval_nonneg {H : Type u} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] (F : Polynomial (H →L[ℝ] H))
     (hF : ∀ t : ℝ, 0 ≤ t → 0 ≤ F.eval (algebraMap ℝ (H →L[ℝ] H) t)) (k : ℕ) :
@@ -1146,7 +1120,7 @@ theorem isSelfAdjoint_coeff_of_forall_eval_nonneg {H : Type u} [NormedAddCommGro
   rw [IsSelfAdjoint, ← Polynomial.coeff_star, hstar_eq]
 
 /-- **Real half-line `[0, ∞)` operator Riesz representation with four polynomials
-(`\label{thm:opr-half-line-riesz}`).** -/
+.** -/
 theorem exists_four_star_mul_self_add_X_mul_of_nonneg {H : Type u} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] (F : Polynomial (H →L[ℝ] H))
     (hF : ∀ t : ℝ, 0 ≤ t → 0 ≤ F.eval (algebraMap ℝ (H →L[ℝ] H) t)) :
@@ -1163,8 +1137,10 @@ theorem exists_four_star_mul_self_add_X_mul_of_nonneg {H : Type u} [NormedAddCom
   obtain ⟨Aℂ, Bℂ, hFℂ_eq, hAℂ_deg, hBℂ_deg⟩ :=
     exists_star_mul_self_add_X_mul_of_nonneg (complexifyPoly F) hFℂ_pos
   have hFℂ_deg : (complexifyPoly F).natDegree ≤ F.natDegree := Polynomial.natDegree_map_le
-  refine ⟨mapAddPoly (projOpHom (reL2 H)) Aℂ, mapAddPoly (projOpHom (imL2 H)) Aℂ,
-      mapAddPoly (projOpHom (reL2 H)) Bℂ, mapAddPoly (projOpHom (imL2 H)) Bℂ,
+  refine ⟨mapAddPoly (projOpHom (WithLp.complexificationReCLM H)) Aℂ,
+      mapAddPoly (projOpHom (imL2 H)) Aℂ,
+      mapAddPoly (projOpHom (WithLp.complexificationReCLM H)) Bℂ,
+      mapAddPoly (projOpHom (imL2 H)) Bℂ,
       ?_, (Nat.mul_le_mul_left 2 (mapAddPoly_natDegree_le _ Aℂ)).trans (hAℂ_deg.trans hFℂ_deg),
       (Nat.mul_le_mul_left 2 (mapAddPoly_natDegree_le _ Aℂ)).trans (hAℂ_deg.trans hFℂ_deg), ?_, ?_⟩
   · refine eq_of_eval_algebraMap_real_eq_on_infinite (Set.Ici_infinite (0 : ℝ)) fun t ht ↦ ?_
@@ -1197,7 +1173,7 @@ theorem exists_four_star_mul_self_add_X_mul_of_nonneg {H : Type u} [NormedAddCom
         (Nat.mul_le_mul_left 2 (mapAddPoly_natDegree_le _ Bℂ)) 1).trans (hle.trans hFℂ_deg))
 
 /-- **Indexed real half-line `[0, ∞)` operator Riesz representation
-(`\label{thm:opr-half-line-riesz}`).** -/
+.** -/
 theorem exists_sum_star_mul_self_add_X_mul_of_nonneg {H : Type u} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] (F : Polynomial (H →L[ℝ] H))
     (hF : ∀ t : ℝ, 0 ≤ t → 0 ≤ F.eval (algebraMap ℝ (H →L[ℝ] H) t)) :
@@ -1213,7 +1189,7 @@ theorem exists_sum_star_mul_self_add_X_mul_of_nonneg {H : Type u} [NormedAddComm
     Fin.forall_fin_two.mpr ⟨hA₀, hA₁⟩, Fin.forall_fin_two.mpr ⟨hB₀, hB₁⟩⟩
 
 /-- **Operator-valued half-line `[0, ∞)` Riesz characterization
-(`\label{thm:opr-half-line-riesz}`).** -/
+.** -/
 theorem nonneg_eval_of_nonneg_iff_exists_sum_star_mul_self_add_X_mul {H : Type u}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     (F : Polynomial (H →L[ℝ] H)) :
@@ -1239,7 +1215,7 @@ end RealHilbert
 section RealWitnesses
 
 /-- **Positive half-line witness on `EuclideanSpace ℝ (Fin 2)`
-(`\label{prop:opr-witnesses-fin-two}`).**
+.**
 A degree-`1` operator polynomial with non-commuting coefficients that is positive on `[0, ∞)`,
 fails positivity on `ℝ`, and admits the degree-bounded Riesz decomposition. -/
 theorem exists_nonneg_halfLine_riesz_witness_fin_two :
@@ -1333,7 +1309,7 @@ theorem exists_nonneg_halfLine_riesz_witness_fin_two :
   exact ⟨F, hdeg, hnc, hpos, hnot_all, exists_sum_star_mul_self_add_X_mul_of_nonneg F hpos⟩
 
 /-- **Negative half-line witness on `EuclideanSpace ℝ (Fin 2)`
-(`\label{prop:opr-witnesses-fin-two}`).**
+.**
 An operator polynomial with self-adjoint coefficients positive at `t = 0` that fails positivity
 at `t = 2` and admits no Riesz sum-of-squares decomposition. -/
 theorem exists_not_nonneg_halfLine_riesz_witness_fin_two :

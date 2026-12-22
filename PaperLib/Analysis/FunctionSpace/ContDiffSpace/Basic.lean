@@ -68,6 +68,9 @@ stars-and-bars dimension identity `PaperLib.ContDiffCompactMap.card_multiIndex_l
 * K. Yosida, *Functional Analysis*, Springer, 1965, doi:10.1007/978-3-642-52814-9.
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, Springer, 2003,
   doi:10.1007/978-3-642-61497-2.
+* Jochen Schmid, Miltiadis Poursanidis, *Approximate solutions of convex semi-infinite
+  optimization problems in finitely many iterations*, arXiv:2105.08417 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +120,7 @@ protected theorem contDiffOn (f : ContDiffCompactMap m U F) :
 /-- Every `ContDiffCompactMap` is continuous on `U`. -/
 @[fun_prop]
 protected theorem continuous (f : ContDiffCompactMap m U F) : Continuous f := by
-  have hc : Continuous (fun u : U ↦ Function.extend Subtype.val f 0 u.1) :=
+  have hc : Continuous (fun u : U ↦ Function.extend Subtype.val f 0 u.val) :=
     continuousOn_iff_continuous_domRestrict.mp f.contDiffOn.continuousOn
   simpa only [Subtype.val_injective.extend_apply] using hc
 
@@ -137,17 +140,17 @@ theorem toContinuousMap_apply (f : ContDiffCompactMap m U F) (u : U) :
 /-- Construct a `ContDiffCompactMap` from an ambient map `g : E → F` that is `C^m` on `U`. -/
 @[expose] def mkOfContDiffOn (m : ℕ) (U : Set E) {g : E → F} (hg : ContDiffOn ℝ m g U) :
     ContDiffCompactMap m U F where
-  toFun u := g u.1
+  toFun u := g u.val
   contDiffOn' := hg.congr fun x hx ↦
-    Subtype.val_injective.extend_apply (fun u : U ↦ g u.1) 0 ⟨x, hx⟩
+    Subtype.val_injective.extend_apply (fun u : U ↦ g u.val) 0 ⟨x, hx⟩
 
 @[simp]
 theorem coe_mkOfContDiffOn (m : ℕ) (U : Set E) {g : E → F} (hg : ContDiffOn ℝ m g U) :
-    ((mkOfContDiffOn m U hg : ContDiffCompactMap m U F) : U → F) = fun u : U ↦ g u.1 :=
+    ((mkOfContDiffOn m U hg : ContDiffCompactMap m U F) : U → F) = fun u : U ↦ g u.val :=
   rfl
 
 theorem mkOfContDiffOn_apply (m : ℕ) (U : Set E) {g : E → F} (hg : ContDiffOn ℝ m g U) (u : U) :
-    mkOfContDiffOn m U hg u = g u.1 :=
+    mkOfContDiffOn m U hg u = g u.val :=
   rfl
 
 /-- Construct a `ContDiffCompactMap` from a globally `C^m` map `g : E → F`. -/
@@ -157,11 +160,11 @@ theorem mkOfContDiffOn_apply (m : ℕ) (U : Set E) {g : E → F} (hg : ContDiffO
 
 @[simp]
 theorem coe_mkOfContDiff (m : ℕ) (U : Set E) {g : E → F} (hg : ContDiff ℝ m g) :
-    ((mkOfContDiff m U hg : ContDiffCompactMap m U F) : U → F) = fun u : U ↦ g u.1 :=
+    ((mkOfContDiff m U hg : ContDiffCompactMap m U F) : U → F) = fun u : U ↦ g u.val :=
   rfl
 
 theorem mkOfContDiff_apply (m : ℕ) (U : Set E) {g : E → F} (hg : ContDiff ℝ m g) (u : U) :
-    mkOfContDiff m U hg u = g u.1 :=
+    mkOfContDiff m U hg u = g u.val :=
   rfl
 
 /-- Lower the differentiability order of a `ContDiffCompactMap` along `m ≤ n`. -/
@@ -364,7 +367,7 @@ theorem derivWithin_eq_iteratedFDerivWithin (f : ContDiffCompactMap m U F) {g : 
     f.derivWithin k u = iteratedFDerivWithin ℝ k g U u :=
   iteratedFDerivWithin_congr (fun x hx ↦ by
     rw [Subtype.val_injective.extend_apply _ _ ⟨x, hx⟩]
-    exact (hg ⟨x, hx⟩).symm) u.2 k
+    exact (hg ⟨x, hx⟩).symm) u.property k
 
 @[simp]
 theorem derivWithin_mkOfContDiffOn (m : ℕ) (U : Set E) {g : E → F} (hg : ContDiffOn ℝ m g U)
@@ -382,7 +385,7 @@ theorem derivWithin_mkOfContDiff [hU : Fact (m = 0 ∨ UniqueDiffOn ℝ U)] (hk 
   · obtain rfl : k = 0 := Nat.le_zero.mp hk
     rfl
   · exact iteratedFDerivWithin_eq_iteratedFDeriv hU' (hg.contDiffAt.of_le (by exact_mod_cast hk))
-      u.2
+      u.property
 
 @[simp]
 theorem derivWithin_ofLe (hmn : m ≤ n) (f : ContDiffCompactMap n U F) (k : ℕ) (u : U) :
@@ -402,9 +405,9 @@ theorem derivWithin_add [hU : Fact (m = 0 ∨ UniqueDiffOn ℝ U)] (hk : k ≤ m
   rcases hU.out with rfl | hU'
   · obtain rfl : k = 0 := Nat.le_zero.mp hk
     ext v; simp
-  · rw [derivWithin_def, coe_add, iteratedFDerivWithin_congr (extend_add_eqOn f g) u.2,
-      iteratedFDerivWithin_add_apply ((f.contDiffOn u u.2).of_le (by exact_mod_cast hk))
-        ((g.contDiffOn u u.2).of_le (by exact_mod_cast hk)) hU' u.2]
+  · rw [derivWithin_def, coe_add, iteratedFDerivWithin_congr (extend_add_eqOn f g) u.property,
+      iteratedFDerivWithin_add_apply ((f.contDiffOn u u.property).of_le (by exact_mod_cast hk))
+        ((g.contDiffOn u u.property).of_le (by exact_mod_cast hk)) hU' u.property]
     rfl
 
 /-- Compatibility of `derivWithin k` with negation for `k ≤ m` under `m = 0 ∨ UniqueDiffOn ℝ U`. -/
@@ -414,8 +417,8 @@ theorem derivWithin_neg [hU : Fact (m = 0 ∨ UniqueDiffOn ℝ U)] (hk : k ≤ m
   rcases hU.out with rfl | hU'
   · obtain rfl : k = 0 := Nat.le_zero.mp hk
     ext v; simp
-  · rw [derivWithin_def, coe_neg, iteratedFDerivWithin_congr (extend_neg_eqOn f) u.2,
-      iteratedFDerivWithin_neg_apply hU' u.2]
+  · rw [derivWithin_def, coe_neg, iteratedFDerivWithin_congr (extend_neg_eqOn f) u.property,
+      iteratedFDerivWithin_neg_apply hU' u.property]
     rfl
 
 /-- Compatibility of `derivWithin k` with subtraction for `k ≤ m` under `m = 0 ∨ UniqueDiffOn ℝ U`.
@@ -426,9 +429,9 @@ theorem derivWithin_sub [hU : Fact (m = 0 ∨ UniqueDiffOn ℝ U)] (hk : k ≤ m
   rcases hU.out with rfl | hU'
   · obtain rfl : k = 0 := Nat.le_zero.mp hk
     ext v; simp
-  · rw [derivWithin_def, coe_sub, iteratedFDerivWithin_congr (extend_sub_eqOn f g) u.2,
-      iteratedFDerivWithin_sub_apply ((f.contDiffOn u u.2).of_le (by exact_mod_cast hk))
-        ((g.contDiffOn u u.2).of_le (by exact_mod_cast hk)) hU' u.2]
+  · rw [derivWithin_def, coe_sub, iteratedFDerivWithin_congr (extend_sub_eqOn f g) u.property,
+      iteratedFDerivWithin_sub_apply ((f.contDiffOn u u.property).of_le (by exact_mod_cast hk))
+        ((g.contDiffOn u u.property).of_le (by exact_mod_cast hk)) hU' u.property]
     rfl
 
 /-- Scalar homogeneity of `derivWithin k` for `k ≤ m` under `m = 0 ∨ UniqueDiffOn ℝ U`. -/
@@ -438,9 +441,10 @@ theorem derivWithin_smul [hU : Fact (m = 0 ∨ UniqueDiffOn ℝ U)] (hk : k ≤ 
   rcases hU.out with rfl | hU'
   · obtain rfl : k = 0 := Nat.le_zero.mp hk
     ext v; simp
-  · rw [derivWithin_def, coe_smul, iteratedFDerivWithin_congr (extend_smul_eqOn c f) u.2,
-      iteratedFDerivWithin_const_smul_apply ((f.contDiffOn u u.2).of_le (by exact_mod_cast hk))
-        hU' u.2]
+  · rw [derivWithin_def, coe_smul, iteratedFDerivWithin_congr (extend_smul_eqOn c f) u.property,
+      iteratedFDerivWithin_const_smul_apply ((f.contDiffOn u u.property).of_le
+        (by exact_mod_cast hk))
+        hU' u.property]
     rfl
 
 /-- Each iterated derivative field `u ↦ f.derivWithin k u` of order `k ≤ m` is continuous on `U`.
@@ -818,34 +822,34 @@ theorem continuous_multiIndexDerivWithin_prod [CompactSpace U] [Fact (m = 0 ∨ 
 /-- Finite type structure on multi-indices `α : Fin d → ℕ` of total degree `∑ j, α j ≤ m`. -/
 scoped instance instFintypeMultiIndexLe (d m : ℕ) : Fintype {α : Fin d → ℕ // ∑ j, α j ≤ m} :=
   Fintype.ofEquiv {α : Fin d → Fin (m + 1) // ∑ j, (α j : ℕ) ≤ m}
-    { toFun := fun α ↦ ⟨fun j ↦ (α.1 j : ℕ), α.2⟩
+    { toFun := fun α ↦ ⟨fun j ↦ (α.val j : ℕ), α.property⟩
       invFun := fun α ↦
-        ⟨fun j ↦ ⟨α.1 j, Nat.lt_succ_of_le
-          ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)).trans α.2)⟩,
-          α.2⟩
+        ⟨fun j ↦ ⟨α.val j, Nat.lt_succ_of_le
+          ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)).trans α.property)⟩,
+          α.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
 private def multiIndexLeEquivNatSum (d m : ℕ) :
     {α : Fin d → ℕ // ∑ j, α j ≤ m} ≃ {P : Fin (d + 1) → ℕ // ∑ i, P i = m} where
   toFun α :=
-    ⟨Fin.cons (m - ∑ j, α.1 j) α.1, by
+    ⟨Fin.cons (m - ∑ j, α.val j) α.val, by
       rw [Fin.sum_univ_succ, Fin.cons_zero]
       simp only [Fin.cons_succ]
-      exact Nat.sub_add_cancel α.2⟩
+      exact Nat.sub_add_cancel α.property⟩
   invFun P :=
-    ⟨Fin.tail P.1, by
-      have h := P.2
+    ⟨Fin.tail P.val, by
+      have h := P.property
       rw [Fin.sum_univ_succ] at h
-      change P.1 0 + ∑ j, (Fin.tail P.1) j = m at h
+      change P.val 0 + ∑ j, (Fin.tail P.val) j = m at h
       omega⟩
   left_inv α := Subtype.ext (by ext j; simp)
   right_inv P := by
     ext i
     refine Fin.cases ?_ (fun j ↦ by simp [Fin.tail]) i
-    have h := P.2
+    have h := P.property
     rw [Fin.sum_univ_succ] at h
-    change P.1 0 + ∑ j, (Fin.tail P.1) j = m at h
+    change P.val 0 + ∑ j, (Fin.tail P.val) j = m at h
     simp only [Fin.cons_zero]
     omega
 

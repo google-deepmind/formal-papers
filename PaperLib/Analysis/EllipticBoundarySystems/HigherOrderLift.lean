@@ -113,7 +113,7 @@ private theorem exists_continuousLinear_factor_of_hilbertEmbedding
     exact Submodule.sub_mem _ ⟨u, rfl⟩ hPu
   let e : LinearMap.range ι.toLinearMap ≃ₗ[ℝ] X :=
     (LinearEquiv.ofInjective ι.toLinearMap hι_inj).symm
-  have he_apply (y : LinearMap.range ι.toLinearMap) : ι (e y) = y.1 := by
+  have he_apply (y : LinearMap.range ι.toLinearMap) : ι (e y) = y.val := by
     have h1 := (LinearEquiv.ofInjective ι.toLinearMap hι_inj).apply_symm_apply y
     exact congrArg Subtype.val h1
   let invR : LinearMap.range ι.toLinearMap →L[ℝ] X :=
@@ -170,13 +170,13 @@ private abbrev WkpGradSpace (Ω : Opens E) (j : ℕ) : Type _ :=
 /-- The ambient Hilbert space into which `Wkp volume Ω 2 k` embeds. -/
 private abbrev WkpTotalHilbert (Ω : Opens E) (k : ℕ) : Type _ :=
   WithLp 2 (Lp ℝ 2 ((volume : Measure E).restrict (Ω : Set E)) ×
-    PiLp 2 (fun j : Fin k ↦ WkpGradSpace Ω j.1))
+    PiLp 2 (fun j : Fin k ↦ WkpGradSpace Ω j.val))
 
 /-- The continuous projection extracting the `j`-th iterated weak gradient (`0 ≤ j < k`) from
 `Wkp volume Ω 2 k`. -/
 private def wkpGradAt (Ω : Opens E) :
     ∀ (k : ℕ) (j : Fin k), Wkp (volume : Measure E) Ω 2 k →L[ℝ]
-      Lp (IteratedGradient E j.1) 2 ((volume : Measure E).restrict (Ω : Set E))
+      Lp (IteratedGradient E j.val) 2 ((volume : Measure E).restrict (Ω : Set E))
   | 0, j => Fin.elim0 j
   | k + 1, j =>
       Fin.lastCases (Wkp.iteratedGradientL k)
@@ -204,11 +204,11 @@ private theorem wkp_norm_sq_eq_value_add_sum (Ω : Opens E) :
 /-- Continuous linear embedding of `Wkp volume Ω 2 k` into `WkpTotalHilbert Ω k`. -/
 private def wkpToHilbert (Ω : Opens E) (k : ℕ) :
     Wkp (volume : Measure E) Ω 2 k →L[ℝ] WkpTotalHilbert Ω k :=
-  let gradComp (j : Fin k) : Wkp (volume : Measure E) Ω 2 k →L[ℝ] WkpGradSpace Ω j.1 :=
-    ((iteratedGradEquiv E j.1).toContinuousLinearMap.compLpL 2
+  let gradComp (j : Fin k) : Wkp (volume : Measure E) Ω 2 k →L[ℝ] WkpGradSpace Ω j.val :=
+    ((iteratedGradEquiv E j.val).toContinuousLinearMap.compLpL 2
       ((volume : Measure E).restrict (Ω : Set E))).comp (wkpGradAt Ω k j)
-  let ePi := PiLp.continuousLinearEquiv 2 ℝ (fun j : Fin k ↦ WkpGradSpace Ω j.1)
-  let gradPi : Wkp (volume : Measure E) Ω 2 k →L[ℝ] PiLp 2 (fun j : Fin k ↦ WkpGradSpace Ω j.1) :=
+  let ePi := PiLp.continuousLinearEquiv 2 ℝ (fun j : Fin k ↦ WkpGradSpace Ω j.val)
+  let gradPi : Wkp (volume : Measure E) Ω 2 k →L[ℝ] PiLp 2 (fun j : Fin k ↦ WkpGradSpace Ω j.val) :=
     ePi.symm.toContinuousLinearMap.comp (ContinuousLinearMap.pi gradComp)
   (WithLp.prodContinuousLinearEquiv 2 ℝ _ _).symm.toContinuousLinearMap.comp
     ((Wkp.valueL k).prod gradPi)
@@ -241,8 +241,8 @@ theorem exists_wkp_trace_liftHigh {Y : Type*} [NormedAddCommGroup Y] [NormedSpac
     (Ω : Opens E) (k : ℕ) (T : Wkp (volume : Measure E) Ω 2 k →L[ℝ] Y) :
     ∃ L : Wkp (volume : Measure E) Ω 2 k →L[ℝ] Wkp (volume : Measure E) Ω 2 k,
       (∀ u, T (L u) = T u) ∧ (∀ u₁ u₂, T u₁ = T u₂ → L u₁ = L u₂) := by
-  let M : ℝ := 1 + ∑ j : Fin k, ‖(iteratedGradEquiv E j.1).symm.toContinuousLinearMap‖ ^ 2
-  have hsum_nn : 0 ≤ ∑ j : Fin k, ‖(iteratedGradEquiv E j.1).symm.toContinuousLinearMap‖ ^ 2 :=
+  let M : ℝ := 1 + ∑ j : Fin k, ‖(iteratedGradEquiv E j.val).symm.toContinuousLinearMap‖ ^ 2
+  have hsum_nn : 0 ≤ ∑ j : Fin k, ‖(iteratedGradEquiv E j.val).symm.toContinuousLinearMap‖ ^ 2 :=
     Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have hM_ge_one : 1 ≤ M := by linarith
   have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one hM_ge_one
@@ -251,7 +251,7 @@ theorem exists_wkp_trace_liftHigh {Y : Type*} [NormedAddCommGroup Y] [NormedSpac
   have hnorm_sq :
       ‖wkpToHilbert Ω k u‖ ^ 2 =
         ‖Wkp.value k u‖ ^ 2 +
-          ∑ j : Fin k, ‖(iteratedGradEquiv E j.1).toContinuousLinearMap.compLpL 2
+          ∑ j : Fin k, ‖(iteratedGradEquiv E j.val).toContinuousLinearMap.compLpL 2
             ((volume : Measure E).restrict (Ω : Set E)) (wkpGradAt Ω k j u)‖ ^ 2 := by
     rw [WithLp.prod_norm_sq_eq_of_L2]
     simp only [wkpToHilbert, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
@@ -262,21 +262,21 @@ theorem exists_wkp_trace_liftHigh {Y : Type*} [NormedAddCommGroup Y] [NormedSpac
     rw [wkp_norm_sq_eq_value_add_sum Ω k u, hnorm_sq, mul_add, Finset.mul_sum]
     refine add_le_add ?_ (Finset.sum_le_sum fun j _ ↦ ?_)
     · exact le_mul_of_one_le_left (sq_nonneg _) hM_ge_one
-    · have h1 := norm_le_compLpL_equiv (iteratedGradEquiv E j.1) (wkpGradAt Ω k j u)
+    · have h1 := norm_le_compLpL_equiv (iteratedGradEquiv E j.val) (wkpGradAt Ω k j u)
       have h2 : ‖wkpGradAt Ω k j u‖ ^ 2 ≤
-          ‖(iteratedGradEquiv E j.1).symm.toContinuousLinearMap‖ ^ 2 *
-            ‖(iteratedGradEquiv E j.1).toContinuousLinearMap.compLpL 2
+          ‖(iteratedGradEquiv E j.val).symm.toContinuousLinearMap‖ ^ 2 *
+            ‖(iteratedGradEquiv E j.val).toContinuousLinearMap.compLpL 2
               ((volume : Measure E).restrict (Ω : Set E)) (wkpGradAt Ω k j u)‖ ^ 2 := by
         calc
           ‖wkpGradAt Ω k j u‖ ^ 2
-              ≤ (‖(iteratedGradEquiv E j.1).symm.toContinuousLinearMap‖ *
-                  ‖(iteratedGradEquiv E j.1).toContinuousLinearMap.compLpL 2
+              ≤ (‖(iteratedGradEquiv E j.val).symm.toContinuousLinearMap‖ *
+                  ‖(iteratedGradEquiv E j.val).toContinuousLinearMap.compLpL 2
                     ((volume : Measure E).restrict (Ω : Set E)) (wkpGradAt Ω k j u)‖) ^ 2 :=
                 pow_le_pow_left₀ (norm_nonneg _) h1 2
           _ = _ := mul_pow _ _ 2
-      have hMj : ‖(iteratedGradEquiv E j.1).symm.toContinuousLinearMap‖ ^ 2 ≤ M := by
+      have hMj : ‖(iteratedGradEquiv E j.val).symm.toContinuousLinearMap‖ ^ 2 ≤ M := by
         have hle := Finset.single_le_sum
-          (f := fun i : Fin k ↦ ‖(iteratedGradEquiv E i.1).symm.toContinuousLinearMap‖ ^ 2)
+          (f := fun i : Fin k ↦ ‖(iteratedGradEquiv E i.val).symm.toContinuousLinearMap‖ ^ 2)
           (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ j)
         linarith
       exact h2.trans (mul_le_mul_of_nonneg_right hMj (sq_nonneg _))

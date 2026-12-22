@@ -8,7 +8,8 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Lattice.Nat
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
-public import TauCeti.Combinatorics.Graph.Isomorphism
+public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
+public import TauCeti.Combinatorics.Graph.Isomorphism.Subgraph
 public import TauCeti.Combinatorics.Graph.Matching.Basic
 
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
@@ -39,6 +40,11 @@ to finite `SimpleGraph`s.
   `Graph.matchingIndex_eq_one_iff_exists_perfectMatching_of_not_connected`.
 * Simple-graph bridge: `SimpleGraph.matchingIndex`, `SimpleGraph.Iso.matchingIndex_eq`,
   `SimpleGraph.KrennGuConjectureAt`, `SimpleGraph.krennGuConjectureAt_iff_ofSimpleGraph`.
+
+## References
+
+* L. Sunil Chandran, Rishikesh Gajjala, *Connectivity Bounds for GHZ Graphs*, arXiv:2610.22190
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,11 +64,11 @@ variable {V : Type u} {E : Type v}
 /-- The product of the edge weights `w e.1` over all edges `e` in a matching `M`. -/
 noncomputable def matchingWeight (G : Graph V E) [Finite E(G)] (w : E → ℂ)
     (M : Set E(G)) : ℂ :=
-  ∏ e ∈ (Set.toFinite M).toFinset, w e.1
+  ∏ e ∈ (Set.toFinite M).toFinset, w e.val
 
 /-- Definitional unfolding of `Graph.matchingWeight`. -/
 theorem matchingWeight_def (G : Graph V E) [Finite E(G)] (w : E → ℂ) (M : Set E(G)) :
-    G.matchingWeight w M = ∏ e ∈ (Set.toFinite M).toFinset, w e.1 := by rfl
+    G.matchingWeight w M = ∏ e ∈ (Set.toFinite M).toFinset, w e.val := by rfl
 
 /-- The empty edge set has matching weight `1`. -/
 @[simp]
@@ -73,12 +79,12 @@ theorem matchingWeight_empty (G : Graph V E) [Finite E(G)] (w : E → ℂ) :
 /-- If every edge weight on `E(G)` is nonzero, then every matching weight is nonzero. -/
 theorem matchingWeight_ne_zero (G : Graph V E) [Finite E(G)] {w : E → ℂ}
     (hw : ∀ e ∈ E(G), w e ≠ 0) (M : Set E(G)) : G.matchingWeight w M ≠ 0 := by
-  rw [matchingWeight_def, Finset.prod_ne_zero_iff]; exact fun e _ ↦ hw e.1 e.2
+  rw [matchingWeight_def, Finset.prod_ne_zero_iff]; exact fun e _ ↦ hw e.val e.property
 
 /-- Inserting a fresh edge multiplies the matching weight by its weight. -/
 theorem matchingWeight_insert (G : Graph V E) [Finite E(G)] (w : E → ℂ)
     {e : E(G)} {M : Set E(G)} (he : e ∉ M) :
-    G.matchingWeight w (insert e M) = w e.1 * G.matchingWeight w M := by
+    G.matchingWeight w (insert e M) = w e.val * G.matchingWeight w M := by
   classical
   rw [matchingWeight_def, matchingWeight_def,
     show (Set.toFinite (insert e M)).toFinset = insert e (Set.toFinite M).toFinset by ext; simp,
@@ -88,14 +94,14 @@ theorem matchingWeight_insert (G : Graph V E) [Finite E(G)] (w : E → ℂ)
 each vertex receives the color of the unique edge of `M` incident to it. -/
 noncomputable def inheritedColoring (G : Graph V E) (c : E → ℕ) {M : Set E(G)}
     (hM : G.IsPerfectMatching M) (v : V(G)) : ℕ :=
-  c (Classical.choose (hM.existsUnique_inc v)).1
+  c (Classical.choose (hM.existsUnique_inc v)).val
 
 /-- A vertex receives color `k` under `inheritedColoring` iff the unique edge of `M` incident
 to it has color `k`. -/
 @[simp]
 theorem inheritedColoring_eq_iff (G : Graph V E) (c : E → ℕ) {M : Set E(G)}
     (hM : G.IsPerfectMatching M) (v : V(G)) (k : ℕ) :
-    G.inheritedColoring c hM v = k ↔ ∃ e ∈ M, G.Inc e.1 v.1 ∧ c e.1 = k := by
+    G.inheritedColoring c hM v = k ↔ ∃ e ∈ M, G.Inc e.val v.val ∧ c e.val = k := by
   refine ⟨fun hk ↦ let hs := (Classical.choose_spec (hM.existsUnique_inc v)).1
     ⟨_, hs.1, hs.2, hk⟩, fun ⟨e, heM, hev, hec⟩ ↦ ?_⟩
   rw [inheritedColoring, (hM.existsUnique_inc v).unique
@@ -103,14 +109,14 @@ theorem inheritedColoring_eq_iff (G : Graph V E) (c : E → ℕ) {M : Set E(G)}
 
 /-- The set of perfect matchings of `G` whose induced vertex coloring equals `vc`. -/
 def matchingsOfColoring (G : Graph V E) (c : E → ℕ) (vc : V(G) → ℕ) : Set (Set E(G)) :=
-  {M | G.IsPerfectMatching M ∧ ∀ v : V(G), ∃ e ∈ M, G.Inc e.1 v.1 ∧ c e.1 = vc v}
+  {M | G.IsPerfectMatching M ∧ ∀ v : V(G), ∃ e ∈ M, G.Inc e.val v.val ∧ c e.val = vc v}
 
 /-- Membership characterization for `Graph.matchingsOfColoring`. -/
 @[simp]
 theorem mem_matchingsOfColoring_iff (G : Graph V E) (c : E → ℕ) (vc : V(G) → ℕ)
     (M : Set E(G)) :
     M ∈ G.matchingsOfColoring c vc ↔
-      G.IsPerfectMatching M ∧ ∀ v : V(G), ∃ e ∈ M, G.Inc e.1 v.1 ∧ c e.1 = vc v := Iff.rfl
+      G.IsPerfectMatching M ∧ ∀ v : V(G), ∃ e ∈ M, G.Inc e.val v.val ∧ c e.val = vc v := Iff.rfl
 
 /-- A matching belongs to `matchingsOfColoring c vc` iff it is a perfect matching whose
 inherited coloring equals `vc`. -/
@@ -180,7 +186,7 @@ theorem mem_feasibleMonochromaticColorings_iff (G : Graph V E) (c : E → ℕ) (
 
 private theorem feasibleMonochromaticColorings_subset_range (G : Graph V E) (c : E → ℕ)
     (hV : V(G).Nonempty) :
-    G.feasibleMonochromaticColorings c ⊆ Set.range (fun e : E(G) ↦ fun _ : V(G) ↦ c e.1) := by
+    G.feasibleMonochromaticColorings c ⊆ Set.range (fun e : E(G) ↦ fun _ : V(G) ↦ c e.val) := by
   obtain ⟨v₀, hv₀⟩ := hV; rintro vc ⟨⟨M, hM⟩, hmono⟩
   obtain ⟨e, -, -, hec⟩ := (G.mem_matchingsOfColoring_iff c vc M).1 hM |>.2 ⟨v₀, hv₀⟩
   exact ⟨e, funext fun v ↦ hec.trans (hmono ⟨v₀, hv₀⟩ v)⟩
@@ -191,7 +197,7 @@ theorem finite_feasibleMonochromaticColorings (G : Graph V E) [Finite E(G)] (c :
     (G.feasibleMonochromaticColorings c).Finite := by
   by_cases hV : V(G).Nonempty
   · exact (Set.finite_range _).subset (G.feasibleMonochromaticColorings_subset_range c hV)
-  · have : IsEmpty V(G) := ⟨fun v ↦ hV ⟨v.1, v.2⟩⟩; exact Set.toFinite _
+  · have : IsEmpty V(G) := ⟨fun v ↦ hV ⟨v.val, v.property⟩⟩; exact Set.toFinite _
 
 /-- `(G, c, w)` is a GHZ edge-colored, edge-weighted multigraph when every actual edge has
 nonzero weight, every feasible monochromatic vertex coloring has total weight `1`, and every
@@ -230,7 +236,7 @@ theorem IsGhzGraph.feasible_of_monochromatic_weight_ne_zero {G : Graph V E} [Fin
     {c : E → ℕ} {w : E → ℂ} (_ : G.IsGhzGraph c w) {vc : V(G) → ℕ}
     (hmono : IsMonochromaticColoring vc) (hw : G.coloringWeight c w vc ≠ 0) :
     vc ∈ G.feasibleMonochromaticColorings c :=
-  ⟨Set.nonempty_iff_ne_empty.2 fun hemp ↦ hw (G.coloringWeight_eq_zero_of_empty c w hemp), hmono⟩
+  ⟨Set.ne_empty_iff_nonempty.1 fun hemp ↦ hw (G.coloringWeight_eq_zero_of_empty c w hemp), hmono⟩
 
 /-- The GHZ dimension of an edge coloring `c` on `G`: the number of feasible monochromatic
 vertex colorings. -/
@@ -259,7 +265,7 @@ private theorem ghzDimension_le_max_one_card (G : Graph V E) [Finite E(G)] (c : 
   · refine ((Set.ncard_le_ncard (G.feasibleMonochromaticColorings_subset_range c hV)
       (Set.finite_range _)).trans ?_).trans (le_max_right _ _)
     rw [← Set.image_univ, ← Set.ncard_univ E(G)]; exact Set.ncard_image_le (Set.toFinite _)
-  · have : IsEmpty V(G) := ⟨fun v ↦ hV ⟨v.1, v.2⟩⟩
+  · have : IsEmpty V(G) := ⟨fun v ↦ hV ⟨v.val, v.property⟩⟩
     have hle := Set.ncard_le_ncard (Set.subset_univ (G.feasibleMonochromaticColorings c))
       (Set.toFinite _)
     rw [Set.ncard_univ, Nat.card_eq_one_iff_unique.2 ⟨inferInstance, inferInstance⟩] at hle
@@ -296,7 +302,7 @@ private theorem exists_isGhzGraph_of_exists_perfectMatching (G : Graph V E) [Fin
   · obtain ⟨v₀, hv₀⟩ := hV; let v0 : V(G) := ⟨v₀, hv₀⟩
     let pms : Set (Set E(G)) := {M | G.IsPerfectMatching M}; let N : ℕ := pms.ncard
     have hN_ne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 ((Set.ncard_pos (Set.toFinite pms)).2 hpm).ne'
-    let w : E → ℂ := fun e ↦ if G.Inc e v0.1 then (N : ℂ)⁻¹ else 1
+    let w : E → ℂ := fun e ↦ if G.Inc e v0.val then (N : ℂ)⁻¹ else 1
     have hmc (vc : V(G) → ℕ) :
         G.matchingsOfColoring c vc = if vc = (fun _ ↦ 0) then pms else ∅ := by
       split_ifs with hvc
@@ -307,7 +313,7 @@ private theorem exists_isGhzGraph_of_exists_perfectMatching (G : Graph V E) [Fin
     have hmw (M : Set E(G)) (hM : M ∈ pms) : G.matchingWeight w M = (N : ℂ)⁻¹ := by
       obtain ⟨e₀, ⟨he₀M, he₀v⟩, he₀u⟩ := hM.existsUnique_inc v0
       rw [matchingWeight_def, ← Finset.mul_prod_erase _ _ ((Set.Finite.mem_toFinset _).2 he₀M),
-        Finset.prod_eq_one fun e he ↦ by simp [w, show ¬ G.Inc e.1 v0.1 from fun hi ↦
+        Finset.prod_eq_one fun e he ↦ by simp [w, show ¬ G.Inc e.val v0.val from fun hi ↦
           (Finset.mem_erase.1 he).1
             (he₀u e ⟨(Set.Finite.mem_toFinset _).1 (Finset.mem_erase.1 he).2, hi⟩)]]
       simp [w, he₀v]
@@ -326,8 +332,8 @@ private theorem exists_isGhzGraph_of_exists_perfectMatching (G : Graph V E) [Fin
       hne.ne_empty (by rw [hmc vc, ite_eq_right_iff.mpr fun h ↦ (h0 h).elim])
     exact hvc ▸ hcw0
   · have hempV : V(G) = ∅ := Set.not_nonempty_iff_eq_empty.1 hV
-    have : IsEmpty V(G) := ⟨fun v ↦ hV ⟨v.1, v.2⟩⟩
-    have : IsEmpty E(G) := ⟨fun e ↦ let ⟨x, _, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.2
+    have : IsEmpty V(G) := ⟨fun v ↦ hV ⟨v.val, v.property⟩⟩
+    have : IsEmpty E(G) := ⟨fun e ↦ let ⟨x, _, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.property
       Set.eq_empty_iff_forall_notMem.1 hempV x hxy.left_mem⟩
     have hmc (vc : V(G) → ℕ) : G.matchingsOfColoring c vc = {∅} := Set.ext fun M ↦
       ⟨fun _ ↦ Set.eq_empty_of_isEmpty M,
@@ -366,20 +372,20 @@ private theorem Iso.isPerfectMatching_image {V' : Type u'} {E' : Type v'} {G : G
     {H : Graph V' E'} (φ : G.Iso H) {M : Set E(G)} (hM : G.IsPerfectMatching M) :
     H.IsPerfectMatching (φ.edgeEquiv '' M) := by
   rw [isPerfectMatching_def, isMatching_def] at hM ⊢
-  have hxy (y : V(H)) : (φ.vertexEquiv (φ.vertexEquiv.symm y)).1 = y.1 :=
+  have hxy (y : V(H)) : (φ.vertexEquiv (φ.vertexEquiv.symm y)).val = y.val :=
     congrArg Subtype.val (φ.vertexEquiv.apply_symm_apply y)
   refine ⟨⟨?_, ?_⟩, fun w ↦ let ⟨e, heM, hev⟩ := hM.2 (φ.vertexEquiv.symm w)
     ⟨φ.edgeEquiv e, ⟨e, heM, rfl⟩,
       by simpa only [Equiv.apply_symm_apply] using (φ.map_inc_iff e _).2 hev⟩⟩
   · rintro _ ⟨e, he, rfl⟩ y hy
     by_cases hyH : y ∈ V(H)
-    · exact hM.1.1 e he (φ.vertexEquiv.symm ⟨y, hyH⟩).1 <| by
+    · exact hM.1.1 e he (φ.vertexEquiv.symm ⟨y, hyH⟩).val <| by
         rw [← Graph.isLink_self_iff, ← φ.map_isLink_iff, Graph.isLink_self_iff, hxy ⟨y, hyH⟩]
         exact hy
     · exact hyH hy.vertex_mem
   · rintro _ ⟨e, he, rfl⟩ _ ⟨f, hf, rfl⟩ hef y ⟨hey, hfy⟩
     let x := φ.vertexEquiv.symm ⟨y, hey.vertex_mem⟩
-    exact hM.1.2 e he f hf (fun h ↦ hef (congrArg φ.edgeEquiv h)) x.1
+    exact hM.1.2 e he f hf (fun h ↦ hef (congrArg φ.edgeEquiv h)) x.val
       ⟨(φ.map_inc_iff e x).1 ((hxy ⟨y, hey.vertex_mem⟩).symm ▸ hey),
        (φ.map_inc_iff f x).1 ((hxy ⟨y, hey.vertex_mem⟩).symm ▸ hfy)⟩
 
@@ -394,10 +400,12 @@ private theorem Iso.matchingIndex_le {V' : Type u'} {E' : Type v'} {G : Graph V 
     G.matchingIndex ≤ H.matchingIndex := by
   classical
   obtain ⟨c, w, hghz, hc⟩ := G.exists_isGhzGraph_ghzDimension_eq_matchingIndex; rw [← hc]
-  let c' : E' → ℕ := fun e ↦ if he : e ∈ E(H) then c (φ.edgeEquiv.symm ⟨e, he⟩).1 else 0
-  let w' : E' → ℂ := fun e ↦ if he : e ∈ E(H) then w (φ.edgeEquiv.symm ⟨e, he⟩).1 else 0
-  have hc'_eq (e : E(G)) : c' (φ.edgeEquiv e).1 = c e.1 := by simp [c', (φ.edgeEquiv e).2]
-  have hw'_eq (e : E(G)) : w' (φ.edgeEquiv e).1 = w e.1 := by simp [w', (φ.edgeEquiv e).2]
+  let c' : E' → ℕ := fun e ↦ if he : e ∈ E(H) then c (φ.edgeEquiv.symm ⟨e, he⟩).val else 0
+  let w' : E' → ℂ := fun e ↦ if he : e ∈ E(H) then w (φ.edgeEquiv.symm ⟨e, he⟩).val else 0
+  have hc'_eq (e : E(G)) : c' (φ.edgeEquiv e).val = c e.val := by
+    simp [c', (φ.edgeEquiv e).property]
+  have hw'_eq (e : E(G)) : w' (φ.edgeEquiv e).val = w e.val := by
+    simp [w', (φ.edgeEquiv e).property]
   have hmw (M : Set E(G)) : H.matchingWeight w' (φ.edgeEquiv '' M) = G.matchingWeight w M := by
     rw [matchingWeight_def, matchingWeight_def, show (Set.toFinite (φ.edgeEquiv '' M)).toFinset =
         (Set.toFinite M).toFinset.image φ.edgeEquiv by
@@ -435,7 +443,8 @@ private theorem Iso.matchingIndex_le {V' : Type u'} {E' : Type v'} {G : Graph V 
   have hcomp (vc' : V(H) → ℕ) :
       vc' = (vc' ∘ φ.vertexEquiv) ∘ φ.vertexEquiv.symm := by ext v'; simp
   have hghz' : H.IsGhzGraph c' w' := ⟨fun e he ↦ by
-      simp only [w', he, ↓reduceDIte]; exact hghz.weight_ne_zero (φ.edgeEquiv.symm ⟨e, he⟩).2,
+      simp only [w', he, ↓reduceDIte]; exact hghz.weight_ne_zero (φ.edgeEquiv.symm ⟨e,
+        he⟩).property,
     fun vc' hne' hmono' ↦ by
       rw [hcomp vc'] at hne' hmono' ⊢; rw [hcw]
       obtain ⟨_, M, hM, _⟩ := hmc (vc' ∘ φ.vertexEquiv) ▸ hne'
@@ -490,27 +499,27 @@ theorem krennGuConjecture_def :
 private def mapEquiv {V : Type u} {E : Type v} {V' : Type u'} {E' : Type v'}
     (G : Graph V E) (eV : V(G) ≃ V') (eE : E(G) ≃ E') : Graph V' E' where
   vertexSet := Set.univ; edgeSet := Set.univ
-  IsLink e' x' y' := G.IsLink (eE.symm e').1 (eV.symm x').1 (eV.symm y').1
+  IsLink e' x' y' := G.IsLink (eE.symm e').val (eV.symm x').val (eV.symm y').val
   isLink_symm _ _ := ⟨fun _ _ h ↦ h.symm⟩
   eq_or_eq_of_isLink_of_isLink _ _ _ _ _ h1 h2 := (h1.left_eq_or_eq h2).elim
     (fun h ↦ Or.inl (eV.symm.injective (Subtype.ext h)))
     (fun h ↦ Or.inr (eV.symm.injective (Subtype.ext h)))
   edge_mem_iff_exists_isLink e' := ⟨fun _ ↦ by
-    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet (eE.symm e').2
+    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet (eE.symm e').property
     exact ⟨eV ⟨x, hxy.left_mem⟩, eV ⟨y, hxy.right_mem⟩, by simpa using hxy⟩, fun _ ↦ trivial⟩
 
 private def isoMapEquiv {V : Type u} {E : Type v} {V' : Type u'} {E' : Type v'}
     (G : Graph V E) (eV : V(G) ≃ V') (eE : E(G) ≃ E') : G.Iso (G.mapEquiv eV eE) where
   vertexEquiv := eV.trans (Equiv.Set.univ V').symm; edgeEquiv := eE.trans (Equiv.Set.univ E').symm
   map_isLink_iff e x y := by
-    change G.IsLink (eE.symm (eE e)).1 (eV.symm (eV x)).1 (eV.symm (eV y)).1 ↔
-      G.IsLink e.1 x.1 y.1
+    change G.IsLink (eE.symm (eE e)).val (eV.symm (eV x)).val (eV.symm (eV y)).val ↔
+      G.IsLink e.val x.val y.val
     simp only [Equiv.symm_apply_apply]
 
 private theorem mapEquiv_loopless_ncard {V : Type u} {E : Type v} {V' : Type u'} {E' : Type v'}
     (G : Graph V E) [G.Loopless] (eV : V(G) ≃ V') (eE : E(G) ≃ E') :
     (G.mapEquiv eV eE).Loopless ∧ V(G.mapEquiv eV eE).ncard = V(G).ncard :=
-  ⟨⟨fun e' x' hx' ↦ G.not_isLoopAt (eE.symm e').1 (eV.symm x').1 hx'⟩, by
+  ⟨⟨fun e' x' hx' ↦ G.not_isLoopAt (eE.symm e').val (eV.symm x').val hx'⟩, by
     rw [show V(G.mapEquiv eV eE).ncard = Nat.card V' from Set.ncard_univ _,
       ← Nat.card_congr eV, ← Set.ncard_univ, Set.ncard_coe]⟩
 
@@ -567,8 +576,8 @@ theorem matchingIndex_banana_eq (t : ℕ) :
   let B := Graph.banana (0 : Fin 2) 1 (Set.univ : Set (Fin t))
   have h01 : (0 : Fin 2) ≠ 1 := by decide
   have h0V : (0 : Fin 2) ∈ V(B) := by simp [B]
-  have hB_inc (e : E(B)) (v : V(B)) : B.Inc e.1 v.1 :=
-    (by simpa [B] using v.2 : v.1 = 0 ∨ v.1 = 1).elim
+  have hB_inc (e : E(B)) (v : V(B)) : B.Inc e.val v.val :=
+    (by simpa [B] using v.property : v.val = 0 ∨ v.val = 1).elim
       (fun hv ↦ ⟨1, by simp [B, hv]⟩) (fun hv ↦ ⟨0, by simp [B, hv]⟩)
   have hpm_iff (M : Set E(B)) : B.IsPerfectMatching M ↔ ∃ e : E(B), M = {e} :=
     ⟨fun hM ↦ let ⟨e, heM, _⟩ := (isPerfectMatching_def.1 hM).2 ⟨0, h0V⟩
@@ -579,20 +588,20 @@ theorem matchingIndex_banana_eq (t : ℕ) :
       ⟨fun _ _ x hx ↦ h01 (by simp only [B, banana_isLoopAt] at hx; exact hx.2.2),
        fun _ hf _ hg hfg _ _ ↦ hfg (hf.trans hg.symm)⟩, fun v ↦ ⟨e, rfl, hB_inc e v⟩⟩⟩
   have hcol_of {c : Fin t → ℕ} {vc : V(B) → ℕ} {M : Set E(B)}
-      (hM : M ∈ B.matchingsOfColoring c vc) : ∃ e : E(B), M = {e} ∧ c e.1 = vc ⟨0, h0V⟩ := by
+      (hM : M ∈ B.matchingsOfColoring c vc) : ∃ e : E(B), M = {e} ∧ c e.val = vc ⟨0, h0V⟩ := by
     obtain ⟨e, rfl⟩ := (hpm_iff M).1 hM.1
     obtain ⟨f, hf, _, hfc⟩ := hM.2 ⟨0, h0V⟩; exact ⟨e, rfl, Set.mem_singleton_iff.1 hf ▸ hfc⟩
   apply le_antisymm
   · obtain ⟨c, _, _, hc⟩ := B.exists_isGhzGraph_ghzDimension_eq_matchingIndex
     rw [← hc, B.ghzDimension_eq_ncard_colors c ⟨0, h0V⟩]
     have hsub : {k : ℕ | (B.matchingsOfColoring c (fun _ ↦ k)).Nonempty} ⊆
-        Set.range (fun e : E(B) ↦ c e.1) := fun k ⟨_, hM⟩ ↦
+        Set.range (fun e : E(B) ↦ c e.val) := fun k ⟨_, hM⟩ ↦
       let ⟨e, _, hec⟩ := hcol_of hM; ⟨e, hec⟩
     refine (Set.ncard_le_ncard hsub (Set.finite_range _)).trans ?_
     rw [← Set.image_univ]
     exact (Set.ncard_image_le (Set.toFinite _)).trans (by simp [B, Set.ncard_univ])
   · let c : Fin t → ℕ := Fin.val; let w : Fin t → ℂ := fun _ ↦ 1
-    have hmc (k : Fin t) : B.matchingsOfColoring c (fun _ ↦ k.1) = {{⟨k, trivial⟩}} :=
+    have hmc (k : Fin t) : B.matchingsOfColoring c (fun _ ↦ k.val) = {{⟨k, trivial⟩}} :=
       Set.ext fun M ↦ ⟨fun hM ↦ let ⟨_, heq, hec⟩ := hcol_of hM
         heq ▸ congrArg singleton (Subtype.ext (Fin.ext hec)),
         fun h ↦ h ▸ ⟨(hpm_iff {⟨k, trivial⟩}).2 ⟨⟨k, trivial⟩, rfl⟩,
@@ -600,7 +609,7 @@ theorem matchingIndex_banana_eq (t : ℕ) :
     have hghz : B.IsGhzGraph c w := ⟨fun _ _ ↦ one_ne_zero, fun vc ⟨M, hM⟩ hmono ↦ by
         obtain ⟨k, rfl⟩ := (isMonochromaticColoring_iff_exists_const vc).1 hmono
         obtain ⟨e, _, hec⟩ := hcol_of hM
-        rw [← hec, B.coloringWeight_eq_single c w (hmc e.1), matchingWeight_def]; simp [w],
+        rw [← hec, B.coloringWeight_eq_single c w (hmc e.val), matchingWeight_def]; simp [w],
       fun vc hnon ↦ by
         rw [B.coloringWeight_eq_zero_of_empty]
         refine Set.eq_empty_of_forall_notMem fun M ⟨hpm, hcov⟩ ↦ hnon fun u v ↦ ?_
@@ -645,27 +654,27 @@ theorem matchingIndex_le_one_of_not_connected (G : Graph V E) [Finite E(G)]
   obtain ⟨k₁, rfl⟩ := (isMonochromaticColoring_iff_exists_const vc₁).1 hvc1.2
   obtain ⟨k₂, rfl⟩ := (isMonochromaticColoring_iff_exists_const vc₂).1 hvc2.2
   have hk12 : k₁ ≠ k₂ := fun h ↦ h12 (h ▸ rfl)
-  let pmH (k : ℕ) : Set (Set E(G)) := {A | (∀ e ∈ A, e.1 ∈ E(H)) ∧ G.IsMatching A ∧
-    ∀ x ∈ V(H), ∃ e ∈ A, G.Inc e.1 x ∧ c e.1 = k}
-  let pmC (k : ℕ) : Set (Set E(G)) := {B | (∀ e ∈ B, e.1 ∉ E(H)) ∧ G.IsMatching B ∧
-    ∀ x ∈ V(G), x ∉ V(H) → ∃ e ∈ B, G.Inc e.1 x ∧ c e.1 = k}
+  let pmH (k : ℕ) : Set (Set E(G)) := {A | (∀ e ∈ A, e.val ∈ E(H)) ∧ G.IsMatching A ∧
+    ∀ x ∈ V(H), ∃ e ∈ A, G.Inc e.val x ∧ c e.val = k}
+  let pmC (k : ℕ) : Set (Set E(G)) := {B | (∀ e ∈ B, e.val ∉ E(H)) ∧ G.IsMatching B ∧
+    ∀ x ∈ V(G), x ∉ V(H) → ∃ e ∈ B, G.Inc e.val x ∧ c e.val = k}
   let sumH (k : ℕ) : ℂ := ∑ A ∈ (Set.toFinite (pmH k)).toFinset, G.matchingWeight w A
   let sumC (k : ℕ) : ℂ := ∑ B ∈ (Set.toFinite (pmC k)).toFinset, G.matchingWeight w B
-  have hedge_H {e : E(G)} {x : V} (heH : e.1 ∈ E(H)) : G.Inc e.1 x → x ∈ V(H) :=
+  have hedge_H {e : E(G)} {x : V} (heH : e.val ∈ E(H)) : G.Inc e.val x → x ∈ V(H) :=
     fun ⟨_, hl⟩ ↦ ((hH.le.isLink_iff heH).2 hl).left_mem
   have hsplit (a b : ℕ) :
-      G.coloringWeight c w (fun v ↦ if v.1 ∈ V(H) then a else b) = sumH a * sumC b := by
-    let vc : V(G) → ℕ := fun v ↦ if v.1 ∈ V(H) then a else b
+      G.coloringWeight c w (fun v ↦ if v.val ∈ V(H) then a else b) = sumH a * sumC b := by
+    let vc : V(G) → ℕ := fun v ↦ if v.val ∈ V(H) then a else b
     rw [Finset.sum_mul_sum, ← Finset.sum_product', coloringWeight_def]; symm
     refine Finset.sum_bij (fun p _ ↦ p.1 ∪ p.2) ?_ ?_ ?_ ?_
     · rintro ⟨A, B⟩ hp; obtain ⟨hA, hB⟩ := Finset.mem_product.1 hp
       obtain ⟨hAe, hAm, hAc⟩ := (Set.Finite.mem_toFinset _).1 hA
       obtain ⟨hBe, hBm, hBc⟩ := (Set.Finite.mem_toFinset _).1 hB
       rw [Set.Finite.mem_toFinset, mem_matchingsOfColoring_iff, isPerfectMatching_def]
-      have hcov (v : V(G)) : ∃ e ∈ A ∪ B, G.Inc e.1 v.1 ∧ c e.1 = vc v := by
-        by_cases hv : v.1 ∈ V(H)
-        · obtain ⟨e, heA, hev, hec⟩ := hAc v.1 hv; exact ⟨e, Or.inl heA, hev, by simpa [vc, hv]⟩
-        · obtain ⟨e, heB, hev, hec⟩ := hBc v.1 v.2 hv
+      have hcov (v : V(G)) : ∃ e ∈ A ∪ B, G.Inc e.val v.val ∧ c e.val = vc v := by
+        by_cases hv : v.val ∈ V(H)
+        · obtain ⟨e, heA, hev, hec⟩ := hAc v.val hv; exact ⟨e, Or.inl heA, hev, by simpa [vc, hv]⟩
+        · obtain ⟨e, heB, hev, hec⟩ := hBc v.val v.property hv
           exact ⟨e, Or.inr heB, hev, by simpa [vc, hv]⟩
       refine ⟨⟨isMatching_union_of_disjoint_support hAm hBm (Set.disjoint_left.2 fun x hxA hxB ↦
         let ⟨_, heA, hex⟩ := mem_matchingSupport.1 hxA
@@ -673,8 +682,8 @@ theorem matchingIndex_le_one_of_not_connected (G : Graph V E) [Finite E(G)]
         hBe _ hfB (hH.closed hfx (hedge_H (hAe _ heA) hex))),
         fun v ↦ let ⟨e, he, hev, _⟩ := hcov v; ⟨e, he, hev⟩⟩, hcov⟩
     · rintro ⟨A₁, B₁⟩ hp₁ ⟨A₂, B₂⟩ hp₂ heq
-      have hpart {A B : Set E(G)} (hA : ∀ e ∈ A, e.1 ∈ E(H)) (hB : ∀ e ∈ B, e.1 ∉ E(H)) :
-          {e ∈ A ∪ B | e.1 ∈ E(H)} = A ∧ {e ∈ A ∪ B | e.1 ∉ E(H)} = B :=
+      have hpart {A B : Set E(G)} (hA : ∀ e ∈ A, e.val ∈ E(H)) (hB : ∀ e ∈ B, e.val ∉ E(H)) :
+          {e ∈ A ∪ B | e.val ∈ E(H)} = A ∧ {e ∈ A ∪ B | e.val ∉ E(H)} = B :=
         ⟨Set.ext fun e ↦ ⟨fun ⟨h, he⟩ ↦ h.elim id fun hb ↦ absurd he (hB e hb),
             fun h ↦ ⟨Or.inl h, hA e h⟩⟩,
          Set.ext fun e ↦ ⟨fun ⟨h, he⟩ ↦ h.elim (fun ha ↦ absurd (hA e ha) he) id,
@@ -685,7 +694,7 @@ theorem matchingIndex_le_one_of_not_connected (G : Graph V E) [Finite E(G)]
       exact Prod.ext (p1.1.symm.trans (heq ▸ p2.1)) (p1.2.symm.trans (heq ▸ p2.2))
     · intro M hM; obtain ⟨hpm, hcov⟩ :=
         (G.mem_matchingsOfColoring_iff _ _ _).1 ((Set.Finite.mem_toFinset _).1 hM)
-      refine ⟨({e ∈ M | e.1 ∈ E(H)}, {e ∈ M | e.1 ∉ E(H)}),
+      refine ⟨({e ∈ M | e.val ∈ E(H)}, {e ∈ M | e.val ∉ E(H)}),
         Finset.mem_product.2 ⟨(Set.Finite.mem_toFinset _).2
           ⟨fun _ he ↦ he.2, (isPerfectMatching_def.1 hpm).1.mono fun _ h ↦ h.1, fun x hxH ↦
             let ⟨e, heM, hex, hec⟩ := hcov ⟨x, hH.le.vertexSet_mono hxH⟩
@@ -694,7 +703,7 @@ theorem matchingIndex_le_one_of_not_connected (G : Graph V E) [Finite E(G)]
             fun _ h ↦ h.1, fun x hxG hxH ↦ let ⟨e, heM, hex, hec⟩ := hcov ⟨x, hxG⟩
             ⟨e, ⟨heM, fun heH ↦ hxH (hedge_H heH hex)⟩, hex, by simpa [vc, hxH] using hec⟩⟩⟩,
         Set.ext fun e ↦ ⟨fun h ↦ h.elim And.left And.left, fun heM ↦ by
-          by_cases heH : e.1 ∈ E(H) <;> [exact Or.inl ⟨heM, heH⟩; exact Or.inr ⟨heM, heH⟩]⟩⟩
+          by_cases heH : e.val ∈ E(H) <;> [exact Or.inl ⟨heM, heH⟩; exact Or.inr ⟨heM, heH⟩]⟩⟩
     · rintro ⟨A, B⟩ hp; refine (G.matchingWeight_union_of_disjoint w (Set.disjoint_left.2
         fun e heA heB ↦ ((Set.Finite.mem_toFinset _).1 (Finset.mem_product.1 hp).2).1 e heB
           (((Set.Finite.mem_toFinset _).1 (Finset.mem_product.1 hp).1).1 e heA))).symm
@@ -742,21 +751,22 @@ theorem Iso.matchingIndex_eq {V : Type u} {V' : Type u'} {G : SimpleGraph V}
     {H : SimpleGraph V'} [Finite V] [Finite V'] (φ : G ≃g H) :
     G.matchingIndex = H.matchingIndex :=
   Graph.Iso.matchingIndex_eq
-    { vertexEquiv := ⟨fun x ↦ ⟨φ x.1, by simp⟩, fun y ↦ ⟨φ.symm y.1, by simp⟩,
+    { vertexEquiv := ⟨fun x ↦ ⟨φ x.val, by simp⟩, fun y ↦ ⟨φ.symm y.val, by simp⟩,
         fun _ ↦ Subtype.ext (φ.symm_apply_apply _), fun _ ↦ Subtype.ext (φ.apply_symm_apply _)⟩
       edgeEquiv := (Graph.ofSimpleGraphEdgeSetEquiv G).trans
         (φ.mapEdgeSet.trans (Graph.ofSimpleGraphEdgeSetEquiv H).symm)
       map_isLink_iff := fun e x y ↦ by
         simp only [Equiv.trans_apply, Graph.ofSimpleGraph_isLink, Equiv.coe_fn_mk]
         have hval : ((Graph.ofSimpleGraphEdgeSetEquiv H).symm
-            (φ.mapEdgeSet (Graph.ofSimpleGraphEdgeSetEquiv G e))).1 = Sym2.map φ e.1 := by
+            (φ.mapEdgeSet (Graph.ofSimpleGraphEdgeSetEquiv G e))).val = Sym2.map φ e.val := by
           rw [Graph.coe_ofSimpleGraphEdgeSetEquiv_symm_apply]
           simp [Graph.coe_ofSimpleGraphEdgeSetEquiv_apply, SimpleGraph.Iso.mapEdgeSet_apply,
             SimpleGraph.Hom.mapEdgeSet]
-        rw [hval, show s(φ x.1, φ y.1) = Sym2.map φ s(x.1, y.1) from rfl,
+        rw [hval, show s(φ x.val, φ y.val) = Sym2.map φ s(x.val, y.val) from rfl,
           (Sym2.map.injective φ.injective).eq_iff]
-        exact ⟨fun h ↦ ⟨h.1, e.2⟩, fun h ↦ ⟨h.1, hval ▸ ((Graph.ofSimpleGraphEdgeSetEquiv H).symm
-          (φ.mapEdgeSet (Graph.ofSimpleGraphEdgeSetEquiv G e))).2⟩⟩ }
+        exact ⟨fun h ↦ ⟨h.1, e.property⟩, fun h ↦ ⟨h.1,
+          hval ▸ ((Graph.ofSimpleGraphEdgeSetEquiv H).symm
+          (φ.mapEdgeSet (Graph.ofSimpleGraphEdgeSetEquiv G e))).property⟩⟩ }
 
 /-- The Krenn--Gu conjecture specialized to a finite simple graph `G`: if `G` has strictly more
 than `4` vertices, then `G.matchingIndex ≤ 2`. -/

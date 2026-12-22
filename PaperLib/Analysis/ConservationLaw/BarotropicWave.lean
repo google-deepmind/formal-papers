@@ -53,6 +53,12 @@ $P' : \mathbb{R} \to \mathbb{R}$ on $(0, \infty)$.
   characteristic monotonicity along rarefactions, boundary limits, and unique intersection
   (`ConservationLaw.existsUnique_waveCurve_inter`, `ConservationLaw.existsUnique_backWaveCurve_eq`,
   `ConservationLaw.existsUnique_frontWaveCurve_eq`).
+
+## References
+
+* Maren Hantke, Siegfried Müller, Aleksey Sikstel, Ferdinand Thein, *A survey on isothermal and
+  isentropic Baer-Nunziato-type models*, arXiv:2407.06919 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

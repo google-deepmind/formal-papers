@@ -1,7 +1,10 @@
 module
 
 public import TauCeti.Analysis.BoundedVariation.Rectifiable
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 
 import PaperLib.Geometry.MeasureTheory.DeGiorgiStructure.OneDim
 import PaperLib.Geometry.MeasureTheory.ReducedBoundary.Equivariance
@@ -72,7 +75,7 @@ private lemma lipschitz_cover_of_cone_bound {E : Type*} [NormedAddCommGroup E]
   let A : Set (EuclideanSpace ℝ (Fin (finrank ℝ E - 1))) := φ '' P
   have hinj : InjOn φ P := fun x hx y hy hxy ↦ sub_eq_zero.mp <| norm_le_zero_iff.mp <| by
     simpa [hxy] using hanti x hx y hy
-  choose g hgP hφg using fun a : A ↦ a.2
+  choose g hgP hφg using fun a : A ↦ a.property
   refine ⟨A, g, LipschitzWith.of_dist_le_mul fun a b ↦ ?_, fun x hx ↦ ?_⟩
   · rw [NNReal.coe_ofNat, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
     simpa only [hφg a, hφg b] using hanti (g a) (hgP a) (g b) (hgP b)
@@ -264,10 +267,12 @@ theorem exists_lipschitzWith_cover_reducedBoundary {μ : Measure E} [μ.IsAddHaa
   rw [reducedBoundary_eq_volume]
   rcases lt_trichotomy (finrank ℝ E) 1 with h0 | h1 | hn2
   · rw [reducedBoundary_eq_empty_of_finrank_eq_zero (by omega)]
-    exact ⟨fun _ ↦ ∅, fun _ x ↦ x.2.elim, fun _ ↦ ⟨0, fun x ↦ x.2.elim⟩, empty_subset _⟩
+    exact ⟨fun _ ↦ ∅, fun _ x ↦ x.property.elim, fun _ ↦ ⟨0, fun x ↦ x.property.elim⟩,
+        empty_subset _⟩
   · have hcnt := countable_reducedBoundary_of_finrank_eq_one h1 Ω s
     rcases (reducedBoundary volume Ω s).eq_empty_or_nonempty with he | hne
-    · rw [he]; exact ⟨fun _ ↦ ∅, fun _ x ↦ x.2.elim, fun _ ↦ ⟨0, fun x ↦ x.2.elim⟩, empty_subset _⟩
+    · rw [he]; exact ⟨fun _ ↦ ∅, fun _ x ↦ x.property.elim, fun _ ↦ ⟨0, fun x ↦ x.property.elim⟩,
+        empty_subset _⟩
     · obtain ⟨g, hg⟩ := hcnt.exists_eq_range hne
       refine ⟨fun _ ↦ univ, fun i _ ↦ g i, fun i ↦ ⟨0, LipschitzWith.const (g i)⟩, ?_⟩
       rw [hg]; rintro _ ⟨i, rfl⟩; exact mem_iUnion.mpr ⟨i, ⟨0, mem_univ 0⟩, rfl⟩

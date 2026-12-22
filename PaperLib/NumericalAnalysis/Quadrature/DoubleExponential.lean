@@ -42,6 +42,12 @@ for $d < \frac{\pi}{2}$, Takahasi–Mori error bounds via `Quadrature.sincQuadIn
 - `Quadrature.exists_hasBiExpStripDecay_deComplexWeight`,
   `Quadrature.abs_sub_deQuadTrunc_const_one_le`, `Quadrature.tendsto_deQuadTrunc_const_one`,
   `Quadrature.integral_dePullback_inv_sqrt_zero_one`, `Quadrature.not_continuous_dePullback_step`.
+
+## References
+
+* Tomonori Kouya, *Performance Evaluation of an Adaptive Quadrature and a Double Exponential
+  Formula Using Arbitrary-Precision Floating-Point Arithmetic*, arXiv:2608.13187 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -198,10 +204,10 @@ def deUnitOrderIso : ℝ ≃o Ioo (-1 : ℝ) 1 where
   right_inv y := by
     ext; dsimp only
     have hlog : Real.log ((1 + (y : ℝ)) / (1 - (y : ℝ))) / 2 = Real.artanh (y : ℝ) := by
-      rw [Real.artanh_eq_half_log (Ioo_subset_Icc_self y.2)]; ring
+      rw [Real.artanh_eq_half_log (Ioo_subset_Icc_self y.property)]; ring
     rw [hlog, deUnitMap_def, Real.sinh_arsinh,
       show Real.pi / 2 * (2 / Real.pi * Real.artanh (y : ℝ)) = Real.artanh (y : ℝ) by
-        field_simp [Real.pi_ne_zero], Real.tanh_artanh y.2]
+        field_simp [Real.pi_ne_zero], Real.tanh_artanh y.property]
   map_rel_iff' := strictMono_deUnitMap.le_iff_le
 
 @[simp, grind =] theorem coe_deUnitOrderIso_apply (t : ℝ) :
@@ -852,7 +858,7 @@ theorem exists_hasBiExpStripDecay_deComplexWeight {a b d : ℝ}
         (le_of_eq (by ring)).trans ((pow_le_pow_left₀ (by positivity)
           (show |z.re| / 2 ≤ Real.exp (|z.re| / 2) by
             linarith [Real.add_one_le_exp (|z.re| / 2)]) 2).trans_eq
-          (by rw [← Real.exp_nat_mul]; congr 1; ring))
+          (by rw [← Real.exp_natCast_mul]; congr 1; ring))
       have hsinh_x : |z.re| ^ 2 / 16 ≤ |Real.sinh z.re| := by
         have := exp_div_four_le_sinh hs1; rw [← abs_sinh_eq] at this; linarith
       set w : ℂ := (Real.pi / 2 : ℂ) * Complex.sinh z
@@ -878,7 +884,7 @@ theorem exists_hasBiExpStripDecay_deComplexWeight {a b d : ℝ}
         have h2 : Real.exp (2 * A) / 16 ≤ (Real.sinh w.re) ^ 2 := by
           rw [← sq_abs (Real.sinh w.re)]
           refine (le_of_eq ?_).trans (pow_le_pow_left₀ (by positivity) h1 2)
-          rw [div_pow, ← Real.exp_nat_mul]; norm_num
+          rw [div_pow, ← Real.exp_natCast_mul]; norm_num
         rw [sq_norm_complex_cosh]
         exact (div_le_div_of_nonneg_right (Real.exp_le_exp.mpr h2A) (by norm_num)).trans
           (h2.trans (le_add_of_nonneg_left (sq_nonneg _)))

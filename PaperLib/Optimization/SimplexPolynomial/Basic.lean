@@ -53,6 +53,12 @@ decibels:
   `dynamicRangeDb_lt_of_abs_lt_min`, `dynamicRangeDb_image_mul`, `logb_ten_twoHundred_bounds`,
   `dynamicRangeDb_pair_one_twoHundred`, `upperTriTensor`, `exists_not_isSymmTensor_fin_two`,
   `exists_sharp_penalty_threshold_fin_two`.
+
+## References
+
+* Amiratabak Bahengam, Mohammad-Ali Miri, R. Joseph Rupert, Wesley Dyk, Hao Chen,
+  *Quantum-Assisted Space Logistics Mission Planning*, arXiv:2501.05046 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,26 +392,27 @@ theorem evalTensorForm_symmetrizeTensor [Fintype ι] (T : (Fin r → ι) → ℝ
 
 /-- Inhomogeneous degree-`d` polynomial (with zero constant offset) given by summing homogeneous
 tensor forms of degrees `1, …, d`. -/
-def evalPolyUpTo [Fintype ι] (coeff : ∀ m : Fin d, (Fin (m.1 + 1) → ι) → ℝ) (x : ι → ℝ) : ℝ :=
+def evalPolyUpTo [Fintype ι] (coeff : ∀ m : Fin d, (Fin (m.val + 1) → ι) → ℝ) (x : ι → ℝ) : ℝ :=
   ∑ m : Fin d, evalTensorForm (coeff m) x
 
-lemma evalPolyUpTo_def [Fintype ι] (coeff : ∀ m : Fin d, (Fin (m.1 + 1) → ι) → ℝ) (x : ι → ℝ) :
+lemma evalPolyUpTo_def [Fintype ι] (coeff : ∀ m : Fin d, (Fin (m.val + 1) → ι) → ℝ) (x : ι → ℝ) :
     evalPolyUpTo coeff x = ∑ m : Fin d, evalTensorForm (coeff m) x := rfl
 
 @[simp, grind =] lemma evalPolyUpTo_apply [Fintype ι]
-    (coeff : ∀ m : Fin d, (Fin (m.1 + 1) → ι) → ℝ) (x : ι → ℝ) :
+    (coeff : ∀ m : Fin d, (Fin (m.val + 1) → ι) → ℝ) (x : ι → ℝ) :
     evalPolyUpTo coeff x =
-      ∑ m : Fin d, ∑ idx : Fin (m.1 + 1) → ι, coeff m idx * ∏ k : Fin (m.1 + 1), x (idx k) := rfl
+      ∑ m : Fin d, ∑ idx : Fin (m.val + 1) →
+          ι, coeff m idx * ∏ k : Fin (m.val + 1), x (idx k) := rfl
 
 /-- Componentwise tensor symmetrization preserves `evalPolyUpTo` identically. -/
 theorem evalPolyUpTo_symmetrizeTensor [Fintype ι]
-    (coeff : ∀ m : Fin d, (Fin (m.1 + 1) → ι) → ℝ) (x : ι → ℝ) :
+    (coeff : ∀ m : Fin d, (Fin (m.val + 1) → ι) → ℝ) (x : ι → ℝ) :
     evalPolyUpTo (fun m ↦ symmetrizeTensor (coeff m)) x = evalPolyUpTo coeff x := by
   simp only [evalPolyUpTo_def]
   exact Finset.sum_congr rfl fun m _ ↦ evalTensorForm_symmetrizeTensor (coeff m) x
 
 /-- Every polynomial `evalPolyUpTo coeff` is continuous on `ι → ℝ`. -/
-theorem continuous_evalPolyUpTo [Fintype ι] (coeff : ∀ m : Fin d, (Fin (m.1 + 1) → ι) → ℝ) :
+theorem continuous_evalPolyUpTo [Fintype ι] (coeff : ∀ m : Fin d, (Fin (m.val + 1) → ι) → ℝ) :
     Continuous (evalPolyUpTo coeff) := by
   rw [funext (evalPolyUpTo_def coeff)]
   exact continuous_finsetSum _ fun m _ ↦ continuous_evalTensorForm (coeff m)
@@ -413,7 +420,7 @@ theorem continuous_evalPolyUpTo [Fintype ι] (coeff : ∀ m : Fin d, (Fin (m.1 +
 /-- Every degree-`d` polynomial `evalPolyUpTo coeff` attains a global minimum on
 `scaledSimplex ι R` whenever `ι` is nonempty and `0 ≤ R`. -/
 theorem exists_isMinOn_evalPolyUpTo_scaledSimplex [Fintype ι] [Nonempty ι] {R : ℝ} (hR : 0 ≤ R)
-    (coeff : ∀ m : Fin d, (Fin (m.1 + 1) → ι) → ℝ) :
+    (coeff : ∀ m : Fin d, (Fin (m.val + 1) → ι) → ℝ) :
     ∃ x ∈ scaledSimplex ι R, IsMinOn (evalPolyUpTo coeff) (scaledSimplex ι R) x :=
   exists_isMinOn_scaledSimplex hR (continuous_evalPolyUpTo coeff).continuousOn
 
@@ -488,28 +495,28 @@ theorem evalTensorForm_liftTensorCast [Fintype ι] (hrs : r ≤ s) {R : ℝ} (hR
 /-- Canonical homogenization of an inhomogeneous degree-`d` polynomial `coeff` into a single
 symmetric order-`d` tensor on `scaledSimplex ι R`. -/
 noncomputable def homogenizePolyUpTo (R : ℝ)
-    (coeff : ∀ m : Fin d, (Fin (m.1 + 1) → ι) → ℝ) : (Fin d → ι) → ℝ :=
-  symmetrizeTensor (∑ m : Fin d, liftTensorCast (Nat.succ_le_of_lt m.2) R (coeff m))
+    (coeff : ∀ m : Fin d, (Fin (m.val + 1) → ι) → ℝ) : (Fin d → ι) → ℝ :=
+  symmetrizeTensor (∑ m : Fin d, liftTensorCast (Nat.succ_le_of_lt m.isLt) R (coeff m))
 
-lemma homogenizePolyUpTo_def (R : ℝ) (coeff : ∀ m : Fin d, (Fin (m.1 + 1) → ι) → ℝ) :
+lemma homogenizePolyUpTo_def (R : ℝ) (coeff : ∀ m : Fin d, (Fin (m.val + 1) → ι) → ℝ) :
     homogenizePolyUpTo R coeff =
-      symmetrizeTensor (∑ m : Fin d, liftTensorCast (Nat.succ_le_of_lt m.2) R (coeff m)) := rfl
+      symmetrizeTensor (∑ m : Fin d, liftTensorCast (Nat.succ_le_of_lt m.isLt) R (coeff m)) := rfl
 
 /-- `homogenizePolyUpTo R coeff` is always a symmetric order-`d` tensor. -/
 theorem isSymmTensor_homogenizePolyUpTo (R : ℝ)
-    (coeff : ∀ m : Fin d, (Fin (m.1 + 1) → ι) → ℝ) :
+    (coeff : ∀ m : Fin d, (Fin (m.val + 1) → ι) → ℝ) :
     IsSymmTensor (homogenizePolyUpTo R coeff) :=
   isSymmTensor_symmetrizeTensor _
 
 /-- On `scaledSimplex ι R` with `R ≠ 0`, `homogenizePolyUpTo R coeff` evaluates identically to
 `evalPolyUpTo coeff`. -/
 theorem evalTensorForm_homogenizePolyUpTo [Fintype ι] {R : ℝ} (hR : R ≠ 0)
-    (coeff : ∀ m : Fin d, (Fin (m.1 + 1) → ι) → ℝ) {x : ι → ℝ}
+    (coeff : ∀ m : Fin d, (Fin (m.val + 1) → ι) → ℝ) {x : ι → ℝ}
     (hx : x ∈ scaledSimplex ι R) :
     evalTensorForm (homogenizePolyUpTo R coeff) x = evalPolyUpTo coeff x := by
   rw [homogenizePolyUpTo_def, evalTensorForm_symmetrizeTensor, evalTensorForm_sum, evalPolyUpTo_def]
   exact Finset.sum_congr rfl fun m _ ↦
-    evalTensorForm_liftTensorCast (Nat.succ_le_of_lt m.2) hR (coeff m) hx
+    evalTensorForm_liftTensorCast (Nat.succ_le_of_lt m.isLt) hR (coeff m) hx
 
 end SymmetricTensorForms
 

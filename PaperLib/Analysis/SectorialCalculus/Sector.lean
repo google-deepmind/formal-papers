@@ -31,6 +31,11 @@ directly on `Complex.HInftyBanachAlg` from
 - `Complex.sectorRegularizer`, `Complex.sectorResolvent`, `Complex.imaginaryPowerSymbol`,
   `Complex.heatMonomial`, `Complex.norm_imaginaryPowerSymbol`, `Complex.one_notMem_hInftyZeroIdeal`,
   `Complex.exists_mem_hInftyZeroIdeal_ne_zero`: canonical symbols and non-vacuity witnesses.
+
+## References
+
+* Eugenio Regazzini, *On the number of elements beyond the ones actually observed*,
+  arXiv:2409.11364 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,7 +206,7 @@ lemma openSector_nonempty {ω : ℝ} (hω : 0 < ω) : (openSector ω).Nonempty :
 lemma ofReal_mul_mem_openSector_iff {ω t : ℝ} (ht : 0 < t) {z : ℂ} :
     (t : ℂ) * z ∈ openSector ω ↔ z ∈ openSector ω := by
   simp only [mem_openSector_iff, mul_ne_zero_iff, ofReal_ne_zero, ht.ne', ne_eq,
-    not_false_eq_true, true_and, arg_real_mul z ht]
+    not_false_eq_true, true_and, arg_ofReal_mul ht z]
 
 lemma mul_mem_openSector_add {α β : ℝ} {z w : ℂ}
     (hz : z ∈ openSector α) (hw : w ∈ openSector β) (hαβ : α + β ≤ Real.pi) :
@@ -405,29 +410,29 @@ lemma norm_one_hInfty_openSector {θ : ℝ} (hθ : 0 < θ) :
     ‖(1 : HInftyBanachAlg (openSector θ))‖ = 1 := by
   obtain ⟨z, hz⟩ := openSector_nonempty hθ
   refine le_antisymm ((BoundedContinuousFunction.norm_le zero_le_one).mpr fun _ ↦ by simp) ?_
-  calc (1 : ℝ) = ‖(1 : HInftyBanachAlg (openSector θ)).1 ⟨z, hz⟩‖ := by simp
+  calc (1 : ℝ) = ‖(1 : HInftyBanachAlg (openSector θ)).val ⟨z, hz⟩‖ := by simp
     _ ≤ ‖(1 : HInftyBanachAlg (openSector θ))‖ := BoundedContinuousFunction.norm_coe_le_norm _ _
 
 /-- For $\theta > 0$, the norm on $H^\infty(\Sigma_\theta)$ equals the supremum of pointwise
 moduli over $\Sigma_\theta$. -/
 lemma norm_hInfty_openSector_eq_sSup {θ : ℝ} (hθ : 0 < θ)
     (f : HInftyBanachAlg (openSector θ)) :
-    ‖f‖ = sSup (Set.range (fun z : openSector θ ↦ ‖f.1 z‖)) := by
+    ‖f‖ = sSup (Set.range (fun z : openSector θ ↦ ‖f.val z‖)) := by
   obtain ⟨z₀, hz₀⟩ := openSector_nonempty hθ
-  have hbdd : BddAbove (Set.range (fun z : openSector θ ↦ ‖f.1 z‖)) :=
-    ⟨‖f‖, by rintro _ ⟨z, rfl⟩; exact BoundedContinuousFunction.norm_coe_le_norm f.1 z⟩
+  have hbdd : BddAbove (Set.range (fun z : openSector θ ↦ ‖f.val z‖)) :=
+    ⟨‖f‖, by rintro _ ⟨z, rfl⟩; exact BoundedContinuousFunction.norm_coe_le_norm f.val z⟩
   refine le_antisymm
     ((BoundedContinuousFunction.norm_le
       (le_csSup_of_le hbdd ⟨⟨z₀, hz₀⟩, rfl⟩ (norm_nonneg _))).mpr fun z ↦ le_csSup hbdd ⟨z, rfl⟩)
     (csSup_le ⟨_, ⟨⟨z₀, hz₀⟩, rfl⟩⟩ ?_)
   rintro _ ⟨z, rfl⟩
-  exact BoundedContinuousFunction.norm_coe_le_norm f.1 z
+  exact BoundedContinuousFunction.norm_coe_le_norm f.val z
 
 lemma norm_bcfZeroExtend_le_of_mem_openSector {θ : ℝ}
     (f : HInftyBanachAlg (openSector θ)) {z : ℂ} (hz : z ∈ openSector θ) :
-    ‖bcfZeroExtend f.1 z‖ ≤ ‖f‖ := by
-  rw [bcfZeroExtend_of_mem f.1 hz]
-  exact BoundedContinuousFunction.norm_coe_le_norm f.1 ⟨z, hz⟩
+    ‖bcfZeroExtend f.val z‖ ≤ ‖f‖ := by
+  rw [bcfZeroExtend_of_mem f.val hz]
+  exact BoundedContinuousFunction.norm_coe_le_norm f.val ⟨z, hz⟩
 
 /-- Polynomial-rate decay at $0$ and $\infty$ on $\Sigma_\theta$:
 there exist $s, c > 0$ with $\|f(z)\| \le c \|z\|^s / (1 + \|z\|)^{2s}$ on $\Sigma_\theta$. -/
@@ -459,7 +464,7 @@ theorem isSectorDecay_iff_min_rpow {θ : ℝ} {f : ℂ → ℂ} :
 
 /-- The decaying ideal $H^\infty_0(\Sigma_\theta) \subseteq H^\infty(\Sigma_\theta)$. -/
 noncomputable def HInftyZeroIdeal (θ : ℝ) : Ideal (HInftyBanachAlg (openSector θ)) where
-  carrier := {f : HInftyBanachAlg (openSector θ) | IsSectorDecay θ (bcfZeroExtend f.1)}
+  carrier := {f : HInftyBanachAlg (openSector θ) | IsSectorDecay θ (bcfZeroExtend f.val)}
   zero_mem' := ⟨1, zero_lt_one, 1, zero_lt_one, fun z hz ↦ by
     rw [bcfZeroExtend_of_mem _ hz]; change ‖(0 : ℂ)‖ ≤ _; rw [norm_zero]; positivity⟩
   add_mem' {f g} hf hg := by
@@ -476,18 +481,18 @@ noncomputable def HInftyZeroIdeal (θ : ℝ) : Ideal (HInftyBanachAlg (openSecto
     rcases hf with ⟨s, hs, c, hc, hfb⟩
     have hg : 0 < ‖g‖ + 1 := by linarith [norm_nonneg g]
     refine ⟨s, hs, (‖g‖ + 1) * c, mul_pos hg hc, fun z hz ↦ ?_⟩
-    change ‖bcfZeroExtend (g * f).1 z‖ ≤ _
+    change ‖bcfZeroExtend (g * f).val z‖ ≤ _
     rw [bcfZeroExtend_mul_of_mem g f hz, norm_mul, mul_assoc]
     exact mul_le_mul ((norm_bcfZeroExtend_le_of_mem_openSector g hz).trans (by linarith))
       (hfb z hz) (norm_nonneg _) hg.le
 
 @[simp, grind =]
 lemma mem_hInftyZeroIdeal_iff {θ : ℝ} {f : HInftyBanachAlg (openSector θ)} :
-    f ∈ HInftyZeroIdeal θ ↔ IsSectorDecay θ (bcfZeroExtend f.1) := by rfl
+    f ∈ HInftyZeroIdeal θ ↔ IsSectorDecay θ (bcfZeroExtend f.val) := by rfl
 
 lemma hInftyZeroIdeal_def (θ : ℝ) :
     (HInftyZeroIdeal θ : Set (HInftyBanachAlg (openSector θ))) =
-      {f : HInftyBanachAlg (openSector θ) | IsSectorDecay θ (bcfZeroExtend f.1)} := by rfl
+      {f : HInftyBanachAlg (openSector θ) | IsSectorDecay θ (bcfZeroExtend f.val)} := by rfl
 
 end HInftyAndDecayingIdeal
 
@@ -500,12 +505,12 @@ private noncomputable def hInftyPullback {α β : ℝ} {g : ℂ → ℂ}
     (hg : DifferentiableOn ℂ g (openSector α))
     (f : HInftyBanachAlg (openSector β)) : HInftyBanachAlg (openSector α) :=
   ⟨BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun z : openSector α ↦ f.1 ⟨g z.1, hmap z.1 z.2⟩)
-    (f.1.continuous.comp
-      ((hg.continuousOn.comp_continuous continuous_subtype_val fun z ↦ z.2).subtype_mk
-        fun z ↦ hmap z.1 z.2))
-    ‖f‖ (fun z ↦ BoundedContinuousFunction.norm_coe_le_norm f.1 ⟨g z.1, hmap z.1 z.2⟩),
-   (f.2.comp hg hmap).congr fun z hz ↦ by
+    (fun z : openSector α ↦ f.val ⟨g z.val, hmap z.val z.property⟩)
+    (f.val.continuous.comp
+      ((hg.continuousOn.comp_continuous continuous_subtypeVal fun z ↦ z.property).subtype_mk
+        fun z ↦ hmap z.val z.property))
+    ‖f‖ (fun z ↦ BoundedContinuousFunction.norm_coe_le_norm f.val ⟨g z.val, hmap z.val z.property⟩),
+   (f.property.comp hg hmap).congr fun z hz ↦ by
      dsimp only [Function.comp_def]
      rw [bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ (hmap z hz)]; rfl⟩
 
@@ -515,7 +520,7 @@ private lemma norm_hInftyPullback_le {α β : ℝ} {g : ℂ → ℂ}
     (f : HInftyBanachAlg (openSector β)) :
     ‖hInftyPullback hmap hg f‖ ≤ ‖f‖ :=
   (BoundedContinuousFunction.norm_le (norm_nonneg f)).mpr fun _ ↦
-    BoundedContinuousFunction.norm_coe_le_norm f.1 _
+    BoundedContinuousFunction.norm_coe_le_norm f.val _
 
 private lemma isSectorDecay_mul_left {θ α : ℝ} {z : ℂ} (hz0 : z ≠ 0) {f : ℂ → ℂ}
     (hf : IsSectorDecay θ f) (hmap : ∀ w ∈ openSector α, z * w ∈ openSector θ) :
@@ -551,7 +556,7 @@ noncomputable def hInftyRestrict {θ₁ θ₂ : ℝ} (h : θ₁ ≤ θ₂) :
 @[simp, grind =]
 lemma coe_hInftyRestrict_apply {θ₁ θ₂ : ℝ} (h : θ₁ ≤ θ₂)
     (f : HInftyBanachAlg (openSector θ₂)) (z : openSector θ₁) :
-    (hInftyRestrict h f).1 z = f.1 ⟨z.1, openSector_mono h z.2⟩ := by rfl
+    (hInftyRestrict h f).val z = f.val ⟨z.val, openSector_mono h z.property⟩ := by rfl
 
 lemma norm_hInftyRestrict_le {θ₁ θ₂ : ℝ} (h : θ₁ ≤ θ₂) (f : HInftyBanachAlg (openSector θ₂)) :
     ‖hInftyRestrict h f‖ ≤ ‖f‖ :=
@@ -563,7 +568,7 @@ lemma hInftyRestrict_mem_hInftyZeroIdeal {θ₁ θ₂ : ℝ} (h : θ₁ ≤ θ�
   rcases hf with ⟨s, hs, c, hc, hfb⟩
   refine ⟨s, hs, c, hc, fun z hz ↦ ?_⟩
   rw [bcfZeroExtend_of_mem _ hz, coe_hInftyRestrict_apply,
-    ← bcfZeroExtend_of_mem f.1 (openSector_mono h hz)]
+    ← bcfZeroExtend_of_mem f.val (openSector_mono h hz)]
   exact hfb z (openSector_mono h hz)
 
 /-- Conjugate reflection $f^\#(z) = \overline{f(\bar z)}$ on $H^\infty(\Sigma_\theta)$. -/
@@ -571,16 +576,18 @@ noncomputable def hInftyConjReflect (θ : ℝ) (f : HInftyBanachAlg (openSector 
     HInftyBanachAlg (openSector θ) :=
   ⟨BoundedContinuousFunction.ofNormedAddCommGroup
     (fun z : openSector θ ↦
-      starRingEnd ℂ (f.1 ⟨starRingEnd ℂ z.1, conj_mem_openSector_iff.mpr z.2⟩))
-    (Complex.continuous_conj.comp (f.1.continuous.comp
-      ((Complex.continuous_conj.comp continuous_subtype_val).subtype_mk fun z ↦
-        conj_mem_openSector_iff.mpr z.2)))
-    ‖f‖ (fun _ ↦ by rw [Complex.norm_conj]; exact BoundedContinuousFunction.norm_coe_le_norm f.1 _),
+      starRingEnd ℂ (f.val ⟨starRingEnd ℂ z.val, conj_mem_openSector_iff.mpr z.property⟩))
+    (Complex.continuous_conj.comp (f.val.continuous.comp
+      ((Complex.continuous_conj.comp continuous_subtypeVal).subtype_mk fun z ↦
+        conj_mem_openSector_iff.mpr z.property)))
+    ‖f‖ (fun _ ↦ by
+      rw [Complex.norm_conj]
+      exact BoundedContinuousFunction.norm_coe_le_norm f.val _),
    by
      have hdiff : DifferentiableOn ℂ
-         (fun z : ℂ ↦ starRingEnd ℂ (bcfZeroExtend f.1 (starRingEnd ℂ z))) (openSector θ) :=
+         (fun z : ℂ ↦ starRingEnd ℂ (bcfZeroExtend f.val (starRingEnd ℂ z))) (openSector θ) :=
        fun _ hz ↦ (differentiableAt_conj_conj_iff.mpr
-         (f.2.differentiableAt ((isOpen_openSector θ).mem_nhds
+         (f.property.differentiableAt ((isOpen_openSector θ).mem_nhds
            (conj_mem_openSector_iff.mpr hz)))).differentiableWithinAt
      exact hdiff.congr fun z hz ↦ by
        rw [bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ (conj_mem_openSector_iff.mpr hz)]; rfl⟩
@@ -588,8 +595,8 @@ noncomputable def hInftyConjReflect (θ : ℝ) (f : HInftyBanachAlg (openSector 
 @[simp, grind =]
 lemma coe_hInftyConjReflect_apply (θ : ℝ) (f : HInftyBanachAlg (openSector θ))
     (z : openSector θ) :
-    (hInftyConjReflect θ f).1 z =
-      starRingEnd ℂ (f.1 ⟨starRingEnd ℂ z.1, conj_mem_openSector_iff.mpr z.2⟩) := by rfl
+    (hInftyConjReflect θ f).val z =
+      starRingEnd ℂ (f.val ⟨starRingEnd ℂ z.val, conj_mem_openSector_iff.mpr z.property⟩) := by rfl
 
 lemma hInftyConjReflect_involutive (θ : ℝ) : Function.Involutive (hInftyConjReflect θ) := by
   intro f; ext z; simp [coe_hInftyConjReflect_apply]
@@ -598,9 +605,9 @@ lemma norm_hInftyConjReflect (θ : ℝ) (f : HInftyBanachAlg (openSector θ)) :
     ‖hInftyConjReflect θ f‖ = ‖f‖ := by
   have hle : ∀ g : HInftyBanachAlg (openSector θ), ‖hInftyConjReflect θ g‖ ≤ ‖g‖ := fun g ↦
     (BoundedContinuousFunction.norm_le (norm_nonneg g)).mpr fun z ↦ by
-      change ‖(hInftyConjReflect θ g).1 z‖ ≤ ‖g‖
+      change ‖(hInftyConjReflect θ g).val z‖ ≤ ‖g‖
       rw [coe_hInftyConjReflect_apply, Complex.norm_conj]
-      exact BoundedContinuousFunction.norm_coe_le_norm g.1 _
+      exact BoundedContinuousFunction.norm_coe_le_norm g.val _
   exact le_antisymm (hle f) (by
     simpa only [hInftyConjReflect_involutive θ f] using hle (hInftyConjReflect θ f))
 
@@ -634,7 +641,7 @@ lemma hInftyConjReflect_mem_hInftyZeroIdeal {θ : ℝ} {f : HInftyBanachAlg (ope
   refine ⟨s, hs, c, hc, fun z hz ↦ ?_⟩
   have hcz : starRingEnd ℂ z ∈ openSector θ := conj_mem_openSector_iff.mpr hz
   rw [bcfZeroExtend_of_mem _ hz, coe_hInftyConjReflect_apply, Complex.norm_conj,
-    ← bcfZeroExtend_of_mem f.1 hcz]
+    ← bcfZeroExtend_of_mem f.val hcz]
   simpa only [Complex.norm_conj] using hfb (starRingEnd ℂ z) hcz
 
 /-- Complex dilation $w \mapsto f(z w)$ mapping $H^\infty(\Sigma_\theta)$ to
@@ -648,9 +655,10 @@ noncomputable def hInftyDilate {θ α : ℝ} (hθ : θ ≤ Real.pi) {z : ℂ} (h
 @[simp, grind =]
 lemma coe_hInftyDilate_apply {θ α : ℝ} (hθ : θ ≤ Real.pi) {z : ℂ} (hz : z ∈ openSector α)
     (f : HInftyBanachAlg (openSector θ)) (w : openSector (θ - α)) :
-    (hInftyDilate hθ hz f).1 w =
-      f.1 ⟨z * w.1, by
-        simpa only [add_sub_cancel] using mul_mem_openSector_add hz w.2 (by linarith)⟩ := by rfl
+    (hInftyDilate hθ hz f).val w =
+      f.val ⟨z * w.val, by
+        simpa only [add_sub_cancel] using mul_mem_openSector_add hz w.property (by linarith)⟩ :=
+            by rfl
 
 lemma norm_hInftyDilate_le {θ α : ℝ} (hθ : θ ≤ Real.pi) {z : ℂ} (hz : z ∈ openSector α)
     (f : HInftyBanachAlg (openSector θ)) :
@@ -670,7 +678,7 @@ lemma hInftyDilate_mem_hInftyZeroIdeal {θ α : ℝ} (hθ : θ ≤ Real.pi) {z :
     simpa only [add_sub_cancel] using mul_mem_openSector_add hz hw (by linarith)
   rcases isSectorDecay_mul_left hz.1 hf hmap with ⟨s, hs, c, hc, hb⟩
   refine ⟨s, hs, c, hc, fun w hw ↦ ?_⟩
-  rw [bcfZeroExtend_of_mem _ hw, coe_hInftyDilate_apply, ← bcfZeroExtend_of_mem f.1 (hmap w hw)]
+  rw [bcfZeroExtend_of_mem _ hw, coe_hInftyDilate_apply, ← bcfZeroExtend_of_mem f.val (hmap w hw)]
   exact hb w hw
 
 /-- Positive real dilation $\mathbb{C}$-algebra endomorphism $w \mapsto f(t w)$ on
@@ -689,8 +697,8 @@ noncomputable def hInftyRealDilate {θ t : ℝ} (ht : 0 < t) :
 @[simp, grind =]
 lemma coe_hInftyRealDilate_apply {θ t : ℝ} (ht : 0 < t)
     (f : HInftyBanachAlg (openSector θ)) (w : openSector θ) :
-    (hInftyRealDilate ht f).1 w =
-      f.1 ⟨(t : ℂ) * w.1, (ofReal_mul_mem_openSector_iff ht).mpr w.2⟩ := by rfl
+    (hInftyRealDilate ht f).val w =
+      f.val ⟨(t : ℂ) * w.val, (ofReal_mul_mem_openSector_iff ht).mpr w.property⟩ := by rfl
 
 /-- Positive real dilation is an isometry on $H^\infty(\Sigma_\theta)$. -/
 lemma norm_hInftyRealDilate {θ t : ℝ} (ht : 0 < t) (f : HInftyBanachAlg (openSector θ)) :
@@ -698,7 +706,7 @@ lemma norm_hInftyRealDilate {θ t : ℝ} (ht : 0 < t) (f : HInftyBanachAlg (open
   have hle : ∀ {s : ℝ} (hs : 0 < s) (g : HInftyBanachAlg (openSector θ)),
       ‖hInftyRealDilate hs g‖ ≤ ‖g‖ := fun _ g ↦
     (BoundedContinuousFunction.norm_le (norm_nonneg g)).mpr fun _ ↦
-      BoundedContinuousFunction.norm_coe_le_norm g.1 _
+      BoundedContinuousFunction.norm_coe_le_norm g.val _
   have hinv : hInftyRealDilate (inv_pos.mpr ht) (hInftyRealDilate ht f) = f := by
     ext w; simp only [coe_hInftyRealDilate_apply]; congr 1; apply Subtype.ext; simp [ht.ne']
   exact le_antisymm (hle ht f) (by
@@ -711,7 +719,8 @@ lemma hInftyRealDilate_mem_hInftyZeroIdeal {θ t : ℝ} (ht : 0 < t)
     (ofReal_mul_mem_openSector_iff ht).mpr hw
   rcases isSectorDecay_mul_left (ofReal_ne_zero.mpr ht.ne') hf hmap with ⟨s, hs, c, hc, hb⟩
   refine ⟨s, hs, c, hc, fun w hw ↦ ?_⟩
-  rw [bcfZeroExtend_of_mem _ hw, coe_hInftyRealDilate_apply, ← bcfZeroExtend_of_mem f.1 (hmap w hw)]
+  rw [bcfZeroExtend_of_mem _ hw, coe_hInftyRealDilate_apply, ← bcfZeroExtend_of_mem f.val
+      (hmap w hw)]
   exact hb w hw
 
 end HInftyOperations
@@ -742,7 +751,7 @@ noncomputable def sectorRegularizer (θ : ℝ) (hθ : θ < Real.pi) :
 
 @[simp, grind =]
 lemma coe_sectorRegularizer_apply (θ : ℝ) (hθ : θ < Real.pi) (z : openSector θ) :
-    (sectorRegularizer θ hθ).1 z = z.1 / (1 + z.1) ^ 2 := by rfl
+    (sectorRegularizer θ hθ).val z = z.val / (1 + z.val) ^ 2 := by rfl
 
 /-- The regularizer $\varphi(z) = z(1 + z)^{-2}$ belongs to $H^\infty_0(\Sigma_\theta)$. -/
 lemma sectorRegularizer_mem_hInftyZeroIdeal (θ : ℝ) (hθ : θ < Real.pi) :
@@ -760,7 +769,7 @@ lemma sectorRegularizer_ne_zero {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < Real.pi) 
     sectorRegularizer θ hθ ≠ 0 := by
   intro h
   have h1 : (1 : ℂ) ∈ openSector θ := by simpa using ofReal_mem_openSector zero_lt_one hθ0
-  have hev := congr_arg (fun f : HInftyBanachAlg (openSector θ) ↦ f.1 ⟨1, h1⟩) h
+  have hev := congr_arg (fun f : HInftyBanachAlg (openSector θ) ↦ f.val ⟨1, h1⟩) h
   simp only [coe_sectorRegularizer_apply, ZeroMemClass.coe_zero, FunLike.coe_zero,
     Pi.zero_apply] at hev
   norm_num at hev
@@ -781,7 +790,7 @@ noncomputable def sectorResolvent (θ : ℝ) {ζ : ℂ} (hζ : ζ ∉ closedSect
 
 @[simp, grind =]
 lemma coe_sectorResolvent_apply (θ : ℝ) {ζ : ℂ} (hζ : ζ ∉ closedSector θ) (z : openSector θ) :
-    (sectorResolvent θ hζ).1 z = (ζ - z.1)⁻¹ := by rfl
+    (sectorResolvent θ hζ).val z = (ζ - z.val)⁻¹ := by rfl
 
 /-- The imaginary power symbol $f_s(z) = z^{is}$ in $H^\infty(\Sigma_\theta)$ for
 $\theta \le \pi$ and $s \in \mathbb{R}$. -/
@@ -800,7 +809,7 @@ noncomputable def imaginaryPowerSymbol (θ : ℝ) (hθ : θ ≤ Real.pi) (s : �
 
 @[simp, grind =]
 lemma coe_imaginaryPowerSymbol_apply (θ : ℝ) (hθ : θ ≤ Real.pi) (s : ℝ) (z : openSector θ) :
-    (imaginaryPowerSymbol θ hθ s).1 z = z.1 ^ ((s : ℂ) * Complex.I) := by rfl
+    (imaginaryPowerSymbol θ hθ s).val z = z.val ^ ((s : ℂ) * Complex.I) := by rfl
 
 /-- Exact $H^\infty$-norm of the imaginary power symbol:
 $\|z \mapsto z^{is}\|_{H^\infty(\Sigma_\theta)} = e^{\theta |s|}$ for $0 < \theta \le \pi$. -/
@@ -810,11 +819,11 @@ theorem norm_imaginaryPowerSymbol {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ ≤ Real.
   have him : ((s : ℂ) * Complex.I).im = s := by simp
   refine le_antisymm ?_ ?_
   · refine (BoundedContinuousFunction.norm_le (Real.exp_pos _).le).mpr fun z ↦ ?_
-    change ‖(imaginaryPowerSymbol θ hθ s).1 z‖ ≤ Real.exp (θ * |s|)
-    rw [coe_imaginaryPowerSymbol_apply, Complex.norm_cpow_of_ne_zero z.2.1 _,
+    change ‖(imaginaryPowerSymbol θ hθ s).val z‖ ≤ Real.exp (θ * |s|)
+    rw [coe_imaginaryPowerSymbol_apply, Complex.norm_cpow_of_ne_zero z.property.1 _,
       hre, him, Real.rpow_zero, one_div, ← Real.exp_neg]
     exact Real.exp_le_exp.mpr <| (neg_le_abs _).trans <| by
-      rw [abs_mul]; exact mul_le_mul_of_nonneg_right z.2.2.le (abs_nonneg s)
+      rw [abs_mul]; exact mul_le_mul_of_nonneg_right z.property.2.le (abs_nonneg s)
   · have hbound : ∀ t : ℝ, 0 < t → t < θ →
         Real.exp (t * |s|) ≤ ‖imaginaryPowerSymbol θ hθ s‖ := fun t ht0 htθ ↦ by
       let σ : ℝ := if 0 ≤ s then -1 else 1
@@ -827,7 +836,7 @@ theorem norm_imaginaryPowerSymbol {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ ≤ Real.
         dsimp only [γ, σ]; split_ifs with hs
         · rw [abs_of_nonneg hs]; ring
         · push Not at hs; rw [abs_of_neg hs]; ring
-      have hev := BoundedContinuousFunction.norm_coe_le_norm (imaginaryPowerSymbol θ hθ s).1
+      have hev := BoundedContinuousFunction.norm_coe_le_norm (imaginaryPowerSymbol θ hθ s).val
         ⟨Complex.exp ((γ : ℂ) * Complex.I), exp_mul_I_mem_openSector hγ_lt⟩
       rw [coe_imaginaryPowerSymbol_apply, Complex.norm_cpow_of_ne_zero (Complex.exp_ne_zero _) _,
         hre, him, Real.rpow_zero, one_div, ← Real.exp_neg, harg, hneg] at hev
@@ -857,7 +866,7 @@ noncomputable def heatMonomial (θ : ℝ) (hθ : θ < Real.pi / 2) (k : ℕ) :
 
 @[simp, grind =]
 lemma coe_heatMonomial_apply (θ : ℝ) (hθ : θ < Real.pi / 2) (k : ℕ) (z : openSector θ) :
-    (heatMonomial θ hθ k).1 z = z.1 ^ k * Complex.exp (-z.1) := by rfl
+    (heatMonomial θ hθ k).val z = z.val ^ k * Complex.exp (-z.val) := by rfl
 
 /-- For $k \ge 1$, the heat monomial $G_k(z) = z^k e^{-z}$ belongs to
 $H^\infty_0(\Sigma_\theta)$. -/
@@ -899,7 +908,7 @@ lemma heatMonomial_ne_zero {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < Real.pi / 2) (
     heatMonomial θ hθ k ≠ 0 := by
   intro h
   have h1 : (1 : ℂ) ∈ openSector θ := by simpa using ofReal_mem_openSector zero_lt_one hθ0
-  have hev := congr_arg (fun f : HInftyBanachAlg (openSector θ) ↦ f.1 ⟨1, h1⟩) h
+  have hev := congr_arg (fun f : HInftyBanachAlg (openSector θ) ↦ f.val ⟨1, h1⟩) h
   simp only [coe_heatMonomial_apply, one_pow, one_mul, ZeroMemClass.coe_zero, FunLike.coe_zero,
     Pi.zero_apply] at hev
   exact Complex.exp_ne_zero (-1) hev

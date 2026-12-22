@@ -32,6 +32,11 @@ arcs, antiparallel arcs, and self-loops), extending `LocalConnectivity.lean` ove
 * `lastArrow`, `localGammoid`, `localGammoid_indep_coe_iff_exists_paths`, `localGammoid_rank_eq`,
   `flameDirectSumMatroid`, `flameDirectSumMatroid_rank_eq`,
   `IsMaximalFlame.isBase_flameDirectSumMatroid`, `parallelTwoArcs_flame_and_gammoid_witness`.
+
+## References
+
+* Dávid Szeszlér, *On Some Algorithmic and Structural Results on Flames*, arXiv:2502.10052
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -561,7 +566,7 @@ private lemma exists_lift_walk_of_arrows_mem {E F : Finset (Σ u v, Q u v)} {s t
   | cons p e ih =>
     simp only [ArrowWalk.arrows_cons, List.mem_append, List.mem_singleton] at hp
     obtain ⟨q, hq⟩ := ih fun a ha ↦ hp a (Or.inl ha)
-    exact ⟨q.cons ⟨e.1, hp _ (Or.inr rfl)⟩, by simp [hq]⟩
+    exact ⟨q.cons ⟨e.val, hp _ (Or.inr rfl)⟩, by simp [hq]⟩
 
 end LastArrow
 
@@ -743,7 +748,7 @@ theorem localGammoid_indep_coe_iff_exists_paths (E : Finset (Σ u v, Q u v)) {r 
 
 /-- Pairwise disjointness of the ground sets of `localGammoid E r v` for distinct `v ≠ r`. -/
 theorem pairwise_disjoint_localGammoid_ground (E : Finset (Σ u v, Q u v)) (r : V) :
-    Pairwise (Function.onFun Disjoint fun v : {v : V // v ≠ r} ↦ (localGammoid E r v.1).E) :=
+    Pairwise (Function.onFun Disjoint fun v : {v : V // v ≠ r} ↦ (localGammoid E r v.val).E) :=
   fun _ _ hne ↦ by
     simp only [Function.onFun, localGammoid_ground]
     exact Finset.disjoint_coe.mpr (disjoint_inArcs E (Subtype.coe_ne_coe.mpr hne))
@@ -752,7 +757,7 @@ theorem pairwise_disjoint_localGammoid_ground (E : Finset (Σ u v, Q u v)) (r : 
 vertices, constructed via Mathlib's `Matroid.disjointSigma`. -/
 noncomputable def flameDirectSumMatroid (E : Finset (Σ u v, Q u v)) (r : V) :
     Matroid (Σ u v, Q u v) :=
-  Matroid.disjointSigma (fun v : {v : V // v ≠ r} ↦ localGammoid E r v.1)
+  Matroid.disjointSigma (fun v : {v : V // v ≠ r} ↦ localGammoid E r v.val)
     (pairwise_disjoint_localGammoid_ground E r)
 
 /-- The ground set of `flameDirectSumMatroid E r` is `E \ inArcs E r`. -/
@@ -770,9 +775,9 @@ instance instFiniteFlameDirectSumMatroid (E : Finset (Σ u v, Q u v)) (r : V) :
   ⟨by rw [flameDirectSumMatroid_ground]; exact (E \ inArcs E r).finite_toSet⟩
 
 private lemma subset_iUnion_localGammoid_ground_iff {E F : Finset (Σ u v, Q u v)} {r : V} :
-    (F : Set (Σ u v, Q u v)) ⊆ (⋃ v : {v : V // v ≠ r}, (localGammoid E r v.1).E) ↔
+    (F : Set (Σ u v, Q u v)) ⊆ (⋃ v : {v : V // v ≠ r}, (localGammoid E r v.val).E) ↔
       F ⊆ E ∧ inDegree F r = 0 := by
-  have hground : (⋃ v : {v : V // v ≠ r}, (localGammoid E r v.1).E) =
+  have hground : (⋃ v : {v : V // v ≠ r}, (localGammoid E r v.val).E) =
       ((E \ inArcs E r : Finset (Σ u v, Q u v)) : Set _) := by
     rw [← Matroid.disjointSigma_ground_eq (h := pairwise_disjoint_localGammoid_ground E r),
       ← flameDirectSumMatroid, flameDirectSumMatroid_ground]
@@ -888,7 +893,7 @@ theorem flameDirectSumMatroid_rank_eq (E : Finset (Σ u v, Q u v)) (r : V) :
       ∑ v ∈ (Finset.univ : Finset V).erase r, localEdgeConn E r v := by
   rw [flameDirectSumMatroid, Matroid.disjointSigma_rank]
   simp only [localGammoid_rank_eq]
-  exact Finset.sum_nbij Subtype.val (fun v _ ↦ mem_erase.mpr ⟨v.2, mem_univ v.1⟩)
+  exact Finset.sum_nbij Subtype.val (fun v _ ↦ mem_erase.mpr ⟨v.property, mem_univ v.val⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun v hv ↦ ⟨⟨v, (mem_erase.mp hv).1⟩, mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 

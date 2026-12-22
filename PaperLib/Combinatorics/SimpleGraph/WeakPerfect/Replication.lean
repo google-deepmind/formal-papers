@@ -10,7 +10,8 @@ import Mathlib.Data.Fin.SuccPred
 # Lovász's Replication Lemma
 
 This module formalizes Lovász's single-vertex true-twin replication lemma and general clique
-replication theorem for Berge-perfect simple graphs on arbitrary and finite vertex types:
+replication theorem for Berge-perfect simple graphs on arbitrary and finite vertex types under
+standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 
 1. **Single-vertex true-twin extension (`def:sg_wp_replication`)**:
    - `SimpleGraph.addTrueTwin`: attaches a new vertex `none` to `Option V` adjacent to `some v₀`
@@ -22,9 +23,10 @@ replication theorem for Berge-perfect simple graphs on arbitrary and finite vert
      arbitrary vertex types `V : Type*`.
    - `SimpleGraph.cliqueReplication`: replaces each vertex `v : V` by a clique of size `w v` on
      `(v : V) × Fin (w v)`, together with `SimpleGraph.cliqueReplication_indepNum_le`
-     (`(G.cliqueReplication w).indepNum ≤ G.indepNum`) and
-     `SimpleGraph.IsPerfect.cliqueReplication` (preservation of Berge perfection under arbitrary
-     nonnegative vertex weights `w : V → ℕ` on finite graphs).
+     (`(G.cliqueReplication w).indepNum ≤ G.indepNum`), `SimpleGraph.IsPerfect.cliqueReplication`
+     (on finite vertex types), and `SimpleGraph.isPerfect_cliqueReplication` (preservation of
+     Berge perfection under arbitrary nonnegative vertex weights `w : V → ℕ` on arbitrary,
+     possibly infinite vertex types `V : Type*`).
 3. **Concrete perfection witnesses (`prop:sg_wp_replication_witnesses`)**:
    - `SimpleGraph.isPerfect_addTrueTwin_cycleGraph_four`: true-twin extension of `cycleGraph 4` is
      perfect.
@@ -36,12 +38,20 @@ replication theorem for Berge-perfect simple graphs on arbitrary and finite vert
 - `SimpleGraph.addTrueTwin`, `SimpleGraph.isTrueTwin_addTrueTwin`,
   `SimpleGraph.IsPerfect.addTrueTwin`
 - `SimpleGraph.cliqueReplication`, `SimpleGraph.cliqueReplication_indepNum_le`,
-  `SimpleGraph.IsPerfect.cliqueReplication`
+  `SimpleGraph.IsPerfect.cliqueReplication`, `SimpleGraph.isPerfect_cliqueReplication`
 - `SimpleGraph.isPerfect_addTrueTwin_cycleGraph_four`, `SimpleGraph.cliqueReplication_top`,
   `SimpleGraph.isPerfect_cliqueReplication_top`
+
+## References
+
+- L. Lovász, *Normal hypergraphs and the perfect graph conjecture*, Discrete Math. 2 (1972),
+  253–267. DOI: `10.1016/0012-365x(72)90006-4`.
+- L. Lovász, *A characterization of perfect graphs*, J. Combin. Theory Ser. B 13 (1972),
+  95–98. DOI: `10.1016/0095-8956(72)90045-7`.
+* Veronica Phan, *Quasiperfect graph*, arXiv:2208.14894 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -51,6 +61,7 @@ variable {V : Type*}
 
 /-- Single-vertex true-twin extension of a simple graph `G` at `v₀ : V` on `Option V`, where
 `none` is adjacent to `some v₀` and to all neighbors of `some v₀` in `G`. -/
+@[expose]
 def addTrueTwin (G : SimpleGraph V) (v₀ : V) : SimpleGraph (Option V) where
   Adj x y := match x, y with
     | some u, some v => G.Adj u v
@@ -144,7 +155,7 @@ private def induceAddTrueTwinIsoOfNotMem {V : Type*} (G : SimpleGraph V) (v₀ :
   toFun
     | ⟨none, hx⟩ => (hnone hx).elim
     | ⟨some v, hx⟩ => ⟨v, hx⟩
-  invFun v := ⟨some v.1, v.2⟩
+  invFun v := ⟨some v.val, v.property⟩
   left_inv
     | ⟨none, hx⟩ => (hnone hx).elim
     | ⟨some _, _⟩ => rfl
@@ -192,11 +203,12 @@ private lemma map_isNClique_induceAddTrueTwin {V : Type*} {G : SimpleGraph V} {v
     (hK : (G.induce {v : V | some v ∈ S}).IsNClique k K) :
     ∃ K' : Finset S, ((G.addTrueTwin v₀).induce S).IsNClique k K' := by
   let f : {v : V | some v ∈ S} ↪ S :=
-    ⟨fun u ↦ ⟨some u.1, u.2⟩, fun _ _ h ↦ Subtype.ext (Option.some.inj (congrArg Subtype.val h))⟩
+    ⟨fun u ↦ ⟨some u.val, u.property⟩, fun _ _ h ↦ Subtype.ext (Option.some.inj
+        (congrArg Subtype.val h))⟩
   refine ⟨K.map f, ?_, by simp [hK.card_eq]⟩
   rw [Finset.coe_map]
   rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ hne
-  change G.Adj u.1 v.1
+  change G.Adj u.val v.val
   exact hK.isClique hu hv (fun h ↦ hne (congrArg f h))
 
 private lemma isPerfect_induceAddTrueTwin_of_mem_clique {V : Type*} {G : SimpleGraph V} {v₀ : V}
@@ -210,24 +222,25 @@ private lemma isPerfect_induceAddTrueTwin_of_mem_clique {V : Type*} {G : SimpleG
   let H := (G.addTrueTwin v₀).induce S
   have : Finite S := hS.to_subtype
   let f : {v : V | some v ∈ S} ↪ S :=
-    ⟨fun u ↦ ⟨some u.1, u.2⟩, fun _ _ h ↦ Subtype.ext (Option.some.inj (congrArg Subtype.val h))⟩
+    ⟨fun u ↦ ⟨some u.val, u.property⟩, fun _ _ h ↦ Subtype.ext (Option.some.inj
+        (congrArg Subtype.val h))⟩
   let K' : Finset S := K.map f
   have hK'cl : H.IsClique (K' : Set S) := by
     rw [Finset.coe_map]
     rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ hne
-    change G.Adj u.1 v.1
+    change G.Adj u.val v.val
     exact hK.isClique hu hv (fun h ↦ hne (congrArg f h))
   have hnotmem : ⟨none, hnone⟩ ∉ K' := by
     intro hmem
     obtain ⟨u, -, hu⟩ := Finset.mem_map.mp hmem
-    have hval : some u.1 = (none : Option V) := congrArg Subtype.val hu
+    have hval : some u.val = (none : Option V) := congrArg Subtype.val hu
     simp at hval
   let K'' : Finset S := insert ⟨none, hnone⟩ K'
   have hK''_clique : H.IsClique (K'' : Set S) := by
     rw [Finset.coe_insert, isClique_insert]
     refine ⟨hK'cl, fun x hx _ ↦ ?_⟩
     obtain ⟨u, huK, rfl⟩ := Finset.mem_map.mp hx
-    change (G.addTrueTwin v₀).Adj none (some u.1)
+    change (G.addTrueTwin v₀).Adj none (some u.val)
     by_cases huv₀ : u = ⟨v₀, hv₀⟩
     · subst huv₀; simp
     · exact Or.inr (hK.isClique hv₀K huK (Ne.symm huv₀))
@@ -287,7 +300,7 @@ private lemma isPerfect_induceAddTrueTwin_of_not_mem_clique {V : Type*} {G : Sim
       obtain ⟨u, huK₀, rfl⟩ := Finset.mem_image.mp ha
       refine Finset.mem_erase.mpr ⟨fun heq ↦ ?_, Finset.mem_univ _⟩
       obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp huK₀
-      exact x.2 ⟨heq, fun hmem ↦ hu₀_not ((Set.mem_singleton_iff.mp hmem) ▸ huK₀)⟩
+      exact x.property ⟨heq, fun hmem ↦ hu₀_not ((Set.mem_singleton_iff.mp hmem) ▸ huK₀)⟩
     have hinj : Set.InjOn hc (K₀ : Set U₀) := fun x hx y hy hxy ↦ by
       by_contra hne
       exact hc.valid (hK₀cl.isClique hx hy hne) hxy
@@ -388,6 +401,7 @@ variable {V : Type*}
 
 /-- Clique replication (vertex blowup) of a simple graph `G` with nonnegative vertex weights
 `w : V → ℕ`, replacing each vertex `v : V` by a clique of size `w v`. -/
+@[expose]
 def cliqueReplication (G : SimpleGraph V) (w : V → ℕ) :
     SimpleGraph ((v : V) × Fin (w v)) where
   Adj p q := (p.1 = q.1 ∧ p.2.val ≠ q.2.val) ∨ G.Adj p.1 q.1
@@ -448,7 +462,7 @@ private def cliqueReplicationIsoInduceOfLeOne (G : SimpleGraph V) (w : V → ℕ
     G.cliqueReplication w ≃g G.induce {v : V | w v = 1} where
   toFun
     | ⟨v, i⟩ => ⟨v, Nat.le_antisymm (hw v) (Nat.lt_of_le_of_lt (Nat.zero_le i.val) i.isLt)⟩
-  invFun v := ⟨v.1, ⟨0, by rw [v.2]; exact zero_lt_one⟩⟩
+  invFun v := ⟨v.val, ⟨0, by rw [v.property]; exact zero_lt_one⟩⟩
   left_inv
     | ⟨v, i⟩ => by
       have h0 : i.val = 0 := Nat.lt_one_iff.mp (Nat.lt_of_lt_of_le i.isLt (hw v))
@@ -566,6 +580,36 @@ theorem IsPerfect.cliqueReplication [Finite V] {G : SimpleGraph V} (hG : G.IsPer
     have htwin := hw'.addTrueTwin ⟨v₀, ⟨0, by simpa [w'] using hm⟩⟩
     exact (Iso.isPerfect_iff
       (cliqueReplicationSuccIsoAddTrueTwin G w v₀ m hm hwv₀)).mpr htwin
+
+/-- **General Clique Replication Theorem (arbitrary vertex types)**: if `G` is a Berge-perfect
+simple graph on an arbitrary (possibly infinite) vertex type `V` and `w : V → ℕ` is any weight
+function, then `G.cliqueReplication w` is Berge-perfect. -/
+theorem isPerfect_cliqueReplication {G : SimpleGraph V} (hG : G.IsPerfect) (w : V → ℕ) :
+    (G.cliqueReplication w).IsPerfect := by
+  classical
+  intro S hS
+  have : Finite S := hS.to_subtype
+  let T : Set V := Sigma.fst '' S
+  have hT : T.Finite := hS.image Sigma.fst
+  have : Finite T := hT.to_subtype
+  let H := G.induce T
+  let wT : T → ℕ := fun t ↦ w t.val
+  let toT : S → (t : T) × Fin (wT t) := fun p ↦ ⟨⟨p.val.1, ⟨p.val, p.property, rfl⟩⟩, p.val.2⟩
+  have htoT_inj : Function.Injective toT := fun ⟨⟨u₁, i₁⟩, _⟩ ⟨⟨u₂, i₂⟩, _⟩ heq ↦ by
+    have hu : u₁ = u₂ := congrArg (fun q : (t : T) × Fin (wT t) ↦ q.1.val) heq
+    subst hu
+    have hi : i₁ = i₂ := eq_of_heq (Sigma.ext_iff.mp heq).2
+    subst hi
+    rfl
+  let emb : (G.cliqueReplication w).induce S ↪g H.cliqueReplication wT :=
+    { toFun := toT
+      inj' := htoT_inj
+      map_rel_iff' := fun {p q} ↦ by
+        change (H.cliqueReplication wT).Adj (toT p) (toT q) ↔
+          ((G.cliqueReplication w).induce S).Adj p q
+        simp [toT, H, cliqueReplication_adj, Subtype.ext_iff] }
+  have hT_perf : (H.cliqueReplication wT).IsPerfect := (hG.induce T).cliqueReplication wT
+  exact induced_chromaticNumber_eq_cliqueNum (emb.isPerfect hT_perf)
 
 end CliqueReplication
 

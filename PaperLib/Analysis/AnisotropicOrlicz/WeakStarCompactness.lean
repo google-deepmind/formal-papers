@@ -21,6 +21,12 @@ vector-measure Radon–Nikodym representation.
 
 * `MeasureTheory.exists_anisoOrlicz_realGConj_rep_strongDual_Ioo`,
   `MeasureTheory.exists_subseq_weakStar_tendsto_anisoOrlicz_Ioo`.
+
+## References
+
+* Stefania M. Demaria, Fernando D. Mazzone, *Existence of periodic solutions for Hamiltonian
+  inclusion systems using Clarke duality*, arXiv:2608.19289 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Bornology Filter Metric Set Topology
@@ -81,7 +87,7 @@ private lemma indFiniteSubmodule_add {E : Type*} [NormedAddCommGroup E]
       (AnisoOrliczSpace.indicatorConst (φ := φ) (μ := μ) hA (measure_ne_top μ A) v₁)
       (AnisoOrliczSpace.indicatorConst (φ := φ) (μ := μ) hA (measure_ne_top μ A) v₂)] with
     t h12 h1 h2 hadd
-  change (indFiniteSubmodule (φ := φ) (μ := μ) hA (v₁ + v₂)).1 t =
+  change (indFiniteSubmodule (φ := φ) (μ := μ) hA (v₁ + v₂)).val t =
     (AnisoOrliczSpace.indicatorConst (φ := φ) (μ := μ) hA (measure_ne_top μ A) v₁ +
       AnisoOrliczSpace.indicatorConst (φ := φ) (μ := μ) hA (measure_ne_top μ A) v₂) t
   dsimp only [indFiniteSubmodule]
@@ -101,7 +107,7 @@ private lemma indFiniteSubmodule_smul {E : Type*} [NormedAddCommGroup E]
     AnisoOrliczSpace.coeFn_smul c
       (AnisoOrliczSpace.indicatorConst (φ := φ) (μ := μ) hA (measure_ne_top μ A) v)] with
     t hcv hv hsmul
-  change (indFiniteSubmodule (φ := φ) (μ := μ) hA (c • v)).1 t =
+  change (indFiniteSubmodule (φ := φ) (μ := μ) hA (c • v)).val t =
     (c • AnisoOrliczSpace.indicatorConst (φ := φ) (μ := μ) hA (measure_ne_top μ A) v) t
   dsimp only [indFiniteSubmodule]
   simp only [Pi.smul_apply] at hsmul
@@ -113,8 +119,8 @@ private lemma indFiniteSubmodule_norm_le_univ {E : Type*} [NormedAddCommGroup E]
     [IsFiniteMeasure μ] {A : Set ℝ} (hA : MeasurableSet A) (v : E) :
     ‖indFiniteSubmodule (φ := φ) (μ := μ) hA v‖ ≤
       ‖indFiniteSubmodule (φ := φ) (μ := μ) MeasurableSet.univ v‖ := by
-  change ‖(indFiniteSubmodule (φ := φ) (μ := μ) hA v).1‖ ≤
-    ‖(indFiniteSubmodule (φ := φ) (μ := μ) MeasurableSet.univ v).1‖
+  change ‖(indFiniteSubmodule (φ := φ) (μ := μ) hA v).val‖ ≤
+    ‖(indFiniteSubmodule (φ := φ) (μ := μ) MeasurableSet.univ v).val‖
   rw [AnisoOrliczSpace.norm_def, AnisoOrliczSpace.norm_def, anisoLuxemburgNorm_apply,
     anisoLuxemburgNorm_apply]
   refine ENNReal.toReal_mono (AnisoOrliczSpace.eLuxemburgNorm_ne_top _) ?_
@@ -122,13 +128,13 @@ private lemma indFiniteSubmodule_norm_le_univ {E : Type*} [NormedAddCommGroup E]
   refine iInf₂_mono fun r hr ↦ iInf_mono' fun hmod ↦ ⟨?_, le_rfl⟩
   have hcongr_A :
       (fun t ↦ (r : ℝ)⁻¹ •
-        ((indFiniteSubmodule (φ := φ) (μ := μ) hA v).1 : ℝ → E) t) =ᵐ[μ]
+        ((indFiniteSubmodule (φ := φ) (μ := μ) hA v).val : ℝ → E) t) =ᵐ[μ]
       A.indicator (fun _ ↦ (r : ℝ)⁻¹ • v) :=
     (AnisoOrliczSpace.coeFn_indicatorConst (φ := φ) (μ := μ) hA (measure_ne_top μ A) v).mono
       fun t ht ↦ by dsimp only [indFiniteSubmodule]; rw [ht]; by_cases htA : t ∈ A <;> simp [htA]
   have hcongr_U :
       (fun t ↦ (r : ℝ)⁻¹ •
-        ((indFiniteSubmodule (φ := φ) (μ := μ) MeasurableSet.univ v).1 : ℝ → E) t) =ᵐ[μ]
+        ((indFiniteSubmodule (φ := φ) (μ := μ) MeasurableSet.univ v).val : ℝ → E) t) =ᵐ[μ]
       fun _ ↦ (r : ℝ)⁻¹ • v :=
     (AnisoOrliczSpace.coeFn_indicatorConst (φ := φ) (μ := μ) MeasurableSet.univ
       (measure_ne_top μ Set.univ) v).mono fun t ht ↦ by
@@ -157,14 +163,14 @@ private lemma indFiniteSubmodule_norm_tend {E : Type*} [NormedAddCommGroup E]
   refine eventually_atTop.2 ⟨N, fun n hn ↦ ?_⟩
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
   have hcongr :
-      (fun t ↦ r⁻¹ • ((indFiniteSubmodule (φ := φ) (μ := μ) (hF_meas n) v).1 : ℝ → E) t) =ᵐ[μ]
+      (fun t ↦ r⁻¹ • ((indFiniteSubmodule (φ := φ) (μ := μ) (hF_meas n) v).val : ℝ → E) t) =ᵐ[μ]
       (F n).indicator (fun _ ↦ r⁻¹ • v) :=
     (AnisoOrliczSpace.coeFn_indicatorConst (φ := φ) (μ := μ) (hF_meas n)
       (measure_ne_top μ (F n)) v).mono fun t ht ↦ by
         dsimp only [indFiniteSubmodule]; rw [ht]; by_cases htF : t ∈ F n <;> simp [htF]
   have hmod : anisoModular φ
       (fun t ↦ r⁻¹ •
-        ((indFiniteSubmodule (φ := φ) (μ := μ) (hF_meas n) v).1 : ℝ → E) t) μ ≤ 1 := by
+        ((indFiniteSubmodule (φ := φ) (μ := μ) (hF_meas n) v).val : ℝ → E) t) μ ≤ 1 := by
     rw [anisoModular_congr_ae hcongr, anisoModular_apply]
     calc ∫⁻ t, ENNReal.ofReal (φ ((F n).indicator (fun _ ↦ r⁻¹ • v) t)) ∂μ
         = ∫⁻ t, (F n).indicator (fun _ ↦ ENNReal.ofReal (φ (r⁻¹ • v))) t ∂μ :=
@@ -173,11 +179,11 @@ private lemma indFiniteSubmodule_norm_tend {E : Type*} [NormedAddCommGroup E]
           rw [lintegral_indicator (hF_meas n), setLIntegral_const]
       _ ≤ 1 := (hN n hn).le
   have he : anisoELuxemburgNorm φ
-      ((indFiniteSubmodule (φ := φ) (μ := μ) (hF_meas n) v).1 : ℝ → E) μ ≤
+      ((indFiniteSubmodule (φ := φ) (μ := μ) (hF_meas n) v).val : ℝ → E) μ ≤
       ENNReal.ofReal r :=
     (anisoELuxemburgNorm_le_ofReal_iff hφ.out (AnisoOrliczSpace.aestronglyMeasurable _) hr).2 hmod
   have hnorm_le : ‖indFiniteSubmodule (φ := φ) (μ := μ) (hF_meas n) v‖ ≤ r := by
-    change ‖(indFiniteSubmodule (φ := φ) (μ := μ) (hF_meas n) v).1‖ ≤ r
+    change ‖(indFiniteSubmodule (φ := φ) (μ := μ) (hF_meas n) v).val‖ ≤ r
     rw [AnisoOrliczSpace.norm_def, anisoLuxemburgNorm_apply]
     simpa [hr.le] using ENNReal.toReal_mono ENNReal.ofReal_ne_top he
   linarith [show r < ε by dsimp [r]; linarith]
@@ -215,8 +221,8 @@ theorem exists_anisoOrlicz_realGConj_rep_strongDual_Ioo {E : Type*} [NormedAddCo
               MeasurableSet.empty (measure_ne_top μ ∅) (b i),
             (AnisoOrliczSpace.coeFn_zero :
               ((0 : AnisoOrliczSpace E φ μ) : ℝ → E) =ᵐ[μ] 0)] with t ht h0t
-          change (indFiniteSubmodule (φ := φ) (μ := μ) MeasurableSet.empty (b i)).1 t =
-            ((0 : X).1 : ℝ → E) t
+          change (indFiniteSubmodule (φ := φ) (μ := μ) MeasurableSet.empty (b i)).val t =
+            ((0 : X).val : ℝ → E) t
           rw [Submodule.coe_zero, h0t]
           dsimp only [indFiniteSubmodule]
           rw [ht]
@@ -236,9 +242,9 @@ theorem exists_anisoOrlicz_realGConj_rep_strongDual_Ioo {E : Type*} [NormedAddCo
           intro F hF_meas
           ext1; refine AnisoOrliczSpace.ext ?_
           have hsum_ae := AnisoOrliczSpace.coeFn_finsetSum F
-            (fun n ↦ (indFiniteSubmodule (φ := φ) (μ := μ) (hf_meas n) (b i)).1)
+            (fun n ↦ (indFiniteSubmodule (φ := φ) (μ := μ) (hf_meas n) (b i)).val)
           have hall_ae : ∀ n ∈ F,
-              ((indFiniteSubmodule (φ := φ) (μ := μ) (hf_meas n) (b i)).1 : ℝ → E) =ᵐ[μ]
+              ((indFiniteSubmodule (φ := φ) (μ := μ) (hf_meas n) (b i)).val : ℝ → E) =ᵐ[μ]
                 (f n).indicator (fun _ ↦ b i) := fun n _ ↦
             AnisoOrliczSpace.coeFn_indicatorConst (φ := φ) (μ := μ) (hf_meas n)
               (measure_ne_top μ _) (b i)
@@ -246,8 +252,8 @@ theorem exists_anisoOrlicz_realGConj_rep_strongDual_Ioo {E : Type*} [NormedAddCo
           filter_upwards [hsum_ae, hall_sum,
             AnisoOrliczSpace.coeFn_indicatorConst (φ := φ) (μ := μ) hF_meas
               (measure_ne_top μ _) (b i)] with t hsum hf_sum hF_t
-          change (∑ n ∈ F, indFiniteSubmodule (φ := φ) (μ := μ) (hf_meas n) (b i)).1 t =
-            (indFiniteSubmodule (φ := φ) (μ := μ) hF_meas (b i)).1 t
+          change (∑ n ∈ F, indFiniteSubmodule (φ := φ) (μ := μ) (hf_meas n) (b i)).val t =
+            (indFiniteSubmodule (φ := φ) (μ := μ) hF_meas (b i)).val t
           rw [Submodule.coe_sum, hsum, hf_sum, Finset.sum_apply]
           dsimp only [indFiniteSubmodule]
           rw [hF_t]
@@ -345,11 +351,11 @@ theorem exists_anisoOrlicz_realGConj_rep_strongDual_Ioo {E : Type*} [NormedAddCo
             rw [hpart_eq (Finset.range N) hrange_m]
             ext1; refine AnisoOrliczSpace.ext ?_
             filter_upwards [AnisoOrliczSpace.coeFn_sub
-                (indFiniteSubmodule (φ := φ) (μ := μ) hrange_m (b i)).1
+                (indFiniteSubmodule (φ := φ) (μ := μ) hrange_m (b i)).val
                 (indFiniteSubmodule (φ := φ) (μ := μ)
-                  (MeasurableSet.iUnion hf_meas) (b i)).1,
+                  (MeasurableSet.iUnion hf_meas) (b i)).val,
               AnisoOrliczSpace.coeFn_neg
-                (indFiniteSubmodule (φ := φ) (μ := μ) (htail_meas N) (b i)).1,
+                (indFiniteSubmodule (φ := φ) (μ := μ) (htail_meas N) (b i)).val,
               AnisoOrliczSpace.coeFn_indicatorConst (φ := φ) (μ := μ) hrange_m
                 (measure_ne_top μ _) (b i),
               AnisoOrliczSpace.coeFn_indicatorConst (φ := φ) (μ := μ)
@@ -358,8 +364,8 @@ theorem exists_anisoOrlicz_realGConj_rep_strongDual_Ioo {E : Type*} [NormedAddCo
                 (htail_meas N) (measure_ne_top μ _) (b i)] with t hsub hneg hr hall htail_t
             change (indFiniteSubmodule (φ := φ) (μ := μ) hrange_m (b i) -
               indFiniteSubmodule (φ := φ) (μ := μ)
-                (MeasurableSet.iUnion hf_meas) (b i)).1 t =
-              (-indFiniteSubmodule (φ := φ) (μ := μ) (htail_meas N) (b i)).1 t
+                (MeasurableSet.iUnion hf_meas) (b i)).val t =
+              (-indFiniteSubmodule (φ := φ) (μ := μ) (htail_meas N) (b i)).val t
             rw [Submodule.coe_sub, Submodule.coe_neg]
             simp only [Pi.sub_apply, Pi.neg_apply] at hsub hneg
             rw [hsub, hneg]
@@ -496,19 +502,19 @@ theorem exists_anisoOrlicz_realGConj_rep_strongDual_Ioo {E : Type*} [NormedAddCo
           indFiniteSubmodule (φ := φ) (μ := μ) ((sn n).measurableSet_fiber c) c := by
         ext1; refine AnisoOrliczSpace.ext ?_
         have hsum_ae := AnisoOrliczSpace.coeFn_finsetSum (sn n).range
-          (fun c ↦ (indFiniteSubmodule (φ := φ) (μ := μ) ((sn n).measurableSet_fiber c) c).1)
+          (fun c ↦ (indFiniteSubmodule (φ := φ) (μ := μ) ((sn n).measurableSet_fiber c) c).val)
         have hall_c : ∀ c ∈ (sn n).range,
             ((indFiniteSubmodule (φ := φ) (μ := μ)
-              ((sn n).measurableSet_fiber c) c).1 : ℝ → E) =ᵐ[μ]
+              ((sn n).measurableSet_fiber c) c).val : ℝ → E) =ᵐ[μ]
               ((sn n) ⁻¹' {c}).indicator (fun _ ↦ c) := fun c _ ↦
           AnisoOrliczSpace.coeFn_indicatorConst (φ := φ) (μ := μ) ((sn n).measurableSet_fiber c)
             (measure_ne_top μ _) c
         have hall_sum := eventuallyEq_finsetSum hall_c
         filter_upwards [AnisoOrliczSpace.coeFn_toAnisoOrliczSpace (hsn_mem n),
           hsum_ae, hall_sum] with t hsn_t hsum_t hc_t
-        change (sn_el n).1 t =
+        change (sn_el n).val t =
           (∑ c ∈ (sn n).range, indFiniteSubmodule (φ := φ) (μ := μ)
-            ((sn n).measurableSet_fiber c) c).1 t
+            ((sn n).measurableSet_fiber c) c).val t
         rw [Submodule.coe_sum, hsum_t, hc_t, Finset.sum_apply]
         rw [hsn_t, Finset.sum_eq_single (sn n t)]
         · simp
@@ -578,18 +584,18 @@ theorem exists_anisoOrlicz_realGConj_rep_strongDual_Ioo {E : Type*} [NormedAddCo
       refine eventually_atTop.2 ⟨N, fun n hn ↦ ?_⟩
       rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
       have hcongr :
-          (fun t ↦ r⁻¹ • ((sn_el n - ψ_el).1 : ℝ → E) t) =ᵐ[μ]
+          (fun t ↦ r⁻¹ • ((sn_el n - ψ_el).val : ℝ → E) t) =ᵐ[μ]
           fun t ↦ r⁻¹ • (sn n t - ψ_m t) := by
-        filter_upwards [AnisoOrliczSpace.coeFn_sub (sn_el n).1 ψ_el.1,
+        filter_upwards [AnisoOrliczSpace.coeFn_sub (sn_el n).val ψ_el.val,
           AnisoOrliczSpace.coeFn_toAnisoOrliczSpace (hsn_mem n),
           AnisoOrliczSpace.coeFn_toAnisoOrliczSpace (memAnisoOrlicz_of_memLp_top (φ := φ) hψ_memLp),
           hψ_mk_ae] with t hsub h1 h2 h3
-        change r⁻¹ • (((sn_el n).1 - ψ_el.1 : AnisoOrliczSpace E φ μ) t) =
+        change r⁻¹ • (((sn_el n).val - ψ_el.val : AnisoOrliczSpace E φ μ) t) =
           r⁻¹ • (sn n t - ψ_m t)
         simp only [Pi.sub_apply] at hsub
         dsimp only [sn_el, ψ_el] at hsub ⊢
         rw [hsub, h1, h2, h3]
-      have hmod : anisoModular φ (fun t ↦ r⁻¹ • ((sn_el n - ψ_el).1 : ℝ → E) t) μ ≤ 1 := by
+      have hmod : anisoModular φ (fun t ↦ r⁻¹ • ((sn_el n - ψ_el).val : ℝ → E) t) μ ≤ 1 := by
         have hint_n : Integrable (fun t ↦ φ (r⁻¹ • (sn n t - ψ_m t))) μ := by
           refine (integrable_const (max Cφ 0)).mono' ?_ ?_
           · exact hφ.continuous.comp_aestronglyMeasurable
@@ -610,7 +616,7 @@ theorem exists_anisoOrlicz_realGConj_rep_strongDual_Ioo {E : Type*} [NormedAddCo
       have he := (anisoELuxemburgNorm_le_ofReal_iff hφ
         (AnisoOrliczSpace.aestronglyMeasurable _) hr).2 hmod
       have hnorm_le : ‖sn_el n - ψ_el‖ ≤ r := by
-        change ‖(sn_el n - ψ_el).1‖ ≤ r
+        change ‖(sn_el n - ψ_el).val‖ ≤ r
         rw [AnisoOrliczSpace.norm_def, anisoLuxemburgNorm_apply]
         simpa [hr.le] using ENNReal.toReal_mono ENNReal.ofReal_ne_top he
       linarith [show r < ε by dsimp [r]; linarith]
@@ -646,7 +652,7 @@ theorem exists_anisoOrlicz_realGConj_rep_strongDual_Ioo {E : Type*} [NormedAddCo
         mem_anisoOrliczFiniteSubmodule_of_memLp_top
           (hψ_memLp.ae_eq (AnisoOrliczSpace.coeFn_toAnisoOrliczSpace _).symm)⟩
     have hnorm_eq : ‖ψ_el‖ = anisoLuxemburgNorm φ ψ μ := by
-      change ‖ψ_el.1‖ = _
+      change ‖ψ_el.val‖ = _
       rw [AnisoOrliczSpace.norm_def,
         anisoLuxemburgNorm_congr_ae (AnisoOrliczSpace.coeFn_toAnisoOrliczSpace _)]
     calc |Λ ψ_el| ≤ ‖Λ‖ * ‖ψ_el‖ := Λ.le_opNorm ψ_el
@@ -671,47 +677,47 @@ theorem exists_anisoOrlicz_realGConj_rep_strongDual_Ioo {E : Type*} [NormedAddCo
         hpair_bd
     refine ⟨w₀, hw₀_norm, fun g hg ↦ ?_⟩
     let Ψ : X →ₗ[ℝ] ℝ :=
-      { toFun := fun u ↦ ∫ t, ⟪(w₀ : ℝ → E) t, (u.1 : ℝ → E) t⟫_ℝ ∂μ
+      { toFun := fun u ↦ ∫ t, ⟪(w₀ : ℝ → E) t, (u.val : ℝ → E) t⟫_ℝ ∂μ
         map_add' := fun u₁ u₂ ↦ by
-          have h1 : Integrable (fun t ↦ ⟪(w₀ : ℝ → E) t, (u₁.1 : ℝ → E) t⟫_ℝ) μ := by
-            simpa only [real_inner_comm] using AnisoOrliczSpace.integrable_inner hfin u₁.1 w₀
-          have h2 : Integrable (fun t ↦ ⟪(w₀ : ℝ → E) t, (u₂.1 : ℝ → E) t⟫_ℝ) μ := by
-            simpa only [real_inner_comm] using AnisoOrliczSpace.integrable_inner hfin u₂.1 w₀
+          have h1 : Integrable (fun t ↦ ⟪(w₀ : ℝ → E) t, (u₁.val : ℝ → E) t⟫_ℝ) μ := by
+            simpa only [real_inner_comm] using AnisoOrliczSpace.integrable_inner hfin u₁.val w₀
+          have h2 : Integrable (fun t ↦ ⟪(w₀ : ℝ → E) t, (u₂.val : ℝ → E) t⟫_ℝ) μ := by
+            simpa only [real_inner_comm] using AnisoOrliczSpace.integrable_inner hfin u₂.val w₀
           have hcongr :
-              (fun t ↦ ⟪(w₀ : ℝ → E) t, ((u₁ + u₂).1 : ℝ → E) t⟫_ℝ) =ᵐ[μ]
-              fun t ↦ ⟪(w₀ : ℝ → E) t, (u₁.1 : ℝ → E) t + (u₂.1 : ℝ → E) t⟫_ℝ :=
-            (AnisoOrliczSpace.coeFn_add u₁.1 u₂.1).mono fun t ht ↦ by
-              change ⟪(w₀ : ℝ → E) t, (u₁.1 + u₂.1 : AnisoOrliczSpace E φ μ) t⟫_ℝ = _
+              (fun t ↦ ⟪(w₀ : ℝ → E) t, ((u₁ + u₂).val : ℝ → E) t⟫_ℝ) =ᵐ[μ]
+              fun t ↦ ⟪(w₀ : ℝ → E) t, (u₁.val : ℝ → E) t + (u₂.val : ℝ → E) t⟫_ℝ :=
+            (AnisoOrliczSpace.coeFn_add u₁.val u₂.val).mono fun t ht ↦ by
+              change ⟪(w₀ : ℝ → E) t, (u₁.val + u₂.val : AnisoOrliczSpace E φ μ) t⟫_ℝ = _
               rw [ht, Pi.add_apply]
           rw [integral_congr_ae hcongr,
             integral_congr_ae (Eventually.of_forall fun t ↦ inner_add_right _ _ _),
             integral_add h1 h2]
         map_smul' := fun c u ↦ by
           have hcongr :
-              (fun t ↦ ⟪(w₀ : ℝ → E) t, ((c • u).1 : ℝ → E) t⟫_ℝ) =ᵐ[μ]
-              fun t ↦ c * ⟪(w₀ : ℝ → E) t, (u.1 : ℝ → E) t⟫_ℝ :=
-            (AnisoOrliczSpace.coeFn_smul c u.1).mono fun t ht ↦ by
-              change ⟪(w₀ : ℝ → E) t, (c • u.1 : AnisoOrliczSpace E φ μ) t⟫_ℝ = _
+              (fun t ↦ ⟪(w₀ : ℝ → E) t, ((c • u).val : ℝ → E) t⟫_ℝ) =ᵐ[μ]
+              fun t ↦ c * ⟪(w₀ : ℝ → E) t, (u.val : ℝ → E) t⟫_ℝ :=
+            (AnisoOrliczSpace.coeFn_smul c u.val).mono fun t ht ↦ by
+              change ⟪(w₀ : ℝ → E) t, (c • u.val : AnisoOrliczSpace E φ μ) t⟫_ℝ = _
               rw [ht, Pi.smul_apply, real_inner_smul_right]
           rw [integral_congr_ae hcongr, integral_const_mul, RingHom.id_apply, smul_eq_mul] }
     let Ψ_cont : StrongDual ℝ X :=
       Ψ.mkContinuous (2 * ‖w₀‖) fun u ↦ by
         rw [Real.norm_eq_abs]
-        have habs := AnisoOrliczSpace.abs_integral_inner_le hfin u.1 w₀
-        have hcomm : ∫ t, ⟪(u.1 : ℝ → E) t, (w₀ : ℝ → E) t⟫_ℝ ∂μ =
-            ∫ t, ⟪(w₀ : ℝ → E) t, (u.1 : ℝ → E) t⟫_ℝ ∂μ :=
+        have habs := AnisoOrliczSpace.abs_integral_inner_le hfin u.val w₀
+        have hcomm : ∫ t, ⟪(u.val : ℝ → E) t, (w₀ : ℝ → E) t⟫_ℝ ∂μ =
+            ∫ t, ⟪(w₀ : ℝ → E) t, (u.val : ℝ → E) t⟫_ℝ ∂μ :=
           integral_congr_ae (Eventually.of_forall fun t ↦ real_inner_comm _ _)
         rw [hcomm] at habs
-        calc |Ψ u| ≤ 2 * ‖u.1‖ * ‖w₀‖ := habs
+        calc |Ψ u| ≤ 2 * ‖u.val‖ * ‖w₀‖ := habs
           _ = 2 * ‖w₀‖ * ‖u‖ := by rw [Submodule.norm_coe]; ring
-    have hagree : ∀ u : X, MemLp (u.1 : ℝ → E) ∞ μ → Λ u = Ψ_cont u := by
+    have hagree : ∀ u : X, MemLp (u.val : ℝ → E) ∞ μ → Λ u = Ψ_cont u := by
       intro u hu_memLp
-      have hu_eq : u = ⟨(memAnisoOrlicz_of_memLp_top hu_memLp).toAnisoOrliczSpace u.1,
+      have hu_eq : u = ⟨(memAnisoOrlicz_of_memLp_top hu_memLp).toAnisoOrliczSpace u.val,
           mem_anisoOrliczFiniteSubmodule_of_memLp_top
             (hu_memLp.ae_eq (AnisoOrliczSpace.coeFn_toAnisoOrliczSpace _).symm)⟩ := by
         ext1
-        exact (AnisoOrliczSpace.toAnisoOrliczSpace_coeFn u.1).symm
-      rw [hu_eq, hΛ_bdd_fn u.1 (AnisoOrliczSpace.aestronglyMeasurable u.1) hu_memLp]
+        exact (AnisoOrliczSpace.toAnisoOrliczSpace_coeFn u.val).symm
+      rw [hu_eq, hΛ_bdd_fn u.val (AnisoOrliczSpace.aestronglyMeasurable u.val) hu_memLp]
       simp only [Ψ_cont, Ψ, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
       refine integral_congr_ae ?_
       filter_upwards [AnisoOrliczSpace.coeFn_toAnisoOrliczSpace hw₀_mem,
@@ -770,38 +776,38 @@ theorem exists_subseq_weakStar_tendsto_anisoOrlicz_Ioo {E : Type*} [NormedAddCom
   set R : ℝ := 2 * M
   have hR0 : 0 ≤ R := by positivity
   let Φ_lin : ℕ → X →ₗ[ℝ] ℝ := fun k ↦
-    { toFun := fun g ↦ ∫ t, ⟪(w k : ℝ → E) t, (g.1 : ℝ → E) t⟫_ℝ ∂μ
+    { toFun := fun g ↦ ∫ t, ⟪(w k : ℝ → E) t, (g.val : ℝ → E) t⟫_ℝ ∂μ
       map_add' := fun g₁ g₂ ↦ by
-        have hint₁ : Integrable (fun t ↦ ⟪(w k : ℝ → E) t, (g₁.1 : ℝ → E) t⟫_ℝ) μ := by
-          simpa only [real_inner_comm] using AnisoOrliczSpace.integrable_inner hfin g₁.1 (w k)
-        have hint₂ : Integrable (fun t ↦ ⟪(w k : ℝ → E) t, (g₂.1 : ℝ → E) t⟫_ℝ) μ := by
-          simpa only [real_inner_comm] using AnisoOrliczSpace.integrable_inner hfin g₂.1 (w k)
+        have hint₁ : Integrable (fun t ↦ ⟪(w k : ℝ → E) t, (g₁.val : ℝ → E) t⟫_ℝ) μ := by
+          simpa only [real_inner_comm] using AnisoOrliczSpace.integrable_inner hfin g₁.val (w k)
+        have hint₂ : Integrable (fun t ↦ ⟪(w k : ℝ → E) t, (g₂.val : ℝ → E) t⟫_ℝ) μ := by
+          simpa only [real_inner_comm] using AnisoOrliczSpace.integrable_inner hfin g₂.val (w k)
         have hcongr :
-            (fun t ↦ ⟪(w k : ℝ → E) t, ((g₁ + g₂).1 : ℝ → E) t⟫_ℝ) =ᵐ[μ]
-            fun t ↦ ⟪(w k : ℝ → E) t, (g₁.1 : ℝ → E) t + (g₂.1 : ℝ → E) t⟫_ℝ :=
-          (AnisoOrliczSpace.coeFn_add g₁.1 g₂.1).mono fun t ht ↦ by
-            change ⟪(w k : ℝ → E) t, (g₁.1 + g₂.1 : AnisoOrliczSpace E φ μ) t⟫_ℝ = _
+            (fun t ↦ ⟪(w k : ℝ → E) t, ((g₁ + g₂).val : ℝ → E) t⟫_ℝ) =ᵐ[μ]
+            fun t ↦ ⟪(w k : ℝ → E) t, (g₁.val : ℝ → E) t + (g₂.val : ℝ → E) t⟫_ℝ :=
+          (AnisoOrliczSpace.coeFn_add g₁.val g₂.val).mono fun t ht ↦ by
+            change ⟪(w k : ℝ → E) t, (g₁.val + g₂.val : AnisoOrliczSpace E φ μ) t⟫_ℝ = _
             rw [ht, Pi.add_apply]
         rw [integral_congr_ae hcongr,
           integral_congr_ae (Eventually.of_forall fun t ↦ inner_add_right _ _ _),
           integral_add hint₁ hint₂]
       map_smul' := fun c g ↦ by
         have hcongr :
-            (fun t ↦ ⟪(w k : ℝ → E) t, ((c • g).1 : ℝ → E) t⟫_ℝ) =ᵐ[μ]
-            fun t ↦ c * ⟪(w k : ℝ → E) t, (g.1 : ℝ → E) t⟫_ℝ :=
-          (AnisoOrliczSpace.coeFn_smul c g.1).mono fun t ht ↦ by
-            change ⟪(w k : ℝ → E) t, (c • g.1 : AnisoOrliczSpace E φ μ) t⟫_ℝ = _
+            (fun t ↦ ⟪(w k : ℝ → E) t, ((c • g).val : ℝ → E) t⟫_ℝ) =ᵐ[μ]
+            fun t ↦ c * ⟪(w k : ℝ → E) t, (g.val : ℝ → E) t⟫_ℝ :=
+          (AnisoOrliczSpace.coeFn_smul c g.val).mono fun t ht ↦ by
+            change ⟪(w k : ℝ → E) t, (c • g.val : AnisoOrliczSpace E φ μ) t⟫_ℝ = _
             rw [ht, Pi.smul_apply, real_inner_smul_right]
         rw [integral_congr_ae hcongr, integral_const_mul, RingHom.id_apply, smul_eq_mul] }
   let Φ : ℕ → StrongDual ℝ X := fun k ↦
     (Φ_lin k).mkContinuous R fun g ↦ by
       rw [Real.norm_eq_abs]
-      have habs := AnisoOrliczSpace.abs_integral_inner_le hfin g.1 (w k)
-      have hcomm : ∫ t, ⟪(g.1 : ℝ → E) t, (w k : ℝ → E) t⟫_ℝ ∂μ =
-          ∫ t, ⟪(w k : ℝ → E) t, (g.1 : ℝ → E) t⟫_ℝ ∂μ :=
+      have habs := AnisoOrliczSpace.abs_integral_inner_le hfin g.val (w k)
+      have hcomm : ∫ t, ⟪(g.val : ℝ → E) t, (w k : ℝ → E) t⟫_ℝ ∂μ =
+          ∫ t, ⟪(w k : ℝ → E) t, (g.val : ℝ → E) t⟫_ℝ ∂μ :=
         integral_congr_ae (Eventually.of_forall fun t ↦ real_inner_comm _ _)
       rw [hcomm] at habs
-      calc |Φ_lin k g| ≤ 2 * ‖g.1‖ * ‖w k‖ := habs
+      calc |Φ_lin k g| ≤ 2 * ‖g.val‖ * ‖w k‖ := habs
         _ ≤ 2 * ‖g‖ * M := mul_le_mul_of_nonneg_left (hbdd k) (by positivity)
         _ = R * ‖g‖ := by dsimp [R]; ring
   let B_ws : Set (WeakDual ℝ X) :=
@@ -822,27 +828,28 @@ theorem exists_subseq_weakStar_tendsto_anisoOrlicz_Ioo {E : Type*} [NormedAddCom
     exact (isCompact_iff_isCompact_univ.1 hB_comp).isSeqCompact
   obtain ⟨Λ₀, _, ns, hns_mono, hns_tend⟩ :=
     hB_seq (fun k ↦ Set.mem_univ (seq_B k))
-  let Λ : StrongDual ℝ X := WeakDual.toStrongDual Λ₀.1
+  let Λ : StrongDual ℝ X := WeakDual.toStrongDual Λ₀.val
   have hΛ_norm : ‖Λ‖ ≤ R := by
-    have hmem : WeakDual.toStrongDual Λ₀.1 ∈ Metric.closedBall (0 : StrongDual ℝ X) R := Λ₀.2
+    have hmem : WeakDual.toStrongDual Λ₀.val ∈ Metric.closedBall (0 : StrongDual ℝ X) R :=
+        Λ₀.property
     rwa [Metric.mem_closedBall, dist_zero_right] at hmem
   have hΛ_tend :
-      ∀ g : X, Tendsto (fun j ↦ ∫ t in Set.Ioo 0 T, ⟪w (ns j) t, g.1 t⟫_ℝ) atTop
+      ∀ g : X, Tendsto (fun j ↦ ∫ t in Set.Ioo 0 T, ⟪w (ns j) t, g.val t⟫_ℝ) atTop
         (𝓝 (Λ g)) := fun g ↦ by
-    have hsub : Tendsto (fun x : B_ws ↦ x.1 g) (𝓝 Λ₀) (𝓝 (Λ₀.1 g)) :=
-      ((WeakDual.eval_continuous (𝕜 := ℝ) g).comp
-        (continuous_subtype_val :
-          Continuous fun x : B_ws ↦ (x : WeakDual ℝ X))).continuousAt.tendsto
-    have htend : Tendsto (fun j ↦ (seq_B (ns j)).1 g) atTop (𝓝 (Λ₀.1 g)) :=
+    have hsub : Tendsto (fun x : B_ws ↦ x.val g) (𝓝 Λ₀) (𝓝 (Λ₀.val g)) :=
+      (WeakDual.continuous_eval
+        (continuous_subtypeVal : Continuous fun x : B_ws ↦ (x : WeakDual ℝ X))
+        g).continuousAt.tendsto
+    have htend : Tendsto (fun j ↦ (seq_B (ns j)).val g) atTop (𝓝 (Λ₀.val g)) :=
       hsub.comp hns_tend
-    have hfn_eq : (fun j ↦ (seq_B (ns j)).1 g) =
-        fun j ↦ ∫ t in Set.Ioo 0 T, ⟪w (ns j) t, g.1 t⟫_ℝ := by
+    have hfn_eq : (fun j ↦ (seq_B (ns j)).val g) =
+        fun j ↦ ∫ t in Set.Ioo 0 T, ⟪w (ns j) t, g.val t⟫_ℝ := by
       ext j
       rw [← WeakDual.toStrongDual_apply]
       dsimp only [seq_B]
       rw [LinearEquiv.apply_symm_apply]
       exact LinearMap.mkContinuous_apply (Φ_lin (ns j)) _ _ g
-    have hlim_eq : Λ₀.1 g = Λ g := (WeakDual.toStrongDual_apply Λ₀.1 g).symm
+    have hlim_eq : Λ₀.val g = Λ g := (WeakDual.toStrongDual_apply Λ₀.val g).symm
     rw [hfn_eq, hlim_eq] at htend
     exact htend
   obtain ⟨w₀, hw₀_norm, hΛ_eq⟩ := exists_anisoOrlicz_realGConj_rep_strongDual_Ioo hφ hφ_conj Λ

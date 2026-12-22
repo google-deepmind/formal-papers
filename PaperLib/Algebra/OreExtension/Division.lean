@@ -74,6 +74,12 @@ left-versus-right principal ideal domain theory for an Ore extension `R[X; σ, �
   `TauCeti.OreExtension.not_surjective_ratFuncSqTwist`,
   `TauCeti.OreExtension.isPrincipalIdealRing_and_not_mulOpposite_ratFuncSqTwist`: explicit
   one-sided PID witness over `FractionRing (Polynomial ℚ)`.
+
+## References
+
+* Priyanka Sharma, Ashutosh Singh, Om Prakash, *DNA codes from $(\text{\textbaro}, \mathfrak{d},
+  \gamma)$-constacyclic codes over $\mathbb{Z}_4+\omega\mathbb{Z}_4$*, arXiv:2412.10212 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

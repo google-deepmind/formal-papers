@@ -55,6 +55,11 @@ associated to an arbitrary Lie algebra.
   `LieSuperalgebra.oddTangentBRST_bracket_exact_exact_ne_pos_of_lie_ne_zero`,
   `LieSuperalgebra.oddTangentBRST_sign_sensitive_matrix_rat`,
   `LieSuperalgebra.oddTangentBRST_sign_sensitive_sl2_rat`.
+
+## References
+
+* Pavel Drozdov, Taro Kimura, *Structure of deformed $w_{1+\infty}$ symmetry and topological
+  generalization in Celestial CFT*, arXiv:2306.11693 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -285,11 +290,13 @@ instance instDecompositionMatrixParityGrading :
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one d with rfl | rfl
-      · rw [(Subtype.ext (matrixParityProj_eq_self_of_mem R τ M.2) : mkP 0 ↑M = M),
-          (Subtype.ext (matrixParityProj_eq_zero_of_mem_ne R τ (by decide) M.2) : mkP 1 ↑M = 0),
+      · rw [(Subtype.ext (matrixParityProj_eq_self_of_mem R τ M.property) : mkP 0 ↑M = M),
+          (Subtype.ext (matrixParityProj_eq_zero_of_mem_ne R τ
+              (by decide) M.property) : mkP 1 ↑M = 0),
           map_zero, add_zero]
-      · rw [(Subtype.ext (matrixParityProj_eq_zero_of_mem_ne R τ (by decide) M.2) : mkP 0 ↑M = 0),
-          (Subtype.ext (matrixParityProj_eq_self_of_mem R τ M.2) : mkP 1 ↑M = M),
+      · rw [(Subtype.ext (matrixParityProj_eq_zero_of_mem_ne R τ
+          (by decide) M.property) : mkP 0 ↑M = 0),
+          (Subtype.ext (matrixParityProj_eq_self_of_mem R τ M.property) : mkP 1 ↑M = M),
           map_zero, zero_add])
 
 /-- Computable `R`-superalgebra structure on `Matrix I I R` equipped with `matrixParityGrading`. -/
@@ -893,9 +900,10 @@ theorem oddTangentBRST_sign_sensitive_sl2_rat :
   let b : G :=
     ⟨Matrix.single 1 0 1, Matrix.trace_single_eq_of_ne (1 : Fin 2) (0 : Fin 2) (1 : ℚ) (by decide)⟩
   have hab : ⁅a, b⁆ ≠ 0 := fun h0 ↦ by
-    have h00 : ((a.1 * b.1 - b.1 * a.1 : Matrix (Fin 2) (Fin 2) ℚ) 0 0 : ℚ) = 0 :=
-      congrArg (fun M : G ↦ M.1 0 0) h0
-    have h1 : ((a.1 * b.1 - b.1 * a.1 : Matrix (Fin 2) (Fin 2) ℚ) 0 0 : ℚ) = 1 := by simp [a, b]
+    have h00 : ((a.val * b.val - b.val * a.val : Matrix (Fin 2) (Fin 2) ℚ) 0 0 : ℚ) = 0 :=
+      congrArg (fun M : G ↦ M.val 0 0) h0
+    have h1 : ((a.val * b.val - b.val * a.val : Matrix (Fin 2) (Fin 2) ℚ) 0 0 : ℚ) = 1 := by
+        simp [a, b]
     exact one_ne_zero (h1.symm.trans h00)
   exact ⟨(0, (a, 0)), (0, (b, 0)), by simp, by simp,
     (isHomologicalOdd_brstCharge ℚ G).bracket_exact_exact_eq_neg (by simp) (0, (b, 0)),

@@ -49,6 +49,11 @@ $CS(p, r)$, and the $4$-cycle counterexample.
 - `Metric.cycleFourMetricSpace`, `Metric.cycleFourMetricSpace_dist_eq`,
   `Metric.not_isPtolemaic_cycleFour`: the $4$-cycle shortest-path metric is a non-Ptolemaic
   metric space.
+
+## References
+
+* Eren Ercan, *Ptolemaic negative type and the values q(6) and q(7)*, arXiv:2608.20606 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,7 +140,7 @@ theorem Isometry.isPtolemaic {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSp
 /-- Every subtype of a Ptolemaic pseudo-metric space inherits the Ptolemaic property. -/
 instance Subtype.instIsPtolemaic {X : Type*} [PseudoMetricSpace X] [IsPtolemaic X]
     (p : X → Prop) : IsPtolemaic (Subtype p) :=
-  Isometry.isPtolemaic (isometry_subtype_coe (s := Set.ofPred p))
+  Isometry.isPtolemaic (isometry_subtypeVal (s := Set.ofPred p))
 
 /-- An isometric equivalence transfers `Metric.IsPtolemaic` forward. -/
 theorem IsPtolemaic.of_isometryEquiv {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]

@@ -47,6 +47,11 @@ powers $(\mathcal{F}_k(X))^m$.
   $\sigma$-locally finite closed box covers of `ExactFiniteSubsets X k` and of finite powers
   `Fin m → ExactFiniteSubsets X k` whose pieces are homeomorphic to closed subsets of
   `(Fin m → Fin k → X) ≃ₜ (Fin (m * k) → X)`.
+
+## References
+
+* Arkady Leiderman, Vesko Valov, *On densely defined linear continuous operators between
+  function spaces*, arXiv:2609.37271 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,7 +78,7 @@ variable {X : Type u} [TopologicalSpace X] {k : ℕ}
 
 /-- `ExactFiniteSubsets X k` embeds into `Set X` via the underlying set of its compact carrier. -/
 instance instSetLike : SetLike (ExactFiniteSubsets X k) X where
-  coe A := (A.1 : Set X)
+  coe A := (A.val : Set X)
   coe_injective _ _ h := Subtype.ext (Compacts.ext h)
 
 /-- Subset inclusion induces a partial order on `ExactFiniteSubsets X k`. -/
@@ -109,13 +114,13 @@ theorem ext {A B : ExactFiniteSubsets X k} (h : (A : Set X) = B) : A = B :=
   Subtype.ext (Compacts.ext h)
 
 /-- Every member of `ExactFiniteSubsets X k` is a finite subset of $X$. -/
-lemma finite (A : ExactFiniteSubsets X k) : (A : Set X).Finite := A.2.1
+lemma finite (A : ExactFiniteSubsets X k) : (A : Set X).Finite := A.property.1
 
 /-- Every member of `ExactFiniteSubsets X k` has exact cardinality $k$. -/
-lemma ncard_eq (A : ExactFiniteSubsets X k) : (A : Set X).ncard = k := A.2.2
+lemma ncard_eq (A : ExactFiniteSubsets X k) : (A : Set X).ncard = k := A.property.2
 
 /-- Every member of `ExactFiniteSubsets X k` is compact in $X$. -/
-lemma isCompact (A : ExactFiniteSubsets X k) : IsCompact (A : Set X) := A.1.isCompact
+lemma isCompact (A : ExactFiniteSubsets X k) : IsCompact (A : Set X) := A.val.isCompact
 
 /-- For $1 \le k$, every member of `ExactFiniteSubsets X k` is nonempty. -/
 lemma nonempty (hk : 1 ≤ k) (A : ExactFiniteSubsets X k) : (A : Set X).Nonempty :=
@@ -136,10 +141,10 @@ instance instIsEmptyOfIsEmpty [NeZero k] [IsEmpty X] : IsEmpty (ExactFiniteSubse
   ⟨fun A ↦ isEmptyElim (A.nonempty (Nat.one_le_iff_ne_zero.mpr (NeZero.ne k))).some⟩
 
 /-- Canonical inclusion of `ExactFiniteSubsets X k` into `Compacts X`. -/
-def toCompacts (A : ExactFiniteSubsets X k) : Compacts X := A.1
+def toCompacts (A : ExactFiniteSubsets X k) : Compacts X := A.val
 
 /-- Definitional unfolding of `ExactFiniteSubsets.toCompacts`. -/
-lemma toCompacts_def (A : ExactFiniteSubsets X k) : A.toCompacts = A.1 := rfl
+lemma toCompacts_def (A : ExactFiniteSubsets X k) : A.toCompacts = A.val := rfl
 
 /-- The underlying set of `A.toCompacts` equals `(A : Set X)`. -/
 @[simp, grind =]
@@ -179,11 +184,11 @@ theorem continuous_toCompacts : Continuous (toCompacts (X := X) (k := k)) :=
 
 /-- For $1 \le k$, canonical inclusion of `ExactFiniteSubsets X k` into `NonemptyCompacts X`. -/
 def toNonemptyCompacts (hk : 1 ≤ k) (A : ExactFiniteSubsets X k) : NonemptyCompacts X :=
-  ⟨A.1, A.nonempty hk⟩
+  ⟨A.val, A.nonempty hk⟩
 
 /-- Definitional unfolding of `ExactFiniteSubsets.toNonemptyCompacts`. -/
 lemma toNonemptyCompacts_def (hk : 1 ≤ k) (A : ExactFiniteSubsets X k) :
-    A.toNonemptyCompacts hk = ⟨A.1, A.nonempty hk⟩ := rfl
+    A.toNonemptyCompacts hk = ⟨A.val, A.nonempty hk⟩ := rfl
 
 /-- The underlying set of `A.toNonemptyCompacts hk` equals `(A : Set X)`. -/
 @[simp, grind =]
@@ -504,27 +509,28 @@ private lemma injective_val_of_pairwise_disjoint {U : Fin k → Set X}
   dsimp only at hij
   by_contra hne
   have hdisj : Disjoint (closure (U i)) (closure (U j)) := hU hne
-  exact Set.disjoint_left.mp hdisj (x i).2 (by rw [hij]; exact (x j).2)
+  exact Set.disjoint_left.mp hdisj (x i).property (by rw [hij]; exact (x j).property)
 
 private lemma unique_mem_box {U : Fin k → Set X}
     (hU : Pairwise (Disjoint on fun i ↦ closure (U i))) (A : box U) {i : Fin k} {z : X}
-    (hzA : z ∈ (A.1 : Set X)) (hzcl : z ∈ closure (U i)) :
-    (A.2 i).some = z := by
-  have hy_inj : Function.Injective (fun j ↦ (A.2 j).some) := by
+    (hzA : z ∈ (A.val : Set X)) (hzcl : z ∈ closure (U i)) :
+    (A.property i).some = z := by
+  have hy_inj : Function.Injective (fun j ↦ (A.property j).some) := by
     intro j₁ j₂ hij
     dsimp only at hij
     by_contra hne
     have hdisj : Disjoint (closure (U j₁)) (closure (U j₂)) := hU hne
-    exact Set.disjoint_left.mp hdisj (A.2 j₁).some_mem.2 (by rw [hij]; exact (A.2 j₂).some_mem.2)
-  have hrange : Set.range (fun j ↦ (A.2 j).some) = (A.1 : Set X) :=
-    Set.eq_of_subset_of_ncard_le (Set.range_subset_iff.mpr fun j ↦ (A.2 j).some_mem.1)
-      (by rw [Set.ncard_range_of_injective hy_inj, Nat.card_fin, A.1.ncard_eq]) A.1.finite
+    exact Set.disjoint_left.mp hdisj (A.property j₁).some_mem.2 (by rw [hij]; exact
+        (A.property j₂).some_mem.2)
+  have hrange : Set.range (fun j ↦ (A.property j).some) = (A.val : Set X) :=
+    Set.eq_of_subset_of_ncard_le (Set.range_subset_iff.mpr fun j ↦ (A.property j).some_mem.1)
+      (by rw [Set.ncard_range_of_injective hy_inj, Nat.card_fin, A.val.ncard_eq]) A.val.finite
   obtain ⟨j, hj⟩ := hrange.symm ▸ hzA
   dsimp only at hj
   obtain rfl : j = i := by
     by_contra hne
     have hdisj : Disjoint (closure (U j)) (closure (U i)) := hU hne
-    exact Set.disjoint_left.mp hdisj (A.2 j).some_mem.2 (by rw [hj]; exact hzcl)
+    exact Set.disjoint_left.mp hdisj (A.property j).some_mem.2 (by rw [hj]; exact hzcl)
   exact hj
 
 /-- Construct a point of `ExactFiniteSubsets.box U` from a tuple in
@@ -535,7 +541,7 @@ def boxOfTuple {U : Fin k → Set X}
   ⟨ExactFiniteSubsets.mk (finsetRange fun i ↦ (x i : X)) (Set.finite_range _) (by
     rw [coe_finsetRange, Set.ncard_range_of_injective
       (injective_val_of_pairwise_disjoint hU x), Nat.card_fin]),
-    fun i ↦ ⟨(x i : X), ⟨i, rfl⟩, (x i).2⟩⟩
+    fun i ↦ ⟨(x i : X), ⟨i, rfl⟩, (x i).property⟩⟩
 
 /-- When $U : \mathrm{Fin}\,k \to \mathrm{Set}\,X$ has pairwise disjoint closures, the map
 $x \mapsto \{x_0, \dots, x_{k-1}\}$ is a homeomorphism
@@ -544,22 +550,23 @@ noncomputable def boxHomeomorph {U : Fin k → Set X}
     (hU : Pairwise (Disjoint on fun i ↦ closure (U i))) :
     (∀ i : Fin k, closure (U i)) ≃ₜ box U where
   toFun := boxOfTuple hU
-  invFun A i := ⟨(A.2 i).some, (A.2 i).some_mem.2⟩
+  invFun A i := ⟨(A.property i).some, (A.property i).some_mem.2⟩
   left_inv x := by
     ext i
-    exact unique_mem_box hU (boxOfTuple hU x) ⟨i, rfl⟩ (x i).2
+    exact unique_mem_box hU (boxOfTuple hU x) ⟨i, rfl⟩ (x i).property
   right_inv A := by
     ext z
-    change z ∈ Set.range (fun i ↦ (A.2 i).some) ↔ z ∈ (A.1 : Set X)
-    have hy_inj : Function.Injective (fun i ↦ (A.2 i).some) := by
+    change z ∈ Set.range (fun i ↦ (A.property i).some) ↔ z ∈ (A.val : Set X)
+    have hy_inj : Function.Injective (fun i ↦ (A.property i).some) := by
       intro i j hij
       dsimp only at hij
       by_contra hne
       have hdisj : Disjoint (closure (U i)) (closure (U j)) := hU hne
-      exact Set.disjoint_left.mp hdisj (A.2 i).some_mem.2 (by rw [hij]; exact (A.2 j).some_mem.2)
-    have hrange_eq : Set.range (fun i ↦ (A.2 i).some) = (A.1 : Set X) :=
-      Set.eq_of_subset_of_ncard_le (Set.range_subset_iff.mpr fun i ↦ (A.2 i).some_mem.1)
-        (by rw [Set.ncard_range_of_injective hy_inj, Nat.card_fin, A.1.ncard_eq]) A.1.finite
+      exact Set.disjoint_left.mp hdisj (A.property i).some_mem.2 (by rw [hij]; exact
+          (A.property j).some_mem.2)
+    have hrange_eq : Set.range (fun i ↦ (A.property i).some) = (A.val : Set X) :=
+      Set.eq_of_subset_of_ncard_le (Set.range_subset_iff.mpr fun i ↦ (A.property i).some_mem.1)
+        (by rw [Set.ncard_range_of_injective hy_inj, Nat.card_fin, A.val.ncard_eq]) A.val.finite
     rw [hrange_eq]
   continuous_toFun := by
     refine Continuous.subtype_mk
@@ -586,9 +593,9 @@ noncomputable def boxHomeomorph {U : Fin k → Set X}
         Compacts.vietorisBasicOpen V₀ V) := by
       rw [hpre]
       exact (isOpen_iInter_of_finite fun i ↦
-        hV₀.preimage (continuous_subtype_val.comp (continuous_apply i))).inter
+        hV₀.preimage (continuous_subtypeVal.comp (continuous_apply i))).inter
         (isOpen_iInter_of_finite fun j ↦ isOpen_iUnion fun i ↦
-          (hV j).preimage (continuous_subtype_val.comp (continuous_apply i)))
+          (hV j).preimage (continuous_subtypeVal.comp (continuous_apply i)))
     exact mem_of_superset (hpre_open.mem_nhds hxB) (Set.preimage_mono hBW)
   continuous_invFun := by
     refine continuous_pi fun i ↦ continuous_induced_rng.mpr ?_
@@ -596,9 +603,9 @@ noncomputable def boxHomeomorph {U : Fin k → Set X}
     intro A
     rw [ContinuousAt, tendsto_nhds]
     intro O hO_open hA_O
-    obtain ⟨z₀, hz₀A, hz₀cl⟩ := A.2 i
+    obtain ⟨z₀, hz₀A, hz₀cl⟩ := A.property i
     have hA_eq : ((Subtype.val ∘ fun B : box U ↦
-        (⟨(B.2 i).some, (B.2 i).some_mem.2⟩ : closure (U i))) A) = z₀ :=
+        (⟨(B.property i).some, (B.property i).some_mem.2⟩ : closure (U i))) A) = z₀ :=
       unique_mem_box hU A hz₀A hz₀cl
     rw [hA_eq] at hA_O
     let W' : Set X := O ∩ ⋂ j : Fin k, if j = i then Set.univ else (closure (U j))ᶜ
@@ -615,11 +622,11 @@ noncomputable def boxHomeomorph {U : Fin k → Set X}
       (toCompacts ∘ Subtype.val) ⁻¹' Compacts.vietorisLower W'
     have h𝒱_open : IsOpen 𝒱 :=
       (Compacts.isOpen_vietorisLower hW'_open).preimage
-        (continuous_toCompacts.comp continuous_subtype_val)
+        (continuous_toCompacts.comp continuous_subtypeVal)
     have hA𝒱 : A ∈ 𝒱 := ⟨z₀, hz₀A, hz₀W'⟩
     refine Filter.eventually_of_mem (h𝒱_open.mem_nhds hA𝒱) fun B hB ↦ ?_
     obtain ⟨w, hwB, hwW'⟩ := hB
-    obtain ⟨j, hj⟩ := Set.mem_iUnion.mp (subset_iUnion_closure_of_mem_box hU B.2 hwB)
+    obtain ⟨j, hj⟩ := Set.mem_iUnion.mp (subset_iUnion_closure_of_mem_box hU B.property hwB)
     have hij : j = i := by
       by_contra hne
       have hnot : w ∈ (closure (U j))ᶜ := by
@@ -627,7 +634,7 @@ noncomputable def boxHomeomorph {U : Fin k → Set X}
       exact hnot hj
     have hwcl : w ∈ closure (U i) := by rw [← hij]; exact hj
     have hB_eq : ((Subtype.val ∘ fun C : box U ↦
-        (⟨(C.2 i).some, (C.2 i).some_mem.2⟩ : closure (U i))) B) = w :=
+        (⟨(C.property i).some, (C.property i).some_mem.2⟩ : closure (U i))) B) = w :=
       unique_mem_box hU B hwB hwcl
     rw [hB_eq]
     exact hwW'.1
@@ -651,7 +658,7 @@ lemma toCompacts_boxHomeomorph_apply {U : Fin k → Set X}
 `(A : Set X) ∩ closure (U i)`. -/
 lemma val_boxHomeomorph_symm_eq_of_mem {U : Fin k → Set X}
     (hU : Pairwise (Disjoint on fun i ↦ closure (U i))) (A : box U) {i : Fin k} {z : X}
-    (hzA : z ∈ (A.1 : Set X)) (hzcl : z ∈ closure (U i)) :
+    (hzA : z ∈ (A.val : Set X)) (hzcl : z ∈ closure (U i)) :
     ((boxHomeomorph hU).symm A i : X) = z :=
   unique_mem_box hU A hzA hzcl
 
@@ -717,8 +724,8 @@ theorem exists_sigmaLocallyFinite_isClosed_cover_box
   obtain ⟨e, he⟩ := exists_surjective_nat (Fin k → ℕ)
   let α : ℕ → Type v := fun n ↦
     {idx : Fin k → ι // Pairwise (Disjoint on fun i ↦ closure (ℬ (e n i) (idx i)))}
-  let U : ∀ n, α n → Fin k → Set X := fun n a i ↦ ℬ (e n i) (a.1 i)
-  refine ⟨α, U, fun n a i ↦ ⟨e n i, a.1 i, rfl⟩, fun n a ↦ a.2,
+  let U : ∀ n, α n → Fin k → Set X := fun n a i ↦ ℬ (e n i) (a.val i)
+  refine ⟨α, U, fun n a i ↦ ⟨e n i, a.val i, rfl⟩, fun n a ↦ a.property,
     fun n a ↦ isClosed_box (U n a), fun n ↦ ?_, ?_⟩
   · exact (locallyFinite_box_of_stage k ℬ hℬ_lf (e n)).comp_injective Subtype.val_injective
   · refine Set.eq_univ_of_forall fun A ↦ ?_
@@ -799,33 +806,34 @@ noncomputable def piBoxHomeomorph {m k : ℕ} {U : Fin m → Fin k → Set X}
     (hU : ∀ r, Pairwise (Disjoint on fun i ↦ closure (U r i))) :
     (Set.univ.pi fun r ↦ box (U r)) ≃ₜ piBoxClosedTarget U :=
   let h1 : (Set.univ.pi fun r ↦ box (U r)) ≃ₜ (∀ r : Fin m, box (U r)) :=
-    { toFun := fun f r ↦ ⟨f.1 r, f.2 r trivial⟩
-      invFun := fun g ↦ ⟨fun r ↦ (g r).1, fun r _ ↦ (g r).2⟩
+    { toFun := fun f r ↦ ⟨f.val r, f.property r trivial⟩
+      invFun := fun g ↦ ⟨fun r ↦ (g r).val, fun r _ ↦ (g r).property⟩
       left_inv := fun f ↦ by ext r; rfl
       right_inv := fun g ↦ by ext r; rfl
       continuous_toFun := continuous_pi fun r ↦
-        Continuous.subtype_mk ((continuous_apply r).comp continuous_subtype_val) _
+        Continuous.subtype_mk ((continuous_apply r).comp continuous_subtypeVal) _
       continuous_invFun := Continuous.subtype_mk
-        (continuous_pi fun r ↦ continuous_subtype_val.comp (continuous_apply r)) _ }
+        (continuous_pi fun r ↦ continuous_subtypeVal.comp (continuous_apply r)) _ }
   let h2 : (∀ r : Fin m, box (U r)) ≃ₜ (∀ r : Fin m, ∀ i : Fin k, closure (U r i)) :=
     Homeomorph.piCongrRight fun r ↦ (boxHomeomorph (hU r)).symm
   let h3 : (∀ r : Fin m, ∀ i : Fin k, closure (U r i)) ≃ₜ piBoxClosedTarget U :=
     { toFun := fun y ↦ ⟨fun j ↦ (y (finProdFinEquiv.symm j).1 (finProdFinEquiv.symm j).2 : X),
         mem_piBoxClosedTarget_iff.mpr fun r i ↦ by
           rw [finProdFinEquiv.symm_apply_apply]
-          exact (y r i).2⟩
-      invFun := fun z r i ↦ ⟨z.1 (finProdFinEquiv (r, i)), mem_piBoxClosedTarget_iff.mp z.2 r i⟩
+          exact (y r i).property⟩
+      invFun := fun z r i ↦ ⟨z.val (finProdFinEquiv
+          (r, i)), mem_piBoxClosedTarget_iff.mp z.property r i⟩
       left_inv := fun y ↦ by
         ext r i
         dsimp only
         rw [finProdFinEquiv.symm_apply_apply]
       right_inv := fun z ↦ by
         ext j
-        exact congrArg z.1 (finProdFinEquiv.apply_symm_apply j)
+        exact congrArg z.val (finProdFinEquiv.apply_symm_apply j)
       continuous_toFun := Continuous.subtype_mk (continuous_pi fun j ↦
-        continuous_subtype_val.comp ((continuous_apply _).comp (continuous_apply _))) _
+        continuous_subtypeVal.comp ((continuous_apply _).comp (continuous_apply _))) _
       continuous_invFun := continuous_pi fun r ↦ continuous_pi fun i ↦
-        Continuous.subtype_mk ((continuous_apply _).comp continuous_subtype_val) _ }
+        Continuous.subtype_mk ((continuous_apply _).comp continuous_subtypeVal) _ }
   (h1.trans h2).trans h3
 
 /-- Over a $T_3$ space $X$, if $\mathcal{B} : \mathbb{N} \to \iota \to \mathrm{Set}\,X$ is a

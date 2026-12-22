@@ -24,6 +24,11 @@ weights $\nu = w\,\mathrm{d}\mu$ ($w \in A_r(\mu)$, $1 < r$).
 - `MeasureTheory.isLsAveraging_iff_lintegral_quasihyperbolicDist_lt_top`,
   `MeasureTheory.isLsAveraging_iff_lintegral_quasihyperbolicDist_lt_top_haar`: weighted and
   unweighted quasihyperbolic integrability characterizations of $L^s$-averaging domains ($1 \le s$).
+
+## References
+
+* Shusen Ding, Dylan Helliwell, Gavin Pandya, Arya Yae, *Further Study on Domains and
+  Quasihyperbolic Distances*, arXiv:2207.08039 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,47 +65,47 @@ private lemma whitney_adjacent_setAverage_sub_le {μ : Measure E} [μ.IsAddHaarM
     (hw : IsMuckenhouptWeight μ r w) (hν_doub : IsDoublingMeasureWith C_ν (μ.withDensity w))
     (W : WhitneyPartition Ω) {u : E → ℝ} {M_s : ℝ≥0∞}
     (hu_meas : ∀ i : W.S, AEStronglyMeasurable u ((μ.withDensity w).restrict
-      (ball i.1 ((7 / 2 : ℝ) * W.r i.1))))
-    (hB'_top : ∀ i : W.S, (μ.withDensity w) (ball i.1 ((7 / 2 : ℝ) * W.r i.1)) ≠ ∞)
+      (ball i.val ((7 / 2 : ℝ) * W.r i.val))))
+    (hB'_top : ∀ i : W.S, (μ.withDensity w) (ball i.val ((7 / 2 : ℝ) * W.r i.val)) ≠ ∞)
     (hB'_osc : ∀ i : W.S,
-      ⨍⁻ z in ball i.1 ((7 / 2 : ℝ) * W.r i.1),
-        ‖u z - ⨍ y in ball i.1 ((7 / 2 : ℝ) * W.r i.1), u y ∂(μ.withDensity w)‖ₑ
+      ⨍⁻ z in ball i.val ((7 / 2 : ℝ) * W.r i.val),
+        ‖u z - ⨍ y in ball i.val ((7 / 2 : ℝ) * W.r i.val), u y ∂(μ.withDensity w)‖ₑ
         ∂(μ.withDensity w) ≤ M_s)
-    (j₁ j₂ : W.S) (y : E) (hy₁ : y ∈ closedBall j₁.1 ((5 / 2 : ℝ) * W.r j₁.1))
-    (hy₂ : y ∈ ball j₂.1 (2 * W.r j₂.1)) :
-    ‖(⨍ z in ball j₁.1 ((7 / 2 : ℝ) * W.r j₁.1), u z ∂(μ.withDensity w)) -
-        ⨍ z in ball j₂.1 ((7 / 2 : ℝ) * W.r j₂.1), u z ∂(μ.withDensity w)‖ₑ ≤
+    (j₁ j₂ : W.S) (y : E) (hy₁ : y ∈ closedBall j₁.val ((5 / 2 : ℝ) * W.r j₁.val))
+    (hy₂ : y ∈ ball j₂.val (2 * W.r j₂.val)) :
+    ‖(⨍ z in ball j₁.val ((7 / 2 : ℝ) * W.r j₁.val), u z ∂(μ.withDensity w)) -
+        ⨍ z in ball j₂.val ((7 / 2 : ℝ) * W.r j₂.val), u z ∂(μ.withDensity w)‖ₑ ≤
       ((2 * C_ν ^ 6 : ℝ≥0) : ℝ≥0∞) * M_s := by
   let ν := μ.withDensity w
-  let B' : W.S → Set E := fun i ↦ ball i.1 ((7 / 2 : ℝ) * W.r i.1)
-  have hr₁ := W.r_pos j₁.1 (W.subset j₁.2)
-  have hr₂ := W.r_pos j₂.1 (W.subset j₂.2)
-  have hbd_lip := abs_boundaryDist_sub_le Ω j₁.1 j₂.1
-  have hdist_j : dist j₁.1 j₂.1 < (5 / 2 : ℝ) * W.r j₁.1 + 2 * W.r j₂.1 := by
+  let B' : W.S → Set E := fun i ↦ ball i.val ((7 / 2 : ℝ) * W.r i.val)
+  have hr₁ := W.r_pos j₁.val (W.subset j₁.property)
+  have hr₂ := W.r_pos j₂.val (W.subset j₂.property)
+  have hbd_lip := abs_boundaryDist_sub_le Ω j₁.val j₂.val
+  have hdist_j : dist j₁.val j₂.val < (5 / 2 : ℝ) * W.r j₁.val + 2 * W.r j₂.val := by
     rw [mem_closedBall, dist_comm] at hy₁; rw [mem_ball] at hy₂
-    linarith [dist_triangle j₁.1 y j₂.1]
-  have h10_1 : boundaryDist Ω j₁.1 = 10 * W.r j₁.1 := by
-    rw [W.r_eq j₁.1, boundaryDist_def]; ring
-  have h10_2 : boundaryDist Ω j₂.1 = 10 * W.r j₂.1 := by
-    rw [W.r_eq j₂.1, boundaryDist_def]; ring
-  have hr₂_le : W.r j₂.1 ≤ (25 / 16 : ℝ) * W.r j₁.1 := by
-    have h' := (le_abs_self (boundaryDist Ω j₂.1 - boundaryDist Ω j₁.1)).trans
-      (abs_sub_comm (boundaryDist Ω j₁.1) (boundaryDist Ω j₂.1) ▸ hbd_lip)
+    linarith [dist_triangle j₁.val y j₂.val]
+  have h10_1 : boundaryDist Ω j₁.val = 10 * W.r j₁.val := by
+    rw [W.r_eq j₁.val, boundaryDist_def]; ring
+  have h10_2 : boundaryDist Ω j₂.val = 10 * W.r j₂.val := by
+    rw [W.r_eq j₂.val, boundaryDist_def]; ring
+  have hr₂_le : W.r j₂.val ≤ (25 / 16 : ℝ) * W.r j₁.val := by
+    have h' := (le_abs_self (boundaryDist Ω j₂.val - boundaryDist Ω j₁.val)).trans
+      (abs_sub_comm (boundaryDist Ω j₁.val) (boundaryDist Ω j₂.val) ▸ hbd_lip)
     rw [h10_1, h10_2] at h'; linarith
-  have hr₁_le : W.r j₁.1 ≤ (8 / 5 : ℝ) * W.r j₂.1 := by
-    have h := (le_abs_self (boundaryDist Ω j₁.1 - boundaryDist Ω j₂.1)).trans hbd_lip
+  have hr₁_le : W.r j₁.val ≤ (8 / 5 : ℝ) * W.r j₂.val := by
+    have h := (le_abs_self (boundaryDist Ω j₁.val - boundaryDist Ω j₂.val)).trans hbd_lip
     rw [h10_1, h10_2] at h; linarith
-  let ρ₀ : ℝ := min (W.r j₁.1) (W.r j₂.1) / 2
+  let ρ₀ : ℝ := min (W.r j₁.val) (W.r j₂.val) / 2
   have hρ₀_pos : 0 < ρ₀ := half_pos (lt_min hr₁ hr₂)
-  have hρ₁ : ρ₀ ≤ W.r j₁.1 / 2 := div_le_div_of_nonneg_right (min_le_left _ _) zero_le_two
-  have hρ₂ : ρ₀ ≤ W.r j₂.1 / 2 := div_le_div_of_nonneg_right (min_le_right _ _) zero_le_two
+  have hρ₁ : ρ₀ ≤ W.r j₁.val / 2 := div_le_div_of_nonneg_right (min_le_left _ _) zero_le_two
+  have hρ₂ : ρ₀ ≤ W.r j₂.val / 2 := div_le_div_of_nonneg_right (min_le_right _ _) zero_le_two
   let B_sm : Set E := ball y ρ₀
   have hB_sm1 : B_sm ⊆ B' j₁ := fun z hz ↦ by
     rw [mem_ball] at hz ⊢; rw [mem_closedBall] at hy₁
-    linarith [dist_triangle z y j₁.1, hρ₁]
+    linarith [dist_triangle z y j₁.val, hρ₁]
   have hB_sm2 : B_sm ⊆ B' j₂ := fun z hz ↦ by
     rw [mem_ball] at hz hy₂ ⊢
-    linarith [dist_triangle z y j₂.1, hρ₂]
+    linarith [dist_triangle z y j₂.val, hρ₂]
   have hvol_le : ∀ (j : W.S), B' j ⊆ closedBall y (32 * ρ₀) →
       ν (B' j) ≤ (C_ν : ℝ≥0∞) ^ 6 * ν B_sm := fun j hj_sub ↦ by
     calc ν (B' j)
@@ -112,16 +117,16 @@ private lemma whitney_adjacent_setAverage_sub_le {μ : Measure E} [μ.IsAddHaarM
       _ = (C_ν : ℝ≥0∞) ^ 6 * ν B_sm := by ring
   have hsub1 : B' j₁ ⊆ closedBall y (32 * ρ₀) := fun z hz ↦ by
     rw [mem_ball] at hz; rw [mem_closedBall] at hy₁ ⊢
-    have h32 : (6 : ℝ) * W.r j₁.1 ≤ 32 * ρ₀ := by
-      dsimp [ρ₀]; rcases min_cases (W.r j₁.1) (W.r j₂.1) with ⟨hm, _⟩ | ⟨hm, _⟩ <;>
+    have h32 : (6 : ℝ) * W.r j₁.val ≤ 32 * ρ₀ := by
+      dsimp [ρ₀]; rcases min_cases (W.r j₁.val) (W.r j₂.val) with ⟨hm, _⟩ | ⟨hm, _⟩ <;>
         [rw [hm]; rw [hm]] <;> linarith
-    linarith [dist_triangle_right z y j₁.1]
+    linarith [dist_triangle_right z y j₁.val]
   have hsub2 : B' j₂ ⊆ closedBall y (32 * ρ₀) := fun z hz ↦ by
     rw [mem_ball] at hz hy₂; rw [dist_comm] at hy₂; rw [mem_closedBall]
-    have h32 : (11 / 2 : ℝ) * W.r j₂.1 ≤ 32 * ρ₀ := by
-      dsimp [ρ₀]; rcases min_cases (W.r j₁.1) (W.r j₂.1) with ⟨hm, _⟩ | ⟨hm, _⟩ <;>
+    have h32 : (11 / 2 : ℝ) * W.r j₂.val ≤ 32 * ρ₀ := by
+      dsimp [ρ₀]; rcases min_cases (W.r j₁.val) (W.r j₂.val) with ⟨hm, _⟩ | ⟨hm, _⟩ <;>
         [rw [hm]; rw [hm]] <;> linarith
-    linarith [dist_triangle z j₂.1 y]
+    linarith [dist_triangle z j₂.val y]
   have hBsm_pos : ν B_sm ≠ 0 := (hw.withDensity_ball_pos (measure_ball_pos μ y hρ₀_pos)).ne'
   have hBsm_meas := (hu_meas j₁).mono_measure (Measure.restrict_mono hB_sm1 le_rfl)
   have hd1 : ‖(⨍ z in B_sm, u z ∂ν) - ⨍ z in B' j₁, u z ∂ν‖ₑ ≤ (C_ν : ℝ≥0∞) ^ 6 * M_s :=
@@ -140,9 +145,9 @@ private lemma whitney_adjacent_setAverage_sub_le {μ : Measure E} [μ.IsAddHaarM
 private noncomputable def whitneyExitStep {Ω : Set E} (W : WhitneyPartition Ω) (γ : ℝ → E)
     (p : ℝ × W.S) : ℝ × W.S := by
   classical
-  exact if p.1 ∈ Icc (0 : ℝ) 1 ∧ γ p.1 ∈ ball p.2.1 (2 * W.r p.2.1) ∧
-      ¬ (∀ τ ∈ Icc p.1 1, γ τ ∈ ball p.2.1 ((5 / 2 : ℝ) * W.r p.2.1)) then
-    let t' : ℝ := sInf (Icc p.1 1 ∩ γ ⁻¹' (ball p.2.1 ((5 / 2 : ℝ) * W.r p.2.1))ᶜ)
+  exact if p.1 ∈ Icc (0 : ℝ) 1 ∧ γ p.1 ∈ ball p.2.val (2 * W.r p.2.val) ∧
+      ¬ (∀ τ ∈ Icc p.1 1, γ τ ∈ ball p.2.val ((5 / 2 : ℝ) * W.r p.2.val)) then
+    let t' : ℝ := sInf (Icc p.1 1 ∩ γ ⁻¹' (ball p.2.val ((5 / 2 : ℝ) * W.r p.2.val))ᶜ)
     let j' : W.S :=
       if hmem : γ t' ∈ Ω then Classical.choose (mem_iUnion.mp (W.cover hmem)) else p.2
     (t', j')
@@ -150,23 +155,23 @@ private noncomputable def whitneyExitStep {Ω : Set E} (W : WhitneyPartition Ω)
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma whitneyExitStep_neg {Ω : Set E} (W : WhitneyPartition Ω) (γ : ℝ → E) (p : ℝ × W.S)
-    (h : ¬ (p.1 ∈ Icc (0 : ℝ) 1 ∧ γ p.1 ∈ ball p.2.1 (2 * W.r p.2.1) ∧
-      ¬ (∀ τ ∈ Icc p.1 1, γ τ ∈ ball p.2.1 ((5 / 2 : ℝ) * W.r p.2.1)))) :
+    (h : ¬ (p.1 ∈ Icc (0 : ℝ) 1 ∧ γ p.1 ∈ ball p.2.val (2 * W.r p.2.val) ∧
+      ¬ (∀ τ ∈ Icc p.1 1, γ τ ∈ ball p.2.val ((5 / 2 : ℝ) * W.r p.2.val)))) :
     whitneyExitStep W γ p = p := by
   dsimp [whitneyExitStep]; split_ifs with hc <;> first | exact absurd hc h | rfl
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma whitneyExitStep_spec {Ω : Set E} (W : WhitneyPartition Ω) {γ : ℝ → E}
     (hγ_cont : ContinuousOn γ (Icc (0 : ℝ) 1)) (hγ_mem : ∀ t ∈ Icc (0 : ℝ) 1, γ t ∈ Ω)
-    {p : ℝ × W.S} (hp1 : p.1 ∈ Icc (0 : ℝ) 1) (hpb : γ p.1 ∈ ball p.2.1 (2 * W.r p.2.1))
-    (hns : ¬ (∀ τ ∈ Icc p.1 1, γ τ ∈ ball p.2.1 ((5 / 2 : ℝ) * W.r p.2.1))) :
+    {p : ℝ × W.S} (hp1 : p.1 ∈ Icc (0 : ℝ) 1) (hpb : γ p.1 ∈ ball p.2.val (2 * W.r p.2.val))
+    (hns : ¬ (∀ τ ∈ Icc p.1 1, γ τ ∈ ball p.2.val ((5 / 2 : ℝ) * W.r p.2.val))) :
     let q := whitneyExitStep W γ p
-    p.1 < q.1 ∧ q.1 ∈ Icc (0 : ℝ) 1 ∧ γ q.1 ∈ ball q.2.1 (2 * W.r q.2.1) ∧
-      γ q.1 ∈ closedBall p.2.1 ((5 / 2 : ℝ) * W.r p.2.1) ∧
-      γ q.1 ∉ ball p.2.1 ((5 / 2 : ℝ) * W.r p.2.1) := by
-  have hcond : p.1 ∈ Icc (0 : ℝ) 1 ∧ γ p.1 ∈ ball p.2.1 (2 * W.r p.2.1) ∧
-      ¬ (∀ τ ∈ Icc p.1 1, γ τ ∈ ball p.2.1 ((5 / 2 : ℝ) * W.r p.2.1)) := ⟨hp1, hpb, hns⟩
-  let S : Set ℝ := Icc p.1 1 ∩ γ ⁻¹' (ball p.2.1 ((5 / 2 : ℝ) * W.r p.2.1))ᶜ
+    p.1 < q.1 ∧ q.1 ∈ Icc (0 : ℝ) 1 ∧ γ q.1 ∈ ball q.2.val (2 * W.r q.2.val) ∧
+      γ q.1 ∈ closedBall p.2.val ((5 / 2 : ℝ) * W.r p.2.val) ∧
+      γ q.1 ∉ ball p.2.val ((5 / 2 : ℝ) * W.r p.2.val) := by
+  have hcond : p.1 ∈ Icc (0 : ℝ) 1 ∧ γ p.1 ∈ ball p.2.val (2 * W.r p.2.val) ∧
+      ¬ (∀ τ ∈ Icc p.1 1, γ τ ∈ ball p.2.val ((5 / 2 : ℝ) * W.r p.2.val)) := ⟨hp1, hpb, hns⟩
+  let S : Set ℝ := Icc p.1 1 ∩ γ ⁻¹' (ball p.2.val ((5 / 2 : ℝ) * W.r p.2.val))ᶜ
   let t' : ℝ := sInf S
   have hS_ne : S.Nonempty := by
     push Not at hns; obtain ⟨τ, h1, h2⟩ := hns; exact ⟨τ, h1, h2⟩
@@ -178,8 +183,9 @@ private lemma whitneyExitStep_spec {Ω : Set E} (W : WhitneyPartition Ω) {γ : 
   have ht'_01 : t' ∈ Icc (0 : ℝ) 1 := ⟨hp1.1.trans ht'_mem.1.1, ht'_mem.1.2⟩
   have ht'_lt : p.1 < t' := lt_of_le_of_ne ht'_mem.1.1 fun heq ↦ ht'_mem.2 <| by
     rw [← heq]
-    exact mem_ball.mpr ((mem_ball.mp hpb).trans (by linarith [W.r_pos p.2.1 (W.subset p.2.2)]))
-  have hcl_ball : γ t' ∈ closedBall p.2.1 ((5 / 2 : ℝ) * W.r p.2.1) := by
+    exact mem_ball.mpr
+      ((mem_ball.mp hpb).trans (by linarith [W.r_pos p.2.val (W.subset p.2.property)]))
+  have hcl_ball : γ t' ∈ closedBall p.2.val ((5 / 2 : ℝ) * W.r p.2.val) := by
     rw [mem_closedBall]
     let t_seq : ℕ → ℝ := fun n ↦ t' - (t' - p.1) / (n + 2)
     have ht_seq_mem : ∀ n : ℕ, t_seq n ∈ Icc (0 : ℝ) 1 := fun n ↦ by
@@ -187,7 +193,7 @@ private lemma whitneyExitStep_spec {Ω : Set E} (W : WhitneyPartition Ω) {γ : 
       have hle : (t' - p.1) / (n + 2 : ℝ) ≤ t' - p.1 :=
         div_le_self (sub_pos.mpr ht'_lt).le (by linarith)
       exact ⟨by linarith [hp1.1], by linarith [ht'_01.2, div_pos (sub_pos.mpr ht'_lt) hn2]⟩
-    have ht_seq_ball : ∀ n : ℕ, dist (γ (t_seq n)) p.2.1 ≤ (5 / 2 : ℝ) * W.r p.2.1 := fun n ↦ by
+    have ht_seq_ball : ∀ n : ℕ, dist (γ (t_seq n)) p.2.val ≤ (5 / 2 : ℝ) * W.r p.2.val := fun n ↦ by
       have hpos : 0 < (t' - p.1) / (n + 2 : ℝ) := div_pos (sub_pos.mpr ht'_lt) (by positivity)
       have hnot_S : t_seq n ∉ S := notMem_of_lt_csInf (by dsimp [t_seq]; linarith) hS_bdd
       by_contra! hgt
@@ -213,54 +219,55 @@ private lemma whitney_chain_setAverage_sub_le {μ : Measure E} [μ.IsAddHaarMeas
     (hΩ_open : IsOpen Ω) (hΩ_conn : IsConnected Ω) (hΩ_compl : Ωᶜ.Nonempty)
     (hw : IsMuckenhouptWeight μ r w) (hν_doub : IsDoublingMeasureWith C_ν (μ.withDensity w))
     (W : WhitneyPartition Ω) (hz₀ : z₀ ∈ Ω) (i₀ : W.S)
-    (hi₀ : z₀ ∈ ball i₀.1 (2 * W.r i₀.1)) {u : E → ℝ} {M_s : ℝ≥0∞}
+    (hi₀ : z₀ ∈ ball i₀.val (2 * W.r i₀.val)) {u : E → ℝ} {M_s : ℝ≥0∞}
     (hu_meas : ∀ i : W.S, AEStronglyMeasurable u ((μ.withDensity w).restrict
-      (ball i.1 ((7 / 2 : ℝ) * W.r i.1))))
-    (hB'_top : ∀ i : W.S, (μ.withDensity w) (ball i.1 ((7 / 2 : ℝ) * W.r i.1)) ≠ ∞)
+      (ball i.val ((7 / 2 : ℝ) * W.r i.val))))
+    (hB'_top : ∀ i : W.S, (μ.withDensity w) (ball i.val ((7 / 2 : ℝ) * W.r i.val)) ≠ ∞)
     (hB'_osc : ∀ i : W.S,
-      ⨍⁻ z in ball i.1 ((7 / 2 : ℝ) * W.r i.1),
-        ‖u z - ⨍ y in ball i.1 ((7 / 2 : ℝ) * W.r i.1), u y ∂(μ.withDensity w)‖ₑ
+      ⨍⁻ z in ball i.val ((7 / 2 : ℝ) * W.r i.val),
+        ‖u z - ⨍ y in ball i.val ((7 / 2 : ℝ) * W.r i.val), u y ∂(μ.withDensity w)‖ₑ
         ∂(μ.withDensity w) ≤ M_s)
     (i : W.S) :
-    ‖(⨍ z in ball i₀.1 ((7 / 2 : ℝ) * W.r i₀.1), u z ∂(μ.withDensity w)) -
-        ⨍ z in ball i.1 ((7 / 2 : ℝ) * W.r i.1), u z ∂(μ.withDensity w)‖ₑ ≤
+    ‖(⨍ z in ball i₀.val ((7 / 2 : ℝ) * W.r i₀.val), u z ∂(μ.withDensity w)) -
+        ⨍ z in ball i.val ((7 / 2 : ℝ) * W.r i.val), u z ∂(μ.withDensity w)‖ₑ ≤
       ENNReal.ofReal ((1 + 1 / Real.log (25 / 24)) +
-          (1 / Real.log (25 / 24)) * quasihyperbolicDist Ω z₀ i.1) *
+          (1 / Real.log (25 / 24)) * quasihyperbolicDist Ω z₀ i.val) *
         (((2 * C_ν ^ 6 : ℝ≥0) : ℝ≥0∞) * M_s) := by
   classical
   let ν := μ.withDensity w
-  let B' : W.S → Set E := fun j ↦ ball j.1 ((7 / 2 : ℝ) * W.r j.1)
+  let B' : W.S → Set E := fun j ↦ ball j.val ((7 / 2 : ℝ) * W.r j.val)
   let C_chain : ℝ≥0 := 2 * C_ν ^ 6
   let l25 : ℝ := Real.log (25 / 24)
   have hl25_pos : 0 < l25 := Real.log_pos (by norm_num)
   have hadj := fun j₁ j₂ y hy₁ hy₂ ↦
     whitney_adjacent_setAverage_sub_le hw hν_doub W hu_meas hB'_top hB'_osc j₁ j₂ y hy₁ hy₂
-  have hlt_ed : quasihyperbolicEDist Ω z₀ i.1 <
-      ENNReal.ofReal (quasihyperbolicDist Ω z₀ i.1 + 1) := by
-    have hfin := quasihyperbolicEDist_lt_top hΩ_open hΩ_conn hΩ_compl hz₀ (W.subset i.2)
+  have hlt_ed : quasihyperbolicEDist Ω z₀ i.val <
+      ENNReal.ofReal (quasihyperbolicDist Ω z₀ i.val + 1) := by
+    have hfin := quasihyperbolicEDist_lt_top hΩ_open hΩ_conn hΩ_compl hz₀ (W.subset i.property)
     rw [← ENNReal.ofReal_toReal hfin.ne, ← quasihyperbolicDist_def]
     exact (ENNReal.ofReal_lt_ofReal_iff
-      (by linarith [quasihyperbolicDist_nonneg Ω z₀ i.1])).mpr (by linarith)
+      (by linarith [quasihyperbolicDist_nonneg Ω z₀ i.val])).mpr (by linarith)
   rw [quasihyperbolicEDist_def] at hlt_ed
   simp only [iInf_lt_iff] at hlt_ed
   obtain ⟨γ, hγ0, hγ1, hγ_pc1, hγ_mem, hγ_len⟩ := hlt_ed
-  have hγ_len_real : quasihyperbolicLength Ω γ 0 1 < quasihyperbolicDist Ω z₀ i.1 + 1 :=
-    (ENNReal.ofReal_lt_ofReal_iff (by linarith [quasihyperbolicDist_nonneg Ω z₀ i.1])).mp hγ_len
+  have hγ_len_real : quasihyperbolicLength Ω γ 0 1 < quasihyperbolicDist Ω z₀ i.val + 1 :=
+    (ENNReal.ofReal_lt_ofReal_iff (by linarith [quasihyperbolicDist_nonneg Ω z₀ i.val])).mp hγ_len
   have hγ_cont : ContinuousOn γ (Icc (0 : ℝ) 1) :=
     uIcc_of_le (zero_le_one' ℝ) ▸ hγ_pc1.continuousOn
   have hγ_int := intervalIntegrable_quasihyperbolicSpeed_of_isPiecewiseC1On hΩ_open hΩ_compl
     hγ_pc1 (uIcc_of_le (zero_le_one' ℝ) ▸ hγ_mem)
   let stays (t : ℝ) (j : W.S) : Prop :=
-    ∀ τ ∈ Icc t 1, γ τ ∈ ball j.1 ((5 / 2 : ℝ) * W.r j.1)
+    ∀ τ ∈ Icc t 1, γ τ ∈ ball j.val ((5 / 2 : ℝ) * W.r j.val)
   let seq : ℕ → ℝ × W.S := Nat.rec (0, i₀) (fun _ p ↦ whitneyExitStep W γ p)
   have hseq_inv : ∀ k : ℕ,
-      (seq k).1 ∈ Icc (0 : ℝ) 1 ∧ γ (seq k).1 ∈ ball (seq k).2.1 (2 * W.r (seq k).2.1) := by
+      (seq k).1 ∈ Icc (0 : ℝ) 1 ∧ γ (seq k).1 ∈ ball (seq k).2.val (2 * W.r (seq k).2.val) := by
     intro k; induction k with
     | zero => exact ⟨left_mem_Icc.mpr zero_le_one, by simpa [seq, hγ0] using hi₀⟩
     | succ k ih =>
       by_cases hst : stays (seq k).1 (seq k).2
       · have hnot : ¬ ((seq k).1 ∈ Icc (0 : ℝ) 1 ∧
-            γ (seq k).1 ∈ ball (seq k).2.1 (2 * W.r (seq k).2.1) ∧ ¬ stays (seq k).1 (seq k).2) :=
+            γ (seq k).1 ∈ ball (seq k).2.val (2 * W.r (seq k).2.val) ∧
+              ¬ stays (seq k).1 (seq k).2) :=
           fun h ↦ h.2.2 hst
         have heq : seq (k + 1) = seq k := whitneyExitStep_neg W γ (seq k) hnot
         rwa [heq]
@@ -276,30 +283,31 @@ private lemma whitney_chain_setAverage_sub_le {μ : Measure E} [μ.IsAddHaarMeas
       whitneyExitStep_spec W hγ_cont hγ_mem (hseq_inv k).1 (hseq_inv k).2 hns
     change (seq k).1 < (seq (k + 1)).1 at ht_lt
     change (seq (k + 1)).1 ∈ Icc (0 : ℝ) 1 at ht1
-    change γ (seq (k + 1)).1 ∈ ball (seq (k + 1)).2.1 (2 * W.r (seq (k + 1)).2.1) at hb1
-    change γ (seq (k + 1)).1 ∈ closedBall (seq k).2.1 ((5 / 2 : ℝ) * W.r (seq k).2.1) at hcl_ball
-    change γ (seq (k + 1)).1 ∉ ball (seq k).2.1 ((5 / 2 : ℝ) * W.r (seq k).2.1) at ht_out
-    have hdist_lb : (1 / 2 : ℝ) * W.r (seq k).2.1 < dist (γ (seq k).1) (γ (seq (k + 1)).1) := by
+    change γ (seq (k + 1)).1 ∈ ball (seq (k + 1)).2.val (2 * W.r (seq (k + 1)).2.val) at hb1
+    change γ (seq (k + 1)).1 ∈
+      closedBall (seq k).2.val ((5 / 2 : ℝ) * W.r (seq k).2.val) at hcl_ball
+    change γ (seq (k + 1)).1 ∉ ball (seq k).2.val ((5 / 2 : ℝ) * W.r (seq k).2.val) at ht_out
+    have hdist_lb : (1 / 2 : ℝ) * W.r (seq k).2.val < dist (γ (seq k).1) (γ (seq (k + 1)).1) := by
       have h1 := mem_ball.mp (hseq_inv k).2
       have h2 := not_lt.mp (by simpa [mem_ball] using ht_out)
-      have htri := dist_triangle (γ (seq (k + 1)).1) (γ (seq k).1) (seq k).2.1
+      have htri := dist_triangle (γ (seq (k + 1)).1) (γ (seq k).1) (seq k).2.val
       rw [dist_comm (γ (seq (k + 1)).1) (γ (seq k).1)] at htri
       linarith
-    have hbd_ub : boundaryDist Ω (γ (seq k).1) < 12 * W.r (seq k).2.1 := by
-      have h10 : boundaryDist Ω (seq k).2.1 = 10 * W.r (seq k).2.1 := by
-        rw [W.r_eq (seq k).2.1, boundaryDist_def]; ring
-      have hlip := (le_abs_self _).trans (abs_boundaryDist_sub_le Ω (γ (seq k).1) (seq k).2.1)
+    have hbd_ub : boundaryDist Ω (γ (seq k).1) < 12 * W.r (seq k).2.val := by
+      have h10 : boundaryDist Ω (seq k).2.val = 10 * W.r (seq k).2.val := by
+        rw [W.r_eq (seq k).2.val, boundaryDist_def]; ring
+      have hlip := (le_abs_self _).trans (abs_boundaryDist_sub_le Ω (γ (seq k).1) (seq k).2.val)
       linarith [mem_ball.mp (hseq_inv k).2]
-    have hr_k := W.r_pos (seq k).2.1 (W.subset (seq k).2.2)
+    have hr_k := W.r_pos (seq k).2.val (W.subset (seq k).2.property)
     have hbd_pos := lt_min (boundaryDist_pos_of_isOpen hΩ_open hΩ_compl (hγ_mem _ (hseq_inv k).1))
       (boundaryDist_pos_of_isOpen hΩ_open hΩ_compl (hγ_mem _ ht1))
     have hratio : (25 / 24 : ℝ) ≤ 1 + dist (γ (seq k).1) (γ (seq (k + 1)).1) /
         min (boundaryDist Ω (γ (seq k).1)) (boundaryDist Ω (γ (seq (k + 1)).1)) := by
       have hmin_ub : min (boundaryDist Ω (γ (seq k).1)) (boundaryDist Ω (γ (seq (k + 1)).1)) <
-          12 * W.r (seq k).2.1 := (min_le_left _ _).trans_lt hbd_ub
+          12 * W.r (seq k).2.val := (min_le_left _ _).trans_lt hbd_ub
       have hdiv : (1 / 24 : ℝ) ≤ dist (γ (seq k).1) (γ (seq (k + 1)).1) /
           min (boundaryDist Ω (γ (seq k).1)) (boundaryDist Ω (γ (seq (k + 1)).1)) := calc
-        (1 / 24 : ℝ) = ((1 / 2 : ℝ) * W.r (seq k).2.1) / (12 * W.r (seq k).2.1) := by
+        (1 / 24 : ℝ) = ((1 / 2 : ℝ) * W.r (seq k).2.val) / (12 * W.r (seq k).2.val) := by
               field_simp [hr_k.ne']; norm_num
           _ ≤ _ := div_le_div₀ (by positivity) hdist_lb.le hbd_pos hmin_ub.le
       linarith
@@ -326,8 +334,8 @@ private lemma whitney_chain_setAverage_sub_le {μ : Measure E} [μ.IsAddHaarMeas
       exact add_le_add hk_prev hstep_len
   have hex_stop : ∃ K : ℕ, stays (seq K).1 (seq K).2 := by
     by_contra! hno
-    obtain ⟨K, hK⟩ := exists_nat_gt ((quasihyperbolicDist Ω z₀ i.1 + 1) / l25)
-    have hK_len : quasihyperbolicDist Ω z₀ i.1 + 1 < (K : ℝ) * l25 := (div_lt_iff₀ hl25_pos).mp hK
+    obtain ⟨K, hK⟩ := exists_nat_gt ((quasihyperbolicDist Ω z₀ i.val + 1) / l25)
+    have hK_len : quasihyperbolicDist Ω z₀ i.val + 1 < (K : ℝ) * l25 := (div_lt_iff₀ hl25_pos).mp hK
     have hacc := hlen_acc K fun m _ ↦ hno m
     have hrem : 0 ≤ quasihyperbolicLength Ω γ (seq K).1 1 :=
       quasihyperbolicLength_nonneg Ω γ (seq K).1 1
@@ -337,7 +345,7 @@ private lemma whitney_chain_setAverage_sub_le {μ : Measure E} [μ.IsAddHaarMeas
   let K := Nat.find hex_stop
   have hK_stays : stays (seq K).1 (seq K).2 := Nat.find_spec hex_stop
   have hK_min : ∀ m < K, ¬ stays (seq m).1 (seq m).2 := fun m hm ↦ Nat.find_min hex_stop hm
-  have hK_len : (K : ℝ) * l25 ≤ quasihyperbolicDist Ω z₀ i.1 + 1 := by
+  have hK_len : (K : ℝ) * l25 ≤ quasihyperbolicDist Ω z₀ i.val + 1 := by
     have hacc := hlen_acc K hK_min
     have h0K : (seq K).1 ∈ uIcc (0 : ℝ) 1 := uIcc_of_le (zero_le_one' ℝ) ▸ (hseq_inv K).1
     have hadd := quasihyperbolicLength_add h0K hγ_int
@@ -364,15 +372,15 @@ private lemma whitney_chain_setAverage_sub_le {μ : Measure E} [μ.IsAddHaarMeas
       (C_chain : ℝ≥0∞) * M_s := by
     have h1_stay := hK_stays 1 ⟨(hseq_inv K).1.2, le_rfl⟩
     rw [hγ1] at h1_stay
-    exact hadj (seq K).2 i i.1 (ball_subset_closedBall h1_stay)
-      (mem_ball_self (by linarith [W.r_pos i.1 (W.subset i.2)]))
+    exact hadj (seq K).2 i i.val (ball_subset_closedBall h1_stay)
+      (mem_ball_self (by linarith [W.r_pos i.val (W.subset i.property)]))
   have hK1_le : ((K + 1 : ℕ) : ℝ≥0∞) ≤
-      ENNReal.ofReal ((1 + 1 / l25) + (1 / l25) * quasihyperbolicDist Ω z₀ i.1) := by
-    have hreal : (K + 1 : ℝ) ≤ (1 + 1 / l25) + (1 / l25) * quasihyperbolicDist Ω z₀ i.1 := by
-      have hK_div : (K : ℝ) ≤ (quasihyperbolicDist Ω z₀ i.1 + 1) / l25 :=
+      ENNReal.ofReal ((1 + 1 / l25) + (1 / l25) * quasihyperbolicDist Ω z₀ i.val) := by
+    have hreal : (K + 1 : ℝ) ≤ (1 + 1 / l25) + (1 / l25) * quasihyperbolicDist Ω z₀ i.val := by
+      have hK_div : (K : ℝ) ≤ (quasihyperbolicDist Ω z₀ i.val + 1) / l25 :=
         (le_div_iff₀ hl25_pos).mpr hK_len
-      linarith [show (quasihyperbolicDist Ω z₀ i.1 + 1) / l25 =
-        1 / l25 + (1 / l25) * quasihyperbolicDist Ω z₀ i.1 by ring]
+      linarith [show (quasihyperbolicDist Ω z₀ i.val + 1) / l25 =
+        1 / l25 + (1 / l25) * quasihyperbolicDist Ω z₀ i.val by ring]
     rw [← ENNReal.ofReal_natCast, Nat.cast_add, Nat.cast_one]
     exact ENNReal.ofReal_le_ofReal hreal
   calc ‖(⨍ z in B' i₀, u z ∂ν) - ⨍ z in B' i, u z ∂ν‖ₑ
@@ -408,11 +416,12 @@ theorem isLsAveraging_of_lintegral_quasihyperbolicDist_rpow_lt_top {μ : Measure
   let C_ν : ℝ≥0 := (muckenhouptConst μ r w).toNNReal * ((2 : ℝ≥0) ^ finrank ℝ E) ^ (3 * r)
   have hν_doub : IsDoublingMeasureWith C_ν ν :=
     hw.isDoublingMeasureWith_withDensity (isDoublingMeasureWith_of_isAddHaarMeasure μ) hball_meas hr
-  let B' : W.S → Set E := fun i ↦ ball i.1 ((7 / 2 : ℝ) * W.r i.1)
+  let B' : W.S → Set E := fun i ↦ ball i.val ((7 / 2 : ℝ) * W.r i.val)
   have hB'_sub : ∀ i : W.S, B' i ⊆ Ω := fun i ↦
-    (ball_subset_ball (by linarith [W.r_pos i.1 (W.subset i.2)])).trans (W.four_ball_subset i)
+    (ball_subset_ball (by linarith [W.r_pos i.val (W.subset i.property)])).trans
+      (W.four_ball_subset i)
   have hB'_top : ∀ i : W.S, ν (B' i) ≠ ∞ := fun i ↦
-    (hw.withDensity_ball_lt_top hr (by linarith [W.r_pos i.1 (W.subset i.2)])
+    (hw.withDensity_ball_lt_top hr (by linarith [W.r_pos i.val (W.subset i.property)])
       measure_ball_lt_top).ne
   obtain ⟨i₀, hi₀⟩ := mem_iUnion.mp (W.cover hz₀)
   have hk_meas : AEMeasurable (fun z ↦ ENNReal.ofReal (quasihyperbolicDist Ω z z₀) ^ s)
@@ -461,32 +470,33 @@ theorem isLsAveraging_of_lintegral_quasihyperbolicDist_rpow_lt_top {μ : Measure
         _ = ((⨍⁻ z in B' i, ‖u z - ⨍ y in B' i, u y ∂ν‖ₑ ∂ν) ^ s) ^ (1 / s) := by
             rw [← ENNReal.rpow_mul, mul_one_div_cancel hs0.ne', ENNReal.rpow_one]
         _ ≤ _ := ENNReal.rpow_le_rpow hrpow (by positivity)
-    exact hjens.trans (le_iSup_of_le i.1 (le_iSup_of_le ((7 / 2 : ℝ) * W.r i.1)
-      (le_iSup_of_le (by linarith [W.r_pos i.1 (W.subset i.2)])
+    exact hjens.trans (le_iSup_of_le i.val (le_iSup_of_le ((7 / 2 : ℝ) * W.r i.val)
+      (le_iSup_of_le (by linarith [W.r_pos i.val (W.subset i.property)])
         (le_iSup_of_le (hB'_sub i) le_rfl))))
   have hchain : ∀ i : W.S,
       ‖(⨍ z in B' i₀, u z ∂ν) - ⨍ z in B' i, u z ∂ν‖ₑ ≤
-        ENNReal.ofReal (c₀ + c₂ * quasihyperbolicDist Ω z₀ i.1) * ((C_chain : ℝ≥0∞) * M_s) :=
+        ENNReal.ofReal (c₀ + c₂ * quasihyperbolicDist Ω z₀ i.val) * ((C_chain : ℝ≥0∞) * M_s) :=
     fun i ↦ whitney_chain_setAverage_sub_le hΩ_open hΩ_conn hΩ_compl hw hν_doub W hz₀ i₀ hi₀
       hu_B'_meas hB'_top hB'_osc i
   have hk_ball_shift : ∀ i : W.S, ∀ z ∈ B' i,
-      quasihyperbolicDist Ω z₀ i.1 ≤ quasihyperbolicDist Ω z z₀ + 1 := fun i z hz ↦ by
-    have h10 : boundaryDist Ω i.1 = 10 * W.r i.1 := by
-      rw [W.r_eq i.1, boundaryDist_def]; ring
-    have hri := W.r_pos i.1 (W.subset i.2)
-    have hz_lt : dist i.1 z < boundaryDist Ω i.1 := by rw [mem_ball, dist_comm] at hz; linarith
-    have hden : (13 / 2 : ℝ) * W.r i.1 ≤ boundaryDist Ω i.1 - dist i.1 z := by
+      quasihyperbolicDist Ω z₀ i.val ≤ quasihyperbolicDist Ω z z₀ + 1 := fun i z hz ↦ by
+    have h10 : boundaryDist Ω i.val = 10 * W.r i.val := by
+      rw [W.r_eq i.val, boundaryDist_def]; ring
+    have hri := W.r_pos i.val (W.subset i.property)
+    have hz_lt : dist i.val z < boundaryDist Ω i.val := by rw [mem_ball, dist_comm] at hz; linarith
+    have hden : (13 / 2 : ℝ) * W.r i.val ≤ boundaryDist Ω i.val - dist i.val z := by
       rw [mem_ball, dist_comm] at hz; linarith
-    have hk_iz : quasihyperbolicDist Ω i.1 z ≤ 1 := by
-      calc quasihyperbolicDist Ω i.1 z ≤ dist i.1 z / (boundaryDist Ω i.1 - dist i.1 z) :=
-            quasihyperbolicDist_le_div_of_dist_lt_boundaryDist hΩ_open hΩ_compl (W.subset i.2) hz_lt
-        _ ≤ ((7 / 2 : ℝ) * W.r i.1) / ((13 / 2 : ℝ) * W.r i.1) :=
+    have hk_iz : quasihyperbolicDist Ω i.val z ≤ 1 := by
+      calc quasihyperbolicDist Ω i.val z ≤ dist i.val z / (boundaryDist Ω i.val - dist i.val z) :=
+            quasihyperbolicDist_le_div_of_dist_lt_boundaryDist hΩ_open hΩ_compl
+              (W.subset i.property) hz_lt
+        _ ≤ ((7 / 2 : ℝ) * W.r i.val) / ((13 / 2 : ℝ) * W.r i.val) :=
             div_le_div₀ (by positivity) (by rw [mem_ball, dist_comm] at hz; exact hz.le)
               (by linarith) hden
         _ ≤ 1 := (div_le_one (by linarith)).mpr (by linarith)
     have htri := quasihyperbolicDist_triangle hΩ_open hΩ_conn hΩ_compl hz₀ (hB'_sub i hz)
-      (W.subset i.2)
-    rw [quasihyperbolicDist_comm Ω z₀ z, quasihyperbolicDist_comm Ω z i.1] at htri
+      (W.subset i.property)
+    rw [quasihyperbolicDist_comm Ω z₀ z, quasihyperbolicDist_comm Ω z i.val] at htri
     linarith
   have hpiece : ∀ i : W.S,
       ∫⁻ z in B' i, ‖u z - ⨍ y in B' i₀, u y ∂ν‖ₑ ^ s ∂ν ≤
@@ -495,16 +505,16 @@ theorem isLsAveraging_of_lintegral_quasihyperbolicDist_rpow_lt_top {μ : Measure
             ((ENNReal.ofReal c₁) ^ s * ν (B' i) +
               (ENNReal.ofReal c₂) ^ s *
                 ∫⁻ z in B' i, ENNReal.ofReal (quasihyperbolicDist Ω z z₀) ^ s ∂ν)) := fun i ↦ by
-    have hri := W.r_pos i.1 (W.subset i.2)
+    have hri := W.r_pos i.val (W.subset i.property)
     have hfirst : ∫⁻ z in B' i, ‖u z - ⨍ y in B' i, u y ∂ν‖ₑ ^ s ∂ν ≤ ν (B' i) * M_s ^ s := by
       have hosc : (⨍⁻ z in B' i, ‖u z - ⨍ y in B' i, u y ∂ν‖ₑ ^ s ∂ν) ^ (1 / s) ≤ M_s := by
         dsimp only [B']
-        exact le_iSup_of_le i.1 (le_iSup_of_le ((7 / 2 : ℝ) * W.r i.1)
+        exact le_iSup_of_le i.val (le_iSup_of_le ((7 / 2 : ℝ) * W.r i.val)
           (le_iSup_of_le (by linarith) (le_iSup_of_le (hB'_sub i) le_rfl)))
       have h1 := ENNReal.rpow_le_rpow hosc hs0.le
       rw [← ENNReal.rpow_mul, one_div_mul_cancel hs0.ne', ENNReal.rpow_one, setLAverage_eq] at h1
       have hpos : ν (B' i) ≠ 0 :=
-        (hw.withDensity_ball_pos (measure_ball_pos μ i.1 (by linarith))).ne'
+        (hw.withDensity_ball_pos (measure_ball_pos μ i.val (by linarith))).ne'
       exact (ENNReal.div_le_iff_le_mul (.inl hpos) (.inl (hB'_top i))).mp h1 |>.trans_eq
         (mul_comm _ _)
     have hsecond : ∫⁻ z in B' i, ‖(⨍ y in B' i, u y ∂ν) - ⨍ y in B' i₀, u y ∂ν‖ₑ ^ s ∂ν ≤
@@ -517,7 +527,7 @@ theorem isLsAveraging_of_lintegral_quasihyperbolicDist_rpow_lt_top {μ : Measure
             (ENNReal.ofReal c₂) ^ s * ENNReal.ofReal (quasihyperbolicDist Ω z z₀) ^ s) := by
         intro z hz
         have hch := hchain i; rw [eNorm_sub_rev] at hch
-        have hc_le : c₀ + c₂ * quasihyperbolicDist Ω z₀ i.1 ≤
+        have hc_le : c₀ + c₂ * quasihyperbolicDist Ω z₀ i.val ≤
             c₁ + c₂ * quasihyperbolicDist Ω z z₀ := by
           have hk_le := hk_ball_shift i z hz
           have heq : c₀ + c₂ * (quasihyperbolicDist Ω z z₀ + 1) =
@@ -542,7 +552,7 @@ theorem isLsAveraging_of_lintegral_quasihyperbolicDist_rpow_lt_top {μ : Measure
           _ ≤ ((2 : ℝ≥0∞) ^ s * ((ENNReal.ofReal c₁) ^ s +
                   (ENNReal.ofReal c₂ * ENNReal.ofReal (quasihyperbolicDist Ω z z₀)) ^ s)) *
                 ((C_chain : ℝ≥0∞) * M_s) ^ s := by
-              gcongr; exact ennreal_add_rpow_le_two_rpow_mul_of_nonneg hs0.le
+              gcongr; exact ENNReal.add_rpow_le_two_rpow_mul_rpow_add_rpow _ _ hs0.le
           _ = _ := by rw [ENNReal.mul_rpow_of_nonneg _ _ hs0.le]; ring
       have hctop : (2 : ℝ≥0∞) ^ s * ((C_chain : ℝ≥0∞) * M_s) ^ s ≠ ∞ :=
         ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hs0.le ENNReal.ofNat_ne_top)
@@ -568,7 +578,7 @@ theorem isLsAveraging_of_lintegral_quasihyperbolicDist_rpow_lt_top {μ : Measure
                     ((⨍ y in B' i, u y ∂ν) - ⨍ y in B' i₀, u y ∂ν)‖ₑ := by congr 1; ring
               _ ≤ _ := eNorm_add_le _ _
           exact (ENNReal.rpow_le_rpow htri hs0.le).trans
-            (ennreal_add_rpow_le_two_rpow_mul_of_nonneg hs0.le)
+            (ENNReal.add_rpow_le_two_rpow_mul_rpow_add_rpow _ _ hs0.le)
       _ = (2 : ℝ≥0∞) ^ s * (∫⁻ z in B' i, ‖u z - ⨍ y in B' i, u y ∂ν‖ₑ ^ s ∂ν +
             ∫⁻ z in B' i, ‖(⨍ y in B' i, u y ∂ν) - ⨍ y in B' i₀, u y ∂ν‖ₑ ^ s ∂ν) := by
           rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hs0.le ENNReal.ofNat_ne_top),
@@ -578,22 +588,22 @@ theorem isLsAveraging_of_lintegral_quasihyperbolicDist_rpow_lt_top {μ : Measure
       (∑' i : W.S, ∫⁻ z in B' i, g z ∂ν) ≤ (W.overlap : ℝ≥0∞) * ∫⁻ z in Ω, g z ∂ν := fun g hg ↦ by
     have : Countable W.S := W.countable.to_subtype
     have hstep1 : ∀ i : W.S, ∫⁻ z in B' i, g z ∂ν ≤
-        ∫⁻ z in Ω, (ball i.1 (4 * W.r i.1)).indicator g z ∂ν := fun i ↦ by
-      have hsub_4 : B' i ⊆ ball i.1 (4 * W.r i.1) :=
-        ball_subset_ball (by linarith [W.r_pos i.1 (W.subset i.2)])
+        ∫⁻ z in Ω, (ball i.val (4 * W.r i.val)).indicator g z ∂ν := fun i ↦ by
+      have hsub_4 : B' i ⊆ ball i.val (4 * W.r i.val) :=
+        ball_subset_ball (by linarith [W.r_pos i.val (W.subset i.property)])
       refine (lintegral_mono_set hsub_4).trans_eq ?_
       rw [lintegral_indicator measurableSet_ball, Measure.restrict_restrict measurableSet_ball,
         inter_eq_left.mpr (W.four_ball_subset i)]
     calc ∑' i : W.S, ∫⁻ z in B' i, g z ∂ν
-      _ ≤ ∑' i : W.S, ∫⁻ z in Ω, (ball i.1 (4 * W.r i.1)).indicator g z ∂ν :=
+      _ ≤ ∑' i : W.S, ∫⁻ z in Ω, (ball i.val (4 * W.r i.val)).indicator g z ∂ν :=
           tsum_le_tsum hstep1
-      _ = ∫⁻ z in Ω, ∑' i : W.S, (ball i.1 (4 * W.r i.1)).indicator g z ∂ν :=
+      _ = ∫⁻ z in Ω, ∑' i : W.S, (ball i.val (4 * W.r i.val)).indicator g z ∂ν :=
           (lintegral_tsum fun i ↦ hg.indicator measurableSet_ball).symm
       _ ≤ ∫⁻ z in Ω, (W.overlap : ℝ≥0∞) * g z ∂ν := by
           refine lintegral_mono fun z ↦ ?_
           have hfin := W.finite_four_ball z
-          calc ∑' i : W.S, (ball i.1 (4 * W.r i.1)).indicator g z
-            _ = ∑ i ∈ hfin.toFinset, (ball i.1 (4 * W.r i.1)).indicator g z :=
+          calc ∑' i : W.S, (ball i.val (4 * W.r i.val)).indicator g z
+            _ = ∑ i ∈ hfin.toFinset, (ball i.val (4 * W.r i.val)).indicator g z :=
                 tsum_eq_sum fun i hi ↦ by
                   rw [Set.Finite.mem_toFinset, mem_ofPred_eq] at hi
                   exact indicator_of_notMem hi g
@@ -611,7 +621,8 @@ theorem isLsAveraging_of_lintegral_quasihyperbolicDist_rpow_lt_top {μ : Measure
   have hB'_k_sum := hoverlap _ hk_meas
   have hcov_B' : Ω ⊆ ⋃ i : W.S, B' i := W.cover.trans fun z hz ↦ by
     obtain ⟨i, hi⟩ := mem_iUnion.mp hz
-    exact mem_iUnion.mpr ⟨i, ball_subset_ball (by linarith [W.r_pos i.1 (W.subset i.2)]) hi⟩
+    exact mem_iUnion.mpr
+      ⟨i, ball_subset_ball (by linarith [W.r_pos i.val (W.subset i.property)]) hi⟩
   have : Countable W.S := W.countable.to_subtype
   have hΩ_diff_int : ∫⁻ z in Ω, ‖u z - ⨍ y in B' i₀, u y ∂ν‖ₑ ^ s ∂ν ≤ A_sum * ν Ω * M_s ^ s := by
     calc ∫⁻ z in Ω, ‖u z - ⨍ y in B' i₀, u y ∂ν‖ₑ ^ s ∂ν

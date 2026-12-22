@@ -137,8 +137,9 @@ theorem quadraticTaylorRemainder_eq_taylor_sub_homogeneousComponent
 theorem coeff_quadraticTaylorRemainder_eq_zero_of_lt {a₀ : ι → R} {p : MvPolynomial ι R}
     {d : ι →₀ ℕ} (hd : d.degree < 2) :
     (quadraticTaylorRemainder a₀ p).coeff d = 0 := by
-  rw [quadraticTaylorRemainder_eq_taylor_sub_homogeneousComponent, coeff_sub, coeff_sub,
-    coeff_homogeneousComponent, coeff_homogeneousComponent]
+  rw [quadraticTaylorRemainder_eq_taylor_sub_homogeneousComponent, AddMonoidAlgebra.coeff_sub,
+    AddMonoidAlgebra.coeff_sub, sub_apply, sub_apply, coeff_homogeneousComponent,
+    coeff_homogeneousComponent]
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (Nat.lt_succ_iff.mp hd) with h0 | h1
   · simp [h0]
   · simp [h1]
@@ -148,8 +149,9 @@ coincides with `(taylor a₀ p).coeff d`. -/
 theorem coeff_quadraticTaylorRemainder_of_le {a₀ : ι → R} {p : MvPolynomial ι R}
     {d : ι →₀ ℕ} (hd : 2 ≤ d.degree) :
     (quadraticTaylorRemainder a₀ p).coeff d = (taylor a₀ p).coeff d := by
-  rw [quadraticTaylorRemainder_eq_taylor_sub_homogeneousComponent, coeff_sub, coeff_sub,
-    coeff_homogeneousComponent, coeff_homogeneousComponent]
+  rw [quadraticTaylorRemainder_eq_taylor_sub_homogeneousComponent, AddMonoidAlgebra.coeff_sub,
+    AddMonoidAlgebra.coeff_sub, sub_apply, sub_apply, coeff_homogeneousComponent,
+    coeff_homogeneousComponent]
   have h0 : d.degree ≠ 0 := by omega
   have h1 : d.degree ≠ 1 := by omega
   simp [h0, h1]
@@ -179,12 +181,12 @@ theorem coeff_rescaledQuadraticRemainder (a₀ : ι → R) (Δ : R) (p : MvPolyn
   · rw [Finset.sum_eq_single d]
     · simp
     · intro d' _ hd'
-      simp [coeff_monomial, hd']
+      simp [coeff_monomial, hd'.symm]
     · exact fun h ↦ (h hd).elim
   · rw [Finset.sum_eq_zero]
     · rw [notMem_support_iff.mp hd, mul_zero]
     · intro d' hd'
-      have hne : d' ≠ d := fun h ↦ hd (h ▸ hd')
+      have hne : d ≠ d' := fun h ↦ hd (h ▸ hd')
       simp [coeff_monomial, hne]
 
 /-- Rescaling all variables by `Δ` factors `C (Δ ^ 2)` out of `quadraticTaylorRemainder a₀ p`. -/
@@ -320,12 +322,12 @@ private theorem exists_mvPolynomial_eval_eq_zero_and_mem_and_unique
     induction p using MvPolynomial.induction_on <;> simp_all [evJ]
   let ψS : S →ₐ[R] R ⧸ J :=
     Ideal.Quotient.liftₐ (Ideal.span (Set.range f)) evJ (by
-      intro p hp
-      rw [← RingHom.mem_ker]
-      exact Ideal.span_le.mpr (by
-        rintro _ ⟨j, rfl⟩
-        simp [SetLike.mem_coe, RingHom.mem_ker, hevJ_eq,
-          Ideal.Quotient.eq_zero_iff_mem.mpr (hf j)]) hp)
+      have hle : Ideal.span (Set.range f) ≤ RingHom.ker evJ.toRingHom :=
+        Ideal.span_le.mpr (by
+          rintro _ ⟨j, rfl⟩
+          simp [SetLike.mem_coe, RingHom.mem_ker, hevJ_eq,
+            Ideal.Quotient.eq_zero_iff_mem.mpr (hf j)])
+      exact fun p hp ↦ hle hp)
   have hψS_jac : IsUnit (ψS P.jacobian) := by
     rw [P.jacobian_eq_jacobiMatrix_det, hP_algMap]
     change IsUnit (evJ P.jacobiMatrix.det)
@@ -356,11 +358,11 @@ private theorem exists_mvPolynomial_eval_eq_zero_and_mem_and_unique
   refine ⟨a, ⟨ha_eval, ha_memJ⟩, fun a' ⟨ha'_eval, ha'_memI⟩ ↦ ?_⟩
   let S_map : S →ₐ[R] R :=
     Ideal.Quotient.liftₐ (Ideal.span (Set.range f)) (aeval a') (by
-      intro p hp
-      rw [← RingHom.mem_ker]
-      exact Ideal.span_le.mpr (by
-        rintro _ ⟨j, rfl⟩
-        simp [SetLike.mem_coe, RingHom.mem_ker, aeval_eq_eval, ha'_eval j]) hp)
+      have hle : Ideal.span (Set.range f) ≤ RingHom.ker (aeval a').toRingHom :=
+        Ideal.span_le.mpr (by
+          rintro _ ⟨j, rfl⟩
+          simp [SetLike.mem_coe, RingHom.mem_ker, ha'_eval j])
+      exact fun p hp ↦ hle hp)
   have hS_jac : IsUnit (S_map P.jacobian) := by
     rw [P.jacobian_eq_jacobiMatrix_det, hP_algMap]
     change IsUnit (aeval a' P.jacobiMatrix.det)

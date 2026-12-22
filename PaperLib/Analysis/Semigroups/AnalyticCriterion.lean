@@ -43,6 +43,11 @@ $x \in X$ ($C \ge 0$).
 * Witnesses: `diagDecaySemigroup_parabolicSmoothing_witness`,
   `realScalarDecaySemigroup_complexify_witness`,
   `unitaryPhaseSemigroup_local_parabolicSmoothing_not_global`.
+
+## References
+
+* Pierre Magal, *A return-to-home model with commuting people and workers*, arXiv:2309.17030
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +77,7 @@ private lemma pow_add_one_div_factorial_le_exp (n : ℕ) :
       have hpow := pow_le_pow_left₀ (by positivity) hadd (n + 1)
       rw [← h1] at hpow
       refine hpow.trans_eq ?_
-      rw [← Real.exp_nat_mul, Nat.cast_add, Nat.cast_one, mul_inv_cancel₀ hn1.ne']
+      rw [← Real.exp_natCast_mul, Nat.cast_add, Nat.cast_one, mul_inv_cancel₀ hn1.ne']
     have hsplit : (((n + 1 : ℕ) : ℝ) + 1) ^ (n + 1) / ((n + 1).factorial : ℝ) =
         (((n : ℝ) + 2) / ((n : ℝ) + 1)) ^ (n + 1) * (((n : ℝ) + 1) ^ n / (n.factorial : ℝ)) := by
       rw [Nat.factorial_succ, div_pow]
@@ -106,7 +111,7 @@ private lemma inv_factorial_mul_pow_div_le {C r u v : ℝ} (hC : 0 ≤ C) (hu : 
     (n.factorial : ℝ)⁻¹ * (C * (n : ℝ) / u) ^ n * v ^ n ≤ (1 / 4 : ℝ) ^ n := by
   have hr0 : 0 ≤ r := (div_nonneg hv hu.le).trans hvr
   have hK : C ≤ max C 1 := le_max_left C 1
-  have hexp : Real.exp (n : ℝ) = (Real.exp 1) ^ n := by rw [← Real.exp_nat_mul, mul_one]
+  have hexp : Real.exp (n : ℝ) = (Real.exp 1) ^ n := by rw [← Real.exp_natCast_mul, mul_one]
   calc (n.factorial : ℝ)⁻¹ * (C * (n : ℝ) / u) ^ n * v ^ n
       = ((n : ℝ) ^ n / (n.factorial : ℝ)) * (C * (v / u)) ^ n := by
         have hnf : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
@@ -124,7 +129,7 @@ private lemma div_factorial_mul_pow_succ_div_le {C r u v : ℝ} (hC : 0 ≤ C) (
       ((n : ℝ) + 1) * (C / u) * (1 / 4 : ℝ) ^ n := by
   have hr0 : 0 ≤ r := (div_nonneg hv hu.le).trans hvr
   have hK : C ≤ max C 1 := le_max_left C 1
-  have hexp : Real.exp (n : ℝ) = (Real.exp 1) ^ n := by rw [← Real.exp_nat_mul, mul_one]
+  have hexp : Real.exp (n : ℝ) = (Real.exp 1) ^ n := by rw [← Real.exp_natCast_mul, mul_one]
   calc (v ^ n / (n.factorial : ℝ)) * (C * ((n + 1 : ℕ) : ℝ) / u) ^ (n + 1)
       = (((n : ℝ) + 1) ^ n / (n.factorial : ℝ)) *
           (((n : ℝ) + 1) * (C / u) * (C * (v / u)) ^ n) := by

@@ -114,7 +114,8 @@ theorem _root_.Topology.IsInducing.isCountablyTight {f : X → Y} (hf : IsInduci
   classical
   choose g hgA hgf using fun y (hy : y ∈ B') ↦ hB'A hy
   have : Countable B' := hB'c.to_subtype
-  refine ⟨range (fun y : B' ↦ g y.1 y.2), range_subset_iff.mpr fun y ↦ hgA y.1 y.2,
+  refine ⟨range (fun y : B' ↦ g y.val y.property), range_subset_iff.mpr fun y ↦ hgA y.val
+      y.property,
     countable_range _, ?_⟩
   rw [hf.closure_eq_preimage_closure_image, mem_preimage]
   refine closure_mono ?_ hxB'
@@ -405,15 +406,15 @@ theorem not_hasSuslinProperty_fortissimoSetNatTopology :
     ¬ @HasSuslinProperty (Set ℕ) fortissimoSetNatTopology := by
   let : TopologicalSpace (Set ℕ) := fortissimoSetNatTopology
   rw [hasSuslinProperty_iff, not_le]
-  let 𝒰 : Set (Set (Set ℕ)) := range fun s : {s : Set ℕ // s ≠ ∅} ↦ ({s.1} : Set (Set ℕ))
+  let 𝒰 : Set (Set (Set ℕ)) := range fun s : {s : Set ℕ // s ≠ ∅} ↦ ({s.val} : Set (Set ℕ))
   have hcell : IsCellularFamily 𝒰 := by
     refine isCellularFamily_iff.mpr ⟨?_, ?_⟩
     · rintro _ ⟨s, rfl⟩
       exact ⟨isOpen_fortissimoSetNatTopology.mpr
-        (Or.inl fun h0 ↦ s.2 (mem_singleton_iff.mp h0).symm), singleton_nonempty s.1⟩
+        (Or.inl fun h0 ↦ s.property (mem_singleton_iff.mp h0).symm), singleton_nonempty s.val⟩
     · rintro _ ⟨s₁, rfl⟩ _ ⟨s₂, rfl⟩ hne
       exact disjoint_singleton.mpr fun h ↦ hne (congr_arg _ h)
-  have hinj : Function.Injective (fun s : {s : Set ℕ // s ≠ ∅} ↦ (⟨{s.1}, s, rfl⟩ : 𝒰)) :=
+  have hinj : Function.Injective (fun s : {s : Set ℕ // s ≠ ∅} ↦ (⟨{s.val}, s, rfl⟩ : 𝒰)) :=
     fun s₁ s₂ h ↦ Subtype.ext (singleton_injective (congr_arg Subtype.val h))
   have hsub : (univ : Set (Set ℕ)) ⊆ {∅} ∪ {s : Set ℕ | s ≠ ∅} := fun s _ ↦ em (s = ∅)
   have hncnt : ¬ Countable {s : Set ℕ // s ≠ ∅} := fun hcnt ↦ by

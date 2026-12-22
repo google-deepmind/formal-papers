@@ -62,6 +62,11 @@ raw filtrations without right-continuity or null-completion hypotheses:
   `TauCeti.Probability.IsFilteredPreBrownianReal.memLp_localItoIntegral_of_rpow_le`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.eLpNorm_localItoIntegral_le_of_rpow_le`.
 * `ProbabilityTheory.exists_gluedWiener_itoIntegral_moments_witness`.
+
+## References
+
+* Ramiro Scorolli, *A small-time approximation of Girsanov's exponential and short-time
+  transition density estimations*, arXiv:2106.12217 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -301,7 +306,7 @@ private lemma memLp_two_mul_of_pow_memLp_two {Ω : Type*} {mΩ : MeasurableSpace
     rw [← heq, eLpNorm_congr_ae hrpow]; exact hpow.eLpNorm_lt_top
   have hne : eLpNorm f (2 * k : ℕ) P ≠ ∞ := fun htop ↦ by
     rw [htop, ENNReal.top_rpow_of_pos hk_pos] at hlt; exact lt_irrefl ∞ hlt
-  exact lt_top_iff_ne_top.mpr hne
+  exact (memLp_iff_eLpNorm_of_ne_zero (by positivity)).mpr (lt_top_iff_ne_top.mpr hne)
 
 private lemma eLpNorm_two_mul_pow_eq_integral {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {f : Ω → ℝ} {k : ℕ} (hk : 1 ≤ k) (hf : MemLp f (2 * k : ℕ) P) :
@@ -1099,7 +1104,8 @@ private lemma itoIntegral_two_mul_of_le_aux (hW : IsFilteredPreBrownianReal ℱ 
       _ = ENNReal.ofReal R := by
           rw [← Real.rpow_natCast, ← ENNReal.ofReal_rpow_of_nonneg hR_nn (Nat.cast_nonneg _),
             ← ENNReal.rpow_mul, mul_inv_cancel₀ (by positivity), ENNReal.rpow_one]
-  exact ⟨heLp_le.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal hR_nn heLp_le⟩
+  exact ⟨memLp_iff_eLpNorm_of_isFiniteMeasure.mpr (heLp_le.trans_lt ENNReal.ofReal_lt_top),
+    ENNReal.toReal_le_of_le_ofReal hR_nn heLp_le⟩
 
 /-- **Dominated even-integer $L^{2k}$ integrability for `itoIntegral`**: for `k ≥ 1`,
 `H ∈ BrownianIntegrable ℱ P` with `H s ∈ L^{2k}(P)` on `Ioc 0 t` dominated by `B s` having
@@ -1157,7 +1163,7 @@ private lemma localItoIntegral_two_mul_of_le_aux (hW : IsFilteredPreBrownianReal
   have hH_cut_pred : IsStronglyPredictable ℱ H_cut := (hH.ite_le_const t).isStronglyPredictable
   have hH_cut_bi : BrownianIntegrable ℱ P H_cut := by
     refine ⟨hH_cut_pred, fun T ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
     have haesm := (hH_cut_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable
       (μ := (nnvolume.restrict (Ioc 0 T)).prod P)
     refine (memLp_two_iff_integrable_sq haesm).mpr ⟨haesm.pow 2, hasFiniteIntegral_iff_eNorm.mpr ?_⟩

@@ -16,7 +16,11 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+import TauCeti.Analysis.Fourier.L2Multiplier.L1
+import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
@@ -56,6 +60,8 @@ at every point `x ∈ E` (including inside the support of `f`), under standard L
 * E. M. Stein and G. Weiss, *Introduction to Fourier Analysis on Euclidean Spaces*, Princeton
   University Press, 1971, Chapter III, §1 and Chapter VI, §3.
 * L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Springer, 2014, §5.1.4.
+* Nelson Faustino, *On Fundamental Solutions of Higher-Order Space-Fractional Dirac equations*,
+  arXiv:2104.01500 (2021) (source licensed under CC BY 4.0).
 
 ## Main declarations
 
@@ -775,7 +781,8 @@ private theorem integral_rieszGaussian_eq_add (v : E) {t : ℝ} (ht : 0 < t)
       (∫ z in ball (0 : E) 1, rieszGaussian v ht z • (f (x - z) - f x)) +
         ∫ z in (ball (0 : E) 1)ᶜ, rieszGaussian v ht z • f (x - z) := by
   have hint : Integrable (fun z : E ↦ rieszGaussian v ht z • f (x - z)) volume :=
-    (hf_int.comp_sub_left x).smul_of_top_right ((rieszGaussian v ht).memLp ∞ volume)
+    (hf_int.comp_sub_left x).smul_of_top_right
+      ((rieszGaussian v ht).memLp ∞ ENNReal.top_ne_zero volume)
   rw [← integral_add_compl measurableSet_ball hint]
   congr 1
   have hint_const : IntegrableOn (fun z : E ↦ rieszGaussian v ht z • f x) (ball (0 : E) 1)
@@ -917,7 +924,8 @@ theorem rieszDesingularizedIntegral_schwartz_eq_fourierInv (v : E) (φ : 𝓢(E,
     rieszDesingularizedIntegral v φ x =
       𝓕⁻ (fun ξ : E ↦ TauCeti.rieszSymbol v ξ • 𝓕 (φ : E → F) ξ) x :=
   rieszDesingularizedIntegral_eq_fourierInv v (φ.smooth 1) (φ.integrable (μ := volume))
-    (φ.memLp 2 volume) (SchwartzMap.fourier_coe φ ▸ (𝓕 φ).integrable (μ := volume)) x
+    (φ.memLp 2 (by norm_num) volume)
+    (SchwartzMap.fourier_coe φ ▸ (𝓕 φ).integrable (μ := volume)) x
 
 /-- For every Schwartz function `φ : 𝓢(E, F)`, the truncated Riesz singular integral converges
 pointwise everywhere as `ε → 0+` to `𝓕⁻ (fun ξ ↦ rieszSymbol v ξ • 𝓕 φ ξ) x`. -/
@@ -925,7 +933,8 @@ theorem tendsto_rieszTruncatedIntegral_schwartz (v : E) (φ : 𝓢(E, F)) (x : E
     Tendsto (fun ε : ℝ ↦ rieszTruncatedIntegral v φ ε x) (𝓝[>] 0)
       (𝓝 (𝓕⁻ (fun ξ : E ↦ TauCeti.rieszSymbol v ξ • 𝓕 (φ : E → F) ξ) x)) :=
   tendsto_rieszTruncatedIntegral_fourierInv v (φ.smooth 1) (φ.integrable (μ := volume))
-    (φ.memLp 2 volume) (SchwartzMap.fourier_coe φ ▸ (𝓕 φ).integrable (μ := volume)) x
+    (φ.memLp 2 (by norm_num) volume)
+    (SchwartzMap.fourier_coe φ ▸ (𝓕 φ).integrable (μ := volume)) x
 
 end SteinWeiss
 

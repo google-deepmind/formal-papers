@@ -50,6 +50,12 @@ ensembles.
 * `ProbabilityTheory.integral_opNorm_symmGaussianMatrix_le_of_card_le_one`,
   `ProbabilityTheory.counterexample_symmGaussianMatrix_without_log_factor`: unconditional
   `card ι ≤ 1` spectral norm bound and sharpness of the $\sqrt{\log n}$ factor on `Fin n`.
+
+## References
+
+* Walid Hachem, *The SK model with a sparse variance profile: free energy and AMP-based
+  magnetization estimation at high temperature*, arXiv:2604.25535 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -204,7 +210,7 @@ private lemma measurable_symmMatrixOfStrictUpper {ι : Type*} [LinearOrder ι] :
     · simp [symmMatrixOfStrictUpper, hij, hji]
 
 private lemma strictUpperToSym2_injective {ι : Type*} [LinearOrder ι] :
-    Function.Injective (fun p : {p : ι × ι // p.1 < p.2} ↦ s(p.1.1, p.1.2)) := by
+    Function.Injective (fun p : {p : ι × ι // p.1 < p.2} ↦ s(p.val.1, p.val.2)) := by
   rintro ⟨⟨a, b⟩, hab⟩ ⟨⟨c, d⟩, hcd⟩ h
   rw [Sym2.eq_iff] at h
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -220,14 +226,15 @@ theorem hasLaw_symmGaussianMatrix_of_strictUpper {ι : Type*} [Fintype ι] [Line
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {B : Matrix ι ι ℝ} (hB_symm : B.IsSymm) (hB_diag : ∀ i, B i i = 0)
     {W : Ω → Matrix ι ι ℝ} (hW_symm : ∀ ω, (W ω).IsSymm) (hW_diag : ∀ ω i, W ω i i = 0)
-    (hindep : iIndepFun (fun (p : {p : ι × ι // p.1 < p.2}) ω ↦ W ω p.1.1 p.1.2) P)
+    (hindep : iIndepFun (fun (p : {p : ι × ι // p.1 < p.2}) ω ↦ W ω p.val.1 p.val.2) P)
     (hlaw : ∀ p : {p : ι × ι // p.1 < p.2},
-      HasLaw (fun ω ↦ W ω p.1.1 p.1.2) (gaussianReal 0 ⟨(B p.1.1 p.1.2) ^ 2, sq_nonneg _⟩) P) :
+      HasLaw (fun ω ↦ W ω p.val.1 p.val.2)
+          (gaussianReal 0 ⟨(B p.val.1 p.val.2) ^ 2, sq_nonneg _⟩) P) :
     HasLaw W ((symmGaussianMeasure ι).map (symmGaussianMatrix B)) P := by
   let U := {p : ι × ι // p.1 < p.2}
-  let ν : U → Measure ℝ := fun p ↦ gaussianReal 0 ⟨(B p.1.1 p.1.2) ^ 2, sq_nonneg _⟩
-  have hU_W : HasLaw (fun ω (p : U) ↦ W ω p.1.1 p.1.2) (Measure.pi ν) P := hindep.hasLaw_pi hlaw
-  have hW_eq : W = fun ω ↦ symmMatrixOfStrictUpper (fun p : U ↦ W ω p.1.1 p.1.2) := by
+  let ν : U → Measure ℝ := fun p ↦ gaussianReal 0 ⟨(B p.val.1 p.val.2) ^ 2, sq_nonneg _⟩
+  have hU_W : HasLaw (fun ω (p : U) ↦ W ω p.val.1 p.val.2) (Measure.pi ν) P := hindep.hasLaw_pi hlaw
+  have hW_eq : W = fun ω ↦ symmMatrixOfStrictUpper (fun p : U ↦ W ω p.val.1 p.val.2) := by
     funext ω
     refine Matrix.ext fun i j ↦ ?_
     rcases lt_trichotomy i j with hij | rfl | hji
@@ -235,18 +242,18 @@ theorem hasLaw_symmGaussianMatrix_of_strictUpper {ι : Type*} [Fintype ι] [Line
     · simp [symmMatrixOfStrictUpper, hW_diag ω i]
     · have hnot : ¬ i < j := lt_asymm hji
       simp [symmMatrixOfStrictUpper, hnot, hji, (hW_symm ω).apply j i]
-  let emb : U ↪ Sym2 ι := ⟨fun p ↦ s(p.1.1, p.1.2), strictUpperToSym2_injective⟩
-  have hindep_G : iIndepFun (fun (p : U) (g : Sym2 ι → ℝ) ↦ B p.1.1 p.1.2 * g (emb p))
+  let emb : U ↪ Sym2 ι := ⟨fun p ↦ s(p.val.1, p.val.2), strictUpperToSym2_injective⟩
+  have hindep_G : iIndepFun (fun (p : U) (g : Sym2 ι → ℝ) ↦ B p.val.1 p.val.2 * g (emb p))
       (symmGaussianMeasure ι) := by
     rw [symmGaussianMeasure_def]
     exact ((iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id).precomp
-      emb.injective).comp (fun p x ↦ B p.1.1 p.1.2 * x) fun _ ↦ by fun_prop
-  have hlaw_G : ∀ p : U, HasLaw (fun g : Sym2 ι → ℝ ↦ B p.1.1 p.1.2 * g (emb p))
-      (ν p) (symmGaussianMeasure ι) := fun p ↦ hasLaw_symmGaussianMatrix_apply B p.1.1 p.1.2
-  have hU_G : HasLaw (fun (g : Sym2 ι → ℝ) (p : U) ↦ B p.1.1 p.1.2 * g (emb p))
+      emb.injective).comp (fun p x ↦ B p.val.1 p.val.2 * x) fun _ ↦ by fun_prop
+  have hlaw_G : ∀ p : U, HasLaw (fun g : Sym2 ι → ℝ ↦ B p.val.1 p.val.2 * g (emb p))
+      (ν p) (symmGaussianMeasure ι) := fun p ↦ hasLaw_symmGaussianMatrix_apply B p.val.1 p.val.2
+  have hU_G : HasLaw (fun (g : Sym2 ι → ℝ) (p : U) ↦ B p.val.1 p.val.2 * g (emb p))
       (Measure.pi ν) (symmGaussianMeasure ι) := hindep_G.hasLaw_pi hlaw_G
   have hG_eq : symmGaussianMatrix B =
-      fun g ↦ symmMatrixOfStrictUpper (fun p : U ↦ B p.1.1 p.1.2 * g (emb p)) := by
+      fun g ↦ symmMatrixOfStrictUpper (fun p : U ↦ B p.val.1 p.val.2 * g (emb p)) := by
     funext g
     refine Matrix.ext fun i j ↦ ?_
     rcases lt_trichotomy i j with hij | rfl | hji

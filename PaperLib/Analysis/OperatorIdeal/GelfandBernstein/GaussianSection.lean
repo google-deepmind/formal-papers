@@ -23,7 +23,7 @@ import TauCeti.Analysis.Normed.Operator.Basic
 # Gaussian Random Sections for High-Codimension $\ell_p^N / \ell_q^N$ Widths
 
 This module constructs deterministic injective linear sections
-$S : (\mathrm{Fin}\,k \to \mathbb{R}) \to (\mathrm{Fin}\,N \to \mathbb{R})$ in the
+$S: (\mathrm{Fin}\,k \to \mathbb{R}) \to (\mathrm{Fin}\,N \to \mathbb{R})$ in the
 high-codimension regime $1 \le k \le N / K_0$ (for $1 < p \le 2 \le q < \infty$) whose images
 simultaneously satisfy a sharp lower bound in $\ell_p^N$ and upper bound in $\ell_q^N$. The
 construction uses Gaussian Lipschitz concentration (`Dvoretzky.lean`) and volumetric sphere
@@ -37,7 +37,7 @@ nets (`TauCeti.Analysis.Normed.Module.CoveringNumber`), under standard Lean axio
   $\|S a\|_q \le C \max(N^{1/q - 1/p}, \sqrt{k} N^{-1/p}) \|S a\|_p$.
 
 *:
-  * `\label{thm:oi-gb-gaussian-section}`: `exists_gaussian_section_lp_lq`.
+  * `exists_gaussian_section_lp_lq`.
 
 ## References
 
@@ -58,10 +58,11 @@ open scoped ENNReal NNReal BigOperators InnerProductSpace
 namespace PaperLib.NormedSpace
 
 private lemma lpFin_real_norm_eq_sum_rpow {N : ℕ} {p : ℝ≥0∞}
-    (hp0 : 0 < p.toReal) (x : lp (fun _ : Fin N ↦ ℝ) p) :
-    ‖x‖ = (∑ i : Fin N, |x i| ^ p.toReal) ^ (1 / p.toReal) := by
-  rw [lp.norm_eq_tsum_rpow hp0 x, tsum_fintype]
-  rfl
+    (hp0 : 0 < p.toReal) (x : Fin N → ℝ) :
+    ‖(⟨x, Memℓp.all x⟩ : lp (fun _ : Fin N ↦ ℝ) p)‖ =
+      (∑ i : Fin N, |x i| ^ p.toReal) ^ (1 / p.toReal) := by
+  rw [lp.norm_eq_tsum_rpow hp0, tsum_fintype]
+  simp only [lp.coe_mk, Real.norm_eq_abs]
 
 private lemma finset_sum_rpow_le_card_mul_rpow_aux {ι : Type*} (s : Finset ι)
     {a : ι → ℝ} (ha : ∀ i ∈ s, 0 ≤ a i) {r t : ℝ} (hr : 0 < r) (hrt : r ≤ t) :
@@ -732,7 +733,7 @@ theorem exists_gaussian_section_lp_lq {p : ℝ} {q : ℝ≥0∞} (hp1 : 1 < p) (
           rw [h2]
           linarith
       _ = 2 * Real.exp (-(2 * (k : ℝ))) := by
-          rw [← Real.exp_nat_mul, mul_left_comm, ← Real.exp_add]
+          rw [← exp_natCast_mul, mul_left_comm, ← Real.exp_add]
           congr 2; ring
       _ ≤ 2 * Real.exp (-2) := by
           refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by norm_num)

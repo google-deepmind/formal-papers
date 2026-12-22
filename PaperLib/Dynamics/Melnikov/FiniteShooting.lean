@@ -39,6 +39,9 @@ strictly `1 / 2` for arbitrary shooting horizons `T > 0` without sub-stepping.
 
 * A. Bielecki, *Une remarque sur la méthode de Banach-Caccioppoli-Tikhonov dans la théorie des
   équations différentielles ordinaires*, Bull. Acad. Polon. Sci. 4 (1956), 261–264.
+* Stephen Wiggins, *Lobe Dynamics, Phase-Space Transport, and Non-Adiabatic Leakage Thresholds
+  in the Nonautonomous Kerr-Cat Qubit*, arXiv:2604.24042 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -66,7 +69,8 @@ noncomputable def homShootCLM {E : Type*} [NormedAddCommGroup E] [NormedSpace �
         (fun σ ↦ by
           rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
           have hexp1 : Real.exp (-lam * min (σ : ℝ) T) ≤ 1 :=
-            Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) (le_min σ.2 hT))
+            Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith)
+                (le_min σ.val_nonneg hT))
           exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp1 (abs_nonneg d))
             (norm_nonneg n₀)).trans_eq (by ring))
       map_add' := fun d₁ d₂ ↦ BoundedContinuousFunction.ext fun σ ↦ by
@@ -85,8 +89,8 @@ noncomputable def homShootCLM {E : Type*} [NormedAddCommGroup E] [NormedSpace �
       change ‖(d * Real.exp (-lam * min (σ : ℝ) T)) • n₀‖ ≤ ‖n₀‖ * ‖d‖
       rw [Real.norm_eq_abs, mul_comm ‖n₀‖, norm_smul, Real.norm_eq_abs, abs_mul,
         abs_of_pos (Real.exp_pos _)]
-      have hexp1 : Real.exp (-lam * min (σ : ℝ) T) ≤ 1 :=
-        Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) (le_min σ.2 hT))
+      have hexp1 : Real.exp (-lam * min (σ : ℝ) T) ≤ 1 := Real.exp_le_one_iff.2
+        (mul_nonpos_of_nonpos_of_nonneg (by linarith) (le_min σ.val_nonneg hT))
       exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp1 (abs_nonneg d))
         (norm_nonneg n₀)).trans_eq (by ring))
 
@@ -180,7 +184,7 @@ noncomputable def bieleckiIntCLM {E : Type*} [NormedAddCommGroup E] [NormedSpace
           exact (Real.continuous_exp.comp (continuous_const.mul hmin_cont)).smul
             (hprim_cont.comp hmin_cont))
         ((1 / lam) * ‖f‖)
-        (fun σ ↦ norm_bielecki_integral_le lam hlam f (le_min σ.2 hT))
+        (fun σ ↦ norm_bielecki_integral_le lam hlam f (le_min σ.val_nonneg hT))
       map_add' := fun f₁ f₂ ↦ by
         refine BoundedContinuousFunction.ext fun σ ↦ ?_
         have hc1 : Continuous (fun τ : ℝ ↦ Real.exp (lam * τ) • f₁ τ.toNNReal) :=
@@ -217,7 +221,7 @@ noncomputable def bieleckiIntCLM {E : Type*} [NormedAddCommGroup E] [NormedSpace
     (1 / lam)
     (fun f ↦ (BoundedContinuousFunction.norm_le
       (mul_nonneg (by positivity) (norm_nonneg f))).2 fun σ ↦
-        norm_bielecki_integral_le lam hlam f (le_min σ.2 hT))
+        norm_bielecki_integral_le lam hlam f (le_min σ.val_nonneg hT))
 
 /-- Pointwise evaluation of `PaperLib.Dynamics.bieleckiIntCLM`. -/
 @[simp]
@@ -619,7 +623,7 @@ theorem exists_bielecki_finite_shooting
         ((hX1.sub hX0).add (hg1.const_smul ε_val))
     refine ⟨hcont_all, fun σ ↦ ?_⟩
     let r := min (σ : ℝ) T
-    have hr_nn : 0 ≤ r := le_min σ.2 hT.le
+    have hr_nn : 0 ≤ r := le_min σ.val_nonneg hT.le
     have hr0 : TauCeti.radialRetraction r_cut (0 : E) = 0 :=
       TauCeti.radialRetraction_of_norm_eq_zero norm_zero
     have hG0 : ‖G_cut ε_val t₀ r 0‖ ≤ ε_val * M_g := by
@@ -961,7 +965,8 @@ theorem exists_bielecki_finite_shooting
           ε' * M_g := by
         intro σ
         have hexp1 : Real.exp (-lam * min (σ : ℝ) T) ≤ 1 :=
-          Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) (le_min σ.2 hT.le))
+          Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith)
+              (le_min σ.val_nonneg hT.le))
         dsimp only [shootGDt₀]
         rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
           Real.norm_of_nonneg hε'.1]
@@ -1037,7 +1042,7 @@ theorem exists_bielecki_finite_shooting
           exact (mul_le_mul_of_nonneg_left h1 hKsq_pos.le).trans_eq (mul_div_cancel₀ c hKsq_pos.ne')
         refine (BoundedContinuousFunction.norm_le (mul_nonneg hc.le (norm_nonneg _))).2 fun σ ↦ ?_
         let r := min (σ : ℝ) T
-        have hr_nn : 0 ≤ r := le_min σ.2 hT.le
+        have hr_nn : 0 ≤ r := le_min σ.val_nonneg hT.le
         have hr_le : r ≤ T := min_le_right _ _
         dsimp only [A_Nem_p, A_Nem_u]
         simp only [Prod.fst_add, Prod.snd_add, ContinuousLinearMap.coprod_apply,
@@ -1343,7 +1348,8 @@ theorem exists_bielecki_finite_shooting
       have hDφ₀_pt : ∀ σ : ℝ≥0, Dφ₀ (0, 1) σ =
           Real.exp (lam * min (σ : ℝ) T) • Du₀' (0, 1) σ := by
         intro σ
-        have h_eq_s := (hDφ₀ (σ : ℝ) σ.2).unique (hDφ_deriv 0 Du₀' (0, 0) hDu₀'_shoot (σ : ℝ))
+        have h_eq_s := (hDφ₀ (σ : ℝ) σ.val_nonneg).unique (hDφ_deriv 0 Du₀' (0, 0) hDu₀'_shoot
+            (σ : ℝ))
         have h_app := congrArg (fun L : (ℝ × ℝ) →L[ℝ] E ↦ L (0, 1)) h_eq_s
         change (Dφ₀ (0, 1)) (Real.toNNReal (σ : ℝ)) =
           Real.exp (lam * min ((Real.toNNReal (σ : ℝ) : ℝ≥0) : ℝ) T) •

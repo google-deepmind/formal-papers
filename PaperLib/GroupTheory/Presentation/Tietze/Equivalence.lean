@@ -33,6 +33,11 @@ elementary Tietze transformations.
   `PresentedGroup.isFiniteTietzeEquiv_of_mulEquiv`,
   `PresentedGroup.isFiniteTietzeEquiv_iff_nonempty_mulEquiv`: finite Tietze equivalence, invariance
   of alphabet/relator finiteness, and Tietze's completeness theorem (1908).
+
+## References
+
+* Marc Lackenby, *Every finite group admits a just finite presentation*, arXiv:2605.10402 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

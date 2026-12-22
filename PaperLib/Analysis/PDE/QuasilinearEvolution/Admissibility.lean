@@ -43,6 +43,12 @@ $T_1 = T_Y.\mathrm{similar}\ Q$ and the generator of $T_Y$ is the part $G_Y$ of 
 * `QuasilinearEvolution.isAdmissibleSubspace_of_conjByEquiv_eq_vadd`,
   `QuasilinearEvolution.isAdmissibleSubspace_of_generator_eq_neg_of_conjByEquiv_eq_vadd`:
   bounded-commutator admissibility corollaries (including quasi-contractive isometric transport).
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -103,18 +109,18 @@ and sending `y` to the unique `z : Y` satisfying `ι z = G (ι y)`. -/
 def partInSubspace (G : X →ₗ.[ℝ] X) (ι : Y →L[ℝ] X) (hι : Function.Injective ι) : Y →ₗ.[ℝ] Y where
   domain := partInSubspaceDomain G ι
   toFun :=
-    { toFun := fun y ↦ y.2.choose_spec.choose
+    { toFun := fun y ↦ y.property.choose_spec.choose
       map_add' := fun y₁ y₂ ↦ hι <| by
-        have h₁ := y₁.2.choose_spec.choose_spec
-        have h₂ := y₂.2.choose_spec.choose_spec
-        have h₁₂ := (y₁ + y₂).2.choose_spec.choose_spec
+        have h₁ := y₁.property.choose_spec.choose_spec
+        have h₂ := y₂.property.choose_spec.choose_spec
+        have h₁₂ := (y₁ + y₂).property.choose_spec.choose_spec
         rw [map_add, h₁, h₂, h₁₂, ← G.map_add]
         congr 1
         ext
         exact map_add ι (y₁ : Y) (y₂ : Y)
       map_smul' := fun c y ↦ hι <| by
-        have hy := y.2.choose_spec.choose_spec
-        have hcy := (c • y).2.choose_spec.choose_spec
+        have hy := y.property.choose_spec.choose_spec
+        have hcy := (c • y).property.choose_spec.choose_spec
         simp only [RingHom.id_apply]
         rw [map_smul, hy, hcy, ← G.map_smul]
         congr 1
@@ -137,14 +143,14 @@ lemma mem_partInSubspace_domain_iff (G : X →ₗ.[ℝ] X) (ι : Y →L[ℝ] X) 
 @[simp, grind =]
 lemma map_partInSubspace_apply (G : X →ₗ.[ℝ] X) (ι : Y →L[ℝ] X) (hι : Function.Injective ι)
     (y : (partInSubspace G ι hι).domain) :
-    ι (partInSubspace G ι hι y) = G ⟨ι (y : Y), y.2.choose⟩ :=
-  y.2.choose_spec.choose_spec
+    ι (partInSubspace G ι hι y) = G ⟨ι (y : Y), y.property.choose⟩ :=
+  y.property.choose_spec.choose_spec
 
 /-- Pointwise characterization of `partInSubspace G ι hι y = z`. -/
 @[simp]
 lemma partInSubspace_apply_eq_iff (G : X →ₗ.[ℝ] X) (ι : Y →L[ℝ] X) (hι : Function.Injective ι)
     (y : (partInSubspace G ι hι).domain) (z : Y) :
-    partInSubspace G ι hι y = z ↔ ι z = G ⟨ι (y : Y), y.2.choose⟩ :=
+    partInSubspace G ι hι y = z ↔ ι z = G ⟨ι (y : Y), y.property.choose⟩ :=
   ⟨fun h ↦ h ▸ map_partInSubspace_apply G ι hι y,
     fun h ↦ hι ((map_partInSubspace_apply G ι hι y).trans h.symm)⟩
 
@@ -167,16 +173,17 @@ linear equivalence `Q : Y ≃L[ℝ] X`, with domain `{x : X | Q.symm x ∈ G_Y.d
 def conjByEquiv (Q : Y ≃L[ℝ] X) (G_Y : Y →ₗ.[ℝ] Y) : X →ₗ.[ℝ] X where
   domain := G_Y.domain.comap Q.symm.toLinearMap
   toFun :=
-    { toFun := fun x ↦ Q (G_Y ⟨Q.symm (x : X), x.2⟩)
+    { toFun := fun x ↦ Q (G_Y ⟨Q.symm (x : X), x.property⟩)
       map_add' := fun x₁ x₂ ↦ by
         have hsub : (⟨Q.symm ((x₁ + x₂ : (G_Y.domain.comap Q.symm.toLinearMap)) : X),
-            (x₁ + x₂).2⟩ : G_Y.domain) = ⟨Q.symm x₁, x₁.2⟩ + ⟨Q.symm x₂, x₂.2⟩ := by
+            (x₁ + x₂).property⟩ : G_Y.domain) =
+              ⟨Q.symm x₁, x₁.property⟩ + ⟨Q.symm x₂, x₂.property⟩ := by
           ext
           exact map_add Q.symm (x₁ : X) (x₂ : X)
         rw [hsub, G_Y.map_add, map_add]
       map_smul' := fun c x ↦ by
         have hsub : (⟨Q.symm ((c • x : (G_Y.domain.comap Q.symm.toLinearMap)) : X),
-            (c • x).2⟩ : G_Y.domain) = c • ⟨Q.symm x, x.2⟩ := by
+            (c • x).property⟩ : G_Y.domain) = c • ⟨Q.symm x, x.property⟩ := by
           ext
           exact map_smul Q.symm c (x : X)
         simp only [RingHom.id_apply]
@@ -198,14 +205,14 @@ theorem conjByEquiv_domain_eq_map (Q : Y ≃L[ℝ] X) (G_Y : Y →ₗ.[ℝ] Y) :
     (conjByEquiv Q G_Y).domain = G_Y.domain.map Q.toLinearEquiv.toLinearMap := by
   ext x
   simp only [mem_conjByEquiv_domain_iff, Submodule.mem_map, ContinuousLinearEquiv.coe_toLinearEquiv,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   exact ⟨fun hx ↦ ⟨Q.symm x, hx, Q.apply_symm_apply x⟩,
     by rintro ⟨y, hy, rfl⟩; simpa using hy⟩
 
 /-- Pointwise action of `conjByEquiv Q G_Y` on its domain. -/
 @[simp, grind =]
 lemma conjByEquiv_apply (Q : Y ≃L[ℝ] X) (G_Y : Y →ₗ.[ℝ] Y) (x : (conjByEquiv Q G_Y).domain) :
-    conjByEquiv Q G_Y x = Q (G_Y ⟨Q.symm (x : X), x.2⟩) :=
+    conjByEquiv Q G_Y x = Q (G_Y ⟨Q.symm (x : X), x.property⟩) :=
   rfl
 
 /-- Conjugating by `Q` and then by `Q.symm` recovers the original unbounded operator on `Y`. -/
@@ -346,7 +353,7 @@ theorem admissibleSemigroup_generator {T : StronglyContinuousSemigroup X} {ι : 
     rw [map_partInSubspace_apply]
     have hy_dom : (y : Y) ∈ (admissibleSemigroup hadm).domain := by
       rw [← (admissibleSemigroup hadm).generator_domain]
-      exact y.2
+      exact y.property
     have hquot := (ι.continuous.tendsto _).comp
       ((admissibleSemigroup hadm).generator_tendsto ⟨(y : Y), hy_dom⟩)
     have hquot' : Tendsto (fun t : ℝ ↦ (1 / t) • (T.realOperator t (ι (y : Y)) - ι (y : Y)))

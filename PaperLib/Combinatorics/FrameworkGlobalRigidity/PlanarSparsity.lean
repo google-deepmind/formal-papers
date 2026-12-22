@@ -83,7 +83,7 @@ private lemma reachable_induce_of_walk_support_subset {G : SimpleGraph V} {S : S
 private lemma mem_support_map_induce {G : SimpleGraph V} {B : Set V}
     {a b : ↥B} (p : (G.induce B).Walk a b) {z : V}
     (hz : z ∈ (p.map (Embedding.induce B).toHom).support) :
-    ∃ y : ↥B, y ∈ p.support ∧ y.1 = z := by
+    ∃ y : ↥B, y ∈ p.support ∧ y.val = z := by
   rw [Walk.support_map] at hz
   exact List.mem_map.mp hz
 
@@ -210,10 +210,10 @@ private lemma exists_star_or_split_fin4 {G : SimpleGraph V} {B : Set V}
     have hr₄_mem3 : ∀ (a : ↥B), a ∈ (r₄ 3).support ↔ a ∈ q₃.support := fun a ↦ by
       simp [r₄, Walk.support_reverse]
     have hι_inj : Function.Injective (Embedding.induce B (G := G)).toHom := Subtype.val_injective
-    refine ⟨c₁.1, c₁.2, fun i ↦ (r₄ i).map (Embedding.induce B).toHom,
+    refine ⟨c₁.val, c₁.property, fun i ↦ (r₄ i).map (Embedding.induce B).toHom,
       fun i ↦ (hr₄_path i).map hι_inj, fun i z hz ↦ ?_, fun i j hij z hzi hzj ↦ ?_⟩
     · rcases mem_support_map_induce (r₄ i) hz with ⟨a, _, rfl⟩
-      exact a.2
+      exact a.property
     · rcases mem_support_map_induce (r₄ i) hzi with ⟨a₁, ha₁, rfl⟩
       rcases mem_support_map_induce (r₄ j) hzj with ⟨a₂, ha₂, heq⟩
       have ha : a₂ = a₁ := Subtype.ext heq
@@ -282,8 +282,8 @@ private lemma exists_star_or_split_fin4 {G : SimpleGraph V} {B : Set V}
       let T₂ : Set ↥B := {z | z ∈ post.support ∨ z ∈ q₃.support}
       let S₁ : Set V := Subtype.val '' T₁
       let S₂ : Set V := Subtype.val '' T₂
-      have hS₁B : S₁ ⊆ B := by rintro _ ⟨z, _, rfl⟩; exact z.2
-      have hS₂B : S₂ ⊆ B := by rintro _ ⟨z, _, rfl⟩; exact z.2
+      have hS₁B : S₁ ⊆ B := by rintro _ ⟨z, _, rfl⟩; exact z.property
+      have hS₂B : S₂ ⊆ B := by rintro _ ⟨z, _, rfl⟩; exact z.property
       have hdisjT : Disjoint T₁ T₂ := by
         rw [Set.disjoint_left]
         intro z hz₁ hz₂
@@ -311,20 +311,20 @@ private lemma exists_star_or_split_fin4 {G : SimpleGraph V} {B : Set V}
       have hmap_reach : ∀ {S : Set V} {T : Set ↥B} (hST : S = Subtype.val '' T)
           {x₁ x₂ : ↥B} (w : (G.induce B).Walk x₁ x₂) (hw : ∀ z ∈ w.support, z ∈ T),
           (G.induce S).Reachable
-            ⟨x₁.1, hST ▸ ⟨x₁, hw x₁ w.start_mem_support, rfl⟩⟩
-            ⟨x₂.1, hST ▸ ⟨x₂, hw x₂ w.end_mem_support, rfl⟩⟩ := by
+            ⟨x₁.val, hST ▸ ⟨x₁, hw x₁ w.start_mem_support, rfl⟩⟩
+            ⟨x₂.val, hST ▸ ⟨x₂, hw x₂ w.end_mem_support, rfl⟩⟩ := by
         intro S T hST x₁ x₂ w hw
         subst hST
         exact reachable_induce_of_walk_support_subset (w.map (Embedding.induce B).toHom)
           fun v hv ↦ by
             rcases mem_support_map_induce w hv with ⟨z, hz, rfl⟩
             exact ⟨z, hw z hz, rfl⟩
-      have hc1_S1 : c₁.1 ∈ S₁ := ⟨c₁, Or.inr (Or.inl (Walk.start_mem_support _)), rfl⟩
+      have hc1_S1 : c₁.val ∈ S₁ := ⟨c₁, Or.inr (Or.inl (Walk.start_mem_support _)), rfl⟩
       have hconn1 : (G.induce S₁).Connected := by
         rw [connected_iff]
-        refine ⟨fun ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ ↦ ?_, ⟨⟨c₁.1, hc1_S1⟩⟩⟩
+        refine ⟨fun ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ ↦ ?_, ⟨⟨c₁.val, hc1_S1⟩⟩⟩
         have hto : ∀ {v : V} (hv : v ∈ S₁),
-            (G.induce S₁).Reachable ⟨v, hv⟩ ⟨c₁.1, hc1_S1⟩ := by
+            (G.induce S₁).Reachable ⟨v, hv⟩ ⟨c₁.val, hc1_S1⟩ := by
           rintro _ ⟨z, hz, rfl⟩
           rcases hz with hzt | hzj | hzj
           · exact hmap_reach rfl (tail.dropUntil z hzt) fun w hw ↦
@@ -336,12 +336,12 @@ private lemma exists_star_or_split_fin4 {G : SimpleGraph V} {B : Set V}
               rw [Walk.support_reverse, List.mem_reverse] at hw
               exact Or.inr (Or.inr ((r j₁).support_takeUntil_subset_support hzj hw))
         exact (hto hv₁).trans (hto hv₂).symm
-      have hc2_S2 : c₂.1 ∈ S₂ := ⟨c₂, Or.inl (Walk.start_mem_support _), rfl⟩
+      have hc2_S2 : c₂.val ∈ S₂ := ⟨c₂, Or.inl (Walk.start_mem_support _), rfl⟩
       have hconn2 : (G.induce S₂).Connected := by
         rw [connected_iff]
-        refine ⟨fun ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ ↦ ?_, ⟨⟨c₂.1, hc2_S2⟩⟩⟩
+        refine ⟨fun ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ ↦ ?_, ⟨⟨c₂.val, hc2_S2⟩⟩⟩
         have hto : ∀ {v : V} (hv : v ∈ S₂),
-            (G.induce S₂).Reachable ⟨v, hv⟩ ⟨c₂.1, hc2_S2⟩ := by
+            (G.induce S₂).Reachable ⟨v, hv⟩ ⟨c₂.val, hc2_S2⟩ := by
           rintro _ ⟨z, hz, rfl⟩
           rcases hz with hzp | hzq
           · exact hmap_reach rfl (post.takeUntil z hzp).reverse fun w hw ↦ by
@@ -351,7 +351,7 @@ private lemma exists_star_or_split_fin4 {G : SimpleGraph V} {B : Set V}
               Or.inr (q₃.support_dropUntil_subset_support hzq hw)
         exact (hto hv₁).trans (hto hv₂).symm
       refine ⟨S₁, S₂, hS₁B, hS₂B, hdisjS, hconn1, hconn2,
-        ⟨a.1, ⟨a, Or.inl (Walk.start_mem_support tail), rfl⟩, c₂.1, hc2_S2, hadj_c2a.symm⟩,
+        ⟨a.val, ⟨a, Or.inl (Walk.start_mem_support tail), rfl⟩, c₂.val, hc2_S2, hadj_c2a.symm⟩,
         e, ?_, ?_, ?_, ?_⟩
       · exact ⟨yB j₀.castSucc, Or.inr (Or.inl (Walk.end_mem_support (r j₀))),
           by simp [yB, hj₀_cast]⟩
@@ -367,9 +367,9 @@ private lemma exists_symmetric_witness_endpoints {W : Type*} {H : SimpleGraph W}
       ∀ ⦃u v : W⦄ (h : H.Adj u v), G.Adj (x h) (x h.symm) := by
   classical
   have hex_edge : ∀ e : H.edgeSet,
-      ∃ x₁ ∈ B (Quot.out e.1).1, ∃ x₂ ∈ B (Quot.out e.1).2, G.Adj x₁ x₂ := fun e ↦ by
-    have hmk : s((Quot.out e.1).1, (Quot.out e.1).2) = e.1 := Quot.out_eq e.1
-    exact hB.exists_adj (by rw [← mem_edgeSet, hmk]; exact e.2)
+      ∃ x₁ ∈ B (Quot.out e.val).1, ∃ x₂ ∈ B (Quot.out e.val).2, G.Adj x₁ x₂ := fun e ↦ by
+    have hmk : s((Quot.out e.val).1, (Quot.out e.val).2) = e.val := Quot.out_eq e.val
+    exact hB.exists_adj (by rw [← mem_edgeSet, hmk]; exact e.property)
   let x₁ : H.edgeSet → V := fun e ↦ (hex_edge e).choose
   let x₂ : H.edgeSet → V := fun e ↦ (hex_edge e).choose_spec.2.choose
   let x : ∀ ⦃w u : W⦄, H.Adj w u → V := fun w u h ↦
@@ -429,8 +429,8 @@ theorem isWagnerPlanar_of_not_isTopologicalMinor {G : SimpleGraph V}
   obtain ⟨x, hx_mem, hx_adj⟩ := exists_symmetric_witness_endpoints hB
   have hstar_all : ∀ u : Fin 5,
       ∃ (c : V), c ∈ B u ∧
-        ∃ q : ∀ v : {v : Fin 5 // v ≠ u}, G.Walk c (x (show (completeGraph (Fin 5)).Adj u v.1
-            from v.2.symm)),
+        ∃ q : ∀ v : {v : Fin 5 // v ≠ u}, G.Walk c (x (show (completeGraph (Fin 5)).Adj u v.val
+            from v.property.symm)),
           (∀ v, (q v).IsPath) ∧
           (∀ v z, z ∈ (q v).support → z ∈ B u) ∧
           ∀ v₁ v₂, v₁ ≠ v₂ → ∀ z, z ∈ (q v₁).support → z ∈ (q v₂).support → z = c := by
@@ -439,7 +439,8 @@ theorem isWagnerPlanar_of_not_isTopologicalMinor {G : SimpleGraph V}
       rw [Fintype.card_subtype_compl, Fintype.card_fin]
       simp
     let σ : Fin 4 ≃ {v : Fin 5 // v ≠ u} := (Fintype.equivFinOfCardEq hcard_ne).symm
-    let y : Fin 4 → V := fun i ↦ x (show (completeGraph (Fin 5)).Adj u (σ i).1 from (σ i).2.symm)
+    let y : Fin 4 → V :=
+        fun i ↦ x (show (completeGraph (Fin 5)).Adj u (σ i).val from (σ i).property.symm)
     have hy : ∀ i : Fin 4, y i ∈ B u := fun i ↦ hx_mem _
     rcases exists_star_or_split_fin4 (hB.connected u) y hy with
       ⟨c, hc, q4, hq4_path, hq4_B, hq4_disj⟩ |
@@ -452,8 +453,8 @@ theorem isWagnerPlanar_of_not_isTopologicalMinor {G : SimpleGraph V}
           (by simpa using hz₁) (by simpa using hz₂)⟩
     · exfalso
       apply h33m
-      let w : Fin 4 → Fin 5 := fun i ↦ (σ (e i)).1
-      have hw_ne_u : ∀ i : Fin 4, w i ≠ u := fun i ↦ (σ (e i)).2
+      let w : Fin 4 → Fin 5 := fun i ↦ (σ (e i)).val
+      have hw_ne_u : ∀ i : Fin 4, w i ≠ u := fun i ↦ (σ (e i)).property
       have hw_inj : Function.Injective w := fun i j hij ↦
         e.injective (σ.injective (Subtype.ext hij))
       let M : Fin 3 ⊕ Fin 3 → Set V
@@ -559,7 +560,7 @@ theorem isWagnerPlanar_of_not_isTopologicalMinor {G : SimpleGraph V}
   let c : Fin 5 → V := fun u ↦ (hstar_all u).choose
   have hc_mem : ∀ u : Fin 5, c u ∈ B u := fun u ↦ (hstar_all u).choose_spec.1
   let q : ∀ (u : Fin 5) (v : {v : Fin 5 // v ≠ u}),
-      G.Walk (c u) (x (show (completeGraph (Fin 5)).Adj u v.1 from v.2.symm)) :=
+      G.Walk (c u) (x (show (completeGraph (Fin 5)).Adj u v.val from v.property.symm)) :=
     fun u ↦ (hstar_all u).choose_spec.2.choose
   have hq_path : ∀ u v, (q u v).IsPath := fun u ↦ (hstar_all u).choose_spec.2.choose_spec.1
   have hq_B : ∀ u v z, z ∈ (q u v).support → z ∈ B u :=
@@ -667,7 +668,7 @@ private lemma not_isWagnerPlanar_of_degree_four_or_five {V : Type*} [Fintype V]
       (Fintype.equivFin S).symm
     exact hwag.not_isMinor_completeGraph_fin5 <|
       IsMinor.of_injective_of_adj (Subtype.val_injective.comp e5.injective) fun i j hij ↦
-        hS_clique (e5 i).1 (e5 i).2 (e5 j).1 (e5 j).2
+        hS_clique (e5 i).val (e5 i).property (e5 j).val (e5 j).property
           (Subtype.val_injective.ne (e5.injective.ne hij))
   · have hN5 : N.card = 5 := by simpa [N] using hdeg5
     by_cases hcl : ∀ a ∈ N, ∀ b ∈ N, a ≠ b → G.Adj a b
@@ -675,7 +676,7 @@ private lemma not_isWagnerPlanar_of_degree_four_or_five {V : Type*} [Fintype V]
         (Fintype.equivFin N).symm
       exact hwag.not_isMinor_completeGraph_fin5 <|
         IsMinor.of_injective_of_adj (Subtype.val_injective.comp e5.injective) fun i j hij ↦
-          hcl (e5 i).1 (e5 i).2 (e5 j).1 (e5 j).2
+          hcl (e5 i).val (e5 i).property (e5 j).val (e5 j).property
             (Subtype.val_injective.ne (e5.injective.ne hij))
     · push Not at hcl
       obtain ⟨a, haN, b, hbN, hab_ne, hnab⟩ := hcl
@@ -722,20 +723,20 @@ private lemma not_isWagnerPlanar_of_degree_four_or_five {V : Type*} [Fintype V]
           first | rfl | exact absurd hij hv_ne_a | exact absurd hij hv_ne_b |
             exact absurd hij hab_ne | exact absurd hij.symm hv_ne_a |
             exact absurd hij.symm hv_ne_b | exact absurd hij.symm hab_ne
-      let f : Fin 3 ⊕ Fin 3 → V := Sum.elim L (fun j ↦ (eR j).1)
+      let f : Fin 3 ⊕ Fin 3 → V := Sum.elim L (fun j ↦ (eR j).val)
       have hf_inj : Function.Injective f := by
         rintro (i₁ | j₁) (i₂ | j₂) h
         · exact congrArg Sum.inl (hL_inj h)
-        · change L i₁ = (eR j₂).1 at h
-          exact False.elim (hL_not_R i₁ (h ▸ (eR j₂).2))
-        · change (eR j₁).1 = L i₂ at h
-          exact False.elim (hL_not_R i₂ (h ▸ (eR j₁).2))
+        · change L i₁ = (eR j₂).val at h
+          exact False.elim (hL_not_R i₁ (h ▸ (eR j₂).property))
+        · change (eR j₁).val = L i₂ at h
+          exact False.elim (hL_not_R i₂ (h ▸ (eR j₁).property))
         · exact congrArg Sum.inr (eR.injective (Subtype.ext h))
-      have hLR_adj : ∀ (i j : Fin 3), G.Adj (L i) (eR j).1 := fun i j ↦ by
+      have hLR_adj : ∀ (i j : Fin 3), G.Adj (L i) (eR j).val := fun i j ↦ by
         fin_cases i
-        · exact hv_adj_R (eR j).1 (eR j).2
-        · exact ha_adj_R (eR j).1 (eR j).2
-        · exact hb_adj_R (eR j).1 (eR j).2
+        · exact hv_adj_R (eR j).val (eR j).property
+        · exact ha_adj_R (eR j).val (eR j).property
+        · exact hb_adj_R (eR j).val (eR j).property
       exact hwag.not_isMinor_completeBipartiteGraph_fin3 <|
         IsMinor.of_injective_of_adj hf_inj fun s t hst ↦ by
           rcases s with i | j <;> rcases t with i' | j'

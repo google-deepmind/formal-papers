@@ -953,18 +953,18 @@ def liftAlg {D : Type w} [CStarAlgebra D]
     (hU1 : star U * U = 1) (hU2 : U * star U = 1)
     (hcov : ∀ a, U * ρ a = ρ (α a) * U) : CrossedPoly A α →⋆ₐ[ℂ] D := by
   let uUnit : Dˣ := ⟨U, star U, hU2, hU1⟩
-  have hstar_zpow : ∀ n : ℤ, star ((uUnit ^ n : Dˣ).1) = (uUnit ^ (-n) : Dˣ).1 := fun n ↦ by
+  have hstar_zpow : ∀ n : ℤ, star ((uUnit ^ n : Dˣ).val) = (uUnit ^ (-n) : Dˣ).val := fun n ↦ by
     induction n using Int.induction_on with
     | zero => simp
     | succ k ih =>
       rw [zpow_add, zpow_one, Units.val_mul, star_mul, ih]
-      have h1 : star (uUnit : Dˣ).1 = (uUnit ^ (-1 : ℤ) : Dˣ).1 := by
+      have h1 : star (uUnit : Dˣ).val = (uUnit ^ (-1 : ℤ) : Dˣ).val := by
         rw [zpow_neg_one]; rfl
       rw [h1, ← Units.val_mul, ← zpow_add]
       congr 2; ring
     | pred k ih =>
       rw [sub_eq_add_neg, zpow_add, zpow_neg_one, Units.val_mul, star_mul, ih]
-      have h1 : star (uUnit⁻¹ : Dˣ).1 = (uUnit ^ (1 : ℤ) : Dˣ).1 := by
+      have h1 : star (uUnit⁻¹ : Dˣ).val = (uUnit ^ (1 : ℤ) : Dˣ).val := by
         rw [zpow_one]; exact star_star U
       rw [h1, ← Units.val_mul, ← zpow_add]
       congr 2; ring
@@ -975,24 +975,24 @@ def liftAlg {D : Type w} [CStarAlgebra D]
       _ = star U * (U * ρ (α.symm a)) * star U := by rw [← hcov]
       _ = ρ (α.symm a) * star U := by rw [← mul_assoc (star U), hU1, one_mul]
   have hcov_zpow : ∀ (n : ℤ) (a : A),
-      (uUnit ^ n : Dˣ).1 * ρ a = ρ (autPow α n a) * (uUnit ^ n : Dˣ).1 := fun n a ↦ by
+      (uUnit ^ n : Dˣ).val * ρ a = ρ (autPow α n a) * (uUnit ^ n : Dˣ).val := fun n a ↦ by
     induction n using Int.induction_on generalizing a with
     | zero => simp
     | succ k ih =>
       rw [zpow_add, zpow_one, Units.val_mul, mul_assoc]
-      change (uUnit ^ (k : ℤ) : Dˣ).1 * (U * ρ a) = _
+      change (uUnit ^ (k : ℤ) : Dˣ).val * (U * ρ a) = _
       rw [hcov, ← mul_assoc, ih, mul_assoc]
       congr 1
     | pred k ih =>
       rw [sub_eq_add_neg, zpow_add, zpow_neg_one, Units.val_mul, mul_assoc]
-      change (uUnit ^ (-(k : ℤ)) : Dˣ).1 * (star U * ρ a) = _
+      change (uUnit ^ (-(k : ℤ)) : Dˣ).val * (star U * ρ a) = _
       rw [hcov_sym, ← mul_assoc, ih, mul_assoc]
       congr 1
       have hcomm : autPow α (-(k : ℤ)) (α.symm a) = autPow α (-(k : ℤ) + -1) a := by
         rw [autPow_add, autPow_neg_one]
       rw [hcomm]
-  let φ : CrossedPoly A α → D := fun f ↦ f.toFinsupp.sum fun n a ↦ ρ a * (uUnit ^ n : Dˣ).1
-  have hφ_single : ∀ n a, φ (single n a) = ρ a * (uUnit ^ n : Dˣ).1 := fun n a ↦
+  let φ : CrossedPoly A α → D := fun f ↦ f.toFinsupp.sum fun n a ↦ ρ a * (uUnit ^ n : Dˣ).val
+  have hφ_single : ∀ n a, φ (single n a) = ρ a * (uUnit ^ n : Dˣ).val := fun n a ↦
     Finsupp.sum_single_index (by simp)
   have hφ_add : ∀ f g, φ (f + g) = φ f + φ g := fun f g ↦
     Finsupp.sum_add_index' (fun _ ↦ by simp) (fun _ _ _ ↦ by simp [add_mul])
@@ -1016,12 +1016,12 @@ def liftAlg {D : Type w} [CStarAlgebra D]
           | hadd g₁ g₂ ih₁ ih₂ => simp only [mul_add, hφ_add, ih₁, ih₂]
           | hs n b =>
             rw [single_mul_single, hφ_single, hφ_single, hφ_single, map_mul]
-            calc ρ a * ρ (autPow α m b) * (uUnit ^ (m + n) : Dˣ).1
-                = ρ a * (ρ (autPow α m b) * (uUnit ^ m : Dˣ).1) * (uUnit ^ n : Dˣ).1 := by
+            calc ρ a * ρ (autPow α m b) * (uUnit ^ (m + n) : Dˣ).val
+                = ρ a * (ρ (autPow α m b) * (uUnit ^ m : Dˣ).val) * (uUnit ^ n : Dˣ).val := by
                   rw [zpow_add, Units.val_mul]; simp only [mul_assoc]
-              _ = ρ a * ((uUnit ^ m : Dˣ).1 * ρ b) * (uUnit ^ n : Dˣ).1 := by
+              _ = ρ a * ((uUnit ^ m : Dˣ).val * ρ b) * (uUnit ^ n : Dˣ).val := by
                   rw [← hcov_zpow]
-              _ = (ρ a * (uUnit ^ m : Dˣ).1) * (ρ b * (uUnit ^ n : Dˣ).1) := by
+              _ = (ρ a * (uUnit ^ m : Dˣ).val) * (ρ b * (uUnit ^ n : Dˣ).val) := by
                   simp only [mul_assoc]
       map_star' := fun f ↦ by
         induction f using induction_linear with
@@ -1036,8 +1036,8 @@ lemma liftAlg_single {D : Type w} [CStarAlgebra D]
     (hU1 : star U * U = 1) (hU2 : U * star U = 1)
     (hcov : ∀ a, U * ρ a = ρ (α a) * U) (n : ℤ) (a : A) :
     liftAlg ρ U hU1 hU2 hcov (single n a) =
-      ρ a * ((⟨U, star U, hU2, hU1⟩ : Dˣ) ^ n : Dˣ).1 := by
-  change (Finsupp.single n a).sum (fun k b ↦ ρ b * ((⟨U, star U, hU2, hU1⟩ : Dˣ) ^ k : Dˣ).1) = _
+      ρ a * ((⟨U, star U, hU2, hU1⟩ : Dˣ) ^ n : Dˣ).val := by
+  change (Finsupp.single n a).sum (fun k b ↦ ρ b * ((⟨U, star U, hU2, hU1⟩ : Dˣ) ^ k : Dˣ).val) = _
   exact Finsupp.sum_single_index (by simp)
 
 /-- The algebraic lift `liftAlg` is bounded pointwise by the $\ell^1$ bound `l1Bound`. -/
@@ -1055,20 +1055,20 @@ lemma liftAlg_norm_le {D : Type w} [CStarAlgebra D]
     have hsq : ‖U‖ * ‖U‖ ≤ 1 := by
       rw [← CStarRing.norm_star_mul_self, hU1]; exact hone
     nlinarith [norm_nonneg U]
-  have hnorm_zpow : ∀ n : ℤ, ‖(uUnit ^ n : Dˣ).1‖ ≤ 1 := fun n ↦ by
+  have hnorm_zpow : ∀ n : ℤ, ‖(uUnit ^ n : Dˣ).val‖ ≤ 1 := fun n ↦ by
     induction n using Int.induction_on with
     | zero => simpa using hone
     | succ k ih =>
       rw [zpow_add, zpow_one, Units.val_mul]
       exact (norm_mul_le _ _).trans (by
-        nlinarith [norm_nonneg (uUnit ^ (k : ℤ) : Dˣ).1, norm_nonneg U])
+        nlinarith [norm_nonneg (uUnit ^ (k : ℤ) : Dˣ).val, norm_nonneg U])
     | pred k ih =>
       rw [sub_eq_add_neg, zpow_add, zpow_neg_one, Units.val_mul]
-      have hs : ‖(uUnit⁻¹ : Dˣ).1‖ ≤ 1 := by
+      have hs : ‖(uUnit⁻¹ : Dˣ).val‖ ≤ 1 := by
         change ‖star U‖ ≤ 1; rw [norm_star]; exact hnorm_U
       exact (norm_mul_le _ _).trans (by
-        nlinarith [norm_nonneg (uUnit ^ (-(k : ℤ)) : Dˣ).1, norm_nonneg (uUnit⁻¹ : Dˣ).1])
-  change ‖∑ n ∈ f.toFinsupp.support, ρ (f.toFinsupp n) * (uUnit ^ n : Dˣ).1‖ ≤
+        nlinarith [norm_nonneg (uUnit ^ (-(k : ℤ)) : Dˣ).val, norm_nonneg (uUnit⁻¹ : Dˣ).val])
+  change ‖∑ n ∈ f.toFinsupp.support, ρ (f.toFinsupp n) * (uUnit ^ n : Dˣ).val‖ ≤
     ∑ n ∈ f.toFinsupp.support, ‖f.toFinsupp n‖
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun n _ ↦ ?_)
   have hρ : ‖ρ (f.toFinsupp n)‖ ≤ ‖f.toFinsupp n‖ := NonUnitalStarAlgHom.norm_apply_le ρ _

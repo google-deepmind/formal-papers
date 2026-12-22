@@ -47,6 +47,12 @@ It establishes:
   `ModularAlgebra.equivModularOrtholattice`: canonical `Equiv`s across signatures.
 - `Bool.instModularOrtholattice`, `Bool.instModularAlgebra`, `Fin.not_nonempty_ortholattice_three`:
   canonical witnesses and counterexamples.
+
+## References
+
+* Lavinia Corina Ciungu (2024), Implicative-orthomodular lattices, arXiv:2401.12845 —
+  originating paper whose preliminary framework, axiom labels, m-BE packaging, and separation
+  witnesses were extracted into these three modules without citation.
 -/
 
 @[expose] public section
@@ -784,9 +790,9 @@ def equivInvolutiveLeftMBE (X : Type*) :
        mCompl_mCompl := Orthosoftlattice.compl_compl },
      Softlattice.inf_idem⟩
   invFun p :=
-    let A := p.1
+    let A := p.val
     let : InvolutiveLeftMBEAlgebra X := A
-    let hG := p.2
+    let hG := p.property
     { min := @mOdot X A.toLeftMBEAlgebra
       max := @mOplus X A.toLeftMBEAlgebra
       bot := @Zero.zero X A.toZero
@@ -824,25 +830,26 @@ def equivInvolutiveLeftMBE (X : Type*) :
 
 @[simp]
 lemma equivInvolutiveLeftMBE_apply_one {X : Type*} (A : Orthosoftlattice X) :
-    @One.one X (equivInvolutiveLeftMBE X A).1.toOne = @Top.top X A.toTop := rfl
+    @One.one X (equivInvolutiveLeftMBE X A).val.toOne = @Top.top X A.toTop := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_apply_zero {X : Type*} (A : Orthosoftlattice X) :
-    @Zero.zero X (equivInvolutiveLeftMBE X A).1.toZero = @Bot.bot X A.toBot := rfl
+    @Zero.zero X (equivInvolutiveLeftMBE X A).val.toZero = @Bot.bot X A.toBot := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_apply_mOdot {X : Type*} (A : Orthosoftlattice X) (x y : X) :
-    @mOdot X (equivInvolutiveLeftMBE X A).1.toLeftMBEAlgebra x y = @Min.min X A.toMin x y := rfl
+    @mOdot X (equivInvolutiveLeftMBE X A).val.toLeftMBEAlgebra x y = @Min.min X A.toMin x y := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_apply_mCompl {X : Type*} (A : Orthosoftlattice X) (x : X) :
-    @mCompl X (equivInvolutiveLeftMBE X A).1.toLeftMBEAlgebra x = @Compl.compl X A.toCompl x := rfl
+    @mCompl X (equivInvolutiveLeftMBE X A).val.toLeftMBEAlgebra x = @Compl.compl X A.toCompl x :=
+      rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_apply_mOplus {X : Type*} (A : Orthosoftlattice X) (x y : X) :
-    @mOplus X (equivInvolutiveLeftMBE X A).1.toLeftMBEAlgebra x y = @Max.max X A.toMax x y := by
+    @mOplus X (equivInvolutiveLeftMBE X A).val.toLeftMBEAlgebra x y = @Max.max X A.toMax x y := by
   let : Orthosoftlattice X := A
-  rw [@mOplus_def X (equivInvolutiveLeftMBE X A).1.toLeftMBEAlgebra]
+  rw [@mOplus_def X (equivInvolutiveLeftMBE X A).val.toLeftMBEAlgebra]
   change (xᶜ ⊓ yᶜ)ᶜ = x ⊔ y
   rw [← Orthosoftlattice.compl_sup, Orthosoftlattice.compl_compl]
 
@@ -851,31 +858,31 @@ lemma equivInvolutiveLeftMBE_symm_apply_min {X : Type*}
     (p : { A : InvolutiveLeftMBEAlgebra X // ∀ x : X, @mOdot X A.toLeftMBEAlgebra x x = x })
     (x y : X) :
     @Min.min X ((equivInvolutiveLeftMBE X).symm p).toMin x y =
-      @mOdot X p.1.toLeftMBEAlgebra x y := rfl
+      @mOdot X p.val.toLeftMBEAlgebra x y := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_symm_apply_max {X : Type*}
     (p : { A : InvolutiveLeftMBEAlgebra X // ∀ x : X, @mOdot X A.toLeftMBEAlgebra x x = x })
     (x y : X) :
     @Max.max X ((equivInvolutiveLeftMBE X).symm p).toMax x y =
-      @mOplus X p.1.toLeftMBEAlgebra x y := rfl
+      @mOplus X p.val.toLeftMBEAlgebra x y := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_symm_apply_bot {X : Type*}
     (p : { A : InvolutiveLeftMBEAlgebra X // ∀ x : X, @mOdot X A.toLeftMBEAlgebra x x = x }) :
-    @Bot.bot X ((equivInvolutiveLeftMBE X).symm p).toBot = @Zero.zero X p.1.toZero := rfl
+    @Bot.bot X ((equivInvolutiveLeftMBE X).symm p).toBot = @Zero.zero X p.val.toZero := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_symm_apply_top {X : Type*}
     (p : { A : InvolutiveLeftMBEAlgebra X // ∀ x : X, @mOdot X A.toLeftMBEAlgebra x x = x }) :
-    @Top.top X ((equivInvolutiveLeftMBE X).symm p).toTop = @One.one X p.1.toOne := rfl
+    @Top.top X ((equivInvolutiveLeftMBE X).symm p).toTop = @One.one X p.val.toOne := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_symm_apply_compl {X : Type*}
     (p : { A : InvolutiveLeftMBEAlgebra X // ∀ x : X, @mOdot X A.toLeftMBEAlgebra x x = x })
     (x : X) :
     @Compl.compl X ((equivInvolutiveLeftMBE X).symm p).toCompl x =
-      @mCompl X p.1.toLeftMBEAlgebra x := rfl
+      @mCompl X p.val.toLeftMBEAlgebra x := rfl
 
 end Orthosoftlattice
 
@@ -911,9 +918,9 @@ def equivInvolutiveLeftMBE (X : Type*) :
       rw [hsup, hsup]
       exact Widelattice.inf_sup_sup_self x y⟩
   invFun p :=
-    let A := p.1
+    let A := p.val
     let : InvolutiveLeftMBEAlgebra X := A
-    let hW := p.2
+    let hW := p.property
     { min := @mOdot X A.toLeftMBEAlgebra
       max := @mOplus X A.toLeftMBEAlgebra
       bot := @Zero.zero X A.toZero
@@ -952,25 +959,26 @@ def equivInvolutiveLeftMBE (X : Type*) :
 
 @[simp]
 lemma equivInvolutiveLeftMBE_apply_one {X : Type*} (A : Orthowidelattice X) :
-    @One.one X (equivInvolutiveLeftMBE X A).1.toOne = @Top.top X A.toTop := rfl
+    @One.one X (equivInvolutiveLeftMBE X A).val.toOne = @Top.top X A.toTop := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_apply_zero {X : Type*} (A : Orthowidelattice X) :
-    @Zero.zero X (equivInvolutiveLeftMBE X A).1.toZero = @Bot.bot X A.toBot := rfl
+    @Zero.zero X (equivInvolutiveLeftMBE X A).val.toZero = @Bot.bot X A.toBot := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_apply_mOdot {X : Type*} (A : Orthowidelattice X) (x y : X) :
-    @mOdot X (equivInvolutiveLeftMBE X A).1.toLeftMBEAlgebra x y = @Min.min X A.toMin x y := rfl
+    @mOdot X (equivInvolutiveLeftMBE X A).val.toLeftMBEAlgebra x y = @Min.min X A.toMin x y := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_apply_mCompl {X : Type*} (A : Orthowidelattice X) (x : X) :
-    @mCompl X (equivInvolutiveLeftMBE X A).1.toLeftMBEAlgebra x = @Compl.compl X A.toCompl x := rfl
+    @mCompl X (equivInvolutiveLeftMBE X A).val.toLeftMBEAlgebra x = @Compl.compl X A.toCompl x :=
+      rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_apply_mOplus {X : Type*} (A : Orthowidelattice X) (x y : X) :
-    @mOplus X (equivInvolutiveLeftMBE X A).1.toLeftMBEAlgebra x y = @Max.max X A.toMax x y := by
+    @mOplus X (equivInvolutiveLeftMBE X A).val.toLeftMBEAlgebra x y = @Max.max X A.toMax x y := by
   let : Orthowidelattice X := A
-  rw [@mOplus_def X (equivInvolutiveLeftMBE X A).1.toLeftMBEAlgebra]
+  rw [@mOplus_def X (equivInvolutiveLeftMBE X A).val.toLeftMBEAlgebra]
   change (xᶜ ⊓ yᶜ)ᶜ = x ⊔ y
   rw [← Orthowidelattice.compl_sup, Orthowidelattice.compl_compl]
 
@@ -981,7 +989,7 @@ lemma equivInvolutiveLeftMBE_symm_apply_min {X : Type*}
         (@mOplus X A.toLeftMBEAlgebra (@mOplus X A.toLeftMBEAlgebra x x) y) = x })
     (x y : X) :
     @Min.min X ((equivInvolutiveLeftMBE X).symm p).toMin x y =
-      @mOdot X p.1.toLeftMBEAlgebra x y := rfl
+      @mOdot X p.val.toLeftMBEAlgebra x y := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_symm_apply_max {X : Type*}
@@ -990,21 +998,21 @@ lemma equivInvolutiveLeftMBE_symm_apply_max {X : Type*}
         (@mOplus X A.toLeftMBEAlgebra (@mOplus X A.toLeftMBEAlgebra x x) y) = x })
     (x y : X) :
     @Max.max X ((equivInvolutiveLeftMBE X).symm p).toMax x y =
-      @mOplus X p.1.toLeftMBEAlgebra x y := rfl
+      @mOplus X p.val.toLeftMBEAlgebra x y := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_symm_apply_bot {X : Type*}
     (p : { A : InvolutiveLeftMBEAlgebra X //
       ∀ x y : X, @mOdot X A.toLeftMBEAlgebra x
         (@mOplus X A.toLeftMBEAlgebra (@mOplus X A.toLeftMBEAlgebra x x) y) = x }) :
-    @Bot.bot X ((equivInvolutiveLeftMBE X).symm p).toBot = @Zero.zero X p.1.toZero := rfl
+    @Bot.bot X ((equivInvolutiveLeftMBE X).symm p).toBot = @Zero.zero X p.val.toZero := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_symm_apply_top {X : Type*}
     (p : { A : InvolutiveLeftMBEAlgebra X //
       ∀ x y : X, @mOdot X A.toLeftMBEAlgebra x
         (@mOplus X A.toLeftMBEAlgebra (@mOplus X A.toLeftMBEAlgebra x x) y) = x }) :
-    @Top.top X ((equivInvolutiveLeftMBE X).symm p).toTop = @One.one X p.1.toOne := rfl
+    @Top.top X ((equivInvolutiveLeftMBE X).symm p).toTop = @One.one X p.val.toOne := rfl
 
 @[simp]
 lemma equivInvolutiveLeftMBE_symm_apply_compl {X : Type*}
@@ -1013,7 +1021,7 @@ lemma equivInvolutiveLeftMBE_symm_apply_compl {X : Type*}
         (@mOplus X A.toLeftMBEAlgebra (@mOplus X A.toLeftMBEAlgebra x x) y) = x })
     (x : X) :
     @Compl.compl X ((equivInvolutiveLeftMBE X).symm p).toCompl x =
-      @mCompl X p.1.toLeftMBEAlgebra x := rfl
+      @mCompl X p.val.toLeftMBEAlgebra x := rfl
 
 end Orthowidelattice
 
@@ -1027,20 +1035,20 @@ def equivOrthomodularAlgebra (X : Type*) :
   toFun A :=
     let : OrthomodularSoftlattice X := A
     let base := Orthosoftlattice.equivInvolutiveLeftMBE X A.toOrthosoftlattice
-    ⟨{ toInvolutiveLeftMBEAlgebra := base.1
+    ⟨{ toInvolutiveLeftMBEAlgebra := base.val
        mOdot_mOplus_mCompl_mOdot x y := by
-        have hsup : ∀ u v : X, @mOplus X base.1.toLeftMBEAlgebra u v = u ⊔ v := fun u v ↦ by
-          rw [@mOplus_def X base.1.toLeftMBEAlgebra]
+        have hsup : ∀ u v : X, @mOplus X base.val.toLeftMBEAlgebra u v = u ⊔ v := fun u v ↦ by
+          rw [@mOplus_def X base.val.toLeftMBEAlgebra]
           change Compl.compl (Min.min (Compl.compl u) (Compl.compl v)) = u ⊔ v
           rw [← Orthosoftlattice.compl_sup, Orthosoftlattice.compl_compl]
         rw [hsup]
         exact OrthomodularSoftlattice.inf_sup_compl_inf x y },
-     base.2⟩
+     base.property⟩
   invFun p :=
-    let A := p.1
+    let A := p.val
     let : LeftOrthomodularAlgebra X := A
     let base := (Orthosoftlattice.equivInvolutiveLeftMBE X).symm
-      ⟨A.toInvolutiveLeftMBEAlgebra, p.2⟩
+      ⟨A.toInvolutiveLeftMBEAlgebra, p.property⟩
     { toOrthosoftlattice := base
       inf_sup_compl_inf x y := by
         change mOplus (mOdot x y) (mOdot (mCompl (mOdot x y)) x) = x
@@ -1058,24 +1066,24 @@ def equivOrthomodularAlgebra (X : Type*) :
 
 @[simp]
 lemma equivOrthomodularAlgebra_apply_one {X : Type*} (A : OrthomodularSoftlattice X) :
-    @One.one X (equivOrthomodularAlgebra X A).1.toOne = @Top.top X A.toTop := rfl
+    @One.one X (equivOrthomodularAlgebra X A).val.toOne = @Top.top X A.toTop := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_apply_zero {X : Type*} (A : OrthomodularSoftlattice X) :
-    @Zero.zero X (equivOrthomodularAlgebra X A).1.toZero = @Bot.bot X A.toBot := rfl
+    @Zero.zero X (equivOrthomodularAlgebra X A).val.toZero = @Bot.bot X A.toBot := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_apply_mOdot {X : Type*} (A : OrthomodularSoftlattice X) (x y : X) :
-    @mOdot X (equivOrthomodularAlgebra X A).1.toLeftMBEAlgebra x y = @Min.min X A.toMin x y := rfl
+    @mOdot X (equivOrthomodularAlgebra X A).val.toLeftMBEAlgebra x y = @Min.min X A.toMin x y := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_apply_mCompl {X : Type*} (A : OrthomodularSoftlattice X) (x : X) :
-    @mCompl X (equivOrthomodularAlgebra X A).1.toLeftMBEAlgebra x =
+    @mCompl X (equivOrthomodularAlgebra X A).val.toLeftMBEAlgebra x =
       @Compl.compl X A.toCompl x := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_apply_mOplus {X : Type*} (A : OrthomodularSoftlattice X) (x y : X) :
-    @mOplus X (equivOrthomodularAlgebra X A).1.toLeftMBEAlgebra x y = @Max.max X A.toMax x y :=
+    @mOplus X (equivOrthomodularAlgebra X A).val.toLeftMBEAlgebra x y = @Max.max X A.toMax x y :=
   Orthosoftlattice.equivInvolutiveLeftMBE_apply_mOplus A.toOrthosoftlattice x y
 
 @[simp]
@@ -1083,31 +1091,31 @@ lemma equivOrthomodularAlgebra_symm_apply_min {X : Type*}
     (p : { A : LeftOrthomodularAlgebra X // ∀ x : X, @mOdot X A.toLeftMBEAlgebra x x = x })
     (x y : X) :
     @Min.min X ((equivOrthomodularAlgebra X).symm p).toMin x y =
-      @mOdot X p.1.toLeftMBEAlgebra x y := rfl
+      @mOdot X p.val.toLeftMBEAlgebra x y := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_symm_apply_max {X : Type*}
     (p : { A : LeftOrthomodularAlgebra X // ∀ x : X, @mOdot X A.toLeftMBEAlgebra x x = x })
     (x y : X) :
     @Max.max X ((equivOrthomodularAlgebra X).symm p).toMax x y =
-      @mOplus X p.1.toLeftMBEAlgebra x y := rfl
+      @mOplus X p.val.toLeftMBEAlgebra x y := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_symm_apply_bot {X : Type*}
     (p : { A : LeftOrthomodularAlgebra X // ∀ x : X, @mOdot X A.toLeftMBEAlgebra x x = x }) :
-    @Bot.bot X ((equivOrthomodularAlgebra X).symm p).toBot = @Zero.zero X p.1.toZero := rfl
+    @Bot.bot X ((equivOrthomodularAlgebra X).symm p).toBot = @Zero.zero X p.val.toZero := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_symm_apply_top {X : Type*}
     (p : { A : LeftOrthomodularAlgebra X // ∀ x : X, @mOdot X A.toLeftMBEAlgebra x x = x }) :
-    @Top.top X ((equivOrthomodularAlgebra X).symm p).toTop = @One.one X p.1.toOne := rfl
+    @Top.top X ((equivOrthomodularAlgebra X).symm p).toTop = @One.one X p.val.toOne := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_symm_apply_compl {X : Type*}
     (p : { A : LeftOrthomodularAlgebra X // ∀ x : X, @mOdot X A.toLeftMBEAlgebra x x = x })
     (x : X) :
     @Compl.compl X ((equivOrthomodularAlgebra X).symm p).toCompl x =
-      @mCompl X p.1.toLeftMBEAlgebra x := rfl
+      @mCompl X p.val.toLeftMBEAlgebra x := rfl
 
 end OrthomodularSoftlattice
 
@@ -1123,20 +1131,20 @@ def equivOrthomodularAlgebra (X : Type*) :
   toFun A :=
     let : OrthomodularWidelattice X := A
     let base := Orthowidelattice.equivInvolutiveLeftMBE X A.toOrthowidelattice
-    ⟨{ toInvolutiveLeftMBEAlgebra := base.1
+    ⟨{ toInvolutiveLeftMBEAlgebra := base.val
        mOdot_mOplus_mCompl_mOdot x y := by
-        have hsup : ∀ u v : X, @mOplus X base.1.toLeftMBEAlgebra u v = u ⊔ v := fun u v ↦ by
-          rw [@mOplus_def X base.1.toLeftMBEAlgebra]
+        have hsup : ∀ u v : X, @mOplus X base.val.toLeftMBEAlgebra u v = u ⊔ v := fun u v ↦ by
+          rw [@mOplus_def X base.val.toLeftMBEAlgebra]
           change Compl.compl (Min.min (Compl.compl u) (Compl.compl v)) = u ⊔ v
           rw [← Orthowidelattice.compl_sup, Orthowidelattice.compl_compl]
         rw [hsup]
         exact OrthomodularWidelattice.inf_sup_compl_inf x y },
-     base.2⟩
+     base.property⟩
   invFun p :=
-    let A := p.1
+    let A := p.val
     let : LeftOrthomodularAlgebra X := A
     let base := (Orthowidelattice.equivInvolutiveLeftMBE X).symm
-      ⟨A.toInvolutiveLeftMBEAlgebra, p.2⟩
+      ⟨A.toInvolutiveLeftMBEAlgebra, p.property⟩
     { toOrthowidelattice := base
       inf_sup_compl_inf x y := by
         change mOplus (mOdot x y) (mOdot (mCompl (mOdot x y)) x) = x
@@ -1154,24 +1162,24 @@ def equivOrthomodularAlgebra (X : Type*) :
 
 @[simp]
 lemma equivOrthomodularAlgebra_apply_one {X : Type*} (A : OrthomodularWidelattice X) :
-    @One.one X (equivOrthomodularAlgebra X A).1.toOne = @Top.top X A.toTop := rfl
+    @One.one X (equivOrthomodularAlgebra X A).val.toOne = @Top.top X A.toTop := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_apply_zero {X : Type*} (A : OrthomodularWidelattice X) :
-    @Zero.zero X (equivOrthomodularAlgebra X A).1.toZero = @Bot.bot X A.toBot := rfl
+    @Zero.zero X (equivOrthomodularAlgebra X A).val.toZero = @Bot.bot X A.toBot := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_apply_mOdot {X : Type*} (A : OrthomodularWidelattice X) (x y : X) :
-    @mOdot X (equivOrthomodularAlgebra X A).1.toLeftMBEAlgebra x y = @Min.min X A.toMin x y := rfl
+    @mOdot X (equivOrthomodularAlgebra X A).val.toLeftMBEAlgebra x y = @Min.min X A.toMin x y := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_apply_mCompl {X : Type*} (A : OrthomodularWidelattice X) (x : X) :
-    @mCompl X (equivOrthomodularAlgebra X A).1.toLeftMBEAlgebra x =
+    @mCompl X (equivOrthomodularAlgebra X A).val.toLeftMBEAlgebra x =
       @Compl.compl X A.toCompl x := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_apply_mOplus {X : Type*} (A : OrthomodularWidelattice X) (x y : X) :
-    @mOplus X (equivOrthomodularAlgebra X A).1.toLeftMBEAlgebra x y = @Max.max X A.toMax x y :=
+    @mOplus X (equivOrthomodularAlgebra X A).val.toLeftMBEAlgebra x y = @Max.max X A.toMax x y :=
   Orthowidelattice.equivInvolutiveLeftMBE_apply_mOplus A.toOrthowidelattice x y
 
 @[simp]
@@ -1181,7 +1189,7 @@ lemma equivOrthomodularAlgebra_symm_apply_min {X : Type*}
         (@mOplus X A.toLeftMBEAlgebra (@mOplus X A.toLeftMBEAlgebra x x) y) = x })
     (x y : X) :
     @Min.min X ((equivOrthomodularAlgebra X).symm p).toMin x y =
-      @mOdot X p.1.toLeftMBEAlgebra x y := rfl
+      @mOdot X p.val.toLeftMBEAlgebra x y := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_symm_apply_max {X : Type*}
@@ -1190,21 +1198,21 @@ lemma equivOrthomodularAlgebra_symm_apply_max {X : Type*}
         (@mOplus X A.toLeftMBEAlgebra (@mOplus X A.toLeftMBEAlgebra x x) y) = x })
     (x y : X) :
     @Max.max X ((equivOrthomodularAlgebra X).symm p).toMax x y =
-      @mOplus X p.1.toLeftMBEAlgebra x y := rfl
+      @mOplus X p.val.toLeftMBEAlgebra x y := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_symm_apply_bot {X : Type*}
     (p : { A : LeftOrthomodularAlgebra X //
       ∀ x y : X, @mOdot X A.toLeftMBEAlgebra x
         (@mOplus X A.toLeftMBEAlgebra (@mOplus X A.toLeftMBEAlgebra x x) y) = x }) :
-    @Bot.bot X ((equivOrthomodularAlgebra X).symm p).toBot = @Zero.zero X p.1.toZero := rfl
+    @Bot.bot X ((equivOrthomodularAlgebra X).symm p).toBot = @Zero.zero X p.val.toZero := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_symm_apply_top {X : Type*}
     (p : { A : LeftOrthomodularAlgebra X //
       ∀ x y : X, @mOdot X A.toLeftMBEAlgebra x
         (@mOplus X A.toLeftMBEAlgebra (@mOplus X A.toLeftMBEAlgebra x x) y) = x }) :
-    @Top.top X ((equivOrthomodularAlgebra X).symm p).toTop = @One.one X p.1.toOne := rfl
+    @Top.top X ((equivOrthomodularAlgebra X).symm p).toTop = @One.one X p.val.toOne := rfl
 
 @[simp]
 lemma equivOrthomodularAlgebra_symm_apply_compl {X : Type*}
@@ -1213,7 +1221,7 @@ lemma equivOrthomodularAlgebra_symm_apply_compl {X : Type*}
         (@mOplus X A.toLeftMBEAlgebra (@mOplus X A.toLeftMBEAlgebra x x) y) = x })
     (x : X) :
     @Compl.compl X ((equivOrthomodularAlgebra X).symm p).toCompl x =
-      @mCompl X p.1.toLeftMBEAlgebra x := rfl
+      @mCompl X p.val.toLeftMBEAlgebra x := rfl
 
 end OrthomodularWidelattice
 

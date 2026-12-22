@@ -34,6 +34,12 @@ exponents $\gamma > 0$ and residue classes $0 \le t < s$.
 * `Real.not_summable_ringChoose_neg_one_add_mul`,
   `Real.tsum_ringChoose_half_two_add_two_ne`: sharpness counterexamples showing divergence at
   $\gamma = -1$ and failure of the closed form when $t \ge s$.
+
+## References
+
+* Mark Edelman, Avigayil Helman, *Asymptotically periodic points, bifurcations, and transition
+  to chaos in fractional difference maps*, arXiv:2209.15462 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -160,7 +166,7 @@ theorem hasSum_multisection_of_summable_norm {E : Type*} [NormedAddCommGroup E]
   have hinj : Function.Injective (fun k : ℕ ↦ t + k * s) := fun a b hab ↦
     Nat.eq_of_mul_eq_mul_right hs (Nat.add_left_cancel hab)
   let e : ℕ ≃ Set.range (fun k : ℕ ↦ t + k * s) := Equiv.ofInjective _ hinj
-  exact (e.hasSum_iff (f := fun x : Set.range (fun k : ℕ ↦ t + k * s) ↦ f x.1)).mpr hsub
+  exact (e.hasSum_iff (f := fun x : Set.range (fun k : ℕ ↦ t + k * s) ↦ f x.val)).mpr hsub
 
 /-! ### Binomial series multisection for positive real and natural exponents -/
 

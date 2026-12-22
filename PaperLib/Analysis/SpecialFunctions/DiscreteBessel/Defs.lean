@@ -61,6 +61,11 @@ strict positivity inside the light cone for `0 < c`, and low-time benchmark eval
   `Real.discreteBesselJ_zero_two`, `Real.discreteBesselJ_two_zero_two`,
   `Real.discreteBesselJ_two_zero_two_neg`: positivity inside the light cone and concrete low-time
   and oscillatory sign-change benchmarks.
+
+## References
+
+* Amar Bašić, Lejla Smajlović, Zenan Šabanac, *Discrete Space-Time Wave Kernels on Regular
+  Trees*, arXiv:2606.27083 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

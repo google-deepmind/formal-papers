@@ -47,12 +47,16 @@ local `L²` Sobolev inequality, and letting `ε → 0⁺` avoids any `W^{2, 2}_{
   `RiemannianGeometry.hasDerivAt_posPartRpow`, `RiemannianGeometry.contDiff_posPartRpow`,
   `RiemannianGeometry.continuousOn_norm_sq_mgradient_of_contMDiffOn`,
   `RiemannianGeometry.integrableOn_of_continuousOn_compact_support`.
-* **Main theorem and `[Nontrivial]` witness**:
-  `RiemannianGeometry.pLaplace_caccioppoli_saloffCoste_ball`,
-  `RiemannianGeometry.pLaplace_caccioppoli_saloffCoste_ball_euclideanSpace_fin2_witness`.
+* **Main theorem**: `RiemannianGeometry.pLaplace_caccioppoli_saloffCoste_ball`.
+
+## References
+
+* Jie He, Youde Wang, Guodong Wei, *Gradient estimate for solutions of the equation $\Delta_p
+  v+av^{q}=0$ on a complete Riemannian manifold*, arXiv:2304.08238 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -66,7 +70,7 @@ namespace RiemannianGeometry
 section Constants
 
 /-- Uniform ellipticity constant `min 1 (p - 1)` of the linearized `p`-Laplace tensor `𝒜_w`. -/
-def pLaplaceEllipticity (p : ℝ) : ℝ := min 1 (p - 1)
+@[expose] def pLaplaceEllipticity (p : ℝ) : ℝ := min 1 (p - 1)
 
 theorem pLaplaceEllipticity_def (p : ℝ) : pLaplaceEllipticity p = min 1 (p - 1) := rfl
 
@@ -92,7 +96,7 @@ theorem pLaplaceEllipticity_pos {p : ℝ} (hp : 1 < p) : 0 < pLaplaceEllipticity
 theorem pLaplaceEllipticity_le_one (p : ℝ) : pLaplaceEllipticity p ≤ 1 := min_le_left 1 (p - 1)
 
 /-- Structural Sobolev prefactor `4 * pLaplaceEllipticity p / (2 * α₀ + p) ^ 2`. -/
-def pLaplaceMoserC3 (p α₀ : ℝ) : ℝ := 4 * pLaplaceEllipticity p / (2 * α₀ + p) ^ 2
+@[expose] def pLaplaceMoserC3 (p α₀ : ℝ) : ℝ := 4 * pLaplaceEllipticity p / (2 * α₀ + p) ^ 2
 
 theorem pLaplaceMoserC3_def (p α₀ : ℝ) :
     pLaplaceMoserC3 p α₀ = 4 * pLaplaceEllipticity p / (2 * α₀ + p) ^ 2 := rfl
@@ -111,7 +115,7 @@ theorem pLaplaceMoserC3_le_pLaplaceEllipticity {p α₀ : ℝ} (hp : 1 < p) (hα
 
 /-- Cutoff-gradient constant
 `4 * (p + 1) ^ 2 / pLaplaceEllipticity p + 2 * pLaplaceEllipticity p`. -/
-def pLaplaceMoserC4 (p : ℝ) : ℝ :=
+@[expose] def pLaplaceMoserC4 (p : ℝ) : ℝ :=
   4 * (p + 1) ^ 2 / pLaplaceEllipticity p + 2 * pLaplaceEllipticity p
 
 theorem pLaplaceMoserC4_def (p : ℝ) :
@@ -126,7 +130,8 @@ theorem pLaplaceMoserC4_pos {p : ℝ} (hp : 1 < p) : 0 < pLaplaceMoserC4 p := by
   positivity
 
 /-- Curvature and zero-order Sobolev constant `((n : ℝ) - 1) / 2 + pLaplaceMoserC3 p α₀ / 2`. -/
-def pLaplaceMoserC5 (n : ℕ) (p α₀ : ℝ) : ℝ := ((n : ℝ) - 1) / 2 + pLaplaceMoserC3 p α₀ / 2
+@[expose] def pLaplaceMoserC5 (n : ℕ) (p α₀ : ℝ) : ℝ :=
+  ((n : ℝ) - 1) / 2 + pLaplaceMoserC3 p α₀ / 2
 
 theorem pLaplaceMoserC5_def (n : ℕ) (p α₀ : ℝ) :
     pLaplaceMoserC5 n p α₀ = ((n : ℝ) - 1) / 2 + pLaplaceMoserC3 p α₀ / 2 := rfl
@@ -139,7 +144,7 @@ theorem pLaplaceMoserC5_pos {n : ℕ} {p α₀ : ℝ} (hn : 2 ≤ n) (hp : 1 < p
 
 /-- Dimension-and-parameter base coefficient
 `max (saloffCosteExpConst n + 1) (max 2 (C₁ ^ 2 / (pLaplaceEllipticity p * β)))`. -/
-def pLaplaceMoserBaseCoeff (n : ℕ) (p β C₁ : ℝ) : ℝ :=
+@[expose] def pLaplaceMoserBaseCoeff (n : ℕ) (p β C₁ : ℝ) : ℝ :=
   max (saloffCosteExpConst n + 1) (max 2 (C₁ ^ 2 / (pLaplaceEllipticity p * β)))
 
 theorem pLaplaceMoserBaseCoeff_def (n : ℕ) (p β C₁ : ℝ) :
@@ -156,7 +161,7 @@ theorem two_le_pLaplaceMoserBaseCoeff (n : ℕ) (p β C₁ : ℝ) :
 
 /-- Initial Moser truncation exponent
 `pLaplaceMoserBaseCoeff n p β C₁ * (1 + Real.sqrt κ * R)`. -/
-def pLaplaceMoserBaseExp (n : ℕ) (p β C₁ κ R : ℝ) : ℝ :=
+@[expose] def pLaplaceMoserBaseExp (n : ℕ) (p β C₁ κ R : ℝ) : ℝ :=
   pLaplaceMoserBaseCoeff n p β C₁ * (1 + Real.sqrt κ * R)
 
 theorem pLaplaceMoserBaseExp_def (n : ℕ) (p β C₁ κ R : ℝ) :
@@ -1302,12 +1307,12 @@ section Witness
 local notation "E₂" => EuclideanSpace ℝ (Fin 2)
 local notation "I₂" => 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))
 
-/-- Concrete `[Nontrivial]` non-vacuity witness for `pLaplace_caccioppoli_saloffCoste_ball` on
+/- Concrete `[Nontrivial]` non-vacuity witness for `pLaplace_caccioppoli_saloffCoste_ball` on
 `EuclideanSpace ℝ (Fin 2)` at the sharp endpoint `α₀ = 3 / 2` with `p = 2`, `β = 1 / 2`, `C₁ = 0`,
 `κ = 0`, `o = 0`, `R = 1`, quadratic potential `w y = ‖y‖ ^ 2` (which has an interior critical
 point at `0` and strictly positive gradient norm at `EuclideanSpace.single 0 (1 / 4)`), and a
 smooth radial cutoff `η` equal to `1` on `closedBall 0 (1 / 2)`. -/
-theorem pLaplace_caccioppoli_saloffCoste_ball_euclideanSpace_fin2_witness :
+example :
     let _ : IsContinuousRiemannianBundle E₂ (fun x : E₂ ↦ TangentSpace I₂ x) :=
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₂) (n := ∞)
     let μ := TauCeti.riemannianVolume I₂ E₂

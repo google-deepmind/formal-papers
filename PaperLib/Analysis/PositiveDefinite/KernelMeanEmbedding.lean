@@ -17,7 +17,8 @@ This module develops the Bochner-integral kernel mean embedding, the maximum mea
   `RKHS.norm_featureMap_sq`, `RKHS.norm_featureMap_le_sqrt`.
 * `RKHS.meanEmbedding`, `RKHS.meanEmbedding_def`, `RKHS.meanEmbedding_zero`,
   `RKHS.meanEmbedding_dirac`, `RKHS.meanEmbedding_smul_measure`,
-  `RKHS.meanEmbedding_add_measure`, `RKHS.inner_meanEmbedding`, `RKHS.meanEmbedding_empirical`.
+  `RKHS.meanEmbedding_add_measure`, `RKHS.inner_meanEmbedding`,
+  `RKHS.integrable_featureMap_of_bounded`, `RKHS.meanEmbedding_empirical`.
 * `RKHS.mmd`, `RKHS.mmd_def`, `RKHS.mmd_self`, `RKHS.mmd_comm`, `RKHS.mmd_nonneg`,
   `RKHS.mmd_triangle`, `RKHS.abs_integral_sub_le_norm_mul_mmd`,
   `RKHS.integral_sub_le_norm_mul_mmd`, `RKHS.mmd_eq_sSup_unitBall`,
@@ -25,6 +26,12 @@ This module develops the Bochner-integral kernel mean embedding, the maximum mea
 * `RKHS.supportFun`, `RKHS.supportFun_def`, `RKHS.inner_le_supportFun`,
   `RKHS.supportFun_le_iff`, `RKHS.supportFun_nonneg_of_zero_mem`, `RKHS.supportFun_add_le`,
   `RKHS.supportFun_smul_of_nonneg`, `RKHS.supportFun_closedBall`.
+
+## References
+
+* Yassine Nemmour, Bernhard Schölkopf, Jia-Jie Zhu, *Distributional Robustness Regularized
+  Scenario Optimization with Application to Model Predictive Control*, arXiv:2110.13588 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,6 +140,22 @@ theorem integrable_coe_of_integrable_featureMap (h : H) {P : Measure X}
     (hP : Integrable (featureMap H) P) : Integrable (fun x ↦ h x) P := by
   have hinner := (innerSL ℝ h).integrable_comp hP
   simpa only [Function.comp_def, innerSL_apply_apply, inner_featureMap] using hinner
+
+/-- If `featureMap H` is strongly measurable and the diagonal `RKHS.kernel H x x 1` is bounded
+above by `C`, then `featureMap H` is Bochner integrable against any finite measure `P`. -/
+theorem integrable_featureMap_of_bounded (hsm : StronglyMeasurable (featureMap H))
+    {C : ℝ} (hbdd : ∀ x : X, RKHS.kernel H x x 1 ≤ C) (P : Measure X) [IsFiniteMeasure P] :
+    Integrable (featureMap H) P := by
+  rcases isEmpty_or_nonempty X with _ | ⟨⟨_⟩⟩
+  · have hP : P = 0 := Subsingleton.elim _ _
+    rw [hP]
+    exact integrable_zero_measure
+  · refine Integrable.of_bound hsm.aestronglyMeasurable (Real.sqrt C) ?_
+    filter_upwards with x
+    have hsq : ‖featureMap H x‖ ^ 2 ≤ C := by
+      rw [norm_featureMap_sq]
+      exact hbdd x
+    exact Real.le_sqrt_of_sq_le hsq
 
 /-- Empirical kernel mean embedding formula: for `ξ : Fin N → X`,
 `meanEmbedding H (empiricalFiniteMeasure ξ) = (N : ℝ)⁻¹ • ∑ i, featureMap H (ξ i)`. -/

@@ -49,6 +49,11 @@ $2(2n+1)\binom{2n}{n} / 4^n = 2 \cdot 4^{-n} (2n+1)! / (n!)^2$.
   factorial identity and four-term asymptotic expansion of $2(2n+1)\binom{2n}{n}/4^n$ to
   $O(n^{-7/2})$.
 - `Nat.centralBinomAsymptotics_witnesses`: concrete finite-$n$ sharpness and boundary witnesses.
+
+## References
+
+* Shalosh B. Ekhad, Doron Zeilberger, *Experimenting with Standard Young Tableaux*,
+  arXiv:2303.17023 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

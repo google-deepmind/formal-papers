@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
@@ -40,8 +41,6 @@ $G_{B_1}\nu(0) = 1$ when $K = \Omega^c \cap \overline{B}_\rho$ at a Wiener point
 
 * `PaperLib.Analysis.EllipticBoundaryContinuity.lapCapPot`: Laplacian capacitary potential of a
   compact subset $K \subseteq B$ in a finite-volume open set $B \subseteq \mathbb{R}^\iota$.
-* `PaperLib.Analysis.EllipticBoundaryContinuity.exists_compact_cutoff`: smooth compactly supported
-  cutoff in $B$ equal to $1$ on a neighborhood of $K$.
 * `PaperLib.Analysis.EllipticBoundaryContinuity.energyFormH1_capPotential_cutoff`: identity equating
   the Dirichlet energy pairing of `lapCapPot` against a cutoff with `dirichletCapacity`.
 * `PaperLib.Analysis.EllipticBoundaryContinuity.exists_equilibriumMeasure_of_capPotential`: Riesz
@@ -151,17 +150,6 @@ private lemma lapCapPot_energy_eq :
 
 end LapCapPotHelpers
 
-/-- Existence of a smooth compactly supported cutoff function in `B` equal to `1` on a
-neighborhood of any compact subset `K ⊆ B`. -/
-public theorem exists_compact_cutoff {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] {B : Opens E} {K : Set E} (hK : IsCompact K) (hKB : K ⊆ (B : Set E)) :
-    ∃ χ : 𝓓(B, ℝ),
-      (∀ x, (χ : E → ℝ) x ∈ Icc (0 : ℝ) 1) ∧
-        K ⊆ interior ((χ : E → ℝ) ⁻¹' {1}) := by
-  obtain ⟨ψ, hψ_cd, hψ_rng, hψ_one, hψ_cpt, hψ_ts⟩ :=
-    hK.exists_contDiff_cutoff B.isOpen hKB
-  exact ⟨⟨ψ, hψ_cd, hψ_cpt, hψ_ts⟩, fun x ↦ hψ_rng (mem_range_self x), hψ_one⟩
-
 private lemma restrictL_trunc_sub_cutoff_mem_w1p0 {ι : Type*} [Fintype ι]
     {B : Opens (EuclideanSpace ℝ ι)} {K : Set (EuclideanSpace ℝ ι)} (hK : IsCompact K)
     (χ : 𝓓(B, ℝ))
@@ -255,7 +243,7 @@ private lemma capPotential_sub_cutoff_mem_w1p0_sdiff {ι : Type*} [Fintype ι] [
     have h1 : Tendsto (fun k ↦ trunc (v k : W1p volume B 2) - χ_w)
         atTop (𝓝 ((w : W1p volume B 2) - χ_w)) := by
       rw [← htrunc_w]
-      exact ((htrunc_cont.tendsto _).comp ((continuous_subtype_val.tendsto w).comp hv_tend)).sub
+      exact ((htrunc_cont.tendsto _).comp ((continuous_subtypeVal.tendsto w).comp hv_tend)).sub
         tendsto_const_nhds
     exact ((W1p.restrictL (p := 2) hU).continuous.tendsto _).comp h1
   have hseq_mem : ∀ k, W1p.restrictL hU (trunc (v k : W1p volume B 2) - χ_w) ∈
@@ -390,7 +378,9 @@ public theorem exists_equilibriumMeasure_of_capPotential
       lapCapPot_isHarmonic_sdiff hB hK hKB vU
     rw [energyFormH1_restrictL, hext] at hharm
     exact hharm
-  obtain ⟨χ, hχ_rng, hχ_one⟩ := exists_compact_cutoff hK hKB
+  obtain ⟨χ, hχ_nhds, hχ_rng⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) (Ω := B) hK hKB
+  have hχ_one : K ⊆ interior ((χ : EuclideanSpace ℝ ι → ℝ) ⁻¹' {1}) :=
+    subset_interior_iff_mem_nhdsSet.mpr hχ_nhds
   have hL₀_χ_eq : L₀ χ = (dirichletCapacity volume K B).toReal :=
     energyFormH1_capPotential_cutoff hB hK hKB χ hχ_one
   have hL₀_χ_nonneg : 0 ≤ L₀ χ := hL₀_nonneg χ fun x ↦ (hχ_rng x).1
@@ -656,7 +646,7 @@ private theorem weaklyHarmonicOn_sub_greenPot {n : ℕ} [Nonempty (Fin n)] (hn :
     if p.1 = p.2 then 0 else Δ (φ : EuclideanSpace ℝ (Fin n) → ℝ) p.1 * ballGreenKernel n p.1 p.2
   have hF_meas : Measurable F := by
     refine Measurable.ite ?_ measurable_const
-      ((hΔ_cont.measurable.comp measurable_fst).mul (measurable_ballGreenKernel n))
+      ((hΔ_cont.measurable.comp measurable_fst).mul (TauCeti.measurable_ballGreenKernel n))
     exact measurableSet_eq_fun measurable_fst measurable_snd
   have hF_int : Integrable F ((volume.restrict (B₁ : Set _)).prod ν) := by
     refine ⟨hF_meas.aestronglyMeasurable, ?_⟩
@@ -677,7 +667,7 @@ private theorem weaklyHarmonicOn_sub_greenPot {n : ℕ} [Nonempty (Fin n)] (hn :
       · simp [hxy]
       · simp only [hxy, ↓reduceIte]
         rw [ballGreenKernelExt_of_ne n hxy, Real.eNorm_eq_ofReal_abs, abs_mul,
-          abs_of_nonneg (ballGreenKernel_nonneg hn hx' hy' hxy),
+          abs_of_nonneg (ballGreenKernel_pos (by omega) hx' hy' (Ne.symm hxy)).le,
           ENNReal.ofReal_mul (abs_nonneg _)]
         gcongr; exact hM_bound x
     exact hprod_le.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hlint)
@@ -1008,8 +998,9 @@ private theorem capPotential_ae_le_radial_barrier {n : ℕ} [Nonempty (Fin n)] (
       linarith [min_le_right (3 / 4 : ℝ) (1 / 2 + δ / 2)]
     exact (hδ_ge hdist).le
   have hb_nn : ∀ x ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1 \ closedBall 0 (1 / 2), 0 ≤ b x :=
-    fun x hx ↦ mul_nonneg (by positivity) (ballGreenKernel_nonneg hn (by simp) (by simpa using hx.1)
-      (fun h ↦ hx.2 (by rw [← h]; simp)))
+    fun x hx ↦ mul_nonneg (by positivity)
+      (ballGreenKernel_pos (by omega) (by simp) (by simpa using hx.1)
+        (fun h ↦ hx.2 (by rw [h]; simp))).le
   obtain ⟨b_w, hb_w_val, hb_harm⟩ := exists_radialBarrier_w1p (n := n)
   let diff : W1p volume A 2 := W1p.restrictL hA_B₁ (w : W1p volume B₁ 2) - b_w
   have hdiff_harm : ∀ v : W1p0 volume A 2,
@@ -1325,7 +1316,8 @@ public theorem greenPot_le_equilibriumDecayConst {n : ℕ} (hn : 3 ≤ n)
       linarith
     have hxy : x ≠ y := by intro h; rw [h, sub_self, norm_zero] at hdist; linarith
     rw [ballGreenKernelExt_of_ne n hxy]
-    refine ENNReal.ofReal_le_ofReal ((ballGreenKernel_le_newtonianKernel hn x y).trans ?_)
+    refine ENNReal.ofReal_le_ofReal
+      ((ballGreenKernel_le_newtonianKernel_sub (by omega) x y).trans ?_)
     rw [newtonianKernel_def]
     have hpow := Real.rpow_le_rpow_of_nonpos (half_pos hr_pos) hdist (by linarith : 2 - (n : ℝ) ≤ 0)
     have heq : (r / 2) ^ (2 - (n : ℝ)) = (2 : ℝ) ^ (n - 2) * r ^ (2 - (n : ℝ)) := by
@@ -1423,9 +1415,12 @@ public theorem exists_wiener_equilibriumMeasure {n : ℕ} (hn : 3 ≤ n)
     hasWienerConditionAt_imp_isDivRegularBoundaryPoint volume (by simpa using hn)
       (isBounded_ball.subset hU_B₁) (uniformlyEllipticOn_const_one_one _)
       aestronglyMeasurable_const (isSymm_const_one _) hWU
-  obtain ⟨χ, _, hχ_one⟩ := exists_compact_cutoff (B := B₁)
+  obtain ⟨χ, hχ_nhds, _⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) (Ω := B₁)
     (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n)) (1 / 2))
     (closedBall_subset_ball (by norm_num : (1 / 2 : ℝ) < 1))
+  have hχ_one : closedBall (0 : EuclideanSpace ℝ (Fin n)) (1 / 2) ⊆
+      interior ((χ : EuclideanSpace ℝ (Fin n) → ℝ) ⁻¹' {1}) :=
+    subset_interior_iff_mem_nhdsSet.mpr hχ_nhds
   have hK_χ : K ⊆ interior ((χ : EuclideanSpace ℝ (Fin n) → ℝ) ⁻¹' {1}) :=
     (hK_sub4.trans (closedBall_subset_closedBall (by norm_num))).trans hχ_one
   let u := W1p.restrictL hU_B₁ (w : W1p volume B₁ 2)

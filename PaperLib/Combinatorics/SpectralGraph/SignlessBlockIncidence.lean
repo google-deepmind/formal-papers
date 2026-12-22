@@ -75,6 +75,11 @@ span `Submodule.span ℝ (Set.range x)` is finite-dimensional, permitting coordi
   `SimpleGraph.signless_bot_fin_two_witness`,
   `SimpleGraph.regular_top_fin_three_sigma_witness`,
   `SimpleGraph.regular_cycleGraph_four_sigma_witness`.
+
+## References
+
+* Neelkamal Bhuyan, Debankur Mukherjee, Adam Wierman, *Optimal Decentralized Smoothed Online
+  Convex Optimization*, arXiv:2411.08355 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

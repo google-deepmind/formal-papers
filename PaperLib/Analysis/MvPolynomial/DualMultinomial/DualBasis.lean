@@ -26,6 +26,11 @@ and bridges the `Fin 2` specialization to Jüttler's univariate `Polynomial.dual
   `MvPolynomial.isSignedSimplexDensity_dualMultinomialPoly`,
   `MvPolynomial.sum_dualMultinomialPoly`, `MvPolynomial.sum_dualMultinomialPoly_eval`.
 * `MvPolynomial.finTwoPair`, `MvPolynomial.eval_dualMultinomialPoly_fin_two`.
+
+## References
+
+* Bart Jacobs, Dario Stein, *Overdrawing Urns using Categories of Signed Probabilities*,
+  arXiv:2312.12453 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +89,7 @@ def SimplexHomogPoly.ofDualMultinomial (K : ℕ) (l : PiAntidiagIdx ι K) : Simp
 
 @[simp]
 theorem SimplexHomogPoly.toSubmodule_ofDualMultinomial (K : ℕ) (l : PiAntidiagIdx ι K) :
-    (SimplexHomogPoly.ofDualMultinomial ι K l).toSubmodule.1 = dualMultinomialPoly ι K l := (rfl)
+    (SimplexHomogPoly.ofDualMultinomial ι K l).toSubmodule.val = dualMultinomialPoly ι K l := (rfl)
 
 theorem SimplexHomogPoly.ofDualMultinomial_eq_sum (K : ℕ) (l : PiAntidiagIdx ι K) :
     SimplexHomogPoly.ofDualMultinomial ι K l =
@@ -173,9 +178,9 @@ theorem eq_ofDualMultinomial_of_inner_eq (K : ℕ) (l : PiAntidiagIdx ι K)
       rw [inner_sub_right, h k, inner_ofMultinomial_ofDualMultinomial, sub_self]
     rw [hM, real_inner_smul_left] at hDM
     exact (mul_eq_zero.mp hDM).resolve_left (multinomialCoeff_ne_zero k.toFun)
-  have hD_span : D.toSubmodule.1 =
+  have hD_span : D.toSubmodule.val =
       ∑ k : PiAntidiagIdx ι K,
-        C (D.toSubmodule.1.coeff (expFinsupp k.toFun)) * monomialPoly ι k.toFun := by
+        C (D.toSubmodule.val.coeff (expFinsupp k.toFun)) * monomialPoly ι k.toFun := by
     nth_rw 1 [sum_piAntidiag_monomialPoly_eq D.toSubmodule]
     symm
     refine Finset.sum_bij (fun (k : PiAntidiagIdx ι K) _ ↦ k.toFun) ?_ ?_ ?_ ?_
@@ -188,7 +193,7 @@ theorem eq_ofDualMultinomial_of_inner_eq (K : ℕ) (l : PiAntidiagIdx ι K)
     · intro k _
       rfl
   have hD_wrap : D = ∑ k : PiAntidiagIdx ι K,
-      D.toSubmodule.1.coeff (expFinsupp k.toFun) •
+      D.toSubmodule.val.coeff (expFinsupp k.toFun) •
         SimplexHomogPoly.ofMonomial ι k.toFun k.sum_eq := by
     ext1
     apply Subtype.ext
@@ -273,10 +278,10 @@ theorem sum_dualMultinomialPoly (K : ℕ) :
     rw [SimplexHomogPoly.inner_def, simplexIntegral_def]
     simp only [SimplexHomogPoly.toSubmodule_ofMultinomial]
     have hae : (fun p : EuclideanSpace ℝ ι ↦
-        eval p (multinomialPoly ι k.toFun) * eval p Rw.toSubmodule.1)
+        eval p (multinomialPoly ι k.toFun) * eval p Rw.toSubmodule.val)
         =ᵐ[simplexRefMeasure ι] fun p ↦ eval p (multinomialPoly ι k.toFun) := by
       filter_upwards [ae_openSimplex_simplexRefMeasure ι] with p ⟨_, hp1⟩
-      have hR1 : eval p Rw.toSubmodule.1 = 1 := by
+      have hR1 : eval p Rw.toSubmodule.val = 1 := by
         simp [Rw, R, hp1]
       rw [hR1, mul_one]
     rw [integral_congr_ae hae]
@@ -310,9 +315,9 @@ theorem sum_dualMultinomialPoly (K : ℕ) :
         rw [inner_sub_right, hRw_inner k, hS_inner k, sub_self]
       rw [hM, real_inner_smul_left] at hDM
       exact (mul_eq_zero.mp hDM).resolve_left (multinomialCoeff_ne_zero k.toFun)
-    have hspan : (Rw - S).toSubmodule.1 =
+    have hspan : (Rw - S).toSubmodule.val =
         ∑ k : PiAntidiagIdx ι K,
-          C ((Rw - S).toSubmodule.1.coeff (expFinsupp k.toFun)) * monomialPoly ι k.toFun := by
+          C ((Rw - S).toSubmodule.val.coeff (expFinsupp k.toFun)) * monomialPoly ι k.toFun := by
       nth_rw 1 [sum_piAntidiag_monomialPoly_eq (Rw - S).toSubmodule]
       symm
       refine Finset.sum_bij (fun (k : PiAntidiagIdx ι K) _ ↦ k.toFun) ?_ ?_ ?_ ?_
@@ -321,7 +326,7 @@ theorem sum_dualMultinomialPoly (K : ℕ) :
       · intro k hk; exact ⟨⟨k, (Finset.mem_piAntidiag.mp hk).1⟩, Finset.mem_univ _, rfl⟩
       · intro k _; rfl
     have hwrap : Rw - S = ∑ k : PiAntidiagIdx ι K,
-        (Rw - S).toSubmodule.1.coeff (expFinsupp k.toFun) •
+        (Rw - S).toSubmodule.val.coeff (expFinsupp k.toFun) •
           SimplexHomogPoly.ofMonomial ι k.toFun k.sum_eq := by
       ext1
       apply Subtype.ext
@@ -339,9 +344,9 @@ theorem sum_dualMultinomialPoly (K : ℕ) :
     sub_eq_zero.mp hdiff0
   have hInv : c⁻¹ • Rw = ∑ l : PiAntidiagIdx ι K, SimplexHomogPoly.ofDualMultinomial ι K l := by
     rw [hEq, smul_smul, inv_mul_cancel₀ hc_pos.ne', one_smul]
-  have hpoly := congrArg (fun P : SimplexHomogPoly ι K ↦ P.toSubmodule.1) hInv.symm
+  have hpoly := congrArg (fun P : SimplexHomogPoly ι K ↦ P.toSubmodule.val) hInv.symm
   have hsum : (∑ l : PiAntidiagIdx ι K,
-      SimplexHomogPoly.ofDualMultinomial ι K l).toSubmodule.1 =
+      SimplexHomogPoly.ofDualMultinomial ι K l).toSubmodule.val =
       ∑ l : PiAntidiagIdx ι K, dualMultinomialPoly ι K l := by
     rw [SimplexHomogPoly.toSubmodule_finsetSum]
     refine Finset.sum_congr rfl fun l _ ↦ rfl

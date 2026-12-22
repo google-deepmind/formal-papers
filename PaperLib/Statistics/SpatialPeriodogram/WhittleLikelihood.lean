@@ -61,6 +61,12 @@ spectral estimators:
   `UnitAddTorus.whittleLoss_planarCosineSpectralDensity_lt_const_two`,
   `UnitAddTorus.exists_nontrivial_planar_whittle_identification`: domain-authentic `[Nontrivial]`
   positive and negative witnesses on `UnitAddTorus (Fin 2)`.
+
+## References
+
+* Rob Brekelmans, Frank Nielsen, *Variational Representations of Annealing Paths: Bregman
+  Information under Monotonic Embedding*, arXiv:2209.07481 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

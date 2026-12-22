@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Dynamics.Complex.FatouJulia
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.OpenMapping
 import TauCeti.Topology.ConnectedComponents
 
@@ -82,6 +83,8 @@ results are proved unconditionally under standard Lean axioms.
   ISBN 978-0-387-97942-7.
 - W. Bergweiler, *Iteration of meromorphic functions*, Bull. Amer. Math. Soc. (N.S.) 29 (1993),
   no. 2, 151–188, DOI: 10.1090/S0273-0979-1993-00432-4.
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -335,8 +338,8 @@ private lemma image_eq_connectedComponentIn_of_isClosed_in_component {f : ℂ �
         ext ⟨w, hwV⟩
         exact ⟨fun hw ↦ subset_closure hw, fun hw ↦ hcl ⟨hw, hwV⟩⟩ :
           ((↑) : V → ℂ) ⁻¹' (f '' U) = ((↑) : V → ℂ) ⁻¹' closure (f '' U)) ▸
-        isClosed_closure.preimage continuous_subtype_val,
-      hopen.preimage continuous_subtype_val⟩
+        isClosed_closure.preimage continuous_subtypeVal,
+      hopen.preimage continuous_subtypeVal⟩
   have hpre : PreconnectedSpace V := isPreconnected_iff_preconnectedSpace.mp hVc.isPreconnected
   obtain ⟨w, hwU⟩ := hU_ne
   have huniv := hsub_clopen.eq_univ ⟨⟨f w, hmaps hwU⟩, w, hwU, rfl⟩

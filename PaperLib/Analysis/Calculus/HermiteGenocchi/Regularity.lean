@@ -94,10 +94,10 @@ theorem contDiffOn_simplexAverage {E F : Type*} [NormedAddCommGroup E] [NormedSp
       g (simplexBarycenter p.1 p.2)) W :=
     hg.comp contDiff_simplexBarycenter.contDiffOn (fun _ hp ↦ hp)
   have hUW : ∀ x ∈ {x : Fin (m + 1) → E | ∀ i, x i ∈ U}, ∀ y : TauCeti.fullSimplex m,
-      (x, y.1) ∈ W := fun x hx y ↦
-    convexHull_range_subset hU_conv hx (simplexBarycenter_mem_convexHull x y.2)
+      (x, y.val) ∈ W := fun x hx y ↦
+    convexHull_range_subset hU_conv hx (simplexBarycenter_mem_convexHull x y.property)
   refine (TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := μ) (integrable_const 1)
-    continuous_subtype_val hW_open hFW hUW).congr fun x _ ↦ ?_
+    continuous_subtypeVal hW_open hFW hUW).congr fun x _ ↦ ?_
   rw [simplexAverage_apply]; simp only [one_smul]
   exact (integral_subtype_comap hmeas (fun u ↦ g (simplexBarycenter x u))).symm
 
@@ -193,15 +193,15 @@ theorem eqOn_of_continuousOn_of_eq_on_injective {α : Type*} [TopologicalSpace �
       dist z x < ((k : ℝ) + 1)⁻¹} :=
     fun k ↦ Classical.indefiniteDescription _
       (exists_injective_mem_and_dist_lt hU hx (by positivity : (0 : ℝ) < ((k : ℝ) + 1)⁻¹))
-  have htend : Tendsto (fun k ↦ (seq k).1) atTop (𝓝 x) := by
+  have htend : Tendsto (fun k ↦ (seq k).val) atTop (𝓝 x) := by
     rw [Metric.tendsto_atTop]; intro ε hε
     obtain ⟨N, hN⟩ := exists_nat_gt ε⁻¹
-    refine ⟨N, fun k hk ↦ (seq k).2.2.2.trans_le ?_⟩
+    refine ⟨N, fun k hk ↦ (seq k).property.2.2.trans_le ?_⟩
     rw [inv_le_comm₀ (by positivity : (0 : ℝ) < (k : ℝ) + 1) hε]
     linarith [show (N : ℝ) ≤ k from Nat.cast_le.mpr hk]
   exact tendsto_nhds_unique ((hΦ.continuousAt (hU_pi.mem_nhds hx)).tendsto.comp htend)
     (((hΨ.continuousAt (hU_pi.mem_nhds hx)).tendsto.comp htend).congr
-      fun k ↦ (heq (seq k).1 (seq k).2.1 (seq k).2.2.1).symm)
+      fun k ↦ (heq (seq k).val (seq k).property.1 (seq k).property.2.1).symm)
 
 /-- **Cauchy--Rolle mean-value theorem for `Lagrange.hermiteGenocchi`:** for `f ∈ C^m(U, ℝ)` on a
 convex open set `U ⊆ ℝ` and `x` in `U`, there exists `ξ ∈ convexHull ℝ (Set.range x)` with
@@ -372,8 +372,8 @@ theorem dividedDiff_mul {K : Type*} [Field K] {m : ℕ} {x : Fin (m + 1) → K}
     (hx : Function.Injective x) (f g : K → K) :
     dividedDiff x (f * g) =
       ∑ j : Fin (m + 1),
-        dividedDiff (fun i : Fin (j.1 + 1) ↦ x ⟨i.1, by omega⟩) f *
-          dividedDiff (fun i : Fin (m - j.1 + 1) ↦ x ⟨j.1 + i.1, by omega⟩) g := by
+        dividedDiff (fun i : Fin (j.val + 1) ↦ x ⟨i.val, by omega⟩) f *
+          dividedDiff (fun i : Fin (m - j.val + 1) ↦ x ⟨j.val + i.val, by omega⟩) g := by
   induction m with
   | zero => simp [dividedDiff_apply, Pi.mul_apply]
   | succ m ih =>
@@ -382,54 +382,55 @@ theorem dividedDiff_mul {K : Type*} [Field K] {m : ℕ} {x : Fin (m + 1) → K}
     have hx_tail : Function.Injective (Fin.tail x) := hx.comp (Fin.succ_injective _)
     have hx_init : Function.Injective (Fin.init x) := hx.comp (Fin.castSucc_injective _)
     rw [sub_mul_dividedDiff_tail_init hx (f * g), ih hx_tail, ih hx_init]
-    let pref (j : Fin (m + 2)) : Fin (j.1 + 1) → K := fun i ↦ x ⟨i.1, by omega⟩
-    let suff (j : Fin (m + 2)) : Fin (m + 1 - j.1 + 1) → K := fun i ↦ x ⟨j.1 + i.1, by omega⟩
+    let pref (j : Fin (m + 2)) : Fin (j.val + 1) → K := fun i ↦ x ⟨i.val, by omega⟩
+    let suff (j : Fin (m + 2)) : Fin (m + 1 - j.val + 1) → K := fun i ↦ x ⟨j.val + i.val, by omega⟩
     have hrec_f : ∀ k : Fin (m + 1),
-        dividedDiff (fun i : Fin (k.1 + 1) ↦ Fin.tail x ⟨i.1, by omega⟩) f =
+        dividedDiff (fun i : Fin (k.val + 1) ↦ Fin.tail x ⟨i.val, by omega⟩) f =
           dividedDiff (pref k.castSucc) f +
             (x k.succ - x 0) * dividedDiff (pref k.succ) f := fun k ↦ by
-      let y : Fin (k.1 + 2) → K := pref k.succ
+      let y : Fin (k.val + 2) → K := pref k.succ
       have hy : Function.Injective y := fun a b hab ↦
         Fin.ext (congrArg (Fin.val : Fin (m + 2) → ℕ) (hx hab))
       have hrec := sub_mul_dividedDiff_tail_init hy f
-      have htail : Fin.tail y = fun i : Fin (k.1 + 1) ↦ Fin.tail x ⟨i.1, by omega⟩ := by
+      have htail : Fin.tail y = fun i : Fin (k.val + 1) ↦ Fin.tail x ⟨i.val, by omega⟩ := by
         ext i; simp [y, pref, Fin.tail, Fin.succ]
-      have hlast : y (Fin.last (k.1 + 1)) = x k.succ := by dsimp only [y, pref]; congr 1
+      have hlast : y (Fin.last (k.val + 1)) = x k.succ := by dsimp only [y, pref]; congr 1
       rw [htail, show Fin.init y = pref k.castSucc from rfl, hlast, show y 0 = x 0 from rfl] at hrec
       linear_combination -hrec
     have hsuff_succ : ∀ k : Fin (m + 1),
-        dividedDiff (fun i : Fin (m - k.1 + 1) ↦ Fin.tail x ⟨k.1 + i.1, by omega⟩) g =
+        dividedDiff (fun i : Fin (m - k.val + 1) ↦ Fin.tail x ⟨k.val + i.val, by omega⟩) g =
           dividedDiff (suff k.succ) g := fun k ↦ by
-      have hk_val : k.succ.1 = k.1 + 1 := Fin.val_succ k
-      let e : Fin (m - k.1 + 1) ≃ Fin (m + 1 - k.succ.1 + 1) := finCongr (by omega)
+      have hk_val : k.succ.val = k.val + 1 := Fin.val_succ k
+      let e : Fin (m - k.val + 1) ≃ Fin (m + 1 - k.succ.val + 1) := finCongr (by omega)
       rw [← dividedDiff_comp_equiv (suff k.succ) e g]
       congr 1; ext i; dsimp only [suff, e, Fin.tail, Function.comp_apply]
       congr 1; ext; dsimp; omega
     have hrec_g : ∀ j : Fin (m + 1),
         dividedDiff (suff j.succ) g -
-          dividedDiff (fun i : Fin (m - j.1 + 1) ↦ Fin.init x ⟨j.1 + i.1, by omega⟩) g =
+          dividedDiff (fun i : Fin (m - j.val + 1) ↦ Fin.init x ⟨j.val + i.val, by omega⟩) g =
           (x (Fin.last (m + 1)) - x j.castSucc) * dividedDiff (suff j.castSucc) g := fun j ↦ by
-      have hj_val : j.succ.1 = j.1 + 1 := Fin.val_succ j
-      have hjc_val : j.castSucc.1 = j.1 := Fin.val_castSucc j
-      let y : Fin (m - j.1 + 2) → K := fun i ↦ x ⟨j.1 + i.1, by omega⟩
+      have hj_val : j.succ.val = j.val + 1 := Fin.val_succ j
+      have hjc_val : j.castSucc.val = j.val := Fin.val_castSucc j
+      let y : Fin (m - j.val + 2) → K := fun i ↦ x ⟨j.val + i.val, by omega⟩
       have hy : Function.Injective y := fun a b hab ↦ by
         have h := congrArg (Fin.val : Fin (m + 2) → ℕ) (hx hab); dsimp at h; ext; omega
       have hrec := sub_mul_dividedDiff_tail_init hy g
       have htail : dividedDiff (Fin.tail y) g = dividedDiff (suff j.succ) g := by
-        let e : Fin (m - j.1 + 1) ≃ Fin (m + 1 - j.succ.1 + 1) := finCongr (by omega)
+        let e : Fin (m - j.val + 1) ≃ Fin (m + 1 - j.succ.val + 1) := finCongr (by omega)
         rw [← dividedDiff_comp_equiv (suff j.succ) e g]
         congr 1; ext i; dsimp only [y, suff, e, Fin.tail, Function.comp_apply]
         congr 1; ext; dsimp; omega
       have hy_eq : dividedDiff y g = dividedDiff (suff j.castSucc) g := by
-        let ec : Fin (m - j.1 + 2) ≃ Fin (m + 1 - j.castSucc.1 + 1) := finCongr (by omega)
+        let ec : Fin (m - j.val + 2) ≃ Fin (m + 1 - j.castSucc.val + 1) := finCongr (by omega)
         rw [← dividedDiff_comp_equiv (suff j.castSucc) ec g]; congr 1
-      have hlast : y (Fin.last (m - j.1 + 1)) = x (Fin.last (m + 1)) := by
+      have hlast : y (Fin.last (m - j.val + 1)) = x (Fin.last (m + 1)) := by
         dsimp only [y]; congr 1; ext; dsimp; omega
-      rw [htail, show Fin.init y = fun i ↦ Fin.init x ⟨j.1 + i.1, by omega⟩ from rfl, hy_eq, hlast,
+      rw [htail, show Fin.init y =
+        fun i ↦ Fin.init x ⟨j.val + i.val, by omega⟩ from rfl, hy_eq, hlast,
         show y 0 = x j.castSucc by dsimp only [y]; congr 1] at hrec
       exact hrec.symm
     have hpref_init : ∀ j : Fin (m + 1),
-        (fun i : Fin (j.1 + 1) ↦ Fin.init x ⟨i.1, by omega⟩) = pref j.castSucc := fun _ ↦ rfl
+        (fun i : Fin (j.val + 1) ↦ Fin.init x ⟨i.val, by omega⟩) = pref j.castSucc := fun _ ↦ rfl
     simp_rw [hrec_f, hsuff_succ, hpref_init, add_mul]
     rw [Finset.sum_add_distrib, add_sub_right_comm, ← Finset.sum_sub_distrib]
     simp_rw [← mul_sub, hrec_g]
@@ -463,8 +464,9 @@ theorem hermiteGenocchi_mul_of_contDiffOn {m : ℕ} {U : Set ℝ} (hU_open : IsO
     {x : Fin (m + 1) → ℝ} (hx : ∀ i, x i ∈ U) :
     hermiteGenocchi m (f * g) x =
       ∑ j : Fin (m + 1),
-        hermiteGenocchi j.1 f (fun i : Fin (j.1 + 1) ↦ x ⟨i.1, by omega⟩) *
-          hermiteGenocchi (m - j.1) g (fun i : Fin (m - j.1 + 1) ↦ x ⟨j.1 + i.1, by omega⟩) := by
+        hermiteGenocchi j.val f (fun i : Fin (j.val + 1) ↦ x ⟨i.val, by omega⟩) *
+          hermiteGenocchi (m - j.val) g (fun i : Fin (m - j.val + 1) ↦ x ⟨j.val +
+            i.val, by omega⟩) := by
   let S : Set (Fin (m + 1) → ℝ) := {z : Fin (m + 1) → ℝ | ∀ i, z i ∈ U}
   have hfg : ContDiffOn ℝ m (f * g) U := hf.mul hg
   have hcont_lhs : ContinuousOn (hermiteGenocchi m (f * g)) S :=
@@ -472,32 +474,32 @@ theorem hermiteGenocchi_mul_of_contDiffOn {m : ℕ} {U : Set ℝ} (hU_open : IsO
   have hcont_rhs : ContinuousOn
       (fun z : Fin (m + 1) → ℝ ↦
         ∑ j : Fin (m + 1),
-          hermiteGenocchi j.1 f (fun i : Fin (j.1 + 1) ↦ z ⟨i.1, by omega⟩) *
-            hermiteGenocchi (m - j.1) g
-              (fun i : Fin (m - j.1 + 1) ↦ z ⟨j.1 + i.1, by omega⟩)) S := by
+          hermiteGenocchi j.val f (fun i : Fin (j.val + 1) ↦ z ⟨i.val, by omega⟩) *
+            hermiteGenocchi (m - j.val) g
+              (fun i : Fin (m - j.val + 1) ↦ z ⟨j.val + i.val, by omega⟩)) S := by
     refine continuousOn_finsetSum Finset.univ fun j _ ↦ ContinuousOn.mul ?_ ?_
-    · have hfj : ContDiffOn ℝ ((j.1 + (0 : ℕ∞) : ℕ∞)) f U :=
-        hf.of_le (by exact_mod_cast Nat.le_of_lt_succ j.2)
+    · have hfj : ContDiffOn ℝ ((j.val + (0 : ℕ∞) : ℕ∞)) f U :=
+        hf.of_le (by exact_mod_cast Nat.le_of_lt_succ j.isLt)
       exact (contDiffOn_hermiteGenocchi (k := 0) hU_open hU_conv hfj).continuousOn.comp
-        (continuous_pi fun _ ↦ continuous_apply _).continuousOn fun z hz i ↦ hz ⟨i.1, by omega⟩
-    · have hgj : ContDiffOn ℝ (((m - j.1 : ℕ) + (0 : ℕ∞) : ℕ∞)) g U :=
-        hg.of_le (by exact_mod_cast Nat.sub_le m j.1)
+        (continuous_pi fun _ ↦ continuous_apply _).continuousOn fun z hz i ↦ hz ⟨i.val, by omega⟩
+    · have hgj : ContDiffOn ℝ (((m - j.val : ℕ) + (0 : ℕ∞) : ℕ∞)) g U :=
+        hg.of_le (by exact_mod_cast Nat.sub_le m j.val)
       exact (contDiffOn_hermiteGenocchi (k := 0) hU_open hU_conv hgj).continuousOn.comp
         (continuous_pi fun _ ↦ continuous_apply _).continuousOn
-        fun z hz i ↦ hz ⟨j.1 + i.1, by omega⟩
+        fun z hz i ↦ hz ⟨j.val + i.val, by omega⟩
   refine eqOn_of_continuousOn_of_eq_on_injective hU_open hcont_lhs hcont_rhs ?_ hx
   intro y hyU hy_inj
   rw [← dividedDiff_eq_hermiteGenocchi hU_open hU_conv hfg hyU hy_inj, dividedDiff_mul hy_inj f g]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hfj : ContDiffOn ℝ (j.1 : ℕ) f U := hf.of_le (by exact_mod_cast Nat.le_of_lt_succ j.2)
-  have hgj : ContDiffOn ℝ (m - j.1 : ℕ) g U := hg.of_le (by exact_mod_cast Nat.sub_le m j.1)
-  have hinj_pref : Function.Injective (fun i : Fin (j.1 + 1) ↦ y ⟨i.1, by omega⟩) :=
+  have hfj : ContDiffOn ℝ (j.val : ℕ) f U := hf.of_le (by exact_mod_cast Nat.le_of_lt_succ j.isLt)
+  have hgj : ContDiffOn ℝ (m - j.val : ℕ) g U := hg.of_le (by exact_mod_cast Nat.sub_le m j.val)
+  have hinj_pref : Function.Injective (fun i : Fin (j.val + 1) ↦ y ⟨i.val, by omega⟩) :=
     fun a b hab ↦ Fin.ext (congrArg (Fin.val : Fin (m + 1) → ℕ) (hy_inj hab))
-  have hinj_suff : Function.Injective (fun i : Fin (m - j.1 + 1) ↦ y ⟨j.1 + i.1, by omega⟩) :=
+  have hinj_suff : Function.Injective (fun i : Fin (m - j.val + 1) ↦ y ⟨j.val + i.val, by omega⟩) :=
     fun a b hab ↦ by
       have h := congrArg (Fin.val : Fin (m + 1) → ℕ) (hy_inj hab); dsimp at h; ext; omega
-  rw [dividedDiff_eq_hermiteGenocchi hU_open hU_conv hfj (fun i ↦ hyU ⟨i.1, by omega⟩) hinj_pref,
-    dividedDiff_eq_hermiteGenocchi hU_open hU_conv hgj (fun i ↦ hyU ⟨j.1 + i.1, by omega⟩)
+  rw [dividedDiff_eq_hermiteGenocchi hU_open hU_conv hfj (fun i ↦ hyU ⟨i.val, by omega⟩) hinj_pref,
+    dividedDiff_eq_hermiteGenocchi hU_open hU_conv hgj (fun i ↦ hyU ⟨j.val + i.val, by omega⟩)
       hinj_suff]
 
 /-- Global $C^m(\mathbb{R}, \mathbb{R})$ smooth Hermite--Genocchi Leibniz rule. -/
@@ -505,8 +507,9 @@ theorem hermiteGenocchi_mul {m : ℕ} {f g : ℝ → ℝ} (hf : ContDiff ℝ m f
     (x : Fin (m + 1) → ℝ) :
     hermiteGenocchi m (f * g) x =
       ∑ j : Fin (m + 1),
-        hermiteGenocchi j.1 f (fun i : Fin (j.1 + 1) ↦ x ⟨i.1, by omega⟩) *
-          hermiteGenocchi (m - j.1) g (fun i : Fin (m - j.1 + 1) ↦ x ⟨j.1 + i.1, by omega⟩) :=
+        hermiteGenocchi j.val f (fun i : Fin (j.val + 1) ↦ x ⟨i.val, by omega⟩) *
+          hermiteGenocchi (m - j.val) g (fun i : Fin (m - j.val + 1) ↦ x ⟨j.val +
+            i.val, by omega⟩) :=
   hermiteGenocchi_mul_of_contDiffOn isOpen_univ convex_univ hf.contDiffOn hg.contDiffOn
     (fun _ ↦ Set.mem_univ _)
 
@@ -537,7 +540,7 @@ theorem hermiteGenocchi_one_sq (x : Fin 2 → ℝ) :
     hermiteGenocchi_mul (f := fun t : ℝ ↦ t) (g := fun t : ℝ ↦ t) contDiff_id contDiff_id x,
     Fin.sum_univ_two]
   dsimp only [Fin.val_zero, Fin.val_one]
-  rw [show (fun i : Fin 2 ↦ x ⟨0 + i.1, by omega⟩) = x by ext i; simp,
+  rw [show (fun i : Fin 2 ↦ x ⟨0 + i.val, by omega⟩) = x by ext i; simp,
     hermiteGenocchi_zero, hermiteGenocchi_one_id, hermiteGenocchi_zero]
   change x 0 * 1 + 1 * x 1 = x 0 + x 1; ring
 
@@ -555,7 +558,7 @@ theorem hermiteGenocchi_two_cube (x : Fin 3 → ℝ) :
     hermiteGenocchi_mul (f := fun t : ℝ ↦ t) (g := fun t : ℝ ↦ t ^ 2)
       contDiff_id (contDiff_id.pow 2) x, Fin.sum_univ_three]
   dsimp only [Fin.val_zero, Fin.val_one, Fin.val_two]
-  rw [show (fun i : Fin 3 ↦ x ⟨i.1, by omega⟩) = x from rfl, hermiteGenocchi_zero,
+  rw [show (fun i : Fin 3 ↦ x ⟨i.val, by omega⟩) = x from rfl, hermiteGenocchi_zero,
     hermiteGenocchi_two_sq, hermiteGenocchi_one_id, hermiteGenocchi_one_sq, hd2_id,
     hermiteGenocchi_zero]
   change x 0 * 1 + 1 * (x 1 + x 2) + 0 * x 2 ^ 2 = x 0 + x 1 + x 2; ring

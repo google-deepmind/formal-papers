@@ -55,6 +55,11 @@ exact residual-norm and principal-sine identifications for GMRES and Flexible GM
 * `Matrix.IsFlexibleArnoldi.linearResidual_fgmresUpdate_eq_sub_starProjection`,
   `Matrix.IsFlexibleArnoldi.norm_linearResidual_fgmresUpdate_eq_prod`,
   `Matrix.IsFlexibleArnoldi.norm_hessenbergGivensSin_last_eq_vecSubspaceSin`.
+
+## References
+
+* Nunzio Dimola, Alessandro Coclite, Paolo Zunino, *Neural Preconditioning via Krylov Subspace
+  Geometry*, arXiv:2507.15452 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +122,7 @@ theorem norm_gmresResidual_eq_prod_vecSubspaceSin {A : Matrix I I 𝕜} (hA : Is
     let W : ℕ → Submodule 𝕜 (EuclideanSpace 𝕜 I) :=
       fun k ↦ (Module.End.krylovSubspace A.toEuclideanLin r₀ k).map A.toEuclideanLin
     let r : ℕ → EuclideanSpace 𝕜 I := fun k ↦ b - A.toEuclideanLin (A.gmresIterate b x₀ k)
-    ‖r j‖ = (∏ i : Fin j, (W (i.1 + 1)).vecSubspaceSin (r i.1)) * ‖r₀‖ := by
+    ‖r j‖ = (∏ i : Fin j, (W (i.val + 1)).vecSubspaceSin (r i.val)) * ‖r₀‖ := by
   intro r₀ W r
   have hW : Monotone W := fun k m hkm ↦
     Submodule.map_mono (Module.End.krylovSubspace_mono A.toEuclideanLin r₀ hkm)
@@ -153,13 +158,13 @@ noncomputable def hessenbergGivensState {m : ℕ} (H : Matrix (Fin (m + 1)) (Fin
 `H : Matrix (Fin (m + 1)) (Fin m) 𝕜`. -/
 noncomputable def hessenbergGivensMat {m : ℕ} (H : Matrix (Fin (m + 1)) (Fin m) 𝕜)
     (s : Fin (m + 1)) : Matrix (Fin (m + 1)) (Fin m) 𝕜 :=
-  (hessenbergGivensState H s.1 (Nat.lt_succ_iff.mp s.2)).1
+  (hessenbergGivensState H s.val (Nat.lt_succ_iff.mp s.isLt)).1
 
 /-- Intermediate unitary factor `Q^(s)` (`0 ≤ s ≤ m`) in the sequential Givens QR sweep of
 `H : Matrix (Fin (m + 1)) (Fin m) 𝕜`. -/
 noncomputable def hessenbergGivensQStage {m : ℕ} (H : Matrix (Fin (m + 1)) (Fin m) 𝕜)
     (s : Fin (m + 1)) : Matrix (Fin (m + 1)) (Fin (m + 1)) 𝕜 :=
-  (hessenbergGivensState H s.1 (Nat.lt_succ_iff.mp s.2)).2
+  (hessenbergGivensState H s.val (Nat.lt_succ_iff.mp s.isLt)).2
 
 /-- Givens cosine parameter `c_j` at step `j : Fin m` of the sequential Givens QR sweep of `H`. -/
 noncomputable def hessenbergGivensCos {m : ℕ} (H : Matrix (Fin (m + 1)) (Fin m) 𝕜)
@@ -289,7 +294,7 @@ private lemma hessenbergGivensQStage_eq_foldl {m : ℕ} (H : Matrix (Fin (m + 1)
     (s : ℕ) (hs : s ≤ m) :
     hessenbergGivensQStage H ⟨s, Nat.lt_succ_of_le hs⟩ =
       (List.ofFn fun j : Fin s ↦
-        hessenbergGivensRot H ⟨j.1, Nat.lt_of_lt_of_le j.2 hs⟩).reverse.prod := by
+        hessenbergGivensRot H ⟨j.val, Nat.lt_of_lt_of_le j.isLt hs⟩).reverse.prod := by
   induction s with
   | zero => simp
   | succ s ih =>
@@ -1005,14 +1010,14 @@ theorem IsFlexibleArnoldi.norm_hessenbergGivensSin_last_eq_vecSubspaceSin {A : M
       LinearMap.range (A * Zk).toEuclideanLin ≤ LinearMap.range (A * Z).toEuclideanLin := by
     rintro _ ⟨u, rfl⟩
     refine ⟨WithLp.toLp 2 (fun j : Fin (k + 1) ↦
-      if hj : (j : ℕ) < k then u.ofLp ⟨j.1, hj⟩ else 0), ?_⟩
+      if hj : (j : ℕ) < k then u.ofLp ⟨j.val, hj⟩ else 0), ?_⟩
     apply WithLp.ofLp_injective 2; ext i
     simp only [toLpLin_apply, mulVec, dotProduct, WithLp.ofLp_toLp, Matrix.mul_apply, Zk,
       Matrix.submatrix_apply, id_eq]
     rw [Fin.sum_univ_castSucc]
     have hlast_zero : (∑ j : I, A i j * Z j (Fin.last k)) *
         (if hj : ((Fin.last k : Fin (k + 1)) : ℕ) < k then
-          u.ofLp ⟨(Fin.last k : Fin (k + 1)).1, hj⟩ else 0) = 0 := by simp
+          u.ofLp ⟨(Fin.last k : Fin (k + 1)).val, hj⟩ else 0) = 0 := by simp
     rw [hlast_zero, add_zero]
     exact (Finset.sum_congr rfl fun r _ ↦ by
       have hr : ((r.castSucc : Fin (k + 1)) : ℕ) < k := r.isLt

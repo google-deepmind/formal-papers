@@ -63,6 +63,11 @@ This module develops:
 - `AddIdempSemiring.variety_N2_eq_variety_matrixSemiring`,
   `AddIdempSemiring.variety_N2_eq_variety_matrixSemiring_two`,
   `AddIdempSemiring.variety_D2_ssubset_variety_matrixSemiring_two`.
+
+## References
+
+* Lili Wang, Jiewei Zhang, Aifa Wang, *A separating identity for matrix semirings over $S_7$*,
+  arXiv:2610.13981 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -749,15 +754,15 @@ theorem reindexEquiv_def {ι : Type u} {τ : Type w} {S : Type v} [Fintype ι] [
 
 /-- Canonical retraction `Fin n → Fin m` (`0 < m`) sending `k < m` to `k` and `k ≥ m` to `0`. -/
 def finRetract {m n : ℕ} (hm : 0 < m) (k : Fin n) : Fin m :=
-  if hk : k.1 < m then ⟨k.1, hk⟩ else ⟨0, hm⟩
+  if hk : k.val < m then ⟨k.val, hk⟩ else ⟨0, hm⟩
 
 theorem finRetract_def {m n : ℕ} (hm : 0 < m) (k : Fin n) :
-    finRetract hm k = if hk : k.1 < m then ⟨k.1, hk⟩ else ⟨0, hm⟩ := rfl
+    finRetract hm k = if hk : k.val < m then ⟨k.val, hk⟩ else ⟨0, hm⟩ := rfl
 
 /-- Whenever `0 < m` and `m ≤ n`, `finRetract hm : Fin n → Fin m` is surjective. -/
 theorem finRetract_surjective {m n : ℕ} (hm : 0 < m) (hmn : m ≤ n) :
     Function.Surjective (finRetract (n := n) hm) :=
-  fun r ↦ ⟨⟨r.1, lt_of_lt_of_le r.2 hmn⟩, by simp [finRetract, r.2]⟩
+  fun r ↦ ⟨⟨r.val, lt_of_lt_of_le r.isLt hmn⟩, by simp [finRetract, r.isLt]⟩
 
 /-- Canonical `addIdempSemiring`-embedding `MatrixSemiring (Fin m) S ↪ MatrixSemiring (Fin n) S`
 for `1 ≤ m ≤ n`. -/

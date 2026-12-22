@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.Nat.Choose.Factorization
-public import TauCeti.Data.Nat.BitField
+public import TauCeti.Data.Nat.Bit.Field
 
 import TauCeti.Data.Nat.Digits
 
@@ -13,7 +13,7 @@ This module develops the arithmetic of positional addition carries in an arbitra
 proves the unconditional base-`b` digit-sum identity and three-way characterization of carry-free
 addition, deduces Kummer's closed-form digit-sum theorem for prime valuations of binomial
 coefficients, and constructs fixed-width radix-`b` array read/write lenses generalizing binary
-bit-fields (`TauCeti.Data.Nat.BitField`).
+bit-fields (`TauCeti.Data.Nat.Bit.Field`).
 
 ## Main declarations
 

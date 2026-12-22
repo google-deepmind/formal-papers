@@ -31,6 +31,11 @@ singularity-stepped variants valid for every positive parameter `p > 0` (includi
   integrability for all `p > 0` and exact evaluations for `p > 0`, `p ≠ 1` (and `p ≠ 2`).
 * `Real.integral_log_one_sub_Ioo_zero_one`, `Real.integral_sq_log_one_sub_Ioo_zero_one`:
   specializations at `p = 1`.
+
+## References
+
+* Aojun Li, Keying Ye, Min Wang, *Objective Bayesian analysis for the generalized exponential
+  distribution*, arXiv:2309.13432 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,7 +228,7 @@ theorem integral_rpow_sub_one_mul_log_one_sub {p : ℝ} (hp : 0 < p) :
   have hcongr : ∫ t in Set.Ioo 0 1, t ^ (p - 1) * log (1 - t) =
       ∫ t in Set.Ioo 0 1, t ^ (p - 1) * (1 - t) ^ ((1 : ℝ) - 1) * log (1 - t) :=
     setIntegral_congr_fun measurableSet_Ioo fun t _ ↦ by simp
-  rw [hcongr, h, ProbabilityTheory.beta_one_right hp, digamma_one]
+  rw [hcongr, h, ProbabilityTheory.beta_one_right hp.le, digamma_one]
   ring
 
 private lemma integrableOn_and_integral_rpow_sub_one_mul_sq_log_one_sub {p : ℝ} (hp : 0 < p) :
@@ -310,7 +315,7 @@ private lemma integrableOn_and_integral_rpow_sub_one_mul_sq_log_one_sub {p : ℝ
     fun t _ ↦ by simp [F'']
   refine ⟨IntegrableOn.congr_fun hF''_int (fun t _ ↦ by simp [F'']) measurableSet_Ioo, ?_⟩
   rw [setIntegral_congr_fun measurableSet_Ioo hF''1_eq, hval,
-    ProbabilityTheory.beta_one_right hp, digamma_one, polygamma_one_one]
+    ProbabilityTheory.beta_one_right hp.le, digamma_one, polygamma_one_one]
   ring
 
 /-- Integrability of `t ^ (p - 1) * (log (1 - t)) ^ 2` on `(0, 1)` for `p > 0`. -/

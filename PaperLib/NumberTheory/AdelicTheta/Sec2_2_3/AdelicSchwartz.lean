@@ -234,7 +234,8 @@ theorem archTraceFourier_dilate (c : (mixedSpace K)ˣ) (f : 𝓢(mixedSpace K, �
     rw [mixedInner_mul_left_traceToEuclidean, ← mul_assoc, Units.mul_inv, one_mul]
   rw [hrew, NumberField.mixedEmbedding.integral_comp_mul_left
     (fun z ↦ 𝐞 (-mixedInner K z
-      (traceToEuclidean K (((c⁻¹ : (mixedSpace K)ˣ) : mixedSpace K) * y))) • f z) hc0,
+      (traceToEuclidean K (((c⁻¹ : (mixedSpace K)ˣ) : mixedSpace K) * y))) • f z)
+      (c : mixedSpace K),
     Complex.real_smul]
   ring
 
@@ -639,13 +640,13 @@ theorem adelicFourierFun_mem_adelicSchwartz {f : 𝔸[K] → ℂ} (hf : f ∈ ad
 
 /-- The global Fourier transform `adelicFourier K : 𝒮(𝔸_K) →ₗ[ℂ] 𝒮(𝔸_K)`. -/
 def adelicFourier : adelicSchwartz K →ₗ[ℂ] adelicSchwartz K where
-  toFun f := ⟨adelicFourierFun K f.1, adelicFourierFun_mem_adelicSchwartz K f.2⟩
-  map_add' f g := Subtype.ext (adelicFourierFun_add K f.2 g.2)
-  map_smul' c f := Subtype.ext (adelicFourierFun_smul K c f.1)
+  toFun f := ⟨adelicFourierFun K f.val, adelicFourierFun_mem_adelicSchwartz K f.property⟩
+  map_add' f g := Subtype.ext (adelicFourierFun_add K f.property g.property)
+  map_smul' c f := Subtype.ext (adelicFourierFun_smul K c f.val)
 
 @[simp]
 theorem coe_adelicFourier (f : adelicSchwartz K) :
-    (adelicFourier K f : 𝔸[K] → ℂ) = adelicFourierFun K f.1 := by
+    (adelicFourier K f : 𝔸[K] → ℂ) = adelicFourierFun K f.val := by
   unfold adelicFourier
   rfl
 
@@ -779,32 +780,32 @@ theorem adelicFourierFun_adelicFourierFun {f : 𝔸[K] → ℂ} (hf : f ∈ adel
 /-- The doubly-vanishing Schwartz–Bruhat subspace
 `𝒮₀(𝔸_K) = {f ∈ 𝒮(𝔸_K) | f 0 = 0 ∧ (adelicFourier K f) 0 = 0}`. -/
 def adelicSchwartzZero : Submodule ℂ (adelicSchwartz K) where
-  carrier := {f : adelicSchwartz K | f.1 0 = 0 ∧ (adelicFourier K f).1 0 = 0}
+  carrier := {f : adelicSchwartz K | f.val 0 = 0 ∧ (adelicFourier K f).val 0 = 0}
   zero_mem' := by simp [coe_adelicFourier, adelicFourierFun]
   add_mem' {f g} hf hg := by
     refine ⟨by simp [hf.1, hg.1], ?_⟩
-    change adelicFourierFun K (f.1 + g.1) 0 = 0
-    rw [adelicFourierFun_add K f.2 g.2, Pi.add_apply]
-    have hf2 : adelicFourierFun K f.1 0 = 0 := hf.2
-    have hg2 : adelicFourierFun K g.1 0 = 0 := hg.2
+    change adelicFourierFun K (f.val + g.val) 0 = 0
+    rw [adelicFourierFun_add K f.property g.property, Pi.add_apply]
+    have hf2 : adelicFourierFun K f.val 0 = 0 := hf.2
+    have hg2 : adelicFourierFun K g.val 0 = 0 := hg.2
     rw [hf2, hg2, add_zero]
   smul_mem' c {f} hf := by
     refine ⟨by simp [hf.1], ?_⟩
-    change adelicFourierFun K (c • f.1) 0 = 0
+    change adelicFourierFun K (c • f.val) 0 = 0
     rw [adelicFourierFun_smul, Pi.smul_apply, smul_eq_mul]
-    have hf2 : adelicFourierFun K f.1 0 = 0 := hf.2
+    have hf2 : adelicFourierFun K f.val 0 = 0 := hf.2
     rw [hf2, mul_zero]
 
 @[simp]
 theorem mem_adelicSchwartzZero_iff {f : adelicSchwartz K} :
-    f ∈ adelicSchwartzZero K ↔ f.1 0 = 0 ∧ (adelicFourier K f).1 0 = 0 := Iff.rfl
+    f ∈ adelicSchwartzZero K ↔ f.val 0 = 0 ∧ (adelicFourier K f).val 0 = 0 := Iff.rfl
 
 /-- `adelicFourier K` preserves `adelicSchwartzZero K`. -/
 theorem adelicFourier_mem_adelicSchwartzZero {f : adelicSchwartz K}
     (hf : f ∈ adelicSchwartzZero K) :
     adelicFourier K f ∈ adelicSchwartzZero K := by
   refine ⟨hf.2, ?_⟩
-  simpa [coe_adelicFourier] using (adelicFourierFun_adelicFourierFun K f.2 0).trans (by
+  simpa [coe_adelicFourier] using (adelicFourierFun_adelicFourierFun K f.property 0).trans (by
     simpa using hf.1)
 
 end NumberField.AdelicTheta

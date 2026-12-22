@@ -34,6 +34,11 @@ identifying weight systems with linear functionals on `VassilievModule k R`.
   `Combinatorics.VassilievModule.of`, `Combinatorics.VassilievModule.fourTerm`,
   `Combinatorics.VassilievModule.liftEquiv`, `Combinatorics.VassilievModule.liftEquiv_of`:
   the Vassiliev quotient module `A_k(R)` and its universal property.
+
+## References
+
+* Sergei Chmutov, *Partial-dual genus polynomial as a weight system*, arXiv:2307.15211 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -72,12 +77,12 @@ abbrev ModelDart (n : ℕ) : Type := Option (Fin 3 ⊕ Fin (2 * n))
 and `3 ↦ D₄` (`x` just after `q`). -/
 @[expose] def dartList {n : ℕ} (cfg : FourTermConfig n) (idx : Fin 4) : List (ModelDart n) :=
   let segA : List (ModelDart n) :=
-    (List.finRange cfg.a).map fun i ↦ some (Sum.inr ⟨i.1, by have := cfg.sum_eq; omega⟩)
+    (List.finRange cfg.a).map fun i ↦ some (Sum.inr ⟨i.val, by have := cfg.sum_eq; omega⟩)
   let segB : List (ModelDart n) :=
-    (List.finRange cfg.b).map fun i ↦ some (Sum.inr ⟨cfg.a + i.1, by have := cfg.sum_eq; omega⟩)
+    (List.finRange cfg.b).map fun i ↦ some (Sum.inr ⟨cfg.a + i.val, by have := cfg.sum_eq; omega⟩)
   let segC : List (ModelDart n) :=
     (List.finRange cfg.c).map fun i ↦
-      some (Sum.inr ⟨cfg.a + cfg.b + i.1, by have := cfg.sum_eq; omega⟩)
+      some (Sum.inr ⟨cfg.a + cfg.b + i.val, by have := cfg.sum_eq; omega⟩)
   let mid : List (ModelDart n) := match idx with
     | ⟨0, _⟩ => [none, some (Sum.inl 1)] ++ segB ++ [some (Sum.inl 2)]
     | ⟨1, _⟩ => [some (Sum.inl 1), none] ++ segB ++ [some (Sum.inl 2)]
@@ -93,21 +98,21 @@ theorem length_dartList {n : ℕ} (cfg : FourTermConfig n) (idx : Fin 4) :
 
 private theorem nodup_finRange_inr_zero {n len : ℕ} (hle : len ≤ 2 * n) :
     ((List.finRange len).map fun i ↦
-      (some (Sum.inr ⟨i.1, by omega⟩) : ModelDart n)).Nodup := by
+      (some (Sum.inr ⟨i.val, by omega⟩) : ModelDart n)).Nodup := by
   refine (List.nodup_finRange len).map ?_
   intro i j hij
-  have hfin : (⟨i.1, by omega⟩ : Fin (2 * n)) = ⟨j.1, by omega⟩ :=
+  have hfin : (⟨i.val, by omega⟩ : Fin (2 * n)) = ⟨j.val, by omega⟩ :=
     Sum.inr.inj (Option.some.inj hij)
   exact Fin.ext (@congrArg (Fin (2 * n)) ℕ _ _ Fin.val hfin)
 
 private theorem nodup_finRange_inr {n start len : ℕ} (hle : start + len ≤ 2 * n) :
     ((List.finRange len).map fun i ↦
-      (some (Sum.inr ⟨start + i.1, by omega⟩) : ModelDart n)).Nodup := by
+      (some (Sum.inr ⟨start + i.val, by omega⟩) : ModelDart n)).Nodup := by
   refine (List.nodup_finRange len).map ?_
   intro i j hij
-  have hfin : (⟨start + i.1, by omega⟩ : Fin (2 * n)) = ⟨start + j.1, by omega⟩ :=
+  have hfin : (⟨start + i.val, by omega⟩ : Fin (2 * n)) = ⟨start + j.val, by omega⟩ :=
     Sum.inr.inj (Option.some.inj hij)
-  have hv : start + i.1 = start + j.1 := congrArg Fin.val hfin
+  have hv : start + i.val = start + j.val := congrArg Fin.val hfin
   exact Fin.ext (by omega)
 
 private theorem nodup_concat6 {α : Type*} {x₀ x₁ x₂ x₃ : α} {A B C : List α}
@@ -236,13 +241,13 @@ theorem nodup_dartList {n : ℕ} (cfg : FourTermConfig n) (idx : Fin 4) :
   have h := cfg.sum_eq
   let segA : List (ModelDart n) :=
     (List.finRange cfg.a).map fun i ↦
-      some (Sum.inr ⟨i.1, by have := cfg.sum_eq; have := i.isLt; omega⟩)
+      some (Sum.inr ⟨i.val, by have := cfg.sum_eq; have := i.isLt; omega⟩)
   let segB : List (ModelDart n) :=
     (List.finRange cfg.b).map fun i ↦
-      some (Sum.inr ⟨cfg.a + i.1, by have := cfg.sum_eq; have := i.isLt; omega⟩)
+      some (Sum.inr ⟨cfg.a + i.val, by have := cfg.sum_eq; have := i.isLt; omega⟩)
   let segC : List (ModelDart n) :=
     (List.finRange cfg.c).map fun i ↦
-      some (Sum.inr ⟨cfg.a + cfg.b + i.1, by have := cfg.sum_eq; have := i.isLt; omega⟩)
+      some (Sum.inr ⟨cfg.a + cfg.b + i.val, by have := cfg.sum_eq; have := i.isLt; omega⟩)
   have hA : segA.Nodup := @nodup_finRange_inr_zero n cfg.a (by omega)
   have hB : segB.Nodup := @nodup_finRange_inr n cfg.a cfg.b (by omega)
   have hC : segC.Nodup := @nodup_finRange_inr n (cfg.a + cfg.b) cfg.c (by omega)
@@ -251,7 +256,7 @@ theorem nodup_dartList {n : ℕ} (cfg : FourTermConfig n) (idx : Fin 4) :
     simp only [segA, segB, List.mem_map, List.mem_finRange, true_and] at hxA hxB
     obtain ⟨i, rfl⟩ := hxA
     obtain ⟨j, hj⟩ := hxB
-    have hv : cfg.a + j.1 = i.1 := congrArg Fin.val (Sum.inr.inj (Option.some.inj hj))
+    have hv : cfg.a + j.val = i.val := congrArg Fin.val (Sum.inr.inj (Option.some.inj hj))
     have hi := i.isLt
     omega
   have hAC : segA.Disjoint segC := by
@@ -259,7 +264,7 @@ theorem nodup_dartList {n : ℕ} (cfg : FourTermConfig n) (idx : Fin 4) :
     simp only [segA, segC, List.mem_map, List.mem_finRange, true_and] at hxA hxC
     obtain ⟨i, rfl⟩ := hxA
     obtain ⟨j, hj⟩ := hxC
-    have hv : cfg.a + cfg.b + j.1 = i.1 :=
+    have hv : cfg.a + cfg.b + j.val = i.val :=
       congrArg Fin.val (Sum.inr.inj (Option.some.inj hj))
     have hi := i.isLt
     omega
@@ -268,7 +273,7 @@ theorem nodup_dartList {n : ℕ} (cfg : FourTermConfig n) (idx : Fin 4) :
     simp only [segB, segC, List.mem_map, List.mem_finRange, true_and] at hxB hxC
     obtain ⟨i, rfl⟩ := hxB
     obtain ⟨j, hj⟩ := hxC
-    have hv : cfg.a + cfg.b + j.1 = cfg.a + i.1 :=
+    have hv : cfg.a + cfg.b + j.val = cfg.a + i.val :=
       congrArg Fin.val (Sum.inr.inj (Option.some.inj hj))
     have hi := i.isLt
     omega
@@ -304,9 +309,9 @@ noncomputable def dartEquiv {n : ℕ} (cfg : FourTermConfig n) (idx : Fin 4) :
   have hlen : (cfg.dartList idx).length = 2 * (n + 2) := cfg.length_dartList idx
   have hnodup : (cfg.dartList idx).Nodup := cfg.nodup_dartList idx
   have hinj : Function.Injective (fun i : Fin (2 * (n + 2)) ↦
-      (cfg.dartList idx)[i.1]'(by rw [hlen]; exact i.isLt)) := fun i j hij ↦ by
-    have hfin : (⟨i.1, by rw [hlen]; exact i.isLt⟩ : Fin (cfg.dartList idx).length) =
-        ⟨j.1, by rw [hlen]; exact j.isLt⟩ :=
+      (cfg.dartList idx)[i.val]'(by rw [hlen]; exact i.isLt)) := fun i j hij ↦ by
+    have hfin : (⟨i.val, by rw [hlen]; exact i.isLt⟩ : Fin (cfg.dartList idx).length) =
+        ⟨j.val, by rw [hlen]; exact j.isLt⟩ :=
       (List.nodup_iff_injective_get.mp hnodup) hij
     exact Fin.ext (Fin.mk.inj hfin)
   have hcard : Fintype.card (Fin (2 * (n + 2))) = Fintype.card (ModelDart n) := by
@@ -318,7 +323,8 @@ noncomputable def dartEquiv {n : ℕ} (cfg : FourTermConfig n) (idx : Fin 4) :
 @[simp]
 theorem dartEquiv_apply {n : ℕ} (cfg : FourTermConfig n) (idx : Fin 4)
     (i : Fin (2 * (n + 2))) :
-    cfg.dartEquiv idx i = (cfg.dartList idx)[i.1]'(by rw [cfg.length_dartList]; exact i.isLt) := by
+    cfg.dartEquiv idx i =
+      (cfg.dartList idx)[i.val]'(by rw [cfg.length_dartList]; exact i.isLt) := by
   dsimp only [dartEquiv]
   rw [Equiv.ofBijective_apply]
 
@@ -478,18 +484,18 @@ abbrev WeightSystem (k : ℕ) (R : Type*) [AddCommGroup R] : Type _ :=
 
 /-- Every `WeightSystem k R` satisfies the four-term relation. -/
 theorem WeightSystem.satisfiesFourTerm {k : ℕ} {R : Type*} [AddCommGroup R]
-    (w : WeightSystem k R) : SatisfiesFourTerm w.1 :=
-  w.2
+    (w : WeightSystem k R) : SatisfiesFourTerm w.val :=
+  w.property
 
 /-- Evaluation of a `WeightSystem k R` on a four-term tuple. -/
 theorem WeightSystem.map_fourTerm {k : ℕ} {R : Type*} [AddCommGroup R]
     (w : WeightSystem k R) {c₁ c₂ c₃ c₄ : ChordDiagram k} (h : IsFourTermTuple c₁ c₂ c₃ c₄) :
-    w.1 c₁ - w.1 c₂ + w.1 c₃ - w.1 c₄ = 0 :=
-  w.2 h
+    w.val c₁ - w.val c₂ + w.val c₃ - w.val c₄ = 0 :=
+  w.property h
 
 /-- The `R`-submodule of the free module `ChordDiagram k →₀ R` spanned by all four-term relations
 `single c₁ 1 - single c₂ 1 + single c₃ 1 - single c₄ 1`. -/
-noncomputable def fourTermSubmodule (k : ℕ) (R : Type*) [CommRing R] :
+@[expose] noncomputable def fourTermSubmodule (k : ℕ) (R : Type*) [CommRing R] :
     Submodule R (ChordDiagram k →₀ R) :=
   Submodule.span R
     {x : ChordDiagram k →₀ R | ∃ c₁ c₂ c₃ c₄ : ChordDiagram k, IsFourTermTuple c₁ c₂ c₃ c₄ ∧
@@ -505,7 +511,7 @@ namespace VassilievModule
 
 /-- Canonical map sending a chord diagram `c : ChordDiagram k` to its class in
 `VassilievModule k R`. -/
-noncomputable def of (k : ℕ) (R : Type*) [CommRing R] (c : ChordDiagram k) :
+@[expose] noncomputable def of (k : ℕ) (R : Type*) [CommRing R] (c : ChordDiagram k) :
     VassilievModule k R :=
   Submodule.Quotient.mk (Finsupp.single c 1)
 
@@ -522,9 +528,9 @@ to `R`-linear functionals `VassilievModule k R →ₗ[R] R`. -/
 noncomputable def liftEquiv (k : ℕ) (R : Type*) [CommRing R] :
     WeightSystem k R ≃ (VassilievModule k R →ₗ[R] R) where
   toFun w :=
-    (fourTermSubmodule k R).liftQ (Finsupp.linearCombination R w.1) fun x hx ↦ by
+    (fourTermSubmodule k R).liftQ (Finsupp.linearCombination R w.val) fun x hx ↦ by
       rw [LinearMap.mem_ker]
-      refine Submodule.span_induction (p := fun y _ ↦ Finsupp.linearCombination R w.1 y = 0)
+      refine Submodule.span_induction (p := fun y _ ↦ Finsupp.linearCombination R w.val y = 0)
         ?_ ?_ ?_ ?_ hx
       · rintro y ⟨c₁, c₂, c₃, c₄, h4T, rfl⟩
         simp only [map_sub, map_add, Finsupp.linearCombination_single, one_smul]
@@ -539,8 +545,8 @@ noncomputable def liftEquiv (k : ℕ) (R : Type*) [CommRing R] :
       rw [← map_sub, ← map_add, ← map_sub, fourTerm h4T, map_zero]⟩
   left_inv w := by
     ext c
-    change ((fourTermSubmodule k R).liftQ (Finsupp.linearCombination R w.1) _)
-      (Submodule.Quotient.mk (Finsupp.single c 1)) = w.1 c
+    change ((fourTermSubmodule k R).liftQ (Finsupp.linearCombination R w.val) _)
+      (Submodule.Quotient.mk (Finsupp.single c 1)) = w.val c
     rw [Submodule.liftQ_apply, Finsupp.linearCombination_single, one_smul]
   right_inv φ := by
     refine LinearMap.ext fun x ↦ ?_
@@ -563,9 +569,9 @@ noncomputable def liftEquiv (k : ℕ) (R : Type*) [CommRing R] :
 @[simp]
 theorem liftEquiv_of {k : ℕ} {R : Type*} [CommRing R] (w : WeightSystem k R)
     (c : ChordDiagram k) :
-    liftEquiv k R w (of k R c) = w.1 c := by
-  change ((fourTermSubmodule k R).liftQ (Finsupp.linearCombination R w.1) _)
-    (Submodule.Quotient.mk (Finsupp.single c 1)) = w.1 c
+    liftEquiv k R w (of k R c) = w.val c := by
+  change ((fourTermSubmodule k R).liftQ (Finsupp.linearCombination R w.val) _)
+    (Submodule.Quotient.mk (Finsupp.single c 1)) = w.val c
   rw [Submodule.liftQ_apply, Finsupp.linearCombination_single, one_smul]
 
 end VassilievModule

@@ -176,7 +176,7 @@ private lemma ae_eq_of_ae_eq_predictable {E : Type*} {f g : ℝ≥0 × Ω → E}
 theorem memLp_predictableHalfLineMeasure_iff {E : Type*} [NormedAddCommGroup E] {f : ℝ≥0 × Ω → E}
     (hf : StronglyMeasurable[ℱ.predictable] f) (p : ℝ≥0∞) :
     MemLp f p (ℱ.predictableHalfLineMeasure P) ↔ MemLp f p (nnvolume.prod P) := by
-  simp only [MemLp, predictableHalfLineMeasure_def, eLpNorm_trim ℱ.predictable_le_prod hf]
+  rw [MemLp, MemLp, predictableHalfLineMeasure_def, inhmgELpNorm_trim ℱ.predictable_le_prod hf]
 
 /-- Bochner integral of a strongly progressive function against `progressiveHalfLineMeasure`. -/
 theorem integral_progressiveHalfLineMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -207,7 +207,7 @@ private lemma ae_eq_of_ae_eq_progressive {E : Type*} {f g : ℝ≥0 × Ω → E}
 theorem memLp_progressiveHalfLineMeasure_iff {E : Type*} [NormedAddCommGroup E] {f : ℝ≥0 × Ω → E}
     (hf : StronglyMeasurable[ℱ.progressive] f) (p : ℝ≥0∞) :
     MemLp f p (ℱ.progressiveHalfLineMeasure P) ↔ MemLp f p (nnvolume.prod P) := by
-  simp only [MemLp, progressiveHalfLineMeasure_def, eLpNorm_trim ℱ.progressive_le_prod hf]
+  rw [MemLp, MemLp, progressiveHalfLineMeasure_def, inhmgELpNorm_trim ℱ.progressive_le_prod hf]
 
 end MeasureTheory.Filtration
 
@@ -321,8 +321,9 @@ private lemma eLpNorm_progressive_eq_predictable {ℱ : Filtration ℝ≥0 m} {P
 
 private lemma memLp_progressive_of_predictableL2 {ℱ : Filtration ℝ≥0 m} {P : Measure Ω}
     {E : Type*} [NormedAddCommGroup E] (V : PredictableL2 ℱ P E) :
-    MemLp V 2 (ℱ.progressiveHalfLineMeasure P) := by
-  rw [MemLp, eLpNorm_progressive_eq_predictable V]; exact Lp.memLp V
+    MemLp V 2 (ℱ.progressiveHalfLineMeasure P) :=
+  memLp_of_memLp_trim ℱ.predictable_le_progressive <| by
+    rw [ℱ.trim_progressiveHalfLineMeasure P]; exact Lp.memLp V
 
 private lemma ext_progressive_of_prod {ℱ : Filtration ℝ≥0 m} {P : Measure Ω} {E : Type*}
     [NormedAddCommGroup E] {U₁ U₂ : ProgressiveL2 ℱ P E}
@@ -823,7 +824,8 @@ theorem brownianIntegrable_predictableRep_coord (U : ProgressiveL2 ℱ P (Euclid
       U.memLp_predictableRep
     have hrest := hcoord.restrict (Ioc 0 T ×ˢ (univ : Set Ω))
     rw [← Measure.restrict_prod_eq_prod_univ] at hrest
-    rwa [NNReal.comap_volume_restrict_Ioc T, ← nnvolume_def]
+    rwa [show (0 : ℝ) = ((0 : ℝ≥0) : ℝ) from rfl,
+      Measure.comap_coe_nnreal_restrict_Ioc volume 0 T, ← nnvolume_def]
 
 /-- Every coordinate `(U.predictableRep t ω).ofLp i` satisfies `LocallyBrownianIntegrable ℱ P`. -/
 theorem locallyBrownianIntegrable_predictableRep_coord
@@ -836,7 +838,9 @@ private lemma ae_memLp_coord_Ioc (U : ProgressiveL2 ℱ P (EuclideanSpace ℝ q)
       MemLp (fun s ↦ (U.predictableRep s ω).ofLp i) 2 (nnvolume.restrict (Ioc 0 T)) := by
   rw [ae_all_iff]; intro i
   filter_upwards [(U.locallyBrownianIntegrable_predictableRep_coord i).ae_memLp] with ω hω T
-  simpa only [NNReal.comap_volume_restrict_Ioc T, ← nnvolume_def] using hω T
+  have h := hω T
+  rwa [show (0 : ℝ) = ((0 : ℝ≥0) : ℝ) from rfl,
+    Measure.comap_coe_nnreal_restrict_Ioc volume 0 T, ← nnvolume_def] at h
 
 /-- Outside a single `P`-null set, `s ↦ B *ᵥ (U.predictableRep s ω).ofLp` is Bochner integrable on
 `(0, T]` with respect to `TauCeti.nnvolume` simultaneously for all `T : ℝ≥0`. -/
@@ -1045,7 +1049,7 @@ theorem exists_progressiveL2_filteredBrownian_nontrivial_fin_two :
     intro T; let : MeasurableSpace Ω := ℱ T
     have hset : MeasurableSet {p : Iic T × Ω | (p.1 : ℝ≥0) ∈ Ioc (0 : ℝ≥0) 1} :=
       (measurableSet_Ioc : MeasurableSet (Ioc (0 : ℝ≥0) 1)).preimage
-        (measurable_subtype_coe.comp measurable_fst)
+        (measurable_subtypeVal.comp measurable_fst)
     convert (hu₀_prog T).indicator hset using 1; ext ⟨t, ω⟩; simp only [u, indicator_apply]; rfl
   have hnorm_sq (t : ℝ≥0) (ω : Ω) :
       ‖u t ω‖ ^ 2 = (Ioc (0 : ℝ≥0) 1).indicator (fun s ↦ (W s ω) ^ 2 + (s : ℝ) ^ 2) t := by
@@ -1107,7 +1111,7 @@ theorem exists_progressiveL2_filteredBrownian_nontrivial_fin_two :
   have hpos : 0 < ‖ProgressiveL2.ofProg hu hLp‖ := by
     nlinarith [norm_nonneg (ProgressiveL2.ofProg hu hLp), hnorm_val]
   let ω₀ : Ω := fun _ ↦ ContinuousMap.const unitInterval 0
-  let ω₁ : Ω := fun _ : ℕ ↦ ⟨fun x : unitInterval ↦ (x : ℝ), continuous_subtype_val⟩
+  let ω₁ : Ω := fun _ : ℕ ↦ ⟨fun x : unitInterval ↦ (x : ℝ), continuous_subtypeVal⟩
   have hmem1 : (1 : ℝ≥0) ∈ Ioc (0 : ℝ≥0) 1 := ⟨zero_lt_one, le_rfl⟩
   have ht_ne : u 0 ≠ u 1 := fun h ↦ by
     have h1 := congrArg (fun f : Ω → EuclideanSpace ℝ (Fin 2) ↦ (f ω₀) 1) h

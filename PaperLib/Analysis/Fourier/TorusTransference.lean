@@ -4,7 +4,11 @@ public import PaperLib.Analysis.Fourier.TorusGaussianWindow
 public import PaperLib.Analysis.Fourier.TorusMultiplier
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 public import TauCeti.Analysis.Fourier.Torus.Smooth
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
@@ -37,6 +41,11 @@ theorem on `UnitAddTorus (Fin d)` for $1 < p < \infty$, strictly under standard 
   `UnitAddTorus.eLpNorm_scalarMultiplierCLM_smooth_le`,
   `UnitAddTorus.eLpNorm_scalarMultiplierCLM_smooth_zero_mean_le`: the Torus Mihlin--Hörmander
   multiplier theorem for $1 < p < \infty$.
+
+## References
+
+* Niko Nikov, Leonardo Tolomeo, *Gaussian measures under the Navier-Stokes and heat flows are
+  mutually singular*, arXiv:2610.23591 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -256,8 +265,8 @@ private lemma integral_torusTrigPoly_multiplier_mul_conj_le {d : ℕ} {p : ℝ�
           ((𝓕 ((U n).toLp 2) : Lp ℂ 2 volume) ξ)) =ᵐ[volume]
         fun ξ ↦ M ξ * 𝓕 (U n) ξ * conj (𝓕 (V n) ξ) := by
       rw [SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq]
-      filter_upwards [hM_ae, (𝓕 (U n)).coeFn_toLp 2 volume,
-        (𝓕 (V n)).coeFn_toLp 2 volume] with ξ h1 h2 h3
+      filter_upwards [hM_ae, (𝓕 (U n)).coeFn_toLp (p := 2) (by norm_num) volume,
+        (𝓕 (V n)).coeFn_toLp (p := 2) (by norm_num) volume] with ξ h1 h2 h3
       rw [h1, h2, h3, RCLike.inner_apply]
       ring
     rw [integral_congr_ae hae_int]
@@ -283,9 +292,9 @@ private lemma integral_torusTrigPoly_multiplier_mul_conj_le {d : ℕ} {p : ℝ�
       let f₂ := 𝓕 (gaussWindowTerm (div_pos hε hq_pos) ℓ)
       have hmul_int :
           Integrable (fun ξ : EuclideanSpace ℝ (Fin d) ↦ f₁ ξ * conj (f₂ ξ)) volume := by
-        have hm1 : MemLp (f₁ : EuclideanSpace ℝ (Fin d) → ℂ) 2 volume := f₁.memLp 2
+        have hm1 : MemLp (f₁ : EuclideanSpace ℝ (Fin d) → ℂ) 2 volume := f₁.memLp 2 (by norm_num)
         have hm2 : MemLp (fun ξ ↦ conj (f₂ ξ)) 2 volume :=
-          Complex.conjCLE.toContinuousLinearMap.comp_memLp' (f₂.memLp 2)
+          Complex.conjCLE.toContinuousLinearMap.comp_memLp' (f₂.memLp 2 (by norm_num))
         exact hm1.integrable_mul hm2
       have hM_meas : AEStronglyMeasurable M volume := hM_cont.aestronglyMeasurable
       have hprod_int : Integrable (fun ξ : EuclideanSpace ℝ (Fin d) ↦
@@ -371,10 +380,10 @@ private lemma integral_torusTrigPoly_multiplier_mul_conj_le {d : ℕ} {p : ℝ�
         exact TauCeti.enorm_integral_inner_le (p := q) (q := p)
       have hV_norm : eLpNorm ((V n).toLp 2) q volume =
           eLpNorm (V n : EuclideanSpace ℝ (Fin d) → ℂ) q volume :=
-        eLpNorm_congr_ae ((V n).coeFn_toLp 2 volume)
+        eLpNorm_congr_ae ((V n).coeFn_toLp (p := 2) (by norm_num) volume)
       have hU_norm : eLpNorm ((U n).toLp 2) p volume =
           eLpNorm (U n : EuclideanSpace ℝ (Fin d) → ℂ) p volume :=
-        eLpNorm_congr_ae ((U n).coeFn_toLp 2 volume)
+        eLpNorm_congr_ae ((U n).coeFn_toLp (p := 2) (by norm_num) volume)
       have hU_le : eLpNorm (U n : EuclideanSpace ℝ (Fin d) → ℂ) p volume ≤
           ENNReal.ofReal ((1 + 2 * ε ^ (1 / 2 : ℝ)) ^ ((d : ℝ) / p.toReal)) * EP := by
         have h := eLpNorm_gaussianWindow_trigPoly_le hε hp1_r s₁ c₁
@@ -616,8 +625,8 @@ private lemma trigPolyMulMap_apply {d : ℕ} (p : ℝ≥0∞) [Fact (1 ≤ p)] (
   simp only [trigPolyMulMap, Finsupp.linearCombination_apply, Finsupp.sum, ← map_smul, ← map_sum]
   congr 1
   ext x
-  simp only [ContinuousMap.coe_mk, torusTrigPoly_apply, ContinuousMap.coe_sum,
-    ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [ContinuousMap.coe_mk, torusTrigPoly_apply, FunLike.coe_sum,
+    FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   exact Finset.sum_congr rfl fun k _ ↦ by ring
 
 private lemma trigPolyMulMap_trigPolyFinsupp {d : ℕ} (p : ℝ≥0∞) [Fact (1 ≤ p)]
@@ -1090,7 +1099,8 @@ theorem eLpNorm_torusTrigPoly_mihlin_le {d : ℕ} (hd : 1 ≤ d) {N : ℕ} (hN :
       eLpNorm (Lp.fourierMultiplierCLM ℂ mCut_lp f) p volume ≤
         ENNReal.ofReal ((C₀ * K * A : ℝ≥0) : ℝ) * eLpNorm f p volume := by
     intro f
-    have hf := hC₀ (contDiff_mihlinCutoffSymbol hm).contDiffOn (hK hm hmA) mCut_lp hmCut_ae f
+    have hf := hC₀ ((contDiff_mihlinCutoffSymbol hm).of_le (mod_cast le_top)).contDiffOn
+      (hK hm hmA) mCut_lp hmCut_ae f
     simpa [ENNReal.ofReal_coe_nnreal, NNReal.coe_mul, mul_assoc] using hf
   have htrans := eLpNorm_torusTrigPoly_multiplier_le hp hp_top hmCut_cont mCut_lp hmCut_ae
     (C₀ * K * A).coe_nonneg hT s c
@@ -1229,7 +1239,8 @@ theorem eLpNorm_scalarMultiplierCLM_smooth_le {d : ℕ} (hd : 1 ≤ d) {N : ℕ}
       eLpNorm (Lp.fourierMultiplierCLM ℂ mCut_lp g) p volume ≤
         ENNReal.ofReal ((C₀ * K * A : ℝ≥0) : ℝ) * eLpNorm g p volume := by
     intro g
-    have hg := hC₀ (contDiff_mihlinCutoffSymbol hm).contDiffOn (hK hm hmA) mCut_lp hmCut_ae g
+    have hg := hC₀ ((contDiff_mihlinCutoffSymbol hm).of_le (mod_cast le_top)).contDiffOn
+      (hK hm hmA) mCut_lp hmCut_ae g
     simpa [ENNReal.ofReal_coe_nnreal, NNReal.coe_mul, mul_assoc] using hg
   have hmCut_bd : ∃ B, ∀ k : Fin d → ℤ, ‖mCut (WithLp.toLp 2 fun i ↦ (k i : ℝ))‖ ≤ B :=
     ⟨A, fun _ ↦ norm_mihlinCutoffSymbol_le A.coe_nonneg hm0 _⟩

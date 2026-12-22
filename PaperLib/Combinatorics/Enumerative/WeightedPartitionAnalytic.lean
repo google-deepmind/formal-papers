@@ -58,6 +58,11 @@ $\sum_{k = 0}^\infty \alpha(k + 1) \lVert q \rVert^{k + 1}$ converges—we estab
   `summable_real_weightedPartitionCount_const_one_half`,
   `one_lt_tsum_real_weightedPartitionCount_const_one_half`,
   `tsum_real_weightedPartitionCount_const_one_half_lt_id_half`.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Log-Concavity of Infinite Product Generating Functions*,
+  arXiv:2202.00627 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -428,7 +433,7 @@ private lemma prod_range_inv_one_sub_pow_le_exp {α : ℕ → ℕ} {r : ℝ} (hr
       _ ≤ (Real.exp (r ^ (k + 1) / (1 - r))) ^ α (k + 1) :=
           pow_le_pow_left₀ (inv_nonneg.mpr hpos.le) hbase _
       _ = Real.exp ((α (k + 1) : ℝ) * r ^ (k + 1) / (1 - r)) := by
-          rw [← Real.exp_nat_mul]; ring_nf
+          rw [← Real.exp_natCast_mul]; ring_nf
   calc (∏ k ∈ Finset.range N, ((1 - r ^ (k + 1)) ^ α (k + 1))⁻¹)
       ≤ ∏ k ∈ Finset.range N, Real.exp ((α (k + 1) : ℝ) * r ^ (k + 1) / (1 - r)) :=
         Finset.prod_le_prod₀ (fun k _ ↦ inv_nonneg.mpr (pow_nonneg
@@ -535,7 +540,7 @@ private lemma tprod_subtype_inv_one_sub_pow_eq_tprod_indicator {S : Set ℕ}
       ∏' k : ℕ, ((1 - q ^ (k + 1)) ^ (S.indicator α (k + 1)))⁻¹ := by
   let i : S → ℕ := fun k ↦ (k : ℕ) - 1
   have hi : Function.Injective i := fun a b hab ↦ by
-    have ha := hS a.1 a.2; have hb := hS b.1 b.2
+    have ha := hS a.val a.property; have hb := hS b.val b.property
     exact Subtype.ext (by dsimp only [i] at hab; omega)
   have hsupp : Function.mulSupport
       (fun k : ℕ ↦ ((1 - q ^ (k + 1)) ^ (S.indicator α (k + 1)))⁻¹) ⊆ Set.range i := by
@@ -543,8 +548,8 @@ private lemma tprod_subtype_inv_one_sub_pow_eq_tprod_indicator {S : Set ℕ}
     exact hk (by simp [Set.indicator_of_notMem (fun hm ↦ hnot ⟨⟨k + 1, hm⟩, by simp [i]⟩)])
   rw [← hi.tprod_eq hsupp]
   refine tprod_congr fun k ↦ ?_
-  have hk1 : (k : ℕ) - 1 + 1 = (k : ℕ) := Nat.sub_add_cancel (hS k.1 k.2)
-  dsimp only [i]; rw [hk1, Set.indicator_of_mem k.2]
+  have hk1 : (k : ℕ) - 1 + 1 = (k : ℕ) := Nat.sub_add_cancel (hS k.val k.property)
+  dsimp only [i]; rw [hk1, Set.indicator_of_mem k.property]
 
 section Complete
 

@@ -39,6 +39,11 @@ for triangular matrices:
 * `Matrix.saitStep`, `Matrix.saitBasicCore`, `Matrix.saitBasic`,
   `Matrix.saitBasic_id_eq_jacobiApproxInv`, `Matrix.saitBasic_id_eq_inv`,
   `Matrix.saitBasic_isTriangular`, `Matrix.isUnit_saitBasic_of_isTriangular`.
+
+## References
+
+* Zhongjie Lu, *A sparse approximate inverse for triangular matrices based on Jacobi iteration*,
+  arXiv:2106.12836 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -101,20 +106,18 @@ theorem isTriangular_one [DecidableEq ι] [One R] :
   Or.inl blockTriangular_one
 
 /-- A square matrix `T` is strictly triangular if it is either strictly upper triangular or
-strictly lower triangular (`Matrix.IsStrictlyBlockTriangular` along `OrderDual.toDual`). -/
+strictly lower triangular. -/
 def IsStrictlyTriangular (T : Matrix ι ι R) : Prop :=
-  T.IsStrictlyUpperTriangular ∨ T.IsStrictlyBlockTriangular (OrderDual.toDual : ι → ιᵒᵈ)
+  T.IsStrictlyUpperTriangular ∨ T.IsStrictlyLowerTriangular
 
 /-- Definitional expansion of `Matrix.IsStrictlyTriangular`. -/
 theorem isStrictlyTriangular_def (T : Matrix ι ι R) :
-    IsStrictlyTriangular T =
-      (T.IsStrictlyUpperTriangular ∨ T.IsStrictlyBlockTriangular (OrderDual.toDual : ι → ιᵒᵈ)) :=
+    IsStrictlyTriangular T = (T.IsStrictlyUpperTriangular ∨ T.IsStrictlyLowerTriangular) :=
   rfl
 
 /-- Characterization of `Matrix.IsStrictlyTriangular`. -/
 theorem isStrictlyTriangular_iff :
-    IsStrictlyTriangular T ↔
-      T.IsStrictlyUpperTriangular ∨ T.IsStrictlyBlockTriangular (OrderDual.toDual : ι → ιᵒᵈ) :=
+    IsStrictlyTriangular T ↔ T.IsStrictlyUpperTriangular ∨ T.IsStrictlyLowerTriangular :=
   Iff.rfl
 
 /-- Every strictly upper-triangular matrix is strictly triangular. -/
@@ -123,26 +126,26 @@ theorem IsStrictlyUpperTriangular.isStrictlyTriangular
   Or.inl hT
 
 /-- Every strictly lower-triangular matrix is strictly triangular. -/
-theorem IsStrictlyBlockTriangular.isStrictlyTriangular
-    (hT : T.IsStrictlyBlockTriangular (OrderDual.toDual : ι → ιᵒᵈ)) : IsStrictlyTriangular T :=
+theorem IsStrictlyLowerTriangular.isStrictlyTriangular
+    (hT : T.IsStrictlyLowerTriangular) : IsStrictlyTriangular T :=
   Or.inr hT
 
 /-- Every diagonal entry of a strictly triangular matrix vanishes. -/
 theorem IsStrictlyTriangular.diag_eq_zero (hT : IsStrictlyTriangular T) (i : ι) :
     T i i = 0 :=
-  hT.elim (fun h ↦ h.diag_eq_zero i) (fun h ↦ h.diag_eq_zero i)
+  hT.elim (fun h ↦ h le_rfl) (fun h ↦ h le_rfl)
 
 /-- Every strictly triangular matrix is triangular. -/
 theorem IsStrictlyTriangular.isTriangular (hT : IsStrictlyTriangular T) :
     IsTriangular T :=
-  hT.elim (fun h ↦ Or.inl h.isUpperTriangular) (fun h ↦ Or.inr h.blockTriangular)
+  hT.elim (fun h ↦ Or.inl h.blockTriangular) (fun h ↦ Or.inr h.blockTriangular)
 
 /-- Transposing a strictly triangular matrix yields a strictly triangular matrix. -/
 theorem IsStrictlyTriangular.transpose (hT : IsStrictlyTriangular T) :
     IsStrictlyTriangular Tᵀ := by
   rcases hT with h | h
   · exact Or.inr h.transpose
-  · exact Or.inl fun i j hij ↦ h (i := j) (j := i) (by simpa [OrderDual.toDual_lt_toDual] using hij)
+  · exact Or.inl fun _ _ hij ↦ h (OrderDual.toDual_le_toDual.mpr hij)
 
 /-- A transposed matrix is strictly triangular if and only if the original matrix is strictly
 triangular. -/
@@ -155,7 +158,7 @@ end Preorder
 
 section MulSelf
 
-variable {ι R : Type*} [Fintype ι] [Preorder ι] [NonUnitalNonAssocSemiring R] {T : Matrix ι ι R}
+variable {ι R : Type*} [Fintype ι] [LinearOrder ι] [NonUnitalNonAssocSemiring R] {T : Matrix ι ι R}
 
 /-- Multiplying a strictly triangular matrix by itself preserves strict triangularity. -/
 theorem IsStrictlyTriangular.mul_self (hT : IsStrictlyTriangular T) :
@@ -164,34 +167,33 @@ theorem IsStrictlyTriangular.mul_self (hT : IsStrictlyTriangular T) :
 
 end MulSelf
 
-section LinearOrder
+section PartialOrder
 
-variable {ι R : Type*} [LinearOrder ι] [Zero R] {T : Matrix ι ι R}
+variable {ι R : Type*} [PartialOrder ι] [Zero R] {T : Matrix ι ι R}
 
-/-- Over a linear order, `T` is strictly lower triangular iff it is lower triangular with zero
+/-- Over a partial order, `T` is strictly lower triangular iff it is lower triangular with zero
 diagonal. -/
-theorem isStrictlyBlockTriangular_toDual_iff :
-    T.IsStrictlyBlockTriangular (OrderDual.toDual : ι → ιᵒᵈ) ↔
-      T.IsLowerTriangular ∧ ∀ i : ι, T i i = 0 := by
-  rw [isStrictlyBlockTriangular_iff_blockTriangular_and_eq]
+theorem isStrictlyLowerTriangular_iff_isLowerTriangular_and_diag :
+    T.IsStrictlyLowerTriangular ↔ T.IsLowerTriangular ∧ ∀ i : ι, T i i = 0 := by
+  rw [IsStrictlyLowerTriangular, strictBlockTriangular_iff_blockTriangular_and_eq_zero]
   refine and_congr_right fun _ ↦ ⟨fun h i ↦ h rfl, fun h i j hij ↦ ?_⟩
   cases OrderDual.toDual.injective hij
   exact h i
 
-/-- Over a linear order, a square matrix is strictly triangular if and only if it is triangular and
-every diagonal entry vanishes. -/
+/-- Over a partial order, a square matrix is strictly triangular if and only if it is triangular
+and every diagonal entry vanishes. -/
 theorem isStrictlyTriangular_iff_isTriangular_and_diag :
     IsStrictlyTriangular T ↔ IsTriangular T ∧ ∀ i : ι, T i i = 0 := by
   rw [isStrictlyTriangular_iff, isTriangular_iff,
     isStrictlyUpperTriangular_iff_isUpperTriangular_and_diag,
-    isStrictlyBlockTriangular_toDual_iff]
+    isStrictlyLowerTriangular_iff_isLowerTriangular_and_diag]
   tauto
 
-end LinearOrder
+end PartialOrder
 
 section Nilpotent
 
-variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [Preorder ι] [Semiring R] {T : Matrix ι ι R}
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder ι] [Semiring R] {T : Matrix ι ι R}
 
 /-- Every positive power `1 ≤ k` of a strictly triangular matrix is strictly triangular. -/
 theorem IsStrictlyTriangular.pow (hT : IsStrictlyTriangular T) {k : ℕ} (hk : 1 ≤ k) :
@@ -211,14 +213,15 @@ theorem IsStrictlyTriangular.pow (hT : IsStrictlyTriangular T) {k : ℕ} (hk : 1
 /-- Any strictly triangular matrix on `ι` vanishes at power `Fintype.card ι`. -/
 theorem IsStrictlyTriangular.pow_card_eq_zero (hT : IsStrictlyTriangular T) :
     T ^ Fintype.card ι = 0 :=
-  hT.elim (fun h ↦ h.pow_card_eq_zero) (fun h ↦ h.pow_card_eq_zero)
+  hT.elim (fun h ↦ pow_card_eq_zero_of_apply_eq_zero_of_le (b := id) fun _ _ hij ↦ h hij)
+    (fun h ↦ pow_card_eq_zero_of_apply_eq_zero_of_le (b := OrderDual.toDual) fun _ _ hij ↦ h hij)
 
 /-- Any strictly triangular matrix on `ι` vanishes at every power `k ≥ Fintype.card ι`. -/
 theorem IsStrictlyTriangular.pow_eq_zero_of_card_le (hT : IsStrictlyTriangular T)
     {k : ℕ} (hk : Fintype.card ι ≤ k) : T ^ k = 0 :=
   pow_eq_zero_of_le hk hT.pow_card_eq_zero
 
-/-- Every strictly triangular matrix on a finite preordered index set is nilpotent. -/
+/-- Every strictly triangular matrix on a finite linearly ordered index set is nilpotent. -/
 theorem IsStrictlyTriangular.isNilpotent (hT : IsStrictlyTriangular T) :
     IsNilpotent T :=
   ⟨Fintype.card ι, hT.pow_card_eq_zero⟩
@@ -402,19 +405,18 @@ triangular. -/
 theorem isStrictlyUpperTriangular_jacobiIterMatrix [LinearOrder ι] {T : Matrix ι ι K}
     (hT : T.IsUpperTriangular) (hdiag : ∀ i : ι, T i i ≠ 0) :
     (jacobiIterMatrix T).IsStrictlyUpperTriangular := by
-  rw [isStrictlyUpperTriangular_iff_le]
   intro i j hji
   rw [jacobiIterMatrix_apply hdiag]
   rcases lt_or_eq_of_le hji with hlt | rfl
-  · simp [hlt.ne', hT hlt]
+  · simp [hT hlt]
   · simp
 
 /-- If `T` is lower triangular with nonzero diagonal, then `jacobiIterMatrix T` is strictly lower
-triangular (`IsStrictlyBlockTriangular` with respect to `OrderDual.toDual`). -/
-theorem isStrictlyBlockTriangular_jacobiIterMatrix_toDual [LinearOrder ι] {T : Matrix ι ι K}
+triangular. -/
+theorem isStrictlyLowerTriangular_jacobiIterMatrix [LinearOrder ι] {T : Matrix ι ι K}
     (hT : T.IsLowerTriangular) (hdiag : ∀ i : ι, T i i ≠ 0) :
-    (jacobiIterMatrix T).IsStrictlyBlockTriangular (OrderDual.toDual : ι → ιᵒᵈ) := by
-  rw [isStrictlyBlockTriangular_toDual_iff]
+    (jacobiIterMatrix T).IsStrictlyLowerTriangular := by
+  rw [isStrictlyLowerTriangular_iff_isLowerTriangular_and_diag]
   refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
   · have hij' : i < j := OrderDual.toDual_lt_toDual.mp hij
     simp [jacobiIterMatrix_apply hdiag, hij'.ne, hT hij]
@@ -426,7 +428,7 @@ theorem isStrictlyTriangular_jacobiIterMatrix [LinearOrder ι] {T : Matrix ι ι
     (hT : IsTriangular T) (hdiag : ∀ i : ι, T i i ≠ 0) :
     IsStrictlyTriangular (jacobiIterMatrix T) :=
   hT.elim (fun h ↦ Or.inl (isStrictlyUpperTriangular_jacobiIterMatrix h hdiag))
-    (fun h ↦ Or.inr (isStrictlyBlockTriangular_jacobiIterMatrix_toDual h hdiag))
+    (fun h ↦ Or.inr (isStrictlyLowerTriangular_jacobiIterMatrix h hdiag))
 
 /-- If `T` is triangular with nonzero diagonal on `ι`, then
 `(jacobiIterMatrix T) ^ Fintype.card ι = 0`. -/
@@ -907,16 +909,16 @@ theorem saitBasicCore_isUpperUnitriangular {ι R : Type*} [Fintype ι] [Decidabl
   | succ m ih =>
     rw [saitBasicCore_succ]
     have hmul : (T₀ * saitBasicCore T₀ drop m).IsStrictlyUpperTriangular :=
-      hT₀.mul_right ih.isUpperTriangular
+      hT₀.mul_blockTriangular ih.isUpperTriangular
     refine hdrop _ ((isUpperUnitriangular_def _).mpr
-      ⟨hmul.isUpperTriangular.add blockTriangular_one, fun i ↦ ?_⟩)
-    rw [Matrix.add_apply, hmul.diag_eq_zero i, one_apply_eq, zero_add]
+      ⟨hmul.blockTriangular.add blockTriangular_one, fun i ↦ ?_⟩)
+    rw [Matrix.add_apply, hmul le_rfl, one_apply_eq, zero_add]
 
 /-- If `T₀` is strictly lower triangular and `drop` preserves `IsUnitLowerTriangular`, then every
 iterate `saitBasicCore T₀ drop m` is unit lower triangular. -/
 theorem saitBasicCore_isUnitLowerTriangular {ι R : Type*} [Fintype ι] [DecidableEq ι]
     [LinearOrder ι] [Semiring R] {T₀ : Matrix ι ι R} {drop : Matrix ι ι R → Matrix ι ι R}
-    (hT₀ : T₀.IsStrictlyBlockTriangular (OrderDual.toDual : ι → ιᵒᵈ))
+    (hT₀ : T₀.IsStrictlyLowerTriangular)
     (hdrop : ∀ M : Matrix ι ι R, M.IsUnitLowerTriangular → (drop M).IsUnitLowerTriangular)
     (m : ℕ) :
     (saitBasicCore T₀ drop m).IsUnitLowerTriangular := by
@@ -924,11 +926,10 @@ theorem saitBasicCore_isUnitLowerTriangular {ι R : Type*} [Fintype ι] [Decidab
   | zero => simp
   | succ m ih =>
     rw [saitBasicCore_succ]
-    have hmul : (T₀ * saitBasicCore T₀ drop m).IsStrictlyBlockTriangular
-        (OrderDual.toDual : ι → ιᵒᵈ) :=
-      hT₀.mul_right ih.isLowerTriangular
+    have hmul : (T₀ * saitBasicCore T₀ drop m).IsStrictlyLowerTriangular :=
+      hT₀.mul_blockTriangular ih.isLowerTriangular
     refine hdrop _ ⟨hmul.blockTriangular.add blockTriangular_one, fun i ↦ ?_⟩
-    rw [Matrix.add_apply, hmul.diag_eq_zero i, one_apply_eq, zero_add]
+    rw [Matrix.add_apply, hmul le_rfl, one_apply_eq, zero_add]
 
 section FieldPreservation
 
@@ -953,7 +954,7 @@ theorem saitBasicCore_jacobiIterMatrix_isUnitLowerTriangular {T : Matrix ι ι K
     (m : ℕ) :
     (saitBasicCore (jacobiIterMatrix T) drop m).IsUnitLowerTriangular :=
   saitBasicCore_isUnitLowerTriangular
-    (isStrictlyBlockTriangular_jacobiIterMatrix_toDual hT hdiag) hdrop m
+    (isStrictlyLowerTriangular_jacobiIterMatrix hT hdiag) hdrop m
 
 /-- For upper-triangular `T` with nonzero diagonal and `drop` preserving `IsUpperUnitriangular`,
 `saitBasic T drop m` is upper triangular. -/

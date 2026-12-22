@@ -42,6 +42,11 @@ every quadratic CM endomorphism of `W.baseChange K` has integral formal series i
   `WeierstrassCurve.homFormalSeries_eq_subst_exp_log`, `WeierstrassCurve.homFormalSeries_add`,
   `WeierstrassCurve.homFormalSeries_zsmul_id`, `WeierstrassCurve.homFormalSeries_map`.
 * `WeierstrassCurve.exists_integral_formalSeries_of_quadratic`.
+
+## References
+
+* Hang Lok Edison Au-Yeung, *Higher rank elliptic sieve via CM endomorphisms*, arXiv:2610.18281
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -585,7 +590,7 @@ private theorem valuation_eval_sub_le {K : Type*} [Field K] [ValuativeRel K] (P 
   have hpow : valuation K (x ^ j - y ^ j) ≤ valuation K (x - y) := by
     have hq : valuation K (∑ i ∈ Finset.range j, x ^ i * y ^ (j - 1 - i)) ≤ 1 :=
       (valuation K).map_sum_le fun i _ ↦ by
-        rw [map_mul, map_pow, map_pow]; exact mul_le_one' (pow_le_one' hx _) (pow_le_one' hy _)
+        rw [map_mul, map_pow, map_pow]; exact mul_le_one (pow_le_one hx _) (pow_le_one hy _)
     rw [show x ^ j - y ^ j = (x - y) * ∑ i ∈ Finset.range j, x ^ i * y ^ (j - 1 - i) by
       simpa [mul_comm] using (geom_sum₂_mul x y j).symm, map_mul]
     exact (mul_le_mul' le_rfl hq).trans_eq (mul_one _)
@@ -876,13 +881,13 @@ private theorem veluIsogeny_formalSeries_and_curve_integral
   let ι := (W.baseChange K).functionFieldLaurentExpansion
   have hQ_ser (Q : Φ) (hQ : Q ≠ 0) :
       ∃ (XQ YQ : 𝒪[K]⟦X⟧),
-        ι (Affine.translation (W.baseChange K).toAffine Q.1 (W.baseChange K).toAffine.genericX) =
+        ι (Affine.translation (W.baseChange K).toAffine Q.val (W.baseChange K).toAffine.genericX) =
           ofPowerSeries ℤ K (PowerSeries.map (algebraMap 𝒪[K] K) XQ) ∧
-        ι (Affine.translation (W.baseChange K).toAffine Q.1 (W.baseChange K).toAffine.genericY) =
+        ι (Affine.translation (W.baseChange K).toAffine Q.val (W.baseChange K).toAffine.genericY) =
           ofPowerSeries ℤ K (PowerSeries.map (algebraMap 𝒪[K] K) YQ) := by
-    have hQ1 : Q.1 ≠ 0 := fun h ↦ hQ (Subtype.ext h)
+    have hQ1 : Q.val ≠ 0 := fun h ↦ hQ (Subtype.ext h)
     obtain ⟨x, y, hns, hQeq⟩ := Affine.Point.exists_eq_some_of_ne_zero hQ1
-    have hxy := hΦ Q.1 Q.2 hQ1
+    have hxy := hΦ Q.val Q.property hQ1
     rw [hQeq, Affine.Point.xCoord_some, Affine.Point.yCoord_some] at hxy
     obtain ⟨XQ, YQ, hX, hY⟩ := translation_laurentExpansion_integral W ⟨x, hxy.1⟩ ⟨y, hxy.2⟩ hns
     exact ⟨XQ, YQ, by rw [hQeq]; exact hX, by rw [hQeq]; exact hY⟩
@@ -890,10 +895,12 @@ private theorem veluIsogeny_formalSeries_and_curve_integral
   have huinv : W.formalU * uinv = 1 := PowerSeries.mul_invOfUnit W.formalU 1 W.constantCoeff_formalU
   let Xsum : 𝒪[K]⟦X⟧ := ∑ Q ∈ Finset.univ.erase (0 : Φ),
     if hQ : Q = 0 then 0 else (hQ_ser Q hQ).choose -
-      PowerSeries.C ⟨Affine.Point.xCoord Q.1, (hΦ Q.1 Q.2 (fun h ↦ hQ (Subtype.ext h))).1⟩
+      PowerSeries.C ⟨Affine.Point.xCoord Q.val, (hΦ Q.val Q.property (fun h ↦ hQ
+          (Subtype.ext h))).1⟩
   let Ysum : 𝒪[K]⟦X⟧ := ∑ Q ∈ Finset.univ.erase (0 : Φ),
     if hQ : Q = 0 then 0 else (hQ_ser Q hQ).choose_spec.choose -
-      PowerSeries.C ⟨Affine.Point.yCoord Q.1, (hΦ Q.1 Q.2 (fun h ↦ hQ (Subtype.ext h))).2⟩
+      PowerSeries.C ⟨Affine.Point.yCoord Q.val, (hΦ Q.val Q.property (fun h ↦ hQ
+          (Subtype.ext h))).2⟩
   let PX : 𝒪[K]⟦X⟧ := uinv + PowerSeries.X ^ 2 * Xsum
   let PY : 𝒪[K]⟦X⟧ := -uinv + PowerSeries.X ^ 3 * Ysum
   have hPX0 : PowerSeries.constantCoeff PX = 1 := by
@@ -930,8 +937,8 @@ private theorem veluIsogeny_formalSeries_and_curve_integral
   have hPX_eq : f PowerSeries.X ^ 2 * ι (Affine.veluX (W.baseChange K).toAffine Φ) = f PX := by
     rw [Affine.veluX_def, map_sub, map_sum, AlgHom.commutes, map_sum, ← Finset.sum_sub_distrib,
       Finset.mul_sum, hsum_eq]
-    have h0 : f PowerSeries.X ^ 2 * (ι (Affine.translation (W.baseChange K).toAffine (0 : Φ).1
-        (W.baseChange K).toAffine.genericX) - algebraMap K K⸨X⸩ (Affine.Point.xCoord (0 : Φ).1)) =
+    have h0 : f PowerSeries.X ^ 2 * (ι (Affine.translation (W.baseChange K).toAffine (0 : Φ).val
+        (W.baseChange K).toAffine.genericX) - algebraMap K K⸨X⸩ (Affine.Point.xCoord (0 : Φ).val)) =
         f uinv := by
       simp only [AddSubgroup.coe_zero, Affine.translation_zero, AlgEquiv.one_apply,
         Affine.Point.xCoord_zero, map_zero, sub_zero, hgx, hfw]
@@ -946,8 +953,8 @@ private theorem veluIsogeny_formalSeries_and_curve_integral
   have hPY_eq : f PowerSeries.X ^ 3 * ι (Affine.veluY (W.baseChange K).toAffine Φ) = f PY := by
     rw [Affine.veluY_def, map_sub, map_sum, AlgHom.commutes, map_sum, ← Finset.sum_sub_distrib,
       Finset.mul_sum, hsum_eq]
-    have h0 : f PowerSeries.X ^ 3 * (ι (Affine.translation (W.baseChange K).toAffine (0 : Φ).1
-        (W.baseChange K).toAffine.genericY) - algebraMap K K⸨X⸩ (Affine.Point.yCoord (0 : Φ).1)) =
+    have h0 : f PowerSeries.X ^ 3 * (ι (Affine.translation (W.baseChange K).toAffine (0 : Φ).val
+        (W.baseChange K).toAffine.genericY) - algebraMap K K⸨X⸩ (Affine.Point.yCoord (0 : Φ).val)) =
         -f uinv := by
       simp only [AddSubgroup.coe_zero, Affine.translation_zero, AlgEquiv.one_apply,
         Affine.Point.yCoord_zero, map_zero, sub_zero, hgy, hfw]
@@ -1134,7 +1141,7 @@ private theorem ker_card_and_torsion_on_divisionField {K : Type*} [Field K] [Cha
     (M : IntermediateField K (SeparableClosure K)) (hM : WK.divisionField N ≤ M)
     (φM : Hom (WK⁄M).toAffine (WK⁄M).toAffine) (hφM_ne : φM ≠ 0) (hφM_deg : φM.degree = N) :
     (by classical exact (Nat.card (Hom.toIsogeny hφM_ne).ker = (Hom.toIsogeny hφM_ne).degree ∧
-        ∀ R : (Hom.toIsogeny hφM_ne).ker, N • R.1 = 0)) := by
+        ∀ R : (Hom.toIsogeny hφM_ne).ker, N • R.val = 0)) := by
   classical
   set ψM := Hom.toIsogeny hφM_ne
   have hψM_deg : ψM.degree = N := by rw [← Hom.degree_ofIsogeny, Hom.ofIsogeny_toIsogeny, hφM_deg]
@@ -1149,8 +1156,8 @@ private theorem ker_card_and_torsion_on_divisionField {K : Type*} [Field K] [Cha
       ((WK⁄M).toAffine.map incM).FunctionField :=
     TauCeti.VeluPointMap.isSeparable_of_degree_ne_zero ψs
       (by rw [hψs_deg]; exact Nat.cast_ne_zero.mpr hN.ne')
-  have hψs_tor (P : ψs.ker) : N • P.1 = 0 := by
-    let Qs := (Affine.Point.equivBaseChangeSelf _).symm P.1
+  have hψs_tor (P : ψs.ker) : N • P.val = 0 := by
+    let Qs := (Affine.Point.equivBaseChangeSelf _).symm P.val
     have hQs_ker : (Hom.ofIsogeny ψs).pointMap Qs = 0 := by
       rw [Hom.pointMap_ofIsogeny_eq_toPointHom, ← Isogeny.mem_ker_iff_toPointHom_eq_zero]; simp [Qs]
     have hdual : (Hom.ofIsogeny ψs).dual.comp (Hom.ofIsogeny ψs) = N • Hom.id _ := by
@@ -1161,9 +1168,9 @@ private theorem ker_card_and_torsion_on_divisionField {K : Type*} [Field K] [Cha
     have hpt' := congrArg (Affine.Point.equivBaseChangeSelf ((WK⁄M).toAffine.map incM)) hpt.symm
     rw [map_nsmul, map_zero, AddEquiv.apply_symm_apply] at hpt'; exact hpt'
   let fker : ψM.ker → ψs.ker := fun P ↦
-    ⟨TauCeti.VeluPointMap.mapAlongSelfHom (WK⁄M).toAffine incM P.1,
+    ⟨TauCeti.VeluPointMap.mapAlongSelfHom (WK⁄M).toAffine incM P.val,
       (TauCeti.VeluPointMap.mem_ker_map_iff ψM incM
-        ((Affine.Point.equivBaseChangeSelf (WK⁄M).toAffine).symm P.1)).mp (by simp)⟩
+        ((Affine.Point.equivBaseChangeSelf (WK⁄M).toAffine).symm P.val)).mp (by simp)⟩
   have hinj : Function.Injective fker := fun _ _ h ↦ Subtype.ext <|
     TauCeti.VeluPointMap.mapAlongSelfHom_injective _ _ (congrArg Subtype.val h)
   have hsurj : Function.Surjective fker := by
@@ -1196,7 +1203,7 @@ private theorem exists_integral_formalSeries_of_ker_card_eq_degree
     [WKM.IsElliptic] {b c : ℤ} (hc_pos : 0 < c) (hNM_k : ((c.natAbs : ℕ) : 𝓀[M]) ≠ 0)
     {φM : Hom WKM.toAffine WKM.toAffine} (hφM : φM ^ 2 - b • φM + c • 1 = 0)
     (ψM : Isogeny WKM.toAffine WKM.toAffine) (hψM_eq : Hom.ofIsogeny ψM = φM)
-    (hker_card : Nat.card ψM.ker = ψM.degree) (hker_tor : ∀ R : ψM.ker, c.natAbs • R.1 = 0) :
+    (hker_card : Nat.card ψM.ker = ψM.degree) (hker_tor : ∀ R : ψM.ker, c.natAbs • R.val = 0) :
     ∃ fM : 𝒪[M]⟦X⟧, PowerSeries.map (algebraMap 𝒪[M] M) fM = homFormalSeries φM := by
   subst hWM; set N : ℕ := c.natAbs
   have _ : Algebra.IsSeparable ψM.fieldPullback.fieldRange

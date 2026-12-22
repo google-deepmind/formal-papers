@@ -26,6 +26,12 @@ $S$-mixing rates $\gamma_m = m^{-A / \theta}$, $\delta_m = O(m^{-A})$ with $A > 
 - `ProbabilityTheory.exists_strip_indicator_l1_bound_of_isSMixingFamily`.
 - `ProbabilityTheory.exists_fourth_moment_tsEmpiricalCdf_strip_bound_quarter`,
   `ProbabilityTheory.exists_fourth_moment_tsEmpiricalCdf_strip_bound`.
+
+## References
+
+* Nadezhda Gribkova, Mengqi Wang, Ričardas Zitikis, *Fundamentals of non-parametric statistical
+  inference for integrated quantiles*, arXiv:2501.17722 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -59,10 +65,10 @@ lemma tsEmpiricalCdf_apply {Ω : Type*} (X : ℤ → Ω → ℝ) (n : ℕ) (ω :
 theorem tsEmpiricalCdf_eq_empiricalCdfOfFintype {Ω : Type*} (X : ℤ → Ω → ℝ) {n : ℕ}
     (hn : 1 ≤ n) (ω : Ω) :
     have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
-    tsEmpiricalCdf X n ω = empiricalCdfOfFintype (fun i : Fin n ↦ X ((i.1 : ℤ) + 1) ω) := by
+    tsEmpiricalCdf X n ω = empiricalCdfOfFintype (fun i : Fin n ↦ X ((i.val : ℤ) + 1) ω) := by
   have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   funext x; rw [tsEmpiricalCdf_apply, empiricalCdfOfFintype_apply, Fintype.card_fin]; congr 1; symm
-  refine Finset.sum_bij (fun (i : Fin n) _ ↦ (i.1 : ℤ) + 1)
+  refine Finset.sum_bij (fun (i : Fin n) _ ↦ (i.val : ℤ) + 1)
     (fun i _ ↦ Finset.mem_Icc.mpr ⟨by omega, by have := i.isLt; omega⟩)
     (fun _ _ _ _ h ↦ Fin.ext (by omega))
     (fun t ht ↦ ⟨⟨(t - 1).toNat, by rw [Finset.mem_Icc] at ht; omega⟩, Finset.mem_univ _,
@@ -82,11 +88,11 @@ theorem measurable_kolmogorovCdfDist_tsEmpiricalCdf {Ω : Type*} [MeasurableSpac
   have heq : (fun ω ↦ kolmogorovCdfDist (tsEmpiricalCdf X n ω) (cdf ν)) =
       (fun x : Fin n → ℝ ↦
         kolmogorovSmirnovDist (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) ν) ∘
-      (fun ω (i : Fin n) ↦ X ((i.1 : ℤ) + 1) ω) := by
+      (fun ω (i : Fin n) ↦ X ((i.val : ℤ) + 1) ω) := by
     funext ω; simp only [Function.comp_apply, tsEmpiricalCdf_eq_empiricalCdfOfFintype X hn ω,
       empiricalCdfOfFintype_def, kolmogorovCdfDist_cdf]
   rw [heq]; exact (measurable_kolmogorovSmirnovDist_empiricalMeasureOfFintype ν).comp
-    (measurable_pi_iff.mpr fun i ↦ hmeas ((i.1 : ℤ) + 1))
+    (measurable_pi_iff.mpr fun i ↦ hmeas ((i.val : ℤ) + 1))
 
 /-- For `a ≤ b`, `tsEmpiricalCdf X n ω b - tsEmpiricalCdf X n ω a` averages strip indicators. -/
 lemma tsEmpiricalCdf_sub_eq_avg_indicator_Ioc {Ω : Type*} (X : ℤ → Ω → ℝ) (n : ℕ) (ω : Ω)

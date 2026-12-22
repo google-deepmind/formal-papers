@@ -47,6 +47,11 @@ unit-disk stability:
   `Polynomial.isComplexUnitDiskStable_iff_bilharzHurwitzDet_pos`.
 * `Polynomial.exists_isLeftHalfPlaneStable_bilharz_witnesses`,
   `Polynomial.exists_not_isLeftHalfPlaneStable_bilharz_sharpness`.
+
+## References
+
+* Pavel Khrapov, Nikita Volkov, *Comparative analysis of Jacobi and Gauss-Seidel iterative
+  methods*, arXiv:2307.09809 (2023) (source licensed under CC BY 4.0).
 -/
 
 open Matrix Polynomial Set SignType

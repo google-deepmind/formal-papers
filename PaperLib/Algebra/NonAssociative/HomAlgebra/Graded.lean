@@ -82,6 +82,8 @@ and a concrete non-abelian $\mathbb{Z}$-graded multiplicative Hom-Lie witness of
 - A. Makhlouf and S. D. Silvestrov, *Hom-algebra structures*, J. Gen. Lie Theory Appl. **2**
   (2008), no. 2, 51–64.
 - D. Yau, *Hom-algebras and homology*, J. Lie Theory **19** (2009), no. 2, 409–421.
+* Ismail Laraiedh, Sergei Silvestrov, *Averaging operators on $q$-deformed Witt and $q$-deformed
+  $W(2,2)$ algebras*, arXiv:2304.00662 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -303,7 +305,8 @@ private theorem bilinear_eq_of_graded {ℳ : ℤ → Submodule R A} [DirectSum.D
     {L₁ L₂ : A →ₗ[R] A →ₗ[R] A}
     (h : ∀ m n : ℤ, ∀ x ∈ ℳ m, ∀ y ∈ ℳ n, L₁ x y = L₂ x y) : L₁ = L₂ :=
   DirectSum.decompose_lhom_ext ℳ fun m ↦ LinearMap.ext fun x ↦
-    DirectSum.decompose_lhom_ext ℳ fun n ↦ LinearMap.ext fun y ↦ h m n x.1 x.2 y.1 y.2
+    DirectSum.decompose_lhom_ext ℳ fun n ↦ LinearMap.ext fun y ↦ h m n x.val x.property y.val
+        y.property
 
 /-- On an internally $\mathbb{Z}$-graded module `A`, `(A, B, α)` is multiplicative if and only if
 `B (α x) (α y) = α (B x y)` holds on all pairs of homogeneous elements `x ∈ ℳ m`, `y ∈ ℳ n`. -/
@@ -773,27 +776,27 @@ instance instDecompositionTwoTermGrading : DirectSum.Decomposition (twoTermGradi
     (DirectSum.linearMap_ext R fun n ↦ by
       obtain rfl | hn0 := eq_or_ne n 0
       · refine LinearMap.ext fun x ↦ ?_
-        have hx2 : x.1.2 = 0 := by
-          rcases x.2 with ⟨r, hr⟩
+        have hx2 : x.val.2 = 0 := by
+          rcases x.property with ⟨r, hr⟩
           exact (congrArg Prod.snd hr).symm
-        have hp₀ : p₀ x.1 = x := Subtype.ext (Prod.ext rfl hx2.symm)
-        have hp₁ : p₁ x.1 = 0 := Subtype.ext (Prod.ext rfl hx2)
+        have hp₀ : p₀ x.val = x := Subtype.ext (Prod.ext rfl hx2.symm)
+        have hp₁ : p₁ x.val = 0 := Subtype.ext (Prod.ext rfl hx2)
         simp only [LinearMap.comp_apply, LinearMap.add_apply, DirectSum.lof_eq_of,
           DirectSum.coeLinearMap_of, LinearMap.id_apply]
         rw [hp₀, hp₁, map_zero, add_zero]
       · obtain rfl | hn1 := eq_or_ne n 1
         · refine LinearMap.ext fun x ↦ ?_
-          have hx1 : x.1.1 = 0 := by
-            rcases x.2 with ⟨r, hr⟩
+          have hx1 : x.val.1 = 0 := by
+            rcases x.property with ⟨r, hr⟩
             exact (congrArg Prod.fst hr).symm
-          have hp₀ : p₀ x.1 = 0 := Subtype.ext (Prod.ext hx1 rfl)
-          have hp₁ : p₁ x.1 = x := Subtype.ext (Prod.ext hx1.symm rfl)
+          have hp₀ : p₀ x.val = 0 := Subtype.ext (Prod.ext hx1 rfl)
+          have hp₁ : p₁ x.val = x := Subtype.ext (Prod.ext hx1.symm rfl)
           simp only [LinearMap.comp_apply, LinearMap.add_apply, DirectSum.lof_eq_of,
             DirectSum.coeLinearMap_of, LinearMap.id_apply]
           rw [hp₀, hp₁, map_zero, zero_add]
         · exact LinearMap.ext fun x ↦ by
             have hx0 : x = 0 := Subtype.ext <| by
-              simpa [twoTermGrading_of_ne R hn0 hn1] using x.2
+              simpa [twoTermGrading_of_ne R hn0 hn1] using x.property
             subst hx0
             simp)
 

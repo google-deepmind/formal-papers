@@ -62,7 +62,7 @@ private lemma theta_upper_bound {b₁ b₂ : ℤ} {A₁ A₂ A H b' τ x₁ x₂
     have h2 : (101 : ℝ) ≤ Real.exp 100 := by linarith only [Real.add_one_le_exp (100 : ℝ)]
     have h3 : (101 : ℝ) ^ (10 : ℕ) ≤ Real.exp 1000 := by
       have hp := pow_le_pow_left₀ (by norm_num) h2 10
-      rw [← Real.exp_nat_mul] at hp
+      rw [← Real.exp_natCast_mul] at hp
       simpa only [show ((10 : ℕ) : ℝ) * 100 = 1000 by norm_num] using hp
     have h4 : Real.exp (-1000) ≤ (101 ^ (10 : ℕ) : ℝ)⁻¹ := by
       rw [Real.exp_neg]; exact inv_anti₀ (by norm_num) h3
@@ -163,9 +163,9 @@ private lemma product_formula_ineq
     (hpts_mem : ∀ j, pts j ∈ LaurentZero.latticeDiamond A₁ A₂ (τ * Real.sqrt A))
     (hx_le : ∀ j, |(((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : ℝ)| ≤ B_cheb)
     (hdet : (Matrix.of fun i j : Fin (LaurentZero.liftedTriSet M q 0).card ↦
-      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
           (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det ≠ 0)
+        (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det ≠ 0)
     (hrem : ((LaurentZero.liftedTriSet M q 0).card : ℝ) * (M : ℝ) *
         (3 + (6 : ℝ) ^ (c * ((LaurentZero.liftedTriSet M q 0).card : ℝ))) *
         |(b₁ : ℝ) * Real.log (γ₁ : ℝ) - (b₂ : ℝ) * Real.log (γ₂ : ℝ)| ≤ 1) :
@@ -189,9 +189,9 @@ private lemma product_formula_ineq
   subst hA
   intro N sum_k x₁ x₂ R L43 K4 C_arch K_eff
   let Δ : E := (Matrix.of fun i j : Fin N ↦
-    ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ E)).eval
+    ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ E)).eval
         (((pts j).1 * b₂ + (pts j).2 * b₁ : ℤ) : E) *
-      (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).1.2 : ℤ) - (M : ℤ))).det
+      (γ₁ ^ (pts j).1 * γ₂ ^ (pts j).2) ^ (((idx i).val.2 : ℤ) - (M : ℤ))).det
   have hγ₁_ne : γ₁ ≠ 0 := fun h ↦ by
     have : (γ₁ : ℝ) = 0 := by rw [h, ZeroMemClass.coe_zero]
     linarith only [hγ₁, this]

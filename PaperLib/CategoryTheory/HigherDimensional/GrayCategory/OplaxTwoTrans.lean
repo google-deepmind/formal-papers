@@ -30,6 +30,11 @@ between strict $2$-functors (`CategoryTheory.TwoFunctor`):
   `CategoryTheory.TwoModification.whiskerLeft`, `CategoryTheory.TwoModification.whiskerRight`,
   `CategoryTheory.TwoModification.isoMk`, `CategoryTheory.TwoModification.isIso_of_isIso_app`,
   `CategoryTheory.TwoModification.toMathlib`, `CategoryTheory.TwoModification.ofMathlib`.
+
+## References
+
+* Edward Morehouse, *$2$-Categories from a Gray Perspective*, arXiv:2203.08783 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

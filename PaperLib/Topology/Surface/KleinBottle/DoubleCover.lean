@@ -212,7 +212,7 @@ theorem isQuotientCoveringMap_doubleCoverMap (φ : F ≃ₜ F) :
   toIsQuotientMap :=
     (isOpenMap_doubleCoverMap φ).isQuotientMap (doubleCoverMap φ).continuous
       (doubleCoverMap_surjective φ)
-  continuous_const_smul γ := (γ.1 : MappingTorus (φ ^ (2 : ℤ)) ≃ₜ _).continuous
+  continuous_const_smul γ := (γ.val : MappingTorus (φ ^ (2 : ℤ)) ≃ₜ _).continuous
   apply_eq_iff_mem_orbit {z w} := by
     rw [eq_comm, doubleCoverMap_eq_iff]
     refine ⟨?_, ?_⟩
@@ -221,7 +221,7 @@ theorem isQuotientCoveringMap_doubleCoverMap (φ : F ≃ₜ F) :
       · exact ⟨⟨halfPeriodInvolution φ, Subgroup.mem_zpowers _⟩, rfl⟩
     · rintro ⟨γ, rfl⟩
       rcases (Homeomorph.mem_zpowers_iff_eq_one_or_eq
-        (halfPeriodInvolution_involutive φ)).mp γ.2 with h1 | hδ
+        (halfPeriodInvolution_involutive φ)).mp γ.property with h1 | hδ
       · exact Or.inl (by simp [MulAction.subgroup_smul_def, h1])
       · exact Or.inr (by simp [MulAction.subgroup_smul_def, hδ])
   disjoint z := by
@@ -234,7 +234,7 @@ theorem isQuotientCoveringMap_doubleCoverMap (φ : F ≃ₜ F) :
     have hzU : mk (φ ^ (2 : ℤ)) x t ∈ U := ⟨(x, t), ⟨trivial, by linarith, by linarith⟩, rfl⟩
     refine ⟨U, hU_open.mem_nhds hzU, fun γ hmeet ↦ ?_⟩
     rcases (Homeomorph.mem_zpowers_iff_eq_one_or_eq
-      (halfPeriodInvolution_involutive φ)).mp γ.2 with h1 | hδ
+      (halfPeriodInvolution_involutive φ)).mp γ.property with h1 | hδ
     · exact Subtype.ext h1
     · exfalso
       obtain ⟨_, ⟨z₁, ⟨⟨w₁, u₁⟩, ⟨-, hu₁⟩, rfl⟩, rfl⟩, ⟨w₂, u₂⟩, ⟨-, hu₂⟩, heq⟩ := hmeet

@@ -48,6 +48,11 @@ $\mathbb{Q}_p^2$ has uniformly bounded $p$-adic valuation on $\mathbb{Z}^2$.
   `Padic.not_exists_padic_root_sum_sq_add_one_two`,
   `Padic.padicValInt_eval_sum_sq_add_one_two_lt_three`: concrete $2$-adic witnesses on
   $X_0^2 + X_1^2$ and $X_0^2 + X_1^2 + 1$.
+
+## References
+
+* Shubham, *The 2-adic valuation of the general degree 2 polynomial in 2 variables*,
+  arXiv:2203.02197 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -621,14 +626,14 @@ private lemma isBivariateBranch_appr {f : MvPolynomial (Fin 2) ℤ} {p : ℕ} [h
 private noncomputable def bivariateBranchRoot (f : MvPolynomial (Fin 2) ℤ) (p : ℕ) [Fact p.Prime]
     (s : {seq : ℕ → ℕ × ℕ // IsBivariateBranch f p seq}) :
     {z : ℤ_[p] × ℤ_[p] // MvPolynomial.aeval ![z.1, z.2] f = 0} :=
-  let h := exists_padicRoot_of_isBivariateBranch s.2
+  let h := exists_padicRoot_of_isBivariateBranch s.property
   ⟨(h.choose, h.choose_spec.choose), h.choose_spec.choose_spec.2.2.1⟩
 
 private lemma bivariateBranchRoot_tendsto {f : MvPolynomial (Fin 2) ℤ} {p : ℕ} [Fact p.Prime]
     (s : {seq : ℕ → ℕ × ℕ // IsBivariateBranch f p seq}) :
-    Tendsto (fun k ↦ ((s.1 k).1 : ℤ_[p])) atTop (𝓝 (bivariateBranchRoot f p s).1.1) ∧
-      Tendsto (fun k ↦ ((s.1 k).2 : ℤ_[p])) atTop (𝓝 (bivariateBranchRoot f p s).1.2) := by
-  have h := exists_padicRoot_of_isBivariateBranch s.2
+    Tendsto (fun k ↦ ((s.val k).1 : ℤ_[p])) atTop (𝓝 (bivariateBranchRoot f p s).val.1) ∧
+      Tendsto (fun k ↦ ((s.val k).2 : ℤ_[p])) atTop (𝓝 (bivariateBranchRoot f p s).val.2) := by
+  have h := exists_padicRoot_of_isBivariateBranch s.property
   exact ⟨h.choose_spec.choose_spec.1, h.choose_spec.choose_spec.2.1⟩
 
 /-- Canonical bijection between infinite nonterminal branches of `f` at prime `p` and zeros of
@@ -639,55 +644,57 @@ noncomputable def isBivariateBranchEquivPadicIntZeroSet (f : MvPolynomial (Fin 2
     {seq : ℕ → ℕ × ℕ // IsBivariateBranch f p seq} ≃
       {z : ℤ_[p] × ℤ_[p] // MvPolynomial.aeval ![z.1, z.2] f = 0} where
   toFun := bivariateBranchRoot f p
-  invFun z := ⟨fun k ↦ (z.1.1.appr k, z.1.2.appr k), isBivariateBranch_appr z.2⟩
+  invFun z := ⟨fun k ↦ (z.val.1.appr k, z.val.2.appr k), isBivariateBranch_appr z.property⟩
   left_inv s := by
     apply Subtype.ext; funext k
     have hlim := bivariateBranchRoot_tendsto s
     have hclose : ∀ k : ℕ,
-        ‖(bivariateBranchRoot f p s).1.1 - ((s.1 k).1 : ℤ_[p])‖ ≤ (p : ℝ) ^ (-(k : ℤ)) ∧
-        ‖(bivariateBranchRoot f p s).1.2 - ((s.1 k).2 : ℤ_[p])‖ ≤ (p : ℝ) ^ (-(k : ℤ)) := fun k ↦ by
+        ‖(bivariateBranchRoot f p s).val.1 - ((s.val k).1 : ℤ_[p])‖ ≤ (p : ℝ) ^ (-(k : ℤ)) ∧
+        ‖(bivariateBranchRoot f p s).val.2 - ((s.val k).2 : ℤ_[p])‖ ≤ (p : ℝ) ^ (-(k : ℤ)) :=
+            fun k ↦ by
       constructor
       · refine le_of_tendsto (hlim.1.sub tendsto_const_nhds).norm ?_
         filter_upwards [eventually_ge_atTop k] with n hkn
         rw [PadicInt.norm_le_pow_iff_mem_span_pow, Ideal.mem_span_singleton]
-        exact (dvd_sub_of_isBivariateBranch s.2 hkn).1
+        exact (dvd_sub_of_isBivariateBranch s.property hkn).1
       · refine le_of_tendsto (hlim.2.sub tendsto_const_nhds).norm ?_
         filter_upwards [eventually_ge_atTop k] with n hkn
         rw [PadicInt.norm_le_pow_iff_mem_span_pow, Ideal.mem_span_singleton]
-        exact (dvd_sub_of_isBivariateBranch s.2 hkn).2
-    have hlt := lt_of_isBivariateBranch s.2 k
+        exact (dvd_sub_of_isBivariateBranch s.property hkn).2
+    have hlt := lt_of_isBivariateBranch s.property k
     exact Prod.ext
       ((PadicInt.appr_eq_iff_norm_sub_le _ hlt.1).mpr (hclose k).1)
       ((PadicInt.appr_eq_iff_norm_sub_le _ hlt.2).mpr (hclose k).2)
   right_inv z := by
     apply Subtype.ext
     let s : {seq : ℕ → ℕ × ℕ // IsBivariateBranch f p seq} :=
-      ⟨fun k ↦ (z.1.1.appr k, z.1.2.appr k), isBivariateBranch_appr z.2⟩
+      ⟨fun k ↦ (z.val.1.appr k, z.val.2.appr k), isBivariateBranch_appr z.property⟩
     have hlim := bivariateBranchRoot_tendsto s
     exact Prod.ext
-      (tendsto_nhds_unique hlim.1 (PadicInt.tendsto_appr z.1.1))
-      (tendsto_nhds_unique hlim.2 (PadicInt.tendsto_appr z.1.2))
+      (tendsto_nhds_unique hlim.1 (PadicInt.tendsto_appr z.val.1))
+      (tendsto_nhds_unique hlim.2 (PadicInt.tendsto_appr z.val.2))
 
 @[simp] theorem isBivariateBranchEquivPadicIntZeroSet_symm_apply_coe
     (f : MvPolynomial (Fin 2) ℤ) (p : ℕ) [Fact p.Prime]
     (z : {z : ℤ_[p] × ℤ_[p] // MvPolynomial.aeval ![z.1, z.2] f = 0}) (k : ℕ) :
-    ((isBivariateBranchEquivPadicIntZeroSet f p).symm z).1 k = (z.1.1.appr k, z.1.2.appr k) := by
+    ((isBivariateBranchEquivPadicIntZeroSet f p).symm z).val k =
+        (z.val.1.appr k, z.val.2.appr k) := by
   rfl
 
 /-- The first coordinate of `seq k` converges $p$-adically to the first coordinate of
 `isBivariateBranchEquivPadicIntZeroSet f p s`. -/
 theorem tendsto_fst_isBivariateBranchEquivPadicIntZeroSet (f : MvPolynomial (Fin 2) ℤ)
     (p : ℕ) [Fact p.Prime] (s : {seq : ℕ → ℕ × ℕ // IsBivariateBranch f p seq}) :
-    Tendsto (fun k ↦ ((s.1 k).1 : ℤ_[p])) atTop
-      (𝓝 ((isBivariateBranchEquivPadicIntZeroSet f p s).1.1)) :=
+    Tendsto (fun k ↦ ((s.val k).1 : ℤ_[p])) atTop
+      (𝓝 ((isBivariateBranchEquivPadicIntZeroSet f p s).val.1)) :=
   (bivariateBranchRoot_tendsto s).1
 
 /-- The second coordinate of `seq k` converges $p$-adically to the second coordinate of
 `isBivariateBranchEquivPadicIntZeroSet f p s`. -/
 theorem tendsto_snd_isBivariateBranchEquivPadicIntZeroSet (f : MvPolynomial (Fin 2) ℤ)
     (p : ℕ) [Fact p.Prime] (s : {seq : ℕ → ℕ × ℕ // IsBivariateBranch f p seq}) :
-    Tendsto (fun k ↦ ((s.1 k).2 : ℤ_[p])) atTop
-      (𝓝 ((isBivariateBranchEquivPadicIntZeroSet f p s).1.2)) :=
+    Tendsto (fun k ↦ ((s.val k).2 : ℤ_[p])) atTop
+      (𝓝 ((isBivariateBranchEquivPadicIntZeroSet f p s).val.2)) :=
   (bivariateBranchRoot_tendsto s).2
 
 /-- Characterization of the forward map of `isBivariateBranchEquivPadicIntZeroSet`: a branch
@@ -696,8 +703,8 @@ theorem isBivariateBranchEquivPadicIntZeroSet_apply_iff (f : MvPolynomial (Fin 2
     (p : ℕ) [Fact p.Prime] (s : {seq : ℕ → ℕ × ℕ // IsBivariateBranch f p seq})
     (z : {z : ℤ_[p] × ℤ_[p] // MvPolynomial.aeval ![z.1, z.2] f = 0}) :
     isBivariateBranchEquivPadicIntZeroSet f p s = z ↔
-      Tendsto (fun k ↦ ((s.1 k).1 : ℤ_[p])) atTop (𝓝 z.1.1) ∧
-        Tendsto (fun k ↦ ((s.1 k).2 : ℤ_[p])) atTop (𝓝 z.1.2) := by
+      Tendsto (fun k ↦ ((s.val k).1 : ℤ_[p])) atTop (𝓝 z.val.1) ∧
+        Tendsto (fun k ↦ ((s.val k).2 : ℤ_[p])) atTop (𝓝 z.val.2) := by
   constructor
   · rintro rfl
     exact ⟨tendsto_fst_isBivariateBranchEquivPadicIntZeroSet f p s,
@@ -709,15 +716,15 @@ theorem isBivariateBranchEquivPadicIntZeroSet_apply_iff (f : MvPolynomial (Fin 2
 
 @[simp] theorem appr_fst_isBivariateBranchEquivPadicIntZeroSet (f : MvPolynomial (Fin 2) ℤ)
     (p : ℕ) [Fact p.Prime] (s : {seq : ℕ → ℕ × ℕ // IsBivariateBranch f p seq}) (k : ℕ) :
-    ((isBivariateBranchEquivPadicIntZeroSet f p s).1.1).appr k = (s.1 k).1 := by
-  have h := congrArg (fun u ↦ (u.1 k).1)
+    ((isBivariateBranchEquivPadicIntZeroSet f p s).val.1).appr k = (s.val k).1 := by
+  have h := congrArg (fun u ↦ (u.val k).1)
     ((isBivariateBranchEquivPadicIntZeroSet f p).symm_apply_apply s)
   simpa only [isBivariateBranchEquivPadicIntZeroSet_symm_apply_coe] using h
 
 @[simp] theorem appr_snd_isBivariateBranchEquivPadicIntZeroSet (f : MvPolynomial (Fin 2) ℤ)
     (p : ℕ) [Fact p.Prime] (s : {seq : ℕ → ℕ × ℕ // IsBivariateBranch f p seq}) (k : ℕ) :
-    ((isBivariateBranchEquivPadicIntZeroSet f p s).1.2).appr k = (s.1 k).2 := by
-  have h := congrArg (fun u ↦ (u.1 k).2)
+    ((isBivariateBranchEquivPadicIntZeroSet f p s).val.2).appr k = (s.val k).2 := by
+  have h := congrArg (fun u ↦ (u.val k).2)
     ((isBivariateBranchEquivPadicIntZeroSet f p).symm_apply_apply s)
   simpa only [isBivariateBranchEquivPadicIntZeroSet_symm_apply_coe] using h
 

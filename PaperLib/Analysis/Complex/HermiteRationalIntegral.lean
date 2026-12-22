@@ -15,7 +15,9 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Cauchy.HomologyFormula
+import TauCeti.Analysis.Contour.Curve.Integrability
 import TauCeti.Analysis.Contour.Cycle.Circle
 import TauCeti.Analysis.Contour.Cycle.HomologyCauchy
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
@@ -63,6 +65,11 @@ $f : U \to \mathbb{C}$ on an open set $U \subseteq \mathbb{C}$:
 * `Complex.sub_rational_eq_circleIntegral_hermiteWeight`,
   `Complex.sub_rational_eq_circleIntegral_hermite_two_n_plus_one`,
   `Complex.stahl_two_n_plus_one_witness`: circular specializations and nontrivial concrete witness.
+
+## References
+
+* Yuji Nakatsukasa, Lloyd N. Trefethen, *Applications of AAA rational approximation*,
+  arXiv:2510.16237 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,10 +185,12 @@ theorem contourIntegral_rational_eq_zero_of_natDegree_add_two_le {P Q : ℂ[X]}
     intro w hw
     have hwQ : Q.eval w ≠ 0 := fun h ↦ hw.2 h
     exact ((P.differentiableAt).div (Q.differentiableAt) hwQ).differentiableWithinAt
-  let C := FreeAbelianGroup.of (TauCeti.Contour.PiecewiseC1ClosedCurve.of γ hγ hclosed)
+  have hγ_ac := hγ.absolutelyContinuousOnInterval
+  let C := FreeAddCommGroup.of
+    (TauCeti.Contour.AbsolutelyContinuousClosedCurve.of γ hγ_ac hclosed)
   let D := TauCeti.Contour.circleCycle 0 R
   have hC_in : TauCeti.Contour.Cycle.IsIn C (univ \ K) :=
-    (TauCeti.Contour.Cycle.isIn_of_raw_iff γ hγ hclosed (univ \ K)).2
+    (TauCeti.Contour.Cycle.isIn_of_raw_iff γ hγ_ac hclosed (univ \ K)).2
       fun t ht ↦ ⟨trivial, hQ_off t ht⟩
   have hD_in : TauCeti.Contour.Cycle.IsIn D (univ \ K) := by
     rw [TauCeti.Contour.Cycle.isIn_iff, TauCeti.Contour.Cycle.trace_circleCycle]
@@ -333,10 +342,11 @@ theorem sub_rational_eq_contourIntegral_hermiteWeight {U : Set ℂ} (hU : IsOpen
   let g : ℂ → ℂ := fun w ↦ h w * q₂.eval w
   have hg_diff : DifferentiableOn ℂ g U :=
     hh_diff.mul q₂.differentiable.differentiableOn
+  have hγ_ac := hγ.absolutelyContinuousOnInterval
   have hcauchy :
       ∫ t in a..b, deriv γ t • (g (γ t) / (γ t - z)) =
         2 * (Real.pi : ℂ) * Complex.I * TauCeti.Contour.windingNumber γ a b z * g z :=
-    TauCeti.Contour.cauchyIntegralFormula_nullHomologous hU hg_diff hγ hγU hclosed hnull hz_off
+    TauCeti.Contour.cauchyIntegralFormula_nullHomologous hU hg_diff hγ_ac hγU hclosed hnull hz_off
   rw [hwind_z, mul_one] at hcauchy
   have hsplit : ∀ t ∈ uIcc a b,
       deriv γ t • ((Wz / hermiteWeight ζ q q₂ (γ t)) * (f (γ t) / (γ t - z))) =
@@ -369,11 +379,11 @@ theorem sub_rational_eq_contourIntegral_hermiteWeight {U : Set ℂ} (hU : IsOpen
     ring
   have hint_P :
       IntervalIntegrable (fun t ↦ deriv γ t • (P.eval (γ t) / Q.eval (γ t))) volume a b := by
-    refine hγ.intervalIntegrable_deriv_smul_comp_of_mapsTo
+    refine hγ_ac.intervalIntegrable_deriv_smul_comp_of_mapsTo
       (f := fun w ↦ P.eval w / Q.eval w) (s := {w : ℂ | Q.eval w ≠ 0}) ?_ hQ_off
     exact P.continuous.continuousOn.div Q.continuous.continuousOn fun _ hw ↦ hw
   have hint_g : IntervalIntegrable (fun t ↦ deriv γ t • (g (γ t) / (γ t - z))) volume a b := by
-    refine hγ.intervalIntegrable_deriv_smul_comp_of_mapsTo
+    refine hγ_ac.intervalIntegrable_deriv_smul_comp_of_mapsTo
       (f := fun w ↦ g w / (w - z)) (s := U \ {z}) ?_ (fun t ht ↦ ⟨hγU t ht, hz_off t ht⟩)
     exact (hg_diff.continuousOn.mono sdiff_subset).div
       (continuous_id.sub continuous_const).continuousOn fun _ hw ↦ sub_ne_zero.mpr hw.2

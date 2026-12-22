@@ -28,6 +28,11 @@ via `Matrix.symplecticInterleaveEquiv m`, giving determinant `1` and concrete `�
   `Matrix.symplecticBlockDiag_mul_self`, `Matrix.GeneralLinearGroup.stdSymplecticSubgroup`,
   `stdSymplecticEquivGLSymplecticFin`, `mem_stdSymplecticSubgroup_det_eq_one`,
   `mem_formPreservingSubgroup_det_eq_one_of_congr`, and integral/rational witnesses.
+
+## References
+
+* Ruddarraju Amrutha, Pratyusha Chattopadhyay, *Equality of elementary symplectic group and
+  symplectic group*, arXiv:2412.10696 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,9 +107,10 @@ theorem formPreservingSubgroup_map_mem {S : Type*} [CommRing S] (f : R →+* S)
 /-- Group homomorphism between form-preserving subgroups induced by `f : R →+* S`. -/
 def formPreservingSubgroupMapHom {S : Type*} [CommRing S] (φ : Matrix ι ι R) (f : R →+* S) :
     formPreservingSubgroup φ →* formPreservingSubgroup (φ.map f) where
-  toFun g := ⟨Matrix.GeneralLinearGroup.map f (g : GL ι R), formPreservingSubgroup_map_mem f g.2⟩
+  toFun g := ⟨Matrix.GeneralLinearGroup.map f
+      (g : GL ι R), formPreservingSubgroup_map_mem f g.property⟩
   map_one' := Subtype.ext (map_one (Matrix.GeneralLinearGroup.map (n := ι) f))
-  map_mul' a b := Subtype.ext (map_mul (Matrix.GeneralLinearGroup.map (n := ι) f) a.1 b.1)
+  map_mul' a b := Subtype.ext (map_mul (Matrix.GeneralLinearGroup.map (n := ι) f) a.val b.val)
 
 /-- Coercing `formPreservingSubgroupMapHom φ f g` to `GL ι S` gives `map f g`. -/
 @[simp, grind =]
@@ -136,7 +142,8 @@ theorem mem_formCongruenceSubgroup_iff {φ : Matrix ι ι R} {I : Ideal R} {g : 
   rw [formCongruenceSubgroup_def, Subgroup.mem_map]
   constructor
   · rintro ⟨x, hx, rfl⟩
-    rw [MonoidHom.mem_ker, Subtype.ext_iff, coe_formPreservingSubgroupMapHom] at hx; exact ⟨x.2, hx⟩
+    rw [MonoidHom.mem_ker, Subtype.ext_iff, coe_formPreservingSubgroupMapHom] at hx; exact
+        ⟨x.property, hx⟩
   · rintro ⟨hg, hmap⟩
     refine ⟨⟨g, hg⟩, ?_, rfl⟩
     rw [MonoidHom.mem_ker, Subtype.ext_iff, coe_formPreservingSubgroupMapHom]; exact hmap
@@ -184,8 +191,8 @@ instance formCongruenceSubgroup_normal (φ : Matrix ι ι R) (I : Ideal R) :
     ((formCongruenceSubgroup φ I).subgroupOf (formPreservingSubgroup φ)).Normal where
   conj_mem x hx g := by
     rw [Subgroup.mem_subgroupOf, mem_formCongruenceSubgroup_iff] at hx ⊢
-    refine ⟨(formPreservingSubgroup φ).mul_mem ((formPreservingSubgroup φ).mul_mem g.2 hx.1)
-      ((formPreservingSubgroup φ).inv_mem g.2), ?_⟩
+    refine ⟨(formPreservingSubgroup φ).mul_mem ((formPreservingSubgroup φ).mul_mem g.property hx.1)
+      ((formPreservingSubgroup φ).inv_mem g.property), ?_⟩
     simp [map_mul, hx.2]
 
 /-- Congruence conjugation invariance: if `φ = hᵀ * φ' * h` with `h : GL ι R`, then
@@ -369,15 +376,15 @@ via `Equiv.reindexGL` along `(Matrix.symplecticInterleaveEquiv m).symm.trans fin
 def stdSymplecticEquivGLSymplecticFin (m : ℕ) (R : Type*) [CommRing R] :
     stdSymplecticSubgroup m R ≃* TauCeti.GLSymplecticFin m R where
   toFun g :=
-    ⟨Equiv.reindexGL ((Matrix.symplecticInterleaveEquiv m).symm.trans finSumFinEquiv) R g.1,
-      (mem_stdSymplecticSubgroup_iff_reindexGL m R g.1).mp g.2⟩
+    ⟨Equiv.reindexGL ((Matrix.symplecticInterleaveEquiv m).symm.trans finSumFinEquiv) R g.val,
+      (mem_stdSymplecticSubgroup_iff_reindexGL m R g.val).mp g.property⟩
   invFun g :=
     ⟨(Equiv.reindexGL
-      ((Matrix.symplecticInterleaveEquiv m).symm.trans finSumFinEquiv) R).symm g.1, by
-      rw [mem_stdSymplecticSubgroup_iff_reindexGL, MulEquiv.apply_symm_apply]; exact g.2⟩
-  left_inv g := Subtype.ext (MulEquiv.symm_apply_apply _ g.1)
-  right_inv g := Subtype.ext (MulEquiv.apply_symm_apply _ g.1)
-  map_mul' a b := Subtype.ext (map_mul _ a.1 b.1)
+      ((Matrix.symplecticInterleaveEquiv m).symm.trans finSumFinEquiv) R).symm g.val, by
+      rw [mem_stdSymplecticSubgroup_iff_reindexGL, MulEquiv.apply_symm_apply]; exact g.property⟩
+  left_inv g := Subtype.ext (MulEquiv.symm_apply_apply _ g.val)
+  right_inv g := Subtype.ext (MulEquiv.apply_symm_apply _ g.val)
+  map_mul' a b := Subtype.ext (map_mul _ a.val b.val)
 
 /-- Coercing `stdSymplecticEquivGLSymplecticFin m R g` to `GL (Fin (m + m)) R` agrees with
 `Equiv.reindexGL`. -/

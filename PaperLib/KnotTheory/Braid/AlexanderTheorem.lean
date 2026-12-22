@@ -59,6 +59,11 @@ Lean axioms:
   `KnotTheory.not_reidemeisterEquiv_braidWord_closure_of_not_isPlanar`,
   `KnotTheory.exists_nonplanar_oneCrossing_not_reidemeisterEquiv_braidWord_closure`
   (proved under standard Lean axioms).
+
+## References
+
+* Matthew Stevens, *Knots, Braids, and Knot Invariants*, arXiv:2202.06118 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -174,7 +179,7 @@ private theorem isReidemeisterMove_isPlanar_iff {x y : Σ n, OrientedPDCode n}
     x.2.toPDCode.IsPlanar ↔ y.2.toPDCode.IsPlanar := by
   cases h with
   | relabel | rotateCrossing | reidemeisterOne => simp
-  | adjoinKink | insertCircleClasp | adjoinTwoCircleClasp => simp [isPlanar_adjoinCircle]
+  | adjoinKink | insertCircleClasp | adjoinTwoCircleClasp => simp
   | insertClasp _ _ _ _ _ _ hpq => simp [hpq]
   | reidemeisterThree D c h =>
     simpa using (PDCode.isPlanar_reidemeisterThree_iff D.toPDCode c h.arcs).symm
@@ -190,7 +195,7 @@ section BraidPlanarity
 open BraidGroup BraidWord PDCode OrientedPDCode
 
 private theorem slotSmoothing_overPair_incomingSlot {n : ℕ} (w : BraidWord n) (j : Fin w.length)
-    {p : Fin n} (hp : p = strand w[j.1].1 ∨ p = strandSucc w[j.1].1) :
+    {p : Fin n} (hp : p = strand w[j.val].1 ∨ p = strandSucc w[j.val].1) :
     PDCode.slotSmoothing
         (bif w.closure.overPair j then w.closure.overPair j else !w.closure.overPair j)
         (w.incomingSlot j p) = w.outgoingSlot j p := by

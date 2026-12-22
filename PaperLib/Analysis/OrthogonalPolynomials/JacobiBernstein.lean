@@ -36,6 +36,11 @@ against the Bessel model `√s · J_α(N s)`.
   `Polynomial.sin_rpow_half_mul_abs_legendre_le_bernstein`: Legendre/Bernstein specializations.
 * `Polynomial.jacobiPoly_bernstein_eq_neg_one_half_zero`,
   `Polynomial.jacobiPoly_bernstein_eq_one_half_zero`: boundary sharpness witnesses.
+
+## References
+
+* Jacob S. Christiansen, Olof Rubin, *Chebyshev polynomials related to Jacobi weights*,
+  arXiv:2409.02623 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

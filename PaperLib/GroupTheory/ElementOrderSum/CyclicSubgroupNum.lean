@@ -7,7 +7,8 @@ public import PaperLib.GroupTheory.SpecificGroups.QuaternionSubgroup
 
 import PaperLib.GroupTheory.SpecificGroups.Quaternion
 import Mathlib.Tactic.Positivity
-import TauCeti.GroupTheory.ExponentPrime
+import TauCeti.GroupTheory.ExponentPrime.Automorphisms
+import TauCeti.GroupTheory.ExponentPrime.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Subgroups
 
 /-!
@@ -52,6 +53,11 @@ involution count $\mathcal{O}_2(G) = |\{x \in G \mid x^2 = 1,\, x \neq 1\}|$
   `Group.numCyclicSubgroups_quaternionGroup_two`,
   `Group.numInvolutions_quaternionGroup_two`,
   `Group.numCyclicSubgroups_kleinFour`.
+
+## References
+
+* Vaibhav Chhajer, Sumana Hatui, Palash Sharma, *Finite groups with nearly half as many cyclic
+  subgroups as elements*, arXiv:2506.21163 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,10 +116,10 @@ theorem numCyclicSubgroups_eq_sum_cyclicSubgroupCount (G : Type*) [Group G] [Fin
     ← Fintype.card_coe (s.filter (fun H : Subgroup G ↦ Nat.card H = d))]
   refine Fintype.card_congr
     { toFun := fun H ↦
-        have hmem := Finset.mem_filter.mp H.2
-        ⟨H.1, (Finset.mem_filter.mp hmem.1).2, hmem.2⟩
-      invFun := fun H ↦ ⟨H.1, Finset.mem_filter.mpr
-        ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, H.2.1⟩, H.2.2⟩⟩
+        have hmem := Finset.mem_filter.mp H.property
+        ⟨H.val, (Finset.mem_filter.mp hmem.1).2, hmem.2⟩
+      invFun := fun H ↦ ⟨H.val, Finset.mem_filter.mpr
+        ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, H.property.1⟩, H.property.2⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -169,10 +175,11 @@ theorem numCyclicSubgroups_eq {G H : Type*} [Group G] [Group H] (e : G ≃* H) :
     Group.numCyclicSubgroups G = Group.numCyclicSubgroups H := by
   rw [Group.numCyclicSubgroups_def, Group.numCyclicSubgroups_def]
   refine Nat.card_congr
-    { toFun := fun K ↦ ⟨e.mapSubgroup K.1, (e.subgroupMap K.1).isCyclic.mp K.2⟩
-      invFun := fun L ↦ ⟨e.symm.mapSubgroup L.1, (e.symm.subgroupMap L.1).isCyclic.mp L.2⟩
-      left_inv := fun K ↦ Subtype.ext (e.mapSubgroup.left_inv K.1)
-      right_inv := fun L ↦ Subtype.ext (e.mapSubgroup.right_inv L.1) }
+    { toFun := fun K ↦ ⟨e.mapSubgroup K.val, (e.subgroupMap K.val).isCyclic.mp K.property⟩
+      invFun := fun L ↦ ⟨e.symm.mapSubgroup L.val,
+          (e.symm.subgroupMap L.val).isCyclic.mp L.property⟩
+      left_inv := fun K ↦ Subtype.ext (e.mapSubgroup.left_inv K.val)
+      right_inv := fun L ↦ Subtype.ext (e.mapSubgroup.right_inv L.val) }
 
 end MulEquiv
 
@@ -220,29 +227,30 @@ theorem numInvolutions_eq_cyclicSubgroupCount_two (G : Type*) [Group G] :
   classical
   rw [numInvolutions_def, cyclicSubgroupCount_def]
   have hinv_of_cyc : ∀ H : {K : Subgroup G // IsCyclic K ∧ Nat.card K = 2},
-      ∃ x : G, x ∈ H.1 ∧ Group.IsInvolution x := by
+      ∃ x : G, x ∈ H.val ∧ Group.IsInvolution x := by
     rintro ⟨K, hK_cyc, hK_card⟩
     have : Finite K := Nat.finite_of_card_ne_zero (by omega)
     obtain ⟨g, hg⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := K)
     have hord : orderOf (g : G) = 2 := by
       rw [Subgroup.orderOf_coe, hg, hK_card]
-    exact ⟨g.1, g.2, isInvolution_iff_orderOf_eq_two.mpr hord⟩
+    exact ⟨g.val, g.property, isInvolution_iff_orderOf_eq_two.mpr hord⟩
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨Subgroup.zpowers x.1, inferInstance,
-        by rw [Nat.card_zpowers, x.2.orderOf_eq_two]⟩
+    { toFun := fun x ↦ ⟨Subgroup.zpowers x.val, inferInstance,
+        by rw [Nat.card_zpowers, x.property.orderOf_eq_two]⟩
       invFun := fun H ↦
         ⟨(hinv_of_cyc H).choose, (hinv_of_cyc H).choose_spec.2⟩
       left_inv := fun x ↦ Subtype.ext <| by
         let H : {K : Subgroup G // IsCyclic K ∧ Nat.card K = 2} :=
-          ⟨Subgroup.zpowers x.1, inferInstance, by rw [Nat.card_zpowers, x.2.orderOf_eq_two]⟩
-        exact eq_of_mem_zpowers_involution x.2
+          ⟨Subgroup.zpowers x.val, inferInstance, by rw [Nat.card_zpowers,
+              x.property.orderOf_eq_two]⟩
+        exact eq_of_mem_zpowers_involution x.property
           (hinv_of_cyc H).choose_spec.2 (hinv_of_cyc H).choose_spec.1
       right_inv := fun H ↦ Subtype.ext <| by
-        have hmem : (hinv_of_cyc H).choose ∈ H.1 := (hinv_of_cyc H).choose_spec.1
+        have hmem : (hinv_of_cyc H).choose ∈ H.val := (hinv_of_cyc H).choose_spec.1
         have hinv : Group.IsInvolution (hinv_of_cyc H).choose := (hinv_of_cyc H).choose_spec.2
-        have : Finite H.1 := Nat.finite_of_card_ne_zero (by omega)
+        have : Finite H.val := Nat.finite_of_card_ne_zero (by omega)
         refine Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr hmem) ?_
-        rw [Nat.card_zpowers, hinv.orderOf_eq_two, H.2.2] }
+        rw [Nat.card_zpowers, hinv.orderOf_eq_two, H.property.2] }
 
 /-- In any finite group $G$, $\mathcal{O}_2(G) \le |G|$. -/
 theorem numInvolutions_le_card (G : Type*) [Group G] [Finite G] :
@@ -775,13 +783,14 @@ theorem DihedralGroup.numCyclicSubgroups_eq (n : ℕ) [NeZero n] :
       SetLike.coe_injective
   have hfinCyc : Finite (Group.cyclicSubgroups (DihedralGroup n)) := Subtype.finite
   let eSplit : Group.cyclicSubgroups (DihedralGroup n) ≃
-      {H : Group.cyclicSubgroups (DihedralGroup n) // H.1 ≤ R} ⊕
-        {H : Group.cyclicSubgroups (DihedralGroup n) // ¬ H.1 ≤ R} :=
-    (Equiv.sumCompl (fun H : Group.cyclicSubgroups (DihedralGroup n) ↦ H.1 ≤ R)).symm
-  let eRot : {H : Group.cyclicSubgroups (DihedralGroup n) // H.1 ≤ R} ≃ Set.Iic R :=
-    { toFun := fun H ↦ ⟨H.1.1, H.2⟩
+      {H : Group.cyclicSubgroups (DihedralGroup n) // H.val ≤ R} ⊕
+        {H : Group.cyclicSubgroups (DihedralGroup n) // ¬ H.val ≤ R} :=
+    (Equiv.sumCompl (fun H : Group.cyclicSubgroups (DihedralGroup n) ↦ H.val ≤ R)).symm
+  let eRot : {H : Group.cyclicSubgroups (DihedralGroup n) // H.val ≤ R} ≃ Set.Iic R :=
+    { toFun := fun H ↦ ⟨H.val.val, H.property⟩
       invFun := fun H ↦
-        ⟨⟨H.1, isCyclic_of_surjective _ (Subgroup.subgroupOfEquivOfLe H.2).surjective⟩, H.2⟩
+        ⟨⟨H.val, isCyclic_of_surjective _
+            (Subgroup.subgroupOfEquivOfLe H.property).surjective⟩, H.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hcyc_one : ∀ j : ZMod n, IsCyclic (DihedralGroup.dihedralSubgroup n 1 j) := fun j ↦ by
@@ -790,25 +799,25 @@ theorem DihedralGroup.numCyclicSubgroups_eq (n : ℕ) [NeZero n] :
     have hD1 : IsCyclic (DihedralGroup 1) := isCyclic_of_prime_card hcard
     exact isCyclic_of_surjective _
       (DihedralGroup.dihedralSubgroupMulEquiv hn (one_dvd n) j).symm.surjective
-  have hp_eq_one : ∀ H : {H : Group.cyclicSubgroups (DihedralGroup n) // ¬ H.1 ≤ R},
-      (DihedralGroup.nonRotationSubgroupEquiv hn ⟨H.1.1, H.2⟩).1.1 = 1 := by
+  have hp_eq_one : ∀ H : {H : Group.cyclicSubgroups (DihedralGroup n) // ¬ H.val ≤ R},
+      (DihedralGroup.nonRotationSubgroupEquiv hn ⟨H.val.val, H.property⟩).1.val = 1 := by
     intro ⟨⟨H, hH_cyc⟩, hH_not⟩
     have : IsCyclic H := hH_cyc
     set p := DihedralGroup.nonRotationSubgroupEquiv hn ⟨H, hH_not⟩
-    have hd : p.1.1 ∣ n := (Nat.mem_divisors.mp p.1.2).1
-    have hHeq : H = DihedralGroup.dihedralSubgroup n p.1.1 (p.2.val : ZMod n) := by
+    have hd : p.1.val ∣ n := (Nat.mem_divisors.mp p.1.property).1
+    have hHeq : H = DihedralGroup.dihedralSubgroup n p.1.val (p.2.val : ZMod n) := by
       have hsymm := (DihedralGroup.nonRotationSubgroupEquiv hn).symm_apply_apply ⟨H, hH_not⟩
       exact (congrArg Subtype.val hsymm).symm
-    have hD_cyc : IsCyclic (DihedralGroup p.1.1) := by
-      have eIso : H ≃* DihedralGroup p.1.1 :=
+    have hD_cyc : IsCyclic (DihedralGroup p.1.val) := by
+      have eIso : H ≃* DihedralGroup p.1.val :=
         (MulEquiv.subgroupCongr hHeq).trans (DihedralGroup.dihedralSubgroupMulEquiv hn hd _)
       exact isCyclic_of_surjective _ eIso.surjective
     by_contra hp1
-    have hp_pos : 0 < p.1.1 := Nat.pos_of_dvd_of_pos hd hn
+    have hp_pos : 0 < p.1.val := Nat.pos_of_dvd_of_pos hd hn
     exact DihedralGroup.not_isCyclic_of_two_le (by omega) hD_cyc
-  let eNonRot : {H : Group.cyclicSubgroups (DihedralGroup n) // ¬ H.1 ≤ R} ≃ ZMod n :=
+  let eNonRot : {H : Group.cyclicSubgroups (DihedralGroup n) // ¬ H.val ≤ R} ≃ ZMod n :=
     { toFun := fun H ↦
-        ((DihedralGroup.nonRotationSubgroupEquiv hn ⟨H.1.1, H.2⟩).2.val : ZMod n)
+        ((DihedralGroup.nonRotationSubgroupEquiv hn ⟨H.val.val, H.property⟩).2.val : ZMod n)
       invFun := fun j ↦
         ⟨⟨DihedralGroup.dihedralSubgroup n 1 j, hcyc_one j⟩,
           DihedralGroup.dihedralSubgroup_not_le_rotations n 1 j⟩
@@ -816,11 +825,11 @@ theorem DihedralGroup.numCyclicSubgroups_eq (n : ℕ) [NeZero n] :
         apply Subtype.ext
         apply Subtype.ext
         have hp1 := hp_eq_one H
-        let S : {K : Subgroup (DihedralGroup n) // ¬ K ≤ R} := ⟨H.1.1, H.2⟩
+        let S : {K : Subgroup (DihedralGroup n) // ¬ K ≤ R} := ⟨H.val.val, H.property⟩
         change DihedralGroup.dihedralSubgroup n 1
-          ((DihedralGroup.nonRotationSubgroupEquiv hn S).2.val : ZMod n) = S.1
-        have hHeq : S.1 = DihedralGroup.dihedralSubgroup n
-            (DihedralGroup.nonRotationSubgroupEquiv hn S).1.1
+          ((DihedralGroup.nonRotationSubgroupEquiv hn S).2.val : ZMod n) = S.val
+        have hHeq : S.val = DihedralGroup.dihedralSubgroup n
+            (DihedralGroup.nonRotationSubgroupEquiv hn S).1.val
             ((DihedralGroup.nonRotationSubgroupEquiv hn S).2.val : ZMod n) :=
           (congrArg Subtype.val
             ((DihedralGroup.nonRotationSubgroupEquiv hn).symm_apply_apply S)).symm
@@ -834,8 +843,8 @@ theorem DihedralGroup.numCyclicSubgroups_eq (n : ℕ) [NeZero n] :
         dsimp only
         rw [DihedralGroup.nonRotationSubgroupEquiv_dihedralSubgroup hn (one_dvd n) j,
           castHom_one_val_eq hn j, ZMod.natCast_zmod_val] }
-  have : Finite {H : Group.cyclicSubgroups (DihedralGroup n) // H.1 ≤ R} := Subtype.finite
-  have : Finite {H : Group.cyclicSubgroups (DihedralGroup n) // ¬ H.1 ≤ R} := Subtype.finite
+  have : Finite {H : Group.cyclicSubgroups (DihedralGroup n) // H.val ≤ R} := Subtype.finite
+  have : Finite {H : Group.cyclicSubgroups (DihedralGroup n) // ¬ H.val ≤ R} := Subtype.finite
   rw [Group.numCyclicSubgroups_def, Nat.card_congr eSplit, Nat.card_sum,
     Nat.card_congr eRot, DihedralGroup.natCard_rotationSubgroups hn,
     Nat.card_congr eNonRot, Nat.card_zmod]
@@ -900,32 +909,33 @@ theorem QuaternionGroup.numCyclicSubgroups_eq (n : ℕ) [NeZero n] :
       SetLike.coe_injective
   have hfinCyc : Finite (Group.cyclicSubgroups (QuaternionGroup n)) := Subtype.finite
   let eSplit : Group.cyclicSubgroups (QuaternionGroup n) ≃
-      {H : Group.cyclicSubgroups (QuaternionGroup n) // H.1 ≤ R} ⊕
-        {H : Group.cyclicSubgroups (QuaternionGroup n) // ¬ H.1 ≤ R} :=
-    (Equiv.sumCompl (fun H : Group.cyclicSubgroups (QuaternionGroup n) ↦ H.1 ≤ R)).symm
-  let eRot : {H : Group.cyclicSubgroups (QuaternionGroup n) // H.1 ≤ R} ≃ Set.Iic R :=
-    { toFun := fun H ↦ ⟨H.1.1, H.2⟩
+      {H : Group.cyclicSubgroups (QuaternionGroup n) // H.val ≤ R} ⊕
+        {H : Group.cyclicSubgroups (QuaternionGroup n) // ¬ H.val ≤ R} :=
+    (Equiv.sumCompl (fun H : Group.cyclicSubgroups (QuaternionGroup n) ↦ H.val ≤ R)).symm
+  let eRot : {H : Group.cyclicSubgroups (QuaternionGroup n) // H.val ≤ R} ≃ Set.Iic R :=
+    { toFun := fun H ↦ ⟨H.val.val, H.property⟩
       invFun := fun H ↦
-        ⟨⟨H.1, isCyclic_of_surjective _ (Subgroup.subgroupOfEquivOfLe H.2).surjective⟩, H.2⟩
+        ⟨⟨H.val, isCyclic_of_surjective _
+            (Subgroup.subgroupOfEquivOfLe H.property).surjective⟩, H.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  have hp_eq_one : ∀ H : {H : Group.cyclicSubgroups (QuaternionGroup n) // ¬ H.1 ≤ R},
-      (QuaternionGroup.nonRotationSubgroupEquiv hn ⟨H.1.1, H.2⟩).1.1 = 1 := by
+  have hp_eq_one : ∀ H : {H : Group.cyclicSubgroups (QuaternionGroup n) // ¬ H.val ≤ R},
+      (QuaternionGroup.nonRotationSubgroupEquiv hn ⟨H.val.val, H.property⟩).1.val = 1 := by
     intro ⟨⟨H, hH_cyc⟩, hH_not⟩
     have : IsCyclic H := hH_cyc
     set p := QuaternionGroup.nonRotationSubgroupEquiv hn ⟨H, hH_not⟩
-    have hd : p.1.1 ∣ n := (Nat.mem_divisors.mp p.1.2).1
-    have hHeq : H = QuaternionGroup.dicyclicSubgroup n p.1.1 (p.2.val : ZMod (2 * n)) := by
+    have hd : p.1.val ∣ n := (Nat.mem_divisors.mp p.1.property).1
+    have hHeq : H = QuaternionGroup.dicyclicSubgroup n p.1.val (p.2.val : ZMod (2 * n)) := by
       have hsymm := (QuaternionGroup.nonRotationSubgroupEquiv hn).symm_apply_apply ⟨H, hH_not⟩
       exact (congrArg Subtype.val hsymm).symm
-    have hQ_cyc : IsCyclic (QuaternionGroup p.1.1) := by
-      have eIso : H ≃* QuaternionGroup p.1.1 :=
+    have hQ_cyc : IsCyclic (QuaternionGroup p.1.val) := by
+      have eIso : H ≃* QuaternionGroup p.1.val :=
         (MulEquiv.subgroupCongr hHeq).trans (QuaternionGroup.dicyclicSubgroupMulEquiv hn hd _)
       exact isCyclic_of_surjective _ eIso.surjective
     exact QuaternionGroup.isCyclic_iff.mp hQ_cyc
-  let eNonRot : {H : Group.cyclicSubgroups (QuaternionGroup n) // ¬ H.1 ≤ R} ≃ ZMod n :=
+  let eNonRot : {H : Group.cyclicSubgroups (QuaternionGroup n) // ¬ H.val ≤ R} ≃ ZMod n :=
     { toFun := fun H ↦
-        ((QuaternionGroup.nonRotationSubgroupEquiv hn ⟨H.1.1, H.2⟩).2.val : ZMod n)
+        ((QuaternionGroup.nonRotationSubgroupEquiv hn ⟨H.val.val, H.property⟩).2.val : ZMod n)
       invFun := fun j ↦
         ⟨⟨QuaternionGroup.dicyclicSubgroup n 1 (j.val : ZMod (2 * n)),
           QuaternionGroup.isCyclic_dicyclicSubgroup_one n _⟩,
@@ -934,12 +944,12 @@ theorem QuaternionGroup.numCyclicSubgroups_eq (n : ℕ) [NeZero n] :
         apply Subtype.ext
         apply Subtype.ext
         have hp1 := hp_eq_one H
-        let S : {K : Subgroup (QuaternionGroup n) // ¬ K ≤ R} := ⟨H.1.1, H.2⟩
+        let S : {K : Subgroup (QuaternionGroup n) // ¬ K ≤ R} := ⟨H.val.val, H.property⟩
         change QuaternionGroup.dicyclicSubgroup n 1
           (((QuaternionGroup.nonRotationSubgroupEquiv hn S).2.val : ZMod n).val :
-            ZMod (2 * n)) = S.1
-        have hHeq : S.1 = QuaternionGroup.dicyclicSubgroup n
-            (QuaternionGroup.nonRotationSubgroupEquiv hn S).1.1
+            ZMod (2 * n)) = S.val
+        have hHeq : S.val = QuaternionGroup.dicyclicSubgroup n
+            (QuaternionGroup.nonRotationSubgroupEquiv hn S).1.val
             ((QuaternionGroup.nonRotationSubgroupEquiv hn S).2.val : ZMod (2 * n)) :=
           (congrArg Subtype.val
             ((QuaternionGroup.nonRotationSubgroupEquiv hn).symm_apply_apply S)).symm
@@ -957,8 +967,8 @@ theorem QuaternionGroup.numCyclicSubgroups_eq (n : ℕ) [NeZero n] :
         rw [QuaternionGroup.nonRotationSubgroupEquiv_dicyclicSubgroup hn (one_dvd n)
             (j.val : ZMod (2 * n)),
           castHom_one_two_mul_val_eq hn j, ZMod.natCast_zmod_val] }
-  have : Finite {H : Group.cyclicSubgroups (QuaternionGroup n) // H.1 ≤ R} := Subtype.finite
-  have : Finite {H : Group.cyclicSubgroups (QuaternionGroup n) // ¬ H.1 ≤ R} := Subtype.finite
+  have : Finite {H : Group.cyclicSubgroups (QuaternionGroup n) // H.val ≤ R} := Subtype.finite
+  have : Finite {H : Group.cyclicSubgroups (QuaternionGroup n) // ¬ H.val ≤ R} := Subtype.finite
   rw [Group.numCyclicSubgroups_def, Nat.card_congr eSplit, Nat.card_sum,
     Nat.card_congr eRot, QuaternionGroup.natCard_rotationSubgroups hn,
     Nat.card_congr eNonRot, Nat.card_zmod]

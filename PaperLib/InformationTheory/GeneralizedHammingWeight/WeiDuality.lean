@@ -263,11 +263,11 @@ private lemma maxShortenDim_le_succ_step [Fintype ι] (C : LinearCode F ι) {m :
   let φ : N →ₗ[F] F := (LinearMap.proj i₀).comp N.subtype
   have hker_le : (LinearMap.ker φ).map N.subtype ≤ N' := by
     rintro x ⟨u, hu_ker, rfl⟩
-    refine ⟨u.2.1, Submodule.mem_pi.mpr fun j hj ↦ ?_⟩
+    refine ⟨u.property.1, Submodule.mem_pi.mpr fun j hj ↦ ?_⟩
     by_cases hji₀ : j = i₀
     · subst hji₀
       simpa [φ] using LinearMap.mem_ker.mp hu_ker
-    · exact Submodule.mem_pi.mp u.2.2 j fun hj_in ↦ hj ⟨hj_in, hji₀⟩
+    · exact Submodule.mem_pi.mp u.property.2 j fun hj_in ↦ hj ⟨hj_in, hji₀⟩
   have hrn := φ.finrank_range_add_finrank_ker
   have hrange_le : Module.finrank F (LinearMap.range φ) ≤ 1 := by
     simpa [Module.finrank_self] using Submodule.finrank_le (LinearMap.range φ)

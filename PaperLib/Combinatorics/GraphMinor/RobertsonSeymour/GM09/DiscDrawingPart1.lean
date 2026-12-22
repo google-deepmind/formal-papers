@@ -33,9 +33,9 @@ theorem exists_transport_of_isCompact {S S' : Type*} [TopologicalSpace S] [Nonem
       ∀ e ∈ D.E, closure (f '' e) = f '' closure e := by
   classical
   have : CompactSpace D.U := isCompact_iff_compactSpace.mp hUc
-  let ι : D.U → S' := fun x => f x.1
-  have hιc : Continuous ι := hf.comp continuous_subtype_val
-  have hιi : Function.Injective ι := fun x y h => Subtype.ext (hinj x.2 y.2 h)
+  let ι : D.U → S' := fun x => f x.val
+  have hιc : Continuous ι := hf.comp continuous_subtypeVal
+  have hιi : Function.Injective ι := fun x y h => Subtype.ext (hinj x.property y.property h)
   have hemb := hιc.isClosedEmbedding hιi
   have hrange : range ι = f '' D.U := by
     ext y
@@ -47,17 +47,18 @@ theorem exists_transport_of_isCompact {S S' : Type*} [TopologicalSpace S] [Nonem
     exact hinj h hx (Function.invFunOn_eq ⟨x, hx, rfl⟩)
   have hg : ContinuousOn g (f '' D.U) := by
     rw [continuousOn_iff_continuous_domRestrict]
-    have heq : (f '' D.U).domRestrict g = fun y => (φ.symm ⟨y.1, hrange.symm ▸ y.2⟩).1 := by
+    have heq : (f '' D.U).domRestrict g =
+        fun y => (φ.symm ⟨y.val, hrange.symm ▸ y.property⟩).val := by
       funext y
-      have h₁ : ι (φ.symm ⟨y.1, hrange.symm ▸ y.2⟩) = y.1 :=
-        congrArg Subtype.val (φ.apply_symm_apply ⟨y.1, hrange.symm ▸ y.2⟩)
-      have h₂ := hgf _ (φ.symm ⟨y.1, hrange.symm ▸ y.2⟩).2
-      change g y.1 = _
+      have h₁ : ι (φ.symm ⟨y.val, hrange.symm ▸ y.property⟩) = y.val :=
+        congrArg Subtype.val (φ.apply_symm_apply ⟨y.val, hrange.symm ▸ y.property⟩)
+      have h₂ := hgf _ (φ.symm ⟨y.val, hrange.symm ▸ y.property⟩).property
+      change g y.val = _
       rw [← h₂]
       exact congrArg g h₁.symm
     rw [heq]
-    refine continuous_subtype_val.comp (φ.symm.continuous.comp ?_)
-    exact Continuous.subtype_mk continuous_subtype_val _
+    refine continuous_subtypeVal.comp (φ.symm.continuous.comp ?_)
+    exact Continuous.subtype_mk continuous_subtypeVal _
   have hsub : D.U \ D.V ⊆ D.U := sdiff_subset
   have hgF : ContinuousOn g (f '' (D.U \ D.V)) := hg.mono (image_mono hsub)
   have harc := arcComponentsIn_image (F := D.U \ D.V) hf.continuousOn hgF fun x hx => hgf x hx.1
@@ -94,16 +95,16 @@ theorem exists_transport_of_isCompact {S S' : Type*} [TopologicalSpace S] [Nonem
       refine ⟨f u, f v, fun h => huv (hinje (hmem u (by simp)) (hmem v (by simp)) h), ?_, ?_⟩
       · rw [hc, image_pair]
       · obtain ⟨φ₁, h0, h1⟩ := hL
-        have hc₁ : Continuous fun t => f (φ₁ t).1 :=
-          hf.comp (continuous_subtype_val.comp φ₁.continuous)
-        have hi₁ : Function.Injective fun t => f (φ₁ t).1 := fun x y h =>
-          φ₁.injective (Subtype.ext (hinje (φ₁ x).2 (φ₁ y).2 h))
+        have hc₁ : Continuous fun t => f (φ₁ t).val :=
+          hf.comp (continuous_subtypeVal.comp φ₁.continuous)
+        have hi₁ : Function.Injective fun t => f (φ₁ t).val := fun x y h =>
+          φ₁.injective (Subtype.ext (hinje (φ₁ x).property (φ₁ y).property h))
         have hl := isLine_range hc₁ hi₁
-        have hr : range (fun t => f (φ₁ t).1) = f '' closure e := by
+        have hr : range (fun t => f (φ₁ t).val) = f '' closure e := by
           ext y
           constructor
           · rintro ⟨t, rfl⟩
-            exact ⟨_, (φ₁ t).2, rfl⟩
+            exact ⟨_, (φ₁ t).property, rfl⟩
           · rintro ⟨x, hx, rfl⟩
             exact ⟨φ₁.symm ⟨x, hx⟩, by simp⟩
         rw [hr, ← hcl e he] at hl
@@ -112,15 +113,15 @@ theorem exists_transport_of_isCompact {S S' : Type*} [TopologicalSpace S] [Nonem
       refine ⟨f u, ?_, ?_⟩
       · rw [hc, image_singleton]
       · obtain ⟨φ₂⟩ := hF
-        have hc₂ : Continuous fun t => f (φ₂ t).1 :=
-          hf.comp (continuous_subtype_val.comp φ₂.continuous)
-        have hi₂ : Function.Injective fun t => f (φ₂ t).1 := fun x y h =>
-          φ₂.injective (Subtype.ext (hinje (φ₂ x).2 (φ₂ y).2 h))
-        have hr : range (fun t => f (φ₂ t).1) = f '' closure e := by
+        have hc₂ : Continuous fun t => f (φ₂ t).val :=
+          hf.comp (continuous_subtypeVal.comp φ₂.continuous)
+        have hi₂ : Function.Injective fun t => f (φ₂ t).val := fun x y h =>
+          φ₂.injective (Subtype.ext (hinje (φ₂ x).property (φ₂ y).property h))
+        have hr : range (fun t => f (φ₂ t).val) = f '' closure e := by
           ext y
           constructor
           · rintro ⟨t, rfl⟩
-            exact ⟨_, (φ₂ t).2, rfl⟩
+            exact ⟨_, (φ₂ t).property, rfl⟩
           · rintro ⟨x, hx, rfl⟩
             exact ⟨φ₂.symm ⟨x, hx⟩, by simp⟩
         have hem := (hc₂.isClosedEmbedding hi₂).isEmbedding.toHomeomorph
@@ -130,29 +131,29 @@ theorem exists_transport_of_isCompact {S S' : Type*} [TopologicalSpace S] [Nonem
 `Γ.drawing.V = ν '' V(G)`. -/
 theorem drawing_V_eq_image {S : Type*} [TopologicalSpace S] {G : Graph α β}
     (Γ : GraphDrawing G S) {ν : α → S}
-    (hν : ∀ v : V(G), (Γ.iso.vertexEquiv v).1 = ν v.1) :
+    (hν : ∀ v : V(G), (Γ.iso.vertexEquiv v).val = ν v.val) :
     Γ.drawing.V = ν '' V(G) := by
   ext y
   constructor
   · intro hy
     let v := Γ.iso.vertexEquiv.symm ⟨y, hy⟩
-    refine ⟨v.1, v.2, ?_⟩
+    refine ⟨v.val, v.property, ?_⟩
     rw [← hν v, Γ.iso.vertexEquiv.apply_symm_apply]
   · rintro ⟨x, hx, rfl⟩
     rw [← hν ⟨x, hx⟩]
-    exact (Γ.iso.vertexEquiv ⟨x, hx⟩).2
+    exact (Γ.iso.vertexEquiv ⟨x, hx⟩).property
 
 /-- Transport a `GraphDrawing G S` with compact `U` along a continuous map `f : S → S'` injective on
 `U`. -/
 theorem GraphDrawing.transport {S S' : Type*} [TopologicalSpace S] [Nonempty S]
     [TopologicalSpace S'] [T2Space S'] {G : Graph α β}
     (Γ : GraphDrawing G S) (hUc : IsCompact Γ.drawing.U) {ν : α → S}
-    (hν : ∀ v : V(G), (Γ.iso.vertexEquiv v).1 = ν v.1)
+    (hν : ∀ v : V(G), (Γ.iso.vertexEquiv v).val = ν v.val)
     {f : S → S'} (hf : Continuous f) (hinj : InjOn f Γ.drawing.U) :
     ∃ Γ' : GraphDrawing G S',
       Γ'.drawing.U = f '' Γ.drawing.U ∧
       Γ'.drawing.V = f '' Γ.drawing.V ∧
-      ∀ v : V(G), (Γ'.iso.vertexEquiv v).1 = f (ν v.1) := by
+      ∀ v : V(G), (Γ'.iso.vertexEquiv v).val = f (ν v.val) := by
   obtain ⟨D', hU', hV', hE', hcl⟩ := exists_transport_of_isCompact Γ.drawing hUc hf hinj
   have hinjV : InjOn f Γ.drawing.V := hinj.mono Γ.drawing.V_subset_U
   have hinjE : InjOn (image f) Γ.drawing.E := by
@@ -173,24 +174,24 @@ theorem GraphDrawing.transport {S S' : Type*} [TopologicalSpace S] [Nonempty S]
         hinj (Γ.drawing.closure_subset_U he₁ (subset_closure hy₁))
           (Γ.drawing.closure_subset_U he₂ (subset_closure hx₂)) hfy
       exact hxy ▸ hy₁
-  let vFun : Γ.drawing.V → D'.V := fun x => ⟨f x.1, hV' ▸ ⟨x.1, x.2, rfl⟩⟩
+  let vFun : Γ.drawing.V → D'.V := fun x => ⟨f x.val, hV' ▸ ⟨x.val, x.property, rfl⟩⟩
   have hvFun_bij : Function.Bijective vFun :=
-    ⟨fun x y h => Subtype.ext (hinjV x.2 y.2 (congrArg Subtype.val h)),
+    ⟨fun x y h => Subtype.ext (hinjV x.property y.property (congrArg Subtype.val h)),
      fun z => by
-       have hz : z.1 ∈ f '' Γ.drawing.V := hV' ▸ z.2
+       have hz : z.val ∈ f '' Γ.drawing.V := hV' ▸ z.property
        obtain ⟨x, hx, hfx⟩ := hz
        exact ⟨⟨x, hx⟩, Subtype.ext hfx⟩⟩
-  let eFun : Γ.drawing.E → D'.E := fun e => ⟨f '' e.1, hE' ▸ ⟨e.1, e.2, rfl⟩⟩
+  let eFun : Γ.drawing.E → D'.E := fun e => ⟨f '' e.val, hE' ▸ ⟨e.val, e.property, rfl⟩⟩
   have heFun_bij : Function.Bijective eFun :=
-    ⟨fun e₁ e₂ h => Subtype.ext (hinjE e₁.2 e₂.2 (congrArg Subtype.val h)),
+    ⟨fun e₁ e₂ h => Subtype.ext (hinjE e₁.property e₂.property (congrArg Subtype.val h)),
      fun a => by
-       have ha : a.1 ∈ image f '' Γ.drawing.E := hE' ▸ a.2
+       have ha : a.val ∈ image f '' Γ.drawing.E := hE' ▸ a.property
        obtain ⟨e, he, hfe⟩ := ha
        exact ⟨⟨e, he⟩, Subtype.ext hfe⟩⟩
   let vEquiv : Γ.drawing.V ≃ D'.V := Equiv.ofBijective vFun hvFun_bij
   let eEquiv : Γ.drawing.E ≃ D'.E := Equiv.ofBijective eFun heFun_bij
-  have hvEquiv_val : ∀ x : Γ.drawing.V, (vEquiv x).1 = f x.1 := fun _ => rfl
-  have heEquiv_val : ∀ e : Γ.drawing.E, (eEquiv e).1 = f '' e.1 := fun _ => rfl
+  have hvEquiv_val : ∀ x : Γ.drawing.V, (vEquiv x).val = f x.val := fun _ => rfl
+  have heEquiv_val : ∀ e : Γ.drawing.E, (eEquiv e).val = f '' e.val := fun _ => rfl
   let iso' : Iso G D'.toGraph :=
     { vertexEquiv := Γ.iso.vertexEquiv.trans vEquiv
       edgeEquiv := Γ.iso.edgeEquiv.trans eEquiv
@@ -199,30 +200,31 @@ theorem GraphDrawing.transport {S S' : Type*} [TopologicalSpace S] [Nonempty S]
         let e₀ := Γ.iso.edgeEquiv e
         let x₀ := Γ.iso.vertexEquiv x
         let y₀ := Γ.iso.vertexEquiv y
-        change Γ.drawing.toGraph.IsLink e₀.1 x₀.1 y₀.1 ↔
-          D'.toGraph.IsLink (f '' e₀.1) (f x₀.1) (f y₀.1)
-        have he' : f '' e₀.1 ∈ D'.E := hE' ▸ ⟨e₀.1, e₀.2, rfl⟩
-        have hx' : f x₀.1 ∈ D'.V := hV' ▸ ⟨x₀.1, x₀.2, rfl⟩
-        have hy' : f y₀.1 ∈ D'.V := hV' ▸ ⟨y₀.1, y₀.2, rfl⟩
-        have hcap : closure (f '' e₀.1) ∩ D'.V = f '' (closure e₀.1 ∩ Γ.drawing.V) := by
-          rw [hcl e₀.1 e₀.2, hV']
-          exact (InjOn.image_inter hinj (Γ.drawing.closure_subset_U e₀.2) Γ.drawing.V_subset_U).symm
+        change Γ.drawing.toGraph.IsLink e₀.val x₀.val y₀.val ↔
+          D'.toGraph.IsLink (f '' e₀.val) (f x₀.val) (f y₀.val)
+        have he' : f '' e₀.val ∈ D'.E := hE' ▸ ⟨e₀.val, e₀.property, rfl⟩
+        have hx' : f x₀.val ∈ D'.V := hV' ▸ ⟨x₀.val, x₀.property, rfl⟩
+        have hy' : f y₀.val ∈ D'.V := hV' ▸ ⟨y₀.val, y₀.property, rfl⟩
+        have hcap : closure (f '' e₀.val) ∩ D'.V = f '' (closure e₀.val ∩ Γ.drawing.V) := by
+          rw [hcl e₀.val e₀.property, hV']
+          exact (InjOn.image_inter hinj
+              (Γ.drawing.closure_subset_U e₀.property) Γ.drawing.V_subset_U).symm
         constructor
         · rintro ⟨_, _, _, hc⟩
           refine ⟨he', hx', hy', ?_⟩
           rw [hcap, hc, image_pair]
         · rintro ⟨_, _, _, hc'⟩
-          refine ⟨e₀.2, x₀.2, y₀.2, ?_⟩
+          refine ⟨e₀.property, x₀.property, y₀.property, ?_⟩
           rw [hcap, ← image_pair] at hc'
-          have hsub1 : closure e₀.1 ∩ Γ.drawing.V ⊆ Γ.drawing.U :=
+          have hsub1 : closure e₀.val ∩ Γ.drawing.V ⊆ Γ.drawing.U :=
             inter_subset_right.trans Γ.drawing.V_subset_U
-          have hsub2 : ({x₀.1, y₀.1} : Set S) ⊆ Γ.drawing.U := by
+          have hsub2 : ({x₀.val, y₀.val} : Set S) ⊆ Γ.drawing.U := by
             rintro z (rfl | rfl)
-            · exact Γ.drawing.V_subset_U x₀.2
-            · exact Γ.drawing.V_subset_U y₀.2
+            · exact Γ.drawing.V_subset_U x₀.property
+            · exact Γ.drawing.V_subset_U y₀.property
           exact hinj.image_eq_image_iff hsub1 hsub2 |>.mp hc' }
   refine ⟨⟨D', iso'⟩, hU', hV', fun v => ?_⟩
-  change f (Γ.iso.vertexEquiv v).1 = f (ν v.1)
+  change f (Γ.iso.vertexEquiv v).val = f (ν v.val)
   rw [hν v]
 
 /-- Glue two `GraphDrawing`s on `G₁, G₂ ≤ G` whose drawings meet only inside `ν '' (V(G₁) ∩
@@ -234,12 +236,12 @@ theorem GraphDrawing.glue_edges {S : Type*} [TopologicalSpace S] {G G₁ G₂ : 
     (hE_disj : Disjoint E(G₁) E(G₂))
     {ν : α → S} (hν_inj : InjOn ν V(G))
     (Γ₁ : GraphDrawing G₁ S) (Γ₂ : GraphDrawing G₂ S)
-    (hν₁ : ∀ v : V(G₁), (Γ₁.iso.vertexEquiv v).1 = ν v.1)
-    (hν₂ : ∀ v : V(G₂), (Γ₂.iso.vertexEquiv v).1 = ν v.1)
+    (hν₁ : ∀ v : V(G₁), (Γ₁.iso.vertexEquiv v).val = ν v.val)
+    (hν₂ : ∀ v : V(G₂), (Γ₂.iso.vertexEquiv v).val = ν v.val)
     (hmeet : Γ₁.drawing.U ∩ Γ₂.drawing.U ⊆ ν '' (V(G₁) ∩ V(G₂))) :
     ∃ Γ : GraphDrawing G S,
       Γ.drawing.U = Γ₁.drawing.U ∪ Γ₂.drawing.U ∧
-      (∀ v : V(G), (Γ.iso.vertexEquiv v).1 = ν v.1) ∧
+      (∀ v : V(G), (Γ.iso.vertexEquiv v).val = ν v.val) ∧
       (∀ e, graphDrawingEdgeSet Γ e =
         graphDrawingEdgeSet Γ₁ e ∪ graphDrawingEdgeSet Γ₂ e) := by
   classical
@@ -265,153 +267,154 @@ theorem GraphDrawing.glue_edges {S : Type*} [TopologicalSpace S] {G G₁ G₂ : 
     have hz₁ : z ∈ Γ₁.drawing.U \ Γ₁.drawing.V := ha₁.2.1 hz
     have hz₂ : z ∈ Γ₂.drawing.U \ Γ₂.drawing.V := ha₂.2.1 hz
     exact hz₁.2 (hmeet_V ⟨hz₁.1, hz₂.1⟩).1
-  let vFun : V(G) → D.V := fun v => ⟨ν v.1, hD_V ▸ ⟨v.1, v.2, rfl⟩⟩
+  let vFun : V(G) → D.V := fun v => ⟨ν v.val, hD_V ▸ ⟨v.val, v.property, rfl⟩⟩
   have hvFun_bij : Function.Bijective vFun :=
-    ⟨fun v₁ v₂ h => Subtype.ext (hν_inj v₁.2 v₂.2 (congrArg Subtype.val h)),
+    ⟨fun v₁ v₂ h => Subtype.ext (hν_inj v₁.property v₂.property (congrArg Subtype.val h)),
      fun z => by
-       have hz : z.1 ∈ ν '' V(G) := hD_V ▸ z.2
+       have hz : z.val ∈ ν '' V(G) := hD_V ▸ z.property
        obtain ⟨x, hx, hnx⟩ := hz
        exact ⟨⟨x, hx⟩, Subtype.ext hnx⟩⟩
   let vEquiv : V(G) ≃ D.V := Equiv.ofBijective vFun hvFun_bij
-  have hvEquiv_val : ∀ v : V(G), (vEquiv v).1 = ν v.1 := fun _ => rfl
-  have he₂_of_not_1 : ∀ e : E(G), e.1 ∉ E(G₁) → e.1 ∈ E(G₂) := fun e he₁ => by
-    have : e.1 ∈ E(G₁) ∪ E(G₂) := hE_union.symm ▸ e.2
+  have hvEquiv_val : ∀ v : V(G), (vEquiv v).val = ν v.val := fun _ => rfl
+  have he₂_of_not_1 : ∀ e : E(G), e.val ∉ E(G₁) → e.val ∈ E(G₂) := fun e he₁ => by
+    have : e.val ∈ E(G₁) ∪ E(G₂) := hE_union.symm ▸ e.property
     exact this.resolve_left he₁
   let eFun : E(G) → D.E := fun e =>
-    if he₁ : e.1 ∈ E(G₁) then
-      ⟨(Γ₁.iso.edgeEquiv ⟨e.1, he₁⟩).1, hD_E ▸ Or.inl (Γ₁.iso.edgeEquiv ⟨e.1, he₁⟩).2⟩
+    if he₁ : e.val ∈ E(G₁) then
+      ⟨(Γ₁.iso.edgeEquiv ⟨e.val, he₁⟩).val, hD_E ▸ Or.inl (Γ₁.iso.edgeEquiv ⟨e.val, he₁⟩).property⟩
     else
-      ⟨(Γ₂.iso.edgeEquiv ⟨e.1, he₂_of_not_1 e he₁⟩).1,
-       hD_E ▸ Or.inr (Γ₂.iso.edgeEquiv ⟨e.1, he₂_of_not_1 e he₁⟩).2⟩
+      ⟨(Γ₂.iso.edgeEquiv ⟨e.val, he₂_of_not_1 e he₁⟩).val,
+       hD_E ▸ Or.inr (Γ₂.iso.edgeEquiv ⟨e.val, he₂_of_not_1 e he₁⟩).property⟩
   have heFun_bij : Function.Bijective eFun := by
     refine ⟨fun e₁ e₂ heq => ?_, fun a => ?_⟩
     · have hval := congrArg Subtype.val heq
       dsimp [eFun] at hval
       split_ifs at hval with h1 h2 h2
       · have h := Γ₁.iso.edgeEquiv.injective (Subtype.ext hval)
-        have h' : e₁.1 = e₂.1 := congrArg (fun x : E(G₁) => x.1) h
+        have h' : e₁.val = e₂.val := congrArg (fun x : E(G₁) => x.val) h
         exact Subtype.ext h'
       · exfalso
-        have ha₁ : (Γ₁.iso.edgeEquiv ⟨e₁.1, h1⟩).1 ∈ Γ₁.drawing.E :=
-          (Γ₁.iso.edgeEquiv ⟨e₁.1, h1⟩).2
-        have ha₂ : (Γ₁.iso.edgeEquiv ⟨e₁.1, h1⟩).1 ∈ Γ₂.drawing.E := by
+        have ha₁ : (Γ₁.iso.edgeEquiv ⟨e₁.val, h1⟩).val ∈ Γ₁.drawing.E :=
+          (Γ₁.iso.edgeEquiv ⟨e₁.val, h1⟩).property
+        have ha₂ : (Γ₁.iso.edgeEquiv ⟨e₁.val, h1⟩).val ∈ Γ₂.drawing.E := by
           rw [hval]
-          exact (Γ₂.iso.edgeEquiv ⟨e₂.1, he₂_of_not_1 e₂ h2⟩).2
+          exact (Γ₂.iso.edgeEquiv ⟨e₂.val, he₂_of_not_1 e₂ h2⟩).property
         exact disjoint_left.mp hdisj_DE ha₁ ha₂
       · exfalso
-        have ha₁ : (Γ₁.iso.edgeEquiv ⟨e₂.1, h2⟩).1 ∈ Γ₁.drawing.E :=
-          (Γ₁.iso.edgeEquiv ⟨e₂.1, h2⟩).2
-        have ha₂ : (Γ₁.iso.edgeEquiv ⟨e₂.1, h2⟩).1 ∈ Γ₂.drawing.E := by
+        have ha₁ : (Γ₁.iso.edgeEquiv ⟨e₂.val, h2⟩).val ∈ Γ₁.drawing.E :=
+          (Γ₁.iso.edgeEquiv ⟨e₂.val, h2⟩).property
+        have ha₂ : (Γ₁.iso.edgeEquiv ⟨e₂.val, h2⟩).val ∈ Γ₂.drawing.E := by
           rw [← hval]
-          exact (Γ₂.iso.edgeEquiv ⟨e₁.1, he₂_of_not_1 e₁ h1⟩).2
+          exact (Γ₂.iso.edgeEquiv ⟨e₁.val, he₂_of_not_1 e₁ h1⟩).property
         exact disjoint_left.mp hdisj_DE ha₁ ha₂
       · have h := Γ₂.iso.edgeEquiv.injective (Subtype.ext hval)
-        have h' : e₁.1 = e₂.1 := congrArg (fun x : E(G₂) => x.1) h
+        have h' : e₁.val = e₂.val := congrArg (fun x : E(G₂) => x.val) h
         exact Subtype.ext h'
-    · have ha_union : a.1 ∈ Γ₁.drawing.E ∪ Γ₂.drawing.E := hD_E ▸ a.2
+    · have ha_union : a.val ∈ Γ₁.drawing.E ∪ Γ₂.drawing.E := hD_E ▸ a.property
       rcases ha_union with ha₁ | ha₂
-      · let e₁ := Γ₁.iso.edgeEquiv.symm ⟨a.1, ha₁⟩
-        have he₁_1 : e₁.1 ∈ E(G₁) := e₁.2
-        refine ⟨⟨e₁.1, hG₁.edgeSet_mono he₁_1⟩, ?_⟩
+      · let e₁ := Γ₁.iso.edgeEquiv.symm ⟨a.val, ha₁⟩
+        have he₁_1 : e₁.val ∈ E(G₁) := e₁.property
+        refine ⟨⟨e₁.val, hG₁.edgeSet_mono he₁_1⟩, ?_⟩
         apply Subtype.ext
         dsimp [eFun]
         split_ifs
-        exact congrArg (fun x : Γ₁.drawing.E => x.1)
-          (Γ₁.iso.edgeEquiv.apply_symm_apply ⟨a.1, ha₁⟩)
-      · let e₂ := Γ₂.iso.edgeEquiv.symm ⟨a.1, ha₂⟩
-        have he₂_not_1 : e₂.1 ∉ E(G₁) := disjoint_right.mp hE_disj e₂.2
-        refine ⟨⟨e₂.1, hG₂.edgeSet_mono e₂.2⟩, ?_⟩
+        exact congrArg (fun x : Γ₁.drawing.E => x.val)
+          (Γ₁.iso.edgeEquiv.apply_symm_apply ⟨a.val, ha₁⟩)
+      · let e₂ := Γ₂.iso.edgeEquiv.symm ⟨a.val, ha₂⟩
+        have he₂_not_1 : e₂.val ∉ E(G₁) := disjoint_right.mp hE_disj e₂.property
+        refine ⟨⟨e₂.val, hG₂.edgeSet_mono e₂.property⟩, ?_⟩
         apply Subtype.ext
         dsimp [eFun]
         split_ifs
-        exact congrArg (fun x : Γ₂.drawing.E => x.1)
-          (Γ₂.iso.edgeEquiv.apply_symm_apply ⟨a.1, ha₂⟩)
+        exact congrArg (fun x : Γ₂.drawing.E => x.val)
+          (Γ₂.iso.edgeEquiv.apply_symm_apply ⟨a.val, ha₂⟩)
   let eEquiv : E(G) ≃ D.E := Equiv.ofBijective eFun heFun_bij
-  have heEquiv_val : ∀ e : E(G), (eEquiv e).1 = (eFun e).1 := fun _ => rfl
+  have heEquiv_val : ∀ e : E(G), (eEquiv e).val = (eFun e).val := fun _ => rfl
   let iso : Iso G D.toGraph :=
     { vertexEquiv := vEquiv
       edgeEquiv := eEquiv
       isLink_iff := fun {e x y} => by
-        change G.IsLink e.1 x.1 y.1 ↔ D.toGraph.IsLink (eEquiv e).1 (vEquiv x).1 (vEquiv y).1
+        change G.IsLink e.val x.val y.val ↔
+            D.toGraph.IsLink (eEquiv e).val (vEquiv x).val (vEquiv y).val
         rw [heEquiv_val, hvEquiv_val, hvEquiv_val]
         dsimp [eFun]
         split_ifs with he₁
-        · have ha₁ : (Γ₁.iso.edgeEquiv ⟨e.1, he₁⟩).1 ∈ Γ₁.drawing.E :=
-            (Γ₁.iso.edgeEquiv ⟨e.1, he₁⟩).2
+        · have ha₁ : (Γ₁.iso.edgeEquiv ⟨e.val, he₁⟩).val ∈ Γ₁.drawing.E :=
+            (Γ₁.iso.edgeEquiv ⟨e.val, he₁⟩).property
           rw [← hsub₁.isLink_iff ha₁]
           constructor
           · intro hlinkG
-            have hlink₁ : G₁.IsLink e.1 x.1 y.1 := (hG₁.isLink_iff he₁).mpr hlinkG
-            have hx₁ : x.1 ∈ V(G₁) := hlink₁.left_mem
-            have hy₁ : y.1 ∈ V(G₁) := hlink₁.right_mem
-            have hlinkD' := (Γ₁.iso.isLink_iff (e := ⟨e.1, he₁⟩) (x := ⟨x.1, hx₁⟩)
-              (y := ⟨y.1, hy₁⟩)).mp hlink₁
-            change Γ₁.drawing.toGraph.IsLink (Γ₁.iso.edgeEquiv ⟨e.1, he₁⟩).1
-              (Γ₁.iso.vertexEquiv ⟨x.1, hx₁⟩).1 (Γ₁.iso.vertexEquiv ⟨y.1, hy₁⟩).1 at hlinkD'
-            rwa [hν₁ ⟨x.1, hx₁⟩, hν₁ ⟨y.1, hy₁⟩] at hlinkD'
+            have hlink₁ : G₁.IsLink e.val x.val y.val := (hG₁.isLink_iff he₁).mpr hlinkG
+            have hx₁ : x.val ∈ V(G₁) := hlink₁.left_mem
+            have hy₁ : y.val ∈ V(G₁) := hlink₁.right_mem
+            have hlinkD' := (Γ₁.iso.isLink_iff (e := ⟨e.val, he₁⟩) (x := ⟨x.val, hx₁⟩)
+              (y := ⟨y.val, hy₁⟩)).mp hlink₁
+            change Γ₁.drawing.toGraph.IsLink (Γ₁.iso.edgeEquiv ⟨e.val, he₁⟩).val
+              (Γ₁.iso.vertexEquiv ⟨x.val, hx₁⟩).val (Γ₁.iso.vertexEquiv ⟨y.val, hy₁⟩).val at hlinkD'
+            rwa [hν₁ ⟨x.val, hx₁⟩, hν₁ ⟨y.val, hy₁⟩] at hlinkD'
           · intro hlinkD
-            have hxV₁ : ν x.1 ∈ Γ₁.drawing.V := hlinkD.2.1
-            have hyV₁ : ν y.1 ∈ Γ₁.drawing.V := hlinkD.2.2.1
+            have hxV₁ : ν x.val ∈ Γ₁.drawing.V := hlinkD.2.1
+            have hyV₁ : ν y.val ∈ Γ₁.drawing.V := hlinkD.2.2.1
             rw [hV₁_eq] at hxV₁ hyV₁
             obtain ⟨x', hx'₁, hx'_eq⟩ := hxV₁
             obtain ⟨y', hy'₁, hy'_eq⟩ := hyV₁
-            have hx_eq : x' = x.1 := hν_inj (hG₁.vertexSet_mono hx'₁) x.2 hx'_eq
-            have hy_eq : y' = y.1 := hν_inj (hG₁.vertexSet_mono hy'₁) y.2 hy'_eq
-            have hx₁ : x.1 ∈ V(G₁) := hx_eq ▸ hx'₁
-            have hy₁ : y.1 ∈ V(G₁) := hy_eq ▸ hy'₁
-            have hlinkD' : Γ₁.drawing.toGraph.IsLink (Γ₁.iso.edgeEquiv ⟨e.1, he₁⟩).1
-                (Γ₁.iso.vertexEquiv ⟨x.1, hx₁⟩).1 (Γ₁.iso.vertexEquiv ⟨y.1, hy₁⟩).1 := by
-              rwa [hν₁ ⟨x.1, hx₁⟩, hν₁ ⟨y.1, hy₁⟩]
-            exact ((Γ₁.iso.isLink_iff (e := ⟨e.1, he₁⟩) (x := ⟨x.1, hx₁⟩)
-              (y := ⟨y.1, hy₁⟩)).mpr hlinkD').mono hG₁
-        · have he₂ : e.1 ∈ E(G₂) := he₂_of_not_1 e he₁
-          have ha₂ : (Γ₂.iso.edgeEquiv ⟨e.1, he₂⟩).1 ∈ Γ₂.drawing.E :=
-            (Γ₂.iso.edgeEquiv ⟨e.1, he₂⟩).2
+            have hx_eq : x' = x.val := hν_inj (hG₁.vertexSet_mono hx'₁) x.property hx'_eq
+            have hy_eq : y' = y.val := hν_inj (hG₁.vertexSet_mono hy'₁) y.property hy'_eq
+            have hx₁ : x.val ∈ V(G₁) := hx_eq ▸ hx'₁
+            have hy₁ : y.val ∈ V(G₁) := hy_eq ▸ hy'₁
+            have hlinkD' : Γ₁.drawing.toGraph.IsLink (Γ₁.iso.edgeEquiv ⟨e.val, he₁⟩).val
+                (Γ₁.iso.vertexEquiv ⟨x.val, hx₁⟩).val (Γ₁.iso.vertexEquiv ⟨y.val, hy₁⟩).val := by
+              rwa [hν₁ ⟨x.val, hx₁⟩, hν₁ ⟨y.val, hy₁⟩]
+            exact ((Γ₁.iso.isLink_iff (e := ⟨e.val, he₁⟩) (x := ⟨x.val, hx₁⟩)
+              (y := ⟨y.val, hy₁⟩)).mpr hlinkD').mono hG₁
+        · have he₂ : e.val ∈ E(G₂) := he₂_of_not_1 e he₁
+          have ha₂ : (Γ₂.iso.edgeEquiv ⟨e.val, he₂⟩).val ∈ Γ₂.drawing.E :=
+            (Γ₂.iso.edgeEquiv ⟨e.val, he₂⟩).property
           rw [← hsub₂.isLink_iff ha₂]
           constructor
           · intro hlinkG
-            have hlink₂ : G₂.IsLink e.1 x.1 y.1 := (hG₂.isLink_iff he₂).mpr hlinkG
-            have hx₂ : x.1 ∈ V(G₂) := hlink₂.left_mem
-            have hy₂ : y.1 ∈ V(G₂) := hlink₂.right_mem
-            have hlinkD' := (Γ₂.iso.isLink_iff (e := ⟨e.1, he₂⟩) (x := ⟨x.1, hx₂⟩)
-              (y := ⟨y.1, hy₂⟩)).mp hlink₂
-            change Γ₂.drawing.toGraph.IsLink (Γ₂.iso.edgeEquiv ⟨e.1, he₂⟩).1
-              (Γ₂.iso.vertexEquiv ⟨x.1, hx₂⟩).1 (Γ₂.iso.vertexEquiv ⟨y.1, hy₂⟩).1 at hlinkD'
-            rwa [hν₂ ⟨x.1, hx₂⟩, hν₂ ⟨y.1, hy₂⟩] at hlinkD'
+            have hlink₂ : G₂.IsLink e.val x.val y.val := (hG₂.isLink_iff he₂).mpr hlinkG
+            have hx₂ : x.val ∈ V(G₂) := hlink₂.left_mem
+            have hy₂ : y.val ∈ V(G₂) := hlink₂.right_mem
+            have hlinkD' := (Γ₂.iso.isLink_iff (e := ⟨e.val, he₂⟩) (x := ⟨x.val, hx₂⟩)
+              (y := ⟨y.val, hy₂⟩)).mp hlink₂
+            change Γ₂.drawing.toGraph.IsLink (Γ₂.iso.edgeEquiv ⟨e.val, he₂⟩).val
+              (Γ₂.iso.vertexEquiv ⟨x.val, hx₂⟩).val (Γ₂.iso.vertexEquiv ⟨y.val, hy₂⟩).val at hlinkD'
+            rwa [hν₂ ⟨x.val, hx₂⟩, hν₂ ⟨y.val, hy₂⟩] at hlinkD'
           · intro hlinkD
-            have hxV₂ : ν x.1 ∈ Γ₂.drawing.V := hlinkD.2.1
-            have hyV₂ : ν y.1 ∈ Γ₂.drawing.V := hlinkD.2.2.1
+            have hxV₂ : ν x.val ∈ Γ₂.drawing.V := hlinkD.2.1
+            have hyV₂ : ν y.val ∈ Γ₂.drawing.V := hlinkD.2.2.1
             rw [hV₂_eq] at hxV₂ hyV₂
             obtain ⟨x', hx'₂, hx'_eq⟩ := hxV₂
             obtain ⟨y', hy'₂, hy'_eq⟩ := hyV₂
-            have hx_eq : x' = x.1 := hν_inj (hG₂.vertexSet_mono hx'₂) x.2 hx'_eq
-            have hy_eq : y' = y.1 := hν_inj (hG₂.vertexSet_mono hy'₂) y.2 hy'_eq
-            have hx₂ : x.1 ∈ V(G₂) := hx_eq ▸ hx'₂
-            have hy₂ : y.1 ∈ V(G₂) := hy_eq ▸ hy'₂
-            have hlinkD' : Γ₂.drawing.toGraph.IsLink (Γ₂.iso.edgeEquiv ⟨e.1, he₂⟩).1
-                (Γ₂.iso.vertexEquiv ⟨x.1, hx₂⟩).1 (Γ₂.iso.vertexEquiv ⟨y.1, hy₂⟩).1 := by
-              rwa [hν₂ ⟨x.1, hx₂⟩, hν₂ ⟨y.1, hy₂⟩]
-            exact ((Γ₂.iso.isLink_iff (e := ⟨e.1, he₂⟩) (x := ⟨x.1, hx₂⟩)
-              (y := ⟨y.1, hy₂⟩)).mpr hlinkD').mono hG₂ }
+            have hx_eq : x' = x.val := hν_inj (hG₂.vertexSet_mono hx'₂) x.property hx'_eq
+            have hy_eq : y' = y.val := hν_inj (hG₂.vertexSet_mono hy'₂) y.property hy'_eq
+            have hx₂ : x.val ∈ V(G₂) := hx_eq ▸ hx'₂
+            have hy₂ : y.val ∈ V(G₂) := hy_eq ▸ hy'₂
+            have hlinkD' : Γ₂.drawing.toGraph.IsLink (Γ₂.iso.edgeEquiv ⟨e.val, he₂⟩).val
+                (Γ₂.iso.vertexEquiv ⟨x.val, hx₂⟩).val (Γ₂.iso.vertexEquiv ⟨y.val, hy₂⟩).val := by
+              rwa [hν₂ ⟨x.val, hx₂⟩, hν₂ ⟨y.val, hy₂⟩]
+            exact ((Γ₂.iso.isLink_iff (e := ⟨e.val, he₂⟩) (x := ⟨x.val, hx₂⟩)
+              (y := ⟨y.val, hy₂⟩)).mpr hlinkD').mono hG₂ }
   refine ⟨⟨D, iso⟩, rfl, hvEquiv_val, fun e => ?_⟩
   ext x
   simp only [graphDrawingEdgeSet, mem_iUnion, mem_union]
   constructor
   · rintro ⟨he, hx⟩
-    have hx' : x ∈ (eFun ⟨e, he⟩).1 := hx
+    have hx' : x ∈ (eFun ⟨e, he⟩).val := hx
     dsimp [eFun] at hx'
     split_ifs at hx' with he₁
     · exact Or.inl ⟨he₁, hx'⟩
     · exact Or.inr ⟨he₂_of_not_1 ⟨e, he⟩ he₁, hx'⟩
   · rintro (⟨he₁, hx⟩ | ⟨he₂, hx⟩)
     · refine ⟨hG₁.edgeSet_mono he₁, ?_⟩
-      change x ∈ (eFun ⟨e, hG₁.edgeSet_mono he₁⟩).1
+      change x ∈ (eFun ⟨e, hG₁.edgeSet_mono he₁⟩).val
       dsimp [eFun]
       rw [dite_eq_left_of_eq_true (eq_true he₁)]
       exact hx
     · have hn : e ∉ E(G₁) := disjoint_right.mp hE_disj he₂
       refine ⟨hG₂.edgeSet_mono he₂, ?_⟩
-      change x ∈ (eFun ⟨e, hG₂.edgeSet_mono he₂⟩).1
+      change x ∈ (eFun ⟨e, hG₂.edgeSet_mono he₂⟩).val
       dsimp [eFun]
       rw [dite_eq_right_of_eq_false (eq_false hn)]
       exact hx
@@ -424,12 +427,12 @@ theorem GraphDrawing.glue {S : Type*} [TopologicalSpace S] {G G₁ G₂ : Graph 
     (hE_disj : Disjoint E(G₁) E(G₂))
     {ν : α → S} (hν_inj : InjOn ν V(G))
     (Γ₁ : GraphDrawing G₁ S) (Γ₂ : GraphDrawing G₂ S)
-    (hν₁ : ∀ v : V(G₁), (Γ₁.iso.vertexEquiv v).1 = ν v.1)
-    (hν₂ : ∀ v : V(G₂), (Γ₂.iso.vertexEquiv v).1 = ν v.1)
+    (hν₁ : ∀ v : V(G₁), (Γ₁.iso.vertexEquiv v).val = ν v.val)
+    (hν₂ : ∀ v : V(G₂), (Γ₂.iso.vertexEquiv v).val = ν v.val)
     (hmeet : Γ₁.drawing.U ∩ Γ₂.drawing.U ⊆ ν '' (V(G₁) ∩ V(G₂))) :
     ∃ Γ : GraphDrawing G S,
       Γ.drawing.U = Γ₁.drawing.U ∪ Γ₂.drawing.U ∧
-      ∀ v : V(G), (Γ.iso.vertexEquiv v).1 = ν v.1 := by
+      ∀ v : V(G), (Γ.iso.vertexEquiv v).val = ν v.val := by
   obtain ⟨Γ, h₁, h₂, -⟩ := GraphDrawing.glue_edges hG₁ hG₂ hV_union hE_union hE_disj hν_inj Γ₁ Γ₂
     hν₁ hν₂ hmeet
   exact ⟨Γ, h₁, h₂⟩
@@ -439,7 +442,7 @@ theorem GraphDrawing.of_edgeless {S : Type*} [TopologicalSpace S] [T1Space S] {G
     (hV_fin : V(G).Finite) (hE : E(G) = ∅) {ν : α → S} (hν_inj : InjOn ν V(G)) :
     ∃ Γ : GraphDrawing G S,
       Γ.drawing.U = ν '' V(G) ∧
-      ∀ v : V(G), (Γ.iso.vertexEquiv v).1 = ν v.1 := by
+      ∀ v : V(G), (Γ.iso.vertexEquiv v).val = ν v.val := by
   let D := pointsDrawing (hV_fin.image ν)
   have hD_E : D.E = ∅ := by
     refine Subset.antisymm (fun C hC => ?_) (empty_subset _)
@@ -465,7 +468,7 @@ theorem GraphDrawing.of_single_edge {S : Type*} [TopologicalSpace S] [T2Space S]
     {ν : α → S} (hν_ne : ν u ≠ ν v) {K : Set S} (hK : IsLineWithEnds K (ν u) (ν v)) :
     ∃ Γ : GraphDrawing G S,
       Γ.drawing.U = K ∧
-      ∀ w : V(G), (Γ.iso.vertexEquiv w).1 = ν w.1 := by
+      ∀ w : V(G), (Γ.iso.vertexEquiv w).val = ν w.val := by
   have huv : u ≠ v := fun h => hν_ne (congrArg ν h)
   have hν_inj : InjOn ν V(G) := by
     rw [hV]
@@ -479,20 +482,20 @@ theorem GraphDrawing.of_single_edge {S : Type*} [TopologicalSpace S] [T2Space S]
     change {ν u, ν v} = _
     rw [hV, image_pair]
   have hD_E : D.E = {K \ {ν u, ν v}} := lineDrawing_E hK hν_ne
-  let vFun : V(G) → D.V := fun w => ⟨ν w.1, hD_V ▸ ⟨w.1, w.2, rfl⟩⟩
+  let vFun : V(G) → D.V := fun w => ⟨ν w.val, hD_V ▸ ⟨w.val, w.property, rfl⟩⟩
   have hvFun_bij : Function.Bijective vFun :=
-    ⟨fun w₁ w₂ h => Subtype.ext (hν_inj w₁.2 w₂.2 (congrArg Subtype.val h)),
+    ⟨fun w₁ w₂ h => Subtype.ext (hν_inj w₁.property w₂.property (congrArg Subtype.val h)),
      fun z => by
-       have hz : z.1 ∈ ν '' V(G) := hD_V ▸ z.2
+       have hz : z.val ∈ ν '' V(G) := hD_V ▸ z.property
        obtain ⟨x, hx, hnx⟩ := hz
        exact ⟨⟨x, hx⟩, Subtype.ext hnx⟩⟩
   let vEquiv : V(G) ≃ D.V := Equiv.ofBijective vFun hvFun_bij
-  have hvEquiv_val : ∀ w : V(G), (vEquiv w).1 = ν w.1 := fun _ => rfl
+  have hvEquiv_val : ∀ w : V(G), (vEquiv w).val = ν w.val := fun _ => rfl
   let eEquiv : E(G) ≃ D.E :=
     { toFun := fun _ => ⟨K \ {ν u, ν v}, hD_E ▸ mem_singleton _⟩
       invFun := fun _ => ⟨e₀, hE ▸ mem_singleton e₀⟩
-      left_inv := fun e => Subtype.ext (mem_singleton_iff.mp (hE ▸ e.2)).symm
-      right_inv := fun a => Subtype.ext (mem_singleton_iff.mp (hD_E ▸ a.2)).symm }
+      left_inv := fun e => Subtype.ext (mem_singleton_iff.mp (hE ▸ e.property)).symm
+      right_inv := fun a => Subtype.ext (mem_singleton_iff.mp (hD_E ▸ a.property)).symm }
   have hcl_inter : closure (K \ {ν u, ν v}) ∩ D.V = {ν u, ν v} := by
     rw [closure_sdiff_pair hK]
     exact inter_eq_right.mpr D.V_subset_U
@@ -500,21 +503,22 @@ theorem GraphDrawing.of_single_edge {S : Type*} [TopologicalSpace S] [T2Space S]
     { vertexEquiv := vEquiv
       edgeEquiv := eEquiv
       isLink_iff := fun {e x y} => by
-        change G.IsLink e.1 x.1 y.1 ↔ D.toGraph.IsLink (K \ {ν u, ν v}) (vEquiv x).1 (vEquiv y).1
+        change G.IsLink e.val x.val y.val ↔
+            D.toGraph.IsLink (K \ {ν u, ν v}) (vEquiv x).val (vEquiv y).val
         rw [hvEquiv_val, hvEquiv_val]
-        have he_eq : e.1 = e₀ := mem_singleton_iff.mp (hE ▸ e.2)
+        have he_eq : e.val = e₀ := mem_singleton_iff.mp (hE ▸ e.property)
         rw [he_eq]
         constructor
         · intro hxy_link
-          refine ⟨hD_E ▸ mem_singleton _, (vEquiv x).2, (vEquiv y).2, ?_⟩
+          refine ⟨hD_E ▸ mem_singleton _, (vEquiv x).property, (vEquiv y).property, ?_⟩
           rw [hcl_inter]
           rcases hxy_link.eq_and_eq_or_eq_and_eq hlink with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           · rfl
           · exact pair_comm _ _
         · rintro ⟨_, _, _, hc⟩
           rw [hcl_inter] at hc
-          have hx_uv : x.1 = u ∨ x.1 = v := by simpa [hV] using x.2
-          have hy_uv : y.1 = u ∨ y.1 = v := by simpa [hV] using y.2
+          have hx_uv : x.val = u ∨ x.val = v := by simpa [hV] using x.property
+          have hy_uv : y.val = u ∨ y.val = v := by simpa [hV] using y.property
           rcases hx_uv with hxu | hxv <;> rcases hy_uv with hyu | hyv
           · exfalso
             rw [hxu, hyu, pair_eq_singleton] at hc
@@ -535,7 +539,7 @@ theorem GraphDrawing.of_single_loop {S : Type*} [TopologicalSpace S] [T2Space S]
     {ν : α → S} {F : Set S} (hF : IsOArc F) (hνu : ν u ∈ F) :
     ∃ Γ : GraphDrawing G S,
       Γ.drawing.U = F ∧
-      ∀ w : V(G), (Γ.iso.vertexEquiv w).1 = ν w.1 := by
+      ∀ w : V(G), (Γ.iso.vertexEquiv w).val = ν w.val := by
   obtain ⟨D, hDU, hDV⟩ := exists_loop_drawing hF hνu
   obtain ⟨p, hp, h0, h2, hper, himg, hr⟩ := exists_oArc_par hF hνu
   have hpos : (0 : ℝ) < 2 * Real.pi := Real.two_pi_pos
@@ -571,16 +575,16 @@ theorem GraphDrawing.of_single_loop {S : Type*} [TopologicalSpace S] [T2Space S]
   let vEquiv : V(G) ≃ D.V :=
     { toFun := fun _ => ⟨ν u, hDV ▸ mem_singleton (ν u)⟩
       invFun := fun _ => ⟨u, hV ▸ mem_singleton u⟩
-      left_inv := fun w => Subtype.ext (mem_singleton_iff.mp (hV ▸ w.2)).symm
-      right_inv := fun z => Subtype.ext (mem_singleton_iff.mp (hDV ▸ z.2)).symm }
-  have hvEquiv_val : ∀ w : V(G), (vEquiv w).1 = ν w.1 := fun w => by
-    have hw : w.1 = u := mem_singleton_iff.mp (hV ▸ w.2)
+      left_inv := fun w => Subtype.ext (mem_singleton_iff.mp (hV ▸ w.property)).symm
+      right_inv := fun z => Subtype.ext (mem_singleton_iff.mp (hDV ▸ z.property)).symm }
+  have hvEquiv_val : ∀ w : V(G), (vEquiv w).val = ν w.val := fun w => by
+    have hw : w.val = u := mem_singleton_iff.mp (hV ▸ w.property)
     simp [vEquiv, hw]
   let eEquiv : E(G) ≃ D.E :=
     { toFun := fun _ => ⟨F \ {ν u}, hD_E ▸ mem_singleton _⟩
       invFun := fun _ => ⟨e₀, hE ▸ mem_singleton e₀⟩
-      left_inv := fun e => Subtype.ext (mem_singleton_iff.mp (hE ▸ e.2)).symm
-      right_inv := fun a => Subtype.ext (mem_singleton_iff.mp (hD_E ▸ a.2)).symm }
+      left_inv := fun e => Subtype.ext (mem_singleton_iff.mp (hE ▸ e.property)).symm
+      right_inv := fun a => Subtype.ext (mem_singleton_iff.mp (hD_E ▸ a.property)).symm }
   have hcl_inter : closure (F \ {ν u}) ∩ D.V = {ν u} := by
     have he_mem : F \ {ν u} ∈ D.E := hD_E ▸ mem_singleton _
     rcases D.edge_cond (F \ {ν u}) he_mem with ⟨a, b, hab, hc, _⟩ | ⟨a, hc, _⟩
@@ -597,10 +601,11 @@ theorem GraphDrawing.of_single_loop {S : Type*} [TopologicalSpace S] [T2Space S]
     { vertexEquiv := vEquiv
       edgeEquiv := eEquiv
       isLink_iff := fun {e x y} => by
-        change G.IsLink e.1 x.1 y.1 ↔ D.toGraph.IsLink (F \ {ν u}) (vEquiv x).1 (vEquiv y).1
-        have he_eq : e.1 = e₀ := mem_singleton_iff.mp (hE ▸ e.2)
-        have hx_eq : x.1 = u := mem_singleton_iff.mp (hV ▸ x.2)
-        have hy_eq : y.1 = u := mem_singleton_iff.mp (hV ▸ y.2)
+        change G.IsLink e.val x.val y.val ↔
+            D.toGraph.IsLink (F \ {ν u}) (vEquiv x).val (vEquiv y).val
+        have he_eq : e.val = e₀ := mem_singleton_iff.mp (hE ▸ e.property)
+        have hx_eq : x.val = u := mem_singleton_iff.mp (hV ▸ x.property)
+        have hy_eq : y.val = u := mem_singleton_iff.mp (hV ▸ y.property)
         rw [hvEquiv_val, hvEquiv_val, he_eq, hx_eq, hy_eq]
         constructor
         · intro _
@@ -790,10 +795,10 @@ theorem exists_pos_delta_lt_dist {V : Set α} (hV : V.Finite) {ν : α → ℂ} 
 
 theorem GraphDrawing.of_eq {S : Type*} [TopologicalSpace S] {G₁ G₂ : Graph α β}
     (h : G₁ = G₂) (Γ : GraphDrawing G₁ S) {ν : α → S}
-    (hν : ∀ v : V(G₁), (Γ.iso.vertexEquiv v).1 = ν v.1) :
+    (hν : ∀ v : V(G₁), (Γ.iso.vertexEquiv v).val = ν v.val) :
     ∃ Γ' : GraphDrawing G₂ S,
       Γ'.drawing = Γ.drawing ∧
-      ∀ v : V(G₂), (Γ'.iso.vertexEquiv v).1 = ν v.1 := by
+      ∀ v : V(G₂), (Γ'.iso.vertexEquiv v).val = ν v.val := by
   subst h
   exact ⟨Γ, rfl, hν⟩
 
@@ -807,7 +812,7 @@ theorem exists_drawing_of_loops_only {G : Graph α β}
     ∃ Γ : GraphDrawing G ℂ,
       Γ.drawing.U ⊆ Metric.closedBall (0 : ℂ) 1 ∧
       Γ.drawing.U ∩ Metric.sphere (0 : ℂ) 1 = ν '' V(G) ∧
-      ∀ v : V(G), (Γ.iso.vertexEquiv v).1 = ν v.1 := by
+      ∀ v : V(G), (Γ.iso.vertexEquiv v).val = ν v.val := by
   obtain ⟨δ, hδ_pos, hδ_lt, hδ_dist⟩ := exists_pos_delta_lt_dist hV_fin hν_inj
   let ρ : ℕ → ℝ := fun k => δ / ((k : ℝ) + 2)
   have hρ_pos : ∀ k : ℕ, 0 < ρ k := fun k => div_pos hδ_pos (by positivity)
@@ -826,7 +831,7 @@ theorem exists_drawing_of_loops_only {G : Graph α β}
       ∃ Γ : GraphDrawing (G.restrict F) ℂ,
         ν '' V(G) ⊆ Γ.drawing.U ∧
         Γ.drawing.U ⊆ ν '' V(G) ∪ {z : ℂ | ∃ k < n, ∃ u ∈ V(G), z ∈ loopCircle (ν u) (ρ k)} ∧
-        ∀ v : V(G.restrict F), (Γ.iso.vertexEquiv v).1 = ν v.1 by
+        ∀ v : V(G.restrict F), (Γ.iso.vertexEquiv v).val = ν v.val by
     obtain ⟨Γ₀, hU_sub₁, hU_sub₂, hν₀⟩ := this E(G).ncard E(G) Subset.rfl rfl
     have hG_eq : G.restrict E(G) = G := by
       refine le_antisymm restrict_le ⟨by simp, fun {e x y} hl => ?_⟩

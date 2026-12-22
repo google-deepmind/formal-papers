@@ -46,6 +46,12 @@ $q$-Pochhammer series over commutative rings and fields:
   `PowerSeries.qPochhammerInfSeries_mul_shift`, `PowerSeries.qPochhammerInfSeries_even_odd`,
   `PowerSeries.qPochhammerInfSeries_mul_neg`, `PowerSeries.euler_qPochhammerInfSeries`,
   `PowerSeries.coeff_qBinom_eq_coeff_invOfUnit_qPochhammer`.
+
+## References
+
+* Alexander Berkovich, Aritram Dhar, *Finite analogs of partition bias related to hook length
+  two and a variant of Sylvester's map*, arXiv:2503.17571 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

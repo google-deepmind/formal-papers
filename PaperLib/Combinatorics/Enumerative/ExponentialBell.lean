@@ -1,11 +1,12 @@
 module
 
-public import PaperLib.Combinatorics.Enumerative.Bisnomial.PolynomialConvention
 public import PaperLib.Combinatorics.Enumerative.BellPolynomial
 public import Mathlib.Combinatorics.Enumerative.Bell
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.RingTheory.PowerSeries.Exp
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+public import TauCeti.RingTheory.PowerSeries.Log.Eval
+public import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 import PaperLib.Combinatorics.Enumerative.StirlingGenerating
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -22,10 +23,11 @@ semirings, and commutative $\mathbb{Q}$-algebras.
 
 ## Main declarations
 
-- `Combinatorics.incompleteBellPoly`, `Combinatorics.incompleteBellPoly_def`,
-  `Combinatorics.incompleteBellPoly_congr_sub`, `Combinatorics.incompleteBellPoly_const_one`,
-  `Combinatorics.incompleteBellPoly_succ_succ`: incomplete Bell polynomials, sharp support
-  `x 1 .. x (n - k + 1)`, Stirling evaluation, and binomial recurrence.
+- `Combinatorics.incompleteBellPoly`, `Combinatorics.incompleteBellPoly_eq_match`,
+  `Combinatorics.incompleteBellPoly_succ_succ`, `Combinatorics.incompleteBellPoly_congr_sub`,
+  `Combinatorics.incompleteBellPoly_const_one`, `Combinatorics.incompleteBellPoly_def`:
+  incomplete Bell polynomials over commutative semirings, binomial recurrence, sharp support
+  `x 1 .. x (n - k + 1)`, Stirling evaluation, and factorial bridge to `ordBellPoly`.
 - `PowerSeries.expGenSeries`, `PowerSeries.coeff_expGenSeries`, `PowerSeries.expGenSeries_congr`,
   `PowerSeries.expGenSeries_add`, `PowerSeries.rescale_expGenSeries`,
   `PowerSeries.hasSubst_expGenSeries`, `PowerSeries.inv_factorial_smul_expGenSeries_pow`,
@@ -36,20 +38,18 @@ semirings, and commutative $\mathbb{Q}$-algebras.
   `Combinatorics.incompleteBellPoly_eq_sum_fin`: multinomial-partition expansions.
 - `Combinatorics.completeBellPoly`, `Combinatorics.completeBellPoly_smul_pow`,
   `Combinatorics.completeBellPoly_add`, `Combinatorics.completeBellPoly_const_one_eq_bell`,
-  `Combinatorics.completeBellPoly_const_one`, `Combinatorics.completeBellPoly_four`,
-  `Combinatorics.completeBellPoly_five`, `Combinatorics.completeBellPoly_def`,
-  `Combinatorics.sum_expBellPoly_eq_completeBellPoly`, `Combinatorics.completeBellPoly_eq_sum_fin`,
+  `Combinatorics.completeBellPoly_const_one`, `Combinatorics.completeBellPoly_def`,
+  `Combinatorics.completeBellPoly_succ`, `Combinatorics.completeBellPoly_four`,
+  `Combinatorics.completeBellPoly_five`, `Combinatorics.completeBellPoly_eq_sum_fin`,
   `PowerSeries.completeBellSeries`, `PowerSeries.rescale_completeBellSeries`,
   `PowerSeries.subst_exp_expGenSeries_eq_completeBellSeries`,
   `PowerSeries.logOf_completeBellSeries`,
   `PowerSeries.factorial_mul_coeff_subst_exp_expGenSeries`, `Combinatorics.touchardBellPoly`,
   `Combinatorics.completeBellPoly_const_eq_touchardBellPoly`: recursive semiring theory of
   complete Bell polynomials, binomial convolution, Bell numbers, low-degree evaluations, formal
-  Faà di Bruno exponential composition and logarithmic inversion, partial-Bell row-sum bridge, and
-  Touchard specialization.
+  Faà di Bruno exponential composition and logarithmic inversion, and Touchard specialization.
 - `PowerSeries.invOfUnit_one_add_expGenSeries_eq`,
-  `PowerSeries.coeff_invOfUnit_one_add_expGenSeries`,
-  `Combinatorics.exists_exponentialBell_witness`: reciprocal Bell expansion and rational witnesses.
+  `PowerSeries.coeff_invOfUnit_one_add_expGenSeries`: reciprocal Bell expansion.
 
 ## References
 
@@ -72,107 +72,169 @@ namespace Combinatorics
 
 section IncompleteBell
 
-variable {R : Type*} [CommRing R] [Algebra ℚ R]
+variable {R : Type*} [CommSemiring R]
 
-/-- The incomplete (exponential partial) Bell polynomial $B_{n, k}(x_1, x_2, \dots)$ over a
-commutative $\mathbb{Q}$-algebra $R$, defined via factorial rescaling of `ordBellPoly`. -/
-@[expose] def incompleteBellPoly (n k : ℕ) (x : ℕ → R) : R :=
-  algebraMap ℚ R ((n.factorial : ℚ) / (k.factorial : ℚ)) *
-    ordBellPoly n k (fun m ↦ algebraMap ℚ R ((m.factorial : ℚ)⁻¹) * x m)
+/-- The incomplete (exponential partial) Bell polynomial $B_{n, k}(x_1, x_2, \dots)$ over any
+commutative semiring $R$, defined recursively by $B_{0, 0}(x) = 1$,
+$B_{n + 1, 0}(x) = B_{0, k + 1}(x) = 0$, and
+$B_{n + 1, k + 1}(x) = \sum_{j = 0}^{n} \binom{n}{j} x_{j + 1} B_{n - j, k}(x)$. -/
+@[expose] def incompleteBellPoly : ℕ → ℕ → (ℕ → R) → R
+  | 0, 0, _ => 1
+  | _ + 1, 0, _ => 0
+  | 0, _ + 1, _ => 0
+  | n + 1, k + 1, x =>
+    ∑ j ∈ Finset.range (n + 1), (n.choose j : R) * x (j + 1) * incompleteBellPoly (n - j) k x
 
-/-- Definitional unfolding of `Combinatorics.incompleteBellPoly`. -/
-theorem incompleteBellPoly_def (n k : ℕ) (x : ℕ → R) :
+/-- Definitional pattern-matching unfolding of `Combinatorics.incompleteBellPoly`. -/
+theorem incompleteBellPoly_eq_match (n k : ℕ) (x : ℕ → R) :
     incompleteBellPoly n k x =
-      algebraMap ℚ R ((n.factorial : ℚ) / (k.factorial : ℚ)) *
-        ordBellPoly n k (fun m ↦ algebraMap ℚ R ((m.factorial : ℚ)⁻¹) * x m) := rfl
-
-/-- Diagonal evaluation $B_{n, n}(x) = x_1^n$. -/
-@[simp, grind =]
-theorem incompleteBellPoly_self (n : ℕ) (x : ℕ → R) : incompleteBellPoly n n x = x 1 ^ n := by
-  rw [incompleteBellPoly_def,
-    div_self (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)), map_one, one_mul, ordBellPoly_self]
-  simp
+      match n, k with
+      | 0, 0 => 1
+      | _ + 1, 0 => 0
+      | 0, _ + 1 => 0
+      | m + 1, l + 1 =>
+        ∑ j ∈ Finset.range (m + 1),
+          (m.choose j : R) * x (j + 1) * incompleteBellPoly (m - j) l x := by
+  cases n <;> cases k <;> rfl
 
 /-- Base evaluation $B_{0, 0}(x) = 1$. -/
-theorem incompleteBellPoly_zero_zero (x : ℕ → R) : incompleteBellPoly 0 0 x = 1 := by
-  rw [incompleteBellPoly_self, pow_zero]
+theorem incompleteBellPoly_zero_zero (x : ℕ → R) : incompleteBellPoly 0 0 x = 1 := rfl
 
 /-- Boundary vanishing $B_{n + 1, 0}(x) = 0$. -/
 @[simp, grind =]
 theorem incompleteBellPoly_succ_zero (n : ℕ) (x : ℕ → R) :
-    incompleteBellPoly (n + 1) 0 x = 0 := by simp [incompleteBellPoly_def]
+    incompleteBellPoly (n + 1) 0 x = 0 := rfl
 
 /-- Boundary vanishing $B_{0, k + 1}(x) = 0$. -/
 @[simp, grind =]
 theorem incompleteBellPoly_zero_succ (k : ℕ) (x : ℕ → R) :
-    incompleteBellPoly 0 (k + 1) x = 0 := by simp [incompleteBellPoly_def]
+    incompleteBellPoly 0 (k + 1) x = 0 := rfl
+
+/-- Binomial triangular recurrence for incomplete Bell polynomials:
+$B_{n + 1, k + 1}(x) = \sum_{j = 0}^{n} \binom{n}{j} x_{j + 1} B_{n - j, k}(x)$. -/
+theorem incompleteBellPoly_succ_succ (n k : ℕ) (x : ℕ → R) :
+    incompleteBellPoly (n + 1) (k + 1) x =
+      ∑ j ∈ Finset.range (n + 1),
+        (n.choose j : R) * x (j + 1) * incompleteBellPoly (n - j) k x := rfl
 
 /-- Vanishing above the diagonal: $B_{n, k}(x) = 0$ whenever $n < k$. -/
 theorem incompleteBellPoly_eq_zero_of_lt {n k : ℕ} (h : n < k) (x : ℕ → R) :
     incompleteBellPoly n k x = 0 := by
-  rw [incompleteBellPoly_def, ordBellPoly_eq_zero_of_lt h, mul_zero]
+  induction k generalizing n with
+  | zero => exact absurd h (Nat.not_lt_zero n)
+  | succ k ih =>
+    cases n with
+    | zero => exact incompleteBellPoly_zero_succ k x
+    | succ n =>
+      rw [incompleteBellPoly_succ_succ]
+      exact Finset.sum_eq_zero fun j _ ↦ by rw [ih (by omega), mul_zero]
+
+/-- Diagonal evaluation $B_{n, n}(x) = x_1^n$. -/
+@[simp, grind =]
+theorem incompleteBellPoly_self (n : ℕ) (x : ℕ → R) : incompleteBellPoly n n x = x 1 ^ n := by
+  induction n with
+  | zero => rw [incompleteBellPoly_zero_zero, pow_zero]
+  | succ n ih =>
+    rw [incompleteBellPoly_succ_succ, Finset.sum_eq_single 0]
+    · simp [ih, pow_succ']
+    · intro j hj _
+      rw [Finset.mem_range] at hj
+      rw [incompleteBellPoly_eq_zero_of_lt (by omega), mul_zero]
+    · exact fun h0 ↦ absurd (Finset.mem_range.mpr (Nat.succ_pos n)) h0
 
 /-- First-column evaluation: $B_{n, 1}(x) = x_n$ for $n \ge 1$. -/
 theorem incompleteBellPoly_one {n : ℕ} (hn : 1 ≤ n) (x : ℕ → R) :
     incompleteBellPoly n 1 x = x n := by
-  rw [incompleteBellPoly_def, ordBellPoly_one hn, Nat.factorial_one, Nat.cast_one, div_one,
-    ← mul_assoc, ← map_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)),
-    map_one, one_mul]
-
-/-- Support congruence: $B_{n, k}(x)$ depends only on $x_1, \dots, x_n$. -/
-theorem incompleteBellPoly_congr {n k : ℕ} {x y : ℕ → R}
-    (h : ∀ m, 1 ≤ m → m ≤ n → x m = y m) :
-    incompleteBellPoly n k x = incompleteBellPoly n k y := by
-  rw [incompleteBellPoly_def, incompleteBellPoly_def]
-  exact congrArg _ (ordBellPoly_congr fun m hm1 hmn ↦ by rw [h m hm1 hmn])
-
-private lemma ordBellPoly_congr_sub {S : Type*} [Semiring S] {n k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n)
-    {x y : ℕ → S} (h : ∀ m, 1 ≤ m → m ≤ n - k + 1 → x m = y m) :
-    ordBellPoly n k x = ordBellPoly n k y := by
-  obtain ⟨k', rfl⟩ := Nat.exists_eq_add_of_le' hk; clear hk
-  induction k' generalizing n with
-  | zero => rw [zero_add, ordBellPoly_one hkn, ordBellPoly_one hkn]; exact h n hkn (by omega)
-  | succ k' ih =>
-    obtain ⟨n', rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ n)
-    rw [ordBellPoly_succ_succ, ordBellPoly_succ_succ]
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [Finset.mem_Icc] at hj
-    by_cases hlt : n' + 1 - j < k' + 1
-    · rw [ordBellPoly_eq_zero_of_lt hlt, ordBellPoly_eq_zero_of_lt hlt, mul_zero, mul_zero]
-    · have hle : k' + 1 ≤ n' + 1 - j := Nat.le_of_not_lt hlt
-      rw [h j hj.1 (by omega), ih hle fun m hm1 hm2 ↦ h m hm1 (by omega)]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [incompleteBellPoly_succ_succ, Finset.sum_eq_single m]
+  · simp
+  · intro j hj _
+    rw [Finset.mem_range] at hj
+    obtain ⟨r, hr⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ m - j by omega)
+    rw [hr, incompleteBellPoly_succ_zero, mul_zero]
+  · exact fun hm ↦ absurd (Finset.mem_range.mpr (Nat.lt_succ_self m)) hm
 
 /-- Sharp active-variable support: for $1 \le k \le n$, $B_{n, k}(x)$ depends only on
 $x_1, \dots, x_{n - k + 1}$. -/
 theorem incompleteBellPoly_congr_sub {n k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) {x y : ℕ → R}
     (h : ∀ m, 1 ≤ m → m ≤ n - k + 1 → x m = y m) :
     incompleteBellPoly n k x = incompleteBellPoly n k y := by
-  rw [incompleteBellPoly_def, incompleteBellPoly_def]
-  exact congrArg _ (ordBellPoly_congr_sub hk hkn fun m hm1 hm2 ↦ by rw [h m hm1 hm2])
+  obtain ⟨k', rfl⟩ := Nat.exists_eq_add_of_le' hk; clear hk
+  induction k' generalizing n with
+  | zero =>
+    rw [zero_add, incompleteBellPoly_one hkn, incompleteBellPoly_one hkn]
+    exact h n hkn (by omega)
+  | succ k' ih =>
+    obtain ⟨n', rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ n)
+    rw [incompleteBellPoly_succ_succ, incompleteBellPoly_succ_succ]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    rw [Finset.mem_range] at hj
+    by_cases hlt : n' - j < k' + 1
+    · rw [incompleteBellPoly_eq_zero_of_lt hlt, incompleteBellPoly_eq_zero_of_lt hlt,
+        mul_zero, mul_zero]
+    · have hle : k' + 1 ≤ n' - j := Nat.le_of_not_lt hlt
+      rw [h (j + 1) (Nat.succ_pos j) (by omega),
+        ih hle fun m hm1 hm2 ↦ h m hm1 (by omega)]
+
+/-- Support congruence: $B_{n, k}(x)$ depends only on $x_1, \dots, x_n$. -/
+theorem incompleteBellPoly_congr {n k : ℕ} {x y : ℕ → R}
+    (h : ∀ m, 1 ≤ m → m ≤ n → x m = y m) :
+    incompleteBellPoly n k x = incompleteBellPoly n k y := by
+  rcases k with _ | k
+  · cases n <;> rfl
+  · rcases lt_or_ge n (k + 1) with hlt | hle
+    · rw [incompleteBellPoly_eq_zero_of_lt hlt, incompleteBellPoly_eq_zero_of_lt hlt]
+    · exact incompleteBellPoly_congr_sub (Nat.succ_pos k) hle
+        fun m hm1 hm2 ↦ h m hm1 (by omega)
 
 /-- Ring homomorphism compatibility of `Combinatorics.incompleteBellPoly`. -/
-theorem map_incompleteBellPoly {S : Type*} [CommRing S] [Algebra ℚ S]
+theorem map_incompleteBellPoly {S : Type*} [CommSemiring S]
     (f : R →+* S) (n k : ℕ) (x : ℕ → R) :
     f (incompleteBellPoly n k x) = incompleteBellPoly n k (fun m ↦ f (x m)) := by
-  rw [incompleteBellPoly_def, incompleteBellPoly_def, map_mul, RingHom.map_rat_algebraMap,
-    map_ordBellPoly]
-  congr 2; ext m; rw [map_mul, RingHom.map_rat_algebraMap]
+  induction k generalizing n with
+  | zero => cases n <;> simp
+  | succ k ih =>
+    cases n with
+    | zero => simp
+    | succ n =>
+      rw [incompleteBellPoly_succ_succ, incompleteBellPoly_succ_succ, map_sum]
+      exact Finset.sum_congr rfl fun j _ ↦ by simp [ih]
 
 /-- Homogeneity in the variable sequence: $B_{n, k}(c x) = c^k B_{n, k}(x)$. -/
 theorem incompleteBellPoly_smul (n k : ℕ) (c : R) (x : ℕ → R) :
     incompleteBellPoly n k (fun m ↦ c * x m) = c ^ k * incompleteBellPoly n k x := by
-  rw [incompleteBellPoly_def, incompleteBellPoly_def]
-  have hfun : (fun m ↦ algebraMap ℚ R ((m.factorial : ℚ)⁻¹) * (c * x m)) =
-      fun m ↦ c * (algebraMap ℚ R ((m.factorial : ℚ)⁻¹) * x m) := by ext m; ring
-  rw [hfun, ordBellPoly_smul]; ring
+  induction k generalizing n with
+  | zero => cases n <;> simp
+  | succ k ih =>
+    cases n with
+    | zero => simp
+    | succ n =>
+      rw [incompleteBellPoly_succ_succ, incompleteBellPoly_succ_succ, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun j _ ↦ by rw [ih, pow_succ']; ring
 
 /-- Weight homogeneity: $B_{n, k}(r^m x_m) = r^n B_{n, k}(x)$. -/
 theorem incompleteBellPoly_pow_mul (n k : ℕ) (r : R) (x : ℕ → R) :
     incompleteBellPoly n k (fun m ↦ r ^ m * x m) = r ^ n * incompleteBellPoly n k x := by
-  rw [incompleteBellPoly_def, incompleteBellPoly_def]
-  have hfun : (fun m ↦ algebraMap ℚ R ((m.factorial : ℚ)⁻¹) * (r ^ m * x m)) =
-      fun m ↦ r ^ m * (algebraMap ℚ R ((m.factorial : ℚ)⁻¹) * x m) := by ext m; ring
-  rw [hfun, ordBellPoly_pow_mul]; ring
+  induction k generalizing n with
+  | zero => cases n <;> simp
+  | succ k ih =>
+    cases n with
+    | zero => simp
+    | succ n =>
+      rw [incompleteBellPoly_succ_succ, incompleteBellPoly_succ_succ, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j hj ↦ ?_
+      rw [Finset.mem_range] at hj
+      have hjle : j ≤ n := Nat.lt_succ_iff.mp hj
+      rw [ih]
+      have hpow : r ^ (j + 1) * r ^ (n - j) = r ^ (n + 1) := by
+        rw [← pow_add, show j + 1 + (n - j) = n + 1 by omega]
+      calc
+        (n.choose j : R) * (r ^ (j + 1) * x (j + 1)) *
+            (r ^ (n - j) * incompleteBellPoly (n - j) k x)
+          = (r ^ (j + 1) * r ^ (n - j)) *
+              ((n.choose j : R) * x (j + 1) * incompleteBellPoly (n - j) k x) := by ring
+        _ = r ^ (n + 1) * ((n.choose j : R) * x (j + 1) * incompleteBellPoly (n - j) k x) := by
+            rw [hpow]
 
 /-- Concrete evaluation $B_{2, 1}(x) = x_2$. -/
 theorem incompleteBellPoly_two_one (x : ℕ → R) : incompleteBellPoly 2 1 x = x 2 :=
@@ -189,21 +251,102 @@ theorem incompleteBellPoly_three_one (x : ℕ → R) : incompleteBellPoly 3 1 x 
 /-- Concrete evaluation $B_{3, 2}(x) = 3 x_1 x_2$. -/
 theorem incompleteBellPoly_three_two (x : ℕ → R) :
     incompleteBellPoly 3 2 x = 3 * x 1 * x 2 := by
-  rw [incompleteBellPoly_def, ordBellPoly_three_two]
-  have hq : algebraMap ℚ R ((Nat.factorial 3 : ℚ) / (Nat.factorial 2 : ℚ)) *
-      (2 * algebraMap ℚ R ((Nat.factorial 1 : ℚ)⁻¹) *
-        algebraMap ℚ R ((Nat.factorial 2 : ℚ)⁻¹)) = 3 := by
-    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul, ← map_mul, ← map_mul,
-      show (Nat.factorial 3 : ℚ) / (Nat.factorial 2 : ℚ) *
-        (2 * (Nat.factorial 1 : ℚ)⁻¹ * (Nat.factorial 2 : ℚ)⁻¹) = 3 by norm_num [Nat.factorial]]
-    exact map_ofNat (algebraMap ℚ R) 3
-  linear_combination (x 1 * x 2) * hq
+  rw [incompleteBellPoly_succ_succ, Finset.sum_range_succ, Finset.sum_range_succ,
+    Finset.sum_range_one, Nat.sub_zero, Nat.sub_self, show 2 - 1 = 1 by rfl,
+    incompleteBellPoly_one (by decide : 1 ≤ 2), incompleteBellPoly_self,
+    incompleteBellPoly_zero_succ]
+  simp only [show (2 : ℕ).choose 0 = 1 by decide, show (2 : ℕ).choose 1 = 2 by decide,
+    Nat.cast_one, Nat.cast_ofNat, mul_zero, add_zero]
+  ring
 
 /-- Concrete evaluation $B_{3, 3}(x) = x_1^3$. -/
 theorem incompleteBellPoly_three_three (x : ℕ → R) : incompleteBellPoly 3 3 x = x 1 ^ 3 :=
   incompleteBellPoly_self 3 x
 
 end IncompleteBell
+
+section OrdBellBridge
+
+variable {R : Type*} [CommRing R] [Algebra ℚ R]
+
+/-- Factorial bridge between `Combinatorics.incompleteBellPoly` and `ordBellPoly` over a
+commutative $\mathbb{Q}$-algebra $R$:
+$B_{n, k}(x) = \frac{n!}{k!} \widehat{B}_{n, k}(x_1 / 1!, x_2 / 2!, \dots)$. -/
+theorem incompleteBellPoly_def (n k : ℕ) (x : ℕ → R) :
+    incompleteBellPoly n k x =
+      algebraMap ℚ R ((n.factorial : ℚ) / (k.factorial : ℚ)) *
+        ordBellPoly n k (fun m ↦ algebraMap ℚ R ((m.factorial : ℚ)⁻¹) * x m) := by
+  let y : ℕ → R := fun m ↦ algebraMap ℚ R ((m.factorial : ℚ)⁻¹) * x m
+  change incompleteBellPoly n k x =
+    algebraMap ℚ R ((n.factorial : ℚ) / (k.factorial : ℚ)) * ordBellPoly n k y
+  induction k generalizing n with
+  | zero => cases n <;> simp
+  | succ k ih =>
+    cases n with
+    | zero => simp
+    | succ n =>
+      let f : PowerSeries R := PowerSeries.mk fun m ↦ if m = 0 then 0 else y m
+      have hf0 : PowerSeries.constantCoeff f = 0 := by simp [f]
+      have hpow : ∀ m r, PowerSeries.coeff m (f ^ r) = ordBellPoly m r y := fun m r ↦ by
+        rw [PowerSeries.coeff_pow_of_constantCoeff_eq_zero hf0]
+        exact ordBellPoly_congr fun j hj1 _ ↦ by simp [f, Nat.ne_of_gt hj1]
+      have hd := congrArg (PowerSeries.coeff n) (PowerSeries.derivative_pow f (k + 1))
+      rw [Nat.add_sub_cancel, PowerSeries.coeff_derivative, hpow (n + 1) (k + 1),
+        ← Nat.cast_add_one] at hd
+      have hd_rhs : PowerSeries.coeff n (((k + 1 : ℕ) : PowerSeries R) * f ^ k *
+            PowerSeries.derivative (R := R) f) =
+          ((k + 1 : ℕ) : R) * ∑ j ∈ Finset.range (n + 1),
+            (y (j + 1) * ((j + 1 : ℕ) : R)) * ordBellPoly (n - j) k y := by
+        rw [show ((k + 1 : ℕ) : PowerSeries R) * f ^ k * PowerSeries.derivative (R := R) f =
+            PowerSeries.C ((k + 1 : ℕ) : R) * (PowerSeries.derivative (R := R) f * f ^ k) by
+          rw [← map_natCast (PowerSeries.C (R := R))]; ring,
+          PowerSeries.coeff_C_mul, PowerSeries.coeff_mul,
+          Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+        congr 1
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [PowerSeries.coeff_derivative, hpow (n - j) k]
+        simp [f]
+      have hscale : algebraMap ℚ R (((n + 1).factorial : ℚ) / ((k + 1).factorial : ℚ)) *
+            ordBellPoly (n + 1) (k + 1) y =
+          algebraMap ℚ R ((n.factorial : ℚ) / ((k + 1).factorial : ℚ)) *
+            (ordBellPoly (n + 1) (k + 1) y * ((n + 1 : ℕ) : R)) := by
+        rw [mul_comm (ordBellPoly _ _ _), ← mul_assoc, ← map_natCast (algebraMap ℚ R), ← map_mul]
+        congr 2; rw [Nat.factorial_succ n]; push_cast; ring
+      rw [hd_rhs] at hd
+      rw [hscale, hd, ← mul_assoc, ← map_natCast (algebraMap ℚ R), ← map_mul,
+        Finset.mul_sum, incompleteBellPoly_succ_succ]
+      symm
+      refine Finset.sum_congr rfl fun j hj ↦ ?_
+      rw [Finset.mem_range] at hj
+      have hjn : j ≤ n := Nat.lt_succ_iff.mp hj
+      rw [ih (n - j)]
+      simp only [y]
+      have hrat : ((n.factorial : ℚ) / ((k + 1).factorial : ℚ) * ((k + 1 : ℕ) : ℚ)) *
+            ((j + 1).factorial : ℚ)⁻¹ * ((j + 1 : ℕ) : ℚ) =
+          (n.choose j : ℚ) * (((n - j).factorial : ℚ) / (k.factorial : ℚ)) := by
+        have hch : (n.choose j : ℚ) * (j.factorial : ℚ) * ((n - j).factorial : ℚ) =
+            (n.factorial : ℚ) := by
+          exact_mod_cast Nat.choose_mul_factorial_mul_factorial hjn
+        have hk0 : (k.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
+        have hj0 : (j.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j)
+        have hk1 : ((k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
+        have hj1 : ((j + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero j)
+        rw [Nat.factorial_succ k, Nat.factorial_succ j]
+        push_cast at hch ⊢; field_simp [hk0, hj0, hk1, hj1]; linarith
+      calc
+        algebraMap ℚ R ((n.factorial : ℚ) / ((k + 1).factorial : ℚ) * ((k + 1 : ℕ) : ℚ)) *
+            ((algebraMap ℚ R (((j + 1).factorial : ℚ)⁻¹) * x (j + 1) * ((j + 1 : ℕ) : R)) *
+              ordBellPoly (n - j) k y)
+          = (algebraMap ℚ R ((n.factorial : ℚ) / ((k + 1).factorial : ℚ) * ((k + 1 : ℕ) : ℚ)) *
+              algebraMap ℚ R (((j + 1).factorial : ℚ)⁻¹) *
+              algebraMap ℚ R ((j + 1 : ℕ) : ℚ)) * x (j + 1) * ordBellPoly (n - j) k y := by
+              rw [map_natCast (algebraMap ℚ R) (j + 1)]; ring
+        _ = (n.choose j : R) * x (j + 1) *
+              (algebraMap ℚ R (((n - j).factorial : ℚ) / (k.factorial : ℚ)) *
+                ordBellPoly (n - j) k y) := by
+              rw [← map_mul, ← map_mul, hrat, map_mul, map_natCast]; ring
+
+end OrdBellBridge
 
 end Combinatorics
 
@@ -306,119 +449,59 @@ end ExpGenSeries
 
 end PowerSeries
 
-/-! ### Stirling specialization and binomial recurrence -/
+/-! ### Stirling specialization -/
 
 namespace Combinatorics
 
-section StirlingAndRecurrence
+section StirlingSpecialization
 
-variable {R : Type*} [CommRing R] [Algebra ℚ R]
-
-/-- All-ones evaluation: $B_{n, k}(1, 1, \dots) = \genfrac{\{}{\}}{0pt}{}{n}{k}$ for all
-$n, k \in \mathbb{N}$. -/
-theorem incompleteBellPoly_const_one (n k : ℕ) :
-    incompleteBellPoly n k (fun _ ↦ (1 : R)) = (Nat.stirlingSecond n k : R) := by
-  have hexp : PowerSeries.expGenSeries (fun _ ↦ (1 : R)) = PowerSeries.exp R - 1 := by
+private lemma incompleteBellPoly_const_one_rat (n k : ℕ) :
+    incompleteBellPoly n k (fun _ ↦ (1 : ℚ)) = (Nat.stirlingSecond n k : ℚ) := by
+  have hexp : PowerSeries.expGenSeries (fun _ ↦ (1 : ℚ)) = PowerSeries.exp ℚ - 1 := by
     ext m; cases m with | zero => simp [PowerSeries.constantCoeff_exp] | succ m => simp
-  have hcoeff : PowerSeries.coeff n (PowerSeries.stirlingSecondPow R k) =
-      algebraMap ℚ R ((n.factorial : ℚ)⁻¹) * incompleteBellPoly n k (fun _ ↦ (1 : R)) := by
+  have hcoeff : PowerSeries.coeff n (PowerSeries.stirlingSecondPow ℚ k) =
+      algebraMap ℚ ℚ ((n.factorial : ℚ)⁻¹) * incompleteBellPoly n k (fun _ ↦ (1 : ℚ)) := by
     rw [PowerSeries.stirlingSecondPow_eq_inv_factorial_smul_exp_sub_one_pow, one_div, ← hexp,
       PowerSeries.coeff_inv_factorial_smul_expGenSeries_pow]
   rw [PowerSeries.coeff_stirlingSecondPow] at hcoeff
-  have hmul := congrArg (fun a : R ↦ (n.factorial : R) * a) hcoeff
+  simp only [Algebra.algebraMap_self, RingHom.id_apply] at hcoeff
   have hn : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  rw [show (n.factorial : R) = algebraMap ℚ R (n.factorial : ℚ) by simp, ← map_mul, div_eq_mul_inv,
-    mul_left_comm, mul_inv_cancel₀ hn, mul_one, map_natCast, ← mul_assoc, ← map_mul,
-    mul_inv_cancel₀ hn, map_one, one_mul] at hmul
-  exact hmul.symm
+  field_simp [hn] at hcoeff
+  exact hcoeff.symm
 
-/-- Binomial triangular recurrence for incomplete Bell polynomials:
-$B_{n + 1, k + 1}(x) = \sum_{j = 0}^{n} \binom{n}{j} x_{j + 1} B_{n - j, k}(x)$. -/
-theorem incompleteBellPoly_succ_succ (n k : ℕ) (x : ℕ → R) :
-    incompleteBellPoly (n + 1) (k + 1) x =
-      ∑ j ∈ Finset.range (n + 1),
-        (n.choose j : R) * x (j + 1) * incompleteBellPoly (n - j) k x := by
-  have hderiv :
-      PowerSeries.derivative (R := R)
-          (algebraMap ℚ R (((k + 1).factorial : ℚ)⁻¹) • (PowerSeries.expGenSeries x) ^ (k + 1)) =
-        PowerSeries.derivative (R := R) (PowerSeries.expGenSeries x) *
-          (algebraMap ℚ R ((k.factorial : ℚ)⁻¹) • (PowerSeries.expGenSeries x) ^ k) := by
-    rw [Derivation.map_smul, PowerSeries.derivative_pow, Nat.add_sub_cancel,
-      PowerSeries.smul_eq_C_mul, PowerSeries.smul_eq_C_mul,
-      ← map_natCast (PowerSeries.C (R := R))]
-    have hq : algebraMap ℚ R (((k + 1).factorial : ℚ)⁻¹) * ((k + 1 : ℕ) : R) =
-        algebraMap ℚ R ((k.factorial : ℚ)⁻¹) := by
-      rw [← map_natCast (algebraMap ℚ R), ← map_mul]; congr 1
-      rw [Nat.factorial_succ]; push_cast; field_simp
-    calc
-      PowerSeries.C (algebraMap ℚ R (((k + 1).factorial : ℚ)⁻¹)) *
-          (PowerSeries.C ((k + 1 : ℕ) : R) * (PowerSeries.expGenSeries x) ^ k *
-            PowerSeries.derivative (R := R) (PowerSeries.expGenSeries x))
-        = PowerSeries.derivative (R := R) (PowerSeries.expGenSeries x) *
-            ((PowerSeries.C (algebraMap ℚ R (((k + 1).factorial : ℚ)⁻¹)) *
-              PowerSeries.C ((k + 1 : ℕ) : R)) * (PowerSeries.expGenSeries x) ^ k) := by ring
-      _ = _ := by rw [← map_mul, hq]
-  have hcoeff := congrArg (PowerSeries.coeff n) hderiv
-  rw [PowerSeries.coeff_derivative, PowerSeries.coeff_inv_factorial_smul_expGenSeries_pow,
-    PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at hcoeff
-  have hL :
-      algebraMap ℚ R (((n + 1).factorial : ℚ)⁻¹) * incompleteBellPoly (n + 1) (k + 1) x *
-          ((n : R) + 1) =
-        algebraMap ℚ R ((n.factorial : ℚ)⁻¹) * incompleteBellPoly (n + 1) (k + 1) x := by
-    have hn1 : ((n : R) + 1) = algebraMap ℚ R ((n : ℚ) + 1) := by simp
-    rw [mul_right_comm, hn1, ← map_mul, Nat.factorial_succ]; congr 2
-    push_cast; field_simp
-  rw [hL] at hcoeff
-  have hmul := congrArg (fun a : R ↦ (n.factorial : R) * a) hcoeff
-  have hn0 : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  rw [show (n.factorial : R) = algebraMap ℚ R (n.factorial : ℚ) by simp, ← mul_assoc, ← map_mul,
-    mul_inv_cancel₀ hn0, map_one, one_mul, Finset.mul_sum] at hmul
-  rw [hmul]; refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-  rw [PowerSeries.coeff_derivative, PowerSeries.coeff_expGenSeries_succ,
-    PowerSeries.coeff_inv_factorial_smul_expGenSeries_pow]
-  have hj1 : ((j : R) + 1) = algebraMap ℚ R ((j : ℚ) + 1) := by simp
-  have hch_q : (n.factorial : ℚ) * ((j + 1).factorial : ℚ)⁻¹ * ((j : ℚ) + 1) *
-      ((n - j).factorial : ℚ)⁻¹ = (n.choose j : ℚ) := by
-    have hchq : (n.choose j : ℚ) * (j.factorial : ℚ) * ((n - j).factorial : ℚ) =
-        (n.factorial : ℚ) := by exact_mod_cast Nat.choose_mul_factorial_mul_factorial hjn
-    have hj0 : (j.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j)
-    have hnj0 : ((n - j).factorial : ℚ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - j))
-    rw [Nat.factorial_succ j]; push_cast; field_simp; linarith
-  calc
-    algebraMap ℚ R (n.factorial : ℚ) *
-        (algebraMap ℚ R (((j + 1).factorial : ℚ)⁻¹) * x (j + 1) * ((j : R) + 1) *
-          (algebraMap ℚ R (((n - j).factorial : ℚ)⁻¹) * incompleteBellPoly (n - j) k x))
-      = algebraMap ℚ R ((n.factorial : ℚ) * ((j + 1).factorial : ℚ)⁻¹ * ((j : ℚ) + 1) *
-          ((n - j).factorial : ℚ)⁻¹) * (x (j + 1) * incompleteBellPoly (n - j) k x) := by
-          rw [hj1, map_mul, map_mul, map_mul]; ring
-    _ = (n.choose j : R) * x (j + 1) * incompleteBellPoly (n - j) k x := by
-          rw [hch_q, map_natCast, mul_assoc]
+/-- All-ones evaluation: $B_{n, k}(1, 1, \dots) = \genfrac{\{}{\}}{0pt}{}{n}{k}$ for all
+$n, k \in \mathbb{N}$ over any commutative semiring $R$. -/
+theorem incompleteBellPoly_const_one {R : Type*} [CommSemiring R] (n k : ℕ) :
+    incompleteBellPoly n k (fun _ ↦ (1 : R)) = (Nat.stirlingSecond n k : R) := by
+  have hnat : incompleteBellPoly n k (fun _ ↦ (1 : ℕ)) = Nat.stirlingSecond n k := by
+    apply Nat.cast_injective (R := ℚ)
+    simpa [incompleteBellPoly_const_one_rat] using
+      map_incompleteBellPoly (Nat.castRingHom ℚ) n k (fun _ ↦ (1 : ℕ))
+  simpa [hnat] using (map_incompleteBellPoly (Nat.castRingHom R) n k (fun _ ↦ (1 : ℕ))).symm
 
-end StirlingAndRecurrence
+end StirlingSpecialization
 
 /-! ### Multinomial-partition expansions for incomplete Bell polynomials -/
 
 section MultinomialExpansion
 
 private def iccEquivFin (M : ℕ) : Finset.Icc 1 M ≃ Fin M where
-  toFun i := ⟨i.1 - 1, by have := Finset.mem_Icc.mp i.2; omega⟩
-  invFun j := ⟨j.1 + 1, Finset.mem_Icc.mpr ⟨Nat.succ_pos _, j.2⟩⟩
-  left_inv i := by ext; have := Finset.mem_Icc.mp i.2; dsimp; omega
+  toFun i := ⟨i.val - 1, by have := Finset.mem_Icc.mp i.property; omega⟩
+  invFun j := ⟨j.val + 1, Finset.mem_Icc.mpr ⟨Nat.succ_pos _, j.isLt⟩⟩
+  left_inv i := by ext; have := Finset.mem_Icc.mp i.property; dsimp; omega
   right_inv _ := rfl
 
 private lemma prod_Icc_one_eq_prod_fin {α : Type*} [CommMonoid α] (M : ℕ) (f : ℕ → α) :
-    ∏ i ∈ Finset.Icc 1 M, f i = ∏ j : Fin M, f (j.1 + 1) := by
+    ∏ i ∈ Finset.Icc 1 M, f i = ∏ j : Fin M, f (j.val + 1) := by
   rw [← Finset.prod_coe_sort (Finset.Icc 1 M) f]
   exact Fintype.prod_equiv (iccEquivFin M) _ _ fun i ↦ by
-    have := Finset.mem_Icc.mp i.2; dsimp [iccEquivFin]; rw [Nat.sub_add_cancel this.1]
+    have := Finset.mem_Icc.mp i.property; dsimp [iccEquivFin]; rw [Nat.sub_add_cancel this.1]
 
 private lemma sum_Icc_one_eq_sum_fin {α : Type*} [AddCommMonoid α] (M : ℕ) (f : ℕ → α) :
-    ∑ i ∈ Finset.Icc 1 M, f i = ∑ j : Fin M, f (j.1 + 1) := by
+    ∑ i ∈ Finset.Icc 1 M, f i = ∑ j : Fin M, f (j.val + 1) := by
   rw [← Finset.sum_coe_sort (Finset.Icc 1 M) f]
   exact Fintype.sum_equiv (iccEquivFin M) _ _ fun i ↦ by
-    have := Finset.mem_Icc.mp i.2; dsimp [iccEquivFin]; rw [Nat.sub_add_cancel this.1]
+    have := Finset.mem_Icc.mp i.property; dsimp [iccEquivFin]; rw [Nat.sub_add_cancel this.1]
 
 variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
@@ -434,13 +517,16 @@ theorem incompleteBellPoly_eq_sum_piAntidiag {n k M : ℕ} (hk : k ≤ n) (hM : 
         algebraMap ℚ R ((n.factorial : ℚ) / (∏ i ∈ Finset.Icc 1 M, ((l i).factorial : ℚ))) *
           ∏ i ∈ Finset.Icc 1 M, (algebraMap ℚ R ((i.factorial : ℚ)⁻¹) * x i) ^ l i := by
   let y : ℕ → R := fun m ↦ algebraMap ℚ R ((m.factorial : ℚ)⁻¹) * x m
-  let yT : ℕ → R := fun m ↦ if m ≤ M then y m else 0
-  have hord_eq : ordBellPoly n k y = ordBellPoly n k yT := by
+  let xT : ℕ → R := fun m ↦ if m ≤ M then x m else 0
+  have hx_eq : incompleteBellPoly n k x = incompleteBellPoly n k xT := by
     cases k with
     | zero => cases n <;> simp
     | succ k =>
-      exact ordBellPoly_congr_sub (Nat.succ_pos k) hk fun m _ hm ↦ by
-        simp [yT, show m ≤ M by omega]
+      exact incompleteBellPoly_congr_sub (Nat.succ_pos k) hk fun m _ hm ↦ by
+        simp [xT, show m ≤ M by omega]
+  have hyT : (fun m ↦ algebraMap ℚ R ((m.factorial : ℚ)⁻¹) * xT m) =
+      fun m ↦ if m ≤ M then y m else 0 := by
+    ext m; simp [xT, y]
   let p : Polynomial R := ∑ i ∈ Finset.Icc 1 M, Polynomial.C (y i) * Polynomial.X ^ i
   have hpow : p ^ k =
       ∑ l ∈ Finset.piAntidiag (Finset.Icc 1 M) k,
@@ -466,8 +552,8 @@ theorem incompleteBellPoly_eq_sum_piAntidiag {n k M : ℕ} (hk : k ≤ n) (hM : 
     by_cases hsum : ∑ i ∈ Finset.Icc 1 M, i * l i = n
     · simp [hsum]
     · simp [hsum, Ne.symm hsum]
-  rw [incompleteBellPoly_def, hord_eq, ← Polynomial.coeff_pow_sum_Icc y M k n, hcoeff_sum,
-    Finset.mul_sum]
+  rw [hx_eq, incompleteBellPoly_def, hyT, ← Polynomial.coeff_pow_sum_Icc y M k n,
+    hcoeff_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun l hl ↦ ?_
   have hlsum : ∑ i ∈ Finset.Icc 1 M, l i = k :=
     (Finset.mem_piAntidiag.mp (Finset.mem_filter.mp hl).1).1
@@ -500,13 +586,13 @@ theorem incompleteBellPoly_eq_sum_piAntidiag_Icc {n k : ℕ} (hk : k ≤ n) (x :
 theorem incompleteBellPoly_eq_sum_fin {n k : ℕ} (hk : k ≤ n) (x : ℕ → R) :
     incompleteBellPoly n k x =
       ∑ c ∈ (Finset.finAntidiagonal (n - k + 1) k).filter
-          (fun c ↦ ∑ j : Fin (n - k + 1), (j.1 + 1) * c j = n),
+          (fun c ↦ ∑ j : Fin (n - k + 1), (j.val + 1) * c j = n),
         algebraMap ℚ R
             ((n.factorial : ℚ) / (∏ j : Fin (n - k + 1), ((c j).factorial : ℚ))) *
           ∏ j : Fin (n - k + 1),
-            (algebraMap ℚ R (((j.1 + 1).factorial : ℚ)⁻¹) * x (j.1 + 1)) ^ c j := by
+            (algebraMap ℚ R (((j.val + 1).factorial : ℚ)⁻¹) * x (j.val + 1)) ^ c j := by
   rw [incompleteBellPoly_eq_sum_piAntidiag_Icc hk x]
-  refine Finset.sum_bij (fun l _ j ↦ l (j.1 + 1)) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun l _ j ↦ l (j.val + 1)) ?_ ?_ ?_ ?_
   · intro l hl
     simp only [Finset.mem_filter, Finset.mem_piAntidiag, Finset.mem_finAntidiagonal] at hl ⊢
     rw [← sum_Icc_one_eq_sum_fin, ← sum_Icc_one_eq_sum_fin (n - k + 1) (fun i ↦ i * l i)]
@@ -515,14 +601,14 @@ theorem incompleteBellPoly_eq_sum_fin {n k : ℕ} (hk : k ≤ n) (x : ℕ → R)
     simp only [Finset.mem_filter, Finset.mem_piAntidiag, Finset.mem_Icc] at hl₁ hl₂
     ext i
     by_cases hi : 1 ≤ i ∧ i ≤ n - k + 1
-    · have hi_eq : (⟨i - 1, by omega⟩ : Fin (n - k + 1)).1 + 1 = i := by dsimp; omega
+    · have hi_eq : (⟨i - 1, by omega⟩ : Fin (n - k + 1)).val + 1 = i := by dsimp; omega
       simpa [hi_eq] using congrFun heq ⟨i - 1, by omega⟩
     · rw [not_imp_comm.mp (hl₁.1.2 i) (by simp [hi]), not_imp_comm.mp (hl₂.1.2 i) (by simp [hi])]
   · intro c hc
     simp only [Finset.mem_filter, Finset.mem_finAntidiagonal] at hc
     let l : ℕ → ℕ := fun i ↦ if h : 1 ≤ i ∧ i ≤ n - k + 1 then c ⟨i - 1, by omega⟩ else 0
-    have hl_eq : ∀ j : Fin (n - k + 1), l (j.1 + 1) = c j := fun j ↦ by
-      have hj : 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ n - k + 1 := ⟨Nat.succ_pos _, j.2⟩; simp [l, hj]
+    have hl_eq : ∀ j : Fin (n - k + 1), l (j.val + 1) = c j := fun j ↦ by
+      have hj : 1 ≤ j.val + 1 ∧ j.val + 1 ≤ n - k + 1 := ⟨Nat.succ_pos _, j.isLt⟩; simp [l, hj]
     refine ⟨l, ?_, funext hl_eq⟩
     simp only [Finset.mem_filter, Finset.mem_piAntidiag, Finset.mem_Icc]
     refine ⟨⟨?_, fun i hi ↦ ?_⟩, ?_⟩
@@ -867,11 +953,11 @@ theorem completeBellPoly_const_one {R : Type*} [Semiring R] (n : ℕ) :
   have hmap := map_completeBellPoly (Nat.castRingHom R) n (fun _ ↦ (1 : ℕ))
   simpa [completeBellPoly_const_one_eq_bell] using hmap.symm
 
-section CompleteBellAlgebraRat
+section CompleteBellCommSemiring
 
-variable {R : Type*} [CommRing R] [Algebra ℚ R]
+variable {R : Type*} [CommSemiring R]
 
-/-- Partial-Bell row-sum representation over commutative $\mathbb{Q}$-algebras:
+/-- Partial-Bell row-sum representation over any commutative semiring $R$:
 $B_n(x) = \sum_{k=0}^{n} B_{n, k}(x)$. -/
 theorem completeBellPoly_def (n : ℕ) (x : ℕ → R) :
     completeBellPoly n x = ∑ k ∈ Finset.range (n + 1), incompleteBellPoly n k x := by
@@ -900,22 +986,29 @@ theorem completeBellPoly_def (n : ℕ) (x : ℕ → R) :
       rw [hcol, Finset.sum_range_succ' (fun k ↦ incompleteBellPoly (m + 1) k x),
         incompleteBellPoly_succ_zero, add_zero]
 
-/-- Positive-index form $B_{n + 1}(x) = \sum_{k=1}^{n+1} B_{n+1, k}(x)$. -/
+/-- Positive-index form $B_{n + 1}(x) = \sum_{k=1}^{n+1} B_{n+1, k}(x)$ over any commutative
+semiring $R$. -/
 theorem completeBellPoly_succ (n : ℕ) (x : ℕ → R) :
     completeBellPoly (n + 1) x = ∑ k ∈ Finset.Icc 1 (n + 1), incompleteBellPoly (n + 1) k x := by
   rw [completeBellPoly_def, Finset.sum_range_eq_add_Ico _ (Nat.succ_pos (n + 1)),
     incompleteBellPoly_succ_zero, zero_add,
     show Finset.Ico 1 (n + 1 + 1) = Finset.Icc 1 (n + 1) by ext; simp]
 
+end CompleteBellCommSemiring
+
+section CompleteBellAlgebraRat
+
+variable {R : Type*} [CommRing R] [Algebra ℚ R]
+
 /-- Explicit partition expansion of $B_n(x)$ for $n \ge 1$ over count vectors
 `l : Finset.Icc 1 n → ℕ` with $l_i \le n$ and $\sum_{i=1}^n i l_i = n$. -/
 theorem completeBellPoly_eq_sum_piAntidiag {n : ℕ} (hn : 1 ≤ n) (x : ℕ → R) :
     completeBellPoly n x =
       ∑ l ∈ (Fintype.piFinset fun _ : Finset.Icc 1 n ↦ Finset.range (n + 1)).filter
-          (fun l ↦ ∑ i : Finset.Icc 1 n, i.1 * l i = n),
+          (fun l ↦ ∑ i : Finset.Icc 1 n, i.val * l i = n),
         algebraMap ℚ R
             ((n.factorial : ℚ) / (∏ i : Finset.Icc 1 n, ((l i).factorial : ℚ))) *
-          ∏ i : Finset.Icc 1 n, (algebraMap ℚ R ((i.1.factorial : ℚ)⁻¹) * x i.1) ^ l i := by
+          ∏ i : Finset.Icc 1 n, (algebraMap ℚ R ((i.val.factorial : ℚ)⁻¹) * x i.val) ^ l i := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [completeBellPoly_succ]
   let S : ℕ → Finset (ℕ → ℕ) := fun k ↦ (Finset.piAntidiag (Finset.Icc 1 (m + 1)) k).filter
@@ -933,15 +1026,16 @@ theorem completeBellPoly_eq_sum_piAntidiag {n : ℕ} (hn : 1 ≤ n) (x : ℕ →
     intro l hl₁ hl₂; simp only [S, Finset.mem_filter, Finset.mem_piAntidiag] at hl₁ hl₂
     exact hne (hl₁.1.1.symm.trans hl₂.1.1)
   rw [hterms, ← Finset.sum_disjiUnion (Finset.Icc 1 (m + 1)) S hdisj]
-  refine Finset.sum_bij (fun l _ i ↦ l i.1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun l _ i ↦ l i.val) ?_ ?_ ?_ ?_
   · intro l hl
     rw [Finset.mem_disjiUnion] at hl; obtain ⟨k, _, hlk⟩ := hl
     simp only [S, Finset.mem_filter, Finset.mem_piAntidiag] at hlk
     simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range]
     refine ⟨fun i ↦ ?_, ?_⟩
-    · have hle1 : l i.1 ≤ i.1 * l i.1 := Nat.le_mul_of_pos_left _ (Finset.mem_Icc.mp i.2).1
-      have hle2 : i.1 * l i.1 ≤ ∑ j ∈ Finset.Icc 1 (m + 1), j * l j :=
-        Finset.single_le_sum (f := fun j ↦ j * l j) (fun _ _ ↦ Nat.zero_le _) i.2
+    · have hle1 : l i.val ≤ i.val * l i.val :=
+        Nat.le_mul_of_pos_left _ (Finset.mem_Icc.mp i.property).1
+      have hle2 : i.val * l i.val ≤ ∑ j ∈ Finset.Icc 1 (m + 1), j * l j :=
+        Finset.single_le_sum (f := fun j ↦ j * l j) (fun _ _ ↦ Nat.zero_le _) i.property
       omega
     · rw [← Finset.sum_coe_sort (Finset.Icc 1 (m + 1)) (fun j ↦ j * l j)] at hlk; exact hlk.2
   · intro l₁ hl₁ l₂ hl₂ heq
@@ -956,19 +1050,19 @@ theorem completeBellPoly_eq_sum_piAntidiag {n : ℕ} (hn : 1 ≤ n) (x : ℕ →
     let k : ℕ := ∑ i : Finset.Icc 1 (m + 1), c i
     have hk_le : k ≤ m + 1 := calc
       k = ∑ i : Finset.Icc 1 (m + 1), 1 * c i := by simp [k]
-      _ ≤ ∑ i : Finset.Icc 1 (m + 1), i.1 * c i :=
-          Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_right _ (Finset.mem_Icc.mp i.2).1
+      _ ≤ ∑ i : Finset.Icc 1 (m + 1), i.val * c i :=
+          Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_right _ (Finset.mem_Icc.mp i.property).1
       _ = m + 1 := hc.2
     have hk_pos : 1 ≤ k := by
       by_contra hk0
       have hc0 : ∀ i : Finset.Icc 1 (m + 1), c i = 0 := fun i ↦ Nat.le_zero.mp
         ((by omega : k = 0) ▸ Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i))
-      have hz : ∑ i : Finset.Icc 1 (m + 1), i.1 * c i = 0 :=
+      have hz : ∑ i : Finset.Icc 1 (m + 1), i.val * c i = 0 :=
         Finset.sum_eq_zero fun i _ ↦ by simp [hc0 i]
       omega
     let l : ℕ → ℕ := fun i ↦ if hi : i ∈ Finset.Icc 1 (m + 1) then c ⟨i, hi⟩ else 0
-    have hl_eq : ∀ i : Finset.Icc 1 (m + 1), l i.1 = c i := fun i ↦ by
-      have hi := Finset.mem_Icc.mp i.2; simp [l, hi]
+    have hl_eq : ∀ i : Finset.Icc 1 (m + 1), l i.val = c i := fun i ↦ by
+      have hi := Finset.mem_Icc.mp i.property; simp [l, hi]
     refine ⟨l, Finset.mem_disjiUnion.mpr ⟨k, Finset.mem_Icc.mpr ⟨hk_pos, hk_le⟩, ?_⟩,
       funext hl_eq⟩
     simp only [S, Finset.mem_filter, Finset.mem_piAntidiag]
@@ -987,9 +1081,9 @@ theorem completeBellPoly_eq_sum_piAntidiag {n : ℕ} (hn : 1 ≤ n) (x : ℕ →
 theorem completeBellPoly_eq_sum_fin (n : ℕ) (x : ℕ → R) :
     completeBellPoly n x =
       ∑ c ∈ (Fintype.piFinset fun _ : Fin n ↦ Finset.range (n + 1)).filter
-          (fun c ↦ ∑ j : Fin n, (j.1 + 1) * c j = n),
+          (fun c ↦ ∑ j : Fin n, (j.val + 1) * c j = n),
         algebraMap ℚ R ((n.factorial : ℚ) / (∏ j : Fin n, ((c j).factorial : ℚ))) *
-          ∏ j : Fin n, (algebraMap ℚ R (((j.1 + 1).factorial : ℚ)⁻¹) * x (j.1 + 1)) ^ c j := by
+          ∏ j : Fin n, (algebraMap ℚ R (((j.val + 1).factorial : ℚ)⁻¹) * x (j.val + 1)) ^ c j := by
   cases n with
   | zero =>
     rw [completeBellPoly_zero, Finset.sum_eq_single Fin.elim0]
@@ -1000,15 +1094,15 @@ theorem completeBellPoly_eq_sum_fin (n : ℕ) (x : ℕ → R) :
   | succ n =>
     rw [completeBellPoly_eq_sum_piAntidiag (Nat.succ_pos n) x]
     let e := iccEquivFin (n + 1)
-    have he_val : ∀ i : Finset.Icc 1 (n + 1), (e i).1 + 1 = i.1 := fun i ↦ by
-      have hi := Finset.mem_Icc.mp i.2; dsimp [e, iccEquivFin]; omega
+    have he_val : ∀ i : Finset.Icc 1 (n + 1), (e i).val + 1 = i.val := fun i ↦ by
+      have hi := Finset.mem_Icc.mp i.property; dsimp [e, iccEquivFin]; omega
     refine Finset.sum_bij (fun l _ j ↦ l (e.symm j)) ?_ ?_ ?_ ?_
     · intro l hl
       simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range] at hl ⊢
       refine ⟨fun j ↦ hl.1 (e.symm j), ?_⟩
       calc
-        ∑ j : Fin (n + 1), (j.1 + 1) * l (e.symm j)
-          = ∑ i : Finset.Icc 1 (n + 1), i.1 * l i :=
+        ∑ j : Fin (n + 1), (j.val + 1) * l (e.symm j)
+          = ∑ i : Finset.Icc 1 (n + 1), i.val * l i :=
               (Fintype.sum_equiv e _ _ fun i ↦ by simp [he_val i]).symm
         _ = n + 1 := hl.2
     · intro l₁ _ l₂ _ heq; ext i; simpa using congrFun heq (e i)
@@ -1018,8 +1112,8 @@ theorem completeBellPoly_eq_sum_fin (n : ℕ) (x : ℕ → R) :
       simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range]
       refine ⟨fun i ↦ hc.1 (e i), ?_⟩
       calc
-        ∑ i : Finset.Icc 1 (n + 1), i.1 * c (e i)
-          = ∑ j : Fin (n + 1), (j.1 + 1) * c j :=
+        ∑ i : Finset.Icc 1 (n + 1), i.val * c (e i)
+          = ∑ j : Fin (n + 1), (j.val + 1) * c j :=
               Fintype.sum_equiv e _ _ fun i ↦ by simp [he_val i]
         _ = n + 1 := hc.2
     · intro l _
@@ -1027,25 +1121,12 @@ theorem completeBellPoly_eq_sum_fin (n : ℕ) (x : ℕ → R) :
           ∏ j : Fin (n + 1), ((l (e.symm j)).factorial : ℚ) :=
         Fintype.prod_equiv e _ _ fun i ↦ by simp
       have hp2 :
-          ∏ i : Finset.Icc 1 (n + 1), (algebraMap ℚ R ((i.1.factorial : ℚ)⁻¹) * x i.1) ^ l i =
+          ∏ i : Finset.Icc 1 (n + 1), (algebraMap ℚ R ((i.val.factorial : ℚ)⁻¹) * x i.val) ^ l i =
             ∏ j : Fin (n + 1),
-              (algebraMap ℚ R (((j.1 + 1).factorial : ℚ)⁻¹) * x (j.1 + 1)) ^ l (e.symm j) :=
-        Fintype.prod_equiv e _ _ fun i ↦ by have hj : ((e i).1 + 1) = i.1 := he_val i; simp [hj]
+              (algebraMap ℚ R (((j.val + 1).factorial : ℚ)⁻¹) * x (j.val + 1)) ^ l (e.symm j) :=
+        Fintype.prod_equiv e _ _ fun i ↦ by have hj : ((e i).val + 1) = i.val := he_val i; simp [hj]
       rw [hp1, hp2]
 end CompleteBellAlgebraRat
-
-/-- Sum of exponential partial Bell polynomials over $\mathbb{Q}$ recovers the complete exponential
-Bell polynomial: $\sum_{k=0}^{n} B_{n, k}(b) = B_n(b)$. -/
-theorem sum_expBellPoly_eq_completeBellPoly (n : ℕ) (b : ℕ → ℚ) :
-    ∑ k ∈ Finset.range (n + 1), PaperLib.Combinatorics.expBellPoly n k b =
-      completeBellPoly n b := by
-  have hterm : ∀ k : ℕ, PaperLib.Combinatorics.expBellPoly n k b = incompleteBellPoly n k b :=
-    fun k ↦ by
-    rw [PaperLib.Combinatorics.expBellPoly_def, incompleteBellPoly_def, Algebra.algebraMap_self,
-      RingHom.id_apply]
-    congr 2; ext m; simp [div_eq_inv_mul]
-  simp_rw [hterm]
-  rw [← completeBellPoly_def]
 
 end CompleteBell
 
@@ -1292,11 +1373,11 @@ private lemma coeff_two_invOfUnit_witness (x : ℕ → ℚ) :
   simp only [eq_ratCast, Rat.cast_inv, Rat.cast_natCast, Nat.factorial]
   ring
 
-/-- Non-vacuity and separation witness on `ℚ`: exhibits `Nontrivial ℚ`, distinct incomplete Bell
+/- Non-vacuity and separation witness on `ℚ`: exhibits `Nontrivial ℚ`, distinct incomplete Bell
 evaluations $B_{3, 2}(1, 2, 3, \dots) = 6 \ne 3 = B_{3, 2}(1, 1, \dots) =
 \genfrac{\{}{\}}{0pt}{}{3}{2}$, complete/Touchard agreement $B_3(1, 1, \dots) = 5 = T_3(1)$, and
 degree-$2$ reciprocal Bell coefficients for both sequences. -/
-theorem exists_exponentialBell_witness :
+example :
     Nontrivial ℚ ∧
       incompleteBellPoly 3 2 (fun i ↦ (i : ℚ)) = 6 ∧
       incompleteBellPoly 3 2 (fun _ ↦ (1 : ℚ)) = 3 ∧

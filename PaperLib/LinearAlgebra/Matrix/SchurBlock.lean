@@ -50,6 +50,9 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   Press, Baltimore, 2012, doi:10.56021/9781421407944.
 * D. V. Ouellette, *Schur complements and statistics*, Linear Algebra Appl. **36** (1981),
   187–295, doi:10.1016/0024-3795(81)90232-9.
+* Marcelo J. Moreira, Geert Ridder, Mahrad Sharifvaghefi, *Power Bounds and Efficiency Loss for
+  Asymptotically Optimal Tests in IV Regression*, arXiv:2603.21004 (2026) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

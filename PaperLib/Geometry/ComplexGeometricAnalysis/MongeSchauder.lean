@@ -159,7 +159,7 @@ theorem chartMetricInvHolder_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(�
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (a : Fin A.N) (p q : Fin n)
     (x : chartBall A a) :
     chartMetricInvHolder A hσ hφ hα hα1 a p q x =
-      (chartHermitian A.b (σ.perturbedForm φ) (A.p a) ((realifyComplex n).symm x.1))⁻¹ p q :=
+      (chartHermitian A.b (σ.perturbedForm φ) (A.p a) ((realifyComplex n).symm x.val))⁻¹ p q :=
   holderSpaceOfHolderOnWith_apply _ _ _ x
 
 /-- Single-chart linearized complex Monge–Ampère continuous linear map. -/
@@ -196,7 +196,7 @@ theorem linearizedChartCLM_eval [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, 
       (∑ p : Fin n, ∑ q : Fin n,
         (chartMetricInvHolder A hσ hφ hα hα1 a p q x *
           ((2 : ℝ) • leviEntryCLM A α a q p u x)).re) -
-      lam * (u.1 a).1 x := by
+      lam * (u.val a).1 x := by
   dsimp only [linearizedChartCLM]
   rw [sub_apply, HolderSpace.sub_apply]
   congr 1
@@ -217,9 +217,9 @@ theorem linearizedChartCLM_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ,
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ) (a : Fin A.N)
     (u : AtlasHolder2 A α) (x : chartBall A a) :
     linearizedChartCLM A hσ hφ hα hα1 lam a u x =
-      (((chartHermitian A.b (σ.perturbedForm φ) (A.p a) ((realifyComplex n).symm x.1))⁻¹ *
-        ((2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.1)).trace).re -
-      lam * (u.1 a).1 x := by
+      (((chartHermitian A.b (σ.perturbedForm φ) (A.p a) ((realifyComplex n).symm x.val))⁻¹ *
+        ((2 : ℂ) • realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.val)).trace).re -
+      lam * (u.val a).1 x := by
   rw [linearizedChartCLM_eval]
   congr 1
   simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul,
@@ -239,19 +239,19 @@ def linearizedMAOp [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n 
       intro a₁ a₂ x₁ x₂ hov
       simp only [ContinuousLinearMap.pi_apply, linearizedChartCLM_apply]
       have hσ_φ : (σ.perturbedForm φ).IsKahlerForm E := (hσ.isKahler_perturbedForm_iff φ).mpr hφ
-      have hx₁_big : x₁.1 ∈ chartBigBall A a₁ := chartBall_subset_bigBall A a₁ x₁.2
-      have hx₂_big : x₂.1 ∈ chartBigBall A a₂ := chartBall_subset_bigBall A a₂ x₂.2
+      have hx₁_big : x₁.val ∈ chartBigBall A a₁ := chartBall_subset_bigBall A a₁ x₁.property
+      have hx₂_big : x₂.val ∈ chartBigBall A a₂ := chartBall_subset_bigBall A a₂ x₂.property
       obtain ⟨T, hT, hg_ov, hL_ov⟩ :=
         chartHermitian_and_levi_overlap A a₁ a₂ hx₁_big hx₂_big hov
       have hg_eq := hg_ov (σ.perturbedForm φ) hσ_φ.invariant
       have hL_eq := hL_ov (evalM2 u)
         ((contDiffOn_bigBall_evalM2 u a₂).contDiffAt (isOpen_ball.mem_nhds hx₂_big))
       have hg₂_unit : IsUnit (chartHermitian A.b (σ.perturbedForm φ) (A.p a₂)
-          ((realifyComplex n).symm x₂.1)) :=
+          ((realifyComplex n).symm x₂.val)) :=
         (posDef_chartHermitian A.b hσ_φ (A.p a₂)
           (mem_target_of_mem_bigBall A a₂ hx₂_big)).isUnit
       rw [trace_inv_mul_conj_eq hT hg₂_unit hg_eq hL_eq,
-        ((mem_atlasHolder2Submodule_iff A α u.1).mp u.2).1 a₁ a₂ x₁ x₂ hov]
+        ((mem_atlasHolder2Submodule_iff A α u.val).mp u.property).1 a₁ a₂ x₁ x₂ hov]
 
 @[simp]
 theorem linearizedMAOp_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
@@ -259,7 +259,7 @@ theorem linearizedMAOp_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) 
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1) (lam : ℝ)
     (u : AtlasHolder2 A α) (a : Fin A.N) :
-    (linearizedMAOp A hσ hφ hα hα1 lam u).1 a =
+    (linearizedMAOp A hσ hφ hα hα1 lam u).val a =
       linearizedChartCLM A hσ hφ hα hα1 lam a u := by
   dsimp only [linearizedMAOp]
   rfl
@@ -338,7 +338,7 @@ theorem continuous_evalM0 [FiniteDimensional ℂ E] {n : ℕ}
     ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith [A.hr a]))
   have hU_open : IsOpen U := isOpen_image_chartMap A a isOpen_ball hU_sub
   have hqU : chartMap A a y ∈ U := ⟨y, hy, rfl⟩
-  let g : M → ℝ := fun z ↦ f.1 a (radialRetract hRa (chartInv A a z))
+  let g : M → ℝ := fun z ↦ f.val a (radialRetract hRa (chartInv A a z))
   have hg_cont : ContinuousAt g (chartMap A a y) := by
     have hsrc : chartMap A a y ∈ (chartAt E (A.p a)).source := by
       change chartPoint A.b (A.p a) ((realifyComplex n).symm y) ∈ (chartAt E (A.p a)).source
@@ -346,7 +346,7 @@ theorem continuous_evalM0 [FiniteDimensional ℂ E] {n : ℕ}
       exact (chartAt E (A.p a)).map_target (A.hmem a y (hU_sub hy))
     have hinv_cont : ContinuousAt (chartInv A a) (chartMap A a y) :=
       (continuousOn_chartInv A a).continuousAt ((chartAt E (A.p a)).open_source.mem_nhds hsrc)
-    exact ((f.1 a).continuous.comp (continuous_radialRetract hRa)).continuousAt.comp hinv_cont
+    exact ((f.val a).continuous.comp (continuous_radialRetract hRa)).continuousAt.comp hinv_cont
   refine hg_cont.congr ?_
   filter_upwards [hU_open.mem_nhds hqU] with z hz
   obtain ⟨w, hw, rfl⟩ := hz
@@ -366,8 +366,8 @@ theorem evalM0_toAtlasHolder0_eq {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0}
   obtain ⟨a, y, hy, rfl⟩ := A.hcov q
   have hy' : y ∈ chartBall A a :=
     ball_subset_closedBall (ball_subset_ball (by linarith [A.hr a]) hy)
-  change evalM0 (toAtlasHolder0 A α u) (chartMap A a (⟨y, hy'⟩ : chartBall A a).1) =
-    evalM2 u (chartMap A a (⟨y, hy'⟩ : chartBall A a).1)
+  change evalM0 (toAtlasHolder0 A α u) (chartMap A a (⟨y, hy'⟩ : chartBall A a).val) =
+    evalM2 u (chartMap A a (⟨y, hy'⟩ : chartBall A a).val)
   rw [evalM0_chartMap, toAtlasHolder0_apply, evalM2_chartMap]
 
 /-- Pointwise evaluation `evalM2 u : M → ℝ` is continuous on `M`. -/
@@ -595,32 +595,32 @@ private theorem holderOnWith_realifyHermitian {X : Type*} [PseudoMetricSpace X] 
   intro x hx y hy
   have h_ent (p q : Fin n) : ‖G x p q - G y p q‖ ≤ (Cg : ℝ) * dist x y ^ (α : ℝ) := by
     simpa [dist_eq_norm] using (holderOnWith_iff_dist_le.mp (hhol p q)) x hx y hy
-  by_cases hi : i.1 < n <;> by_cases hj : j.1 < n
-  · have hi_eq : i = realIdx ⟨i.1, hi⟩ := Fin.ext (by simp [realIdx_val])
-    have hj_eq : j = realIdx ⟨j.1, hj⟩ := Fin.ext (by simp [realIdx_val])
+  by_cases hi : i.val < n <;> by_cases hj : j.val < n
+  · have hi_eq : i = realIdx ⟨i.val, hi⟩ := Fin.ext (by simp [realIdx_val])
+    have hj_eq : j = realIdx ⟨j.val, hj⟩ := Fin.ext (by simp [realIdx_val])
     rw [hi_eq, hj_eq, realifyHermitian_real_real, realifyHermitian_real_real, Real.dist_eq,
       ← Complex.sub_re]
-    exact (Complex.abs_re_le_norm _).trans (h_ent ⟨i.1, hi⟩ ⟨j.1, hj⟩)
-  · have hi_eq : i = realIdx ⟨i.1, hi⟩ := Fin.ext (by simp [realIdx_val])
-    have hj_eq : j = imagIdx ⟨j.1 - n, by omega⟩ := Fin.ext (by simp [imagIdx_val]; omega)
+    exact (Complex.abs_re_le_norm _).trans (h_ent ⟨i.val, hi⟩ ⟨j.val, hj⟩)
+  · have hi_eq : i = realIdx ⟨i.val, hi⟩ := Fin.ext (by simp [realIdx_val])
+    have hj_eq : j = imagIdx ⟨j.val - n, by omega⟩ := Fin.ext (by simp [imagIdx_val]; omega)
     rw [hi_eq, hj_eq, realifyHermitian_real_imag, realifyHermitian_real_imag, Real.dist_eq]
-    have hneg : -(G x ⟨i.1, hi⟩ ⟨j.1 - n, by omega⟩).im -
-        -(G y ⟨i.1, hi⟩ ⟨j.1 - n, by omega⟩).im =
-        -((G x ⟨i.1, hi⟩ ⟨j.1 - n, by omega⟩ -
-          G y ⟨i.1, hi⟩ ⟨j.1 - n, by omega⟩).im) := by
+    have hneg : -(G x ⟨i.val, hi⟩ ⟨j.val - n, by omega⟩).im -
+        -(G y ⟨i.val, hi⟩ ⟨j.val - n, by omega⟩).im =
+        -((G x ⟨i.val, hi⟩ ⟨j.val - n, by omega⟩ -
+          G y ⟨i.val, hi⟩ ⟨j.val - n, by omega⟩).im) := by
       simp only [Complex.sub_im]; ring
     rw [hneg, abs_neg]
-    exact (Complex.abs_im_le_norm _).trans (h_ent ⟨i.1, hi⟩ ⟨j.1 - n, by omega⟩)
-  · have hi_eq : i = imagIdx ⟨i.1 - n, by omega⟩ := Fin.ext (by simp [imagIdx_val]; omega)
-    have hj_eq : j = realIdx ⟨j.1, hj⟩ := Fin.ext (by simp [realIdx_val])
+    exact (Complex.abs_im_le_norm _).trans (h_ent ⟨i.val, hi⟩ ⟨j.val - n, by omega⟩)
+  · have hi_eq : i = imagIdx ⟨i.val - n, by omega⟩ := Fin.ext (by simp [imagIdx_val]; omega)
+    have hj_eq : j = realIdx ⟨j.val, hj⟩ := Fin.ext (by simp [realIdx_val])
     rw [hi_eq, hj_eq, realifyHermitian_imag_real, realifyHermitian_imag_real, Real.dist_eq,
       ← Complex.sub_im]
-    exact (Complex.abs_im_le_norm _).trans (h_ent ⟨i.1 - n, by omega⟩ ⟨j.1, hj⟩)
-  · have hi_eq : i = imagIdx ⟨i.1 - n, by omega⟩ := Fin.ext (by simp [imagIdx_val]; omega)
-    have hj_eq : j = imagIdx ⟨j.1 - n, by omega⟩ := Fin.ext (by simp [imagIdx_val]; omega)
+    exact (Complex.abs_im_le_norm _).trans (h_ent ⟨i.val - n, by omega⟩ ⟨j.val, hj⟩)
+  · have hi_eq : i = imagIdx ⟨i.val - n, by omega⟩ := Fin.ext (by simp [imagIdx_val]; omega)
+    have hj_eq : j = imagIdx ⟨j.val - n, by omega⟩ := Fin.ext (by simp [imagIdx_val]; omega)
     rw [hi_eq, hj_eq, realifyHermitian_imag_imag, realifyHermitian_imag_imag, Real.dist_eq,
       ← Complex.sub_re]
-    exact (Complex.abs_re_le_norm _).trans (h_ent ⟨i.1 - n, by omega⟩ ⟨j.1 - n, by omega⟩)
+    exact (Complex.abs_re_le_norm _).trans (h_ent ⟨i.val - n, by omega⟩ ⟨j.val - n, by omega⟩)
 
 /-- Hölder bound on the second-order realified elliptic operator applied to
 `evalM2 u ∘ chartMap A a` on `ball 0 (3 * A.r a)`. -/
@@ -790,9 +790,9 @@ private theorem chart_jet_norm_bound [FiniteDimensional ℂ E]
     let D_a : ℝ := ((9 / 4) * A.r a) ^ (1 - (α : ℝ))
     let M₁ : ℝ := M₀ / ε + H * ε ^ (1 + (α : ℝ))
     let M₂ : ℝ := 2 * M₀ / ((3 / 16) * A.r a) ^ 2 + 3 * H * ((3 / 16) * A.r a) ^ (α : ℝ)
-    ‖(u.1 a).1‖ ≤ M₀ + D_a * M₁ ∧
-    ‖(u.1 a).2.1‖ ≤ M₁ + M₂ * D_a ∧
-    ‖(u.1 a).2.2‖ ≤ M₂ + H := by
+    ‖(u.val a).1‖ ≤ M₀ + D_a * M₁ ∧
+    ‖(u.val a).2.1‖ ≤ M₁ + M₂ * D_a ∧
+    ‖(u.val a).2.2‖ ≤ M₂ + H := by
   intro D_a M₁ M₂
   have hr_pos : 0 < A.r a := A.hr a
   have hD_nn : 0 ≤ D_a := Real.rpow_nonneg (by linarith) _
@@ -813,17 +813,17 @@ private theorem chart_jet_norm_bound [FiniteDimensional ℂ E]
       (contDiffOn_bigBall_evalM2 u a) (closedBall_subset_ball (by linarith))
       (fun y hy ↦ by rw [Real.norm_eq_abs]; exact hC0 y hy) hε hsub_x
     exact h1.trans (by dsimp only [M₁]; gcongr)
-  have h1_le : ‖(u.1 a).1‖ ≤ M₀ + D_a * M₁ := by
+  have h1_le : ‖(u.val a).1‖ ≤ M₀ + D_a * M₁ := by
     have hhol_v := holderOnWith_of_fderiv_bound_closedBall hα_le (by linarith) hM₁_nn
       isOpen_ball (chartBall_subset_bigBall A a)
       ((contDiffOn_bigBall_evalM2 u a).of_le (by norm_num)) hfd_bd
-    have hnorm := HolderSpace.norm_le_of_norm_le_of_holderWith (f := (u.1 a).1) hM₀
+    have hnorm := HolderSpace.norm_le_of_norm_le_of_holderWith (f := (u.val a).1) hM₀
       (fun x ↦ by
         rw [← evalM2_chartMap u a x, Real.norm_eq_abs]
-        exact hC0 x.1 (closedBall_subset_closedBall (by linarith) x.2))
+        exact hC0 x.val (closedBall_subset_closedBall (by linarith) x.property))
       (holderOnWith_univ.mp <| holderOnWith_iff_dist_le.mpr fun x _ y _ ↦ by
         rw [← evalM2_chartMap u a x, ← evalM2_chartMap u a y]
-        exact (holderOnWith_iff_dist_le.mp hhol_v) x.1 x.2 y.1 y.2)
+        exact (holderOnWith_iff_dist_le.mp hhol_v) x.val x.property y.val y.property)
     refine hnorm.trans_eq ?_
     rw [hdiam, NNReal.coe_mul, Real.coe_toNNReal _ hM₁_nn, Real.coe_toNNReal _ hD_nn]
     ring
@@ -844,28 +844,28 @@ private theorem chart_jet_norm_bound [FiniteDimensional ℂ E]
       (fun y hy ↦ by rw [Real.norm_eq_abs]; exact hC0 y hy) hεa_pos hsub_x
     rw [← norm_iteratedFDeriv_fderiv (n := 1), norm_iteratedFDeriv_one] at h2
     exact h2.trans (by dsimp only [M₂, εa]; gcongr)
-  have h2_le : ‖(u.1 a).2.1‖ ≤ M₁ + M₂ * D_a := by
+  have h2_le : ‖(u.val a).2.1‖ ≤ M₁ + M₂ * D_a := by
     have hcd1 : ContDiffOn ℝ 1 (fderiv ℝ (evalM2 u ∘ chartMap A a)) (chartBigBall A a) :=
       (contDiffOn_bigBall_evalM2 u a).fderiv_of_isOpen isOpen_ball (by norm_num)
     have hhol_d := holderOnWith_of_fderiv_bound_closedBall hα_le (by linarith) hM₂_nn
       isOpen_ball (chartBall_subset_bigBall A a) hcd1 hhes_pt
-    have hnorm_d := HolderSpace.norm_le_of_norm_le_of_holderWith (f := (u.1 a).2.1) hM₁_nn
-      (fun x ↦ by rw [(deriv_and_hess_eq_on_chartBall u a x).1]; exact hfd_bd x.1 x.2)
+    have hnorm_d := HolderSpace.norm_le_of_norm_le_of_holderWith (f := (u.val a).2.1) hM₁_nn
+      (fun x ↦ by rw [(deriv_and_hess_eq_on_chartBall u a x).1]; exact hfd_bd x.val x.property)
       (holderOnWith_univ.mp <| holderOnWith_iff_dist_le.mpr fun x _ y _ ↦ by
         rw [(deriv_and_hess_eq_on_chartBall u a x).1, (deriv_and_hess_eq_on_chartBall u a y).1]
-        exact (holderOnWith_iff_dist_le.mp hhol_d) x.1 x.2 y.1 y.2)
+        exact (holderOnWith_iff_dist_le.mp hhol_d) x.val x.property y.val y.property)
     refine hnorm_d.trans_eq ?_
     rw [hdiam, NNReal.coe_mul, Real.coe_toNNReal _ hM₂_nn, Real.coe_toNNReal _ hD_nn]
-  have h3_le : ‖(u.1 a).2.2‖ ≤ M₂ + H := by
+  have h3_le : ‖(u.val a).2.2‖ ≤ M₂ + H := by
     have hhol_h : HolderOnWith H_a α (fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)))
         (chartBall A a) :=
       ((TauCeti.holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two _).mpr hHa_hol).mono
         (closedBall_subset_closedBall (by linarith))
-    have hnorm_h := HolderSpace.norm_le_of_norm_le_of_holderWith (f := (u.1 a).2.2) hM₂_nn
-      (fun x ↦ by rw [(deriv_and_hess_eq_on_chartBall u a x).2]; exact hhes_pt x.1 x.2)
+    have hnorm_h := HolderSpace.norm_le_of_norm_le_of_holderWith (f := (u.val a).2.2) hM₂_nn
+      (fun x ↦ by rw [(deriv_and_hess_eq_on_chartBall u a x).2]; exact hhes_pt x.val x.property)
       (holderOnWith_univ.mp <| holderOnWith_iff_dist_le.mpr fun x _ y _ ↦ by
         rw [(deriv_and_hess_eq_on_chartBall u a x).2, (deriv_and_hess_eq_on_chartBall u a y).2]
-        exact (holderOnWith_iff_dist_le.mp hhol_h) x.1 x.2 y.1 y.2)
+        exact (holderOnWith_iff_dist_le.mp hhol_h) x.val x.property y.val y.property)
     exact hnorm_h.trans (by gcongr)
   exact ⟨h1_le, h2_le, h3_le⟩
 

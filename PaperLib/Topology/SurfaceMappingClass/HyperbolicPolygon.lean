@@ -80,11 +80,11 @@ private theorem kleinToPoincare_norm_lt_one {k : ℂ} (hk : ‖k‖ < 1) :
 /-- Beltrami–Klein transition homeomorphism `w ↦ (2 / (1 + ‖w‖^2)) • w` on the open unit disc. -/
 def poincareToKlein : Metric.ball (0 : ℂ) 1 ≃ₜ Metric.ball (0 : ℂ) 1 where
   toFun w := ⟨(2 / (1 + ‖(w : ℂ)‖ ^ 2)) • (w : ℂ),
-    mem_ball_zero_iff.mpr (poincareToKlein_norm_lt_one (mem_ball_zero_iff.mp w.2))⟩
+    mem_ball_zero_iff.mpr (poincareToKlein_norm_lt_one (mem_ball_zero_iff.mp w.property))⟩
   invFun k := ⟨(1 / (1 + Real.sqrt (1 - ‖(k : ℂ)‖ ^ 2))) • (k : ℂ),
-    mem_ball_zero_iff.mpr (kleinToPoincare_norm_lt_one (mem_ball_zero_iff.mp k.2))⟩
+    mem_ball_zero_iff.mpr (kleinToPoincare_norm_lt_one (mem_ball_zero_iff.mp k.property))⟩
   left_inv w := Subtype.ext <| by
-    have hw : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.2
+    have hw : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.property
     have hden : 0 < 1 + ‖(w : ℂ)‖ ^ 2 := by positivity
     have hsub : 0 < 1 - ‖(w : ℂ)‖ ^ 2 := by nlinarith [norm_nonneg (w : ℂ)]
     have hnorm : ‖(2 / (1 + ‖(w : ℂ)‖ ^ 2)) • (w : ℂ)‖ =
@@ -102,7 +102,7 @@ def poincareToKlein : Metric.ball (0 : ℂ) 1 ≃ₜ Metric.ball (0 : ℂ) 1 whe
     rw [show (1 / (1 + (1 - ‖(w : ℂ)‖ ^ 2) / (1 + ‖(w : ℂ)‖ ^ 2))) *
       (2 / (1 + ‖(w : ℂ)‖ ^ 2)) = 1 by field_simp; ring, one_smul]
   right_inv k := Subtype.ext <| by
-    have hk : ‖(k : ℂ)‖ < 1 := mem_ball_zero_iff.mp k.2
+    have hk : ‖(k : ℂ)‖ < 1 := mem_ball_zero_iff.mp k.property
     have hsub : 0 < 1 - ‖(k : ℂ)‖ ^ 2 := by nlinarith [norm_nonneg (k : ℂ)]
     set u := Real.sqrt (1 - ‖(k : ℂ)‖ ^ 2)
     have hu : 0 < u := Real.sqrt_pos.mpr hsub
@@ -117,14 +117,14 @@ def poincareToKlein : Metric.ball (0 : ℂ) 1 ≃ₜ Metric.ball (0 : ℂ) 1 whe
       show (2 / (2 / (1 + u))) * (1 / (1 + u)) = 1 by field_simp, one_smul]
   continuous_toFun := Continuous.subtype_mk
     ((continuous_const.div
-      (continuous_const.add ((continuous_norm.comp continuous_subtype_val).pow 2))
-      fun _ ↦ by dsimp; positivity).smul continuous_subtype_val) _
+      (continuous_const.add ((continuous_norm.comp continuous_subtypeVal).pow 2))
+      fun _ ↦ by dsimp; positivity).smul continuous_subtypeVal) _
   continuous_invFun := Continuous.subtype_mk
     ((continuous_const.div
       (continuous_const.add (Real.continuous_sqrt.comp
-        (continuous_const.sub ((continuous_norm.comp continuous_subtype_val).pow 2))))
+        (continuous_const.sub ((continuous_norm.comp continuous_subtypeVal).pow 2))))
       fun k ↦ by dsimp; linarith [Real.sqrt_nonneg (1 - ‖(k : ℂ)‖ ^ 2)]).smul
-      continuous_subtype_val) _
+      continuous_subtypeVal) _
 
 @[simp] theorem coe_poincareToKlein (w : Metric.ball (0 : ℂ) 1) :
     (poincareToKlein w : ℂ) = (2 / (1 + ‖(w : ℂ)‖ ^ 2)) • (w : ℂ) := by rfl
@@ -137,12 +137,12 @@ def poincareToKlein : Metric.ball (0 : ℂ) 1 ≃ₜ Metric.ball (0 : ℂ) 1 whe
 def cayleyBallHomeomorph : ℍ ≃ₜ Metric.ball (0 : ℂ) 1 :=
   (discCoordinateHomeomorph UpperHalfPlane.I).trans
     { toFun := fun w ↦ ⟨(w : ℂ), mem_ball_zero_iff.mpr w.norm_lt_one⟩
-      invFun := fun w ↦ Complex.UnitDisc.mk (w : ℂ) (mem_ball_zero_iff.mp w.2)
+      invFun := fun w ↦ Complex.UnitDisc.mk (w : ℂ) (mem_ball_zero_iff.mp w.property)
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl
       continuous_toFun := Continuous.subtype_mk Complex.UnitDisc.continuous_coe _
       continuous_invFun :=
-        Complex.UnitDisc.isEmbedding_coe.continuous_iff.mpr continuous_subtype_val }
+        Complex.UnitDisc.isEmbedding_coe.continuous_iff.mpr continuous_subtypeVal }
 
 private theorem coe_cayleyBallHomeomorph_eq_discCoordinate (z : ℍ) :
     (cayleyBallHomeomorph z : ℂ) = discCoordinate UpperHalfPlane.I z :=
@@ -227,7 +227,7 @@ theorem coe_kleinHomeomorph_rotation_smul (θ : ℝ) (z : ℍ) :
 private theorem one_add_klein_re_mul_tanh_pos (s : ℝ) (z : ℍ) :
     0 < 1 + (kleinHomeomorph z : ℂ).re * Real.tanh s := by
   have hre : |(kleinHomeomorph z : ℂ).re| < 1 :=
-    (Complex.abs_re_le_norm _).trans_lt (mem_ball_zero_iff.mp (kleinHomeomorph z).2)
+    (Complex.abs_re_le_norm _).trans_lt (mem_ball_zero_iff.mp (kleinHomeomorph z).property)
   have ht : |Real.tanh s| < 1 := abs_lt.mpr ⟨Real.neg_one_lt_tanh s, Real.tanh_lt_one s⟩
   have hprod : |(kleinHomeomorph z : ℂ).re * Real.tanh s| < 1 := by
     rw [abs_mul]; nlinarith [abs_nonneg (kleinHomeomorph z : ℂ).re, abs_nonneg (Real.tanh s)]
@@ -302,15 +302,16 @@ theorem kleinHomeomorph_image_geodesicSegment (z w : ℍ) :
   have hLw := (hmem_line w).1 (mem_range_geodesicLine_geodesicBetween_right z w)
   let segPt : ℝ → ℂ := fun t ↦ (1 - t) • (kleinHomeomorph z : ℂ) + t • (kleinHomeomorph w : ℂ)
   have hseg_ball : ∀ t ∈ Set.Icc (0 : ℝ) 1, segPt t ∈ Metric.ball (0 : ℂ) 1 := fun t ht ↦
-    convex_ball (0 : ℂ) 1 (kleinHomeomorph z).2 (kleinHomeomorph w).2
+    convex_ball (0 : ℂ) 1 (kleinHomeomorph z).property (kleinHomeomorph w).property
       (sub_nonneg.mpr ht.2) ht.1 (sub_add_cancel 1 t)
-  let q : I → ℍ := fun t ↦ kleinHomeomorph.symm ⟨segPt t.1, hseg_ball t.1 t.2⟩
-  have hkq : ∀ t : I, (kleinHomeomorph (q t) : ℂ) = segPt t.1 := fun t ↦
-    congrArg Subtype.val (kleinHomeomorph.apply_symm_apply ⟨segPt t.1, hseg_ball t.1 t.2⟩)
+  let q : I → ℍ := fun t ↦ kleinHomeomorph.symm ⟨segPt t.val, hseg_ball t.val t.property⟩
+  have hkq : ∀ t : I, (kleinHomeomorph (q t) : ℂ) = segPt t.val := fun t ↦
+    congrArg Subtype.val
+        (kleinHomeomorph.apply_symm_apply ⟨segPt t.val, hseg_ball t.val t.property⟩)
   have hq_range : ∀ t : I, q t ∈ Set.range (geodesicLine g) := fun t ↦ by
     rw [hmem_line, hkq]
-    have hlin : L (segPt t.1) =
-        (1 - t.1) * L (kleinHomeomorph z : ℂ) + t.1 * L (kleinHomeomorph w : ℂ) := by
+    have hlin : L (segPt t.val) =
+        (1 - t.val) * L (kleinHomeomorph z : ℂ) + t.val * L (kleinHomeomorph w : ℂ) := by
       simp only [L, segPt, Complex.add_re, Complex.add_im, Complex.real_smul,
         Complex.re_ofReal_mul, Complex.im_ofReal_mul]
       ring
@@ -324,12 +325,12 @@ theorem kleinHomeomorph_image_geodesicSegment (z w : ℍ) :
     ((kleinHomeomorph.symm.continuous.comp (Continuous.subtype_mk (by fun_prop) _)).subtype_mk
       hq_range)
   have hψ_inj : Function.Injective ψ := fun t₁ t₂ h ↦ by
-    have hseq : segPt t₁.1 = segPt t₂.1 := by
+    have hseq : segPt t₁.val = segPt t₂.val := by
       rw [← hkq t₁, ← hkq t₂, ← hψ_spec t₁, ← hψ_spec t₂, h]
-    have hdiff : (t₁.1 - t₂.1) • ((kleinHomeomorph w : ℂ) - (kleinHomeomorph z : ℂ)) = 0 := by
-      have : segPt t₁.1 - segPt t₂.1 = 0 := sub_eq_zero.mpr hseq
-      rwa [show segPt t₁.1 - segPt t₂.1 =
-        (t₁.1 - t₂.1) • ((kleinHomeomorph w : ℂ) - (kleinHomeomorph z : ℂ)) by
+    have hdiff : (t₁.val - t₂.val) • ((kleinHomeomorph w : ℂ) - (kleinHomeomorph z : ℂ)) = 0 := by
+      have : segPt t₁.val - segPt t₂.val = 0 := sub_eq_zero.mpr hseq
+      rwa [show segPt t₁.val - segPt t₂.val =
+        (t₁.val - t₂.val) • ((kleinHomeomorph w : ℂ) - (kleinHomeomorph z : ℂ)) by
         simp only [segPt, Complex.real_smul]; push_cast; ring] at this
     have hne : (kleinHomeomorph w : ℂ) - (kleinHomeomorph z : ℂ) ≠ 0 := fun heq ↦
       hzw (kleinHomeomorph.injective (Subtype.ext (sub_eq_zero.mp heq).symm))
@@ -343,23 +344,24 @@ theorem kleinHomeomorph_image_geodesicSegment (z w : ℍ) :
   have hd : 0 < dist z w := dist_pos.mpr hzw
   let ψR : ℝ → ℝ := fun t ↦ ψ (Set.projIcc 0 1 zero_le_one t)
   have hψR_cont : Continuous ψR := hψ_cont.comp continuous_projIcc
-  have hψR_eq : ∀ t : I, ψR t.1 = ψ t := fun t ↦ by simp [ψR, Set.projIcc_of_mem zero_le_one t.2]
+  have hψR_eq : ∀ t : I, ψR t.val = ψ t :=
+      fun t ↦ by simp [ψR, Set.projIcc_of_mem zero_le_one t.property]
   have hψ_mem : ∀ t : I, ψ t ∈ Set.Icc 0 (dist z w) := fun t ↦ by
     constructor
     · by_contra hlt; push Not at hlt
-      have ht0 : 0 < t.1 := lt_of_le_of_ne t.2.1 fun h0 ↦ by
+      have ht0 : 0 < t.val := lt_of_le_of_ne t.property.1 fun h0 ↦ by
         have ht : t = 0 := Subtype.ext h0.symm; rw [ht, hψ0] at hlt; exact lt_irrefl 0 hlt
-      obtain ⟨s, hs, hs0⟩ := intermediate_value_Icc t.2.2 hψR_cont.continuousOn
-        (show (0 : ℝ) ∈ Set.Icc (ψR t.1) (ψR 1) by
+      obtain ⟨s, hs, hs0⟩ := intermediate_value_Icc t.property.2 hψR_cont.continuousOn
+        (show (0 : ℝ) ∈ Set.Icc (ψR t.val) (ψR 1) by
           rw [hψR_eq t, show ψR 1 = ψ 1 from hψR_eq 1, hψ1]; exact ⟨hlt.le, hd.le⟩)
       have : s = 0 := congrArg Subtype.val
         (hψ_inj ((hψR_eq ⟨s, ht0.le.trans hs.1, hs.2⟩).symm.trans (hs0.trans hψ0.symm)))
       linarith [hs.1]
     · by_contra hgt; push Not at hgt
-      have ht1 : t.1 < 1 := lt_of_le_of_ne t.2.2 fun h1 ↦ by
+      have ht1 : t.val < 1 := lt_of_le_of_ne t.property.2 fun h1 ↦ by
         have ht : t = 1 := Subtype.ext h1; rw [ht, hψ1] at hgt; exact lt_irrefl _ hgt
-      obtain ⟨s, hs, hsd⟩ := intermediate_value_Icc t.2.1 hψR_cont.continuousOn
-        (show dist z w ∈ Set.Icc (ψR 0) (ψR t.1) by
+      obtain ⟨s, hs, hsd⟩ := intermediate_value_Icc t.property.1 hψR_cont.continuousOn
+        (show dist z w ∈ Set.Icc (ψR 0) (ψR t.val) by
           rw [show ψR 0 = ψ 0 from hψR_eq 0, hψ0, hψR_eq t]; exact ⟨hd.le, hgt.le⟩)
       have : s = 1 := congrArg Subtype.val
         (hψ_inj ((hψR_eq ⟨s, hs.1, hs.2.trans ht1.le⟩).symm.trans (hsd.trans hψ1.symm)))
@@ -971,7 +973,7 @@ theorem hyperbolicCommPolygon_interiorAngle (g : ℕ) [NeZero g] (hg : 2 ≤ g) 
       field_simp [ht0.ne', hsin0] at h; linarith
     have hu_lt1 : 1 - (kleinHomeomorph vm1 : ℂ).re ≠ 0 := by
       have : |(kleinHomeomorph vm1 : ℂ).re| < 1 :=
-        (Complex.abs_re_le_norm _).trans_lt (mem_ball_zero_iff.mp (kleinHomeomorph vm1).2)
+        (Complex.abs_re_le_norm _).trans_lt (mem_ball_zero_iff.mp (kleinHomeomorph vm1).property)
       linarith [(abs_lt.mp this).2]
     have hvm1_ns : Complex.normSq (vm1 : ℂ) =
         (1 + (kleinHomeomorph vm1 : ℂ).re) / (1 - (kleinHomeomorph vm1 : ℂ).re) := by
@@ -1204,9 +1206,9 @@ theorem hyperbolicCommPolygon_side_klein (g : ℕ) [NeZero g] (hg : 2 ≤ g) (i 
     rw [regularPolyParam_eq, smul_add, smul_comm (hyperbolicCommKleinRadius g : ℝ) (1 - b),
       smul_comm (hyperbolicCommKleinRadius g : ℝ) b, show 1 - b = a by linarith]
   · rintro ⟨t, rfl⟩
-    refine ⟨1 - t.1, t.1, sub_nonneg.mpr t.2.2, t.2.1, sub_add_cancel 1 t.1, ?_⟩
-    rw [regularPolyParam_eq, smul_add, smul_comm (hyperbolicCommKleinRadius g : ℝ) (1 - t.1),
-      smul_comm (hyperbolicCommKleinRadius g : ℝ) t.1]
+    refine ⟨1 - t.val, t.val, sub_nonneg.mpr t.property.2, t.property.1, sub_add_cancel 1 t.val, ?_⟩
+    rw [regularPolyParam_eq, smul_add, smul_comm (hyperbolicCommKleinRadius g : ℝ) (1 - t.val),
+      smul_comm (hyperbolicCommKleinRadius g : ℝ) t.val]
 
 end RegularHyperbolicPolygon
 

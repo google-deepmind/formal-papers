@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Inverse
 public import Mathlib.RingTheory.MvPowerSeries.Trunc
+public import TauCeti.RingTheory.MvPowerSeries.Order
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.MvPolynomial.Ideal
@@ -16,16 +17,19 @@ import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.RingTheory.MvPowerSeries.Order
 import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.Polynomial.Basic
-import TauCeti.RingTheory.MvPowerSeries.Order
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 
 /-!
 # Initial Ideals, Standard Bases, and Flatness Under Syzygy-Preserving Perturbations
 
 For a formal power series ring `P = MvPowerSeries (Fin r) k` over a field `k` with maximal ideal
 `𝔪 = IsLocalRing.maximalIdeal P`, we establish:
-1. The exact characterization of `𝔪` and its powers `𝔪 ^ n` via total degree, together with
-   `IsAdicComplete 𝔪 P`.
-2. Homogeneous components `homogPart d f ∈ MvPolynomial (Fin r) k`, the initial ideal
+1. The exact characterization of `𝔪 ^ n` via total degree
+   (`mem_pow_maximalIdeal_mvPowerSeries_iff`), building on
+   `TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder`.
+2. Properties of the homogeneous polynomial components
+   `MvPowerSeries.homogeneousComponentPolynomial d f ∈ MvPolynomial (Fin r) k`, the initial ideal
    `initialIdeal I ⊆ MvPolynomial (Fin r) k`, and the Hilbert function formula expressing
    `Module.finrank k (P ⧸ (𝔪 ^ n ⊔ I))` in terms of `initialIdeal I`.
 3. Existence of a standard basis `f : Fin m → P` generating any ideal `I`, weighted-homogeneous
@@ -38,11 +42,9 @@ For a formal power series ring `P = MvPowerSeries (Fin r) k` over a field `k` wi
 
 ## Main declarations
 
-- Maximal ideal and completeness: `TauCeti.Deformation.mvPowerSeries_maximalIdeal_eq_span_X`,
-  `TauCeti.Deformation.mem_pow_maximalIdeal_mvPowerSeries_iff`,
-  `TauCeti.Deformation.isAdicComplete_maximalIdeal_mvPowerSeries`.
-- Homogeneous parts and initial ideals: `TauCeti.Deformation.homogPart`,
-  `TauCeti.Deformation.initialIdeal`, `TauCeti.Deformation.mem_initialIdeal_of_isHomogeneous_iff`,
+- Maximal ideal powers: `TauCeti.Deformation.mem_pow_maximalIdeal_mvPowerSeries_iff`.
+- Homogeneous parts and initial ideals: `TauCeti.Deformation.initialIdeal`,
+  `TauCeti.Deformation.mem_initialIdeal_of_isHomogeneous_iff`,
   `TauCeti.Deformation.finrank_quotient_pow_sup_eq`,
   `TauCeti.Deformation.finrank_quotient_eq_of_initialIdeal_eq`.
 - Standard bases and flatness: `TauCeti.Deformation.exists_standardBasis_syzygies`,
@@ -61,158 +63,14 @@ open MvPowerSeries
 
 section MaximalIdealPowers
 
-private theorem mvPowerSeries_decompose_X {k : Type u} [Field k] {r : ℕ}
-    {f : MvPowerSeries (Fin r) k} (hf : MvPowerSeries.constantCoeff f = 0) :
-    ∃ g : Fin r → MvPowerSeries (Fin r) k,
-      f = ∑ i : Fin r, MvPowerSeries.X i * g i ∧
-      ∀ (i : Fin r) (e : Fin r →₀ ℕ),
-        MvPowerSeries.coeff (e + Finsupp.single i 1) f = 0 →
-        MvPowerSeries.coeff e (g i) = 0 := by
-  classical
-  let firstPos : (Fin r →₀ ℕ) → Option (Fin r) := fun d ↦
-    if h : ∃ i : Fin r, d i ≠ 0 then some (Fin.find (fun i ↦ d i ≠ 0) h) else none
-  let g : Fin r → MvPowerSeries (Fin r) k := fun i e ↦
-    if firstPos (e + Finsupp.single i 1) = some i then
-      MvPowerSeries.coeff (e + Finsupp.single i 1) f
-    else 0
-  refine ⟨g, ?_, ?_⟩
-  · ext d
-    rw [map_sum]
-    by_cases hd0 : d = 0
-    · subst hd0
-      simp only [MvPowerSeries.coeff_zero_eq_constantCoeff_apply, hf]
-      symm
-      exact Finset.sum_eq_zero fun i _ ↦ by
-        rw [map_mul, MvPowerSeries.constantCoeff_X, zero_mul]
-    · have hex : ∃ i : Fin r, d i ≠ 0 := by
-        by_contra hall
-        push Not at hall
-        exact hd0 (Finsupp.ext hall)
-      let i₀ : Fin r := Fin.find (fun i ↦ d i ≠ 0) hex
-      have hi₀_ne : d i₀ ≠ 0 := Fin.find_spec hex
-      have hfp : firstPos d = some i₀ := by simp [firstPos, hex, i₀]
-      symm
-      rw [Finset.sum_eq_single i₀]
-      · have hle : Finsupp.single i₀ 1 ≤ d := fun j ↦ by
-          by_cases hj : j = i₀
-          · subst hj; simpa using Nat.succ_le_of_lt (Nat.pos_of_ne_zero hi₀_ne)
-          · simp [hj]
-        have hsub_add : d - Finsupp.single i₀ 1 + Finsupp.single i₀ 1 = d := by
-          ext j
-          by_cases hj : j = i₀
-          · subst hj; simp [Nat.sub_add_cancel (Nat.succ_le_of_lt (Nat.pos_of_ne_zero hi₀_ne))]
-          · simp [hj]
-        rw [MvPowerSeries.X, MvPowerSeries.coeff_monomial_mul, ite_eq_left hle, one_mul]
-        change g i₀ (d - Finsupp.single i₀ 1) = MvPowerSeries.coeff d f
-        simp [g, hsub_add, hfp]
-      · intro i _ hne
-        rw [MvPowerSeries.X, MvPowerSeries.coeff_monomial_mul]
-        split_ifs with hle
-        · have hsub_add : d - Finsupp.single i 1 + Finsupp.single i 1 = d := by
-            ext j
-            by_cases hj : j = i
-            · subst hj
-              have : 1 ≤ d j := by simpa using hle j
-              simp [Nat.sub_add_cancel this]
-            · simp [hj]
-          rw [one_mul]
-          change g i (d - Finsupp.single i 1) = 0
-          simp only [g, hsub_add, hfp, Option.some.injEq, ite_eq_right_iff]
-          intro hEq; exact absurd hEq.symm hne
-        · rfl
-      · intro hnot; exact absurd (Finset.mem_univ i₀) hnot
-  · intro i e he
-    change g i e = 0
-    simp only [g, he, ite_self]
-
-/-- The maximal ideal of `MvPowerSeries (Fin r) k` over a field `k` is generated by the
-variables. -/
-theorem mvPowerSeries_maximalIdeal_eq_span_X {k : Type u} [Field k] (r : ℕ) :
-    IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) =
-      Ideal.span (Set.range (MvPowerSeries.X (R := k) : Fin r → MvPowerSeries (Fin r) k)) := by
-  refine le_antisymm ?_ ?_
-  · intro f hf
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, MvPowerSeries.isUnit_iff_constantCoeff,
-      isUnit_iff_ne_zero, not_not] at hf
-    obtain ⟨g, hsum, _⟩ := mvPowerSeries_decompose_X hf
-    rw [hsum]
-    exact Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_right _ _ (Ideal.subset_span ⟨i, rfl⟩)
-  · rw [Ideal.span_le]
-    rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-      MvPowerSeries.isUnit_iff_constantCoeff, MvPowerSeries.constantCoeff_X]
-    exact not_isUnit_zero
-
 /-- A power series in `MvPowerSeries (Fin r) k` lies in `𝔪 ^ n` iff all coefficients of total
 degree strictly less than `n` vanish. -/
 theorem mem_pow_maximalIdeal_mvPowerSeries_iff {k : Type u} [Field k] {r : ℕ}
     (n : ℕ) (f : MvPowerSeries (Fin r) k) :
     f ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ n ↔
       ∀ d : Fin r →₀ ℕ, d.degree < n → MvPowerSeries.coeff d f = 0 := by
-  classical
-  rw [mvPowerSeries_maximalIdeal_eq_span_X r]
-  constructor
-  · intro hf
-    have hord : (n : ℕ∞) ≤ f.order := by
-      induction n generalizing f with
-      | zero => simp
-      | succ n ih =>
-        rw [pow_succ'] at hf
-        refine Submodule.mul_induction_on hf (fun a ha b hb ↦ ?_) (fun x y hx hy ↦ ?_)
-        · have ha1 : (1 : ℕ∞) ≤ a.order := by
-            rw [MvPowerSeries.one_le_order_iff_constCoeff_eq_zero]
-            have ha' : a ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) := by
-              rwa [mvPowerSeries_maximalIdeal_eq_span_X r]
-            rwa [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-              MvPowerSeries.isUnit_iff_constantCoeff, isUnit_iff_ne_zero, not_not] at ha'
-          have hb_ord : (n : ℕ∞) ≤ b.order := ih b hb
-          have hadd : ((n + 1 : ℕ) : ℕ∞) = 1 + (n : ℕ∞) := by push_cast; ring
-          rw [hadd]
-          exact (add_le_add ha1 hb_ord).trans MvPowerSeries.le_order_mul
-        · exact MvPowerSeries.le_order_add hx hy
-    intro d hd
-    exact MvPowerSeries.coeff_of_lt_order (lt_of_lt_of_le (Nat.cast_lt.mpr hd) hord)
-  · intro hf
-    induction n generalizing f with
-    | zero => simp
-    | succ n ih =>
-      have hf0 : MvPowerSeries.constantCoeff f = 0 := by
-        rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply]
-        exact hf 0 (by simp)
-      obtain ⟨g, hsum, hg⟩ := mvPowerSeries_decompose_X hf0
-      rw [hsum, pow_succ']
-      refine Ideal.sum_mem _ fun i _ ↦
-        Ideal.mul_mem_mul (Ideal.subset_span ⟨i, rfl⟩) (ih (g i) ?_)
-      intro e he
-      exact hg i e (hf (e + Finsupp.single i 1)
-        (by simpa [map_add, Finsupp.degree_single] using he))
-
-/-- `MvPowerSeries (Fin r) k` is `𝔪`-adically complete for its maximal ideal `𝔪`. -/
-theorem isAdicComplete_maximalIdeal_mvPowerSeries {k : Type u} [Field k] (r : ℕ) :
-    IsAdicComplete (IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k))
-      (MvPowerSeries (Fin r) k) := by
-  let P := MvPowerSeries (Fin r) k
-  let 𝔪 := IsLocalRing.maximalIdeal P
-  have : IsHausdorff 𝔪 P := ⟨fun f hf ↦ by
-    ext d
-    have hmem : f ∈ 𝔪 ^ (d.degree + 1) := by
-      simpa [SModEq.zero, smul_eq_mul, Ideal.mul_top] using hf (d.degree + 1)
-    exact (mem_pow_maximalIdeal_mvPowerSeries_iff (d.degree + 1) f).mp hmem d (Nat.lt_succ_self _)⟩
-  have : IsPrecomplete 𝔪 P := ⟨fun seq hseq ↦ by
-    let L : P := fun d ↦ MvPowerSeries.coeff d (seq (d.degree + 1))
-    refine ⟨L, fun n ↦ ?_⟩
-    rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, mem_pow_maximalIdeal_mvPowerSeries_iff]
-    intro d hd
-    rw [map_sub, sub_eq_zero]
-    have hle : d.degree + 1 ≤ n := Nat.succ_le_of_lt hd
-    have hdiff : seq (d.degree + 1) - seq n ∈ 𝔪 ^ (d.degree + 1) := by
-      have h := hseq hle
-      rwa [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top] at h
-    have hc := (mem_pow_maximalIdeal_mvPowerSeries_iff (d.degree + 1) _).mp hdiff d
-      (Nat.lt_succ_self _)
-    rw [map_sub, sub_eq_zero] at hc
-    exact hc.symm⟩
-  exact ⟨⟩
+  rw [MvPowerSeries.mem_maximalIdeal_pow_iff_le_order, MvPowerSeries.le_order_iff]
+  simp_rw [Nat.cast_lt]
 
 end MaximalIdealPowers
 
@@ -224,88 +82,61 @@ private lemma weight_one_eq_degree {r : ℕ} (e : Fin r →₀ ℕ) :
     Finsupp.weight (1 : Fin r → ℕ) e = e.degree := by
   rw [Pi.one_def, ← Finsupp.degree_eq_weight_one]
 
-/-- The degree-`d` homogeneous polynomial component of a multivariate power series. -/
-noncomputable def homogPart {k : Type u} [Field k] {r : ℕ} (d : ℕ)
-    (f : MvPowerSeries (Fin r) k) : MvPolynomial (Fin r) k :=
-  ∑ e ∈ (MvPowerSeries.truncTotal (d + 1) f).support.filter (fun e ↦ e.degree = d),
-    MvPolynomial.monomial e (MvPowerSeries.coeff e f)
-
-/-- The `e`-th coefficient of `homogPart d f` equals `MvPowerSeries.coeff e f` when `e.degree = d`
-and `0` otherwise. -/
+/-- The degree-`d` homogeneous polynomial component of the zero power series is `0`. -/
 @[simp]
-theorem coeff_homogPart {k : Type u} [Field k] {r : ℕ} (d : ℕ)
-    (f : MvPowerSeries (Fin r) k) (e : Fin r →₀ ℕ) :
-    (homogPart d f).coeff e = if e.degree = d then MvPowerSeries.coeff e f else 0 := by
-  classical
-  simp only [homogPart, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-  split_ifs with hed
-  · by_cases hmem : e ∈ (MvPowerSeries.truncTotal (d + 1) f).support
-    · rw [Finset.sum_eq_single e]
-      · simp
-      · intro e' _ hne; simp [hne]
-      · intro hnot; exact absurd (Finset.mem_filter.mpr ⟨hmem, hed⟩) hnot
-    · rw [Finset.sum_eq_zero]
-      · have h0 := MvPolynomial.notMem_support_iff.mp hmem
-        rw [MvPowerSeries.coeff_truncTotal f (by omega)] at h0
-        exact h0.symm
-      · intro e' he'
-        have hne : e' ≠ e := fun heq ↦ hmem (heq ▸ (Finset.mem_filter.mp he').1)
-        simp [hne]
-  · refine Finset.sum_eq_zero fun e' he' ↦ ?_
-    have hne : e' ≠ e := fun heq ↦ hed (heq ▸ (Finset.mem_filter.mp he').2)
-    simp [hne]
-
-/-- The polynomial `homogPart d f` is homogeneous of total degree `d`. -/
-theorem isHomogeneous_homogPart {k : Type u} [Field k] {r : ℕ} (d : ℕ)
-    (f : MvPowerSeries (Fin r) k) : (homogPart d f).IsHomogeneous d := by
-  intro e he
-  rw [coeff_homogPart] at he
-  rw [weight_one_eq_degree]
-  by_contra hne
-  exact he (ite_eq_right hne)
-
-/-- The degree-`d` homogeneous part of the zero power series is `0`. -/
-@[simp]
-theorem homogPart_zero_series {k : Type u} [Field k] {r : ℕ} (d : ℕ) :
-    homogPart d (0 : MvPowerSeries (Fin r) k) = 0 := by
-  ext e; simp
-
-/-- `homogPart d` preserves addition of multivariate power series. -/
-theorem homogPart_add {k : Type u} [Field k] {r : ℕ} (d : ℕ)
-    (f g : MvPowerSeries (Fin r) k) :
-    homogPart d (f + g) = homogPart d f + homogPart d g := by
+theorem homogeneousComponentPolynomial_zero {k : Type u} [Field k] {r : ℕ} (d : ℕ) :
+    MvPowerSeries.homogeneousComponentPolynomial d (0 : MvPowerSeries (Fin r) k) = 0 := by
   ext e
-  change (homogPart d (f + g)).coeff e = (homogPart d f).coeff e + (homogPart d g).coeff e
-  simp only [coeff_homogPart, map_add]
+  simp [MvPowerSeries.coeff_homogeneousComponentPolynomial]
+
+/-- `MvPowerSeries.homogeneousComponentPolynomial d` preserves addition. -/
+theorem homogeneousComponentPolynomial_add {k : Type u} [Field k] {r : ℕ} (d : ℕ)
+    (f g : MvPowerSeries (Fin r) k) :
+    MvPowerSeries.homogeneousComponentPolynomial d (f + g) =
+      MvPowerSeries.homogeneousComponentPolynomial d f +
+        MvPowerSeries.homogeneousComponentPolynomial d g := by
+  ext e
+  simp only [MvPowerSeries.coeff_homogeneousComponentPolynomial, AddMonoidAlgebra.coeff_add,
+    FunLike.coe_add, Pi.add_apply, map_add]
   split_ifs <;> simp
 
-/-- `homogPart d` preserves subtraction of multivariate power series. -/
-theorem homogPart_sub {k : Type u} [Field k] {r : ℕ} (d : ℕ)
+/-- `MvPowerSeries.homogeneousComponentPolynomial d` preserves subtraction. -/
+theorem homogeneousComponentPolynomial_sub {k : Type u} [Field k] {r : ℕ} (d : ℕ)
     (f g : MvPowerSeries (Fin r) k) :
-    homogPart d (f - g) = homogPart d f - homogPart d g := by
-  ext e; simp only [coeff_homogPart, MvPolynomial.coeff_sub, map_sub]; split_ifs <;> simp
+    MvPowerSeries.homogeneousComponentPolynomial d (f - g) =
+      MvPowerSeries.homogeneousComponentPolynomial d f -
+        MvPowerSeries.homogeneousComponentPolynomial d g := by
+  ext e
+  simp only [MvPowerSeries.coeff_homogeneousComponentPolynomial, AddMonoidAlgebra.coeff_sub,
+    FunLike.coe_sub, Pi.sub_apply, map_sub]
+  split_ifs <;> simp
 
-/-- `homogPart d` preserves negation of multivariate power series. -/
-theorem homogPart_neg {k : Type u} [Field k] {r : ℕ} (d : ℕ)
+/-- `MvPowerSeries.homogeneousComponentPolynomial d` preserves negation. -/
+theorem homogeneousComponentPolynomial_neg {k : Type u} [Field k] {r : ℕ} (d : ℕ)
     (f : MvPowerSeries (Fin r) k) :
-    homogPart d (-f) = -homogPart d f := by
-  ext e; simp only [coeff_homogPart, MvPolynomial.coeff_neg, map_neg]; split_ifs <;> simp
-
-/-- `homogPart d` distributes over finite sums of multivariate power series. -/
-theorem homogPart_sum {k : Type u} [Field k] {r : ℕ} {ι : Type*} (s : Finset ι) (d : ℕ)
-    (f : ι → MvPowerSeries (Fin r) k) :
-    homogPart d (∑ i ∈ s, f i) = ∑ i ∈ s, homogPart d (f i) := by
+    MvPowerSeries.homogeneousComponentPolynomial d (-f) =
+      -MvPowerSeries.homogeneousComponentPolynomial d f := by
   ext e
-  simp only [coeff_homogPart, MvPolynomial.coeff_sum, map_sum]
+  simp only [MvPowerSeries.coeff_homogeneousComponentPolynomial, AddMonoidAlgebra.coeff_neg,
+    FunLike.coe_neg, Pi.neg_apply, map_neg]
   split_ifs <;> simp
 
-/-- The degree-`d` homogeneous part of a homogeneous degree-`d` polynomial coerced to a power
-series recovers the polynomial itself. -/
-theorem homogPart_coe_of_isHomogeneous {k : Type u} [Field k] {r : ℕ} {d : ℕ}
-    {p : MvPolynomial (Fin r) k} (hp : p.IsHomogeneous d) :
-    homogPart d (p : MvPowerSeries (Fin r) k) = p := by
+/-- `MvPowerSeries.homogeneousComponentPolynomial d` distributes over finite sums. -/
+theorem homogeneousComponentPolynomial_sum {k : Type u} [Field k] {r : ℕ} {ι : Type*}
+    (s : Finset ι) (d : ℕ) (f : ι → MvPowerSeries (Fin r) k) :
+    MvPowerSeries.homogeneousComponentPolynomial d (∑ i ∈ s, f i) =
+      ∑ i ∈ s, MvPowerSeries.homogeneousComponentPolynomial d (f i) := by
   ext e
-  rw [coeff_homogPart, MvPolynomial.coeff_coe]
+  simp only [MvPowerSeries.coeff_homogeneousComponentPolynomial, MvPolynomial.coeff_sum, map_sum]
+  split_ifs <;> simp
+
+/-- The degree-`d` homogeneous polynomial component of a homogeneous degree-`d` polynomial coerced
+to a power series recovers the polynomial itself. -/
+theorem homogeneousComponentPolynomial_coe_of_isHomogeneous {k : Type u} [Field k] {r : ℕ} {d : ℕ}
+    {p : MvPolynomial (Fin r) k} (hp : p.IsHomogeneous d) :
+    MvPowerSeries.homogeneousComponentPolynomial d (p : MvPowerSeries (Fin r) k) = p := by
+  ext e
+  rw [MvPowerSeries.coeff_homogeneousComponentPolynomial, MvPolynomial.coeff_coe]
   split_ifs with hed
   · rfl
   · by_contra hne
@@ -326,233 +157,124 @@ theorem coe_mem_pow_maximalIdeal_of_isHomogeneous {k : Type u} [Field k] {r : �
   rw [weight_one_eq_degree] at hdeg
   omega
 
-/-- Subtracting the degree-`d` homogeneous part from a power series in `𝔪 ^ d` yields an element
-of `𝔪 ^ (d + 1)`. -/
-theorem sub_homogPart_mem_pow_succ {k : Type u} [Field k] {r : ℕ} {d : ℕ}
+/-- Subtracting the degree-`d` homogeneous polynomial component from a power series in `𝔪 ^ d`
+yields an element of `𝔪 ^ (d + 1)`. -/
+theorem sub_homogeneousComponentPolynomial_mem_pow_succ {k : Type u} [Field k] {r : ℕ} {d : ℕ}
     {f : MvPowerSeries (Fin r) k}
     (hf : f ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ d) :
-    f - (homogPart d f : MvPowerSeries (Fin r) k) ∈
+    f - (MvPowerSeries.homogeneousComponentPolynomial d f : MvPowerSeries (Fin r) k) ∈
       IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (d + 1) := by
   rw [mem_pow_maximalIdeal_mvPowerSeries_iff] at hf ⊢
   intro e he
-  rw [map_sub, MvPolynomial.coeff_coe, coeff_homogPart]
+  rw [map_sub, MvPolynomial.coeff_coe, MvPowerSeries.coeff_homogeneousComponentPolynomial]
   rcases Nat.lt_succ_iff_lt_or_eq.mp he with hlt | heq
   · rw [ite_eq_right hlt.ne, sub_zero]
     exact hf e hlt
   · rw [ite_eq_left heq, sub_self]
 
-/-- For `a ∈ 𝔪 ^ da` and `b ∈ 𝔪 ^ db`, the degree-`(da + db)` homogeneous part of `a * b` is the
-product `homogPart da a * homogPart db b`. -/
-theorem homogPart_mul_of_mem_pow {k : Type u} [Field k] {r : ℕ} {da db : ℕ}
+/-- For `a ∈ 𝔪 ^ da` and `b ∈ 𝔪 ^ db`, the degree-`(da + db)` homogeneous polynomial component of
+`a * b` is the product of the homogeneous polynomial components of `a` and `b`. -/
+theorem homogeneousComponentPolynomial_mul_of_mem_pow {k : Type u} [Field k] {r : ℕ} {da db : ℕ}
     {a b : MvPowerSeries (Fin r) k}
     (ha : a ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ da)
     (hb : b ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ db) :
-    homogPart (da + db) (a * b) = homogPart da a * homogPart db b := by
-  classical
-  rw [mem_pow_maximalIdeal_mvPowerSeries_iff] at ha hb
-  ext e
-  rw [coeff_homogPart, MvPolynomial.coeff_mul]
-  split_ifs with hed
-  · rw [MvPowerSeries.coeff_mul]
-    refine Finset.sum_congr rfl fun uv huv ↦ ?_
-    have hdeg_sum : uv.1.degree + uv.2.degree = da + db := by
-      rw [← map_add, Finset.mem_antidiagonal.mp huv, hed]
-    rw [coeff_homogPart, coeff_homogPart]
-    by_cases h1 : uv.1.degree < da
-    · rw [ha uv.1 h1, ite_eq_right h1.ne, zero_mul, zero_mul]
-    · by_cases h2 : uv.2.degree < db
-      · rw [hb uv.2 h2, ite_eq_right h2.ne, mul_zero, mul_zero]
-      · have he1 : uv.1.degree = da := by omega
-        have he2 : uv.2.degree = db := by omega
-        rw [ite_eq_left he1, ite_eq_left he2]
-  · symm
-    refine Finset.sum_eq_zero fun uv huv ↦ ?_
-    rw [coeff_homogPart, coeff_homogPart]
-    split_ifs with h1 h2
-    · exfalso
-      apply hed
-      rw [← Finset.mem_antidiagonal.mp huv, map_add, h1, h2]
-    · simp
-    · simp
-    · simp
+    MvPowerSeries.homogeneousComponentPolynomial (da + db) (a * b) =
+      MvPowerSeries.homogeneousComponentPolynomial da a *
+        MvPowerSeries.homogeneousComponentPolynomial db b := by
+  apply MvPolynomial.coe_injective
+  rw [MvPolynomial.coe_mul, MvPowerSeries.coe_homogeneousComponentPolynomial,
+    MvPowerSeries.coe_homogeneousComponentPolynomial,
+    MvPowerSeries.coe_homogeneousComponentPolynomial]
+  exact MvPowerSeries.homogeneousComponent_mul_of_le_order
+    (MvPowerSeries.mem_maximalIdeal_pow_iff_le_order.mp ha)
+    (MvPowerSeries.mem_maximalIdeal_pow_iff_le_order.mp hb)
 
-/-- The degree-`d` homogeneous part of a power series in `𝔪 ^ (d + 1)` vanishes. -/
-theorem homogPart_eq_zero_of_mem_pow_succ {k : Type u} [Field k] {r : ℕ} {d : ℕ}
-    {f : MvPowerSeries (Fin r) k}
+/-- The degree-`d` homogeneous polynomial component of a power series in `𝔪 ^ (d + 1)` vanishes. -/
+theorem homogeneousComponentPolynomial_eq_zero_of_mem_pow_succ {k : Type u} [Field k] {r : ℕ}
+    {d : ℕ} {f : MvPowerSeries (Fin r) k}
     (hf : f ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (d + 1)) :
-    homogPart d f = 0 := by
-  rw [mem_pow_maximalIdeal_mvPowerSeries_iff] at hf
-  ext e
-  rw [coeff_homogPart]
-  simp only [AddMonoidAlgebra.coeff_zero]
-  split_ifs with hed
-  · exact hf e (by omega)
-  · rfl
-
-private theorem homogeneousComponent_mul_of_isHomogeneous {k : Type u} [Field k] {r : ℕ}
-    (d e : ℕ) (a q : MvPolynomial (Fin r) k) (hq : q.IsHomogeneous e) :
-    MvPolynomial.homogeneousComponent d (a * q) =
-      (if e ≤ d then MvPolynomial.homogeneousComponent (d - e) a else 0) * q := by
-  classical
-  ext m
-  rw [MvPolynomial.coeff_homogeneousComponent]
-  by_cases hle : e ≤ d
-  · simp only [ite_eq_left hle]
-    split_ifs with hmd
-    · rw [MvPolynomial.coeff_mul, MvPolynomial.coeff_mul]
-      refine Finset.sum_congr rfl fun uv huv ↦ ?_
-      have hsum_deg : uv.1.degree + uv.2.degree = d := by
-        rw [← map_add, Finset.mem_antidiagonal.mp huv, hmd]
-      by_cases h2 : uv.2.degree = e
-      · have h1 : uv.1.degree = d - e := by omega
-        simp [MvPolynomial.coeff_homogeneousComponent, h1]
-      · have hq0 : q.coeff uv.2 = 0 := by
-          by_contra hne
-          have hd2 := hq hne
-          rw [weight_one_eq_degree] at hd2
-          exact h2 hd2
-        simp [hq0]
-    · rw [MvPolynomial.coeff_mul]
-      symm
-      refine Finset.sum_eq_zero fun uv huv ↦ ?_
-      rw [MvPolynomial.coeff_homogeneousComponent]
-      split_ifs with h1
-      · by_cases h2 : q.coeff uv.2 = 0
-        · simp [h2]
-        · exfalso; apply hmd
-          have hd2 := hq h2
-          rw [weight_one_eq_degree] at hd2
-          rw [← Finset.mem_antidiagonal.mp huv, map_add, h1, hd2, Nat.sub_add_cancel hle]
-      · simp
-  · simp only [ite_eq_right hle, zero_mul, AddMonoidAlgebra.coeff_zero]
-    split_ifs with hmd
-    · rw [MvPolynomial.coeff_mul]
-      refine Finset.sum_eq_zero fun uv huv ↦ ?_
-      have hq0 : q.coeff uv.2 = 0 := by
-        by_contra hne
-        have h2 := hq hne
-        rw [weight_one_eq_degree] at h2
-        have hsum_deg : uv.1.degree + uv.2.degree = d := by
-          rw [← map_add, Finset.mem_antidiagonal.mp huv, hmd]
-        omega
-      simp [hq0]
-    · rfl
-
-private theorem homogeneousComponent_mul {k : Type u} [Field k] {r : ℕ}
-    (d : ℕ) (a x : MvPolynomial (Fin r) k) :
-    MvPolynomial.homogeneousComponent d (a * x) =
-      ∑ i ∈ Finset.range (d + 1),
-        MvPolynomial.homogeneousComponent (d - i) a * MvPolynomial.homogeneousComponent i x := by
-  classical
-  ext m
-  rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_sum]
-  split_ifs with hmd
-  · rw [MvPolynomial.coeff_mul]
-    have h1 : ∀ uv ∈ Finset.antidiagonal m,
-        a.coeff uv.1 * x.coeff uv.2 =
-          ∑ i ∈ Finset.range (d + 1),
-            (MvPolynomial.homogeneousComponent (d - i) a).coeff uv.1 *
-              (MvPolynomial.homogeneousComponent i x).coeff uv.2 := by
-      intro uv huv
-      have hsum_deg : uv.1.degree + uv.2.degree = d := by
-        rw [← map_add, Finset.mem_antidiagonal.mp huv, hmd]
-      rw [Finset.sum_eq_single uv.2.degree]
-      · simp [MvPolynomial.coeff_homogeneousComponent, show uv.1.degree = d - uv.2.degree by omega]
-      · intro i _ hne
-        simp [MvPolynomial.coeff_homogeneousComponent, Ne.symm hne]
-      · intro hnot
-        exact absurd (Finset.mem_range.mpr (by omega)) hnot
-    calc
-      ∑ uv ∈ Finset.antidiagonal m, a.coeff uv.1 * x.coeff uv.2
-          = ∑ uv ∈ Finset.antidiagonal m, ∑ i ∈ Finset.range (d + 1),
-              (MvPolynomial.homogeneousComponent (d - i) a).coeff uv.1 *
-                (MvPolynomial.homogeneousComponent i x).coeff uv.2 :=
-            Finset.sum_congr rfl h1
-      _ = ∑ i ∈ Finset.range (d + 1), ∑ uv ∈ Finset.antidiagonal m,
-            (MvPolynomial.homogeneousComponent (d - i) a).coeff uv.1 *
-              (MvPolynomial.homogeneousComponent i x).coeff uv.2 := Finset.sum_comm
-      _ = _ := by
-            refine Finset.sum_congr rfl fun i _ ↦ ?_
-            rw [MvPolynomial.coeff_mul]
-  · symm
-    refine Finset.sum_eq_zero fun i hi ↦ ?_
-    rw [MvPolynomial.coeff_mul]
-    refine Finset.sum_eq_zero fun uv huv ↦ ?_
-    simp only [MvPolynomial.coeff_homogeneousComponent]
-    split_ifs with h1 h2
-    · exfalso; apply hmd
-      have hi' : i ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-      rw [← Finset.mem_antidiagonal.mp huv, map_add, h1, h2, Nat.sub_add_cancel hi']
-    · simp
-    · simp
-    · simp
+    MvPowerSeries.homogeneousComponentPolynomial d f = 0 := by
+  apply MvPolynomial.coe_injective
+  rw [MvPolynomial.coe_zero, MvPowerSeries.coe_homogeneousComponentPolynomial]
+  exact MvPowerSeries.homogeneousComponent_of_lt_order_eq_zero <|
+    lt_of_lt_of_le (Nat.cast_lt.mpr (Nat.lt_succ_self d))
+      (MvPowerSeries.mem_maximalIdeal_pow_iff_le_order.mp hf)
 
 /-- The initial ideal of an ideal `I` of `MvPowerSeries (Fin r) k`: the homogeneous ideal in
-`MvPolynomial (Fin r) k` generated by the degree-`d` homogeneous parts of elements in
-`I ∩ 𝔪 ^ d`. -/
+`MvPolynomial (Fin r) k` generated by the degree-`d` homogeneous polynomial components of elements
+in `I ∩ 𝔪 ^ d`. -/
 noncomputable def initialIdeal {k : Type u} [Field k] {r : ℕ}
     (I : Ideal (MvPowerSeries (Fin r) k)) :
     Ideal (MvPolynomial (Fin r) k) :=
   Ideal.span {p | ∃ (d : ℕ) (f : MvPowerSeries (Fin r) k),
-    f ∈ I ∧ f ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ d ∧ p = homogPart d f}
+    f ∈ I ∧ f ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ d ∧
+      p = MvPowerSeries.homogeneousComponentPolynomial d f}
 
 /-- A homogeneous polynomial `p` of degree `d` belongs to `initialIdeal I` iff it is the degree-`d`
-homogeneous part of some power series `f ∈ I ∩ 𝔪 ^ d`. -/
+homogeneous polynomial component of some power series `f ∈ I ∩ 𝔪 ^ d`. -/
 theorem mem_initialIdeal_of_isHomogeneous_iff {k : Type u} [Field k] {r : ℕ}
     (I : Ideal (MvPowerSeries (Fin r) k)) {d : ℕ} {p : MvPolynomial (Fin r) k}
     (hp : p.IsHomogeneous d) :
     p ∈ initialIdeal I ↔
-      ∃ f ∈ I, f ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ d ∧ homogPart d f = p := by
+      ∃ f ∈ I, f ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ d ∧
+        MvPowerSeries.homogeneousComponentPolynomial d f = p := by
   classical
   constructor
   · intro hmem
     let S : Set (MvPolynomial (Fin r) k) := {q | ∃ (e : ℕ) (f : MvPowerSeries (Fin r) k),
-      f ∈ I ∧ f ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ e ∧ q = homogPart e f}
+      f ∈ I ∧ f ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ e ∧
+        q = MvPowerSeries.homogeneousComponentPolynomial e f}
     have hpS : p ∈ Ideal.span S := hmem
     rw [Submodule.mem_span_set] at hpS
     obtain ⟨c, hc_supp, hc_sum⟩ := hpS
     have hex_f : ∀ q ∈ c.support, ∃ (e : ℕ) (f : MvPowerSeries (Fin r) k),
-        f ∈ I ∧ f ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ e ∧ q = homogPart e f :=
+        f ∈ I ∧ f ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ e ∧
+          q = MvPowerSeries.homogeneousComponentPolynomial e f :=
       fun q hq ↦ hc_supp hq
     choose degF elemF hI_F hpow_F hq_eq using hex_f
     let a : ∀ q ∈ c.support, MvPolynomial (Fin r) k := fun q hq ↦
       if degF q hq ≤ d then MvPolynomial.homogeneousComponent (d - degF q hq) (c q) else 0
     let f : MvPowerSeries (Fin r) k :=
-      ∑ q ∈ c.support.attach, (a q.1 q.2 : MvPowerSeries (Fin r) k) * elemF q.1 q.2
+      ∑ q ∈ c.support.attach,
+        (a q.val q.property : MvPowerSeries (Fin r) k) * elemF q.val q.property
     refine ⟨f, ?_, ?_, ?_⟩
-    · exact Ideal.sum_mem _ fun q _ ↦ Ideal.mul_mem_left _ _ (hI_F q.1 q.2)
+    · exact Ideal.sum_mem _ fun q _ ↦ Ideal.mul_mem_left _ _ (hI_F q.val q.property)
     · refine Ideal.sum_mem _ fun q _ ↦ ?_
-      by_cases hle : degF q.1 q.2 ≤ d
-      · have ha_hom : (a q.1 q.2).IsHomogeneous (d - degF q.1 q.2) := by
+      by_cases hle : degF q.val q.property ≤ d
+      · have ha_hom : (a q.val q.property).IsHomogeneous (d - degF q.val q.property) := by
           simp only [a, ite_eq_left hle]
           exact MvPolynomial.homogeneousComponent_isHomogeneous _ _
-        have ha_mem : (a q.1 q.2 : MvPowerSeries (Fin r) k) ∈
-            IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (d - degF q.1 q.2) :=
+        have ha_mem : (a q.val q.property : MvPowerSeries (Fin r) k) ∈
+            IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (d - degF q.val q.property) :=
           coe_mem_pow_maximalIdeal_of_isHomogeneous ha_hom
-        have hmul := Ideal.mul_mem_mul ha_mem (hpow_F q.1 q.2)
+        have hmul := Ideal.mul_mem_mul ha_mem (hpow_F q.val q.property)
         rwa [← pow_add, Nat.sub_add_cancel hle] at hmul
       · simp [a, hle]
     · have hp_comp : MvPolynomial.homogeneousComponent d p = p :=
         MvPolynomial.homogeneousComponent_eq_self hp
-      rw [← hp_comp, ← hc_sum, Finsupp.sum, map_sum, homogPart_sum]
+      rw [← hp_comp, ← hc_sum, Finsupp.sum, map_sum, homogeneousComponentPolynomial_sum]
       simp only [smul_eq_mul]
       rw [← Finset.sum_attach c.support (fun q ↦ MvPolynomial.homogeneousComponent d (c q * q))]
       refine Finset.sum_congr rfl fun q _ ↦ ?_
-      have hq_hom : q.1.IsHomogeneous (degF q.1 q.2) := by
-        have h := isHomogeneous_homogPart (degF q.1 q.2) (elemF q.1 q.2)
-        rwa [← hq_eq q.1 q.2] at h
-      rw [homogeneousComponent_mul_of_isHomogeneous d (degF q.1 q.2) (c q.1) q.1 hq_hom]
-      by_cases hle : degF q.1 q.2 ≤ d
-      · have ha_hom : (a q.1 q.2).IsHomogeneous (d - degF q.1 q.2) := by
+      have hq_hom : q.val.IsHomogeneous (degF q.val q.property) := by
+        have h := MvPowerSeries.isHomogeneous_homogeneousComponentPolynomial
+          (degF q.val q.property) (elemF q.val q.property)
+        rwa [← hq_eq q.val q.property] at h
+      rw [hq_hom.homogeneousComponent_mul_right]
+      by_cases hle : degF q.val q.property ≤ d
+      · have ha_hom : (a q.val q.property).IsHomogeneous (d - degF q.val q.property) := by
           simp only [a, ite_eq_left hle]
           exact MvPolynomial.homogeneousComponent_isHomogeneous _ _
-        have ha_mem : (a q.1 q.2 : MvPowerSeries (Fin r) k) ∈
-            IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (d - degF q.1 q.2) :=
+        have ha_mem : (a q.val q.property : MvPowerSeries (Fin r) k) ∈
+            IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (d - degF q.val q.property) :=
           coe_mem_pow_maximalIdeal_of_isHomogeneous ha_hom
-        have hd_eq : d = (d - degF q.1 q.2) + degF q.1 q.2 := (Nat.sub_add_cancel hle).symm
+        have hd_eq : d = (d - degF q.val q.property) + degF q.val q.property :=
+          (Nat.sub_add_cancel hle).symm
         conv_lhs => rw [hd_eq]
-        rw [homogPart_mul_of_mem_pow ha_mem (hpow_F q.1 q.2),
-          homogPart_coe_of_isHomogeneous ha_hom, ← hq_eq q.1 q.2]
+        rw [homogeneousComponentPolynomial_mul_of_mem_pow ha_mem (hpow_F q.val q.property),
+          homogeneousComponentPolynomial_coe_of_isHomogeneous ha_hom, ← hq_eq q.val q.property,
+          ite_eq_left hle]
+        simp only [a, ite_eq_left hle]
       · simp [a, hle]
   · rintro ⟨f, hfI, hfpow, rfl⟩
     exact Ideal.subset_span ⟨d, f, hfI, hfpow, rfl⟩
@@ -565,18 +287,18 @@ private theorem homogeneousSubmodule_finite {k : Type u} [Field k] (r d : ℕ) :
       (fun f : Fin r → ℕ ↦ Finsupp.equivFunOnFinite.symm f)
     |>.filter (fun e ↦ e.degree = d)
   let gen : Finset (MvPolynomial.homogeneousSubmodule (Fin r) k d) :=
-    S.attach.image fun e ↦ ⟨MvPolynomial.monomial e.1 1, by
+    S.attach.image fun e ↦ ⟨MvPolynomial.monomial e.val 1, by
       rw [MvPolynomial.mem_homogeneousSubmodule]
-      exact MvPolynomial.isHomogeneous_monomial 1 (Finset.mem_filter.mp e.2).2⟩
+      exact MvPolynomial.isHomogeneous_monomial 1 (Finset.mem_filter.mp e.property).2⟩
   refine Module.Finite.of_fg_top (Submodule.fg_def.mpr ⟨gen, Finset.finite_toSet gen, ?_⟩)
   rw [eq_top_iff]
   rintro ⟨p, hp⟩ _
   rw [MvPolynomial.mem_homogeneousSubmodule] at hp
   have hp_sum : (⟨p, hp⟩ : MvPolynomial.homogeneousSubmodule (Fin r) k d) =
-      ∑ e ∈ p.support.attach, p.coeff e.1 •
-        ⟨MvPolynomial.monomial e.1 1, by
+      ∑ e ∈ p.support.attach, p.coeff e.val •
+        ⟨MvPolynomial.monomial e.val 1, by
           rw [MvPolynomial.mem_homogeneousSubmodule]
-          have hdeg := hp (MvPolynomial.mem_support_iff.mp e.2)
+          have hdeg := hp (MvPolynomial.mem_support_iff.mp e.property)
           rw [weight_one_eq_degree] at hdeg
           exact MvPolynomial.isHomogeneous_monomial 1 hdeg⟩ := by
     apply Subtype.ext
@@ -586,20 +308,20 @@ private theorem homogeneousSubmodule_finite {k : Type u} [Field k] (r d : ℕ) :
     exact (Finset.sum_attach p.support (fun e ↦ MvPolynomial.monomial e (p.coeff e))).symm
   rw [hp_sum]
   refine Submodule.sum_mem _ fun e _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ?_)
-  have he_deg : e.1.degree = d := by
-    have hdeg := hp (MvPolynomial.mem_support_iff.mp e.2)
+  have he_deg : e.val.degree = d := by
+    have hdeg := hp (MvPolynomial.mem_support_iff.mp e.property)
     rwa [weight_one_eq_degree] at hdeg
-  have he_S : e.1 ∈ S := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨fun i ↦ e.1 i, ?_, ?_⟩, he_deg⟩
+  have he_S : e.val ∈ S := by
+    refine Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨fun i ↦ e.val i, ?_, ?_⟩, he_deg⟩
     · refine Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_range.mpr ?_
-      have hi : e.1 i ≤ e.1.degree := by
-        change e.1 i ≤ ∑ j ∈ e.1.support, e.1 j
-        by_cases hmem : i ∈ e.1.support
-        · exact Finset.single_le_sum (f := fun j ↦ e.1 j) (fun _ _ ↦ Nat.zero_le _) hmem
+      have hi : e.val i ≤ e.val.degree := by
+        change e.val i ≤ ∑ j ∈ e.val.support, e.val j
+        by_cases hmem : i ∈ e.val.support
+        · exact Finset.single_le_sum (f := fun j ↦ e.val j) (fun _ _ ↦ Nat.zero_le _) hmem
         · rw [Finsupp.notMem_support_iff.mp hmem]; exact Nat.zero_le _
       omega
     · ext i; simp
-  exact Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨⟨e.1, he_S⟩, Finset.mem_attach _ _, rfl⟩)
+  exact Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨⟨e.val, he_S⟩, Finset.mem_attach _ _, rfl⟩)
 
 /-- The `k`-vector space `P ⧸ (𝔪 ^ n ⊔ I)` is finite-dimensional, and its dimension depends only
 on `initialIdeal I`, equaling the sum of the codimensions of the degree-`d` pieces of
@@ -634,11 +356,11 @@ theorem finrank_quotient_pow_sup_eq {k : Type u} [Field k] {r : ℕ}
     let Hn := MvPolynomial.homogeneousSubmodule (Fin r) k n
     have : Module.Finite k Hn := homogeneousSubmodule_finite r n
     let Φ : Hn →ₗ[k] (P ⧸ (𝔪 ^ (n + 1) ⊔ I)) :=
-      { toFun := fun p ↦ Ideal.Quotient.mk (𝔪 ^ (n + 1) ⊔ I) (p.1 : P)
+      { toFun := fun p ↦ Ideal.Quotient.mk (𝔪 ^ (n + 1) ⊔ I) (p.val : P)
         map_add' := fun p q ↦ by simp
         map_smul' := fun c p ↦ by
-          change Ideal.Quotient.mk _ ((c • p.1 : MvPolynomial (Fin r) k) : P) =
-            c • Ideal.Quotient.mk _ (p.1 : P)
+          change Ideal.Quotient.mk _ ((c • p.val : MvPolynomial (Fin r) k) : P) =
+            c • Ideal.Quotient.mk _ (p.val : P)
           rw [Algebra.smul_def, Algebra.smul_def]
           simp only [MvPolynomial.coe_mul, map_mul]
           congr 1
@@ -662,13 +384,14 @@ theorem finrank_quotient_pow_sup_eq {k : Type u} [Field k] {r : ℕ}
         have ha_pow : a ∈ 𝔪 ^ n := Ideal.pow_le_pow_right (Nat.le_succ n) ha
         have hf_pow : f ∈ 𝔪 ^ n := by rw [hf_eq]; exact Ideal.sub_mem _ hp_pow ha_pow
         refine ⟨f, hfI, hf_pow, ?_⟩
-        rw [hf_eq, homogPart_sub, homogPart_coe_of_isHomogeneous hp,
-          homogPart_eq_zero_of_mem_pow_succ ha, sub_zero]
+        rw [hf_eq, homogeneousComponentPolynomial_sub,
+          homogeneousComponentPolynomial_coe_of_isHomogeneous hp,
+          homogeneousComponentPolynomial_eq_zero_of_mem_pow_succ ha, sub_zero]
       · rintro ⟨f, hfI, hfpow, hfp⟩
         have hsub : (p : P) - f ∈ 𝔪 ^ (n + 1) := by
-          have := sub_homogPart_mem_pow_succ hfpow
+          have := sub_homogeneousComponentPolynomial_mem_pow_succ hfpow
           rw [hfp] at this
-          simpa using neg_mem this
+          simpa only [neg_sub] using neg_mem this
         have hdecomp : (p : P) = ((p : P) - f) + f := by ring
         rw [hdecomp]
         exact Ideal.add_mem _ (Ideal.mem_sup_left hsub) (Ideal.mem_sup_right hfI)
@@ -676,7 +399,7 @@ theorem finrank_quotient_pow_sup_eq {k : Type u} [Field k] {r : ℕ}
       ext x
       obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective x
       rw [LinearMap.mem_range, LinearMap.mem_ker]
-      change (∃ p : Hn, Ideal.Quotient.mk (𝔪 ^ (n + 1) ⊔ I) (p.1 : P) =
+      change (∃ p : Hn, Ideal.Quotient.mk (𝔪 ^ (n + 1) ⊔ I) (p.val : P) =
           Ideal.Quotient.mk (𝔪 ^ (n + 1) ⊔ I) g) ↔
         Ideal.Quotient.mk (𝔪 ^ n ⊔ I) g = 0
       rw [Ideal.Quotient.eq_zero_iff_mem]
@@ -693,14 +416,16 @@ theorem finrank_quotient_pow_sup_eq {k : Type u} [Field k] {r : ℕ}
       · intro hg
         rw [Submodule.mem_sup] at hg
         obtain ⟨a, ha, f, hfI, haf⟩ := hg
-        refine ⟨⟨homogPart n a, (MvPolynomial.mem_homogeneousSubmodule _ _).mpr
-          (isHomogeneous_homogPart n a)⟩, ?_⟩
+        refine ⟨⟨MvPowerSeries.homogeneousComponentPolynomial n a,
+          (MvPolynomial.mem_homogeneousSubmodule _ _).mpr
+            (MvPowerSeries.isHomogeneous_homogeneousComponentPolynomial n a)⟩, ?_⟩
         rw [Ideal.Quotient.eq]
-        have hsub : (homogPart n a : P) - g = -(a - (homogPart n a : P)) - f := by
+        have hsub : (MvPowerSeries.homogeneousComponentPolynomial n a : P) - g =
+            -(a - (MvPowerSeries.homogeneousComponentPolynomial n a : P)) - f := by
           rw [← haf]; ring
         rw [hsub]
         exact Ideal.sub_mem _
-          (Ideal.mem_sup_left (neg_mem (sub_homogPart_mem_pow_succ ha)))
+          (Ideal.mem_sup_left (neg_mem (sub_homogeneousComponentPolynomial_mem_pow_succ ha)))
           (Ideal.mem_sup_right hfI)
     have hequiv_ker : (Hn ⧸ (((initialIdeal I).restrictScalars k).comap Hn.subtype)) ≃ₗ[k]
         LinearMap.ker proj := by
@@ -741,7 +466,8 @@ private theorem homogeneousComponent_mem_initialIdeal {k : Type u} [Field k] {r 
     dsimp only [initialIdeal] at hq
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hq
     · rintro _ ⟨e, f, hfI, hfpow, rfl⟩ n
-      rw [MvPolynomial.homogeneousComponent_of_mem (isHomogeneous_homogPart e f)]
+      rw [MvPolynomial.homogeneousComponent_of_mem
+        (MvPowerSeries.isHomogeneous_homogeneousComponentPolynomial e f)]
       split_ifs with hne
       · exact Ideal.subset_span ⟨e, f, hfI, hfpow, rfl⟩
       · exact Ideal.zero_mem _
@@ -750,8 +476,8 @@ private theorem homogeneousComponent_mem_initialIdeal {k : Type u} [Field k] {r 
       rw [map_add]; exact Ideal.add_mem _ (hx n) (hy n)
     · intro a x _ hx n
       change MvPolynomial.homogeneousComponent n (a * x) ∈ initialIdeal I
-      rw [homogeneousComponent_mul]
-      exact Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ (hx i)
+      rw [MvPolynomial.homogeneousComponent_mul]
+      exact Ideal.sum_mem _ fun ij _ ↦ Ideal.mul_mem_left _ _ (hx ij.2)
   exact hS p hp d
 
 private theorem exists_homogeneous_rep_of_mem_span {k : Type u} [Field k] {r m : ℕ}
@@ -775,14 +501,16 @@ private theorem exists_homogeneous_rep_of_mem_span {k : Type u} [Field k] {r m :
     rw [MvPolynomial.homogeneousComponent_eq_self hp, map_sum] at hcomp
     rw [hcomp]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [homogeneousComponent_mul_of_isHomogeneous c (d j) (b j) (h j) (hh j)]
+    rw [(hh j).homogeneousComponent_mul_right]
+    by_cases hle : d j ≤ c <;> simp [a, hle]
 
 private theorem exists_rep_of_mem_ideal_pow {k : Type u} [Field k] {r m : ℕ}
     {I : Ideal (MvPowerSeries (Fin r) k)}
     {d : Fin m → ℕ} {f : Fin m → MvPowerSeries (Fin r) k}
     (hfI : ∀ j, f j ∈ I)
     (hf_pow : ∀ j, f j ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (d j))
-    (hinit : Ideal.span (Set.range fun j ↦ homogPart (d j) (f j)) = initialIdeal I)
+    (hinit : Ideal.span (Set.range fun j ↦
+      MvPowerSeries.homogeneousComponentPolynomial (d j) (f j)) = initialIdeal I)
     (c : ℕ) {g : MvPowerSeries (Fin r) k}
     (hgI : g ∈ I) (hg_pow : g ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ c) :
     ∃ A : Fin m → MvPowerSeries (Fin r) k,
@@ -791,19 +519,22 @@ private theorem exists_rep_of_mem_ideal_pow {k : Type u} [Field k] {r m : ℕ}
   classical
   let P := MvPowerSeries (Fin r) k
   let 𝔪 := IsLocalRing.maximalIdeal P
-  let h : Fin m → MvPolynomial (Fin r) k := fun j ↦ homogPart (d j) (f j)
-  have hh : ∀ j, (h j).IsHomogeneous (d j) := fun j ↦ isHomogeneous_homogPart (d j) (f j)
+  let h : Fin m → MvPolynomial (Fin r) k :=
+    fun j ↦ MvPowerSeries.homogeneousComponentPolynomial (d j) (f j)
+  have hh : ∀ j, (h j).IsHomogeneous (d j) :=
+    fun j ↦ MvPowerSeries.isHomogeneous_homogeneousComponentPolynomial (d j) (f j)
   have hstep : ∀ (n : ℕ) (r_n : P), r_n ∈ I → r_n ∈ 𝔪 ^ (c + n) →
       ∃ a : Fin m → MvPolynomial (Fin r) k,
         (∀ j, if d j ≤ c + n then (a j).IsHomogeneous (c + n - d j) else a j = 0) ∧
         r_n - ∑ j, (a j : P) * f j ∈ I ∧
         r_n - ∑ j, (a j : P) * f j ∈ 𝔪 ^ (c + (n + 1)) := by
     intro n r_n hrI hr_pow
-    have hmem : homogPart (c + n) r_n ∈ Ideal.span (Set.range h) := by
+    have hmem : MvPowerSeries.homogeneousComponentPolynomial (c + n) r_n ∈
+        Ideal.span (Set.range h) := by
       rw [hinit]
       exact Ideal.subset_span ⟨c + n, r_n, hrI, hr_pow, rfl⟩
     obtain ⟨a, ha_hom, ha_sum⟩ := exists_homogeneous_rep_of_mem_span hh
-      (isHomogeneous_homogPart (c + n) r_n) hmem
+      (MvPowerSeries.isHomogeneous_homogeneousComponentPolynomial (c + n) r_n) hmem
     have hterm_pow : ∀ j, (a j : P) * f j ∈ 𝔪 ^ (c + n) := by
       intro j
       have hj := ha_hom j
@@ -817,8 +548,10 @@ private theorem exists_rep_of_mem_ideal_pow {k : Type u} [Field k] {r m : ℕ}
       Ideal.sub_mem _ hrI (Ideal.sum_mem _ fun j _ ↦ Ideal.mul_mem_left _ _ (hfI j))
     have hrem_pow0 : r_n - ∑ j, (a j : P) * f j ∈ 𝔪 ^ (c + n) :=
       Ideal.sub_mem _ hr_pow (Ideal.sum_mem _ fun j _ ↦ hterm_pow j)
-    have hrem_hom0 : homogPart (c + n) (r_n - ∑ j, (a j : P) * f j) = 0 := by
-      rw [homogPart_sub, homogPart_sum, ha_sum, sub_eq_zero]
+    have hrem_hom0 :
+        MvPowerSeries.homogeneousComponentPolynomial (c + n) (r_n - ∑ j, (a j : P) * f j) = 0 := by
+      rw [homogeneousComponentPolynomial_sub, homogeneousComponentPolynomial_sum, ha_sum,
+        sub_eq_zero]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       have hj := ha_hom j
       by_cases hle : d j ≤ c + n
@@ -826,29 +559,30 @@ private theorem exists_rep_of_mem_ideal_pow {k : Type u} [Field k] {r m : ℕ}
         have hca : (a j : P) ∈ 𝔪 ^ (c + n - d j) := coe_mem_pow_maximalIdeal_of_isHomogeneous hj
         have heq : c + n = (c + n - d j) + d j := (Nat.sub_add_cancel hle).symm
         conv_rhs => rw [heq]
-        rw [homogPart_mul_of_mem_pow hca (hf_pow j), homogPart_coe_of_isHomogeneous hj]
+        rw [homogeneousComponentPolynomial_mul_of_mem_pow hca (hf_pow j),
+          homogeneousComponentPolynomial_coe_of_isHomogeneous hj]
       · rw [ite_eq_right hle] at hj
         simp [hj]
     have hrem_pow1 : r_n - ∑ j, (a j : P) * f j ∈ 𝔪 ^ (c + (n + 1)) := by
-      have hsub := sub_homogPart_mem_pow_succ hrem_pow0
+      have hsub := sub_homogeneousComponentPolynomial_mem_pow_succ hrem_pow0
       rw [hrem_hom0, MvPolynomial.coe_zero, sub_zero] at hsub
-      simpa [Nat.add_assoc] using hsub
+      rwa [Nat.add_assoc] at hsub
     exact ⟨a, ha_hom, hrem_I, hrem_pow1⟩
   let State (n : ℕ) := { r_n : P // r_n ∈ I ∧ r_n ∈ 𝔪 ^ (c + n) }
   let nextStep (n : ℕ) (st : State n) :
       Σ' (a : Fin m → MvPolynomial (Fin r) k)
         (_ : ∀ j, if d j ≤ c + n then (a j).IsHomogeneous (c + n - d j) else a j = 0),
         State (n + 1) :=
-    let ex := hstep n st.1 st.2.1 st.2.2
+    let ex := hstep n st.val st.property.1 st.property.2
     ⟨ex.choose, ex.choose_spec.1,
-      ⟨st.1 - ∑ j, (ex.choose j : P) * f j, ex.choose_spec.2.1, ex.choose_spec.2.2⟩⟩
+      ⟨st.val - ∑ j, (ex.choose j : P) * f j, ex.choose_spec.2.1, ex.choose_spec.2.2⟩⟩
   let seq : (n : ℕ) → State n := fun n ↦
     Nat.rec (motive := State) ⟨g, hgI, hg_pow⟩ (fun k st ↦ (nextStep k st).2.2) n
   let a : ℕ → Fin m → MvPolynomial (Fin r) k := fun n ↦ (nextStep n (seq n)).1
   have ha_hom : ∀ n j, if d j ≤ c + n then (a n j).IsHomogeneous (c + n - d j) else a n j = 0 :=
     fun n ↦ (nextStep n (seq n)).2.1
-  have hseq_step : ∀ n, (seq (n + 1)).1 = (seq n).1 - ∑ j, (a n j : P) * f j := fun _ ↦ rfl
-  have htele : ∀ N, g - ∑ j, (∑ n ∈ Finset.range N, (a n j : P)) * f j = (seq N).1 := by
+  have hseq_step : ∀ n, (seq (n + 1)).val = (seq n).val - ∑ j, (a n j : P) * f j := fun _ ↦ rfl
+  have htele : ∀ N, g - ∑ j, (∑ n ∈ Finset.range N, (a n j : P)) * f j = (seq N).val := by
     intro N
     induction N with
     | zero => simp [seq]
@@ -913,20 +647,20 @@ private theorem exists_rep_of_mem_ideal_pow {k : Type u} [Field k] {r m : ℕ}
         exact Ideal.mul_mem_left _ _ (hpow_le (hf_pow j))
     have hdiff_mem : g - ∑ j, A j * f j ∈ 𝔪 ^ (c + N) := by
       have hdecomp : g - ∑ j, A j * f j =
-          (seq N).1 - ∑ j, (A j - ∑ n ∈ Finset.range N, (a n j : P)) * f j := by
+          (seq N).val - ∑ j, (A j - ∑ n ∈ Finset.range N, (a n j : P)) * f j := by
         rw [← htele N]
         simp only [sub_mul, Finset.sum_sub_distrib]
         ring
       rw [hdecomp]
-      exact Ideal.sub_mem _ (seq N).2.2 (Ideal.sum_mem _ fun j _ ↦ hprod_mem j)
+      exact Ideal.sub_mem _ (seq N).property.2 (Ideal.sum_mem _ fun j _ ↦ hprod_mem j)
     have hlt : e.degree < c + N := by omega
     exact (mem_pow_maximalIdeal_mvPowerSeries_iff (c + N) _).mp hdiff_mem e hlt
 
 /-- Every ideal `I` of `MvPowerSeries (Fin r) k` admits a finite standard basis `f : Fin m → P`
-generating `I` whose initial forms `homogPart (d j) (f j)` generate `initialIdeal I`, together with
-a finite family of weighted-homogeneous syzygy generators `s : Fin q → Fin m → k[X]` of the initial
-forms and formal higher-order lifts `t : Fin q → Fin m → P` satisfying
-`∑ j, (s ℓ j + t ℓ j) * f j = 0`. -/
+generating `I` whose initial forms `MvPowerSeries.homogeneousComponentPolynomial (d j) (f j)`
+generate `initialIdeal I`, together with a finite family of weighted-homogeneous syzygy generators
+`s : Fin q → Fin m → k[X]` of the initial forms and formal higher-order lifts
+`t : Fin q → Fin m → P` satisfying `∑ j, (s ℓ j + t ℓ j) * f j = 0`. -/
 theorem exists_standardBasis_syzygies {k : Type u} [Field k] {r : ℕ}
     (I : Ideal (MvPowerSeries (Fin r) k)) :
     ∃ (m q : ℕ) (d : Fin m → ℕ) (e : Fin q → ℕ)
@@ -935,11 +669,12 @@ theorem exists_standardBasis_syzygies {k : Type u} [Field k] {r : ℕ}
       (t : Fin q → Fin m → MvPowerSeries (Fin r) k),
       I = Ideal.span (Set.range f) ∧
       (∀ j, f j ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (d j)) ∧
-      Ideal.span (Set.range fun j ↦ homogPart (d j) (f j)) = initialIdeal I ∧
+      Ideal.span (Set.range fun j ↦
+        MvPowerSeries.homogeneousComponentPolynomial (d j) (f j)) = initialIdeal I ∧
       (∀ ℓ j, if d j ≤ e ℓ then (s ℓ j).IsHomogeneous (e ℓ - d j) else s ℓ j = 0) ∧
-      (∀ ℓ, ∑ j, s ℓ j * homogPart (d j) (f j) = 0) ∧
+      (∀ ℓ, ∑ j, s ℓ j * MvPowerSeries.homogeneousComponentPolynomial (d j) (f j) = 0) ∧
       (∀ v : Fin m → MvPolynomial (Fin r) k,
-        (∑ j, v j * homogPart (d j) (f j) = 0) →
+        (∑ j, v j * MvPowerSeries.homogeneousComponentPolynomial (d j) (f j) = 0) →
         v ∈ Submodule.span (MvPolynomial (Fin r) k) (Set.range s)) ∧
       (∀ ℓ j, t ℓ j ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (e ℓ + 1 - d j)) ∧
       (∀ ℓ, ∑ j, ((s ℓ j : MvPowerSeries (Fin r) k) + t ℓ j) * f j = 0) := by
@@ -953,11 +688,11 @@ theorem exists_standardBasis_syzygies {k : Type u} [Field k] {r : ℕ}
       (deg, MvPolynomial.homogeneousComponent deg p)
   let m : ℕ := G.card
   let eG : Fin m ≃ G := G.equivFin.symm
-  let d : Fin m → ℕ := fun j ↦ (eG j).1.1
-  let h : Fin m → R₀ := fun j ↦ (eG j).1.2
+  let d : Fin m → ℕ := fun j ↦ (eG j).val.1
+  let h : Fin m → R₀ := fun j ↦ (eG j).val.2
   have hh_hom : ∀ j, (h j).IsHomogeneous (d j) := by
     intro j
-    obtain ⟨p, _, hmem⟩ := Finset.mem_biUnion.mp (eG j).2
+    obtain ⟨p, _, hmem⟩ := Finset.mem_biUnion.mp (eG j).property
     obtain ⟨deg, _, hpair⟩ := Finset.mem_image.mp hmem
     have h1 : d j = deg := (congrArg Prod.fst hpair).symm
     have h2 : h j = MvPolynomial.homogeneousComponent deg p := (congrArg Prod.snd hpair).symm
@@ -965,7 +700,7 @@ theorem exists_standardBasis_syzygies {k : Type u} [Field k] {r : ℕ}
     exact MvPolynomial.homogeneousComponent_isHomogeneous deg p
   have hh_mem : ∀ j, h j ∈ initialIdeal I := by
     intro j
-    obtain ⟨p, hp, hmem⟩ := Finset.mem_biUnion.mp (eG j).2
+    obtain ⟨p, hp, hmem⟩ := Finset.mem_biUnion.mp (eG j).property
     obtain ⟨deg, _, hpair⟩ := Finset.mem_image.mp hmem
     have h2 : h j = MvPolynomial.homogeneousComponent deg p := (congrArg Prod.snd hpair).symm
     have hpI : p ∈ initialIdeal I := by
@@ -985,10 +720,12 @@ theorem exists_standardBasis_syzygies {k : Type u} [Field k] {r : ℕ}
       have hpair : (deg, MvPolynomial.homogeneousComponent deg p) ∈ G :=
         Finset.mem_biUnion.mpr ⟨p, Finset.mem_coe.mp hp, Finset.mem_image.mpr ⟨deg, hdeg, rfl⟩⟩
       exact ⟨eG.symm ⟨_, hpair⟩, by simp [h]⟩
-  have hex_f : ∀ j, ∃ fj ∈ I, fj ∈ 𝔪 ^ (d j) ∧ homogPart (d j) fj = h j := fun j ↦
+  have hex_f : ∀ j, ∃ fj ∈ I, fj ∈ 𝔪 ^ (d j) ∧
+      MvPowerSeries.homogeneousComponentPolynomial (d j) fj = h j := fun j ↦
     (mem_initialIdeal_of_isHomogeneous_iff I (hh_hom j)).mp (hh_mem j)
   choose f hfI hf_pow hf_hom using hex_f
-  have hf_init : Ideal.span (Set.range fun j ↦ homogPart (d j) (f j)) = initialIdeal I := by
+  have hf_init : Ideal.span (Set.range fun j ↦
+      MvPowerSeries.homogeneousComponentPolynomial (d j) (f j)) = initialIdeal I := by
     simpa only [hf_hom] using hh_span
   have hI_eq : I = Ideal.span (Set.range f) := by
     refine le_antisymm ?_ (Ideal.span_le.mpr ?_)
@@ -1017,7 +754,8 @@ theorem exists_standardBasis_syzygies {k : Type u} [Field k] {r : ℕ}
     rw [map_sum, map_zero] at hcomp
     rw [← hcomp]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    exact (homogeneousComponent_mul_of_isHomogeneous w (d j) (v j) (h j) (hh_hom j)).symm
+    rw [(hh_hom j).homogeneousComponent_mul_right]
+    by_cases hle : d j ≤ w <;> simp [wPart, hle]
   have hwPart_sum : ∀ (v : Fin m → R₀),
       let W := Finset.univ.sup fun j ↦ (v j).totalDegree + d j
       ∑ w ∈ Finset.range (W + 1), wPart w v = v := by
@@ -1065,11 +803,11 @@ theorem exists_standardBasis_syzygies {k : Type u} [Field k] {r : ℕ}
         (w, wPart w v)
   let q : ℕ := Gsyz.card
   let eSyz : Fin q ≃ Gsyz := Gsyz.equivFin.symm
-  let e : Fin q → ℕ := fun ℓ ↦ (eSyz ℓ).1.1
-  let s : Fin q → Fin m → R₀ := fun ℓ ↦ (eSyz ℓ).1.2
+  let e : Fin q → ℕ := fun ℓ ↦ (eSyz ℓ).val.1
+  let s : Fin q → Fin m → R₀ := fun ℓ ↦ (eSyz ℓ).val.2
   have hs_hom : ∀ ℓ j, if d j ≤ e ℓ then (s ℓ j).IsHomogeneous (e ℓ - d j) else s ℓ j = 0 := by
     intro ℓ j
-    obtain ⟨v, _, hmem⟩ := Finset.mem_biUnion.mp (eSyz ℓ).2
+    obtain ⟨v, _, hmem⟩ := Finset.mem_biUnion.mp (eSyz ℓ).property
     obtain ⟨w, _, hpair⟩ := Finset.mem_image.mp hmem
     have h1 : e ℓ = w := (congrArg Prod.fst hpair).symm
     have h2 : s ℓ = wPart w v := (congrArg Prod.snd hpair).symm
@@ -1080,7 +818,7 @@ theorem exists_standardBasis_syzygies {k : Type u} [Field k] {r : ℕ}
     · simp [wPart, hle]
   have hs_syz : ∀ ℓ, ∑ j, s ℓ j * h j = 0 := by
     intro ℓ
-    obtain ⟨v, hv, hmem⟩ := Finset.mem_biUnion.mp (eSyz ℓ).2
+    obtain ⟨v, hv, hmem⟩ := Finset.mem_biUnion.mp (eSyz ℓ).property
     obtain ⟨w, _, hpair⟩ := Finset.mem_image.mp hmem
     have h2 : s ℓ = wPart w v := (congrArg Prod.snd hpair).symm
     have hv_mem : v ∈ syzMod := by
@@ -1116,8 +854,9 @@ theorem exists_standardBasis_syzygies {k : Type u} [Field k] {r : ℕ}
       · rw [ite_eq_right hle] at hj
         simp [hj]
     have hu_pow0 : u ∈ 𝔪 ^ (e ℓ) := neg_mem (Ideal.sum_mem _ fun j _ ↦ hterm_pow j)
-    have hu_hom0 : homogPart (e ℓ) u = 0 := by
-      rw [homogPart_neg, homogPart_sum, neg_eq_zero, ← hs_syz ℓ]
+    have hu_hom0 : MvPowerSeries.homogeneousComponentPolynomial (e ℓ) u = 0 := by
+      rw [homogeneousComponentPolynomial_neg, homogeneousComponentPolynomial_sum, neg_eq_zero,
+        ← hs_syz ℓ]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       have hj := hs_hom ℓ j
       by_cases hle : d j ≤ e ℓ
@@ -1125,11 +864,12 @@ theorem exists_standardBasis_syzygies {k : Type u} [Field k] {r : ℕ}
         have hcs : (s ℓ j : P) ∈ 𝔪 ^ (e ℓ - d j) := coe_mem_pow_maximalIdeal_of_isHomogeneous hj
         have heq : e ℓ = (e ℓ - d j) + d j := (Nat.sub_add_cancel hle).symm
         conv_lhs => rw [heq]
-        rw [homogPart_mul_of_mem_pow hcs (hf_pow j), homogPart_coe_of_isHomogeneous hj, hf_hom j]
+        rw [homogeneousComponentPolynomial_mul_of_mem_pow hcs (hf_pow j),
+          homogeneousComponentPolynomial_coe_of_isHomogeneous hj, hf_hom j]
       · rw [ite_eq_right hle] at hj
         simp [hj]
     have hu_pow1 : u ∈ 𝔪 ^ (e ℓ + 1) := by
-      have hsub := sub_homogPart_mem_pow_succ hu_pow0
+      have hsub := sub_homogeneousComponentPolynomial_mem_pow_succ hu_pow0
       rwa [hu_hom0, MvPolynomial.coe_zero, sub_zero] at hsub
     obtain ⟨tℓ, htℓ_pow, htℓ_eq⟩ :=
       exists_rep_of_mem_ideal_pow hfI hf_pow hf_init (e ℓ + 1) huI hu_pow1
@@ -1155,10 +895,11 @@ theorem initialIdeal_eq_of_standardBasis_perturbation {k : Type u} [Field k] {r 
     {s : Fin q → Fin m → MvPolynomial (Fin r) k}
     {t' : Fin q → Fin m → MvPowerSeries (Fin r) k}
     (hf_pow : ∀ j, f j ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (d j))
-    (hinit : Ideal.span (Set.range fun j ↦ homogPart (d j) (f j)) = initialIdeal I)
+    (hinit : Ideal.span (Set.range fun j ↦
+      MvPowerSeries.homogeneousComponentPolynomial (d j) (f j)) = initialIdeal I)
     (hs_hom : ∀ ℓ j, if d j ≤ e ℓ then (s ℓ j).IsHomogeneous (e ℓ - d j) else s ℓ j = 0)
     (hsyz_gen : ∀ v : Fin m → MvPolynomial (Fin r) k,
-      (∑ j, v j * homogPart (d j) (f j) = 0) →
+      (∑ j, v j * MvPowerSeries.homogeneousComponentPolynomial (d j) (f j) = 0) →
       v ∈ Submodule.span (MvPolynomial (Fin r) k) (Set.range s))
     (hf' : ∀ j, f' j - f j ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (d j + 1))
     (ht' : ∀ ℓ j, t' ℓ j ∈ IsLocalRing.maximalIdeal (MvPowerSeries (Fin r) k) ^ (e ℓ + 1 - d j))
@@ -1168,16 +909,16 @@ theorem initialIdeal_eq_of_standardBasis_perturbation {k : Type u} [Field k] {r 
   let P := MvPowerSeries (Fin r) k
   let 𝔪 := IsLocalRing.maximalIdeal P
   let R₀ := MvPolynomial (Fin r) k
-  let h : Fin m → R₀ := fun j ↦ homogPart (d j) (f j)
+  let h : Fin m → R₀ := fun j ↦ MvPowerSeries.homogeneousComponentPolynomial (d j) (f j)
   have hf'_pow : ∀ j, f' j ∈ 𝔪 ^ (d j) := by
     intro j
     have h1 : f' j = (f' j - f j) + f j := by ring
     rw [h1]
     exact Ideal.add_mem _ (Ideal.pow_le_pow_right (Nat.le_succ _) (hf' j)) (hf_pow j)
-  have hf'_hom : ∀ j, homogPart (d j) (f' j) = h j := by
+  have hf'_hom : ∀ j, MvPowerSeries.homogeneousComponentPolynomial (d j) (f' j) = h j := by
     intro j
-    have hsub := homogPart_eq_zero_of_mem_pow_succ (hf' j)
-    rw [homogPart_sub, sub_eq_zero] at hsub
+    have hsub := homogeneousComponentPolynomial_eq_zero_of_mem_pow_succ (hf' j)
+    rw [homogeneousComponentPolynomial_sub, sub_eq_zero] at hsub
     exact hsub
   refine le_antisymm ?_ ?_
   · rw [initialIdeal, Ideal.span_le]
@@ -1185,40 +926,47 @@ theorem initialIdeal_eq_of_standardBasis_perturbation {k : Type u} [Field k] {r 
     obtain ⟨a₀, ha₀⟩ := Ideal.mem_span_range_iff_exists_fun.mp hgI'
     have hstep : ∀ (n c : ℕ), c + n = D →
         (∃ a : Fin m → P, (∀ j, a j ∈ 𝔪 ^ (c - d j)) ∧ g = ∑ j, a j * f' j) →
-        homogPart D g ∈ initialIdeal I := by
+        MvPowerSeries.homogeneousComponentPolynomial D g ∈ initialIdeal I := by
       intro n
       induction n with
       | zero =>
         rintro c rfl ⟨a, ha_pow, hg_eq⟩
         rw [Nat.add_zero] at hg_pow ⊢
-        rw [hg_eq, homogPart_sum]
+        rw [hg_eq, homogeneousComponentPolynomial_sum]
         refine Ideal.sum_mem _ fun j _ ↦ ?_
         by_cases hle : d j ≤ c
         · have heq : c = (c - d j) + d j := (Nat.sub_add_cancel hle).symm
-          rw [show homogPart c (a j * f' j) = homogPart ((c - d j) + d j) (a j * f' j) by
-            rw [← heq]]
-          rw [homogPart_mul_of_mem_pow (ha_pow j) (hf'_pow j), hf'_hom j, ← hinit]
+          rw [show MvPowerSeries.homogeneousComponentPolynomial c (a j * f' j) =
+            MvPowerSeries.homogeneousComponentPolynomial ((c - d j) + d j) (a j * f' j) by
+              rw [← heq]]
+          rw [homogeneousComponentPolynomial_mul_of_mem_pow (ha_pow j) (hf'_pow j), hf'_hom j,
+            ← hinit]
           exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨j, rfl⟩)
         · have hf_hi : f' j ∈ 𝔪 ^ (c + 1) := Ideal.pow_le_pow_right (by omega) (hf'_pow j)
-          rw [homogPart_eq_zero_of_mem_pow_succ (Ideal.mul_mem_left _ _ hf_hi)]
+          rw [homogeneousComponentPolynomial_eq_zero_of_mem_pow_succ
+            (Ideal.mul_mem_left _ _ hf_hi)]
           exact Ideal.zero_mem _
       | succ n ih =>
         rintro c hcn ⟨a, ha_pow, hg_eq⟩
-        let u : Fin m → R₀ := fun j ↦ if d j ≤ c then homogPart (c - d j) (a j) else 0
+        let u : Fin m → R₀ := fun j ↦
+          if d j ≤ c then MvPowerSeries.homogeneousComponentPolynomial (c - d j) (a j) else 0
         have hu_syz : ∑ j, u j * h j = 0 := by
           have hg_c1 : g ∈ 𝔪 ^ (c + 1) := Ideal.pow_le_pow_right (by omega) hg_pow
-          have h0 : homogPart c g = 0 := homogPart_eq_zero_of_mem_pow_succ hg_c1
-          rw [← h0, hg_eq, homogPart_sum]
+          have h0 : MvPowerSeries.homogeneousComponentPolynomial c g = 0 :=
+            homogeneousComponentPolynomial_eq_zero_of_mem_pow_succ hg_c1
+          rw [← h0, hg_eq, homogeneousComponentPolynomial_sum]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           by_cases hle : d j ≤ c
           · simp only [u, ite_eq_left hle]
             have heq : c = (c - d j) + d j := (Nat.sub_add_cancel hle).symm
-            rw [show homogPart c (a j * f' j) = homogPart ((c - d j) + d j) (a j * f' j) by
-              rw [← heq]]
-            rw [homogPart_mul_of_mem_pow (ha_pow j) (hf'_pow j), hf'_hom j]
+            rw [show MvPowerSeries.homogeneousComponentPolynomial c (a j * f' j) =
+              MvPowerSeries.homogeneousComponentPolynomial ((c - d j) + d j) (a j * f' j) by
+                rw [← heq]]
+            rw [homogeneousComponentPolynomial_mul_of_mem_pow (ha_pow j) (hf'_pow j), hf'_hom j]
           · simp only [u, ite_eq_right hle, zero_mul]
             have hf_hi : f' j ∈ 𝔪 ^ (c + 1) := Ideal.pow_le_pow_right (by omega) (hf'_pow j)
-            exact (homogPart_eq_zero_of_mem_pow_succ (Ideal.mul_mem_left _ _ hf_hi)).symm
+            exact (homogeneousComponentPolynomial_eq_zero_of_mem_pow_succ
+              (Ideal.mul_mem_left _ _ hf_hi)).symm
         obtain ⟨b, hb⟩ := (Submodule.mem_span_range_iff_exists_fun R₀).mp (hsyz_gen u hu_syz)
         let q' : Fin q → R₀ := fun ℓ ↦
           if e ℓ ≤ c then MvPolynomial.homogeneousComponent (c - e ℓ) (b ℓ) else 0
@@ -1229,7 +977,8 @@ theorem initialIdeal_eq_of_standardBasis_perturbation {k : Type u} [Field k] {r 
             simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using this
           by_cases hle : d j ≤ c
           · have huj_hom : (u j).IsHomogeneous (c - d j) := by
-              simp only [u, ite_eq_left hle]; exact isHomogeneous_homogPart _ _
+              simp only [u, ite_eq_left hle]
+              exact MvPowerSeries.isHomogeneous_homogeneousComponentPolynomial _ _
             have hcomp := congrArg (MvPolynomial.homogeneousComponent (c - d j)) hbj
             rw [MvPolynomial.homogeneousComponent_eq_self huj_hom, map_sum] at hcomp
             rw [hcomp]
@@ -1237,7 +986,7 @@ theorem initialIdeal_eq_of_standardBasis_perturbation {k : Type u} [Field k] {r 
             have hsj := hs_hom ℓ j
             by_cases hdj : d j ≤ e ℓ
             · rw [ite_eq_left hdj] at hsj
-              rw [homogeneousComponent_mul_of_isHomogeneous (c - d j) (e ℓ - d j) (b ℓ) (s ℓ j) hsj]
+              rw [hsj.homogeneousComponent_mul_right]
               by_cases hel : e ℓ ≤ c
               · have hle' : e ℓ - d j ≤ c - d j := by omega
                 have hsub : (c - d j) - (e ℓ - d j) = c - e ℓ := by omega
@@ -1271,7 +1020,7 @@ theorem initialIdeal_eq_of_standardBasis_perturbation {k : Type u} [Field k] {r 
           refine Ideal.sub_mem _ ?_ (Ideal.sum_mem _ fun ℓ _ ↦ ?_)
           · by_cases hle : d j ≤ c
             · simp only [u, ite_eq_left hle]
-              have hsub := sub_homogPart_mem_pow_succ (ha_pow j)
+              have hsub := sub_homogeneousComponentPolynomial_mem_pow_succ (ha_pow j)
               have heq : c - d j + 1 = c + 1 - d j := by omega
               rwa [heq] at hsub
             · have h0 : c + 1 - d j = 0 := by omega

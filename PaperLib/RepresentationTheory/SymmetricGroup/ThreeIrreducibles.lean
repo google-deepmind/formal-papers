@@ -12,19 +12,18 @@ import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 import TauCeti.RingTheory.Idempotents.Module
 
 /-!
-# Explicit Tableaux, Canonical Isotypic Projectors, and the Standard Multiplicity Space of S₃
+# S₃ Tableaux, Canonical Isotypic Projectors, and the Standard Multiplicity Space
 
-Explicit Young-tableau witnesses, canonical central Specht idempotent formulas for $\mathfrak{S}_3$,
-isotypic decompositions over commutative $\mathbb{Q}$-algebras and characteristic-zero fields, and
-the $(2, 1)$ standard-multiplicity space construction.
+Standard Young tableaux and partitions of size $3$, canonical central Specht idempotent formulas
+for $\mathfrak{S}_3$, isotypic decompositions over commutative $\mathbb{Q}$-algebras and
+characteristic-zero fields, and the $(2, 1)$ standard-multiplicity space construction.
 
 ## Main declarations
 
-* `TauCeti.sytFiveThreeTwoTwo`, `TauCeti.nonStandardTableauFiveThreeTwoTwo`,
-  `Nat.Partition.eq_three_cases`, `TauCeti.card_partition_three`, `TauCeti.sytIndiscreteThree`,
+* `Nat.Partition.eq_three_cases`, `TauCeti.card_partition_three`, `TauCeti.sytIndiscreteThree`,
   `TauCeti.sytOnesThree`, `TauCeti.sytSingletonSecondRowOneFst`,
-  `TauCeti.sytSingletonSecondRowOneSnd`, `TauCeti.standardCount_*`: concrete tableaux and $n = 3$
-  partition/tableau classification.
+  `TauCeti.sytSingletonSecondRowOneSnd`, `TauCeti.standardCount_*`: $n = 3$ partition and
+  standard Young tableau classification.
 * `TauCeti.spechtCentralIdempotent_indiscrete_three`, `TauCeti.spechtCentralIdempotent_ones_three`,
   `TauCeti.spechtCentralIdempotent_singletonSecondRow_one_eq_cycle`, `TauCeti.sym3TrivSubspace`,
   `TauCeti.sym3SignSubspace`, `TauCeti.sym3StdSubspace`, `TauCeti.isInternal_sym3IsotypicSubspaces`,
@@ -36,7 +35,16 @@ the $(2, 1)$ standard-multiplicity space construction.
   `TauCeti.sym3StdSpanSubrepresentationEquivSpechtModuleBaseChange`,
   `TauCeti.isIrreducible_sym3StdSpanSubrepresentation`: $(2, 1)$-multiplicity space, doubling
   isomorphism, and generated irreducible $S^{(2, 1)}$-subrepresentation.
-* `TauCeti.finrank_sym3*_ofMulAction_fin_three`: $\mathbb{Q}[\mathrm{Fin}\ 3]$ witnesses.
+
+## References
+
+* William Fulton and Joe Harris, *Representation Theory: A First Course*, Graduate Texts in
+  Mathematics 129, Springer-Verlag, 2004, DOI `10.1007/978-1-4612-0979-9`.
+* Bruce E. Sagan, *The Symmetric Group: Representations, Combinatorial Algorithms, and Symmetric
+  Functions*, 2nd ed., Graduate Texts in Mathematics 203, Springer-Verlag, 2001,
+  DOI `10.1007/978-1-4757-6804-6`.
+* Jean-Pierre Serre, *Linear Representations of Finite Groups*, Graduate Texts in Mathematics 42,
+  Springer-Verlag, 1977, DOI `10.1007/978-1-4684-9458-7`.
 -/
 
 public section
@@ -80,7 +88,8 @@ theorem eq_three_cases (μ : Nat.Partition 3) :
       have hrep : μ.parts = Multiset.replicate μ.parts.card 1 :=
         Multiset.eq_replicate_card.mpr fun a ha ↦ by
           have := μ.parts_pos ha; have := μ.le_of_mem_parts ha
-          have : a ≠ 2 := fun h ↦ h2 (h ▸ ha); have : a ≠ 3 := fun h ↦ h3 (h ▸ ha); omega
+          have : a ≠ 2 := fun h ↦ h2 (h ▸ ha)
+          have : a ≠ 3 := fun h ↦ h3 (h ▸ ha); omega
       have hcard := congrArg Multiset.sum hrep
       rw [μ.parts_sum, Multiset.sum_replicate, smul_eq_mul, mul_one] at hcard
       rwa [← hcard] at hrep
@@ -89,81 +98,9 @@ end Nat.Partition
 
 namespace TauCeti
 
-/-! ### Concrete `(5, 3, 2, 2)` Witness and Standard Young Tableaux of Size `3` -/
+/-! ### Standard Young Tableaux of Size `3` -/
 
 section ConcreteTableaux
-
-private abbrev paperShape5322 : YoungDiagram := YoungDiagram.ofRowLens [5, 3, 2, 2] (by decide)
-
-private theorem paperShape5322_card : paperShape5322.card = 12 := by decide
-
-private def paper5322Val : ℕ × ℕ → Fin 12
-  | (0, 0) => 0 | (0, 1) => 1 | (0, 2) => 3 | (0, 3) => 5 | (0, 4) => 8
-  | (1, 0) => 2 | (1, 1) => 7 | (1, 2) => 10
-  | (2, 0) => 4 | (2, 1) => 9 | (3, 0) => 6 | (3, 1) => 11 | _ => 0
-
-private def paper5322Cell : Fin 12 → ℕ × ℕ :=
-  ![(0, 0), (0, 1), (1, 0), (0, 2), (2, 0), (0, 3), (3, 0), (1, 1), (0, 4), (2, 1), (1, 2), (3, 1)]
-
-private theorem paperShape5322_row_bound {i j : ℕ} (hcell : (i, j) ∈ paperShape5322) :
-    i < 4 ∧ j < 5 := by
-  obtain ⟨hi, hj⟩ := YoungDiagram.mem_ofRowLens.mp hcell
-  exact ⟨hi, hj.trans_le ((by decide : ∀ a : Fin 4, ([5, 3, 2, 2] : List ℕ)[a.1] ≤ 5) ⟨i, hi⟩)⟩
-
-/-- Explicit standard Young tableau of shape `(5, 3, 2, 2)` corresponding in 1-indexed notation
-to rows `(1, 2, 4, 6, 9)`, `(3, 8, 11)`, `(5, 10)`, and `(7, 12)`. -/
-def sytFiveThreeTwoTwo :
-    StandardYoungTableau (YoungDiagram.ofRowLens [5, 3, 2, 2] (by decide)) where
-  toTableau :=
-    { toFun := fun c ↦ Fin.cast paperShape5322_card.symm (paper5322Val c.1)
-      invFun := fun k ↦ ⟨paper5322Cell (Fin.cast paperShape5322_card k), by fin_cases k <;> decide⟩
-      left_inv := fun ⟨⟨i, j⟩, hc⟩ ↦ Subtype.ext <| by
-        change paper5322Cell (Fin.cast paperShape5322_card
-          (Fin.cast paperShape5322_card.symm (paper5322Val (i, j)))) = (i, j)
-        rw [Fin.cast_cast, Fin.cast_eq_self]
-        have hmem : (i, j) ∈ paperShape5322 := (YoungDiagram.mem_cells (i, j)).mp hc
-        obtain ⟨hi, hj⟩ := paperShape5322_row_bound hmem
-        exact (by decide : ∀ a : Fin 4, ∀ b : Fin 5, (a.1, b.1) ∈ paperShape5322 →
-          paper5322Cell (paper5322Val (a.1, b.1)) = (a.1, b.1)) ⟨i, hi⟩ ⟨j, hj⟩ hmem
-      right_inv := fun k ↦ Fin.ext <| by
-        change (paper5322Val (paper5322Cell (Fin.cast paperShape5322_card k))).val = k.val
-        rw [(by decide : ∀ m : Fin 12, paper5322Val (paper5322Cell m) = m)]; rfl }
-  row_strict' := fun {i j₁ j₂} hj hcell ↦ by
-    obtain ⟨hi, hj₂⟩ := paperShape5322_row_bound hcell
-    exact (by decide : ∀ a : Fin 4, ∀ b₁ b₂ : Fin 5, b₁.1 < b₂.1 → (a.1, b₂.1) ∈ paperShape5322 →
-      paper5322Val (a.1, b₁.1) < paper5322Val (a.1, b₂.1))
-      ⟨i, hi⟩ ⟨j₁, hj.trans hj₂⟩ ⟨j₂, hj₂⟩ hj hcell
-  col_strict' := fun {i₁ i₂ j} hi hcell ↦ by
-    obtain ⟨hi₂, hj⟩ := paperShape5322_row_bound hcell
-    exact (by decide : ∀ a₁ a₂ : Fin 4, ∀ b : Fin 5, a₁.1 < a₂.1 → (a₂.1, b.1) ∈ paperShape5322 →
-      paper5322Val (a₁.1, b.1) < paper5322Val (a₂.1, b.1))
-      ⟨i₁, hi.trans hi₂⟩ ⟨i₂, hi₂⟩ ⟨j, hj⟩ hi hcell
-
-/-- Non-vacuity witness: there exists a standard Young tableau of shape `(5, 3, 2, 2)`. -/
-theorem nonempty_sytFiveThreeTwoTwo :
-    Nonempty (StandardYoungTableau (YoungDiagram.ofRowLens [5, 3, 2, 2] (by decide))) :=
-  ⟨sytFiveThreeTwoTwo⟩
-
-/-- Explicit non-standard `YoungTableau` of shape `(5, 3, 2, 2)` obtained by swapping the first two
-entries of row `0`. -/
-def nonStandardTableauFiveThreeTwoTwo :
-    YoungTableau (YoungDiagram.ofRowLens [5, 3, 2, 2] (by decide)) :=
-  sytFiveThreeTwoTwo.toTableau.trans (Equiv.swap ⟨0, by decide⟩ ⟨1, by decide⟩)
-
-/-- `nonStandardTableauFiveThreeTwoTwo` does not underlie any `StandardYoungTableau`. -/
-theorem not_exists_standardYoungTableau_eq_nonStandardTableauFiveThreeTwoTwo :
-    ¬ ∃ T : StandardYoungTableau (YoungDiagram.ofRowLens [5, 3, 2, 2] (by decide)),
-      T.toTableau = nonStandardTableauFiveThreeTwoTwo := by
-  rintro ⟨T, hT⟩
-  have hlt := T.row_strict (i := 0) (j₁ := 0) (j₂ := 1) (by decide) (by decide)
-  rw [← T.toTableau_apply, ← T.toTableau_apply, hT] at hlt
-  have h0 : nonStandardTableauFiveThreeTwoTwo ⟨(0, 0), by decide⟩ = ⟨1, by decide⟩ := Fin.ext <| by
-    change (Equiv.swap (⟨0, by decide⟩ : Fin paperShape5322.card) ⟨1, by decide⟩
-      ⟨0, by decide⟩).val = 1; rw [Equiv.swap_apply_left]
-  have h1 : nonStandardTableauFiveThreeTwoTwo ⟨(0, 1), by decide⟩ = ⟨0, by decide⟩ := Fin.ext <| by
-    change (Equiv.swap (⟨0, by decide⟩ : Fin paperShape5322.card) ⟨1, by decide⟩
-      ⟨1, by decide⟩).val = 0; rw [Equiv.swap_apply_right]
-  rw [h0, h1] at hlt; exact absurd hlt (by decide)
 
 /-- Pairwise distinctness of the three partitions `(3)`, `(2, 1)`, and `(1, 1, 1)` of `3`. -/
 theorem partition_three_pairwise_ne :
@@ -200,7 +137,8 @@ private theorem mem_ofPartition_ones_three_iff {i j : ℕ} :
   have hcol0 : (YoungDiagram.ofPartition (TauCeti.Nat.Partition.ones 3)).colLen 0 = 3 := by
     rw [YoungDiagram.colLen_zero_ofPartition, TauCeti.Nat.Partition.ones_parts,
       Multiset.card_replicate]
-  refine ⟨fun hmem ↦ ?_, fun ⟨hi, hj⟩ ↦ hj ▸ YoungDiagram.mem_iff_lt_colLen.mpr (hcol0.symm ▸ hi)⟩
+  refine ⟨fun hmem ↦ ?_,
+    fun ⟨hi, hj⟩ ↦ hj ▸ YoungDiagram.mem_iff_lt_colLen.mpr (hcol0.symm ▸ hi)⟩
   have := YoungDiagram.mem_iff_lt_rowLen.mp hmem
   have := YoungDiagram.rowLen_ofPartition_ones_le_one 3 i
   have hj0 : j = 0 := by omega
@@ -215,39 +153,51 @@ private theorem mem_ofPartition_singletonSecondRow_one_iff {i j : ℕ} :
 
 private theorem val_lt_of_ofPartition {n : ℕ} {μ : n.Partition}
     (k : Fin (YoungDiagram.ofPartition μ).card) : k.val < n :=
-  lt_of_lt_of_eq k.2 (YoungDiagram.card_ofPartition μ)
+  lt_of_lt_of_eq k.isLt (YoungDiagram.card_ofPartition μ)
 
 /-- The unique standard Young tableau of shape `(3)`, labeling `(0, j) ↦ j`. -/
 def sytIndiscreteThree :
     StandardYoungTableau (YoungDiagram.ofPartition (Nat.Partition.indiscrete 3)) where
   toTableau :=
-    { toFun := fun c ↦ ⟨c.1.2, by
+    { toFun := fun c ↦ ⟨c.val.2, by
         rw [YoungDiagram.card_ofPartition]
-        exact (mem_ofPartition_indiscrete_three_iff.mp ((YoungDiagram.mem_cells c.1).mp c.2)).2⟩
+        exact (mem_ofPartition_indiscrete_three_iff.mp
+            ((YoungDiagram.mem_cells c.val).mp c.property)).2⟩
       invFun := fun k ↦ ⟨(0, k.val), (YoungDiagram.mem_cells _).mpr <|
         mem_ofPartition_indiscrete_three_iff.mpr ⟨rfl, val_lt_of_ofPartition k⟩⟩
       left_inv := fun c ↦ Subtype.ext <| Prod.ext
-        (mem_ofPartition_indiscrete_three_iff.mp ((YoungDiagram.mem_cells c.1).mp c.2)).1.symm rfl
+        (mem_ofPartition_indiscrete_three_iff.mp
+            ((YoungDiagram.mem_cells c.val).mp c.property)).1.symm rfl
       right_inv := fun _ ↦ Fin.ext rfl }
   row_strict' := fun hj _ ↦ hj
   col_strict' := fun hi hcell ↦ by
     have := (mem_ofPartition_indiscrete_three_iff.mp hcell).1; omega
 
+/-- `TauCeti.sytIndiscreteThree` labels cell `(0, j)` by `j`. -/
+@[simp] theorem sytIndiscreteThree_apply
+    (c : (YoungDiagram.ofPartition (Nat.Partition.indiscrete 3)).cells) :
+    (sytIndiscreteThree c).val = c.val.2 := by rfl
+
 /-- The unique standard Young tableau of shape `(1, 1, 1)`, labeling `(i, 0) ↦ i`. -/
 def sytOnesThree :
     StandardYoungTableau (YoungDiagram.ofPartition (TauCeti.Nat.Partition.ones 3)) where
   toTableau :=
-    { toFun := fun c ↦ ⟨c.1.1, by
+    { toFun := fun c ↦ ⟨c.val.1, by
         rw [YoungDiagram.card_ofPartition]
-        exact (mem_ofPartition_ones_three_iff.mp ((YoungDiagram.mem_cells c.1).mp c.2)).1⟩
+        exact (mem_ofPartition_ones_three_iff.mp ((YoungDiagram.mem_cells c.val).mp c.property)).1⟩
       invFun := fun k ↦ ⟨(k.val, 0), (YoungDiagram.mem_cells _).mpr <|
         mem_ofPartition_ones_three_iff.mpr ⟨val_lt_of_ofPartition k, rfl⟩⟩
       left_inv := fun c ↦ Subtype.ext <| Prod.ext rfl
-        (mem_ofPartition_ones_three_iff.mp ((YoungDiagram.mem_cells c.1).mp c.2)).2.symm
+        (mem_ofPartition_ones_three_iff.mp ((YoungDiagram.mem_cells c.val).mp c.property)).2.symm
       right_inv := fun _ ↦ Fin.ext rfl }
   row_strict' := fun hj hcell ↦ by
     have := (mem_ofPartition_ones_three_iff.mp hcell).2; omega
   col_strict' := fun hi _ ↦ hi
+
+/-- `TauCeti.sytOnesThree` labels cell `(i, 0)` by `i`. -/
+@[simp] theorem sytOnesThree_apply
+    (c : (YoungDiagram.ofPartition (TauCeti.Nat.Partition.ones 3)).cells) :
+    (sytOnesThree c).val = c.val.1 := by rfl
 
 private def mkSyt21 (v01 v10 : ℕ) (hv : (v01 = 1 ∧ v10 = 2) ∨ (v01 = 2 ∧ v10 = 1)) :
     StandardYoungTableau
@@ -273,7 +223,8 @@ private def mkSyt21 (v01 v10 : ℕ) (hv : (v01 = 1 ∧ v10 = 2) ∨ (v01 = 2 ∧
         have hk := val_lt_of_ofPartition k
         interval_cases h : k.val <;> rcases hv with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [h] }
   row_strict' := fun {i j₁ j₂} hj hcell ↦ by
-    rcases mem_ofPartition_singletonSecondRow_one_iff.mp hcell with ⟨rfl, hj₂⟩ | ⟨rfl, rfl⟩
+    rcases mem_ofPartition_singletonSecondRow_one_iff.mp hcell with
+      ⟨rfl, hj₂⟩ | ⟨rfl, rfl⟩
     · have hj1 : j₁ = 0 := by omega
       have hj2 : j₂ = 1 := by omega
       subst hj1 hj2; rcases hv with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -305,7 +256,8 @@ theorem sytSingletonSecondRowOneFst_ne_snd :
       (YoungDiagram.ofPartition (TauCeti.Nat.Partition.singletonSecondRow 1)).cells :=
     (YoungDiagram.mem_cells _).mpr <|
       mem_ofPartition_singletonSecondRow_one_iff.mpr (Or.inl ⟨rfl, by decide⟩)
-  have hv : (1 : ℕ) = 2 := congrArg (fun T : StandardYoungTableau _ ↦ (T ⟨(0, 1), hmem⟩).val) h
+  have hv : (1 : ℕ) = 2 :=
+    congrArg (fun T : StandardYoungTableau _ ↦ (T ⟨(0, 1), hmem⟩).val) h
   omega
 
 /-- There is exactly one standard Young tableau of shape `(3)`. -/
@@ -350,13 +302,15 @@ private theorem sum_perm_fin_three_eq_mul_cycle {M : Type*} [AddCommMonoid M]
       (f 1 + f (finRotate 3) + f (finRotate 3)⁻¹) +
         (f (Equiv.swap 0 1) + f (Equiv.swap 1 2) + f (Equiv.swap 0 2)) := by
   rw [show (Finset.univ : Finset (Equiv.Perm (Fin 3))) =
-      {1, Equiv.swap 0 1, Equiv.swap 1 2, Equiv.swap 0 2, finRotate 3, (finRotate 3)⁻¹} by decide,
+      {1, Equiv.swap 0 1, Equiv.swap 1 2, Equiv.swap 0 2,
+        finRotate 3, (finRotate 3)⁻¹} by decide,
     Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_insert (by decide),
     Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
   abel
 
 private theorem sign_perm_fin_three_values :
-    Equiv.Perm.sign (1 : Equiv.Perm (Fin 3)) = 1 ∧ Equiv.Perm.sign (Equiv.swap (0 : Fin 3) 1) = -1 ∧
+    Equiv.Perm.sign (1 : Equiv.Perm (Fin 3)) = 1 ∧
+      Equiv.Perm.sign (Equiv.swap (0 : Fin 3) 1) = -1 ∧
       Equiv.Perm.sign (Equiv.swap (1 : Fin 3) 2) = -1 ∧
       Equiv.Perm.sign (Equiv.swap (0 : Fin 3) 2) = -1 ∧
       Equiv.Perm.sign (finRotate 3) = 1 ∧ Equiv.Perm.sign (finRotate 3)⁻¹ = 1 := by
@@ -388,7 +342,8 @@ variable (K : Type*) [CommRing K] [Algebra ℚ K]
 $z_{(3)} = \frac{1}{6} \sum_{\sigma \in \mathfrak{S}_3} \sigma$. -/
 theorem spechtCentralIdempotent_indiscrete_three :
     spechtCentralIdempotent K (Nat.Partition.indiscrete 3) =
-      algebraMap ℚ K (1 / 6) • ∑ σ : Equiv.Perm (Fin 3), MonoidAlgebra.single σ (1 : K) := by
+      algebraMap ℚ K (1 / 6) •
+        ∑ σ : Equiv.Perm (Fin 3), MonoidAlgebra.single σ (1 : K) := by
   rw [spechtCentralIdempotent_def,
     show (Module.finrank ℚ (spechtModule (R := ℚ) (Nat.Partition.indiscrete 3)) : ℚ) /
       ((3 : ℕ).factorial : ℚ) = 1 / 6 by rw [finrank_spechtModule_indiscrete]; norm_num]
@@ -477,7 +432,7 @@ def sym3TrivSubspace : Submodule K V where
   smul_mem' _ _ ha σ := by rw [map_smul, ha σ]
 
 /-- Membership characterization for `TauCeti.sym3TrivSubspace`. -/
-@[simp] theorem mem_sym3TrivSubspace_iff {v : V} :
+theorem mem_sym3TrivSubspace_iff {v : V} :
     v ∈ sym3TrivSubspace ρ ↔ ∀ σ : Equiv.Perm (Fin 3), ρ σ v = v := Iff.rfl
 
 /-- `TauCeti.sym3TrivSubspace ρ` coincides with `ρ.invariants`. -/
@@ -492,14 +447,15 @@ def sym3SignSubspace : Submodule K V where
   smul_mem' _ _ ha σ := by rw [map_smul, ha σ, smul_comm]
 
 /-- Membership characterization for `TauCeti.sym3SignSubspace`. -/
-@[simp] theorem mem_sym3SignSubspace_iff {v : V} :
+theorem mem_sym3SignSubspace_iff {v : V} :
     v ∈ sym3SignSubspace ρ ↔
       ∀ σ : Equiv.Perm (Fin 3), ρ σ v = ((Equiv.Perm.sign σ : ℤ) : K) • v := Iff.rfl
 
 /-- The canonical $(2, 1)$-multiplicity subspace: vectors negated by $(0\ 1)$ whose $3$-cycle
 orbit sum vanishes. -/
 def sym3StdFirstSubspace : Submodule K V where
-  carrier := {v : V | ρ (Equiv.swap 0 1) v = -v ∧ v + ρ (finRotate 3) v + ρ (finRotate 3)⁻¹ v = 0}
+  carrier := {v : V | ρ (Equiv.swap 0 1) v = -v ∧
+    v + ρ (finRotate 3) v + ρ (finRotate 3)⁻¹ v = 0}
   add_mem' {a b} ha hb := ⟨by rw [map_add, ha.1, hb.1, neg_add], by
     rw [map_add, map_add, show a + b + (ρ (finRotate 3) a + ρ (finRotate 3) b) +
       (ρ (finRotate 3)⁻¹ a + ρ (finRotate 3)⁻¹ b) =
@@ -510,12 +466,13 @@ def sym3StdFirstSubspace : Submodule K V where
     rw [map_smul, map_smul, ← smul_add, ← smul_add, hx.2, smul_zero]⟩
 
 /-- Membership characterization for `TauCeti.sym3StdFirstSubspace`. -/
-@[simp] theorem mem_sym3StdFirstSubspace_iff {v : V} :
+theorem mem_sym3StdFirstSubspace_iff {v : V} :
     v ∈ sym3StdFirstSubspace ρ ↔
       ρ (Equiv.swap 0 1) v = -v ∧ v + ρ (finRotate 3) v + ρ (finRotate 3)⁻¹ v = 0 := Iff.rfl
 
 private theorem cycle_sum_apply_swap_eq_zero {τ : Equiv.Perm (Fin 3)}
-    (h1 : finRotate 3 * τ = τ * (finRotate 3)⁻¹) (h2 : (finRotate 3)⁻¹ * τ = τ * finRotate 3)
+    (h1 : finRotate 3 * τ = τ * (finRotate 3)⁻¹)
+    (h2 : (finRotate 3)⁻¹ * τ = τ * finRotate 3)
     {v : V} (hv : v + ρ (finRotate 3) v + ρ (finRotate 3)⁻¹ v = 0) :
     ρ τ v + ρ (finRotate 3) (ρ τ v) + ρ (finRotate 3)⁻¹ (ρ τ v) = 0 := by
   have ha : ρ (finRotate 3) (ρ τ v) = ρ τ (ρ (finRotate 3)⁻¹ v) := by
@@ -545,8 +502,10 @@ private theorem swap01_swap02_of_mem_sym3StdFirstSubspace {u : V}
 
 /-- For $P_1 \in \mathrm{sym3StdFirstSubspace}(\rho)$, setting $P_2 := -\rho((0\ 2)) P_1$ and
 $P_3 := -\rho((0\ 1)) P_2$ yields $P_1 + P_2 + P_3 = 0$. -/
-theorem sym3StdFirstSubspace_cycle_sum_eq_zero {P₁ : V} (hP₁ : P₁ ∈ sym3StdFirstSubspace ρ) :
-    P₁ + (-ρ (Equiv.swap 0 2) P₁) + (-ρ (Equiv.swap 0 1) (-ρ (Equiv.swap 0 2) P₁)) = 0 := by
+theorem sym3StdFirstSubspace_cycle_sum_eq_zero {P₁ : V}
+    (hP₁ : P₁ ∈ sym3StdFirstSubspace ρ) :
+    P₁ + (-ρ (Equiv.swap 0 2) P₁) +
+      (-ρ (Equiv.swap 0 1) (-ρ (Equiv.swap 0 2) P₁)) = 0 := by
   rw [map_neg, neg_neg, swap01_swap02_of_mem_sym3StdFirstSubspace ρ hP₁]; abel
 
 private theorem span_pair_apply_mem {P₁ : V} (hP₁ : P₁ ∈ sym3StdFirstSubspace ρ)
@@ -561,7 +520,8 @@ private theorem span_pair_apply_mem {P₁ : V} (hP₁ : P₁ ∈ sym3StdFirstSub
     rw [← mul_apply_eq_comp, ← map_mul, Equiv.swap_mul_self, map_one, one_apply_eq_self]
   have hs01_P₂ : ρ (Equiv.swap 0 1) P₂ = P₁ + P₂ := by
     simp only [P₂, map_neg, swap01_swap02_of_mem_sym3StdFirstSubspace ρ hP₁]; abel
-  have hgen : ∀ τ, (τ = Equiv.swap 0 1 ∨ τ = Equiv.swap 0 2) → ∀ x ∈ S, ρ τ x ∈ S :=
+  have hgen :
+      ∀ τ, (τ = Equiv.swap 0 1 ∨ τ = Equiv.swap 0 2) → ∀ x ∈ S, ρ τ x ∈ S :=
     fun τ hτ x hx ↦ Submodule.span_induction (fun y hy ↦ by
       rcases Set.mem_insert_iff.mp hy with rfl | hy2
       · rcases hτ with rfl | rfl
@@ -652,8 +612,9 @@ theorem sym3TrivSubspace_eq_range :
         spechtCentralIdempotent K (Nat.Partition.indiscrete 3) =
         spechtCentralIdempotent K (Nat.Partition.indiscrete 3) := by
       rw [spechtCentralIdempotent_indiscrete_three, mul_smul_comm, Finset.mul_sum]; congr 1
-      exact (Finset.sum_congr rfl fun τ _ ↦ by rw [MonoidAlgebra.single_mul_single, one_mul]; rfl)
-        |>.trans (Equiv.sum_comp (Equiv.mulLeft σ) (fun g ↦ MonoidAlgebra.single g (1 : K)))
+      exact (Finset.sum_congr rfl fun τ _ ↦ by
+          rw [MonoidAlgebra.single_mul_single, one_mul]; rfl).trans
+        (Equiv.sum_comp (Equiv.mulLeft σ) (fun g ↦ MonoidAlgebra.single g (1 : K)))
     simpa only [map_mul, mul_apply_eq_comp, Representation.asAlgebraHom_single_one] using
       congrArg (fun x ↦ ρ.asAlgebraHom x v) hmul
 
@@ -784,7 +745,8 @@ private theorem antiSwap01_mem_sym3StdFirstSubspace {v : V}
   have hcyc := cycle_sum_apply_swap_eq_zero ρ (τ := Equiv.swap 0 1) (by decide) (by decide) hv
   refine (sym3StdFirstSubspace ρ).smul_mem _ ⟨by rw [map_sub, hs01_sq, neg_sub], ?_⟩
   rw [map_sub, map_sub,
-    show (v - ρ (Equiv.swap 0 1) v) + (ρ (finRotate 3) v - ρ (finRotate 3) (ρ (Equiv.swap 0 1) v)) +
+    show (v - ρ (Equiv.swap 0 1) v) +
+          (ρ (finRotate 3) v - ρ (finRotate 3) (ρ (Equiv.swap 0 1) v)) +
         (ρ (finRotate 3)⁻¹ v - ρ (finRotate 3)⁻¹ (ρ (Equiv.swap 0 1) v)) =
       (v + ρ (finRotate 3) v + ρ (finRotate 3)⁻¹ v) -
         (ρ (Equiv.swap 0 1) v + ρ (finRotate 3) (ρ (Equiv.swap 0 1) v) +
@@ -797,7 +759,8 @@ private lemma antiSwap01_sub_swap02_apply {u w : V}
       u - algebraMap ℚ K (1 / 2) • w := by
   rw [map_sub, hu.1, swap01_swap02_of_mem_sym3StdFirstSubspace ρ hw,
     show (u - ρ (Equiv.swap 0 2) w) - (-u - (-w + ρ (Equiv.swap 0 2) w)) =
-      algebraMap ℚ K 2 • u - w by rw [map_ofNat, two_smul]; abel, smul_sub, smul_smul, ← map_mul]
+      algebraMap ℚ K 2 • u - w by rw [map_ofNat, two_smul]; abel,
+    smul_sub, smul_smul, ← map_mul]
   norm_num
 
 private lemma four_thirds_two_thirds_cancel (a b : V) :
@@ -817,33 +780,33 @@ $(u, w) \mapsto u - \rho((0\ 2)) w$. -/
 noncomputable def sym3StdDoublingEquiv :
     sym3StdSubspace ρ ≃ₗ[K] sym3StdFirstSubspace ρ × sym3StdFirstSubspace ρ := by
   let pMinus : sym3StdSubspace ρ →ₗ[K] sym3StdFirstSubspace ρ :=
-    { toFun := fun v ↦ ⟨algebraMap ℚ K (1 / 2) • (v.1 - ρ (Equiv.swap 0 1) v.1),
+    { toFun := fun v ↦ ⟨algebraMap ℚ K (1 / 2) • (v.val - ρ (Equiv.swap 0 1) v.val),
         antiSwap01_mem_sym3StdFirstSubspace ρ
-          ((mem_sym3StdSubspace_iff_sum_cycle_eq_zero ρ).mp v.2)⟩
+          ((mem_sym3StdSubspace_iff_sum_cycle_eq_zero ρ).mp v.property)⟩
       map_add' := fun _ _ ↦ Subtype.ext <| by
         simp only [Submodule.coe_add, map_add]; rw [← smul_add]; congr 1; abel
       map_smul' := fun _ _ ↦ Subtype.ext <| by
         simp only [SetLike.val_smul, map_smul, RingHom.id_apply]; rw [← smul_sub, smul_comm] }
   let negS02 : sym3StdSubspace ρ →ₗ[K] sym3StdSubspace ρ :=
-    { toFun := fun v ↦ ⟨-ρ (Equiv.swap 0 2) v.1,
+    { toFun := fun v ↦ ⟨-ρ (Equiv.swap 0 2) v.val,
         (mem_sym3StdSubspace_iff_sum_cycle_eq_zero ρ).mpr
           (neg_swap02_mem_sym3StdSubspace ρ
-            ((mem_sym3StdSubspace_iff_sum_cycle_eq_zero ρ).mp v.2))⟩
+            ((mem_sym3StdSubspace_iff_sum_cycle_eq_zero ρ).mp v.property))⟩
       map_add' := fun _ _ ↦ Subtype.ext <| by simp only [Submodule.coe_add, map_add]; abel
       map_smul' := fun _ _ ↦ Subtype.ext <| by simp [smul_neg] }
   let fwd := LinearMap.prod
     (algebraMap ℚ K (4 / 3) • pMinus + algebraMap ℚ K (2 / 3) • (pMinus.comp negS02))
     (algebraMap ℚ K (2 / 3) • pMinus + algebraMap ℚ K (4 / 3) • (pMinus.comp negS02))
   let bwd : sym3StdFirstSubspace ρ × sym3StdFirstSubspace ρ →ₗ[K] sym3StdSubspace ρ :=
-    { toFun := fun uw ↦ ⟨uw.1.1 - ρ (Equiv.swap 0 2) uw.2.1, by
+    { toFun := fun uw ↦ ⟨uw.1.val - ρ (Equiv.swap 0 2) uw.2.val, by
         rw [mem_sym3StdSubspace_iff_sum_cycle_eq_zero, sub_eq_add_neg, map_add, map_add,
-          show uw.1.1 + -ρ (Equiv.swap 0 2) uw.2.1 +
-              (ρ (finRotate 3) uw.1.1 + ρ (finRotate 3) (-ρ (Equiv.swap 0 2) uw.2.1)) +
-              (ρ (finRotate 3)⁻¹ uw.1.1 + ρ (finRotate 3)⁻¹ (-ρ (Equiv.swap 0 2) uw.2.1)) =
-            (uw.1.1 + ρ (finRotate 3) uw.1.1 + ρ (finRotate 3)⁻¹ uw.1.1) +
-              ((-ρ (Equiv.swap 0 2) uw.2.1) + ρ (finRotate 3) (-ρ (Equiv.swap 0 2) uw.2.1) +
-                ρ (finRotate 3)⁻¹ (-ρ (Equiv.swap 0 2) uw.2.1)) by abel,
-          uw.1.2.2, neg_swap02_mem_sym3StdSubspace ρ uw.2.2.2, add_zero]⟩
+          show uw.1.val + -ρ (Equiv.swap 0 2) uw.2.val +
+              (ρ (finRotate 3) uw.1.val + ρ (finRotate 3) (-ρ (Equiv.swap 0 2) uw.2.val)) +
+              (ρ (finRotate 3)⁻¹ uw.1.val + ρ (finRotate 3)⁻¹ (-ρ (Equiv.swap 0 2) uw.2.val)) =
+            (uw.1.val + ρ (finRotate 3) uw.1.val + ρ (finRotate 3)⁻¹ uw.1.val) +
+              ((-ρ (Equiv.swap 0 2) uw.2.val) + ρ (finRotate 3) (-ρ (Equiv.swap 0 2) uw.2.val) +
+                ρ (finRotate 3)⁻¹ (-ρ (Equiv.swap 0 2) uw.2.val)) by abel,
+          uw.1.property.2, neg_swap02_mem_sym3StdSubspace ρ uw.2.property.2, add_zero]⟩
       map_add' := fun _ _ ↦ Subtype.ext <| by
         simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add, map_add]; abel
       map_smul' := fun _ _ ↦ Subtype.ext <| by
@@ -851,59 +814,64 @@ noncomputable def sym3StdDoublingEquiv :
           smul_sub] }
   refine LinearEquiv.ofLinearMap fwd bwd (LinearMap.ext fun ⟨u, w⟩ ↦ ?_)
     (LinearMap.ext fun v ↦ Subtype.ext ?_)
-  · have hp1 : (pMinus (bwd (u, w))).1 = u.1 - algebraMap ℚ K (1 / 2) • w.1 :=
-      antiSwap01_sub_swap02_apply ρ u.2 w.2
-    have hp2 : (pMinus (negS02 (bwd (u, w)))).1 = w.1 - algebraMap ℚ K (1 / 2) • u.1 := by
-      have hval : (negS02 (bwd (u, w))).1 = w.1 - ρ (Equiv.swap 0 2) u.1 := by
-        change -ρ (Equiv.swap 0 2) (u.1 - ρ (Equiv.swap 0 2) w.1) = _
+  · have hp1 : (pMinus (bwd (u, w))).val = u.val - algebraMap ℚ K (1 / 2) • w.val :=
+      antiSwap01_sub_swap02_apply ρ u.property w.property
+    have hp2 : (pMinus (negS02 (bwd (u, w)))).val = w.val - algebraMap ℚ K (1 / 2) • u.val := by
+      have hval : (negS02 (bwd (u, w))).val = w.val - ρ (Equiv.swap 0 2) u.val := by
+        change -ρ (Equiv.swap 0 2) (u.val - ρ (Equiv.swap 0 2) w.val) = _
         rw [map_sub, ← mul_apply_eq_comp, ← map_mul, Equiv.swap_mul_self, map_one,
           one_apply_eq_self, neg_sub]
       change algebraMap ℚ K (1 / 2) •
-        ((negS02 (bwd (u, w))).1 - ρ (Equiv.swap 0 1) (negS02 (bwd (u, w))).1) = _
-      rw [hval]; exact antiSwap01_sub_swap02_apply ρ w.2 u.2
+        ((negS02 (bwd (u, w))).val - ρ (Equiv.swap 0 1) (negS02 (bwd (u, w))).val) = _
+      rw [hval]; exact antiSwap01_sub_swap02_apply ρ w.property u.property
     apply Prod.ext <;> apply Subtype.ext
     · change (algebraMap ℚ K (4 / 3) • pMinus (bwd (u, w)) +
-        algebraMap ℚ K (2 / 3) • pMinus (negS02 (bwd (u, w)))).1 = u.1
+        algebraMap ℚ K (2 / 3) • pMinus (negS02 (bwd (u, w)))).val = u.val
       rw [Submodule.coe_add, SetLike.val_smul, SetLike.val_smul, hp1, hp2]
-      exact four_thirds_two_thirds_cancel (K := K) u.1 w.1
+      exact four_thirds_two_thirds_cancel (K := K) u.val w.val
     · change (algebraMap ℚ K (2 / 3) • pMinus (bwd (u, w)) +
-        algebraMap ℚ K (4 / 3) • pMinus (negS02 (bwd (u, w)))).1 = w.1
+        algebraMap ℚ K (4 / 3) • pMinus (negS02 (bwd (u, w)))).val = w.val
       rw [Submodule.coe_add, SetLike.val_smul, SetLike.val_smul, hp1, hp2, add_comm]
-      exact four_thirds_two_thirds_cancel (K := K) w.1 u.1
-  · have hv := (mem_sym3StdSubspace_iff_sum_cycle_eq_zero ρ).mp v.2
+      exact four_thirds_two_thirds_cancel (K := K) w.val u.val
+  · have hv := (mem_sym3StdSubspace_iff_sum_cycle_eq_zero ρ).mp v.property
     obtain ⟨hs02s01, hs01s02, hs02c', hs01c, hs01c'⟩ := perm_fin_three_mul_table
-    have hs02_sq : ρ (Equiv.swap 0 2) (ρ (Equiv.swap 0 2) v.1) = v.1 := by
+    have hs02_sq : ρ (Equiv.swap 0 2) (ρ (Equiv.swap 0 2) v.val) = v.val := by
       rw [← mul_apply_eq_comp, ← map_mul, Equiv.swap_mul_self, map_one, one_apply_eq_self]
-    have h0201 : ρ (Equiv.swap 0 2) (ρ (Equiv.swap 0 1) v.1) = ρ (finRotate 3) v.1 := by
+    have h0201 : ρ (Equiv.swap 0 2) (ρ (Equiv.swap 0 1) v.val) = ρ (finRotate 3) v.val := by
       rw [← mul_apply_eq_comp, ← map_mul, hs02s01]
-    have h0102 : ρ (Equiv.swap 0 1) (ρ (Equiv.swap 0 2) v.1) = ρ (finRotate 3)⁻¹ v.1 := by
+    have h0102 : ρ (Equiv.swap 0 1) (ρ (Equiv.swap 0 2) v.val) = ρ (finRotate 3)⁻¹ v.val := by
       rw [← mul_apply_eq_comp, ← map_mul, hs01s02]
-    have h02c' : ρ (Equiv.swap 0 2) (ρ (finRotate 3)⁻¹ v.1) = ρ (Equiv.swap 1 2) v.1 := by
+    have h02c' : ρ (Equiv.swap 0 2) (ρ (finRotate 3)⁻¹ v.val) = ρ (Equiv.swap 1 2) v.val := by
       rw [← mul_apply_eq_comp, ← map_mul, hs02c']
     have hs01_sum :
-        ρ (Equiv.swap 0 1) v.1 + ρ (Equiv.swap 1 2) v.1 + ρ (Equiv.swap 0 2) v.1 = 0 := by
+        ρ (Equiv.swap 0 1) v.val + ρ (Equiv.swap 1 2) v.val + ρ (Equiv.swap 0 2) v.val = 0 := by
       have h := congrArg (ρ (Equiv.swap 0 1)) hv
       rwa [map_add, map_add, map_zero, ← mul_apply_eq_comp, ← map_mul, hs01c,
         ← mul_apply_eq_comp, ← map_mul, hs01c'] at h
-    change (algebraMap ℚ K (4 / 3) • (algebraMap ℚ K (1 / 2) • (v.1 - ρ (Equiv.swap 0 1) v.1)) +
+    change (algebraMap ℚ K (4 / 3) •
+          (algebraMap ℚ K (1 / 2) • (v.val - ρ (Equiv.swap 0 1) v.val)) +
         algebraMap ℚ K (2 / 3) • (algebraMap ℚ K (1 / 2) •
-          (-ρ (Equiv.swap 0 2) v.1 - ρ (Equiv.swap 0 1) (-ρ (Equiv.swap 0 2) v.1)))) -
+          (-ρ (Equiv.swap 0 2) v.val - ρ (Equiv.swap 0 1) (-ρ (Equiv.swap 0 2) v.val)))) -
       ρ (Equiv.swap 0 2)
-        (algebraMap ℚ K (2 / 3) • (algebraMap ℚ K (1 / 2) • (v.1 - ρ (Equiv.swap 0 1) v.1)) +
+        (algebraMap ℚ K (2 / 3) •
+            (algebraMap ℚ K (1 / 2) • (v.val - ρ (Equiv.swap 0 1) v.val)) +
         algebraMap ℚ K (4 / 3) • (algebraMap ℚ K (1 / 2) •
-          (-ρ (Equiv.swap 0 2) v.1 - ρ (Equiv.swap 0 1) (-ρ (Equiv.swap 0 2) v.1)))) = v.1
+          (-ρ (Equiv.swap 0 2) v.val - ρ (Equiv.swap 0 1) (-ρ (Equiv.swap 0 2) v.val)))) = v.val
     simp only [smul_smul, ← map_mul, map_add, map_smul, map_sub, map_neg, hs02_sq, h0201, h0102,
       h02c']
-    rw [show algebraMap ℚ K (4 / 3 * (1 / 2)) = algebraMap ℚ K (1 / 3) + algebraMap ℚ K (1 / 3) by
+    rw [show algebraMap ℚ K (4 / 3 * (1 / 2)) =
+          algebraMap ℚ K (1 / 3) + algebraMap ℚ K (1 / 3) by
         rw [← map_add]; norm_num,
       show algebraMap ℚ K (2 / 3 * (1 / 2)) = algebraMap ℚ K (1 / 3) by norm_num]
     set t : K := algebraMap ℚ K (1 / 3)
-    rw [show ((t + t) • (v.1 - ρ (Equiv.swap 0 1) v.1) +
-          t • (-ρ (Equiv.swap 0 2) v.1 - -ρ (finRotate 3)⁻¹ v.1)) -
-        (t • (ρ (Equiv.swap 0 2) v.1 - ρ (finRotate 3) v.1) +
-          (t + t) • (-v.1 - -ρ (Equiv.swap 1 2) v.1)) =
-        t • (algebraMap ℚ K 3 • v.1) + t • (v.1 + ρ (finRotate 3) v.1 + ρ (finRotate 3)⁻¹ v.1) -
-          (t + t) • (ρ (Equiv.swap 0 1) v.1 + ρ (Equiv.swap 1 2) v.1 + ρ (Equiv.swap 0 2) v.1) by
+    rw [show ((t + t) • (v.val - ρ (Equiv.swap 0 1) v.val) +
+          t • (-ρ (Equiv.swap 0 2) v.val - -ρ (finRotate 3)⁻¹ v.val)) -
+        (t • (ρ (Equiv.swap 0 2) v.val - ρ (finRotate 3) v.val) +
+          (t + t) • (-v.val - -ρ (Equiv.swap 1 2) v.val)) =
+        t • (algebraMap ℚ K 3 • v.val) +
+            t • (v.val + ρ (finRotate 3) v.val + ρ (finRotate 3)⁻¹ v.val) -
+          (t + t) •
+            (ρ (Equiv.swap 0 1) v.val + ρ (Equiv.swap 1 2) v.val + ρ (Equiv.swap 0 2) v.val) by
           rw [map_ofNat, show (3 : K) = 1 + 1 + 1 by norm_num]
           simp only [add_smul, smul_sub, smul_neg, sub_neg_eq_add, smul_add, one_smul]; abel,
       hv, hs01_sum, smul_zero, smul_zero, add_zero, sub_zero, smul_smul, ← map_mul]
@@ -912,9 +880,10 @@ noncomputable def sym3StdDoublingEquiv :
 /-- Inverse of `sym3StdDoublingEquiv`: `(u, w) ↦ u - ρ (Equiv.swap 0 2) w`. -/
 @[simp] theorem coe_sym3StdDoublingEquiv_symm_apply
     (uw : sym3StdFirstSubspace ρ × sym3StdFirstSubspace ρ) :
-    ((sym3StdDoublingEquiv ρ).symm uw : V) = uw.1.1 - ρ (Equiv.swap 0 2) uw.2.1 := (rfl)
+    ((sym3StdDoublingEquiv ρ).symm uw : V) = uw.1.val - ρ (Equiv.swap 0 2) uw.2.val := (rfl)
 
-/-- Dimension doubling: `finrank F (sym3StdSubspace σ) = 2 * finrank F (sym3StdFirstSubspace σ)`. -/
+/-- Dimension doubling:
+`finrank F (sym3StdSubspace σ) = 2 * finrank F (sym3StdFirstSubspace σ)`. -/
 theorem finrank_sym3StdSubspace {F W : Type*} [Field F] [CharZero F]
     [AddCommGroup W] [Module F W] [FiniteDimensional F W]
     (σ : Representation F (Equiv.Perm (Fin 3)) W) :
@@ -938,13 +907,14 @@ theorem linearIndependent_sym3StdFirstSubspace_pair {F W : Type*} [Field F] [Cha
     LinearIndependent F ![P₁, -σ (Equiv.swap 0 2) P₁] := by
   rw [Fintype.linearIndependent_iff]; intro g hg i; rw [Fin.sum_univ_two] at hg; dsimp at hg
   let u₁ : sym3StdFirstSubspace σ := ⟨P₁, hP₁⟩
-  have hpair : (g 0 • u₁, g 1 • u₁) = (0 : sym3StdFirstSubspace σ × sym3StdFirstSubspace σ) :=
+  have hpair :
+      (g 0 • u₁, g 1 • u₁) = (0 : sym3StdFirstSubspace σ × sym3StdFirstSubspace σ) :=
     (sym3StdDoublingEquiv σ).symm.injective (Subtype.ext (by
       rw [coe_sym3StdDoublingEquiv_symm_apply]; simpa [u₁, smul_neg, sub_eq_add_neg] using hg))
   fin_cases i
-  · exact (smul_eq_zero.mp (congrArg (fun p : sym3StdFirstSubspace σ × _ ↦ p.1.1) hpair)
+  · exact (smul_eq_zero.mp (congrArg (fun p : sym3StdFirstSubspace σ × _ ↦ p.1.val) hpair)
       : g 0 = 0 ∨ P₁ = 0).resolve_right hne
-  · exact (smul_eq_zero.mp (congrArg (fun p : sym3StdFirstSubspace σ × _ ↦ p.2.1) hpair)
+  · exact (smul_eq_zero.mp (congrArg (fun p : sym3StdFirstSubspace σ × _ ↦ p.2.val) hpair)
       : g 1 = 0 ∨ P₁ = 0).resolve_right hne
 
 private noncomputable def stdFinThreeBasis (F : Type*) [Field F] :
@@ -956,8 +926,8 @@ private noncomputable def stdFinThreeBasis (F : Type*) [Field F] :
   let e₁₂ : (augmentationSubrepresentation F (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule :=
     ⟨MonoidAlgebra.single (1 : Fin 3) (1 : F) - MonoidAlgebra.single 2 1,
       single_sub_single_mem_augmentationSubrepresentation 1 2⟩
-  refine Module.Basis.mk (v := ![e₀₁, e₁₂]) (Fintype.linearIndependent_iff.mpr fun c hc i ↦ ?_)
-    fun v _ ↦ ?_
+  refine Module.Basis.mk (v := ![e₀₁, e₁₂])
+    (Fintype.linearIndependent_iff.mpr fun c hc i ↦ ?_) fun v _ ↦ ?_
   · rw [Fin.sum_univ_two] at hc
     have h0 := congrArg (fun w : (augmentationSubrepresentation F _ _).toSubmodule ↦
       (w : MonoidAlgebra F (Fin 3)).coeff (0 : Fin 3)) hc
@@ -966,9 +936,10 @@ private noncomputable def stdFinThreeBasis (F : Type*) [Field F] :
     simp [e₀₁, e₁₂] at h0 h2; fin_cases i <;> assumption
   · have hsum : (v : MonoidAlgebra F (Fin 3)).coeff 0 + (v : MonoidAlgebra F (Fin 3)).coeff 1 +
         (v : MonoidAlgebra F (Fin 3)).coeff 2 = 0 := by
-      have hv := mem_augmentationSubrepresentation_iff.mp v.2
+      have hv := mem_augmentationSubrepresentation_iff.mp v.property
       rw [Module.Basis.coe_sumCoords] at hv; dsimp only at hv
-      rw [MonoidAlgebra.basis_repr, Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_three] at hv
+      rw [MonoidAlgebra.basis_repr, Finsupp.sum_fintype _ _ (fun _ ↦ rfl),
+        Fin.sum_univ_three] at hv
       simpa using hv
     have hv_eq : v = (v : MonoidAlgebra F (Fin 3)).coeff 0 • e₀₁ +
         (-((v : MonoidAlgebra F (Fin 3)).coeff 2)) • e₁₂ := by
@@ -1051,8 +1022,10 @@ noncomputable def sym3StdSpanSubrepresentationEquivStandard {F W : Type*} [Field
   refine Representation.Equiv.mk eLin <| forall_perm_fin_three_of_swaps
     (LinearMap.ext fun _ ↦ by simp) (hinter_gen _ (Or.inl rfl)) (hinter_gen _ (Or.inr rfl))
     (fun a b ha hb ↦ LinearMap.ext fun v ↦ by
-      simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_mul, mul_apply_eq_comp] using
-        (congrArg (fun f ↦ f ((sym3StdSpanSubrepresentation σ hP₁).toRepresentation b v)) ha).trans
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_mul, mul_apply_eq_comp]
+          using
+        (congrArg (fun f ↦
+          f ((sym3StdSpanSubrepresentation σ hP₁).toRepresentation b v)) ha).trans
           (congrArg (standardRepresentation F (Fin 3) a) (congrArg (fun f ↦ f v) hb)))
 
 /-- `sym3StdSpanSubrepresentationEquivStandard` sends `P₁` to `e₀ - e₁`. -/
@@ -1086,14 +1059,30 @@ noncomputable def standardRepresentationEquivSpechtModuleBaseChange (F : Type*) 
     Representation.Equiv.mk hBC.equiv fun g ↦ LinearMap.ext fun x ↦ by
       induction x using TensorProduct.inductionOn with
       | tmul a v =>
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Representation.baseChange_apply,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+            Representation.baseChange_apply,
           LinearMap.baseChange_tmul, IsBaseChange.equiv_tmul, map_smul]; congr 1
         simpa only [toRepresentation_augmentationSubrepresentation] using
           augmentationScalarMap_action ℚ F (Equiv.Perm (Fin (n + 2))) (Fin (n + 2)) g v
       | add x y hx hy =>
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_add] at hx hy ⊢; rw [hx, hy]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_add] at hx hy ⊢; rw [hx,
+            hy]
   exact eAug.symm.trans ((spechtModuleBaseChange_def F _) ▸
     (standardRepresentationEquivSpechtModuleSingletonSecondRow n).baseChange F)
+
+/-- `TauCeti.standardRepresentationEquivSpechtModuleBaseChange` intertwines the
+$\mathfrak{S}_{n+2}$-actions. -/
+theorem standardRepresentationEquivSpechtModuleBaseChange_apply_smul (F : Type*) [Field F]
+    [CharZero F] (n : ℕ) (g : Equiv.Perm (Fin (n + 2)))
+    (v : (augmentationSubrepresentation F (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))).toSubmodule) :
+    standardRepresentationEquivSpechtModuleBaseChange F n
+      (standardRepresentation F (Fin (n + 2)) g v) =
+      (spechtModuleBaseChange F (TauCeti.Nat.Partition.singletonSecondRow n)).ρ g
+        (standardRepresentationEquivSpechtModuleBaseChange F n v) := by
+  have h := congrArg (fun f ↦ f v)
+    ((standardRepresentationEquivSpechtModuleBaseChange F n).toIntertwiningMap.isIntertwining' g)
+  simpa only [LinearMap.comp_apply, Representation.IntertwiningMap.coe_toLinearMap,
+    Representation.Equiv.coe_toIntertwiningMap] using h
 
 /-- Equivalence of `sym3StdSpanSubrepresentation σ hP₁` with
 `spechtModuleBaseChange F (Nat.Partition.singletonSecondRow 1)`. -/
@@ -1105,6 +1094,25 @@ noncomputable def sym3StdSpanSubrepresentationEquivSpechtModuleBaseChange {F W :
       (spechtModuleBaseChange F (TauCeti.Nat.Partition.singletonSecondRow 1)).ρ :=
   (sym3StdSpanSubrepresentationEquivStandard σ hP₁ hne).trans
     (standardRepresentationEquivSpechtModuleBaseChange F 1)
+
+/-- `TauCeti.sym3StdSpanSubrepresentationEquivSpechtModuleBaseChange` sends $P_1$ to the image
+of $e_0 - e_1$ under `standardRepresentationEquivSpechtModuleBaseChange F 1`. -/
+theorem sym3StdSpanSubrepresentationEquivSpechtModuleBaseChange_apply_fst {F W : Type*}
+    [Field F] [CharZero F] [AddCommGroup W] [Module F W]
+    (σ : Representation F (Equiv.Perm (Fin 3)) W)
+    {P₁ : W} (hP₁ : P₁ ∈ sym3StdFirstSubspace σ) (hne : P₁ ≠ 0) :
+    sym3StdSpanSubrepresentationEquivSpechtModuleBaseChange σ hP₁ hne
+      ⟨P₁, (toSubmodule_sym3StdSpanSubrepresentation σ hP₁).symm ▸
+        Submodule.subset_span (by simp)⟩ =
+      standardRepresentationEquivSpechtModuleBaseChange F 1
+        ⟨MonoidAlgebra.single (0 : Fin 3) (1 : F) - MonoidAlgebra.single (1 : Fin 3) 1,
+          single_sub_single_mem_augmentationSubrepresentation 0 1⟩ := by
+  change (standardRepresentationEquivSpechtModuleBaseChange F 1)
+    ((sym3StdSpanSubrepresentationEquivStandard σ hP₁ hne)
+      ⟨P₁, (toSubmodule_sym3StdSpanSubrepresentation σ hP₁).symm ▸
+        Submodule.subset_span (by simp)⟩) = _
+  congr 1
+  exact Subtype.ext (coe_sym3StdSpanSubrepresentationEquivStandard_apply_fst σ hP₁ hne)
 
 /-- For nonzero $P_1 \in \mathrm{sym3StdFirstSubspace}(\sigma)$, the spanned
 $\mathfrak{S}_3$-subrepresentation is irreducible. -/
@@ -1118,93 +1126,5 @@ theorem isIrreducible_sym3StdSpanSubrepresentation {F W : Type*} [Field F] [Char
     (isIrreducible_standardRepresentation_fin_three (by norm_num))
 
 end Sym3Isotypic
-
-/-! ### Nontrivial Witnesses on the Permutation Representation $\mathbb{Q}[\mathrm{Fin}\ 3]$ -/
-
-section PermWitnesses
-
-/-- On $\mathbb{Q}[\mathrm{Fin}\ 3]$, the trivial isotypic subspace is the invariant line
-$\mathbb{Q}(e_0 + e_1 + e_2)$. -/
-theorem sym3TrivSubspace_ofMulAction_fin_three :
-    sym3TrivSubspace (Representation.ofMulAction ℚ (Equiv.Perm (Fin 3)) (Fin 3)) =
-      (invariantLine ℚ (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule := by
-  ext v
-  rw [mem_sym3TrivSubspace_iff, Subrepresentation.mem_toSubmodule, mem_invariantLine_iff]
-  refine ⟨fun hv ↦ ⟨v.coeff 0, MonoidAlgebra.coeff_injective <| Finsupp.ext fun i ↦ ?_⟩,
-    fun ⟨c, hc⟩ σ ↦ by rw [← hc, map_smul, ofMulAction_permutationSum]⟩
-  have hact := congrArg (fun w : MonoidAlgebra ℚ (Fin 3) ↦ w.coeff i) (hv (Equiv.swap 0 i))
-  simp [Representation.coeff_ofMulAction, Equiv.Perm.smul_def] at hact; simp [hact.symm]
-
-/-- The trivial isotypic subspace of $\mathbb{Q}[\mathrm{Fin}\ 3]$ has dimension $1$. -/
-theorem finrank_sym3TrivSubspace_ofMulAction_fin_three :
-    Module.finrank ℚ
-      (sym3TrivSubspace (Representation.ofMulAction ℚ (Equiv.Perm (Fin 3)) (Fin 3))) = 1 := by
-  rw [sym3TrivSubspace_ofMulAction_fin_three, finrank_invariantLine]
-
-/-- The sign isotypic subspace of $\mathbb{Q}[\mathrm{Fin}\ 3]$ is trivial (`⊥`). -/
-theorem sym3SignSubspace_ofMulAction_fin_three :
-    sym3SignSubspace (Representation.ofMulAction ℚ (Equiv.Perm (Fin 3)) (Fin 3)) = ⊥ := by
-  rw [eq_bot_iff]; intro v hv; rw [Submodule.mem_bot]
-  apply MonoidAlgebra.coeff_injective; ext i; rw [MonoidAlgebra.coeff_zero]
-  have hfix : ∀ τ : Equiv.Perm (Fin 3), τ⁻¹ i = i → Equiv.Perm.sign τ = -1 → v.coeff i = 0 :=
-    fun τ hτ hsgn ↦ CharZero.eq_neg_self_iff.mp <| by
-      simpa [Representation.coeff_ofMulAction, Equiv.Perm.smul_def, hsgn, hτ] using
-        congrArg (fun w : MonoidAlgebra ℚ (Fin 3) ↦ w.coeff i) (hv τ)
-  fin_cases i
-  · exact hfix (Equiv.swap 1 2) (by decide) sign_perm_fin_three_values.2.2.1
-  · exact hfix (Equiv.swap 0 2) (by decide) sign_perm_fin_three_values.2.2.2.1
-  · exact hfix (Equiv.swap 0 1) (by decide) sign_perm_fin_three_values.2.1
-
-/-- The sign isotypic subspace of $\mathbb{Q}[\mathrm{Fin}\ 3]$ has dimension $0$. -/
-theorem finrank_sym3SignSubspace_ofMulAction_fin_three :
-    Module.finrank ℚ
-      (sym3SignSubspace (Representation.ofMulAction ℚ (Equiv.Perm (Fin 3)) (Fin 3))) = 0 := by
-  rw [sym3SignSubspace_ofMulAction_fin_three, finrank_bot]
-
-/-- The $(2, 1)$-multiplicity subspace of $\mathbb{Q}[\mathrm{Fin}\ 3]$ is the line spanned by
-$e_0 - e_1$. -/
-theorem sym3StdFirstSubspace_ofMulAction_fin_three :
-    sym3StdFirstSubspace (Representation.ofMulAction ℚ (Equiv.Perm (Fin 3)) (Fin 3)) =
-      Submodule.span ℚ
-        ({MonoidAlgebra.single (0 : Fin 3) (1 : ℚ) - MonoidAlgebra.single (1 : Fin 3) 1} :
-          Set (MonoidAlgebra ℚ (Fin 3))) := by
-  ext v; rw [mem_sym3StdFirstSubspace_iff, Submodule.mem_span_singleton]
-  refine ⟨fun ⟨hswap, _⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
-  · have h0 := congrArg (fun w : MonoidAlgebra ℚ (Fin 3) ↦ w.coeff (0 : Fin 3)) hswap
-    have h2 := congrArg (fun w : MonoidAlgebra ℚ (Fin 3) ↦ w.coeff (2 : Fin 3)) hswap
-    simp [Representation.coeff_ofMulAction, Equiv.Perm.smul_def,
-      show Equiv.swap (0 : Fin 3) 1 2 = 2 by decide] at h0 h2
-    exact ⟨v.coeff 0, MonoidAlgebra.coeff_injective <| Finsupp.ext fun i ↦ by
-      fin_cases i <;> simp <;> linarith⟩
-  · subst hc
-    refine ⟨by simp [Representation.ofMulAction_single, Equiv.Perm.smul_def, ← smul_neg, neg_sub],
-      ?_⟩
-    rw [map_smul, map_smul, ← smul_add, ← smul_add]
-    have hcyc : (MonoidAlgebra.single (0 : Fin 3) (1 : ℚ) - MonoidAlgebra.single 1 1) +
-        Representation.ofMulAction ℚ (Equiv.Perm (Fin 3)) (Fin 3) (finRotate 3)
-          (MonoidAlgebra.single 0 1 - MonoidAlgebra.single 1 1) +
-        Representation.ofMulAction ℚ (Equiv.Perm (Fin 3)) (Fin 3) (finRotate 3)⁻¹
-          (MonoidAlgebra.single 0 1 - MonoidAlgebra.single 1 1) = 0 := by
-      simp only [map_sub, Representation.ofMulAction_single, Equiv.Perm.smul_def,
-        show finRotate 3 (0 : Fin 3) = 1 by decide, show finRotate 3 (1 : Fin 3) = 2 by decide,
-        show (finRotate 3)⁻¹ (0 : Fin 3) = 2 by decide,
-        show (finRotate 3)⁻¹ (1 : Fin 3) = 0 by decide]; abel
-    rw [hcyc, smul_zero]
-
-/-- The $(2, 1)$-multiplicity subspace of $\mathbb{Q}[\mathrm{Fin}\ 3]$ has dimension $1$. -/
-theorem finrank_sym3StdFirstSubspace_ofMulAction_fin_three :
-    Module.finrank ℚ
-      (sym3StdFirstSubspace (Representation.ofMulAction ℚ (Equiv.Perm (Fin 3)) (Fin 3))) = 1 := by
-  rw [sym3StdFirstSubspace_ofMulAction_fin_three]
-  exact finrank_span_singleton fun h ↦ by
-    have h0 := congrArg (fun w : MonoidAlgebra ℚ (Fin 3) ↦ w.coeff (0 : Fin 3)) h; simp at h0
-
-/-- The standard $(2, 1)$-isotypic subspace of $\mathbb{Q}[\mathrm{Fin}\ 3]$ has dimension $2$. -/
-theorem finrank_sym3StdSubspace_ofMulAction_fin_three :
-    Module.finrank ℚ
-      (sym3StdSubspace (Representation.ofMulAction ℚ (Equiv.Perm (Fin 3)) (Fin 3))) = 2 := by
-  rw [finrank_sym3StdSubspace, finrank_sym3StdFirstSubspace_ofMulAction_fin_three]
-
-end PermWitnesses
 
 end TauCeti

@@ -36,6 +36,12 @@ problem `u''' = ψ` on `[0, a]` (`0 < a`) subject to `B[u] = b` for
 * `ODE.ThirdOrderBVP.bvp_iff_eqOn_boundaryPoly_add_greenOp`: fundamental equivalence between the
   differential third-order BVP on `[0, a]` and the fixed-point representation
   `u = boundaryPoly B a b + greenOp B a ψ`.
+
+## References
+
+* Dang Quang A, Dang Quang Long, *A unified approach to study the existence and numerical
+  solution of functional differential equation*, arXiv:2101.09519 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

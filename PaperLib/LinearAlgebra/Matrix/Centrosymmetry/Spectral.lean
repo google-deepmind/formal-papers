@@ -42,10 +42,6 @@ eigenvector preservation over commutative semirings), building on
 4. **Real spectrum in dimension `3`**: every complex characteristic root of a `3 × 3` entrywise
    nonnegative centrosymmetric real matrix is real (`z.im = 0`), deduced directly from the
    `2 * 1 + 1` Cantoni–Butler reduction and the nonnegative quadratic discriminant.
-5. **Non-vacuity and sharpness witnesses**: concrete `Fin 3` and `Fin 4` matrices demonstrating
-   non-symmetric `3 × 3` nonnegative centrosymmetric real spectra, non-real eigenvalues when
-   centrosymmetry is dropped in dimension `3`, and non-real eigenvalues for nonnegative
-   centrosymmetric matrices in dimension `4`.
 
 ## Main declarations
 
@@ -69,11 +65,14 @@ eigenvector preservation over commutative semirings), building on
   `Matrix.perronRoot_mem_spectrum_centrosymOddBorderLeft`,
   `Matrix.perronRoot_mem_spectrum_centrosymOddBorderRight`.
 * `Matrix.im_eq_zero_of_isRoot_charpoly_fin_three`.
-* Witnesses: `Matrix.centrosymFinThreeWitness`, `Matrix.nonCentrosymFinThreeWitness`,
-  `Matrix.centrosymFinFourWitness`, and non-vacuity / sharpness lemmas.
+
+## References
+
+* Ana I. Julio, Oscar Rojo, Ricardo L. Soto, *Centrosymmetric nonnegative realization of
+  spectra*, arXiv:1902.09354 (2019) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix NNReal ENNReal
 
@@ -205,7 +204,7 @@ section EvenCantoniButler
 
 /-- The canonical Cantoni–Butler orthogonal matrix
 `2⁻¹/² * [I_m, I_m; J_m, -J_m]` on `Fin (2 * m)` over `ℝ`. -/
-noncomputable def centrosymEvenOrth (m : ℕ) : Matrix (Fin (2 * m)) (Fin (2 * m)) ℝ :=
+@[expose] noncomputable def centrosymEvenOrth (m : ℕ) : Matrix (Fin (2 * m)) (Fin (2 * m)) ℝ :=
   (fromBlocks ((Real.sqrt 2)⁻¹ • (1 : Matrix (Fin m) (Fin m) ℝ))
     ((Real.sqrt 2)⁻¹ • (1 : Matrix (Fin m) (Fin m) ℝ))
     ((Real.sqrt 2)⁻¹ • exchangeMatrix m ℝ)
@@ -371,7 +370,7 @@ theorem exists_mulVec_perronRoot_centrosymEvenBlock {m : ℕ} (hm : 0 < m)
       (A + exchangeMatrix m ℝ * B) *ᵥ u = perronRoot (centrosymEvenBlock A B) • u := by
   have h2m : 0 < 2 * m := by omega
   obtain ⟨v, hv_nn, hv0, hv_sym, hv_eig⟩ :=
-    (isCentrosym_centrosymEvenBlock A B).exists_nonneg_mulVec_perronRoot h2m hnn
+    IsCentrosym.exists_nonneg_mulVec_perronRoot h2m (isCentrosym_centrosymEvenBlock A B) hnn
   let u : Fin m → ℝ := fun i ↦ v (centrosymEvenEquiv m (Sum.inl i))
   have hv_inr : ∀ j : Fin m, v (centrosymEvenEquiv m (Sum.inr j)) = u j.rev := fun j ↦ by
     have hrev := congrFun hv_sym (centrosymEvenEquiv m (Sum.inr j))
@@ -432,29 +431,29 @@ end EvenCantoniButler
 section OddCantoniButler
 
 /-- Canonical equivalence `Fin 1 ⊕ Fin m ≃ Fin (m + 1)` placing `Fin 1` at index `0`. -/
-def finOneSumFinEquiv (m : ℕ) : Fin 1 ⊕ Fin m ≃ Fin (m + 1) :=
+@[expose] def finOneSumFinEquiv (m : ℕ) : Fin 1 ⊕ Fin m ≃ Fin (m + 1) :=
   finSumFinEquiv.trans (finCongr (Nat.add_comm 1 m))
 
 /-- Canonical equivalence `Fin m ⊕ Fin 1 ≃ Fin (m + 1)` placing `Fin 1` at `Fin.last m`. -/
-def finSumFinOneEquiv (m : ℕ) : Fin m ⊕ Fin 1 ≃ Fin (m + 1) :=
+@[expose] def finSumFinOneEquiv (m : ℕ) : Fin m ⊕ Fin 1 ≃ Fin (m + 1) :=
   finSumFinEquiv
 
 /-- Canonical block-diagonal equivalence `Fin (m + 1) ⊕ Fin m ≃ Fin (2 * m + 1)`. -/
-def centrosymOddDiagEquiv (m : ℕ) : Fin (m + 1) ⊕ Fin m ≃ Fin (2 * m + 1) :=
+@[expose] def centrosymOddDiagEquiv (m : ℕ) : Fin (m + 1) ⊕ Fin m ≃ Fin (2 * m + 1) :=
   finSumFinEquiv.trans (finCongr (by omega : (m + 1) + m = 2 * m + 1))
 
 /-- Permutation of `Fin (m + 1)` sending `(Fin 1 ⊕ Fin m)` indices to `(Fin m ⊕ Fin 1)` indices. -/
-def oddBorderSwapPerm (m : ℕ) : Equiv.Perm (Fin (m + 1)) :=
+@[expose] def oddBorderSwapPerm (m : ℕ) : Equiv.Perm (Fin (m + 1)) :=
   (finOneSumFinEquiv m).symm.trans ((Equiv.sumComm (Fin 1) (Fin m)).trans (finSumFinOneEquiv m))
 
 /-- Block permutation of `Fin (2 * m + 1)` applying `oddBorderSwapPerm m` on the first `m + 1`
 coordinates and fixing the last `m` coordinates. -/
-def centrosymOddDiagPerm (m : ℕ) : Equiv.Perm (Fin (2 * m + 1)) :=
+@[expose] def centrosymOddDiagPerm (m : ℕ) : Equiv.Perm (Fin (2 * m + 1)) :=
   (centrosymOddDiagEquiv m).symm.trans
     ((Equiv.sumCongr (oddBorderSwapPerm m) (Equiv.refl (Fin m))).trans (centrosymOddDiagEquiv m))
 
 /-- Canonical equivalence `(Fin m ⊕ Fin 1) ⊕ Fin m ≃ Fin (2 * m + 1)`. -/
-def centrosymOddRightSumEquiv (m : ℕ) : (Fin m ⊕ Fin 1) ⊕ Fin m ≃ Fin (2 * m + 1) :=
+@[expose] def centrosymOddRightSumEquiv (m : ℕ) : (Fin m ⊕ Fin 1) ⊕ Fin m ≃ Fin (2 * m + 1) :=
   (Equiv.sumCongr (finSumFinOneEquiv m) (Equiv.refl (Fin m))).trans (centrosymOddDiagEquiv m)
 
 private lemma centrosymOddEquiv_eq_rightSum {m : ℕ} (z : (Fin m ⊕ Fin 1) ⊕ Fin m) :
@@ -480,7 +479,7 @@ private lemma centrosymOddEquiv_eq_rightSum {m : ℕ} (z : (Fin m ⊕ Fin 1) ⊕
 
 /-- The `(m + 1) × (m + 1)` bordered matrix `[c, √2 yᵀ; √2 x, A + J_m * B]` appearing in the
 first Cantoni–Butler orthogonal reduction of `centrosymOddBlock A B x y c`. -/
-noncomputable def centrosymOddBorderLeft {m : ℕ} (A B : Matrix (Fin m) (Fin m) ℝ)
+@[expose] noncomputable def centrosymOddBorderLeft {m : ℕ} (A B : Matrix (Fin m) (Fin m) ℝ)
     (x y : Fin m → ℝ) (c : ℝ) : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ :=
   (fromBlocks (of fun _ _ : Fin 1 ↦ c) (replicateRow (Fin 1) (Real.sqrt 2 • y))
     (replicateCol (Fin 1) (Real.sqrt 2 • x)) (A + exchangeMatrix m ℝ * B)).reindex
@@ -525,7 +524,7 @@ theorem centrosymOddBorderLeft_apply_inr_inr {m : ℕ} (A B : Matrix (Fin m) (Fi
 
 /-- The `(m + 1) × (m + 1)` bordered matrix `[A + J_m * B, √2 x; √2 yᵀ, c]` appearing in the
 second Cantoni–Butler orthogonal reduction of `centrosymOddBlock A B x y c`. -/
-noncomputable def centrosymOddBorderRight {m : ℕ} (A B : Matrix (Fin m) (Fin m) ℝ)
+@[expose] noncomputable def centrosymOddBorderRight {m : ℕ} (A B : Matrix (Fin m) (Fin m) ℝ)
     (x y : Fin m → ℝ) (c : ℝ) : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ :=
   (fromBlocks (A + exchangeMatrix m ℝ * B) (replicateCol (Fin 1) (Real.sqrt 2 • x))
     (replicateRow (Fin 1) (Real.sqrt 2 • y)) (of fun _ _ : Fin 1 ↦ c)).reindex
@@ -607,7 +606,7 @@ theorem perronRoot_centrosymOddBorderLeft_eq_right {m : ℕ} (A B : Matrix (Fin 
 
 /-- The canonical Cantoni–Butler orthogonal matrix `Q₂ ∈ O(2m + 1)` reducing
 `centrosymOddBlock A B x y c` to `[A + J_m * B, √2 x; √2 yᵀ, c] ⊕ (A - J_m * B)`. -/
-noncomputable def centrosymOddOrthRight (m : ℕ) :
+@[expose] noncomputable def centrosymOddOrthRight (m : ℕ) :
     Matrix (Fin (2 * m + 1)) (Fin (2 * m + 1)) ℝ :=
   (fromBlocks
     (fromBlocks ((Real.sqrt 2)⁻¹ • (1 : Matrix (Fin m) (Fin m) ℝ)) 0 0
@@ -633,7 +632,7 @@ theorem centrosymOddOrthRight_def (m : ℕ) :
 
 /-- The canonical Cantoni–Butler orthogonal matrix `Q₁ ∈ O(2m + 1)` reducing
 `centrosymOddBlock A B x y c` to `[c, √2 yᵀ; √2 x, A + J_m * B] ⊕ (A - J_m * B)`. -/
-noncomputable def centrosymOddOrthLeft (m : ℕ) :
+@[expose] noncomputable def centrosymOddOrthLeft (m : ℕ) :
     Matrix (Fin (2 * m + 1)) (Fin (2 * m + 1)) ℝ :=
   (centrosymOddOrthRight m).submatrix id (centrosymOddDiagPerm m)
 
@@ -971,7 +970,7 @@ private lemma exists_odd_sym_eig_components {m : ℕ} {A B : Matrix (Fin m) (Fin
       y ⬝ᵥ u + c * α + y ⬝ᵥ u = perronRoot (centrosymOddBlock A B x y c) * α := by
   have hpos : 0 < 2 * m + 1 := Nat.succ_pos _
   obtain ⟨v, hv_nn, hv0, hv_sym, hv_eig⟩ :=
-    (isCentrosym_centrosymOddBlock A B x y c).exists_nonneg_mulVec_perronRoot hpos hnn
+    IsCentrosym.exists_nonneg_mulVec_perronRoot hpos (isCentrosym_centrosymOddBlock A B x y c) hnn
   let u : Fin m → ℝ := fun i ↦ v (centrosymOddEquiv m (Sum.inl i))
   let α : ℝ := v (centrosymOddEquiv m (Sum.inr (Sum.inl 0)))
   have hv_inr : ∀ j : Fin m,
@@ -1256,23 +1255,23 @@ section Witnesses
 
 /-- Concrete `3 × 3` entrywise nonnegative, centrosymmetric, non-symmetric witness
 `[[2, 2, 1], [4, 9, 4], [1, 2, 2]]` with integer eigenvalues `1, 1, 11`. -/
-def centrosymFinThreeWitness : Matrix (Fin 3) (Fin 3) ℝ :=
+private def centrosymFinThreeWitness : Matrix (Fin 3) (Fin 3) ℝ :=
   centrosymOddBlock (Matrix.of fun _ _ : Fin 1 ↦ (2 : ℝ)) (Matrix.of fun _ _ : Fin 1 ↦ 1)
     (fun _ ↦ 2) (fun _ ↦ 4) 9
 
 /-- Concrete `3 × 3` entrywise nonnegative non-centrosymmetric witness (the cyclic shift matrix)
 whose characteristic polynomial `X^3 - 1` has non-real roots. -/
-def nonCentrosymFinThreeWitness : Matrix (Fin 3) (Fin 3) ℝ :=
+private def nonCentrosymFinThreeWitness : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j ↦ if j = i + 1 then 1 else 0
 
 /-- Concrete `4 × 4` entrywise nonnegative centrosymmetric witness (the 4-cycle `0 → 1 → 3 → 2 → 0`)
 whose characteristic polynomial `X^4 - 1` has `i` as a non-real root. -/
-def centrosymFinFourWitness : Matrix (Fin 4) (Fin 4) ℝ :=
+private def centrosymFinFourWitness : Matrix (Fin 4) (Fin 4) ℝ :=
   centrosymEvenBlock (Matrix.of ![![(0 : ℝ), 1], ![0, 0]]) (Matrix.of ![![(1 : ℝ), 0], ![0, 0]])
 
 /-- Positive witness: `centrosymFinThreeWitness` is centrosymmetric, entrywise nonnegative,
 non-symmetric, has Perron root `11`, and has purely real complex characteristic roots. -/
-theorem centrosymFinThreeWitness_spec :
+private theorem centrosymFinThreeWitness_spec :
     centrosymFinThreeWitness.IsCentrosym ∧
       (∀ i j, 0 ≤ centrosymFinThreeWitness i j) ∧
       ¬ centrosymFinThreeWitness.IsSymm ∧
@@ -1348,7 +1347,8 @@ theorem centrosymFinThreeWitness_spec :
       rw [mem_spectrum_iff_isRoot_charpoly, charpoly_map_ofReal, hchar]
       simp [Polynomial.IsRoot.def, sub_eq_zero, or_comm]
     rw [perronRoot_def, spectralRadius_eq_of_unital, hspec]
-    have hsup : (⨆ z ∈ ({(1 : ℂ), 11} : Set ℂ), (‖z‖₊ : ℝ≥0∞)) = 11 := by
+    have hsup : (⨆ z ∈ ({(1 : ℂ), 11} : Set ℂ), ‖z‖ₑ) = 11 := by
+      simp only [eNorm_eq_nnNorm]
       refine le_antisymm (iSup₂_le fun z hz ↦ ?_) (le_iSup₂_of_le (11 : ℂ) (by simp) (by norm_num))
       rcases hz with rfl | rfl <;> norm_num
     rw [hsup]
@@ -1357,7 +1357,7 @@ theorem centrosymFinThreeWitness_spec :
 
 /-- Sharpness witness in dimension `3`: dropping centrosymmetry allows an entrywise nonnegative
 `3 × 3` real matrix with a non-real characteristic root `(-1 + i√3) / 2`. -/
-theorem nonCentrosymFinThreeWitness_spec :
+private theorem nonCentrosymFinThreeWitness_spec :
     (∀ i j, 0 ≤ nonCentrosymFinThreeWitness i j) ∧
       ¬ nonCentrosymFinThreeWitness.IsCentrosym ∧
       ∃ z : ℂ, (nonCentrosymFinThreeWitness.map Complex.ofReal).charpoly.IsRoot z ∧ z.im ≠ 0 := by
@@ -1365,7 +1365,7 @@ theorem nonCentrosymFinThreeWitness_spec :
   · rw [nonCentrosymFinThreeWitness, Matrix.of_apply]
     split_ifs <;> norm_num
   · intro h
-    have h01 := h 0 1
+    have h01 := h.apply 0 1
     simp [nonCentrosymFinThreeWitness] at h01
   · have hchar : nonCentrosymFinThreeWitness.charpoly = Polynomial.X ^ 3 - 1 := by
       rw [charpoly, charmatrix, Matrix.det_fin_three]
@@ -1383,7 +1383,7 @@ theorem nonCentrosymFinThreeWitness_spec :
 /-- Sharpness witness in dimension `4`: an entrywise nonnegative centrosymmetric `4 × 4` matrix can
 have non-real eigenvalues (`Complex.I`), showing the `3 × 3` real-spectrum theorem is sharp in
 dimension. -/
-theorem centrosymFinFourWitness_spec :
+private theorem centrosymFinFourWitness_spec :
     centrosymFinFourWitness.IsCentrosym ∧
       (∀ i j, 0 ≤ centrosymFinFourWitness i j) ∧
       (centrosymFinFourWitness.map Complex.ofReal).charpoly.IsRoot Complex.I ∧

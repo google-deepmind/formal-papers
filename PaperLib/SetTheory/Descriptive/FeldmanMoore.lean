@@ -43,6 +43,11 @@ standard axioms:
   `Descriptive.top_int_exists_borel_freeGroup_action`,
   `Descriptive.not_exists_countable_group_action_top_real`: positive and negative witnesses on
   `ℕ → Bool`, `ℤ`, and `ℝ`.
+
+## References
+
+* Su Gao, Ming Xiao, *The Borel Ramsey properties for countable Borel equivalence relations*,
+  arXiv:2401.14605 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

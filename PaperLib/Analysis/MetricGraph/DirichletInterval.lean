@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Analysis.MetricGraph.Schrodinger
 
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 import TauCeti.Order.Northcott.Enumeration
 
@@ -42,6 +42,11 @@ zero-potential Laplacians on compact rayless metric multigraphs `G : MetricGraph
   `MetricGraph.dirichlet_schrodingerEigval_le_iff`,
   `MetricGraph.dirichlet_schrodingerEigval_lt_iff`,
   `MetricGraph.segmentGraph_dirichlet_schrodingerEigval_eq`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,10 +95,10 @@ theorem schrodingerForm_zero_apply [Finite V] (G : MetricGraph V BEdge Empty) (D
 private lemma orthonormal_fin_toL2_dir {G : MetricGraph V BEdge Empty} {D : Set V}
     {b : HilbertBasis ℕ ℝ G.GraphL2} {φ : ℕ → G.FormDomain D}
     (hJ : ∀ n, FormDomain.toL2 (φ n) = b n) (k : ℕ) :
-    Orthonormal ℝ (fun j : Fin (k + 1) ↦ FormDomain.toL2 (φ j.1)) := by
+    Orthonormal ℝ (fun j : Fin (k + 1) ↦ FormDomain.toL2 (φ j.val)) := by
   rw [orthonormal_iff_ite]
   intro i j
-  rw [hJ i.1, hJ j.1, orthonormal_iff_ite.mp b.orthonormal i.1 j.1]
+  rw [hJ i.val, hJ j.val, orthonormal_iff_ite.mp b.orthonormal i.val j.val]
   simp [Fin.ext_iff]
 
 private lemma schrodingerForm_zero_sum_le [Finite V] {G : MetricGraph V BEdge Empty} {D : Set V}
@@ -102,25 +107,25 @@ private lemma schrodingerForm_zero_sum_le [Finite V] {G : MetricGraph V BEdge Em
     (heig : ∀ n w, G.schrodingerForm D 0 0 (φ n) w =
       ν n * ⟪FormDomain.toL2 (φ n), FormDomain.toL2 w⟫_ℝ)
     (k : ℕ) (coeff : Fin (k + 1) → ℝ) :
-    G.schrodingerForm D 0 0 (∑ i, coeff i • φ i.1) (∑ i, coeff i • φ i.1) ≤
-      ν k * ‖FormDomain.toL2 (∑ i, coeff i • φ i.1)‖ ^ 2 := by
+    G.schrodingerForm D 0 0 (∑ i, coeff i • φ i.val) (∑ i, coeff i • φ i.val) ≤
+      ν k * ‖FormDomain.toL2 (∑ i, coeff i • φ i.val)‖ ^ 2 := by
   have horth_J := orthonormal_fin_toL2_dir hJ k
-  have hnorm_sq : ‖FormDomain.toL2 (∑ i : Fin (k + 1), coeff i • φ i.1)‖ ^ 2 =
+  have hnorm_sq : ‖FormDomain.toL2 (∑ i : Fin (k + 1), coeff i • φ i.val)‖ ^ 2 =
       ∑ i : Fin (k + 1), (coeff i) ^ 2 := by
     rw [← real_inner_self_eq_norm_sq, map_sum]
     simp only [map_smul]
     rw [horth_J.inner_sum coeff coeff Finset.univ]
     simp [sq]
-  have hform_eq : G.schrodingerForm D 0 0 (∑ i, coeff i • φ i.1) (∑ i, coeff i • φ i.1) =
-      ∑ i : Fin (k + 1), ν i.1 * (coeff i) ^ 2 := by
+  have hform_eq : G.schrodingerForm D 0 0 (∑ i, coeff i • φ i.val) (∑ i, coeff i • φ i.val) =
+      ∑ i : Fin (k + 1), ν i.val * (coeff i) ^ 2 := by
     have hterm (i j : Fin (k + 1)) :
-        ⟪FormDomain.toDerivL2 (φ i.1), FormDomain.toDerivL2 (φ j.1)⟫_ℝ =
-          if i = j then ν i.1 else 0 := by
-      rw [← schrodingerForm_zero_apply, heig i.1 (φ j.1), hJ, hJ,
-        orthonormal_iff_ite.mp b.orthonormal i.1 j.1]
+        ⟪FormDomain.toDerivL2 (φ i.val), FormDomain.toDerivL2 (φ j.val)⟫_ℝ =
+          if i = j then ν i.val else 0 := by
+      rw [← schrodingerForm_zero_apply, heig i.val (φ j.val), hJ, hJ,
+        orthonormal_iff_ite.mp b.orthonormal i.val j.val]
       by_cases hij : i = j
       · subst hij; simp
-      · have hval : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+      · have hval : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
         simp [hij, hval]
     rw [schrodingerForm_zero_apply, map_sum, sum_inner]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -132,7 +137,7 @@ private lemma schrodingerForm_zero_sum_le [Finite V] {G : MetricGraph V BEdge Em
     · intro hi; exact (hi (Finset.mem_univ i)).elim
   rw [hform_eq, hnorm_sq, Finset.mul_sum]
   exact Finset.sum_le_sum fun i _ ↦
-    mul_le_mul_of_nonneg_right (hmono (Nat.lt_succ_iff.mp i.2)) (sq_nonneg _)
+    mul_le_mul_of_nonneg_right (hmono (Nat.lt_succ_iff.mp i.isLt)) (sq_nonneg _)
 
 private lemma lower_bound_schrodingerForm_zero_of_ortho [Finite V]
     {G : MetricGraph V BEdge Empty} {D : Set V}
@@ -237,7 +242,7 @@ theorem schrodingerEigval_eq_comp_of_hilbertBasis [Finite V] [Nonempty BEdge]
   let S_all : Set ℝ := { r : ℝ | ∃ E : Submodule ℝ (G.FormDomain D),
     Module.finrank ℝ E = k + 1 ∧ r = sSup { s : ℝ | ∃ u ∈ E, u ≠ 0 ∧
       s = G.schrodingerForm D 0 0 u u / ‖FormDomain.toL2 u‖ ^ 2 } }
-  let v : Fin (k + 1) → G.FormDomain D := fun j ↦ φ j.1
+  let v : Fin (k + 1) → G.FormDomain D := fun j ↦ φ j.val
   have horth_J := orthonormal_fin_toL2_dir hφ_J k
   let E₀ : Submodule ℝ (G.FormDomain D) := Submodule.span ℝ (Set.range v)
   have hfin_E₀ : Module.finrank ℝ E₀ = k + 1 := by
@@ -263,18 +268,18 @@ theorem schrodingerEigval_eq_comp_of_hilbertBasis [Finite V] [Nonempty BEdge]
     rintro _ ⟨E, hfinE, rfl⟩
     have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega : 0 < Module.finrank ℝ E)
     let π : E →ₗ[ℝ] (Fin k → ℝ) :=
-      { toFun := fun u j ↦ ⟪b j.1, FormDomain.toL2 u.1⟫_ℝ
+      { toFun := fun u j ↦ ⟪b j.val, FormDomain.toL2 u.val⟫_ℝ
         map_add' := fun u₁ u₂ ↦ by ext j; simp [inner_add_right]
         map_smul' := fun a u₁ ↦ by ext j; simp [inner_smul_right] }
     obtain ⟨u₀, hu₀_ker, hu₀_ne⟩ :=
       Submodule.exists_mem_ne_zero_of_ne_bot (π.ker_ne_bot_of_finrank_lt (by simp [hfinE]))
-    have hu₀_val_ne : u₀.1 ≠ 0 := Subtype.coe_ne_coe.mpr hu₀_ne
-    have hquot : ν k ≤ G.schrodingerForm D 0 0 u₀.1 u₀.1 / ‖FormDomain.toL2 u₀.1‖ ^ 2 := by
+    have hu₀_val_ne : u₀.val ≠ 0 := Subtype.coe_ne_coe.mpr hu₀_ne
+    have hquot : ν k ≤ G.schrodingerForm D 0 0 u₀.val u₀.val / ‖FormDomain.toL2 u₀.val‖ ^ 2 := by
       rw [le_div_iff₀ (norm_toL2_sq_pos hu₀_val_ne)]
       exact lower_bound_schrodingerForm_zero_of_ortho he_mono hφ_J hφ_eig
         fun j hj ↦ congrFun (LinearMap.mem_ker.mp hu₀_ker) ⟨j, hj⟩
     exact hquot.trans (le_csSup (bddAbove_rayleigh_on_finiteDimensional E)
-      ⟨u₀.1, u₀.2, hu₀_val_ne, rfl⟩)
+      ⟨u₀.val, u₀.property, hu₀_val_ne, rfl⟩)
   have hmem_E₀ : ν k ∈ S_all := ⟨E₀, hfin_E₀,
     (le_antisymm (csSup_le ⟨ν k, hR₀_att⟩ hR₀_upper) (le_csSup ⟨ν k, hR₀_upper⟩ hR₀_att)).symm⟩
   rw [G.schrodingerEigval_def]
@@ -519,16 +524,16 @@ theorem gradient_dirichletSineW1p_ae {L : ℝ} (hL : 0 < L) (n : ℕ+) :
 `dirichletSineFun L n`. -/
 theorem intervalRepresentativeL_dirichletSineW1p {L : ℝ} (hL : 0 < L) (n : ℕ+) (t : Icc 0 L) :
     TauCeti.W1p.intervalRepresentativeL hL (dirichletSineW1p hL n) t =
-      dirichletSineFun L n t.1 := by
+      dirichletSineFun L n t.val := by
   let w : C(Icc 0 L, ℝ) :=
-    ⟨fun s ↦ dirichletSineFun L n s.1,
-      (continuous_dirichletSineFun L n).comp continuous_subtype_val⟩
+    ⟨fun s ↦ dirichletSineFun L n s.val,
+      (continuous_dirichletSineFun L n).comp continuous_subtypeVal⟩
   have hw : TauCeti.W1p.intervalRepresentativeL hL (dirichletSineW1p hL n) = w := by
     rw [TauCeti.W1p.intervalRepresentativeL_eq_iff]
     filter_upwards [value_dirichletSineW1p_ae hL n, ae_restrict_mem measurableSet_Ioo]
       with x hx hxIoo
     rw [hx]
-    change dirichletSineFun L n x = dirichletSineFun L n (projIcc 0 L hL.le x).1
+    change dirichletSineFun L n x = dirichletSineFun L n (projIcc 0 L hL.le x).val
     rw [projIcc_of_mem hL.le (Ioo_subset_Icc_self hxIoo)]
   rw [hw]; rfl
 
@@ -713,7 +718,7 @@ lemma toL2_dirichletEdgeMode_of_ne (G : MetricGraph V BEdge Empty) {e e' : BEdge
     (n : ℕ+) :
     FormDomain.toL2 (dirichletEdgeMode G e n) e' = 0 := by
   classical
-  rw [FormDomain.toL2_apply, dirichletEdgeMode_def]; simp [hne, ← TauCeti.W1p.valueL_apply]
+  rw [FormDomain.toL2_apply, dirichletEdgeMode_def]; simp [hne]
 
 lemma toDerivL2_dirichletEdgeMode_same (G : MetricGraph V BEdge Empty) (e : BEdge) (n : ℕ+) :
     FormDomain.toDerivL2 (dirichletEdgeMode G e n) e =
@@ -725,14 +730,14 @@ lemma toDerivL2_dirichletEdgeMode_of_ne (G : MetricGraph V BEdge Empty) {e e' : 
     (hne : e' ≠ e) (n : ℕ+) :
     FormDomain.toDerivL2 (dirichletEdgeMode G e n) e' = 0 := by
   classical
-  rw [FormDomain.toDerivL2_apply, dirichletEdgeMode_def]; simp [hne, ← TauCeti.W1p.gradientL_apply]
+  rw [FormDomain.toDerivL2_apply, dirichletEdgeMode_def]; simp [hne]
 
 private lemma edge_mem_w1p0Submodule_of_mem_formDomain_univ (G : MetricGraph V BEdge Empty)
     (w : G.FormDomain Set.univ) (e : BEdge) :
-    w.1 e ∈ TauCeti.w1p0Submodule volume ⟨Ioo 0 (G.edgeLen e), isOpen_Ioo⟩ 2 := by
+    w.val e ∈ TauCeti.w1p0Submodule volume ⟨Ioo 0 (G.edgeLen e), isOpen_Ioo⟩ 2 := by
   rw [TauCeti.W1p.mem_w1p0Submodule_iff_intervalTraceL_eq_zero (by norm_num)
     (G.edgeLen_pos e), TauCeti.W1p.intervalTraceL_apply]
-  have hmem := G.mem_formDomainSubmodule_iff.mp w.2
+  have hmem := G.mem_formDomainSubmodule_iff.mp w.property
   have h0 := hmem.2 (G.src e) (Set.mem_univ _) (.outEdge e rfl)
   have h1 := hmem.2 (G.tgt e) (Set.mem_univ _) (.inEdge e rfl)
   rw [halfEdgeTraceL_outEdge, edgeH1RepMap_def] at h0
@@ -741,9 +746,10 @@ private lemma edge_mem_w1p0Submodule_of_mem_formDomain_univ (G : MetricGraph V B
 
 private noncomputable def prodPnatLeEquiv (f : BEdge → ℕ) :
     ({p : BEdge × ℕ+ | (p.2 : ℕ) ≤ f p.1} : Set (BEdge × ℕ+)) ≃ (e : BEdge) × Fin (f e) where
-  toFun p := ⟨p.1.1, ⟨(p.1.2 : ℕ) - 1, by
-    have hp : 1 ≤ (p.1.2 : ℕ) := p.1.2.pos; have hle : (p.1.2 : ℕ) ≤ f p.1.1 := p.2; omega⟩⟩
-  invFun q := ⟨(q.1, ⟨q.2.1 + 1, Nat.succ_pos q.2.1⟩), q.2.2⟩
+  toFun p := ⟨p.val.1, ⟨(p.val.2 : ℕ) - 1, by
+    have hp : 1 ≤ (p.val.2 : ℕ) := p.val.2.pos; have hle : (p.val.2 : ℕ) ≤ f p.val.1 :=
+        p.property; omega⟩⟩
+  invFun q := ⟨(q.1, ⟨q.2.val + 1, Nat.succ_pos q.2.val⟩), q.2.isLt⟩
   left_inv := fun ⟨⟨e, n⟩, _⟩ ↦ by
     apply Subtype.ext; exact Prod.ext rfl (Subtype.ext (Nat.sub_add_cancel n.pos))
   right_inv := fun ⟨e, ⟨i, hi⟩⟩ ↦ by simp
@@ -824,7 +830,7 @@ noncomputable def dirichletGraphHilbertBasis (G : MetricGraph V BEdge Empty) :
     (by
       rw [Submodule.eq_bot_iff]; intro f hf; apply PiLp.ext; intro e
       have hrepr : (dirichletSineHilbertBasis (G.edgeLen_pos e)).repr (f e) = 0 := by
-        ext n; rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+        ext n; rw [HilbertBasis.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
         have hin := (Submodule.mem_orthogonal _ _).1 hf _ (Submodule.subset_span ⟨(e, n), rfl⟩)
         rwa [inner_toL2_dirichletEdgeMode_left, ← dirichletSineHilbertBasis_apply] at hin
       exact (dirichletSineHilbertBasis (G.edgeLen_pos e)).repr.map_eq_zero_iff.mp hrepr)

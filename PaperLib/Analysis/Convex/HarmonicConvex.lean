@@ -57,6 +57,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * Y.-M. Chu, G. Wang, and X.-H. Zhang (2011), *The Schur multiplicative and harmonic convexities
   of the complete symmetric function*, Mathematische Nachrichten,
   `doi:10.1002/mana.200810197`.
+* M. Emin Özdemir, *Some integral inequalities via Caputo and Liouville fractional integral
+  operators for m-convex functions*, arXiv:2404.14892 (2024) (source licensed under CC0 1.0).
 -/
 
 public section

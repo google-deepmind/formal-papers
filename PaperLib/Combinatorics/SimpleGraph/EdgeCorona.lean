@@ -27,6 +27,12 @@ and one fiber copy of `H` on `{e} × W` for each edge `e ∈ E(G)`, joining each
 - **Chromatic, local antimagic & `P_2` witnesses**: `edgeCorona_chromaticNumber_ge_*`,
   `chromaticNumber_edgeCorona*`, `three_le_localAntimagicChromaticNumber_edgeCorona`,
   `four_le_localAntimagicChromaticNumber_edgeCorona`, and `P_2` sharpness witnesses.
+
+## References
+
+* Xue Yang, Hong Bian, Xueliang Li, Zhixia Yang, Haizheng Yu, *The local antimagic (total)
+  chromatic numbers of firecracker graphs and edge-corona product graphs*, arXiv:2602.01562
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,8 +54,8 @@ fiber copy of `H` on `{e} × W` for each edge `e : G.edgeSet`, joining `Sum.inl 
     SimpleGraph (V ⊕ (G.edgeSet × W)) where
   Adj
     | .inl u, .inl v => G.Adj u v
-    | .inl u, .inr p => u ∈ p.1.1
-    | .inr p, .inl v => v ∈ p.1.1
+    | .inl u, .inr p => u ∈ p.1.val
+    | .inr p, .inl v => v ∈ p.1.val
     | .inr p, .inr q => p.1 = q.1 ∧ H.Adj p.2 q.2
   symm.symm
     | .inl _, .inl _ => G.adj_symm
@@ -64,18 +70,18 @@ fiber copy of `H` on `{e} × W` for each edge `e : G.edgeSet`, joining `Sum.inl 
 lemma edgeCorona_def (G : SimpleGraph V) (H : SimpleGraph W) :
     (G.edgeCorona H).Adj = fun x y ↦ match x, y with
       | .inl u, .inl v => G.Adj u v
-      | .inl u, .inr p => u ∈ p.1.1
-      | .inr p, .inl v => v ∈ p.1.1
+      | .inl u, .inr p => u ∈ p.1.val
+      | .inr p, .inl v => v ∈ p.1.val
       | .inr p, .inr q => p.1 = q.1 ∧ H.Adj p.2 q.2 := rfl
 
 @[simp, grind =] lemma edgeCorona_adj_inl_inl {u v : V} :
     (G.edgeCorona H).Adj (Sum.inl u) (Sum.inl v) ↔ G.Adj u v := Iff.rfl
 
 @[simp, grind =] lemma edgeCorona_adj_inl_inr {u : V} {p : G.edgeSet × W} :
-    (G.edgeCorona H).Adj (Sum.inl u) (Sum.inr p) ↔ u ∈ p.1.1 := Iff.rfl
+    (G.edgeCorona H).Adj (Sum.inl u) (Sum.inr p) ↔ u ∈ p.1.val := Iff.rfl
 
 @[simp, grind =] lemma edgeCorona_adj_inr_inl {p : G.edgeSet × W} {v : V} :
-    (G.edgeCorona H).Adj (Sum.inr p) (Sum.inl v) ↔ v ∈ p.1.1 := Iff.rfl
+    (G.edgeCorona H).Adj (Sum.inr p) (Sum.inl v) ↔ v ∈ p.1.val := Iff.rfl
 
 @[simp, grind =] lemma edgeCorona_adj_inr_inr {p q : G.edgeSet × W} :
     (G.edgeCorona H).Adj (Sum.inr p) (Sum.inr q) ↔ p.1 = q.1 ∧ H.Adj p.2 q.2 := Iff.rfl
@@ -86,8 +92,8 @@ instance instDecidableRelEdgeCoronaAdj (G : SimpleGraph V) (H : SimpleGraph W)
     [DecidableEq V] [DecidableRel G.Adj] [DecidableRel H.Adj] :
     DecidableRel (G.edgeCorona H).Adj
   | .inl u, .inl v => ‹DecidableRel G.Adj› u v
-  | .inl u, .inr p => inferInstanceAs <| Decidable (u ∈ p.1.1)
-  | .inr p, .inl v => inferInstanceAs <| Decidable (v ∈ p.1.1)
+  | .inl u, .inr p => inferInstanceAs <| Decidable (u ∈ p.1.val)
+  | .inr p, .inl v => inferInstanceAs <| Decidable (v ∈ p.1.val)
   | .inr p, .inr q => inferInstanceAs <| Decidable (p.1 = q.1 ∧ H.Adj p.2 q.2)
 
 /-- Canonical induced graph embedding of the base graph `G` into `G.edgeCorona H`. -/
@@ -115,8 +121,8 @@ private lemma Iso.mapEdgeSet_symm (e : G ≃g G') : e.mapEdgeSet.symm = e.symm.m
   ext ⟨q, hq⟩; rfl
 
 private lemma Iso.mem_mapEdgeSet_iff (e : G ≃g G') {u : V} {x : G.edgeSet} :
-    e u ∈ (e.mapEdgeSet x).1 ↔ u ∈ x.1 := by
-  change e u ∈ Sym2.map e x.1 ↔ u ∈ x.1
+    e u ∈ (e.mapEdgeSet x).val ↔ u ∈ x.val := by
+  change e u ∈ Sym2.map e x.val ↔ u ∈ x.val
   exact ⟨fun h ↦ by obtain ⟨v, hv, heq⟩ := Sym2.mem_map.mp h; exact e.injective heq ▸ hv,
     fun h ↦ Sym2.mem_map.mpr ⟨u, h, rfl⟩⟩
 
@@ -176,7 +182,7 @@ section NeighborhoodAndConnectivity
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 private lemma mem_edgeSet_endpoints_finite_ncard (G : SimpleGraph V) (e : G.edgeSet) :
-    ({u : V | u ∈ e.1}).Finite ∧ ({u : V | u ∈ e.1}).ncard = 2 := by
+    ({u : V | u ∈ e.val}).Finite ∧ ({u : V | u ∈ e.val}).ncard = 2 := by
   rcases e with ⟨q, hq⟩
   induction q using Sym2.ind with | _ a b =>
     have hab : a ≠ b := G.ne_of_adj (G.mem_edgeSet.mp hq)
@@ -185,19 +191,19 @@ private lemma mem_edgeSet_endpoints_finite_ncard (G : SimpleGraph V) (e : G.edge
 
 /-- Finiteness of the two-element endpoint set `{v : V | v ∈ e.1}` of an edge `e : G.edgeSet`. -/
 lemma finite_mem_edgeSet (G : SimpleGraph V) (e : G.edgeSet) :
-    ({v : V | v ∈ e.1} : Set V).Finite := (mem_edgeSet_endpoints_finite_ncard G e).1
+    ({v : V | v ∈ e.val} : Set V).Finite := (mem_edgeSet_endpoints_finite_ncard G e).1
 
 /-- Open neighborhood of a base vertex `Sum.inl u` in `G.edgeCorona H`. -/
 theorem neighborSet_edgeCorona_inl (G : SimpleGraph V) (H : SimpleGraph W) (u : V) :
     (G.edgeCorona H).neighborSet (Sum.inl u) =
       Sum.inl '' G.neighborSet u ∪
-        Sum.inr '' ({e : G.edgeSet | u ∈ e.1} ×ˢ (Set.univ : Set W)) := by
+        Sum.inr '' ({e : G.edgeSet | u ∈ e.val} ×ˢ (Set.univ : Set W)) := by
   ext (v | ⟨e, w⟩) <;> simp [mem_neighborSet]
 
 /-- Open neighborhood of a fiber vertex `Sum.inr p` in `G.edgeCorona H`. -/
 theorem neighborSet_edgeCorona_inr (G : SimpleGraph V) (H : SimpleGraph W) (p : G.edgeSet × W) :
     (G.edgeCorona H).neighborSet (Sum.inr p) =
-      Sum.inl '' {v : V | v ∈ p.1.1} ∪ Sum.inr '' ({p.1} ×ˢ H.neighborSet p.2) := by
+      Sum.inl '' {v : V | v ∈ p.1.val} ∪ Sum.inr '' ({p.1} ×ˢ H.neighborSet p.2) := by
   ext (v | ⟨e, w⟩) <;> simp [mem_neighborSet, eq_comm]
 
 /-- Degree (`neighborSet.ncard`) of a base vertex `Sum.inl u` in `G.edgeCorona H`. -/
@@ -206,11 +212,11 @@ theorem ncard_neighborSet_edgeCorona_inl (G : SimpleGraph V) (H : SimpleGraph W)
     ((G.edgeCorona H).neighborSet (Sum.inl u)).ncard =
       (G.neighborSet u).ncard * (1 + Nat.card W) := by
   classical
-  let heqv : G.neighborSet u ≃ {e : G.edgeSet | u ∈ e.1} :=
-    { toFun := fun v ↦ ⟨⟨s(u, v.1), G.mem_edgeSet.mpr v.2⟩, Sym2.mem_mk_left u v.1⟩
-      invFun := fun e ↦ ⟨Classical.choose (Sym2.mem_iff_exists.mp e.2), by
-        have hspec := Classical.choose_spec (Sym2.mem_iff_exists.mp e.2)
-        exact G.mem_edgeSet.mp (hspec ▸ e.1.2)⟩
+  let heqv : G.neighborSet u ≃ {e : G.edgeSet | u ∈ e.val} :=
+    { toFun := fun v ↦ ⟨⟨s(u, v.val), G.mem_edgeSet.mpr v.property⟩, Sym2.mem_mk_left u v.val⟩
+      invFun := fun e ↦ ⟨Classical.choose (Sym2.mem_iff_exists.mp e.property), by
+        have hspec := Classical.choose_spec (Sym2.mem_iff_exists.mp e.property)
+        exact G.mem_edgeSet.mp (hspec ▸ e.val.property)⟩
       left_inv := fun ⟨v, hv⟩ ↦ Subtype.ext <| by
         have hspec := Classical.choose_spec (Sym2.mem_iff_exists.mp (Sym2.mem_mk_left u v))
         rcases Sym2.eq_iff.mp hspec with ⟨_, h2⟩ | ⟨_, h2⟩
@@ -218,14 +224,14 @@ theorem ncard_neighborSet_edgeCorona_inl (G : SimpleGraph V) (H : SimpleGraph W)
         · exact absurd h2.symm (G.ne_of_adj hv)
       right_inv := fun ⟨⟨q, hq⟩, hu⟩ ↦ Subtype.ext <| Subtype.ext
         (Classical.choose_spec (Sym2.mem_iff_exists.mp hu)).symm }
-  have _ : Finite {e : G.edgeSet | u ∈ e.1} := Finite.of_equiv _ heqv
-  have hfin_e : ({e : G.edgeSet | u ∈ e.1} : Set G.edgeSet).Finite := Set.toFinite _
-  have hnc_e : ({e : G.edgeSet | u ∈ e.1} : Set G.edgeSet).ncard = (G.neighborSet u).ncard := by
-    rw [← Nat.card_coe_set_eq ({e : G.edgeSet | u ∈ e.1} : Set G.edgeSet),
+  have _ : Finite {e : G.edgeSet | u ∈ e.val} := Finite.of_equiv _ heqv
+  have hfin_e : ({e : G.edgeSet | u ∈ e.val} : Set G.edgeSet).Finite := Set.toFinite _
+  have hnc_e : ({e : G.edgeSet | u ∈ e.val} : Set G.edgeSet).ncard = (G.neighborSet u).ncard := by
+    rw [← Nat.card_coe_set_eq ({e : G.edgeSet | u ∈ e.val} : Set G.edgeSet),
       ← Nat.card_coe_set_eq (G.neighborSet u)]
     exact (Nat.card_congr heqv).symm
   have hdisj : Disjoint (Sum.inl '' G.neighborSet u : Set (V ⊕ (G.edgeSet × W)))
-      (Sum.inr '' ({e : G.edgeSet | u ∈ e.1} ×ˢ (Set.univ : Set W))) := by
+      (Sum.inr '' ({e : G.edgeSet | u ∈ e.val} ×ˢ (Set.univ : Set W))) := by
     rw [Set.disjoint_left]; rintro _ ⟨_, _, rfl⟩ ⟨_, _, h⟩; exact Sum.inl_ne_inr h.symm
   rw [neighborSet_edgeCorona_inl, Set.ncard_union_eq hdisj ((Set.toFinite _).image _)
       ((hfin_e.prod Set.finite_univ).image _),
@@ -237,7 +243,7 @@ theorem ncard_neighborSet_edgeCorona_inl (G : SimpleGraph V) (H : SimpleGraph W)
 theorem ncard_neighborSet_edgeCorona_inr (G : SimpleGraph V) (H : SimpleGraph W)
     (p : G.edgeSet × W) [Finite (H.neighborSet p.2)] :
     ((G.edgeCorona H).neighborSet (Sum.inr p)).ncard = 2 + (H.neighborSet p.2).ncard := by
-  have hdisj : Disjoint (Sum.inl '' {v : V | v ∈ p.1.1} : Set (V ⊕ (G.edgeSet × W)))
+  have hdisj : Disjoint (Sum.inl '' {v : V | v ∈ p.1.val} : Set (V ⊕ (G.edgeSet × W)))
       (Sum.inr '' ({p.1} ×ˢ H.neighborSet p.2)) := by
     rw [Set.disjoint_left]; rintro _ ⟨_, _, rfl⟩ ⟨_, _, h⟩; exact Sum.inl_ne_inr h.symm
   rw [neighborSet_edgeCorona_inr, Set.ncard_union_eq hdisj ((finite_mem_edgeSet G p.1).image _)
@@ -324,12 +330,12 @@ theorem natCard_vertex_edgeCorona (G : SimpleGraph V) (W : Type*) [Finite V] [Fi
   rw [Nat.card_sum, Nat.card_prod, Nat.card_coe_set_eq]
 
 private def edgeCoronaEdgeInv (G : SimpleGraph V) (H : SimpleGraph W) :
-    (Σ e : G.edgeSet, Unit ⊕ ({u : V // u ∈ e.1} × W) ⊕ H.edgeSet) →
+    (Σ e : G.edgeSet, Unit ⊕ ({u : V // u ∈ e.val} × W) ⊕ H.edgeSet) →
       (G.edgeCorona H).edgeSet
-  | ⟨e, .inl ()⟩ => ⟨Sym2.map Sum.inl e.1, by
+  | ⟨e, .inl ()⟩ => ⟨Sym2.map Sum.inl e.val, by
       rcases e with ⟨q, hq⟩; induction q using Sym2.ind with | _ a b => exact hq⟩
   | ⟨e, .inr (.inl (⟨u, hu⟩, w))⟩ => ⟨s(Sum.inl u, Sum.inr (e, w)), hu⟩
-  | ⟨e, .inr (.inr t)⟩ => ⟨Sym2.map (fun w ↦ Sum.inr (e, w)) t.1, by
+  | ⟨e, .inr (.inr t)⟩ => ⟨Sym2.map (fun w ↦ Sum.inr (e, w)) t.val, by
       rcases t with ⟨r, hr⟩; induction r using Sym2.ind with | _ w₁ w₂ => exact ⟨rfl, hr⟩⟩
 
 private lemma edgeCoronaEdgeInv_bijective (G : SimpleGraph V) (H : SimpleGraph W) :
@@ -341,12 +347,12 @@ private lemma edgeCoronaEdgeInv_bijective (G : SimpleGraph V) (H : SimpleGraph W
       rcases x₂ with ⟨⟩ | ⟨⟨u₂, hu₂⟩, w₂⟩ | ⟨r₂, hr₂⟩ <;> dsimp [edgeCoronaEdgeInv] at hv
     · obtain rfl := Subtype.ext (Sym2.map.injective Sum.inl_injective hv); rfl
     · obtain ⟨_, _, hm'⟩ := Sym2.mem_map.mp (hv ▸ Sym2.mem_mk_right _ _ :
-        Sum.inr (e₂, w₂) ∈ Sym2.map Sum.inl e₁.1); exact absurd hm' Sum.inl_ne_inr
+        Sum.inr (e₂, w₂) ∈ Sym2.map Sum.inl e₁.val); exact absurd hm' Sum.inl_ne_inr
     · induction r₂ using Sym2.ind with | _ a b =>
       obtain ⟨_, _, hm'⟩ := Sym2.mem_map.mp (hv ▸ Sym2.mem_mk_left _ _ :
-        Sum.inr (e₂, a) ∈ Sym2.map Sum.inl e₁.1); exact absurd hm' Sum.inl_ne_inr
+        Sum.inr (e₂, a) ∈ Sym2.map Sum.inl e₁.val); exact absurd hm' Sum.inl_ne_inr
     · obtain ⟨_, _, hm'⟩ := Sym2.mem_map.mp (hv.symm ▸ Sym2.mem_mk_right _ _ :
-        Sum.inr (e₁, w₁) ∈ Sym2.map Sum.inl e₂.1); exact absurd hm' Sum.inl_ne_inr
+        Sum.inr (e₁, w₁) ∈ Sym2.map Sum.inl e₂.val); exact absurd hm' Sum.inl_ne_inr
     · rcases Sym2.eq_iff.mp hv with ⟨h1, h2⟩ | ⟨h1, _⟩
       · obtain rfl := Sum.inl.inj h1; obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Sum.inr.inj h2); rfl
       · exact absurd h1 Sum.inl_ne_inr
@@ -356,7 +362,7 @@ private lemma edgeCoronaEdgeInv_bijective (G : SimpleGraph V) (H : SimpleGraph W
       exact absurd hm'.symm Sum.inl_ne_inr
     · induction r₁ using Sym2.ind with | _ a b =>
       obtain ⟨_, _, hm'⟩ := Sym2.mem_map.mp (hv.symm ▸ Sym2.mem_mk_left _ _ :
-        Sum.inr (e₁, a) ∈ Sym2.map Sum.inl e₂.1); exact absurd hm' Sum.inl_ne_inr
+        Sum.inr (e₁, a) ∈ Sym2.map Sum.inl e₂.val); exact absurd hm' Sum.inl_ne_inr
     · induction r₁ using Sym2.ind with | _ a b =>
       obtain ⟨_, _, hm'⟩ := Sym2.mem_map.mp (hv.symm ▸ Sym2.mem_mk_left _ _ :
         Sum.inl u₂ ∈ Sym2.map (fun w ↦ Sum.inr (e₁, w)) s(a, b))
@@ -386,29 +392,29 @@ private lemma edgeCoronaEdgeInv_bijective (G : SimpleGraph V) (H : SimpleGraph W
 base edges (`Unit`), cross edges (`{u : V // u ∈ e.1} × W`), and fiber edges (`H.edgeSet`). -/
 noncomputable def edgeCoronaEdgeEquiv (G : SimpleGraph V) (H : SimpleGraph W) :
     (G.edgeCorona H).edgeSet ≃
-      Σ e : G.edgeSet, Unit ⊕ ({u : V // u ∈ e.1} × W) ⊕ H.edgeSet :=
+      Σ e : G.edgeSet, Unit ⊕ ({u : V // u ∈ e.val} × W) ⊕ H.edgeSet :=
   (Equiv.ofBijective (edgeCoronaEdgeInv G H) (edgeCoronaEdgeInv_bijective G H)).symm
 
 @[simp] lemma edgeCoronaEdgeEquiv_symm_inl (G : SimpleGraph V) (H : SimpleGraph W)
     (e : G.edgeSet) : ((edgeCoronaEdgeEquiv G H).symm ⟨e, Sum.inl ()⟩ :
-      Sym2 (V ⊕ (G.edgeSet × W))) = Sym2.map Sum.inl e.1 := by rw [edgeCoronaEdgeEquiv]; rfl
+      Sym2 (V ⊕ (G.edgeSet × W))) = Sym2.map Sum.inl e.val := by rw [edgeCoronaEdgeEquiv]; rfl
 
 @[simp] lemma edgeCoronaEdgeEquiv_symm_inr_inl (G : SimpleGraph V) (H : SimpleGraph W)
-    (e : G.edgeSet) (u : {v : V // v ∈ e.1}) (w : W) :
+    (e : G.edgeSet) (u : {v : V // v ∈ e.val}) (w : W) :
     ((edgeCoronaEdgeEquiv G H).symm ⟨e, Sum.inr (Sum.inl (u, w))⟩ :
-      Sym2 (V ⊕ (G.edgeSet × W))) = s(Sum.inl u.1, Sum.inr (e, w)) := by
+      Sym2 (V ⊕ (G.edgeSet × W))) = s(Sum.inl u.val, Sum.inr (e, w)) := by
   rw [edgeCoronaEdgeEquiv]; rfl
 
 @[simp] lemma edgeCoronaEdgeEquiv_symm_inr_inr (G : SimpleGraph V) (H : SimpleGraph W)
     (e : G.edgeSet) (t : H.edgeSet) :
     ((edgeCoronaEdgeEquiv G H).symm ⟨e, Sum.inr (Sum.inr t)⟩ :
-      Sym2 (V ⊕ (G.edgeSet × W))) = Sym2.map (fun w ↦ Sum.inr (e, w)) t.1 := by
+      Sym2 (V ⊕ (G.edgeSet × W))) = Sym2.map (fun w ↦ Sum.inr (e, w)) t.val := by
   rw [edgeCoronaEdgeEquiv]; rfl
 
 /-- Finiteness of `(G.edgeCorona H).edgeSet` when `G.edgeSet` and `W` are finite. -/
 instance instFiniteEdgeCoronaEdgeSet (G : SimpleGraph V) (H : SimpleGraph W)
     [Finite G.edgeSet] [Finite W] : Finite (G.edgeCorona H).edgeSet := by
-  have _ : ∀ e : G.edgeSet, Finite {u : V // u ∈ e.1} :=
+  have _ : ∀ e : G.edgeSet, Finite {u : V // u ∈ e.val} :=
     fun e ↦ (finite_mem_edgeSet G e).to_subtype
   exact Finite.of_equiv _ (edgeCoronaEdgeEquiv G H).symm
 
@@ -419,18 +425,18 @@ theorem ncard_edgeSet_edgeCorona (G : SimpleGraph V) (H : SimpleGraph W)
     (G.edgeCorona H).edgeSet.ncard =
       G.edgeSet.ncard * (1 + 2 * Nat.card W + H.edgeSet.ncard) := by
   classical
-  have _ : ∀ e : G.edgeSet, Finite {u : V // u ∈ e.1} :=
+  have _ : ∀ e : G.edgeSet, Finite {u : V // u ∈ e.val} :=
     fun e ↦ (finite_mem_edgeSet G e).to_subtype
   let _ : Fintype G.edgeSet := Fintype.ofFinite _; let _ : Fintype W := Fintype.ofFinite _
   let _ : Fintype H.edgeSet := Fintype.ofFinite _
-  let _ : ∀ e : G.edgeSet, Fintype {u : V // u ∈ e.1} := fun _ ↦ Fintype.ofFinite _
+  let _ : ∀ e : G.edgeSet, Fintype {u : V // u ∈ e.val} := fun _ ↦ Fintype.ofFinite _
   rw [← Nat.card_coe_set_eq, Nat.card_congr (edgeCoronaEdgeEquiv G H),
     Nat.card_eq_fintype_card, Fintype.card_sigma]
-  have hfib : ∀ e : G.edgeSet, Fintype.card (Unit ⊕ ({u : V // u ∈ e.1} × W) ⊕ H.edgeSet) =
+  have hfib : ∀ e : G.edgeSet, Fintype.card (Unit ⊕ ({u : V // u ∈ e.val} × W) ⊕ H.edgeSet) =
       1 + 2 * Nat.card W + H.edgeSet.ncard := fun e ↦ by
-    have h2 : Fintype.card {u : V // u ∈ e.1} = 2 := by
+    have h2 : Fintype.card {u : V // u ∈ e.val} = 2 := by
       rw [← Nat.card_eq_fintype_card,
-        show Nat.card {u : V // u ∈ e.1} = Nat.card ↥({u : V | u ∈ e.1} : Set V) from rfl,
+        show Nat.card {u : V // u ∈ e.val} = Nat.card ↥({u : V | u ∈ e.val} : Set V) from rfl,
         Nat.card_coe_set_eq]
       exact (mem_edgeSet_endpoints_finite_ncard G e).2
     rw [Fintype.card_sum, Fintype.card_sum, Fintype.card_unit, Fintype.card_prod, h2,
@@ -447,18 +453,18 @@ theorem edgeCorona_inducedWeight_inr [AddCommMonoid M]
     (f : (G.edgeCorona H).EdgeLabeling M) (e : G.edgeSet) (w : W) :
     (G.edgeCorona H).inducedWeight f (Sum.inr (e, w)) =
       (∑ u ∈ (finite_mem_edgeSet G e).toFinset.attach,
-        f ⟨s(Sum.inl u.1, Sum.inr (e, w)), (G.edgeCorona H).mem_edgeSet.mpr
-          (edgeCorona_adj_inl_inr.mpr ((Set.Finite.mem_toFinset _).mp u.2))⟩) +
+        f ⟨s(Sum.inl u.val, Sum.inr (e, w)), (G.edgeCorona H).mem_edgeSet.mpr
+          (edgeCorona_adj_inl_inr.mpr ((Set.Finite.mem_toFinset _).mp u.property))⟩) +
         H.inducedWeight (f.pullback (Embedding.edgeCoronaFiber G H e).toHom) w := by
   classical
   let f₀ : (G.edgeCorona H).edgeSet → M := f
   let U : Finset V := (finite_mem_edgeSet G e).toFinset
   let I : Finset (G.edgeCorona H).edgeSet := (Set.toFinite {s : (G.edgeCorona H).edgeSet |
-    s.1 ∈ (G.edgeCorona H).incidenceSet (Sum.inr (e, w))}).toFinset
+    s.val ∈ (G.edgeCorona H).incidenceSet (Sum.inr (e, w))}).toFinset
   let gU : {v : V // v ∈ U} → (G.edgeCorona H).edgeSet := fun u ↦
-    ⟨s(Sum.inl u.1, Sum.inr (e, w)), (G.edgeCorona H).mem_edgeSet.mpr
-      (edgeCorona_adj_inl_inr.mpr ((Set.Finite.mem_toFinset _).mp u.2))⟩
-  let IH : Finset H.edgeSet := (Set.toFinite {t : H.edgeSet | t.1 ∈ H.incidenceSet w}).toFinset
+    ⟨s(Sum.inl u.val, Sum.inr (e, w)), (G.edgeCorona H).mem_edgeSet.mpr
+      (edgeCorona_adj_inl_inr.mpr ((Set.Finite.mem_toFinset _).mp u.property))⟩
+  let IH : Finset H.edgeSet := (Set.toFinite {t : H.edgeSet | t.val ∈ H.incidenceSet w}).toFinset
   let fib : H.edgeSet → (G.edgeCorona H).edgeSet :=
     (Embedding.edgeCoronaFiber G H e).toHom.mapEdgeSet
   have hgU_inj : Function.Injective gU := fun u₁ u₂ h ↦ by
@@ -469,7 +475,7 @@ theorem edgeCorona_inducedWeight_inr [AddCommMonoid M]
   have hdisj : Disjoint (U.attach.image gU) (IH.image fib) := by
     rw [Finset.disjoint_left]; rintro s hs1 hs2
     obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hs1; obtain ⟨t, _, ht⟩ := Finset.mem_image.mp hs2
-    obtain ⟨_, _, hm'⟩ := Sym2.mem_map.mp (ht ▸ Sym2.mem_mk_left _ _ : Sum.inl u.1 ∈ (fib t).1)
+    obtain ⟨_, _, hm'⟩ := Sym2.mem_map.mp (ht ▸ Sym2.mem_mk_left _ _ : Sum.inl u.val ∈ (fib t).val)
     exact Sum.inl_ne_inr hm'.symm
   have hI_eq : I = U.attach.image gU ∪ IH.image fib := by
     ext s; simp only [I, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_union,
@@ -477,7 +483,7 @@ theorem edgeCorona_inducedWeight_inr [AddCommMonoid M]
     refine ⟨fun hs ↦ ?_, ?_⟩
     · obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.mp hs.2
       have hadj : (G.edgeCorona H).Adj (Sum.inr (e, w)) y :=
-        (G.edgeCorona H).mem_edgeSet.mp (hy ▸ s.2)
+        (G.edgeCorona H).mem_edgeSet.mp (hy ▸ s.property)
       rcases y with v | ⟨e', w'⟩
       · exact Or.inl ⟨⟨v, (Set.Finite.mem_toFinset _).mpr hadj⟩,
           Subtype.ext (Sym2.eq_swap.trans hy.symm)⟩
@@ -487,9 +493,9 @@ theorem edgeCorona_inducedWeight_inr [AddCommMonoid M]
         exact H.mk'_mem_incidenceSet_left_iff.mpr hww'
     · rintro (⟨u, rfl⟩ | ⟨⟨r, hr⟩, ht, rfl⟩)
       · exact (G.edgeCorona H).mk'_mem_incidenceSet_right_iff.mpr
-          (edgeCorona_adj_inl_inr.mpr ((Set.Finite.mem_toFinset _).mp u.2))
+          (edgeCorona_adj_inl_inr.mpr ((Set.Finite.mem_toFinset _).mp u.property))
       · rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at ht
-        refine ⟨(fib ⟨r, hr⟩).2, Sym2.mem_map.mpr ⟨w, ht.2, rfl⟩⟩
+        refine ⟨(fib ⟨r, hr⟩).property, Sym2.mem_map.mpr ⟨w, ht.2, rfl⟩⟩
   rw [inducedWeight_def, inducedWeight_def]
   change ∑ s ∈ I, f₀ s = (∑ u ∈ U.attach, f₀ (gU u)) + ∑ t ∈ IH, f₀ (fib t)
   rw [hI_eq, Finset.sum_union hdisj, Finset.sum_image (fun _ _ _ _ h ↦ hgU_inj h),
@@ -499,7 +505,7 @@ theorem edgeCorona_inducedWeight_inr [AddCommMonoid M]
 `e.1 = s(u, v)`. -/
 theorem edgeCorona_inducedWeight_inr_mk [AddCommMonoid M]
     [Finite (G.edgeCorona H).edgeSet] [Finite H.edgeSet]
-    (f : (G.edgeCorona H).EdgeLabeling M) {e : G.edgeSet} {u v : V} (he : e.1 = s(u, v))
+    (f : (G.edgeCorona H).EdgeLabeling M) {e : G.edgeSet} {u v : V} (he : e.val = s(u, v))
     (w : W) :
     (G.edgeCorona H).inducedWeight f (Sum.inr (e, w)) =
       f ⟨s(Sum.inl u, Sum.inr (e, w)), (G.edgeCorona H).mem_edgeSet.mpr
@@ -509,7 +515,7 @@ theorem edgeCorona_inducedWeight_inr_mk [AddCommMonoid M]
         H.inducedWeight (f.pullback (Embedding.edgeCoronaFiber G H e).toHom) w := by
   classical
   rw [edgeCorona_inducedWeight_inr]; congr 1
-  have huv : u ≠ v := G.ne_of_adj (G.mem_edgeSet.mp (he ▸ e.2))
+  have huv : u ≠ v := G.ne_of_adj (G.mem_edgeSet.mp (he ▸ e.property))
   let U : Finset V := (finite_mem_edgeSet G e).toFinset
   have hU : U = {u, v} := by ext x; simp [U, he, Sym2.mem_iff]
   have hpair : U.attach = ({⟨u, by rw [hU]; simp⟩, ⟨v, by rw [hU]; simp⟩} :
@@ -523,7 +529,7 @@ fiber): simply the sum of the two incident cross-edge labels. -/
 theorem edgeCorona_inducedWeight_bot_inr [AddCommMonoid M]
     [Finite (G.edgeCorona (⊥ : SimpleGraph W)).edgeSet]
     (f : (G.edgeCorona (⊥ : SimpleGraph W)).EdgeLabeling M) {e : G.edgeSet} {u v : V}
-    (he : e.1 = s(u, v)) (w : W) :
+    (he : e.val = s(u, v)) (w : W) :
     (G.edgeCorona (⊥ : SimpleGraph W)).inducedWeight f (Sum.inr (e, w)) =
       f ⟨s(Sum.inl u, Sum.inr (e, w)), (G.edgeCorona (⊥ : SimpleGraph W)).mem_edgeSet.mpr
             (edgeCorona_adj_inl_inr.mpr (he ▸ Sym2.mem_mk_left u v))⟩ +
@@ -540,23 +546,23 @@ theorem edgeCorona_inducedWeight_inl [AddCommMonoid M] [Finite G.edgeSet] [Finit
     (f : (G.edgeCorona H).EdgeLabeling M) (u : V) :
     (G.edgeCorona H).inducedWeight f (Sum.inl u) =
       G.inducedWeight (f.pullback (Embedding.edgeCoronaInl G H).toHom) u +
-        ∑ p ∈ (Set.toFinite {p : G.edgeSet × W | u ∈ p.1.1}).toFinset.attach,
-          f ⟨s(Sum.inl u, Sum.inr p.1), (G.edgeCorona H).mem_edgeSet.mpr
+        ∑ p ∈ (Set.toFinite {p : G.edgeSet × W | u ∈ p.1.val}).toFinset.attach,
+          f ⟨s(Sum.inl u, Sum.inr p.val), (G.edgeCorona H).mem_edgeSet.mpr
             (edgeCorona_adj_inl_inr.mpr
               ((Set.Finite.mem_toFinset
-                (Set.toFinite {p : G.edgeSet × W | u ∈ p.1.1})).mp p.2))⟩ := by
+                (Set.toFinite {p : G.edgeSet × W | u ∈ p.1.val})).mp p.property))⟩ := by
   classical
   let f₀ : (G.edgeCorona H).edgeSet → M := f
   let I : Finset (G.edgeCorona H).edgeSet := (Set.toFinite {s : (G.edgeCorona H).edgeSet |
-    s.1 ∈ (G.edgeCorona H).incidenceSet (Sum.inl u)}).toFinset
-  let IG : Finset G.edgeSet := (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet u}).toFinset
-  let hfinP := Set.toFinite {p : G.edgeSet × W | u ∈ p.1.1}
+    s.val ∈ (G.edgeCorona H).incidenceSet (Sum.inl u)}).toFinset
+  let IG : Finset G.edgeSet := (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet u}).toFinset
+  let hfinP := Set.toFinite {p : G.edgeSet × W | u ∈ p.1.val}
   let P : Finset (G.edgeSet × W) := hfinP.toFinset
   let base : G.edgeSet → (G.edgeCorona H).edgeSet :=
     (Embedding.edgeCoronaInl G H).toHom.mapEdgeSet
   let cross : {p : G.edgeSet × W // p ∈ P} → (G.edgeCorona H).edgeSet := fun p ↦
-    ⟨s(Sum.inl u, Sum.inr p.1), (G.edgeCorona H).mem_edgeSet.mpr
-      (edgeCorona_adj_inl_inr.mpr ((Set.Finite.mem_toFinset hfinP).mp p.2))⟩
+    ⟨s(Sum.inl u, Sum.inr p.val), (G.edgeCorona H).mem_edgeSet.mpr
+      (edgeCorona_adj_inl_inr.mpr ((Set.Finite.mem_toFinset hfinP).mp p.property))⟩
   have hbase_inj : Function.Injective base := Hom.mapEdgeSet.injective
     (Embedding.edgeCoronaInl G H).toHom (Embedding.edgeCoronaInl G H).injective
   have hcross_inj : Function.Injective cross := fun p₁ p₂ h ↦ by
@@ -567,7 +573,7 @@ theorem edgeCorona_inducedWeight_inl [AddCommMonoid M] [Finite G.edgeSet] [Finit
     obtain ⟨⟨q, hq⟩, _, rfl⟩ := Finset.mem_image.mp hs1
     obtain ⟨p, _, hp⟩ := Finset.mem_image.mp hs2
     obtain ⟨_, _, hm'⟩ := Sym2.mem_map.mp
-      (hp ▸ Sym2.mem_mk_right _ _ : Sum.inr p.1 ∈ (base ⟨q, hq⟩).1)
+      (hp ▸ Sym2.mem_mk_right _ _ : Sum.inr p.val ∈ (base ⟨q, hq⟩).val)
     exact Sum.inl_ne_inr hm'
   have hI_eq : I = IG.image base ∪ P.attach.image cross := by
     ext s; simp only [I, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_union,
@@ -575,7 +581,7 @@ theorem edgeCorona_inducedWeight_inl [AddCommMonoid M] [Finite G.edgeSet] [Finit
     refine ⟨fun hs ↦ ?_, ?_⟩
     · obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.mp hs.2
       have hadj : (G.edgeCorona H).Adj (Sum.inl u) y :=
-        (G.edgeCorona H).mem_edgeSet.mp (hy ▸ s.2)
+        (G.edgeCorona H).mem_edgeSet.mp (hy ▸ s.property)
       rcases y with v | p
       · refine Or.inl ⟨⟨s(u, v), G.mem_edgeSet.mpr hadj⟩, ?_, Subtype.ext hy.symm⟩
         rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
@@ -583,9 +589,9 @@ theorem edgeCorona_inducedWeight_inl [AddCommMonoid M] [Finite G.edgeSet] [Finit
       · exact Or.inr ⟨⟨p, (Set.Finite.mem_toFinset hfinP).mpr hadj⟩, Subtype.ext hy.symm⟩
     · rintro (⟨⟨q, hq⟩, he, rfl⟩ | ⟨p, rfl⟩)
       · rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he
-        refine ⟨(base ⟨q, hq⟩).2, Sym2.mem_map.mpr ⟨u, he.2, rfl⟩⟩
+        refine ⟨(base ⟨q, hq⟩).property, Sym2.mem_map.mpr ⟨u, he.2, rfl⟩⟩
       · exact (G.edgeCorona H).mk'_mem_incidenceSet_left_iff.mpr
-          (edgeCorona_adj_inl_inr.mpr ((Set.Finite.mem_toFinset hfinP).mp p.2))
+          (edgeCorona_adj_inl_inr.mpr ((Set.Finite.mem_toFinset hfinP).mp p.property))
   rw [inducedWeight_def, inducedWeight_def]
   change ∑ s ∈ I, f₀ s = (∑ e ∈ IG, f₀ (base e)) + ∑ p ∈ P.attach, f₀ (cross p)
   rw [hI_eq, Finset.sum_union hdisj, Finset.sum_image (fun _ _ _ _ h ↦ hbase_inj h),
@@ -654,7 +660,7 @@ theorem chromaticNumber_edgeCorona (hG : G.edgeSet.Nonempty) :
     rw [← hN_eq, chromaticNumber_le_iff_colorable]
     obtain ⟨CG⟩ := hm_col.mono (le_max_left m (k + 2)); obtain ⟨CH⟩ := hk_col
     let forbid : G.edgeSet → Finset (Fin N) := fun e ↦
-      Finset.univ.filter fun c ↦ ∃ u ∈ e.1, CG u = c
+      Finset.univ.filter fun c ↦ ∃ u ∈ e.val, CG u = c
     have hcard_forbid : ∀ e : G.edgeSet, (forbid e).card = 2 := fun ⟨q, hq⟩ ↦ by
       induction q using Sym2.ind with | _ u v =>
         have hset : forbid ⟨s(u, v), hq⟩ = {CG u, CG v} := by
@@ -665,17 +671,17 @@ theorem chromaticNumber_edgeCorona (hG : G.edgeSet.Nonempty) :
       have hkN : k + 2 ≤ N := le_max_right m (k + 2); omega
     let emb : ∀ e : G.edgeSet, Fin k ↪ {c : Fin N // c ∉ forbid e} := fun e ↦
       (Function.Embedding.nonempty_of_card_le (by simpa using hrem e)).some
-    refine ⟨Coloring.mk (fun | .inl u => CG u | .inr (e, w) => (emb e (CH w)).1) ?_⟩
+    refine ⟨Coloring.mk (fun | .inl u => CG u | .inr (e, w) => (emb e (CH w)).val) ?_⟩
     rintro (u | ⟨e₁, w₁⟩) (v | ⟨e₂, w₂⟩) hadj
     · exact CG.valid hadj
     · simp only [edgeCorona_adj_inl_inr] at hadj; intro heq
       have hmem : CG u ∈ forbid e₂ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, u, hadj, rfl⟩
-      have heq' : CG u = (emb e₂ (CH w₂)).1 := heq
-      exact (emb e₂ (CH w₂)).2 (heq' ▸ hmem)
+      have heq' : CG u = (emb e₂ (CH w₂)).val := heq
+      exact (emb e₂ (CH w₂)).property (heq' ▸ hmem)
     · simp only [edgeCorona_adj_inr_inl] at hadj; intro heq
       have hmem : CG v ∈ forbid e₁ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, v, hadj, rfl⟩
-      have heq' : CG v = (emb e₁ (CH w₁)).1 := heq.symm
-      exact (emb e₁ (CH w₁)).2 (heq' ▸ hmem)
+      have heq' : CG v = (emb e₁ (CH w₁)).val := heq.symm
+      exact (emb e₁ (CH w₁)).property (heq' ▸ hmem)
     · simp only [edgeCorona_adj_inr_inr] at hadj; rcases hadj with ⟨rfl, hw⟩; intro heq
       exact CH.valid hw ((emb e₁).injective (Subtype.ext heq))
   · refine max_le (chromaticNumber_mono_of_hom (Embedding.edgeCoronaInl G H).toHom) ?_

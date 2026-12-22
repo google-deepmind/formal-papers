@@ -41,6 +41,11 @@ in finitely generated submonoids of `FreeGroup α`.
   `FreeGroup.decidableMemSubmonoidClosureFinset`: computable `Bool`-valued decision procedures
   and `DecidablePred` instances for finitely generated submonoids of `FreeGroup α`, together with
   nontrivial positive and negative witnesses on `FreeGroup (Fin 2)`.
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -663,7 +668,7 @@ theorem flowerEpsilonNFA_def [DecidableEq α] (W : List (List (α × Bool))) :
 private def flowerPrefix {W : List (List (α × Bool))} :
     FlowerState W → FreeMonoid (α × Bool)
   | none => 1
-  | some ⟨i, j⟩ => ofList (W[i].take j.1)
+  | some ⟨i, j⟩ => ofList (W[i].take j.val)
 
 private lemma flowerPrefix_mul_mem_of_isPath [DecidableEq α] {W : List (List (α × Bool))}
     {s : FlowerState W} {x' : List (Option (α × Bool))}
@@ -688,10 +693,10 @@ private lemma flowerPrefix_mul_mem_of_isPath [DecidableEq α] {W : List (List (�
       rw [List.reduceOption_cons_of_some]
       rcases mem_flowerTrans_iff.mp hstep with ⟨i, j, rfl, rfl, rfl⟩
       simp only [flowerPrefix, Fin.val_castSucc, Fin.val_succ] at ih' ⊢
-      have htake : W[i].take (j.1 + 1) = W[i].take j.1 ++ [W[i][j.1]] := by
-        rw [List.take_add_one, List.getElem?_eq_getElem j.2, Option.toList_some]
-      have hmul : ofList (W[i].take j.1) * ofList (W[i][j] :: xs.reduceOption) =
-          ofList (W[i].take (j.1 + 1)) * ofList xs.reduceOption := by
+      have htake : W[i].take (j.val + 1) = W[i].take j.val ++ [W[i][j.val]] := by
+        rw [List.take_add_one, List.getElem?_eq_getElem j.isLt, Option.toList_some]
+      have hmul : ofList (W[i].take j.val) * ofList (W[i][j] :: xs.reduceOption) =
+          ofList (W[i].take (j.val + 1)) * ofList xs.reduceOption := by
         apply FreeMonoid.ext
         simp only [toList_mul, htake, List.append_assoc, List.singleton_append]
         rfl
@@ -1014,7 +1019,7 @@ theorem decideMemCancelClosureList_perm [DecidableEq α] {W₁ W₂ : List (List
 `cancelClosure (Submonoid.closure S)` for `S : Finset (FreeMonoid (α × Bool))`. -/
 def decideMemCancelClosure [DecidableEq α] (S : Finset (FreeMonoid (α × Bool)))
     (w : FreeMonoid (α × Bool)) : Bool :=
-  Quot.liftOn (S.image toList).1
+  Quot.liftOn (S.image toList).val
     (fun W ↦ decideMemCancelClosureList W w)
     (fun _ _ hperm ↦ decideMemCancelClosureList_perm hperm w)
 
@@ -1022,7 +1027,7 @@ def decideMemCancelClosure [DecidableEq α] (S : Finset (FreeMonoid (α × Bool)
 theorem decideMemCancelClosure_def [DecidableEq α] (S : Finset (FreeMonoid (α × Bool)))
     (w : FreeMonoid (α × Bool)) :
     decideMemCancelClosure S w =
-      Quot.liftOn (S.image toList).1
+      Quot.liftOn (S.image toList).val
         (fun W ↦ decideMemCancelClosureList W w)
         (fun _ _ hperm ↦ decideMemCancelClosureList_perm hperm w) := rfl
 
@@ -1032,16 +1037,16 @@ theorem decideMemCancelClosure_def [DecidableEq α] (S : Finset (FreeMonoid (α 
     decideMemCancelClosure S w = true ↔
       w ∈ cancelClosure (Submonoid.closure (S : Set (FreeMonoid (α × Bool)))) := by
   rw [decideMemCancelClosure_def]
-  rcases Quot.exists_rep (S.image toList).1 with ⟨W, hW⟩
+  rcases Quot.exists_rep (S.image toList).val with ⟨W, hW⟩
   rw [← hW]
   change decideMemCancelClosureList W w = true ↔ _
   rw [decideMemCancelClosureList_eq_true_iff]
   have hset : ofList '' {u | u ∈ W} = (S : Set (FreeMonoid (α × Bool))) :=
     image_ofList_setOf_mem W (S : Set (FreeMonoid (α × Bool))) fun u ↦ by
       have h1 : u ∈ W ↔ u ∈ (W : Multiset (List (α × Bool))) := Multiset.mem_coe.symm
-      have h2 : u ∈ (S.image toList).1 ↔ u ∈ S.image toList := Iff.rfl
-      have hW' : (W : Multiset (List (α × Bool))) = (S.image toList).1 :=
-        (Multiset.quot_mk_to_coe'' W).symm.trans hW
+      have h2 : u ∈ (S.image toList).val ↔ u ∈ S.image toList := Iff.rfl
+      have hW' : (W : Multiset (List (α × Bool))) = (S.image toList).val :=
+        (Multiset.quot_mk_to_coe' W).symm.trans hW
       rw [h1, hW', h2]
       simp only [Finset.mem_image, Finset.mem_coe]
       exact ⟨fun ⟨v, hv, hvu⟩ ↦ hvu ▸ (ofList_toList v).symm ▸ hv,
@@ -1128,14 +1133,14 @@ theorem decideMemSubmonoidClosureList_perm {W₁ W₂ : List (FreeGroup α)}
 /-- Computable `Bool`-valued decision procedure testing whether `g : FreeGroup α` belongs to
 `Submonoid.closure (S : Set (FreeGroup α))` for a finite subset `S : Finset (FreeGroup α)`. -/
 def decideMemSubmonoidClosure (S : Finset (FreeGroup α)) (g : FreeGroup α) : Bool :=
-  Quot.liftOn S.1
+  Quot.liftOn S.val
     (fun W ↦ decideMemSubmonoidClosureList W g)
     (fun _ _ hperm ↦ decideMemSubmonoidClosureList_perm hperm g)
 
 /-- Definitional unfolding of `FreeGroup.decideMemSubmonoidClosure`. -/
 theorem decideMemSubmonoidClosure_def (S : Finset (FreeGroup α)) (g : FreeGroup α) :
     decideMemSubmonoidClosure S g =
-      Quot.liftOn S.1
+      Quot.liftOn S.val
         (fun W ↦ decideMemSubmonoidClosureList W g)
         (fun _ _ hperm ↦ decideMemSubmonoidClosureList_perm hperm g) := rfl
 
@@ -1145,16 +1150,16 @@ theorem decideMemSubmonoidClosure_def (S : Finset (FreeGroup α)) (g : FreeGroup
     (g : FreeGroup α) :
     decideMemSubmonoidClosure S g = true ↔ g ∈ Submonoid.closure (S : Set (FreeGroup α)) := by
   rw [decideMemSubmonoidClosure_def]
-  rcases Quot.exists_rep S.1 with ⟨W, hW⟩
+  rcases Quot.exists_rep S.val with ⟨W, hW⟩
   rw [← hW]
   change decideMemSubmonoidClosureList W g = true ↔ _
   rw [decideMemSubmonoidClosureList_eq_true_iff]
   have hset : ({x | x ∈ W} : Set (FreeGroup α)) = (S : Set (FreeGroup α)) := by
     ext x
     have h1 : x ∈ W ↔ x ∈ (W : Multiset (FreeGroup α)) := Multiset.mem_coe.symm
-    have h2 : x ∈ S.1 ↔ x ∈ S := Iff.rfl
-    have hW' : (W : Multiset (FreeGroup α)) = S.1 :=
-      (Multiset.quot_mk_to_coe'' W).symm.trans hW
+    have h2 : x ∈ S.val ↔ x ∈ S := Iff.rfl
+    have hW' : (W : Multiset (FreeGroup α)) = S.val :=
+      (Multiset.quot_mk_to_coe' W).symm.trans hW
     change x ∈ W ↔ x ∈ S
     rw [h1, hW', h2]
   rw [hset]

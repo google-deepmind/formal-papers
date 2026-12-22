@@ -121,8 +121,9 @@ theorem torso_adj_iff_adhesionSet {G : SimpleGraph V} {T : SimpleGraph I} {X : I
     (G.torso T X t).Adj u v ↔
       (G.induce (X t)).Adj u v ∨
         (u ≠ v ∧ ∃ s : I, T.Adj t s ∧
-          u.1 ∈ adhesionSet X s(t, s) ∧ v.1 ∈ adhesionSet X s(t, s)) := by
-  simp only [torso_adj_iff, induce_adj, adhesionSet_mk, Set.mem_inter_iff, u.2, v.2, true_and]
+          u.val ∈ adhesionSet X s(t, s) ∧ v.val ∈ adhesionSet X s(t, s)) := by
+  simp only [torso_adj_iff, induce_adj, adhesionSet_mk, Set.mem_inter_iff, u.property, v.property,
+      true_and]
   exact ⟨fun ⟨hne, h⟩ ↦ h.imp id fun hs ↦ ⟨hne, hs⟩,
     fun h ↦ h.elim (fun hadj ↦ ⟨Subtype.coe_ne_coe.mp hadj.ne, .inl hadj⟩)
       fun ⟨hne, hs⟩ ↦ ⟨hne, .inr hs⟩⟩
@@ -131,7 +132,7 @@ theorem torso_adj_iff_adhesionSet {G : SimpleGraph V} {T : SimpleGraph I} {X : I
 `G.torso T X t`. -/
 theorem isClique_torso_adhesionSet (G : SimpleGraph V) {T : SimpleGraph I} (X : I → Set V)
     {t s : I} (hadj : T.Adj t s) :
-    (G.torso T X t).IsClique {u : X t | u.1 ∈ adhesionSet X s(t, s)} :=
+    (G.torso T X t).IsClique {u : X t | u.val ∈ adhesionSet X s(t, s)} :=
   fun _ hu _ hv hne ↦ ⟨hne, .inr ⟨s, hadj, hu.2, hv.2⟩⟩
 
 /-- Transporting a bag family along a graph isomorphism `e : G ≃g H` induces a canonical graph
@@ -140,37 +141,38 @@ def Iso.torsoIso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (T : SimpleGraph I) (X : I → Set V) (t : I) :
     G.torso T X t ≃g H.torso T (fun s ↦ e '' X s) t where
   toEquiv :=
-    { toFun := fun u ↦ ⟨e u.1, u.1, u.2, rfl⟩
-      invFun := fun w ↦ ⟨e.symm w.1, by obtain ⟨v, hv, hve⟩ := w.2; simpa [← hve] using hv⟩
-      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.1)
-      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1) }
+    { toFun := fun u ↦ ⟨e u.val, u.val, u.property, rfl⟩
+      invFun := fun w ↦ ⟨e.symm w.val, by obtain ⟨v, hv, hve⟩ := w.property; simpa [← hve] using hv⟩
+      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.val)
+      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val) }
   map_rel_iff' {u v} := by
-    change (H.torso T (fun s ↦ e '' X s) t).Adj ⟨e u.1, u.1, u.2, rfl⟩ ⟨e v.1, v.1, v.2, rfl⟩ ↔
+    change (H.torso T (fun s ↦ e '' X s) t).Adj ⟨e u.val, u.val, u.property, rfl⟩ ⟨e v.val, v.val,
+        v.property, rfl⟩ ↔
       (G.torso T X t).Adj u v
     simp only [torso_adj_iff, ne_eq, Set.mem_image]
     refine and_congr ?_ (or_congr e.map_adj_iff (exists_congr fun s ↦
       and_congr Iff.rfl (and_congr ?_ ?_)))
     · exact ⟨fun h heq ↦ h (Subtype.ext (congrArg e (congrArg Subtype.val heq))),
         fun h heq ↦ h (Subtype.ext (e.injective (congrArg Subtype.val heq)))⟩
-    · exact ⟨fun ⟨_, hx, hxe⟩ ↦ e.injective hxe ▸ hx, fun hu ↦ ⟨u.1, hu, rfl⟩⟩
-    · exact ⟨fun ⟨_, hx, hxe⟩ ↦ e.injective hxe ▸ hx, fun hv ↦ ⟨v.1, hv, rfl⟩⟩
+    · exact ⟨fun ⟨_, hx, hxe⟩ ↦ e.injective hxe ▸ hx, fun hu ↦ ⟨u.val, hu, rfl⟩⟩
+    · exact ⟨fun ⟨_, hx, hxe⟩ ↦ e.injective hxe ▸ hx, fun hv ↦ ⟨v.val, hv, rfl⟩⟩
 
 /-- Definitional evaluation of `SimpleGraph.Iso.torsoIso`. -/
 lemma Iso.torsoIso_def {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (T : SimpleGraph I) (X : I → Set V) (t : I) (u : X t) :
-    e.torsoIso T X t u = ⟨e u.1, u.1, u.2, rfl⟩ := rfl
+    e.torsoIso T X t u = ⟨e u.val, u.val, u.property, rfl⟩ := rfl
 
 /-- Underlying-vertex evaluation of `SimpleGraph.Iso.torsoIso`. -/
 @[simp, grind =]
 lemma Iso.coe_torsoIso_apply {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (T : SimpleGraph I) (X : I → Set V) (t : I) (u : X t) :
-    ((e.torsoIso T X t u : e '' X t) : W) = e u.1 := rfl
+    ((e.torsoIso T X t u : e '' X t) : W) = e u.val := rfl
 
 /-- Underlying-vertex evaluation of the inverse of `SimpleGraph.Iso.torsoIso`. -/
 @[simp, grind =]
 lemma Iso.coe_torsoIso_symm_apply {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (T : SimpleGraph I) (X : I → Set V) (t : I) (w : e '' X t) :
-    (((e.torsoIso T X t).symm w : X t) : V) = e.symm w.1 := rfl
+    (((e.torsoIso T X t).symm w : X t) : V) = e.symm w.val := rfl
 
 /-- Reindexing a bag family `(T, X)` along an index-graph isomorphism `e : T' ≃g T` induces a
 canonical graph isomorphism `G.torso T' (fun s ↦ X (e s)) t' ≃g G.torso T X (e t')`. -/
@@ -549,7 +551,8 @@ theorem isNearlyEmbeddable_with_vortex_witness :
   let V₀ : Set (Fin 4) := {x : Fin 4 | x.val < 3}
   let W : Fin 1 → Set (Fin 4) := fun _ ↦ {x : Fin 4 | 0 < x.val}
   let ι : V₀ ↪ S.graph.V :=
-    ⟨fun x ↦ ⟨x.1.val, x.2⟩, fun _ _ h ↦ Subtype.ext (Fin.ext (congrArg (Fin.val : Fin 3 → ℕ) h))⟩
+    ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun _ _ h ↦ Subtype.ext (Fin.ext (congrArg
+        (Fin.val : Fin 3 → ℕ) h))⟩
   let f : Fin 1 ↪ S.Face := ⟨fun _ ↦ true, fun _ _ _ ↦ Subsingleton.elim _ _⟩
   have hcov : V₀ ∪ (⋃ i, W i) = Set.univ := by
     ext x; simp only [Set.mem_union, Set.mem_iUnion, Set.mem_univ, iff_true, V₀, W,
@@ -839,7 +842,7 @@ lemma gluedTorsoBag_def {X : I → Set V} {J : I → Type*} (Y : ∀ s : I, J s 
 lemma mem_gluedTorsoBag_iff {X : I → Set V} {J : I → Type*} {Y : ∀ s : I, J s → Set (X s)}
     {z : Σ s : I, J s} {v : V} :
     v ∈ gluedTorsoBag Y z ↔ ∃ hv : v ∈ X z.1, ⟨v, hv⟩ ∈ Y z.1 z.2 :=
-  ⟨fun ⟨u, hu, hvu⟩ ↦ ⟨hvu ▸ u.2, by cases u; cases hvu; exact hu⟩,
+  ⟨fun ⟨u, hu, hvu⟩ ↦ ⟨hvu ▸ u.property, by cases u; cases hvu; exact hu⟩,
     fun ⟨hv, hY⟩ ↦ ⟨⟨v, hv⟩, hY, rfl⟩⟩
 
 /-- Gluing tree decompositions `(F s, Y s)` of every torso `G.torso T X s` along attachment maps
@@ -849,7 +852,7 @@ theorem isTreeDecomposition_gluedTorso {G : SimpleGraph V} {T : SimpleGraph I} {
     {Y : ∀ s : I, J s → Set (X s)}
     (hsub : ∀ s : I, (G.torso T X s).IsTreeDecomposition (F s) (Y s))
     (attach : ∀ s : I, I → J s)
-    (hattach : ∀ ⦃s s' : I⦄, T.Adj s s' → {u : X s | u.1 ∈ X s'} ⊆ Y s (attach s s')) :
+    (hattach : ∀ ⦃s s' : I⦄, T.Adj s s' → {u : X s | u.val ∈ X s'} ⊆ Y s (attach s s')) :
     G.IsTreeDecomposition (gluedTree T F attach) (gluedTorsoBag Y) := by
   classical
   refine isTreeDecomposition_iff.mpr
@@ -865,23 +868,24 @@ theorem isTreeDecomposition_gluedTorso {G : SimpleGraph V} {T : SimpleGraph I} {
     exact ⟨⟨s, x⟩, mem_gluedTorsoBag_iff.mpr ⟨hu, hux⟩, mem_gluedTorsoBag_iff.mpr ⟨hv, hvx⟩⟩
   · intro v
     let Tv := T.induce {s : I | v ∈ X s}
-    let Fv : ∀ s : {s : I | v ∈ X s}, SimpleGraph {x : J s.1 | ⟨v, s.2⟩ ∈ Y s.1 x} :=
-      fun s ↦ (F s.1).induce {x : J s.1 | ⟨v, s.2⟩ ∈ Y s.1 x}
-    let av : ∀ s : {s : I | v ∈ X s}, {s : I | v ∈ X s} → {x : J s.1 | ⟨v, s.2⟩ ∈ Y s.1 x} :=
+    let Fv : ∀ s : {s : I | v ∈ X s}, SimpleGraph {x : J s.val | ⟨v, s.property⟩ ∈ Y s.val x} :=
+      fun s ↦ (F s.val).induce {x : J s.val | ⟨v, s.property⟩ ∈ Y s.val x}
+    let av : ∀ s : {s : I | v ∈ X s}, {s : I | v ∈ X s} →
+        {x : J s.val | ⟨v, s.property⟩ ∈ Y s.val x} :=
       fun s₁ s₂ ↦
-        if h : T.Adj s₁.1 s₂.1 then ⟨attach s₁.1 s₂.1, hattach h s₂.2⟩
-        else ⟨Classical.choose ((hsub s₁.1).exists_mem_of_vertex ⟨v, s₁.2⟩),
-          Classical.choose_spec ((hsub s₁.1).exists_mem_of_vertex ⟨v, s₁.2⟩)⟩
+        if h : T.Adj s₁.val s₂.val then ⟨attach s₁.val s₂.val, hattach h s₂.property⟩
+        else ⟨Classical.choose ((hsub s₁.val).exists_mem_of_vertex ⟨v, s₁.property⟩),
+          Classical.choose_spec ((hsub s₁.val).exists_mem_of_vertex ⟨v, s₁.property⟩)⟩
     have hconn : (gluedTree Tv Fv av).Connected :=
       connected_gluedTree (hTD.connected_fiber v)
-        (fun s ↦ (hsub s.1).connected_fiber ⟨v, s.2⟩)
+        (fun s ↦ (hsub s.val).connected_fiber ⟨v, s.property⟩)
     let φ : gluedTree Tv Fv av →g
         (gluedTree T F attach).induce {z : Σ s : I, J s | v ∈ gluedTorsoBag Y z} :=
-      { toFun := fun ⟨s, x⟩ ↦ ⟨⟨s.1, x.1⟩, mem_gluedTorsoBag_iff.mpr ⟨s.2, x.2⟩⟩
+      { toFun := fun ⟨s, x⟩ ↦ ⟨⟨s.val, x.val⟩, mem_gluedTorsoBag_iff.mpr ⟨s.property, x.property⟩⟩
         map_rel' := by
           rintro ⟨s₁, x₁⟩ ⟨s₂, x₂⟩ (⟨rfl, hadj⟩ | ⟨hadj, rfl, rfl⟩)
           · exact .inl ⟨rfl, hadj⟩
-          · have h1 : T.Adj s₁.1 s₂.1 := hadj; have h2 : T.Adj s₂.1 s₁.1 := h1.symm
+          · have h1 : T.Adj s₁.val s₂.val := hadj; have h2 : T.Adj s₂.val s₁.val := h1.symm
             exact .inr ⟨h1, by simp only [av, h1, dite_true], by simp only [av, h2, dite_true]⟩ }
     rintro ⟨⟨s₁, x₁⟩, h1⟩ ⟨⟨s₂, x₂⟩, h2⟩
     obtain ⟨hs₁, hx₁⟩ := mem_gluedTorsoBag_iff.mp h1
@@ -895,7 +899,7 @@ theorem isTreeDecompositionOfWidthLe_gluedTorso {G : SimpleGraph V} {T : SimpleG
     {F : ∀ s : I, SimpleGraph (J s)} {Y : ∀ s : I, J s → Set (X s)} {w : ℕ}
     (hsub : ∀ s : I, (G.torso T X s).IsTreeDecompositionOfWidthLe (F s) (Y s) w)
     (attach : ∀ s : I, I → J s)
-    (hattach : ∀ ⦃s s' : I⦄, T.Adj s s' → {u : X s | u.1 ∈ X s'} ⊆ Y s (attach s s')) :
+    (hattach : ∀ ⦃s s' : I⦄, T.Adj s s' → {u : X s | u.val ∈ X s'} ⊆ Y s (attach s s')) :
     G.IsTreeDecompositionOfWidthLe (gluedTree T F attach) (gluedTorsoBag Y) w := by
   refine ⟨isTreeDecomposition_gluedTorso hTD (fun s ↦ (hsub s).1) attach hattach, ?_⟩
   rintro ⟨s, x⟩; obtain ⟨hfin, hcard⟩ := (hsub s).2 x
@@ -913,7 +917,7 @@ theorem hasTreewidthLe_of_torso_hasTreewidthLe [Finite I] {G : SimpleGraph V} {T
     intro s
     by_cases hne : (X s).Nonempty
     · exact htw s hne
-    · have his : IsEmpty (X s) := ⟨fun u ↦ hne ⟨u.1, u.2⟩⟩
+    · have his : IsEmpty (X s) := ⟨fun u ↦ hne ⟨u.val, u.property⟩⟩
       refine ⟨1, ⊥, fun _ ↦ Set.univ, (G.torso T X s).isTreeDecomposition_trivial, fun _ ↦ ?_⟩
       rw [Set.univ_eq_empty_iff.mpr his]; exact ⟨Set.finite_empty, by simp⟩
   choose m F Y hsub using hex
@@ -922,7 +926,7 @@ theorem hasTreewidthLe_of_torso_hasTreewidthLe [Finite I] {G : SimpleGraph V} {T
       rw [← (hsub s).1.iUnion_eq_univ]; exact Set.finite_iUnion fun x ↦ ((hsub s).2 x).1
     exact Set.finite_univ_iff.mp huniv
   have hat_ex : ∀ (s s' : I), ∃ x : Fin (m s),
-      T.Adj s s' → {u : X s | u.1 ∈ X s'} ⊆ Y s x := by
+      T.Adj s s' → {u : X s | u.val ∈ X s'} ⊆ Y s x := by
     intro s s'; have _ : Finite (X s) := hfinX s
     by_cases hadj : T.Adj s s'
     · obtain ⟨x, hx⟩ := (hsub s).1.exists_subset_bag_of_isClique
@@ -1068,17 +1072,17 @@ theorem IsSurfaceFreeNearlyEmbeddable.hasTreewidthLe {G : SimpleGraph V} {p k : 
     have _ : Finite V := Set.finite_univ_iff.mp (hA ▸ hAfin)
     have hcard : Nat.card V ≤ k := by rwa [← Set.ncard_univ, ← hA]
     exact G.hasTreewidthLe_natCard_sub_one.mono (by omega)
-  · let W' : Fin q → Set (Aᶜ : Set V) := fun i ↦ {x : (Aᶜ : Set V) | x.1 ∈ W i}
+  · let W' : Fin q → Set (Aᶜ : Set V) := fun i ↦ {x : (Aᶜ : Set V) | x.val ∈ W i}
     have hTD' : (G.induce Aᶜ).IsTreeDecomposition (pathGraph q) W' := by
       refine isTreeDecomposition_iff.mpr ⟨isTree_pathGraph.mpr (by omega), ?_, ?_, ?_⟩
       · ext x; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-        rcases (hcov.symm ▸ trivial : x.1 ∈ A ∪ ⋃ i, W i) with hxA | hxW
-        · exact (x.2 hxA).elim
+        rcases (hcov.symm ▸ trivial : x.val ∈ A ∪ ⋃ i, W i) with hxA | hxW
+        · exact (x.property hxA).elim
         · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hxW; exact ⟨i, hi⟩
       · intro u v huv
         rcases hadj huv with huA | hvA | ⟨i, hui, hvi⟩
-        · exact (u.2 huA).elim
-        · exact (v.2 hvA).elim
+        · exact (u.property huA).elim
+        · exact (v.property hvA).elim
         · exact ⟨i, hui, hvi⟩
       · intro x ⟨i, hi⟩ ⟨j, hj⟩
         have hij : i = j := by by_contra hne; exact Set.disjoint_left.mp (hWW hne) hi hj
@@ -1086,15 +1090,15 @@ theorem IsSurfaceFreeNearlyEmbeddable.hasTreewidthLe {G : SimpleGraph V} {p k : 
     have htw' : (G.induce Aᶜ).HasTreewidthLe k := by
       refine hasTreewidthLe_of_torso_hasTreewidthLe hTD' fun i _ ↦ ?_
       let iso : (G.induce Aᶜ).torso (pathGraph q) W' i ≃g G.induce (W i) :=
-        { toFun := fun u ↦ ⟨u.1.1, u.2⟩
-          invFun := fun v ↦ ⟨⟨v.1, Set.disjoint_right.mp (hAW i) v.2⟩, v.2⟩
+        { toFun := fun u ↦ ⟨u.val.val, u.property⟩
+          invFun := fun v ↦ ⟨⟨v.val, Set.disjoint_right.mp (hAW i) v.property⟩, v.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_rel_iff' := fun {u v} ↦ by
             simp only [torso_adj_iff, induce_adj]
-            refine ⟨fun hG ↦ ⟨fun heq ↦ hG.ne (congrArg (fun z : W' i ↦ z.1.1) heq), .inl hG⟩,
+            refine ⟨fun hG ↦ ⟨fun heq ↦ hG.ne (congrArg (fun z : W' i ↦ z.val.val) heq), .inl hG⟩,
               fun ⟨_, h⟩ ↦ h.elim id fun ⟨s, hst, hus, _⟩ ↦
-                (Set.disjoint_left.mp (hWW hst.ne) u.2 hus).elim⟩ }
+                (Set.disjoint_left.mp (hWW hst.ne) u.property hus).elim⟩ }
       exact iso.hasTreewidthLe_iff.mpr (hW i).hasTreewidthLe
     exact (htw'.of_induce_compl hAfin).mono (by omega)
 

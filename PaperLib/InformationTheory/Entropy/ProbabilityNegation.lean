@@ -68,6 +68,11 @@ $|X| = 2$.
   `PaperLib.InformationTheory.exists_fin_three_pmfShannonEntropyReal_lt_yagerNeg`,
   `PaperLib.InformationTheory.exists_fin_two_ne_uniformFintype_pmfShannonEntropyReal_eq_yagerNeg`:
   barycentric convex/concave Jensen bridges and non-vacuity / sharpness witnesses.
+
+## References
+
+* Amit Srivastava, *Interplay between Negation of a Probability Distribution and Jensen
+  Inequality*, arXiv:2403.20027 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

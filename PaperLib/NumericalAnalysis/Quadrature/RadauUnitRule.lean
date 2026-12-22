@@ -56,6 +56,9 @@ rescaling `x ↦ (x + 1) / 2`, proved unconditionally under standard Lean axioms
   `doi:10.1007/978-3-540-71041-7`.
 * P. J. Davis and P. Rabinowitz, *Methods of Numerical Integration*, 2nd ed., Academic Press,
   Orlando, FL, 1984, `doi:10.1016/c2013-0-10566-1`.
+* Jiuhua Hu, Daniel Appelö, Yingda Cheng, *Arbitrary High Order Low-rank Completely Positive and
+  Trace Preserving (CPTP) Schemes for Lindblad Equations with Time-dependent Hamiltonian*,
+  arXiv:2511.12012 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

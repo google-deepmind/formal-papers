@@ -65,6 +65,8 @@ colimits. All results are proved under standard Lean axioms (`propext`, `Classic
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, 2002, ISBN `0-521-78451-4`, `doi:10.1017/cbo9780511809088`
 - Emily Riehl, *Category Theory in Context*, Dover Publications, 2017, ISBN `048680903X`
+* Chiara Sarti, Jamie Vicary, *Posetal Diagrams for Logically-Structured Semistrict Higher
+  Categories*, arXiv:2305.11637 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

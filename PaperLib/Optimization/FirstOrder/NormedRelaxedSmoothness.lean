@@ -18,7 +18,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -64,6 +64,12 @@ Chen et al. (2023).
   `isLinearMinOracle_closedBall_linfty`, `norm_dualOfInner_piLp_idCLE_two_top_eq`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Sarit Khirirat, Abdurakhmon Sadiev, Yury Demidovich, Peter Richtárik, *Better LMO-based
+  Momentum Methods with Second-Order Information*, arXiv:2512.13227 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -623,8 +629,9 @@ theorem localSmoothness_le_mul_exp {e : E ≃L[ℝ] F} {L₀ L₁ : ℝ} {f : E 
         exact hs (hsub (uIcc_of_le ht.1 ▸ hsI)))
     rw [(hφ_ac.mono hsub).integral_deriv_eq_sub, intervalIntegral.integral_const_mul] at hle_int
     linarith
-  simpa [φ] using TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont (by positivity) hint_ineq 1
-    (right_mem_Icc.2 zero_le_one)
+  simpa [φ] using TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc
+    (by positivity) (ae_restrict_of_forall_mem measurableSet_Icc hint_ineq)
+    (right_mem_Icc.2 zero_le_one) (hint_ineq 1 (right_mem_Icc.2 zero_le_one))
 
 /-- **Lemma 1(ii): Exponential gradient increment bound:**
 `‖dualOfInner e (∇f x - ∇f y)‖` is bounded by

@@ -53,6 +53,11 @@ cofinitary-finitary matroids, complemented by an infinite-rank finitary separati
   `Matroid.isHindered_of_contract_cRank_lt_of_countable_finitary_of_finite`,
   `Matroid.exists_finitary_common_isBase_and_isHindered`: unconditional special cases and
   infinite-rank separation under standard Lean axioms.
+
+## References
+
+* Attila Joó, *Hindrance from a wasteful partial linkage*, arXiv:2410.19583 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -304,7 +309,7 @@ theorem IsHindered.not_hasWaveCondition_of_rankFinite [M.RankFinite] (h : M.IsHi
     rw [hIbase.cardinalMk_eq_cRank]
     exact hBM.cardinalMk_le_cRank
   have hBfin : B.Finite :=
-    lt_aleph0_iff_finite.1 (hcard_le.trans_lt (lt_aleph0_iff_finite.2 hIfin))
+    mk_lt_aleph0_iff.1 (hcard_le.trans_lt (mk_lt_aleph0_iff.2 hIfin))
   have _ : (N.contractTo (M.closure I)).RankFinite := hBN.rankFinite_of_finite hBfin
   have hcrank_le : (N.contractTo (M.closure I)).cRank ≤ #I := by
     rwa [← hBN.cardinalMk_eq_cRank]
@@ -446,7 +451,7 @@ theorem cRank_lt_of_contract_cRank_lt_of_finite {α : Type*} {M N : Matroid α} 
     [N.Finitary] {I : Set α} (hIM : M.Indep I) (hIN : N.Indep I) (hfin : I.Finite)
     (hlt : (M ／ I).cRank < (N ／ I).cRank) : M.cRank < N.cRank := by
   rw [← cRank_add_contract_cRank hIM, ← cRank_add_contract_cRank hIN]
-  exact cardinal_add_lt_add_left_of_lt_aleph0 (lt_aleph0_iff_finite.2 hfin) hlt
+  exact cardinal_add_lt_add_left_of_lt_aleph0 (mk_lt_aleph0_iff.2 hfin) hlt
 
 /-- When `M.E = N.E`, `M.cRank = 0`, and `0 < N.cRank`, the empty set is unconditionally an
 `(M, N)`-hindrance (hence `M.IsHindered N`). -/

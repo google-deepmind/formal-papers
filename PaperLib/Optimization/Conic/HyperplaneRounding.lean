@@ -5,13 +5,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
 /-!
 # Goemans–Williamson Random Hyperplane Rounding and Sheppard's Gaussian Angle Identity
@@ -22,10 +24,9 @@ $\alpha_{\mathrm{GW}}$ (1995), and general indefinite QUBO and nonnegative MaxCu
 
 ## Main declarations
 
-- `Optimization.hyperplaneSign`, `Optimization.stdGaussianPi`, `Optimization.hyperplaneRound`,
+- `Optimization.hyperplaneSign`, `Optimization.hyperplaneRound`,
   `Optimization.posSemidef_vecMulVec_hyperplaneRound`, `Optimization.rank_vecMulVec_hyperplaneRound`
 - `Optimization.integral_hyperplaneSign_mul_prod_gaussianReal`,
-  `Optimization.stdGaussianPi_map_dotProduct_pair`,
   `Optimization.integral_hyperplaneSign_mul_gaussian`
 - `Optimization.goemansWilliamsonAlpha`, `Optimization.two_div_pi_le_goemansWilliamsonAlpha`,
   `Optimization.goemansWilliamsonAlpha_le_eight_ninths`, `Optimization.goemansWilliamson_arccos_ge`,
@@ -34,6 +35,12 @@ $\alpha_{\mathrm{GW}}$ (1995), and general indefinite QUBO and nonnegative MaxCu
   `Optimization.goemansWilliamson_expected_maxCut_ge`,
   `Optimization.expectedHyperplaneQubo_offDiag_fin_two`,
   `Optimization.exists_non_unit_columns_qubo_bound_lt_fin_two`
+
+## References
+
+* Sunmook Choi, Yahya Sattar, Yassir Jedra, Maryam Fazel, Sarah Dean, *Explore-then-Commit for
+  Nonstationary Linear Bandits with Latent Dynamics*, arXiv:2510.16208 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -97,18 +104,6 @@ lemma hyperplaneSign_mul_pos {c : ℝ} (hc : 0 < c) (t : ℝ) :
 private lemma measurable_hyperplaneSign : Measurable hyperplaneSign :=
   Measurable.ite measurableSet_Ici measurable_const measurable_const
 
-/-- Standard isotropic Gaussian measure $\mathcal{N}(0, I_\iota)$ on $\iota \to \mathbb{R}$. -/
-noncomputable def stdGaussianPi (ι : Type*) [Fintype ι] : Measure (ι → ℝ) :=
-  Measure.pi fun _ : ι ↦ gaussianReal 0 1
-
-/-- Definitional unfolding of `Optimization.stdGaussianPi`. -/
-lemma stdGaussianPi_def (ι : Type*) [Fintype ι] :
-    stdGaussianPi ι = Measure.pi fun _ : ι ↦ gaussianReal 0 1 := by rfl
-
-/-- `Optimization.stdGaussianPi` is a probability measure for every finite index type `ι`. -/
-instance instIsProbabilityMeasureStdGaussianPi (ι : Type*) [Fintype ι] :
-    IsProbabilityMeasure (stdGaussianPi ι) := by rw [stdGaussianPi_def]; infer_instance
-
 /-- Random hyperplane rounding of the columns of $V \in \mathbb{R}^{\kappa \times \iota}$. -/
 noncomputable def hyperplaneRound {ι κ : Type*} [Fintype κ]
     (V : Matrix κ ι ℝ) (r : κ → ℝ) : ι → ℝ :=
@@ -124,9 +119,11 @@ lemma hyperplaneRound_def {ι κ : Type*} [Fintype κ] (V : Matrix κ ι ℝ) (r
     hyperplaneRound V r i = hyperplaneSign (dotProduct (fun k ↦ V k i) r) := by rfl
 
 private lemma measurable_hyperplaneRound_coord {ι κ : Type*} [Fintype κ]
-    (V : Matrix κ ι ℝ) (i : ι) : Measurable (fun r : κ → ℝ ↦ hyperplaneRound V r i) :=
-  measurable_hyperplaneSign.comp (show Continuous fun r : κ → ℝ ↦ dotProduct (fun k ↦ V k i) r by
-    simp only [dotProduct]; fun_prop).measurable
+    (V : Matrix κ ι ℝ) (i : ι) :
+    Measurable (fun r : EuclideanSpace ℝ κ ↦ hyperplaneRound V r.ofLp i) :=
+  measurable_hyperplaneSign.comp
+    ((show Continuous fun r : κ → ℝ ↦ dotProduct (fun k ↦ V k i) r by
+      simp only [dotProduct]; fun_prop).comp (PiLp.continuous_ofLp 2 _)).measurable
 
 /-- Positive semidefiniteness of `Matrix.vecMulVec (hyperplaneRound V r) (hyperplaneRound V r)`. -/
 theorem posSemidef_vecMulVec_hyperplaneRound {ι κ : Type*} [Fintype κ]
@@ -141,18 +138,18 @@ theorem posSemidef_vecMulVec_hyperplaneRound {ι κ : Type*} [Fintype κ]
   simp [Matrix.vecMulVec_apply]
 
 /-- On any nonempty finite index set `ι`, the rounded outer-product matrix has rank `1`. -/
-theorem rank_vecMulVec_hyperplaneRound {ι κ : Type*} [Fintype ι] [Nonempty ι] [Fintype κ]
+theorem rank_vecMulVec_hyperplaneRound {ι κ : Type*} [Finite ι] [Nonempty ι] [Fintype κ]
     (V : Matrix κ ι ℝ) (r : κ → ℝ) :
     (Matrix.vecMulVec (hyperplaneRound V r) (hyperplaneRound V r)).rank = 1 := by
-  classical
   set z := hyperplaneRound V r; set M := Matrix.vecMulVec z z
   have hle : M.rank ≤ 1 := Matrix.rank_vecMulVec_le z z
   have hne : M.rank ≠ 0 := by
-    obtain ⟨i₀⟩ := ‹Nonempty ι›; rw [Matrix.rank, ne_eq, Submodule.finrank_eq_zero]; intro hbot
-    have hmem : M.mulVecLin (Pi.single i₀ 1) ∈ LinearMap.range M.mulVecLin := ⟨Pi.single i₀ 1, rfl⟩
-    rw [hbot, Submodule.mem_bot] at hmem; have eval_i₀ := congr_fun hmem i₀
-    simp [M, z, Matrix.mulVec, dotProduct, Matrix.vecMulVec_apply, Pi.single_apply] at eval_i₀
-  lia
+    rw [ne_eq, Matrix.rank_eq_zero_iff]
+    intro hzero
+    obtain ⟨i₀⟩ := ‹Nonempty ι›
+    have hdiag := congrFun (congrFun hzero i₀) i₀
+    simp [M, z, Matrix.vecMulVec_apply] at hdiag
+  omega
 
 /-! ### 2. Sheppard's Gaussian Angle Identity -/
 
@@ -328,105 +325,59 @@ theorem integral_hyperplaneSign_mul_prod_gaussianReal {θ : ℝ} (hθ : θ ∈ I
     setIntegral_angular_full θ hθ]
   field_simp [Real.pi_ne_zero]; ring
 
-private lemma map_eval_stdGaussianPi (κ : Type*) [Fintype κ] (k : κ) :
-    (stdGaussianPi κ).map (Function.eval k) = gaussianReal 0 1 := by
-  classical
-  rw [stdGaussianPi_def, Measure.pi_map_eval]; simp
-
-private lemma iIndepFun_coord_stdGaussianPi (κ : Type*) [Fintype κ] :
-    iIndepFun (fun (k : κ) (r : κ → ℝ) ↦ r k) (stdGaussianPi κ) := by
-  rw [stdGaussianPi_def]
-  simpa using ProbabilityTheory.iIndepFun_pi (μ := fun _ : κ ↦ gaussianReal 0 1)
-    (X := fun _ x ↦ x) (fun _ ↦ aemeasurable_id)
-
-private lemma hasGaussianLaw_id_stdGaussianPi (κ : Type*) [Fintype κ] :
-    HasGaussianLaw (fun r : κ → ℝ ↦ r) (stdGaussianPi κ) :=
-  (iIndepFun_coord_stdGaussianPi κ).hasGaussianLaw fun k ↦
-    HasLaw.hasGaussianLaw ⟨(measurable_pi_apply k).aemeasurable, map_eval_stdGaussianPi κ k⟩
-
-private lemma memLp_two_coord_stdGaussianPi (κ : Type*) [Fintype κ] (k : κ) :
-    MemLp (fun r : κ → ℝ ↦ r k) 2 (stdGaussianPi κ) :=
-  ((hasGaussianLaw_id_stdGaussianPi κ).map_fun (ContinuousLinearMap.proj k)).memLp_two
-
-private lemma integral_coord_stdGaussianPi (κ : Type*) [Fintype κ] (k : κ) :
-    ∫ r, r k ∂(stdGaussianPi κ) = 0 := by
-  have hid := integral_map (φ := Function.eval k) (f := fun y : ℝ ↦ y)
-    (measurable_pi_apply k).aemeasurable aestronglyMeasurable_id (μ := stdGaussianPi κ)
-  rw [map_eval_stdGaussianPi κ k, ProbabilityTheory.integral_id_gaussianReal] at hid; exact hid.symm
-
-private lemma covariance_coord_stdGaussianPi (κ : Type*) [Fintype κ] [DecidableEq κ] (j k : κ) :
-    cov[fun r : κ → ℝ ↦ r j, fun r : κ → ℝ ↦ r k; stdGaussianPi κ] =
-      if j = k then 1 else 0 := by
-  by_cases hjk : j = k
-  · subst hjk; simp only [↓reduceIte]
-    have hc := covariance_self (μ := stdGaussianPi κ) (measurable_pi_apply j).aemeasurable
-    have hv := variance_id_map (μ := stdGaussianPi κ) (measurable_pi_apply j).aemeasurable
-    rw [map_eval_stdGaussianPi κ j, ProbabilityTheory.variance_id_gaussianReal,
-      NNReal.coe_one] at hv
-    exact hc.trans hv.symm
-  · simp only [hjk, ↓reduceIte]
-    exact ((iIndepFun_coord_stdGaussianPi κ).indepFun hjk).covariance_eq_zero
-      (memLp_two_coord_stdGaussianPi κ j) (memLp_two_coord_stdGaussianPi κ k)
-
-private lemma covariance_dotProduct_stdGaussianPi {κ : Type*} [Fintype κ] (u v : κ → ℝ) :
-    cov[fun r : κ → ℝ ↦ dotProduct u r, fun r : κ → ℝ ↦ dotProduct v r; stdGaussianPi κ] =
-      dotProduct u v := by
-  classical
-  simp only [dotProduct]
-  rw [covariance_fun_sum_fun_sum (fun i ↦ (memLp_two_coord_stdGaussianPi κ i).const_mul (u i))
-    (fun j ↦ (memLp_two_coord_stdGaussianPi κ j).const_mul (v j))]
-  simp_rw [covariance_const_mul_left, covariance_const_mul_right, covariance_coord_stdGaussianPi]
-  simp [mul_ite, mul_zero, Finset.sum_ite_eq]
-
-private noncomputable def dotProductCLM {κ : Type*} [Fintype κ] (u : κ → ℝ) : (κ → ℝ) →L[ℝ] ℝ :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun r ↦ dotProduct u r
-      map_add' := dotProduct_add u
-      map_smul' := fun _ _ ↦ by simp [dotProduct_smul] }
-
-private lemma aemeasurable_dotProduct {κ : Type*} [Fintype κ] (u : κ → ℝ)
-    (μ : Measure (κ → ℝ)) : AEMeasurable (fun r : κ → ℝ ↦ dotProduct u r) μ :=
-  (dotProductCLM u).continuous.measurable.aemeasurable
-
-/-- Pushing `Optimization.stdGaussianPi κ` forward along `r ↦ dotProduct u r` for unit `u` yields
-`gaussianReal 0 1`. -/
-theorem stdGaussianPi_map_dotProduct {κ : Type*} [Fintype κ] {u : κ → ℝ} (hu : dotProduct u u = 1) :
-    (stdGaussianPi κ).map (fun r ↦ dotProduct u r) = gaussianReal 0 1 := by
-  change (stdGaussianPi κ).map (fun r ↦ dotProductCLM u r) = gaussianReal 0 1
-  rw [((hasGaussianLaw_id_stdGaussianPi κ).map_fun (dotProductCLM u)).map_eq_gaussianReal]
-  change gaussianReal (∫ r, dotProduct u r ∂(stdGaussianPi κ))
-      (Var[fun r : κ → ℝ ↦ dotProduct u r; stdGaussianPi κ]).toNNReal = gaussianReal 0 1
-  have hmean : ∫ r, dotProduct u r ∂(stdGaussianPi κ) = 0 := by
-    simp only [dotProduct]
-    rw [integral_finsetSum _ fun k _ ↦
-      ((memLp_two_coord_stdGaussianPi κ k).integrable one_le_two).const_mul (u k)]
-    simp [integral_const_mul, integral_coord_stdGaussianPi]
-  have hvar : Var[fun r : κ → ℝ ↦ dotProduct u r; stdGaussianPi κ] = 1 := by
-    rw [← covariance_self (aemeasurable_dotProduct u _), covariance_dotProduct_stdGaussianPi, hu]
-  simp [hmean, hvar]
-
-/-- Pushing `Optimization.stdGaussianPi κ` forward along an orthonormal pair of linear functionals
-yields `(gaussianReal 0 1).prod (gaussianReal 0 1)`. -/
-theorem stdGaussianPi_map_dotProduct_pair {κ : Type*} [Fintype κ] {e₁ e₂ : κ → ℝ}
-    (he₁ : dotProduct e₁ e₁ = 1) (he₂ : dotProduct e₂ e₂ = 1) (horth : dotProduct e₁ e₂ = 0) :
-    (stdGaussianPi κ).map (fun r ↦ (dotProduct e₁ r, dotProduct e₂ r)) =
-      (gaussianReal 0 1).prod (gaussianReal 0 1) := by
-  have hgauss : HasGaussianLaw (fun r : κ → ℝ ↦ (dotProduct e₁ r, dotProduct e₂ r))
-      (stdGaussianPi κ) :=
-    (hasGaussianLaw_id_stdGaussianPi κ).map_fun ((dotProductCLM e₁).prod (dotProductCLM e₂))
-  have hcov : cov[fun r : κ → ℝ ↦ dotProduct e₁ r,
-      fun r : κ → ℝ ↦ dotProduct e₂ r; stdGaussianPi κ] = 0 := by
-    rw [covariance_dotProduct_stdGaussianPi, horth]
-  rw [(indepFun_iff_map_prod_eq_prod_map_map (aemeasurable_dotProduct e₁ _)
-    (aemeasurable_dotProduct e₂ _)).mp (hgauss.indepFun_of_covariance_eq_zero hcov),
-    stdGaussianPi_map_dotProduct he₁, stdGaussianPi_map_dotProduct he₂]
-
 private lemma inner_toLp_two {κ : Type*} [Fintype κ] (u v : κ → ℝ) :
     ⟪WithLp.toLp 2 u, WithLp.toLp 2 v⟫ = dotProduct u v := by
   rw [PiLp.inner_apply]; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 private lemma norm_toLp_two_sq {κ : Type*} [Fintype κ] (u : κ → ℝ) :
     ‖WithLp.toLp 2 u‖ ^ 2 = dotProduct u u := by rw [← real_inner_self_eq_norm_sq, inner_toLp_two]
+
+private lemma aemeasurable_dotProduct_ofLp {κ : Type*} [Fintype κ] (u : κ → ℝ)
+    (μ : Measure (EuclideanSpace ℝ κ)) :
+    AEMeasurable (fun r : EuclideanSpace ℝ κ ↦ dotProduct u r.ofLp) μ :=
+  ((show Continuous fun r : κ → ℝ ↦ dotProduct u r by
+    simp only [dotProduct]; fun_prop).comp (PiLp.continuous_ofLp 2 _)).measurable.aemeasurable
+
+/-- Pushing `ProbabilityTheory.stdGaussian (EuclideanSpace ℝ κ)` forward along
+`r ↦ dotProduct u r.ofLp` for unit `u` yields `gaussianReal 0 1`. -/
+theorem stdGaussian_map_dotProduct {κ : Type*} [Fintype κ] {u : κ → ℝ} (hu : dotProduct u u = 1) :
+    (stdGaussian (EuclideanSpace ℝ κ)).map (fun r ↦ dotProduct u r.ofLp) = gaussianReal 0 1 := by
+  have hnorm : ‖WithLp.toLp 2 u‖ = 1 := by
+    nlinarith [norm_toLp_two_sq u, norm_nonneg (WithLp.toLp 2 u)]
+  have hfun : (fun r : EuclideanSpace ℝ κ ↦ dotProduct u r.ofLp) =
+      fun r ↦ ⟪r, WithLp.toLp 2 u⟫ :=
+    funext fun r ↦ by rw [real_inner_comm, ← inner_toLp_two]
+  rw [hfun]
+  exact TauCeti.Probability.map_inner_stdGaussian_of_norm_eq_one hnorm
+
+/-- Pushing `ProbabilityTheory.stdGaussian (EuclideanSpace ℝ κ)` forward along an orthonormal pair
+of linear functionals yields `(gaussianReal 0 1).prod (gaussianReal 0 1)`. -/
+theorem stdGaussian_map_dotProduct_pair {κ : Type*} [Fintype κ] {e₁ e₂ : κ → ℝ}
+    (he₁ : dotProduct e₁ e₁ = 1) (he₂ : dotProduct e₂ e₂ = 1) (horth : dotProduct e₁ e₂ = 0) :
+    (stdGaussian (EuclideanSpace ℝ κ)).map
+        (fun r ↦ (dotProduct e₁ r.ofLp, dotProduct e₂ r.ofLp)) =
+      (gaussianReal 0 1).prod (gaussianReal 0 1) := by
+  let u₁ : EuclideanSpace ℝ κ := WithLp.toLp 2 e₁
+  let u₂ : EuclideanSpace ℝ κ := WithLp.toLp 2 e₂
+  have hfun₁ : (fun r : EuclideanSpace ℝ κ ↦ dotProduct e₁ r.ofLp) = fun r ↦ ⟪u₁, r⟫ :=
+    funext fun r ↦ (inner_toLp_two e₁ r.ofLp).symm
+  have hfun₂ : (fun r : EuclideanSpace ℝ κ ↦ dotProduct e₂ r.ofLp) = fun r ↦ ⟪u₂, r⟫ :=
+    funext fun r ↦ (inner_toLp_two e₂ r.ofLp).symm
+  have hgauss : HasGaussianLaw
+      (fun r : EuclideanSpace ℝ κ ↦ (dotProduct e₁ r.ofLp, dotProduct e₂ r.ofLp))
+      (stdGaussian (EuclideanSpace ℝ κ)) := by
+    let L : EuclideanSpace ℝ κ →L[ℝ] ℝ × ℝ := (innerSL ℝ u₁).prod (innerSL ℝ u₂)
+    have hpair : (fun r : EuclideanSpace ℝ κ ↦ (dotProduct e₁ r.ofLp, dotProduct e₂ r.ofLp)) =
+        fun r ↦ L r := funext fun r ↦ Prod.ext (congrFun hfun₁ r) (congrFun hfun₂ r)
+    rw [hpair]
+    exact ⟨L.continuous.measurable.aemeasurable, isGaussian_map L⟩
+  have hcov : cov[fun r : EuclideanSpace ℝ κ ↦ dotProduct e₁ r.ofLp,
+      fun r : EuclideanSpace ℝ κ ↦ dotProduct e₂ r.ofLp;
+      stdGaussian (EuclideanSpace ℝ κ)] = 0 := by
+    rw [hfun₁, hfun₂, TauCeti.Probability.covariance_inner_stdGaussian, inner_toLp_two, horth]
+  rw [(indepFun_iff_map_prod_eq_prod_map_map (aemeasurable_dotProduct_ofLp e₁ _)
+    (aemeasurable_dotProduct_ofLp e₂ _)).mp (hgauss.indepFun_of_covariance_eq_zero hcov),
+    stdGaussian_map_dotProduct he₁, stdGaussian_map_dotProduct he₂]
 
 private lemma dotProduct_mem_Icc_of_unit {κ : Type*} [Fintype κ] {u v : κ → ℝ}
     (hu : ‖WithLp.toLp 2 u‖ = 1) (hv : ‖WithLp.toLp 2 v‖ = 1) :
@@ -438,7 +389,9 @@ $\mathbb{E}_{r \sim \mathcal{N}(0, I_\kappa)}[\mathrm{hyperplaneSign}(\langle u,
 \mathrm{hyperplaneSign}(\langle v, r \rangle)] = 1 - \frac{2}{\pi}\arccos(\langle u, v \rangle)$. -/
 theorem integral_hyperplaneSign_mul_gaussian {κ : Type*} [Fintype κ] {u v : κ → ℝ}
     (hu : ‖WithLp.toLp 2 u‖ = 1) (hv : ‖WithLp.toLp 2 v‖ = 1) :
-    ∫ r, hyperplaneSign (dotProduct u r) * hyperplaneSign (dotProduct v r) ∂(stdGaussianPi κ) =
+    ∫ r : EuclideanSpace ℝ κ,
+        hyperplaneSign (dotProduct u r.ofLp) * hyperplaneSign (dotProduct v r.ofLp)
+        ∂(stdGaussian (EuclideanSpace ℝ κ)) =
       1 - (2 / Real.pi) * Real.arccos (dotProduct u v) := by
   have hu_dot : dotProduct u u = 1 := by rw [← norm_toLp_two_sq, hu, one_pow]
   have hmem : dotProduct u v ∈ Icc (-1 : ℝ) 1 := dotProduct_mem_Icc_of_unit hu hv
@@ -457,9 +410,9 @@ theorem integral_hyperplaneSign_mul_gaussian {κ : Type*} [Fintype κ] {u v : κ
       rw [← hm1, hv_eq, Real.arccos_neg_one]; simp only [neg_dotProduct]
       have hf_meas : Measurable (fun x : ℝ ↦ hyperplaneSign x * hyperplaneSign (-x)) :=
         measurable_hyperplaneSign.mul (measurable_hyperplaneSign.comp measurable_neg)
-      have hint := integral_map (aemeasurable_dotProduct u _)
-        hf_meas.aestronglyMeasurable (μ := stdGaussianPi κ)
-      rw [stdGaussianPi_map_dotProduct hu_dot] at hint; rw [← hint]
+      have hint := integral_map (aemeasurable_dotProduct_ofLp u _)
+        hf_meas.aestronglyMeasurable (μ := stdGaussian (EuclideanSpace ℝ κ))
+      rw [stdGaussian_map_dotProduct hu_dot] at hint; rw [← hint]
       have hpi := integral_hyperplaneSign_mul_prod_gaussianReal
         (θ := Real.pi) ⟨Real.pi_pos.le, le_rfl⟩
       simp only [Real.cos_pi, Real.sin_pi, zero_mul, add_zero, neg_one_mul] at hpi
@@ -484,8 +437,9 @@ theorem integral_hyperplaneSign_mul_gaussian {κ : Type*} [Fintype κ] {u v : κ
         have hsin_sq : Real.sin θ ^ 2 = 1 - c ^ 2 := by rw [Real.sin_arccos, Real.sq_sqrt h1mc2.le]
         rw [show dotProduct u v = c from rfl]; field_simp [hsin_pos.ne']
         linear_combination -hsin_sq
-      have hv_decomp : ∀ r : κ → ℝ,
-          dotProduct v r = Real.cos θ * dotProduct u r + Real.sin θ * dotProduct e₂ r := fun r ↦ by
+      have hv_decomp : ∀ r : EuclideanSpace ℝ κ,
+          dotProduct v r.ofLp =
+            Real.cos θ * dotProduct u r.ofLp + Real.sin θ * dotProduct e₂ r.ofLp := fun r ↦ by
         simp only [e₂, E₂, WithLp.ofLp_smul, WithLp.ofLp_sub, Pi.smul_apply, Pi.sub_apply,
           smul_eq_mul, dotProduct, Finset.mul_sum, ← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ by rw [hcos]; field_simp [hsin_pos.ne']; ring
@@ -496,9 +450,9 @@ theorem integral_hyperplaneSign_mul_gaussian {κ : Type*} [Fintype κ] {u v : κ
         (measurable_hyperplaneSign.comp
           ((measurable_const.mul measurable_fst).add (measurable_const.mul measurable_snd)))
       have hint := integral_map
-        ((aemeasurable_dotProduct u _).prodMk (aemeasurable_dotProduct e₂ _))
-        hF_meas.aestronglyMeasurable (μ := stdGaussianPi κ)
-      rw [stdGaussianPi_map_dotProduct_pair hu_dot he₂_dot horth] at hint
+        ((aemeasurable_dotProduct_ofLp u _).prodMk (aemeasurable_dotProduct_ofLp e₂ _))
+        hF_meas.aestronglyMeasurable (μ := stdGaussian (EuclideanSpace ℝ κ))
+      rw [stdGaussian_map_dotProduct_pair hu_dot he₂_dot horth] at hint
       exact hint.symm.trans (integral_hyperplaneSign_mul_prod_gaussianReal hθ)
 
 /-! ### 3. Goemans–Williamson Constant and General QUBO / MaxCut Rounding Bounds -/
@@ -589,21 +543,25 @@ theorem goemansWilliamson_signed_arccos_bound {t s : ℝ}
   · rw [Set.mem_singleton_iff.mp hs1]; linarith [goemansWilliamson_one_sub_arccos_ge ht]
 
 /-- Expected binary quadratic objective $\mathbb{E}[z(r)^\top W z(r)]$ under
-`Optimization.stdGaussianPi`. -/
+`ProbabilityTheory.stdGaussian (EuclideanSpace ℝ κ)`. -/
 noncomputable def expectedHyperplaneQubo {ι κ : Type*} [Fintype ι] [Fintype κ]
     (W : Matrix ι ι ℝ) (V : Matrix κ ι ℝ) : ℝ :=
-  ∫ r, dotProduct (hyperplaneRound V r) (W.mulVec (hyperplaneRound V r)) ∂(stdGaussianPi κ)
+  ∫ r : EuclideanSpace ℝ κ,
+    dotProduct (hyperplaneRound V r.ofLp) (W.mulVec (hyperplaneRound V r.ofLp))
+    ∂(stdGaussian (EuclideanSpace ℝ κ))
 
 /-- Definitional unfolding of `Optimization.expectedHyperplaneQubo`. -/
 lemma expectedHyperplaneQubo_def {ι κ : Type*} [Fintype ι] [Fintype κ]
     (W : Matrix ι ι ℝ) (V : Matrix κ ι ℝ) : expectedHyperplaneQubo W V =
-      ∫ r, dotProduct (hyperplaneRound V r) (W.mulVec (hyperplaneRound V r))
-        ∂(stdGaussianPi κ) := by rfl
+      ∫ r : EuclideanSpace ℝ κ,
+        dotProduct (hyperplaneRound V r.ofLp) (W.mulVec (hyperplaneRound V r.ofLp))
+        ∂(stdGaussian (EuclideanSpace ℝ κ)) := by rfl
 
 private lemma integrable_hyperplaneRound_pair {ι κ : Type*} [Fintype κ]
     (V : Matrix κ ι ℝ) (i j : ι) :
-    Integrable (fun r : κ → ℝ ↦ hyperplaneRound V r i * hyperplaneRound V r j)
-      (stdGaussianPi κ) :=
+    Integrable
+      (fun r : EuclideanSpace ℝ κ ↦ hyperplaneRound V r.ofLp i * hyperplaneRound V r.ofLp j)
+      (stdGaussian (EuclideanSpace ℝ κ)) :=
   Integrable.of_bound ((measurable_hyperplaneRound_coord V i).mul
     (measurable_hyperplaneRound_coord V j)).aestronglyMeasurable 1
     (ae_of_all _ fun _ ↦ by simp [hyperplaneRound])
@@ -617,8 +575,9 @@ private lemma qubo_dotProduct_eq_sum {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 private lemma integrable_qubo_dotProduct {ι κ : Type*} [Fintype ι] [Fintype κ]
     (W : Matrix ι ι ℝ) (V : Matrix κ ι ℝ) :
-    Integrable (fun r : κ → ℝ ↦ dotProduct (hyperplaneRound V r) (W.mulVec (hyperplaneRound V r)))
-      (stdGaussianPi κ) := by
+    Integrable (fun r : EuclideanSpace ℝ κ ↦
+      dotProduct (hyperplaneRound V r.ofLp) (W.mulVec (hyperplaneRound V r.ofLp)))
+      (stdGaussian (EuclideanSpace ℝ κ)) := by
   simp_rw [qubo_dotProduct_eq_sum]
   exact integrable_finsetSum _ fun i _ ↦
     integrable_finsetSum _ fun j _ ↦ (integrable_hyperplaneRound_pair V i j).const_mul (W i j)
@@ -686,17 +645,19 @@ times the SDP relaxation value. -/
 theorem goemansWilliamson_expected_maxCut_ge {ι κ : Type*} [Fintype ι] [Fintype κ]
     (w : ι → ι → ℝ) (hw : ∀ i j, 0 ≤ w i j) {V : Matrix κ ι ℝ} (hV : ∀ i : ι, (Vᵀ * V) i i = 1) :
     goemansWilliamsonAlpha * (∑ i : ι, ∑ j : ι, w i j * (1 - (Vᵀ * V) i j) / 4) ≤
-      ∫ r, (∑ i : ι, ∑ j : ι,
-        w i j * (1 - hyperplaneRound V r i * hyperplaneRound V r j) / 4) ∂(stdGaussianPi κ) := by
+      ∫ r : EuclideanSpace ℝ κ, (∑ i : ι, ∑ j : ι,
+        w i j * (1 - hyperplaneRound V r.ofLp i * hyperplaneRound V r.ofLp j) / 4)
+        ∂(stdGaussian (EuclideanSpace ℝ κ)) := by
   let W : Matrix ι ι ℝ := Matrix.of fun i j ↦ -w i j / 4
   have hqubo := goemansWilliamson_expected_qubo_ge W hV
-  have hcut_eq : ∫ r, (∑ i : ι, ∑ j : ι,
-      w i j * (1 - hyperplaneRound V r i * hyperplaneRound V r j) / 4) ∂(stdGaussianPi κ) =
+  have hcut_eq : ∫ r : EuclideanSpace ℝ κ, (∑ i : ι, ∑ j : ι,
+      w i j * (1 - hyperplaneRound V r.ofLp i * hyperplaneRound V r.ofLp j) / 4)
+      ∂(stdGaussian (EuclideanSpace ℝ κ)) =
       (∑ i : ι, ∑ j : ι, w i j / 4) + expectedHyperplaneQubo W V := by
-    have hpt : (fun r : κ → ℝ ↦ ∑ i : ι, ∑ j : ι,
-        w i j * (1 - hyperplaneRound V r i * hyperplaneRound V r j) / 4) =
+    have hpt : (fun r : EuclideanSpace ℝ κ ↦ ∑ i : ι, ∑ j : ι,
+        w i j * (1 - hyperplaneRound V r.ofLp i * hyperplaneRound V r.ofLp j) / 4) =
         fun r ↦ (∑ i : ι, ∑ j : ι, w i j / 4) +
-          dotProduct (hyperplaneRound V r) (W.mulVec (hyperplaneRound V r)) := by
+          dotProduct (hyperplaneRound V r.ofLp) (W.mulVec (hyperplaneRound V r.ofLp)) := by
       ext r; simp only [dotProduct, Matrix.mulVec, W, Matrix.of_apply, Finset.mul_sum,
         ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -747,8 +708,9 @@ theorem exists_non_unit_columns_qubo_bound_lt_fin_two :
   let I₂ : Matrix (Fin 2) (Fin 2) ℝ := 1; refine ⟨I₂, (2 : ℝ) • I₂, ?_⟩
   have hexp : expectedHyperplaneQubo I₂ ((2 : ℝ) • I₂) = 2 := by
     rw [expectedHyperplaneQubo_def]
-    have hpt : (fun r : Fin 2 → ℝ ↦ dotProduct (hyperplaneRound ((2 : ℝ) • I₂) r)
-        (I₂.mulVec (hyperplaneRound ((2 : ℝ) • I₂) r))) = fun _ ↦ (2 : ℝ) := by
+    have hpt : (fun r : EuclideanSpace ℝ (Fin 2) ↦
+        dotProduct (hyperplaneRound ((2 : ℝ) • I₂) r.ofLp)
+          (I₂.mulVec (hyperplaneRound ((2 : ℝ) • I₂) r.ofLp))) = fun _ ↦ (2 : ℝ) := by
       ext r; simp only [I₂, Matrix.one_mulVec, dotProduct, Fin.sum_univ_two, hyperplaneRound_apply,
         hyperplaneSign_mul_self]; norm_num
     rw [hpt, integral_const, probReal_univ, one_smul]

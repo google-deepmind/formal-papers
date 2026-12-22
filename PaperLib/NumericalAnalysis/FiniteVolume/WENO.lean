@@ -4,6 +4,8 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
+public import PaperLib.NumericalAnalysis.FiniteVolume.TENO
+
 /-!
 # WENO-Z Nonlinear Weights, Compact WENO Reconstruction, and Bivariate Smoothness Indicators
 
@@ -36,11 +38,13 @@ two-dimensional Lebesgue measure `MeasureTheory.volume` (zero proxy structures):
 3. **Bivariate Jiang–Shu smoothness indicator on `MvPolynomial (Fin 2) ℝ`**:
    iterated formal partial derivatives `mvPolyPartial` and the 2D $L^2$ smoothness indicator
    `bivSmoothnessIndicator` integrated over any set `V : Set (Fin 2 → ℝ)` with respect to
-   `MeasureTheory.volume`. We establish nonnegativity (`bivSmoothnessIndicator_nonneg`),
-   vanishing on constants (`bivSmoothnessIndicator_C`), constant-shift invariance
-   (`bivSmoothnessIndicator_add_C`), quadratic homogeneity (`bivSmoothnessIndicator_smul`), and
-   the exact closed-form evaluation on arbitrary bivariate affine polynomials
-   (`bivSmoothnessIndicator_affine`, `bivSmoothnessIndicator_affine_pos`,
+   `MeasureTheory.volume`, realized as the `d = 2` specializations of `mvPolyMultiPartial` and
+   `mvSmoothnessIndicator` (`mvPolyPartial_eq_mvPolyMultiPartial`,
+   `bivSmoothnessIndicator_eq_mvSmoothnessIndicator`). We establish nonnegativity
+   (`bivSmoothnessIndicator_nonneg`), vanishing on constants (`bivSmoothnessIndicator_C`),
+   constant-shift invariance (`bivSmoothnessIndicator_add_C`), quadratic homogeneity
+   (`bivSmoothnessIndicator_smul`), and the exact closed-form evaluation on arbitrary bivariate
+   affine polynomials (`bivSmoothnessIndicator_affine`, `bivSmoothnessIndicator_affine_pos`,
    `bivSmoothnessIndicator_affine_unitSquare`).
 
 ## Main declarations
@@ -69,8 +73,7 @@ two-dimensional Lebesgue measure `MeasureTheory.volume` (zero proxy structures):
   `NumericalAnalysis.FiniteVolume.wenoZWeight_le_ratio_of_le`,
   `NumericalAnalysis.FiniteVolume.wenoZWeight_le_factored_ratio`,
   `NumericalAnalysis.FiniteVolume.wenoZBlend_const`,
-  `NumericalAnalysis.FiniteVolume.wenoZBlend_map_linear`,
-  `NumericalAnalysis.FiniteVolume.wenoZWeight_twoStencil_witness`.
+  `NumericalAnalysis.FiniteVolume.wenoZBlend_map_linear`.
 - Compact WENO reconstruction: `NumericalAnalysis.FiniteVolume.cwenoCentral`,
   `NumericalAnalysis.FiniteVolume.cwenoStencils`, `NumericalAnalysis.FiniteVolume.cwenoRecon`,
   `NumericalAnalysis.FiniteVolume.cweno_optimal_combination`,
@@ -83,6 +86,8 @@ two-dimensional Lebesgue measure `MeasureTheory.volume` (zero proxy structures):
   `NumericalAnalysis.FiniteVolume.cwenoRecon_map_linear`.
 - Bivariate smoothness indicator: `NumericalAnalysis.FiniteVolume.mvPolyPartial`,
   `NumericalAnalysis.FiniteVolume.bivSmoothnessIndicator`,
+  `NumericalAnalysis.FiniteVolume.mvPolyPartial_eq_mvPolyMultiPartial`,
+  `NumericalAnalysis.FiniteVolume.bivSmoothnessIndicator_eq_mvSmoothnessIndicator`,
   `NumericalAnalysis.FiniteVolume.mvPolyPartial_C`,
   `NumericalAnalysis.FiniteVolume.bivSmoothnessIndicator_nonneg`,
   `NumericalAnalysis.FiniteVolume.bivSmoothnessIndicator_C`,
@@ -92,9 +97,15 @@ two-dimensional Lebesgue measure `MeasureTheory.volume` (zero proxy structures):
   `NumericalAnalysis.FiniteVolume.ofReal_bivSmoothnessIndicator_affine`,
   `NumericalAnalysis.FiniteVolume.bivSmoothnessIndicator_affine_pos`,
   `NumericalAnalysis.FiniteVolume.bivSmoothnessIndicator_affine_unitSquare`.
+
+## References
+
+* Philippe G. LeFloch, Carlos Parés, Ernesto Pimentel-García, *A Class of Well-Balanced
+  Algorithms for Relativistic Fluids on a Schwarzschild Background*, arXiv:2011.07587 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace NumericalAnalysis.FiniteVolume
 
@@ -130,18 +141,18 @@ def wenoZBlend {E : Type*} [AddCommMonoid E] [Module ℝ E] {m : ℕ}
   ∑ k : Fin (m + 1), w k • p k
 
 theorem wenoZTau_def {m : ℕ} (si : Fin (m + 1) → ℝ) :
-    wenoZTau si = ((∑ k : Fin m, |si k.succ - si 0|) / (m : ℝ)) ^ 4 := rfl
+    wenoZTau si = ((∑ k : Fin m, |si k.succ - si 0|) / (m : ℝ)) ^ 4 := by rfl
 
 theorem wenoZRawWeight_def {m : ℕ} (ε τ : ℝ) (lam si : Fin (m + 1) → ℝ) (k : Fin (m + 1)) :
-    wenoZRawWeight ε τ lam si k = lam k * (1 + τ / (ε + si k)) := rfl
+    wenoZRawWeight ε τ lam si k = lam k * (1 + τ / (ε + si k)) := by rfl
 
 theorem wenoZWeight_def {m : ℕ} (ε τ : ℝ) (lam si : Fin (m + 1) → ℝ) (k : Fin (m + 1)) :
     wenoZWeight ε τ lam si k =
-      wenoZRawWeight ε τ lam si k / ∑ l : Fin (m + 1), wenoZRawWeight ε τ lam si l := rfl
+      wenoZRawWeight ε τ lam si k / ∑ l : Fin (m + 1), wenoZRawWeight ε τ lam si l := by rfl
 
 theorem wenoZBlend_def {E : Type*} [AddCommMonoid E] [Module ℝ E] {m : ℕ}
     (w : Fin (m + 1) → ℝ) (p : Fin (m + 1) → E) :
-    wenoZBlend w p = ∑ k : Fin (m + 1), w k • p k := rfl
+    wenoZBlend w p = ∑ k : Fin (m + 1), w k • p k := by rfl
 
 /-- The WENO-Z global oscillation indicator `wenoZTau` is always nonnegative. -/
 theorem wenoZTau_nonneg {m : ℕ} (si : Fin (m + 1) → ℝ) : 0 ≤ wenoZTau si := by
@@ -458,7 +469,7 @@ theorem wenoZBlend_map_linear {E F : Type*} [AddCommMonoid E] [Module ℝ E]
 /-- Non-vacuity witness on two stencils (`m = 1`): equal linear weights `1/2`, central indicator
 `0`, directional indicator `1`, and `ε = 1` yield `wenoZTau = 1` and strictly suppress the rough
 stencil relative to the smooth central stencil. -/
-theorem wenoZWeight_twoStencil_witness :
+private theorem wenoZWeight_twoStencil_witness :
     let lam : Fin 2 → ℝ := fun _ ↦ 1 / 2
     let si : Fin 2 → ℝ := fun i ↦ if i = 0 then 0 else 1
     wenoZTau si = 1 ∧
@@ -501,26 +512,26 @@ noncomputable def cwenoRecon {E : Type*} [AddCommGroup E] [Module ℝ E] {m : �
 
 theorem cwenoCentral_def {E : Type*} [AddCommGroup E] [Module ℝ E] {m : ℕ}
     (lam : Fin (m + 1) → ℝ) (pOpt : E) (pDir : Fin m → E) :
-    cwenoCentral lam pOpt pDir = (lam 0)⁻¹ • (pOpt - ∑ k : Fin m, lam k.succ • pDir k) := rfl
+    cwenoCentral lam pOpt pDir = (lam 0)⁻¹ • (pOpt - ∑ k : Fin m, lam k.succ • pDir k) := by rfl
 
 theorem cwenoStencils_def {E : Type*} [AddCommGroup E] [Module ℝ E] {m : ℕ}
     (lam : Fin (m + 1) → ℝ) (pOpt : E) (pDir : Fin m → E) :
-    cwenoStencils lam pOpt pDir = Fin.cases (cwenoCentral lam pOpt pDir) pDir := rfl
+    cwenoStencils lam pOpt pDir = Fin.cases (cwenoCentral lam pOpt pDir) pDir := by rfl
 
 theorem cwenoRecon_def {E : Type*} [AddCommGroup E] [Module ℝ E] {m : ℕ}
     (ε τ : ℝ) (lam si : Fin (m + 1) → ℝ) (pOpt : E) (pDir : Fin m → E) :
     cwenoRecon ε τ lam si pOpt pDir =
-      wenoZBlend (wenoZWeight ε τ lam si) (cwenoStencils lam pOpt pDir) := rfl
+      wenoZBlend (wenoZWeight ε τ lam si) (cwenoStencils lam pOpt pDir) := by rfl
 
 @[simp, grind =]
 theorem cwenoStencils_zero {E : Type*} [AddCommGroup E] [Module ℝ E] {m : ℕ}
     (lam : Fin (m + 1) → ℝ) (pOpt : E) (pDir : Fin m → E) :
-    cwenoStencils lam pOpt pDir 0 = cwenoCentral lam pOpt pDir := rfl
+    cwenoStencils lam pOpt pDir 0 = cwenoCentral lam pOpt pDir := by rfl
 
 @[simp, grind =]
 theorem cwenoStencils_succ {E : Type*} [AddCommGroup E] [Module ℝ E] {m : ℕ}
     (lam : Fin (m + 1) → ℝ) (pOpt : E) (pDir : Fin m → E) (k : Fin m) :
-    cwenoStencils lam pOpt pDir k.succ = pDir k := rfl
+    cwenoStencils lam pOpt pDir k.succ = pDir k := by rfl
 
 /-- Exact recovery of the optimal high-order element `pOpt` by combining the CWENO stencils with
 their linear weights whenever `lam 0 ≠ 0`. -/
@@ -626,191 +637,143 @@ section BivariateSmoothnessIndicator
 open MeasureTheory
 
 /-- Iterated formal partial derivative $\partial_0^a \partial_1^b p$ of a bivariate real polynomial
-`p : MvPolynomial (Fin 2) ℝ`. -/
-noncomputable def mvPolyPartial (a b : ℕ) (p : MvPolynomial (Fin 2) ℝ) :
+`p : MvPolynomial (Fin 2) ℝ`, defined via `mvPolyMultiPartial`. -/
+@[expose] noncomputable def mvPolyPartial (a b : ℕ) (p : MvPolynomial (Fin 2) ℝ) :
     MvPolynomial (Fin 2) ℝ :=
-  ((MvPolynomial.pderiv (0 : Fin 2))^[a]) (((MvPolynomial.pderiv (1 : Fin 2))^[b]) p)
+  mvPolyMultiPartial ![a, b] p
 
 /-- Bivariate Jiang–Shu smoothness indicator of polynomial degree bound `r` over a set
 `V : Set (Fin 2 → ℝ)`:
 $$SI_r(V, p) = \sum_{1 \le a + b \le r}
-  \int_V \bigl(\partial_0^a \partial_1^b p(x)\bigr)^2\,dx.$$ -/
-noncomputable def bivSmoothnessIndicator (r : ℕ) (V : Set (Fin 2 → ℝ))
+  \int_V \bigl(\partial_0^a \partial_1^b p(x)\bigr)^2\,dx,$$
+realized as the `d = 2` specialization of `mvSmoothnessIndicator`. -/
+@[expose] noncomputable def bivSmoothnessIndicator (r : ℕ) (V : Set (Fin 2 → ℝ))
     (p : MvPolynomial (Fin 2) ℝ) : ℝ :=
-  ∑ ab ∈ (Finset.range (r + 1) ×ˢ Finset.range (r + 1)).filter
-      (fun ab ↦ 1 ≤ ab.1 + ab.2 ∧ ab.1 + ab.2 ≤ r),
-    ∫ x in V, (MvPolynomial.eval x (mvPolyPartial ab.1 ab.2 p)) ^ 2
+  mvSmoothnessIndicator (d := 2) r V p
+
+/-- Bridge identifying `mvPolyPartial a b p` with the `d = 2` multi-index formal partial
+derivative `mvPolyMultiPartial ![a, b] p`. -/
+theorem mvPolyPartial_eq_mvPolyMultiPartial (a b : ℕ) (p : MvPolynomial (Fin 2) ℝ) :
+    mvPolyPartial a b p = mvPolyMultiPartial ![a, b] p := rfl
+
+/-- Bridge identifying `bivSmoothnessIndicator r V p` with the `d = 2` multidimensional
+smoothness indicator `mvSmoothnessIndicator (d := 2) r V p`. -/
+theorem bivSmoothnessIndicator_eq_mvSmoothnessIndicator (r : ℕ) (V : Set (Fin 2 → ℝ))
+    (p : MvPolynomial (Fin 2) ℝ) :
+    bivSmoothnessIndicator r V p = mvSmoothnessIndicator (d := 2) r V p := rfl
 
 theorem mvPolyPartial_def (a b : ℕ) (p : MvPolynomial (Fin 2) ℝ) :
     mvPolyPartial a b p =
-      ((MvPolynomial.pderiv (0 : Fin 2))^[a]) (((MvPolynomial.pderiv (1 : Fin 2))^[b]) p) := rfl
+      ((MvPolynomial.pderiv (0 : Fin 2))^[a]) (((MvPolynomial.pderiv (1 : Fin 2))^[b]) p) := by
+  rw [mvPolyPartial, mvPolyMultiPartial_def]
+  rfl
 
 theorem bivSmoothnessIndicator_def (r : ℕ) (V : Set (Fin 2 → ℝ)) (p : MvPolynomial (Fin 2) ℝ) :
     bivSmoothnessIndicator r V p =
       ∑ ab ∈ (Finset.range (r + 1) ×ˢ Finset.range (r + 1)).filter
           (fun ab ↦ 1 ≤ ab.1 + ab.2 ∧ ab.1 + ab.2 ≤ r),
-        ∫ x in V, (MvPolynomial.eval x (mvPolyPartial ab.1 ab.2 p)) ^ 2 := rfl
-
-private theorem pderiv_iterate_zero (i : Fin 2) (n : ℕ) :
-    ((MvPolynomial.pderiv (R := ℝ) i)^[n]) 0 = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [Function.iterate_succ_apply', ih, map_zero]
-
-private theorem pderiv_iterate_add (i : Fin 2) (n : ℕ) (p q : MvPolynomial (Fin 2) ℝ) :
-    ((MvPolynomial.pderiv (R := ℝ) i)^[n]) (p + q) =
-      ((MvPolynomial.pderiv (R := ℝ) i)^[n]) p + ((MvPolynomial.pderiv (R := ℝ) i)^[n]) q := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [Function.iterate_succ_apply', ih, map_add]
-
-private theorem pderiv_iterate_smul (i : Fin 2) (n : ℕ) (α : ℝ) (p : MvPolynomial (Fin 2) ℝ) :
-    ((MvPolynomial.pderiv (R := ℝ) i)^[n]) (α • p) =
-      α • ((MvPolynomial.pderiv (R := ℝ) i)^[n]) p := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [Function.iterate_succ_apply', ih, Derivation.map_smul]
+        ∫ x in V, (MvPolynomial.eval x (mvPolyPartial ab.1 ab.2 p)) ^ 2 := by
+  rw [bivSmoothnessIndicator, mvSmoothnessIndicator_def]
+  refine Finset.sum_bij (fun α _ ↦ (α 0, α 1)) ?_ ?_ ?_ ?_
+  · intro α hα
+    simp only [Finset.mem_filter, Finset.mem_product, Fintype.mem_piFinset, Finset.mem_range,
+      Fin.sum_univ_two] at hα ⊢
+    exact ⟨⟨hα.1 0, hα.1 1⟩, hα.2⟩
+  · intro α₁ _ α₂ _ heq
+    ext i; fin_cases i
+    · exact congrArg Prod.fst heq
+    · exact congrArg Prod.snd heq
+  · intro ab hab
+    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hab
+    refine ⟨![ab.1, ab.2], ?_, rfl⟩
+    simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range, Fin.sum_univ_two]
+    refine ⟨fun i ↦ ?_, hab.2⟩
+    fin_cases i <;> simp [hab.1.1, hab.1.2]
+  · intro α _
+    have hα : ![α 0, α 1] = α := by ext i; fin_cases i <;> rfl
+    rw [mvPolyPartial, hα]
 
 @[simp, grind =]
 theorem mvPolyPartial_zero_zero (p : MvPolynomial (Fin 2) ℝ) :
-    mvPolyPartial 0 0 p = p := rfl
+    mvPolyPartial 0 0 p = p := by
+  have h : (![0, 0] : Fin 2 → ℕ) = 0 := by ext i; fin_cases i <;> rfl
+  rw [mvPolyPartial, h, mvPolyMultiPartial_zero_index]
 
 @[simp, grind =]
 theorem mvPolyPartial_zero (a b : ℕ) :
-    mvPolyPartial a b 0 = 0 := by
-  rw [mvPolyPartial_def, pderiv_iterate_zero, pderiv_iterate_zero]
+    mvPolyPartial a b 0 = 0 :=
+  mvPolyMultiPartial_zero ![a, b]
 
 /-- Additivity of iterated bivariate formal partial derivatives. -/
 theorem mvPolyPartial_add (a b : ℕ) (p q : MvPolynomial (Fin 2) ℝ) :
-    mvPolyPartial a b (p + q) = mvPolyPartial a b p + mvPolyPartial a b q := by
-  rw [mvPolyPartial_def, pderiv_iterate_add, pderiv_iterate_add, mvPolyPartial_def,
-    mvPolyPartial_def]
+    mvPolyPartial a b (p + q) = mvPolyPartial a b p + mvPolyPartial a b q :=
+  mvPolyMultiPartial_add ![a, b] p q
 
 /-- Scalar homogeneity of iterated bivariate formal partial derivatives. -/
 theorem mvPolyPartial_smul (a b : ℕ) (α : ℝ) (p : MvPolynomial (Fin 2) ℝ) :
-    mvPolyPartial a b (α • p) = α • mvPolyPartial a b p := by
-  rw [mvPolyPartial_def, pderiv_iterate_smul, pderiv_iterate_smul, mvPolyPartial_def]
+    mvPolyPartial a b (α • p) = α • mvPolyPartial a b p :=
+  mvPolyMultiPartial_smul ![a, b] α p
 
 /-- Any non-trivial iterated partial derivative (`1 ≤ a + b`) of a constant polynomial vanishes. -/
 theorem mvPolyPartial_C {a b : ℕ} (h : 1 ≤ a + b) (c : ℝ) :
-    mvPolyPartial a b (MvPolynomial.C c) = 0 := by
-  rw [mvPolyPartial_def]
-  cases b with
-  | zero =>
-    cases a with
-    | zero => omega
-    | succ a' =>
-      simp only [Function.iterate_zero, id_eq, Function.iterate_succ_apply, MvPolynomial.pderiv_C]
-      exact pderiv_iterate_zero 0 a'
-  | succ b' =>
-    simp only [Function.iterate_succ_apply, MvPolynomial.pderiv_C]
-    rw [pderiv_iterate_zero 1 b', pderiv_iterate_zero 0 a]
+    mvPolyPartial a b (MvPolynomial.C c) = 0 :=
+  mvPolyMultiPartial_C (α := ![a, b]) (by simpa [Fin.sum_univ_two] using h) c
 
 @[simp, grind =]
 theorem mvPolyPartial_one_zero_X_zero :
-    mvPolyPartial 1 0 (MvPolynomial.X (0 : Fin 2)) = 1 := by
-  simp [mvPolyPartial_def]
+    mvPolyPartial 1 0 (MvPolynomial.X (0 : Fin 2)) = 1 :=
+  mvPolyMultiPartial_X_single (by ext i; fin_cases i <;> simp)
 
 @[simp, grind =]
 theorem mvPolyPartial_zero_one_X_one :
-    mvPolyPartial 0 1 (MvPolynomial.X (1 : Fin 2)) = 1 := by
-  simp [mvPolyPartial_def]
+    mvPolyPartial 0 1 (MvPolynomial.X (1 : Fin 2)) = 1 :=
+  mvPolyMultiPartial_X_single (by ext i; fin_cases i <;> simp)
 
 /-- Any non-trivial partial derivative of `X 0` other than `(1, 0)` vanishes. -/
 theorem mvPolyPartial_X_zero_of_ne {a b : ℕ} (h : 1 ≤ a + b) (hne : (a, b) ≠ (1, 0)) :
-    mvPolyPartial a b (MvPolynomial.X (0 : Fin 2)) = 0 := by
-  rw [mvPolyPartial_def]
-  cases b with
-  | zero =>
-    match a with
-    | 0 => omega
-    | 1 => exact absurd rfl hne
-    | a' + 2 =>
-      simp only [Function.iterate_zero, id_eq, Function.iterate_succ_apply,
-        MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_one]
-      exact pderiv_iterate_zero 0 a'
-  | succ b' =>
-    have h01 : (0 : Fin 2) ≠ 1 := by decide
-    simp only [Function.iterate_succ_apply, MvPolynomial.pderiv_X_of_ne h01]
-    rw [pderiv_iterate_zero 1 b', pderiv_iterate_zero 0 a]
+    mvPolyPartial a b (MvPolynomial.X (0 : Fin 2)) = 0 :=
+  mvPolyMultiPartial_X_of_ne (α := ![a, b]) (by simpa [Fin.sum_univ_two] using h) fun heq ↦
+    hne (Prod.ext (by simpa using congrFun heq 0) (by simpa using congrFun heq 1))
 
 /-- Any non-trivial partial derivative of `X 1` other than `(0, 1)` vanishes. -/
 theorem mvPolyPartial_X_one_of_ne {a b : ℕ} (h : 1 ≤ a + b) (hne : (a, b) ≠ (0, 1)) :
-    mvPolyPartial a b (MvPolynomial.X (1 : Fin 2)) = 0 := by
-  rw [mvPolyPartial_def]
-  cases b with
-  | zero =>
-    cases a with
-    | zero => omega
-    | succ a' =>
-      have h10 : (1 : Fin 2) ≠ 0 := by decide
-      simp only [Function.iterate_zero, id_eq, Function.iterate_succ_apply,
-        MvPolynomial.pderiv_X_of_ne h10]
-      exact pderiv_iterate_zero 0 a'
-  | succ b' =>
-    cases b' with
-    | zero =>
-      cases a with
-      | zero => exact absurd rfl hne
-      | succ a' =>
-        simp only [Function.iterate_succ_apply, Function.iterate_zero, id_eq,
-          MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_one]
-        exact pderiv_iterate_zero 0 a'
-    | succ b'' =>
-      simp only [Function.iterate_succ_apply, MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_one]
-      rw [pderiv_iterate_zero 1 b'', pderiv_iterate_zero 0 a]
+    mvPolyPartial a b (MvPolynomial.X (1 : Fin 2)) = 0 :=
+  mvPolyMultiPartial_X_of_ne (α := ![a, b]) (by simpa [Fin.sum_univ_two] using h) fun heq ↦
+    hne (Prod.ext (by simpa using congrFun heq 0) (by simpa using congrFun heq 1))
 
 /-- The bivariate Jiang–Shu smoothness indicator is always nonnegative. -/
 theorem bivSmoothnessIndicator_nonneg (r : ℕ) (V : Set (Fin 2 → ℝ))
     (p : MvPolynomial (Fin 2) ℝ) :
-    0 ≤ bivSmoothnessIndicator r V p := by
-  rw [bivSmoothnessIndicator_def]
-  exact Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
+    0 ≤ bivSmoothnessIndicator r V p :=
+  mvSmoothnessIndicator_nonneg r V p
 
 @[simp, grind =]
 theorem bivSmoothnessIndicator_zero_order (V : Set (Fin 2 → ℝ)) (p : MvPolynomial (Fin 2) ℝ) :
-    bivSmoothnessIndicator 0 V p = 0 := by
-  rw [bivSmoothnessIndicator_def]
-  refine Finset.sum_eq_zero fun ab hab ↦ ?_
-  simp only [Finset.mem_filter] at hab
-  omega
+    bivSmoothnessIndicator 0 V p = 0 :=
+  mvSmoothnessIndicator_zero_order V p
 
 /-- Every constant bivariate polynomial has smoothness indicator `0`. -/
 @[simp, grind =]
 theorem bivSmoothnessIndicator_C (r : ℕ) (V : Set (Fin 2 → ℝ)) (c : ℝ) :
-    bivSmoothnessIndicator r V (MvPolynomial.C c) = 0 := by
-  rw [bivSmoothnessIndicator_def]
-  refine Finset.sum_eq_zero fun ab hab ↦ ?_
-  simp only [Finset.mem_filter] at hab
-  rw [mvPolyPartial_C hab.2.1]
-  simp
+    bivSmoothnessIndicator r V (MvPolynomial.C c) = 0 :=
+  mvSmoothnessIndicator_C r V c
 
 @[simp, grind =]
 theorem bivSmoothnessIndicator_zero (r : ℕ) (V : Set (Fin 2 → ℝ)) :
-    bivSmoothnessIndicator r V 0 = 0 := by
-  simpa only [map_zero] using bivSmoothnessIndicator_C r V 0
+    bivSmoothnessIndicator r V 0 = 0 :=
+  mvSmoothnessIndicator_zero r V
 
 /-- Adding a constant polynomial leaves the bivariate smoothness indicator unchanged. -/
 theorem bivSmoothnessIndicator_add_C (r : ℕ) (V : Set (Fin 2 → ℝ))
     (p : MvPolynomial (Fin 2) ℝ) (c : ℝ) :
-    bivSmoothnessIndicator r V (p + MvPolynomial.C c) = bivSmoothnessIndicator r V p := by
-  rw [bivSmoothnessIndicator_def, bivSmoothnessIndicator_def]
-  refine Finset.sum_congr rfl fun ab hab ↦ ?_
-  simp only [Finset.mem_filter] at hab
-  rw [mvPolyPartial_add, mvPolyPartial_C hab.2.1, add_zero]
+    bivSmoothnessIndicator r V (p + MvPolynomial.C c) = bivSmoothnessIndicator r V p :=
+  mvSmoothnessIndicator_add_C r V p c
 
 /-- Quadratic homogeneity of the bivariate smoothness indicator under scalar multiplication. -/
 theorem bivSmoothnessIndicator_smul (r : ℕ) (V : Set (Fin 2 → ℝ)) (α : ℝ)
     (p : MvPolynomial (Fin 2) ℝ) :
-    bivSmoothnessIndicator r V (α • p) = α ^ 2 * bivSmoothnessIndicator r V p := by
-  rw [bivSmoothnessIndicator_def, bivSmoothnessIndicator_def, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun ab _ ↦ ?_
-  have heval : ∀ x : Fin 2 → ℝ,
-      (MvPolynomial.eval x (mvPolyPartial ab.1 ab.2 (α • p))) ^ 2 =
-        α ^ 2 * (MvPolynomial.eval x (mvPolyPartial ab.1 ab.2 p)) ^ 2 := by
-    intro x
-    rw [mvPolyPartial_smul, MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C, mul_pow]
-  simp_rw [heval, integral_const_mul]
+    bivSmoothnessIndicator r V (α • p) = α ^ 2 * bivSmoothnessIndicator r V p :=
+  mvSmoothnessIndicator_smul r V α p
 
 /-- Exact closed-form evaluation of the bivariate Jiang–Shu smoothness indicator on an arbitrary
 affine polynomial $p(x_0, x_1) = a_0 + a_1 x_0 + a_2 x_1$ for degree bound `1 ≤ r`:
@@ -823,50 +786,8 @@ theorem bivSmoothnessIndicator_affine {r : ℕ} (hr : 1 ≤ r) (V : Set (Fin 2 �
         (MvPolynomial.C a₀ + MvPolynomial.C a₁ * MvPolynomial.X 0 +
           MvPolynomial.C a₂ * MvPolynomial.X 1) =
       (a₁ ^ 2 + a₂ ^ 2) * (volume V).toReal := by
-  set p : MvPolynomial (Fin 2) ℝ :=
-    MvPolynomial.C a₀ + MvPolynomial.C a₁ * MvPolynomial.X 0 +
-      MvPolynomial.C a₂ * MvPolynomial.X 1
-  set S : Finset (ℕ × ℕ) :=
-    (Finset.range (r + 1) ×ˢ Finset.range (r + 1)).filter
-      (fun ab ↦ 1 ≤ ab.1 + ab.2 ∧ ab.1 + ab.2 ≤ r)
-  have hp_partial : ∀ a b, 1 ≤ a + b →
-      mvPolyPartial a b p =
-        a₁ • mvPolyPartial a b (MvPolynomial.X 0) +
-          a₂ • mvPolyPartial a b (MvPolynomial.X 1) := by
-    intro a b hab
-    dsimp only [p]
-    rw [mvPolyPartial_add, mvPolyPartial_add, mvPolyPartial_C hab, zero_add,
-      ← MvPolynomial.smul_eq_C_mul, ← MvPolynomial.smul_eq_C_mul,
-      mvPolyPartial_smul, mvPolyPartial_smul]
-  have hsub : ({(1, 0), (0, 1)} : Finset (ℕ × ℕ)) ⊆ S := by
-    intro ab hab
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hab
-    simp only [S, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
-    rcases hab with rfl | rfl <;> omega
-  rw [bivSmoothnessIndicator_def]
-  have hsum :
-      ∑ ab ∈ S, ∫ x in V, (MvPolynomial.eval x (mvPolyPartial ab.1 ab.2 p)) ^ 2 =
-        ∑ ab ∈ ({(1, 0), (0, 1)} : Finset (ℕ × ℕ)),
-          ∫ x in V, (MvPolynomial.eval x (mvPolyPartial ab.1 ab.2 p)) ^ 2 := by
-    refine (Finset.sum_subset hsub fun ab hab hnot ↦ ?_).symm
-    simp only [S, Finset.mem_filter] at hab
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
-    rw [hp_partial ab.1 ab.2 hab.2.1,
-      mvPolyPartial_X_zero_of_ne hab.2.1 hnot.1,
-      mvPolyPartial_X_one_of_ne hab.2.1 hnot.2]
-    simp
-  rw [hsum, Finset.sum_pair (by decide : ((1 : ℕ), 0) ≠ (0, 1))]
-  have h10 : mvPolyPartial 1 0 p = MvPolynomial.C a₁ := by
-    rw [hp_partial 1 0 (by omega), mvPolyPartial_one_zero_X_zero,
-      mvPolyPartial_X_one_of_ne (by omega) (by decide), smul_zero, add_zero,
-      MvPolynomial.smul_eq_C_mul, mul_one]
-  have h01 : mvPolyPartial 0 1 p = MvPolynomial.C a₂ := by
-    rw [hp_partial 0 1 (by omega), mvPolyPartial_X_zero_of_ne (by omega) (by decide),
-      mvPolyPartial_zero_one_X_one, smul_zero, zero_add,
-      MvPolynomial.smul_eq_C_mul, mul_one]
-  rw [h10, h01]
-  simp only [MvPolynomial.eval_C, setIntegral_const, smul_eq_mul, Measure.real]
-  ring
+  simpa [bivSmoothnessIndicator, Fin.sum_univ_two, add_assoc] using
+    mvSmoothnessIndicator_affine (d := 2) hr V a₀ ![a₁, a₂]
 
 /-- Extended-nonnegative exact evaluation of `bivSmoothnessIndicator` on an affine polynomial over
 any finite-measure domain `V` (`volume V ≠ ⊤`), guarded against the infinite-measure totalization
@@ -877,8 +798,8 @@ theorem ofReal_bivSmoothnessIndicator_affine {r : ℕ} (hr : 1 ≤ r) {V : Set (
         (MvPolynomial.C a₀ + MvPolynomial.C a₁ * MvPolynomial.X 0 +
           MvPolynomial.C a₂ * MvPolynomial.X 1)) =
       ENNReal.ofReal (a₁ ^ 2 + a₂ ^ 2) * volume V := by
-  rw [bivSmoothnessIndicator_affine hr V a₀ a₁ a₂,
-    ENNReal.ofReal_mul (by positivity : 0 ≤ a₁ ^ 2 + a₂ ^ 2), ENNReal.ofReal_toReal hV]
+  simpa [bivSmoothnessIndicator, Fin.sum_univ_two, add_assoc] using
+    ofReal_mvSmoothnessIndicator_affine (d := 2) hr hV a₀ ![a₁, a₂]
 
 /-- On any measurable-volume domain `V` of strictly positive finite measure (`0 < volume V < ⊤`),
 every non-constant bivariate affine polynomial has strictly positive smoothness indicator. -/
@@ -887,13 +808,12 @@ theorem bivSmoothnessIndicator_affine_pos {r : ℕ} (hr : 1 ≤ r) {V : Set (Fin
     0 < bivSmoothnessIndicator r V
       (MvPolynomial.C a₀ + MvPolynomial.C a₁ * MvPolynomial.X 0 +
         MvPolynomial.C a₂ * MvPolynomial.X 1) := by
-  rw [bivSmoothnessIndicator_affine hr V a₀ a₁ a₂]
-  have hvol : 0 < (volume V).toReal := ENNReal.toReal_pos hV₀ hV
-  have hgrad : 0 < a₁ ^ 2 + a₂ ^ 2 := by
+  have hc : ∃ i : Fin 2, (![a₁, a₂] : Fin 2 → ℝ) i ≠ 0 := by
     rcases ha with h1 | h2
-    · linarith [sq_pos_of_ne_zero h1, sq_nonneg a₂]
-    · linarith [sq_nonneg a₁, sq_pos_of_ne_zero h2]
-  exact mul_pos hgrad hvol
+    · exact ⟨0, by simpa using h1⟩
+    · exact ⟨1, by simpa using h2⟩
+  simpa [bivSmoothnessIndicator, Fin.sum_univ_two, add_assoc] using
+    mvSmoothnessIndicator_affine_pos (d := 2) hr hV₀ hV a₀ hc
 
 /-- Concrete non-vacuity evaluation on the unit square $[0, 1]^2$: for `1 ≤ r`, the smoothness
 indicator of $a_0 + a_1 x_0 + a_2 x_1$ equals the squared gradient norm $a_1^2 + a_2^2$. -/
@@ -902,8 +822,8 @@ theorem bivSmoothnessIndicator_affine_unitSquare {r : ℕ} (hr : 1 ≤ r) (a₀ 
         (MvPolynomial.C a₀ + MvPolynomial.C a₁ * MvPolynomial.X 0 +
           MvPolynomial.C a₂ * MvPolynomial.X 1) =
       a₁ ^ 2 + a₂ ^ 2 := by
-  rw [bivSmoothnessIndicator_affine hr, MeasureTheory.volume_pi_pi]
-  simp [Real.volume_Icc]
+  simpa [bivSmoothnessIndicator, Fin.sum_univ_two, add_assoc] using
+    mvSmoothnessIndicator_affine_unitCube (d := 2) hr a₀ ![a₁, a₂]
 
 end BivariateSmoothnessIndicator
 

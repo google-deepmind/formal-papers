@@ -71,6 +71,8 @@ preservation under passage to the regular part.
   relations and Ando's uniqueness criterion*, Acta Sci. Math. (Szeged) 84 (2018), 465–507.
 * S. Hassi and H. S. V. de Snoo, *Complementation and Lebesgue-type decompositions of linear
   operators and relations*, J. London Math. Soc. 109 (2024), e12900.
+* Seppo Hassi, Henk de Snoo, *Complementation and Lebesgue type decompositions of linear
+  operators and relations*, arXiv:2308.09408 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,13 +145,13 @@ theorem exists_bounded_operatorPart_of_isClosed_relDom
   have hS_closed : IsClosed (S : Set (↥T.relDom × F)) := by
     have h1 : IsClosed ((T.relCompLm T.relDom.subtype : Submodule 𝕜 (↥T.relDom × F)) :
         Set (↥T.relDom × F)) :=
-      hT.preimage ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
+      hT.preimage ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
     have h2 : IsClosed (((⊤ : Submodule 𝕜 ↥T.relDom).prod T.relIndetᗮ :
         Submodule 𝕜 (↥T.relDom × F)) : Set (↥T.relDom × F)) := by
       rw [prod_coe, top_coe]; exact isClosed_univ.prod T.relIndet.isClosed_orthogonal
     exact h1.inter h2
   have hS_dom : S.relDom = ⊤ := eq_top_iff.mpr fun e _ ↦ by
-    obtain ⟨y, hy⟩ := mem_relDom.mp e.2
+    obtain ⟨y, hy⟩ := mem_relDom.mp e.property
     let y' : F := T.relIndetᗮ.starProjection y
     have hdiff : y - y' ∈ T.relIndet := by
       have hsub : y - y' = T.relIndet.starProjection y := by
@@ -289,7 +291,7 @@ theorem not_finiteDimensional_quotient_of_not_isClosed_range
   have hB₀_ker : B₀.ker = ⊥ := by
     rw [Submodule.eq_bot_iff]; intro u hu
     have hmem : (u : E) ∈ LinearMap.ker B.toLinearMap ⊓ (LinearMap.ker B.toLinearMap)ᗮ :=
-      ⟨LinearMap.mem_ker.mpr (congrArg Subtype.val (LinearMap.mem_ker.mp hu)), u.2⟩
+      ⟨LinearMap.mem_ker.mpr (congrArg Subtype.val (LinearMap.mem_ker.mp hu)), u.property⟩
     rw [(LinearMap.ker B.toLinearMap).orthogonal_disjoint.eq_bot, Submodule.mem_bot] at hmem
     exact (Submodule.mem_bot 𝕜).mpr (Subtype.ext hmem)
   have hB₀_range : B₀.range = R := by
@@ -328,7 +330,7 @@ theorem exists_finrank_eq_disjoint_of_not_isClosed_range
   let w : Fin n → K := fun i ↦ (v i : K)
   have hw_li : LinearIndependent 𝕜 w := hv_li.map' C.subtype (Submodule.ker_subtype C)
   refine ⟨Submodule.span 𝕜 (Set.range w),
-    Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (v i).2),
+    Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (v i).property),
     ?_, by rw [finrank_span_eq_card hw_li, Fintype.card_fin]⟩
   rw [Submodule.eq_bot_iff]; intro y ⟨hyL, hyB⟩
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hyL
@@ -369,7 +371,8 @@ theorem exists_finrank_eq_disjoint_relDom_adjoint
   have hrange : LinearMap.range B.toLinearMap = T.adjoint.relDom := by
     ext k
     simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, mem_relDom]
-    refine ⟨fun ⟨p, hp⟩ ↦ ⟨(e p.1).2, (hp : (e p.1).1 = k) ▸ (p.2 : ((e p.1).1, (e p.1).2) ∈ _)⟩,
+    refine ⟨fun ⟨p, hp⟩ ↦ ⟨(e p.val).2, (hp : (e p.val).1 =
+        k) ▸ (p.property : ((e p.val).1, (e p.val).2) ∈ _)⟩,
       fun ⟨h, hkh⟩ ↦ ⟨⟨e.symm (k, h), ?_⟩, rfl⟩⟩
     change e (e.symm (k, h)) ∈ T.adjoint; rwa [e.apply_symm_apply]
   exact hrange ▸ ContinuousLinearMap.exists_finrank_eq_disjoint_of_not_isClosed_range
@@ -402,7 +405,7 @@ theorem topologicalClosure_inf_orthogonal_of_dense_of_finiteDimensional
   let φ : ↥D →ₗ[𝕜] 𝕜 := (innerSL 𝕜 w').toLinearMap.comp D.subtype
   have hker : LinearMap.ker f ≤ LinearMap.ker φ := fun x hx ↦
     LinearMap.mem_ker.mpr ((mem_orthogonal' (D ⊓ Lᗮ) w').mp hw'_orth (x : W)
-      ⟨x.2, orthogonalProjectionOnto_eq_zero_iff.mp (LinearMap.mem_ker.mp hx)⟩)
+      ⟨x.property, orthogonalProjectionOnto_eq_zero_iff.mp (LinearMap.mem_ker.mp hx)⟩)
   obtain ⟨R', hcompl⟩ := Submodule.exists_isCompl (LinearMap.range f)
   let π : ↥L →ₗ[𝕜] ↥(LinearMap.range f) := Submodule.projectionOnto (LinearMap.range f) R' hcompl
   let q : (↥D ⧸ LinearMap.ker f) →ₗ[𝕜] 𝕜 := (LinearMap.ker f).liftQ φ hker
@@ -421,12 +424,13 @@ theorem topologicalClosure_inf_orthogonal_of_dense_of_finiteDimensional
       simpa only [InnerProductSpace.toDual_apply_apply] using this.symm
     have h4 : ⟪(u : W), L.starProjection (x : W)⟫_𝕜 = ⟪(u : W), (x : W)⟫_𝕜 :=
       (sub_eq_zero.mp (inner_sub_right (𝕜 := 𝕜) (u : W) (x : W) (L.starProjection x) ▸
-        (mem_orthogonal L _).mp (sub_starProjection_mem_orthogonal (x : W)) (u : W) u.2)).symm
+        (mem_orthogonal L _).mp (sub_starProjection_mem_orthogonal (x : W))
+            (u : W) u.property)).symm
     exact h1.symm.trans (h2.trans h4)
   have hwu : w' = (u : W) := sub_eq_zero.mp <| (mem_bot 𝕜).mp <|
     topologicalClosure_eq_top_iff.mp hD ▸ ((mem_orthogonal' D _).mpr fun x hx ↦ by
       rw [inner_sub_left, hinner ⟨x, hx⟩, sub_self])
-  exact (mem_bot 𝕜).mp (L.orthogonal_disjoint.eq_bot ▸ (⟨hwu ▸ u.2, hw'_L⟩ : w' ∈ L ⊓ Lᗮ))
+  exact (mem_bot 𝕜).mp (L.orthogonal_disjoint.eq_bot ▸ (⟨hwu ▸ u.property, hw'_L⟩ : w' ∈ L ⊓ Lᗮ))
 
 end FiniteCodimensionDense
 
@@ -669,11 +673,12 @@ theorem isRelClosable_lmCompRel_iff_closure_range_inf_of_isClosed_range
   let RC : ↥C →L[𝕜] ↥C := (R.comp C.subtypeL).codRestrict C fun u ↦ ⟨(u : F), rfl⟩
   have hRC_ker : RC.ker = ⊥ := eq_bot_iff.mpr fun u hu ↦ by
     have hmem : (u : F) ∈ LinearMap.ker R.toLinearMap ⊓ (LinearMap.ker R.toLinearMap)ᗮ :=
-      ⟨LinearMap.mem_ker.mpr (congrArg Subtype.val (LinearMap.mem_ker.mp hu)), hker_orth.symm ▸ u.2⟩
+      ⟨LinearMap.mem_ker.mpr (congrArg Subtype.val
+          (LinearMap.mem_ker.mp hu)), hker_orth.symm ▸ u.property⟩
     rw [(LinearMap.ker R.toLinearMap).orthogonal_disjoint.eq_bot, mem_bot] at hmem
     exact (mem_bot 𝕜).mpr (Subtype.ext hmem)
   have hRC_range : RC.range = ⊤ := eq_top_iff.mpr fun y _ ↦ by
-    obtain ⟨x, hx⟩ := y.2
+    obtain ⟨x, hx⟩ := y.property
     exact ⟨⟨(LinearMap.ker R.toLinearMap)ᗮ.starProjection x,
       hker_orth ▸ (LinearMap.ker R.toLinearMap)ᗮ.starProjection_apply_mem x⟩,
       Subtype.ext ((apply_starProjection_orthoKer R x).trans hx)⟩
@@ -682,15 +687,16 @@ theorem isRelClosable_lmCompRel_iff_closure_range_inf_of_isClosed_range
   refine le_antisymm (topologicalClosure_minimal _ inf_le_left hcl) fun y hyC ↦ ?_
   let ysub : ↥C := ⟨y, hyC⟩
   have hval : (e ysub : F) ∈ closure ((C ⊓ T.adjoint.relDom : Submodule 𝕜 F) : Set F) := by
-    rw [← topologicalClosure_coe, h]; exact (e ysub).2
+    rw [← topologicalClosure_coe, h]; exact (e ysub).property
   obtain ⟨u, hu, hulim⟩ := mem_closure_iff_seq_limit.mp hval
   let v : ℕ → ↥C := fun n ↦ ⟨u n, (hu n).1⟩
   have hvlim : Filter.Tendsto v Filter.atTop (nhds (e ysub)) := tendsto_subtype_rng.mpr hulim
   have hwlim : Filter.Tendsto (fun n ↦ (e.symm (v n) : F)) Filter.atTop (nhds y) := by
     have h1 := (e.symm.continuous.tendsto (e ysub)).comp hvlim
     rw [e.symm_apply_apply] at h1
-    exact continuous_subtype_val.continuousAt.tendsto.comp h1
-  refine mem_closure_of_tendsto hwlim (Filter.Eventually.of_forall fun n ↦ ⟨(e.symm (v n)).2, ?_⟩)
+    exact continuous_subtypeVal.continuousAt.tendsto.comp h1
+  refine mem_closure_of_tendsto hwlim (Filter.Eventually.of_forall fun n ↦ ⟨(e.symm
+      (v n)).property, ?_⟩)
   change R (e.symm (v n) : F) ∈ T.adjoint.relDom
   have hev : R (e.symm (v n) : F) = u n := congrArg Subtype.val (e.apply_symm_apply (v n))
   exact hev.symm ▸ (hu n).2
@@ -1151,7 +1157,7 @@ private lemma exists_clm_domination_of_norm_bound
       simpa only [norm_zero, mul_zero] using hbound _ (g₁ - g₁') 0 (S₁.sub_mem h1 h1')
         (by simpa only [Prod.mk_sub_mk, sub_self] using S₂.sub_mem h2 h2')
   have hex : ∀ y : ↥S₂.relRange, ∃ g₁ : F, ∃ h : E, (h, (y : F)) ∈ S₂ ∧ (h, g₁) ∈ S₁ := fun y ↦ by
-    obtain ⟨h, hh⟩ := mem_relRange.mp y.2
+    obtain ⟨h, hh⟩ := mem_relRange.mp y.property
     obtain ⟨g₁, hg₁⟩ := mem_relDom.mp (hdom (mem_relDom.mpr ⟨(y : F), hh⟩))
     exact ⟨g₁, h, hh, hg₁⟩
   choose f hf_ex using hex
@@ -1171,7 +1177,7 @@ private lemma exists_clm_domination_of_norm_bound
   let M : Submodule 𝕜 F := S₂.relRange.topologicalClosure
   have : CompleteSpace ↥M := S₂.relRange.isClosed_topologicalClosure.completeSpace_coe
   let ι : ↥S₂.relRange →ₗ[𝕜] ↥M :=
-    LinearMap.codRestrict M S₂.relRange.subtype fun y ↦ le_topologicalClosure _ y.2
+    LinearMap.codRestrict M S₂.relRange.subtype fun y ↦ le_topologicalClosure _ y.property
   have hι_dense : DenseRange ι := by
     rw [DenseRange, dense_iff_closure_eq, Set.eq_univ_iff_forall]
     rintro ⟨z, hz⟩

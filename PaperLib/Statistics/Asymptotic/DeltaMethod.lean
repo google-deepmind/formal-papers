@@ -40,6 +40,11 @@ random elements taking values in real normed spaces across varying probability s
   `MeasureTheory.exists_pos_liminf_measure_norm_gt_of_ne_zero`,
   `MeasureTheory.tendstoInDistribution_norm_not_vanishing`: weak-convergence norm tightness
   (`O_P(1)`) and non-vanishing (`not o_P(1)`) tail bounds.
+
+## References
+
+* Ulysse Naepels, Paul Freulon, Victor M. Panaretos, *Graphical Modeling from Marginal
+  Information via Optimal Transport*, arXiv:2610.40070 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,12 +85,12 @@ private lemma tendstoInDistribution_of_tendsto_norm_sub_ge
     rcases eq_zero_or_pos L with rfl | hL
     · obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ x, F x = c :=
         ⟨F x₀, fun x ↦ dist_le_zero.mp (by simpa using hF_lip.dist_le_mul x x₀)⟩
-      simp_rw [ProbabilityMeasure.coe_mk, funext hc, integral_const, probReal_univ, one_smul]
+      simp_rw [Measure.coe_toProbabilityMeasure, funext hc, integral_const, probReal_univ, one_smul]
       exact tendsto_const_nhds
     · have hL_pos : 0 < (L : ℝ) := NNReal.coe_pos.mpr hL
       have hU_int : Tendsto (fun i ↦ ∫ x, F x ∂((μ i).map (U i))) l
           (𝓝 (∫ x, F x ∂(μ'.map Z))) := by
-        simpa only [ProbabilityMeasure.coe_mk] using
+        simpa only [Measure.coe_toProbabilityMeasure] using
           (tendsto_iff_forall_lipschitz_integral_tendsto.mp hU.tendsto) F ⟨M, hF_bdd⟩ ⟨L, hF_lip⟩
       rw [Metric.tendsto_nhds]; intro ε hε
       set δ : ℝ := ε / (2 * (L : ℝ))
@@ -146,7 +151,7 @@ private lemma tendstoInDistribution_of_tendsto_norm_sub_ge
           |∫ x, F x ∂((μ i).map (U i)) - ∫ x, F x ∂(μ'.map Z)|) l (𝓝 0) := by
         simpa using (hdiff_real.const_mul M).add (tendsto_iff_norm_sub_tendsto_zero.mp hU_int)
       filter_upwards [h_rem.eventually (gt_mem_nhds (half_pos hε))] with i hi
-      simp only [ProbabilityMeasure.coe_mk, Real.dist_eq]; linarith [h_le i]
+      simp only [Real.dist_eq, Measure.coe_toProbabilityMeasure]; linarith [h_le i]
 
 /-- **Normed-space Slutsky perturbation lemma (addition)**: in a second-countable real seminormed
 space `E` with measurable open sets along a countably generated filter `l`, if `U i → Z` in
@@ -268,10 +273,9 @@ theorem tendstoInDistribution_norm_pos_liminf
     have hport := ProbabilityMeasure.le_liminf_measure_open_of_tendsto hW.tendsto (hG_open c)
     have hmapZ : (μ'.map Z) (G c) = μ' (A N) :=
       Measure.map_apply_of_aemeasurable hW.aemeasurable_limit (hG_open c).measurableSet
-    have hmapW : ∀ i, ((⟨(μ i).map (W i), inferInstance⟩ : ProbabilityMeasure F) :
-        Measure F) (G c) = μ i {ω | c < ‖W i ω‖} := fun i ↦
+    have hmapW : ∀ i, ((μ i).map (W i)) (G c) = μ i {ω | c < ‖W i ω‖} := fun i ↦
       Measure.map_apply_of_aemeasurable (hW.forall_aemeasurable i) (hG_open c).measurableSet
-    simp only [ProbabilityMeasure.coe_mk, hmapZ, hmapW] at hport
+    simp only [Measure.coe_toProbabilityMeasure, hmapZ, hmapW] at hport
     exact ⟨c, hc_pos, hN.le.trans hport⟩
 
 /-- **Strict positive liminf tail bound from convergence in distribution**: in a real normed space
@@ -441,8 +445,8 @@ private lemma tendstoInDistribution_congr_target_law
     {X : (i : ι) → Ω i → E} {Z₁ : Ω' → E} {Z₂ : Ω'' → E}
     (hZ₁ : AEMeasurable Z₁ μ') (hZ₂ : AEMeasurable Z₂ μ'') (hmap : μ'.map Z₁ = μ''.map Z₂) :
     TendstoInDistribution X l Z₁ μ μ' ↔ TendstoInDistribution X l Z₂ μ μ'' := by
-  have hpm : (⟨μ'.map Z₁, inferInstance⟩ : ProbabilityMeasure E) = ⟨μ''.map Z₂, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective hmap
+  have hpm : (μ'.map Z₁).toProbabilityMeasure = (μ''.map Z₂).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj (μ'.map Z₁) (μ''.map Z₂)).mpr hmap
   exact ⟨fun h ↦ ⟨h.forall_aemeasurable, hZ₂, hpm ▸ h.tendsto⟩,
     fun h ↦ ⟨h.forall_aemeasurable, hZ₁, hpm.symm ▸ h.tendsto⟩⟩
 

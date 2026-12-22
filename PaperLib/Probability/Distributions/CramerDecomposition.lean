@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Analysis.Bochner.CramerWold
 public import PaperLib.Analysis.Complex.ZeroFreeOrder
 public import PaperLib.Probability.Moments.LukacsCharFun
 public import Mathlib.Probability.Distributions.Gaussian.CharFun
@@ -8,6 +7,7 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Probability.Moments.ComplexMGF
@@ -49,6 +49,11 @@ probability measures and symmetric Gaussians:
 * `ProbabilityTheory.exists_conv_eq_gaussianReal_witness`,
   `ProbabilityTheory.exists_not_isGaussian_conv_eq_poisson_witness`: explicit Gaussian
   decomposition and Poisson counterexample.
+
+## References
+
+* G. M. Feldman, *On a characterization theorem in the space $\mathbb{R}^n$*, arXiv:2307.01132
+  (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -366,7 +371,7 @@ private lemma integrable_exp_mul_abs_of_conv_eq_gaussianReal_zero
           exact mul_le_mul_right (hnu_le.trans (mul_le_mul_right (hmarkov (R - 1 / 2)) _)) _
       _ = ENNReal.ofReal (4 * Real.exp (2 * a - (a + 1) / 2)) * M *
             ENNReal.ofReal (Real.exp (-1)) ^ m := by
-          rw [← ENNReal.ofReal_pow (Real.exp_nonneg _), ← Real.exp_nat_mul]
+          rw [← ENNReal.ofReal_pow (Real.exp_nonneg _), ← Real.exp_natCast_mul]
           have hcomm :
               ENNReal.ofReal (Real.exp (a * (R + 1))) *
                 (ENNReal.ofReal 4 * (ENNReal.ofReal (Real.exp (-(a + 1) * (R - 1 / 2))) * M)) =
@@ -946,7 +951,7 @@ theorem MeasureTheory.measure_compl_submodule_eq_zero_iff_charFun_eq_one
           simp only [L, RCLike.inner_apply, conj_trivial, real_inner_smul_right,
             real_inner_comm (b i : E) x]
         rw [hmap_cf, charFun_dirac]
-        have hmem : t • (b i : E) ∈ Kᗮ := Kᗮ.smul_mem t (b i).2
+        have hmem : t • (b i : E) ∈ Kᗮ := Kᗮ.smul_mem t (b i).property
         rw [hcf (t • (b i : E)) hmem]
         simp
       have hmeas_set : MeasurableSet ({0} : Set ℝ)ᶜ := (measurableSet_singleton 0).compl

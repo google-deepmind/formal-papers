@@ -75,6 +75,11 @@ for $\alpha \neq 1$ and $({}^C D_{a^+}^1 x)(t) = x'(t)$ for $\alpha = 1$.
   `FractionalDelayDifferential.isFracDelaySolOn_iff_eq_add_riemannLiouvilleIntegral`,
   `FractionalDelayDifferential.IsGlobalFracDelaySol.eq_add_riemannLiouvilleIntegral`,
   `FractionalDelayDifferential.isGlobalFracDelaySol_iff_eq_add_riemannLiouvilleIntegral`.
+
+## References
+
+* Pragati Dutta, Sachin Bhalekar, *Some stability results for a Fractional Differential Equation
+  with two delays*, arXiv:2509.21937 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -59,6 +59,12 @@ canonical examples, and sharp criteria distinguishing symmetric from non-symmetr
   `ColorAlgebra.CommutationFactor.exists_not_isSymmetric_of_surj_intProd`,
   `ColorAlgebra.CommutationFactor.exists_not_isSymmetric_of_surj_zmodProd`: symmetry
   obstructions and non-symmetric witnesses.
+
+## References
+
+* Othmen Ncib, Sergei Silvestrov, *Kupershmidt operators on $3$-BiHom-Poisson color algebras and
+  $3$-BiHom-pre-Poisson color algebras structures*, arXiv:2411.01413 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -175,7 +181,7 @@ variable (Γ R) in
 /-- Equivalence between `ColorAlgebra.Bicharacter Γ R` and maps satisfying `IsMulBicharacter`. -/
 def equivIsMulBicharacter : Bicharacter Γ R ≃ { σ : Γ → Γ → Rˣ // IsMulBicharacter σ } where
   toFun σ := ⟨⇑σ, σ.isMulBicharacter⟩
-  invFun σ := @ofIsMulBicharacter Γ R _ _ σ.1 σ.2
+  invFun σ := @ofIsMulBicharacter Γ R _ _ σ.val σ.property
   left_inv _ := ext fun _ _ ↦ rfl
   right_inv _ := Subtype.ext rfl
 
@@ -315,7 +321,7 @@ variable (Γ R) in
 def equivIsSkewInvolutiveBicharacter :
     CommutationFactor Γ R ≃ { σ : Γ → Γ → Rˣ // IsSkewInvolutiveBicharacter σ } where
   toFun σ := ⟨⇑σ, σ.isSkewInvolutiveBicharacter⟩
-  invFun σ := @ofIsSkewInvolutiveBicharacter Γ R _ _ σ.1 σ.2
+  invFun σ := @ofIsSkewInvolutiveBicharacter Γ R _ _ σ.val σ.property
   left_inv _ := ext fun _ _ ↦ rfl
   right_inv _ := Subtype.ext rfl
 

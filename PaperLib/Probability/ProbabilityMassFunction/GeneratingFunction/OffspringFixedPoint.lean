@@ -73,6 +73,8 @@ offspring probability generating operators built from
   doi:10.1016/j.spa.2003.12.002.
 * [O. Kallenberg, *Foundations of Modern Probability*][kallenberg2021] (2021), 3rd ed., Springer
   Nature Switzerland, doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61871-1.
+* Clotilde Djuikem, Julien Arino, *Transmission of multiple pathogens across species*,
+  arXiv:2405.20264 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

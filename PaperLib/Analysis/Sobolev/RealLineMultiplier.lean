@@ -34,6 +34,11 @@ Extends `TauCeti.W1p` on the whole real line $\mathbb{R}$ with:
 * `TauCeti.W1p.ofRealLineW11`, `TauCeti.W1p.value_ofRealLineW11_ae`,
   `TauCeti.W1p.gradient_ofRealLineW11_ae`, `TauCeti.W1p.ofRealLineW1Infty`,
   `TauCeti.W1p.value_ofRealLineW1Infty_ae`, `TauCeti.W1p.gradient_ofRealLineW1Infty_ae`
+
+## References
+
+* Yuming Chen, Vitali Vougalter, *Solvability of a class of systems of quadratic integral
+  equations*, arXiv:2403.07119 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -189,7 +194,7 @@ private lemma memLp_w1Infty_mul_value (V : W1p (volume : Measure ℝ) ⊤ ⊤)
       _ = ‖W1p.value u‖ₑ := (Lp.eNorm_def _).symm
       _ = ENNReal.ofReal ‖W1p.value u‖ := (ofReal_norm _).symm
   rw [hu_enorm, ← ENNReal.ofReal_mul (norm_nonneg _)] at he
-  exact ⟨lt_of_le_of_lt he ENNReal.ofReal_lt_top, he⟩
+  exact ⟨(memLp_iff_eLpNorm_of_pos (by norm_num)).mpr (lt_of_le_of_lt he ENNReal.ofReal_lt_top), he⟩
 
 private lemma memLp_w1Infty_mul_deriv (V : W1p (volume : Measure ℝ) ⊤ ⊤)
     (u : W1p (volume : Measure ℝ) ⊤ 2) :
@@ -269,7 +274,8 @@ private lemma memLp_w1Infty_mul_deriv (V : W1p (volume : Measure ℝ) ⊤ ⊤)
       _ = ENNReal.ofReal (‖W1p.value V‖ * ‖W1p.gradient u‖ +
             ‖W1p.gradient V‖ * ‖W1p.value u‖) := by
           rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
-  exact ⟨lt_of_le_of_lt he_sum ENNReal.ofReal_lt_top, he_sum⟩
+  exact ⟨(memLp_iff_eLpNorm_of_pos (by norm_num)).mpr (lt_of_le_of_lt he_sum ENNReal.ofReal_lt_top),
+    he_sum⟩
 
 private def w1InftyMulH1 (V : W1p (volume : Measure ℝ) ⊤ ⊤)
     (u : W1p (volume : Measure ℝ) ⊤ 2) : W1p (volume : Measure ℝ) ⊤ 2 :=
@@ -382,13 +388,13 @@ private lemma w1InftyMulH1_add (V : W1p (volume : Measure ℝ) ⊤ ⊤)
     ring
   · have hg_add_12 : (W1p.gradient (u₁ + u₂) : ℝ → ℝ) =ᵐ[volume.restrict (⊤ : Opens ℝ)]
         (W1p.gradient u₁ + W1p.gradient u₂ : ℝ → ℝ) := by
-      rw [W1p.gradient_add]
+      rw [map_add]
       exact Lp.coeFn_add (W1p.gradient u₁) (W1p.gradient u₂)
     have hg_add_mul :
         (W1p.gradient (w1InftyMulH1 V u₁ + w1InftyMulH1 V u₂) : ℝ → ℝ) =ᵐ[
           volume.restrict (⊤ : Opens ℝ)]
         (W1p.gradient (w1InftyMulH1 V u₁) + W1p.gradient (w1InftyMulH1 V u₂) : ℝ → ℝ) := by
-      rw [W1p.gradient_add]
+      rw [map_add]
       exact Lp.coeFn_add (W1p.gradient (w1InftyMulH1 V u₁)) (W1p.gradient (w1InftyMulH1 V u₂))
     filter_upwards [(gradient_w1InftyMulH1_ae V (u₁ + u₂)).filter_mono
         (ae_mono restrict_top_volume_eq.le),
@@ -411,15 +417,14 @@ private lemma w1InftyMulH1_smul (V : W1p (volume : Measure ℝ) ⊤ ⊤) (c : �
     ring
   · have hg_smul_cu : (W1p.gradient (c • u) : ℝ → ℝ) =ᵐ[volume.restrict (⊤ : Opens ℝ)]
         (c • W1p.gradient u : ℝ → ℝ) := by
-      have heq : W1p.gradient (c • u) = c • W1p.gradient u := by
-        rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+      have heq : W1p.gradient (c • u) = c • W1p.gradient u := map_smul W1p.gradient c u
       rw [heq]
       exact Lp.coeFn_smul c (W1p.gradient u)
     have hg_smul_mul :
         (W1p.gradient (c • w1InftyMulH1 V u) : ℝ → ℝ) =ᵐ[volume.restrict (⊤ : Opens ℝ)]
         (c • W1p.gradient (w1InftyMulH1 V u) : ℝ → ℝ) := by
-      have heq : W1p.gradient (c • w1InftyMulH1 V u) = c • W1p.gradient (w1InftyMulH1 V u) := by
-        rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+      have heq : W1p.gradient (c • w1InftyMulH1 V u) = c • W1p.gradient (w1InftyMulH1 V u) :=
+        map_smul W1p.gradient c (w1InftyMulH1 V u)
       rw [heq]
       exact Lp.coeFn_smul c (W1p.gradient (w1InftyMulH1 V u))
     filter_upwards [(gradient_w1InftyMulH1_ae V (c • u)).filter_mono
@@ -446,10 +451,8 @@ def w1InftyMulH1L (V : W1p (volume : Measure ℝ) ⊤ ⊤) :
 theorem w1InftyMulH1L_zero :
     w1InftyMulH1L (0 : W1p (volume : Measure ℝ) ⊤ ⊤) = 0 := by
   ext u : 2
-  have hv0 : W1p.value (0 : W1p (volume : Measure ℝ) ⊤ ⊤) = 0 := by
-    rw [← W1p.valueL_apply, map_zero]
-  have hg0 : W1p.gradient (0 : W1p (volume : Measure ℝ) ⊤ ⊤) = 0 := by
-    rw [← W1p.gradientL_apply, map_zero]
+  have hv0 : W1p.value (0 : W1p (volume : Measure ℝ) ⊤ ⊤) = 0 := map_zero W1p.value
+  have hg0 : W1p.gradient (0 : W1p (volume : Measure ℝ) ⊤ ⊤) = 0 := map_zero W1p.gradient
   have hnorm : ‖w1InftyMulH1L (0 : W1p (volume : Measure ℝ) ⊤ ⊤) u‖ ≤ 0 := by
     simp only [w1InftyMulH1L, LinearMap.mkContinuous_apply]
     refine (norm_w1InftyMulH1_le 0 u).trans_eq ?_
@@ -516,7 +519,7 @@ theorem w1InftyMulH1L_ne_zero_of_ne_zero {V : W1p (volume : Measure ℝ) ⊤ ⊤
       simpa only [w1InftyMulH1L, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
         using he0
     have hval_e : W1p.value (w1InftyMulH1 V e) = 0 := by
-      rw [hmul_eq, ← W1p.valueL_apply, map_zero]
+      rw [hmul_eq, map_zero]
     have hae : (fun x : ℝ ↦ w1InftyRep V x * W1p.value e x) =ᵐ[volume] 0 := by
       have hz_top : (W1p.value (w1InftyMulH1 V e) : ℝ → ℝ) =ᵐ[volume.restrict (⊤ : Opens ℝ)] 0 := by
         rw [hval_e]
@@ -543,8 +546,7 @@ theorem w1InftyMulH1L_ne_zero_of_ne_zero {V : W1p (volume : Measure ℝ) ⊤ ⊤
     ext1
     have hz0 : (W1p.value (0 : W1p (volume : Measure ℝ) ⊤ ⊤) : ℝ → ℝ) =ᵐ[
           volume.restrict (⊤ : Opens ℝ)] 0 := by
-      have hv0 : W1p.value (0 : W1p (volume : Measure ℝ) ⊤ ⊤) = 0 := by
-        rw [← W1p.valueL_apply, map_zero]
+      have hv0 : W1p.value (0 : W1p (volume : Measure ℝ) ⊤ ⊤) = 0 := map_zero W1p.value
       rw [hv0]
       exact Lp.coeFn_zero ℝ ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
     filter_upwards [(w1InftyRep_ae V).filter_mono (ae_mono restrict_top_volume_eq.le), hz0]

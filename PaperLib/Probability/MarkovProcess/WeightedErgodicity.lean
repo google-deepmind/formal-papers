@@ -63,6 +63,11 @@ measurable spaces without topological or countability assumptions:
   `ProbabilityTheory.not_unique_invariant_const_id_bool`,
   `ProbabilityTheory.not_isMarkovSemigroup_const_dirac_bool`: continuous-time reset semigroup and
   nontrivial positive and negative witnesses.
+
+## References
+
+* Mark Gluzman, *Processing Network Controls via Deep Reinforcement Learning*, arXiv:2205.02119
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

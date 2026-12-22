@@ -35,6 +35,11 @@ càdlàg trajectories on arbitrary real Banach spaces:
   $Y_t = Y_0 - \lambda \int_0^t Y_u\,du + L_t$.
 * `ProbabilityTheory.eq_levyOUProcess_of_integral_eq`: uniqueness among locally integrable
   solutions.
+
+## References
+
+* Michael Grabchak, Piergiacomo Sabino, *Efficient Simulation of $p$-Tempered $\alpha$-Stable OU
+  Processes*, arXiv:2203.00635 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

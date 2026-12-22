@@ -41,6 +41,8 @@ Gerstenhaber bracket.
   extension algebras*, J. Pure Appl. Algebra 220 (2016), no. 7, 2471--2499.
 * M. Gerstenhaber, *The cohomology structure of an associative ring*, Ann. of Math. 78 (1963),
   no. 2, 267--288.
+* Kai Wang, Guodong Zhou, *A Symmetric Counterexample to the Snashall--Solberg Conjecture*,
+  arXiv:2608.17706 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -534,16 +536,16 @@ noncomputable def gerstenhaberBracketOneZero :
         Submodule.liftQ _
           { toFun := fun f ↦
               Submodule.Quotient.mk
-                ⟨g.1.gerstenhaberBracket f.1,
-                  hochschildCoboundaryDeg_gerstenhaberBracket_one_zero g.2 f.2⟩
+                ⟨g.val.gerstenhaberBracket f.val,
+                  hochschildCoboundaryDeg_gerstenhaberBracket_one_zero g.property f.property⟩
             map_add' := fun f₁ f₂ ↦ by
               rw [← Submodule.Quotient.mk_add]
               exact congrArg Submodule.Quotient.mk
-                (Subtype.ext (gerstenhaberBracket_one_zero_add_right g.1 f₁.1 f₂.1))
+                (Subtype.ext (gerstenhaberBracket_one_zero_add_right g.val f₁.val f₂.val))
             map_smul' := fun r f ↦ by
               rw [RingHom.id_apply, ← Submodule.Quotient.mk_smul]
               exact congrArg Submodule.Quotient.mk
-                (Subtype.ext (gerstenhaberBracket_one_zero_smul_right g.1 r f.1)) }
+                (Subtype.ext (gerstenhaberBracket_one_zero_smul_right g.val r f.val)) }
           (fun f hf ↦ by
             rw [LinearMap.mem_ker]
             change Submodule.Quotient.mk _ = (0 : HochschildCohomologyDeg R Λ 0)
@@ -553,21 +555,21 @@ noncomputable def gerstenhaberBracketOneZero :
               Submodule.mem_bot] at hf
             have hf0 : f = 0 := Subtype.ext hf
             subst hf0
-            exact HochschildCochain.gerstenhaberBracket_zero g.1)
+            exact HochschildCochain.gerstenhaberBracket_zero g.val)
       map_add' := fun g₁ g₂ ↦ LinearMap.ext fun (q : HochschildCohomologyDeg R Λ 0) ↦ by
         induction q using Submodule.Quotient.induction_on with
         | H f =>
           simp only [Submodule.liftQ_apply, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply,
             ← Submodule.Quotient.mk_add]
           exact congrArg Submodule.Quotient.mk
-            (Subtype.ext (gerstenhaberBracket_one_zero_add_left g₁.1 g₂.1 f.1))
+            (Subtype.ext (gerstenhaberBracket_one_zero_add_left g₁.val g₂.val f.val))
       map_smul' := fun r g ↦ LinearMap.ext fun (q : HochschildCohomologyDeg R Λ 0) ↦ by
         induction q using Submodule.Quotient.induction_on with
         | H f =>
           simp only [Submodule.liftQ_apply, LinearMap.coe_mk, AddHom.coe_mk, RingHom.id_apply,
             LinearMap.smul_apply, ← Submodule.Quotient.mk_smul]
           exact congrArg Submodule.Quotient.mk
-            (Subtype.ext (gerstenhaberBracket_one_zero_smul_left r g.1 f.1)) }
+            (Subtype.ext (gerstenhaberBracket_one_zero_smul_left r g.val f.val)) }
     (fun g hg ↦ by
       rw [LinearMap.mem_ker]
       exact LinearMap.ext fun (q : HochschildCohomologyDeg R Λ 0) ↦ by
@@ -577,7 +579,7 @@ noncomputable def gerstenhaberBracketOneZero :
           simp only [Submodule.liftQ_apply, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.zero_apply,
             Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype,
             hochschildCoboundariesDeg_zero, Submodule.mem_bot]
-          exact gerstenhaberBracket_one_zero_of_mem_coboundaries hg f.2)
+          exact gerstenhaberBracket_one_zero_of_mem_coboundaries hg f.property)
 
 @[simp]
 theorem gerstenhaberBracketOneZero_mk (g : HochschildCochain R Λ 1)

@@ -55,6 +55,11 @@ $H^2(\mathbb{D})$.
   `MeasureTheory.one_mem_support_littlewoodPaleyRadialMeasure`:
   Shapiro's measure lemma for finite measures on $[0, 1)$ supported at $1$, instantiated on the
   Littlewood–Paley radial measure $2t \log(1/t)\,\mathrm{d}t$.
+
+## References
+
+* Argyrios Christodoulou, *A note on the boundary dynamics of holomorphic iterated function
+  systems*, arXiv:2507.16358 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -195,12 +200,12 @@ private lemma countingOnBall_eq_nevanlinnaWeightCount_of_notMem_critical {φ : �
       hφz⟩, fun ⟨⟨hzr, _⟩, hφz⟩ ↦ ⟨hzr, hφz⟩⟩
   rw [countingOnBall, nevanlinnaWeightCount_def, hset]
   refine tsum_congr fun z ↦ ?_
-  have hzB : (z : ℂ) ∈ ball (0 : ℂ) 1 := ball_subset_ball hr1 z.2.1.1
-  have hφz : φ z = w := z.2.2
+  have hzB : (z : ℂ) ∈ ball (0 : ℂ) 1 := ball_subset_ball hr1 z.property.1.1
+  have hφz : φ z = w := z.property.2
   have hfun : (fun u ↦ φ u - w) = fun u ↦ φ u - φ z := by rw [hφz]
   have hord : analyticOrderNatAt (fun u ↦ φ u - w) z = 1 := by
     rw [hfun]
-    exact analyticOrderNatAt_sub_eq_one hφ hzB z.2.1.2
+    exact analyticOrderNatAt_sub_eq_one hφ hzB z.property.1.2
   rw [hord, Nat.cast_one, one_mul]
 
 /-- Away from the countable critical-value set `φ '' {z ∈ ball 0 1 | deriv φ z = 0}`,
@@ -247,10 +252,10 @@ theorem classicalCountingFunction_le_nevanlinnaCountingFunction {φ : ℂ → �
     rw [ne_eq, analyticOrderAt_eq_top]
     intro hev
     exact hφz₀ (sub_eq_zero.mp (han.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-      isPreconnected_unitBall z.2.1 hev hz₀))
+      isPreconnected_unitBall z.property.1 hev hz₀))
   have hne_zero : analyticOrderAt (fun u ↦ φ u - w) z ≠ 0 := by
-    rw [(han z z.2.1).analyticOrderAt_ne_zero, sub_eq_zero]
-    exact z.2.2
+    rw [(han z z.property.1).analyticOrderAt_ne_zero, sub_eq_zero]
+    exact z.property.2
   have hord_pos : 1 ≤ analyticOrderNatAt (fun u ↦ φ u - w) z := by
     by_contra! h0
     have hz0 : analyticOrderNatAt (fun u ↦ φ u - w) z = 0 := by omega
@@ -563,7 +568,7 @@ theorem lintegral_log_inv_mobius_add_tsum_closedBall_eq {φ : ℂ → ℂ}
         rcases eq_or_lt_of_le (norm_nonneg (z : ℂ)) with h0 | hzpos
         · simp [← h0]
         · exact Real.log_nonneg ((one_le_div hzpos).mpr
-            (mem_closedBall_zero_iff.mp (hS_fin.mem_toFinset.mp z.2).1))
+            (mem_closedBall_zero_iff.mp (hS_fin.mem_toFinset.mp z.property).1))
     rw [ENNReal.ofReal_sum_of_nonneg hnn]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
     rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
@@ -577,7 +582,7 @@ theorem lintegral_log_inv_mobius_add_tsum_closedBall_eq {φ : ℂ → ℂ}
     refine mul_nonneg (Nat.cast_nonneg _) ?_
     rcases eq_or_lt_of_le (norm_nonneg (z : ℂ)) with h0 | hzpos
     · simp [← h0]
-    · exact Real.log_nonneg ((one_le_div hzpos).mpr (mem_closedBall_zero_iff.mp z.2.1))
+    · exact Real.log_nonneg ((one_le_div hzpos).mpr (mem_closedBall_zero_iff.mp z.property.1))
   rw [hlin1, htsum_enn, ← ENNReal.ofReal_add h1_nn h2_nn, hid]
 
 private def radialCountClosedBall (φ : ℂ → ℂ) (w : ℂ) (n : ℕ) : ℝ≥0∞ := by
@@ -601,8 +606,9 @@ private lemma radialCountClosedBall_eq_tsum (φ : ℂ → ℂ) (w : ℂ) (n : �
     (analyticOrderNatAt (fun u ↦ φ u - w) z : ℝ≥0∞) *
       ENNReal.ofReal (Real.log (r / ‖(z : ℂ)‖))
   let e : ↥(closedBall (0 : ℂ) r ∩ φ ⁻¹' {w}) ≃ ↥S_sub :=
-    { toFun := fun z ↦ ⟨⟨z.1, closedBall_subset_ball (radialSeq_lt_one n) z.2.1, z.2.2⟩, z.2.1⟩
-      invFun := fun z ↦ ⟨z.1.1, z.2, z.1.2.2⟩
+    { toFun := fun z ↦ ⟨⟨z.val, closedBall_subset_ball
+        (radialSeq_lt_one n) z.property.1, z.property.2⟩, z.property.1⟩
+      invFun := fun z ↦ ⟨z.val.val, z.property, z.val.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have h1 : (∑' z : ↥(closedBall (0 : ℂ) r ∩ φ ⁻¹' {w}),
@@ -675,7 +681,7 @@ private lemma tendsto_radialCountClosedBall (φ : ℂ → ℂ) (w : ℂ) :
   have hB_le : ∀ n, radialCountClosedBall φ w n ≤ nevanlinnaCountingFunction φ w := fun n ↦
     tsum_le_tsum fun z ↦ hg_le n z
   have hg_tend : ∀ z : Z, Tendsto (fun n ↦ g_n n z) atTop (𝓝 (g_lim z)) := fun z ↦ by
-    have hz1 : ‖(z : ℂ)‖ < 1 := mem_ball_zero_iff.mp z.2.1
+    have hz1 : ‖(z : ℂ)‖ < 1 := mem_ball_zero_iff.mp z.property.1
     obtain ⟨N, hN⟩ := (tendsto_radialSeq_nhdsLT.mono_right nhdsWithin_le_nhds).eventually
       (Ioi_mem_nhds hz1) |>.exists_forall_of_atTop
     have hev : ∀ᶠ n in atTop, g_n n z =

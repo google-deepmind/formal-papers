@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Topology.Algebra.InfiniteSum.PiProd
 
@@ -617,8 +618,8 @@ theorem coordinateDeriv_fourier_translated
     refine Continuous.integrable_of_hasCompactSupport ?_ ?_
     · have h2 : Continuous fun z : CoordinateSpace n ↦
           ContinuousLinearMap.smulRight (innerSL ℝ z) (f z) :=
-        (ContinuousLinearMap.smulRightL ℝ (CoordinateSpace n) (V →L[ℂ] W)).isBoundedBilinearMap
-          |>.continuous.comp ((innerSL ℝ).continuous.prodMk hf_cont)
+        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (CoordinateSpace n)
+          (V →L[ℂ] W)).isBoundedBilinearMap.continuous.comp ((innerSL ℝ).continuous.prodMk hf_cont)
       have heq : VectorFourier.fourierSMulRight (innerSL ℝ) f =
           fun z ↦ -((2 * π * Complex.I : ℂ) •
             ContinuousLinearMap.smulRight (innerSL ℝ z) (f z)) := by

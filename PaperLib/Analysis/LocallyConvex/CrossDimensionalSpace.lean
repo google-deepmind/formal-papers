@@ -38,6 +38,11 @@ embeddings of $\mathbb{R}^n$, and optimal fixed-dimension cross-dimensional proj
   `CrossDimensional.crossDimNorm_sq_eq_add_projVec`, `CrossDimensional.crossDimProjVec_isMinOn`:
   cross-dimensional orthogonal projection onto $\mathbb{R}^m$, Pythagorean decomposition, and
   best-approximation optimality.
+
+## References
+
+* Feng Liu, Daizhan Cheng, Xiaoming Hu, Tielong Shen, *On Dimension-Varying Control Systems: A
+  Universal State Space Approach*, arXiv:2601.14839 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1231,6 +1236,7 @@ theorem embed_injective (n : ℕ+) : Function.Injective (embed n) := by
 abbrev subspaceOmega (n : ℕ+) : Set CrossDimQuotient := Set.range (embed n)
 
 /-- Canonical homeomorphism between `Fin n → ℝ` and `subspaceOmega n ⊆ CrossDimQuotient`. -/
+@[expose]
 noncomputable def homeomorphSubspaceOmega (n : ℕ+) : (Fin n → ℝ) ≃ₜ subspaceOmega n where
   toEquiv := Equiv.ofInjective (embed n) (embed_injective n)
   continuous_toFun := by
@@ -1434,7 +1440,7 @@ theorem crossDimProjVec_isMinOn (m : ℕ+) (ξ : CrossDimVec) (x : Fin m → ℝ
 
 /-- Concrete coprime-dimension inner product witness between `![1, 3] ∈ ℝ²` and
 `![2, 4, 6] ∈ ℝ³` (with `lcm 2 3 = 6`): `⟨![1, 3], ![2, 4, 6]⟩_V = 28 / 3`. -/
-theorem crossDimInner_two_three_witness :
+private theorem crossDimInner_two_three_witness :
     crossDimInner ⟨2, ![1, 3]⟩ ⟨3, ![2, 4, 6]⟩ = 28 / 3 := by
   rw [crossDimInner_eq_liftAt ⟨2, ![1, 3]⟩ ⟨3, ![2, 4, 6]⟩ 6 ⟨3, rfl⟩ ⟨2, rfl⟩]; dsimp [liftAt]
   change (1 / 6 : ℝ) * ∑ i : Fin 6,
@@ -1442,7 +1448,7 @@ theorem crossDimInner_two_three_witness :
   simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.val_zero, Fin.val_succ]; norm_num
 
 /-- Concrete projection witness: projecting `![1, 3, 5, 7] ∈ ℝ⁴` onto `ℝ²` yields `![2, 6]`. -/
-theorem crossDimProjVec_four_to_two_witness :
+private theorem crossDimProjVec_four_to_two_witness :
     crossDimProjVec 2 ⟨4, ![1, 3, 5, 7]⟩ = ![2, 6] := by
   ext i; fin_cases i <;>
   · dsimp [crossDimProjVec]
@@ -1454,7 +1460,7 @@ theorem crossDimProjVec_four_to_two_witness :
 
 /-- Concrete separation witness in `CrossDimQuotient`: distinct orthonormal basis vectors in `ℝ²`
 have distinct images under `CrossDimensional.embed 2`. -/
-theorem embed_fin_two_ne_witness : embed 2 ![1, 0] ≠ embed 2 ![0, 1] := by
+private theorem embed_fin_two_ne_witness : embed 2 ![1, 0] ≠ embed 2 ![0, 1] := by
   intro h; have h0 := congr_fun (embed_injective 2 h) 0; norm_num at h0
 
 end CrossDimensional

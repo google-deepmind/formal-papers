@@ -1,7 +1,10 @@
 module
 
 public import PaperLib.Combinatorics.HereditaryGraph.ChiBounded
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 import PaperLib.Combinatorics.GirthRamseyTheory.CycleGirth
 import PaperLib.Combinatorics.GirthRamseyTheory.ErdosGirth
@@ -84,6 +87,9 @@ every subdivided star defines a $\chi$-bounded hereditary graph class:
   number. XII. Distant stars*, J. Graph Theory **92** (2019), 237–254.
 - A. Scott and P. Seymour, *A survey of $\chi$-boundedness*, J. Graph Theory **95** (2020),
   473–504.
+* Shuya Chiba, Michitaka Furuya, *Ramsey-type problems on induced covers and induced partitions
+  toward the Gy\'{a}rf\'{a}s-Sumner conjecture*, arXiv:2205.14466 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -470,14 +476,15 @@ private lemma extendPathGraphEmbedding_apply_last {V : Type*} {G : SimpleGraph V
 private noncomputable def connectedComponentIsoInduceSupp {V : Type*} {G : SimpleGraph V}
     {B : Set V} (D : (G.induce B).ConnectedComponent) :
     D.toSimpleGraph ≃g G.induce (Subtype.val '' D.supp) where
-  toFun x := ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨y.2.choose, y.2.choose_spec.1⟩
+  toFun x := ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨y.property.choose, y.property.choose_spec.1⟩
   left_inv x := by
     ext1
-    exact Subtype.ext (Classical.choose_spec (⟨x.1, x.2, rfl⟩ : x.1.1 ∈ Subtype.val '' D.supp)).2
+    exact Subtype.ext (Classical.choose_spec
+        (⟨x.val, x.property, rfl⟩ : x.val.val ∈ Subtype.val '' D.supp)).2
   right_inv y := by
     ext1
-    exact (Classical.choose_spec y.2).2
+    exact (Classical.choose_spec y.property).2
   map_rel_iff' {x₁ x₂} := Iff.rfl
 
 private lemma colorable_induce_of_root_path {V : Type*} {G : SimpleGraph V}
@@ -519,28 +526,28 @@ private lemma colorable_induce_of_root_path {V : Type*} {G : SimpleGraph V}
       obtain ⟨⟨z₀, hz₀B⟩, hz₀D⟩ := D.nonempty_supp
       have hz₀_set : z₀ ∈ D_set := ⟨⟨z₀, hz₀B⟩, hz₀D, rfl⟩
       obtain ⟨q⟩ := hC.preconnected ⟨z₀, hz₀B.1⟩ ⟨w₀, hw₀C⟩
-      let S : Set C := {y : C | y.1 ∈ D_set}
+      let S : Set C := {y : C | y.val ∈ D_set}
       have hw₀_notS : (⟨w₀, hw₀C⟩ : C) ∉ S := fun hwS ↦ (hDB hwS).2 ⟨hw₀C, hw₀u⟩
       obtain ⟨d, -, hd_fst, hd_snd⟩ := q.exists_boundary_dart S hz₀_set hw₀_notS
-      have hd_snd_notB : d.snd.1 ∉ B' := by
+      have hd_snd_notB : d.snd.val ∉ B' := by
         intro hB
         obtain ⟨⟨x, hxB⟩, hxD, hx_eq⟩ := hd_fst
-        have hadjB : (G.induce B').Adj ⟨x, hxB⟩ ⟨d.snd.1, hB⟩ := by
-          change G.Adj x d.snd.1
-          change x = d.fst.1 at hx_eq
+        have hadjB : (G.induce B').Adj ⟨x, hxB⟩ ⟨d.snd.val, hB⟩ := by
+          change G.Adj x d.snd.val
+          change x = d.fst.val at hx_eq
           rw [hx_eq]
           exact d.adj
-        have hcomp : (G.induce B').connectedComponentMk ⟨d.snd.1, hB⟩ = D :=
+        have hcomp : (G.induce B').connectedComponentMk ⟨d.snd.val, hB⟩ = D :=
           (ConnectedComponent.sound hadjB.reachable).symm.trans hxD
-        exact hd_snd ⟨⟨d.snd.1, hB⟩, hcomp, rfl⟩
-      have hd_snd_A : d.snd.1 ∈ A' := by
-        refine ⟨d.snd.2, ?_⟩
+        exact hd_snd ⟨⟨d.snd.val, hB⟩, hcomp, rfl⟩
+      have hd_snd_A : d.snd.val ∈ A' := by
+        refine ⟨d.snd.property, ?_⟩
         by_contra hnadj
-        exact hd_snd_notB ⟨d.snd.2, fun hA ↦ hnadj hA.2⟩
-      let v_new := d.snd.1
+        exact hd_snd_notB ⟨d.snd.property, fun hA ↦ hnadj hA.2⟩
+      let v_new := d.snd.val
       let hp' := extendPathGraphEmbedding hm p
-        (fun j hj ↦ hp_out j (hj ▸ d.snd.2))
-        (fun j hj ↦ hp_nonadj j hj v_new d.snd.2)
+        (fun j hj ↦ hp_out j (hj ▸ d.snd.property))
+        (fun j hj ↦ hp_nonadj j hj v_new d.snd.property)
         hd_snd_A.2
       have hp'_out : ∀ j : Fin (m + 1), hp' j ∉ D_set := by
         intro j hmem
@@ -570,7 +577,7 @@ private lemma colorable_induce_of_root_path {V : Type*} {G : SimpleGraph V}
           intro hadj
           exact (hDB hx).2 ⟨hDC hx, hadj⟩
       have hw_ex : ∃ w ∈ D_set, G.Adj (hp' ⟨m, by omega⟩) w := by
-        refine ⟨d.fst.1, hd_fst, ?_⟩
+        refine ⟨d.fst.val, hd_fst, ?_⟩
         rw [show (⟨m, by omega⟩ : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ from rfl,
           show hp' ⟨m, Nat.lt_succ_self m⟩ = v_new from
             extendPathGraphEmbedding_apply_last hm p _ _ _]

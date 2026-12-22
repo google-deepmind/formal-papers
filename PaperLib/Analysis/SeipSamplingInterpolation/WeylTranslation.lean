@@ -41,6 +41,11 @@ phase-space covariance of sampling and interpolating sets:
   `Complex.isInterpolatingSet_bargmannFock_image_add_right_iff`,
   `Complex.isSamplingSet_bargmannFock_image_mul_left_iff`,
   `Complex.isInterpolatingSet_bargmannFock_image_mul_left_iff`
+
+## References
+
+* Trevor Camper, Mishko Mitkovski, *A Semi-Classical Szegő-type Limit Theorem for Toeplitz
+  Operators*, arXiv:2411.19298 (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -95,7 +100,7 @@ private lemma mul_exp_norm_weylRaw_sq (α : ℝ) (w : ℂ) (f : ℂ → ℂ) (z 
   have h := congrArg (fun t : ℝ ↦ (α / π) * t ^ 2) (norm_weylRaw_mul_exp α w f z)
   have hexp : ∀ (a r : ℝ), (α / π) * (a * Real.exp (-(α / 2) * r)) ^ 2 =
       ((α / π) * Real.exp (-α * r)) • a ^ 2 := fun a r ↦ by
-    rw [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat, smul_eq_mul,
+    rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat, smul_eq_mul,
       show 2 * (-(α / 2) * r) = -α * r by ring]
     ring
   exact (hexp _ _).symm.trans (h.trans (hexp _ _))
@@ -403,6 +408,11 @@ private def lpPhaseReindex {ι ι' : Type*} (σ : ι ≃ ι') (u : ι → ℂ) (
     (c : lp (fun _ : ι' ↦ ℂ) 2) : lp (fun _ : ι ↦ ℂ) 2 :=
   ⟨fun i ↦ u i * c (σ i), memℓp_phase_reindex σ u hu c⟩
 
+private lemma lpPhaseReindex_apply {ι ι' : Type*} (σ : ι ≃ ι') (u : ι → ℂ) (hu : ∀ i, ‖u i‖ = 1)
+    (c : lp (fun _ : ι' ↦ ℂ) 2) (i : ι) :
+    lpPhaseReindex σ u hu c i = u i * c (σ i) :=
+  rfl
+
 private lemma norm_lpPhaseReindex {ι ι' : Type*} (σ : ι ≃ ι') (u : ι → ℂ) (hu : ∀ i, ‖u i‖ = 1)
     (c : lp (fun _ : ι' ↦ ℂ) 2) :
     ‖lpPhaseReindex σ u hu c‖ = ‖c‖ := by
@@ -410,7 +420,7 @@ private lemma norm_lpPhaseReindex {ι ι' : Type*} (σ : ι ≃ ι') (u : ι →
   refine (Real.rpow_left_inj (norm_nonneg _) (norm_nonneg _) hpos.ne').mp ?_
   rw [lp.norm_rpow_eq_tsum hpos, lp.norm_rpow_eq_tsum hpos, ← σ.tsum_eq]
   refine tsum_congr fun i ↦ ?_
-  dsimp only [lpPhaseReindex, Function.comp_apply]; rw [norm_mul, hu i, one_mul]
+  rw [lpPhaseReindex_apply, norm_mul, hu i, one_mul]
 
 private lemma isSamplingSet_image_iff_of_unitary {H₁ H₂ : Type*}
     [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] [CompleteSpace H₁] [RKHS ℂ H₁ ℂ ℂ]
@@ -427,9 +437,9 @@ private lemma isSamplingSet_image_iff_of_unitary {H₁ H₂ : Type*}
     ← InnerProductSpace.isHilbertFrame_map_linearIsometryEquiv_iff U]
   simp only [InnerProductSpace.isHilbertFrame_iff, Function.comp_def]
   have hnorm : ∀ (g : H₂) (x : Λ),
-      ‖⟪RKHS.normKerFun H₂ (σ x : ℂ), g⟫_ℂ‖ = ‖⟪U (RKHS.normKerFun H₁ x.1), g⟫_ℂ‖ := fun g x ↦ by
-    change ‖⟪RKHS.normKerFun H₂ (ϕ x.1), g⟫_ℂ‖ = _
-    rw [hcov x.1, inner_smul_left, norm_mul, RCLike.norm_conj, hu x.1, one_mul]
+      ‖⟪RKHS.normKerFun H₂ (σ x : ℂ), g⟫_ℂ‖ = ‖⟪U (RKHS.normKerFun H₁ x.val), g⟫_ℂ‖ := fun g x ↦ by
+    change ‖⟪RKHS.normKerFun H₂ (ϕ x.val), g⟫_ℂ‖ = _
+    rw [hcov x.val, inner_smul_left, norm_mul, RCLike.norm_conj, hu x.val, one_mul]
   simp_rw [hnorm]
 
 private lemma isInterpolatingSet_image_iff_of_unitary {H₁ H₂ : Type*}
@@ -451,29 +461,31 @@ private lemma isInterpolatingSet_image_iff_of_unitary {H₁ H₂ : Type*}
       one_mul]
   refine ⟨fun ⟨hM, _, hc⟩ ↦ ⟨hM, fun x _ ↦ hker₁ x, fun c₁ ↦ ?_⟩,
     fun ⟨hM, _, hc⟩ ↦ ⟨hM, fun x _ ↦ hker₂ x, fun c₂ ↦ ?_⟩⟩
-  · let c₂ := lpPhaseReindex σ.symm (fun y ↦ u (σ.symm y).1) (fun y ↦ hu _) c₁
+  · let c₂ := lpPhaseReindex σ.symm (fun y ↦ u (σ.symm y).val) (fun y ↦ hu _) c₁
     obtain ⟨g, hgeq, hgn⟩ := hc c₂
     refine ⟨U.symm g, fun x ↦ ?_, ?_⟩
     · have hy := hgeq (σ x)
-      have hx : ⟪RKHS.normKerFun H₂ (ϕ x.1), U (U.symm g)⟫_ℂ = c₂ (σ x) := by
+      have hx : ⟪RKHS.normKerFun H₂ (ϕ x.val), U (U.symm g)⟫_ℂ = c₂ (σ x) := by
         simpa [σ, Equiv.Set.image_apply] using hy
-      rw [hinner x.1 (U.symm g)] at hx
-      dsimp only [c₂, lpPhaseReindex] at hx
-      rw [σ.symm_apply_apply] at hx
-      have hu0 : u x.1 ≠ 0 := by rw [← norm_ne_zero_iff, hu x.1]; exact one_ne_zero
+      rw [hinner x.val (U.symm g)] at hx
+      dsimp only [c₂] at hx
+      rw [lpPhaseReindex_apply, σ.symm_apply_apply] at hx
+      have hu0 : u x.val ≠ 0 := by rw [← norm_ne_zero_iff, hu x.val]; exact one_ne_zero
       exact mul_left_cancel₀ hu0 hx
-    · rw [U.symm.norm_map, ← norm_lpPhaseReindex σ.symm (fun y ↦ u (σ.symm y).1) (fun y ↦ hu _) c₁]
+    · rw [U.symm.norm_map, ← norm_lpPhaseReindex σ.symm (fun y ↦ u (σ.symm y).val)
+        (fun y ↦ hu _) c₁]
       exact hgn
-  · let c₁ := lpPhaseReindex σ (fun x ↦ conj (u x.1)) (fun x ↦ by simp [hu x.1]) c₂
+  · let c₁ := lpPhaseReindex σ (fun x ↦ conj (u x.val)) (fun x ↦ by simp [hu x.val]) c₂
     obtain ⟨f, hfeq, hfn⟩ := hc c₁
     refine ⟨U f, fun y ↦ ?_, ?_⟩
     · obtain ⟨x, rfl⟩ := σ.surjective y
-      change ⟪RKHS.normKerFun H₂ (ϕ x.1), U f⟫_ℂ = c₂ (σ x)
-      rw [hinner x.1 f, hfeq x]
-      dsimp only [c₁, lpPhaseReindex]
-      rw [← mul_assoc, mul_comm (u x.1), Complex.conj_mul', hu x.1, Complex.ofReal_one, one_pow,
-        one_mul]
-    · rw [U.norm_map, ← norm_lpPhaseReindex σ (fun x ↦ conj (u x.1)) (fun x ↦ by simp [hu x.1]) c₂]
+      change ⟪RKHS.normKerFun H₂ (ϕ x.val), U f⟫_ℂ = c₂ (σ x)
+      rw [hinner x.val f, hfeq x]
+      dsimp only [c₁]
+      rw [lpPhaseReindex_apply, ← mul_assoc, mul_comm (u x.val), Complex.conj_mul', hu x.val,
+        Complex.ofReal_one, one_pow, one_mul]
+    · rw [U.norm_map, ← norm_lpPhaseReindex σ (fun x ↦ conj (u x.val))
+        (fun x ↦ by simp [hu x.val]) c₂]
       exact hfn
 
 private lemma norm_weylPhase (α : ℝ) (w z : ℂ) :

@@ -80,8 +80,8 @@ theorem vectorMatroid_eq_of_exists_unit_smul {v₁ v₂ : α → V} {E : Set α}
   rw [vectorMatroid_ground] at hIE
   rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, and_iff_right hIE, and_iff_right hIE]
   refine ⟨fun h₂ ↦ linearIndependent_of_exists_unit_smul (fun x ↦ ?_) h₂,
-    fun h₁ ↦ linearIndependent_of_exists_unit_smul (fun x ↦ h x.1 (hIE x.2)) h₁⟩
-  obtain ⟨u, hu⟩ := h x.1 (hIE x.2)
+    fun h₁ ↦ linearIndependent_of_exists_unit_smul (fun x ↦ h x.val (hIE x.property)) h₁⟩
+  obtain ⟨u, hu⟩ := h x.val (hIE x.property)
   exact ⟨u⁻¹, by rw [hu, smul_smul, Units.inv_mul, one_smul]⟩
 
 /-- Transporting `Matroid.vectorMatroid K v E` along an equivalence `f : α ≃ β` yields
@@ -95,11 +95,12 @@ theorem vectorMatroid_mapEquiv (v : α → V) (E : Set α) (f : α ≃ β) :
   rw [mapEquiv_indep_iff, vectorMatroid_indep_iff, vectorMatroid_indep_iff,
     and_iff_right hIE, and_iff_right hpre]
   let e : ↑(f.symm '' I) ≃ ↑I :=
-    { toFun := fun x ↦ ⟨f x.1, by rcases x.2 with ⟨b, hb, hbx⟩; rwa [← hbx, f.apply_symm_apply]⟩
-      invFun := fun y ↦ ⟨f.symm y.1, ⟨y.1, y.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨f x.val, by rcases x.property with ⟨b, hb, hbx⟩; rwa [← hbx,
+        f.apply_symm_apply]⟩
+      invFun := fun y ↦ ⟨f.symm y.val, ⟨y.val, y.property, rfl⟩⟩
       left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (f.symm_apply_apply x)
       right_inv := fun ⟨y, _⟩ ↦ Subtype.ext (f.apply_symm_apply y) }
-  have hcomp : (fun x : ↑(f.symm '' I) ↦ v x.1) = (fun y : ↑I ↦ (v ∘ f.symm) y.1) ∘ e :=
+  have hcomp : (fun x : ↑(f.symm '' I) ↦ v x.val) = (fun y : ↑I ↦ (v ∘ f.symm) y.val) ∘ e :=
     funext fun ⟨x, _⟩ ↦ by simp [e]
   rw [hcomp]; exact linearIndependent_equiv e
 
@@ -128,7 +129,8 @@ theorem gainDartVec_def (ψ : Γ.E → Kˣ) (e : Γ.E) :
 theorem gainDartVec_apply [DecidableEq Γ.V] (ψ : Γ.E → Kˣ) (e : Γ.E) (v : Γ.V) :
     Γ.gainDartVec ψ e v =
       (if Γ.tgt e = v then (ψ e : K) else 0) - (if Γ.src e = v then (1 : K) else 0) := by
-  simp [gainDartVec, Finsupp.single_apply]
+  simp only [gainDartVec, FunLike.coe_sub, Pi.sub_apply, Finsupp.single_apply]
+  congr 1 <;> exact if_congr eq_comm rfl rfl
 
 /-- On a loop dart (`Γ.src e = Γ.tgt e`), `gainDartVec` collapses to a single-vertex vector. -/
 theorem gainDartVec_of_loop (ψ : Γ.E → Kˣ) {e : Γ.E} (hloop : Γ.src e = Γ.tgt e) :
@@ -273,19 +275,20 @@ theorem linearCombination_gainEdgeVec (ψ : Γ.E → Kˣ) (η : Γ.V → K) (q :
 each edge incidence vector in `F : Set Γ.Edge`. -/
 noncomputable def gainCoboundaryMap (ψ : Γ.E → Kˣ) (F : Set Γ.Edge) : (Γ.V → K) →ₗ[K] (F → K) where
   toFun η q :=
-    (ψ (Γ.chooseDart q.1) : K) * η (Γ.tgt (Γ.chooseDart q.1)) - η (Γ.src (Γ.chooseDart q.1))
+    (ψ (Γ.chooseDart q.val) : K) * η (Γ.tgt (Γ.chooseDart q.val)) - η (Γ.src (Γ.chooseDart q.val))
   map_add' _ _ := by ext q; dsimp only [Pi.add_apply]; ring
   map_smul' _ _ := by ext q; dsimp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring
 
 theorem gainCoboundaryMap_def (ψ : Γ.E → Kˣ) (F : Set Γ.Edge) (η : Γ.V → K) (q : F) :
     Γ.gainCoboundaryMap ψ F η q =
-      (ψ (Γ.chooseDart q.1) : K) * η (Γ.tgt (Γ.chooseDart q.1)) - η (Γ.src (Γ.chooseDart q.1)) :=
+      (ψ (Γ.chooseDart q.val) : K) * η (Γ.tgt (Γ.chooseDart q.val)) -
+          η (Γ.src (Γ.chooseDart q.val)) :=
   rfl
 
 @[simp, grind =]
 theorem gainCoboundaryMap_apply (ψ : Γ.E → Kˣ) (F : Set Γ.Edge) (η : Γ.V → K) (q : F) :
-    Γ.gainCoboundaryMap ψ F η q = Finsupp.linearCombination K η (Γ.gainEdgeVec ψ q.1) :=
-  (Γ.linearCombination_gainEdgeVec ψ η q.1).symm
+    Γ.gainCoboundaryMap ψ F η q = Finsupp.linearCombination K η (Γ.gainEdgeVec ψ q.val) :=
+  (Γ.linearCombination_gainEdgeVec ψ η q.val).symm
 
 end GainIncidenceCommRing
 
@@ -338,22 +341,22 @@ theorem harmonicSubspace_pathGain_mul {ψ : Γ.E → Kˣ} {F : Set Γ.Edge} {η 
   induction p with
   | nil => simp
   | @cons b c q e ih =>
-    have hstep : (ψ e.1 : K) * η c = η b := by
-      have := hη e.1 (hp e.1 (by simp)); rwa [e.2.1, e.2.2] at this
+    have hstep : (ψ e.val : K) * η c = η b := by
+      have := hη e.val (hp e.val (by simp)); rwa [e.property.1, e.property.2] at this
     rw [pathGain_cons, Units.val_mul, mul_assoc, hstep, ih fun d hd ↦ hp d (by simp [hd])]
 
 private lemma restrictEdges_pathGain_mul {ψ : Γ.E → Kˣ} {F : Set Γ.Edge}
     (C : (Γ.toGraph.restrict F).ConnectedComponent) (f : Γ.V → K)
-    (hf : ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.1) →
+    (hf : ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.val) →
       (ψ e : K) * f (Γ.tgt e) = f (Γ.src e))
-    {a b : Γ.V} (ha : a ∈ V(C.1)) (p : (Γ.restrictEdges F).Path a b) :
+    {a b : Γ.V} (ha : a ∈ V(C.val)) (p : (Γ.restrictEdges F).Path a b) :
     ((Γ.pathGain ψ ((Γ.restrictInclusion (Γ.edgePreimageDarts F)
       (fun _ he ↦ Γ.rev_mem_edgePreimageDarts he)).toPrefunctor.mapPath p) : Kˣ) : K) *
         f b = f a := by
   induction p with
   | nil => simp
   | @cons x y q e ih =>
-    have hx : x ∈ V(C.1) := C.property.isClosedSubgraph.mem_vertexSet_of_reachable ha
+    have hx : x ∈ V(C.val) := C.property.isClosedSubgraph.mem_vertexSet_of_reachable ha
       ((Γ.toGraph_restrict_reachable_iff F a x).mpr ⟨q⟩)
     rcases e with ⟨⟨d, hdF⟩, hsrc, htgt⟩
     have hsrc' : Γ.src d = x := hsrc
@@ -368,16 +371,16 @@ private lemma restrictEdges_pathGain_mul {ψ : Γ.E → Kˣ} {F : Set Γ.Edge}
 theorem harmonicSubspace_eq_zero_of_not_isBalancedComponent [IsDomain K] {ψ : Γ.E → Kˣ}
     {F : Set Γ.Edge} {η : Γ.V → K} (hη : η ∈ Γ.harmonicSubspace ψ F)
     (C : (Γ.toGraph.restrict F).ConnectedComponent) (hunbal : ¬ Γ.IsBalancedComponent ψ F C)
-    {v : Γ.V} (hv : v ∈ V(C.1)) : η v = 0 := by
+    {v : Γ.V} (hv : v ∈ V(C.val)) : η v = 0 := by
   rw [isBalancedComponent_iff, isBalancedOn_iff] at hunbal; push Not at hunbal
   obtain ⟨u, c, hc, hne⟩ := hunbal
-  have hu : u ∈ V(C.1) := by
+  have hu : u ∈ V(C.val) := by
     cases c with
     | nil => exact (hne (Γ.pathGain_nil ψ u)).elim
     | @cons b _ q e =>
-      have he := hc e.1 (by simp)
+      have he := hc e.val (by simp)
       have ht := (Γ.src_mem_iff_tgt_mem_of_mem_edgePreimageDarts C he.1).mp he.2
-      rwa [e.2.2] at ht
+      rwa [e.property.2] at ht
   have hmul := Γ.harmonicSubspace_pathGain_mul hη c fun e he ↦ (hc e he).1
   have hsub : (((Γ.pathGain ψ c : Kˣ) : K) - 1) * η u = 0 := by
     rw [sub_mul, one_mul, hmul, sub_self]
@@ -394,15 +397,15 @@ potential `η` is determined on `V(C.1)` by its value at `u ∈ V(C.1)`. -/
 theorem harmonicSubspace_eq_potential_mul_of_mem {ψ : Γ.E → Kˣ} {F : Set Γ.Edge}
     {η : Γ.V → K} (hη : η ∈ Γ.harmonicSubspace ψ F)
     (C : (Γ.toGraph.restrict F).ConnectedComponent) {η₀ : Γ.V → Kˣ}
-    (hη₀ : ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.1) →
+    (hη₀ : ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.val) →
       ψ e = η₀ (Γ.src e) * (η₀ (Γ.tgt e))⁻¹)
-    {u v : Γ.V} (hu : u ∈ V(C.1)) (hv : v ∈ V(C.1)) :
+    {u v : Γ.V} (hu : u ∈ V(C.val)) (hv : v ∈ V(C.val)) :
     η v = ((η₀ v * (η₀ u)⁻¹ : Kˣ) : K) * η u := by
   obtain ⟨p⟩ := (Γ.toGraph_restrict_reachable_iff F v u).mp
     ((C.property.connected.reachable hv hu).mono C.property.le)
   have hη_eq := Γ.restrictEdges_pathGain_mul C η (fun e he _ ↦ hη e he) hv p
   let f₀ : Γ.V → K := fun w ↦ ((η₀ w * (η₀ u)⁻¹ : Kˣ) : K)
-  have hf₀ : ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.1) →
+  have hf₀ : ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.val) →
       (ψ e : K) * f₀ (Γ.tgt e) = f₀ (Γ.src e) := fun e he hs ↦ by
     dsimp only [f₀]; rw [← Units.val_mul, hη₀ e he hs]; congr 1; rw [mul_assoc, inv_mul_cancel_left]
   have hf₀_eq := Γ.restrictEdges_pathGain_mul C f₀ hf₀ hv p
@@ -419,7 +422,7 @@ noncomputable def harmonicSubspaceEquiv [IsDomain K] {ψ : Γ.E → Kˣ} (hψ : 
   classical
   let baseVert (C : (Γ.toGraph.restrict F).ConnectedComponent) : Γ.V :=
     Classical.choose C.property.nonempty
-  have baseVert_mem (C : (Γ.toGraph.restrict F).ConnectedComponent) : baseVert C ∈ V(C.1) :=
+  have baseVert_mem (C : (Γ.toGraph.restrict F).ConnectedComponent) : baseVert C ∈ V(C.val) :=
     Classical.choose_spec C.property.nonempty
   let basePot (C : (Γ.toGraph.restrict F).ConnectedComponent)
       (hC : Γ.IsBalancedComponent ψ F C) (v : Γ.V) : Kˣ :=
@@ -429,13 +432,13 @@ noncomputable def harmonicSubspaceEquiv [IsDomain K] {ψ : Γ.E → Kˣ} (hψ : 
       (hC : Γ.IsBalancedComponent ψ F C) : basePot C hC (baseVert C) = 1 := by simp [basePot]
   have basePot_fac (C : (Γ.toGraph.restrict F).ConnectedComponent)
       (hC : Γ.IsBalancedComponent ψ F C) {e : Γ.E}
-      (he : e ∈ Γ.edgePreimageDarts F) (hs : Γ.src e ∈ V(C.1)) :
+      (he : e ∈ Γ.edgePreimageDarts F) (hs : Γ.src e ∈ V(C.val)) :
       ψ e = basePot C hC (Γ.src e) * (basePot C hC (Γ.tgt e))⁻¹ := by
     have hspec := Classical.choose_spec ((isBalancedComponent_iff_exists_potential hψ C).mp hC)
     dsimp only [basePot]
     rw [hspec e he hs, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
   refine
-    { toFun := fun η C ↦ η.1 (baseVert C.1)
+    { toFun := fun η C ↦ η.val (baseVert C.val)
       invFun := fun f ↦
         ⟨fun v ↦
           let Cv := (Γ.toGraph.restrict F).connectedComponentOf v (by simp)
@@ -455,19 +458,19 @@ noncomputable def harmonicSubspaceEquiv [IsDomain K] {ψ : Γ.E → Kˣ} (hψ : 
     set Cs := (Γ.toGraph.restrict F).connectedComponentOf (Γ.src e) (by simp)
     by_cases hbal : Γ.IsBalancedComponent ψ F Cs
     · simp only [hbal, ↓reduceDIte]
-      have hs : Γ.src e ∈ V(Cs.1) := Graph.mem_vertexSet_connectedComponentOf_self (by simp)
+      have hs : Γ.src e ∈ V(Cs.val) := Graph.mem_vertexSet_connectedComponentOf_self (by simp)
       rw [← mul_assoc, ← Units.val_mul, basePot_fac Cs hbal he hs, inv_mul_cancel_right]
     · simp [hbal]
   · apply Subtype.ext; ext v; dsimp only
     set Cv := (Γ.toGraph.restrict F).connectedComponentOf v (by simp)
-    have hv : v ∈ V(Cv.1) := Graph.mem_vertexSet_connectedComponentOf_self (by simp)
+    have hv : v ∈ V(Cv.val) := Graph.mem_vertexSet_connectedComponentOf_self (by simp)
     by_cases hbal : Γ.IsBalancedComponent ψ F Cv
     · simp only [hbal, ↓reduceDIte]
-      have hpot := Γ.harmonicSubspace_eq_potential_mul_of_mem η.2 Cv
+      have hpot := Γ.harmonicSubspace_eq_potential_mul_of_mem η.property Cv
         (fun e he hs ↦ basePot_fac Cv hbal he hs) (baseVert_mem Cv) hv
       rw [basePot_self Cv hbal, inv_one, mul_one] at hpot; exact hpot.symm
     · simp only [hbal, ↓reduceDIte]
-      exact (Γ.harmonicSubspace_eq_zero_of_not_isBalancedComponent η.2 Cv hbal hv).symm
+      exact (Γ.harmonicSubspace_eq_zero_of_not_isBalancedComponent η.property Cv hbal hv).symm
   · ext ⟨C, hC⟩; dsimp only
     have hCeq : (Γ.toGraph.restrict F).connectedComponentOf (baseVert C) (by simp) = C :=
       Graph.ConnectedComponent.eq_of_mem_of_mem
@@ -478,7 +481,7 @@ noncomputable def harmonicSubspaceEquiv [IsDomain K] {ψ : Γ.E → Kˣ} (hψ : 
 theorem harmonicSubspaceEquiv_apply [IsDomain K] {ψ : Γ.E → Kˣ} (hψ : Γ.IsGainAssignment ψ)
     (F : Set Γ.Edge) (η : Γ.harmonicSubspace ψ F)
     (C : {C : (Γ.toGraph.restrict F).ConnectedComponent // Γ.IsBalancedComponent ψ F C}) :
-    Γ.harmonicSubspaceEquiv hψ F η C = η.1 (Classical.choose C.1.property.nonempty) := rfl
+    Γ.harmonicSubspaceEquiv hψ F η C = η.val (Classical.choose C.val.property.nonempty) := rfl
 
 end HarmonicSubspace
 
@@ -875,15 +878,15 @@ theorem dipole_frame_separation_witness :
         directedGainVec src tgt dipoleBalancedGain 1))
   have hBal_harm : Module.finrank ℚ ↥(dipoleGraph.harmonicSubspace ψBal Set.univ) = 1 := by
     let e : dipoleGraph.harmonicSubspace ψBal Set.univ ≃ₗ[ℚ] ℚ :=
-      { toFun := fun η ↦ η.1 false
+      { toFun := fun η ↦ η.val false
         invFun := fun c ↦ ⟨fun _ ↦ c, by rintro ⟨i, b⟩ _; fin_cases i <;> cases b <;> simp [ψBal]⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
         left_inv := fun η ↦ by
           apply Subtype.ext; ext v; cases v
           · rfl
-          · have h0 := η.2 (0, true) (mem_univ _)
-            change (1 : ℚ) * η.1 true = η.1 false at h0; simpa using h0.symm
+          · have h0 := η.property (0, true) (mem_univ _)
+            change (1 : ℚ) * η.val true = η.val false at h0; simpa using h0.symm
         right_inv := fun _ ↦ rfl }
     rw [e.finrank_eq, Module.finrank_self]
   have hcardV : Nat.card dipoleGraph.V = 2 := by change Nat.card Bool = 2; simp

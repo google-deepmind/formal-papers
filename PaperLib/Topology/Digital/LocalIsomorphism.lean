@@ -82,6 +82,12 @@ hierarchy.
   `SimpleGraph.exists_isLocalDigitalIso_not_surjective`,
   `SimpleGraph.exists_not_injective_cycleGraph_four_adj_iff`,
   `SimpleGraph.isSimpleClosedCurve_cycleGraph_id`.
+
+## References
+
+* Sang-Eon Han, *Digital $k$-continuity, digital $k$-isomorphism, local $k$-isomorphism, radius
+  $2$-local $k$-isomorphism, and digital $k$-homotopy*, arXiv:2309.02960 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section
@@ -456,7 +462,7 @@ noncomputable def IsSimpleClosedCurve.isoCycleGraph {G : SimpleGraph V} {l : ℕ
 @[simp]
 lemma IsSimpleClosedCurve.isoCycleGraph_symm_apply {G : SimpleGraph V} {l : ℕ} {s : Fin l → V}
     (hs : G.IsSimpleClosedCurve l s) (i : Fin l) :
-    (hs.isoCycleGraph.symm i).1 = s i :=
+    (hs.isoCycleGraph.symm i).val = s i :=
   rfl
 
 /-- Evaluating `hs.isoCycleGraph` on `⟨s i, hi⟩` recovers `i`. -/

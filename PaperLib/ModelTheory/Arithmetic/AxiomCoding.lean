@@ -207,7 +207,8 @@ private lemma isLogicalAxiomCode_iff_cases (k c : ℕ) :
           allCode_encodeBoundedFormula, impCode_encodeBoundedFormula]
       · refine ⟨encodeBoundedFormula φ, le_trans (le_allCode _) (le_impCode_left _ _),
           encodeTerm t, ?_, ⟨φ, rfl⟩, ⟨t, rfl⟩, ?_⟩
-        · have h1 : encodeTerm t ≤ encodeBoundedFormula (substLast φ t) := by
+        · have h1 : encodeTerm t ≤ encodeBoundedFormula
+              (PaperLib.FirstOrder.Language.BoundedFormula.substLast φ t) := by
             rwa [substVarFormulaCode_encodeBoundedFormula_substLast] at hle
           exact le_trans (le_trans h1 (le_impCode_right _ _)) (Nat.le_add_right _ _)
         · rw [substVarFormulaCode_encodeBoundedFormula_substLast,

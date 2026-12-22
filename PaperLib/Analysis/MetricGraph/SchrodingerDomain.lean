@@ -485,15 +485,15 @@ variable {V BEdge : Type*} [Fintype BEdge] {G : MetricGraph V BEdge Empty} {D : 
 /-- Continuous linear inclusion $\mathcal{D}_0(\Gamma) \to \mathcal{Q}_D(\Gamma)$. -/
 def toFormDomain : G.OperatorDomain D α →L[ℝ] G.FormDomain D :=
   (G.graphH2ToH1.comp (G.operatorDomainSubmodule D α).subtypeL).codRestrict
-    (G.formDomainSubmodule D) fun U ↦ U.2.1
+    (G.formDomainSubmodule D) fun U ↦ U.property.1
 
 @[simp, grind =]
 lemma coe_toFormDomain (U : G.OperatorDomain D α) :
-    (toFormDomain U : G.GraphH1) = G.graphH2ToH1 U.1 := rfl
+    (toFormDomain U : G.GraphH1) = G.graphH2ToH1 U.val := rfl
 
 @[grind =]
 lemma toFormDomain_apply_edge (U : G.OperatorDomain D α) (e : BEdge) :
-    (toFormDomain U).1 e = TauCeti.Wkp.lowerOrder 1 (U.1 e) := G.graphH2ToH1_apply U.1 e
+    (toFormDomain U).val e = TauCeti.Wkp.lowerOrder 1 (U.val e) := G.graphH2ToH1_apply U.val e
 
 theorem injective_toFormDomain :
     Function.Injective (toFormDomain (G := G) (D := D) (α := α)) := fun _ _ h ↦
@@ -507,7 +507,7 @@ lemma toL2_eq (U : G.OperatorDomain D α) : toL2 U = FormDomain.toL2 (toFormDoma
 
 @[simp, grind =]
 lemma edgeH2Val_eq_edgeRep (U : G.OperatorDomain D α) (e : BEdge) (x : ℝ) :
-    edgeH2Val U.1 e x = FormDomain.edgeRep (toFormDomain U) e x := by
+    edgeH2Val U.val e x = FormDomain.edgeRep (toFormDomain U) e x := by
   rw [FormDomain.edgeRep_def, FormDomain.edgeRepMap_apply, edgeH1RepMap_def,
     toFormDomain_apply_edge, edgeH2Val, TauCeti.Wkp.intervalVal_def]
 
@@ -543,14 +543,14 @@ theorem mem_operatorDomainSubmodule_iff {U : G.GraphH2} :
 /-- **Kirchhoff--Robin $\delta$-vertex law** for `U : G.OperatorDomain D α` at `v ∉ D`. -/
 theorem sum_halfEdgeNormalDerivL_eq (U : G.OperatorDomain D α) {v : V} (hv : v ∉ D)
     [Fintype (G.IncidHalfEdge v)] :
-    (∑ h : G.IncidHalfEdge v, G.halfEdgeNormalDerivL h U.1) =
+    (∑ h : G.IncidHalfEdge v, G.halfEdgeNormalDerivL h U.val) =
       α v * FormDomain.vertexVal (toFormDomain U) v :=
-  (mem_operatorDomainSubmodule_iff.mp U.2).2 v hv
+  (mem_operatorDomainSubmodule_iff.mp U.property).2 v hv
 
 theorem memLp_schrodingerAction (q : G.GraphL2) (U : G.OperatorDomain D α) (e : BEdge) :
-    MemLp (fun x ↦ -edgeH2SecondDeriv U.1 e x + q e x * edgeH2Val U.1 e x) 2
+    MemLp (fun x ↦ -edgeH2SecondDeriv U.val e x + q e x * edgeH2Val U.val e x) 2
       (volume.restrict (Ioo 0 (G.edgeLen e))) :=
-  (TauCeti.Wkp.memLp_secondDeriv (U.1 e)).neg.add
+  (TauCeti.Wkp.memLp_secondDeriv (U.val e)).neg.add
     (by simpa only [edgeH2Val_eq_edgeRep] using memLp_two_mul_edgeRep q (toFormDomain U) e)
 
 /-- Strong $L^2$ differential action $\mathcal{L}(q) U \in L^2(\Gamma; \mathbb{R})$ defined
@@ -561,7 +561,7 @@ def schrodingerAction (q : G.GraphL2) (U : G.OperatorDomain D α) : G.GraphL2 :=
 /-- Almost everywhere on `(0, ℓ_e)`, `schrodingerAction q U e` equals `-U_e'' + q_e U_e`. -/
 theorem schrodingerAction_ae_eq (q : G.GraphL2) (U : G.OperatorDomain D α) (e : BEdge) :
     (schrodingerAction q U e : ℝ → ℝ) =ᵐ[volume.restrict (Ioo 0 (G.edgeLen e))]
-      fun x ↦ -edgeH2SecondDeriv U.1 e x + q e x * edgeH2Val U.1 e x := by
+      fun x ↦ -edgeH2SecondDeriv U.val e x + q e x * edgeH2Val U.val e x := by
   dsimp only [schrodingerAction]; exact (memLp_schrodingerAction q U e).coeFn_toLp
 
 private lemma sum_edge_boundary_eq_neg_sum_vertices [Finite V]
@@ -582,7 +582,7 @@ private lemma sum_edge_boundary_eq_neg_sum_vertices [Finite V]
     let _ : Fintype (G.IncidHalfEdge v) := Fintype.ofFinite _
     rw [← Equiv.sum_comp (G.incidHalfEdgeEquivSum v).symm, Fintype.sum_sum_type,
       Fintype.sum_sum_type, Finset.sum_eq_zero fun x : {r : Empty // G.rayOrigin r = v} ↦ fun _ ↦
-        x.1.elim, add_zero]
+        x.val.elim, add_zero]
     have h1 : (∑ x : {e : BEdge // G.src e = v},
         G.halfEdgeNormalDerivL ((G.incidHalfEdgeEquivSum v).symm (.inl x)) U) =
         ∑ e ∈ Finset.univ.filter (fun e ↦ G.src e = v), edgeH2Deriv U e 0 := by
@@ -611,7 +611,7 @@ private lemma sum_edge_boundary_eq_neg_sum_vertices [Finite V]
 
 private lemma schrodingerForm_eq_sum_secondDeriv_add_vertices [Fintype V] [DecidablePred (· ∈ D)]
     (α : V → ℝ) (q : G.GraphL2) {u : G.FormDomain D} {U : G.GraphH2}
-    (hU : G.graphH2ToH1 U = u.1) (w : G.FormDomain D) :
+    (hU : G.graphH2ToH1 U = u.val) (w : G.FormDomain D) :
     G.schrodingerForm D α q u w =
       (∑ e : BEdge, ∫ x in Ioo 0 (G.edgeLen e),
           (-edgeH2SecondDeriv U e x + q e x * FormDomain.edgeRep u e x) *
@@ -627,22 +627,22 @@ private lemma schrodingerForm_eq_sum_secondDeriv_add_vertices [Fintype V] [Decid
           edgeH2Deriv U e 0 * FormDomain.vertexVal w (G.src e)) +
         ∫ x in Ioo 0 (G.edgeLen e), -edgeH2SecondDeriv U e x * FormDomain.edgeRep w e x := by
     have hlen := G.edgeLen_pos e
-    have hue : u.1 e = TauCeti.Wkp.lowerOrder 1 (U e) := by
+    have hue : u.val e = TauCeti.Wkp.lowerOrder 1 (U e) := by
       simpa only [graphH2ToH1_apply] using (congrArg (fun f : G.GraphH1 ↦ f e) hU).symm
     let dU : G.EdgeH1 e := TauCeti.Wkp.derivW1pL 0 (G.edgeLen e) 2 (U e)
-    have hibp := TauCeti.W1p.integral_intervalRepresentativeL_mul_gradient_eq_sub hlen dU (w.1 e)
+    have hibp := TauCeti.W1p.integral_intervalRepresentativeL_mul_gradient_eq_sub hlen dU (w.val e)
     rw [intervalIntegral.integral_of_le hlen.le, integral_Ioc_eq_integral_Ioo,
       intervalIntegral.integral_of_le hlen.le, integral_Ioc_eq_integral_Ioo] at hibp
     have hL : ∫ x in Ioo 0 (G.edgeLen e), FormDomain.toDerivL2 u e x * FormDomain.toDerivL2 w e x =
         ∫ t in Ioo 0 (G.edgeLen e),
           TauCeti.W1p.intervalRepresentativeL hlen dU (projIcc 0 (G.edgeLen e) hlen.le t) *
-            (TauCeti.W1p.gradient (w.1 e) : ℝ → ℝ) t := by
+            (TauCeti.W1p.gradient (w.val e) : ℝ → ℝ) t := by
       refine MeasureTheory.integral_congr_ae ?_
       filter_upwards [TauCeti.Wkp.gradient_ae_eq_intervalDeriv hlen (U e)] with t ht
       rw [FormDomain.toDerivL2_apply u e, hue, ht, FormDomain.toDerivL2_apply w e,
         TauCeti.Wkp.intervalDeriv_def, TauCeti.Wkp.derivIntervalRepresentativeL_def]
     have hR : ∫ t in Ioo 0 (G.edgeLen e), (TauCeti.W1p.gradient dU : ℝ → ℝ) t *
-          TauCeti.W1p.intervalRepresentativeL hlen (w.1 e) (projIcc 0 (G.edgeLen e) hlen.le t) =
+          TauCeti.W1p.intervalRepresentativeL hlen (w.val e) (projIcc 0 (G.edgeLen e) hlen.le t) =
         ∫ x in Ioo 0 (G.edgeLen e), edgeH2SecondDeriv U e x * FormDomain.edgeRep w e x := by
       refine MeasureTheory.integral_congr_ae ?_
       filter_upwards [TauCeti.Wkp.gradient_derivW1pL_ae (U e)] with t ht
@@ -653,10 +653,12 @@ private lemma schrodingerForm_eq_sum_secondDeriv_add_vertices [Fintype V] [Decid
     have hdU_l : (TauCeti.W1p.intervalTraceL hlen dU).1 = edgeH2Deriv U e 0 := by
       rw [TauCeti.W1p.intervalTraceL_apply, edgeH2Deriv, TauCeti.Wkp.intervalDeriv_def,
         TauCeti.Wkp.derivIntervalRepresentativeL_def, projIcc_left]
-    have hw_r : (TauCeti.W1p.intervalTraceL hlen (w.1 e)).2 = FormDomain.vertexVal w (G.tgt e) := by
+    have hw_r : (TauCeti.W1p.intervalTraceL hlen (w.val e)).2 =
+        FormDomain.vertexVal w (G.tgt e) := by
       rw [TauCeti.W1p.intervalTraceL_apply, ← FormDomain.edgeRep_at_edgeLen w e,
         FormDomain.edgeRep_def, FormDomain.edgeRepMap_apply, edgeH1RepMap_def, projIcc_right]
-    have hw_l : (TauCeti.W1p.intervalTraceL hlen (w.1 e)).1 = FormDomain.vertexVal w (G.src e) := by
+    have hw_l : (TauCeti.W1p.intervalTraceL hlen (w.val e)).1 =
+        FormDomain.vertexVal w (G.src e) := by
       rw [TauCeti.W1p.intervalTraceL_apply, ← FormDomain.edgeRep_at_zero w e,
         FormDomain.edgeRep_def, FormDomain.edgeRepMap_apply, edgeH1RepMap_def, projIcc_left]
     have hneg : ∫ x in Ioo 0 (G.edgeLen e), -edgeH2SecondDeriv U e x * FormDomain.edgeRep w e x =
@@ -695,18 +697,18 @@ theorem schrodingerForm_eq_inner [Finite V] (q : G.GraphL2) (U : G.OperatorDomai
     G.schrodingerForm D α q (toFormDomain U) w = ⟪schrodingerAction q U, FormDomain.toL2 w⟫_ℝ := by
   classical
   let _ := Fintype.ofFinite V
-  have hibp := schrodingerForm_eq_sum_secondDeriv_add_vertices α q (U := U.1)
+  have hibp := schrodingerForm_eq_sum_secondDeriv_add_vertices α q (U := U.val)
     (u := toFormDomain U) rfl w
   have hvert : (∑ v ∈ Finset.univ.filter (· ∉ D),
         α v * FormDomain.vertexVal (toFormDomain U) v * FormDomain.vertexVal w v) -
       (∑ v : V, FormDomain.vertexVal w v *
         @Finset.sum (G.IncidHalfEdge v) ℝ _ (@Finset.univ _ (Fintype.ofFinite _))
-          fun h ↦ G.halfEdgeNormalDerivL h U.1) = 0 := by
+          fun h ↦ G.halfEdgeNormalDerivL h U.val) = 0 := by
     rw [sub_eq_zero]; symm
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∉ D)]
     have hD0 : (∑ v ∈ Finset.univ.filter (fun v ↦ ¬v ∉ D), FormDomain.vertexVal w v *
         @Finset.sum (G.IncidHalfEdge v) ℝ _ (@Finset.univ _ (Fintype.ofFinite _))
-          fun h ↦ G.halfEdgeNormalDerivL h U.1) = 0 :=
+          fun h ↦ G.halfEdgeNormalDerivL h U.val) = 0 :=
       Finset.sum_eq_zero fun v hv ↦ by
         rw [FormDomain.vertexVal_eq_zero_of_mem w (not_not.mp (Finset.mem_filter.mp hv).2),
           zero_mul]
@@ -832,7 +834,7 @@ theorem existsUnique_operatorDomain_of_schrodingerForm_eq_inner [Finite V]
   classical
   let _ := Fintype.ofFinite V
   have hedge_H2 : ∀ e : BEdge, ∃ y : G.EdgeH2 e,
-      TauCeti.Wkp.lowerOrder 1 y = u.1 e ∧
+      TauCeti.Wkp.lowerOrder 1 y = u.val e ∧
       (fun x ↦ TauCeti.Wkp.secondDeriv (G.edgeLen e) y x) =ᵐ[volume.restrict (Ioo 0 (G.edgeLen e))]
         fun x ↦ q e x * FormDomain.edgeRep u e x - f e x := fun e ↦ by
     let Ω : Opens ℝ := ⟨Ioo 0 (G.edgeLen e), isOpen_Ioo⟩
@@ -841,10 +843,10 @@ theorem existsUnique_operatorDomain_of_schrodingerForm_eq_inner [Finite V]
       (memLp_two_mul_edgeRep q u e).sub (Lp.memLp (f e))
     have : IsFiniteMeasure (volume.restrict (Ioo 0 (G.edgeLen e))) :=
       Real.isFiniteMeasure_restrict_Ioo 0 (G.edgeLen e)
-    have hd₁ : TauCeti.HasWeakLineDerivOn volume Ω (TauCeti.W1p.value (u.1 e))
+    have hd₁ : TauCeti.HasWeakLineDerivOn volume Ω (TauCeti.W1p.value (u.val e))
         (FormDomain.toDerivL2 u e) 1 := by
       simpa [FormDomain.toDerivL2_apply] using
-        (TauCeti.W1p.hasWeakFDerivOn (u.1 e)).hasWeakLineDerivOn 1
+        (TauCeti.W1p.hasWeakFDerivOn (u.val e)).hasWeakLineDerivOn 1
     have hd₂ : TauCeti.HasWeakLineDerivOn volume Ω (FormDomain.toDerivL2 u e) rhs 1 := by
       rw [TauCeti.hasWeakLineDerivOn_iff_testFunction]
       have hloc1 : IntegrableOn (FormDomain.toDerivL2 u e) (Ioo 0 (G.edgeLen e)) volume :=
@@ -856,8 +858,8 @@ theorem existsUnique_operatorDomain_of_schrodingerForm_eq_inner [Finite V]
       have htest := hu w
       rw [G.schrodingerForm_apply D α q u w, G.inner_graphL2_eq_sum (FormDomain.toDerivL2 u)
         (FormDomain.toDerivL2 w), G.inner_graphL2_eq_sum f (FormDomain.toL2 w)] at htest
-      have hw_other : ∀ e' ≠ e, w.1 e' = 0 := fun e' hne ↦ by simp [w, singleEdgeTestForm, hne]
-      have hw_e : w.1 e = TauCeti.W1p.ofTestFunctionₗ volume Ω 2 φ := PiLp.single_eq_same 2 e _
+      have hw_other : ∀ e' ≠ e, w.val e' = 0 := fun e' hne ↦ by simp [w, singleEdgeTestForm, hne]
+      have hw_e : w.val e = TauCeti.W1p.ofTestFunctionₗ volume Ω 2 φ := PiLp.single_eq_same 2 e _
       have hzero_int : ∀ {e' : BEdge} (g : ℝ → ℝ)
           (z : Lp ℝ 2 (volume.restrict (Ioo 0 (G.edgeLen e')))), z = 0 →
           ∫ x in Ioo 0 (G.edgeLen e'), g x * z x = 0 := fun {e'} g z hz ↦ by
@@ -874,8 +876,8 @@ theorem existsUnique_operatorDomain_of_schrodingerForm_eq_inner [Finite V]
           ∫ x in Ioo 0 (G.edgeLen e),
             FormDomain.toDerivL2 u e x * FormDomain.toDerivL2 w e x :=
         Finset.sum_eq_single e (fun e' _ hne ↦ hzero_int _ _
-          (by rw [FormDomain.toDerivL2_apply, hw_other e' hne, ← TauCeti.W1p.gradientL_apply,
-                map_zero])) (fun h ↦ (h (Finset.mem_univ e)).elim)
+          (by rw [FormDomain.toDerivL2_apply, hw_other e' hne, map_zero]))
+          (fun h ↦ (h (Finset.mem_univ e)).elim)
       have hsum_q : (∑ e' : BEdge, ∫ x in Ioo 0 (G.edgeLen e'),
           q e' x * FormDomain.edgeRep u e' x * FormDomain.edgeRep w e' x) =
           ∫ x in Ioo 0 (G.edgeLen e),
@@ -883,13 +885,13 @@ theorem existsUnique_operatorDomain_of_schrodingerForm_eq_inner [Finite V]
         Finset.sum_eq_single e (fun e' _ hne ↦ by
           have hrep0 : ∀ x, FormDomain.edgeRep w e' x = 0 := fun x ↦ by
             rw [FormDomain.edgeRep_def, FormDomain.edgeRepMap_apply, hw_other e' hne, map_zero,
-              ContinuousMap.zero_apply]
+              zero_apply]
           simp [hrep0]) (fun h ↦ (h (Finset.mem_univ e)).elim)
       have hsum_f : (∑ e' : BEdge, ∫ x in Ioo 0 (G.edgeLen e'),
           f e' x * FormDomain.toL2 w e' x) =
           ∫ x in Ioo 0 (G.edgeLen e), f e x * FormDomain.toL2 w e x :=
         Finset.sum_eq_single e (fun e' _ hne ↦ hzero_int _ _
-          (by rw [FormDomain.toL2_apply, hw_other e' hne, ← TauCeti.W1p.valueL_apply, map_zero]))
+          (by rw [FormDomain.toL2_apply, hw_other e' hne, map_zero]))
           (fun h ↦ (h (Finset.mem_univ e)).elim)
       have hsum_v : (∑ v ∈ Finset.univ.filter (· ∉ D),
           α v * FormDomain.vertexVal u v * FormDomain.vertexVal w v) = 0 :=
@@ -923,17 +925,17 @@ theorem existsUnique_operatorDomain_of_schrodingerForm_eq_inner [Finite V]
         dsimp only [rhs] at h1 h2 ⊢; rw [smul_eq_mul, h2, h1]; ring
       linarith [htest, hint_d, hint_rhs]
     obtain ⟨y, hy0, -, hy2⟩ := TauCeti.Wkp.exists_two_of_hasWeakLineDerivOn
-      (Lp.memLp (TauCeti.W1p.value (u.1 e))) (Lp.memLp (FormDomain.toDerivL2 u e)) hrhs_memLp
+      (Lp.memLp (TauCeti.W1p.value (u.val e))) (Lp.memLp (FormDomain.toDerivL2 u e)) hrhs_memLp
       hd₁ hd₂
     exact ⟨y, TauCeti.W1p.ext_value (by rw [TauCeti.Wkp.value_lowerOrder_one]; exact Lp.ext hy0),
       hy2⟩
   choose y hy_lo hy_sec using hedge_H2
   let U0 : G.GraphH2 := WithLp.toLp 2 y
-  have hU0_toH1 : G.graphH2ToH1 U0 = u.1 := by ext e; simp [U0, hy_lo e]
+  have hU0_toH1 : G.graphH2ToH1 U0 = u.val := by ext e; simp [U0, hy_lo e]
   have hU0_mem : U0 ∈ G.operatorDomainSubmodule D α := by
     rw [OperatorDomain.mem_operatorDomainSubmodule_iff]
-    refine ⟨by rw [hU0_toH1]; exact u.2, fun v₀ hv₀ _ ↦ ?_⟩
-    rw [show (⟨G.graphH2ToH1 U0, by rw [hU0_toH1]; exact u.2⟩ : G.FormDomain D) = u from
+    refine ⟨by rw [hU0_toH1]; exact u.property, fun v₀ hv₀ _ ↦ ?_⟩
+    rw [show (⟨G.graphH2ToH1 U0, by rw [hU0_toH1]; exact u.property⟩ : G.FormDomain D) = u from
       Subtype.ext hU0_toH1]
     by_cases hinc : Nonempty (G.IncidHalfEdge v₀)
     · let w := vertexKroneckerForm (G := G) hv₀
@@ -1007,8 +1009,8 @@ theorem existsUnique_operatorDomain_of_isWeakEigenfunction [Finite V]
       OperatorDomain.toFormDomain U = u ∧
       OperatorDomain.schrodingerAction q U = lam • FormDomain.toL2 u ∧
       ∀ e : BEdge,
-        (fun x ↦ -edgeH2SecondDeriv U.1 e x + q e x * edgeH2Val U.1 e x) =ᵐ[
-          volume.restrict (Ioo 0 (G.edgeLen e))] fun x ↦ lam * edgeH2Val U.1 e x := by
+        (fun x ↦ -edgeH2SecondDeriv U.val e x + q e x * edgeH2Val U.val e x) =ᵐ[
+          volume.restrict (Ioo 0 (G.edgeLen e))] fun x ↦ lam * edgeH2Val U.val e x := by
   obtain ⟨U, ⟨hUf, hUa⟩, _⟩ :=
     G.existsUnique_operatorDomain_of_schrodingerForm_eq_inner D α q (lam • FormDomain.toL2 u)
       fun w ↦ by rw [hu w, real_inner_smul_left]
@@ -1075,9 +1077,9 @@ theorem IsMetricTree.exists_unique_incident_mem_of_nonempty
         rw [h1, hn, h2]; omega
       obtain ⟨e₁, he₁S⟩ := hS'
       obtain ⟨v', e₀', he₀'S, he₀'inc, huniq'⟩ := ih hH' hcard'
-        (S' := {e : {e : BEdge' // e ≠ e_leaf} | e.1 ∈ S'})
+        (S' := {e : {e : BEdge' // e ≠ e_leaf} | e.val ∈ S'})
         ⟨⟨e₁, fun h ↦ hmem (h ▸ he₁S)⟩, he₁S⟩
-      exact ⟨v'.1, e₀'.1, he₀'S, he₀'inc.imp (congrArg Subtype.val) (congrArg Subtype.val),
+      exact ⟨v'.val, e₀'.val, he₀'S, he₀'inc.imp (congrArg Subtype.val) (congrArg Subtype.val),
         fun e heS he_inc ↦ congrArg Subtype.val
           (huniq' ⟨e, fun h ↦ hmem (h ▸ heS)⟩ heS (he_inc.imp Subtype.ext Subtype.ext))⟩
 
@@ -1085,16 +1087,16 @@ private lemma edgeH2Val_and_deriv_eq_zero_of_toL2_eq_zero {V BEdge : Type*} [Fin
     {G : MetricGraph V BEdge Empty} {D : Set V} {α : V → ℝ}
     (U : G.OperatorDomain D α) {e : BEdge}
     (h0 : FormDomain.toL2 (OperatorDomain.toFormDomain U) e = 0) :
-    (∀ x, edgeH2Val U.1 e x = 0) ∧ (∀ x, edgeH2Deriv U.1 e x = 0) := by
-  have hval_zero : U.1 e = 0 := TauCeti.Wkp.ext 2 (by
+    (∀ x, edgeH2Val U.val e x = 0) ∧ (∀ x, edgeH2Deriv U.val e x = 0) := by
+  have hval_zero : U.val e = 0 := TauCeti.Wkp.ext 2 (by
     rw [← TauCeti.Wkp.value_lowerOrder_one, ← OperatorDomain.toFormDomain_apply_edge,
       ← FormDomain.toL2_apply, h0, ← TauCeti.Wkp.valueL_apply 2 (0 : G.EdgeH2 e), map_zero])
-  have hform_e0 : (OperatorDomain.toFormDomain U).1 e = 0 := by
+  have hform_e0 : (OperatorDomain.toFormDomain U).val e = 0 := by
     rw [OperatorDomain.toFormDomain_apply_edge, hval_zero,
       ← TauCeti.Wkp.lowerOrderL_apply 1 (0 : G.EdgeH2 e), map_zero]; rfl
   refine ⟨fun x ↦ ?_, fun x ↦ by simp [edgeH2Deriv, hval_zero, TauCeti.Wkp.intervalDeriv_def]⟩
   rw [OperatorDomain.edgeH2Val_eq_edgeRep, FormDomain.edgeRep_def, FormDomain.edgeRepMap_apply,
-    hform_e0, map_zero, ContinuousMap.zero_apply]
+    hform_e0, map_zero, zero_apply]
 
 private lemma vertexVal_eq_zero_of_incident_toL2_eq_zero {V BEdge : Type*} [Fintype BEdge]
     {G : MetricGraph V BEdge Empty} {D : Set V} {α : V → ℝ}
@@ -1185,10 +1187,10 @@ theorem IsMetricTree.exists_leaf_edge_active_of_weakEigenfunction {V BEdge : Typ
     have huv0 := vertexVal_eq_zero_of_incident_toL2_eq_zero U he'_inc
       (by rw [hUf]; by_contra hne0; exact he'_ne (huniq e' hne0 he'_inc))
     have hrob := OperatorDomain.sum_halfEdgeNormalDerivL_eq U hvD
-    rw [huv0, mul_zero, sum_halfEdgeNormalDerivL_eq_single_edge U.1 hloop he₀inc fun h hne ↦ by
+    rw [huv0, mul_zero, sum_halfEdgeNormalDerivL_eq_single_edge U.val hloop he₀inc fun h hne ↦ by
       cases h with
       | outEdge e hs =>
-        exact (halfEdgeNormalDerivL_outEdge e hs U.1).trans
+        exact (halfEdgeNormalDerivL_outEdge e hs U.val).trans
           ((edgeH2Val_and_deriv_eq_zero_of_toL2_eq_zero U
             (by rw [hUf]; by_contra hne0; exact hne (huniq e hne0 (Or.inl hs)))).2 0)
       | inEdge e ht =>
@@ -1196,24 +1198,24 @@ theorem IsMetricTree.exists_leaf_edge_active_of_weakEigenfunction {V BEdge : Typ
         exact (edgeH2Val_and_deriv_eq_zero_of_toL2_eq_zero U
           (by rw [hUf]; by_contra hne0; exact hne (huniq e hne0 (Or.inr ht)))).2 (G.edgeLen e)
       | ray r _ => exact r.elim] at hrob
-    have hU_e₀_zero : U.1 e₀ = 0 := by
+    have hU_e₀_zero : U.val e₀ = 0 := by
       by_cases hs₀ : G.src e₀ = v
       · rw [ite_eq_left_iff.mpr fun h ↦ (h hs₀).elim] at hrob
-        have hy0 : edgeH2Val U.1 e₀ 0 = 0 := by
+        have hy0 : edgeH2Val U.val e₀ 0 = 0 := by
           rw [OperatorDomain.edgeH2Val_eq_edgeRep, FormDomain.edgeRep_at_zero, hs₀, huv0]
         exact TauCeti.Wkp.eq_zero_of_schrodinger_cauchy_zero (G.edgeLen_pos e₀) (q e₀) lam (hae e₀)
           hy0 hrob
       · rw [ite_eq_right_iff.mpr fun h ↦ (hs₀ h).elim, neg_eq_zero] at hrob
-        have hyℓ : edgeH2Val U.1 e₀ (G.edgeLen e₀) = 0 := by
+        have hyℓ : edgeH2Val U.val e₀ (G.edgeLen e₀) = 0 := by
           rw [OperatorDomain.edgeH2Val_eq_edgeRep, FormDomain.edgeRep_at_edgeLen,
             he₀inc.resolve_left hs₀, huv0]
         exact TauCeti.Wkp.eq_zero_of_schrodinger_cauchy_right (G.edgeLen_pos e₀) (q e₀) lam (hae e₀)
           hyℓ hrob
-    have hue₀_0 : u.1 e₀ = 0 := by
+    have hue₀_0 : u.val e₀ = 0 := by
       rw [← hUf, OperatorDomain.toFormDomain_apply_edge, hU_e₀_zero,
         ← TauCeti.Wkp.lowerOrderL_apply 1 (0 : G.EdgeH2 e₀), map_zero]; rfl
     refine he₀S ?_
-    rw [FormDomain.toL2_apply, hue₀_0, ← TauCeti.W1p.valueL_apply, map_zero]
+    rw [FormDomain.toL2_apply, hue₀_0, map_zero]
 
 /-- **Active-leaf-edge common boundary condition theorem on finite metric trees**
 (valid for *arbitrary* Dirichlet vertex set `D : Set V` and arbitrary nonempty index type `ι`).
@@ -1231,12 +1233,12 @@ theorem IsMetricTree.exists_active_edge_common_bc_of_weakEigenfunctions
     ∃ (e₀ : BEdge) (x₀ : ℝ) (U : ι → G.OperatorDomain D α),
       (∀ i, OperatorDomain.toFormDomain (U i) = u i) ∧
       (∀ (i : ι) (e : BEdge),
-        (fun x ↦ -edgeH2SecondDeriv (U i).1 e x + q e x * edgeH2Val (U i).1 e x) =ᵐ[
-          volume.restrict (Ioo 0 (G.edgeLen e))] fun x ↦ lam i * edgeH2Val (U i).1 e x) ∧
+        (fun x ↦ -edgeH2SecondDeriv (U i).val e x + q e x * edgeH2Val (U i).val e x) =ᵐ[
+          volume.restrict (Ioo 0 (G.edgeLen e))] fun x ↦ lam i * edgeH2Val (U i).val e x) ∧
       (∃ i : ι, FormDomain.toL2 (u i) e₀ ≠ 0) ∧
       (x₀ = 0 ∨ x₀ = G.edgeLen e₀) ∧
-      ((∀ i : ι, edgeH2Val (U i).1 e₀ x₀ = 0) ∨
-        ∃ β : ℝ, ∀ i : ι, edgeH2Deriv (U i).1 e₀ x₀ = β * edgeH2Val (U i).1 e₀ x₀) := by
+      ((∀ i : ι, edgeH2Val (U i).val e₀ x₀ = 0) ∨
+        ∃ β : ℝ, ∀ i : ι, edgeH2Deriv (U i).val e₀ x₀ = β * edgeH2Val (U i).val e₀ x₀) := by
   classical
   let _ := Fintype.ofFinite V
   choose U hU using fun i : ι ↦
@@ -1252,7 +1254,7 @@ theorem IsMetricTree.exists_active_edge_common_bc_of_weakEigenfunctions
     exact hu_ne i₀ (FormDomain.injective_toL2 h0)
   obtain ⟨v, e₀, he₀S, he₀inc, huniq⟩ := hT.exists_unique_incident_mem_of_nonempty hS
   let x₀ : ℝ := if G.src e₀ = v then 0 else G.edgeLen e₀
-  have hval_x₀ : ∀ i : ι, edgeH2Val (U i).1 e₀ x₀ = FormDomain.vertexVal (u i) v := fun i ↦ by
+  have hval_x₀ : ∀ i : ι, edgeH2Val (U i).val e₀ x₀ = FormDomain.vertexVal (u i) v := fun i ↦ by
     rw [OperatorDomain.edgeH2Val_eq_edgeRep, hUf i]; dsimp [x₀]; split_ifs with hs
     · rw [FormDomain.edgeRep_at_zero, hs]
     · rw [FormDomain.edgeRep_at_edgeLen, he₀inc.resolve_left hs]
@@ -1267,10 +1269,10 @@ theorem IsMetricTree.exists_active_edge_common_bc_of_weakEigenfunctions
       rw [hUf i]; by_contra hne0; exact he'_ne (huniq e' ⟨i, hne0⟩ he'_inc)
     · right
       let _ : Fintype (G.IncidHalfEdge v) := Fintype.ofFinite _
-      have hsingle : ∀ i : ι, ∑ h : G.IncidHalfEdge v, G.halfEdgeNormalDerivL h (U i).1 =
-          if G.src e₀ = v then edgeH2Deriv (U i).1 e₀ 0
-          else -edgeH2Deriv (U i).1 e₀ (G.edgeLen e₀) := fun i ↦
-        sum_halfEdgeNormalDerivL_eq_single_edge (U i).1 (hT.src_ne_tgt e₀) he₀inc fun h hne ↦ by
+      have hsingle : ∀ i : ι, ∑ h : G.IncidHalfEdge v, G.halfEdgeNormalDerivL h (U i).val =
+          if G.src e₀ = v then edgeH2Deriv (U i).val e₀ 0
+          else -edgeH2Deriv (U i).val e₀ (G.edgeLen e₀) := fun i ↦
+        sum_halfEdgeNormalDerivL_eq_single_edge (U i).val (hT.src_ne_tgt e₀) he₀inc fun h hne ↦ by
           cases h with
           | outEdge e hs' => exact (hother ⟨e, hne, Or.inl hs'⟩).elim
           | inEdge e ht' => exact (hother ⟨e, hne, Or.inr ht'⟩).elim
@@ -1283,8 +1285,8 @@ theorem IsMetricTree.exists_active_edge_common_bc_of_weakEigenfunctions
       · refine ⟨-α v, fun i ↦ ?_⟩
         have hrob := OperatorDomain.sum_halfEdgeNormalDerivL_eq (U i) hvD
         rw [hsingle i, ite_eq_right_iff.mpr fun h ↦ (hs h).elim, hUf i, ← hval_x₀ i] at hrob
-        have h2 : -edgeH2Deriv (U i).1 e₀ (G.edgeLen e₀) =
-            α v * edgeH2Val (U i).1 e₀ (G.edgeLen e₀) := by simpa [x₀, hs] using hrob
+        have h2 : -edgeH2Deriv (U i).val e₀ (G.edgeLen e₀) =
+            α v * edgeH2Val (U i).val e₀ (G.edgeLen e₀) := by simpa [x₀, hs] using hrob
         rw [show x₀ = G.edgeLen e₀ from ite_eq_right_iff.mpr fun h ↦ (hs h).elim]; linarith
 
 end ActiveLeafEdgesOnTrees
@@ -1372,7 +1374,7 @@ theorem exists_segmentGraph_operatorDomain_witnesses :
   have hU_ne : OperatorDomain.toL2 U ≠ 0 := fun h0 ↦ by
     have hzero : OperatorDomain.toFormDomain U = 0 :=
       FormDomain.injective_toL2 (by rw [← OperatorDomain.toL2_eq, h0, map_zero])
-    have hval1 : edgeH2Val U.1 () (G.edgeLen ()) = 1 :=
+    have hval1 : edgeH2Val U.val () (G.edgeLen ()) = 1 :=
       (hy₁_v (G.edgeLen ()) (right_mem_Icc.2 h1.le)).trans (by rw [hlen]; ring)
     rw [OperatorDomain.edgeH2Val_eq_edgeRep, hzero, FormDomain.edgeRep_zero] at hval1
     norm_num at hval1

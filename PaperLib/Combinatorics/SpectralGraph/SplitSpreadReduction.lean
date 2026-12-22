@@ -32,6 +32,8 @@ maximizing `SimpleGraph.graphSpread` must have `c = 0` (Breen, Riasanovsky, Tait
 - J. Breen, A. W. N. Riasanovsky, M. Tait, and J. Urschel, *Maximum spread of graphs and bipartite
   graphs*, Communications of the American Mathematical Society **2** (2022), 417–480.
   DOI: `10.1090/cams/14`.
+* Susie Lu, John Urschel, *On the Maximum Spread of Non-Negative Matrices*, arXiv:2508.05760
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

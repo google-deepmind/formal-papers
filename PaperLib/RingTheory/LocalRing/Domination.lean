@@ -126,7 +126,7 @@ theorem le_tfae {A B : LocalSubring R} (h : A.toSubring ≤ B.toSubring) :
     · rintro ⟨a, ha, rfl⟩
       have haB : Subring.inclusion h a ∈ B.maximalIdeal := by
         rw [← Ideal.mem_comap, hcomap]; exact ha
-      exact ⟨⟨Subring.inclusion h a, haB, rfl⟩, a.2⟩
+      exact ⟨⟨Subring.inclusion h a, haB, rfl⟩, a.property⟩
     · rintro ⟨⟨b, hb, hbr⟩, hrA⟩
       refine ⟨⟨r, hrA⟩, ?_, rfl⟩
       have hmem : (⟨r, hrA⟩ : A.toSubring) ∈ B.maximalIdeal.comap (Subring.inclusion h) := by
@@ -136,7 +136,7 @@ theorem le_tfae {A B : LocalSubring R} (h : A.toSubring ≤ B.toSubring) :
     · rw [Ideal.mem_comap]
       refine ⟨fun haB ↦ ?_, fun haA ↦ ?_⟩
       · have hmem : (a : R) ∈ Subtype.val '' (B.maximalIdeal : Set B.toSubring) ∩
-            (A.toSubring : Set R) := ⟨⟨Subring.inclusion h a, haB, rfl⟩, a.2⟩
+            (A.toSubring : Set R) := ⟨⟨Subring.inclusion h a, haB, rfl⟩, a.property⟩
         rw [← hset] at hmem
         obtain ⟨a', ha', ha'r⟩ := hmem
         exact Subtype.ext ha'r ▸ ha'
@@ -254,13 +254,13 @@ def iSupOfDirected [Nonempty ι] (D : ι → LocalSubring R) (hD : Directed (· 
       hD.mono_comp _ LocalSubring.toSubring_mono
     have : Nontrivial (⨆ i, (D i).toSubring : Subring R) := by
       obtain ⟨i₀⟩ := ‹Nonempty ι›
-      exact ⟨⟨0, 1, fun h01 ↦ zero_ne_one (α := (D i₀).toSubring) (Subtype.ext congr(($h01).1))⟩⟩
+      exact ⟨⟨0, 1, fun h01 ↦ zero_ne_one (α := (D i₀).toSubring) (Subtype.ext congr(($h01).val))⟩⟩
     refine ⟨fun {a b} hab ↦ ?_⟩
-    obtain ⟨i, hai⟩ := (Subring.mem_iSup_of_directed hdir).mp a.2
-    obtain ⟨j, hbj⟩ := (Subring.mem_iSup_of_directed hdir).mp b.2
+    obtain ⟨i, hai⟩ := (Subring.mem_iSup_of_directed hdir).mp a.property
+    obtain ⟨j, hbj⟩ := (Subring.mem_iSup_of_directed hdir).mp b.property
     obtain ⟨k, hik, hjk⟩ := hD i j
-    have hab_k : (⟨a.1, hik.1 hai⟩ : (D k).toSubring) + ⟨b.1, hjk.1 hbj⟩ = 1 :=
-      Subtype.ext congr(($hab).1)
+    have hab_k : (⟨a.val, hik.1 hai⟩ : (D k).toSubring) + ⟨b.val, hjk.1 hbj⟩ = 1 :=
+      Subtype.ext congr(($hab).val)
     exact (IsLocalRing.isUnit_or_isUnit_of_add_one hab_k).imp
       (fun hu ↦ hu.map (Subring.inclusion (le_iSup (fun t ↦ (D t).toSubring) k)))
       (fun hu ↦ hu.map (Subring.inclusion (le_iSup (fun t ↦ (D t).toSubring) k)))
@@ -288,8 +288,8 @@ theorem le_iSupOfDirected [Nonempty ι] (D : ι → LocalSubring R)
   obtain ⟨⟨b, hb⟩, hab⟩ := isUnit_iff_exists_inv.mp hu
   obtain ⟨j, hbj⟩ := (Subring.mem_iSup_of_directed hdir).mp hb
   obtain ⟨k, hik, hjk⟩ := hD i j
-  apply hik.2.1
-  exact isUnit_iff_exists_inv.mpr ⟨⟨b, hjk.1 hbj⟩, Subtype.ext congr(($hab).1)⟩
+  apply hik.2.map_nonunit
+  exact isUnit_iff_exists_inv.mpr ⟨⟨b, hjk.1 hbj⟩, Subtype.ext congr(($hab).val)⟩
 
 /-- Any local subring `E` dominating every `D i` also dominates `iSupOfDirected D hD`. -/
 theorem iSupOfDirected_le [Nonempty ι] (D : ι → LocalSubring R)
@@ -300,7 +300,7 @@ theorem iSupOfDirected_le [Nonempty ι] (D : ι → LocalSubring R)
   refine ⟨iSup_le fun i ↦ (hE i).1, ⟨?_⟩⟩
   rintro ⟨a, ha⟩ hu
   obtain ⟨i, hai⟩ := (Subring.mem_iSup_of_directed hdir).mp ha
-  exact ((hE i).2.1 (a := ⟨a, hai⟩) hu).map
+  exact ((hE i).2.map_nonunit (a := ⟨a, hai⟩) hu).map
     (Subring.inclusion (le_iSup (fun t ↦ (D t).toSubring) i))
 
 /-- Universal property of `iSupOfDirected D hD` in the domination poset:
@@ -323,12 +323,12 @@ theorem isLUB_iSupOfDirected [Nonempty ι] (D : ι → LocalSubring R) (hD : Dir
 theorem mem_maximalIdeal_iSupOfDirected_iff_exists [Nonempty ι] (D : ι → LocalSubring R)
     (hD : Directed (· ≤ ·) D) (x : (iSupOfDirected D hD).toSubring) :
     x ∈ (iSupOfDirected D hD).maximalIdeal ↔
-      ∃ i, ∃ hx : x.1 ∈ (D i).toSubring,
-        (⟨x.1, hx⟩ : (D i).toSubring) ∈ (D i).maximalIdeal := by
+      ∃ i, ∃ hx : x.val ∈ (D i).toSubring,
+        (⟨x.val, hx⟩ : (D i).toSubring) ∈ (D i).maximalIdeal := by
   have hdir : Directed (· ≤ ·) (fun t ↦ (D t).toSubring) :=
     hD.mono_comp _ LocalSubring.toSubring_mono
   refine ⟨fun hx ↦ ?_, ?_⟩
-  · obtain ⟨i, hxi⟩ := (Subring.mem_iSup_of_directed hdir).mp x.2
+  · obtain ⟨i, hxi⟩ := (Subring.mem_iSup_of_directed hdir).mp x.property
     have hdom := le_iSupOfDirected D hD i
     refine ⟨i, hxi, ?_⟩
     rw [← (le_iff_comap_maximalIdeal_of_le hdom.1).mp hdom, Ideal.mem_comap]; exact hx
@@ -341,14 +341,14 @@ theorem mem_maximalIdeal_iSupOfDirected_iff_exists [Nonempty ι] (D : ι → Loc
 theorem mem_maximalIdeal_iSupOfDirected_iff_forall [Nonempty ι] (D : ι → LocalSubring R)
     (hD : Directed (· ≤ ·) D) (x : (iSupOfDirected D hD).toSubring) :
     x ∈ (iSupOfDirected D hD).maximalIdeal ↔
-      ∀ i, ∀ hx : x.1 ∈ (D i).toSubring,
-        (⟨x.1, hx⟩ : (D i).toSubring) ∈ (D i).maximalIdeal := by
+      ∀ i, ∀ hx : x.val ∈ (D i).toSubring,
+        (⟨x.val, hx⟩ : (D i).toSubring) ∈ (D i).maximalIdeal := by
   have hdir : Directed (· ≤ ·) (fun t ↦ (D t).toSubring) :=
     hD.mono_comp _ LocalSubring.toSubring_mono
   refine ⟨fun hx i hxi ↦ ?_, fun hfor ↦ ?_⟩
   · have hdom := le_iSupOfDirected D hD i
     rw [← (le_iff_comap_maximalIdeal_of_le hdom.1).mp hdom, Ideal.mem_comap]; exact hx
-  · obtain ⟨i, hxi⟩ := (Subring.mem_iSup_of_directed hdir).mp x.2
+  · obtain ⟨i, hxi⟩ := (Subring.mem_iSup_of_directed hdir).mp x.property
     exact (mem_maximalIdeal_iSupOfDirected_iff_exists D hD x).mpr ⟨i, hxi, hfor i hxi⟩
 
 end DirectedSupremum
@@ -371,7 +371,7 @@ lemma center_def (A : LocalSubring R) {S : Subring R} (h : S ≤ A.toSubring) :
 /-- Membership criterion for the prime center `A.center h` on a subring `S ≤ A.toSubring`. -/
 @[simp, grind =]
 lemma mem_center_iff (A : LocalSubring R) {S : Subring R} (h : S ≤ A.toSubring) (x : S) :
-    x ∈ A.center h ↔ (⟨x.1, h x.2⟩ : A.toSubring) ∈ A.maximalIdeal := Iff.rfl
+    x ∈ A.center h ↔ (⟨x.val, h x.property⟩ : A.toSubring) ∈ A.maximalIdeal := Iff.rfl
 
 /-- The center `A.center h` of a local subring `A` on any subring `S ≤ A.toSubring` is prime. -/
 instance instIsPrimeCenter (A : LocalSubring R) {S : Subring R} (h : S ≤ A.toSubring) :
@@ -412,23 +412,23 @@ theorem ofPrime_le_iff (S : Subring K) (P : Ideal S) [P.IsPrime] (A : LocalSubri
   refine ⟨fun hOA ↦ ⟨(le_ofPrime S P).trans hOA.1, ?_⟩, ?_⟩
   · rw [center_eq_of_le hOA (le_ofPrime S P), center_ofPrime]
   · rintro ⟨hSA, hc⟩
-    have hu_ne_zero : ∀ u : P.primeCompl, (u.1 : K) ≠ 0 := by
+    have hu_ne_zero : ∀ u : P.primeCompl, (u.val : K) ≠ 0 := by
       intro u h0
-      have hzero : u.1 = (0 : S) := Subtype.ext h0
-      exact u.2 (hzero ▸ P.zero_mem)
-    have hunit : ∀ u : P.primeCompl, (u.1 : K)⁻¹ ∈ A.toSubring := by
+      have hzero : u.val = (0 : S) := Subtype.ext h0
+      exact u.property (hzero ▸ P.zero_mem)
+    have hunit : ∀ u : P.primeCompl, (u.val : K)⁻¹ ∈ A.toSubring := by
       intro u
-      have hu_not_mem : u.1 ∉ A.center hSA := by rw [hc]; exact u.2
+      have hu_not_mem : u.val ∉ A.center hSA := by rw [hc]; exact u.property
       rw [mem_center_iff, mem_maximalIdeal_iff, not_not] at hu_not_mem
       obtain ⟨v, hv⟩ := isUnit_iff_exists_inv.mp hu_not_mem
-      exact eq_inv_of_mul_eq_one_right congr(($hv).1) ▸ v.2
+      exact eq_inv_of_mul_eq_one_right congr(($hv).val) ▸ v.property
     have hsub : (ofPrime S P).toSubring ≤ A.toSubring := by
       rintro z hz
       obtain ⟨⟨a, u⟩, heq⟩ := IsLocalization.surj P.primeCompl (⟨z, hz⟩ : (ofPrime S P).toSubring)
-      have hz_mul : z * (u.1 : K) = (a : K) := congr(($heq).1)
-      have hz_eq : z = (a : K) * (u.1 : K)⁻¹ := by
+      have hz_mul : z * (u.val : K) = (a : K) := congr(($heq).val)
+      have hz_eq : z = (a : K) * (u.val : K)⁻¹ := by
         rw [← hz_mul, mul_assoc, mul_inv_cancel₀ (hu_ne_zero u), mul_one]
-      exact hz_eq ▸ A.toSubring.mul_mem (hSA a.2) (hunit u)
+      exact hz_eq ▸ A.toSubring.mul_mem (hSA a.property) (hunit u)
     refine (le_iff_map_maximalIdeal_le_of_le hsub).mpr ?_
     rw [maximalIdeal_def (ofPrime S P), ← IsLocalization.AtPrime.map_eq_maximalIdeal P,
       Ideal.map_map, Ideal.map_le_iff_le_comap]

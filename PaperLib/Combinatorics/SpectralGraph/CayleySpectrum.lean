@@ -5,10 +5,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.ElectricalNetwork.Basic
-public import PaperLib.Combinatorics.SpectralGraph.BridgeSpectrum
 public import PaperLib.GroupTheory.GeometricGroupTheory.CayleyGraph
 public import PaperLib.RepresentationTheory.Symmetric.FrobeniusTransposition
+public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.Combinatorics.SimpleGraph.Diam
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 
 import PaperLib.RepresentationTheory.Character.GroupFourier
@@ -23,7 +24,7 @@ import TauCeti.RepresentationTheory.Symmetric.Specht.SingletonSecondRow
 This module develops the adjacency spectral theory of finite normal Cayley graphs and the
 structural and spectral theory of the transposition graph
 $T_n = \mathrm{Cay}(\mathfrak{S}_n, \{(i\; j) : i \ne j\})$ on top of
-`PaperLib.Combinatorics.SpectralGraph.BridgeSpectrum`,
+`TauCeti.Combinatorics.SimpleGraph.Spectrum`,
 `PaperLib.GroupTheory.GeometricGroupTheory.CayleyGraph`,
 `PaperLib.RepresentationTheory.Character.GroupFourier`,
 `PaperLib.RepresentationTheory.Symmetric.FrobeniusTransposition`, and `TauCeti`'s permutation
@@ -56,11 +57,11 @@ infrastructure:
   identities, regularity, ordered-pair transitivity, and edge-transitivity for normal Cayley
   graphs.
 - `SimpleGraph.normalCayleyCharVal`, `SimpleGraph.charpoly_adjMatrix_rightCayley_complex`,
-  `SimpleGraph.charpoly_adjMatrix_rightCayley`, `SimpleGraph.spectrumMultiset_rightCayley`,
-  `SimpleGraph.eigenvalueMultiplicity_rightCayley`,
-  `SimpleGraph.mem_spectrumMultiset_rightCayley_iff`,
-  `SimpleGraph.normalCayleyCharVal_re_mem_spectrumMultiset_of_isIrreducible`,
-  `SimpleGraph.mem_spectrumMultiset_rightCayley_iff_exists_isIrreducible`, and `mulCayley`
+  `SimpleGraph.charpoly_adjMatrix_rightCayley`, `SimpleGraph.adjSpectrum_rightCayley`,
+  `SimpleGraph.count_adjSpectrum_rightCayley`,
+  `SimpleGraph.mem_adjSpectrum_rightCayley_iff`,
+  `SimpleGraph.normalCayleyCharVal_re_mem_adjSpectrum_of_isIrreducible`,
+  `SimpleGraph.mem_adjSpectrum_rightCayley_iff_exists_isIrreducible`, and `mulCayley`
   counterparts: Zieschang's spectral theorem for normal Cayley graphs.
 - `SimpleGraph.transpositionGraph`, `SimpleGraph.transpositionGraph_adj_iff_isSwap`,
   `SimpleGraph.isRegularOfDegree_transpositionGraph`, `SimpleGraph.connected_transpositionGraph`,
@@ -69,18 +70,24 @@ infrastructure:
   `SimpleGraph.ediam_transpositionGraph`, `SimpleGraph.diam_transpositionGraph`,
   `SimpleGraph.normalCayleyCharVal_isSwap_spechtModuleℂ`,
   `SimpleGraph.charpoly_adjMatrix_transpositionGraph`,
-  `SimpleGraph.spectrumMultiset_transpositionGraph`,
-  `SimpleGraph.eigenvalueMultiplicity_transpositionGraph`,
-  `SimpleGraph.mem_spectrumMultiset_transpositionGraph_iff`,
-  `SimpleGraph.totalContent_mem_spectrumMultiset_transpositionGraph`,
-  `SimpleGraph.exists_int_eq_of_mem_spectrumMultiset_transpositionGraph`,
-  `SimpleGraph.neg_mem_spectrumMultiset_transpositionGraph_iff`.
+  `SimpleGraph.adjSpectrum_transpositionGraph`,
+  `SimpleGraph.count_adjSpectrum_transpositionGraph`,
+  `SimpleGraph.mem_adjSpectrum_transpositionGraph_iff`,
+  `SimpleGraph.totalContent_mem_adjSpectrum_transpositionGraph`,
+  `SimpleGraph.exists_int_eq_of_mem_adjSpectrum_transpositionGraph`,
+  `SimpleGraph.neg_mem_adjSpectrum_transpositionGraph_iff`,
+  `SimpleGraph.count_adjSpectrum_transpositionGraph_neg`.
 - `SimpleGraph.transpositionGraphTwoIsoPathGraphTwo`,
   `SimpleGraph.charpoly_adjMatrix_transpositionGraph_two`,
   `SimpleGraph.transpositionGraph_three_witness`,
   `SimpleGraph.nonNormal_cayley_s3_counterexample`,
   `SimpleGraph.not_isEdgeTransitive_normal_cayley_zmod6`: concrete witnesses and sharpness
   counterexamples.
+
+## References
+
+* Elena V. Konstantinova, Artem Kravchuk, *Distinct eigenvalues of the Transposition graph*,
+  arXiv:2306.01627 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,9 +185,10 @@ theorem isEdgeTransitive_rightCayley {S : Set G} (hSymm : S⁻¹ = S)
     (hConj : ∀ s ∈ S, ∀ t : G, t * s * t⁻¹ ∈ S)
     (hTrans : ∀ s₁ ∈ S, ∀ s₂ ∈ S, IsConj s₁ s₂) :
     (rightCayley S).IsEdgeTransitive := by
-  intro u₁ v₁ u₂ v₂ huv₁ huv₂
+  rw [isEdgeTransitive_iff]
+  rintro ⟨u₁, v₁⟩ huv₁ ⟨u₂, v₂⟩ huv₂
   obtain ⟨σ, hu, hv⟩ := exists_iso_apply_eq_rightCayley hSymm hConj hTrans huv₁ huv₂
-  exact ⟨σ, by rw [hu, hv]⟩
+  exact ⟨σ, by simp [hu, hv]⟩
 
 end NormalCayleyBasic
 
@@ -411,7 +419,7 @@ theorem charpoly_adjMatrix_rightCayley_complex
   let e : (G → ℂ) ≃ₗ[ℂ] Π i : ι, Module.End ℂ (V i) :=
     fourierProductEquiv ρ hind hcard
   let Φ : (Π i : ι, Module.End ℂ (V i)) →ₗ[ℂ] (Π i : ι, Module.End ℂ (V i)) :=
-    e.conj ((rightCayley S).adjMatrix ℂ).toLin'
+    e.conj ((rightCayley S).adjMatrix ℂ).mulVecLin
   have hΦ : ∀ w : Π i : ι, Module.End ℂ (V i),
       Φ w = fun i ↦ normalCayleyCharVal S (ρ i) • w i := by
     intro w
@@ -421,9 +429,10 @@ theorem charpoly_adjMatrix_rightCayley_complex
       exact hcon
     ext i x
     have hact :
-        TauCeti.fourierTransform (((rightCayley S).adjMatrix ℂ).toLin' u) (ρ i) =
+        TauCeti.fourierTransform (((rightCayley S).adjMatrix ℂ).mulVecLin u) (ρ i) =
           normalCayleyCharVal S (ρ i) • w i := by
-      rw [Matrix.toLin'_apply, fourierTransform_adjMatrix_mulVec S h1 hSymm hConj (ρ i) u, heu i]
+      rw [Matrix.mulVecLin_apply,
+        fourierTransform_adjMatrix_mulVec S h1 hSymm hConj (ρ i) u, heu i]
     exact LinearMap.congr_fun hact x
   let B := Pi.basis (fun i : ι ↦ Module.finBasis ℂ (Module.End ℂ (V i)))
   have hmat :
@@ -439,7 +448,7 @@ theorem charpoly_adjMatrix_rightCayley_complex
     by_cases hpq : p = q
     · subst hpq; simp
     · simp [hpq]
-  rw [← Matrix.charpoly_toLin', ← e.charpoly_conj, ← LinearMap.charpoly_toMatrix Φ B,
+  rw [← Matrix.charpoly_mulVecLin, ← e.charpoly_conj, ← LinearMap.charpoly_toMatrix Φ B,
     hmat, Matrix.charpoly_diagonal, Fintype.prod_sigma]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   dsimp only
@@ -478,16 +487,16 @@ theorem charpoly_adjMatrix_rightCayley
 `SimpleGraph.rightCayley S`, the real adjacency spectrum multiset consists of
 $\mathrm{Re}\,\lambda_S(\rho_i)$ counted $(\dim_{\mathbb{C}} V_i)^2$ times for each irreducible
 representation $\rho_i$. -/
-theorem spectrumMultiset_rightCayley
+theorem adjSpectrum_rightCayley
     [DecidableEq G] {S : Set G} (h1 : (1 : G) ∉ S) (hSymm : S⁻¹ = S)
     (hConj : ∀ s ∈ S, ∀ t : G, t * s * t⁻¹ ∈ S) [DecidableRel (rightCayley S).Adj]
     {ι : Type*} [Fintype ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℂ (V i)]
     [∀ i, FiniteDimensional ℂ (V i)] (ρ : ∀ i, Representation ℂ G (V i))
     [∀ i, (ρ i).IsIrreducible] (hind : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)))
     (hcard : Nat.card ι = Nat.card (ConjClasses G)) :
-    (rightCayley S).spectrumMultiset =
+    (rightCayley S).adjSpectrum =
       ∑ i : ι, (Module.finrank ℂ (V i) ^ 2) • {(normalCayleyCharVal S (ρ i)).re} := by
-  rw [spectrumMultiset_def, charpoly_adjMatrix_rightCayley h1 hSymm hConj ρ hind hcard,
+  rw [adjSpectrum_eq_roots_charpoly, charpoly_adjMatrix_rightCayley h1 hSymm hConj ρ hind hcard,
     Polynomial.roots_prod _ _ (Finset.prod_ne_zero_iff.mpr fun i _ ↦
       pow_ne_zero _ (Polynomial.X_sub_C_ne_zero _))]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -496,20 +505,19 @@ theorem spectrumMultiset_rightCayley
 /-- **Zieschang's multiplicity formula**: for every $\theta \in \mathbb{R}$, the adjacency
 eigenvalue multiplicity of $\theta$ in `SimpleGraph.rightCayley S` equals
 $\sum_{\mathrm{Re}\,\lambda_S(\rho_i) = \theta} (\dim_{\mathbb{C}} V_i)^2$. -/
-theorem eigenvalueMultiplicity_rightCayley
+theorem count_adjSpectrum_rightCayley
     [DecidableEq G] {S : Set G} (h1 : (1 : G) ∉ S) (hSymm : S⁻¹ = S)
     (hConj : ∀ s ∈ S, ∀ t : G, t * s * t⁻¹ ∈ S) [DecidableRel (rightCayley S).Adj]
     {ι : Type*} [Fintype ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℂ (V i)]
     [∀ i, FiniteDimensional ℂ (V i)] (ρ : ∀ i, Representation ℂ G (V i))
     [∀ i, (ρ i).IsIrreducible] (hind : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)))
     (hcard : Nat.card ι = Nat.card (ConjClasses G)) (θ : ℝ) :
-    (rightCayley S).eigenvalueMultiplicity θ =
+    (rightCayley S).adjSpectrum.count θ =
       (let _ := Classical.propDecidable
        ∑ i : ι,
          if (normalCayleyCharVal S (ρ i)).re = θ then Module.finrank ℂ (V i) ^ 2 else 0) := by
   classical
-  rw [eigenvalueMultiplicity_def, spectrumMultiset_rightCayley h1 hSymm hConj ρ hind hcard,
-    Multiset.count_sum']
+  rw [adjSpectrum_rightCayley h1 hSymm hConj ρ hind hcard, Multiset.count_sum']
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Multiset.count_nsmul, Multiset.count_singleton]
   by_cases h : (normalCayleyCharVal S (ρ i)).re = θ
@@ -519,16 +527,16 @@ theorem eigenvalueMultiplicity_rightCayley
 
 /-- **Zieschang's spectrum membership criterion**: $\theta \in \mathrm{spec}(\mathrm{Cay}(G, S))$
 if and only if $\theta = \mathrm{Re}\,\lambda_S(\rho_i)$ for some $i \in \iota$. -/
-theorem mem_spectrumMultiset_rightCayley_iff
+theorem mem_adjSpectrum_rightCayley_iff
     [DecidableEq G] {S : Set G} (h1 : (1 : G) ∉ S) (hSymm : S⁻¹ = S)
     (hConj : ∀ s ∈ S, ∀ t : G, t * s * t⁻¹ ∈ S) [DecidableRel (rightCayley S).Adj]
     {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℂ (V i)]
     [∀ i, FiniteDimensional ℂ (V i)] (ρ : ∀ i, Representation ℂ G (V i))
     [∀ i, (ρ i).IsIrreducible] (hind : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)))
     (hcard : Nat.card ι = Nat.card (ConjClasses G)) (θ : ℝ) :
-    θ ∈ (rightCayley S).spectrumMultiset ↔ ∃ i : ι, (normalCayleyCharVal S (ρ i)).re = θ := by
+    θ ∈ (rightCayley S).adjSpectrum ↔ ∃ i : ι, (normalCayleyCharVal S (ρ i)).re = θ := by
   let _ := Fintype.ofFinite ι
-  rw [spectrumMultiset_rightCayley h1 hSymm hConj ρ hind hcard, Multiset.mem_sum]
+  rw [adjSpectrum_rightCayley h1 hSymm hConj ρ hind hcard, Multiset.mem_sum]
   refine ⟨?_, ?_⟩
   · rintro ⟨i, _, hi⟩
     by_cases h0 : Module.finrank ℂ (V i) ^ 2 = 0
@@ -541,11 +549,11 @@ theorem mem_spectrumMultiset_rightCayley_iff
 
 /-- Every irreducible complex representation $\sigma$ of $G$ contributes
 $\mathrm{Re}\,\lambda_S(\sigma)$ to the real adjacency spectrum of `SimpleGraph.rightCayley S`. -/
-theorem normalCayleyCharVal_re_mem_spectrumMultiset_of_isIrreducible
+theorem normalCayleyCharVal_re_mem_adjSpectrum_of_isIrreducible
     [DecidableEq G] {S : Set G} (h1 : (1 : G) ∉ S) (hSymm : S⁻¹ = S)
     (hConj : ∀ s ∈ S, ∀ t : G, t * s * t⁻¹ ∈ S) [DecidableRel (rightCayley S).Adj]
     {W : Type*} [AddCommGroup W] [Module ℂ W] (σ : Representation ℂ G W) [σ.IsIrreducible] :
-    (normalCayleyCharVal S σ).re ∈ (rightCayley S).spectrumMultiset := by
+    (normalCayleyCharVal S σ).re ∈ (rightCayley S).adjSpectrum := by
   classical
   let _ : Invertible (Nat.card G : ℂ) :=
     invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
@@ -554,15 +562,15 @@ theorem normalCayleyCharVal_re_mem_spectrumMultiset_of_isIrreducible
   let _ := hirr
   obtain ⟨C, ⟨e⟩⟩ := TauCeti.ClassFunction.exists_nonempty_equiv (k := ℂ) (G := G)
     ρ hind hcard σ
-  rw [mem_spectrumMultiset_rightCayley_iff h1 hSymm hConj ρ hind hcard]
+  rw [mem_adjSpectrum_rightCayley_iff h1 hSymm hConj ρ hind hcard]
   refine ⟨C, congrArg Complex.re (normalCayleyCharVal_eq_of_equiv S e).symm⟩
 
 /-- Intrinsic characterization of the spectrum of a finite normal Cayley graph via coordinate-space
 irreducible complex representations of $G$. -/
-theorem mem_spectrumMultiset_rightCayley_iff_exists_isIrreducible
+theorem mem_adjSpectrum_rightCayley_iff_exists_isIrreducible
     [DecidableEq G] {S : Set G} (h1 : (1 : G) ∉ S) (hSymm : S⁻¹ = S)
     (hConj : ∀ s ∈ S, ∀ t : G, t * s * t⁻¹ ∈ S) [DecidableRel (rightCayley S).Adj] (θ : ℝ) :
-    θ ∈ (rightCayley S).spectrumMultiset ↔
+    θ ∈ (rightCayley S).adjSpectrum ↔
       ∃ (d : ℕ) (σ : Representation ℂ G (Fin d → ℂ)),
         σ.IsIrreducible ∧ (normalCayleyCharVal S σ).re = θ := by
   classical
@@ -572,12 +580,12 @@ theorem mem_spectrumMultiset_rightCayley_iff_exists_isIrreducible
     obtain ⟨d, ρ, hirr, hind, -⟩ := TauCeti.exists_irreducible_family_conjClasses ℂ G
     have hcard : Nat.card (ConjClasses G) = Nat.card (ConjClasses G) := rfl
     let _ := hirr
-    rw [mem_spectrumMultiset_rightCayley_iff h1 hSymm hConj ρ hind hcard] at hθ
+    rw [mem_adjSpectrum_rightCayley_iff h1 hSymm hConj ρ hind hcard] at hθ
     obtain ⟨C, hC⟩ := hθ
     exact ⟨d C, ρ C, hirr C, hC⟩
   · rintro ⟨d, σ, hσ, rfl⟩
     let _ := hσ
-    exact normalCayleyCharVal_re_mem_spectrumMultiset_of_isIrreducible h1 hSymm hConj σ
+    exact normalCayleyCharVal_re_mem_adjSpectrum_of_isIrreducible h1 hSymm hConj σ
 
 /-- **Zieschang's spectral theorem (`SimpleGraph.mulCayley` form)**: characteristic polynomial of
 `SimpleGraph.mulCayley S` for a finite normal Cayley graph. -/
@@ -601,40 +609,38 @@ theorem charpoly_adjMatrix_mulCayley
   exact charpoly_adjMatrix_rightCayley h1 hSymm hConj ρ hind hcard
 
 /-- **Zieschang's multiplicity formula (`SimpleGraph.mulCayley` form)**. -/
-theorem eigenvalueMultiplicity_mulCayley
+theorem count_adjSpectrum_mulCayley
     [DecidableEq G] {S : Set G} (h1 : (1 : G) ∉ S) (hSymm : S⁻¹ = S)
     (hConj : ∀ s ∈ S, ∀ t : G, t * s * t⁻¹ ∈ S) [DecidableRel (mulCayley S).Adj]
     {ι : Type*} [Fintype ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℂ (V i)]
     [∀ i, FiniteDimensional ℂ (V i)] (ρ : ∀ i, Representation ℂ G (V i))
     [∀ i, (ρ i).IsIrreducible] (hind : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)))
     (hcard : Nat.card ι = Nat.card (ConjClasses G)) (θ : ℝ) :
-    (mulCayley S).eigenvalueMultiplicity θ =
+    (mulCayley S).adjSpectrum.count θ =
       (let _ := Classical.propDecidable
        ∑ i : ι,
          if (normalCayleyCharVal S (ρ i)).re = θ then Module.finrank ℂ (V i) ^ 2 else 0) := by
   classical
-  have hsp : (mulCayley S).spectrumMultiset = (rightCayley S).spectrumMultiset := by
-    rw [spectrumMultiset_def, charpoly_adjMatrix_mulCayley h1 hSymm hConj ρ hind hcard,
-      ← charpoly_adjMatrix_rightCayley h1 hSymm hConj ρ hind hcard, ← spectrumMultiset_def]
-  rw [eigenvalueMultiplicity_def, hsp, ← eigenvalueMultiplicity_def,
-    eigenvalueMultiplicity_rightCayley h1 hSymm hConj ρ hind hcard θ]
+  have hsp : (mulCayley S).adjSpectrum = (rightCayley S).adjSpectrum := by
+    rw [adjSpectrum_eq_roots_charpoly, charpoly_adjMatrix_mulCayley h1 hSymm hConj ρ hind hcard,
+      ← charpoly_adjMatrix_rightCayley h1 hSymm hConj ρ hind hcard,
+      ← adjSpectrum_eq_roots_charpoly]
+  rw [hsp, count_adjSpectrum_rightCayley h1 hSymm hConj ρ hind hcard θ]
 
 /-- **Zieschang's spectrum membership criterion (`SimpleGraph.mulCayley` form)**. -/
-theorem mem_spectrumMultiset_mulCayley_iff
+theorem mem_adjSpectrum_mulCayley_iff
     [DecidableEq G] {S : Set G} (h1 : (1 : G) ∉ S) (hSymm : S⁻¹ = S)
     (hConj : ∀ s ∈ S, ∀ t : G, t * s * t⁻¹ ∈ S) [DecidableRel (mulCayley S).Adj]
     {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℂ (V i)]
     [∀ i, FiniteDimensional ℂ (V i)] (ρ : ∀ i, Representation ℂ G (V i))
     [∀ i, (ρ i).IsIrreducible] (hind : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)))
     (hcard : Nat.card ι = Nat.card (ConjClasses G)) (θ : ℝ) :
-    θ ∈ (mulCayley S).spectrumMultiset ↔ ∃ i : ι, (normalCayleyCharVal S (ρ i)).re = θ := by
+    θ ∈ (mulCayley S).adjSpectrum ↔ ∃ i : ι, (normalCayleyCharVal S (ρ i)).re = θ := by
   classical
   let _ := Fintype.ofFinite ι
-  rw [mem_spectrumMultiset_iff_pos_eigenvalueMultiplicity,
-    eigenvalueMultiplicity_mulCayley h1 hSymm hConj ρ hind hcard,
-    ← eigenvalueMultiplicity_rightCayley h1 hSymm hConj ρ hind hcard,
-    ← mem_spectrumMultiset_iff_pos_eigenvalueMultiplicity,
-    mem_spectrumMultiset_rightCayley_iff h1 hSymm hConj ρ hind hcard]
+  rw [← Multiset.count_pos, count_adjSpectrum_mulCayley h1 hSymm hConj ρ hind hcard,
+    ← count_adjSpectrum_rightCayley h1 hSymm hConj ρ hind hcard, Multiset.count_pos,
+    mem_adjSpectrum_rightCayley_iff h1 hSymm hConj ρ hind hcard]
 
 end ZieschangTheorem
 
@@ -684,8 +690,8 @@ theorem transpositionGraph_def (n : ℕ) :
 cardinality. -/
 instance instDecidableRelTranspositionGraphAdj (n : ℕ) :
     DecidableRel (transpositionGraph n).Adj := fun u v ↦
-  decidable_of_iff ((v * u⁻¹).support.card = 2) (by
-    rw [Equiv.Perm.card_support_eq_two, transpositionGraph_def,
+  decidable_of_iff ((v * u⁻¹).supportFinset.card = 2) (by
+    rw [Equiv.Perm.card_supportFinset_eq_two, transpositionGraph_def,
       rightCayley_adj_iff_mem_of_notMem_one (fun h ↦ isSwap_ne_one h rfl) (setOf_isSwap_inv n)]
     exact Iff.rfl)
 
@@ -739,7 +745,7 @@ private lemma card_filter_isSwap (n : ℕ)
   have h1 := Equiv.Perm.mem_transpositionPairs_iff.mp hp₁
   have h2 := Equiv.Perm.mem_transpositionPairs_iff.mp hp₂
   have hsupp : ({p₁.1, p₁.2} : Finset (Fin n)) = {p₂.1, p₂.2} := by
-    rw [← Equiv.Perm.support_swap h1.ne, heq, Equiv.Perm.support_swap h2.ne]
+    rw [← Equiv.Perm.supportFinset_swap h1.ne, heq, Equiv.Perm.supportFinset_swap h2.ne]
   have hm1 : p₁.1 ∈ ({p₂.1, p₂.2} : Finset (Fin n)) := hsupp ▸ by simp
   have hm2 : p₁.2 ∈ ({p₂.1, p₂.2} : Finset (Fin n)) := hsupp ▸ by simp
   simp only [Finset.mem_insert, Finset.mem_singleton] at hm1 hm2
@@ -980,29 +986,29 @@ theorem charpoly_adjMatrix_transpositionGraph (n : ℕ) :
   refine hcp.trans (Finset.prod_congr rfl fun lam _ ↦ ?_)
   rw [normalCayleyCharVal_isSwap_spechtModuleℂ, Complex.intCast_re]
 
-/-- **Adjacency spectrum multiset of $T_n$**: `spectrumMultiset (transpositionGraph n)` equals the
+/-- **Adjacency spectrum multiset of $T_n$**: `(transpositionGraph n).adjSpectrum` equals the
 sum over $\lambda \vdash n$ of $(f^\lambda)^2$ copies of $\kappa(\lambda)$. -/
-theorem spectrumMultiset_transpositionGraph (n : ℕ) :
-    (transpositionGraph n).spectrumMultiset =
+theorem adjSpectrum_transpositionGraph (n : ℕ) :
+    (transpositionGraph n).adjSpectrum =
       ∑ lam : n.Partition,
         (Module.finrank ℂ (TauCeti.spechtModuleℂ lam) ^ 2) • {(lam.totalContent : ℝ)} := by
   let _ := spechtModuleℂ_isIrreducible n
   let _ : DecidableRel (rightCayley {σ : Equiv.Perm (Fin n) | σ.IsSwap}).Adj :=
     instDecidableRelTranspositionGraphAdj n
-  have hsp := spectrumMultiset_rightCayley
+  have hsp := adjSpectrum_rightCayley
     (S := {σ : Equiv.Perm (Fin n) | σ.IsSwap})
     (fun h ↦ isSwap_ne_one h rfl) (setOf_isSwap_inv n) (isConjInvariant_isSwap n)
     (fun lam : n.Partition ↦ (TauCeti.spechtModuleℂ lam).ρ)
     (spechtModuleℂ_pairwise_isEmpty_equiv n) (card_partition_eq_card_conjClasses n)
-  change (transpositionGraph n).spectrumMultiset = _ at hsp
+  change (transpositionGraph n).adjSpectrum = _ at hsp
   refine hsp.trans (Finset.sum_congr rfl fun lam _ ↦ ?_)
   rw [normalCayleyCharVal_isSwap_spechtModuleℂ, Complex.intCast_re]
 
 /-- **Eigenvalue multiplicity formula for $T_n$**: the multiplicity of $\theta \in \mathbb{R}$ as
 an adjacency eigenvalue of $T_n$ equals $\sum_{\lambda \vdash n,\, \kappa(\lambda) = \theta}
 (f^\lambda)^2$. -/
-theorem eigenvalueMultiplicity_transpositionGraph (n : ℕ) (θ : ℝ) :
-    (transpositionGraph n).eigenvalueMultiplicity θ =
+theorem count_adjSpectrum_transpositionGraph (n : ℕ) (θ : ℝ) :
+    (transpositionGraph n).adjSpectrum.count θ =
       (let _ := Classical.propDecidable
        ∑ lam : n.Partition,
          if (lam.totalContent : ℝ) = θ then
@@ -1012,58 +1018,111 @@ theorem eigenvalueMultiplicity_transpositionGraph (n : ℕ) (θ : ℝ) :
   let _ := spechtModuleℂ_isIrreducible n
   let _ : DecidableRel (rightCayley {σ : Equiv.Perm (Fin n) | σ.IsSwap}).Adj :=
     instDecidableRelTranspositionGraphAdj n
-  have hem := eigenvalueMultiplicity_rightCayley
+  have hem := count_adjSpectrum_rightCayley
     (S := {σ : Equiv.Perm (Fin n) | σ.IsSwap})
     (fun h ↦ isSwap_ne_one h rfl) (setOf_isSwap_inv n) (isConjInvariant_isSwap n)
     (fun lam : n.Partition ↦ (TauCeti.spechtModuleℂ lam).ρ)
     (spechtModuleℂ_pairwise_isEmpty_equiv n) (card_partition_eq_card_conjClasses n) θ
-  change (transpositionGraph n).eigenvalueMultiplicity θ = _ at hem
+  change (transpositionGraph n).adjSpectrum.count θ = _ at hem
   refine hem.trans (Finset.sum_congr rfl fun lam _ ↦ ?_)
   rw [normalCayleyCharVal_isSwap_spechtModuleℂ, Complex.intCast_re]
 
 /-- **Spectral membership characterization for $T_n$**: $\theta \in \mathrm{spec}(T_n)$ iff
 $\theta = \kappa(\lambda)$ for some partition $\lambda \vdash n$. -/
-theorem mem_spectrumMultiset_transpositionGraph_iff (n : ℕ) (θ : ℝ) :
-    θ ∈ (transpositionGraph n).spectrumMultiset ↔
+theorem mem_adjSpectrum_transpositionGraph_iff (n : ℕ) (θ : ℝ) :
+    θ ∈ (transpositionGraph n).adjSpectrum ↔
       ∃ lam : n.Partition, (lam.totalContent : ℝ) = θ := by
   let _ := spechtModuleℂ_isIrreducible n
   let _ : DecidableRel (rightCayley {σ : Equiv.Perm (Fin n) | σ.IsSwap}).Adj :=
     instDecidableRelTranspositionGraphAdj n
-  have hm := mem_spectrumMultiset_rightCayley_iff
+  have hm := mem_adjSpectrum_rightCayley_iff
     (S := {σ : Equiv.Perm (Fin n) | σ.IsSwap})
     (fun h ↦ isSwap_ne_one h rfl) (setOf_isSwap_inv n) (isConjInvariant_isSwap n)
     (fun lam : n.Partition ↦ (TauCeti.spechtModuleℂ lam).ρ)
     (spechtModuleℂ_pairwise_isEmpty_equiv n) (card_partition_eq_card_conjClasses n) θ
-  change θ ∈ (transpositionGraph n).spectrumMultiset ↔ _ at hm
+  change θ ∈ (transpositionGraph n).adjSpectrum ↔ _ at hm
   rw [hm]
   refine exists_congr fun lam ↦ ?_
   rw [normalCayleyCharVal_isSwap_spechtModuleℂ, Complex.intCast_re]
 
 /-- For every partition $\lambda \vdash n$, its total cell content $\kappa(\lambda)$ belongs to the
 adjacency spectrum of $T_n$. -/
-theorem totalContent_mem_spectrumMultiset_transpositionGraph (n : ℕ) (lam : n.Partition) :
-    (lam.totalContent : ℝ) ∈ (transpositionGraph n).spectrumMultiset :=
-  (mem_spectrumMultiset_transpositionGraph_iff n (lam.totalContent : ℝ)).mpr ⟨lam, rfl⟩
+theorem totalContent_mem_adjSpectrum_transpositionGraph (n : ℕ) (lam : n.Partition) :
+    (lam.totalContent : ℝ) ∈ (transpositionGraph n).adjSpectrum :=
+  (mem_adjSpectrum_transpositionGraph_iff n (lam.totalContent : ℝ)).mpr ⟨lam, rfl⟩
 
 /-- **Integrality of $T_n$**: every adjacency eigenvalue of $T_n$ is an integer. -/
-theorem exists_int_eq_of_mem_spectrumMultiset_transpositionGraph (n : ℕ) {θ : ℝ}
-    (hθ : θ ∈ (transpositionGraph n).spectrumMultiset) :
+theorem exists_int_eq_of_mem_adjSpectrum_transpositionGraph (n : ℕ) {θ : ℝ}
+    (hθ : θ ∈ (transpositionGraph n).adjSpectrum) :
     ∃ k : ℤ, (k : ℝ) = θ := by
-  obtain ⟨lam, hlam⟩ := (mem_spectrumMultiset_transpositionGraph_iff n θ).mp hθ
+  obtain ⟨lam, hlam⟩ := (mem_adjSpectrum_transpositionGraph_iff n θ).mp hθ
   exact ⟨lam.totalContent, hlam⟩
+
+private lemma count_adjSpectrum_neg_of_colorable_two {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] (hcol : G.Colorable 2) (θ : ℝ) :
+    G.adjSpectrum.count (-θ) = G.adjSpectrum.count θ := by
+  obtain ⟨c⟩ := hcol
+  let ε : V → ℝ := fun v ↦ if c v = 0 then 1 else -1
+  have hε_sq : ∀ v, ε v * ε v = 1 := fun v ↦ by dsimp [ε]; split_ifs <;> norm_num
+  have hε_adj : ∀ ⦃u v⦄, G.Adj u v → ε u = -ε v := fun u v huv ↦ by
+    have hne : c u ≠ c v := c.valid huv
+    have hu := (c u).isLt
+    have hv := (c v).isLt
+    dsimp [ε]
+    split_ifs with h1 h2 h2
+    · exact absurd (h1.trans h2.symm) hne
+    · norm_num
+    · norm_num
+    · have h1' : (c u).val ≠ 0 := fun h ↦ h1 (Fin.ext h)
+      have h2' : (c v).val ≠ 0 := fun h ↦ h2 (Fin.ext h)
+      exact absurd (Fin.ext (by omega)) hne
+  have hmul : ∀ v : V → ℝ, G.adjMatrix ℝ *ᵥ (fun x ↦ ε x * v x) =
+      fun x ↦ -(ε x * (G.adjMatrix ℝ *ᵥ v) x) := by
+    intro v
+    ext x
+    simp only [Matrix.mulVec, dotProduct, adjMatrix_apply, boole_mul, Finset.mul_sum,
+      ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun y _ ↦ ?_
+    split_ifs with hxy
+    · rw [hε_adj hxy]; ring
+    · simp
+  let T : (V → ℝ) ≃ₗ[ℝ] (V → ℝ) :=
+    { toFun := fun v x ↦ ε x * v x
+      invFun := fun v x ↦ ε x * v x
+      map_add' := fun u v ↦ by ext x; dsimp; ring
+      map_smul' := fun r v ↦ by ext x; dsimp; ring
+      left_inv := fun v ↦ by ext x; dsimp; rw [← mul_assoc, hε_sq, one_mul]
+      right_inv := fun v ↦ by ext x; dsimp; rw [← mul_assoc, hε_sq, one_mul] }
+  have hT : ∀ {μ : ℝ} {v : V → ℝ},
+      v ∈ Module.End.eigenspace (Matrix.toLin' (G.adjMatrix ℝ)) μ →
+        T v ∈ Module.End.eigenspace (Matrix.toLin' (G.adjMatrix ℝ)) (-μ) := by
+    intro μ v hv
+    rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', Matrix.mulVecLin_apply] at hv ⊢
+    ext x
+    change (G.adjMatrix ℝ *ᵥ fun y ↦ ε y * v y) x = ((-μ) • T v) x
+    rw [hmul v, hv]
+    simp [T]; ring
+  rw [G.count_adjSpectrum, G.count_adjSpectrum]
+  exact LinearEquiv.finrank_eq
+    { toFun := fun ⟨v, hv⟩ ↦ ⟨T v, by simpa using hT hv⟩
+      invFun := fun ⟨v, hv⟩ ↦ ⟨T v, hT hv⟩
+      map_add' := fun _ _ ↦ Subtype.ext (T.map_add _ _)
+      map_smul' := fun _ _ ↦ Subtype.ext (T.map_smul _ _)
+      left_inv := fun ⟨v, _⟩ ↦ Subtype.ext (T.left_inv v)
+      right_inv := fun ⟨v, _⟩ ↦ Subtype.ext (T.left_inv v) }
+
+/-- **Bipartite multiplicity symmetry of $T_n$**: `adjSpectrum.count (-θ) =
+adjSpectrum.count θ`. -/
+theorem count_adjSpectrum_transpositionGraph_neg (n : ℕ) (θ : ℝ) :
+    (transpositionGraph n).adjSpectrum.count (-θ) =
+      (transpositionGraph n).adjSpectrum.count θ :=
+  count_adjSpectrum_neg_of_colorable_two (colorable_two_transpositionGraph n) θ
 
 /-- **Bipartite spectral symmetry of $T_n$**: $-\theta \in \mathrm{spec}(T_n) \iff
 \theta \in \mathrm{spec}(T_n)$, with matching multiplicities. -/
-theorem neg_mem_spectrumMultiset_transpositionGraph_iff (n : ℕ) (θ : ℝ) :
-    -θ ∈ (transpositionGraph n).spectrumMultiset ↔ θ ∈ (transpositionGraph n).spectrumMultiset :=
-  (colorable_two_transpositionGraph n).neg_mem_spectrumMultiset_iff θ
-
-/-- **Bipartite multiplicity symmetry of $T_n$**: `eigenvalueMultiplicity (-θ) =
-eigenvalueMultiplicity θ`. -/
-theorem eigenvalueMultiplicity_transpositionGraph_neg (n : ℕ) (θ : ℝ) :
-    (transpositionGraph n).eigenvalueMultiplicity (-θ) =
-      (transpositionGraph n).eigenvalueMultiplicity θ :=
-  (colorable_two_transpositionGraph n).eigenvalueMultiplicity_neg θ
+theorem neg_mem_adjSpectrum_transpositionGraph_iff (n : ℕ) (θ : ℝ) :
+    -θ ∈ (transpositionGraph n).adjSpectrum ↔ θ ∈ (transpositionGraph n).adjSpectrum := by
+  rw [← Multiset.count_pos, count_adjSpectrum_transpositionGraph_neg, Multiset.count_pos]
 
 end TranspositionGraphSpectrum
 
@@ -1104,8 +1163,11 @@ def transpositionGraphTwoIsoPathGraphTwo : transpositionGraph 2 ≃g pathGraph 2
 /-- The real adjacency characteristic polynomial of $T_2$ is $X^2 - 1$. -/
 theorem charpoly_adjMatrix_transpositionGraph_two :
     ((transpositionGraph 2).adjMatrix ℝ).charpoly = Polynomial.X ^ 2 - 1 := by
-  rw [transpositionGraphTwoIsoPathGraphTwo.charpoly_adjMatrix_eq ℝ,
-    charpoly_adjMatrix_pathGraph_two]
+  rw [← Matrix.charpoly_reindex (EquivLike.toEquiv transpositionGraphTwoIsoPathGraphTwo),
+    transpositionGraphTwoIsoPathGraphTwo.reindex_adjMatrix ℝ,
+    Matrix.charpoly, Matrix.charmatrix, Matrix.det_fin_two]
+  simp [pathGraph_adj, adjMatrix_apply]
+  ring
 
 private lemma partition_three_univ :
     (Finset.univ : Finset (3 : ℕ).Partition) =
@@ -1143,9 +1205,9 @@ private lemma partition_three_univ :
 multiplicities $1, 4, 1$. -/
 theorem transpositionGraph_three_witness :
     (transpositionGraph 3).diam = 2 ∧
-      (transpositionGraph 3).eigenvalueMultiplicity 3 = 1 ∧
-      (transpositionGraph 3).eigenvalueMultiplicity 0 = 4 ∧
-      (transpositionGraph 3).eigenvalueMultiplicity (-3) = 1 := by
+      (transpositionGraph 3).adjSpectrum.count 3 = 1 ∧
+      (transpositionGraph 3).adjSpectrum.count 0 = 4 ∧
+      (transpositionGraph 3).adjSpectrum.count (-3) = 1 := by
   let p₁ : (3 : ℕ).Partition := Nat.Partition.indiscrete 3
   let p₂ : (3 : ℕ).Partition := TauCeti.Nat.Partition.singletonSecondRow 1
   let p₃ : (3 : ℕ).Partition := TauCeti.Nat.Partition.ones 3
@@ -1165,11 +1227,11 @@ theorem transpositionGraph_three_witness :
   have hd₃ : Module.finrank ℂ (TauCeti.spechtModuleℂ p₃) = 1 := by
     rw [TauCeti.finrank_spechtModuleℂ, TauCeti.finrank_spechtModule_ones]
   have heval : ∀ θ : ℝ,
-      (transpositionGraph 3).eigenvalueMultiplicity θ =
+      (transpositionGraph 3).adjSpectrum.count θ =
         (if (3 : ℝ) = θ then 1 else 0) + (if (0 : ℝ) = θ then 4 else 0) +
           (if (-3 : ℝ) = θ then 1 else 0) := by
     intro θ
-    rw [eigenvalueMultiplicity_transpositionGraph, partition_three_univ]
+    rw [count_adjSpectrum_transpositionGraph, partition_three_univ]
     change ∑ lam ∈ insert p₁ (insert p₂ {p₃}), _ = _
     rw [Finset.sum_insert hp₁, Finset.sum_insert hp₂, Finset.sum_singleton]
     simp only [hk₁, hk₂, hk₃, hd₁, hd₂, hd₃, Int.cast_ofNat, Int.cast_neg, Int.cast_zero, one_pow]
@@ -1198,7 +1260,7 @@ theorem nonNormal_cayley_s3_counterexample :
         (normalCayleyCharVal {Equiv.swap (0 : Fin 3) 1}
           (TauCeti.spechtModuleℂ (TauCeti.Nat.Partition.singletonSecondRow 1)).ρ).re ∉
             (rightCayley
-              ({Equiv.swap (0 : Fin 3) 1} : Set (Equiv.Perm (Fin 3)))).spectrumMultiset := by
+              ({Equiv.swap (0 : Fin 3) 1} : Set (Equiv.Perm (Fin 3)))).adjSpectrum := by
   classical
   let s : Equiv.Perm (Fin 3) := Equiv.swap 0 1
   let S : Set (Equiv.Perm (Fin 3)) := {s}
@@ -1232,25 +1294,34 @@ theorem nonNormal_cayley_s3_counterexample :
       ext x; simp [S]
     simp only [hfilt_s, Finset.sum_singleton, hswap0, zero_div, Complex.zero_re]
   have hnot_spec : ∀ [DecidableRel (rightCayley S).Adj],
-      (0 : ℝ) ∉ (rightCayley S).spectrumMultiset := fun [DecidableRel (rightCayley S).Adj] ↦ by
-    rw [mem_spectrumMultiset_iff_exists_eigenvector]
-    rintro ⟨v, hvne, hv⟩
-    rw [mem_eigenspace_iff_sum_neighborFinset] at hv
-    apply hvne; funext g
+      (0 : ℝ) ∉ (rightCayley S).adjSpectrum := fun [DecidableRel (rightCayley S).Adj] hmem ↦ by
+    have hpos : 0 < Module.finrank ℝ
+        (Module.End.eigenspace (Matrix.toLin' ((rightCayley S).adjMatrix ℝ)) 0) := by
+      rw [← (rightCayley S).count_adjSpectrum 0]
+      exact Multiset.count_pos.mpr hmem
+    have hnt : Nontrivial
+        (Module.End.eigenspace (Matrix.toLin' ((rightCayley S).adjMatrix ℝ)) 0) :=
+      Module.nontrivial_of_finrank_pos hpos
+    obtain ⟨⟨v, hv⟩, hvne⟩ := exists_ne
+      (0 : Module.End.eigenspace (Matrix.toLin' ((rightCayley S).adjMatrix ℝ)) 0)
+    have hvne' : v ≠ 0 := fun h0 ↦ hvne (Subtype.ext h0)
+    rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+      zero_smul] at hv
+    apply hvne'; funext g
     have hnb : (rightCayley S).neighborFinset (s * g) = {g} := by
       ext h
       rw [mem_neighborFinset, rightCayley_adj_iff_mem_of_notMem_one h1 hSymm, Finset.mem_singleton]
       constructor
-      · intro hmem
-        have heq : h * (s * g)⁻¹ = s := hmem
+      · intro hmem'
+        have heq : h * (s * g)⁻¹ = s := hmem'
         calc h = s * (s * g) := eq_mul_of_mul_inv_eq heq
           _ = (s * s) * g := (mul_assoc _ _ _).symm
           _ = g := by simp [s]
       · rintro rfl
         change h * (s * h)⁻¹ ∈ S
         simp [S, s, mul_inv_rev, Equiv.swap_inv, ← mul_assoc]
-    have hvg := hv (s * g)
-    rw [hnb, Finset.sum_singleton, zero_mul] at hvg
+    have hvg := congrFun hv (s * g)
+    rw [adjMatrix_mulVec_apply, hnb, Finset.sum_singleton] at hvg
     exact hvg
   exact ⟨h1, hSymm, hNotConj, hIrr, hDim, hval,
     fun [DecidableRel (rightCayley S).Adj] ↦ hval ▸ hnot_spec⟩
@@ -1291,7 +1362,8 @@ theorem not_isEdgeTransitive_normal_cayley_zmod6 :
       (rightCayley_adj_iff_mem_of_notMem_one h1 hSymm).mpr (by simp [S])
     have hadj03 : (rightCayley S).Adj 1 s3 :=
       (rightCayley_adj_iff_mem_of_notMem_one h1 hSymm).mpr (by simp [S])
-    obtain ⟨σ, hσ⟩ := het hadj02 hadj03
+    obtain ⟨σ, hσ⟩ := isEdgeTransitive_iff.mp het _ ((rightCayley S).mem_edgeSet.mpr hadj02)
+      _ ((rightCayley S).mem_edgeSet.mpr hadj03)
     have htri : (rightCayley S).Adj 1 s4 ∧ (rightCayley S).Adj s2 s4 := by
       refine ⟨(rightCayley_adj_iff_mem_of_notMem_one h1 hSymm).mpr (by simp [S]),
         (rightCayley_adj_iff_mem_of_notMem_one h1 hSymm).mpr ?_⟩

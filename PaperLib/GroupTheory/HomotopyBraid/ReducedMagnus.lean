@@ -41,6 +41,11 @@ standard axioms:
 `ReducedMagnusAlg.dvd_topDegSum_of_permAlgAut_eq`, `ReducedFreeGroup.graffArtinAut`,
 `ReducedMagnusAlg.artinAlgEnd`, `ReducedMagnusAlg.topDegSum_artinAlgEnd`,
 `ReducedMagnusAlg.artinAlgEnd_magnusHom`.
+
+## References
+
+* Emmanuel Graff, *Homotopy braid groups are torsion-free*, arXiv:2405.04422 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,11 +58,11 @@ abbrev NodupeWord (n : ℕ) : Type := { l : List (Fin n) // l.Nodup }
 namespace NodupeWord
 /-- A duplicate-free word on `Fin n` has length at most `n`, giving `Fintype (NodupeWord n)`. -/
 noncomputable instance instFintype (n : ℕ) : Fintype (NodupeWord n) := by
-  refine Fintype.ofInjective (fun (w : NodupeWord n) (i : Fin (n + 1)) ↦ w.1[i.1]?)
+  refine Fintype.ofInjective (fun (w : NodupeWord n) (i : Fin (n + 1)) ↦ w.val[i.val]?)
     fun w₁ w₂ h ↦ Subtype.ext (List.ext_getElem? fun i ↦ ?_)
   by_cases hi : i < n + 1; · exact congrFun h ⟨i, hi⟩
-  have hlen : ∀ w : NodupeWord n, w.1.length ≤ i := fun w ↦ by
-    have hl := w.2.length_le_card; simp only [Fintype.card_fin] at hl; omega
+  have hlen : ∀ w : NodupeWord n, w.val.length ≤ i := fun w ↦ by
+    have hl := w.property.length_le_card; simp only [Fintype.card_fin] at hl; omega
   rw [List.getElem?_eq_none (hlen w₁), List.getElem?_eq_none (hlen w₂)]
 end NodupeWord
 
@@ -72,14 +77,14 @@ namespace ReducedMagnusAlg
 /-! ### 1. Ring Structure, Basis Elements, and Letter-Support Vanishing -/
 section RingStructure
 private abbrev takeW {n : ℕ} (w : NodupeWord n) (i : ℕ) : NodupeWord n :=
-  ⟨w.1.take i, w.2.sublist (List.take_sublist _ _)⟩
+  ⟨w.val.take i, w.property.sublist (List.take_sublist _ _)⟩
 
 private abbrev dropW {n : ℕ} (w : NodupeWord n) (i : ℕ) : NodupeWord n :=
-  ⟨w.1.drop i, w.2.sublist (List.drop_sublist _ _)⟩
+  ⟨w.val.drop i, w.property.sublist (List.drop_sublist _ _)⟩
 
 instance (n : ℕ) : Zero (ReducedMagnusAlg n) := ⟨⟨fun _ ↦ 0⟩⟩
 
-instance (n : ℕ) : One (ReducedMagnusAlg n) := ⟨⟨fun w ↦ if w.1 = [] then 1 else 0⟩⟩
+instance (n : ℕ) : One (ReducedMagnusAlg n) := ⟨⟨fun w ↦ if w.val = [] then 1 else 0⟩⟩
 
 instance (n : ℕ) : Add (ReducedMagnusAlg n) := ⟨fun a b ↦ ⟨fun w ↦ a.coeff w + b.coeff w⟩⟩
 
@@ -87,14 +92,14 @@ instance (n : ℕ) : Neg (ReducedMagnusAlg n) := ⟨fun a ↦ ⟨fun w ↦ -a.co
 
 instance (n : ℕ) : SMul ℤ (ReducedMagnusAlg n) := ⟨fun k a ↦ ⟨fun w ↦ k * a.coeff w⟩⟩
 
-instance (n : ℕ) : Mul (ReducedMagnusAlg n) := ⟨fun a b ↦ ⟨fun w ↦ ∑ i : Fin (w.1.length + 1),
-  a.coeff ⟨w.1.take i, w.2.sublist (List.take_sublist _ _)⟩ *
-    b.coeff ⟨w.1.drop i, w.2.sublist (List.drop_sublist _ _)⟩⟩⟩
+instance (n : ℕ) : Mul (ReducedMagnusAlg n) := ⟨fun a b ↦ ⟨fun w ↦ ∑ i : Fin (w.val.length + 1),
+  a.coeff ⟨w.val.take i, w.property.sublist (List.take_sublist _ _)⟩ *
+    b.coeff ⟨w.val.drop i, w.property.sublist (List.drop_sublist _ _)⟩⟩⟩
 
 @[simp] lemma coeff_zero (n : ℕ) (w : NodupeWord n) : (0 : ReducedMagnusAlg n).coeff w = 0 := rfl
 
 @[simp] lemma coeff_one (n : ℕ) (w : NodupeWord n) :
-    (1 : ReducedMagnusAlg n).coeff w = if w.1 = [] then 1 else 0 := rfl
+    (1 : ReducedMagnusAlg n).coeff w = if w.val = [] then 1 else 0 := rfl
 
 @[simp] lemma coeff_add {n : ℕ} (a b : ReducedMagnusAlg n) (w : NodupeWord n) :
     (a + b).coeff w = a.coeff w + b.coeff w := rfl
@@ -106,14 +111,14 @@ instance (n : ℕ) : Mul (ReducedMagnusAlg n) := ⟨fun a b ↦ ⟨fun w ↦ ∑
     (k • a).coeff w = k * a.coeff w := rfl
 
 lemma coeff_mul {n : ℕ} (a b : ReducedMagnusAlg n) (w : NodupeWord n) :
-    (a * b).coeff w = ∑ i : Fin (w.1.length + 1),
-      a.coeff ⟨w.1.take i, w.2.sublist (List.take_sublist _ _)⟩ *
-        b.coeff ⟨w.1.drop i, w.2.sublist (List.drop_sublist _ _)⟩ := rfl
+    (a * b).coeff w = ∑ i : Fin (w.val.length + 1),
+      a.coeff ⟨w.val.take i, w.property.sublist (List.take_sublist _ _)⟩ *
+        b.coeff ⟨w.val.drop i, w.property.sublist (List.drop_sublist _ _)⟩ := rfl
 
 private def assocEquiv (L : ℕ) :
-    (Σ k : Fin (L + 1), Fin (k.1 + 1)) ≃ (Σ j : Fin (L + 1), Fin (L - j.1 + 1)) where
-  toFun p := ⟨⟨p.2.1, by omega⟩, ⟨p.1.1 - p.2.1, by dsimp; omega⟩⟩
-  invFun q := ⟨⟨q.1.1 + q.2.1, by omega⟩, ⟨q.1.1, by dsimp; omega⟩⟩
+    (Σ k : Fin (L + 1), Fin (k.val + 1)) ≃ (Σ j : Fin (L + 1), Fin (L - j.val + 1)) where
+  toFun p := ⟨⟨p.2.val, by omega⟩, ⟨p.1.val - p.2.val, by dsimp; omega⟩⟩
+  invFun q := ⟨⟨q.1.val + q.2.val, by omega⟩, ⟨q.1.val, by dsimp; omega⟩⟩
   left_inv := fun ⟨⟨k, _⟩, ⟨j, hj⟩⟩ ↦ by
     have h1 : j + (k - j) = k := by change j < k + 1 at hj; omega
     exact Sigma.ext (Fin.ext h1) ((Fin.heq_ext_iff (congrArg (· + 1) h1)).mpr rfl)
@@ -137,33 +142,34 @@ instance instRing (n : ℕ) : Ring (ReducedMagnusAlg n) where
   zero_mul _ := by ext; simp [coeff_mul]
   mul_zero _ := by ext; simp [coeff_mul]
   one_mul a := by
-    ext w; rw [coeff_mul, Finset.sum_eq_single (0 : Fin (w.1.length + 1)) (fun i _ hi ↦ by
-      simp [show w.1.take i.1 ≠ [] from fun h ↦ by
+    ext w; rw [coeff_mul, Finset.sum_eq_single (0 : Fin (w.val.length + 1)) (fun i _ hi ↦ by
+      simp [show w.val.take i.val ≠ [] from fun h ↦ by
         have hl := congrArg List.length h; rw [List.length_take, List.length_nil] at hl
-        have := i.isLt; have hi0 : i.1 ≠ 0 := fun h' ↦ hi (Fin.ext h'); omega]) (by simp)]; simp
+        have := i.isLt; have hi0 : i.val ≠ 0 := fun h' ↦ hi (Fin.ext h'); omega]) (by simp)]; simp
   mul_one a := by
-    ext w; rw [coeff_mul, Finset.sum_eq_single (Fin.last w.1.length) (fun i _ hi ↦ by
-      simp [show w.1.drop i.1 ≠ [] from fun h ↦ by
+    ext w; rw [coeff_mul, Finset.sum_eq_single (Fin.last w.val.length) (fun i _ hi ↦ by
+      simp [show w.val.drop i.val ≠ [] from fun h ↦ by
         have hl := congrArg List.length h; rw [List.length_drop, List.length_nil] at hl
-        have := i.isLt; have hil : i.1 ≠ w.1.length := fun h' ↦ hi (Fin.ext h'); omega])
+        have := i.isLt; have hil : i.val ≠ w.val.length := fun h' ↦ hi (Fin.ext h'); omega])
       (by simp)]; simp
   mul_assoc a b c := by
     ext w; simp only [coeff_mul, Finset.sum_mul, Finset.mul_sum]
-    have hL : (∑ k : Fin (w.1.length + 1), ∑ j : Fin ((w.1.take k).length + 1),
+    have hL : (∑ k : Fin (w.val.length + 1), ∑ j : Fin ((w.val.take k).length + 1),
         (a.coeff (takeW (takeW w k) j) * b.coeff (dropW (takeW w k) j)) * c.coeff (dropW w k)) =
-        ∑ p : (Σ k : Fin (w.1.length + 1), Fin (k.1 + 1)), (a.coeff (takeW (takeW w p.1) p.2) *
+        ∑ p : (Σ k : Fin (w.val.length + 1), Fin (k.val + 1)), (a.coeff (takeW (takeW w p.1) p.2) *
           b.coeff (dropW (takeW w p.1) p.2)) * c.coeff (dropW w p.1) := by
       rw [Fintype.sum_sigma]; exact Finset.sum_congr rfl fun k _ ↦ Fintype.sum_equiv
-        (finCongr (by rw [List.length_take_of_le (Nat.lt_succ_iff.mp k.2)])) _ _ fun _ ↦ rfl
-    have hR : (∑ j : Fin (w.1.length + 1), ∑ l : Fin ((w.1.drop j).length + 1),
+        (finCongr (by rw [List.length_take_of_le (Nat.lt_succ_iff.mp k.isLt)])) _ _ fun _ ↦ rfl
+    have hR : (∑ j : Fin (w.val.length + 1), ∑ l : Fin ((w.val.drop j).length + 1),
         a.coeff (takeW w j) * (b.coeff (takeW (dropW w j) l) * c.coeff (dropW (dropW w j) l))) =
-        ∑ q : (Σ j : Fin (w.1.length + 1), Fin (w.1.length - j.1 + 1)), a.coeff (takeW w q.1) *
+        ∑ q : (Σ j : Fin (w.val.length + 1), Fin (w.val.length - j.val +
+            1)), a.coeff (takeW w q.1) *
           (b.coeff (takeW (dropW w q.1) q.2) * c.coeff (dropW (dropW w q.1) q.2)) := by
       rw [Fintype.sum_sigma]; exact Finset.sum_congr rfl fun j _ ↦
         Fintype.sum_equiv (finCongr (by rw [List.length_drop])) _ _ fun _ ↦ rfl
-    rw [hL, hR]; refine Fintype.sum_equiv (assocEquiv w.1.length) _ _ fun ⟨k, j⟩ ↦ ?_
-    have hjk : j.1 ≤ k.1 := Nat.lt_succ_iff.mp j.2
-    have hd : (w.1.drop j.1).drop (k.1 - j.1) = w.1.drop k.1 := by
+    rw [hL, hR]; refine Fintype.sum_equiv (assocEquiv w.val.length) _ _ fun ⟨k, j⟩ ↦ ?_
+    have hjk : j.val ≤ k.val := Nat.lt_succ_iff.mp j.isLt
+    have hd : (w.val.drop j.val).drop (k.val - j.val) = w.val.drop k.val := by
       rw [List.drop_drop, Nat.add_sub_cancel' hjk]
     simp only [assocEquiv, Equiv.coe_fn_mk, mul_assoc]
     exact congrArg₂ (· * ·) (congrArg a.coeff (Subtype.ext (List.take_take.trans (by simp [hjk]))))
@@ -198,32 +204,35 @@ theorem eq_sum_coeff_smul_basis {n : ℕ} (a : ReducedMagnusAlg n) :
     (by simp)]; simp only [coeff_zsmul, coeff_basis, ↓reduceIte, mul_one]
 
 /-- Product of two basis elements whose underlying lists are disjoint. -/
-theorem basis_mul_basis_of_disjoint {n : ℕ} {u v : NodupeWord n} (h : u.1.Disjoint v.1) :
+theorem basis_mul_basis_of_disjoint {n : ℕ} {u v : NodupeWord n} (h : u.val.Disjoint v.val) :
     basis u * basis v =
-      basis ⟨u.1 ++ v.1, List.nodup_append.mpr ⟨u.2, v.2, List.disjoint_iff_ne.mp h⟩⟩ := by
-  ext w; rw [coeff_mul, coeff_basis]; by_cases hw : w.1 = u.1 ++ v.1
-  · have hweq : w = ⟨u.1 ++ v.1, List.nodup_append.mpr ⟨u.2, v.2, List.disjoint_iff_ne.mp h⟩⟩ :=
+      basis ⟨u.val ++ v.val, List.nodup_append.mpr ⟨u.property, v.property,
+          List.disjoint_iff_ne.mp h⟩⟩ := by
+  ext w; rw [coeff_mul, coeff_basis]; by_cases hw : w.val = u.val ++ v.val
+  · have hweq : w =
+      ⟨u.val ++ v.val, List.nodup_append.mpr ⟨u.property, v.property, List.disjoint_iff_ne.mp h⟩⟩ :=
       Subtype.ext hw
-    rw [Finset.sum_eq_single ⟨u.1.length, by rw [hw, List.length_append]; omega⟩ (fun i _ hi ↦ by
-      have hne : i.1 ≠ u.1.length := fun hlen ↦ hi (Fin.ext hlen)
+    rw [Finset.sum_eq_single ⟨u.val.length, by rw [hw, List.length_append]; omega⟩ (fun i _ hi ↦ by
+      have hne : i.val ≠ u.val.length := fun hlen ↦ hi (Fin.ext hlen)
       simp [show takeW w i ≠ u from fun ht ↦ by
         have hl := congrArg (List.length ∘ Subtype.val) ht
-        have hwl : w.1.length = u.1.length + v.1.length := by rw [hw, List.length_append]
+        have hwl : w.val.length = u.val.length + v.val.length := by rw [hw, List.length_append]
         simp only [Function.comp_apply, List.length_take] at hl; omega]) (by simp)]; simp [hweq]
-  simp only [show w ≠ ⟨u.1 ++ v.1, _⟩ from fun heq ↦ hw (congrArg Subtype.val heq), ↓reduceIte]
-  refine Finset.sum_eq_zero fun i _ ↦ ?_; by_cases ht : w.1.take i.1 = u.1
+  simp only [show w ≠ ⟨u.val ++ v.val, _⟩ from fun heq ↦ hw (congrArg Subtype.val heq), ↓reduceIte]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_; by_cases ht : w.val.take i.val = u.val
   · simp [show dropW w i ≠ v from fun hd ↦ hw (by
-      have hd' : w.1.drop i.1 = v.1 := congrArg Subtype.val hd
-      rw [← List.take_append_drop i.1 w.1, ht, hd'])]
+      have hd' : w.val.drop i.val = v.val := congrArg Subtype.val hd
+      rw [← List.take_append_drop i.val w.val, ht, hd'])]
   simp [show takeW w i ≠ u from fun htu ↦ ht (congrArg Subtype.val htu)]
 
 /-- Product of two basis elements sharing at least one letter vanishes. -/
-theorem basis_mul_basis_of_not_disjoint {n : ℕ} {u v : NodupeWord n} (h : ¬ u.1.Disjoint v.1) :
+theorem basis_mul_basis_of_not_disjoint {n : ℕ} {u v : NodupeWord n} (h : ¬ u.val.Disjoint v.val) :
     basis u * basis v = 0 := by
   ext w; rw [coeff_mul, coeff_zero]; refine Finset.sum_eq_zero fun i _ ↦ ?_
-  by_cases ht : w.1.take i.1 = u.1
-  · by_cases hd : w.1.drop i.1 = v.1
-    · exfalso; have hnd : (u.1 ++ v.1).Nodup := by rw [← ht, ← hd, List.take_append_drop]; exact w.2
+  by_cases ht : w.val.take i.val = u.val
+  · by_cases hd : w.val.drop i.val = v.val
+    · exfalso; have hnd : (u.val ++ v.val).Nodup := by
+        rw [← ht, ← hd, List.take_append_drop]; exact w.property
       exact h (List.disjoint_iff_ne.mpr (List.nodup_append.mp hnd).2.2)
     simp [show dropW w i ≠ v from fun hdv ↦ hd (congrArg Subtype.val hdv)]
   simp [show takeW w i ≠ u from fun htu ↦ ht (congrArg Subtype.val htu)]
@@ -232,20 +241,20 @@ theorem basis_mul_basis_of_not_disjoint {n : ℕ} {u v : NodupeWord n} (h : ¬ u
 @[expose] def var {n : ℕ} (i : Fin n) : ReducedMagnusAlg n := basis ⟨[i], List.nodup_singleton i⟩
 
 @[simp] lemma coeff_var {n : ℕ} (i : Fin n) (u : NodupeWord n) :
-    (var i).coeff u = if u.1 = [i] then 1 else 0 := by simp [var, Subtype.ext_iff]
+    (var i).coeff u = if u.val = [i] then 1 else 0 := by simp [var, Subtype.ext_iff]
 
 /-- Prepending a fresh letter `i ∉ w.1` multiplies `basis w` on the left by `var i`. -/
-theorem basis_cons {n : ℕ} (i : Fin n) (w : NodupeWord n) (hi : i ∉ w.1) :
-    basis ⟨i :: w.1, List.nodup_cons.mpr ⟨hi, w.2⟩⟩ = var i * basis w :=
+theorem basis_cons {n : ℕ} (i : Fin n) (w : NodupeWord n) (hi : i ∉ w.val) :
+    basis ⟨i :: w.val, List.nodup_cons.mpr ⟨hi, w.property⟩⟩ = var i * basis w :=
   (basis_mul_basis_of_disjoint (u := ⟨[i], List.nodup_singleton i⟩) (v := w) (by simp [hi])).symm
 
 private lemma coeff_var_mul_cons {n : ℕ} (i a : Fin n) (u : List (Fin n)) (hu : (a :: u).Nodup)
     (b : ReducedMagnusAlg n) : (var i * b).coeff ⟨a :: u, hu⟩ =
       if a = i then b.coeff ⟨u, (List.nodup_cons.mp hu).2⟩ else 0 := by
   rw [coeff_mul, Finset.sum_eq_single (1 : Fin ((a :: u).length + 1)) (fun k _ hk ↦ by
-    have hk1 : k.1 ≠ 1 := fun h ↦ hk (Fin.ext h)
-    have hlen : ((a :: u).take k.1).length ≠ 1 := by rw [List.length_take]; simp; omega
-    simp [show (a :: u).take k.1 ≠ [i] from fun h ↦ hlen (by simp [h])]) (by simp)]
+    have hk1 : k.val ≠ 1 := fun h ↦ hk (Fin.ext h)
+    have hlen : ((a :: u).take k.val).length ≠ 1 := by rw [List.length_take]; simp; omega
+    simp [show (a :: u).take k.val ≠ [i] from fun h ↦ hlen (by simp [h])]) (by simp)]
   change (var i).coeff (takeW ⟨a :: u, hu⟩ 1) * b.coeff (dropW ⟨a :: u, hu⟩ 1) = _
   rw [show takeW ⟨a :: u, hu⟩ 1 = ⟨[a], List.nodup_singleton a⟩ from Subtype.ext (by simp),
     show dropW ⟨a :: u, hu⟩ 1 = ⟨u, (List.nodup_cons.mp hu).2⟩ from Subtype.ext (by simp),
@@ -257,7 +266,7 @@ section MagnusHom
 /-- `HasLetter i a` holds when every duplicate-free word appearing with nonzero coefficient in `a`
 contains the letter `i`. -/
 @[expose] def HasLetter {n : ℕ} (i : Fin n) (a : ReducedMagnusAlg n) : Prop :=
-  ∀ w : NodupeWord n, a.coeff w ≠ 0 → i ∈ w.1
+  ∀ w : NodupeWord n, a.coeff w ≠ 0 → i ∈ w.val
 
 lemma hasLetter_zero {n : ℕ} (i : Fin n) : HasLetter i (0 : ReducedMagnusAlg n) := fun _ h ↦ by
   simp at h
@@ -294,7 +303,7 @@ theorem mul_eq_zero_of_hasLetter {n : ℕ} {i : Fin n} {a b : ReducedMagnusAlg n
   ext w; rw [coeff_mul, coeff_zero]; refine Finset.sum_eq_zero fun k _ ↦ ?_
   by_cases ha0 : a.coeff (takeW w k) = 0; · simp [ha0]
   by_cases hb0 : b.coeff (dropW w k) = 0; · simp [hb0]
-  have hnd : (w.1.take k ++ w.1.drop k).Nodup := by rw [List.take_append_drop]; exact w.2
+  have hnd : (w.val.take k ++ w.val.drop k).Nodup := by rw [List.take_append_drop]; exact w.property
   exact absurd rfl ((List.nodup_append.mp hnd).2.2 i (ha _ ha0) i (hb _ hb0))
 
 /-- Every generator variable `var i` squares to zero in `ReducedMagnusAlg n`. -/
@@ -307,9 +316,9 @@ theorem mul_eq_zero_of_hasLetter {n : ℕ} {i : Fin n} {a b : ReducedMagnusAlg n
   val_inv := by simp only [add_mul, mul_sub, one_mul, mul_one, var_mul_var_self]; abel
   inv_val := by simp only [sub_mul, mul_add, one_mul, mul_one, var_mul_var_self]; abel
 
-@[simp] lemma val_genUnit {n : ℕ} (i : Fin n) : (genUnit i).1 = 1 + var i := rfl
+@[simp] lemma val_genUnit {n : ℕ} (i : Fin n) : (genUnit i).val = 1 + var i := rfl
 
-@[simp] lemma inv_genUnit {n : ℕ} (i : Fin n) : ((genUnit i)⁻¹).1 = 1 - var i := rfl
+@[simp] lemma inv_genUnit {n : ℕ} (i : Fin n) : ((genUnit i)⁻¹).val = 1 - var i := rfl
 
 /-- Constant-term ring homomorphism `ReducedMagnusAlg n →+* ℤ`. -/
 @[expose] def constTerm (n : ℕ) : ReducedMagnusAlg n →+* ℤ where
@@ -329,16 +338,16 @@ each generator `of i` to `1 + var i`. -/
 def magnusHom (n : ℕ) : ReducedFreeGroup n →* (ReducedMagnusAlg n)ˣ :=
   lift genUnit fun i w ↦ by
     set u := FreeGroup.lift genUnit w
-    have hmul : u.1 * (u⁻¹).1 = 1 := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-    have h12 : (u * genUnit i * u⁻¹).1 - 1 = u.1 * var i * (u⁻¹).1 := by
+    have hmul : u.val * (u⁻¹).val = 1 := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
+    have h12 : (u * genUnit i * u⁻¹).val - 1 = u.val * var i * (u⁻¹).val := by
       rw [Units.val_mul, Units.val_mul, val_genUnit, mul_add, add_mul, mul_one, hmul]; abel
-    have ha : HasLetter i ((u * genUnit i * u⁻¹).1 - 1) :=
+    have ha : HasLetter i ((u * genUnit i * u⁻¹).val - 1) :=
       h12 ▸ hasLetter_mul_left (hasLetter_mul_right (hasLetter_var i))
     have h0a := mul_eq_zero_of_hasLetter ha (hasLetter_var i)
     have h0b := mul_eq_zero_of_hasLetter (hasLetter_var i) ha
     apply Units.ext; set v := u * genUnit i * u⁻¹
     rw [Units.val_mul v (genUnit i), Units.val_mul (genUnit i) v,
-      show v.1 = 1 + (v.1 - 1) by abel, show (genUnit i).1 = 1 + var i from rfl]
+      show v.val = 1 + (v.val - 1) by abel, show (genUnit i).val = 1 + var i from rfl]
     simp only [add_mul, mul_add, one_mul, mul_one, h0a, h0b]; abel
 
 /-- Evaluating `magnusHom n` on the generator `of i` gives `genUnit i`. -/
@@ -347,7 +356,7 @@ def magnusHom (n : ℕ) : ReducedFreeGroup n →* (ReducedMagnusAlg n)ˣ :=
 
 /-- Every reduced Magnus image has constant term `1`. -/
 @[grind =] theorem constTerm_magnusHom {n : ℕ} (g : ReducedFreeGroup n) :
-    constTerm n (magnusHom n g).1 = 1 := by
+    constTerm n (magnusHom n g).val = 1 := by
   have h : (Units.map (constTerm n).toMonoidHom).comp (magnusHom n) = 1 := by
     apply hom_ext; intro i; apply Units.ext; simp
   exact congrArg Units.val (DFunLike.congr_fun h g)
@@ -372,18 +381,19 @@ private lemma hasLetter_evalWord {m n : ℕ} {ι : Fin m → Fin n} {f : Fin m �
 private noncomputable def liftAlg {m n : ℕ} (ι : Fin m → Fin n) (f : Fin m → ReducedMagnusAlg n)
     (hf : ∀ k, HasLetter (ι k) (f k)) : ReducedMagnusAlg m →+* ReducedMagnusAlg n :=
   let F : ReducedMagnusAlg m →+ ReducedMagnusAlg n :=
-    { toFun := fun a ↦ ∑ w : NodupeWord m, a.coeff w • evalWord f w.1
+    { toFun := fun a ↦ ∑ w : NodupeWord m, a.coeff w • evalWord f w.val
       map_zero' := by simp
       map_add' := fun a b ↦ by simp [coeff_add, add_smul, Finset.sum_add_distrib] }
-  have hF : ∀ w : NodupeWord m, F (basis w) = evalWord f w.1 := fun w ↦ by
-    change (∑ u : NodupeWord m, (basis w).coeff u • evalWord f u.1) = _
+  have hF : ∀ w : NodupeWord m, F (basis w) = evalWord f w.val := fun w ↦ by
+    change (∑ u : NodupeWord m, (basis w).coeff u • evalWord f u.val) = _
     rw [Finset.sum_eq_single w (fun u _ hu ↦ by simp [hu]) (by simp)]; simp
   { toFun := F, map_zero' := F.map_zero', map_add' := F.map_add'
     map_one' := by rw [← basis_nil m, hF]; simp [evalWord]
     map_mul' := fun a b ↦ by
-      have hmul : ∀ u v : NodupeWord m, F (basis u * basis v) = evalWord f u.1 * evalWord f v.1 :=
+      have hmul : ∀ u v : NodupeWord m, F (basis u * basis v) =
+          evalWord f u.val * evalWord f v.val :=
         fun u v ↦ by
-          by_cases h : u.1.Disjoint v.1
+          by_cases h : u.val.Disjoint v.val
           · rw [basis_mul_basis_of_disjoint h, hF, evalWord_append]
           rw [basis_mul_basis_of_not_disjoint h, map_zero, List.disjoint_left] at *; push Not at h
           obtain ⟨k, hk₁, hk₂⟩ := h
@@ -396,8 +406,8 @@ private noncomputable def liftAlg {m n : ℕ} (ι : Fin m → Fin n) (f : Fin m 
 
 private lemma liftAlg_basis {m n : ℕ} {ι : Fin m → Fin n} {f : Fin m → ReducedMagnusAlg n}
     (hf : ∀ k, HasLetter (ι k) (f k)) (w : NodupeWord m) :
-    liftAlg ι f hf (basis w) = evalWord f w.1 := by
-  change (∑ u : NodupeWord m, (basis w).coeff u • evalWord f u.1) = evalWord f w.1
+    liftAlg ι f hf (basis w) = evalWord f w.val := by
+  change (∑ u : NodupeWord m, (basis w).coeff u • evalWord f u.val) = evalWord f w.val
   rw [Finset.sum_eq_single w (fun u _ hu ↦ by simp [hu]) (by simp)]; simp
 
 private lemma liftAlg_var {m n : ℕ} {ι : Fin m → Fin n} {f : Fin m → ReducedMagnusAlg n}
@@ -406,45 +416,45 @@ private lemma liftAlg_var {m n : ℕ} {ι : Fin m → Fin n} {f : Fin m → Redu
 
 private def comapAlg {m n : ℕ} (f : Fin m → Fin n) (hf : Function.Injective f) :
     ReducedMagnusAlg n →+* ReducedMagnusAlg m where
-  toFun a := ⟨fun u ↦ a.coeff ⟨u.1.map f, u.2.map hf⟩⟩
+  toFun a := ⟨fun u ↦ a.coeff ⟨u.val.map f, u.property.map hf⟩⟩
   map_one' := by ext; simp
   map_zero' := by ext; simp
   map_add' _ _ := by ext; simp
   map_mul' a b := by
     ext u; simp only [coeff_mul]
-    exact Fintype.sum_equiv (finCongr (by simp : (u.1.map f).length + 1 = u.1.length + 1)) _ _
+    exact Fintype.sum_equiv (finCongr (by simp : (u.val.map f).length + 1 = u.val.length + 1)) _ _
       fun i ↦ congrArg₂ (· * ·) (congrArg a.coeff (Subtype.ext List.map_take.symm))
         (congrArg b.coeff (Subtype.ext List.map_drop.symm))
 
 private lemma killLastAlg_magnusHom (m : ℕ) (g : ReducedFreeGroup (m + 1)) :
-    comapAlg Fin.castSucc (Fin.castSucc_injective m) (magnusHom (m + 1) g).1 =
-      (magnusHom m (killLast m g)).1 := by
+    comapAlg Fin.castSucc (Fin.castSucc_injective m) (magnusHom (m + 1) g).val =
+      (magnusHom m (killLast m g)).val := by
   have h : (Units.map (comapAlg Fin.castSucc (Fin.castSucc_injective m)).toMonoidHom).comp
       (magnusHom (m + 1)) = (magnusHom m).comp (killLast m) := by
     apply hom_ext; intro j; apply Units.ext; ext u; refine Fin.lastCases ?_ (fun i ↦ ?_) j
     · simp only [MonoidHom.comp_apply, Units.coe_map, RingHom.toMonoidHom_eq_coe,
         MonoidHom.coe_ofClass, magnusHom_of, val_genUnit, killLast_of_last, map_one, Units.val_one]
-      change (1 + var (Fin.last m)).coeff ⟨u.1.map Fin.castSucc, _⟩ = _
-      simp [show u.1.map Fin.castSucc ≠ [Fin.last m] from fun h ↦ by
+      change (1 + var (Fin.last m)).coeff ⟨u.val.map Fin.castSucc, _⟩ = _
+      simp [show u.val.map Fin.castSucc ≠ [Fin.last m] from fun h ↦ by
         obtain ⟨k, _, hk⟩ := List.mem_map.mp (h ▸ List.mem_cons_self)
         exact Fin.castSucc_ne_last k hk]
     · simp only [MonoidHom.comp_apply, Units.coe_map, RingHom.toMonoidHom_eq_coe,
         MonoidHom.coe_ofClass, magnusHom_of, val_genUnit, killLast_of_castSucc]
-      change (1 + var i.castSucc).coeff ⟨u.1.map Fin.castSucc, _⟩ = (1 + var i).coeff u
-      simp [show u.1.map Fin.castSucc = [i.castSucc] ↔ u.1 = [i] from
+      change (1 + var i.castSucc).coeff ⟨u.val.map Fin.castSucc, _⟩ = (1 + var i).coeff u
+      simp [show u.val.map Fin.castSucc = [i.castSucc] ↔ u.val = [i] from
         ⟨fun h ↦ List.map_injective_iff.mpr (Fin.castSucc_injective m) (by simpa using h),
           fun h ↦ by simp [h]⟩]
   exact congrArg Units.val (DFunLike.congr_fun h g)
 
 private noncomputable def delta {m : ℕ} (k : ReducedFreeGroup (m + 1)) :
-    ReducedMagnusAlg (m + 1) := (magnusHom (m + 1) k).1 - 1
+    ReducedMagnusAlg (m + 1) := (magnusHom (m + 1) k).val - 1
 
 private lemma delta_mul_of_hasLetter {m : ℕ} {x y : ReducedFreeGroup (m + 1)}
     (hx : HasLetter (Fin.last m) (delta x)) (hy : HasLetter (Fin.last m) (delta y)) :
     delta (x * y) = delta x + delta y := by
   have h0 := mul_eq_zero_of_hasLetter hx hy
-  rw [delta, map_mul, Units.val_mul, show (magnusHom (m + 1) x).1 = 1 + delta x by simp [delta],
-    show (magnusHom (m + 1) y).1 = 1 + delta y by simp [delta]]
+  rw [delta, map_mul, Units.val_mul, show (magnusHom (m + 1) x).val = 1 + delta x by simp [delta],
+    show (magnusHom (m + 1) y).val = 1 + delta y by simp [delta]]
   simp only [add_mul, mul_add, one_mul, mul_one, h0]; abel
 
 private lemma hasLetter_delta {m : ℕ} {k : ReducedFreeGroup (m + 1)}
@@ -455,19 +465,19 @@ private lemma hasLetter_delta {m : ℕ} {k : ReducedFreeGroup (m + 1)}
     (fun x _ ihx ↦ ?_) hk
   · obtain ⟨z, hz, hzx⟩ := Group.mem_conjugatesOfSet_iff.mp hx
     rw [Set.mem_singleton_iff] at hz; subst hz; obtain ⟨u, rfl⟩ := isConj_iff.mp hzx
-    have hmul : (magnusHom (m + 1) u).1 * ((magnusHom (m + 1) u)⁻¹).1 = 1 := by
+    have hmul : (magnusHom (m + 1) u).val * ((magnusHom (m + 1) u)⁻¹).val = 1 := by
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
     rw [show delta (u * of (Fin.last m) * u⁻¹) =
-        (magnusHom (m + 1) u).1 * var (Fin.last m) * ((magnusHom (m + 1) u)⁻¹).1 by
+        (magnusHom (m + 1) u).val * var (Fin.last m) * ((magnusHom (m + 1) u)⁻¹).val by
       rw [delta, map_mul, map_mul, map_inv, magnusHom_of, Units.val_mul, Units.val_mul,
         val_genUnit, mul_add, add_mul, mul_one, hmul]; abel]
     exact hasLetter_mul_left (hasLetter_mul_right (hasLetter_var (Fin.last m)))
   · have hmul : (1 + delta x) * (1 - delta x) = 1 := by
       simp [mul_sub, add_mul, mul_eq_zero_of_hasLetter ihx ihx]
-    have hinv : ((magnusHom (m + 1) x)⁻¹).1 = 1 - delta x := by
+    have hinv : ((magnusHom (m + 1) x)⁻¹).val = 1 - delta x := by
       have hv := congrArg (· * (1 - delta x)) (by rw [← Units.val_mul, inv_mul_cancel,
-        Units.val_one] : ((magnusHom (m + 1) x)⁻¹).1 * (magnusHom (m + 1) x).1 = 1)
-      rwa [show (magnusHom (m + 1) x).1 = 1 + delta x by simp [delta], mul_assoc, hmul, mul_one,
+        Units.val_one] : ((magnusHom (m + 1) x)⁻¹).val * (magnusHom (m + 1) x).val = 1)
+      rwa [show (magnusHom (m + 1) x).val = 1 + delta x by simp [delta], mul_assoc, hmul, mul_one,
         one_mul] at hv
     rw [show delta x⁻¹ = -delta x by rw [delta, map_inv, hinv]; abel]; exact hasLetter_neg ihx
 
@@ -492,29 +502,31 @@ private lemma delta_zpow {m : ℕ} {k : ReducedFreeGroup (m + 1)} (hk : k ∈ (k
     push_cast; rw [neg_smul]
 
 private lemma castSucc_append_last_nodup {m : ℕ} (u : NodupeWord m) :
-    (u.1.map Fin.castSucc ++ [Fin.last m]).Nodup := by
-  refine List.nodup_append.mpr ⟨u.2.map (Fin.castSucc_injective m), List.nodup_singleton _, ?_⟩
+    (u.val.map Fin.castSucc ++ [Fin.last m]).Nodup := by
+  refine List.nodup_append.mpr ⟨u.property.map
+      (Fin.castSucc_injective m), List.nodup_singleton _, ?_⟩
   intro x hx₁ y hy hxy; subst hxy; rw [List.mem_singleton] at hy; subst hy
   obtain ⟨k, _, hk⟩ := List.mem_map.mp hx₁; exact Fin.castSucc_ne_last k hk
 
 private def projEnd (m : ℕ) : ReducedMagnusAlg (m + 1) →+ ReducedMagnusAlg m where
-  toFun b := ⟨fun u ↦ b.coeff ⟨u.1.map Fin.castSucc ++ [Fin.last m], castSucc_append_last_nodup u⟩⟩
+  toFun b := ⟨fun u ↦ b.coeff ⟨u.val.map Fin.castSucc ++ [Fin.last m], castSucc_append_last_nodup
+      u⟩⟩
   map_zero' := by ext; simp
   map_add' _ _ := by ext; simp
 
 private lemma projEnd_mul_var_castSucc {m : ℕ} (b : ReducedMagnusAlg (m + 1)) (i : Fin m) :
     projEnd m (b * var i.castSucc) = 0 := by
   ext v; let wv : NodupeWord (m + 1) :=
-    ⟨v.1.map Fin.castSucc ++ [Fin.last m], castSucc_append_last_nodup v⟩
+    ⟨v.val.map Fin.castSucc ++ [Fin.last m], castSucc_append_last_nodup v⟩
   change (b * var i.castSucc).coeff wv = 0; rw [coeff_mul]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  have hne : dropW wv j.1 ≠ ⟨[i.castSucc], List.nodup_singleton _⟩ := fun h ↦ by
-    have heq : wv.1.drop j.1 = [i.castSucc] := congrArg Subtype.val h
-    by_cases hj : j.1 ≤ (v.1.map Fin.castSucc).length
+  have hne : dropW wv j.val ≠ ⟨[i.castSucc], List.nodup_singleton _⟩ := fun h ↦ by
+    have heq : wv.val.drop j.val = [i.castSucc] := congrArg Subtype.val h
+    by_cases hj : j.val ≤ (v.val.map Fin.castSucc).length
     · have hm : Fin.last m ∈ [i.castSucc] := by
         rw [← heq]; simp [wv, List.drop_append_of_le_length hj]
       exact Fin.castSucc_ne_last i (List.mem_singleton.mp hm).symm
-    · have hjl : wv.1.length ≤ j.1 := by
+    · have hjl : wv.val.length ≤ j.val := by
         simp only [wv, List.length_append, List.length_map, List.length_singleton] at hj ⊢; omega
       rw [List.drop_eq_nil_of_le hjl] at heq; simp at heq
   simp [var, hne]
@@ -536,10 +548,10 @@ private lemma projEnd_var_castSucc_mul {m : ℕ} (i : Fin m) (b : ReducedMagnusA
 private lemma projEnd_delta_conj {m : ℕ} (w : ReducedFreeGroup m)
     {k : ReducedFreeGroup (m + 1)} (hk : k ∈ (killLast m).ker) :
     projEnd m (delta (castSucc m w * k * (castSucc m w)⁻¹)) =
-      (magnusHom m w).1 * projEnd m (delta k) := by
+      (magnusHom m w).val * projEnd m (delta k) := by
   have hstep : ∀ (k' : ReducedFreeGroup (m + 1)) (i : Fin m) (s : ℤ) (g : ReducedFreeGroup (m + 1)),
-      (magnusHom (m + 1) g).1 = 1 + s • var i.castSucc →
-      ((magnusHom (m + 1) g)⁻¹).1 = 1 - s • var i.castSucc →
+      (magnusHom (m + 1) g).val = 1 + s • var i.castSucc →
+      ((magnusHom (m + 1) g)⁻¹).val = 1 - s • var i.castSucc →
       projEnd m (delta (g * k' * g⁻¹)) = (1 + s • var i) * projEnd m (delta k') := by
     intro k' i s g hg hginv
     have h1 : (1 + s • var i.castSucc) * (1 - s • var i.castSucc) =
@@ -549,7 +561,7 @@ private lemma projEnd_delta_conj {m : ℕ} (w : ReducedFreeGroup m)
     have hδ : delta (g * k' * g⁻¹) =
         (1 + s • var i.castSucc) * delta k' * (1 - s • var i.castSucc) := by
       rw [delta, map_mul, map_mul, map_inv, Units.val_mul, Units.val_mul, hg, hginv,
-        show (1 + s • var i.castSucc) * (magnusHom (m + 1) k').1 * (1 - s • var i.castSucc) - 1 =
+        show (1 + s • var i.castSucc) * (magnusHom (m + 1) k').val * (1 - s • var i.castSucc) - 1 =
           (1 + s • var i.castSucc) * delta k' * (1 - s • var i.castSucc) +
             ((1 + s • var i.castSucc) * (1 - s • var i.castSucc) - 1) by
           simp only [delta, mul_sub, sub_mul, mul_one]; abel, h1, sub_self, add_zero]
@@ -570,11 +582,11 @@ private lemma projEnd_delta_conj {m : ℕ} (w : ReducedFreeGroup m)
       ih₁ hk₂, ih₂ hk]; simp only [map_mul, Units.val_mul, mul_assoc]
   | of i =>
     change projEnd m (delta (of i.castSucc * k * (of i.castSucc)⁻¹)) =
-      (magnusHom m (of i)).1 * projEnd m (delta k)
+      (magnusHom m (of i)).val * projEnd m (delta k)
     rw [hstep k i 1 (of i.castSucc) (by simp) (by simp)]; simp
   | inv_of i =>
     change projEnd m (delta ((of i.castSucc)⁻¹ * k * ((of i.castSucc)⁻¹)⁻¹)) =
-      (magnusHom m (of i)⁻¹).1 * projEnd m (delta k)
+      (magnusHom m (of i)⁻¹).val * projEnd m (delta k)
     rw [hstep k i (-1) (of i.castSucc)⁻¹ (by simp [sub_eq_add_neg])
       (by simp [sub_eq_add_neg])]; simp [sub_eq_add_neg]
 
@@ -588,15 +600,15 @@ private lemma commList_mem_ker {m : ℕ} (l : List (Fin m)) : commList l ∈ (ki
       (Subgroup.inv_mem _ ih)
 
 private lemma projEnd_delta_commList {m : ℕ} (u : NodupeWord m) :
-    projEnd m (delta (commList u.1)) = basis u := by
+    projEnd m (delta (commList u.val)) = basis u := by
   rcases u with ⟨l, hl⟩; induction l with
   | nil =>
     ext v; simp only [commList, delta, magnusHom_of, val_genUnit, add_sub_cancel_left]
-    change (var (Fin.last m)).coeff ⟨v.1.map Fin.castSucc ++ [Fin.last m], _⟩ =
+    change (var (Fin.last m)).coeff ⟨v.val.map Fin.castSucc ++ [Fin.last m], _⟩ =
       (basis ⟨[], List.nodup_nil⟩).coeff v
     simp only [coeff_var, coeff_basis, Subtype.ext_iff]
-    by_cases hv : v.1 = []; · simp [hv]
-    simp [hv, show v.1.map Fin.castSucc ++ [Fin.last m] ≠ [Fin.last m] from fun h ↦ by
+    by_cases hv : v.val = []; · simp [hv]
+    simp [hv, show v.val.map Fin.castSucc ++ [Fin.last m] ≠ [Fin.last m] from fun h ↦ by
       have hl := congrArg List.length h
       simp only [List.length_append, List.length_map, List.length_singleton] at hl
       exact hv (List.eq_nil_of_length_eq_zero (by omega))]
@@ -612,22 +624,24 @@ private lemma projEnd_delta_commList {m : ℕ} (u : NodupeWord m) :
       ← basis_cons i ⟨t, ht⟩ hit]
 
 private instance instCommGroupKerKillLast (m : ℕ) : CommGroup (killLast m).ker where
-  mul_comm a b := Subtype.ext (commute_of_mem_ker_killLast a.2 b.2).eq
+  mul_comm a b := Subtype.ext (commute_of_mem_ker_killLast a.property b.property).eq
 
 private noncomputable def commAlpha (m : ℕ) : ReducedMagnusAlg m → (killLast m).ker :=
-  fun a ↦ ∏ u : NodupeWord m, (⟨commList u.1, commList_mem_ker u.1⟩ : (killLast m).ker) ^ a.coeff u
+  fun a ↦ ∏ u : NodupeWord m, (⟨commList u.val, commList_mem_ker u.val⟩ :
+      (killLast m).ker) ^ a.coeff u
 
 private lemma projEnd_delta_commAlpha (m : ℕ) (a : ReducedMagnusAlg m) :
-    projEnd m (delta (commAlpha m a).1) = a := by
+    projEnd m (delta (commAlpha m a).val) = a := by
   have hprod : ∀ (s : Finset (NodupeWord m)) (f : NodupeWord m → (killLast m).ker),
-      delta (∏ u ∈ s, f u).1 = ∑ u ∈ s, delta (f u).1 := fun s f ↦ by
+      delta (∏ u ∈ s, f u).val = ∑ u ∈ s, delta (f u).val := fun s f ↦ by
     classical
     induction s using Finset.induction_on with | empty => simp [delta] | insert u s hu ih =>
       rw [Finset.prod_insert hu, Finset.sum_insert hu, Subgroup.coe_mul,
-        delta_mul (f u).2 (∏ v ∈ s, f v).2, ih]
+        delta_mul (f u).property (∏ v ∈ s, f v).property, ih]
   rw [commAlpha, hprod, map_sum]; conv_rhs => rw [eq_sum_coeff_smul_basis a]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [SubgroupClass.coe_zpow, delta_zpow (commList_mem_ker u.1), map_zsmul, projEnd_delta_commList]
+  rw [SubgroupClass.coe_zpow, delta_zpow
+      (commList_mem_ker u.val), map_zsmul, projEnd_delta_commList]
 
 private lemma commute_conj_commutator_self {n : ℕ} (i : Fin n) (g k : ReducedFreeGroup n) :
     Commute (of i) (g * ⁅of i, k⁆ * g⁻¹) := by
@@ -647,7 +661,7 @@ private lemma commute_of_mem_commList {m : ℕ} (i : Fin m) {l : List (Fin m)} (
 
 private lemma commAlpha_surjective (m : ℕ) : Function.Surjective (commAlpha m) := by
   intro ⟨k, hk⟩
-  let c : NodupeWord m → (killLast m).ker := fun u ↦ ⟨commList u.1, commList_mem_ker u.1⟩
+  let c : NodupeWord m → (killLast m).ker := fun u ↦ ⟨commList u.val, commList_mem_ker u.val⟩
   have hadd : ∀ a b, commAlpha m (a + b) = commAlpha m a * commAlpha m b := fun a b ↦ by
     simp only [commAlpha, coeff_add, zpow_add, Finset.prod_mul_distrib]
   have hzero : commAlpha m 0 = 1 := by simp [commAlpha]
@@ -657,29 +671,30 @@ private lemma commAlpha_surjective (m : ℕ) : Function.Surjective (commAlpha m)
       inv_mem' := by
         rintro _ ⟨a, rfl⟩
         exact ⟨-a, eq_inv_of_mul_eq_one_left (by rw [← hadd, neg_add_cancel, hzero])⟩ }
-  have hcomm : ∀ u : NodupeWord m, commList u.1 ∈ S := fun u ↦ Subgroup.mem_map.mpr
+  have hcomm : ∀ u : NodupeWord m, commList u.val ∈ S := fun u ↦ Subgroup.mem_map.mpr
     ⟨c u, ⟨basis u, by simp only [commAlpha]; rw [Finset.prod_eq_single u (fun v _ hv ↦ by
       simp [hv]) (by simp)]; simp [c]⟩, rfl⟩
   have hpos : ∀ (i : Fin m) {y : ReducedFreeGroup (m + 1)}, y ∈ S →
       of i.castSucc * y * (of i.castSucc)⁻¹ ∈ S := by
     intro i y hy; obtain ⟨⟨_, _⟩, ⟨a, ha⟩, rfl⟩ := Subgroup.mem_map.mp hy; rw [← ha]
     have hgen : ∀ u : NodupeWord m,
-        of i.castSucc * commList u.1 * (of i.castSucc)⁻¹ ∈ S := fun u ↦ by
-      by_cases hi : i ∈ u.1
+        of i.castSucc * commList u.val * (of i.castSucc)⁻¹ ∈ S := fun u ↦ by
+      by_cases hi : i ∈ u.val
       · have hc := commute_of_mem_commList i hi 1; simp only [one_mul, inv_one, mul_one] at hc
         rw [hc.eq, mul_inv_cancel_right]; exact hcomm u
-      rw [show of i.castSucc * commList u.1 * (of i.castSucc)⁻¹ =
-        commList (⟨i :: u.1, List.nodup_cons.mpr ⟨hi, u.2⟩⟩ : NodupeWord m).1 * commList u.1 by
+      rw [show of i.castSucc * commList u.val * (of i.castSucc)⁻¹ =
+        commList (⟨i :: u.val, List.nodup_cons.mpr ⟨hi, u.property⟩⟩ : NodupeWord m).val *
+            commList u.val by
         simp [commList, commutatorElement_def]]
       exact S.mul_mem (hcomm _) (hcomm u)
     have hprod : ∀ s : Finset (NodupeWord m),
-        of i.castSucc * (∏ u ∈ s, c u ^ a.coeff u).1 * (of i.castSucc)⁻¹ ∈ S := fun s ↦ by
+        of i.castSucc * (∏ u ∈ s, c u ^ a.coeff u).val * (of i.castSucc)⁻¹ ∈ S := fun s ↦ by
       classical
       induction s using Finset.induction_on with | empty => simp | insert u s hu ih =>
         rw [Finset.prod_insert hu, Subgroup.coe_mul, SubgroupClass.coe_zpow,
-          show of i.castSucc * ((c u).1 ^ a.coeff u * (∏ v ∈ s, c v ^ a.coeff v).1) *
-            (of i.castSucc)⁻¹ = (of i.castSucc * (c u).1 * (of i.castSucc)⁻¹) ^ a.coeff u *
-              (of i.castSucc * (∏ v ∈ s, c v ^ a.coeff v).1 * (of i.castSucc)⁻¹) by
+          show of i.castSucc * ((c u).val ^ a.coeff u * (∏ v ∈ s, c v ^ a.coeff v).val) *
+            (of i.castSucc)⁻¹ = (of i.castSucc * (c u).val * (of i.castSucc)⁻¹) ^ a.coeff u *
+              (of i.castSucc * (∏ v ∈ s, c v ^ a.coeff v).val * (of i.castSucc)⁻¹) by
           rw [conj_zpow]; group]
         exact S.mul_mem (S.zpow_mem (hgen u) _) ih
     simpa [commAlpha] using hprod Finset.univ
@@ -728,7 +743,7 @@ theorem magnusHom_injective (n : ℕ) : Function.Injective (magnusHom n) := by
       rw [← killLastAlg_magnusHom, hg, Units.val_one, map_one, Units.val_one]
     obtain ⟨a, ha⟩ := commAlpha_surjective m ⟨g, hg_ker⟩
     have ha0 : a = 0 := by
-      calc a = projEnd m (delta (commAlpha m a).1) := (projEnd_delta_commAlpha m a).symm
+      calc a = projEnd m (delta (commAlpha m a).val) := (projEnd_delta_commAlpha m a).symm
         _ = projEnd m (delta g) := by rw [ha]
         _ = 0 := by simp [delta, hg]
     rw [ha0, show commAlpha m 0 = 1 by simp [commAlpha]] at ha; exact congrArg Subtype.val ha.symm
@@ -737,7 +752,7 @@ end Injectivity
 /-! ### 4. Torsion-Freeness, Centralizer Rigidity, and Non-Vacuity Witnesses -/
 section Corollaries
 private def HasMinLength {n : ℕ} (d : ℕ) (a : ReducedMagnusAlg n) : Prop :=
-  ∀ w : NodupeWord n, a.coeff w ≠ 0 → d ≤ w.1.length
+  ∀ w : NodupeWord n, a.coeff w ≠ 0 → d ≤ w.val.length
 
 private lemma hasMinLength_add {n d : ℕ} {a b : ReducedMagnusAlg n}
     (ha : HasMinLength d a) (hb : HasMinLength d b) : HasMinLength d (a + b) := fun w hw ↦ by
@@ -750,16 +765,16 @@ private lemma hasMinLength_mul {n d₁ d₂ : ℕ} {a b : ReducedMagnusAlg n}
   simp only [List.length_take, List.length_drop] at h1 h2; omega
 
 private lemma augUnits_pow_ne_one {n : ℕ} {u : (ReducedMagnusAlg n)ˣ}
-    (hconst : constTerm n u.1 = 1) (hu : u ≠ 1) {k : ℕ} (hk : k ≠ 0) : u ^ k ≠ 1 := by
-  set a : ReducedMagnusAlg n := u.1 - 1
+    (hconst : constTerm n u.val = 1) (hu : u ≠ 1) {k : ℕ} (hk : k ≠ 0) : u ^ k ≠ 1 := by
+  set a : ReducedMagnusAlg n := u.val - 1
   have ha0 : a ≠ 0 := fun h ↦ hu (Units.ext (by simpa [a, sub_eq_zero] using h))
   have hne : (Finset.univ.filter fun w : NodupeWord n ↦ a.coeff w ≠ 0).Nonempty := by
     by_contra h; rw [Finset.not_nonempty_iff_eq_empty, Finset.filter_eq_empty_iff] at h
     exact ha0 (by ext w; by_contra hw; exact h (Finset.mem_univ w) hw)
   obtain ⟨w₀, hw₀_mem, hw₀_min⟩ :=
     (Finset.univ.filter fun w : NodupeWord n ↦ a.coeff w ≠ 0).exists_min_image
-      (fun w ↦ w.1.length) hne
-  have hw₀_ne : a.coeff w₀ ≠ 0 := (Finset.mem_filter.mp hw₀_mem).2; set d := w₀.1.length
+      (fun w ↦ w.val.length) hne
+  have hw₀_ne : a.coeff w₀ ≠ 0 := (Finset.mem_filter.mp hw₀_mem).2; set d := w₀.val.length
   have hd_pos : 1 ≤ d := by
     by_contra hd0
     have hnil : w₀ = ⟨[], List.nodup_nil⟩ := Subtype.ext (List.eq_nil_of_length_eq_zero (by omega))
@@ -767,7 +782,7 @@ private lemma augUnits_pow_ne_one {n : ℕ} {u : (ReducedMagnusAlg n)ˣ}
   have had : HasMinLength d a := fun w hw ↦
     hw₀_min w (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw⟩)
   have hpow : ∀ m : ℕ, m ≠ 0 → ∃ r : ReducedMagnusAlg n,
-      (u ^ m).1 = 1 + (m : ℤ) • a + r ∧ HasMinLength (d + 1) r := by
+      (u ^ m).val = 1 + (m : ℤ) • a + r ∧ HasMinLength (d + 1) r := by
     intro m hm; induction m with | zero => contradiction | succ m ih =>
       rcases eq_or_ne m 0 with rfl | hm0; · exact ⟨0, by simp [a], fun _ hw ↦ by simp at hw⟩
       obtain ⟨r, hr_eq, hr_min⟩ := ih hm0
@@ -775,16 +790,16 @@ private lemma augUnits_pow_ne_one {n : ℕ} {u : (ReducedMagnusAlg n)ˣ}
         (hasMinLength_mul had (hasMinLength_add
           (fun u hu ↦ had u (right_ne_zero_of_mul (by rwa [coeff_zsmul] at hu)))
           (fun u hu ↦ le_trans (by omega) (hr_min u hu))) w hw)) hr_min⟩
-      rw [pow_succ', Units.val_mul, show u.1 = 1 + a by simp [a], hr_eq]
+      rw [pow_succ', Units.val_mul, show u.val = 1 + a by simp [a], hr_eq]
       simp only [add_mul, mul_add, one_mul, mul_one, Nat.cast_add, Nat.cast_one, add_smul,
         one_smul]; abel
   obtain ⟨r, hr_eq, hr_min⟩ := hpow k hk
-  intro h1; have hc := congrArg (fun x : (ReducedMagnusAlg n)ˣ ↦ x.1.coeff w₀) h1
+  intro h1; have hc := congrArg (fun x : (ReducedMagnusAlg n)ˣ ↦ x.val.coeff w₀) h1
   rw [hr_eq, Units.val_one, coeff_add, coeff_add, coeff_one, coeff_zsmul] at hc
   have hr0 : r.coeff w₀ = 0 := by by_contra hne0; have := hr_min w₀ hne0; omega
-  have h10 : w₀.1 ≠ [] := fun h ↦ by
-    have hlen : w₀.1.length = 0 := by simp [h]
-    change 1 ≤ w₀.1.length at hd_pos; omega
+  have h10 : w₀.val ≠ [] := fun h ↦ by
+    have hlen : w₀.val.length = 0 := by simp [h]
+    change 1 ≤ w₀.val.length at hd_pos; omega
   simp only [h10, ↓reduceIte, zero_add, hr0, add_zero] at hc
   exact mul_ne_zero (Nat.cast_ne_zero.mpr hk) hw₀_ne hc
 
@@ -831,12 +846,12 @@ theorem conj_of_eq_self_of_mem_closure_ne {n : ℕ} (i : Fin n) {w : ReducedFree
 /-- Non-vacuity witness: every standard generator `of i` is nontrivial in `ReducedFreeGroup n`. -/
 theorem of_ne_one {n : ℕ} (i : Fin n) : of i ≠ 1 := fun h ↦ by
   simpa using congrArg (fun g : ReducedFreeGroup n ↦
-    (magnusHom n g).1.coeff ⟨[i], List.nodup_singleton i⟩) h
+    (magnusHom n g).val.coeff ⟨[i], List.nodup_singleton i⟩) h
 
 /-- Non-vacuity witness: `ReducedFreeGroup 2` is non-abelian (`of 0` and `of 1` do not commute). -/
 theorem not_commute_of_two : ¬ Commute (of (0 : Fin 2)) (of (1 : Fin 2)) := fun h ↦ by
   have hm := congrArg (fun g : ReducedFreeGroup 2 ↦
-    (magnusHom 2 g).1.coeff ⟨[0, 1], by decide⟩) h.eq
+    (magnusHom 2 g).val.coeff ⟨[0, 1], by decide⟩) h.eq
   simp [coeff_mul, Fin.sum_univ_three] at hm
 end Corollaries
 end ReducedFreeGroup
@@ -853,7 +868,7 @@ open ReducedFreeGroup
 
 /-- `permWord` is injective on `Equiv.Perm (Fin n)`. -/
 lemma permWord_injective (n : ℕ) : Function.Injective (permWord (n := n)) := fun σ τ h ↦
-  Equiv.ext fun i ↦ by simpa [permWord] using congrArg (fun w : NodupeWord n ↦ w.1[i.1]?) h
+  Equiv.ext fun i ↦ by simpa [permWord] using congrArg (fun w : NodupeWord n ↦ w.val[i.val]?) h
 
 /-- Sum of the top-degree coefficients `a.coeff (permWord σ)` over all `σ : Equiv.Perm (Fin n)`. -/
 @[expose] def topDegSum (n : ℕ) : ReducedMagnusAlg n →+ ℤ where
@@ -867,7 +882,7 @@ lemma topDegSum_apply {n : ℕ} (a : ReducedMagnusAlg n) :
 
 private lemma coeff_prod_one_add_var {n : ℕ} (l : List (Fin n)) (hl : l.Nodup)
     (w : NodupeWord n) :
-    ((l.map fun i ↦ 1 + var i).prod).coeff w = if w.1.Sublist l then 1 else 0 := by
+    ((l.map fun i ↦ 1 + var i).prod).coeff w = if w.val.Sublist l then 1 else 0 := by
   classical
   induction l generalizing w with
   | nil => simp [List.sublist_nil]
@@ -875,33 +890,33 @@ private lemma coeff_prod_one_add_var {n : ℕ} (l : List (Fin n)) (hl : l.Nodup)
     have hit : i ∉ t := (List.nodup_cons.mp hl).1; have ht : t.Nodup := (List.nodup_cons.mp hl).2
     rw [List.map_cons, List.prod_cons, add_mul, one_mul, coeff_add, ih ht w]
     have hvarP : (var i * (t.map fun j ↦ 1 + var j).prod).coeff w =
-        if ∃ u, w.1 = i :: u ∧ u.Sublist t then 1 else 0 := by
+        if ∃ u, w.val = i :: u ∧ u.Sublist t then 1 else 0 := by
       rcases w with ⟨wl, hwl⟩; cases wl with
       | nil => simp [coeff_mul]
       | cons a u =>
         rw [coeff_var_mul_cons, ih ht ⟨u, (List.nodup_cons.mp hwl).2⟩]
         by_cases hai : a = i; · subst hai; simp
         · simp [hai]
-    rw [hvarP]; by_cases hsub : w.1.Sublist (i :: t)
+    rw [hvarP]; by_cases hsub : w.val.Sublist (i :: t)
     · rcases List.sublist_cons_iff.mp hsub with hsubt | ⟨u, hwu, hus⟩
-      · simp [hsub, hsubt, show ¬ ∃ u, w.1 = i :: u ∧ u.Sublist t from
+      · simp [hsub, hsubt, show ¬ ∃ u, w.val = i :: u ∧ u.Sublist t from
           fun ⟨u, hwu, _⟩ ↦ hit (hsubt.subset (by simp [hwu]))]
-      · simp [hsub, show ¬ w.1.Sublist t from fun h ↦ hit (h.subset (by simp [hwu])),
-          show ∃ u, w.1 = i :: u ∧ u.Sublist t from ⟨u, hwu, hus⟩]
-    · simp [hsub, show ¬ w.1.Sublist t from fun h ↦ hsub (h.trans (List.sublist_cons_self i t)),
-        show ¬ ∃ u, w.1 = i :: u ∧ u.Sublist t from
+      · simp [hsub, show ¬ w.val.Sublist t from fun h ↦ hit (h.subset (by simp [hwu])),
+          show ∃ u, w.val = i :: u ∧ u.Sublist t from ⟨u, hwu, hus⟩]
+    · simp [hsub, show ¬ w.val.Sublist t from fun h ↦ hsub (h.trans (List.sublist_cons_self i t)),
+        show ¬ ∃ u, w.val = i :: u ∧ u.Sublist t from
           fun ⟨u, hwu, hus⟩ ↦ hsub (hwu ▸ List.Sublist.cons_cons i hus)]
 
 /-- The top-degree coefficient sum of `magnusHom n (orderedGenProd n)` is `1`. -/
 theorem topDegSum_magnusHom_orderedGenProd (n : ℕ) :
-    topDegSum n (magnusHom n (orderedGenProd n)).1 = 1 := by
+    topDegSum n (magnusHom n (orderedGenProd n)).val = 1 := by
   have hmap : ∀ l : List (Fin n),
-      (magnusHom n (l.map of).prod).1 = (l.map fun i ↦ 1 + var i).prod := fun l ↦ by
+      (magnusHom n (l.map of).prod).val = (l.map fun i ↦ 1 + var i).prod := fun l ↦ by
     induction l with | nil => simp | cons a t ih => simp [ih]
   rw [topDegSum_apply, orderedGenProd_def, hmap, Finset.sum_eq_single (1 : Equiv.Perm (Fin n))]
   · rw [coeff_prod_one_add_var _ (List.nodup_finRange n)]; simp [permWord]
   · intro σ _ hσ; rw [coeff_prod_one_add_var _ (List.nodup_finRange n)]
-    simp [show ¬ (permWord σ).1.Sublist (List.finRange n) from fun hsub ↦ hσ (permWord_injective n
+    simp [show ¬ (permWord σ).val.Sublist (List.finRange n) from fun hsub ↦ hσ (permWord_injective n
       (Subtype.ext (by simpa [permWord] using hsub.eq_of_length (by simp [permWord]))))]
   · simp
 
@@ -917,24 +932,24 @@ def permAlgAut {n : ℕ} (σ : Equiv.Perm (Fin n)) :
 
 private lemma coeff_permAlgAut {n : ℕ} (σ : Equiv.Perm (Fin n)) (a : ReducedMagnusAlg n)
     (w : NodupeWord n) :
-    (permAlgAut σ a).coeff w = a.coeff ⟨w.1.map σ.symm, w.2.map σ.symm.injective⟩ := rfl
+    (permAlgAut σ a).coeff w = a.coeff ⟨w.val.map σ.symm, w.property.map σ.symm.injective⟩ := rfl
 
 @[simp] lemma permAlgAut_var {n : ℕ} (σ : Equiv.Perm (Fin n)) (i : Fin n) :
     permAlgAut σ (var i) = var (σ i) := by
   ext w; rw [coeff_permAlgAut]
-  simp [show w.1.map σ.symm = [i] ↔ w.1 = [σ i] from
+  simp [show w.val.map σ.symm = [i] ↔ w.val = [σ i] from
     ⟨fun h ↦ by simpa [List.map_map] using congrArg (List.map σ) h, fun h ↦ by simp [h]⟩]
 
 /-- `permAlgAut σ` intertwines `magnusHom n` with `permAut σ`. -/
 theorem magnusHom_permAut {n : ℕ} (σ : Equiv.Perm (Fin n)) (g : ReducedFreeGroup n) :
-    (magnusHom n (permAut σ g)).1 = permAlgAut σ (magnusHom n g).1 := by
+    (magnusHom n (permAut σ g)).val = permAlgAut σ (magnusHom n g).val := by
   have h : (magnusHom n).comp (permAut σ).toMonoidHom =
       (Units.map (permAlgAut σ).toRingHom.toMonoidHom).comp (magnusHom n) := by
     apply hom_ext; intro i; apply Units.ext; simp
   exact congrArg Units.val (DFunLike.congr_fun h g)
 
 private lemma permWord_map {n : ℕ} (σ τ : Equiv.Perm (Fin n)) :
-    (⟨(permWord τ).1.map σ, (permWord τ).2.map σ.injective⟩ : NodupeWord n) =
+    (⟨(permWord τ).val.map σ, (permWord τ).property.map σ.injective⟩ : NodupeWord n) =
       permWord (σ * τ) := by ext1; simp [permWord, List.map_map, Equiv.Perm.mul_def]
 
 /-- `permAlgAut σ` preserves the top-degree coefficient sum `topDegSum n`. -/
@@ -965,10 +980,10 @@ theorem dvd_topDegSum_of_permAlgAut_eq {n : ℕ} {σ : Equiv.Perm (Fin n)} {a : 
   let e : Equiv.Perm (Fin n) ≃ (Equiv.Perm (Fin n) ⧸ Subgroup.zpowers σ) × Subgroup.zpowers σ :=
     { toFun := fun τ ↦ (QuotientGroup.mk τ⁻¹, ⟨(Quotient.out (QuotientGroup.mk τ⁻¹))⁻¹ * τ⁻¹,
         QuotientGroup.eq.mp (QuotientGroup.out_eq' (QuotientGroup.mk τ⁻¹))⟩)
-      invFun := fun p ↦ (Quotient.out p.1 * p.2.1)⁻¹
+      invFun := fun p ↦ (Quotient.out p.1 * p.2.val)⁻¹
       left_inv := fun τ ↦ by dsimp; rw [mul_inv_cancel_left, inv_inv]
       right_inv := fun ⟨q, g⟩ ↦ by
-        have hq : QuotientGroup.mk (Quotient.out q * g.1) = q :=
+        have hq : QuotientGroup.mk (Quotient.out q * g.val) = q :=
           (QuotientGroup.eq.mpr (by simp)).symm.trans (QuotientGroup.out_eq' q)
         ext; · dsimp; rw [inv_inv]; exact hq
         · simp [hq] }
@@ -976,9 +991,9 @@ theorem dvd_topDegSum_of_permAlgAut_eq {n : ℕ} {σ : Equiv.Perm (Fin n)} {a : 
     (fun _ ↦ by simp), Fintype.sum_prod_type]
   have hconst : ∀ q (g : Subgroup.zpowers σ),
       a.coeff (permWord (e.symm (q, g))) = a.coeff (permWord (Quotient.out q)⁻¹) := by
-    intro q g; obtain ⟨z, hz⟩ := Subgroup.mem_zpowers_iff.mp g.2
+    intro q g; obtain ⟨z, hz⟩ := Subgroup.mem_zpowers_iff.mp g.property
     have he : e.symm (q, g) = σ ^ (-z) * (Quotient.out q)⁻¹ := by
-      change (Quotient.out q * g.1)⁻¹ = _; rw [mul_inv_rev, ← hz, zpow_neg]
+      change (Quotient.out q * g.val)⁻¹ = _; rw [mul_inv_rev, ← hz, zpow_neg]
     have hfix := congrArg (fun x : ReducedMagnusAlg n ↦ x.coeff (permWord (Quotient.out q)⁻¹))
       (hpow z)
     rw [coeff_permAlgAut, show (σ ^ z).symm = σ ^ (-z) from by rw [← Equiv.Perm.inv_def, zpow_neg],
@@ -995,7 +1010,7 @@ namespace ReducedFreeGroup
 sending `of i ↦ of (i + 1)`, `of (i + 1) ↦ (of (i + 1))⁻¹ * of i * of (i + 1)`, and fixing all
 other generators. -/
 def graffArtinAut {n : ℕ} (i : Fin (n - 1)) : MulAut (ReducedFreeGroup n) :=
-  let i₀ : Fin n := ⟨i.1, by omega⟩; let i₁ : Fin n := ⟨i.1 + 1, by omega⟩
+  let i₀ : Fin n := ⟨i.val, by omega⟩; let i₁ : Fin n := ⟨i.val + 1, by omega⟩
   have hi01 : i₀ ≠ i₁ := Fin.ne_of_val_ne (by simp [i₀, i₁])
   let f : Fin n → ReducedFreeGroup n := fun k ↦
     if k = i₀ then of i₁ else if k = i₁ then (of i₁)⁻¹ * of i₀ * of i₁ else of k
@@ -1030,9 +1045,9 @@ def graffArtinAut {n : ℕ} (i : Fin (n - 1)) : MulAut (ReducedFreeGroup n) :=
 /-- Action of `graffArtinAut i` on standard generators `of k`. -/
 @[simp] theorem graffArtinAut_of {n : ℕ} (i : Fin (n - 1)) (k : Fin n) :
     graffArtinAut i (of k) =
-      if k = ⟨i.1, by omega⟩ then of ⟨i.1 + 1, by omega⟩
-      else if k = ⟨i.1 + 1, by omega⟩ then
-        (of ⟨i.1 + 1, by omega⟩)⁻¹ * of ⟨i.1, by omega⟩ * of ⟨i.1 + 1, by omega⟩
+      if k = ⟨i.val, by omega⟩ then of ⟨i.val + 1, by omega⟩
+      else if k = ⟨i.val + 1, by omega⟩ then
+        (of ⟨i.val + 1, by omega⟩)⁻¹ * of ⟨i.val, by omega⟩ * of ⟨i.val + 1, by omega⟩
       else of k := by
   dsimp only [graffArtinAut]; rw [MonoidHom.toMulEquiv_apply, lift_of]
 
@@ -1042,9 +1057,9 @@ namespace ReducedMagnusAlg
 open ReducedFreeGroup
 
 private def shearVar {n : ℕ} (i : Fin (n - 1)) (k : Fin n) : ReducedMagnusAlg n :=
-  if k = ⟨i.1, by omega⟩ then
-    var ⟨i.1, by omega⟩ + var ⟨i.1, by omega⟩ * var ⟨i.1 + 1, by omega⟩ -
-      var ⟨i.1 + 1, by omega⟩ * var ⟨i.1, by omega⟩
+  if k = ⟨i.val, by omega⟩ then
+    var ⟨i.val, by omega⟩ + var ⟨i.val, by omega⟩ * var ⟨i.val + 1, by omega⟩ -
+      var ⟨i.val + 1, by omega⟩ * var ⟨i.val, by omega⟩
   else var k
 
 private noncomputable def shearAlgEnd {n : ℕ} (i : Fin (n - 1)) :
@@ -1057,12 +1072,12 @@ private noncomputable def shearAlgEnd {n : ℕ} (i : Fin (n - 1)) :
     · exact hasLetter_var k
 
 private lemma topDegSum_basis {n : ℕ} (w : NodupeWord n) :
-    topDegSum n (basis w) = if w.1.length = n then 1 else 0 := by
-  rw [topDegSum_apply]; by_cases hlen : w.1.length = n
-  · let f : Fin n → Fin n := fun i ↦ w.1[i.1]'(by omega)
+    topDegSum n (basis w) = if w.val.length = n then 1 else 0 := by
+  rw [topDegSum_apply]; by_cases hlen : w.val.length = n
+  · let f : Fin n → Fin n := fun i ↦ w.val[i.val]'(by omega)
     have hf : Function.Injective f := fun i j hij ↦ Fin.ext
-      (congrArg (Fin.val (n := w.1.length)) ((List.nodup_iff_injective_get.mp w.2) hij :
-        (⟨i.1, by omega⟩ : Fin w.1.length) = ⟨j.1, by omega⟩))
+      (congrArg (Fin.val (n := w.val.length)) ((List.nodup_iff_injective_get.mp w.property) hij :
+        (⟨i.val, by omega⟩ : Fin w.val.length) = ⟨j.val, by omega⟩))
     let σ : Equiv.Perm (Fin n) := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf)
     have hσw : permWord σ = w := Subtype.ext
       (List.ext_get (by simp [permWord, hlen]) fun i _ _ ↦ by simp [permWord, σ, f])
@@ -1074,10 +1089,10 @@ private lemma topDegSum_basis {n : ℕ} (w : NodupeWord n) :
         hlen (by simpa [permWord] using (congrArg (List.length ∘ Subtype.val) h).symm)]
 
 private lemma evalWord_shearVar_eq_basis {n : ℕ} (i : Fin (n - 1)) {l : List (Fin n)}
-    (hl : l.Nodup) (hi0 : (⟨i.1, by omega⟩ : Fin n) ∉ l) :
+    (hl : l.Nodup) (hi0 : (⟨i.val, by omega⟩ : Fin n) ∉ l) :
     evalWord (shearVar i) l = basis ⟨l, hl⟩ := by
   induction l with | nil => simp [evalWord] | cons a t ih =>
-    have ha0 : a ≠ ⟨i.1, by omega⟩ := fun h ↦ hi0 (h ▸ List.mem_cons_self)
+    have ha0 : a ≠ ⟨i.val, by omega⟩ := fun h ↦ hi0 (h ▸ List.mem_cons_self)
     rw [evalWord, shearVar]; simp only [ha0, ↓reduceIte]
     rw [ih (List.nodup_cons.mp hl).2 (fun h ↦ hi0 (List.mem_cons_of_mem a h)),
       basis_cons a ⟨t, (List.nodup_cons.mp hl).2⟩ (List.nodup_cons.mp hl).1]
@@ -1102,11 +1117,11 @@ private lemma topDegSum_shearAlgEnd {n : ℕ} (i : Fin (n - 1)) (a : ReducedMagn
   conv_rhs => rw [eq_sum_coeff_smul_basis a]
   simp only [map_sum, map_zsmul]
   refine Finset.sum_congr rfl fun w _ ↦ ?_; congr 1; rw [shearAlgEnd, liftAlg_basis]
-  let i₀ : Fin n := ⟨i.1, by omega⟩; let i₁ : Fin n := ⟨i.1 + 1, by omega⟩
+  let i₀ : Fin n := ⟨i.val, by omega⟩; let i₁ : Fin n := ⟨i.val + 1, by omega⟩
   have hi01 : i₀ ≠ i₁ := Fin.ne_of_val_ne (by simp [i₀, i₁])
-  by_cases h0 : i₀ ∈ w.1
+  by_cases h0 : i₀ ∈ w.val
   · obtain ⟨l₁, l₂, hw⟩ := List.append_of_mem h0
-    have hnd : (l₁ ++ i₀ :: l₂).Nodup := hw ▸ w.2
+    have hnd : (l₁ ++ i₀ :: l₂).Nodup := hw ▸ w.property
     have hdisj : l₁.Disjoint (i₀ :: l₂) := List.disjoint_iff_ne.mpr (List.nodup_append.mp hnd).2.2
     have hl₁ := (List.nodup_append.mp hnd).1
     have hl₂ := (List.nodup_cons.mp (List.nodup_append.mp hnd).2.1).2
@@ -1115,12 +1130,12 @@ private lemma topDegSum_shearAlgEnd {n : ℕ} (i : Fin (n - 1)) (a : ReducedMagn
     have hbase : basis ⟨l₁, hl₁⟩ * var i₀ * basis ⟨l₂, hl₂⟩ = basis w := by
       rw [mul_assoc, ← basis_cons i₀ ⟨l₂, hl₂⟩ hi0₂, basis_mul_basis_of_disjoint hdisj]
       exact congrArg basis (Subtype.ext hw.symm)
-    rw [show evalWord (shearVar i) w.1 = evalWord (shearVar i) l₁ * shearVar i i₀ *
+    rw [show evalWord (shearVar i) w.val = evalWord (shearVar i) l₁ * shearVar i i₀ *
         evalWord (shearVar i) l₂ by rw [hw, evalWord_append, evalWord, mul_assoc],
       evalWord_shearVar_eq_basis i hl₁ hi0₁, evalWord_shearVar_eq_basis i hl₂ hi0₂,
       show shearVar i i₀ = var i₀ + (var i₀ * var i₁ - var i₁ * var i₀) from by
         dsimp only [shearVar, i₀, i₁]; simp only [↓reduceIte]; abel, mul_add, add_mul, hbase]
-    by_cases h1mem : i₁ ∈ w.1
+    by_cases h1mem : i₁ ∈ w.val
     · have h1_side : i₁ ∈ l₁ ∨ i₁ ∈ l₂ := by
         rw [hw, List.mem_append, List.mem_cons] at h1mem
         rcases h1mem with h | h | h; exacts [Or.inl h, absurd h.symm hi01, Or.inr h]
@@ -1143,7 +1158,7 @@ private lemma topDegSum_shearAlgEnd {n : ℕ} (i : Fin (n - 1)) (a : ReducedMagn
         topDegSum_basis_sandwich_pair hl₁ hl₂ hdisj12 hi01 hi0₁ hi0₂ hi1₁ hi1₂,
         topDegSum_basis_sandwich_pair hl₁ hl₂ hdisj12 hi01.symm hi1₁ hi1₂ hi0₁ hi0₂,
         sub_self, add_zero]
-  · rw [evalWord_shearVar_eq_basis i w.2 h0]
+  · rw [evalWord_shearVar_eq_basis i w.property h0]
 
 /-- Graff's Artin algebra endomorphism `ReducedMagnusAlg n →+* ReducedMagnusAlg n` associated
 to crossing `i : Fin (n - 1)`, sending `var i ↦ var (i + 1)`,
@@ -1151,17 +1166,17 @@ to crossing `i : Fin (n - 1)`, sending `var i ↦ var (i + 1)`,
 variables. -/
 noncomputable def artinAlgEnd {n : ℕ} (i : Fin (n - 1)) :
     ReducedMagnusAlg n →+* ReducedMagnusAlg n :=
-  (shearAlgEnd i).comp (permAlgAut (Equiv.swap ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩)).toRingHom
+  (shearAlgEnd i).comp (permAlgAut (Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩)).toRingHom
 
 /-- Action of `artinAlgEnd i` on degree-one generators `var k`. -/
 @[simp] theorem artinAlgEnd_var {n : ℕ} (i : Fin (n - 1)) (k : Fin n) :
     artinAlgEnd i (var k) =
-      if k = ⟨i.1, by omega⟩ then var ⟨i.1 + 1, by omega⟩
-      else if k = ⟨i.1 + 1, by omega⟩ then
-        var ⟨i.1, by omega⟩ + var ⟨i.1, by omega⟩ * var ⟨i.1 + 1, by omega⟩ -
-          var ⟨i.1 + 1, by omega⟩ * var ⟨i.1, by omega⟩
+      if k = ⟨i.val, by omega⟩ then var ⟨i.val + 1, by omega⟩
+      else if k = ⟨i.val + 1, by omega⟩ then
+        var ⟨i.val, by omega⟩ + var ⟨i.val, by omega⟩ * var ⟨i.val + 1, by omega⟩ -
+          var ⟨i.val + 1, by omega⟩ * var ⟨i.val, by omega⟩
       else var k := by
-  let i₀ : Fin n := ⟨i.1, by omega⟩; let i₁ : Fin n := ⟨i.1 + 1, by omega⟩
+  let i₀ : Fin n := ⟨i.val, by omega⟩; let i₁ : Fin n := ⟨i.val + 1, by omega⟩
   have hi01 : i₀ ≠ i₁ := Fin.ne_of_val_ne (by simp [i₀, i₁])
   rw [artinAlgEnd, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     permAlgAut_var, shearAlgEnd, liftAlg_var]; dsimp only [shearVar]
@@ -1178,14 +1193,14 @@ theorem topDegSum_artinAlgEnd {n : ℕ} (i : Fin (n - 1)) (a : ReducedMagnusAlg 
 /-- `artinAlgEnd i` intertwines `magnusHom n` with Graff's Artin automorphism
 `graffArtinAut i`. -/
 theorem artinAlgEnd_magnusHom {n : ℕ} (i : Fin (n - 1)) (g : ReducedFreeGroup n) :
-    (magnusHom n (graffArtinAut i g)).1 = artinAlgEnd i (magnusHom n g).1 := by
+    (magnusHom n (graffArtinAut i g)).val = artinAlgEnd i (magnusHom n g).val := by
   have h : (magnusHom n).comp (graffArtinAut i).toMonoidHom =
       (Units.map (artinAlgEnd i).toMonoidHom).comp (magnusHom n) := by
     apply hom_ext; intro k; apply Units.ext
     rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, graffArtinAut_of, MonoidHom.comp_apply,
       Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, magnusHom_of,
       val_genUnit, map_add, map_one, artinAlgEnd_var]
-    let i₀ : Fin n := ⟨i.1, by omega⟩; let i₁ : Fin n := ⟨i.1 + 1, by omega⟩
+    let i₀ : Fin n := ⟨i.val, by omega⟩; let i₁ : Fin n := ⟨i.val + 1, by omega⟩
     by_cases h1 : k = i₀; · subst h1; simp [i₀]
     · by_cases h2 : k = i₁
       · subst h2; have hi01 : i₁ ≠ i₀ := Fin.ne_of_val_ne (by simp [i₀, i₁])

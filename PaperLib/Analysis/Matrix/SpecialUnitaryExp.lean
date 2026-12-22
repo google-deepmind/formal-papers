@@ -11,7 +11,6 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Topology.Algebra.Group.Subgroup
-public import Mathlib.Topology.Connected.PathConnected
 public import TauCeti.Topology.Algebra.UnitaryGroup
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -28,6 +27,7 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
@@ -37,8 +37,8 @@ import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 Exponential theory of `Matrix.specialUnitaryGroup V ℂ` for a finite index type `V`, connecting it
 to `LieAlgebra.Unitary.u V` and `LieAlgebra.Unitary.su V`: exponential maps, surjectivity onto
-`SU(V)`, compactness and path-connectedness, conjugation derivatives, the Lie–Trotter product
-formula, Lie algebras of closed subgroups, and finite-product generation of `SU(V)`.
+`SU(V)`, conjugation derivatives, the Lie–Trotter product formula, Lie algebras of closed
+subgroups, and finite-product generation of `SU(V)`.
 
 ## Main declarations
 
@@ -47,9 +47,7 @@ formula, Lie algebras of closed subgroups, and finite-product generation of `SU(
   `Matrix.coe_expSU`, `Matrix.continuous_expSU`, `Matrix.expSU_zero`, `Matrix.expSU_add_smul`,
   `Matrix.expSU_neg`, `Matrix.expSU_nsmul`, `Matrix.expSU_zsmul`, `Matrix.unitary_conj_mem_su`,
   `Matrix.exp_unitary_conj`.
-- **Surjectivity & topology**: `Matrix.exists_mem_su_exp_eq`, `Matrix.expSU_surjective`,
-  `Matrix.isPathConnected_specialUnitaryGroup`, `Matrix.isConnected_specialUnitaryGroup`,
-  `Matrix.isCompact_specialUnitaryGroup`.
+- **Surjectivity**: `Matrix.exists_mem_su_exp_eq`, `Matrix.expSU_surjective`.
 - **Conjugation derivatives**: `Matrix.hasDerivAt_exp_smul_mul`, `Matrix.deriv_exp_conj_zero`,
   `Matrix.deriv_deriv_exp_conj_zero`, `Matrix.iteratedDeriv_two_exp_conj_zero`,
   `Matrix.exp_conj_eq_self_of_commute`.
@@ -66,6 +64,11 @@ formula, Lie algebras of closed subgroups, and finite-product generation of `SU(
   `Matrix.topologicalClosure_oneParamSubgroupClosure_eq_top_of_lieSpan_eq_su`,
   `Matrix.expSU_pi_div_two_diagI_fin_two`, `Matrix.exists_mem_su_exp_eq_neg_one_fin_two`,
   `Matrix.oneParamSubgroupClosure_diagI_offDiagReal_fin_two`.
+
+## References
+
+* Gereon Koßmann, Lennart Binkowski, Lauritz van Luijk, Timo Ziegler, René Schwonnek,
+  *Deep-Circuit QAOA*, arXiv:2210.12406 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,11 +122,11 @@ theorem exp_mem_specialUnitaryGroup_of_mem_su {A : Matrix V V ℂ} (hA : A ∈ s
 
 /-- Exponential map `expSU : su(V) → SU(V)` sending `A ∈ su(V)` to `exp A ∈ SU(V)`. -/
 def expSU (A : su V) : specialUnitaryGroup V ℂ :=
-  ⟨exp (A : Matrix V V ℂ), exp_mem_specialUnitaryGroup_of_mem_su A.2⟩
+  ⟨exp (A : Matrix V V ℂ), exp_mem_specialUnitaryGroup_of_mem_su A.property⟩
 
 /-- Definitional formula for `Matrix.expSU`. -/
 theorem expSU_def (A : su V) :
-    expSU A = ⟨exp (A : Matrix V V ℂ), exp_mem_specialUnitaryGroup_of_mem_su A.2⟩ := by rfl
+    expSU A = ⟨exp (A : Matrix V V ℂ), exp_mem_specialUnitaryGroup_of_mem_su A.property⟩ := by rfl
 
 /-- Coercion of `expSU A` to `Matrix V V ℂ` is `NormedSpace.exp A`. -/
 @[simp, grind =]
@@ -136,7 +139,7 @@ theorem continuous_expSU : Continuous (expSU (V := V)) := by
   let : NormedAlgebra ℝ (Matrix V V ℂ) := Matrix.l2OpNormedAlgebraReal
   let : NormedAlgebra ℚ (Matrix V V ℂ) := NormedAlgebra.restrictScalars ℚ ℝ (Matrix V V ℂ)
   exact continuous_induced_rng.mpr <|
-    (NormedSpace.contDiff_exp (𝕂 := ℝ) (k := 0)).continuous.comp continuous_subtype_val
+    (NormedSpace.contDiff_exp (𝕂 := ℝ) (k := 0)).continuous.comp continuous_subtypeVal
 
 /-- `expSU 0 = 1`. -/
 @[simp]
@@ -158,7 +161,7 @@ theorem expSU_neg (A : su V) : expSU (-A) = (expSU A)⁻¹ := by
   apply Subtype.ext
   change exp (-(A : Matrix V V ℂ)) = star (exp (A : Matrix V V ℂ))
   rw [star_eq_conjTranspose, ← exp_conjTranspose,
-    LieAlgebra.Unitary.conjTranspose_eq_neg_of_mem_su A.2]
+    LieAlgebra.Unitary.conjTranspose_eq_neg_of_mem_su A.property]
 
 /-- Natural-number scaling law `expSU (n • A) = expSU A ^ n`. -/
 theorem expSU_nsmul (A : su V) (n : ℕ) : expSU (n • A) = expSU A ^ n :=
@@ -177,7 +180,7 @@ theorem unitary_conj_mem_su (U : unitaryGroup V ℂ) {A : Matrix V V ℂ} (hA : 
   exact ⟨by rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
       LieAlgebra.Unitary.conjTranspose_eq_neg_of_mem_su hA, neg_mul, mul_neg, Matrix.mul_assoc],
     by rw [trace_mul_comm ((U : Matrix V V ℂ) * A) (U : Matrix V V ℂ)ᴴ, ← Matrix.mul_assoc,
-      ← star_eq_conjTranspose, U.2.1, Matrix.one_mul,
+      ← star_eq_conjTranspose, U.property.1, Matrix.one_mul,
       LieAlgebra.Unitary.trace_eq_zero_of_mem_su hA]⟩
 
 /-- The matrix exponential commutes with conjugation by a unitary matrix. -/
@@ -189,9 +192,9 @@ theorem exp_unitary_conj (U : unitaryGroup V ℂ) (A : Matrix V V ℂ) :
 
 end ExpMap
 
-/-! ### Surjectivity of `exp : su(V) → SU(V)`, connectedness, and compactness -/
+/-! ### Surjectivity of `exp : su(V) → SU(V)` -/
 
-section SurjectivityAndTopology
+section Surjectivity
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
@@ -202,9 +205,10 @@ theorem exists_mem_su_exp_eq (U : specialUnitaryGroup V ℂ) :
   · exact ⟨0, (su V).zero_mem, Subsingleton.elim _ _⟩
   obtain ⟨i₀⟩ := hV
   obtain ⟨z, hz⟩ := TauCeti.exists_isConj_unitaryTorusHom
-    (⟨U.1, specialUnitaryGroup_le_unitaryGroup U.2⟩ : unitaryGroup V ℂ)
+    (⟨U.val, specialUnitaryGroup_le_unitaryGroup U.property⟩ : unitaryGroup V ℂ)
   obtain ⟨W, hW⟩ := isConj_iff.mp hz.symm
-  have hW_val : (W : Matrix V V ℂ) * diagonal (fun i ↦ (z i : ℂ)) * (W : Matrix V V ℂ)ᴴ = U.1 := by
+  have hW_val : (W : Matrix V V ℂ) * diagonal (fun i ↦ (z i : ℂ)) * (W : Matrix V V ℂ)ᴴ =
+      U.val := by
     simpa only [Submonoid.coe_mul, ← Unitary.star_eq_inv, Unitary.coe_star, star_eq_conjTranspose,
       TauCeti.coe_unitaryTorusHom] using congrArg Subtype.val hW
   choose θ hθ using fun i : V ↦ Circle.exp_surjective (z i)
@@ -213,7 +217,7 @@ theorem exists_mem_su_exp_eq (U : specialUnitaryGroup V ℂ) :
   have hprod : ∏ i : V, (z i : ℂ) = 1 := by
     have hdet := congrArg det hW_val
     rwa [det_mul, det_mul, det_diagonal, mul_right_comm, ← det_mul, ← star_eq_conjTranspose,
-      W.2.2, det_one, one_mul, (mem_specialUnitaryGroup_iff.mp U.2).2] at hdet
+      W.property.2, det_one, one_mul, (mem_specialUnitaryGroup_iff.mp U.property).2] at hdet
   obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp <| show
       Complex.exp (((∑ i : V, θ i : ℝ) : ℂ) * Complex.I) = 1 by
     rw [Complex.ofReal_sum, Finset.sum_mul, Complex.exp_sum]; simpa only [hθ_coe] using hprod
@@ -246,25 +250,7 @@ theorem exists_mem_su_exp_eq (U : specialUnitaryGroup V ℂ) :
 theorem expSU_surjective : Function.Surjective (expSU (V := V)) := fun U ↦ by
   obtain ⟨A, hA, hAU⟩ := exists_mem_su_exp_eq U; exact ⟨⟨A, hA⟩, Subtype.ext hAU⟩
 
-/-- The special unitary group `Matrix.specialUnitaryGroup V ℂ` is path-connected. -/
-theorem isPathConnected_specialUnitaryGroup :
-    IsPathConnected (Set.univ : Set (specialUnitaryGroup V ℂ)) := by
-  refine ⟨1, Set.mem_univ _, fun U _ ↦ ?_⟩
-  obtain ⟨A, rfl⟩ := expSU_surjective U
-  exact ⟨⟨⟨fun t : unitInterval ↦ expSU ((t : ℝ) • A),
-    continuous_expSU.comp (continuous_subtype_val.smul continuous_const)⟩,
-    by simp, by simp⟩, fun _ ↦ Set.mem_univ _⟩
-
-/-- The special unitary group `Matrix.specialUnitaryGroup V ℂ` is connected. -/
-theorem isConnected_specialUnitaryGroup :
-    IsConnected (Set.univ : Set (specialUnitaryGroup V ℂ)) :=
-  isPathConnected_specialUnitaryGroup.isConnected
-
-/-- The special unitary group `Matrix.specialUnitaryGroup V ℂ` is compact. -/
-theorem isCompact_specialUnitaryGroup : IsCompact (Set.univ : Set (specialUnitaryGroup V ℂ)) :=
-  isCompact_univ
-
-end SurjectivityAndTopology
+end Surjectivity
 
 /-! ### Private `ℓ²`-operator-norm analytic core -/
 
@@ -381,7 +367,7 @@ private lemma tendsto_exp_div_mul_exp_div_pow_aux (A B : Matrix V V ℂ) (t : �
       rw [Real.exp_le_exp, norm_div, Real.norm_of_nonneg hn_pos.le, mul_comm]
       exact mul_le_mul_of_nonneg_left (norm_add_le A B) (by positivity)
   have hstep := norm_pow_sub_pow_le l2_opNorm_one_le (Real.one_le_exp (by positivity)) hX hY n
-  rw [show M ^ n = Real.exp (‖t‖ * (‖A‖ + ‖B‖)) by rw [← Real.exp_nat_mul]; congr 1; field_simp]
+  rw [show M ^ n = Real.exp (‖t‖ * (‖A‖ + ‖B‖)) by rw [← Real.exp_natCast_mul]; congr 1; field_simp]
     at hstep
   simpa only [f, mul_left_comm, mul_assoc] using hstep
 
@@ -414,7 +400,7 @@ private lemma exp_conj_mem_lieSubalgebra_aux (L : LieSubalgebra ℝ (Matrix V V 
   have : FiniteDimensional ℝ Lsub := Module.Finite.of_injective Lsub.subtype Subtype.val_injective
   have : CompleteSpace Lsub := FiniteDimensional.completeSpace ℝ Lsub
   let adL_lin : Lsub →ₗ[ℝ] Lsub :=
-    { toFun := fun Z ↦ ⟨A * Z.1 - Z.1 * A, L.lie_mem hA Z.2⟩
+    { toFun := fun Z ↦ ⟨A * Z.val - Z.val * A, L.lie_mem hA Z.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (by simp [Matrix.mul_add, Matrix.add_mul]; abel)
       map_smul' := fun _ _ ↦ Subtype.ext (by simp [smul_sub]) }
   let adL : Lsub →L[ℝ] Lsub := adL_lin.toContinuousLinearMap
@@ -438,7 +424,7 @@ private lemma exp_conj_mem_lieSubalgebra_aux (L : LieSubalgebra ℝ (Matrix V V 
   have hγ_eq : (γ t : Matrix V V ℂ) = exp (t • A) * Y * exp ((-t) • A) := by
     rw [← hh_const]; simp only [h, Matrix.mul_assoc, neg_smul, exp_mul_exp_neg, Matrix.mul_one]
     rw [← Matrix.mul_assoc, exp_mul_exp_neg, Matrix.one_mul]
-  exact hγ_eq ▸ (γ t).2
+  exact hγ_eq ▸ (γ t).property
 
 private def projSULin : Matrix V V ℂ →ₗ[ℝ] su V where
   toFun M := ⟨LieAlgebra.Unitary.tracelessProj ((1 / 2 : ℝ) • (M - Mᴴ)),
@@ -461,10 +447,10 @@ private lemma projSULin_coe (A : su V) : projSULin (A : Matrix V V ℂ) = A := b
   apply Subtype.ext
   change LieAlgebra.Unitary.tracelessProj ((1 / 2 : ℝ) • ((A : Matrix V V ℂ) -
     (A : Matrix V V ℂ)ᴴ)) = (A : Matrix V V ℂ)
-  rw [LieAlgebra.Unitary.conjTranspose_eq_neg_of_mem_su A.2, sub_neg_eq_add, ← two_smul ℝ,
+  rw [LieAlgebra.Unitary.conjTranspose_eq_neg_of_mem_su A.property, sub_neg_eq_add, ← two_smul ℝ,
     smul_smul, show (1 / 2 : ℝ) * 2 = 1 by norm_num, one_smul,
     LieAlgebra.Unitary.tracelessProj_eq_self_of_trace_eq_zero
-      (LieAlgebra.Unitary.trace_eq_zero_of_mem_su A.2)]
+      (LieAlgebra.Unitary.trace_eq_zero_of_mem_su A.property)]
 
 private lemma list_prod_exp_hasStrictFDerivAt {D : ℕ} (v : Fin D → Matrix V V ℂ) :
     ∀ l : List (Fin D), (l.map fun k ↦ exp ((0 : Fin D → ℝ) k • v k)).prod = 1 ∧
@@ -583,16 +569,16 @@ private lemma subgroup_mem_nhds_one_of_basis_prod {H : Subgroup (specialUnitaryG
   have hlog_cont : ContinuousAt logLocal ((1 : specialUnitaryGroup V ℂ) : Matrix V V ℂ) := by
     simpa only [Submonoid.coe_one] using hlog_deriv.continuousAt
   refine Filter.mem_of_superset (Filter.inter_mem
-    ((continuous_subtype_val.continuousAt (x := (1 : specialUnitaryGroup V ℂ))).preimage_mem_nhds
+    ((continuous_subtypeVal.continuousAt (x := (1 : specialUnitaryGroup V ℂ))).preimage_mem_nhds
       (by simpa only [Submonoid.coe_one] using hNU_open.mem_nhds h1_NU))
-    ((hlog_cont.comp continuous_subtype_val.continuousAt).preimage_mem_nhds
+    ((hlog_cont.comp continuous_subtypeVal.continuousAt).preimage_mem_nhds
       (by simpa only [Function.comp_def, Submonoid.coe_one, hlog1] using hO_open.mem_nhds h0_O))) ?_
   rintro U ⟨hU_NU, hU_O⟩
-  obtain ⟨hlogU_su, hexp_logU⟩ := hNU_sub hU_NU U.2
+  obtain ⟨hlogU_su, hexp_logU⟩ := hNU_sub hU_NU U.property
   obtain ⟨x, hx_U₀, hx_eq⟩ := hW₀_sub (hO_eq.symm ▸ hU_O :
     (⟨logLocal (U : Matrix V V ℂ), hlogU_su⟩ : su V) ∈ W₀)
   obtain ⟨g, hgH, hg_eq⟩ := hΦ_mem x
-  obtain ⟨hlogΦ_su, hexp_logΦ⟩ := hNU_sub hx_U₀ (hg_eq ▸ g.2)
+  obtain ⟨hlogΦ_su, hexp_logΦ⟩ := hNU_sub hx_U₀ (hg_eq ▸ g.property)
   have hUg : U = g := Subtype.ext <| calc
     (U : Matrix V V ℂ) = exp (logLocal (U : Matrix V V ℂ)) := hexp_logU.symm
     _ = exp (Ψ x : Matrix V V ℂ) := by rw [hx_eq]
@@ -727,7 +713,7 @@ def specialUnitaryLieAlgebra (G : Subgroup (specialUnitaryGroup V ℂ))
       obtain ⟨hA_su, hAG⟩ := hA; obtain ⟨hB_su, hBG⟩ := hB
       refine lie_mem_closed_submodule_of_exp_conj (W := specialUnitaryLieSubmodule G hG) fun s ↦ ?_
       let g : specialUnitaryGroup V ℂ := expSU ⟨s • A, (su V).smul_mem s hA_su⟩
-      let gU : unitaryGroup V ℂ := ⟨g.1, specialUnitaryGroup_le_unitaryGroup g.2⟩
+      let gU : unitaryGroup V ℂ := ⟨g.val, specialUnitaryGroup_le_unitaryGroup g.property⟩
       have hconj : exp (s • A) * B * exp ((-s) • A) =
           (gU : Matrix V V ℂ) * B * (gU : Matrix V V ℂ)ᴴ := by
         change _ = exp (s • A) * B * (exp (s • A))ᴴ
@@ -761,7 +747,7 @@ to the entire one-parameter subgroup `t ↦ expSU (t • A)` lying in `G`. -/
 theorem coe_mem_specialUnitaryLieAlgebra_iff {G : Subgroup (specialUnitaryGroup V ℂ)}
     {hG : IsClosed (G : Set (specialUnitaryGroup V ℂ))} (A : su V) :
     (A : Matrix V V ℂ) ∈ specialUnitaryLieAlgebra G hG ↔ ∀ t : ℝ, expSU (t • A) ∈ G :=
-  ⟨fun ⟨_, h⟩ t ↦ h t, fun h ↦ ⟨A.2, fun t ↦ h t⟩⟩
+  ⟨fun ⟨_, h⟩ t ↦ h t, fun h ↦ ⟨A.property, fun t ↦ h t⟩⟩
 
 /-- The Lie algebra of every closed subgroup of `SU(V)` is contained in `su(V)`. -/
 theorem specialUnitaryLieAlgebra_le_su (G : Subgroup (specialUnitaryGroup V ℂ))
@@ -864,15 +850,15 @@ theorem lie_mem_lieSpan_of_mem_specialUnitaryLieAlgebra {S : Set (Matrix V V ℂ
   have hK_closed : IsClosed (K : Set (specialUnitaryGroup V ℂ)) := by
     have hK_eq : (K : Set (specialUnitaryGroup V ℂ)) =
         (⋂ Z : L, {g : specialUnitaryGroup V ℂ |
-          (g : Matrix V V ℂ) * Z.1 * (g : Matrix V V ℂ)ᴴ ∈ L.toSubmodule}) ∩
+          (g : Matrix V V ℂ) * Z.val * (g : Matrix V V ℂ)ᴴ ∈ L.toSubmodule}) ∩
         (⋂ Z : L, {g : specialUnitaryGroup V ℂ |
-          (g : Matrix V V ℂ)ᴴ * Z.1 * (g : Matrix V V ℂ) ∈ L.toSubmodule}) := by
+          (g : Matrix V V ℂ)ᴴ * Z.val * (g : Matrix V V ℂ) ∈ L.toSubmodule}) := by
       ext g; simp [K, L]
     rw [hK_eq]
     exact (isClosed_iInter fun Z ↦ hL_closed.preimage
-        ((continuous_subtype_val.mul continuous_const).mul continuous_subtype_val.star)).inter
+        ((continuous_subtypeVal.mul continuous_const).mul continuous_subtypeVal.star)).inter
       (isClosed_iInter fun Z ↦ hL_closed.preimage
-        ((continuous_subtype_val.star.mul continuous_const).mul continuous_subtype_val))
+        ((continuous_subtypeVal.star.mul continuous_const).mul continuous_subtypeVal))
   have hle_K : oneParamSubgroupClosure S hS ≤ K := by
     rw [oneParamSubgroupClosure_def, Subgroup.closure_le]
     rintro _ ⟨A, hA, t, rfl⟩
@@ -933,11 +919,12 @@ theorem oneParamSubgroupClosure_eq_top_of_lieSpan_eq_su {S : Set (Matrix V V ℂ
   let T' : Set (su V) := {X | (X : Matrix V V ℂ) ∈ T}
   have hspan_T' : Submodule.span ℝ T' = ⊤ := by
     rw [eq_top_iff]; intro X _
-    have hXW : (X : Matrix V V ℂ) ∈ Submodule.span ℝ T := hsu_le_W X.2
+    have hXW : (X : Matrix V V ℂ) ∈ Submodule.span ℝ T := hsu_le_W X.property
     have hT_eq : T = (su V).toSubmodule.subtype '' T' := by
       ext M; refine ⟨fun hM ↦ ?_, fun ⟨_, hM, hEq⟩ ↦ hEq ▸ hM⟩
       rcases hM with ⟨g, hg, A, hA, rfl⟩
-      exact ⟨⟨_, unitary_conj_mem_su ⟨g.1, specialUnitaryGroup_le_unitaryGroup g.2⟩ (hS hA)⟩,
+      exact ⟨⟨_, unitary_conj_mem_su ⟨g.val, specialUnitaryGroup_le_unitaryGroup g.property⟩
+          (hS hA)⟩,
         ⟨g, hg, A, hA, rfl⟩, rfl⟩
     rw [hT_eq, ← Submodule.map_span] at hXW
     obtain ⟨Y, hY, hYX⟩ := hXW; exact Subtype.ext hYX ▸ hY
@@ -952,16 +939,14 @@ theorem oneParamSubgroupClosure_eq_top_of_lieSpan_eq_su {S : Set (Matrix V V ℂ
   have hfac (x : Fin D → ℝ) (k : Fin D) :
       ∃ U ∈ H, (U : Matrix V V ℂ) = exp (x k • (b k : Matrix V V ℂ)) := by
     obtain ⟨g, hg, A, hA, hv⟩ : (b k : Matrix V V ℂ) ∈ T := by
-      change b k ∈ T'; rw [Module.Basis.mk_apply]; exact hs_sub (eqv k).2
+      change b k ∈ T'; rw [Module.Basis.mk_apply]; exact hs_sub (eqv k).property
     refine ⟨g * expSU ⟨x k • A, (su V).smul_mem (x k) (hS hA)⟩ * g⁻¹,
       H.mul_mem (H.mul_mem hg (expSU_mem_oneParamSubgroupClosure hS hA (x k))) (H.inv_mem hg), ?_⟩
     change (g : Matrix V V ℂ) * exp (x k • A) * star (g : Matrix V V ℂ) =
       exp (x k • (b k : Matrix V V ℂ))
     rw [hv, ← smul_mul_assoc, ← mul_smul_comm, star_eq_conjTranspose]
-    exact (exp_unitary_conj ⟨g.1, specialUnitaryGroup_le_unitaryGroup g.2⟩ (x k • A)).symm
+    exact (exp_unitary_conj ⟨g.val, specialUnitaryGroup_le_unitaryGroup g.property⟩ (x k • A)).symm
   have hH_open := H.isOpen_of_mem_nhds (subgroup_mem_nhds_one_of_basis_prod b hfac)
-  have : ConnectedSpace (specialUnitaryGroup V ℂ) :=
-    connectedSpace_iff_univ.mpr isConnected_specialUnitaryGroup
   have hH_univ : (H : Set (specialUnitaryGroup V ℂ)) = Set.univ :=
     IsClopen.eq_univ ⟨H.isClosed_of_isOpen hH_open, hH_open⟩ ⟨1, H.one_mem⟩
   ext U

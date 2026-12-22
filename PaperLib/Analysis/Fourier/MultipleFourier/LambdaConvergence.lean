@@ -37,6 +37,12 @@ It also derives the combined Waterman–Sahakian theorem
 (`waterman_sahakian_bvH_isClassOfConvergence`) for $d \in \{1, 2\}$, together with base and
 sharpness theorems (`isClassOfConvergence_const`, `exists_nonconst_mem_torusClass_cvH`,
 `not_isClassOfConvergence_cvH_without_torusHyp`).
+
+## References
+
+* Ushangi Goginava, Artur Sahakian, *On the convergence of multiple Fourier series of functions
+  of bounded partial generalized variation*, arXiv:1210.4440 (2012) (source licensed under CC BY
+  3.0).
 -/
 
 public section

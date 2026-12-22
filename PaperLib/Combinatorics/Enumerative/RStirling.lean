@@ -16,11 +16,11 @@ kind `Nat.rStirlingSecond` and the $r$-ordered Bell numbers `Nat.rOrderedBell`:
 
 - **Bridges for `Nat.orderedBell`**: alternating binomial sum formula
   `Nat.orderedBell_eq_alternating_sum`, surjection enumeration
-  `Nat.orderedBell_eq_sum_card_surjective`, list multinomial coefficients `Nat.listMultinomial`
-  with full API, and multinomial expansions over `Combinatorics.posCompositions`,
+  `Nat.orderedBell_eq_sum_card_surjective`, supplementary API for Mathlib's `List.multinomial`,
+  and multinomial expansions over `Combinatorics.posCompositions`,
   `Combinatorics.posCompositionsOfLength`, and `Composition`
   (`Nat.orderedBell_eq_sum_posCompositions_multinomial`,
-  `Nat.sum_posCompositionsOfLength_listMultinomial`,
+  `Nat.sum_posCompositionsOfLength_multinomial`,
   `Nat.orderedBell_eq_sum_composition_multinomial`,
   `Nat.orderedBell_eq_sum_Icc_composition_multinomial`).
 - **$r$-Stirling numbers of the second kind (`Nat.rStirlingSecond`)**: shifted auxiliary array
@@ -39,10 +39,10 @@ kind `Nat.rStirlingSecond` and the $r$-ordered Bell numbers `Nat.rOrderedBell`:
 ## Main declarations
 
 - `Nat.orderedBell_eq_alternating_sum`, `Nat.orderedBell_eq_sum_card_surjective`,
-  `Nat.listMultinomial`, `Nat.listMultinomial_def`, `Nat.listMultinomial_nil`,
-  `Nat.listMultinomial_cons`, `Nat.listMultinomial_mul_prod_factorial`,
-  `Nat.listMultinomial_eq_div`, `Nat.orderedBell_eq_sum_posCompositions_multinomial`,
-  `Nat.sum_posCompositionsOfLength_listMultinomial`,
+  `List.multinomial_nil`, `List.multinomial_pos`, `List.multinomial_mul_prod_factorial`,
+  `List.multinomial_eq_div`, `List.multinomial_eq_nat_multinomial`,
+  `Nat.orderedBell_eq_sum_posCompositions_multinomial`,
+  `Nat.sum_posCompositionsOfLength_multinomial`,
   `Nat.orderedBell_eq_sum_range_posCompositionsOfLength_multinomial`,
   `Nat.orderedBell_eq_sum_Icc_posCompositionsOfLength_multinomial`,
   `Nat.orderedBell_eq_sum_composition_multinomial`,
@@ -62,6 +62,12 @@ kind `Nat.rStirlingSecond` and the $r$-ordered Bell numbers `Nat.rOrderedBell`:
   `Nat.rOrderedBell_eq_sum_card_surjective`, `Nat.factorial_add_le_rOrderedBell`,
   `Nat.rOrderedBell_pos`, `Nat.rStirlingSecond_two_four_three`, `Nat.rOrderedBell_two_one`,
   `Nat.rOrderedBell_two_two`, `Nat.exists_rStirling_rOrderedBell_witness`.
+
+## References
+
+* S. Alex Bradt, Jennifer Elder, Pamela E. Harris, Gordon Rojas Kirby, Eva Reutercrona, et al.,
+  *Unit interval parking functions and the $r$-Fubini numbers*, arXiv:2401.06937 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,19 +97,13 @@ theorem orderedBell_eq_sum_card_surjective (n : ℕ) :
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Finset.card_filter_surjective, Fintype.card_fin, Fintype.card_fin]
 
-/-- Multinomial coefficient `(c.sum)! / ∏ i, (c[i])!` associated with a list `c : List ℕ`. -/
-def listMultinomial (c : List ℕ) : ℕ :=
-  Nat.multinomial Finset.univ (fun i : Fin c.length ↦ c[i])
+end Nat
 
-/-- Definitional unfolding of `Nat.listMultinomial`. -/
-theorem listMultinomial_def (c : List ℕ) :
-    listMultinomial c = Nat.multinomial Finset.univ (fun i : Fin c.length ↦ c[i]) :=
-  rfl
+namespace List
 
-/-- Empty-list evaluation `Nat.listMultinomial [] = 1`. -/
-@[simp, grind =]
-theorem listMultinomial_nil : listMultinomial [] = 1 := by
-  simp [listMultinomial]
+/-- Empty-list evaluation `List.multinomial [] = 1`. -/
+theorem multinomial_nil : ([] : List ℕ).multinomial = 1 := by
+  simp [List.multinomial, Finsupp.multinomial_eq]
 
 private lemma sum_univ_getElem (c : List ℕ) : (∑ i : Fin c.length, c[i]) = c.sum := by
   conv_rhs => rw [← List.ofFn_getElem (xs := c), List.sum_ofFn]
@@ -114,58 +114,57 @@ private lemma prod_univ_factorial_getElem (c : List ℕ) :
   conv_rhs => rw [← List.ofFn_getElem (xs := c), List.map_ofFn, List.prod_ofFn]
   rfl
 
-/-- Positivity of `Nat.listMultinomial c`. -/
-theorem listMultinomial_pos (c : List ℕ) : 0 < listMultinomial c :=
-  Nat.multinomial_pos _ _
+/-- Positivity of `List.multinomial c`. -/
+theorem multinomial_pos (c : List ℕ) : 0 < c.multinomial := by
+  rw [List.multinomial, Finsupp.multinomial_eq]
+  exact Nat.multinomial_pos _ _
 
-/-- Factorial product specification for `Nat.listMultinomial`:
-`listMultinomial c * (c.map Nat.factorial).prod = c.sum.factorial`. -/
-theorem listMultinomial_mul_prod_factorial (c : List ℕ) :
-    listMultinomial c * (c.map Nat.factorial).prod = c.sum.factorial := by
-  rw [listMultinomial_def, mul_comm, ← prod_univ_factorial_getElem, ← sum_univ_getElem]
-  exact Nat.multinomial_spec Finset.univ (fun i : Fin c.length ↦ c[i])
+/-- Factorial product specification for `List.multinomial`:
+`c.multinomial * (c.map Nat.factorial).prod = c.sum.factorial`. -/
+theorem multinomial_mul_prod_factorial (c : List ℕ) :
+    c.multinomial * (c.map Nat.factorial).prod = c.sum.factorial := by
+  induction c with
+  | nil => simp [multinomial_nil]
+  | cons a c ih =>
+    have hchoose : (a + c.sum).choose a * a.factorial * c.sum.factorial =
+        (a + c.sum).factorial := by
+      simpa [Nat.add_sub_cancel_left] using
+        Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right a c.sum)
+    rw [List.multinomial_cons, List.map_cons, List.prod_cons, List.sum_cons]
+    calc
+      (a + c.sum).choose a * c.multinomial * (a.factorial * (c.map Nat.factorial).prod)
+          = (a + c.sum).choose a * a.factorial *
+              (c.multinomial * (c.map Nat.factorial).prod) := by ring
+      _ = (a + c.sum).choose a * a.factorial * c.sum.factorial := by rw [ih]
+      _ = (a + c.sum).factorial := hchoose
 
-/-- Exact division formula `listMultinomial c = c.sum.factorial / (c.map Nat.factorial).prod`. -/
-theorem listMultinomial_eq_div (c : List ℕ) :
-    listMultinomial c = c.sum.factorial / (c.map Nat.factorial).prod := by
-  rw [listMultinomial_def, Nat.multinomial, sum_univ_getElem, prod_univ_factorial_getElem]
-
-/-- Cons-recurrence for `Nat.listMultinomial`:
-`listMultinomial (a :: c) = (a + c.sum).choose a * listMultinomial c`. -/
-theorem listMultinomial_cons (a : ℕ) (c : List ℕ) :
-    listMultinomial (a :: c) = (a + c.sum).choose a * listMultinomial c := by
-  have hprod_pos : 0 < a.factorial * (c.map Nat.factorial).prod := by
-    refine Nat.mul_pos (Nat.factorial_pos a) ?_
+/-- Exact division formula `c.multinomial = c.sum.factorial / (c.map Nat.factorial).prod`. -/
+theorem multinomial_eq_div (c : List ℕ) :
+    c.multinomial = c.sum.factorial / (c.map Nat.factorial).prod := by
+  have hpos : 0 < (c.map Nat.factorial).prod := by
     induction c with
     | nil => simp
-    | cons x xs ih =>
+    | cons a c ih =>
       rw [List.map_cons, List.prod_cons]
-      exact Nat.mul_pos (Nat.factorial_pos x) ih
-  apply Nat.eq_of_mul_eq_mul_right hprod_pos
-  have hchoose : (a + c.sum).choose a * a.factorial * c.sum.factorial = (a + c.sum).factorial := by
-    simpa [Nat.add_sub_cancel_left] using
-      Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right a c.sum)
-  calc
-    listMultinomial (a :: c) * (a.factorial * (c.map Nat.factorial).prod)
-        = listMultinomial (a :: c) * ((a :: c).map Nat.factorial).prod := by
-          rw [List.map_cons, List.prod_cons]
-    _ = (a + c.sum).factorial := by
-          rw [listMultinomial_mul_prod_factorial, List.sum_cons]
-    _ = (a + c.sum).choose a * a.factorial * (c.sum).factorial := hchoose.symm
-    _ = (a + c.sum).choose a * a.factorial *
-          (listMultinomial c * (c.map Nat.factorial).prod) := by
-          rw [listMultinomial_mul_prod_factorial]
-    _ = ((a + c.sum).choose a * listMultinomial c) *
-          (a.factorial * (c.map Nat.factorial).prod) := by
-          ring
+      exact Nat.mul_pos (Nat.factorial_pos a) ih
+  rw [← multinomial_mul_prod_factorial, Nat.mul_div_cancel _ hpos]
+
+/-- Equivalence between `List.multinomial c` and `Nat.multinomial` indexed by `Fin c.length`. -/
+theorem multinomial_eq_nat_multinomial (c : List ℕ) :
+    c.multinomial = Nat.multinomial Finset.univ (fun i : Fin c.length ↦ c[i]) := by
+  rw [multinomial_eq_div, Nat.multinomial, sum_univ_getElem, prod_univ_factorial_getElem]
+
+end List
+
+namespace Nat
 
 /-- Positive-composition multinomial expansion of `Nat.orderedBell`:
 $\mathrm{orderedBell}(n) = \sum_{c \in \mathrm{posCompositions}(n)} \binom{n}{c_1, \dots, c_k}$. -/
 theorem orderedBell_eq_sum_posCompositions_multinomial (n : ℕ) :
-    orderedBell n = ∑ c ∈ Combinatorics.posCompositions n, listMultinomial c := by
+    orderedBell n = ∑ c ∈ Combinatorics.posCompositions n, c.multinomial := by
   refine Nat.strong_induction_on n fun n ih ↦ ?_
   cases n with
-  | zero => simp
+  | zero => simp [List.multinomial_nil]
   | succ m =>
     rw [orderedBell_eq_sum_Icc (m + 1) (Nat.succ_pos m),
       Combinatorics.sum_posCompositions_cons (Nat.succ_pos m)]
@@ -175,7 +174,7 @@ theorem orderedBell_eq_sum_posCompositions_multinomial (n : ℕ) :
     rw [ih (m + 1 - j) hlt, Finset.mul_sum]
     refine Finset.sum_congr rfl fun c hc ↦ ?_
     have hsum : c.sum = m + 1 - j := (Combinatorics.mem_posCompositions_iff.1 hc).2
-    rw [listMultinomial_cons, hsum, Nat.add_sub_cancel' hjm]
+    rw [List.multinomial_cons, hsum, Nat.add_sub_cancel' hjm]
 
 private lemma factorial_succ_mul_stirlingSecond_succ_eq (n k : ℕ) :
     (k + 1).factorial * (n + 1).stirlingSecond (k + 1) =
@@ -295,18 +294,18 @@ private lemma posCompositionsOfLength_succ_succ (k n : ℕ) :
     · exact hj1
     · exact hLpos x hxL
 
-/-- Exact evaluation of `Nat.listMultinomial` summed over positive compositions of fixed length `k`
+/-- Exact evaluation of `List.multinomial` summed over positive compositions of fixed length `k`
 and sum `n`:
 $\sum_{c \in \mathrm{posCompositionsOfLength}(k, n)} \binom{n}{c_1, \dots, c_k} = k!\,
 \genfrac{\{}{\}}{0pt}{}{n}{k}$. -/
-theorem sum_posCompositionsOfLength_listMultinomial (k n : ℕ) :
-    ∑ c ∈ Combinatorics.posCompositionsOfLength k n, listMultinomial c =
+theorem sum_posCompositionsOfLength_multinomial (k n : ℕ) :
+    ∑ c ∈ Combinatorics.posCompositionsOfLength k n, c.multinomial =
       k.factorial * n.stirlingSecond k := by
   induction k generalizing n with
   | zero =>
     rw [Combinatorics.posCompositionsOfLength_zero_left]
     cases n with
-    | zero => simp
+    | zero => simp [List.multinomial_nil]
     | succ m => simp
   | succ k ih =>
     cases n with
@@ -318,7 +317,7 @@ theorem sum_posCompositionsOfLength_listMultinomial (k n : ℕ) :
       · have hterm :
             ∑ j ∈ Finset.Icc 1 (m + 1),
                 ∑ c ∈ (Combinatorics.posCompositionsOfLength k (m + 1 - j)).image (List.cons j),
-                  listMultinomial c =
+                  c.multinomial =
               ∑ j ∈ Finset.Icc 1 (m + 1),
                 (m + 1).choose j * (k.factorial * (m + 1 - j).stirlingSecond k) := by
           refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -326,14 +325,14 @@ theorem sum_posCompositionsOfLength_listMultinomial (k n : ℕ) :
           rw [Finset.sum_image (fun _ _ _ _ h ↦ (List.cons.inj h).2)]
           have hcongr :
               ∑ L ∈ Combinatorics.posCompositionsOfLength k (m + 1 - j),
-                  listMultinomial (j :: L) =
+                  (j :: L).multinomial =
                 (m + 1).choose j *
-                  ∑ L ∈ Combinatorics.posCompositionsOfLength k (m + 1 - j), listMultinomial L := by
+                  ∑ L ∈ Combinatorics.posCompositionsOfLength k (m + 1 - j), L.multinomial := by
             rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun L hL ↦ ?_
             have hLsum : L.sum = m + 1 - j :=
               (Combinatorics.mem_posCompositionsOfLength_iff.1 hL).2.2
-            rw [listMultinomial_cons, hLsum, Nat.add_sub_cancel' hjm]
+            rw [List.multinomial_cons, hLsum, Nat.add_sub_cancel' hjm]
           rw [hcongr, ih (m + 1 - j)]
         rw [hterm, factorial_succ_mul_stirlingSecond_succ_eq]
         refine Finset.sum_nbij' (fun j ↦ m + 1 - j) (fun i ↦ m + 1 - i) ?_ ?_ ?_ ?_ ?_
@@ -364,7 +363,7 @@ $\mathrm{orderedBell}(n) = \sum_{k=0}^{n} \sum_{c \in \mathrm{posCompositionsOfL
 theorem orderedBell_eq_sum_range_posCompositionsOfLength_multinomial (n : ℕ) :
     orderedBell n =
       ∑ k ∈ Finset.range (n + 1),
-        ∑ c ∈ Combinatorics.posCompositionsOfLength k n, listMultinomial c := by
+        ∑ c ∈ Combinatorics.posCompositionsOfLength k n, c.multinomial := by
   rw [orderedBell_eq_sum_posCompositions_multinomial,
     Combinatorics.sum_posCompositions_eq_sum_posCompositionsOfLength]
 
@@ -373,7 +372,7 @@ theorem orderedBell_eq_sum_range_posCompositionsOfLength_multinomial (n : ℕ) :
 theorem orderedBell_eq_sum_Icc_posCompositionsOfLength_multinomial {n : ℕ} (hn : 1 ≤ n) :
     orderedBell n =
       ∑ k ∈ Finset.Icc 1 n,
-        ∑ c ∈ Combinatorics.posCompositionsOfLength k n, listMultinomial c := by
+        ∑ c ∈ Combinatorics.posCompositionsOfLength k n, c.multinomial := by
   rw [orderedBell_eq_sum_range_posCompositionsOfLength_multinomial,
     Finset.sum_range_eq_add_Ico _ (Nat.succ_pos n), Combinatorics.posCompositionsOfLength_zero_left,
     ite_eq_right (by omega), Finset.sum_empty, zero_add]
@@ -386,7 +385,7 @@ theorem orderedBell_eq_sum_composition_multinomial (n : ℕ) :
         Nat.multinomial Finset.univ (fun i : Fin c.blocks.length ↦ c.blocks[i]) := by
   rw [orderedBell_eq_sum_posCompositions_multinomial, ← Finset.sum_coe_sort]
   refine (Fintype.sum_equiv (Combinatorics.compositionEquivPosCompositions n) _ _ fun c ↦ ?_).symm
-  rw [← listMultinomial_def, Combinatorics.compositionEquivPosCompositions_apply]
+  rw [← List.multinomial_eq_nat_multinomial, Combinatorics.compositionEquivPosCompositions_apply]
 
 /-- Length-stratified (`1 ≤ k ≤ n`) `Composition n` multinomial expansion of `Nat.orderedBell` for
 `1 ≤ n`. -/
@@ -612,7 +611,7 @@ private def adjoinElemR {s : Finset α} {a : α} (ha : a ∉ s) (Q : Finpartitio
     _ = insert a s := by rw [Finset.insert_erase hC, Q.sup_parts]
   bot_notMem := by
     rw [Finset.mem_insert]; rintro (h | h)
-    exacts [Finset.insert_ne_empty a C h.symm, Q.bot_notMem (Finset.mem_of_mem_erase h)]
+    exacts [(Finset.insert_nonempty a C).ne_empty h.symm, Q.bot_notMem (Finset.mem_of_mem_erase h)]
 
 private lemma card_parts_adjoinElemR {s : Finset α} {a : α} (ha : a ∉ s) (Q : Finpartition s)
     (C : Finset α) (hC : C ∈ Q.parts) : #(adjoinElemR ha Q C hC).parts = #Q.parts := by
@@ -727,7 +726,8 @@ private lemma parts_restrict_insert_of_singleton_mem {s : Finset α} {a : α} (h
       (⟨(insert a s).erase a, Finset.erase_subset a _⟩ : {t : Finset α // t ⊆ insert a s}) =
         ⟨s, Finset.subset_insert a s⟩ :=
     Subtype.ext (Finset.erase_insert ha)
-  have h1 := congrArg (fun t : {t : Finset α // t ⊆ insert a s} ↦ (P.restrict t.2).parts) hs_erase
+  have h1 := congrArg (fun t : {t : Finset α // t ⊆ insert a s} ↦
+      (P.restrict t.property).parts) hs_erase
   exact h1.symm.trans (parts_restrict_erase_of_singleton_mem hPa)
 
 private lemma card_filter_card_parts_insert_sing {s' t : Finset α} {a : α} (ha : a ∉ s')
@@ -768,14 +768,13 @@ private lemma card_filter_card_parts_insert_sing {s' t : Finset α} {a : α} (ha
     have hunion : s' ⊔ {a} = insert a s' := by
       ext x; simp [Finset.mem_insert]
     let P : Finpartition (insert a s') :=
-      Q.extend (Finset.singleton_ne_empty a) (Finset.disjoint_singleton_right.2 ha) hunion
+      Q.extend (Finset.singleton_nonempty a).ne_empty (Finset.disjoint_singleton_right.2 ha) hunion
     have hPa : P.part a = {a} :=
       part_eq_of_mem _ (by simp [P, extend_parts]) (Finset.mem_singleton_self a)
     have hPcard : #P.parts = k + 1 := by
       rw [card_extend, hQcard]
     have hrestrict : P.restrict (Finset.subset_insert a s') = Q :=
       restrict_extend Q _ (Finset.disjoint_singleton_right.2 ha) hunion
-        (Finset.subset_insert a s')
     have hPinj : (t : Set α).InjOn P.part :=
       (injOn_part_restrict_iff hts' P).1 (hrestrict ▸ hQinj)
     exact ⟨P, Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hPcard, hPinj⟩,
@@ -931,7 +930,7 @@ private lemma card_filter_card_parts_eq_rStirlingSecond_aux :
 end RStirlingFinpartition
 
 private lemma injective_fin_iff_injOn {γ : Type*} (r n : ℕ) (g : Fin (n + r) → γ) :
-    Function.Injective (fun i : Fin r ↦ g ⟨i.1, by omega⟩) ↔
+    Function.Injective (fun i : Fin r ↦ g ⟨i.val, by omega⟩) ↔
       ((Finset.univ.map (Fin.castLEEmb (Nat.le_add_left r n)) : Finset (Fin (n + r))) :
         Set (Fin (n + r))).InjOn g := by
   let emb : Fin r ↪ Fin (n + r) := Fin.castLEEmb (Nat.le_add_left r n)
@@ -940,8 +939,8 @@ private lemma injective_fin_iff_injOn {γ : Type*} (r n : ℕ) (g : Fin (n + r) 
     rw [Finset.mem_coe, Finset.mem_map] at hx hy
     rcases hx with ⟨i, _, rfl⟩
     rcases hy with ⟨j, _, rfl⟩
-    have hfin : (⟨i.1, by omega⟩ : Fin (n + r)) = emb i := rfl
-    have hfin' : (⟨j.1, by omega⟩ : Fin (n + r)) = emb j := rfl
+    have hfin : (⟨i.val, by omega⟩ : Fin (n + r)) = emb i := rfl
+    have hfin' : (⟨j.val, by omega⟩ : Fin (n + r)) = emb j := rfl
     rw [← hfin, ← hfin'] at hxy
     exact congrArg emb (hinj hxy)
   · intro hinj i j hxy
@@ -967,13 +966,13 @@ theorem card_filter_card_parts_eq_rStirlingSecond {α : Type*} [DecidableEq α]
 where the first `r` elements `0, ..., r - 1` lie in pairwise distinct blocks. -/
 theorem card_filter_card_parts_eq_inj_fin (r n k : ℕ) :
     #{P : Finpartition (Finset.univ : Finset (Fin (n + r))) |
-        #P.parts = k ∧ Function.Injective (fun i : Fin r ↦ P.part ⟨i.1, by omega⟩)} =
+        #P.parts = k ∧ Function.Injective (fun i : Fin r ↦ P.part ⟨i.val, by omega⟩)} =
       Nat.rStirlingSecond r (n + r) k := by
   classical
   let t : Finset (Fin (n + r)) := Finset.univ.map (Fin.castLEEmb (Nat.le_add_left r n))
   have hfilt :
       (Finset.univ.filter fun P : Finpartition (Finset.univ : Finset (Fin (n + r))) ↦
-          #P.parts = k ∧ Function.Injective (fun i : Fin r ↦ P.part ⟨i.1, by omega⟩)) =
+          #P.parts = k ∧ Function.Injective (fun i : Fin r ↦ P.part ⟨i.val, by omega⟩)) =
         Finset.univ.filter fun P : Finpartition (Finset.univ : Finset (Fin (n + r))) ↦
           #P.parts = k ∧ (t : Set (Fin (n + r))).InjOn P.part := by
     ext P
@@ -1006,32 +1005,32 @@ private noncomputable def surjectiveInjOnEquivSigmaFinpartition {α β : Type*} 
     [DecidableEq α] [Fintype β] [DecidableEq β] (t : Finset α) :
     (Σ P : {P : Finpartition (Finset.univ : Finset α) //
         #P.parts = Fintype.card β ∧ (t : Set α).InjOn P.part},
-      (P.1.parts ≃ β)) ≃ {f : α → β // Function.Surjective f ∧ (t : Set α).InjOn f} := by
+      (P.val.parts ≃ β)) ≃ {f : α → β // Function.Surjective f ∧ (t : Set α).InjOn f} := by
   refine Equiv.ofBijective (fun p ↦
-    ⟨fun x ↦ p.2 ⟨p.1.1.part x, p.1.1.part_mem.2 (Finset.mem_univ x)⟩,
+    ⟨fun x ↦ p.2 ⟨p.1.val.part x, p.1.val.part_mem.2 (Finset.mem_univ x)⟩,
       fun b ↦ ?_, fun x hx y hy hxy ↦ ?_⟩) ⟨?_, ?_⟩
   · let C := p.2.symm b
-    obtain ⟨x, hx⟩ := p.1.1.nonempty_of_mem_parts C.2
+    obtain ⟨x, hx⟩ := p.1.val.nonempty_of_mem_parts C.property
     refine ⟨x, ?_⟩
     dsimp only
-    have hpart : (⟨p.1.1.part x, p.1.1.part_mem.2 (Finset.mem_univ x)⟩ : p.1.1.parts) = C :=
-      Subtype.ext (p.1.1.part_eq_of_mem C.2 hx)
+    have hpart : (⟨p.1.val.part x, p.1.val.part_mem.2 (Finset.mem_univ x)⟩ : p.1.val.parts) = C :=
+      Subtype.ext (p.1.val.part_eq_of_mem C.property hx)
     rw [hpart, Equiv.apply_symm_apply]
-  · exact p.1.2.2 hx hy (congrArg Subtype.val (p.2.injective hxy))
+  · exact p.1.property.2 hx hy (congrArg Subtype.val (p.2.injective hxy))
   · rintro ⟨p₁, e₁⟩ ⟨p₂, e₂⟩ hEq
     have hfeq := congrFun (congrArg Subtype.val hEq)
     have hP : p₁ = p₂ := Subtype.ext <| Finpartition.ext_of_part fun a _ ↦ Finset.ext fun y ↦ by
-      rw [p₁.1.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a),
-        p₂.1.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a)]
+      rw [p₁.val.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a),
+        p₂.val.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a)]
       exact ⟨fun hp ↦ congrArg Subtype.val <| e₂.injective <|
           (hfeq y).symm.trans ((congrArg e₁ (Subtype.ext hp)).trans (hfeq a)),
         fun hp ↦ congrArg Subtype.val <| e₁.injective <|
           (hfeq y).trans ((congrArg e₂ (Subtype.ext hp)).trans (hfeq a).symm)⟩
     subst hP
     refine Sigma.ext rfl (heq_of_eq (Equiv.ext fun C ↦ ?_))
-    obtain ⟨x, hx⟩ := p₁.1.nonempty_of_mem_parts C.2
-    have hC : (⟨p₁.1.part x, p₁.1.part_mem.2 (Finset.mem_univ x)⟩ : p₁.1.parts) = C :=
-      Subtype.ext (p₁.1.part_eq_of_mem C.2 hx)
+    obtain ⟨x, hx⟩ := p₁.val.nonempty_of_mem_parts C.property
+    have hC : (⟨p₁.val.part x, p₁.val.part_mem.2 (Finset.mem_univ x)⟩ : p₁.val.parts) = C :=
+      Subtype.ext (p₁.val.part_eq_of_mem C.property hx)
     simpa [hC] using hfeq x
   · rintro ⟨f, hf, hinj_t⟩
     let P := fiberFinpartitionR f hf
@@ -1063,7 +1062,8 @@ private noncomputable def surjectiveInjOnEquivSigmaFinpartition {α β : Type*} 
     refine ⟨⟨⟨P, hPcard, hPinj⟩, (Equiv.ofBijective g hg_bij).symm⟩,
       Subtype.ext (funext fun x ↦ ?_)⟩
     have hpart : (⟨P.part x, P.part_mem.2 (Finset.mem_univ x)⟩ : P.parts) = g (f x) :=
-      Subtype.ext (P.part_eq_of_mem (g (f x)).2 (Finset.mem_filter.2 ⟨Finset.mem_univ x, rfl⟩))
+      Subtype.ext (P.part_eq_of_mem (g (f x)).property
+          (Finset.mem_filter.2 ⟨Finset.mem_univ x, rfl⟩))
     dsimp only
     rw [hpart]
     exact (Equiv.ofBijective g hg_bij).symm_apply_apply (f x)
@@ -1081,8 +1081,9 @@ theorem card_filter_surjective_injOn {α β : Type*} [Fintype α] [DecidableEq �
   have hfib :
       ∀ P : {P : Finpartition (Finset.univ : Finset α) //
           #P.parts = Fintype.card β ∧ (t : Set α).InjOn P.part},
-        Fintype.card (P.1.parts ≃ β) = (Fintype.card β).factorial := fun P ↦ by
-    have hcard : Fintype.card P.1.parts = Fintype.card β := (Fintype.card_coe P.1.parts).trans P.2.1
+        Fintype.card (P.val.parts ≃ β) = (Fintype.card β).factorial := fun P ↦ by
+    have hcard : Fintype.card P.val.parts = Fintype.card β :=
+        (Fintype.card_coe P.val.parts).trans P.property.1
     rw [Fintype.card_equiv (Fintype.equivOfCardEq hcard), hcard]
   simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_subtype,
     Finpartition.card_filter_card_parts_eq_rStirlingSecond Finset.univ t (Finset.subset_univ t),
@@ -1092,13 +1093,13 @@ theorem card_filter_surjective_injOn {α β : Type*} [Fintype α] [DecidableEq �
 `Fin (n + r) → Fin (k + r)` injective on the first `r` coordinates. -/
 theorem card_filter_surjective_fin_add (r n k : ℕ) :
     #{f : Fin (n + r) → Fin (k + r) |
-        Function.Surjective f ∧ Function.Injective (fun i : Fin r ↦ f ⟨i.1, by omega⟩)} =
+        Function.Surjective f ∧ Function.Injective (fun i : Fin r ↦ f ⟨i.val, by omega⟩)} =
       (k + r).factorial * Nat.rStirlingSecond r (n + r) (k + r) := by
   classical
   let t : Finset (Fin (n + r)) := Finset.univ.map (Fin.castLEEmb (Nat.le_add_left r n))
   have hfilt :
       (Finset.univ.filter fun f : Fin (n + r) → Fin (k + r) ↦
-          Function.Surjective f ∧ Function.Injective (fun i : Fin r ↦ f ⟨i.1, by omega⟩)) =
+          Function.Surjective f ∧ Function.Injective (fun i : Fin r ↦ f ⟨i.val, by omega⟩)) =
         Finset.univ.filter fun f : Fin (n + r) → Fin (k + r) ↦
           Function.Surjective f ∧ (t : Set (Fin (n + r))).InjOn f := by
     ext f
@@ -1262,7 +1263,7 @@ theorem rOrderedBell_eq_sum_card_surjective (r n : ℕ) :
     rOrderedBell r n =
       ∑ k ∈ Finset.range (n + 1),
         #{f : Fin (n + r) → Fin (k + r) |
-          Function.Surjective f ∧ Function.Injective (fun i : Fin r ↦ f ⟨i.1, by omega⟩)} := by
+          Function.Surjective f ∧ Function.Injective (fun i : Fin r ↦ f ⟨i.val, by omega⟩)} := by
   rw [rOrderedBell_def]
   exact Finset.sum_congr rfl fun k _ ↦ (Finset.card_filter_surjective_fin_add r n k).symm
 
@@ -1304,15 +1305,15 @@ theorem exists_rStirling_rOrderedBell_witness :
       orderedBell 4 = 75 ∧
       rOrderedBell 2 2 ≠ orderedBell 4 ∧
       #{P : Finpartition (Finset.univ : Finset (Fin 4)) |
-          #P.parts = 3 ∧ Function.Injective (fun i : Fin 2 ↦ P.part ⟨i.1, by omega⟩)} = 5 ∧
+          #P.parts = 3 ∧ Function.Injective (fun i : Fin 2 ↦ P.part ⟨i.val, by omega⟩)} = 5 ∧
       #{P : Finpartition (Finset.univ : Finset (Fin 4)) | #P.parts = 3} = 6 := by
   refine ⟨inferInstance, rStirlingSecond_two_four_three, by decide, by decide,
     rOrderedBell_two_one, rOrderedBell_two_two, orderedBell_four, by decide, ?_, ?_⟩
   · have h4 :
         #{P : Finpartition (Finset.univ : Finset (Fin 4)) |
-            #P.parts = 3 ∧ Function.Injective (fun i : Fin 2 ↦ P.part ⟨i.1, by omega⟩)} =
+            #P.parts = 3 ∧ Function.Injective (fun i : Fin 2 ↦ P.part ⟨i.val, by omega⟩)} =
           #{P : Finpartition (Finset.univ : Finset (Fin (2 + 2))) |
-            #P.parts = 3 ∧ Function.Injective (fun i : Fin 2 ↦ P.part ⟨i.1, by omega⟩)} := rfl
+            #P.parts = 3 ∧ Function.Injective (fun i : Fin 2 ↦ P.part ⟨i.val, by omega⟩)} := rfl
     rw [h4, Finpartition.card_filter_card_parts_eq_inj_fin, rStirlingSecond_two_four_three]
   · rw [Finpartition.card_filter_card_parts_eq, Finset.card_univ, Fintype.card_fin]; decide
 

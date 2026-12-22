@@ -42,6 +42,11 @@ abuts any bounded open gap of `K` or either outer endpoint `sInf K`, `sSup K` is
 - `PaperLib.Real.IsMCantorval`
 - `PaperLib.Real.exists_strictMono_homeomorph_Icc_modelCantorval`
 - `PaperLib.Real.isMCantorval_of_regular_no_endpoint_intervals`
+
+## References
+
+* Dmytro Karvatskyi, *Topological, metric and fractal properties of one family of self-similar
+  sets*, arXiv:2603.07575 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,11 +272,11 @@ theorem not_totallyDisconnectedSpace_modelCantorval :
     Or.inr (mem_iUnion.mpr ⟨0, by
       rw [Nat.mul_zero, cantorGapStage_zero]
       exact ⟨by linarith, by linarith⟩⟩)
-  let g : ↥(Set.Icc (2 / 5 : ℝ) (3 / 5)) → ↥modelCantorval := fun x ↦ ⟨x.1, hsub x.2⟩
+  let g : ↥(Set.Icc (2 / 5 : ℝ) (3 / 5)) → ↥modelCantorval := fun x ↦ ⟨x.val, hsub x.property⟩
   have : PreconnectedSpace ↥(Set.Icc (2 / 5 : ℝ) (3 / 5)) :=
     Subtype.preconnectedSpace isPreconnected_Icc
   have hpre : IsPreconnected (Set.range g) :=
-    isPreconnected_range (continuous_subtype_val.subtype_mk _)
+    isPreconnected_range (continuous_subtypeVal.subtype_mk _)
   have hp : g ⟨2 / 5, le_rfl, by norm_num⟩ = g ⟨3 / 5, by norm_num, le_rfl⟩ :=
     htd.isTotallyDisconnected_univ _ (subset_univ _) hpre ⟨_, rfl⟩ ⟨_, rfl⟩
   have hval : (2 / 5 : ℝ) = 3 / 5 := congrArg Subtype.val hp
@@ -410,7 +415,7 @@ private lemma not_same_component_of_lt {xPt : ℕ → ↥modelCantorval}
     {k₁ k₂ : ℕ} (hlt : k₁ < k₂) (hconn : xPt k₂ ∈ connectedComponent (xPt k₁)) : False := by
   have himg : IsPreconnected ((Subtype.val : ↥modelCantorval → ℝ) ''
       connectedComponent (xPt k₁)) :=
-    isPreconnected_connectedComponent.image Subtype.val continuous_subtype_val.continuousOn
+    isPreconnected_connectedComponent.image Subtype.val continuous_subtypeVal.continuousOn
   have hord := isPreconnected_iff_ordConnected.mp himg
   have hk_le : (1 / 9 : ℝ) ^ k₂ ≤ (1 / 9 : ℝ) ^ (k₁ + 1) :=
     pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.succ_le_of_lt hlt)
@@ -665,9 +670,9 @@ private lemma exists_colored_orderIso {α β : Type*} [LinearOrder α] [LinearOr
   obtain ⟨eα, heα⟩ := exists_surjective_nat α
   obtain ⟨eβ, heβ⟩ := exists_surjective_nat β
   have hstep (s : { s : Finset (α × β) // IsGoodRel cα cβ s }) (n : ℕ) :
-      ∃ s' : Finset (α × β), s.1 ⊆ s' ∧ IsGoodRel cα cβ s' ∧
+      ∃ s' : Finset (α × β), s.val ⊆ s' ∧ IsGoodRel cα cβ s' ∧
         (∃ b : β, (eα n, b) ∈ s') ∧ (∃ a : α, (a, eβ n) ∈ s') := by
-    obtain ⟨s₁, hsub₁, hg₁, b, hb⟩ := exists_extend_left hβ_ex hβ_lt hβ_gt hβ_btwn s.2 (eα n)
+    obtain ⟨s₁, hsub₁, hg₁, b, hb⟩ := exists_extend_left hβ_ex hβ_lt hβ_gt hβ_btwn s.property (eα n)
     obtain ⟨s₂_sw, hsub₂_sw, hg₂_sw, a, ha_sw⟩ :=
       exists_extend_left hα_ex hα_lt hα_gt hα_btwn (isGoodRel_swap cα cβ s₁ hg₁) (eβ n)
     let s₂ := s₂_sw.image Prod.swap
@@ -682,21 +687,21 @@ private lemma exists_colored_orderIso {α β : Type*} [LinearOrder α] [LinearOr
   let chain : ℕ → { s : Finset (α × β) // IsGoodRel cα cβ s } :=
     Nat.rec (motive := fun _ ↦ { s : Finset (α × β) // IsGoodRel cα cβ s })
       ⟨∅, by simp [IsGoodRel]⟩ fun n s ↦ ⟨(hstep s n).choose, (hstep s n).choose_spec.2.1⟩
-  have hchain_mono : Monotone (fun n ↦ (chain n).1) :=
+  have hchain_mono : Monotone (fun n ↦ (chain n).val) :=
     monotone_nat_of_le_succ fun n ↦ (hstep (chain n) n).choose_spec.1
-  have hdom (a : α) : ∃ n b, (a, b) ∈ (chain n).1 := by
+  have hdom (a : α) : ∃ n b, (a, b) ∈ (chain n).val := by
     obtain ⟨n, rfl⟩ := heα a
     obtain ⟨b, hb⟩ := (hstep (chain n) n).choose_spec.2.2.1
     exact ⟨n + 1, b, hb⟩
-  have hcod (b : β) : ∃ n a, (a, b) ∈ (chain n).1 := by
+  have hcod (b : β) : ∃ n a, (a, b) ∈ (chain n).val := by
     obtain ⟨n, rfl⟩ := heβ b
     obtain ⟨a, ha⟩ := (hstep (chain n) n).choose_spec.2.2.2
     exact ⟨n + 1, a, ha⟩
   let f : α → β := fun a ↦ (hdom a).choose_spec.choose
-  have hf_mem (a : α) : (a, f a) ∈ (chain (hdom a).choose).1 := (hdom a).choose_spec.choose_spec
+  have hf_mem (a : α) : (a, f a) ∈ (chain (hdom a).choose).val := (hdom a).choose_spec.choose_spec
   have huniq {n₁ n₂ : ℕ} {a₁ a₂ : α} {b₁ b₂ : β}
-      (h₁ : (a₁, b₁) ∈ (chain n₁).1) (h₂ : (a₂, b₂) ∈ (chain n₂).1) : a₁ ≤ a₂ ↔ b₁ ≤ b₂ :=
-    (chain (max n₁ n₂)).2.2 (a₁, b₁) (hchain_mono (le_max_left n₁ n₂) h₁)
+      (h₁ : (a₁, b₁) ∈ (chain n₁).val) (h₂ : (a₂, b₂) ∈ (chain n₂).val) : a₁ ≤ a₂ ↔ b₁ ≤ b₂ :=
+    (chain (max n₁ n₂)).property.2 (a₁, b₁) (hchain_mono (le_max_left n₁ n₂) h₁)
       (a₂, b₂) (hchain_mono (le_max_right n₁ n₂) h₂)
   have hf_le (a₁ a₂ : α) : f a₁ ≤ f a₂ ↔ a₁ ≤ a₂ := (huniq (hf_mem a₁) (hf_mem a₂)).symm
   have hf_surj : Surjective f := fun b ↦ by
@@ -705,7 +710,7 @@ private lemma exists_colored_orderIso {α β : Type*} [LinearOrder α] [LinearOr
   have hf_inj : Injective f := fun a₁ a₂ h ↦
     le_antisymm ((hf_le a₁ a₂).mp h.le) ((hf_le a₂ a₁).mp h.ge)
   exact ⟨{ Equiv.ofBijective f ⟨hf_inj, hf_surj⟩ with map_rel_iff' := fun {a₁ a₂} ↦ hf_le a₁ a₂ },
-    fun a ↦ (chain (hdom a).choose).2.1 (a, f a) (hf_mem a)⟩
+    fun a ↦ (chain (hdom a).choose).property.1 (a, f a) (hf_mem a)⟩
 
 end ColoredBackAndForth
 
@@ -812,7 +817,7 @@ private lemma exists_isGapComp_of_notMem {K : Set ℝ} (hK_comp : IsCompact K) (
 
 private lemma exists_comp_inter_Ioo {K : Set ℝ} (hK_comp : IsCompact K) (hK_ne : K.Nonempty)
     {u v : ℝ} (huv : u < v) (hu : sInf K ≤ u) (hv : v ≤ sSup K) :
-    ∃ A : Comp K, (Set.Ioo u v ∩ Set.Ioo A.1.2.1 A.1.2.2).Nonempty := by
+    ∃ A : Comp K, (Set.Ioo u v ∩ Set.Ioo A.val.2.1 A.val.2.2).Nonempty := by
   by_cases hoo : Set.Ioo u v ⊆ K
   · have hm_uv : (u + v) / 2 ∈ Set.Ioo u v := ⟨by linarith, by linarith⟩
     obtain ⟨I, hI, hmI⟩ := exists_isIntComp_of_mem_interior hK_comp
@@ -824,7 +829,7 @@ private lemma exists_comp_inter_Ioo {K : Set ℝ} (hK_comp : IsCompact K) (hK_ne
     exact ⟨⟨(false, G), hG⟩, w, hw_uv, hwG⟩
 
 private lemma comp_endpoints_mem_K {K : Set ℝ} (hK_closed : IsClosed K) (A : Comp K) :
-    A.1.2.1 ∈ K ∧ A.1.2.2 ∈ K := by
+    A.val.2.1 ∈ K ∧ A.val.2.2 ∈ K := by
   rcases A with ⟨⟨col, l, r⟩, hA⟩
   cases col
   · exact ⟨hA.2.1, hA.2.2.1⟩
@@ -832,12 +837,12 @@ private lemma comp_endpoints_mem_K {K : Set ℝ} (hK_closed : IsClosed K) (A : C
       closure_Ioo hA.1.ne ▸ hK_closed.closure_subset_iff.mpr hA.2.1
     exact ⟨hsub ⟨le_rfl, hA.1.le⟩, hsub ⟨hA.1.le, le_rfl⟩⟩
 
-private lemma comp_lt_self {K : Set ℝ} (A : Comp K) : A.1.2.1 < A.1.2.2 := by
+private lemma comp_lt_self {K : Set ℝ} (A : Comp K) : A.val.2.1 < A.val.2.2 := by
   rcases A with ⟨⟨col, l, r⟩, hA⟩
   cases col <;> exact hA.1
 
 private lemma comp_endpoints_notMem_interior {K : Set ℝ} (A : Comp K) :
-    A.1.2.1 ∉ interior K ∧ A.1.2.2 ∉ interior K := by
+    A.val.2.1 ∉ interior K ∧ A.val.2.2 ∉ interior K := by
   rcases A with ⟨⟨col, l, r⟩, hA⟩
   cases col
   · have hdisj : Disjoint (Set.Ioo l r) K := hA.2.2.2
@@ -864,10 +869,10 @@ private lemma comp_strict_bounds {K : Set ℝ}
     (hK_end : ∀ δ > 0, ¬ Set.Icc (sInf K) (sInf K + δ) ⊆ K ∧
       ¬ Set.Icc (sSup K - δ) (sSup K) ⊆ K)
     (A : Comp K) :
-    sInf K < A.1.2.1 ∧ A.1.2.2 < sSup K := by
+    sInf K < A.val.2.1 ∧ A.val.2.2 < sSup K := by
   obtain ⟨hAl_K, hAr_K⟩ := comp_endpoints_mem_K hK_comp.isClosed A
-  have hal_le : sInf K ≤ A.1.2.1 := csInf_le hK_comp.bddBelow hAl_K
-  have har_le : A.1.2.2 ≤ sSup K := le_csSup hK_comp.bddAbove hAr_K
+  have hal_le : sInf K ≤ A.val.2.1 := csInf_le hK_comp.bddBelow hAl_K
+  have har_le : A.val.2.2 ≤ sSup K := le_csSup hK_comp.bddAbove hAr_K
   have hlt := comp_lt_self A
   have hint_sub_oo : interior K ⊆ Set.Ioo (sInf K) (sSup K) := fun z hz ↦ by
     obtain ⟨s, hs, hbs⟩ := exists_Ioo_subset_of_mem_interior hz
@@ -901,8 +906,8 @@ private lemma comp_disjoint_closures {K : Set ℝ}
     (hK_gap : ∀ c d : ℝ, c ∈ K → d ∈ K → c < d → Disjoint (Set.Ioo c d) K →
       ∀ δ > 0, ¬ Set.Icc (c - δ) c ⊆ K ∧ ¬ Set.Icc d (d + δ) ⊆ K)
     {A B : Comp K} (hne : A ≠ B) :
-    A.1.2.2 < B.1.2.1 ∨ B.1.2.2 < A.1.2.1 := by
-  have hdisj_oo : Disjoint (Set.Ioo A.1.2.1 A.1.2.2) (Set.Ioo B.1.2.1 B.1.2.2) := by
+    A.val.2.2 < B.val.2.1 ∨ B.val.2.2 < A.val.2.1 := by
+  have hdisj_oo : Disjoint (Set.Ioo A.val.2.1 A.val.2.2) (Set.Ioo B.val.2.1 B.val.2.2) := by
     by_contra hnot_disj
     obtain ⟨x, hxA, hxB⟩ := Set.not_disjoint_iff.mp hnot_disj
     rcases A with ⟨⟨cA, lA, rA⟩, hA⟩
@@ -943,20 +948,20 @@ private lemma comp_disjoint_closures {K : Set ℝ}
       exact hne (Subtype.ext (by simp [hl_eq, hr_eq]))
   have hltA := comp_lt_self A
   have hltB := comp_lt_self B
-  have hle_or : A.1.2.2 ≤ B.1.2.1 ∨ B.1.2.2 ≤ A.1.2.1 := by
+  have hle_or : A.val.2.2 ≤ B.val.2.1 ∨ B.val.2.2 ≤ A.val.2.1 := by
     by_contra hboth
     push Not at hboth
-    set L := max A.1.2.1 B.1.2.1
-    set R := min A.1.2.2 B.1.2.2
+    set L := max A.val.2.1 B.val.2.1
+    set R := min A.val.2.2 B.val.2.2
     have hLR : L < R := by simp [L, R, lt_min_iff, max_lt_iff, hltA, hltB, hboth.1, hboth.2]
-    have hmA : (L + R) / 2 ∈ Set.Ioo A.1.2.1 A.1.2.2 :=
-      ⟨(le_max_left A.1.2.1 B.1.2.1).trans_lt (by linarith),
-        (by linarith : (L + R) / 2 < R).trans_le (min_le_left A.1.2.2 B.1.2.2)⟩
-    have hmB : (L + R) / 2 ∈ Set.Ioo B.1.2.1 B.1.2.2 :=
-      ⟨(le_max_right A.1.2.1 B.1.2.1).trans_lt (by linarith),
-        (by linarith : (L + R) / 2 < R).trans_le (min_le_right A.1.2.2 B.1.2.2)⟩
+    have hmA : (L + R) / 2 ∈ Set.Ioo A.val.2.1 A.val.2.2 :=
+      ⟨(le_max_left A.val.2.1 B.val.2.1).trans_lt (by linarith),
+        (by linarith : (L + R) / 2 < R).trans_le (min_le_left A.val.2.2 B.val.2.2)⟩
+    have hmB : (L + R) / 2 ∈ Set.Ioo B.val.2.1 B.val.2.2 :=
+      ⟨(le_max_right A.val.2.1 B.val.2.1).trans_lt (by linarith),
+        (by linarith : (L + R) / 2 < R).trans_le (min_le_right A.val.2.2 B.val.2.2)⟩
     exact Set.disjoint_left.mp hdisj_oo hmA hmB
-  have hno_touch {X Y : Comp K} (heq : X.1.2.2 = Y.1.2.1) : False := by
+  have hno_touch {X Y : Comp K} (heq : X.val.2.2 = Y.val.2.1) : False := by
     rcases X with ⟨⟨cX, lX, rX⟩, hX⟩
     rcases Y with ⟨⟨cY, lY, rY⟩, hY⟩
     dsimp only at heq hX hY
@@ -990,9 +995,9 @@ private lemma exists_both_colors_in_Ioo {K : Set ℝ}
     {u v : ℝ} (hu_lb : sInf K ≤ u) (hv_ub : v ≤ sSup K)
     (hu_K : u ∈ K) (hv_K : v ∈ K) (hu_not_int : u ∉ interior K)
     (hnot_sub : ¬ Set.Icc u v ⊆ K)
-    (hu_ne : ∀ C : Comp K, C.1.2.1 ≠ u) (hv_ne : ∀ C : Comp K, C.1.2.2 ≠ v)
+    (hu_ne : ∀ C : Comp K, C.val.2.1 ≠ u) (hv_ne : ∀ C : Comp K, C.val.2.2 ≠ v)
     (col : Bool) :
-    ∃ C : Comp K, C.1.1 = col ∧ u < C.1.2.1 ∧ C.1.2.2 < v := by
+    ∃ C : Comp K, C.val.1 = col ∧ u < C.val.2.1 ∧ C.val.2.2 < v := by
   have hnot_oo : ¬ Set.Ioo u v ⊆ K := fun hoo ↦ hnot_sub fun z ⟨hz1, hz2⟩ ↦ by
     rcases eq_or_lt_of_le hz1 with rfl | h1
     · exact hu_K
@@ -1037,11 +1042,11 @@ private lemma comp_density_suite {K : Set ℝ}
       ∀ δ > 0, ¬ Set.Icc (c - δ) c ⊆ K ∧ ¬ Set.Icc d (d + δ) ⊆ K)
     (hK_end : ∀ δ > 0, ¬ Set.Icc (sInf K) (sInf K + δ) ⊆ K ∧
       ¬ Set.Icc (sSup K - δ) (sSup K) ⊆ K) :
-    (∀ col : Bool, ∃ C : Comp K, C.1.1 = col) ∧
-    (∀ (B : Comp K) (col : Bool), ∃ C : Comp K, C.1.2.1 < B.1.2.1 ∧ C.1.1 = col) ∧
-    (∀ (A : Comp K) (col : Bool), ∃ C : Comp K, A.1.2.1 < C.1.2.1 ∧ C.1.1 = col) ∧
-    (∀ {A B : Comp K}, A.1.2.1 < B.1.2.1 → ∀ col : Bool,
-      ∃ C : Comp K, A.1.2.1 < C.1.2.1 ∧ C.1.2.1 < B.1.2.1 ∧ C.1.1 = col) := by
+    (∀ col : Bool, ∃ C : Comp K, C.val.1 = col) ∧
+    (∀ (B : Comp K) (col : Bool), ∃ C : Comp K, C.val.2.1 < B.val.2.1 ∧ C.val.1 = col) ∧
+    (∀ (A : Comp K) (col : Bool), ∃ C : Comp K, A.val.2.1 < C.val.2.1 ∧ C.val.1 = col) ∧
+    (∀ {A B : Comp K}, A.val.2.1 < B.val.2.1 → ∀ col : Bool,
+      ∃ C : Comp K, A.val.2.1 < C.val.2.1 ∧ C.val.2.1 < B.val.2.1 ∧ C.val.1 = col) := by
   obtain ⟨x₀, hx₀⟩ := hK_int
   obtain ⟨I₀, hI₀, _⟩ := exists_isIntComp_of_mem_interior hK_comp hx₀
   have hbounds₀ := comp_strict_bounds hK_comp hK_ne hK_reg hK_end ⟨(true, I₀), hI₀⟩
@@ -1051,23 +1056,23 @@ private lemma comp_density_suite {K : Set ℝ}
   have ha_not_int : sInf K ∉ interior K := fun h ↦ by
     obtain ⟨s, hs, hbs⟩ := exists_Ioo_subset_of_mem_interior h
     linarith [csInf_le hK_comp.bddBelow (hbs ⟨by linarith, by linarith⟩ : sInf K - s / 2 ∈ K)]
-  have hne_inf (C : Comp K) : C.1.2.1 ≠ sInf K :=
+  have hne_inf (C : Comp K) : C.val.2.1 ≠ sInf K :=
     (comp_strict_bounds hK_comp hK_ne hK_reg hK_end C).1.ne'
-  have hne_sup (C : Comp K) : C.1.2.2 ≠ sSup K :=
+  have hne_sup (C : Comp K) : C.val.2.2 ≠ sSup K :=
     (comp_strict_bounds hK_comp hK_ne hK_reg hK_end C).2.ne
-  have hne_right (A C : Comp K) : C.1.2.1 ≠ A.1.2.2 := fun hEq ↦ by
+  have hne_right (A C : Comp K) : C.val.2.1 ≠ A.val.2.2 := fun hEq ↦ by
     by_cases hCA : C = A
     · exact (comp_lt_self A).ne (hCA ▸ hEq)
     · rcases comp_disjoint_closures hK_comp.isClosed hK_reg hK_gap hCA with h1 | h2
       · linarith [comp_lt_self C, comp_lt_self A]
       · exact h2.ne' hEq
-  have hne_left (B C : Comp K) : C.1.2.2 ≠ B.1.2.1 := fun hEq ↦ by
+  have hne_left (B C : Comp K) : C.val.2.2 ≠ B.val.2.1 := fun hEq ↦ by
     by_cases hCB : C = B
     · exact (comp_lt_self B).ne' (hCB ▸ hEq)
     · rcases comp_disjoint_closures hK_comp.isClosed hK_reg hK_gap hCB with h1 | h2
       · exact h1.ne hEq
       · linarith [comp_lt_self C, comp_lt_self B]
-  have hnot_right_Icc (A : Comp K) {v : ℝ} (hAv : A.1.2.2 < v) : ¬ Set.Icc A.1.2.2 v ⊆ K := by
+  have hnot_right_Icc (A : Comp K) {v : ℝ} (hAv : A.val.2.2 < v) : ¬ Set.Icc A.val.2.2 v ⊆ K := by
     rcases A with ⟨⟨cA, lA, rA⟩, hA⟩
     dsimp only at hAv
     cases cA
@@ -1090,8 +1095,8 @@ private lemma comp_density_suite {K : Set ℝ}
       le_rfl ((comp_lt_self B).le.trans hB_bounds.2.le) ha_K
       (comp_endpoints_mem_K hK_comp.isClosed B).1 ha_not_int
       (by
-        have he := (hK_end (B.1.2.1 - sInf K) (by linarith [hB_bounds.1])).1
-        rwa [show sInf K + (B.1.2.1 - sInf K) = B.1.2.1 by ring] at he)
+        have he := (hK_end (B.val.2.1 - sInf K) (by linarith [hB_bounds.1])).1
+        rwa [show sInf K + (B.val.2.1 - sInf K) = B.val.2.1 by ring] at he)
       hne_inf (hne_left B) col
     exact ⟨C, (comp_lt_self C).trans hCr, hcol⟩
   · have hA_bounds := comp_strict_bounds hK_comp hK_ne hK_reg hK_end A
@@ -1101,8 +1106,8 @@ private lemma comp_density_suite {K : Set ℝ}
       (comp_endpoints_notMem_interior A).2 (hnot_right_Icc A hA_bounds.2)
       (hne_right A) hne_sup col
     exact ⟨C, (comp_lt_self A).trans hCl, hcol⟩
-  · have hne : A ≠ B := fun h ↦ hAB.ne (congrArg (fun X : Comp K ↦ X.1.2.1) h)
-    have hAr_lt_Bl : A.1.2.2 < B.1.2.1 :=
+  · have hne : A ≠ B := fun h ↦ hAB.ne (congrArg (fun X : Comp K ↦ X.val.2.1) h)
+    have hAr_lt_Bl : A.val.2.2 < B.val.2.1 :=
       (comp_disjoint_closures hK_comp.isClosed hK_reg hK_gap hne).resolve_right
         fun h2 ↦ by linarith [comp_lt_self B]
     have hA_bounds := comp_strict_bounds hK_comp hK_ne hK_reg hK_end A
@@ -1118,7 +1123,7 @@ private lemma hinj_comp_left {K : Set ℝ} (hK_closed : IsClosed K)
     (hK_reg : closure (interior K) = K)
     (hK_gap : ∀ c d : ℝ, c ∈ K → d ∈ K → c < d → Disjoint (Set.Ioo c d) K →
       ∀ δ > 0, ¬ Set.Icc (c - δ) c ⊆ K ∧ ¬ Set.Icc d (d + δ) ⊆ K) :
-    Injective (fun A : Comp K ↦ A.1.2.1) := by
+    Injective (fun A : Comp K ↦ A.val.2.1) := by
   intro A B hEq
   by_contra hne
   rcases comp_disjoint_closures hK_closed hK_reg hK_gap hne with h1 | h2
@@ -1131,7 +1136,7 @@ private lemma countable_comp {K : Set ℝ} (hK_closed : IsClosed K)
       ∀ δ > 0, ¬ Set.Icc (c - δ) c ⊆ K ∧ ¬ Set.Icc d (d + δ) ⊆ K) :
     Countable (Comp K) := by
   let ratPick : Comp K → ℚ := fun A ↦ (exists_rat_btwn (comp_lt_self A)).choose
-  have hrat_spec (A : Comp K) : (ratPick A : ℝ) ∈ Set.Ioo A.1.2.1 A.1.2.2 :=
+  have hrat_spec (A : Comp K) : (ratPick A : ℝ) ∈ Set.Ioo A.val.2.1 A.val.2.2 :=
     (exists_rat_btwn (comp_lt_self A)).choose_spec
   refine Function.Injective.countable (f := ratPick) fun A B hEq ↦ ?_
   by_contra hne
@@ -1164,9 +1169,9 @@ theorem exists_strictMono_homeomorph_Icc_modelCantorval {K : Set ℝ}
       modelCantorval :=
     fun _ hδ ↦ modelCantorval_outer_endpoints hδ
   let _ : LinearOrder (Comp K) :=
-    LinearOrder.lift' (fun A : Comp K ↦ A.1.2.1) (hinj_comp_left hK_comp.isClosed hK_reg hK_gap)
+    LinearOrder.lift' (fun A : Comp K ↦ A.val.2.1) (hinj_comp_left hK_comp.isClosed hK_reg hK_gap)
   let _ : LinearOrder (Comp modelCantorval) :=
-    LinearOrder.lift' (fun B : Comp modelCantorval ↦ B.1.2.1)
+    LinearOrder.lift' (fun B : Comp modelCantorval ↦ B.val.2.1)
       (hinj_comp_left isClosed_modelCantorval closure_interior_modelCantorval hM_gap)
   have _ : Countable (Comp K) := countable_comp hK_comp.isClosed hK_reg hK_gap
   have _ : Countable (Comp modelCantorval) :=
@@ -1178,19 +1183,19 @@ theorem exists_strictMono_homeomorph_Icc_modelCantorval {K : Set ℝ}
       closure_interior_modelCantorval nonempty_interior_modelCantorval hM_gap hM_end
   have : Nonempty (Comp K) := ⟨(hK_ex true).choose⟩
   have : Nonempty (Comp modelCantorval) := ⟨(hM_ex true).choose⟩
-  obtain ⟨Φ, hΦ_col⟩ := exists_colored_orderIso (cα := fun A : Comp K ↦ A.1.1)
-    (cβ := fun B : Comp modelCantorval ↦ B.1.1)
+  obtain ⟨Φ, hΦ_col⟩ := exists_colored_orderIso (cα := fun A : Comp K ↦ A.val.1)
+    (cβ := fun B : Comp modelCantorval ↦ B.val.1)
     hK_ex hK_lt hK_gt (fun h col ↦ hK_btwn h col)
     hM_ex hM_lt hM_gt (fun h col ↦ hM_btwn h col)
-  have hlt_K_iff {A B : Comp K} : A < B ↔ A.1.2.2 < B.1.2.1 :=
+  have hlt_K_iff {A B : Comp K} : A < B ↔ A.val.2.2 < B.val.2.1 :=
     ⟨fun hlt ↦ (comp_disjoint_closures hK_comp.isClosed hK_reg hK_gap hlt.ne).resolve_right
-      fun h2 ↦ by change A.1.2.1 < B.1.2.1 at hlt; linarith [comp_lt_self B],
-      fun h ↦ by change A.1.2.1 < B.1.2.1; linarith [comp_lt_self A]⟩
-  have hlt_M_iff {A B : Comp modelCantorval} : A < B ↔ A.1.2.2 < B.1.2.1 :=
+      fun h2 ↦ by change A.val.2.1 < B.val.2.1 at hlt; linarith [comp_lt_self B],
+      fun h ↦ by change A.val.2.1 < B.val.2.1; linarith [comp_lt_self A]⟩
+  have hlt_M_iff {A B : Comp modelCantorval} : A < B ↔ A.val.2.2 < B.val.2.1 :=
     ⟨fun hlt ↦ (comp_disjoint_closures isClosed_modelCantorval closure_interior_modelCantorval
       hM_gap hlt.ne).resolve_right
-      fun h2 ↦ by change A.1.2.1 < B.1.2.1 at hlt; linarith [comp_lt_self B],
-      fun h ↦ by change A.1.2.1 < B.1.2.1; linarith [comp_lt_self A]⟩
+      fun h2 ↦ by change A.val.2.1 < B.val.2.1 at hlt; linarith [comp_lt_self B],
+      fun h ↦ by change A.val.2.1 < B.val.2.1; linarith [comp_lt_self A]⟩
   set a := sInf K
   set b := sSup K
   have hab : a < b := by
@@ -1198,25 +1203,25 @@ theorem exists_strictMono_homeomorph_Icc_modelCantorval {K : Set ℝ}
     have hbC := comp_strict_bounds hK_comp hK_ne hK_reg hK_end C
     exact (hbC.1.trans (comp_lt_self C)).trans hbC.2
   let aff (A : Comp K) (y : ℝ) : ℝ :=
-    (Φ A).1.2.1 + ((Φ A).1.2.2 - (Φ A).1.2.1) * (y - A.1.2.1) / (A.1.2.2 - A.1.2.1)
-  have haff_left (A : Comp K) : aff A A.1.2.1 = (Φ A).1.2.1 := by simp [aff]
-  have haff_right (A : Comp K) : aff A A.1.2.2 = (Φ A).1.2.2 := by
-    have hpos : A.1.2.2 - A.1.2.1 ≠ 0 := sub_ne_zero.mpr (comp_lt_self A).ne'
+    (Φ A).val.2.1 + ((Φ A).val.2.2 - (Φ A).val.2.1) * (y - A.val.2.1) / (A.val.2.2 - A.val.2.1)
+  have haff_left (A : Comp K) : aff A A.val.2.1 = (Φ A).val.2.1 := by simp [aff]
+  have haff_right (A : Comp K) : aff A A.val.2.2 = (Φ A).val.2.2 := by
+    have hpos : A.val.2.2 - A.val.2.1 ≠ 0 := sub_ne_zero.mpr (comp_lt_self A).ne'
     simp only [aff]; field_simp [hpos]; ring
   have haff_strictMono (A : Comp K) : StrictMono (aff A) := fun y₁ y₂ hy ↦ by
     simp only [aff]
-    have hposA : 0 < A.1.2.2 - A.1.2.1 := sub_pos.mpr (comp_lt_self A)
-    have hposB : 0 < (Φ A).1.2.2 - (Φ A).1.2.1 := sub_pos.mpr (comp_lt_self (Φ A))
-    have hd : ((Φ A).1.2.2 - (Φ A).1.2.1) * (y₁ - A.1.2.1) / (A.1.2.2 - A.1.2.1) <
-        ((Φ A).1.2.2 - (Φ A).1.2.1) * (y₂ - A.1.2.1) / (A.1.2.2 - A.1.2.1) :=
+    have hposA : 0 < A.val.2.2 - A.val.2.1 := sub_pos.mpr (comp_lt_self A)
+    have hposB : 0 < (Φ A).val.2.2 - (Φ A).val.2.1 := sub_pos.mpr (comp_lt_self (Φ A))
+    have hd : ((Φ A).val.2.2 - (Φ A).val.2.1) * (y₁ - A.val.2.1) / (A.val.2.2 - A.val.2.1) <
+        ((Φ A).val.2.2 - (Φ A).val.2.1) * (y₂ - A.val.2.1) / (A.val.2.2 - A.val.2.1) :=
       div_lt_div_of_pos_right (mul_lt_mul_of_pos_left (by linarith) hposB) hposA
     linarith
-  have hM_bounds (B : Comp modelCantorval) : 0 < B.1.2.1 ∧ B.1.2.2 < 1 := by
+  have hM_bounds (B : Comp modelCantorval) : 0 < B.val.2.1 ∧ B.val.2.2 < 1 := by
     have hbB := comp_strict_bounds isCompact_modelCantorval nonempty_modelCantorval
       closure_interior_modelCantorval hM_end B
     rwa [csInf_modelCantorval, csSup_modelCantorval] at hbB
   let Sset (x : ℝ) : Set ℝ :=
-    {0} ∪ {z : ℝ | ∃ A : Comp K, ∃ y ∈ Set.Icc A.1.2.1 A.1.2.2, y ≤ x ∧ z = aff A y}
+    {0} ∪ {z : ℝ | ∃ A : Comp K, ∃ y ∈ Set.Icc A.val.2.1 A.val.2.2, y ≤ x ∧ z = aff A y}
   have hS_ne (x : ℝ) : (Sset x).Nonempty := ⟨0, Or.inl rfl⟩
   have hS_le_one {x z : ℝ} (hz : z ∈ Sset x) : z ≤ 1 := by
     rcases hz with rfl | ⟨A, y, hy, _, rfl⟩
@@ -1232,7 +1237,7 @@ theorem exists_strictMono_homeomorph_Icc_modelCantorval {K : Set ℝ}
       rcases hz with rfl | ⟨A, y, hy, hyx, rfl⟩
       · exact Or.inl rfl
       · exact Or.inr ⟨A, y, hy, hyx.trans hx, rfl⟩
-  have hh_on_comp (A : Comp K) {x : ℝ} (hx : x ∈ Set.Icc A.1.2.1 A.1.2.2) :
+  have hh_on_comp (A : Comp K) {x : ℝ} (hx : x ∈ Set.Icc A.val.2.1 A.val.2.2) :
       h x = aff A x := by
     refine le_antisymm ?_ (le_csSup (hS_bdd x) (Or.inr ⟨A, x, hx, le_rfl, rfl⟩))
     refine csSup_le (hS_ne x) ?_
@@ -1240,10 +1245,10 @@ theorem exists_strictMono_homeomorph_Icc_modelCantorval {K : Set ℝ}
     · exact (hM_bounds (Φ A)).1.le.trans ((haff_left A).symm.le.trans
         ((haff_strictMono A).monotone hx.1))
     · rcases lt_trichotomy C A with hlt | rfl | hgt
-      · have hΦ_lt : (Φ C).1.2.2 < (Φ A).1.2.1 := hlt_M_iff.mp (Φ.lt_iff_lt.mpr hlt)
-        have h1 : aff C y ≤ (Φ C).1.2.2 :=
+      · have hΦ_lt : (Φ C).val.2.2 < (Φ A).val.2.1 := hlt_M_iff.mp (Φ.lt_iff_lt.mpr hlt)
+        have h1 : aff C y ≤ (Φ C).val.2.2 :=
           (haff_right C).symm ▸ (haff_strictMono C).monotone hy.2
-        have h2 : (Φ A).1.2.1 ≤ aff A x :=
+        have h2 : (Φ A).val.2.1 ≤ aff A x :=
           (haff_left A).symm ▸ (haff_strictMono A).monotone hx.1
         linarith
       · exact (haff_strictMono C).monotone hyx
@@ -1261,40 +1266,41 @@ theorem exists_strictMono_homeomorph_Icc_modelCantorval {K : Set ℝ}
       (by rw [csInf_modelCantorval]; exact hh_nonneg b) (by rw [csSup_modelCantorval])
     let A := Φ.symm B
     have hbA := comp_strict_bounds hK_comp hK_ne hK_reg hK_end A
-    have hle_hb : B.1.2.2 ≤ h b := by
+    have hle_hb : B.val.2.2 ≤ h b := by
       have h1 := le_csSup (hS_bdd b)
-        (Or.inr ⟨A, A.1.2.2, ⟨(comp_lt_self A).le, le_rfl⟩, hbA.2.le, rfl⟩)
+        (Or.inr ⟨A, A.val.2.2, ⟨(comp_lt_self A).le, le_rfl⟩, hbA.2.le, rfl⟩)
       rwa [haff_right A, Φ.apply_symm_apply B] at h1
     linarith [hw_hb.1, hw_B.2]
   have hh_strict : StrictMonoOn h (Set.Icc a b) := by
     intro x₁ hx₁ x₂ hx₂ hlt
     obtain ⟨A, w, hw_x, hw_A⟩ := exists_comp_inter_Ioo hK_comp hK_ne hlt hx₁.1 hx₂.2
-    set L := max x₁ A.1.2.1
-    set R := min x₂ A.1.2.2
+    set L := max x₁ A.val.2.1
+    set R := min x₂ A.val.2.2
     have hm1 : L < w := max_lt hw_x.1 hw_A.1
     have hm2 : w < R := lt_min hw_x.2 hw_A.2
-    have hy₁_A : (L + w) / 2 ∈ Set.Icc A.1.2.1 A.1.2.2 :=
-      ⟨(le_max_right x₁ A.1.2.1).trans (by linarith),
+    have hy₁_A : (L + w) / 2 ∈ Set.Icc A.val.2.1 A.val.2.2 :=
+      ⟨(le_max_right x₁ A.val.2.1).trans (by linarith),
         (by linarith : (L + w) / 2 ≤ w).trans hw_A.2.le⟩
-    have hy₂_A : (w + R) / 2 ∈ Set.Icc A.1.2.1 A.1.2.2 :=
+    have hy₂_A : (w + R) / 2 ∈ Set.Icc A.val.2.1 A.val.2.2 :=
       ⟨hw_A.1.le.trans (by linarith),
-        (by linarith : (w + R) / 2 ≤ R).trans (min_le_right x₂ A.1.2.2)⟩
+        (by linarith : (w + R) / 2 ≤ R).trans (min_le_right x₂ A.val.2.2)⟩
     calc
-      h x₁ ≤ h ((L + w) / 2) := hh_mono ((le_max_left x₁ A.1.2.1).trans (by linarith))
+      h x₁ ≤ h ((L + w) / 2) := hh_mono ((le_max_left x₁ A.val.2.1).trans (by linarith))
       _ = aff A ((L + w) / 2) := hh_on_comp A hy₁_A
       _ < aff A ((w + R) / 2) := haff_strictMono A (by linarith)
       _ = h ((w + R) / 2) := (hh_on_comp A hy₂_A).symm
-      _ ≤ h x₂ := hh_mono ((by linarith : (w + R) / 2 ≤ R).trans (min_le_left x₂ A.1.2.2))
-  have hex_preimage_M (B : Comp modelCantorval) {z : ℝ} (hz : z ∈ Set.Icc B.1.2.1 B.1.2.2) :
+      _ ≤ h x₂ := hh_mono ((by linarith : (w + R) / 2 ≤ R).trans (min_le_left x₂ A.val.2.2))
+  have hex_preimage_M (B : Comp modelCantorval) {z : ℝ} (hz : z ∈ Set.Icc B.val.2.1 B.val.2.2) :
       ∃ y ∈ Set.Icc a b, h y = z := by
     let A := Φ.symm B
-    let y := A.1.2.1 + (A.1.2.2 - A.1.2.1) * (z - B.1.2.1) / (B.1.2.2 - B.1.2.1)
-    have hposB : 0 < B.1.2.2 - B.1.2.1 := sub_pos.mpr (comp_lt_self B)
-    have hposA : 0 < A.1.2.2 - A.1.2.1 := sub_pos.mpr (comp_lt_self A)
-    have hy_A : y ∈ Set.Icc A.1.2.1 A.1.2.2 := by
+    let y := A.val.2.1 + (A.val.2.2 - A.val.2.1) * (z - B.val.2.1) / (B.val.2.2 - B.val.2.1)
+    have hposB : 0 < B.val.2.2 - B.val.2.1 := sub_pos.mpr (comp_lt_self B)
+    have hposA : 0 < A.val.2.2 - A.val.2.1 := sub_pos.mpr (comp_lt_self A)
+    have hy_A : y ∈ Set.Icc A.val.2.1 A.val.2.2 := by
       simp only [y]
       refine ⟨by linarith [div_nonneg (mul_nonneg hposA.le (sub_nonneg.mpr hz.1)) hposB.le], ?_⟩
-      have hle : (A.1.2.2 - A.1.2.1) * (z - B.1.2.1) / (B.1.2.2 - B.1.2.1) ≤ A.1.2.2 - A.1.2.1 := by
+      have hle : (A.val.2.2 - A.val.2.1) * (z - B.val.2.1) / (B.val.2.2 - B.val.2.1) ≤
+        A.val.2.2 - A.val.2.1 := by
         rw [div_le_iff₀ hposB]
         exact mul_le_mul_of_nonneg_left (by linarith [hz.2]) hposA.le
       linarith
@@ -1303,8 +1309,8 @@ theorem exists_strictMono_homeomorph_Icc_modelCantorval {K : Set ℝ}
     rw [hh_on_comp A hy_A]
     have hΦA : Φ A = B := Φ.apply_symm_apply B
     simp only [aff, y, hΦA]
-    have hneA : A.1.2.2 - A.1.2.1 ≠ 0 := hposA.ne'
-    have hneB : B.1.2.2 - B.1.2.1 ≠ 0 := hposB.ne'
+    have hneA : A.val.2.2 - A.val.2.1 ≠ 0 := hposA.ne'
+    have hneB : B.val.2.2 - B.val.2.1 ≠ 0 := hposB.ne'
     field_simp [hneA, hneB]; ring
   have hh_cont : ContinuousOn h (Set.Icc a b) := by
     intro x hx
@@ -1350,10 +1356,10 @@ theorem exists_strictMono_homeomorph_Icc_modelCantorval {K : Set ℝ}
       have h2 := hR_spec t ht hxt (by linarith [min_le_right δL δR])
       exact ⟨by linarith, by linarith⟩
   let hSub : ↥(Set.Icc a b) → ↥(Set.Icc (0 : ℝ) 1) :=
-    fun x ↦ ⟨h x.1, hh_nonneg x.1, hh_le_one x.1⟩
+    fun x ↦ ⟨h x.val, hh_nonneg x.val, hh_le_one x.val⟩
   have hhSub_cont : Continuous hSub :=
-    (hh_cont.comp_continuous continuous_subtype_val fun x ↦ x.2).subtype_mk _
-  have hhSub_strict : StrictMono hSub := fun x₁ x₂ hlt ↦ hh_strict x₁.2 x₂.2 hlt
+    (hh_cont.comp_continuous continuous_subtypeVal fun x ↦ x.property).subtype_mk _
+  have hhSub_strict : StrictMono hSub := fun x₁ x₂ hlt ↦ hh_strict x₁.property x₂.property hlt
   have hhSub_surj : Surjective hSub := by
     rintro ⟨z, hz⟩
     have hivt : Set.Icc (h a) (h b) ⊆ h '' Set.Icc a b := intermediate_value_Icc hab.le hh_cont
@@ -1365,22 +1371,22 @@ theorem exists_strictMono_homeomorph_Icc_modelCantorval {K : Set ℝ}
     Continuous.homeoOfEquivCompactToT2
       (f := Equiv.ofBijective hSub ⟨hhSub_strict.injective, hhSub_surj⟩) hhSub_cont
   refine ⟨H, hhSub_strict, fun x ↦ ?_⟩
-  change (x : ℝ) ∈ K ↔ h x.1 ∈ modelCantorval
+  change (x : ℝ) ∈ K ↔ h x.val ∈ modelCantorval
   rw [← not_iff_not]
   constructor
   · intro hx_notK
     have ha_K : a ∈ K := hK_comp.isClosed.csInf_mem hK_ne hK_comp.bddBelow
     have hb_K : b ∈ K := hK_comp.isClosed.csSup_mem hK_ne hK_comp.bddAbove
     obtain ⟨G, hG, hxG⟩ := exists_isGapComp_of_notMem hK_comp hK_ne
-      ⟨lt_of_le_of_ne x.2.1 fun heq ↦ hx_notK (heq ▸ ha_K),
-        lt_of_le_of_ne x.2.2 fun heq ↦ hx_notK (heq.symm ▸ hb_K)⟩ hx_notK
+      ⟨lt_of_le_of_ne x.property.1 fun heq ↦ hx_notK (heq ▸ ha_K),
+        lt_of_le_of_ne x.property.2 fun heq ↦ hx_notK (heq.symm ▸ hb_K)⟩ hx_notK
     let Gc : Comp K := ⟨(false, G), hG⟩
-    have hx_on : h x.1 = aff Gc x.1 := hh_on_comp Gc (Set.Ioo_subset_Icc_self hxG)
-    have hltL : (Φ Gc).1.2.1 < h x.1 := by
+    have hx_on : h x.val = aff Gc x.val := hh_on_comp Gc (Set.Ioo_subset_Icc_self hxG)
+    have hltL : (Φ Gc).val.2.1 < h x.val := by
       rw [hx_on, ← haff_left Gc]; exact haff_strictMono Gc hxG.1
-    have hltR : h x.1 < (Φ Gc).1.2.2 := by
+    have hltR : h x.val < (Φ Gc).val.2.2 := by
       rw [hx_on, ← haff_right Gc]; exact haff_strictMono Gc hxG.2
-    have hcol : (Φ Gc).1.1 = false := hΦ_col Gc
+    have hcol : (Φ Gc).val.1 = false := hΦ_col Gc
     rcases hΦGc : Φ Gc with ⟨⟨cB, lB, rB⟩, hB⟩
     rw [hΦGc] at hcol hltL hltR
     dsimp only at hcol hltL hltR
@@ -1391,21 +1397,21 @@ theorem exists_strictMono_homeomorph_Icc_modelCantorval {K : Set ℝ}
       nonempty_modelCantorval
       (by
         rw [csInf_modelCantorval, csSup_modelCantorval]
-        exact ⟨lt_of_le_of_ne (hh_nonneg x.1) fun heq ↦ hh_notM (heq ▸ zero_mem_modelCantorval),
-          lt_of_le_of_ne (hh_le_one x.1) fun heq ↦ hh_notM (heq.symm ▸ one_mem_modelCantorval)⟩)
+        exact ⟨lt_of_le_of_ne (hh_nonneg x.val) fun heq ↦ hh_notM (heq ▸ zero_mem_modelCantorval),
+          lt_of_le_of_ne (hh_le_one x.val) fun heq ↦ hh_notM (heq.symm ▸ one_mem_modelCantorval)⟩)
       hh_notM
     let Bc : Comp modelCantorval := ⟨(false, B), hB⟩
     let Gc : Comp K := Φ.symm Bc
     have hΦGc : Φ Gc = Bc := Φ.apply_symm_apply Bc
-    have hL_eq : h Gc.1.2.1 = B.1 := by
+    have hL_eq : h Gc.val.2.1 = B.1 := by
       rw [hh_on_comp Gc ⟨le_rfl, (comp_lt_self Gc).le⟩, haff_left Gc, hΦGc]
-    have hR_eq : h Gc.1.2.2 = B.2 := by
+    have hR_eq : h Gc.val.2.2 = B.2 := by
       rw [hh_on_comp Gc ⟨(comp_lt_self Gc).le, le_rfl⟩, haff_right Gc, hΦGc]
-    have hx_gt : Gc.1.2.1 < x.1 := by
+    have hx_gt : Gc.val.2.1 < x.val := by
       by_contra hle; linarith [hh_mono (not_lt.mp hle), hhB.1, hL_eq]
-    have hx_lt : x.1 < Gc.1.2.2 := by
+    have hx_lt : x.val < Gc.val.2.2 := by
       by_contra hge; linarith [hh_mono (not_lt.mp hge), hhB.2, hR_eq]
-    have hcol : Gc.1.1 = false := by
+    have hcol : Gc.val.1 = false := by
       have hc := hΦ_col Gc; rw [hΦGc] at hc; exact hc.symm
     rcases hGc : Gc with ⟨⟨cG, lG, rG⟩, hG⟩
     rw [hGc] at hcol hx_gt hx_lt
@@ -1431,18 +1437,19 @@ theorem isMCantorval_of_regular_no_endpoint_intervals {K : Set ℝ}
   have hK_sub : K ⊆ Set.Icc (sInf K) (sSup K) := fun z hz ↦
     ⟨csInf_le hK_comp.bddBelow hz, le_csSup hK_comp.bddAbove hz⟩
   refine ⟨{
-    toFun := fun x ↦ ⟨(H ⟨x.1, hK_sub x.2⟩ : ℝ), (hHK ⟨x.1, hK_sub x.2⟩).mp x.2⟩
-    invFun := fun y ↦ ⟨(H.symm ⟨y.1, modelCantorval_subset_Icc y.2⟩ : ℝ), by
-      have hiff := hHK (H.symm ⟨y.1, modelCantorval_subset_Icc y.2⟩)
+    toFun := fun x ↦ ⟨(H ⟨x.val, hK_sub x.property⟩ : ℝ), (hHK ⟨x.val,
+      hK_sub x.property⟩).mp x.property⟩
+    invFun := fun y ↦ ⟨(H.symm ⟨y.val, modelCantorval_subset_Icc y.property⟩ : ℝ), by
+      have hiff := hHK (H.symm ⟨y.val, modelCantorval_subset_Icc y.property⟩)
       rw [H.apply_symm_apply] at hiff
-      exact hiff.mpr y.2⟩
+      exact hiff.mpr y.property⟩
     left_inv := fun x ↦ by
       ext
-      change (H.symm (H ⟨x.1, hK_sub x.2⟩) : ℝ) = x.1
+      change (H.symm (H ⟨x.val, hK_sub x.property⟩) : ℝ) = x.val
       rw [H.symm_apply_apply]
     right_inv := fun y ↦ by
       ext
-      change (H (H.symm ⟨y.1, modelCantorval_subset_Icc y.2⟩) : ℝ) = y.1
+      change (H (H.symm ⟨y.val, modelCantorval_subset_Icc y.property⟩) : ℝ) = y.val
       rw [H.apply_symm_apply]
     continuous_toFun := by fun_prop
     continuous_invFun := by fun_prop

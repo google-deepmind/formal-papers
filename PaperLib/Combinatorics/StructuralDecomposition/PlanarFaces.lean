@@ -343,14 +343,14 @@ theorem faceSet_injective {D : Set ℂ} : Function.Injective (faceSet D) := by
 private noncomputable def homeomorphComplComponents (Φ : ℂ ≃ₜ ℂ) (D : Set ℂ) :
     ConnectedComponents ↥Dᶜ ≃ ConnectedComponents ↥(Φ '' D)ᶜ := by
   let sub : ↥Dᶜ ≃ₜ ↥(Φ '' D)ᶜ :=
-    { toFun := fun x ↦ ⟨Φ x.1, by
+    { toFun := fun x ↦ ⟨Φ x.val, by
         rw [← Set.image_compl_eq Φ.bijective]
-        exact mem_image_of_mem Φ x.2⟩
-      invFun := fun y ↦ ⟨Φ.symm y.1, fun h ↦ y.2 (by simpa using mem_image_of_mem Φ h)⟩
-      left_inv := fun x ↦ Subtype.ext (Φ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (Φ.apply_symm_apply y.1)
-      continuous_toFun := (Φ.continuous.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (Φ.symm.continuous.comp continuous_subtype_val).subtype_mk _ }
+        exact mem_image_of_mem Φ x.property⟩
+      invFun := fun y ↦ ⟨Φ.symm y.val, fun h ↦ y.property (by simpa using mem_image_of_mem Φ h)⟩
+      left_inv := fun x ↦ Subtype.ext (Φ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (Φ.apply_symm_apply y.val)
+      continuous_toFun := (Φ.continuous.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (Φ.symm.continuous.comp continuous_subtypeVal).subtype_mk _ }
   exact
     { toFun := sub.continuous.connectedComponentsMap
       invFun := sub.symm.continuous.connectedComponentsMap
@@ -491,7 +491,7 @@ private lemma not_ball_subset_range_of_injective {p q : ℂ} (γ : _root_.Path p
     have hε0 : 0 < ε := lt_min (by linarith) (by linarith)
     let s : unitInterval := ⟨(t : ℝ) - ε, by
       have hmin := min_le_left ((t : ℝ) / 2) (δ / 2); linarith,
-      by linarith [t.2.2]⟩
+      by linarith [t.property.2]⟩
     have hst : s < t := Subtype.mk_lt_mk.mpr (by simp; linarith)
     have hs_ball : s ∈ Metric.ball t δ := by
       rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq]
@@ -504,7 +504,7 @@ private lemma not_ball_subset_range_of_injective {p q : ℂ} (γ : _root_.Path p
   have hne2 : ((Metric.ball (γ t) r' \ {γ t}) ∩ U₂).Nonempty := by
     let ε := min ((1 - (t : ℝ)) / 2) (δ / 2)
     have hε0 : 0 < ε := lt_min (by linarith) (by linarith)
-    let s : unitInterval := ⟨(t : ℝ) + ε, by linarith [t.2.1], by
+    let s : unitInterval := ⟨(t : ℝ) + ε, by linarith [t.property.1], by
       have hmin := min_le_left ((1 - (t : ℝ)) / 2) (δ / 2); linarith⟩
     have hts : t < s := Subtype.mk_lt_mk.mpr (by simp; linarith)
     have hs_ball : s ∈ Metric.ball t δ := by
@@ -588,7 +588,7 @@ private lemma exists_polarBox_one {r : ℝ} (hr : 0 < r) :
           Complex.I_re, Complex.I_im, mul_zero, sub_zero, zero_mul, add_zero]
         exact mul_pos hρ_pos (Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩)
       have harg : Complex.arg ((ρ : ℂ) * Complex.exp (θ * Complex.I)) = θ := by
-        rw [Complex.arg_real_mul _ hρ_pos, Complex.exp_mul_I]
+        rw [Complex.arg_ofReal_mul hρ_pos, Complex.exp_mul_I]
         exact Complex.arg_cos_add_sin_mul_I ⟨by linarith [Real.pi_gt_three],
           by linarith [Real.pi_gt_three]⟩
       refine ⟨⟨hre, ?_, ?_, ?_⟩, ?_⟩
@@ -806,8 +806,8 @@ theorem IsPlanarDrawing.bridge_face_equiv [Finite V] {G : SimpleGraph V} {ν : V
     exact TauCeti.janiszewski (hK₁_cpt.union hA_cpt).isClosed hK₂_cpt.isClosed
       (hK₁_cpt.union hA_cpt).isBounded hK₂_cpt.isBounded
       (hAK₂ ▸ isPreconnected_singleton) hba_K₁A hba_K₂
-  let incl : ↥D_Gᶜ → ↥D_Hᶜ := fun x ↦ ⟨x.1, hsub x.2⟩
-  have hincl_cont : Continuous incl := continuous_subtype_val.subtype_mk _
+  let incl : ↥D_Gᶜ → ↥D_Hᶜ := fun x ↦ ⟨x.val, hsub x.property⟩
+  have hincl_cont : Continuous incl := continuous_subtypeVal.subtype_mk _
   let Φ : ConnectedComponents ↥D_Gᶜ → ConnectedComponents ↥D_Hᶜ :=
     hincl_cont.connectedComponentsMap
   have hΦ_inj : Function.Injective Φ := by
@@ -1050,7 +1050,7 @@ private lemma sphere_arc_split {D_H e : Set ℂ}
   have hUmerge_pre : IsPreconnected Umerge := by
     rw [hUmerge_eq]
     have h1 : IsPreconnected (Uin ∪ ⋃ (w : ℂ) (hw : w ∈ e), P w hw) := by
-      let 𝒞 : Set (Set ℂ) := Set.range fun p : ↥e ↦ Uin ∪ P p.1 p.2
+      let 𝒞 : Set (Set ℂ) := Set.range fun p : ↥e ↦ Uin ∪ P p.val p.property
       have hEq : Uin ∪ ⋃ (w : ℂ) (hw : w ∈ e), P w hw = ⋃₀ 𝒞 := by
         ext z
         simp only [𝒞, sUnion_range, mem_union, mem_iUnion, Subtype.exists]
@@ -1067,7 +1067,8 @@ private lemma sphere_arc_split {D_H e : Set ℂ}
         exact Or.inl (mem_connectedComponentIn (hPin_sub w₀ hw₀ (hzin w₀ hw₀)))
       · rintro _ ⟨p, rfl⟩
         exact isPreconnected_connectedComponentIn.union'
-          ⟨zin p.1 p.2, hPin_sub_Uin p.1 p.2 (hzin p.1 p.2), (hzin p.1 p.2).1⟩ (hP_pre p.1 p.2)
+          ⟨zin p.val p.property, hPin_sub_Uin p.val p.property (hzin p.val p.property),
+              (hzin p.val p.property).1⟩ (hP_pre p.val p.property)
     refine h1.union' ?_ isPreconnected_connectedComponentIn
     exact ⟨zout w₀ hw₀, Or.inr (mem_iUnion.mpr ⟨w₀, mem_iUnion.mpr ⟨hw₀, (hzout w₀ hw₀).1⟩⟩),
       mem_connectedComponentIn (hPout_sub w₀ hw₀ (hzout w₀ hw₀))⟩
@@ -1123,10 +1124,10 @@ private lemma sphere_arc_split {D_H e : Set ℂ}
       hDG_closed.isOpen_compl.connectedComponentIn (mem_connectedComponentIn hyG)
     have hEq : Wy = W := (connectedComponentIn_eq hzWy).trans (connectedComponentIn_eq hzW).symm
     exact hyW (by change y ∈ W; rw [← hEq]; exact mem_connectedComponentIn hyG)
-  let incl : ↥D_Gᶜ → ↥D_Hᶜ := fun x ↦ ⟨x.1, hsub_compl x.2⟩
-  have hincl_cont : Continuous incl := continuous_subtype_val.subtype_mk _
+  let incl : ↥D_Gᶜ → ↥D_Hᶜ := fun x ↦ ⟨x.val, hsub_compl x.property⟩
+  have hincl_cont : Continuous incl := continuous_subtypeVal.subtype_mk _
   let Ψ : {f : ConnectedComponents ↥D_Gᶜ // f ≠ f₂} → ConnectedComponents ↥D_Hᶜ :=
-    fun f ↦ hincl_cont.connectedComponentsMap f.1
+    fun f ↦ hincl_cont.connectedComponentsMap f.val
   have hΨ_inj : Function.Injective Ψ := by
     rintro ⟨g₁, hg₁⟩ ⟨g₂, hg₂⟩ hEq
     obtain ⟨x₁, hx₁, rfl, h1⟩ := exists_faceSet_eq_connectedComponentIn g₁
@@ -1230,8 +1231,8 @@ theorem IsPlanarDrawing.cycle_edge_faces [Finite V] {G : SimpleGraph V} {ν : V 
   have hDH : H.IsPlanarDrawing ν γH := hD.mono (deleteEdges_le _)
   have hreach : H.Reachable u v := not_not.mp ((isBridge_iff (G := G)).not.mp hcyc)
   obtain ⟨w⟩ := hreach
-  let p : H.Walk u v := w.toPath.1
-  have hp : p.IsPath := w.toPath.2
+  let p : H.Walk u v := w.toPath.val
+  have hp : p.IsPath := w.toPath.property
   let α : _root_.Path (ν u) (ν v) := walkPath γH p
   let β : _root_.Path (ν u) (ν v) := γ h
   have hα_inj : Injective α := hDH.injective_walkPath hp h.ne
@@ -1314,10 +1315,10 @@ theorem IsPlanarDrawing.cycle_edge_faces [Finite V] {G : SimpleGraph V} {ν : V 
   have hfne : f₁ ≠ f₂ := fun hEq ↦ hfne' (eG.injective hEq)
   let eqv_sub : {f : ConnectedComponents ↥D_Gᶜ // f ≠ f₂} ≃
       {f' : ConnectedComponents ↥(D_H' ∪ e')ᶜ // f' ≠ f₂'} :=
-    { toFun := fun f ↦ ⟨eG.symm f.1, fun hEq ↦ f.2 (eG.symm_apply_eq.mp hEq)⟩
-      invFun := fun f' ↦ ⟨eG f'.1, fun hEq ↦ f'.2 (eG.injective hEq)⟩
-      left_inv := fun f ↦ Subtype.ext (eG.apply_symm_apply f.1)
-      right_inv := fun f' ↦ Subtype.ext (eG.symm_apply_apply f'.1) }
+    { toFun := fun f ↦ ⟨eG.symm f.val, fun hEq ↦ f.property (eG.symm_apply_eq.mp hEq)⟩
+      invFun := fun f' ↦ ⟨eG f'.val, fun hEq ↦ f'.property (eG.injective hEq)⟩
+      left_inv := fun f ↦ Subtype.ext (eG.apply_symm_apply f.val)
+      right_inv := fun f' ↦ Subtype.ext (eG.symm_apply_apply f'.val) }
   refine ⟨f₁, f₂, hfne, ⟨(eqv_sub.trans eqv').trans eH⟩, fun f ↦ ?_⟩
   rw [hD.edgeInterior_mk h]
   have hΦe' : Φ '' e' = e_open := by

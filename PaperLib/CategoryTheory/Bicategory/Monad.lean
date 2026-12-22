@@ -49,6 +49,13 @@ positive and negative witnesses in `Cat` and `MonoidalSingleObj (Type u)`.
   `CategoryTheory.MonoidalSingleObj.uliftBoolHom`,
   `CategoryTheory.MonoidalSingleObj.not_nonempty_iso_uliftBoolHom_id`,
   `CategoryTheory.MonoidalSingleObj.not_isEilenbergMoore_selfAlgebra_uliftBoolHom`.
+
+## References
+
+* Guido Boccali, Andrea Laretto, Fosco Loregian, Stefano Luneia, *Bicategories of Automata,
+  Automata in Bicategories*, arXiv:2303.03865 (2023) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2303.03865):
+  https://github.com/iwilare/agda-categories/blob/mealy/src.
 -/
 
 public section
@@ -864,12 +871,19 @@ section CatEilenbergMoore
 variable {C : Type u} [Category.{u} C] (T : CategoryTheory.Monad C)
 
 /-- Every ordinary monad `T` equips `T.toFunctor.toCatHom` in `Cat` with `Bicategory.Monad`. -/
-@[simps! one mul]
 instance instBicategoryMonadToCatHom : Bicategory.Monad T.toFunctor.toCatHom where
   one := T.η.toCatHom₂; mul := T.μ.toCatHom₂
   one_mul := by ext X; simp [whiskerRight_def, leftUnitor_def]
   mul_one := by ext X; simp [whiskerLeft_def, rightUnitor_def]
   mul_assoc := by ext X; simpa [whiskerRight_def, whiskerLeft_def, associator_def] using T.assoc X
+
+@[simp]
+theorem instBicategoryMonadToCatHom_one :
+    MonObj.one (X := T.toFunctor.toCatHom) = T.η.toCatHom₂ := rfl
+
+@[simp]
+theorem instBicategoryMonadToCatHom_mul :
+    MonObj.mul (X := T.toFunctor.toCatHom) = T.μ.toCatHom₂ := rfl
 
 /-- Evaluation natural transformation `T.forget ⋙ T.toFunctor ⟶ T.forget` sending `(A, a) ↦ a`. -/
 @[expose, simps]

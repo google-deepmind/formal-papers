@@ -52,6 +52,11 @@ TauCeti.HardySpace`.
   `Complex.DiskHardySpace.norm_toeplitz_two_le`,
   `Complex.DiskHardySpace.inner_toHardySpace_toeplitz`: unitary identification $H^2(\mathbb{D})
   \simeq H^2(\mathbb{T})$ intertwining Toeplitz operators and adjoints.
+
+## References
+
+* Javad Mashreghi, William Verreault, *Nonlinear expansions in reproducing kernel Hilbert
+  spaces*, arXiv:2310.01269 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,12 +199,13 @@ the $L^\infty$ class of `fourier (T := 1) 1`. -/
 @[simp]
 theorem HInftyBanachAlg.toHardyMultiplierLp_hInftyCoord :
     HInftyBanachAlg.toHardyMultiplierLp hInftyCoord =
-      ContinuousMap.toLp (E := ℂ) ∞ unitCircleMeasure ℂ (fourier (T := 1) 1) := by
+      ContinuousMap.toLp (E := ℂ) ∞ unitCircleMeasure ℂ (AddCircle.fourier (T := 1) 1) := by
   apply Lp.ext
   filter_upwards [HInftyBanachAlg.coeFn_toHardyMultiplierLp hInftyCoord,
-    ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) unitCircleMeasure (fourier (T := 1) 1)] with
+    ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) unitCircleMeasure (AddCircle.fourier (T :=
+        1) 1)] with
       t ht hf
-  rw [ht, hf, radialBoundaryValue_hInftyCoord, fourier_one]
+  rw [ht, hf, radialBoundaryValue_hInftyCoord, AddCircle.fourier_one]
 
 private def toHaarLpInfAlgHom :
     HInftyBanachAlg (Metric.ball (0 : ℂ) 1) →ₐ[ℂ]
@@ -255,7 +261,7 @@ private lemma mem_hardyMultiplierAlgebra_toHaar (b : HInftyBanachAlg (Metric.bal
   have hr_lt : Tendsto r atTop (𝓝[<] (1 : ℝ)) :=
     tendsto_nhdsWithin_iff.mpr ⟨hr_lim, Eventually.of_forall hr1⟩
   have hae : ∀ᵐ t : UnitAddCircle ∂AddCircle.haarAddCircle,
-      Tendsto (fun n ↦ bcfZeroExtend b.1 ((r n : ℂ) * (AddCircle.toCircle t : ℂ)))
+      Tendsto (fun n ↦ bcfZeroExtend b.val ((r n : ℂ) * (AddCircle.toCircle t : ℂ)))
         atTop (𝓝 ((toHaarLpInfAlgHom b : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) t)) := by
     have hcoe : (toHaarLpInfAlgHom b : UnitAddCircle → ℂ) =ᵐ[AddCircle.haarAddCircle (T := 1)]
         radialBoundaryValue b :=
@@ -380,41 +386,43 @@ theorem toeplitz_const (p : ℝ) [Fact (1 ≤ p)] (hp : 1 < p) (c : ℂ) :
   rw [Algebra.algebraMap_eq_smul_one, map_smul, toeplitz_one]
 
 private lemma bddAbove_norm_bcfZeroExtend (b : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) :
-    BddAbove ((fun z ↦ ‖bcfZeroExtend b.1 z‖) '' Metric.ball (0 : ℂ) 1) :=
+    BddAbove ((fun z ↦ ‖bcfZeroExtend b.val z‖) '' Metric.ball (0 : ℂ) 1) :=
   ⟨‖b‖, fun _ ⟨z, _, hz⟩ ↦ hz ▸ norm_bcfZeroExtend_le_norm b z⟩
 
 private lemma boundaryLp_mulOp_monomial (p : ℝ) [Fact (1 ≤ p)]
     (b : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) (n : ℕ)
-    (hdiff : DifferentiableOn ℂ (bcfZeroExtend b.1) (Metric.ball (0 : ℂ) 1))
-    (hbdd : BddAbove ((fun z ↦ ‖bcfZeroExtend b.1 z‖) '' Metric.ball (0 : ℂ) 1)) :
-    boundaryLp p (mulOp p (bcfZeroExtend b.1) hdiff hbdd (monomial p n)) =
+    (hdiff : DifferentiableOn ℂ (bcfZeroExtend b.val) (Metric.ball (0 : ℂ) 1))
+    (hbdd : BddAbove ((fun z ↦ ‖bcfZeroExtend b.val z‖) '' Metric.ball (0 : ℂ) 1)) :
+    boundaryLp p (mulOp p (bcfZeroExtend b.val) hdiff hbdd (monomial p n)) =
       HInftyBanachAlg.toHardyMultiplierLp b • boundaryLp p (monomial p n) := by
   have hp0 : (0 : ℝ) < p := lt_of_lt_of_le zero_lt_one Fact.out
-  set mb : DiskHardySpace p := mulOp p (bcfZeroExtend b.1) hdiff hbdd (monomial p n)
+  set mb : DiskHardySpace p := mulOp p (bcfZeroExtend b.val) hdiff hbdd (monomial p n)
   set gLp : Lp ℂ (ENNReal.ofReal p) unitCircleMeasure :=
     HInftyBanachAlg.toHardyMultiplierLp b • boundaryLp p (monomial p n)
   have hg_ae : (gLp : AddCircle (1 : ℝ) → ℂ) =ᵐ[unitCircleMeasure]
       fun θ ↦ radialBoundaryValue b θ * circleChar θ ^ n := by
-    have hfour : (fourierLp (T := 1) (ENNReal.ofReal p) (n : ℤ) : AddCircle (1 : ℝ) → ℂ) =ᵐ[
-        unitCircleMeasure] ⇑(fourier (T := 1) (n : ℤ)) :=
-      ae_unitCircle_iff.mpr (coeFn_fourierLp (T := 1) (ENNReal.ofReal p) (n : ℤ))
+    have hfour : (AddCircle.fourierLp (T :=
+        1) (ENNReal.ofReal p) (n : ℤ) : AddCircle (1 : ℝ) → ℂ) =ᵐ[
+        unitCircleMeasure] ⇑(AddCircle.fourier (T := 1) (n : ℤ)) :=
+      ae_unitCircle_iff.mpr (AddCircle.coeFn_fourierLp (T := 1) (ENNReal.ofReal p) (n : ℤ))
     filter_upwards [Lp.coeFn_lpSMul (r := ENNReal.ofReal p)
         (HInftyBanachAlg.toHardyMultiplierLp b) (boundaryLp p (monomial p n)),
       HInftyBanachAlg.coeFn_toHardyMultiplierLp b,
       show (boundaryLp p (monomial p n) : AddCircle (1 : ℝ) → ℂ) =ᵐ[unitCircleMeasure]
-        ⇑(fourier (T := 1) (n : ℤ)) by rw [boundaryLp_monomial]; exact hfour] with θ h1 h2 h3
+        ⇑(AddCircle.fourier (T :=
+            1) (n : ℤ)) by rw [boundaryLp_monomial]; exact hfour] with θ h1 h2 h3
     rw [h1, Pi.smul_apply', h2, h3, smul_eq_mul, circleChar_pow]
   have hrpow_lim : Tendsto
       (fun r : ℝ ↦ if hr : r ∈ Set.Ico (0 : ℝ) 1 then
         ‖radialSliceLp p r hr.1 hr.2 mb - gLp‖ ^ p else (0 : ℝ))
       (𝓝[<] (1 : ℝ)) (𝓝 0) := by
     let F : ℝ → AddCircle (1 : ℝ) → ℝ := fun r θ ↦
-      ‖bcfZeroExtend b.1 ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n -
+      ‖bcfZeroExtend b.val ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n -
         radialBoundaryValue b θ * circleChar θ ^ n‖ ^ p
     have hmeas_F : ∀ r : ℝ, 0 ≤ r → r < 1 → AEStronglyMeasurable (F r) unitCircleMeasure :=
       fun r hr0 hr1 ↦ by
         have hcont_r : Continuous (fun θ : AddCircle (1 : ℝ) ↦
-            bcfZeroExtend b.1 ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n) := by
+            bcfZeroExtend b.val ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n) := by
           refine Continuous.mul ?_ ((continuous_const.mul continuous_circleChar).pow n)
           refine (hdiff.continuousOn.comp_continuous (continuous_const.mul continuous_circleChar)
             fun θ ↦ ?_).congr fun θ ↦ rfl
@@ -431,7 +439,7 @@ private lemma boundaryLp_mulOp_monomial (p : ℝ) [Fact (1 ≤ p)]
       have h_nonneg : 0 ≤ F r θ := Real.rpow_nonneg (_root_.norm_nonneg _) p
       rw [Real.norm_of_nonneg h_nonneg]
       refine Real.rpow_le_rpow (_root_.norm_nonneg _) ?_ hp0.le
-      have h1 : ‖bcfZeroExtend b.1 ((r : ℂ) * circleChar θ) *
+      have h1 : ‖bcfZeroExtend b.val ((r : ℂ) * circleChar θ) *
           ((r : ℂ) * circleChar θ) ^ n‖ ≤ ‖b‖ := by
         rw [norm_mul, norm_pow, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0,
           norm_circleChar, mul_one]
@@ -441,9 +449,9 @@ private lemma boundaryLp_mulOp_monomial (p : ℝ) [Fact (1 ≤ p)]
       have h2 : ‖radialBoundaryValue b θ * circleChar θ ^ n‖ ≤ ‖b‖ := by
         rw [norm_mul, norm_pow, norm_circleChar, one_pow, mul_one]
         exact norm_radialBoundaryValue_le_norm b θ
-      calc ‖bcfZeroExtend b.1 ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n -
+      calc ‖bcfZeroExtend b.val ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n -
               radialBoundaryValue b θ * circleChar θ ^ n‖
-          ≤ ‖bcfZeroExtend b.1 ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n‖ +
+          ≤ ‖bcfZeroExtend b.val ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n‖ +
               ‖radialBoundaryValue b θ * circleChar θ ^ n‖ := norm_sub_le _ _
         _ ≤ ‖b‖ + ‖b‖ := add_le_add h1 h2
         _ = 2 * ‖b‖ := by ring
@@ -458,7 +466,7 @@ private lemma boundaryLp_mulOp_monomial (p : ℝ) [Fact (1 ≤ p)]
           ((radialSliceLp p r hr0 hr1 mb - gLp :
             Lp ℂ (ENNReal.ofReal p) unitCircleMeasure) : AddCircle (1 : ℝ) → ℂ) =ᵐ[
             unitCircleMeasure]
-          fun θ ↦ bcfZeroExtend b.1 ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n -
+          fun θ ↦ bcfZeroExtend b.val ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n -
             radialBoundaryValue b θ * circleChar θ ^ n := by
         filter_upwards [Lp.coeFn_sub (radialSliceLp p r hr0 hr1 mb) gLp,
           radialSliceLp_ae_eq r hr0 hr1 mb, hg_ae] with θ hs hr_ae hg_a
@@ -490,22 +498,22 @@ private lemma boundaryLp_mulOp_monomial (p : ℝ) [Fact (1 ≤ p)]
       · filter_upwards [Ico_mem_nhdsLT zero_lt_one] with r hr
         exact Eventually.of_forall (hbound_F r hr.1 hr.2)
       · filter_upwards [ae_hasRadialBoundaryLimitAt_unitCircle b] with θ hL
-        have hb_lim : Tendsto (fun r : ℝ ↦ bcfZeroExtend b.1 ((r : ℂ) * circleChar θ))
+        have hb_lim : Tendsto (fun r : ℝ ↦ bcfZeroExtend b.val ((r : ℂ) * circleChar θ))
             (𝓝[<] (1 : ℝ)) (𝓝 (radialBoundaryValue b θ)) := by
           have h := hasRadialBoundaryLimitAt_iff.mp hL
-          simpa [circleChar_def, fourier_one] using h
+          simpa [circleChar_def, AddCircle.fourier_one] using h
         have hp_lim : Tendsto (fun r : ℝ ↦ ((r : ℂ) * circleChar θ) ^ n)
             (𝓝[<] (1 : ℝ)) (𝓝 (circleChar θ ^ n)) := by
           have hc : Continuous fun r : ℝ ↦ ((r : ℂ) * circleChar θ) ^ n := by fun_prop
           simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
         have hsub : Tendsto (fun r : ℝ ↦
-            bcfZeroExtend b.1 ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n -
+            bcfZeroExtend b.val ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n -
               radialBoundaryValue b θ * circleChar θ ^ n)
             (𝓝[<] (1 : ℝ)) (𝓝 0) := by
           simpa [sub_self] using (hb_lim.mul hp_lim).sub_const
             (radialBoundaryValue b θ * circleChar θ ^ n)
         have hnorm : Tendsto (fun r : ℝ ↦
-            ‖bcfZeroExtend b.1 ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n -
+            ‖bcfZeroExtend b.val ((r : ℂ) * circleChar θ) * ((r : ℂ) * circleChar θ) ^ n -
               radialBoundaryValue b θ * circleChar θ ^ n‖)
             (𝓝[<] (1 : ℝ)) (𝓝 0) := by
           simpa only [Function.comp_def, norm_zero] using
@@ -540,11 +548,11 @@ private lemma boundaryLp_mulOp_monomial (p : ℝ) [Fact (1 ≤ p)]
 operator `mulOp p`. -/
 theorem toeplitz_toHardyMultiplierLp (p : ℝ) [Fact (1 ≤ p)] (hp : 1 < p)
     (b : HInftyBanachAlg (Metric.ball (0 : ℂ) 1))
-    {hdiff : DifferentiableOn ℂ (bcfZeroExtend b.1) (Metric.ball (0 : ℂ) 1)}
-    {hbdd : BddAbove ((fun z ↦ ‖bcfZeroExtend b.1 z‖) '' Metric.ball (0 : ℂ) 1)} :
+    {hdiff : DifferentiableOn ℂ (bcfZeroExtend b.val) (Metric.ball (0 : ℂ) 1)}
+    {hbdd : BddAbove ((fun z ↦ ‖bcfZeroExtend b.val z‖) '' Metric.ball (0 : ℂ) 1)} :
     toeplitz p hp (HInftyBanachAlg.toHardyMultiplierLp b) =
-      mulOp p (bcfZeroExtend b.1) hdiff hbdd := by
-  set M := mulOp p (bcfZeroExtend b.1) hdiff hbdd
+      mulOp p (bcfZeroExtend b.val) hdiff hbdd := by
+  set M := mulOp p (bcfZeroExtend b.val) hdiff hbdd
   refine ContinuousLinearMap.ext fun f ↦
     congrFun (Continuous.ext_on (dense_span_monomial p)
       (toeplitz p hp (HInftyBanachAlg.toHardyMultiplierLp b)).continuous M.continuous
@@ -563,33 +571,33 @@ $w \in \mathbb{D}$, $T_{\overline{b}} k_w = \overline{b(w)}\, k_w$ in `DiskHardy
 theorem toeplitz_star_cauchyKernel (p : ℝ) [Fact (1 ≤ p)] (hp : 1 < p)
     (b : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) 1) :
     toeplitz p hp (star (HInftyBanachAlg.toHardyMultiplierLp b)) (cauchyKernel p w hw) =
-      star (bcfZeroExtend b.1 w) • cauchyKernel p w hw := by
+      star (bcfZeroExtend b.val w) • cauchyKernel p w hw := by
   refine ext_of_taylorCoeffCLM_eq fun n ↦ ?_
   rw [toeplitz_apply, taylorCoeffCLM_rieszProj, map_smul, taylorCoeffCLM_cauchyKernel, smul_eq_mul]
   have hdiff := (isBoundedHolomorphicOn_bcfZeroExtend b).differentiableOn
   have hbdd := bddAbove_norm_bcfZeroExtend b
   have hL :
-      fourierCoeff ((star (HInftyBanachAlg.toHardyMultiplierLp b) •
+      AddCircle.fourierCoeff ((star (HInftyBanachAlg.toHardyMultiplierLp b) •
           boundaryLp p (cauchyKernel p w hw) :
           Lp ℂ (ENNReal.ofReal p) unitCircleMeasure) : AddCircle (1 : ℝ) → ℂ) (n : ℤ) =
         star (∫ θ : AddCircle (1 : ℝ),
           star ((boundaryLp 2 (cauchyKernel 2 w hw) : AddCircle (1 : ℝ) → ℂ) θ) *
-            ((boundaryLp 2 (mulOp 2 (bcfZeroExtend b.1) hdiff hbdd (monomial 2 n)) :
+            ((boundaryLp 2 (mulOp 2 (bcfZeroExtend b.val) hdiff hbdd (monomial 2 n)) :
               AddCircle (1 : ℝ) → ℂ) θ) ∂unitCircleMeasure) := by
-    rw [fourierCoeff, ← unitCircleMeasure_def, Complex.star_def, ← integral_conj]
+    rw [AddCircle.fourierCoeff, ← unitCircleMeasure_def, Complex.star_def, ← integral_conj]
     refine integral_congr_ae ?_
-    have hfour2 : (fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ) : AddCircle (1 : ℝ) → ℂ) =ᵐ[
-        unitCircleMeasure] ⇑(fourier (T := 1) (n : ℤ)) :=
-      ae_unitCircle_iff.mpr (coeFn_fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ))
-    have h_m : (boundaryLp 2 (mulOp 2 (bcfZeroExtend b.1) hdiff hbdd (monomial 2 n)) :
+    have hfour2 : (AddCircle.fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ) :
+        AddCircle (1 : ℝ) → ℂ) =ᵐ[unitCircleMeasure] ⇑(AddCircle.fourier (T := 1) (n : ℤ)) :=
+      ae_unitCircle_iff.mpr (AddCircle.coeFn_fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ))
+    have h_m : (boundaryLp 2 (mulOp 2 (bcfZeroExtend b.val) hdiff hbdd (monomial 2 n)) :
         AddCircle (1 : ℝ) → ℂ) =ᵐ[unitCircleMeasure]
-        fun θ ↦ radialBoundaryValue b θ * (fourier (T := 1) (n : ℤ) θ : ℂ) := by
+        fun θ ↦ radialBoundaryValue b θ * (AddCircle.fourier (T := 1) (n : ℤ) θ : ℂ) := by
       rw [boundaryLp_mulOp_monomial 2 b n hdiff hbdd]
       filter_upwards [Lp.coeFn_lpSMul (r := ENNReal.ofReal 2)
           (HInftyBanachAlg.toHardyMultiplierLp b) (boundaryLp 2 (monomial 2 n)),
         HInftyBanachAlg.coeFn_toHardyMultiplierLp b,
         show (boundaryLp 2 (monomial 2 n) : AddCircle (1 : ℝ) → ℂ) =ᵐ[unitCircleMeasure]
-          ⇑(fourier (T := 1) (n : ℤ)) by rw [boundaryLp_monomial]; exact hfour2] with
+          ⇑(AddCircle.fourier (T := 1) (n : ℤ)) by rw [boundaryLp_monomial]; exact hfour2] with
           θ h1 h2 h3
       rw [h1, Pi.smul_apply', h2, h3, smul_eq_mul]
     filter_upwards [Lp.coeFn_lpSMul (r := ENNReal.ofReal p)
@@ -599,7 +607,7 @@ theorem toeplitz_star_cauchyKernel (p : ℝ) [Fact (1 ≤ p)] (hp : 1 < p)
       boundaryLp_cauchyKernel_ae p hw, boundaryLp_cauchyKernel_ae 2 hw, h_m] with
         θ hs hstar hb hk_p hk_2 hm_2
     rw [hs, Pi.smul_apply', hstar, Pi.star_apply, hb, hk_p, hk_2, hm_2, smul_eq_mul, smul_eq_mul,
-      fourier_neg, Complex.star_def, map_mul, map_mul, starRingEnd_self_apply]
+      AddCircle.fourier_neg, Complex.star_def, map_mul, map_mul, starRingEnd_self_apply]
     ring
   rw [hL, integral_star_boundaryLp_cauchyKernel_two hw _,
     mulOp_apply_of_mem hdiff hbdd (monomial 2 n) hw, monomial_apply_of_mem n hw,
@@ -773,17 +781,17 @@ private lemma toHaar2CLM_boundaryLp (f : DiskHardySpace 2) :
         MemLp.coeFn_toLp hm_b
       have hfour : ((boundaryLp 2 (monomial 2 n) :
           Lp ℂ (ENNReal.ofReal 2) unitCircleMeasure) : AddCircle (1 : ℝ) → ℂ) =ᵐ[
-          AddCircle.haarAddCircle (T := 1)] ⇑(fourier (T := 1) (n : ℤ)) := by
+          AddCircle.haarAddCircle (T := 1)] ⇑(AddCircle.fourier (T := 1) (n : ℤ)) := by
         rw [boundaryLp_monomial]
-        exact coeFn_fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ)
-      have hfour2 : (fourierLp (T := 1) 2 (n : ℤ) : AddCircle (1 : ℝ) → ℂ) =ᵐ[
-          AddCircle.haarAddCircle (T := 1)] ⇑(fourier (T := 1) (n : ℤ)) :=
-        coeFn_fourierLp (T := 1) 2 (n : ℤ)
+        exact AddCircle.coeFn_fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ)
+      have hfour2 : (AddCircle.fourierLp (T := 1) 2 (n : ℤ) : AddCircle (1 : ℝ) → ℂ) =ᵐ[
+          AddCircle.haarAddCircle (T := 1)] ⇑(AddCircle.fourier (T := 1) (n : ℤ)) :=
+        AddCircle.coeFn_fourierLp (T := 1) 2 (n : ℤ)
       filter_upwards [h1, hfour, hfour2] with θ a1 a2 a3
       change (toHaar2CLM (boundaryLp 2 (monomial 2 n)) : AddCircle (1 : ℝ) → ℂ) θ =
         ((toHardySpace (monomial 2 n) : TauCeti.HardySpace) :
           Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) θ
-      rw [a1, a2, toHardySpace_monomial, TauCeti.coe_hardyBasis, coe_fourierBasis, a3]
+      rw [a1, a2, toHardySpace_monomial, TauCeti.coe_hardyBasis, AddCircle.coe_fourierBasis, a3]
     | zero => simp
     | add a b _ _ ha hb => simp only [map_add, ha, hb]
     | smul c a _ ha => simp only [map_smul, ha]
@@ -807,12 +815,12 @@ theorem diskFunction_toHardySpace (f : DiskHardySpace 2) {z : ℂ}
     (hz : z ∈ Metric.ball (0 : ℂ) 1) :
     TauCeti.HardySpace.diskFunction (toHardySpace f) z = f z := by
   rw [TauCeti.HardySpace.diskFunction_def]
-  have hc : ∀ n : ℕ, fourierCoeff ((toHardySpace f : TauCeti.HardySpace) :
+  have hc : ∀ n : ℕ, AddCircle.fourierCoeff ((toHardySpace f : TauCeti.HardySpace) :
       Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (n : ℤ) = taylorCoeffCLM 2 n f := fun n ↦ by
     rw [← TauCeti.hardyBasis_repr]
     change TauCeti.hardyBasis.repr (toHardySpaceIsometry f) n = _
     dsimp [toHardySpaceIsometry]
-    rw [LinearIsometryEquiv.apply_symm_apply]
+    rw [LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   simp_rw [hc]
   exact (hasSum_taylorCoeffCLM_mul_pow f hz).tsum_eq
 
@@ -827,9 +835,9 @@ theorem toHardySpace_toeplitz (φ : Lp ℂ ∞ unitCircleMeasure)
   have hlhs : TauCeti.hardyBasis.repr (toHardySpace (toeplitz 2 (by norm_num) φ f)) n =
       taylorCoeffCLM 2 n (toeplitz 2 (by norm_num) φ f) := by
     change TauCeti.hardyBasis.repr (toHardySpaceIsometry _) n = _
-    dsimp [toHardySpaceIsometry]; rw [LinearIsometryEquiv.apply_symm_apply]
+    dsimp [toHardySpaceIsometry]; rw [LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   rw [hlhs, toeplitz_apply, taylorCoeffCLM_rieszProj, TauCeti.hardyBasis_repr_toeplitz_apply]
-  refine congrFun (fourierCoeff_congr_ae ?_) (n : ℤ)
+  refine congrFun (AddCircle.fourierCoeff_congr_ae ?_) (n : ℤ)
   have hs1 : ((φ • boundaryLp 2 f :
       Lp ℂ (ENNReal.ofReal 2) unitCircleMeasure) : AddCircle (1 : ℝ) → ℂ) =ᵐ[
       AddCircle.haarAddCircle (T := 1)]

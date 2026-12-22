@@ -303,7 +303,7 @@ theorem distribution_integral_Icc {a b : ℝ} (hab : a ≤ b) {U : Set ℝ} (hU 
     rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
     intro ⟨t₀, ht₀⟩
     refine TestFunction.tendsto_of_tendstoUniformly_iteratedFDeriv hK (subset_univ _)
-      (fun t : Icc a b ↦ hsupp t.1 t.2) fun k _ ↦ ?_
+      (fun t : Icc a b ↦ hsupp t.val t.property) fun k _ ↦ ?_
     rw [Metric.tendstoUniformly_iff]
     intro ε hε
     have hcomp : IsCompact (Icc a b ×ˢ K) := isCompact_Icc.prod hK
@@ -311,15 +311,15 @@ theorem distribution_integral_Icc {a b : ℝ} (hab : a ≤ b) {U : Set ℝ} (hU 
     have huc := hcomp.uniformContinuousOn_of_continuous ((hD_cont k).mono hsub)
     obtain ⟨δ, hδ, hδ_uc⟩ := Metric.uniformContinuousOn_iff.mp huc ε hε
     have hmem : (Subtype.val ⁻¹' Metric.ball t₀ δ : Set (Icc a b)) ∈ 𝓝 (⟨t₀, ht₀⟩ : Icc a b) :=
-      continuous_subtype_val.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds t₀ hδ)
+      continuous_subtypeVal.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds t₀ hδ)
     filter_upwards [hmem] with t ht x
     simp only [Set.domRestrict_apply]
     by_cases hx : x ∈ K
-    · have hdist : dist (t₀, x) (t.1, x) < δ := by
+    · have hdist : dist (t₀, x) (t.val, x) < δ := by
         rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, dist_comm]
         exact Metric.mem_ball.mp ht
-      exact hδ_uc (t₀, x) ⟨ht₀, hx⟩ (t.1, x) ⟨t.2, hx⟩ hdist
-    · rw [hzero_out k t₀ ht₀ x hx, hzero_out k t.1 t.2 x hx, dist_self]
+      exact hδ_uc (t₀, x) ⟨ht₀, hx⟩ (t.val, x) ⟨t.property, hx⟩ hdist
+    · rw [hzero_out k t₀ ht₀ x hx, hzero_out k t.val t.property x hx, dist_self]
       exact hε
   refine ⟨Ψ, fun _ ↦ rfl, hΨ_supp, hΦ_contOn, fun Λ ↦ ?_⟩
   rcases eq_or_lt_of_le hab with rfl | hlt
@@ -1026,7 +1026,8 @@ theorem memLp_restrict_ball_of_memBMO {b : V → ℂ} (hb : TauCeti.MemBMO b vol
     have hm : AEStronglyMeasurable (fun x : V ↦ b x - ⨍ y in ball c r, b y)
         (volume.restrict (ball c r)) :=
       hb.locallyIntegrable.aestronglyMeasurable.restrict.sub aestronglyMeasurable_const
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hm,
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hm,
       ENNReal.toReal_ofNat]
     refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
     have hosc := hC b hb.locallyIntegrable c r

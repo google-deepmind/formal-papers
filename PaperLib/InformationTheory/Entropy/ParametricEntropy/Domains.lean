@@ -119,6 +119,8 @@ coordinate-swap operations on $\Gamma^\circ_n$.
   structural a-entropy*, Kybernetika (1967). `Zbl 0178.22401`
 - T. M. Cover and J. A. Thomas, *Elements of Information Theory*, Wiley-Interscience, 2006.
   `ISBN 978-0-471-24195-9`
+* Eszter Gselmann, *Hyperstability of a functional equation*, arXiv:1307.0631 (2013) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -875,8 +877,8 @@ being empty when $k = 0$). -/
 def openSubsimplexEquivOpenProbSimplex (k : ℕ) :
     openSubsimplex k ≃ openProbSimplex (k + 1) where
   toFun x :=
-    ⟨Fin.snoc x.1 (1 - ∑ i : Fin k, x.1 i), by
-      obtain ⟨hmem, hsum⟩ := mem_openSubsimplex_iff.mp x.2
+    ⟨Fin.snoc x.val (1 - ∑ i : Fin k, x.val i), by
+      obtain ⟨hmem, hsum⟩ := mem_openSubsimplex_iff.mp x.property
       rw [mem_openProbSimplex_iff]
       refine ⟨fun j ↦ ?_, ?_⟩
       · refine Fin.lastCases ?_ (fun i ↦ ?_) j
@@ -888,10 +890,10 @@ def openSubsimplexEquivOpenProbSimplex (k : ℕ) :
         simp only [Fin.snoc_castSucc]
         ring⟩
   invFun p :=
-    ⟨fun i : Fin k ↦ p.1 i.castSucc, by
-      obtain ⟨hmem, hsum⟩ := mem_openProbSimplex_iff.mp p.2
+    ⟨fun i : Fin k ↦ p.val i.castSucc, by
+      obtain ⟨hmem, hsum⟩ := mem_openProbSimplex_iff.mp p.property
       rw [mem_openSubsimplex_iff]
-      have hsplit : (∑ i : Fin k, p.1 i.castSucc) + p.1 (Fin.last k) = 1 := by
+      have hsplit : (∑ i : Fin k, p.val i.castSucc) + p.val (Fin.last k) = 1 := by
         simpa [Fin.sum_univ_castSucc] using hsum
       have hlast := hmem (Fin.last k)
       exact ⟨fun i ↦ hmem i.castSucc, ⟨by linarith [hlast.2], by linarith [hlast.1]⟩⟩⟩
@@ -902,8 +904,8 @@ def openSubsimplexEquivOpenProbSimplex (k : ℕ) :
     ext j
     refine Fin.lastCases ?_ (fun i ↦ ?_) j
     · simp only [Fin.snoc_last]
-      have hsum : (∑ i : Fin k, p.1 i.castSucc) + p.1 (Fin.last k) = 1 := by
-        simpa [Fin.sum_univ_castSucc] using (mem_openProbSimplex_iff.mp p.2).2
+      have hsum : (∑ i : Fin k, p.val i.castSucc) + p.val (Fin.last k) = 1 := by
+        simpa [Fin.sum_univ_castSucc] using (mem_openProbSimplex_iff.mp p.property).2
       linarith
     · simp [Fin.snoc_castSucc]
 
@@ -911,20 +913,20 @@ def openSubsimplexEquivOpenProbSimplex (k : ℕ) :
 @[simp, grind =]
 lemma openSubsimplexEquivOpenProbSimplex_apply_castSucc {k : ℕ} (x : openSubsimplex k)
     (i : Fin k) :
-    (openSubsimplexEquivOpenProbSimplex k x).1 i.castSucc = x.1 i := by
+    (openSubsimplexEquivOpenProbSimplex k x).val i.castSucc = x.val i := by
   simp [openSubsimplexEquivOpenProbSimplex]
 
 /-- Evaluation of `openSubsimplexEquivOpenProbSimplex` on the final coordinate. -/
 @[simp, grind =]
 lemma openSubsimplexEquivOpenProbSimplex_apply_last {k : ℕ} (x : openSubsimplex k) :
-    (openSubsimplexEquivOpenProbSimplex k x).1 (Fin.last k) = 1 - ∑ i : Fin k, x.1 i := by
+    (openSubsimplexEquivOpenProbSimplex k x).val (Fin.last k) = 1 - ∑ i : Fin k, x.val i := by
   simp [openSubsimplexEquivOpenProbSimplex]
 
 /-- Evaluation of the inverse of `openSubsimplexEquivOpenProbSimplex`. -/
 @[simp, grind =]
 lemma openSubsimplexEquivOpenProbSimplex_symm_apply {k : ℕ} (p : openProbSimplex (k + 1))
     (i : Fin k) :
-    ((openSubsimplexEquivOpenProbSimplex k).symm p).1 i = p.1 i.castSucc := by
+    ((openSubsimplexEquivOpenProbSimplex k).symm p).val i = p.val i.castSucc := by
   rfl
 
 end SimplexOperations

@@ -56,6 +56,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * R. D. Schafer, *An Introduction to Nonassociative Algebras*, Pure and Applied Mathematics,
   vol. 22, Academic Press, New York, 1966.
 * S. Lang, *Algebra*, 3rd ed., Springer, New York, 2002, `doi:10.1007/978-1-4613-0041-0`.
+* S. El bourkadi, M. W. Mansouri, *Cosymplectic Jacobi-Jordan Algebras*, arXiv:2405.15785 (2024)
+  (source licensed under CC0 1.0).
 
 ## Tags
 

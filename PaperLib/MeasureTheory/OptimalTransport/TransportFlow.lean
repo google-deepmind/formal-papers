@@ -2,7 +2,8 @@ module
 
 public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.MeasureTheory.Measure.Support
-public import TauCeti.Dynamics.Flow.TimeDependent
+public import TauCeti.Analysis.ODE.GlobalSolution
+public import TauCeti.Analysis.ODE.Nonautonomous
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
@@ -12,19 +13,20 @@ import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 /-!
 # Global ODE Transport Flows and Wasserstein Pushforward Stability
 
-Develops global flow estimates for autonomous and nonautonomous Lipschitz ODEs on Banach spaces,
-measure pushforward preservation of bounded support and absolute continuity, and equal-mass
-Wasserstein pushforward stability estimates:
+Develops global flow estimates for autonomous (`ODE.globalSolution`) and nonautonomous
+(`ODE.nonautonomousSolution`) Lipschitz ODEs on Banach spaces, measure pushforward preservation of
+bounded support and absolute continuity, and equal-mass Wasserstein pushforward stability estimates:
 
 1. **Autonomous global flow estimates (`ODE.globalSolution`)**: displacement bounds for uniformly
    bounded vector fields, Grönwall vector-field perturbation bounds (`gronwallBound` and explicit
    `L > 0` / `L = 0` forms), spatial Lipschitz estimates, the bi-Lipschitz homeomorphism
    `ODE.globalSolutionHomeomorph`, and preservation of bounded support (`closedBall` null
    complements and topological `Measure.support`) and `≪ volume` under measure pushforward.
-2. **Nonautonomous global flows (`ODE.nonautonomousFlow`)**: global existence, uniqueness, two-time
-   semigroup composition, homeomorphism structure, Grönwall perturbation estimates, and measure
-   preservation for time-continuous spatially-Lipschitz vector fields bounded along a reference
-   point (`∃ M, ∀ t, ‖v t 0‖ ≤ M`), without assuming Lipschitz regularity in time.
+2. **Nonautonomous global flow estimates (`ODE.nonautonomousSolution`)**: agreement with
+   `ODE.globalSolution`, Grönwall vector-field perturbation estimates, spatial `LipschitzWith`
+   packaging, displacement bounds, the bi-Lipschitz homeomorphism
+   `ODE.nonautonomousSolutionHomeomorph`, and preservation of bounded support and `≪ volume` under
+   measure pushforward.
 3. **Equal-mass Wasserstein pushforward stability**: spatial Lipschitz contraction, displacement,
    and vector-field perturbation bounds for `TauCeti.wassersteinEDist` under autonomous and
    nonautonomous flows, together with a sharpness witness on `ℝ`.
@@ -36,27 +38,26 @@ Wasserstein pushforward stability estimates:
   `ODE.dist_globalSolution_perturbation_le_of_eq_zero`, `ODE.lipschitzWith_globalSolution`,
   `ODE.globalSolutionHomeomorph`, `ODE.measure_map_globalSolution_compl_closedBall_eq_zero`,
   `ODE.support_map_globalSolution_subset_closedBall`, `ODE.absolutelyContinuous_map_globalSolution`.
-- **Nonautonomous flows**: `ODE.exists_norm_zero_le_of_point`, `ODE.nonautonomousFlow`,
-  `ODE.hasDerivAt_nonautonomousFlow`, `ODE.eq_nonautonomousFlow`, `ODE.nonautonomousFlow_trans`,
-  `ODE.nonautonomousFlow_eq_timeDependentFlow`, `ODE.nonautonomousFlow_eq_globalSolution`,
-  `ODE.dist_nonautonomousFlow_le`, `ODE.lipschitzWith_nonautonomousFlow`,
-  `ODE.dist_nonautonomousFlow_self_le`, `ODE.dist_nonautonomousFlow_perturbation_le`,
-  `ODE.dist_nonautonomousFlow_perturbation_le_of_pos`,
-  `ODE.dist_nonautonomousFlow_perturbation_le_of_eq_zero`, `ODE.continuous_nonautonomousFlow`,
-  `ODE.nonautonomousFlowHomeomorph`, `ODE.measure_map_nonautonomousFlow_compl_closedBall_eq_zero`,
-  `ODE.support_map_nonautonomousFlow_subset_closedBall`,
-  `ODE.absolutelyContinuous_map_nonautonomousFlow`.
+- **Nonautonomous flows**: `ODE.exists_norm_zero_le_of_point`,
+  `ODE.nonautonomousSolution_eq_globalSolution`, `ODE.dist_nonautonomousSolution_perturbation_le`,
+  `ODE.dist_nonautonomousSolution_perturbation_le_of_pos`,
+  `ODE.dist_nonautonomousSolution_perturbation_le_of_eq_zero`,
+  `ODE.lipschitzWith_nonautonomousSolution`, `ODE.dist_nonautonomousSolution_self_le`,
+  `ODE.nonautonomousSolutionHomeomorph`,
+  `ODE.measure_map_nonautonomousSolution_compl_closedBall_eq_zero`,
+  `ODE.support_map_nonautonomousSolution_subset_closedBall`,
+  `ODE.absolutelyContinuous_map_nonautonomousSolution`.
 - **Wasserstein stability**: `TauCeti.wassersteinEDist_map_globalSolution_le`,
   `TauCeti.wassersteinEDist_self_map_globalSolution_le`,
   `TauCeti.wassersteinEDist_self_map_globalSolution_top_le`,
   `TauCeti.wassersteinEDist_dirac_zero_map_globalSolution_const_one`,
   `TauCeti.wassersteinEDist_map_globalSolution_perturbation_le`,
   `TauCeti.wassersteinEDist_map_globalSolution_perturbation_le_exp_mul`,
-  `TauCeti.wassersteinEDist_map_nonautonomousFlow_le`,
-  `TauCeti.wassersteinEDist_self_map_nonautonomousFlow_le`,
-  `TauCeti.wassersteinEDist_self_map_nonautonomousFlow_top_le`,
-  `TauCeti.wassersteinEDist_map_nonautonomousFlow_perturbation_le`,
-  `TauCeti.wassersteinEDist_map_nonautonomousFlow_perturbation_le_exp_mul`.
+  `TauCeti.wassersteinEDist_map_nonautonomousSolution_le`,
+  `TauCeti.wassersteinEDist_self_map_nonautonomousSolution_le`,
+  `TauCeti.wassersteinEDist_self_map_nonautonomousSolution_top_le`,
+  `TauCeti.wassersteinEDist_map_nonautonomousSolution_perturbation_le`,
+  `TauCeti.wassersteinEDist_map_nonautonomousSolution_perturbation_le_exp_mul`.
 -/
 
 public section
@@ -270,156 +271,8 @@ theorem absolutelyContinuous_map_globalSolution {E : Type*}
 
 end AutonomousMeasure
 
-section NonautonomousPicard
-
-variable {E : Type*}
-
-section Seminormed
-
-variable [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-
-private def nonautoCurve (k s : ℝ) (x : E) (u : ℝ →ᵇ E) (t : ℝ) : E :=
-  x + Real.cosh (2 * k * (t - s)) • u t
-
-private theorem continuous_nonautoCurve (k s : ℝ) (x : E) (u : ℝ →ᵇ E) :
-    Continuous (nonautoCurve k s x u) := by
-  have hu : Continuous (⇑u) := u.continuous
-  unfold nonautoCurve
-  fun_prop
-
-private theorem norm_nonautoCurve_sub_le (k s : ℝ) (x : E) (u : ℝ →ᵇ E) (t : ℝ) :
-    ‖nonautoCurve k s x u t - x‖ ≤ Real.cosh (2 * k * (t - s)) * ‖u‖ := by
-  simp only [nonautoCurve, add_sub_cancel_left, norm_smul,
-    Real.norm_of_nonneg (Real.cosh_pos _).le]
-  exact mul_le_mul_of_nonneg_left (u.norm_coe_le_norm t) (Real.cosh_pos _).le
-
-private theorem nonautoCurve_sub (k s : ℝ) (x : E) (u₁ u₂ : ℝ →ᵇ E) (t : ℝ) :
-    nonautoCurve k s x u₁ t - nonautoCurve k s x u₂ t =
-      Real.cosh (2 * k * (t - s)) • (u₁ t - u₂ t) := by
-  simp [nonautoCurve, smul_sub]
-
-end Seminormed
-
-variable [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-private def nonautoPicardMap (v : ℝ → E → E) (k s : ℝ) (x : E) (u : ℝ →ᵇ E) (t : ℝ) : E :=
-  (Real.cosh (2 * k * (t - s)))⁻¹ • ∫ r in s..t, v r (nonautoCurve k s x u r)
-
-private theorem continuous_nonautoPicardMap {v : ℝ → E → E} (hvc : Continuous (uncurry v))
-    (k s : ℝ) (x : E) (u : ℝ →ᵇ E) :
-    Continuous (nonautoPicardMap v k s x u) := by
-  have hcomp : Continuous fun r ↦ v r (nonautoCurve k s x u r) :=
-    hvc.comp (continuous_id.prodMk (continuous_nonautoCurve k s x u))
-  have hint : Continuous fun t : ℝ ↦ ∫ r in s..t, v r (nonautoCurve k s x u r) :=
-    intervalIntegral.continuous_primitive (fun a b ↦ hcomp.intervalIntegrable a b) s
-  exact (Continuous.inv₀ (by fun_prop) fun _ ↦ (Real.cosh_pos _).ne').smul hint
-
-private theorem norm_intervalIntegral_shift_le_cosh {k C s : ℝ} (hk : k ≠ 0) (hC : 0 ≤ C)
-    {F : ℝ → E} (t : ℝ) (hF : ∀ r, ‖F r‖ ≤ C * Real.cosh (k * (r - s))) :
-    ‖∫ r in s..t, F r‖ ≤ C * Real.cosh (k * (t - s)) / |k| := by
-  have hshift : ∫ r in s..t, F r = ∫ q in (0 : ℝ)..(t - s), F (q + s) := by
-    rw [intervalIntegral.integral_comp_add_right F s, zero_add, sub_add_cancel]
-  rw [hshift]
-  exact TauCeti.norm_intervalIntegral_le_cosh hk hC (t - s)
-    (.of_forall fun q ↦ by simpa [add_sub_cancel_right] using hF (q + s))
-
-private theorem norm_nonautoPicardMap_le {v : ℝ → E → E} {k M : ℝ} (hk : 0 < k)
-    (hv : ∀ r y z, ‖v r y - v r z‖ ≤ k * ‖y - z‖)
-    (hM : ∀ r, ‖v r 0‖ ≤ M) (s : ℝ) (x : E) (u : ℝ →ᵇ E) (t : ℝ) :
-    ‖nonautoPicardMap v k s x u t‖ ≤ (max M 0 + k * ‖x‖ + k * ‖u‖) / (2 * k) := by
-  set B : ℝ := max M 0 + k * ‖x‖
-  have hvx (r : ℝ) : ‖v r x‖ ≤ B := by
-    have h0 : ‖v r 0‖ ≤ max M 0 := (hM r).trans (le_max_left M 0)
-    have h1 : ‖v r x - v r 0‖ ≤ k * ‖x‖ := by simpa using hv r x 0
-    linarith [norm_sub_norm_le (v r x) (v r 0)]
-  have hbound (r : ℝ) :
-      ‖v r (nonautoCurve k s x u r)‖ ≤ (B + k * ‖u‖) * Real.cosh (2 * k * (r - s)) := by
-    have h1 : ‖v r (nonautoCurve k s x u r) - v r x‖ ≤
-        k * (Real.cosh (2 * k * (r - s)) * ‖u‖) :=
-      (hv r _ _).trans (mul_le_mul_of_nonneg_left (norm_nonautoCurve_sub_le k s x u r) hk.le)
-    nlinarith [norm_sub_norm_le (v r (nonautoCurve k s x u r)) (v r x),
-      Real.one_le_cosh (2 * k * (r - s)), hvx r, norm_nonneg u, hk.le,
-      mul_nonneg hk.le (norm_nonneg u), show 0 ≤ B by positivity]
-  have hstep : ‖∫ r in s..t, v r (nonautoCurve k s x u r)‖ ≤
-      (B + k * ‖u‖) * Real.cosh (2 * k * (t - s)) / (2 * k) :=
-    (norm_intervalIntegral_shift_le_cosh (k := 2 * k) (by positivity) (by positivity) t
-      hbound).trans_eq (by rw [abs_of_pos (by positivity)])
-  have hcosh : (0 : ℝ) < Real.cosh (2 * k * (t - s)) := Real.cosh_pos _
-  rw [nonautoPicardMap, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hcosh),
-    inv_mul_le_iff₀ hcosh]
-  exact hstep.trans_eq (by dsimp only [B]; field_simp)
-
-private def nonautoPicardOp {v : ℝ → E → E} (hvc : Continuous (uncurry v)) {k M : ℝ}
-    (hk : 0 < k) (hv : ∀ r y z, ‖v r y - v r z‖ ≤ k * ‖y - z‖) (hM : ∀ r, ‖v r 0‖ ≤ M)
-    (s : ℝ) (x : E) (u : ℝ →ᵇ E) : ℝ →ᵇ E :=
-  BoundedContinuousFunction.ofNormedAddCommGroup (nonautoPicardMap v k s x u)
-    (continuous_nonautoPicardMap hvc k s x u) _ (norm_nonautoPicardMap_le hk hv hM s x u)
-
-private theorem nonautoPicardOp_apply {v : ℝ → E → E} (hvc : Continuous (uncurry v)) {k M : ℝ}
-    (hk : 0 < k) (hv : ∀ r y z, ‖v r y - v r z‖ ≤ k * ‖y - z‖) (hM : ∀ r, ‖v r 0‖ ≤ M)
-    (s : ℝ) (x : E) (u : ℝ →ᵇ E) (t : ℝ) :
-    nonautoPicardOp hvc hk hv hM s x u t = nonautoPicardMap v k s x u t := rfl
-
-private theorem dist_nonautoPicardOp_le {v : ℝ → E → E} (hvc : Continuous (uncurry v)) {k M : ℝ}
-    (hk : 0 < k) (hv : ∀ r y z, ‖v r y - v r z‖ ≤ k * ‖y - z‖) (hM : ∀ r, ‖v r 0‖ ≤ M)
-    {s : ℝ} {x y : E} {u₁ u₂ : ℝ →ᵇ E} {D : ℝ} (hD : 0 ≤ D)
-    (hb : ∀ r, ‖nonautoCurve k s x u₁ r - nonautoCurve k s y u₂ r‖ ≤
-      D * Real.cosh (2 * k * (r - s))) :
-    dist (nonautoPicardOp hvc hk hv hM s x u₁) (nonautoPicardOp hvc hk hv hM s y u₂) ≤ D / 2 := by
-  rw [BoundedContinuousFunction.dist_le (by linarith)]
-  intro t
-  have hcosh : (0 : ℝ) < Real.cosh (2 * k * (t - s)) := Real.cosh_pos _
-  have hi₁ : IntervalIntegrable (fun r ↦ v r (nonautoCurve k s x u₁ r)) volume s t :=
-    (hvc.comp (continuous_id.prodMk (continuous_nonautoCurve k s x u₁))).intervalIntegrable s t
-  have hi₂ : IntervalIntegrable (fun r ↦ v r (nonautoCurve k s y u₂ r)) volume s t :=
-    (hvc.comp (continuous_id.prodMk (continuous_nonautoCurve k s y u₂))).intervalIntegrable s t
-  have hbound (r : ℝ) : ‖v r (nonautoCurve k s x u₁ r) - v r (nonautoCurve k s y u₂ r)‖ ≤
-      k * D * Real.cosh (2 * k * (r - s)) :=
-    (hv r _ _).trans (by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (hb r) hk.le)
-  have hint := norm_intervalIntegral_shift_le_cosh (k := 2 * k) (F := fun r ↦
-    v r (nonautoCurve k s x u₁ r) - v r (nonautoCurve k s y u₂ r))
-    (by positivity) (mul_nonneg hk.le hD) t hbound
-  rw [intervalIntegral.integral_sub hi₁ hi₂, abs_of_pos (by positivity)] at hint
-  rw [dist_eq_norm, nonautoPicardOp_apply, nonautoPicardOp_apply, nonautoPicardMap,
-    nonautoPicardMap, ← smul_sub, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hcosh),
-    inv_mul_le_iff₀ hcosh]
-  exact hint.trans_eq (by field_simp)
-
-private theorem contractingWith_nonautoPicardOp {v : ℝ → E → E} (hvc : Continuous (uncurry v))
-    {k M : ℝ} (hk : 0 < k) (hv : ∀ r y z, ‖v r y - v r z‖ ≤ k * ‖y - z‖)
-    (hM : ∀ r, ‖v r 0‖ ≤ M) (s : ℝ) (x : E) :
-    ContractingWith (1 / 2 : ℝ≥0) (nonautoPicardOp hvc hk hv hM s x) := by
-  refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun u₁ u₂ ↦ ?_⟩
-  rw [show ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 by norm_num]
-  refine (dist_nonautoPicardOp_le hvc hk hv hM dist_nonneg fun r ↦ ?_).trans_eq (by ring)
-  rw [nonautoCurve_sub, norm_smul, Real.norm_eq_abs, abs_of_pos (Real.cosh_pos _),
-    mul_comm (dist u₁ u₂)]
-  gcongr
-  simpa only [dist_eq_norm] using u₁.dist_coe_le_dist r
-
-variable [CompleteSpace E]
-
-private def nonautoFixedPoint {v : ℝ → E → E} (hvc : Continuous (uncurry v)) {k M : ℝ}
-    (hk : 0 < k) (hv : ∀ r y z, ‖v r y - v r z‖ ≤ k * ‖y - z‖) (hM : ∀ r, ‖v r 0‖ ≤ M)
-    (s : ℝ) (x : E) : ℝ →ᵇ E :=
-  ContractingWith.fixedPoint _ (contractingWith_nonautoPicardOp hvc hk hv hM s x)
-
-private theorem nonautoCurve_fixedPoint {v : ℝ → E → E} (hvc : Continuous (uncurry v)) {k M : ℝ}
-    (hk : 0 < k) (hv : ∀ r y z, ‖v r y - v r z‖ ≤ k * ‖y - z‖) (hM : ∀ r, ‖v r 0‖ ≤ M)
-    (s : ℝ) (x : E) (t : ℝ) :
-    nonautoCurve k s x (nonautoFixedPoint hvc hk hv hM s x) t =
-      x + ∫ r in s..t, v r (nonautoCurve k s x (nonautoFixedPoint hvc hk hv hM s x) r) := by
-  have hfix : nonautoPicardOp hvc hk hv hM s x (nonautoFixedPoint hvc hk hv hM s x) =
-      nonautoFixedPoint hvc hk hv hM s x := ContractingWith.fixedPoint_isFixedPt _
-  have hpt := congrArg (fun w : ℝ →ᵇ E ↦ w t) hfix
-  simp only [nonautoPicardOp_apply, nonautoPicardMap] at hpt
-  rw [nonautoCurve, ← hpt, smul_inv_smul₀ (Real.cosh_pos (2 * k * (t - s))).ne']
-
-end NonautonomousPicard
-
 /-- For a spatially `L`-Lipschitz time-dependent vector field, uniform boundedness along any
-single point `x₀` implies uniform boundedness along `0`, supplying the `hv_bound` hypothesis of
-`ODE.nonautonomousFlow`. -/
+single point `x₀` implies uniform boundedness along `0`. -/
 theorem exists_norm_zero_le_of_point {E : Type*} [SeminormedAddCommGroup E] {v : ℝ → E → E}
     {L : ℝ≥0} (hv_lip : ∀ t, LipschitzWith L (v t)) (h : ∃ x₀ M₀, ∀ t, ‖v t x₀‖ ≤ M₀) :
     ∃ M, ∀ t, ‖v t 0‖ ≤ M := by
@@ -433,354 +286,164 @@ section NonautonomousFlow
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-section NonautonomousFlowAPI
-
-variable (v : ℝ → E → E) {L : ℝ≥0} (hv_cont : Continuous (uncurry v))
-  (hv_lip : ∀ t, LipschitzWith L (v t)) (hv_bound : ∃ M, ∀ t, ‖v t 0‖ ≤ M)
-
-/-- **Global nonautonomous flow of a time-continuous spatially-Lipschitz vector field.**
-For `v : ℝ → E → E` on a Banach space `E` that is jointly continuous (`Continuous (uncurry v)`),
-uniformly `L`-Lipschitz in space (`∀ t, LipschitzWith L (v t)`), and uniformly bounded along `0`
-(`∃ M, ∀ t, ‖v t 0‖ ≤ M`, or equivalently along any single point by
-`ODE.exists_norm_zero_le_of_point`), `ODE.nonautonomousFlow v hv_cont hv_lip hv_bound s t x` is the
-value at time `t` of the unique global `C¹` curve `γ : ℝ → E` satisfying `γ' u = v u (γ u)` and
-`γ s = x`. No Lipschitz condition in time is assumed. -/
-def nonautonomousFlow (s t : ℝ) (x : E) : E :=
-  nonautoCurve ((L : ℝ) + 1) s x
-    (nonautoFixedPoint hv_cont (by positivity)
-      (fun r ↦ ((hv_lip r).weaken (le_add_of_nonneg_right zero_le_one)).norm_sub_le)
-      hv_bound.choose_spec s x) t
-
-/-- Integral equation for `ODE.nonautonomousFlow`. -/
-theorem nonautonomousFlow_eq_integral (s t : ℝ) (x : E) :
-    nonautonomousFlow v hv_cont hv_lip hv_bound s t x =
-      x + ∫ r in s..t, v r (nonautonomousFlow v hv_cont hv_lip hv_bound s r x) :=
-  nonautoCurve_fixedPoint _ _ _ _ s x t
-
-/-- The nonautonomous flow at `t = s` is the identity. -/
-@[simp, grind =]
-theorem nonautonomousFlow_self (s : ℝ) (x : E) :
-    nonautonomousFlow v hv_cont hv_lip hv_bound s s x = x := by
-  simpa using nonautonomousFlow_eq_integral v hv_cont hv_lip hv_bound s s x
-
-/-- Continuity in the target time `t` of `ODE.nonautonomousFlow`. -/
-theorem continuous_nonautonomousFlow_right (s : ℝ) (x : E) :
-    Continuous fun t ↦ nonautonomousFlow v hv_cont hv_lip hv_bound s t x :=
-  continuous_nonautoCurve _ s x _
-
-/-- **Differential equation for `ODE.nonautonomousFlow`.** At every time `t`, the trajectory
-`u ↦ nonautonomousFlow v ... s u x` has derivative `v t (nonautonomousFlow v ... s t x)`. -/
-theorem hasDerivAt_nonautonomousFlow (s t : ℝ) (x : E) :
-    HasDerivAt (fun u ↦ nonautonomousFlow v hv_cont hv_lip hv_bound s u x)
-      (v t (nonautonomousFlow v hv_cont hv_lip hv_bound s t x)) t := by
-  have hcomp : Continuous fun r ↦ v r (nonautonomousFlow v hv_cont hv_lip hv_bound s r x) :=
-    hv_cont.comp (continuous_id.prodMk
-      (continuous_nonautonomousFlow_right v hv_cont hv_lip hv_bound s x))
-  have hprim := intervalIntegral.integral_hasDerivAt_right (hcomp.intervalIntegrable s t)
-    (hcomp.stronglyMeasurableAtFilter _ _) hcomp.continuousAt
-  exact (hprim.const_add x).congr_of_eventuallyEq
-    (.of_forall fun u ↦ nonautonomousFlow_eq_integral v hv_cont hv_lip hv_bound s u x)
-
-/-- **Uniqueness of global solutions.** Every global curve `γ : ℝ → E` satisfying
-`γ' t = v t (γ t)` for all `t` coincides with `ODE.nonautonomousFlow` initialized at `γ s`. -/
-theorem eq_nonautonomousFlow {γ : ℝ → E} (hγ : ∀ t, HasDerivAt γ (v t (γ t)) t) (s t : ℝ) :
-    γ t = nonautonomousFlow v hv_cont hv_lip hv_bound s t (γ s) :=
-  congrFun
-    (ODE_solution_unique_univ (v := v) (s := fun _ ↦ univ) (t₀ := s)
-      (fun u ↦ (hv_lip u).lipschitzOnWith) (fun u ↦ ⟨hγ u, trivial⟩)
-      (fun u ↦ ⟨hasDerivAt_nonautonomousFlow v hv_cont hv_lip hv_bound s u (γ s), trivial⟩)
-      (by simp)) t
-
-/-- Independence of `ODE.nonautonomousFlow` from the chosen Lipschitz and boundedness witnesses. -/
-theorem nonautonomousFlow_congr {L' : ℝ≥0} (hv_cont' : Continuous (uncurry v))
-    (hv_lip' : ∀ t, LipschitzWith L' (v t)) (hv_bound' : ∃ M, ∀ t, ‖v t 0‖ ≤ M) :
-    nonautonomousFlow v hv_cont hv_lip hv_bound =
-      nonautonomousFlow v hv_cont' hv_lip' hv_bound' := by
-  funext s t x
-  simpa only [nonautonomousFlow_self] using eq_nonautonomousFlow v hv_cont' hv_lip' hv_bound'
-    (fun u ↦ hasDerivAt_nonautonomousFlow v hv_cont hv_lip hv_bound s u x) s t
-
-/-- **Two-time composition law** (`Φ_{s, t} ∘ Φ_{r, s} = Φ_{r, t}`) for `ODE.nonautonomousFlow`. -/
-@[simp]
-theorem nonautonomousFlow_trans (r s t : ℝ) (x : E) :
-    nonautonomousFlow v hv_cont hv_lip hv_bound s t
-      (nonautonomousFlow v hv_cont hv_lip hv_bound r s x) =
-      nonautonomousFlow v hv_cont hv_lip hv_bound r t x :=
-  (eq_nonautonomousFlow v hv_cont hv_lip hv_bound
-    (fun u ↦ hasDerivAt_nonautonomousFlow v hv_cont hv_lip hv_bound r u x) s t).symm
-
-/-- Agreement of `ODE.nonautonomousFlow` with `TauCeti.timeDependentFlow` whenever the suspended
-field `timeDependentSuspension v` is globally Lipschitz. -/
-theorem nonautonomousFlow_eq_timeDependentFlow {K : ℝ≥0}
-    (hv_susp : LipschitzWith K (TauCeti.timeDependentSuspension v)) (s t : ℝ) (x : E) :
-    nonautonomousFlow v hv_cont hv_lip hv_bound s t x =
-      TauCeti.timeDependentFlow v hv_susp s t x := by
-  simpa only [TauCeti.timeDependentFlow_self] using
-    (eq_nonautonomousFlow v hv_cont hv_lip hv_bound
-      (fun u ↦ TauCeti.hasDerivAt_timeDependentFlow v hv_susp s u x) s t).symm
-
-private theorem nonautonomousFlow_neg_time (s t : ℝ) (x : E) :
-    nonautonomousFlow v hv_cont hv_lip hv_bound s t x =
-      nonautonomousFlow (fun u z ↦ -v (-u) z)
-        (hv_cont.comp (continuous_fst.neg.prodMk continuous_snd)).neg (fun u ↦ (hv_lip (-u)).neg)
-        ⟨hv_bound.choose, fun u ↦ by simpa only [norm_neg] using hv_bound.choose_spec (-u)⟩
-        (-s) (-t) x := by
-  let γ : ℝ → E := fun u ↦ nonautonomousFlow v hv_cont hv_lip hv_bound s (-u) x
-  have hγ (u : ℝ) : HasDerivAt γ (-v (-u) (γ u)) u := by
-    simpa only [γ, Function.comp_def, neg_one_smul] using
-      (hasDerivAt_nonautonomousFlow v hv_cont hv_lip hv_bound s (-u) x).scomp u
-        (hasDerivAt_id u).neg
-  simpa only [γ, neg_neg, nonautonomousFlow_self] using
-    eq_nonautonomousFlow (fun u z ↦ -v (-u) z)
-      (hv_cont.comp (continuous_fst.neg.prodMk continuous_snd)).neg (fun u ↦ (hv_lip (-u)).neg)
-      ⟨hv_bound.choose, fun u ↦ by simpa only [norm_neg] using hv_bound.choose_spec (-u)⟩
-      hγ (-s) (-t)
-
-end NonautonomousFlowAPI
-
-/-- Agreement of `ODE.nonautonomousFlow` with `ODE.globalSolution` when `v` is autonomous. -/
-theorem nonautonomousFlow_eq_globalSolution (v : E → E) {L : ℝ≥0} (hv : LipschitzWith L v)
-    (s t : ℝ) (x : E) :
-    nonautonomousFlow (fun _ ↦ v) (hv.continuous.comp continuous_snd) (fun _ ↦ hv)
-      ⟨‖v 0‖, fun _ ↦ le_rfl⟩ s t x =
+/-- Agreement of `ODE.nonautonomousSolution` with `ODE.globalSolution` when `v` is autonomous. -/
+theorem nonautonomousSolution_eq_globalSolution (v : E → E) {L : ℝ≥0} (hv : LipschitzWith L v)
+    (s : ℝ) (x : E) (t : ℝ) :
+    nonautonomousSolution (fun _ ↦ v) (fun _ ↦ continuous_const) (fun _ ↦ hv) s x t =
       globalSolution v hv x (t - s) := by
-  have h := eq_nonautonomousFlow (fun _ ↦ v) (hv.continuous.comp continuous_snd)
-    (fun _ ↦ hv) ⟨‖v 0‖, fun _ ↦ le_rfl⟩
-    (γ := fun u ↦ globalSolution v hv x (u - s))
-    (fun u ↦ (hasDerivAt_globalSolution v hv x (u - s)).comp_sub_const u s) s t
+  have h := congrFun (eq_nonautonomousSolution (fun _ ↦ v) (fun _ ↦ continuous_const)
+    (fun _ ↦ hv) (γ := fun u ↦ globalSolution v hv x (u - s))
+    (fun u ↦ (hasDerivAt_globalSolution v hv x (u - s)).comp_sub_const u s) s) t
   simpa only [sub_self, globalSolution_zero] using h.symm
 
-private theorem dist_nonautonomousFlow_perturbation_le_of_le (v w : ℝ → E → E) {L L' : ℝ≥0}
-    (hv_cont : Continuous (uncurry v)) (hv_lip : ∀ t, LipschitzWith L (v t))
-    (hv_bound : ∃ M, ∀ t, ‖v t 0‖ ≤ M)
-    (hw_cont : Continuous (uncurry w)) (hw_lip : ∀ t, LipschitzWith L' (w t))
-    (hw_bound : ∃ M, ∀ t, ‖w t 0‖ ≤ M) {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
+private theorem dist_nonautonomousSolution_perturbation_le_of_le (v w : ℝ → E → E) {L L' : ℝ≥0}
+    (hv_cont : ∀ x, Continuous fun t ↦ v t x) (hv_lip : ∀ t, LipschitzWith L (v t))
+    (hw_cont : ∀ x, Continuous fun t ↦ w t x) (hw_lip : ∀ t, LipschitzWith L' (w t))
+    {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
     {s t : ℝ} (hst : s ≤ t) (x y : E) :
-    dist (nonautonomousFlow v hv_cont hv_lip hv_bound s t x)
-      (nonautonomousFlow w hw_cont hw_lip hw_bound s t y) ≤
+    dist (nonautonomousSolution v hv_cont hv_lip s x t)
+      (nonautonomousSolution w hw_cont hw_lip s y t) ≤
       Real.exp (L * (t - s)) * dist x y + gronwallBound 0 L D (t - s) := by
   have happrox := dist_le_of_approx_trajectories_ODE (v := v) (K := L) (a := s) (b := t)
-    (f := fun u ↦ nonautonomousFlow v hv_cont hv_lip hv_bound s u x)
-    (g := fun u ↦ nonautonomousFlow w hw_cont hw_lip hw_bound s u y)
-    (f' := fun u ↦ v u (nonautonomousFlow v hv_cont hv_lip hv_bound s u x))
-    (g' := fun u ↦ w u (nonautonomousFlow w hw_cont hw_lip hw_bound s u y))
+    (f := nonautonomousSolution v hv_cont hv_lip s x)
+    (g := nonautonomousSolution w hw_cont hw_lip s y)
+    (f' := fun u ↦ v u (nonautonomousSolution v hv_cont hv_lip s x u))
+    (g' := fun u ↦ w u (nonautonomousSolution w hw_cont hw_lip s y u))
     (εf := 0) (εg := D) (δ := dist x y) hv_lip
-    (continuous_nonautonomousFlow_right v hv_cont hv_lip hv_bound s x).continuousOn
-    (fun u _ ↦ (hasDerivAt_nonautonomousFlow v hv_cont hv_lip hv_bound s u x).hasDerivWithinAt)
+    (continuous_nonautonomousSolution_apply v hv_cont hv_lip s x).continuousOn
+    (fun u _ ↦ (hasDerivAt_nonautonomousSolution v hv_cont hv_lip s x u).hasDerivWithinAt)
     (fun u _ ↦ by simp)
-    (continuous_nonautonomousFlow_right w hw_cont hw_lip hw_bound s y).continuousOn
-    (fun u _ ↦ (hasDerivAt_nonautonomousFlow w hw_cont hw_lip hw_bound s u y).hasDerivWithinAt)
+    (continuous_nonautonomousSolution_apply w hw_cont hw_lip s y).continuousOn
+    (fun u _ ↦ (hasDerivAt_nonautonomousSolution w hw_cont hw_lip s y u).hasDerivWithinAt)
     (fun u _ ↦ by
       simpa [dist_eq_norm, norm_sub_rev] using
-        hD u (nonautonomousFlow w hw_cont hw_lip hw_bound s u y))
+        hD u (nonautonomousSolution w hw_cont hw_lip s y u))
     (by simp) t ⟨hst, le_rfl⟩
   rwa [zero_add, gronwallBound_split] at happrox
 
-/-- **Grönwall perturbation bound** between two nonautonomous flows `v` and `w` on any time pair
-`(s, t)`. -/
-theorem dist_nonautonomousFlow_perturbation_le (v w : ℝ → E → E) {L L' : ℝ≥0}
-    (hv_cont : Continuous (uncurry v)) (hv_lip : ∀ t, LipschitzWith L (v t))
-    (hv_bound : ∃ M, ∀ t, ‖v t 0‖ ≤ M)
-    (hw_cont : Continuous (uncurry w)) (hw_lip : ∀ t, LipschitzWith L' (w t))
-    (hw_bound : ∃ M, ∀ t, ‖w t 0‖ ≤ M) {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
+/-- **Grönwall perturbation bound** between two nonautonomous global solutions `v` and `w` on any
+time pair `(s, t)`. -/
+theorem dist_nonautonomousSolution_perturbation_le (v w : ℝ → E → E) {L L' : ℝ≥0}
+    (hv_cont : ∀ x, Continuous fun t ↦ v t x) (hv_lip : ∀ t, LipschitzWith L (v t))
+    (hw_cont : ∀ x, Continuous fun t ↦ w t x) (hw_lip : ∀ t, LipschitzWith L' (w t))
+    {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
     (s t : ℝ) (x y : E) :
-    dist (nonautonomousFlow v hv_cont hv_lip hv_bound s t x)
-      (nonautonomousFlow w hw_cont hw_lip hw_bound s t y) ≤
+    dist (nonautonomousSolution v hv_cont hv_lip s x t)
+      (nonautonomousSolution w hw_cont hw_lip s y t) ≤
       Real.exp (L * |t - s|) * dist x y + gronwallBound 0 L D |t - s| := by
   rcases le_total s t with hst | hts
   · simpa only [abs_of_nonneg (sub_nonneg.2 hst)] using
-      dist_nonautonomousFlow_perturbation_le_of_le v w hv_cont hv_lip hv_bound
-        hw_cont hw_lip hw_bound hD hst x y
-  · have h := dist_nonautonomousFlow_perturbation_le_of_le
+      dist_nonautonomousSolution_perturbation_le_of_le v w hv_cont hv_lip hw_cont hw_lip hD hst x y
+  · have h := dist_nonautonomousSolution_perturbation_le_of_le
       (fun u z ↦ -v (-u) z) (fun u z ↦ -w (-u) z)
-      (hv_cont.comp (continuous_fst.neg.prodMk continuous_snd)).neg (fun u ↦ (hv_lip (-u)).neg)
-      ⟨hv_bound.choose, fun u ↦ by simpa only [norm_neg] using hv_bound.choose_spec (-u)⟩
-      (hw_cont.comp (continuous_fst.neg.prodMk continuous_snd)).neg (fun u ↦ (hw_lip (-u)).neg)
-      ⟨hw_bound.choose, fun u ↦ by simpa only [norm_neg] using hw_bound.choose_spec (-u)⟩
+      (fun z ↦ ((hv_cont z).comp continuous_neg).neg) (fun u ↦ (hv_lip (-u)).neg)
+      (fun z ↦ ((hw_cont z).comp continuous_neg).neg) (fun u ↦ (hw_lip (-u)).neg)
       (fun u z ↦ by simpa only [neg_sub_neg, norm_sub_rev] using hD (-u) z) (neg_le_neg hts) x y
-    rw [← nonautonomousFlow_neg_time v hv_cont hv_lip hv_bound s t x,
-      ← nonautonomousFlow_neg_time w hw_cont hw_lip hw_bound s t y] at h
+    rw [← nonautonomousSolution_neg v hv_cont hv_lip s x (-t),
+      ← nonautonomousSolution_neg w hw_cont hw_lip s y (-t), neg_neg] at h
     rwa [show -t - -s = |t - s| by rw [abs_of_nonpos (sub_nonpos.2 hts)]; ring] at h
 
-/-- Explicit `L > 0` form of `ODE.dist_nonautonomousFlow_perturbation_le`. -/
-theorem dist_nonautonomousFlow_perturbation_le_of_pos (v w : ℝ → E → E) {L L' : ℝ≥0}
-    (hv_cont : Continuous (uncurry v)) (hv_lip : ∀ t, LipschitzWith L (v t))
-    (hv_bound : ∃ M, ∀ t, ‖v t 0‖ ≤ M)
-    (hw_cont : Continuous (uncurry w)) (hw_lip : ∀ t, LipschitzWith L' (w t))
-    (hw_bound : ∃ M, ∀ t, ‖w t 0‖ ≤ M) (hL : 0 < L) {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
+/-- Explicit `L > 0` form of `ODE.dist_nonautonomousSolution_perturbation_le`. -/
+theorem dist_nonautonomousSolution_perturbation_le_of_pos (v w : ℝ → E → E) {L L' : ℝ≥0}
+    (hv_cont : ∀ x, Continuous fun t ↦ v t x) (hv_lip : ∀ t, LipschitzWith L (v t))
+    (hw_cont : ∀ x, Continuous fun t ↦ w t x) (hw_lip : ∀ t, LipschitzWith L' (w t))
+    (hL : 0 < L) {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
     (s t : ℝ) (x y : E) :
-    dist (nonautonomousFlow v hv_cont hv_lip hv_bound s t x)
-      (nonautonomousFlow w hw_cont hw_lip hw_bound s t y) ≤
+    dist (nonautonomousSolution v hv_cont hv_lip s x t)
+      (nonautonomousSolution w hw_cont hw_lip s y t) ≤
       Real.exp (L * |t - s|) * dist x y + (Real.exp (L * |t - s|) - 1) / L * D := by
-  refine (dist_nonautonomousFlow_perturbation_le v w hv_cont hv_lip hv_bound
-    hw_cont hw_lip hw_bound hD s t x y).trans_eq ?_
+  refine (dist_nonautonomousSolution_perturbation_le v w hv_cont hv_lip
+    hw_cont hw_lip hD s t x y).trans_eq ?_
   rw [congrFun (gronwallBound_of_K_ne_0 (NNReal.coe_ne_zero.2 hL.ne')) |t - s|]
   ring
 
-/-- Explicit `L = 0` form of `ODE.dist_nonautonomousFlow_perturbation_le`. -/
-theorem dist_nonautonomousFlow_perturbation_le_of_eq_zero (v w : ℝ → E → E) {L L' : ℝ≥0}
-    (hv_cont : Continuous (uncurry v)) (hv_lip : ∀ t, LipschitzWith L (v t))
-    (hv_bound : ∃ M, ∀ t, ‖v t 0‖ ≤ M)
-    (hw_cont : Continuous (uncurry w)) (hw_lip : ∀ t, LipschitzWith L' (w t))
-    (hw_bound : ∃ M, ∀ t, ‖w t 0‖ ≤ M) (hL : L = 0) {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
+/-- Explicit `L = 0` form of `ODE.dist_nonautonomousSolution_perturbation_le`. -/
+theorem dist_nonautonomousSolution_perturbation_le_of_eq_zero (v w : ℝ → E → E) {L L' : ℝ≥0}
+    (hv_cont : ∀ x, Continuous fun t ↦ v t x) (hv_lip : ∀ t, LipschitzWith L (v t))
+    (hw_cont : ∀ x, Continuous fun t ↦ w t x) (hw_lip : ∀ t, LipschitzWith L' (w t))
+    (hL : L = 0) {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
     (s t : ℝ) (x y : E) :
-    dist (nonautonomousFlow v hv_cont hv_lip hv_bound s t x)
-      (nonautonomousFlow w hw_cont hw_lip hw_bound s t y) ≤ dist x y + |t - s| * D := by
+    dist (nonautonomousSolution v hv_cont hv_lip s x t)
+      (nonautonomousSolution w hw_cont hw_lip s y t) ≤ dist x y + |t - s| * D := by
   subst hL
-  refine (dist_nonautonomousFlow_perturbation_le v w hv_cont hv_lip hv_bound
-    hw_cont hw_lip hw_bound hD s t x y).trans_eq ?_
+  refine (dist_nonautonomousSolution_perturbation_le v w hv_cont hv_lip
+    hw_cont hw_lip hD s t x y).trans_eq ?_
   simp only [NNReal.coe_zero, zero_mul, Real.exp_zero, one_mul,
     congrFun (gronwallBound_K0 0 D) |t - s|]
   ring
 
 section NonautonomousEstimates
 
-variable (v : ℝ → E → E) {L : ℝ≥0} (hv_cont : Continuous (uncurry v))
-  (hv_lip : ∀ t, LipschitzWith L (v t)) (hv_bound : ∃ M, ∀ t, ‖v t 0‖ ≤ M)
+variable (v : ℝ → E → E) {L : ℝ≥0} (hv_cont : ∀ x, Continuous fun t ↦ v t x)
+  (hv_lip : ∀ t, LipschitzWith L (v t))
 
-/-- **Spatial Lipschitz estimate** for `ODE.nonautonomousFlow`. -/
-theorem dist_nonautonomousFlow_le (s t : ℝ) (x y : E) :
-    dist (nonautonomousFlow v hv_cont hv_lip hv_bound s t x)
-      (nonautonomousFlow v hv_cont hv_lip hv_bound s t y) ≤
-      Real.exp (L * |t - s|) * dist x y := by
-  simpa only [gronwallBound_ε0_δ0, add_zero] using
-    dist_nonautonomousFlow_perturbation_le v v hv_cont hv_lip hv_bound
-      hv_cont hv_lip hv_bound (D := 0) (fun _ _ ↦ by simp) s t x y
-
-/-- Bundled `LipschitzWith` statement for `ODE.nonautonomousFlow` in the initial point `x`. -/
-theorem lipschitzWith_nonautonomousFlow (s t : ℝ) :
+/-- Bundled `LipschitzWith` statement for `ODE.nonautonomousSolution` in the initial point `x`. -/
+theorem lipschitzWith_nonautonomousSolution (s t : ℝ) :
     LipschitzWith ⟨Real.exp (L * |t - s|), (Real.exp_pos _).le⟩
-      (nonautonomousFlow v hv_cont hv_lip hv_bound s t) :=
-  LipschitzWith.of_dist_le_mul (dist_nonautonomousFlow_le v hv_cont hv_lip hv_bound s t)
+      (fun x ↦ nonautonomousSolution v hv_cont hv_lip s x t) :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by
+    change dist (nonautonomousSolution v hv_cont hv_lip s x t)
+      (nonautonomousSolution v hv_cont hv_lip s y t) ≤ Real.exp (L * |t - s|) * dist x y
+    rw [mul_comm]
+    exact dist_nonautonomousSolution_le v hv_cont hv_lip s x y t
 
-/-- **Displacement bound** for `ODE.nonautonomousFlow` under a uniform norm bound `M` on `v`. -/
-theorem dist_nonautonomousFlow_self_le {M : ℝ} (hM : ∀ t x, ‖v t x‖ ≤ M) (s t : ℝ) (x : E) :
-    dist (nonautonomousFlow v hv_cont hv_lip hv_bound s t x) x ≤ |t - s| * M := by
-  rw [dist_eq_norm, nonautonomousFlow_eq_integral v hv_cont hv_lip hv_bound s t x,
+/-- **Displacement bound** for `ODE.nonautonomousSolution` under a uniform norm bound `M` on
+`v`. -/
+theorem dist_nonautonomousSolution_self_le {M : ℝ} (hM : ∀ t x, ‖v t x‖ ≤ M) (s t : ℝ) (x : E) :
+    dist (nonautonomousSolution v hv_cont hv_lip s x t) x ≤ |t - s| * M := by
+  rw [dist_eq_norm, nonautonomousSolution_eq_integral v hv_cont hv_lip s x t,
     add_sub_cancel_left, mul_comm]
   exact intervalIntegral.norm_integral_le_of_norm_le_const fun _ _ ↦ hM _ _
 
-private theorem continuous_gronwallBound_zero (K : ℝ) :
-    Continuous fun q : ℝ × ℝ ↦ gronwallBound 0 K q.1 q.2 := by
-  by_cases hK : K = 0
-  · subst hK
-    have heq : (fun q : ℝ × ℝ ↦ gronwallBound 0 0 q.1 q.2) = fun q ↦ q.1 * q.2 := by
-      ext ⟨ε, x⟩; rw [congrFun (gronwallBound_K0 0 ε) x]; ring
-    rw [heq]; fun_prop
-  · have heq : (fun q : ℝ × ℝ ↦ gronwallBound 0 K q.1 q.2) =
-        fun q ↦ (q.1 / K) * (Real.exp (K * q.2) - 1) := by
-      ext ⟨ε, x⟩; rw [congrFun (gronwallBound_of_K_ne_0 hK) x]; ring
-    rw [heq]; fun_prop
-
-private theorem dist_nonautonomousFlow_self_le_gronwall_of_le {M : ℝ}
-    (hM : ∀ u, ‖v u 0‖ ≤ M) {s t : ℝ} (hst : s ≤ t) (z : E) :
-    dist (nonautonomousFlow v hv_cont hv_lip hv_bound s t z) z ≤
-      gronwallBound 0 L (max M 0 + L * ‖z‖) (t - s) := by
-  have hvz (u : ℝ) : ‖v u z‖ ≤ max M 0 + L * ‖z‖ := by
-    have h0 : ‖v u 0‖ ≤ max M 0 := (hM u).trans (le_max_left M 0)
-    have h1 : ‖v u z - v u 0‖ ≤ L * ‖z‖ := by
-      simpa [dist_eq_norm] using (hv_lip u).dist_le_mul z 0
-    linarith [norm_sub_norm_le (v u z) (v u 0)]
-  have happrox := dist_le_of_approx_trajectories_ODE (v := v) (K := L) (a := s) (b := t)
-    (f := fun u ↦ nonautonomousFlow v hv_cont hv_lip hv_bound s u z) (g := fun _ ↦ z)
-    (f' := fun u ↦ v u (nonautonomousFlow v hv_cont hv_lip hv_bound s u z)) (g' := fun _ ↦ 0)
-    (εf := 0) (εg := max M 0 + L * ‖z‖) (δ := 0) hv_lip
-    (continuous_nonautonomousFlow_right v hv_cont hv_lip hv_bound s z).continuousOn
-    (fun u _ ↦ (hasDerivAt_nonautonomousFlow v hv_cont hv_lip hv_bound s u z).hasDerivWithinAt)
-    (fun u _ ↦ by simp)
-    continuousOn_const (fun u _ ↦ hasDerivWithinAt_const u _ z)
-    (fun u _ ↦ by simpa [dist_zero_left] using hvz u)
-    (by simp) t ⟨hst, le_rfl⟩
-  rwa [zero_add] at happrox
-
-private theorem dist_nonautonomousFlow_self_le_gronwall {M : ℝ}
-    (hM : ∀ u, ‖v u 0‖ ≤ M) (s t : ℝ) (z : E) :
-    dist (nonautonomousFlow v hv_cont hv_lip hv_bound s t z) z ≤
-      gronwallBound 0 L (max M 0 + L * ‖z‖) |t - s| := by
-  rcases le_total s t with hst | hts
-  · simpa only [abs_of_nonneg (sub_nonneg.2 hst)] using
-      dist_nonautonomousFlow_self_le_gronwall_of_le v hv_cont hv_lip hv_bound hM hst z
-  · have h := dist_nonautonomousFlow_self_le_gronwall_of_le
-      (fun u y ↦ -v (-u) y)
-      (hv_cont.comp (continuous_fst.neg.prodMk continuous_snd)).neg
-      (fun u ↦ (hv_lip (-u)).neg)
-      ⟨hv_bound.choose, fun u ↦ by simpa only [norm_neg] using hv_bound.choose_spec (-u)⟩
-      (fun u ↦ by simpa only [norm_neg] using hM (-u)) (neg_le_neg hts) z
-    rw [← nonautonomousFlow_neg_time v hv_cont hv_lip hv_bound s t z] at h
-    rwa [show -t - -s = |t - s| by rw [abs_of_nonpos (sub_nonpos.2 hts)]; ring] at h
-
-/-- **Joint continuity** of `ODE.nonautonomousFlow` in `(s, t, x)`. -/
-theorem continuous_nonautonomousFlow :
-    Continuous fun p : (ℝ × ℝ) × E ↦
-      nonautonomousFlow v hv_cont hv_lip hv_bound p.1.1 p.1.2 p.2 := by
-  let M : ℝ := max hv_bound.choose 0
-  rw [continuous_iff_continuousAt]
-  rintro ⟨⟨s₀, t₀⟩, x₀⟩
-  have hg : Continuous fun p : (ℝ × ℝ) × E ↦
-      gronwallBound 0 L (M + L * ‖p.2‖) |s₀ - p.1.1| :=
-    (continuous_gronwallBound_zero L).comp
-      (f := fun p : (ℝ × ℝ) × E ↦ (M + L * ‖p.2‖, |s₀ - p.1.1|)) (by fun_prop)
-  have hc : Continuous fun p : (ℝ × ℝ) × E ↦
-      Real.exp (L * |p.1.2 - s₀|) *
-        (gronwallBound 0 L (M + L * ‖p.2‖) |s₀ - p.1.1| + dist p.2 x₀) := by fun_prop
-  refine ((continuous_nonautonomousFlow_right v hv_cont hv_lip hv_bound s₀ x₀).continuousAt.comp
-    (continuous_snd.comp continuous_fst).continuousAt).congr_dist ?_
-  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun p ↦ ?_)
-    (by simpa [gronwallBound_x0] using (hc.continuousAt (x := ((s₀, t₀), x₀))).tendsto)
-  rw [dist_comm, ← nonautonomousFlow_trans v hv_cont hv_lip hv_bound p.1.1 s₀ p.1.2 p.2]
-  refine (dist_nonautonomousFlow_le v hv_cont hv_lip hv_bound s₀ p.1.2 _ x₀).trans ?_
-  gcongr
-  exact (dist_triangle _ p.2 _).trans (add_le_add
-    (dist_nonautonomousFlow_self_le_gronwall v hv_cont hv_lip hv_bound
-      hv_bound.choose_spec p.1.1 s₀ p.2) le_rfl)
-
-/-- The two-time evolution map of `ODE.nonautonomousFlow` packaged as a homeomorphism `E ≃ₜ E`,
-with inverse given by backward evolution from `t` to `s`. -/
+/-- The two-time evolution map of `ODE.nonautonomousSolution` packaged as a homeomorphism
+`E ≃ₜ E`, with inverse given by backward evolution from `t` to `s`. -/
 @[expose]
-def nonautonomousFlowHomeomorph (s t : ℝ) : E ≃ₜ E where
-  toFun := nonautonomousFlow v hv_cont hv_lip hv_bound s t
-  invFun := nonautonomousFlow v hv_cont hv_lip hv_bound t s
-  left_inv x := by simp
-  right_inv x := by simp
-  continuous_toFun := (lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound s t).continuous
-  continuous_invFun := (lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound t s).continuous
+def nonautonomousSolutionHomeomorph (s t : ℝ) : E ≃ₜ E where
+  toFun x := nonautonomousSolution v hv_cont hv_lip s x t
+  invFun x := nonautonomousSolution v hv_cont hv_lip t x s
+  left_inv x := by dsimp only; rw [nonautonomousSolution_trans, nonautonomousSolution_self]
+  right_inv x := by dsimp only; rw [nonautonomousSolution_trans, nonautonomousSolution_self]
+  continuous_toFun := (lipschitzWith_nonautonomousSolution v hv_cont hv_lip s t).continuous
+  continuous_invFun := (lipschitzWith_nonautonomousSolution v hv_cont hv_lip t s).continuous
 
-/-- Definitional unfolding of `ODE.nonautonomousFlowHomeomorph`. -/
-theorem nonautonomousFlowHomeomorph_def (s t : ℝ) :
-    nonautonomousFlowHomeomorph v hv_cont hv_lip hv_bound s t =
-      { toFun := nonautonomousFlow v hv_cont hv_lip hv_bound s t
-        invFun := nonautonomousFlow v hv_cont hv_lip hv_bound t s
-        left_inv := fun x ↦ by simp
-        right_inv := fun x ↦ by simp
+/-- Definitional unfolding of `ODE.nonautonomousSolutionHomeomorph`. -/
+theorem nonautonomousSolutionHomeomorph_def (s t : ℝ) :
+    nonautonomousSolutionHomeomorph v hv_cont hv_lip s t =
+      { toFun := fun x ↦ nonautonomousSolution v hv_cont hv_lip s x t
+        invFun := fun x ↦ nonautonomousSolution v hv_cont hv_lip t x s
+        left_inv := fun x ↦ by
+          dsimp only; rw [nonautonomousSolution_trans, nonautonomousSolution_self]
+        right_inv := fun x ↦ by
+          dsimp only; rw [nonautonomousSolution_trans, nonautonomousSolution_self]
         continuous_toFun :=
-          (lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound s t).continuous
+          (lipschitzWith_nonautonomousSolution v hv_cont hv_lip s t).continuous
         continuous_invFun :=
-          (lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound t s).continuous } :=
+          (lipschitzWith_nonautonomousSolution v hv_cont hv_lip t s).continuous } :=
   rfl
 
 @[simp, grind =]
-theorem nonautonomousFlowHomeomorph_apply (s t : ℝ) (x : E) :
-    nonautonomousFlowHomeomorph v hv_cont hv_lip hv_bound s t x =
-      nonautonomousFlow v hv_cont hv_lip hv_bound s t x :=
+theorem nonautonomousSolutionHomeomorph_apply (s t : ℝ) (x : E) :
+    nonautonomousSolutionHomeomorph v hv_cont hv_lip s t x =
+      nonautonomousSolution v hv_cont hv_lip s x t :=
   rfl
 
 @[simp, grind =]
-theorem nonautonomousFlowHomeomorph_symm (s t : ℝ) :
-    (nonautonomousFlowHomeomorph v hv_cont hv_lip hv_bound s t).symm =
-      nonautonomousFlowHomeomorph v hv_cont hv_lip hv_bound t s := by
+theorem nonautonomousSolutionHomeomorph_symm (s t : ℝ) :
+    (nonautonomousSolutionHomeomorph v hv_cont hv_lip s t).symm =
+      nonautonomousSolutionHomeomorph v hv_cont hv_lip t s := by
   ext x; rfl
 
 @[simp]
-theorem nonautonomousFlowHomeomorph_self (s : ℝ) :
-    nonautonomousFlowHomeomorph v hv_cont hv_lip hv_bound s s = Homeomorph.refl E := by
-  ext x; exact nonautonomousFlow_self v hv_cont hv_lip hv_bound s x
+theorem nonautonomousSolutionHomeomorph_self (s : ℝ) :
+    nonautonomousSolutionHomeomorph v hv_cont hv_lip s s = Homeomorph.refl E := by
+  ext x; exact nonautonomousSolution_self v hv_cont hv_lip s x
 
-/-- Two-time composition law for `ODE.nonautonomousFlowHomeomorph`. -/
-theorem nonautonomousFlowHomeomorph_trans (r s t : ℝ) :
-    (nonautonomousFlowHomeomorph v hv_cont hv_lip hv_bound r s).trans
-      (nonautonomousFlowHomeomorph v hv_cont hv_lip hv_bound s t) =
-      nonautonomousFlowHomeomorph v hv_cont hv_lip hv_bound r t := by
-  ext x; exact nonautonomousFlow_trans v hv_cont hv_lip hv_bound r s t x
+/-- Two-time composition law for `ODE.nonautonomousSolutionHomeomorph`. -/
+theorem nonautonomousSolutionHomeomorph_trans (r s t : ℝ) :
+    (nonautonomousSolutionHomeomorph v hv_cont hv_lip r s).trans
+      (nonautonomousSolutionHomeomorph v hv_cont hv_lip s t) =
+      nonautonomousSolutionHomeomorph v hv_cont hv_lip r t := by
+  ext x; exact nonautonomousSolution_trans v hv_cont hv_lip r s t x
 
 end NonautonomousEstimates
 
@@ -792,59 +455,60 @@ section SupportAndBall
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [MeasurableSpace E] [BorelSpace E] (v : ℝ → E → E) {L : ℝ≥0}
-  (hv_cont : Continuous (uncurry v)) (hv_lip : ∀ t, LipschitzWith L (v t))
-  (hv_bound : ∃ M, ∀ t, ‖v t 0‖ ≤ M) {M R : ℝ} {μ : Measure E}
+  (hv_cont : ∀ x, Continuous fun t ↦ v t x) (hv_lip : ∀ t, LipschitzWith L (v t))
+  {M R : ℝ} {μ : Measure E}
 
-/-- **Bounded-support preservation** under `ODE.nonautonomousFlow`. -/
-theorem measure_map_nonautonomousFlow_compl_closedBall_eq_zero
+/-- **Bounded-support preservation** under `ODE.nonautonomousSolution`. -/
+theorem measure_map_nonautonomousSolution_compl_closedBall_eq_zero
     (hM : ∀ t x, ‖v t x‖ ≤ M) (hR : μ (closedBall (0 : E) R)ᶜ = 0) (s t : ℝ) :
-    (μ.map (nonautonomousFlow v hv_cont hv_lip hv_bound s t))
+    (μ.map fun x ↦ nonautonomousSolution v hv_cont hv_lip s x t)
       (closedBall (0 : E) (R + |t - s| * M))ᶜ = 0 := by
   rw [Measure.map_apply
-    (lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound s t).continuous.measurable
+    (lipschitzWith_nonautonomousSolution v hv_cont hv_lip s t).continuous.measurable
     isClosed_closedBall.measurableSet.compl]
   refine measure_mono_null (fun x hx ↦ ?_) hR
   simp only [mem_preimage, mem_compl_iff, mem_closedBall_zero_iff] at hx ⊢
   intro hxR
   apply hx
-  have hd := dist_nonautonomousFlow_self_le v hv_cont hv_lip hv_bound hM s t x
+  have hd := dist_nonautonomousSolution_self_le v hv_cont hv_lip hM s t x
   rw [dist_eq_norm] at hd
-  linarith [norm_le_norm_add_norm_sub' (nonautonomousFlow v hv_cont hv_lip hv_bound s t x) x]
+  linarith [norm_le_norm_add_norm_sub' (nonautonomousSolution v hv_cont hv_lip s x t) x]
 
 /-- Topological `Measure.support` form of bounded-support preservation under
-`ODE.nonautonomousFlow`. -/
-theorem support_map_nonautonomousFlow_subset_closedBall
+`ODE.nonautonomousSolution`. -/
+theorem support_map_nonautonomousSolution_subset_closedBall
     (hM : ∀ t x, ‖v t x‖ ≤ M) (hR : μ.support ⊆ closedBall (0 : E) R) (s t : ℝ) :
-    (μ.map (nonautonomousFlow v hv_cont hv_lip hv_bound s t)).support ⊆
+    (μ.map fun x ↦ nonautonomousSolution v hv_cont hv_lip s x t).support ⊆
       closedBall (0 : E) (R + |t - s| * M) := by
-  change (μ.map (nonautonomousFlowHomeomorph v hv_cont hv_lip hv_bound s t)).support ⊆ _
+  change (μ.map (nonautonomousSolutionHomeomorph v hv_cont hv_lip s t)).support ⊆ _
   rw [Measure.support_map_homeomorph]
   rintro _ ⟨x, hx, rfl⟩
-  rw [nonautonomousFlowHomeomorph_apply, mem_closedBall_zero_iff]
-  have hd := dist_nonautonomousFlow_self_le v hv_cont hv_lip hv_bound hM s t x
+  rw [nonautonomousSolutionHomeomorph_apply, mem_closedBall_zero_iff]
+  have hd := dist_nonautonomousSolution_self_le v hv_cont hv_lip hM s t x
   rw [dist_eq_norm] at hd
   linarith [mem_closedBall_zero_iff.1 (hR hx),
-    norm_le_norm_add_norm_sub' (nonautonomousFlow v hv_cont hv_lip hv_bound s t x) x]
+    norm_le_norm_add_norm_sub' (nonautonomousSolution v hv_cont hv_lip s x t) x]
 
 end SupportAndBall
 
-/-- **Absolute continuity preservation** under `ODE.nonautonomousFlow`. -/
-theorem absolutelyContinuous_map_nonautonomousFlow {E : Type*}
+/-- **Absolute continuity preservation** under `ODE.nonautonomousSolution`. -/
+theorem absolutelyContinuous_map_nonautonomousSolution {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasureSpace E]
     [BorelSpace E] [Measure.IsAddHaarMeasure (volume : Measure E)]
-    (v : ℝ → E → E) {L : ℝ≥0} (hv_cont : Continuous (uncurry v))
-    (hv_lip : ∀ t, LipschitzWith L (v t)) (hv_bound : ∃ M, ∀ t, ‖v t 0‖ ≤ M)
+    (v : ℝ → E → E) {L : ℝ≥0} (hv_cont : ∀ x, Continuous fun t ↦ v t x)
+    (hv_lip : ∀ t, LipschitzWith L (v t))
     {μ : Measure E} (hμ : μ ≪ volume) (s t : ℝ) :
-    (μ.map (nonautonomousFlow v hv_cont hv_lip hv_bound s t)) ≪ volume := by
+    (μ.map fun x ↦ nonautonomousSolution v hv_cont hv_lip s x t) ≪ volume := by
   refine Measure.AbsolutelyContinuous.mk fun A hA hvol ↦ ?_
   rw [Measure.map_apply
-    (lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound s t).continuous.measurable hA]
+    (lipschitzWith_nonautonomousSolution v hv_cont hv_lip s t).continuous.measurable hA]
   apply hμ
-  have himg : nonautonomousFlow v hv_cont hv_lip hv_bound s t ⁻¹' A ⊆
-      nonautonomousFlow v hv_cont hv_lip hv_bound t s '' A := fun x hx ↦
-    ⟨nonautonomousFlow v hv_cont hv_lip hv_bound s t x, hx, by simp⟩
+  have himg : (fun x ↦ nonautonomousSolution v hv_cont hv_lip s x t) ⁻¹' A ⊆
+      (fun x ↦ nonautonomousSolution v hv_cont hv_lip t x s) '' A := fun x hx ↦
+    ⟨nonautonomousSolution v hv_cont hv_lip s x t, hx, by
+      dsimp only; rw [nonautonomousSolution_trans, nonautonomousSolution_self]⟩
   exact measure_mono_null himg
-    ((lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound t s).lipschitzOnWith
+    ((lipschitzWith_nonautonomousSolution v hv_cont hv_lip t s).lipschitzOnWith
       |>.addHaar_image_eq_zero volume volume le_rfl hvol)
 
 end NonautonomousMeasure
@@ -1049,50 +713,50 @@ theorem wassersteinEDist_map_globalSolution_perturbation_le_exp_mul (v w : E →
 
 section NonautonomousWasserstein
 
-variable (v : ℝ → E → E) {L : ℝ≥0} (hv_cont : Continuous (uncurry v))
-  (hv_lip : ∀ t, LipschitzWith L (v t)) (hv_bound : ∃ M, ∀ t, ‖v t 0‖ ≤ M)
+variable (v : ℝ → E → E) {L : ℝ≥0} (hv_cont : ∀ x, Continuous fun t ↦ v t x)
+  (hv_lip : ∀ t, LipschitzWith L (v t))
 
-/-- **Spatial Lipschitz contraction of `W_p` under `ODE.nonautonomousFlow`.** -/
-theorem wassersteinEDist_map_nonautonomousFlow_le (p : ℝ≥0∞) (μ ν : Measure E) (s t : ℝ) :
-    wassersteinEDist p (μ.map (ODE.nonautonomousFlow v hv_cont hv_lip hv_bound s t))
-      (ν.map (ODE.nonautonomousFlow v hv_cont hv_lip hv_bound s t)) ≤
+/-- **Spatial Lipschitz contraction of `W_p` under `ODE.nonautonomousSolution`.** -/
+theorem wassersteinEDist_map_nonautonomousSolution_le (p : ℝ≥0∞) (μ ν : Measure E) (s t : ℝ) :
+    wassersteinEDist p (μ.map fun x ↦ ODE.nonautonomousSolution v hv_cont hv_lip s x t)
+      (ν.map fun x ↦ ODE.nonautonomousSolution v hv_cont hv_lip s x t) ≤
       ENNReal.ofReal (Real.exp (L * |t - s|)) * wassersteinEDist p μ ν := by
   have h := wassersteinEDist_map_le_mul_of_ne_zero (p := p) measurable_edist
-    (ODE.lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound s t).continuous.measurable
-    (ODE.lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound s t)
+    (ODE.lipschitzWith_nonautonomousSolution v hv_cont hv_lip s t).continuous.measurable
+    (ODE.lipschitzWith_nonautonomousSolution v hv_cont hv_lip s t)
     (NNReal.coe_ne_zero.1 (Real.exp_pos _).ne') μ ν
   rwa [ENNReal.ofReal_eq_coe_nnreal (Real.exp_pos _).le]
 
-/-- **Displacement bound for `W_p` (`0 < p < ∞`) under `ODE.nonautonomousFlow`.** -/
-theorem wassersteinEDist_self_map_nonautonomousFlow_le {M : ℝ} (hM : ∀ t x, ‖v t x‖ ≤ M)
+/-- **Displacement bound for `W_p` (`0 < p < ∞`) under `ODE.nonautonomousSolution`.** -/
+theorem wassersteinEDist_self_map_nonautonomousSolution_le {M : ℝ} (hM : ∀ t x, ‖v t x‖ ≤ M)
     {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞) (μ : Measure E) (s t : ℝ) :
-    wassersteinEDist p μ (μ.map (ODE.nonautonomousFlow v hv_cont hv_lip hv_bound s t)) ≤
+    wassersteinEDist p μ (μ.map fun x ↦ ODE.nonautonomousSolution v hv_cont hv_lip s x t) ≤
       ENNReal.ofReal (|t - s| * M) * (μ univ) ^ p.toReal⁻¹ :=
   wassersteinEDist_self_map_le_aux
-    (ODE.lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound s t).continuous.measurable
-    (ODE.dist_nonautonomousFlow_self_le v hv_cont hv_lip hv_bound hM s t) hp0 hp_top μ
+    (ODE.lipschitzWith_nonautonomousSolution v hv_cont hv_lip s t).continuous.measurable
+    (fun x ↦ ODE.dist_nonautonomousSolution_self_le v hv_cont hv_lip hM s t x) hp0 hp_top μ
 
-/-- **Displacement bound for `W_∞` under `ODE.nonautonomousFlow`.** -/
-theorem wassersteinEDist_self_map_nonautonomousFlow_top_le {M : ℝ} (hM : ∀ t x, ‖v t x‖ ≤ M)
+/-- **Displacement bound for `W_∞` under `ODE.nonautonomousSolution`.** -/
+theorem wassersteinEDist_self_map_nonautonomousSolution_top_le {M : ℝ} (hM : ∀ t x, ‖v t x‖ ≤ M)
     (μ : Measure E) (s t : ℝ) :
-    wassersteinEDist ∞ μ (μ.map (ODE.nonautonomousFlow v hv_cont hv_lip hv_bound s t)) ≤
+    wassersteinEDist ∞ μ (μ.map fun x ↦ ODE.nonautonomousSolution v hv_cont hv_lip s x t) ≤
       ENNReal.ofReal (|t - s| * M) :=
   wassersteinEDist_self_map_top_le_aux
-    (ODE.lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound s t).continuous.measurable
-    (ODE.dist_nonautonomousFlow_self_le v hv_cont hv_lip hv_bound hM s t) μ
+    (ODE.lipschitzWith_nonautonomousSolution v hv_cont hv_lip s t).continuous.measurable
+    (fun x ↦ ODE.dist_nonautonomousSolution_self_le v hv_cont hv_lip hM s t x) μ
 
 end NonautonomousWasserstein
 
-/-- **Sharp Grönwall perturbation bound for `W_p` (`1 ≤ p < ∞`) under `ODE.nonautonomousFlow`.** -/
-theorem wassersteinEDist_map_nonautonomousFlow_perturbation_le (v w : ℝ → E → E) {L L' : ℝ≥0}
-    (hv_cont : Continuous (uncurry v)) (hv_lip : ∀ t, LipschitzWith L (v t))
-    (hv_bound : ∃ M, ∀ t, ‖v t 0‖ ≤ M)
-    (hw_cont : Continuous (uncurry w)) (hw_lip : ∀ t, LipschitzWith L' (w t))
-    (hw_bound : ∃ M, ∀ t, ‖w t 0‖ ≤ M) {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
+/-- **Sharp Grönwall perturbation bound for `W_p` (`1 ≤ p < ∞`) under
+`ODE.nonautonomousSolution`.** -/
+theorem wassersteinEDist_map_nonautonomousSolution_perturbation_le (v w : ℝ → E → E) {L L' : ℝ≥0}
+    (hv_cont : ∀ x, Continuous fun t ↦ v t x) (hv_lip : ∀ t, LipschitzWith L (v t))
+    (hw_cont : ∀ x, Continuous fun t ↦ w t x) (hw_lip : ∀ t, LipschitzWith L' (w t))
+    {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
     {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp_top : p ≠ ∞) {μ ν : Measure E} [IsFiniteMeasure μ]
     (hmass : μ univ = ν univ) (s t : ℝ) :
-    wassersteinEDist p (μ.map (ODE.nonautonomousFlow v hv_cont hv_lip hv_bound s t))
-      (ν.map (ODE.nonautonomousFlow w hw_cont hw_lip hw_bound s t)) ≤
+    wassersteinEDist p (μ.map fun x ↦ ODE.nonautonomousSolution v hv_cont hv_lip s x t)
+      (ν.map fun x ↦ ODE.nonautonomousSolution w hw_cont hw_lip s x t) ≤
       ENNReal.ofReal (Real.exp (L * |t - s|)) * wassersteinEDist p μ ν +
         ENNReal.ofReal (gronwallBound 0 L D |t - s|) * (μ univ) ^ p.toReal⁻¹ := by
   have hG0 : 0 ≤ gronwallBound 0 L D |t - s| := by
@@ -1100,32 +764,31 @@ theorem wassersteinEDist_map_nonautonomousFlow_perturbation_le (v w : ℝ → E 
       gronwallBound_mono le_rfl ((norm_nonneg _).trans (hD s 0)) L.coe_nonneg (abs_nonneg _)
   have h := wassersteinEDist_map_perturbation_aux
     (K := ⟨Real.exp (L * |t - s|), (Real.exp_pos _).le⟩)
-    (ODE.lipschitzWith_nonautonomousFlow v hv_cont hv_lip hv_bound s t).continuous.measurable
-    (ODE.lipschitzWith_nonautonomousFlow w hw_cont hw_lip hw_bound s t).continuous.measurable
+    (ODE.lipschitzWith_nonautonomousSolution v hv_cont hv_lip s t).continuous.measurable
+    (ODE.lipschitzWith_nonautonomousSolution w hw_cont hw_lip s t).continuous.measurable
     hG0
-    (ODE.dist_nonautonomousFlow_perturbation_le v w hv_cont hv_lip hv_bound
-      hw_cont hw_lip hw_bound hD s t) hp1 hp_top hmass
+    (ODE.dist_nonautonomousSolution_perturbation_le v w hv_cont hv_lip hw_cont hw_lip hD s t)
+    hp1 hp_top hmass
   rwa [ENNReal.ofReal_eq_coe_nnreal (Real.exp_pos _).le]
 
 /-- Relaxed exponential-prefactor form of
-`TauCeti.wassersteinEDist_map_nonautonomousFlow_perturbation_le` for `s ≤ t`. -/
-theorem wassersteinEDist_map_nonautonomousFlow_perturbation_le_exp_mul
+`TauCeti.wassersteinEDist_map_nonautonomousSolution_perturbation_le` for `s ≤ t`. -/
+theorem wassersteinEDist_map_nonautonomousSolution_perturbation_le_exp_mul
     (v w : ℝ → E → E) {L L' : ℝ≥0}
-    (hv_cont : Continuous (uncurry v)) (hv_lip : ∀ t, LipschitzWith L (v t))
-    (hv_bound : ∃ M, ∀ t, ‖v t 0‖ ≤ M)
-    (hw_cont : Continuous (uncurry w)) (hw_lip : ∀ t, LipschitzWith L' (w t))
-    (hw_bound : ∃ M, ∀ t, ‖w t 0‖ ≤ M) {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
+    (hv_cont : ∀ x, Continuous fun t ↦ v t x) (hv_lip : ∀ t, LipschitzWith L (v t))
+    (hw_cont : ∀ x, Continuous fun t ↦ w t x) (hw_lip : ∀ t, LipschitzWith L' (w t))
+    {D : ℝ} (hD : ∀ u z, ‖v u z - w u z‖ ≤ D)
     {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp_top : p ≠ ∞) {μ ν : Measure E} [IsFiniteMeasure μ]
     (hmass : μ univ = ν univ) {s t : ℝ} (hst : s ≤ t) :
-    wassersteinEDist p (μ.map (ODE.nonautonomousFlow v hv_cont hv_lip hv_bound s t))
-      (ν.map (ODE.nonautonomousFlow w hw_cont hw_lip hw_bound s t)) ≤
+    wassersteinEDist p (μ.map fun x ↦ ODE.nonautonomousSolution v hv_cont hv_lip s x t)
+      (ν.map fun x ↦ ODE.nonautonomousSolution w hw_cont hw_lip s x t) ≤
       ENNReal.ofReal (Real.exp (((p.toReal + 1) / p.toReal) * L * (t - s))) *
         wassersteinEDist p μ ν +
         (μ univ) ^ p.toReal⁻¹ *
           ENNReal.ofReal (Real.exp (L * (t - s) / p.toReal) * gronwallBound 0 L D (t - s)) := by
   have hsub : 0 ≤ t - s := sub_nonneg.2 hst
-  have hsharp := wassersteinEDist_map_nonautonomousFlow_perturbation_le v w
-    hv_cont hv_lip hv_bound hw_cont hw_lip hw_bound hD hp1 hp_top hmass s t
+  have hsharp := wassersteinEDist_map_nonautonomousSolution_perturbation_le v w
+    hv_cont hv_lip hw_cont hw_lip hD hp1 hp_top hmass s t
   rw [abs_of_nonneg hsub] at hsharp
   exact hsharp.trans (exp_gronwall_relax_aux ((norm_nonneg _).trans (hD s 0)) hsub hp1 hp_top _ _)
 

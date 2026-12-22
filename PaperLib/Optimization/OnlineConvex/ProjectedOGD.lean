@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Optimization.OnlineConvex.ProjectedGradient
 public import PaperLib.Optimization.TrustRegion.ProjectedGradient
 public import TauCeti.Analysis.Convex.Differentiability
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -31,9 +32,9 @@ convex subsets `X` of a complete real inner product space `H`:
    differentiable convex regret (`Optimization.ogd_convex_regret_le`), and the optimal
    `O(D * G * √T)` bound at `η = D / (G * √T)` (`Optimization.ogd_convex_regret_sqrt_le`,
    `Optimization.ogd_convex_regret_sqrt_le_of_mem`).
-3. **Non-vacuity and sharpness witnesses**: concrete 4-round projected OGD rollout on the closed
-   unit ball in `EuclideanSpace ℝ (Fin 2)` (`Optimization.ogd_finTwo_unitBall_witness`) and a
-   nonconvex two-point counterexample (`Optimization.exists_ogd_step_gt_without_proj_on_nonconvex`).
+3. **Non-vacuity and sharpness witnesses**: nonconvex two-point counterexample
+   (`Optimization.exists_ogd_step_gt_without_proj_on_nonconvex`), plus a `private` 4-round
+   projected OGD witness on the closed unit ball in `EuclideanSpace ℝ (Fin 2)`.
 
 ## Main declarations
 
@@ -46,11 +47,15 @@ convex subsets `X` of a complete real inner product space `H`:
   `Optimization.ogdConvexTraj_succ`, `Optimization.ogdConvexTraj_eq_ogdTraj`,
   `Optimization.ogdConvexTraj_mem`, `Optimization.ogd_convex_regret_le`,
   `Optimization.ogd_convex_regret_sqrt_le`, `Optimization.ogd_convex_regret_sqrt_le_of_mem`.
-- `Optimization.ogd_finTwo_unitBall_witness`,
-  `Optimization.exists_ogd_step_gt_without_proj_on_nonconvex`.
+- `Optimization.exists_ogd_step_gt_without_proj_on_nonconvex`.
+
+## References
+
+* Vijeth Hebbar, Cédric Langbort, *Revisiting Regret Benchmarks in Online Non-Stochastic
+  Control*, arXiv:2504.16581 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators InnerProductSpace
 
@@ -65,9 +70,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 /-- Projected online gradient descent (OGD) iterate sequence on `X : Set H` with step size
 `η : ℝ`, initial point `z₀ : H`, and feedback vector sequence `g : ℕ → H`:
 `z 0 = z₀` and `z (t + 1) = metricProj X (z t - η • g t)`. -/
-noncomputable def ogdTraj (X : Set H) (η : ℝ) (z₀ : H) (g : ℕ → H) : ℕ → H
-  | 0 => z₀
-  | t + 1 => metricProj X (ogdTraj X η z₀ g t - η • g t)
+@[expose] noncomputable def ogdTraj (X : Set H) (η : ℝ) (z₀ : H) (g : ℕ → H) : ℕ → H :=
+  timeVaryingOgdIterate X z₀ (fun _ ↦ η) g
 
 /-- Definitional unfolding of `Optimization.ogdTraj`. -/
 theorem ogdTraj_def (X : Set H) (η : ℝ) (z₀ : H) (g : ℕ → H) :
@@ -89,10 +93,8 @@ theorem ogdTraj_def (X : Set H) (η : ℝ) (z₀ : H) (g : ℕ → H) :
 `ogdTraj X η z₀ g t` lies in `X`. -/
 theorem ogdTraj_mem {X : Set H} (hX_closed : IsClosed X) (hX_conv : Convex ℝ X) (η : ℝ)
     {z₀ : H} (hz₀ : z₀ ∈ X) (g : ℕ → H) (t : ℕ) :
-    ogdTraj X η z₀ g t ∈ X := by
-  induction t with
-  | zero => exact hz₀
-  | succ s _ => exact metricProj_mem ⟨z₀, hz₀⟩ hX_closed hX_conv _
+    ogdTraj X η z₀ g t ∈ X :=
+  timeVaryingOgdIterate_mem hX_closed hX_conv hz₀ (fun _ ↦ η) g t
 
 /-- Single-step stability: for closed convex `X` and `z₀ ∈ X`,
 `‖ogdTraj X η z₀ g (t + 1) - ogdTraj X η z₀ g t‖ ≤ |η| * ‖g t‖`. -/
@@ -149,45 +151,8 @@ theorem ogd_one_step_inner_le {X : Set H} (hX_closed : IsClosed X) (hX_conv : Co
     ⟪g t, ogdTraj X η z₀ g t - x⟫_ℝ ≤
       (‖ogdTraj X η z₀ g t - x‖ ^ 2 - ‖ogdTraj X η z₀ g (t + 1) - x‖ ^ 2) / (2 * η) +
         (η / 2) * ‖g t‖ ^ 2 := by
-  set zt := ogdTraj X η z₀ g t
-  set znext := ogdTraj X η z₀ g (t + 1)
-  have hvi : ⟪(zt - η • g t) - znext, x - znext⟫_ℝ ≤ 0 :=
-    inner_sub_metricProj_le_zero ⟨x, hx⟩ hX_closed hX_conv (zt - η • g t) hx
-  have hvi' : ⟪znext - zt, znext - x⟫_ℝ + η * ⟪g t, znext - x⟫_ℝ ≤ 0 := by
-    have hrew : (zt - η • g t) - znext = -((znext - zt) + η • g t) := by abel
-    have hxrew : x - znext = -(znext - x) := by abel
-    rw [hrew, hxrew, inner_neg_left, inner_neg_right, neg_neg, inner_add_left,
-      real_inner_smul_left] at hvi
-    exact hvi
-  have hnorm_x : ‖znext - x‖ ^ 2 =
-      ‖zt - x‖ ^ 2 - ‖znext - zt‖ ^ 2 + 2 * ⟪znext - zt, znext - x⟫_ℝ := by
-    have hsub : zt - x = (znext - x) - (znext - zt) := by abel
-    have hsq : ‖zt - x‖ ^ 2 =
-        ‖znext - x‖ ^ 2 - 2 * ⟪znext - x, znext - zt⟫_ℝ + ‖znext - zt‖ ^ 2 := by
-      rw [hsub, norm_sub_sq_real]
-    rw [real_inner_comm] at hsq
-    linarith
-  have hsq_nonneg :
-      0 ≤ ‖znext - zt‖ ^ 2 + 2 * η * ⟪g t, znext - zt⟫_ℝ + η ^ 2 * ‖g t‖ ^ 2 := by
-    have h0 : 0 ≤ ‖(znext - zt) + η • g t‖ ^ 2 := sq_nonneg _
-    rw [norm_add_sq_real, real_inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs,
-      real_inner_comm] at h0
-    linarith
-  have hsplit : ⟪g t, zt - x⟫_ℝ = ⟪g t, znext - x⟫_ℝ - ⟪g t, znext - zt⟫_ℝ := by
-    rw [← inner_sub_right]
-    congr 1
-    abel
-  have htwo : 2 * η * ⟪g t, zt - x⟫_ℝ ≤
-      ‖zt - x‖ ^ 2 - ‖znext - x‖ ^ 2 + η ^ 2 * ‖g t‖ ^ 2 := by
-    rw [hsplit]
-    linarith
-  have h2η : 0 < 2 * η := by positivity
-  calc ⟪g t, zt - x⟫_ℝ
-      = (2 * η * ⟪g t, zt - x⟫_ℝ) / (2 * η) := by field_simp
-    _ ≤ (‖zt - x‖ ^ 2 - ‖znext - x‖ ^ 2 + η ^ 2 * ‖g t‖ ^ 2) / (2 * η) :=
-        div_le_div_of_nonneg_right htwo h2η.le
-    _ = (‖zt - x‖ ^ 2 - ‖znext - x‖ ^ 2) / (2 * η) + (η / 2) * ‖g t‖ ^ 2 := by
-        field_simp
+  simpa only [ogdTraj, one_div, inv_mul_eq_div] using
+    inner_timeVaryingOgdIterate_sub_le hX_closed hX_conv z₀ (η := fun _ ↦ η) g hx (t := t) hη
 
 /-- Linearized static regret bound for projected OGD over `T` rounds:
 `∑ t ∈ Finset.range T, ⟪g t, ogdTraj X η z₀ g t - x⟫_ℝ ≤`
@@ -256,7 +221,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 /-- Projected online gradient descent iterate sequence for differentiable loss functions
 `f : ℕ → H → ℝ` on `X : Set H` with step size `η : ℝ` and initial point `z₀ : H`:
 `z 0 = z₀` and `z (t + 1) = metricProj X (z t - η • gradient (f t) (z t))`. -/
-noncomputable def ogdConvexTraj (X : Set H) (η : ℝ) (z₀ : H) (f : ℕ → H → ℝ) : ℕ → H
+@[expose] noncomputable def ogdConvexTraj (X : Set H) (η : ℝ) (z₀ : H) (f : ℕ → H → ℝ) :
+    ℕ → H
   | 0 => z₀
   | t + 1 =>
       metricProj X (ogdConvexTraj X η z₀ f t - η • gradient (f t) (ogdConvexTraj X η z₀ f t))
@@ -408,7 +374,7 @@ private lemma norm_sq_fin2 (u : EuclideanSpace ℝ (Fin 2)) :
 the closed unit ball `Metric.closedBall 0 1` with boundary comparator `x = (1, 0)` and alternating
 linear losses stays inside the unit ball, activates projection at round `2`, and satisfies the
 `D_diam * G * √T` static regret bound. -/
-theorem ogd_finTwo_unitBall_witness :
+private theorem ogd_finTwo_unitBall_witness :
     let X : Set (EuclideanSpace ℝ (Fin 2)) := Metric.closedBall 0 1
     let z₀ : EuclideanSpace ℝ (Fin 2) := 0
     let x : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 (1 : ℝ)

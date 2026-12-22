@@ -62,6 +62,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Theory*, 2016 (`doi:10.1109/tit.2016.2603151`).
 * Martin J. Wainwright, *High-Dimensional Statistics: A Non-Asymptotic Viewpoint*, Cambridge
   University Press, 2019 (`doi:10.1017/9781108627771`).
+* Abhinav Chakraborty, Subha Maity, *The Statistical Cost of Adaptation in Multi-Source Transfer
+  Learning*, arXiv:2605.09471 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -521,7 +523,7 @@ essential for the quadratic upper bound `Real.cosh u - 1 ≤ u ^ 2`, which fails
 theorem not_cosh_sub_one_le_sq_four : ¬ Real.cosh 4 - 1 ≤ (4 : ℝ) ^ 2 := by
   have hexp1 : (5 / 2 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
   have hexp4 : (5 / 2 : ℝ) ^ 4 < Real.exp 4 := by
-    rw [show (4 : ℝ) = (4 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (4 : ℝ) = (4 : ℕ) * 1 by norm_num, exp_natCast_mul]
     exact pow_lt_pow_left₀ hexp1 (by norm_num) (by norm_num)
   have hcosh : (4 : ℝ) ^ 2 < Real.cosh 4 - 1 := by
     rw [Real.cosh_eq]

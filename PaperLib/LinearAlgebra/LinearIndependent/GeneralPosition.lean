@@ -23,10 +23,9 @@ field-tower extraction estimates on top of `TauCeti.InGeneralPosition` and
   `TauCeti.inGeneralPosition_one_iff_apply`, `TauCeti.inGeneralPosition_two_iff_det_ne_zero`:
   unfolding characterization, vacuous cardinality regimes, and low-dimensional criteria.
 * `TauCeti.InGeneralPosition.comp_equiv_iff`, `TauCeti.InGeneralPosition.comp_linearEquiv`,
-  `TauCeti.InGeneralPosition.smul_iff`, `TauCeti.InGeneralPosition.map_iff`,
   `TauCeti.InGeneralPosition.comp_matrix_iff`, `TauCeti.InGeneralPosition.mulVec_iff`:
-  exact permanence equivalences under reindexing, linear automorphisms, rescaling, scalar
-  extensions, and nonsingular matrix actions.
+  exact permanence equivalences under reindexing, linear automorphisms, and nonsingular matrix
+  actions.
 * `TauCeti.inGeneralPosition_iff_forall_finset_card_eq`,
   `TauCeti.InGeneralPosition.linearIndependent_of_subset_card_eq`,
   `TauCeti.InGeneralPosition.linearIndependent_of_card_le`,
@@ -71,7 +70,7 @@ namespace TauCeti
 
 section LowDimensionAndCriteria
 
-variable {K K' ι κ : Type*} [Field K] {n : ℕ}
+variable {K ι κ : Type*} [Field K] {n : ℕ}
 
 /-- Unfolding characterization of `TauCeti.InGeneralPosition`: `L : ι → Fin n → K` is in general
 position iff `L ∘ e` is `K`-linearly independent for every injective `e : Fin n → ι`. -/
@@ -171,41 +170,10 @@ theorem comp_linearMap (hL : InGeneralPosition L) (φ : (Fin n → K) →ₗ[K] 
     (hφ : Injective φ) : InGeneralPosition (fun i ↦ φ (L i)) :=
   (comp_linearEquiv (φ.linearEquivOfInjective hφ rfl)).mpr hL
 
-/-- Rescaling each vector by a nonzero scalar preserves general position in both directions. -/
-theorem smul_iff {c : ι → K} (hc : ∀ i, c i ≠ 0) :
-    InGeneralPosition (fun i ↦ c i • L i) ↔ InGeneralPosition L := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.smul c hc⟩
-  convert h.smul (fun i ↦ (c i)⁻¹) (fun i ↦ inv_ne_zero (hc i)) using 1
-  ext i j
-  exact (inv_mul_cancel_left₀ (hc i) (L i j)).symm
-
-/-- Applying a field homomorphism coordinatewise preserves general position in both directions. -/
-@[simp]
-theorem map_iff [Field K'] (σ : K →+* K') :
-    InGeneralPosition (fun i j ↦ σ (L i j)) ↔ InGeneralPosition L := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.map σ⟩
-  rw [inGeneralPosition_iff_det_ne_zero] at h ⊢
-  intro e he
-  have hB : Matrix.of (fun i j ↦ σ (L (e i) j)) =
-      σ.mapMatrix (Matrix.of fun i j ↦ L (e i) j) := by ext i j; simp
-  have hdet := h e he
-  rw [hB, ← σ.map_det] at hdet
-  exact (map_ne_zero σ).mp hdet
-
 /-- Transforming `L i` to `Aᵀ *ᵥ L i` by a nonsingular matrix `A` preserves general position. -/
 theorem comp_matrix_iff {A : Matrix (Fin n) (Fin n) K} (hA : A.det ≠ 0) :
     InGeneralPosition (fun i ↦ Aᵀ *ᵥ L i) ↔ InGeneralPosition L := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_matrix A hA⟩
-  have hmulA : A * A⁻¹ = 1 := Matrix.mul_nonsing_inv A (isUnit_iff_ne_zero.mpr hA)
-  have hAinv : A⁻¹.det ≠ 0 := by
-    intro h0
-    have hdet1 : (A * A⁻¹).det = 1 := by rw [hmulA, Matrix.det_one]
-    rw [Matrix.det_mul, h0, mul_zero] at hdet1
-    exact zero_ne_one hdet1
-  convert h.comp_matrix A⁻¹ hAinv using 1
-  ext i j
-  have hmul : (A⁻¹)ᵀ * Aᵀ = 1 := by rw [← Matrix.transpose_mul, hmulA, Matrix.transpose_one]
-  rw [Matrix.mulVec_mulVec, hmul, Matrix.one_mulVec]
+  simpa only [Matrix.mulVec_transpose] using inGeneralPosition_vecMul_iff hA
 
 /-- Left-multiplying `L i` by a nonsingular matrix `A` preserves general position. -/
 theorem mulVec_iff {A : Matrix (Fin n) (Fin n) K} (hA : A.det ≠ 0) :
@@ -229,7 +197,7 @@ theorem injective (hL : InGeneralPosition L) (hn : 2 ≤ n) (hι : ∃ f : Fin n
 theorem _root_.TauCeti.inGeneralPosition_iff_forall_finset_card_eq :
     InGeneralPosition L ↔ ∀ s : Finset ι, s.card = n → LinearIndependent K (fun i : s ↦ L i) := by
   classical
-  refine ⟨fun hL s hs ↦ hL.linearIndependent s hs, fun h ↦ ?_⟩
+  refine ⟨fun hL s hs ↦ (hL.linearIndepOn s hs).linearIndependent, fun h ↦ ?_⟩
   rw [inGeneralPosition_def]
   intro e he
   let s : Finset ι := Finset.univ.image e
@@ -244,8 +212,7 @@ theorem _root_.TauCeti.inGeneralPosition_iff_forall_finset_card_eq :
 /-- Any subfamily contained in an `n`-element finset of indices is `K`-linearly independent. -/
 theorem linearIndependent_of_subset_card_eq (hL : InGeneralPosition L) {s t : Finset ι}
     (hst : s ⊆ t) (ht : t.card = n) : LinearIndependent K (fun i : s ↦ L i) :=
-  (hL.linearIndependent t ht).comp
-    (Set.inclusion (Finset.coe_subset.mpr hst)) (Set.inclusion_injective _)
+  (hL.linearIndepOn t ht).mono (Finset.coe_subset.mpr hst)
 
 /-- When `n ≤ Fintype.card ι`, every subfamily of cardinality at most `n` is `K`-linearly
 independent. -/
@@ -283,21 +250,21 @@ theorem span_range_comp_eq_top (hL : InGeneralPosition L) {e : Fin n → ι} (he
 theorem span_eq_top (hL : InGeneralPosition L) (s : Finset ι) (hs : s.card = n) :
     Submodule.span K (L '' (s : Set ι)) = ⊤ := by
   rw [Set.image_eq_range]
-  exact (hL.linearIndependent s hs).span_eq_top_of_card_eq_finrank'
+  exact (hL.linearIndepOn s hs).span_eq_top_of_card_eq_finrank'
     ((Fintype.card_coe s).trans (hs.trans (Module.finrank_fin_fun K).symm))
 
 /-- An `n`-element finset of indices promotes a family in general position to a `K`-basis of
 `Fin n → K`. -/
 noncomputable def basisOfCardEq (hL : InGeneralPosition L) (s : Finset ι) (hs : s.card = n) :
     Module.Basis s K (Fin n → K) :=
-  basisOfLinearIndependentOfCardEqFinrank' (fun i : s ↦ L i) (hL.linearIndependent s hs)
+  basisOfLinearIndependentOfCardEqFinrank' (fun i : s ↦ L i) (hL.linearIndepOn s hs)
     ((Fintype.card_coe s).trans (hs.trans (Module.finrank_fin_fun K).symm))
 
 /-- Explicit definition of `InGeneralPosition.basisOfCardEq` via
 `basisOfLinearIndependentOfCardEqFinrank'`. -/
 theorem basisOfCardEq_def (hL : InGeneralPosition L) (s : Finset ι) (hs : s.card = n) :
     hL.basisOfCardEq s hs =
-      basisOfLinearIndependentOfCardEqFinrank' (fun i : s ↦ L i) (hL.linearIndependent s hs)
+      basisOfLinearIndependentOfCardEqFinrank' (fun i : s ↦ L i) (hL.linearIndepOn s hs)
         ((Fintype.card_coe s).trans (hs.trans (Module.finrank_fin_fun K).symm)) := by rfl
 
 /-- The underlying function of `hL.basisOfCardEq s hs` is the restriction `fun i : s ↦ L i`. -/
@@ -381,7 +348,7 @@ theorem card_le_finrank_of_forall_mem [Fintype ι] (hL : InGeneralPosition L)
     (hsW : ∀ i ∈ s, L i ∈ W) : s.card ≤ Module.finrank K W := by
   have hlt : s.card < n := hL.card_lt_of_forall_mem hW hsW
   have hli := hL.linearIndependent_of_card_le hn s hlt.le
-  let v : s → W := fun i ↦ ⟨L i.1, hsW i.1 i.2⟩
+  let v : s → W := fun i ↦ ⟨L i.val, hsW i.val i.property⟩
   have hv : LinearIndependent K v := hli.of_comp W.subtype
   simpa only [Fintype.card_coe] using hv.fintype_card_le_finrank
 
@@ -402,7 +369,7 @@ private def optionSubtypeNeEquiv {n : ℕ} (k : Fin n) :
     Option {j : Fin n // j ≠ k} ≃ Fin n where
   toFun o := o.casesOn' k Subtype.val
   invFun i := if h : i = k then none else some ⟨i, h⟩
-  left_inv o := by cases o with | none => simp | some j => simp [j.2]
+  left_inv o := by cases o with | none => simp | some j => simp [j.property]
   right_inv i := by by_cases h : i = k <;> simp [h]
 
 section CoordinateBasis
@@ -421,7 +388,7 @@ noncomputable def basisOneOptionPiSingleNe (k : Fin n) :
     Module.Basis (Option {j : Fin n // j ≠ k}) K (Fin n → K) :=
   basisOfLinearIndependentOfCardEqFinrank'
     (fun o : Option {j : Fin n // j ≠ k} ↦
-      o.casesOn' (fun _ ↦ (1 : K)) (fun j ↦ Pi.single j.1 (1 : K)))
+      o.casesOn' (fun _ ↦ (1 : K)) (fun j ↦ Pi.single j.val (1 : K)))
     (linearIndependent_one_option_piSingle_ne k)
     (card_option_subtype_ne_eq_finrank k)
 
@@ -431,7 +398,7 @@ theorem basisOneOptionPiSingleNe_def (k : Fin n) :
     basisOneOptionPiSingleNe (K := K) k =
       basisOfLinearIndependentOfCardEqFinrank'
         (fun o : Option {j : Fin n // j ≠ k} ↦
-          o.casesOn' (fun _ ↦ (1 : K)) (fun j ↦ Pi.single j.1 (1 : K)))
+          o.casesOn' (fun _ ↦ (1 : K)) (fun j ↦ Pi.single j.val (1 : K)))
         (linearIndependent_one_option_piSingle_ne k)
         (card_option_subtype_ne_eq_finrank k) := by rfl
 
@@ -440,14 +407,14 @@ theorem basisOneOptionPiSingleNe_def (k : Fin n) :
 theorem coe_basisOneOptionPiSingleNe (k : Fin n) :
     ⇑(basisOneOptionPiSingleNe (K := K) k) =
       fun o : Option {j : Fin n // j ≠ k} ↦
-        o.casesOn' (fun _ ↦ (1 : K)) (fun j ↦ Pi.single j.1 (1 : K)) :=
+        o.casesOn' (fun _ ↦ (1 : K)) (fun j ↦ Pi.single j.val (1 : K)) :=
   coe_basisOfLinearIndependentOfCardEqFinrank' _ _ _
 
 /-- Pointwise evaluation of `basisOneOptionPiSingleNe k` at an index `o`. -/
 @[simp, grind =]
 theorem basisOneOptionPiSingleNe_apply (k : Fin n) (o : Option {j : Fin n // j ≠ k}) :
     basisOneOptionPiSingleNe (K := K) k o =
-      o.casesOn' (fun _ ↦ (1 : K)) (fun j ↦ Pi.single j.1 (1 : K)) := by
+      o.casesOn' (fun _ ↦ (1 : K)) (fun j ↦ Pi.single j.val (1 : K)) := by
   rw [coe_basisOneOptionPiSingleNe]
 
 /-- The `none` basis vector of `basisOneOptionPiSingleNe k` is the all-ones vector. -/
@@ -457,7 +424,7 @@ theorem basisOneOptionPiSingleNe_none (k : Fin n) :
 /-- The `some j` basis vector of `basisOneOptionPiSingleNe k` is the standard basis vector
 `Pi.single j.1 1`. -/
 theorem basisOneOptionPiSingleNe_some (k : Fin n) (j : {j : Fin n // j ≠ k}) :
-    basisOneOptionPiSingleNe (K := K) k (some j) = Pi.single j.1 (1 : K) := by simp
+    basisOneOptionPiSingleNe (K := K) k (some j) = Pi.single j.val (1 : K) := by simp
 
 /-- The omitted `k`th coordinate vector equals the all-ones basis vector `none` minus the sum of the
 remaining coordinate basis vectors `some j` (`j ≠ k`). -/
@@ -470,10 +437,10 @@ theorem piSingle_eq_sub_sum_basisOneOptionPiSingleNe (k : Fin n) :
     Option.casesOn'_some]
   by_cases hik : i = k
   · subst hik
-    have hsum : ∑ j : {j : Fin n // j ≠ i}, (Pi.single j.1 (1 : K) : Fin n → K) i = 0 :=
-      Finset.sum_eq_zero fun j _ ↦ Pi.single_eq_of_ne j.2.symm 1
+    have hsum : ∑ j : {j : Fin n // j ≠ i}, (Pi.single j.val (1 : K) : Fin n → K) i = 0 :=
+      Finset.sum_eq_zero fun j _ ↦ Pi.single_eq_of_ne j.property.symm 1
     simp [hsum]
-  · have hsum : ∑ j : {j : Fin n // j ≠ k}, (Pi.single j.1 (1 : K) : Fin n → K) i = 1 := by
+  · have hsum : ∑ j : {j : Fin n // j ≠ k}, (Pi.single j.val (1 : K) : Fin n → K) i = 1 := by
       rw [Finset.sum_eq_single ⟨i, hik⟩]
       · simp
       · intro j _ hji

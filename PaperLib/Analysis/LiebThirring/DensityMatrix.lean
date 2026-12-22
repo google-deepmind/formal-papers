@@ -1,17 +1,18 @@
 module
 
 public import PaperLib.Analysis.Fourier.BochnerPlancherel
-public import PaperLib.Analysis.OperatorIdeal.NuclearTraceClass
 public import PaperLib.Analysis.Sobolev.ComplexW12.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
+public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.InnerProductSpace.Schmidt
 import TauCeti.Analysis.InnerProductSpace.Spectrum
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Positive
 import TauCeti.Analysis.Sobolev.W1p.Density
 
 /-!
@@ -39,6 +40,11 @@ measure `volume`.
   `LiebThirring.kineticEnergy`, `LiebThirring.kineticEnergyENorm_eq_tsum_fourier`,
   `LiebThirring.exists_w12_spectral_decomposition_of_kineticEnergyENorm_ne_top`.
 * Non-vacuity witness: `LiebThirring.exists_fermionic_densityMatrix_pos_kineticEnergy`.
+
+## References
+
+* Robert Seiringer, Jan Philip Solovej, *A simple approach to Lieb--Thirring type inequalities*,
+  arXiv:2303.04504 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,22 +193,22 @@ private theorem exists_nat_reindex_of_countable_support {ι : Type*} {γ : H →
   classical
   set S : Set ι := {i | 0 < r i}
   have hS_supp : Function.support r ⊆ S := fun i hi ↦ lt_of_le_of_ne (hr_nonneg i) (Ne.symm hi)
-  have hsub_ψ (ψ : H) : HasSum (fun i : S ↦ r i.1 * ‖⟪b i.1, ψ⟫_ℂ‖ ^ 2) (⟪ψ, γ ψ⟫_ℂ).re :=
+  have hsub_ψ (ψ : H) : HasSum (fun i : S ↦ r i.val * ‖⟪b i.val, ψ⟫_ℂ‖ ^ 2) (⟪ψ, γ ψ⟫_ℂ).re :=
     (hasSum_subtype_iff_of_support_subset (fun i hi ↦ hS_supp fun h0 ↦ hi (by simp [h0]))).mpr
       (hhasSum_b ψ)
   by_cases hfin : S.Finite
   · have : Fintype S := hfin.fintype
     let k := Fintype.card S
     let e : Fin k ≃ S := (Fintype.equivFin S).symm
-    let φ : ℕ → H := fun n ↦ if hn : n < k then b (e ⟨n, hn⟩).1 else 0
-    let lam : ℕ → ℝ := fun n ↦ if hn : n < k then r (e ⟨n, hn⟩).1 else 0
+    let φ : ℕ → H := fun n ↦ if hn : n < k then b (e ⟨n, hn⟩).val else 0
+    let lam : ℕ → ℝ := fun n ↦ if hn : n < k then r (e ⟨n, hn⟩).val else 0
     refine ⟨φ, lam, fun n ↦ ?_, fun n hn ↦ ?_, fun n hn ↦ ?_, fun i j hij ↦ ?_, ?_, ?_,
       fun n ↦ ?_, fun ψ ↦ ?_⟩
     · dsimp only [lam]; split_ifs; exacts [hr_nonneg _, le_rfl]
     · dsimp only [lam, φ] at hn ⊢; split_ifs with hlt
       exacts [b.orthonormal.1 _, by simp [hlt] at hn]
     · dsimp only [lam, φ] at hn ⊢; split_ifs with hlt
-      · simp only [hlt, ↓reduceDIte] at hn; exact absurd hn (e ⟨n, hlt⟩).2.ne'
+      · simp only [hlt, ↓reduceDIte] at hn; exact absurd hn (e ⟨n, hlt⟩).property.ne'
       · rfl
     · dsimp only [φ]; split_ifs with hi hj
       · exact b.orthonormal.2 fun heq ↦ hij (congrArg Fin.val (e.injective (Subtype.ext heq)))
@@ -213,25 +219,36 @@ private theorem exists_nat_reindex_of_countable_support {ι : Type*} {γ : H →
             simp [lam, show ¬ n < k by simpa using hn]),
         ← Fin.sum_univ_eq_sum_range, ← tsum_subtype_eq_of_support_subset hS_supp,
         tsum_fintype, ← e.sum_comp]
-      exact Finset.sum_congr rfl fun m _ ↦ by simp [lam, m.2]
+      exact Finset.sum_congr rfl fun m _ ↦ by simp [lam, m.isLt]
     · dsimp only [φ, lam]; split_ifs; exacts [hγb _, by simp]
     · have hfin_sum : HasSum (fun n ↦ lam n * ‖⟪φ n, ψ⟫_ℂ‖ ^ 2)
           (∑ n ∈ Finset.range k, lam n * ‖⟪φ n, ψ⟫_ℂ‖ ^ 2) :=
         hasSum_sum_of_ne_finset_zero fun n hn ↦ by simp [lam, show ¬ n < k by simpa using hn]
       convert hfin_sum using 1
       rw [← (by simpa [hasSum_fintype] using (hsub_ψ ψ).tsum_eq :
-        ∑ i : S, r i.1 * ‖⟪b i.1, ψ⟫_ℂ‖ ^ 2 = (⟪ψ, γ ψ⟫_ℂ).re),
+        ∑ i : S, r i.val * ‖⟪b i.val, ψ⟫_ℂ‖ ^ 2 = (⟪ψ, γ ψ⟫_ℂ).re),
         ← e.sum_comp, ← Fin.sum_univ_eq_sum_range]
-      exact Finset.sum_congr rfl fun m _ ↦ by simp [lam, φ, m.2]
+      exact Finset.sum_congr rfl fun m _ ↦ by simp [lam, φ, m.isLt]
   · have : Infinite S := Set.infinite_coe_iff.mpr hfin
     have : Countable S := hS_cnt.to_subtype
     let e : ℕ ≃ S := (nonempty_equiv_of_countable.some : ℕ ≃ S)
-    exact ⟨fun n ↦ b (e n).1, fun n ↦ r (e n).1, fun _ ↦ hr_nonneg _, fun _ _ ↦ b.orthonormal.1 _,
-      fun n hn ↦ absurd hn (e n).2.ne',
+    exact ⟨fun n ↦ b (e n).val, fun n ↦ r
+        (e n).val, fun _ ↦ hr_nonneg _, fun _ _ ↦ b.orthonormal.1 _,
+      fun n hn ↦ absurd hn (e n).property.ne',
       fun _ _ hij ↦ b.orthonormal.2 fun heq ↦ hij (e.injective (Subtype.ext heq)),
-      (e.summable_iff (f := fun i : S ↦ r i.1)).mpr (hr_sum.subtype (· ∈ S)),
-      (e.tsum_eq (fun i : S ↦ r i.1)).trans (tsum_subtype_eq_of_support_subset hS_supp),
+      (e.summable_iff (f := fun i : S ↦ r i.val)).mpr (hr_sum.subtype (· ∈ S)),
+      (e.tsum_eq (fun i : S ↦ r i.val)).trans (tsum_subtype_eq_of_support_subset hS_supp),
       fun _ ↦ hγb _, fun ψ ↦ e.hasSum_iff.mpr (hsub_ψ ψ)⟩
+
+private theorem sum_re_inner_fin_le_nuclearENorm_toReal {γ : H →L[ℂ] H} (hγ_pos : 0 ≤ γ)
+    (hγ_tr : γ.nuclearENorm ≠ ∞) {m : ℕ} {v : Fin m → H} (hv : Orthonormal ℂ v) :
+    ∑ j : Fin m, (⟪v j, γ (v j)⟫_ℂ).re ≤ γ.nuclearENorm.toReal := by
+  refine le_trans (b := (γ.kyFanGauge m : ℝ)) ?_ <| by
+    simpa only [ENNReal.coe_toReal] using
+      ENNReal.toReal_mono hγ_tr (γ.kyFanGauge_le_nuclearENorm m)
+  simpa only [RCLike.re_to_complex] using
+    ((ContinuousLinearMap.nonneg_iff_isPositive.mp hγ_pos).kyFanGauge_le_iff
+      (k := m) (c := (γ.kyFanGauge m : ℝ))).mp le_rfl m le_rfl v hv
 
 /-- **Spectral decomposition of a positive trace-class operator.** Every positive operator
 `γ : H →L[ℂ] H` with `γ.nuclearENorm ≠ ∞` admits a countable orthonormal sequence of
@@ -266,19 +283,8 @@ theorem exists_spectral_decomposition_of_isPositive_traceClass {γ : H →L[ℂ]
   have hnorm_γb (i : s) : ‖γ (b i)‖ = r i := by
     rw [hγb' i, norm_smul, Complex.norm_real, Real.norm_of_nonneg (hr_nonneg i),
       b.orthonormal.1 i, mul_one]
-  have horth_γ : Pairwise fun i j ↦ ⟪γ (b i), γ (b j)⟫_ℂ = 0 := fun i j hij ↦ by
-    dsimp only
-    rw [hγb' i, hγb' j, inner_smul_left, inner_smul_right, b.orthonormal.2 hij, mul_zero, mul_zero]
   have hr_null : Tendsto r cofinite (𝓝 0) := by
     simpa only [Function.comp_def, hnorm_γb] using b.orthonormal.tendsto_norm_apply_cofinite hcomp
-  have hsing (n : ℕ) : (γ.singularValue n : ℝ) = TauCeti.decreasingRearrangement r n := by
-    simpa only [hnorm_γb] using b.singularValue_eq_decreasingRearrangement horth_γ n
-  have hr_sum : Summable r :=
-    (TauCeti.summable_decreasingRearrangement_iff hr_nonneg hr_null).1 <| by
-      simpa only [hsing] using NNReal.summable_coe.2 ((γ.nuclearENorm_ne_top_iff_summable).1 hγ_tr)
-  have hr_tsum : (∑' i, r i) = γ.nuclearENorm.toReal := by
-    rw [← TauCeti.tsum_decreasingRearrangement hr_nonneg hr_null]; simp_rw [← hsing]
-    rw [ContinuousLinearMap.nuclearENorm_def, ENNReal.tsum_toReal_eq fun _ ↦ by simp]; rfl
   have hS_cnt : {i : s | 0 < r i}.Countable := by
     have h := hr_null.countable_compl_preimage_ker; rw [ker_nhds] at h
     exact h.mono fun i (hi : 0 < r i) ↦ by simpa [Set.mem_compl_iff, Set.mem_preimage] using hi.ne'
@@ -288,6 +294,40 @@ theorem exists_spectral_decomposition_of_isPositive_traceClass {γ : H →L[ℂ]
     rw [Complex.reCLM_apply, innerSL_apply_apply, inner_smul_right, inner_smul_right,
       b.repr_apply_apply, ← inner_conj_symm (b i) ψ, Complex.conj_mul', ← Complex.ofReal_pow,
       ← Complex.ofReal_mul, Complex.ofReal_re, RCLike.norm_conj]
+  have hfin_le (u : Finset s) : ∑ i ∈ u, r i ≤ γ.nuclearENorm.toReal := by
+    let e : Fin (Fintype.card u) ≃ u := (Fintype.equivFin u).symm
+    let v : Fin (Fintype.card u) → H := fun j ↦ b (e j).val
+    have hv : Orthonormal ℂ v := ⟨fun j ↦ b.orthonormal.1 _, fun i j hij ↦
+      b.orthonormal.2 fun h ↦ hij (e.injective (Subtype.ext h))⟩
+    have hsum_eq : ∑ i ∈ u, r i = ∑ j : Fin (Fintype.card u), (⟪v j, γ (v j)⟫_ℂ).re := by
+      rw [← Finset.sum_coe_sort u r, ← e.sum_comp]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      simp only [v, hγb', inner_smul_right, inner_self_eq_norm_sq_to_K, b.orthonormal.1]; simp
+    exact hsum_eq ▸ sum_re_inner_fin_le_nuclearENorm_toReal hγ_pos hγ_tr hv
+  have hr_sum : Summable r := summable_of_sum_le hr_nonneg hfin_le
+  have hr_le : (∑' i, r i) ≤ γ.nuclearENorm.toReal :=
+    le_of_tendsto hr_sum.hasSum (Eventually.of_forall hfin_le)
+  have hr_ge : γ.nuclearENorm.toReal ≤ ∑' i, r i := by
+    have hle_enn : γ.nuclearENorm ≤ ENNReal.ofReal (∑' i, r i) := by
+      rw [γ.nuclearENorm_eq_iSup_kyFanGauge]
+      refine iSup_le fun k ↦ ?_
+      rw [← ENNReal.ofReal_coe_nnreal]
+      refine ENNReal.ofReal_le_ofReal ((hpos.kyFanGauge_le_iff).mpr fun m _ v hv ↦ ?_)
+      have hsum_v : HasSum (fun i : s ↦ ∑ j : Fin m, r i * ‖⟪b i, v j⟫_ℂ‖ ^ 2)
+          (∑ j : Fin m, (⟪v j, γ (v j)⟫_ℂ).re) :=
+        hasSum_sum fun j _ ↦ hhasSum_b (v j)
+      simpa only [RCLike.re_to_complex] using hasSum_le (fun i ↦ by
+        rw [← Finset.mul_sum]
+        calc r i * ∑ j : Fin m, ‖⟪b i, v j⟫_ℂ‖ ^ 2
+            = r i * ∑ j : Fin m, ‖⟪v j, b i⟫_ℂ‖ ^ 2 := by
+              congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
+              rw [← inner_conj_symm (v j) (b i), RCLike.norm_conj]
+          _ ≤ r i * ‖b i‖ ^ 2 := mul_le_mul_of_nonneg_left
+              (hv.sum_inner_products_le (b i)) (hr_nonneg i)
+          _ = r i := by rw [b.orthonormal.1 i, one_pow, mul_one]) hsum_v hr_sum.hasSum
+    simpa only [ENNReal.toReal_ofReal (tsum_nonneg hr_nonneg)] using
+      ENNReal.toReal_mono ENNReal.ofReal_ne_top hle_enn
+  have hr_tsum : (∑' i, r i) = γ.nuclearENorm.toReal := le_antisymm hr_le hr_ge
   obtain ⟨φ, lam, h1, h2, h3, h4, h5, h6, h7, h8⟩ :=
     exists_nat_reindex_of_countable_support b hr_nonneg hr_sum hγb' hS_cnt hhasSum_b
   exact ⟨φ, lam, h1, h2, h3, h4, h5, h6.trans hr_tsum, h7, h8⟩
@@ -737,8 +777,7 @@ private theorem fourier_ibp_of_lintegral_lt_top {f : Lp ℂ 2 (volume : Measure 
     have hφ_ae : (w12ToL2 uφ : E → ℂ) =ᵐ[volume] fun x ↦ (φ x : ℂ) := by
       have h0 : (TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) : E → ℝ)
           =ᵐ[volume] 0 := by
-        rw [show TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 by
-          rw [← TauCeti.W1p.valueL_apply, map_zero]]
+        rw [show TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 from map_zero _]
         exact ae_of_restrict_top (Lp.coeFn_zero ℝ 2 _)
       filter_upwards [w12ToL2_apply_ae uφ,
         ae_of_restrict_top (TauCeti.W12Complex.value_apply_ae uφ),
@@ -748,8 +787,7 @@ private theorem fourier_ibp_of_lintegral_lt_top {f : Lp ℂ 2 (volume : Measure 
         fun x ↦ ((lineDeriv ℝ (φ : E → ℝ) x v : ℝ) : ℂ) := by
       have hg0 : (TauCeti.W12Complex.gradIm uφ : E → E) =ᵐ[volume] 0 := by
         rw [show TauCeti.W12Complex.gradIm uφ = 0 by
-          rw [TauCeti.W12Complex.gradIm_def, TauCeti.W12Complex.im_mk,
-            ← TauCeti.W1p.gradientL_apply, map_zero]]
+          rw [TauCeti.W12Complex.gradIm_def, TauCeti.W12Complex.im_mk, map_zero]]
         exact ae_of_restrict_top (Lp.coeFn_zero E 2 _)
       filter_upwards [dirDerivL_apply_ae v uφ,
         TauCeti.W1p.gradient_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ, hg0] with x h1 h2 h3
@@ -897,21 +935,27 @@ private def indicatorMulCLM {A : Set E} (hA : MeasurableSet A) :
       filter_upwards [((Lp.memLp f).indicator hAn).coeFn_toLp] with x hx
       rw [hx]; by_cases hxA : x ∈ A <;> simp [hxA]
 
-private theorem inner_indicatorMulCLM_self {A : Set E} (hA : MeasurableSet A)
+private theorem indicatorMulCLM_isSymmetric {A : Set E} (hA : MeasurableSet A)
+    (f g : Lp ℂ 2 (volume : Measure E)) :
+    ⟪indicatorMulCLM hA f, g⟫_ℂ = ⟪f, indicatorMulCLM hA g⟫_ℂ := by
+  rw [L2.inner_def, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [((Lp.memLp f).indicator hA.nullMeasurableSet).coeFn_toLp,
+    ((Lp.memLp g).indicator hA.nullMeasurableSet).coeFn_toLp] with x hf hg
+  change ⟪(((Lp.memLp f).indicator hA.nullMeasurableSet).toLp (A.indicator f)) x, g x⟫_ℂ =
+    ⟪f x, (((Lp.memLp g).indicator hA.nullMeasurableSet).toLp (A.indicator g)) x⟫_ℂ
+  rw [hf, hg]; by_cases hx : x ∈ A <;> simp [hx]
+
+private theorem lintegral_indicator_mul_enorm_sq {A : Set E} (hA : MeasurableSet A)
     (f : Lp ℂ 2 (volume : Measure E)) :
-    ⟪f, indicatorMulCLM hA f⟫_ℂ = ((∫ x in A, ‖f x‖ ^ 2 : ℝ) : ℂ) := by
-  rw [L2.inner_def]
-  have hae : (fun x : E ↦ ⟪f x, indicatorMulCLM hA f x⟫_ℂ) =ᵐ[volume]
-      A.indicator (fun x : E ↦ (‖f x‖ ^ 2 : ℂ)) := by
-    filter_upwards [((Lp.memLp f).indicator hA.nullMeasurableSet).coeFn_toLp] with x hx
-    change ⟪f x, (((Lp.memLp f).indicator hA.nullMeasurableSet).toLp (A.indicator f)) x⟫_ℂ = _
-    rw [hx]
-    by_cases hxA : x ∈ A
-    · simp only [Set.indicator_of_mem hxA, inner_self_eq_norm_sq_to_K, Complex.coe_algebraMap]
-    · simp [hxA]
-  rw [integral_congr_ae hae, integral_indicator hA]
-  simpa only [Complex.ofRealCLM_apply, Complex.ofReal_pow] using
-    Complex.ofRealCLM.integral_comp_comm (Lp.memLp f).norm.integrable_sq.integrableOn
+    (∫⁻ x : E, A.indicator (fun _ : E ↦ (1 : ℝ≥0∞)) x * ‖f x‖ₑ ^ 2) =
+      ENNReal.ofReal (‖indicatorMulCLM hA f‖ ^ 2) := by
+  rw [← lintegral_enorm_sq_eq_ofReal_norm_sq (indicatorMulCLM hA f)]
+  refine lintegral_congr_ae ?_
+  filter_upwards [((Lp.memLp f).indicator hA.nullMeasurableSet).coeFn_toLp] with x hx
+  change A.indicator (fun _ : E ↦ (1 : ℝ≥0∞)) x * ‖f x‖ₑ ^ 2 =
+    ‖(((Lp.memLp f).indicator hA.nullMeasurableSet).toLp (A.indicator f)) x‖ₑ ^ 2
+  rw [hx]; by_cases hxA : x ∈ A <;> simp [hxA]
 
 private theorem lintegral_tsum_ofReal_mul_enorm_sq {φ : ℕ → Lp ℂ 2 (volume : Measure E)}
     {lam : ℕ → ℝ} (hlam_nonneg : ∀ n, 0 ≤ lam n) (hφ_norm : ∀ n, lam n ≠ 0 → ‖φ n‖ = 1)
@@ -981,109 +1025,72 @@ private theorem lintegral_mul_tsum_eq {φ : ℕ → Lp ℂ 2 (volume : Measure E
       (hW.mul ((Lp.aestronglyMeasurable (φ n)).eNorm.pow_const 2)).const_mul _]
   exact tsum_congr fun n ↦ lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
 
-private theorem spectral_basis_trace_and_summable
+private theorem summable_spectral_eigenvalues
     {γ : Lp ℂ 2 (volume : Measure E) →L[ℂ] Lp ℂ 2 (volume : Measure E)}
     (hγ_pos : 0 ≤ γ) (hγ_tr : γ.nuclearENorm ≠ ∞)
     {φ : ℕ → Lp ℂ 2 (volume : Measure E)} {lam : ℕ → ℝ}
     (hlam_nonneg : ∀ n, 0 ≤ lam n) (hφ_norm : ∀ n, lam n ≠ 0 → ‖φ n‖ = 1)
     (hφ_orth : ∀ i j, i ≠ j → ⟪φ i, φ j⟫_ℂ = 0)
     (hquad : ∀ ψ, HasSum (fun n ↦ lam n * ‖⟪φ n, ψ⟫_ℂ‖ ^ 2) (⟪ψ, γ ψ⟫_ℂ).re) :
-    Summable lam ∧ ∀ (A : Set E) (hA : MeasurableSet A),
-      ∫ x in A, (∑' n : ℕ, lam n * ‖φ n x‖ ^ 2) =
-        ((indicatorMulCLM hA ∘L γ).operatorTrace).re := by
+    Summable lam := by
   classical
-  set S : Set ℕ := {n | lam n ≠ 0}
-  have hw_orth : Orthonormal ℂ (fun i : S ↦ φ i.1) :=
-    ⟨fun i ↦ hφ_norm i.1 i.2, fun i j hij ↦ hφ_orth i.1 j.1 (fun h ↦ hij (Subtype.ext h))⟩
-  have hrange : Orthonormal ℂ ((↑) : Set.range (fun i : S ↦ φ i.1) → Lp ℂ 2 (volume : Measure E)) :=
-    ⟨by rintro ⟨_, i, rfl⟩; exact hw_orth.1 i,
-      by rintro ⟨_, i, rfl⟩ ⟨_, j, rfl⟩ hne
-         exact hw_orth.2 fun hij ↦ hne (Subtype.ext (congrArg (fun k : S ↦ φ k.1) hij))⟩
-  obtain ⟨B, b, hB_sub, hb_coe⟩ := hrange.exists_hilbertBasis_extension
-  let emb : S → B := fun i ↦ ⟨φ i.1, hB_sub ⟨i, rfl⟩⟩
-  have hemb_inj : Function.Injective emb :=
-    fun _ _ h ↦ hw_orth.linearIndependent.injective (congrArg Subtype.val h)
-  have hb_emb (i : S) : b (emb i) = φ i.1 := by rw [hb_coe]
-  let e_range : S ≃ Set.range emb := Equiv.ofInjective emb hemb_inj
-  have hγ_eig (i : S) : γ (φ i.1) = (lam i.1 : ℂ) • φ i.1 := by
-    refine (hasSum_spectral_apply hγ_pos hlam_nonneg hφ_norm hφ_orth hquad (φ i.1)).unique ?_
-    convert hasSum_ite_eq i.1 ((lam i.1 : ℂ) • φ i.1) with n
-    rcases eq_or_ne n i.1 with rfl | hni
-    · simp [inner_self_eq_norm_sq_to_K, hφ_norm i.1 i.2]
-    · simp [hni, hφ_orth n i.1 hni]
-  have hγ_orth (β : B) (hβ : β ∉ Set.range emb) : γ (b β) = 0 := by
-    refine (hasSum_spectral_apply hγ_pos hlam_nonneg hφ_norm hφ_orth hquad (b β)).unique
-      (hasSum_zero.congr_fun fun n ↦ ?_)
-    by_cases h0 : lam n = 0
-    · simp [h0]
-    · have hinner : ⟪φ n, b β⟫_ℂ = 0 := by
-        rw [← hb_emb ⟨n, h0⟩]; exact b.orthonormal.2 fun heq ↦ hβ ⟨⟨n, h0⟩, heq⟩
-      simp [hinner]
-  have hγ_mem : γ ∈ ((TauCeti.OperatorIdealFamily.traceClass ℂ).operatorGauge
-      (Lp ℂ 2 (volume : Measure E)) (Lp ℂ 2 (volume : Measure E))).finiteSubmodule := by
-    simpa [TauCeti.OperatorGauge.mem_finiteSubmodule, lt_top_iff_ne_top] using hγ_tr
-  have hlam_sum : Summable lam := by
-    have hsub : Summable fun i : S ↦ lam i.1 := by
-      refine ((ContinuousLinearMap.summable_norm_inner_apply_of_mem_traceClass hγ_mem
-        b).comp_injective hemb_inj).congr fun i ↦ ?_
-      change ‖⟪b (emb i), γ (b (emb i))⟫_ℂ‖ = lam i.1
-      rw [hb_emb i, hγ_eig i, inner_smul_right, inner_self_eq_norm_sq_to_K, hφ_norm i.1 i.2]
-      simp [Complex.norm_real, Real.norm_of_nonneg (hlam_nonneg i.1)]
-    exact ((hasSum_subtype_iff_of_support_subset (s := S) (fun _ hn ↦ hn)).mp
-      hsub.hasSum).summable
-  refine ⟨hlam_sum, fun A hA ↦ ?_⟩
-  have hcomp_mem := ContinuousLinearMap.comp_left_mem_traceClass_of_nuclearENorm_lt_top
-    hγ_tr.lt_top (indicatorMulCLM hA)
-  have hsupp : Function.support (fun β : B ↦ ⟪b β, (indicatorMulCLM hA ∘L γ) (b β)⟫_ℂ) ⊆
-      Set.range emb := fun β hβ ↦ by
-    by_contra hnot; exact hβ (by simp [ContinuousLinearMap.comp_apply, hγ_orth β hnot])
-  have htrace_nat : (indicatorMulCLM hA ∘L γ).operatorTrace =
-      ∑' n : ℕ, ((lam n * ∫ x in A, ‖φ n x‖ ^ 2 : ℝ) : ℂ) := by
-    rw [← ContinuousLinearMap.tsum_inner_apply_eq_operatorTrace_of_mem_traceClass hcomp_mem b,
-      ← tsum_subtype_eq_of_support_subset hsupp, ← e_range.tsum_eq]
-    have hterm (i : S) : ⟪b (emb i), (indicatorMulCLM hA ∘L γ) (b (emb i))⟫_ℂ =
-        ((lam i.1 * ∫ x in A, ‖φ i.1 x‖ ^ 2 : ℝ) : ℂ) := by
-      rw [hb_emb i, ContinuousLinearMap.comp_apply, hγ_eig i, map_smul, inner_smul_right,
-        inner_indicatorMulCLM_self hA (φ i.1), Complex.ofReal_mul]
-    simp_rw [show ∀ i : S, (e_range i : B) = emb i from fun _ ↦ rfl, hterm]
-    exact tsum_subtype_eq_of_support_subset
-      (f := fun n : ℕ ↦ ((lam n * ∫ x in A, ‖φ n x‖ ^ 2 : ℝ) : ℂ)) (s := S)
-      (fun n hn h0 ↦ hn (by simp [h0]))
-  have hterm_nn (n : ℕ) : 0 ≤ lam n * ∫ x in A, ‖φ n x‖ ^ 2 :=
-    mul_nonneg (hlam_nonneg n) (setIntegral_nonneg hA fun _ _ ↦ sq_nonneg _)
-  have hterm_sum : Summable fun n : ℕ ↦ lam n * ∫ x in A, ‖φ n x‖ ^ 2 := by
-    refine Summable.of_nonneg_of_le hterm_nn (fun n ↦ ?_) hlam_sum
-    by_cases h0 : lam n = 0
-    · simp [h0]
-    · have hle : ∫ x in A, ‖φ n x‖ ^ 2 ≤ 1 := calc
-        ∫ x in A, ‖φ n x‖ ^ 2 ≤ ∫ x : E, ‖φ n x‖ ^ 2 :=
-          setIntegral_le_integral (Lp.memLp (φ n)).norm.integrable_sq
-            (.of_forall fun _ ↦ sq_nonneg _)
-        _ = ‖φ n‖ ^ 2 := integral_norm_sq_eq_norm_sq_lp (φ n)
-        _ = 1 := by rw [hφ_norm n h0, one_pow]
-      exact mul_le_of_le_one_right (hlam_nonneg n) hle
-  have hint_ind := (integrable_tsum_mul_norm_sq hlam_nonneg hφ_norm hlam_sum).indicator hA
-  rw [htrace_nat, ← Complex.ofReal_tsum, Complex.ofReal_re, ← integral_indicator hA,
-    integral_eq_lintegral_of_nonneg_ae (.of_forall fun x ↦ Set.indicator_nonneg (fun _ _ ↦
-      tsum_nonneg fun n ↦ mul_nonneg (hlam_nonneg n) (sq_nonneg _)) x)
-      hint_ind.aestronglyMeasurable]
-  have hind_eq : (fun x : E ↦
-      ENNReal.ofReal (A.indicator (fun y ↦ ∑' n : ℕ, lam n * ‖φ n y‖ ^ 2) x)) =
+  refine summable_of_sum_le (c := γ.nuclearENorm.toReal) hlam_nonneg fun u ↦ ?_
+  let u' : Finset ℕ := u.filter fun n ↦ lam n ≠ 0
+  let e : Fin (Fintype.card u') ≃ u' := (Fintype.equivFin u').symm
+  let v : Fin (Fintype.card u') → Lp ℂ 2 (volume : Measure E) := fun j ↦ φ (e j).val
+  have hv_ne (j : Fin (Fintype.card u')) : lam (e j).val ≠ 0 :=
+    (Finset.mem_filter.mp (e j).property).2
+  have hv : Orthonormal ℂ v := ⟨fun j ↦ hφ_norm (e j).val (hv_ne j), fun i j hij ↦
+    hφ_orth (e i).val (e j).val fun h ↦ hij (e.injective (Subtype.ext h))⟩
+  have hre (j : Fin (Fintype.card u')) : (⟪v j, γ (v j)⟫_ℂ).re = lam (e j).val :=
+    (hquad (v j)).unique <| by
+      convert hasSum_ite_eq (e j).val (lam (e j).val) with m
+      rcases eq_or_ne m (e j).val with rfl | hmn
+      · simp [v, inner_self_eq_norm_sq_to_K, hφ_norm (e j).val (hv_ne j)]
+      · simp [v, hmn, hφ_orth m (e j).val hmn]
+  have hsum_eq : ∑ n ∈ u, lam n = ∑ j : Fin (Fintype.card u'), (⟪v j, γ (v j)⟫_ℂ).re := by
+    rw [show ∑ n ∈ u, lam n = ∑ n ∈ u', lam n from (Finset.sum_filter_of_ne fun _ _ h ↦ h).symm,
+      ← Finset.sum_coe_sort u' lam, ← e.sum_comp]
+    exact Finset.sum_congr rfl fun j _ ↦ (hre j).symm
+  exact hsum_eq ▸ sum_re_inner_fin_le_nuclearENorm_toReal hγ_pos hγ_tr hv
+
+private theorem ofReal_setIntegral_spectral_eq_tsum {ι : Type*}
+    (b₀ : HilbertBasis ι ℂ (Lp ℂ 2 (volume : Measure E)))
+    {γ : Lp ℂ 2 (volume : Measure E) →L[ℂ] Lp ℂ 2 (volume : Measure E)}
+    {φ : ℕ → Lp ℂ 2 (volume : Measure E)} {lam : ℕ → ℝ}
+    (hlam_nonneg : ∀ n, 0 ≤ lam n) (hφ_norm : ∀ n, lam n ≠ 0 → ‖φ n‖ = 1)
+    (hlam_sum : Summable lam)
+    (hquad : ∀ ψ, HasSum (fun n ↦ lam n * ‖⟪φ n, ψ⟫_ℂ‖ ^ 2) (⟪ψ, γ ψ⟫_ℂ).re)
+    {A : Set E} (hA : MeasurableSet A) :
+    ENNReal.ofReal (∫ x in A, (∑' n : ℕ, lam n * ‖φ n x‖ ^ 2)) =
+      ∑' i : ι, ENNReal.ofReal
+        (⟪indicatorMulCLM hA (b₀ i), γ (indicatorMulCLM hA (b₀ i))⟫_ℂ).re := by
+  have hnn : ∀ x : E, 0 ≤ ∑' n : ℕ, lam n * ‖φ n x‖ ^ 2 := fun _ ↦
+    tsum_nonneg fun n ↦ mul_nonneg (hlam_nonneg n) (sq_nonneg _)
+  have hint := (integrable_tsum_mul_norm_sq hlam_nonneg hφ_norm hlam_sum).integrableOn (s := A)
+  rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall hnn), ← lintegral_indicator hA]
+  have hind_eq : A.indicator (fun x : E ↦ ENNReal.ofReal (∑' n : ℕ, lam n * ‖φ n x‖ ^ 2)) =
       fun x : E ↦ A.indicator (fun _ : E ↦ (1 : ℝ≥0∞)) x *
         ENNReal.ofReal (∑' n : ℕ, lam n * ‖φ n x‖ ^ 2) := by
     ext x; by_cases hx : x ∈ A <;> simp [hx]
   rw [hind_eq, lintegral_mul_tsum_eq hlam_nonneg hφ_norm hlam_sum
     (measurable_const.indicator hA).aemeasurable]
-  have hterm_enn (n : ℕ) :
-      ENNReal.ofReal (lam n) * ∫⁻ x : E, A.indicator (fun _ : E ↦ (1 : ℝ≥0∞)) x * ‖φ n x‖ₑ ^ 2 =
-        ENNReal.ofReal (lam n * ∫ x in A, ‖φ n x‖ ^ 2) := by
-    rw [ENNReal.ofReal_mul (hlam_nonneg n)]; congr 1
-    rw [ofReal_integral_eq_lintegral_ofReal (Lp.memLp (φ n)).norm.integrable_sq.integrableOn
-      (.of_forall fun _ ↦ sq_nonneg _), ← lintegral_indicator hA]
-    exact lintegral_congr fun x ↦ by
-      by_cases hx : x ∈ A <;> simp [hx, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  simp_rw [hterm_enn, ← ENNReal.ofReal_tsum_of_nonneg hterm_nn hterm_sum,
-    ENNReal.toReal_ofReal (tsum_nonneg hterm_nn)]
+  simp_rw [lintegral_indicator_mul_enorm_sq hA]
+  have hparseval (n : ℕ) :
+      ENNReal.ofReal (lam n) * ENNReal.ofReal (‖indicatorMulCLM hA (φ n)‖ ^ 2) =
+        ∑' i : ι, ENNReal.ofReal (lam n * ‖⟪φ n, indicatorMulCLM hA (b₀ i)⟫_ℂ‖ ^ 2) := by
+    rw [← (b₀.hasSum_norm_inner_sq (indicatorMulCLM hA (φ n))).tsum_eq,
+      ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _)
+        (b₀.hasSum_norm_inner_sq (indicatorMulCLM hA (φ n))).summable,
+      ← ENNReal.tsum_mul_left]
+    refine tsum_congr fun i ↦ ?_
+    rw [← ENNReal.ofReal_mul (hlam_nonneg n), ← indicatorMulCLM_isSymmetric hA (b₀ i) (φ n),
+      ← inner_conj_symm (indicatorMulCLM hA (b₀ i)) (φ n), RCLike.norm_conj]
+  simp_rw [hparseval]
+  rw [tsum_comm]
+  refine tsum_congr fun i ↦ ?_
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ mul_nonneg (hlam_nonneg n) (sq_nonneg _))
+    (hquad (indicatorMulCLM hA (b₀ i))).summable, (hquad (indicatorMulCLM hA (b₀ i))).tsum_eq]
 
 /-- The canonical one-body density `ρ_γ(x) = ∑' n, λ_n |φ_n(x)|²` of a positive trace-class
 operator `γ : L²(E; ℂ) →L[ℂ] L²(E; ℂ)` (and `0` outside that class). -/
@@ -1121,15 +1128,23 @@ theorem oneBodyDensity_ae_eq_tsum_of_spectral
     unfold oneBodyDensity; dsimp only; exact dite_eq_left ⟨hγ_pos, hγ_tr⟩
   rw [hdef]
   set hspec := exists_spectral_decomposition_of_isPositive_traceClass hγ_pos hγ_tr
-  obtain ⟨h0_nn, h0_norm, -, h0_orth, h0_sum, -, -, h0_quad⟩ := hspec.choose_spec.choose_spec
-  obtain ⟨hlam_sum, htr⟩ := spectral_basis_trace_and_summable hγ_pos hγ_tr
-    hlam_nonneg hφ_norm hφ_orth hquad
-  obtain ⟨-, htr₀⟩ := spectral_basis_trace_and_summable hγ_pos hγ_tr
-    h0_nn h0_norm h0_orth h0_quad
+  obtain ⟨h0_nn, h0_norm, -, -, h0_sum, -, -, h0_quad⟩ := hspec.choose_spec.choose_spec
+  have hlam_sum : Summable lam :=
+    summable_spectral_eigenvalues hγ_pos hγ_tr hlam_nonneg hφ_norm hφ_orth hquad
+  obtain ⟨_, b₀, -⟩ := exists_hilbertBasis ℂ (Lp ℂ 2 (volume : Measure E))
   refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
     (fun s _ _ ↦ (integrable_tsum_mul_norm_sq h0_nn h0_norm h0_sum).integrableOn)
     (fun s _ _ ↦ (integrable_tsum_mul_norm_sq hlam_nonneg hφ_norm hlam_sum).integrableOn)
-    (fun s hs _ ↦ by rw [htr₀ s hs, htr s hs])
+    fun s hs _ ↦ ?_
+  have heq :
+      ENNReal.ofReal (∫ x in s, ∑' n : ℕ, hspec.choose_spec.choose n * ‖hspec.choose n x‖ ^ 2) =
+        ENNReal.ofReal (∫ x in s, ∑' n : ℕ, lam n * ‖φ n x‖ ^ 2) :=
+    (ofReal_setIntegral_spectral_eq_tsum b₀ h0_nn h0_norm h0_sum h0_quad hs).trans
+      (ofReal_setIntegral_spectral_eq_tsum b₀ hlam_nonneg hφ_norm hlam_sum hquad hs).symm
+  exact (ENNReal.ofReal_eq_ofReal_iff
+    (setIntegral_nonneg hs fun _ _ ↦ tsum_nonneg fun n ↦ mul_nonneg (h0_nn n) (sq_nonneg _))
+    (setIntegral_nonneg hs fun _ _ ↦ tsum_nonneg fun n ↦
+      mul_nonneg (hlam_nonneg n) (sq_nonneg _))).mp heq
 
 /-- The canonical one-body density of a positive trace-class operator is integrable. -/
 theorem integrable_oneBodyDensity
@@ -1170,7 +1185,7 @@ theorem lintegral_mul_oneBodyDensity_eq_tsum
     (∫⁻ x : E, W x * ENNReal.ofReal (oneBodyDensity γ x)) =
       ∑' n : ℕ, ENNReal.ofReal (lam n) * ∫⁻ x : E, W x * ‖φ n x‖ₑ ^ 2 := by
   have hlam_sum :=
-    (spectral_basis_trace_and_summable hγ_pos hγ_tr hlam_nonneg hφ_norm hφ_orth hquad).1
+    summable_spectral_eigenvalues hγ_pos hγ_tr hlam_nonneg hφ_norm hφ_orth hquad
   have hae := oneBodyDensity_ae_eq_tsum_of_spectral hγ_pos hγ_tr hlam_nonneg hφ_norm hφ_orth hquad
   rw [lintegral_congr_ae (hae.mono fun x hx ↦ congrArg (fun r ↦ W x * ENNReal.ofReal r) hx)]
   exact lintegral_mul_tsum_eq hlam_nonneg hφ_norm hlam_sum hW
@@ -1464,8 +1479,7 @@ theorem exists_fermionic_densityMatrix_pos_kineticEnergy [Nontrivial E] :
     have him_u : u.im = c • u₀.im := by
       rw [show u = (c : ℂ) • u₀ from rfl, TauCeti.W12Complex.im_smul]; simp
     rw [dirichletEnergy_def, TauCeti.W12Complex.gradRe_def, TauCeti.W12Complex.gradIm_def,
-      hre_u, him_u, ← TauCeti.W1p.gradientL_apply, ← TauCeti.W1p.gradientL_apply,
-      map_smul, map_smul, TauCeti.W1p.gradientL_apply, TauCeti.W1p.gradientL_apply,
+      hre_u, him_u, map_smul, map_smul,
       norm_smul, norm_smul, Real.norm_of_nonneg (by positivity : 0 ≤ c), mul_pow, mul_pow,
       ← mul_add, ← TauCeti.W12Complex.gradRe_def, ← TauCeti.W12Complex.gradIm_def,
       ← dirichletEnergy_def]

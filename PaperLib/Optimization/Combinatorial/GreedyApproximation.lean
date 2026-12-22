@@ -355,7 +355,7 @@ theorem one_sub_inv_pow_le_exp_neg_one {r : ℕ} (hr : 1 ≤ r) :
   calc
     (1 - 1 / (r : ℝ)) ^ r ≤ (Real.exp (-(1 / (r : ℝ)))) ^ r :=
       pow_le_pow_left₀ hbase_nonneg hexp1 r
-    _ = Real.exp ((r : ℝ) * -(1 / (r : ℝ))) := (Real.exp_nat_mul _ r).symm
+    _ = Real.exp ((r : ℝ) * -(1 / (r : ℝ))) := (Real.exp_natCast_mul r _).symm
     _ = Real.exp (-1) := by
       congr 1
       field_simp [hr_pos.ne']

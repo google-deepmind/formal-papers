@@ -42,6 +42,11 @@ formula for Toeplitz matrices:
   `Matrix.maxColL1Norm_gsfInv_sub_gsfInv_le`, `Matrix.maxRowL1Norm_gsfInv_sub_gsfInv_le`,
   `Matrix.l2_opNorm_gsfInv_sub_gsfInv_le`.
 - `Matrix.exists_gsfInv_fin_three`, `Matrix.exists_isToeplitz_gsfInv_ne_inv_fin_two`.
+
+## References
+
+* Ting-ting Feng, Gang Wu, Yimin Wei, *Inexact Shift-and-Invert Arnoldi for Toeplitz Matrix
+  Exponential*, arXiv:1503.04886 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

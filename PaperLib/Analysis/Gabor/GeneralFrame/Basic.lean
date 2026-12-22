@@ -32,6 +32,12 @@ unit modulation step $\Gamma = \mathbb{Z}$, and concrete continuous/discontinuou
   `isGeneralGaborFrame_shiftedTentWindow_quarter_int`,
   `not_isGeneralGaborFrame_zero`, `not_isGeneralGaborFrame_indicator_Ico_two_one`,
   `not_isUniformlyLocallyFinite_range_inv`, `not_isGeneralGaborFrame_range_inv`.
+
+## References
+
+* Alexander Ulanovskii, Ilya Zlotnikov, *Periodic Non-uniqueness Sets for Shift-invariant Spaces
+  and Parity-Based Obstructions to the Frame Property for Gabor Systems*, arXiv:2606.31450
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,17 +85,17 @@ private lemma memWienerShiftSpace_translate_sub {g : ℝ → ℂ} (hg : MemWiene
 /-- The general Gabor system `{ M_γ T_lam g : (lam, γ) ∈ Λ × Γ }` in `L²(ℝ, ℂ)`. -/
 def generalGaborSystemLp (g : Lp ℂ 2 (volume : Measure ℝ)) (Λ Γ : Set ℝ) :
     ↥Λ × ↥Γ → Lp ℂ 2 (volume : Measure ℝ) :=
-  fun p ↦ timeFreqShiftLp p.1.1 p.2.1 g
+  fun p ↦ timeFreqShiftLp p.1.val p.2.val g
 
 /-- Definitional equation for `Gabor.generalGaborSystemLp`. -/
 theorem generalGaborSystemLp_def (g : Lp ℂ 2 (volume : Measure ℝ)) (Λ Γ : Set ℝ) :
-    generalGaborSystemLp g Λ Γ = fun p ↦ timeFreqShiftLp p.1.1 p.2.1 g := by rfl
+    generalGaborSystemLp g Λ Γ = fun p ↦ timeFreqShiftLp p.1.val p.2.val g := by rfl
 
 /-- Evaluation formula for `Gabor.generalGaborSystemLp`. -/
 @[simp, grind =]
 theorem generalGaborSystemLp_apply (g : Lp ℂ 2 (volume : Measure ℝ)) (Λ Γ : Set ℝ)
     (p : ↥Λ × ↥Γ) :
-    generalGaborSystemLp g Λ Γ p = timeFreqShiftLp p.1.1 p.2.1 g := by rfl
+    generalGaborSystemLp g Λ Γ p = timeFreqShiftLp p.1.val p.2.val g := by rfl
 
 /-- Predicate that `generalGaborSystemLp g Λ Γ` forms a Hilbert frame of `L²(ℝ, ℂ)`. -/
 def IsGeneralGaborFrameLp (g : Lp ℂ 2 (volume : Measure ℝ)) (Λ Γ : Set ℝ) : Prop :=
@@ -155,10 +161,10 @@ theorem isGeneralGaborFrame_congr_ae {g₁ g₂ : ℝ → ℂ} (h : g₁ =ᵐ[vo
 private def scaledIntEquiv {c : ℝ} (hc : c ≠ 0) :
     ℤ ≃ ↥(Set.range fun k : ℤ ↦ c * (k : ℝ)) where
   toFun k := ⟨c * (k : ℝ), k, rfl⟩
-  invFun y := Classical.choose y.2
+  invFun y := Classical.choose y.property
   left_inv k := Int.cast_injective (mul_left_cancel₀ hc
     (Classical.choose_spec (⟨k, rfl⟩ : c * (k : ℝ) ∈ Set.range fun j : ℤ ↦ c * (j : ℝ))))
-  right_inv y := Subtype.ext (Classical.choose_spec y.2)
+  right_inv y := Subtype.ext (Classical.choose_spec y.property)
 
 /-- Specialization of general `L²` Gabor frames to scaled rectangular lattices `αℤ × βℤ`. -/
 theorem isGeneralGaborFrameLp_scaledIntSet_iff {g : Lp ℂ 2 (volume : Measure ℝ)}
@@ -239,17 +245,19 @@ theorem isGeneralGaborFrame_const_mul_iff {c : ℂ} (hc : c ≠ 0) (g : ℝ → 
 
 private def mulImageEquiv (c : ℝ) (hc : c ≠ 0) (Λ : Set ℝ) :
     ↥Λ ≃ ↥((fun x : ℝ ↦ c * x) '' Λ) where
-  toFun x := ⟨c * x.1, x.1, x.2, rfl⟩
-  invFun y := ⟨c⁻¹ * y.1, by obtain ⟨x, hx, hxy⟩ := y.2; simpa [← hxy, inv_mul_cancel_left₀ hc]⟩
-  left_inv x := Subtype.ext (inv_mul_cancel_left₀ hc x.1)
-  right_inv y := Subtype.ext (mul_inv_cancel_left₀ hc y.1)
+  toFun x := ⟨c * x.val, x.val, x.property, rfl⟩
+  invFun y := ⟨c⁻¹ * y.val, by
+    obtain ⟨x, hx, hxy⟩ := y.property
+    simpa [← hxy, inv_mul_cancel_left₀ hc]⟩
+  left_inv x := Subtype.ext (inv_mul_cancel_left₀ hc x.val)
+  right_inv y := Subtype.ext (mul_inv_cancel_left₀ hc y.val)
 
 private def divImageEquiv (c : ℝ) (hc : c ≠ 0) (Γ : Set ℝ) :
     ↥Γ ≃ ↥((fun y : ℝ ↦ y / c) '' Γ) where
-  toFun y := ⟨y.1 / c, y.1, y.2, rfl⟩
-  invFun z := ⟨c * z.1, by obtain ⟨y, hy, hyz⟩ := z.2; simpa [← hyz, mul_div_cancel₀ _ hc]⟩
-  left_inv y := Subtype.ext (mul_div_cancel₀ y.1 hc)
-  right_inv z := Subtype.ext (mul_div_cancel_left₀ z.1 hc)
+  toFun y := ⟨y.val / c, y.val, y.property, rfl⟩
+  invFun z := ⟨c * z.val, by obtain ⟨y, hy, hyz⟩ := z.property; simpa [← hyz, mul_div_cancel₀ _ hc]⟩
+  left_inv y := Subtype.ext (mul_div_cancel₀ y.val hc)
+  right_inv z := Subtype.ext (mul_div_cancel_left₀ z.val hc)
 
 /-- Unitary dilation invariance for general Gabor `L²` frames:
 `IsGeneralGaborFrameLp (D_c g) Λ Γ ↔ IsGeneralGaborFrameLp g ((c * ·) '' Λ) ((· / c) '' Γ)`. -/
@@ -266,7 +274,7 @@ theorem isGeneralGaborFrameLp_dilate_iff {c : ℝ} (hc : c ≠ 0) (g : Lp ℂ 2 
       simp only [Function.comp_apply, generalGaborSystemLp_apply, σ, Equiv.prodCongr_apply,
         Prod.map_apply, mulImageEquiv, divImageEquiv, Equiv.coe_fn_mk, D,
         dilateLinearIsometryEquiv_timeFreqShiftLp hc]
-      rw [mul_div_cancel_left₀ lam.1 hc, mul_div_cancel₀ γ.1 hc]
+      rw [mul_div_cancel_left₀ lam.val hc, mul_div_cancel₀ γ.val hc]
   rw [isGeneralGaborFrameLp_iff, isGeneralGaborFrameLp_iff, hmap]
   refine exists₂_congr fun _ _ ↦ ?_
   rw [InnerProductSpace.isHilbertFrame_map_linearIsometryEquiv_iff D,
@@ -344,13 +352,13 @@ theorem isGeneralGaborFrameLp_fourier_iff (g : Lp ℂ 2 (volume : Measure ℝ)) 
     IsGeneralGaborFrameLp g Λ Γ ↔
       IsGeneralGaborFrameLp (Lp.fourierTransformₗᵢ ℝ ℂ g) Γ (Neg.neg '' Λ) := by
   let eNeg : ↥Λ ≃ ↥(Neg.neg '' Λ) :=
-    { toFun := fun lam ↦ ⟨-lam.1, lam.1, lam.2, rfl⟩
-      invFun := fun y ↦ ⟨-y.1, by obtain ⟨x, hx, hxy⟩ := y.2; simpa [← hxy] using hx⟩
-      left_inv := fun lam ↦ Subtype.ext (neg_neg lam.1)
-      right_inv := fun y ↦ Subtype.ext (neg_neg y.1) }
+    { toFun := fun lam ↦ ⟨-lam.val, lam.val, lam.property, rfl⟩
+      invFun := fun y ↦ ⟨-y.val, by obtain ⟨x, hx, hxy⟩ := y.property; simpa [← hxy] using hx⟩
+      left_inv := fun lam ↦ Subtype.ext (neg_neg lam.val)
+      right_inv := fun y ↦ Subtype.ext (neg_neg y.val) }
   let σ : ↥Λ × ↥Γ ≃ ↥Γ × ↥(Neg.neg '' Λ) :=
     (Equiv.prodComm ↥Λ ↥Γ).trans (Equiv.prodCongr (Equiv.refl ↥Γ) eNeg)
-  let u : ↥Λ × ↥Γ → ℂ := fun p ↦ Complex.exp (2 * Real.pi * Complex.I * p.1.1 * p.2.1)
+  let u : ↥Λ × ↥Γ → ℂ := fun p ↦ Complex.exp (2 * Real.pi * Complex.I * p.1.val * p.2.val)
   have hmap : (fun p ↦ Lp.fourierTransformₗᵢ ℝ ℂ (generalGaborSystemLp g Λ Γ p)) =
       fun p ↦ u p • (generalGaborSystemLp (Lp.fourierTransformₗᵢ ℝ ℂ g) Γ (Neg.neg '' Λ) ∘ σ) p :=
     funext fun ⟨lam, γ⟩ ↦ by
@@ -362,7 +370,7 @@ theorem isGeneralGaborFrameLp_fourier_iff (g : Lp ℂ 2 (volume : Measure ℝ)) 
   rw [← InnerProductSpace.isHilbertFrame_map_linearIsometryEquiv_iff (Lp.fourierTransformₗᵢ ℝ ℂ),
     hmap, isHilbertFrame_unit_smul_iff_gf (u := u)
       (v := generalGaborSystemLp (Lp.fourierTransformₗᵢ ℝ ℂ g) Γ (Neg.neg '' Λ) ∘ σ)
-      (fun p ↦ norm_exp_mod_gf p.1.1 p.2.1),
+      (fun p ↦ norm_exp_mod_gf p.1.val p.2.val),
     InnerProductSpace.isHilbertFrame_comp_equiv_iff σ]
 
 /-- Fourier duality for general Gabor frames with windows in `L¹(ℝ, ℂ) ∩ L²(ℝ, ℂ)`:
@@ -392,13 +400,13 @@ theorem isGeneralBesselFamily_union_finset_int {g : ℝ → ℂ} (hg : MemWiener
     filter_upwards [coeFn_translateLp_toLp s hg.memLp_two, (hg_s s).memLp_two.coeFn_toLp] with
       x h1 h2
     rw [h1, h2, translateFun_apply])
-  have hdecom : ∀ lam : ↥Λ, ∃ s ∈ S, ∃ k : ℤ, s + (k : ℝ) = lam.1 := fun lam ↦ by
-    have hmem := hΛ lam.2
+  have hdecom : ∀ lam : ↥Λ, ∃ s ∈ S, ∃ k : ℤ, s + (k : ℝ) = lam.val := fun lam ↦ by
+    have hmem := hΛ lam.property
     simp only [Set.mem_iUnion, Set.mem_range, exists_prop] at hmem
     exact hmem
   choose s_of hs_mem hk_ex using hdecom
   choose k_of hk_eq using hk_ex
-  choose m_of hm_eq using fun γ : ↥(Set.range ((↑) : ℤ → ℝ)) ↦ γ.2
+  choose m_of hm_eq using fun γ : ↥(Set.range ((↑) : ℤ → ℝ)) ↦ γ.property
   have hshift_eq : ∀ p : ↥Λ × ↥(Set.range ((↑) : ℤ → ℝ)),
       generalGaborSystemLp (hg.memLp_two.toLp g) Λ (Set.range ((↑) : ℤ → ℝ)) p =
         gaborSystemLp ((hg_s (s_of p.1)).memLp_two.toLp (g_s (s_of p.1))) 1 1
@@ -497,15 +505,15 @@ private lemma sigma_fin_val_eq_of_heq {α : Type*} {F : ℤ → Finset α} {N : 
 `ι : ↥Λ ↪ ℤ × Fin N` satisfying `(ι lam).1 = ⌊lam.1⌋` for all `lam : ↥Λ`. -/
 theorem IsUniformlyLocallyFinite.exists_embedding_int_prod_fin {Λ : Set ℝ}
     (hΛ : IsUniformlyLocallyFinite Λ) :
-    ∃ N : ℕ, ∃ ι : ↥Λ ↪ ℤ × Fin N, ∀ lam : ↥Λ, (ι lam).1 = ⌊lam.1⌋ := by
+    ∃ N : ℕ, ∃ ι : ↥Λ ↪ ℤ × Fin N, ∀ lam : ↥Λ, (ι lam).1 = ⌊lam.val⌋ := by
   obtain ⟨N, hN⟩ := isUniformlyLocallyFinite_iff.mp hΛ
   choose F hF_eq hF_card using fun m : ℤ ↦ hN (m : ℝ)
   let emb_m : ∀ m : ℤ, ↥(F m) ↪ Fin N := fun m ↦
     (F m).equivFin.toEmbedding.trans (Fin.castLEEmb (hF_card m))
-  have hmem_F : ∀ lam : ↥Λ, lam.1 ∈ F ⌊lam.1⌋ := fun lam ↦ by
-    change lam.1 ∈ (F ⌊lam.1⌋ : Set ℝ); rw [hF_eq ⌊lam.1⌋]
-    exact ⟨lam.2, Int.floor_le lam.1, (Int.lt_floor_add_one lam.1).le⟩
-  refine ⟨N, ⟨fun lam ↦ (⌊lam.1⌋, emb_m ⌊lam.1⌋ ⟨lam.1, hmem_F lam⟩), fun l1 l2 heq ↦ ?_⟩,
+  have hmem_F : ∀ lam : ↥Λ, lam.val ∈ F ⌊lam.val⌋ := fun lam ↦ by
+    change lam.val ∈ (F ⌊lam.val⌋ : Set ℝ); rw [hF_eq ⌊lam.val⌋]
+    exact ⟨lam.property, Int.floor_le lam.val, (Int.lt_floor_add_one lam.val).le⟩
+  refine ⟨N, ⟨fun lam ↦ (⌊lam.val⌋, emb_m ⌊lam.val⌋ ⟨lam.val, hmem_F lam⟩), fun l1 l2 heq ↦ ?_⟩,
     fun _ ↦ rfl⟩
   exact Subtype.ext (sigma_fin_val_eq_of_heq emb_m (hmem_F l1) (hmem_F l2)
     (congrArg Prod.fst heq) (heq_of_eq (congrArg Prod.snd heq)))
@@ -592,8 +600,8 @@ theorem isUniformlyLocallyFinite_of_isBesselFamily {g : ℝ → ℂ} (hcont : Co
               (hre_ge.trans ((Complex.re_le_norm _).trans_eq (norm_mul _ _))) 2
           rw [mul_pow, mul_pow] at hsq; nlinarith
       let emb : S ↪ ↥Λ × ↥(Set.range ((↑) : ℤ → ℝ)) :=
-        ⟨fun lam ↦ (⟨lam.1, (hS lam.2).1⟩, ⟨(0 : ℝ), (0 : ℤ), Int.cast_zero⟩),
-          fun _ _ h ↦ Subtype.ext (congrArg (fun p ↦ p.1.1) h)⟩
+        ⟨fun lam ↦ (⟨lam.val, (hS lam.property).1⟩, ⟨(0 : ℝ), (0 : ℤ), Int.cast_zero⟩),
+          fun _ _ h ↦ Subtype.ext (congrArg (fun p ↦ p.1.val) h)⟩
       have hsum_S : (S.card : ℝ) * (δ ^ 2 * ‖g y₀‖ ^ 2) ≤ 2 * δ * B := calc
         (S.card : ℝ) * (δ ^ 2 * ‖g y₀‖ ^ 2)
             = ∑ _ ∈ S, (δ ^ 2 * ‖g y₀‖ ^ 2) := by rw [Finset.sum_const, nsmul_eq_mul]
@@ -770,17 +778,17 @@ locally finite. -/
 theorem not_isUniformlyLocallyFinite_range_inv :
     ¬ IsUniformlyLocallyFinite (Set.range fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 1)) := by
   rw [isUniformlyLocallyFinite_iff]; rintro ⟨N, hN⟩; obtain ⟨F, hF_eq, hF_card⟩ := hN 0
-  let f : Fin (N + 1) → ℝ := fun k ↦ (1 : ℝ) / ((k.1 : ℝ) + 1)
+  let f : Fin (N + 1) → ℝ := fun k ↦ (1 : ℝ) / ((k.val : ℝ) + 1)
   have hf_inj : Function.Injective f := fun k₁ k₂ h ↦ by
     dsimp [f] at h
-    have heq : (k₁.1 : ℝ) + 1 = (k₂.1 : ℝ) + 1 := by
-      have hmul := congrArg (fun t ↦ ((k₁.1 : ℝ) + 1) * ((k₂.1 : ℝ) + 1) * t) h
+    have heq : (k₁.val : ℝ) + 1 = (k₂.val : ℝ) + 1 := by
+      have hmul := congrArg (fun t ↦ ((k₁.val : ℝ) + 1) * ((k₂.val : ℝ) + 1) * t) h
       field_simp at hmul; linarith
-    exact Fin.ext (by exact_mod_cast (by linarith : (k₁.1 : ℝ) = (k₂.1 : ℝ)))
+    exact Fin.ext (by exact_mod_cast (by linarith : (k₁.val : ℝ) = (k₂.val : ℝ)))
   have hf_mem : ∀ k : Fin (N + 1), f k ∈ F := fun k ↦ by
     change f k ∈ (F : Set ℝ); rw [hF_eq, zero_add]
-    exact ⟨⟨k.1, rfl⟩, by dsimp [f]; positivity,
-      div_le_one_of_le₀ (by linarith [show (0 : ℝ) ≤ k.1 from Nat.cast_nonneg _]) (by positivity)⟩
+    exact ⟨⟨k.val, rfl⟩, by dsimp [f]; positivity,
+      div_le_one_of_le₀ (by linarith [show (0 : ℝ) ≤ k.val from Nat.cast_nonneg _]) (by positivity)⟩
   have hle : N + 1 ≤ F.card := by
     simpa only [Fintype.card_fin, Fintype.card_coe] using
       Fintype.card_le_of_injective (fun k : Fin (N + 1) ↦ (⟨f k, hf_mem k⟩ : ↥F))

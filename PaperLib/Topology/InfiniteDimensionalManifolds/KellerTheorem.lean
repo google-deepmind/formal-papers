@@ -72,6 +72,11 @@ witnesses, and the resulting `@[megatheorem_corollary]` consequences of
   `TopologicalSpace.nonempty_homeomorph_hilbertCube_of_compact_convex_normedSpace`: the
   Keller–Klee–Toruńczyk theorem for locally convex real topological vector spaces and normed
   spaces.
+
+## References
+
+* Nicolas Monod, Omer Tamuz, Lizzy Teryoshin, *Groups with the fixed-point property*,
+  arXiv:2610.18070 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -148,7 +153,7 @@ private lemma exists_notMem_affineSpan_of_not_module_finite {E : Type u} [AddCom
     (vectorSpan_mono ℝ hsub).trans_eq
       ((AffineSubspace.direction_eq_vectorSpan (affineSpan ℝ s)).symm.trans
         (direction_affineSpan ℝ s))
-  have : FiniteDimensional ℝ (vectorSpan ℝ s) := finiteDimensional_vectorSpan_of_finite ℝ hs
+  have : FiniteDimensional ℝ (vectorSpan ℝ s) := finite_vectorSpan_of_finite ℝ hs
   exact hK_inf
     (Module.Finite.of_injective (Submodule.inclusion hle) (Submodule.inclusion_injective hle))
 
@@ -158,18 +163,18 @@ private lemma exists_symm_convex_open_nhds_zero_dist_lt
     {K : Set E} [MetrizableSpace ↥K] (hK_comp : IsCompact K) {r : ℝ} (hr : 0 < r) :
     let : MetricSpace ↥K := metrizableSpaceMetric ↥K
     ∃ V : Set E, (0 : E) ∈ V ∧ IsOpen V ∧ Convex ℝ V ∧ (∀ v ∈ V, -v ∈ V) ∧
-      ∀ (y : ↥K) (v : E), v ∈ V → (hyv : y.1 + v ∈ K) → dist y ⟨y.1 + v, hyv⟩ < r := by
+      ∀ (y : ↥K) (v : E), v ∈ V → (hyv : y.val + v ∈ K) → dist y ⟨y.val + v, hyv⟩ < r := by
   intro
   have hlocal : ∀ x : ↥K, ∃ (O W : Set E), IsOpen O ∧ Subtype.val ⁻¹' O = Metric.ball x (r / 2) ∧
-      IsOpen W ∧ (0 : E) ∈ W ∧ ∀ u ∈ W, ∀ v ∈ W, x.1 + u + v ∈ O := by
+      IsOpen W ∧ (0 : E) ∈ W ∧ ∀ u ∈ W, ∀ v ∈ W, x.val + u + v ∈ O := by
     intro x
     obtain ⟨O, hO_open, hO_eq⟩ := isOpen_induced_iff.mp (isOpen_ball (x := x) (ε := r / 2))
-    have hxO : x.1 ∈ O := by
+    have hxO : x.val ∈ O := by
       have : x ∈ Metric.ball x (r / 2) := mem_ball_self (half_pos hr)
       rwa [← hO_eq] at this
-    have hcont : Continuous (fun p : E × E ↦ x.1 + p.1 + p.2) :=
+    have hcont : Continuous (fun p : E × E ↦ x.val + p.1 + p.2) :=
       (continuous_const.add continuous_fst).add continuous_snd
-    have hpre : (fun p : E × E ↦ x.1 + p.1 + p.2) ⁻¹' O ∈ 𝓝 ((0 : E), (0 : E)) :=
+    have hpre : (fun p : E × E ↦ x.val + p.1 + p.2) ⁻¹' O ∈ 𝓝 ((0 : E), (0 : E)) :=
       hcont.continuousAt.preimage_mem_nhds (by simpa using hO_open.mem_nhds hxO)
     rw [nhds_prod_eq, Filter.mem_prod_iff] at hpre
     obtain ⟨A, hA, B, hB, hAB⟩ := hpre
@@ -177,7 +182,7 @@ private lemma exists_symm_convex_open_nhds_zero_dist_lt
       mem_interior_iff_mem_nhds.mpr (Filter.inter_mem hA hB), fun u hu v hv ↦ ?_⟩
     exact hAB (show (u, v) ∈ A ×ˢ B from ⟨(interior_subset hu).1, (interior_subset hv).2⟩)
   choose O W hO_open hO_eq hW_open hW_zero hW_add using hlocal
-  let U : ↥K → Set E := fun x ↦ (fun y ↦ y - x.1) ⁻¹' W x
+  let U : ↥K → Set E := fun x ↦ (fun y ↦ y - x.val) ⁻¹' W x
   have hU_open : ∀ x : ↥K, IsOpen (U x) := fun x ↦
     (hW_open x).preimage (continuous_id.sub continuous_const)
   have hK_cov : K ⊆ ⋃ x : ↥K, U x := fun y hy ↦
@@ -191,24 +196,24 @@ private lemma exists_symm_convex_open_nhds_zero_dist_lt
     hV₀_open.inter hV₀_open.neg, hV₀_conv.inter hV₀_conv.neg,
     fun v ⟨hv₁, hv₂⟩ ↦ ⟨hv₂, by simpa using hv₁⟩, ?_⟩
   intro y v hv hyv
-  have hy_cov : y.1 ∈ ⋃ x ∈ s, U x := hs y.2
+  have hy_cov : y.val ∈ ⋃ x ∈ s, U x := hs y.property
   rw [mem_iUnion₂] at hy_cov
   obtain ⟨x, hxs, hyx⟩ := hy_cov
   have hvx : v ∈ W x := mem_iInter₂.mp (hV₀_sub hv.1) x hxs
-  have hyO : y.1 ∈ O x := by
-    have h := hW_add x (y.1 - x.1) hyx 0 (hW_zero x)
+  have hyO : y.val ∈ O x := by
+    have h := hW_add x (y.val - x.val) hyx 0 (hW_zero x)
     simpa [add_sub_cancel] using h
-  have hyvO : y.1 + v ∈ O x := by
-    have h := hW_add x (y.1 - x.1) hyx v hvx
+  have hyvO : y.val + v ∈ O x := by
+    have h := hW_add x (y.val - x.val) hyx v hvx
     simpa [add_sub_cancel] using h
   have hd₁ : dist y x < r / 2 := by
     have : y ∈ Subtype.val ⁻¹' O x := hyO
     rwa [hO_eq x, mem_ball] at this
-  have hd₂ : dist ⟨y.1 + v, hyv⟩ x < r / 2 := by
-    have : (⟨y.1 + v, hyv⟩ : ↥K) ∈ Subtype.val ⁻¹' O x := hyvO
+  have hd₂ : dist ⟨y.val + v, hyv⟩ x < r / 2 := by
+    have : (⟨y.val + v, hyv⟩ : ↥K) ∈ Subtype.val ⁻¹' O x := hyvO
     rwa [hO_eq x, mem_ball] at this
-  calc dist y ⟨y.1 + v, hyv⟩ ≤ dist y x + dist x ⟨y.1 + v, hyv⟩ := dist_triangle _ _ _
-    _ = dist y x + dist ⟨y.1 + v, hyv⟩ x := by rw [dist_comm x]
+  calc dist y ⟨y.val + v, hyv⟩ ≤ dist y x + dist x ⟨y.val + v, hyv⟩ := dist_triangle _ _ _
+    _ = dist y x + dist ⟨y.val + v, hyv⟩ x := by rw [dist_comm x]
     _ < r / 2 + r / 2 := add_lt_add hd₁ hd₂
     _ = r := add_halves r
 
@@ -219,18 +224,18 @@ private lemma exists_finite_affine_approx_of_compact_convex
     {V : Set E} (hV_zero : (0 : E) ∈ V) (hV_open : IsOpen V) (hV_conv : Convex ℝ V)
     (hV_symm : ∀ v ∈ V, -v ∈ V) :
     ∃ (t : Finset ↥K) (S : ↥K → ↥K), Continuous S ∧
-      (∀ y : ↥K, (S y).1 ∈ affineSpan ℝ (Subtype.val '' (t : Set ↥K))) ∧
-      (∀ y : ↥K, (S y).1 - y.1 ∈ V) := by
+      (∀ y : ↥K, (S y).val ∈ affineSpan ℝ (Subtype.val '' (t : Set ↥K))) ∧
+      (∀ y : ↥K, (S y).val - y.val ∈ V) := by
   classical
   let : MetricSpace ↥K := metrizableSpaceMetric ↥K
-  let T : ↥K → Set E := fun p ↦ (fun y ↦ y - p.1) ⁻¹' V
+  let T : ↥K → Set E := fun p ↦ (fun y ↦ y - p.val) ⁻¹' V
   have hT_open : ∀ p : ↥K, IsOpen (T p) := fun p ↦
     hV_open.preimage (continuous_id.sub continuous_const)
   have hK_cov : K ⊆ ⋃ p : ↥K, T p := fun y hy ↦
     mem_iUnion.mpr ⟨⟨y, hy⟩, by simpa [T] using hV_zero⟩
   obtain ⟨t, ht⟩ := hK_comp.elim_finite_subcover T hT_open hK_cov
   let U : ↥K → Set ↥K := fun p ↦ Subtype.val ⁻¹' T p
-  have hU_open : ∀ p : ↥K, IsOpen (U p) := fun p ↦ (hT_open p).preimage continuous_subtype_val
+  have hU_open : ∀ p : ↥K, IsOpen (U p) := fun p ↦ (hT_open p).preimage continuous_subtypeVal
   let ψ : ↥K → ↥K → ℝ := fun p y ↦ if (U p)ᶜ = ∅ then 1 else Metric.infDist y (U p)ᶜ
   have hψ_cont : ∀ p : ↥K, Continuous (ψ p) := fun p ↦ by
     by_cases h : (U p)ᶜ = ∅
@@ -251,12 +256,12 @@ private lemma exists_finite_affine_approx_of_compact_convex
       have : y ∈ (U p)ᶜ := hy
       rw [h] at this
       exact this
-    · have hne : (U p)ᶜ.Nonempty := Set.nonempty_iff_ne_empty.mpr h
+    · have hne : (U p)ᶜ.Nonempty := Set.ne_empty_iff_nonempty.mp h
       simpa using ((hU_open p).isClosed_compl.notMem_iff_infDist_pos hne).symm
   let D : ↥K → ℝ := fun y ↦ ∑ p ∈ t, ψ p y
   have hD_cont : Continuous D := continuous_finsetSum t fun p _ ↦ hψ_cont p
   have hD_pos : ∀ y : ↥K, 0 < D y := fun y ↦ by
-    have hy_cov : y.1 ∈ ⋃ p ∈ t, T p := ht y.2
+    have hy_cov : y.val ∈ ⋃ p ∈ t, T p := ht y.property
     rw [mem_iUnion₂] at hy_cov
     obtain ⟨p₀, hp₀t, hp₀⟩ := hy_cov
     exact Finset.sum_pos' (fun p _ ↦ hψ_nonneg p y) ⟨p₀, hp₀t, (hψ_pos_iff p₀ y).mpr hp₀⟩
@@ -267,29 +272,29 @@ private lemma exists_finite_affine_approx_of_compact_convex
   have hφ_sum : ∀ y : ↥K, ∑ p ∈ t, φ p y = 1 := fun y ↦ by
     dsimp [φ]
     rw [← Finset.sum_div, div_self (hD_pos y).ne']
-  have hφ_supp : ∀ p y : ↥K, φ p y ≠ 0 → p.1 - y.1 ∈ V := fun p y hne ↦ by
+  have hφ_supp : ∀ p y : ↥K, φ p y ≠ 0 → p.val - y.val ∈ V := fun p y hne ↦ by
     have hψ_ne : ψ p y ≠ 0 := fun h0 ↦ hne (by simp [φ, h0])
     have hyU : y ∈ U p := (hψ_pos_iff p y).mp ((hψ_nonneg p y).lt_of_ne' hψ_ne)
-    simpa [neg_sub] using hV_symm (y.1 - p.1) hyU
-  let S_val : ↥K → E := fun y ↦ ∑ p ∈ t, φ p y • p.1
+    simpa [neg_sub] using hV_symm (y.val - p.val) hyU
+  let S_val : ↥K → E := fun y ↦ ∑ p ∈ t, φ p y • p.val
   have hS_mem : ∀ y : ↥K, S_val y ∈ K := fun y ↦
-    hK_conv.sum_mem (fun p _ ↦ hφ_nonneg p y) (hφ_sum y) (fun p _ ↦ p.2)
+    hK_conv.sum_mem (fun p _ ↦ hφ_nonneg p y) (hφ_sum y) (fun p _ ↦ p.property)
   let S : ↥K → ↥K := fun y ↦ ⟨S_val y, hS_mem y⟩
   have hS_cont : Continuous S :=
     (continuous_finsetSum t fun p _ ↦ (hφ_cont p).smul continuous_const).subtype_mk _
-  have hS_aff : ∀ y : ↥K, (S y).1 ∈ affineSpan ℝ (Subtype.val '' (t : Set ↥K)) := fun y ↦
+  have hS_aff : ∀ y : ↥K, (S y).val ∈ affineSpan ℝ (Subtype.val '' (t : Set ↥K)) := fun y ↦
     (AffineSubspace.convex (affineSpan ℝ (Subtype.val '' (t : Set ↥K)))).sum_mem
       (fun p _ ↦ hφ_nonneg p y) (hφ_sum y)
       fun p hp ↦ subset_affineSpan ℝ _ ⟨p, hp, rfl⟩
-  have hS_diff : ∀ y : ↥K, (S y).1 - y.1 ∈ V := fun y ↦ by
-    have heq : (S y).1 - y.1 =
-        ∑ p ∈ t, φ p y • (if φ p y ≠ 0 then p.1 - y.1 else (0 : E)) := by
-      calc (S y).1 - y.1 = (∑ p ∈ t, φ p y • p.1) - (∑ p ∈ t, φ p y) • y.1 := by
+  have hS_diff : ∀ y : ↥K, (S y).val - y.val ∈ V := fun y ↦ by
+    have heq : (S y).val - y.val =
+        ∑ p ∈ t, φ p y • (if φ p y ≠ 0 then p.val - y.val else (0 : E)) := by
+      calc (S y).val - y.val = (∑ p ∈ t, φ p y • p.val) - (∑ p ∈ t, φ p y) • y.val := by
             rw [hφ_sum y, one_smul]
-        _ = ∑ p ∈ t, φ p y • (p.1 - y.1) := by
+        _ = ∑ p ∈ t, φ p y • (p.val - y.val) := by
             rw [Finset.sum_smul, ← Finset.sum_sub_distrib]
             exact Finset.sum_congr rfl fun p _ ↦ (smul_sub _ _ _).symm
-        _ = ∑ p ∈ t, φ p y • (if φ p y ≠ 0 then p.1 - y.1 else (0 : E)) := by
+        _ = ∑ p ∈ t, φ p y • (if φ p y ≠ 0 then p.val - y.val else (0 : E)) := by
             refine Finset.sum_congr rfl fun p _ ↦ ?_
             by_cases hp : φ p y ≠ 0
             · rw [ite_eq_left hp]
@@ -312,18 +317,19 @@ private lemma exists_mem_Ioo_dist_convex_combo_lt
     let : MetricSpace ↥K := metrizableSpaceMetric ↥K
     ∃ τ : Set.Ioo (0 : ℝ) 1,
       ∀ y : ↥K,
-        dist y ⟨(1 - (τ : ℝ)) • y.1 + (τ : ℝ) • q,
-          hK_conv y.2 hq (sub_nonneg.mpr τ.2.2.le) τ.2.1.le (by ring)⟩ < r := by
+        dist y ⟨(1 - (τ : ℝ)) • y.val + (τ : ℝ) • q,
+          hK_conv y.property hq (sub_nonneg.mpr τ.property.2.le) τ.property.1.le
+              (by ring)⟩ < r := by
   intro
   have : CompactSpace ↥K := isCompact_iff_compactSpace.mp hK_comp
   let H : Set.Icc (0 : ℝ) 1 × ↥K → ↥K := fun p ↦
-    ⟨(1 - (p.1 : ℝ)) • p.2.1 + (p.1 : ℝ) • q,
-      hK_conv p.2.2 hq (sub_nonneg.mpr p.1.2.2) p.1.2.1 (by ring)⟩
+    ⟨(1 - (p.1 : ℝ)) • p.2.val + (p.1 : ℝ) • q,
+      hK_conv p.2.property hq (sub_nonneg.mpr p.1.property.2) p.1.property.1 (by ring)⟩
   have hH_cont : Continuous H := by
     refine Continuous.subtype_mk ?_ _
-    exact ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-      (continuous_subtype_val.comp continuous_snd)).add
-      ((continuous_subtype_val.comp continuous_fst).smul continuous_const)
+    exact ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+      (continuous_subtypeVal.comp continuous_snd)).add
+      ((continuous_subtypeVal.comp continuous_fst).smul continuous_const)
   let d : Set.Icc (0 : ℝ) 1 × ↥K → ℝ := fun p ↦ dist p.2 (H p)
   have hd_cont : Continuous d := continuous_snd.dist hH_cont
   let z₀ : Set.Icc (0 : ℝ) 1 := ⟨0, Set.left_mem_Icc.mpr zero_le_one⟩
@@ -371,20 +377,20 @@ theorem hasTorunczykDisjointMapsProperty_of_compact_convex_metrizable
   obtain ⟨t, S, hS_cont, hS_aff, hS_diff⟩ :=
     exists_finite_affine_approx_of_compact_convex hK_comp hK_conv hV_zero hV_open hV_conv hV_symm
   have hS_dist : ∀ y : ↥K, dist y (S y) < ε / 2 := fun y ↦ by
-    have hadd : y.1 + ((S y).1 - y.1) = (S y).1 := add_sub_cancel y.1 (S y).1
-    have hmem : y.1 + ((S y).1 - y.1) ∈ K := by rw [hadd]; exact (S y).2
-    have hlt := hV_dist y ((S y).1 - y.1) (hS_diff y) hmem
-    have hsub_eq : (⟨y.1 + ((S y).1 - y.1), hmem⟩ : ↥K) = S y := Subtype.ext hadd
+    have hadd : y.val + ((S y).val - y.val) = (S y).val := add_sub_cancel y.val (S y).val
+    have hmem : y.val + ((S y).val - y.val) ∈ K := by rw [hadd]; exact (S y).property
+    have hlt := hV_dist y ((S y).val - y.val) (hS_diff y) hmem
+    have hsub_eq : (⟨y.val + ((S y).val - y.val), hmem⟩ : ↥K) = S y := Subtype.ext hadd
     rwa [hsub_eq] at hlt
   obtain ⟨q, hq_mem, hq_notMem⟩ :=
     exists_notMem_affineSpan_of_not_module_finite (t.finite_toSet.image Subtype.val) hK_inf
   obtain ⟨τ, hτ_dist⟩ :=
     exists_mem_Ioo_dist_convex_combo_lt hK_comp hK_conv hq_mem (half_pos hε)
   let shift : ↥K → ↥K := fun y ↦
-    ⟨(1 - (τ : ℝ)) • y.1 + (τ : ℝ) • q,
-      hK_conv y.2 hq_mem (sub_nonneg.mpr τ.2.2.le) τ.2.1.le (by ring)⟩
+    ⟨(1 - (τ : ℝ)) • y.val + (τ : ℝ) • q,
+      hK_conv y.property hq_mem (sub_nonneg.mpr τ.property.2.le) τ.property.1.le (by ring)⟩
   have hshift_cont : Continuous shift :=
-    ((continuous_const.smul continuous_subtype_val).add continuous_const).subtype_mk _
+    ((continuous_const.smul continuous_subtypeVal).add continuous_const).subtype_mk _
   let f' : HilbertCube → ↥K := S ∘ f
   let g' : HilbertCube → ↥K := shift ∘ S ∘ g
   refine ⟨f', g', hS_cont.comp hf, hshift_cont.comp (hS_cont.comp hg),
@@ -394,15 +400,16 @@ theorem hasTorunczykDisjointMapsProperty_of_compact_convex_metrizable
   rw [Set.disjoint_iff]
   rintro x ⟨⟨z₁, rfl⟩, ⟨z₂, h₂⟩⟩
   set A : AffineSubspace ℝ E := affineSpan ℝ (Subtype.val '' (t : Set ↥K))
-  have ha₁ : (S (f z₁)).1 ∈ A := hS_aff (f z₁)
-  have ha₂ : (S (g z₂)).1 ∈ A := hS_aff (g z₂)
-  have hval : (1 - (τ : ℝ)) • (S (g z₂)).1 + (τ : ℝ) • q = (S (f z₁)).1 := congrArg Subtype.val h₂
-  have hq_eq : q = ((τ : ℝ)⁻¹ • ((S (f z₁)).1 -ᵥ (S (g z₂)).1)) +ᵥ (S (g z₂)).1 := by
-    have hsub : (τ : ℝ) • (q - (S (g z₂)).1) = (S (f z₁)).1 - (S (g z₂)).1 := by
+  have ha₁ : (S (f z₁)).val ∈ A := hS_aff (f z₁)
+  have ha₂ : (S (g z₂)).val ∈ A := hS_aff (g z₂)
+  have hval : (1 - (τ : ℝ)) • (S (g z₂)).val + (τ : ℝ) • q = (S (f z₁)).val :=
+      congrArg Subtype.val h₂
+  have hq_eq : q = ((τ : ℝ)⁻¹ • ((S (f z₁)).val -ᵥ (S (g z₂)).val)) +ᵥ (S (g z₂)).val := by
+    have hsub : (τ : ℝ) • (q - (S (g z₂)).val) = (S (f z₁)).val - (S (g z₂)).val := by
       rw [← hval, smul_sub, sub_smul, one_smul]
       abel
     have hinv := congrArg ((τ : ℝ)⁻¹ • ·) hsub
-    rw [inv_smul_smul₀ τ.2.1.ne'] at hinv
+    rw [inv_smul_smul₀ τ.property.1.ne'] at hinv
     rw [vsub_eq_sub, vadd_eq_add, ← hinv, sub_add_cancel]
   have hq_in_A : q ∈ A := by
     rw [hq_eq]
@@ -545,14 +552,14 @@ theorem unitCubeSeq_keller_base_case_witness :
         exact absurd his hi
     exact Infinite.not_finite hli.finite
   let e : ↥K ≃ₜ HilbertCube :=
-    { toFun := fun x n ↦ ⟨x.1 n, x.2 n (mem_univ n)⟩
-      invFun := fun z ↦ ⟨fun n ↦ (z n).1, fun n _ ↦ (z n).2⟩
+    { toFun := fun x n ↦ ⟨x.val n, x.property n (mem_univ n)⟩
+      invFun := fun z ↦ ⟨fun n ↦ (z n).val, fun n _ ↦ (z n).property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := continuous_pi fun n ↦
-        ((continuous_apply n).comp continuous_subtype_val).subtype_mk _
+        ((continuous_apply n).comp continuous_subtypeVal).subtype_mk _
       continuous_invFun :=
-        (continuous_pi fun n ↦ continuous_subtype_val.comp (continuous_apply n)).subtype_mk _ }
+        (continuous_pi fun n ↦ continuous_subtypeVal.comp (continuous_apply n)).subtype_mk _ }
   exact ⟨hK_comp, hK_conv, hK_met, hK_inf, ⟨e⟩⟩
 
 end SharpnessAndBaseCases

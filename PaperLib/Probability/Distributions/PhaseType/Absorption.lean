@@ -6,6 +6,8 @@ public import PaperLib.Probability.Distributions.PhaseType.LaplaceStieltjes
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Continuous-Time Phase-Type Absorption Distributions
@@ -88,6 +90,8 @@ representation $(\alpha, T)$ on a finite transient state space $\iota$:
   Models **6** (1990), no. 1, 1–57, DOI `10.1080/15326349908807134`.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021,
   DOI `10.1007/978-3-030-61871-1`.
+* Muhammad El-Taha, Thomas Michaud, *An Efficient Method to Compute the Stationary Probabilities
+  of the $GI^X/M/c/N$ Model*, arXiv:2212.09527 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,6 +152,11 @@ theorem sum_row_add_phaseTypeExitRate (T : Matrix ι ι ℝ) (i : ι) :
 /-- Vector identity `T *ᵥ 1 + phaseTypeExitRate T = 0`. -/
 theorem mulVec_one_add_phaseTypeExitRate (T : Matrix ι ι ℝ) :
     T *ᵥ (fun _ ↦ (1 : ℝ)) + phaseTypeExitRate T = 0 := by
+  ext i; simp [Matrix.mulVec, dotProduct, phaseTypeExitRate_def]
+
+/-- Vector identity `phaseTypeExitRate T = -T *ᵥ 1`. -/
+theorem phaseTypeExitRate_eq_neg_mulVec_one (T : Matrix ι ι ℝ) :
+    phaseTypeExitRate T = -T *ᵥ (fun _ ↦ (1 : ℝ)) := by
   ext i; simp [Matrix.mulVec, dotProduct, phaseTypeExitRate_def]
 
 section Subgenerator
@@ -426,6 +435,16 @@ theorem phaseTypePDF_def (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ℝ) :
     phaseTypePDF α T t =
       ∑ i, ∑ j, α i * NormedSpace.exp (t • T) i j * phaseTypeExitRate T j := by rfl
 
+/-- Vector-matrix inner-product form of `phaseTypeSurvival`. -/
+theorem phaseTypeSurvival_eq_dotProduct (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ℝ) :
+    phaseTypeSurvival α T t = α ⬝ᵥ (NormedSpace.exp (t • T) *ᵥ (fun _ ↦ (1 : ℝ))) := by
+  simp [phaseTypeSurvival_def, dotProduct, Matrix.mulVec, Finset.mul_sum]
+
+/-- Vector-matrix inner-product form of `phaseTypePDF`. -/
+theorem phaseTypePDF_eq_dotProduct (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ℝ) :
+    phaseTypePDF α T t = α ⬝ᵥ (NormedSpace.exp (t • T) *ᵥ phaseTypeExitRate T) := by
+  simp [phaseTypePDF_def, dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc]
+
 /-- At `t = 0`, the phase-type survival function equals `1`. -/
 theorem phaseTypeSurvival_zero {α : ι → ℝ} (hα : IsPhaseTypeInit α) (T : Matrix ι ι ℝ) :
     phaseTypeSurvival α T 0 = 1 := by
@@ -493,7 +512,7 @@ theorem hasDerivAt_phaseTypeSurvival (α : ι → ℝ) (T : Matrix ι ι ℝ) (t
   have hsum : HasDerivAt (phaseTypeSurvival α T)
       (∑ i, ∑ j, α i * (NormedSpace.exp (t • T) * T) i j) t := by
     convert HasDerivAt.sum fun i _ ↦ HasDerivAt.sum fun j _ ↦
-      (Matrix.hasDerivAt_exp_smul_const_apply T t i j).const_mul (α i) using 1
+      (Matrix.hasDerivAt_exp_smul_apply T i j t).const_mul (α i) using 1
     ext u; simp [phaseTypeSurvival_def]
   have heq : ∑ i, ∑ j, α i * (NormedSpace.exp (t • T) * T) i j = -phaseTypePDF α T t := by
     calc ∑ i, ∑ j, α i * (NormedSpace.exp (t • T) * T) i j
@@ -572,20 +591,16 @@ private lemma intervalIntegral_phaseTypeSurvival_le {α : ι → ℝ} (hα : IsP
   have hint_exp (i j : ι) :
       IntervalIntegrable (fun u ↦ NormedSpace.exp (u • T) i j) volume 0 t :=
     Matrix.intervalIntegrable_apply_of_continuous (Matrix.continuous_exp_smul T) 0 t i j
-  have hint_row (i : ι) :
-      IntervalIntegrable (fun u ↦ ∑ j, α i * NormedSpace.exp (u • T) i j) volume 0 t :=
-    (IntervalIntegrable.sum Finset.univ fun j _ ↦ (hint_exp i j).const_mul (α i)).congr
-      fun u _ ↦ Finset.sum_apply u Finset.univ fun j u ↦ α i * NormedSpace.exp (u • T) i j
   have hrew : ∫ u in (0 : ℝ)..t, phaseTypeSurvival α T u =
       ∑ i, ∑ j, α i * Matrix.matrixIntervalIntegral (fun u ↦ NormedSpace.exp (u • T)) 0 t i j := by
-    have hfun : (fun u ↦ phaseTypeSurvival α T u) =
-        fun u ↦ ∑ i : ι, ∑ j : ι, α i * NormedSpace.exp (u • T) i j := rfl
-    rw [hfun, intervalIntegral.integral_finsetSum
-      (f := fun i u ↦ ∑ j : ι, α i * NormedSpace.exp (u • T) i j) fun i _ ↦ hint_row i]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    change ∫ u in (0 : ℝ)..t, ∑ i : ι, ∑ j : ι, α i * NormedSpace.exp (u • T) i j = _
     rw [intervalIntegral.integral_finsetSum
-      (f := fun j u ↦ α i * NormedSpace.exp (u • T) i j) fun j _ ↦
-        (hint_exp i j).const_mul (α i)]
+      (f := fun i u ↦ ∑ j : ι, α i * NormedSpace.exp (u • T) i j)
+      (fun i _ ↦ (continuous_finsetSum _ fun j _ ↦ continuous_const.mul
+        ((continuous_apply_apply i j).comp (Matrix.continuous_exp_smul T))).intervalIntegrable 0 t)]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [intervalIntegral.integral_finsetSum (f := fun j u ↦ α i * NormedSpace.exp (u • T) i j)
+      (fun j _ ↦ (hint_exp i j).const_mul (α i))]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [intervalIntegral.integral_const_mul, Matrix.matrixIntervalIntegral_apply]
   rw [hrew, matrixIntervalIntegral_exp_smul_eq hT t]
@@ -758,7 +773,7 @@ private lemma setIntegral_Ici_phaseTypeMeasure {α : ι → ℝ} (hα : IsPhaseT
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
     rw [indicator_of_mem (show t ∈ Ici (0 : ℝ) from ht.le)]
     exact phaseTypePDF_nonneg hα hT ht.le
-  rw [TauCeti.Probability.integral_withDensity_ofReal
+  rw [TauCeti.MeasureTheory.integral_withDensity_ofReal
     ((continuous_phaseTypePDF α T).measurable.indicator measurableSet_Ici).aemeasurable hnn g]
   refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
   simp [indicator_of_mem (show t ∈ Ici (0 : ℝ) from ht.le)]
@@ -791,19 +806,9 @@ theorem phaseTypeResolvent_def (T : Matrix ι ι ℝ) (s : ℝ) :
     phaseTypeResolvent T s = (s • (1 : Matrix ι ι ℝ) - T)⁻¹ := by rfl
 
 private lemma isUnit_of_mulVec_eq_zero (A : Matrix ι ι ℝ)
-    (hinj : ∀ v : ι → ℝ, A *ᵥ v = 0 → v = 0) : IsUnit A := by
-  have hker : (Matrix.toLin' A).ker = ⊥ :=
-    LinearMap.ker_eq_bot'.mpr fun v hv ↦ hinj v (by simpa using hv)
-  let e : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ) :=
-    LinearEquiv.ofInjectiveEndo (Matrix.toLin' A) (LinearMap.ker_eq_bot.mp hker)
-  let B : Matrix ι ι ℝ := Matrix.toLin'.symm (e.symm : (ι → ℝ) →ₗ[ℝ] (ι → ℝ))
-  refine ⟨⟨A, B, ?_, ?_⟩, rfl⟩
-  · apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, Matrix.toLin'.apply_symm_apply, Matrix.toLin'_one]
-    exact LinearMap.ext fun x ↦ e.apply_symm_apply x
-  · apply Matrix.toLin'.injective
-    rw [Matrix.toLin'_mul, Matrix.toLin'.apply_symm_apply, Matrix.toLin'_one]
-    exact LinearMap.ext fun x ↦ e.symm_apply_apply x
+    (hinj : ∀ v : ι → ℝ, A *ᵥ v = 0 → v = 0) : IsUnit A :=
+  Matrix.mulVec_injective_iff_isUnit.mp fun v w hvw ↦
+    sub_eq_zero.mp (hinj (v - w) (by rw [Matrix.mulVec_sub, hvw, sub_self]))
 
 /-- For every phase-type subgenerator `T` and every `s ≥ 0`, `s • 1 - T` is a unit. -/
 theorem isUnit_smul_one_sub {T : Matrix ι ι ℝ} (hT : IsPhaseTypeSubgenerator T) {s : ℝ}
@@ -884,20 +889,23 @@ theorem phaseTypeResolvent_mulVec_exitRate {T : Matrix ι ι ℝ} (hT : IsPhaseT
         rw [phaseTypeResolvent_mul_smul_one_sub hT hs, Matrix.one_mulVec]
 
 open scoped Matrix.Norms.Operator in
+private lemma continuousAt_phaseTypeResolvent {T : Matrix ι ι ℝ} (hT : IsPhaseTypeSubgenerator T)
+    {s : ℝ} (hs : 0 ≤ s) : ContinuousAt (phaseTypeResolvent T) s := by
+  have hfun : phaseTypeResolvent T = fun u : ℝ ↦ Ring.inverse (u • (1 : Matrix ι ι ℝ) - T) :=
+    funext fun u ↦ Matrix.nonsing_inv_eq_ringInverse _
+  rw [hfun]
+  have hlin : Continuous (fun u : ℝ ↦ u • (1 : Matrix ι ι ℝ) - T) :=
+    (continuous_id.smul continuous_const).sub continuous_const
+  exact (NormedRing.inverse_continuousAt (isUnit_smul_one_sub hT hs).unit).tendsto.comp
+    (hlin.tendsto s)
+
+open scoped Matrix.Norms.Operator in
 /-- Derivative of the matrix resolvent on `(0, ∞)`:
 $\frac{\mathrm{d}}{\mathrm{d}s} R(s) = -R(s)^2$. -/
 theorem hasDerivAt_phaseTypeResolvent {T : Matrix ι ι ℝ} (hT : IsPhaseTypeSubgenerator T)
     {s : ℝ} (hs : 0 < s) :
     HasDerivAt (phaseTypeResolvent T) (-(phaseTypeResolvent T s ^ 2)) s := by
-  have hcont_at : ContinuousAt (phaseTypeResolvent T) s := by
-    have hfun : phaseTypeResolvent T =
-        fun u : ℝ ↦ Ring.inverse (u • (1 : Matrix ι ι ℝ) - T) :=
-      funext fun u ↦ Matrix.nonsing_inv_eq_ringInverse _
-    rw [hfun]
-    have hlin : Continuous (fun u : ℝ ↦ u • (1 : Matrix ι ι ℝ) - T) :=
-      (continuous_id.smul continuous_const).sub continuous_const
-    exact (NormedRing.inverse_continuousAt (isUnit_smul_one_sub hT hs.le).unit).tendsto.comp
-      (hlin.tendsto s)
+  have hcont_at := continuousAt_phaseTypeResolvent hT hs.le
   refine hasDerivAt_iff_tendsto_slope.mpr ?_
   have hlim_prod : Tendsto (fun u : ℝ ↦ -(phaseTypeResolvent T u * phaseTypeResolvent T s))
       (𝓝[≠] s) (𝓝 (-(phaseTypeResolvent T s ^ 2))) := by
@@ -983,6 +991,71 @@ private lemma matrixIntervalIntegral_exp_damped_eq {T : Matrix ι ι ℝ}
     _ = (1 - Real.exp (-(s * t)) • NormedSpace.exp (t • T)) * phaseTypeResolvent T s := by
         rw [← hftc, ← Matrix.neg_mul, neg_sub]
 
+private lemma tendsto_damped_exp_smul_atTop {T : Matrix ι ι ℝ} (hT : IsPhaseTypeSubgenerator T)
+    {s : ℝ} (hs : 0 < s) :
+    Tendsto (fun n : ℕ ↦
+        ((1 : Matrix ι ι ℝ) - Real.exp (-(s * (n + 1 : ℝ))) •
+          NormedSpace.exp ((n + 1 : ℝ) • T)) * phaseTypeResolvent T s)
+      atTop (𝓝 (phaseTypeResolvent T s)) := by
+  have hdecay : Tendsto
+      (fun n : ℕ ↦ Real.exp (-(s * (n + 1 : ℝ))) • NormedSpace.exp ((n + 1 : ℝ) • T))
+      atTop (𝓝 (0 : Matrix ι ι ℝ)) := by
+    refine tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦ ?_
+    have hexp0 : Tendsto (fun n : ℕ ↦ Real.exp (-(s * (n + 1 : ℝ)))) atTop (𝓝 0) :=
+      Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
+        (Tendsto.const_mul_atTop hs
+          (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)))
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp0
+      (Eventually.of_forall fun n ↦ by
+        rw [Matrix.smul_apply, smul_eq_mul]
+        exact mul_nonneg (Real.exp_nonneg _)
+          (exp_smul_apply_nonneg_of_isPhaseTypeSubgenerator hT (by positivity) i j))
+      (Eventually.of_forall fun n ↦ ?_)
+    have hle1 : NormedSpace.exp ((n + 1 : ℝ) • T) i j ≤ 1 :=
+      (Finset.single_le_sum (fun l _ ↦ exp_smul_apply_nonneg_of_isPhaseTypeSubgenerator
+        hT (by positivity) i l) (Finset.mem_univ j)).trans
+        (sum_exp_smul_row_le_one_of_isPhaseTypeSubgenerator hT (by positivity) i)
+    rw [Matrix.smul_apply, smul_eq_mul]
+    simpa using mul_le_mul_of_nonneg_left hle1 (Real.exp_nonneg _)
+  simpa using ((tendsto_const_nhds (x := (1 : Matrix ι ι ℝ))).sub hdecay).mul
+    (tendsto_const_nhds (x := phaseTypeResolvent T s))
+
+/-- Every entry of the resolvent `phaseTypeResolvent T s = (s • 1 - T)⁻¹` is nonnegative for
+`s ≥ 0`. -/
+theorem phaseTypeResolvent_apply_nonneg {T : Matrix ι ι ℝ} (hT : IsPhaseTypeSubgenerator T)
+    {s : ℝ} (hs : 0 ≤ s) (i j : ι) : 0 ≤ phaseTypeResolvent T s i j := by
+  have hpos : ∀ {u : ℝ}, 0 < u → 0 ≤ phaseTypeResolvent T u i j := fun {u} hu ↦ by
+    have hlim :=
+      (continuous_apply_apply i j).tendsto _ |>.comp (tendsto_damped_exp_smul_atTop hT hu)
+    refine ge_of_tendsto hlim (Eventually.of_forall fun n ↦ ?_)
+    have hrew : ((1 - Real.exp (-(u * (n + 1 : ℝ))) •
+          NormedSpace.exp ((n + 1 : ℝ) • T)) * phaseTypeResolvent T u) i j =
+        Matrix.matrixIntervalIntegral
+          (fun v ↦ Real.exp (-(u * v)) • NormedSpace.exp (v • T)) 0 (n + 1 : ℝ) i j := by
+      rw [matrixIntervalIntegral_exp_damped_eq hT hu (n + 1 : ℝ)]
+    change 0 ≤ ((1 - Real.exp (-(u * (n + 1 : ℝ))) •
+      NormedSpace.exp ((n + 1 : ℝ) • T)) * phaseTypeResolvent T u) i j
+    rw [hrew]
+    exact Matrix.matrixIntervalIntegral_apply_nonneg (by positivity) fun v hv ↦ by
+      rw [Matrix.smul_apply, smul_eq_mul]
+      exact mul_nonneg (Real.exp_nonneg _)
+        (exp_smul_apply_nonneg_of_isPhaseTypeSubgenerator hT hv.1 i j)
+  rcases eq_or_lt_of_le hs with rfl | hs_pos
+  · have hcont := (continuous_apply_apply i j).continuousAt.comp
+      (continuousAt_phaseTypeResolvent hT le_rfl)
+    have hseq : Tendsto (fun n : ℕ ↦ ((n + 1 : ℝ)⁻¹)) atTop (𝓝 0) :=
+      tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+    exact ge_of_tendsto (hcont.tendsto.comp hseq)
+      (Eventually.of_forall fun n ↦ hpos (by positivity))
+  · exact hpos hs_pos
+
+/-- For any phase-type subgenerator `T`, the Green potential matrix `(-T)⁻¹` is entrywise
+nonnegative. -/
+theorem IsPhaseTypeSubgenerator.inv_neg_isEntrywiseNonneg {T : Matrix ι ι ℝ}
+    (hT : IsPhaseTypeSubgenerator T) : ((-T)⁻¹).IsEntrywiseNonneg := by
+  intro i j
+  simpa [phaseTypeResolvent_def] using phaseTypeResolvent_apply_nonneg hT le_rfl i j
+
 /-- **Laplace–Stieltjes transform of a phase-type law**: for `s ≥ 0`,
 $L_\mu(s) = \sum_{i, j} \alpha_i (s I - T)^{-1}_{ij} t_0(j)$. -/
 theorem laplaceStieltjes_phaseTypeMeasure {α : ι → ℝ} (hα : IsPhaseTypeInit α)
@@ -1008,7 +1081,7 @@ theorem laplaceStieltjes_phaseTypeMeasure {α : ι → ℝ} (hα : IsPhaseTypeIn
           (Ici (0 : ℝ)).indicator (phaseTypePDF α T) := by
         filter_upwards [ae_restrict_mem measurableSet_Ici] with t ht
         rw [indicator_of_mem ht]; exact phaseTypePDF_nonneg hα hT ht
-      rw [TauCeti.Probability.integrable_withDensity_ofReal_iff
+      rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
         ((continuous_phaseTypePDF α T).measurable.indicator measurableSet_Ici).aemeasurable hnn]
         at hint_meas
       have hint_sub : IntegrableOn
@@ -1029,33 +1102,7 @@ theorem laplaceStieltjes_phaseTypeMeasure {α : ι → ℝ} (hα : IsPhaseTypeIn
       rw [← Ioi_zero_eq_iUnion_Ioc] at ht
       refine ht.congr fun n ↦ ?_
       rw [intervalIntegral.integral_of_le (by positivity)]
-    have hlim_mat : Tendsto (fun n : ℕ ↦
-        ((1 : Matrix ι ι ℝ) - Real.exp (-(s * (n + 1 : ℝ))) •
-          NormedSpace.exp ((n + 1 : ℝ) • T)) * phaseTypeResolvent T s)
-        atTop (𝓝 (phaseTypeResolvent T s)) := by
-      have hdecay : Tendsto
-          (fun n : ℕ ↦ Real.exp (-(s * (n + 1 : ℝ))) • NormedSpace.exp ((n + 1 : ℝ) • T))
-          atTop (𝓝 (0 : Matrix ι ι ℝ)) := by
-        refine tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦ ?_
-        have hexp0 : Tendsto (fun n : ℕ ↦ Real.exp (-(s * (n + 1 : ℝ)))) atTop (𝓝 0) :=
-          Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-            (Tendsto.const_mul_atTop hs_pos
-              (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)))
-        refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp0
-          (Eventually.of_forall fun n ↦ by
-            rw [Matrix.smul_apply, smul_eq_mul]
-            exact mul_nonneg (Real.exp_nonneg _)
-              (exp_smul_apply_nonneg_of_isPhaseTypeSubgenerator hT (by positivity) i j))
-          (Eventually.of_forall fun n ↦ ?_)
-        have hle1 : NormedSpace.exp ((n + 1 : ℝ) • T) i j ≤ 1 :=
-          (Finset.single_le_sum (fun l _ ↦ exp_smul_apply_nonneg_of_isPhaseTypeSubgenerator
-            hT (by positivity) i l) (Finset.mem_univ j)).trans
-            (sum_exp_smul_row_le_one_of_isPhaseTypeSubgenerator hT (by positivity) i)
-        rw [Matrix.smul_apply, smul_eq_mul]
-        simpa using mul_le_mul_of_nonneg_left hle1 (Real.exp_nonneg _)
-      simpa using
-        ((tendsto_const_nhds (x := (1 : Matrix ι ι ℝ))).sub hdecay).mul
-          (tendsto_const_nhds (x := phaseTypeResolvent T s))
+    have hlim_mat := tendsto_damped_exp_smul_atTop hT hs_pos
     have hlim_rhs : Tendsto
         (fun n : ℕ ↦ ∫ t in (0 : ℝ)..(n + 1 : ℝ), phaseTypePDF α T t * Real.exp (-(s * t)))
         atTop (𝓝 (∑ i, ∑ j, α i * phaseTypeResolvent T s i j * phaseTypeExitRate T j)) := by
@@ -1065,42 +1112,34 @@ theorem laplaceStieltjes_phaseTypeMeasure {α : ι → ℝ} (hα : IsPhaseTypeIn
               NormedSpace.exp ((n + 1 : ℝ) • T)) * phaseTypeResolvent T s) i j *
               phaseTypeExitRate T j := by
         rw [← matrixIntervalIntegral_exp_damped_eq hT hs_pos (n + 1 : ℝ)]
-        have hint_comp (i j : ι) : IntervalIntegrable
-            (fun u ↦ Real.exp (-(s * u)) * NormedSpace.exp (u • T) i j) volume 0 (n + 1 : ℝ) :=
-          ((Real.continuous_exp.comp (continuous_const.mul continuous_id).neg).mul
-            ((continuous_apply_apply i j).comp (Matrix.continuous_exp_smul T))).intervalIntegrable
-            0 (n + 1 : ℝ)
-        have hint_row (i : ι) : IntervalIntegrable
-            (fun u ↦ ∑ j : ι,
-              (α i * (Real.exp (-(s * u)) * NormedSpace.exp (u • T) i j)) *
-                phaseTypeExitRate T j) volume 0 (n + 1 : ℝ) :=
-          (IntervalIntegrable.sum Finset.univ fun j _ ↦
-            ((hint_comp i j).const_mul (α i)).mul_const (phaseTypeExitRate T j)).congr
-            fun u _ ↦ Finset.sum_apply u Finset.univ fun j u ↦
-              (α i * (Real.exp (-(s * u)) * NormedSpace.exp (u • T) i j)) *
-                phaseTypeExitRate T j
-        have h1 : (fun u : ℝ ↦ phaseTypePDF α T u * Real.exp (-(s * u))) =
-            fun u : ℝ ↦ ∑ i : ι, ∑ j : ι,
-              (α i * (Real.exp (-(s * u)) * NormedSpace.exp (u • T) i j)) *
+        have hcont_ij (i j : ι) : Continuous
+            (fun u ↦ α i * (Real.exp (-(s * u)) * NormedSpace.exp (u • T) i j) *
+              phaseTypeExitRate T j) :=
+          (continuous_const.mul ((Real.continuous_exp.comp
+            (continuous_const.mul continuous_id).neg).mul
+            ((continuous_apply_apply i j).comp (Matrix.continuous_exp_smul T)))).mul
+            continuous_const
+        have h1 : (fun u : ℝ ↦ phaseTypePDF α T u * Real.exp (-(s * u))) = fun u : ℝ ↦
+            ∑ i : ι, ∑ j : ι,
+              α i * (Real.exp (-(s * u)) * NormedSpace.exp (u • T) i j) *
                 phaseTypeExitRate T j := by
           funext u; simp only [phaseTypePDF_def, Finset.sum_mul]
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
         rw [h1, intervalIntegral.integral_finsetSum
-          (f := fun i u ↦ ∑ j : ι,
-            (α i * (Real.exp (-(s * u)) * NormedSpace.exp (u • T) i j)) * phaseTypeExitRate T j)
-          fun i _ ↦ hint_row i]
+            (f := fun i u ↦ ∑ j : ι, α i * (Real.exp (-(s * u)) *
+              NormedSpace.exp (u • T) i j) * phaseTypeExitRate T j)
+            (fun i _ ↦ (continuous_finsetSum _ fun j _ ↦ hcont_ij i j).intervalIntegrable 0 _)]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [intervalIntegral.integral_finsetSum
-          (f := fun j u ↦
-            (α i * (Real.exp (-(s * u)) * NormedSpace.exp (u • T) i j)) * phaseTypeExitRate T j)
-          fun j _ ↦ ((hint_comp i j).const_mul (α i)).mul_const (phaseTypeExitRate T j)]
+        rw [intervalIntegral.integral_finsetSum (f := fun j u ↦ α i * (Real.exp (-(s * u)) *
+              NormedSpace.exp (u • T) i j) * phaseTypeExitRate T j)
+            (fun j _ ↦ (hcont_ij i j).intervalIntegrable 0 _)]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_const_mul]; rfl
       simp_rw [hrew]
       refine tendsto_sum_atTop Finset.univ _ _ fun i _ ↦
-        tendsto_sum_atTop Finset.univ _ _ fun j _ ↦ ?_
-      exact (tendsto_const_nhds.mul ((continuous_apply_apply i j).tendsto _ |>.comp hlim_mat)).mul
-        tendsto_const_nhds
+        tendsto_sum_atTop Finset.univ _ _ fun j _ ↦
+          (tendsto_const_nhds.mul ((continuous_apply_apply i j).tendsto _ |>.comp hlim_mat)).mul
+            tendsto_const_nhds
     exact tendsto_nhds_unique hlim_int hlim_rhs
 
 private lemma iteratedDeriv_phaseTypeResolvent_sum {α : ι → ℝ} {T : Matrix ι ι ℝ}
@@ -1238,69 +1277,55 @@ theorem laplaceStieltjes_phaseTypeMeasure_hyperexp {k : ℕ} {α lam : Fin k →
   let R : Matrix (Fin k) (Fin k) ℝ := Matrix.diagonal fun i ↦ (s + lam i)⁻¹
   have hprod :
       (s • (1 : Matrix (Fin k) (Fin k) ℝ) - hyperexpPhaseTypeSubgenerator lam) * R = 1 := by
-    ext i j
-    by_cases hij : i = j
-    · subst hij
-      rw [Matrix.mul_apply,
-        Finset.sum_eq_single
-          (f := fun l ↦
-            (s • (1 : Matrix (Fin k) (Fin k) ℝ) - hyperexpPhaseTypeSubgenerator lam) i l * R l i)
-          i (fun l _ hli ↦ by simp [R, Matrix.diagonal_apply_ne _ hli])
-          (fun hm ↦ absurd (Finset.mem_univ i) hm)]
+    ext i j; by_cases hij : i = j
+    · subst hij; rw [Matrix.mul_apply, Finset.sum_eq_single (f := fun l ↦
+        (s • (1 : Matrix (Fin k) (Fin k) ℝ) - hyperexpPhaseTypeSubgenerator lam) i l * R l i) i
+        (fun l _ hli ↦ by simp [R, Matrix.diagonal_apply_ne _ hli])
+        (fun hm ↦ absurd (Finset.mem_univ i) hm)]
       simp only [R, hyperexpPhaseTypeSubgenerator, Matrix.sub_apply, Matrix.smul_apply,
         Matrix.one_apply_eq, smul_eq_mul, mul_one, Matrix.diagonal_apply_eq, sub_neg_eq_add]
       exact mul_inv_cancel₀ (by linarith [hlam i])
-    · rw [Matrix.mul_apply, Matrix.one_apply_ne hij]
-      refine Finset.sum_eq_zero fun l _ ↦ ?_
+    · rw [Matrix.mul_apply, Matrix.one_apply_ne hij]; refine Finset.sum_eq_zero fun l _ ↦ ?_
       by_cases hli : l = i
       · subst hli; simp [R, Matrix.diagonal_apply_ne _ hij]
       · simp [hyperexpPhaseTypeSubgenerator, Matrix.one_apply_ne (Ne.symm hli),
           Matrix.diagonal_apply_ne _ (Ne.symm hli)]
   have hinv : phaseTypeResolvent (hyperexpPhaseTypeSubgenerator lam) s = R := by
     rw [phaseTypeResolvent_def, Matrix.inv_eq_right_inv hprod]
-  rw [hinv]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finset.sum_eq_single
-      (f := fun j ↦ α i * R i j * phaseTypeExitRate (hyperexpPhaseTypeSubgenerator lam) j) i
+  rw [hinv]; refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_eq_single (f := fun j ↦ α i * R i j *
+      phaseTypeExitRate (hyperexpPhaseTypeSubgenerator lam) j) i
     (fun j _ hji ↦ by simp [R, Matrix.diagonal_apply_ne _ hji.symm])
-    (fun hm ↦ absurd (Finset.mem_univ i) hm),
-    phaseTypeExitRate_hyperexpPhaseTypeSubgenerator]
+    (fun hm ↦ absurd (Finset.mem_univ i) hm), phaseTypeExitRate_hyperexpPhaseTypeSubgenerator]
   simp only [R, Matrix.diagonal_apply_eq, div_eq_inv_mul]; ring
 
 /-- Initial probability vector on `Fin 1` concentrated on the unique phase `0`. -/
 def expPhaseTypeInit : Fin 1 → ℝ := fun _ ↦ 1
-
 /-- One-state exponential phase-type subgenerator `(-lam) • 1` on `Fin 1`. -/
 def expPhaseTypeSubgenerator (lam : ℝ) : Matrix (Fin 1) (Fin 1) ℝ :=
   -lam • (1 : Matrix (Fin 1) (Fin 1) ℝ)
-
 private lemma expPhaseTypeSubgenerator_eq_hyperexp (lam : ℝ) :
     expPhaseTypeSubgenerator lam = hyperexpPhaseTypeSubgenerator (fun _ : Fin 1 ↦ lam) := by
   ext i j; fin_cases i; fin_cases j; simp [expPhaseTypeSubgenerator, hyperexpPhaseTypeSubgenerator]
-
 /-- `expPhaseTypeInit` is a valid phase-type initial vector on `Fin 1`. -/
 theorem isPhaseTypeInit_expPhaseTypeInit : IsPhaseTypeInit expPhaseTypeInit :=
   ⟨fun _ ↦ zero_le_one, by simp [expPhaseTypeInit]⟩
-
 /-- For `lam > 0`, `expPhaseTypeSubgenerator lam` is a phase-type subgenerator on `Fin 1`. -/
 theorem isPhaseTypeSubgenerator_expPhaseTypeSubgenerator {lam : ℝ} (hlam : 0 < lam) :
     IsPhaseTypeSubgenerator (expPhaseTypeSubgenerator lam) := by
   rw [expPhaseTypeSubgenerator_eq_hyperexp]
   exact isPhaseTypeSubgenerator_hyperexpPhaseTypeSubgenerator fun _ ↦ hlam
-
 /-- Exit rate of `expPhaseTypeSubgenerator lam` equals `lam`. -/
 theorem phaseTypeExitRate_expPhaseTypeSubgenerator (lam : ℝ) (i : Fin 1) :
     phaseTypeExitRate (expPhaseTypeSubgenerator lam) i = lam := by
   rw [expPhaseTypeSubgenerator_eq_hyperexp]
   exact phaseTypeExitRate_hyperexpPhaseTypeSubgenerator (fun _ ↦ lam) i
-
 /-- Survival function of the `Fin 1` exponential representation equals `Real.exp (-(lam * t))`. -/
 theorem phaseTypeSurvival_expPhaseType (lam t : ℝ) :
     phaseTypeSurvival expPhaseTypeInit (expPhaseTypeSubgenerator lam) t =
       Real.exp (-(lam * t)) := by
   rw [expPhaseTypeSubgenerator_eq_hyperexp, phaseTypeSurvival_hyperexpPhaseType]
   simp [expPhaseTypeInit]
-
 /-- Probability density of the `Fin 1` exponential representation equals
 `lam * Real.exp (-(lam * t))`. -/
 theorem phaseTypePDF_expPhaseType (lam t : ℝ) :
@@ -1308,7 +1333,6 @@ theorem phaseTypePDF_expPhaseType (lam t : ℝ) :
       lam * Real.exp (-(lam * t)) := by
   rw [expPhaseTypeSubgenerator_eq_hyperexp, phaseTypePDF_hyperexpPhaseType]
   simp [expPhaseTypeInit]
-
 /-- Laplace–Stieltjes transform of the `Fin 1` exponential phase-type measure (`lam > 0`, `s ≥ 0`)
 recovers `lam / (s + lam)`. -/
 theorem laplaceStieltjes_phaseTypeMeasure_exp {lam s : ℝ} (hlam : 0 < lam) (hs : 0 ≤ s) :
@@ -1317,16 +1341,13 @@ theorem laplaceStieltjes_phaseTypeMeasure_exp {lam s : ℝ} (hlam : 0 < lam) (hs
   rw [expPhaseTypeSubgenerator_eq_hyperexp,
     laplaceStieltjes_phaseTypeMeasure_hyperexp isPhaseTypeInit_expPhaseTypeInit (fun _ ↦ hlam) hs]
   simp [expPhaseTypeInit]
-
 /-- Initial probability vector on `Fin k` starting in phase `0`. -/
 def erlangPhaseTypeInit (k : ℕ) (i : Fin k) : ℝ :=
   if i.val = 0 then 1 else 0
-
 /-- Bidiagonal `k`-phase Erlang subgenerator on `Fin k` with `-lam` on the diagonal and `+lam` on
 the superdiagonal. -/
 def erlangPhaseTypeSubgenerator (k : ℕ) (lam : ℝ) : Matrix (Fin k) (Fin k) ℝ :=
   Matrix.of fun i j ↦ if i = j then -lam else if i.val + 1 = j.val then lam else 0
-
 /-- For `1 ≤ k`, `erlangPhaseTypeInit k` is a phase-type initial vector on `Fin k`. -/
 theorem isPhaseTypeInit_erlangPhaseTypeInit {k : ℕ} (hk : 1 ≤ k) :
     IsPhaseTypeInit (erlangPhaseTypeInit k) := by
@@ -1334,39 +1355,25 @@ theorem isPhaseTypeInit_erlangPhaseTypeInit {k : ℕ} (hk : 1 ≤ k) :
   rw [Finset.sum_eq_single ⟨0, hk⟩ (fun i _ hne ↦ ?_) (fun hmem ↦ absurd (Finset.mem_univ _) hmem)]
   · simp [erlangPhaseTypeInit]
   · simp [erlangPhaseTypeInit, show i.val ≠ 0 from fun h0 ↦ hne (Fin.ext h0)]
-
 private lemma erlang_row_mul_sum (k : ℕ) (lam : ℝ) (f : Fin k → ℝ) (i : Fin k) :
     ∑ j : Fin k, erlangPhaseTypeSubgenerator k lam i j * f j =
       -lam * f i + if h : i.val + 1 < k then lam * f ⟨i.val + 1, h⟩ else 0 := by
-  by_cases hlt : i.val + 1 < k
-  · let i' : Fin k := ⟨i.val + 1, hlt⟩
-    have hne : i ≠ i' := fun h ↦ by have := congrArg Fin.val h; dsimp [i'] at this; omega
-    have hsum : ∑ j : Fin k, erlangPhaseTypeSubgenerator k lam i j * f j =
-        erlangPhaseTypeSubgenerator k lam i i * f i +
-          erlangPhaseTypeSubgenerator k lam i i' * f i' := by
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
-        ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ i'⟩),
-        ← add_assoc]
-      refine add_eq_left.mpr (Finset.sum_eq_zero fun j hj ↦ ?_)
-      have hj1 : j ≠ i' := (Finset.mem_erase.mp hj).1
-      have hj2 : j ≠ i := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1
-      simp [erlangPhaseTypeSubgenerator, hj2.symm,
-        show i.val + 1 ≠ j.val from fun h ↦ hj1 (Fin.ext h.symm)]
-    rw [hsum, dite_eq_left hlt]; simp [erlangPhaseTypeSubgenerator, hne, i']
-  · have hsum : ∑ j : Fin k, erlangPhaseTypeSubgenerator k lam i j * f j =
-        erlangPhaseTypeSubgenerator k lam i i * f i :=
-      Finset.sum_eq_single i (fun j _ hji ↦ by
-        simp [erlangPhaseTypeSubgenerator, hji.symm, show i.val + 1 ≠ j.val by omega])
-        (fun hm ↦ absurd (Finset.mem_univ i) hm)
-    rw [hsum, dite_eq_right hlt]; simp [erlangPhaseTypeSubgenerator]
-
+  have h1 : ∀ j : Fin k, erlangPhaseTypeSubgenerator k lam i j * f j =
+      (if i = j then -lam * f i else 0) + (if i.val + 1 = j.val then lam * f j else 0) := by
+    intro j; by_cases hij : i = j
+    · subst hij; simp [erlangPhaseTypeSubgenerator]
+    · by_cases hs : i.val + 1 = j.val <;> simp [erlangPhaseTypeSubgenerator, hij, hs]
+  simp_rw [h1, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  congr 1; split_ifs with h
+  · rw [Finset.sum_eq_single ⟨i.val + 1, h⟩ (fun j _ hj ↦ ite_eq_right fun heq ↦
+      hj (Fin.ext (by dsimp; omega))) (fun hm ↦ absurd (Finset.mem_univ _) hm), ite_eq_left rfl]
+  · exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun heq ↦ h (by omega)
 /-- For `lam > 0`, `erlangPhaseTypeSubgenerator k lam` is a phase-type subgenerator on `Fin k`. -/
 theorem isPhaseTypeSubgenerator_erlangPhaseTypeSubgenerator {k : ℕ} {lam : ℝ} (hlam : 0 < lam) :
     IsPhaseTypeSubgenerator (erlangPhaseTypeSubgenerator k lam) := by
   refine ⟨Matrix.isMetzler_iff.mpr fun i j hij ↦ ?_, fun i ↦ ?_,
     isUnit_of_mulVec_eq_zero _ fun v hv ↦ ?_⟩
-  · simp only [erlangPhaseTypeSubgenerator, Matrix.of_apply, hij, ↓reduceIte]
-    split_ifs <;> linarith
+  · simp [erlangPhaseTypeSubgenerator, hij]; split_ifs <;> linarith
   · have hrow := erlang_row_mul_sum k lam (fun _ ↦ 1) i
     simp only [mul_one] at hrow; rw [hrow]; split_ifs <;> linarith
   · have hback : ∀ m : ℕ, m < k → ∀ i : Fin k, i.val = k - 1 - m → v i = 0 := by

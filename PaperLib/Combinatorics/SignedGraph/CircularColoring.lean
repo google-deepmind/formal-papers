@@ -47,6 +47,11 @@ the exact signed digon theorem `χ_c(D(G)) = 2 * χ_c(G)`, and concrete `K₃` t
   `SignedGraph.circChromaticNum_le_two_mul_card`, `SignedGraph.circChromaticNum_le_two_mul`,
   `SignedGraph.circChromaticNum_digonGraph_le`, `SignedGraph.circChromaticNum_digonGraph`, and
   concrete `K₃` witnesses.
+
+## References
+
+* Ebode Atangana Pie Desire, *Circular chromatic number of Cartesian product of signed graphs*,
+  arXiv:2404.06360 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -320,11 +325,11 @@ theorem repIco_def (p : ℝ) (hp : 0 < p) (x : AddCircle p) :
 
 /-- Every representative `repIco p hp x` is nonnegative. -/
 theorem repIco_nonneg (p : ℝ) (hp : 0 < p) (x : AddCircle p) : 0 ≤ repIco p hp x :=
-  (equivIco (hp := ⟨hp⟩) p 0 x).2.1
+  (equivIco (hp := ⟨hp⟩) p 0 x).property.1
 
 /-- Every representative `repIco p hp x` is strictly less than `p`. -/
 theorem repIco_lt (p : ℝ) (hp : 0 < p) (x : AddCircle p) : repIco p hp x < p := by
-  have h : repIco p hp x < 0 + p := (equivIco (hp := ⟨hp⟩) p 0 x).2.2
+  have h : repIco p hp x < 0 + p := (equivIco (hp := ⟨hp⟩) p 0 x).property.2
   linarith
 
 /-- Coercing `repIco p hp x` back to `AddCircle p` recovers `x`. -/
@@ -881,7 +886,7 @@ theorem hasCircularColoring_toSimpleGraph_iff {α : Type u} {β : Type v} (G : G
     simp only [hxy.left_mem, hxy.right_mem, dite_true]
     exact hadj ((G.toSimpleGraph_adj_iff ⟨x, hxy.left_mem⟩ ⟨y, hxy.right_mem⟩).mpr hxy.adj)
   · rintro ⟨f, hr2, hlink⟩
-    refine ⟨fun v ↦ f v.1, hr2, fun u v huv ↦ ?_⟩
+    refine ⟨fun v ↦ f v.val, hr2, fun u v huv ↦ ?_⟩
     obtain ⟨e, he⟩ := (G.toSimpleGraph_adj_iff u v).mp huv
     exact hlink he
 

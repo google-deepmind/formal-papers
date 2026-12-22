@@ -25,7 +25,7 @@ All declarations live in `TauCeti.ParabolicC2HolderSpace`:
 
 * `exists_norm_restrictL_le_euclideanParabolicOperatorL_add_rpow_mul_norm_valueL`: positive-time
   variable-coefficient interior Schauder smoothing on `[t₀ + τ, t₁]` (`0 < τ ≤ 1`) with singular
-  weight `τ ^ (-((2 + α) / (1 - α)))` and zero dependence on `‖u.spatialTrace t₀‖`.
+  weight `τ ^ (-((2 + α) / (1 - α)))` and zero dependence on `‖spatialTraceL ⟨t₀, _⟩ u‖`.
 * `exists_nontrivial_interior_smoothing_witness`: domain-authentic non-vacuity witness on
   `EuclideanSpace ℝ ι` (`[Nontrivial ι]`).
 -/
@@ -55,7 +55,7 @@ private lemma norm_restrictL_eq_of_eq {α : ℝ≥0} {E F : Type*} [NormedAddCom
     have hcomp : restrictL hx₁ hb' hx₁b f =
         restrictL hxeq.symm.le le_rfl hx₁b (restrictL hx₂ hb' hx₂b f) := by ext p; simp
     rw [hcomp]
-    exact norm_restrictL_apply_le _
+    exact norm_restrictL_le hxeq.symm.le le_rfl hx₁b _
   exact le_antisymm (hle ha₁ ha₂ hab₁ hab₂ heq) (hle ha₂ ha₁ hab₂ hab₁ heq.symm)
 
 private def subSlabJetNorm {α : ℝ≥0} {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -126,7 +126,7 @@ private lemma euclideanParabolicOperatorL_temporalHermiteCutoff_mul
       intro r _
       simp only [timeExtension_def]
       exact hw _
-    have hd1 := (w.hasTimeDerivWithinAt x t).congr_of_mem htw.symm t.2
+    have hd1 := (w.hasTimeDerivWithinAt x t).congr_of_mem htw.symm t.property
     have hd2 : HasDerivWithinAt
         (fun r ↦ timeExtension hst₁.le χ x r * timeExtension hst₁.le v x r)
         (timeDerivL χ (slabMk x t) * v (slabMk x t) +
@@ -136,7 +136,7 @@ private lemma euclideanParabolicOperatorL_temporalHermiteCutoff_mul
           timeExtension hst₁.le v x t = v (slabMk x t) := ⟨by simp, by simp⟩
       rw [hpt.1, hpt.2] at hmul
       exact hmul
-    exact ((uniqueDiffOn_Icc hst₁ (t : ℝ) t.2).eq_deriv _ hd1 hd2).trans (add_comm _ _)
+    exact ((uniqueDiffOn_Icc hst₁ (t : ℝ) t.property).eq_deriv _ hd1 hd2).trans (add_comm _ _)
   rw [euclideanParabolicOperatorL_apply, HolderSpace.add_apply,
     ContinuousLinearMap.compHolder₂_apply, ContinuousLinearMap.compHolder₂_apply,
     ContinuousLinearMap.mul_apply', ContinuousLinearMap.mul_apply', valueHolderL_apply,
@@ -426,7 +426,7 @@ private lemma smoothing_sub_slab_step
       (∀ i j, ‖a_s i j‖ ≤ K) → (∀ i, ‖b_s i‖ ≤ K) → ‖c_s‖ ≤ K →
       ∀ w : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hst₁,
         ‖w‖ ≤ C₁ * (‖euclideanParabolicOperatorL hα₁.le a_s b_s c_s w‖ +
-          ‖w.spatialTrace ⟨s, left_mem_Icc.2 hst₁.le⟩‖ + ‖valueL w‖))
+          ‖spatialTraceL ⟨s, left_mem_Icc.2 hst₁.le⟩ w‖ + ‖valueL w‖))
     {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ}
     {b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ}
     {c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ}
@@ -453,7 +453,8 @@ private lemma smoothing_sub_slab_step
     ext p
     have hp_time : s + (r - s) ≤ (inclusion (slab_subset_slab hsr.le le_rfl) p :
         ParabolicSpaceTime (EuclideanSpace ℝ ι)).time := by
-      have hp_r : r ≤ (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).time := (mem_slab.1 p.2).1
+      have hp_r : r ≤ (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).time :=
+          (mem_slab.1 p.property).1
       linarith
     rw [hw_def, hv_def, restrictL_apply, ContinuousLinearMap.compParabolicC2Holder₂_apply,
       temporalHermiteCutoff_eq_one_of_add_le hα₁.le hst₁ hσ₀ hp_time,
@@ -461,7 +462,7 @@ private lemma smoothing_sub_slab_step
       ← restrictL_apply (ha := hsr.le) (hb := le_rfl) (hab' := hrt₁), restrictL_restrictL]
   have hu_r_le_w : ‖restrictL (ht₀s.trans hsr.le) le_rfl hrt₁ u‖ ≤ ‖w‖ := by
     rw [← hrest_eq]
-    have h := norm_restrictL_apply_le (ha := hsr.le) (hb := le_rfl) (hab' := hrt₁) w
+    have h := norm_restrictL_le hsr.le le_rfl hrt₁ w
     rw [norm_eq, norm_eq w] at h ⊢
     exact h
   let inc := LipschitzWith.inclusion
@@ -476,7 +477,7 @@ private lemma smoothing_sub_slab_step
       ‖HolderSpace.compLipschitzL _ inc f‖ ≤ K :=
     ((HolderSpace.compLipschitzL _ inc).le_of_opNorm_le
       (HolderSpace.norm_compLipschitzL_le_one inc) f).trans ((one_mul _).trans_le hf)
-  have htr_zero : w.spatialTrace ⟨s, left_mem_Icc.2 hst₁.le⟩ = 0 := by
+  have htr_zero : spatialTraceL ⟨s, left_mem_Icc.2 hst₁.le⟩ w = 0 := by
     rw [hw_def, spatialTrace_compParabolicC2Holder₂_mul, spatialTrace_temporalHermiteCutoff_left,
       map_zero, _root_.zero_apply]
   have hw_unabs : ‖w‖ ≤ C₁ * (‖euclideanParabolicOperatorL hα₁.le a_s b_s c_s w‖ + ‖valueL w‖) := by
@@ -504,7 +505,7 @@ private lemma smoothing_sub_slab_step
   have hterm1 := norm_cutoff_mul_rhs_le hst₁ hα₁.le ht₀s hσ₀
     (euclideanParabolicOperatorL hα₁.le a b c u)
     (euclideanParabolicOperatorL hα₁.le a_s b_s c_s v)
-    (by rw [hv_def]; exact euclideanParabolicOperatorL_restrictL hα₁.le ht₀s le_rfl hst₁ a b c u)
+    (by rw [hv_def]; exact euclideanParabolicOperatorL_restrictL hα₁.le ht₀s le_rfl hst₁ u)
     (rpow_neg_mul_norm_euclideanParabolicOperatorL_le hα₁ hσ₀ hr_sub hσt hK ha hbK hcK u)
   have hterm2 := norm_timeDeriv_cutoff_mul_value_le hα₀ hα₁ hC₁ hσ₀ hr_sub (norm_nonneg _) v
     hv_val_le
@@ -560,7 +561,7 @@ private lemma smoothing_sub_slab_step
 `‖c‖ ≤ K`, and `u ∈ ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht`, the restricted norm on
 `[t₀ + τ, t₁]` satisfies
 `‖restrictL ... u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-  τ ^ (-((2 + α) / (1 - α))) * ‖valueL u‖)`, with no dependence on `‖u.spatialTrace t₀‖`. -/
+  τ ^ (-((2 + α) / (1 - α))) * ‖valueL u‖)`, with no dependence on `‖spatialTraceL ⟨t₀, _⟩ u‖`. -/
 theorem exists_norm_restrictL_le_euclideanParabolicOperatorL_add_rpow_mul_norm_valueL
     (hα₀ : 0 < α) (hα₁ : α < 1) {lam Lam K : ℝ} (hlam : 0 < lam) (hK : 0 ≤ K) :
     ∃ C : ℝ, 0 < C ∧ ∀ {t₀ τ t₁ : ℝ} (hτ₀ : 0 < τ), τ ≤ 1 → ∀ (hτt₁ : t₀ + τ < t₁)
@@ -599,8 +600,8 @@ theorem exists_norm_restrictL_le_euclideanParabolicOperatorL_add_rpow_mul_norm_v
   have hC₅_nn : 0 ≤ C₅ := by dsimp [C₅, C₄]; positivity
   have hΦ_bdd : ∃ M : ℝ, ∀ s ∈ Icc t₀ (t₀ + τ), subSlabJetNorm hτt₁ u s ≤ M :=
     ⟨‖u‖, fun s _ ↦ by
-      have h := norm_restrictL_apply_le (ha := le_max_left t₀ (min s (t₀ + τ))) (hb := le_rfl)
-        (hab' := max_lt ht ((min_le_right s (t₀ + τ)).trans_lt hτt₁)) u
+      have h := norm_restrictL_le (le_max_left t₀ (min s (t₀ + τ))) le_rfl
+        (max_lt ht ((min_le_right s (t₀ + τ)).trans_lt hτt₁)) u
       dsimp [subSlabJetNorm]
       rw [norm_eq, norm_eq u] at h ⊢
       exact h⟩

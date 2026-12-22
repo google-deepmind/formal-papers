@@ -40,6 +40,11 @@ stochastic processes having the same law on `ℝ≥0 → ℝ`.
 * `ProbabilityTheory.ae_contDiffOn_Ioi_one_of_map_eq`,
   `ProbabilityTheory.ae_contDiffOn_Ioi_two_of_map_eq`: transfer of `P`-a.s. `C¹` and `C²`
   sample-path regularity on `(0, ∞)` across processes sharing the same law on `ℝ≥0 → ℝ`.
+
+## References
+
+* Xiyue Han, *A Gladyshev theorem for trifractional Brownian motion and $n$-th order fractional
+  Brownian motion*, arXiv:2105.02385 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

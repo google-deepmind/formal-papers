@@ -252,7 +252,7 @@ theorem isMetabolicSeifertMatrix_iff_exists_isCompl_free_metabolizer
         (Finset.sum_congr rfl fun c _ ↦ mul_assoc _ _ _)
     have hb (k : Fin (Module.finrank R L)) : b (Sum.inl k) = (bL k : ι → R) := by
       simp [b, Module.Basis.prod_apply]
-    simpa [toBlocks₁₁, hmul, hb] using hiso (bL i) (bL i).2 (bL j) (bL j).2
+    simpa [toBlocks₁₁, hmul, hb] using hiso (bL i) (bL i).property (bL j) (bL j).property
 
 /-- Over a principal ideal domain `R`, a finite square matrix `V` is metabolic if and only if the
 free module `ι → R` splits as an internal direct sum `L ⊕ K` of equal-rank submodules (which are

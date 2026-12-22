@@ -37,6 +37,13 @@ finite state spaces with stage- and state-dependent feasible action sets, direct
   `ProbabilityTheory.fhOptValue_mono_of_disturbance`: exogenous disturbance pushforward
   representation and multidimensional value-function monotonicity on partial orders, with a
   `Fin 2` sharpness witness.
+
+## References
+
+* Amin Asadi, Sarah Nurre Pinkley, *A Monotone Approximate Dynamic Programming Approach for the
+  Stochastic Scheduling, Allocation, and Inventory Replenishment Problem: Applications to Drone
+  and Electric Vehicle Battery Swap Stations*, arXiv:2105.07026 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

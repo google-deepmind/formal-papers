@@ -434,7 +434,7 @@ private lemma awayXCoord_self : awayXCoord R σ i i = 1 := by
 
 private noncomputable def mvPolynomialToAwayXAlgHom :
     MvPolynomial {a : σ // a ≠ i} R →ₐ[R] Away (homogeneousSubmodule σ R) (X i) :=
-  aeval fun a ↦ awayXCoord R σ i a.1
+  aeval fun a ↦ awayXCoord R σ i a.val
 
 private lemma mvPolynomialToAwayX_comp_dehomogenizeVar :
     (mvPolynomialToAwayXAlgHom R σ i).comp (dehomogenizeVar R σ i) =
@@ -507,7 +507,7 @@ private lemma awayXToMvPolynomial_comp_mvPolynomialToAwayX :
     (awayXToMvPolynomialAlgHom R σ i).comp (mvPolynomialToAwayXAlgHom R σ i) = AlgHom.id R _ := by
   refine algHom_ext fun a ↦ ?_
   rw [AlgHom.comp_apply, AlgHom.id_apply, mvPolynomialToAwayXAlgHom, aeval_X, awayXCoord,
-    awayXToMvPolynomialAlgHom_mk, dehomogenizeVar_X_of_ne R σ i a.2]
+    awayXToMvPolynomialAlgHom_mk, dehomogenizeVar_X_of_ne R σ i a.property]
 
 private lemma mvPolynomialToAwayX_comp_awayXToMvPolynomial :
     (mvPolynomialToAwayXAlgHom R σ i).comp (awayXToMvPolynomialAlgHom R σ i) = AlgHom.id R _ := by
@@ -550,8 +550,8 @@ theorem mvPolynomialAwayXAlgEquiv_X_of_ne {a : σ} (ha : a ≠ i) :
 @[simp, grind =]
 theorem mvPolynomialAwayXAlgEquiv_symm_X (a : {a : σ // a ≠ i}) :
     (mvPolynomialAwayXAlgEquiv R σ i).symm (X a) =
-      Away.mk (homogeneousSubmodule σ R) (mvX_mem_homogeneousSubmodule_one R i) 1 (X a.1)
-        (by simpa using mvX_mem_homogeneousSubmodule_one R a.1) := by
+      Away.mk (homogeneousSubmodule σ R) (mvX_mem_homogeneousSubmodule_one R i) 1 (X a.val)
+        (by simpa using mvX_mem_homogeneousSubmodule_one R a.val) := by
   change mvPolynomialToAwayXAlgHom R σ i (X a) = _
   rw [mvPolynomialToAwayXAlgHom, aeval_X, awayXCoord]
 
@@ -671,7 +671,7 @@ private lemma segreAwayToSumRingHom_mk {k : ℕ} {Q : segreSubalgebra R σ τ}
     (hQ : Q ∈ segreGrading(R, σ, τ) (k • 1)) :
     segreAwayToSumRingHom R σ τ i j
         (Away.mk segreGrading(R, σ, τ) (segreGen_mem_grading_one i j) k Q hQ) =
-      segreDehomogEval R σ τ i j Q.1 := by
+      segreDehomogEval R σ τ i j Q.val := by
   have hu : (isUnit_segreSubalgebraDehomog_gen_self R σ τ i j).unit = 1 :=
     Units.ext (segreSubalgebraDehomog_gen_self R σ τ i j)
   rw [segreAwayToSumRingHom, Away.lift_mk, hu, one_pow, inv_one, Units.val_one, mul_one]
@@ -697,7 +697,8 @@ private noncomputable def polyAwayCoord (a : σ) (b : τ) :
 private noncomputable def sumToPolyAwayAlgHom :
     MvPolynomial ({a : σ // a ≠ i} ⊕ {b : τ // b ≠ j}) R →ₐ[R]
       Away (homogeneousSubmodule (σ × τ) R) (X (i, j)) :=
-  aeval (Sum.elim (fun a ↦ polyAwayCoord R σ τ i j a.1 j) (fun b ↦ polyAwayCoord R σ τ i j i b.1))
+  aeval (Sum.elim (fun a ↦ polyAwayCoord R σ τ i j a.val j)
+      (fun b ↦ polyAwayCoord R σ τ i j i b.val))
 
 private noncomputable def polyToSegreAwayRingHom :
     Away (homogeneousSubmodule (σ × τ) R) (X (i, j)) →+*
@@ -815,10 +816,10 @@ private lemma segreAwayToSum_comp_sumToSegreAwayRingHom :
   rintro (a | b)
   · rw [AlgHom.comp_apply, AlgHom.id_apply, sumToPolyAwayAlgHom, aeval_X, Sum.elim_inl,
       polyAwayCoord, polyAwayCoordToSumAlgHom_mk, segreHom_X, segreGen_def, map_mul,
-      segreDehomogEval_X_inl_of_ne R σ τ i j a.2, segreDehomogEval_X_inr_self, mul_one]
+      segreDehomogEval_X_inl_of_ne R σ τ i j a.property, segreDehomogEval_X_inr_self, mul_one]
   · rw [AlgHom.comp_apply, AlgHom.id_apply, sumToPolyAwayAlgHom, aeval_X, Sum.elim_inr,
       polyAwayCoord, polyAwayCoordToSumAlgHom_mk, segreHom_X, segreGen_def, map_mul,
-      segreDehomogEval_X_inl_self, segreDehomogEval_X_inr_of_ne R σ τ i j b.2, one_mul]
+      segreDehomogEval_X_inl_self, segreDehomogEval_X_inr_of_ne R σ τ i j b.property, one_mul]
 
 private lemma polyToSegreAwayRingHom_sumToPoly_dehomog_X (p : σ × τ) :
     polyToSegreAwayRingHom R σ τ i j
@@ -895,18 +896,16 @@ private lemma sumToSegreAway_comp_segreAwayToSumRingHom :
     sumToSegreAway_comp_polyAwayCoordToSumRingHom, RingHom.id_apply]
 
 private noncomputable def segreAwaySumAlgEquiv :
-    @AlgEquiv R
-      (Away segreGrading(R, σ, τ) (SegreSubalgebra.gen (R := R) (σ := σ) (τ := τ) i j))
-      (MvPolynomial ({a : σ // a ≠ i} ⊕ {b : τ // b ≠ j}) R) _ _ _
-      (HomogeneousLocalization.algebra segreGrading(R, σ, τ)
-        (Submonoid.powers (SegreSubalgebra.gen (R := R) (σ := σ) (τ := τ) i j))) _ where
-  toFun := segreAwayToSumRingHom R σ τ i j
-  invFun := sumToSegreAwayRingHom R σ τ i j
-  left_inv z := RingHom.congr_fun (sumToSegreAway_comp_segreAwayToSumRingHom R σ τ i j) z
-  right_inv p := RingHom.congr_fun (segreAwayToSum_comp_sumToSegreAwayRingHom R σ τ i j) p
-  map_mul' := map_mul _
-  map_add' := map_add _
-  commutes' := segreAwayToSumRingHom_algebraMap R σ τ i j
+    Away segreGrading(R, σ, τ) (SegreSubalgebra.gen (R := R) (σ := σ) (τ := τ) i j) ≃ₐ[R]
+      MvPolynomial ({a : σ // a ≠ i} ⊕ {b : τ // b ≠ j}) R :=
+  AlgEquiv.ofCommutes
+    { toFun := segreAwayToSumRingHom R σ τ i j
+      invFun := sumToSegreAwayRingHom R σ τ i j
+      left_inv z := RingHom.congr_fun (sumToSegreAway_comp_segreAwayToSumRingHom R σ τ i j) z
+      right_inv p := RingHom.congr_fun (segreAwayToSum_comp_sumToSegreAwayRingHom R σ τ i j) p
+      map_mul' := map_mul _
+      map_add' := map_add _ }
+    (segreAwayToSumRingHom_algebraMap R σ τ i j)
 
 private lemma segreAwaySumAlgEquiv_apply
     (z : Away segreGrading(R, σ, τ) (SegreSubalgebra.gen (R := R) (σ := σ) (τ := τ) i j)) :

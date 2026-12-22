@@ -9,7 +9,11 @@ public import Mathlib.LinearAlgebra.Matrix.IsDiag
 import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Inertia
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 
 /-!
 # Trace-Inverse Inequalities, Operator Convexity, and Spectral Minimization
@@ -80,6 +84,12 @@ and their traces for positive-definite matrices over an `RCLike` field `𝕜` (`
   `Matrix.exists_posDef_isDiag_sum_inv_diag_eq_trace_inv_fin2`,
   `Matrix.exists_posDef_isotropic_trace_mul_trace_inv_eq_fin2`,
   `Matrix.exists_spectralTraceInv_minimizer_fin2`.
+
+## References
+
+* Zixiang Ren, Xianxin Song, Yuan Fang, Ling Qiu, Jie Xu, *Fundamental CRB-Rate Tradeoff in
+  Multi-antenna Multicast Channel with ISAC*, arXiv:2205.15615 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -229,7 +239,7 @@ private lemma posDef_inv_diag_re_eq {B : Matrix n n 𝕜} (hB : B.PosDef) (i : n
   have hschur := hB.inv_inv_apply_self_eq_sub' i
   have hrow : (fun a : {a // a ≠ i} ↦ B i a) = star fun b : {a // a ≠ i} ↦ B b i := by
     ext a
-    exact (hB.1.apply i a.1).symm
+    exact (hB.1.apply i a.val).symm
   rw [hrow] at hschur
   have hre := congrArg RCLike.re hschur
   rw [map_sub] at hre

@@ -64,6 +64,8 @@ and $m \ne 0$.
 
 All declarations are proved under standard Lean axioms
 (`propext`, `Classical.choice`, `Quot.sound`).
+* Xiao-Hui Yan, Ya-Ting Xu, *A necessary condition for a Romanoff type theorem*,
+  arXiv:2610.28237 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

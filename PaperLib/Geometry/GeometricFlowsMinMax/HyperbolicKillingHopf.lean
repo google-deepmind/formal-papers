@@ -13,7 +13,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Ext
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Jets
 import TauCeti.Geometry.Manifold.Riemannian.ModelGeometry.SimplyConnected
 import TauCeti.Topology.Covering.Clopen
 import TauCeti.Topology.Homotopy.Covering
@@ -30,6 +31,11 @@ hyperbolic geometric structure (`TauCeti.HasGeometricStructure M .hyperbolic`).
 * `PaperLib.Geometry.GeometricFlowsMinMax.hasGeometricStructure_hyperbolic_of_isHyperbolic_aux`:
   Cartan–Hadamard + developing map + deck group proper discontinuity giving
   `HasGeometricStructure M .hyperbolic` from `IsHyperbolic (I := 𝓡 3) (M := M)`.
+
+## References
+
+* Jack Whongius, *Geometric Hamiltonian matrix on the analogy between geodesic equation and
+  Schr\"{o}dinger equation*, arXiv:2107.07288 (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -350,10 +356,10 @@ private theorem properlyDiscontinuous_of_deck_isCoveringMap
     (hdeck : ∀ γ ∈ Γ, ∀ x, p (γ x) = p x)
     (hfree : ∀ γ ∈ Γ, ∀ x, γ x = x → γ = 1)
     {K₁ K₂ : Set X} (hK₁ : IsCompact K₁) (hK₂ : IsCompact K₂) :
-    {γ : Γ | (γ.1 '' K₁ ∩ K₂).Nonempty}.Finite := by
+    {γ : Γ | (γ.val '' K₁ ∩ K₂).Nonempty}.Finite := by
   have hpair (x y : X) :
       ∃ U V : Set X, IsOpen U ∧ IsOpen V ∧ x ∈ U ∧ y ∈ V ∧
-        {γ : Γ | (γ.1 '' U ∩ V).Nonempty}.Finite := by
+        {γ : Γ | (γ.val '' U ∩ V).Nonempty}.Finite := by
     by_cases hpxy : p x = p y
     · have he := hcov (p y)
       have _ : Nonempty (p ⁻¹' {p y}) := ⟨⟨y, rfl⟩⟩
@@ -404,55 +410,56 @@ private theorem properlyDiscontinuous_of_deck_isCoveringMap
         exact e.injOn ha.1 hb.1 (by rw [hta, htb, hab])
       refine ⟨Ux, Vy, hUx_open, hVy_open, hxUx, hyVy, ?_⟩
       refine Set.Subsingleton.finite fun γ₁ hγ₁ γ₂ hγ₂ ↦ ?_
-      have hmap (γ : Γ) (hγ : (γ.1 '' Ux ∩ Vy).Nonempty) : γ.1 x ∈ Vy := by
+      have hmap (γ : Γ) (hγ : (γ.val '' Ux ∩ Vy).Nonempty) : γ.val x ∈ Vy := by
         obtain ⟨z, ⟨u, hu, hzu⟩, hzVy⟩ := hγ
-        have hγ_src : γ.1 '' Ux ⊆ e.source := by
+        have hγ_src : γ.val '' Ux ⊆ e.source := by
           rintro _ ⟨a, ha, rfl⟩
-          change γ.1 a ∈ t.source
-          rw [t.source_eq, mem_preimage, hdeck γ.1 γ.2 a]
+          change γ.val a ∈ t.source
+          rw [t.source_eq, mem_preimage, hdeck γ.val γ.property a]
           have : p a ∈ W := by rw [← t.proj_toFun a ha.1]; exact ha.2.1
           exact hW_sub this
-        have hconn_im : IsConnected (γ.1 '' Ux) :=
-          hUx_conn.image γ.1 γ.1.toDiffeomorph.continuous.continuousOn
-        have hconst : ∀ a ∈ Ux, (e (γ.1 a)).2 = i_y := by
-          have hcont2 : ContinuousOn (fun w ↦ (e w).2) (γ.1 '' Ux) :=
+        have hconn_im : IsConnected (γ.val '' Ux) :=
+          hUx_conn.image γ.val γ.val.toDiffeomorph.continuous.continuousOn
+        have hconst : ∀ a ∈ Ux, (e (γ.val a)).2 = i_y := by
+          have hcont2 : ContinuousOn (fun w ↦ (e w).2) (γ.val '' Ux) :=
             continuous_snd.comp_continuousOn (e.continuousOn.mono hγ_src)
-          have hconn_fib : IsConnected ((fun w ↦ (e w).2) '' (γ.1 '' Ux)) :=
+          have hconn_fib : IsConnected ((fun w ↦ (e w).2) '' (γ.val '' Ux)) :=
             hconn_im.image _ hcont2
-          have hsub : IsPreconnected ((fun w ↦ (e w).2) '' (γ.1 '' Ux)) := hconn_fib.isPreconnected
+          have hsub : IsPreconnected ((fun w ↦ (e w).2) '' (γ.val '' Ux)) :=
+              hconn_fib.isPreconnected
           intro a ha
-          have h1 : (e (γ.1 a)).2 ∈ (fun w ↦ (e w).2) '' (γ.1 '' Ux) :=
-            ⟨γ.1 a, ⟨a, ha, rfl⟩, rfl⟩
-          have h2 : i_y ∈ (fun w ↦ (e w).2) '' (γ.1 '' Ux) :=
+          have h1 : (e (γ.val a)).2 ∈ (fun w ↦ (e w).2) '' (γ.val '' Ux) :=
+            ⟨γ.val a, ⟨a, ha, rfl⟩, rfl⟩
+          have h2 : i_y ∈ (fun w ↦ (e w).2) '' (γ.val '' Ux) :=
             ⟨z, ⟨u, hu, hzu⟩, hzVy.2.2⟩
           by_contra hne
           obtain ⟨_, _, hw1, hw2⟩ := hsub ({i_y} : Set _) ({i_y}ᶜ)
             (isOpen_discrete _) (isOpen_discrete _) (by rw [union_compl_self]; exact subset_univ _)
-            ⟨i_y, h2, rfl⟩ ⟨(e (γ.1 a)).2, h1, hne⟩
+            ⟨i_y, h2, rfl⟩ ⟨(e (γ.val a)).2, h1, hne⟩
           exact hw2 hw1
         refine ⟨hγ_src ⟨x, hxUx, rfl⟩, ?_, hconst x hxUx⟩
-        rw [t.proj_toFun (γ.1 x) (hγ_src ⟨x, hxUx, rfl⟩), hdeck γ.1 γ.2 x, hpxy]
+        rw [t.proj_toFun (γ.val x) (hγ_src ⟨x, hxUx, rfl⟩), hdeck γ.val γ.property x, hpxy]
         exact hpyW
-      have h1 : γ₁.1 x ∈ Vy := hmap γ₁ hγ₁
-      have h2 : γ₂.1 x ∈ Vy := hmap γ₂ hγ₂
-      have heqx : γ₁.1 x = γ₂.1 x :=
-        hp_inj_Vy h1 h2 ((hdeck γ₁.1 γ₁.2 x).trans (hdeck γ₂.1 γ₂.2 x).symm)
-      have hfix : (γ₂⁻¹ * γ₁).1 x = x := by
-        change (γ₂.1⁻¹ * γ₁.1) x = x
+      have h1 : γ₁.val x ∈ Vy := hmap γ₁ hγ₁
+      have h2 : γ₂.val x ∈ Vy := hmap γ₂ hγ₂
+      have heqx : γ₁.val x = γ₂.val x :=
+        hp_inj_Vy h1 h2 ((hdeck γ₁.val γ₁.property x).trans (hdeck γ₂.val γ₂.property x).symm)
+      have hfix : (γ₂⁻¹ * γ₁).val x = x := by
+        change (γ₂.val⁻¹ * γ₁.val) x = x
         rw [RiemannianIsometry.mul_apply, heqx, ← RiemannianIsometry.mul_apply,
           inv_mul_cancel, RiemannianIsometry.one_apply]
-      have h1' := hfree (γ₂⁻¹ * γ₁).1 (γ₂⁻¹ * γ₁).2 x hfix
+      have h1' := hfree (γ₂⁻¹ * γ₁).val (γ₂⁻¹ * γ₁).property x hfix
       exact (inv_mul_eq_one.mp (Subtype.ext h1')).symm
     · obtain ⟨W₁, W₂, hW₁, hW₂, hpx, hpy, hdisj⟩ := t2_separation hpxy
       refine ⟨p ⁻¹' W₁, p ⁻¹' W₂, hW₁.preimage hcov.continuous, hW₂.preimage hcov.continuous,
         hpx, hpy, ?_⟩
-      have hemp : {γ : Γ | (γ.1 '' (p ⁻¹' W₁) ∩ p ⁻¹' W₂).Nonempty} = ∅ := by
+      have hemp : {γ : Γ | (γ.val '' (p ⁻¹' W₁) ∩ p ⁻¹' W₂).Nonempty} = ∅ := by
         ext γ
         simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_nonempty_iff_eq_empty]
         ext z
         simp only [mem_inter_iff, mem_image, mem_preimage, mem_empty_iff_false, iff_false]
         rintro ⟨⟨a, ha, rfl⟩, hz⟩
-        rw [hdeck γ.1 γ.2 a] at hz
+        rw [hdeck γ.val γ.property a] at hz
         exact Set.disjoint_left.mp hdisj ha hz
       rw [hemp]
       exact finite_empty
@@ -471,24 +478,24 @@ private theorem hasGeometricStructure_of_isQuotientMap_fun {M : Type*} [Topologi
     (G : ModelGeometry) (Γ : Subgroup (Isom G.model G.Space))
     (hfree : ∀ g ∈ Γ, ∀ x : G.Space, g x = x → g = 1)
     (hpd : ∀ K₁ K₂ : Set G.Space, IsCompact K₁ → IsCompact K₂ →
-      {g : Γ | (g.1 '' K₁ ∩ K₂).Nonempty}.Finite)
+      {g : Γ | (g.val '' K₁ ∩ K₂).Nonempty}.Finite)
     {p : G.Space → M} (hp : Topology.IsQuotientMap p)
     (hfib : ∀ x y : G.Space, p x = p y ↔ ∃ g ∈ Γ, g y = x) :
     HasGeometricStructure M G := by
   have _ : IsCancelSMul Γ G.Space :=
     ⟨fun {g₁ g₂ x} h ↦ by
-      have h' : g₁.1 x = g₂.1 x := h
-      have hfix : (g₂⁻¹ * g₁).1 x = x := by
-        change (g₂.1⁻¹ * g₁.1) x = x
+      have h' : g₁.val x = g₂.val x := h
+      have hfix : (g₂⁻¹ * g₁).val x = x := by
+        change (g₂.val⁻¹ * g₁.val) x = x
         rw [RiemannianIsometry.mul_apply, h', ← RiemannianIsometry.mul_apply,
           inv_mul_cancel, RiemannianIsometry.one_apply]
-      have h1 := hfree (g₂⁻¹ * g₁).1 (g₂⁻¹ * g₁).2 x hfix
+      have h1 := hfree (g₂⁻¹ * g₁).val (g₂⁻¹ * g₁).property x hfix
       exact (inv_mul_eq_one.mp (Subtype.ext h1)).symm⟩
   have _ : ProperlyDiscontinuousSMul Γ G.Space := ⟨fun {K₁ K₂} h₁ h₂ ↦ hpd K₁ K₂ h₁ h₂⟩
   exact (hasGeometricStructure_iff_exists_isQuotientMap (M := M) (G := G)).mpr
     ⟨Γ, inferInstance, inferInstance, p, hp, fun x y ↦ by
       rw [hfib]
-      exact ⟨fun ⟨g, hg, hgx⟩ ↦ ⟨⟨g, hg⟩, hgx⟩, fun ⟨g, hgx⟩ ↦ ⟨g.1, g.2, hgx⟩⟩⟩
+      exact ⟨fun ⟨g, hg, hgx⟩ ↦ ⟨⟨g, hg⟩, hgx⟩, fun ⟨g, hgx⟩ ↦ ⟨g.val, g.property, hgx⟩⟩⟩
 
 private abbrev H3Space : Type := UpperHalfSpace (EuclideanSpace ℝ (Fin 2))
 private abbrev H3ModelSpace : Type := WithLp 2 (EuclideanSpace ℝ (Fin 2) × ℝ)
@@ -580,7 +587,7 @@ theorem hasGeometricStructure_hyperbolic_of_isHyperbolic_aux
   have _ : LocallyConnectedSpace M :=
     ChartedSpace.locallyConnectedSpace (EuclideanSpace ℝ (Fin 3)) M
   have hpd : ∀ K₁ K₂ : Set H3Space, IsCompact K₁ → IsCompact K₂ →
-      {γ : Γ | (γ.1 '' K₁ ∩ K₂).Nonempty}.Finite :=
+      {γ : Γ | (γ.val '' K₁ ∩ K₂).Nonempty}.Finite :=
     fun K₁ K₂ hK₁ hK₂ ↦
       properlyDiscontinuous_of_deck_isCoveringMap hcov Γ (fun _ hγ ↦ hγ) hfree hK₁ hK₂
   have hfib : ∀ x y : H3Space, p x = p y ↔ ∃ γ ∈ Γ, γ y = x := by

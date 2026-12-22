@@ -7,7 +7,10 @@ public import PaperLib.Meta.Megatheorem
 public import PaperLib.NumberTheory.ModularForms.ModularUnits
 
 import Mathlib.Data.ZMod.Basic
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.ModularInvariant
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.NielsenCore
 
 /-!
 # Kubert–Lang Converse Theorem for Modular Units on $X(N)$
@@ -58,6 +61,8 @@ hypothesis-sharpness results under standard Lean axioms.
 
 * D. S. Kubert & S. Lang, *Modular Units*, Grundlehren der mathematischen Wissenschaften 244,
   Springer-Verlag, New York–Berlin (1981), Ch. 4, Thm. 1.3, p. 83.
+* Elvira Lupoian, *Modular Units on $X_{1}( p)$ and Quotients of the Cuspidal Group*,
+  arXiv:2502.04084 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,7 +124,7 @@ megatheorem kubertLang_modularUnit_representation {N : ℕ} [NeZero N] (hN : Nat
     (hNpp : N = 1 ∨ IsPrimePow N) (u : modularUnitSubgroup (CongruenceSubgroup.Gamma N)) :
     ∃ (c : ℂˣ) (m : kubertLangExponents N),
       ∀ τ : ℍ,
-        u.1.val (Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk _ τ)) =
+        u.val.val (Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk _ τ)) =
           ((c : ℂ) * ∏ a ∈ (Finset.univ : Finset (Fin 2 → ZMod N)).filter (· ≠ 0),
             TauCeti.ModularForm.siegelFunction
               (fun j ↦ ((a j).val : ℝ) / N) τ ^ (m : (Fin 2 → ZMod N) → ℤ) a :
@@ -218,7 +223,7 @@ theorem kubertLang_constantUnit_representation {N : ℕ} [NeZero N]
     ∃ (c : ℂˣ) (m : kubertLangExponents N),
       m = 0 ∧
       ∀ τ : ℍ,
-        u.1.val (Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk _ τ)) =
+        u.val.val (Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk _ τ)) =
           ((c : ℂ) * ∏ a ∈ (Finset.univ : Finset (Fin 2 → ZMod N)).filter (· ≠ 0),
             TauCeti.ModularForm.siegelFunction
               (fun j ↦ ((a j).val : ℝ) / N) τ ^ (m : (Fin 2 → ZMod N) → ℤ) a :
@@ -235,7 +240,7 @@ theorem kubertLang_modularUnit_representation_one
     (u : modularUnitSubgroup (CongruenceSubgroup.Gamma 1)) :
     ∃ (c : ℂˣ) (m : kubertLangExponents 1),
       ∀ τ : ℍ,
-        u.1.val (Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk _ τ)) =
+        u.val.val (Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk _ τ)) =
           ((c : ℂ) * ∏ a ∈ (Finset.univ : Finset (Fin 2 → ZMod 1)).filter (· ≠ 0),
             TauCeti.ModularForm.siegelFunction
               (fun j ↦ ((a j).val : ℝ) / (1 : ℕ)) τ ^ (m : (Fin 2 → ZMod 1) → ℤ) a :
@@ -329,7 +334,7 @@ theorem not_kubertLang_forward_Gamma_two :
         TauCeti.ModularForm.siegelFunction_zero_half_apply_add_one, ← mul_assoc, mul_zpow,
         ← Complex.exp_add,
         show Real.pi * Complex.I / 6 + Real.pi * Complex.I / 6 = Real.pi * Complex.I / 3 by ring,
-        show (6 : ℤ) = (6 : ℕ) by rfl, zpow_natCast, ← Complex.exp_nat_mul,
+        show (6 : ℤ) = (6 : ℕ) by rfl, zpow_natCast, ← Complex.exp_natCast_mul,
         show ((6 : ℕ) : ℂ) * (Real.pi * Complex.I / 3) = 2 * Real.pi * Complex.I by
           push_cast; ring,
         Complex.exp_two_pi_mul_I, one_mul]
@@ -343,7 +348,7 @@ theorem not_kubertLang_forward_Gamma_two :
         show Real.pi * Complex.I / 6 + -(Real.pi * Complex.I / 3) =
           -(Real.pi * Complex.I / 6) by ring,
         show (-6 : ℤ) = -((6 : ℕ) : ℤ) by rfl, _root_.zpow_neg, zpow_natCast,
-        ← Complex.exp_nat_mul,
+        ← Complex.exp_natCast_mul,
         show ((6 : ℕ) : ℂ) * -(Real.pi * Complex.I / 6) = -(Real.pi * Complex.I) by
           push_cast; ring,
         Complex.exp_neg_pi_mul_I]
@@ -390,7 +395,7 @@ private theorem exists_nonconstant_modularUnit_of_kubertLangExponents {N : ℕ} 
     ∃ u : modularUnitSubgroup (CongruenceSubgroup.Gamma N),
       u ∉ constantUnits (CongruenceSubgroup.Gamma N) ∧
       ∀ τ : ℍ,
-        u.1.val (Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk _ τ)) =
+        u.val.val (Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk _ τ)) =
           (((1 : ℂˣ) : ℂ) * ∏ a ∈ (Finset.univ : Finset (Fin 2 → ZMod N)).filter (· ≠ 0),
             TauCeti.ModularForm.siegelFunction
               (fun j ↦ ((a j).val : ℝ) / (N : ℕ)) τ ^
@@ -405,7 +410,7 @@ private theorem exists_nonconstant_modularUnit_of_kubertLangExponents {N : ℕ} 
         (Nat.eq_zero_of_dvd_of_lt (Int.ofNat_dvd.mp hd0) (ZMod.val_lt (a 0)))
     · exact (ZMod.val_eq_zero (a 1)).mp
         (Nat.eq_zero_of_dvd_of_lt (Int.ofNat_dvd.mp hd1) (ZMod.val_lt (a 1)))
-  obtain ⟨h₀, h₁, h₀₁, h₁₂⟩ := mem_kubertLangExponents.mp m.2
+  obtain ⟨h₀, h₁, h₀₁, h₁₂⟩ := mem_kubertLangExponents.mp m.property
   have hprod : IsModularUnit (CongruenceSubgroup.Gamma N) fun τ : ℍ ↦
       ∏ a ∈ s, TauCeti.ModularForm.siegelFunction
         (fun j ↦ (((a j).val : ℤ) : ℝ) / N) τ ^ (m : (Fin 2 → ZMod N) → ℤ) a :=
@@ -460,7 +465,7 @@ theorem exists_nonconstant_modularUnit_Gamma_five :
         ∃ (c : ℂˣ) (m : kubertLangExponents 5),
           m ≠ 0 ∧
           ∀ τ : ℍ,
-            u.1.val (Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk _ τ)) =
+            u.val.val (Subgroup.CompactifiedQuotient.ofQuotient (Quotient.mk _ τ)) =
               ((c : ℂ) * ∏ a ∈ (Finset.univ : Finset (Fin 2 → ZMod 5)).filter (· ≠ 0),
                 TauCeti.ModularForm.siegelFunction
                   (fun j ↦ ((a j).val : ℝ) / (5 : ℕ)) τ ^

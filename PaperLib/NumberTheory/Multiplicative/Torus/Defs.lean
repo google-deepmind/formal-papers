@@ -53,6 +53,8 @@ counterexamples for Laurent's multiplicative Manin–Mumford theorem.
 * M. Laurent, *Équations diophantiennes exponentielles*, Invent. Math. **78**(2) (1984),
   299–327.
 * E. Bombieri and W. Gubler, *Heights in Diophantine Geometry*, Cambridge Univ. Press, 2006.
+* Vahagn Aslanyan, *Complex solutions of polynomial equations on the unit circle*,
+  arXiv:2409.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +155,7 @@ theorem IsRootOfUnity.star {z : ℂ} (hz : IsRootOfUnity z) : IsRootOfUnity (sta
 theorem isRootOfUnity_exp_two_pi_I_div (k : ℤ) {n : ℕ} (hn : 0 < n) :
     IsRootOfUnity (Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ))) := by
   refine ⟨n, hn, ?_⟩
-  rw [← Complex.exp_nat_mul]
+  rw [← exp_natCast_mul]
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   have harg : (n : ℂ) * (2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ)) =
       (k : ℤ) * (2 * Real.pi * Complex.I) := by
@@ -557,7 +559,7 @@ private lemma exists_rootOfUnity_zpow_eq {ζ : ℂ} (hζ : IsRootOfUnity ζ) {m 
   have hmAbs_pos : 0 < mAbs := Int.natAbs_pos.mpr hm
   obtain ⟨k, hk⟩ : ∃ k : ℤ, ζ = Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / (N : ℂ)) := by
     have hpow : Complex.exp ((N : ℂ) * Complex.log ζ) = 1 := by
-      rw [Complex.exp_nat_mul, Complex.exp_log hζne, hζN]
+      rw [exp_natCast_mul, Complex.exp_log hζne, hζN]
     obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp hpow
     refine ⟨k, ?_⟩
     have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
@@ -570,7 +572,7 @@ private lemma exists_rootOfUnity_zpow_eq {ζ : ℂ} (hζ : IsRootOfUnity ζ) {m 
   let ξ : ℂ := Complex.exp (2 * Real.pi * Complex.I * ((sgn * k : ℤ) : ℂ) /
     ((N * mAbs : ℕ) : ℂ))
   refine ⟨ξ, isRootOfUnity_exp_two_pi_I_div (sgn * k) (Nat.mul_pos hN hmAbs_pos), ?_⟩
-  rw [hk, ← Complex.exp_int_mul]
+  rw [hk, ← exp_intCast_mul]
   congr 1
   have hm_sgn : m = sgn * (mAbs : ℤ) := by
     by_cases hpos : 0 < m
@@ -627,7 +629,7 @@ theorem infinite_torsion_solutions_clearedBinomial {m n : ℤ} {ζ : ℂ} (hζ :
     have ht_pow (k : ℕ) :
         (t k) ^ n = Complex.exp (2 * Real.pi * Complex.I / ((k + 1 : ℕ) : ℂ)) := by
       dsimp only [t]
-      rw [← Complex.exp_int_mul]
+      rw [← exp_intCast_mul]
       congr 1
       have hn_sgn : n = sgn * (nAbs : ℤ) := by
         by_cases hpos : 0 < n

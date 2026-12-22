@@ -42,6 +42,12 @@ theory of Dzyadyk and Zamarashkin–Morozov–Tyrtyshnikov.
 * `Matrix.IsCharacteristicSet`, `Matrix.exists_isCharacteristicSet_card_le`, and
   `Matrix.IsChebyshev.card_ge_of_isCharacteristicSet`: characteristic sets and the de la Vallée
   Poussin–Carathéodory cardinality bounds.
+
+## References
+
+* Stanislav Morozov, Dmitry Zheltkov, Alexander Osinsky, *Accelerated alternating minimization
+  algorithm for low-rank approximations in the Chebyshev norm*, arXiv:2410.05247 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,14 +94,14 @@ theorem isChebyshev_fin_iff [CommRing R] {n r : ℕ} {V : Matrix (Fin n) (Fin r)
       fun i ↦ (S.orderIsoOfFin hScard).symm ⟨s i, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩
     have hf_inj : Function.Injective f := by
       intro i j hij
-      have h1 := congrArg (fun x ↦ (S.orderIsoOfFin hScard x).1) hij
+      have h1 := congrArg (fun x ↦ (S.orderIsoOfFin hScard x).val) hij
       simp only [f, OrderIso.apply_symm_apply] at h1
       exact s.injective h1
     let e : Fin r ≃ Fin r :=
       Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, rfl⟩)
     have hs : (s : Fin r → Fin n) = (emb : Fin r → Fin n) ∘ e := by
       funext i
-      have h1 : emb (e i) = (S.orderIsoOfFin hScard (f i)).1 := rfl
+      have h1 : emb (e i) = (S.orderIsoOfFin hScard (f i)).val := rfl
       rw [Function.comp_apply, h1]
       simp [f]
     have hsub : V.submatrix s id = (V.submatrix emb id).submatrix e id := by
@@ -410,7 +416,7 @@ theorem IsChebyshev.card_activeIndices_ge [DecidableEq k] {V : Matrix m k ℝ}
     by_contra hlt_card
     have hle : (activeIndices V a u).card ≤ Fintype.card k := by omega
     obtain ⟨d, hd⟩ := hV.exists_mulVec_eq_on (activeIndices V a u) hle
-      (fun j ↦ Real.sign (a j.1 - (V *ᵥ u) j.1))
+      (fun j ↦ Real.sign (a j.val - (V *ᵥ u) j.val))
     have hagree : ∀ j ∈ activeIndices V a u,
         0 < Real.sign (a j - (V *ᵥ u) j) * (V *ᵥ d) j := by
       intro j hj
@@ -489,7 +495,7 @@ theorem IsChebyshev.eq_of_isBestUniformApprox [DecidableEq k] {V : Matrix m k �
     let s : k ↪ m := e.toEmbedding.trans (Function.Embedding.subtype _)
     have hzero : ∀ i : k, (V *ᵥ (u₁ - u₂)) (s i) = 0 := by
       intro i
-      have hi : s i ∈ activeIndices V a um := hTsub (e i).2
+      have hi : s i ∈ activeIndices V a um := hTsub (e i).property
       have hact : |a (s i) - (V *ᵥ um) (s i)| = μ := by
         rw [mem_activeIndices_iff.mp hi, isBestUniformApprox_iff_norm_eq.mp hum]
       have h1 : |a (s i) - (V *ᵥ u₁) (s i)| ≤ μ := by
@@ -700,7 +706,7 @@ theorem isBestUniformApprox_iff_remez_sum [Nonempty m] (V : Matrix m k ℝ) (a :
     (u : k → ℝ) :
     IsBestUniformApprox V a u ↔
       ∃ δ : activeIndices V a u → ℝ, (∀ j, 0 ≤ δ j) ∧ (∃ j, δ j ≠ 0) ∧
-        ∑ j : activeIndices V a u, (Real.sign (a j.1 - (V *ᵥ u) j.1) * δ j) • V j.1 = 0 := by
+        ∑ j : activeIndices V a u, (Real.sign (a j.val - (V *ᵥ u) j.val) * δ j) • V j.val = 0 := by
   classical
   set w : m → ℝ := a - V *ᵥ u
   set J : Finset m := activeIndices V a u
@@ -712,7 +718,7 @@ theorem isBestUniformApprox_iff_remez_sum [Nonempty m] (V : Matrix m k ℝ) (a :
       obtain ⟨j₀, hj₀⟩ := hJne
       refine ⟨fun _ ↦ 1, fun _ ↦ zero_le_one, ⟨⟨j₀, hj₀⟩, one_ne_zero⟩, ?_⟩
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have h0 : a j.1 - (V *ᵥ u) j.1 = 0 := hw_zero j.1
+      have h0 : a j.val - (V *ᵥ u) j.val = 0 := hw_zero j.val
       simp [h0]
     · have hwpos : 0 < ‖w‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hw0)
       let g : m → (k → ℝ) := fun j ↦ Real.sign (w j) • V j
@@ -749,23 +755,23 @@ theorem isBestUniformApprox_iff_remez_sum [Nonempty m] (V : Matrix m k ℝ) (a :
         Finset.mem_image.mp hx
       choose pre hpre_mem hpre_eq using hexists_pre
       let δ : J → ℝ := fun j ↦
-        ∑ x ∈ (J.image g).attach, if pre x.1 x.2 = j.1 then wt x.1 else 0
+        ∑ x ∈ (J.image g).attach, if pre x.val x.property = j.val then wt x.val else 0
       refine ⟨δ, fun j ↦ Finset.sum_nonneg fun x _ ↦ ?_, ?_, ?_⟩
       · split_ifs
-        · exact hwt_nonneg x.1 x.2
+        · exact hwt_nonneg x.val x.property
         · exact le_rfl
       · have hsum_δ : ∑ j : J, δ j = 1 := by
           calc ∑ j : J, δ j
               = ∑ x ∈ (J.image g).attach, ∑ j : J,
-                  if pre x.1 x.2 = j.1 then wt x.1 else 0 := Finset.sum_comm
-            _ = ∑ x ∈ (J.image g).attach, wt x.1 := by
+                  if pre x.val x.property = j.val then wt x.val else 0 := Finset.sum_comm
+            _ = ∑ x ∈ (J.image g).attach, wt x.val := by
                 refine Finset.sum_congr rfl fun x _ ↦ ?_
-                have hmem : (⟨pre x.1 x.2, hpre_mem x.1 x.2⟩ : J) ∈ Finset.univ :=
+                have hmem : (⟨pre x.val x.property, hpre_mem x.val x.property⟩ : J) ∈ Finset.univ :=
                   Finset.mem_univ _
-                rw [Finset.sum_eq_single ⟨pre x.1 x.2, hpre_mem x.1 x.2⟩]
+                rw [Finset.sum_eq_single ⟨pre x.val x.property, hpre_mem x.val x.property⟩]
                 · simp
                 · intro b _ hb
-                  have hne : pre x.1 x.2 ≠ b.1 := fun h ↦ hb (Subtype.ext h.symm)
+                  have hne : pre x.val x.property ≠ b.val := fun h ↦ hb (Subtype.ext h.symm)
                   simp [hne]
                 · intro h; exact (h hmem).elim
             _ = ∑ x ∈ J.image g, wt x := Finset.sum_attach _ wt
@@ -774,22 +780,22 @@ theorem isBestUniformApprox_iff_remez_sum [Nonempty m] (V : Matrix m k ℝ) (a :
         push Not at hall
         have h0 : ∑ j : J, δ j = 0 := Finset.sum_eq_zero fun j _ ↦ hall j
         linarith
-      · calc ∑ j : J, (Real.sign (a j.1 - (V *ᵥ u) j.1) * δ j) • V j.1
-            = ∑ j : J, δ j • g j.1 := by
+      · calc ∑ j : J, (Real.sign (a j.val - (V *ᵥ u) j.val) * δ j) • V j.val
+            = ∑ j : J, δ j • g j.val := by
               refine Finset.sum_congr rfl fun j _ ↦ ?_
               rw [mul_comm, mul_smul]
               rfl
           _ = ∑ j : J, ∑ x ∈ (J.image g).attach,
-                (if pre x.1 x.2 = j.1 then wt x.1 else 0) • g j.1 := by
+                (if pre x.val x.property = j.val then wt x.val else 0) • g j.val := by
               refine Finset.sum_congr rfl fun j _ ↦ by rw [Finset.sum_smul]
           _ = ∑ x ∈ (J.image g).attach, ∑ j : J,
-                (if pre x.1 x.2 = j.1 then wt x.1 else 0) • g j.1 := Finset.sum_comm
-          _ = ∑ x ∈ (J.image g).attach, wt x.1 • x.1 := by
+                (if pre x.val x.property = j.val then wt x.val else 0) • g j.val := Finset.sum_comm
+          _ = ∑ x ∈ (J.image g).attach, wt x.val • x.val := by
               refine Finset.sum_congr rfl fun x _ ↦ ?_
-              rw [Finset.sum_eq_single ⟨pre x.1 x.2, hpre_mem x.1 x.2⟩]
-              · simp [hpre_eq x.1 x.2]
+              rw [Finset.sum_eq_single ⟨pre x.val x.property, hpre_mem x.val x.property⟩]
+              · simp [hpre_eq x.val x.property]
               · intro b _ hb
-                have hne : pre x.1 x.2 ≠ b.1 := fun h ↦ hb (Subtype.ext h.symm)
+                have hne : pre x.val x.property ≠ b.val := fun h ↦ hb (Subtype.ext h.symm)
                 simp [hne]
               · intro h; exact (h (Finset.mem_univ _)).elim
           _ = ∑ x ∈ J.image g, wt x • x := Finset.sum_attach _ (fun x ↦ wt x • x)
@@ -802,9 +808,9 @@ theorem isBestUniformApprox_iff_remez_sum [Nonempty m] (V : Matrix m k ℝ) (a :
         exact lt_of_lt_of_le hj₀_pos
           (Finset.single_le_sum (fun j _ ↦ hδ_nonneg j) (Finset.mem_univ j₀))
       set d : k → ℝ := v - u
-      have horth : ∑ j : J, δ j * Real.sign (w j.1) * (V *ᵥ d) j.1 = 0 := by
-        have hdot : (∑ j : J, (Real.sign (w j.1) * δ j) • V j.1) ⬝ᵥ d = 0 := by
-          have hsum' : ∑ j : J, (Real.sign (w j.1) * δ j) • V j.1 = 0 := hsum
+      have horth : ∑ j : J, δ j * Real.sign (w j.val) * (V *ᵥ d) j.val = 0 := by
+        have hdot : (∑ j : J, (Real.sign (w j.val) * δ j) • V j.val) ⬝ᵥ d = 0 := by
+          have hsum' : ∑ j : J, (Real.sign (w j.val) * δ j) • V j.val = 0 := hsum
           rw [hsum', zero_dotProduct]
         rw [← hdot]
         simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_mul,
@@ -819,37 +825,37 @@ theorem isBestUniformApprox_iff_remez_sum [Nonempty m] (V : Matrix m k ℝ) (a :
       have hbound : (∑ j : J, δ j) * ‖w‖ ≤ (∑ j : J, δ j) * ‖a - V *ᵥ v‖ := by
         calc (∑ j : J, δ j) * ‖w‖
             = ∑ j : J, δ j * ‖w‖ := Finset.sum_mul _ _ _
-          _ = ∑ j : J, δ j * (Real.sign (w j.1) * w j.1) := by
+          _ = ∑ j : J, δ j * (Real.sign (w j.val) * w j.val) := by
               refine Finset.sum_congr rfl fun j _ ↦ ?_
-              have hact : |w j.1| = ‖w‖ := mem_activeIndices_iff.mp j.2
+              have hact : |w j.val| = ‖w‖ := mem_activeIndices_iff.mp j.property
               rw [hsign_mul, hact]
-          _ = ∑ j : J, δ j * Real.sign (w j.1) * (w j.1 - (V *ᵥ d) j.1) := by
-              have : ∑ j : J, δ j * Real.sign (w j.1) * (w j.1 - (V *ᵥ d) j.1) =
-                  (∑ j : J, δ j * (Real.sign (w j.1) * w j.1)) -
-                  (∑ j : J, δ j * Real.sign (w j.1) * (V *ᵥ d) j.1) := by
+          _ = ∑ j : J, δ j * Real.sign (w j.val) * (w j.val - (V *ᵥ d) j.val) := by
+              have : ∑ j : J, δ j * Real.sign (w j.val) * (w j.val - (V *ᵥ d) j.val) =
+                  (∑ j : J, δ j * (Real.sign (w j.val) * w j.val)) -
+                  (∑ j : J, δ j * Real.sign (w j.val) * (V *ᵥ d) j.val) := by
                 rw [← Finset.sum_sub_distrib]
                 refine Finset.sum_congr rfl fun j _ ↦ by ring
               rw [this, horth, sub_zero]
-          _ ≤ ∑ j : J, δ j * |(a - V *ᵥ v) j.1| := by
+          _ ≤ ∑ j : J, δ j * |(a - V *ᵥ v) j.val| := by
               refine Finset.sum_le_sum fun j _ ↦ ?_
-              have hres : w j.1 - (V *ᵥ d) j.1 = (a - V *ᵥ v) j.1 := by
+              have hres : w j.val - (V *ᵥ d) j.val = (a - V *ᵥ v) j.val := by
                 simp only [w, d, Pi.sub_apply, Matrix.mulVec_sub]
                 ring
               rw [hres, mul_assoc]
               refine mul_le_mul_of_nonneg_left ?_ (hδ_nonneg j)
-              calc Real.sign (w j.1) * (a - V *ᵥ v) j.1
-                  ≤ |Real.sign (w j.1) * (a - V *ᵥ v) j.1| := le_abs_self _
-                _ = |Real.sign (w j.1)| * |(a - V *ᵥ v) j.1| := abs_mul _ _
-                _ ≤ 1 * |(a - V *ᵥ v) j.1| := by
+              calc Real.sign (w j.val) * (a - V *ᵥ v) j.val
+                  ≤ |Real.sign (w j.val) * (a - V *ᵥ v) j.val| := le_abs_self _
+                _ = |Real.sign (w j.val)| * |(a - V *ᵥ v) j.val| := abs_mul _ _
+                _ ≤ 1 * |(a - V *ᵥ v) j.val| := by
                     refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
-                    rcases lt_trichotomy (w j.1) 0 with h | h | h
+                    rcases lt_trichotomy (w j.val) 0 with h | h | h
                     · simp [Real.sign_of_neg h]
                     · rw [h]; simp
                     · simp [Real.sign_of_pos h]
-                _ = |(a - V *ᵥ v) j.1| := one_mul _
+                _ = |(a - V *ᵥ v) j.val| := one_mul _
           _ ≤ ∑ j : J, δ j * ‖a - V *ᵥ v‖ := by
               refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left ?_ (hδ_nonneg j)
-              simpa [Real.norm_eq_abs] using norm_le_pi_norm (a - V *ᵥ v) j.1
+              simpa [Real.norm_eq_abs] using norm_le_pi_norm (a - V *ᵥ v) j.val
           _ = (∑ j : J, δ j) * ‖a - V *ᵥ v‖ := (Finset.sum_mul _ _ _).symm
       exact le_of_mul_le_mul_left hbound hSpos
 
@@ -862,14 +868,14 @@ theorem isBestUniformApprox_iff_remez [Nonempty m] [DecidableEq m] (V : Matrix m
       ∃ δ : activeIndices V a u → ℝ, (∀ j, 0 ≤ δ j) ∧ (∃ j, δ j ≠ 0) ∧
         (V.submatrix (Subtype.val : activeIndices V a u → m) id)ᵀ *ᵥ
           (Matrix.diagonal (fun j : activeIndices V a u ↦
-            Real.sign (a j.1 - (V *ᵥ u) j.1)) *ᵥ δ) = 0 := by
+            Real.sign (a j.val - (V *ᵥ u) j.val)) *ᵥ δ) = 0 := by
   rw [isBestUniformApprox_iff_remez_sum]
   refine exists_congr fun δ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
   have hEq :
       (V.submatrix (Subtype.val : activeIndices V a u → m) id)ᵀ *ᵥ
         (Matrix.diagonal (fun j : activeIndices V a u ↦
-          Real.sign (a j.1 - (V *ᵥ u) j.1)) *ᵥ δ) =
-      ∑ j : activeIndices V a u, (Real.sign (a j.1 - (V *ᵥ u) j.1) * δ j) • V j.1 := by
+          Real.sign (a j.val - (V *ᵥ u) j.val)) *ᵥ δ) =
+      ∑ j : activeIndices V a u, (Real.sign (a j.val - (V *ᵥ u) j.val) * δ j) • V j.val := by
     ext c
     simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.submatrix_apply,
       id_eq, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.diagonal_apply]
@@ -883,11 +889,11 @@ theorem isBestUniformApprox_iff_remez [Nonempty m] [DecidableEq m] (V : Matrix m
 /-- The minimal $\ell_\infty$ residual error restricted to a subset `J' : Finset m` of rows. -/
 noncomputable def subUniformApproxError {m : Type*} (V : Matrix m k ℝ) (a : m → ℝ)
     (J' : Finset m) : ℝ :=
-  uniformApproxError (V.submatrix (Subtype.val : J' → m) id) (fun j : J' ↦ a j.1)
+  uniformApproxError (V.submatrix (Subtype.val : J' → m) id) (fun j : J' ↦ a j.val)
 
 theorem subUniformApproxError_def {m : Type*} (V : Matrix m k ℝ) (a : m → ℝ) (J' : Finset m) :
     subUniformApproxError V a J' =
-      uniformApproxError (V.submatrix (Subtype.val : J' → m) id) (fun j : J' ↦ a j.1) := by
+      uniformApproxError (V.submatrix (Subtype.val : J' → m) id) (fun j : J' ↦ a j.val) := by
   rfl
 
 theorem subUniformApproxError_mono {m : Type*} (V : Matrix m k ℝ) (a : m → ℝ) {J₁ J₂ : Finset m}
@@ -900,7 +906,7 @@ theorem subUniformApproxError_mono {m : Type*} (V : Matrix m k ℝ) (a : m → �
   intro ⟨j, hj⟩
   have hj₂ : j ∈ J₂ := hsub hj
   have hnorm := norm_le_pi_norm
-    ((fun i : J₂ ↦ a i.1) - (V.submatrix (Subtype.val : J₂ → m) id) *ᵥ u) ⟨j, hj₂⟩
+    ((fun i : J₂ ↦ a i.val) - (V.submatrix (Subtype.val : J₂ → m) id) *ᵥ u) ⟨j, hj₂⟩
   simpa [Matrix.mulVec, dotProduct] using hnorm
 
 theorem subUniformApproxError_univ (V : Matrix m k ℝ) (a : m → ℝ) :
@@ -920,7 +926,7 @@ theorem subUniformApproxError_univ (V : Matrix m k ℝ) (a : m → ℝ) :
     intro j
     let U : Finset m := Finset.univ
     have hnorm := norm_le_pi_norm
-      ((fun i : U ↦ a i.1) - (V.submatrix (Subtype.val : U → m) id) *ᵥ u)
+      ((fun i : U ↦ a i.val) - (V.submatrix (Subtype.val : U → m) id) *ᵥ u)
       ⟨j, Finset.mem_univ j⟩
     simpa [Matrix.mulVec, dotProduct] using hnorm
 
@@ -972,48 +978,48 @@ theorem exists_isCharacteristicSet_card_le (V : Matrix m k ℝ) (a : m → ℝ)
   let g : m → (k → ℝ) := fun j ↦ Real.sign (w j) • V j
   have hzero_hull : (0 : k → ℝ) ∈ convexHull ℝ (g '' (J : Set m)) := by
     rw [← Finset.coe_image, Finset.convexHull_eq]
-    let wt : (k → ℝ) → ℝ := fun x ↦ (∑ j : J, if g j.1 = x then δ j else 0) / (∑ j : J, δ j)
+    let wt : (k → ℝ) → ℝ := fun x ↦ (∑ j : J, if g j.val = x then δ j else 0) / (∑ j : J, δ j)
     refine ⟨wt, fun x _ ↦ div_nonneg (Finset.sum_nonneg fun j _ ↦ by
       split_ifs
       · exact hδ_nonneg j
       · exact le_rfl) hSpos.le, ?_, ?_⟩
     · simp only [wt, ← Finset.sum_div]
-      have htot : ∑ x ∈ J.image g, ∑ j : J, (if g j.1 = x then δ j else 0) = ∑ j : J, δ j := by
+      have htot : ∑ x ∈ J.image g, ∑ j : J, (if g j.val = x then δ j else 0) = ∑ j : J, δ j := by
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [Finset.sum_eq_single (g j.1)]
+        rw [Finset.sum_eq_single (g j.val)]
         · simp
         · intro b _ hb; simp [Ne.symm hb]
-        · intro h; exact (h (Finset.mem_image_of_mem g j.2)).elim
+        · intro h; exact (h (Finset.mem_image_of_mem g j.property)).elim
       rw [htot, div_self hSpos.ne']
     · have hsum1 : ∑ x ∈ J.image g, wt x = 1 := by
         simp only [wt, ← Finset.sum_div]
-        have htot : ∑ x ∈ J.image g, ∑ j : J, (if g j.1 = x then δ j else 0) = ∑ j : J, δ j := by
+        have htot : ∑ x ∈ J.image g, ∑ j : J, (if g j.val = x then δ j else 0) = ∑ j : J, δ j := by
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [Finset.sum_eq_single (g j.1)]
+          rw [Finset.sum_eq_single (g j.val)]
           · simp
           · intro b _ hb; simp [Ne.symm hb]
-          · intro h; exact (h (Finset.mem_image_of_mem g j.2)).elim
+          · intro h; exact (h (Finset.mem_image_of_mem g j.property)).elim
         rw [htot, div_self hSpos.ne']
       rw [Finset.centerMass_eq_of_sum_1 _ _ hsum1]
       calc ∑ x ∈ J.image g, wt x • x
           = (∑ j : J, δ j)⁻¹ • ∑ x ∈ J.image g,
-              (∑ j : J, if g j.1 = x then δ j else 0) • x := by
+              (∑ j : J, if g j.val = x then δ j else 0) • x := by
             rw [Finset.smul_sum]
             refine Finset.sum_congr rfl fun x _ ↦ by simp [wt, div_eq_inv_mul, mul_smul]
-        _ = (∑ j : J, δ j)⁻¹ • ∑ j : J, δ j • g j.1 := by
+        _ = (∑ j : J, δ j)⁻¹ • ∑ j : J, δ j • g j.val := by
             congr 1
-            calc ∑ x ∈ J.image g, (∑ j : J, if g j.1 = x then δ j else 0) • x
-                = ∑ x ∈ J.image g, ∑ j : J, (if g j.1 = x then δ j else 0) • x := by
+            calc ∑ x ∈ J.image g, (∑ j : J, if g j.val = x then δ j else 0) • x
+                = ∑ x ∈ J.image g, ∑ j : J, (if g j.val = x then δ j else 0) • x := by
                   refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_smul
-              _ = ∑ j : J, ∑ x ∈ J.image g, (if g j.1 = x then δ j else 0) • x := Finset.sum_comm
-              _ = ∑ j : J, δ j • g j.1 := by
+              _ = ∑ j : J, ∑ x ∈ J.image g, (if g j.val = x then δ j else 0) • x := Finset.sum_comm
+              _ = ∑ j : J, δ j • g j.val := by
                   refine Finset.sum_congr rfl fun j _ ↦ ?_
-                  rw [Finset.sum_eq_single (g j.1)]
+                  rw [Finset.sum_eq_single (g j.val)]
                   · simp
                   · intro b _ hb; simp [Ne.symm hb]
-                  · intro h; exact (h (Finset.mem_image_of_mem g j.2)).elim
+                  · intro h; exact (h (Finset.mem_image_of_mem g j.property)).elim
         _ = (∑ j : J, δ j)⁻¹ • 0 := by
             congr 1
             rw [← hδ_sum]
@@ -1044,12 +1050,12 @@ theorem exists_isCharacteristicSet_card_le (V : Matrix m k ℝ) (a : m → ℝ)
   have hJ₀_err : subUniformApproxError V a J₀ = uniformApproxError V a := by
     refine le_antisymm (subUniformApproxError_le V a J₀) ?_
     set V₀ : Matrix J₀ k ℝ := V.submatrix Subtype.val id
-    set a₀ : J₀ → ℝ := fun j ↦ a j.1
+    set a₀ : J₀ → ℝ := fun j ↦ a j.val
     have hnorm₀ : ‖a₀ - V₀ *ᵥ u‖ = uniformApproxError V a := by
       have hres_eq : ∀ j : J₀, |(a₀ - V₀ *ᵥ u) j| = uniformApproxError V a := by
         intro j
-        have hj : j.1 ∈ J := hJ₀_sub j.2
-        have hact : |a j.1 - (V *ᵥ u) j.1| = uniformApproxError V a := by
+        have hj : j.val ∈ J := hJ₀_sub j.property
+        have hact : |a j.val - (V *ᵥ u) j.val| = uniformApproxError V a := by
           rw [mem_activeIndices_iff.mp hj, ← hnorm_w]
         simpa [a₀, V₀, Matrix.mulVec, dotProduct] using hact
       refine le_antisymm ?_ ?_
@@ -1063,14 +1069,14 @@ theorem exists_isCharacteristicSet_card_le (V : Matrix m k ℝ) (a : m → ℝ)
     have hact₀ : activeIndices V₀ a₀ u = Finset.univ := by
       ext j
       simp only [mem_activeIndices_iff, Finset.mem_univ, iff_true, hnorm₀]
-      have hj : j.1 ∈ J := hJ₀_sub j.2
-      have hact : |a j.1 - (V *ᵥ u) j.1| = uniformApproxError V a := by
+      have hj : j.val ∈ J := hJ₀_sub j.property
+      have hact : |a j.val - (V *ᵥ u) j.val| = uniformApproxError V a := by
         rw [mem_activeIndices_iff.mp hj, ← hnorm_w]
       simpa [a₀, V₀, Matrix.mulVec, dotProduct] using hact
     have hu₀ : IsBestUniformApprox V₀ a₀ u := by
       rw [isBestUniformApprox_iff_remez_sum]
       let δ₀ : activeIndices V₀ a₀ u → ℝ := fun j ↦
-        ∑ i : ι, if idx i = j.1.1 then α i else 0
+        ∑ i : ι, if idx i = j.val.val then α i else 0
       refine ⟨δ₀, fun j ↦ Finset.sum_nonneg fun i _ ↦ by
         split_ifs
         · exact (hα_pos i).le
@@ -1078,7 +1084,7 @@ theorem exists_isCharacteristicSet_card_le (V : Matrix m k ℝ) (a : m → ℝ)
       · have hsum_δ₀ : ∑ j : activeIndices V₀ a₀ u, δ₀ j = 1 := by
           calc ∑ j : activeIndices V₀ a₀ u, δ₀ j
               = ∑ i : ι, ∑ j : activeIndices V₀ a₀ u,
-                  if idx i = j.1.1 then α i else 0 := Finset.sum_comm
+                  if idx i = j.val.val then α i else 0 := Finset.sum_comm
             _ = ∑ i : ι, α i := by
                 refine Finset.sum_congr rfl fun i _ ↦ ?_
                 let j₁ : J₀ := ⟨idx i, Finset.mem_image_of_mem idx (Finset.mem_univ i)⟩
@@ -1086,7 +1092,7 @@ theorem exists_isCharacteristicSet_card_le (V : Matrix m k ℝ) (a : m → ℝ)
                 rw [Finset.sum_eq_single j₁']
                 · simp [j₁', j₁]
                 · intro b _ hb
-                  have hne : idx i ≠ b.1.1 := fun h ↦ hb (Subtype.ext (Subtype.ext h.symm))
+                  have hne : idx i ≠ b.val.val := fun h ↦ hb (Subtype.ext (Subtype.ext h.symm))
                   simp [hne]
                 · intro h; exact (h (Finset.mem_univ j₁')).elim
             _ = 1 := hα_sum
@@ -1095,19 +1101,19 @@ theorem exists_isCharacteristicSet_card_le (V : Matrix m k ℝ) (a : m → ℝ)
         have h0 : ∑ j : activeIndices V₀ a₀ u, δ₀ j = 0 := Finset.sum_eq_zero fun j _ ↦ hall j
         linarith
       · calc ∑ j : activeIndices V₀ a₀ u,
-              (Real.sign (a₀ j.1 - (V₀ *ᵥ u) j.1) * δ₀ j) • V₀ j.1
-            = ∑ j : activeIndices V₀ a₀ u, δ₀ j • g j.1.1 := by
+              (Real.sign (a₀ j.val - (V₀ *ᵥ u) j.val) * δ₀ j) • V₀ j.val
+            = ∑ j : activeIndices V₀ a₀ u, δ₀ j • g j.val.val := by
               refine Finset.sum_congr rfl fun j _ ↦ ?_
-              have hres : a₀ j.1 - (V₀ *ᵥ u) j.1 = w j.1.1 := by
+              have hres : a₀ j.val - (V₀ *ᵥ u) j.val = w j.val.val := by
                 simp [a₀, V₀, w, Matrix.mulVec, dotProduct]
-              have hrow : V₀ j.1 = V j.1.1 := rfl
+              have hrow : V₀ j.val = V j.val.val := rfl
               rw [hres, hrow]
               simp [g, mul_comm, mul_smul]
           _ = ∑ j : activeIndices V₀ a₀ u, ∑ i : ι,
-                (if idx i = j.1.1 then α i else 0) • g j.1.1 := by
+                (if idx i = j.val.val then α i else 0) • g j.val.val := by
               refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_smul
           _ = ∑ i : ι, ∑ j : activeIndices V₀ a₀ u,
-                (if idx i = j.1.1 then α i else 0) • g j.1.1 := Finset.sum_comm
+                (if idx i = j.val.val then α i else 0) • g j.val.val := Finset.sum_comm
           _ = ∑ i : ι, α i • z i := by
               refine Finset.sum_congr rfl fun i _ ↦ ?_
               let j₁ : J₀ := ⟨idx i, Finset.mem_image_of_mem idx (Finset.mem_univ i)⟩
@@ -1115,7 +1121,7 @@ theorem exists_isCharacteristicSet_card_le (V : Matrix m k ℝ) (a : m → ℝ)
               rw [Finset.sum_eq_single j₁']
               · simp [j₁', j₁, hidx_eq i]
               · intro b _ hb
-                have hne : idx i ≠ b.1.1 := fun h ↦ hb (Subtype.ext (Subtype.ext h.symm))
+                have hne : idx i ≠ b.val.val := fun h ↦ hb (Subtype.ext (Subtype.ext h.symm))
                 simp [hne]
               · intro h; exact (h (Finset.mem_univ j₁')).elim
           _ = 0 := hα_comb
@@ -1142,12 +1148,12 @@ theorem IsChebyshev.card_ge_of_isCharacteristicSet [DecidableEq k] {V : Matrix m
     Fintype.card k + 1 ≤ J'.card := by
   by_contra hlt
   have hle : J'.card ≤ Fintype.card k := by omega
-  obtain ⟨u, hu⟩ := hV.exists_mulVec_eq_on J' hle (fun j : J' ↦ a j.1)
+  obtain ⟨u, hu⟩ := hV.exists_mulVec_eq_on J' hle (fun j : J' ↦ a j.val)
   have hzero : subUniformApproxError V a J' = 0 := by
     refine le_antisymm ?_ (uniformApproxError_nonneg _ _)
     rw [subUniformApproxError_def]
     refine le_trans (uniformApproxError_le _ _ u) ?_
-    have hres : (fun j : J' ↦ a j.1) - (V.submatrix Subtype.val id) *ᵥ u = 0 := by
+    have hres : (fun j : J' ↦ a j.val) - (V.submatrix Subtype.val id) *ᵥ u = 0 := by
       ext j
       simpa [Matrix.mulVec, dotProduct, sub_eq_zero] using (hu j).symm
     simp [hres]

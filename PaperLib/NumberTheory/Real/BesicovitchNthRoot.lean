@@ -38,6 +38,11 @@ signed-exponent products satisfying Mondal's good-set conditions is linearly ind
   `Real.exists_not_isGoodPrimeExp_dvd_fin_two`,
   `Real.exists_not_isGoodPrimeExp_congr_fin_two`: non-vacuity and sharpness witnesses for
   `Real.IsGoodPrimeExp` on `Fin 2`.
+
+## References
+
+* Sovanlal Mondal, *Grid method for divergence of averages*, arXiv:2207.09032 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 open Polynomial
@@ -227,7 +232,7 @@ private lemma prodPowRoot_add {q : ℕ} (e : ℕ →₀ ℕ) (c₁ c₂ : ℕ �
     rcases Finset.mem_union.mp hp with hp₁ | hp₂
     · exact (hc₁ p hp₁).pos
     · exact (hc₂ p hp₂).pos
-  rw [Finsupp.add_apply, zpow_add₀ (cpxPowRoot_ne_zero hp_pos)]
+  rw [add_apply, zpow_add₀ (cpxPowRoot_ne_zero hp_pos)]
 
 private lemma prodPowRoot_sub {q : ℕ} (e : ℕ →₀ ℕ) (c₁ c₂ : ℕ →₀ ℤ)
     (hc₁ : ∀ p ∈ c₁.support, p.Prime) (hc₂ : ∀ p ∈ c₂.support, p.Prime) :
@@ -335,7 +340,7 @@ private lemma rat_pow_eq_zpow_factorization_base {q f : ℕ} (hq : q.Prime)
           (pow_ne_zero _ (hs r (Finset.mem_insert_self r s)).ne_zero)
           (Finset.prod_ne_zero_iff.mpr fun t ht ↦
             pow_ne_zero _ (hs t (Finset.mem_insert_of_mem ht)).ne_zero),
-          Finsupp.add_apply, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+          add_apply, Nat.factorization_pow, smul_apply, smul_eq_mul,
           (hs r (Finset.mem_insert_self r s)).factorization,
           ih (fun t ht ↦ hs t (Finset.mem_insert_of_mem ht))]
         by_cases hpr : p = r
@@ -350,10 +355,10 @@ private lemma rat_pow_eq_zpow_factorization_base {q f : ℕ} (hq : q.Prime)
       simp [hp]
     rw [Nat.factorization_mul (pow_ne_zero f hP_pos.ne') (pow_ne_zero q hb_pos.ne'),
       Nat.factorization_mul (pow_ne_zero f hQ_pos.ne') (pow_ne_zero q ha_pos.ne'),
-      Finsupp.add_apply, Finsupp.add_apply,
+      add_apply, add_apply,
       Nat.factorization_pow, Nat.factorization_pow,
       Nat.factorization_pow, Nat.factorization_pow,
-      Finsupp.smul_apply, Finsupp.smul_apply, Finsupp.smul_apply, Finsupp.smul_apply,
+      smul_apply, smul_apply, smul_apply, smul_apply,
       smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul, hP_fac, hQ_fac] at hfac
     have hfac_z : (f : ℤ) * cPos p + q * b.factorization p =
         f * cNeg p + q * a.factorization p := by
@@ -383,7 +388,7 @@ private lemma algEquiv_pow_eq_self_exists_smul_gen_pow {F E : Type*} [Field F] [
       obtain ⟨j, hj, hj_eq⟩ := hζ_E.eq_pow_of_pow_eq_one hdiv
       exact ⟨⟨j, hj⟩, (eq_div_iff hu0).mp hj_eq |>.symm⟩
   obtain ⟨j, hj_eq⟩ := hσu_mul
-  let j_dim : Fin pb.dim := ⟨j.1, by rw [hdim]; exact j.2⟩
+  let j_dim : Fin pb.dim := ⟨j.val, by rw [hdim]; exact j.isLt⟩
   have hσ_basis : ∀ t : Fin pb.dim, σ (pb.basis t) = ζ ^ (t : ℕ) • pb.basis t := fun t ↦ by
     rw [pb.basis_eq_pow, map_pow, hσ_gen, mul_pow, ← map_pow, Algebra.smul_def]
   have hf_basis : ∀ t s : Fin pb.dim,
@@ -415,12 +420,12 @@ private lemma algEquiv_pow_eq_self_exists_smul_gen_pow {F E : Type*} [Field F] [
       have h1 := (hrepr_σ t).symm.trans (hrepr_j t)
       linear_combination h1
     refine (mul_eq_zero.mp heq_coord).resolve_right (sub_ne_zero.mpr fun heq ↦ ?_)
-    have ht_lt : (t : ℕ) < q := by rw [← hdim]; exact t.2
-    exact ht (Fin.ext (hζ.pow_inj ht_lt j.2 heq))
+    have ht_lt : (t : ℕ) < q := by rw [← hdim]; exact t.isLt
+    exact ht (Fin.ext (hζ.pow_inj ht_lt j.isLt heq))
   refine ⟨j, pb.basis.repr u j_dim, ?_⟩
   rw [show pb.gen ^ (j : ℕ) = pb.basis j_dim from (pb.basis_eq_pow j_dim).symm]
   refine pb.basis.ext_elem fun t ↦ ?_
-  rw [map_smul, Finsupp.smul_apply, pb.basis.repr_self_apply, smul_eq_mul, mul_ite, mul_one,
+  rw [map_smul, smul_apply, pb.basis.repr_self_apply, smul_eq_mul, mul_ite, mul_one,
     mul_zero]
   split_ifs with hjt
   · subst hjt; rfl
@@ -450,7 +455,7 @@ private lemma towerField_finrank_and_no_pow {q : ℕ} (hq : q.Prime) (n : ℕ) :
       refine ⟨by rw [htower0, IntermediateField.finrank_bot, pow_zero], fun c hc u hu ↦ ?_⟩
       have hu_mem : (u : ℂ) ∈ (⊥ : IntermediateField (baseCyclotomic q) ℂ) := by
         rw [← htower0]
-        exact u.2
+        exact u.property
       obtain ⟨u₀, hu₀⟩ := IntermediateField.mem_bot.mp hu_mem
       have hu_eq : (u : ℂ) = (u₀ : ℂ) := hu₀.symm
       rw [hu_eq, prodPowRoot_zero_exp] at hu
@@ -480,7 +485,7 @@ private lemma towerField_finrank_and_no_pow {q : ℕ} (hq : q.Prime) (n : ℕ) :
       let e' : ℕ →₀ ℕ := e - Finsupp.single p₀ 1
       have he'_add : e = e' + Finsupp.single p₀ 1 := by
         ext p
-        rw [Finsupp.add_apply]
+        rw [add_apply]
         change e p = (e - Finsupp.single p₀ 1 : ℕ →₀ ℕ) p + (Finsupp.single p₀ 1) p
         rw [Finsupp.tsub_apply]
         by_cases hp : p = p₀
@@ -551,7 +556,7 @@ private lemma towerField_finrank_and_no_pow {q : ℕ} (hq : q.Prime) (n : ℕ) :
       have hE_eq_K : E.restrictScalars L = K := by
         apply le_antisymm
         · let K_over_K' : IntermediateField K' ℂ :=
-            { K with algebraMap_mem' := fun y ↦ hK'_le_K y.2 }
+            { K with algebraMap_mem' := fun y ↦ hK'_le_K y.property }
           have hE_le : E ≤ K_over_K' := by
             rw [IntermediateField.adjoin_le_iff]
             intro x hx
@@ -614,7 +619,7 @@ private lemma towerField_finrank_and_no_pow {q : ℕ} (hq : q.Prime) (n : ℕ) :
       have hu_mem_E : (u : ℂ) ∈ E := by
         change (u : ℂ) ∈ E.restrictScalars L
         rw [hE_eq_K]
-        exact u.2
+        exact u.property
       have hα'_mem_E : α' ∈ E := IntermediateField.subset_adjoin K' {α'} (Set.mem_singleton α')
       let α'_E : E := ⟨α', hα'_mem_E⟩
       let u_E : E := ⟨u, hu_mem_E⟩
@@ -679,7 +684,7 @@ private lemma towerField_finrank_and_no_pow {q : ℕ} (hq : q.Prime) (n : ℕ) :
             dsimp [w]
             rw [div_pow, div_eq_iff (pow_ne_zero 2 hb_K'_ne)]
             rw [hnorm_eq, mul_comm]
-          have hw_im : (w : ℂ).im = 0 := towerField_two_im_eq_zero w.2
+          have hw_im : (w : ℂ).im = 0 := towerField_two_im_eq_zero w.property
           have hw_cpx : ((w : ℂ).re : ℂ) ^ 2 = -(α : ℂ) := by
             have hwc : ((w : ℂ).re : ℂ) = (w : ℂ) := by
               apply Complex.ext <;> simp [hw_im]
@@ -810,10 +815,10 @@ namespace Real
 section RadicalFieldCompositum
 
 private noncomputable def radField (S : Finset ℕ) (m : ℕ) : IntermediateField ℚ ℝ :=
-  IntermediateField.adjoin ℚ (Set.range fun p : S ↦ (p.1 : ℝ) ^ ((1 : ℝ) / (m : ℝ)))
+  IntermediateField.adjoin ℚ (Set.range fun p : S ↦ (p.val : ℝ) ^ ((1 : ℝ) / (m : ℝ)))
 
 private noncomputable def monomialProd (S : Finset ℕ) (m : ℕ) (e : S → Fin m) : ℝ :=
-  ∏ p : S, (p.1 : ℝ) ^ (((e p : ℕ) : ℝ) / (m : ℝ))
+  ∏ p : S, (p.val : ℝ) ^ (((e p : ℕ) : ℝ) / (m : ℝ))
 
 private lemma rpow_one_div_isIntegral {m p : ℕ} (hm : 0 < m) :
     IsIntegral ℚ ((p : ℝ) ^ ((1 : ℝ) / (m : ℝ))) := by
@@ -838,15 +843,15 @@ private lemma radField_le_span_monomialProd {S : Finset ℕ} {m : ℕ} (hm : 0 <
     intro e₁ e₂
     let q_exp : S → ℕ := fun p ↦ ((e₁ p : ℕ) + (e₂ p : ℕ)) / m
     let r_exp : S → Fin m := fun p ↦ ⟨((e₁ p : ℕ) + (e₂ p : ℕ)) % m, Nat.mod_lt _ hm⟩
-    let c : ℚ := ∏ p : S, (p.1 : ℚ) ^ q_exp p
+    let c : ℚ := ∏ p : S, (p.val : ℚ) ^ q_exp p
     have hprod_eq : monomialProd S m e₁ * monomialProd S m e₂ = c • monomialProd S m r_exp := by
       unfold monomialProd
       rw [← Finset.prod_mul_distrib, Rat.smul_def]
       push_cast [c]
       rw [← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun p _ ↦ ?_
-      have hp_pos : (0 : ℝ) < p.1 := Nat.cast_pos.mpr (hS p.1 p.2).pos
-      rw [← Real.rpow_add hp_pos, ← Real.rpow_natCast (p.1 : ℝ) (q_exp p),
+      have hp_pos : (0 : ℝ) < p.val := Nat.cast_pos.mpr (hS p.val p.property).pos
+      rw [← Real.rpow_add hp_pos, ← Real.rpow_natCast (p.val : ℝ) (q_exp p),
         ← Real.rpow_add hp_pos]
       congr 1
       have hdiv : ((e₁ p : ℕ) + (e₂ p : ℕ) : ℕ) = m * q_exp p + (r_exp p : ℕ) :=
@@ -883,16 +888,16 @@ private lemma radField_le_span_monomialProd {S : Finset ℕ} {m : ℕ} (hm : 0 <
       algebraMap_mem' := fun r ↦ by
         rw [Algebra.algebraMap_eq_smul_one]
         exact V.smul_mem r h1 }
-  have hgen : ∀ p : S, (p.1 : ℝ) ^ ((1 : ℝ) / (m : ℝ)) ∈ A := by
+  have hgen : ∀ p : S, (p.val : ℝ) ^ ((1 : ℝ) / (m : ℝ)) ∈ A := by
     intro p
     rcases eq_or_lt_of_le (Nat.succ_le_of_lt hm) with rfl | hm_gt
-    · have h_eq : (p.1 : ℝ) ^ ((1 : ℝ) / ((1 : ℕ) : ℝ)) = (p.1 : ℚ) • (1 : ℝ) := by
+    · have h_eq : (p.val : ℝ) ^ ((1 : ℝ) / ((1 : ℕ) : ℝ)) = (p.val : ℚ) • (1 : ℝ) := by
         simp
       rw [h_eq]
-      exact V.smul_mem (p.1 : ℚ) h1
+      exact V.smul_mem (p.val : ℚ) h1
     · classical
       let e_p : S → Fin m := fun r ↦ if r = p then ⟨1, hm_gt⟩ else ⟨0, hm⟩
-      have h_eq : monomialProd S m e_p = (p.1 : ℝ) ^ ((1 : ℝ) / (m : ℝ)) := by
+      have h_eq : monomialProd S m e_p = (p.val : ℝ) ^ ((1 : ℝ) / (m : ℝ)) := by
         unfold monomialProd
         rw [Finset.prod_eq_single p]
         · simp [e_p]
@@ -902,12 +907,13 @@ private lemma radField_le_span_monomialProd {S : Finset ℕ} {m : ℕ} (hm : 0 <
           exact absurd (Finset.mem_univ p) hp_abs
       rw [← h_eq]
       exact Submodule.subset_span (R := ℚ) (s := Set.range (monomialProd S m)) ⟨e_p, rfl⟩
-  have hadj_alg : Algebra.adjoin ℚ (Set.range fun p : S ↦ (p.1 : ℝ) ^ ((1 : ℝ) / (m : ℝ))) ≤ A := by
+  have hadj_alg : Algebra.adjoin ℚ (Set.range fun p : S ↦ (p.val : ℝ) ^ ((1 : ℝ) / (m : ℝ))) ≤
+    A := by
     rw [Algebra.adjoin_le_iff]
     rintro _ ⟨p, rfl⟩
     exact hgen p
   have halg_eq : (radField S m).toSubalgebra =
-      Algebra.adjoin ℚ (Set.range fun p : S ↦ (p.1 : ℝ) ^ ((1 : ℝ) / (m : ℝ))) :=
+      Algebra.adjoin ℚ (Set.range fun p : S ↦ (p.val : ℝ) ^ ((1 : ℝ) / (m : ℝ))) :=
     IntermediateField.adjoin_toSubalgebra_of_isAlgebraic fun _ ⟨_, hp⟩ ↦
       hp ▸ (rpow_one_div_isIntegral hm).isAlgebraic
   intro x hx
@@ -941,7 +947,7 @@ private lemma finrank_radField_prime_pow {S : Finset ℕ} {q k : ℕ} (hq : q.Pr
     induction S using Finset.induction_on with
     | empty => simp
     | @insert r T hrT ih =>
-      rw [Finset.sum_insert hrT, Finsupp.add_apply, ih]
+      rw [Finset.sum_insert hrT, add_apply, ih]
       by_cases hpr : p = r
       · subst hpr
         simp [hrT]
@@ -967,7 +973,7 @@ private lemma finrank_radField_prime_pow {S : Finset ℕ} {q k : ℕ} (hq : q.Pr
       commutes' := fun q ↦ by simp }
   let K_cpx : IntermediateField ℚ ℂ := (radField S (q ^ k)).map φ
   have hK_cpx_eq : K_cpx =
-      IntermediateField.adjoin ℚ (Set.range fun p : S ↦ cpxPowRoot q p.1 k) := by
+      IntermediateField.adjoin ℚ (Set.range fun p : S ↦ cpxPowRoot q p.val k) := by
     dsimp [K_cpx, radField]
     rw [IntermediateField.adjoin_map]
     congr 1
@@ -977,7 +983,7 @@ private lemma finrank_radField_prime_pow {S : Finset ℕ} {q k : ℕ} (hq : q.Pr
     · rintro ⟨_, ⟨p, rfl⟩, rfl⟩
       exact ⟨p, rfl⟩
     · rintro ⟨p, rfl⟩
-      exact ⟨realPowRoot q p.1 k, ⟨p, rfl⟩, rfl⟩
+      exact ⟨realPowRoot q p.val k, ⟨p, rfl⟩, rfl⟩
   have hadj_eq :
       IntermediateField.adjoin (baseCyclotomic q) (K_cpx : Set ℂ) = towerField q e_S := by
     apply le_antisymm
@@ -986,10 +992,10 @@ private lemma finrank_radField_prime_pow {S : Finset ℕ} {q k : ℕ} (hq : q.Pr
       have hK_le : K_cpx ≤ (towerField q e_S).restrictScalars ℚ := by
         rw [hK_cpx_eq, IntermediateField.adjoin_le_iff]
         rintro _ ⟨p, rfl⟩
-        change cpxPowRoot q p.1 k ∈ towerField q e_S
-        have he_p : e_S p.1 = k := by simp [he_S_val, p.2]
+        change cpxPowRoot q p.val k ∈ towerField q e_S
+        have he_p : e_S p.val = k := by simp [he_S_val, p.property]
         rw [← he_p]
-        exact cpxPowRoot_mem_towerField e_S p.1
+        exact cpxPowRoot_mem_towerField e_S p.val
       exact hK_le hz
     · rw [towerField, IntermediateField.adjoin_le_iff]
       rintro _ ⟨p, hp, rfl⟩
@@ -1022,7 +1028,7 @@ private lemma radField_mul_of_coprime {S : Finset ℕ} {a b : ℕ} (ha : 0 < a) 
   · rw [radField, IntermediateField.adjoin_le_iff]
     rintro _ ⟨p, rfl⟩
     dsimp only
-    by_cases hp0 : p.1 = 0
+    by_cases hp0 : p.val = 0
     · have hab0 : ((1 : ℝ) / ((a * b : ℕ) : ℝ)) ≠ 0 :=
         one_div_ne_zero (Nat.cast_ne_zero.mpr (Nat.mul_pos ha hb).ne')
       rw [hp0, Nat.cast_zero, Real.zero_rpow hab0]
@@ -1031,7 +1037,7 @@ private lemma radField_mul_of_coprime {S : Finset ℕ} {a b : ℕ} (ha : 0 < a) 
         have := Nat.gcd_eq_gcd_ab a b
         rw [hcop] at this
         exact_mod_cast this
-      have hp_pos : (0 : ℝ) < p.1 := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hp0)
+      have hp_pos : (0 : ℝ) < p.val := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hp0)
       have ha0 : (a : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr ha.ne'
       have hb0 : (b : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
       have hexp : (1 : ℝ) / ((a * b : ℕ) : ℝ) =
@@ -1042,23 +1048,23 @@ private lemma radField_mul_of_coprime {S : Finset ℕ} {a b : ℕ} (ha : 0 < a) 
         push_cast
         field_simp [ha0, hb0]
         linarith
-      have hrpow_eq : (p.1 : ℝ) ^ ((1 : ℝ) / ((a * b : ℕ) : ℝ)) =
-          ((p.1 : ℝ) ^ ((1 : ℝ) / (b : ℝ))) ^ (Nat.gcdA a b) *
-            ((p.1 : ℝ) ^ ((1 : ℝ) / (a : ℝ))) ^ (Nat.gcdB a b) := by
+      have hrpow_eq : (p.val : ℝ) ^ ((1 : ℝ) / ((a * b : ℕ) : ℝ)) =
+          ((p.val : ℝ) ^ ((1 : ℝ) / (b : ℝ))) ^ (Nat.gcdA a b) *
+            ((p.val : ℝ) ^ ((1 : ℝ) / (a : ℝ))) ^ (Nat.gcdB a b) := by
         rw [hexp, Real.rpow_add hp_pos, mul_comm (Nat.gcdA a b : ℝ) _,
           mul_comm (Nat.gcdB a b : ℝ) _, Real.rpow_mul_intCast hp_pos.le,
           Real.rpow_mul_intCast hp_pos.le]
       rw [hrpow_eq]
       exact mul_mem
-        (zpow_mem (IsConcreteLE.le_iff.mp le_sup_right (rpow_one_div_mem_radField p)) _)
-        (zpow_mem (IsConcreteLE.le_iff.mp le_sup_left (rpow_one_div_mem_radField p)) _)
+        (zpow_mem (le_iff_mem_imp_mem.mp le_sup_right (rpow_one_div_mem_radField p)) _)
+        (zpow_mem (le_iff_mem_imp_mem.mp le_sup_left (rpow_one_div_mem_radField p)) _)
   · refine sup_le ?_ ?_
     · rw [radField, IntermediateField.adjoin_le_iff]
       rintro _ ⟨p, rfl⟩
       dsimp only
-      have h_eq : (p.1 : ℝ) ^ ((1 : ℝ) / (a : ℝ)) =
-          ((p.1 : ℝ) ^ ((1 : ℝ) / ((a * b : ℕ) : ℝ))) ^ b := by
-        rw [← Real.rpow_mul_natCast (Nat.cast_nonneg p.1)]
+      have h_eq : (p.val : ℝ) ^ ((1 : ℝ) / (a : ℝ)) =
+          ((p.val : ℝ) ^ ((1 : ℝ) / ((a * b : ℕ) : ℝ))) ^ b := by
+        rw [← Real.rpow_mul_natCast (Nat.cast_nonneg p.val)]
         congr 1
         have ha0 : (a : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr ha.ne'
         have hb0 : (b : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
@@ -1069,9 +1075,9 @@ private lemma radField_mul_of_coprime {S : Finset ℕ} {a b : ℕ} (ha : 0 < a) 
     · rw [radField, IntermediateField.adjoin_le_iff]
       rintro _ ⟨p, rfl⟩
       dsimp only
-      have h_eq : (p.1 : ℝ) ^ ((1 : ℝ) / (b : ℝ)) =
-          ((p.1 : ℝ) ^ ((1 : ℝ) / ((a * b : ℕ) : ℝ))) ^ a := by
-        rw [← Real.rpow_mul_natCast (Nat.cast_nonneg p.1)]
+      have h_eq : (p.val : ℝ) ^ ((1 : ℝ) / (b : ℝ)) =
+          ((p.val : ℝ) ^ ((1 : ℝ) / ((a * b : ℕ) : ℝ))) ^ a := by
+        rw [← Real.rpow_mul_natCast (Nat.cast_nonneg p.val)]
         congr 1
         have ha0 : (a : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr ha.ne'
         have hb0 : (b : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
@@ -1081,7 +1087,7 @@ private lemma radField_mul_of_coprime {S : Finset ℕ} {a b : ℕ} (ha : 0 < a) 
       exact pow_mem (rpow_one_div_mem_radField p) a
 where
   rpow_one_div_mem_radField {S : Finset ℕ} {m : ℕ} (p : S) :
-      (p.1 : ℝ) ^ ((1 : ℝ) / (m : ℝ)) ∈ radField S m :=
+      (p.val : ℝ) ^ ((1 : ℝ) / (m : ℝ)) ∈ radField S m :=
     IntermediateField.subset_adjoin ℚ _ (Set.mem_range_self p)
 
 private lemma finrank_sup_eq_mul_of_coprime (A B : IntermediateField ℚ ℝ)
@@ -1156,15 +1162,15 @@ linearly independent over `ℚ`. -/
 theorem linearIndependent_prod_rpow_prime_lt {m : ℕ} (hm : 0 < m) {S : Finset ℕ}
     (hS : ∀ p ∈ S, p.Prime) :
     LinearIndependent ℚ
-      (fun e : (p : S) → Fin m ↦ ∏ p : S, ((p.1 : ℝ) ^ (((e p : ℕ) : ℝ) / (m : ℝ)))) := by
+      (fun e : (p : S) → Fin m ↦ ∏ p : S, ((p.val : ℝ) ^ (((e p : ℕ) : ℝ) / (m : ℝ)))) := by
   have : FiniteDimensional ℚ (radField S m) := finiteDimensional_radField hm
   have hmem : ∀ e : S → Fin m, monomialProd S m e ∈ radField S m := by
     intro e
     unfold monomialProd
     refine prod_mem fun p _ ↦ ?_
-    have hp_pos : (0 : ℝ) < p.1 := Nat.cast_pos.mpr (hS p.1 p.2).pos
-    have h_eq : (p.1 : ℝ) ^ (((e p : ℕ) : ℝ) / (m : ℝ)) =
-        ((p.1 : ℝ) ^ ((1 : ℝ) / (m : ℝ))) ^ (e p : ℕ) := by
+    have hp_pos : (0 : ℝ) < p.val := Nat.cast_pos.mpr (hS p.val p.property).pos
+    have h_eq : (p.val : ℝ) ^ (((e p : ℕ) : ℝ) / (m : ℝ)) =
+        ((p.val : ℝ) ^ ((1 : ℝ) / (m : ℝ))) ^ (e p : ℕ) := by
       rw [← Real.rpow_mul_natCast hp_pos.le, one_div, mul_comm, ← div_eq_mul_inv]
     rw [h_eq]
     exact pow_mem (IntermediateField.subset_adjoin ℚ _ (Set.mem_range_self p)) (e p : ℕ)
@@ -1183,7 +1189,7 @@ theorem linearIndependent_prod_rpow_prime_lt {m : ℕ} (hm : 0 < m) {S : Finset 
       exact ⟨b e, ⟨e, rfl⟩, rfl⟩
   have hspan : ⊤ ≤ Submodule.span ℚ (Set.range b) := by
     intro x _
-    have hx_mem : (x : ℝ) ∈ (radField S m).toSubalgebra.toSubmodule := x.2
+    have hx_mem : (x : ℝ) ∈ (radField S m).toSubalgebra.toSubmodule := x.property
     have hx_span := radField_le_span_monomialProd hm hS hx_mem
     rw [← hspan_map, Submodule.mem_map] at hx_span
     rcases hx_span with ⟨y, hy, hyx⟩
@@ -1201,15 +1207,15 @@ polynomial `P : MvPolynomial S ℚ` has partial degree strictly less than `m` in
 `p : S` and vanishes at `p ↦ (p.1 : ℝ) ^ ((1 : ℝ) / (m : ℝ))`, then `P = 0`. -/
 theorem eq_zero_of_mvPolynomial_aeval_rpow_eq_zero {m : ℕ} (hm : 0 < m) {S : Finset ℕ}
     (hS : ∀ p ∈ S, p.Prime) (P : MvPolynomial S ℚ) (hdeg : ∀ p : S, P.degreeOf p < m)
-    (heval : MvPolynomial.aeval (fun p : S ↦ (p.1 : ℝ) ^ ((1 : ℝ) / (m : ℝ))) P = 0) :
+    (heval : MvPolynomial.aeval (fun p : S ↦ (p.val : ℝ) ^ ((1 : ℝ) / (m : ℝ))) P = 0) :
     P = 0 := by
   classical
   ext d
   rw [AddMonoidAlgebra.coeff_zero]
   by_cases hd : d ∈ P.support
-  · let f : S → ℝ := fun p ↦ (p.1 : ℝ) ^ ((1 : ℝ) / (m : ℝ))
+  · let f : S → ℝ := fun p ↦ (p.val : ℝ) ^ ((1 : ℝ) / (m : ℝ))
     let idx : P.support → (S → Fin m) := fun u p ↦
-      ⟨u.1 p, lt_of_le_of_lt (MvPolynomial.monomial_le_degreeOf p u.2) (hdeg p)⟩
+      ⟨u.val p, lt_of_le_of_lt (MvPolynomial.monomial_le_degreeOf p u.property) (hdeg p)⟩
     have hidx_inj : Function.Injective idx := by
       intro u₁ u₂ heq
       apply Subtype.ext
@@ -1217,8 +1223,8 @@ theorem eq_zero_of_mvPolynomial_aeval_rpow_eq_zero {m : ℕ} (hm : 0 < m) {S : F
       exact Fin.ext_iff.mp (congrFun heq p)
     have hli := (linearIndependent_prod_rpow_prime_lt hm hS).comp idx hidx_inj
     rw [Fintype.linearIndependent_iff] at hli
-    have hsum : ∑ u : P.support, P.coeff u.1 •
-        (fun e : S → Fin m ↦ ∏ p : S, (p.1 : ℝ) ^ (((e p : ℕ) : ℝ) / (m : ℝ))) (idx u) = 0 := by
+    have hsum : ∑ u : P.support, P.coeff u.val •
+        (fun e : S → Fin m ↦ ∏ p : S, (p.val : ℝ) ^ (((e p : ℕ) : ℝ) / (m : ℝ))) (idx u) = 0 := by
       rw [← heval]
       conv_rhs => rw [P.as_sum, map_sum, ← Finset.sum_attach P.support]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
@@ -1226,11 +1232,11 @@ theorem eq_zero_of_mvPolynomial_aeval_rpow_eq_zero {m : ℕ} (hm : 0 < m) {S : F
       congr 1
       rw [Finsupp.prod_of_support_subset _ (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _)]
       refine Finset.prod_congr rfl fun p _ ↦ ?_
-      have hp_pos : (0 : ℝ) < p.1 := Nat.cast_pos.mpr (hS p.1 p.2).pos
-      change (p.1 : ℝ) ^ (((u.1 p : ℕ) : ℝ) / (m : ℝ)) = (f p) ^ (u.1 p)
+      have hp_pos : (0 : ℝ) < p.val := Nat.cast_pos.mpr (hS p.val p.property).pos
+      change (p.val : ℝ) ^ (((u.val p : ℕ) : ℝ) / (m : ℝ)) = (f p) ^ (u.val p)
       dsimp [f]
       rw [← Real.rpow_mul_natCast hp_pos.le, one_div, mul_comm, ← div_eq_mul_inv]
-    exact hli (fun u ↦ P.coeff u.1) hsum ⟨d, hd⟩
+    exact hli (fun u ↦ P.coeff u.val) hsum ⟨d, hd⟩
   · exact MvPolynomial.notMem_support_iff.mp hd
 
 /-- Mondal's good-set condition for a family `v : ι → (ℕ →₀ ℤ)` of prime-supported exponent
@@ -1278,39 +1284,41 @@ theorem linearIndependent_prod_rpow_of_good {ι : Type*} {m : ℕ} {v : ι → (
     rcases Finset.mem_biUnion.mp hp with ⟨j, _, hpj⟩
     exact hv_prime j p (Finsupp.mem_support_iff.mp hpj)
   let e : s → (S → Fin m) := fun j p ↦
-    ⟨((v j.1 p.1) % (m : ℤ)).toNat, by
-      have hnn : 0 ≤ (v j.1 p.1) % (m : ℤ) :=
+    ⟨((v j.val p.val) % (m : ℤ)).toNat, by
+      have hnn : 0 ≤ (v j.val p.val) % (m : ℤ) :=
         Int.emod_nonneg _ (Int.natCast_ne_zero.mpr hm.ne')
-      have hlt : (v j.1 p.1) % (m : ℤ) < (m : ℤ) :=
+      have hlt : (v j.val p.val) % (m : ℤ) < (m : ℤ) :=
         Int.emod_lt_of_pos _ (Int.natCast_pos.mpr hm)
       omega⟩
   have he_inj : Function.Injective e := by
     intro j₁ j₂ heq
     by_contra hne
-    have hne' : j₁.1 ≠ j₂.1 := fun h ↦ hne (Subtype.ext h)
-    obtain ⟨p, hp_not⟩ := hv_diff j₁.1 j₂.1 hne'
+    have hne' : j₁.val ≠ j₂.val := fun h ↦ hne (Subtype.ext h)
+    obtain ⟨p, hp_not⟩ := hv_diff j₁.val j₂.val hne'
     have hpS : p ∈ S := by
       by_contra hpS
-      have h1 : v j₁.1 p = 0 :=
-        Finsupp.notMem_support_iff.mp fun h ↦ hpS (Finset.mem_biUnion.mpr ⟨j₁.1, j₁.2, h⟩)
-      have h2 : v j₂.1 p = 0 :=
-        Finsupp.notMem_support_iff.mp fun h ↦ hpS (Finset.mem_biUnion.mpr ⟨j₂.1, j₂.2, h⟩)
+      have h1 : v j₁.val p = 0 :=
+        Finsupp.notMem_support_iff.mp fun h ↦ hpS (Finset.mem_biUnion.mpr ⟨j₁.val, j₁.property, h⟩)
+      have h2 : v j₂.val p = 0 :=
+        Finsupp.notMem_support_iff.mp fun h ↦ hpS (Finset.mem_biUnion.mpr ⟨j₂.val, j₂.property, h⟩)
       rw [h1, h2, sub_zero] at hp_not
       exact hp_not (dvd_zero _)
     have hp_fin := congrArg Fin.val (congrFun heq ⟨p, hpS⟩)
     dsimp [e] at hp_fin
-    have hnn₁ : 0 ≤ v j₁.1 p % (m : ℤ) := Int.emod_nonneg _ (Int.natCast_ne_zero.mpr hm.ne')
-    have hnn₂ : 0 ≤ v j₂.1 p % (m : ℤ) := Int.emod_nonneg _ (Int.natCast_ne_zero.mpr hm.ne')
-    have hmod : v j₁.1 p % (m : ℤ) = v j₂.1 p % (m : ℤ) := by omega
+    have hnn₁ : 0 ≤ v j₁.val p % (m : ℤ) := Int.emod_nonneg _ (Int.natCast_ne_zero.mpr hm.ne')
+    have hnn₂ : 0 ≤ v j₂.val p % (m : ℤ) := Int.emod_nonneg _ (Int.natCast_ne_zero.mpr hm.ne')
+    have hmod : v j₁.val p % (m : ℤ) = v j₂.val p % (m : ℤ) := by omega
     exact hp_not (Int.dvd_iff_emod_eq_zero.mpr (Int.emod_eq_emod_iff_emod_sub_eq_zero.mp hmod))
-  let w : s → ℚ := fun j ↦ ∏ p : S, (p.1 : ℚ) ^ (v j.1 p.1 / (m : ℤ))
+  let w : s → ℚ := fun j ↦ ∏ p : S, (p.val : ℚ) ^ (v j.val p.val / (m : ℤ))
   have hw_ne : ∀ j : s, w j ≠ 0 := fun j ↦
-    Finset.prod_ne_zero_iff.mpr fun p _ ↦ zpow_ne_zero _ (Nat.cast_ne_zero.mpr (hS p.1 p.2).ne_zero)
+    Finset.prod_ne_zero_iff.mpr fun p _ ↦
+      zpow_ne_zero _ (Nat.cast_ne_zero.mpr (hS p.val p.property).ne_zero)
   have hprod_eq : ∀ j : s,
-      (∏ p ∈ (v j.1).support, (p : ℝ) ^ ((v j.1 p : ℝ) / (m : ℝ))) =
-        (w j : ℝ) * (∏ p : S, (p.1 : ℝ) ^ (((e j p : ℕ) : ℝ) / (m : ℝ))) := by
+      (∏ p ∈ (v j.val).support, (p : ℝ) ^ ((v j.val p : ℝ) / (m : ℝ))) =
+        (w j : ℝ) * (∏ p : S, (p.val : ℝ) ^ (((e j p : ℕ) : ℝ) / (m : ℝ))) := by
     intro j
-    have hsub : (v j.1).support ⊆ S := Finset.subset_biUnion_of_mem (fun j ↦ (v j).support) j.2
+    have hsub : (v j.val).support ⊆ S :=
+      Finset.subset_biUnion_of_mem (fun j ↦ (v j).support) j.property
     rw [Finset.prod_subset hsub (fun p _ hp ↦ by
       rw [Finsupp.notMem_support_iff.mp hp]
       simp)]
@@ -1319,19 +1327,19 @@ theorem linearIndependent_prod_rpow_of_good {ι : Type*} {m : ℕ} {v : ι → (
     simp_rw [Rat.cast_prod, Rat.cast_zpow, Rat.cast_natCast]
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun p _ ↦ ?_
-    have hp_pos : (0 : ℝ) < p.1 := Nat.cast_pos.mpr (hS p.1 p.2).pos
-    let q_z : ℤ := v j.1 p.1 / (m : ℤ)
-    let r_z : ℤ := v j.1 p.1 % (m : ℤ)
+    have hp_pos : (0 : ℝ) < p.val := Nat.cast_pos.mpr (hS p.val p.property).pos
+    let q_z : ℤ := v j.val p.val / (m : ℤ)
+    let r_z : ℤ := v j.val p.val % (m : ℤ)
     have hnn : 0 ≤ r_z := Int.emod_nonneg _ (Int.natCast_ne_zero.mpr hm.ne')
-    have hdiv_z : v j.1 p.1 = (m : ℤ) * q_z + r_z :=
-      (Int.mul_ediv_add_emod (v j.1 p.1) (m : ℤ)).symm
+    have hdiv_z : v j.val p.val = (m : ℤ) * q_z + r_z :=
+      (Int.mul_ediv_add_emod (v j.val p.val) (m : ℤ)).symm
     have he_val : ((e j p : ℕ) : ℝ) = (r_z : ℝ) := by
       have h_toNat : ((e j p : ℕ) : ℤ) = r_z := Int.toNat_of_nonneg hnn
       exact_mod_cast h_toNat
     have hm0 : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-    have hexp : ((v j.1 p.1 : ℤ) : ℝ) / (m : ℝ) =
+    have hexp : ((v j.val p.val : ℤ) : ℝ) / (m : ℝ) =
         (q_z : ℝ) + ((e j p : ℕ) : ℝ) / (m : ℝ) := by
-      have hdiv_r : ((v j.1 p.1 : ℤ) : ℝ) = (m : ℝ) * (q_z : ℝ) + (r_z : ℝ) := by
+      have hdiv_r : ((v j.val p.val : ℤ) : ℝ) = (m : ℝ) * (q_z : ℝ) + (r_z : ℝ) := by
         exact_mod_cast hdiv_z
       rw [he_val]
       field_simp [hm0]
@@ -1339,14 +1347,14 @@ theorem linearIndependent_prod_rpow_of_good {ι : Type*} {m : ℕ} {v : ι → (
     rw [hexp, Real.rpow_add hp_pos, Real.rpow_intCast]
   have hli := (linearIndependent_prod_rpow_prime_lt hm hS).comp e he_inj
   rw [Fintype.linearIndependent_iff] at hli
-  have hg' : ∑ j : s, (g j.1 * w j) •
-      (fun e₀ : S → Fin m ↦ ∏ p : S, (p.1 : ℝ) ^ (((e₀ p : ℕ) : ℝ) / (m : ℝ))) (e j) = 0 := by
+  have hg' : ∑ j : s, (g j.val * w j) •
+      (fun e₀ : S → Fin m ↦ ∏ p : S, (p.val : ℝ) ^ (((e₀ p : ℕ) : ℝ) / (m : ℝ))) (e j) = 0 := by
     rw [← hg, ← Finset.sum_attach s]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [Rat.smul_def, Rat.smul_def, hprod_eq j]
     push_cast
     ring
-  have hzero := hli (fun j ↦ g j.1 * w j) hg' ⟨i₀, hi₀⟩
+  have hzero := hli (fun j ↦ g j.val * w j) hg' ⟨i₀, hi₀⟩
   exact (mul_eq_zero.mp hzero).resolve_right (hw_ne ⟨i₀, hi₀⟩)
 
 /-- Non-vacuity witness: for `m = 3` and `Fin 2`, the prime-supported family

@@ -48,6 +48,11 @@ directional pair counts and directional energy, and prime-field witnesses on `ZM
   `FiniteFieldIncidence.dirEnergy`, `FiniteFieldIncidence.restrictedDirEnergy`,
   `FiniteFieldIncidence.dirEnergy_le_card_pow_four`,
   `FiniteFieldIncidence.restrictedDirEnergy_le_of_card_inter_le`.
+
+## References
+
+* Thang Pham, Steven Senger, Dung The Tran, *The Erdos-Falconer distance problem in the tree
+  setting*, arXiv:2203.10423 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

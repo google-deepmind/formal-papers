@@ -392,7 +392,7 @@ theorem exists_computable_factor_mul_fg {G : Type u} [Group G]
   · exact (hnot hw).elim
   · simp only [split, hdec]
     refine ⟨?_, ?_⟩
-    · rw [hcommH u]; exact (PH.lift u).2
+    · rw [hcommH u]; exact (PH.lift u).property
     · simpa [map_mul, map_inv] using huS
 
 /-- In a free group `FreeGroup (Fin n)`, any subset with a computable predicate on

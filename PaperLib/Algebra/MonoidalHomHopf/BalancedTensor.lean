@@ -25,6 +25,11 @@ Caenepeel–Goyvaerts ("Monoidal Hom-Hopf algebras", 2011):
   `MonoidalHom.instHomBimoduleBalancedTensor`.
 - `MonoidalHom.BalancedTensor.lid`, `MonoidalHom.BalancedTensor.rid`,
   `MonoidalHom.BalancedTensor.assoc`.
+
+## References
+
+* Serkan Karaçuha, *Covariant Differential Calculus Over Monoidal Hom-Hopf Algebras*,
+  arXiv:1905.10639 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -480,7 +485,7 @@ theorem isHomLeftLinear_lid : IsHomLeftLinear R A (lid R A N).toLinearMap := by
 /-- The inverse left Hom-unitor `(BalancedTensor.lid R A N).symm` is left `A`-Hom-linear. -/
 theorem isHomLeftLinear_lid_symm : IsHomLeftLinear R A (lid R A N).symm.toLinearMap := by
   refine (isHomLeftLinear_iff _).mpr ⟨isHomMap_lid_symm, fun b n ↦ ?_⟩
-  simp only [LinearEquiv.coe_coe, lid_symm_apply, hsmulLeft_tmul, ← twistInv_hsmulLeft]
+  simp only [LinearEquiv.coe_toLinearMap, lid_symm_apply, hsmulLeft_tmul, ← twistInv_hsmulLeft]
   rw [tmul_hsmulLeft]; simp
 
 end Lid
@@ -562,7 +567,7 @@ theorem isHomRightLinear_rid : IsHomRightLinear R A (rid R A M).toLinearMap := b
 /-- The inverse right Hom-unitor `(BalancedTensor.rid R A M).symm` is right `A`-Hom-linear. -/
 theorem isHomRightLinear_rid_symm : IsHomRightLinear R A (rid R A M).symm.toLinearMap := by
   refine (isHomRightLinear_iff _).mpr ⟨isHomMap_rid_symm, fun m c ↦ ?_⟩
-  simp only [LinearEquiv.coe_coe, rid_symm_apply, hsmulRight_tmul, ← twistInv_hsmulRight]
+  simp only [LinearEquiv.coe_toLinearMap, rid_symm_apply, hsmulRight_tmul, ← twistInv_hsmulRight]
   rw [tmul_hsmulRight]; simp
 
 end Rid
@@ -710,7 +715,7 @@ theorem isHomMap_assoc : IsHomMap (assoc R A B M N P).toLinearMap := by
   induction z using BalancedTensor.induction_on with
   | tmul m n => simp
   | add x y hx hy =>
-    simp only [add_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe, map_add] at hx hy ⊢
+    simp only [add_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_add] at hx hy ⊢
     rw [hx, hy]
 
 /-- The inverse balanced tensor associator `(BalancedTensor.assoc R A B M N P).symm` is a
@@ -721,7 +726,7 @@ theorem isHomMap_assoc_symm : IsHomMap (assoc R A B M N P).symm.toLinearMap := b
   induction w using BalancedTensor.induction_on with
   | tmul n p => simp
   | add x y hx hy =>
-    simp only [tmul_add, LinearMap.comp_apply, LinearEquiv.coe_coe, map_add] at hx hy ⊢
+    simp only [tmul_add, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_add] at hx hy ⊢
     rw [hx, hy]
 
 end Assoc

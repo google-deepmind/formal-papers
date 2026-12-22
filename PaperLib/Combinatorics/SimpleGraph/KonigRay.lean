@@ -43,6 +43,11 @@ of connected graphs with countable vertex neighborhoods.
   `SimpleGraph.optionNatStarGraph`, `SimpleGraph.isStar_optionStarGraph`,
   `SimpleGraph.isRayless_optionStarGraph`, `SimpleGraph.infinite_neighborSet_optionStarGraph_none`:
   concrete nontrivial positive and negative witnesses.
+
+## References
+
+* Oleksiy Dovgoshey, Olga Rovenska, *Labeled Trees Generating Separable and Locally Finite
+  Ultrametrics*, arXiv:2506.03853 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -426,7 +431,7 @@ theorem Connected.exists_infinite_neighborSet_or_exists_isRay {G : SimpleGraph V
       intro v p _ hp_inf
       have hdiff : (Ext p \ {v}).Infinite := hp_inf.sdiff (Set.finite_singleton v)
       have hsub : Ext p \ {v} ⊆
-          ⋃ u : G.neighborSet v, Ext (p.concat ((G.mem_neighborSet v u.1).mp u.2)) := by
+          ⋃ u : G.neighborSet v, Ext (p.concat ((G.mem_neighborSet v u.val).mp u.property)) := by
         rintro y ⟨⟨q, hq_path⟩, hyv⟩
         cases q with
         | nil => exact absurd rfl hyv
@@ -436,29 +441,32 @@ theorem Connected.exists_infinite_neighborSet_or_exists_isRay {G : SimpleGraph V
           rw [Walk.concat_eq_append, ← Walk.append_assoc]
           exact hq_path
       have hunion_inf :
-          (⋃ u : G.neighborSet v, Ext (p.concat ((G.mem_neighborSet v u.1).mp u.2))).Infinite :=
+          (⋃ u : G.neighborSet v, Ext (p.concat
+              ((G.mem_neighborSet v u.val).mp u.property))).Infinite :=
         hdiff.mono hsub
       have : Finite (G.neighborSet v) := (hdeg v).to_subtype
       obtain ⟨u, hu_inf⟩ :
-          ∃ u : G.neighborSet v, (Ext (p.concat ((G.mem_neighborSet v u.1).mp u.2))).Infinite := by
+          ∃ u : G.neighborSet v, (Ext (p.concat
+              ((G.mem_neighborSet v u.val).mp u.property))).Infinite := by
         by_contra! hall
         exact hunion_inf (Set.finite_iUnion hall)
       obtain ⟨_, q', hq'_path⟩ := hu_inf.nonempty
-      exact ⟨u.1, (G.mem_neighborSet v u.1).mp u.2, isPath_of_append_left hq'_path, hu_inf⟩
+      exact ⟨u.val, (G.mem_neighborSet v u.val).mp u.property, isPath_of_append_left hq'_path,
+          hu_inf⟩
     let State := {s : Σ v : V, G.Walk v₀ v // s.2.IsPath ∧ (Ext s.2).Infinite}
-    let nextVert (s : State) : V := (hstep s.1.2 s.2.1 s.2.2).choose
-    let nextAdj (s : State) : G.Adj s.1.1 (nextVert s) :=
-      (hstep s.1.2 s.2.1 s.2.2).choose_spec.choose
+    let nextVert (s : State) : V := (hstep s.val.2 s.property.1 s.property.2).choose
+    let nextAdj (s : State) : G.Adj s.val.1 (nextVert s) :=
+      (hstep s.val.2 s.property.1 s.property.2).choose_spec.choose
     let next (s : State) : State :=
-      ⟨⟨nextVert s, s.1.2.concat (nextAdj s)⟩,
-        (hstep s.1.2 s.2.1 s.2.2).choose_spec.choose_spec⟩
+      ⟨⟨nextVert s, s.val.2.concat (nextAdj s)⟩,
+        (hstep s.val.2 s.property.1 s.property.2).choose_spec.choose_spec⟩
     let seq : ℕ → State :=
       Nat.rec ⟨⟨v₀, Walk.nil⟩, Walk.IsPath.nil, hbase⟩ fun _ s ↦ next s
-    let r : ℕ → V := fun n ↦ (seq n).1.1
+    let r : ℕ → V := fun n ↦ (seq n).val.1
     have hsupport_step : ∀ n : ℕ,
-        (seq (n + 1)).1.2.support = (seq n).1.2.support ++ [r (n + 1)] := fun n ↦
-      Walk.support_concat (seq n).1.2 (nextAdj (seq n))
-    have hmem_support : ∀ {m n : ℕ}, m ≤ n → r m ∈ (seq n).1.2.support := by
+        (seq (n + 1)).val.2.support = (seq n).val.2.support ++ [r (n + 1)] := fun n ↦
+      Walk.support_concat (seq n).val.2 (nextAdj (seq n))
+    have hmem_support : ∀ {m n : ℕ}, m ≤ n → r m ∈ (seq n).val.2.support := by
       intro m n hmn
       induction n with
       | zero =>
@@ -470,8 +478,8 @@ theorem Connected.exists_infinite_neighborSet_or_exists_isRay {G : SimpleGraph V
         · exact Walk.end_mem_support _
         · rw [hsupport_step n]
           exact List.mem_append_left _ (ih (Nat.lt_succ_iff.mp hlt))
-    have hnot_mem_support : ∀ n : ℕ, r (n + 1) ∉ (seq n).1.2.support := fun n hmem ↦ by
-      have hnd : (seq (n + 1)).1.2.support.Nodup := (seq (n + 1)).2.1.support_nodup
+    have hnot_mem_support : ∀ n : ℕ, r (n + 1) ∉ (seq n).val.2.support := fun n hmem ↦ by
+      have hnd : (seq (n + 1)).val.2.support.Nodup := (seq (n + 1)).property.1.support_nodup
       rw [hsupport_step n, List.nodup_append] at hnd
       exact hnd.2.2 (r (n + 1)) hmem (r (n + 1)) (List.mem_singleton_self _) rfl
     have hlt_ne : ∀ {a b : ℕ}, a < b → r a ≠ r b := by
@@ -521,7 +529,7 @@ theorem Subgraph.Connected.infinite_verts_iff_exists_isRay_or_exists_isStar_infi
         ⟨Subtype.val_injective.comp hr'.1, fun n ↦ H.adj_sub (hr'.2 n)⟩
       refine ⟨G.raySubgraph hr, ⟨?_, ?_⟩, Subgraph.isRay_raySubgraph G hr⟩
       · rintro _ ⟨n, rfl⟩
-        exact (r' n).2
+        exact (r' n).property
       · rintro u v ⟨n, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
         · exact hr'.2 n
         · exact (hr'.2 n).symm

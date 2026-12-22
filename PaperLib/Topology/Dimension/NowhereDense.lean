@@ -5,6 +5,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.ChartedSpace
 
 import PaperLib.Topology.Dimension.EuclideanDimension
+import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.Metrizable.Urysohn
 
@@ -50,8 +51,8 @@ private lemma hasCoveringDimLT_of_finite_isClosed_subset_cover {X α : Type*} [T
     (hcov : S ⊆ ⋃ i, C i) {k : ℕ} (hdim : ∀ i, HasCoveringDimLT (C i) k) :
     HasCoveringDimLT S k :=
   hasCoveringDimLT_of_finite_closed_cover (F := fun i ↦ (Subtype.val : S → X) ⁻¹' C i)
-    (fun i ↦ (hC_closed i).preimage continuous_subtype_val) (eq_univ_of_forall fun x ↦ by
-      obtain ⟨i, hxi⟩ := mem_iUnion.mp (hcov x.2); exact mem_iUnion.mpr ⟨i, hxi⟩)
+    (fun i ↦ (hC_closed i).preimage continuous_subtypeVal) (eq_univ_of_forall fun x ↦ by
+      obtain ⟨i, hxi⟩ := mem_iUnion.mp (hcov x.property); exact mem_iUnion.mpr ⟨i, hxi⟩)
     fun i ↦ ((Set.subtypePreimageHomeomorph (hCS i)).hasCoveringDimLT k).mpr (hdim i)
 end PrivateHelpers
 
@@ -163,12 +164,12 @@ theorem hasCoveringDimLT_boxBoundary (a b : EuclideanSpace ℝ (Fin n)) :
       · have : CompactSpace (Face (i, s)) := isCompact_iff_compactSpace.mp
           ((isCompact_boxBoundary a b).of_isClosed_subset (hFc (i, s)) (hFs (i, s)))
         let g : Face (i, s) → univ.pi fun j : Fin m ↦ Icc (a (i.succAbove j)) (b (i.succAbove j)) :=
-          fun x ↦ ⟨fun j ↦ x.1 (i.succAbove j), fun j _ ↦ x.2.1 (i.succAbove j)⟩
+          fun x ↦ ⟨fun j ↦ x.val (i.succAbove j), fun j _ ↦ x.property.1 (i.succAbove j)⟩
         have hg_cont : Continuous g := (continuous_pi fun j ↦
           (PiLp.continuous_apply 2 (fun _ : Fin (m + 1) ↦ ℝ) (i.succAbove j)).comp
-            continuous_subtype_val).subtype_mk _
+            continuous_subtypeVal).subtype_mk _
         have hg_inj : Function.Injective g := fun x₁ x₂ h ↦ Subtype.ext <| PiLp.ext fun k ↦
-          if hki : k = i then hki ▸ x₁.2.2.trans x₂.2.2.symm else
+          if hki : k = i then hki ▸ x₁.property.2.trans x₂.property.2.symm else
             let ⟨j, hj⟩ := Fin.exists_succAbove_eq hki; hj ▸ congr_fun (congr_arg Subtype.val h) j
         exact (hg_cont.isClosedEmbedding hg_inj).hasCoveringDimLE (hasCoveringDimLE_pi_Icc m _ _)
     · push Not at hab; obtain ⟨i₀, hi₀⟩ := hab
@@ -362,16 +363,16 @@ theorem interior_eq_empty_of_hasCoveringDimLT {m : ℕ} {A : Set (EuclideanSpace
   let Cube : Set (EuclideanSpace ℝ (Fin m)) := euclideanBox 0 (WithLp.toLp 2 fun _ ↦ (1 : ℝ))
   have : CompactSpace Cube := isCompact_iff_compactSpace.mp (isCompact_euclideanBox _ _)
   let δ : ℝ := r / ((m : ℝ) + 2); have hδ_pos : 0 < δ := div_pos hr_pos (by positivity)
-  have hf_mem : ∀ u : Cube, x₀ + δ • u.1 ∈ A := fun u ↦ by
+  have hf_mem : ∀ u : Cube, x₀ + δ • u.val ∈ A := fun u ↦ by
     refine interior_subset (hr_sub (mem_ball.mpr ?_))
     rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hδ_pos.le]
-    have hu : ‖u.1‖ ≤ (m : ℝ) + 1 := by
-      simpa using dist_le_of_mem_euclideanBox zero_le_one (fun _ ↦ by simp) u.2
+    have hu : ‖u.val‖ ≤ (m : ℝ) + 1 := by
+      simpa using dist_le_of_mem_euclideanBox zero_le_one (fun _ ↦ by simp) u.property
         (fun _ ↦ ⟨le_rfl, zero_le_one⟩)
     exact (mul_le_mul_of_nonneg_left hu hδ_pos.le).trans_lt
       ((mul_lt_mul_of_pos_left (by linarith) hδ_pos).trans_eq (div_mul_cancel₀ r (by positivity)))
   exact not_hasCoveringDimLT_unitCube m <|
-    (((continuous_const.add (continuous_subtype_val.const_smul δ)).subtype_mk
+    (((continuous_const.add (continuous_subtypeVal.const_smul δ)).subtype_mk
       hf_mem).isClosedEmbedding fun _ _ h ↦ Subtype.ext <| smul_right_injective _ hδ_pos.ne'
         (add_left_cancel (congr_arg Subtype.val h))).hasCoveringDimLT hA
 
@@ -390,7 +391,7 @@ private lemma disjoint_cubicalGrid_boxBoundary_openBox {m N : ℕ} {R δ : ℝ} 
   refine Set.disjoint_left.mpr fun y ⟨hy_box, hy_no⟩ hy_open ↦ ?_
   simp only [mem_euclideanOpenBox_iff, not_forall] at hy_no; obtain ⟨i, hi⟩ := hy_no
   obtain ⟨k : ℕ, hk⟩ : ∃ k : ℕ, y i = -R + (k : ℝ) * δ := (eq_or_lt_of_le (hy_box i).1).elim
-    (fun h1 ↦ ⟨(β i).1, h1.symm⟩) fun h1 ↦ ⟨(β i).1 + 1, by
+    (fun h1 ↦ ⟨(β i).val, h1.symm⟩) fun h1 ↦ ⟨(β i).val + 1, by
       rw [le_antisymm (hy_box i).2 (not_lt.mp fun h2 ↦ hi ⟨h1, h2⟩), cubicalGridUpper_apply]
       push_cast; ring⟩
   obtain ⟨hl, hu⟩ := hy_open i
@@ -513,9 +514,9 @@ private lemma hasCoveringDimLT_of_isCompact_of_interior_eq_empty_succ {m : ℕ}
         (fun i ↦ by simp [a, b]; linarith)
         (euclideanOpenBox_subset_euclideanBox (a β) (b β) hx_open) hz_bd.1).trans_lt hδ_lt⟩
   exact ⟨S₀, isCompact_iUnion fun α ↦ isCompact_boxBoundary (a α) (b α), hS₀_dim,
-    fun x ↦ ⟨gridCompose R δ p allIdx x.1, (h_end x.1 x.2).1⟩,
+    fun x ↦ ⟨gridCompose R δ p allIdx x.val, (h_end x.val x.property).1⟩,
     ((hcont_all.mono fun x hx ↦ ⟨x, hx, Or.inl rfl⟩).comp_continuous
-      continuous_subtype_val fun x ↦ x.2).subtype_mk _, fun x ↦ (h_end x.1 x.2).2⟩
+      continuous_subtypeVal fun x ↦ x.property).subtype_mk _, fun x ↦ (h_end x.val x.property).2⟩
 
 /-- **Hurewicz–Wallman Euclidean nowhere-dense theorem** (closed subset form): a closed subset
 $F \subseteq \mathbb{R}^m$ satisfies `HasCoveringDimLT F m` if and only if `interior F = ∅`. -/
@@ -525,10 +526,10 @@ theorem IsClosed.hasCoveringDimLT_iff_interior_eq_empty {m : ℕ}
   refine ⟨interior_eq_empty_of_hasCoveringDimLT, fun hint ↦ ?_⟩
   rcases m with _ | m
   · have hF_emp : F = ∅ := by rwa [← (isOpen_discrete F).interior_eq]
-    have : IsEmpty F := ⟨fun x ↦ by rw [hF_emp] at x; exact x.2⟩
+    have : IsEmpty F := ⟨fun x ↦ by rw [hF_emp] at x; exact x.property⟩
     exact hasCoveringDimLT_of_isEmpty F 0
-  · refine hasCoveringDimLT_of_closed_shells (f := fun x : F ↦ ‖x.1‖)
-      (continuous_norm.comp continuous_subtype_val) (fun x ↦ norm_nonneg x.1) fun N ↦ ?_
+  · refine hasCoveringDimLT_of_closed_shells (f := fun x : F ↦ ‖x.val‖)
+      (continuous_norm.comp continuous_subtypeVal) (fun x ↦ norm_nonneg x.val) fun N ↦ ?_
     let G : Set (EuclideanSpace ℝ (Fin (m + 1))) :=
       (fun y : EuclideanSpace ℝ (Fin (m + 1)) ↦ ‖y‖) ⁻¹' Icc (N : ℝ) ((N : ℝ) + 1)
     have hFG_comp : IsCompact (F ∩ G) := Metric.isCompact_of_isClosed_isBounded
@@ -567,7 +568,7 @@ theorem hasCoveringDimLT_sphere_two :
 theorem not_hasCoveringDimLT_closedBall_two :
     ¬ HasCoveringDimLT (Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) 2 := by
   rw [Metric.isClosed_closedBall.hasCoveringDimLT_iff_interior_eq_empty]
-  exact nonempty_iff_ne_empty.mp ⟨0, interior_maximal Metric.ball_subset_closedBall
+  exact ne_empty_iff_nonempty.mpr ⟨0, interior_maximal Metric.ball_subset_closedBall
     Metric.isOpen_ball (Metric.mem_ball_self zero_lt_one)⟩
 end EuclideanNowhereDense
 
@@ -580,36 +581,37 @@ variable {M H : Type*} [TopologicalSpace M] [TopologicalSpace H]
 $K \cap (\mathrm{source}(e) \cap e^{-1}(B))$ and $B \cap (e^{-1})^{-1}(K)$. -/
 def restrictPreimageHomeomorph (hB : B ⊆ e.target) (K : Set M) :
     ↥(K ∩ (e.source ∩ e ⁻¹' B)) ≃ₜ ↥(B ∩ e.symm ⁻¹' K) where
-  toFun y := ⟨e y.1, y.2.2.2, by rw [mem_preimage, e.left_inv y.2.2.1]; exact y.2.1⟩
-  invFun z := ⟨e.symm z.1, z.2.2, e.map_target (hB z.2.1),
-    by rw [mem_preimage, e.right_inv (hB z.2.1)]; exact z.2.1⟩
-  left_inv y := Subtype.ext (e.left_inv y.2.2.1)
-  right_inv z := Subtype.ext (e.right_inv (hB z.2.1))
-  continuous_toFun := (e.continuousOn.comp_continuous continuous_subtype_val
-    fun y ↦ y.2.2.1).subtype_mk _
-  continuous_invFun := (e.continuousOn_symm.comp_continuous continuous_subtype_val
-    fun z ↦ hB z.2.1).subtype_mk _
+  toFun y := ⟨e y.val, y.property.2.2, by rw [mem_preimage, e.left_inv y.property.2.1]; exact
+      y.property.1⟩
+  invFun z := ⟨e.symm z.val, z.property.2, e.map_target (hB z.property.1),
+    by rw [mem_preimage, e.right_inv (hB z.property.1)]; exact z.property.1⟩
+  left_inv y := Subtype.ext (e.left_inv y.property.2.1)
+  right_inv z := Subtype.ext (e.right_inv (hB z.property.1))
+  continuous_toFun := (e.continuousOn.comp_continuous continuous_subtypeVal
+    fun y ↦ y.property.2.1).subtype_mk _
+  continuous_invFun := (e.continuousOn_symm.comp_continuous continuous_subtypeVal
+    fun z ↦ hB z.property.1).subtype_mk _
 
 /-- Forward evaluation of `OpenPartialHomeomorph.restrictPreimageHomeomorph`. -/
 @[simp, grind =] theorem restrictPreimageHomeomorph_apply (hB : B ⊆ e.target) (K : Set M)
-    (y : ↥(K ∩ (e.source ∩ e ⁻¹' B))) : ((e.restrictPreimageHomeomorph hB K y) : H) = e y.1 := rfl
+    (y : ↥(K ∩ (e.source ∩ e ⁻¹' B))) : ((e.restrictPreimageHomeomorph hB K y) : H) = e y.val := rfl
 
 /-- Inverse evaluation of `OpenPartialHomeomorph.restrictPreimageHomeomorph`. -/
 @[simp, grind =] theorem restrictPreimageHomeomorph_symm_apply (hB : B ⊆ e.target) (K : Set M)
     (z : ↥(B ∩ e.symm ⁻¹' K)) :
-    (((e.restrictPreimageHomeomorph hB K).symm z) : M) = e.symm z.1 := rfl
+    (((e.restrictPreimageHomeomorph hB K).symm z) : M) = e.symm z.val := rfl
 
 /-- When $B \subseteq \mathrm{target}(e)$ is compact and $K \subseteq M$ is closed,
 $B \cap (e^{-1})^{-1}(K)$ is compact in $H$. -/
 theorem isCompact_inter_symm_preimage (hB_comp : IsCompact B) (hB : B ⊆ e.target) {K : Set M}
     (hK : IsClosed K) : IsCompact (B ∩ e.symm ⁻¹' K) := by
   have : CompactSpace B := isCompact_iff_compactSpace.mp hB_comp
-  have hcl : IsClosed {z : B | e.symm z.1 ∈ K} :=
-    hK.preimage (e.continuousOn_symm.comp_continuous continuous_subtype_val fun z ↦ hB z.2)
-  have himg : (Subtype.val : B → H) '' {z : B | e.symm z.1 ∈ K} = B ∩ e.symm ⁻¹' K := by
+  have hcl : IsClosed {z : B | e.symm z.val ∈ K} :=
+    hK.preimage (e.continuousOn_symm.comp_continuous continuous_subtypeVal fun z ↦ hB z.property)
+  have himg : (Subtype.val : B → H) '' {z : B | e.symm z.val ∈ K} = B ∩ e.symm ⁻¹' K := by
     ext z; simp only [mem_image, mem_ofPred_eq, mem_inter_iff, mem_preimage]
-    exact ⟨fun ⟨w, hw, heq⟩ ↦ heq ▸ ⟨w.2, hw⟩, fun ⟨hzB, hzK⟩ ↦ ⟨⟨z, hzB⟩, hzK, rfl⟩⟩
-  exact himg ▸ hcl.isCompact.image continuous_subtype_val
+    exact ⟨fun ⟨w, hw, heq⟩ ↦ heq ▸ ⟨w.property, hw⟩, fun ⟨hzB, hzK⟩ ↦ ⟨⟨z, hzB⟩, hzK, rfl⟩⟩
+  exact himg ▸ hcl.isCompact.image continuous_subtypeVal
 
 /-- When $B \subseteq \mathrm{target}(e)$ is compact and $K \subseteq M$ is closed,
 $K \cap (\mathrm{source}(e) \cap e^{-1}(B))$ is compact in $M$. -/
@@ -698,14 +700,15 @@ private lemma hasCoveringDimLT_of_isCompact_of_chart_bound {K : Set M} (hK : IsC
     (fun x ↦ (e x).isOpen_inter_preimage Metric.isOpen_ball)
     (fun x _ ↦ mem_iUnion.mpr ⟨x, mem_chart_source _ x, Metric.mem_ball_self (hr_pos x)⟩)
   refine hasCoveringDimLT_of_finite_isClosed_subset_cover
-    (C := fun x : t ↦ K ∩ ((e x.1).source ∩ (e x.1) ⁻¹' Metric.closedBall (e x.1 x.1) (r x.1)))
-    (fun x ↦ ((e x.1).isCompact_inter_source_inter_preimage
-      (isCompact_closedBall _ _) (hr_sub x.1) hK.isClosed).isClosed) (fun _ ↦ inter_subset_left)
+    (C := fun x : t ↦ K ∩ ((e x.val).source ∩ (e x.val) ⁻¹' Metric.closedBall (e x.val x.val)
+        (r x.val)))
+    (fun x ↦ ((e x.val).isCompact_inter_source_inter_preimage
+      (isCompact_closedBall _ _) (hr_sub x.val) hK.isClosed).isClosed) (fun _ ↦ inter_subset_left)
     (fun y hyK ↦ by
       obtain ⟨x, hxt, hyU⟩ := mem_iUnion₂.mp (ht_cov hyK)
       exact mem_iUnion.mpr ⟨⟨x, hxt⟩, hyK, hyU.1, Metric.ball_subset_closedBall hyU.2⟩)
-    fun x ↦ ((e x.1).restrictPreimageHomeomorph (hr_sub x.1) K |>.hasCoveringDimLT k).mpr
-      (hchart (e x.1) _ (isCompact_closedBall _ _) (hr_sub x.1))
+    fun x ↦ ((e x.val).restrictPreimageHomeomorph (hr_sub x.val) K |>.hasCoveringDimLT k).mpr
+      (hchart (e x.val) _ (isCompact_closedBall _ _) (hr_sub x.val))
 
 /-- Every compact subset $K$ of a Hausdorff $m$-manifold $M$ satisfies `HasCoveringDimLE K m`. -/
 theorem hasCoveringDimLE_of_isCompact {K : Set M} (hK : IsCompact K) : HasCoveringDimLE K m :=
@@ -791,8 +794,8 @@ theorem hasCoveringDimLT_iff_interior_eq_empty_of_isClosed {F : Set M} (hF : IsC
     HasCoveringDimLT F m ↔ interior F = ∅ := by
   refine ⟨interior_eq_empty_of_hasCoveringDimLT, fun hint ↦ ?_⟩
   obtain ⟨K, hK_lf, hK_comp, hK_cov⟩ := exists_locallyFinite_compact_cover m M
-  refine (hK_lf.preimage_continuous continuous_subtype_val).hasCoveringDimLT_of_isClosed_cover
-    (fun x ↦ (hK_comp x).isClosed.preimage continuous_subtype_val)
+  refine (hK_lf.preimage_continuous continuous_subtypeVal).hasCoveringDimLT_of_isClosed_cover
+    (fun x ↦ (hK_comp x).isClosed.preimage continuous_subtypeVal)
     (by rw [← preimage_iUnion, hK_cov, preimage_univ]) fun x ↦ ?_
   exact ((Set.subtypeInterHomeomorph F (K x)).hasCoveringDimLT m).mpr
     (hasCoveringDimLT_of_isCompact_of_interior_eq_empty ((hK_comp x).inter_left hF)

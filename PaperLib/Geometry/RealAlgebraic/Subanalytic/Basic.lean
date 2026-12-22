@@ -50,6 +50,11 @@ projection `Prod.snd '' A`. Testing every `x ∈ E` defines globally subanalytic
   `PaperLib.Subanalytic.IsSubanalyticOn.preimage_of_isBounded_image`,
   `PaperLib.Subanalytic.IsSubanalyticOn.comp_of_isBounded_image`:
   subanalytic maps and bounded projection rules.
+
+## References
+
+* Louis Shuo Wang, *Introduction to Exact Penalization for Mathematical Programming with
+  Equilibrium Constraints*, arXiv:2605.00387 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

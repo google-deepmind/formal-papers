@@ -2,6 +2,8 @@ module
 
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.GaussSum
 
+import Mathlib.Algebra.Group.Graph
+
 /-!
 # Orthogonal-complement lattice, adjoint homomorphisms, indexed sums, and integer twists
 
@@ -193,14 +195,14 @@ def orthogonalComplementOrderIso (hA : A.IsNondegenerate) :
     AddSubgroup A ≃o (AddSubgroup A)ᵒᵈ where
   toFun H := OrderDual.toDual (A.orthogonalComplement H)
   invFun H := A.orthogonalComplement (OrderDual.ofDual H)
-  left_inv H := IsNondegenerate.orthogonalComplement_orthogonalComplement A hA H
+  left_inv H := hA.orthogonalComplement_orthogonalComplement H
   right_inv H := OrderDual.toDual_inj.mpr
-    (IsNondegenerate.orthogonalComplement_orthogonalComplement A hA (OrderDual.ofDual H))
+    (hA.orthogonalComplement_orthogonalComplement (OrderDual.ofDual H))
   map_rel_iff' {H K} := by
     change A.orthogonalComplement K ≤ A.orthogonalComplement H ↔ H ≤ K
     refine ⟨fun h ↦ ?_, fun h ↦ A.orthogonalComplement_anti h⟩
-    rw [← IsNondegenerate.orthogonalComplement_orthogonalComplement A hA H,
-      ← IsNondegenerate.orthogonalComplement_orthogonalComplement A hA K]
+    rw [← hA.orthogonalComplement_orthogonalComplement H,
+      ← hA.orthogonalComplement_orthogonalComplement K]
     exact A.orthogonalComplement_anti h
 
 /-- Explicit action of `orthogonalComplementOrderIso` into the dual subgroup lattice. -/
@@ -230,25 +232,22 @@ theorem orthogonalComplementOrderIso_eq_toDual_iff (hA : A.IsNondegenerate) (H :
 theorem IsNondegenerate.orthogonalComplement_eq_bot_iff (hA : A.IsNondegenerate)
     (H : AddSubgroup A) :
     A.orthogonalComplement H = ⊥ ↔ H = ⊤ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ IsNondegenerate.orthogonalComplement_top_eq_bot A hA⟩
-  rw [← IsNondegenerate.orthogonalComplement_orthogonalComplement A hA H, h,
-    A.orthogonalComplement_bot]
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ hA.orthogonalComplement_top_eq_bot⟩
+  rw [← hA.orthogonalComplement_orthogonalComplement H, h, A.orthogonalComplement_bot]
 
 /-- In a nondegenerate finite bilinear module, `H⊥ = ⊤` if and only if `H = ⊥`. -/
 theorem IsNondegenerate.orthogonalComplement_eq_top_iff (hA : A.IsNondegenerate)
     (H : AddSubgroup A) :
     A.orthogonalComplement H = ⊤ ↔ H = ⊥ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ A.orthogonalComplement_bot⟩
-  rw [← IsNondegenerate.orthogonalComplement_orthogonalComplement A hA H, h,
-    IsNondegenerate.orthogonalComplement_top_eq_bot A hA]
+  rw [← hA.orthogonalComplement_orthogonalComplement H, h, hA.orthogonalComplement_top_eq_bot]
 
 /-- In a nondegenerate finite bilinear module, `H` is coisotropic (`H⊥ ≤ H`) if and only if `H⊥`
 is isotropic (`H⊥ ≤ H⊥⊥`). -/
 theorem IsNondegenerate.orthogonalComplement_le_iff_isIsotropic (hA : A.IsNondegenerate)
     (H : AddSubgroup A) :
     A.orthogonalComplement H ≤ H ↔ A.IsIsotropic (A.orthogonalComplement H) := by
-  rw [A.isIsotropic_iff_le_orthogonalComplement,
-    IsNondegenerate.orthogonalComplement_orthogonalComplement A hA H]
+  rw [A.isIsotropic_iff_le_orthogonalComplement, hA.orthogonalComplement_orthogonalComplement H]
 
 /-- Canonical Pontryagin group isomorphism `A ⧸ H⊥ ≃+ CharacterModule H` for a subgroup `H` of a
 nondegenerate finite bilinear module `A`, descending `A.pairingRestrict H`. -/
@@ -256,14 +255,14 @@ noncomputable def quotientOrthogonalComplementEquiv (hA : A.IsNondegenerate) (H 
     (A ⧸ A.orthogonalComplement H) ≃+ CharacterModule H :=
   (QuotientAddGroup.quotientAddEquivOfEq (A.pairingRestrict_ker H).symm).trans
     (QuotientAddGroup.quotientKerEquivOfSurjective (A.pairingRestrict H)
-      (IsNondegenerate.pairingRestrict_surjective A hA H))
+      (hA.pairingRestrict_surjective H))
 
 /-- Explicit quotient-kernel factorization defining `quotientOrthogonalComplementEquiv`. -/
 theorem quotientOrthogonalComplementEquiv_def (hA : A.IsNondegenerate) (H : AddSubgroup A) :
     quotientOrthogonalComplementEquiv hA H =
       (QuotientAddGroup.quotientAddEquivOfEq (A.pairingRestrict_ker H).symm).trans
         (QuotientAddGroup.quotientKerEquivOfSurjective (A.pairingRestrict H)
-          (IsNondegenerate.pairingRestrict_surjective A hA H)) := rfl
+          (hA.pairingRestrict_surjective H)) := rfl
 
 /-- Action of `quotientOrthogonalComplementEquiv` on a coset `x + H⊥` as the restricted pairing
 character `A.pairingRestrict H x`. -/
@@ -284,8 +283,8 @@ noncomputable def orthogonalComplementEquivCharacterQuotient (hA : A.IsNondegene
     (H : AddSubgroup A) :
     A.orthogonalComplement H ≃+ CharacterModule (A ⧸ H) :=
   AddEquiv.ofBijective
-    ({ toFun := fun x ↦ QuotientAddGroup.lift H (A.pairing x.1) fun y hy ↦
-        AddMonoidHom.mem_ker.mpr ((A.mem_orthogonalComplement_iff H x.1).mp x.2 y hy)
+    ({ toFun := fun x ↦ QuotientAddGroup.lift H (A.pairing x.val) fun y hy ↦
+        AddMonoidHom.mem_ker.mpr ((A.mem_orthogonalComplement_iff H x.val).mp x.property y hy)
        map_zero' := by
          ext q
          obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective q
@@ -293,15 +292,15 @@ noncomputable def orthogonalComplementEquivCharacterQuotient (hA : A.IsNondegene
        map_add' := fun x y ↦ by
          ext q
          obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective q
-         exact A.pairing_add_left x.1 y.1 z } :
+         exact A.pairing_add_left x.val y.val z } :
       A.orthogonalComplement H →+ CharacterModule (A ⧸ H))
-    ⟨fun x y hxy ↦ Subtype.ext <| IsNondegenerate.injective A hA <| CharacterModule.ext A fun z ↦
+    ⟨fun x y hxy ↦ Subtype.ext <| hA.injective <| CharacterModule.ext A fun z ↦
       DFunLike.congr_fun hxy (QuotientAddGroup.mk z), fun ψ ↦ by
       let χ : CharacterModule A :=
         { toFun := fun z ↦ ψ (QuotientAddGroup.mk z)
           map_zero' := by rw [QuotientAddGroup.mk_zero, map_zero]
           map_add' := fun u v ↦ by rw [QuotientAddGroup.mk_add, map_add] }
-      obtain ⟨x, hx⟩ := IsNondegenerate.surjective A hA χ
+      obtain ⟨x, hx⟩ := hA.surjective χ
       have hxH : x ∈ A.orthogonalComplement H := by
         rw [A.mem_orthogonalComplement_iff]
         intro y hy
@@ -315,15 +314,16 @@ noncomputable def orthogonalComplementEquivCharacterQuotient (hA : A.IsNondegene
 theorem orthogonalComplementEquivCharacterQuotient_def (hA : A.IsNondegenerate)
     (H : AddSubgroup A) (x : A.orthogonalComplement H) :
     orthogonalComplementEquivCharacterQuotient hA H x =
-      QuotientAddGroup.lift H (A.pairing x.1) fun y hy ↦
-        AddMonoidHom.mem_ker.mpr ((A.mem_orthogonalComplement_iff H x.1).mp x.2 y hy) := rfl
+      QuotientAddGroup.lift H (A.pairing x.val) fun y hy ↦
+        AddMonoidHom.mem_ker.mpr ((A.mem_orthogonalComplement_iff H x.val).mp x.property y hy) :=
+          rfl
 
 /-- Evaluation of the character `orthogonalComplementEquivCharacterQuotient hA H x` on `z + H`. -/
 @[simp]
 theorem orthogonalComplementEquivCharacterQuotient_apply_mk (hA : A.IsNondegenerate)
     (H : AddSubgroup A) (x : A.orthogonalComplement H) (z : A) :
     orthogonalComplementEquivCharacterQuotient hA H x (QuotientAddGroup.mk z) =
-      A.pairing x.1 z := rfl
+      A.pairing x.val z := rfl
 
 /-- Nontrivial boundary witness showing that `(H ⊓ K)⊥ = H⊥ ⊔ K⊥` fails without the radical
 containment hypothesis: on `(zmodStandard 2).prod B₀` where `B₀` is `ZMod 2` with the zero pairing
@@ -409,7 +409,7 @@ theorem eq_adjoint_iff (hA : A.IsNondegenerate) (hB : B.IsNondegenerate) (f : A 
     (g : B →+ A) :
     g = adjoint hA hB f ↔ ∀ x y, A.pairing (g y) x = B.pairing y (f x) := by
   refine ⟨fun h x y ↦ h ▸ pairing_adjoint_left hA hB f y x, fun h ↦ ?_⟩
-  ext y; apply IsNondegenerate.injective A hA; ext x
+  ext y; apply hA.injective; ext x
   rw [h x y, pairing_adjoint_left]
 
 /-- The adjoint of the identity homomorphism on a nondegenerate module `A` is the identity. -/
@@ -540,7 +540,7 @@ theorem ker_adjoint (hA : A.IsNondegenerate) (hB : B.IsNondegenerate) (f : A →
     (adjoint hA hB f).ker = B.orthogonalComplement f.range := by
   ext y
   rw [AddMonoidHom.mem_ker, B.mem_orthogonalComplement_iff]
-  refine ⟨?_, fun hy ↦ IsNondegenerate.eq_zero_of_forall_pairing_eq_zero A hA fun x ↦ ?_⟩
+  refine ⟨?_, fun hy ↦ hA.eq_zero_of_forall_pairing_eq_zero fun x ↦ ?_⟩
   · rintro hy _ ⟨x, rfl⟩; rw [← pairing_adjoint_left hA hB f, hy, A.pairing_zero_left]
   · rw [pairing_adjoint_left]; exact hy (f x) ⟨x, rfl⟩
 
@@ -548,7 +548,7 @@ theorem ker_adjoint (hA : A.IsNondegenerate) (hB : B.IsNondegenerate) (f : A →
 @[simp]
 theorem range_adjoint (hA : A.IsNondegenerate) (hB : B.IsNondegenerate) (f : A →+ B) :
     (adjoint hA hB f).range = A.orthogonalComplement f.ker := by
-  rw [← IsNondegenerate.orthogonalComplement_orthogonalComplement A hA (adjoint hA hB f).range,
+  rw [← hA.orthogonalComplement_orthogonalComplement (adjoint hA hB f).range,
     ← ker_adjoint hB hA (adjoint hA hB f), adjoint_adjoint]
 
 /-- The adjoint `f*` is injective if and only if `f` is surjective. -/
@@ -571,7 +571,7 @@ theorem map_pairing_iff_adjoint_comp_eq_id (hA : A.IsNondegenerate) (hB : B.IsNo
     (∀ x x', B.pairing (f x) (f x') = A.pairing x x') ↔
       (adjoint hA hB f).comp f = AddMonoidHom.id A := by
   refine ⟨fun hf ↦ ?_, fun hf x x' ↦ ?_⟩
-  · ext x; apply IsNondegenerate.injective A hA; ext x'
+  · ext x; apply hA.injective; ext x'
     rw [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, pairing_adjoint_left, hf]
   · have hfx : adjoint hA hB f (f x) = x := DFunLike.congr_fun hf x
     rw [← pairing_adjoint_left hA hB f, hfx]
@@ -756,7 +756,7 @@ theorem IsNondegenerate.radical_twist {A : FiniteBilinearModule.{u}} (hA : A.IsN
     (A.twist k).radical = (zsmulAddGroupHom (α := A) k).ker := by
   ext x
   rw [(A.twist k).mem_radical_iff, AddMonoidHom.mem_ker, zsmulAddGroupHom_apply]
-  refine ⟨fun hx ↦ IsNondegenerate.eq_zero_of_forall_pairing_eq_zero A hA fun y ↦ ?_,
+  refine ⟨fun hx ↦ hA.eq_zero_of_forall_pairing_eq_zero fun y ↦ ?_,
     fun hx y ↦ ?_⟩
   · rw [A.pairing_comm, map_zsmul, A.pairing_comm]
     exact hx y

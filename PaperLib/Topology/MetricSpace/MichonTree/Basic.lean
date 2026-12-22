@@ -38,6 +38,8 @@ constructs the canonical tree realizations for ultrametric product spaces and $\
   Appl. Comput. Harmon. Anal. 19, 61–76, doi:10.1016/j.acha.2005.02.001.
 * J. Pearson and J. Bellissard (2009), *Noncommutative Riemannian geometry and diffusion on
   ultrametric Cantor sets*, J. Noncommut. Geom. 3, 447–480, doi:10.4171/jncg/43.
+* Patrick Erik Bradley, *Vladimirov-Pearson Operators on $ζ$-regular Ultrametric Cantor Sets*,
+  arXiv:2504.20753 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,7 +256,7 @@ theorem finite_diam_ge {ε : ℝ} (hε : 0 < ε) : {v : MichonVertex C | ε ≤ 
     (isCompact_univ : IsCompact (Set.univ : Set C)).totallyBounded (ε / 2) (half_pos hε)
   let t : Finset C := hF_fin.toFinset
   let f : {p : t × t // (p.1 : C) ≠ (p.2 : C)} → MichonVertex C :=
-    fun p ↦ join p.1.1.1 p.1.2.1 p.2
+    fun p ↦ join p.val.1.val p.val.2.val p.property
   have hcov : ∀ z : C, ∃ c ∈ t, dist z c < ε / 2 := fun z ↦ by
     obtain ⟨c, hcF, hzc⟩ := Set.mem_iUnion₂.mp (hF_cov (Set.mem_univ z))
     exact ⟨c, hF_fin.mem_toFinset.mpr hcF, hzc⟩
@@ -715,16 +717,16 @@ theorem eq_toPoint_of_forall_mem_disc {γ : MichonBoundary C} {x : C}
 private noncomputable def rayAt (x : C) : ℕ → {v : MichonVertex C // x ∈ v.disc}
   | 0 => ⟨MichonVertex.root C, by simp⟩
   | n + 1 => let prev := rayAt x n
-    ⟨prev.1.childContaining x prev.2, prev.1.mem_childContaining_disc prev.2⟩
+    ⟨prev.val.childContaining x prev.property, prev.val.mem_childContaining_disc prev.property⟩
 
 /-- The canonical boundary ray determined by `x : C`, taking `childContaining` at each level. -/
 noncomputable def ofPoint (x : C) : MichonBoundary C where
-  ray n := (rayAt x n).1
+  ray n := (rayAt x n).val
   ray_zero := rfl
-  ray_succ n := (rayAt x n).1.childContaining_mem_children (rayAt x n).2
+  ray_succ n := (rayAt x n).val.childContaining_mem_children (rayAt x n).property
 
 /-- A point `x : C` lies in every disc along `MichonBoundary.ofPoint x`. -/
-theorem mem_ofPoint_disc (x : C) (n : ℕ) : x ∈ ((ofPoint x).ray n).disc := (rayAt x n).2
+theorem mem_ofPoint_disc (x : C) (n : ℕ) : x ∈ ((ofPoint x).ray n).disc := (rayAt x n).property
 
 private theorem toPoint_ofPoint (x : C) : (ofPoint x).toPoint = x :=
   (eq_toPoint_of_forall_mem_disc (mem_ofPoint_disc x)).symm
@@ -1040,7 +1042,7 @@ private theorem exists_closedBall_cylinder (p : Σ k : ℕ, ∀ i : Fin k, α i)
     simp [hzx', (hr.pos p.1).le, hx_mem]
   · rw [dist_of_ne (fun h ↦ hzx (congrArg toPi h)), hr.strictAnti.le_iff_ge, le_firstDiff_iff hzx]
     exact ⟨fun hz i hi ↦ by simpa [x, x₀, hi] using hz ⟨i, hi⟩,
-      fun hz i ↦ by simpa [x, x₀, i.isLt] using hz i.1 i.isLt⟩
+      fun hz i ↦ by simpa [x, x₀, i.isLt] using hz i.val i.isLt⟩
 
 private theorem exists_closedBall_cylinder_base (p : Σ k : ℕ, ∀ i : Fin k, α i) :
     ∃ x y : UltrametricProduct α r, x ≠ y ∧
@@ -1092,7 +1094,7 @@ Michon tree `MichonVertex (UltrametricProduct α r)`. -/
     · have hzx' : z = x := UltrametricProduct.ext hzx; simp [hzx', dist_nonneg]
     · rw [dist_of_ne hxy, dist_of_ne (fun h ↦ hzx (congrArg toPi h)),
         hr.strictAnti.le_iff_ge, le_firstDiff_iff hzx]
-      exact ⟨fun hz i hi ↦ hz ⟨i, hi⟩, fun hz i ↦ hz i.1 i.isLt⟩
+      exact ⟨fun hz i hi ↦ hz ⟨i, hi⟩, fun hz i ↦ hz i.val i.isLt⟩
 
 /-- The disc of `michonVertexEquiv p` is the cylinder set determined by `p`. -/
 @[simp]

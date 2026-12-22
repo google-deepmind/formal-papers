@@ -33,6 +33,8 @@ For any unital purely infinite simple ring `R` and any matrix size `n ≥ 2`, ev
 
 - P. Ara, K. R. Goodearl, and E. Pardo, *$K_0$ of purely infinite simple regular rings*,
   $K$-Theory **26** (2002), no. 1, 69–100, doi:10.1023/A:1016358107918, Theorem 2.4.
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,11 +89,13 @@ private theorem mul_transvectionUnit_right_apply {n : ℕ} {R : Type u} [Ring R]
 
 private theorem diagGL_conj_transvectionUnit {n : ℕ} {R : Type u} [Ring R] {i j : Fin n}
     (hij : i ≠ j) (t : Fin n → Rˣ) (c : R) :
-    TauCeti.diagGL t * TauCeti.transvectionUnit hij c * (TauCeti.diagGL t)⁻¹ =
+    GeneralLinearGroup.diagonal t * TauCeti.transvectionUnit hij c *
+        (GeneralLinearGroup.diagonal t)⁻¹ =
       TauCeti.transvectionUnit hij ((t i : R) * c * ↑(t j)⁻¹) := by
   refine Units.ext (Matrix.ext fun a b ↦ ?_)
-  rw [Units.val_mul, Units.val_mul, ← map_inv TauCeti.diagGL t, TauCeti.diagGL_coe,
-    TauCeti.diagGL_coe, TauCeti.coe_transvectionUnit_eq_one_add_single,
+  rw [Units.val_mul, Units.val_mul, ← map_inv GeneralLinearGroup.diagonal t,
+    GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.coe_diagonal_apply,
+    TauCeti.coe_transvectionUnit_eq_one_add_single,
     TauCeti.coe_transvectionUnit_eq_one_add_single, Matrix.mul_diagonal,
     Matrix.diagonal_mul]
   simp only [Pi.inv_apply, Matrix.add_apply, Matrix.one_apply, Matrix.single_apply]
@@ -106,14 +110,16 @@ private theorem diagGL_conj_transvectionUnit {n : ℕ} {R : Type u} [Ring R] {i 
 
 private theorem diagGL_conj_mem_elementarySubgroup {n : ℕ} {R : Type u} [Ring R]
     (t : Fin n → Rˣ) {E : GL (Fin n) R} (hE : E ∈ TauCeti.elementarySubgroup (Fin n) R) :
-    TauCeti.diagGL t * E * (TauCeti.diagGL t)⁻¹ ∈ TauCeti.elementarySubgroup (Fin n) R := by
+    GeneralLinearGroup.diagonal t * E * (GeneralLinearGroup.diagonal t)⁻¹ ∈
+      TauCeti.elementarySubgroup (Fin n) R := by
   have hle : TauCeti.elementarySubgroup (Fin n) R ≤
       (TauCeti.elementarySubgroup (Fin n) R).comap
-        (MulAut.conj (TauCeti.diagGL t)).toMonoidHom := by
+        (MulAut.conj (GeneralLinearGroup.diagonal t)).toMonoidHom := by
     rw [TauCeti.elementarySubgroup_le_iff]
     intro i j hij c
     rw [Subgroup.mem_comap]
-    change TauCeti.diagGL t * TauCeti.transvectionUnit hij c * (TauCeti.diagGL t)⁻¹ ∈ _
+    change GeneralLinearGroup.diagonal t * TauCeti.transvectionUnit hij c *
+      (GeneralLinearGroup.diagonal t)⁻¹ ∈ _
     rw [diagGL_conj_transvectionUnit]
     exact TauCeti.transvectionUnit_mem_elementarySubgroup hij _
   exact hle hE
@@ -443,9 +449,9 @@ private theorem exists_stabilizeGL_of_bordered_last_one {m : ℕ} {R : Type u} [
 private theorem stabilizeGL_scalar_eq_diagGL {n : ℕ} {R : Type u} [Ring R] (hn : 1 ≤ n)
     (u : Rˣ) :
     TauCeti.stabilizeGL R hn (Matrix.GeneralLinearGroup.scalar (Fin 1) u) =
-      TauCeti.diagGL (Pi.mulSingle ⟨0, hn⟩ u) := by
+      GeneralLinearGroup.diagonal (Pi.mulSingle ⟨0, hn⟩ u) := by
   refine Units.ext (Matrix.ext fun i j ↦ ?_)
-  rw [TauCeti.coe_stabilizeGL_apply, TauCeti.diagGL_apply]
+  rw [TauCeti.coe_stabilizeGL_apply, GeneralLinearGroup.coe_diagonal_apply_apply]
   by_cases hi : (i : ℕ) < 1
   · by_cases hj : (j : ℕ) < 1
     · have hi0 : i = ⟨0, hn⟩ := Fin.ext (Nat.lt_one_iff.mp hi)
@@ -495,7 +501,7 @@ private theorem exists_mem_elementary_mul_stabilizeGL_aux {R : Type u} [Ring R]
     obtain ⟨u, rfl⟩ := gl_fin_one_eq_scalar B
     let D : GL (Fin 2) R :=
       TauCeti.stabilizeGL R (Nat.le_succ 1) (Matrix.GeneralLinearGroup.scalar (Fin 1) u)
-    have hD_diag : D = TauCeti.diagGL (Pi.mulSingle ⟨0, by omega⟩ u) :=
+    have hD_diag : D = GeneralLinearGroup.diagonal (Pi.mulSingle ⟨0, by omega⟩ u) :=
       stabilizeGL_scalar_eq_diagGL (by omega) u
     have hconj : D * (F₀ * F₁)⁻¹ * D⁻¹ ∈ TauCeti.elementarySubgroup (Fin 2) R := by
       rw [hD_diag]
@@ -528,7 +534,7 @@ private theorem exists_mem_elementary_mul_stabilizeGL_aux {R : Type u} [Ring R]
     let D : GL (Fin (m + 3)) R :=
       TauCeti.stabilizeGL R (by omega : 1 ≤ m + 3)
         (Matrix.GeneralLinearGroup.scalar (Fin 1) u)
-    have hD_diag : D = TauCeti.diagGL (Pi.mulSingle ⟨0, by omega⟩ u) :=
+    have hD_diag : D = GeneralLinearGroup.diagonal (Pi.mulSingle ⟨0, by omega⟩ u) :=
       stabilizeGL_scalar_eq_diagGL (by omega) u
     have hconj : D * (F₀ * F₁)⁻¹ * D⁻¹ ∈ TauCeti.elementarySubgroup (Fin (m + 3)) R := by
       rw [hD_diag]
@@ -567,7 +573,8 @@ theorem IsPurelyInfiniteSimple.isGERing {R : Type u} [Ring R]
   obtain ⟨E, hE, u, rfl⟩ :=
     IsPurelyInfiniteSimple.exists_mem_elementarySubgroup_mul_stabilizeGL h hn A
   rw [stabilizeGL_scalar_eq_diagGL (by omega : 1 ≤ n) u]
-  have hD : TauCeti.diagGL (Pi.mulSingle ⟨0, by omega⟩ u) ∈ TauCeti.diagonalTorus R n :=
+  have hD : GeneralLinearGroup.diagonal (Pi.mulSingle ⟨0, by omega⟩ u) ∈
+      TauCeti.diagonalTorus R n :=
     TauCeti.mem_diagonalTorus_iff_exists_diagGL.mpr ⟨_, rfl⟩
   exact mul_mem (Subgroup.mem_sup_left hE) (Subgroup.mem_sup_right hD)
 

@@ -10,7 +10,9 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Analysis.Matrix.HoffmanWielandt
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -1014,7 +1016,8 @@ private lemma heatMoment_re_eq_integral_gaussianReal {φ : ℝ → ℝ} (hφ : C
       rfl)
   have hmap : (gaussianReal 0 1).map (Real.sqrt (t / N) * ·) = gaussianReal 0 v := by
     rw [gaussianReal_map_const_mul, mul_zero, mul_one]; congr 1
-    exact Subtype.ext (by simpa [v] using Real.sq_sqrt (div_nonneg ht.le (Nat.cast_nonneg N)))
+    ext
+    exact Real.sq_sqrt (div_nonneg ht.le (Nat.cast_nonneg N))
   have hm : AEStronglyMeasurable (fun z : ℝ ↦ (z + x) ^ k * φ (z + x))
       ((gaussianReal 0 1).map (Real.sqrt (t / N) * ·)) :=
     (((continuous_id.add continuous_const).pow k).mul

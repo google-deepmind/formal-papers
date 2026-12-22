@@ -16,7 +16,10 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # One-Dimensional Hörmander Weighted `L²` `∂̄`-Existence for Singular (`EReal`) Weights
@@ -33,6 +36,11 @@ by passing through real truncations `n ↦ max (-n : EReal) (u z)` and weak `L²
   `ℂ`, additionally ensuring `β = 0` almost everywhere on the polar `-∞` locus `{z | u z = ⊥}`.
 * `Complex.exists_entire_dbar_approx_ereal`:
   gluing-and-correction `∂̄`-approximation method for singular `EReal`-valued subharmonic weights.
+
+## References
+
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1105,7 +1113,7 @@ theorem exists_entire_dbar_approx_ereal
         have hbw_sq : (1 + ‖w‖ ^ 2) ^ 2 * Real.exp (u w).toReal ≤ M_w ^ 2 := by
           calc (1 + ‖w‖ ^ 2) ^ 2 * Real.exp (u w).toReal
               = ((1 + ‖w‖ ^ 2) * Real.exp ((2⁻¹ : ℝ) * (u w).toReal)) ^ 2 := by
-                rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+                rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
             _ ≤ M_w ^ 2 := pow_le_pow_left₀ (by positivity) hbw 2
         have h1 : 1 ≤ M_w ^ 2 * (((1 + ‖w‖ ^ 2) ^ 2)⁻¹ * Real.exp (-(u w).toReal)) := by
           calc (1 : ℝ) = ((1 + ‖w‖ ^ 2) ^ 2 * Real.exp (u w).toReal) *

@@ -5,13 +5,16 @@ public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWTyp
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Homological
 public import TauCeti.AlgebraicTopology.Singular.SurfaceGenus
 public import TauCeti.Topology.CWComplex.Classical.Covering
-public import TauCeti.Topology.CWComplex.Classical.RealProjective
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Basic
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Grassmannian
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Inclusion
 
 import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Covering
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Puncture
-import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Basic
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Cover
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Torus
 import TauCeti.AlgebraicTopology.Cellular.RealProjective.Homology
 import TauCeti.AlgebraicTopology.Singular.Torus.Basic
@@ -72,8 +75,7 @@ maps:
 - `TauCeti.RealProjectiveSpace.two_mul_eulerChar`,
   `TauCeti.RealProjectiveSpace.eulerChar_two_mul`,
   `TauCeti.RealProjectiveSpace.eulerChar_two`,
-  `TauCeti.RealProjectiveSpace.eulerChar_two_mul_add_one`,
-  `TauCeti.RealProjectiveSpace.eulerChar_eq_ite`: Euler characteristics of `ℝPⁿ`.
+  `TauCeti.RealProjectiveSpace.eulerChar_two_mul_add_one`: Euler characteristics of `ℝPⁿ`.
 - `TauCeti.HomologicalOrientation.eulerChar_le_two_sub_two_mul_surfaceGenus`,
   `TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_surfaceGenus_iff`,
   `TauCeti.HomologicalOrientation.eulerChar_eq_two_iff`,
@@ -308,18 +310,6 @@ theorem eulerChar_two_mul_add_one (k : ℕ) :
   rw [pow_add, pow_mul, neg_one_sq, one_pow, pow_one] at h
   omega
 
-/-- Parity formula for the Euler characteristic of `RealProjectiveSpace n`: `1` if `n` is even and
-`0` if `n` is odd. -/
-theorem eulerChar_eq_ite (n : ℕ) :
-    eulerChar (RealProjectiveSpace n) = if Even n then 1 else 0 := by
-  rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · have hev : Even (k + k) := ⟨k, rfl⟩
-    rw [ite_eq_left hev, ← two_mul, eulerChar_two_mul]
-  · have hodd : ¬ Even (2 * k + 1) := by
-      rintro ⟨m, hm⟩
-      omega
-    rw [ite_eq_right hodd, eulerChar_two_mul_add_one]
-
 end RealProjectiveSpace
 
 /-! ### Closed oriented surface Euler--genus bound and finite punctures -/
@@ -475,7 +465,7 @@ theorem not_exists_isCoveringMap_realProjectiveSpace_two_sphere :
         IsCoveringMap p ∧ ∀ y, Finite ↥(p ⁻¹' {y}) := by
   rintro ⟨p, hp, hfin⟩
   have _ : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-    connectedSpace_euclideanSphere (by omega)
+    connectedSpace_euclideanSphere (by simp)
   obtain ⟨d, _, hd⟩ := exists_pos_constant_card_of_isCoveringMap hp hfin
   have hχ := eulerChar_eq_mul_of_isCoveringMap hp hfin hd
   have hE : eulerChar (RealProjectiveSpace 2) = 1 := RealProjectiveSpace.eulerChar_two
@@ -492,7 +482,7 @@ theorem not_exists_isCoveringMap_torus_sphere :
         IsCoveringMap p ∧ ∀ y, Finite ↥(p ⁻¹' {y}) := by
   rintro ⟨p, hp, hfin⟩
   have _ : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-    connectedSpace_euclideanSphere (by omega)
+    connectedSpace_euclideanSphere (by simp)
   obtain ⟨d, _, hd⟩ := exists_pos_constant_card_of_isCoveringMap hp hfin
   have hχ := eulerChar_eq_mul_of_isCoveringMap hp hfin hd
   have hE : eulerChar (Circle × Circle) = 0 := by
@@ -649,8 +639,8 @@ universe u v w₁ w₂
 `↥(f ⁻¹' B)ᶜ → ↥Bᶜ`, then `↥(f ⁻¹' B)ᶜ` has finite CW type. -/
 theorem finiteCWType_compl_preimage_of_isCoveringMap {X Y : Type u} [TopologicalSpace X]
     [TopologicalSpace Y] {f : X → Y} {B : Set Y} [FiniteCWType ↥Bᶜ]
-    (hcov : IsCoveringMap (fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.1, x.2⟩ : ↥Bᶜ)))
-    (hfin : ∀ y : ↥Bᶜ, Finite ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.1, x.2⟩ : ↥Bᶜ)) ⁻¹' {y})) :
+    (hcov : IsCoveringMap (fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.val, x.property⟩ : ↥Bᶜ)))
+    (hfin : ∀ y : ↥Bᶜ, Finite ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.val, x.property⟩ : ↥Bᶜ)) ⁻¹' {y})) :
     FiniteCWType ↥(f ⁻¹' B)ᶜ :=
   hcov.finiteCWType hfin
 
@@ -666,10 +656,11 @@ theorem eulerChar_eq_of_isCoveringMap_compl {X Y : Type u} {EX : Type w₁} {EY 
     [ChartedSpace EX X] [ChartedSpace EY Y] [FiniteCWType X] [FiniteCWType Y]
     (hEX : finrank ℝ EX = 2) (hEY : finrank ℝ EY = 2)
     {f : X → Y} {B : Set Y} (hB : B.Finite) (hfB : (f ⁻¹' B).Finite) [FiniteCWType ↥Bᶜ]
-    (hcov : IsCoveringMap (fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.1, x.2⟩ : ↥Bᶜ)))
-    (hfin : ∀ y : ↥Bᶜ, Finite ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.1, x.2⟩ : ↥Bᶜ)) ⁻¹' {y}))
+    (hcov : IsCoveringMap (fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.val, x.property⟩ : ↥Bᶜ)))
+    (hfin : ∀ y : ↥Bᶜ, Finite ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.val, x.property⟩ : ↥Bᶜ)) ⁻¹' {y}))
     {d : ℕ}
-    (hd : ∀ y : ↥Bᶜ, Nat.card ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.1, x.2⟩ : ↥Bᶜ)) ⁻¹' {y}) = d) :
+    (hd : ∀ y : ↥Bᶜ, Nat.card ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.val, x.property⟩ : ↥Bᶜ)) ⁻¹' {y}) =
+      d) :
     eulerChar X = (d : ℤ) * eulerChar Y - ((d : ℤ) * (B.ncard : ℤ) - ((f ⁻¹' B).ncard : ℤ)) := by
   have _ : FiniteCWType ↥(f ⁻¹' B)ᶜ := finiteCWType_compl_preimage_of_isCoveringMap hcov hfin
   have hmul : eulerChar ↥(f ⁻¹' B)ᶜ = (d : ℤ) * eulerChar ↥Bᶜ :=
@@ -737,10 +728,10 @@ theorem eulerChar_riemannHurwitz_of_isCoveringMap_compl {X Y : Type u} {EX : Typ
     [ChartedSpace EX X] [ChartedSpace EY Y] [FiniteCWType X] [FiniteCWType Y]
     (hEX : finrank ℝ EX = 2) (hEY : finrank ℝ EY = 2)
     {f : X → Y} {B : Set Y} (hB : B.Finite) (hfB : (f ⁻¹' B).Finite) [FiniteCWType ↥Bᶜ]
-    (hcov : IsCoveringMap (fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.1, x.2⟩ : ↥Bᶜ)))
-    (hfin : ∀ y : ↥Bᶜ, Finite ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.1, x.2⟩ : ↥Bᶜ)) ⁻¹' {y}))
+    (hcov : IsCoveringMap (fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.val, x.property⟩ : ↥Bᶜ)))
+    (hfin : ∀ y : ↥Bᶜ, Finite ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.val, x.property⟩ : ↥Bᶜ)) ⁻¹' {y}))
     {d : ℕ}
-    (hd : ∀ y : ↥Bᶜ, Nat.card ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.1, x.2⟩ : ↥Bᶜ)) ⁻¹' {y}) = d)
+    (hd : ∀ y : ↥Bᶜ, Nat.card ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.val, x.property⟩ : ↥Bᶜ)) ⁻¹' {y}) = d)
     {e : X → ℕ} (hsum : ∀ y ∈ B, ∑ᶠ x ∈ f ⁻¹' {y}, e x = d)
     (hpos : ∀ x ∈ f ⁻¹' B, 1 ≤ e x) :
     eulerChar X = (d : ℤ) * eulerChar Y - ((∑ᶠ x ∈ f ⁻¹' B, (e x - 1) : ℕ) : ℤ) := by
@@ -763,7 +754,7 @@ private lemma coe_mem_compl_zeroInftySet {z : ℂ} (hz : z ∈ ({(0 : ℂ)}ᶜ :
   · exact OnePoint.coe_ne_infty z h
 
 private def complZeroInftyHomeomorph : ↥(zeroInftySetᶜ) ≃ₜ ↥({(0 : ℂ)}ᶜ : Set ℂ) where
-  toFun x := ⟨affineChart x.1, by
+  toFun x := ⟨affineChart x.val, by
     rcases x with ⟨x, hx⟩
     induction x using OnePoint.rec with
     | infty => exact absurd (Or.inr rfl) hx
@@ -771,7 +762,7 @@ private def complZeroInftyHomeomorph : ↥(zeroInftySetᶜ) ≃ₜ ↥({(0 : ℂ
       simp only [affineChart_coe, mem_compl_iff, mem_singleton_iff]
       intro hz
       exact hx (Or.inl (congrArg _ hz))⟩
-  invFun z := ⟨(z.1 : OnePoint ℂ), coe_mem_compl_zeroInftySet z.2⟩
+  invFun z := ⟨(z.val : OnePoint ℂ), coe_mem_compl_zeroInftySet z.property⟩
   left_inv x := by
     rcases x with ⟨x, hx⟩
     induction x using OnePoint.rec with
@@ -784,12 +775,12 @@ private def complZeroInftyHomeomorph : ↥(zeroInftySetᶜ) ≃ₜ ↥({(0 : ℂ
     simp
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    refine affineChart.continuousOn.comp_continuous continuous_subtype_val fun x ↦ ?_
+    refine affineChart.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ ?_
     rw [affineChart_source, mem_compl_iff, mem_singleton_iff]
-    exact fun h ↦ x.2 (Or.inr h)
+    exact fun h ↦ x.property (Or.inr h)
   continuous_invFun :=
-    (OnePoint.continuous_coe.comp continuous_subtype_val).subtype_mk fun z ↦
-      coe_mem_compl_zeroInftySet z.2
+    (OnePoint.continuous_coe.comp continuous_subtypeVal).subtype_mk fun z ↦
+      coe_mem_compl_zeroInftySet z.property
 
 private lemma preimage_sqOnePoint_zeroInfty : sqOnePoint ⁻¹' zeroInftySet = zeroInftySet := by
   ext x
@@ -799,7 +790,8 @@ private lemma preimage_sqOnePoint_zeroInfty : sqOnePoint ⁻¹' zeroInftySet = z
 
 private lemma isCoveringMap_sqOnePoint_restrict :
     IsCoveringMap
-      (fun x : ↥(sqOnePoint ⁻¹' zeroInftySet)ᶜ ↦ (⟨sqOnePoint x.1, x.2⟩ : ↥zeroInftySetᶜ)) := by
+      (fun x : ↥(sqOnePoint ⁻¹' zeroInftySet)ᶜ ↦ (⟨sqOnePoint x.val,
+        x.property⟩ : ↥zeroInftySetᶜ)) := by
   have hcov : IsCoveringMap (({(0 : ℂ)}ᶜ : Set ℂ).restrictPreimage fun z : ℂ ↦ z ^ 2) :=
     (isCoveringMapOn_npow (𝕜 := ℂ) 2 (by norm_num)).isCoveringMap_restrictPreimage
   have hpre : ((fun z : ℂ ↦ z ^ 2) ⁻¹' ({(0 : ℂ)}ᶜ : Set ℂ)) = ({(0 : ℂ)}ᶜ : Set ℂ) := by
@@ -809,7 +801,8 @@ private lemma isCoveringMap_sqOnePoint_restrict :
       complZeroInftyHomeomorph.trans (Homeomorph.setCongr hpre.symm)
   have hcomp : complZeroInftyHomeomorph.symm ∘
       (({(0 : ℂ)}ᶜ : Set ℂ).restrictPreimage fun z : ℂ ↦ z ^ 2) ∘ eDom =
-      (fun x : ↥(sqOnePoint ⁻¹' zeroInftySet)ᶜ ↦ (⟨sqOnePoint x.1, x.2⟩ : ↥zeroInftySetᶜ)) := by
+      (fun x : ↥(sqOnePoint ⁻¹' zeroInftySet)ᶜ ↦ (⟨sqOnePoint x.val,
+        x.property⟩ : ↥zeroInftySetᶜ)) := by
     funext x
     rcases x with ⟨x, hx⟩
     induction x using OnePoint.rec with
@@ -827,12 +820,12 @@ private lemma isCoveringMap_sqOnePoint_restrict :
 private lemma sqOnePoint_restrict_fiber (y : ↥zeroInftySetᶜ) :
     Finite
         ↥((fun x : ↥(sqOnePoint ⁻¹' zeroInftySet)ᶜ ↦
-          (⟨sqOnePoint x.1, x.2⟩ : ↥zeroInftySetᶜ)) ⁻¹' {y}) ∧
+          (⟨sqOnePoint x.val, x.property⟩ : ↥zeroInftySetᶜ)) ⁻¹' {y}) ∧
       Nat.card
         ↥((fun x : ↥(sqOnePoint ⁻¹' zeroInftySet)ᶜ ↦
-          (⟨sqOnePoint x.1, x.2⟩ : ↥zeroInftySetᶜ)) ⁻¹' {y}) = 2 := by
+          (⟨sqOnePoint x.val, x.property⟩ : ↥zeroInftySetᶜ)) ⁻¹' {y}) = 2 := by
   let w : ℂ := complZeroInftyHomeomorph y
-  have hw0 : w ≠ 0 := (complZeroInftyHomeomorph y).2
+  have hw0 : w ≠ 0 := (complZeroInftyHomeomorph y).property
   obtain ⟨r, hr⟩ := IsAlgClosed.exists_pow_nat_eq w (n := 2) two_pos
   have hr0 : r ≠ 0 := by
     intro h
@@ -844,7 +837,7 @@ private lemma sqOnePoint_restrict_fiber (y : ↥zeroInftySetᶜ) :
     apply hr0
     have h2 : (2 : ℂ) * r = 0 := by linear_combination -h
     exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
-  have hy_eq : y.1 = (w : OnePoint ℂ) :=
+  have hy_eq : y.val = (w : OnePoint ℂ) :=
     (congrArg Subtype.val (complZeroInftyHomeomorph.symm_apply_apply y)).symm
   have hr_mem : ((r : ℂ) : OnePoint ℂ) ∈ (sqOnePoint ⁻¹' zeroInftySet)ᶜ := by
     rw [preimage_sqOnePoint_zeroInfty]
@@ -853,7 +846,7 @@ private lemma sqOnePoint_restrict_fiber (y : ↥zeroInftySetᶜ) :
     rw [preimage_sqOnePoint_zeroInfty]
     exact coe_mem_compl_zeroInftySet (neg_ne_zero.2 hr0)
   let f_res :=
-    fun x : ↥(sqOnePoint ⁻¹' zeroInftySet)ᶜ ↦ (⟨sqOnePoint x.1, x.2⟩ : ↥zeroInftySetᶜ)
+    fun x : ↥(sqOnePoint ⁻¹' zeroInftySet)ᶜ ↦ (⟨sqOnePoint x.val, x.property⟩ : ↥zeroInftySetᶜ)
   have hset : f_res ⁻¹' {y} =
       {⟨((r : ℂ) : OnePoint ℂ), hr_mem⟩, ⟨(((-r : ℂ) : OnePoint ℂ)), hnr_mem⟩} := by
     ext ⟨x, hx⟩
@@ -895,9 +888,9 @@ theorem exists_nontrivial_riemannHurwitz_branched_witness :
       finrank ℝ EY = 2 ∧
       B.Finite ∧
       (f ⁻¹' B).Finite ∧
-      IsCoveringMap (fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.1, x.2⟩ : ↥Bᶜ)) ∧
-      (∀ y : ↥Bᶜ, Finite ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.1, x.2⟩ : ↥Bᶜ)) ⁻¹' {y})) ∧
-      (∀ y : ↥Bᶜ, Nat.card ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.1, x.2⟩ : ↥Bᶜ)) ⁻¹' {y}) = d) ∧
+      IsCoveringMap (fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.val, x.property⟩ : ↥Bᶜ)) ∧
+      (∀ y : ↥Bᶜ, Finite ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.val, x.property⟩ : ↥Bᶜ)) ⁻¹' {y})) ∧
+      (∀ y : ↥Bᶜ, Nat.card ↥((fun x : ↥(f ⁻¹' B)ᶜ ↦ (⟨f x.val, x.property⟩ : ↥Bᶜ)) ⁻¹' {y}) = d) ∧
       (∀ y ∈ B, ∑ᶠ x ∈ f ⁻¹' {y}, e x = d) ∧
       (∀ x ∈ f ⁻¹' B, 1 ≤ e x) ∧
       d = 2 ∧

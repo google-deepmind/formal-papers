@@ -205,7 +205,7 @@ theorem mem_expandContracted_iff {s t : V} (hst : s ≠ t) {U : Finset {v : V //
 /-- A vertex `x : {v : V // v ≠ t}` lies in `expandContracted hst U` iff `x ∈ U`. -/
 @[simp, grind =] theorem coe_mem_expandContracted_iff {s t : V} (hst : s ≠ t)
     {U : Finset {v : V // v ≠ t}} {x : {v : V // v ≠ t}} :
-    (x : V) ∈ expandContracted hst U ↔ x ∈ U := by simp [mem_expandContracted_iff, x.2]
+    (x : V) ∈ expandContracted hst U ↔ x ∈ U := by simp [mem_expandContracted_iff, x.property]
 
 /-- The deleted vertex `t` lies in `expandContracted hst U` iff `⟨s, hst⟩ ∈ U`. -/
 @[simp, grind =] theorem t_mem_expandContracted_iff {s t : V} (hst : s ≠ t)
@@ -272,18 +272,18 @@ private theorem toContracted_mem_iff {s t : V} (hst : s ≠ t) (U : Finset {u : 
   by_cases hv : v = t <;> [subst hv; skip] <;> simp [toContracted, mem_expandContracted_iff, *]
 
 private theorem toContracted_eq_iff {s t : V} (hst : s ≠ t) (v : V) (x : {u : V // u ≠ t}) :
-    toContracted hst v = x ↔ v = x.1 ∨ (x = ⟨s, hst⟩ ∧ v = t) := by
+    toContracted hst v = x ↔ v = x.val ∨ (x = ⟨s, hst⟩ ∧ v = t) := by
   by_cases hv : v = t
-  · subst hv; simp [toContracted, Ne.symm x.2, eq_comm]
+  · subst hv; simp [toContracted, Ne.symm x.property, eq_comm]
   · simp [toContracted, hv, Subtype.ext_iff]
 
 /-- Order isomorphism between subsets of `{v // v ≠ t}` and subsets of `V` not separating `s, t`. -/
 def expandContractedOrderIso {s t : V} (hst : s ≠ t) :
     Finset {v : V // v ≠ t} ≃o {S : Finset V // s ∈ S ↔ t ∈ S} where
   toFun U := ⟨expandContracted hst U, s_mem_expandContracted_iff_t_mem hst U⟩
-  invFun S := restrictContracted t S.1
+  invFun S := restrictContracted t S.val
   left_inv := restrictContracted_expandContracted hst
-  right_inv S := Subtype.ext (expandContracted_restrictContracted hst S.2)
+  right_inv S := Subtype.ext (expandContracted_restrictContracted hst S.property)
   map_rel_iff' {U₁ U₂} := by
     change expandContracted hst U₁ ⊆ expandContracted hst U₂ ↔ U₁ ⊆ U₂
     refine ⟨fun h x hx ↦ (coe_mem_expandContracted_iff hst).mp
@@ -301,15 +301,15 @@ def expandContractedOrderIso {s t : V} (hst : s ≠ t) :
 /-- The inverse of `expandContractedOrderIso hst` restricts via `restrictContracted t`. -/
 @[simp] theorem expandContractedOrderIso_symm_apply {s t : V} (hst : s ≠ t)
     (S : {S : Finset V // s ∈ S ↔ t ∈ S}) :
-    (expandContractedOrderIso hst).symm S = restrictContracted t S.1 := rfl
+    (expandContractedOrderIso hst).symm S = restrictContracted t S.val := rfl
 
 /-- `expandContracted hst U` is a global cut of `V` iff `U` is a global cut of `{v // v ≠ t}`. -/
 @[simp] theorem isGlobalCut_expandContracted_iff {s t : V} (hst : s ≠ t)
     {U : Finset {v : V // v ≠ t}} : IsGlobalCut (expandContracted hst U) ↔ IsGlobalCut U :=
   ⟨fun ⟨⟨u, hu⟩, v, hv⟩ ↦ ⟨⟨toContracted hst u, (toContracted_mem_iff hst U u).mpr hu⟩,
       toContracted hst v, (toContracted_mem_iff hst U v).not.mpr hv⟩,
-    fun ⟨⟨x, hx⟩, y, hy⟩ ↦ ⟨⟨x.1, (coe_mem_expandContracted_iff hst).mpr hx⟩,
-      y.1, (coe_mem_expandContracted_iff hst).not.mpr hy⟩⟩
+    fun ⟨⟨x, hx⟩, y, hy⟩ ↦ ⟨⟨x.val, (coe_mem_expandContracted_iff hst).mpr hx⟩,
+      y.val, (coe_mem_expandContracted_iff hst).not.mpr hy⟩⟩
 
 /-- Contraction `f_{/(s, t)}` of a set function `f : Finset V → K` along `hst : s ≠ t`. -/
 def contractSet {s t : V} (hst : s ≠ t) (f : Finset V → K) : Finset {v : V // v ≠ t} → K :=
@@ -334,8 +334,8 @@ theorem IsSymmSubmodular.contractSet [Fintype V] [Add K] [LE K] {s t : V} (hst :
 /-- Contracted unordered pair-weight function `c_{/(s, t)}` on `{v : V // v ≠ t}`. -/
 def contractPairWeight [AddCommMonoid K] {s t : V} (hst : s ≠ t) (c : Sym2 V → K) :
     Sym2 {v : V // v ≠ t} → K :=
-  Sym2.lift ⟨fun x y ↦ if x = y then 0 else if x = ⟨s, hst⟩ then c s(s, y.1) + c s(t, y.1)
-      else if y = ⟨s, hst⟩ then c s(s, x.1) + c s(t, x.1) else c s(x.1, y.1),
+  Sym2.lift ⟨fun x y ↦ if x = y then 0 else if x = ⟨s, hst⟩ then c s(s, y.val) + c s(t, y.val)
+      else if y = ⟨s, hst⟩ then c s(s, x.val) + c s(t, x.val) else c s(x.val, y.val),
     fun x y ↦ by
       by_cases hxy : x = y
       · subst hxy; rfl
@@ -348,8 +348,8 @@ def contractPairWeight [AddCommMonoid K] {s t : V} (hst : s ≠ t) (c : Sym2 V �
 /-- Explicit piecewise formula for `contractPairWeight` on `s(x, y)`. -/
 theorem contractPairWeight_mk [AddCommMonoid K] {s t : V} (hst : s ≠ t) (c : Sym2 V → K)
     (x y : {v : V // v ≠ t}) : contractPairWeight hst c s(x, y) =
-      if x = y then 0 else if x = ⟨s, hst⟩ then c s(s, y.1) + c s(t, y.1)
-      else if y = ⟨s, hst⟩ then c s(s, x.1) + c s(t, x.1) else c s(x.1, y.1) := rfl
+      if x = y then 0 else if x = ⟨s, hst⟩ then c s(s, y.val) + c s(t, y.val)
+      else if y = ⟨s, hst⟩ then c s(s, x.val) + c s(t, x.val) else c s(x.val, y.val) := rfl
 
 /-- Diagonal entries of `contractPairWeight` vanish. -/
 @[simp] theorem contractPairWeight_self [AddCommMonoid K] {s t : V} (hst : s ≠ t) (c : Sym2 V → K)
@@ -358,19 +358,20 @@ theorem contractPairWeight_mk [AddCommMonoid K] {s t : V} (hst : s ≠ t) (c : S
 /-- Weight between the merged vertex `⟨s, hst⟩` and any distinct `x` sums weights to `s` and `t`. -/
 @[simp] theorem contractPairWeight_left_of_ne [AddCommMonoid K] {s t : V} (hst : s ≠ t)
     (c : Sym2 V → K) {x : {v : V // v ≠ t}} (hx : x ≠ ⟨s, hst⟩) :
-    contractPairWeight hst c s(⟨s, hst⟩, x) = c s(s, x.1) + c s(t, x.1) := by
+    contractPairWeight hst c s(⟨s, hst⟩, x) = c s(s, x.val) + c s(t, x.val) := by
   simp [contractPairWeight_mk, Ne.symm hx]
 
 /-- Symmetric form of `contractPairWeight_left_of_ne` with `⟨s, hst⟩` in the second slot. -/
 @[simp] theorem contractPairWeight_right_of_ne [AddCommMonoid K] {s t : V} (hst : s ≠ t)
     (c : Sym2 V → K) {x : {v : V // v ≠ t}} (hx : x ≠ ⟨s, hst⟩) :
-    contractPairWeight hst c s(x, ⟨s, hst⟩) = c s(s, x.1) + c s(t, x.1) := by
+    contractPairWeight hst c s(x, ⟨s, hst⟩) = c s(s, x.val) + c s(t, x.val) := by
   simp [contractPairWeight_mk, hx]
 
 /-- Off-diagonal evaluation of `contractPairWeight` away from `⟨s, hst⟩`. -/
 theorem contractPairWeight_of_ne [AddCommMonoid K] {s t : V} (hst : s ≠ t) (c : Sym2 V → K)
     {x y : {v : V // v ≠ t}} (hxy : x ≠ y) (hx : x ≠ ⟨s, hst⟩) (hy : y ≠ ⟨s, hst⟩) :
-    contractPairWeight hst c s(x, y) = c s(x.1, y.1) := by simp [contractPairWeight_mk, hxy, hx, hy]
+    contractPairWeight hst c s(x, y) = c s(x.val, y.val) := by
+      simp [contractPairWeight_mk, hxy, hx, hy]
 
 /-- **Commutation of pair-cut capacity with vertex-pair contraction.** -/
 theorem pairCutCapacity_contractPairWeight [Fintype V] [AddCommMonoid K] {s t : V} (hst : s ≠ t)
@@ -394,7 +395,7 @@ theorem pairCutCapacity_contractPairWeight [Fintype V] [AddCommMonoid K] {s t : 
       simp only [hq, ↓reduceIte, hc]
       have hside : ∀ z : {v : V // v ≠ t}, z ≠ ⟨s, hst⟩ →
           (univ.filter fun p : Sym2 V ↦ p.map (toContracted hst) = s(⟨s, hst⟩, z)) =
-            {s(s, z.1), s(t, z.1)} := fun z hz ↦ by
+            {s(s, z.val), s(t, z.val)} := fun z hz ↦ by
         ext p; induction p using Sym2.inductionOn with | _ a b =>
           simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton]
           change (s(toContracted hst a, toContracted hst b) = s(⟨s, hst⟩, z)) ↔ _
@@ -410,10 +411,11 @@ theorem pairCutCapacity_contractPairWeight [Fintype V] [AddCommMonoid K] {s t : 
           rw [hsw, hside x hx, sum_pair (by simp [hst, Subtype.coe_ne_coe.mpr (Ne.symm hx)]),
             contractPairWeight_mk]; simp [hx]
         · rw [show (univ.filter fun p : Sym2 V ↦ p.map (toContracted hst) = s(x, y)) =
-              {s(x.1, y.1)} by
+              {s(x.val, y.val)} by
             ext p; induction p using Sym2.inductionOn with | _ a b =>
               simp only [mem_filter, mem_univ, true_and, mem_singleton]
-              change (s(toContracted hst a, toContracted hst b) = s(x, y)) ↔ s(a, b) = s(x.1, y.1)
+              change (s(toContracted hst a, toContracted hst b) = s(x, y)) ↔
+                s(a, b) = s(x.val, y.val)
               simp [toContracted_eq_iff, hx, hy], sum_singleton, contractPairWeight_mk]
           simp [hxy, hx, hy]
     · simp only [hq, ↓reduceIte]; symm
@@ -507,15 +509,15 @@ variable {V K : Type*}
 
 /-- The prefix subset `W_k = {v 0, …, v (k - 1)}` of an enumeration `v : Fin n ≃ V`. -/
 def orderingPrefix {n : ℕ} (v : Fin n ≃ V) (k : ℕ) : Finset V :=
-  (univ.filter fun i : Fin n ↦ i.1 < k).map v.toEmbedding
+  (univ.filter fun i : Fin n ↦ i.val < k).map v.toEmbedding
 
 /-- Definitional unfolding of `TauCeti.orderingPrefix`. -/
 theorem orderingPrefix_def {n : ℕ} (v : Fin n ≃ V) (k : ℕ) :
-    orderingPrefix v k = (univ.filter fun i : Fin n ↦ i.1 < k).map v.toEmbedding := rfl
+    orderingPrefix v k = (univ.filter fun i : Fin n ↦ i.val < k).map v.toEmbedding := rfl
 
 /-- Membership characterization of `TauCeti.orderingPrefix` via `v.symm`. -/
 @[simp, grind =] theorem mem_orderingPrefix_iff {n : ℕ} (v : Fin n ≃ V) {k : ℕ} {x : V} :
-    x ∈ orderingPrefix v k ↔ (v.symm x).1 < k := by
+    x ∈ orderingPrefix v k ↔ (v.symm x).val < k := by
   simp only [orderingPrefix_def, mem_map, mem_filter, mem_univ, true_and, Equiv.coe_toEmbedding]
   exact ⟨fun ⟨i, hi, hvi⟩ ↦ hvi ▸ by simpa using hi, fun hx ↦ ⟨v.symm x, hx, v.apply_symm_apply x⟩⟩
 
@@ -537,39 +539,40 @@ private theorem orderingPrefix_one {n : ℕ} (v : Fin n ≃ V) (hn : 0 < n) :
 private theorem orderingPrefix_pred_eq_compl_singleton [Fintype V] [DecidableEq V] {n : ℕ}
     (v : Fin n ≃ V) (hn : 1 ≤ n) :
     orderingPrefix v (n - 1) = ({v ⟨n - 1, by omega⟩} : Finset V)ᶜ := by
-  ext x; simp only [mem_orderingPrefix_iff, mem_compl, mem_singleton]; have := (v.symm x).2
+  ext x; simp only [mem_orderingPrefix_iff, mem_compl, mem_singleton]; have := (v.symm x).isLt
   refine ⟨fun hx hEq ↦ by subst hEq; simp only [Equiv.symm_apply_apply] at hx; omega, fun hne ↦ ?_⟩
-  have : (v.symm x).1 ≠ n - 1 := fun heq ↦
+  have : (v.symm x).val ≠ n - 1 := fun heq ↦
     hne ((v.apply_symm_apply x).symm.trans (congrArg v (Fin.ext heq))); omega
 
 /-- An enumeration `v : Fin n ≃ V` is a **Queyranne ordering** for `f : Finset V → K`. -/
 def IsQueyranneOrdering [DecidableEq V] [Add K] [LE K] (f : Finset V → K) {n : ℕ}
-    (v : Fin n ≃ V) : Prop := ∀ i j : Fin n, 0 < i.1 → i ≤ j →
-  f (insert (v i) (orderingPrefix v i.1)) + f {v j} ≤
-    f (insert (v j) (orderingPrefix v i.1)) + f {v i}
+    (v : Fin n ≃ V) : Prop := ∀ i j : Fin n, 0 < i.val → i ≤ j →
+  f (insert (v i) (orderingPrefix v i.val)) + f {v j} ≤
+    f (insert (v j) (orderingPrefix v i.val)) + f {v i}
 
 /-- Characterization of `TauCeti.IsQueyranneOrdering` by its greedy prefix inequality. -/
 @[simp, grind =] theorem isQueyranneOrdering_iff [DecidableEq V] [Add K] [LE K]
     {f : Finset V → K} {n : ℕ} {v : Fin n ≃ V} :
-    IsQueyranneOrdering f v ↔ ∀ i j : Fin n, 0 < i.1 → i ≤ j →
-      f (insert (v i) (orderingPrefix v i.1)) + f {v j} ≤
-        f (insert (v j) (orderingPrefix v i.1)) + f {v i} := Iff.rfl
+    IsQueyranneOrdering f v ↔ ∀ i j : Fin n, 0 < i.val → i ≤ j →
+      f (insert (v i) (orderingPrefix v i.val)) + f {v j} ≤
+        f (insert (v j) (orderingPrefix v i.val)) + f {v i} := Iff.rfl
 
 /-- An enumeration `v : Fin n ≃ V` is a **maximum-adjacency ordering** for `c : Sym2 V → K`. -/
 def IsMaxAdjacencyOrdering [AddCommMonoid K] [LE K] (c : Sym2 V → K) {n : ℕ}
-    (v : Fin n ≃ V) : Prop := ∀ i j : Fin n, 0 < i.1 → i ≤ j →
-  ∑ u ∈ orderingPrefix v i.1, c s(u, v j) ≤ ∑ u ∈ orderingPrefix v i.1, c s(u, v i)
+    (v : Fin n ≃ V) : Prop := ∀ i j : Fin n, 0 < i.val → i ≤ j →
+  ∑ u ∈ orderingPrefix v i.val, c s(u, v j) ≤ ∑ u ∈ orderingPrefix v i.val, c s(u, v i)
 
 /-- Characterization of `TauCeti.IsMaxAdjacencyOrdering` by prefix adjacency-weight sums. -/
 @[simp, grind =] theorem isMaxAdjacencyOrdering_iff [AddCommMonoid K] [LE K] {c : Sym2 V → K}
-    {n : ℕ} {v : Fin n ≃ V} : IsMaxAdjacencyOrdering c v ↔ ∀ i j : Fin n, 0 < i.1 → i ≤ j →
-      ∑ u ∈ orderingPrefix v i.1, c s(u, v j) ≤ ∑ u ∈ orderingPrefix v i.1, c s(u, v i) := Iff.rfl
+    {n : ℕ} {v : Fin n ≃ V} : IsMaxAdjacencyOrdering c v ↔ ∀ i j : Fin n, 0 < i.val → i ≤ j →
+      ∑ u ∈ orderingPrefix v i.val, c s(u, v j) ≤ ∑ u ∈ orderingPrefix v i.val, c s(u, v i) :=
+        Iff.rfl
 
 private theorem exists_greedy_equiv [Fintype V]
     (r : Finset V → V → V → Prop) (htot : ∀ W x y, r W x y ∨ r W y x)
     (htrans : ∀ W ⦃x y z⦄, r W x y → r W y z → r W x z) (v₀ : V) :
     ∃ v : Fin (Fintype.card V) ≃ V, v ⟨0, Fintype.card_pos_iff.mpr ⟨v₀⟩⟩ = v₀ ∧
-      ∀ i j : Fin (Fintype.card V), 0 < i.1 → i ≤ j → r (orderingPrefix v i.1) (v i) (v j) := by
+      ∀ i j : Fin (Fintype.card V), 0 < i.val → i ≤ j → r (orderingPrefix v i.val) (v i) (v j) := by
   classical
   have hmin : ∀ W : Finset V, ∀ {s : Finset V}, s.Nonempty → ∃ m ∈ s, ∀ y ∈ s, r W m y := by
     intro W s hs; induction hs using Finset.Nonempty.cons_induction with
@@ -582,47 +585,48 @@ private theorem exists_greedy_equiv [Fintype V]
       · exact ⟨m, mem_cons.mpr (Or.inr hm), fun y hy ↦
           (mem_cons.mp hy).elim (fun hEq ↦ hEq ▸ hma) (hm0 y)⟩
   let embP : ∀ {k : ℕ}, (Fin k ↪ V) → ℕ → Finset V := fun {k} f m ↦
-    (univ.filter fun i : Fin k ↦ i.1 < m).map f
+    (univ.filter fun i : Fin k ↦ i.val < m).map f
   have hstep : ∀ k : ℕ, (hk1 : 1 ≤ k) → k ≤ Fintype.card V → ∃ f : Fin k ↪ V, f ⟨0, hk1⟩ = v₀ ∧
-      ∀ (i : Fin k), 0 < i.1 → ∀ z ∉ embP f i.1, r (embP f i.1) (f i) z := by
+      ∀ (i : Fin k), 0 < i.val → ∀ z ∉ embP f i.val, r (embP f i.val) (f i) z := by
     intro k hk1; induction k with
     | zero => omega
     | succ k ih =>
       intro hk_le; by_cases hk0 : k = 0
       · subst hk0
-        exact ⟨⟨fun _ ↦ v₀, fun i j _ ↦ Fin.ext (by have := i.2; have := j.2; omega)⟩, rfl,
-          fun i hi ↦ absurd hi (by have := i.2; omega)⟩
+        exact ⟨⟨fun _ ↦ v₀, fun i j _ ↦ Fin.ext (by have := i.isLt; have := j.isLt; omega)⟩, rfl,
+          fun i hi ↦ absurd hi (by have := i.isLt; omega)⟩
       · obtain ⟨f, hf0, hfinv⟩ := ih (by omega) (by omega); let W : Finset V := univ.map f
         have hrem : (univ \ W).Nonempty :=
           sdiff_nonempty.mpr fun hs ↦ not_le_of_gt (by simpa [W] using hk_le) (card_le_card hs)
         obtain ⟨x, hx_mem, hxmin⟩ := hmin W hrem
         have hxW : x ∉ W := (mem_sdiff.mp hx_mem).2
-        let gFun : Fin (k + 1) → V := fun a ↦ if ha : a.1 < k then f ⟨a.1, ha⟩ else x
+        let gFun : Fin (k + 1) → V := fun a ↦ if ha : a.val < k then f ⟨a.val, ha⟩ else x
         have hgi : Function.Injective gFun := fun a b hab ↦ by
-          by_cases ha : a.1 < k <;> by_cases hb : b.1 < k <;>
+          by_cases ha : a.val < k <;> by_cases hb : b.val < k <;>
             simp only [gFun, ha, hb, ↓reduceDIte] at hab
           · have heq := congrArg Fin.val (f.injective hab); exact Fin.ext heq
-          · exact absurd (hab ▸ mem_map.mpr ⟨⟨a.1, ha⟩, mem_univ _, rfl⟩) hxW
-          · exact absurd (hab.symm ▸ mem_map.mpr ⟨⟨b.1, hb⟩, mem_univ _, rfl⟩) hxW
-          · exact Fin.ext (by have := a.2; have := b.2; omega)
+          · exact absurd (hab ▸ mem_map.mpr ⟨⟨a.val, ha⟩, mem_univ _, rfl⟩) hxW
+          · exact absurd (hab.symm ▸ mem_map.mpr ⟨⟨b.val, hb⟩, mem_univ _, rfl⟩) hxW
+          · exact Fin.ext (by have := a.isLt; have := b.isLt; omega)
         let g : Fin (k + 1) ↪ V := ⟨gFun, hgi⟩
         have hpref : ∀ m ≤ k, embP g m = embP f m := fun m hm ↦ by
           ext u; simp only [embP, mem_map, mem_filter, mem_univ, true_and]
-          exact ⟨fun ⟨a, ha, hga⟩ ↦ ⟨⟨a.1, lt_of_lt_of_le ha hm⟩, ha,
+          exact ⟨fun ⟨a, ha, hga⟩ ↦ ⟨⟨a.val, lt_of_lt_of_le ha hm⟩, ha,
               by simpa [g, gFun, lt_of_lt_of_le ha hm] using hga⟩,
-            fun ⟨i, hi, hfi⟩ ↦ ⟨⟨i.1, by omega⟩, hi, by simpa [g, gFun, i.2] using hfi⟩⟩
+            fun ⟨i, hi, hfi⟩ ↦ ⟨⟨i.val, by omega⟩, hi, by simpa [g, gFun, i.isLt] using hfi⟩⟩
         refine ⟨g, by simpa [g, gFun, show 0 < k by omega] using hf0, fun i hi z hz ↦ ?_⟩
-        by_cases hik : i.1 < k
-        · rw [hpref i.1 (le_of_lt hik)] at hz ⊢; simpa [g, gFun, hik] using hfinv ⟨i.1, hik⟩ hi z hz
+        by_cases hik : i.val < k
+        · rw [hpref i.val (le_of_lt hik)] at hz ⊢; simpa [g, gFun, hik] using hfinv ⟨i.val,
+          hik⟩ hi z hz
         · have hpk : embP f k = W := by ext u; simp [embP, W]
-          rw [show i.1 = k by have := i.2; omega, hpref k le_rfl, hpk] at hz ⊢
+          rw [show i.val = k by have := i.isLt; omega, hpref k le_rfl, hpk] at hz ⊢
           simpa [g, gFun, hik] using hxmin z (mem_sdiff.mpr ⟨mem_univ z, hz⟩)
   obtain ⟨f, hf0, hfinv⟩ := hstep (Fintype.card V) (Fintype.card_pos_iff.mpr ⟨v₀⟩) le_rfl
   let v : Fin (Fintype.card V) ≃ V := Equiv.ofBijective f
     ((Fintype.bijective_iff_injective_and_card f).mpr ⟨f.injective, Fintype.card_fin _⟩)
   have hpeq : ∀ m, orderingPrefix v m = embP f m := fun m ↦ by
     ext u; simp only [orderingPrefix_def, embP, mem_map, mem_filter, mem_univ, true_and]; rfl
-  exact ⟨v, hf0, fun i j hi hij ↦ hpeq i.1 ▸
+  exact ⟨v, hf0, fun i j hi hij ↦ hpeq i.val ▸
     hfinv i hi (v j) (by rw [← hpeq]; simp [not_lt.mpr hij])⟩
 
 /-- **Greedy existence of Queyranne orderings** from any seed vertex `v₀ : V`. -/
@@ -663,7 +667,7 @@ private theorem submodular_insert_sdiff_le {f : Finset V → K} (hf : IsSubmodul
 theorem IsQueyranneOrdering.prefix_add_singleton_le [IsOrderedCancelAddMonoid K]
     {f : Finset V → K} {n : ℕ} {v : Fin n ≃ V}
     (hv : IsQueyranneOrdering f v) (hf : IsSubmodular f)
-    {k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) {x : Fin n} (hkx : k ≤ x.1)
+    {k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) {x : Fin n} (hkx : k ≤ x.val)
     {C : Finset V} (hC : C ⊆ orderingPrefix v k) (hlast : v ⟨k - 1, by omega⟩ ∈ C) :
     f (orderingPrefix v k) + f {v x} ≤ f C + f ((orderingPrefix v k \ C) ∪ {v x}) := by
   induction k generalizing x C with
@@ -699,7 +703,7 @@ theorem IsQueyranneOrdering.prefix_add_singleton_le [IsOrderedCancelAddMonoid K]
           simpa only [D, W, vm, hsdiff_D] using ih hm1 hmn (x := ⟨m, hmn⟩) (le_refl m) sdiff_subset
             (mem_sdiff.mpr ⟨by simp [show m - 1 < m by omega], hprev⟩)
         have h2 : f (insert (v x) W) + f D ≤ f W + f (D ∪ {v x}) :=
-          submodular_insert_sdiff_le hf sdiff_subset (by simp [W, show ¬ x.1 < m by omega])
+          submodular_insert_sdiff_le hf sdiff_subset (by simp [W, show ¬ x.val < m by omega])
         have h3 : f (orderingPrefix v (m + 1)) + f {v x} ≤ f (insert (v x) W) + f {vm} :=
           hWm1 ▸ hv ⟨m, hmn⟩ x hm1 (Fin.le_def.mpr (by dsimp; omega))
         refine le_of_add_le_add_right (a := f (insert (v x) W) + f D + f W + f {vm}) ?_
@@ -838,11 +842,12 @@ theorem pairCutCapacity_insert_add_two_sum (c : Sym2 V → K) {W : Finset V} {z 
 
 private theorem pairCutCapacity_ordering_balance (c : Sym2 V → K) {n : ℕ} (v : Fin n ≃ V)
     {i j : Fin n} (hij : i ≤ j) :
-    (pairCutCapacity c (insert (v i) (orderingPrefix v i.1)) + pairCutCapacity c {v j}) +
-      ((∑ u ∈ orderingPrefix v i.1, c s(u, v i)) + ∑ u ∈ orderingPrefix v i.1, c s(u, v i)) =
-    (pairCutCapacity c (insert (v j) (orderingPrefix v i.1)) + pairCutCapacity c {v i}) +
-      ((∑ u ∈ orderingPrefix v i.1, c s(u, v j)) + ∑ u ∈ orderingPrefix v i.1, c s(u, v j)) := by
-  let W : Finset V := orderingPrefix v i.1
+    (pairCutCapacity c (insert (v i) (orderingPrefix v i.val)) + pairCutCapacity c {v j}) +
+      ((∑ u ∈ orderingPrefix v i.val, c s(u, v i)) + ∑ u ∈ orderingPrefix v i.val, c s(u, v i)) =
+    (pairCutCapacity c (insert (v j) (orderingPrefix v i.val)) + pairCutCapacity c {v i}) +
+      ((∑ u ∈ orderingPrefix v i.val, c s(u, v j)) +
+        ∑ u ∈ orderingPrefix v i.val, c s(u, v j)) := by
+  let W : Finset V := orderingPrefix v i.val
   have h1 := pairCutCapacity_insert_add_two_sum c (z := v i) (W := W) (by simp [W])
   have h2 := pairCutCapacity_insert_add_two_sum c (z := v j) (W := W) (by simp [W, not_lt.mpr hij])
   calc (pairCutCapacity c (insert (v i) W) + pairCutCapacity c {v j}) +
@@ -861,7 +866,7 @@ private theorem isQueyranneOrdering_of_isMaxAdjacencyOrdering {c : Sym2 V → K}
     {v : Fin n ≃ V} (hv : IsMaxAdjacencyOrdering c v) :
     IsQueyranneOrdering (pairCutCapacity c) v := fun i j hi hij ↦
   le_of_add_le_add_right
-    (a := (∑ u ∈ orderingPrefix v i.1, c s(u, v j)) + ∑ u ∈ orderingPrefix v i.1, c s(u, v j))
+    (a := (∑ u ∈ orderingPrefix v i.val, c s(u, v j)) + ∑ u ∈ orderingPrefix v i.val, c s(u, v j))
     ((add_le_add_right (add_le_add (hv i j hi hij) (hv i j hi hij)) _).trans_eq
       (pairCutCapacity_ordering_balance c v hij))
 

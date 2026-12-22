@@ -502,21 +502,22 @@ private lemma exists_smooth_cutoff_on_compact {Ω K : Set (EuclideanSpace ℝ (F
       exact ⟨ε / 2, half_pos hε, (Metric.closedBall_subset_ball (half_lt_self hε)).trans hball⟩
     choose r hr_pos hr_sub using hcov
     obtain ⟨t, ht_sub⟩ := hK.elim_finite_subcover
-      (fun y : K ↦ Metric.ball y.1 (r y.1 y.2 / 2))
+      (fun y : K ↦ Metric.ball y.val (r y.val y.property / 2))
       (fun _ ↦ Metric.isOpen_ball)
       (fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (half_pos (hr_pos y hy))⟩)
     let b : K → ContDiffBump (0 : EuclideanSpace ℝ (Fin d)) := fun y ↦
-      ⟨r y.1 y.2 / 2, r y.1 y.2, half_pos (hr_pos y.1 y.2), half_lt_self (hr_pos y.1 y.2)⟩
-    let S : EuclideanSpace ℝ (Fin d) → ℝ := fun x ↦ ∑ y ∈ t, b y (x - y.1)
+      ⟨r y.val y.property / 2, r y.val y.property, half_pos
+          (hr_pos y.val y.property), half_lt_self (hr_pos y.val y.property)⟩
+    let S : EuclideanSpace ℝ (Fin d) → ℝ := fun x ↦ ∑ y ∈ t, b y (x - y.val)
     have hS_cd : ContDiff ℝ ∞ S := ContDiff.sum fun y _ ↦
       (b y).contDiff.comp (contDiff_id.sub contDiff_const)
     have hS_pos : ∀ x ∈ K, 0 < S x := fun x hx ↦ by
       obtain ⟨y, hy_t, hx_ball⟩ := Set.mem_iUnion₂.mp (ht_sub hx)
-      have h1 : 0 < b y (x - y.1) := (b y).pos_of_mem_ball (by
+      have h1 : 0 < b y (x - y.val) := (b y).pos_of_mem_ball (by
         rw [Metric.mem_ball, dist_zero_right]
-        exact (Metric.mem_ball.mp hx_ball).trans (half_lt_self (hr_pos y.1 y.2)))
-      have hle : b y (x - y.1) ≤ S x :=
-        Finset.single_le_sum (f := fun j : K ↦ b j (x - j.1))
+        exact (Metric.mem_ball.mp hx_ball).trans (half_lt_self (hr_pos y.val y.property)))
+      have hle : b y (x - y.val) ≤ S x :=
+        Finset.single_le_sum (f := fun j : K ↦ b j (x - j.val))
           (fun j _ ↦ (b j).nonneg) hy_t
       exact lt_of_lt_of_le h1 hle
     obtain ⟨x_min, hx_min, hmin⟩ := hK.exists_isMinOn hKne hS_cd.continuous.continuousOn
@@ -524,12 +525,13 @@ private lemma exists_smooth_cutoff_on_compact {Ω K : Set (EuclideanSpace ℝ (F
     let m₀ : ℝ := S x_min / 2
     have hm₀_pos : 0 < m₀ := half_pos hm_pos
     let ψ : EuclideanSpace ℝ (Fin d) → ℝ := fun x ↦ Real.smoothTransition (S x / m₀)
-    let K' : Set (EuclideanSpace ℝ (Fin d)) := ⋃ y ∈ t, Metric.closedBall y.1 (r y.1 y.2)
+    let K' : Set (EuclideanSpace ℝ (Fin d)) := ⋃ y ∈ t, Metric.closedBall y.val (r y.val y.property)
     have hK'_compact : IsCompact K' := t.isCompact_biUnion fun _ _ ↦ isCompact_closedBall _ _
-    have hK'_sub : K' ⊆ Ω := Set.iUnion₂_subset fun y _ ↦ hr_sub y.1 y.2
+    have hK'_sub : K' ⊆ Ω := Set.iUnion₂_subset fun y _ ↦ hr_sub y.val y.property
     have hzero_out : ∀ x ∉ K', ψ x = 0 := fun x hx ↦ by
       have hS0 : S x = 0 := Finset.sum_eq_zero fun y hy ↦ by
-        have hnot : x ∉ Metric.closedBall y.1 (r y.1 y.2) := fun h ↦ hx (Set.mem_biUnion hy h)
+        have hnot : x ∉ Metric.closedBall y.val (r y.val y.property) :=
+            fun h ↦ hx (Set.mem_biUnion hy h)
         rw [Metric.mem_closedBall, not_le] at hnot
         exact (b y).zero_of_le_dist (by simpa [dist_eq_norm] using hnot.le)
       simp only [ψ, hS0, zero_div]; exact Real.smoothTransition.zero_of_nonpos le_rfl
@@ -573,7 +575,7 @@ theorem exists_fermiAtlas (hd : 0 < d) {Ω : Set (EuclideanSpace ℝ (Fin d))}
   have hfr_compact : IsCompact (frontier Ω) :=
     hΩ.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
   choose C_at hC_at using fun (y : frontier Ω) ↦
-    exists_fermiChart hd hΩ y.2 (1 / 2) 3 (by norm_num) (by norm_num) (by norm_num)
+    exists_fermiChart hd hΩ y.property (1 / 2) 3 (by norm_num) (by norm_num) (by norm_num)
   have hWin_open : ∀ y : frontier Ω,
       IsOpen ((C_at y).toFun '' fermiBox ((C_at y).r₀ / 4) ((C_at y).ρ₀ / 4)) := fun y ↦
     isOpen_image_subbox (C_at y) (by linarith [(C_at y).r₀_pos]) (by linarith [(C_at y).ρ₀_pos])
@@ -585,7 +587,7 @@ theorem exists_fermiAtlas (hd : 0 < d) {Ω : Set (EuclideanSpace ℝ (Fin d))}
         by rw [(C_at ⟨y, hy⟩).toFun_zero, (hC_at ⟨y, hy⟩).1]⟩⟩)
   let eFin : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
   let M : ℕ := s.card
-  let chart : Fin M → FermiChart hd Ω := fun m ↦ C_at (eFin m).1
+  let chart : Fin M → FermiChart hd Ω := fun m ↦ C_at (eFin m).val
   -- Step 2: Build raw boundary cutoffs `χ̃_m`, enlarged cutoffs `ψ_m`, and metric cutoffs `θ_m`.
   let χtilde : Fin M → EuclideanSpace ℝ (Fin d) → ℝ := fun m ↦
     pushChartBump (chart m)
@@ -637,7 +639,7 @@ theorem exists_fermiAtlas (hd : 0 < d) {Ω : Set (EuclideanSpace ℝ (Fin d))}
   -- Step 3: Interior cutoff `χ̃₀` and strictly larger interior cutoff `ψ₀`.
   let N_bdry : Set (EuclideanSpace ℝ (Fin d)) :=
     ⋃ m : Fin M, (chart m).toFun '' fermiBox ((chart m).r₀ / 4) ((chart m).ρ₀ / 4)
-  have hN_open : IsOpen N_bdry := isOpen_iUnion fun m ↦ hWin_open (eFin m).1
+  have hN_open : IsOpen N_bdry := isOpen_iUnion fun m ↦ hWin_open (eFin m).val
   have hfr_sub_N : frontier Ω ⊆ N_bdry := fun y hy ↦ by
     obtain ⟨w, hw_s, hyw⟩ := Set.mem_iUnion₂.mp (hs_cov hy)
     exact Set.mem_iUnion.mpr ⟨eFin.symm ⟨w, hw_s⟩, by simpa [chart] using hyw⟩
@@ -1086,7 +1088,7 @@ theorem exists_fermiAtlas (hd : 0 < d) {Ω : Set (EuclideanSpace ℝ (Fin d))}
             (by linarith [(chart m).r₀_pos]) (by linarith [(chart m).ρ₀_pos])
             (by linarith [(chart m).ρ₀_pos]) (absCoord0 z)
         have he := (chart m).metric_elliptic _ hz ξ
-        rw [(hC_at (eFin m).1).2.1] at he
+        rw [(hC_at (eFin m).val).2.1] at he
         nlinarith [hθI.1, hθI.2, sq_nonneg ‖ξ‖]
       · dsimp only [metricExt, rawMetric]; simp only [hz, ↓reduceIte]
         rw [hquad_delta]; nlinarith [sq_nonneg ‖ξ‖]
@@ -1098,7 +1100,7 @@ theorem exists_fermiAtlas (hd : 0 < d) {Ω : Set (EuclideanSpace ℝ (Fin d))}
             (by linarith [(chart m).r₀_pos]) (by linarith [(chart m).ρ₀_pos])
             (by linarith [(chart m).ρ₀_pos]) (absCoord0 z)
         have hu := (chart m).metric_upper _ hz ξ
-        rw [(hC_at (eFin m).1).2.2] at hu
+        rw [(hC_at (eFin m).val).2.2] at hu
         nlinarith [hθI.1, hθI.2, sq_nonneg ‖ξ‖]
       · dsimp only [metricExt, rawMetric]; simp only [hz, ↓reduceIte]
         rw [hquad_delta]; nlinarith [sq_nonneg ‖ξ‖]

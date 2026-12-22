@@ -199,9 +199,9 @@ theorem linearIndependent_weightedEmbed {h : Fin n → ℝ} (hh : ∀ j, 0 < h j
   rw [linearIndependent_iff']
   intro s g hsum i hi
   let e := s.equivFin
-  let w : Fin s.card → Fin n → ℤ := fun a ↦ v (e.symm a).1
+  let w : Fin s.card → Fin n → ℤ := fun a ↦ v (e.symm a).val
   have hwZ : LinearIndependent ℤ w :=
-    hv.comp (fun a ↦ (e.symm a).1) fun a b hab ↦ e.symm.injective (Subtype.ext hab)
+    hv.comp (fun a ↦ (e.symm a).val) fun a b hab ↦ e.symm.injective (Subtype.ext hab)
   have hwR : LinearIndependent ℝ (fun a j ↦ h j * (w a j : ℝ)) := by
     rw [← TauCeti.plucker_ne_zero_iff]
     have hneZ := (TauCeti.plucker_ne_zero_iff w).mpr hwZ
@@ -216,7 +216,7 @@ theorem linearIndependent_weightedEmbed {h : Fin n → ℝ} (hh : ∀ j, 0 < h j
     rw [hfac]
     exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun k _ ↦ (hh _).ne')
       (Int.cast_ne_zero.mpr ht)
-  have hsum' : ∑ a : Fin s.card, g (e.symm a).1 • (fun j ↦ h j * (w a j : ℝ)) = 0 := by
+  have hsum' : ∑ a : Fin s.card, g (e.symm a).val • (fun j ↦ h j * (w a j : ℝ)) = 0 := by
     ext j
     have hj := congrArg (fun z : EuclideanSpace ℝ (Fin n) ↦ z.ofLp j) hsum
     rw [WithLp.ofLp_sum, Finset.sum_apply, WithLp.ofLp_zero, Pi.zero_apply] at hj
@@ -224,7 +224,7 @@ theorem linearIndependent_weightedEmbed {h : Fin n → ℝ} (hh : ∀ j, 0 < h j
       refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans hj
       simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
       exact congrArg (g k * ·) (weightedEmbed_apply h (v k) j).symm
-    have hbij : ∑ a : Fin s.card, g (e.symm a).1 * (h j * (w a j : ℝ)) =
+    have hbij : ∑ a : Fin s.card, g (e.symm a).val * (h j * (w a j : ℝ)) =
         ∑ k ∈ s, g k * (h j * (v k j : ℝ)) := by
       rw [← Finset.sum_attach s]
       exact Fintype.sum_equiv e.symm _ _ fun _ ↦ rfl
@@ -249,7 +249,8 @@ theorem latSpan_mono {h : Fin n → ℝ} {Λ₁ Λ₂ : Submodule ℤ (Fin n →
 noncomputable def latSpanBasis {h : Fin n → ℝ} (hh : ∀ j, 0 < h j) (Λ : Submodule ℤ (Fin n → ℤ))
     {ι : Type*} [Fintype ι] (b : Basis ι ℤ Λ) :
     Basis ι ℝ (latSpan h Λ) := by
-  refine Basis.mk (v := fun i ↦ ⟨weightedEmbed h (b i : Fin n → ℤ), mem_latSpan_of_mem (b i).2⟩)
+  refine Basis.mk (v :=
+    fun i ↦ ⟨weightedEmbed h (b i : Fin n → ℤ), mem_latSpan_of_mem (b i).property⟩)
     ?_ ?_
   · have hliZ : LinearIndependent ℤ (fun i ↦ (b i : Fin n → ℤ)) :=
       b.linearIndependent.map' Λ.subtype Λ.ker_subtype
@@ -302,24 +303,24 @@ noncomputable def latRealize {h : Fin n → ℝ} (hh : ∀ j, 0 < h j) (Λ : Sub
     Submodule ℤ (EuclideanSpace ℝ (Fin (Module.finrank ℤ Λ))) :=
   Submodule.span ℤ (Set.range fun i ↦
     latIso hh Λ ⟨weightedEmbed h (Free.chooseBasis ℤ Λ i : Fin n → ℤ),
-      mem_latSpan_of_mem (Free.chooseBasis ℤ Λ i).2⟩)
+      mem_latSpan_of_mem (Free.chooseBasis ℤ Λ i).property⟩)
 
 /-- Canonical `ℤ`-linear isometry from `Λ` onto `latRealize hh Λ`. -/
 noncomputable def latRealizeMap {h : Fin n → ℝ} (hh : ∀ j, 0 < h j)
     (Λ : Submodule ℤ (Fin n → ℤ)) :
     Λ →ₗ[ℤ] EuclideanSpace ℝ (Fin (Module.finrank ℤ Λ)) where
-  toFun x := latIso hh Λ ⟨weightedEmbed h (x : Fin n → ℤ), mem_latSpan_of_mem x.2⟩
+  toFun x := latIso hh Λ ⟨weightedEmbed h (x : Fin n → ℤ), mem_latSpan_of_mem x.property⟩
   map_add' x y := by
-    have : (⟨weightedEmbed h ((x + y : Λ) : Fin n → ℤ), mem_latSpan_of_mem (x + y).2⟩ :
+    have : (⟨weightedEmbed h ((x + y : Λ) : Fin n → ℤ), mem_latSpan_of_mem (x + y).property⟩ :
         latSpan h Λ) =
-        ⟨weightedEmbed h (x : Fin n → ℤ), mem_latSpan_of_mem x.2⟩ +
-          ⟨weightedEmbed h (y : Fin n → ℤ), mem_latSpan_of_mem y.2⟩ := by
+        ⟨weightedEmbed h (x : Fin n → ℤ), mem_latSpan_of_mem x.property⟩ +
+          ⟨weightedEmbed h (y : Fin n → ℤ), mem_latSpan_of_mem y.property⟩ := by
       ext; simp
     rw [this, map_add]
   map_smul' c x := by
-    have : (⟨weightedEmbed h ((c • x : Λ) : Fin n → ℤ), mem_latSpan_of_mem (c • x).2⟩ :
+    have : (⟨weightedEmbed h ((c • x : Λ) : Fin n → ℤ), mem_latSpan_of_mem (c • x).property⟩ :
         latSpan h Λ) =
-        (c : ℝ) • ⟨weightedEmbed h (x : Fin n → ℤ), mem_latSpan_of_mem x.2⟩ := by
+        (c : ℝ) • ⟨weightedEmbed h (x : Fin n → ℤ), mem_latSpan_of_mem x.property⟩ := by
       ext j
       simp [mul_left_comm]
     rw [this, map_smul, Int.cast_smul_eq_zsmul]
@@ -328,7 +329,7 @@ noncomputable def latRealizeMap {h : Fin n → ℝ} (hh : ∀ j, 0 < h j)
 theorem latRealizeMap_eq_latIso {h : Fin n → ℝ} (hh : ∀ j, 0 < h j)
     (Λ : Submodule ℤ (Fin n → ℤ)) (x : Λ) :
     latRealizeMap hh Λ x =
-      latIso hh Λ ⟨weightedEmbed h (x : Fin n → ℤ), mem_latSpan_of_mem x.2⟩ := by rfl
+      latIso hh Λ ⟨weightedEmbed h (x : Fin n → ℤ), mem_latSpan_of_mem x.property⟩ := by rfl
 
 theorem norm_latRealizeMap {h : Fin n → ℝ} (hh : ∀ j, 0 < h j)
     (Λ : Submodule ℤ (Fin n → ℤ)) (x : Λ) :
@@ -379,7 +380,7 @@ theorem latRealizeRealBasis_apply {h : Fin n → ℝ} (hh : ∀ j, 0 < h j)
     (Λ : Submodule ℤ (Fin n → ℤ)) {ι : Type*} [Fintype ι] (b : Basis ι ℤ Λ) (i : ι) :
     latRealizeRealBasis hh Λ b i = latRealizeMap hh Λ (b i) := by
   change latIso hh Λ (latSpanBasis hh Λ b i) =
-    latIso hh Λ ⟨weightedEmbed h (b i : Fin n → ℤ), mem_latSpan_of_mem (b i).2⟩
+    latIso hh Λ ⟨weightedEmbed h (b i : Fin n → ℤ), mem_latSpan_of_mem (b i).property⟩
   congr 1
   exact Subtype.ext (latSpanBasis_apply hh Λ b i)
 
@@ -592,7 +593,7 @@ theorem latCovolume_eq_relIndex_mul {h : Fin n → ℝ} (hh : ∀ j, 0 < h j)
       have hli0 : LinearIndependent ℝ (fun i ↦ weightedEmbed h (b₁ i : Fin n → ℤ)) :=
         linearIndependent_weightedEmbed hh (b₁.linearIndependent.map' Λ₁.subtype Λ₁.ker_subtype)
       have hliW : LinearIndependent ℝ (fun i ↦
-          (⟨weightedEmbed h (b₁ i : Fin n → ℤ), mem_latSpan_of_mem (hle (b₁ i).2)⟩ :
+          (⟨weightedEmbed h (b₁ i : Fin n → ℤ), mem_latSpan_of_mem (hle (b₁ i).property)⟩ :
             latSpan h Λ₂)) :=
         LinearIndependent.of_comp (latSpan h Λ₂).subtype hli0
       exact hliW.map' (latIso hh Λ₂).toLinearEquiv.toLinearMap (latIso hh Λ₂).toLinearEquiv.ker
@@ -631,7 +632,7 @@ theorem latCovolume_eq_relIndex_mul {h : Fin n → ℝ} (hh : ∀ j, 0 < h j)
         AddEquiv.coe_toAddMonoidHom]
       constructor
       · rintro ⟨x, rfl⟩
-        exact ⟨⟨(x : Fin n → ℤ), hle x.2⟩, x.2, rfl⟩
+        exact ⟨⟨(x : Fin n → ℤ), hle x.property⟩, x.property, rfl⟩
       · rintro ⟨⟨x, hx2⟩, hx1, hxz⟩
         refine ⟨⟨x, hx1⟩, ?_⟩
         exact congrArg Subtype.val hxz
@@ -786,11 +787,11 @@ theorem det_gram_sumElim_eq_mul {E : Type*} [NormedAddCommGroup E] [InnerProduct
       simpa using (orthonormal_iff_ite.mp e₁.orthonormal) i i'
     · change ⟪(e₁ i : E), (e₂ j' : E)⟫_ℝ = _
       simp only [Sum.inl_ne_inr, ↓reduceIte]
-      exact Submodule.inner_right_of_mem_orthogonal (e₁ i).2 (e₂ j').2.2
+      exact Submodule.inner_right_of_mem_orthogonal (e₁ i).property (e₂ j').property.2
     · change ⟪(e₂ j : E), (e₁ i' : E)⟫_ℝ = _
       simp only [Sum.inr_ne_inl, ↓reduceIte]
       rw [real_inner_comm]
-      exact Submodule.inner_right_of_mem_orthogonal (e₁ i').2 (e₂ j).2.2
+      exact Submodule.inner_right_of_mem_orthogonal (e₁ i').property (e₂ j).property.2
     · change ⟪(e₂ j : E), (e₂ j' : E)⟫_ℝ = _
       simpa using (orthonormal_iff_ite.mp e₂.orthonormal) j j'
   let e : OrthonormalBasis (ι₁ ⊕ ι₂) ℝ W :=
@@ -854,7 +855,7 @@ theorem det_gram_sumElim_eq_mul {E : Type*} [NormedAddCommGroup E] [InnerProduct
       change ⟪(e₂ j : E), v₁ i'⟫_ℝ = 0
       rw [real_inner_comm]
       have hv1 : v₁ i' ∈ W₁ := Submodule.subset_span ⟨i', rfl⟩
-      exact Submodule.inner_right_of_mem_orthogonal hv1 (e₂ j).2.2
+      exact Submodule.inner_right_of_mem_orthogonal hv1 (e₂ j).property.2
     · simp only [Module.Basis.toMatrix_apply, Matrix.fromBlocks_apply₂₂,
         OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply, e,
         OrthonormalBasis.coe_of_orthogonal_eq_bot_mk, Sum.elim_inr]
@@ -863,7 +864,7 @@ theorem det_gram_sumElim_eq_mul {E : Type*} [NormedAddCommGroup E] [InnerProduct
       have h0 : ⟪(e₂ j : E), (W₁.starProjection (v₂ j') : E)⟫_ℝ = 0 := by
         rw [real_inner_comm]
         exact Submodule.inner_right_of_mem_orthogonal (Submodule.starProjection_apply_mem W₁ _)
-          (e₂ j).2.2
+          (e₂ j).property.2
       rw [h0, sub_zero]
   rw [Module.Basis.det_apply, Module.Basis.det_apply, Module.Basis.det_apply, hmat,
     Matrix.det_fromBlocks_zero₂₁, norm_mul]
@@ -928,14 +929,14 @@ theorem latCovolume_ker_linearForm_le {h : Fin n → ℝ} (hh : ∀ j, 0 < h j)
           rw [Finset.sum_eq_single (Sum.inr ())]
           · simp only [Sum.elim_inr, map_zsmul, smul_eq_mul, hx₀]
           · rintro (i | ⟨⟩) _ hne
-            · simp only [Sum.elim_inl, map_zsmul, LinearMap.mem_ker.mp (bH i).2, smul_zero]
+            · simp only [Sum.elim_inl, map_zsmul, LinearMap.mem_ker.mp (bH i).property, smul_zero]
             · exact (hne rfl).elim
           · intro hnot; exact (hnot hu).elim
         · simp only [hu, ↓reduceIte, zero_mul]
           symm
           refine Finset.sum_eq_zero fun a ha ↦ ?_
           rcases a with i | ⟨⟩
-          · simp only [Sum.elim_inl, map_zsmul, LinearMap.mem_ker.mp (bH i).2, smul_zero]
+          · simp only [Sum.elim_inl, map_zsmul, LinearMap.mem_ker.mp (bH i).property, smul_zero]
           · exact (hu ha).elim
       have hcU : ∀ u : Unit, Sum.inr u ∈ s → c (Sum.inr u) = 0 := by
         intro ⟨⟩ hu
@@ -1047,7 +1048,7 @@ theorem latCovolume_ker_linearForm_le {h : Fin n → ℝ} (hh : ∀ j, 0 < h j)
       have hhj := (hh j).ne'
       field_simp [hhj]
     rw [hsimp]
-    have h0 : φ (bH i : Fin n → ℤ) = 0 := (bH i).2
+    have h0 : φ (bH i : Fin n → ℤ) = 0 := (bH i).property
     have h0R : (∑ j : Fin n, ((bH i : Fin n → ℤ) j : ℝ) * (w j : ℝ)) = 0 := by
       exact_mod_cast h0
     exact h0R

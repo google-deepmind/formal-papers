@@ -29,6 +29,12 @@ Accelerated Primal-Dual Gradient (APDG) method of Kovalev, Gasnikov, and Richtá
 * `Optimization.apdgLyapunov_step_le`, `Optimization.apdgLyapunov_iter_le`,
   `Optimization.apdgIter_accuracy_of_steps`, `Optimization.apdgCanonicalConfig_one`,
   `Optimization.apdg_real_quadratic_witness`.
+
+## References
+
+* Alexander Rogozin, Demyan Yarmoshik, Ksenia Kopylova, Alexander Gasnikov, *Decentralized
+  Strongly-Convex Optimization with Affine Constraints: Primal and Dual Approaches*,
+  arXiv:2207.04555 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -858,7 +864,7 @@ theorem apdgIter_accuracy_of_steps {μ L μA LA : ℝ} {F : X → ℝ} {g : X �
   have htheta_exp : c.theta ≤ Real.exp (-(1 - c.theta)) := by
     linarith [Real.add_one_le_exp (-(1 - c.theta))]
   have hpow_le : c.theta ^ N ≤ M⁻¹ := (pow_le_pow_left₀ htheta_pos.le htheta_exp N).trans <| by
-    rw [← Real.exp_nat_mul, show (N : ℝ) * -(1 - c.theta) = -(1 - c.theta) * N by ring,
+    rw [← Real.exp_natCast_mul, show (N : ℝ) * -(1 - c.theta) = -(1 - c.theta) * N by ring,
       ← Real.exp_log hM_pos, ← Real.exp_neg]; exact Real.exp_le_exp.2 (by linarith)
   have hdist_sq : ‖(seq N).x - xStar‖ ^ 2 ≤ ε ^ 2 := by
     have hx_le := norm_sub_x_sq_le_apdgLyapunov A yStar hetaX_pos hetaY_pos hsig_pos

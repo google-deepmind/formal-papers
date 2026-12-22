@@ -32,6 +32,11 @@ multiplication operators. All declarations in this module are proved under stand
   iterated scaling--multiplication triangular-exponent law
   (`QCalculus.rpowMul_fibScale_iter_of_pos`), and the real-exponent Weyl--Fibonacci commutation
   identity (`QCalculus.pqDeriv_rpowMul_of_pos`).
+
+## References
+
+* Lahcen Oussi, *$(p, q)$-analogues of the generalized Touchard polynomials and Stirling
+  numbers*, arXiv:2106.12935 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

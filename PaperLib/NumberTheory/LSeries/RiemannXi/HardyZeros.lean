@@ -634,7 +634,8 @@ private lemma jacobiTheta_sub_one_eq {u : ℂ} (hu : 0 < u.im) :
     dsimp only [a]
     rw [show Real.pi * I * (m : ℂ) ^ 2 * (u - 1) =
         ((m ^ 2 : ℕ) : ℂ) * (-(Real.pi * I)) + Real.pi * I * (m : ℂ) ^ 2 * u by push_cast; ring,
-      Complex.exp_add, Complex.exp_nat_mul, Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one]
+      Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg,
+          inv_one]
     congr 1
     rcases Nat.even_or_odd m with ⟨k, rfl⟩ | ⟨k, rfl⟩
     · rw [(show Even (k + k) from ⟨k, rfl⟩).neg_one_pow,

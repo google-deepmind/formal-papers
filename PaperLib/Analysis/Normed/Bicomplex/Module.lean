@@ -46,6 +46,11 @@ factorization `factorsIsometry`, completeness, and submultiplicativity:
   `PaperLib.BoundedBicomplexLinearMap.factorsIsometry`,
   `PaperLib.BoundedBicomplexLinearMap.comp`,
   `PaperLib.BoundedBicomplexLinearMap.hOpNorm_comp_le`.
+
+## References
+
+* Akshay S. Rane, Mandar Thatte, *Zabreiko's Lemma with Bicomplex and hyperbolic scalars and its
+  applications*, arXiv:2402.06631 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -353,7 +358,7 @@ def toSubtypeIsometry (e : Bicomplex ℝ) (X : Type*) [NormedAddCommGroup X]
     [Module (Bicomplex ℝ) X] :
     IdempotentFactor e X ≃ᵢ {x : X | e • x = x} where
   toFun x := ⟨x.val, x.smul_eq⟩
-  invFun u := ⟨u.1, u.2⟩
+  invFun u := ⟨u.val, u.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   isometry_toFun := isometry_iff_dist_eq.mpr fun _ _ ↦ rfl

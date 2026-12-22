@@ -40,6 +40,11 @@ arbitrary universe-polymorphic finite quivers:
 5. **Concrete finite checks** (`Quiver.card_minimalResolvingFactor_twoResetVertex`,
    `Quiver.card_minimalResolvingFactor_twoCycleVertex`, `Quiver.TwoAsymVertex`,
    `Quiver.card_minimalResolvingFactor_twoAsymVertex`).
+
+## References
+
+* Theo Morrison, *A note on conjectures generalizing the road colouring theorem*,
+  arXiv:2209.06304 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,9 +138,9 @@ private lemma natCard_sigma_eq_of_natCard_eq {ι : Type*} [Finite ι]
 private noncomputable def starFiberSigmaEquiv {V : Type u} [Quiver.{v} V] {S : Setoid V}
     {β : Type*} (q : Quotient S → β) (I : V) (D : β) :
     {e : Star I // q (Quotient.mk S e.1) = D} ≃
-      Σ B : {B : Quotient S // q B = D}, {e : Star I // Quotient.mk S e.1 = B.1} where
-  toFun e := ⟨⟨Quotient.mk S e.1.1, e.2⟩, ⟨e.1, rfl⟩⟩
-  invFun p := ⟨p.2.1, p.2.2.symm ▸ p.1.2⟩
+      Σ B : {B : Quotient S // q B = D}, {e : Star I // Quotient.mk S e.1 = B.val} where
+  toFun e := ⟨⟨Quotient.mk S e.val.1, e.property⟩, ⟨e.val, rfl⟩⟩
+  invFun p := ⟨p.2.val, p.2.property.symm ▸ p.1.property⟩
   left_inv _ := rfl
   right_inv p := by
     rcases p with ⟨⟨B, hB⟩, ⟨e, he⟩⟩
@@ -152,7 +157,7 @@ private lemma natCard_star_fiber_eq_of_comp {V : Type u} [Quiver.{v} V] [Finite 
       Nat.card {e : Star J // q (Quotient.mk S e.1) = D} := by
   have hQ : Finite (Quotient S) := Finite.of_surjective (Quotient.mk S) Quotient.mk_surjective
   rw [Nat.card_congr (starFiberSigmaEquiv q I D), Nat.card_congr (starFiberSigmaEquiv q J D)]
-  exact natCard_sigma_eq_of_natCard_eq fun B ↦ h B.1
+  exact natCard_sigma_eq_of_natCard_eq fun B ↦ h B.val
 
 /-- The quotient vertex set of `V` modulo an equivalence relation `S : Setoid V`. -/
 @[expose] def CongruenceQuotient (V : Type u) (S : Setoid V) : Type u :=
@@ -524,7 +529,7 @@ end MinimalResolvingFactor
 private noncomputable def starFiberHomEquiv {W : Type u₁} [Quiver.{v₁} W] (a b : W) :
     (a ⟶ b) ≃ {s : Star a // s.1 = b} where
   toFun g := ⟨⟨b, g⟩, rfl⟩
-  invFun s := s.1.2.cast rfl s.2
+  invFun s := s.val.2.cast rfl s.property
   left_inv _ := rfl
   right_inv s := by
     rcases s with ⟨⟨b', g⟩, rfl⟩
@@ -669,7 +674,7 @@ noncomputable def equivSingleObj (k : ℕ) :
       have heq : {e : Star x.out //
           Quotient.mk (maxRightResolvingSetoid (SingleObj (Fin k))) e.1 = y} ≃
           Star x.out :=
-        { toFun := fun s ↦ s.1
+        { toFun := fun s ↦ s.val
           invFun := fun e ↦ ⟨e, by
             obtain ⟨u, rfl⟩ := Quotient.exists_rep y
             exact congrArg (Quotient.mk _) SingleObj.ext⟩

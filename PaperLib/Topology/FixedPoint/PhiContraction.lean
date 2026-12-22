@@ -8,6 +8,7 @@ module
 public import PaperLib.Topology.FixedPoint.Wardowski
 
 import Mathlib.Analysis.Real.Cardinality
+import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -68,6 +69,8 @@ Picard convergence theorem on nonempty complete metric spaces.
   `doi:10.1007/978-3-540-72234-2`.
 - A. Granas and J. Dugundji, *Fixed Point Theory*, Springer, 2003, ISBN 978-1-4419-1805-5,
   `doi:10.1007/978-0-387-21593-8`.
+* Mohamed Rossafi, Abdelkarim Kari, *New fixed point theorems for $(\phi, F)-$contraction on
+  rectangular b-metric spaces*, arXiv:2201.05689 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

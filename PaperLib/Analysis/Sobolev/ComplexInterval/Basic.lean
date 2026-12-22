@@ -33,6 +33,11 @@ open intervals `(a, b) ⊆ ℝ`.
   `TauCeti.W12Complex.exists_of_isInH1Interval`,
   `TauCeti.W12Complex.mem_w12ZeroSubmodule_of_exists_isInH1ZeroInterval`,
   `TauCeti.W12Complex.restrictIntervalL`, `TauCeti.W12Complex.exists_of_piecewise`.
+
+## References
+
+* Fathi Hassine, Nadia Souayeh, *Stability for coupled waves with locally disturbed Kelvin-Voigt
+  damping*, arXiv:1909.09838 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -41,7 +46,7 @@ noncomputable section
 
 namespace TauCeti.W12Complex
 
-open Filter _root_.MeasureTheory Set TopologicalSpace intervalIntegral TauCeti
+open Filter _root_.MeasureTheory Set TopologicalSpace TauCeti
 open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace NNReal Topology
 
 private lemma lp_norm_sq_add_complex_parts {Ω : Opens ℝ}
@@ -134,16 +139,14 @@ def gradL (Ω : Opens ℝ) : W12Complex volume Ω →L[ℂ] Lp ℂ 2 (volume.res
     apply Lp.ext
     have hre1 : W1p.gradient (c • u).re =ᵐ[volume.restrict (Ω : Set ℝ)]
         fun x ↦ c.re * W1p.gradient u.re x - c.im * W1p.gradient u.im x := by
-      rw [re_smul, ← W1p.gradientL_apply, map_sub, map_smul, map_smul,
-        W1p.gradientL_apply, W1p.gradientL_apply]
+      rw [re_smul, map_sub, map_smul, map_smul]
       filter_upwards [Lp.coeFn_sub (c.re • W1p.gradient u.re) (c.im • W1p.gradient u.im),
         Lp.coeFn_smul c.re (W1p.gradient u.re),
         Lp.coeFn_smul c.im (W1p.gradient u.im)] with x hsub hs1 hs2
       rw [hsub, Pi.sub_apply, hs1, hs2, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
     have him1 : W1p.gradient (c • u).im =ᵐ[volume.restrict (Ω : Set ℝ)]
         fun x ↦ c.im * W1p.gradient u.re x + c.re * W1p.gradient u.im x := by
-      rw [im_smul, ← W1p.gradientL_apply, map_add, map_smul, map_smul,
-        W1p.gradientL_apply, W1p.gradientL_apply]
+      rw [im_smul, map_add, map_smul, map_smul]
       filter_upwards [Lp.coeFn_add (c.im • W1p.gradient u.re) (c.re • W1p.gradient u.im),
         Lp.coeFn_smul c.im (W1p.gradient u.re),
         Lp.coeFn_smul c.re (W1p.gradient u.im)] with x hadd hs3 hs4
@@ -300,8 +303,7 @@ theorem value_conj_ae {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
     {Omega : Opens E} (u : W12Complex mu Omega) :
     ∀ᵐ x ∂mu.restrict (Omega : Set E), value (conj u) x = star (value u x) := by
-  have hneg : W1p.value (-u.im) = -W1p.value u.im := by
-    rw [← W1p.valueL_apply, map_neg, W1p.valueL_apply]
+  have hneg : W1p.value (-u.im) = -W1p.value u.im := map_neg _ _
   filter_upwards [value_apply_ae (conj u), value_apply_ae u,
     Lp.coeFn_neg (W1p.value u.im)] with x h1 h2 hn
   rw [h1, re_conj, im_conj, hneg, hn, Pi.neg_apply, h2]
@@ -309,8 +311,7 @@ theorem value_conj_ae {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E]
 
 theorem grad_conj_ae {Ω : Opens ℝ} (u : W12Complex volume Ω) :
     ∀ᵐ x ∂volume.restrict (Ω : Set ℝ), grad (conj u) x = star (grad u x) := by
-  have hneg : W1p.gradient (-u.im) = -W1p.gradient u.im := by
-    rw [← W1p.gradientL_apply, map_neg, W1p.gradientL_apply]
+  have hneg : W1p.gradient (-u.im) = -W1p.gradient u.im := map_neg _ _
   filter_upwards [grad_apply_ae (conj u), grad_apply_ae u,
     Lp.coeFn_neg (W1p.gradient u.im)] with x h1 h2 hn
   rw [h1, re_conj, im_conj, hneg, hn, Pi.neg_apply, h2]
@@ -364,12 +365,12 @@ def intervalRepresentativeRealL {a b : ℝ} (hab : a < b) :
               (Complex.continuous_ofReal.comp (W1p.intervalRepresentativeL hab u.im).continuous))⟩
       map_add' := fun u v ↦ by
         ext t
-        simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply, re_add, im_add, map_add,
+        simp only [ContinuousMap.coe_mk, add_apply, re_add, im_add, map_add,
           Complex.ofReal_add]
         ring
       map_smul' := fun r u ↦ by
         ext t
-        simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply, RingHom.id_apply]
+        simp only [ContinuousMap.coe_mk, smul_apply, RingHom.id_apply]
         have hre : (r • u).re = r • u.re := by
           rw [show (r • u : W12Complex volume ⟨Ioo a b, isOpen_Ioo⟩) =
             ((r : ℂ) • u) from rfl, re_smul, Complex.ofReal_re, Complex.ofReal_im,
@@ -378,7 +379,7 @@ def intervalRepresentativeRealL {a b : ℝ} (hab : a < b) :
           rw [show (r • u : W12Complex volume ⟨Ioo a b, isOpen_Ioo⟩) =
             ((r : ℂ) • u) from rfl, im_smul, Complex.ofReal_re, Complex.ofReal_im,
             zero_smul, zero_add]
-        rw [hre, him, map_smul, map_smul, ContinuousMap.smul_apply, ContinuousMap.smul_apply,
+        rw [hre, him, map_smul, map_smul, smul_apply, smul_apply,
           smul_eq_mul, smul_eq_mul, Complex.real_smul]
         push_cast
         ring }
@@ -488,7 +489,7 @@ theorem intervalRepresentative_conj {a b : ℝ} (hab : a < b)
   apply Complex.ext
   · simp only [Complex.star_def, Complex.conj_re, re_intervalRepresentative_apply, re_conj]
   · simp only [Complex.star_def, Complex.conj_im, im_intervalRepresentative_apply, im_conj,
-      map_neg, ContinuousMap.neg_apply]
+      map_neg, neg_apply]
 
 /-- Complex endpoint trace operator `u ↦ (u(a), u(b))` on `W^{1,2}(a, b; ℂ)`. -/
 def intervalTraceL {a b : ℝ} (hab : a < b) :

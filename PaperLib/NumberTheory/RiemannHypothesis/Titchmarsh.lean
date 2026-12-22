@@ -36,6 +36,11 @@ established in `PaperLib.NumberTheory.RiemannHypothesis.Littlewood`:
 
 - `RiemannHypothesis.exists_good_height_and_inv_zeta_bound`,
   `RiemannHypothesis.exists_good_height_seq_inv_zeta_bound`.
+
+## References
+
+* Brian Conrey, *Character Sums and the Riemann Hypothesis*, arXiv:2404.19647 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +71,7 @@ private lemma log_one_add_div_sq_le {sc y γ : ℝ} (hsc : 0 < sc) :
       have h1 : 1 + u ^ 4 ≤ (u + 1) ^ 4 := by nlinarith [sq_nonneg u]
       have h2 : (u + 1) ^ 4 ≤ (Real.exp u) ^ 4 :=
         pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp u) 4
-      have h3 : (Real.exp u) ^ 4 = Real.exp (4 * u) := by rw [← Real.exp_nat_mul]; norm_num
+      have h3 : (Real.exp u) ^ 4 = Real.exp (4 * u) := by rw [← Real.exp_natCast_mul]; norm_num
       linarith
     have hlog := Real.log_le_log (by positivity) hexp
     rwa [Real.log_exp, ← mul_assoc] at hlog

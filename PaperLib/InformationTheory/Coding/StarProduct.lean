@@ -96,6 +96,8 @@ error-locating and power error-locating kernels under standard Lean axioms (`pro
 * F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*,
   North-Holland Mathematical Library **16**, North-Holland, Amsterdam, 1977,
   ISBN 0-444-85193-3.
+* Isabella Panaccione, *Attaining Sudan's decoding radius with no genus penalty for algebraic
+  geometry codes*, arXiv:2103.11188 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

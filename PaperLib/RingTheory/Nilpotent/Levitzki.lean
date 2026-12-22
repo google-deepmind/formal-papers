@@ -67,6 +67,11 @@ Artinian radical collapse:
 * `Ring.levitzkiRadical_int`, `Ring.upperNilradical_int`, `Ring.levitzkiRadical_zmod_four`,
   `Ring.upperNilradical_zmod_four`, `Ring.upperNilradical_zmod_four_ne_bot`,
   `Ideal.exists_isLocallyNilpotent_and_not_isLocallyNilpotent_zmod_four`: `[Nontrivial]` witnesses.
+
+## References
+
+* Jooyoung Shin, *Jacobson radicals of Ore extensions*, arXiv:2405.16342 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

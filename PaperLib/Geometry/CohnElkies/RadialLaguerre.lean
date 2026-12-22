@@ -37,6 +37,11 @@ eigenvalue `(-1) ^ k`, and develops dual Laguerre polynomial combinations
   `SchwartzMap.fourier_radialPolyGaussian_laguerreCombo_rescaled_zero`,
   `SchwartzMap.fourier_radialPolyGaussian_zero_deg`,
   `SchwartzMap.fourier_radialPolyGaussian_one_deg`.
+
+## References
+
+* Nina Zubrilina, *Improved lattice-packing bounds in small dimensions*, arXiv:2610.35830 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

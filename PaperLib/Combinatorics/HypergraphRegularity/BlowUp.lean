@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.Combinatorics.SimpleGraph.Copy
@@ -437,8 +436,8 @@ theorem exists_copy_of_complete_between {α β : Type*} [Fintype β]
     rw [Fintype.card_coe, Fintype.card_coe]
     exact hcard i
   let f : ∀ i : Fin r, S i ↪ V i := fun i ↦ Classical.choice (hex i)
-  let g : β → α := fun u ↦ (f (c u) ⟨u, by simp [S]⟩).1
-  have hg_mem : ∀ u : β, g u ∈ V (c u) := fun u ↦ (f (c u) ⟨u, by simp [S]⟩).2
+  let g : β → α := fun u ↦ (f (c u) ⟨u, by simp [S]⟩).val
+  have hg_mem : ∀ u : β, g u ∈ V (c u) := fun u ↦ (f (c u) ⟨u, by simp [S]⟩).property
   have hg_inj : Function.Injective g := by
     intro u v huv
     have hcu : c u = c v := by
@@ -449,8 +448,8 @@ theorem exists_copy_of_complete_between {α β : Type*} [Fintype β]
     have hsub : (⟨u, by simp [S, hi]⟩ : S i) = ⟨v, by simp [S, hj]⟩ := by
       apply (f i).injective
       apply Subtype.ext
-      have hgu : g u = (f i ⟨u, by simp [S, hi]⟩).1 := by cases hi; rfl
-      have hgv : g v = (f i ⟨v, by simp [S, hj]⟩).1 := by cases hj; rfl
+      have hgu : g u = (f i ⟨u, by simp [S, hi]⟩).val := by cases hi; rfl
+      have hgv : g v = (f i ⟨v, by simp [S, hj]⟩).val := by cases hj; rfl
       rw [← hgu, ← hgv, huv]
     exact congrArg Subtype.val hsub
   have hg_hom : ∀ {u v : β}, H.Adj u v → G.Adj (g u) (g v) := fun {u v} huv ↦

@@ -14,6 +14,11 @@ modification witness `w : ModWitness R x B₀`.
 The proof descends one step at a time along the tower `IterModRing R x B₀ n`: any
 `ModWitness R x (AllMod R x B)` pulls back to a `ModWitness R x B` by prepending the finitely
 many `BadRel`s used to represent its defining identities modulo `allModIdeal R x B`.
+
+## References
+
+* Weiheng Xia, *The Auslander--Reiten conjecture for quantum complete intersections*,
+  arXiv:2609.24007 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -36,15 +41,15 @@ private lemma exists_finset_badRel_eq {R : Type u} [CommRing R] {x : List R}
   change g ∈ Ideal.span (Set.range (badRelPoly x (B := B))) at hg'
   rw [Ideal.span, Submodule.mem_span_set] at hg'
   obtain ⟨c, hc_supp, hc_sum⟩ := hg'
-  let bFn : c.support → BadRel R x B := fun f ↦ Classical.choose (hc_supp f.2)
-  have hbFn : ∀ f : c.support, badRelPoly x (bFn f) = f.1 :=
-    fun f ↦ Classical.choose_spec (hc_supp f.2)
-  refine ⟨Finset.univ.image bFn, fun r ↦ ∑ f : c.support with bFn f = r, c f.1, ?_⟩
+  let bFn : c.support → BadRel R x B := fun f ↦ Classical.choose (hc_supp f.property)
+  have hbFn : ∀ f : c.support, badRelPoly x (bFn f) = f.val :=
+    fun f ↦ Classical.choose_spec (hc_supp f.property)
+  refine ⟨Finset.univ.image bFn, fun r ↦ ∑ f : c.support with bFn f = r, c f.val, ?_⟩
   have hfib := Finset.sum_fiberwise_of_maps_to (s := Finset.univ)
     (t := Finset.univ.image bFn) (g := bFn)
     (fun f _ ↦ Finset.mem_image_of_mem bFn (Finset.mem_univ f))
-    (fun f ↦ c f.1 * badRelPoly x (bFn f))
-  have horig : (∑ f : c.support, c f.1 * badRelPoly x (bFn f)) = g := by
+    (fun f ↦ c f.val * badRelPoly x (bFn f))
+  have horig : (∑ f : c.support, c f.val * badRelPoly x (bFn f)) = g := by
     rw [← hc_sum, Finsupp.sum, ← Finset.sum_coe_sort c.support]
     refine Finset.sum_congr rfl fun f _ ↦ ?_
     rw [hbFn f, smul_eq_mul]
@@ -209,12 +214,12 @@ private noncomputable def liftE (w : ModWitness R x (AllMod R x B)) :
 
 private noncomputable def liftIdx (w : ModWitness R x (AllMod R x B)) :
     Fin (liftM w + w.len) → Fin x.length := fun i ↦
-  if hi : i.val < liftM w then ((liftE w) ⟨i.val, hi⟩).1.idx
+  if hi : i.val < liftM w then ((liftE w) ⟨i.val, hi⟩).val.idx
   else w.idx ⟨i.val - liftM w, by omega⟩
 
 private lemma liftIdx_lt (w : ModWitness R x (AllMod R x B)) (i : Fin (liftM w)) :
     liftIdx w ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)⟩ =
-      ((liftE w) i).1.idx := by
+      ((liftE w) i).val.idx := by
   simp only [liftIdx, i.isLt, dite_true]
 
 private lemma liftIdx_ge (w : ModWitness R x (AllMod R x B)) {i : ℕ}
@@ -231,7 +236,7 @@ private noncomputable def liftEv (w : ModWitness R x (AllMod R x B)) :
       let i₀ : Fin (liftM w) := (liftE w).symm ⟨v.1, hv⟩
       have hidx : v.1.idx =
           liftIdx w ⟨i₀.val, Nat.lt_of_lt_of_le i₀.isLt (Nat.le_add_right _ _)⟩ := by
-        have he0 : ((liftE w) i₀).1 = v.1 :=
+        have he0 : ((liftE w) i₀).val = v.1 :=
           congrArg Subtype.val ((liftE w).apply_symm_apply ⟨v.1, hv⟩)
         rw [liftIdx_lt w i₀, he0]
       MvPolynomial.X ⟨⟨i₀.val, i₀.isLt⟩, Fin.cast (congrArg Fin.val hidx) v.2⟩
@@ -243,13 +248,13 @@ private lemma liftEv_C (w : ModWitness R x (AllMod R x B)) (b : B) :
   exact MvPolynomial.eval₂_C _ _ b
 
 private lemma liftEv_X (w : ModWitness R x (AllMod R x B)) (i₀ : Fin (liftM w))
-    (j : Fin ((liftE w) i₀).1.idx.val) :
-    liftEv w (MvPolynomial.X ⟨((liftE w) i₀).1, j⟩) =
+    (j : Fin ((liftE w) i₀).val.idx.val) :
+    liftEv w (MvPolynomial.X ⟨((liftE w) i₀).val, j⟩) =
       MvPolynomial.X ⟨⟨i₀.val, i₀.isLt⟩,
         Fin.cast (congrArg Fin.val (liftIdx_lt w i₀).symm) j⟩ := by
   dsimp only [liftEv]
   rw [MvPolynomial.coe_eval₂Hom, MvPolynomial.eval₂_X]
-  simp only [((liftE w) i₀).2, dite_true]
+  simp only [((liftE w) i₀).property, dite_true]
   congr 1
   refine Sigma.ext (Fin.ext (congrArg Fin.val ((liftE w).symm_apply_apply i₀))) ?_
   refine (Fin.heq_ext_iff ?_).mpr rfl
@@ -318,7 +323,7 @@ private noncomputable def liftStepA (w : ModWitness R x (AllMod R x B))
     (i : Fin (liftM w + w.len)) :
     MvPolynomial (VarIdx (liftIdx w) i.val (le_of_lt i.isLt)) B :=
   if hi : i.val < liftM w then
-    MvPolynomial.C ((liftE w) ⟨i.val, hi⟩).1.elem
+    MvPolynomial.C ((liftE w) ⟨i.val, hi⟩).val.elem
   else
     let t : Fin w.len := ⟨i.val - liftM w, by omega⟩
     liftPhi w t.val i.val (le_of_lt t.isLt) (le_of_lt i.isLt) (by dsimp [t]; omega)
@@ -328,9 +333,9 @@ private noncomputable def liftStepR (w : ModWitness R x (AllMod R x B))
     (i : Fin (liftM w + w.len)) (j : Fin (liftIdx w i).val) :
     MvPolynomial (VarIdx (liftIdx w) i.val (le_of_lt i.isLt)) B :=
   if hi : i.val < liftM w then
-    have hidx : (liftIdx w i).val = ((liftE w) ⟨i.val, hi⟩).1.idx.val :=
+    have hidx : (liftIdx w i).val = ((liftE w) ⟨i.val, hi⟩).val.idx.val :=
       congrArg Fin.val (liftIdx_lt w ⟨i.val, hi⟩)
-    MvPolynomial.C (((liftE w) ⟨i.val, hi⟩).1.coeffs (Fin.cast hidx j))
+    MvPolynomial.C (((liftE w) ⟨i.val, hi⟩).val.coeffs (Fin.cast hidx j))
   else
     let t : Fin w.len := ⟨i.val - liftM w, by omega⟩
     have hidx : (liftIdx w i).val = (w.idx t).val := by
@@ -348,8 +353,8 @@ private noncomputable def liftStepH (w : ModWitness R x (AllMod R x B))
     if hs : s.val < liftM w then
       liftPhi w t.val i.val (le_of_lt t.isLt) (le_of_lt i.isLt) (by dsimp [t]; omega)
         (∑ α ∈ (diffStep w t).support,
-          if ((liftE w) ⟨s.val, hs⟩).1 ∈ liftFstep w t α then
-            MvPolynomial.monomial α (liftCstep w t α ((liftE w) ⟨s.val, hs⟩).1)
+          if ((liftE w) ⟨s.val, hs⟩).val ∈ liftFstep w t α then
+            MvPolynomial.monomial α (liftCstep w t α ((liftE w) ⟨s.val, hs⟩).val)
           else 0)
     else
       let u : Fin t.val := ⟨s.val - liftM w, by dsimp [t]; omega⟩
@@ -368,8 +373,8 @@ private noncomputable def liftSolK (w : ModWitness R x (AllMod R x B))
   exact if hs : s.val < liftM w then
     liftPhi w w.len (liftM w + w.len) (le_refl w.len) (le_refl _) (le_refl _)
       (∑ α ∈ (diffSol w).support,
-        if ((liftE w) ⟨s.val, hs⟩).1 ∈ liftFsol w α then
-          MvPolynomial.monomial α (liftCsol w α ((liftE w) ⟨s.val, hs⟩).1)
+        if ((liftE w) ⟨s.val, hs⟩).val ∈ liftFsol w α then
+          MvPolynomial.monomial α (liftCsol w α ((liftE w) ⟨s.val, hs⟩).val)
         else 0)
   else
     let t : Fin w.len := ⟨s.val - liftM w, by omega⟩
@@ -390,22 +395,22 @@ private lemma liftRel_eval (w : ModWitness R x (AllMod R x B))
             VarIdx (liftIdx w) n hn) =
     MvPolynomial.rename
         (varLift (liftIdx w) (hs := Nat.le_add_right _ _) (ht := hn) hm)
-        (liftEv w (badRelPoly x ((liftE w) i₀).1)) := by
+        (liftEv w (badRelPoly x ((liftE w) i₀).val)) := by
   have hi₀ : i₀.val < n := lt_of_lt_of_le i₀.isLt hm
-  have hbad : badRelPoly x ((liftE w) i₀).1 =
-      MvPolynomial.C ((liftE w) i₀).1.elem -
-        ∑ j : Fin ((liftE w) i₀).1.idx.val,
+  have hbad : badRelPoly x ((liftE w) i₀).val =
+      MvPolynomial.C ((liftE w) i₀).val.elem -
+        ∑ j : Fin ((liftE w) i₀).val.idx.val,
           MvPolynomial.C (algebraMap R B
-              (x.get ⟨j.val, lt_trans j.isLt ((liftE w) i₀).1.idx.isLt⟩)) *
-            MvPolynomial.X ⟨((liftE w) i₀).1, j⟩ := rfl
+              (x.get ⟨j.val, lt_trans j.isLt ((liftE w) i₀).val.idx.isLt⟩)) *
+            MvPolynomial.X ⟨((liftE w) i₀).val, j⟩ := rfl
   rw [hbad, map_sub, map_sum, liftEv_C, map_sub, map_sum, MvPolynomial.rename_C]
   have hstepA_i₀ :
       liftStepA w ⟨i₀.val, Nat.lt_of_lt_of_le hi₀ hn⟩ =
-        MvPolynomial.C ((liftE w) i₀).1.elem := by
+        MvPolynomial.C ((liftE w) i₀).val.elem := by
     simp only [liftStepA, i₀.isLt, dite_true]
   rw [hstepA_i₀, MvPolynomial.rename_C]
   congr 1
-  let iso : Fin ((liftE w) i₀).1.idx.val ≃
+  let iso : Fin ((liftE w) i₀).val.idx.val ≃
       Fin (liftIdx w ⟨i₀.val, Nat.lt_of_lt_of_le hi₀ hn⟩).val :=
     Fin.castOrderIso (congrArg Fin.val (liftIdx_lt w i₀).symm) |>.toEquiv
   refine (Fintype.sum_equiv iso _ _ fun j ↦ ?_).symm
@@ -486,21 +491,21 @@ private lemma liftStepEq (w : ModWitness R x (AllMod R x B)) (i : Fin (liftM w +
   by_cases hi : i.val < liftM w
   · simp only [liftStepA, liftStepR, liftStepH, hi, dite_true]
     conv_rhs => rw [Finset.sum_eq_zero (fun _ _ ↦ zero_mul _)]
-    have hidx_i : liftIdx w i = ((liftE w) ⟨i.val, hi⟩).1.idx := liftIdx_lt w ⟨i.val, hi⟩
+    have hidx_i : liftIdx w i = ((liftE w) ⟨i.val, hi⟩).val.idx := liftIdx_lt w ⟨i.val, hi⟩
     have hrel := congrArg (MvPolynomial.C (σ := VarIdx (liftIdx w) i.val (le_of_lt i.isLt)))
-      (sub_eq_zero.mpr ((liftE w) ⟨i.val, hi⟩).1.rel)
+      (sub_eq_zero.mpr ((liftE w) ⟨i.val, hi⟩).val.rel)
     rw [map_sub, map_mul, map_sum, MvPolynomial.C_0] at hrel
     refine Eq.trans ?_ hrel
     refine congrArg₂ (· - ·) ?_ ?_
     · exact congrArg (fun k ↦ MvPolynomial.C (algebraMap R B x[k]) *
-        MvPolynomial.C ((liftE w) ⟨i.val, hi⟩).1.elem) hidx_i
-    · let iso : Fin (liftIdx w i).val ≃ Fin ((liftE w) ⟨i.val, hi⟩).1.idx.val :=
+        MvPolynomial.C ((liftE w) ⟨i.val, hi⟩).val.elem) hidx_i
+    · let iso : Fin (liftIdx w i).val ≃ Fin ((liftE w) ⟨i.val, hi⟩).val.idx.val :=
         Fin.castOrderIso (congrArg Fin.val hidx_i) |>.toEquiv
       refine Fintype.sum_equiv iso _ _ fun j ↦ ?_
       rw [map_mul]
       have hx_eq : x.get ⟨j.val, lt_trans j.isLt (liftIdx w i).isLt⟩ =
           x.get ⟨(iso j).val,
-            lt_trans (iso j).isLt ((liftE w) ⟨i.val, hi⟩).1.idx.isLt⟩ := rfl
+            lt_trans (iso j).isLt ((liftE w) ⟨i.val, hi⟩).val.idx.isLt⟩ := rfl
       have hj_eq : Fin.cast (congrArg Fin.val (liftIdx_lt w ⟨i.val, hi⟩)) j = iso j := by
         ext; simp [iso]
       rw [hx_eq, hj_eq]
@@ -544,10 +549,10 @@ private lemma liftStepEq (w : ModWitness R x (AllMod R x B)) (i : Fin (liftM w +
             MvPolynomial.C (badRelPoly x b)) =
           ∑ i₀ : Fin (liftM w),
             (∑ α ∈ (diffStep w t).support,
-              if ((liftE w) i₀).1 ∈ liftFstep w t α then
-                MvPolynomial.monomial α (liftCstep w t α ((liftE w) i₀).1)
+              if ((liftE w) i₀).val ∈ liftFstep w t α then
+                MvPolynomial.monomial α (liftCstep w t α ((liftE w) i₀).val)
               else 0) *
-              MvPolynomial.C (badRelPoly x ((liftE w) i₀).1) :=
+              MvPolynomial.C (badRelPoly x ((liftE w) i₀).val) :=
         (Finset.sum_coe_sort (liftS w) _).symm.trans
           (Fintype.sum_equiv (liftE w) _ _ fun _ ↦ rfl).symm
       rw [hS_fin] at hsum_rel
@@ -665,8 +670,8 @@ private lemma liftSolEq (w : ModWitness R x (AllMod R x B)) :
       liftSolK w ⟨i₀.val, Nat.lt_of_lt_of_le i₀.isLt (Nat.le_add_right _ _)⟩ =
         liftPhi w w.len (liftM w + w.len) (le_refl w.len) (le_refl _) (le_refl _)
           (∑ α ∈ (diffSol w).support,
-            if ((liftE w) i₀).1 ∈ liftFsol w α then
-              MvPolynomial.monomial α (liftCsol w α ((liftE w) i₀).1)
+            if ((liftE w) i₀).val ∈ liftFsol w α then
+              MvPolynomial.monomial α (liftCsol w α ((liftE w) i₀).val)
             else 0) := fun i₀ ↦ by
     simp only [liftSolK, i₀.isLt, dite_true]
   have hsolK_ge : ∀ t : Fin w.len,
@@ -709,10 +714,10 @@ private lemma liftSolEq (w : ModWitness R x (AllMod R x B)) :
           MvPolynomial.C (badRelPoly x b)) =
         ∑ i₀ : Fin (liftM w),
           (∑ α ∈ (diffSol w).support,
-            if ((liftE w) i₀).1 ∈ liftFsol w α then
-              MvPolynomial.monomial α (liftCsol w α ((liftE w) i₀).1)
+            if ((liftE w) i₀).val ∈ liftFsol w α then
+              MvPolynomial.monomial α (liftCsol w α ((liftE w) i₀).val)
             else 0) *
-            MvPolynomial.C (badRelPoly x ((liftE w) i₀).1) :=
+            MvPolynomial.C (badRelPoly x ((liftE w) i₀).val) :=
       (Finset.sum_coe_sort (liftS w) _).symm.trans
         (Fintype.sum_equiv (liftE w) _ _ fun _ ↦ rfl).symm
     rw [hS_fin] at hsum_rel

@@ -47,6 +47,11 @@ domain-authentic normed-space witnesses in `Dynamics`:
   `Dynamics.lasalle_constancy_of_antitoneOn`, `Dynamics.eq_zero_of_hasDerivWithinAt_le_neg`,
   `Dynamics.inner_sub_le_zero_of_variational_ineq`.
 * `Dynamics.exists_transversality_witnesses`, `Dynamics.expDecay_poincare_lasalle_witness`.
+
+## References
+
+* Razvan C. Fetecau, Seung-Yeal Ha, Hansol Park, *Emergent behaviors of rotation matrix flocks*,
+  arXiv:2103.06458 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -517,13 +522,13 @@ theorem exists_shiftedLimitCurve_of_isCompact_of_lipschitz {K : Set E} (hK : IsC
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   obtain ⟨L, φ, hφ, hφ_lim⟩ := CompactSpace.tendsto_subseq
     (fun n : ℕ ↦ fun q : {q : ℚ // 0 ≤ (q : ℝ)} ↦
-      (⟨z ((n : ℝ) + (q : ℝ)), hzK _ (add_nonneg (Nat.cast_nonneg n) q.2)⟩ : K))
+      (⟨z ((n : ℝ) + (q : ℝ)), hzK _ (add_nonneg (Nat.cast_nonneg n) q.property)⟩ : K))
   let τ : ℕ → ℝ := fun k ↦ (φ k : ℝ)
   have hτ0 : ∀ k, 0 ≤ τ k := fun k ↦ Nat.cast_nonneg (φ k)
   have hτ_top : Tendsto τ atTop atTop := tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop
   have hrat : ∀ q : {q : ℚ // 0 ≤ (q : ℝ)},
       Tendsto (fun k ↦ z (τ k + (q : ℝ))) atTop (𝓝 (L q : E)) := fun q ↦
-    continuous_subtype_val.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hφ_lim) q)
+    continuous_subtypeVal.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hφ_lim) q)
   have hM'pos : 0 < max M 1 := lt_of_lt_of_le zero_lt_one (le_max_right M 1)
   have hshift_lip : ∀ k, ∀ s ≥ 0, ∀ t ≥ 0, ‖z (τ k + t) - z (τ k + s)‖ ≤ M * |t - s| :=
     fun k s hs t ht ↦ by
@@ -919,7 +924,8 @@ theorem hasDerivAt_half_norm_sq_expDecay (z₀ : E) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ (1 / 2 : ℝ) * ‖Real.exp (-s) • z₀‖ ^ 2)
       (-‖Real.exp (-t) • z₀‖ ^ 2) t := by
   have hsq : ∀ s : ℝ, ‖Real.exp (-s) • z₀‖ ^ 2 = Real.exp ((-2 : ℝ) * s) * ‖z₀‖ ^ 2 := fun s ↦ by
-    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos (-s)), mul_pow, ← Real.exp_nat_mul]
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos (-s)), mul_pow,
+      ← Real.exp_natCast_mul]
     push_cast; ring_nf
   have hfn : (fun s : ℝ ↦ (1 / 2 : ℝ) * ‖Real.exp (-s) • z₀‖ ^ 2) =
       fun s : ℝ ↦ ((1 / 2 : ℝ) * ‖z₀‖ ^ 2) * Real.exp ((-2 : ℝ) * s) := by

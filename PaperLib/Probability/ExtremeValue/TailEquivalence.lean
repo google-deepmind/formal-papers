@@ -35,8 +35,10 @@ all generalized extreme-value maximum domains of attraction.
   `ProbabilityTheory.IsOBrienRegular.of_isStrictlyTailEquivalent`,
   `ProbabilityTheory.isOBrienRegular_and_isStrictlyTailEquivalent_of_tendsto_pow`,
   `ProbabilityTheory.tfae_isStrictlyTailEquivalent`: strict tail-equivalence & power limits.
-* `ProbabilityTheory.IsLongTailed`, `ProbabilityTheory.IsSubexponentialMeasure`,
+* `ProbabilityTheory.IsLongTailed`, `ProbabilityTheory.HasLongRightTail`,
+  `ProbabilityTheory.IsSubexponentialMeasure`, `ProbabilityTheory.HasSubexponentialRightTail`,
   `ProbabilityTheory.IsSubexponentialCdf`, `ProbabilityTheory.IsSubexponentialMeasure.isLongTailed`,
+  `ProbabilityTheory.isSubexponentialMeasure_iff_hasSubexponentialRightTail`,
   `ProbabilityTheory.IsLongTailed.tendsto_one_sub_div_setIntegral_Ioi`,
   `ProbabilityTheory.IsSubexponentialMeasure.tendsto_convolutionPower_div`,
   `ProbabilityTheory.IsSubexponentialMeasure.exists_kesten_bound`: long-tailed & subexponential
@@ -885,6 +887,24 @@ theorem IsLongTailed.tendsto_one_sub_div_setIntegral_Ioi {H : ℝ → ℝ} (hH :
   have h3 : (1 / 2) * (1 - H x) < 1 - H (x + M) := (lt_div_iff₀ hpos).mp hrat
   have hM_mul : ε * M = 2 := by dsimp [M]; field_simp [hε.ne']
   nlinarith
+/-- A Borel probability measure `μ` on `ℝ` has a *long right tail* (`μ ∈ ℒ`) if its CDF is
+long-tailed (`IsLongTailed (cdf μ)`). -/
+def HasLongRightTail (μ : Measure ℝ) : Prop :=
+  IsProbabilityMeasure μ ∧ IsLongTailed (cdf μ)
+/-- Equivalence between `HasLongRightTail μ` and `IsProbabilityMeasure μ ∧ IsLongTailed (cdf μ)`. -/
+theorem hasLongRightTail_iff_isLongTailed {μ : Measure ℝ} :
+    HasLongRightTail μ ↔ IsProbabilityMeasure μ ∧ IsLongTailed (cdf μ) := Iff.rfl
+/-- A Borel probability measure `μ` on `ℝ` has a *subexponential right tail* (`μ ∈ 𝒮`) if it has a
+long right tail and `(1 - cdf (μ ∗ μ) x) / (1 - cdf μ x) → 2` as `x → +∞`. -/
+def HasSubexponentialRightTail (μ : Measure ℝ) : Prop :=
+  HasLongRightTail μ ∧
+    Tendsto (fun x : ℝ ↦ (1 - cdf (μ ∗ μ) x) / (1 - cdf μ x)) atTop (𝓝 2)
+/-- Characterization of `HasSubexponentialRightTail` via `HasLongRightTail` and convolution-tail
+ratio convergence. -/
+theorem hasSubexponentialRightTail_iff_tendsto {μ : Measure ℝ} :
+    HasSubexponentialRightTail μ ↔
+      HasLongRightTail μ ∧
+        Tendsto (fun x : ℝ ↦ (1 - cdf (μ ∗ μ) x) / (1 - cdf μ x)) atTop (𝓝 2) := Iff.rfl
 /-- A Borel probability measure `μ` on `ℝ` is *subexponential* if `μ (Iic 0) = 0`, it has an
 infinite right endpoint, and `(1 - cdf (μ.convolutionPower 2) x) / (1 - cdf μ x) → 2`. -/
 def IsSubexponentialMeasure (μ : Measure ℝ) : Prop :=
@@ -916,22 +936,19 @@ private theorem integrable_one_sub_cdf_sub (μ ν : Measure ℝ) [IsProbabilityM
 private theorem cdf_eq_zero_of_nonpos_of_Iic_zero {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (h0 : μ (Iic (0 : ℝ)) = 0) {x : ℝ} (hx : x ≤ 0) : cdf μ x = 0 :=
   (cdf_eq_real μ x) ▸ measureReal_mono_null (Iic_subset_Iic.mpr hx) (by simp [Measure.real, h0])
-private theorem conv_Iic_zero_eq_zero {μ ν : Measure ℝ}
-    [IsProbabilityMeasure ν] (hμ : μ (Iic (0 : ℝ)) = 0) (hν : ν (Iic (0 : ℝ)) = 0) :
-    (μ ∗ ν) (Iic (0 : ℝ)) = 0 := by
+private theorem conv_Iic_zero_eq_zero {μ ν : Measure ℝ} [IsProbabilityMeasure ν]
+    (hμ : μ (Iic (0 : ℝ)) = 0) (hν : ν (Iic (0 : ℝ)) = 0) : (μ ∗ ν) (Iic (0 : ℝ)) = 0 := by
   rw [Measure.conv, Measure.map_apply measurable_add measurableSet_Iic]
-  refine measure_mono_null (t := (Iic (0 : ℝ) ×ˢ univ) ∪ (univ ×ˢ Iic (0 : ℝ))) ?_
-    (measure_union_null (by rw [Measure.prod_prod, hμ, zero_mul])
+  refine measure_mono_null (t := (Iic (0 : ℝ) ×ˢ univ) ∪ (univ ×ˢ Iic (0 : ℝ)))
+    (fun ⟨a, b⟩ hab ↦ ?_) (measure_union_null (by rw [Measure.prod_prod, hμ, zero_mul])
       (by rw [Measure.prod_prod, hν, mul_zero]))
-  rintro ⟨a, b⟩ hab; simp only [mem_preimage, mem_Iic] at hab
-  simp only [mem_union, mem_prod, mem_Iic, mem_univ, and_true, true_and]
+  simp only [mem_preimage, mem_Iic, mem_union, mem_prod, mem_univ, and_true, true_and] at hab ⊢
   by_contra! h; linarith [h.1, h.2]
 private theorem convolutionPower_Iic_zero_eq_zero {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : μ (Iic (0 : ℝ)) = 0) {n : ℕ} (hn : 1 ≤ n) : μ.convolutionPower n (Iic (0 : ℝ)) = 0 := by
   induction n with
   | zero => omega
-  | succ k ih =>
-    cases k with
+  | succ k ih => cases k with
     | zero => simpa only [Nat.reduceAdd, Measure.convolutionPower_one] using hμ
     | succ m =>
       rw [Measure.convolutionPower_succ]
@@ -958,12 +975,13 @@ private theorem one_sub_cdf_conv_eq {μ ν : Measure ℝ} [IsProbabilityMeasure 
         rw [cdf_eq_zero_of_nonpos_of_Iic_zero hν (by linarith [mem_Ioi.mp ht]), sub_zero],
       setIntegral_const, smul_eq_mul, mul_one, Measure.measureReal_Ioi_eq_one_sub_cdf]
   linarith
+private lemma convolutionPower_two (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    μ.convolutionPower 2 = μ ∗ μ := by
+  rw [Measure.convolutionPower_succ, Measure.convolutionPower_one]
 /-- **Chistyakov's Lemma**: every subexponential law on `(0, ∞)` has a long-tailed CDF. -/
 theorem IsSubexponentialMeasure.isLongTailed {μ : Measure ℝ} (hμ : IsSubexponentialMeasure μ) :
     IsLongTailed (cdf μ) := by
   let _ := hμ.1
-  have hconv2 : μ.convolutionPower 2 = μ ∗ μ := by
-    rw [Measure.convolutionPower_succ, Measure.convolutionPower_one]
   refine isLongTailed_iff_pos_sub.mpr ⟨isCdf_cdf μ, hμ.2.2.1, fun y hy ↦ ?_⟩
   have hF_lt1 : cdf μ y < 1 := (hasInfiniteRightEndpoint_iff.mp hμ.2.2.1) y
   have hupper_lim : Tendsto
@@ -983,7 +1001,7 @@ theorem IsSubexponentialMeasure.isLongTailed {μ : Measure ℝ} (hμ : IsSubexpo
   have h1x : 0 < 1 - cdf μ x := hμ.2.2.1.one_sub_pos x
   have hsplit_eq : 1 - cdf (μ.convolutionPower 2) x =
       (1 - cdf μ x) + ∫ t in Ioc 0 x, (1 - cdf μ (x - t)) ∂μ :=
-    hconv2 ▸ one_sub_cdf_conv_eq hμ.2.1 hμ.2.1 (hy.trans hxy)
+    convolutionPower_two μ ▸ one_sub_cdf_conv_eq hμ.2.1 hμ.2.1 (hy.trans hxy)
   have hint := integrable_one_sub_cdf_sub μ μ x
   have hint_split : ∫ t in Ioc 0 x, (1 - cdf μ (x - t)) ∂μ =
       (∫ t in Ioc 0 y, (1 - cdf μ (x - t)) ∂μ) + (∫ t in Ioc y x, (1 - cdf μ (x - t)) ∂μ) := by
@@ -1010,6 +1028,16 @@ theorem IsSubexponentialMeasure.isLongTailed {μ : Measure ℝ} (hμ : IsSubexpo
   refine (le_div_iff₀ (sub_pos.mpr hFx)).mpr ?_
   linarith [show (cdf μ x - cdf μ y) * (1 - cdf μ (x - y)) / (1 - cdf μ x) =
     ((1 - cdf μ (x - y)) / (1 - cdf μ x)) * (cdf μ x - cdf μ y) by ring]
+/-- Every subexponential probability measure on `(0, ∞)` has a subexponential right tail on `ℝ`. -/
+theorem IsSubexponentialMeasure.hasSubexponentialRightTail {μ : Measure ℝ}
+    (hμ : IsSubexponentialMeasure μ) : HasSubexponentialRightTail μ :=
+  let _ := hμ.1; ⟨⟨hμ.1, hμ.isLongTailed⟩, convolutionPower_two μ ▸ hμ.2.2.2⟩
+/-- A probability measure `μ` satisfies `IsSubexponentialMeasure μ` iff it has a subexponential
+right tail and is supported on `(0, ∞)` (`μ (Iic 0) = 0`). -/
+theorem isSubexponentialMeasure_iff_hasSubexponentialRightTail {μ : Measure ℝ} :
+    IsSubexponentialMeasure μ ↔ HasSubexponentialRightTail μ ∧ μ (Iic (0 : ℝ)) = 0 :=
+  ⟨fun h ↦ ⟨h.hasSubexponentialRightTail, h.2.1⟩, fun ⟨h, h0⟩ ↦
+    let _ := h.1.1; ⟨h.1.1, h0, h.1.2.2.1, (convolutionPower_two μ).symm ▸ h.2⟩⟩
 /-- Every subexponential CDF is long-tailed. -/
 theorem IsSubexponentialCdf.isLongTailed {H : ℝ → ℝ} (hH : IsSubexponentialCdf H) :
     IsLongTailed H :=
@@ -1024,12 +1052,9 @@ theorem IsSubexponentialMeasure.tendsto_convolutionPower_div {μ : Measure ℝ}
     (hμ : IsSubexponentialMeasure μ) {n : ℕ} (hn : 1 ≤ n) :
     Tendsto (fun x ↦ (1 - cdf (μ.convolutionPower n) x) / (1 - cdf μ x)) atTop (𝓝 (n : ℝ)) := by
   let _ := hμ.1; have hlong := hμ.isLongTailed
-  have hconv2 : μ.convolutionPower 2 = μ ∗ μ := by
-    rw [Measure.convolutionPower_succ, Measure.convolutionPower_one]
   induction n with
   | zero => omega
-  | succ k ih =>
-    cases k with
+  | succ k ih => cases k with
     | zero =>
       simp only [Nat.reduceAdd, Measure.convolutionPower_one, Nat.cast_one]
       exact tendsto_const_nhds.congr fun x ↦ (div_self (hμ.2.2.1.one_sub_pos x).ne').symm
@@ -1039,7 +1064,8 @@ theorem IsSubexponentialMeasure.tendsto_convolutionPower_div {μ : Measure ℝ}
           (fun x ↦ (∫ t in Ioc 0 x, (1 - cdf μ (x - t)) ∂μ) / (1 - cdf μ x)) atTop (𝓝 1) := by
         simpa [show (2 : ℝ) - 1 = 1 by norm_num] using
           (hμ.2.2.2.sub_const (1 : ℝ)).congr' ((eventually_gt_atTop (0 : ℝ)).mono fun x hx ↦ by
-            have hsp := one_sub_cdf_conv_eq hμ.2.1 hμ.2.1 hx; rw [← hconv2] at hsp
+            have hsp := one_sub_cdf_conv_eq hμ.2.1 hμ.2.1 hx
+            rw [← convolutionPower_two μ] at hsp
             field_simp [(hμ.2.2.1.one_sub_pos x).ne']; linarith)
       refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
       let δ : ℝ := min 1 (ε / (4 * ((m + 1 : ℕ) : ℝ) + 8))
@@ -1128,23 +1154,18 @@ theorem IsSubexponentialMeasure.exists_kesten_bound {μ : Measure ℝ}
     ∃ K > (0 : ℝ), ∀ n ≥ 1, ∀ x : ℝ,
       1 - cdf (μ.convolutionPower n) x ≤ K * (1 + ε) ^ n * (1 - cdf μ x) := by
   let _ := hμ.1
-  have hconv2 : μ.convolutionPower 2 = μ ∗ μ := by
-    rw [Measure.convolutionPower_succ, Measure.convolutionPower_one]
   obtain ⟨T₀, hT₀⟩ := eventually_atTop.mp
     (hμ.2.2.2.eventually (Iio_mem_nhds (by linarith : (2 : ℝ) < 2 + ε / 2)))
-  let T : ℝ := max T₀ 1
-  have hT_pos : 0 < T := lt_of_lt_of_le zero_lt_one (le_max_right T₀ 1)
+  let T : ℝ := max T₀ 1; have hT_pos : 0 < T := zero_lt_one.trans_le (le_max_right T₀ 1)
   have hFT : 0 < 1 - cdf μ T := hμ.2.2.1.one_sub_pos T
   let D : ℝ := (1 - cdf μ T)⁻¹; let K : ℝ := max 1 (max D (2 / ε))
-  have hK_ge1 : 1 ≤ K := le_max_left _ _
-  have hK_pos : 0 < K := zero_lt_one.trans_le hK_ge1
+  have hK_ge1 : 1 ≤ K := le_max_left _ _; have hK_pos : 0 < K := zero_lt_one.trans_le hK_ge1
   have hK_geD : D ≤ K := (le_max_left D _).trans (le_max_right _ _)
   have hK_geE : 2 / ε ≤ K := (le_max_right D _).trans (le_max_right _ _)
   refine ⟨K, hK_pos, fun n hn ↦ ?_⟩
   induction n with
   | zero => omega
-  | succ k ih =>
-    cases k with
+  | succ k ih => cases k with
     | zero =>
       intro x; simp only [Nat.reduceAdd, Measure.convolutionPower_one, pow_one]
       have : 1 ≤ K * (1 + ε) := by nlinarith
@@ -1164,7 +1185,7 @@ theorem IsSubexponentialMeasure.exists_kesten_bound {μ : Measure ℝ}
           (hT_pos.trans hx_gt)
         rw [← Measure.convolutionPower_succ' μ (m + 1)] at hsp
         have hsp2 := one_sub_cdf_conv_eq hμ.2.1 hμ.2.1 (hT_pos.trans hx_gt)
-        rw [← hconv2] at hsp2
+        rw [← convolutionPower_two μ] at hsp2
         have hI_n_le : ∫ t in Ioc 0 x, (1 - cdf (μ.convolutionPower (m + 1)) (x - t)) ∂μ ≤
             K * (1 + ε) ^ (m + 1) * ∫ t in Ioc 0 x, (1 - cdf μ (x - t)) ∂μ := by
           rw [← integral_const_mul]
@@ -1365,13 +1386,11 @@ theorem isOBrienRegular_cdf_expMeasure {r : ℝ} (hr : 0 < r) :
   exact isOBrienRegular_of_continuous (isCdf_cdf _) (Measure.continuous_cdf_of_noAtoms _)
 /-- Negative O'Brien-regularity witness: no Dirac point mass `Measure.dirac a` is O'Brien regular.
 -/
-theorem not_isOBrienRegular_cdf_dirac (a : ℝ) : ¬ IsOBrienRegular (cdf (Measure.dirac a)) :=
-  fun h ↦ by
-    have hlim0 : Tendsto (cdf (Measure.dirac a)) (𝓝[<] a) (𝓝 0) :=
-      tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun _ (hx : _ < a) ↦ by
-        rw [cdf_dirac, ite_eq_right hx.not_ge])
-    exact zero_ne_one (tendsto_nhds_unique hlim0
-      (by simpa only [cdfRightEndpointLeftFilter_cdf, rightEndpointLeftFilter_dirac] using h.2.1))
+theorem not_isOBrienRegular_cdf_dirac (a : ℝ) : ¬ IsOBrienRegular (cdf (Measure.dirac a)) := fun h ↦
+  zero_ne_one (tendsto_nhds_unique (f := cdf (Measure.dirac a)) (l := 𝓝[<] a)
+    (tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun _ (hx : _ < a) ↦ by
+      rw [cdf_dirac, ite_eq_right hx.not_ge]))
+    (by simpa only [cdfRightEndpointLeftFilter_cdf, rightEndpointLeftFilter_dirac] using h.2.1))
 /-- Negative O'Brien-regularity witness with infinite right endpoint: no real pushforward of
 `geometricMeasure p` (`p : unitInterval`) is O'Brien regular. -/
 theorem not_isOBrienRegular_cdf_map_geometricMeasure (p : unitInterval) :
@@ -1382,35 +1401,28 @@ theorem not_isOBrienRegular_cdf_map_geometricMeasure (p : unitInterval) :
   let _ : IsProbabilityMeasure μ :=
     ⟨by rw [Measure.map_apply hmeas MeasurableSet.univ, preimage_univ, measure_univ]⟩
   by_cases hp0 : p = 0
-  · subst hp0
-    have hdir : μ = Measure.dirac (0 : ℝ) := by
-      simp [μ, geometricMeasure, Measure.map_dirac' hmeas]
-    rw [hdir]; exact not_isOBrienRegular_cdf_dirac 0
+  · subst hp0; rw [show μ = Measure.dirac 0 by simp [μ, geometricMeasure, Measure.map_dirac' hmeas]]
+    exact not_isOBrienRegular_cdf_dirac 0
   by_cases hp1 : p = 1
   · subst hp1
-    have hdir : μ = Measure.dirac (0 : ℝ) := by
-      have hg1 : geometricMeasure (1 : unitInterval) = Measure.dirac 0 :=
-        Measure.ext_of_singleton fun k ↦ by
-          rw [geometricMeasure_singleton hp0, Measure.dirac_apply' _ (measurableSet_singleton k)]
-          cases k with
-          | zero => simp
-          | succ m => simp [zero_pow (Nat.succ_ne_zero m)]
-      simp [μ, hg1, Measure.map_dirac' hmeas]
-    rw [hdir]; exact not_isOBrienRegular_cdf_dirac 0
-  have hp_pos : (0 : ℝ) < p := lt_of_le_of_ne p.2.1 (Subtype.coe_ne_coe.mpr hp0).symm
-  have hq_pos : (0 : ℝ) < 1 - p := sub_pos.mpr (lt_of_le_of_ne p.2.2 (Subtype.coe_ne_coe.mpr hp1))
+    have hg1 : geometricMeasure (1 : unitInterval) = Measure.dirac 0 :=
+      Measure.ext_of_singleton fun k ↦ by
+        rw [geometricMeasure_singleton hp0, Measure.dirac_apply' _ (measurableSet_singleton k)]
+        cases k <;> simp [zero_pow (Nat.succ_ne_zero _)]
+    rw [show μ = Measure.dirac (0 : ℝ) by simp [μ, hg1, Measure.map_dirac' hmeas]]
+    exact not_isOBrienRegular_cdf_dirac 0
+  have hp_pos : (0 : ℝ) < p := lt_of_le_of_ne p.property.1 (Subtype.coe_ne_coe.mpr hp0).symm
+  have hq_pos : (0 : ℝ) < 1 - p :=
+      sub_pos.mpr (lt_of_le_of_ne p.property.2 (Subtype.coe_ne_coe.mpr hp1))
   have hgeom_sum (n : ℕ) : (geometricMeasure p).real {k : ℕ | n ≤ k} = (1 - (p : ℝ)) ^ n := by
-    have hfin_eq : (geometricMeasure p).real (Finset.range n : Set ℕ) =
-        ∑ k ∈ Finset.range n, (geometricMeasure p).real {k} := by
+    have hfin_eq : (geometricMeasure p).real (Finset.range n : Set ℕ) = 1 - (1 - (p : ℝ)) ^ n := by
       rw [show (Finset.range n : Set ℕ) = ⋃ k ∈ Finset.range n, ({k} : Set ℕ) by ext k; simp,
-        measureReal_biUnion_finset (fun i _ j _ hij ↦ disjoint_singleton.mpr hij)
+        measureReal_biUnion_finset (fun _ _ _ _ h ↦ disjoint_singleton.mpr h)
           (fun _ _ ↦ measurableSet_singleton _)]
-    rw [show ({k : ℕ | n ≤ k} : Set ℕ) = (Finset.range n : Set ℕ)ᶜ by ext k; simp,
-      probReal_compl_eq_one_sub (Finset.measurableSet _), hfin_eq]
-    have hfin : ∑ k ∈ Finset.range n, (geometricMeasure p).real {k} = 1 - (1 - (p : ℝ)) ^ n := by
       simp_rw [geometricMeasure_real_singleton hp0]
       rw [← Finset.sum_mul, geom_sum_eq (by linarith)]; field_simp [hp_pos.ne']; ring
-    linarith
+    rw [show ({k : ℕ | n ≤ k} : Set ℕ) = (Finset.range n : Set ℕ)ᶜ by ext k; simp,
+      probReal_compl_eq_one_sub (Finset.measurableSet _), hfin_eq]; ring
   have hsurv (n : ℕ) : 1 - cdf μ (n : ℝ) = (1 - (p : ℝ)) ^ (n + 1) := by
     rw [← Measure.measureReal_Ioi_eq_one_sub_cdf, map_measureReal_apply hmeas measurableSet_Ioi,
       show (((↑) : ℕ → ℝ) ⁻¹' Ioi (n : ℝ)) = {k : ℕ | n + 1 ≤ k} by
@@ -1425,24 +1437,22 @@ theorem not_isOBrienRegular_cdf_map_geometricMeasure (p : unitInterval) :
     (monotone_cdf μ ((le_max_left x 0).trans (Nat.le_ceil _))).trans_lt
       (by linarith [hsurv ⌈max x 0⌉₊, pow_pos hq_pos (⌈max x 0⌉₊ + 1)])
   intro hreg
-  have hfilt : cdfRightEndpointLeftFilter (cdf μ) = atTop :=
-    cdfRightEndpointLeftFilter_of_eq_top ((isCdf_cdf μ).cdfRightEndpoint_eq_top_iff.mpr hinf)
+  have htop := (isCdf_cdf μ).cdfRightEndpoint_eq_top_iff.mpr hinf
   have hlim_q : Tendsto (fun n : ℕ ↦ (1 - cdfLeftLim (cdf μ) (n : ℝ)) / (1 - cdf μ (n : ℝ)))
-      atTop (𝓝 (1 - (p : ℝ))⁻¹) :=
-    tendsto_const_nhds.congr fun n ↦ by
-      rw [hleft_surv n, hsurv n, pow_succ, div_mul_eq_div_div,
-        div_self (pow_pos hq_pos n).ne', one_div]
-  have heq1 : (1 - (p : ℝ))⁻¹ = 1 :=
-    tendsto_nhds_unique hlim_q ((hfilt ▸ hreg.2.2).comp tendsto_natCast_atTop_atTop)
+      atTop (𝓝 (1 - (p : ℝ))⁻¹) := tendsto_const_nhds.congr fun n ↦ by
+    rw [hleft_surv n, hsurv n, pow_succ, div_mul_eq_div_div,
+      div_self (pow_pos hq_pos n).ne', one_div]
+  have heq1 : (1 - (p : ℝ))⁻¹ = 1 := tendsto_nhds_unique hlim_q
+    ((cdfRightEndpointLeftFilter_of_eq_top htop ▸ hreg.2.2).comp tendsto_natCast_atTop_atTop)
   linarith [show 1 - (p : ℝ) = 1 by rw [← inv_inv (1 - (p : ℝ)), heq1, inv_one]]
 /-- Positive subexponential witness: every `paretoMeasure x₀ α` (`x₀ > 0`, `α > 0`) is
 subexponential. -/
 theorem isSubexponentialMeasure_paretoMeasure {x₀ α : ℝ} (hx₀ : 0 < x₀) (hα : 0 < α) :
     IsSubexponentialMeasure (paretoMeasure x₀ α) := by
   let _ := isProbabilityMeasure_paretoMeasure hx₀ hα
-  have hIic0 : paretoMeasure x₀ α (Iic (0 : ℝ)) = 0 :=
-    (measureReal_eq_zero_iff (h := measure_ne_top _ _)).mp
-      (by rw [← cdf_eq_real, cdf_paretoMeasure_eq hx₀ hα 0, ite_eq_left hx₀])
+  have hIic0 : paretoMeasure x₀ α (Iic (0 : ℝ)) = 0 := (measureReal_eq_zero_iff
+    (h := measure_ne_top _ _)).mp (by
+      rw [← cdf_eq_real, cdf_paretoMeasure_eq hx₀ hα 0, ite_eq_left hx₀])
   have hpow : Tendsto (fun x : ℝ ↦ x ^ α * (paretoMeasure x₀ α).real (Ioi x)) atTop (𝓝 (x₀ ^ α)) :=
     tendsto_const_nhds.congr' ((eventually_ge_atTop x₀).mono fun x hx ↦ by
       dsimp only; have hx_pos : 0 < x := hx₀.trans_le hx
@@ -1467,8 +1477,8 @@ theorem isLongTailed_cdf_paretoMeasure {x₀ α : ℝ} (hx₀ : 0 < x₀) (hα :
 theorem not_isLongTailed_cdf_expMeasure {r : ℝ} (hr : 0 < r) :
     ¬ IsLongTailed (cdf (expMeasure r)) := fun hlong ↦ by
   have hlim_e : Tendsto (fun x ↦ (1 - cdf (expMeasure r) (x - 1)) / (1 - cdf (expMeasure r) x))
-      atTop (𝓝 (exp r)) :=
-    tendsto_const_nhds.congr' ((eventually_ge_atTop (1 : ℝ)).mono fun x hx ↦ by
+      atTop (𝓝 (exp r)) := tendsto_const_nhds.congr'
+    ((eventually_ge_atTop (1 : ℝ)).mono fun x hx ↦ by
       dsimp only; rw [cdf_expMeasure_eq hr (x - 1), cdf_expMeasure_eq hr x,
         ite_eq_left (by linarith : 0 ≤ x - 1), ite_eq_left (by linarith : 0 ≤ x),
         sub_sub_cancel, sub_sub_cancel, ← exp_sub]; congr 1; ring)

@@ -242,7 +242,7 @@ private theorem mem_range_mapIncl_iff_dual_aux {M N : Type*} [AddCommGroup M] [M
       refine ⟨(TensorProduct.comm K M ↥Q).symm w, ?_⟩
       apply (TensorProduct.comm K M N).injective
       have h1 := DFunLike.congr_fun hswap ((TensorProduct.comm K M ↥Q).symm w)
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         LinearEquiv.apply_symm_apply] at h1
       exact h1.trans hw
   change z ∈ LinearMap.range (TensorProduct.map P.subtype Q.subtype) ↔ _
@@ -316,7 +316,7 @@ theorem Submodule.tensorPower_eq_span (W : Submodule R V) (n : ℕ) :
   ext t
   constructor
   · rintro ⟨m, rfl⟩
-    exact ⟨fun i ↦ (m i : V), fun i ↦ (m i).2, rfl⟩
+    exact ⟨fun i ↦ (m i : V), fun i ↦ (m i).property, rfl⟩
   · rintro ⟨f, hf, rfl⟩
     exact ⟨fun i ↦ ⟨f i, hf i⟩, rfl⟩
 
@@ -395,7 +395,7 @@ theorem Submodule.map_oneEquiv_tensorPower (W : Submodule R V) :
   apply le_antisymm
   · rw [Submodule.map_le_iff_le_comap, Submodule.tensorPower_le_iff]
     intro f hf
-    rw [Submodule.mem_comap, LinearEquiv.coe_coe, TauCeti.TensorPower.oneEquiv_tprod]
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, TauCeti.TensorPower.oneEquiv_tprod]
     exact hf 0
   · intro x hx
     refine ⟨(TauCeti.TensorPower.oneEquiv R V).symm x, ?_,
@@ -414,10 +414,10 @@ theorem Submodule.map_mulEquiv_range_mapIncl_tensorPower (W : Submodule R V) (a 
     intro x hx y hy
     rcases hx with ⟨u, rfl⟩
     rcases hy with ⟨v, rfl⟩
-    rw [Submodule.mem_comap, TensorProduct.mk_apply, LinearEquiv.coe_coe]
+    rw [Submodule.mem_comap, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap]
     have hcomm := DFunLike.congr_fun
       (TauCeti.TensorPower.mulEquiv_comp_map_const (R := R) a b W.subtype) (u ⊗ₜ[R] v)
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       TensorProduct.map_tmul] at hcomm
     rw [hcomm]
     exact W.map_subtype_mem_tensorPower (a + b) _
@@ -430,7 +430,7 @@ theorem Submodule.map_mulEquiv_range_mapIncl_tensorPower (W : Submodule R V) (a 
     refine ⟨u ⊗ₜ[R] v, ?_, ?_⟩
     · rw [TensorProduct.range_mapIncl]
       exact Submodule.apply_mem_map₂ (TensorProduct.mk R _ _) hu hv
-    · rw [LinearEquiv.coe_coe, ← TensorPower.gMul_def, TensorPower.tprod_mul_tprod,
+    · rw [LinearEquiv.coe_toLinearMap, ← TensorPower.gMul_def, TensorPower.tprod_mul_tprod,
         Fin.append_castAdd_natAdd]
 
 /-- Splitting along `TensorPower.mulEquiv.symm` carries `W.tensorPower (a + b)` onto
@@ -731,7 +731,7 @@ private theorem map_contractLast_tensorPower_le (Y : Submodule K V) (φ : Module
   rcases hy' with ⟨u, hu⟩
   change LinearMap.tensorComponent φ (splitLastEquiv K V m y) ∈ Y.tensorPower m
   rw [← hu, TensorProduct.mapIncl, LinearMap.tensorComponent_map]
-  exact (LinearMap.tensorComponent (φ ∘ₗ Y.subtype) u).2
+  exact (LinearMap.tensorComponent (φ ∘ₗ Y.subtype) u).property
 
 private theorem map_contractLast_tensorPower_eq_bot {Y : Submodule K V} {φ : Module.Dual K V}
     (hφ : ∀ u ∈ Y, φ u = 0) (m : ℕ) :
@@ -742,7 +742,7 @@ private theorem map_contractLast_tensorPower_eq_bot {Y : Submodule K V} {φ : Mo
     (map_splitLastEquiv_tensorPower Y m) ▸ Submodule.mem_map_of_mem hy
   rcases hy' with ⟨u, hu⟩
   change LinearMap.tensorComponent φ (splitLastEquiv K V m y) ∈ (⊥ : Submodule K (⨂[K]^m V))
-  have hcomp0 : φ ∘ₗ Y.subtype = 0 := LinearMap.ext fun x ↦ hφ x.1 x.2
+  have hcomp0 : φ ∘ₗ Y.subtype = 0 := LinearMap.ext fun x ↦ hφ x.val x.property
   rw [← hu, TensorProduct.mapIncl, LinearMap.tensorComponent_map, hcomp0, map_zero,
     LinearMap.zero_apply, map_zero]
   exact Submodule.zero_mem _

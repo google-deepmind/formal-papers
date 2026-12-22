@@ -53,6 +53,11 @@ existence theorems under standard Lean axioms:
   simultaneous Hilbert eigenbasis with real eigenvalues for commuting compact self-adjoint tuples.
 * `ContinuousLinearMap.commutingSelfAdjointPair`, `ContinuousLinearMap.pauliNoncommutingPair`:
   `Fin 2` non-vacuity and commutativity-sharpness witnesses on `WithLp 2 (ℂ × ℂ)`.
+
+## References
+
+* Sameer Chavan, Md. Ramiz Reza, Shanola S. Sequeira, *Sum of self-commutators of commuting
+  operators*, arXiv:2609.19287 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -618,7 +623,7 @@ private theorem exists_common_eigenvector_fin :
         (isCommutingTuple_tupleRestrict hinv (hcomm.reindex Fin.succ))
       refine ⟨Fin.cons (α := fun _ ↦ ℂ) μ₀ μ', (w : H), fun h0 ↦ hw_ne (Subtype.ext h0),
         fun i ↦ Fin.cases ?_ (fun j ↦ ?_) i⟩
-      · simpa [Fin.cons_zero] using Module.End.mem_eigenspace_iff.mp w.2
+      · simpa [Fin.cons_zero] using Module.End.mem_eigenspace_iff.mp w.property
       · simpa [Fin.cons_succ] using congrArg Subtype.val (hw_eig j)
 
 /-- **Common Unit Eigenvector in Finite Dimensions**: every finite commuting family of operators on
@@ -683,10 +688,10 @@ private structure BerberianPre (H : Type u) [NormedAddCommGroup H] [InnerProduct
   val : berberianSub H
 
 private abbrev BerberianPre.seq {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (x : BerberianPre H) : ℕ → H := x.val.1
+    (x : BerberianPre H) : ℕ → H := x.val.val
 
 private lemma BerberianPre.isBounded {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (x : BerberianPre H) : Bornology.IsBounded (Set.range x.seq) := x.val.2
+    (x : BerberianPre H) : Bornology.IsBounded (Set.range x.seq) := x.val.property
 
 private lemma BerberianPre.val_injective {H : Type u} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] : Function.Injective (@BerberianPre.val H _ _) :=
@@ -1040,7 +1045,7 @@ private theorem nonempty_jointApproxPointSpectrum_fin :
         refine ⟨fun n ↦ (u n : BerberianSpace H), fun n ↦ hu_norm n, hu_lim.congr fun n ↦ ?_⟩
         rw [Fin.sum_univ_succ]
         have h0 : ‖(S 0 - μ 0 • 1) (u n : BerberianSpace H)‖ ^ 2 = 0 := by
-          have hker : (S 0 - μ₀ • 1) (u n : BerberianSpace H) = 0 := (u n).2
+          have hker : (S 0 - μ₀ • 1) (u n : BerberianSpace H) = 0 := (u n).property
           simp [μ, Fin.cons_zero, hker]
         rw [h0, zero_add]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -1134,12 +1139,12 @@ private theorem exists_hilbertBasis_common_eigenvectors_fin :
           have h1 := hv.1 ⟨c, q⟩; rw [h0, norm_zero] at h1; exact zero_ne_one h1
         have hc_eig : Module.End.HasEigenvalue (A 0 : Module.End ℂ H) c :=
           Module.End.hasEigenvalue_iff.mpr
-            ((Submodule.ne_bot_iff _).mpr ⟨v ⟨c, q⟩, (bw c q).2, hv_ne⟩)
+            ((Submodule.ne_bot_iff _).mpr ⟨v ⟨c, q⟩, (bw c q).property, hv_ne⟩)
         have hc_real : (c.re : ℂ) = c :=
           Complex.conj_eq_iff_re.mp (hsymm0.conj_eigenvalue_eq_self hc_eig)
         refine ⟨Fin.cons (α := fun _ ↦ ℝ) c.re (μ' c q), fun i ↦ Fin.cases ?_ (fun j ↦ ?_) i⟩
         · simp only [Fin.cons_zero, hc_real]
-          exact Module.End.mem_eigenspace_iff.mp (bw c q).2
+          exact Module.End.mem_eigenspace_iff.mp (bw c q).property
         · simp only [Fin.cons_succ]
           exact congrArg Subtype.val (hμ' c q j)
       choose μ hμ using key

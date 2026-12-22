@@ -60,6 +60,11 @@ these implications.
   `SoftTopology.not_isCompact_discrete_nat_unit`,
   `SoftTopology.vacuous_continuous_bijective_discrete_nat_unit`: Alexandroff and cofinite soft
   topologies and sharpness counterexamples.
+
+## References
+
+* Samer Al Ghour, Zanyar A. Ameen, *Soft Maximal Topologies*, arXiv:2208.07691 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,7 +173,7 @@ theorem isCompactSet_iff_isCompact_toPointSet (τ : SoftTopology Z E) (K : SoftS
         ⟨SoftSet.ofPointSet (U i), ⟨i, rfl⟩, SoftSet.mem_ofPointSet_iff.mpr hi⟩
     obtain ⟨F, hFS, hKF⟩ := hK S hSo hKcov
     classical
-    choose idx hidx using fun W : F ↦ hFS W.2
+    choose idx hidx using fun W : F ↦ hFS W.property
     refine ⟨F.attach.image idx, fun p hp ↦ ?_⟩
     obtain ⟨W, hWF, hpW⟩ := SoftSet.mem_sSup.mp (SoftSet.le_iff_mem.mp hKF p hp)
     refine Set.mem_iUnion.mpr ⟨idx ⟨W, hWF⟩, Set.mem_iUnion.mpr
@@ -177,23 +182,23 @@ theorem isCompactSet_iff_isCompact_toPointSet (τ : SoftTopology Z E) (K : SoftS
     exact SoftSet.mem_ofPointSet_iff.mp (hWeq.symm ▸ hpW)
   · intro hK S hSo hKcov
     classical
-    have hcov : K.toPointSet ⊆ ⋃ U : S, U.1.toPointSet := by
+    have hcov : K.toPointSet ⊆ ⋃ U : S, U.val.toPointSet := by
       intro p hp
       obtain ⟨U, hUS, hpU⟩ := SoftSet.mem_sSup.mp
         (SoftSet.le_iff_mem.mp hKcov p (SoftSet.mem_toPointSet_iff.mp hp))
       exact Set.mem_iUnion.mpr ⟨⟨U, hUS⟩, SoftSet.mem_toPointSet_iff.mpr hpU⟩
-    obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun U : S ↦ U.1.toPointSet)
-      (fun U ↦ (isOpen_toTopologicalSpace_toPointSet_iff τ).mpr (hSo U.1 U.2)) hcov
+    obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun U : S ↦ U.val.toPointSet)
+      (fun U ↦ (isOpen_toTopologicalSpace_toPointSet_iff τ).mpr (hSo U.val U.property)) hcov
     refine ⟨t.image Subtype.val, ?_, ?_⟩
     · intro U hU
       rcases Finset.mem_image.mp hU with ⟨V, _, rfl⟩
-      exact V.2
+      exact V.property
     · refine SoftSet.le_iff_mem.mpr fun p hp ↦ ?_
       have hp' := ht (SoftSet.mem_toPointSet_iff.mpr hp)
       simp only [Set.mem_iUnion, exists_prop] at hp'
       rcases hp' with ⟨V, hVt, hpV⟩
       exact SoftSet.mem_sSup.mpr
-        ⟨V.1, Finset.mem_image.mpr ⟨V, hVt, rfl⟩, SoftSet.mem_toPointSet_iff.mp hpV⟩
+        ⟨V.val, Finset.mem_image.mpr ⟨V, hVt, rfl⟩, SoftSet.mem_toPointSet_iff.mp hpV⟩
 
 /-- `τ` is soft compact if and only if `(SoftPoint Z E, τ.toTopologicalSpace)` is a compact
 topological space. -/

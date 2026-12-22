@@ -35,6 +35,11 @@ and `ℕ → Bool` and a divergence-hypothesis sharpness counterexample on `[0, 
   `ProbabilityTheory.philipp_fair_bernoulli_const_true_mixing_counterexample`,
   `ProbabilityTheory.philipp_infinitePi_fair_bernoulli_witness`,
   `ProbabilityTheory.philipp_divergent_sum_sharpness`.
+
+## References
+
+* Gabriela Ileana Sebe, Dan Lascu, Bilel Selmi, *On the Extreme Value Behavior of
+  $\vartheta$-Expansions*, arXiv:2309.12654 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

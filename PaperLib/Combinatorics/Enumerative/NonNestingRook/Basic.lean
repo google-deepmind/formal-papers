@@ -713,12 +713,12 @@ theorem nonNestingRookPoly_singleton (c : ℕ × ℕ) :
 non-nesting rook polynomials. -/
 theorem nonNestingRookPoly_eq_of_equiv {B₁ B₂ : Finset (ℕ × ℕ)}
     (e : {ρ // ρ ∈ nonNestingRookPlacements B₁} ≃ {ρ // ρ ∈ nonNestingRookPlacements B₂})
-    (hcard : ∀ x, (e x).1.card = x.1.card) :
+    (hcard : ∀ x, (e x).val.card = x.val.card) :
     nonNestingRookPoly B₁ = nonNestingRookPoly B₂ := by
   rw [nonNestingRookPoly_def, nonNestingRookPoly_def,
     ← Finset.sum_coe_sort (nonNestingRookPlacements B₁),
     ← Finset.sum_coe_sort (nonNestingRookPlacements B₂)]
-  exact Fintype.sum_equiv e (fun x ↦ Polynomial.X ^ x.1.card) (fun x ↦ Polynomial.X ^ x.1.card)
+  exact Fintype.sum_equiv e (fun x ↦ Polynomial.X ^ x.val.card) (fun x ↦ Polynomial.X ^ x.val.card)
     fun x ↦ by rw [hcard x]
 
 /-- Mapping a board by a compatibility-preserving function preserves non-nesting placements. -/
@@ -741,21 +741,21 @@ non-nesting rook placements. -/
     (hfg : ∀ c ∈ B, g (f c) = c) (hgf : ∀ d ∈ B.image f, f (g d) = d) :
     {ρ // ρ ∈ nonNestingRookPlacements B} ≃
       {ρ // ρ ∈ nonNestingRookPlacements (B.image f)} where
-  toFun ρ := ⟨ρ.1.image f, mem_nonNestingRookPlacements.mpr
-    (isNonNestingRookPlacement_image hf (mem_nonNestingRookPlacements.mp ρ.2))⟩
-  invFun τ := ⟨τ.1.image g, by
+  toFun ρ := ⟨ρ.val.image f, mem_nonNestingRookPlacements.mpr
+    (isNonNestingRookPlacement_image hf (mem_nonNestingRookPlacements.mp ρ.property))⟩
+  invFun τ := ⟨τ.val.image g, by
     have hB : (B.image f).image g = B := by
       rw [Finset.image_image]; exact Finset.image_congr hfg |>.trans Finset.image_id
-    have hτ := isNonNestingRookPlacement_image hg (mem_nonNestingRookPlacements.mp τ.2)
+    have hτ := isNonNestingRookPlacement_image hg (mem_nonNestingRookPlacements.mp τ.property)
     rw [hB] at hτ
     exact mem_nonNestingRookPlacements.mpr hτ⟩
   left_inv ρ := Subtype.ext <| by
-    have hsub := (isNonNestingRookPlacement_iff.mp (mem_nonNestingRookPlacements.mp ρ.2)).1.1
+    have hsub := (isNonNestingRookPlacement_iff.mp (mem_nonNestingRookPlacements.mp ρ.property)).1.1
     dsimp only
     rw [Finset.image_image]
     exact (Finset.image_congr fun c hc ↦ hfg c (hsub hc)).trans Finset.image_id
   right_inv τ := Subtype.ext <| by
-    have hsub := (isNonNestingRookPlacement_iff.mp (mem_nonNestingRookPlacements.mp τ.2)).1.1
+    have hsub := (isNonNestingRookPlacement_iff.mp (mem_nonNestingRookPlacements.mp τ.property)).1.1
     dsimp only
     rw [Finset.image_image]
     exact (Finset.image_congr fun d hd ↦ hgf d (hsub hd)).trans Finset.image_id
@@ -798,20 +798,20 @@ theorem isRookCompatible_swap {c₁ c₂ : ℕ × ℕ} (h : IsRookCompatible c�
 @[simp]
 theorem nonNestingRookPlacementsTransposeEquiv_apply (B : Finset (ℕ × ℕ))
     (ρ : {ρ // ρ ∈ nonNestingRookPlacements B}) :
-    (nonNestingRookPlacementsTransposeEquiv B ρ).1 = transposeBoard ρ.1 :=
+    (nonNestingRookPlacementsTransposeEquiv B ρ).val = transposeBoard ρ.val :=
   rfl
 
 @[simp]
 theorem nonNestingRookPlacementsTransposeEquiv_symm_apply (B : Finset (ℕ × ℕ))
     (ρ : {ρ // ρ ∈ nonNestingRookPlacements (transposeBoard B)}) :
-    ((nonNestingRookPlacementsTransposeEquiv B).symm ρ).1 = transposeBoard ρ.1 :=
+    ((nonNestingRookPlacementsTransposeEquiv B).symm ρ).val = transposeBoard ρ.val :=
   rfl
 
 @[simp]
 theorem nonNestingRookPoly_transposeBoard (B : Finset (ℕ × ℕ)) :
     nonNestingRookPoly (transposeBoard B) = nonNestingRookPoly B :=
   (nonNestingRookPoly_eq_of_equiv (nonNestingRookPlacementsTransposeEquiv B) fun ρ ↦
-    card_transposeBoard ρ.1).symm
+    card_transposeBoard ρ.val).symm
 
 end Combinatorics
 
@@ -904,14 +904,14 @@ theorem isRookCompatible_rotateCell {r c : ℕ} {p₁ p₂ : ℕ × ℕ}
 @[simp]
 theorem nonNestingRookPlacementsRotateEquiv_apply {r c : ℕ} {B : Finset (ℕ × ℕ)}
     (hB : ∀ p ∈ B, p.1 < r ∧ p.2 < c) (ρ : {ρ // ρ ∈ nonNestingRookPlacements B}) :
-    (nonNestingRookPlacementsRotateEquiv hB ρ).1 = rotateBoard r c ρ.1 :=
+    (nonNestingRookPlacementsRotateEquiv hB ρ).val = rotateBoard r c ρ.val :=
   rfl
 
 @[simp]
 theorem nonNestingRookPlacementsRotateEquiv_symm_apply {r c : ℕ} {B : Finset (ℕ × ℕ)}
     (hB : ∀ p ∈ B, p.1 < r ∧ p.2 < c)
     (ρ : {ρ // ρ ∈ nonNestingRookPlacements (rotateBoard r c B)}) :
-    ((nonNestingRookPlacementsRotateEquiv hB).symm ρ).1 = rotateBoard r c ρ.1 :=
+    ((nonNestingRookPlacementsRotateEquiv hB).symm ρ).val = rotateBoard r c ρ.val :=
   rfl
 
 /-- Half-circle ($180^\circ$) rotation preserves the non-nesting rook polynomial of a bounded
@@ -920,7 +920,7 @@ theorem nonNestingRookPoly_rotateBoard {r c : ℕ} {B : Finset (ℕ × ℕ)}
     (hB : ∀ p ∈ B, p.1 < r ∧ p.2 < c) :
     nonNestingRookPoly (rotateBoard r c B) = nonNestingRookPoly B :=
   (nonNestingRookPoly_eq_of_equiv (nonNestingRookPlacementsRotateEquiv hB) fun ρ ↦
-    card_rotateBoard fun p hp ↦ hB p ((mem_nonNestingRookPlacements.mp ρ.2).1.1 hp)).symm
+    card_rotateBoard fun p hp ↦ hB p ((mem_nonNestingRookPlacements.mp ρ.property).1.1 hp)).symm
 
 /-- Translate a board `B : Finset (ℕ × ℕ)` by `(dr, dc)`. -/
 @[expose] def shiftBoard (dr dc : ℕ) (B : Finset (ℕ × ℕ)) : Finset (ℕ × ℕ) :=
@@ -965,21 +965,21 @@ theorem card_shiftBoard (dr dc : ℕ) (B : Finset (ℕ × ℕ)) :
 @[simp]
 theorem nonNestingRookPlacementsShiftEquiv_apply (dr dc : ℕ) (B : Finset (ℕ × ℕ))
     (ρ : {ρ // ρ ∈ nonNestingRookPlacements B}) :
-    (nonNestingRookPlacementsShiftEquiv dr dc B ρ).1 = shiftBoard dr dc ρ.1 :=
+    (nonNestingRookPlacementsShiftEquiv dr dc B ρ).val = shiftBoard dr dc ρ.val :=
   rfl
 
 @[simp]
 theorem nonNestingRookPlacementsShiftEquiv_symm_apply (dr dc : ℕ) (B : Finset (ℕ × ℕ))
     (ρ : {ρ // ρ ∈ nonNestingRookPlacements (shiftBoard dr dc B)}) :
-    ((nonNestingRookPlacementsShiftEquiv dr dc B).symm ρ).1 =
-      ρ.1.image fun q ↦ (q.1 - dr, q.2 - dc) :=
+    ((nonNestingRookPlacementsShiftEquiv dr dc B).symm ρ).val =
+      ρ.val.image fun q ↦ (q.1 - dr, q.2 - dc) :=
   rfl
 
 @[simp]
 theorem nonNestingRookPoly_shiftBoard (dr dc : ℕ) (B : Finset (ℕ × ℕ)) :
     nonNestingRookPoly (shiftBoard dr dc B) = nonNestingRookPoly B :=
   (nonNestingRookPoly_eq_of_equiv (nonNestingRookPlacementsShiftEquiv dr dc B) fun ρ ↦
-    card_shiftBoard dr dc ρ.1).symm
+    card_shiftBoard dr dc ρ.val).symm
 
 /-- Bijection factoring non-nesting rook placements on a NE/SW-separated union `B₁ ∪ B₂` into
 independent pairs of placements on `B₁` and `B₂`. -/
@@ -988,28 +988,28 @@ independent pairs of placements on `B₁` and `B₂`. -/
     {ρ // ρ ∈ nonNestingRookPlacements (B₁ ∪ B₂)} ≃
       {ρ₁ // ρ₁ ∈ nonNestingRookPlacements B₁} × {ρ₂ // ρ₂ ∈ nonNestingRookPlacements B₂} where
   toFun ρ :=
-    (⟨ρ.1 ∩ B₁, by
+    (⟨ρ.val ∩ B₁, by
         have hρ := isNonNestingRookPlacement_iff_isRookCompatible.mp
-          (mem_nonNestingRookPlacements.mp ρ.2)
+          (mem_nonNestingRookPlacements.mp ρ.property)
         exact mem_nonNestingRookPlacements.mpr
           (isNonNestingRookPlacement_iff_isRookCompatible.mpr
             ⟨Finset.inter_subset_right, fun c₁ hc₁ c₂ hc₂ hne ↦
               hρ.2 c₁ (Finset.mem_of_mem_inter_left hc₁)
                 c₂ (Finset.mem_of_mem_inter_left hc₂) hne⟩)⟩,
-      ⟨ρ.1 ∩ B₂, by
+      ⟨ρ.val ∩ B₂, by
         have hρ := isNonNestingRookPlacement_iff_isRookCompatible.mp
-          (mem_nonNestingRookPlacements.mp ρ.2)
+          (mem_nonNestingRookPlacements.mp ρ.property)
         exact mem_nonNestingRookPlacements.mpr
           (isNonNestingRookPlacement_iff_isRookCompatible.mpr
             ⟨Finset.inter_subset_right, fun c₁ hc₁ c₂ hc₂ hne ↦
               hρ.2 c₁ (Finset.mem_of_mem_inter_left hc₁)
                 c₂ (Finset.mem_of_mem_inter_left hc₂) hne⟩)⟩)
   invFun p :=
-    ⟨p.1.1 ∪ p.2.1, by
+    ⟨p.1.val ∪ p.2.val, by
       have h₁ := isNonNestingRookPlacement_iff_isRookCompatible.mp
-        (mem_nonNestingRookPlacements.mp p.1.2)
+        (mem_nonNestingRookPlacements.mp p.1.property)
       have h₂ := isNonNestingRookPlacement_iff_isRookCompatible.mp
-        (mem_nonNestingRookPlacements.mp p.2.2)
+        (mem_nonNestingRookPlacements.mp p.2.property)
       refine mem_nonNestingRookPlacements.mpr (isNonNestingRookPlacement_iff_isRookCompatible.mpr
         ⟨Finset.union_subset_union h₁.1 h₂.1, fun c₁ hc₁ c₂ hc₂ hne ↦ ?_⟩)
       rcases Finset.mem_union.mp hc₁ with h1 | h1 <;> rcases Finset.mem_union.mp hc₂ with h2 | h2
@@ -1023,14 +1023,15 @@ independent pairs of placements on `B₁` and `B₂`. -/
     dsimp only
     rw [← Finset.inter_union_distrib_left]
     exact Finset.inter_eq_left.mpr
-      (isNonNestingRookPlacement_iff_isRookCompatible.mp (mem_nonNestingRookPlacements.mp ρ.2)).1
+      (isNonNestingRookPlacement_iff_isRookCompatible.mp
+          (mem_nonNestingRookPlacements.mp ρ.property)).1
   right_inv p := by
     have hdisj : Disjoint B₁ B₂ := Finset.disjoint_left.mpr fun c hc₁ hc₂ ↦
       (hsep c hc₁ c hc₂).1.false
     have h₁ := (isNonNestingRookPlacement_iff_isRookCompatible.mp
-      (mem_nonNestingRookPlacements.mp p.1.2)).1
+      (mem_nonNestingRookPlacements.mp p.1.property)).1
     have h₂ := (isNonNestingRookPlacement_iff_isRookCompatible.mp
-      (mem_nonNestingRookPlacements.mp p.2.2)).1
+      (mem_nonNestingRookPlacements.mp p.2.property)).1
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
     · dsimp only
       rw [Finset.union_inter_distrib_right, Finset.inter_eq_left.mpr h₁,
@@ -1043,15 +1044,15 @@ independent pairs of placements on `B₁` and `B₂`. -/
 theorem nonNestingRookPlacementsUnionEquivProd_apply {B₁ B₂ : Finset (ℕ × ℕ)}
     (hsep : ∀ p₁ ∈ B₁, ∀ p₂ ∈ B₂, p₁.1 < p₂.1 ∧ p₂.2 < p₁.2)
     (ρ : {ρ // ρ ∈ nonNestingRookPlacements (B₁ ∪ B₂)}) :
-    ((nonNestingRookPlacementsUnionEquivProd hsep ρ).1.1,
-      (nonNestingRookPlacementsUnionEquivProd hsep ρ).2.1) = (ρ.1 ∩ B₁, ρ.1 ∩ B₂) :=
+    ((nonNestingRookPlacementsUnionEquivProd hsep ρ).1.val,
+      (nonNestingRookPlacementsUnionEquivProd hsep ρ).2.val) = (ρ.val ∩ B₁, ρ.val ∩ B₂) :=
   rfl
 
 @[simp]
 theorem nonNestingRookPlacementsUnionEquivProd_symm_apply {B₁ B₂ : Finset (ℕ × ℕ)}
     (hsep : ∀ p₁ ∈ B₁, ∀ p₂ ∈ B₂, p₁.1 < p₂.1 ∧ p₂.2 < p₁.2)
     (p : {ρ₁ // ρ₁ ∈ nonNestingRookPlacements B₁} × {ρ₂ // ρ₂ ∈ nonNestingRookPlacements B₂}) :
-    ((nonNestingRookPlacementsUnionEquivProd hsep).symm p).1 = p.1.1 ∪ p.2.1 :=
+    ((nonNestingRookPlacementsUnionEquivProd hsep).symm p).val = p.1.val ∪ p.2.val :=
   rfl
 
 /-- Disjoint NE/SW factorization of non-nesting rook polynomials: if every cell of `B₁` lies
@@ -1068,8 +1069,8 @@ theorem nonNestingRookPoly_union_eq_mul {B₁ B₂ : Finset (ℕ × ℕ)}
     ← Finset.sum_coe_sort (nonNestingRookPlacements B₂),
     Fintype.sum_mul_sum, ← Fintype.sum_prod_type']
   refine Fintype.sum_equiv (nonNestingRookPlacementsUnionEquivProd hsep) _ _ fun ρ ↦ ?_
-  have hsub := (mem_nonNestingRookPlacements.mp ρ.2).1.1
-  have hcard : ρ.1.card = (ρ.1 ∩ B₁).card + (ρ.1 ∩ B₂).card := by
+  have hsub := (mem_nonNestingRookPlacements.mp ρ.property).1.1
+  have hcard : ρ.val.card = (ρ.val ∩ B₁).card + (ρ.val ∩ B₂).card := by
     rw [← Finset.card_union_of_disjoint
         (hdisj.mono Finset.inter_subset_right Finset.inter_subset_right),
       ← Finset.inter_union_distrib_left, Finset.inter_eq_left.mpr hsub]

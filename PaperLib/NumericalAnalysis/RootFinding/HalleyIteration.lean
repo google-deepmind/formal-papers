@@ -51,6 +51,12 @@ sharpness around simple `C^3` zeros under standard Lean axioms by building on
   `NumericalAnalysis.exists_ball_iterate_tendsto_halleyStep`,
   `NumericalAnalysis.halleyStep_cubic_witness`,
   `NumericalAnalysis.not_isBigO_four_halleyStep_witness`.
+
+## References
+
+* José Eduardo Carvajal-Rubio, Juan Diego Sánchez-Torres, Michael Defoort, Mohamed Djemai,
+  Alexander G. Loukianov, *On the Efficient Implementation of an Implicit Discrete-Time
+  Differentiator*, arXiv:2105.00126 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

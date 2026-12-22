@@ -137,7 +137,9 @@ theorem ckTwoRelator_eq_sub_sum (u : E) (hu : Quiver.IsRegularVertex u)
     [Fintype (Quiver.Star u)] :
     ckTwoRelator R u hu =
       doubledVertexIdempotent R u - ∑ s : Quiver.Star u, tailBacktrackElem R s.2 := by
-  rw [ckTwoRelator]; congr 1
+  rw [ckTwoRelator]
+  dsimp only
+  congr 1
   exact Finset.sum_congr (congrArg (@Finset.univ (Quiver.Star u)) (Subsingleton.elim _ _))
     fun _ _ ↦ rfl
 

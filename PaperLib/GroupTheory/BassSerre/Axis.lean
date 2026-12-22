@@ -131,7 +131,7 @@ theorem Path.start_mem_vertexSet (p : Γ.Path a b) : a ∈ Path.vertexSet Γ p :
 
 /-- The terminal vertex `b` of `p : Γ.Path a b` lies in `Path.vertexSet Γ p`. -/
 theorem Path.end_mem_vertexSet (p : Γ.Path a b) : b ∈ Path.vertexSet Γ p := by
-  cases p with | nil => exact Or.inl rfl | cons _ e => exact Or.inr ⟨e.1, by simp, e.2.2⟩
+  cases p with | nil => exact Or.inl rfl | cons _ e => exact Or.inr ⟨e.val, by simp, e.property.2⟩
 
 /-- The target vertex of every dart along `p` lies in `Path.vertexSet Γ p`. -/
 theorem Path.tgt_mem_vertexSet (p : Γ.Path a b) {e : Γ.E} (he : e ∈ Path.darts Γ p) :
@@ -141,7 +141,7 @@ theorem Path.tgt_mem_vertexSet (p : Γ.Path a b) {e : Γ.E} (he : e ∈ Path.dar
 theorem Path.src_mem_vertexSet (p : Γ.Path a b) {e : Γ.E} (he : e ∈ Path.darts Γ p) :
     Γ.src e ∈ Path.vertexSet Γ p := by
   obtain ⟨q, _, rfl⟩ := Path.exists_eq_cons_comp_of_mem_darts Γ p he
-  cases q with | nil => exact Or.inl rfl | cons _ f => exact Or.inr ⟨f.1, by simp, f.2.2⟩
+  cases q with | nil => exact Or.inl rfl | cons _ f => exact Or.inr ⟨f.val, by simp, f.property.2⟩
 
 /-- The vertex set of a concatenated path `p.comp q` is the union of the vertex sets of `p` and
 `q`. -/
@@ -635,7 +635,7 @@ private theorem no_backtrack_of_mem_minSet {g : G} {x : T.V} (hx : x ∈ T.minSe
       False := by
     rintro z hz (_ | @⟨y, _, q, e_hom⟩) hp he hf
     · simp at hf
-    · have he_eq : e = e_hom.1 := by simpa [Path.darts_cons, eq_comm] using he
+    · have he_eq : e = e_hom.val := by simpa [Path.darts_cons, eq_comm] using he
       have hq_red := hp.of_cons T.toSerreGraph
       cases hq0 : q.length with
       | zero =>
@@ -643,13 +643,13 @@ private theorem no_backtrack_of_mem_minSet {g : G} {x : T.V} (hx : x ∈ T.minSe
         rw [Quiver.Path.eq_nil_of_length_zero q hq0] at hf
         simp only [Path.darts_cons, Path.darts_nil, List.nil_append, List.head?_cons,
           Option.mem_def, Option.some.injEq] at hf
-        rw [← hf, he_eq] at hef; exact T.smul_ne_rev g e_hom.1 hef
+        rw [← hf, he_eq] at hef; exact T.smul_ne_rev g e_hom.val hef
       | succ k =>
         obtain ⟨x', f_hom, q', rfl, _⟩ := (Quiver.Path.length_ne_zero_iff_eq_comp q).mp (by omega)
-        have hf_eq : f = f_hom.1 := by
+        have hf_eq : f = f_hom.val := by
           rw [Path.darts_cons, Path.darts_comp, Path.darts_toPath] at hf; simpa [eq_comm] using hf
         have hgx' : g • x' = y := by
-          rw [← f_hom.2.2, ← T.tgt_smul, ← hf_eq, hef, he_eq, T.tgt_rev, e_hom.2.1]
+          rw [← f_hom.property.2, ← T.tgt_smul, ← hf_eq, hef, he_eq, T.tgt_rev, e_hom.property.1]
         have hd1 : T.dist x (g • x) = k + 2 := by
           rw [← hz, T.isTree.isAcyclic.dist_eq_length hp, Quiver.Path.length_cons, hq0]
         have hd2 : T.dist x' (g • x') = k := by
@@ -882,8 +882,8 @@ theorem mem_minSet_iff_isReduced_comp {g : G} {x : T.V} :
     exact ⟨f, hf, rfl⟩
 
 private noncomputable def IsHyperbolic.axisEquivAux {g : G} (hg : T.IsHyperbolic g) :
-    {e : ℤ ≃ ↥(T.minSet g) // (∀ m n : ℤ, T.dist (e m).1 (e n).1 = (m - n).natAbs) ∧
-      (∀ k m : ℤ, g ^ k • (e m).1 = (e (m + k * T.translationLength g)).1)} := by
+    {e : ℤ ≃ ↥(T.minSet g) // (∀ m n : ℤ, T.dist (e m).val (e n).val = (m - n).natAbs) ∧
+      (∀ k m : ℤ, g ^ k • (e m).val = (e (m + k * T.translationLength g)).val)} := by
   classical
   let hs := hg.exists_rawAxis_eq_minSet
   have hm : ∀ m : ℤ, hs.choose m ∈ T.minSet g :=
@@ -893,26 +893,27 @@ private noncomputable def IsHyperbolic.axisEquivAux {g : G} (hg : T.IsHyperbolic
       have hd := hs.choose_spec.2.1 m n
       rw [show hs.choose m = hs.choose n from congrArg Subtype.val h, dist_self] at hd; omega
   exact ⟨Equiv.ofBijective _ ⟨hinj, fun x ↦
-      let ⟨m, h⟩ := (Set.ext_iff.mp hs.choose_spec.1 x.1).mpr x.2; ⟨m, Subtype.ext h⟩⟩,
+      let ⟨m, h⟩ := (Set.ext_iff.mp hs.choose_spec.1 x.val).mpr x.property; ⟨m, Subtype.ext h⟩⟩,
     fun m n ↦ hs.choose_spec.2.1 m n, fun k m ↦ hs.choose_spec.2.2 k m⟩
 
 /-- Isometric bijection `ℤ ≃ ↥(T.minSet g)` parameterizing the translation axis of a hyperbolic
 element `g`. -/
 noncomputable def IsHyperbolic.axisEquiv {g : G} (hg : T.IsHyperbolic g) : ℤ ≃ ↥(T.minSet g) :=
-  hg.axisEquivAux.1
+  hg.axisEquivAux.val
 
 /-- `hg.axisEquiv` is an isometry from `ℤ` onto the translation axis `T.minSet g`. -/
 theorem IsHyperbolic.dist_axisEquiv {g : G} (hg : T.IsHyperbolic g) (m n : ℤ) :
-    T.dist (hg.axisEquiv m).1 (hg.axisEquiv n).1 = (m - n).natAbs := hg.axisEquivAux.2.1 m n
+    T.dist (hg.axisEquiv m).val (hg.axisEquiv n).val = (m - n).natAbs :=
+      hg.axisEquivAux.property.1 m n
 
 /-- Integer powers `g ^ k` act on `hg.axisEquiv` by translation by `k * T.translationLength g`. -/
 theorem IsHyperbolic.zpow_smul_axisEquiv {g : G} (hg : T.IsHyperbolic g) (k m : ℤ) :
-    g ^ k • (hg.axisEquiv m).1 = (hg.axisEquiv (m + k * T.translationLength g)).1 :=
-  hg.axisEquivAux.2.2 k m
+    g ^ k • (hg.axisEquiv m).val = (hg.axisEquiv (m + k * T.translationLength g)).val :=
+  hg.axisEquivAux.property.2 k m
 
 /-- Acting by `g` shifts `hg.axisEquiv m` by `T.translationLength g`. -/
 @[simp] theorem IsHyperbolic.smul_axisEquiv {g : G} (hg : T.IsHyperbolic g) (m : ℤ) :
-    g • (hg.axisEquiv m).1 = (hg.axisEquiv (m + T.translationLength g)).1 := by
+    g • (hg.axisEquiv m).val = (hg.axisEquiv (m + T.translationLength g)).val := by
   simpa using hg.zpow_smul_axisEquiv 1 m
 
 /-- Minimality of the hyperbolic axis: every nonempty `⟨g⟩`-invariant convex subset contains
@@ -930,10 +931,10 @@ theorem IsHyperbolic.minSet_subset_of_invariant_convex {g : G} (hg : T.IsHyperbo
       fun ⟨e, he, h⟩ ↦ h ▸ hS.tgt_mem hs hgs (T.isTree.reducedPath_isReduced _ _) he
   have hL_pos' : 0 < (T.translationLength g : ℤ) :=
     Int.natCast_pos.mpr (translationLength_pos_iff.mpr hg)
-  obtain ⟨m₀, hm₀⟩ : ∃ m₀ : ℤ, (hg.axisEquiv m₀).1 = p :=
+  obtain ⟨m₀, hm₀⟩ : ∃ m₀ : ℤ, (hg.axisEquiv m₀).val = p :=
     ⟨hg.axisEquiv.symm ⟨p, T.projMinSet_mem g s⟩, by simp⟩
   intro x hx
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, (hg.axisEquiv m).1 = x := ⟨hg.axisEquiv.symm ⟨x, hx⟩, by simp⟩
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, (hg.axisEquiv m).val = x := ⟨hg.axisEquiv.symm ⟨x, hx⟩, by simp⟩
   have hm_decomp : m = (m₀ + (m - m₀) % (T.translationLength g : ℤ)) +
       ((m - m₀) / (T.translationLength g : ℤ)) * (T.translationLength g : ℤ) := by
     have := Int.mul_ediv_add_emod (m - m₀) (T.translationLength g : ℤ)
@@ -947,13 +948,13 @@ theorem IsHyperbolic.minSet_subset_of_invariant_convex {g : G} (hg : T.IsHyperbo
 /-- Uniqueness of the `⟨g⟩`-invariant `ℤ`-isometric axis of a hyperbolic element `g`. -/
 theorem IsHyperbolic.eq_minSet_of_isometric_int {g : G} (hg : T.IsHyperbolic g)
     {S : Set T.V} (hinv : ∀ (n : ℤ), ∀ v ∈ S, g ^ n • v ∈ S) (β : ℤ ≃ ↥S)
-    (hβ : ∀ m n : ℤ, T.dist (β m).1 (β n).1 = (m - n).natAbs) : S = T.minSet g := by
-  have hrange : Set.range (fun m : ℤ ↦ (β m).1) = S := by
-    ext v; exact ⟨fun ⟨m, hm⟩ ↦ hm ▸ (β m).2, fun hv ↦ ⟨β.symm ⟨v, hv⟩, by simp⟩⟩
-  have hsub := hg.minSet_subset_of_invariant_convex ⟨(β 0).1, (β 0).2⟩
+    (hβ : ∀ m n : ℤ, T.dist (β m).val (β n).val = (m - n).natAbs) : S = T.minSet g := by
+  have hrange : Set.range (fun m : ℤ ↦ (β m).val) = S := by
+    ext v; exact ⟨fun ⟨m, hm⟩ ↦ hm ▸ (β m).property, fun hv ↦ ⟨β.symm ⟨v, hv⟩, by simp⟩⟩
+  have hsub := hg.minSet_subset_of_invariant_convex ⟨(β 0).val, (β 0).property⟩
     (T.isTree.isConvex_of_isometric_int _ hrange hβ) hinv
   refine Set.Subset.antisymm ?_ hsub
-  let f : ℤ → ℤ := fun m ↦ β.symm ⟨(hg.axisEquiv m).1, hsub (hg.axisEquiv m).2⟩
+  let f : ℤ → ℤ := fun m ↦ β.symm ⟨(hg.axisEquiv m).val, hsub (hg.axisEquiv m).property⟩
   have hf_iso : ∀ m n : ℤ, (f m - f n).natAbs = (m - n).natAbs := fun m n ↦ by
     have h1 := hβ (f m) (f n); simp only [f, Equiv.apply_symm_apply] at h1
     exact h1.symm.trans (hg.dist_axisEquiv m n)
@@ -968,8 +969,8 @@ theorem IsHyperbolic.eq_minSet_of_isometric_int {g : G} (hg : T.IsHyperbolic g)
           rcases Int.natAbs_eq_iff.mp (hf_iso m 1) with _ | _ <;> omega
       exact fun k ↦ ⟨f 0 - k, by rw [hform]; omega⟩
   intro x hx; obtain ⟨m, hm⟩ := hf_surj (β.symm ⟨x, hx⟩)
-  exact (show (hg.axisEquiv m).1 = x by simpa [f] using congrArg Subtype.val (congrArg β hm)) ▸
-    (hg.axisEquiv m).2
+  exact (show (hg.axisEquiv m).val = x by simpa [f] using congrArg Subtype.val (congrArg β hm)) ▸
+    (hg.axisEquiv m).property
 end BridgeAndAxis
 
 section PowerLaw

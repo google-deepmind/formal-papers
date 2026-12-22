@@ -37,6 +37,11 @@ Frobenius-twist-similar representations.
   `Matrix.GeneralLinearGroup.exists_frobeniusEnd_eq_conj_iff_exists_map_galoisField`,
   `Matrix.GeneralLinearGroup.exists_frobeniusEnd_eq_conj_iff_exists_continuousMonoidHom`:
   Frobenius-twist rationality and rank-$2$ witnesses over $\overline{\mathbb{F}}_2$.
+
+## References
+
+* Thanh Hoai Hoang, *Degeneration of Fermat hypersurfaces in positive characteristic*,
+  arXiv:1604.01936 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -326,8 +331,8 @@ noncomputable def galoisFieldMulEquivFrobeniusFixedSubgroup {n : ℕ} (hn : 0 < 
     ((map φ).codRestrict (frobeniusFixedSubgroup ι k p n) (map_mem_frobeniusFixedSubgroup p hn φ))
     ⟨fun _ _ hAB ↦ map_galoisField_injective p n φ (congr_arg Subtype.val hAB),
       fun B ↦ by
-      have hmem : B.1 ∈ (map φ).range := by
-        rw [← frobeniusFixedSubgroup_eq_range_map p hn φ]; exact B.2
+      have hmem : B.val ∈ (map φ).range := by
+        rw [← frobeniusFixedSubgroup_eq_range_map p hn φ]; exact B.property
       rcases hmem with ⟨A₀, hA₀⟩; exact ⟨A₀, Subtype.ext hA₀⟩⟩
 
 lemma galoisFieldMulEquivFrobeniusFixedSubgroup_def {n : ℕ} (hn : 0 < n)
@@ -432,25 +437,25 @@ private lemma eval_zero_frobeniusRecQuotPoly {k : Type*} [CommSemiring k] {q : �
 
 private lemma degree_frobeniusRecQuotPoly {k : Type*} [Field k] {q : ℕ} (hq : 1 < q) {s : ℕ}
     {c : Fin (s + 1) → k} (hc0 : c 0 ≠ 0) (i : Fin (s + 1)) :
-    (frobeniusRecQuotPoly q c i).degree = ((q ^ (i.1 + 1) - 1 : ℕ) : WithBot ℕ) := by
+    (frobeniusRecQuotPoly q c i).degree = ((q ^ (i.val + 1) - 1 : ℕ) : WithBot ℕ) := by
   refine Fin.induction ?_ (fun j ih ↦ ?_) i
   · rw [frobeniusRecQuotPoly_zero, degree_C_mul_X_pow (q - 1) hc0, Fin.val_zero, zero_add, pow_one]
   · rw [frobeniusRecQuotPoly_succ]
     have hdeg_right :
         (X ^ (q - 1) * (frobeniusRecQuotPoly q c j.castSucc) ^ q).degree =
-          ((q ^ (j.1 + 2) - 1 : ℕ) : WithBot ℕ) := by
+          ((q ^ (j.val + 2) - 1 : ℕ) : WithBot ℕ) := by
       rw [degree_mul, degree_X_pow, degree_pow, ih, Fin.val_castSucc, nsmul_eq_mul]
       norm_cast
-      have hmul : q * (q ^ (j.1 + 1) - 1) = q ^ (j.1 + 2) - q := by
+      have hmul : q * (q ^ (j.val + 1) - 1) = q ^ (j.val + 2) - q := by
         rw [Nat.mul_sub_one]; congr 1; ring
-      have hpow_pos : 1 ≤ q ^ (j.1 + 1) := Nat.one_le_pow (j.1 + 1) q (zero_lt_one.trans hq)
-      have hq_le2 : q ≤ q ^ (j.1 + 2) := (Nat.le_mul_of_pos_right q hpow_pos).trans_eq (by ring)
+      have hpow_pos : 1 ≤ q ^ (j.val + 1) := Nat.one_le_pow (j.val + 1) q (zero_lt_one.trans hq)
+      have hq_le2 : q ≤ q ^ (j.val + 2) := (Nat.le_mul_of_pos_right q hpow_pos).trans_eq (by ring)
       rw [hmul]; omega
     have hlt : (C (c j.succ) * X ^ (q - 1)).degree <
         (X ^ (q - 1) * (frobeniusRecQuotPoly q c j.castSucc) ^ q).degree := by
       rw [hdeg_right]
       refine (degree_C_mul_X_pow_le (q - 1) (c j.succ)).trans_lt (WithBot.coe_lt_coe.mpr ?_)
-      have hq2 : q < q ^ (j.1 + 2) :=
+      have hq2 : q < q ^ (j.val + 2) :=
         (lt_mul_of_one_lt_right (zero_lt_one.trans hq) hq).trans_le
           ((sq q).symm ▸ Nat.pow_le_pow_right (zero_lt_one.trans hq) (by omega))
       exact Nat.sub_lt_sub_right hq.le hq2
@@ -513,18 +518,19 @@ lemma exists_ne_zero_mulVec_pow_eq {k : Type*} [Field k] [IsAlgClosed k]
     exact funext fun i ↦ (bijective_iterateFrobenius k p n).1 (congr_fun hmul i)
   let e₀ : Fin (r + 1) → k := Pi.single 0 1
   have he₀ : e₀ ≠ 0 := fun h0 ↦ by simpa [e₀] using congr_fun h0 0
-  have hex : ∃ d : ℕ, ¬ LinearIndependent k (fun j : Fin (d + 1) ↦ (T^[j.1]) e₀) :=
+  have hex : ∃ d : ℕ, ¬ LinearIndependent k (fun j : Fin (d + 1) ↦ (T^[j.val]) e₀) :=
     ⟨r + 1, fun hli ↦ by have hcard := hli.fintype_card_le_finrank; simp at hcard⟩
   let d := Nat.find hex
-  have hd_spec : ¬ LinearIndependent k (fun j : Fin (d + 1) ↦ (T^[j.1]) e₀) := Nat.find_spec hex
+  have hd_spec : ¬ LinearIndependent k (fun j : Fin (d + 1) ↦ (T^[j.val]) e₀) := Nat.find_spec hex
   have hd_ne : d ≠ 0 := fun hd0 ↦ by
-    have hd0_spec : ¬ LinearIndependent k (fun j : Fin 1 ↦ (T^[j.1]) e₀) := by rwa [hd0] at hd_spec
+    have hd0_spec : ¬ LinearIndependent k (fun j : Fin 1 ↦ (T^[j.val]) e₀) := by
+      rwa [hd0] at hd_spec
     exact hd0_spec (linearIndependent_unique_iff.mpr (by simpa using he₀))
   let s := d - 1
-  have hb : LinearIndependent k (fun j : Fin (s + 1) ↦ (T^[j.1]) e₀) := by
+  have hb : LinearIndependent k (fun j : Fin (s + 1) ↦ (T^[j.val]) e₀) := by
     by_contra hnot; exact Nat.find_min hex (by omega : s < d) hnot
-  let b : Fin (s + 1) → (Fin (r + 1) → k) := fun j ↦ (T^[j.1]) e₀
-  have hdep_s : ¬ LinearIndependent k (fun j : Fin (s + 2) ↦ (T^[j.1]) e₀) := by
+  let b : Fin (s + 1) → (Fin (r + 1) → k) := fun j ↦ (T^[j.val]) e₀
+  have hdep_s : ¬ LinearIndependent k (fun j : Fin (s + 2) ↦ (T^[j.val]) e₀) := by
     rwa [← (by omega : d + 1 = s + 2)]
   rw [Fintype.linearIndependent_iff] at hdep_s; push Not at hdep_s
   rcases hdep_s with ⟨g, hg_sum, i₀, hgi₀⟩

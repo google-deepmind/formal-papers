@@ -67,6 +67,12 @@ Hare–Lewis local single-valuedness characterization of metric projections, and
   functions*, Trans. Amer. Math. Soc. 352(11) (2000), 5231–5249.
 - W. L. Hare and A. S. Lewis, *Identifying active constraints via partial smoothness and
   prox-regularity*, J. Convex Anal. 11(2) (2004), 251–266.
+
+## References
+
+* Min Tao, Xiao-Ping Zhang, Zi-Hao Xia, *On Partly Smoothness, Activity Identification and
+  Faster Algorithms of $L_1$ over $L_2$ Minimization*, arXiv:2401.15405 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

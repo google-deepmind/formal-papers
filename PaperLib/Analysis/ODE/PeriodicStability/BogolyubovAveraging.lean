@@ -36,6 +36,11 @@ witnesses, proved under standard Lean axioms:
 * `ODE.exists_asymptoticallyStable_periodic_sol_of_fastOscAveraging`
 * `ODE.witness_bogolyubovAveraging_dampedOscillator`
 * `ODE.witness_bogolyubovAveraging_noncommensurable_not_periodic`
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,9 +166,10 @@ private lemma exists_radius_of_periodic_in_open {T : ℝ} (hT : 0 < T) {U : Set 
     · exact False.elim hz_ball
   let Sf := S.filter (· ∈ K₀)
   let r : ℝ := Sf.attach.inf' (Finset.Nonempty.attach hSne)
-    fun z ↦ Classical.choose (hex_rad z.1 (Finset.mem_filter.mp z.2).2) / 2
+    fun z ↦ Classical.choose (hex_rad z.val (Finset.mem_filter.mp z.property).2) / 2
   refine ⟨r, (Finset.lt_inf'_iff _).mpr fun z _ ↦
-    half_pos (Classical.choose_spec (hex_rad z.1 (Finset.mem_filter.mp z.2).2)).1, fun t z hz ↦ ?_⟩
+    half_pos (Classical.choose_spec (hex_rad z.val
+        (Finset.mem_filter.mp z.property).2)).1, fun t z hz ↦ ?_⟩
   obtain ⟨j, hj⟩ := periodic_shift_mem_Icc_ba hT t
   let t₀ : ℝ := t - (j : ℝ) * T
   have hxt : xStar t = xStar t₀ := (hx_per.sub_int_mul_eq j).symm
@@ -176,7 +182,7 @@ private lemma exists_radius_of_periodic_in_open {T : ℝ} (hT : 0 < T) {U : Set 
       have h1 : dist (xStar t₀) zc < ρz / 2 := hzc_ball
       have h2 : dist z (xStar t₀) ≤ r := by simpa [dist_eq_norm, ← hxt] using hz
       have h3 : r ≤ ρz / 2 := Finset.inf'_le (f := fun u : Sf ↦
-        Classical.choose (hex_rad u.1 (Finset.mem_filter.mp u.2).2) / 2)
+        Classical.choose (hex_rad u.val (Finset.mem_filter.mp u.property).2) / 2)
         (Finset.mem_attach Sf ⟨zc, hzm⟩)
       exact (dist_triangle z (xStar t₀) zc).trans (by linarith)
     exact hρz.2 hdist
@@ -293,7 +299,7 @@ private lemma flow_stays_in_agree_tube {T r_agree L_g eps_g : ℝ} (hT : 0 < T)
   let S_bad : Set ℝ := {t ∈ Icc (0 : ℝ) T | r_agree ≤ ‖y t - xBar t‖}
   have hS_empty : S_bad = ∅ := by
     by_contra hne
-    have hSne : S_bad.Nonempty := nonempty_iff_ne_empty.mpr hne
+    have hSne : S_bad.Nonempty := ne_empty_iff_nonempty.mp hne
     have hS_closed : IsClosed S_bad := isClosed_Icc.inter
       (isClosed_le continuous_const (hy_cont.sub hxBar_cont).norm)
     let τ : ℝ := sInf S_bad
@@ -1083,10 +1089,10 @@ theorem exists_asymptoticallyStable_periodic_sol_of_fastOscAveraging
     have hDf := continuousOn_fderiv_snd_univ_prod hU hf₀_c1
     have hpath : Continuous (fun r : ℝ ↦
         ((projIcc 0 T hT.le r : ℝ), xBar (projIcc 0 T hT.le r))) :=
-      (continuous_subtype_val.comp (continuous_projIcc (h := hT.le))).prodMk
-        (hxBar_per.continuous.comp (continuous_subtype_val.comp (continuous_projIcc (h := hT.le))))
+      (continuous_subtypeVal.comp (continuous_projIcc (h := hT.le))).prodMk
+        (hxBar_per.continuous.comp (continuous_subtypeVal.comp (continuous_projIcc (h := hT.le))))
     have hto : MapsTo (fun r : ℝ ↦ ((projIcc 0 T hT.le r : ℝ), xBar (projIcc 0 T hT.le r)))
-        univ (univ ×ˢ U) := fun r _ ↦ ⟨trivial, hxBar_U _ (projIcc 0 T hT.le r).2⟩
+        univ (univ ×ˢ U) := fun r _ ↦ ⟨trivial, hxBar_U _ (projIcc 0 T hT.le r).property⟩
     have hcomp := (ContinuousLinearMap.apply ℝ (ℝ × ℝ)
       (if j = 0 then (1, 0) else (0, 1))).continuous.comp_continuousOn
       (hDf.comp hpath.continuousOn hto)

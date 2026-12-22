@@ -6,6 +6,7 @@ public import Mathlib.Basic.Real.Basic
 
 import PaperLib.NumberTheory.Prime.Goldbach.SingularSeries
 import PaperLib.NumberTheory.Sieve.BombieriVinogradov
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.NumberTheory.Chebyshev
@@ -32,6 +33,11 @@ integers, together with the prime-power error estimate relating
 - `PaperLib.Goldbach.weightedTernaryCount_le_ternaryRepCount_mul_log_cube_add`: prime-power
   comparison bound $R_3^{\Lambda}(N) \le R_3(N) (\log N)^3 + 3 N^{3/2} (\log N)^3$ for all
   $N \ge 1$.
+
+## References
+
+* John M. Campbell, *On a problem on partitions into distinct primes*, arXiv:2610.19534 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

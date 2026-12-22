@@ -42,6 +42,11 @@ extensions.
   `Order.card_jordanHolderSet_diamond_row_singleton_one`,
   `Order.card_jordanHolderSet_diamond_col_singleton_one`: non-vacuity witnesses on the non-chain
   diamond poset `Fin 2 × Fin 2` comparing row-major and column-major natural labelings.
+
+## References
+
+* Alexander Lazar, Svante Linusson, *Set-Valued Catalan Combinatorics*, arXiv:2410.04860 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -58,13 +63,13 @@ each $I(k)$ is a lower set of cardinality $k$. -/
 noncomputable def flagFCount (P : Type*) [PartialOrder P] [Fintype P] (K : Finset ℕ) : ℕ := by
   classical
   exact Fintype.card {I : ↥K → Finset P //
-    Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.1}
+    Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.val}
 
 /-- Definitional characterization of `Order.flagFCount`. -/
 theorem flagFCount_def (P : Type*) [PartialOrder P] [Fintype P] (K : Finset ℕ) :
     flagFCount P K =
       Nat.card {I : ↥K → Finset P //
-        Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.1} := by
+        Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.val} := by
   classical
   unfold flagFCount
   exact Nat.card_eq_fintype_card.symm
@@ -74,45 +79,46 @@ theorem flagFCount_def (P : Type*) [PartialOrder P] [Fintype P] (K : Finset ℕ)
     flagFCount P ∅ = 1 := by
   rw [flagFCount_def]
   have : Unique {I : ↥(∅ : Finset ℕ) → Finset P //
-      Monotone I ∧ ∀ k, IsLowerSet (I k : Set P) ∧ (I k).card = k.1} :=
+      Monotone I ∧ ∀ k, IsLowerSet (I k : Set P) ∧ (I k).card = k.val} :=
     { default := ⟨isEmptyElim, fun a ↦ isEmptyElim a, fun k ↦ isEmptyElim k⟩
       uniq := fun x ↦ Subtype.ext (funext fun k ↦ isEmptyElim k) }
   exact Nat.card_unique
 
 private def lowerSetChainInsertZeroEquiv {P : Type*} [PartialOrder P] {K : Finset ℕ}
     (h0 : 0 ∉ K) :
-    {I : ↥K → Finset P // Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.1} ≃
+    {I : ↥K → Finset P // Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.val} ≃
       {I : ↥(insert 0 K) → Finset P //
-        Monotone I ∧ ∀ k : ↥(insert 0 K), IsLowerSet (I k : Set P) ∧ (I k).card = k.1} where
+        Monotone I ∧ ∀ k : ↥(insert 0 K), IsLowerSet (I k : Set P) ∧ (I k).card = k.val} where
   toFun I :=
-    ⟨fun k ↦ if hk : k.1 ∈ K then I.1 ⟨k.1, hk⟩ else ∅,
+    ⟨fun k ↦ if hk : k.val ∈ K then I.val ⟨k.val, hk⟩ else ∅,
       ⟨fun a b hab ↦ by
-        by_cases ha : a.1 ∈ K
-        · have ha_pos : 0 < a.1 := Nat.pos_of_ne_zero fun h ↦ h0 (h ▸ ha)
-          have hb_ne : b.1 ≠ 0 := by change a.1 ≤ b.1 at hab; omega
-          have hb : b.1 ∈ K := (Finset.mem_insert.mp b.2).resolve_left hb_ne
+        by_cases ha : a.val ∈ K
+        · have ha_pos : 0 < a.val := Nat.pos_of_ne_zero fun h ↦ h0 (h ▸ ha)
+          have hb_ne : b.val ≠ 0 := by change a.val ≤ b.val at hab; omega
+          have hb : b.val ∈ K := (Finset.mem_insert.mp b.property).resolve_left hb_ne
           simp only [ha, hb, ↓reduceDIte]
-          exact I.2.1 hab
+          exact I.property.1 hab
         · simp only [ha, ↓reduceDIte]
           exact Finset.empty_subset _,
       fun k ↦ by
-        by_cases hk : k.1 ∈ K
+        by_cases hk : k.val ∈ K
         · simp only [hk, ↓reduceDIte]
-          exact I.2.2 ⟨k.1, hk⟩
-        · have hk0 : k.1 = 0 := (Finset.mem_insert.mp k.2).resolve_right hk
+          exact I.property.2 ⟨k.val, hk⟩
+        · have hk0 : k.val = 0 := (Finset.mem_insert.mp k.property).resolve_right hk
           simp only [hk, ↓reduceDIte]
           simp [hk0, isLowerSet_empty]⟩⟩
   invFun I :=
-    ⟨fun k ↦ I.1 ⟨k.1, Finset.mem_insert_of_mem k.2⟩,
-      ⟨fun _ _ hab ↦ I.2.1 hab, fun k ↦ I.2.2 ⟨k.1, Finset.mem_insert_of_mem k.2⟩⟩⟩
-  left_inv I := by ext k x; simp [k.2]
+    ⟨fun k ↦ I.val ⟨k.val, Finset.mem_insert_of_mem k.property⟩,
+      ⟨fun _ _ hab ↦ I.property.1 hab, fun k ↦ I.property.2 ⟨k.val, Finset.mem_insert_of_mem
+          k.property⟩⟩⟩
+  left_inv I := by ext k x; simp [k.property]
   right_inv I := by
     ext k x
     dsimp only
-    by_cases hk : k.1 ∈ K
+    by_cases hk : k.val ∈ K
     · simp [hk]
-    · have hk0 : k.1 = 0 := (Finset.mem_insert.mp k.2).resolve_right hk
-      have hemp : I.1 k = ∅ := Finset.card_eq_zero.mp ((I.2.2 k).2.trans hk0)
+    · have hk0 : k.val = 0 := (Finset.mem_insert.mp k.property).resolve_right hk
+      have hemp : I.val k = ∅ := Finset.card_eq_zero.mp ((I.property.2 k).2.trans hk0)
       simp only [hk, ↓reduceDIte, hemp]
 
 /-- Adjoining `0` to `K` leaves `Order.flagFCount P K` unchanged, since `∅` is the unique lower
@@ -126,43 +132,44 @@ set of cardinality `0`. -/
 
 private def lowerSetChainInsertCardEquiv {P : Type*} [PartialOrder P] [Fintype P] {K : Finset ℕ}
     (hn : Fintype.card P ∉ K) :
-    {I : ↥K → Finset P // Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.1} ≃
+    {I : ↥K → Finset P // Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.val} ≃
       {I : ↥(insert (Fintype.card P) K) → Finset P //
         Monotone I ∧ ∀ k : ↥(insert (Fintype.card P) K),
-          IsLowerSet (I k : Set P) ∧ (I k).card = k.1} where
+          IsLowerSet (I k : Set P) ∧ (I k).card = k.val} where
   toFun I :=
-    ⟨fun k ↦ if hk : k.1 ∈ K then I.1 ⟨k.1, hk⟩ else Finset.univ,
+    ⟨fun k ↦ if hk : k.val ∈ K then I.val ⟨k.val, hk⟩ else Finset.univ,
       ⟨fun a b hab ↦ by
-        by_cases hb : b.1 ∈ K
-        · have hb_le : b.1 ≤ Fintype.card P := by
-            rw [← (I.2.2 ⟨b.1, hb⟩).2]
+        by_cases hb : b.val ∈ K
+        · have hb_le : b.val ≤ Fintype.card P := by
+            rw [← (I.property.2 ⟨b.val, hb⟩).2]
             exact Finset.card_le_univ _
-          have hb_ne : b.1 ≠ Fintype.card P := fun h ↦ hn (h ▸ hb)
-          have ha_ne : a.1 ≠ Fintype.card P := by change a.1 ≤ b.1 at hab; omega
-          have ha : a.1 ∈ K := (Finset.mem_insert.mp a.2).resolve_left ha_ne
+          have hb_ne : b.val ≠ Fintype.card P := fun h ↦ hn (h ▸ hb)
+          have ha_ne : a.val ≠ Fintype.card P := by change a.val ≤ b.val at hab; omega
+          have ha : a.val ∈ K := (Finset.mem_insert.mp a.property).resolve_left ha_ne
           simp only [ha, hb, ↓reduceDIte]
-          exact I.2.1 hab
+          exact I.property.1 hab
         · simp only [hb, ↓reduceDIte]
           exact Finset.subset_univ _,
       fun k ↦ by
-        by_cases hk : k.1 ∈ K
+        by_cases hk : k.val ∈ K
         · simp only [hk, ↓reduceDIte]
-          exact I.2.2 ⟨k.1, hk⟩
-        · have hkn : k.1 = Fintype.card P := (Finset.mem_insert.mp k.2).resolve_right hk
+          exact I.property.2 ⟨k.val, hk⟩
+        · have hkn : k.val = Fintype.card P := (Finset.mem_insert.mp k.property).resolve_right hk
           simp only [hk, ↓reduceDIte]
           simp [hkn, isLowerSet_univ]⟩⟩
   invFun I :=
-    ⟨fun k ↦ I.1 ⟨k.1, Finset.mem_insert_of_mem k.2⟩,
-      ⟨fun _ _ hab ↦ I.2.1 hab, fun k ↦ I.2.2 ⟨k.1, Finset.mem_insert_of_mem k.2⟩⟩⟩
-  left_inv I := by ext k x; simp [k.2]
+    ⟨fun k ↦ I.val ⟨k.val, Finset.mem_insert_of_mem k.property⟩,
+      ⟨fun _ _ hab ↦ I.property.1 hab, fun k ↦ I.property.2 ⟨k.val, Finset.mem_insert_of_mem
+          k.property⟩⟩⟩
+  left_inv I := by ext k x; simp [k.property]
   right_inv I := by
     ext k x
     dsimp only
-    by_cases hk : k.1 ∈ K
+    by_cases hk : k.val ∈ K
     · simp [hk]
-    · have hkn : k.1 = Fintype.card P := (Finset.mem_insert.mp k.2).resolve_right hk
-      have huniv : I.1 k = Finset.univ :=
-        Finset.eq_univ_of_card (I.1 k) ((I.2.2 k).2.trans hkn)
+    · have hkn : k.val = Fintype.card P := (Finset.mem_insert.mp k.property).resolve_right hk
+      have huniv : I.val k = Finset.univ :=
+        Finset.eq_univ_of_card (I.val k) ((I.property.2 k).2.trans hkn)
       simp only [hk, ↓reduceDIte, huniv]
 
 /-- Adjoining `Fintype.card P` to `K` leaves `Order.flagFCount P K` unchanged, since `Finset.univ`
@@ -179,10 +186,10 @@ theorem flagFCount_eq_zero_of_lt {P : Type*} [PartialOrder P] [Fintype P] {K : F
     {m : ℕ} (hm : m ∈ K) (hlt : Fintype.card P < m) : flagFCount P K = 0 := by
   rw [flagFCount_def]
   have hemp : IsEmpty {I : ↥K → Finset P //
-      Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.1} :=
+      Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.val} :=
     ⟨fun I ↦ by
       have hle : m ≤ Fintype.card P := by
-        have hc : (I.1 ⟨m, hm⟩).card = m := (I.2.2 ⟨m, hm⟩).2
+        have hc : (I.val ⟨m, hm⟩).card = m := (I.property.2 ⟨m, hm⟩).2
         rw [← hc]
         exact Finset.card_le_univ _
       exact absurd hle (not_le_of_gt hlt)⟩
@@ -211,37 +218,37 @@ namespace OrderIso
 bijectively onto monotone chains of lower sets of sizes `K` in `Q`. -/
 def lowerSetChainEquiv {P Q : Type*} [PartialOrder P] [PartialOrder Q]
     (e : P ≃o Q) (K : Finset ℕ) :
-    {I : ↥K → Finset P // Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.1} ≃
+    {I : ↥K → Finset P // Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.val} ≃
       {I : ↥K → Finset Q //
-        Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set Q) ∧ (I k).card = k.1} where
+        Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set Q) ∧ (I k).card = k.val} where
   toFun I :=
-    ⟨fun k ↦ (I.1 k).map e.toEquiv.toEmbedding,
-      ⟨fun _ _ hab ↦ Finset.map_subset_map.mpr (I.2.1 hab),
+    ⟨fun k ↦ (I.val k).map e.toEquiv.toEmbedding,
+      ⟨fun _ _ hab ↦ Finset.map_subset_map.mpr (I.property.1 hab),
       fun k ↦ by
-        refine ⟨?_, (Finset.card_map _).trans (I.2.2 k).2⟩
+        refine ⟨?_, (Finset.card_map _).trans (I.property.2 k).2⟩
         rw [Finset.coe_map, Equiv.coe_toEmbedding]
-        exact (I.2.2 k).1.image e⟩⟩
+        exact (I.property.2 k).1.image e⟩⟩
   invFun I :=
-    ⟨fun k ↦ (I.1 k).map e.symm.toEquiv.toEmbedding,
-      ⟨fun _ _ hab ↦ Finset.map_subset_map.mpr (I.2.1 hab),
+    ⟨fun k ↦ (I.val k).map e.symm.toEquiv.toEmbedding,
+      ⟨fun _ _ hab ↦ Finset.map_subset_map.mpr (I.property.1 hab),
       fun k ↦ by
-        refine ⟨?_, (Finset.card_map _).trans (I.2.2 k).2⟩
+        refine ⟨?_, (Finset.card_map _).trans (I.property.2 k).2⟩
         rw [Finset.coe_map, Equiv.coe_toEmbedding]
-        exact (I.2.2 k).1.image e.symm⟩⟩
+        exact (I.property.2 k).1.image e.symm⟩⟩
   left_inv I := by ext k x; simp
   right_inv I := by ext k x; simp
 
 @[simp, grind =] lemma coe_lowerSetChainEquiv_apply {P Q : Type*}
     [PartialOrder P] [PartialOrder Q] (e : P ≃o Q) (K : Finset ℕ)
     (I : {I : ↥K → Finset P //
-      Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.1}) (k : ↥K) :
-    (e.lowerSetChainEquiv K I).1 k = (I.1 k).map e.toEquiv.toEmbedding := rfl
+      Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set P) ∧ (I k).card = k.val}) (k : ↥K) :
+    (e.lowerSetChainEquiv K I).val k = (I.val k).map e.toEquiv.toEmbedding := rfl
 
 @[simp, grind =] lemma coe_lowerSetChainEquiv_symm_apply {P Q : Type*}
     [PartialOrder P] [PartialOrder Q] (e : P ≃o Q) (K : Finset ℕ)
     (I : {I : ↥K → Finset Q //
-      Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set Q) ∧ (I k).card = k.1}) (k : ↥K) :
-    ((e.lowerSetChainEquiv K).symm I).1 k = (I.1 k).map e.symm.toEquiv.toEmbedding := rfl
+      Monotone I ∧ ∀ k : ↥K, IsLowerSet (I k : Set Q) ∧ (I k).card = k.val}) (k : ↥K) :
+    ((e.lowerSetChainEquiv K).symm I).val k = (I.val k).map e.symm.toEquiv.toEmbedding := rfl
 
 /-- Order-isomorphic finite partial orders have identical flag $f$-numbers at every `K`. -/
 theorem flagFCount_eq {P Q : Type*} [PartialOrder P] [Fintype P]
@@ -328,7 +335,7 @@ private lemma mobius_inversion_powerset {α : Type*} (S : Finset α) (g : Finset
     · have hdiff_ne : S \ Q ≠ ∅ := fun h ↦
         hEq (le_antisymm hQS' (Finset.sdiff_eq_empty_iff_subset.mp h))
       have hc : (S \ Q).card ≠ 0 :=
-        Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hdiff_ne)
+        Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hdiff_ne)
       simp [hEq, zero_pow hc]
   rw [Finset.sum_congr rfl hinner, Finset.sum_ite_eq' S.powerset S]
   simp
@@ -362,7 +369,7 @@ theorem flagFCount_eq_sum_flagHCount (P : Type*) [PartialOrder P] [Fintype P] (K
     · have hdiff_ne : K \ M ≠ ∅ := fun h ↦
         hEq (le_antisymm hMK' (Finset.sdiff_eq_empty_iff_subset.mp h))
       have hc : (K \ M).card ≠ 0 :=
-        Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hdiff_ne)
+        Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hdiff_ne)
       simp [hEq, zero_pow hc]
   rw [Finset.sum_congr rfl hinner, Finset.sum_ite_eq' K.powerset K]
   simp
@@ -388,20 +395,20 @@ monotone family of lower sets of $P$ of cardinalities $k$. -/
 theorem prefixLowerSetChain_prop {P : Type*} [PartialOrder P] {n : ℕ} {ω : P ≃ Fin n}
     (S : Finset (Fin n)) (σ : Equiv.Perm (Fin n)) (hσ : σ ∈ jordanHolderSet P ω) :
     Monotone (fun k : ↥(S.image fun i : Fin n ↦ (i : ℕ) + 1) ↦
-      (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.1).map (σ.trans ω.symm).toEmbedding) ∧
+      (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.val).map (σ.trans ω.symm).toEmbedding) ∧
       ∀ k : ↥(S.image fun i : Fin n ↦ (i : ℕ) + 1),
-        IsLowerSet (((Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.1).map
+        IsLowerSet (((Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.val).map
           (σ.trans ω.symm).toEmbedding : Finset P) : Set P) ∧
-          ((Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.1).map
-            (σ.trans ω.symm).toEmbedding).card = k.1 := by
+          ((Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.val).map
+            (σ.trans ω.symm).toEmbedding).card = k.val := by
   refine ⟨fun _ _ hab ↦ Finset.map_subset_map.mpr fun a ha ↦
     Finset.mem_filter.mpr ⟨Finset.mem_univ a, lt_of_lt_of_le (Finset.mem_filter.mp ha).2 hab⟩,
     fun k ↦ ?_⟩
-  rcases Finset.mem_image.mp k.2 with ⟨i, _, hk_eq⟩
-  have hk_le : k.1 ≤ n := by have := i.isLt; omega
+  rcases Finset.mem_image.mp k.property with ⟨i, _, hk_eq⟩
+  have hk_le : k.val ≤ n := by have := i.isLt; omega
   refine ⟨?_, (Finset.card_map _).trans (card_filter_val_lt hk_le)⟩
   intro y x hxy hy
-  have hy' : y ∈ (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.1).map
+  have hy' : y ∈ (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.val).map
       (σ.trans ω.symm).toEmbedding := hy
   rcases Finset.mem_map.mp hy' with ⟨a, ha, rfl⟩
   rcases eq_or_lt_of_le hxy with rfl | hlt
@@ -473,13 +480,13 @@ private lemma sort_sliceRankTuple_mem_jordanHolderSet {P : Type*} [PartialOrder 
 
 private lemma val_lt_iff_mem_of_sort_sliceRankTuple {P : Type*} {n : ℕ}
     (ω : P ≃ Fin n) {K : Finset ℕ} {I : ↥K → Finset P} (hmono : Monotone I)
-    (hcard : ∀ k : ↥K, (I k).card = k.1) (k : ↥K) (a : Fin n) :
-    (a : ℕ) < k.1 ↔
+    (hcard : ∀ k : ↥K, (I k).card = k.val) (k : ↥K) (a : Fin n) :
+    (a : ℕ) < k.val ↔
       ω.symm (Tuple.sort (sliceRankTuple ω I) a) ∈ I k := by
   set g : Fin n → ℕ := sliceRankTuple ω I
   set σ : Equiv.Perm (Fin n) := Tuple.sort g
   set mk : ℕ := (Finset.univ.filter fun j : ↥K ↦ j < k).card
-  have hfilter_card : (Finset.univ.filter fun i : Fin n ↦ (g ∘ σ) i ≤ mk).card = k.1 := by
+  have hfilter_card : (Finset.univ.filter fun i : Fin n ↦ (g ∘ σ) i ≤ mk).card = k.val := by
     have hmap : (Finset.univ.filter fun i : Fin n ↦ (g ∘ σ) i ≤ mk).map σ.toEmbedding =
         (I k).map ω.toEmbedding := by
       ext b
@@ -502,7 +509,7 @@ private lemma val_lt_iff_mem_of_sort_sliceRankTuple {P : Type*} {n : ℕ}
 private lemma descentSet_sort_sliceRankTuple_subset {P : Type*} {n : ℕ}
     (ω : P ≃ Fin n) (S : Finset (Fin n))
     {I : ↥(S.image fun i : Fin n ↦ (i : ℕ) + 1) → Finset P} (hmono : Monotone I)
-    (hcard : ∀ k, (I k).card = k.1) :
+    (hcard : ∀ k, (I k).card = k.val) :
     (Tuple.sort (sliceRankTuple ω I)).descentSet ⊆ S := by
   let g : Fin n → ℕ := sliceRankTuple ω I
   let σ : Equiv.Perm (Fin n) := Tuple.sort g
@@ -527,12 +534,12 @@ private lemma descentSet_sort_sliceRankTuple_subset {P : Type*} {n : ℕ}
     exact hk_out (Finset.mem_filter.mpr ⟨Finset.mem_univ k, fun hmem ↦ by
       rcases Finset.mem_map.mp hmem with ⟨x, hx, hx_eq⟩
       exact hnot_i (by simpa [← hx_eq] using hx)⟩)
-  have h1 : (i : ℕ) < k.1 :=
+  have h1 : (i : ℕ) < k.val :=
     (val_lt_iff_mem_of_sort_sliceRankTuple ω hmono hcard k i).mpr hin_i
-  have h2 : ¬ ((i' : ℕ) < k.1) := fun h ↦
+  have h2 : ¬ ((i' : ℕ) < k.val) := fun h ↦
     hnot_i' ((val_lt_iff_mem_of_sort_sliceRankTuple ω hmono hcard k i').mp h)
-  have hk_eq : k.1 = (i : ℕ) + 1 := by change ¬ ((i : ℕ) + 1 < k.1) at h2; omega
-  rcases Finset.mem_image.mp k.2 with ⟨j, hjS, hj_eq⟩
+  have hk_eq : k.val = (i : ℕ) + 1 := by change ¬ ((i : ℕ) + 1 < k.val) at h2; omega
+  rcases Finset.mem_image.mp k.property with ⟨j, hjS, hj_eq⟩
   have hij : i = j := Fin.ext (by omega)
   exact hij ▸ hjS
 
@@ -543,28 +550,29 @@ theorem bijective_prefixLowerSetChain {P : Type*} [PartialOrder P] {n : ℕ} {ω
     (hω : IsNaturalLabeling ω) (S : Finset (Fin n)) :
     Function.Bijective
       (fun σ : {σ : Equiv.Perm (Fin n) // σ ∈ jordanHolderSet P ω ∧ σ.descentSet ⊆ S} ↦
-        (⟨fun k ↦ (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.1).map
-            (σ.1.trans ω.symm).toEmbedding,
-          prefixLowerSetChain_prop S σ.1 σ.2.1⟩ :
+        (⟨fun k ↦ (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.val).map
+            (σ.val.trans ω.symm).toEmbedding,
+          prefixLowerSetChain_prop S σ.val σ.property.1⟩ :
           {I : ↥(S.image fun i : Fin n ↦ (i : ℕ) + 1) → Finset P //
-            Monotone I ∧ ∀ k, IsLowerSet (I k : Set P) ∧ (I k).card = k.1})) := by
+            Monotone I ∧ ∀ k, IsLowerSet (I k : Set P) ∧ (I k).card = k.val})) := by
   let K : Finset ℕ := S.image fun i : Fin n ↦ (i : ℕ) + 1
   let F : {σ : Equiv.Perm (Fin n) // σ ∈ jordanHolderSet P ω ∧ σ.descentSet ⊆ S} →
-      {I : ↥K → Finset P // Monotone I ∧ ∀ k, IsLowerSet (I k : Set P) ∧ (I k).card = k.1} :=
-    fun σ ↦ ⟨fun k ↦ (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.1).map
-        (σ.1.trans ω.symm).toEmbedding,
-      prefixLowerSetChain_prop S σ.1 σ.2.1⟩
-  let G : {I : ↥K → Finset P // Monotone I ∧ ∀ k, IsLowerSet (I k : Set P) ∧ (I k).card = k.1} →
+      {I : ↥K → Finset P // Monotone I ∧ ∀ k, IsLowerSet (I k : Set P) ∧ (I k).card = k.val} :=
+    fun σ ↦ ⟨fun k ↦ (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.val).map
+        (σ.val.trans ω.symm).toEmbedding,
+      prefixLowerSetChain_prop S σ.val σ.property.1⟩
+  let G : {I : ↥K → Finset P // Monotone I ∧ ∀ k, IsLowerSet (I k : Set P) ∧ (I k).card = k.val} →
       {σ : Equiv.Perm (Fin n) // σ ∈ jordanHolderSet P ω ∧ σ.descentSet ⊆ S} :=
-    fun I ↦ ⟨Tuple.sort (sliceRankTuple ω I.1),
-      ⟨sort_sliceRankTuple_mem_jordanHolderSet hω (fun k ↦ (I.2.2 k).1),
-        descentSet_sort_sliceRankTuple_subset ω S I.2.1 (fun k ↦ (I.2.2 k).2)⟩⟩
+    fun I ↦ ⟨Tuple.sort (sliceRankTuple ω I.val),
+      ⟨sort_sliceRankTuple_mem_jordanHolderSet hω (fun k ↦ (I.property.2 k).1),
+        descentSet_sort_sliceRankTuple_subset ω S I.property.1 (fun k ↦ (I.property.2 k).2)⟩⟩
   refine Function.bijective_iff_has_inverse.mpr ⟨G, fun σ ↦ ?_, fun I ↦ ?_⟩
   · refine Subtype.ext ?_
     symm
-    let g : Fin n → ℕ := sliceRankTuple ω (F σ).1
-    change σ.1 = Tuple.sort g
-    have hgσ : ∀ c : Fin n, g (σ.1 c) = (Finset.univ.filter fun k : ↥K ↦ k.1 ≤ (c : ℕ)).card := by
+    let g : Fin n → ℕ := sliceRankTuple ω (F σ).val
+    change σ.val = Tuple.sort g
+    have hgσ : ∀ c : Fin n, g (σ.val c) =
+        (Finset.univ.filter fun k : ↥K ↦ k.val ≤ (c : ℕ)).card := by
       intro c
       dsimp only [g, sliceRankTuple, F]
       refine congrArg Finset.card (Finset.ext fun k ↦ ?_)
@@ -572,64 +580,65 @@ theorem bijective_prefixLowerSetChain {P : Type*} [PartialOrder P] {n : ℕ} {ω
       constructor
       · intro hnot
         refine not_lt.mp fun hlt ↦ hnot ?_
-        refine Finset.mem_map.mpr ⟨ω.symm (σ.1 c), ?_, by simp⟩
+        refine Finset.mem_map.mpr ⟨ω.symm (σ.val c), ?_, by simp⟩
         exact Finset.mem_map.mpr ⟨c, Finset.mem_filter.mpr ⟨Finset.mem_univ c, hlt⟩, rfl⟩
       · intro hle hmem
         rcases Finset.mem_map.mp hmem with ⟨x, hx, hx_eq⟩
         rcases Finset.mem_map.mp hx with ⟨d, hd, rfl⟩
-        have hdc : d = c := σ.1.injective (by simpa using hx_eq)
+        have hdc : d = c := σ.val.injective (by simpa using hx_eq)
         exact not_lt_of_ge hle (hdc ▸ (Finset.mem_filter.mp hd).2)
     refine Tuple.eq_sort_iff.mpr ⟨fun c₁ c₂ hc ↦ ?_, fun c₁ c₂ hc heq ↦ ?_⟩
     · simp only [Function.comp_apply, hgσ]
       exact Finset.card_le_card fun k hk ↦
         Finset.mem_filter.mpr ⟨Finset.mem_univ k, (Finset.mem_filter.mp hk).2.trans hc⟩
-    · have hcard_eq : (Finset.univ.filter fun k : ↥K ↦ k.1 ≤ (c₁ : ℕ)).card =
-          (Finset.univ.filter fun k : ↥K ↦ k.1 ≤ (c₂ : ℕ)).card := by
+    · have hcard_eq : (Finset.univ.filter fun k : ↥K ↦ k.val ≤ (c₁ : ℕ)).card =
+          (Finset.univ.filter fun k : ↥K ↦ k.val ≤ (c₂ : ℕ)).card := by
         simpa only [Function.comp_apply, hgσ] using heq
-      have hstep : ∀ (d : ℕ) (j : Fin n), (j : ℕ) = (c₁ : ℕ) + d → j ≤ c₂ → σ.1 c₁ ≤ σ.1 j := by
+      have hstep : ∀ (d : ℕ) (j : Fin n), (j : ℕ) = (c₁ : ℕ) + d → j ≤ c₂ → σ.val c₁ ≤ σ.val j := by
         intro d
         induction d with
         | zero => intro j hj _; exact (Fin.ext (by omega) : j = c₁) ▸ le_rfl
         | succ d ih =>
           intro j hj hjc₂
           let prev : Fin n := ⟨(c₁ : ℕ) + d, by omega⟩
-          have h1 : σ.1 c₁ ≤ σ.1 prev := ih prev rfl (Fin.le_def.mpr (by simp [prev]; omega))
-          have h2 : σ.1 prev ≤ σ.1 j := by
+          have h1 : σ.val c₁ ≤ σ.val prev := ih prev rfl (Fin.le_def.mpr (by simp [prev]; omega))
+          have h2 : σ.val prev ≤ σ.val j := by
             by_contra hgt
             have hprev_lt : (prev : ℕ) + 1 < n := by simp [prev]; omega
             have hj' : j = ⟨(prev : ℕ) + 1, hprev_lt⟩ := Fin.ext (by simp [prev]; omega)
-            have hdes : prev ∈ σ.1.descentSet :=
-              (Equiv.Perm.mem_descentSet_iff σ.1 prev).mpr ⟨hprev_lt, hj' ▸ lt_of_not_ge hgt⟩
-            have hprevS : prev ∈ S := σ.2.2 hdes
+            have hdes : prev ∈ σ.val.descentSet :=
+              (Equiv.Perm.mem_descentSet_iff σ.val prev).mpr ⟨hprev_lt, hj' ▸ lt_of_not_ge hgt⟩
+            have hprevS : prev ∈ S := σ.property.2 hdes
             let k₀ : ↥K := ⟨(prev : ℕ) + 1, Finset.mem_image_of_mem _ hprevS⟩
-            have hsub : (Finset.univ.filter fun k : ↥K ↦ k.1 ≤ (c₁ : ℕ)) ⊆
-                (Finset.univ.filter fun k : ↥K ↦ k.1 ≤ (c₂ : ℕ)) :=
+            have hsub : (Finset.univ.filter fun k : ↥K ↦ k.val ≤ (c₁ : ℕ)) ⊆
+                (Finset.univ.filter fun k : ↥K ↦ k.val ≤ (c₂ : ℕ)) :=
               fun k hk ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ k,
                 (Finset.mem_filter.mp hk).2.trans hc⟩
-            have hk₀_out : k₀ ∉ Finset.univ.filter fun k : ↥K ↦ k.1 ≤ (c₁ : ℕ) := by
+            have hk₀_out : k₀ ∉ Finset.univ.filter fun k : ↥K ↦ k.val ≤ (c₁ : ℕ) := by
               simp [k₀, prev]
-            have hk₀_in : k₀ ∈ Finset.univ.filter fun k : ↥K ↦ k.1 ≤ (c₂ : ℕ) := by
+            have hk₀_in : k₀ ∈ Finset.univ.filter fun k : ↥K ↦ k.val ≤ (c₂ : ℕ) := by
               refine Finset.mem_filter.mpr ⟨Finset.mem_univ k₀, ?_⟩
               have : (j : ℕ) ≤ (c₂ : ℕ) := hjc₂
               simp only [k₀, prev]; omega
-            have hlt_card : (Finset.univ.filter fun k : ↥K ↦ k.1 ≤ (c₁ : ℕ)).card <
-                (Finset.univ.filter fun k : ↥K ↦ k.1 ≤ (c₂ : ℕ)).card :=
+            have hlt_card : (Finset.univ.filter fun k : ↥K ↦ k.val ≤ (c₁ : ℕ)).card <
+                (Finset.univ.filter fun k : ↥K ↦ k.val ≤ (c₂ : ℕ)).card :=
               Finset.card_lt_card ((Finset.ssubset_iff_of_subset hsub).mpr ⟨k₀, hk₀_in, hk₀_out⟩)
             exact hlt_card.ne hcard_eq
           exact h1.trans h2
       exact hstep ((c₂ : ℕ) - (c₁ : ℕ)) c₂ (by omega) le_rfl
   · refine Subtype.ext (funext fun k ↦ Finset.ext fun x ↦ ?_)
     dsimp only [F, G]
-    let σ := Tuple.sort (sliceRankTuple ω I.1)
+    let σ := Tuple.sort (sliceRankTuple ω I.val)
     constructor
     · intro hx
       rcases Finset.mem_map.mp hx with ⟨a, ha, rfl⟩
-      exact (val_lt_iff_mem_of_sort_sliceRankTuple ω I.2.1 (fun j ↦ (I.2.2 j).2) k a).mp
+      exact (val_lt_iff_mem_of_sort_sliceRankTuple ω I.property.1 (fun j ↦
+          (I.property.2 j).2) k a).mp
         (Finset.mem_filter.mp ha).2
     · intro hx
       refine Finset.mem_map.mpr ⟨σ.symm (ω x), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
         by simp [σ]⟩
-      exact (val_lt_iff_mem_of_sort_sliceRankTuple ω I.2.1 (fun j ↦ (I.2.2 j).2) k
+      exact (val_lt_iff_mem_of_sort_sliceRankTuple ω I.property.1 (fun j ↦ (I.property.2 j).2) k
         (σ.symm (ω x))).mpr (by simpa [σ] using hx)
 
 /-- Stanley's cumulative-descent bijection: for any natural labeling
@@ -642,11 +651,11 @@ noncomputable def jordanHolderSetDescentSubsetEquivLowerSetChain {P : Type*} [Pa
     {n : ℕ} {ω : P ≃ Fin n} (hω : IsNaturalLabeling ω) (S : Finset (Fin n)) :
     {σ : Equiv.Perm (Fin n) // σ ∈ jordanHolderSet P ω ∧ σ.descentSet ⊆ S} ≃
       {I : ↥(S.image fun i : Fin n ↦ (i : ℕ) + 1) → Finset P //
-        Monotone I ∧ ∀ k, IsLowerSet (I k : Set P) ∧ (I k).card = k.1} :=
+        Monotone I ∧ ∀ k, IsLowerSet (I k : Set P) ∧ (I k).card = k.val} :=
   Equiv.ofBijective
-    (fun σ ↦ ⟨fun k ↦ (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.1).map
-        (σ.1.trans ω.symm).toEmbedding,
-      prefixLowerSetChain_prop S σ.1 σ.2.1⟩)
+    (fun σ ↦ ⟨fun k ↦ (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.val).map
+        (σ.val.trans ω.symm).toEmbedding,
+      prefixLowerSetChain_prop S σ.val σ.property.1⟩)
     (bijective_prefixLowerSetChain hω S)
 
 @[simp, grind =] lemma coe_jordanHolderSetDescentSubsetEquivLowerSetChain_apply
@@ -654,8 +663,9 @@ noncomputable def jordanHolderSetDescentSubsetEquivLowerSetChain {P : Type*} [Pa
     (S : Finset (Fin n))
     (σ : {σ : Equiv.Perm (Fin n) // σ ∈ jordanHolderSet P ω ∧ σ.descentSet ⊆ S})
     (k : ↥(S.image fun i : Fin n ↦ (i : ℕ) + 1)) :
-    (jordanHolderSetDescentSubsetEquivLowerSetChain hω S σ).1 k =
-      (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.1).map (σ.1.trans ω.symm).toEmbedding := rfl
+    (jordanHolderSetDescentSubsetEquivLowerSetChain hω S σ).val k =
+      (Finset.univ.filter fun a : Fin n ↦ (a : ℕ) < k.val).map
+          (σ.val.trans ω.symm).toEmbedding := rfl
 
 /-- Stanley's cumulative-descent theorem: for every natural labeling
 $\omega : P \simeq \mathrm{Fin}\, n$ of a finite partial order $P$ and every subset
@@ -851,29 +861,29 @@ def linearExtensionDescentSetEquivJordanHolderSet {P : Type*} [PartialOrder P] {
     {T : Fin n ≃ P // T.IsLinearExtension ∧ Equiv.Perm.descentSet (T.trans ω) = S} ≃
       {σ : Equiv.Perm (Fin n) // σ ∈ jordanHolderSet P ω ∧ σ.descentSet = S} where
   toFun T :=
-    ⟨T.1.trans ω, ⟨mem_jordanHolderSet.mpr fun x y hxy ↦ by
+    ⟨T.val.trans ω, ⟨mem_jordanHolderSet.mpr fun x y hxy ↦ by
       simpa only [Equiv.symm_trans_apply, Equiv.symm_apply_apply] using
-        (Equiv.isLinearExtension_iff_strictMono_symm.mp T.2.1) hxy, T.2.2⟩⟩
+        (Equiv.isLinearExtension_iff_strictMono_symm.mp T.property.1) hxy, T.property.2⟩⟩
   invFun σ :=
-    ⟨σ.1.trans ω.symm, ⟨Equiv.isLinearExtension_iff_strictMono_symm.mpr fun x y hxy ↦ by
+    ⟨σ.val.trans ω.symm, ⟨Equiv.isLinearExtension_iff_strictMono_symm.mpr fun x y hxy ↦ by
       simpa only [Equiv.symm_trans_apply, Equiv.symm_symm] using
-        mem_jordanHolderSet.mp σ.2.1 hxy,
+        mem_jordanHolderSet.mp σ.property.1 hxy,
       by
-        have htr : (σ.1.trans ω.symm).trans ω = σ.1 := by ext i; simp
+        have htr : (σ.val.trans ω.symm).trans ω = σ.val := by ext i; simp
         rw [htr]
-        exact σ.2.2⟩⟩
+        exact σ.property.2⟩⟩
   left_inv T := by ext i; simp
   right_inv σ := by ext i; simp
 
 @[simp, grind =] lemma coe_linearExtensionDescentSetEquivJordanHolderSet_apply {P : Type*}
     [PartialOrder P] {n : ℕ} (ω : P ≃ Fin n) (S : Finset (Fin n))
     (T : {T : Fin n ≃ P // T.IsLinearExtension ∧ Equiv.Perm.descentSet (T.trans ω) = S}) :
-    (linearExtensionDescentSetEquivJordanHolderSet ω S T).1 = T.1.trans ω := rfl
+    (linearExtensionDescentSetEquivJordanHolderSet ω S T).val = T.val.trans ω := rfl
 
 @[simp, grind =] lemma coe_linearExtensionDescentSetEquivJordanHolderSet_symm_apply {P : Type*}
     [PartialOrder P] {n : ℕ} (ω : P ≃ Fin n) (S : Finset (Fin n))
     (σ : {σ : Equiv.Perm (Fin n) // σ ∈ jordanHolderSet P ω ∧ σ.descentSet = S}) :
-    ((linearExtensionDescentSetEquivJordanHolderSet ω S).symm σ).1 = σ.1.trans ω.symm := rfl
+    ((linearExtensionDescentSetEquivJordanHolderSet ω S).symm σ).val = σ.val.trans ω.symm := rfl
 
 /-- Bijection between linear extensions $T : \mathrm{Fin}\, n \simeq P$ satisfying
 $\mathrm{Des}(\omega_1 \circ T) = S$ and linear extensions $T : \mathrm{Fin}\, n \simeq Q$

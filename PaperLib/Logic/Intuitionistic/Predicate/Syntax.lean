@@ -46,6 +46,18 @@ language `L : Language.{u, v}` and free-variable type `α : Type u'`.
   `FirstOrder.Language.IntBoundedFormula.gdmFormula`,
   `FirstOrder.Language.IntBoundedFormula.cdFormulaVar`: universal closure, propositional embedding,
   and canonical intermediate predicate axioms.
+
+## References
+
+* A. Avron (1987, 1991, 1996), hypersequent calculi HLK/HLJ/HLJ'/(com) papers (e.g.
+  'Hypersequents, logical consequence and intermediate logics for concurrency', Ann. Math.
+  Artif. Intell. 4, 1991) — mentioned inline in Hypersequent.lean but lacking a '## References'
+  docstring.
+* M. Dummett (1959), 'A propositional calculus with denumerable matrix', J. Symbolic Logic
+  24(2), 97-106 — classical reference for Gödel-Dummett logic (GDProvable) missing in
+  Hypersequent.lean.
+* Takuma Imamura, Shuya Matsumoto, Shin Quawai, *Hypersequent Calculi for Intermediate Predicate
+  Logics*, arXiv:2109.09591 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

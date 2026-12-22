@@ -186,7 +186,7 @@ structure SimplePolytopeType (n N : ℕ) where
   /-- Every vertex lies on exactly `n` facets. -/
   card_vertex : ∀ I ∈ vertices, I.card = n
   /-- The `n` facet normals incident to any vertex are linearly independent. -/
-  linIndep_vertex : ∀ I ∈ vertices, LinearIndependent ℝ (fun i : I ↦ normals i.1)
+  linIndep_vertex : ∀ I ∈ vertices, LinearIndependent ℝ (fun i : I ↦ normals i.val)
   /-- Every facet is incident to at least one vertex. -/
   incident_facet : ∀ i : Fin N, ∃ I ∈ vertices, i ∈ I
 
@@ -199,20 +199,20 @@ variable {n N : ℕ} (T : SimplePolytopeType n N)
 /-- For `I ∈ T.vertices`, the basis of `EuclideanSpace ℝ (Fin n)` formed by `T.normals` on `I`. -/
 def vertexBasis {I : Finset (Fin N)} (hI : I ∈ T.vertices) :
     Basis I ℝ (EuclideanSpace ℝ (Fin n)) :=
-  basisOfLinearIndependentOfCardEqFinrank' (fun i : I ↦ T.normals i.1) (T.linIndep_vertex I hI)
+  basisOfLinearIndependentOfCardEqFinrank' (fun i : I ↦ T.normals i.val) (T.linIndep_vertex I hI)
     (by rw [Fintype.card_coe, T.card_vertex I hI, finrank_euclideanSpace_fin])
 
 @[simp]
 theorem vertexBasis_apply {I : Finset (Fin N)} (hI : I ∈ T.vertices) (i : I) :
-    T.vertexBasis hI i = T.normals i.1 := by simp [vertexBasis]
+    T.vertexBasis hI i = T.normals i.val := by simp [vertexBasis]
 
 /-- The linear isomorphism `x ↦ (i : I ↦ ⟪x, T.normals i⟫)` for `I ∈ T.vertices`. -/
 @[expose] def vertexInnerEquiv {I : Finset (Fin N)} (hI : I ∈ T.vertices) :
     EuclideanSpace ℝ (Fin n) ≃ₗ[ℝ] (I → ℝ) :=
   let φ : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] (I → ℝ) :=
-    { toFun := fun x i ↦ ⟪x, T.normals i.1⟫
-      map_add' := fun x y ↦ funext fun i ↦ inner_add_left x y (T.normals i.1)
-      map_smul' := fun c x ↦ funext fun i ↦ real_inner_smul_left x (T.normals i.1) c }
+    { toFun := fun x i ↦ ⟪x, T.normals i.val⟫
+      map_add' := fun x y ↦ funext fun i ↦ inner_add_left x y (T.normals i.val)
+      map_smul' := fun c x ↦ funext fun i ↦ real_inner_smul_left x (T.normals i.val) c }
   have hinj : Function.Injective φ := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro x hx
     have hzero : ∀ i : I, ⟪x, T.vertexBasis hI i⟫ = 0 := fun i ↦ by
@@ -229,21 +229,21 @@ theorem vertexBasis_apply {I : Finset (Fin N)} (hI : I ∈ T.vertices) (i : I) :
 
 @[simp]
 theorem vertexInnerEquiv_apply {I : Finset (Fin N)} (hI : I ∈ T.vertices)
-    (x : EuclideanSpace ℝ (Fin n)) (i : I) : T.vertexInnerEquiv hI x i = ⟪x, T.normals i.1⟫ := rfl
+    (x : EuclideanSpace ℝ (Fin n)) (i : I) : T.vertexInnerEquiv hI x i = ⟪x, T.normals i.val⟫ := rfl
 
 /-- The linear map solving `⟪v_I(h), T.normals i⟫ = h i` for `i ∈ I` when `I ∈ T.vertices`
 (and `0` if `I ∉ T.vertices`). -/
 def vertexPoint (I : Finset (Fin N)) : (Fin N → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin n) := by
   classical
   let res : (Fin N → ℝ) →ₗ[ℝ] (I → ℝ) :=
-    { toFun := fun h i ↦ h i.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun h i ↦ h i.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   exact if hI : I ∈ T.vertices then (T.vertexInnerEquiv hI).symm.toLinearMap.comp res else 0
 
 theorem inner_vertexPoint_eq {I : Finset (Fin N)} (hI : I ∈ T.vertices) (h : Fin N → ℝ)
     {i : Fin N} (hi : i ∈ I) : ⟪T.vertexPoint I h, T.normals i⟫ = h i := by
   classical
   simpa [vertexPoint, hI] using
-    congr_fun ((T.vertexInnerEquiv hI).apply_symm_apply (fun j : I ↦ h j.1)) ⟨i, hi⟩
+    congr_fun ((T.vertexInnerEquiv hI).apply_symm_apply (fun j : I ↦ h j.val)) ⟨i, hi⟩
 
 theorem eq_vertexPoint_of_inner_eq {I : Finset (Fin N)} (hI : I ∈ T.vertices) {h : Fin N → ℝ}
     {x : EuclideanSpace ℝ (Fin n)} (hx : ∀ i ∈ I, ⟪x, T.normals i⟫ = h i) :
@@ -346,7 +346,7 @@ theorem inner_dual_neg_basis {I : Finset (Fin N)} (hI : I ∈ T.vertices) {i : F
   conv_lhs => rw [← (T.vertexBasis hI).sum_repr c]
   rw [inner_sum, Finset.sum_eq_single ⟨i, hi⟩]
   · rw [real_inner_smul_right, vertexBasis_apply, hd i hi]; simp
-  · intro j _ hj; rw [real_inner_smul_right, vertexBasis_apply, hd j.1 j.2]
+  · intro j _ hj; rw [real_inner_smul_right, vertexBasis_apply, hd j.val j.property]
     simp [Subtype.ext_iff.not.mp hj]
   · exact fun hm ↦ absurd (Finset.mem_univ _) hm
 
@@ -412,7 +412,7 @@ theorem normalFan_complete (hne : T.cone.Nonempty) : T.IsCompleteNormalFan := by
       linarith [mul_pos hε (show 0 < ⟪d, c⟫ by linarith)]
     · simp [w, hi]
   · rw [← b.sum_repr c, ← Finset.sum_coe_sort I (fun i ↦ w i • T.normals i)]
-    exact Finset.sum_congr rfl fun j _ ↦ by simp [w, j.2, b, vertexBasis_apply]
+    exact Finset.sum_congr rfl fun j _ ↦ by simp [w, j.property, b, vertexBasis_apply]
 
 /-- Complete normal fan plus strict vertex slacks implies `h ∈ T.cone`. -/
 theorem isInCone_of_strictSlack (hfan : T.IsCompleteNormalFan) {h : Fin N → ℝ}
@@ -602,15 +602,15 @@ def neighborEquiv (i : Fin N) : Fin (T.neighborCount i) ≃ T.neighborFinset i :
 
 /-- The ambient facet index of the `k`-th neighbor of facet `i`. -/
 @[expose] def neighborIdx (i : Fin N) (k : Fin (T.neighborCount i)) : Fin N :=
-  (T.neighborEquiv i k).1
+  (T.neighborEquiv i k).val
 
 @[simp]
 theorem neighborIdx_symm_apply (i : Fin N) (j : T.neighborFinset i) :
-    T.neighborIdx i ((T.neighborEquiv i).symm j) = j.1 := by
+    T.neighborIdx i ((T.neighborEquiv i).symm j) = j.val := by
   simp [neighborIdx]
 
 theorem neighborIdx_mem (i : Fin N) (k : Fin (T.neighborCount i)) :
-    T.neighborIdx i k ∈ T.neighborFinset i := (T.neighborEquiv i k).2
+    T.neighborIdx i k ∈ T.neighborFinset i := (T.neighborEquiv i k).property
 
 theorem neighborIdx_ne (i : Fin N) (k : Fin (T.neighborCount i)) : T.neighborIdx i k ≠ i :=
   (Finset.mem_filter.mp (T.neighborIdx_mem i k)).2.1
@@ -627,7 +627,8 @@ theorem facetProj_ne_zero (i : Fin N) (k : Fin (T.neighborCount i)) :
   have hsub : (⟨T.neighborIdx i k, hjI⟩ : I) ≠ ⟨i, hiI⟩ := fun heq ↦ hne (congrArg Subtype.val heq)
   let c : I → ℝ := fun x ↦
     if x = ⟨T.neighborIdx i k, hjI⟩ then 1 else -⟪T.normals (T.neighborIdx i k), T.normals i⟫
-  have hsum : ∑ x ∈ ({⟨T.neighborIdx i k, hjI⟩, ⟨i, hiI⟩} : Finset I), c x • T.normals x.1 = 0 := by
+  have hsum : ∑ x ∈ ({⟨T.neighborIdx i k, hjI⟩, ⟨i, hiI⟩} : Finset I), c x • T.normals x.val =
+    0 := by
     rw [Finset.sum_pair hsub]
     simpa only [c, ↓reduceIte, hsub.symm, one_smul, neg_smul, ← sub_eq_add_neg] using hzero
   have hdep := linearIndependent_iff'.mp (T.linIndep_vertex I hI)
@@ -662,7 +663,7 @@ theorem inner_add_smul_neighborIdx (i : Fin N) (k : Fin (T.neighborCount i))
     (y : (ℝ ∙ T.normals i)ᗮ) (t : ℝ) :
     ⟪(y : EuclideanSpace ℝ (Fin n)) + t • T.normals i, T.normals (T.neighborIdx i k)⟫ =
       ⟪y, T.facetProjVec i k⟫ + t * ⟪T.normals (T.neighborIdx i k), T.normals i⟫ := by
-  have hy := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+  have hy := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
   rw [inner_add_left, real_inner_smul_left, real_inner_comm (T.normals i)]
   congr 1
   change ⟪(y : EuclideanSpace ℝ (Fin n)), _⟫ = ⟪(y : EuclideanSpace ℝ (Fin n)), _ - _ • _⟫
@@ -700,29 +701,29 @@ theorem card_facetVertexSet (i : Fin N) {I : Finset (Fin N)} (hI : I ∈ T.verti
 independent. -/
 theorem linIndep_facetVertexSet (hn : 2 ≤ n) (i : Fin N) {I : Finset (Fin N)}
     (hI : I ∈ T.vertices) (hi : i ∈ I) :
-    LinearIndependent ℝ (fun k : T.facetVertexSet i I ↦ T.facetNormals hn i k.1) := by
+    LinearIndependent ℝ (fun k : T.facetVertexSet i I ↦ T.facetNormals hn i k.val) := by
   rw [Fintype.linearIndependent_iff]; intro g hsum k
-  let f_in : T.facetVertexSet i I → ℝ := fun m ↦ g m * (T.facetNormalScale i m.1)⁻¹
+  let f_in : T.facetVertexSet i I → ℝ := fun m ↦ g m * (T.facetNormalScale i m.val)⁻¹
   have hsum_proj : ∑ m : T.facetVertexSet i I,
-      f_in m • (T.facetProjVec i m.1 : EuclideanSpace ℝ (Fin n)) = 0 := by
-    have h2 : ∑ m, f_in m • T.facetProjVec i m.1 = 0 :=
+      f_in m • (T.facetProjVec i m.val : EuclideanSpace ℝ (Fin n)) = 0 := by
+    have h2 : ∑ m, f_in m • T.facetProjVec i m.val = 0 :=
       (T.facetSpaceEquiv hn i).injective (by
         rw [map_sum, map_zero]; simpa [f_in, facetNormals, mul_smul] using hsum)
     simpa [Submodule.coe_sum, Submodule.coe_smul] using congrArg Subtype.val h2
-  have hkI : T.neighborIdx i k.1 ∈ I := (Finset.mem_filter.mp k.2).2
-  let d := (T.vertexInnerEquiv hI).symm (Pi.single ⟨T.neighborIdx i k.1, hkI⟩ (-1))
+  have hkI : T.neighborIdx i k.val ∈ I := (Finset.mem_filter.mp k.property).2
+  let d := (T.vertexInnerEquiv hI).symm (Pi.single ⟨T.neighborIdx i k.val, hkI⟩ (-1))
   have hd := (T.inner_dual_neg_basis hI hkI 0).1
-  have hdi : ⟪d, T.normals i⟫ = 0 := by simpa [(T.neighborIdx_ne i k.1).symm] using hd i hi
+  have hdi : ⟪d, T.normals i⟫ = 0 := by simpa [(T.neighborIdx_ne i k.val).symm] using hd i hi
   have h0 : ∑ m : T.facetVertexSet i I,
-      ⟪d, f_in m • (T.facetProjVec i m.1 : EuclideanSpace ℝ (Fin n))⟫ = 0 := by
+      ⟪d, f_in m • (T.facetProjVec i m.val : EuclideanSpace ℝ (Fin n))⟫ = 0 := by
     rw [← inner_sum, hsum_proj, inner_zero_right]
   rw [Finset.sum_eq_single k] at h0
   · rw [real_inner_smul_right] at h0; change f_in k * ⟪d, _ - _ • _⟫ = 0 at h0
     rw [inner_sub_right, real_inner_smul_right, hd _ hkI, hdi, mul_zero, sub_zero] at h0
     simp only [↓reduceIte, mul_neg, mul_one, neg_eq_zero] at h0
-    exact (mul_eq_zero.mp h0).resolve_right (inv_ne_zero (T.facetNormalScale_pos i k.1).ne')
+    exact (mul_eq_zero.mp h0).resolve_right (inv_ne_zero (T.facetNormalScale_pos i k.val).ne')
   · intro m _ hmk
-    have hmI : T.neighborIdx i m.1 ∈ I := (Finset.mem_filter.mp m.2).2
+    have hmI : T.neighborIdx i m.val ∈ I := (Finset.mem_filter.mp m.property).2
     have hne := (T.neighborIdx_injective i).ne (Subtype.ext_iff.not.mp hmk)
     rw [real_inner_smul_right]; change f_in m * ⟪d, _ - _ • _⟫ = 0
     rw [inner_sub_right, real_inner_smul_right, hd _ hmI, hdi, mul_zero, sub_zero]; simp [hne]
@@ -779,12 +780,12 @@ private def facetEmbedAffine (hn : 2 ≤ n) (i : Fin N) (h : Fin N → ℝ) :
 theorem isometry_facetEmbed (hn : 2 ≤ n) (i : Fin N) (h : Fin N → ℝ) :
     Isometry (T.facetEmbed hn i h) :=
   (isometry_add_right (h i • T.normals i)).comp
-    (isometry_subtype_coe.comp (T.facetSpaceEquiv hn i).symm.isometry)
+    (isometry_subtypeVal.comp (T.facetSpaceEquiv hn i).symm.isometry)
 
 theorem inner_facetEmbed_self (hn : 2 ≤ n) (i : Fin N) (h : Fin N → ℝ)
     (y : EuclideanSpace ℝ (Fin (n - 1))) : ⟪T.facetEmbed hn i h y, T.normals i⟫ = h i := by
   have hy :=
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp ((T.facetSpaceEquiv hn i).symm y).2
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp ((T.facetSpaceEquiv hn i).symm y).property
   rw [facetEmbed, inner_add_left, hy, zero_add, real_inner_smul_left, real_inner_self_eq_norm_sq,
     T.norm_normals i, one_pow, mul_one]
 
@@ -943,7 +944,7 @@ theorem facetHeightMap_translationVecLM_mem (hn : 2 ≤ n) (i : Fin N)
   rw [real_inner_smul_right, LinearIsometryEquiv.inner_map_map, facetHeightMap_apply,
     translationVecLM_apply, translationVecLM_apply]; congr 1
   change ⟪(y : EuclideanSpace ℝ (Fin n)), (T.facetProjVec i k : EuclideanSpace ℝ (Fin n))⟫ = _
-  have hy_ortho := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+  have hy_ortho := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
   simp only [facetProjVec, inner_sub_right, real_inner_smul_right, hy_ortho, mul_zero, sub_zero]
   simp only [y, inner_sub_left, real_inner_smul_left, real_inner_comm (T.normals i)]
 
@@ -986,7 +987,7 @@ theorem volume_real_facetSection_eq (hn : 2 ≤ n) (i : Fin N) {h : Fin N → �
     · have hmem : T.facetEmbed hn i h (T.facetSpaceEquiv hn i y) ∈ facetSet T.normals h i :=
         himg ▸ ⟨_, hy, rfl⟩
       simpa [facetEmbed] using hmem.1
-    · have ho := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+    · have ho := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
       have hmem : (y : EuclideanSpace ℝ (Fin n)) + h i • T.normals i ∈ facetSet T.normals h i :=
         ⟨hy, by rw [inner_add_left, ho, zero_add, real_inner_smul_left, real_inner_self_eq_norm_sq,
           T.norm_normals i, one_pow, mul_one]⟩

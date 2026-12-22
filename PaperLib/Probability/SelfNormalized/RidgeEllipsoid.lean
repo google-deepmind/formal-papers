@@ -4,6 +4,11 @@ public import PaperLib.Analysis.Matrix.Loewner.Basic
 public import PaperLib.Probability.SelfNormalized.EllipticalPotential
 public import PaperLib.Probability.SelfNormalized.PredictableDesign
 
+import PaperLib.Probability.Martingale.Transform.Isometry
+import Mathlib.Algebra.QuadraticDiscriminant
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Probability.Distributions.Bernoulli
+
 /-!
 # Ridge Regression Design Matrices and Self-Normalized Confidence Ellipsoids
 
@@ -21,8 +26,8 @@ the ridge least-squares estimator, and the time-uniform ridge confidence ellipso
    estimation error decomposition `Matrix.quadNorm_sub_ridgeEstimator_le`.
 3. **Time-uniform ridge confidence ellipsoid**:
    `ProbabilityTheory.measureReal_exists_quadNorm_sub_ridgeEstimator_gt_le` (Abbasi-Yadkori–Pál–
-   Szepesvári, 2011, Theorem 2; Lattimore–Szepesvári, Theorem 20.5) and a concrete non-vacuity
-   witness `ProbabilityTheory.exists_nontrivial_ridgeEllipsoid_witness`.
+   Szepesvári, 2011, Theorem 2; Lattimore–Szepesvári, Theorem 20.5) together with internal
+   non-vacuity and sharpness checks.
 
 ## Main declarations
 
@@ -30,9 +35,10 @@ the ridge least-squares estimator, and the time-uniform ridge confidence ellipso
   `Matrix.quadNormSq_nonneg_of_posSemidef`, `Matrix.quadNormSq_pos_of_posDef`.
 - `Matrix.quadNorm`, `Matrix.quadNorm_def`, `Matrix.quadNorm_nonneg`,
   `Matrix.sq_quadNorm_of_posSemidef`, `Matrix.quadNorm_one`, `Matrix.quadNorm_smul_right`,
-  `Matrix.inner_le_quadNorm_mul_quadNorm_inv`, `Matrix.quadNorm_add_le_of_posDef`,
-  `Matrix.quadNorm_sub_le_of_posDef`, `Matrix.quadNorm_inv_le_of_posDef_le`,
-  `Matrix.sqrt_lam_mul_norm_le_quadNorm_of_smul_one_le`.
+  `Matrix.abs_dotProduct_mulVec_le_of_posSemidef`, `Matrix.inner_le_quadNorm_mul_quadNorm_inv`,
+  `Matrix.quadNorm_add_le_of_posSemidef`, `Matrix.quadNorm_sub_le_of_posSemidef`,
+  `Matrix.quadNorm_add_le_of_posDef`, `Matrix.quadNorm_sub_le_of_posDef`,
+  `Matrix.quadNorm_inv_le_of_posDef_le`, `Matrix.sqrt_lam_mul_norm_le_quadNorm_of_smul_one_le`.
 - `Matrix.ridgeDesign`, `Matrix.ridgeDesign_def`, `Matrix.ridgeDesign_zero`,
   `Matrix.ridgeDesign_succ`, `Matrix.ridgeDesign_eq_selfNormDesignMatrix`,
   `Matrix.posDef_ridgeDesign`, `Matrix.sqrt_lam_mul_norm_le_quadNorm_ridgeDesign`,
@@ -40,8 +46,12 @@ the ridge least-squares estimator, and the time-uniform ridge confidence ellipso
 - `Matrix.ridgeEstimator`, `Matrix.ridgeEstimator_def`, `Matrix.ridgeEstimator_zero`,
   `Matrix.quadNorm_sub_ridgeEstimator_le`.
 - `ProbabilityTheory.measureReal_exists_quadNorm_sub_ridgeEstimator_gt_le`,
-  `ProbabilityTheory.measureReal_exists_le_quadNorm_sub_ridgeEstimator_gt_le`,
-  `ProbabilityTheory.exists_nontrivial_ridgeEllipsoid_witness`.
+  `ProbabilityTheory.measureReal_exists_le_quadNorm_sub_ridgeEstimator_gt_le`.
+
+## References
+
+* Kyra Gan, Esmaeil Keyvanshokooh, Xueqing Liu, Susan Murphy, *Contextual Bandits with Budgeted
+  Information Reveal*, arXiv:2305.18511 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,32 +165,65 @@ theorem sq_quadNorm_of_posSemidef [Fintype ι] {A : Matrix ι ι ℝ} (hA : A.Po
     (v : EuclideanSpace ℝ ι) : quadNorm A v ^ 2 = quadNormSq A v :=
   Real.sq_sqrt (quadNormSq_nonneg_of_posSemidef hA v)
 
-/-- Triangle inequality for `quadNorm A` when `A` is positive definite. -/
-theorem quadNorm_add_le_of_posDef [Fintype ι] {A : Matrix ι ι ℝ} (hA : A.PosDef)
-    (u v : EuclideanSpace ℝ ι) : quadNorm A (u + v) ≤ quadNorm A u + quadNorm A v := by
-  have hcs := hA.star_dotProduct_mulVec_mul_le u.ofLp v.ofLp
-  simp only [star_trivial] at hcs
+/-- Weighted Cauchy–Schwarz inequality for positive-semidefinite matrices:
+`|u.ofLp ⬝ᵥ (A *ᵥ v.ofLp)| ≤ quadNorm A u * quadNorm A v`. -/
+theorem abs_dotProduct_mulVec_le_of_posSemidef [Fintype ι] {A : Matrix ι ι ℝ}
+    (hA : A.PosSemidef) (u v : EuclideanSpace ℝ ι) :
+    |u.ofLp ⬝ᵥ (A *ᵥ v.ofLp)| ≤ quadNorm A u * quadNorm A v := by
+  set a := quadNormSq A u
+  set b := u.ofLp ⬝ᵥ (A *ᵥ v.ofLp)
+  set c := quadNormSq A v
   have hsym : v.ofLp ⬝ᵥ A *ᵥ u.ofLp = u.ofLp ⬝ᵥ A *ᵥ v.ofLp := by
     simpa [star_trivial] using (hA.isHermitian.star_dotProduct_mulVec_comm v.ofLp u.ofLp)
-  have hcross : u.ofLp ⬝ᵥ A *ᵥ v.ofLp ≤ quadNorm A u * quadNorm A v := by
-    rw [quadNorm, quadNorm, ← Real.sqrt_mul (quadNormSq_nonneg_of_posSemidef hA.posSemidef u)]
-    exact Real.le_sqrt_of_sq_le (by simpa [quadNormSq, sq] using hcs)
+  have hquad : ∀ t : ℝ, 0 ≤ c * (t * t) + (2 * b) * t + a := fun t ↦ by
+    have hnn := quadNormSq_nonneg_of_posSemidef hA (u + t • v)
+    have hexp : quadNormSq A (u + t • v) = c * (t * t) + (2 * b) * t + a := by
+      simp only [quadNormSq]
+      rw [show (u + t • v).ofLp = u.ofLp + t • v.ofLp from rfl, mulVec_add, dotProduct_add,
+        add_dotProduct, add_dotProduct, Matrix.mulVec_smul]
+      simp only [dotProduct_smul, smul_dotProduct, smul_eq_mul, hsym]
+      dsimp only [a, b, c, quadNormSq]
+      ring
+    linarith
+  have hdisc : discrim c (2 * b) a ≤ 0 := discrim_le_zero hquad
+  rw [discrim] at hdisc
+  calc |b| = Real.sqrt (b ^ 2) := (Real.sqrt_sq_eq_abs b).symm
+    _ ≤ Real.sqrt (a * c) := Real.sqrt_le_sqrt (by linarith)
+    _ = quadNorm A u * quadNorm A v :=
+        Real.sqrt_mul (quadNormSq_nonneg_of_posSemidef hA u) c
+
+/-- Triangle inequality for `quadNorm A` when `A` is positive semidefinite. -/
+theorem quadNorm_add_le_of_posSemidef [Fintype ι] {A : Matrix ι ι ℝ} (hA : A.PosSemidef)
+    (u v : EuclideanSpace ℝ ι) : quadNorm A (u + v) ≤ quadNorm A u + quadNorm A v := by
+  have hcs : u.ofLp ⬝ᵥ A *ᵥ v.ofLp ≤ quadNorm A u * quadNorm A v :=
+    (le_abs_self _).trans (abs_dotProduct_mulVec_le_of_posSemidef hA u v)
+  have hsym : v.ofLp ⬝ᵥ A *ᵥ u.ofLp = u.ofLp ⬝ᵥ A *ᵥ v.ofLp := by
+    simpa [star_trivial] using (hA.isHermitian.star_dotProduct_mulVec_comm v.ofLp u.ofLp)
   have hsq : quadNormSq A (u + v) ≤ (quadNorm A u + quadNorm A v) ^ 2 := by
     have hexp : quadNormSq A (u + v) =
         quadNormSq A u + quadNormSq A v + 2 * (u.ofLp ⬝ᵥ A *ᵥ v.ofLp) := by
       simp only [quadNormSq]
       rw [show (u + v).ofLp = u.ofLp + v.ofLp from rfl, mulVec_add, dotProduct_add,
         add_dotProduct, add_dotProduct, hsym]; ring
-    rw [hexp, add_sq, sq_quadNorm_of_posSemidef hA.posSemidef u,
-      sq_quadNorm_of_posSemidef hA.posSemidef v]
+    rw [hexp, add_sq, sq_quadNorm_of_posSemidef hA u, sq_quadNorm_of_posSemidef hA v]
     linarith
   exact Real.sqrt_le_iff.mpr ⟨add_nonneg (quadNorm_nonneg A u) (quadNorm_nonneg A v), hsq⟩
 
-/-- Difference triangle inequality for `quadNorm A` when `A` is positive definite. -/
-theorem quadNorm_sub_le_of_posDef [Fintype ι] {A : Matrix ι ι ℝ} (hA : A.PosDef)
+/-- Difference triangle inequality for `quadNorm A` when `A` is positive semidefinite. -/
+theorem quadNorm_sub_le_of_posSemidef [Fintype ι] {A : Matrix ι ι ℝ} (hA : A.PosSemidef)
     (u v : EuclideanSpace ℝ ι) : quadNorm A (u - v) ≤ quadNorm A u + quadNorm A v := by
   rw [sub_eq_add_neg]
-  exact (quadNorm_add_le_of_posDef hA u (-v)).trans_eq (by rw [quadNorm_neg_right])
+  exact (quadNorm_add_le_of_posSemidef hA u (-v)).trans_eq (by rw [quadNorm_neg_right])
+
+/-- Triangle inequality for `quadNorm A` when `A` is positive definite. -/
+theorem quadNorm_add_le_of_posDef [Fintype ι] {A : Matrix ι ι ℝ} (hA : A.PosDef)
+    (u v : EuclideanSpace ℝ ι) : quadNorm A (u + v) ≤ quadNorm A u + quadNorm A v :=
+  quadNorm_add_le_of_posSemidef hA.posSemidef u v
+
+/-- Difference triangle inequality for `quadNorm A` when `A` is positive definite. -/
+theorem quadNorm_sub_le_of_posDef [Fintype ι] {A : Matrix ι ι ℝ} (hA : A.PosDef)
+    (u v : EuclideanSpace ℝ ι) : quadNorm A (u - v) ≤ quadNorm A u + quadNorm A v :=
+  quadNorm_sub_le_of_posSemidef hA.posSemidef u v
 
 /-- Cauchy–Schwarz inequality for positive-definite matrix norms:
 `|⟪u, v⟫_ℝ| ≤ quadNorm A u * quadNorm A⁻¹ v`. -/
@@ -198,6 +241,28 @@ theorem inner_le_quadNorm_mul_quadNorm_inv [Fintype ι] [DecidableEq ι] {A : Ma
   rw [quadNorm, quadNorm, ← Real.sqrt_mul (quadNormSq_nonneg_of_posSemidef hA.posSemidef u),
     ← Real.sqrt_sq_eq_abs]
   exact Real.sqrt_le_sqrt hcs
+
+/-- Primal-to-dual evaluation for positive-definite `A`:
+`quadNormSq A (A⁻¹.toEuclideanLin w) = quadNormSq A⁻¹ w`. -/
+theorem quadNormSq_apply_inv_toEuclideanLin [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℝ}
+    (hA : A.PosDef) (w : EuclideanSpace ℝ ι) :
+    quadNormSq A (A⁻¹.toEuclideanLin w) = quadNormSq A⁻¹ w := by
+  let _ := hA.isUnit.invertible
+  simp only [quadNormSq_def]
+  change (A⁻¹ *ᵥ w.ofLp) ⬝ᵥ (A *ᵥ (A⁻¹ *ᵥ w.ofLp)) = w.ofLp ⬝ᵥ (A⁻¹ *ᵥ w.ofLp)
+  rw [Matrix.mulVec_mulVec, Matrix.mul_inv_of_invertible, Matrix.one_mulVec, dotProduct_comm]
+
+/-- Dual-to-primal evaluation for positive-definite `A`:
+`quadNormSq A⁻¹ (A.toEuclideanLin w) = quadNormSq A w`. -/
+theorem quadNormSq_inv_apply_toEuclideanLin [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℝ}
+    (hA : A.PosDef) (w : EuclideanSpace ℝ ι) :
+    quadNormSq A⁻¹ (A.toEuclideanLin w) = quadNormSq A w := by
+  let _ := hA.isUnit.invertible
+  have hL : A⁻¹.toEuclideanLin (A.toEuclideanLin w) = w := by
+    apply WithLp.ofLp_injective 2
+    change A⁻¹ *ᵥ (A *ᵥ w.ofLp) = w.ofLp
+    rw [Matrix.mulVec_mulVec, Matrix.inv_mul_of_invertible, Matrix.one_mulVec]
+  rw [← quadNormSq_apply_inv_toEuclideanLin hA (A.toEuclideanLin w), hL]
 
 /-- Loewner order antitonicity of inverse quadratic forms: if `A.PosDef` and `A ≤ B`, then
 `quadNormSq B⁻¹ v ≤ quadNormSq A⁻¹ v`. -/
@@ -361,13 +426,6 @@ theorem ridgeEstimator_def [Fintype ι] (lam : ℝ) (x : ℕ → EuclideanSpace 
 @[simp, grind =] theorem ridgeEstimator_zero [Fintype ι] (lam : ℝ)
     (x : ℕ → EuclideanSpace ℝ ι) (y : ℕ → ℝ) : ridgeEstimator lam x y 0 = 0 := by
   simp [ridgeEstimator]
-
-private lemma quadNormSq_apply_inv_toEuclideanLin [Fintype ι] {A : Matrix ι ι ℝ} (hA : A.PosDef)
-    (w : EuclideanSpace ℝ ι) : quadNormSq A (A⁻¹.toEuclideanLin w) = quadNormSq A⁻¹ w := by
-  let _ := hA.isUnit.invertible
-  simp only [quadNormSq_def]
-  change (A⁻¹ *ᵥ w.ofLp) ⬝ᵥ (A *ᵥ (A⁻¹ *ᵥ w.ofLp)) = w.ofLp ⬝ᵥ (A⁻¹ *ᵥ w.ofLp)
-  rw [Matrix.mulVec_mulVec, Matrix.mul_inv_of_invertible, Matrix.one_mulVec, dotProduct_comm]
 
 private lemma vecMulVec_toEuclideanLin_eq_inner_smul [Fintype ι] (u θ : EuclideanSpace ℝ ι) :
     (Matrix.vecMulVec u.ofLp u.ofLp).toEuclideanLin θ = ⟪θ, u⟫_ℝ • u := by
@@ -569,7 +627,7 @@ theorem measureReal_exists_le_quadNorm_sub_ridgeEstimator_gt_le [Nonempty ι]
 
 end ConfidenceEllipsoid
 
-/-! ### 4. Non-vacuity witness on `Fin 2` -/
+/-! ### 4. Internal non-vacuity and sharpness checks -/
 
 section Witness
 
@@ -578,7 +636,7 @@ probability space with path-dependent covariates (`X 1 true ≠ X 1 false`), con
 `1`-sub-Gaussian noise (`η 0 true ≠ η 0 false`), a genuinely non-diagonal ridge design matrix
 (`V_2 0 1 ≠ 0` and `det V_2 > 1`), nontrivial ridge estimation error (`θ_hat_2 ≠ θ`), and both
 the unsquared elliptical potential bound and the time-uniform confidence ellipsoid bound. -/
-theorem exists_nontrivial_ridgeEllipsoid_witness :
+private theorem exists_nontrivial_ridgeEllipsoid_witness :
     ∃ (P : Measure Bool) (ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool))
       (X : ℕ → Bool → EuclideanSpace ℝ (Fin 2)) (η : ℕ → Bool → ℝ)
       (θ : EuclideanSpace ℝ (Fin 2)),
@@ -664,6 +722,85 @@ theorem exists_nontrivial_ridgeEllipsoid_witness :
     fun T ω ↦ Matrix.sum_min_one_quadNorm_inv_le zero_lt_one (fun k ↦ X k ω) T,
     fun δ hδ ↦ measureReal_exists_quadNorm_sub_ridgeEstimator_gt_le ℱ P hX hη
       zero_lt_one zero_lt_one hδ θ⟩
+
+/-- Sharpness check on `Bool`: without `IsCondSubgaussian`, the ridge confidence ellipsoid bound
+fails at `n = 1` with probability `1 > 1 / 2`. -/
+example :
+    ∃ (P : Measure Bool) (ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool))
+      (X : ℕ → Bool → EuclideanSpace ℝ (Fin 1)) (η : ℕ → Bool → ℝ)
+      (θ : EuclideanSpace ℝ (Fin 1)),
+      IsProbabilityMeasure P ∧ StronglyAdapted ℱ X ∧
+      (∀ i, Measurable[ℱ (i + 1)] (η i)) ∧ η 0 true ≠ η 0 false ∧
+      ¬ IsCondSubgaussian ℱ P η 1 ∧
+      (1 / 2 : ℝ) < P.real {ω | ∃ n : ℕ,
+        Matrix.quadNorm (Matrix.ridgeDesign 1 (fun k ↦ X k ω) n)
+          (θ - Matrix.ridgeEstimator 1 (fun k ↦ X k ω)
+            (fun k ↦ inner ℝ θ (X k ω) + η k ω) n) >
+        Real.sqrt 1 * ‖θ‖ +
+          1 * Real.sqrt (2 * Real.log (1 / (1 / 2 : ℝ)) +
+            Real.log ((Matrix.ridgeDesign 1 (fun k ↦ X k ω) n).det /
+              (1 : ℝ) ^ Fintype.card (Fin 1)))} := by
+  let P : Measure Bool :=
+    ProbabilityTheory.bernoulliMeasure true false ⟨1 / 2, by constructor <;> norm_num⟩
+  let ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool) := MeasureTheory.fairCoinFiltration
+  let X : ℕ → Bool → EuclideanSpace ℝ (Fin 1) := fun _ _ ↦ !₂[1]
+  let η : ℕ → Bool → ℝ := fun i b ↦ if i = 0 then (if b then 4 else 3) else 0
+  let θ : EuclideanSpace ℝ (Fin 1) := 0
+  have hX : StronglyAdapted ℱ X := fun _ ↦ stronglyMeasurable_const
+  have hη_meas : ∀ i, Measurable[ℱ (i + 1)] (η i) := fun i ↦ by
+    change Measurable[MeasureTheory.fairCoinFiltration (i + 1)] (η i)
+    rw [MeasureTheory.fairCoinFiltration_succ]; intro _ _; trivial
+  have hnot : ¬ IsCondSubgaussian ℱ P η 1 := by
+    intro hsub
+    have hconst (c : ℝ) : ∫ _ : Bool, c ∂P = c := by
+      rw [integral_const, probReal_univ, one_smul]
+    have hint : ∫ ω, Real.exp (1 * η 0 ω) ∂P ≤ Real.exp (1 ^ 2 * 1 ^ 2 / 2) := by
+      rw [← integral_condExp (ℱ.le 0), ← hconst (Real.exp (1 ^ 2 * 1 ^ 2 / 2))]
+      exact integral_mono_ae integrable_condExp (integrable_const _) (hsub.condExp_exp_mul_le 0 1)
+    have hlow : Real.exp 3 ≤ ∫ ω, Real.exp (1 * η 0 ω) ∂P := by
+      rw [← hconst (Real.exp 3)]
+      exact integral_mono (integrable_const _) (hsub.integrable_exp_mul 0 1) fun b ↦ by
+        cases b <;> simp [η]; norm_num
+    linarith [Real.exp_lt_exp.mpr (by norm_num : (1 ^ 2 * 1 ^ 2 / 2 : ℝ) < 3)]
+  have hset : {ω : Bool | ∃ n : ℕ,
+      Matrix.quadNorm (Matrix.ridgeDesign 1 (fun k ↦ X k ω) n)
+        (θ - Matrix.ridgeEstimator 1 (fun k ↦ X k ω)
+          (fun k ↦ inner ℝ θ (X k ω) + η k ω) n) >
+      Real.sqrt 1 * ‖θ‖ +
+        1 * Real.sqrt (2 * Real.log (1 / (1 / 2 : ℝ)) +
+          Real.log ((Matrix.ridgeDesign 1 (fun k ↦ X k ω) n).det /
+            (1 : ℝ) ^ Fintype.card (Fin 1)))} = Set.univ := by
+    ext b; simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]; refine ⟨1, ?_⟩
+    have hV1 : Matrix.ridgeDesign 1 (fun k ↦ X k b) 1 = Matrix.diagonal ![2] := by
+      ext i j; fin_cases i; fin_cases j; simp [Matrix.ridgeDesign_def, X]; norm_num
+    have hdet1 : (Matrix.ridgeDesign 1 (fun k ↦ X k b) 1).det = 2 := by
+      rw [hV1, Matrix.det_diagonal]; simp
+    have hinv1 : (Matrix.ridgeDesign 1 (fun k ↦ X k b) 1)⁻¹ = Matrix.diagonal ![2⁻¹] := by
+      rw [hV1]; exact Matrix.inv_eq_right_inv (by ext i j; fin_cases i; fin_cases j; simp)
+    have hquad_ge : (9 / 2 : ℝ) ≤ Matrix.quadNormSq (Matrix.ridgeDesign 1 (fun k ↦ X k b) 1)
+        (θ - Matrix.ridgeEstimator 1 (fun k ↦ X k b)
+          (fun k ↦ inner ℝ θ (X k b) + η k b) 1) := by
+      rw [← Matrix.quadNormSq_neg_right, neg_sub]
+      have hsub : Matrix.ridgeEstimator 1 (fun k ↦ X k b)
+          (fun k ↦ inner ℝ θ (X k b) + η k b) 1 - θ =
+          (Matrix.ridgeDesign 1 (fun k ↦ X k b) 1)⁻¹.toEuclideanLin (η 0 b • X 0 b) := by
+        rw [Matrix.ridgeEstimator_def, sub_zero]
+        simp [θ, Finset.range_one]
+      rw [hsub,
+        Matrix.quadNormSq_apply_inv_toEuclideanLin (Matrix.posDef_ridgeDesign zero_lt_one _ 1),
+        Matrix.quadNormSq_def, hinv1]
+      cases b <;> simp [X, η, dotProduct, Matrix.mulVec_diagonal]
+      all_goals norm_num
+    have hrad_lt : Real.sqrt 1 * ‖θ‖ +
+        1 * Real.sqrt (2 * Real.log (1 / (1 / 2 : ℝ)) +
+          Real.log ((Matrix.ridgeDesign 1 (fun k ↦ X k b) 1).det /
+            (1 : ℝ) ^ Fintype.card (Fin 1))) < Real.sqrt (9 / 2) := by
+      simp only [θ, norm_zero, mul_zero, zero_add, one_mul, hdet1, Fintype.card_fin, pow_one,
+        div_one, one_div_one_div]
+      exact Real.sqrt_lt_sqrt (by positivity) (by linarith [Real.log_two_lt_d9])
+    exact hrad_lt.trans_le (Real.sqrt_le_sqrt hquad_ge)
+  refine ⟨P, ℱ, X, η, θ, inferInstance, hX, hη_meas, by norm_num [η], hnot, ?_⟩
+  rw [hset, probReal_univ]; norm_num
 
 end Witness
 

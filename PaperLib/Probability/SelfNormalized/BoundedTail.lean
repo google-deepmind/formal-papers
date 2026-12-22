@@ -744,9 +744,9 @@ theorem bounded_completion_bound {P : Measure Ω} [IsProbabilityMeasure P]
     have hj_le : j ≤ k := (Finset.mem_Icc.mp hj).2
     let e : Fin (k - j) ≃ Finset.Ico j k :=
       { toFun := fun r ↦ ⟨j + r.val, Finset.mem_Ico.mpr ⟨Nat.le_add_right j r.val, by omega⟩⟩
-        invFun := fun i ↦ ⟨i.val - j, by have := Finset.mem_Ico.mp i.2; omega⟩
+        invFun := fun i ↦ ⟨i.val - j, by have := Finset.mem_Ico.mp i.property; omega⟩
         left_inv := fun r ↦ Fin.ext (by dsimp; omega)
-        right_inv := fun i ↦ Subtype.ext (by dsimp; have := Finset.mem_Ico.mp i.2; omega) }
+        right_inv := fun i ↦ Subtype.ext (by dsimp; have := Finset.mem_Ico.mp i.property; omega) }
     have hid_vec : IdentDistrib (fun ω (r : Fin (k - j)) ↦ B (j + r.val) ω)
         (fun ω (r : Fin (k - j)) ↦ B r.val ω) P P := by
       refine ⟨AEMeasurable.of_eval fun r ↦ hB_aem _, AEMeasurable.of_eval fun r ↦ hB_aem _, ?_⟩
@@ -1054,10 +1054,10 @@ theorem pi_interval_prob_le_berryEsseen {ν : Measure ℝ} [IsProbabilityMeasure
         (fun _ ↦ (measurable_id.sub_const _).aemeasurable)
     have heq : (Finset.range k).restrict W =
         fun j : Finset.range k ↦
-          (fun (y : Fin k → ℝ) ↦ y ⟨j.val, Finset.mem_range.mp j.2⟩ - mν) := by
+          (fun (y : Fin k → ℝ) ↦ y ⟨j.val, Finset.mem_range.mp j.property⟩ - mν) := by
       funext j
       change W j.val = _
-      exact hW_eq j.val (Finset.mem_range.mp j.2)
+      exact hW_eq j.val (Finset.mem_range.mp j.property)
     rw [heq]
     exact hind_pi.precomp (fun _ _ h ↦ Subtype.ext (congrArg Fin.val h))
   have hmp_coord : ∀ i : Fin k, MeasurePreserving (fun y : Fin k → ℝ ↦ y i) Pν ν :=
@@ -1249,7 +1249,7 @@ theorem setIntegral_exp_slab_le {k : ℕ} {Pν : Measure (Fin k → ℝ)} [IsPro
     intro j
     have hpt : ∀ y ∈ S j, Real.exp (-(lam * ((∑ i, y i) - t))) ≤ (Real.exp (-1)) ^ j := by
       intro y hy
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       refine Real.exp_le_exp.mpr ?_
       have hsub : (j : ℝ) * lam⁻¹ ≤ (∑ i, y i) - t := by linarith [hy.1]
       have h2 := mul_le_mul_of_nonneg_left hsub hlam.le

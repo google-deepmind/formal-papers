@@ -56,6 +56,11 @@ This module extends Diophantine sets and $m$-tuples in three directions:
   `PaperLib.Finset.exists_downward_dplus_of_isDiophantineTuple_one_four`,
   `PaperLib.Finset.add_one_add_four_mul_lt_of_isDiophantineTuple_one_four`,
   `PaperLib.Finset.four_mul_lt_of_isDiophantineTuple_one_four`.
+
+## References
+
+* Andrej Dujella, Matija Kazalicki, Vinko Petričević, *Seven squares from three numbers*,
+  arXiv:2604.08729 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

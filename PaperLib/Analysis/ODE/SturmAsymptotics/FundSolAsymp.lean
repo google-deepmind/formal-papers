@@ -60,6 +60,11 @@ benchmark witnesses:
   `ODE.not_contDiffOn_two_lacunaryC1Pot`: lacunary $C^1([0, 1])$ sharpness counterexample.
 * `ODE.sturmHalfInt_cos_pi`, `ODE.sturmHalfInt_cos_pi_one`: smooth zero-mean witness
   `q t = Real.cos (Real.pi * t)`.
+
+## References
+
+* A. Sinan Ozkan, İbrahim Adalar, *Inverse nodal problems for Sturm-Liouville equation with
+  nonlocal boundary conditions*, arXiv:2202.03336 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

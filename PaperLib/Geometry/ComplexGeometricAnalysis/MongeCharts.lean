@@ -8,7 +8,11 @@ module
 public import PaperLib.Geometry.ComplexGeometricAnalysis.MongeBridge
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechClass
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ShortExact
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
@@ -57,15 +61,15 @@ section Realification
 
 /-- Real coordinate index `p ↦ p` inside `Fin (2 * n)`. -/
 def realIdx {n : ℕ} (p : Fin n) : Fin (2 * n) :=
-  ⟨p.1, by omega⟩
+  ⟨p.val, by omega⟩
 
 /-- Imaginary coordinate index `p ↦ n + p` inside `Fin (2 * n)`. -/
 def imagIdx {n : ℕ} (p : Fin n) : Fin (2 * n) :=
-  ⟨n + p.1, by omega⟩
+  ⟨n + p.val, by omega⟩
 
-@[simp] theorem realIdx_val {n : ℕ} (p : Fin n) : (realIdx p).1 = p.1 := by rfl
+@[simp] theorem realIdx_val {n : ℕ} (p : Fin n) : (realIdx p).val = p.val := by rfl
 
-@[simp] theorem imagIdx_val {n : ℕ} (p : Fin n) : (imagIdx p).1 = n + p.1 := by rfl
+@[simp] theorem imagIdx_val {n : ℕ} (p : Fin n) : (imagIdx p).val = n + p.val := by rfl
 
 theorem realIdx_ne_imagIdx {n : ℕ} (p q : Fin n) : realIdx p ≠ imagIdx q := by
   intro h
@@ -90,26 +94,26 @@ theorem sum_fin_two_mul {α : Type*} [AddCommMonoid α] (n : ℕ) (f : Fin (2 * 
 def realifyComplex (n : ℕ) : (Fin n → ℂ) ≃L[ℝ] EuclideanSpace ℝ (Fin (2 * n)) :=
   LinearEquiv.toContinuousLinearEquiv
     { toFun z := WithLp.toLp 2 fun k : Fin (2 * n) ↦
-        if h : k.1 < n then (z ⟨k.1, h⟩).re else (z ⟨k.1 - n, by omega⟩).im
+        if h : k.val < n then (z ⟨k.val, h⟩).re else (z ⟨k.val - n, by omega⟩).im
       invFun x := fun p : Fin n ↦ ⟨x (realIdx p), x (imagIdx p)⟩
       map_add' z w := by
         ext k
-        by_cases hk : k.1 < n <;> simp [hk]
+        by_cases hk : k.val < n <;> simp [hk]
       map_smul' r z := by
         ext k
-        by_cases hk : k.1 < n <;> simp [hk]
+        by_cases hk : k.val < n <;> simp [hk]
       left_inv z := by
         funext p
         apply Complex.ext
-        · change (if h : p.1 < n then (z ⟨p.1, h⟩).re else _) = (z p).re
-          simp [p.2]
-        · change (if h : n + p.1 < n then _ else (z ⟨n + p.1 - n, _⟩).im) = (z p).im
-          have hn : ¬ n + p.1 < n := by omega
+        · change (if h : p.val < n then (z ⟨p.val, h⟩).re else _) = (z p).re
+          simp [p.isLt]
+        · change (if h : n + p.val < n then _ else (z ⟨n + p.val - n, _⟩).im) = (z p).im
+          have hn : ¬ n + p.val < n := by omega
           simp [hn]
       right_inv x := by
         ext k
-        change (if h : k.1 < n then x (realIdx ⟨k.1, h⟩) else x (imagIdx ⟨k.1 - n, _⟩)) = x k
-        by_cases hk : k.1 < n
+        change (if h : k.val < n then x (realIdx ⟨k.val, h⟩) else x (imagIdx ⟨k.val - n, _⟩)) = x k
+        by_cases hk : k.val < n
         · simp only [hk, ↓reduceDIte]
           exact congrArg (fun j : Fin (2 * n) ↦ x j) (Fin.ext rfl)
         · simp only [hk, ↓reduceDIte]
@@ -117,13 +121,13 @@ def realifyComplex (n : ℕ) : (Fin n → ℂ) ≃L[ℝ] EuclideanSpace ℝ (Fin
 
 @[simp] theorem realifyComplex_apply_realIdx {n : ℕ} (z : Fin n → ℂ) (p : Fin n) :
     realifyComplex n z (realIdx p) = (z p).re := by
-  change (if h : p.1 < n then (z ⟨p.1, h⟩).re else _) = (z p).re
-  simp [p.2]
+  change (if h : p.val < n then (z ⟨p.val, h⟩).re else _) = (z p).re
+  simp [p.isLt]
 
 @[simp] theorem realifyComplex_apply_imagIdx {n : ℕ} (z : Fin n → ℂ) (p : Fin n) :
     realifyComplex n z (imagIdx p) = (z p).im := by
-  change (if h : n + p.1 < n then _ else (z ⟨n + p.1 - n, _⟩).im) = (z p).im
-  have hn : ¬ n + p.1 < n := by omega
+  change (if h : n + p.val < n then _ else (z ⟨n + p.val - n, _⟩).im) = (z p).im
+  have hn : ¬ n + p.val < n := by omega
   simp [hn]
 
 @[simp] theorem realifyComplex_symm_apply_re {n : ℕ} (x : EuclideanSpace ℝ (Fin (2 * n)))
@@ -138,19 +142,19 @@ theorem realifyComplex_symm_single_realIdx {n : ℕ} (p : Fin n) :
   apply (realifyComplex n).injective
   rw [(realifyComplex n).apply_symm_apply]
   ext k
-  by_cases hk : k.1 < n
-  · have hEq : k = realIdx ⟨k.1, hk⟩ := Fin.ext rfl
+  by_cases hk : k.val < n
+  · have hEq : k = realIdx ⟨k.val, hk⟩ := Fin.ext rfl
     rw [hEq, realifyComplex_apply_realIdx]
     simp only [EuclideanSpace.single, Pi.single_apply]
-    by_cases hp : ⟨k.1, hk⟩ = p
+    by_cases hp : ⟨k.val, hk⟩ = p
     · subst hp; simp
-    · have hne : realIdx ⟨k.1, hk⟩ ≠ realIdx p := fun h ↦ hp <| Fin.ext <| by
+    · have hne : realIdx ⟨k.val, hk⟩ ≠ realIdx p := fun h ↦ hp <| Fin.ext <| by
         have := congrArg Fin.val h; simpa [realIdx_val] using this
       simp [hp, hne]
-  · have hEq : k = imagIdx ⟨k.1 - n, by omega⟩ := Fin.ext (by simp; omega)
+  · have hEq : k = imagIdx ⟨k.val - n, by omega⟩ := Fin.ext (by simp; omega)
     rw [hEq, realifyComplex_apply_imagIdx]
-    have hne : imagIdx ⟨k.1 - n, by omega⟩ ≠ realIdx p := (realIdx_ne_imagIdx p _).symm
-    by_cases hp : ⟨k.1 - n, by omega⟩ = p
+    have hne : imagIdx ⟨k.val - n, by omega⟩ ≠ realIdx p := (realIdx_ne_imagIdx p _).symm
+    by_cases hp : ⟨k.val - n, by omega⟩ = p
     · subst hp; simp [EuclideanSpace.single, hne]
     · simp [EuclideanSpace.single, hp, hne]
 
@@ -160,19 +164,19 @@ theorem realifyComplex_symm_single_imagIdx {n : ℕ} (p : Fin n) :
   apply (realifyComplex n).injective
   rw [(realifyComplex n).apply_symm_apply]
   ext k
-  by_cases hk : k.1 < n
-  · have hEq : k = realIdx ⟨k.1, hk⟩ := Fin.ext rfl
+  by_cases hk : k.val < n
+  · have hEq : k = realIdx ⟨k.val, hk⟩ := Fin.ext rfl
     rw [hEq, realifyComplex_apply_realIdx]
-    have hne : realIdx ⟨k.1, hk⟩ ≠ imagIdx p := realIdx_ne_imagIdx _ p
-    by_cases hp : ⟨k.1, hk⟩ = p
+    have hne : realIdx ⟨k.val, hk⟩ ≠ imagIdx p := realIdx_ne_imagIdx _ p
+    by_cases hp : ⟨k.val, hk⟩ = p
     · subst hp; simp [EuclideanSpace.single, hne]
     · simp [EuclideanSpace.single, hp, hne]
-  · have hEq : k = imagIdx ⟨k.1 - n, by omega⟩ := Fin.ext (by simp; omega)
+  · have hEq : k = imagIdx ⟨k.val - n, by omega⟩ := Fin.ext (by simp; omega)
     rw [hEq, realifyComplex_apply_imagIdx]
     simp only [EuclideanSpace.single, Pi.single_apply]
-    by_cases hp : ⟨k.1 - n, by omega⟩ = p
+    by_cases hp : ⟨k.val - n, by omega⟩ = p
     · subst hp; simp
-    · have hne : imagIdx ⟨k.1 - n, by omega⟩ ≠ imagIdx p := fun h ↦ hp <| Fin.ext <| by
+    · have hne : imagIdx ⟨k.val - n, by omega⟩ ≠ imagIdx p := fun h ↦ hp <| Fin.ext <| by
         have := congrArg Fin.val h; simp at this; omega
       simp [hp, hne]
 
@@ -193,41 +197,41 @@ theorem dotProduct_star_self_re_eq_norm_sq {n : ℕ} (z : Fin n → ℂ) :
 def realifyHermitian {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
     Matrix (Fin (2 * n)) (Fin (2 * n)) ℝ :=
   Matrix.of fun k l ↦
-    if hk : k.1 < n then
-      if hl : l.1 < n then (A ⟨k.1, hk⟩ ⟨l.1, hl⟩).re
-      else -(A ⟨k.1, hk⟩ ⟨l.1 - n, by omega⟩).im
+    if hk : k.val < n then
+      if hl : l.val < n then (A ⟨k.val, hk⟩ ⟨l.val, hl⟩).re
+      else -(A ⟨k.val, hk⟩ ⟨l.val - n, by omega⟩).im
     else
-      if hl : l.1 < n then (A ⟨k.1 - n, by omega⟩ ⟨l.1, hl⟩).im
-      else (A ⟨k.1 - n, by omega⟩ ⟨l.1 - n, by omega⟩).re
+      if hl : l.val < n then (A ⟨k.val - n, by omega⟩ ⟨l.val, hl⟩).im
+      else (A ⟨k.val - n, by omega⟩ ⟨l.val - n, by omega⟩).re
 
 @[simp] theorem realifyHermitian_real_real {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (p q : Fin n) :
     realifyHermitian A (realIdx p) (realIdx q) = (A p q).re := by
-  simp [realifyHermitian, p.2, q.2]
+  simp [realifyHermitian, p.isLt, q.isLt]
 
 @[simp] theorem realifyHermitian_real_imag {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (p q : Fin n) :
     realifyHermitian A (realIdx p) (imagIdx q) = -(A p q).im := by
-  have hq : ¬ n + q.1 < n := by omega
-  simp [realifyHermitian, p.2, hq]
+  have hq : ¬ n + q.val < n := by omega
+  simp [realifyHermitian, p.isLt, hq]
 
 @[simp] theorem realifyHermitian_imag_real {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (p q : Fin n) :
     realifyHermitian A (imagIdx p) (realIdx q) = (A p q).im := by
-  have hp : ¬ n + p.1 < n := by omega
-  simp [realifyHermitian, hp, q.2]
+  have hp : ¬ n + p.val < n := by omega
+  simp [realifyHermitian, hp, q.isLt]
 
 @[simp] theorem realifyHermitian_imag_imag {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (p q : Fin n) :
     realifyHermitian A (imagIdx p) (imagIdx q) = (A p q).re := by
-  have hp : ¬ n + p.1 < n := by omega
-  have hq : ¬ n + q.1 < n := by omega
+  have hp : ¬ n + p.val < n := by omega
+  have hq : ¬ n + q.val < n := by omega
   simp [realifyHermitian, hp, hq]
 
 theorem realifyHermitian_apply {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (k l : Fin (2 * n)) :
     realifyHermitian A k l =
-      if hk : k.1 < n then
-        if hl : l.1 < n then (A ⟨k.1, hk⟩ ⟨l.1, hl⟩).re
-        else -(A ⟨k.1, hk⟩ ⟨l.1 - n, by omega⟩).im
+      if hk : k.val < n then
+        if hl : l.val < n then (A ⟨k.val, hk⟩ ⟨l.val, hl⟩).re
+        else -(A ⟨k.val, hk⟩ ⟨l.val - n, by omega⟩).im
       else
-        if hl : l.1 < n then (A ⟨k.1 - n, by omega⟩ ⟨l.1, hl⟩).im
-        else (A ⟨k.1 - n, by omega⟩ ⟨l.1 - n, by omega⟩).re := by rfl
+        if hl : l.val < n then (A ⟨k.val - n, by omega⟩ ⟨l.val, hl⟩).im
+        else (A ⟨k.val - n, by omega⟩ ⟨l.val - n, by omega⟩).re := by rfl
 
 /-- The realification of a Hermitian matrix is real symmetric. -/
 theorem isSymm_realifyHermitian {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ} (hA : A.IsHermitian) :
@@ -237,18 +241,18 @@ theorem isSymm_realifyHermitian {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ} (hA :
   have hconj (p q : Fin n) : A q p = conj (A p q) := by
     have := congrFun (congrFun hA.eq q) p
     simpa [Matrix.conjTranspose_apply] using this.symm
-  by_cases hk : k.1 < n <;> by_cases hl : l.1 < n
-  · have h1 := congrArg Complex.re (hconj ⟨k.1, hk⟩ ⟨l.1, hl⟩)
+  by_cases hk : k.val < n <;> by_cases hl : l.val < n
+  · have h1 := congrArg Complex.re (hconj ⟨k.val, hk⟩ ⟨l.val, hl⟩)
     simp only [realifyHermitian, Matrix.of_apply, hk, hl, ↓reduceDIte]
     simpa using h1
-  · have h1 := congrArg Complex.im (hconj ⟨k.1, hk⟩ ⟨l.1 - n, by omega⟩)
+  · have h1 := congrArg Complex.im (hconj ⟨k.val, hk⟩ ⟨l.val - n, by omega⟩)
     simp only [realifyHermitian, Matrix.of_apply, hk, hl, ↓reduceDIte]
     simpa using h1
-  · have h1 := congrArg Complex.im (hconj ⟨k.1 - n, by omega⟩ ⟨l.1, hl⟩)
+  · have h1 := congrArg Complex.im (hconj ⟨k.val - n, by omega⟩ ⟨l.val, hl⟩)
     simp only [realifyHermitian, Matrix.of_apply, hk, hl, ↓reduceDIte]
     simp only [Complex.conj_im] at h1
     linarith
-  · have h1 := congrArg Complex.re (hconj ⟨k.1 - n, by omega⟩ ⟨l.1 - n, by omega⟩)
+  · have h1 := congrArg Complex.re (hconj ⟨k.val - n, by omega⟩ ⟨l.val - n, by omega⟩)
     simp only [realifyHermitian, Matrix.of_apply, hk, hl, ↓reduceDIte]
     simpa using h1
 
@@ -427,9 +431,9 @@ theorem sum_fderiv_fderiv_diag_eq_four_trace_leviMatrix {n : ℕ} {u : (Fin n �
   rw [← h1]
   have hdiag (k l : Fin (2 * n)) : realifyHermitian (1 : Matrix (Fin n) (Fin n) ℂ) k l =
       if k = l then 1 else 0 := by
-    by_cases hk : k.1 < n <;> by_cases hl : l.1 < n
+    by_cases hk : k.val < n <;> by_cases hl : l.val < n
     · simp only [realifyHermitian, Matrix.of_apply, hk, hl, ↓reduceDIte, Matrix.one_apply]
-      by_cases hkl : (⟨k.1, hk⟩ : Fin n) = ⟨l.1, hl⟩
+      by_cases hkl : (⟨k.val, hk⟩ : Fin n) = ⟨l.val, hl⟩
       · have hEq : k = l := Fin.ext (by simpa using congrArg Fin.val hkl)
         simp [hEq]
       · have hne : k ≠ l := fun h ↦ hkl (Fin.ext (by simpa using congrArg Fin.val h))
@@ -443,7 +447,7 @@ theorem sum_fderiv_fderiv_diag_eq_four_trace_leviMatrix {n : ℕ} {u : (Fin n �
         Matrix.one_apply]
       split_ifs <;> simp
     · simp only [realifyHermitian, Matrix.of_apply, hk, hl, ↓reduceDIte, Matrix.one_apply]
-      by_cases hkl : (⟨k.1 - n, by omega⟩ : Fin n) = ⟨l.1 - n, by omega⟩
+      by_cases hkl : (⟨k.val - n, by omega⟩ : Fin n) = ⟨l.val - n, by omega⟩
       · have hEq : k = l := Fin.ext (by have := congrArg Fin.val hkl; dsimp at this; omega)
         simp [hEq]
       · have hne : k ≠ l := fun h ↦ hkl (Fin.ext (by simp [h]))
@@ -472,7 +476,7 @@ def chartPoint {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (p : M) (w : Fin n →
 /-- Hermitian matrix of a smooth 2-form `τ` in the centered holomorphic chart at `p`. -/
 def chartHermitian {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (τ : SmoothTwoForm 𝓘(ℝ, E) M)
     (p : M) (w : Fin n → ℂ) : Matrix (Fin n) (Fin n) ℂ :=
-  twoFormMatrix b (RoughForm.inChartAt τ.1 p (chartCenter b p w))
+  twoFormMatrix b (RoughForm.inChartAt τ.val p (chartCenter b p w))
 
 omit [IsManifold 𝓘(ℂ, E) ∞ M] in
 theorem chartCenter_def {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (p : M) (w : Fin n → ℂ) :
@@ -485,7 +489,7 @@ theorem chartPoint_def {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (p : M) (w : F
 theorem chartHermitian_apply {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
     (τ : SmoothTwoForm 𝓘(ℝ, E) M) (p : M) (w : Fin n → ℂ) (i j : Fin n) :
     chartHermitian b τ p w i j =
-      hermitianFormOfTwoForm (RoughForm.inChartAt τ.1 p (chartCenter b p w)) (b i) (b j) :=
+      hermitianFormOfTwoForm (RoughForm.inChartAt τ.val p (chartCenter b p w)) (b i) (b j) :=
   twoFormMatrix_apply b _ i j
 
 omit [IsManifold 𝓘(ℂ, E) ∞ M] in
@@ -499,7 +503,7 @@ theorem contDiff_chartCenter_real {n : ℕ} (b : Module.Basis (Fin n) ℂ E) (p 
   (contDiff_chartCenter b p).restrict_scalars ℝ
 
 private theorem contDiffOn_inChartAt_target (τ : SmoothTwoForm 𝓘(ℝ, E) M) (p : M) :
-    ContDiffOn ℝ ∞ (RoughForm.inChartAt τ.1 p) (chartAt E p).target := by
+    ContDiffOn ℝ ∞ (RoughForm.inChartAt τ.val p) (chartAt E p).target := by
   have htgt : interior (extChartAt 𝓘(ℝ, E) p).target = (chartAt E p).target := by
     have hEq : (extChartAt 𝓘(ℝ, E) p).target = (chartAt E p).target := by
       ext z; simp [extChartAt]
@@ -511,7 +515,7 @@ private theorem contDiffOn_inChartAt_target (τ : SmoothTwoForm 𝓘(ℝ, E) M) 
     exact_mod_cast (le_top : (⊤ : ℕ∞) + 1 ≤ ⊤)
   have hm : IsManifold 𝓘(ℝ, E) ((∞ : WithTop ℕ∞) + 1) M := IsManifold.of_le (m := ∞) hle
   exact @IsSmoothForm.contDiffOn_inChartAt_interior_target E E M ℝ _ _ _ 𝓘(ℝ, E) _ _ _ _ 2 ∞
-    inferInstance hm τ.1 τ.isSmoothForm p
+    inferInstance hm τ.val τ.isSmoothForm p
 
 /-- Every entry of `chartHermitian b τ p` is smooth on
 `chartCenter b p ⁻¹' (chartAt E p).target`. -/
@@ -519,9 +523,9 @@ theorem contDiffOn_chartHermitian {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
     (τ : SmoothTwoForm 𝓘(ℝ, E) M) (p : M) (i j : Fin n) :
     ContDiffOn ℝ ∞ (fun w ↦ chartHermitian b τ p w i j)
       (chartCenter b p ⁻¹' (chartAt E p).target) := by
-  have hform : ContDiffOn ℝ ∞ (RoughForm.inChartAt τ.1 p) (chartAt E p).target :=
+  have hform : ContDiffOn ℝ ∞ (RoughForm.inChartAt τ.val p) (chartAt E p).target :=
     contDiffOn_inChartAt_target τ p
-  have hcomp : ContDiffOn ℝ ∞ (fun w ↦ RoughForm.inChartAt τ.1 p (chartCenter b p w))
+  have hcomp : ContDiffOn ℝ ∞ (fun w ↦ RoughForm.inChartAt τ.val p (chartCenter b p w))
       (chartCenter b p ⁻¹' (chartAt E p).target) :=
     hform.comp (contDiff_chartCenter_real b p).contDiffOn (mapsTo_preimage _ _)
   let evRe : (E [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] ℝ :=
@@ -582,8 +586,7 @@ private theorem mfderivWithin_extChartAt_symm_eq_complex (p : M) {z : E}
   have hsymm_eq : ((extChartAt 𝓘(ℝ, E) p).symm : E → M) = (chartAt E p).symm := by
     funext y; simp [extChartAt]
   rw [hsymm_eq, modelWithCornersSelf_coe, Set.range_id, mfderivWithin_univ]
-  have h := DFunLike.congr_fun ((mdifferentiableAt_chartAt_symm p hz).mfderiv_restrictScalars ℝ) v
-  exact h
+  exact (mdifferentiableAt_chartAt_symm p hz).mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ v
 
 /-- At any `w` with `chartCenter b p w ∈ (chartAt E p).target`, there is a single invertible complex
 matrix `P` (depending only on `b, p, w`) relating `chartHermitian b τ p w` to
@@ -617,7 +620,7 @@ theorem chartHermitian_eq_conjTranspose_mul {n : ℕ} (b : Module.Basis (Fin n) 
   ext i j
   rw [chartHermitian, twoFormMatrix_apply]
   have heval (u v : E) :
-      RoughForm.inChartAt τ.1 p z ![u, v] = smoothTwoFormAt τ x ![Jc u, Jc v] := by
+      RoughForm.inChartAt τ.val p z ![u, v] = smoothTwoFormAt τ x ![Jc u, Jc v] := by
     rw [RoughForm.inChartAt_apply]
     have hfun : (fun k : Fin 2 ↦ mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p).symm
         (Set.range 𝓘(ℝ, E)) z (![u, v] k)) = ![Jc u, Jc v] := by
@@ -626,7 +629,7 @@ theorem chartHermitian_eq_conjTranspose_mul {n : ℕ} (b : Module.Basis (Fin n) 
       · exact mfderivWithin_extChartAt_symm_eq_complex p hw v
     have hx_eq : (extChartAt 𝓘(ℝ, E) p).symm z = x := by rfl
     rw [hfun, hx_eq, smoothTwoFormAt_apply]
-  have hH : hermitianFormOfTwoForm (RoughForm.inChartAt τ.1 p z) (b i) (b j) =
+  have hH : hermitianFormOfTwoForm (RoughForm.inChartAt τ.val p z) (b i) (b j) =
       hermitianFormOfTwoForm (smoothTwoFormAt τ x) (Jc (b i)) (Jc (b j)) := by
     apply Complex.ext
     · rw [hermitianFormOfTwoForm_re, hermitianFormOfTwoForm_re, heval, Jc.map_smul]
@@ -778,14 +781,14 @@ theorem chartHermitian_perturbedForm {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
     exact hcomp.symm
   ext i j
   rw [chartHermitian, SmoothTwoForm.perturbedForm_def]
-  change twoFormMatrix b (RoughForm.inChartAt (σ.1 + (realIDelDelBar E φ).1) p z) i j = _
+  change twoFormMatrix b (RoughForm.inChartAt (σ.val + (realIDelDelBar E φ).val) p z) i j = _
   rw [RoughForm.inChartAt_add, Pi.add_apply, twoFormMatrix_apply, hermitianFormOfTwoForm_add,
     Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, chartHermitian, twoFormMatrix_apply,
     leviMatrix_apply, Pi.basisFun_apply, Pi.basisFun_apply]
   congr 1
   let dφ : E →L[ℂ] E := mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (chartAt E p).symm z
   have heval (u v : E) :
-      RoughForm.inChartAt (realIDelDelBar E φ).1 p z ![u, v] =
+      RoughForm.inChartAt (realIDelDelBar E φ).val p z ![u, v] =
         smoothTwoFormAt (realIDelDelBar E φ) x ![dφ u, dφ v] := by
     rw [RoughForm.inChartAt_apply]
     have hfun : (fun k : Fin 2 ↦ mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p).symm
@@ -795,7 +798,7 @@ theorem chartHermitian_perturbedForm {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
       · exact mfderivWithin_extChartAt_symm_eq_complex p hw v
     have hx_eq : (extChartAt 𝓘(ℝ, E) p).symm z = x := by rfl
     rw [hfun, hx_eq, smoothTwoFormAt_apply]
-  have hH : hermitianFormOfTwoForm (RoughForm.inChartAt (realIDelDelBar E φ).1 p z) (b i) (b j) =
+  have hH : hermitianFormOfTwoForm (RoughForm.inChartAt (realIDelDelBar E φ).val p z) (b i) (b j) =
       hermitianFormOfTwoForm (smoothTwoFormAt (realIDelDelBar E φ) x) (dφ (b i)) (dφ (b j)) := by
     apply Complex.ext
     · rw [hermitianFormOfTwoForm_re, hermitianFormOfTwoForm_re, heval, dφ.map_smul]
@@ -924,15 +927,15 @@ theorem kahler_symmetry_chartHermitian {n : ℕ} (b : Module.Basis (Fin n) ℂ E
     have hEq : (extChartAt 𝓘(ℝ, E) p).target = (chartAt E p).target := by
       ext y; simp [extChartAt]
     rw [hEq, (chartAt E p).open_target.interior_eq]
-  have hω_smooth : ContDiffOn ℝ ∞ (RoughForm.inChartAt τ.1 p) (chartAt E p).target :=
+  have hω_smooth : ContDiffOn ℝ ∞ (RoughForm.inChartAt τ.val p) (chartAt E p).target :=
     contDiffOn_inChartAt_target τ p
-  have hω_diff : DifferentiableAt ℝ (RoughForm.inChartAt τ.1 p) z :=
+  have hω_diff : DifferentiableAt ℝ (RoughForm.inChartAt τ.val p) z :=
     (hω_smooth.contDiffAt ((chartAt E p).open_target.mem_nhds hw)).differentiableAt (by simp)
-  have hω_closed : extDeriv (RoughForm.inChartAt τ.1 p) z = 0 :=
+  have hω_closed : extDeriv (RoughForm.inChartAt τ.val p) z = 0 :=
     hτ_cl.extDeriv_inChartAt_eq_zero p (by rwa [htgt])
   have hω_inv : ∀ y ∈ (chartAt E p).target, ∀ u v : E,
-      RoughForm.inChartAt τ.1 p y ![Complex.I • u, Complex.I • v] =
-        RoughForm.inChartAt τ.1 p y ![u, v] := by
+      RoughForm.inChartAt τ.val p y ![Complex.I • u, Complex.I • v] =
+        RoughForm.inChartAt τ.val p y ![u, v] := by
     intro y hy u v
     rw [RoughForm.inChartAt_apply, RoughForm.inChartAt_apply]
     let u' : E := mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (chartAt E p).symm y u
@@ -957,7 +960,7 @@ theorem kahler_symmetry_chartHermitian {n : ℕ} (b : Module.Basis (Fin n) ℂ E
     hω_inv hω_closed k i j
   have hchain (a c : Fin n) (v : Fin n → ℂ) :
       fderiv ℝ (fun y ↦ chartHermitian b τ p y a c) w v =
-        fderiv ℝ (fun y ↦ twoFormMatrix b (RoughForm.inChartAt τ.1 p y) a c) z
+        fderiv ℝ (fun y ↦ twoFormMatrix b (RoughForm.inChartAt τ.val p y) a c) z
           (b.equivFun.symm v) := by
     have h1 := differentiableAt_twoFormMatrix_entry b hω_diff a c
     have haff : HasFDerivAt (chartCenter b p)
@@ -1042,14 +1045,14 @@ theorem exists_finite_holomorphic_atlas [CompactSpace M] {n : ℕ}
   have hcov : (Set.univ : Set M) ⊆ ⋃ q : M, U q := fun q _ ↦ Set.mem_iUnion.mpr ⟨q, hq_mem q⟩
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover U hU_open hcov
   let eFin : Fin s.card ≃ s := s.equivFin.symm
-  refine ⟨s.card, fun a ↦ (eFin a).1, fun a ↦ rad (eFin a).1,
-    fun a ↦ hrad_pos (eFin a).1, fun a ↦ hrad_mem (eFin a).1, fun x ↦ ?_⟩
+  refine ⟨s.card, fun a ↦ (eFin a).val, fun a ↦ rad (eFin a).val,
+    fun a ↦ hrad_pos (eFin a).val, fun a ↦ hrad_mem (eFin a).val, fun x ↦ ?_⟩
   have hx := hs (Set.mem_univ x)
   rw [Set.mem_iUnion₂] at hx
   obtain ⟨q, hqs, hxq_src, y, hy_ball, hy_eq⟩ := hx
   refine ⟨s.equivFin ⟨q, hqs⟩, y, ?_, ?_⟩
   · simpa [eFin] using hy_ball
-  · have hEq : (eFin (s.equivFin ⟨q, hqs⟩)).1 = q := by simp [eFin]
+  · have hEq : (eFin (s.equivFin ⟨q, hqs⟩)).val = q := by simp [eFin]
     simp only [hEq, chartPoint]
     have hy_eq' : chartCenter b q ((realifyComplex n).symm y) = chartAt E q x := hy_eq
     rw [hy_eq', (chartAt E q).left_inv hxq_src]

@@ -41,6 +41,11 @@ endpoint, time-reversal, and running-maximum regularity of `stdBrownianBridgeMea
   `ProbabilityTheory.ae_eval_zero_one_stdBrownianBridge`,
   `ProbabilityTheory.ae_min_neg_stdBrownianBridge`,
   `ProbabilityTheory.ae_interior_min_at_stdBrownianBridge`.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,7 +92,7 @@ theorem intervalArgmin_def (γ : C(unitInterval, ℝ)) (a b : unitInterval) :
 
 private lemma sInf_mem_of_nonempty_isClosed_unitInterval {S : Set unitInterval}
     (hne : S.Nonempty) (hc : IsClosed S) : sInf S ∈ S := by
-  have hcomp : IsCompact (Subtype.val '' S) := hc.isCompact.image continuous_subtype_val
+  have hcomp : IsCompact (Subtype.val '' S) := hc.isCompact.image continuous_subtypeVal
   have hmem : sInf (Subtype.val '' S) ∈ Subtype.val '' S := hcomp.sInf_mem (hne.image Subtype.val)
   rw [← Set.Icc.coe_sInf zero_le_one hne] at hmem
   rcases hmem with ⟨t, ht, hval⟩
@@ -181,7 +186,7 @@ theorem sInf_Icc_continuousOn :
       |γ' (clampUnit a' b' t) - γ (clampUnit a b t)| < ε := fun t ↦ by
     have h1 : |γ' (clampUnit a' b' t) - γ (clampUnit a' b' t)| < ε / 2 := by
       have hle := (γ' - γ).norm_coe_le_norm (clampUnit a' b' t)
-      rw [ContinuousMap.sub_apply, Real.norm_eq_abs] at hle
+      rw [sub_apply, Real.norm_eq_abs] at hle
       exact hle.trans_lt hγ_dist
     have hp_dist : dist (clampUnit a' b' t) (clampUnit a b t) < δ := by
       rw [Subtype.dist_eq, Real.dist_eq, coe_clampUnit, coe_clampUnit]
@@ -228,17 +233,17 @@ theorem measurable_intervalArgmin :
     (isClosed_le (continuous_fst.comp continuous_snd) (continuous_snd.comp continuous_snd)).inter
       (isClosed_le (continuous_fst.comp continuous_snd) continuous_const)
   let S₁ : Set K :=
-    {x | sInf (x.1.1 '' Set.Icc x.1.2.1 (min x.1.2.2 c)) ≤
-      sInf (x.1.1 '' Set.Icc x.1.2.1 x.1.2.2)}
-  have hc₁ : Continuous (fun x : K ↦ sInf (x.1.1 '' Set.Icc x.1.2.1 (min x.1.2.2 c))) :=
+    {x | sInf (x.val.1 '' Set.Icc x.val.2.1 (min x.val.2.2 c)) ≤
+      sInf (x.val.1 '' Set.Icc x.val.2.1 x.val.2.2)}
+  have hc₁ : Continuous (fun x : K ↦ sInf (x.val.1 '' Set.Icc x.val.2.1 (min x.val.2.2 c))) :=
     sInf_Icc_continuousOn.comp_continuous
-      ((continuous_fst.comp continuous_subtype_val).prodMk
-        ((continuous_fst.comp (continuous_snd.comp continuous_subtype_val)).prodMk
-          ((continuous_snd.comp (continuous_snd.comp continuous_subtype_val)).min
+      ((continuous_fst.comp continuous_subtypeVal).prodMk
+        ((continuous_fst.comp (continuous_snd.comp continuous_subtypeVal)).prodMk
+          ((continuous_snd.comp (continuous_snd.comp continuous_subtypeVal)).min
             continuous_const)))
-      fun x ↦ le_min x.2.1 x.2.2
-  have hc₂ : Continuous (fun x : K ↦ sInf (x.1.1 '' Set.Icc x.1.2.1 x.1.2.2)) :=
-    sInf_Icc_continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2.1
+      fun x ↦ le_min x.property.1 x.property.2
+  have hc₂ : Continuous (fun x : K ↦ sInf (x.val.1 '' Set.Icc x.val.2.1 x.val.2.2)) :=
+    sInf_Icc_continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property.1
   have himg_closed : IsClosed (Subtype.val '' S₁) :=
     hK_closed.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed.mp (isClosed_le hc₁ hc₂)
   have hset : (fun p : C(unitInterval, ℝ) × unitInterval × unitInterval ↦
@@ -287,7 +292,7 @@ theorem apply_globalArgmin_eq_sInf (γ : C(unitInterval, ℝ)) :
 /-- Global minimality: `γ (unitIntervalArgmin γ) ≤ γ t` for all `t : unitInterval`. -/
 theorem apply_globalArgmin_le (γ : C(unitInterval, ℝ)) (t : unitInterval) :
     γ (unitIntervalArgmin γ) ≤ γ t :=
-  apply_intervalArgmin_le γ zero_le_one ⟨t.2.1, t.2.2⟩
+  apply_intervalArgmin_le γ zero_le_one ⟨t.property.1, t.property.2⟩
 
 /-- Earliest global minimizer property: if `γ t = sInf (Set.range γ)`, then
 `unitIntervalArgmin γ ≤ t`. -/
@@ -295,7 +300,7 @@ theorem globalArgmin_le_of_eq_sInf (γ : C(unitInterval, ℝ)) {t : unitInterval
     (hmin : γ t = sInf (Set.range γ)) : unitIntervalArgmin γ ≤ t := by
   have himg : γ '' Set.Icc (0 : unitInterval) 1 = Set.range γ := by
     rw [← unitInterval.univ_eq_Icc, Set.image_univ]
-  exact intervalArgmin_le_of_eq_sInf γ zero_le_one ⟨t.2.1, t.2.2⟩ (himg ▸ hmin)
+  exact intervalArgmin_le_of_eq_sInf γ zero_le_one ⟨t.property.1, t.property.2⟩ (himg ▸ hmin)
 
 /-- Borel measurability of `unitIntervalArgmin : C(unitInterval, ℝ) → unitInterval`. -/
 @[fun_prop]
@@ -313,15 +318,15 @@ mapping `γ ↦ (t ↦ γ t - (1 - t) * γ 0 - t * γ 1)`. -/
 def vervaatPin (γ : C(unitInterval, ℝ)) : C(unitInterval, ℝ) where
   toFun t := γ t - (1 - (t : ℝ)) * γ 0 - (t : ℝ) * γ 1
   continuous_toFun :=
-    (γ.continuous.sub ((continuous_const.sub continuous_subtype_val).mul continuous_const)).sub
-      (continuous_subtype_val.mul continuous_const)
+    (γ.continuous.sub ((continuous_const.sub continuous_subtypeVal).mul continuous_const)).sub
+      (continuous_subtypeVal.mul continuous_const)
 
 /-- Definitional unfolding of `vervaatPin`. -/
 theorem vervaatPin_def (γ : C(unitInterval, ℝ)) :
     vervaatPin γ =
       ⟨fun t ↦ γ t - (1 - (t : ℝ)) * γ 0 - (t : ℝ) * γ 1,
-        (γ.continuous.sub ((continuous_const.sub continuous_subtype_val).mul continuous_const)).sub
-          (continuous_subtype_val.mul continuous_const)⟩ := rfl
+        (γ.continuous.sub ((continuous_const.sub continuous_subtypeVal).mul continuous_const)).sub
+          (continuous_subtypeVal.mul continuous_const)⟩ := rfl
 
 /-- Pointwise evaluation of `vervaatPin`. -/
 @[simp, grind =]
@@ -357,7 +362,7 @@ theorem continuous_vervaatPin : Continuous vervaatPin := by
   have hev1 : Continuous (fun p : C(unitInterval, ℝ) × unitInterval ↦ p.1 1) :=
     (continuous_eval_const 1).comp continuous_fst
   have ht : Continuous (fun p : C(unitInterval, ℝ) × unitInterval ↦ (p.2 : ℝ)) :=
-    continuous_subtype_val.comp continuous_snd
+    continuous_subtypeVal.comp continuous_snd
   exact (continuous_eval.sub ((continuous_const.sub ht).mul hev0)).sub (ht.mul hev1)
 
 /-- **Cyclic shift** of the endpoint-pinned path `γ' = vervaatPin γ` starting at `τ : unitInterval`,
@@ -373,13 +378,13 @@ def vervaatCyclicShift (τ : unitInterval) (γ : C(unitInterval, ℝ)) : C(unitI
     have h1 : Continuous (fun t : unitInterval ↦
         vervaatPin γ (Set.projIcc 0 1 zero_le_one ((τ : ℝ) + (t : ℝ))) - vervaatPin γ τ) :=
       ((vervaatPin γ).continuous.comp
-        (hproj.comp (continuous_const.add continuous_subtype_val))).sub continuous_const
+        (hproj.comp (continuous_const.add continuous_subtypeVal))).sub continuous_const
     have h2 : Continuous (fun t : unitInterval ↦
         vervaatPin γ (Set.projIcc 0 1 zero_le_one ((τ : ℝ) + (t : ℝ) - 1)) - vervaatPin γ τ) :=
       ((vervaatPin γ).continuous.comp
-        (hproj.comp ((continuous_const.add continuous_subtype_val).sub continuous_const))).sub
+        (hproj.comp ((continuous_const.add continuous_subtypeVal).sub continuous_const))).sub
         continuous_const
-    refine Continuous.if_le h1 h2 (continuous_const.add continuous_subtype_val) continuous_const
+    refine Continuous.if_le h1 h2 (continuous_const.add continuous_subtypeVal) continuous_const
       fun t ht ↦ ?_
     have ht' : (τ : ℝ) + (t : ℝ) = 1 := ht
     rw [ht', sub_self]
@@ -391,18 +396,19 @@ def vervaatCyclicShift (τ : unitInterval) (γ : C(unitInterval, ℝ)) : C(unitI
 theorem vervaatCyclicShift_def (τ : unitInterval) (γ : C(unitInterval, ℝ)) (t : unitInterval) :
     vervaatCyclicShift τ γ t =
       if h : (τ : ℝ) + (t : ℝ) ≤ 1 then
-        vervaatPin γ ⟨(τ : ℝ) + (t : ℝ), add_nonneg τ.2.1 t.2.1, h⟩ - vervaatPin γ τ
+        vervaatPin γ ⟨(τ : ℝ) + (t : ℝ), add_nonneg τ.property.1 t.property.1, h⟩ - vervaatPin γ τ
       else
         vervaatPin γ ⟨(τ : ℝ) + (t : ℝ) - 1, sub_nonneg.mpr (not_le.mp h).le,
-          by linarith [τ.2.2, t.2.2]⟩ - vervaatPin γ τ := by
+          by linarith [τ.property.2, t.property.2]⟩ - vervaatPin γ τ := by
   change (if (τ : ℝ) + (t : ℝ) ≤ 1 then _ else _) = _
   by_cases h : (τ : ℝ) + (t : ℝ) ≤ 1
   · simp only [h, ↓reduceIte, ↓reduceDIte]
     congr 2; apply Subtype.ext
-    rw [Set.coe_projIcc, min_eq_right h, max_eq_right (add_nonneg τ.2.1 t.2.1)]
+    rw [Set.coe_projIcc, min_eq_right h, max_eq_right (add_nonneg τ.property.1 t.property.1)]
   · simp only [h, ↓reduceIte, ↓reduceDIte]
     congr 2; apply Subtype.ext
-    rw [Set.coe_projIcc, min_eq_right (by linarith [τ.2.2, t.2.2] : (τ : ℝ) + (t : ℝ) - 1 ≤ 1),
+    rw [Set.coe_projIcc, min_eq_right (by linarith [τ.property.2, t.property.2] : (τ : ℝ) +
+        (t : ℝ) - 1 ≤ 1),
       max_eq_right (sub_nonneg.mpr (not_le.mp h).le)]
 
 /-- Joint continuity of `(τ, γ) ↦ vervaatCyclicShift τ γ` on `unitInterval × C(unitInterval, ℝ)`. -/
@@ -423,9 +429,9 @@ theorem continuous_vervaatCyclicShift :
   have hτ : Continuous (fun p : (unitInterval × C(unitInterval, ℝ)) × unitInterval ↦
       p.1.1) := continuous_fst.comp continuous_fst
   have hτR : Continuous (fun p : (unitInterval × C(unitInterval, ℝ)) × unitInterval ↦
-      (p.1.1 : ℝ)) := continuous_subtype_val.comp hτ
+      (p.1.1 : ℝ)) := continuous_subtypeVal.comp hτ
   have htR : Continuous (fun p : (unitInterval × C(unitInterval, ℝ)) × unitInterval ↦
-      (p.2 : ℝ)) := continuous_subtype_val.comp continuous_snd
+      (p.2 : ℝ)) := continuous_subtypeVal.comp continuous_snd
   have hf₁ : Continuous (fun p : (unitInterval × C(unitInterval, ℝ)) × unitInterval ↦
       vervaatPin p.1.2 (Set.projIcc 0 1 zero_le_one ((p.1.1 : ℝ) + (p.2 : ℝ))) -
         vervaatPin p.1.2 p.1.1) :=
@@ -457,12 +463,12 @@ theorem vervaatTransform_apply (γ : C(unitInterval, ℝ)) (t : unitInterval) :
     vervaatTransform γ t =
       if h : (unitIntervalArgmin (vervaatPin γ) : ℝ) + (t : ℝ) ≤ 1 then
         vervaatPin γ ⟨(unitIntervalArgmin (vervaatPin γ) : ℝ) + (t : ℝ),
-          add_nonneg (unitIntervalArgmin (vervaatPin γ)).2.1 t.2.1, h⟩ -
+          add_nonneg (unitIntervalArgmin (vervaatPin γ)).property.1 t.property.1, h⟩ -
           vervaatPin γ (unitIntervalArgmin (vervaatPin γ))
       else
         vervaatPin γ ⟨(unitIntervalArgmin (vervaatPin γ) : ℝ) + (t : ℝ) - 1,
           sub_nonneg.mpr (not_le.mp h).le,
-          by linarith [(unitIntervalArgmin (vervaatPin γ)).2.2, t.2.2]⟩ -
+          by linarith [(unitIntervalArgmin (vervaatPin γ)).property.2, t.property.2]⟩ -
           vervaatPin γ (unitIntervalArgmin (vervaatPin γ)) :=
   vervaatCyclicShift_def _ γ t
 
@@ -472,10 +478,10 @@ theorem vervaatTransform_zero (γ : C(unitInterval, ℝ)) : vervaatTransform γ 
   rw [vervaatTransform_apply]
   have h0 : ((0 : unitInterval) : ℝ) = 0 := rfl
   have hle : (unitIntervalArgmin (vervaatPin γ) : ℝ) + ((0 : unitInterval) : ℝ) ≤ 1 := by
-    rw [h0, add_zero]; exact (unitIntervalArgmin (vervaatPin γ)).2.2
+    rw [h0, add_zero]; exact (unitIntervalArgmin (vervaatPin γ)).property.2
   rw [dite_eq_left_of_eq_true (eq_true hle)]
   have hsub : (⟨(unitIntervalArgmin (vervaatPin γ) : ℝ) + ((0 : unitInterval) : ℝ),
-      add_nonneg (unitIntervalArgmin (vervaatPin γ)).2.1 (0 : unitInterval).2.1,
+      add_nonneg (unitIntervalArgmin (vervaatPin γ)).property.1 (0 : unitInterval).property.1,
         hle⟩ : unitInterval) =
       unitIntervalArgmin (vervaatPin γ) := by ext; simp
   rw [hsub, sub_self]
@@ -485,13 +491,14 @@ theorem vervaatTransform_zero (γ : C(unitInterval, ℝ)) : vervaatTransform γ 
 theorem vervaatTransform_one (γ : C(unitInterval, ℝ)) : vervaatTransform γ 1 = 0 := by
   rw [vervaatTransform_apply]
   have h1coe : ((1 : unitInterval) : ℝ) = 1 := rfl
-  rcases eq_or_lt_of_le (unitIntervalArgmin (vervaatPin γ)).2.1 with h0 | hpos
+  rcases eq_or_lt_of_le (unitIntervalArgmin (vervaatPin γ)).property.1 with h0 | hpos
   · have hτ0 : unitIntervalArgmin (vervaatPin γ) = 0 := Subtype.ext h0.symm
     have hle : (unitIntervalArgmin (vervaatPin γ) : ℝ) + ((1 : unitInterval) : ℝ) ≤ 1 := by
       simp [hτ0]
     rw [dite_eq_left_of_eq_true (eq_true hle)]
     have h1 : (⟨(unitIntervalArgmin (vervaatPin γ) : ℝ) + ((1 : unitInterval) : ℝ),
-        add_nonneg (unitIntervalArgmin (vervaatPin γ)).2.1 (1 : unitInterval).2.1, hle⟩ :
+        add_nonneg (unitIntervalArgmin (vervaatPin γ)).property.1
+            (1 : unitInterval).property.1, hle⟩ :
         unitInterval) = 1 := by ext; simp [hτ0]
     rw [h1, hτ0, vervaatPin_one, vervaatPin_zero, sub_self]
   · have hnot : ¬ (unitIntervalArgmin (vervaatPin γ) : ℝ) + ((1 : unitInterval) : ℝ) ≤ 1 := by
@@ -499,7 +506,8 @@ theorem vervaatTransform_one (γ : C(unitInterval, ℝ)) : vervaatTransform γ 1
     rw [dite_eq_right_of_eq_false (eq_false hnot)]
     have hτ' : (⟨(unitIntervalArgmin (vervaatPin γ) : ℝ) + ((1 : unitInterval) : ℝ) - 1,
         sub_nonneg.mpr (not_le.mp hnot).le,
-        by linarith [(unitIntervalArgmin (vervaatPin γ)).2.2, (1 : unitInterval).2.2]⟩ :
+        by linarith [(unitIntervalArgmin (vervaatPin γ)).property.2,
+            (1 : unitInterval).property.2]⟩ :
         unitInterval) = unitIntervalArgmin (vervaatPin γ) := by ext; simp
     rw [hτ', sub_self]
 
@@ -523,14 +531,14 @@ theorem vervaatTransform_pos_of_unique_globalArgmin {γ : C(unitInterval, ℝ)}
   have ht1 : (t : ℝ) < 1 := ht.2
   split_ifs with h
   · let u : unitInterval := ⟨(unitIntervalArgmin (vervaatPin γ) : ℝ) + (t : ℝ),
-      add_nonneg (unitIntervalArgmin (vervaatPin γ)).2.1 t.2.1, h⟩
+      add_nonneg (unitIntervalArgmin (vervaatPin γ)).property.1 t.property.1, h⟩
     have hne : u ≠ unitIntervalArgmin (vervaatPin γ) := fun hu ↦
       ht0.ne' (by have := congrArg Subtype.val hu; dsimp [u] at this; linarith)
     exact sub_pos.mpr (lt_of_le_of_ne (apply_globalArgmin_le (vervaatPin γ) u)
       fun heq ↦ hne (huniq u heq.symm))
   · let u : unitInterval := ⟨(unitIntervalArgmin (vervaatPin γ) : ℝ) + (t : ℝ) - 1,
       sub_nonneg.mpr (not_le.mp h).le,
-      by linarith [(unitIntervalArgmin (vervaatPin γ)).2.2, t.2.2]⟩
+      by linarith [(unitIntervalArgmin (vervaatPin γ)).property.2, t.property.2]⟩
     have hne : u ≠ unitIntervalArgmin (vervaatPin γ) := fun hu ↦
       ht1.ne (by have := congrArg Subtype.val hu; dsimp [u] at this; linarith)
     exact sub_pos.mpr (lt_of_le_of_ne (apply_globalArgmin_le (vervaatPin γ) u)
@@ -583,11 +591,12 @@ private lemma stdBrownianBridgeMeasure_eq_map_glued :
 
 private lemma bridgeProjCLM_gluedRestrict_apply (ω : ℕ → C(unitInterval, ℝ)) (t : unitInterval) :
     (bridgeProjCLM (gluedRestrict ω)) t =
-      brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω := by
-  have ht_le : (⟨t.1, t.2.1⟩ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2)
+      brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ ω := by
+  have ht_le : (⟨t.val, t.property.1⟩ : ℝ≥0) ≤ 1 :=
+      NNReal.coe_le_coe.mp (show t.val ≤ 1 from t.property.2)
   simp only [bridgeProjCLM_apply, gluedRestrict, unitIntervalRestrict_apply]
   rw [brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) ht_le,
-    show (⟨(1 : unitInterval).1, (1 : unitInterval).2.1⟩ : ℝ≥0) = 1 from by ext; simp]
+    show (⟨(1 : unitInterval).val, (1 : unitInterval).property.1⟩ : ℝ≥0) = 1 from by ext; simp]
   simp; rfl
 
 /-- Almost every path under `stdBrownianBridgeMeasure` vanishes at both endpoints `0` and `1`. -/
@@ -646,10 +655,11 @@ theorem stdBrownianBridgeMeasure_map_bridgeReverse :
       (bridgeProjCLM.continuous.measurable.comp measurable_gluedRestrict),
     Measure.map_map (ContinuousMap.measurable_evalFinset J)
       (bridgeProjCLM.continuous.measurable.comp measurable_gluedRestrict)]
-  let Jnn : Finset ℝ≥0 := J.image (fun t : unitInterval ↦ (⟨t.1, t.2.1⟩ : ℝ≥0))
+  let Jnn : Finset ℝ≥0 := J.image (fun t : unitInterval ↦ (⟨t.val, t.property.1⟩ : ℝ≥0))
   have hid := identDistrib_restrict_timeReversedBridge isPreBrownianReal_gluedWienerProcess
     (zero_lt_one : (0 : ℝ≥0) < 1) Jnn
-  let π : (Jnn → ℝ) → (J → ℝ) := fun x t ↦ x ⟨⟨t.1.1, t.1.2.1⟩, Finset.mem_image_of_mem _ t.2⟩
+  let π : (Jnn → ℝ) → (J → ℝ) :=
+      fun x t ↦ x ⟨⟨t.val.val, t.val.property.1⟩, Finset.mem_image_of_mem _ t.property⟩
   have hπ : Measurable π := measurable_pi_iff.mpr fun t ↦ measurable_pi_apply _
   have hcomp_rev :
       ((ContinuousMap.evalFinset J ∘ bridgeReverse) ∘ (bridgeProjCLM ∘ gluedRestrict)) =
@@ -657,21 +667,21 @@ theorem stdBrownianBridgeMeasure_map_bridgeReverse :
     ext ω t
     simp only [Function.comp_apply, ContinuousMap.evalFinset_apply, Finset.restrict_def,
       bridgeReverse_apply, π, timeReversedBridge_def]
-    let u : ℝ≥0 := ⟨t.1.1, t.1.2.1⟩
-    have ht_le : u ≤ 1 := NNReal.coe_le_coe.mp (show t.1.1 ≤ 1 from t.1.2.2)
-    have hsymm_nn : (⟨(unitInterval.symm t.1).1, (unitInterval.symm t.1).2.1⟩ : ℝ≥0) =
+    let u : ℝ≥0 := ⟨t.val.val, t.val.property.1⟩
+    have ht_le : u ≤ 1 := NNReal.coe_le_coe.mp (show t.val.val ≤ 1 from t.val.property.2)
+    have hsymm_nn : (⟨(unitInterval.symm t.val).val, (unitInterval.symm t.val).property.1⟩ : ℝ≥0) =
         (1 : ℝ≥0) - min u (1 : ℝ≥0) := by
       apply NNReal.coe_injective
-      change (unitInterval.symm t.1 : ℝ) = (((1 : ℝ≥0) - min u (1 : ℝ≥0) : ℝ≥0) : ℝ)
+      change (unitInterval.symm t.val : ℝ) = (((1 : ℝ≥0) - min u (1 : ℝ≥0) : ℝ≥0) : ℝ)
       rw [min_eq_left ht_le, NNReal.coe_sub ht_le]
       rfl
-    rw [bridgeProjCLM_gluedRestrict_apply ω (unitInterval.symm t.1), hsymm_nn]
+    rw [bridgeProjCLM_gluedRestrict_apply ω (unitInterval.symm t.val), hsymm_nn]
   have hcomp_fwd :
       (ContinuousMap.evalFinset J ∘ (bridgeProjCLM ∘ gluedRestrict)) =
         π ∘ (fun ω ↦ Jnn.restrict (brownianBridge 1 gluedWienerProcess · ω)) := by
     ext ω t
     simp only [Function.comp_apply, ContinuousMap.evalFinset_apply, Finset.restrict_def, π]
-    exact bridgeProjCLM_gluedRestrict_apply ω t.1
+    exact bridgeProjCLM_gluedRestrict_apply ω t.val
   rw [hcomp_rev, hcomp_fwd]
   exact (hid.comp hπ).map_eq
 
@@ -727,7 +737,7 @@ theorem ae_not_min_at_left_of_bridge_drift {x y : unitInterval} (hxy : x < y) (l
   rw [stdBrownianBridgeMeasure_eq_map_glued,
     Measure.map_apply (bridgeProjCLM.continuous.measurable.comp measurable_gluedRestrict)
       hE_closed.measurableSet]
-  let x₀ : ℝ≥0 := ⟨x.1, x.2.1⟩
+  let x₀ : ℝ≥0 := ⟨x.val, x.property.1⟩
   let τ : (ℕ → C(unitInterval, ℝ)) → WithTop ℝ≥0 := fun _ ↦ (x₀ : WithTop ℝ≥0)
   let S : ℝ≥0 → (ℕ → C(unitInterval, ℝ)) → ℝ := fun s ω ↦
     -shiftedBrownian gluedWienerProcess τ s ω
@@ -772,16 +782,17 @@ theorem ae_not_min_at_left_of_bridge_drift {x y : unitInterval} (hxy : x < y) (l
           (sub_nonneg.mpr (Subtype.coe_le_coe.mpr hxy.le))
           (by linarith [show (0 : ℝ) ≤ m from Nat.cast_nonneg m]))
       let t : unitInterval := ⟨(x : ℝ) + (s : ℝ),
-        add_nonneg x.2.1 s.coe_nonneg, by linarith [y.2.2]⟩
+        add_nonneg x.property.1 s.coe_nonneg, by linarith [y.property.2]⟩
       have ht_mem : t ∈ Set.Icc x y :=
         ⟨Subtype.coe_le_coe.mp (by dsimp [t]; linarith [s.coe_nonneg]),
           Subtype.coe_le_coe.mp (by dsimp [t]; linarith)⟩
       have hineq := hE t ht_mem
       simp only [Function.comp_apply, bridgeProjCLM_gluedRestrict_apply] at hineq
-      have hxt_eq : (⟨t.1, t.2.1⟩ : ℝ≥0) = s + x₀ :=
+      have hxt_eq : (⟨t.val, t.property.1⟩ : ℝ≥0) = s + x₀ :=
         NNReal.coe_injective (by change (x : ℝ) + (s : ℝ) = (s : ℝ) + (x : ℝ); ring)
-      have hx_le1 : (x₀ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp (show x.1 ≤ 1 from x.2.2)
-      have ht_le1 : (⟨t.1, t.2.1⟩ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2)
+      have hx_le1 : (x₀ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp (show x.val ≤ 1 from x.property.2)
+      have ht_le1 : (⟨t.val, t.property.1⟩ : ℝ≥0) ≤ 1 :=
+          NNReal.coe_le_coe.mp (show t.val ≤ 1 from t.property.2)
       rw [brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) hx_le1,
         brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) ht_le1, hxt_eq] at hineq
       have hS_eq : S s ω = -(gluedWienerProcess (s + x₀) ω - gluedWienerProcess x₀ ω) := rfl
@@ -905,7 +916,7 @@ theorem ae_near_zero_and_one_neg_stdBrownianBridge :
       exact hγ
     filter_upwards [ae_eval_zero_one_stdBrownianBridge, hnot] with γ ⟨h0, _⟩ ⟨t, ht, hlt⟩
     rw [h0] at hlt
-    have ht0 : 0 < (t : ℝ) := lt_of_le_of_ne t.2.1 fun heq ↦
+    have ht0 : 0 < (t : ℝ) := lt_of_le_of_ne t.property.1 fun heq ↦
       lt_irrefl (0 : ℝ) (by rwa [show t = 0 from Subtype.ext heq.symm, h0] at hlt)
     exact ⟨t, ht0, ht.2, hlt⟩
   have h1_seq : ∀ᵐ (γ : C(unitInterval, ℝ))

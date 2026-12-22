@@ -405,10 +405,10 @@ theorem not_isConnected_disconnectedPair : ¬ disconnectedPair.IsConnected := by
   intro hconn
   obtain ⟨g, hg⟩ := (disconnectedPair.isConnected_iff.mp hconn).2.exists_smul_eq (0 : Fin 4)
     (2 : Fin 4)
-  let σ : Equiv.Perm (Fin 4) := g.1
+  let σ : Equiv.Perm (Fin 4) := g.val
   have hmem : σ ∈
       Subgroup.closure {(1 : Equiv.Perm (Fin 4)), Equiv.swap 0 1 * Equiv.swap 2 3} := by
-    have h : σ ∈ disconnectedPair.monodromyGroup := g.2
+    have h : σ ∈ disconnectedPair.monodromyGroup := g.property
     rw [disconnectedPair.monodromyGroup_def] at h
     exact h
   have hinv : ∀ x : Fin 4, σ x < 2 ↔ x < 2 := by

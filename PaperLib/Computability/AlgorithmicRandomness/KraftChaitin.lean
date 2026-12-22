@@ -899,7 +899,7 @@ private lemma decodeExactReq_eq_some_iff {k : ℕ} {p : ℕ × List Bool} :
 
 /-- **Kraft–Chaitin Prefix-Complexity Bound (C.E. Request Set)** for `REPred (· ∈ S)`. -/
 theorem exists_prefixComplexity_le_of_rePred_kraft {S : Set (ℕ × List Bool)}
-    (hS : REPred (· ∈ S)) (hkraft : (∑' p : S, (2 : ℝ≥0∞)⁻¹ ^ p.1.1) ≤ 1) :
+    (hS : REPred (· ∈ S)) (hkraft : (∑' p : S, (2 : ℝ≥0∞)⁻¹ ^ p.val.1) ≤ 1) :
     ∃ c : ℕ, ∀ d σ, (d, σ) ∈ S → prefixComplexity σ ≤ d + c := by
   let req : ℕ →. ℕ × List Bool := fun k ↦ (Part.ofOption (decodeExactReq k)).bind fun p ↦
     (Part.assert (p ∈ S) fun _ ↦ Part.some ()).map fun _ ↦ p
@@ -911,16 +911,16 @@ theorem exists_prefixComplexity_le_of_rePred_kraft {S : Set (ℕ × List Bool)}
       decodeExactReq_eq_some_iff, Part.mem_map_iff, Part.mem_assert_iff, Part.mem_some_iff]
     exact ⟨fun ⟨_, hkq, _, ⟨hqS, _⟩, hqp⟩ ↦ ⟨hqp ▸ hkq, hqp ▸ hqS⟩,
       fun ⟨hk, hpS⟩ ↦ ⟨p, hk, (), ⟨hpS, trivial⟩, rfl⟩⟩
-  let g : S → ℕ := fun p ↦ encode p.1
+  let g : S → ℕ := fun p ↦ encode p.val
   have hg_inj : Function.Injective g := fun _ _ h ↦ Subtype.ext (encode_injective h)
   have hsupp : Function.support (partKraftWeight req) ⊆ Set.range g := fun k hk ↦ by
     rw [Function.mem_support] at hk
     have hdom : (req k).Dom := by by_contra hnd; exact hk (partKraftWeight_of_not_dom hnd)
     rcases Part.dom_iff_mem.mp hdom with ⟨p, hp⟩
     rcases hmem_req.mp hp with ⟨rfl, hpS⟩; exact ⟨⟨p, hpS⟩, rfl⟩
-  have htsum_eq : (∑' k : ℕ, partKraftWeight req k) = ∑' p : S, (2 : ℝ≥0∞)⁻¹ ^ p.1.1 :=
+  have htsum_eq : (∑' k : ℕ, partKraftWeight req k) = ∑' p : S, (2 : ℝ≥0∞)⁻¹ ^ p.val.1 :=
     (hg_inj.tsum_eq hsupp).symm.trans <|
-      tsum_congr fun p ↦ partKraftWeight_of_mem (hmem_req.mpr ⟨rfl, p.2⟩)
+      tsum_congr fun p ↦ partKraftWeight_of_mem (hmem_req.mpr ⟨rfl, p.property⟩)
   obtain ⟨c, hc⟩ := exists_prefixComplexity_le_of_partrec_kraft hreq (htsum_eq.trans_le hkraft)
   exact ⟨c, fun d σ hmem ↦ hc (encode (d, σ)) d σ (hmem_req.mpr ⟨rfl, hmem⟩)⟩
 end KraftChaitinMachine

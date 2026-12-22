@@ -5,7 +5,10 @@ public import PaperLib.Combinatorics.StructuralDecomposition.Twin
 public import Mathlib.Order.Lattice.Nat
 
 import Mathlib.Tactic.FinCases
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Twin-Width of Simple Graphs via Contraction Sequences
@@ -34,6 +37,11 @@ carriers over arbitrary universe-polymorphic vertex types `V : Type*`.
   `SimpleGraph.IsCograph.hasTwinWidthLe_zero`, `SimpleGraph.IsCograph.twinWidth_eq_zero`,
   `SimpleGraph.twinWidth_pathGraph_four`: width-zero characterization on cographs and exact
   unit twin-width witness on `pathGraph 4`.
+
+## References
+
+* Cyriac Antony, Manuel Lafond, Angelo Monti, Blerina Sinaimeri, *Pairwise Compatibility Graphs
+  of Unweighted Caterpillars*, arXiv:2610.14681 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -831,7 +839,7 @@ theorem HasTwinWidthLe.induce {k : ℕ} (h : G.HasTwinWidthLe k) (S : Set V) :
         have hUY : U ≠ Y := fun h ↦ hB (h ▸ hZne)
         exact ⟨⟨U, Or.inr ⟨hUY, hUX, hUP⟩, rfl⟩, hZne⟩
       · rintro ⟨⟨U, rfl | ⟨_, _, hUP⟩, rfl⟩, hZne⟩
-        · exact absurd hunion (Finset.nonempty_iff_ne_empty.mp hZne)
+        · exact absurd hunion (Finset.ne_empty_iff_nonempty.mpr hZne)
         · exact ⟨⟨U, hUP, rfl⟩, hZne⟩
   let rec hmap_rel : ∀ l : List (Finset (Finset V)),
       (∀ P ∈ l, IsFinsetPartition P) → IsContractionChain l → AdjOrStep (l.map restrictP)
@@ -904,7 +912,7 @@ theorem HasTwinWidthLe.of_areTwins {u v : V} (htw : G.AreTwins u v)
         left_inv := fun o ↦ by
           cases o with
           | none => simp
-          | some s => simp [show (s : V) ≠ v from s.2]
+          | some s => simp [show (s : V) ≠ v from s.property]
         right_inv := fun x ↦ by by_cases hx : x = v <;> simp [hx] }
   have : Fintype V := Fintype.ofFinite V
   let u' : ({v}ᶜ : Set V) := ⟨u, htw.ne⟩
@@ -918,7 +926,7 @@ theorem HasTwinWidthLe.of_areTwins {u v : V} (htw : G.AreTwins u v)
     · rintro (hxA | hxv)
       · exact hxA
       · split_ifs at hxv
-        · exact absurd (Finset.mem_singleton.mp hxv) x.2
+        · exact absurd (Finset.mem_singleton.mp hxv) x.property
         · cases hxv
     · intro hxA; exact Or.inl hxA
   have hliftPart_inj : Function.Injective liftPart := by
@@ -951,7 +959,7 @@ theorem HasTwinWidthLe.of_areTwins {u v : V} (htw : G.AreTwins u v)
           rw [hzv] at hzA
           simp only [liftPart, Finset.mem_union, Finset.mem_image] at hzA
           rcases hzA with ⟨x, _, hxv⟩ | hif
-          · exact absurd hxv x.2
+          · exact absurd hxv x.property
           · by_cases huA : u' ∈ A
             · exact huA
             · simp [huA] at hif
@@ -959,7 +967,7 @@ theorem HasTwinWidthLe.of_areTwins {u v : V} (htw : G.AreTwins u v)
           rw [hzv] at hzB
           simp only [liftPart, Finset.mem_union, Finset.mem_image] at hzB
           rcases hzB with ⟨x, _, hxv⟩ | hif
-          · exact absurd hxv x.2
+          · exact absurd hxv x.property
           · by_cases huB : u' ∈ B
             · exact huB
             · simp [huB] at hif
@@ -1011,7 +1019,7 @@ theorem HasTwinWidthLe.of_areTwins {u v : V} (htw : G.AreTwins u v)
           rw [hzv] at hz
           simp only [liftPart, Finset.mem_union, Finset.mem_image] at hz
           rcases hz with ⟨x, _, hxv⟩ | hif
-          · exact absurd hxv x.2
+          · exact absurd hxv x.property
           · by_cases huA : u' ∈ A
             · exact huA
             · simp [huA] at hif
@@ -1022,7 +1030,7 @@ theorem HasTwinWidthLe.of_areTwins {u v : V} (htw : G.AreTwins u v)
             rw [hEq] at hy
             simp only [liftPart, Finset.mem_union, Finset.mem_image] at hy
             rcases hy with ⟨x, _, hxv⟩ | hif
-            · exact absurd hxv x.2
+            · exact absurd hxv x.property
             · by_cases huB : u' ∈ B
               · exact huB
               · simp [huB] at hif
@@ -1040,7 +1048,7 @@ theorem HasTwinWidthLe.of_areTwins {u v : V} (htw : G.AreTwins u v)
           rw [hyv] at hy
           simp only [liftPart, Finset.mem_union, Finset.mem_image] at hy
           rcases hy with ⟨x, _, hxv⟩ | hif
-          · exact absurd hxv x.2
+          · exact absurd hxv x.property
           · by_cases huB : u' ∈ B
             · exact huB
             · simp [huB] at hif
@@ -1048,7 +1056,7 @@ theorem HasTwinWidthLe.of_areTwins {u v : V} (htw : G.AreTwins u v)
         have hau : (a : V) ≠ u := fun hEq ↦
           Finset.disjoint_left.mp hdisj ha ((Subtype.ext hEq : a = u') ▸ huB)
         rw [hyv, adj_comm (u := (a : V)) (v := v), adj_comm (u := (a : V)) (v := (u' : V))]
-        exact htw.symm.adj_iff a.2 hau
+        exact htw.symm.adj_iff a.property hau
       · exact ⟨⟨y, hyv⟩, (hliftPart_mem_coe B ⟨y, hyv⟩).mp hy, fun _ _ ↦ Iff.rfl⟩
     obtain ⟨⟨z₁, hz₁, y₁, hy₁, hadj⟩, ⟨z₂, hz₂, y₂, hy₂, hnot⟩⟩ := hmix
     obtain ⟨a₁, ha₁, hza₁⟩ := hmap z₁ hz₁
@@ -1095,10 +1103,10 @@ theorem HasTwinWidthLe.of_areTwins {u v : V} (htw : G.AreTwins u v)
         ext z; simp [u']
       · right
         have hlift_x : Finset.image Subtype.val {x} ∪ (if u' ∈ ({x} : Finset _) then {v} else ∅) =
-            {x.1} := by ext z; simp [Ne.symm hxu]
+            {x.val} := by ext z; simp [Ne.symm hxu]
         rw [hlift_x]
-        refine ⟨?_, ?_, ⟨x.1, rfl⟩⟩
-        · intro hEq; exact x.2 (Finset.singleton_inj.mp hEq)
+        refine ⟨?_, ?_, ⟨x.val, rfl⟩⟩
+        · intro hEq; exact x.property (Finset.singleton_inj.mp hEq)
         · intro hEq; exact hxu (Subtype.ext (Finset.singleton_inj.mp hEq))
     · rintro (rfl | ⟨hZv, hZu, z, rfl⟩)
       · refine ⟨{u'}, ⟨u', rfl⟩, ?_⟩

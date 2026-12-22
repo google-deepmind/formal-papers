@@ -5,6 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Pow
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Integral.CircleAverage
@@ -57,6 +59,11 @@ bounded point-evaluation and Taylor coefficient functionals, and the conjugation
 * `Complex.DiskBergmanSpace.monomial`, `Complex.DiskBergmanSpace.instNontrivial`,
   `Complex.DiskBergmanSpace.norm_monomial_rpow`, `Complex.DiskBergmanSpace.conjInvolution`:
   monomials, explicit monomial norms, and the conjugate-linear isometric involution.
+
+## References
+
+* Vincent Béhani, *Linear dynamics of an operator associated to the Collatz map*,
+  arXiv:2303.03203 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,8 +147,10 @@ theorem integrable_diskAreaMeasure_iff {E : Type*} [NormedAddCommGroup E] {g : �
 to Lebesgue measure restricted to `Metric.ball (0 : ℂ) 1`. -/
 theorem memLp_diskAreaMeasure_iff {E : Type*} [NormedAddCommGroup E] {g : ℂ → E} {q : ℝ≥0∞} :
     MemLp g q diskAreaMeasure ↔ MemLp g q (volume.restrict (ball (0 : ℂ) 1)) := by
-  rw [diskAreaMeasure_def, memLp_iff, memLp_iff,
-    eLpNorm_smul_measure_of_ne_zero ofReal_pi_inv_ne_zero, smul_eq_mul]
+  have : IsFiniteMeasure (volume.restrict (ball (0 : ℂ) 1)) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact measure_ball_lt_top⟩
+  rw [memLp_iff_eLpNorm_of_isFiniteMeasure, memLp_iff_eLpNorm_of_isFiniteMeasure,
+    diskAreaMeasure_def, eLpNorm_smul_measure_of_ne_zero ofReal_pi_inv_ne_zero, smul_eq_mul]
   have hpow_ne : (ENNReal.ofReal Real.pi⁻¹) ^ (1 / q).toReal ≠ 0 :=
     (ENNReal.rpow_pos (ENNReal.ofReal_pos.mpr (inv_pos.mpr Real.pi_pos))
       ENNReal.ofReal_ne_top).ne'
@@ -407,7 +416,7 @@ theorem setIntegral_star_pow_mul_pow_diskAreaMeasure {r : ℝ} (hr0 : 0 ≤ r) (
       have hexp : star (Complex.exp (θ * Complex.I)) = Complex.exp (-(θ * Complex.I)) := by
         rw [Complex.star_def, ← Complex.exp_conj]; simp
       simp only [circleMap, zero_add, mul_pow, star_mul', star_pow, hstar_ρ, hexp]
-      rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+      rw [← exp_natCast_mul, ← exp_natCast_mul]
       rw [show ((ρ : ℂ) ^ m * Complex.exp (m * -(θ * Complex.I))) *
             ((ρ : ℂ) ^ n * Complex.exp (n * (θ * Complex.I))) =
           ((ρ : ℂ) ^ m * (ρ : ℂ) ^ n) *

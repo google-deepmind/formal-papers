@@ -410,13 +410,13 @@ private lemma exists_relTrace_eq_id_of_isRelProjective {H : Subgroup G} [H.Finit
   simp only [Representation.IntertwiningMap.toLinearMap_apply, Rep.hom_id,
     Representation.IntertwiningMap.id_apply]
   rw [relTrace_eq_sum_rightRel H]
-  have hval (g : G) : ψ.hom (M.ρ g m) = ((σ ≫ θ.hom).hom m).1 g := by
-    have hv : ψ.hom (M.ρ g m) = ((σ ≫ θ.hom).hom (M.ρ g m)).1 1 := rfl
-    have hcomm := congrArg (fun f : Rep.coind H.subtype (Rep.res H.subtype M) ↦ f.1 1)
+  have hval (g : G) : ψ.hom (M.ρ g m) = ((σ ≫ θ.hom).hom m).val g := by
+    have hv : ψ.hom (M.ρ g m) = ((σ ≫ θ.hom).hom (M.ρ g m)).val 1 := rfl
+    have hcomm := congrArg (fun f : Rep.coind H.subtype (Rep.res H.subtype M) ↦ f.val 1)
       (Rep.hom_comm_apply (σ ≫ θ.hom) g m)
-    have hcoind : (((Rep.coind H.subtype (Rep.res H.subtype M)).ρ g) ((σ ≫ θ.hom).hom m)).1 1 =
-        ((σ ≫ θ.hom).hom m).1 g := by
-      change ((σ ≫ θ.hom).hom m).1 (1 * g) = _
+    have hcoind : (((Rep.coind H.subtype (Rep.res H.subtype M)).ρ g) ((σ ≫ θ.hom).hom m)).val 1 =
+        ((σ ≫ θ.hom).hom m).val g := by
+      change ((σ ≫ θ.hom).hom m).val (1 * g) = _
       rw [one_mul]
     exact hv.trans (hcomm.trans hcoind)
   simp_rw [hval]
@@ -475,8 +475,8 @@ private lemma exists_relTrace_eq_id_of_exists_retraction_coind {H : Subgroup G} 
     refine Subtype.ext (funext fun g ↦ ?_)
     simp only [AddSubmonoidClass.coe_finsetSum, Finset.sum_apply]
     change M.ρ g m = ∑ q : Quotient (QuotientGroup.rightRel H),
-      (ι₁.hom (M.ρ q.out m)).1 (g * q.out⁻¹)
-    have hι (y : M) (x : G) : (ι₁.hom y).1 x =
+      (ι₁.hom (M.ρ q.out m)).val (g * q.out⁻¹)
+    have hι (y : M) (x : G) : (ι₁.hom y).val x =
         Rep.indToCoindAux (Rep.res H.subtype M') 1 y x := by
       have h1 : ι₁.hom y =
           θ.hom.hom (Representation.IndV.mk H.subtype (Rep.res H.subtype M').ρ 1 y) := rfl
@@ -499,7 +499,7 @@ private lemma exists_relTrace_eq_id_of_exists_retraction_coind {H : Subgroup G} 
       have hs' : (s : G) * 1 = g * q.out⁻¹ := hs
       refine (Quotient.out_eq q).symm.trans (Quotient.sound (QuotientGroup.rightRel_apply.mpr ?_))
       rw [← hs', mul_one]
-      exact s.2
+      exact s.property
     · simp
   have hπm := congrArg (fun f : M ⟶ M ↦ f.hom m) hπ
   simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply] at hπm
@@ -623,7 +623,7 @@ theorem IsRelProjective.mono {K H : Subgroup G} (hKH : K ≤ H) {M : Rep.{max u 
   intro X Y p f ⟨sH, hsH⟩
   refine hM p f ⟨Rep.ofHom ⟨sH.hom.toLinearMap, fun x ↦ by
     ext y
-    exact Rep.hom_comm_apply sH ⟨x.1, hKH x.2⟩ y⟩, ?_⟩
+    exact Rep.hom_comm_apply sH ⟨x.val, hKH x.property⟩ y⟩, ?_⟩
   refine Rep.hom_ext (Representation.IntertwiningMap.ext ?_)
   have hlin := congrArg (fun φ : Rep.res H.subtype Y ⟶
     Rep.res H.subtype Y ↦ φ.hom.toLinearMap) hsH

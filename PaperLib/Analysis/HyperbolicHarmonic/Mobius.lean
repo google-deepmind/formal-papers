@@ -41,6 +41,12 @@ Möbius–orthogonal composition law.
   law `φ_a(φ_z(w)) = φ_{φ_a(z)}(U w)` on `closedBall 0 1`.
 * `Real.unitBallMobius_planar_witness`: explicit planar evaluation and Jacobian benchmark on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Adel Khalfallah, Fathi Haggui, Miodrag Mateljević, *Khavinson conjecture for hyperbolic
+  harmonic functions on the unit ball*, arXiv:2103.00638 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -430,12 +436,13 @@ theorem continuousOn_unitBallMobius_closedBall {a : E} (ha : a ∈ Metric.ball (
 `Metric.sphere (0 : E) 1`. -/
 noncomputable def unitBallMobiusSphere {a : E} (ha : a ∈ Metric.ball (0 : E) 1)
     (η : Metric.sphere (0 : E) 1) : Metric.sphere (0 : E) 1 :=
-  ⟨unitBallMobius a η, mapsTo_sphere_unitBallMobius ha η.2⟩
+  ⟨unitBallMobius a η, mapsTo_sphere_unitBallMobius ha η.property⟩
 
 /-- Unfolding equation for `Real.unitBallMobiusSphere`. -/
 theorem unitBallMobiusSphere_def {a : E} (ha : a ∈ Metric.ball (0 : E) 1)
     (η : Metric.sphere (0 : E) 1) :
-    unitBallMobiusSphere ha η = ⟨unitBallMobius a η, mapsTo_sphere_unitBallMobius ha η.2⟩ := by rfl
+    unitBallMobiusSphere ha η =
+      ⟨unitBallMobius a η, mapsTo_sphere_unitBallMobius ha η.property⟩ := by rfl
 
 @[simp] theorem coe_unitBallMobiusSphere {a : E} (ha : a ∈ Metric.ball (0 : E) 1)
     (η : Metric.sphere (0 : E) 1) :
@@ -444,7 +451,7 @@ theorem unitBallMobiusSphere_def {a : E} (ha : a ∈ Metric.ball (0 : E) 1)
 /-- `unitBallMobiusSphere ha` is an involution on `Metric.sphere (0 : E) 1`. -/
 theorem unitBallMobiusSphere_involutive {a : E} (ha : a ∈ Metric.ball (0 : E) 1) :
     Function.Involutive (unitBallMobiusSphere ha) := fun η ↦
-  Subtype.ext (unitBallMobius_unitBallMobius ha (sphere_subset_closedBall η.2))
+  Subtype.ext (unitBallMobius_unitBallMobius ha (sphere_subset_closedBall η.property))
 
 @[simp] theorem unitBallMobiusSphere_unitBallMobiusSphere {a : E}
     (ha : a ∈ Metric.ball (0 : E) 1) (η : Metric.sphere (0 : E) 1) :
@@ -454,8 +461,8 @@ theorem unitBallMobiusSphere_involutive {a : E} (ha : a ∈ Metric.ball (0 : E) 
 /-- `unitBallMobiusSphere ha` is continuous on `Metric.sphere (0 : E) 1`. -/
 theorem continuous_unitBallMobiusSphere {a : E} (ha : a ∈ Metric.ball (0 : E) 1) :
     Continuous (unitBallMobiusSphere ha) :=
-  ((continuousOn_unitBallMobius_closedBall ha).comp_continuous continuous_subtype_val
-    fun η ↦ sphere_subset_closedBall η.2).subtype_mk _
+  ((continuousOn_unitBallMobius_closedBall ha).comp_continuous continuous_subtypeVal
+    fun η ↦ sphere_subset_closedBall η.property).subtype_mk _
 
 /-- `unitBallMobiusSphere ha` is Borel-measurable on `Metric.sphere (0 : E) 1`. -/
 theorem measurable_unitBallMobiusSphere [MeasurableSpace E] [BorelSpace E]

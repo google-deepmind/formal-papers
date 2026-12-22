@@ -722,7 +722,7 @@ noncomputable instance instGroupMaxGroupQuotient {S : Type*} [InverseSemigroup S
     Group (MaxGroupQuotient S) where
   one := mkMaxGroupQuotient (star (Classical.arbitrary S) * Classical.arbitrary S)
   inv := Quotient.map' star fun _ _ h ↦ star_rel_of_rel (minGroupCon S) h
-  one_mul q := Quotient.inductionOn' q fun x ↦ by
+  one_mul q := Quotient.inductionOn q fun x ↦ by
     let a₀ : S := Classical.arbitrary S
     change mkMaxGroupQuotient ((star a₀ * a₀) * x) = mkMaxGroupQuotient x
     rw [mkMaxGroupQuotient_eq_iff]
@@ -732,7 +732,7 @@ noncomputable instance instGroupMaxGroupQuotient {S : Type*} [InverseSemigroup S
     have hmul : minGroupCon S ((star a₀ * a₀) * x) ((x * star x) * x) :=
       (minGroupCon S).mul hx ((minGroupCon S).refl x)
     rwa [InverseSemigroup.mul_star_mul_self] at hmul
-  mul_one q := Quotient.inductionOn' q fun x ↦ by
+  mul_one q := Quotient.inductionOn q fun x ↦ by
     let a₀ : S := Classical.arbitrary S
     change mkMaxGroupQuotient (x * (star a₀ * a₀)) = mkMaxGroupQuotient x
     rw [mkMaxGroupQuotient_eq_iff]
@@ -744,7 +744,7 @@ noncomputable instance instGroupMaxGroupQuotient {S : Type*} [InverseSemigroup S
     have hself : x * (star x * x) = x :=
       (mul_assoc x (star x) x).symm.trans (InverseSemigroup.mul_star_mul_self x)
     rwa [hself] at hmul
-  inv_mul_cancel q := Quotient.inductionOn' q fun x ↦ by
+  inv_mul_cancel q := Quotient.inductionOn q fun x ↦ by
     let a₀ : S := Classical.arbitrary S
     change mkMaxGroupQuotient (star x * x) = mkMaxGroupQuotient (star a₀ * a₀)
     rw [mkMaxGroupQuotient_eq_iff]

@@ -36,6 +36,11 @@ standard Lean axioms:
 - `ProbabilityTheory.integral_ctNeutralSFS_eq_intervalIntegral`
 - `ProbabilityTheory.integral_ctNeutralSFS`
 - `ProbabilityTheory.isEquivalent_integral_ctNeutralSFS`
+
+## References
+
+* Céline Bonnet, Hélène Leman, *Site frequency spectrum of a rescued population under rare
+  resistant mutations*, arXiv:2303.04069 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,7 +97,7 @@ private lemma card_binaryWords (m : ℕ) : (binaryWords m).card = 2 ^ m := by
 private lemma tsum_ennreal_binaryWords_ne_nil {f : List ℕ → ℝ≥0∞}
     (hnil : f [] = 0) (hzero : ∀ u, ¬ (∀ j ∈ u, j < 2) → f u = 0) :
     (∑' u : List ℕ, f u) = ∑' k : ℕ, ∑ u ∈ binaryWords (k + 1), f u := by
-  let e : (Σ k : ℕ, {u // u ∈ binaryWords (k + 1)}) → List ℕ := fun x ↦ x.2.1
+  let e : (Σ k : ℕ, {u // u ∈ binaryWords (k + 1)}) → List ℕ := fun x ↦ x.2.val
   have hinj : Function.Injective e := by
     rintro ⟨k₁, u₁, hu₁⟩ ⟨k₂, u₂, hu₂⟩ (heq : u₁ = u₂)
     subst heq
@@ -102,7 +107,7 @@ private lemma tsum_ennreal_binaryWords_ne_nil {f : List ℕ → ℝ≥0∞}
     subst hk; rfl
   have heq : ∑' u : List ℕ, f u =
       ∑' x : Σ k : ℕ, {u // u ∈ binaryWords (k + 1)}, f (e x) := by
-    refine tsum_eq_tsum_of_ne_zero_bij (fun x ↦ e x.1) ?_ ?_ (fun _ ↦ rfl)
+    refine tsum_eq_tsum_of_ne_zero_bij (fun x ↦ e x.val) ?_ ?_ (fun _ ↦ rfl)
     · intro x y hxy; exact Subtype.ext (hinj hxy)
     · intro u hu
       have hne : u ≠ [] := by intro h; subst h; exact hu hnil

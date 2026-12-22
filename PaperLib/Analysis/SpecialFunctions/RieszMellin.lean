@@ -5,9 +5,12 @@ public import Mathlib.Basic.Real.Sign
 
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Integrals.CosinePower
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # Riesz--Mellin Kernel Constants, Half-Line Integrals, and $\mathrm{sinc}^2$ Identities
@@ -45,6 +48,12 @@ $(0, \infty)$, and the $\csc^2$ and $\mathrm{sinc}^2$ partial-fraction identitie
   partial-fraction expansion $\sum_{m \in \mathbb{Z}} (z + m\pi)^{-2} = \sin^{-2} z$, the
   unconditional partition of unity $\sum_{m \in \mathbb{Z}} \mathrm{sinc}^2(z + m\pi) = 1$, and
   the odd reciprocal-square series $\sum_{m \in \mathbb{Z}} (2m + 1)^{-2} = \pi^2 / 4$.
+
+## References
+
+* Piotr Garbaczewski, Mariusz Żaba, *Levy processes in bounded domains: Path-wise reflection
+  scenarios and signatures of confinement*, arXiv:2201.09582 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -747,7 +756,7 @@ theorem hasSum_odd_inv_sq_ne :
 /-- Punctured odd reciprocal-square series (subtype form):
 `∑_{m : {m : ℤ // m ≠ 0 ∧ m ≠ -1}} ((2 * m + 1) ^ 2)⁻¹ = π ^ 2 / 4 - 2`. -/
 theorem hasSum_odd_inv_sq_subtype :
-    HasSum (fun m : {m : ℤ // m ≠ 0 ∧ m ≠ -1} ↦ ((2 * (m.1 : ℝ) + 1) ^ 2)⁻¹)
+    HasSum (fun m : {m : ℤ // m ≠ 0 ∧ m ≠ -1} ↦ ((2 * (m.val : ℝ) + 1) ^ 2)⁻¹)
       (π ^ 2 / 4 - 2) := by
   have hsub : HasSum ((fun m : ℤ ↦ ((2 * (m : ℝ) + 1) ^ 2)⁻¹) ∘
       (Subtype.val : ({m : ℤ | m ≠ 0 ∧ m ≠ -1}) → ℤ)) (π ^ 2 / 4 - 2) := by

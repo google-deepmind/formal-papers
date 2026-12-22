@@ -112,6 +112,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   (2nd printing 1989), ISBN 3-540-64243-9.
 * F. R. Gantmacher, *The Theory of Matrices*, Chelsea Publishing Company, New York, 1984
   (original 1959).
+* L. B. Drissi, S. Lounis, E. H. Saidi, *Higher order topological matter and fractional chiral
+  states*, arXiv:2211.02362 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -147,9 +149,9 @@ theorem LinearEquiv.comp_comp_symm_eq_neg_of_comp_eq_neg_comp (e : M ≃ₗ[R] M
     e.toLinearMap ∘ₗ f ∘ₗ e.symm.toLinearMap = -f := by
   ext x
   have hx := LinearMap.congr_fun hanti (e.symm x)
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, coe_toLinearMap,
     LinearEquiv.apply_symm_apply, LinearMap.neg_apply] at hx
-  simpa only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simpa only [LinearMap.coe_comp, coe_toLinearMap, Function.comp_apply,
     LinearMap.neg_apply] using neg_eq_iff_eq_neg.mp hx.symm
 
 /-- Over any ring $R$, if $f \in \mathrm{End}_R(M)$ anticommutes with a linear equivalence
@@ -160,7 +162,7 @@ theorem LinearEquiv.symm_comp_comp_eq_neg_of_comp_eq_neg_comp (e : M ≃ₗ[R] M
   ext x
   apply e.injective
   have hx := LinearMap.congr_fun hanti x
-  simpa only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simpa only [LinearMap.coe_comp, coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply, LinearMap.neg_apply, map_neg] using hx
 
 /-- Over any ring $R$, if $f \in \mathrm{End}_R(M)$ anticommutes with $e : M \simeq_R M$, then the

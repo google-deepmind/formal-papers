@@ -1,9 +1,9 @@
 module
 
-public import CslibFrontier.Computability.DecisionTree.CanonicalTree
-public import CslibFrontier.Foundations.BooleanAnalysis.Fourier
-import CslibFrontier.Computability.DecisionTree.Switching
-import CslibFrontier.Foundations.Data.BitString.PartialAssignment.Counting
+public import PaperLib.Combinatorics.BooleanFunction.CertificateSwitching
+public import PaperLib.Combinatorics.BooleanFunction.FourierGrowth
+public import PaperLib.Combinatorics.BooleanFunction.ParitySpace
+
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
@@ -49,8 +49,128 @@ public section
 
 noncomputable section
 
-open Finset Cslib Cslib.BitString Cslib.DecisionTree Cslib.Logic.PL
+open Finset
 open scoped BigOperators
+
+namespace PaperLib.BooleanFunction
+
+/-! ### Partial assignment extensions and canonical DNF query paths -/
+
+/-- `ρ` extends `ρ₀` if every coordinate fixed by `ρ₀` retains the same value in `ρ`. -/
+@[expose] def PartialAssignment.Extends {ι : Type*} (ρ ρ₀ : PartialAssignment ι) : Prop :=
+  ∀ i b, ρ₀ i = some b → ρ i = some b
+
+private lemma PartialAssignment.mem_free_iff {ι : Type*} [Fintype ι] {ρ : PartialAssignment ι}
+    {i : ι} : i ∈ ρ.free ↔ ρ i = none := by
+  simp [PartialAssignment.free]
+
+/-- If `ρ` extends `ρ₀`, then every free coordinate of `ρ` is also free in `ρ₀`. -/
+theorem PartialAssignment.Extends.free_subset {ι : Type*} [Fintype ι]
+    {ρ ρ₀ : PartialAssignment ι} (h : ρ.Extends ρ₀) : ρ.free ⊆ ρ₀.free := by
+  intro i hi
+  rw [PartialAssignment.mem_free_iff] at hi ⊢
+  cases hρ₀ : ρ₀ i with
+  | none => rfl
+  | some b =>
+    have := h i b hρ₀
+    rw [this] at hi
+    exact absurd hi (by simp)
+
+/-- Assign a finite set `S` of coordinates of `ρ` according to `x`. -/
+@[expose] def PartialAssignment.assign {ι : Type*} [DecidableEq ι]
+    (ρ : PartialAssignment ι) (S : Finset ι) (x : ι → Bool) : PartialAssignment ι :=
+  fun i ↦ if i ∈ S then some (x i) else ρ i
+
+/-- The free coordinates after assigning `S` are `ρ.free \ S`. -/
+theorem PartialAssignment.free_assign {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (ρ : PartialAssignment ι) (S : Finset ι) (x : ι → Bool) :
+    (ρ.assign S x).free = ρ.free \ S := by
+  ext i
+  simp only [PartialAssignment.mem_free_iff, PartialAssignment.assign, mem_sdiff]
+  by_cases hi : i ∈ S <;> simp [hi]
+
+/-- The finset of all extensions of `ρ₀` having exactly `ℓ` free coordinates. -/
+@[expose] def PartialAssignment.extensions {ι : Type*} [Fintype ι]
+    (ρ₀ : PartialAssignment ι) (ℓ : ℕ) : Finset (PartialAssignment ι) := by
+  classical
+  exact Finset.univ.filter fun ρ ↦ ρ.Extends ρ₀ ∧ #ρ.free = ℓ
+
+/-- Membership characterization for `PartialAssignment.extensions`. -/
+theorem PartialAssignment.mem_extensions {ι : Type*} [Fintype ι]
+    {ρ₀ ρ : PartialAssignment ι} {ℓ : ℕ} :
+    ρ ∈ ρ₀.extensions ℓ ↔ ρ.Extends ρ₀ ∧ #ρ.free = ℓ := by
+  classical
+  simp [PartialAssignment.extensions]
+
+/-- Whether a conjunctive term `t` is falsified by partial assignment `ρ`. -/
+@[expose] def Term.falsified {ι : Type*} (t : Term ι) (ρ : PartialAssignment ι) : Bool :=
+  t.any fun l ↦ ρ l.1 == some (!l.2)
+
+/-- List of coordinates occurring in `t` that are left free (`none`) by `ρ`. -/
+@[expose] def Term.freeVars {ι : Type*} (t : Term ι) (ρ : PartialAssignment ι) : List ι :=
+  (t.filter fun l ↦ (ρ l.1).isNone).map Prod.fst
+
+/-- First term of `F` not falsified by `ρ`. -/
+@[expose] def DNF.firstTerm {ι : Type*} (F : DNF ι) (ρ : PartialAssignment ι) :
+    Option (Term ι) :=
+  F.find? fun t ↦ !t.falsified ρ
+
+/-- Variables queried in the first block of the canonical decision tree of `F` under `ρ`. -/
+@[expose] def DNF.queried {ι : Type*} (F : DNF ι) (ρ : PartialAssignment ι) : List ι :=
+  match F.firstTerm ρ with
+  | none => []
+  | some t => t.freeVars ρ
+
+/-- Every variable queried by `F` at `ρ` is free in `ρ`. -/
+theorem DNF.toFinset_queried_subset_free {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {F : DNF ι} {ρ : PartialAssignment ι} :
+    (F.queried ρ).toFinset ⊆ ρ.free := by
+  intro i hi
+  rw [List.mem_toFinset] at hi
+  unfold DNF.queried at hi
+  cases ht : F.firstTerm ρ with
+  | none => simp [ht] at hi
+  | some t =>
+    rw [ht] at hi
+    simp only [Term.freeVars, List.mem_map, List.mem_filter, Option.isNone_iff_eq_none] at hi
+    obtain ⟨l, ⟨_, hnone⟩, rfl⟩ := hi
+    exact PartialAssignment.mem_free_iff.mpr hnone
+
+/-- When `F.queried ρ` is nonempty, assigning those variables strictly decreases `#ρ.free`. -/
+theorem DNF.card_free_assign_lt {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {F : DNF ι} {ρ : PartialAssignment ι} (h : F.queried ρ ≠ []) (x : ι → Bool) :
+    #(ρ.assign (F.queried ρ).toFinset x).free < #ρ.free := by
+  rw [PartialAssignment.free_assign, card_sdiff_of_subset DNF.toFinset_queried_subset_free]
+  have hpos : 0 < #(F.queried ρ).toFinset := by
+    obtain ⟨v, vs, hq⟩ := List.exists_cons_of_ne_nil h
+    exact card_pos.mpr ⟨v, List.mem_toFinset.mpr (hq ▸ List.mem_cons_self)⟩
+  have hle : #(F.queried ρ).toFinset ≤ #ρ.free := card_le_card DNF.toFinset_queried_subset_free
+  omega
+
+/-- Length of the canonical decision-tree query path of `F` starting at `ρ` along `x`. -/
+@[expose] def DNF.pathLength {ι : Type*} [Fintype ι] [DecidableEq ι] (F : DNF ι)
+    (ρ : PartialAssignment ι) (x : ι → Bool) : ℕ :=
+  if _h : F.queried ρ = [] then 0
+  else (F.queried ρ).length + F.pathLength (ρ.assign (F.queried ρ).toFinset x) x
+termination_by #ρ.free
+decreasing_by exact DNF.card_free_assign_lt _h x
+
+/-- `F.pathLength ρ x = 0` when no variables are queried at `ρ`. -/
+theorem DNF.pathLength_of_queried_eq_nil {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {F : DNF ι} {ρ : PartialAssignment ι} {x : ι → Bool} (h : F.queried ρ = []) :
+    F.pathLength ρ x = 0 := by
+  rw [DNF.pathLength, dite_eq_left h]
+
+/-- Recursive unfolding of `F.pathLength ρ x` when `F.queried ρ ≠ []`. -/
+theorem DNF.pathLength_of_queried_ne_nil {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {F : DNF ι} {ρ : PartialAssignment ι} {x : ι → Bool} (h : F.queried ρ ≠ []) :
+    F.pathLength ρ x =
+      (F.queried ρ).length + F.pathLength (ρ.assign (F.queried ρ).toFinset x) x := by
+  rw [DNF.pathLength, dite_eq_right h]
+
+end PaperLib.BooleanFunction
+
+open PaperLib.BooleanFunction
 
 namespace PaperLib.Computability
 
@@ -177,6 +297,21 @@ theorem ptreeValid_mono {ι : Type*} [DecidableEq ι] {P Q : PartialAssignment �
 
 /-! ### `p`-random restrictions relative to a base restriction `ρ₀` -/
 
+private lemma chi_eq_prod_signVal' {ι : Type*} (S : Finset ι) (x : ι → Bool) :
+    chi ℝ S x = ∏ i ∈ S, signVal (x i) :=
+  prod_congr rfl fun i _ ↦ by cases x i <;> simp [signVal]
+
+private lemma chi_update_of_mem' {ι : Type*} [DecidableEq ι] {S : Finset ι} {i : ι} (hi : i ∈ S)
+    (x : ι → Bool) (b : Bool) :
+    chi ℝ S (Function.update x i b) = (-1 : ℝ) ^ b.toNat * chi ℝ (S.erase i) x := by
+  rw [chi, ← mul_prod_erase S _ hi, Function.update_self, chi]
+  congr 1
+  exact prod_congr rfl fun j hj ↦ by rw [Function.update_of_ne (ne_of_mem_erase hj)]
+
+private lemma mem_free_iff' {ι : Type*} [Fintype ι] {ρ : PartialAssignment ι} {i : ι} :
+    i ∈ ρ.free ↔ ρ i = none := by
+  simp [PartialAssignment.free]
+
 section RandomRestrictions
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -184,8 +319,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- Probability weight of a restriction `ρ` extending `ρ₀` under the `p`-random restriction
 distribution on `ρ₀.free`: each free variable of `ρ₀` stays free with probability `p` and is fixed
 to `false` or `true` with probability `(1 - p) / 2` each. -/
-@[expose] def randomRestrictionWeight (p : ℝ) (ρ₀ ρ : PartialAssignment ι) : ℝ :=
-  if ρ.Extends ρ₀ then
+@[expose] def randomRestrictionWeight (p : ℝ) (ρ₀ ρ : PartialAssignment ι) : ℝ := by
+  classical
+  exact if ρ.Extends ρ₀ then
     p ^ #ρ.free * ((1 - p) / 2) ^ (#ρ₀.free - #ρ.free)
   else 0
 
@@ -194,17 +330,20 @@ theorem randomRestrictionWeight_eq_of_extends {p : ℝ} {ρ₀ ρ : PartialAssig
     (h : ρ.Extends ρ₀) :
     randomRestrictionWeight p ρ₀ ρ =
       p ^ #ρ.free * ((1 - p) / 2) ^ (#ρ₀.free - #ρ.free) := by
+  classical
   simp [randomRestrictionWeight, h]
 
 omit [DecidableEq ι] in
 theorem randomRestrictionWeight_eq_zero_of_not_extends {p : ℝ} {ρ₀ ρ : PartialAssignment ι}
     (h : ¬ ρ.Extends ρ₀) :
     randomRestrictionWeight p ρ₀ ρ = 0 := by
+  classical
   simp [randomRestrictionWeight, h]
 
 omit [DecidableEq ι] in
 theorem randomRestrictionWeight_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (ρ₀ ρ : PartialAssignment ι) : 0 ≤ randomRestrictionWeight p ρ₀ ρ := by
+  classical
   unfold randomRestrictionWeight
   split_ifs
   · positivity
@@ -231,19 +370,19 @@ private lemma randomRestrictionWeight_eq_prod {p : ℝ} (ρ₀ ρ : PartialAssig
       · rw [ite_eq_left hi₀]
         cases hρi : ρ i with
         | none =>
-          have hm : i ∈ ρ.free := PartialAssignment.mem_free.2 hρi
+          have hm : i ∈ ρ.free := by simp [PartialAssignment.free, hρi]
           simp [hm]
         | some b =>
-          have hm : i ∉ ρ.free := by simp [PartialAssignment.mem_free, hρi]
-          have hm₀ : i ∈ ρ₀.free := PartialAssignment.mem_free.2 hi₀
+          have hm : i ∉ ρ.free := by simp [PartialAssignment.free, hρi]
+          have hm₀ : i ∈ ρ₀.free := by simp [PartialAssignment.free, hi₀]
           simp [hm, mem_sdiff, hm₀]
       · rw [ite_eq_right hi₀]
         cases hρ₀ : ρ₀ i with
         | none => exact absurd hρ₀ hi₀
         | some b =>
           have hρb : ρ i = some b := hext i b hρ₀
-          have hm : i ∉ ρ.free := by simp [PartialAssignment.mem_free, hρb]
-          have hm₀ : i ∉ ρ₀.free := by simp [PartialAssignment.mem_free, hρ₀]
+          have hm : i ∉ ρ.free := by simp [PartialAssignment.free, hρb]
+          have hm₀ : i ∉ ρ₀.free := by simp [PartialAssignment.free, hρ₀]
           simp [hρb, hm, mem_sdiff, hm₀]
     simp_rw [hsplit]
     rw [prod_ite, prod_const, prod_ite, prod_const, prod_const_one, mul_one]
@@ -303,7 +442,7 @@ theorem sum_randomRestrictionWeight_mul_chi {p : ℝ} (ρ₀ : PartialAssignment
     else if o = ρ₀ i then (if i ∈ U then signVal (ρ₀.fill x i) else 1) else 0
   have hterm (ρ : PartialAssignment ι) :
       randomRestrictionWeight p ρ₀ ρ * chi ℝ U (ρ.fill x) = ∏ i : ι, w i (ρ i) := by
-    rw [randomRestrictionWeight_eq_prod, chi_eq_prod_signVal, ← univ_inter U,
+    rw [randomRestrictionWeight_eq_prod, chi_eq_prod_signVal', ← univ_inter U,
       (prod_ite_mem univ U (fun i ↦ signVal (ρ.fill x i))).symm, ← prod_mul_distrib]
     refine prod_congr rfl fun i _ ↦ ?_
     dsimp [w]
@@ -320,7 +459,7 @@ theorem sum_randomRestrictionWeight_mul_chi {p : ℝ} (ρ₀ : PartialAssignment
       ∑ ρ : ι → Option Bool, ∏ i : ι, w i (ρ i) :=
     sum_congr rfl fun ρ _ ↦ hterm ρ
   have hchi_prod : chi ℝ U (ρ₀.fill x) = ∏ i : ι, if i ∈ U then signVal (ρ₀.fill x i) else 1 := by
-    rw [prod_ite_mem, univ_inter, chi_eq_prod_signVal]
+    rw [prod_ite_mem, univ_inter, chi_eq_prod_signVal']
   have hpow : p ^ #(U ∩ ρ₀.free) = ∏ i : ι, if i ∈ U ∩ ρ₀.free then p else 1 := by
     rw [prod_ite, prod_const, prod_const_one, mul_one]
     congr 2; ext i; simp
@@ -328,13 +467,13 @@ theorem sum_randomRestrictionWeight_mul_chi {p : ℝ} (ρ₀ : PartialAssignment
   refine prod_congr rfl fun i _ ↦ ?_
   dsimp [w]
   by_cases hi₀ : ρ₀ i = none
-  · have hm₀ : i ∈ ρ₀.free := PartialAssignment.mem_free.2 hi₀
+  · have hm₀ : i ∈ ρ₀.free := mem_free_iff'.2 hi₀
     simp only [hi₀, ↓reduceIte, mem_inter, hm₀, and_true]
     rw [Fintype.sum_option, Fintype.sum_bool]
     by_cases hiU : i ∈ U
     · simp [hiU, PartialAssignment.fill, hi₀, signVal]
     · simp [hiU]
-  · have hm₀ : i ∉ ρ₀.free := by simp [PartialAssignment.mem_free, hi₀]
+  · have hm₀ : i ∉ ρ₀.free := by simp [mem_free_iff', hi₀]
     cases hρ₀ : ρ₀ i with
     | none => exact absurd hρ₀ hi₀
     | some b =>
@@ -372,7 +511,7 @@ private lemma fourierCoeff_eq_zero_of_indep' {g : (ι → Bool) → ℝ} {i : ι
     intro x
     have hsplit : chi ℝ S x = (-1 : ℝ) ^ (x i).toNat * chi ℝ (S.erase i) x := by
       rw [chi, ← mul_prod_erase S _ hi, ← chi]
-    rw [hg x (!x i), chi_update_of_mem hi, hsplit]
+    rw [hg x (!x i), chi_update_of_mem' hi, hsplit]
     cases x i <;> norm_num
   have h3 : fourierCoeff g S = -fourierCoeff g S := by
     unfold fourierCoeff
@@ -430,10 +569,10 @@ theorem sum_randomRestrictionWeight_mul_fourierCoeff {p : ℝ} (ρ₀ : PartialA
       have hpw (x : ι → Bool) : ρ₀.fill x = ρ₀.free.piecewise x (ρ₀.fill fun _ ↦ false) := by
         funext i
         by_cases hi : i ∈ ρ₀.free
-        · simp only [PartialAssignment.fill, PartialAssignment.mem_free.1 hi, Option.getD_none,
+        · simp only [PartialAssignment.fill, mem_free_iff'.1 hi, Option.getD_none,
             Finset.piecewise_eq_of_mem _ _ _ hi]
         · cases hρi : ρ₀ i with
-          | none => exact absurd (PartialAssignment.mem_free.2 hρi) hi
+          | none => exact absurd (mem_free_iff'.2 hρi) hi
           | some b =>
             simp only [PartialAssignment.fill, hρi, Option.getD_some,
               Finset.piecewise_eq_of_notMem _ _ _ hi]
@@ -471,7 +610,7 @@ theorem sum_randomRestrictionWeight_mul_fourierCoeff {p : ℝ} (ρ₀ : PartialA
       by_cases hji : j = i
       · subst hji
         cases hρ : ρ₀ j with
-        | none => exact absurd (PartialAssignment.mem_free.2 hρ) hi₀
+        | none => exact absurd (mem_free_iff'.2 hρ) hi₀
         | some c => simp [PartialAssignment.fill, hρ]
       · simp [PartialAssignment.fill, hji]
     rw [fourierCoeff_eq_zero_of_indep' hfixed₀ hiS, mul_zero]
@@ -484,13 +623,484 @@ theorem sum_randomRestrictionWeight_mul_fourierCoeff {p : ℝ} (ρ₀ : PartialA
         by_cases hji : j = i
         · subst hji
           cases hρ : ρ j with
-          | none => exact absurd (PartialAssignment.mem_free.2 hρ) hiρ
+          | none => exact absurd (mem_free_iff'.2 hρ) hiρ
           | some c => simp [PartialAssignment.fill, hρ]
         · simp [PartialAssignment.fill, hji]
       rw [fourierCoeff_eq_zero_of_indep' hfixed hiS, mul_zero]
-    · simp [randomRestrictionWeight, hext]
+    · simp [randomRestrictionWeight_eq_zero_of_not_extends hext]
+
+end RandomRestrictions
+
+/-! ### Razborov encoding for the single-DNF switching lemma -/
+
+section RazborovEncoding
+
+private lemma term_falsified_of_extends {ι : Type*} {t : Term ι} {ρ θ : PartialAssignment ι}
+    (hext : θ.Extends ρ) (hf : t.falsified ρ = true) : t.falsified θ = true := by
+  simp only [Term.falsified, List.any_eq_true, beq_iff_eq] at hf ⊢
+  obtain ⟨l, hl, hρ⟩ := hf
+  exact ⟨l, hl, hext l.1 (!l.2) hρ⟩
+
+private lemma find?_eq_some_of_nodup {ι : Type*} [DecidableEq ι] {t : Term ι}
+    (hnd : (t.map Prod.fst).Nodup) {v : ι} {b : Bool} (hmem : (v, b) ∈ t) :
+    t.find? (fun l ↦ decide (l.1 = v)) = some (v, b) := by
+  induction t with
+  | nil => simp at hmem
+  | cons hd tl ih =>
+    simp only [List.map_cons, List.nodup_cons] at hnd
+    simp only [List.find?]
+    by_cases h : hd.1 = v
+    · simp only [h, decide_true]
+      rcases List.mem_cons.mp hmem with rfl | htl
+      · rfl
+      · exact absurd (List.mem_map.mpr ⟨(v, b), htl, h.symm⟩) hnd.1
+    · simp only [h, decide_false]
+      rcases List.mem_cons.mp hmem with heq | htl
+      · exact absurd (congrArg Prod.fst heq).symm h
+      · exact ih hnd.2 htl
+
+private def satAssign {ι : Type*} [DecidableEq ι] (t : Term ι) (p : List ι)
+    (η : PartialAssignment ι) : PartialAssignment ι :=
+  fun i ↦
+    if i ∈ p then
+      match t.find? (fun l ↦ decide (l.1 = i)) with
+      | some l => some l.2
+      | none => η i
+    else η i
+
+private lemma satAssign_of_mem {ι : Type*} [DecidableEq ι] {t : Term ι}
+    (hnd : (t.map Prod.fst).Nodup) {p : List ι} {η : PartialAssignment ι} {v : ι} {b : Bool}
+    (hv : v ∈ p) (hmem : (v, b) ∈ t) :
+    satAssign t p η v = some b := by
+  simp [satAssign, hv, find?_eq_some_of_nodup hnd hmem]
+
+private lemma satAssign_of_notMem {ι : Type*} [DecidableEq ι] {t : Term ι} {p : List ι}
+    {η : PartialAssignment ι} {v : ι} (hv : v ∉ p) : satAssign t p η v = η v := by
+  simp [satAssign, hv]
+
+private def litIdx {ι : Type*} {w : ℕ} (hw : 1 ≤ w) (t : Term ι) (ht : t.length ≤ w)
+    (v : ι) : Fin w := by
+  classical
+  exact if h : ∃ j : Fin t.length, t[j].1 = v then
+    ⟨(Classical.choose h).val, lt_of_lt_of_le (Classical.choose h).isLt ht⟩
+  else ⟨0, hw⟩
+
+private lemma litIdx_getElem? {ι : Type*} {w : ℕ} (hw : 1 ≤ w) {t : Term ι} (ht : t.length ≤ w)
+    {v : ι} (hv : v ∈ t.map Prod.fst) :
+    (t[(litIdx hw t ht v).val]?).map Prod.fst = some v := by
+  classical
+  have hex : ∃ j : Fin t.length, t[j].1 = v := by
+    obtain ⟨l, hl, rfl⟩ := List.mem_map.mp hv
+    obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hl
+    exact ⟨⟨k, hk⟩, rfl⟩
+  simp only [litIdx, dite_eq_left hex, List.getElem?_eq_getElem (Classical.choose hex).isLt,
+    Option.map_some]
+  exact congrArg some (Classical.choose_spec hex)
+
+private def makeBlock {ι : Type*} {w : ℕ} (hw : 1 ≤ w) (t : Term ι) (ht : t.length ≤ w)
+    (x : ι → Bool) : List ι → List (Fin w × Bool × Bool)
+  | [] => []
+  | [v] => [(litIdx hw t ht v, true, x v)]
+  | v :: u :: vs => (litIdx hw t ht v, false, x v) :: makeBlock hw t ht x (u :: vs)
+
+private lemma makeBlock_length {ι : Type*} {w : ℕ} (hw : 1 ≤ w) (t : Term ι) (ht : t.length ≤ w)
+    (x : ι → Bool) (p : List ι) : (makeBlock hw t ht x p).length = p.length := by
+  match p with
+  | [] => rfl
+  | [_] => rfl
+  | _ :: u :: vs =>
+    simp [makeBlock, makeBlock_length hw t ht x (u :: vs)]
+
+private def splitBlock {α : Type*} :
+    List (α × Bool × Bool) → List (α × Bool × Bool) × List (α × Bool × Bool)
+  | [] => ([], [])
+  | e :: es =>
+    if e.2.1 then ([e], es)
+    else
+      let r := splitBlock es
+      (e :: r.1, r.2)
+
+private lemma splitBlock_snd_length_lt {α : Type*} (e : α × Bool × Bool)
+    (es : List (α × Bool × Bool)) : (splitBlock (e :: es)).2.length < (e :: es).length := by
+  induction es generalizing e with
+  | nil => simp [splitBlock]
+  | cons e' es ih =>
+    unfold splitBlock
+    split_ifs
+    · simp
+    · have := ih e'
+      simp only [List.length_cons] at this ⊢
+      omega
+
+private lemma splitBlock_makeBlock_append {ι : Type*} {w : ℕ} (hw : 1 ≤ w) (t : Term ι)
+    (ht : t.length ≤ w) (x : ι → Bool) (p : List ι) (hp : p ≠ [])
+    (tail : List (Fin w × Bool × Bool)) :
+    splitBlock (makeBlock hw t ht x p ++ tail) = (makeBlock hw t ht x p, tail) := by
+  match p with
+  | [] => exact absurd rfl hp
+  | [v] => simp [makeBlock, splitBlock]
+  | v :: u :: vs =>
+    have ih := splitBlock_makeBlock_append hw t ht x (u :: vs) (List.cons_ne_nil _ _) tail
+    simp [makeBlock, splitBlock, ih]
+
+private def recoverPairs {ι : Type*} {w : ℕ} (t : Term ι) (blk : List (Fin w × Bool × Bool)) :
+    List (ι × Bool) :=
+  blk.filterMap fun ⟨idx, _, bit⟩ ↦ (t[idx.val]?).map fun l ↦ (l.1, bit)
+
+private lemma recoverPairs_makeBlock {ι : Type*} {w : ℕ} (hw : 1 ≤ w) {t : Term ι}
+    (ht : t.length ≤ w) (x : ι → Bool) {p : List ι} (hp : ∀ v ∈ p, v ∈ t.map Prod.fst) :
+    recoverPairs t (makeBlock hw t ht x p) = p.map fun v ↦ (v, x v) := by
+  match p with
+  | [] => rfl
+  | [v] =>
+    have hv := litIdx_getElem? hw ht (hp v List.mem_cons_self)
+    cases hget : t[(litIdx hw t ht v).val]? with
+    | none => simp [hget] at hv
+    | some l =>
+      simp only [hget, Option.map_some, Option.some.injEq] at hv
+      simp [makeBlock, recoverPairs, hget, hv]
+  | v :: u :: vs =>
+    have hv := litIdx_getElem? hw ht (hp v List.mem_cons_self)
+    have ih := recoverPairs_makeBlock hw ht x (p := u :: vs)
+      fun z hz ↦ hp z (List.mem_cons_of_mem _ hz)
+    cases hget : t[(litIdx hw t ht v).val]? with
+    | none => simp [hget] at hv
+    | some l =>
+      simp only [hget, Option.map_some, Option.some.injEq] at hv
+      simp only [makeBlock, recoverPairs, List.filterMap_cons, hget, Option.map_some, hv,
+        List.map_cons]
+      exact congrArg _ ih
+
+private def updatePairs {ι : Type*} [DecidableEq ι] (ps : List (ι × Bool))
+    (η : PartialAssignment ι) : PartialAssignment ι :=
+  ps.foldl (fun μ ⟨v, b⟩ ↦ Function.update μ v (some b)) η
+
+private lemma updatePairs_map {ι : Type*} [DecidableEq ι] (p : List ι) (x : ι → Bool)
+    (η : PartialAssignment ι) :
+    updatePairs (p.map fun v ↦ (v, x v)) η = fun i ↦ if i ∈ p then some (x i) else η i := by
+  induction p generalizing η with
+  | nil => simp [updatePairs]
+  | cons v vs ih =>
+    simp only [List.map_cons, updatePairs, List.foldl_cons]
+    change updatePairs (vs.map fun u ↦ (u, x u)) (Function.update η v (some (x v))) = _
+    rw [ih]
+    funext i
+    by_cases hvs : i ∈ vs
+    · simp [hvs]
+    · by_cases hv : i = v
+      · subst hv; simp [hvs]
+      · simp [hvs, hv]
+
+private def clearVars {ι : Type*} [DecidableEq ι] (vs : List ι) (η : PartialAssignment ι) :
+    PartialAssignment ι :=
+  vs.foldl (fun μ v ↦ Function.update μ v none) η
+
+private lemma clearVars_eq {ι : Type*} [DecidableEq ι] (vs : List ι) (η : PartialAssignment ι) :
+    clearVars vs η = fun i ↦ if i ∈ vs then none else η i := by
+  induction vs generalizing η with
+  | nil => simp [clearVars]
+  | cons v vs ih =>
+    simp only [clearVars, List.foldl_cons]
+    change clearVars vs (Function.update η v none) = _
+    rw [ih]
+    funext i
+    by_cases hvs : i ∈ vs
+    · simp [hvs]
+    · by_cases hv : i = v
+      · subst hv; simp [hvs]
+      · simp [hvs, hv]
+
+private def decodePath {ι : Type*} [DecidableEq ι] {w : ℕ} (F : DNF ι) (θ : PartialAssignment ι)
+    (adv : List (Fin w × Bool × Bool)) : PartialAssignment ι :=
+  match adv with
+  | [] => θ
+  | e :: es =>
+    match F.firstTerm θ with
+    | none => θ
+    | some t =>
+      let sp := splitBlock (e :: es)
+      let ps := recoverPairs t sp.1
+      let θ₁ := updatePairs ps θ
+      let ρ' := decodePath F θ₁ sp.2
+      clearVars (ps.map Prod.fst) ρ'
+termination_by adv.length
+decreasing_by exact splitBlock_snd_length_lt e es
+
+private lemma firstTerm_eq_of_sat {ι : Type*} {F : DNF ι} {t : Term ι}
+    {ρ θ : PartialAssignment ι} (ht : F.firstTerm ρ = some t) (hext : θ.Extends ρ)
+    (htnot : t.falsified θ = false) :
+    F.firstTerm θ = some t := by
+  unfold DNF.firstTerm at ht ⊢
+  rw [List.find?_eq_some_iff_append] at ht ⊢
+  obtain ⟨_, pre, suf, rfl, hpre⟩ := ht
+  refine ⟨by simp [htnot], pre, suf, rfl, fun u hu ↦ ?_⟩
+  have huf : u.falsified ρ = true := by
+    have h := hpre u hu
+    simpa using h
+  simp [term_falsified_of_extends hext huf]
+
+private lemma exists_razborov_code {ι : Type*} [Fintype ι] [DecidableEq ι] {F : DNF ι} {w : ℕ}
+    (hw : 1 ≤ w) (hk : ∀ t ∈ F, t.length ≤ w) (hnd : ∀ t ∈ F, (t.map Prod.fst).Nodup)
+    {ρ : PartialAssignment ι} {x : ι → Bool} {r : ℕ} (hr : r ≤ F.pathLength ρ x) :
+    ∃ (θ : PartialAssignment ι) (adv : List (Fin w × Bool × Bool)),
+      adv.length = r ∧ θ.Extends ρ ∧ #θ.free = #ρ.free - r ∧ decodePath F θ adv = ρ := by
+  induction hfree : #ρ.free using Nat.strong_induction_on generalizing ρ r with
+  | ind m ih =>
+    rcases Nat.eq_zero_or_pos r with rfl | hrpos
+    · exact ⟨ρ, [], rfl, fun _ _ h ↦ h, by simp [hfree], by simp [decodePath]⟩
+    · have hqne : F.queried ρ ≠ [] := by
+        intro hq
+        rw [DNF.pathLength_of_queried_eq_nil hq] at hr
+        omega
+      cases hft : F.firstTerm ρ with
+      | none =>
+        exfalso; apply hqne; simp [DNF.queried, hft]
+      | some t =>
+        have htmem : t ∈ F := List.mem_of_find?_eq_some hft
+        have htlen : t.length ≤ w := hk t htmem
+        have htnd : (t.map Prod.fst).Nodup := hnd t htmem
+        have htnot : t.falsified ρ = false := by
+          have := List.find?_some hft
+          simpa using this
+        have hqeq : F.queried ρ = t.freeVars ρ := by simp [DNF.queried, hft]
+        set q := t.freeVars ρ
+        have hqnd : q.Nodup := by
+          simpa [q, Term.freeVars] using ((List.filter_sublist (l := t)).map Prod.fst).nodup htnd
+        have hqsub_t : ∀ v ∈ q, v ∈ t.map Prod.fst := by
+          intro v hv
+          simp only [q, Term.freeVars, List.mem_map, List.mem_filter] at hv
+          obtain ⟨l, ⟨hl, _⟩, rfl⟩ := hv
+          exact List.mem_map_of_mem hl
+        have hqfree : ∀ v ∈ q, ρ v = none := by
+          intro v hv
+          simp only [q, Term.freeVars, List.mem_map, List.mem_filter,
+            Option.isNone_iff_eq_none] at hv
+          obtain ⟨l, ⟨_, hnone⟩, rfl⟩ := hv
+          exact hnone
+        by_cases hle : r ≤ q.length
+        · set p := q.take r
+          have hplen : p.length = r := by simp [p, hle]
+          have hpne : p ≠ [] := by intro h; rw [h, List.length_nil] at hplen; omega
+          have hpnd : p.Nodup := hqnd.sublist (List.take_sublist r q)
+          have hpsub_q : ∀ v ∈ p, v ∈ q := fun v hv ↦ List.mem_of_mem_take hv
+          set θ := satAssign t p ρ
+          set blk := makeBlock hw t htlen x p
+          have hθext : θ.Extends ρ := by
+            intro i b hi
+            have hni : i ∉ p := fun hm ↦ by have := hqfree i (hpsub_q i hm); simp [hi] at this
+            dsimp only [θ]
+            rw [satAssign_of_notMem hni, hi]
+          have hθnot : t.falsified θ = false := by
+            rw [Bool.eq_false_iff]
+            intro htf
+            simp only [Term.falsified, List.any_eq_true, beq_iff_eq] at htf
+            obtain ⟨⟨v, b⟩, hl, hθv⟩ := htf
+            dsimp only [θ] at hθv
+            by_cases hvp : v ∈ p
+            · rw [satAssign_of_mem htnd hvp hl] at hθv
+              cases b <;> simp at hθv
+            · rw [satAssign_of_notMem hvp] at hθv
+              have : t.falsified ρ = true := by
+                simp only [Term.falsified, List.any_eq_true, beq_iff_eq]
+                exact ⟨(v, b), hl, hθv⟩
+              rw [htnot] at this; simp at this
+          have hθfree : θ.free = ρ.free \ p.toFinset := by
+            ext i
+            simp only [mem_free_iff', mem_sdiff, List.mem_toFinset]
+            by_cases hip : i ∈ p
+            · obtain ⟨l, hl, rfl⟩ := List.mem_map.mp (hqsub_t i (hpsub_q i hip))
+              simp [θ, satAssign_of_mem htnd hip hl, hip]
+            · simp [θ, satAssign_of_notMem hip, hip]
+          have hpsub_free : p.toFinset ⊆ ρ.free := fun v hv ↦
+            mem_free_iff'.mpr (hqfree v (hpsub_q v (List.mem_toFinset.mp hv)))
+          have hθcard : #θ.free = m - r := by
+            rw [← hfree, hθfree, card_sdiff_of_subset hpsub_free,
+              List.toFinset_card_of_nodup hpnd, hplen]
+          have hblknil : blk ≠ [] := by
+            intro h
+            have hlen := makeBlock_length hw t htlen x p
+            rw [show makeBlock hw t htlen x p = blk from rfl, h, List.length_nil, hplen] at hlen
+            omega
+          obtain ⟨e, es, hblk_eq⟩ := List.exists_cons_of_ne_nil hblknil
+          have hdec : decodePath F θ blk = ρ := by
+            rw [hblk_eq, decodePath, firstTerm_eq_of_sat hft hθext hθnot]
+            dsimp only
+            have hsp : splitBlock (e :: es) = (blk, []) := by
+              rw [← hblk_eq]
+              simpa using splitBlock_makeBlock_append hw t htlen x p hpne []
+            rw [hsp]
+            dsimp only
+            rw [recoverPairs_makeBlock hw htlen x (fun v hv ↦ hqsub_t v (hpsub_q v hv)),
+              decodePath, clearVars_eq, List.map_map]
+            have hmap : (Prod.fst ∘ fun v ↦ (v, x v)) = id := rfl
+            rw [hmap, List.map_id]
+            funext i
+            by_cases hip : i ∈ p
+            · simp [hip, hqfree i (hpsub_q i hip)]
+            · simp [hip, updatePairs_map, θ, satAssign_of_notMem hip]
+          exact ⟨θ, blk, by rw [makeBlock_length, hplen], hθext, hθcard, hdec⟩
+        · have hqlt : q.length < r := Nat.lt_of_not_ge hle
+          set ρ' := ρ.assign q.toFinset x
+          have hlen_rec : r - q.length ≤ F.pathLength ρ' x := by
+            rw [DNF.pathLength_of_queried_ne_nil hqne, hqeq] at hr
+            exact Nat.sub_le_iff_le_add'.mpr hr
+          have hcard_lt : #ρ'.free < m := by
+            rw [← hfree]
+            have := DNF.card_free_assign_lt hqne x
+            rwa [hqeq] at this
+          obtain ⟨θ', adv', hadvlen, hθ'ext, hθ'card, hdec'⟩ :=
+            ih #ρ'.free hcard_lt hlen_rec rfl
+          set θ := satAssign t q θ'
+          set blk := makeBlock hw t htlen x q
+          have hqne' : q ≠ [] := by rwa [hqeq] at hqne
+          have hρ'ext : ρ'.Extends ρ := by
+            intro i b hi
+            have hni : i ∉ q.toFinset := fun hm ↦ by
+              have := hqfree i (List.mem_toFinset.mp hm); simp [hi] at this
+            simp [ρ', PartialAssignment.assign, hni, hi]
+          have hθext : θ.Extends ρ := by
+            intro i b hi
+            have hni : i ∉ q := fun hm ↦ by have := hqfree i hm; simp [hi] at this
+            dsimp only [θ]
+            rw [satAssign_of_notMem hni]
+            exact hθ'ext i b (hρ'ext i b hi)
+          have hθnot : t.falsified θ = false := by
+            rw [Bool.eq_false_iff]
+            intro htf
+            simp only [Term.falsified, List.any_eq_true, beq_iff_eq] at htf
+            obtain ⟨⟨v, b⟩, hl, hθv⟩ := htf
+            dsimp only [θ] at hθv
+            by_cases hvq : v ∈ q
+            · rw [satAssign_of_mem htnd hvq hl] at hθv
+              cases b <;> simp at hθv
+            · rw [satAssign_of_notMem hvq] at hθv
+              cases hρv : ρ v with
+              | none =>
+                have : v ∈ q := by
+                  simp only [q, Term.freeVars, List.mem_map, List.mem_filter,
+                    Option.isNone_iff_eq_none]
+                  exact ⟨(v, b), ⟨hl, hρv⟩, rfl⟩
+                exact hvq this
+              | some c =>
+                have hθ'v : θ' v = some c := hθ'ext v c (hρ'ext v c hρv)
+                rw [hθ'v, Option.some.injEq] at hθv
+                subst hθv
+                have : t.falsified ρ = true := by
+                  simp only [Term.falsified, List.any_eq_true, beq_iff_eq]
+                  exact ⟨(v, b), hl, hρv⟩
+                rw [htnot] at this; simp at this
+          have hθfree : θ.free = θ'.free := by
+            ext i
+            simp only [mem_free_iff']
+            by_cases hiq : i ∈ q
+            · obtain ⟨l, hl, rfl⟩ := List.mem_map.mp (hqsub_t i hiq)
+              have hρ'i : ρ' l.1 = some (x l.1) := by
+                simp [ρ', PartialAssignment.assign, List.mem_toFinset.mpr hiq]
+              have hθ'i : θ' l.1 = some (x l.1) := hθ'ext l.1 (x l.1) hρ'i
+              simp [θ, satAssign_of_mem htnd hiq hl, hθ'i]
+            · simp [θ, satAssign_of_notMem hiq]
+          have hqsub_free : q.toFinset ⊆ ρ.free := fun v hv ↦
+            mem_free_iff'.mpr (hqfree v (List.mem_toFinset.mp hv))
+          have hρ'card : #ρ'.free = #ρ.free - q.length := by
+            rw [PartialAssignment.free_assign, card_sdiff_of_subset hqsub_free,
+              List.toFinset_card_of_nodup hqnd]
+          have hθcard : #θ.free = m - r := by
+            rw [← hfree, hθfree, hθ'card, hρ'card, Nat.sub_sub]
+            congr 1; omega
+          have hblknil : blk ++ adv' ≠ [] := by
+            intro h
+            have h1 := List.append_eq_nil_iff.mp h
+            have h2 := makeBlock_length hw t htlen x q
+            rw [show makeBlock hw t htlen x q = blk from rfl, h1.1, List.length_nil] at h2
+            exact hqne' (List.eq_nil_of_length_eq_zero h2.symm)
+          obtain ⟨e, es, happ_eq⟩ := List.exists_cons_of_ne_nil hblknil
+          have hdec : decodePath F θ (blk ++ adv') = ρ := by
+            rw [happ_eq, decodePath, firstTerm_eq_of_sat hft hθext hθnot]
+            dsimp only
+            have hsp : splitBlock (e :: es) = (blk, adv') := by
+              rw [← happ_eq]
+              exact splitBlock_makeBlock_append hw t htlen x q hqne' adv'
+            rw [hsp]
+            dsimp only
+            rw [recoverPairs_makeBlock hw htlen x hqsub_t, updatePairs_map]
+            have hθ1 : (fun i ↦ if i ∈ q then some (x i) else θ i) = θ' := by
+              funext i
+              by_cases hiq : i ∈ q
+              · have hρ'i : ρ' i = some (x i) := by
+                  simp [ρ', PartialAssignment.assign, List.mem_toFinset.mpr hiq]
+                simp [hiq, hθ'ext i (x i) hρ'i]
+              · simp [hiq, θ, satAssign_of_notMem hiq]
+            rw [hθ1, hdec', clearVars_eq, List.map_map]
+            have hmap : (Prod.fst ∘ fun v ↦ (v, x v)) = id := rfl
+            rw [hmap, List.map_id]
+            funext i
+            by_cases hiq : i ∈ q
+            · simp [hiq, hqfree i hiq]
+            · simp [hiq, ρ', PartialAssignment.assign, List.mem_toFinset]
+          refine ⟨θ, blk ++ adv', ?_, hθext, hθcard, hdec⟩
+          rw [List.length_append, makeBlock_length, hadvlen]
+          omega
+
+private lemma card_filter_pathLength_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {F : DNF ι} {w : ℕ} (hw : 1 ≤ w)
+    (hk : ∀ t ∈ F, t.length ≤ w) (hnd : ∀ t ∈ F, (t.map Prod.fst).Nodup)
+    (ρ₀ : PartialAssignment ι) (ℓ s : ℕ) :
+    #((ρ₀.extensions ℓ).filter (fun ρ ↦ ∃ x, s ≤ F.pathLength ρ x)) ≤
+      #(ρ₀.extensions (ℓ - s)) * (4 * w) ^ s := by
+  let S := (ρ₀.extensions ℓ).filter (fun ρ ↦ ∃ x, s ≤ F.pathLength ρ x)
+  let T := (ρ₀.extensions (ℓ - s)) ×ˢ (univ : Finset (Fin s → Fin w × Bool × Bool))
+  let enc : PartialAssignment ι → PartialAssignment ι × (Fin s → Fin w × Bool × Bool) :=
+    fun ρ ↦
+      if h : ∃ x, s ≤ F.pathLength ρ x then
+        let ex := exists_razborov_code hw hk hnd (Classical.choose_spec h)
+        let θ := Classical.choose ex
+        let adv := Classical.choose (Classical.choose_spec ex)
+        let hlen : adv.length = s := (Classical.choose_spec (Classical.choose_spec ex)).1
+        (θ, fun i : Fin s ↦ adv[i.val]'(hlen.symm ▸ i.isLt))
+      else (ρ₀, fun _ ↦ (⟨0, hw⟩, false, false))
+  have hmaps : ∀ ρ ∈ S, enc ρ ∈ T := by
+    intro ρ hρ
+    obtain ⟨hρe, hx⟩ := mem_filter.mp hρ
+    obtain ⟨hext₀, hcard⟩ := PartialAssignment.mem_extensions.mp hρe
+    simp only [enc, dite_eq_left hx, T, mem_product, mem_univ, and_true,
+      PartialAssignment.mem_extensions]
+    set ex := exists_razborov_code hw hk hnd (Classical.choose_spec hx)
+    obtain ⟨_, hθext, hθcard, _⟩ := Classical.choose_spec (Classical.choose_spec ex)
+    refine ⟨fun i b hb ↦ hθext i b (hext₀ i b hb), ?_⟩
+    rw [hθcard, hcard]
+  have hinj : Set.InjOn enc S := by
+    intro ρ₁ hρ₁ ρ₂ hρ₂ heq
+    have hx₁ : ∃ x, s ≤ F.pathLength ρ₁ x := (mem_filter.mp hρ₁).2
+    have hx₂ : ∃ x, s ≤ F.pathLength ρ₂ x := (mem_filter.mp hρ₂).2
+    simp only [enc, dite_eq_left hx₁, dite_eq_left hx₂, Prod.mk.injEq] at heq
+    set ex₁ := exists_razborov_code hw hk hnd (Classical.choose_spec hx₁)
+    set ex₂ := exists_razborov_code hw hk hnd (Classical.choose_spec hx₂)
+    set θ₁ := Classical.choose ex₁
+    set adv₁ := Classical.choose (Classical.choose_spec ex₁)
+    set θ₂ := Classical.choose ex₂
+    set adv₂ := Classical.choose (Classical.choose_spec ex₂)
+    obtain ⟨hlen₁, _, _, hdec₁⟩ := Classical.choose_spec (Classical.choose_spec ex₁)
+    obtain ⟨hlen₂, _, _, hdec₂⟩ := Classical.choose_spec (Classical.choose_spec ex₂)
+    have hadv : adv₁ = adv₂ := by
+      refine List.ext_getElem (hlen₁.trans hlen₂.symm) fun i hi₁ hi₂ ↦ ?_
+      have hi : i < s := hlen₁ ▸ hi₁
+      exact congrFun heq.2 ⟨i, hi⟩
+    rw [← hdec₁, ← hdec₂]
+    exact congrArg₂ (decodePath F) heq.1 hadv
+  have hle := Finset.card_le_card_of_injOn enc hmaps hinj
+  have hTcard : #T = #(ρ₀.extensions (ℓ - s)) * (4 * w) ^ s := by
+    simp only [T, card_product, card_univ, Fintype.card_fun, Fintype.card_prod,
+      Fintype.card_fin, Fintype.card_bool]
+    congr 1; ring
+  exact hle.trans_eq hTcard
+
+end RazborovEncoding
 
 /-! ### Weighted single-DNF switching lemma -/
+
+section WeightedSwitching
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Algebraic weight-ratio identity for shifting `#ρ.free = ℓ` to `ℓ - s`. -/
 private lemma weight_ratio_mul {p q c : ℝ} (hq : 0 < q) {s ℓ m : ℕ}
@@ -572,7 +1182,7 @@ theorem sum_randomRestrictionWeight_pathLength_ge_le {F : DNF ι} {w : ℕ} (hw 
           refine mem_biUnion.2 ⟨#ρ.free,
             mem_range.2 (Nat.lt_succ_of_le (card_le_card he.free_subset)),
             mem_filter.2 ⟨PartialAssignment.mem_extensions.2 ⟨he, rfl⟩, (mem_filter.1 hρ).2⟩⟩
-        simp [randomRestrictionWeight, hext]
+        simp [randomRestrictionWeight_eq_zero_of_not_extends hext]
     · intro ℓ₁ _ ℓ₂ _ hne
       change Disjoint _ _
       rw [disjoint_left]
@@ -592,17 +1202,17 @@ theorem sum_randomRestrictionWeight_pathLength_ge_le {F : DNF ι} {w : ℕ} (hw 
           randomRestrictionWeight p ρ₀ ρ = p ^ ℓ * ((1 - p) / 2) ^ (#ρ₀.free - ℓ) := by
         intro ρ hρ
         obtain ⟨hext, hcard⟩ := PartialAssignment.mem_extensions.1 (mem_filter.1 hρ).1
-        simp [randomRestrictionWeight, hext, hcard]
+        rw [randomRestrictionWeight_eq_of_extends hext, hcard]
       have hconst_rhs : ∀ θ ∈ ρ₀.extensions (ℓ - s),
           randomRestrictionWeight p ρ₀ θ = p ^ (ℓ - s) * ((1 - p) / 2) ^ (#ρ₀.free - (ℓ - s)) := by
         intro θ hθ
         obtain ⟨hext, hcard⟩ := PartialAssignment.mem_extensions.1 hθ
-        simp [randomRestrictionWeight, hext, hcard]
+        rw [randomRestrictionWeight_eq_of_extends hext, hcard]
       rw [sum_congr rfl hconst_lhs, sum_const, nsmul_eq_mul,
         sum_congr rfl hconst_rhs, sum_const, nsmul_eq_mul]
       have hcard_le : (#((ρ₀.extensions ℓ).filter (fun ρ ↦ ∃ x, s ≤ F.pathLength ρ x)) : ℝ) ≤
           (#(ρ₀.extensions (ℓ - s)) : ℝ) * (4 * (w : ℝ)) ^ s := by
-        exact_mod_cast DNF.card_filter_pathLength_le hk hnd ρ₀ ℓ s
+        exact_mod_cast card_filter_pathLength_le hw hk hnd ρ₀ ℓ s
       calc (#((ρ₀.extensions ℓ).filter (fun ρ ↦ ∃ x, s ≤ F.pathLength ρ x)) : ℝ) *
               (p ^ ℓ * ((1 - p) / 2) ^ (#ρ₀.free - ℓ))
           ≤ (#(ρ₀.extensions (ℓ - s)) : ℝ) * (4 * (w : ℝ)) ^ s *
@@ -647,6 +1257,6 @@ theorem sum_randomRestrictionWeight_pathLength_ge_le {F : DNF ι} {w : ℕ} (hw 
           fun θ _ _ ↦ randomRestrictionWeight_nonneg hp_pos.le hp_le1 ρ₀ θ) (by positivity)
     _ = (1 / 2 : ℝ) ^ s := by rw [sum_randomRestrictionWeight, mul_one]
 
-end RandomRestrictions
+end WeightedSwitching
 
 end PaperLib.Computability

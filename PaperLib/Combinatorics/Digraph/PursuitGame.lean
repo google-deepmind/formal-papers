@@ -30,7 +30,7 @@ building on `PaperLib.Combinatorics.Digraph.{Boundary,Components}` and
    complete graphs (`SimpleGraph.fastCopNumber_top`, `SimpleGraph.fastCopNumber_top_fin3`) and
    the directed 3-cycle `Digraph.cycleFinThree` (`Digraph.fastCopNumber_cycleFinThree`).
 
-### Boundary regimes (`\label{rem:digraph_pursuit_boundary}`)
+### Boundary regimes
 On an empty vertex type `V`, `Fin 0 → V` is inhabited while `Fin k → V` is empty for `k ≥ 1`, so
 `D.IsCopWin s 0` holds and `D.fastCopNumber s = 0`. Thus `IsCopWin.mono_cops`,
 `fastCopNumber_le_iff`, `one_le_fastCopNumber`, and `lt_fastCopNumber_of_invariant` require
@@ -756,8 +756,8 @@ private lemma mem_treePath_of_treeBranch_split {I : Type*} {T : SimpleGraph I} (
       rw [Walk.edges_append, List.mem_append]
       exact not_or.mpr ⟨fun h ↦ ht'_not_p₁ (Walk.snd_mem_support_of_mem_edges p₁ h),
         fun h ↦ ht_not_p₂ (Walk.fst_mem_support_of_mem_edges p₂ h)⟩
-    have hq_eq : (p₁.append p₂).toPath.1 = Walk.cons hadj Walk.nil :=
-      (treePath_unique hT _ (p₁.append p₂).toPath.2).trans
+    have hq_eq : (p₁.append p₂).toPath.val = Walk.cons hadj Walk.nil :=
+      (treePath_unique hT _ (p₁.append p₂).toPath.property).trans
         (treePath_unique hT _ (isPath_cons_iff.mpr ⟨Walk.IsPath.nil, by simp [hadj.ne]⟩)).symm
     exact hedge_not_app (Walk.edges_toPath_subset_edges _ (by rw [hq_eq]; simp))
   let r : T.Walk s u := (treePath hT t s).reverse.append (Walk.cons hadj (treePath hT t' u))
@@ -779,10 +779,10 @@ private lemma exists_cop_reconfig {k : ℕ} (v₀ : V) {c : Fin (k + 1) → V}
   let sAB : Finset V := sB.filter (· ∈ A)
   have hpick : ∀ x : V, x ∈ sAB → ∃ i : Fin (k + 1), c i = x := fun _ hx ↦
     hA (Finset.mem_filter.mp hx).2
-  let stayIdx : Finset (Fin (k + 1)) := sAB.attach.image fun x ↦ (hpick x.1 x.2).choose
-  have hinj : Function.Injective (fun x : {x // x ∈ sAB} ↦ (hpick x.1 x.2).choose) :=
-    fun x y hxy ↦ Subtype.ext ((hpick x.1 x.2).choose_spec.symm.trans
-      ((congrArg c hxy).trans (hpick y.1 y.2).choose_spec))
+  let stayIdx : Finset (Fin (k + 1)) := sAB.attach.image fun x ↦ (hpick x.val x.property).choose
+  have hinj : Function.Injective (fun x : {x // x ∈ sAB} ↦ (hpick x.val x.property).choose) :=
+    fun x y hxy ↦ Subtype.ext ((hpick x.val x.property).choose_spec.symm.trans
+      ((congrArg c hxy).trans (hpick y.val y.property).choose_spec))
   have hstay_card : stayIdx.card = sAB.card := by
     rw [Finset.card_image_of_injective _ hinj, Finset.card_attach]
   let sRem : Finset V := sB \ sAB
@@ -796,7 +796,7 @@ private lemma exists_cop_reconfig {k : ℕ} (v₀ : V) {c : Fin (k + 1) → V}
     rw [Fintype.card_coe]; omega
   obtain ⟨f, hf_maps⟩ := Function.Embedding.exists_of_card_le_finset hcard_le
   let c' : Fin (k + 1) → V := fun i ↦
-    if i ∈ stayIdx then c i else if h : ∃ x : {x // x ∈ sRem}, f x = i then h.choose.1 else v₀
+    if i ∈ stayIdx then c i else if h : ∃ x : {x // x ∈ sRem}, f x = i then h.choose.val else v₀
   have hstay_of_mem : ∀ x, (hx : x ∈ sAB) →
       ∃ i : Fin (k + 1), c i = x ∧ c' i = x := fun x hx ↦ by
     let i := (hpick x hx).choose

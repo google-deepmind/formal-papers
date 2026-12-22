@@ -55,6 +55,8 @@ minimum positive codegree embedding criterion, all proved unconditionally under 
   no. 2, 125–127, `doi:10.1016/s0195-6698(82)80025-5`.
 - S. Jukna, *Extremal Combinatorics*, 2nd ed., Springer, Berlin, 2011,
   `doi:10.1007/978-3-642-17364-6`.
+* Xizhi Liu, Sijie Ren, Jian Wang, *Positive codegree Andr\'{a}sfai--Erd\H{o}s--S\'{o}s theorem
+  for the generalized triangle*, arXiv:2411.07090 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -87,7 +89,7 @@ lemma CliquePair.ne {l : ℕ} (p : CliquePair l) : p.fst ≠ p.snd := p.lt.ne
 
 instance instFintypeCliquePair (l : ℕ) : Fintype (CliquePair l) :=
   Fintype.ofEquiv { p : Fin (l + 1) × Fin (l + 1) // p.1 < p.2 }
-    { toFun := fun p ↦ ⟨p.1.1, p.1.2, p.2⟩
+    { toFun := fun p ↦ ⟨p.val.1, p.val.2, p.property⟩
       invFun := fun p ↦ ⟨(p.fst, p.snd), p.lt⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -100,12 +102,12 @@ theorem card_ordered_pairs_lt (n : ℕ) :
       invFun := fun ⟨j, ⟨i, hij⟩⟩ ↦ ⟨(i, j), hij⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  have hfib : ∀ j : Fin n, Fintype.card { i : Fin n // i < j } = j.1 := fun j ↦
+  have hfib : ∀ j : Fin n, Fintype.card { i : Fin n // i < j } = j.val := fun j ↦
     Fintype.card_congr
-      { toFun := fun ⟨i, hi⟩ ↦ ⟨i.1, hi⟩
+      { toFun := fun ⟨i, hi⟩ ↦ ⟨i.val, hi⟩
         invFun := fun ⟨k, hk⟩ ↦ ⟨⟨k, hk.trans j.isLt⟩, hk⟩
         left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl } |>.trans (Fintype.card_fin j.1)
+        right_inv := fun _ ↦ rfl } |>.trans (Fintype.card_fin j.val)
   rw [Fintype.card_congr heq, Fintype.card_sigma]
   simp_rw [hfib, Fin.sum_univ_eq_sum_range (fun x : ℕ ↦ x), Finset.sum_range_id,
     Nat.choose_two_right]
@@ -115,7 +117,7 @@ theorem card_cliquePair (l : ℕ) :
     Fintype.card (CliquePair l) = (l + 1).choose 2 := by
   have heq : CliquePair l ≃ { p : Fin (l + 1) × Fin (l + 1) // p.1 < p.2 } :=
     { toFun := fun p ↦ ⟨(p.fst, p.snd), p.lt⟩
-      invFun := fun p ↦ ⟨p.1.1, p.1.2, p.2⟩
+      invFun := fun p ↦ ⟨p.val.1, p.val.2, p.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Fintype.card_congr heq, card_ordered_pairs_lt]
@@ -229,17 +231,17 @@ theorem embeds_cliqueExpansion_iff [DecidableEq V] {r l : ℕ} (hr : 2 ≤ r)
       fun p ↦ (Equiv.cast (congrArg Fin (hS_card p).symm)).trans (S p).equivFin.symm
     let f : CliqueExpansionVert r l → V
       | Sum.inl i => φ i
-      | Sum.inr (p, k) => (eS p k).1
+      | Sum.inr (p, k) => (eS p k).val
     have hf_inj : Function.Injective f := by
       intro x y hxy
       rcases x with i | ⟨p, k⟩ <;> rcases y with j | ⟨q, m⟩
       · exact congrArg Sum.inl (hφ_inj hxy)
       · exfalso
         have hi : f (Sum.inl i) ∈ univ.image φ := mem_image_of_mem φ (mem_univ i)
-        have hq : f (Sum.inr (q, m)) ∈ S q := (eS q m).2
+        have hq : f (Sum.inr (q, m)) ∈ S q := (eS q m).property
         exact Finset.disjoint_left.mp (hS_core q) hi (hxy ▸ hq)
       · exfalso
-        have hp : f (Sum.inr (p, k)) ∈ S p := (eS p k).2
+        have hp : f (Sum.inr (p, k)) ∈ S p := (eS p k).property
         have hj : f (Sum.inl j) ∈ univ.image φ := mem_image_of_mem φ (mem_univ j)
         exact Finset.disjoint_left.mp (hS_core p) hj (hxy.symm ▸ hp)
       · by_cases hpq : p = q
@@ -247,7 +249,7 @@ theorem embeds_cliqueExpansion_iff [DecidableEq V] {r l : ℕ} (hr : 2 ≤ r)
           exact congrArg (fun idx ↦ Sum.inr (p, idx)) ((eS p).injective (Subtype.ext hxy))
         · exfalso
           dsimp only [f] at hxy
-          exact Finset.disjoint_left.mp (hS_pair hpq) (eS p k).2 (hxy ▸ (eS q m).2)
+          exact Finset.disjoint_left.mp (hS_pair hpq) (eS p k).property (hxy ▸ (eS q m).property)
     have hf_hom : (cliqueExpansion r l).IsHom H f := by
       rw [isHom_iff]
       intro e he
@@ -259,7 +261,7 @@ theorem embeds_cliqueExpansion_iff [DecidableEq V] {r l : ℕ} (hr : 2 ≤ r)
         simp only [mem_image, mem_univ, true_and]
         constructor
         · rintro ⟨_, ⟨k, rfl⟩, rfl⟩
-          exact (eS p k).2
+          exact (eS p k).property
         · intro hv
           obtain ⟨k, hk⟩ := (eS p).surjective ⟨v, hv⟩
           exact ⟨Sum.inr (p, k), ⟨k, rfl⟩, congrArg Subtype.val hk⟩
@@ -335,7 +337,7 @@ theorem not_embeds_cliqueExpansion_of_subset [DecidableEq V] {r l : ℕ} (hr : 2
     rcases mem_image.mp hv with ⟨x, _, rfl⟩
     rcases x with i | ⟨p, k⟩
     · have hp_ex : ∃ p : CliquePair l, i = p.fst ∨ i = p.snd := by
-        by_cases hi0 : i.1 = 0
+        by_cases hi0 : i.val = 0
         · refine ⟨⟨⟨0, by omega⟩, ⟨1, by omega⟩, Fin.mk_lt_mk.mpr (by omega)⟩,
             Or.inl (Fin.ext hi0)⟩
         · refine ⟨⟨⟨0, by omega⟩, i, Fin.mk_lt_mk.mpr (by omega)⟩, Or.inr rfl⟩
@@ -417,11 +419,11 @@ theorem embeds_cliqueExpansion_of_not_cliqueFree_shadowGraph [DecidableEq V] {r 
   -- Step 1: Extract an `(l + 1)`-clique `K` in `H.shadowGraph` and enumerate `CliquePair l`.
   rcases (not_cliqueFree_shadowGraph_iff H hr (l + 1)).mp hcl with
     ⟨K, hK_card, hK_pair⟩
-  let φ : Fin (l + 1) → V := fun i ↦ (K.equivFin.symm (Fin.cast hK_card.symm i)).1
+  let φ : Fin (l + 1) → V := fun i ↦ (K.equivFin.symm (Fin.cast hK_card.symm i)).val
   have hφ_inj : Function.Injective φ := fun i₁ i₂ h ↦
     Fin.cast_injective hK_card.symm (K.equivFin.symm.injective (Subtype.ext h))
   have hφ_mem : ∀ i : Fin (l + 1), φ i ∈ K := fun i ↦
-    (K.equivFin.symm (Fin.cast hK_card.symm i)).2
+    (K.equivFin.symm (Fin.cast hK_card.symm i)).property
   let m : ℕ := Fintype.card (CliquePair l)
   have hm_eq : m = (l + 1).choose 2 := card_cliquePair l
   let enum : Fin m → CliquePair l := (Fintype.equivFin (CliquePair l)).symm
@@ -432,7 +434,7 @@ theorem embeds_cliqueExpansion_of_not_cliqueFree_shadowGraph [DecidableEq V] {r 
         (∀ i : Fin k, Disjoint (univ.image φ) (S i)) ∧
         Pairwise (fun i₁ i₂ ↦ Disjoint (S i₁) (S i₂)) ∧
         (∀ i : Fin k,
-          let p := enum ⟨i.1, by omega⟩
+          let p := enum ⟨i.val, by omega⟩
           {φ p.fst, φ p.snd} ∪ S i ∈ H.edges) := by
     intro k
     induction k with
@@ -520,7 +522,7 @@ theorem embeds_cliqueExpansion_of_not_cliqueFree_shadowGraph [DecidableEq V] {r 
   rw [embeds_cliqueExpansion_iff hr H]
   refine ⟨φ, S, hφ_inj, fun p ↦ hS_card (eqv p), fun p ↦ hS_core (eqv p),
     fun p q hpq ↦ hS_pair (eqv.injective.ne hpq), fun p ↦ ?_⟩
-  have hp_eq : enum ⟨(eqv p).1, (eqv p).2⟩ = p := by
+  have hp_eq : enum ⟨(eqv p).val, (eqv p).isLt⟩ = p := by
     simp [enum, eqv]
   have he := hS_edge (eqv p)
   dsimp only at he

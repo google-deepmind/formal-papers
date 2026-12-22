@@ -38,6 +38,11 @@ the Cascade Dual Frame Theorem, tight-fiber canonical dual identification, `Eucl
   `IsGFrameWithBounds.isDualFramePair_canonicalDual_cascade_of_isTight`.
 - Witnesses & counterexample: `exists_cascade_dualFramePair_witness_euclideanFinTwo`,
   `exists_cascade_unbounded_dual_not_isBessel_complex_nat`.
+
+## References
+
+* Sayyed Mehrab Ramezani, *Soft g-frames in soft Hilbert spaces*, arXiv:2307.14390 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,29 +62,29 @@ variable {Λ : ∀ i : ι, H →L[𝕜] K i}
 
 /-- `Λ` is an exact g-frame if it is a g-frame and deleting any index `j` breaks g-frameness. -/
 def IsExactGFrame (Λ : ∀ i : ι, H →L[𝕜] K i) : Prop :=
-  IsGFrame Λ ∧ ∀ j : ι, ¬ IsGFrame (fun i : {i : ι // i ≠ j} ↦ Λ i.1)
+  IsGFrame Λ ∧ ∀ j : ι, ¬ IsGFrame (fun i : {i : ι // i ≠ j} ↦ Λ i.val)
 
 /-- Definitional equation for `InnerProductSpace.IsExactGFrame`. -/
 theorem isExactGFrame_def (Λ : ∀ i : ι, H →L[𝕜] K i) : IsExactGFrame Λ =
-    (IsGFrame Λ ∧ ∀ j : ι, ¬ IsGFrame (fun i : {i : ι // i ≠ j} ↦ Λ i.1)) := by rfl
+    (IsGFrame Λ ∧ ∀ j : ι, ¬ IsGFrame (fun i : {i : ι // i ≠ j} ↦ Λ i.val)) := by rfl
 
 /-- Characterization of `InnerProductSpace.IsExactGFrame`. -/
 @[simp, grind =] theorem isExactGFrame_iff : IsExactGFrame Λ ↔
-    IsGFrame Λ ∧ ∀ j : ι, ¬ IsGFrame (fun i : {i : ι // i ≠ j} ↦ Λ i.1) := by rfl
+    IsGFrame Λ ∧ ∀ j : ι, ¬ IsGFrame (fun i : {i : ι // i ≠ j} ↦ Λ i.val) := by rfl
 
 /-- Every exact g-frame is a g-frame. -/
 theorem IsExactGFrame.isGFrame (hΛ : IsExactGFrame Λ) : IsGFrame Λ := hΛ.1
 
 /-- Deleting any single index from an exact g-frame leaves a non-g-frame. -/
 theorem IsExactGFrame.not_isGFrame_erase (hΛ : IsExactGFrame Λ) (j : ι) :
-    ¬ IsGFrame (fun i : {i : ι // i ≠ j} ↦ Λ i.1) := hΛ.2 j
+    ¬ IsGFrame (fun i : {i : ι // i ≠ j} ↦ Λ i.val) := hΛ.2 j
 
 /-- Every constituent operator `Λ j` of an exact g-frame is nonzero. -/
 theorem IsExactGFrame.ne_zero (hΛ : IsExactGFrame Λ) (j : ι) : Λ j ≠ 0 := by
   intro hj0; obtain ⟨A, B, hAB⟩ := isGFrame_iff.mp hΛ.isGFrame
   refine hΛ.not_isGFrame_erase j (isGFrame_iff.mpr ⟨A, B, isGFrameWithBounds_iff.mpr
     ⟨hAB.lower_pos, hAB.le, fun f ↦ ?_⟩⟩)
-  have hsub : HasSum (fun i : {i : ι // i ≠ j} ↦ ‖Λ i.1 f‖ ^ 2) (∑' i : ι, ‖Λ i f‖ ^ 2) := by
+  have hsub : HasSum (fun i : {i : ι // i ≠ j} ↦ ‖Λ i.val f‖ ^ 2) (∑' i : ι, ‖Λ i f‖ ^ 2) := by
     refine (hasSum_subtype_iff_of_support_subset (s := {i : ι | i ≠ j}) ?_).mpr
       (hAB.summable f).hasSum
     intro i hi; by_contra hij; have heq : i = j := not_ne_iff.mp hij; simp [heq, hj0] at hi
@@ -87,17 +92,17 @@ theorem IsExactGFrame.ne_zero (hΛ : IsExactGFrame Λ) (j : ι) : Λ j ≠ 0 := 
 
 private def equivSubtypeNe {α β : Type*} (σ : α ≃ β) (a : α) :
     {x : α // x ≠ a} ≃ {y : β // y ≠ σ a} where
-  toFun x := ⟨σ x.1, fun h ↦ x.2 (σ.injective h)⟩
-  invFun y := ⟨σ.symm y.1, fun h ↦ y.2 (σ.symm_apply_eq.mp h)⟩
-  left_inv x := Subtype.ext (σ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (σ.apply_symm_apply y.1)
+  toFun x := ⟨σ x.val, fun h ↦ x.property (σ.injective h)⟩
+  invFun y := ⟨σ.symm y.val, fun h ↦ y.property (σ.symm_apply_eq.mp h)⟩
+  left_inv x := Subtype.ext (σ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (σ.apply_symm_apply y.val)
 
 /-- Invariance of `IsExactGFrame` under index reparametrization `σ : ι' ≃ ι`. -/
 theorem isExactGFrame_comp_equiv_iff {ι' : Type*} (σ : ι' ≃ ι) :
     IsExactGFrame (fun j ↦ Λ (σ j)) ↔ IsExactGFrame Λ := by
   rw [isExactGFrame_iff, isExactGFrame_iff, isGFrame_comp_equiv_iff σ]
   refine and_congr_right fun _ ↦ ⟨fun h j hG ↦ ?_, fun h j' hG ↦ ?_⟩
-  · refine h (σ.symm j) ((isGFrame_comp_equiv_iff (Λ := fun y : {y : ι // y ≠ j} ↦ Λ y.1)
+  · refine h (σ.symm j) ((isGFrame_comp_equiv_iff (Λ := fun y : {y : ι // y ≠ j} ↦ Λ y.val)
       (equivSubtypeNe σ.symm j).symm).mpr ?_)
     simpa [equivSubtypeNe] using hG
   · exact h (σ j') ((isGFrame_comp_equiv_iff (equivSubtypeNe σ j')).mp hG)
@@ -107,7 +112,7 @@ theorem IsGFrame.isExactGFrame_of_unique [Unique ι] [Nontrivial H] (hΛ : IsGFr
     IsExactGFrame Λ := by
   refine ⟨hΛ, fun j hsub ↦ ?_⟩
   obtain ⟨f, hf⟩ := exists_ne (0 : H); obtain ⟨A, B, hAB⟩ := isGFrame_iff.mp hsub
-  have hempty : IsEmpty {i : ι // i ≠ j} := ⟨fun x ↦ x.2 (Subsingleton.elim x.1 j)⟩
+  have hempty : IsEmpty {i : ι // i ≠ j} := ⟨fun x ↦ x.property (Subsingleton.elim x.val j)⟩
   have hle := hAB.lower_le f; simp only [tsum_empty] at hle
   linarith [mul_pos hAB.lower_pos (sq_pos_of_pos (norm_pos_iff.mpr hf))]
 
@@ -128,8 +133,10 @@ theorem IsGRieszBasis.isExactGFrame [∀ i, Nontrivial (K i)] (hΛ : IsGRieszBas
   have hw_ne : w ≠ 0 := fun hw0 ↦ by
     have h1 : ⟪(Λ j).adjoint v, w⟫_𝕜 = 0 := by rw [hw0, inner_zero_right]
     rw [hbio.1 j v v] at h1; exact hv ((inner_self_eq_zero (𝕜 := 𝕜)).mp h1)
-  have hzero : ∀ i : {i : ι // i ≠ j}, Λ i.1 w = 0 := fun i ↦ (inner_self_eq_zero (𝕜 := 𝕜)).mp
-    (by rw [← ContinuousLinearMap.adjoint_inner_left]; exact hbio.2 i.1 j i.2 (Λ i.1 w) v)
+  have hzero : ∀ i : {i : ι // i ≠ j}, Λ i.val w = 0 := fun i ↦
+    (inner_self_eq_zero (𝕜 := 𝕜)).mp <| by
+      rw [← ContinuousLinearMap.adjoint_inner_left]
+      exact hbio.2 i.val j i.property (Λ i.val w) v
   exact hw_ne ((isGComplete_iff.mp hsub.isGComplete) w hzero)
 
 /-- Every g-orthonormal basis with nontrivial fibers is an exact g-frame. -/

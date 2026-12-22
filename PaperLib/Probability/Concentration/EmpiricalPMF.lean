@@ -1,8 +1,10 @@
 module
 
-public import PaperLib.Probability.Concentration.Bennett
+public import PaperLib.Probability.Concentration.EmpiricalL1
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 public import TauCeti.Probability.Distributions.Uniform.Basic
+
+import PaperLib.Probability.Concentration.Bennett
 
 /-!
 # Empirical Probability Mass Function and Bernstein Concentration
@@ -11,8 +13,9 @@ Universe-polymorphic concentration bounds for finite discrete empirical distribu
 `N` independent identically distributed samples, together with continuous uniform measures and
 product-measure slice bounds:
 
-- **Empirical PMF**: `ProbabilityTheory.empiricalProb`, `ProbabilityTheory.pmfExpect`,
-  `ProbabilityTheory.pmfVar`.
+- **Empirical PMF**: `ProbabilityTheory.empiricalProb` (consolidated onto
+  `ProbabilityTheory.empiricalFreq` in `PaperLib.Probability.Concentration.EmpiricalL1`),
+  `ProbabilityTheory.pmfExpect`, `ProbabilityTheory.pmfVar`.
 - **Bernstein concentration**: `ProbabilityTheory.measureReal_abs_empiricalExpect_sub_gt_le`
   and `ProbabilityTheory.measureReal_abs_empiricalExpect_sub_gt_le_of_nonneg`, derived from
   Bennett's exponential concentration inequality in
@@ -20,8 +23,7 @@ product-measure slice bounds:
 - **Product slice & uniform tail utilities**:
   `ProbabilityTheory.measureReal_prod_le_of_forall_slice_le`,
   `ProbabilityTheory.uniformMeasure_real_preimage_add_le` (for
-  `TauCeti.Probability.uniformMeasure`), and concrete non-vacuity witness
-  `ProbabilityTheory.exists_nontrivial_empiricalPMF_witness`.
+  `TauCeti.Probability.uniformMeasure`).
 
 ## Main declarations
 
@@ -30,10 +32,15 @@ product-measure slice bounds:
   `ProbabilityTheory.measureReal_abs_empiricalExpect_sub_gt_le_of_nonneg`.
 - `ProbabilityTheory.measureReal_prod_le_of_forall_slice_le`,
   `ProbabilityTheory.uniformMeasure_real_preimage_add_le`.
-- `ProbabilityTheory.exists_nontrivial_empiricalPMF_witness`.
+
+## References
+
+* Gen Li, Yuting Wei, Yuejie Chi, Yuxin Chen, *Breaking the Sample Size Barrier in Model-Based
+  Reinforcement Learning with a Generative Model*, arXiv:2005.12900 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 namespace ProbabilityTheory
@@ -54,9 +61,11 @@ private lemma sum_pmf_toReal_eq_one [Fintype α] (p : PMF α) : ∑ a : α, (p a
     simpa [tsum_fintype] using PMF.tsum_coe p
   simp [hsum]
 
-/-- Empirical probability mass function entry `p̂(a) = N⁻¹ ∑_{i < N} 1{X_i(ω) = a}`. -/
-def empiricalProb [DecidableEq α] {N : ℕ} {Ω : Type*} (X : Fin N → Ω → α) (ω : Ω) (a : α) : ℝ :=
-  (N : ℝ)⁻¹ * ∑ i : Fin N, if X i ω = a then 1 else 0
+/-- Empirical probability mass function entry `p̂(a) = N⁻¹ ∑_{i < N} 1{X_i(ω) = a}`,
+consolidated onto `ProbabilityTheory.empiricalFreq`. -/
+@[expose] def empiricalProb [DecidableEq α] {N : ℕ} {Ω : Type*} (X : Fin N → Ω → α)
+    (ω : Ω) (a : α) : ℝ :=
+  empiricalFreq X ω a
 
 @[simp]
 lemma empiricalProb_apply [DecidableEq α] {N : ℕ} {Ω : Type*} (X : Fin N → Ω → α)
@@ -66,10 +75,8 @@ lemma empiricalProb_apply [DecidableEq α] {N : ℕ} {Ω : Type*} (X : Fin N →
 
 lemma empiricalProb_nonneg [DecidableEq α] {N : ℕ} {Ω : Type*} (X : Fin N → Ω → α)
     (ω : Ω) (a : α) :
-    0 ≤ empiricalProb X ω a := by
-  refine mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg N)) ?_
-  refine Finset.sum_nonneg fun i _ ↦ ?_
-  split_ifs <;> norm_num
+    0 ≤ empiricalProb X ω a :=
+  empiricalFreq_nonneg X ω a
 
 lemma sum_empiricalProb_mul [Fintype α] [DecidableEq α] {N : ℕ}
     {Ω : Type*} (X : Fin N → Ω → α) (ω : Ω) (f : α → ℝ) :
@@ -92,11 +99,11 @@ lemma sum_empiricalProb_mul [Fintype α] [DecidableEq α] {N : ℕ}
           rw [Finset.sum_ite_eq_of_mem _ _ _ (mem_univ (X i ω))]
 
 /-- Expectation `∑_{a} p(a) f(a)` of a real observable `f` under a finite `PMF p`. -/
-def pmfExpect [Fintype α] (p : PMF α) (f : α → ℝ) : ℝ :=
+@[expose] def pmfExpect [Fintype α] (p : PMF α) (f : α → ℝ) : ℝ :=
   ∑ a : α, (p a).toReal * f a
 
 /-- Variance `∑_{a} p(a) (f(a) - E_p[f])²` of a real observable `f` under a finite `PMF p`. -/
-def pmfVar [Fintype α] (p : PMF α) (f : α → ℝ) : ℝ :=
+@[expose] def pmfVar [Fintype α] (p : PMF α) (f : α → ℝ) : ℝ :=
   ∑ a : α, (p a).toReal * (f a - pmfExpect p f) ^ 2
 
 @[simp]
@@ -444,7 +451,7 @@ section Witness
 
 /-- Concrete non-vacuity witness on `Bool` verifying `empiricalProb`, `pmfVar`, and
 `measureReal_abs_empiricalExpect_sub_gt_le` under standard Lean axioms. -/
-theorem exists_nontrivial_empiricalPMF_witness :
+private theorem exists_nontrivial_empiricalPMF_witness :
     ∃ (p : PMF Bool) (P : Measure (Fin 2 → Bool)),
       IsProbabilityMeasure P ∧
       pmfExpect p (fun b ↦ if b then 1 else 0) = 1 / 2 ∧

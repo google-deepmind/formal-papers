@@ -29,6 +29,12 @@ Conjecture.
 - `SimpleGraph.isIndContained_tree_of_isAcyclic`,
   `SimpleGraph.gyarfasSumnerConjecture_iff_forest`.
 - `SimpleGraph.isPolyChiBoundedFor_top_fin_two`: $K_2$ is polynomially $\chi$-bounded.
+
+## References
+
+* Alex Scott, Paul Seymour, *Polynomial bounds for chromatic number. V. Excluding a tree of
+  radius two and a complete multipartite graph*, arXiv:2202.05557 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -1,15 +1,17 @@
 module
 
 public import PaperLib.Probability.HypoellipticDiffusion.WienerSpace
-public import PaperLib.Probability.LinearQuadraticGaussian.LinearItoSDE
 public import PaperLib.Probability.StochasticCalculus.ItoIntegral.Basic
-public import PaperLib.Probability.StochasticCalculus.MultiGridExponential
 public import PaperLib.Probability.StochasticCalculus.MultiIto
 public import PaperLib.Probability.StochasticCalculus.MultidimItoFormula.OneDimIto
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Probability.BrownianMotion.UsualFiltration
 
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
+import PaperLib.Probability.StochasticCalculus.MultiExponentialCLT
+import PaperLib.Probability.StochasticCalculus.MultidimItoFormula.MultiChannelIto
 import PaperLib.Probability.StochasticIntegration.Elementary
+import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Probability.Independence.Integration
@@ -52,10 +54,17 @@ and hence `P[ξ | ℱ t] =ᵐ[P] E[ξ] + indepMultiIto hB Z t` for all `t ≤ T`
   `multiMartingaleReprIntegrand_condExp_ae_eq`, `multiMartingaleReprIntegrand_ae_eq_of_repr`,
   `multiMartingaleReprIntegrand_congr_ae`, `multiMartingaleReprIntegrand_const_ae_eq`,
   `multiMartingaleReprIntegrand_add_ae_eq`, `multiMartingaleReprIntegrand_const_mul_ae_eq`
-* `ProbabilityTheory.IsIndepPreBrownian.exists_brownianIntegrable_natural`,
-  `ProbabilityTheory.IsIndepPreBrownian.exists_brownianIntegrable_ambientNullAugmentation_natural`
+* `TauCeti.Probability.IsPreBrownianVector`:
+  `exists_brownianIntegrable_natural`,
+  `exists_brownianIntegrable_ambientNullAugmentation_natural`
 * `ProbabilityTheory.exists_multi_brownian_martingale_repr_multiWienerSpace`,
   `ProbabilityTheory.exists_not_representable_multi_enlarged_filtration`
+
+## References
+
+* Shaolin Ji, Shige Peng, Ying Peng, Xichuan Zhang, *A Novel Control Method for Solving
+  High-Dimensional Hamiltonian Systems Through Deep Neural Networks*, arXiv:2111.02636 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,99 +87,71 @@ private lemma brownianIntegrable_zero [IsProbabilityMeasure P] :
     BrownianIntegrable ℱ P (0 : ℝ≥0 → Ω → ℝ) :=
   ⟨stronglyMeasurable_const, fun _ ↦ memLp_const 0⟩
 
-private lemma brownianIntegrable_add {H K : ℝ≥0 → Ω → ℝ}
-    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K) :
-    BrownianIntegrable ℱ P (H + K) :=
-  ⟨hH.isStronglyPredictable.add hK.isStronglyPredictable, fun T ↦
-    (hH.memLp T).add (hK.memLp T)⟩
-
 private lemma indepMultiIto_zero_ae_eq (hB : IsFilteredIndepPreBrownian ℱ B P)
     (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω)) (t : ℝ≥0) :
-    indepMultiIto hB (0 : ι → ℝ≥0 → Ω → ℝ) t =ᵐ[P] 0 := by
-  filter_upwards [ae_all_iff.mpr fun i ↦
-    ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_zero_indist (hc i)).ae_eq_eval t]
-    with ω hω
-  simp [indepMultiIto_apply, Finset.sum_eq_zero fun i _ ↦ hω i]
+    indepMultiIto hB (0 : ι → ℝ≥0 → Ω → ℝ) t =ᵐ[P] 0 :=
+  (ae_all_iff.mpr fun i ↦ ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_zero_indist
+    (hc i)).ae_eq_eval t).mono fun _ hω ↦ by
+      simp [indepMultiIto_apply, Finset.sum_eq_zero fun i _ ↦ hω i]
 
 private lemma indepMultiIto_add_ae_eq (hB : IsFilteredIndepPreBrownian ℱ B P)
     (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω))
     {H K : ι → ℝ≥0 → Ω → ℝ} (hH : ∀ i, BrownianIntegrable ℱ P (H i))
     (hK : ∀ i, BrownianIntegrable ℱ P (K i)) (t : ℝ≥0) :
-    indepMultiIto hB (H + K) t =ᵐ[P] fun ω ↦ indepMultiIto hB H t ω + indepMultiIto hB K t ω := by
-  filter_upwards [ae_all_iff.mpr fun i ↦
-    ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_add_indist (hc i)
-      (hH i) (hK i)).ae_eq_eval t] with ω hω
-  simp only [indepMultiIto_apply, Pi.add_apply, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun i _ ↦ hω i
+    indepMultiIto hB (H + K) t =ᵐ[P] fun ω ↦ indepMultiIto hB H t ω + indepMultiIto hB K t ω :=
+  (ae_all_iff.mpr fun i ↦ ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_add_indist
+    (hc i) (hH i) (hK i)).ae_eq_eval t).mono fun _ hω ↦ by
+      simp only [indepMultiIto_apply, Pi.add_apply, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun i _ ↦ hω i
 
 private lemma indepMultiIto_sub_ae_eq (hB : IsFilteredIndepPreBrownian ℱ B P)
     (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω))
     {H K : ι → ℝ≥0 → Ω → ℝ} (hH : ∀ i, BrownianIntegrable ℱ P (H i))
     (hK : ∀ i, BrownianIntegrable ℱ P (K i)) (t : ℝ≥0) :
-    indepMultiIto hB (H - K) t =ᵐ[P] fun ω ↦ indepMultiIto hB H t ω - indepMultiIto hB K t ω := by
-  filter_upwards [ae_all_iff.mpr fun i ↦
-    ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_sub_indist (hc i)
-      (hH i) (hK i)).ae_eq_eval t] with ω hω
-  simp only [indepMultiIto_apply, Pi.sub_apply, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun i _ ↦ hω i
+    indepMultiIto hB (H - K) t =ᵐ[P] fun ω ↦ indepMultiIto hB H t ω - indepMultiIto hB K t ω :=
+  (ae_all_iff.mpr fun i ↦ ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_sub_indist
+    (hc i) (hH i) (hK i)).ae_eq_eval t).mono fun _ hω ↦ by
+      simp only [indepMultiIto_apply, Pi.sub_apply, ← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun i _ ↦ hω i
 
 private lemma indepMultiIto_const_mul_ae_eq (hB : IsFilteredIndepPreBrownian ℱ B P)
     (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω))
     {H : ι → ℝ≥0 → Ω → ℝ} (hH : ∀ i, BrownianIntegrable ℱ P (H i)) (r : ℝ) (t : ℝ≥0) :
     indepMultiIto hB (fun i s ω ↦ r * H i s ω) t =ᵐ[P]
-      fun ω ↦ r * indepMultiIto hB H t ω := by
-  filter_upwards [ae_all_iff.mpr fun i ↦
-    ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_const_mul_indist (hc i)
-      (hH i) r).ae_eq_eval t] with ω hω
-  simp only [indepMultiIto_apply, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ hω i
+      fun ω ↦ r * indepMultiIto hB H t ω :=
+  (ae_all_iff.mpr fun i ↦ ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_const_mul_indist
+    (hc i) (hH i) r).ae_eq_eval t).mono fun _ hω ↦ by
+      simp only [indepMultiIto_apply, Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ hω i
 
 private lemma indepMultiIto_indicator_Iic_ae_eq (hB : IsFilteredIndepPreBrownian ℱ B P)
     (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω))
     {H : ι → ℝ≥0 → Ω → ℝ} (hH : ∀ i, BrownianIntegrable ℱ P (H i)) (T : ℝ≥0) :
     indepMultiIto hB (fun i s ω ↦ if s ≤ T then H i s ω else 0) T =ᵐ[P]
-      indepMultiIto hB H T := by
-  filter_upwards [ae_all_iff.mpr fun i ↦
-    ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_indicator_Iic_indist (hc i)
-      (hH i) T).ae_eq_eval T] with ω hω
-  simp only [indepMultiIto_apply]
-  exact Finset.sum_congr rfl fun i _ ↦ by simpa only [min_self] using hω i
+      indepMultiIto hB H T :=
+  (ae_all_iff.mpr fun i ↦ ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_indicator_Iic_indist
+    (hc i) (hH i) T).ae_eq_eval T).mono fun _ hω ↦ by
+      simp only [indepMultiIto_apply]
+      exact Finset.sum_congr rfl fun i _ ↦ by simpa only [min_self] using hω i
 
 private lemma integral_sq_indepMultiIto_eq_sum_prod (hB : IsFilteredIndepPreBrownian ℱ B P)
     (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω))
     {H : ι → ℝ≥0 → Ω → ℝ} (hH : ∀ i, BrownianIntegrable ℱ P (H i)) (t : ℝ≥0) :
     ∫ ω, (indepMultiIto hB H t ω) ^ 2 ∂P =
       ∑ i : ι, ∫ p, (H i p.1 p.2) ^ 2 ∂((timeMeasure t).prod P) := by
-  classical
   have := hB.isProbabilityMeasure
-  let I : ι → Ω → ℝ := fun i ω ↦ (hB.coord_isFilteredPreBrownianReal i).itoIntegral (H i) t ω
-  have hI_lp (i : ι) : MemLp (I i) 2 P :=
-    (hB.coord_isFilteredPreBrownianReal i).memLp_itoIntegral (hc i) (hH i) t
-  have hsq (ω : Ω) : (indepMultiIto hB H t ω) ^ 2 =
-      ∑ i : ι, (I i ω ^ 2 + ∑ j ∈ Finset.univ.erase i, I i ω * I j ω) := by
-    simp only [indepMultiIto_apply, I, sq, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.mul_sum, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)]
-  have hint_ij (i j : ι) : Integrable (fun ω ↦ I i ω * I j ω) P :=
-    (hI_lp i).integrable_mul (hI_lp j)
-  have hint_sum (i : ι) : Integrable (fun ω ↦ ∑ j ∈ Finset.univ.erase i, I i ω * I j ω) P :=
-    integrable_finsetSum (Finset.univ.erase i) fun j _ ↦ hint_ij i j
-  have hint_i (i : ι) :
-      Integrable (fun ω ↦ I i ω ^ 2 + ∑ j ∈ Finset.univ.erase i, I i ω * I j ω) P :=
-    (hI_lp i).integrable_sq.add (hint_sum i)
-  simp_rw [hsq]
-  rw [integral_finsetSum Finset.univ fun i _ ↦ hint_i i]
+  rw [hB.integral_sq_indepMultiIto hc hH t]; simp_rw [multiItoQuadVar_apply]
+  rw [integral_finsetSum Finset.univ fun i _ ↦ by
+    simpa only [itoQuadVar_def, timeMeasure_def, ← nnvolume_def, Function.uncurry_def] using
+      ((hH i).memLp_timeMeasure t).integrable_sq.integral_prod_right]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [integral_add (hI_lp i).integrable_sq (hint_sum i),
-    integral_finsetSum (Finset.univ.erase i) fun j _ ↦ hint_ij i j,
-    Finset.sum_eq_zero fun j hj ↦ hB.integral_itoIntegral_mul_of_ne
-      (Finset.ne_of_mem_erase hj).symm (hc i) (hc j) (hH i) (hH j) t, add_zero]
-  exact (hB.coord_isFilteredPreBrownianReal i).integral_sq_itoIntegral (hc i) (hH i) t
+  have hfub := integral_prod_symm (fun p : ℝ≥0 × Ω ↦ (H i p.1 p.2) ^ 2)
+    ((hH i).memLp_timeMeasure t).integrable_sq
+  simpa only [itoQuadVar_apply, timeMeasure_def, ← nnvolume_def] using hfub.symm
 
 private lemma Lp_norm_sq_eq_integral_sq {α : Type*} [MeasurableSpace α] {ν : Measure α}
     (u : Lp ℝ 2 ν) : ‖u‖ ^ 2 = ∫ x, (u x) ^ 2 ∂ν := by
   rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-  exact integral_congr_ae (.of_forall fun x ↦ by
+  exact integral_congr_ae (.of_forall fun _ ↦ by
     dsimp only; rw [RCLike.inner_apply, conj_trivial, sq])
 
 private def multiReprSubmodule (hB : IsFilteredIndepPreBrownian ℱ B P)
@@ -184,7 +165,7 @@ private def multiReprSubmodule (hB : IsFilteredIndepPreBrownian ℱ B P)
     rw [h0, hI]; simp
   add_mem' := by
     rintro x y ⟨c₁, Z₁, hZ₁, hx⟩ ⟨c₂, Z₂, hZ₂, hy⟩
-    refine ⟨c₁ + c₂, Z₁ + Z₂, fun i ↦ brownianIntegrable_add (hZ₁ i) (hZ₂ i), ?_⟩
+    refine ⟨c₁ + c₂, Z₁ + Z₂, fun i ↦ (hZ₁ i).add (hZ₂ i), ?_⟩
     filter_upwards [Lp.coeFn_add x y, hx, hy,
       indepMultiIto_add_ae_eq hB hc hZ₁ hZ₂ T] with ω hadd h1 h2 hI
     simp only [Pi.add_apply] at hadd; rw [hadd, h1, h2, hI]; ring
@@ -226,18 +207,15 @@ private lemma exists_brownianIntegrable_ae_eq_of_tendsto_eLpNorm [IsProbabilityM
       (continuous_coe_real_ereal.tendsto (g q)).comp hlim
     rw [ite_eq_left hqle, hlim_e.limsup_eq, EReal.toReal_coe]
   refine ⟨ZLim, ⟨hZLim_pred, fun S' ↦ ?_⟩, hZLim_ae⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   have haesm (S'' : ℝ≥0) :
       AEStronglyMeasurable (Function.uncurry ZLim) ((timeMeasure S'').prod P) :=
     (hZLim_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable
-  change eLpNorm (Function.uncurry ZLim) 2 ((timeMeasure S').prod P) < ∞
-  refine lt_of_le_of_lt ?_ ((Lp.memLp g).ae_eq hZLim_ae.symm).eLpNorm_lt_top
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top (haesm S'),
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top (haesm T)]
-  refine ENNReal.rpow_le_rpow ?_ (by positivity)
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top (haesm S')]
+  refine lt_of_le_of_lt ?_ ((memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
+    (haesm T)).mp ((Lp.memLp g).ae_eq hZLim_ae.symm))
   have hsub_meas : ((timeMeasure S').prod P).restrict (Iic T ×ˢ Set.univ) ≤ μ := by
-    rw [← Measure.prod_restrict]
-    refine Measure.prod_mono ?_ Measure.restrict_le_self
+    rw [← Measure.prod_restrict]; refine Measure.prod_mono ?_ Measure.restrict_le_self
     rw [timeMeasure_def, timeMeasure_def, Measure.restrict_restrict measurableSet_Iic]
     exact Measure.restrict_mono (s := Iic T ∩ Ioc 0 S') (s' := Ioc 0 T)
       (fun _ ht ↦ ⟨ht.2.1, ht.1⟩) le_rfl
@@ -245,11 +223,9 @@ private lemma exists_brownianIntegrable_ae_eq_of_tendsto_eLpNorm [IsProbabilityM
       = ∫⁻ q in Iic T ×ˢ Set.univ, ‖Function.uncurry ZLim q‖ₑ ^ (2 : ℝ≥0∞).toReal
           ∂((timeMeasure S').prod P) := by
         symm; refine setLIntegral_eq_of_support_subset fun q hq ↦ ⟨?_, trivial⟩
-        by_contra hnot
-        have hnot' : ¬ q.1 ≤ T := hnot
-        have h0 : Function.uncurry ZLim q = 0 := by
-          change (if q.1 ≤ T then _ else 0) = 0; rw [ite_eq_right hnot']
-        exact hq (by dsimp only; rw [h0, eNorm_zero, ENNReal.zero_rpow_of_pos (by norm_num)])
+        by_contra hnot; apply hq; dsimp only
+        rw [show Function.uncurry ZLim q = 0 from ite_eq_right (show ¬ q.1 ≤ T from hnot),
+          eNorm_zero, ENNReal.zero_rpow_of_pos (by norm_num)]
     _ ≤ ∫⁻ q, ‖Function.uncurry ZLim q‖ₑ ^ (2 : ℝ≥0∞).toReal ∂μ :=
         lintegral_mono' hsub_meas le_rfl
 
@@ -258,14 +234,11 @@ private lemma isClosed_multiReprSubmodule (hB : IsFilteredIndepPreBrownian ℱ B
     IsClosed (multiReprSubmodule hB hc T : Set (Lp ℝ 2 P)) := by
   classical
   have := hB.isProbabilityMeasure
-  rw [← isSeqClosed_iff_isClosed]
-  intro x y hx htend
-  choose c Z hp_bi hp_eq using hx
+  rw [← isSeqClosed_iff_isClosed]; intro x y hx htend; choose c Z hp_bi hp_eq using hx
   let oneLp : Lp ℝ 2 P := (memLp_const (1 : ℝ)).toLp (fun _ ↦ (1 : ℝ))
   have hone_ae : (oneLp : Ω → ℝ) =ᵐ[P] fun _ ↦ (1 : ℝ) := (memLp_const (1 : ℝ)).coeFn_toLp
   have hc_eq (k : ℕ) : c k = ∫ ω, (x k : Ω → ℝ) ω ∂P := by
-    rw [integral_congr_ae (hp_eq k),
-      integral_add (integrable_const _)
+    rw [integral_congr_ae (hp_eq k), integral_add (integrable_const _)
         ((hB.memLp_indepMultiIto hc (hp_bi k) T).integrable one_le_two),
       integral_const, probReal_univ, smul_eq_mul, one_mul,
       hB.integral_indepMultiIto_eq_zero hc (hp_bi k) T, add_zero]
@@ -275,11 +248,9 @@ private lemma isClosed_multiReprSubmodule (hB : IsFilteredIndepPreBrownian ℱ B
       dsimp only at h1 ⊢; rw [h1, RCLike.inner_apply, conj_trivial, mul_one])
   let cLim : ℝ := ∫ ω, (y : Ω → ℝ) ω ∂P
   have hc_tend : Tendsto c atTop (𝓝 cLim) := by
-    have hcont : Continuous (fun u : Lp ℝ 2 P ↦ ⟪oneLp, u⟫_ℝ) :=
-      continuous_const.inner continuous_id
-    change Tendsto c atTop (𝓝 (∫ ω, (y : Ω → ℝ) ω ∂P))
-    rw [← hinner_eq y]
-    exact ((hcont.tendsto y).comp htend).congr fun k ↦ (hinner_eq (x k)).trans (hc_eq k).symm
+    change Tendsto c atTop (𝓝 (∫ ω, (y : Ω → ℝ) ω ∂P)); rw [← hinner_eq y]
+    exact (((continuous_const.inner continuous_id).tendsto y).comp htend).congr fun k ↦
+      (hinner_eq (x k)).trans (hc_eq k).symm
   let ILp (k : ℕ) : Lp ℝ 2 P :=
     (hB.memLp_indepMultiIto hc (hp_bi k) T).toLp (indepMultiIto hB (Z k) T)
   have hILp_eq (k : ℕ) : ILp k = x k - c k • oneLp := by
@@ -306,21 +277,18 @@ private lemma isClosed_multiReprSubmodule (hB : IsFilteredIndepPreBrownian ℱ B
       filter_upwards [Lp.coeFn_sub u₁ u₂, hu₁, hu₂,
         indepMultiIto_sub_ae_eq hB hc hH₁ hH₂ T] with ω hs h1 h2 hI
       simp only [Pi.sub_apply] at hs; rw [hs, h1, h2, hI]
-    have hsq_ae : (fun ω ↦ ((u₁ - u₂ : Lp ℝ 2 P) ω) ^ 2) =ᵐ[P]
-        fun ω ↦ indepMultiIto hB (H₁ - H₂) T ω ^ 2 :=
-      hsub_I.mono fun _ h ↦ by dsimp only at h ⊢; rw [h]
-    rw [integral_congr_ae hsq_ae,
+    rw [integral_congr_ae (show (fun ω ↦ ((u₁ - u₂ : Lp ℝ 2 P) ω) ^ 2) =ᵐ[P]
+          fun ω ↦ indepMultiIto hB (H₁ - H₂) T ω ^ 2 from
+        hsub_I.mono fun _ h ↦ by dsimp only at h ⊢; rw [h]),
       integral_sq_indepMultiIto_eq_sum_prod hB hc (H := H₁ - H₂) (fun i ↦ (hH₁ i).sub (hH₂ i)) T]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [dist_eq_norm, Lp_norm_sq_eq_integral_sq]
-    refine integral_congr_ae ?_
+    rw [dist_eq_norm, Lp_norm_sq_eq_integral_sq]; refine integral_congr_ae ?_
     filter_upwards [Lp.coeFn_sub (v₁ i) (v₂ i), hv₁ i, hv₂ i] with q hs h1 h2
     simp only [Pi.sub_apply] at hs
     change (H₁ i q.1 q.2 - H₂ i q.1 q.2) ^ 2 = ((v₁ i - v₂ i : Lp ℝ 2 μ) q) ^ 2
     rw [hs, h1, h2]; rfl
   have hg_cauchy (i : ι) : CauchySeq (gLp i) := by
-    rw [Metric.cauchySeq_iff]
-    intro ε hε
+    rw [Metric.cauchySeq_iff]; intro ε hε
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hILp_tend.cauchySeq ε hε
     refine ⟨N, fun m hm k hk ↦ ?_⟩
     have hsq_eq := hdist_sq (hp_bi m) (hp_bi k)
@@ -388,39 +356,101 @@ private lemma memLp_exp_sum_and_integral_mul_eq_zero
       ∫ ω, η ω *
         Real.exp (∑ j ∈ range n, ∑ i : ι, c j i * (B i (τ (j + 1)) ω - B i (τ j) ω)) ∂P = 0 := by
   have := hB.isProbabilityMeasure
+  let H : ι → ℝ≥0 → Ω → ℝ := fun i ↦ simpleHolding τ n (fun j _ ↦ c j i)
+  let K : ℝ := ∑ j ∈ range n, ∑ i : ι, |c j i|
   let Q : ℝ := ∑ j ∈ range n, ∑ i : ι, c j i ^ 2 * ((τ (j + 1) : ℝ) - τ j) / 2
-  have hgrid_eq (ω : Ω) :
-      multiGridExp B τ c n ω =
-        Real.exp (-Q) *
-          Real.exp (∑ j ∈ range n, ∑ i : ι, c j i * (B i (τ (j + 1)) ω - B i (τ j) ω)) := by
-    rw [multiGridExp_apply]
-    simp only [← Real.exp_sum]
-    rw [← Real.exp_add]
-    congr 1; dsimp only [Q]
-    simp only [Finset.sum_sub_distrib]
-    ring
-  have hexp_eq (ω : Ω) :
-      Real.exp (∑ j ∈ range n, ∑ i : ι, c j i * (B i (τ (j + 1)) ω - B i (τ j) ω)) =
-        Real.exp Q * multiGridExp B τ c n ω := by
-    rw [hgrid_eq ω, ← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
-  have hgrid_L2 : MemLp (multiGridExp B τ c n) 2 P :=
-    hB.memLp_two_multiGridExp hτ_mono c n
-  refine ⟨by simpa only [← hexp_eq] using hgrid_L2.const_mul (Real.exp Q), ?_⟩
-  obtain ⟨G, hG_bi, hG_ae⟩ := hB.multiGridExp_eq_one_add_indepMultiIto hc hτ_mono hτ_le c
-  have hint_grid : ∫ ω, η ω * multiGridExp B τ c n ω ∂P = 0 := by
-    have hae : (fun ω ↦ η ω * multiGridExp B τ c n ω) =ᵐ[P]
-        fun ω ↦ η ω + η ω * indepMultiIto hB G T ω :=
-      hG_ae.mono fun ω hω ↦ by dsimp only at hω ⊢; rw [hω]; ring
-    have hmul_int : Integrable (fun ω ↦ η ω * indepMultiIto hB G T ω) P :=
+  have hH_bi (i : ι) : BrownianIntegrable ℱ P (H i) :=
+    brownianIntegrable_simpleHolding (fun _ _ ↦ stronglyMeasurable_const) fun _ _ ↦ memLp_const _
+  have hH_bdd (i : ι) (s : ℝ≥0) (ω : Ω) : ‖H i s ω‖ ≤ K := by
+    rw [Real.norm_eq_abs]; dsimp only [H]; rw [simpleHolding_def]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+    exact (by by_cases hs : s ∈ Ioc (τ j) (τ (j + 1)) <;> simp [hs] :
+      |(Ioc (τ j) (τ (j + 1))).indicator (fun _ ↦ c j i) s| ≤ |c j i|).trans
+      (Finset.single_le_sum (f := fun i ↦ |c j i|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i))
+  let Z : ℝ≥0 → Ω → ℝ := doleansDadeExp (indepMultiIto hB H) (multiItoQuadVar H)
+  have hZ_pred : IsStronglyPredictable ℱ Z := by
+    let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable; dsimp only [Z]; rw [doleansDadeExp_def]
+    exact Real.continuous_exp.comp_stronglyMeasurable
+      ((hB.isStronglyPredictable_indepMultiIto hc hH_bi).sub (stronglyMeasurable_const.mul
+        (isStronglyPredictable_multiItoQuadVar fun i ↦ (hH_bi i).isStronglyPredictable)))
+  have hQ_eq (s : ℝ≥0) (ω : Ω) : multiItoQuadVar H s ω =
+      ∑ j ∈ range n, ∑ i : ι, c j i ^ 2 * ((min (τ (j + 1)) s : ℝ) - (min (τ j) s : ℝ)) := by
+    rw [multiItoQuadVar_apply]
+    simp_rw [itoQuadVar_apply, nnvolume_def, H, setIntegral_sq_simpleHolding (hτ_mono.monotoneOn _)]
+    rw [Finset.sum_comm]
+  have hQ_le (s : ℝ≥0) (ω : Ω) : multiItoQuadVar H s ω ≤ 2 * Q := by
+    rw [hQ_eq s ω, Finset.mul_sum]; refine Finset.sum_le_sum fun j _ ↦ ?_; rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    have hle : (min (τ (j + 1)) s : ℝ) - (min (τ j) s : ℝ) ≤ (τ (j + 1) : ℝ) - τ j := by
+      have := NNReal.coe_le_coe.mpr (hτ_mono (Nat.le_succ j))
+      simp only [min_def]; split_ifs <;> linarith
+    have := mul_le_mul_of_nonneg_left hle (sq_nonneg (c j i)); linarith
+  have hQ_T (ω : Ω) : multiItoQuadVar H T ω = 2 * Q := by
+    rw [hQ_eq T ω, Finset.mul_sum]; refine Finset.sum_congr rfl fun j hj ↦ ?_; rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_; have hj' := Finset.mem_range.mp hj
+    rw [min_eq_left (NNReal.coe_le_coe.mpr ((hτ_mono hj').trans hτ_le)),
+      min_eq_left (NNReal.coe_le_coe.mpr ((hτ_mono hj'.le).trans hτ_le))]; ring
+  have hZ_sq_lint (s : ℝ≥0) : ∫⁻ ω, ‖Z s ω‖ₑ ^ (2 : ℝ) ∂P ≤ ENNReal.ofReal (Real.exp (2 * Q)) := by
+    let c₀ := ENNReal.ofReal (Real.exp (2 * Q))
+    let g (ω : Ω) := ENNReal.ofReal (Real.exp
+      (2 * multiLocalItoIntegral hB H s ω - 2 ^ 2 / 2 * multiItoQuadVar H s ω))
+    have hsup : ∫⁻ ω, g ω ∂P ≤ 1 := hB.lintegral_exp_multiLocalItoIntegral_sub_half_quadVar_le_one
+      hc (fun i ↦ (hH_bi i).locallyBrownianIntegrable) 2 s
+    refine (lintegral_mono_ae
+      (((hB.multiLocalItoIntegral_eq_indepMultiIto_indist hc hH_bi).ae_eq_eval s).mono
+        fun ω hω ↦ ?_)).trans (by
+      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+      exact (show c₀ * ∫⁻ ω, g ω ∂P ≤ c₀ * 1 by gcongr).trans_eq (mul_one c₀))
+    rw [Real.eNorm_eq_ofReal (doleansDadeExp_nonneg _ _ s ω), ENNReal.rpow_two,
+      ← ENNReal.ofReal_pow (doleansDadeExp_nonneg _ _ s ω) 2,
+      ← ENNReal.ofReal_mul (Real.exp_pos _).le]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [doleansDadeExp_apply, ← hω, ← Real.exp_natCast_mul, ← Real.exp_add]
+    exact Real.exp_le_exp.mpr (by have := hQ_le s ω; push_cast; linarith)
+  have hZ_bi : BrownianIntegrable ℱ P Z := ⟨hZ_pred, fun S ↦ by
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
+    have hsm := (hZ_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable
+      (μ := (timeMeasure S).prod P)
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hsm,
+      ENNReal.toReal_ofNat, lintegral_prod _ (hsm.eNorm.pow_const 2)]
+    exact (lintegral_mono hZ_sq_lint).trans_lt (by
+      rw [lintegral_const]
+      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top (timeMeasure S) Set.univ))⟩
+  let G : ι → ℝ≥0 → Ω → ℝ := fun i s ω ↦ Z s ω * H i s ω
+  have hG_bi (i : ι) := hZ_bi.mul_of_bound (hH_bi i).isStronglyPredictable K (hH_bdd i)
+  have hZ_sde : Z T =ᵐ[P] fun ω ↦ 1 + indepMultiIto hB G T ω :=
+    ((hB.doleansDadeExp_indepMultiIto_sde hc hH_bi).and
+      (hB.multiLocalItoIntegral_eq_indepMultiIto_indist hc hG_bi)).mono fun _ ⟨hsde, hloc⟩ ↦
+      (hsde T).trans (congrArg (1 + ·) (hloc T))
+  have hM_T : indepMultiIto hB H T =ᵐ[P]
+      fun ω ↦ ∑ j ∈ range n, ∑ i : ι, c j i * (B i (τ (j + 1)) ω - B i (τ j) ω) := by
+    filter_upwards [ae_all_iff.mpr fun i ↦
+      ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_simpleHolding_indist (hc i)
+        (hτ_mono.monotoneOn _) (fun _ _ ↦ stronglyMeasurable_const)
+        (fun _ _ ↦ memLp_const _)).ae_eq_eval T] with ω hω
+    rw [indepMultiIto_apply]; dsimp only [H]
+    rw [Finset.sum_congr rfl fun i _ ↦ hω i]; simp_rw [simpleGains_def]; rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j hj ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+    have hj' := Finset.mem_range.mp hj
+    rw [min_eq_left ((hτ_mono hj').trans hτ_le), min_eq_left ((hτ_mono hj'.le).trans hτ_le)]
+  have hexp_ae : (fun ω ↦ Real.exp (∑ j ∈ range n, ∑ i : ι,
+        c j i * (B i (τ (j + 1)) ω - B i (τ j) ω))) =ᵐ[P] fun ω ↦ Real.exp Q * Z T ω :=
+    hM_T.mono fun ω hω ↦ by
+      dsimp only [Z]; rw [doleansDadeExp_apply, hω, hQ_T ω, ← Real.exp_add]; congr 1; ring
+  have hZ_L2 : MemLp (Z T) 2 P :=
+    ((memLp_const (1 : ℝ)).add (hB.memLp_indepMultiIto hc hG_bi T)).ae_eq hZ_sde.symm
+  refine ⟨(hZ_L2.const_mul (Real.exp Q)).ae_eq hexp_ae.symm, ?_⟩
+  have hint_Z : ∫ ω, η ω * Z T ω ∂P = 0 := by
+    have hmul : Integrable (fun ω ↦ η ω * indepMultiIto hB G T ω) P :=
       hη2.integrable_mul (hB.memLp_indepMultiIto hc hG_bi T)
-    rw [integral_congr_ae hae,
-      integral_add (hη2.integrable one_le_two) hmul_int,
-      hη_const, hη_ito G hG_bi, add_zero]
-  have hmul : (fun ω ↦
-        η ω * Real.exp (∑ j ∈ range n, ∑ i : ι, c j i * (B i (τ (j + 1)) ω - B i (τ j) ω))) =
-      fun ω ↦ Real.exp Q * (η ω * multiGridExp B τ c n ω) := by
-    ext ω; rw [hexp_eq ω]; ring
-  rw [hmul, integral_const_mul, hint_grid, mul_zero]
+    rw [integral_congr_ae (show (fun ω ↦ η ω * Z T ω) =ᵐ[P]
+          fun ω ↦ η ω + η ω * indepMultiIto hB G T ω from
+        hZ_sde.mono fun ω hω ↦ by dsimp only at hω ⊢; rw [hω]; ring),
+      integral_add (hη2.integrable one_le_two) hmul, hη_const, hη_ito G hG_bi, add_zero]
+  rw [integral_congr_ae (show (fun ω ↦ η ω * Real.exp (∑ j ∈ range n, ∑ i : ι,
+        c j i * (B i (τ (j + 1)) ω - B i (τ j) ω))) =ᵐ[P] fun ω ↦ Real.exp Q * (η ω * Z T ω) from
+      hexp_ae.mono fun ω hω ↦ by dsimp only at hω ⊢; rw [hω]; ring),
+    integral_const_mul, hint_Z, mul_zero]
 
 private lemma setIntegral_preimage_increments_eq_zero
     (hB : IsFilteredIndepPreBrownian ℱ B P) (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω))
@@ -431,7 +461,7 @@ private lemma setIntegral_preimage_increments_eq_zero
     {n : ℕ} {τ : ℕ → ℝ≥0} (hτ_mono : Monotone τ) (hτ_le : τ n ≤ T)
     {U : Set (EuclideanSpace ℝ (Fin n × ι))} (hU : MeasurableSet U) :
     let ΔB : Ω → EuclideanSpace ℝ (Fin n × ι) :=
-      fun ω ↦ WithLp.toLp 2 (fun p : Fin n × ι ↦ B p.2 (τ (p.1.1 + 1)) ω - B p.2 (τ p.1.1) ω)
+      fun ω ↦ WithLp.toLp 2 (fun p : Fin n × ι ↦ B p.2 (τ (p.1.val + 1)) ω - B p.2 (τ p.1.val) ω)
     ∫ ω in ΔB ⁻¹' U, η ω ∂P = 0 := by
   intro ΔB
   have := hB.isProbabilityMeasure
@@ -461,8 +491,8 @@ private lemma setIntegral_preimage_increments_eq_zero
     (measurable_pi_apply i).comp (hmeas t).measurable
   have hΔB_meas : Measurable ΔB :=
     (EuclideanSpace.equiv (Fin n × ι) ℝ).symm.continuous.measurable.comp
-      (measurable_pi_iff.mpr fun p ↦ (hcoord_meas p.2 (τ (p.1.1 + 1))).sub
-        (hcoord_meas p.2 (τ p.1.1)))
+      (measurable_pi_iff.mpr fun p ↦ (hcoord_meas p.2 (τ (p.1.val + 1))).sub
+        (hcoord_meas p.2 (τ p.1.val)))
   have hsplit_pt (ω : Ω) : ηp ω - ηm ω = η ω := by
     dsimp only [ηp, ηm]
     by_cases h : 0 ≤ η ω
@@ -481,11 +511,11 @@ private lemma setIntegral_preimage_increments_eq_zero
       rw [PiLp.inner_apply, Fintype.sum_prod_type]
       have hterm (k : Fin n) :
           (∑ i : ι, ⟪(WithLp.toLp 2 (fun p : Fin n × ι ↦
-              B p.2 (τ (p.1.1 + 1)) ω - B p.2 (τ p.1.1) ω)).ofLp (k, i), v.ofLp (k, i)⟫_ℝ) =
-            ∑ i : ι, (if h : k.1 < n then v.ofLp (⟨k.1, h⟩, i) else 0) *
-              (B i (τ (k.1 + 1)) ω - B i (τ k.1) ω) :=
+              B p.2 (τ (p.1.val + 1)) ω - B p.2 (τ p.1.val) ω)).ofLp (k, i), v.ofLp (k, i)⟫_ℝ) =
+            ∑ i : ι, (if h : k.val < n then v.ofLp (⟨k.val, h⟩, i) else 0) *
+              (B i (τ (k.val + 1)) ω - B i (τ k.val) ω) :=
         Finset.sum_congr rfl fun i _ ↦ by
-          simp only [k.2, ↓reduceDIte, RCLike.inner_apply, conj_trivial]
+          simp only [k.isLt, ↓reduceDIte, RCLike.inner_apply, conj_trivial]
       simp_rw [hterm]
       exact Fin.sum_univ_eq_sum_range (fun j ↦ ∑ i : ι,
         (if h : j < n then v.ofLp (⟨j, h⟩, i) else 0) * (B i (τ (j + 1)) ω - B i (τ j) ω)) n
@@ -591,13 +621,13 @@ private lemma setIntegral_iInter_eq_zero
   have hτ_le : τ n ≤ T := by
     dsimp only [τ]; rw [dite_eq_left le_rfl]; exact he_le_T ⟨n, Nat.lt_succ_self n⟩
   let ΔB : Ω → EuclideanSpace ℝ (Fin n × ι) :=
-    fun ω ↦ WithLp.toLp 2 (fun p : Fin n × ι ↦ B p.2 (τ (p.1.1 + 1)) ω - B p.2 (τ p.1.1) ω)
+    fun ω ↦ WithLp.toLp 2 (fun p : Fin n × ι ↦ B p.2 (τ (p.1.val + 1)) ω - B p.2 (τ p.1.val) ω)
   let L : EuclideanSpace ℝ (Fin n × ι) → (Fin (n + 1) → ι → ℝ) :=
-    fun x k i ↦ ∑ j : Fin n, if j.1 < k.1 then x.ofLp (j, i) else 0
+    fun x k i ↦ ∑ j : Fin n, if j.val < k.val then x.ofLp (j, i) else 0
   have hL_meas : Measurable L :=
     measurable_pi_iff.mpr fun k ↦ measurable_pi_iff.mpr fun i ↦
       Finset.measurable_sum Finset.univ fun j _ ↦ by
-        by_cases hjk : j.1 < k.1
+        by_cases hjk : j.val < k.val
         · simp only [hjk, ↓reduceIte]; exact (EuclideanSpace.proj (j, i)).continuous.measurable
         · simp only [hjk, ↓reduceIte]; exact measurable_const
   let C : Set (Fin (n + 1) → ι → ℝ) := ⋂ k : Fin (n + 1),
@@ -611,16 +641,17 @@ private lemma setIntegral_iInter_eq_zero
       (hB.coord_isFilteredPreBrownianReal i).eval_zero_ae_eq_zero] with ω hB0
     have hLΔ (k : Fin (n + 1)) : L (ΔB ω) k = fun i ↦ B i (e k) ω := by
       ext i; dsimp only [L, ΔB]
-      have hsum : (∑ j : Fin n, if j.1 < k.1 then B i (τ (j.1 + 1)) ω - B i (τ j.1) ω else 0) =
-          ∑ j ∈ range k.1, (B i (τ (j + 1)) ω - B i (τ j) ω) := by
+      have hsum : (∑ j : Fin n, if j.val < k.val then B i (τ (j.val +
+          1)) ω - B i (τ j.val) ω else 0) =
+          ∑ j ∈ range k.val, (B i (τ (j + 1)) ω - B i (τ j) ω) := by
         rw [Fin.sum_univ_eq_sum_range
-          (fun j ↦ if j < k.1 then B i (τ (j + 1)) ω - B i (τ j) ω else 0),
-          ← Finset.sum_subset (Finset.range_mono (Nat.lt_succ_iff.mp k.2)) fun j _ hj ↦ by
+          (fun j ↦ if j < k.val then B i (τ (j + 1)) ω - B i (τ j) ω else 0),
+          ← Finset.sum_subset (Finset.range_mono (Nat.lt_succ_iff.mp k.isLt)) fun j _ hj ↦ by
             rw [ite_eq_right (by simpa [Finset.mem_range] using hj)]]
         exact Finset.sum_congr rfl fun j hj ↦ by rw [ite_eq_left (Finset.mem_range.mp hj)]
       rw [hsum, Finset.sum_range_sub (fun j ↦ B i (τ j) ω),
         show τ 0 = 0 by dsimp only [τ]; rw [dite_eq_left (Nat.zero_le n)]; exact he0,
-        show τ k.1 = e k by dsimp only [τ]; rw [dite_eq_left (Nat.lt_succ_iff.mp k.2)],
+        show τ k.val = e k by dsimp only [τ]; rw [dite_eq_left (Nat.lt_succ_iff.mp k.isLt)],
         hB0 i, sub_zero]
     simp only [Set.mem_preimage, C, Set.mem_iInter]
     constructor
@@ -965,14 +996,14 @@ theorem exists_vector_martingale_repr {n : Type*} [Fintype n]
   have := hB.isProbabilityMeasure
   have hMk (k : n) : Martingale (fun t ω ↦ (M t ω).ofLp k) ℱ P := by
     let projk := (EuclideanSpace.proj k : EuclideanSpace ℝ n →L[ℝ] ℝ)
-    refine ⟨fun t ↦ (stronglyMeasurable_euclidean_iff.mp (hM.stronglyAdapted t)) k,
-      fun s t hst ↦ ?_⟩
+    refine ⟨fun t ↦ projk.continuous.comp_stronglyMeasurable (hM.stronglyAdapted t),
+      fun {s t} hst ↦ ?_⟩
     have hcomp := projk.comp_condExp_comm (hM.integrable t) (m := ℱ s)
     filter_upwards [hcomp, hM.condExp_ae_eq hst] with ω hcω hce
     change P[projk ∘ M t | ℱ s] ω = projk (M s ω)
     rw [← hcω, Function.comp_apply, hce]
   have hMk2 (k : n) : MemLp (fun ω ↦ (M T ω).ofLp k) 2 P :=
-    (memLp_two_euclidean_iff.mp hMT2) k
+    hMT2.continuousLinearMap_comp (EuclideanSpace.proj k : EuclideanSpace ℝ n →L[ℝ] ℝ)
   choose Zk hZk_bi hZk_zero hZk_eq using fun k : n ↦
     hB.exists_brownianIntegrable_martingale_ae_eq hc hmeas hnat (hMk k) (hMk2 k)
   let Z : ι → ℝ≥0 → Ω → EuclideanSpace ℝ n := fun i t ω ↦ WithLp.toLp 2 fun k ↦ Zk k i t ω
@@ -1140,7 +1171,7 @@ theorem multiMartingaleReprIntegrand_add_ae_eq
       indepMultiIto_add_ae_eq hB hc hZ₁ hZ₂ T] with ω h1ω h2ω hI
     simp only [Pi.add_apply] at hI ⊢; rw [h1ω, h2ω, hI]; ring
   exact hB.multiMartingaleReprIntegrand_ae_eq_of_repr hc
-    (fun j ↦ brownianIntegrable_add (hZ₁ j) (hZ₂ j)) hrepr i
+    (fun j ↦ (hZ₁ j).add (hZ₂ j)) hrepr i
 
 /-- Scalar-multiplication linearity of `multiMartingaleReprIntegrand` in each coordinate. -/
 theorem multiMartingaleReprIntegrand_const_mul_ae_eq
@@ -1162,18 +1193,19 @@ theorem multiMartingaleReprIntegrand_const_mul_ae_eq
   exact hB.multiMartingaleReprIntegrand_ae_eq_of_repr hc (fun j ↦ (hZ j).const_mul a) hrepr i
 
 end IsFilteredIndepPreBrownian
+end ProbabilityTheory
 
 /-! ### Convenience Corollaries for Natural and Ambient-Null-Augmented Filtrations -/
 
-section NaturalCorollaries
+namespace TauCeti.Probability.IsPreBrownianVector
 
 variable {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω}
   {B : ι → ℝ≥0 → Ω → ℝ} {P : Measure Ω}
 
 /-- Multidimensional Brownian Martingale Representation Theorem for the raw joint natural
 filtration `Filtration.natural (fun u ω i ↦ B i u ω) hmeas`. -/
-theorem IsIndepPreBrownian.exists_brownianIntegrable_natural
-    (hB : IsIndepPreBrownian B P) (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω))
+theorem exists_brownianIntegrable_natural
+    (hB : IsPreBrownianVector B P) (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω))
     (hmeas : ∀ t, StronglyMeasurable (fun ω (i : ι) ↦ B i t ω)) {T : ℝ≥0}
     {ξ : Ω → ℝ} (hξm : StronglyMeasurable[Filtration.natural (fun u ω i ↦ B i u ω) hmeas T] ξ)
     (hξ2 : MemLp ξ 2 P) :
@@ -1188,8 +1220,8 @@ theorem IsIndepPreBrownian.exists_brownianIntegrable_natural
 
 /-- Multidimensional Brownian Martingale Representation Theorem for the ambient-measurable null
 augmentation `(Filtration.natural (fun u ω i ↦ B i u ω) hmeas).ambientNullAugmentation P`. -/
-theorem IsIndepPreBrownian.exists_brownianIntegrable_ambientNullAugmentation_natural
-    (hB : IsIndepPreBrownian B P) (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω))
+theorem exists_brownianIntegrable_ambientNullAugmentation_natural
+    (hB : IsPreBrownianVector B P) (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω))
     (hmeas : ∀ t, StronglyMeasurable (fun ω (i : ι) ↦ B i t ω)) {T : ℝ≥0}
     {ξ : Ω → ℝ}
     (hξm : StronglyMeasurable[(Filtration.natural
@@ -1201,15 +1233,13 @@ theorem IsIndepPreBrownian.exists_brownianIntegrable_ambientNullAugmentation_nat
       (∀ i t ω, T < t → Z i t ω = 0) ∧
       ξ =ᵐ[P] fun ω ↦ (∫ ω', ξ ω' ∂P) +
         indepMultiIto (hB.isFilteredIndepPreBrownian_natural hmeas).ambientNullAugmentation
-          Z T ω := by
-  have hnat : (Filtration.natural (fun u ω i ↦ B i u ω) hmeas).ambientNullAugmentation P T ≤
-      (Filtration.natural (fun u ω i ↦ B i u ω) hmeas).nullAugment P T := by
-    rw [Filtration.ambientNullAugmentation_apply]; exact inf_le_right
-  exact (hB.isFilteredIndepPreBrownian_natural
+          Z T ω :=
+  (hB.isFilteredIndepPreBrownian_natural
     hmeas).ambientNullAugmentation.exists_brownianIntegrable_ae_eq_integral_add_indepMultiIto
-    hc hmeas hnat hξm hξ2
+    hc hmeas (by rw [Filtration.ambientNullAugmentation_apply]; exact inf_le_right) hξm hξ2
 
-end NaturalCorollaries
+end TauCeti.Probability.IsPreBrownianVector
+namespace ProbabilityTheory
 
 /-! ### Domain-Authentic `[Nontrivial]` Positive and Negative Witnesses -/
 

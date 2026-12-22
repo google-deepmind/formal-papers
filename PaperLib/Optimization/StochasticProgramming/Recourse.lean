@@ -75,6 +75,12 @@ stochastic linear programs with fixed recourse over `ℝ`:
   `Optimization.recourseProblemVal_le_fixedRecourseEevVal`.
 - **Non-vacuity & strict-gap witnesses**: `Optimization.exists_fin_two_strict_jensen_and_vss`,
   `Optimization.exists_not_hasRelativelyCompleteRecourse_fin1`.
+
+## References
+
+* Yannick Werner, Juan Miguel Morales, Salvador Pineda, Line Roald, Sonja Wogrin, *Scenario
+  Reduction for Two-Stage Stochastic Mixed-Integer Programs*, arXiv:2607.11593 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

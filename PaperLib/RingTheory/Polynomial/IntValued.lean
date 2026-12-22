@@ -44,6 +44,11 @@ non-Noetherianity via the evaluation-at-zero kernel).
   `Polynomial.not_uniqueFactorizationMonoid_intValued`, `Polynomial.intValuedMaxIdealTwoZero`,
   `Polynomial.not_isBezout_intValued`, `Polynomial.intValuedKerEvalZero`, and
   `Polynomial.not_isNoetherianRing_intValued`: ring-theoretic counterexamples in `intValued ℤ ℚ`.
+
+## References
+
+* Jiahao Qiu, *Polynomial orbits in totally minimal systems*, arXiv:2202.08782 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -145,26 +150,28 @@ homomorphism `intValued R S →ₐ[R] R` uniquely characterized by
 `algebraMap R S (intValuedEvalAlgHom hinj r f) = (f : S[X]).eval (algebraMap R S r)`. -/
 noncomputable def intValuedEvalAlgHom (hinj : Function.Injective (algebraMap R S)) (r : R) :
     intValued R S →ₐ[R] R where
-  toFun f := Classical.choose (f.2 r)
+  toFun f := Classical.choose (f.property r)
   map_one' := hinj <| by
-    rw [Classical.choose_spec ((1 : intValued R S).2 r), map_one, Subalgebra.coe_one, eval_one]
+    rw [Classical.choose_spec ((1 : intValued R S).property r), map_one, Subalgebra.coe_one,
+      eval_one]
   map_mul' f g := hinj <| by
-    rw [Classical.choose_spec ((f * g).2 r), map_mul, Classical.choose_spec (f.2 r),
-      Classical.choose_spec (g.2 r), Subalgebra.coe_mul, eval_mul]
+    rw [Classical.choose_spec ((f * g).property r), map_mul, Classical.choose_spec (f.property r),
+      Classical.choose_spec (g.property r), Subalgebra.coe_mul, eval_mul]
   map_zero' := hinj <| by
-    rw [Classical.choose_spec ((0 : intValued R S).2 r), map_zero, Subalgebra.coe_zero, eval_zero]
+    rw [Classical.choose_spec ((0 : intValued R S).property r), map_zero, Subalgebra.coe_zero,
+      eval_zero]
   map_add' f g := hinj <| by
-    rw [Classical.choose_spec ((f + g).2 r), map_add, Classical.choose_spec (f.2 r),
-      Classical.choose_spec (g.2 r), Subalgebra.coe_add, eval_add]
+    rw [Classical.choose_spec ((f + g).property r), map_add, Classical.choose_spec (f.property r),
+      Classical.choose_spec (g.property r), Subalgebra.coe_add, eval_add]
   commutes' c := hinj <| by
-    rw [Classical.choose_spec ((algebraMap R (intValued R S) c).2 r)]
+    rw [Classical.choose_spec ((algebraMap R (intValued R S) c).property r)]
     change (C (algebraMap R S c)).eval (algebraMap R S r) = algebraMap R S c
     exact eval_C
 
 /-- Definitional unfolding of `intValuedEvalAlgHom`. -/
 theorem intValuedEvalAlgHom_def (hinj : Function.Injective (algebraMap R S)) (r : R)
     (f : intValued R S) :
-    intValuedEvalAlgHom hinj r f = Classical.choose (f.2 r) := rfl
+    intValuedEvalAlgHom hinj r f = Classical.choose (f.property r) := rfl
 
 /-- Evaluating `algebraMap R S` on `intValuedEvalAlgHom hinj r f` recovers
 `f.eval (algebraMap R S r)`. -/
@@ -172,7 +179,7 @@ theorem intValuedEvalAlgHom_def (hinj : Function.Injective (algebraMap R S)) (r 
 theorem algebraMap_intValuedEvalAlgHom (hinj : Function.Injective (algebraMap R S)) (r : R)
     (f : intValued R S) :
     algebraMap R S (intValuedEvalAlgHom hinj r f) = (f : S[X]).eval (algebraMap R S r) :=
-  Classical.choose_spec (f.2 r)
+  Classical.choose_spec (f.property r)
 
 /-- Characterization of `intValuedEvalAlgHom hinj r f = y` via `algebraMap R S y`. -/
 theorem intValuedEvalAlgHom_eq_iff (hinj : Function.Injective (algebraMap R S)) (r : R)
@@ -550,7 +557,7 @@ theorem map_subtype_intValuedDegreeLE (d : ℕ) :
   ext p
   constructor
   · rintro ⟨f, hf, rfl⟩
-    exact (mem_ringChooseDegreeLE_iff_mem_intValued K (f : K[X]) d).mpr ⟨f.2, hf⟩
+    exact (mem_ringChooseDegreeLE_iff_mem_intValued K (f : K[X]) d).mpr ⟨f.property, hf⟩
   · intro hp
     obtain ⟨hmem, hdeg⟩ := (mem_ringChooseDegreeLE_iff_mem_intValued K p d).mp hp
     exact ⟨⟨p, hmem⟩, hdeg, rfl⟩
@@ -571,11 +578,11 @@ theorem intValuedDegreeLE_eq_span_Iic (d : ℕ) :
 `TauCeti.ringChooseDegreeLE K d`. -/
 noncomputable def intValuedDegreeLEEquiv (d : ℕ) :
     intValuedDegreeLE K d ≃ₗ[ℤ] TauCeti.ringChooseDegreeLE K d where
-  toFun f := ⟨(f.1 : K[X]),
-    (mem_ringChooseDegreeLE_iff_mem_intValued K (f.1 : K[X]) d).mpr ⟨f.1.2, f.2⟩⟩
+  toFun f := ⟨(f.val : K[X]),
+    (mem_ringChooseDegreeLE_iff_mem_intValued K (f.val : K[X]) d).mpr ⟨f.val.property, f.property⟩⟩
   invFun g := ⟨⟨(g : K[X]),
-      ((mem_ringChooseDegreeLE_iff_mem_intValued K (g : K[X]) d).mp g.2).1⟩,
-    ((mem_ringChooseDegreeLE_iff_mem_intValued K (g : K[X]) d).mp g.2).2⟩
+      ((mem_ringChooseDegreeLE_iff_mem_intValued K (g : K[X]) d).mp g.property).1⟩,
+    ((mem_ringChooseDegreeLE_iff_mem_intValued K (g : K[X]) d).mp g.property).2⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -583,11 +590,11 @@ noncomputable def intValuedDegreeLEEquiv (d : ℕ) :
 
 /-- Underlying polynomial coercion for `intValuedDegreeLEEquiv K d`. -/
 @[simp] theorem coe_intValuedDegreeLEEquiv_apply (d : ℕ) (f : intValuedDegreeLE K d) :
-    ((intValuedDegreeLEEquiv K d f : TauCeti.ringChooseDegreeLE K d) : K[X]) = (f.1 : K[X]) := rfl
+    ((intValuedDegreeLEEquiv K d f : TauCeti.ringChooseDegreeLE K d) : K[X]) = (f.val : K[X]) := rfl
 
 /-- Underlying polynomial coercion for `(intValuedDegreeLEEquiv K d).symm`. -/
 @[simp] theorem coe_intValuedDegreeLEEquiv_symm_apply (d : ℕ) (g : TauCeti.ringChooseDegreeLE K d) :
-    (((intValuedDegreeLEEquiv K d).symm g : intValuedDegreeLE K d).1 : K[X]) = (g : K[X]) := rfl
+    (((intValuedDegreeLEEquiv K d).symm g : intValuedDegreeLE K d).val : K[X]) = (g : K[X]) := rfl
 
 /-- Free `ℤ`-module basis of `intValuedDegreeLE K d` indexed by `Fin (d + 1)`, sending `i` to
 `Ring.choose X i.val`. -/

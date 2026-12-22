@@ -33,6 +33,11 @@ and hollow-triangle versus filled-triangle Betti-number witnesses on `Fin 3`.
   `AbstractSimplicialComplex.bettiNumber_top_fin_three_one`,
   `AbstractSimplicialComplex.exists_bettiNumber_one_pos_fin_three`,
   `AbstractSimplicialComplex.exists_bettiNumber_one_eq_zero_fin_three`.
+
+## References
+
+* Sebastian Pardo G., Gabriel A. Silva, *A category theory approach using preradicals to model
+  information flows in networks*, arXiv:2012.02886 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,13 +155,13 @@ def orderedSimplicialChainComplexHomologyEquiv (K : AbstractSimplicialComplex ι
     let eX0 := (eqToIso (TauCeti.orderedSimplicialChainComplex_X (K := K) R 0)).toLinearEquiv
     let eX1 := (eqToIso (TauCeti.orderedSimplicialChainComplex_X (K := K) R 1)).toLinearEquiv
     let fK : (S'.g.hom.ker : Type (max u v)) ≃ₗ[R] LinearMap.ker (K.orderedOutBoundary R 0) :=
-      { toFun := fun x ↦ ⟨eX0 x.1, LinearMap.mem_ker.mpr rfl⟩
-        invFun := fun y ↦ ⟨eX0.symm y.1, LinearMap.mem_ker.mpr (by
+      { toFun := fun x ↦ ⟨eX0 x.val, LinearMap.mem_ker.mpr rfl⟩
+        invFun := fun y ↦ ⟨eX0.symm y.val, LinearMap.mem_ker.mpr (by
           have hd0 : C.d 0 0 = 0 := C.shape 0 0 (by simp)
-          change (C.d 0 0).hom (eX0.symm y.1) = 0
+          change (C.d 0 0).hom (eX0.symm y.val) = 0
           rw [hd0]; rfl)⟩
-        left_inv := fun x ↦ Subtype.ext (eX0.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eX0.apply_symm_apply y.1)
+        left_inv := fun x ↦ Subtype.ext (eX0.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eX0.apply_symm_apply y.val)
         map_add' := fun _ _ ↦ Subtype.ext (map_add eX0 _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul eX0 _ _) }
     e0.toLinearEquiv.trans (Submodule.Quotient.equiv _ _ fK (by
@@ -189,18 +194,18 @@ def orderedSimplicialChainComplexHomologyEquiv (K : AbstractSimplicialComplex ι
     let eX2 := (eqToIso (TauCeti.orderedSimplicialChainComplex_X (K := K) R (n + 2))).toLinearEquiv
     let fK : (S'.g.hom.ker : Type (max u v)) ≃ₗ[R]
         LinearMap.ker (K.orderedOutBoundary R (n + 1)) :=
-      { toFun := fun x ↦ ⟨eX1 x.1, LinearMap.mem_ker.mpr (by
-          change TauCeti.OrderedSimplicialChain.boundary R n (eX1 x.1) = 0
-          rw [← d_apply_eq_boundary K R n x.1]
-          have hx : (C.d (n + 1) n).hom x.1 = 0 := LinearMap.mem_ker.mp x.2
+      { toFun := fun x ↦ ⟨eX1 x.val, LinearMap.mem_ker.mpr (by
+          change TauCeti.OrderedSimplicialChain.boundary R n (eX1 x.val) = 0
+          rw [← d_apply_eq_boundary K R n x.val]
+          have hx : (C.d (n + 1) n).hom x.val = 0 := LinearMap.mem_ker.mp x.property
           rw [hx, map_zero])⟩
-        invFun := fun y ↦ ⟨eX1.symm y.1, LinearMap.mem_ker.mpr (by
+        invFun := fun y ↦ ⟨eX1.symm y.val, LinearMap.mem_ker.mpr (by
           apply eX0.injective
-          change eX0 ((C.d (n + 1) n).hom (eX1.symm y.1)) = eX0 0
-          rw [d_apply_eq_boundary K R n (eX1.symm y.1), eX1.apply_symm_apply, map_zero]
-          exact LinearMap.mem_ker.mp y.2)⟩
-        left_inv := fun x ↦ Subtype.ext (eX1.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eX1.apply_symm_apply y.1)
+          change eX0 ((C.d (n + 1) n).hom (eX1.symm y.val)) = eX0 0
+          rw [d_apply_eq_boundary K R n (eX1.symm y.val), eX1.apply_symm_apply, map_zero]
+          exact LinearMap.mem_ker.mp y.property)⟩
+        left_inv := fun x ↦ Subtype.ext (eX1.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eX1.apply_symm_apply y.val)
         map_add' := fun _ _ ↦ Subtype.ext (map_add eX1 _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul eX1 _ _) }
     e0.toLinearEquiv.trans (Submodule.Quotient.equiv _ _ fK (by
@@ -255,12 +260,12 @@ variable {ι : Type u} {K : AbstractSimplicialComplex ι}
 
 private theorem isEmpty_realizationCell_of_bound {d n : ℕ} (hd : ∀ σ ∈ K, σ.card ≤ d)
     (hn : d ≤ n) : IsEmpty (RealizationCell K n) :=
-  ⟨fun c ↦ by have := hd c.1.1 c.1.2; have := c.2; omega⟩
+  ⟨fun c ↦ by have := hd c.val.val c.val.property; have := c.property; omega⟩
 
 private theorem finite_faces_of_finite_face [Finite (TauCeti.SetLike.Face K)] : K.faces.Finite := by
   have himg : K.faces = Subtype.val '' (Set.univ : Set (TauCeti.SetLike.Face K)) := by
     ext σ
-    exact ⟨fun hσ ↦ ⟨⟨σ, hσ⟩, trivial, rfl⟩, fun ⟨τ, _, hτ⟩ ↦ hτ ▸ τ.2⟩
+    exact ⟨fun hσ ↦ ⟨⟨σ, hσ⟩, trivial, rfl⟩, fun ⟨τ, _, hτ⟩ ↦ hτ ▸ τ.property⟩
   rw [himg]
   exact Set.finite_univ.image Subtype.val
 
@@ -429,9 +434,9 @@ private theorem bettiNumber_zero_eq_one_of_star {ι : Type u} [LinearOrder ι]
       change Finsupp.single (RealizationCell.vertex K w) 1 -
           Finsupp.single (RealizationCell.vertex K v₀) 1 ∈ _
       rcases lt_trichotomy w v₀ with hw | rfl | hw
-      · have hmem : insert v₀ (RealizationCell.vertex K w).1.1 ∈ K := by
+      · have hmem : insert v₀ (RealizationCell.vertex K w).val.val ∈ K := by
           simpa [Finset.pair_comm] using hstar w hw.ne
-        have hlt : ∀ u ∈ (RealizationCell.vertex K w).1.1, u < v₀ := by
+        have hlt : ∀ u ∈ (RealizationCell.vertex K w).val.val, u < v₀ := by
           intro u hu
           rw [RealizationCell.vertex_val, Finset.mem_singleton] at hu
           exact hu ▸ hw
@@ -445,9 +450,9 @@ private theorem bettiNumber_zero_eq_one_of_star {ι : Type u} [LinearOrder ι]
         rw [hf0, hf1]
         simp [sub_eq_add_neg, add_comm]
       · simp
-      · have hmem : insert w (RealizationCell.vertex K v₀).1.1 ∈ K := by
+      · have hmem : insert w (RealizationCell.vertex K v₀).val.val ∈ K := by
           simpa [Finset.pair_comm] using hstar w hw.ne'
-        have hlt : ∀ u ∈ (RealizationCell.vertex K v₀).1.1, u < w := by
+        have hlt : ∀ u ∈ (RealizationCell.vertex K v₀).val.val, u < w := by
           intro u hu
           rw [RealizationCell.vertex_val, Finset.mem_singleton] at hu
           exact hu ▸ hw
@@ -535,15 +540,15 @@ private theorem bettiNumber_top_fin_three_two (𝔽 : Type v) [DivisionRing 𝔽
       ⟨⟨Finset.univ, TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr Finset.univ_nonempty⟩,
         by simp⟩
     have huniq : ∀ c : RealizationCell K 2, c = τ := fun c ↦
-      RealizationCell.ext (Finset.eq_univ_of_card c.1.1 c.2)
+      RealizationCell.ext (Finset.eq_univ_of_card c.val.val c.property)
     have hz_eq : z = Finsupp.single τ (z τ) := by
       ext c
       rw [huniq c, Finsupp.single_eq_same]
     rw [hz_eq, TauCeti.OrderedSimplicialChain.boundary_single] at hz'
     have h0 := congrArg (fun f ↦ f (τ.face 0)) hz'
-    rw [Finsupp.finsetSum_apply, Finset.sum_eq_single 0] at h0
+    rw [sum_apply, Finset.sum_eq_single 0] at h0
     · simp only [Fin.val_zero, pow_zero, one_smul, Finsupp.single_eq_same,
-        Finsupp.coe_zero, Pi.zero_apply] at h0
+        FunLike.coe_zero, Pi.zero_apply] at h0
       rw [hz_eq, h0, Finsupp.single_zero]
       exact Submodule.zero_mem _
     · intro j _ hj0

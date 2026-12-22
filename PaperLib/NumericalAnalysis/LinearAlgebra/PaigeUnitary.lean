@@ -49,6 +49,8 @@ axioms.
   n-vectors", *SIAM J. Matrix Anal. Appl.* (2009).
 * G. H. Golub and C. F. Van Loan, *Matrix Computations*, 4th ed., Johns Hopkins University Press,
   Baltimore, MD, 2013, Chapter 5, ISBN 978-1-4214-0794-4.
+* Haibo Li, *The Joint Bidiagonalization of a Matrix Pair with Inaccurate Inner Iterations*,
+  arXiv:2303.06943 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -67,17 +69,17 @@ namespace Matrix
 section StackHelpers
 
 private lemma append_apply_lt {α : Type*} {n m : ℕ} (a : Fin n → α) (b : Fin m → α)
-    {k : Fin (n + m)} (hk : k.1 < n) :
-    Fin.append a b k = a ⟨k.1, hk⟩ :=
-  have hk_eq : k = Fin.castAdd m ⟨k.1, hk⟩ := Fin.ext rfl
-  (congrArg (Fin.append a b) hk_eq).trans (Fin.append_left a b ⟨k.1, hk⟩)
+    {k : Fin (n + m)} (hk : k.val < n) :
+    Fin.append a b k = a ⟨k.val, hk⟩ :=
+  have hk_eq : k = Fin.castAdd m ⟨k.val, hk⟩ := Fin.ext rfl
+  (congrArg (Fin.append a b) hk_eq).trans (Fin.append_left a b ⟨k.val, hk⟩)
 
 private lemma append_apply_ge {α : Type*} {n m : ℕ} (a : Fin n → α) (b : Fin m → α)
-    {k : Fin (n + m)} (hk : n ≤ k.1) :
-    Fin.append a b k = b ⟨k.1 - n, by omega⟩ :=
-  have hk_eq : k = Fin.natAdd n ⟨k.1 - n, by omega⟩ :=
+    {k : Fin (n + m)} (hk : n ≤ k.val) :
+    Fin.append a b k = b ⟨k.val - n, by omega⟩ :=
+  have hk_eq : k = Fin.natAdd n ⟨k.val - n, by omega⟩ :=
     Fin.ext (by simp only [Fin.val_natAdd]; omega)
-  (congrArg (Fin.append a b) hk_eq).trans (Fin.append_right a b ⟨k.1 - n, by omega⟩)
+  (congrArg (Fin.append a b) hk_eq).trans (Fin.append_right a b ⟨k.val - n, by omega⟩)
 
 private lemma dotProduct_append {n m : ℕ} (a₁ a₂ : Fin n → ℝ) (b₁ b₂ : Fin m → ℝ) :
     dotProduct (Fin.append a₁ b₁) (Fin.append a₂ b₂) =
@@ -101,9 +103,9 @@ theorem stackRows_mulVec {n m p : ℕ} (A : Matrix (Fin n) (Fin p) ℝ)
     stackRows A B *ᵥ x = Fin.append (A *ᵥ x) (B *ᵥ x) := by
   funext k
   rw [Matrix.mulVec, dotProduct]
-  by_cases hk : k.1 < n
+  by_cases hk : k.val < n
   · simp [append_apply_lt, stackRows_apply, hk, Matrix.mulVec, dotProduct]
-  · have hge : n ≤ k.1 := not_lt.mp hk
+  · have hge : n ≤ k.val := not_lt.mp hk
     simp [append_apply_ge _ _ hge, stackRows_apply, hk, Matrix.mulVec, dotProduct]
 
 end StackHelpers
@@ -125,28 +127,28 @@ theorem paigeReflectVec_def {n m : ℕ} (i : Fin n) (u : Fin m → ℝ) :
 /-- Explicit piecewise coordinate formula for `Matrix.paigeReflectVec`. -/
 theorem paigeReflectVec_apply {n m : ℕ} (i : Fin n) (u : Fin m → ℝ) (k : Fin (n + m)) :
     paigeReflectVec i u k =
-      if h : k.1 < n then (if (⟨k.1, h⟩ : Fin n) = i then -1 else 0)
-      else u ⟨k.1 - n, by omega⟩ := by
+      if h : k.val < n then (if (⟨k.val, h⟩ : Fin n) = i then -1 else 0)
+      else u ⟨k.val - n, by omega⟩ := by
   rw [paigeReflectVec_def]
-  by_cases hk : k.1 < n
+  by_cases hk : k.val < n
   · rw [dite_eq_left hk, append_apply_lt _ _ hk]
     simp only [Pi.neg_apply, Pi.single_apply]
     split_ifs <;> simp
-  · have hge : n ≤ k.1 := not_lt.mp hk
+  · have hge : n ≤ k.val := not_lt.mp hk
     rw [dite_eq_right hk, append_apply_ge _ _ hge]
 
 /-- Evaluation of `Matrix.paigeReflectVec i u` on the top block `k.1 < n`. -/
 @[simp, grind =]
 theorem paigeReflectVec_apply_top {n m : ℕ} (i : Fin n) (u : Fin m → ℝ)
-    {k : Fin (n + m)} (hk : k.1 < n) :
-    paigeReflectVec i u k = if (⟨k.1, hk⟩ : Fin n) = i then -1 else 0 := by
+    {k : Fin (n + m)} (hk : k.val < n) :
+    paigeReflectVec i u k = if (⟨k.val, hk⟩ : Fin n) = i then -1 else 0 := by
   rw [paigeReflectVec_apply, dite_eq_left hk]
 
 /-- Evaluation of `Matrix.paigeReflectVec i u` on the bottom block `n ≤ k.1`. -/
 @[simp, grind =]
 theorem paigeReflectVec_apply_bot {n m : ℕ} (i : Fin n) (u : Fin m → ℝ)
-    {k : Fin (n + m)} (hk : n ≤ k.1) :
-    paigeReflectVec i u k = u ⟨k.1 - n, by omega⟩ := by
+    {k : Fin (n + m)} (hk : n ≤ k.val) :
+    paigeReflectVec i u k = u ⟨k.val - n, by omega⟩ := by
   rw [paigeReflectVec_apply, dite_eq_right (not_lt.mpr hk)]
 
 /-- For a unit vector `u` (`dotProduct u u = 1`), the Paige reflection vector satisfies
@@ -267,11 +269,11 @@ theorem paigeReflect_mulVec_top_single_eq {n m : ℕ} (i : Fin n) (u : Fin m →
   rw [paigeReflect_mulVec, paigeReflectVec_def, dotProduct_append, dotProduct_zero, add_zero,
     neg_dotProduct, dotProduct_single, mul_one, Pi.single_eq_same]
   funext k
-  by_cases hk : k.1 < n
+  by_cases hk : k.val < n
   · simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, append_apply_lt _ _ hk,
       Pi.zero_apply, Pi.neg_apply]
     ring
-  · have hge : n ≤ k.1 := not_lt.mp hk
+  · have hge : n ≤ k.val := not_lt.mp hk
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, append_apply_ge _ _ hge,
       Pi.zero_apply]
     ring
@@ -620,16 +622,16 @@ theorem exists_paige_backward_error_of_mem_orthogonalGroup {n m : ℕ} (hnm : n 
     rw [Matrix.mul_apply, ← Equiv.sum_comp finSumFinEquiv]
     simp only [Fintype.sum_sum_type, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
       Matrix.stackRows_apply, Fin.val_castAdd, Fin.is_lt, ↓reduceDIte, Fin.eta, Fin.val_natAdd,
-      show ∀ x : Fin m, ¬ n + x.1 < n from fun x ↦ by omega, Matrix.zero_apply, mul_zero,
+      show ∀ x : Fin m, ¬ n + x.val < n from fun x ↦ by omega, Matrix.zero_apply, mul_zero,
       Finset.sum_const_zero, add_zero]
     split_ifs with hi
     · simp only [Matrix.mul_apply, P₁₁, Matrix.submatrix_apply]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hidx : i = Fin.castAdd m ⟨i.1, hi⟩ := Fin.ext rfl
+      have hidx : i = Fin.castAdd m ⟨i.val, hi⟩ := Fin.ext rfl
       rw [← hidx]
     · simp only [Matrix.mul_apply, P₂₁, Matrix.submatrix_apply]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hidx : i = Fin.natAdd n ⟨i.1 - n, by omega⟩ :=
+      have hidx : i = Fin.natAdd n ⟨i.val - n, by omega⟩ :=
         Fin.ext (by simp only [Fin.val_natAdd]; omega)
       rw [← hidx]
   have hblocks : stackRows F₁ (A + F₂) = stackRows (P₁₁ * B) (P₂₁ * B) := by

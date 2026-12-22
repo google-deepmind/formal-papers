@@ -10,7 +10,9 @@ public import PaperLib.Optimization.NonsmoothOptimization.GaussianSmoothing
 
 import Mathlib.Analysis.Calculus.MeanValue
 import PaperLib.Optimization.FirstOrder.GaussianSmoothing.NesterovSpokoiny
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Central Gaussian Finite-Difference Jacobian Estimators and Banach-Valued Stein Unbiasedness
@@ -39,6 +41,12 @@ unbiasedness and sharp `|μ| * L * √d` bias bounds.
   `PaperLib.Optimization.hasFDerivAt_sin_lipschitz`,
   `PaperLib.Optimization.integral_centralGaussianDiff_sin_zero`: affine exactness and `Real.sin`
   bias witnesses.
+
+## References
+
+* Hassaan Hashmi, Spyridon Pougkakiotis, Dionysios S. Kalogerias, *Model-Free Learning of
+  Two-Stage Beamformers for Passive IRS-Aided Network Design*, arXiv:2304.11464 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +194,7 @@ omit [CompleteSpace F] in
 private lemma integrable_smulRight_innerSL_comp (A : E →L[ℝ] F) :
     Integrable (fun u : E ↦ (innerSL ℝ u).smulRight (A u)) (ProbabilityTheory.stdGaussian E) := by
   refine ((NonsmoothOptimization.integrable_pow_norm_stdGaussian (E := E) 2).const_mul ‖A‖).mono'
-    ((ContinuousLinearMap.smulRightL ℝ E F).continuous₂.comp
+    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F).continuous₂.comp
       ((innerSL ℝ).continuous.prodMk A.continuous)).aestronglyMeasurable (ae_of_all _ fun u ↦ ?_)
   rw [ContinuousLinearMap.norm_smulRight_apply, innerSL_apply_norm]
   nlinarith [A.le_opNorm u, norm_nonneg u]
@@ -230,9 +238,9 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace
 private lemma continuous_centralGaussianDiff_of_continuous {h : E → F} (hcont_h : Continuous h)
     (μ : ℝ) (x : E) : Continuous (centralGaussianDiff μ h x) := by
   rw [show centralGaussianDiff μ h x = fun u : E ↦ (2 * μ)⁻¹ •
-      ContinuousLinearMap.smulRightL ℝ E F (innerSL ℝ u) (h (x + μ • u) - h (x - μ • u))
+      ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F (innerSL ℝ u) (h (x + μ • u) - h (x - μ • u))
     from funext (centralGaussianDiff_def μ h x)]
-  exact ((ContinuousLinearMap.smulRightL ℝ E F).continuous₂.comp ((innerSL ℝ).continuous.prodMk
+  exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F).continuous₂.comp ((innerSL ℝ).continuous.prodMk
     ((hcont_h.comp (continuous_const.add (continuous_const.smul continuous_id))).sub
       (hcont_h.comp (continuous_const.sub (continuous_const.smul continuous_id)))))).const_smul
     (2 * μ)⁻¹

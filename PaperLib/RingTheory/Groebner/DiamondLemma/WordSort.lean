@@ -34,6 +34,12 @@ degree-lexicographic (`FreeMonoid.DegLex`) properties:
 - `FreeMonoid.sortWord_le_self`, `FreeMonoid.sortWord_lt_self_iff`,
   `FreeMonoid.sortWord_lt_self_iff_not_pairwise`, `FreeMonoid.two_le_length_of_sortWord_lt_self`:
   degree-lexicographic minimality of `FreeMonoid.sortWord`.
+
+## References
+
+* Jianjun Qiu, Yuqun Chen, *Gröbner-Shirshov basis for the finitely presented algebras defined
+  by permutation relations of symmetric type*, arXiv:1403.8076 (2014) (source licensed under CC
+  BY 3.0).
 -/
 
 public section

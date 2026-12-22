@@ -28,6 +28,11 @@ remain independent of the restriction maps (Curry 2014; Hansen–Ghrist 2019, 20
   global sections and the cellular sheaf Hodge theorem.
 - `CellularSheaf.twoVertexGraph`, `twoVertexConstantSheaf`,
   `exists_globalSection_and_pos_discord_twoVertex`: explicit non-vacuity witnesses.
+
+## References
+
+* Vicente Bosca, Robert Ghrist, *Neural Networks as Local-to-Global Computations*,
+  arXiv:2603.14831 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

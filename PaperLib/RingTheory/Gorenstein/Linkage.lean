@@ -99,22 +99,22 @@ theorem Ideal.IsLinkedMod.colon_colon_right {G J K : Ideal R} (h : G.IsLinkedMod
 
 /-- Ring equivalences transport algebraic linkage of ideals. -/
 theorem Ideal.IsLinkedMod.map {G J K : Ideal R} (h : G.IsLinkedMod J K) (e : R ≃+* S) :
-    (Ideal.map e G).IsLinkedMod (Ideal.map e J) (Ideal.map e K) :=
+    (Ideal.map (e : R →+* S) G).IsLinkedMod (Ideal.map (e : R →+* S) J)
+      (Ideal.map (e : R →+* S) K) :=
   ⟨Ideal.map_mono h.le_left, Ideal.map_mono h.le_right,
     by rw [h.eq_colon_left]; exact Ideal.map_ringEquiv_colon_set e G J,
     by rw [h.eq_colon_right]; exact Ideal.map_ringEquiv_colon_set e G K⟩
 
 /-- Algebraic linkage is invariant under mapping ideals along a ring equivalence. -/
 theorem RingEquiv.isLinkedMod_map_iff (e : R ≃+* S) {G J K : Ideal R} :
-    (Ideal.map e G).IsLinkedMod (Ideal.map e J) (Ideal.map e K) ↔ G.IsLinkedMod J K := by
+    (Ideal.map (e : R →+* S) G).IsLinkedMod (Ideal.map (e : R →+* S) J)
+        (Ideal.map (e : R →+* S) K) ↔ G.IsLinkedMod J K := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map e⟩
   have h' := h.map e.symm
-  have hmap : ∀ I : Ideal R, Ideal.map e.symm (Ideal.map e I) = I := fun I ↦ by
-    ext x
-    rw [Ideal.mem_map_iff_of_surjective e.symm e.symm.surjective]
-    refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦ ⟨e x, Ideal.mem_map_of_mem e hx, e.symm_apply_apply x⟩⟩
-    obtain ⟨z, hz, rfl⟩ := (Ideal.mem_map_iff_of_surjective e e.surjective).mp hy
-    rwa [← hyx, e.symm_apply_apply]
+  have hmap : ∀ I : Ideal R,
+      Ideal.map (e.symm : S →+* R) (Ideal.map (e : R →+* S) I) = I := fun I ↦ by
+    rw [Ideal.map_map, show ((e.symm : S →+* R).comp (e : R →+* S)) = RingHom.id R by
+      ext x; simp, Ideal.map_id]
   rwa [hmap G, hmap J, hmap K] at h'
 
 end PeskineSzpiroLinkageDefs

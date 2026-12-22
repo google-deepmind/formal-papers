@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Goldstine
 
 /-!
@@ -39,6 +40,11 @@ and the Fréchet smoothness instance for uniformly smooth normed spaces.
   and `NormedSpace.IsSmulyanSmooth (StrongDual 𝕜 E)`.
 * `NormedSpace.IsUniformlySmooth.toIsFrechetSmoothNorm`: every uniformly smooth real normed space
   has a Fréchet smooth norm.
+
+## References
+
+* Mohammad Daher, *Caracterisation of Frechet differentiability norm for dual complex Banach
+  spaces*, arXiv:2403.16213 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -624,8 +630,10 @@ private lemma exists_norm_le_one_pair_dist_lt
   let U : Set (WeakDual 𝕜 (StrongDual 𝕜 E)) :=
     {ψ | ‖ψ a - φ a‖ < δ ∧ ‖ψ u - φ u‖ < δ}
   have hU : IsOpen U :=
-    (isOpen_lt ((WeakDual.eval_continuous a).sub continuous_const).norm continuous_const).inter
-      (isOpen_lt ((WeakDual.eval_continuous u).sub continuous_const).norm continuous_const)
+    (isOpen_lt ((WeakDual.continuous_eval continuous_id a).sub continuous_const).norm
+      continuous_const).inter
+      (isOpen_lt ((WeakDual.continuous_eval continuous_id u).sub continuous_const).norm
+        continuous_const)
   have hψU : StrongDual.toWeakDual φ ∈ U := by
     simp [U, hδ]
   obtain ⟨_, ⟨ha_lt, hu_lt⟩, _, ⟨z, hz, rfl⟩, rfl⟩ :=
@@ -679,8 +687,9 @@ theorem isSmulyanSmooth_strongDual_iff_seq :
         ‖u‖ ≤ 1 ∧ ε / 2 ≤ RCLike.re ((a'' - x'' n) u) := by
       intro n
       obtain ⟨u, hu_norm, hu_re⟩ :=
-        StrongDual.exists_norm_le_one_re_ge (a'' - x'' n) (half_pos hε)
-      exact ⟨u, hu_norm, by linarith [hx''_dist n]⟩
+        StrongDual.exists_norm_le_one_lt_re_apply (a'' - x'' n) (r := ε / 2)
+          (by linarith [hx''_dist n])
+      exact ⟨u, hu_norm, hu_re.le⟩
     choose u hu_norm hu_re using hu_choose
     have hx'_choose : ∀ n : ℕ, ∃ z : E,
         ‖z‖ ≤ 1 ∧ ‖a z - 1‖ < 1 / ((n : ℝ) + 3) ∧

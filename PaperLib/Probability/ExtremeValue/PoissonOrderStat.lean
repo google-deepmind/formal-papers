@@ -7,6 +7,7 @@ public import TauCeti.Probability.Distributions.Poisson.Tail
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -35,6 +36,11 @@ independence of the associated `k`-th mark.
   `ProbabilityTheory.tendsto_kthSmallestDist_and_kthSmallestMark_of_factorialMoment`,
   `ProbabilityTheory.tendsto_probReal_le_card_one`,
   `ProbabilityTheory.exists_markedWeibullPoissonWitness`.
+
+## References
+
+* Renjie Feng, Dong Yao, *Smallest distances between zeros of Gaussian analytic functions*,
+  arXiv:2604.26316 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -380,7 +386,7 @@ private lemma gridIvl_cover {x : ℝ} (hx : 0 < x) {N : ℕ} (hN : 0 < N) :
   · rintro ⟨j, hj⟩; rw [gridIvl] at hj; split_ifs at hj
     · exact ⟨hj.1, hj.2.trans (by simpa [gridEndpoint, hNne] using gridEndpoint_mono_le hx.le N hN)⟩
     · exact ⟨le_trans (by dsimp only [gridEndpoint]; positivity) hj.1.le, hj.2.trans (by
-        simpa [gridEndpoint, hNne] using gridEndpoint_mono_le hx.le N (Nat.succ_le_of_lt j.2))⟩
+        simpa [gridEndpoint, hNne] using gridEndpoint_mono_le hx.le N (Nat.succ_le_of_lt j.isLt))⟩
   · rintro ⟨hy0, hyx⟩; by_cases hy1 : y ≤ gridEndpoint x N 1
     · exact ⟨⟨0, hN⟩, by simpa [gridIvl] using ⟨hy0, hy1⟩⟩
     · push Not at hy1; let S := (Finset.range N).filter (fun j ↦ gridEndpoint x N j < y)
@@ -582,7 +588,8 @@ private lemma grid_evS_partition {k N : ℕ} {c : Fin N → ℕ} {cU cUc : ℕ} 
     ((∀ i : Fin N, i < j → c i ≤ 1) ∧
       (∑ i ∈ Finset.univ.filter (· < j), c i) = k - 1 ∧ cU = 1 ∧ cUc = 0) ↔
     ∃ S ∈ (Finset.univ.filter (· < j)).powersetCard (k - 1),
-      (∀ t : Fin j.1, c ⟨t.1, t.2.trans j.2⟩ = if ⟨t.1, t.2.trans j.2⟩ ∈ S then 1 else 0) ∧
+      (∀ t : Fin j.val, c ⟨t.val, t.isLt.trans j.isLt⟩ =
+          if ⟨t.val, t.isLt.trans j.isLt⟩ ∈ S then 1 else 0) ∧
       cU = 1 ∧ cUc = 0 := by
   let pre := Finset.univ.filter (· < j); constructor
   · rintro ⟨hle, hsum, h1, h0⟩; let S := pre.filter (fun i ↦ c i = 1)
@@ -590,13 +597,13 @@ private lemma grid_evS_partition {k N : ℕ} {c : Fin N → ℕ} {cU cUc : ℕ} 
       have := hle i (Finset.mem_filter.mp hi).2
       by_cases hc1 : c i = 1 <;> [simp [S, hi, hc1]; simp [S, show c i = 0 by omega]]
     refine ⟨S, Finset.mem_powersetCard.mpr ⟨Finset.filter_subset _ _, ?_⟩, fun t ↦
-      hsub (Finset.mem_filter.mpr ⟨mem_univ _, t.2⟩), h1, h0⟩
+      hsub (Finset.mem_filter.mpr ⟨mem_univ _, t.isLt⟩), h1, h0⟩
     rw [Finset.sum_congr rfl fun _ hi ↦ hsub hi, Finset.sum_boole, Finset.filter_mem_eq_inter,
       Finset.inter_eq_right.mpr (Finset.filter_subset _ _)] at hsum; exact_mod_cast hsum
   · rintro ⟨S, hS, hω, h1, h0⟩; obtain ⟨hSpre, hScard⟩ := Finset.mem_powersetCard.mp hS
-    refine ⟨fun i hij ↦ by rw [hω ⟨i.1, hij⟩]; split_ifs <;> omega, ?_, h1, h0⟩
+    refine ⟨fun i hij ↦ by rw [hω ⟨i.val, hij⟩]; split_ifs <;> omega, ?_, h1, h0⟩
     rw [show ∑ i ∈ pre, c i = ∑ i ∈ pre, if i ∈ S then 1 else 0 from Finset.sum_congr rfl
-        fun i hi ↦ by simpa only [Fin.eta] using hω ⟨i.1, (Finset.mem_filter.mp hi).2⟩,
+        fun i hi ↦ by simpa only [Fin.eta] using hω ⟨i.val, (Finset.mem_filter.mp hi).2⟩,
       Finset.sum_ite_mem, Finset.inter_eq_right.mpr hSpre, Finset.sum_const, smul_eq_mul,
       mul_one, hScard]
 
@@ -610,8 +617,9 @@ private def gridEv {M α Ω : Type*} (E : Ω → Finset α) (d : Ω → α → �
 
 private def gridEvS {M α Ω : Type*} (E : Ω → Finset α) (d : Ω → α → ℝ) (m : Ω → α → M)
     {N : ℕ} (x : ℝ) (V : Set M) (j : Fin N) (S : Finset (Fin N)) : Set Ω :=
-  {ω | (∀ t : Fin j.1, rectCount (E ω) (d ω) (m ω) (gridIvl x N ⟨t.1, t.2.trans j.2⟩) Set.univ =
-        if ⟨t.1, t.2.trans j.2⟩ ∈ S then 1 else 0) ∧
+  {ω | (∀ t : Fin j.val, rectCount (E ω) (d ω) (m ω)
+      (gridIvl x N ⟨t.val, t.isLt.trans j.isLt⟩) Set.univ =
+        if ⟨t.val, t.isLt.trans j.isLt⟩ ∈ S then 1 else 0) ∧
     rectCount (E ω) (d ω) (m ω) (gridIvl x N j) V = 1 ∧
     rectCount (E ω) (d ω) (m ω) (gridIvl x N j) Vᶜ = 0}
 
@@ -666,12 +674,12 @@ private lemma tendsto_grid_evS
         ((lam j : ℝ) * Real.exp (-(lam j : ℝ)))))) := by
   classical
   intro lam; let pre := Finset.univ.filter (· < j)
-  let idx (t : Fin j.1) : Fin N := ⟨t.1, t.2.trans j.2⟩
+  let idx (t : Fin j.val) : Fin N := ⟨t.val, t.isLt.trans j.isLt⟩
   have hidx_inj : Function.Injective idx := fun _ _ h ↦ Fin.ext (Fin.mk.inj h)
-  let eqv := (Fintype.equivFin (Fin j.1 ⊕ Bool)).symm; let r := Fintype.card (Fin j.1 ⊕ Bool)
-  let coord : Fin j.1 ⊕ Bool → Fin N := fun | .inl t => idx t | .inr _ => j
-  let Vset : Fin j.1 ⊕ Bool → Set M := fun | .inl _ => Set.univ | .inr c => if c then U else Uᶜ
-  let qval : Fin j.1 ⊕ Bool → ℕ :=
+  let eqv := (Fintype.equivFin (Fin j.val ⊕ Bool)).symm; let r := Fintype.card (Fin j.val ⊕ Bool)
+  let coord : Fin j.val ⊕ Bool → Fin N := fun | .inl t => idx t | .inr _ => j
+  let Vset : Fin j.val ⊕ Bool → Set M := fun | .inl _ => Set.univ | .inr c => if c then U else Uᶜ
+  let qval : Fin j.val ⊕ Bool → ℕ :=
     fun | .inl t => if idx t ∈ S then 1 else 0 | .inr c => if c then 1 else 0
   have hp := hpois r (fun u ↦ decide ((coord (eqv u) : ℕ) = 0))
     (fun u ↦ gridEndpoint x N (coord (eqv u)))
@@ -684,8 +692,8 @@ private lemma tendsto_grid_evS
       cases h1 : eqv u₁ <;> cases h2 : eqv u₂
       · exact Set.disjoint_prod.mpr (.inl (gridIvl_disjoint hx
           (hidx_inj.ne fun h ↦ hne' (h1.trans (h ▸ h2.symm)))))
-      · exact Set.disjoint_prod.mpr (.inl (gridIvl_disjoint hx (Fin.ne_of_lt (‹Fin j.1›).2)))
-      · exact Set.disjoint_prod.mpr (.inl (gridIvl_disjoint hx (Fin.ne_of_gt (‹Fin j.1›).2)))
+      · exact Set.disjoint_prod.mpr (.inl (gridIvl_disjoint hx (Fin.ne_of_lt (‹Fin j.val›).isLt)))
+      · exact Set.disjoint_prod.mpr (.inl (gridIvl_disjoint hx (Fin.ne_of_gt (‹Fin j.val›).isLt)))
       · rename_i c₁ c₂; have hc : c₁ ≠ c₂ := fun h ↦ hne' (h1.trans (h ▸ h2.symm))
         cases c₁ <;> cases c₂ <;> first | exact absurd rfl hc |
           exact Set.disjoint_prod.mpr (.inr disjoint_compl_left) |
@@ -706,7 +714,7 @@ private lemma tendsto_grid_evS
       ((∏ i ∈ S, (lam i : ℝ) * Real.exp (-(lam i : ℝ))) *
         (∏ i ∈ pre \ S, Real.exp (-(lam i : ℝ))) * ((lam j : ℝ) * Real.exp (-(lam j : ℝ)))) := by
     rw [Equiv.prod_comp eqv f, Fintype.prod_sum_type, Fintype.prod_bool]
-    have hinl : (∏ t : Fin j.1, f (.inl t)) = (∏ i ∈ S, (lam i : ℝ) * Real.exp (-(lam i : ℝ))) *
+    have hinl : (∏ t : Fin j.val, f (.inl t)) = (∏ i ∈ S, (lam i : ℝ) * Real.exp (-(lam i : ℝ))) *
           (∏ i ∈ pre \ S, Real.exp (-(lam i : ℝ))) := by
       have hterm t : f (.inl t) = if idx t ∈ S then
           (lam (idx t) : ℝ) * Real.exp (-(lam (idx t) : ℝ))
@@ -720,7 +728,7 @@ private lemma tendsto_grid_evS
           (lam i : ℝ) * Real.exp (-(lam i : ℝ)) else Real.exp (-(lam i : ℝ)))
         (fun _ _ _ _ h ↦ hidx_inj h), ← show pre = Finset.image idx Finset.univ from by
           ext i; simp only [pre, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-          exact ⟨fun hij ↦ ⟨⟨i.1, hij⟩, Fin.ext rfl⟩, fun ⟨t, ht⟩ ↦ ht ▸ t.2⟩,
+          exact ⟨fun hij ↦ ⟨⟨i.val, hij⟩, Fin.ext rfl⟩, fun ⟨t, ht⟩ ↦ ht ▸ t.isLt⟩,
         ← Finset.prod_sdiff hS_sub, mul_comm]
       exact congrArg₂ (· * ·) (Finset.prod_congr rfl fun i hi ↦ by simp [hi])
         (Finset.prod_congr rfl fun i hi ↦ by simp [(Finset.mem_sdiff.mp hi).2])
@@ -747,10 +755,11 @@ private lemma tendsto_grid_mark_event (hmeas : RectMeasHyp E d m)
     Tendsto (fun n ↦ (P n).real (gridEv (E n) (d n) (m n) k x U j)) atTop
       (𝓝 (μM.real U * gridLimTerm Λr k x j)) := by
   classical
-  let pre := Finset.univ.filter (· < j); let idx (t : Fin j.1) : Fin N := ⟨t.1, t.2.trans j.2⟩
+  let pre := Finset.univ.filter (· < j); let idx (t : Fin j.val) : Fin N :=
+      ⟨t.val, t.isLt.trans j.isLt⟩
   have hevS_meas S n : MeasurableSet (gridEvS (E n) (d n) (m n) x U j S) := by
     have hm i {W : Set M} (hW : MeasurableSet W) := measurable_rectCount_gridIvl hmeas hN hx n i hW
-    rw [show gridEvS (E n) (d n) (m n) x U j S = (⋂ t : Fin j.1, (fun ω ↦ rectCount (E n ω)
+    rw [show gridEvS (E n) (d n) (m n) x U j S = (⋂ t : Fin j.val, (fun ω ↦ rectCount (E n ω)
         (d n ω) (m n ω) (gridIvl x N (idx t)) Set.univ) ⁻¹' {if idx t ∈ S then 1 else 0}) ∩
       (((fun ω ↦ rectCount (E n ω) (d n ω) (m n ω) (gridIvl x N j) U) ⁻¹' {1}) ∩
         ((fun ω ↦ rectCount (E n ω) (d n ω) (m n ω) (gridIvl x N j) Uᶜ) ⁻¹' {0})) from by
@@ -765,7 +774,7 @@ private lemma tendsto_grid_mark_event (hmeas : RectMeasHyp E d m)
     rcases Finset.mem_symmDiff.mp hi with ⟨hi1, hi2⟩ | ⟨hi2, hi1⟩ <;>
       [have hij := (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp hS₁).1 hi1)).2;
        have hij := (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp hS₂).1 hi2)).2] <;>
-      · have h1t := h1.1 ⟨i.1, hij⟩; have h2t := h2.1 ⟨i.1, hij⟩
+      · have h1t := h1.1 ⟨i.val, hij⟩; have h2t := h2.1 ⟨i.val, hij⟩
         simp only [hi1, hi2, ↓reduceIte] at h1t h2t
         first | exact one_ne_zero (h1t.symm.trans h2t) | exact zero_ne_one (h1t.symm.trans h2t)
   have hsum_n n : (P n).real (gridEv (E n) (d n) (m n) k x U j) =
@@ -842,9 +851,9 @@ private lemma exists_grid_sum_sq_le
           dsimp only [gridEndpoint]; push_cast; ring]
       exact hN_lt
     have hΛd := hδ _ ⟨by dsimp only [gridEndpoint]; positivity,
-        by simpa [gridEndpoint, hNne] using gridEndpoint_mono_le hx.le N (Nat.succ_le_of_lt i.2)⟩
+        by simpa [gridEndpoint, hNne] using gridEndpoint_mono_le hx.le N (Nat.succ_le_of_lt i.isLt)⟩
       _ ⟨by dsimp only [gridEndpoint]; positivity,
-        by simpa [gridEndpoint, hNne] using gridEndpoint_mono_le hx.le N i.2.le⟩ hdist
+        by simpa [gridEndpoint, hNne] using gridEndpoint_mono_le hx.le N i.isLt.le⟩ hdist
     rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr (NNReal.coe_le_coe.mpr (hmono i)))] at hΛd
     simpa only [lam, NNReal.coe_sub (hmono i)] using hΛd.le
   have hlam_sum : ∑ i : Fin N, (lam i : ℝ) = (Λr x : ℝ) := by
@@ -1223,8 +1232,10 @@ private lemma witness_prod_descPochhammer_eq {r n : ℕ} (t : Fin r → ℕ)
         Fintype.card {f : Fin (t j) ↪ Fin (n + 1) // ∀ u, f u ∈ S j} from by
       simpa only [Fintype.card_embedding_eq, Fintype.card_coe, Fintype.card_fin] using
         Fintype.card_congr (α := Fin (t j) ↪ ↥(S j))
-          ⟨fun g ↦ ⟨⟨fun u ↦ (g u).1, fun _ _ h ↦ g.injective (Subtype.ext h)⟩, fun u ↦ (g u).2⟩,
-           fun f ↦ ⟨fun u ↦ ⟨f.1 u, f.2 u⟩, fun _ _ h ↦ f.1.injective (congrArg Subtype.val h)⟩,
+          ⟨fun g ↦ ⟨⟨fun u ↦ (g u).val, fun _ _ h ↦ g.injective (Subtype.ext h)⟩,
+             fun u ↦ (g u).property⟩,
+           fun f ↦ ⟨fun u ↦ ⟨f.val u, f.property u⟩,
+             fun _ _ h ↦ f.val.injective (congrArg Subtype.val h)⟩,
            fun _ ↦ by ext; rfl, fun _ ↦ by ext; rfl⟩,
       Fintype.card_subtype, Finset.card_filter, Nat.cast_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ by aesop]
@@ -1416,11 +1427,14 @@ theorem exists_markedWeibullPoissonWitness :
         (𝓝 (regularizedGamma 1 1 * (1 / 2))) ∧
       Tendsto (fun n ↦ (P n).real {ω |
         kthSmallestMark (E n ω) (d n ω) (m n ω) 1 ∈ ({0} : Set (Fin 2))}) atTop (𝓝 (1 / 2)) := by
-  have hΛ_cont : ContinuousOn witnessIntensity (Set.Ici 0) :=
-    (Continuous.subtype_mk (by fun_prop) _).continuousOn
-  have hΛ_mono : StrictMonoOn witnessIntensity (Set.Ici 0) := fun a ha b hb hab ↦
-    Subtype.mk_lt_mk.mpr
-      (by rw [max_eq_left ha, max_eq_left hb]; exact pow_lt_pow_left₀ hab ha (by norm_num))
+  have hΛ_cont : ContinuousOn witnessIntensity (Set.Ici 0) := by
+    have heq : witnessIntensity = fun t ↦ Real.toNNReal t ^ 4 := funext fun t ↦
+      NNReal.eq (by simp [witnessIntensity_coe, Real.coe_toNNReal'])
+    rw [heq]; fun_prop
+  have hΛ_mono : StrictMonoOn witnessIntensity (Set.Ici 0) := fun a ha b hb hab ↦ by
+    rw [← NNReal.coe_lt_coe, witnessIntensity_coe, witnessIntensity_coe,
+      max_eq_left ha, max_eq_left hb]
+    exact pow_lt_pow_left₀ hab ha (by norm_num)
   have hμ0 : witnessMarkLaw.real ({0} : Set (Fin 2)) = 1 / 2 := by
     simp [witnessMarkLaw, Measure.real]
   have hΛ_top : Tendsto witnessIntensity atTop atTop := Filter.tendsto_atTop.mpr fun b ↦

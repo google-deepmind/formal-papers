@@ -64,6 +64,11 @@ for `betaMeasure α β`, and concrete `Beta(1, 1)` sharpness witnesses.
   `not_mem_integrableExpSet_log_betaMeasure_one_one`,
   `rpow_integral_abs_rpow_log_add_one_betaMeasure_one_one_le`,
   `le_rpow_integral_abs_rpow_log_add_one_betaMeasure_one_one`.
+
+## References
+
+* Dong Qichao, *Lyapunov exponents for products of truncated orthogonal matrices*,
+  arXiv:2505.04928 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -760,7 +765,7 @@ theorem iIndepFun.measureReal_sum_ge_le_of_localQuadraticMGF {X : ι → Ω → 
   have ht_abs : |t| ≤ a / 2 := (abs_of_nonneg ht_nn).symm ▸ min_le_right _ _
   have hmeas : ∀ i ∈ s, AEMeasurable (X i) P := fun i hi ↦
     aemeasurable_of_local_exp_integrable ha fun r hr ↦ (hmgf i hi r hr).1
-  have hS_int := h_indep.integrable_exp_mul_sum_of_aemeasurable hmeas fun i hi ↦
+  have hS_int := h_indep.integrable_exp_mul_fun_sum fun i hi ↦
     (hmgf i hi t ht_abs).1
   have hS_mgf : mgf (fun ω ↦ ∑ i ∈ s, X i ω) P t ≤ Real.exp (C₀ * V * t ^ 2) := by
     rw [h_indep.mgf_sum_of_aemeasurable hmeas]
@@ -1030,7 +1035,7 @@ theorem memLp_of_two_regime_tail [IsProbabilityMeasure P] {S : Ω → ℝ} (hS :
         rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hq_pos.le]
     rw [hcongr]
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity) (hlint.trans_lt ENNReal.ofReal_lt_top).ne
-  have hmem_q : MemLp S (ENNReal.ofReal q) P := memLp_iff.mpr heLp_q
+  have hmem_q : MemLp S (ENNReal.ofReal q) P := memLp_iff_eLpNorm_of_isFiniteMeasure.mpr heLp_q
   exact hmem_q.mono_exponent (ENNReal.ofReal_le_ofReal hpq)
 
 /-- **Layer-cake $L^p$ moment bound from a two-regime subexponential tail**: if

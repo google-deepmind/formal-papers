@@ -54,6 +54,12 @@ mutually independent continuous filtered Brownian motions `B : ι → ℝ≥0 �
   `ProbabilityTheory.IsFilteredMultiItoProcess.integrable_of_brownianIntegrable`,
   `ProbabilityTheory.IsFilteredMultiItoProcess.setIntegral_sub_eq_of_brownianIntegrable`,
   `ProbabilityTheory.IsFilteredMultiItoProcess.expectation_eq_of_brownianIntegrable`.
+
+## References
+
+* Zishun Liu, Liqian Ma, Hongzhe Yu, Yongxin Chen, *Concentration of Stochastic System
+  Trajectories with Time-varying Contraction Conditions*, arXiv:2604.01403 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -253,7 +259,9 @@ theorem isFilteredMultiItoProcess_iff {ι Ω : Type*} [Fintype ι] {mΩ : Measur
         (∀ i : ι, LocallyBrownianIntegrable ℱ P (b i)) ∧
         X ≡ᵐ[P] fun t ω ↦
           X₀ ω + (∫ s in Ioc 0 t, a s ω ∂nnvolume) + multiLocalItoIntegral hB b t ω :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩,
+  ⟨fun h ↦ ⟨h.isFilteredIndepPreBrownian, h.ae_continuous_B, h.isStronglyPredictable_X,
+      h.ae_continuous_X, h.isStronglyPredictable_drift, h.ae_integrableOn_drift,
+          h.locallyBrownianIntegrable_diff, h.eq_indist⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
 
 namespace IsFilteredMultiItoProcess
@@ -346,7 +354,7 @@ theorem of_hasDerivAt (hB : IsFilteredIndepPreBrownian ℱ B P)
       have hsub_rng : Ioc (0 : ℝ) T ⊆ range ((↑) : ℝ≥0 → ℝ) := fun x hx ↦ ⟨⟨x, hx.1.le⟩, rfl⟩
       have hmap : Measure.map ((↑) : ℝ≥0 → ℝ) (nnvolume.restrict (Ioc 0 T)) =
           volume.restrict (Ioc (0 : ℝ) T) := by
-        rw [nnvolume_def, ← NNReal.comap_volume_restrict_Ioc,
+        rw [nnvolume_def, ← Measure.comap_coe_nnreal_restrict_Ioc, NNReal.coe_zero,
           NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap,
           Measure.restrict_restrict NNReal.isClosedEmbedding_coe.isClosed_range.measurableSet,
           inter_eq_right.mpr hsub_rng]
@@ -484,8 +492,9 @@ theorem congr_ae (hX : IsFilteredMultiItoProcess ℱ B P X X₀ a b)
     locallyBrownianIntegrable_iff_nat.mpr ⟨hb'_pred i, fun n ↦ by
       filter_upwards [(hX.locallyBrownianIntegrable_diff i).ae_memLp, hbb' i n] with ω hm heq
       have hm' := hm n
-      rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm'
-      rw [← NNReal.coe_natCast n, NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+      rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm'
+      rw [← NNReal.coe_zero, ← NNReal.coe_natCast n, Measure.comap_coe_nnreal_restrict_Ioc,
+        ← nnvolume_def]
       exact hm'.ae_eq heq⟩
   refine ⟨hB, hX.ae_continuous_B, hX'_pred, hX'_cont, ha'_pred, ha'_int, hb'_loc, ?_⟩
   rw [indist_iff_forall_ae_eq hX'_cont (by

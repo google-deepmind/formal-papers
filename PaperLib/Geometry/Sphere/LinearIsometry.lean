@@ -36,6 +36,12 @@ maps by their values on a positive-radius sphere (with sharpness at `r = 0`).
 - `LinearMap.exists_mem_sphere_euclideanSpace_fin_two_proj_ne_zero`,
   `LinearMap.eqOn_sphere_zero_euclideanSpace_fin_two_id_zero`: positive witness for `0 < r` and
   sharpness counterexample at `r = 0` on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Gabriele Bianchi, Richard J. Gardner, Paolo Gronchi, *Full rotational symmetry from
+  reflections or rotational symmetries in finitely many subspaces*, arXiv:2202.04004 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,11 +58,11 @@ variable [Module R E] [Module R F] [Module R G]
 
 /-- A linear isometry restricts to a map between origin-centered spheres of radius `r`. -/
 def sphereMap (f : E →ₗᵢ[R] F) (r : ℝ) (x : sphere (0 : E) r) : sphere (0 : F) r :=
-  ⟨f x, f.map_zero ▸ f.isometry.mapsTo_sphere 0 r x.2⟩
+  ⟨f x, f.map_zero ▸ f.isometry.mapsTo_sphere 0 r x.property⟩
 
 /-- Explicit subtype formula for `LinearIsometry.sphereMap`. -/
 theorem sphereMap_def (f : E →ₗᵢ[R] F) (r : ℝ) (x : sphere (0 : E) r) :
-    f.sphereMap r x = ⟨f x, f.map_zero ▸ f.isometry.mapsTo_sphere 0 r x.2⟩ :=
+    f.sphereMap r x = ⟨f x, f.map_zero ▸ f.isometry.mapsTo_sphere 0 r x.property⟩ :=
   (rfl)
 
 /-- Coercing `f.sphereMap r x` to `F` equals `f x`. -/
@@ -396,7 +402,7 @@ every origin-centered sphere `sphere (0 : E) r`. -/
 instance (priority := 100) isPretransitive_sphere {r : ℝ} :
     MulAction.IsPretransitive (E ≃ₗᵢ[𝕜] E) (sphere (0 : E) r) where
   exists_smul_eq x y := by
-    obtain ⟨e, he⟩ := exists_linearIsometryEquiv_sphere_apply_eq (𝕜 := 𝕜) x.2 y.2
+    obtain ⟨e, he⟩ := exists_linearIsometryEquiv_sphere_apply_eq (𝕜 := 𝕜) x.property y.property
     exact ⟨e, Subtype.ext <| by simpa using he⟩
 
 end InnerProduct
@@ -418,8 +424,8 @@ noncomputable def unitSphereRadial (E : Type*) [SeminormedAddCommGroup E] [Norme
       norm_eq_of_mem_sphere x, inv_mul_cancel₀ hr.ne']⟩
   left_inv u := Subtype.ext <| inv_smul_smul₀ hr.ne' (u : E)
   right_inv x := Subtype.ext <| smul_inv_smul₀ hr.ne' (x : E)
-  continuous_toFun := Continuous.subtype_mk (continuous_const.smul continuous_subtype_val) _
-  continuous_invFun := Continuous.subtype_mk (continuous_const.smul continuous_subtype_val) _
+  continuous_toFun := Continuous.subtype_mk (continuous_const.smul continuous_subtypeVal) _
+  continuous_invFun := Continuous.subtype_mk (continuous_const.smul continuous_subtypeVal) _
 
 /-- Explicit subtype formula for `Homeomorph.unitSphereRadial`. -/
 theorem unitSphereRadial_def (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E]
@@ -494,7 +500,7 @@ positive radius `r` are equal everywhere. -/
 theorem eq_of_eqOn_sphere {f g : E →ₗ[ℝ] F} {r : ℝ} (hr : 0 < r)
     (h : Set.EqOn f g (sphere (0 : E) r)) : f = g := by
   refine TauCeti.LinearMap.eq_of_eqOn_unitSphere fun u hu ↦ ?_
-  have hru : r • u ∈ sphere (0 : E) r := (Homeomorph.unitSphereRadial E hr ⟨u, hu⟩).2
+  have hru : r • u ∈ sphere (0 : E) r := (Homeomorph.unitSphereRadial E hr ⟨u, hu⟩).property
   have hfg : r • f u = r • g u := by simpa only [map_smul] using h hru
   exact smul_right_injective F hr.ne' hfg
 

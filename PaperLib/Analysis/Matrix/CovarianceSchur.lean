@@ -50,6 +50,11 @@ Schur-complement characterizations under standard Lean axioms:
   `Matrix.exists_singular_covariance_schur_fin_two`,
   `Matrix.exists_fromBlocks_schur_posSemidef_not_posSemidef_fin_two`: non-vacuity and sharpness
   theorems on `2 × 2` real matrices.
+
+## References
+
+* Cassandra Bird, Daniel Williamson, Sabina Leonelli, *On the meaning of uncertainty for ethical
+  AI: philosophy and practice*, arXiv:2309.05529 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,11 +91,11 @@ theorem pinv_mul_self_eq_one_iff_rank_eq {R m n : Type*} [Field R] [PartialOrder
     rw [h, rank_one] at hr
     exact hr.symm
   · have hinj : Function.Injective A.mulVec := A.rank_eq_card_iff_mulVec_injective.mp h
-    apply Matrix.toLin'.injective
+    apply Matrix.mulVecLin_injective
     apply LinearMap.ext
     intro x
     apply hinj
-    simp only [toLin'_apply, mulVec_mulVec, ← Matrix.mul_assoc, mul_pinv_mul_self, one_mulVec]
+    simp only [mulVecLin_apply, mulVec_mulVec, ← Matrix.mul_assoc, mul_pinv_mul_self, one_mulVec]
 
 /-- Over a star-ordered field, `A * A.pinv = 1` holds if and only if `A` has full row rank
 `A.rank = Fintype.card m`. -/
@@ -125,7 +130,7 @@ theorem range_mulVecLin_le_iff_mul_pinv_eq {R m n p : Type*} [Field R] [PartialO
     LinearMap.range B.mulVecLin ≤ LinearMap.range A.mulVecLin ↔ A * A.pinv * B = B := by
   classical
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · apply Matrix.toLin'.injective
+  · apply Matrix.mulVecLin_injective
     apply LinearMap.ext
     intro x
     obtain ⟨y, hy⟩ := h ⟨x, rfl⟩

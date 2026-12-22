@@ -42,6 +42,8 @@ contractive self-mappings under asymptotic edge-weight hypotheses along Picard o
 - Z. Mustafa, V. Parvaneh, M. M. M. Jaradat, and Z. Kadelburg, *Extended Rectangular b-Metric
   Spaces and Some Fixed Point Theorems for Contractive Mappings*, Symmetry (2019),
   doi:10.3390/sym11040594.
+* Mohamed Rossafi, Abdelkarim Kari, *Fixed point theorems in controlled rectangular metric
+  spaces*, arXiv:2201.05691 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +92,7 @@ private lemma tendstoOffDiag_lt_of_hasLimSup {α : X → X → ℝ} (hα_ge : �
       α (u (i + 1)) (u (i + 2)) *
         ((α (u (i + 1)) (u (i + 2)) + α (u (i + 2)) (u (i + 3))) /
           (α (u i) (u (i + 1)) + α (u (i + 1)) (u (i + 2)))) ≤
-      ⨆ m : {m : ℕ // 1 ≤ m}, α (u (i + 1)) (u m.1) *
+      ⨆ m : {m : ℕ // 1 ≤ m}, α (u (i + 1)) (u m.val) *
         ((α (u (i + 1)) (u (i + 2)) + α (u (i + 2)) (u (i + 3))) /
           (α (u i) (u (i + 1)) + α (u (i + 1)) (u (i + 2)))) :=
     hbdd.mono fun i hi ↦ le_ciSup hi ⟨i + 2, by omega⟩

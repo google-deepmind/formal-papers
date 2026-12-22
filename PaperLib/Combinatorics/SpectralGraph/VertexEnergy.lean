@@ -51,6 +51,11 @@ $m$-shadow graph `SimpleGraph.shadowGraph`, and $2$-shadow graph `SimpleGraph.do
   `SimpleGraph.shadowGraphTwoIso`.
 - **Concrete witnesses**: `SimpleGraph.vertexEnergy_top_fin_two`,
   `SimpleGraph.vertexEnergy_pathGraph_three`.
+
+## References
+
+* Harshitha A, Madhumitha K V, Sabitha D'Souza, *Vertex energies of splitting and shadow
+  graphs*, arXiv:2603.19590 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

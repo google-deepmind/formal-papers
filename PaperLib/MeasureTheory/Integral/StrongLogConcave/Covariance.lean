@@ -87,7 +87,7 @@ theorem StrongConvexOn.condVariance_inner_le {κ : ℝ} {V : E → ℝ}
       ((p.2 : E) + p.1 • e)
   have hF_meas : Measurable F := by
     have hmap : Measurable (fun p : ℝ × (ℝ ∙ e)ᗮ ↦ (p.2 : E) + p.1 • e) :=
-      ((continuous_subtype_val.comp continuous_snd).add
+      ((continuous_subtypeVal.comp continuous_snd).add
         (continuous_fst.smul continuous_const)).measurable
     have hinner : Measurable (fun x : E ↦
         ENNReal.ofReal (Real.exp (-(V x - (κ / 2) * ⟪x, e⟫ ^ 2)))) :=
@@ -96,7 +96,7 @@ theorem StrongConvexOn.condVariance_inner_le {κ : ℝ} {V : E → ℝ}
     exact (hinner.indicator hPm).comp hmap
   have hy_orth_fn : ∀ y : (ℝ ∙ e)ᗮ, ⟪(y : E), e⟫ = 0 := fun y ↦ by
     rw [real_inner_comm]
-    exact (Submodule.mem_orthogonal (ℝ ∙ e) (y : E)).mp y.2 e
+    exact (Submodule.mem_orthogonal (ℝ ∙ e) (y : E)).mp y.property e
       (Submodule.subset_span (Set.mem_singleton e))
   have hy_inner_fn : ∀ (t : ℝ) (y : (ℝ ∙ e)ᗮ), ⟪(y : E) + t • e, e⟫ = t := fun t y ↦ by
     rw [inner_add_left, hy_orth_fn y, zero_add, inner_smul_left, real_inner_self_eq_norm_sq, he]
@@ -275,7 +275,7 @@ theorem StrongConvexOn.condVariance_inner_le {κ : ℝ} {V : E → ℝ}
             (fun x ↦ ENNReal.ofReal (f x)) ((y : E) + t • e) ∂volume = 0 := by
         refine (lintegral_eq_zero_iff' ?_).mpr (.of_forall fun y ↦ ?_)
         · exact ((hf_cont.measurable.ennreal_ofReal.indicator ((hinner_meas hs).inter hPm)).comp
-            ((continuous_subtype_val.add continuous_const).measurable)).aemeasurable
+            ((continuous_subtypeVal.add continuous_const).measurable)).aemeasurable
         · simp [Set.indicator, hy_inner_fn t y, hts]
       rw [hzero, mul_zero]
   have hp_int : ∫ t : ℝ, p t = 1 := by

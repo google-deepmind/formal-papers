@@ -23,6 +23,7 @@ and nonnegative Glover Big-$M$ product and complementary product linearizations 
   `Optimization.isBinaryBoxMcCormick_one_sub_iff`,
   `Optimization.isBinaryBoxMcCormick_one_sub_sub_iff`,
   `Optimization.isBinaryBoxMcCormick_zero_iff`, `Optimization.isBinaryBoxMcCormick_one_iff`,
+  `Optimization.IsBinaryBoxMcCormick.mono_bounds`,
   `Optimization.IsBinaryBoxMcCormick.mem_Icc_box`, `Optimization.IsBinaryBoxMcCormick.eq_mul`,
   `Optimization.IsBinaryBoxMcCormick.mem_Icc`, `Optimization.isBinaryBoxMcCormick_iff_eq_mul`,
   `Optimization.isBinaryBoxMcCormick_mul_self`, `Optimization.existsUnique_isBinaryBoxMcCormick`,
@@ -45,13 +46,17 @@ and nonnegative Glover Big-$M$ product and complementary product linearizations 
   `Optimization.IsGloverBigM.add_eq_of_compl`, `Optimization.IsGloverBigM.mul_eq_zero_of_compl`,
   `Optimization.IsGloverBigM.sub_eq_mul_two_sub_one_of_compl`,
   `Optimization.IsGloverBigM.sub_eq_ite_of_compl`.
-- **Sharpness and non-vacuity witnesses**: `Optimization.not_exists_isGloverBigM_of_lt`,
+- **Sharpness results**: `Optimization.not_exists_isGloverBigM_of_lt`,
   `Optimization.not_exists_isGloverBigM_one_of_neg`,
-  `Optimization.exists_isGloverBigM_fractional_gap`, `Optimization.not_isGloverBigM_mono_of_gt_one`,
-  `Optimization.isGloverBigM_concrete_witness`.
+  `Optimization.exists_isGloverBigM_fractional_gap`, `Optimization.not_isGloverBigM_mono_of_gt_one`.
+
+## References
+
+* Zeenat Hameed, Chresten Træholt, *BESS Participation Planning for Provision of Grid Services
+  in Energy and Regulation Markets*, arXiv:2506.08472 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Optimization
 
@@ -149,6 +154,7 @@ section BilinearMcCormick
 
 /-- Two-sided box McCormick envelope linearizing the continuous–binary product `w = u * δ` for
 `u ∈ [L, U]` and binary `δ`: `L * δ ≤ w ≤ U * δ` and `u - U * (1 - δ) ≤ w ≤ u - L * (1 - δ)`. -/
+@[expose]
 def IsBinaryBoxMcCormick (L U u δ w : ℝ) : Prop :=
   L * δ ≤ w ∧ w ≤ U * δ ∧ u - U * (1 - δ) ≤ w ∧ w ≤ u - L * (1 - δ)
 
@@ -198,6 +204,19 @@ theorem isBinaryBoxMcCormick_one_iff {L U u w : ℝ} :
     exact ⟨hw, by linarith, by linarith⟩
   · rintro ⟨rfl, hL, hU⟩
     exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+
+/-- Widening the box `[L, U]` to `[L', U']` with `L' ≤ L` and `U ≤ U'` preserves
+`IsBinaryBoxMcCormick` whenever `δ ∈ [0, 1]`. -/
+theorem IsBinaryBoxMcCormick.mono_bounds {L L' U U' u δ w : ℝ}
+    (h : IsBinaryBoxMcCormick L U u δ w) (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1)
+    (hL : L' ≤ L) (hU : U ≤ U') :
+    IsBinaryBoxMcCormick L' U' u δ w := by
+  rw [isBinaryBoxMcCormick_iff] at h ⊢
+  have h1mδ : 0 ≤ 1 - δ := sub_nonneg.mpr hδ1
+  exact ⟨(mul_le_mul_of_nonneg_right hL hδ0).trans h.1,
+    h.2.1.trans (mul_le_mul_of_nonneg_right hU hδ0),
+    (sub_le_sub_left (mul_le_mul_of_nonneg_right hU h1mδ) u).trans h.2.2.1,
+    h.2.2.2.trans (sub_le_sub_left (mul_le_mul_of_nonneg_right hL h1mδ) u)⟩
 
 /-- Feasibility of `IsBinaryBoxMcCormick L U u δ w` unconditionally forces `u ∈ Set.Icc L U`. -/
 theorem IsBinaryBoxMcCormick.mem_Icc_box {L U u δ w : ℝ} (h : IsBinaryBoxMcCormick L U u δ w) :
@@ -343,11 +362,13 @@ section GloverBigM
 
 /-- Nonnegative Glover Big-$M$ linearization of `w = u * δ` for `0 ≤ u ≤ M` and binary `δ`:
 `0 ≤ w`, `w ≤ u`, `w ≤ M * δ`, and `u - M * (1 - δ) ≤ w`. -/
+@[expose]
 def IsGloverBigM (u M δ w : ℝ) : Prop :=
   0 ≤ w ∧ w ≤ u ∧ w ≤ M * δ ∧ u - M * (1 - δ) ≤ w
 
 /-- Complementary Glover Big-$M$ linearization of `w = u * (1 - δ)` for `0 ≤ u ≤ M` and
 binary `δ`: `0 ≤ w`, `w ≤ u`, `w ≤ M * (1 - δ)`, and `u - M * δ ≤ w`. -/
+@[expose]
 def IsComplGloverBigM (u M δ w : ℝ) : Prop :=
   0 ≤ w ∧ w ≤ u ∧ w ≤ M * (1 - δ) ∧ u - M * δ ≤ w
 
@@ -401,11 +422,9 @@ theorem isComplGloverBigM_one_iff {u M w : ℝ} :
 /-- Increasing the Big-$M$ constant preserves `IsGloverBigM` whenever `0 ≤ δ ≤ 1`. -/
 theorem IsGloverBigM.mono_bigM {u M M' δ w : ℝ}
     (h : IsGloverBigM u M δ w) (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) (hM : M ≤ M') :
-    IsGloverBigM u M' δ w := by
-  rw [isGloverBigM_iff] at h ⊢
-  have h1 : M * δ ≤ M' * δ := mul_le_mul_of_nonneg_right hM hδ0
-  have h2 : M * (1 - δ) ≤ M' * (1 - δ) := mul_le_mul_of_nonneg_right hM (sub_nonneg.mpr hδ1)
-  exact ⟨h.1, h.2.1, h.2.2.1.trans h1, by linarith [h.2.2.2, h2]⟩
+    IsGloverBigM u M' δ w :=
+  isGloverBigM_iff_isBinaryBoxMcCormick.mpr
+    ((isGloverBigM_iff_isBinaryBoxMcCormick.mp h).mono_bounds hδ0 hδ1 le_rfl hM)
 
 /-- Increasing a strictly positive Big-$M$ constant preserves `IsGloverBigM` unconditionally. -/
 theorem IsGloverBigM.mono_bigM_of_pos {u M M' δ w : ℝ}
@@ -580,7 +599,7 @@ theorem not_isGloverBigM_mono_of_gt_one :
 /-- Concrete rational benchmark verifying both active (`δ = 1`) and inactive (`δ = 0`) branches of
 `IsGloverBigM` and `IsComplGloverBigM`, together with negative checks and two-sided McCormick
 witnesses on positive rational data `u = 3 / 2`, `M = 4`. -/
-theorem isGloverBigM_concrete_witness :
+private theorem isGloverBigM_concrete_witness :
     (IsGloverBigM (3 / 2) 4 1 (3 / 2) ∧ IsComplGloverBigM (3 / 2) 4 1 0 ∧
       ¬ IsGloverBigM (3 / 2) 4 1 0) ∧
     (IsGloverBigM (3 / 2) 4 0 0 ∧ IsComplGloverBigM (3 / 2) 4 0 (3 / 2) ∧

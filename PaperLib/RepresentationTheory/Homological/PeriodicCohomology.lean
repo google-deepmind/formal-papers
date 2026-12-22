@@ -65,6 +65,7 @@ standard Lean axioms.
   ISBN 978-0-19-853580-5, doi:10.1093/oso/9780198535805.001.0001.
 * A. Ádem and R. J. Milgram, *Cohomology of Finite Groups*, Springer, Berlin, 1994,
   doi:10.1007/978-3-662-06282-1.
+* Wajid Mannan, *Periodic cohomology*, arXiv:2401.03355 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

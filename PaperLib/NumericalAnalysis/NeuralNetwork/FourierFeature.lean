@@ -52,6 +52,12 @@ scales, and entrywise matrix magnitude criteria.
   `NeuralNetwork.matrixMaxAbs_eq_zero_iff`, `NeuralNetwork.matrixMeanAbs_eq_zero_iff`.
 - **Non-vacuity and sharpness witnesses**:
   `NeuralNetwork.exists_fourierANN_witness`.
+
+## References
+
+* Omid Khosravi, Mehdi Tatari, *Characteristic-Based Physics-Informed Neural Networks for
+  Advection Equations with a Focus on Discontinuous Solutions*, arXiv:2601.20978 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,28 +77,28 @@ sin((B m)_0), ..., sin((B m)_{D-1}))` indexed on `Fin (2 * D)`. -/
 noncomputable def fourierFeatureMap {D d : ℕ} (B : Matrix (Fin D) (Fin d) ℝ)
     (m : Fin d → ℝ) : Fin (2 * D) → ℝ :=
   fun i ↦
-    if h : i.1 < D then
-      Real.cos ((B.mulVec m) ⟨i.1, h⟩)
+    if h : i.val < D then
+      Real.cos ((B.mulVec m) ⟨i.val, h⟩)
     else
-      Real.sin ((B.mulVec m) ⟨i.1 - D, by omega⟩)
+      Real.sin ((B.mulVec m) ⟨i.val - D, by omega⟩)
 
 /-- Definitional expansion of `NeuralNetwork.fourierFeatureMap`. -/
 lemma fourierFeatureMap_def {D d : ℕ} (B : Matrix (Fin D) (Fin d) ℝ) (m : Fin d → ℝ) :
     fourierFeatureMap B m = fun i ↦
-      if h : i.1 < D then
-        Real.cos ((B.mulVec m) ⟨i.1, h⟩)
+      if h : i.val < D then
+        Real.cos ((B.mulVec m) ⟨i.val, h⟩)
       else
-        Real.sin ((B.mulVec m) ⟨i.1 - D, by omega⟩) :=
+        Real.sin ((B.mulVec m) ⟨i.val - D, by omega⟩) :=
   rfl
 
 /-- Pointwise evaluation of `fourierFeatureMap` on `Fin (2 * D)`. -/
 lemma fourierFeatureMap_apply {D d : ℕ} (B : Matrix (Fin D) (Fin d) ℝ) (m : Fin d → ℝ)
     (i : Fin (2 * D)) :
     fourierFeatureMap B m i =
-      if h : i.1 < D then
-        Real.cos ((B.mulVec m) ⟨i.1, h⟩)
+      if h : i.val < D then
+        Real.cos ((B.mulVec m) ⟨i.val, h⟩)
       else
-        Real.sin ((B.mulVec m) ⟨i.1 - D, by omega⟩) :=
+        Real.sin ((B.mulVec m) ⟨i.val - D, by omega⟩) :=
   rfl
 
 /-- Cosine-block evaluation of `fourierFeatureMap` on the first `D` coordinates via
@@ -115,23 +121,23 @@ lemma fourierFeatureMap_natAdd {D d : ℕ} (B : Matrix (Fin D) (Fin d) ℝ) (m :
 /-- Cosine-block evaluation of `fourierFeatureMap` for any index `i : Fin (2 * D)` with
 `i.1 < D`. -/
 lemma fourierFeatureMap_of_lt {D d : ℕ} (B : Matrix (Fin D) (Fin d) ℝ) (m : Fin d → ℝ)
-    {i : Fin (2 * D)} (hi : i.1 < D) :
-    fourierFeatureMap B m i = Real.cos ((B.mulVec m) ⟨i.1, hi⟩) := by
+    {i : Fin (2 * D)} (hi : i.val < D) :
+    fourierFeatureMap B m i = Real.cos ((B.mulVec m) ⟨i.val, hi⟩) := by
   simp [fourierFeatureMap_def, hi]
 
 /-- Sine-block evaluation of `fourierFeatureMap` for any index `i : Fin (2 * D)` with `D ≤ i.1`. -/
 lemma fourierFeatureMap_of_ge {D d : ℕ} (B : Matrix (Fin D) (Fin d) ℝ) (m : Fin d → ℝ)
-    {i : Fin (2 * D)} (hi : D ≤ i.1) :
-    fourierFeatureMap B m i = Real.sin ((B.mulVec m) ⟨i.1 - D, by omega⟩) := by
-  have hnot : ¬ i.1 < D := not_lt.mpr hi
+    {i : Fin (2 * D)} (hi : D ≤ i.val) :
+    fourierFeatureMap B m i = Real.sin ((B.mulVec m) ⟨i.val - D, by omega⟩) := by
+  have hnot : ¬ i.val < D := not_lt.mpr hi
   simp [fourierFeatureMap_def, hnot]
 
 /-- At `m = 0`, `fourierFeatureMap B 0` equals `1` on the first `D` coordinates and `0` on the
 remaining `D` coordinates. -/
 @[simp, grind =]
 lemma fourierFeatureMap_zero {D d : ℕ} (B : Matrix (Fin D) (Fin d) ℝ) (i : Fin (2 * D)) :
-    fourierFeatureMap B 0 i = if i.1 < D then 1 else 0 := by
-  by_cases hi : i.1 < D <;> simp [fourierFeatureMap_def, hi]
+    fourierFeatureMap B 0 i = if i.val < D then 1 else 0 := by
+  by_cases hi : i.val < D <;> simp [fourierFeatureMap_def, hi]
 
 /-- Euclidean Fourier feature map `EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin (2 * D))`
 transporting `fourierFeatureMap B` to Euclidean `L²` spaces. -/
@@ -404,20 +410,20 @@ theorem contDiff_fourierFeatureMap {D d : ℕ} (B : Matrix (Fin D) (Fin d) ℝ)
     {k : WithTop ℕ∞} :
     ContDiff ℝ k (fourierFeatureMap B) := by
   refine contDiff_pi.mpr fun i ↦ ?_
-  by_cases hi : i.1 < D
+  by_cases hi : i.val < D
   · have hcoord : (fun m : Fin d → ℝ ↦ fourierFeatureMap B m i) =
-        fun m ↦ Real.cos ((B.mulVec m) ⟨i.1, hi⟩) := by
+        fun m ↦ Real.cos ((B.mulVec m) ⟨i.val, hi⟩) := by
       ext m
       exact fourierFeatureMap_of_lt B m hi
     rw [hcoord]
-    exact (contDiff_mulVec_coord B ⟨i.1, hi⟩).cos
-  · have hge : D ≤ i.1 := not_lt.mp hi
+    exact (contDiff_mulVec_coord B ⟨i.val, hi⟩).cos
+  · have hge : D ≤ i.val := not_lt.mp hi
     have hcoord : (fun m : Fin d → ℝ ↦ fourierFeatureMap B m i) =
-        fun m ↦ Real.sin ((B.mulVec m) ⟨i.1 - D, by omega⟩) := by
+        fun m ↦ Real.sin ((B.mulVec m) ⟨i.val - D, by omega⟩) := by
       ext m
       exact fourierFeatureMap_of_ge B m hge
     rw [hcoord]
-    exact (contDiff_mulVec_coord B ⟨i.1 - D, by omega⟩).sin
+    exact (contDiff_mulVec_coord B ⟨i.val - D, by omega⟩).sin
 
 /-- The Euclidean Fourier feature map `fourierFeatureEuclid B` is `ContDiff ℝ k` for every
 regularity order `k`. -/
@@ -717,7 +723,7 @@ private def witnessInput : Fin 2 → ℝ :=
   fun i ↦ if i = 0 then 1 else 0
 
 private def witnessHiddenLayer : AffineLayer 4 2 where
-  weight := Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+  weight := Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
   bias := fun _ ↦ 0
 
 private def witnessOutLayer : AffineLayer 2 1 where
@@ -800,10 +806,10 @@ theorem exists_fourierANN_witness :
       fourierANNRealizeScalar witnessFreqMatrix witnessFourierANN Real.tanh rfl rfl witnessInput =
         0 := by
     have hf0 : fourierFeatureMap witnessFreqMatrix witnessInput 0 = -1 := by
-      rw [fourierFeatureMap_of_lt _ _ (by decide : (0 : Fin 4).1 < 2)]
+      rw [fourierFeatureMap_of_lt _ _ (by decide : (0 : Fin 4).val < 2)]
       exact hbm0 ▸ Real.cos_pi
     have hf1 : fourierFeatureMap witnessFreqMatrix witnessInput 1 = 1 := by
-      rw [fourierFeatureMap_of_lt _ _ (by decide : (1 : Fin 4).1 < 2)]
+      rw [fourierFeatureMap_of_lt _ _ (by decide : (1 : Fin 4).val < 2)]
       exact hbm1 ▸ Real.cos_zero
     simp only [fourierANNRealizeScalar_apply, ANN.realizeAt_rfl, witnessFourierANN,
       ANN.realize_mk, ANNChain.realize_cons, ANNChain.realize_single,

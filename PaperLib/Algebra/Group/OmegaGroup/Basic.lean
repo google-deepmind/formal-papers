@@ -85,6 +85,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Society (3) **6** (1956), 366--416, `doi:10.1112/plms/s3-6.3.366`.
 - Stanley Burris and H. P. Sankappanavar, *A Course in Universal Algebra*, Graduate Texts in
   Mathematics, Springer-Verlag, New York, 1981, `doi:10.1007/978-1-4613-8130-3`.
+* Osman Mucuk, Hüseyin Çakallı, *$G$-compactness for topological groups with operations*,
+  arXiv:2012.07561 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -377,15 +379,16 @@ namespace OmegaGroupHom
 
 /-- `FunLike` instance for $\Omega$-group homomorphisms. -/
 instance instFunLike : FunLike (OmegaGroupHom L G H) G H where
-  coe f := f.1; coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
+  coe f := f.val; coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
 
 /-- `AddMonoidHomClass` instance for $\Omega$-group homomorphisms. -/
 instance instAddMonoidHomClass : AddMonoidHomClass (OmegaGroupHom L G H) G H where
-  map_add f := f.1.map_add'; map_zero f := f.1.map_zero'
+  map_add f := f.val.map_add'; map_zero f := f.val.map_zero'
 
 /-- `FirstOrder.Language.HomClass` instance for $\Omega$-group homomorphisms. -/
 instance instHomClass : Language.HomClass L (OmegaGroupHom L G H) G H where
-  map_fun f {_} ω a := f.2.map_funMap ω a; map_rel f {_} r a ha := f.2.map_relMap r a ha
+  map_fun f {_} ω a := f.property.map_funMap ω a; map_rel f {_} r a ha :=
+      f.property.map_relMap r a ha
 
 /-- Pointwise extensionality for $\Omega$-group homomorphisms. -/
 @[ext] lemma ext {f g : OmegaGroupHom L G H} (h : ∀ a, f a = g a) : f = g := DFunLike.ext f g h
@@ -401,10 +404,10 @@ lemma mk_def (f : G →+ H) (hf : IsOmegaGroupHom L f) : mk f hf = ⟨f, hf⟩ :
     mk f hf a = f a := rfl
 
 /-- View an $\Omega$-group homomorphism as an additive monoid homomorphism. -/
-@[expose] def toAddMonoidHom (f : OmegaGroupHom L G H) : G →+ H := f.1
+@[expose] def toAddMonoidHom (f : OmegaGroupHom L G H) : G →+ H := f.val
 
 /-- Definitional equality for `OmegaGroupHom.toAddMonoidHom`. -/
-lemma toAddMonoidHom_def (f : OmegaGroupHom L G H) : f.toAddMonoidHom = f.1 := rfl
+lemma toAddMonoidHom_def (f : OmegaGroupHom L G H) : f.toAddMonoidHom = f.val := rfl
 
 /-- The underlying function of `f.toAddMonoidHom` coincides with that of `f`. -/
 @[simp, grind =] lemma coe_toAddMonoidHom (f : OmegaGroupHom L G H) :
@@ -428,7 +431,8 @@ lemma toLanguageHom_apply (f : OmegaGroupHom L G H) (a : G) : f.toLanguageHom a 
 
 /-- Compatibility of an $\Omega$-group homomorphism with any function symbol $\omega$. -/
 lemma map_funMap (f : OmegaGroupHom L G H) {n : ℕ} (ω : L.Functions n) (a : Fin n → G) :
-    f (Language.Structure.funMap ω a) = Language.Structure.funMap ω (f ∘ a) := f.2.map_funMap ω a
+    f (Language.Structure.funMap ω a) = Language.Structure.funMap ω (f ∘ a) :=
+        f.property.map_funMap ω a
 
 variable (L G) in
 /-- The identity $\Omega$-group homomorphism on $G$. -/
@@ -445,16 +449,18 @@ lemma id_def : OmegaGroupHom.id L G = ⟨AddMonoidHom.id G, fun {_} _ _ ↦ rfl,
 /-- Composition of $\Omega$-group homomorphisms. -/
 @[expose] def comp {K : Type w₃} [AddZeroClass K] [L.Structure K]
     (g : OmegaGroupHom L H K) (f : OmegaGroupHom L G H) : OmegaGroupHom L G K :=
-  ⟨g.1.comp f.1,
-    fun {_} ω a ↦ (congrArg g.1 (f.2.map_funMap ω a)).trans (g.2.map_funMap ω (f.1 ∘ a)),
-    fun {_} r a ha ↦ g.2.map_relMap r (f.1 ∘ a) (f.2.map_relMap r a ha)⟩
+  ⟨g.val.comp f.val,
+    fun {_} ω a ↦ (congrArg g.val (f.property.map_funMap ω a)).trans (g.property.map_funMap ω
+        (f.val ∘ a)),
+    fun {_} r a ha ↦ g.property.map_relMap r (f.val ∘ a) (f.property.map_relMap r a ha)⟩
 
 /-- Definitional equality for `OmegaGroupHom.comp`. -/
 lemma comp_def {K : Type w₃} [AddZeroClass K] [L.Structure K]
     (g : OmegaGroupHom L H K) (f : OmegaGroupHom L G H) :
-    g.comp f = ⟨g.1.comp f.1,
-      fun {_} ω a ↦ (congrArg g.1 (f.2.map_funMap ω a)).trans (g.2.map_funMap ω (f.1 ∘ a)),
-      fun {_} r a ha ↦ g.2.map_relMap r (f.1 ∘ a) (f.2.map_relMap r a ha)⟩ := rfl
+    g.comp f = ⟨g.val.comp f.val,
+      fun {_} ω a ↦ (congrArg g.val (f.property.map_funMap ω a)).trans (g.property.map_funMap ω
+          (f.val ∘ a)),
+      fun {_} r a ha ↦ g.property.map_relMap r (f.val ∘ a) (f.property.map_relMap r a ha)⟩ := rfl
 
 /-- Evaluating the composite `g.comp f` at `a` equals `g (f a)`. -/
 @[simp, grind =] lemma comp_apply {K : Type w₃} [AddZeroClass K] [L.Structure K]
@@ -519,16 +525,16 @@ namespace OmegaGroupEquiv
 
 /-- `EquivLike` instance for $\Omega$-group isomorphisms. -/
 instance instEquivLike : EquivLike (OmegaGroupEquiv L G H) G H where
-  coe e := e.1; inv e := e.1.symm; left_inv e := e.1.left_inv; right_inv e := e.1.right_inv
+  coe e := e.val; inv e := e.val.symm; left_inv e := e.val.left_inv; right_inv e := e.val.right_inv
   coe_injective' _ _ h _ := Subtype.ext (DFunLike.coe_injective h)
 
 /-- `AddEquivClass` instance for $\Omega$-group isomorphisms. -/
 instance instAddEquivClass : AddEquivClass (OmegaGroupEquiv L G H) G H where
-  map_add e := e.1.map_add'
+  map_add e := e.val.map_add'
 
 /-- `FirstOrder.Language.StrongHomClass` instance for $\Omega$-group isomorphisms. -/
 instance instStrongHomClass : Language.StrongHomClass L (OmegaGroupEquiv L G H) G H where
-  map_fun e {_} ω a := e.2.1 ω a; map_rel e {_} r a := e.2.2 r a
+  map_fun e {_} ω a := e.property.1 ω a; map_rel e {_} r a := e.property.2 r a
 
 /-- Pointwise extensionality for $\Omega$-group isomorphisms. -/
 @[ext] lemma ext {e₁ e₂ : OmegaGroupEquiv L G H} (h : ∀ a, e₁ a = e₂ a) : e₁ = e₂ :=
@@ -545,10 +551,10 @@ lemma mk_def (e : G ≃+ H) (he : IsOmegaGroupEquiv L e) : mk e he = ⟨e, he⟩
     mk e he a = e a := rfl
 
 /-- View an $\Omega$-group isomorphism as an additive equivalence. -/
-@[expose] def toAddEquiv (e : OmegaGroupEquiv L G H) : G ≃+ H := e.1
+@[expose] def toAddEquiv (e : OmegaGroupEquiv L G H) : G ≃+ H := e.val
 
 /-- Definitional equality for `OmegaGroupEquiv.toAddEquiv`. -/
-lemma toAddEquiv_def (e : OmegaGroupEquiv L G H) : e.toAddEquiv = e.1 := rfl
+lemma toAddEquiv_def (e : OmegaGroupEquiv L G H) : e.toAddEquiv = e.val := rfl
 
 /-- The underlying function of `e.toAddEquiv` coincides with that of `e`. -/
 @[simp, grind =] lemma coe_toAddEquiv (e : OmegaGroupEquiv L G H) : ⇑e.toAddEquiv = ⇑e := rfl
@@ -558,11 +564,12 @@ lemma toAddEquiv_apply (e : OmegaGroupEquiv L G H) (a : G) : e.toAddEquiv a = e 
 
 /-- View an $\Omega$-group isomorphism as a first-order $\mathcal{L}$-isomorphism. -/
 @[expose] def toLanguageEquiv (e : OmegaGroupEquiv L G H) : G ≃[L] H where
-  toEquiv := e.1.toEquiv; map_fun' {_} ω a := e.2.1 ω a; map_rel' {_} r a := e.2.2 r a
+  toEquiv := e.val.toEquiv; map_fun' {_} ω a := e.property.1 ω a; map_rel' {_} r a :=
+      e.property.2 r a
 
 /-- The underlying equivalence of `e.toLanguageEquiv` coincides with `e.1.toEquiv`. -/
 lemma toLanguageEquiv_def (e : OmegaGroupEquiv L G H) :
-    e.toLanguageEquiv.toEquiv = e.1.toEquiv := rfl
+    e.toLanguageEquiv.toEquiv = e.val.toEquiv := rfl
 
 /-- The underlying function of `e.toLanguageEquiv` coincides with that of `e`. -/
 @[simp, grind =] lemma coe_toLanguageEquiv (e : OmegaGroupEquiv L G H) :
@@ -573,11 +580,12 @@ lemma toLanguageEquiv_apply (e : OmegaGroupEquiv L G H) (a : G) : e.toLanguageEq
 
 /-- View an $\Omega$-group isomorphism as an $\Omega$-group homomorphism. -/
 @[expose] def toOmegaGroupHom (e : OmegaGroupEquiv L G H) : OmegaGroupHom L G H :=
-  ⟨e.1.toAddMonoidHom, e.2.1, fun {_} r a ha ↦ (e.2.2 r a).mpr ha⟩
+  ⟨e.val.toAddMonoidHom, e.property.1, fun {_} r a ha ↦ (e.property.2 r a).mpr ha⟩
 
 /-- Definitional equality for `OmegaGroupEquiv.toOmegaGroupHom`. -/
 lemma toOmegaGroupHom_def (e : OmegaGroupEquiv L G H) :
-    e.toOmegaGroupHom = ⟨e.1.toAddMonoidHom, e.2.1, fun {_} r a ha ↦ (e.2.2 r a).mpr ha⟩ := rfl
+    e.toOmegaGroupHom =
+        ⟨e.val.toAddMonoidHom, e.property.1, fun {_} r a ha ↦ (e.property.2 r a).mpr ha⟩ := rfl
 
 /-- The underlying function of `e.toOmegaGroupHom` coincides with that of `e`. -/
 @[simp, grind =] lemma coe_toOmegaGroupHom (e : OmegaGroupEquiv L G H) :
@@ -599,24 +607,24 @@ lemma refl_def : refl L G = ⟨AddEquiv.refl G, fun {_} _ _ ↦ rfl, fun {_} _ _
 
 /-- The inverse of an $\Omega$-group isomorphism. -/
 @[expose] def symm (e : OmegaGroupEquiv L G H) : OmegaGroupEquiv L H G :=
-  ⟨e.1.symm,
-    fun {_} ω b ↦ e.1.injective (by
-      have hcomp : e.1 ∘ (e.1.symm ∘ b) = b := funext fun i ↦ e.1.apply_symm_apply (b i)
-      rw [e.1.apply_symm_apply, e.2.1 ω (e.1.symm ∘ b), hcomp]),
+  ⟨e.val.symm,
+    fun {_} ω b ↦ e.val.injective (by
+      have hcomp : e.val ∘ (e.val.symm ∘ b) = b := funext fun i ↦ e.val.apply_symm_apply (b i)
+      rw [e.val.apply_symm_apply, e.property.1 ω (e.val.symm ∘ b), hcomp]),
     fun {_} r b ↦ by
-      have hcomp : e.1 ∘ (e.1.symm ∘ b) = b := funext fun i ↦ e.1.apply_symm_apply (b i)
-      simpa only [hcomp] using (e.2.2 r (e.1.symm ∘ b)).symm⟩
+      have hcomp : e.val ∘ (e.val.symm ∘ b) = b := funext fun i ↦ e.val.apply_symm_apply (b i)
+      simpa only [hcomp] using (e.property.2 r (e.val.symm ∘ b)).symm⟩
 
 /-- The underlying additive equivalence of `e.symm` is `e.1.symm`. -/
-lemma symm_def (e : OmegaGroupEquiv L G H) : e.symm.1 = e.1.symm := rfl
+lemma symm_def (e : OmegaGroupEquiv L G H) : e.symm.val = e.val.symm := rfl
 
 /-- Left inverse cancellation: `e.symm (e a) = a`. -/
 @[simp, grind =] lemma symm_apply_apply (e : OmegaGroupEquiv L G H) (a : G) :
-    e.symm (e a) = a := e.1.symm_apply_apply a
+    e.symm (e a) = a := e.val.symm_apply_apply a
 
 /-- Right inverse cancellation: `e (e.symm b) = b`. -/
 @[simp, grind =] lemma apply_symm_apply (e : OmegaGroupEquiv L G H) (b : H) :
-    e (e.symm b) = b := e.1.apply_symm_apply b
+    e (e.symm b) = b := e.val.apply_symm_apply b
 
 /-- Taking the inverse of an $\Omega$-group isomorphism twice recovers the original isomorphism. -/
 @[simp, grind =] lemma symm_symm (e : OmegaGroupEquiv L G H) : e.symm.symm = e := by ext; rfl
@@ -627,17 +635,18 @@ lemma symm_def (e : OmegaGroupEquiv L G H) : e.symm.1 = e.1.symm := rfl
 /-- Composition of $\Omega$-group isomorphisms. -/
 @[expose] def trans {K : Type w₃} [AddZeroClass K] [L.Structure K]
     (e₁ : OmegaGroupEquiv L G H) (e₂ : OmegaGroupEquiv L H K) : OmegaGroupEquiv L G K :=
-  ⟨e₁.1.trans e₂.1,
+  ⟨e₁.val.trans e₂.val,
     fun {_} ω a ↦ by
-      simp only [AddEquiv.coe_trans, Function.comp_apply, e₁.2.1 ω a, e₂.2.1 ω (e₁.1 ∘ a)]; rfl,
+      simp only [AddEquiv.coe_trans, Function.comp_apply, e₁.property.1 ω a, e₂.property.1 ω
+          (e₁.val ∘ a)]; rfl,
     fun {_} r a ↦ by
-      have hcomp : (e₁.1.trans e₂.1) ∘ a = e₂.1 ∘ (e₁.1 ∘ a) := rfl
-      rw [hcomp, e₂.2.2 r (e₁.1 ∘ a), e₁.2.2 r a]⟩
+      have hcomp : (e₁.val.trans e₂.val) ∘ a = e₂.val ∘ (e₁.val ∘ a) := rfl
+      rw [hcomp, e₂.property.2 r (e₁.val ∘ a), e₁.property.2 r a]⟩
 
 /-- The underlying additive equivalence of `e₁.trans e₂` is `e₁.1.trans e₂.1`. -/
 lemma trans_def {K : Type w₃} [AddZeroClass K] [L.Structure K]
     (e₁ : OmegaGroupEquiv L G H) (e₂ : OmegaGroupEquiv L H K) :
-    (e₁.trans e₂).1 = e₁.1.trans e₂.1 := rfl
+    (e₁.trans e₂).val = e₁.val.trans e₂.val := rfl
 
 /-- Evaluating the composite isomorphism `e₁.trans e₂` at `a` equals `e₂ (e₁ a)`. -/
 @[simp, grind =] lemma trans_apply {K : Type w₃} [AddZeroClass K] [L.Structure K]
@@ -702,7 +711,7 @@ namespace OmegaSubgroup
 
 /-- `SetLike` instance for $\Omega$-subgroups. -/
 instance instSetLike : SetLike (OmegaSubgroup L G) G where
-  coe S := S.1; coe_injective _ _ h := Subtype.ext (SetLike.coe_injective h)
+  coe S := S.val; coe_injective _ _ h := Subtype.ext (SetLike.coe_injective h)
 
 /-- Pointwise extensionality for $\Omega$-subgroups. -/
 @[ext] lemma ext {S₁ S₂ : OmegaSubgroup L G} (h : ∀ x, x ∈ S₁ ↔ x ∈ S₂) : S₁ = S₂ := SetLike.ext h
@@ -713,7 +722,7 @@ instance instPartialOrder : PartialOrder (OmegaSubgroup L G) :=
 
 /-- `AddSubgroupClass` instance for $\Omega$-subgroups. -/
 instance instAddSubgroupClass : AddSubgroupClass (OmegaSubgroup L G) G where
-  add_mem {S} := S.1.add_mem'; zero_mem {S} := S.1.zero_mem'; neg_mem {S} := S.1.neg_mem'
+  add_mem {S} := S.val.add_mem'; zero_mem {S} := S.val.zero_mem'; neg_mem {S} := S.val.neg_mem'
 
 /-- Construct a bundled $\Omega$-subgroup from `S : AddSubgroup G` and `IsOmegaSubgroup L S`. -/
 @[expose] def mk (S : AddSubgroup G) (hS : IsOmegaSubgroup L S) : OmegaSubgroup L G := ⟨S, hS⟩
@@ -726,10 +735,10 @@ lemma mk_def (S : AddSubgroup G) (hS : IsOmegaSubgroup L S) : mk S hS = ⟨S, hS
     x ∈ mk S hS ↔ x ∈ S := Iff.rfl
 
 /-- View an $\Omega$-subgroup as its underlying additive subgroup. -/
-@[expose] def toAddSubgroup (S : OmegaSubgroup L G) : AddSubgroup G := S.1
+@[expose] def toAddSubgroup (S : OmegaSubgroup L G) : AddSubgroup G := S.val
 
 /-- Definitional equality for `OmegaSubgroup.toAddSubgroup`. -/
-lemma toAddSubgroup_def (S : OmegaSubgroup L G) : S.toAddSubgroup = S.1 := rfl
+lemma toAddSubgroup_def (S : OmegaSubgroup L G) : S.toAddSubgroup = S.val := rfl
 
 /-- Membership in `S.toAddSubgroup` coincides with membership in `S`. -/
 @[simp, grind =] lemma mem_toAddSubgroup (S : OmegaSubgroup L G) (x : G) :
@@ -740,7 +749,7 @@ lemma toAddSubgroup_def (S : OmegaSubgroup L G) : S.toAddSubgroup = S.1 := rfl
 
 /-- Closure of an $\Omega$-subgroup under any function symbol $\omega$ of $\mathcal{L}$. -/
 lemma funMap_mem (S : OmegaSubgroup L G) {n : ℕ} (ω : L.Functions n) {a : Fin n → G}
-    (ha : ∀ i, a i ∈ S) : Language.Structure.funMap ω a ∈ S := S.2 ω ha
+    (ha : ∀ i, a i ∈ S) : Language.Structure.funMap ω a ∈ S := S.property ω ha
 
 /-- View an $\Omega$-subgroup as a first-order $\mathcal{L}$-substructure of $G$. -/
 @[expose] def toSubstructure (S : OmegaSubgroup L G) : L.Substructure G :=
@@ -771,7 +780,7 @@ instance instInhabited : Inhabited (OmegaSubgroup L G) := ⟨⊤⟩
 
 /-- Binary intersection $S_1 \sqcap S_2$ of two $\Omega$-subgroups. -/
 instance instMin : Min (OmegaSubgroup L G) where
-  min S₁ S₂ := ⟨S₁.1 ⊓ S₂.1, fun {_} ω {_} ha ↦
+  min S₁ S₂ := ⟨S₁.val ⊓ S₂.val, fun {_} ω {_} ha ↦
     ⟨S₁.funMap_mem ω fun i ↦ (ha i).1, S₂.funMap_mem ω fun i ↦ (ha i).2⟩⟩
 
 /-- Membership in $S_1 \sqcap S_2$ is conjunction of memberships. -/
@@ -864,7 +873,8 @@ lemma mem_bot_iff_eq_zero (hG : IsOmegaGroup L G) {x : G} :
 
 /-- The induced $\mathcal{L}$-structure on the carrier subtype of an $\Omega$-subgroup. -/
 instance instStructure (S : OmegaSubgroup L G) : L.Structure S where
-  funMap ω a := ⟨Language.Structure.funMap ω (fun i ↦ (a i : G)), S.funMap_mem ω fun i ↦ (a i).2⟩
+  funMap ω a := ⟨Language.Structure.funMap ω (fun i ↦ (a i : G)), S.funMap_mem ω fun i ↦
+      (a i).property⟩
   RelMap r a := Language.Structure.RelMap r (fun i ↦ (a i : G))
 
 /-- Function symbols on the carrier subtype of an $\Omega$-subgroup evaluate as in $G$. -/
@@ -875,11 +885,11 @@ instance instStructure (S : OmegaSubgroup L G) : L.Structure S where
 
 /-- The canonical inclusion $\Omega$-group homomorphism from an $\Omega$-subgroup $S$ into $G$. -/
 @[expose] def subtypeHom (S : OmegaSubgroup L G) : OmegaGroupHom L S G :=
-  ⟨S.1.subtype, fun {_} _ _ ↦ rfl, fun {_} _ _ h ↦ h⟩
+  ⟨S.val.subtype, fun {_} _ _ ↦ rfl, fun {_} _ _ h ↦ h⟩
 
 /-- Definitional equality for `OmegaSubgroup.subtypeHom`. -/
 lemma subtypeHom_def (S : OmegaSubgroup L G) :
-    S.subtypeHom = ⟨S.1.subtype, fun {_} _ _ ↦ rfl, fun {_} _ _ h ↦ h⟩ := rfl
+    S.subtypeHom = ⟨S.val.subtype, fun {_} _ _ ↦ rfl, fun {_} _ _ h ↦ h⟩ := rfl
 
 /-- Evaluating `S.subtypeHom` at `x : S` returns its coercion to `G`. -/
 @[simp, grind =] lemma subtypeHom_apply (S : OmegaSubgroup L G) (x : S) :
@@ -923,13 +933,13 @@ namespace OmegaGroupHom
 
 /-- The image of $f \colon G \to H$ as an $\Omega$-subgroup of $H$. -/
 @[expose] def range (f : OmegaGroupHom L G H) : OmegaSubgroup L H :=
-  ⟨f.1.range, fun {_} ω {b} hb ↦ by
+  ⟨f.val.range, fun {_} ω {b} hb ↦ by
     choose a ha using hb
     exact ⟨Language.Structure.funMap ω a,
       (f.map_funMap ω a).trans (congrArg (Language.Structure.funMap ω) (funext ha))⟩⟩
 
 /-- The underlying additive subgroup of `f.range` is `f.1.range`. -/
-lemma range_def (f : OmegaGroupHom L G H) : f.range.1 = f.1.range := rfl
+lemma range_def (f : OmegaGroupHom L G H) : f.range.val = f.val.range := rfl
 
 /-- Membership in `f.range` holds iff there is a preimage under `f`. -/
 @[simp, grind =] lemma mem_range {f : OmegaGroupHom L G H} {b : H} :
@@ -948,7 +958,7 @@ injective homomorphism $f$ over an algebraic language $\mathcal{L}$. -/
 
 /-- The underlying equivalence of `f.rangeEquiv hf` is `Equiv.ofInjective f hf`. -/
 lemma rangeEquiv_def [L.IsAlgebraic] {f : OmegaGroupHom L G H} (hf : Function.Injective f) :
-    (f.rangeEquiv hf).1.toEquiv = Equiv.ofInjective f hf := rfl
+    (f.rangeEquiv hf).val.toEquiv = Equiv.ofInjective f hf := rfl
 
 /-- Evaluating `f.rangeEquiv hf` at `a` yields `⟨f a, ⟨a, rfl⟩⟩`. -/
 @[simp, grind =] lemma rangeEquiv_apply [L.IsAlgebraic] {f : OmegaGroupHom L G H}
@@ -1174,7 +1184,7 @@ lemma OmegaGroupHom.prodComm_int_ne_id :
 /-- Concrete satisfiability witness for `IsOmegaGroupHom` on $\mathbb{Z} \times \mathbb{Z}$. -/
 lemma exists_isOmegaGroupHom_nontrivial :
     ∃ (G : Type) (_ : Nontrivial G) (_ : AddCommGroup G) (_ : mulLanguage.Structure G)
-      (f : {f : G →+ G // (f : G → G) ≠ id}), IsOmegaGroupHom mulLanguage f.1 :=
+      (f : {f : G →+ G // (f : G → G) ≠ id}), IsOmegaGroupHom mulLanguage f.val :=
   ⟨ℤ × ℤ, inferInstance, inferInstance, inferInstance,
     ⟨(AddEquiv.prodComm : ℤ × ℤ ≃+ ℤ × ℤ).toAddMonoidHom, OmegaGroupHom.prodComm_int_ne_id⟩,
     isOmegaGroupHom_prodComm_int⟩
@@ -1182,7 +1192,7 @@ lemma exists_isOmegaGroupHom_nontrivial :
 /-- Concrete satisfiability witness for `IsOmegaGroupEquiv` on $\mathbb{Z} \times \mathbb{Z}$. -/
 lemma exists_isOmegaGroupEquiv_nontrivial :
     ∃ (G : Type) (_ : Nontrivial G) (_ : AddCommGroup G) (_ : mulLanguage.Structure G)
-      (e : {e : G ≃+ G // (e : G → G) ≠ id}), IsOmegaGroupEquiv mulLanguage e.1 :=
+      (e : {e : G ≃+ G // (e : G → G) ≠ id}), IsOmegaGroupEquiv mulLanguage e.val :=
   ⟨ℤ × ℤ, inferInstance, inferInstance, inferInstance,
     ⟨AddEquiv.prodComm, OmegaGroupHom.prodComm_int_ne_id⟩, isOmegaGroupEquiv_prodComm_int⟩
 
@@ -1258,7 +1268,7 @@ lemma isOmegaSubgroup_evenIntAddSubgroup :
 /-- Concrete satisfiability witness for `IsOmegaSubgroup` on $\mathbb{Z}$ via $2\mathbb{Z}$. -/
 lemma exists_isOmegaSubgroup_nontrivial :
     ∃ (G : Type) (_ : Nontrivial G) (_ : AddCommGroup G) (_ : mulLanguage.Structure G)
-      (S : {S : AddSubgroup G // S ≠ ⊥ ∧ S ≠ ⊤}), IsOmegaSubgroup mulLanguage S.1 :=
+      (S : {S : AddSubgroup G // S ≠ ⊥ ∧ S ≠ ⊤}), IsOmegaSubgroup mulLanguage S.val :=
   ⟨ℤ, inferInstance, inferInstance, inferInstance,
     ⟨OmegaSubgroup.evenIntAddSubgroup,
       OmegaSubgroup.evenIntAddSubgroup_ne_bot, OmegaSubgroup.evenIntAddSubgroup_ne_top⟩,

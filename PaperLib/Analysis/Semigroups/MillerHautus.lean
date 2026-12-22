@@ -43,6 +43,11 @@ Hilbert space `X` with admissible `A.graph`-bounded observation `C : A.graph →
 * `SemigroupObservability.witness_miller_bounded_pos`,
   `SemigroupObservability.witness_miller_bounded_neg`: concrete positive and negative witnesses on
   `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Zhiqiang Wan, Heng Zhang, *Observable sets for Schrödinger equations on combinatorial graphs*,
+  arXiv:2511.10358 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -605,9 +610,9 @@ private lemma bochnerFourier_closed_graph_apply {A : X →ₗ.[ℂ] X} (hA : IsS
     congr 1
     refine integral_congr_ae (Filter.Eventually.of_forall fun t ↦ ?_)
     simp [L, g, RCLike.inner_apply, mul_comm]
-  obtain ⟨z, hz1, hz2⟩ := (LinearPMap.mem_graph_iff A).mp p.2
+  obtain ⟨z, hz1, hz2⟩ := (LinearPMap.mem_graph_iff A).mp p.property
   have hdom : bochnerFourier (fun t ↦ (u t : X × X).1) lam ∈ A.domain := by
-    rw [← hp_fst, ← hz1]; exact z.2
+    rw [← hp_fst, ← hz1]; exact z.property
   refine ⟨hdom, ?_, ?_⟩
   · have hz_eq : (⟨bochnerFourier (fun t ↦ (u t : X × X).1) lam, hdom⟩ : A.domain) = z :=
       Subtype.ext (hz1.trans hp_fst).symm
@@ -780,7 +785,7 @@ theorem exists_miller_const_gt_pi_sq {ε : ℝ} (hε : 0 < ε) :
     (Complex.continuous_ofReal.comp hφ_cont).smul (continuous_graphOrbit U hgen x₀)
   have huG_supp : ∀ t ∉ Set.Icc 0 T, uG t = 0 := fun t ht ↦ by
     simp [uG, hφ_supp t ht]
-  have hu_cont : Continuous u := (continuous_fst.comp continuous_subtype_val).comp huG_cont
+  have hu_cont : Continuous u := (continuous_fst.comp continuous_subtypeVal).comp huG_cont
   have hu_supp : ∀ t ∉ Set.Icc 0 T, u t = 0 := fun t ht ↦ by
     simp [u, huG_supp t ht]
   have hv_cont : Continuous v := hφ'_cont.smul (U.continuous_orbit (x₀ : X))
@@ -842,7 +847,7 @@ theorem exists_miller_const_gt_pi_sq {ε : ℝ} (hε : 0 < ε) :
         (congrArg₂ (· + ·) rfl (congrArg (· • u t) (by ring)))
     have hg'_cont : Continuous g' := by
       have h2 : Continuous (fun t : ℝ ↦ (uG t : X × X).2) :=
-        (continuous_snd.comp continuous_subtype_val).comp huG_cont
+        (continuous_snd.comp continuous_subtypeVal).comp huG_cont
       fun_prop
     have hint_g' : ∫ t in (0 : ℝ)..T, g' t = g T - g 0 :=
       intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hg_deriv t)
@@ -871,7 +876,7 @@ theorem exists_miller_const_gt_pi_sq {ε : ℝ} (hε : 0 < ε) :
         simp [norm_smul, Complex.norm_exp]
       have hi2_base : Integrable (fun t : ℝ ↦ (uG t : X × X).2) :=
         (integrable_of_continuous_support_Icc (T := T)
-          ((continuous_snd.comp continuous_subtype_val).comp huG_cont)
+          ((continuous_snd.comp continuous_subtypeVal).comp huG_cont)
           (fun t ht ↦ by simp [huG_supp t ht])).1
       have hi2 : Integrable (fun t : ℝ ↦
           Complex.exp (-(t * lam : ℝ) * Complex.I) • (Complex.I • (uG t : X × X).2)) := by
@@ -1099,7 +1104,7 @@ theorem isExactObservable_iff_hautus {A : X →ₗ.[ℂ] X}
       have hr_dom : U t (x : X) - Complex.exp ((t : ℂ) * Complex.I * (lam : ℂ)) • (x : X) ∈
           A.domain :=
         A.domain.sub_mem (map_mem_domain_of_complexGenerator_eq U hgen x t)
-          (A.domain.smul_mem _ x.2)
+          (A.domain.smul_mem _ x.property)
       refine ⟨hr_dom, ?_⟩
       have hJ_bd : ∀ z : X, ‖Complex.I • ∫ s in (0 : ℝ)..t, Ulam s z‖ ≤ t * ‖z‖ := fun z ↦ by
         rw [norm_smul, Complex.norm_I, one_mul]
@@ -1175,7 +1180,7 @@ theorem isExactObservable_iff_hautus {A : X →ₗ.[ℂ] X}
                 ContinuousLinearMap.id_apply, smul_apply]
               rw [hp_snd, ← hint_eq]
               abel
-          exact hp_eq ▸ p.2
+          exact hp_eq ▸ p.property
         have hcl_pre : IsClosed {z : X | Lt z ∈ A.graph} :=
           hA_sa.isClosed.preimage Lt.continuous
         have hsub := closure_minimal
@@ -1203,7 +1208,7 @@ theorem isExactObservable_iff_hautus {A : X →ₗ.[ℂ] X}
               refine intervalIntegral.integral_congr fun s _ ↦ ?_
               simp [γ, hUlam_apply, mul_smul]
             · obtain ⟨z1, hz1, hz2⟩ := (LinearPMap.mem_graph_iff A).mp (hLt_mem (w : X))
-              obtain ⟨z2, hz2a, hz2b⟩ := (LinearPMap.mem_graph_iff A).mp p.2
+              obtain ⟨z2, hz2a, hz2b⟩ := (LinearPMap.mem_graph_iff A).mp p.property
               have hfst_eq : (z1 : X) = (z2 : X) := by
                 have h1 : (z1 : X) = (Lt (w : X)).1 := hz1
                 have h2 : (z2 : X) = (p : X × X).1 := hz2a

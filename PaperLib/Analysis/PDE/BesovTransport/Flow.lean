@@ -6,11 +6,14 @@ module
 
 public import PaperLib.Analysis.ODE.Caratheodory
 public import PaperLib.Analysis.PDE.IncompressibleFluid
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 
 import PaperLib.Analysis.ODE.Wronskian
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 
 /-!
@@ -22,7 +25,7 @@ finite-dimensional real inner product spaces:
 
 1. **Incompressible $L^1$-Carathéodory–Lipschitz vector fields**:
    `TauCeti.PDE.IsIncompressibleCaratheodoryOn` combines `ODE.IsCaratheodoryLipschitzOn` with
-   almost-everywhere distributional divergence-freeness `IsWeakDivergenceFreeOn volume ⊤ (v t)`.
+   almost-everywhere distributional divergence-freeness `IsSolenoidalOn volume ⊤ (v t)`.
 2. **Global bi-Lipschitz flow bijection and semigroup cocycle**:
    `IsIncompressibleCaratheodoryOn.flowEquiv` constructs the characteristic flow `Φ_t : E ≃ E` at
    each `t ∈ [a, b]` by pairing forward and backward Carathéodory trajectories, establishing
@@ -42,7 +45,7 @@ finite-dimensional real inner product spaces:
 * `TauCeti.PDE.IsIncompressibleCaratheodoryOn`, `TauCeti.PDE.isIncompressibleCaratheodoryOn_def`,
   `TauCeti.PDE.isIncompressibleCaratheodoryOn_iff`,
   `TauCeti.PDE.IsIncompressibleCaratheodoryOn.toCaratheodory`,
-  `TauCeti.PDE.IsIncompressibleCaratheodoryOn.ae_isWeakDivergenceFreeOn`,
+  `TauCeti.PDE.IsIncompressibleCaratheodoryOn.ae_isSolenoidalOn`,
   `TauCeti.PDE.IsIncompressibleCaratheodoryOn.le`,
   `TauCeti.PDE.IsIncompressibleCaratheodoryOn.mono`.
 * `TauCeti.PDE.IsIncompressibleCaratheodoryOn.flowEquiv`,
@@ -68,6 +71,11 @@ finite-dimensional real inner product spaces:
   `TauCeti.PDE.flowEquiv_planarShear_apply_one`,
   `TauCeti.PDE.not_isIncompressibleCaratheodoryOn_radialId`,
   `TauCeti.PDE.not_measurePreserving_radialExpFlow`.
+
+## References
+
+* Zachary Radke, *Sharp Global Well-Posedness for the Logarithmically Regularized 2D Euler
+  Equations*, arXiv:2610.18775 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,13 +101,13 @@ with weight `L` and `v t` is weakly divergence-free on `E` (with respect to Lebe
 almost every `t ∈ [a, b]`. -/
 def IsIncompressibleCaratheodoryOn (v : ℝ → E → E) (a b : ℝ) (L : ℝ → ℝ) : Prop :=
   ODE.IsCaratheodoryLipschitzOn v a b L ∧
-    ∀ᵐ t ∂volume.restrict (Icc a b), IsWeakDivergenceFreeOn volume ⊤ (v t)
+    ∀ᵐ t ∂volume.restrict (Icc a b), IsSolenoidalOn volume ⊤ (v t)
 
 /-- Definitional unfolding of `TauCeti.PDE.IsIncompressibleCaratheodoryOn`. -/
 theorem isIncompressibleCaratheodoryOn_def (v : ℝ → E → E) (a b : ℝ) (L : ℝ → ℝ) :
     IsIncompressibleCaratheodoryOn v a b L =
       (ODE.IsCaratheodoryLipschitzOn v a b L ∧
-        ∀ᵐ t ∂volume.restrict (Icc a b), IsWeakDivergenceFreeOn volume ⊤ (v t)) := by rfl
+        ∀ᵐ t ∂volume.restrict (Icc a b), IsSolenoidalOn volume ⊤ (v t)) := by rfl
 
 /-- Characterization of `TauCeti.PDE.IsIncompressibleCaratheodoryOn` as Carathéodory–Lipschitz
 regularity paired with almost-everywhere weak incompressibility. -/
@@ -107,7 +115,7 @@ regularity paired with almost-everywhere weak incompressibility. -/
 theorem isIncompressibleCaratheodoryOn_iff {v : ℝ → E → E} {a b : ℝ} {L : ℝ → ℝ} :
     IsIncompressibleCaratheodoryOn v a b L ↔
       ODE.IsCaratheodoryLipschitzOn v a b L ∧
-        ∀ᵐ t ∂volume.restrict (Icc a b), IsWeakDivergenceFreeOn volume ⊤ (v t) := by rfl
+        ∀ᵐ t ∂volume.restrict (Icc a b), IsSolenoidalOn volume ⊤ (v t) := by rfl
 
 section Accessors
 
@@ -119,9 +127,9 @@ theorem IsIncompressibleCaratheodoryOn.toCaratheodory
     ODE.IsCaratheodoryLipschitzOn v a b L := hv.1
 
 /-- Almost-everywhere weak divergence-freeness of `v t` on `E`. -/
-theorem IsIncompressibleCaratheodoryOn.ae_isWeakDivergenceFreeOn
+theorem IsIncompressibleCaratheodoryOn.ae_isSolenoidalOn
     (hv : IsIncompressibleCaratheodoryOn v a b L) :
-    ∀ᵐ t ∂volume.restrict (Icc a b), IsWeakDivergenceFreeOn volume ⊤ (v t) := hv.2
+    ∀ᵐ t ∂volume.restrict (Icc a b), IsSolenoidalOn volume ⊤ (v t) := hv.2
 
 /-- Interval order `a ≤ b` for an incompressible Carathéodory vector field on `[a, b]`. -/
 theorem IsIncompressibleCaratheodoryOn.le (hv : IsIncompressibleCaratheodoryOn v a b L) :
@@ -143,7 +151,7 @@ theorem IsIncompressibleCaratheodoryOn.mono {a' b' : ℝ}
     (hsub : Icc a' b' ⊆ Icc a b) :
     IsIncompressibleCaratheodoryOn v a' b' L :=
   ⟨isCaratheodoryLipschitzOn_mono hv.toCaratheodory hab' hsub,
-    ae_restrict_of_ae_restrict_of_subset hsub hv.ae_isWeakDivergenceFreeOn⟩
+    ae_restrict_of_ae_restrict_of_subset hsub hv.ae_isSolenoidalOn⟩
 
 end Accessors
 
@@ -400,16 +408,16 @@ theorem IsIncompressibleCaratheodoryOn.norm_fderiv_flowEquiv_add_symm_le
 `Icc a b × E`. -/
 theorem IsIncompressibleCaratheodoryOn.continuous_uncurry_flowEquiv
     (hv : IsIncompressibleCaratheodoryOn v a b L) :
-    Continuous (fun p : Icc a b × E ↦ hv.flowEquiv p.1.2 p.2) := by
+    Continuous (fun p : Icc a b × E ↦ hv.flowEquiv p.1.property p.2) := by
   rw [continuous_iff_continuousAt]
   rintro ⟨⟨t₀, ht₀⟩, x₀⟩
   rw [Metric.continuousAt_iff]
   intro ε hε
   set M : ℝ := Real.exp (∫ s in a..b, L s)
   have hM_pos : 0 < M := Real.exp_pos _
-  have hcont_t : ContinuousAt (fun t : Icc a b ↦ hv.toCaratheodory.forwardSol x₀ t.1) ⟨t₀, ht₀⟩ :=
+  have hcont_t : ContinuousAt (fun t : Icc a b ↦ hv.toCaratheodory.forwardSol x₀ t.val) ⟨t₀, ht₀⟩ :=
     ((hv.toCaratheodory.continuousOn_forwardSol x₀).comp_continuous
-      continuous_subtype_val Subtype.prop).continuousAt
+      continuous_subtypeVal Subtype.prop).continuousAt
   obtain ⟨δ₁, hδ₁, hclose_t⟩ := Metric.continuousAt_iff.mp hcont_t (ε / 2) (half_pos hε)
   refine ⟨min δ₁ (ε / (2 * M)), lt_min hδ₁ (div_pos hε (by positivity)), ?_⟩
   rintro ⟨⟨t, ht⟩, x⟩ hdist
@@ -442,17 +450,18 @@ theorem IsIncompressibleCaratheodoryOn.continuousOn_forwardSol_prod
     ContinuousOn (fun p : ℝ × E ↦ hv.toCaratheodory.forwardSol p.2 p.1) (Icc a b ×ˢ univ) := by
   rw [continuousOn_iff_continuous_domRestrict]
   let g : ↑(Icc a b ×ˢ (univ : Set E)) → Icc a b × E :=
-    fun q ↦ (⟨q.1.1, q.2.1⟩, q.1.2)
+    fun q ↦ (⟨q.val.1, q.property.1⟩, q.val.2)
   have hg : Continuous g :=
-    ((continuous_fst.comp continuous_subtype_val).subtype_mk fun q ↦ q.2.1).prodMk
-      (continuous_snd.comp continuous_subtype_val)
-  exact (hv.continuous_uncurry_flowEquiv.comp hg).congr fun q ↦ hv.flowEquiv_apply q.2.1 q.1.2
+    ((continuous_fst.comp continuous_subtypeVal).subtype_mk fun q ↦ q.property.1).prodMk
+      (continuous_snd.comp continuous_subtypeVal)
+  exact (hv.continuous_uncurry_flowEquiv.comp hg).congr fun q ↦ hv.flowEquiv_apply q.property.1
+      q.val.2
 
 /-- Joint continuity of the backward (inverse) Carathéodory flow `(t, y) ↦ (hv.flowEquiv ht).symm y`
 on `Icc a b × E`. -/
 theorem IsIncompressibleCaratheodoryOn.continuous_uncurry_flowEquiv_symm
     (hv : IsIncompressibleCaratheodoryOn v a b L) :
-    Continuous (fun p : Icc a b × E ↦ (hv.flowEquiv p.1.2).symm p.2) := by
+    Continuous (fun p : Icc a b × E ↦ (hv.flowEquiv p.1.property).symm p.2) := by
   rw [continuous_iff_continuousAt]
   rintro ⟨⟨t₀, ht₀⟩, y₀⟩
   rw [Metric.continuousAt_iff]
@@ -462,9 +471,9 @@ theorem IsIncompressibleCaratheodoryOn.continuous_uncurry_flowEquiv_symm
   set x₀ : E := (hv.flowEquiv ht₀).symm y₀
   have hx₀_t₀ : hv.toCaratheodory.forwardSol x₀ t₀ = y₀ := by
     rw [← hv.flowEquiv_apply ht₀ x₀]; exact (hv.flowEquiv ht₀).apply_symm_apply y₀
-  have hcont_t : ContinuousAt (fun t : Icc a b ↦ hv.toCaratheodory.forwardSol x₀ t.1) ⟨t₀, ht₀⟩ :=
+  have hcont_t : ContinuousAt (fun t : Icc a b ↦ hv.toCaratheodory.forwardSol x₀ t.val) ⟨t₀, ht₀⟩ :=
     ((hv.toCaratheodory.continuousOn_forwardSol x₀).comp_continuous
-      continuous_subtype_val Subtype.prop).continuousAt
+      continuous_subtypeVal Subtype.prop).continuousAt
   obtain ⟨δ₁, hδ₁, hclose_t⟩ := Metric.continuousAt_iff.mp hcont_t (ε / (2 * M))
     (div_pos hε (by positivity))
   refine ⟨min δ₁ (ε / (2 * M)), lt_min hδ₁ (div_pos hε (by positivity)), ?_⟩
@@ -706,14 +715,14 @@ private lemma norm_mollifyField_taylor_le (n : ℕ) {w : E → E} {K : ℝ} (hK0
   simpa only [add_sub_cancel_left, sq, mul_assoc] using hmvt
 
 private lemma pointwiseDiv_mollifyField_eq_zero (n : ℕ) {w : E → E}
-    (hdiv : IsWeakDivergenceFreeOn volume ⊤ w) (x : E) :
+    (hdiv : IsSolenoidalOn volume ⊤ w) (x : E) :
     pointwiseDiv (mollifyField n w) x = 0 := by
   set ρ : E → ℝ := (mollifierBump (X := E) n).normed volume
   have hρc : HasCompactSupport ρ := (mollifierBump (X := E) n).hasCompactSupport_normed
   have hρ_cd : ContDiff ℝ ∞ ρ := (mollifierBump (X := E) n).contDiff_normed
   have hρ1 : ContDiff ℝ 1 ρ := hρ_cd.of_le (by simp)
   have hw_loc : LocallyIntegrable w volume :=
-    locallyIntegrableOn_univ.mp hdiv.locallyIntegrableOn
+    locallyIntegrableOn_univ.mp (isSolenoidalOn_iff.mp hdiv).1
   set ψ : E → ℝ := fun y ↦ ρ (x - y)
   have hψ_cd : ContDiff ℝ ∞ ψ := hρ_cd.comp (contDiff_const.sub contDiff_id)
   have hψ_supp : tsupport ψ ⊆ closedBall x (mollifierBump (X := E) n).rOut := by
@@ -726,7 +735,9 @@ private lemma pointwiseDiv_mollifyField_eq_zero (n : ℕ) {w : E → E}
     HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall _ _)
       (subset_tsupport ψ |>.trans hψ_supp)
   let φ : 𝓓((⊤ : Opens E), ℝ) := ⟨ψ, hψ_cd, hψ_cs, subset_univ _⟩
-  have horth : ∫ y : E, ⟪∇ ψ y, w y⟫_ℝ = 0 := hdiv.integral_gradient_inner_eq_zero φ
+  have horth : ∫ y : E, ⟪∇ ψ y, w y⟫_ℝ = 0 := by
+    have h0 := (isSolenoidalOn_iff.mp hdiv).2 φ
+    exact (integral_congr_ae (Eventually.of_forall fun y ↦ real_inner_comm _ _)).trans h0
   have hgrad_ψ : ∀ y d : E, fderiv ℝ ρ (x - y) d = -⟪∇ ψ y, d⟫_ℝ := fun y d ↦ by
     have hdρ : HasFDerivAt ρ (fderiv ℝ ρ (x - y)) (x - y) :=
       (hρ_cd.differentiable (by simp) (x - y)).hasFDerivAt
@@ -879,7 +890,7 @@ private lemma aestronglyMeasurable_fderiv_mollifyField {v : ℝ → E → E} {a 
         have h2 : AEStronglyMeasurable (fun s ↦ mollifyField n (v s) (γ s))
             (volume.restrict (Icc a b)) :=
           (hv_n.integrableOn_comp hγ).aestronglyMeasurable
-        exact (ContinuousLinearMap.smulRightL ℝ E E (innerSL ℝ (bE i))).continuous
+        exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E (innerSL ℝ (bE i))).continuous
           |>.comp_aestronglyMeasurable ((h1.sub h2).const_smul ((m : ℝ) + 1))
     exact hm.congr (Eventually.of_forall fun s ↦ by simp [approxCLM, Finset.sum_apply])
   refine aestronglyMeasurable_of_tendsto_ae atTop hdq_meas ?_
@@ -894,7 +905,7 @@ private lemma aestronglyMeasurable_fderiv_mollifyField {v : ℝ → E → E} {a 
     rw [bE.repr_apply_apply, map_smul]
   rw [← hT_eq]
   refine tendsto_finsetSum _ fun i _ ↦
-    ((ContinuousLinearMap.smulRightL ℝ E E (innerSL ℝ (bE i))).continuous.tendsto _).comp ?_
+    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E (innerSL ℝ (bE i))).continuous.tendsto _).comp ?_
   have hd : HasFDerivAt (mollifyField n (v s)) T (γ s + (0 : ℝ) • bE i) := by
     simpa only [zero_smul, add_zero] using
       ((contDiff_mollifyField n hv_cont.locallyIntegrable).differentiable
@@ -922,7 +933,7 @@ private lemma det_eq_one_of_variational_ode
     (hJ_ac : AbsolutelyContinuousOnInterval J_curve a t)
     (hJ_deriv : ∀ᵐ s ∂volume.restrict (Icc a t), HasDerivAt J_curve ((D s).comp (J_curve s)) s)
     (hD_def : ∀ s, D s = fderiv ℝ (mollifyField n (v s)) (γ s))
-    (hdiv_sub : ∀ᵐ s ∂volume.restrict (Icc a t), IsWeakDivergenceFreeOn volume ⊤ (v s)) :
+    (hdiv_sub : ∀ᵐ s ∂volume.restrict (Icc a t), IsSolenoidalOn volume ⊤ (v s)) :
     LinearMap.det (J_curve t : E →ₗ[ℝ] E) = 1 := by
   set dE := Module.finrank ℝ E
   set bE := stdOrthonormalBasis ℝ E
@@ -1004,7 +1015,7 @@ private lemma exists_hasFDerivAt_and_det_eq_one_mollifiedFlow
     (hlin.forwardSol_initial _) (hlin.absolutelyContinuousOnInterval_forwardSol _)
     (hlin.ae_hasDerivAt_forwardSol _) (fun _ ↦ rfl)
     (ae_restrict_of_ae_restrict_of_subset (Icc_subset_Icc_right ht.2)
-      hv.ae_isWeakDivergenceFreeOn)⟩
+      hv.ae_isSolenoidalOn)⟩
   -- Fréchet differentiability of the mollified flow at time `t`
   have hflow_eq : ∀ y : E, caratheodoryFlowEquiv hv_n_full ht y = hv_n.forwardSol y t :=
     fun _ ↦ rfl
@@ -1160,7 +1171,7 @@ private lemma measurePreserving_mollifiedFlow {v : ℝ → E → E} {a b : ℝ} 
     Measure.restrict_univ] at hjac
   exact ⟨hΦ_meas, hjac⟩
 
-/-- **Liouville Measure Preservation Theorem** (`\label{thm:pde-besov-flow-measure-preserving}`(b)).
+/-- **Liouville Measure Preservation Theorem** ( (b)).
 For any incompressible $L^1$-Carathéodory–Lipschitz velocity field `v` on `[a, b]` and every
 `t ∈ [a, b]`, the Carathéodory characteristic flow `hv.flowEquiv ht` preserves Lebesgue measure
 on `E`. -/
@@ -1318,7 +1329,7 @@ end LiouvilleMeasurePreservation
 
 section PlanarWitnesses
 
-/-- **Non-vacuity witness (`\label{prop:pde-besov-transport-witnesses}`(a))**: the planar Couette
+/-- **Non-vacuity witness ( (a))**: the planar Couette
 shear velocity `(t, (x₀, x₁)) ↦ (x₁, 0)` on `ℝ² = EuclideanSpace ℝ (Fin 2)` satisfies
 `IsIncompressibleCaratheodoryOn` on `[0, T]` (for every `0 ≤ T`) with constant Lipschitz weight
 `L(t) = 1`. -/
@@ -1334,7 +1345,7 @@ theorem isIncompressibleCaratheodoryOn_planarShear {T : ℝ} (hT : 0 ≤ T) :
         simp [planarShearVelocity_def]
       simpa only [h0] using integrableOn_zero (μ := volume),
     Eventually.of_forall fun _ x y ↦ ?_⟩,
-    Eventually.of_forall fun _ ↦ isWeakDivergenceFreeOn_planarShearVelocity contDiff_id ⊤⟩
+    Eventually.of_forall fun _ ↦ isSolenoidalOn_planarShearVelocity contDiff_id ⊤⟩
   dsimp only
   rw [one_mul, planarShearVelocity_def, planarShearVelocity_def, id_eq, id_eq, ← sub_smul,
     norm_smul, EuclideanSpace.single, PiLp.norm_single, norm_one, mul_one, ← PiLp.sub_apply]
@@ -1376,7 +1387,7 @@ theorem flowEquiv_planarShear_apply_one {T t : ℝ} (hT : 0 ≤ T) (ht : t ∈ I
   rw [flowEquiv_planarShear_apply hT ht x]
   simp
 
-/-- **Divergence-free sharpness witness (`\label{prop:pde-besov-transport-witnesses}`(b))**: the
+/-- **Divergence-free sharpness witness ( (b))**: the
 smooth globally Lipschitz radial dilation velocity `(t, x) ↦ x` on `ℝ²` fails
 `IsIncompressibleCaratheodoryOn` on every nontrivial interval `[a, b]` (`a < b`) and for every
 weight `L`. -/
@@ -1394,10 +1405,10 @@ theorem not_isIncompressibleCaratheodoryOn_radialId {a b : ℝ} (hab : a < b) (L
         congrArg (fun μ : Measure ℝ ↦ μ (Icc a b)) hzero
     exact hpos.ne' heq
   have : NeZero (volume.restrict (Icc a b)) := ⟨hne⟩
-  obtain ⟨t, ht⟩ := hv.ae_isWeakDivergenceFreeOn.exists
-  exact not_isWeakDivergenceFreeOn_id_euclideanFinTwo (Ω := ⊤) univ_nonempty ht
+  obtain ⟨t, ht⟩ := hv.ae_isSolenoidalOn.exists
+  exact not_isSolenoidalOn_id_euclideanFinTwo (Ω := ⊤) univ_nonempty ht
 
-/-- **Liouville sharpness witness (`\label{prop:pde-besov-transport-witnesses}`(b))**: the
+/-- **Liouville sharpness witness ( (b))**: the
 characteristic flow `x ↦ Real.exp t • x` of the radial velocity `v(t, x) = x` on `ℝ²` fails to
 preserve Lebesgue measure whenever `t ≠ 0`. -/
 theorem not_measurePreserving_radialExpFlow {t : ℝ} (ht : t ≠ 0) :

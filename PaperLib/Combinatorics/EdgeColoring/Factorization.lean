@@ -43,6 +43,11 @@ complete graphs of even order.
   graphs of even order.
 - Concrete `[Nontrivial]` positive and negative witnesses on `Fin 2`, `Fin 3`, `Fin 4`,
   `pathGraph 3`, and `pathGraph 4` (plus the empty-factorization corner case at `Fin 1`).
+
+## References
+
+* Zhiwei Guo, Haixing Zhao, Hong-Jian Lai, Yaping Mao, *On the regular k-independence number of
+  graphs*, arXiv:1505.04867 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,10 +132,10 @@ theorem IsKFactor.congr {G : SimpleGraph V} {G' : SimpleGraph W} {H : SimpleGrap
           left_inv := fun u ↦ by simp
           right_inv := fun u ↦ by simp }
       · rw [mem_neighborSet, map_adj]
-        exact ⟨v, u.1, u.2, rfl, rfl⟩
-      · obtain ⟨a, b, hab, ha, hb⟩ := (H.map_adj e.toEquiv.toEmbedding (e v) u.1).mp u.2
+        exact ⟨v, u.val, u.property, rfl, rfl⟩
+      · obtain ⟨a, b, hab, ha, hb⟩ := (H.map_adj e.toEquiv.toEmbedding (e v) u.val).mp u.property
         have ha' : a = v := e.injective ha
-        have hb' : b = e.symm u.1 := e.injective (by simpa using hb)
+        have hb' : b = e.symm u.val := e.injective (by simpa using hb)
         simpa [ha', hb'] using hab
     rw [← ENat.card_coe_set_eq, ← ENat.card_congr hbij, ENat.card_coe_set_eq]
     exact h.encard_neighborSet v
@@ -474,7 +479,7 @@ theorem IsKFactorization.degree_eq {G : SimpleGraph V} {k : ℕ} {ι : Type*} [F
     fun i _ j _ hij ↦ disjoint_neighborFinset_of_disjoint (H i) (H j) v (hH.pairwise_disjoint hij)
   rw [← G.card_neighborFinset_eq_degree, hfin, Finset.card_biUnion hdisj]
   simp_rw [card_neighborFinset_eq_degree, fun i ↦ (hH.isKFactor i).degree_eq v]
-  simp [Finset.sum_const, smul_eq_mul]
+  simp [Finset.sum_const]
 
 /-- A locally finite graph admitting a `Fintype`-indexed `k`-factorization is regular of degree
 `Fintype.card ι * k`. -/
@@ -516,7 +521,7 @@ theorem IsOneFactorable.even_card_of_ne_bot [Fintype V] {G : SimpleGraph V}
 theorem IsKFactorization.exists_mem_edgeSet {G : SimpleGraph V} {k : ℕ} {ι : Type*}
     {H : ι → SimpleGraph V} (hH : G.IsKFactorization k H) (e : G.edgeSet) :
     ∃ i : ι, (e : Sym2 V) ∈ (H i).edgeSet := by
-  have he' : (e : Sym2 V) ∈ (⨆ i, H i).edgeSet := hH.iSup_eq.symm ▸ e.2
+  have he' : (e : Sym2 V) ∈ (⨆ i, H i).edgeSet := hH.iSup_eq.symm ▸ e.property
   rwa [edgeSet_iSup, Set.mem_iUnion] at he'
 
 /-- A `1`-factorization `H : ι → SimpleGraph V` of `G` induces a proper `ι`-coloring of the line

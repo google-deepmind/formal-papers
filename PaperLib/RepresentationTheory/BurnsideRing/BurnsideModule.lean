@@ -54,12 +54,12 @@ def subconjugateSetEquivOfConj {L₁ L₂ : Subgroup G} (oH : OrbitType G) (g : 
     (h : MulAut.conj g • L₁ = L₂) :
     {H' : Subgroup G // OrbitType.mk H' = oH ∧ L₁ ≤ H'} ≃
       {H' : Subgroup G // OrbitType.mk H' = oH ∧ L₂ ≤ H'} where
-  toFun H' := ⟨MulAut.conj g • H'.1, ⟨by rw [OrbitType.mk_conj_smul, H'.2.1],
-    h ▸ Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr H'.2.2⟩⟩
-  invFun H' := ⟨MulAut.conj g⁻¹ • H'.1, ⟨by rw [OrbitType.mk_conj_smul, H'.2.1], by
+  toFun H' := ⟨MulAut.conj g • H'.val, ⟨by rw [OrbitType.mk_conj_smul, H'.property.1],
+    h ▸ Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr H'.property.2⟩⟩
+  invFun H' := ⟨MulAut.conj g⁻¹ • H'.val, ⟨by rw [OrbitType.mk_conj_smul, H'.property.1], by
     rw [← Subgroup.pointwise_smul_le_pointwise_smul_iff (a := MulAut.conj g),
       ← mul_smul, ← map_mul, mul_inv_cancel, map_one, one_smul, h]
-    exact H'.2.2⟩⟩
+    exact H'.property.2⟩⟩
   left_inv H' := by ext; simp [← mul_smul]
   right_inv H' := by ext; simp [← mul_smul]
 
@@ -67,11 +67,12 @@ def subconjugateSetEquivOfConj {L₁ L₂ : Subgroup G} (oH : OrbitType G) (g : 
 lemma subconjugateSetEquivOfConj_def {L₁ L₂ : Subgroup G} (oH : OrbitType G) (g : G)
     (h : MulAut.conj g • L₁ = L₂) :
     subconjugateSetEquivOfConj oH g h =
-      { toFun := fun H' ↦ ⟨MulAut.conj g • H'.1, ⟨by rw [OrbitType.mk_conj_smul, H'.2.1],
-          h ▸ Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr H'.2.2⟩⟩
-        invFun := fun H' ↦ ⟨MulAut.conj g⁻¹ • H'.1, ⟨by rw [OrbitType.mk_conj_smul, H'.2.1], by
+      { toFun := fun H' ↦ ⟨MulAut.conj g • H'.val, ⟨by rw [OrbitType.mk_conj_smul, H'.property.1],
+          h ▸ Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr H'.property.2⟩⟩
+        invFun := fun H' ↦ ⟨MulAut.conj g⁻¹ • H'.val, ⟨by rw [OrbitType.mk_conj_smul,
+            H'.property.1], by
           rw [← Subgroup.pointwise_smul_le_pointwise_smul_iff (a := MulAut.conj g),
-            ← mul_smul, ← map_mul, mul_inv_cancel, map_one, one_smul, h]; exact H'.2.2⟩⟩
+            ← mul_smul, ← map_mul, mul_inv_cancel, map_one, one_smul, h]; exact H'.property.2⟩⟩
         left_inv := fun H' ↦ by ext; simp [← mul_smul]
         right_inv := fun H' ↦ by ext; simp [← mul_smul] } := rfl
 
@@ -79,13 +80,13 @@ lemma subconjugateSetEquivOfConj_def {L₁ L₂ : Subgroup G} (oH : OrbitType G)
 @[simp, grind =] lemma coe_subconjugateSetEquivOfConj_apply {L₁ L₂ : Subgroup G} (oH : OrbitType G)
     (g : G) (h : MulAut.conj g • L₁ = L₂)
     (H' : {H' : Subgroup G // OrbitType.mk H' = oH ∧ L₁ ≤ H'}) :
-    (subconjugateSetEquivOfConj oH g h H').1 = MulAut.conj g • H'.1 := rfl
+    (subconjugateSetEquivOfConj oH g h H').val = MulAut.conj g • H'.val := rfl
 
 /-- The inverse of `OrbitType.subconjugateSetEquivOfConj` conjugates by $g^{-1}$. -/
 @[simp, grind =] lemma coe_subconjugateSetEquivOfConj_symm_apply {L₁ L₂ : Subgroup G}
     (oH : OrbitType G) (g : G) (h : MulAut.conj g • L₁ = L₂)
     (H' : {H' : Subgroup G // OrbitType.mk H' = oH ∧ L₂ ≤ H'}) :
-    ((subconjugateSetEquivOfConj oH g h).symm H').1 = MulAut.conj g⁻¹ • H'.1 := rfl
+    ((subconjugateSetEquivOfConj oH g h).symm H').val = MulAut.conj g⁻¹ • H'.val := rfl
 
 /-- Subconjugate multiplicity $n(L, H) := |\{H' \le G \mid (H') = o_H \wedge L \le H'\}|$ of
 $o_L = (L)$ in $o_H = (H)$. -/
@@ -175,21 +176,22 @@ variable {G : Type*} [Group G]
 def fixedPointsQuotientSigmaEquiv (L H : Subgroup G) :
     fixedPointsSet L (G ⧸ H) ≃
       Σ H' : {H' : Subgroup G // OrbitType.mk H' = OrbitType.mk H ∧ L ≤ H'},
-        exactIsotropySet H'.1 (G ⧸ H) where
-  toFun x := ⟨⟨stabilizer G x.1, orbitType_stabilizer_quotient H x.1,
-    mem_fixedPointsSet_iff_le_stabilizer.mp x.2⟩, ⟨x.1, mem_exactIsotropySet_iff.mpr rfl⟩⟩
-  invFun p := ⟨p.2.1, mem_fixedPointsSet_iff_le_stabilizer.mpr
-    ((mem_exactIsotropySet_iff.mp p.2.2).symm ▸ p.1.2.2)⟩
+        exactIsotropySet H'.val (G ⧸ H) where
+  toFun x := ⟨⟨stabilizer G x.val, orbitType_stabilizer_quotient H x.val,
+    mem_fixedPointsSet_iff_le_stabilizer.mp x.property⟩, ⟨x.val, mem_exactIsotropySet_iff.mpr rfl⟩⟩
+  invFun p := ⟨p.2.val, mem_fixedPointsSet_iff_le_stabilizer.mpr
+    ((mem_exactIsotropySet_iff.mp p.2.property).symm ▸ p.1.property.2)⟩
   left_inv _ := rfl
   right_inv := fun ⟨⟨_, _, _⟩, ⟨_, hx⟩⟩ ↦ by cases mem_exactIsotropySet_iff.mp hx; rfl
 
 /-- Explicit structure unfolding lemma for `MulAction.fixedPointsQuotientSigmaEquiv`. -/
 lemma fixedPointsQuotientSigmaEquiv_def (L H : Subgroup G) :
     fixedPointsQuotientSigmaEquiv L H =
-      { toFun := fun x ↦ ⟨⟨stabilizer G x.1, orbitType_stabilizer_quotient H x.1,
-          mem_fixedPointsSet_iff_le_stabilizer.mp x.2⟩, ⟨x.1, mem_exactIsotropySet_iff.mpr rfl⟩⟩
-        invFun := fun p ↦ ⟨p.2.1, mem_fixedPointsSet_iff_le_stabilizer.mpr
-          ((mem_exactIsotropySet_iff.mp p.2.2).symm ▸ p.1.2.2)⟩
+      { toFun := fun x ↦ ⟨⟨stabilizer G x.val, orbitType_stabilizer_quotient H x.val,
+          mem_fixedPointsSet_iff_le_stabilizer.mp x.property⟩, ⟨x.val,
+              mem_exactIsotropySet_iff.mpr rfl⟩⟩
+        invFun := fun p ↦ ⟨p.2.val, mem_fixedPointsSet_iff_le_stabilizer.mpr
+          ((mem_exactIsotropySet_iff.mp p.2.property).symm ▸ p.1.property.2)⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨⟨_, _, _⟩, ⟨_, hx⟩⟩ ↦ by cases mem_exactIsotropySet_iff.mp hx; rfl } :=
   rfl
@@ -197,18 +199,18 @@ lemma fixedPointsQuotientSigmaEquiv_def (L H : Subgroup G) :
 /-- First projection of `MulAction.fixedPointsQuotientSigmaEquiv L H x` is `stabilizer G x.1`. -/
 @[simp, grind =] lemma coe_fixedPointsQuotientSigmaEquiv_apply_fst (L H : Subgroup G)
     (x : fixedPointsSet L (G ⧸ H)) :
-    ((fixedPointsQuotientSigmaEquiv L H x).1 : Subgroup G) = stabilizer G x.1 := rfl
+    ((fixedPointsQuotientSigmaEquiv L H x).1 : Subgroup G) = stabilizer G x.val := rfl
 
 /-- Second projection of `MulAction.fixedPointsQuotientSigmaEquiv L H x` is `x.1`. -/
 @[simp, grind =] lemma fixedPointsQuotientSigmaEquiv_apply_snd (L H : Subgroup G)
     (x : fixedPointsSet L (G ⧸ H)) :
-    ((fixedPointsQuotientSigmaEquiv L H x).2 : G ⧸ H) = x.1 := rfl
+    ((fixedPointsQuotientSigmaEquiv L H x).2 : G ⧸ H) = x.val := rfl
 
 /-- Inverse evaluation of `MulAction.fixedPointsQuotientSigmaEquiv L H` returns `p.2.1`. -/
 @[simp, grind =] lemma coe_fixedPointsQuotientSigmaEquiv_symm_apply (L H : Subgroup G)
     (p : Σ H' : {H' : Subgroup G // OrbitType.mk H' = OrbitType.mk H ∧ L ≤ H'},
-      exactIsotropySet H'.1 (G ⧸ H)) :
-    ((fixedPointsQuotientSigmaEquiv L H).symm p : G ⧸ H) = p.2.1 := rfl
+      exactIsotropySet H'.val (G ⧸ H)) :
+    ((fixedPointsQuotientSigmaEquiv L H).symm p : G ⧸ H) = p.2.val := rfl
 
 /-- For any subgroups $L, H \le G$, $|(G/H)^L| = n(L, H) \cdot |W(H)|$. -/
 theorem card_fixedPointsSet_quotient_eq_subconjugateCount_mul_weylCard (L H : Subgroup G) :
@@ -216,7 +218,7 @@ theorem card_fixedPointsSet_quotient_eq_subconjugateCount_mul_weylCard (L H : Su
       OrbitType.subconjugateCount (OrbitType.mk L) (OrbitType.mk H) *
         (OrbitType.mk H).weylCard := by
   have hfiber : ∀ H' : {H' : Subgroup G // OrbitType.mk H' = OrbitType.mk H ∧ L ≤ H'},
-      Nonempty (exactIsotropySet H'.1 (G ⧸ H) ≃ H.WeylGroup) := fun ⟨_, hH'₁, _⟩ ↦ by
+      Nonempty (exactIsotropySet H'.val (G ⧸ H) ≃ H.WeylGroup) := fun ⟨_, hH'₁, _⟩ ↦ by
     rcases Subgroup.isConjugate_iff.mp
       (Subgroup.isConjugate_symm (OrbitType.mk_eq_mk_iff.mp hH'₁)) with ⟨g, hg⟩
     exact ⟨((weylGroupEquivExactIsotropyQuotient H).trans (exactIsotropySetEquivOfConj g hg)).symm⟩
@@ -304,55 +306,57 @@ noncomputable def fixedPointsOrbitFiberEquiv {X : Type*} [MulAction G X] (L : Su
     (x₀ : X) :
     fixedPointsSet L (G ⧸ stabilizer G x₀) ≃
       {x : fixedPointsSet L X //
-        Quotient.mk (orbitRel G X) x.1 = Quotient.mk (orbitRel G X) x₀} where
-  toFun y := ⟨⟨((orbitEquivQuotientStabilizer G x₀).symm y.1 : X), by
+        Quotient.mk (orbitRel G X) x.val = Quotient.mk (orbitRel G X) x₀} where
+  toFun y := ⟨⟨((orbitEquivQuotientStabilizer G x₀).symm y.val : X), by
       rw [mem_fixedPointsSet_iff_le_stabilizer, stabilizer_orbitEquivQuotientStabilizer_symm]
-      exact mem_fixedPointsSet_iff_le_stabilizer.mp y.2⟩,
-    Quotient.sound ((orbitEquivQuotientStabilizer G x₀).symm y.1).2⟩
-  invFun x := ⟨orbitEquivQuotientStabilizer G x₀ ⟨x.1.1, Quotient.exact x.2⟩, by
+      exact mem_fixedPointsSet_iff_le_stabilizer.mp y.property⟩,
+    Quotient.sound ((orbitEquivQuotientStabilizer G x₀).symm y.val).property⟩
+  invFun x := ⟨orbitEquivQuotientStabilizer G x₀ ⟨x.val.val, Quotient.exact x.property⟩, by
     rw [mem_fixedPointsSet_iff_le_stabilizer, ← stabilizer_orbitEquivQuotientStabilizer_symm x₀,
       Equiv.symm_apply_apply]
-    exact mem_fixedPointsSet_iff_le_stabilizer.mp x.1.2⟩
-  left_inv y := Subtype.ext ((orbitEquivQuotientStabilizer G x₀).apply_symm_apply y.1)
+    exact mem_fixedPointsSet_iff_le_stabilizer.mp x.val.property⟩
+  left_inv y := Subtype.ext ((orbitEquivQuotientStabilizer G x₀).apply_symm_apply y.val)
   right_inv x := Subtype.ext (Subtype.ext (congrArg (Subtype.val : orbit G x₀ → X)
-    ((orbitEquivQuotientStabilizer G x₀).symm_apply_apply ⟨x.1.1, Quotient.exact x.2⟩)))
+    ((orbitEquivQuotientStabilizer G x₀).symm_apply_apply ⟨x.val.val, Quotient.exact x.property⟩)))
 
 /-- Explicit structure unfolding lemma for `MulAction.fixedPointsOrbitFiberEquiv`. -/
 lemma fixedPointsOrbitFiberEquiv_def {X : Type*} [MulAction G X] (L : Subgroup G) (x₀ : X) :
     fixedPointsOrbitFiberEquiv L x₀ =
-      { toFun := fun y ↦ ⟨⟨((orbitEquivQuotientStabilizer G x₀).symm y.1 : X), by
+      { toFun := fun y ↦ ⟨⟨((orbitEquivQuotientStabilizer G x₀).symm y.val : X), by
             rw [mem_fixedPointsSet_iff_le_stabilizer, stabilizer_orbitEquivQuotientStabilizer_symm]
-            exact mem_fixedPointsSet_iff_le_stabilizer.mp y.2⟩,
-          Quotient.sound ((orbitEquivQuotientStabilizer G x₀).symm y.1).2⟩
-        invFun := fun x ↦ ⟨orbitEquivQuotientStabilizer G x₀ ⟨x.1.1, Quotient.exact x.2⟩, by
+            exact mem_fixedPointsSet_iff_le_stabilizer.mp y.property⟩,
+          Quotient.sound ((orbitEquivQuotientStabilizer G x₀).symm y.val).property⟩
+        invFun := fun x ↦ ⟨orbitEquivQuotientStabilizer G x₀ ⟨x.val.val, Quotient.exact
+            x.property⟩, by
           rw [mem_fixedPointsSet_iff_le_stabilizer,
             ← stabilizer_orbitEquivQuotientStabilizer_symm x₀, Equiv.symm_apply_apply]
-          exact mem_fixedPointsSet_iff_le_stabilizer.mp x.1.2⟩
-        left_inv := fun y ↦ Subtype.ext ((orbitEquivQuotientStabilizer G x₀).apply_symm_apply y.1)
+          exact mem_fixedPointsSet_iff_le_stabilizer.mp x.val.property⟩
+        left_inv := fun y ↦ Subtype.ext ((orbitEquivQuotientStabilizer G x₀).apply_symm_apply y.val)
         right_inv := fun x ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : orbit G x₀ → X)
-          ((orbitEquivQuotientStabilizer G x₀).symm_apply_apply ⟨x.1.1, Quotient.exact x.2⟩))) } :=
+          ((orbitEquivQuotientStabilizer G x₀).symm_apply_apply ⟨x.val.val, Quotient.exact
+              x.property⟩))) } :=
   rfl
 
 /-- Applying `MulAction.fixedPointsOrbitFiberEquiv` extracts the point via
 `(orbitEquivQuotientStabilizer G x₀).symm`. -/
 @[simp, grind =] lemma coe_fixedPointsOrbitFiberEquiv_apply {X : Type*} [MulAction G X]
     (L : Subgroup G) (x₀ : X) (y : fixedPointsSet L (G ⧸ stabilizer G x₀)) :
-    (((fixedPointsOrbitFiberEquiv L x₀ y).1 : fixedPointsSet L X) : X) =
-      ((orbitEquivQuotientStabilizer G x₀).symm y.1 : X) := rfl
+    (((fixedPointsOrbitFiberEquiv L x₀ y).val : fixedPointsSet L X) : X) =
+      ((orbitEquivQuotientStabilizer G x₀).symm y.val : X) := rfl
 
 /-- Applying `(MulAction.fixedPointsOrbitFiberEquiv L x₀).symm` sends a point in the orbit of $x_0$
 via `orbitEquivQuotientStabilizer G x₀`. -/
 @[simp, grind =] lemma coe_fixedPointsOrbitFiberEquiv_symm_apply {X : Type*} [MulAction G X]
     (L : Subgroup G) (x₀ : X) (x : {x : fixedPointsSet L X //
-      Quotient.mk (orbitRel G X) x.1 = Quotient.mk (orbitRel G X) x₀}) :
+      Quotient.mk (orbitRel G X) x.val = Quotient.mk (orbitRel G X) x₀}) :
     ((fixedPointsOrbitFiberEquiv L x₀).symm x : G ⧸ stabilizer G x₀) =
-      orbitEquivQuotientStabilizer G x₀ ⟨x.1.1, Quotient.exact x.2⟩ := rfl
+      orbitEquivQuotientStabilizer G x₀ ⟨x.val.val, Quotient.exact x.property⟩ := rfl
 
 /-- The number of $L$-fixed points in a single $G$-orbit $q \in X / G$ of orbit type $o_M$ is
 $n(L, M) \cdot |W(M)|$. -/
 lemma card_fixedPointsOrbitFiber {X : Type*} [MulAction G X] (L : Subgroup G)
     (q : orbitRel.Quotient G X) :
-    Nat.card {x : fixedPointsSet L X // Quotient.mk (orbitRel G X) x.1 = q} =
+    Nat.card {x : fixedPointsSet L X // Quotient.mk (orbitRel G X) x.val = q} =
       OrbitType.subconjugateCount (OrbitType.mk L) (orbitTypeOfOrbit q) *
         (orbitTypeOfOrbit q).weylCard := by
   induction q using Quotient.inductionOn with | h x₀ =>
@@ -377,7 +381,7 @@ theorem card_fixedPointsSet_eq_sum_orbitCount [Finite G] (X : Type*) [MulAction 
         OrbitType.subconjugateCount (OrbitType.mk L) (orbitTypeOfOrbit q) *
           (orbitTypeOfOrbit q).weylCard := by
     rw [Nat.card_congr (Equiv.sigmaFiberEquiv fun x : fixedPointsSet L X ↦
-      Quotient.mk (orbitRel G X) x.1).symm, natCard_sigma]
+      Quotient.mk (orbitRel G X) x.val).symm, natCard_sigma]
     exact Finset.sum_congr rfl fun q _ ↦ card_fixedPointsOrbitFiber L q
   let _ : ∀ oM : OrbitType G, Fintype {q : orbitRel.Quotient G X // orbitTypeOfOrbit q = oM} :=
     fun _ ↦ Fintype.ofFinite _
@@ -386,7 +390,7 @@ theorem card_fixedPointsSet_eq_sum_orbitCount [Finite G] (X : Type*) [MulAction 
       (orbitTypeOfOrbit q).weylCard), Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun oM _ ↦ ?_
   rw [Finset.sum_congr (g := fun _ ↦ OrbitType.subconjugateCount (OrbitType.mk L) oM * oM.weylCard)
-      rfl fun x _ ↦ by simp only [Equiv.sigmaFiberEquiv_apply, x.2],
+      rfl fun x _ ↦ by simp only [Equiv.sigmaFiberEquiv_apply, x.property],
     Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, smul_eq_mul, orbitCount_def,
     mul_assoc]
 
@@ -402,14 +406,14 @@ lemma fixedPointsSetEquivFixedPoints_def (L : Subgroup G) (X : Type*) [MulAction
 
 /-- Applying `MulAction.fixedPointsSetEquivFixedPoints` preserves the underlying element of $X$. -/
 @[simp, grind =] lemma coe_fixedPointsSetEquivFixedPoints_apply (L : Subgroup G) (X : Type*)
-    [MulAction G X] (x : fixedPointsSet L X) : (fixedPointsSetEquivFixedPoints L X x : X) = x.1 :=
+    [MulAction G X] (x : fixedPointsSet L X) : (fixedPointsSetEquivFixedPoints L X x : X) = x.val :=
   rfl
 
 /-- Applying `(MulAction.fixedPointsSetEquivFixedPoints L X).symm` preserves the underlying
 element of $X$. -/
 @[simp, grind =] lemma coe_fixedPointsSetEquivFixedPoints_symm_apply (L : Subgroup G) (X : Type*)
     [MulAction G X] (x : fixedPoints L X) :
-    ((fixedPointsSetEquivFixedPoints L X).symm x : X) = x.1 := rfl
+    ((fixedPointsSetEquivFixedPoints L X).symm x : X) = x.val := rfl
 
 /-- The cardinality of `MulAction.fixedPointsSet` coincides with `MulAction.mark`. -/
 lemma card_fixedPointsSet_eq_mark (L : Subgroup G) (X : Type*) [MulAction G X] :
@@ -599,7 +603,8 @@ lemma coeff_basis_of_ne {o o' : OrbitType G} (h : o ≠ o') : (basis o).coeff o'
 
 /-- Kronecker formula for the coefficients of `BurnsideRing.basis o`. -/
 lemma coeff_basis [DecidableEq (OrbitType G)] (o o' : OrbitType G) :
-    (basis o).coeff o' = if o = o' then 1 else 0 := by simp [basis, coeff, Finsupp.single_apply]
+    (basis o).coeff o' = if o = o' then 1 else 0 := by
+  simp [basis, coeff, Finsupp.single_apply, eq_comm]
 
 /-- The basis map $o \mapsto (H) \in A(G)$ is injective. -/
 lemma basis_injective : Function.Injective (basis (G := G)) :=
@@ -846,10 +851,11 @@ $m : \Phi(G) \to \mathbb{Z}$ via downward recurrence on orbit types. -/
 noncomputable def coeffOfMarks [Finite G] (m : OrbitType G → ℤ) (oL : OrbitType G) : ℤ :=
   (m oL -
     ∑ oK ∈ (@Finset.filter (OrbitType G) (oL < ·) (Classical.decPred _) Finset.univ).attach,
-      have : Nat.card G - oK.1.card < Nat.card G - oL.card := by
-        have hlt : oL < oK.1 := (@Finset.mem_filter _ _ (Classical.decPred _) _ _).mp oK.2 |>.2
-        have := OrbitType.card_lt_of_lt hlt; have := OrbitType.card_le_card_group oK.1; omega
-      coeffOfMarks m oK.1 * (OrbitType.subconjugateCount oL oK.1 : ℤ) * (oK.1.weylCard : ℤ)) /
+      have : Nat.card G - oK.val.card < Nat.card G - oL.card := by
+        have hlt : oL < oK.val :=
+            (@Finset.mem_filter _ _ (Classical.decPred _) _ _).mp oK.property |>.2
+        have := OrbitType.card_lt_of_lt hlt; have := OrbitType.card_le_card_group oK.val; omega
+      coeffOfMarks m oK.val * (OrbitType.subconjugateCount oL oK.val : ℤ) * (oK.val.weylCard : ℤ)) /
     (oL.weylCard : ℤ)
 termination_by Nat.card G - oL.card
 

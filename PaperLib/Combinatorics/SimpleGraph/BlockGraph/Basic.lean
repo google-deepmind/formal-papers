@@ -143,6 +143,8 @@ mutual-visibility formulas on `SimpleGraph V`, all proved under standard Lean ax
   Mathematics and Its Applications, CRC Press, Boca Raton, FL, 2011, `doi:10.1201/b10959`.
 - F. Harary, "A characterization of block-graphs," *Canad. Math. Bull.* **6** (1963), no. 1,
   1–6, `doi:10.4153/cmb-1963-001-x`.
+* Aida Abiad, Carme Alvarez, Arnau Messegué, *The Diameter of Sum Basic Equilibria Games*,
+  arXiv:2304.12795 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,16 +227,16 @@ private lemma connected_and_not_isCutVertex_of_isCycle {u : V} {c : G.Walk u u}
   have hbi := isVertexConnected_two_iff.mp hv
   let S : Set V := {x | x ∈ c.support}
   let f : c.toSubgraph.coe →g G.induce S :=
-    { toFun x := ⟨x.1, c.mem_verts_toSubgraph.mp x.2⟩
+    { toFun x := ⟨x.val, c.mem_verts_toSubgraph.mp x.property⟩
       map_rel' h := c.toSubgraph.adj_sub h }
   have hfsurj : Function.Surjective f :=
     fun ⟨y, hy⟩ ↦ ⟨⟨y, c.mem_verts_toSubgraph.mpr hy⟩, rfl⟩
   refine ⟨hbi.2.1.map f hfsurj, fun v hvcut ↦ ?_⟩
   rw [isCutVertex_iff_exists_forall_walk_mem_support] at hvcut
   obtain ⟨a, b, hav, hbv, -, hall⟩ := hvcut
-  let a' : c.toSubgraph.verts := ⟨a.1, c.mem_verts_toSubgraph.mpr a.2⟩
-  let b' : c.toSubgraph.verts := ⟨b.1, c.mem_verts_toSubgraph.mpr b.2⟩
-  let v' : c.toSubgraph.verts := ⟨v.1, c.mem_verts_toSubgraph.mpr v.2⟩
+  let a' : c.toSubgraph.verts := ⟨a.val, c.mem_verts_toSubgraph.mpr a.property⟩
+  let b' : c.toSubgraph.verts := ⟨b.val, c.mem_verts_toSubgraph.mpr b.property⟩
+  let v' : c.toSubgraph.verts := ⟨v.val, c.mem_verts_toSubgraph.mpr v.property⟩
   have hav' : a' ≠ v' := fun h ↦
     hav (Subtype.ext (congrArg (Subtype.val : c.toSubgraph.verts → V) h))
   have hbv' : b' ≠ v' := fun h ↦
@@ -425,16 +427,16 @@ theorem isConvexSet_pair_of_adj {u v : V} (hadj : G.Adj u v) : IsConvexSet G {u,
 theorem IsConvexSet.connected_induce {S : Set V} (hS : IsConvexSet G S) (hG : G.Connected)
     (hne : S.Nonempty) : (G.induce S).Connected := by
   refine (connected_iff (G.induce S)).mpr ⟨fun u v ↦ ?_, hne.coe_sort⟩
-  obtain ⟨p, hp⟩ := hG.exists_walk_length_eq_edist u.1 v.1
-  exact ⟨p.induce S (fun z hz ↦ hS u.2 v.2 p hp z hz)⟩
+  obtain ⟨p, hp⟩ := hG.exists_walk_length_eq_edist u.val v.val
+  exact ⟨p.induce S (fun z hz ↦ hS u.property v.property p hp z hz)⟩
 
 /-- Every convex subset is isometrically embedded for `SimpleGraph.edist`. -/
 theorem IsConvexSet.edist_induce {S : Set V} (hS : IsConvexSet G S) (u v : S) :
-    (G.induce S).edist u v = G.edist u.1 v.1 := by
+    (G.induce S).edist u v = G.edist u.val v.val := by
   refine le_antisymm ?_ ((Embedding.induce S).toHom.edist_le u v)
-  by_cases hr : G.Reachable u.1 v.1
+  by_cases hr : G.Reachable u.val v.val
   · obtain ⟨p, hp⟩ := hr.exists_walk_length_eq_edist
-    have hsupp : ∀ z ∈ p.support, z ∈ S := hS u.2 v.2 p hp
+    have hsupp : ∀ z ∈ p.support, z ∈ S := hS u.property v.property p hp
     have hle : (G.induce S).edist u v ≤ ((p.induce S hsupp).length : ℕ∞) :=
       edist_le (p.induce S hsupp)
     have hmap : ((p.induce S hsupp).map (Embedding.induce S).toHom).length = p.length :=
@@ -446,11 +448,11 @@ theorem IsConvexSet.edist_induce {S : Set V} (hS : IsConvexSet G S) (u v : S) :
 
 /-- Every convex subset is isometrically embedded for `SimpleGraph.dist`. -/
 theorem IsConvexSet.dist_induce {S : Set V} (hS : IsConvexSet G S) (u v : S) :
-    (G.induce S).dist u v = G.dist u.1 v.1 := by
+    (G.induce S).dist u v = G.dist u.val v.val := by
   rw [_root_.SimpleGraph.dist, _root_.SimpleGraph.dist, IsConvexSet.edist_induce hS]
 
 private lemma Walk.map_induce_val {S : Set V} {u v : S} (q : (G.induce S).Walk u v) :
-    ∃ p : G.Walk u.1 v.1, p.length = q.length ∧
+    ∃ p : G.Walk u.val v.val, p.length = q.length ∧
       p.internalVertices = q.internalVertices.map Subtype.val :=
   ⟨q.map (Embedding.induce S).toHom, Walk.length_map _ q, Walk.internalVertices_map _ q⟩
 
@@ -474,11 +476,11 @@ theorem IsConvexSet.isMutualVisible_induce_iff {S X : Set V} (hS : IsConvexSet G
     · have hlenq : q.length = p.length :=
         (Walk.length_map _ q).symm.trans (congrArg Walk.length hmap)
       rw [hlenq, hlen, IsConvexSet.edist_induce hS ⟨u, hu⟩ ⟨v, hv⟩]
-    · have hy' : y.1 ∈ (q.map (Embedding.induce S).toHom).internalVertices := by
+    · have hy' : y.val ∈ (q.map (Embedding.induce S).toHom).internalVertices := by
         rw [Walk.internalVertices_map]
         exact List.mem_map_of_mem hy
       rw [hmap] at hy'
-      exact hint y.1 hy' hyX
+      exact hint y.val hy' hyX
 
 /-- Graph isomorphisms preserve and reflect geodesic convexity under direct image. -/
 theorem Iso.isConvexSet_image_iff (e : G ≃g H) {S : Set V} :
@@ -572,13 +574,13 @@ theorem Subgraph.IsConvex.connected {H : G.Subgraph} (hH : Subgraph.IsConvex H) 
 
 /-- Every geodesically convex subgraph is isometrically embedded for `SimpleGraph.edist`. -/
 theorem Subgraph.IsConvex.edist_coe {H : G.Subgraph} (hH : Subgraph.IsConvex H) (u v : H.verts) :
-    H.coe.edist u v = G.edist u.1 v.1 :=
+    H.coe.edist u v = G.edist u.val v.val :=
   ((coeIsoInduceOfIsInduced hH.isInduced).edist_eq u v).symm.trans
     (hH.isConvexSet_verts.edist_induce u v)
 
 /-- Every geodesically convex subgraph is isometrically embedded for `SimpleGraph.dist`. -/
 theorem Subgraph.IsConvex.dist_coe {H : G.Subgraph} (hH : Subgraph.IsConvex H) (u v : H.verts) :
-    H.coe.dist u v = G.dist u.1 v.1 := by
+    H.coe.dist u v = G.dist u.val v.val := by
   rw [_root_.SimpleGraph.dist, _root_.SimpleGraph.dist, hH.edist_coe]
 
 /-- Mutual visibility between two vertices of a convex subgraph `H` coincides in `H.coe` and in
@@ -947,8 +949,8 @@ private lemma not_isCutVertex_of_cutComponent_maxDist (hG : G.Connected)
       rw [← Walk.take_spec p hwp, Walk.support_append] at hnd
       exact (List.disjoint_of_nodup_append hnd) hc_q₁ hc_q₂
   intro a b
-  obtain ⟨q₁, hq₁⟩ := hreach_c a.1 (Set.mem_compl_singleton_iff.mp a.2)
-  obtain ⟨q₂, hq₂⟩ := hreach_c b.1 (Set.mem_compl_singleton_iff.mp b.2)
+  obtain ⟨q₁, hq₁⟩ := hreach_c a.val (Set.mem_compl_singleton_iff.mp a.property)
+  obtain ⟨q₂, hq₂⟩ := hreach_c b.val (Set.mem_compl_singleton_iff.mp b.property)
   rw [reachable_induce_iff]
   refine ⟨q₁.append q₂.reverse, fun z hz hzw ↦ ?_⟩
   rw [Walk.mem_support_append_iff, Walk.support_reverse, List.mem_reverse] at hz
@@ -980,17 +982,17 @@ private lemma exists_cut_component_disjoint (hG : G.Connected) {X : Set V}
     have hcq : c ∈ (p.map (Embedding.induce ({c}ᶜ : Set V)).toHom).support := hall _
     rw [Walk.support_map, List.mem_map] at hcq
     obtain ⟨z, _, hzc⟩ := hcq
-    exact z.2 (by simpa using hzc)
+    exact z.property (by simpa using hzc)
   obtain ⟨K, hKC₀⟩ : ∃ K : Gc.ConnectedComponent, K ≠ C₀ := by
     by_cases h1 : Gc.connectedComponentMk ⟨u, huc⟩ = C₀
     · exact ⟨Gc.connectedComponentMk ⟨w, hwc⟩, fun h2 ↦ hne_uw (h1.trans h2.symm)⟩
     · exact ⟨Gc.connectedComponentMk ⟨u, huc⟩, h1⟩
   let S : Set V := Subtype.val '' K.supp
-  have hSne : S.Nonempty := let ⟨z, hz⟩ := K.nonempty_supp; ⟨z.1, z, hz, rfl⟩
-  have hcS : c ∉ S := fun ⟨z, _, hzc⟩ ↦ z.2 (by simpa using hzc)
+  have hSne : S.Nonempty := let ⟨z, hz⟩ := K.nonempty_supp; ⟨z.val, z, hz, rfl⟩
+  have hcS : c ∉ S := fun ⟨z, _, hzc⟩ ↦ z.property (by simpa using hzc)
   have hdisj : Disjoint S X := Set.disjoint_left.mpr fun y ⟨z, hzK, hy⟩ hyX ↦ by
     subst hy
-    exact hKC₀ (((ConnectedComponent.mem_supp_iff K z).mp hzK).symm.trans (hX_comp hyX z.2))
+    exact hKC₀ (((ConnectedComponent.mem_supp_iff K z).mp hzK).symm.trans (hX_comp hyX z.property))
   have hbd : ∀ a ∈ S, ∀ b, G.Adj a b → b ∈ insert c S := by
     rintro a ⟨z, hzK, rfl⟩ b hab
     by_cases hbc : b = c
@@ -1039,10 +1041,10 @@ theorem Connected.mutualVisibilityNumber_le_ncard_nonCutVerts [Finite V] (hG : G
   · let N : Set V := {v : V | ¬ G.IsCutVertex v}
     let C : Set V := {c : V | c ∈ X ∧ G.IsCutVertex c}
     choose S hSne hcS hdisj hbd hconnS hadj_c using fun c : C ↦
-      exists_cut_component_disjoint hG hX hnt c.2.1 c.2.2
-    have hw_ex : ∀ c : C, ∃ w ∈ S c, ∀ y ∈ S c, G.dist c.1 y ≤ G.dist c.1 w := fun c ↦ by
+      exists_cut_component_disjoint hG hX hnt c.property.1 c.property.2
+    have hw_ex : ∀ c : C, ∃ w ∈ S c, ∀ y ∈ S c, G.dist c.val y ≤ G.dist c.val w := fun c ↦ by
       obtain ⟨y, hy⟩ := hSne c
-      obtain ⟨w, hw, hmax⟩ := (S c).toFinite.toFinset.exists_max_image (G.dist c.1)
+      obtain ⟨w, hw, hmax⟩ := (S c).toFinite.toFinset.exists_max_image (G.dist c.val)
         ⟨y, (S c).toFinite.mem_toFinset.mpr hy⟩
       exact ⟨w, (S c).toFinite.mem_toFinset.mp hw,
         fun u hu ↦ hmax u ((S c).toFinite.mem_toFinset.mpr hu)⟩
@@ -1056,23 +1058,23 @@ theorem Connected.mutualVisibilityNumber_le_ncard_nonCutVerts [Finite V] (hG : G
       intro z hz₁ hz₂
       obtain ⟨a, ha₁, hac₁⟩ := hadj_c c₁
       obtain ⟨q, hq⟩ := hconnS c₁ z hz₁ a ha₁
-      have hc₂_q : c₂.1 ∉ q.support := fun hmem ↦
-        Set.disjoint_left.mp (hdisj c₁) (hq c₂.1 hmem) c₂.2.1
-      have hwalk : ∀ {x y : V} (r : G.Walk x y), x ∈ S c₂ → c₂.1 ∉ r.support → y ∈ S c₂ := by
+      have hc₂_q : c₂.val ∉ q.support := fun hmem ↦
+        Set.disjoint_left.mp (hdisj c₁) (hq c₂.val hmem) c₂.property.1
+      have hwalk : ∀ {x y : V} (r : G.Walk x y), x ∈ S c₂ → c₂.val ∉ r.support → y ∈ S c₂ := by
         intro x y r hx hr
         induction r with
         | nil => exact hx
         | @cons x' y' _ hxy' r' ih =>
-          have hy'_ne : y' ≠ c₂.1 := fun heq ↦
+          have hy'_ne : y' ≠ c₂.val := fun heq ↦
             hr (heq ▸ List.mem_cons_of_mem _ r'.start_mem_support)
           exact ih ((hbd c₂ x' hx y' hxy').resolve_left hy'_ne) fun hmem ↦
             hr (List.mem_cons_of_mem _ hmem)
-      have hc₁_S₂ : c₁.1 ∈ S c₂ := hwalk (q.concat hac₁) hz₂ (by
+      have hc₁_S₂ : c₁.val ∈ S c₂ := hwalk (q.concat hac₁) hz₂ (by
         simp only [Walk.support_concat, List.mem_append, List.mem_singleton]
         rintro (h | h)
         · exact hc₂_q h
         · exact hne (Subtype.ext h.symm))
-      exact Set.disjoint_left.mp (hdisj c₂) hc₁_S₂ c₁.2.1
+      exact Set.disjoint_left.mp (hdisj c₂) hc₁_S₂ c₁.property.1
     have hw_inj : Set.InjOn w Set.univ := fun c₁ _ c₂ _ hweq ↦ by
       by_contra hne
       exact Set.disjoint_left.mp (hS_disj c₁ c₂ hne) (hwS c₁) (hweq ▸ hwS c₂)

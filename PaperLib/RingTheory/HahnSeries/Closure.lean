@@ -27,7 +27,7 @@ algebraic closure of `R⟦Γ⟧`:
    `char(K)`, a nonzero Hahn series `x : K⟦Γ⟧` is an `n`-th power iff `x.order ∈ n • Γ` and
    `x.leadingCoeff` is an `n`-th power in `K`; specialization to squares and equivalence with
    lexicographic non-negativity on `Lex K⟦Γ⟧`; and equivalence of full multiplicative rootability in
-   characteristic zero with `ℕ`-rootability of `K` and `DivisibleBy Γ ℕ`
+   characteristic zero with `ℕ`-rootability of `K` and `IsDivisibleBy Γ ℕ`
    (`HahnSeries.instRootableByHahnSeries`, `HahnSeries.instRootableByUnitsHahnSeries`).
 2. **Mac Lane's algebraic closure theorem (`HahnSeries.instIsAlgClosedHahnSeries`,
    `HahnSeries.isAlgClosed_hahnSeries_iff`)**: for a field `K` of characteristic zero and a linearly
@@ -61,6 +61,11 @@ algebraic closure of `R⟦Γ⟧`:
   `HahnSeries.isAlgClosed_hahnSeries_rat_complex`, `HahnSeries.puiseuxField_complex_lt_top`,
   `HahnSeries.isRealClosed_hahnSeries_rat_real`,
   `HahnSeries.isAlgClosure_real_rat_complex_hahnSeries`
+
+## References
+
+* Labib Haddad, *A propos des nombres de Conway: Lettre à un ami*, arXiv:2101.11790 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,30 +135,30 @@ and only if every element of `K` has an `n`-th root for every `n ≠ 0` and `Γ`
 `ℕ`. -/
 theorem forall_exists_pow_eq_iff [CharZero K] :
     (∀ (n : ℕ), n ≠ 0 → ∀ x : K⟦Γ⟧, x ≠ 0 → ∃ y : K⟦Γ⟧, y ^ n = x) ↔
-      (∀ (n : ℕ), n ≠ 0 → ∀ a : K, ∃ c : K, c ^ n = a) ∧ Nonempty (DivisibleBy Γ ℕ) := by
-  refine ⟨fun H ↦ ?_, fun ⟨hK, ⟨hΓ⟩⟩ n hn x hx ↦ ?_⟩
-  · obtain ⟨⟨rK⟩, hΓ⟩ := rootableBy_and_divisibleBy_of_forall_exists_pow_eq fun {n} hn ↦ H n hn
-    exact ⟨fun n hn a ↦ @RootableBy.surjective_pow K ℕ _ _ _ rK n hn a, hΓ⟩
+      (∀ (n : ℕ), n ≠ 0 → ∀ a : K, ∃ c : K, c ^ n = a) ∧ IsDivisibleBy Γ ℕ := by
+  refine ⟨fun H ↦ ?_, fun ⟨hK, hΓ⟩ n hn x hx ↦ ?_⟩
+  · obtain ⟨rK, hΓ⟩ := isRootableBy_and_isDivisibleBy_of_forall_exists_pow_eq fun {n} hn ↦ H n hn
+    exact ⟨fun n hn a ↦ rK.exists_root a hn, hΓ⟩
   · rw [exists_pow_eq_iff (Nat.cast_ne_zero.mpr hn) hx]
-    exact ⟨@DivisibleBy.surjective_smul Γ ℕ _ _ _ hΓ n hn x.order, hK n hn x.leadingCoeff⟩
+    exact ⟨hΓ.exists_div x.order hn, hK n hn x.leadingCoeff⟩
 
 /-- Over an algebraically closed field `K` of characteristic zero and a `ℕ`-divisible linearly
 ordered abelian group `Γ`, the multiplicative monoid `K⟦Γ⟧` is `ℕ`-rootable. -/
-noncomputable instance instRootableByHahnSeries [CharZero K] [IsAlgClosed K] [DivisibleBy Γ ℕ] :
-    RootableBy K⟦Γ⟧ ℕ :=
-  rootableByOfPowLeftSurj K⟦Γ⟧ ℕ fun {n} hn x ↦ by
+instance instRootableByHahnSeries [CharZero K] [IsAlgClosed K] [IsDivisibleBy Γ ℕ] :
+    IsRootableBy K⟦Γ⟧ ℕ :=
+  (isRootableBy_iff_pow_surjective K⟦Γ⟧ ℕ).mpr fun {n} hn x ↦ by
     by_cases hx : x = 0
     · exact ⟨0, by simp [hx, zero_pow hn]⟩
     · exact (exists_pow_eq_iff (Nat.cast_ne_zero.mpr hn) hx).mpr
-        ⟨DivisibleBy.surjective_smul Γ ℕ hn x.order,
+        ⟨IsDivisibleBy.surjective_smul Γ ℕ hn x.order,
          IsAlgClosed.exists_pow_nat_eq x.leadingCoeff (Nat.pos_of_ne_zero hn)⟩
 
 /-- Over an algebraically closed field `K` of characteristic zero and a `ℕ`-divisible linearly
 ordered abelian group `Γ`, the unit group `K⟦Γ⟧ˣ` is `ℕ`-rootable. -/
-noncomputable instance instRootableByUnitsHahnSeries [CharZero K] [IsAlgClosed K]
-    [DivisibleBy Γ ℕ] : RootableBy K⟦Γ⟧ˣ ℕ :=
-  rootableByOfPowLeftSurj K⟦Γ⟧ˣ ℕ fun {n} hn u ↦ by
-    obtain ⟨y, hy⟩ := RootableBy.surjective_pow K⟦Γ⟧ ℕ hn (u : K⟦Γ⟧)
+instance instRootableByUnitsHahnSeries [CharZero K] [IsAlgClosed K]
+    [IsDivisibleBy Γ ℕ] : IsRootableBy K⟦Γ⟧ˣ ℕ :=
+  (isRootableBy_iff_pow_surjective K⟦Γ⟧ˣ ℕ).mpr fun {n} hn u ↦ by
+    obtain ⟨y, hy⟩ := IsRootableBy.surjective_pow K⟦Γ⟧ ℕ hn (u : K⟦Γ⟧)
     have hy_pow : y ^ n = (u : K⟦Γ⟧) := hy
     have hy0 : y ≠ 0 := fun h0 ↦ u.ne_zero (by rw [← hy_pow, h0, zero_pow hn])
     exact ⟨Units.mk0 y hy0, Units.ext hy_pow⟩
@@ -167,7 +172,7 @@ section AlgClosed
 variable {Γ K : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
   [Field K] [CharZero K]
 
-private lemma exists_isRoot_of_monic_natDegree [IsAlgClosed K] [DivisibleBy Γ ℕ] (m : ℕ) :
+private lemma exists_isRoot_of_monic_natDegree [IsAlgClosed K] [IsDivisibleBy Γ ℕ] (m : ℕ) :
     ∀ {P : K⟦Γ⟧[X]}, P.Monic → P.natDegree = m → 0 < m → ∃ z : K⟦Γ⟧, P.IsRoot z := by
   induction m using Nat.strong_induction_on with
   | ind m ih =>
@@ -223,7 +228,7 @@ private lemma exists_isRoot_of_monic_natDegree [IsAlgClosed K] [DivisibleBy Γ �
 /-- **Mac Lane's Algebraic Closure Theorem (upward instance).** If `K` is an algebraically closed
 field of characteristic zero and `Γ` is a `ℕ`-divisible linearly ordered additive commutative group,
 then the Hahn series field `K⟦Γ⟧` is algebraically closed. -/
-instance instIsAlgClosedHahnSeries [IsAlgClosed K] [DivisibleBy Γ ℕ] :
+instance instIsAlgClosedHahnSeries [IsAlgClosed K] [IsDivisibleBy Γ ℕ] :
     IsAlgClosed K⟦Γ⟧ :=
   IsAlgClosed.of_exists_root K⟦Γ⟧ fun P hPmon hP_irr ↦
     exists_isRoot_of_monic_natDegree P.natDegree hPmon rfl
@@ -233,10 +238,10 @@ instance instIsAlgClosedHahnSeries [IsAlgClosed K] [DivisibleBy Γ ℕ] :
 additive commutative group `Γ` and any field `K` of characteristic zero, `K⟦Γ⟧` is algebraically
 closed if and only if `K` is algebraically closed and `Γ` is divisible by `ℕ`. -/
 theorem isAlgClosed_hahnSeries_iff :
-    IsAlgClosed K⟦Γ⟧ ↔ IsAlgClosed K ∧ Nonempty (DivisibleBy Γ ℕ) :=
+    IsAlgClosed K⟦Γ⟧ ↔ IsAlgClosed K ∧ IsDivisibleBy Γ ℕ :=
   ⟨fun _ ↦ ⟨isAlgClosed_of_isAlgClosed_hahnSeries (Γ := Γ) (K := K),
-      nonempty_divisibleBy_of_isAlgClosed_hahnSeries (Γ := Γ) (K := K)⟩,
-   fun ⟨_, ⟨_⟩⟩ ↦ inferInstance⟩
+      isDivisibleBy_of_isAlgClosed_hahnSeries (Γ := Γ) (K := K)⟩,
+   fun ⟨_, _⟩ ↦ inferInstance⟩
 
 end AlgClosed
 
@@ -250,7 +255,7 @@ open scoped TauCeti.RealClosure in
 /-- **Artin--Schreier Real Closure Theorem for Hahn Series Fields (upward instance).** If `R` is a
 real closed field and `Γ` is a `ℕ`-divisible linearly ordered additive commutative group, then
 `R⟦Γ⟧` is real closed. -/
-instance instIsRealClosedHahnSeries [IsRealClosed R] [DivisibleBy Γ ℕ] :
+instance instIsRealClosedHahnSeries [IsRealClosed R] [IsDivisibleBy Γ ℕ] :
     IsRealClosed R⟦Γ⟧ := by
   have : FiniteDimensional R⟦Γ⟧ (HahnSeries Γ (QuadraticAlgebra R (-1) 0)) :=
     Module.finite_of_finrank_eq_succ
@@ -265,17 +270,17 @@ instance instIsRealClosedHahnSeries [IsRealClosed R] [DivisibleBy Γ ℕ] :
 commutative group `Γ` and any field `R`, `R⟦Γ⟧` is real closed if and only if `R` is real closed
 and `Γ` is divisible by `ℕ`. -/
 theorem isRealClosed_hahnSeries_iff :
-    IsRealClosed R⟦Γ⟧ ↔ IsRealClosed R ∧ Nonempty (DivisibleBy Γ ℕ) :=
+    IsRealClosed R⟦Γ⟧ ↔ IsRealClosed R ∧ IsDivisibleBy Γ ℕ :=
   ⟨fun _ ↦ ⟨isRealClosed_of_isRealClosed_hahnSeries (Γ := Γ) (R := R),
-      nonempty_divisibleBy_of_isRealClosed_hahnSeries (Γ := Γ) (R := R)⟩,
-   fun ⟨_, ⟨_⟩⟩ ↦ inferInstance⟩
+      isDivisibleBy_of_isRealClosed_hahnSeries (Γ := Γ) (R := R)⟩,
+   fun ⟨_, _⟩ ↦ inferInstance⟩
 
 open scoped TauCeti.RealClosure in
 /-- **Explicit Quadratic Algebraic Closure of `R⟦Γ⟧`.** When `R` is real closed and `Γ` is
 `ℕ`-divisible, `(QuadraticAlgebra R (-1) 0)⟦Γ⟧` is an algebraic closure of `R⟦Γ⟧` of degree `2`
 (isomorphic over `R⟦Γ⟧` to `QuadraticAlgebra R⟦Γ⟧ (-1) 0` via
 `quadraticAlgebraNegOneZeroAlgEquiv Γ R`). -/
-instance instIsAlgClosureQuadraticAlgebraHahnSeries [IsRealClosed R] [DivisibleBy Γ ℕ] :
+instance instIsAlgClosureQuadraticAlgebraHahnSeries [IsRealClosed R] [IsDivisibleBy Γ ℕ] :
     IsAlgClosure R⟦Γ⟧ (HahnSeries Γ (QuadraticAlgebra R (-1) 0)) :=
   have : FiniteDimensional R⟦Γ⟧ (HahnSeries Γ (QuadraticAlgebra R (-1) 0)) :=
     Module.finite_of_finrank_eq_succ
@@ -302,7 +307,7 @@ private lemma isOrderedRing_lift_toLex [LinearOrder R] [IsStrictOrderedRing R] :
 `Γ` is `ℕ`-divisible, the unique intrinsic field ordering `IsRealClosed.linearOrder R⟦Γ⟧` coincides
 with the lexicographic linear order pulled back along `toLex : R⟦Γ⟧ → Lex R⟦Γ⟧`. -/
 theorem linearOrder_hahnSeries_eq_lex [LinearOrder R] [IsStrictOrderedRing R]
-    [IsRealClosed R] [DivisibleBy Γ ℕ] :
+    [IsRealClosed R] [IsDivisibleBy Γ ℕ] :
     IsRealClosed.linearOrder R⟦Γ⟧ =
       LinearOrder.lift' (toLex : R⟦Γ⟧ → Lex R⟦Γ⟧) toLex.injective :=
   (IsRealClosed.linearOrder_unique _ isOrderedRing_lift_toLex).symm
@@ -310,7 +315,7 @@ theorem linearOrder_hahnSeries_eq_lex [LinearOrder R] [IsStrictOrderedRing R]
 /-- Comparison equivalence between `IsRealClosed.linearOrder R⟦Γ⟧` and the lexicographic inequality
 on `Lex R⟦Γ⟧`. -/
 theorem linearOrder_hahnSeries_le_iff_lex [LinearOrder R] [IsStrictOrderedRing R]
-    [IsRealClosed R] [DivisibleBy Γ ℕ] (x y : Lex R⟦Γ⟧) :
+    [IsRealClosed R] [IsDivisibleBy Γ ℕ] (x y : Lex R⟦Γ⟧) :
     (IsRealClosed.linearOrder R⟦Γ⟧).le (ofLex x) (ofLex y) ↔ x ≤ y := by
   rw [linearOrder_hahnSeries_eq_lex]
   exact Iff.rfl
@@ -318,7 +323,7 @@ theorem linearOrder_hahnSeries_le_iff_lex [LinearOrder R] [IsStrictOrderedRing R
 /-- Strict inequality equivalence between `IsRealClosed.linearOrder R⟦Γ⟧` and the lexicographic
 strict inequality on `Lex R⟦Γ⟧`. -/
 theorem linearOrder_hahnSeries_lt_iff_lex [LinearOrder R] [IsStrictOrderedRing R]
-    [IsRealClosed R] [DivisibleBy Γ ℕ] (x y : Lex R⟦Γ⟧) :
+    [IsRealClosed R] [IsDivisibleBy Γ ℕ] (x y : Lex R⟦Γ⟧) :
     (IsRealClosed.linearOrder R⟦Γ⟧).lt (ofLex x) (ofLex y) ↔ x < y := by
   rw [linearOrder_hahnSeries_eq_lex]
   exact Iff.rfl
@@ -326,7 +331,7 @@ theorem linearOrder_hahnSeries_lt_iff_lex [LinearOrder R] [IsStrictOrderedRing R
 /-- Strict positivity in `IsRealClosed.linearOrder R⟦Γ⟧` is equivalent to strict positivity of the
 leading coefficient `0 < x.leadingCoeff` in `R`. -/
 theorem linearOrder_hahnSeries_pos_iff_leadingCoeff_pos [LinearOrder R] [IsStrictOrderedRing R]
-    [IsRealClosed R] [DivisibleBy Γ ℕ] (x : R⟦Γ⟧) :
+    [IsRealClosed R] [IsDivisibleBy Γ ℕ] (x : R⟦Γ⟧) :
     (IsRealClosed.linearOrder R⟦Γ⟧).lt 0 x ↔ 0 < x.leadingCoeff := by
   rw [linearOrder_hahnSeries_eq_lex]
   change (0 : Lex R⟦Γ⟧) < toLex x ↔ 0 < (ofLex (toLex x)).leadingCoeff
@@ -336,7 +341,7 @@ theorem linearOrder_hahnSeries_pos_iff_leadingCoeff_pos [LinearOrder R] [IsStric
 `(QuadraticAlgebra R (-1) 0)⟦Γ⟧` is an algebraically closed quadratic extension of `R⟦Γ⟧` of degree
 `2`, isomorphic over `R⟦Γ⟧` to `QuadraticAlgebra R⟦Γ⟧ (-1) 0`. -/
 theorem isAlgClosure_and_finrank_quadraticAlgebra_hahnSeries
-    [IsRealClosed R] [DivisibleBy Γ ℕ] :
+    [IsRealClosed R] [IsDivisibleBy Γ ℕ] :
     IsAlgClosure R⟦Γ⟧ (HahnSeries Γ (QuadraticAlgebra R (-1) 0)) ∧
       Module.finrank R⟦Γ⟧ (HahnSeries Γ (QuadraticAlgebra R (-1) 0)) = 2 ∧
       Nonempty (QuadraticAlgebra R⟦Γ⟧ (-1) 0 ≃ₐ[R⟦Γ⟧]
@@ -372,35 +377,21 @@ variable (Γ) in
 noncomputable def quadraticAlgebraRealHahnSeriesEquivComplex :
     QuadraticAlgebra ℝ⟦Γ⟧ (-1) 0 ≃ₐ[ℝ⟦Γ⟧] ℂ⟦Γ⟧ :=
   (quadraticAlgebraNegOneZeroAlgEquiv Γ ℝ).trans
-    { toFun w := mapRingHom (QuadraticAlgebra.equivComplex : QuadraticAlgebra ℝ (-1) 0 →+* ℂ) w
-      invFun z :=
-        mapRingHom (QuadraticAlgebra.equivComplex.symm : ℂ →+* QuadraticAlgebra ℝ (-1) 0) z
-      left_inv w := by
-        apply HahnSeries.ext
-        funext g
-        simp only [coeff_mapRingHom, RingHom.coe_coe]
-        exact QuadraticAlgebra.equivComplex.symm_apply_apply (w.coeff g)
-      right_inv z := by
-        apply HahnSeries.ext
-        funext g
-        simp only [coeff_mapRingHom, RingHom.coe_coe]
-        exact QuadraticAlgebra.equivComplex.apply_symm_apply (z.coeff g)
-      map_mul' _ _ := map_mul _ _ _
-      map_add' _ _ := map_add _ _ _
-      commutes' x := by
-        apply HahnSeries.ext
-        funext g
-        simp only [coeff_mapRingHom, RingHom.coe_coe, algebraMap_quadraticAlgebra_apply,
-          algebraMap_realComplexHahnSeries_apply]
-        exact QuadraticAlgebra.equivComplex.commutes (x.coeff g) }
+    (AlgEquiv.ofCommutes (mapRingEquiv QuadraticAlgebra.equivComplex.toRingEquiv) fun x ↦ by
+      apply HahnSeries.ext
+      funext g
+      simp only [mapRingEquiv_apply, coeff_mapRingHom, RingHom.coe_coe,
+        algebraMap_quadraticAlgebra_apply, algebraMap_realComplexHahnSeries_apply]
+      exact QuadraticAlgebra.equivComplex.commutes (x.coeff g))
 
 /-- Explicit coefficientwise formula for `quadraticAlgebraRealHahnSeriesEquivComplex`. -/
 theorem quadraticAlgebraRealHahnSeriesEquivComplex_def
     (z : QuadraticAlgebra ℝ⟦Γ⟧ (-1) 0) :
     quadraticAlgebraRealHahnSeriesEquivComplex Γ z =
       mapRingHom (QuadraticAlgebra.equivComplex : QuadraticAlgebra ℝ (-1) 0 →+* ℂ)
-        (quadraticAlgebraNegOneZeroAlgEquiv Γ ℝ z) :=
-  rfl
+        (quadraticAlgebraNegOneZeroAlgEquiv Γ ℝ z) := by
+  ext g
+  simp [quadraticAlgebraRealHahnSeriesEquivComplex, mapRingEquiv_apply]
 
 /-- Real part of the `g`-th coefficient of `quadraticAlgebraRealHahnSeriesEquivComplex Γ z`. -/
 @[simp, grind =]
@@ -454,7 +445,6 @@ end RealComplexEquiv
 
 /-- Over the divisible value group `ℚ`, `ℂ⟦ℚ⟧` is algebraically closed. -/
 theorem isAlgClosed_hahnSeries_rat_complex : IsAlgClosed ℂ⟦ℚ⟧ :=
-  let : DivisibleBy ℚ ℕ := AddGroup.divisibleByNatOfDivisibleByInt ℚ
   inferInstance
 
 /-- Over `ℂ`, the Puiseux series field `TauCeti.puiseuxField ℂ` is strictly contained in the
@@ -464,7 +454,6 @@ theorem puiseuxField_complex_lt_top : TauCeti.puiseuxField ℂ < ⊤ :=
 
 /-- Over the divisible value group `ℚ`, `ℝ⟦ℚ⟧` is real closed. -/
 theorem isRealClosed_hahnSeries_rat_real : IsRealClosed ℝ⟦ℚ⟧ :=
-  let : DivisibleBy ℚ ℕ := AddGroup.divisibleByNatOfDivisibleByInt ℚ
   inferInstance
 
 /-- `ℂ⟦ℚ⟧` is an algebraic closure of `ℝ⟦ℚ⟧` of degree `2`. -/

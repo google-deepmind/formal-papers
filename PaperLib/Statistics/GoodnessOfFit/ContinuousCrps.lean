@@ -57,6 +57,11 @@ counterexample at `Measure.dirac 1`.
   `Statistics.exists_crps_ne_expectation_sub_dirac`: closed-form exponential CRPS and sharpness
   witness showing `[NullSingletonClass μ]` cannot be dropped from
   `Statistics.crps_eq_expectation_sub`.
+
+## References
+
+* Matthew LeDuc, *The Continuous Rank Probability Score of a Generalized Beta-Prime Distribution
+  and Some Special Cases*, arXiv:2603.13622 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

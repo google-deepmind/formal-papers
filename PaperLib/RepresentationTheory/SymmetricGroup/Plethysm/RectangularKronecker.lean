@@ -21,7 +21,8 @@ unimodality theorem (1878) for Gaussian $q$-binomial coefficients.
 
 * `PaperLib.YoungDiagram.instDecidableFitsInBox`,
   `PaperLib.YoungDiagram.fitsInBox_iff_le_rectangle`,
-  `PaperLib.YoungDiagram.boxTop_eq_rectangle`, `PaperLib.YoungDiagram.coe_dual_eq_boxComplement`.
+  `PaperLib.YoungDiagram.boxTop_eq_rectangle`,
+  `PaperLib.YoungDiagram.coe_dual_eq_rectComplement`.
 * `PaperLib.YoungDiagram.BoxDiagram.transposeEquiv`,
   `PaperLib.YoungDiagram.BoxDiagram.dropFirstRow`,
   `PaperLib.YoungDiagram.BoxDiagram.consFullRow`, `PaperLib.YoungDiagram.BoxDiagram.succEquiv`.
@@ -82,25 +83,27 @@ scoped instance instDecidableFitsInBox (a b : ℕ) (lam : YoungDiagram) :
     Decidable (lam.FitsInBox a b) :=
   decidable_of_iff (lam.colLen 0 ≤ a ∧ lam.rowLen 0 ≤ b) fitsInBox_iff.symm
 
-/-- A Young diagram satisfies `FitsInBox a b` iff it is contained in `rectangle a b`. -/
+/-- A Young diagram satisfies `FitsInBox a b` iff it is contained in `rect a b`. -/
 theorem fitsInBox_iff_le_rectangle {a b : ℕ} {lam : YoungDiagram} :
-    lam.FitsInBox a b ↔ lam ≤ rectangle a b := fitsInBox_iff.trans le_rectangle_iff.symm
+    lam.FitsInBox a b ↔ lam ≤ rect a b := fitsInBox_iff.trans le_rect_iff.symm
 
 /-- The top diagram `(_root_.YoungDiagram.BoxDiagram.boxTop a b).1` coincides with
-`YoungDiagram.rectangle a b`. -/
+`YoungDiagram.rect a b`. -/
 theorem boxTop_eq_rectangle (a b : ℕ) :
-    (_root_.YoungDiagram.BoxDiagram.boxTop a b).1 = rectangle a b := by
+    (_root_.YoungDiagram.BoxDiagram.boxTop a b).val = rect a b := by
   ext ⟨i, j⟩
-  simp only [mem_cells, _root_.YoungDiagram.BoxDiagram.mem_boxTop_iff, mem_rectangle_iff]
+  simp only [mem_cells, _root_.YoungDiagram.BoxDiagram.mem_boxTop_iff, mem_rect]
 
-/-- For every `lam : BoxDiagram a b`, `lam.dual.1` equals `lam.1.boxComplement a b`. -/
-theorem coe_dual_eq_boxComplement {a b : ℕ} (lam : BoxDiagram a b) :
-    lam.dual.1 = lam.1.boxComplement a b :=
+/-- For every `lam : BoxDiagram a b`, `lam.dual.1` equals the underlying diagram of
+`YoungDiagram.rectComplement ⟨lam.1, fitsInBox_iff_le_rectangle.mp lam.2⟩`. -/
+theorem coe_dual_eq_rectComplement {a b : ℕ} (lam : BoxDiagram a b) :
+    lam.dual.val = (rectComplement ⟨lam.val, fitsInBox_iff_le_rectangle.mp lam.property⟩).val :=
   rowLen_injective <| funext fun i ↦ by
     by_cases hi : i < a
-    · rw [_root_.YoungDiagram.BoxDiagram.rowLen_dual_of_lt lam hi, rowLen_boxComplement_of_lt hi]
+    · rw [_root_.YoungDiagram.BoxDiagram.rowLen_dual_of_lt lam hi,
+        rowLen_rectComplement_of_lt _ hi]
     · rw [_root_.YoungDiagram.BoxDiagram.rowLen_dual_of_le lam (not_lt.mp hi),
-        rowLen_boxComplement_of_le (not_lt.mp hi)]
+        rowLen_rectComplement_of_le _ (not_lt.mp hi)]
 
 /-- Transposition swaps the row and column bounds of `FitsInBox`. -/
 theorem fitsInBox_transpose_iff {a b : ℕ} {lam : YoungDiagram} :
@@ -112,7 +115,7 @@ namespace BoxDiagram
 /-- Every diagram in `BoxDiagram 0 b` is the empty diagram `⊥`. -/
 theorem eq_bot_of_zero_left {b : ℕ} (lam : BoxDiagram 0 b) : lam = ⟨⊥, fitsInBox_bot 0 b⟩ :=
   Subtype.ext <| rowLen_injective <| funext fun i ↦ by
-    rw [rowLen_bot, rowLen_eq_zero_of_colLen_le (lam.colLen_zero_le.trans (Nat.zero_le i))]
+    rw [rowLen_bot, rowLen_eq_zero_iff.mpr (lam.colLen_zero_le.trans (Nat.zero_le i))]
 
 /-- Every diagram in `BoxDiagram a 0` is the empty diagram `⊥`. -/
 theorem eq_bot_of_zero_right {a : ℕ} (lam : BoxDiagram a 0) : lam = ⟨⊥, fitsInBox_bot a 0⟩ :=
@@ -121,22 +124,22 @@ theorem eq_bot_of_zero_right {a : ℕ} (lam : BoxDiagram a 0) : lam = ⟨⊥, fi
 
 /-- Transposition induces an equivalence `BoxDiagram a b ≃ BoxDiagram b a`. -/
 def transposeEquiv (a b : ℕ) : BoxDiagram a b ≃ BoxDiagram b a where
-  toFun lam := ⟨lam.1.transpose, fitsInBox_transpose_iff.mpr lam.2⟩
-  invFun lam := ⟨lam.1.transpose, fitsInBox_transpose_iff.mpr lam.2⟩
-  left_inv lam := Subtype.ext lam.1.transpose_transpose
-  right_inv lam := Subtype.ext lam.1.transpose_transpose
+  toFun lam := ⟨lam.val.transpose, fitsInBox_transpose_iff.mpr lam.property⟩
+  invFun lam := ⟨lam.val.transpose, fitsInBox_transpose_iff.mpr lam.property⟩
+  left_inv lam := Subtype.ext lam.val.transpose_transpose
+  right_inv lam := Subtype.ext lam.val.transpose_transpose
 
 /-- Underlying diagram of `transposeEquiv a b lam` is `lam.1.transpose`. -/
 @[simp, grind =] theorem coe_transposeEquiv_apply {a b : ℕ} (lam : BoxDiagram a b) :
-    (transposeEquiv a b lam).1 = lam.1.transpose := (rfl)
+    (transposeEquiv a b lam).val = lam.val.transpose := (rfl)
 
 /-- Underlying diagram of `(transposeEquiv a b).symm lam` is `lam.1.transpose`. -/
 @[simp, grind =] theorem coe_transposeEquiv_symm_apply {a b : ℕ} (lam : BoxDiagram b a) :
-    ((transposeEquiv a b).symm lam).1 = lam.1.transpose := (rfl)
+    ((transposeEquiv a b).symm lam).val = lam.val.transpose := (rfl)
 
 private theorem antitone_drop {a b : ℕ} (lam : BoxDiagram (a + 1) b) :
-    Antitone (fun i : Fin a ↦ lam.1.rowLen (i.1 + 1)) :=
-  fun _ _ hij ↦ lam.1.rowLen_anti _ _ (Nat.add_le_add_right hij 1)
+    Antitone (fun i : Fin a ↦ lam.val.rowLen (i.val + 1)) :=
+  fun _ _ hij ↦ lam.val.rowLen_anti _ _ (Nat.add_le_add_right hij 1)
 
 /-- Drop row `0` of a diagram in `BoxDiagram (a + 1) b`, shifting the remaining rows up by one. -/
 def dropFirstRow {a b : ℕ} (lam : BoxDiagram (a + 1) b) : BoxDiagram a b :=
@@ -147,27 +150,27 @@ def dropFirstRow {a b : ℕ} (lam : BoxDiagram (a + 1) b) : BoxDiagram a b :=
 
 /-- Row lengths of `dropFirstRow lam`: row `i` equals row `i + 1` of `lam`. -/
 @[simp, grind =] theorem rowLen_dropFirstRow {a b : ℕ} (lam : BoxDiagram (a + 1) b) (i : ℕ) :
-    (dropFirstRow lam).1.rowLen i = lam.1.rowLen (i + 1) := by
+    (dropFirstRow lam).val.rowLen i = lam.val.rowLen (i + 1) := by
   change (ofRowLensFin _ (antitone_drop lam)).rowLen i = _
   by_cases hi : i < a
   · exact rowLen_ofRowLensFin _ (antitone_drop lam) ⟨i, hi⟩
   · rw [rowLen_ofRowLensFin_eq_zero_of_le _ (antitone_drop lam) (not_lt.mp hi),
-      rowLen_eq_zero_of_colLen_le (lam.colLen_zero_le.trans (by omega))]
+      rowLen_eq_zero_iff.mpr (lam.colLen_zero_le.trans (by omega))]
 
 /-- Adding row `0`'s length to `(dropFirstRow lam).1.card` recovers `lam.1.card`. -/
 theorem rowLen_zero_add_card_dropFirstRow {a b : ℕ} (lam : BoxDiagram (a + 1) b) :
-    lam.1.rowLen 0 + (dropFirstRow lam).1.card = lam.1.card := by
-  rw [card_eq_sum_range_rowLen lam.1 lam.colLen_zero_le, Finset.sum_range_succ', add_comm,
+    lam.val.rowLen 0 + (dropFirstRow lam).val.card = lam.val.card := by
+  rw [card_eq_sum_range_rowLen lam.val lam.colLen_zero_le, Finset.sum_range_succ', add_comm,
     card_eq_sum_range_rowLen _ (dropFirstRow lam).colLen_zero_le]
-  exact congrArg (· + lam.1.rowLen 0) (Finset.sum_congr rfl fun _ _ ↦ rowLen_dropFirstRow lam _)
+  exact congrArg (· + lam.val.rowLen 0) (Finset.sum_congr rfl fun _ _ ↦ rowLen_dropFirstRow lam _)
 
 private theorem antitone_cons {a b : ℕ} (ν : BoxDiagram a b) :
-    Antitone (fun i : Fin (a + 1) ↦ if i.1 = 0 then b else ν.1.rowLen (i.1 - 1)) := by
-  intro i j hij; dsimp only; have _ : i.1 ≤ j.1 := hij
-  by_cases hi : i.1 = 0
+    Antitone (fun i : Fin (a + 1) ↦ if i.val = 0 then b else ν.val.rowLen (i.val - 1)) := by
+  intro i j hij; dsimp only; have _ : i.val ≤ j.val := hij
+  by_cases hi : i.val = 0
   · split_ifs <;> simp [ν.rowLen_le]
-  · simp only [hi, show j.1 ≠ 0 by omega, ↓reduceIte]
-    exact ν.1.rowLen_anti (i.1 - 1) (j.1 - 1) (by omega)
+  · simp only [hi, show j.val ≠ 0 by omega, ↓reduceIte]
+    exact ν.val.rowLen_anti (i.val - 1) (j.val - 1) (by omega)
 
 /-- Prepend a full row of length `b` to a diagram in `BoxDiagram a b`. -/
 def consFullRow {a b : ℕ} (ν : BoxDiagram a b) : BoxDiagram (a + 1) b :=
@@ -177,18 +180,18 @@ def consFullRow {a b : ℕ} (ν : BoxDiagram a b) : BoxDiagram (a + 1) b :=
 
 /-- Row lengths of `consFullRow ν`: `b` at row `0`, and `ν.1.rowLen (i - 1)` below. -/
 @[simp, grind =] theorem rowLen_consFullRow {a b : ℕ} (ν : BoxDiagram a b) (i : ℕ) :
-    (consFullRow ν).1.rowLen i = if i = 0 then b else ν.1.rowLen (i - 1) := by
+    (consFullRow ν).val.rowLen i = if i = 0 then b else ν.val.rowLen (i - 1) := by
   change (ofRowLensFin _ (antitone_cons ν)).rowLen i = _
   by_cases hi : i < a + 1
   · exact rowLen_ofRowLensFin _ (antitone_cons ν) ⟨i, hi⟩
   · rw [rowLen_ofRowLensFin_eq_zero_of_le _ (antitone_cons ν) (not_lt.mp hi),
-      ite_eq_right (by omega), rowLen_eq_zero_of_colLen_le (ν.colLen_zero_le.trans (by omega))]
+      ite_eq_right (by omega), rowLen_eq_zero_iff.mpr (ν.colLen_zero_le.trans (by omega))]
 
 /-- Prepending a full row of length `b` increases cardinality by `b`. -/
 @[simp, grind =] theorem card_consFullRow {a b : ℕ} (ν : BoxDiagram a b) :
-    (consFullRow ν).1.card = b + ν.1.card := by
+    (consFullRow ν).val.card = b + ν.val.card := by
   rw [card_eq_sum_range_rowLen _ (consFullRow ν).colLen_zero_le, Finset.sum_range_succ',
-    rowLen_consFullRow, ite_eq_left rfl, add_comm, card_eq_sum_range_rowLen ν.1 ν.colLen_zero_le]
+    rowLen_consFullRow, ite_eq_left rfl, add_comm, card_eq_sum_range_rowLen ν.val ν.colLen_zero_le]
   exact congrArg (b + ·) (Finset.sum_congr rfl fun _ _ ↦ by simp)
 
 /-- Dropping the first row after `consFullRow` recovers the original diagram. -/
@@ -198,7 +201,7 @@ def consFullRow {a b : ℕ} (ν : BoxDiagram a b) : BoxDiagram (a + 1) b :=
 
 /-- If row `0` of `lam` has full length `b`, then `consFullRow (dropFirstRow lam) = lam`. -/
 theorem consFullRow_dropFirstRow {a b : ℕ} {lam : BoxDiagram (a + 1) b}
-    (h : lam.1.rowLen 0 = b) : consFullRow (dropFirstRow lam) = lam :=
+    (h : lam.val.rowLen 0 = b) : consFullRow (dropFirstRow lam) = lam :=
   Subtype.ext <| rowLen_injective <| funext fun i ↦ by rcases i with _ | i <;> simp [h]
 
 /-- Row-peeling decomposition of `BoxDiagram (a + 1) (b + 1)`: either row `0` has length `≤ b`
@@ -207,14 +210,14 @@ diagram in `a × (b + 1)`). -/
 def succEquiv (a b : ℕ) :
     BoxDiagram (a + 1) (b + 1) ≃ BoxDiagram (a + 1) b ⊕ BoxDiagram a (b + 1) where
   toFun lam :=
-    if h : lam.1.rowLen 0 ≤ b then Sum.inl ⟨lam.1, fitsInBox_iff.mpr ⟨lam.colLen_zero_le, h⟩⟩
+    if h : lam.val.rowLen 0 ≤ b then Sum.inl ⟨lam.val, fitsInBox_iff.mpr ⟨lam.colLen_zero_le, h⟩⟩
     else Sum.inr (dropFirstRow lam)
   invFun
     | Sum.inl μ =>
-      ⟨μ.1, fitsInBox_iff.mpr ⟨μ.colLen_zero_le, (μ.rowLen_le 0).trans (Nat.le_succ b)⟩⟩
+      ⟨μ.val, fitsInBox_iff.mpr ⟨μ.colLen_zero_le, (μ.rowLen_le 0).trans (Nat.le_succ b)⟩⟩
     | Sum.inr ν => consFullRow ν
   left_inv lam := by
-    by_cases h : lam.1.rowLen 0 ≤ b
+    by_cases h : lam.val.rowLen 0 ≤ b
     · simp only [h, ↓reduceDIte]
     · simp only [h, ↓reduceDIte]
       exact consFullRow_dropFirstRow (by have := lam.rowLen_le 0; omega)
@@ -224,18 +227,19 @@ def succEquiv (a b : ℕ) :
 
 /-- Forward evaluation of `succEquiv` when row `0` has length `≤ b`. -/
 @[simp, grind =] theorem succEquiv_apply_of_le {a b : ℕ} {lam : BoxDiagram (a + 1) (b + 1)}
-    (h : lam.1.rowLen 0 ≤ b) :
-    succEquiv a b lam = Sum.inl ⟨lam.1, fitsInBox_iff.mpr ⟨lam.colLen_zero_le, h⟩⟩ := dite_eq_left h
+    (h : lam.val.rowLen 0 ≤ b) :
+    succEquiv a b lam = Sum.inl ⟨lam.val, fitsInBox_iff.mpr ⟨lam.colLen_zero_le, h⟩⟩ :=
+        dite_eq_left h
 
 /-- Forward evaluation of `succEquiv` when row `0` has full length `b + 1` (`b < rowLen 0`). -/
 @[simp, grind =] theorem succEquiv_apply_of_lt {a b : ℕ} {lam : BoxDiagram (a + 1) (b + 1)}
-    (h : b < lam.1.rowLen 0) :
+    (h : b < lam.val.rowLen 0) :
     succEquiv a b lam = Sum.inr (dropFirstRow lam) := dite_eq_right (Nat.not_le.mpr h)
 
 /-- Inverse evaluation of `succEquiv` on the left summand `Sum.inl μ`. -/
 theorem succEquiv_symm_inl {a b : ℕ} (μ : BoxDiagram (a + 1) b) :
     (succEquiv a b).symm (Sum.inl μ) =
-      ⟨μ.1, fitsInBox_iff.mpr ⟨μ.colLen_zero_le, (μ.rowLen_le 0).trans (Nat.le_succ b)⟩⟩ := (rfl)
+      ⟨μ.val, fitsInBox_iff.mpr ⟨μ.colLen_zero_le, (μ.rowLen_le 0).trans (Nat.le_succ b)⟩⟩ := (rfl)
 
 /-- Inverse evaluation of `succEquiv` on the right summand `Sum.inr ν`. -/
 theorem succEquiv_symm_inr {a b : ℕ} (ν : BoxDiagram a (b + 1)) :
@@ -243,34 +247,35 @@ theorem succEquiv_symm_inr {a b : ℕ} (ν : BoxDiagram a (b + 1)) :
 
 /-- Underlying diagram of `(succEquiv a b).symm (Sum.inl μ)` equals `μ.1`. -/
 @[simp, grind =] theorem coe_succEquiv_symm_inl {a b : ℕ} (μ : BoxDiagram (a + 1) b) :
-    ((succEquiv a b).symm (Sum.inl μ)).1 = μ.1 := (rfl)
+    ((succEquiv a b).symm (Sum.inl μ)).val = μ.val := (rfl)
 
 /-- Row lengths of `(succEquiv a b).symm (Sum.inl μ)` coincide with those of `μ`. -/
 theorem rowLen_succEquiv_symm_inl {a b : ℕ} (μ : BoxDiagram (a + 1) b) (i : ℕ) :
-    ((succEquiv a b).symm (Sum.inl μ)).1.rowLen i = μ.1.rowLen i := (rfl)
+    ((succEquiv a b).symm (Sum.inl μ)).val.rowLen i = μ.val.rowLen i := (rfl)
 
 /-- Row lengths of `(succEquiv a b).symm (Sum.inr ν)` (`b + 1` at `0`, shifted `ν` below). -/
 @[simp, grind =] theorem rowLen_succEquiv_symm_inr {a b : ℕ} (ν : BoxDiagram a (b + 1)) (i : ℕ) :
-    ((succEquiv a b).symm (Sum.inr ν)).1.rowLen i =
-      if i = 0 then b + 1 else ν.1.rowLen (i - 1) := rowLen_consFullRow ν i
+    ((succEquiv a b).symm (Sum.inr ν)).val.rowLen i =
+      if i = 0 then b + 1 else ν.val.rowLen (i - 1) := rowLen_consFullRow ν i
 
 /-- Prepending a full row via `(succEquiv a b).symm (Sum.inr ν)` adds `b + 1` boxes. -/
 @[simp, grind =] theorem card_succEquiv_symm_inr {a b : ℕ} (ν : BoxDiagram a (b + 1)) :
-    ((succEquiv a b).symm (Sum.inr ν)).1.card = b + 1 + ν.1.card := card_consFullRow ν
+    ((succEquiv a b).symm (Sum.inr ν)).val.card = b + 1 + ν.val.card := card_consFullRow ν
 
 end BoxDiagram
 
 /-- The finset of Young diagrams of cardinality `n` fitting inside the `a × b` rectangle. -/
 def boxPartitionFinset (n a b : ℕ) : Finset (BoxDiagram a b) :=
-  Finset.univ.filter fun lam : BoxDiagram a b ↦ lam.1.card = n
+  Finset.univ.filter fun lam : BoxDiagram a b ↦ lam.val.card = n
 
 /-- Unfolding identity for `PaperLib.YoungDiagram.boxPartitionFinset`. -/
 theorem boxPartitionFinset_def (n a b : ℕ) :
-    boxPartitionFinset n a b = Finset.univ.filter fun lam : BoxDiagram a b ↦ lam.1.card = n := (rfl)
+    boxPartitionFinset n a b = Finset.univ.filter fun lam : BoxDiagram a b ↦ lam.val.card = n :=
+        (rfl)
 
 /-- Membership criterion for `PaperLib.YoungDiagram.boxPartitionFinset`. -/
 @[simp, grind =] theorem mem_boxPartitionFinset_iff {n a b : ℕ} {lam : BoxDiagram a b} :
-    lam ∈ boxPartitionFinset n a b ↔ lam.1.card = n := by simp [boxPartitionFinset_def]
+    lam ∈ boxPartitionFinset n a b ↔ lam.val.card = n := by simp [boxPartitionFinset_def]
 
 /-- The number $p_n(a, b)$ of Young diagrams of size $n$ inside an $a \times b$ rectangle. -/
 def boxPartitionCount (n a b : ℕ) : ℕ := (boxPartitionFinset n a b).card
@@ -282,11 +287,11 @@ theorem boxPartitionCount_def (n a b : ℕ) :
 /-- Expresses `boxPartitionCount n a b` as the cardinality of a filtered `Finset.univ`. -/
 theorem boxPartitionCount_eq_card_filter (n a b : ℕ) :
     boxPartitionCount n a b =
-      (Finset.univ.filter fun lam : BoxDiagram a b ↦ lam.1.card = n).card := (rfl)
+      (Finset.univ.filter fun lam : BoxDiagram a b ↦ lam.val.card = n).card := (rfl)
 
 /-- Expresses `boxPartitionCount n a b` as `Nat.card {lam : BoxDiagram a b // lam.1.card = n}`. -/
 theorem boxPartitionCount_eq_natCard (n a b : ℕ) :
-    boxPartitionCount n a b = Nat.card {lam : BoxDiagram a b // lam.1.card = n} := by
+    boxPartitionCount n a b = Nat.card {lam : BoxDiagram a b // lam.val.card = n} := by
   rw [boxPartitionCount_eq_card_filter, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 /-- Unique empty diagram in every `a × b` rectangle: $p_0(a, b) = 1$. -/
@@ -368,12 +373,12 @@ theorem sum_boxPartitionCount (a b : ℕ) :
   rw [← _root_.YoungDiagram.BoxDiagram.card_boxDiagram a b]
   simp_rw [boxPartitionCount_eq_card_filter]
   rw [← Finset.card_univ, Finset.card_eq_sum_card_fiberwise
-    (f := fun lam : BoxDiagram a b ↦ lam.1.card) (t := Finset.range (a * b + 1))]
+    (f := fun lam : BoxDiagram a b ↦ lam.val.card) (t := Finset.range (a * b + 1))]
   intro lam _; simp only [Finset.mem_coe, Finset.mem_range]; have := lam.card_add_card_dual; omega
 
 private theorem sum_pow_card_eq_one_of_eq_bot {R : Type*} [Semiring R] (q : R) {a b : ℕ}
     (h : ∀ lam : BoxDiagram a b, lam = ⟨⊥, fitsInBox_bot a b⟩) :
-    ∑ lam : BoxDiagram a b, q ^ lam.1.card = 1 := by
+    ∑ lam : BoxDiagram a b, q ^ lam.val.card = 1 := by
   rw [Finset.sum_eq_single (⟨⊥, fitsInBox_bot a b⟩ : BoxDiagram a b)
     (fun lam _ hne ↦ absurd (h lam) hne) (fun hm ↦ absurd (Finset.mem_univ _) hm),
     card_bot_eq_zero, pow_zero]
@@ -381,7 +386,7 @@ private theorem sum_pow_card_eq_one_of_eq_bot {R : Type*} [Semiring R] (q : R) {
 /-- **Gaussian $q$-binomial generating function** over any semiring `R`:
 $\sum_{\lambda \in \mathcal{B}(a, b)} q^{|\lambda|} = \binom{a + b}{a}_q$. -/
 theorem sum_pow_card_boxDiagram {R : Type*} [Semiring R] (q : R) (a b : ℕ) :
-    ∑ lam : BoxDiagram a b, q ^ lam.1.card = QAnalogue.qBinom q (a + b) a := by
+    ∑ lam : BoxDiagram a b, q ^ lam.val.card = QAnalogue.qBinom q (a + b) a := by
   induction h : a + b generalizing a b with
   | zero =>
     obtain ⟨rfl, rfl⟩ : a = 0 ∧ b = 0 := by omega
@@ -396,19 +401,19 @@ theorem sum_pow_card_boxDiagram {R : Type*} [Semiring R] (q : R) (a b : ℕ) :
       · rw [← Equiv.sum_comp (BoxDiagram.succEquiv a b).symm, Fintype.sum_sum_type]
         have h1 := ih (a + 1) b (by omega)
         have h2 : ∑ ν : BoxDiagram a (b + 1),
-            q ^ ((BoxDiagram.succEquiv a b).symm (Sum.inr ν)).1.card =
+            q ^ ((BoxDiagram.succEquiv a b).symm (Sum.inr ν)).val.card =
             q ^ (b + 1) * QAnalogue.qBinom q s a := by
           rw [Finset.sum_congr rfl fun _ _ ↦ by rw [BoxDiagram.card_succEquiv_symm_inr, pow_add],
             ← Finset.mul_sum, ih a (b + 1) (by omega)]
         rw [show (∑ μ : BoxDiagram (a + 1) b,
-            q ^ ((BoxDiagram.succEquiv a b).symm (Sum.inl μ)).1.card) =
+            q ^ ((BoxDiagram.succEquiv a b).symm (Sum.inl μ)).val.card) =
             QAnalogue.qBinom q s (a + 1) from h1, h2, QAnalogue.qBinom_succ_succ' q s a,
           show s - a = b + 1 by omega]
 
 /-- Polynomial specialization:
 $\sum_{\lambda \in \mathcal{B}(a, b)} X^{|\lambda|} = \binom{a + b}{a}_X$ in $R[X]$. -/
 theorem sum_X_pow_card_boxDiagram (R : Type*) [Semiring R] (a b : ℕ) :
-    ∑ lam : BoxDiagram a b, (Polynomial.X : Polynomial R) ^ lam.1.card =
+    ∑ lam : BoxDiagram a b, (Polynomial.X : Polynomial R) ^ lam.val.card =
       QAnalogue.polyQBinom R (a + b) a := by
   rw [QAnalogue.polyQBinom_def]; exact sum_pow_card_boxDiagram _ a b
 
@@ -419,7 +424,7 @@ theorem coeff_polyQBinom_eq_boxPartitionCount {R : Type*} [Semiring R] (a b n : 
     boxPartitionCount_eq_card_filter, Finset.card_filter, Nat.cast_sum]
   refine Finset.sum_congr rfl fun lam _ ↦ ?_
   rw [Polynomial.lcoeff_apply, Polynomial.coeff_X_pow]
-  by_cases h : lam.1.card = n
+  by_cases h : lam.val.card = n
   · simp [h]
   · simp [h, Ne.symm h]
 
@@ -792,51 +797,56 @@ theorem spechtKroneckerCoeff_twoRow {n r : ℕ} (hr1 : 1 ≤ r) (hr : 2 * r ≤ 
 
 /-! ### Part 3: Vallejo--Macdonald rectangular Kronecker formula and Sylvester unimodality -/
 
-/-- Exact Littlewood--Richardson count for `YoungDiagram.rectangle a b`: $1$ if $\alpha$ fits in
+/-- Exact Littlewood--Richardson count for `YoungDiagram.rect a b`: $1$ if $\alpha$ fits in
 the $a \times b$ box and $\beta = \alpha^\vee$, and $0$ otherwise. -/
 theorem natCard_lrTableau_rectangle (α β : YoungDiagram) (a b : ℕ) :
-    Nat.card (LRTableau α (YoungDiagram.rectangle a b) β) =
+    Nat.card (LRTableau α (YoungDiagram.rect a b) β) =
       if h : α.FitsInBox a b then
-        if β = (YoungDiagram.BoxDiagram.dual ⟨α, h⟩).1 then 1 else 0
+        if β = (YoungDiagram.BoxDiagram.dual ⟨α, h⟩).val then 1 else 0
       else 0 := by
   by_cases h : α.FitsInBox a b
   · rw [dite_eq_left h, ← PaperLib.YoungDiagram.boxTop_eq_rectangle a b]
     exact YoungDiagram.BoxDiagram.natCard_lrTableau_boxTop ⟨α, h⟩ β
   · rw [dite_eq_right h]
-    have : IsEmpty (LRTableau α (YoungDiagram.rectangle a b) β) :=
-      ⟨fun T ↦ h (PaperLib.YoungDiagram.fitsInBox_iff_le_rectangle.mpr T.1.le)⟩
+    have : IsEmpty (LRTableau α (YoungDiagram.rect a b) β) :=
+      ⟨fun T ↦ h (PaperLib.YoungDiagram.fitsInBox_iff_le_rectangle.mpr T.val.le)⟩
     exact Nat.card_of_isEmpty
 
-/-- `boxComplement` form of `natCard_lrTableau_rectangle`. -/
-theorem natCard_lrTableau_rectangle_boxComplement (α β : YoungDiagram) (a b : ℕ) :
-    Nat.card (LRTableau α (YoungDiagram.rectangle a b) β) =
-      if α ≤ YoungDiagram.rectangle a b ∧ β = α.boxComplement a b then 1 else 0 := by
-  rw [natCard_lrTableau_rectangle]; by_cases h : α.FitsInBox a b
-  · rw [dite_eq_left h, PaperLib.YoungDiagram.coe_dual_eq_boxComplement ⟨α, h⟩]
-    exact if_congr (by simp [PaperLib.YoungDiagram.fitsInBox_iff_le_rectangle.mp h]) rfl rfl
-  · rw [dite_eq_right h]; simp [show ¬ (α ≤ YoungDiagram.rectangle a b) from
-      fun hle ↦ h (PaperLib.YoungDiagram.fitsInBox_iff_le_rectangle.mpr hle)]
+/-- `rectComplement` form of `natCard_lrTableau_rectangle`. -/
+theorem natCard_lrTableau_rectangle_rectComplement (α β : YoungDiagram) (a b : ℕ) :
+    Nat.card (LRTableau α (YoungDiagram.rect a b) β) =
+      if h : α ≤ YoungDiagram.rect a b then
+        if β = (YoungDiagram.rectComplement ⟨α, h⟩).val then 1 else 0
+      else 0 := by
+  rw [natCard_lrTableau_rectangle]
+  by_cases h : α.FitsInBox a b
+  · have hle : α ≤ YoungDiagram.rect a b :=
+      PaperLib.YoungDiagram.fitsInBox_iff_le_rectangle.mp h
+    rw [dite_eq_left h, dite_eq_left hle, PaperLib.YoungDiagram.coe_dual_eq_rectComplement ⟨α, h⟩]
+  · have hnle : ¬ α ≤ YoungDiagram.rect a b :=
+      fun hle ↦ h (PaperLib.YoungDiagram.fitsInBox_iff_le_rectangle.mpr hle)
+    rw [dite_eq_right h, dite_eq_right hnle]
 
 /-- Sum of squared rectangular Littlewood--Richardson coefficients:
 $\sum_{\alpha \vdash p} \sum_{\beta \vdash q} (c^{(b^a)}_{\alpha \beta})^2 = p_p(a, b)$
 whenever $p + q = a b$. -/
 theorem sum_natCard_lrTableau_rectangle_sq (a b p q : ℕ) (hpq : p + q = a * b) :
     ∑ α : p.Partition, ∑ β : q.Partition,
-        Nat.card (LRTableau (ofPartition α) (YoungDiagram.rectangle a b) (ofPartition β)) *
-        Nat.card (LRTableau (ofPartition α) (YoungDiagram.rectangle a b) (ofPartition β)) =
+        Nat.card (LRTableau (ofPartition α) (YoungDiagram.rect a b) (ofPartition β)) *
+        Nat.card (LRTableau (ofPartition α) (YoungDiagram.rect a b) (ofPartition β)) =
       PaperLib.YoungDiagram.boxPartitionCount p a b := by
   have hinner (α : p.Partition) :
       ∑ β : q.Partition,
-          Nat.card (LRTableau (ofPartition α) (YoungDiagram.rectangle a b) (ofPartition β)) *
-          Nat.card (LRTableau (ofPartition α) (YoungDiagram.rectangle a b) (ofPartition β)) =
+          Nat.card (LRTableau (ofPartition α) (YoungDiagram.rect a b) (ofPartition β)) *
+          Nat.card (LRTableau (ofPartition α) (YoungDiagram.rect a b) (ofPartition β)) =
         if (ofPartition α).FitsInBox a b then 1 else 0 := by
     by_cases h : (ofPartition α).FitsInBox a b
     · rw [ite_eq_left h]; let x : YoungDiagram.BoxDiagram a b := ⟨ofPartition α, h⟩
-      have hcard : (YoungDiagram.BoxDiagram.dual x).1.card = q := by
+      have hcard : (YoungDiagram.BoxDiagram.dual x).val.card = q := by
         have := YoungDiagram.BoxDiagram.card_add_card_dual x
-        have : x.1.card = p := YoungDiagram.card_ofPartition α; omega
-      let β₀ : q.Partition := (YoungDiagram.BoxDiagram.dual x).1.toPartition hcard
-      have hβ₀ : ofPartition β₀ = (YoungDiagram.BoxDiagram.dual x).1 :=
+        have : x.val.card = p := YoungDiagram.card_ofPartition α; omega
+      let β₀ : q.Partition := (YoungDiagram.BoxDiagram.dual x).val.toPartition hcard
+      have hβ₀ : ofPartition β₀ = (YoungDiagram.BoxDiagram.dual x).val :=
         YoungDiagram.ofPartition_toPartition hcard
       rw [Finset.sum_eq_single β₀ (fun β _ hne ↦ by
           rw [natCard_lrTableau_rectangle, dite_eq_left h,
@@ -852,34 +862,34 @@ theorem sum_natCard_lrTableau_rectangle_sq (a b p q : ℕ) (hpq : p + q = a * b)
       (YoungDiagram.card_ofPartition α))
     (fun _ _ _ _ heq ↦ YoungDiagram.ofPartition_injective (congrArg Subtype.val heq))
     (fun lam hlam ↦ ?_)
-  have hc : lam.1.card = p := PaperLib.YoungDiagram.mem_boxPartitionFinset_iff.mp hlam
-  exact ⟨lam.1.toPartition hc, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-      rw [YoungDiagram.ofPartition_toPartition]; exact lam.2⟩,
+  have hc : lam.val.card = p := PaperLib.YoungDiagram.mem_boxPartitionFinset_iff.mp hlam
+  exact ⟨lam.val.toPartition hc, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+      rw [YoungDiagram.ofPartition_toPartition]; exact lam.property⟩,
     Subtype.ext (YoungDiagram.ofPartition_toPartition hc)⟩
 
 /-- Dual form of `sum_natCard_lrTableau_rectangle_sq`: the double sum equals $p_q(a, b)$. -/
 theorem sum_natCard_lrTableau_rectangle_sq_right (a b p q : ℕ) (hpq : p + q = a * b) :
     ∑ α : p.Partition, ∑ β : q.Partition,
-        Nat.card (LRTableau (ofPartition α) (YoungDiagram.rectangle a b) (ofPartition β)) *
-        Nat.card (LRTableau (ofPartition α) (YoungDiagram.rectangle a b) (ofPartition β)) =
+        Nat.card (LRTableau (ofPartition α) (YoungDiagram.rect a b) (ofPartition β)) *
+        Nat.card (LRTableau (ofPartition α) (YoungDiagram.rect a b) (ofPartition β)) =
       PaperLib.YoungDiagram.boxPartitionCount q a b := by
   rw [sum_natCard_lrTableau_rectangle_sq a b p q hpq, show p = a * b - q by omega]
   exact PaperLib.YoungDiagram.boxPartitionCount_sub_mul q a b (by omega)
 
 private theorem sum_intCast_lrTableau_rectangle_sq_right (a b p q : ℕ) (hpq : p + q = a * b) :
     ∑ α : p.Partition, ∑ β : q.Partition,
-        (Nat.card (LRTableau (ofPartition α) (YoungDiagram.rectangle a b) (ofPartition β)) : ℤ) *
-        (Nat.card (LRTableau (ofPartition α) (YoungDiagram.rectangle a b) (ofPartition β)) : ℤ) =
+        (Nat.card (LRTableau (ofPartition α) (YoungDiagram.rect a b) (ofPartition β)) : ℤ) *
+        (Nat.card (LRTableau (ofPartition α) (YoungDiagram.rect a b) (ofPartition β)) : ℤ) =
       (PaperLib.YoungDiagram.boxPartitionCount q a b : ℤ) := by
   exact_mod_cast sum_natCard_lrTableau_rectangle_sq_right a b p q hpq
 
 /-- Boundary case $r = 0$ of the rectangular Kronecker formula: $g_{(b^a), (b^a), (ab)} = 1$. -/
 @[simp] theorem diagramKroneckerCoeff_rectangle_twoRow_zero (a b : ℕ) :
-    diagramKroneckerCoeff (YoungDiagram.rectangle a b) (YoungDiagram.rectangle a b)
+    diagramKroneckerCoeff (YoungDiagram.rect a b) (YoungDiagram.rect a b)
       (YoungDiagram.twoRowDiagram (a * b) 0) = 1 := by
-  let rectPart := (YoungDiagram.rectangle a b).toPartition (YoungDiagram.card_rectangle a b)
-  have hrect : ofPartition rectPart = YoungDiagram.rectangle a b :=
-    YoungDiagram.ofPartition_toPartition (YoungDiagram.card_rectangle a b)
+  let rectPart := (YoungDiagram.rect a b).toPartition (YoungDiagram.card_rect a b)
+  have hrect : ofPartition rectPart = YoungDiagram.rect a b :=
+    YoungDiagram.ofPartition_toPartition (YoungDiagram.card_rect a b)
   have htriv : ofPartition (Nat.Partition.indiscrete (a * b)) =
       YoungDiagram.twoRowDiagram (a * b) 0 := by
     simpa only [Nat.Partition.twoRow_zero, Nat.sub_zero] using
@@ -890,13 +900,13 @@ private theorem sum_intCast_lrTableau_rectangle_sq_right (a b p q : ℕ) (hpq : 
 /-- **Vallejo--Macdonald rectangular Kronecker formula**: for $1 \le r$ with $2 r \le a b$,
 $g_{(b^a), (b^a), (a b - r, r)} = p_r(a, b) - p_{r - 1}(a, b)$ in $\mathbb{Z}$. -/
 theorem diagramKroneckerCoeff_rectangle_twoRow {a b r : ℕ} (hr1 : 1 ≤ r) (hr : 2 * r ≤ a * b) :
-    (diagramKroneckerCoeff (YoungDiagram.rectangle a b) (YoungDiagram.rectangle a b)
+    (diagramKroneckerCoeff (YoungDiagram.rect a b) (YoungDiagram.rect a b)
       (YoungDiagram.twoRowDiagram (a * b - r) r) : ℤ) =
       (PaperLib.YoungDiagram.boxPartitionCount r a b : ℤ) -
         (PaperLib.YoungDiagram.boxPartitionCount (r - 1) a b : ℤ) := by
-  let rectPart := (YoungDiagram.rectangle a b).toPartition (YoungDiagram.card_rectangle a b)
-  have hrect : ofPartition rectPart = YoungDiagram.rectangle a b :=
-    YoungDiagram.ofPartition_toPartition (YoungDiagram.card_rectangle a b)
+  let rectPart := (YoungDiagram.rect a b).toPartition (YoungDiagram.card_rect a b)
+  have hrect : ofPartition rectPart = YoungDiagram.rect a b :=
+    YoungDiagram.ofPartition_toPartition (YoungDiagram.card_rect a b)
   rw [← hrect, ← PaperLib.YoungDiagram.ofPartition_twoRow (a * b) r hr,
     diagramKroneckerCoeff_ofPartition, intCast_spechtKroneckerCoeff_twoRow hr1 hr rectPart rectPart]
   simp_rw [hrect]
@@ -909,8 +919,8 @@ theorem boxPartitionCount_le_of_two_mul_le {a b r : ℕ} (hr1 : 1 ≤ r) (hr : 2
     PaperLib.YoungDiagram.boxPartitionCount (r - 1) a b ≤
       PaperLib.YoungDiagram.boxPartitionCount r a b := by
   have h := diagramKroneckerCoeff_rectangle_twoRow hr1 hr
-  have : (0 : ℤ) ≤ (diagramKroneckerCoeff (YoungDiagram.rectangle a b)
-      (YoungDiagram.rectangle a b) (YoungDiagram.twoRowDiagram (a * b - r) r) : ℤ) :=
+  have : (0 : ℤ) ≤ (diagramKroneckerCoeff (YoungDiagram.rect a b)
+      (YoungDiagram.rect a b) (YoungDiagram.twoRowDiagram (a * b - r) r) : ℤ) :=
     Int.natCast_nonneg _
   omega
 
@@ -959,7 +969,7 @@ theorem coeff_polyQBinom_sub_eq_diagramKroneckerCoeff {a b r : ℕ} (hr1 : 1 ≤
     (hr : 2 * r ≤ a * b) :
     (QAnalogue.polyQBinom ℤ (a + b) a).coeff r -
         (QAnalogue.polyQBinom ℤ (a + b) a).coeff (r - 1) =
-      (diagramKroneckerCoeff (YoungDiagram.rectangle a b) (YoungDiagram.rectangle a b)
+      (diagramKroneckerCoeff (YoungDiagram.rect a b) (YoungDiagram.rect a b)
         (YoungDiagram.twoRowDiagram (a * b - r) r) : ℤ) := by
   rw [PaperLib.YoungDiagram.coeff_polyQBinom, PaperLib.YoungDiagram.coeff_polyQBinom,
     diagramKroneckerCoeff_rectangle_twoRow hr1 hr]
@@ -967,22 +977,22 @@ theorem coeff_polyQBinom_sub_eq_diagramKroneckerCoeff {a b r : ℕ} (hr1 : 1 ≤
 /-- **Vallejo--Macdonald rectangular Kronecker formula (in $\mathbb{N}$)** without truncation for
 $2 r \le a b$. -/
 theorem diagramKroneckerCoeff_rectangle_twoRow_nat {a b r : ℕ} (hr : 2 * r ≤ a * b) :
-    diagramKroneckerCoeff (YoungDiagram.rectangle a b) (YoungDiagram.rectangle a b)
+    diagramKroneckerCoeff (YoungDiagram.rect a b) (YoungDiagram.rect a b)
       (YoungDiagram.twoRowDiagram (a * b - r) r) =
       if r = 0 then 1
       else PaperLib.YoungDiagram.boxPartitionCount r a b -
         PaperLib.YoungDiagram.boxPartitionCount (r - 1) a b := by
   rcases Nat.eq_zero_or_pos r with rfl | hrpos
-  · simp [diagramKroneckerCoeff_rectangle_twoRow_zero]
+  · simp
   · rw [ite_eq_right hrpos.ne']
     have := diagramKroneckerCoeff_rectangle_twoRow hrpos hr
     have := boxPartitionCount_le_of_two_mul_le hrpos hr; omega
 
 /-- **Transposed-rectangle invariance**: $g_{(a^b), (a^b), \mu} = g_{(b^a), (b^a), \mu}$. -/
 theorem diagramKroneckerCoeff_rectangle_comm (a b : ℕ) (μ : YoungDiagram) :
-    diagramKroneckerCoeff (YoungDiagram.rectangle b a) (YoungDiagram.rectangle b a) μ =
-      diagramKroneckerCoeff (YoungDiagram.rectangle a b) (YoungDiagram.rectangle a b) μ := by
-  rw [← YoungDiagram.rectangle_transpose a b, diagramKroneckerCoeff_transpose_left_mid]
+    diagramKroneckerCoeff (YoungDiagram.rect b a) (YoungDiagram.rect b a) μ =
+      diagramKroneckerCoeff (YoungDiagram.rect a b) (YoungDiagram.rect a b) μ := by
+  rw [← YoungDiagram.transpose_rect a b, diagramKroneckerCoeff_transpose_left_mid]
 
 end PaperLib.RepresentationTheory.SymmetricGroup
 
@@ -1030,7 +1040,7 @@ open TauCeti PaperLib.YoungDiagram
 
 /-- Exact vanishing witness: $g_{(4, 4, 4), (4, 4, 4), (7, 5)} = p_5(3, 4) - p_4(3, 4) = 0$. -/
 theorem diagramKroneckerCoeff_rectangle_three_four_seven_five :
-    diagramKroneckerCoeff (YoungDiagram.rectangle 3 4) (YoungDiagram.rectangle 3 4)
+    diagramKroneckerCoeff (YoungDiagram.rect 3 4) (YoungDiagram.rect 3 4)
       (YoungDiagram.twoRowDiagram 7 5) = 0 := by
   have h := diagramKroneckerCoeff_rectangle_twoRow_nat (a := 3) (b := 4) (r := 5) (by omega)
   norm_num [PaperLib.YoungDiagram.boxPartitionCount_five_three_four,
@@ -1038,7 +1048,7 @@ theorem diagramKroneckerCoeff_rectangle_three_four_seven_five :
 
 /-- Positive witness: $g_{(4, 4, 4), (4, 4, 4), (6, 6)} = p_6(3, 4) - p_5(3, 4) = 1$. -/
 theorem diagramKroneckerCoeff_rectangle_three_four_six_six :
-    diagramKroneckerCoeff (YoungDiagram.rectangle 3 4) (YoungDiagram.rectangle 3 4)
+    diagramKroneckerCoeff (YoungDiagram.rect 3 4) (YoungDiagram.rect 3 4)
       (YoungDiagram.twoRowDiagram 6 6) = 1 := by
   have h := diagramKroneckerCoeff_rectangle_twoRow_nat (a := 3) (b := 4) (r := 6) (by omega)
   norm_num [PaperLib.YoungDiagram.boxPartitionCount_six_three_four,
@@ -1046,7 +1056,7 @@ theorem diagramKroneckerCoeff_rectangle_three_four_six_six :
 
 /-- Positive witness: $g_{(2, 2, 2), (2, 2, 2), (4, 2)} = p_2(3, 2) - p_1(3, 2) = 1$. -/
 theorem diagramKroneckerCoeff_rectangle_three_two_four_two :
-    diagramKroneckerCoeff (YoungDiagram.rectangle 3 2) (YoungDiagram.rectangle 3 2)
+    diagramKroneckerCoeff (YoungDiagram.rect 3 2) (YoungDiagram.rect 3 2)
       (YoungDiagram.twoRowDiagram 4 2) = 1 := by
   have h := diagramKroneckerCoeff_rectangle_twoRow_nat (a := 3) (b := 2) (r := 2) (by omega)
   norm_num [PaperLib.YoungDiagram.boxPartitionCount_two_three_two,
@@ -1054,7 +1064,7 @@ theorem diagramKroneckerCoeff_rectangle_three_two_four_two :
 
 /-- Transposed positive witness: $g_{(3, 3), (3, 3), (4, 2)} = 1$. -/
 theorem diagramKroneckerCoeff_rectangle_two_three_four_two :
-    diagramKroneckerCoeff (YoungDiagram.rectangle 2 3) (YoungDiagram.rectangle 2 3)
+    diagramKroneckerCoeff (YoungDiagram.rect 2 3) (YoungDiagram.rect 2 3)
       (YoungDiagram.twoRowDiagram 4 2) = 1 := by
   rw [diagramKroneckerCoeff_rectangle_comm, diagramKroneckerCoeff_rectangle_three_two_four_two]
 end PaperLib.RepresentationTheory.SymmetricGroup

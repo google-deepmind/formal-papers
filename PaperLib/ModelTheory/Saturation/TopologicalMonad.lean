@@ -155,15 +155,16 @@ theorem IsSaturatedUltrapower.t2Space_of_disjoint_monadSet
   refine ⟨fun a b hab ↦ ?_⟩
   by_contra h_not_sep; push Not at h_not_sep
   let J := {p : Set G × Set G // IsOpen p.1 ∧ a ∈ p.1 ∧ IsOpen p.2 ∧ b ∈ p.2}
-  have hFIP : ∀ s : Finset J, (⋂ p ∈ s, (p.1.1 ∩ p.1.2)).Nonempty := fun s ↦ by
-    have hndisj : ¬ Disjoint (⋂ p ∈ s, p.1.1) (⋂ p ∈ s, p.1.2) :=
-      h_not_sep _ _ (isOpen_biInter_finset fun p _ ↦ p.2.1)
-        (isOpen_biInter_finset fun p _ ↦ p.2.2.2.1)
-        (Set.mem_iInter₂.mpr fun p _ ↦ p.2.2.1) (Set.mem_iInter₂.mpr fun p _ ↦ p.2.2.2.2)
+  have hFIP : ∀ s : Finset J, (⋂ p ∈ s, (p.val.1 ∩ p.val.2)).Nonempty := fun s ↦ by
+    have hndisj : ¬ Disjoint (⋂ p ∈ s, p.val.1) (⋂ p ∈ s, p.val.2) :=
+      h_not_sep _ _ (isOpen_biInter_finset fun p _ ↦ p.property.1)
+        (isOpen_biInter_finset fun p _ ↦ p.property.2.2.1)
+        (Set.mem_iInter₂.mpr fun p _ ↦ p.property.2.1)
+            (Set.mem_iInter₂.mpr fun p _ ↦ p.property.2.2.2)
     obtain ⟨g, hgu, hgv⟩ := Set.not_disjoint_iff.mp hndisj
     exact ⟨g, Set.mem_iInter₂.mpr fun p hp ↦
       ⟨Set.mem_iInter₂.mp hgu p hp, Set.mem_iInter₂.mp hgv p hp⟩⟩
-  obtain ⟨h, hh⟩ := hU.iInter_starSet_nonempty (A := fun p : J ↦ p.1.1 ∩ p.1.2) hFIP
+  obtain ⟨h, hh⟩ := hU.iInter_starSet_nonempty (A := fun p : J ↦ p.val.1 ∩ p.val.2) hFIP
   have ha : h ∈ U.monadSet a := (mem_monadSet_iff U).mpr fun u hu hau ↦
     ((starSet_inter U u Set.univ).symm ▸
       Set.mem_iInter.mp hh ⟨(u, Set.univ), hu, hau, isOpen_univ, Set.mem_univ b⟩).1
@@ -217,11 +218,12 @@ theorem IsSaturatedUltrapower.exists_mem_monadSet_ne_const
       U.InfinitesimallyClose x (g : Germ (U : Filter I) G) := by
   classical
   let J := {u : Set G // IsOpen u ∧ g ∈ u}
-  have hFIP : ∀ s : Finset J, (⋂ u ∈ s, (u.1 \ {g})).Nonempty := fun s ↦ by
-    obtain ⟨y, hyu, hyg⟩ := (clusterPt_principal_iff.mp hcl) (⋂ u ∈ s, u.1)
-      ((isOpen_biInter_finset fun u _ ↦ u.2.1).mem_nhds (Set.mem_iInter₂.mpr fun u _ ↦ u.2.2))
+  have hFIP : ∀ s : Finset J, (⋂ u ∈ s, (u.val \ {g})).Nonempty := fun s ↦ by
+    obtain ⟨y, hyu, hyg⟩ := (clusterPt_principal_iff.mp hcl) (⋂ u ∈ s, u.val)
+      ((isOpen_biInter_finset fun u _ ↦ u.property.1).mem_nhds
+          (Set.mem_iInter₂.mpr fun u _ ↦ u.property.2))
     exact ⟨y, Set.mem_iInter₂.mpr fun u hu ↦ ⟨Set.mem_iInter₂.mp hyu u hu, hyg⟩⟩
-  obtain ⟨x, hx⟩ := hU.iInter_starSet_nonempty (A := fun u : J ↦ u.1 \ {g}) hFIP
+  obtain ⟨x, hx⟩ := hU.iInter_starSet_nonempty (A := fun u : J ↦ u.val \ {g}) hFIP
   have hxg : x ∈ U.monadSet g := (mem_monadSet_iff U).mpr fun u hu hgu ↦
     ((starSet_sdiff U u {g}).symm ▸ Set.mem_iInter.mp hx ⟨u, hu, hgu⟩).1
   have h_univ := Set.mem_iInter.mp hx ⟨Set.univ, isOpen_univ, Set.mem_univ g⟩
@@ -557,20 +559,20 @@ topological group $G$. -/
 @[to_additive /-- The standard part additive homomorphism $\mathrm{st} : \mathrm{NS}(G) \to+ G$ on
 a Hausdorff topological additive group $G$. -/]
 noncomputable def stMonoidHom [T2Space G] : U.nearstandardMulSubgroup G →* G where
-  toFun x := U.st x.1
+  toFun x := U.st x.val
   map_one' := st_one U
-  map_mul' x y := st_mul U x.2 y.2
+  map_mul' x y := st_mul U x.property y.property
 
 variable (G) in
 /-- Definitional characterization of `Ultrafilter.stMonoidHom` on underlying functions. -/
 @[to_additive /-- Definitional characterization of `Ultrafilter.stAddMonoidHom`. -/]
 theorem stMonoidHom_def [T2Space G] :
-    ⇑(U.stMonoidHom G) = fun x : U.nearstandardMulSubgroup G ↦ U.st x.1 := rfl
+    ⇑(U.stMonoidHom G) = fun x : U.nearstandardMulSubgroup G ↦ U.st x.val := rfl
 
 /-- Applying `Ultrafilter.stMonoidHom` evaluates `Ultrafilter.st` on the underlying germ. -/
 @[to_additive (attr := simp) /-- Applying `Ultrafilter.stAddMonoidHom` evaluates `st`. -/]
 lemma stMonoidHom_apply [T2Space G] (x : U.nearstandardMulSubgroup G) :
-    U.stMonoidHom G x = U.st x.1 := rfl
+    U.stMonoidHom G x = U.st x.val := rfl
 
 attribute [grind =] stMonoidHom_apply stAddMonoidHom_apply
 
@@ -585,9 +587,9 @@ theorem stMonoidHom_const [T2Space G] (g : G) :
 @[to_additive /-- A nearstandard element $x \in \mathrm{NS}(G)$ lies in $\ker(\mathrm{st})$ iff
 $x \in \mu(0)$. -/]
 theorem mem_ker_stMonoidHom_iff [T2Space G] (x : U.nearstandardMulSubgroup G) :
-    x ∈ (U.stMonoidHom G).ker ↔ x.1 ∈ U.monadSet 1 := by
+    x ∈ (U.stMonoidHom G).ker ↔ x.val ∈ U.monadSet 1 := by
   rw [MonoidHom.mem_ker, stMonoidHom_apply, mem_monadSet_iff_mem_nearstandard_and_st_eq]
-  exact ⟨fun h ↦ ⟨x.2, h⟩, fun h ↦ h.2⟩
+  exact ⟨fun h ↦ ⟨x.property, h⟩, fun h ↦ h.2⟩
 
 /-- The kernel of `stMonoidHom` is `oneMonadSubgroup` restricted to `nearstandardMulSubgroup`. -/
 @[to_additive (attr := simp) /-- The kernel of `stAddMonoidHom` is `zeroMonadSubgroup` restricted to
@@ -625,7 +627,7 @@ theorem quotientKerStMulEquiv_def [T2Space G] :
 @[to_additive (attr := simp) quotientKerStEquiv_mk
 /-- Evaluating `quotientKerStEquiv` on `QuotientAddGroup.mk x` returns `U.st x.1`. -/]
 lemma quotientKerStMulEquiv_mk [T2Space G] (x : U.nearstandardMulSubgroup G) :
-    U.quotientKerStMulEquiv G (QuotientGroup.mk x) = U.st x.1 := rfl
+    U.quotientKerStMulEquiv G (QuotientGroup.mk x) = U.st x.val := rfl
 
 attribute [grind =] quotientKerStMulEquiv_mk quotientKerStEquiv_mk
 
@@ -675,13 +677,13 @@ theorem IsSaturatedUltrapower.isOpen_of_monadSet_subset_starSet
   rw [isOpen_iff_forall_mem_open]; intro g hg
   by_contra h_no_nbhd; push Not at h_no_nbhd
   let J := {w : Set G // IsOpen w ∧ g ∈ w}
-  have hFIP : ∀ s : Finset J, (⋂ w ∈ s, (w.1 \ u)).Nonempty := fun s ↦ by
-    have hnsub : ¬ (⋂ w ∈ s, w.1) ⊆ u := fun hsub ↦
-      h_no_nbhd _ hsub (isOpen_biInter_finset fun w _ ↦ w.2.1)
-        (Set.mem_iInter₂.mpr fun w _ ↦ w.2.2)
+  have hFIP : ∀ s : Finset J, (⋂ w ∈ s, (w.val \ u)).Nonempty := fun s ↦ by
+    have hnsub : ¬ (⋂ w ∈ s, w.val) ⊆ u := fun hsub ↦
+      h_no_nbhd _ hsub (isOpen_biInter_finset fun w _ ↦ w.property.1)
+        (Set.mem_iInter₂.mpr fun w _ ↦ w.property.2)
     obtain ⟨x, hxw, hxu⟩ := Set.not_subset.mp hnsub
     exact ⟨x, Set.mem_iInter₂.mpr fun w hw ↦ ⟨Set.mem_iInter₂.mp hxw w hw, hxu⟩⟩
-  obtain ⟨h, hh⟩ := hU.iInter_starSet_nonempty (A := fun w : J ↦ w.1 \ u) hFIP
+  obtain ⟨h, hh⟩ := hU.iInter_starSet_nonempty (A := fun w : J ↦ w.val \ u) hFIP
   have hmon_g : h ∈ U.monadSet g := (mem_monadSet_iff U).mpr fun w hw hgw ↦
     ((starSet_sdiff U w u).symm ▸ Set.mem_iInter.mp hh ⟨w, hw, hgw⟩).1
   have h_univ := (starSet_sdiff U Set.univ u).symm ▸
@@ -723,11 +725,11 @@ theorem IsSaturatedUltrapower.mem_closure_iff_starSet_inter_monadSet_nonempty
   refine ⟨fun hc ↦ ?_, mem_closure_of_starSet_inter_monadSet_nonempty U⟩
   classical
   let J := {u : Set G // IsOpen u ∧ c ∈ u}
-  have hFIP : ∀ s : Finset J, (⋂ u ∈ s, (E ∩ u.1)).Nonempty := fun s ↦ by
-    obtain ⟨x, hxu, hxE⟩ := mem_closure_iff.mp hc (⋂ u ∈ s, u.1)
-      (isOpen_biInter_finset fun u _ ↦ u.2.1) (Set.mem_iInter₂.mpr fun u _ ↦ u.2.2)
+  have hFIP : ∀ s : Finset J, (⋂ u ∈ s, (E ∩ u.val)).Nonempty := fun s ↦ by
+    obtain ⟨x, hxu, hxE⟩ := mem_closure_iff.mp hc (⋂ u ∈ s, u.val)
+      (isOpen_biInter_finset fun u _ ↦ u.property.1) (Set.mem_iInter₂.mpr fun u _ ↦ u.property.2)
     exact ⟨x, Set.mem_iInter₂.mpr fun u hu ↦ ⟨hxE, Set.mem_iInter₂.mp hxu u hu⟩⟩
-  obtain ⟨h, hh⟩ := hU.iInter_starSet_nonempty (A := fun u : J ↦ E ∩ u.1) hFIP
+  obtain ⟨h, hh⟩ := hU.iInter_starSet_nonempty (A := fun u : J ↦ E ∩ u.val) hFIP
   refine ⟨h, ((starSet_inter U E Set.univ).symm ▸
     Set.mem_iInter.mp hh ⟨Set.univ, isOpen_univ, Set.mem_univ c⟩).1,
     (mem_monadSet_iff U).mpr fun u hu hcu ↦
@@ -861,15 +863,16 @@ theorem IsSaturatedUltrapower.continuousAt_iff {H : Type*} [TopologicalSpace H]
   rw [ContinuousAt, (nhds_basis_opens (f g)).tendsto_right_iff]
   rintro v ⟨hfgv, hv⟩; by_contra h_not_nhds
   let J := {u : Set G // IsOpen u ∧ g ∈ u}
-  have hFIP : ∀ s : Finset J, (⋂ u ∈ s, (u.1 \ (f ⁻¹' v))).Nonempty := by
+  have hFIP : ∀ s : Finset J, (⋂ u ∈ s, (u.val \ (f ⁻¹' v))).Nonempty := by
     classical
     intro s
-    have hnhds : (⋂ u ∈ s, u.1) ∈ 𝓝 g :=
-      (isOpen_biInter_finset fun u _ ↦ u.2.1).mem_nhds (Set.mem_iInter₂.mpr fun u _ ↦ u.2.2)
+    have hnhds : (⋂ u ∈ s, u.val) ∈ 𝓝 g :=
+      (isOpen_biInter_finset fun u _ ↦ u.property.1).mem_nhds
+          (Set.mem_iInter₂.mpr fun u _ ↦ u.property.2)
     obtain ⟨x, hxu, hxv⟩ := Set.not_subset.mp fun hsub ↦
       h_not_nhds (Filter.mem_of_superset hnhds hsub)
     exact ⟨x, Set.mem_iInter₂.mpr fun u hu ↦ ⟨Set.mem_iInter₂.mp hxu u hu, hxv⟩⟩
-  obtain ⟨h, hh⟩ := hU.iInter_starSet_nonempty (A := fun u : J ↦ u.1 \ (f ⁻¹' v)) hFIP
+  obtain ⟨h, hh⟩ := hU.iInter_starSet_nonempty (A := fun u : J ↦ u.val \ (f ⁻¹' v)) hFIP
   have hhg : h ∈ U.monadSet g := (mem_monadSet_iff U).mpr fun u hu hgu ↦
     ((starSet_sdiff U u (f ⁻¹' v)).symm ▸ Set.mem_iInter.mp hh ⟨u, hu, hgu⟩).1
   have hmap : Germ.map f h ∈ U.starSet v := (mem_monadSet_iff U).mp (hmon h hhg) v hv hfgv

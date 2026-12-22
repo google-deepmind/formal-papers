@@ -14,10 +14,9 @@ split preconditioning ($P^{-1/2} A P^{-1/2}$) and one-sided left preconditioning
 Preconditioned Conjugate Gradients (PCG), together with exact finite-termination theorems under
 standard Lean axioms:
 
-1. **Split vs. one-sided similarity and shifted rank**: for SPD $P$, we prove
-   `CFC.sqrt P⁻¹ = (CFC.sqrt P)⁻¹` and similarity of $P^{-1} A$ and $P^{-1/2} A P^{-1/2}$
-   preserving characteristic polynomial, spectrum, minimal polynomial, and shifted rank
-   $\mathrm{rank}(P^{-1/2} A P^{-1/2} - I) = \mathrm{rank}(A - P)$.
+1. **Split vs. one-sided similarity and shifted rank**: for SPD $P$, we prove similarity of
+   $P^{-1} A$ and $P^{-1/2} A P^{-1/2}$ preserving characteristic polynomial, spectrum, minimal
+   polynomial, and shifted rank $\mathrm{rank}(P^{-1/2} A P^{-1/2} - I) = \mathrm{rank}(A - P)$.
 2. **One-sided Krylov and variational equivalence (Saad 2003, §9.2)**: for SPD $A$ and SPD
    preconditioner $P$ (with inverse preconditioner $K = P^{-1}$), we establish Krylov-subspace
    membership, Galerkin residual orthogonality, and energy-norm variational optimality of PCG over
@@ -30,7 +29,7 @@ standard Lean axioms:
 
 ## Main declarations
 
-- `Matrix.cfc_sqrt_inv_eq_inv_cfc_sqrt`, `Matrix.leftPrecond_eq_conj_pcgPrecondMatrix`,
+- `Matrix.leftPrecond_eq_conj_pcgPrecondMatrix`,
   `Matrix.charpoly_leftPrecond_eq_pcgPrecondMatrix`,
   `Matrix.spectrum_leftPrecond_eq_pcgPrecondMatrix`,
   `Matrix.minpoly_leftPrecond_eq_pcgPrecondMatrix`,
@@ -42,6 +41,11 @@ standard Lean axioms:
   `Matrix.pcgIterate_eq_of_rank_sub_one_add_one_le`,
   `Matrix.pcgIterate_inv_eq_of_rank_sub_add_one_le`.
 - `Matrix.exists_pcg_distinctEigenvalue_termination_fin_three`.
+
+## References
+
+* Samah Karim, Edgar Solomonik, *Efficient Preconditioners for Interior Point Methods via a New
+  Schur Complement-Based Strategy*, arXiv:2104.12916 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,16 +100,8 @@ private lemma conjAlgEquiv_aux {S : Matrix I I 𝕜} (hS : IsUnit S) :
         rw [mul_nonsing_inv S hdet, Matrix.mul_one, Matrix.mul_assoc S⁻¹ X Y]]
       simp only [Matrix.mul_assoc]
     map_add' := fun X Y ↦ by rw [Matrix.mul_add, Matrix.add_mul]
-    commutes' := fun c ↦ by
-      simp only [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
-        nonsing_inv_mul S hdet]
+    map_smul' := fun c X ↦ by simp only [Matrix.mul_smul, Matrix.smul_mul]
   }, fun _ ↦ rfl, fun _ ↦ rfl⟩
-
-/-- For a positive definite matrix `P`, the square root of `P⁻¹` equals the inverse of
-`CFC.sqrt P`. -/
-theorem cfc_sqrt_inv_eq_inv_cfc_sqrt {P : Matrix I I 𝕜} (hP : P.PosDef) :
-    CFC.sqrt P⁻¹ = (CFC.sqrt P)⁻¹ :=
-  hP.posSemidef.inv_sqrt.symm
 
 /-- **Similarity between one-sided and split preconditioning**: for positive definite `P`,
 `P⁻¹ * A = (CFC.sqrt P)⁻¹ * A.pcgPrecondMatrix P⁻¹ * CFC.sqrt P`. -/
@@ -119,7 +115,7 @@ theorem leftPrecond_eq_conj_pcgPrecondMatrix {P : Matrix I I 𝕜} (hP : P.PosDe
     rw [← CFC.sqrt_mul_sqrt_self P hP.posSemidef.nonneg,
       show S * S * (S⁻¹ * S⁻¹) = S * ((S * S⁻¹) * S⁻¹) by simp only [Matrix.mul_assoc],
       mul_nonsing_inv S hSdet, Matrix.one_mul, mul_nonsing_inv S hSdet]
-  rw [pcgPrecondMatrix_def, cfc_sqrt_inv_eq_inv_cfc_sqrt hP]
+  rw [pcgPrecondMatrix_def, ← hP.posSemidef.inv_sqrt]
   change P⁻¹ * A = S⁻¹ * (S⁻¹ * A * S⁻¹) * S
   rw [show S⁻¹ * (S⁻¹ * A * S⁻¹) * S = (S⁻¹ * S⁻¹) * A * (S⁻¹ * S) by
         simp only [Matrix.mul_assoc],
@@ -163,7 +159,7 @@ theorem rank_pcgPrecondMatrix_inv_sub_one_eq_rank_sub {P : Matrix I I 𝕜} (hP 
   have hSdet : IsUnit S.det := S.isUnit_iff_isUnit_det.mp hS
   have hSinv_unit : IsUnit S⁻¹ := Matrix.isUnit_nonsing_inv_iff.mpr hS
   have hfac : A.pcgPrecondMatrix P⁻¹ - 1 = S⁻¹ * (A - P) * S⁻¹ := by
-    rw [pcgPrecondMatrix_def, cfc_sqrt_inv_eq_inv_cfc_sqrt hP]
+    rw [pcgPrecondMatrix_def, ← hP.posSemidef.inv_sqrt]
     change S⁻¹ * A * S⁻¹ - 1 = S⁻¹ * (A - P) * S⁻¹
     rw [Matrix.mul_sub, Matrix.sub_mul,
       show S⁻¹ * P * S⁻¹ = 1 by
@@ -205,7 +201,7 @@ private lemma map_krylovSubspace_split_to_left {P : Matrix I I 𝕜} (hP : P.Pos
   have hr₀ : S⁻¹.toEuclideanLin rhat₀ = P⁻¹.toEuclideanLin (b - A.toEuclideanLin x₀) := by
     dsimp only [rhat₀, Ahat]
     rw [map_sub, ← toEuclideanLin_mul_apply_aux, ← hPinv, ← toEuclideanLin_mul_apply_aux,
-      pcgPrecondMatrix_def, cfc_sqrt_inv_eq_inv_cfc_sqrt hP]
+      pcgPrecondMatrix_def, ← hP.posSemidef.inv_sqrt]
     change P⁻¹.toEuclideanLin b - (S⁻¹ * (S⁻¹ * A * S⁻¹)).toEuclideanLin (S.toEuclideanLin x₀) = _
     rw [← toEuclideanLin_mul_apply_aux,
       show S⁻¹ * (S⁻¹ * A * S⁻¹) * S = (S⁻¹ * S⁻¹) * A * (S⁻¹ * S) by
@@ -225,7 +221,7 @@ private lemma pcgIterate_inv_eq_apply {P : Matrix I I 𝕜} (hP : P.PosDef) (A :
           ((CFC.sqrt P).toEuclideanLin x₀) k) := by
   have hSdet : IsUnit (CFC.sqrt P).det :=
     (CFC.sqrt P).isUnit_iff_isUnit_det.mp (isUnit_cfc_sqrt_of_posDef hP)
-  rw [pcgIterate_def, cfc_sqrt_inv_eq_inv_cfc_sqrt hP, nonsing_inv_nonsing_inv _ hSdet]
+  rw [pcgIterate_def, ← hP.posSemidef.inv_sqrt, nonsing_inv_nonsing_inv _ hSdet]
 
 /-- **One-sided Krylov-subspace membership of PCG**: for SPD `A` and `P`, `A.pcgIterate P⁻¹ b x₀ k`
 lies in $x_0 + \mathcal{K}_k(P^{-1} A, P^{-1}(b - A x_0))$. -/
@@ -270,7 +266,7 @@ theorem pcgIterate_orthog_leftPrecond {A P : Matrix I I 𝕜} (hA : A.PosDef) (h
     rw [pcgIterate_inv_eq_apply hP A b x₀ k, map_sub]
     congr 1
     dsimp only [Ahat]
-    rw [pcgPrecondMatrix_def, cfc_sqrt_inv_eq_inv_cfc_sqrt hP]
+    rw [pcgPrecondMatrix_def, ← hP.posSemidef.inv_sqrt]
     change (S⁻¹ * A * S⁻¹).toEuclideanLin _ = S⁻¹.toEuclideanLin (A.toEuclideanLin
       (S⁻¹.toEuclideanLin _))
     rw [toEuclideanLin_mul_apply_aux, toEuclideanLin_mul_apply_aux]
@@ -300,7 +296,7 @@ theorem isLeast_energyNorm_pcgIterate_sub_leftPrecond {A P : Matrix I I 𝕜}
   have hAhat_inv : Ahat⁻¹ = S * A⁻¹ * S := Matrix.inv_eq_right_inv <| by
     have hAdet : IsUnit A.det := A.isUnit_iff_isUnit_det.mp hA.isUnit
     dsimp only [Ahat]
-    rw [pcgPrecondMatrix_def, cfc_sqrt_inv_eq_inv_cfc_sqrt hP]
+    rw [pcgPrecondMatrix_def, ← hP.posSemidef.inv_sqrt]
     change S⁻¹ * A * S⁻¹ * (S * A⁻¹ * S) = 1
     rw [show S⁻¹ * A * S⁻¹ * (S * A⁻¹ * S) = S⁻¹ * (A * ((S⁻¹ * S) * A⁻¹)) * S by
           simp only [Matrix.mul_assoc],
@@ -329,7 +325,7 @@ theorem isLeast_energyNorm_pcgIterate_sub_leftPrecond {A P : Matrix I I 𝕜}
   have hen_eq : ∀ y : EuclideanSpace 𝕜 I,
       Ahat.energyNorm (y - Ahat⁻¹.toEuclideanLin (S⁻¹.toEuclideanLin b)) =
         A.energyNorm (S⁻¹.toEuclideanLin y - x_star) := fun y ↦ by
-    rw [energyNorm_pcgPrecondMatrix_eq, cfc_sqrt_inv_eq_inv_cfc_sqrt hP, map_sub, hy_star,
+    rw [energyNorm_pcgPrecondMatrix_eq, ← hP.posSemidef.inv_sqrt, map_sub, hy_star,
       (toEuclideanLin_inv_cancel_aux hS x_star).1]
   rw [hen_eq, hen_eq, ← pcgIterate_inv_eq_apply hP A b x₀ k,
     (toEuclideanLin_inv_cancel_aux hS x).1] at hmin_split

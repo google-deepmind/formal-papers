@@ -78,6 +78,11 @@ autonomous discrete-time dynamical systems and higher-order difference equations
   `Dynamics.delayOrbit_posLinearFractionalStep_pos`,
   `Dynamics.bounded_of_mvPolynomial_div_prod_invariant`,
   `Dynamics.unbounded_invSq_witness`, `Dynamics.isDiscreteLocallyAsymptoticallyStable_planarContr`.
+
+## References
+
+* George Spahn, Doron Zeilberger, *Experimenting with Discrete Dynamical Systems*,
+  arXiv:2306.11929 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,9 +195,9 @@ theorem isDiscreteGloballyAsymptoticallyStableIn_of_iterate_dist_le
   rw [isDiscreteGloballyAsymptoticallyStableIn_iff_dist]
   refine ⟨fun ε hε ↦ ?_, fun x hxs ↦ ?_⟩
   · have hstep_delta : ∀ j : Fin r, ∃ δ > 0,
-        ∀ y : X, dist y xstar < δ → dist (T^[j.1] y) xstar < ε := by
+        ∀ y : X, dist y xstar < δ → dist (T^[j.val] y) xstar < ε := by
       intro j
-      obtain ⟨hf, hc⟩ := iterate_continuousAt_of_isFixedPt hfix hcont j.1
+      obtain ⟨hf, hc⟩ := iterate_continuousAt_of_isFixedPt hfix hcont j.val
       have hpre := Metric.continuousAt_iff.mp hc ε hε
       simpa only [hf] using hpre
     choose δ_fn hδ_pos hδ_prop using hstep_delta
@@ -290,29 +295,29 @@ variable {α : Type*} {m : ℕ}
 `F : (Fin m → α) → α`: maps `(w 0, w 1, ..., w (m - 1))` to
 `(w 1, ..., w (m - 1), F w)`. -/
 @[expose] def companionShift (F : (Fin m → α) → α) (w : Fin m → α) : Fin m → α :=
-  fun i : Fin m ↦ if h : i.1 + 1 < m then w ⟨i.1 + 1, h⟩ else F w
+  fun i : Fin m ↦ if h : i.val + 1 < m then w ⟨i.val + 1, h⟩ else F w
 
 /-- Definitional unfolding of `Dynamics.companionShift`. -/
 theorem companionShift_def (F : (Fin m → α) → α) :
     companionShift F =
-      fun w i ↦ if h : i.1 + 1 < m then w ⟨i.1 + 1, h⟩ else F w :=
+      fun w i ↦ if h : i.val + 1 < m then w ⟨i.val + 1, h⟩ else F w :=
   rfl
 
 /-- Pointwise evaluation formula for `Dynamics.companionShift`. -/
 @[simp, grind =]
 theorem companionShift_apply (F : (Fin m → α) → α) (w : Fin m → α) (i : Fin m) :
-    companionShift F w i = if h : i.1 + 1 < m then w ⟨i.1 + 1, h⟩ else F w :=
+    companionShift F w i = if h : i.val + 1 < m then w ⟨i.val + 1, h⟩ else F w :=
   rfl
 
 /-- Shift-coordinate formula for `companionShift F w` when `i.1 + 1 < m`. -/
 theorem companionShift_apply_lt (F : (Fin m → α) → α) (w : Fin m → α)
-    {i : Fin m} (hi : i.1 + 1 < m) :
-    companionShift F w i = w ⟨i.1 + 1, hi⟩ := by
+    {i : Fin m} (hi : i.val + 1 < m) :
+    companionShift F w i = w ⟨i.val + 1, hi⟩ := by
   simp only [companionShift_apply, hi, ↓reduceDIte]
 
 /-- Last-coordinate formula for `companionShift F w` when `¬ i.1 + 1 < m`. -/
 theorem companionShift_apply_last (F : (Fin m → α) → α) (w : Fin m → α)
-    {i : Fin m} (hi : ¬ i.1 + 1 < m) :
+    {i : Fin m} (hi : ¬ i.val + 1 < m) :
     companionShift F w i = F w := by
   simp only [companionShift_apply, hi, ↓reduceDIte]
 
@@ -321,21 +326,21 @@ coordinate `i : Fin m` equals `delayOrbit F init (n + i)`. -/
 @[simp, grind =]
 theorem companionShift_iterate_apply (F : (Fin m → α) → α) (init : Fin m → α)
     (n : ℕ) (i : Fin m) :
-    ((companionShift F)^[n] init) i = delayOrbit F init (n + i.1) := by
+    ((companionShift F)^[n] init) i = delayOrbit F init (n + i.val) := by
   induction n generalizing i with
   | zero =>
     simp only [Function.iterate_zero, id_eq, Nat.zero_add, delayOrbit_lt _ _ i.isLt, Fin.eta]
   | succ n ih =>
     rw [Function.iterate_succ_apply', companionShift_apply]
-    by_cases hi : i.1 + 1 < m
+    by_cases hi : i.val + 1 < m
     · simp only [hi, ↓reduceDIte]
-      rw [ih ⟨i.1 + 1, hi⟩]
-      have hidx : n + (⟨i.1 + 1, hi⟩ : Fin m).1 = (n + 1) + i.1 := by
+      rw [ih ⟨i.val + 1, hi⟩]
+      have hidx : n + (⟨i.val + 1, hi⟩ : Fin m).val = (n + 1) + i.val := by
         dsimp
         omega
       rw [hidx]
     · simp only [hi, ↓reduceDIte]
-      have him : n + 1 + i.1 = n + m := by omega
+      have him : n + 1 + i.val = n + m := by omega
       rw [him, delayOrbit_add]
       congr 1
       ext j
@@ -370,7 +375,7 @@ theorem mapsTo_companionShift_iff (hm : 0 < m) (F : (Fin m → α) → α) (s : 
   · intro hmaps w hw i
     rw [companionShift_apply]
     split_ifs with hi
-    · exact hw ⟨i.1 + 1, hi⟩
+    · exact hw ⟨i.val + 1, hi⟩
     · exact hmaps fun j _ ↦ hw j
 
 /-- Continuity of `companionShift F` at `w` follows from `ContinuousAt F w`. -/
@@ -380,9 +385,9 @@ theorem continuousAt_companionShift [TopologicalSpace α] {F : (Fin m → α) �
   rw [continuousAt_pi]
   intro i
   rw [companionShift_def]
-  by_cases hi : i.1 + 1 < m
+  by_cases hi : i.val + 1 < m
   · simp only [hi, ↓reduceDIte]
-    exact continuousAt_apply ⟨i.1 + 1, hi⟩ w
+    exact continuousAt_apply ⟨i.val + 1, hi⟩ w
   · simp only [hi, ↓reduceDIte]
     exact hF
 
@@ -398,8 +403,8 @@ theorem tendsto_companionShift_iff [TopologicalSpace α] (hm : 0 < m)
     have h0 := h ⟨0, hm⟩
     simpa only [companionShift_iterate_apply, Fin.val_zero, Nat.add_zero] using h0
   · intro h i
-    have hshift : Tendsto (fun n : ℕ ↦ delayOrbit F init (n + i.1)) atTop (𝓝 c) :=
-      (tendsto_add_atTop_iff_nat i.1).mpr h
+    have hshift : Tendsto (fun n : ℕ ↦ delayOrbit F init (n + i.val)) atTop (𝓝 c) :=
+      (tendsto_add_atTop_iff_nat i.val).mpr h
     simpa only [companionShift_iterate_apply] using hshift
 
 end CompanionShift
@@ -430,7 +435,7 @@ theorem euclideanCompanionShift_apply (F : (Fin m → ℝ) → ℝ)
 @[simp, grind =]
 theorem euclideanCompanionShift_iterate_apply (F : (Fin m → ℝ) → ℝ)
     (init : Fin m → ℝ) (n : ℕ) (i : Fin m) :
-    ((euclideanCompanionShift F)^[n] (WithLp.toLp 2 init)) i = delayOrbit F init (n + i.1) := by
+    ((euclideanCompanionShift F)^[n] (WithLp.toLp 2 init)) i = delayOrbit F init (n + i.val) := by
   have hconj : ∀ k : ℕ, (euclideanCompanionShift F)^[k] (WithLp.toLp 2 init) =
       WithLp.toLp 2 ((companionShift F)^[k] init) := by
     intro k
@@ -467,7 +472,7 @@ theorem isDiscreteGloballyAsymptoticallyStableIn_companionShift_of_abs_sub_le
     rw [Pi.sub_apply, Real.norm_eq_abs, companionShift_apply]
     split_ifs with hi
     · rw [← Real.norm_eq_abs]
-      exact norm_le_pi_norm (w - fun _ ↦ xstar) ⟨i.1 + 1, hi⟩
+      exact norm_le_pi_norm (w - fun _ ↦ xstar) ⟨i.val + 1, hi⟩
     · have hle := hcontr w hw ‖w - (fun _ ↦ xstar)‖ (norm_nonneg _) fun j ↦ by
         rw [← Real.norm_eq_abs]
         exact norm_le_pi_norm (w - fun _ ↦ xstar) j
@@ -486,25 +491,25 @@ theorem isDiscreteGloballyAsymptoticallyStableIn_companionShift_of_abs_sub_le
     rw [dist_eq_norm, dist_eq_norm]
     refine (pi_norm_le_iff_of_nonneg (mul_nonneg hθ0 (norm_nonneg _))).mpr fun i ↦ ?_
     rw [Pi.sub_apply, Real.norm_eq_abs, companionShift_iterate_apply]
-    have hm_split : m + i.1 = i.1 + m := Nat.add_comm m i.1
+    have hm_split : m + i.val = i.val + m := Nat.add_comm m i.val
     rw [hm_split, delayOrbit_add]
-    let z : Fin m → ℝ := fun j ↦ delayOrbit F w (i.1 + j.1)
-    have hz_eq : z = (companionShift F)^[i.1] w := by
+    let z : Fin m → ℝ := fun j ↦ delayOrbit F w (i.val + j.val)
+    have hz_eq : z = (companionShift F)^[i.val] w := by
       ext j
-      exact (companionShift_iterate_apply F w i.1 j).symm
+      exact (companionShift_iterate_apply F w i.val j).symm
     have hz_mem : ∀ j, z j ∈ I := by
       rw [hz_eq]
-      exact hS_maps.iterate i.1 hw
+      exact hS_maps.iterate i.val hw
     have hz_bound : ∀ j, |z j - xstar| ≤ ‖w - (fun _ ↦ xstar)‖ := by
       intro j
       rw [hz_eq]
-      let v : Fin m → ℝ := (companionShift F)^[i.1] w - fun _ : Fin m ↦ xstar
+      let v : Fin m → ℝ := (companionShift F)^[i.val] w - fun _ : Fin m ↦ xstar
       calc
-        |((companionShift F)^[i.1] w) j - xstar| = ‖v j‖ := by
+        |((companionShift F)^[i.val] w) j - xstar| = ‖v j‖ := by
           rw [Real.norm_eq_abs]
           rfl
         _ ≤ ‖v‖ := norm_le_pi_norm v j
-        _ ≤ ‖w - (fun _ ↦ xstar)‖ := hiter_noninc w hw i.1
+        _ ≤ ‖w - (fun _ ↦ xstar)‖ := hiter_noninc w hw i.val
     exact hcontr z hz_mem ‖w - (fun _ : Fin m ↦ xstar)‖ (norm_nonneg _) hz_bound
   rw [isDiscreteGloballyAsymptoticallyStableIn_iff_norm]
   refine ⟨fun ε hε ↦ ⟨ε, hε, fun w hws hwε n ↦ (hiter_noninc w hws n).trans_lt hwε⟩,
@@ -799,7 +804,7 @@ theorem bounded_of_mvPolynomial_div_prod_invariant {k : ℕ} (hk : 0 < k)
     (P : MvPolynomial (Fin k) ℝ) (y : ℕ → ℝ) (C : ℝ)
     (hy_pos : ∀ n : ℕ, 0 < y n)
     (hinv : ∀ n : ℕ,
-      P.eval (fun i : Fin k ↦ y (n + i.1)) / (∏ i : Fin k, y (n + i.1)) = C)
+      P.eval (fun i : Fin k ↦ y (n + i.val)) / (∏ i : Fin k, y (n + i.val)) = C)
     (hP_nn : ∀ d : Fin k →₀ ℕ, 0 ≤ P.coeff d)
     (hP_const : 0 < P.coeff 0)
     (hP_dom : ∀ i : Fin k, ∃ d ≥ 2,
@@ -816,10 +821,10 @@ theorem bounded_of_mvPolynomial_div_prod_invariant {k : ℕ} (hk : 0 < k)
     (le_max_left _ _).trans (Finset.le_sup' upperOf (Finset.mem_univ ⟨0, hk⟩))
   have hM_pos : 0 < M := zero_lt_one.trans_le hM_ge_one
   have hC_pos : 0 < C := by
-    have hprod0 : 0 < ∏ i : Fin k, y (0 + i.1) := Finset.prod_pos fun i _ ↦ hy_pos _
-    have hP0_pos : 0 < P.eval (fun i : Fin k ↦ y (0 + i.1)) := by
-      have h0 := coeff_mul_monomial_le_eval hP_nn (fun i ↦ hy_pos (0 + i.1)) 0
-      simp only [Finsupp.coe_zero, Pi.zero_apply, pow_zero, Finset.prod_const_one, mul_one] at h0
+    have hprod0 : 0 < ∏ i : Fin k, y (0 + i.val) := Finset.prod_pos fun i _ ↦ hy_pos _
+    have hP0_pos : 0 < P.eval (fun i : Fin k ↦ y (0 + i.val)) := by
+      have h0 := coeff_mul_monomial_le_eval hP_nn (fun i ↦ hy_pos (0 + i.val)) 0
+      simp only [FunLike.coe_zero, Pi.zero_apply, pow_zero, Finset.prod_const_one, mul_one] at h0
       exact hP_const.trans_le h0
     rw [← hinv 0]
     exact div_pos hP0_pos hprod0
@@ -832,8 +837,8 @@ theorem bounded_of_mvPolynomial_div_prod_invariant {k : ℕ} (hk : 0 < k)
     let c : ℝ := P.coeff mono
     have hc_pos' : 0 < c := hc_pos i₀
     have hd_ge2 : 2 ≤ deg := hd_ge i₀
-    let u : Fin k → ℝ := fun j ↦ y (n + j.1)
-    have hu_pos : ∀ j : Fin k, 0 < u j := fun j ↦ hy_pos (n + j.1)
+    let u : Fin k → ℝ := fun j ↦ y (n + j.val)
+    have hu_pos : ∀ j : Fin k, 0 < u j := fun j ↦ hy_pos (n + j.val)
     have hprod_pos : 0 < ∏ j : Fin k, u j := Finset.prod_pos fun j _ ↦ hu_pos j
     have hP_eq : P.eval u = C * ∏ j : Fin k, u j := (div_eq_iff hprod_pos.ne').mp (hinv n)
     have hle_eval := coeff_mul_monomial_le_eval hP_nn hu_pos mono
@@ -845,21 +850,8 @@ theorem bounded_of_mvPolynomial_div_prod_invariant {k : ℕ} (hk : 0 < k)
         | empty => simp
         | insert x s hx => simp [hx]
       intro j
-      simp only [mono, Finsupp.add_apply, hsum_apply, Finsupp.single_apply]
-      by_cases hj : j = i₀
-      · subst hj
-        have hzero : (∑ x ∈ Finset.univ.erase i₀, if x = i₀ then (1 : ℕ) else 0) = 0 :=
-          Finset.sum_eq_zero fun x hx ↦ ite_eq_right_iff.mpr fun hxi ↦
-            absurd hxi (Finset.mem_erase.mp hx).1
-        simp [hzero]
-      · have hne : i₀ ≠ j := fun h ↦ hj h.symm
-        rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hne),
-          ite_eq_right_iff.mpr (fun h ↦ absurd h hj), zero_add, Finset.sum_eq_single j]
-        · simp
-        · intro b _ hbj
-          exact ite_eq_right_iff.mpr fun h ↦ absurd h hbj
-        · intro hmem
-          exact absurd (Finset.mem_erase.mpr ⟨hj, Finset.mem_univ j⟩) hmem
+      simp only [mono, add_apply, hsum_apply, Finsupp.single_apply]
+      by_cases hj : j = i₀ <;> simp [hj]
     have hprod_mono : ∏ j : Fin k, u j ^ mono j =
         u i₀ ^ (deg - 1) * ∏ j : Fin k, u j := by
       have hsplit : ∏ j : Fin k, u j ^ mono j =
@@ -897,13 +889,13 @@ theorem bounded_of_mvPolynomial_div_prod_invariant {k : ℕ} (hk : 0 < k)
   let m : ℝ := P.coeff 0 / (C * M ^ (k - 1))
   have hm_pos : 0 < m := by positivity
   refine ⟨m, M, hm_pos, fun n ↦ ⟨?_, hy_upper n⟩⟩
-  let u : Fin k → ℝ := fun j ↦ y (n + j.1)
-  have hu_pos : ∀ j : Fin k, 0 < u j := fun j ↦ hy_pos (n + j.1)
+  let u : Fin k → ℝ := fun j ↦ y (n + j.val)
+  have hu_pos : ∀ j : Fin k, 0 < u j := fun j ↦ hy_pos (n + j.val)
   have hprod_pos : 0 < ∏ j : Fin k, u j := Finset.prod_pos fun j _ ↦ hu_pos j
   have hP_eq : P.eval u = C * ∏ j : Fin k, u j := (div_eq_iff hprod_pos.ne').mp (hinv n)
   have hconst_le : P.coeff 0 ≤ C * ∏ j : Fin k, u j := by
     have h0 := coeff_mul_monomial_le_eval hP_nn hu_pos 0
-    simp only [Finsupp.coe_zero, Pi.zero_apply, pow_zero, Finset.prod_const_one, mul_one] at h0
+    simp only [FunLike.coe_zero, Pi.zero_apply, pow_zero, Finset.prod_const_one, mul_one] at h0
     exact h0.trans_eq hP_eq
   let i₀ : Fin k := ⟨0, hk⟩
   have hsplit : ∏ j : Fin k, u j = u i₀ * ∏ j ∈ Finset.univ.erase i₀, u j :=
@@ -915,7 +907,7 @@ theorem bounded_of_mvPolynomial_div_prod_invariant {k : ℕ} (hk : 0 < k)
       | empty => simp
       | insert a s ha ih =>
         rw [Finset.prod_insert ha, Finset.prod_insert ha]
-        exact mul_le_mul (hy_upper (n + a.1)) ih
+        exact mul_le_mul (hy_upper (n + a.val)) ih
           (Finset.prod_nonneg fun j _ ↦ (hu_pos j).le) hM_pos.le
     calc
       ∏ j ∈ Finset.univ.erase i₀, u j
@@ -961,8 +953,8 @@ private lemma invSqStep_orbit_formula (m : ℕ) :
       have hstep := delayOrbit_add invSqStep ![2, 1] (2 * m)
       rw [show 2 * m + 2 = 2 * (m + 1) by omega] at hstep
       rw [hstep, invSqStep]
-      have h0 : delayOrbit invSqStep ![2, 1] (2 * m + (0 : Fin 2).1) = 2 * (1 / 4 : ℝ) ^ m := ih.1
-      have h1 : delayOrbit invSqStep ![2, 1] (2 * m + (1 : Fin 2).1) = (4 : ℝ) ^ m := ih.2
+      have h0 : delayOrbit invSqStep ![2, 1] (2 * m + (0 : Fin 2).val) = 2 * (1 / 4 : ℝ) ^ m := ih.1
+      have h1 : delayOrbit invSqStep ![2, 1] (2 * m + (1 : Fin 2).val) = (4 : ℝ) ^ m := ih.2
       rw [h0, h1]
       have hmul : ((4 : ℝ) ^ m) ^ 2 * (2 * (1 / 4 : ℝ) ^ m) = 2 * (4 : ℝ) ^ m := by
         calc
@@ -978,10 +970,10 @@ private lemma invSqStep_orbit_formula (m : ℕ) :
     have hstep := delayOrbit_add invSqStep ![2, 1] (2 * m + 1)
     rw [show 2 * m + 1 + 2 = 2 * (m + 1) + 1 by omega] at hstep
     rw [hstep, invSqStep]
-    have h0 : delayOrbit invSqStep ![2, 1] (2 * m + 1 + (0 : Fin 2).1) = (4 : ℝ) ^ m := ih.2
-    have h1 : delayOrbit invSqStep ![2, 1] (2 * m + 1 + (1 : Fin 2).1) =
+    have h0 : delayOrbit invSqStep ![2, 1] (2 * m + 1 + (0 : Fin 2).val) = (4 : ℝ) ^ m := ih.2
+    have h1 : delayOrbit invSqStep ![2, 1] (2 * m + 1 + (1 : Fin 2).val) =
         2 * (1 / 4 : ℝ) ^ (m + 1) := by
-      rw [show 2 * m + 1 + (1 : Fin 2).1 = 2 * (m + 1) by omega]
+      rw [show 2 * m + 1 + (1 : Fin 2).val = 2 * (m + 1) by omega]
       exact heven
     have hpow : (1 / 4 : ℝ) ^ (m + 1) = 1 / 4 * (1 / 4 : ℝ) ^ m := pow_succ' _ m
     rw [h0, h1, hpow]
@@ -1004,7 +996,7 @@ indices) because `X_0^2 X_1^2` has exponent `2` (rather than `1`) in the complem
 theorem unbounded_invSq_witness :
     ∃ (P : MvPolynomial (Fin 2) ℝ) (y : ℕ → ℝ) (C : ℝ),
       (∀ n, 0 < y n) ∧
-      (∀ n, P.eval (fun i : Fin 2 ↦ y (n + i.1)) / (y n * y (n + 1)) = C) ∧
+      (∀ n, P.eval (fun i : Fin 2 ↦ y (n + i.val)) / (y n * y (n + 1)) = C) ∧
       (∀ d : Fin 2 →₀ ℕ, 0 ≤ P.coeff d) ∧
       0 < P.coeff 0 ∧
       ∀ B : ℝ, ∃ n : ℕ, B < y n := by
@@ -1029,9 +1021,9 @@ theorem unbounded_invSq_witness :
     field_simp
     ring
   have hinv : ∀ n : ℕ,
-      P.eval (fun i : Fin 2 ↦ y (n + i.1)) / (y n * y (n + 1)) = (5 / 2 : ℝ) := by
+      P.eval (fun i : Fin 2 ↦ y (n + i.val)) / (y n * y (n + 1)) = (5 / 2 : ℝ) := by
     intro n
-    have heval : ∀ m : ℕ, P.eval (fun i : Fin 2 ↦ y (m + i.1)) =
+    have heval : ∀ m : ℕ, P.eval (fun i : Fin 2 ↦ y (m + i.val)) =
         1 + y m ^ 2 * y (m + 1) ^ 2 := fun m ↦ by
       simp [P, X01]
     rw [heval n]

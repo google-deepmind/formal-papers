@@ -82,6 +82,8 @@ Building on `PaperLib.Analysis.BanachLocalTheory.Khintchine`, this module establ
   DOI `10.1007/978-3-319-48520-1`.
 - R. Latała and K. Oleszkiewicz, *On the best constant in the Khinchin--Kahane inequality*,
   Studia Math. **109** (1994), 101–104, DOI `10.4064/sm-109-1-101-104`.
+* Jan Lang, Ales Nekvinda, *Embeddings between Lorenz sequence spaces are strictly singular*,
+  arXiv:2104.00471 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

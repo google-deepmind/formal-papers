@@ -49,6 +49,11 @@ $R\llbracket X \rrbracket$ and on smooth real functions.
   `Real.iteratedDegEulerDeriv_inv_one_sub`, `Combinatorics.exists_degenerateStirlingSecond_witness`:
   iterated real degenerate Euler differential operator, normal ordering on $C^n$ and $C^\infty$
   real functions, evaluation on $(1 - y)^{-1}$, and non-vacuity/separation witnesses.
+
+## References
+
+* Taekyun Kim, Dae san Kim, *Degenerate Eulerian polynomials and numbers*, arXiv:2412.03119
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

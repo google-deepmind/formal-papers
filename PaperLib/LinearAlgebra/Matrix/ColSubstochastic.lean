@@ -88,6 +88,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   `doi:10.1007/0-387-32792-4`.
 * A. N. Langville and C. D. Meyer, *Deeper Inside PageRank*, Internet Math. **1** (2004), no. 3,
   335–380, `doi:10.1080/15427951.2004.10129091`.
+* Qi Zhang, Rongxia Tang, Zhengan Yao, Jun Liang, *Two Parallel PageRank Algorithms via
+  Improving Forward Push*, arXiv:2302.03245 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -383,11 +385,11 @@ theorem diag_le_perronRoot {A : Matrix ι ι ℝ} (hA : ∀ a b, 0 ≤ A a b) (i
     ext b
     simp [Subtype.ext_iff]
   have hnnJ : ∀ a b : ({i} : Set ι), 0 ≤ submatrixClass A ({i} : Set ι) a b :=
-    fun a b ↦ hA a.1 b.1
+    fun a b ↦ hA a.val b.val
   have hle : A i i ≤ perronRoot (submatrixClass A ({i} : Set ι)) := by
     refine le_perronRoot_of_le_rowSum hnnJ (hA i i) fun a ↦ ?_
     simp only [huniv, Finset.sum_singleton, submatrixClass_apply]
-    rw [a.2]
+    rw [a.property]
   exact hle.trans (perronRoot_submatrixClass_le hA ({i} : Set ι))
 
 /-- For a column-substochastic matrix `A` and `0 ≤ c`, `l1OpNorm (c • A) ≤ c`. -/

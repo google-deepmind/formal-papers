@@ -23,6 +23,11 @@ experimental designs:
    $v^{\top} M(\xi^*)^{-1} v = |\iota|$ satisfies $v^{\top} M^{-1} v \ge h_{|\iota|}(\varepsilon)$.
    Hence any $x$ with $f(x)^{\top} M^{-1} f(x) < h_{|\iota|}(\varepsilon)$ satisfies $\xi^*(x) = 0$
    for every locally $D$-optimal design $\xi^*$.
+
+## References
+
+* Selin Ahipasaoglu, Stefano Cipolla, Jacek Gondzio, *A column generation approach to exact
+  experimental design*, arXiv:2507.03210 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

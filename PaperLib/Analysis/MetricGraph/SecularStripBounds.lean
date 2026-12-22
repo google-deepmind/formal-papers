@@ -3,17 +3,16 @@ module
 public import PaperLib.Analysis.MetricGraph.SecularDeterminant
 public import Mathlib.Analysis.Analytic.Order
 
-import PaperLib.Analysis.Complex.BorelCaratheodory
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.LogDeriv
 import Mathlib.Analysis.Complex.AbsMax
-import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Complex.CanonicalDecomposition
 import Mathlib.Analysis.Meromorphic.NormalForm
 import Mathlib.Analysis.Meromorphic.Order
 import Mathlib.Analysis.PSeries
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Analytic.ZeroCount
-import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Convex.SimplyConnected
+import TauCeti.Analysis.Complex.BorelCaratheodory
 
 /-!
 # Blaschke Zero-Count, Vertical Strip Bounds, and Real-Zero Summability
@@ -41,6 +40,11 @@ All results are proved under standard Lean axioms (`[propext, Classical.choice, 
 - `MetricGraph.analyticOrderNatAt_secularDet_neg`
 - `MetricGraph.summable_analyticOrderNatAt_secularDet_inv_sq`
 - `MetricGraph.countable_secularDet_pos_zeros`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,8 +58,13 @@ section BlaschkeAndStripBound
 
 variable {V BEdge : Type*}
 
-private noncomputable def blaschkeFactor (c s z : ℂ) : ℂ :=
-  5 * (z - s) / (25 - starRingEnd ℂ (s - c) * (z - c))
+private lemma inv_canonicalFactor_eq_div (c s z : ℂ) :
+    (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹ =
+      5 * (z - s) / (25 - starRingEnd ℂ (s - c) * (z - c)) := by
+  rw [Complex.canonicalFactor_apply, inv_div]
+  have h5 : ((5 : ℝ) : ℂ) = 5 := by norm_num
+  rw [h5]
+  congr 1 <;> ring
 
 private lemma blaschkeDenom_ne_zero {c s z : ℂ} (hs : s ∈ Metric.closedBall c 4)
     (hz : z ∈ Metric.ball c 6) : 25 - starRingEnd ℂ (s - c) * (z - c) ≠ 0 := by
@@ -68,53 +77,53 @@ private lemma blaschkeDenom_ne_zero {c s z : ℂ} (hs : s ∈ Metric.closedBall 
   rw [← sub_eq_zero.mp h0] at hlt
   norm_num at hlt
 
-private lemma analyticAt_blaschkeFactor {c s z : ℂ} (hs : s ∈ Metric.closedBall c 4)
-    (hz : z ∈ Metric.ball c 6) : AnalyticAt ℂ (blaschkeFactor c s) z :=
-  (analyticAt_const.mul (analyticAt_id.sub analyticAt_const)).div
+private lemma analyticAt_inv_canonicalFactor {c s z : ℂ} (hs : s ∈ Metric.closedBall c 4)
+    (hz : z ∈ Metric.ball c 6) :
+    AnalyticAt ℂ (fun w ↦ (Complex.canonicalFactor 5 (s - c) (w - c))⁻¹) z := by
+  have hfun : (fun w ↦ (Complex.canonicalFactor 5 (s - c) (w - c))⁻¹) =
+      fun w ↦ 5 * (w - s) / (25 - starRingEnd ℂ (s - c) * (w - c)) := by
+    funext w
+    exact inv_canonicalFactor_eq_div c s w
+  rw [hfun]
+  exact (analyticAt_const.mul (analyticAt_id.sub analyticAt_const)).div
     (analyticAt_const.sub (analyticAt_const.mul (analyticAt_id.sub analyticAt_const)))
     (blaschkeDenom_ne_zero hs hz)
 
-private lemma blaschkeFactor_ne_zero {c s z : ℂ} (hs : s ∈ Metric.closedBall c 4)
-    (hz : z ∈ Metric.ball c 6) (hne : z ≠ s) : blaschkeFactor c s z ≠ 0 :=
-  div_ne_zero (mul_ne_zero (by norm_num) (sub_ne_zero.mpr hne)) (blaschkeDenom_ne_zero hs hz)
+private lemma inv_canonicalFactor_ne_zero {c s z : ℂ} (hs : s ∈ Metric.closedBall c 4)
+    (hz : z ∈ Metric.ball c 6) (hne : z ≠ s) :
+    (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹ ≠ 0 := by
+  rw [inv_canonicalFactor_eq_div]
+  exact div_ne_zero (mul_ne_zero (by norm_num) (sub_ne_zero.mpr hne)) (blaschkeDenom_ne_zero hs hz)
 
-private lemma blaschkeFactor_at_center (c s : ℂ) : blaschkeFactor c s c = (c - s) / 5 := by
-  simp only [blaschkeFactor, sub_self, mul_zero, sub_zero]
+private lemma inv_canonicalFactor_at_center (c s : ℂ) :
+    (Complex.canonicalFactor 5 (s - c) (c - c))⁻¹ = (c - s) / 5 := by
+  rw [inv_canonicalFactor_eq_div]
+  simp only [sub_self, mul_zero, sub_zero]
   ring
 
-private lemma norm_blaschkeFactor_sphere {c s z : ℂ} (hs : s ∈ Metric.closedBall c 4)
-    (hz : z ∈ Metric.sphere c 5) : ‖blaschkeFactor c s z‖ = 1 := by
-  have hz_norm : ‖z - c‖ = 5 := by simpa [Metric.mem_sphere, dist_eq_norm] using hz
-  have hs_le : ‖s - c‖ ≤ 4 := by simpa [Metric.mem_closedBall, dist_eq_norm] using hs
-  have hzs_ne : z - s ≠ 0 := fun h0 ↦ by
-    have : z = s := sub_eq_zero.mp h0
-    rw [this] at hz_norm
+private lemma norm_inv_canonicalFactor_sphere {c s z : ℂ} (hs : s ∈ Metric.closedBall c 4)
+    (hz : z ∈ Metric.sphere c 5) :
+    ‖(Complex.canonicalFactor 5 (s - c) (z - c))⁻¹‖ = 1 := by
+  rw [norm_inv, Complex.norm_canonicalFactor_eval_circle_eq_one, inv_one]
+  · have hs_le : ‖s - c‖ ≤ 4 := by simpa [Metric.mem_closedBall, dist_eq_norm] using hs
+    rw [Metric.mem_ball, dist_zero_right]
     linarith
-  have hmul_conj : (z - c) * starRingEnd ℂ (z - c) = 25 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hz_norm]
-    norm_num
-  have hden : 25 - starRingEnd ℂ (s - c) * (z - c) = (z - c) * starRingEnd ℂ (z - s) := by
-    have hsub : starRingEnd ℂ (z - s) = starRingEnd ℂ (z - c) - starRingEnd ℂ (s - c) := by
-      rw [← map_sub]
-      congr 1
-      ring
-    calc (25 : ℂ) - starRingEnd ℂ (s - c) * (z - c)
-        = (z - c) * starRingEnd ℂ (z - c) - starRingEnd ℂ (s - c) * (z - c) := by rw [hmul_conj]
-      _ = (z - c) * (starRingEnd ℂ (z - c) - starRingEnd ℂ (s - c)) := by ring
-      _ = (z - c) * starRingEnd ℂ (z - s) := by rw [← hsub]
-  rw [blaschkeFactor, norm_div, hden, norm_mul, norm_mul, Complex.norm_conj, hz_norm,
-    show ‖(5 : ℂ)‖ = 5 by norm_num]
-  exact div_self (mul_ne_zero (by norm_num) (norm_ne_zero_iff.mpr hzs_ne))
+  · simpa [Metric.mem_sphere, dist_eq_norm] using hz
 
-private lemma analyticOrderAt_blaschkeFactor_self {c s : ℂ} (hs : s ∈ Metric.closedBall c 4) :
-    analyticOrderAt (blaschkeFactor c s) s = 1 := by
+private lemma analyticOrderAt_inv_canonicalFactor_self {c s : ℂ}
+    (hs : s ∈ Metric.closedBall c 4) :
+    analyticOrderAt (fun w ↦ (Complex.canonicalFactor 5 (s - c) (w - c))⁻¹) s = 1 := by
   let d : ℂ → ℂ := fun w ↦ 25 - starRingEnd ℂ (s - c) * (w - c)
   have hd_an : AnalyticAt ℂ d s :=
     analyticAt_const.sub (analyticAt_const.mul (analyticAt_id.sub analyticAt_const))
   have hd_ne : d s ≠ 0 := blaschkeDenom_ne_zero hs (Metric.closedBall_subset_ball (by norm_num) hs)
   have hg_an : AnalyticAt ℂ (fun w ↦ (5 : ℂ) / d w) s := analyticAt_const.div hd_an hd_ne
-  have hfun : blaschkeFactor c s = (fun w ↦ w - s) * (fun w ↦ (5 : ℂ) / d w) := by
-    funext w; simp only [blaschkeFactor, d, Pi.mul_apply]; ring
+  have hfun : (fun w ↦ (Complex.canonicalFactor 5 (s - c) (w - c))⁻¹) =
+      (fun w ↦ w - s) * (fun w ↦ (5 : ℂ) / d w) := by
+    funext w
+    rw [inv_canonicalFactor_eq_div]
+    simp only [d, Pi.mul_apply]
+    ring
   rw [hfun, analyticOrderAt_mul (by fun_prop) hg_an, show analyticOrderAt (fun w : ℂ ↦ w - s) s =
     1 by simp, hg_an.analyticOrderAt_eq_zero.mpr (div_ne_zero (by norm_num) hd_ne), add_zero]
 
@@ -136,7 +145,8 @@ private lemma blaschkeProd_analytic_and_factor [Fintype BEdge] [DecidableEq BEdg
       (∀ z ∈ Metric.closedBall ((x₀ : ℂ) + 2 * Complex.I) 4, g z ≠ 0) ∧
       (∀ z ∈ Metric.ball ((x₀ : ℂ) + 2 * Complex.I) 6,
         G.secularDet z = g z * ∏ s ∈ S,
-          blaschkeFactor ((x₀ : ℂ) + 2 * Complex.I) s z ^
+          (Complex.canonicalFactor 5 (s - ((x₀ : ℂ) + 2 * Complex.I))
+              (z - ((x₀ : ℂ) + 2 * Complex.I)))⁻¹ ^
             analyticOrderNatAt G.secularDet s) := by
   classical
   let c : ℂ := (x₀ : ℂ) + 2 * Complex.I
@@ -151,39 +161,44 @@ private lemma blaschkeProd_analytic_and_factor [Fintype BEdge] [DecidableEq BEdg
     exact ⟨fun h ↦ ⟨h.2, h.1.2⟩, fun h ↦ ⟨⟨Metric.closedBall_subset_ball (by norm_num) h.1,
       h.2⟩, h.1⟩⟩
   have hS_cb : ∀ s ∈ S, s ∈ Metric.closedBall c 4 := fun s hs ↦ ((hS_iff s).mp hs).1
-  let B : ℂ → ℂ := ∏ s ∈ S, fun z ↦ blaschkeFactor c s z ^ analyticOrderNatAt G.secularDet s
+  let B : ℂ → ℂ := ∏ s ∈ S, fun z ↦
+    (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹ ^ analyticOrderNatAt G.secularDet s
   have hB_apply : ∀ z, B z =
-      ∏ s ∈ S, blaschkeFactor c s z ^ analyticOrderNatAt G.secularDet s := fun z ↦ by
+      ∏ s ∈ S, (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹ ^
+        analyticOrderNatAt G.secularDet s := fun z ↦ by
     simp only [B, Finset.prod_apply]
   have hB_an : AnalyticOnNhd ℂ B (Metric.ball c 6) := fun z hz ↦
     Finset.analyticAt_prod S fun s hs ↦
-      (analyticAt_blaschkeFactor (hS_cb s hs) hz).pow (analyticOrderNatAt G.secularDet s)
+      (analyticAt_inv_canonicalFactor (hS_cb s hs) hz).pow (analyticOrderNatAt G.secularDet s)
   have hB_ne_of_notMem : ∀ z ∈ Metric.ball c 6, z ∉ S → B z ≠ 0 := fun z hz hzS ↦ by
     rw [hB_apply]
     exact Finset.prod_ne_zero_iff.mpr fun s hs ↦
-      pow_ne_zero _ (blaschkeFactor_ne_zero (hS_cb s hs) hz fun h ↦ hzS (h ▸ hs))
+      pow_ne_zero _ (inv_canonicalFactor_ne_zero (hS_cb s hs) hz fun h ↦ hzS (h ▸ hs))
   have hB_ord_mem : ∀ s ∈ S, analyticOrderAt B s = (analyticOrderNatAt G.secularDet s : ℕ∞) := by
     intro s hs
     have hs_ball : s ∈ Metric.ball c 6 := Metric.closedBall_subset_ball (by norm_num) (hS_cb s hs)
-    let bPow : ℂ → ℂ := fun w ↦ blaschkeFactor c s w ^ analyticOrderNatAt G.secularDet s
-    let bRem : ℂ → ℂ :=
-      ∏ t ∈ S.erase s, fun w ↦ blaschkeFactor c t w ^ analyticOrderNatAt G.secularDet t
+    let bPow : ℂ → ℂ := fun w ↦
+      (Complex.canonicalFactor 5 (s - c) (w - c))⁻¹ ^ analyticOrderNatAt G.secularDet s
+    let bRem : ℂ → ℂ := ∏ t ∈ S.erase s, fun w ↦
+      (Complex.canonicalFactor 5 (t - c) (w - c))⁻¹ ^ analyticOrderNatAt G.secularDet t
     have hsplit : B = bPow * bRem := by
       funext w; simp only [B, bPow, bRem, Pi.mul_apply, Finset.prod_apply]
       exact (Finset.mul_prod_erase S _ hs).symm
     have hpow_an : AnalyticAt ℂ bPow s :=
-      (analyticAt_blaschkeFactor (hS_cb s hs) hs_ball).pow _
+      (analyticAt_inv_canonicalFactor (hS_cb s hs) hs_ball).pow _
     have hrem_an : AnalyticAt ℂ bRem s := Finset.analyticAt_prod (S.erase s) fun t ht ↦
-      (analyticAt_blaschkeFactor (hS_cb t (Finset.mem_of_mem_erase ht)) hs_ball).pow _
+      (analyticAt_inv_canonicalFactor (hS_cb t (Finset.mem_of_mem_erase ht)) hs_ball).pow _
     have hrem_ne : bRem s ≠ 0 := by
       simp only [bRem, Finset.prod_apply]
       exact Finset.prod_ne_zero_iff.mpr fun t ht ↦ pow_ne_zero _
-        (blaschkeFactor_ne_zero (hS_cb t (Finset.mem_of_mem_erase ht)) hs_ball
+        (inv_canonicalFactor_ne_zero (hS_cb t (Finset.mem_of_mem_erase ht)) hs_ball
           (Finset.ne_of_mem_erase ht).symm)
     rw [hsplit, analyticOrderAt_mul hpow_an hrem_an, hrem_an.analyticOrderAt_eq_zero.mpr hrem_ne,
-      add_zero, show bPow = blaschkeFactor c s ^ analyticOrderNatAt G.secularDet s from rfl,
-      analyticOrderAt_pow (analyticAt_blaschkeFactor (hS_cb s hs) hs_ball),
-      analyticOrderAt_blaschkeFactor_self (hS_cb s hs)]
+      add_zero,
+      show bPow = (fun w ↦ (Complex.canonicalFactor 5 (s - c) (w - c))⁻¹) ^
+        analyticOrderNatAt G.secularDet s from rfl,
+      analyticOrderAt_pow (analyticAt_inv_canonicalFactor (hS_cb s hs) hs_ball),
+      analyticOrderAt_inv_canonicalFactor_self (hS_cb s hs)]
     simp
   let U : Set ℂ := Metric.ball c 6
   let q : ℂ → ℂ := fun z ↦ G.secularDet z / B z
@@ -232,7 +247,8 @@ private lemma blaschkeProd_analytic_and_factor [Fintype BEdge] [DecidableEq BEdg
       rw [hgq]
       exact div_ne_zero hdet_ne hB_ne
   have hfac : ∀ z ∈ U, G.secularDet z =
-      g z * ∏ s ∈ S, blaschkeFactor c s z ^ analyticOrderNatAt G.secularDet s := by
+      g z * ∏ s ∈ S, (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹ ^
+        analyticOrderNatAt G.secularDet s := by
     intro z hz
     have hcU : c ∈ U := Metric.mem_ball_self (by norm_num)
     have hBc : B c ≠ 0 := hB_ne_of_notMem c hcU (fun hcS ↦ hc_ne ((hS_iff c).mp hcS).2)
@@ -268,7 +284,8 @@ private lemma blaschke_uniform_bounds [Fintype BEdge] [DecidableEq BEdge] [Nonem
         δ₂ ≤ ‖g ((x₀ : ℂ) + 2 * Complex.I)‖ ∧
         (∀ z ∈ Metric.ball ((x₀ : ℂ) + 2 * Complex.I) 6,
           G.secularDet z = g z * ∏ s ∈ S,
-            blaschkeFactor ((x₀ : ℂ) + 2 * Complex.I) s z ^
+            (Complex.canonicalFactor 5 (s - ((x₀ : ℂ) + 2 * Complex.I))
+                (z - ((x₀ : ℂ) + 2 * Complex.I)))⁻¹ ^
               analyticOrderNatAt G.secularDet s) := by
   obtain ⟨M₇_raw, _, hM₇⟩ := G.norm_secularDet_le_of_abs_im_le 7
   obtain ⟨δ₂, hδ₂, hδ₂_ge⟩ := G.norm_secularDet_ge_of_im_ge hG zero_lt_two
@@ -302,10 +319,11 @@ private lemma blaschke_uniform_bounds [Fintype BEdge] [DecidableEq BEdge] [Nonem
         rw [hcim] at him
         exact abs_le.mpr ⟨by linarith [(abs_le.mp him).1], by linarith [(abs_le.mp him).2]⟩
       have hB_norm :
-          ‖∏ s ∈ S, blaschkeFactor c s z ^ analyticOrderNatAt G.secularDet s‖ = 1 := by
+          ‖∏ s ∈ S, (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹ ^
+            analyticOrderNatAt G.secularDet s‖ = 1 := by
         rw [norm_prod]
         exact Finset.prod_eq_one fun s hs ↦ by
-          rw [norm_pow, norm_blaschkeFactor_sphere (hS_cb s hs) hz_sph, one_pow]
+          rw [norm_pow, norm_inv_canonicalFactor_sphere (hS_cb s hs) hz_sph, one_pow]
       have hdet_norm := congrArg norm (hfac z hz_ball6)
       rw [norm_mul, hB_norm, mul_one] at hdet_norm
       rw [← hdet_norm]
@@ -314,13 +332,16 @@ private lemma blaschke_uniform_bounds [Fintype BEdge] [DecidableEq BEdge] [Nonem
     exact Complex.norm_le_of_forall_mem_frontier_norm_le Metric.isBounded_ball hdiff hfront
       (by rwa [closure_ball c (by norm_num)])
   have hB_at_c :
-      ‖∏ s ∈ S, blaschkeFactor c s c ^ analyticOrderNatAt G.secularDet s‖ ≤
+      ‖∏ s ∈ S, (Complex.canonicalFactor 5 (s - c) (c - c))⁻¹ ^
+          analyticOrderNatAt G.secularDet s‖ ≤
         (4 / 5 : ℝ) ^ (∑ z ∈ S, analyticOrderNatAt G.secularDet z) := by
     rw [norm_prod]
-    calc ∏ s ∈ S, ‖blaschkeFactor c s c ^ analyticOrderNatAt G.secularDet s‖
+    calc ∏ s ∈ S,
+            ‖(Complex.canonicalFactor 5 (s - c) (c - c))⁻¹ ^
+              analyticOrderNatAt G.secularDet s‖
         ≤ ∏ s ∈ S, (4 / 5 : ℝ) ^ analyticOrderNatAt G.secularDet s := by
           refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun s hs ↦ ?_
-          rw [norm_pow, blaschkeFactor_at_center, norm_div, show ‖(5 : ℂ)‖ = 5 by norm_num]
+          rw [norm_pow, inv_canonicalFactor_at_center, norm_div, show ‖(5 : ℂ)‖ = 5 by norm_num]
           have hsc : ‖c - s‖ ≤ 4 := by
             rw [norm_sub_rev]
             simpa [Metric.mem_closedBall, dist_eq_norm] using hS_cb s hs
@@ -330,10 +351,14 @@ private lemma blaschke_uniform_bounds [Fintype BEdge] [DecidableEq BEdge] [Nonem
   have hc_ge : δ₂ ≤ ‖g c‖ := by
     have hdet_ge : δ₂ ≤ ‖G.secularDet c‖ := hδ₂_ge c (by simp [c])
     have hdet_eq := hfac c (Metric.mem_ball_self (by norm_num))
-    have hB_le : ‖∏ s ∈ S, blaschkeFactor c s c ^ analyticOrderNatAt G.secularDet s‖ ≤ 1 :=
+    have hB_le :
+        ‖∏ s ∈ S, (Complex.canonicalFactor 5 (s - c) (c - c))⁻¹ ^
+          analyticOrderNatAt G.secularDet s‖ ≤ 1 :=
       hB_at_c.trans (pow_le_one₀ (by norm_num) (by norm_num))
     calc δ₂ ≤ ‖G.secularDet c‖ := hdet_ge
-      _ = ‖g c‖ * ‖∏ s ∈ S, blaschkeFactor c s c ^ analyticOrderNatAt G.secularDet s‖ := by
+      _ = ‖g c‖ *
+            ‖∏ s ∈ S, (Complex.canonicalFactor 5 (s - c) (c - c))⁻¹ ^
+              analyticOrderNatAt G.secularDet s‖ := by
           rw [hdet_eq, norm_mul]
       _ ≤ ‖g c‖ := mul_le_of_le_one_right (norm_nonneg _) hB_le
   have hsum_le : (∑ z ∈ S, analyticOrderNatAt G.secularDet z) ≤ N₀ := by
@@ -346,7 +371,9 @@ private lemma blaschke_uniform_bounds [Fintype BEdge] [DecidableEq BEdge] [Nonem
         (4 / 5 : ℝ) ^ (N₀ + 1) := pow_le_pow_of_le_one (by norm_num) (by norm_num) hlt
     have hchain : δ₂ ≤ M₇ * (4 / 5 : ℝ) ^ (N₀ + 1) := by
       calc δ₂ ≤ ‖G.secularDet c‖ := hdet_ge
-        _ = ‖g c‖ * ‖∏ s ∈ S, blaschkeFactor c s c ^ analyticOrderNatAt G.secularDet s‖ := by
+        _ = ‖g c‖ *
+              ‖∏ s ∈ S, (Complex.canonicalFactor 5 (s - c) (c - c))⁻¹ ^
+                analyticOrderNatAt G.secularDet s‖ := by
             rw [hdet_eq, norm_mul]
         _ ≤ M₇ * (4 / 5 : ℝ) ^ (∑ z ∈ S, analyticOrderNatAt G.secularDet z) :=
             mul_le_mul hgc_le hB_at_c (norm_nonneg _) (hδ₂.le.trans hδ₂_M₇)
@@ -367,9 +394,9 @@ theorem secularDet_zero_count_band_le [Fintype BEdge] [DecidableEq BEdge] [Nonem
   obtain ⟨S, _, hS_iff, hsum_le, _, _, _, _, _⟩ := h x₀
   exact ⟨S, fun z hz h0 ↦ (hS_iff z).mpr ⟨hz, h0⟩, hsum_le⟩
 
-private lemma norm_logDeriv_blaschkeFactor_le {c s w : ℂ} (hs : s ∈ Metric.closedBall c 4)
+private lemma norm_logDeriv_inv_canonicalFactor_le {c s w : ℂ} (hs : s ∈ Metric.closedBall c 4)
     (hw : w ∈ Metric.closedBall c (7 / 2)) (hne : w ≠ s) :
-    ‖logDeriv (blaschkeFactor c s) w‖ ≤ ‖w - s‖⁻¹ + 1 := by
+    ‖logDeriv (fun z ↦ (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹) w‖ ≤ ‖w - s‖⁻¹ + 1 := by
   have hw_ball6 : w ∈ Metric.ball c 6 := Metric.closedBall_subset_ball (by norm_num) hw
   have hden_ne : 25 - starRingEnd ℂ (s - c) * (w - c) ≠ 0 := blaschkeDenom_ne_zero hs hw_ball6
   let num : ℂ → ℂ := fun z ↦ 5 * (z - s)
@@ -381,8 +408,9 @@ private lemma norm_logDeriv_blaschkeFactor_le {c s w : ℂ} (hs : s ∈ Metric.c
       by simpa using ((hasDerivAt_id w).sub_const c).const_mul (starRingEnd ℂ (s - c))
     simpa [den] using h1.const_sub (25 : ℂ)
   have hnum_ne : num w ≠ 0 := mul_ne_zero (by norm_num) (sub_ne_zero.mpr hne)
-  rw [show blaschkeFactor c s = num / den from rfl,
-    logDeriv_div w hnum_ne hden_ne hnum_diff.differentiableAt hden_diff.differentiableAt,
+  have hfun : (fun z ↦ (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹) = num / den := by
+    funext z; exact inv_canonicalFactor_eq_div c s z
+  rw [hfun, logDeriv_div w hnum_ne hden_ne hnum_diff.differentiableAt hden_diff.differentiableAt,
     logDeriv_apply, logDeriv_apply, hnum_diff.deriv, hden_diff.deriv]
   have hsimp : (5 : ℂ) / num w - -starRingEnd ℂ (s - c) / den w =
       (w - s)⁻¹ + starRingEnd ℂ (s - c) / den w := by
@@ -460,10 +488,7 @@ theorem norm_logSecular_strip_bound_exists [Fintype BEdge] [DecidableEq BEdge] [
         (∀ y : ℝ, ‖G.logSecular ((x : ℂ) + (y : ℂ) * Complex.I)‖ ≤ C) := by
   obtain ⟨N₀, δ₂, M₇, hδ₂, hδ₂_M₇, hblaschke⟩ := blaschke_uniform_bounds hG
   obtain ⟨C₁, hC₁, hlog_im⟩ := G.norm_logSecular_le_of_im_ge hG zero_lt_one
-  let M_log : ℝ := max |Real.log δ₂| |Real.log M₇| + Real.pi
-  let C_bc : ℝ := 2 * (37 / 10 : ℝ) / (4 - 37 / 10) * Real.log M₇ +
-    (4 + 37 / 10 : ℝ) / (4 - 37 / 10) * M_log
-  let C_g : ℝ := max (5 * C_bc) 0
+  let C_g : ℝ := 120 * Real.log (M₇ / δ₂)
   let C_strip : ℝ := G.totalLen + C_g + (N₀ : ℝ) * (2 * (N₀ + 1 : ℝ) + 1)
   refine ⟨max C₁ C_strip, le_max_of_le_left hC₁, fun x₀ ↦ ?_⟩
   let c : ℂ := (x₀ : ℂ) + 2 * Complex.I
@@ -478,85 +503,28 @@ theorem norm_logSecular_strip_bound_exists [Fintype BEdge] [DecidableEq BEdge] [
     exact ((G.analyticAt_secularDet s).analyticOrderAt_eq_zero.mp hat) ((hS_iff s).mp hs).2
   obtain ⟨x, hx_mem, hx_sep⟩ := exists_pigeonhole_x S N₀ hS_card x₀
   have hg_logDeriv : ∀ w ∈ Metric.closedBall c (7 / 2), ‖logDeriv g w‖ ≤ C_g := by
-    have hU_sc : IsSimplyConnected (Metric.ball c 4) :=
-      (convex_ball c 4).isSimplyConnected ⟨c, Metric.mem_ball_self (by norm_num)⟩
+    intro w hw
+    have hw_le : ‖w - c‖ ≤ 7 / 2 := by simpa [Metric.mem_closedBall, dist_eq_norm] using hw
     have hdg : DifferentiableOn ℂ g (Metric.ball c 4) :=
       (hg_an.mono (Metric.ball_subset_ball (by norm_num))).differentiableOn
-    have hg0 : 0 ∉ g '' Metric.ball c 4 := by
-      rintro ⟨w, hw, hw0⟩; exact hg_ne w (Metric.ball_subset_closedBall hw) hw0
-    obtain ⟨L₀, hL₀_diff, hL₀_exp⟩ :=
-      TauCeti.exists_differentiableOn_eqOn_exp_comp hU_sc isOpen_ball hdg hg0
-    let L : ℂ → ℂ := fun w ↦ L₀ w - L₀ c + Complex.log (g c)
-    have hc4 : c ∈ Metric.ball c 4 := Metric.mem_ball_self (by norm_num)
-    have hL_diff : DifferentiableOn ℂ L (Metric.ball c 4) :=
-      (hL₀_diff.sub_const (L₀ c)).add_const (Complex.log (g c))
-    have hL_exp : EqOn (Complex.exp ∘ L) g (Metric.ball c 4) := fun w hw ↦ by
-      dsimp only [Function.comp_apply, L]
-      rw [Complex.exp_add, Complex.exp_sub,
-        Complex.exp_log (hg_ne c (Metric.ball_subset_closedBall hc4))]
-      have h1 : Complex.exp (L₀ w) = g w := hL₀_exp hw
-      have h2 : Complex.exp (L₀ c) = g c := hL₀_exp hc4
-      rw [h1, h2, div_mul_cancel₀ _ (hg_ne c (Metric.ball_subset_closedBall hc4))]
-    have hL_re : ∀ w ∈ Metric.ball c 4, (L w).re ≤ Real.log M₇ := fun w hw ↦ by
-      have hnorm : Real.exp (L w).re = ‖g w‖ := by
-        rw [← Complex.norm_exp]; exact congrArg norm (hL_exp hw)
-      have hre_eq : (L w).re = Real.log ‖g w‖ := by rw [← hnorm, Real.log_exp]
-      rw [hre_eq]
-      exact Real.log_le_log (norm_pos_iff.mpr (hg_ne w (Metric.ball_subset_closedBall hw)))
-        (hg_cb5 w ((Metric.ball_subset_closedBall).trans
-          (Metric.closedBall_subset_closedBall (by norm_num)) hw))
-    have hLc_norm : ‖L c‖ ≤ M_log := by
-      rw [show L c = Complex.log (g c) by simp [L]]
-      have htri := Complex.norm_le_abs_re_add_abs_im (Complex.log (g c))
-      have him : |(Complex.log (g c)).im| ≤ Real.pi := by
-        rw [Complex.log_im]; exact Complex.abs_arg_le_pi _
-      have hre : |(Complex.log (g c)).re| ≤ max |Real.log δ₂| |Real.log M₇| := by
-        rw [Complex.log_re]
-        have h1 : Real.log δ₂ ≤ Real.log ‖g c‖ := Real.log_le_log hδ₂ hgc_ge
-        have h2 : Real.log ‖g c‖ ≤ Real.log M₇ :=
-          Real.log_le_log (hδ₂.trans_le hgc_ge)
-            (hg_cb5 c (Metric.mem_closedBall_self (by norm_num)))
-        exact abs_le.mpr
-          ⟨by linarith [neg_abs_le (Real.log δ₂), le_max_left |Real.log δ₂| |Real.log M₇|],
-           by linarith [le_abs_self (Real.log M₇), le_max_right |Real.log δ₂| |Real.log M₇|]⟩
-      dsimp [M_log]; linarith
-    have hL_bc : ∀ z ∈ Metric.closedBall c (37 / 10), ‖L z‖ ≤ C_bc := fun z hz ↦ by
-      let f : ℂ → ℂ := fun u ↦ L (c + u)
-      have hbound := Complex.norm_le_borelCaratheodory_closedBall (f := f) (M := Real.log M₇)
-        (r := 37 / 10) (R := 4) (z := z - c) (by norm_num) (by norm_num)
-        (hL_diff.comp (differentiable_const c |>.add differentiable_id).differentiableOn
-          (fun u hu ↦ by simpa [Metric.mem_ball, dist_eq_norm] using hu))
-        (fun u hu ↦ hL_re (c + u) (by simpa [Metric.mem_ball, dist_eq_norm] using hu))
-        (by simpa [Metric.mem_closedBall, dist_eq_norm] using hz)
-      rw [show f (z - c) = L z by simp [f], show ‖f 0‖ = ‖L c‖ by simp [f]] at hbound
-      exact hbound.trans (by dsimp [C_bc]; gcongr)
-    intro w hw
-    have hsub_cb : Metric.closedBall w (1 / 5) ⊆ Metric.closedBall c (37 / 10) := fun z hz ↦ by
-      rw [Metric.mem_closedBall] at hz hw ⊢
-      linarith [dist_triangle z w c]
-    have hcb_ball : Metric.closedBall c (37 / 10) ⊆ Metric.ball c 4 :=
-      Metric.closedBall_subset_ball (by norm_num)
-    have hderiv_eq : deriv L w = (2 * Real.pi * Complex.I : ℂ)⁻¹ •
-        ∮ z in C(w, 1 / 5), (1 / (z - w) ^ 2) • L z := by
-      have hcauchy := (hL_diff.mono (hsub_cb.trans hcb_ball)).deriv_eq_smul_circleIntegral
-        (by norm_num)
-      rw [hcauchy, smul_smul, inv_mul_cancel₀ (by simp [Real.pi_ne_zero, Complex.I_ne_zero]),
-        one_smul]
-    have hderiv_le : ‖deriv L w‖ ≤ 5 * C_bc := by
-      rw [hderiv_eq]
-      have hsphere_le : ∀ z ∈ Metric.sphere w (1 / 5), ‖(1 / (z - w) ^ 2) • L z‖ ≤ 25 * C_bc := by
-        intro z hz
-        have hz_dist : ‖z - w‖ = 1 / 5 := by simpa [Metric.mem_sphere, dist_eq_norm] using hz
-        rw [norm_smul, one_div, norm_inv, norm_pow, hz_dist]
-        calc ((1 / 5 : ℝ) ^ 2)⁻¹ * ‖L z‖ = 25 * ‖L z‖ := by norm_num
-          _ ≤ 25 * C_bc := mul_le_mul_of_nonneg_left
-              (hL_bc z (hsub_cb (Metric.sphere_subset_closedBall hz))) (by norm_num)
-      have hnorm := circleIntegral.norm_two_pi_i_inv_smul_integral_le_of_norm_le_const
-        (R := (1 / 5 : ℝ)) (C := 25 * C_bc) (by norm_num) hsphere_le
-      linarith
-    have hlog_eq := TauCeti.deriv_eq_logDeriv_of_eqOn_exp_comp isOpen_ball hL_diff hL_exp
-      (hcb_ball (hsub_cb (Metric.mem_closedBall_self (by norm_num))))
-    exact (hlog_eq ▸ hderiv_le).trans (le_max_left _ _)
+    have hg0 : ∀ u ∈ Metric.ball c 4, g u ≠ 0 := fun u hu ↦
+      hg_ne u (Metric.ball_subset_closedBall hu)
+    have hM : ∀ u ∈ Metric.ball c 4, ‖g u‖ ≤ (M₇ / δ₂) * ‖g c‖ := fun u hu ↦ by
+      have hu5 : u ∈ Metric.closedBall c 5 :=
+        (Metric.ball_subset_closedBall.trans
+          (Metric.closedBall_subset_closedBall (by norm_num))) hu
+      have h1 : ‖g u‖ ≤ M₇ := hg_cb5 u hu5
+      have h2 : M₇ = (M₇ / δ₂) * δ₂ := (div_mul_cancel₀ M₇ hδ₂.ne').symm
+      calc ‖g u‖ ≤ (M₇ / δ₂) * δ₂ := h2 ▸ h1
+        _ ≤ (M₇ / δ₂) * ‖g c‖ :=
+          mul_le_mul_of_nonneg_left hgc_ge (div_nonneg (hδ₂.le.trans hδ₂_M₇) hδ₂.le)
+    have hbound := Complex.norm_logDeriv_le_of_forall_mem_ball_norm_le_mul hdg hg0 hM
+      (lt_of_le_of_lt hw_le (by norm_num))
+    have hlog_nn : 0 ≤ Real.log (M₇ / δ₂) := Real.log_nonneg ((one_le_div hδ₂).mpr hδ₂_M₇)
+    have hcoef : 4 * (4 + ‖w - c‖) / (4 - ‖w - c‖) ^ 2 ≤ 120 := by
+      rw [div_le_iff₀ (sq_pos_of_pos (by linarith))]
+      nlinarith
+    exact hbound.trans (mul_le_mul_of_nonneg_right hcoef hlog_nn)
   refine ⟨x, hx_mem, fun y ↦ ?_, fun y ↦ ?_⟩
   · by_cases hy : y = 0
     · subst hy; intro h0
@@ -602,54 +570,46 @@ theorem norm_logSecular_strip_bound_exists [Fintype BEdge] [DecidableEq BEdge] [
         have hsep := hx_sep w hwS
         rw [show w.re = x by simp [w], sub_self, abs_zero] at hsep
         linarith [show (0 : ℝ) < 1 / (2 * (N₀ + 1 : ℝ)) by positivity]
-      let B : ℂ → ℂ := ∏ s ∈ S, fun z ↦ blaschkeFactor c s z ^ analyticOrderNatAt G.secularDet s
+      let B : ℂ → ℂ := ∏ s ∈ S, fun z ↦
+        (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹ ^ analyticOrderNatAt G.secularDet s
       have hev_eq : G.secularDet =ᶠ[𝓝 w] fun z ↦ g z * B z := by
         filter_upwards [isOpen_ball.mem_nhds hw_ball6] with z hz
         simpa only [B, Finset.prod_apply] using hfac z hz
       have hB_ne : B w ≠ 0 := by
         simp only [B, Finset.prod_apply]
         exact Finset.prod_ne_zero_iff.mpr fun s hs ↦ pow_ne_zero _
-          (blaschkeFactor_ne_zero (hS_cb s hs) hw_ball6 fun h ↦ hw_not_mem (h ▸ hs))
+          (inv_canonicalFactor_ne_zero (hS_cb s hs) hw_ball6 fun h ↦ hw_not_mem (h ▸ hs))
       have hlog_mul : logDeriv G.secularDet w = logDeriv g w + logDeriv B w := by
         rw [(logDeriv_congr_nhds hev_eq).eq_of_nhds]
         exact logDeriv_fun_mul w (hg_ne w hw_cb4) hB_ne (hg_an w hw_ball6).differentiableAt
           (Finset.analyticAt_prod S fun s hs ↦
-            (analyticAt_blaschkeFactor (hS_cb s hs) hw_ball6).pow _).differentiableAt
+            (analyticAt_inv_canonicalFactor (hS_cb s hs) hw_ball6).pow _).differentiableAt
       have hlog_B : logDeriv B w =
-          ∑ s ∈ S, (analyticOrderNatAt G.secularDet s : ℂ) * logDeriv (blaschkeFactor c s) w := by
+          ∑ s ∈ S, (analyticOrderNatAt G.secularDet s : ℂ) *
+            logDeriv (fun z ↦ (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹) w := by
         have hB_eq : B =
-            ∏ s ∈ S, fun z ↦ blaschkeFactor c s z ^ analyticOrderNatAt G.secularDet s := rfl
+            ∏ s ∈ S, fun z ↦
+              (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹ ^
+                analyticOrderNatAt G.secularDet s := rfl
         rw [hB_eq, logDeriv_prod]
         · refine Finset.sum_congr rfl fun s hs ↦ ?_
-          have hne : w ≠ s := fun h ↦ hw_not_mem (h ▸ hs)
-          have hbf_ne := blaschkeFactor_ne_zero (hS_cb s hs) hw_ball6 hne
-          have hpow := ((analyticAt_blaschkeFactor (hS_cb s hs) hw_ball6).differentiableAt
-            |>.hasDerivAt.pow (analyticOrderNatAt G.secularDet s)).deriv
-          rw [logDeriv_apply]
-          change deriv (blaschkeFactor c s ^ analyticOrderNatAt G.secularDet s) w /
-              (blaschkeFactor c s w ^ analyticOrderNatAt G.secularDet s) =
-            (analyticOrderNatAt G.secularDet s : ℂ) * logDeriv (blaschkeFactor c s) w
-          rcases Nat.eq_zero_or_pos (analyticOrderNatAt G.secularDet s) with hn0 | hn_pos
-          · simp [hn0]
-          · rw [hpow, show blaschkeFactor c s w ^ analyticOrderNatAt G.secularDet s =
-                blaschkeFactor c s w ^ (analyticOrderNatAt G.secularDet s - 1) *
-                  blaschkeFactor c s w by
-              conv_lhs => rw [← Nat.sub_add_cancel hn_pos, pow_succ], logDeriv_apply]
-            field_simp [hbf_ne]
+          exact logDeriv_fun_pow
+            (analyticAt_inv_canonicalFactor (hS_cb s hs) hw_ball6).differentiableAt _
         · exact fun s hs ↦ pow_ne_zero _
-            (blaschkeFactor_ne_zero (hS_cb s hs) hw_ball6 fun h ↦ hw_not_mem (h ▸ hs))
+            (inv_canonicalFactor_ne_zero (hS_cb s hs) hw_ball6 fun h ↦ hw_not_mem (h ▸ hs))
         · exact fun s hs ↦
-            (analyticAt_blaschkeFactor (hS_cb s hs) hw_ball6).differentiableAt.pow _
+            ((analyticAt_inv_canonicalFactor (hS_cb s hs) hw_ball6).pow _).differentiableAt
       have hlog_B_norm : ‖logDeriv B w‖ ≤ (N₀ : ℝ) * (2 * (N₀ + 1 : ℝ) + 1) := by
         rw [hlog_B]
         refine (norm_sum_le _ _).trans ?_
-        calc ∑ s ∈ S, ‖(analyticOrderNatAt G.secularDet s : ℂ) * logDeriv (blaschkeFactor c s) w‖
+        calc ∑ s ∈ S, ‖(analyticOrderNatAt G.secularDet s : ℂ) *
+                logDeriv (fun z ↦ (Complex.canonicalFactor 5 (s - c) (z - c))⁻¹) w‖
             ≤ ∑ s ∈ S, (analyticOrderNatAt G.secularDet s : ℝ) * (2 * (N₀ + 1 : ℝ) + 1) := by
               refine Finset.sum_le_sum fun s hs ↦ ?_
               rw [norm_mul, Complex.norm_natCast]
               refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
               have hne : w ≠ s := fun h ↦ hw_not_mem (h ▸ hs)
-              have hbf_le := norm_logDeriv_blaschkeFactor_le (hS_cb s hs) hw_cb35 hne
+              have hbf_le := norm_logDeriv_inv_canonicalFactor_le (hS_cb s hs) hw_cb35 hne
               have hre_le : (1 : ℝ) / (2 * (N₀ + 1 : ℝ)) ≤ ‖w - s‖ :=
                 (hx_sep s hs).trans ((show (w - s).re = x - s.re by simp [w]) ▸
                   Complex.abs_re_le_norm (w - s))
@@ -745,58 +705,58 @@ positive real zeros `r > 0` of `G.secularDet`. -/
 theorem summable_analyticOrderNatAt_secularDet_inv_sq [Fintype BEdge] [DecidableEq BEdge]
     [Nonempty BEdge] {G : MetricGraph V BEdge Empty} (hG : G.IsConnected) :
     Summable (fun r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } ↦
-      (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ) * (1 + r.1 ^ 2)⁻¹) := by
+      (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ) * (1 + r.val ^ 2)⁻¹) := by
   classical
   obtain ⟨N₀, hband⟩ := secularDet_zero_count_band_le hG
   let f : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } → ℝ := fun r ↦
-    (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ) * (1 + r.1 ^ 2)⁻¹
+    (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ) * (1 + r.val ^ 2)⁻¹
   refine summable_of_sum_le (fun _ ↦ by positivity)
     (c := (N₀ : ℝ) * ∑' n : ℕ, (1 + (n : ℝ) ^ 2)⁻¹) fun F ↦ ?_
-  let M : ℕ := F.sup (fun r ↦ ⌊r.1⌋₊)
+  let M : ℕ := F.sup (fun r ↦ ⌊r.val⌋₊)
   have hF_part : ∑ r ∈ F, f r =
-      ∑ n ∈ Finset.range (M + 1), ∑ r ∈ F.filter (fun r ↦ ⌊r.1⌋₊ = n), f r := by
+      ∑ n ∈ Finset.range (M + 1), ∑ r ∈ F.filter (fun r ↦ ⌊r.val⌋₊ = n), f r := by
     rw [← Finset.sum_fiberwise_of_maps_to (s := F) (t := Finset.range (M + 1))
-      (g := fun r ↦ ⌊r.1⌋₊)]
+      (g := fun r ↦ ⌊r.val⌋₊)]
     intro r hr
-    exact Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := fun r ↦ ⌊r.1⌋₊) hr))
+    exact Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := fun r ↦ ⌊r.val⌋₊) hr))
   rw [hF_part]
   have hn_le : ∀ n ∈ Finset.range (M + 1),
-      ∑ r ∈ F.filter (fun r ↦ ⌊r.1⌋₊ = n), f r ≤ (N₀ : ℝ) * (1 + (n : ℝ) ^ 2)⁻¹ := by
+      ∑ r ∈ F.filter (fun r ↦ ⌊r.val⌋₊ = n), f r ≤ (N₀ : ℝ) * (1 + (n : ℝ) ^ 2)⁻¹ := by
     intro n _
     obtain ⟨S, hS_mem, hS_sum⟩ := hband (n : ℝ)
-    let Fn := F.filter (fun r ↦ ⌊r.1⌋₊ = n)
-    have hFn_inv : ∀ r ∈ Fn, (1 + r.1 ^ 2)⁻¹ ≤ (1 + (n : ℝ) ^ 2)⁻¹ := by
+    let Fn := F.filter (fun r ↦ ⌊r.val⌋₊ = n)
+    have hFn_inv : ∀ r ∈ Fn, (1 + r.val ^ 2)⁻¹ ≤ (1 + (n : ℝ) ^ 2)⁻¹ := by
       intro r hr
-      have hnr : (n : ℝ) ≤ r.1 := (Finset.mem_filter.mp hr).2 ▸ Nat.floor_le r.2.1.le
+      have hnr : (n : ℝ) ≤ r.val := (Finset.mem_filter.mp hr).2 ▸ Nat.floor_le r.property.1.le
       refine inv_anti₀ (by positivity) ?_
       have hn_nn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
       nlinarith
-    have hFn_sub : Fn.image (fun r ↦ (r.1 : ℂ)) ⊆ S := by
+    have hFn_sub : Fn.image (fun r ↦ (r.val : ℂ)) ⊆ S := by
       intro z hz
       rcases Finset.mem_image.mp hz with ⟨r, hr, rfl⟩
-      have hfl : ⌊r.1⌋₊ = n := (Finset.mem_filter.mp hr).2
-      have hnr : (n : ℝ) ≤ r.1 := hfl ▸ Nat.floor_le r.2.1.le
-      have hr1 : r.1 < (n : ℝ) + 1 := by simpa [hfl] using Nat.lt_floor_add_one r.1
-      exact hS_mem _ (secularDet_real_zero_mem_closedBall G n hnr hr1.le) r.2.2
+      have hfl : ⌊r.val⌋₊ = n := (Finset.mem_filter.mp hr).2
+      have hnr : (n : ℝ) ≤ r.val := hfl ▸ Nat.floor_le r.property.1.le
+      have hr1 : r.val < (n : ℝ) + 1 := by simpa [hfl] using Nat.lt_floor_add_one r.val
+      exact hS_mem _ (secularDet_real_zero_mem_closedBall G n hnr hr1.le) r.property.2
     have hinj : Function.Injective
-        (fun r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } ↦ (r.1 : ℂ)) :=
+        (fun r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } ↦ (r.val : ℂ)) :=
       fun _ _ hab ↦ Subtype.ext (Complex.ofReal_injective hab)
     have hsum_ord :
-        (∑ r ∈ Fn, (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ)) ≤ (N₀ : ℝ) := by
-      calc ∑ r ∈ Fn, (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ)
-          = ∑ z ∈ Fn.image (fun r ↦ (r.1 : ℂ)), (analyticOrderNatAt G.secularDet z : ℝ) := by
+        (∑ r ∈ Fn, (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ)) ≤ (N₀ : ℝ) := by
+      calc ∑ r ∈ Fn, (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ)
+          = ∑ z ∈ Fn.image (fun r ↦ (r.val : ℂ)), (analyticOrderNatAt G.secularDet z : ℝ) := by
             rw [Finset.sum_image (fun a _ b _ h ↦ hinj h)]
         _ ≤ ∑ z ∈ S, (analyticOrderNatAt G.secularDet z : ℝ) :=
             Finset.sum_le_sum_of_subset_of_nonneg hFn_sub (fun _ _ _ ↦ by positivity)
         _ ≤ (N₀ : ℝ) := by exact_mod_cast hS_sum
     calc ∑ r ∈ Fn, f r
-        ≤ ∑ r ∈ Fn, (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ) * (1 + (n : ℝ) ^ 2)⁻¹ :=
+        ≤ ∑ r ∈ Fn, (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ) * (1 + (n : ℝ) ^ 2)⁻¹ :=
           Finset.sum_le_sum fun r hr ↦ mul_le_mul_of_nonneg_left (hFn_inv r hr) (by positivity)
-      _ = (∑ r ∈ Fn, (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ)) * (1 + (n : ℝ) ^ 2)⁻¹ := by
+      _ = (∑ r ∈ Fn, (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ)) * (1 + (n : ℝ) ^ 2)⁻¹ := by
           rw [Finset.sum_mul]
       _ ≤ (N₀ : ℝ) * (1 + (n : ℝ) ^ 2)⁻¹ :=
           mul_le_mul_of_nonneg_right hsum_ord (by positivity)
-  calc ∑ n ∈ Finset.range (M + 1), ∑ r ∈ F.filter (fun r ↦ ⌊r.1⌋₊ = n), f r
+  calc ∑ n ∈ Finset.range (M + 1), ∑ r ∈ F.filter (fun r ↦ ⌊r.val⌋₊ = n), f r
       ≤ ∑ n ∈ Finset.range (M + 1), (N₀ : ℝ) * (1 + (n : ℝ) ^ 2)⁻¹ := Finset.sum_le_sum hn_le
     _ = (N₀ : ℝ) * ∑ n ∈ Finset.range (M + 1), (1 + (n : ℝ) ^ 2)⁻¹ := by rw [Finset.mul_sum]
     _ ≤ (N₀ : ℝ) * ∑' n : ℕ, (1 + (n : ℝ) ^ 2)⁻¹ :=
@@ -810,16 +770,16 @@ theorem countable_secularDet_pos_zeros [Fintype BEdge] [DecidableEq BEdge] [None
     Countable { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } := by
   have hsum := summable_analyticOrderNatAt_secularDet_inv_sq hG
   have hsupp : Function.support (fun r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } ↦
-      (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℝ) * (1 + r.1 ^ 2)⁻¹) = Set.univ := by
+      (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℝ) * (1 + r.val ^ 2)⁻¹) = Set.univ := by
     ext r
     simp only [Function.mem_support, Set.mem_univ, iff_true, ne_eq, mul_eq_zero,
       Nat.cast_eq_zero, inv_eq_zero, not_or]
     refine ⟨?_, by positivity⟩
     intro hord
-    have hat : analyticOrderAt G.secularDet (r.1 : ℂ) = 0 := by
+    have hat : analyticOrderAt G.secularDet (r.val : ℂ) = 0 := by
       rw [← Nat.cast_analyticOrderNatAt (analyticOrderAt_secularDet_ne_top hG _), hord]
       rfl
-    exact ((G.analyticAt_secularDet _).analyticOrderAt_eq_zero.mp hat) r.2.2
+    exact ((G.analyticAt_secularDet _).analyticOrderAt_eq_zero.mp hat) r.property.2
   have hc := hsum.countable_support
   rw [hsupp] at hc
   exact Set.countable_univ_iff.mp hc

@@ -58,6 +58,11 @@ rates, Youden's $J$ statistic, and exact bridges to normalized total-variation d
   `ProbabilityTheory.probTvDist_bool_prod_eq_half_youdenJ`,
   `ProbabilityTheory.distributionalAuc_boolCond_eq`,
   `ProbabilityTheory.youdenJ_eq_two_mul_distributionalAuc_boolCond_sub_half`.
+
+## References
+
+* Zachary Robertson, Sanmi Koyejo, *Let's Measure Information Step-by-Step: AI-Based Evaluation
+  Beyond Vibes*, arXiv:2508.05469 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

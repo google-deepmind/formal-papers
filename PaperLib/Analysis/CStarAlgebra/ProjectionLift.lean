@@ -68,6 +68,11 @@ $C^*$-algebras and Hilbert-space operator algebras $\mathcal{B}(H)$:
 - `CStarAlgebra.witness_fin_two_realRankZero_and_unitary_path`,
   `ContinuousLinearMap.witness_lp_nat_two_noncompact_projections`: concrete witnesses on
   $\mathbb{C}^2$ (`EuclideanSpace ℂ (Fin 2)`) and $\ell^2(\mathbb{N}, \mathbb{C})$.
+
+## References
+
+* Shanwen Hu, Yifeng Xue, *Completeness of $n$--tuple of projections in $C^*$--algebras*,
+  arXiv:1210.4670 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -531,8 +536,8 @@ theorem exists_isStarProjection_lift_of_surjective {A B : Type*} [CStarAlgebra A
 private def cornerStarAlgHom {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
     (π : A →⋆ₐ[ℂ] B) {p : A} (hp : IsStarProjection p) :
     hp.corner →⋆ₐ[ℂ] (hp.map π).corner where
-  toFun x := ⟨π x.1, by
-    rw [(hp.map π).mem_corner_iff, ← map_mul, ← map_mul, hp.mem_corner_iff.mp x.2]⟩
+  toFun x := ⟨π x.val, by
+    rw [(hp.map π).mem_corner_iff, ← map_mul, ← map_mul, hp.mem_corner_iff.mp x.property]⟩
   map_one' := Subtype.ext rfl
   map_mul' _ _ := Subtype.ext (map_mul π _ _)
   map_zero' := Subtype.ext (map_zero π)
@@ -614,7 +619,7 @@ private lemma exists_orthogonal_projection_lift_succ :
           induction j using Fin.cases with
           | zero => exact absurd rfl hij
           | succ j' =>
-            have hm := hp.mem_corner_iff.mp (R_tail j').2
+            have hm := hp.mem_corner_iff.mp (R_tail j').property
             calc R₀ * (R_tail j' : A) = R₀ * (p * (R_tail j' : A) * p) := by
                   conv_lhs => rw [← hm]
               _ = (R₀ * (1 - R₀)) * ((R_tail j' : A) * p) := by simp only [p, mul_assoc]
@@ -622,7 +627,7 @@ private lemma exists_orthogonal_projection_lift_succ :
         | succ i' =>
           induction j using Fin.cases with
           | zero =>
-            have hm := hp.mem_corner_iff.mp (R_tail i').2
+            have hm := hp.mem_corner_iff.mp (R_tail i').property
             calc (R_tail i' : A) * R₀ = (p * (R_tail i' : A) * p) * R₀ := by
                   conv_lhs => rw [← hm]
               _ = p * (R_tail i' : A) * ((1 - R₀) * R₀) := by simp only [p, mul_assoc]
@@ -746,7 +751,7 @@ theorem unitary_mem_pathComponentOne_continuousLinearMap {H : Type*} [NormedAddC
     [InnerProductSpace ℂ H] [CompleteSpace H] (u : unitary (H →L[ℂ] H)) :
     u ∈ Subgroup.pathComponentOne (unitary (H →L[ℂ] H)) := by
   let U : H →L[ℂ] H := (u : H →L[ℂ] H)
-  have hU_mem : U ∈ unitary (H →L[ℂ] H) := u.2
+  have hU_mem : U ∈ unitary (H →L[ℂ] H) := u.property
   have hU_star_mul : star U * U = 1 := Unitary.star_mul_self_of_mem hU_mem
   have hU_mul_star : U * star U = 1 := Unitary.mul_star_self_of_mem hU_mem
   have hU_comm_star : Commute U (star U) := hU_mul_star.trans hU_star_mul.symm
@@ -1150,14 +1155,14 @@ private lemma not_isCompactOperator_diagonalCLM_modSeq {n : ℕ} (hn : 1 ≤ n) 
         apply hm
         have h1 : (n * m₁ + i.val) / n = (n * m₂ + i.val) / n := by
           simpa [mul_comm] using congrArg (· / n) heq
-        simp only [Nat.mul_add_div hn, Nat.div_eq_of_lt i.2, add_zero] at h1
+        simp only [Nat.mul_add_div hn, Nat.div_eq_of_lt i.isLt, add_zero] at h1
         exact h1
       rw [lp.inner_single_left, lp.single_apply, Pi.single_eq_of_ne hne, inner_zero_right]
   have hTv : ∀ m : ℕ, lp.diagonalCLM (p := 2) (modSeq n i) (v m) = (1 : ℂ) • v m := fun m ↦ by
     dsimp only [v]
     rw [lp.diagonalCLM_single, modSeq_apply,
       show (m * n + i.val) % n = i.val from by
-        rw [Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod, Nat.mod_eq_of_lt i.2]]
+        rw [Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod, Nat.mod_eq_of_lt i.isLt]]
     simp
   have hfin := hK.finite_setOf_le_norm_of_orthonormal hv_ortho hTv (δ := 1) zero_lt_one
   have huniv : {m : ℕ | (1 : ℝ) ≤ ‖(1 : ℂ)‖} = Set.univ := by ext; simp
@@ -1192,7 +1197,7 @@ theorem exists_orthogonal_noncompact_projections (H : Type*) [NormedAddCommGroup
     have hmul : P i * P j = 0 := by
       ext x k
       rw [mul_def, comp_apply, lp.diagonalCLM_apply, lp.diagonalCLM_apply, modSeq_apply,
-        modSeq_apply, zero_apply, lp.coeFn_zero, Pi.zero_apply]
+        modSeq_apply, zero_apply, FunLike.coe_zero, Pi.zero_apply]
       have hne : i.val ≠ j.val := Fin.val_injective.ne hij
       by_cases hi : k % n = i.val
       · simp [hi, hne]
@@ -1201,8 +1206,7 @@ theorem exists_orthogonal_noncompact_projections (H : Type*) [NormedAddCommGroup
   · rw [← map_sum]
     have hsum : ∑ i : Fin n, P i = 1 := by
       ext x k
-      simp only [sum_apply, lp.coeFn_sum, Finset.sum_apply, P, lp.diagonalCLM_apply, modSeq_apply,
-        one_apply_eq_self]
+      simp only [sum_apply, P, lp.diagonalCLM_apply, modSeq_apply, one_apply_eq_self]
       have hklt : k % n < n := Nat.mod_lt k hn
       rw [Finset.sum_eq_single ⟨k % n, hklt⟩
         (fun j _ hj ↦ by

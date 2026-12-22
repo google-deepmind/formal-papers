@@ -50,6 +50,11 @@ and closure properties and planar Euclidean witnesses for countably `k`-rectifia
   `MeasureTheory.isRectifiableMeasure_restrict_planarUnitSegment`,
   `MeasureTheory.not_isRectifiableMeasure_volume_euclideanSpace_fin_two`: closure properties and
   Euclidean witnesses for countably `k`-rectifiable measures.
+
+## References
+
+* Michael Dymond, Olga Maleva, *Extreme non-differentiability of typical Lipschitz mappings*,
+  arXiv:2504.04117 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -168,7 +173,7 @@ theorem purelyUnrectifiable_iff_forall_lipschitzOnWith :
       simpa only [hg ⟨x, hx⟩, hg ⟨y, hy⟩, Subtype.edist_eq] using hf ⟨x, hx⟩ ⟨y, hy⟩
     have himg : g '' A = range f := Set.ext fun _ ↦
       ⟨by rintro ⟨x, hx, rfl⟩; exact ⟨⟨x, hx⟩, (hg ⟨x, hx⟩).symm⟩,
-        by rintro ⟨x, rfl⟩; exact ⟨x.1, x.2, hg x⟩⟩
+        by rintro ⟨x, rfl⟩; exact ⟨x.val, x.property, hg x⟩⟩
     simpa only [himg] using h A g K hlip
 
 /-- Every `μHE[k]`-null set is purely `k`-unrectifiable. -/
@@ -227,7 +232,7 @@ theorem PurelyUnrectifiable.iUnion {ι : Type*} [Countable ι] {U : ι → Set X
 theorem PurelyUnrectifiable.sUnion {𝒞 : Set (Set X)} (h𝒞 : 𝒞.Countable)
     (hU : ∀ U ∈ 𝒞, PurelyUnrectifiable k U) : PurelyUnrectifiable k (⋃₀ 𝒞) := by
   have : Countable 𝒞 := h𝒞.to_subtype
-  rw [sUnion_eq_iUnion]; exact PurelyUnrectifiable.iUnion fun U ↦ hU U.1 U.2
+  rw [sUnion_eq_iUnion]; exact PurelyUnrectifiable.iUnion fun U ↦ hU U.val U.property
 
 /-- Binary unions of purely `k`-unrectifiable sets are purely `k`-unrectifiable. -/
 theorem PurelyUnrectifiable.union (hU : PurelyUnrectifiable k U) (hV : PurelyUnrectifiable k V) :
@@ -383,7 +388,7 @@ private lemma exists_closure_lipschitzWith_extension {k : ℕ}
   have hι_ui : IsUniformInducing ι := hι_iso.isUniformInducing
   have hι_dense : DenseRange ι := fun x ↦ mem_closure_iff.mpr fun V hV hxV ↦ by
     obtain ⟨W, hW_open, rfl⟩ := isOpen_induced_iff.mp hV
-    obtain ⟨y, hyW, hyA⟩ := mem_closure_iff.mp x.2 W hW_open hxV
+    obtain ⟨y, hyW, hyA⟩ := mem_closure_iff.mp x.property W hW_open hxV
     exact ⟨⟨y, subset_closure hyA⟩, hyW, ⟨⟨y, hyA⟩, rfl⟩⟩
   obtain ⟨g, hg_uc, hg_eq⟩ :
       ∃ g : closure A → X, UniformContinuous g ∧ ∀ x : A, g (ι x) = f x :=
@@ -416,7 +421,7 @@ private lemma exists_closure_lipschitzWith_extension {k : ℕ}
     have huniv : (univ : Set (closure A)) = ⋃ m : ℕ, C m := Set.ext fun x ↦ by
       simp only [mem_univ, mem_iUnion, C, mem_preimage, Metric.mem_closedBall, dist_zero_right,
         true_iff]
-      exact exists_nat_ge ‖x.1‖
+      exact exists_nat_ge ‖x.val‖
     rw [← image_univ, huniv, image_iUnion]
     exact MeasurableSet.iUnion fun m ↦ ((hC_comp m).image hg_cont).isClosed.measurableSet
   exact ⟨g, hg_lip, hrange, hmeas⟩

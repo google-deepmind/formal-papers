@@ -90,6 +90,8 @@ All public declarations live in `namespace PaperLib.SimpleGraph`.
   `doi:10.1007/978-3-662-53622-3`.
 - J. A. Bondy and U. S. R. Murty (2007), *Graph Theory*, Graduate Texts in Mathematics, Springer,
   `doi:10.1007/978-1-84628-970-5`.
+* Nursultan Kuanyshov, Islam Yeginbay, *Arboricity and Simplicial Geometric Category of Wedges
+  and Joins of Graphs*, arXiv:2609.20606 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -145,15 +147,16 @@ private lemma exists_acyclic_edgePartition_card_edgeFinset [Fintype V] (G : Simp
   classical
   let eqv : Fin #G.edgeFinset ≃ G.edgeFinset :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe G.edgeFinset)).symm
-  let F : Fin #G.edgeFinset → SimpleGraph V := fun i ↦ fromEdgeSet {(eqv i).1}
-  have hedge : ∀ i, (F i).edgeSet = {(eqv i).1} := fun i ↦
-    edgeSet_fromEdgeSet_of_subset (Set.singleton_subset_iff.mpr (mem_edgeFinset.mp (eqv i).2))
+  let F : Fin #G.edgeFinset → SimpleGraph V := fun i ↦ fromEdgeSet {(eqv i).val}
+  have hedge : ∀ i, (F i).edgeSet = {(eqv i).val} := fun i ↦
+    edgeSet_fromEdgeSet_of_subset (Set.singleton_subset_iff.mpr (mem_edgeFinset.mp
+        (eqv i).property))
   refine ⟨F, ?_, ?_, ?_, ?_⟩
   · intro i v c hc
     have hlen : 3 ≤ c.length := hc.three_le_length
     have hcard : c.edges.toFinset.card = c.length := by
       rw [List.toFinset_card_of_nodup hc.isTrail.edges_nodup, Walk.length_edges]
-    have hsub : c.edges.toFinset ⊆ {(eqv i).1} := fun e he ↦ by
+    have hsub : c.edges.toFinset ⊆ {(eqv i).val} := fun e he ↦ by
       rw [Finset.mem_singleton]
       have heF : e ∈ (F i).edgeSet := c.edges_subset_edgeSet (List.mem_toFinset.mp he)
       rwa [hedge i, Set.mem_singleton_iff] at heF
@@ -162,13 +165,13 @@ private lemma exists_acyclic_edgePartition_card_edgeFinset [Fintype V] (G : Simp
   · intro i u v huv
     have he : s(u, v) ∈ (F i).edgeSet := huv
     rw [hedge i, Set.mem_singleton_iff] at he
-    exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).2)
+    exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).property)
   · ext u v
     rw [iSup_adj]
     refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun huv ↦ ?_⟩
     · have he : s(u, v) ∈ (F i).edgeSet := hi
       rw [hedge i, Set.mem_singleton_iff] at he
-      exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).2)
+      exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).property)
     · let e : G.edgeFinset := ⟨s(u, v), mem_edgeFinset.mpr huv⟩
       refine ⟨eqv.symm e, ?_⟩
       rw [← mem_edgeSet, hedge, eqv.apply_symm_apply]
@@ -405,7 +408,7 @@ theorem exists_subgraph_attains_reducedArboricity [Finite V] {G : SimpleGraph V}
   have hHind : H.IsInduced := fun _ hu _ hv huv ↦ ⟨hu, hv, huv⟩
   have hverts : H.verts.ncard = #S := by simp [H]
   have hiso : H.coe ≃g G.induce (S : Set V) :=
-    ⟨Equiv.refl _, fun {a b} ↦ ⟨fun h ↦ ⟨a.2, b.2, h⟩, fun h ↦ h.2.2⟩⟩
+    ⟨Equiv.refl _, fun {a b} ↦ ⟨fun h ↦ ⟨a.property, b.property, h⟩, fun h ↦ h.2.2⟩⟩
   have hedges : H.coe.edgeSet.ncard = (G.induce (S : Set V)).edgeSet.ncard := by
     rw [← H.coe.coe_edgeFinset, Set.ncard_coe_finset,
       ← (G.induce (S : Set V)).coe_edgeFinset, Set.ncard_coe_finset, hiso.card_edgeFinset_eq]

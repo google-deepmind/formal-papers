@@ -20,6 +20,11 @@ estimate on top of `PaperLib.Analysis.WalshFourier.StrongCesaro`.
   ENNReal.ofReal 1024 * ∫⁻ y in Set.Ico 0 1, ‖f y‖ₑ`.
 * `MeasureTheory.walshStrongCesaroMaximal_walshFun_zero_eq_one`,
   `MeasureTheory.walshStrongCesaroMaximal_walshFun_zero_le_one`: concrete witnesses on `w_0 = 1`.
+
+## References
+
+* Ushangi Goginava, *de la Vallée Poussin Means of Walsh-Fourier Expansions*, arXiv:2605.05135
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -35,10 +40,10 @@ section BadPartPairing
 private noncomputable def badPairingSeries (f : ℝ → ℝ) (t₀ : ℝ) (x : ℝ) : ℝ≥0∞ := by
   classical
   exact ∑' (ℓ : ℕ) (j : ℕ) (a : Bool) (c : Bool) (q : unitCZCubes f t₀),
-    if j ≤ ℓ ∧ unitCZInterval q.1 ⊆ dyadicBlock ℓ x then
+    if j ≤ ℓ ∧ unitCZInterval q.val ⊆ dyadicBlock ℓ x then
       ((2 : ℝ≥0∞) ^ (j + ℓ)) *
-        (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
-        (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1,
+        (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
+        (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val,
           ‖unitCZBadSum f t₀ y‖ₑ)
     else 0
 
@@ -48,23 +53,23 @@ private lemma measurable_badPairingSeries (f : ℝ → ℝ) (t₀ : ℝ) :
   have : Countable (unitCZCubes f t₀) := (Set.to_countable _).to_subtype
   change Measurable fun x ↦
     ∑' (ℓ : ℕ) (j : ℕ) (a : Bool) (c : Bool) (q : unitCZCubes f t₀),
-      if j ≤ ℓ ∧ unitCZInterval q.1 ⊆ dyadicBlock ℓ x then
+      if j ≤ ℓ ∧ unitCZInterval q.val ⊆ dyadicBlock ℓ x then
         ((2 : ℝ≥0∞) ^ (j + ℓ)) *
-          (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
-          (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1,
+          (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
+          (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val,
             ‖unitCZBadSum f t₀ y‖ₑ)
       else 0
   refine Measurable.tsum fun ℓ ↦ Measurable.tsum fun j ↦
     Measurable.tsum fun a ↦ Measurable.tsum fun c ↦ Measurable.tsum fun q ↦ ?_
   let F : ℕ → ℝ≥0∞ := fun k ↦
-    if j ≤ ℓ ∧ unitCZInterval q.1 ⊆ dyadicIco ℓ k then
-      ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
-        (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBadSum f t₀ y‖ₑ)
+    if j ≤ ℓ ∧ unitCZInterval q.val ⊆ dyadicIco ℓ k then
+      ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
+        (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBadSum f t₀ y‖ₑ)
     else 0
   have hcomp :
-      (fun x ↦ if j ≤ ℓ ∧ unitCZInterval q.1 ⊆ dyadicBlock ℓ x then
-          ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBadSum f t₀ y‖ₑ)
+      (fun x ↦ if j ≤ ℓ ∧ unitCZInterval q.val ⊆ dyadicBlock ℓ x then
+          ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBadSum f t₀ y‖ₑ)
         else 0) = F ∘ fun x : ℝ ↦ ⌊(2 : ℝ) ^ ℓ * x⌋₊ := by
     ext x; dsimp only [Function.comp_apply, F]; rw [dyadicBlock_def]
   rw [hcomp]
@@ -282,7 +287,7 @@ private lemma inv_two_pow_sum_sq_unitCZBadSum_le_badPairingSeries {f : ℝ → �
   rw [Finset.mul_sum]
   let Q_x := (unitCZBadCubesLt f t₀ m).filter (fun q ↦ unitCZInterval q ⊆ dyadicBlock ℓ x)
   let toCube : {q // q ∈ Q_x} → unitCZCubes f t₀ :=
-    fun q ↦ ⟨q.1, (mem_unitCZBadCubesLt_sub (Finset.mem_filter.1 q.2).1).1⟩
+    fun q ↦ ⟨q.val, (mem_unitCZBadCubesLt_sub (Finset.mem_filter.1 q.property).1).1⟩
   have hinj : Function.Injective toCube :=
     fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : unitCZCubes f t₀ → _) h)
   let F : Finset (unitCZCubes f t₀) := Q_x.attach.map ⟨toCube, hinj⟩
@@ -290,14 +295,14 @@ private lemma inv_two_pow_sum_sq_unitCZBadSum_le_badPairingSeries {f : ℝ → �
       ∑ q ∈ Q_x, ((2 : ℝ≥0∞) ^ (j + ℓ)) *
           ((∫⁻ z in unitCZInterval q, ‖unitCZBad f q z‖ₑ) *
             (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q, ‖unitCZBadSum f t₀ y‖ₑ)) =
-        ∑ q ∈ F, if j ≤ ℓ ∧ unitCZInterval q.1 ⊆ dyadicBlock ℓ x then
-          ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBadSum f t₀ y‖ₑ)
+        ∑ q ∈ F, if j ≤ ℓ ∧ unitCZInterval q.val ⊆ dyadicBlock ℓ x then
+          ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBadSum f t₀ y‖ₑ)
         else 0 := by
     rw [Finset.sum_map, ← Finset.sum_attach Q_x]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     dsimp only [Function.Embedding.coeFn_mk, toCube]
-    rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨hjℓ, (Finset.mem_filter.1 q.2).2⟩), mul_assoc]
+    rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨hjℓ, (Finset.mem_filter.1 q.property).2⟩), mul_assoc]
   exact hsum_F ▸ sum_le_tsum F
 
 private lemma sum_range_two_pow_div_le (s : ℕ) :
@@ -380,9 +385,9 @@ private lemma setLIntegral_badPairingSeries_le_mainTerm {f : ℝ → ℝ}
     ∫⁻ x in Set.Ico (0 : ℝ) 1 \ ⋃ q ∈ unitCZCubes f t₀, unitCZInterval q,
         badPairingSeries f t₀ x ≤
       ∑' (ℓ : ℕ) (j : ℕ) (a : Bool) (c : Bool) (q : unitCZCubes f t₀) (q' : unitCZCubes f t₀),
-        if j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧ j < unitCZLevel q'.1 then
-          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+        if j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧ j < unitCZLevel q'.val then
+          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
         else 0 := by
   classical
   have : Countable (unitCZCubes f t₀) := (Set.to_countable _).to_subtype
@@ -390,19 +395,19 @@ private lemma setLIntegral_badPairingSeries_le_mainTerm {f : ℝ → ℝ}
   let S : Set ℝ := Set.Ico (0 : ℝ) 1 \ Ω
   let μ : Measure ℝ := volume.restrict S
   have hmeas_piece : ∀ (ℓ j : ℕ) (a c : Bool) (q : unitCZCubes f t₀), Measurable fun x : ℝ ↦
-      if j ≤ ℓ ∧ unitCZInterval q.1 ⊆ dyadicBlock ℓ x then
-        ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
-          (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBadSum f t₀ y‖ₑ)
+      if j ≤ ℓ ∧ unitCZInterval q.val ⊆ dyadicBlock ℓ x then
+        ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
+          (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBadSum f t₀ y‖ₑ)
       else 0 := fun ℓ j a c q ↦ by
     let F : ℕ → ℝ≥0∞ := fun k ↦
-      if j ≤ ℓ ∧ unitCZInterval q.1 ⊆ dyadicIco ℓ k then
-        ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
-          (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBadSum f t₀ y‖ₑ)
+      if j ≤ ℓ ∧ unitCZInterval q.val ⊆ dyadicIco ℓ k then
+        ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
+          (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBadSum f t₀ y‖ₑ)
       else 0
     have hcomp :
-        (fun x ↦ if j ≤ ℓ ∧ unitCZInterval q.1 ⊆ dyadicBlock ℓ x then
-            ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
-              (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBadSum f t₀ y‖ₑ)
+        (fun x ↦ if j ≤ ℓ ∧ unitCZInterval q.val ⊆ dyadicBlock ℓ x then
+            ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
+              (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBadSum f t₀ y‖ₑ)
           else 0) = F ∘ fun x : ℝ ↦ ⌊(2 : ℝ) ^ ℓ * x⌋₊ := by
       ext x; dsimp only [Function.comp_apply, F]; rw [dyadicBlock_def]
     rw [hcomp]
@@ -411,9 +416,9 @@ private lemma setLIntegral_badPairingSeries_le_mainTerm {f : ℝ → ℝ}
   have hlint_eq : ∫⁻ x in S, badPairingSeries f t₀ x =
       ∑' (ℓ : ℕ) (j : ℕ) (a : Bool) (c : Bool) (q : unitCZCubes f t₀) (q' : unitCZCubes f t₀),
         if j ≤ ℓ then
-          (volume (S ∩ {x | unitCZInterval q.1 ⊆ dyadicBlock ℓ x}) * ((2 : ℝ≥0∞) ^ (j + ℓ)) *
-            (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+          (volume (S ∩ {x | unitCZInterval q.val ⊆ dyadicBlock ℓ x}) * ((2 : ℝ≥0∞) ^ (j + ℓ)) *
+            (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
         else 0 := by
     change ∫⁻ x, badPairingSeries f t₀ x ∂μ = _
     dsimp only [badPairingSeries]
@@ -432,39 +437,40 @@ private lemma setLIntegral_badPairingSeries_le_mainTerm {f : ℝ → ℝ}
     refine tsum_congr fun q ↦ ?_
     by_cases hjℓ : j ≤ ℓ
     · simp only [hjℓ, true_and, ↓reduceIte]
-      have hset_eq : (fun x ↦ if unitCZInterval q.1 ⊆ dyadicBlock ℓ x then
-            ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
-              (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBadSum f t₀ y‖ₑ)
+      have hset_eq : (fun x ↦ if unitCZInterval q.val ⊆ dyadicBlock ℓ x then
+            ((2 : ℝ≥0∞) ^ (j + ℓ)) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
+              (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBadSum f t₀ y‖ₑ)
           else 0) =
-          {x | unitCZInterval q.1 ⊆ dyadicBlock ℓ x}.indicator
+          {x | unitCZInterval q.val ⊆ dyadicBlock ℓ x}.indicator
             (fun _ ↦ ((2 : ℝ≥0∞) ^ (j + ℓ)) *
-              (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
-              (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1,
+              (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
+              (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val,
                 ‖unitCZBadSum f t₀ y‖ₑ)) := by
         ext x
-        by_cases hx : unitCZInterval q.1 ⊆ dyadicBlock ℓ x
+        by_cases hx : unitCZInterval q.val ⊆ dyadicBlock ℓ x
         · rw [ite_eq_left_of_eq_true _ _ (eq_true hx), Set.indicator_of_mem hx]
         · rw [ite_eq_right_of_eq_false _ _ (eq_false hx), Set.indicator_of_notMem hx]
-      have hset_meas : MeasurableSet {x : ℝ | unitCZInterval q.1 ⊆ dyadicBlock ℓ x} := by
-        rw [show {x : ℝ | unitCZInterval q.1 ⊆ dyadicBlock ℓ x} =
-            (fun x : ℝ ↦ ⌊(2 : ℝ) ^ ℓ * x⌋₊) ⁻¹' {k : ℕ | unitCZInterval q.1 ⊆ dyadicIco ℓ k}
+      have hset_meas : MeasurableSet {x : ℝ | unitCZInterval q.val ⊆ dyadicBlock ℓ x} := by
+        rw [show {x : ℝ | unitCZInterval q.val ⊆ dyadicBlock ℓ x} =
+            (fun x : ℝ ↦ ⌊(2 : ℝ) ^ ℓ * x⌋₊) ⁻¹' {k : ℕ | unitCZInterval q.val ⊆ dyadicIco ℓ k}
             from by ext x; simp [dyadicBlock_def]]
         exact MeasurableSet.of_discrete.preimage
           ((measurable_const.mul measurable_id).nat_floor)
       rw [hset_eq, lintegral_indicator hset_meas, lintegral_const, Measure.restrict_apply_univ,
-        show μ {x | unitCZInterval q.1 ⊆ dyadicBlock ℓ x} =
-          volume (S ∩ {x | unitCZInterval q.1 ⊆ dyadicBlock ℓ x}) by
+        show μ {x | unitCZInterval q.val ⊆ dyadicBlock ℓ x} =
+          volume (S ∩ {x | unitCZInterval q.val ⊆ dyadicBlock ℓ x}) by
           dsimp only [μ]; rw [Measure.restrict_apply hset_meas, Set.inter_comm],
         mul_comm _ (volume (S ∩ _))]
       have hbad_eq :
-          (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBadSum f t₀ y‖ₑ) =
+          (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBadSum f t₀ y‖ₑ) =
             ∑' q' : unitCZCubes f t₀,
-              ∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ := by
+              ∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ :=
+                  by
         rw [show (fun y ↦ ‖unitCZBadSum f t₀ y‖ₑ) =
-            fun y ↦ ∑' q' : unitCZCubes f t₀, ‖unitCZBad f q'.1 y‖ₑ
+            fun y ↦ ∑' q' : unitCZCubes f t₀, ‖unitCZBad f q'.val y‖ₑ
           from funext (enorm_unitCZBadSum_eq_tsum f t₀)]
         exact lintegral_tsum fun q' ↦
-          (integrable_unitCZBad hf q'.1).aestronglyMeasurable.aemeasurable.eNorm.restrict
+          (integrable_unitCZBad hf q'.val).aestronglyMeasurable.aemeasurable.eNorm.restrict
       rw [hbad_eq]; simp only [mul_assoc, ENNReal.tsum_mul_left]
     · simp only [hjℓ, false_and, ↓reduceIte, lintegral_zero]
       exact (tsum_eq_zero_iff.2 fun _ ↦ rfl).symm
@@ -472,14 +478,14 @@ private lemma setLIntegral_badPairingSeries_le_mainTerm {f : ℝ → ℝ}
   refine tsum_le_tsum fun ℓ ↦ tsum_le_tsum fun j ↦ tsum_le_tsum fun a ↦
     tsum_le_tsum fun c ↦ tsum_le_tsum fun q ↦ tsum_le_tsum fun q' ↦ ?_
   by_cases hjℓ : j ≤ ℓ
-  · by_cases hne_x : (S ∩ {x | unitCZInterval q.1 ⊆ dyadicBlock ℓ x}).Nonempty
+  · by_cases hne_x : (S ∩ {x | unitCZInterval q.val ⊆ dyadicBlock ℓ x}).Nonempty
     · obtain ⟨x₀, hx₀S, hx₀_sub⟩ := hne_x
-      have hqp := unitCZCube_props hf ht₀ q.2
-      let z₀ : ℝ := (unitCZIndex q.1 : ℝ) / (2 : ℝ) ^ (unitCZLevel q.1)
-      have hz₀_mem : z₀ ∈ unitCZInterval q.1 := by
+      have hqp := unitCZCube_props hf ht₀ q.property
+      let z₀ : ℝ := (unitCZIndex q.val : ℝ) / (2 : ℝ) ^ (unitCZLevel q.val)
+      have hz₀_mem : z₀ ∈ unitCZInterval q.val := by
         rw [unitCZInterval_def, dyadicIco_def, Set.mem_Ico]
         exact ⟨le_rfl, div_lt_div_of_pos_right (lt_add_one _) (by positivity)⟩
-      have hvol_le : volume (S ∩ {x | unitCZInterval q.1 ⊆ dyadicBlock ℓ x}) ≤
+      have hvol_le : volume (S ∩ {x | unitCZInterval q.val ⊆ dyadicBlock ℓ x}) ≤
           ENNReal.ofReal ((2 : ℝ) ^ (-(ℓ : ℤ))) := by
         refine (measure_mono (t := dyadicBlock ℓ z₀) ?_).trans
           (by rw [volume_dyadicBlock, zpow_neg, zpow_natCast])
@@ -489,45 +495,46 @@ private lemma setLIntegral_badPairingSeries_le_mainTerm {f : ℝ → ℝ}
       have hblk_eq : dyadicBlock ℓ x₀ = dyadicInterval1D (ℓ : ℤ) (⌊(2 : ℝ) ^ ℓ * x₀⌋₊ : ℤ) := by
         rw [dyadicBlock_def, dyadicIco_def, dyadicInterval1D_def]
         ext z; simp [zpow_neg, zpow_natCast, div_eq_mul_inv]
-      have hℓ_lt_sq : ℓ < unitCZLevel q.1 := by
+      have hℓ_lt_sq : ℓ < unitCZLevel q.val := by
         by_contra! hle
-        have hne_qz : (unitCZInterval q.1 ∩ dyadicBlock ℓ x₀).Nonempty :=
+        have hne_qz : (unitCZInterval q.val ∩ dyadicBlock ℓ x₀).Nonempty :=
           ⟨z₀, hz₀_mem, hx₀_sub hz₀_mem⟩
         rw [unitCZInterval_eq_dyadicInterval1D, hblk_eq] at hne_qz
-        rcases dyadicInterval1D_subset_or_disjoint (ℓ := (unitCZLevel q.1 : ℤ)) (ℓ' := (ℓ : ℤ))
-            (a := (unitCZIndex q.1 : ℤ)) (a' := (⌊(2 : ℝ) ^ ℓ * x₀⌋₊ : ℤ))
+        rcases dyadicInterval1D_subset_or_disjoint (ℓ := (unitCZLevel q.val : ℤ)) (ℓ' := (ℓ : ℤ))
+            (a := (unitCZIndex q.val : ℤ)) (a' := (⌊(2 : ℝ) ^ ℓ * x₀⌋₊ : ℤ))
             (by exact_mod_cast hle) with hsub' | hdisj
-        · exact hx₀S.2 (Set.mem_iUnion₂.2 ⟨q.1, q.2,
-            unitCZInterval_eq_dyadicInterval1D q.1 ▸ hsub' (hblk_eq ▸ mem_dyadicBlock_self hx₀S.1)⟩)
+        · exact hx₀S.2 (Set.mem_iUnion₂.2 ⟨q.val, q.property,
+            unitCZInterval_eq_dyadicInterval1D q.val ▸ hsub'
+                (hblk_eq ▸ mem_dyadicBlock_self hx₀S.1)⟩)
         · exact hne_qz.ne_empty (Set.disjoint_iff_inter_eq_empty.1 hdisj.symm)
       by_cases hne_y :
-          (walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1 ∩ unitCZInterval q'.1).Nonempty
+          (walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val ∩ unitCZInterval q'.val).Nonempty
       · obtain ⟨y₀, hy₀_pre, hy₀_q'⟩ := hne_y
-        have hj_lt_sq' : j < unitCZLevel q'.1 := by
+        have hj_lt_sq' : j < unitCZLevel q'.val := by
           by_contra! hle'
-          have hle_ℓ' : unitCZLevel q'.1 ≤ ℓ := hle'.trans hjℓ
+          have hle_ℓ' : unitCZLevel q'.val ≤ ℓ := hle'.trans hjℓ
           let w₀ := walshPairingMap j ℓ a c y₀
-          have hw₀_q' : w₀ ∈ unitCZInterval q'.1 := by
-            have hmem_pre : w₀ ∈ walshPairingMap j ℓ a c ⁻¹' unitCZInterval q'.1 := by
+          have hw₀_q' : w₀ ∈ unitCZInterval q'.val := by
+            have hmem_pre : w₀ ∈ walshPairingMap j ℓ a c ⁻¹' unitCZInterval q'.val := by
               rw [Set.mem_preimage, walshPairingMap_walshPairingMap]; exact hy₀_q'
             rw [unitCZInterval_eq_dyadicInterval1D,
               walshPairingMap_preimage_dyadicInterval1D_of_le_level hle' hle_ℓ'] at hmem_pre
             rwa [unitCZInterval_eq_dyadicInterval1D]
-          have hne_qw : (unitCZInterval q'.1 ∩ dyadicBlock ℓ x₀).Nonempty :=
+          have hne_qw : (unitCZInterval q'.val ∩ dyadicBlock ℓ x₀).Nonempty :=
             ⟨w₀, hw₀_q', hx₀_sub hy₀_pre⟩
           rw [unitCZInterval_eq_dyadicInterval1D, hblk_eq] at hne_qw
-          rcases dyadicInterval1D_subset_or_disjoint (ℓ := (unitCZLevel q'.1 : ℤ)) (ℓ' := (ℓ : ℤ))
-              (a := (unitCZIndex q'.1 : ℤ)) (a' := (⌊(2 : ℝ) ^ ℓ * x₀⌋₊ : ℤ))
+          rcases dyadicInterval1D_subset_or_disjoint (ℓ := (unitCZLevel q'.val : ℤ)) (ℓ' := (ℓ : ℤ))
+              (a := (unitCZIndex q'.val : ℤ)) (a' := (⌊(2 : ℝ) ^ ℓ * x₀⌋₊ : ℤ))
               (by exact_mod_cast hle_ℓ') with hsub' | hdisj
-          · exact hx₀S.2 (Set.mem_iUnion₂.2 ⟨q'.1, q'.2,
-              unitCZInterval_eq_dyadicInterval1D q'.1 ▸
+          · exact hx₀S.2 (Set.mem_iUnion₂.2 ⟨q'.val, q'.property,
+              unitCZInterval_eq_dyadicInterval1D q'.val ▸
                 hsub' (hblk_eq ▸ mem_dyadicBlock_self hx₀S.1)⟩)
           · exact hne_qw.ne_empty (Set.disjoint_iff_inter_eq_empty.1 hdisj.symm)
         rw [ite_eq_left_of_eq_true _ _ (eq_true hjℓ),
           ite_eq_left_of_eq_true _ _ (eq_true ⟨hjℓ, hℓ_lt_sq, hj_lt_sq'⟩)]
-        have hpow_le : volume (S ∩ {x | unitCZInterval q.1 ⊆ dyadicBlock ℓ x}) *
+        have hpow_le : volume (S ∩ {x | unitCZInterval q.val ⊆ dyadicBlock ℓ x}) *
             ((2 : ℝ≥0∞) ^ (j + ℓ)) ≤ (2 : ℝ≥0∞) ^ j := by
-          calc volume (S ∩ {x | unitCZInterval q.1 ⊆ dyadicBlock ℓ x}) * ((2 : ℝ≥0∞) ^ (j + ℓ))
+          calc volume (S ∩ {x | unitCZInterval q.val ⊆ dyadicBlock ℓ x}) * ((2 : ℝ≥0∞) ^ (j + ℓ))
               ≤ ENNReal.ofReal ((2 : ℝ) ^ (-(ℓ : ℤ))) * ((2 : ℝ≥0∞) ^ (j + ℓ)) :=
                 mul_le_mul_of_nonneg_right hvol_le zero_le
             _ = (2 : ℝ≥0∞) ^ j := by
@@ -539,11 +546,12 @@ private lemma setLIntegral_badPairingSeries_le_mainTerm {f : ℝ → ℝ}
                 rw [heq, ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
         exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hpow_le zero_le) zero_le
       · have hzero_y :
-            ∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ = 0 :=
+            ∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ = 0 :=
           lintegral_eq_zero_of_ae_eq_zero (ae_restrict_of_forall_mem
-            ((measurable_walshPairingMap j ℓ a c) (measurableSet_unitCZInterval q.1)) fun y hy ↦ by
+            ((measurable_walshPairingMap j ℓ a c)
+                (measurableSet_unitCZInterval q.val)) fun y hy ↦ by
               dsimp only
-              rw [unitCZBad_eq_zero_of_notMem hf ht₀ q'.2 fun hy' ↦ hne_y ⟨y, hy, hy'⟩,
+              rw [unitCZBad_eq_zero_of_notMem hf ht₀ q'.property fun hy' ↦ hne_y ⟨y, hy, hy'⟩,
                 eNorm_zero]; rfl)
         rw [ite_eq_left_of_eq_true _ _ (eq_true hjℓ), hzero_y, mul_zero]; exact zero_le
     · rw [ite_eq_left_of_eq_true _ _ (eq_true hjℓ), Set.not_nonempty_iff_eq_empty.1 hne_x,
@@ -554,24 +562,24 @@ private lemma setLIntegral_badPairingSeries_le_mainTerm {f : ℝ → ℝ}
 private lemma pairing_preimage_subset_or_disjoint {f : ℝ → ℝ}
     (hf : IntegrableOn f (Set.Ico (0 : ℝ) 1) volume)
     {t₀ : ℝ} (ht₀ : ∫ x in Set.Ico (0 : ℝ) 1, |f x| < t₀)
-    {q₁ q₂ : unitCZCubes f t₀} (hle : unitCZLevel q₁.1 ≤ unitCZLevel q₂.1)
-    {j ℓ : ℕ} (hjℓ : j ≤ ℓ) (hℓq : ℓ < unitCZLevel q₁.1) (a c : Bool) :
-    unitCZInterval q₂.1 ⊆ walshPairingMap j ℓ a c ⁻¹' unitCZInterval q₁.1 ∨
-      Disjoint (unitCZInterval q₂.1) (walshPairingMap j ℓ a c ⁻¹' unitCZInterval q₁.1) := by
-  have hp₁ := unitCZCube_props hf ht₀ q₁.2
-  rw [unitCZInterval_eq_dyadicInterval1D q₁.1,
+    {q₁ q₂ : unitCZCubes f t₀} (hle : unitCZLevel q₁.val ≤ unitCZLevel q₂.val)
+    {j ℓ : ℕ} (hjℓ : j ≤ ℓ) (hℓq : ℓ < unitCZLevel q₁.val) (a c : Bool) :
+    unitCZInterval q₂.val ⊆ walshPairingMap j ℓ a c ⁻¹' unitCZInterval q₁.val ∨
+      Disjoint (unitCZInterval q₂.val) (walshPairingMap j ℓ a c ⁻¹' unitCZInterval q₁.val) := by
+  have hp₁ := unitCZCube_props hf ht₀ q₁.property
+  rw [unitCZInterval_eq_dyadicInterval1D q₁.val,
     walshPairingMap_preimage_dyadicInterval1D_of_le hjℓ hℓq hp₁.2.2.2.2.2.1 a c,
-    unitCZInterval_eq_dyadicInterval1D q₂.1]
+    unitCZInterval_eq_dyadicInterval1D q₂.val]
   exact dyadicInterval1D_subset_or_disjoint (by exact_mod_cast hle)
 
 private lemma badPairing_caseA_le {f : ℝ → ℝ}
     (hf : IntegrableOn f (Set.Ico (0 : ℝ) 1) volume)
     {t₀ : ℝ} (ht₀ : ∫ x in Set.Ico (0 : ℝ) 1, |f x| < t₀) :
     ∑' (q : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ) (q' : unitCZCubes f t₀),
-        (if unitCZLevel q.1 ≤ unitCZLevel q'.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧
-            j < unitCZLevel q'.1 then
-          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+        (if unitCZLevel q.val ≤ unitCZLevel q'.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧
+            j < unitCZLevel q'.val then
+          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
         else 0) ≤
       ENNReal.ofReal (64 * t₀) * (∫⁻ y in Set.Ico (0 : ℝ) 1, ‖f y‖ₑ) := by
   classical
@@ -580,113 +588,122 @@ private lemma badPairing_caseA_le {f : ℝ → ℝ}
     (setIntegral_nonneg measurableSet_Ico fun _ _ ↦ abs_nonneg _).trans_lt ht₀
   have hinner : ∀ (q : unitCZCubes f t₀) (a c : Bool) (ℓ j : ℕ),
       (∑' q' : unitCZCubes f t₀,
-        if unitCZLevel q.1 ≤ unitCZLevel q'.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧
-            j < unitCZLevel q'.1 then
-          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+        if unitCZLevel q.val ≤ unitCZLevel q'.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧
+            j < unitCZLevel q'.val then
+          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
         else 0) ≤
-      if j ≤ ℓ ∧ ℓ < unitCZLevel q.1 then
-        (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-          ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ)))
+      if j ≤ ℓ ∧ ℓ < unitCZLevel q.val then
+        (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+          ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ)))
       else 0 := fun q a c ℓ j ↦ by
-    by_cases hcond : j ≤ ℓ ∧ ℓ < unitCZLevel q.1
+    by_cases hcond : j ≤ ℓ ∧ ℓ < unitCZLevel q.val
     · rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
-      let T := walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1
+      let T := walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val
       let I_sub : unitCZCubes f t₀ → Set ℝ := fun q' ↦
-        if unitCZLevel q.1 ≤ unitCZLevel q'.1 ∧ j < unitCZLevel q'.1 ∧ unitCZInterval q'.1 ⊆ T then
-          unitCZInterval q'.1
+        if unitCZLevel q.val ≤ unitCZLevel q'.val ∧ j < unitCZLevel q'.val ∧
+            unitCZInterval q'.val ⊆ T then
+          unitCZInterval q'.val
         else ∅
       have hterm_q' : ∀ q' : unitCZCubes f t₀,
-          (if unitCZLevel q.1 ≤ unitCZLevel q'.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧
-              j < unitCZLevel q'.1 then
-            ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-              (∫⁻ y in T, ‖unitCZBad f q'.1 y‖ₑ)
+          (if unitCZLevel q.val ≤ unitCZLevel q'.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧
+              j < unitCZLevel q'.val then
+            ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+              (∫⁻ y in T, ‖unitCZBad f q'.val y‖ₑ)
           else 0) ≤
-          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
+          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
             (ENNReal.ofReal (4 * t₀) * volume (I_sub q')) := fun q' ↦ by
-        by_cases hqq' : unitCZLevel q.1 ≤ unitCZLevel q'.1 ∧ j < unitCZLevel q'.1
+        by_cases hqq' : unitCZLevel q.val ≤ unitCZLevel q'.val ∧ j < unitCZLevel q'.val
         · rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨hqq'.1, hcond.1, hcond.2, hqq'.2⟩)]
           refine mul_le_mul_of_nonneg_left ?_ zero_le
           rcases pairing_preimage_subset_or_disjoint hf ht₀ hqq'.1 hcond.1 hcond.2 a c with
             hsub | hdisj
-          · have hI_eq : I_sub q' = unitCZInterval q'.1 :=
+          · have hI_eq : I_sub q' = unitCZInterval q'.val :=
               ite_eq_left_of_eq_true _ _ (eq_true ⟨hqq'.1, hqq'.2, hsub⟩)
             rw [hI_eq]
-            calc ∫⁻ y in T, ‖unitCZBad f q'.1 y‖ₑ
-                = ∫⁻ y in Set.Ico (0 : ℝ) 1, ‖unitCZBad f q'.1 y‖ₑ := by
+            calc ∫⁻ y in T, ‖unitCZBad f q'.val y‖ₑ
+                = ∫⁻ y in Set.Ico (0 : ℝ) 1, ‖unitCZBad f q'.val y‖ₑ := by
                   rw [← lintegral_indicator ((measurable_walshPairingMap j ℓ a c)
-                    (measurableSet_unitCZInterval q.1)), ← lintegral_indicator measurableSet_Ico]
+                    (measurableSet_unitCZInterval q.val)), ← lintegral_indicator measurableSet_Ico]
                   refine lintegral_congr fun y ↦ ?_
-                  by_cases hy : y ∈ unitCZInterval q'.1
+                  by_cases hy : y ∈ unitCZInterval q'.val
                   · rw [Set.indicator_of_mem (hsub hy),
-                      Set.indicator_of_mem ((unitCZCube_props hf ht₀ q'.2).2.2.2.2.2.2.2 hy)]
+                      Set.indicator_of_mem ((unitCZCube_props hf ht₀ q'.property).2.2.2.2.2.2.2 hy)]
                   · by_cases hyI : y ∈ Set.Ico (0 : ℝ) 1 <;>
-                      simp [hyI, unitCZBad_eq_zero_of_notMem hf ht₀ q'.2 hy]
-              _ = ∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ :=
-                  setLIntegral_Ico_enorm_unitCZBad_eq hf ht₀ q'.2
-              _ ≤ ENNReal.ofReal (4 * t₀) * ENNReal.ofReal ((2 : ℝ) ^ (-(unitCZLevel q'.1 : ℤ))) :=
-                  lintegral_enorm_unitCZBad_le_four_mul hf ht₀ q'.2
-              _ = ENNReal.ofReal (4 * t₀) * volume (unitCZInterval q'.1) := by
+                      simp [hyI, unitCZBad_eq_zero_of_notMem hf ht₀ q'.property hy]
+              _ = ∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ :=
+                  setLIntegral_Ico_enorm_unitCZBad_eq hf ht₀ q'.property
+              _ ≤ ENNReal.ofReal (4 * t₀) * ENNReal.ofReal ((2 : ℝ) ^
+                  (-(unitCZLevel q'.val : ℤ))) :=
+                  lintegral_enorm_unitCZBad_le_four_mul hf ht₀ q'.property
+              _ = ENNReal.ofReal (4 * t₀) * volume (unitCZInterval q'.val) := by
                   rw [unitCZInterval_eq_dyadicInterval1D, volume_dyadicInterval1D]
-          · have hzero : ∫⁻ y in T, ‖unitCZBad f q'.1 y‖ₑ = 0 :=
+          · have hzero : ∫⁻ y in T, ‖unitCZBad f q'.val y‖ₑ = 0 :=
               lintegral_eq_zero_of_ae_eq_zero (ae_restrict_of_forall_mem
-                ((measurable_walshPairingMap j ℓ a c) (measurableSet_unitCZInterval q.1))
+                ((measurable_walshPairingMap j ℓ a c) (measurableSet_unitCZInterval q.val))
                 fun y hy ↦ by
                   dsimp only
-                  rw [unitCZBad_eq_zero_of_notMem hf ht₀ q'.2 (Set.disjoint_right.1 hdisj hy),
+                  rw [unitCZBad_eq_zero_of_notMem hf ht₀ q'.property
+                      (Set.disjoint_right.1 hdisj hy),
                     eNorm_zero]; rfl)
             rw [hzero]; exact zero_le
         · rw [ite_eq_right_of_eq_false _ _ (eq_false fun h ↦ hqq' ⟨h.1, h.2.2.2⟩)]; exact zero_le
       have hdisj_I : Pairwise (Function.onFun Disjoint I_sub) := fun q₁ q₂ hne ↦ by
         dsimp only [Function.onFun, I_sub]
         by_cases h₁ :
-            unitCZLevel q.1 ≤ unitCZLevel q₁.1 ∧ j < unitCZLevel q₁.1 ∧ unitCZInterval q₁.1 ⊆ T
+            unitCZLevel q.val ≤ unitCZLevel q₁.val ∧ j < unitCZLevel q₁.val ∧
+                unitCZInterval q₁.val ⊆ T
         · by_cases h₂ :
-              unitCZLevel q.1 ≤ unitCZLevel q₂.1 ∧ j < unitCZLevel q₂.1 ∧ unitCZInterval q₂.1 ⊆ T
+              unitCZLevel q.val ≤ unitCZLevel q₂.val ∧ j < unitCZLevel q₂.val ∧
+                  unitCZInterval q₂.val ⊆ T
           · rw [ite_eq_left_of_eq_true _ _ (eq_true h₁), ite_eq_left_of_eq_true _ _ (eq_true h₂)]
-            exact pairwiseDisjoint_unitCZInterval hf ht₀ q₁.2 q₂.2 (fun h ↦ hne (Subtype.ext h))
+            exact pairwiseDisjoint_unitCZInterval hf ht₀ q₁.property q₂.property (fun h ↦ hne
+                (Subtype.ext h))
           · rw [ite_eq_left_of_eq_true _ _ (eq_true h₁), ite_eq_right_of_eq_false _ _ (eq_false h₂)]
             exact disjoint_empty _
         · rw [ite_eq_right_of_eq_false _ _ (eq_false h₁)]; exact empty_disjoint _
       have hmeas_I : ∀ q', MeasurableSet (I_sub q') := fun q' ↦ by
         dsimp only [I_sub]
         by_cases h :
-            unitCZLevel q.1 ≤ unitCZLevel q'.1 ∧ j < unitCZLevel q'.1 ∧ unitCZInterval q'.1 ⊆ T
-        · rw [ite_eq_left_of_eq_true _ _ (eq_true h)]; exact measurableSet_unitCZInterval q'.1
+            unitCZLevel q.val ≤ unitCZLevel q'.val ∧ j < unitCZLevel q'.val ∧
+                unitCZInterval q'.val ⊆ T
+        · rw [ite_eq_left_of_eq_true _ _ (eq_true h)]; exact measurableSet_unitCZInterval q'.val
         · rw [ite_eq_right_of_eq_false _ _ (eq_false h)]; exact MeasurableSet.empty
       have hvol_sum : (∑' q' : unitCZCubes f t₀, volume (I_sub q')) ≤
-          ENNReal.ofReal ((2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ))) := by
+          ENNReal.ofReal ((2 : ℝ) ^ (-(unitCZLevel q.val : ℤ))) := by
         rw [← measure_iUnion hdisj_I hmeas_I]
         refine (measure_mono (Set.iUnion_subset fun q' ↦ by
           dsimp only [I_sub]
           by_cases h :
-              unitCZLevel q.1 ≤ unitCZLevel q'.1 ∧ j < unitCZLevel q'.1 ∧ unitCZInterval q'.1 ⊆ T
+              unitCZLevel q.val ≤ unitCZLevel q'.val ∧ j < unitCZLevel q'.val ∧
+                  unitCZInterval q'.val ⊆ T
           · rw [ite_eq_left_of_eq_true _ _ (eq_true h)]; exact h.2.2
           · rw [ite_eq_right_of_eq_false _ _ (eq_false h)]; exact Set.empty_subset _)).trans ?_
         have hT_sub : T ⊆ Set.Ico (0 : ℝ) 1 := fun y hy ↦
-          (walshPairingMap_mem_Ico_iff j ℓ a c).1 ((unitCZCube_props hf ht₀ q.2).2.2.2.2.2.2.2 hy)
-        have hq_sub : unitCZInterval q.1 ⊆ Set.Ico (0 : ℝ) 1 :=
-          (unitCZCube_props hf ht₀ q.2).2.2.2.2.2.2.2
+          (walshPairingMap_mem_Ico_iff j ℓ a c).1
+              ((unitCZCube_props hf ht₀ q.property).2.2.2.2.2.2.2 hy)
+        have hq_sub : unitCZInterval q.val ⊆ Set.Ico (0 : ℝ) 1 :=
+          (unitCZCube_props hf ht₀ q.property).2.2.2.2.2.2.2
         have hmpT := (measurePreserving_walshPairingMap_Ico j ℓ a c).measure_preimage
-          (measurableSet_unitCZInterval q.1).nullMeasurableSet
-        rw [Measure.restrict_apply (measurableSet_unitCZInterval q.1),
+          (measurableSet_unitCZInterval q.val).nullMeasurableSet
+        rw [Measure.restrict_apply (measurableSet_unitCZInterval q.val),
           Measure.restrict_apply ((measurable_walshPairingMap j ℓ a c)
-            (measurableSet_unitCZInterval q.1)),
+            (measurableSet_unitCZInterval q.val)),
           Set.inter_eq_left.2 hT_sub, Set.inter_eq_left.2 hq_sub] at hmpT
-        rw [show volume T = volume (unitCZInterval q.1) from hmpT,
+        rw [show volume T = volume (unitCZInterval q.val) from hmpT,
           unitCZInterval_eq_dyadicInterval1D, volume_dyadicInterval1D]
       calc (∑' q' : unitCZCubes f t₀, _)
           ≤ ∑' q' : unitCZCubes f t₀,
-              ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
+              ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
                 (ENNReal.ofReal (4 * t₀) * volume (I_sub q')) := tsum_le_tsum hterm_q'
-        _ = (2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
+        _ = (2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
               ENNReal.ofReal (4 * t₀) * ∑' q' : unitCZCubes f t₀, volume (I_sub q') := by
             simp only [mul_assoc, ENNReal.tsum_mul_left]
-        _ ≤ (2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) *
-              ENNReal.ofReal (4 * t₀) * ENNReal.ofReal ((2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ))) :=
+        _ ≤ (2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) *
+              ENNReal.ofReal (4 * t₀) * ENNReal.ofReal ((2 : ℝ) ^ (-(unitCZLevel q.val : ℤ))) :=
             mul_le_mul_of_nonneg_left hvol_sum zero_le
-        _ = (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ))) := by
+        _ = (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ))) := by
             rw [ENNReal.ofReal_mul (p := (2 : ℝ) ^ j) (by positivity),
               ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
             ring
@@ -694,37 +711,37 @@ private lemma badPairing_caseA_le {f : ℝ → ℝ}
         ite_eq_right_of_eq_false _ _ (eq_false fun h ↦ hcond ⟨h.2.1, h.2.2.1⟩)]
   calc (∑' (q : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ) (q' : unitCZCubes f t₀), _)
       ≤ ∑' (q : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ),
-          if j ≤ ℓ ∧ ℓ < unitCZLevel q.1 then
-            (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ)))
+          if j ≤ ℓ ∧ ℓ < unitCZLevel q.val then
+            (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ)))
           else 0 :=
         tsum_le_tsum fun q ↦ tsum_le_tsum fun a ↦ tsum_le_tsum fun c ↦
           tsum_le_tsum fun ℓ ↦ tsum_le_tsum fun j ↦ hinner q a c ℓ j
     _ = ∑' q : unitCZCubes f t₀,
-          4 * (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            ∑' (ℓ : ℕ) (j : ℕ), if j ≤ ℓ ∧ ℓ < unitCZLevel q.1 then
-              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ))) else 0 := by
+          4 * (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            ∑' (ℓ : ℕ) (j : ℕ), if j ≤ ℓ ∧ ℓ < unitCZLevel q.val then
+              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ))) else 0 := by
         refine tsum_congr fun q ↦ ?_
         have hpull : ∀ (ℓ j : ℕ),
-            (if j ≤ ℓ ∧ ℓ < unitCZLevel q.1 then
-              (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-                ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ)))
+            (if j ≤ ℓ ∧ ℓ < unitCZLevel q.val then
+              (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+                ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ)))
             else 0) =
-            (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-              (if j ≤ ℓ ∧ ℓ < unitCZLevel q.1 then
-                ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ))) else 0) :=
-          fun ℓ j ↦ by by_cases h : j ≤ ℓ ∧ ℓ < unitCZLevel q.1 <;> simp [h]
+            (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+              (if j ≤ ℓ ∧ ℓ < unitCZLevel q.val then
+                ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ))) else 0) :=
+          fun ℓ j ↦ by by_cases h : j ≤ ℓ ∧ ℓ < unitCZLevel q.val <;> simp [h]
         simp_rw [hpull, ENNReal.tsum_mul_left, tsum_bool]
         ring
     _ ≤ ∑' q : unitCZCubes f t₀,
-          4 * (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
+          4 * (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
             ENNReal.ofReal 2 := by
         refine tsum_le_tsum fun q ↦ mul_le_mul_of_nonneg_left ?_ zero_le
-        have hlj : (∑' (ℓ : ℕ) (j : ℕ), if j ≤ ℓ ∧ ℓ < unitCZLevel q.1 then
-              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ))) else 0) =
-            ∑ ℓ ∈ Finset.range (unitCZLevel q.1), ∑ j ∈ Finset.range (ℓ + 1),
-              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ))) := by
-          rw [tsum_eq_sum (s := Finset.range (unitCZLevel q.1)) fun ℓ hℓ ↦ by
+        have hlj : (∑' (ℓ : ℕ) (j : ℕ), if j ≤ ℓ ∧ ℓ < unitCZLevel q.val then
+              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ))) else 0) =
+            ∑ ℓ ∈ Finset.range (unitCZLevel q.val), ∑ j ∈ Finset.range (ℓ + 1),
+              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ))) := by
+          rw [tsum_eq_sum (s := Finset.range (unitCZLevel q.val)) fun ℓ hℓ ↦ by
             simp only [Finset.mem_range, not_lt] at hℓ
             exact tsum_eq_zero_iff.2 fun j ↦
               ite_eq_right_of_eq_false _ _ (eq_false fun h ↦ absurd h.2 (not_lt.2 hℓ))]
@@ -736,45 +753,45 @@ private lemma badPairing_caseA_le {f : ℝ → ℝ}
             ite_eq_left_of_eq_true _ _
               (eq_true ⟨Nat.lt_succ_iff.1 (Finset.mem_range.1 hj), Finset.mem_range.1 hℓ⟩)
         rw [hlj]
-        have hsum_in : ∀ ℓ ∈ Finset.range (unitCZLevel q.1),
+        have hsum_in : ∀ ℓ ∈ Finset.range (unitCZLevel q.val),
             ∑ j ∈ Finset.range (ℓ + 1),
-              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ))) =
+              ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ))) =
             ENNReal.ofReal (∑ j ∈ Finset.range (ℓ + 1),
-              (2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ))) := fun ℓ _ ↦
+              (2 : ℝ) ^ j * (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ))) := fun ℓ _ ↦
           (ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity).symm
         rw [Finset.sum_congr rfl hsum_in,
           ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity]
         simp_rw [← Finset.sum_mul]
         refine ENNReal.ofReal_le_ofReal ?_
-        calc (∑ ℓ ∈ Finset.range (unitCZLevel q.1), ∑ j ∈ Finset.range (ℓ + 1), (2 : ℝ) ^ j) *
-                (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ))
-            ≤ (2 * (2 : ℝ) ^ (unitCZLevel q.1)) * (2 : ℝ) ^ (-(unitCZLevel q.1 : ℤ)) :=
-              mul_le_mul_of_nonneg_right (sum_range_range_two_pow_le (unitCZLevel q.1))
+        calc (∑ ℓ ∈ Finset.range (unitCZLevel q.val), ∑ j ∈ Finset.range (ℓ + 1), (2 : ℝ) ^ j) *
+                (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ))
+            ≤ (2 * (2 : ℝ) ^ (unitCZLevel q.val)) * (2 : ℝ) ^ (-(unitCZLevel q.val : ℤ)) :=
+              mul_le_mul_of_nonneg_right (sum_range_range_two_pow_le (unitCZLevel q.val))
                 (by positivity)
           _ = 2 := by
               rw [mul_assoc, ← zpow_natCast, ← zpow_add₀ two_ne_zero, add_neg_cancel, zpow_zero,
                 mul_one]
     _ ≤ ENNReal.ofReal (64 * t₀) * (∫⁻ y in Set.Ico (0 : ℝ) 1, ‖f y‖ₑ) := by
         have hconst : (∑' q : unitCZCubes f t₀,
-            4 * (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
+            4 * (ENNReal.ofReal (4 * t₀) * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
               ENNReal.ofReal 2) =
             ENNReal.ofReal (32 * t₀) *
-              ∑' q : unitCZCubes f t₀, ∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ := by
+              ∑' q : unitCZCubes f t₀, ∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ := by
           rw [← ENNReal.tsum_mul_left]
           refine tsum_congr fun q ↦ ?_
           rw [show (4 : ℝ≥0∞) = ENNReal.ofReal 4 by norm_num,
             show (4 * t₀ : ℝ) = 4 * t₀ from rfl]
           calc ENNReal.ofReal 4 * (ENNReal.ofReal (4 * t₀) *
-                  (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) * ENNReal.ofReal 2
+                  (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) * ENNReal.ofReal 2
               = (ENNReal.ofReal 4 * ENNReal.ofReal (4 * t₀) * ENNReal.ofReal 2) *
-                  (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) := by ring
+                  (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) := by ring
             _ = ENNReal.ofReal (32 * t₀) *
-                  (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ) := by
+                  (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ) := by
                 rw [← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by positivity)]
                 congr 2; ring
         rw [hconst]
         calc ENNReal.ofReal (32 * t₀) *
-                ∑' q : unitCZCubes f t₀, ∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ
+                ∑' q : unitCZCubes f t₀, ∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ
             ≤ ENNReal.ofReal (32 * t₀) * (2 * ∫⁻ y in Set.Ico (0 : ℝ) 1, ‖f y‖ₑ) :=
               mul_le_mul_of_nonneg_left (tsum_lintegral_enorm_unitCZBad_le hf ht₀) zero_le
           _ = ENNReal.ofReal (64 * t₀) * (∫⁻ y in Set.Ico (0 : ℝ) 1, ‖f y‖ₑ) := by
@@ -786,10 +803,10 @@ private lemma badPairing_caseB_le {f : ℝ → ℝ}
     (hf : IntegrableOn f (Set.Ico (0 : ℝ) 1) volume)
     {t₀ : ℝ} (ht₀ : ∫ x in Set.Ico (0 : ℝ) 1, |f x| < t₀) :
     ∑' (q' : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ) (q : unitCZCubes f t₀),
-        (if unitCZLevel q'.1 < unitCZLevel q.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧
-            j < unitCZLevel q'.1 then
-          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+        (if unitCZLevel q'.val < unitCZLevel q.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧
+            j < unitCZLevel q'.val then
+          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
         else 0) ≤
       ENNReal.ofReal (128 * t₀) * (∫⁻ y in Set.Ico (0 : ℝ) 1, ‖f y‖ₑ) := by
   classical
@@ -798,25 +815,25 @@ private lemma badPairing_caseB_le {f : ℝ → ℝ}
     (setIntegral_nonneg measurableSet_Ico fun _ _ ↦ abs_nonneg _).trans_lt ht₀
   have hinner_d : ∀ (q' : unitCZCubes f t₀) (a c : Bool) (ℓ j : ℕ),
       (∑' q : unitCZCubes f t₀,
-        if unitCZLevel q'.1 < unitCZLevel q.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧
-            j < unitCZLevel q'.1 then
-          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+        if unitCZLevel q'.val < unitCZLevel q.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧
+            j < unitCZLevel q'.val then
+          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
         else 0) =
       ∑' d : ℕ, ∑' q : unitCZCubes f t₀,
-        if unitCZLevel q.1 = unitCZLevel q'.1 + (d + 1) ∧ j ≤ ℓ ∧
-            ℓ < unitCZLevel q'.1 + (d + 1) ∧ j < unitCZLevel q'.1 then
-          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+        if unitCZLevel q.val = unitCZLevel q'.val + (d + 1) ∧ j ≤ ℓ ∧
+            ℓ < unitCZLevel q'.val + (d + 1) ∧ j < unitCZLevel q'.val then
+          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
         else 0 := fun q' a c ℓ j ↦ by
     rw [tsum_comm]
     refine tsum_congr fun q ↦ ?_
-    by_cases hlt : unitCZLevel q'.1 < unitCZLevel q.1
-    · let d₀ : ℕ := unitCZLevel q.1 - unitCZLevel q'.1 - 1
-      have hd₀ : unitCZLevel q.1 = unitCZLevel q'.1 + (d₀ + 1) := by omega
+    by_cases hlt : unitCZLevel q'.val < unitCZLevel q.val
+    · let d₀ : ℕ := unitCZLevel q.val - unitCZLevel q'.val - 1
+      have hd₀ : unitCZLevel q.val = unitCZLevel q'.val + (d₀ + 1) := by omega
       rw [tsum_eq_single d₀ fun d hd ↦
         ite_eq_right_of_eq_false _ _ (eq_false fun h ↦ absurd h.1 (by omega))]
-      by_cases hrest : j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧ j < unitCZLevel q'.1
+      by_cases hrest : j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧ j < unitCZLevel q'.val
       · rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨hlt, hrest⟩),
           ite_eq_left_of_eq_true _ _ (eq_true ⟨hd₀, hrest.1, hd₀ ▸ hrest.2.1, hrest.2.2⟩)]
       · rw [ite_eq_right_of_eq_false _ _ (eq_false fun h ↦ hrest h.2),
@@ -826,117 +843,120 @@ private lemma badPairing_caseB_le {f : ℝ → ℝ}
         ite_eq_right_of_eq_false _ _ (eq_false fun h ↦ hlt (by omega))).symm
   have hbound_d : ∀ (q' : unitCZCubes f t₀) (a c : Bool) (d ℓ j : ℕ),
       (∑' q : unitCZCubes f t₀,
-        if unitCZLevel q.1 = unitCZLevel q'.1 + (d + 1) ∧ j ≤ ℓ ∧
-            ℓ < unitCZLevel q'.1 + (d + 1) ∧ j < unitCZLevel q'.1 then
-          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+        if unitCZLevel q.val = unitCZLevel q'.val + (d + 1) ∧ j ≤ ℓ ∧
+            ℓ < unitCZLevel q'.val + (d + 1) ∧ j < unitCZLevel q'.val then
+          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
         else 0) ≤
-      if j < unitCZLevel q'.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.1 + (d + 1) then
-        (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)) *
-          ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ)))
+      if j < unitCZLevel q'.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.val + (d + 1) then
+        (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)) *
+          ENNReal.ofReal ((2 : ℝ) ^ j * (2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ)))
       else 0 := fun q' a c d ℓ j ↦ by
-    by_cases hcond : j < unitCZLevel q'.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.1 + (d + 1)
+    by_cases hcond : j < unitCZLevel q'.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.val + (d + 1)
     · rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
       let J_sub : unitCZCubes f t₀ → Set ℝ := fun q ↦
-        if unitCZLevel q.1 = unitCZLevel q'.1 + (d + 1) ∧
-            walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1 ⊆ unitCZInterval q'.1 then
-          walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1
+        if unitCZLevel q.val = unitCZLevel q'.val + (d + 1) ∧
+            walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val ⊆ unitCZInterval q'.val then
+          walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val
         else ∅
       have hterm_q : ∀ q : unitCZCubes f t₀,
-          (if unitCZLevel q.1 = unitCZLevel q'.1 + (d + 1) ∧ j ≤ ℓ ∧
-              ℓ < unitCZLevel q'.1 + (d + 1) ∧ j < unitCZLevel q'.1 then
-            ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-              (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+          (if unitCZLevel q.val = unitCZLevel q'.val + (d + 1) ∧ j ≤ ℓ ∧
+              ℓ < unitCZLevel q'.val + (d + 1) ∧ j < unitCZLevel q'.val then
+            ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+              (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
           else 0) ≤
           (2 : ℝ≥0∞) ^ j * ENNReal.ofReal (4 * t₀) *
-            ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ))) *
-            (∫⁻ y in J_sub q, ‖unitCZBad f q'.1 y‖ₑ) := fun q ↦ by
-        by_cases hlev : unitCZLevel q.1 = unitCZLevel q'.1 + (d + 1)
+            ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ))) *
+            (∫⁻ y in J_sub q, ‖unitCZBad f q'.val y‖ₑ) := fun q ↦ by
+        by_cases hlev : unitCZLevel q.val = unitCZLevel q'.val + (d + 1)
         · rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨hlev, hcond.2.1, hcond.2.2, hcond.1⟩)]
-          have hℓq : ℓ < unitCZLevel q.1 := hlev ▸ hcond.2.2
-          have hp_q := unitCZCube_props hf ht₀ q.2
+          have hℓq : ℓ < unitCZLevel q.val := hlev ▸ hcond.2.2
+          have hp_q := unitCZCube_props hf ht₀ q.property
           have hpre_eq : ∃ k' : ℤ,
-              walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1 =
-                dyadicInterval1D (unitCZLevel q.1 : ℤ) k' :=
+              walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val =
+                dyadicInterval1D (unitCZLevel q.val : ℤ) k' :=
             ⟨_, by
-              rw [unitCZInterval_eq_dyadicInterval1D q.1]
+              rw [unitCZInterval_eq_dyadicInterval1D q.val]
               exact walshPairingMap_preimage_dyadicInterval1D_of_le
                 hcond.2.1 hℓq hp_q.2.2.2.2.2.1 a c⟩
           obtain ⟨k', hk'⟩ := hpre_eq
-          have hsub_disj : walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1 ⊆ unitCZInterval q'.1 ∨
-              Disjoint (walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1) (unitCZInterval q'.1) := by
-            rw [hk', unitCZInterval_eq_dyadicInterval1D q'.1]
+          have hsub_disj : walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val ⊆ unitCZInterval
+              q'.val ∨
+              Disjoint (walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val)
+                  (unitCZInterval q'.val) := by
+            rw [hk', unitCZInterval_eq_dyadicInterval1D q'.val]
             exact dyadicInterval1D_subset_or_disjoint (by omega)
           rcases hsub_disj with hsub | hdisj
-          · have hJ_eq : J_sub q = walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1 :=
+          · have hJ_eq : J_sub q = walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val :=
               ite_eq_left_of_eq_true _ _ (eq_true ⟨hlev, hsub⟩)
             rw [hJ_eq]
-            have hbad_q := lintegral_enorm_unitCZBad_le_four_mul hf ht₀ q.2
+            have hbad_q := lintegral_enorm_unitCZBad_le_four_mul hf ht₀ q.property
             rw [hlev] at hbad_q
-            calc ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-                  (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+            calc ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+                  (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val
+                      y‖ₑ)
                 ≤ (2 : ℝ≥0∞) ^ j * (ENNReal.ofReal (4 * t₀) *
-                    ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ)))) *
-                    (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1,
-                      ‖unitCZBad f q'.1 y‖ₑ) :=
+                    ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ)))) *
+                    (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val,
+                      ‖unitCZBad f q'.val y‖ₑ) :=
                   mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hbad_q zero_le) zero_le
               _ = (2 : ℝ≥0∞) ^ j * ENNReal.ofReal (4 * t₀) *
-                    ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ))) *
-                    (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1,
-                      ‖unitCZBad f q'.1 y‖ₑ) := by ring
-          · have hzero : ∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1,
-                ‖unitCZBad f q'.1 y‖ₑ = 0 :=
+                    ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ))) *
+                    (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val,
+                      ‖unitCZBad f q'.val y‖ₑ) := by ring
+          · have hzero : ∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val,
+                ‖unitCZBad f q'.val y‖ₑ = 0 :=
               lintegral_eq_zero_of_ae_eq_zero (ae_restrict_of_forall_mem
-                ((measurable_walshPairingMap j ℓ a c) (measurableSet_unitCZInterval q.1))
+                ((measurable_walshPairingMap j ℓ a c) (measurableSet_unitCZInterval q.val))
                 fun y hy ↦ by
                   dsimp only
-                  rw [unitCZBad_eq_zero_of_notMem hf ht₀ q'.2 (Set.disjoint_left.1 hdisj hy),
+                  rw [unitCZBad_eq_zero_of_notMem hf ht₀ q'.property (Set.disjoint_left.1 hdisj hy),
                     eNorm_zero]; rfl)
             rw [hzero, mul_zero]; exact zero_le
         · rw [ite_eq_right_of_eq_false _ _ (eq_false fun h ↦ hlev h.1)]; exact zero_le
       have hdisj_J : Pairwise (Function.onFun Disjoint J_sub) := fun q₁ q₂ hne ↦ by
         dsimp only [Function.onFun, J_sub]
-        by_cases h₁ : unitCZLevel q₁.1 = unitCZLevel q'.1 + (d + 1) ∧
-            walshPairingMap j ℓ a c ⁻¹' unitCZInterval q₁.1 ⊆ unitCZInterval q'.1
-        · by_cases h₂ : unitCZLevel q₂.1 = unitCZLevel q'.1 + (d + 1) ∧
-              walshPairingMap j ℓ a c ⁻¹' unitCZInterval q₂.1 ⊆ unitCZInterval q'.1
+        by_cases h₁ : unitCZLevel q₁.val = unitCZLevel q'.val + (d + 1) ∧
+            walshPairingMap j ℓ a c ⁻¹' unitCZInterval q₁.val ⊆ unitCZInterval q'.val
+        · by_cases h₂ : unitCZLevel q₂.val = unitCZLevel q'.val + (d + 1) ∧
+              walshPairingMap j ℓ a c ⁻¹' unitCZInterval q₂.val ⊆ unitCZInterval q'.val
           · rw [ite_eq_left_of_eq_true _ _ (eq_true h₁), ite_eq_left_of_eq_true _ _ (eq_true h₂)]
-            exact (pairwiseDisjoint_unitCZInterval hf ht₀ q₁.2 q₂.2
+            exact (pairwiseDisjoint_unitCZInterval hf ht₀ q₁.property q₂.property
               (fun h ↦ hne (Subtype.ext h))).preimage (walshPairingMap j ℓ a c)
           · rw [ite_eq_left_of_eq_true _ _ (eq_true h₁), ite_eq_right_of_eq_false _ _ (eq_false h₂)]
             exact disjoint_empty _
         · rw [ite_eq_right_of_eq_false _ _ (eq_false h₁)]; exact empty_disjoint _
       have hmeas_J : ∀ q, MeasurableSet (J_sub q) := fun q ↦ by
         dsimp only [J_sub]
-        by_cases h : unitCZLevel q.1 = unitCZLevel q'.1 + (d + 1) ∧
-            walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1 ⊆ unitCZInterval q'.1
+        by_cases h : unitCZLevel q.val = unitCZLevel q'.val + (d + 1) ∧
+            walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val ⊆ unitCZInterval q'.val
         · rw [ite_eq_left_of_eq_true _ _ (eq_true h)]
-          exact (measurable_walshPairingMap j ℓ a c) (measurableSet_unitCZInterval q.1)
+          exact (measurable_walshPairingMap j ℓ a c) (measurableSet_unitCZInterval q.val)
         · rw [ite_eq_right_of_eq_false _ _ (eq_false h)]; exact MeasurableSet.empty
-      have hlint_sum : (∑' q : unitCZCubes f t₀, ∫⁻ y in J_sub q, ‖unitCZBad f q'.1 y‖ₑ) ≤
-          ∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ := by
+      have hlint_sum : (∑' q : unitCZCubes f t₀, ∫⁻ y in J_sub q, ‖unitCZBad f q'.val y‖ₑ) ≤
+          ∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ := by
         rw [← lintegral_iUnion hmeas_J hdisj_J]
         refine lintegral_mono_set (Set.iUnion_subset fun q ↦ ?_)
         dsimp only [J_sub]
-        by_cases h : unitCZLevel q.1 = unitCZLevel q'.1 + (d + 1) ∧
-            walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1 ⊆ unitCZInterval q'.1
+        by_cases h : unitCZLevel q.val = unitCZLevel q'.val + (d + 1) ∧
+            walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val ⊆ unitCZInterval q'.val
         · rw [ite_eq_left_of_eq_true _ _ (eq_true h)]; exact h.2
         · rw [ite_eq_right_of_eq_false _ _ (eq_false h)]; exact Set.empty_subset _
       calc (∑' q : unitCZCubes f t₀, _)
           ≤ ∑' q : unitCZCubes f t₀, (2 : ℝ≥0∞) ^ j * ENNReal.ofReal (4 * t₀) *
-              ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ))) *
-              (∫⁻ y in J_sub q, ‖unitCZBad f q'.1 y‖ₑ) := tsum_le_tsum hterm_q
+              ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ))) *
+              (∫⁻ y in J_sub q, ‖unitCZBad f q'.val y‖ₑ) := tsum_le_tsum hterm_q
         _ = (2 : ℝ≥0∞) ^ j * ENNReal.ofReal (4 * t₀) *
-              ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ))) *
-              ∑' q : unitCZCubes f t₀, ∫⁻ y in J_sub q, ‖unitCZBad f q'.1 y‖ₑ :=
+              ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ))) *
+              ∑' q : unitCZCubes f t₀, ∫⁻ y in J_sub q, ‖unitCZBad f q'.val y‖ₑ :=
             ENNReal.tsum_mul_left
         _ ≤ (2 : ℝ≥0∞) ^ j * ENNReal.ofReal (4 * t₀) *
-              ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ))) *
-              (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ) :=
+              ENNReal.ofReal ((2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ))) *
+              (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ) :=
             mul_le_mul_of_nonneg_left hlint_sum zero_le
-        _ = (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)) *
+        _ = (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)) *
               ENNReal.ofReal ((2 : ℝ) ^ j *
-                (2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ))) := by
+                (2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ))) := by
             rw [ENNReal.ofReal_mul (p := (2 : ℝ) ^ j) (by positivity),
               ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
             ring
@@ -1012,55 +1032,55 @@ private lemma badPairing_caseB_le {f : ℝ → ℝ}
           norm_num
   have hq'_step : ∀ q' : unitCZCubes f t₀, ∀ a c : Bool,
       (∑' (ℓ : ℕ) (j : ℕ) (q : unitCZCubes f t₀),
-        if unitCZLevel q'.1 < unitCZLevel q.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧
-            j < unitCZLevel q'.1 then
-          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+        if unitCZLevel q'.val < unitCZLevel q.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧
+            j < unitCZLevel q'.val then
+          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
         else 0) ≤
       ENNReal.ofReal 4 * (ENNReal.ofReal (4 * t₀) *
-        (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)) := fun q' a c ↦ by
+        (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)) := fun q' a c ↦ by
     simp_rw [hinner_d q' a c]
     conv_lhs =>
       arg 1; ext ℓ
       rw [tsum_comm]
     rw [tsum_comm]
     have hpull : ∀ (d ℓ j : ℕ),
-        (if j < unitCZLevel q'.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.1 + (d + 1) then
-          (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)) *
+        (if j < unitCZLevel q'.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.val + (d + 1) then
+          (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)) *
             ENNReal.ofReal ((2 : ℝ) ^ j *
-              (2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ)))
+              (2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ)))
         else 0) =
-        (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)) *
-          (if j < unitCZLevel q'.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.1 + (d + 1) then
+        (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)) *
+          (if j < unitCZLevel q'.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.val + (d + 1) then
             ENNReal.ofReal ((2 : ℝ) ^ j *
-              (2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ))) else 0) :=
+              (2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ))) else 0) :=
       fun d ℓ j ↦ by
-        by_cases h : j < unitCZLevel q'.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.1 + (d + 1) <;>
+        by_cases h : j < unitCZLevel q'.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.val + (d + 1) <;>
           simp [h]
     calc (∑' (d : ℕ) (ℓ : ℕ) (j : ℕ), _)
         ≤ ∑' (d : ℕ) (ℓ : ℕ) (j : ℕ),
-            if j < unitCZLevel q'.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.1 + (d + 1) then
-              (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)) *
+            if j < unitCZLevel q'.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.val + (d + 1) then
+              (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)) *
                 ENNReal.ofReal ((2 : ℝ) ^ j *
-                  (2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ)))
+                  (2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ)))
             else 0 :=
           tsum_le_tsum fun d ↦ tsum_le_tsum fun ℓ ↦ tsum_le_tsum fun j ↦ hbound_d q' a c d ℓ j
-      _ = (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)) *
+      _ = (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)) *
             ∑' (d : ℕ) (ℓ : ℕ) (j : ℕ),
-              if j < unitCZLevel q'.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.1 + (d + 1) then
+              if j < unitCZLevel q'.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q'.val + (d + 1) then
                 ENNReal.ofReal ((2 : ℝ) ^ j *
-                  (2 : ℝ) ^ (-((unitCZLevel q'.1 + (d + 1) : ℕ) : ℤ))) else 0 := by
+                  (2 : ℝ) ^ (-((unitCZLevel q'.val + (d + 1) : ℕ) : ℤ))) else 0 := by
           simp_rw [hpull, ENNReal.tsum_mul_left]
       _ ≤ ENNReal.ofReal 4 * (ENNReal.ofReal (4 * t₀) *
-            (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)) := by
+            (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)) := by
           rw [mul_comm (ENNReal.ofReal 4)]
-          exact mul_le_mul_of_nonneg_left (hscalar (unitCZLevel q'.1)) zero_le
+          exact mul_le_mul_of_nonneg_left (hscalar (unitCZLevel q'.val)) zero_le
   calc (∑' (q' : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ) (q : unitCZCubes f t₀), _)
       ≤ ∑' (q' : unitCZCubes f t₀) (a : Bool) (c : Bool), ENNReal.ofReal 4 *
-          (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)) :=
+          (ENNReal.ofReal (4 * t₀) * (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)) :=
         tsum_le_tsum fun q' ↦ tsum_le_tsum fun a ↦ tsum_le_tsum fun c ↦ hq'_step q' a c
     _ = ENNReal.ofReal (64 * t₀) *
-          ∑' q' : unitCZCubes f t₀, ∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ := by
+          ∑' q' : unitCZCubes f t₀, ∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ := by
         simp_rw [tsum_bool]
         rw [← ENNReal.tsum_mul_left]
         refine tsum_congr fun q' ↦ ?_
@@ -1068,21 +1088,21 @@ private lemma badPairing_caseB_le {f : ℝ → ℝ}
           rw [show (2 : ℝ≥0∞) * 2 = ENNReal.ofReal 4 by norm_num,
             ← ENNReal.ofReal_mul (by norm_num)]; norm_num
         calc (ENNReal.ofReal 4 * (ENNReal.ofReal (4 * t₀) *
-                (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)) +
+                (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)) +
               ENNReal.ofReal 4 * (ENNReal.ofReal (4 * t₀) *
-                (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ))) +
+                (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ))) +
               (ENNReal.ofReal 4 * (ENNReal.ofReal (4 * t₀) *
-                (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)) +
+                (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)) +
               ENNReal.ofReal 4 * (ENNReal.ofReal (4 * t₀) *
-                (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ)))
+                (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ)))
             = ((2 : ℝ≥0∞) * 2 * ENNReal.ofReal 4) * ENNReal.ofReal (4 * t₀) *
-                (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ) := by ring
+                (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ) := by ring
           _ = ENNReal.ofReal (64 * t₀) *
-                (∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ) := by
+                (∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ) := by
               rw [h4, ← ENNReal.ofReal_mul (by norm_num)]; congr 2; ring
     _ ≤ ENNReal.ofReal (128 * t₀) * (∫⁻ y in Set.Ico (0 : ℝ) 1, ‖f y‖ₑ) := by
         calc ENNReal.ofReal (64 * t₀) *
-                ∑' q' : unitCZCubes f t₀, ∫⁻ y in unitCZInterval q'.1, ‖unitCZBad f q'.1 y‖ₑ
+                ∑' q' : unitCZCubes f t₀, ∫⁻ y in unitCZInterval q'.val, ‖unitCZBad f q'.val y‖ₑ
             ≤ ENNReal.ofReal (64 * t₀) * (2 * ∫⁻ y in Set.Ico (0 : ℝ) 1, ‖f y‖ₑ) :=
               mul_le_mul_of_nonneg_left (tsum_lintegral_enorm_unitCZBad_le hf ht₀) zero_le
           _ = ENNReal.ofReal (128 * t₀) * (∫⁻ y in Set.Ico (0 : ℝ) 1, ‖f y‖ₑ) := by
@@ -1103,27 +1123,27 @@ private lemma setLIntegral_badPairingSeries_le {f : ℝ → ℝ}
   let I_f := ∫⁻ y in Set.Ico (0 : ℝ) 1, ‖f y‖ₑ
   let F : ℕ → ℕ → Bool → Bool → unitCZCubes f t₀ → unitCZCubes f t₀ → ℝ≥0∞ :=
     fun ℓ j a c q q' ↦
-      if j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧ j < unitCZLevel q'.1 then
-        ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-          (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+      if j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧ j < unitCZLevel q'.val then
+        ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+          (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
       else 0
   have hmain := setLIntegral_badPairingSeries_le_mainTerm hf ht₀
   have hsplit : (∑' (ℓ : ℕ) (j : ℕ) (a : Bool) (c : Bool) (q : unitCZCubes f t₀)
         (q' : unitCZCubes f t₀), F ℓ j a c q q') =
       (∑' (q : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ) (q' : unitCZCubes f t₀),
-        if unitCZLevel q.1 ≤ unitCZLevel q'.1 then F ℓ j a c q q' else 0) +
+        if unitCZLevel q.val ≤ unitCZLevel q'.val then F ℓ j a c q q' else 0) +
       (∑' (q' : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ) (q : unitCZCubes f t₀),
-        if unitCZLevel q'.1 < unitCZLevel q.1 then F ℓ j a c q q' else 0) := by
+        if unitCZLevel q'.val < unitCZLevel q.val then F ℓ j a c q q' else 0) := by
     have hsum2 : (∑' (ℓ : ℕ) (j : ℕ) (a : Bool) (c : Bool) (q : unitCZCubes f t₀)
           (q' : unitCZCubes f t₀), F ℓ j a c q q') =
         (∑' (ℓ : ℕ) (j : ℕ) (a : Bool) (c : Bool) (q : unitCZCubes f t₀) (q' : unitCZCubes f t₀),
-          if unitCZLevel q.1 ≤ unitCZLevel q'.1 then F ℓ j a c q q' else 0) +
+          if unitCZLevel q.val ≤ unitCZLevel q'.val then F ℓ j a c q q' else 0) +
         (∑' (ℓ : ℕ) (j : ℕ) (a : Bool) (c : Bool) (q : unitCZCubes f t₀) (q' : unitCZCubes f t₀),
-          if unitCZLevel q'.1 < unitCZLevel q.1 then F ℓ j a c q q' else 0) := by
+          if unitCZLevel q'.val < unitCZLevel q.val then F ℓ j a c q q' else 0) := by
       simp_rw [← tsum_add]
       refine tsum_congr fun ℓ ↦ tsum_congr fun j ↦ tsum_congr fun a ↦
         tsum_congr fun c ↦ tsum_congr fun q ↦ tsum_congr fun q' ↦ ?_
-      rcases le_or_gt (unitCZLevel q.1) (unitCZLevel q'.1) with hle | hlt
+      rcases le_or_gt (unitCZLevel q.val) (unitCZLevel q'.val) with hle | hlt
       · rw [ite_eq_left_of_eq_true _ _ (eq_true hle),
           ite_eq_right_of_eq_false _ _ (eq_false (not_lt_of_ge hle)), add_zero]
       · rw [ite_eq_right_of_eq_false _ _ (eq_false (not_le_of_gt hlt)),
@@ -1152,40 +1172,44 @@ private lemma setLIntegral_badPairingSeries_le {f : ℝ → ℝ}
       rw [tsum_congr fun ℓ ↦ tsum_comm]
       rw [tsum_comm]
   have hA_eq : (∑' (q : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ)
-      (q' : unitCZCubes f t₀), if unitCZLevel q.1 ≤ unitCZLevel q'.1 then F ℓ j a c q q' else 0) =
+      (q' : unitCZCubes f t₀), if unitCZLevel q.val ≤
+          unitCZLevel q'.val then F ℓ j a c q q' else 0) =
       ∑' (q : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ) (q' : unitCZCubes f t₀),
-        if unitCZLevel q.1 ≤ unitCZLevel q'.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧
-            j < unitCZLevel q'.1 then
-          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+        if unitCZLevel q.val ≤ unitCZLevel q'.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧
+            j < unitCZLevel q'.val then
+          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
         else 0 := by
     refine tsum_congr fun q ↦ tsum_congr fun a ↦ tsum_congr fun c ↦ tsum_congr fun ℓ ↦
       tsum_congr fun j ↦ tsum_congr fun q' ↦ ?_
-    by_cases h1 : unitCZLevel q.1 ≤ unitCZLevel q'.1
-    · by_cases h2 : j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧ j < unitCZLevel q'.1
+    by_cases h1 : unitCZLevel q.val ≤ unitCZLevel q'.val
+    · by_cases h2 : j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧ j < unitCZLevel q'.val
       · simp only [F, h1, h2, and_self, ↓reduceIte]
       · simp only [F, h1, h2, and_false, ↓reduceIte]
-    · simp only [F, h1, false_and, ↓reduceIte]
+    · simp only [h1, false_and, ↓reduceIte]
   have hB_eq : (∑' (q' : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ)
-      (q : unitCZCubes f t₀), if unitCZLevel q'.1 < unitCZLevel q.1 then F ℓ j a c q q' else 0) =
+      (q : unitCZCubes f t₀), if unitCZLevel q'.val < unitCZLevel q.val then F ℓ j a c q q' else
+          0) =
       ∑' (q' : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ) (q : unitCZCubes f t₀),
-        if unitCZLevel q'.1 < unitCZLevel q.1 ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧
-            j < unitCZLevel q'.1 then
-          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.1, ‖unitCZBad f q.1 z‖ₑ)) *
-            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.1, ‖unitCZBad f q'.1 y‖ₑ)
+        if unitCZLevel q'.val < unitCZLevel q.val ∧ j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧
+            j < unitCZLevel q'.val then
+          ((2 : ℝ≥0∞) ^ j * (∫⁻ z in unitCZInterval q.val, ‖unitCZBad f q.val z‖ₑ)) *
+            (∫⁻ y in walshPairingMap j ℓ a c ⁻¹' unitCZInterval q.val, ‖unitCZBad f q'.val y‖ₑ)
         else 0 := by
     refine tsum_congr fun q' ↦ tsum_congr fun a ↦ tsum_congr fun c ↦ tsum_congr fun ℓ ↦
       tsum_congr fun j ↦ tsum_congr fun q ↦ ?_
-    by_cases h1 : unitCZLevel q'.1 < unitCZLevel q.1
-    · by_cases h2 : j ≤ ℓ ∧ ℓ < unitCZLevel q.1 ∧ j < unitCZLevel q'.1
+    by_cases h1 : unitCZLevel q'.val < unitCZLevel q.val
+    · by_cases h2 : j ≤ ℓ ∧ ℓ < unitCZLevel q.val ∧ j < unitCZLevel q'.val
       · simp only [F, h1, h2, and_self, ↓reduceIte]
       · simp only [F, h1, h2, and_false, ↓reduceIte]
-    · simp only [F, h1, false_and, ↓reduceIte]
+    · simp only [h1, false_and, ↓reduceIte]
   have hA : (∑' (q : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ)
-      (q' : unitCZCubes f t₀), if unitCZLevel q.1 ≤ unitCZLevel q'.1 then F ℓ j a c q q' else 0) ≤
+      (q' : unitCZCubes f t₀), if unitCZLevel q.val ≤
+          unitCZLevel q'.val then F ℓ j a c q q' else 0) ≤
       ENNReal.ofReal (64 * t₀) * I_f := hA_eq ▸ badPairing_caseA_le hf ht₀
   have hB : (∑' (q' : unitCZCubes f t₀) (a : Bool) (c : Bool) (ℓ : ℕ) (j : ℕ)
-      (q : unitCZCubes f t₀), if unitCZLevel q'.1 < unitCZLevel q.1 then F ℓ j a c q q' else 0) ≤
+      (q : unitCZCubes f t₀), if unitCZLevel q'.val < unitCZLevel q.val then F ℓ j a c q q' else
+          0) ≤
       ENNReal.ofReal (128 * t₀) * I_f := hB_eq ▸ badPairing_caseB_le hf ht₀
   calc ∫⁻ x in Set.Ico (0 : ℝ) 1 \ ⋃ q ∈ unitCZCubes f t₀, unitCZInterval q,
           badPairingSeries f t₀ x
@@ -1278,7 +1302,7 @@ end BadPartPairing
 
 section RodinWeakType
 
-/-- **Rodin's weak-type `(1, 1)` inequality** (`\label{thm:wf-rodin-weak}`): for every
+/-- **Rodin's weak-type `(1, 1)` inequality**: for every
 `AEMeasurable` function `f` on `[0, 1)` and `t > 0`,
 `ENNReal.ofReal t * volume {x ∈ Set.Ico 0 1 | ENNReal.ofReal t < walshStrongCesaroMaximal f x} ≤
 ENNReal.ofReal 1024 * ∫⁻ y in Set.Ico 0 1, ‖f y‖ₑ`. -/

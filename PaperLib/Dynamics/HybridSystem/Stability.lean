@@ -3,6 +3,9 @@ module
 public import PaperLib.Analysis.ODE.ControlBarrier
 public import PaperLib.Dynamics.HybridSystem.Lyapunov
 
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
+
 /-!
 # Hybrid Stability, Proper Indicators, Relaxed Class $\mathcal{KL}$, and Lyapunov UGpAS
 
@@ -52,6 +55,11 @@ Asymptotic stability and Lyapunov theory for hybrid inclusions:
   `Dynamics.HybridInclusion.isUGpAS_of_lyapunov`,
   `Dynamics.HybridInclusion.isUGpAS_of_nonincreasing_window_lyapunov`,
   `Dynamics.HybridInclusion.isUGpAS_of_fderiv_nonpos_window_lyapunov`.
+
+## References
+
+* Luke Fina, Christopher Petersen, *A Hybrid Perspective on Suboptimal Mixed-Integer Quadratic
+  Programming*, arXiv:2507.02772 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

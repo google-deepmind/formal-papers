@@ -62,6 +62,11 @@ concrete binary witnesses on $\mathcal{R}_2(1, 3)$ and $\mathcal{R}_2(2, 4)$.
   `TauCeti.nontrivial_reedMullerCode_zmod_two_two_four`,
   `TauCeti.flatIndicator_coordZeroFlat_mem_reedMullerCode_one_three`,
   `TauCeti.flatIndicator_singleton_zero_notMem_reedMullerCode_one_three`.
+
+## References
+
+* Hoang Ly, Emina Soljanin, V. Lalitha, *On the Service Rate Region of Reed-Muller Codes*,
+  arXiv:2501.13105 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -273,7 +278,7 @@ theorem flatIndicator_mem_reedMullerCode_of_finrank_le {m : ℕ} {r : ℤ}
   let b := Module.finBasisOfFinrankEq (ZMod 2) (Submodule.euclideanDual W) hdual_dim
   have hmem_W : ∀ v : Fin m → ZMod 2, v ∈ W ↔ ∀ i : Fin d, (b i : Fin m → ZMod 2) ⬝ᵥ v = 0 := by
     intro v
-    refine ⟨fun hv i ↦ Submodule.mem_euclideanDual'.mp (b i).2 v hv, fun hv ↦ ?_⟩
+    refine ⟨fun hv i ↦ Submodule.mem_euclideanDual'.mp (b i).property v hv, fun hv ↦ ?_⟩
     rw [← Submodule.euclideanDual_euclideanDual W, Submodule.mem_euclideanDual']
     intro w hw
     have hw' : w = ∑ i : Fin d, b.repr ⟨w, hw⟩ i • (b i : Fin m → ZMod 2) := by
@@ -400,7 +405,7 @@ theorem coordAffineSubspace_nonempty {m : ℕ} (S : Finset (Fin m)) (b : Fin m �
 theorem finrank_direction_coordAffineSubspace {m : ℕ} (S : Finset (Fin m)) (b : Fin m → ZMod 2) :
     Module.finrank (ZMod 2) (coordAffineSubspace S b).direction = m - #S := by
   let e : (coordAffineSubspace S b).direction ≃ₗ[ZMod 2] ({j : Fin m // j ∉ S} → ZMod 2) :=
-    { toFun := fun v j ↦ v.1 j.1
+    { toFun := fun v j ↦ v.val j.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun g ↦ ⟨fun j ↦ if hj : j ∈ S then 0 else g ⟨j, hj⟩, by
@@ -410,16 +415,16 @@ theorem finrank_direction_coordAffineSubspace {m : ℕ} (S : Finset (Fin m)) (b 
       left_inv := fun v ↦ by
         ext j
         by_cases hj : j ∈ S
-        · have hv := v.2
+        · have hv := v.property
           rw [← AffineSubspace.vadd_mem_iff_mem_direction _
             (show b ∈ coordAffineSubspace S b from fun _ _ ↦ rfl),
             mem_coordAffineSubspace_iff] at hv
           have hvj := hv j hj
           simp only [vadd_eq_add, Pi.add_apply] at hvj
-          have hv0 : v.1 j = 0 := by simpa using congrArg (· - b j) hvj
+          have hv0 : v.val j = 0 := by simpa using congrArg (· - b j) hvj
           simp [hj, hv0]
         · simp [hj]
-      right_inv := fun g ↦ by ext j; simp [j.2] }
+      right_inv := fun g ↦ by ext j; simp [j.property] }
   rw [LinearEquiv.finrank_eq e, Module.finrank_fintype_fun_eq_card, Fintype.card_subtype_compl,
     Fintype.card_fin, Fintype.card_coe]
 
@@ -715,13 +720,13 @@ private lemma exists_flat_combine_parallel {m : ℕ}
   let L : AffineSubspace (ZMod 2) (Fin (m + 1) → ZMod 2) := AffineSubspace.mk' (Fin.cons 0 p₀) D
   refine ⟨L, AffineSubspace.mk'_nonempty _ _, ?_, ?_⟩
   · let e : D ≃ₗ[ZMod 2] (ZMod 2 × L₀.direction) :=
-      { toFun := fun z ↦ (z.1 0, ⟨φ z.1, z.2⟩)
+      { toFun := fun z ↦ (z.val 0, ⟨φ z.val, z.property⟩)
         map_add' := fun _ _ ↦ by ext <;> simp
         map_smul' := fun _ _ ↦ by ext <;> simp
-        invFun := fun p ↦ ⟨Fin.cons p.1 (p.2.1 + p.1 • a), by
-          change φ (Fin.cons p.1 (p.2.1 + p.1 • a)) ∈ L₀.direction
-          have hφ : φ (Fin.cons p.1 (p.2.1 + p.1 • a)) = p.2.1 := by ext j; simp [φ]
-          rw [hφ]; exact p.2.2⟩
+        invFun := fun p ↦ ⟨Fin.cons p.1 (p.2.val + p.1 • a), by
+          change φ (Fin.cons p.1 (p.2.val + p.1 • a)) ∈ L₀.direction
+          have hφ : φ (Fin.cons p.1 (p.2.val + p.1 • a)) = p.2.val := by ext j; simp [φ]
+          rw [hφ]; exact p.2.property⟩
         left_inv := fun z ↦ by
           ext j; refine Fin.cases (by simp) (fun k ↦ by simp [φ, Fin.tail]) j
         right_inv := fun p ↦ by ext <;> simp [φ] }
@@ -898,7 +903,7 @@ theorem hammingMinDist_reedMullerCode_zmod_two {r m : ℕ} (hrm : r ≤ m) :
   have hS_card : #S = r := by
     have hbij : S = Finset.univ.image (Fin.castLE hrm) := by
       ext j; simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.2⟩
+      exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.isLt⟩
     rw [hbij, Finset.card_image_of_injective _ (Fin.castLE_injective hrm), Finset.card_univ,
       Fintype.card_fin]
   let L := coordZeroFlat S

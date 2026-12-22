@@ -74,6 +74,11 @@ witnessing nontriviality and infinite order of $\zeta$ for all $n : \mathbb{N}$
   `KnotTheory.CylindricalBraidGroup.zeta_pow_mem_pureSubgroup`,
   `KnotTheory.CylindricalBraidGroup.zeta_inv_pow_mem_pureSubgroup`: weight homomorphisms,
   nontriviality, infinite order of $\zeta$, and purity witnesses.
+
+## References
+
+* Yangzhou Liu, *The nontrivial kernel of Manturov-Nikonov map from classical braids to virtual
+  braids*, arXiv:2603.26851 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,14 +108,14 @@ wrap-around crossing $\zeta \sigma_0 \zeta^{-1}$. -/
 def relSet (n : ℕ) : Set (FreeGroup (CylindricalBraidGen n)) :=
   let s : Fin (n - 1) → FreeGroup (CylindricalBraidGen n) := fun i ↦ FreeGroup.of (.sigma i)
   let z : FreeGroup (CylindricalBraidGen n) := FreeGroup.of .zeta
-  { x | (∃ i j : Fin (n - 1), i.1 + 1 < j.1 ∧ x = s i * s j * (s j * s i)⁻¹) ∨
-        (∃ i j : Fin (n - 1), i.1 + 1 = j.1 ∧ x = s i * s j * s i * (s j * s i * s j)⁻¹) ∨
-        (∃ i j : Fin (n - 1), i.1 + 1 = j.1 ∧ x = z * s j * z⁻¹ * (s i)⁻¹) ∨
+  { x | (∃ i j : Fin (n - 1), i.val + 1 < j.val ∧ x = s i * s j * (s j * s i)⁻¹) ∨
+        (∃ i j : Fin (n - 1), i.val + 1 = j.val ∧ x = s i * s j * s i * (s j * s i * s j)⁻¹) ∨
+        (∃ i j : Fin (n - 1), i.val + 1 = j.val ∧ x = z * s j * z⁻¹ * (s i)⁻¹) ∨
         (∃ h : 0 < n - 1, x = z ^ 2 * s ⟨0, h⟩ * (z ^ 2)⁻¹ * (s ⟨n - 2, by omega⟩)⁻¹) ∨
         (∃ h : 1 < n - 1,
           let sl := z * s ⟨0, by omega⟩ * z⁻¹
           x = sl * s ⟨0, by omega⟩ * sl * (s ⟨0, by omega⟩ * sl * s ⟨0, by omega⟩)⁻¹) ∨
-        (∃ (h : 2 < n - 1) (j : Fin (n - 1)), 1 ≤ j.1 ∧ j.1 ≤ n - 3 ∧
+        (∃ (h : 2 < n - 1) (j : Fin (n - 1)), 1 ≤ j.val ∧ j.val ≤ n - 3 ∧
           let sl := z * s ⟨0, by omega⟩ * z⁻¹
           x = sl * s j * (s j * sl)⁻¹) }
 
@@ -157,7 +162,7 @@ theorem mk_eq_one_iff {n : ℕ} {x : FreeGroup (CylindricalBraidGen n)} :
 /-- Quotient induction principle for `CylindricalBraidGroup n` via `mk n`. -/
 @[induction_eliminator]
 theorem induction_on {n : ℕ} {P : CylindricalBraidGroup n → Prop} (w : CylindricalBraidGroup n)
-    (h : ∀ x : FreeGroup (CylindricalBraidGen n), P (mk n x)) : P w := Quotient.inductionOn' w h
+    (h : ∀ x : FreeGroup (CylindricalBraidGen n), P (mk n x)) : P w := Quotient.inductionOn w h
 
 /-- The `i`-th classical Artin crossing generator $\sigma_i \in CB_n$. -/
 def sigma {n : ℕ} (i : Fin (n - 1)) : CylindricalBraidGroup n := mk n (FreeGroup.of (.sigma i))
@@ -199,14 +204,14 @@ theorem gen_induction_on {n : ℕ} {P : CylindricalBraidGroup n → Prop} (w : C
 `fz : G` satisfying the six defining families of cylindrical braid relations induce a unique group
 homomorphism `CylindricalBraidGroup n →* G`. -/
 def lift {n : ℕ} {G : Type*} [Group G] (fs : Fin (n - 1) → G) (fz : G)
-    (hss_comm : ∀ {i j : Fin (n - 1)}, i.1 + 1 < j.1 → fs i * fs j = fs j * fs i)
-    (hss_braid : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fs i * fs j * fs i = fs j * fs i * fs j)
-    (hz_shift : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fz * fs j * fz⁻¹ = fs i)
+    (hss_comm : ∀ {i j : Fin (n - 1)}, i.val + 1 < j.val → fs i * fs j = fs j * fs i)
+    (hss_braid : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → fs i * fs j * fs i = fs j * fs i * fs j)
+    (hz_shift : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → fz * fs j * fz⁻¹ = fs i)
     (hz_wrap : ∀ h : 0 < n - 1, fz ^ 2 * fs ⟨0, h⟩ * (fz ^ 2)⁻¹ = fs ⟨n - 2, by omega⟩)
     (hsl_braid : ∀ h : 1 < n - 1,
       let sl := fz * fs ⟨0, by omega⟩ * fz⁻¹
       sl * fs ⟨0, by omega⟩ * sl = fs ⟨0, by omega⟩ * sl * fs ⟨0, by omega⟩)
-    (hsl_comm : ∀ (h : 2 < n - 1) {j : Fin (n - 1)}, 1 ≤ j.1 ∧ j.1 ≤ n - 3 →
+    (hsl_comm : ∀ (h : 2 < n - 1) {j : Fin (n - 1)}, 1 ≤ j.val ∧ j.val ≤ n - 3 →
       let sl := fz * fs ⟨0, by omega⟩ * fz⁻¹
       sl * fs j = fs j * sl) :
     CylindricalBraidGroup n →* G :=
@@ -281,14 +286,14 @@ theorem sigma_braid {n : ℕ} {i j : Fin (n - 1)} (h : (i : ℕ) + 1 = j ∨ (j 
     (fun hji ↦ (eq_of_mul_inv_mem_relSet (Or.inr (Or.inl ⟨j, i, hji, rfl⟩))).symm)
 
 /-- Interior shift relation: $\zeta \sigma_j \zeta^{-1} = \sigma_i$ when `i.1 + 1 = j.1`. -/
-theorem zeta_mul_sigma_mul_zeta_inv {n : ℕ} {i j : Fin (n - 1)} (h : i.1 + 1 = j.1) :
+theorem zeta_mul_sigma_mul_zeta_inv {n : ℕ} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
     zeta * sigma j * zeta⁻¹ = sigma i := by
   have hrel := eq_of_mul_inv_mem_relSet (Or.inr (Or.inr (Or.inl ⟨i, j, h, rfl⟩)))
   simpa only [map_mul, map_inv, ← sigma_def, ← zeta_def] using hrel
 
 /-- Inverse interior shift relation: $\zeta^{-1} \sigma_i \zeta = \sigma_j$ when
 `i.1 + 1 = j.1`. -/
-theorem zeta_inv_mul_sigma_mul_zeta {n : ℕ} {i j : Fin (n - 1)} (h : i.1 + 1 = j.1) :
+theorem zeta_inv_mul_sigma_mul_zeta {n : ℕ} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
     zeta⁻¹ * sigma i * zeta = sigma j := by
   rw [← zeta_mul_sigma_mul_zeta_inv h]
   group
@@ -318,7 +323,7 @@ theorem sigmaLast_braid {n : ℕ} (hn : 3 ≤ n) :
 /-- Circular distant commutation between `sigmaLast` and `sigma j` (`1 ≤ j.1 ≤ n - 3`) for
 `4 ≤ n`. -/
 theorem sigmaLast_mul_sigma_comm {n : ℕ} (hn : 4 ≤ n) {j : Fin (n - 1)}
-    (hj : 1 ≤ j.1 ∧ j.1 ≤ n - 3) :
+    (hj : 1 ≤ j.val ∧ j.val ≤ n - 3) :
     sigmaLast (n := n) (by omega) * sigma j = sigma j * sigmaLast (n := n) (by omega) := by
   have hrel := eq_of_mul_inv_mem_relSet (n := n)
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨(by omega : 2 < n - 1), j, hj.1, hj.2, rfl⟩)))))
@@ -343,28 +348,28 @@ private lemma zeta_pow_mul_sigma_mul_zeta_pow_inv {n : ℕ} (r k : ℕ) (hk : k 
 
 /-- The `n`-th power `zeta ^ n` commutes with every classical generator `sigma i`. -/
 theorem zeta_pow_commute_sigma {n : ℕ} (i : Fin (n - 1)) : Commute (zeta ^ n) (sigma i) := by
-  have hi : i.1 < n - 1 := i.isLt
+  have hi : i.val < n - 1 := i.isLt
   have hn0 : 0 < n - 1 := by omega
-  have h1 : (zeta (n := n)) ^ i.1 * sigma i * (zeta ^ i.1)⁻¹ = sigma ⟨0, hn0⟩ := by
-    simpa [Fin.ext_iff] using zeta_pow_mul_sigma_mul_zeta_pow_inv i.1 i.1 hi le_rfl
+  have h1 : (zeta (n := n)) ^ i.val * sigma i * (zeta ^ i.val)⁻¹ = sigma ⟨0, hn0⟩ := by
+    simpa [Fin.ext_iff] using zeta_pow_mul_sigma_mul_zeta_pow_inv i.val i.val hi le_rfl
   have h2 : (zeta (n := n)) ^ 2 * sigma ⟨0, hn0⟩ * (zeta ^ 2)⁻¹ = sigma ⟨n - 2, by omega⟩ :=
     zeta_sq_mul_sigma_zero_mul_zeta_sq_inv (n := n) hn0
-  have h3 : (zeta (n := n)) ^ (n - 2 - i.1) * sigma ⟨n - 2, by omega⟩ *
-      (zeta ^ (n - 2 - i.1))⁻¹ = sigma i := by
-    have h := zeta_pow_mul_sigma_mul_zeta_pow_inv (n := n) (n - 2 - i.1) (n - 2) (by omega)
+  have h3 : (zeta (n := n)) ^ (n - 2 - i.val) * sigma ⟨n - 2, by omega⟩ *
+      (zeta ^ (n - 2 - i.val))⁻¹ = sigma i := by
+    have h := zeta_pow_mul_sigma_mul_zeta_pow_inv (n := n) (n - 2 - i.val) (n - 2) (by omega)
       (by omega)
     convert h using 2
     exact Fin.ext (by dsimp; omega)
-  have hn : n = n - 2 - i.1 + 2 + i.1 := by omega
-  have hzpow : (zeta (n := n)) ^ n = zeta ^ (n - 2 - i.1) * zeta ^ 2 * zeta ^ i.1 := by
+  have hn : n = n - 2 - i.val + 2 + i.val := by omega
+  have hzpow : (zeta (n := n)) ^ n = zeta ^ (n - 2 - i.val) * zeta ^ 2 * zeta ^ i.val := by
     rw [congrArg ((zeta (n := n)) ^ ·) hn, pow_add, pow_add]
   have hconj : zeta ^ n * sigma i * (zeta ^ n)⁻¹ = sigma i := by
     calc
       zeta ^ n * sigma i * (zeta ^ n)⁻¹
-          = (zeta ^ (n - 2 - i.1) * zeta ^ 2 * zeta ^ i.1) * sigma i *
-            (zeta ^ (n - 2 - i.1) * zeta ^ 2 * zeta ^ i.1)⁻¹ := by rw [hzpow]
-      _ = zeta ^ (n - 2 - i.1) * (zeta ^ 2 * (zeta ^ i.1 * sigma i * (zeta ^ i.1)⁻¹) *
-            (zeta ^ 2)⁻¹) * (zeta ^ (n - 2 - i.1))⁻¹ := by group
+          = (zeta ^ (n - 2 - i.val) * zeta ^ 2 * zeta ^ i.val) * sigma i *
+            (zeta ^ (n - 2 - i.val) * zeta ^ 2 * zeta ^ i.val)⁻¹ := by rw [hzpow]
+      _ = zeta ^ (n - 2 - i.val) * (zeta ^ 2 * (zeta ^ i.val * sigma i * (zeta ^ i.val)⁻¹) *
+            (zeta ^ 2)⁻¹) * (zeta ^ (n - 2 - i.val))⁻¹ := by group
       _ = sigma i := by rw [h1, h2, h3]
   exact mul_inv_eq_iff_eq_mul.mp hconj
 
@@ -440,10 +445,10 @@ private lemma ascSweep_comm_sigmaNat_of_gt {n i len j : ℕ} (h : i + len < j) :
       BraidGroup.sigmaNat_mul_sigmaNat_comm (Or.inl (by omega)), ← mul_assoc, ih (by omega),
       mul_assoc]
 
-private lemma torusBraid_mul_sigma {n : ℕ} {i : Fin (n - 1)} (h : i.1 + 1 < n - 1) :
+private lemma torusBraid_mul_sigma {n : ℕ} {i : Fin (n - 1)} (h : i.val + 1 < n - 1) :
     BraidGroup.torusBraid n * BraidGroup.sigma i =
-      BraidGroup.sigma ⟨i.1 + 1, h⟩ * BraidGroup.torusBraid n := by
-  set k := i.1
+      BraidGroup.sigma ⟨i.val + 1, h⟩ * BraidGroup.torusBraid n := by
+  set k := i.val
   have hsplit : n - 1 = k + (2 + (n - 1 - (k + 2))) := by omega
   have h2 : BraidGroup.ascSweep n k 2 =
       BraidGroup.sigmaNat n k * BraidGroup.sigmaNat n (k + 1) := by
@@ -481,8 +486,8 @@ private lemma torusBraid_mul_sigma {n : ℕ} {i : Fin (n - 1)} (h : i.1 + 1 < n 
 
 /-- Conjugating `sigma i` (`i.1 + 1 < n - 1`) by `deltaC n` shifts the crossing index up by `1`:
 `deltaC n * sigma i = sigma ⟨i.1 + 1, by omega⟩ * deltaC n`. -/
-theorem deltaC_mul_sigma {n : ℕ} {i : Fin (n - 1)} (h : i.1 + 1 < n - 1) :
-    deltaC n * sigma i = sigma ⟨i.1 + 1, by omega⟩ * deltaC n := by
+theorem deltaC_mul_sigma {n : ℕ} {i : Fin (n - 1)} (h : i.val + 1 < n - 1) :
+    deltaC n * sigma i = sigma ⟨i.val + 1, by omega⟩ * deltaC n := by
   have hb := congrArg (ofBraid n) (torusBraid_mul_sigma h)
   simpa only [map_mul, ofBraid_sigma, ← deltaC_def] using hb
 
@@ -509,13 +514,13 @@ private lemma cyclicShiftPerm_inv_of_zero {n : ℕ} (hn : 0 < n) :
     rw [h0, hlast]
     exact (BraidGroup.cyclicShiftPerm_last m).symm
 
-private lemma cyclicShiftPerm_inv_of_pos {n : ℕ} {k : Fin n} (hk : 0 < k.1) :
-    (BraidGroup.cyclicShiftPerm n)⁻¹ k = ⟨k.1 - 1, by omega⟩ := by
+private lemma cyclicShiftPerm_inv_of_pos {n : ℕ} {k : Fin n} (hk : 0 < k.val) :
+    (BraidGroup.cyclicShiftPerm n)⁻¹ k = ⟨k.val - 1, by omega⟩ := by
   rcases n with _ | m
   · exact k.elim0
   · rw [Equiv.Perm.inv_def, Equiv.symm_apply_eq]
-    have hcs := BraidGroup.cyclicShiftPerm_castSucc (⟨k.1 - 1, by omega⟩ : Fin m)
-    have hsucc : (⟨k.1 - 1, by omega⟩ : Fin m).succ = k := Fin.ext (by dsimp; omega)
+    have hcs := BraidGroup.cyclicShiftPerm_castSucc (⟨k.val - 1, by omega⟩ : Fin m)
+    have hsucc : (⟨k.val - 1, by omega⟩ : Fin m).succ = k := Fin.ext (by dsimp; omega)
     rw [hsucc] at hcs
     exact hcs.symm
 
@@ -539,8 +544,8 @@ def permHom (n : ℕ) : CylindricalBraidGroup n →* Equiv.Perm (Fin n) :=
     (fun h ↦ BraidGroup.transposition_braid (Or.inl h))
     (fun {i j} hij ↦ by
       rw [BraidGroup.transposition_eq_swap, perm_conj_swap]
-      have hsj : 0 < (BraidGroup.strand j).1 := by simp [BraidGroup.val_strand]; omega
-      have hssj : 0 < (BraidGroup.strandSucc j).1 := by simp [BraidGroup.val_strandSucc]
+      have hsj : 0 < (BraidGroup.strand j).val := by simp [BraidGroup.val_strand]; omega
+      have hssj : 0 < (BraidGroup.strandSucc j).val := by simp [BraidGroup.val_strandSucc]
       rw [cyclicShiftPerm_inv_of_pos hsj, cyclicShiftPerm_inv_of_pos hssj,
         BraidGroup.transposition_eq_swap]
       congr 1 <;> ext <;> simp [BraidGroup.val_strand, BraidGroup.val_strandSucc] <;> omega)
@@ -605,13 +610,13 @@ theorem ofBraid_mem_pureSubgroup_iff {n : ℕ} {b : BraidGroup n} :
 /-- Canonical restriction of `ofBraid n` to the pure braid subgroups
 `BraidGroup.pureSubgroup n →* pureSubgroup n`. -/
 def pureOfBraidHom (n : ℕ) : BraidGroup.pureSubgroup n →* pureSubgroup n where
-  toFun b := ⟨ofBraid n b.1, ofBraid_mem_pureSubgroup_iff.mpr b.2⟩
+  toFun b := ⟨ofBraid n b.val, ofBraid_mem_pureSubgroup_iff.mpr b.property⟩
   map_one' := Subtype.ext (map_one (ofBraid n))
-  map_mul' a b := Subtype.ext (map_mul (ofBraid n) a.1 b.1)
+  map_mul' a b := Subtype.ext (map_mul (ofBraid n) a.val b.val)
 
 /-- Coercing `pureOfBraidHom n b` to `CylindricalBraidGroup n` equals `ofBraid n b.1`. -/
 @[simp, grind =] theorem coe_pureOfBraidHom {n : ℕ} (b : BraidGroup.pureSubgroup n) :
-    (pureOfBraidHom n b : CylindricalBraidGroup n) = ofBraid n b.1 := (rfl)
+    (pureOfBraidHom n b : CylindricalBraidGroup n) = ofBraid n b.val := (rfl)
 
 end Homomorphisms
 

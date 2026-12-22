@@ -5,7 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Stability
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -344,28 +345,28 @@ theorem integral_angleDeriv_homotopy {W W_t : ℝ → ℝ → ℂ} {a b : ℝ} (
   have hclamp_cont : Continuous clamp :=
     continuous_const.max (continuous_const.min continuous_id)
   let F : ↥(Icc (0 : ℝ) 1) → ℝ → ℝ := fun p t ↦
-    ((starRingEnd ℂ (W p.1 (clamp t))) * W_t p.1 (clamp t)).im / ‖W p.1 (clamp t)‖ ^ 2
+    ((starRingEnd ℂ (W p.val (clamp t))) * W_t p.val (clamp t)).im / ‖W p.val (clamp t)‖ ^ 2
   have hF_cont : Continuous F.uncurry := by
-    have hmap : Continuous (fun q : ↥(Icc (0 : ℝ) 1) × ℝ ↦ (q.1.1, clamp q.2)) :=
-      (continuous_subtype_val.comp continuous_fst).prodMk (hclamp_cont.comp continuous_snd)
+    have hmap : Continuous (fun q : ↥(Icc (0 : ℝ) 1) × ℝ ↦ (q.1.val, clamp q.2)) :=
+      (continuous_subtypeVal.comp continuous_fst).prodMk (hclamp_cont.comp continuous_snd)
     have hmem :
-        ∀ q : ↥(Icc (0 : ℝ) 1) × ℝ, (q.1.1, clamp q.2) ∈ Icc (0 : ℝ) 1 ×ˢ Icc a b :=
-      fun q ↦ ⟨q.1.2, hclamp_mem q.2⟩
-    have hWc : Continuous (fun q : ↥(Icc (0 : ℝ) 1) × ℝ ↦ W q.1.1 (clamp q.2)) :=
+        ∀ q : ↥(Icc (0 : ℝ) 1) × ℝ, (q.1.val, clamp q.2) ∈ Icc (0 : ℝ) 1 ×ˢ Icc a b :=
+      fun q ↦ ⟨q.1.property, hclamp_mem q.2⟩
+    have hWc : Continuous (fun q : ↥(Icc (0 : ℝ) 1) × ℝ ↦ W q.1.val (clamp q.2)) :=
       hW_cont.comp_continuous hmap hmem
-    have hWtc : Continuous (fun q : ↥(Icc (0 : ℝ) 1) × ℝ ↦ W_t q.1.1 (clamp q.2)) :=
+    have hWtc : Continuous (fun q : ↥(Icc (0 : ℝ) 1) × ℝ ↦ W_t q.1.val (clamp q.2)) :=
       hWt_cont.comp_continuous hmap hmem
     exact (Complex.continuous_im.comp ((Complex.continuous_conj.comp hWc).mul hWtc)).div
       (hWc.norm.pow 2) fun q ↦
-        pow_ne_zero 2 (norm_ne_zero_iff.mpr (hW_ne q.1.1 q.1.2 _ (hclamp_mem q.2)))
+        pow_ne_zero 2 (norm_ne_zero_iff.mpr (hW_ne q.1.val q.1.property _ (hclamp_mem q.2)))
   have hI_cont_sub : Continuous (fun p : ↥(Icc (0 : ℝ) 1) ↦ ∫ t in a..b, F p t) :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hF_cont a b
   let I_fun : ℝ → ℝ := fun lam ↦ ∫ t in a..b, angleDeriv (W lam) t
-  have hI_eq : ∀ p : ↥(Icc (0 : ℝ) 1), I_fun p.1 = ∫ t in a..b, F p t := fun p ↦ by
+  have hI_eq : ∀ p : ↥(Icc (0 : ℝ) 1), I_fun p.val = ∫ t in a..b, F p t := fun p ↦ by
     refine intervalIntegral.integral_congr fun t ht ↦ ?_
     rw [uIcc_of_le hab] at ht
     dsimp only [F]
-    rw [angleDeriv_apply, hclamp_eq t ht, (hW_deriv p.1 p.2 t ht).deriv]
+    rw [angleDeriv_apply, hclamp_eq t ht, (hW_deriv p.val p.property t ht).deriv]
   have hI_cont : ContinuousOn I_fun (Icc 0 1) := by
     rw [continuousOn_iff_continuous_domRestrict]
     exact hI_cont_sub.congr fun p ↦ (hI_eq p).symm

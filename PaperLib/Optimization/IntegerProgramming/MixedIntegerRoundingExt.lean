@@ -39,6 +39,12 @@ for mixed-integer linear systems over nonnegative variables:
   `Optimization.exists_mir_invalid_of_fract_eq_zero`,
   `Optimization.exists_mir_invalid_of_not_mixedIntPoints`: separation and hypothesis-sharpness
   theorems.
+
+## References
+
+* Gioni Mexi, Felipe Serrano, Timo Berthold, Ambros Gleixner, Jakob Nordström, *Cut-based
+  Conflict Analysis in Mixed Integer Programming*, arXiv:2410.15110 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -258,17 +264,17 @@ theorem ceil_le_sum_mirMixedCoeff_mul {n : Type*} [Fintype n] {I : Set n} {β : 
     · simp only [rem, r, hj, ↓reduceIte]
       exact le_max_left 0 (a j)
   let FI : Finset n := Finset.univ.filter (· ∈ I)
-  let Z : ℤ := ∑ j ∈ FI.attach, q j.1 * (hxI j.1 (Finset.mem_filter.mp j.2).2).choose
+  let Z : ℤ := ∑ j ∈ FI.attach, q j.val * (hxI j.val (Finset.mem_filter.mp j.property).2).choose
   have hZ_eq : (Z : ℝ) = ∑ j, (q j : ℝ) * x j := by
     rw [Int.cast_sum]
     have hatt :
         ∑ s ∈ FI.attach,
-          ((q s.1 * (hxI s.1 (Finset.mem_filter.mp s.2).2).choose : ℤ) : ℝ) =
+          ((q s.val * (hxI s.val (Finset.mem_filter.mp s.property).2).choose : ℤ) : ℝ) =
         ∑ j ∈ FI, (q j : ℝ) * x j := by
       rw [← Finset.sum_attach FI (fun j ↦ (q j : ℝ) * x j)]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hxj : ((hxI j.1 (Finset.mem_filter.mp j.2).2).choose : ℝ) = x j.1 :=
-        (hxI j.1 (Finset.mem_filter.mp j.2).2).choose_spec
+      have hxj : ((hxI j.val (Finset.mem_filter.mp j.property).2).choose : ℝ) = x j.val :=
+        (hxI j.val (Finset.mem_filter.mp j.property).2).choose_spec
       simp [Int.cast_mul, hxj]
     rw [hatt]
     symm
@@ -329,9 +335,9 @@ theorem ceil_le_mir_split_sum {n : Type*} [DecidableEq n] {J K : Finset n} (hJK 
       (∑ j ∈ K.filter (fun j ↦ 0 < a j), (a j / Int.fract β) * x j) +
         ∑ j ∈ J, mirCoeff β (a j) * x j := by
   let S : Finset n := J ∪ K
-  let I' : Set S := {s : S | s.1 ∈ J}
-  let a' : S → ℝ := fun s ↦ a s.1
-  let x' : S → ℝ := fun s ↦ x s.1
+  let I' : Set S := {s : S | s.val ∈ J}
+  let a' : S → ℝ := fun s ↦ a s.val
+  let x' : S → ℝ := fun s ↦ x s.val
   have hx'0 : ∀ s : S, 0 ≤ x' s := by
     rintro ⟨j, hj⟩
     rcases Finset.mem_union.mp hj with hjJ | hjK
@@ -352,7 +358,7 @@ theorem ceil_le_mir_split_sum {n : Type*} [DecidableEq n] {J K : Finset n} (hJK 
         ∑ j ∈ J ∪ K, (if j ∈ J then mirCoeff β (a j) else mirContCoeff β (a j)) * x j := by
       rw [← Finset.sum_coe_sort (J ∪ K)]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
-      by_cases hs : s.1 ∈ J
+      by_cases hs : s.val ∈ J
       · have hsI : s ∈ I' := hs
         simp [hs, hsI, a', x']
       · have hsI : s ∉ I' := hs

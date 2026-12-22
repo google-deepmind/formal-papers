@@ -295,40 +295,40 @@ theorem zeroSumTriples_subset (A : Finset G) : zeroSumTriples A ⊆ A ×ˢ (A ×
 def diffPairsEquivZeroSumTriples {A : Finset G} (hA : -A = A) :
     {p // p ∈ diffPairs A A} ≃ {z // z ∈ zeroSumTriples A} where
   toFun p :=
-    ⟨(p.1.2, p.1.1 - p.1.2, -p.1.1), by
-      have hp := (mem_diffPairs).mp p.2
+    ⟨(p.val.2, p.val.1 - p.val.2, -p.val.1), by
+      have hp := (mem_diffPairs).mp p.property
       rw [mem_zeroSumTriples]
       exact ⟨hp.2.1, hp.2.2, (neg_mem_iff_of_neg_eq hA _).mpr hp.1,
         by rw [add_sub_cancel, add_neg_cancel]⟩⟩
   invFun z :=
-    ⟨(-z.1.2.2, z.1.1), by
-      have hz := (mem_zeroSumTriples).mp z.2
+    ⟨(-z.val.2.2, z.val.1), by
+      have hz := (mem_zeroSumTriples).mp z.property
       rw [mem_diffPairs]
       refine ⟨(neg_mem_iff_of_neg_eq hA _).mpr hz.2.2.1, hz.1, ?_⟩
-      have hsub : -z.1.2.2 - z.1.1 = z.1.2.1 := by
-        rw [← sub_zero z.1.2.1, ← hz.2.2.2]; abel
+      have hsub : -z.val.2.2 - z.val.1 = z.val.2.1 := by
+        rw [← sub_zero z.val.2.1, ← hz.2.2.2]; abel
       rw [hsub]
       exact hz.2.1⟩
   left_inv p := by
     ext <;> simp
   right_inv z := by
-    have hz := (mem_zeroSumTriples).mp z.2
+    have hz := (mem_zeroSumTriples).mp z.property
     ext
     · rfl
     · simp only
-      rw [← sub_zero z.1.2.1, ← hz.2.2.2]; abel
+      rw [← sub_zero z.val.2.1, ← hz.2.2.2]; abel
     · simp
 
 @[simp]
 theorem diffPairsEquivZeroSumTriples_apply {A : Finset G} (hA : -A = A)
     (p : {p // p ∈ diffPairs A A}) :
-    (diffPairsEquivZeroSumTriples hA p : G × G × G) = (p.1.2, p.1.1 - p.1.2, -p.1.1) :=
+    (diffPairsEquivZeroSumTriples hA p : G × G × G) = (p.val.2, p.val.1 - p.val.2, -p.val.1) :=
   rfl
 
 @[simp]
 theorem diffPairsEquivZeroSumTriples_symm_apply {A : Finset G} (hA : -A = A)
     (z : {z // z ∈ zeroSumTriples A}) :
-    ((diffPairsEquivZeroSumTriples hA).symm z : G × G) = (-z.1.2.2, z.1.1) :=
+    ((diffPairsEquivZeroSumTriples hA).symm z : G × G) = (-z.val.2.2, z.val.1) :=
   rfl
 
 /-- For a symmetric finset `A` satisfying `-A = A`, the self-difference pair count

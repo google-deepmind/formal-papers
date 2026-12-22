@@ -359,16 +359,16 @@ theorem newform_multiplicityOne_eq_smul (f : HeckeRing.GL2.Newform N k)
 
 /-- For weight $k \ge 2$, the coefficient field of a classical newform is a number field and every
 $q$-expansion coefficient is an algebraic integer. -/
-theorem classicalNewform_coeffField_integrality (f : HeckeRing.GL2.Newform N k) (hk : 2 ≤ k) :
+theorem classicalNewform_coeffField_integrality (f : HeckeRing.GL2.Newform N k) (_hk : 2 ≤ k) :
     NumberField (TauCeti.CoefficientField f) ∧
     ∀ n : ℕ, IsIntegral ℤ ((UpperHalfPlane.qExpansion 1 f.toCuspForm).coeff n) :=
-  ⟨TauCeti.numberField_CoefficientField f hk, fun n ↦ f.isIntegral_qExpansion_coeff hk n⟩
+  ⟨TauCeti.numberField_CoefficientField f, fun n ↦ f.isIntegral_qExpansion_coeff n⟩
 
 /-- Rationality-to-integrality descent for classical newforms: if $k \ge 2$ and
 `TauCeti.CoefficientField f = ⊥`, then every positive-index $q$-expansion coefficient of `f` is a
 rational integer. -/
 theorem classicalNewform_exists_int_coeff_of_coeffField_eq_bot (f : HeckeRing.GL2.Newform N k)
-    (hk : 2 ≤ k) (hbot : TauCeti.CoefficientField f = ⊥) (n : ℕ+) :
+    (_hk : 2 ≤ k) (hbot : TauCeti.CoefficientField f = ⊥) (n : ℕ+) :
     ∃ m : ℤ, (UpperHalfPlane.qExpansion 1 f.toCuspForm).coeff (n : ℕ) = (m : ℂ) := by
   have hmem : (UpperHalfPlane.qExpansion 1 f.toCuspForm).coeff (n : ℕ) ∈
       (⊥ : IntermediateField ℚ ℂ) := by
@@ -377,7 +377,7 @@ theorem classicalNewform_exists_int_coeff_of_coeffField_eq_bot (f : HeckeRing.GL
   obtain ⟨q, hq⟩ := IntermediateField.mem_bot.mp hmem
   have hintC : IsIntegral ℤ (algebraMap ℚ ℂ q) := by
     rw [hq]
-    exact f.isIntegral_qExpansion_coeff hk n
+    exact f.isIntegral_qExpansion_coeff n
   have hintQ : IsIntegral ℤ q :=
     (isIntegral_algebraMap_iff (R := ℤ) (A := ℚ) (B := ℂ)).mp hintC
   obtain ⟨m, hm⟩ := (IsIntegrallyClosed.isIntegral_iff (R := ℤ) (K := ℚ)).mp hintQ

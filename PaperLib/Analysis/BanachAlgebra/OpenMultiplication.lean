@@ -40,6 +40,11 @@ openness of the multiplication map `(a, b) ↦ a * b` in topological and normed 
 * `NormedField.isOpenMapAt_mul`, `NormedField.isOpenMap_mul`, `Complex.isOpenMapAt_mul`,
   `isOpenMap_mul_complex`: positive openness of multiplication on nontrivially normed fields and
   `ℂ`.
+
+## References
+
+* Felipe I. Flores, *The convolution product is generally not an open map*, arXiv:2610.38722
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

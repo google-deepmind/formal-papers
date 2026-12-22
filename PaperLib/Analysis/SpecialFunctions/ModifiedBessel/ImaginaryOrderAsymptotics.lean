@@ -24,6 +24,12 @@ together with small-argument asymptotics and radial derivative estimates for `Re
   `Real.isBigO_mul_deriv_besselKImagRemainder_nhdsGT_zero`, `Real.mul_deriv_besselKImag_mul_eq`,
   `Real.isBigO_mul_deriv_besselKImag_mul_sub_nhdsGT_zero`: small-argument asymptotics of
   `K_{i τ}(x)` and `r ∂_r K_{i τ}(κ r)` as `x, r → 0⁺`.
+
+## References
+
+* Edilberto O. Silva, Sérgio C. Ulhoa, Fabiano M. Andrade, Cleverson Filgueiras, R. G. G.
+  Amorin, *Quantum motion of a point particle in the presence of the Aharonov--Bohm potential in
+  curved space*, arXiv:1502.07151 (2015) (source licensed under CC0 1.0).
 -/
 
 public section

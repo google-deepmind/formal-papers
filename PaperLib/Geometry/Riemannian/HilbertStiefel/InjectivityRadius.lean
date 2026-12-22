@@ -51,6 +51,12 @@ completely under standard Lean axioms (`propext`, `Classical.choice`, `Quot.soun
   `HilbertStiefel.not_isInjectivityRadius_hilbertStiefel_zero_pi`,
   `HilbertStiefel.isNormalBallRadius_hilbertStiefel_one_real`,
   `HilbertStiefel.not_isInjectivityRadius_hilbertStiefel_one_real_pi`.
+
+## References
+
+* Harshwardhan Praveen, Jacob Brown, Christopher Earls, *chebgreen: Learning and Interpolating
+  Continuous Empirical Green's Functions from Data*, arXiv:2501.18715 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -519,7 +525,7 @@ private lemma exists_lt_of_hasDerivAt_pos {f : ℝ → ℝ} {d x : ℝ}
   have hpos : 0 < (y - x)⁻¹ * (f y - f x) := by
     simpa [slope_def_field, div_eq_inv_mul] using
       hball (by simpa [Real.dist_eq] using hy_dist) hy_lt.ne
-  exact sub_neg.mp (by nlinarith [inv_neg''.mpr (sub_neg.mpr hy_lt)])
+  exact sub_neg.mp (by nlinarith [inv_neg_iff.mpr (sub_neg.mpr hy_lt)])
 
 private lemma hilbertStiefelExp_rankOne_formula {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {Φ : PiLp 2 (fun _ : Fin 1 ↦ E)}

@@ -68,6 +68,8 @@ contraction, and sharpness witnesses on `EuclideanSpace ℝ (Fin 2)`.
   1991, `doi:10.1007/978-3-642-20212-4`.
 * S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
   Independence*, Oxford University Press, 2013, `doi:10.1093/acprof:oso/9780199535255.001.0001`.
+* Michael Huang, Vishal Gupta, *Decision-Focused Learning with Directional Gradients*,
+  arXiv:2402.03256 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -633,9 +635,9 @@ theorem hasCountablePointwiseDenseVec_image_of_continuous {Θ α ι : Type*} [To
     (hD_cnt.image _).image Φ, ?_⟩
   rintro _ ⟨θ, hθ, rfl⟩
   obtain ⟨u, hu_mem, hu_tend⟩ := mem_closure_iff_seq_limit.mp (hD_dense ⟨θ, hθ⟩)
-  exact ⟨fun k ↦ Φ (u k).1, fun k ↦ mem_image_of_mem Φ (mem_image_of_mem _ (hu_mem k)),
+  exact ⟨fun k ↦ Φ (u k).val, fun k ↦ mem_image_of_mem Φ (mem_image_of_mem _ (hu_mem k)),
     fun x ↦ (hcont x).continuousAt.tendsto.comp
-      (continuous_subtype_val.continuousAt.tendsto.comp hu_tend)⟩
+      (continuous_subtypeVal.continuousAt.tendsto.comp hu_tend)⟩
 
 /-- Fiberwise continuous composition preserves pointwise separability. -/
 theorem HasCountablePointwiseDenseVec.hasCountablePointwiseDense_comp {α ι : Type*}
@@ -907,7 +909,7 @@ private lemma multirad_finTwo_pair :
     have hneg : mradPair (e (a, b)) (-v₁) = -mradPair (e (a, b)) v₁ := by
       rw [← neg_one_smul ℝ v₁, mradPair_smul]
       ring
-    rw [image_pair, csSup_pair, hneg, hval, max_comm, abs_eq_max_neg]
+    rw [image_pair, sSup_pair, hneg, hval, max_comm, abs_eq_max_neg]
   simp_rw [hpt, Finset.expect_const Finset.univ_nonempty]
   exact expect_fin_two_units_abs_sum
 

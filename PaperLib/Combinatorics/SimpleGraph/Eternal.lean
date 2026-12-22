@@ -82,6 +82,11 @@ on the family predicate, and coincides on finite subsets
   `SimpleGraph.eternalDominationNumber_pathGraph_four`,
   `SimpleGraph.foolproofEternalDominationNumber_pathGraph_four`,
   `SimpleGraph.eternalDominationNumber_lt_foolproofEternalDominationNumber_pathGraph_four`.
+
+## References
+
+* Peter Ulrickson, *Autonomous Domination*, arXiv:2109.06779 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -230,8 +235,8 @@ private lemma slide_path_suffix [DecidableEq V] {G : SimpleGraph V} {x y : V} {p
       have hnot' : ∀ j, i + 1 < j → j ≤ p.length → p.getVert j ∉ C' := by
         intro j hjlt hjle hm
         rcases Finset.mem_insert.mp hm with heq | hm'
-        · have : j = i + 1 := hp.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-            (by rw [Set.mem_ofPred_eq]; omega) heq
+        · have : j = i + 1 := hp.getVert_injOn (Set.mem_Iic.mpr (by omega))
+            (Set.mem_Iic.mpr (by omega)) heq
           omega
         · exact hnot j (by omega) hjle (Finset.mem_of_mem_erase hm')
       have ih := slide_path_suffix hp d (i + 1) (by omega) C' (Finset.mem_insert_self v _) hnot'
@@ -268,12 +273,12 @@ private lemma slide_along_path [DecidableEq V] {G : SimpleGraph V} (n : ℕ) :
   rcases Nat.eq_zero_or_pos i with hi0 | hipos
   · simpa [C₁, u, hi0] using h₁
   · have huy : u ≠ y := fun heq ↦ by
-      have : i = p.length := hp.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]) (heq.trans p.getVert_length.symm)
+      have : i = p.length := hp.getVert_injOn (Set.mem_Iic.mpr (by omega))
+        (Set.mem_Iic.mpr le_rfl) (heq.trans p.getVert_length.symm)
       omega
     have hxu : x ≠ u := fun heq ↦ by
-      have : 0 = i := hp.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; omega) (p.getVert_zero.trans heq)
+      have : 0 = i := hp.getVert_injOn (Set.mem_Iic.mpr (by omega))
+        (Set.mem_Iic.mpr (by omega)) (p.getVert_zero.trans heq)
       omega
     have hu_supp : u ∈ p.support := p.getVert_mem_support i
     let q := p.takeUntil u hu_supp
@@ -321,7 +326,8 @@ theorem Preconnected.reflTransGen_adjacentSets_of_card_eq {G : SimpleGraph V}
     obtain ⟨hyB, hyA⟩ := Finset.mem_sdiff.mp hy
     obtain ⟨w⟩ := hG x y
     let A' : Finset V := insert y (A.erase x)
-    have hstep := slide_along_path (w.toPath : G.Walk x y).length x y w.toPath.1 w.toPath.2 rfl A
+    have hstep := slide_along_path
+        (w.toPath : G.Walk x y).length x y w.toPath.val w.toPath.property rfl A
       hxA hyA
     have hy_er : y ∉ A.erase x := fun hm ↦ hyA (Finset.mem_of_mem_erase hm)
     have hA'_card : A'.card = B.card := by
@@ -858,24 +864,25 @@ theorem eternalDominationNumber_le_of_clique_cover [Fintype V] {ι : Type*} [Fin
     exact fun j hj hvj ↦
       not_le_of_gt hj (Ks.min'_le j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvj⟩))
   let κ := {i : Fin n // (D i).Nonempty}
-  have hinj : ∀ {f : κ → V}, (∀ k : κ, f k ∈ D k.1) → Function.Injective f := fun hf k₁ k₂ heq ↦ by
+  have hinj : ∀ {f : κ → V}, (∀ k : κ, f k ∈ D k.val) → Function.Injective f :=
+      fun hf k₁ k₂ heq ↦ by
     apply Subtype.ext; by_contra hne
     exact Set.disjoint_left.mp (hDdisj hne) (hf k₁) (heq ▸ hf k₂)
-  have hdom_range : ∀ {f : κ → V}, (∀ k : κ, f k ∈ D k.1) → G.IsDominatingSet (Set.range f) :=
+  have hdom_range : ∀ {f : κ → V}, (∀ k : κ, f k ∈ D k.val) → G.IsDominatingSet (Set.range f) :=
     fun {f} hf ↦ isDominatingSet_iff.mpr fun v ↦ or_iff_not_imp_left.mpr fun hv ↦ by
       obtain ⟨i, hvi⟩ := hDcov v
       let k : κ := ⟨i, ⟨v, hvi⟩⟩
       exact ⟨f k, ⟨k, rfl⟩, hDclique i hvi (hf k) fun heq ↦ hv ⟨k, heq.symm⟩⟩
-  let 𝒯 : Set (Set V) := {S | ∃ f : κ → V, (∀ k, f k ∈ D k.1) ∧ S = Set.range f}
-  let f₀ : κ → V := fun k ↦ k.2.some
-  have hf₀ : ∀ k : κ, f₀ k ∈ D k.1 := fun k ↦ k.2.some_mem
+  let 𝒯 : Set (Set V) := {S | ∃ f : κ → V, (∀ k, f k ∈ D k.val) ∧ S = Set.range f}
+  let f₀ : κ → V := fun k ↦ k.property.some
+  have hf₀ : ∀ k : κ, f₀ k ∈ D k.val := fun k ↦ k.property.some_mem
   have h𝒯 : G.IsSetEternalDominatingFamily 𝒯 := by
     refine ⟨⟨Set.range f₀, f₀, hf₀, rfl⟩, by rintro _ ⟨f, hf, rfl⟩; exact hdom_range hf, ?_⟩
     rintro _ ⟨f, hf, rfl⟩ v hv
     obtain ⟨i, hvi⟩ := hDcov v
     let k₀ : κ := ⟨i, ⟨v, hvi⟩⟩
     let f' : κ → V := Function.update f k₀ v
-    have hf' : ∀ k : κ, f' k ∈ D k.1 := fun k ↦ by
+    have hf' : ∀ k : κ, f' k ∈ D k.val := fun k ↦ by
       by_cases hk : k = k₀
       · subst hk; simpa [f'] using hvi
       · simpa [f', hk] using hf k

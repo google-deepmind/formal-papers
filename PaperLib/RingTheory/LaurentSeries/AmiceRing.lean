@@ -42,6 +42,11 @@ multiplicative Gauss norm, containing $K[X]$, $K(X)$, and bounded formal power s
 * `LaurentSeries.AmiceRing.ZInv_notMem_range_ofBoundedPowerSeries_padic`,
   `LaurentSeries.AmiceRing.isUnit_one_add_Z_padic`,
   `LaurentSeries.AmiceRing.exists_ne_zero_not_isUnit_padicComplex`: concrete $p$-adic witnesses.
+
+## References
+
+* Daniel Vargas-Montoya, *On the Algebraic Independence of $E$- and $G$-Functions, I: A $p$-adic
+  Criterion*, arXiv:2502.00768 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -529,7 +534,7 @@ noncomputable def ofBoundedPowerSeries : PowerSeries.HasGaussNorm.subring K 1 �
         filter_upwards [eventually_gt_atTop 0] with m hm
         rw [ite_eq_right_iff.mpr fun h ↦ (by omega : False).elim]
       bddAbove_norm_coeff := by
-        obtain ⟨B, hB⟩ := PowerSeries.HasGaussNorm.mem_subring_one_iff.mp F.2
+        obtain ⟨B, hB⟩ := PowerSeries.HasGaussNorm.mem_subring_one_iff.mp F.property
         exact ⟨max B 0, Set.forall_mem_range.mpr fun n ↦ by
           split_ifs; · exact (hB ⟨n.toNat, rfl⟩).trans (le_max_left _ _)
           · simp⟩ }
@@ -652,8 +657,8 @@ protected theorem norm_mul (f g : AmiceRing K) : ‖f * g‖ = ‖f‖ * ‖g‖
         calc ‖x‖ = ‖Z ^ (2 * N) * (ZInv ^ (2 * N) * x)‖ := by
               rw [← mul_assoc, ← mul_pow, Z_mul_ZInv, one_pow, one_mul]
           _ ≤ ‖ZInv ^ (2 * N) * x‖ := (norm_mul_le _ _).trans (by simp [Z_pow])
-    have hf_gn := PowerSeries.HasGaussNorm.mem_subring.mp (truncPS f).2
-    have hg_gn := PowerSeries.HasGaussNorm.mem_subring.mp (truncPS g).2
+    have hf_gn := PowerSeries.HasGaussNorm.mem_subring.mp (truncPS f).property
+    have hg_gn := PowerSeries.HasGaussNorm.mem_subring.mp (truncPS g).property
     have hnorm_prod : ‖truncAmice f * truncAmice g‖ =
         ((truncPS f : K⟦X⟧).gaussNorm norm 1) * ((truncPS g : K⟦X⟧).gaussNorm norm 1) := by
       rw [show truncAmice f * truncAmice g =
@@ -667,7 +672,7 @@ protected theorem norm_mul (f g : AmiceRing K) : ‖f * g‖ = ‖f‖ * ‖g‖
       rw [show h.coeff idx = (truncPS h : K⟦X⟧).coeff (idx + N).toNat by
         simp only [truncPS, PowerSeries.coeff_mk]; congr 1; omega]
       simpa using PowerSeries.le_gaussNorm norm 1 _
-        (PowerSeries.HasGaussNorm.mem_subring.mp (truncPS h).2) (idx + N).toNat
+        (PowerSeries.HasGaussNorm.mem_subring.mp (truncPS h).property) (idx + N).toNat
     calc ‖f.coeff i‖ * ‖g.coeff j‖
         ≤ ((truncPS f : K⟦X⟧).gaussNorm norm 1) * ((truncPS g : K⟦X⟧).gaussNorm norm 1) :=
           mul_le_mul (hle_gn f i hNi) (hle_gn g j hNj) (norm_nonneg _)
@@ -753,7 +758,7 @@ theorem isUnit_and_inv_mem_range_of_norm_coeff_zero_eq_norm {f : AmiceRing K}
   obtain ⟨H, hGH⟩ := isUnit_subring_of_constantCoeff_eq_one hG0 hGbd
   let cH : K⟦X⟧ := c⁻¹ • (H : K⟦X⟧)
   have hcH_mem : cH ∈ PowerSeries.HasGaussNorm.subring K 1 := by
-    obtain ⟨B, hB⟩ := PowerSeries.HasGaussNorm.mem_subring_one_iff.mp H.2
+    obtain ⟨B, hB⟩ := PowerSeries.HasGaussNorm.mem_subring_one_iff.mp H.property
     exact PowerSeries.HasGaussNorm.mem_subring_one_iff.mpr ⟨‖c⁻¹‖ * max B 0,
       Set.forall_mem_range.mpr fun k ↦ by
         simp only [cH, PowerSeries.coeff_smul, smul_eq_mul, norm_mul]
@@ -932,7 +937,7 @@ theorem isUnit_ofPolynomial {P : K[X]} (hP : P ≠ 0) : IsUnit (ofPolynomial P) 
 
 /-- Non-zero-divisors in $K[X]$ map to units in `AmiceRing K`. -/
 theorem isUnit_ofPolynomial_nonZeroDivisors (y : K[X]⁰) : IsUnit (ofPolynomial (y : K[X])) :=
-  isUnit_ofPolynomial (mem_nonZeroDivisors_iff_ne_zero.mp y.2)
+  isUnit_ofPolynomial (mem_nonZeroDivisors_iff_ne_zero.mp y.property)
 
 /-- Canonical $K$-algebra embedding of rational functions
 $\mathrm{RatFunc}\,K \hookrightarrow \mathcal{A}_K$ induced by localization at

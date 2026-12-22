@@ -2,7 +2,8 @@ module
 
 public import PaperLib.AlgebraicGeometry.Variety.AffineZariski
 public import PaperLib.AlgebraicTopology.ConfigurationSpace.MoebiusStructure
-public import TauCeti.Topology.Compactification.OnePoint.CrossRatio
+public import TauCeti.Topology.Compactification.OnePoint.CrossRatio.Basic
+public import TauCeti.Topology.Compactification.OnePoint.CrossRatio.Scalar
 
 /-!
 # Genus-Zero Pointed Moduli Spaces, Cross-Ratio Charts, and Affine Zariski Openness
@@ -65,6 +66,8 @@ rational representations, and affine Zariski openness in `AlgebraicGeometry.affi
   doi:10.1090/s0002-9947-1992-1034665-0.
 - Mikhail M. Kapranov, *Chow quotients of Grassmannians. I*, I. M. Gelfand Seminar, American
   Mathematical Society (1993), doi:10.1090/advsov/016.2/02.
+* Rob Silversmith, *Cross-ratio degrees and triangulations*, arXiv:2310.07377 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +283,7 @@ lemma forgetFinset_def (S : Finset I) :
 
 @[simp, grind =] theorem forgetFinset_mk (S : Finset I)
     (p : OrderedConfigurationSpace (_root_.OnePoint K) I) :
-    forgetFinset S (mk p) = mk ⟨fun s : S ↦ p s.1, p.injective.comp Subtype.val_injective⟩ := rfl
+    forgetFinset S (mk p) = mk ⟨fun s : S ↦ p s.val, p.injective.comp Subtype.val_injective⟩ := rfl
 
 /-- Product forgetful map `GenusZeroModuli K I → ∀ j, GenusZeroModuli K (S j)` for a family of
 finite subsets `S : ι → Finset I`. -/
@@ -456,25 +459,25 @@ namespace PuncturedConfigSpace
 section Basic
 variable {K : Type u} [Field K] {J : Type v} {J' : Type w}
 
-@[ext] theorem ext {x y : PuncturedConfigSpace K J} (h : ∀ j, x.1 j = y.1 j) : x = y :=
+@[ext] theorem ext {x y : PuncturedConfigSpace K J} (h : ∀ j, x.val j = y.val j) : x = y :=
   Subtype.ext (funext h)
 
 theorem coe_injective :
     Function.Injective (Subtype.val : PuncturedConfigSpace K J → (J → K)) := Subtype.val_injective
 
-theorem injective (x : PuncturedConfigSpace K J) : Function.Injective x.1 := x.2.1
+theorem injective (x : PuncturedConfigSpace K J) : Function.Injective x.val := x.property.1
 
-theorem ne_zero (x : PuncturedConfigSpace K J) (j : J) : x.1 j ≠ 0 := (x.2.2 j).1
+theorem ne_zero (x : PuncturedConfigSpace K J) (j : J) : x.val j ≠ 0 := (x.property.2 j).1
 
-theorem ne_one (x : PuncturedConfigSpace K J) (j : J) : x.1 j ≠ 1 := (x.2.2 j).2
+theorem ne_one (x : PuncturedConfigSpace K J) (j : J) : x.val j ≠ 1 := (x.property.2 j).2
 
 /-- Contravariant restriction of a punctured configuration along an injection `f : J' → J`. -/
 @[expose] def restrict (f : J' → J) (hf : Function.Injective f) (x : PuncturedConfigSpace K J) :
     PuncturedConfigSpace K J' :=
-  ⟨x.1 ∘ f, x.injective.comp hf, fun j' ↦ x.2.2 (f j')⟩
+  ⟨x.val ∘ f, x.injective.comp hf, fun j' ↦ x.property.2 (f j')⟩
 
 @[simp, grind =] lemma restrict_apply_val (f : J' → J) (hf : Function.Injective f)
-    (x : PuncturedConfigSpace K J) (j' : J') : (restrict f hf x).1 j' = x.1 (f j') := rfl
+    (x : PuncturedConfigSpace K J) (j' : J') : (restrict f hf x).val j' = x.val (f j') := rfl
 
 /-- Contravariant reindexing bijection `PuncturedConfigSpace K J ≃ PuncturedConfigSpace K J'`
 induced by `e : J' ≃ J`. -/
@@ -485,7 +488,7 @@ induced by `e : J' ≃ J`. -/
   right_inv x := ext fun j' ↦ by simp
 
 @[simp, grind =] lemma reindex_apply_val (e : J' ≃ J) (x : PuncturedConfigSpace K J) (j' : J') :
-    (reindex e x).1 j' = x.1 (e j') := rfl
+    (reindex e x).val j' = x.val (e j') := rfl
 
 @[simp, grind =] theorem reindex_refl :
     reindex (K := K) (Equiv.refl J) = Equiv.refl _ := by ext x j; rfl
@@ -500,11 +503,11 @@ theorem reindex_trans {J₁ J₂ J₃ : Type*} (e₁ : J₁ ≃ J₂) (e₂ : J�
 homomorphism `φ : K →+* L`. -/
 @[expose] def mapField {L : Type*} [Field L] (φ : K →+* L) (x : PuncturedConfigSpace K J) :
     PuncturedConfigSpace L J :=
-  ⟨φ ∘ x.1, φ.injective.comp x.injective, fun j ↦
+  ⟨φ ∘ x.val, φ.injective.comp x.injective, fun j ↦
     ⟨by simpa using φ.injective.ne (x.ne_zero j), by simpa using φ.injective.ne (x.ne_one j)⟩⟩
 
 @[simp, grind =] lemma mapField_apply_val {L : Type*} [Field L] (φ : K →+* L)
-    (x : PuncturedConfigSpace K J) (j : J) : (mapField φ x).1 j = φ (x.1 j) := rfl
+    (x : PuncturedConfigSpace K J) (j : J) : (mapField φ x).val j = φ (x.val j) := rfl
 
 @[simp, grind =] theorem mapField_id (x : PuncturedConfigSpace K J) :
     mapField (RingHom.id K) x = x := ext fun _ ↦ rfl
@@ -515,7 +518,7 @@ theorem mapField_comp {L M : Type*} [Field L] [Field M] (ψ : L →+* M) (φ : K
 
 theorem mapField_injective {L : Type*} [Field L] (φ : K →+* L) :
     Function.Injective (mapField (J := J) φ) :=
-  fun _ _ h ↦ ext fun j ↦ φ.injective (congrArg (fun z : PuncturedConfigSpace L J ↦ z.1 j) h)
+  fun _ _ h ↦ ext fun j ↦ φ.injective (congrArg (fun z : PuncturedConfigSpace L J ↦ z.val j) h)
 
 theorem reindex_mapField {L : Type*} [Field L] (φ : K →+* L) (e : J' ≃ J)
     (x : PuncturedConfigSpace K J) :
@@ -588,7 +591,7 @@ theorem range_val_eq_basicOpen_discPoly {K : Type u} [Field K]
       {x : J → K | MvPolynomial.aeval x (discPoly J) ≠ 0} := by
   ext x
   rw [Set.mem_range, Set.mem_ofPred_eq, aeval_discPoly_ne_zero_iff]
-  exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.2, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+  exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
 end DiscPoly
 end PuncturedConfigSpace
 
@@ -609,7 +612,7 @@ variable {K : Type u} [Field K] {I : Type v}
     if h0 : i = i₀ then ((0 : K) : _root_.OnePoint K)
     else if h1 : i = i₁ then ((1 : K) : _root_.OnePoint K)
     else if h2 : i = i₂ then _root_.OnePoint.infty
-    else (x.1 ⟨i, h0, h1, h2⟩ : _root_.OnePoint K), by
+    else (x.val ⟨i, h0, h1, h2⟩ : _root_.OnePoint K), by
     intro a b hab
     by_cases ha0 : a = i₀ <;> by_cases hb0 : b = i₀
     · exact ha0.trans hb0.symm
@@ -671,9 +674,10 @@ variable {K : Type u} [Field K] {I : Type v}
 @[simp, grind =] theorem gaugeConfig_apply_rest (i₀ i₁ i₂ : I)
     (x : PuncturedConfigSpace K {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂})
     (j : {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂}) :
-    gaugeConfig i₀ i₁ i₂ x j.1 = (x.1 j : _root_.OnePoint K) := by
+    gaugeConfig i₀ i₁ i₂ x j.val = (x.val j : _root_.OnePoint K) := by
   classical
-  have h0 : j.1 ≠ i₀ := j.2.1; have h1 : j.1 ≠ i₁ := j.2.2.1; have h2 : j.1 ≠ i₂ := j.2.2.2
+  have h0 : j.val ≠ i₀ := j.property.1; have h1 : j.val ≠ i₁ :=
+      j.property.2.1; have h2 : j.val ≠ i₂ := j.property.2.2
   simp [gaugeConfig, h0, h1, h2]
 
 private lemma coe_elim_of_ne_infty {z : _root_.OnePoint K} (hz : z ≠ _root_.OnePoint.infty) :
@@ -710,13 +714,13 @@ three pairwise distinct markings `i₀, i₁, i₂` to `0, 1, ∞`. -/
     GenusZeroModuli K I ≃ PuncturedConfigSpace K {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂} where
   toFun := GenusZeroModuli.lift
     (fun p ↦
-      ⟨fun j ↦ (_root_.OnePoint.crossRatio (p i₀) (p i₁) (p i₂) (p j.1)).elim (0 : K) id, by
+      ⟨fun j ↦ (_root_.OnePoint.crossRatio (p i₀) (p i₁) (p i₂) (p j.val)).elim (0 : K) id, by
         have hcr (j : {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂}) :
-            (((_root_.OnePoint.crossRatio (p i₀) (p i₁) (p i₂) (p j.1)).elim (0 : K) id : K) :
-              _root_.OnePoint K) = _root_.OnePoint.crossRatio (p i₀) (p i₁) (p i₂) (p j.1) :=
-          coe_elim_of_ne_infty (crossRatio_ne_infty_of_config p h01 h02 h12 j.2.2.2)
+            (((_root_.OnePoint.crossRatio (p i₀) (p i₁) (p i₂) (p j.val)).elim (0 : K) id : K) :
+              _root_.OnePoint K) = _root_.OnePoint.crossRatio (p i₀) (p i₁) (p i₂) (p j.val) :=
+          coe_elim_of_ne_infty (crossRatio_ne_infty_of_config p h01 h02 h12 j.property.2.2)
         refine ⟨fun j₁ j₂ hEq ↦ Subtype.ext (p.injective ?_), fun j ↦
-          crossRatio_elim_ne_zero_one p h01 h02 h12 j.2.1 j.2.2.1 j.2.2.2⟩
+          crossRatio_elim_ne_zero_one p h01 h02 h12 j.property.1 j.property.2.1 j.property.2.2⟩
         have hbi := _root_.OnePoint.crossRatio_bijective
           ⟨p.apply_ne h01, p.apply_ne h02, p.apply_ne h12⟩
         exact hbi.1 ((hcr j₁).symm.trans
@@ -738,13 +742,13 @@ three pairwise distinct markings `i₀, i₁, i₂` to `0, 1, ∞`. -/
       · by_cases hi2 : i = i₂
         · subst hi2; rw [hg2, gaugeConfig_apply_two h02 h12]
         · let j : {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂} := ⟨i, hi0, hi1, hi2⟩
-          change g • p j.1 = gaugeConfig i₀ i₁ i₂ _ j.1
+          change g • p j.val = gaugeConfig i₀ i₁ i₂ _ j.val
           rw [gaugeConfig_apply_rest]
-          exact (_root_.OnePoint.crossRatio_eq_smul (p j.1) hg0 hg1 hg2).symm.trans
+          exact (_root_.OnePoint.crossRatio_eq_smul (p j.val) hg0 hg1 hg2).symm.trans
             (coe_elim_of_ne_infty (crossRatio_ne_infty_of_config p h01 h02 h12 hi2)).symm
   right_inv x := PuncturedConfigSpace.ext fun j ↦ by
     change (_root_.OnePoint.crossRatio (gaugeConfig i₀ i₁ i₂ x i₀) (gaugeConfig i₀ i₁ i₂ x i₁)
-      (gaugeConfig i₀ i₁ i₂ x i₂) (gaugeConfig i₀ i₁ i₂ x j.1)).elim (0 : K) id = x.1 j
+      (gaugeConfig i₀ i₁ i₂ x i₂) (gaugeConfig i₀ i₁ i₂ x j.val)).elim (0 : K) id = x.val j
     rw [gaugeConfig_apply_zero, gaugeConfig_apply_one h01, gaugeConfig_apply_two h02 h12,
       gaugeConfig_apply_rest, _root_.OnePoint.crossRatio_zero_one_infty]; rfl
 
@@ -753,9 +757,9 @@ three pairwise distinct markings `i₀, i₁, i₂` to `0, 1, ∞`. -/
 theorem gaugeChartEquiv_mk_val {i₀ i₁ i₂ : I} (h01 : i₀ ≠ i₁) (h02 : i₀ ≠ i₂) (h12 : i₁ ≠ i₂)
     (p : OrderedConfigurationSpace (_root_.OnePoint K) I)
     (j : {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂}) :
-    (((gaugeChartEquiv h01 h02 h12 (mk p)).1 j : K) : _root_.OnePoint K) =
-      _root_.OnePoint.crossRatio (p i₀) (p i₁) (p i₂) (p j.1) :=
-  coe_elim_of_ne_infty (crossRatio_ne_infty_of_config p h01 h02 h12 j.2.2.2)
+    (((gaugeChartEquiv h01 h02 h12 (mk p)).val j : K) : _root_.OnePoint K) =
+      _root_.OnePoint.crossRatio (p i₀) (p i₁) (p i₂) (p j.val) :=
+  coe_elim_of_ne_infty (crossRatio_ne_infty_of_config p h01 h02 h12 j.property.2.2)
 
 @[simp, grind =] theorem gaugeChartEquiv_symm_apply {i₀ i₁ i₂ : I}
     (h01 : i₀ ≠ i₁) (h02 : i₀ ≠ i₂) (h12 : i₁ ≠ i₂)
@@ -772,7 +776,7 @@ theorem gaugeChartEquiv_mapField {L : Type*} [Field L] [DecidableEq L] (φ : K �
   refine PuncturedConfigSpace.ext fun j ↦ _root_.OnePoint.coe_injective ?_
   rw [mapField_mk, gaugeChartEquiv_mk_val, PuncturedConfigSpace.mapField_apply_val,
     ← PaperLib.OnePoint.mapRingHom_coe, gaugeChartEquiv_mk_val]
-  exact (PaperLib.OnePoint.mapRingHom_crossRatio φ (p i₀) (p i₁) (p i₂) (p j.1)).symm
+  exact (PaperLib.OnePoint.mapRingHom_crossRatio φ (p i₀) (p i₁) (p i₂) (p j.val)).symm
 
 /-- For any injective `f : J → I`, forgetting along `f` corresponds in `(j₀, j₁, j₂)`-gauge to
 coordinate restriction on `PuncturedConfigSpace`. -/
@@ -782,14 +786,14 @@ theorem gaugeChartEquiv_forget {J : Type*} (f : J → I) (hf : Function.Injectiv
     gaugeChartEquiv h01 h02 h12 (forget f hf c) =
       PuncturedConfigSpace.restrict
         (fun j : {j : J // j ≠ j₀ ∧ j ≠ j₁ ∧ j ≠ j₂} ↦
-          ⟨f j.1, hf.ne j.2.1, hf.ne j.2.2.1, hf.ne j.2.2.2⟩)
+          ⟨f j.val, hf.ne j.property.1, hf.ne j.property.2.1, hf.ne j.property.2.2⟩)
         (fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h)))
         (gaugeChartEquiv (hf.ne h01) (hf.ne h02) (hf.ne h12) c) := by
   induction c using GenusZeroModuli.inductionOn with | h p =>
   refine PuncturedConfigSpace.ext fun j ↦ _root_.OnePoint.coe_injective ?_
   rw [forget_mk, gaugeChartEquiv_mk_val]
   exact (gaugeChartEquiv_mk_val (hf.ne h01) (hf.ne h02) (hf.ne h12) p
-    ⟨f j.1, hf.ne j.2.1, hf.ne j.2.2.1, hf.ne j.2.2.2⟩).symm
+    ⟨f j.val, hf.ne j.property.1, hf.ne j.property.2.1, hf.ne j.property.2.2⟩).symm
 
 /-! #### Three-overlap factorization -/
 
@@ -806,18 +810,18 @@ theorem forgetFinset_pair_gaugeChart {i₀ i₁ i₂ : I}
         (by simpa using h01) (by simpa using h02) (by simpa using h12) (forgetFinset B c)) =
       (PuncturedConfigSpace.restrict
           (fun a : {a : A // a ≠ ⟨i₀, hA0⟩ ∧ a ≠ ⟨i₁, hA1⟩ ∧ a ≠ ⟨i₂, hA2⟩} ↦
-            (⟨a.1.1, by simpa [Subtype.ext_iff] using a.2.1,
-              by simpa [Subtype.ext_iff] using a.2.2.1,
-              by simpa [Subtype.ext_iff] using a.2.2.2⟩ :
+            (⟨a.val.val, by simpa [Subtype.ext_iff] using a.property.1,
+              by simpa [Subtype.ext_iff] using a.property.2.1,
+              by simpa [Subtype.ext_iff] using a.property.2.2⟩ :
                 {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂}))
           (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg
             (Subtype.val : {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂} → I) h)))
           (gaugeChartEquiv h01 h02 h12 c),
         PuncturedConfigSpace.restrict
           (fun b : {b : B // b ≠ ⟨i₀, hB0⟩ ∧ b ≠ ⟨i₁, hB1⟩ ∧ b ≠ ⟨i₂, hB2⟩} ↦
-            (⟨b.1.1, by simpa [Subtype.ext_iff] using b.2.1,
-              by simpa [Subtype.ext_iff] using b.2.2.1,
-              by simpa [Subtype.ext_iff] using b.2.2.2⟩ :
+            (⟨b.val.val, by simpa [Subtype.ext_iff] using b.property.1,
+              by simpa [Subtype.ext_iff] using b.property.2.1,
+              by simpa [Subtype.ext_iff] using b.property.2.2⟩ :
                 {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂}))
           (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg
             (Subtype.val : {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂} → I) h)))
@@ -847,20 +851,22 @@ theorem forgetFinset_pair_injective [Fintype I] [DecidableEq I] {i₀ i₁ i₂ 
   refine PuncturedConfigSpace.ext fun j ↦ ?_
   have hfg₁ := forgetFinset_pair_gaugeChart (K := K) h01 h02 h12 hA0 hA1 hA2 hB0 hB1 hB2 c₁
   have hfg₂ := forgetFinset_pair_gaugeChart (K := K) h01 h02 h12 hA0 hA1 hA2 hB0 hB1 hB2 c₂
-  rcases Finset.mem_union.mp (hunion ▸ Finset.mem_univ j.1) with hjA | hjB
+  rcases Finset.mem_union.mp (hunion ▸ Finset.mem_univ j.val) with hjA | hjB
   · let a : {a : A // a ≠ ⟨i₀, hA0⟩ ∧ a ≠ ⟨i₁, hA1⟩ ∧ a ≠ ⟨i₂, hA2⟩} :=
-      ⟨⟨j.1, hjA⟩, by simp [Subtype.ext_iff, j.2.1], by simp [Subtype.ext_iff, j.2.2.1],
-        by simp [Subtype.ext_iff, j.2.2.2]⟩
-    have h1' := congrArg (fun p ↦ p.1.1 a) hfg₁
-    have h2' := congrArg (fun p ↦ p.1.1 a) hfg₂
+      ⟨⟨j.val, hjA⟩, by simp [Subtype.ext_iff, j.property.1], by simp [Subtype.ext_iff,
+          j.property.2.1],
+        by simp [Subtype.ext_iff, j.property.2.2]⟩
+    have h1' := congrArg (fun p ↦ p.1.val a) hfg₁
+    have h2' := congrArg (fun p ↦ p.1.val a) hfg₂
     have hAeq : forgetFinset A c₁ = forgetFinset A c₂ := congrArg Prod.fst hEq
     dsimp only [PuncturedConfigSpace.restrict_apply_val] at h1' h2'
     rw [hAeq] at h1'; exact h1'.symm.trans h2'
   · let b : {b : B // b ≠ ⟨i₀, hB0⟩ ∧ b ≠ ⟨i₁, hB1⟩ ∧ b ≠ ⟨i₂, hB2⟩} :=
-      ⟨⟨j.1, hjB⟩, by simp [Subtype.ext_iff, j.2.1], by simp [Subtype.ext_iff, j.2.2.1],
-        by simp [Subtype.ext_iff, j.2.2.2]⟩
-    have h1' := congrArg (fun p ↦ p.2.1 b) hfg₁
-    have h2' := congrArg (fun p ↦ p.2.1 b) hfg₂
+      ⟨⟨j.val, hjB⟩, by simp [Subtype.ext_iff, j.property.1], by simp [Subtype.ext_iff,
+          j.property.2.1],
+        by simp [Subtype.ext_iff, j.property.2.2]⟩
+    have h1' := congrArg (fun p ↦ p.2.val b) hfg₁
+    have h2' := congrArg (fun p ↦ p.2.val b) hfg₂
     have hBeq : forgetFinset B c₁ = forgetFinset B c₂ := congrArg Prod.snd hEq
     dsimp only [PuncturedConfigSpace.restrict_apply_val] at h1' h2'
     rw [hBeq] at h1'; exact h1'.symm.trans h2'
@@ -878,77 +884,79 @@ theorem mem_range_forgetFinset_pair_iff [Fintype I] [DecidableEq I] {i₀ i₁ i
       ∀ (a : {a : A // a ≠ ⟨i₀, hA0⟩ ∧ a ≠ ⟨i₁, hA1⟩ ∧ a ≠ ⟨i₂, hA2⟩})
         (b : {b : B // b ≠ ⟨i₀, hB0⟩ ∧ b ≠ ⟨i₁, hB1⟩ ∧ b ≠ ⟨i₂, hB2⟩}),
         (gaugeChartEquiv (i₀ := (⟨i₀, hA0⟩ : A)) (i₁ := ⟨i₁, hA1⟩) (i₂ := ⟨i₂, hA2⟩)
-          (by simpa using h01) (by simpa using h02) (by simpa using h12) cA).1 a ≠
+          (by simpa using h01) (by simpa using h02) (by simpa using h12) cA).val a ≠
         (gaugeChartEquiv (i₀ := (⟨i₀, hB0⟩ : B)) (i₁ := ⟨i₁, hB1⟩) (i₂ := ⟨i₂, hB2⟩)
-          (by simpa using h01) (by simpa using h02) (by simpa using h12) cB).1 b := by
+          (by simpa using h01) (by simpa using h02) (by simpa using h12) cB).val b := by
   let eA := gaugeChartEquiv (K := K) (i₀ := (⟨i₀, hA0⟩ : A)) (i₁ := ⟨i₁, hA1⟩) (i₂ := ⟨i₂, hA2⟩)
     (by simpa using h01) (by simpa using h02) (by simpa using h12)
   let eB := gaugeChartEquiv (K := K) (i₀ := (⟨i₀, hB0⟩ : B)) (i₁ := ⟨i₁, hB1⟩) (i₂ := ⟨i₂, hB2⟩)
     (by simpa using h01) (by simpa using h02) (by simpa using h12)
-  have hnotA (b : {b : B // b ≠ ⟨i₀, hB0⟩ ∧ b ≠ ⟨i₁, hB1⟩ ∧ b ≠ ⟨i₂, hB2⟩}) : b.1.1 ∉ A := by
+  have hnotA (b : {b : B // b ≠ ⟨i₀, hB0⟩ ∧ b ≠ ⟨i₁, hB1⟩ ∧ b ≠ ⟨i₂, hB2⟩}) : b.val.val ∉ A := by
     intro hbA
-    have hmem : b.1.1 ∈ A ∩ B := Finset.mem_inter.mpr ⟨hbA, b.1.2⟩
+    have hmem : b.val.val ∈ A ∩ B := Finset.mem_inter.mpr ⟨hbA, b.val.property⟩
     rw [hinter] at hmem; simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
     rcases hmem with h0 | h1 | h2
-    · exact b.2.1 (Subtype.ext h0)
-    · exact b.2.2.1 (Subtype.ext h1)
-    · exact b.2.2.2 (Subtype.ext h2)
+    · exact b.property.1 (Subtype.ext h0)
+    · exact b.property.2.1 (Subtype.ext h1)
+    · exact b.property.2.2 (Subtype.ext h2)
   constructor
   · rintro ⟨c, hc⟩ a b
     have hfg := forgetFinset_pair_gaugeChart (K := K) h01 h02 h12 hA0 hA1 hA2 hB0 hB1 hB2 c
-    have hAeq : (eA cA).1 a = (gaugeChartEquiv h01 h02 h12 c).1
-        ⟨a.1.1, by simpa [Subtype.ext_iff] using a.2.1,
-          by simpa [Subtype.ext_iff] using a.2.2.1, by simpa [Subtype.ext_iff] using a.2.2.2⟩ := by
-      have h1 := congrArg (fun p ↦ p.1.1 a) hfg
+    have hAeq : (eA cA).val a = (gaugeChartEquiv h01 h02 h12 c).val
+        ⟨a.val.val, by simpa [Subtype.ext_iff] using a.property.1,
+          by simpa [Subtype.ext_iff] using a.property.2.1, by simpa [Subtype.ext_iff] using
+              a.property.2.2⟩ := by
+      have h1 := congrArg (fun p ↦ p.1.val a) hfg
       have hcA : forgetFinset A c = cA := congrArg Prod.fst hc
       dsimp only at h1; rwa [hcA] at h1
-    have hBeq : (eB cB).1 b = (gaugeChartEquiv h01 h02 h12 c).1
-        ⟨b.1.1, by simpa [Subtype.ext_iff] using b.2.1,
-          by simpa [Subtype.ext_iff] using b.2.2.1, by simpa [Subtype.ext_iff] using b.2.2.2⟩ := by
-      have h2 := congrArg (fun p ↦ p.2.1 b) hfg
+    have hBeq : (eB cB).val b = (gaugeChartEquiv h01 h02 h12 c).val
+        ⟨b.val.val, by simpa [Subtype.ext_iff] using b.property.1,
+          by simpa [Subtype.ext_iff] using b.property.2.1, by simpa [Subtype.ext_iff] using
+              b.property.2.2⟩ := by
+      have h2 := congrArg (fun p ↦ p.2.val b) hfg
       have hcB : forgetFinset B c = cB := congrArg Prod.snd hc
       dsimp only at h2; rwa [hcB] at h2
-    change (eA cA).1 a ≠ (eB cB).1 b; rw [hAeq, hBeq]
+    change (eA cA).val a ≠ (eB cB).val b; rw [hAeq, hBeq]
     exact (gaugeChartEquiv h01 h02 h12 c).injective.ne fun hsub ↦
-      hnotA b (congrArg Subtype.val hsub ▸ a.1.2)
+      hnotA b (congrArg Subtype.val hsub ▸ a.val.property)
   · intro hdisj
     let xA := eA cA; let xB := eB cB
     let xFun : {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂} → K := fun j ↦
-      if hjA : j.1 ∈ A then
-        xA.1 ⟨⟨j.1, hjA⟩, by simp [Subtype.ext_iff, j.2.1],
-          by simp [Subtype.ext_iff, j.2.2.1], by simp [Subtype.ext_iff, j.2.2.2]⟩
+      if hjA : j.val ∈ A then
+        xA.val ⟨⟨j.val, hjA⟩, by simp [Subtype.ext_iff, j.property.1],
+          by simp [Subtype.ext_iff, j.property.2.1], by simp [Subtype.ext_iff, j.property.2.2]⟩
       else
-        xB.1 ⟨⟨j.1, (Finset.mem_union.mp (hunion ▸ Finset.mem_univ j.1)).resolve_left hjA⟩,
-          by simp [Subtype.ext_iff, j.2.1], by simp [Subtype.ext_iff, j.2.2.1],
-          by simp [Subtype.ext_iff, j.2.2.2]⟩
+        xB.val ⟨⟨j.val, (Finset.mem_union.mp (hunion ▸ Finset.mem_univ j.val)).resolve_left hjA⟩,
+          by simp [Subtype.ext_iff, j.property.1], by simp [Subtype.ext_iff, j.property.2.1],
+          by simp [Subtype.ext_iff, j.property.2.2]⟩
     have hx : Function.Injective xFun ∧ ∀ j, xFun j ≠ 0 ∧ xFun j ≠ 1 := by
       refine ⟨fun j₁ j₂ hEq ↦ ?_, fun j ↦ ?_⟩
       · dsimp only [xFun] at hEq
-        by_cases h1 : j₁.1 ∈ A <;> by_cases h2 : j₂.1 ∈ A
+        by_cases h1 : j₁.val ∈ A <;> by_cases h2 : j₂.val ∈ A
         · simp only [h1, h2, ↓reduceDIte] at hEq
-          exact Subtype.ext (congrArg (fun u ↦ u.1.1) (xA.injective hEq))
+          exact Subtype.ext (congrArg (fun u ↦ u.val.val) (xA.injective hEq))
         · simp only [h1, h2, ↓reduceDIte] at hEq; exact absurd hEq (hdisj _ _)
         · simp only [h1, h2, ↓reduceDIte] at hEq; exact absurd hEq.symm (hdisj _ _)
         · simp only [h1, h2, ↓reduceDIte] at hEq
-          exact Subtype.ext (congrArg (fun u ↦ u.1.1) (xB.injective hEq))
+          exact Subtype.ext (congrArg (fun u ↦ u.val.val) (xB.injective hEq))
       · dsimp only [xFun]; split_ifs with h1
-        · exact xA.2.2 _
-        · exact xB.2.2 _
+        · exact xA.property.2 _
+        · exact xB.property.2 _
     let x : PuncturedConfigSpace K {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂} := ⟨xFun, hx⟩
     refine ⟨(gaugeChartEquiv h01 h02 h12).symm x, Prod.ext ?_ ?_⟩
     · apply eA.injective; refine PuncturedConfigSpace.ext fun a ↦ ?_
-      have hfg := congrArg (fun p ↦ p.1.1 a) (forgetFinset_pair_gaugeChart (K := K) h01 h02 h12
+      have hfg := congrArg (fun p ↦ p.1.val a) (forgetFinset_pair_gaugeChart (K := K) h01 h02 h12
         hA0 hA1 hA2 hB0 hB1 hB2 ((gaugeChartEquiv h01 h02 h12).symm x))
       rw [Equiv.apply_symm_apply] at hfg; dsimp only at hfg
       exact hfg.trans (by
-        change xFun ⟨a.1.1, _⟩ = xA.1 a
-        simp [xFun, a.1.2])
+        change xFun ⟨a.val.val, _⟩ = xA.val a
+        simp [xFun, a.val.property])
     · apply eB.injective; refine PuncturedConfigSpace.ext fun b ↦ ?_
-      have hfg := congrArg (fun p ↦ p.2.1 b) (forgetFinset_pair_gaugeChart (K := K) h01 h02 h12
+      have hfg := congrArg (fun p ↦ p.2.val b) (forgetFinset_pair_gaugeChart (K := K) h01 h02 h12
         hA0 hA1 hA2 hB0 hB1 hB2 ((gaugeChartEquiv h01 h02 h12).symm x))
       rw [Equiv.apply_symm_apply] at hfg; dsimp only at hfg
       exact hfg.trans (by
-        change xFun ⟨b.1.1, _⟩ = xB.1 b
+        change xFun ⟨b.val.val, _⟩ = xB.val b
         simp [xFun, hnotA b])
 end GaugeChart
 
@@ -964,10 +972,10 @@ variable {K : Type u} [Field K] [DecidableEq K] {J : Type w}
     | ⟨0, _⟩ => ((0 : K) : _root_.OnePoint K)
     | ⟨1, _⟩ => ((1 : K) : _root_.OnePoint K)
     | ⟨2, _⟩ => _root_.OnePoint.infty
-    | ⟨3, _⟩ => (t.1 : _root_.OnePoint K), by
+    | ⟨3, _⟩ => (t.val : _root_.OnePoint K), by
     intro j₁ j₂ hEq; apply e.symm.injective
     dsimp only at hEq
-    have h0 := t.2.1; have h1 := t.2.2
+    have h0 := t.property.1; have h1 := t.property.2
     rcases hk₁ : e.symm j₁ with ⟨n₁, hn₁⟩
     rcases hk₂ : e.symm j₂ with ⟨n₂, hn₂⟩
     rw [hk₁, hk₂] at hEq
@@ -1014,18 +1022,18 @@ along a marking equivalence `e : Fin 4 ≃ J`. -/
         (coe_elim_of_ne_infty (crossRatio_ne_infty_of_config p h01 h02 h12 h32)).symm
   right_inv t := Subtype.ext <| by
     change (_root_.OnePoint.crossRatio (fourPointConfig e t (e 0)) (fourPointConfig e t (e 1))
-      (fourPointConfig e t (e 2)) (fourPointConfig e t (e 3))).elim (0 : K) id = t.1
+      (fourPointConfig e t (e 2)) (fourPointConfig e t (e 3))).elim (0 : K) id = t.val
     have h0 : fourPointConfig e t (e 0) = ((0 : K) : _root_.OnePoint K) := by
       simp [fourPointConfig]
     have h1 : fourPointConfig e t (e 1) = ((1 : K) : _root_.OnePoint K) := by
       simp [fourPointConfig]
     have h2 : fourPointConfig e t (e 2) = _root_.OnePoint.infty := by simp [fourPointConfig]
-    have h3 : fourPointConfig e t (e 3) = (t.1 : _root_.OnePoint K) := by simp [fourPointConfig]
+    have h3 : fourPointConfig e t (e 3) = (t.val : _root_.OnePoint K) := by simp [fourPointConfig]
     rw [h0, h1, h2, h3, _root_.OnePoint.crossRatio_zero_one_infty]; rfl
 
 /-- Evaluating `fourPointEquiv e` on `mk p` recovers the cross ratio of the four marked points. -/
 theorem fourPointEquiv_mk (e : Fin 4 ≃ J) (p : OrderedConfigurationSpace (_root_.OnePoint K) J) :
-    (((fourPointEquiv e (mk p)).1 : K) : _root_.OnePoint K) =
+    (((fourPointEquiv e (mk p)).val : K) : _root_.OnePoint K) =
       _root_.OnePoint.crossRatio (p (e 0)) (p (e 1)) (p (e 2)) (p (e 3)) :=
   coe_elim_of_ne_infty (crossRatio_ne_infty_of_config p
     (e.injective.ne (by decide : (0 : Fin 4) ≠ 1))
@@ -1040,7 +1048,7 @@ theorem fourPointEquiv_mk (e : Fin 4 ≃ J) (p : OrderedConfigurationSpace (_roo
 /-- `fourPointEquiv e` commutes with base-field change `mapField φ`. -/
 theorem fourPointEquiv_mapField {L : Type*} [Field L] [DecidableEq L] (φ : K →+* L)
     (e : Fin 4 ≃ J) (c : GenusZeroModuli K J) :
-    (fourPointEquiv e (mapField φ c)).1 = φ (fourPointEquiv e c).1 := by
+    (fourPointEquiv e (mapField φ c)).val = φ (fourPointEquiv e c).val := by
   induction c using GenusZeroModuli.inductionOn with | h p =>
   apply _root_.OnePoint.coe_injective
   rw [mapField_mk, fourPointEquiv_mk, ← PaperLib.OnePoint.mapRingHom_coe, fourPointEquiv_mk]
@@ -1083,9 +1091,10 @@ the `(0, 1, ∞)`-gauge normalization: `i₀ ↦ ![0, 1]`, `i₁ ↦ ![1, 1]`, `
 
 @[simp, grind =] theorem gaugeHomCoord_rest (i₀ i₁ i₂ : I)
     (j : {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂}) :
-    gaugeHomCoord i₀ i₁ i₂ j.1 = ![MvPolynomial.X j, 1] := by
+    gaugeHomCoord i₀ i₁ i₂ j.val = ![MvPolynomial.X j, 1] := by
   classical
-  have h0 : j.1 ≠ i₀ := j.2.1; have h1 : j.1 ≠ i₁ := j.2.2.1; have h2 : j.1 ≠ i₂ := j.2.2.2
+  have h0 : j.val ≠ i₀ := j.property.1; have h1 : j.val ≠ i₁ :=
+      j.property.2.1; have h2 : j.val ≠ i₂ := j.property.2.2
   simp [gaugeHomCoord, h0, h1, h2]
 
 /-- Integral numerator polynomial for the cross ratio of `(a, b, c, d)` in `(i₀, i₁, i₂)`-gauge. -/
@@ -1115,7 +1124,7 @@ variable {K : Type u} [Field K]
 
 private noncomputable def evalGaugeVec (i₀ i₁ i₂ : I)
     (x : PuncturedConfigSpace K {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂}) (i : I) : Fin 2 → K :=
-  fun k ↦ MvPolynomial.aeval x.1 (gaugeHomCoord i₀ i₁ i₂ i k)
+  fun k ↦ MvPolynomial.aeval x.val (gaugeHomCoord i₀ i₁ i₂ i k)
 
 private lemma evalGaugeVec_ne_zero {i₀ i₁ i₂ : I} (h01 : i₀ ≠ i₁) (h02 : i₀ ≠ i₂) (h12 : i₁ ≠ i₂)
     (x : PuncturedConfigSpace K {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂}) (i : I) :
@@ -1142,12 +1151,12 @@ private lemma equivProjectivization_evalGaugeVec [DecidableEq K] {i₀ i₁ i₂
     · by_cases h2 : i = i₂
       · subst h2; simp [evalGaugeVec, gaugeHomCoord_two h02 h12, gaugeConfig_apply_two h02 h12]
       · let j : {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂} := ⟨i, h0, h1, h2⟩
-        have hv0 : evalGaugeVec i₀ i₁ i₂ x j.1 0 = x.1 j := by
+        have hv0 : evalGaugeVec i₀ i₁ i₂ x j.val 0 = x.val j := by
           simp [evalGaugeVec, gaugeHomCoord_rest]
-        have hv1 : evalGaugeVec i₀ i₁ i₂ x j.1 1 = 1 := by simp [evalGaugeVec, gaugeHomCoord_rest]
-        change (if evalGaugeVec i₀ i₁ i₂ x j.1 1 = 0 then _root_.OnePoint.infty
-          else ((evalGaugeVec i₀ i₁ i₂ x j.1 1)⁻¹ * evalGaugeVec i₀ i₁ i₂ x j.1 0 : K)) =
-          gaugeConfig i₀ i₁ i₂ x j.1
+        have hv1 : evalGaugeVec i₀ i₁ i₂ x j.val 1 = 1 := by simp [evalGaugeVec, gaugeHomCoord_rest]
+        change (if evalGaugeVec i₀ i₁ i₂ x j.val 1 = 0 then _root_.OnePoint.infty
+          else ((evalGaugeVec i₀ i₁ i₂ x j.val 1)⁻¹ * evalGaugeVec i₀ i₁ i₂ x j.val 0 : K)) =
+          gaugeConfig i₀ i₁ i₂ x j.val
         rw [hv1, hv0, gaugeConfig_apply_rest]; simp
 
 private lemma det2_evalGaugeVec_ne_zero {i₀ i₁ i₂ : I}
@@ -1177,7 +1186,7 @@ private lemma det2_evalGaugeVec_ne_zero {i₀ i₁ i₂ : I}
 
 private lemma aeval_det2_gaugeHomCoord (i₀ i₁ i₂ : I)
     (x : PuncturedConfigSpace K {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂}) (a b : I) :
-    MvPolynomial.aeval x.1 (det2 (gaugeHomCoord i₀ i₁ i₂ a) (gaugeHomCoord i₀ i₁ i₂ b)) =
+    MvPolynomial.aeval x.val (det2 (gaugeHomCoord i₀ i₁ i₂ a) (gaugeHomCoord i₀ i₁ i₂ b)) =
       det2 (evalGaugeVec i₀ i₁ i₂ x a) (evalGaugeVec i₀ i₁ i₂ x b) := by
   simp [det2_def, evalGaugeVec]
 
@@ -1187,7 +1196,7 @@ theorem aeval_crossRatioDenPoly_ne_zero {i₀ i₁ i₂ : I}
     (h01 : i₀ ≠ i₁) (h02 : i₀ ≠ i₂) (h12 : i₁ ≠ i₂)
     (x : PuncturedConfigSpace K {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂})
     {a b c d : I} (hab : a ≠ b) (hcd : c ≠ d) :
-    MvPolynomial.aeval x.1 (crossRatioDenPoly i₀ i₁ i₂ a b c d) ≠ 0 := by
+    MvPolynomial.aeval x.val (crossRatioDenPoly i₀ i₁ i₂ a b c d) ≠ 0 := by
   rw [crossRatioDenPoly_def, map_mul, aeval_det2_gaugeHomCoord, aeval_det2_gaugeHomCoord]
   exact mul_ne_zero (det2_evalGaugeVec_ne_zero h01 h02 h12 x hcd.symm)
     (det2_evalGaugeVec_ne_zero h01 h02 h12 x hab.symm)
@@ -1198,7 +1207,7 @@ theorem aeval_crossRatioNumPoly_ne_zero {i₀ i₁ i₂ : I}
     (h01 : i₀ ≠ i₁) (h02 : i₀ ≠ i₂) (h12 : i₁ ≠ i₂)
     (x : PuncturedConfigSpace K {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂})
     {a b c d : I} (had : a ≠ d) (hbc : b ≠ c) :
-    MvPolynomial.aeval x.1 (crossRatioNumPoly i₀ i₁ i₂ a b c d) ≠ 0 := by
+    MvPolynomial.aeval x.val (crossRatioNumPoly i₀ i₁ i₂ a b c d) ≠ 0 := by
   rw [crossRatioNumPoly_def, map_mul, aeval_det2_gaugeHomCoord, aeval_det2_gaugeHomCoord]
   exact mul_ne_zero (det2_evalGaugeVec_ne_zero h01 h02 h12 x had.symm)
     (det2_evalGaugeVec_ne_zero h01 h02 h12 x hbc)
@@ -1209,8 +1218,8 @@ theorem aeval_crossRatioNumPoly_ne_denPoly {i₀ i₁ i₂ : I}
     (h01 : i₀ ≠ i₁) (h02 : i₀ ≠ i₂) (h12 : i₁ ≠ i₂)
     (x : PuncturedConfigSpace K {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂})
     {a b c d : I} (hac : a ≠ c) (hbd : b ≠ d) :
-    MvPolynomial.aeval x.1 (crossRatioNumPoly i₀ i₁ i₂ a b c d) ≠
-      MvPolynomial.aeval x.1 (crossRatioDenPoly i₀ i₁ i₂ a b c d) := by
+    MvPolynomial.aeval x.val (crossRatioNumPoly i₀ i₁ i₂ a b c d) ≠
+      MvPolynomial.aeval x.val (crossRatioDenPoly i₀ i₁ i₂ a b c d) := by
   rw [ne_eq, ← sub_eq_zero, crossRatioNumPoly_def, crossRatioDenPoly_def, map_mul, map_mul,
     aeval_det2_gaugeHomCoord, aeval_det2_gaugeHomCoord, aeval_det2_gaugeHomCoord,
     aeval_det2_gaugeHomCoord, det2_plucker]
@@ -1286,8 +1295,8 @@ theorem aeval_crossRatioNumPoly_div_denPoly_eq_crossRatio [DecidableEq K] {i₀ 
     (h01 : i₀ ≠ i₁) (h02 : i₀ ≠ i₂) (h12 : i₁ ≠ i₂)
     (x : PuncturedConfigSpace K {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂})
     {a b c d : I} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (hcd : c ≠ d) :
-    ((MvPolynomial.aeval x.1 (crossRatioNumPoly i₀ i₁ i₂ a b c d) /
-      MvPolynomial.aeval x.1 (crossRatioDenPoly i₀ i₁ i₂ a b c d) : K) : _root_.OnePoint K) =
+    ((MvPolynomial.aeval x.val (crossRatioNumPoly i₀ i₁ i₂ a b c d) /
+      MvPolynomial.aeval x.val (crossRatioDenPoly i₀ i₁ i₂ a b c d) : K) : _root_.OnePoint K) =
       _root_.OnePoint.crossRatio (gaugeConfig i₀ i₁ i₂ x a) (gaugeConfig i₀ i₁ i₂ x b)
         (gaugeConfig i₀ i₁ i₂ x c) (gaugeConfig i₀ i₁ i₂ x d) := by
   rw [crossRatioNumPoly_def, crossRatioDenPoly_def, map_mul, map_mul,
@@ -1311,12 +1320,14 @@ theorem fourPointEquiv_forgetFinset_gaugeChartEquiv_symm [DecidableEq K] {i₀ i
     (h01 : i₀ ≠ i₁) (h02 : i₀ ≠ i₂) (h12 : i₁ ≠ i₂)
     (S : Finset I) (e : Fin 4 ≃ S)
     (x : PuncturedConfigSpace K {i : I // i ≠ i₀ ∧ i ≠ i₁ ∧ i ≠ i₂}) :
-    (fourPointEquiv e (forgetFinset S ((gaugeChartEquiv h01 h02 h12).symm x))).1 =
-      MvPolynomial.aeval x.1 (crossRatioNumPoly i₀ i₁ i₂ (e 0).1 (e 1).1 (e 2).1 (e 3).1) /
-      MvPolynomial.aeval x.1 (crossRatioDenPoly i₀ i₁ i₂ (e 0).1 (e 1).1 (e 2).1 (e 3).1) := by
+    (fourPointEquiv e (forgetFinset S ((gaugeChartEquiv h01 h02 h12).symm x))).val =
+      MvPolynomial.aeval x.val (crossRatioNumPoly i₀ i₁ i₂ (e 0).val (e 1).val (e 2).val
+          (e 3).val) /
+      MvPolynomial.aeval x.val (crossRatioDenPoly i₀ i₁ i₂ (e 0).val (e 1).val (e 2).val
+          (e 3).val) := by
   apply _root_.OnePoint.coe_injective
   rw [gaugeChartEquiv_symm_apply, forgetFinset_mk, fourPointEquiv_mk]
-  have hne (m n : Fin 4) (h : m ≠ n) : (e m).1 ≠ (e n).1 :=
+  have hne (m n : Fin 4) (h : m ≠ n) : (e m).val ≠ (e n).val :=
     fun heq ↦ h (e.injective (Subtype.ext heq))
   exact (aeval_crossRatioNumPoly_div_denPoly_eq_crossRatio h01 h02 h12 x
     (hne 0 1 (by decide)) (hne 0 2 (by decide)) (hne 1 2 (by decide)) (hne 2 3 (by decide))).symm
@@ -1364,7 +1375,7 @@ element, represented by the ordered triple `(0, 1, ∞)`. -/
 instance instUniqueFinThree {K : Type u} [Field K] [DecidableEq K] :
     Unique (GenusZeroModuli K (Fin 3)) where
   default :=
-    mk ⟨(_root_.OnePoint.zeroOneInftyTriple K).1, (_root_.OnePoint.zeroOneInftyTriple K).2⟩
+    mk ⟨(_root_.OnePoint.zeroOneInftyTriple K).val, (_root_.OnePoint.zeroOneInftyTriple K).property⟩
   uniq c := by
     induction c using GenusZeroModuli.inductionOn with | h p =>
     obtain ⟨g, hg0, hg1, hg2⟩ := _root_.OnePoint.exists_pgl_smul_eq_zero_one_infty
@@ -1385,7 +1396,7 @@ theorem nontrivial_finFour {K : Type u} [Field K] [DecidableEq K]
   let e : Fin 4 ≃ Fin 4 := Equiv.refl (Fin 4)
   refine ⟨(fourPointEquiv e).symm ⟨a, ha0, ha1⟩,
     (fourPointEquiv e).symm ⟨b, hb0, hb1⟩, fun hEq ↦ hab ?_⟩
-  exact congrArg (fun x : {t : K // t ≠ 0 ∧ t ≠ 1} ↦ x.1)
+  exact congrArg (fun x : {t : K // t ≠ 0 ∧ t ≠ 1} ↦ x.val)
     ((fourPointEquiv e).symm.injective hEq)
 
 end GenusZeroModuli

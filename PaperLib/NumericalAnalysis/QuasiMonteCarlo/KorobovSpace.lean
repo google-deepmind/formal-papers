@@ -36,6 +36,11 @@ sharp hyperbolic cross cardinality bounds in terms of both `partialZeta ⌊L⌋�
   `QMC.card_korobovHyperbolicCross_sub_one_le_sum_zeta`,
   `QMC.card_korobovHyperbolicCross_le_sInf_zeta`,
   `QMC.card_korobovHyperbolicCross_le_sInf_partialZeta`.
+
+## References
+
+* Zexin Pan, Peter Kritzer, Takashi Goda, *$L_2$-approximation using median lattice algorithms*,
+  arXiv:2501.15331 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -599,7 +604,7 @@ theorem norm_toL2_sub_trigPolyLp_sq (f : KorobovSpace d α γ) (A : Finset (Fin 
     simp [Φ, p, map_sum, OrthogonalFamily.linearIsometry_apply_single, trigPolyLp_def]
   have hp_apply : ∀ k : Fin d → ℤ, p k = if k ∈ A then c k else 0 := fun k ↦ by
     classical
-    simp only [p, lp.coeFn_sum, Finset.sum_apply, lp.single_apply, Pi.single_apply]
+    simp only [p, FunLike.coe_sum, Finset.sum_apply, lp.single_apply, Pi.single_apply]
     by_cases hk : k ∈ A
     · rw [Finset.sum_eq_single k (fun b _ hb ↦ by simp [hb.symm])
         (fun hkA ↦ absurd hk hkA)]; simp [hk]
@@ -609,7 +614,7 @@ theorem norm_toL2_sub_trigPolyLp_sq (f : KorobovSpace d α γ) (A : Finset (Fin 
   rw [← hp_map, ← map_sub, LinearIsometry.norm_map]
   let D : (Fin d → ℤ) → ℝ := fun k ↦ ‖f.coeff k - (if k ∈ A then c k else 0)‖ ^ 2
   have hpt_eq : ∀ k : Fin d → ℤ, ‖(coeffCLM f - p) k‖ ^ (2 : ℝ≥0∞).toReal = D k := fun k ↦ by
-    dsimp only [D]; rw [lp.coeFn_sub, Pi.sub_apply, hp_apply k]
+    dsimp only [D]; rw [FunLike.coe_sub, Pi.sub_apply, hp_apply k]
     change ‖f.coeff k - (if k ∈ A then c k else 0)‖ ^ (2 : ℝ≥0∞).toReal = _; norm_cast
   have hnorm_diff : ‖coeffCLM f - p‖ ^ 2 = ∑' k : Fin d → ℤ, D k := by
     calc ‖coeffCLM f - p‖ ^ 2 = ‖coeffCLM f - p‖ ^ (2 : ℝ≥0∞).toReal := by norm_cast
@@ -620,8 +625,8 @@ theorem norm_toL2_sub_trigPolyLp_sq (f : KorobovSpace d α γ) (A : Finset (Fin 
     ((lp.memℓp (coeffCLM f - p)).summable (by simp : 0 < (2 : ℝ≥0∞).toReal)).congr hpt_eq
   have hcompl := (A.hasSum_iff_compl.mp hs_diff.hasSum).tsum_eq
   rw [hnorm_diff, show ∑' k : Fin d → ℤ, D k =
-      (∑' k : {k : Fin d → ℤ // k ∉ A}, D k.1) + ∑ k ∈ A, D k by linarith]
-  exact congrArg₂ (· + ·) (tsum_congr fun k ↦ by dsimp only [D]; simp [k.2])
+      (∑' k : {k : Fin d → ℤ // k ∉ A}, D k.val) + ∑ k ∈ A, D k by linarith]
+  exact congrArg₂ (· + ·) (tsum_congr fun k ↦ by dsimp only [D]; simp [k.property])
     (Finset.sum_congr rfl fun k hk ↦ by dsimp only [D]; simp [hk, norm_sub_rev])
 
 /-- Equivalent `L^2` Parseval error identity with `‖toL2 f‖^2 - ∑_{h ∈ A} ‖f.coeff h‖^2`. -/
@@ -680,7 +685,7 @@ theorem coeFn_toL2_ae_eq (hα : 1 / 2 < α) (hγ : ∀ j, 0 < γ j) (f : Korobov
     rw [apply_eq_tsum, trigPoly_def, ← (s.hasSum_iff_compl.mp hsx.hasSum).tsum_eq,
       ← (s.hasSum_iff_compl.mp hc.hasSum).tsum_eq]
     exact (norm_tsum_le_tsum_norm ((hc.subtype _).congr fun h ↦ by
-      change ‖f.coeff h.1‖ = ‖f.coeff h.1 * fourierBasisFun h.1 x‖
+      change ‖f.coeff h.val‖ = ‖f.coeff h.val * fourierBasisFun h.val x‖
       rw [norm_mul, norm_fourierBasisFun, mul_one])).trans_eq
       (tsum_congr fun h ↦ by rw [norm_mul, norm_fourierBasisFun, mul_one])
   have htend_g : Tendsto (fun s : Finset (Fin d → ℤ) ↦ trigPolyLp s f.coeff) atTop (𝓝 g) := by
@@ -1255,7 +1260,7 @@ theorem card_korobovHyperbolicCross_sub_one_le_sum_partialZeta {d : ℕ} {α : �
   rw [hpart, ← Finset.add_sum_erase _ _ (Finset.empty_mem_powerset _), hempty_card,
     Nat.cast_add, Nat.cast_one, Nat.cast_sum, add_sub_cancel_left]
   refine Finset.sum_le_sum fun u hu ↦ ?_
-  have hu_ne : u.Nonempty := Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hu).1
+  have hu_ne : u.Nonempty := Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hu).1
   rw [filter_support_eq_signedCross hα hγ hL0 u]
   let Ku : ℝ := L * ∏ j ∈ u, (γ j) ^ (1 / (2 * α))
   have hprod_nn : 0 ≤ ∏ j ∈ u, (γ j) ^ (1 / (2 * α)) :=
@@ -1305,7 +1310,7 @@ private lemma sum_powerset_erase_empty_le_div_mul_prod {d : ℕ} (a : Fin d → 
   have hterm : ∀ u ∈ (Finset.univ : Finset (Fin d)).powerset.erase ∅,
       (2 : ℝ) ^ u.card * L ^ q * Z ^ (u.card - 1) * (∏ j ∈ u, a j) =
         (L ^ q / Z) * ∏ j ∈ u, (2 * a j * Z) := fun u hu ↦ by
-    have hu_ne : u.Nonempty := Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hu).1
+    have hu_ne : u.Nonempty := Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hu).1
     have hZpow : Z ^ (u.card - 1) * Z = Z ^ u.card := by
       rw [← pow_succ, Nat.sub_add_cancel (Finset.Nonempty.card_pos hu_ne)]
     have hprod_u : (∏ j ∈ u, (2 * a j * Z)) = (2 : ℝ) ^ u.card * (∏ j ∈ u, a j) * Z ^ u.card := by

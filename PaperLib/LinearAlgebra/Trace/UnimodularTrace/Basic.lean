@@ -68,6 +68,8 @@ reality and positivity on `[2, ∞)`. All results are proved under standard Lean
   doi:10.1002/nla.1811.
 - M. Kolář and M. K. Ali, *Trace maps of general substitutional sequences*, Physical Review B 42
   (1990), 1062, doi:10.1103/physrevb.42.1062.
+* Bryn Davies, Lorenzo Morini, *Super band gaps and periodic approximants of generalised
+  Fibonacci tilings*, arXiv:2302.10063 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -583,21 +585,21 @@ super-diagonals `1` (`0` elsewhere). For `n = 0`, this is the empty `0 × 0` mat
     _root_.Matrix (Fin n) (Fin n) R :=
   _root_.Matrix.of fun i j ↦
     if i = j then x
-    else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1
+    else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1
     else 0
 
 /-- Definitional expansion of `PaperLib.Matrix.toeplitzTridiag`. -/
 theorem toeplitzTridiag_def {R : Type*} [Zero R] [One R] (n : ℕ) (x : R) :
     toeplitzTridiag n x = _root_.Matrix.of fun i j ↦
       if i = j then x
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1
       else 0 := rfl
 
 private lemma toeplitzTridiag_apply_eq {R : Type*} [Zero R] [One R] {n : ℕ} (x : R)
     (i j : Fin n) :
     toeplitzTridiag n x i j =
       if i = j then x
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1
       else 0 := rfl
 
 /-- Diagonal entries of `PaperLib.Matrix.toeplitzTridiag n x` equal `x`. -/
@@ -608,7 +610,7 @@ private lemma toeplitzTridiag_apply_eq {R : Type*} [Zero R] [One R] {n : ℕ} (x
 /-- Superdiagonal entries `(i, j)` with `i + 1 = j` of `PaperLib.Matrix.toeplitzTridiag n x` equal
 `1`. -/
 @[simp, grind =] theorem toeplitzTridiag_succ {R : Type*} [Zero R] [One R] {n : ℕ}
-    (x : R) {i j : Fin n} (h : i.1 + 1 = j.1) :
+    (x : R) {i j : Fin n} (h : i.val + 1 = j.val) :
     toeplitzTridiag n x i j = 1 := by
   have hne : i ≠ j := fun heq ↦ by rw [heq] at h; omega
   simp [toeplitzTridiag_apply_eq, hne, h]
@@ -616,7 +618,7 @@ private lemma toeplitzTridiag_apply_eq {R : Type*} [Zero R] [One R] {n : ℕ} (x
 /-- Subdiagonal entries `(i, j)` with `j + 1 = i` of `PaperLib.Matrix.toeplitzTridiag n x` equal
 `1`. -/
 @[simp, grind =] theorem toeplitzTridiag_pred {R : Type*} [Zero R] [One R] {n : ℕ}
-    (x : R) {i j : Fin n} (h : j.1 + 1 = i.1) :
+    (x : R) {i j : Fin n} (h : j.val + 1 = i.val) :
     toeplitzTridiag n x i j = 1 := by
   have hne : i ≠ j := fun heq ↦ by rw [heq] at h; omega
   simp [toeplitzTridiag_apply_eq, hne, h]
@@ -624,8 +626,8 @@ private lemma toeplitzTridiag_apply_eq {R : Type*} [Zero R] [One R] {n : ℕ} (x
 /-- Entries of `PaperLib.Matrix.toeplitzTridiag n x` outside the main diagonal and adjacent
 off-diagonals vanish. -/
 @[simp, grind =] theorem toeplitzTridiag_eq_zero_of_dist_gt_one {R : Type*} [Zero R] [One R]
-    {n : ℕ} (x : R) {i j : Fin n} (hij : i ≠ j) (h1 : i.1 + 1 ≠ j.1)
-    (h2 : j.1 + 1 ≠ i.1) :
+    {n : ℕ} (x : R) {i j : Fin n} (hij : i ≠ j) (h1 : i.val + 1 ≠ j.val)
+    (h2 : j.val + 1 ≠ i.val) :
     toeplitzTridiag n x i j = 0 := by
   simp [toeplitzTridiag_apply_eq, hij, h1, h2]
 
@@ -646,15 +648,15 @@ theorem toeplitzTridiag_real_eq_symTridiag (n : ℕ) (x : ℝ) :
   ext i j
   by_cases hij : i = j
   · subst hij; simp
-  · by_cases h1 : i.1 + 1 = j.1
-    · have hsym := symTridiag_succ (N := n) (fun _ ↦ x) (fun _ ↦ 1) ⟨i.1, by omega⟩
-      rw [show (⟨i.1, by omega⟩ : Fin n) = i from rfl,
-        show (⟨i.1 + 1, by omega⟩ : Fin n) = j from Fin.ext h1] at hsym
+  · by_cases h1 : i.val + 1 = j.val
+    · have hsym := symTridiag_succ (N := n) (fun _ ↦ x) (fun _ ↦ 1) ⟨i.val, by omega⟩
+      rw [show (⟨i.val, by omega⟩ : Fin n) = i from rfl,
+        show (⟨i.val + 1, by omega⟩ : Fin n) = j from Fin.ext h1] at hsym
       exact (toeplitzTridiag_succ x h1).trans hsym.symm
-    · by_cases h2 : j.1 + 1 = i.1
-      · have hsym := symTridiag_pred (N := n) (fun _ ↦ x) (fun _ ↦ 1) ⟨j.1, by omega⟩
-        rw [show (⟨j.1 + 1, by omega⟩ : Fin n) = i from Fin.ext h2,
-          show (⟨j.1, by omega⟩ : Fin n) = j from rfl] at hsym
+    · by_cases h2 : j.val + 1 = i.val
+      · have hsym := symTridiag_pred (N := n) (fun _ ↦ x) (fun _ ↦ 1) ⟨j.val, by omega⟩
+        rw [show (⟨j.val + 1, by omega⟩ : Fin n) = i from Fin.ext h2,
+          show (⟨j.val, by omega⟩ : Fin n) = j from rfl] at hsym
         exact (toeplitzTridiag_pred x h2).trans hsym.symm
       · exact (toeplitzTridiag_eq_zero_of_dist_gt_one x hij h1 h2).trans
           (symTridiag_eq_zero_of_dist_gt_one (fun _ ↦ x) (fun _ ↦ 1) hij h1 h2).symm
@@ -726,7 +728,7 @@ theorem eigenvalue_pos_toeplitzTridiag {n : ℕ} (hn : 1 ≤ n) {x μ : ℝ} (hx
   obtain ⟨k, hk⟩ := eigenvalue_mem_ball hμ
   rw [Metric.mem_closedBall, Real.dist_eq, toeplitzTridiag_apply_self] at hk
   have hfilt : ∑ j ∈ Finset.univ.erase k, ‖toeplitzTridiag n x k j‖ =
-      ∑ j ∈ (Finset.univ.erase k).filter (fun j : Fin n ↦ k.1 + 1 = j.1 ∨ j.1 + 1 = k.1),
+      ∑ j ∈ (Finset.univ.erase k).filter (fun j : Fin n ↦ k.val + 1 = j.val ∨ j.val + 1 = k.val),
         ‖toeplitzTridiag n x k j‖ := by
     refine (Finset.sum_filter_of_ne fun j hj hne ↦ ?_).symm
     by_contra hnot
@@ -734,9 +736,9 @@ theorem eigenvalue_pos_toeplitzTridiag {n : ℕ} (hn : 1 ≤ n) {x μ : ℝ} (hx
     have hz : toeplitzTridiag n x k j = 0 :=
       toeplitzTridiag_eq_zero_of_dist_gt_one x (Finset.mem_erase.mp hj).1.symm hnot.1 hnot.2
     exact hne (by simp [hz])
-  have hsub : (Finset.univ.erase k).filter (fun j : Fin n ↦ k.1 + 1 = j.1 ∨ j.1 + 1 = k.1) ⊆
-      ({⟨min (k.1 + 1) (n - 1), lt_of_le_of_lt (min_le_right _ _) (Nat.sub_lt hn zero_lt_one)⟩,
-        ⟨k.1 - 1, by omega⟩} : Finset (Fin n)) := by
+  have hsub : (Finset.univ.erase k).filter (fun j : Fin n ↦ k.val + 1 = j.val ∨ j.val + 1 = k.val) ⊆
+      ({⟨min (k.val + 1) (n - 1), lt_of_le_of_lt (min_le_right _ _) (Nat.sub_lt hn zero_lt_one)⟩,
+        ⟨k.val - 1, by omega⟩} : Finset (Fin n)) := by
     intro j hj
     rcases (Finset.mem_filter.mp hj).2 with h1 | h2
     · exact Finset.mem_insert.mpr (Or.inl (Fin.ext (by dsimp; omega)))
@@ -745,21 +747,21 @@ theorem eigenvalue_pos_toeplitzTridiag {n : ℕ} (hn : 1 ≤ n) {x μ : ℝ} (hx
   have hsum_le : ∑ j ∈ Finset.univ.erase k, ‖toeplitzTridiag n x k j‖ ≤ 2 := by
     rw [hfilt]
     calc
-      ∑ j ∈ (Finset.univ.erase k).filter (fun j : Fin n ↦ k.1 + 1 = j.1 ∨ j.1 + 1 = k.1),
+      ∑ j ∈ (Finset.univ.erase k).filter (fun j : Fin n ↦ k.val + 1 = j.val ∨ j.val + 1 = k.val),
           ‖toeplitzTridiag n x k j‖
           ≤ ∑ _j ∈ (Finset.univ.erase k).filter
-              (fun j : Fin n ↦ k.1 + 1 = j.1 ∨ j.1 + 1 = k.1), (1 : ℝ) := by
+              (fun j : Fin n ↦ k.val + 1 = j.val ∨ j.val + 1 = k.val), (1 : ℝ) := by
             refine Finset.sum_le_sum fun j hj ↦ ?_
             rcases (Finset.mem_filter.mp hj).2 with h1 | h2
             · rw [toeplitzTridiag_succ x h1, norm_one]
             · rw [toeplitzTridiag_pred x h2, norm_one]
-      _ ≤ ∑ _j ∈ ({⟨min (k.1 + 1) (n - 1),
+      _ ≤ ∑ _j ∈ ({⟨min (k.val + 1) (n - 1),
               lt_of_le_of_lt (min_le_right _ _) (Nat.sub_lt hn zero_lt_one)⟩,
-            ⟨k.1 - 1, by omega⟩} : Finset (Fin n)), (1 : ℝ) :=
+            ⟨k.val - 1, by omega⟩} : Finset (Fin n)), (1 : ℝ) :=
           Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ zero_le_one
-      _ = ((({⟨min (k.1 + 1) (n - 1),
+      _ = ((({⟨min (k.val + 1) (n - 1),
               lt_of_le_of_lt (min_le_right _ _) (Nat.sub_lt hn zero_lt_one)⟩,
-            ⟨k.1 - 1, by omega⟩} : Finset (Fin n)).card : ℕ) : ℝ) := by
+            ⟨k.val - 1, by omega⟩} : Finset (Fin n)).card : ℕ) : ℝ) := by
           simp
       _ ≤ 2 := by exact_mod_cast Finset.card_le_two
   have hμ_ge : x - 2 ≤ μ := by
@@ -770,9 +772,10 @@ theorem eigenvalue_pos_toeplitzTridiag {n : ℕ} (hn : 1 ≤ n) {x μ : ℝ} (hx
     refine lt_of_le_of_ne h0_le fun hμ0 ↦ ?_
     subst hμ0
     have hdet0 : (toeplitzTridiag n (2 : ℝ)).det = 0 := by
-      rw [← LinearMap.det_toLin']
+      rw [← _root_.Matrix.det_mulVecLin]
       exact LinearMap.det_eq_zero_iff_ker_ne_bot.mpr
-        (by simpa [Module.End.hasEigenvalue_iff, Module.End.eigenspace_zero] using hμ)
+        (by simpa [Module.End.hasEigenvalue_iff, Module.End.eigenspace_zero,
+          _root_.Matrix.toLin'_apply'] using hμ)
     have hdet_pos : 0 < (toeplitzTridiag n (2 : ℝ)).det := by
       rw [det_toeplitzTridiag, _root_.Polynomial.Chebyshev.S_eval_two]
       have hge2 : (2 : ℝ) ≤ ((n : ℤ) : ℝ) + 1 := by exact_mod_cast Nat.succ_le_succ hn
@@ -821,7 +824,8 @@ theorem complex_eigenvalue_toeplitzTridiag {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (h
     μ.im = 0 ∧ 0 < μ.re := by
   obtain ⟨v, hv_mem, hv_ne⟩ :=
     Submodule.exists_mem_ne_zero_of_ne_bot (Module.End.hasEigenvalue_iff.mp hμ)
-  rw [Module.End.mem_eigenspace_iff, _root_.Matrix.toLin'_apply] at hv_mem
+  rw [Module.End.mem_eigenspace_iff, _root_.Matrix.toLin'_apply',
+    _root_.Matrix.mulVecLin_apply] at hv_mem
   set u : Fin n → ℝ := fun i ↦ (v i).re
   set y : Fin n → ℝ := fun i ↦ (v i).im
   have hu_or_hy : u ≠ 0 ∨ y ≠ 0 := by

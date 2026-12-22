@@ -63,6 +63,8 @@ intrinsic forward radial-ball topologies, and continuous cone-linear operators:
   Spaces*, J. Approx. Theory 103 (2000), 292–301, DOI: `10.1006/jath.1999.3439`.
 - L. M. García-Raffi, S. Romaguera, and E. A. Sánchez-Pérez, *The bicompletion of an asymmetric
   normed linear space*, Acta Math. Hungar. 97 (2002), 183–191, DOI: `10.1023/a:1020823326919`.
+* Jan Fischer, Jobst Ziebell, *Tikhonov Well-Posedness and Differentiability on Asymmetrically
+  Normed Spaces*, arXiv:2504.00675 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,15 +144,15 @@ theorem pos_iff_ne_zero (p : NormedCone X) {x : X} : 0 < p x ↔ x ≠ 0 :=
 /-- Restriction of a cone norm $p$ on $X$ to any $\mathbb{R}_{\ge 0}$-subcone
 `S : Submodule ℝ≥0 X`. -/
 def restrictSubmodule (p : NormedCone X) (S : Submodule ℝ≥0 X) : NormedCone S where
-  toFun x := p x.1
-  nonneg' x := p.nonneg x.1
+  toFun x := p x.val
+  nonneg' x := p.nonneg x.val
   eq_zero_of_eq_zero' _ hx := Subtype.ext (p.eq_zero_of_eq_zero hx)
-  smul_nonneg' r x := p.map_smul_of_nonneg r x.1
-  add_le' x y := p.map_add_le x.1 y.1
+  smul_nonneg' r x := p.map_smul_of_nonneg r x.val
+  add_le' x y := p.map_add_le x.val y.val
 
 @[simp, grind =]
 lemma restrictSubmodule_apply (p : NormedCone X) (S : Submodule ℝ≥0 X) (x : S) :
-    p.restrictSubmodule S x = p x.1 := by rfl
+    p.restrictSubmodule S x = p x.val := by rfl
 
 end NormedCone
 
@@ -517,7 +519,7 @@ $\mathbb{R}_{\ge 0}$. -/
 def nnrealNormedCone : NormedCone ℝ≥0 where
   toFun r := (r : ℝ)
   nonneg' r := r.coe_nonneg
-  eq_zero_of_eq_zero' _ hr := Subtype.ext hr
+  eq_zero_of_eq_zero' _ hr := NNReal.coe_eq_zero.mp hr
   smul_nonneg' r x := NNReal.coe_mul r x
   add_le' x y := (NNReal.coe_add x y).le
 
@@ -549,10 +551,10 @@ def supNormedConePi (ι : Type*) [Fintype ι] : NormedCone (ι → ℝ≥0) wher
   toFun x := ((Finset.univ.sup x : ℝ≥0) : ℝ)
   nonneg' _ := NNReal.coe_nonneg _
   eq_zero_of_eq_zero' x hx := by
-    ext i
-    have hsup : Finset.univ.sup x = 0 := Subtype.ext hx
+    funext i
+    have hsup : Finset.univ.sup x = 0 := NNReal.coe_eq_zero.mp hx
     have hle : x i ≤ Finset.univ.sup x := Finset.le_sup (Finset.mem_univ i)
-    exact le_antisymm (hle.trans_eq hsup) (Subtype.coe_le_coe.mp (x i).coe_nonneg)
+    exact le_antisymm (hle.trans_eq hsup) zero_le
   smul_nonneg' r x := by
     have hsup : Finset.univ.sup (r • x) = r * Finset.univ.sup x := by
       refine le_antisymm (Finset.sup_le fun i _ ↦ ?_) ?_

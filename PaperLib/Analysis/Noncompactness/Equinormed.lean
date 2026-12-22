@@ -39,6 +39,11 @@ and `K →ᵇ ℝ`.
   which is bounded and equinormed while `A - A` is not equinormed and `closure A` is not compact,
   together with positive and negative infinite witnesses
   (`ZeroAtInftyContinuousMap.geomDecaySet`, `lp.geomDecaySet`, `lp.unitSingleSet`).
+
+## References
+
+* Jacek Gulgowski, Paweł Sawicki, *Compactness in Combinatorial Banach Spaces and Beyond*,
+  arXiv:2610.09810 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,8 +105,8 @@ theorem IsNormingDirected.bddAbove_range {p : ι → Seminorm 𝕜 E} (hp : IsNo
 /-- The ambient norm equals the supremum `⨆ i, p i x`. -/
 theorem IsNormingDirected.norm_eq_ciSup {p : ι → Seminorm 𝕜 E} (hp : IsNormingDirected p)
     (x : E) : ‖x‖ = ⨆ i : ι, p i x := by
-  have hne : Nonempty ι := hp.nonempty
-  exact (hp.isLUB_norm x).ciSup_eq.symm
+  have _ : Nonempty ι := hp.nonempty
+  exact (hp.isLUB_norm x).iSup_eq.symm
 
 /-- Every finite set of indices in a norming directed family is dominated by a single index. -/
 theorem IsNormingDirected.exists_ge_finset {p : ι → Seminorm 𝕜 E} (hp : IsNormingDirected p)
@@ -151,8 +156,8 @@ theorem hasBoundedCauchySubseq_def [SeminormedAddCommGroup E] [SMul 𝕜 E]
 
 private lemma exists_comp_strictMono_of_step
     (step : ℕ → {f : ℕ → ℕ // StrictMono f})
-    (hstep : ∀ k, ∃ θ : ℕ → ℕ, StrictMono θ ∧ (step (k + 1)).1 = (step k).1 ∘ θ) :
-    ∀ k m, k ≤ m → ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (step m).1 = (step k).1 ∘ ψ := by
+    (hstep : ∀ k, ∃ θ : ℕ → ℕ, StrictMono θ ∧ (step (k + 1)).val = (step k).val ∘ θ) :
+    ∀ k m, k ≤ m → ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (step m).val = (step k).val ∘ ψ := by
   intro k m hkm
   induction hkm with
   | refl => exact ⟨id, strictMono_id, rfl⟩
@@ -176,31 +181,32 @@ theorem hasBoundedCauchySubseq_of_countable [SeminormedAddCommGroup E] [SMul �
   obtain ⟨e, he⟩ := exists_surjective_nat ι
   let step : ℕ → {f : ℕ → ℕ // StrictMono f} :=
     Nat.rec ⟨id, strictMono_id⟩ fun k prev ↦
-      let hsub : Bornology.IsBounded (Set.range (u ∘ prev.1)) :=
-        hu.subset (Set.range_comp_subset_range prev.1 u)
-      let θ := Classical.choose (hextr (e k) (u ∘ prev.1) hsub)
-      let hθ := Classical.choose_spec (hextr (e k) (u ∘ prev.1) hsub)
-      ⟨prev.1 ∘ θ, prev.2.comp hθ.1⟩
+      let hsub : Bornology.IsBounded (Set.range (u ∘ prev.val)) :=
+        hu.subset (Set.range_comp_subset_range prev.val u)
+      let θ := Classical.choose (hextr (e k) (u ∘ prev.val) hsub)
+      let hθ := Classical.choose_spec (hextr (e k) (u ∘ prev.val) hsub)
+      ⟨prev.val ∘ θ, prev.property.comp hθ.1⟩
   have hstep_succ (k : ℕ) : ∃ θ : ℕ → ℕ, StrictMono θ ∧
-      (step (k + 1)).1 = (step k).1 ∘ θ ∧ IsSeminormCauchySeq (p (e k)) (u ∘ (step (k + 1)).1) := by
+      (step (k + 1)).val = (step k).val ∘ θ ∧
+        IsSeminormCauchySeq (p (e k)) (u ∘ (step (k + 1)).val) := by
     let prev := step k
-    let hsub : Bornology.IsBounded (Set.range (u ∘ prev.1)) :=
-      hu.subset (Set.range_comp_subset_range prev.1 u)
-    let θ := Classical.choose (hextr (e k) (u ∘ prev.1) hsub)
-    let hθ := Classical.choose_spec (hextr (e k) (u ∘ prev.1) hsub)
+    let hsub : Bornology.IsBounded (Set.range (u ∘ prev.val)) :=
+      hu.subset (Set.range_comp_subset_range prev.val u)
+    let θ := Classical.choose (hextr (e k) (u ∘ prev.val) hsub)
+    let hθ := Classical.choose_spec (hextr (e k) (u ∘ prev.val) hsub)
     exact ⟨θ, hθ.1, rfl, by simpa only [Function.comp_assoc] using hθ.2⟩
-  have hfactor : ∀ k m, k ≤ m → ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (step m).1 = (step k).1 ∘ ψ :=
+  have hfactor : ∀ k m, k ≤ m → ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (step m).val = (step k).val ∘ ψ :=
     exists_comp_strictMono_of_step step fun k ↦
       let ⟨θ, hθ_mono, hθ_eq, _⟩ := hstep_succ k
       ⟨θ, hθ_mono, hθ_eq⟩
-  let φ : ℕ → ℕ := fun n ↦ (step n).1 n
+  let φ : ℕ → ℕ := fun n ↦ (step n).val n
   have hφ_mono : StrictMono φ := by
     refine strictMono_nat_of_lt_succ fun n ↦ ?_
     obtain ⟨θ, hθ_mono, hθ_eq, _⟩ := hstep_succ n
     have hn_lt : n < θ (n + 1) := (hθ_mono.id_le n).trans_lt (hθ_mono (Nat.lt_succ_self n))
-    change (step n).1 n < (step (n + 1)).1 (n + 1)
+    change (step n).val n < (step (n + 1)).val (n + 1)
     rw [hθ_eq, Function.comp_apply]
-    exact (step n).2 hn_lt
+    exact (step n).property hn_lt
   refine ⟨φ, hφ_mono, fun i ε hε ↦ ?_⟩
   obtain ⟨k, rfl⟩ := he i
   obtain ⟨_, _, _, hcau⟩ := hstep_succ k
@@ -210,7 +216,7 @@ theorem hasBoundedCauchySubseq_of_countable [SeminormedAddCommGroup E] [SMul �
   obtain ⟨ψn, hψn_mono, hψn_eq⟩ := hfactor (k + 1) n ((le_max_right N₀ (k + 1)).trans hn)
   have hm_ge : N₀ ≤ ψm m := (le_max_left N₀ (k + 1)).trans (hm.trans (hψm_mono.id_le m))
   have hn_ge : N₀ ≤ ψn n := (le_max_left N₀ (k + 1)).trans (hn.trans (hψn_mono.id_le n))
-  change p (e k) (u ((step m).1 m) - u ((step n).1 n)) < ε
+  change p (e k) (u ((step m).val m) - u ((step n).val n)) < ε
   rw [hψm_eq, hψn_eq, Function.comp_apply, Function.comp_apply]
   exact hN₀ (ψm m) hm_ge (ψn n) hn_ge
 
@@ -447,7 +453,7 @@ noncomputable def onePrefixSeminorm (n : ℕ) : Seminorm ℝ (lp (fun _ : ℕ �
         _ = (∑ k ∈ Finset.range (n + 1), |(x : ℕ → ℝ) k|) +
             (∑ k ∈ Finset.range (n + 1), |(y : ℕ → ℝ) k|) := Finset.sum_add_distrib)
     (fun a x ↦ by
-      simp only [coeFn_smul, Pi.smul_apply, smul_eq_mul, abs_mul, Real.norm_eq_abs,
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, abs_mul, Real.norm_eq_abs,
         Finset.mul_sum])
 
 /-- Evaluation formula for `lp.onePrefixSeminorm`. -/
@@ -495,16 +501,16 @@ theorem hasBoundedCauchySubseq_onePrefixSeminorm :
       (onePrefixSeminorm : ℕ → Seminorm ℝ (lp (fun _ : ℕ ↦ ℝ) 1)) := by
   refine Seminorm.hasBoundedCauchySubseq_of_countable_finset_abs fun n ↦ ?_
   let πL : lp (fun _ : ℕ ↦ ℝ) 1 →ₗ[ℝ] (Fin (n + 1) → ℝ) :=
-    { toFun x k := (x : ℕ → ℝ) k.1
+    { toFun x k := (x : ℕ → ℝ) k.val
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
   let π : lp (fun _ : ℕ ↦ ℝ) 1 →L[ℝ] (Fin (n + 1) → ℝ) :=
     LinearMap.mkContinuous πL 1 fun x ↦ by
       rw [one_mul]
       refine (pi_norm_le_iff_of_nonneg (norm_nonneg x)).mpr fun k ↦ ?_
-      change |(x : ℕ → ℝ) k.1| ≤ ‖x‖
+      change |(x : ℕ → ℝ) k.val| ≤ ‖x‖
       simpa only [Real.norm_eq_abs] using
-        lp.norm_apply_le_norm (by norm_num : (1 : ℝ≥0∞) ≠ 0) x k.1
+        lp.norm_apply_le_norm (by norm_num : (1 : ℝ≥0∞) ≠ 0) x k.val
   refine ⟨n + 1, π, fun x ↦ ?_⟩
   rw [onePrefixSeminorm_apply, ← Fin.sum_univ_eq_sum_range]
   rfl
@@ -561,7 +567,7 @@ theorem isCompact_closure_one_iff_uniform_tail {A : Set (lp (fun _ : ℕ ↦ ℝ
       rw [dist_zero_right, Real.norm_eq_abs, abs_of_nonneg (tsum_nonneg fun _ ↦ abs_nonneg _)]
         at hdist
       exact hle.trans_lt hdist
-    choose M hM using fun s : S ↦ hS_tail s.1 s.2
+    choose M hM using fun s : S ↦ hS_tail s.val s.property
     have hS_fintype : Fintype S := hS_fin.fintype
     let N : ℕ := (Finset.univ : Finset S).sup M
     refine ⟨N, fun x hx ↦ ?_⟩
@@ -591,7 +597,7 @@ theorem isCompact_closure_one_iff_uniform_tail {A : Set (lp (fun _ : ℕ ↦ ℝ
       rw [← hsum_xs.tsum_add hsum_s]
       refine Summable.tsum_le_tsum (fun k ↦ ?_)
         ((summable_abs_one x).comp_injective (add_right_injective (N + 1))) (hsum_xs.add hsum_s)
-      simpa only [coeFn_sub, Pi.sub_apply, sub_add_cancel] using
+      simpa only [FunLike.coe_sub, Pi.sub_apply, sub_add_cancel] using
         abs_add_le ((x : ℕ → ℝ) (N + 1 + k) - (s : ℕ → ℝ) (N + 1 + k)) ((s : ℕ → ℝ) (N + 1 + k))
     exact htail_x.trans_lt (by linarith [hM ⟨s, hsS⟩])
   · intro htail
@@ -614,13 +620,13 @@ theorem isCompact_closure_one_iff_uniform_tail {A : Set (lp (fun _ : ℕ ↦ ℝ
     exact hle.trans_lt (by linarith [hN x hx, hN y hy])
 
 private lemma tsum_subtype_ge_eq_tsum_add (f : ℕ → ℝ) (M : ℕ) :
-    ∑' n : {n : ℕ // M ≤ n}, f n.1 = ∑' k : ℕ, f (M + k) := by
+    ∑' n : {n : ℕ // M ≤ n}, f n.val = ∑' k : ℕ, f (M + k) := by
   let e : ℕ ≃ {n : ℕ // M ≤ n} :=
     { toFun k := ⟨M + k, Nat.le_add_right M k⟩
-      invFun n := n.1 - M
+      invFun n := n.val - M
       left_inv k := Nat.add_sub_cancel_left M k
-      right_inv n := Subtype.ext (Nat.add_sub_of_le n.2) }
-  exact (e.tsum_eq fun n ↦ f n.1).symm
+      right_inv n := Subtype.ext (Nat.add_sub_of_le n.property) }
+  exact (e.tsum_eq fun n ↦ f n.val).symm
 
 /-- Subtype-indexed tail variant of `lp.isCompact_closure_one_iff_uniform_tail`. -/
 theorem isCompact_closure_one_iff_uniform_tail_subtype {A : Set (lp (fun _ : ℕ ↦ ℝ) 1)}
@@ -644,27 +650,27 @@ section C0Compactness
 /-- The `N`-th finite-coordinate prefix sup seminorm `x ↦ ‖fun k : Fin (N + 1) ↦ x k‖` on
 `C₀(ℕ, ℝ)`. -/
 def prefixSeminorm (N : ℕ) : Seminorm ℝ C₀(ℕ, ℝ) :=
-  Seminorm.of (fun x : C₀(ℕ, ℝ) ↦ ‖fun k : Fin (N + 1) ↦ x k.1‖)
+  Seminorm.of (fun x : C₀(ℕ, ℝ) ↦ ‖fun k : Fin (N + 1) ↦ x k.val‖)
     (fun x y ↦ by
-      have heq : (fun k : Fin (N + 1) ↦ (x + y) k.1) =
-          (fun k : Fin (N + 1) ↦ x k.1) + (fun k : Fin (N + 1) ↦ y k.1) := rfl
+      have heq : (fun k : Fin (N + 1) ↦ (x + y) k.val) =
+          (fun k : Fin (N + 1) ↦ x k.val) + (fun k : Fin (N + 1) ↦ y k.val) := rfl
       rw [heq]
       exact norm_add_le _ _)
     (fun a x ↦ by
-      have heq : (fun k : Fin (N + 1) ↦ (a • x) k.1) = a • (fun k : Fin (N + 1) ↦ x k.1) := rfl
+      have heq : (fun k : Fin (N + 1) ↦ (a • x) k.val) = a • (fun k : Fin (N + 1) ↦ x k.val) := rfl
       rw [heq, norm_smul])
 
 /-- Evaluation formula for `ZeroAtInftyContinuousMap.prefixSeminorm`. -/
 @[simp]
 theorem prefixSeminorm_apply (N : ℕ) (x : C₀(ℕ, ℝ)) :
-    prefixSeminorm N x = ‖fun k : Fin (N + 1) ↦ x k.1‖ :=
+    prefixSeminorm N x = ‖fun k : Fin (N + 1) ↦ x k.val‖ :=
   rfl
 
 /-- Every coordinate `k ≤ N` has absolute value bounded by `prefixSeminorm N x`. -/
 theorem coe_le_prefixSeminorm (x : C₀(ℕ, ℝ)) {N k : ℕ} (hk : k ≤ N) :
     |x k| ≤ prefixSeminorm N x := by
   simpa only [prefixSeminorm_apply, Real.norm_eq_abs] using
-    norm_le_pi_norm (fun j : Fin (N + 1) ↦ x j.1) ⟨k, Nat.lt_succ_of_le hk⟩
+    norm_le_pi_norm (fun j : Fin (N + 1) ↦ x j.val) ⟨k, Nat.lt_succ_of_le hk⟩
 
 /-- Characterization of `prefixSeminorm N x ≤ C` for `0 ≤ C`. -/
 theorem prefixSeminorm_le_iff {N : ℕ} {x : C₀(ℕ, ℝ)} {C : ℝ} (hC : 0 ≤ C) :
@@ -672,7 +678,7 @@ theorem prefixSeminorm_le_iff {N : ℕ} {x : C₀(ℕ, ℝ)} {C : ℝ} (hC : 0 �
   rw [prefixSeminorm_apply, pi_norm_le_iff_of_nonneg hC]
   refine ⟨fun h k hk ↦ ?_, fun h k ↦ ?_⟩
   · simpa only [Real.norm_eq_abs] using h ⟨k, Nat.lt_succ_of_le hk⟩
-  · simpa only [Real.norm_eq_abs] using h k.1 (Nat.lt_succ_iff.mp k.2)
+  · simpa only [Real.norm_eq_abs] using h k.val (Nat.lt_succ_iff.mp k.isLt)
 
 /-- The prefix seminorms `prefixSeminorm` form a norming directed family on `C₀(ℕ, ℝ)`. -/
 theorem isNormingDirected_prefixSeminorm :
@@ -695,15 +701,15 @@ theorem hasBoundedCauchySubseq_prefixSeminorm :
     Seminorm.HasBoundedCauchySubseq (prefixSeminorm : ℕ → Seminorm ℝ C₀(ℕ, ℝ)) := by
   refine Seminorm.hasBoundedCauchySubseq_of_countable_finset_proj fun N ↦ ?_
   let πL : C₀(ℕ, ℝ) →ₗ[ℝ] (Fin (N + 1) → ℝ) :=
-    { toFun x k := x k.1
+    { toFun x k := x k.val
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
   let π : C₀(ℕ, ℝ) →L[ℝ] (Fin (N + 1) → ℝ) :=
     LinearMap.mkContinuous πL 1 fun x ↦ by
       rw [one_mul]
       refine (pi_norm_le_iff_of_nonneg (norm_nonneg x)).mpr fun k ↦ ?_
-      change |x k.1| ≤ ‖x‖
-      simpa only [Real.norm_eq_abs] using norm_coe_le_norm x k.1
+      change |x k.val| ≤ ‖x‖
+      simpa only [Real.norm_eq_abs] using norm_coe_le_norm x k.val
   refine ⟨N + 1, π, 1, zero_le_one, fun x ↦ ?_⟩
   rw [one_mul]
   exact le_rfl
@@ -729,7 +735,7 @@ theorem isCompact_closure_nat_iff_uniform_tail {A : Set C₀(ℕ, ℝ)} (hA : Bo
       obtain ⟨M, hM⟩ := Metric.tendsto_atTop.mp htend (ε / 2) (half_pos hε)
       refine ⟨M, fun n hn ↦ ?_⟩
       simpa only [Real.dist_eq, sub_zero] using hM n (by omega)
-    choose M hM using fun s : S ↦ hS_tail s.1 s.2
+    choose M hM using fun s : S ↦ hS_tail s.val s.property
     have hS_fintype : Fintype S := hS_fin.fintype
     refine ⟨(Finset.univ : Finset S).sup M, fun x hx n hn ↦ ?_⟩
     obtain ⟨s, hsS, hxs⟩ := Set.mem_iUnion₂.mp (hS_cov hx)
@@ -776,7 +782,7 @@ private lemma exists_preimage_ball_cover_osc_of_totallyBounded {K F : Type*}
     ∃ (N : ℕ) (U : Fin N → Set K),
       (∀ i, U i = Set.univ ∨
         ∃ (S : Set F) (_ : Fintype S) (c : S → ℝ),
-          (fun ξ : K ↦ fun g : S ↦ ev g.1 ξ) ⁻¹' Metric.ball c (ε / 4) = U i) ∧
+          (fun ξ : K ↦ fun g : S ↦ ev g.val ξ) ⁻¹' Metric.ball c (ε / 4) = U i) ∧
       (⋃ i, U i) = Set.univ ∧
       ∀ i : Fin N, ∀ ξ ∈ U i, ∀ η ∈ U i, ∀ f ∈ B, |ev f ξ - ev f η| < ε := by
   classical
@@ -785,15 +791,15 @@ private lemma exists_preimage_ball_cover_osc_of_totallyBounded {K F : Type*}
       fun _ _ _ _ _ _ hf ↦ hf.elim⟩
   obtain ⟨S, hS_fin, hS_cov⟩ := Metric.totallyBounded_iff.mp hB (ε / 4) (by positivity)
   have hS_fintype : Fintype S := hS_fin.fintype
-  let Mnn : ℝ≥0 := (Finset.univ : Finset S).sup fun g : S ↦ ‖g.1‖₊
-  have hM_le : ∀ g : S, ‖g.1‖ ≤ (Mnn : ℝ) := fun g ↦
-    NNReal.coe_le_coe.mpr (Finset.le_sup (f := fun g : S ↦ ‖g.1‖₊) (Finset.mem_univ g))
-  let Φ : K → (S → ℝ) := fun ξ g ↦ ev g.1 ξ
+  let Mnn : ℝ≥0 := (Finset.univ : Finset S).sup fun g : S ↦ ‖g.val‖₊
+  have hM_le : ∀ g : S, ‖g.val‖ ≤ (Mnn : ℝ) := fun g ↦
+    NNReal.coe_le_coe.mpr (Finset.le_sup (f := fun g : S ↦ ‖g.val‖₊) (Finset.mem_univ g))
+  let Φ : K → (S → ℝ) := fun ξ g ↦ ev g.val ξ
   have hΦ_mem : ∀ ξ : K, Φ ξ ∈ Metric.closedBall (0 : S → ℝ) (Mnn : ℝ) := fun ξ ↦ by
     rw [Metric.mem_closedBall, dist_zero_right]
-    refine (pi_norm_le_iff_of_nonneg Mnn.2).mpr fun g ↦ ?_
+    refine (pi_norm_le_iff_of_nonneg Mnn.val_nonneg).mpr fun g ↦ ?_
     rw [Real.norm_eq_abs]
-    exact (hcoe_le g.1 ξ).trans (hM_le g)
+    exact (hcoe_le g.val ξ).trans (hM_le g)
   obtain ⟨T, hT_fin, hT_cov⟩ :=
     Metric.totallyBounded_iff.mp (isCompact_closedBall (0 : S → ℝ) (Mnn : ℝ)).totallyBounded
       (ε / 4) (by positivity)
@@ -853,7 +859,7 @@ private lemma totallyBounded_of_pointwise_bdd_and_finite_cover_osc {K F : Type*}
   have hδ : 0 < δ := by positivity
   obtain ⟨N, U, hU_cov, hU_osc⟩ := hcov δ hδ
   let J := {i : Fin N // (U i).Nonempty}
-  choose rep hrep using fun i : J ↦ i.2
+  choose rep hrep using fun i : J ↦ i.property
   have hR_exists : ∀ i : J, ∃ R : ℝ≥0, ∀ f ∈ B, |ev f (rep i)| ≤ (R : ℝ) := by
     intro i
     obtain ⟨R, hR⟩ := (hbdd (rep i)).subset_closedBall 0
@@ -870,9 +876,9 @@ private lemma totallyBounded_of_pointwise_bdd_and_finite_cover_osc {K F : Type*}
   obtain ⟨T, hT_fin, hT_cov⟩ :=
     Metric.totallyBounded_iff.mp (isCompact_Icc (a := -Rmax) (b := Rmax)).totallyBounded δ hδ
   have hT_fintype : Fintype T := hT_fin.fintype
-  have happrox : ∀ (f : B) (i : J), ∃ t : T, |ev f.1 (rep i) - (t : ℝ)| < δ := by
+  have happrox : ∀ (f : B) (i : J), ∃ t : T, |ev f.val (rep i) - (t : ℝ)| < δ := by
     intro f i
-    obtain ⟨t, ht, hft⟩ := Set.mem_iUnion₂.mp (hT_cov (hRmax i f.1 f.2))
+    obtain ⟨t, ht, hft⟩ := Set.mem_iUnion₂.mp (hT_cov (hRmax i f.val f.property))
     rw [Metric.mem_ball, Real.dist_eq] at hft
     exact ⟨⟨t, ht⟩, hft⟩
   choose approx happrox_lt using happrox
@@ -885,20 +891,22 @@ private lemma totallyBounded_of_pointwise_bdd_and_finite_cover_osc {K F : Type*}
     have hx_cov : x ∈ ⋃ i : Fin N, U i := hU_cov.symm ▸ Set.mem_univ x
     obtain ⟨i, hxi⟩ := Set.mem_iUnion.mp hx_cov
     let i' : J := ⟨i, ⟨x, hxi⟩⟩
-    have h1 : |ev f.1 x - ev f.1 (rep i')| < δ := hU_osc i x hxi (rep i') (hrep i') f.1 f.2
-    have h2 : |ev f.1 (rep i') - (approx f i' : ℝ)| < δ := happrox_lt f i'
-    have h3 : |(approx g i' : ℝ) - ev g.1 (rep i')| < δ := by
+    have h1 : |ev f.val x - ev f.val (rep i')| < δ :=
+      hU_osc i x hxi (rep i') (hrep i') f.val f.property
+    have h2 : |ev f.val (rep i') - (approx f i' : ℝ)| < δ := happrox_lt f i'
+    have h3 : |(approx g i' : ℝ) - ev g.val (rep i')| < δ := by
       rw [abs_sub_comm]; exact happrox_lt g i'
-    have h4 : |ev g.1 (rep i') - ev g.1 x| < δ := hU_osc i (rep i') (hrep i') x hxi g.1 g.2
+    have h4 : |ev g.val (rep i') - ev g.val x| < δ :=
+      hU_osc i (rep i') (hrep i') x hxi g.val g.property
     have heq : (approx f i' : ℝ) = (approx g i' : ℝ) :=
       congrArg Subtype.val (congrFun hfg_eq i')
-    have hlt : |ev f.1 x - ev g.1 x| < 4 * δ := calc
-      |ev f.1 x - ev g.1 x|
-          = |(ev f.1 x - ev f.1 (rep i')) + (ev f.1 (rep i') - (approx f i' : ℝ)) +
-              (((approx g i' : ℝ) - ev g.1 (rep i')) + (ev g.1 (rep i') - ev g.1 x))| := by
+    have hlt : |ev f.val x - ev g.val x| < 4 * δ := calc
+      |ev f.val x - ev g.val x|
+          = |(ev f.val x - ev f.val (rep i')) + (ev f.val (rep i') - (approx f i' : ℝ)) +
+              (((approx g i' : ℝ) - ev g.val (rep i')) + (ev g.val (rep i') - ev g.val x))| := by
             rw [heq]; ring_nf
-      _ ≤ |ev f.1 x - ev f.1 (rep i')| + |ev f.1 (rep i') - (approx f i' : ℝ)| +
-            (|(approx g i' : ℝ) - ev g.1 (rep i')| + |ev g.1 (rep i') - ev g.1 x|) := by
+      _ ≤ |ev f.val x - ev f.val (rep i')| + |ev f.val (rep i') - (approx f i' : ℝ)| +
+            (|(approx g i' : ℝ) - ev g.val (rep i')| + |ev g.val (rep i') - ev g.val x|) := by
           grw [abs_add_le, abs_add_le, abs_add_le]
       _ < δ + δ + (δ + δ) := add_lt_add (add_lt_add h1 h2) (add_lt_add h3 h4)
       _ = 4 * δ := by ring
@@ -991,7 +999,7 @@ theorem isCompact_closure_iff_open_cover_osc {K : Type*} [TopologicalSpace K]
     rcases hform i with hU | ⟨S, hS_fin, c, hU⟩
     · rw [hU]; exact isOpen_univ
     · rw [← hU]
-      exact Metric.isOpen_ball.preimage (continuous_pi fun g ↦ g.1.continuous)
+      exact Metric.isOpen_ball.preimage (continuous_pi fun g ↦ g.val.continuous)
   · rintro ⟨hbdd, hcov⟩
     have htb : TotallyBounded B := totallyBounded_of_pointwise_bdd_and_finite_cover_osc
       (fun f : K →ᵇ ℝ ↦ (f : K → ℝ))
@@ -1165,7 +1173,7 @@ theorem isCompact_closure_geomDecaySet : IsCompact (closure geomDecaySet) := by
         lp (fun _ : ℕ ↦ ℝ) 1) : ℕ → ℝ) (N + 1 + k)|) =
         Pi.single (m - (N + 1)) ((2 : ℝ)⁻¹ ^ m) := by
       ext k
-      simp only [coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply, Pi.single_apply]
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply, Pi.single_apply]
       by_cases hkm : k = m - (N + 1)
       · have hmk : N + 1 + k = m := by omega
         rw [ite_eq_left hmk, ite_eq_left hkm, mul_one, abs_of_nonneg (by positivity)]

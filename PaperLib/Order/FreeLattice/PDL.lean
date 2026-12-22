@@ -30,6 +30,11 @@ This module develops partially defined lattices (`PartiallyDefinedLattice`), the
   soundness and completeness for lattice Horn formulas.
 - `ThreeVee`, `ThreeVee.sup?_left_right_eq_none`, `skolem_inconsistent_example`,
   `skolem_consistent_example`: `[Nontrivial]` positive and negative witnesses.
+
+## References
+
+* J. B. Nation, Gianluca Paolini, *Elementary properties of free lattices II: Decidability of
+  the universal theory*, arXiv:2504.09128 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -352,9 +357,9 @@ instance instPartialOrderQuotient (φ : PDLCon S) : PartialOrder φ.Quotient whe
   le := _root_.Quotient.lift₂ φ.leRel fun _ _ _ _ ha hb ↦ propext
     ⟨fun h ↦ φ.leRel_trans (.of_rel (φ.symm ha)) (φ.leRel_trans h (.of_rel hb)),
      fun h ↦ φ.leRel_trans (.of_rel ha) (φ.leRel_trans h (.of_rel (φ.symm hb)))⟩
-  le_refl q := _root_.Quotient.inductionOn' q fun a ↦ φ.leRel_refl a
-  le_trans q₁ q₂ q₃ := _root_.Quotient.inductionOn₃' q₁ q₂ q₃ fun _ _ _ ↦ φ.leRel_trans
-  le_antisymm q₁ q₂ := _root_.Quotient.inductionOn₂' q₁ q₂ fun _ _ h₁ h₂ ↦
+  le_refl q := Quotient.inductionOn q fun a ↦ φ.leRel_refl a
+  le_trans q₁ q₂ q₃ := Quotient.inductionOn₃ q₁ q₂ q₃ fun _ _ _ ↦ φ.leRel_trans
+  le_antisymm q₁ q₂ := Quotient.inductionOn₂ q₁ q₂ fun _ _ h₁ h₂ ↦
     _root_.Quotient.sound' (φ.leRel_antisymm h₁ h₂)
 
 @[simp, grind =] lemma mkQuotient_le_iff {φ : PDLCon S} {x y : S} :
@@ -757,9 +762,9 @@ def mkQuotient (x : U) : Q.Quotient := _root_.Quotient.mk Q.setoid x
 instance instPartialOrderQuotient : PartialOrder Q.Quotient where
   le := _root_.Quotient.lift₂ Q.leRel fun _ _ _ _ hx hy ↦ propext
     ⟨fun h ↦ Q.le_trans hx.2 (Q.le_trans h hy.1), fun h ↦ Q.le_trans hx.1 (Q.le_trans h hy.2)⟩
-  le_refl q := _root_.Quotient.inductionOn' q fun a ↦ Q.le_refl a
-  le_trans q₁ q₂ q₃ := _root_.Quotient.inductionOn₃' q₁ q₂ q₃ fun _ _ _ ↦ Q.le_trans
-  le_antisymm q₁ q₂ := _root_.Quotient.inductionOn₂' q₁ q₂ fun _ _ h₁ h₂ ↦
+  le_refl q := Quotient.inductionOn q fun a ↦ Q.le_refl a
+  le_trans q₁ q₂ q₃ := Quotient.inductionOn₃ q₁ q₂ q₃ fun _ _ _ ↦ Q.le_trans
+  le_antisymm q₁ q₂ := Quotient.inductionOn₂ q₁ q₂ fun _ _ h₁ h₂ ↦
     _root_.Quotient.sound' ⟨h₁, h₂⟩
 
 @[simp, grind =] lemma mkQuotient_le_iff {x y : U} :
@@ -804,7 +809,7 @@ noncomputable instance instPartiallyDefinedLatticeQuotient :
     split_ifs at hsup with h
     obtain ⟨ha, hb, hrel⟩ := h.choose_spec.choose_spec.choose_spec
     have hq₃ : Q.mkQuotient h.choose_spec.choose_spec.choose = q₃ := Option.some.inj hsup
-    refine ⟨?_, fun q hq ↦ _root_.Quotient.inductionOn' q (fun u hu ↦ ?_) hq⟩
+    refine ⟨?_, fun q hq ↦ Quotient.inductionOn q (fun u hu ↦ ?_) hq⟩
     · rintro q (rfl | rfl)
       · rw [← ha, ← hq₃]; exact Q.mkQuotient_le_iff.mpr (Q.le_sup hrel).1
       · rw [← hb, ← hq₃]; exact Q.mkQuotient_le_iff.mpr (Q.le_sup hrel).2
@@ -818,7 +823,7 @@ noncomputable instance instPartiallyDefinedLatticeQuotient :
     split_ifs at hinf with h
     obtain ⟨ha, hb, hrel⟩ := h.choose_spec.choose_spec.choose_spec
     have hq₃ : Q.mkQuotient h.choose_spec.choose_spec.choose = q₃ := Option.some.inj hinf
-    refine ⟨?_, fun q hq ↦ _root_.Quotient.inductionOn' q (fun u hu ↦ ?_) hq⟩
+    refine ⟨?_, fun q hq ↦ Quotient.inductionOn q (fun u hu ↦ ?_) hq⟩
     · rintro q (rfl | rfl)
       · rw [← ha, ← hq₃]; exact Q.mkQuotient_le_iff.mpr (Q.inf_le hrel).1
       · rw [← hb, ← hq₃]; exact Q.mkQuotient_le_iff.mpr (Q.inf_le hrel).2
@@ -1231,27 +1236,27 @@ variable {α : Type u} [DecidableEq α] (Rpos Rneg : List (PDLTerm α × PDLTerm
 abbrev SkolemSubterm : Type u := {t : PDLTerm α // t ∈ PDLTerm.termUniverse Rpos Rneg}
 
 /-- Initial inequality relation `R₀` on `SkolemSubterm Rpos Rneg` induced by `Rpos`. -/
-def skolemInitLe (x y : SkolemSubterm Rpos Rneg) : Prop := (x.1, y.1) ∈ Rpos
+def skolemInitLe (x y : SkolemSubterm Rpos Rneg) : Prop := (x.val, y.val) ∈ Rpos
 
 /-- Initial join triples `J₀` on `SkolemSubterm Rpos Rneg`. -/
-def skolemInitSup (x y z : SkolemSubterm Rpos Rneg) : Prop := z.1 = PDLTerm.sup x.1 y.1
+def skolemInitSup (x y z : SkolemSubterm Rpos Rneg) : Prop := z.val = PDLTerm.sup x.val y.val
 
 /-- Initial meet triples `M₀` on `SkolemSubterm Rpos Rneg`. -/
-def skolemInitInf (x y z : SkolemSubterm Rpos Rneg) : Prop := z.1 = PDLTerm.inf x.1 y.1
+def skolemInitInf (x y z : SkolemSubterm Rpos Rneg) : Prop := z.val = PDLTerm.inf x.val y.val
 
 /-- Decidability of the initial inequality relation `skolemInitLe Rpos Rneg`. -/
 instance instDecidableRelSkolemInitLe : DecidableRel (skolemInitLe Rpos Rneg) :=
-  fun x y ↦ inferInstanceAs (Decidable ((x.1, y.1) ∈ Rpos))
+  fun x y ↦ inferInstanceAs (Decidable ((x.val, y.val) ∈ Rpos))
 
 /-- Decidability of the initial join relation `skolemInitSup Rpos Rneg`. -/
 instance instDecidableSkolemInitSup (x y z : SkolemSubterm Rpos Rneg) :
     Decidable (skolemInitSup Rpos Rneg x y z) :=
-  inferInstanceAs (Decidable (z.1 = PDLTerm.sup x.1 y.1))
+  inferInstanceAs (Decidable (z.val = PDLTerm.sup x.val y.val))
 
 /-- Decidability of the initial meet relation `skolemInitInf Rpos Rneg`. -/
 instance instDecidableSkolemInitInf (x y z : SkolemSubterm Rpos Rneg) :
     Decidable (skolemInitInf Rpos Rneg x y z) :=
-  inferInstanceAs (Decidable (z.1 = PDLTerm.inf x.1 y.1))
+  inferInstanceAs (Decidable (z.val = PDLTerm.inf x.val y.val))
 
 /-- Relational quasilattice associated with a finite presentation `(Rpos, Rneg)`. -/
 def skolemRel : QuasilatticeRel (SkolemSubterm Rpos Rneg) :=
@@ -1269,7 +1274,7 @@ theorem skolemLe_sound {L : Type*} [Lattice L] (val : α → L)
     {x y : SkolemSubterm Rpos Rneg}
     (h : skolemLe (skolemInitLe Rpos Rneg) (skolemInitSup Rpos Rneg)
       (skolemInitInf Rpos Rneg) x y) :
-    PDLTerm.eval val x.1 ≤ PDLTerm.eval val y.1 := by
+    PDLTerm.eval val x.val ≤ PDLTerm.eval val y.val := by
   induction h with
   | base h => exact hpos _ h
   | refl _ => exact le_rfl

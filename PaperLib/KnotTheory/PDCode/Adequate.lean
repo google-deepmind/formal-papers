@@ -407,7 +407,7 @@ private theorem card_orbitRelQuotient_le_two_mul_closure_insert {α : Type*} [Fi
   let rep : MulAction.orbitRel.Quotient K α → α := Quotient.out
   let φ : Fin 2 × MulAction.orbitRel.Quotient K α → MulAction.orbitRel.Quotient H α :=
     fun p ↦ Quotient.mk'' (if p.1 = 0 then rep p.2 else α₀ (rep p.2))
-  have hφ_surj : Function.Surjective φ := Quotient.ind' fun y ↦ by
+  have hφ_surj : Function.Surjective φ := Quotient.ind fun y ↦ by
     let qK : MulAction.orbitRel.Quotient K α := Quotient.mk'' y
     obtain ⟨⟨g, hg⟩, hy⟩ : ∃ k : K, (k : Perm α) • rep qK = y := MulAction.exists_smul_out_eq rfl
     rcases hK_le hg with hgH | hgHA
@@ -422,7 +422,7 @@ link component, so `Nat.card D.toPermutationTriple.MonodromyOrbit ≤ D.crossing
 theorem card_monodromyOrbit_le_crossingComponentCount {n : ℕ} (D : PDCode n) :
     Nat.card D.toPermutationTriple.MonodromyOrbit ≤ D.crossingComponentCount := by
   by_cases hn : n = 0
-  · subst hn; have : IsEmpty D.toPermutationTriple.MonodromyOrbit := ⟨Quotient.ind' (·.elim0)⟩
+  · subst hn; have : IsEmpty D.toPermutationTriple.MonodromyOrbit := ⟨Quotient.ind (·.elim0)⟩
     simp
   · let rComp : Fin (4 * n) → Fin (4 * n) → Prop :=
       fun a b ↦ b = D.edgePair.val a ∨ b = D.crossingTurn a
@@ -542,7 +542,7 @@ private theorem stateLoopCount_add_stateLoopCount_not_le_both {n : ℕ} (D : PDC
       Quotient.lift f fun x y hxy ↦ by
         obtain ⟨⟨g, hg⟩, rfl⟩ := hxy
         exact D.toPermutationTriple.apply_eq_of_mem_monodromyGroup hf0 hf1 hg y
-    exact Nat.card_le_card_of_surjective μ (Quotient.ind' fun x ↦ ⟨⟦x⟧, rfl⟩)
+    exact Nat.card_le_card_of_surjective μ (Quotient.ind fun x ↦ ⟨⟦x⟧, rfl⟩)
   have hmono_comp := card_monodromyOrbit_le_crossingComponentCount D
   have hge_s := hge s; have hge_sb := hge sbar; rw [componentCount_eq]
   exact ⟨by change D.stateLoopCount s + D.stateLoopCount sbar ≤ _; omega,
@@ -585,9 +585,10 @@ private theorem coeff_jonesDelta_pow_succ (k : ℕ) (d : ℤ) :
     simpa using val_isUnit_T_unit_inv_pow (R := ℤ) 1 1
   have hδ : jonesDelta (isUnit_T (R := ℤ) 1).unit = -(T 2 + T (-2)) := by
     rw [jonesDelta_def, hu, hu_inv, T_pow, T_pow]; rfl
-  rw [pow_succ', hδ, neg_mul, add_mul, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply,
-    AddMonoidAlgebra.coeff_add, Finsupp.add_apply, LaurentPolynomial.coeff_T_mul,
-    LaurentPolynomial.coeff_T_mul, sub_neg_eq_add]
+  rw [pow_succ', hδ, neg_mul, add_mul, AddMonoidAlgebra.coeff_neg, _root_.neg_apply,
+    AddMonoidAlgebra.coeff_add, add_apply, LaurentPolynomial.T_mul,
+    LaurentPolynomial.coeff_mul_T, LaurentPolynomial.T_mul, LaurentPolynomial.coeff_mul_T,
+    sub_neg_eq_add]
 
 private theorem coeff_jonesDelta_pow_eq_zero {k : ℕ} {d : ℤ}
     (hd : 2 * (k : ℤ) < d ∨ d < -2 * (k : ℤ)) :
@@ -638,12 +639,12 @@ private theorem stateLoopCount_le_allA_and_allB (D : PDCode n) (s : Fin n → Bo
 theorem coeff_intKauffmanBracket_eq_zero_of_gt {D : PDCode n} (hc : 0 < D.componentCount) {d : ℤ}
     (hd : (n : ℤ) + 2 * ((D.allALoopCount : ℤ) - 1) < d) :
     D.intKauffmanBracket.coeff d = 0 := by
-  rw [intKauffmanBracket_def, kauffmanBracket_def, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [intKauffmanBracket_def, kauffmanBracket_def, AddMonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun s _ ↦ ?_
   have hpos := D.one_le_stateLoopCount_of_componentCount_pos hc s
   have hA : 1 ≤ D.allALoopCount := D.one_le_stateLoopCount_of_componentCount_pos hc (fun _ ↦ true)
   have hle := (stateLoopCount_le_allA_and_allB D s).1
-  rw [stateWeight_unit_T_eq, LaurentPolynomial.coeff_T_mul,
+  rw [stateWeight_unit_T_eq, LaurentPolynomial.T_mul, LaurentPolynomial.coeff_mul_T,
     coeff_jonesDelta_pow_eq_zero (.inl (by omega))]
 
 /-- **Lower degree bound**: if `0 < D.componentCount`, every exponent strictly below
@@ -651,12 +652,12 @@ theorem coeff_intKauffmanBracket_eq_zero_of_gt {D : PDCode n} (hc : 0 < D.compon
 theorem coeff_intKauffmanBracket_eq_zero_of_lt {D : PDCode n} (hc : 0 < D.componentCount) {d : ℤ}
     (hd : d < -(n : ℤ) - 2 * ((D.allBLoopCount : ℤ) - 1)) :
     D.intKauffmanBracket.coeff d = 0 := by
-  rw [intKauffmanBracket_def, kauffmanBracket_def, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [intKauffmanBracket_def, kauffmanBracket_def, AddMonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun s _ ↦ ?_
   have hpos := D.one_le_stateLoopCount_of_componentCount_pos hc s
   have hB : 1 ≤ D.allBLoopCount := D.one_le_stateLoopCount_of_componentCount_pos hc (fun _ ↦ false)
   have hle := (stateLoopCount_le_allA_and_allB D s).2
-  rw [stateWeight_unit_T_eq, LaurentPolynomial.coeff_T_mul,
+  rw [stateWeight_unit_T_eq, LaurentPolynomial.T_mul, LaurentPolynomial.coeff_mul_T,
     coeff_jonesDelta_pow_eq_zero (.inr (by omega))]
 
 /-- If `0 < D.componentCount`, `D.kauffmanSpread ≤ 2 * n + 2 * (s_A(D) + s_B(D) - 2)`. -/
@@ -731,11 +732,11 @@ theorem IsPlusAdequate.coeff_intKauffmanBracket_max {D : PDCode n} (hD : D.IsPlu
     D.intKauffmanBracket.coeff ((n : ℤ) + 2 * ((D.allALoopCount : ℤ) - 1)) =
       (-1 : ℤ) ^ (D.allALoopCount - 1) := by
   have hA : 1 ≤ D.allALoopCount := D.one_le_stateLoopCount_of_componentCount_pos hc (fun _ ↦ true)
-  rw [intKauffmanBracket_def, kauffmanBracket_def, AddMonoidAlgebra.coeff_sum, Finset.sum_apply',
+  rw [intKauffmanBracket_def, kauffmanBracket_def, AddMonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_eq_single (fun _ : Fin n ↦ true)]
   · have hfilt : (univ.filter fun _ : Fin n ↦ true = false) = ∅ := by ext; simp
     rw [stateWeight_unit_T_eq, hfilt, card_empty, Nat.cast_zero, mul_zero, sub_zero,
-      ← allALoopCount_def, LaurentPolynomial.coeff_T_mul,
+      ← allALoopCount_def, LaurentPolynomial.T_mul, LaurentPolynomial.coeff_mul_T,
       show (n : ℤ) + 2 * ((D.allALoopCount : ℤ) - 1) - (n : ℤ) =
         2 * (((D.allALoopCount - 1 : ℕ) : ℤ)) by omega,
       coeff_jonesDelta_pow_max]
@@ -758,7 +759,7 @@ theorem IsPlusAdequate.coeff_intKauffmanBracket_max {D : PDCode n} (hD : D.IsPlu
       · simp only [s₁, hj, Function.update_of_ne hj, false_or]; cases s j <;> decide
     have hcard_f : #{j : Fin n | s j = false} = #{j : Fin n | s₁ j ≠ s j} + 1 :=
       (congrArg Finset.card hfilt_eq).trans (Finset.card_insert_of_notMem (by simp [s₁, hsc_false]))
-    rw [stateWeight_unit_T_eq, LaurentPolynomial.coeff_T_mul,
+    rw [stateWeight_unit_T_eq, LaurentPolynomial.T_mul, LaurentPolynomial.coeff_mul_T,
       coeff_jonesDelta_pow_eq_zero (.inl (by omega))]
   · intro hmem; exact absurd (mem_univ _) hmem
 
@@ -889,7 +890,7 @@ private theorem coeff_eval₂_C_T_neg_two (f : ℤ[T;T⁻¹]) (d : ℤ) :
   induction f using LaurentPolynomial.induction_on' with
   | add p q hp hq =>
     rw [map_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, Finsupp.add_apply, hp, hq]; split_ifs <;> simp
+      add_apply, add_apply, hp, hq]; split_ifs <;> simp
   | C_mul_T n a =>
     rw [map_mul, mapDomainAlgHom_mulRight_T, show (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ
       (AddMonoidHom.mulRight (-2))) (C a) = C a by simp,

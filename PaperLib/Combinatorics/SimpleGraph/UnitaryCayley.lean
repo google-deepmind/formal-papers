@@ -49,6 +49,11 @@ of an additive-multiplicative carrier (in particular any semiring):
   `SimpleGraph.unitaryCayley_nat_connected`, `SimpleGraph.ediam_unitaryCayley_nat`,
   `SimpleGraph.ecliqueNum_unitaryCayley_nat`, `SimpleGraph.eindepNum_unitaryCayley_nat`,
   `SimpleGraph.unitaryCayley_boolSemifield_eq_top`.
+
+## References
+
+* David Dolžan, *The unitary Cayley graph of a semiring*, arXiv:2311.08018 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

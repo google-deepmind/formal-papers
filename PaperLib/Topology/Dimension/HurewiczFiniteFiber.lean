@@ -56,6 +56,8 @@ exists a point `y : M` whose fiber contains at least `n + 1` distinct points of 
   vol. 10, Heldermann Verlag, Lemgo, 1995, ISBN 3-88538-010-2, Zbl 0872.54002.
 * A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics, vol. 156,
   Springer-Verlag, New York, 1995, doi:10.1007/978-1-4612-4190-4, ISBN 0-387-94374-9.
+* Ivan Mitrofanov, *Total orders on compact metric spaces and covering dimension*,
+  arXiv:2206.06099 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -89,8 +91,8 @@ private lemma exists_inj_fin_of_not_finite_ncard_le {A : Type u} {s : Set A} {n 
     rwa [← Set.ncard_eq_toFinset_card t htfin]
   let e : Fin (n + 1) ≃ htfin.toFinset :=
     (finCongr hcard.symm).trans htfin.toFinset.equivFin.symm
-  refine ⟨fun i ↦ (e i).1, Subtype.coe_injective.comp e.injective, fun i ↦ ?_⟩
-  exact hts (htfin.mem_toFinset.mp (e i).2)
+  refine ⟨fun i ↦ (e i).val, Subtype.coe_injective.comp e.injective, fun i ↦ ?_⟩
+  exact hts (htfin.mem_toFinset.mp (e i).property)
 
 private lemma exists_finset_of_inj_fin {A : Type u} {n : ℕ} {P : A → Prop}
     (h : ∃ x : Fin (n + 1) → A, Function.Injective x ∧ ∀ i : Fin (n + 1), P (x i)) :
@@ -153,7 +155,7 @@ theorem hasCoveringDimLT_of_zeroDimensionalSpace_of_ncard_preimage_le
   have hFU : ∀ i : Fin k, F i ⊆ U i := fun i ↦ image_subset_iff.mpr (hVU i)
   have hFcard : ∀ y : M, {i : Fin k | y ∈ F i}.ncard ≤ n := fun y ↦ by
     let S : Set (Fin k) := {i : Fin k | y ∈ F i}
-    choose g hgV hgf using fun i : S ↦ (mem_image f (V i.1) y).mp i.2
+    choose g hgV hgf using fun i : S ↦ (mem_image f (V i.val) y).mp i.property
     have hg_inj : Function.Injective g := fun i₁ i₂ heq ↦ Subtype.ext <| by
       by_contra hne
       exact Set.disjoint_left.mp (hVdisj hne) (hgV i₁) (heq ▸ hgV i₂)
@@ -354,14 +356,14 @@ section Witnesses
 
 private noncomputable def iccZeroOneHomeomorphUnitCubePiOne :
     Icc (0 : ℝ) 1 ≃ₜ Icc (0 : Fin 1 → ℝ) 1 where
-  toFun x := ⟨fun _ ↦ x.1, fun _ ↦ x.2.1, fun _ ↦ x.2.2⟩
-  invFun x := ⟨x.1 0, x.2.1 0, x.2.2 0⟩
+  toFun x := ⟨fun _ ↦ x.val, fun _ ↦ x.property.1, fun _ ↦ x.property.2⟩
+  invFun x := ⟨x.val 0, x.property.1 0, x.property.2 0⟩
   left_inv _ := rfl
   right_inv x := Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i])
   continuous_toFun :=
-    (continuous_pi fun _ ↦ continuous_subtype_val).subtype_mk _
+    (continuous_pi fun _ ↦ continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((continuous_apply 0).comp continuous_subtype_val).subtype_mk _
+    ((continuous_apply 0).comp continuous_subtypeVal).subtype_mk _
 
 private lemma not_exists_two_point_fiber_of_injective {A M : Type*} {f : A → M}
     (hf : Function.Injective f) :
@@ -386,7 +388,7 @@ theorem exists_continuous_surjective_cantorSet_Icc :
   refine ⟨f, ?_, fun y ↦ ?_⟩
   · exact (Real.continuous_ofDigits.comp
       (hg_cont.comp cantorSetHomeomorphNatToBool.continuous)).subtype_mk _
-  · obtain ⟨d, -, hd⟩ := Real.ofDigits_SurjOn (by norm_num : (1 : ℕ) < 2) y.2
+  · obtain ⟨d, -, hd⟩ := Real.ofDigits_SurjOn (by norm_num : (1 : ℕ) < 2) y.property
     let b : ℕ → Bool := fun i ↦ decide (d i = 1)
     have hgb : g b = d := funext fun i ↦ by
       match h : d i with
@@ -473,7 +475,7 @@ theorem exists_nontrivial_noncompact_zeroDim_t2_no_two_fiber :
     ⟨WithTopology.toTopology ⊥ ⟨0, le_rfl, zero_le_one⟩,
       WithTopology.toTopology ⊥ ⟨1, zero_le_one, le_rfl⟩,
       fun h ↦ zero_ne_one
-        (congrArg (fun z : A ↦ (WithTopology.ofTopology z : Icc (0 : ℝ) 1).1) h)⟩
+        (congrArg (fun z : A ↦ (WithTopology.ofTopology z : Icc (0 : ℝ) 1).val) h)⟩
   have hnotcomp : ¬ CompactSpace A := fun hcomp ↦ by
     have hfin : Finite A := finite_of_compact_of_discrete
     have hfinI : Finite (Icc (0 : ℝ) 1) :=

@@ -62,6 +62,8 @@ $t$-$(m, n)$-seminearrings $(R, f, g)$:
   **25** (2001), 97–104, DOI:10.1007/s10012-001-0097-y.
 - W. A. Dudek and K. Głazek, *Around the Hosszú–Gluskin theorem for $n$-ary groups*,
   Discrete Mathematics **308** (2008), 4861–4876, DOI:10.1016/j.disc.2007.09.005.
+* M. S. L. Liedokto, *Structures of $(m,n)$-seminearring*, arXiv:2501.02678 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

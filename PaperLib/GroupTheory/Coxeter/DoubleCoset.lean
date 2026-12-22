@@ -50,6 +50,11 @@ double-coset quotient `DoubleCoset.Quotient (cs.parabolic I : Set W) (cs.parabol
 * `CoxeterSystem.minimalDoubleCosetRep` and `CoxeterSystem.doubleCosetQuotientEquiv`: the unique
   `(I, J)`-minimal, shortest, and Bruhat-least representative of a parabolic double coset, and the
   resulting equivalence `{d : W // cs.IsMinimalDoubleCosetRep I J d} ≃ W_I \ W / W_J`.
+
+## References
+
+* Mikey Becht, Darij Grinberg, *Triple parabolic cosets have unique Bruhat minima*,
+  arXiv:2610.31602 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,38 +193,38 @@ theorem existsUnique_mem_of_mem_kilmoyerSet {I J : Set B} {d : W}
 private noncomputable def kilmoyerForward {I J : Set B} {d : W}
     (hd : cs.IsMinimalDoubleCosetRep I J d) (i : cs.kilmoyerSet I J d) :
     cs.kilmoyerSet J I d⁻¹ :=
-  let hj := ((cs.mem_kilmoyerSet_iff_exists_simple_eq hd).mp i.2).2
+  let hj := ((cs.mem_kilmoyerSet_iff_exists_simple_eq hd).mp i.property).2
   ⟨hj.choose, (cs.mem_kilmoyerSet_iff_exists_simple_eq
     (cs.isMinimalDoubleCosetRep_inv_iff.mpr hd)).mpr
-    ⟨hj.choose_spec.1, i.1, i.2.1, by
+    ⟨hj.choose_spec.1, i.val, i.property.1, by
       simpa [mul_inv_rev] using (congrArg Inv.inv hj.choose_spec.2).symm⟩⟩
 
 private noncomputable def kilmoyerBackward {I J : Set B} {d : W}
     (hd : cs.IsMinimalDoubleCosetRep I J d) (j : cs.kilmoyerSet J I d⁻¹) :
     cs.kilmoyerSet I J d :=
   let hi := ((cs.mem_kilmoyerSet_iff_exists_simple_eq
-    (cs.isMinimalDoubleCosetRep_inv_iff.mpr hd)).mp j.2).2
+    (cs.isMinimalDoubleCosetRep_inv_iff.mpr hd)).mp j.property).2
   ⟨hi.choose, (cs.mem_kilmoyerSet_iff_exists_simple_eq hd).mpr
-    ⟨hi.choose_spec.1, j.1, j.2.1, by
+    ⟨hi.choose_spec.1, j.val, j.property.1, by
       simpa [mul_inv_rev] using (congrArg Inv.inv hi.choose_spec.2).symm⟩⟩
 
 private lemma simple_kilmoyerForward {I J : Set B} {d : W}
     (hd : cs.IsMinimalDoubleCosetRep I J d) (i : cs.kilmoyerSet I J d) :
-    cs.simple (kilmoyerForward cs hd i).1 = d⁻¹ * cs.simple i.1 * d := by
-  have hj := ((cs.mem_kilmoyerSet_iff_exists_simple_eq hd).mp i.2).2.choose_spec
-  have heq : cs.simple i.1 * d = d * cs.simple (kilmoyerForward cs hd i).1 := hj.2
+    cs.simple (kilmoyerForward cs hd i).val = d⁻¹ * cs.simple i.val * d := by
+  have hj := ((cs.mem_kilmoyerSet_iff_exists_simple_eq hd).mp i.property).2.choose_spec
+  have heq : cs.simple i.val * d = d * cs.simple (kilmoyerForward cs hd i).val := hj.2
   rw [mul_assoc, heq, inv_mul_cancel_left]
 
 private lemma simple_kilmoyerBackward {I J : Set B} {d : W}
     (hd : cs.IsMinimalDoubleCosetRep I J d) (j : cs.kilmoyerSet J I d⁻¹) :
-    cs.simple (kilmoyerBackward cs hd j).1 = d * cs.simple j.1 * d⁻¹ := by
+    cs.simple (kilmoyerBackward cs hd j).val = d * cs.simple j.val * d⁻¹ := by
   have hi := ((cs.mem_kilmoyerSet_iff_exists_simple_eq
-    (cs.isMinimalDoubleCosetRep_inv_iff.mpr hd)).mp j.2).2.choose_spec
-  have heq : cs.simple j.1 * d⁻¹ = d⁻¹ * cs.simple (kilmoyerBackward cs hd j).1 := hi.2
-  calc cs.simple (kilmoyerBackward cs hd j).1
-      = d * (d⁻¹ * cs.simple (kilmoyerBackward cs hd j).1) := (mul_inv_cancel_left _ _).symm
-    _ = d * (cs.simple j.1 * d⁻¹) := by rw [← heq]
-    _ = d * cs.simple j.1 * d⁻¹ := (mul_assoc _ _ _).symm
+    (cs.isMinimalDoubleCosetRep_inv_iff.mpr hd)).mp j.property).2.choose_spec
+  have heq : cs.simple j.val * d⁻¹ = d⁻¹ * cs.simple (kilmoyerBackward cs hd j).val := hi.2
+  calc cs.simple (kilmoyerBackward cs hd j).val
+      = d * (d⁻¹ * cs.simple (kilmoyerBackward cs hd j).val) := (mul_inv_cancel_left _ _).symm
+    _ = d * (cs.simple j.val * d⁻¹) := by rw [← heq]
+    _ = d * cs.simple j.val * d⁻¹ := (mul_assoc _ _ _).symm
 
 /-- Canonical bijection `cs.kilmoyerSet I J d ≃ cs.kilmoyerSet J I d⁻¹` for an `(I, J)`-minimal
 representative `d`, sending each `i ∈ cs.kilmoyerSet I J d` to the unique `j ∈ J` satisfying
@@ -239,7 +244,7 @@ noncomputable def kilmoyerEquiv {I J : Set B} {d : W} (hd : cs.IsMinimalDoubleCo
 @[simp, grind =]
 theorem simple_kilmoyerEquiv_apply {I J : Set B} {d : W}
     (hd : cs.IsMinimalDoubleCosetRep I J d) (i : cs.kilmoyerSet I J d) :
-    cs.simple (cs.kilmoyerEquiv hd i).1 = d⁻¹ * cs.simple i.1 * d :=
+    cs.simple (cs.kilmoyerEquiv hd i).val = d⁻¹ * cs.simple i.val * d :=
   simple_kilmoyerForward cs hd i
 
 /-- The simple reflection indexed by `(cs.kilmoyerEquiv hd).symm j` equals
@@ -247,7 +252,7 @@ theorem simple_kilmoyerEquiv_apply {I J : Set B} {d : W}
 @[simp, grind =]
 theorem simple_kilmoyerEquiv_symm_apply {I J : Set B} {d : W}
     (hd : cs.IsMinimalDoubleCosetRep I J d) (j : cs.kilmoyerSet J I d⁻¹) :
-    cs.simple ((cs.kilmoyerEquiv hd).symm j).1 = d * cs.simple j.1 * d⁻¹ :=
+    cs.simple ((cs.kilmoyerEquiv hd).symm j).val = d * cs.simple j.val * d⁻¹ :=
   simple_kilmoyerBackward cs hd j
 
 private lemma exists_leftDescent_mem_of_mem_parabolic_of_ne_one {J : Set B} {u : W}
@@ -447,17 +452,17 @@ noncomputable def doubleCosetTripleEquiv {I J : Set B} {d : W}
     {u : W // u ∈ cs.parabolic I ∧ cs.IsMinimalCosetRep (cs.kilmoyerSet I J d) u} ×
         cs.parabolic J ≃
       DoubleCoset.doubleCoset d (cs.parabolic I) (cs.parabolic J) where
-  toFun p := ⟨p.1.1 * d * p.2.1,
-    DoubleCoset.mem_doubleCoset.mpr ⟨p.1.1, p.1.2.1, p.2.1, p.2.2, rfl⟩⟩
+  toFun p := ⟨p.1.val * d * p.2.val,
+    DoubleCoset.mem_doubleCoset.mpr ⟨p.1.val, p.1.property.1, p.2.val, p.2.property, rfl⟩⟩
   invFun w :=
-    (⟨cs.minimalCosetRep J w.1 * d⁻¹,
-      minimalCosetRep_mul_inv_mem_and_isMinimalCosetRep cs hd w.2⟩,
-     ⟨(cs.minimalCosetRep J w.1)⁻¹ * w.1, inv_minimalCosetRep_mul_mem_parabolic cs w.1⟩)
+    (⟨cs.minimalCosetRep J w.val * d⁻¹,
+      minimalCosetRep_mul_inv_mem_and_isMinimalCosetRep cs hd w.property⟩,
+     ⟨(cs.minimalCosetRep J w.val)⁻¹ * w.val, inv_minimalCosetRep_mul_mem_parabolic cs w.val⟩)
   left_inv := fun ⟨u, v⟩ ↦ by
-    have hud : cs.minimalCosetRep J (u.1 * d * v.1) = u.1 * d := by
+    have hud : cs.minimalCosetRep J (u.val * d * v.val) = u.val * d := by
       symm
       refine cs.eq_minimalCosetRep_iff.mpr
-        ⟨cs.isMinimalCosetRep_mul_of_isMinimalDoubleCosetRep hd u.2.1 u.2.2, ?_⟩
+        ⟨cs.isMinimalCosetRep_mul_of_isMinimalDoubleCosetRep hd u.property.1 u.property.2, ?_⟩
       simp [mul_assoc]
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
     · dsimp only
@@ -474,7 +479,7 @@ theorem doubleCosetTripleEquiv_apply_coe {I J : Set B} {d : W}
     (hd : cs.IsMinimalDoubleCosetRep I J d)
     (p : {u : W // u ∈ cs.parabolic I ∧ cs.IsMinimalCosetRep (cs.kilmoyerSet I J d) u} ×
       cs.parabolic J) :
-    (cs.doubleCosetTripleEquiv hd p : W) = p.1.1 * d * p.2.1 := (rfl)
+    (cs.doubleCosetTripleEquiv hd p : W) = p.1.val * d * p.2.val := (rfl)
 
 /-- The first component of `(cs.doubleCosetTripleEquiv hd).symm w` evaluates to
 `cs.minimalCosetRep J w.1 * d⁻¹`. -/
@@ -482,7 +487,7 @@ theorem doubleCosetTripleEquiv_apply_coe {I J : Set B} {d : W}
 theorem fst_doubleCosetTripleEquiv_symm_apply {I J : Set B} {d : W}
     (hd : cs.IsMinimalDoubleCosetRep I J d)
     (w : DoubleCoset.doubleCoset d (cs.parabolic I) (cs.parabolic J)) :
-    (((cs.doubleCosetTripleEquiv hd).symm w).1 : W) = cs.minimalCosetRep J w.1 * d⁻¹ := (rfl)
+    (((cs.doubleCosetTripleEquiv hd).symm w).1 : W) = cs.minimalCosetRep J w.val * d⁻¹ := (rfl)
 
 /-- The second component of `(cs.doubleCosetTripleEquiv hd).symm w` evaluates to
 `(cs.minimalCosetRep J w.1)⁻¹ * w.1`. -/
@@ -490,7 +495,8 @@ theorem fst_doubleCosetTripleEquiv_symm_apply {I J : Set B} {d : W}
 theorem snd_doubleCosetTripleEquiv_symm_apply {I J : Set B} {d : W}
     (hd : cs.IsMinimalDoubleCosetRep I J d)
     (w : DoubleCoset.doubleCoset d (cs.parabolic I) (cs.parabolic J)) :
-    (((cs.doubleCosetTripleEquiv hd).symm w).2 : W) = (cs.minimalCosetRep J w.1)⁻¹ * w.1 := (rfl)
+    (((cs.doubleCosetTripleEquiv hd).symm w).2 : W) = (cs.minimalCosetRep J w.val)⁻¹ * w.val :=
+      (rfl)
 
 end KilmoyerAndHowlettMackay
 
@@ -702,7 +708,7 @@ theorem minimalDoubleCosetRep_inv (I J : Set B) (w : W) :
 noncomputable def doubleCosetQuotientEquiv (I J : Set B) :
     {d : W // cs.IsMinimalDoubleCosetRep I J d} ≃
       DoubleCoset.Quotient (cs.parabolic I : Set W) (cs.parabolic J) where
-  toFun d := DoubleCoset.mk (cs.parabolic I) (cs.parabolic J) d.1
+  toFun d := DoubleCoset.mk (cs.parabolic I) (cs.parabolic J) d.val
   invFun q :=
     Quotient.liftOn' q
       (fun w ↦ ⟨cs.minimalDoubleCosetRep I J w,
@@ -712,8 +718,8 @@ noncomputable def doubleCosetQuotientEquiv (I J : Set B) :
           DoubleCoset.doubleCoset w (cs.parabolic I) (cs.parabolic J) at hvw
         rw [← hvw]
         exact DoubleCoset.mem_doubleCoset_self (cs.parabolic I) (cs.parabolic J) v
-  left_inv d := Subtype.ext d.2.minimalDoubleCosetRep_eq
-  right_inv q := q.inductionOn' fun w ↦
+  left_inv d := Subtype.ext d.property.minimalDoubleCosetRep_eq
+  right_inv q := q.inductionOn fun w ↦
     (TauCeti.doubleCosetMk_eq_mk_iff_mem (cs.parabolic I) (cs.parabolic J) w _).mpr
       (cs.minimalDoubleCosetRep_mem_doubleCoset I J w)
 
@@ -722,7 +728,7 @@ noncomputable def doubleCosetQuotientEquiv (I J : Set B) :
 theorem doubleCosetQuotientEquiv_apply (I J : Set B)
     (d : {d : W // cs.IsMinimalDoubleCosetRep I J d}) :
     cs.doubleCosetQuotientEquiv I J d =
-      DoubleCoset.mk (cs.parabolic I) (cs.parabolic J) d.1 := (rfl)
+      DoubleCoset.mk (cs.parabolic I) (cs.parabolic J) d.val := (rfl)
 
 /-- `(cs.doubleCosetQuotientEquiv I J).symm` sends the double coset of `w` to
 `cs.minimalDoubleCosetRep I J w`. -/

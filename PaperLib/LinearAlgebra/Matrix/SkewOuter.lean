@@ -68,6 +68,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Springer, New York, 2011, doi:10.1007/978-1-4419-9961-0.
 * S. Axler, *Linear Algebra Done Right*, 4th ed., Undergraduate Texts in Mathematics, Springer,
   Cham, 2024, ISBN 978-3-031-41025-3, doi:10.1007/978-3-031-41026-0.
+* Vivek Kaushik, *Cyclicity Analysis of the Ornstein-Uhlenbeck Process*, arXiv:2409.12102 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -258,24 +260,25 @@ theorem range_mulVecLin_skewOuter_of_linearIndependent [Fintype n] {a b : n → 
 
 /-- Over any field `K`, `(skewOuter a b).rank = 2` if and only if `![a, b]` is linearly
 independent. -/
-theorem rank_skewOuter_eq_two_iff [Fintype n] (a b : n → K) :
+theorem rank_skewOuter_eq_two_iff [Finite n] (a b : n → K) :
     (skewOuter a b).rank = 2 ↔ LinearIndependent K ![a, b] := by
+  let _ : Fintype n := Fintype.ofFinite n
   refine ⟨fun hr ↦ ?_, fun hli ↦ ?_⟩
   · by_contra hdep
     rw [(skewOuter_eq_zero_iff a b).mpr hdep, rank_zero] at hr
     omega
-  · rw [Matrix.rank, range_mulVecLin_skewOuter_of_linearIndependent hli,
+  · rw [← Matrix.finrank_range_mulVecLin, range_mulVecLin_skewOuter_of_linearIndependent hli,
       show ({a, b} : Set (n → K)) = Set.range ![a, b] by ext x; simp [or_comm],
       finrank_span_eq_card hli, Fintype.card_fin]
 
 /-- Over any field `K`, any nonzero skew-symmetric outer-wedge matrix `skewOuter a b` has rank `2`.
 -/
-theorem rank_skewOuter_of_ne_zero [Fintype n] {a b : n → K} (hne : skewOuter a b ≠ 0) :
+theorem rank_skewOuter_of_ne_zero [Finite n] {a b : n → K} (hne : skewOuter a b ≠ 0) :
     (skewOuter a b).rank = 2 :=
   (rank_skewOuter_eq_two_iff a b).mpr ((skewOuter_ne_zero_iff a b).mp hne)
 
 /-- Rank dichotomy for `Matrix.skewOuter` over any field `K`: its rank is either `0` or `2`. -/
-theorem rank_skewOuter_eq_zero_or_two [Fintype n] (a b : n → K) :
+theorem rank_skewOuter_eq_zero_or_two [Finite n] (a b : n → K) :
     (skewOuter a b).rank = 0 ∨ (skewOuter a b).rank = 2 := by
   by_cases h0 : skewOuter a b = 0
   · exact Or.inl (by rw [h0, rank_zero])

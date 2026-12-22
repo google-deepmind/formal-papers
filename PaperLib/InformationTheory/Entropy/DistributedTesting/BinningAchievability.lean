@@ -25,6 +25,11 @@ minimum empirical entropy decoding:
 ## Main declarations
 
 - `PaperLib.InformationTheory.binningExponent_le_maxExponent`
+
+## References
+
+* Shun Watanabe, *On Sub-optimality of Random Binning for Distributed Hypothesis Testing*,
+  arXiv:2201.13005 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +186,7 @@ private lemma card_filter_eq_apply_eq {α : Type*} [Fintype α] [DecidableEq α]
       (Fintype.card (α → Fin B) : ℝ) := by
   let S := Finset.univ.filter fun f : α → Fin B ↦ f x₁ = f x₂
   let φ : S ≃ ({a : α // a ≠ x₁} → Fin B) :=
-    { toFun := fun ⟨f, _⟩ a ↦ f a.1
+    { toFun := fun ⟨f, _⟩ a ↦ f a.val
       invFun := fun g ↦
         ⟨fun a ↦ if h : a = x₁ then g ⟨x₂, hx.symm⟩ else g ⟨a, h⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩⟩

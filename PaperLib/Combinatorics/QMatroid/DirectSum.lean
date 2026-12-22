@@ -52,6 +52,11 @@ concrete non-degenerate witnesses over `ZMod 2`.
   `QMatroid.CyclicFlat.directSumOrderIso_symm_apply`, `QMatroid.directSum_assoc_comap`,
   `QMatroid.directSumAssocEquiv`, `QMatroid.directSumAssocEquiv_toLinearEquiv`,
   `QMatroid.directSum_assoc_isEquiv`.
+
+## References
+
+* Heide Gluesing-Luerssen, Benjamin Jany, *Decompositions of q-Matroids Using Cyclic Flats*,
+  arXiv:2302.02260 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -416,7 +421,7 @@ variable {F E E₁ E₂ : Type*} [DivisionRing F]
 /-- Any subspace strictly containing a flat has strictly larger rank. -/
 theorem rk_lt_of_isFlat_lt {M : QMatroid F E} {F₀ V : Submodule F E}
     (hF : M.IsFlat F₀) (hFV : F₀ < V) : M.rk F₀ < M.rk V := by
-  obtain ⟨x, hxV, hxF⟩ := IsConcreteLE.not_le_iff_exists.mp hFV.not_ge
+  obtain ⟨x, hxV, hxF⟩ := not_le_iff_exists_mem_notMem.mp hFV.not_ge
   exact (hF x hxF).trans_le (M.rk_mono (sup_le hFV.le
     (span_le.mpr (Set.singleton_subset_iff.mpr hxV))))
 
@@ -813,7 +818,7 @@ private lemma map_prodAssoc_prod (Z₁ : Submodule F E₁) (Z₂ : Submodule F E
     ((Z₁.prod Z₂).prod Z₃).map (LinearEquiv.prodAssoc F E₁ E₂ E₃).toLinearMap =
       Z₁.prod (Z₂.prod Z₃) := by
   ext ⟨x₁, x₂, x₃⟩
-  simp only [Submodule.mem_map, Submodule.mem_prod, LinearEquiv.coe_coe,
+  simp only [Submodule.mem_map, Submodule.mem_prod, LinearEquiv.coe_toLinearMap,
     LinearEquiv.prodAssoc_apply]
   exact ⟨fun ⟨⟨⟨_, _⟩, _⟩, ⟨⟨ha₁, ha₂⟩, ha₃⟩, hEq⟩ ↦ by
     rcases Prod.mk.inj hEq with ⟨rfl, h23⟩; rcases Prod.mk.inj h23 with ⟨rfl, rfl⟩

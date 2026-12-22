@@ -29,6 +29,11 @@ $\overline{B}(0, 1)$, $\mathrm{Ran}(\iota_b) = \mathrm{Ran}(T_{\mathrm{prodPoly}
   Costara–Ransford characterization for explicit $(p, q, r, L)$.
 * `DeBrangesRovnyak.exists_roots_mem_range_toHardy_of_isRationalHInfty`:
   existence of boundary roots $L$ for any rational non-inner Schur function $b$.
+
+## References
+
+* Thomas Ransford, *On the coefficient formula for de Branges-Rovnyak norms*, arXiv:2605.30114
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +153,7 @@ private lemma hardyBasis_repr_polyHardy (P : ℂ[X]) (n : ℕ) :
     hardyBasis.repr (polyHardy P) n = P.coeff n := by
   induction P using Polynomial.induction_on' with
   | add P₁ P₂ h₁ h₂ =>
-    rw [polyHardy, polyHInfty_add, analyticToeplitz_add, add_apply, map_add, lp.coeFn_add,
+    rw [polyHardy, polyHInfty_add, analyticToeplitz_add, add_apply, map_add, FunLike.coe_add,
       Pi.add_apply, ← polyHardy, ← polyHardy, h₁, h₂, Polynomial.coeff_add]
   | monomial k c =>
     have hpow : analyticToeplitz (polyHInfty Polynomial.X ^ k) (hardyBasis 0) = hardyBasis k := by
@@ -160,7 +165,7 @@ private lemma hardyBasis_repr_polyHardy (P : ℂ[X]) (n : ℕ) :
     have hk : polyHardy (Polynomial.monomial k c) = c • hardyBasis k := by
       rw [polyHardy, ← Polynomial.C_mul_X_pow_eq_monomial, polyHInfty_mul, polyHInfty_C,
         smul_mul_assoc, one_mul, polyHInfty_pow, analyticToeplitz_smul, smul_apply, hpow]
-    rw [hk, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
+    rw [hk, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
       lp.single_apply, Polynomial.coeff_monomial]
     by_cases hnk : n = k
     · subst hnk; simp
@@ -216,7 +221,7 @@ private lemma hardyBasis_repr_hardyShift_pow_lt {k n : ℕ} (h : n < k) (v : Har
   have hk_basis : (hardyBackwardShift ^ k) (hardyBasis n) = 0 := by
     apply hardyBasis.repr.injective; ext m
     rw [hardyBackwardShift_pow_hardyBasis_repr, HilbertBasis.repr_self, lp.single_apply,
-      Pi.single_eq_of_ne (by omega), map_zero, lp.coeFn_zero, Pi.zero_apply]
+      Pi.single_eq_of_ne (by omega), map_zero, FunLike.coe_zero, Pi.zero_apply]
   have hadj : ((hardyShift ^ k)†) = hardyBackwardShift ^ k := by
     rw [← ContinuousLinearMap.star_eq_adjoint, star_pow, ContinuousLinearMap.star_eq_adjoint,
       ← hardyBackwardShift_def]
@@ -231,7 +236,7 @@ private lemma hardyBasis_repr_hardyShift_pow_add (k m : ℕ) (v : HardySpace) :
 private lemma hardyBackwardShift_pow_polyHardy_eq_zero {k : ℕ} {P : ℂ[X]}
     (hP : P = 0 ∨ P.natDegree < k) : (hardyBackwardShift ^ k) (polyHardy P) = 0 := by
   apply hardyBasis.repr.injective; ext n
-  rw [hardyBackwardShift_pow_hardyBasis_repr, hardyBasis_repr_polyHardy, map_zero, lp.coeFn_zero,
+  rw [hardyBackwardShift_pow_hardyBasis_repr, hardyBasis_repr_polyHardy, map_zero, FunLike.coe_zero,
     Pi.zero_apply]
   rcases hP with rfl | hdeg
   · simp
@@ -264,7 +269,7 @@ private lemma truncPoly_eq_zero_or_natDegree_lt (k : ℕ) (u : HardySpace) :
 private lemma hardyShift_pow_hardyBackwardShift_pow_add_truncPoly (k : ℕ) (u : HardySpace) :
     (hardyShift ^ k) ((hardyBackwardShift ^ k) u) + polyHardy (truncPoly k u) = u := by
   apply hardyBasis.repr.injective; ext n
-  rw [map_add, lp.coeFn_add, Pi.add_apply, hardyBasis_repr_polyHardy, coeff_truncPoly]
+  rw [map_add, FunLike.coe_add, Pi.add_apply, hardyBasis_repr_polyHardy, coeff_truncPoly]
   by_cases hn : n < k
   · rw [hardyBasis_repr_hardyShift_pow_lt hn, zero_add, ite_eq_left hn]
   · rw [ite_eq_right hn, add_zero]
@@ -405,11 +410,12 @@ private lemma hInfty_mul_polyHInfty_eq {r : ℂ[X]}
     (hs : ∀ z ∈ ball (0 : ℂ) 1, Complex.evalHInftyDisc u z = s.eval z / r.eval z) :
     u * polyHInfty r = polyHInfty s := by
   apply Subtype.ext; apply BoundedContinuousFunction.ext; intro z
-  rw [← Complex.bcfZeroExtend_of_mem _ z.2, ← Complex.bcfZeroExtend_of_mem _ z.2,
+  rw [← Complex.bcfZeroExtend_of_mem _ z.property, ← Complex.bcfZeroExtend_of_mem _ z.property,
     ← Complex.evalHInftyDisc_def, ← Complex.evalHInftyDisc_def,
-    Complex.evalHInftyDisc_mul_of_mem _ _ z.2, hs z.1 z.2, evalHInftyDisc_polyHInfty r z.2,
-    evalHInftyDisc_polyHInfty s z.2,
-    div_mul_cancel₀ _ (hr_closed z.1 (ball_subset_closedBall z.2))]
+    Complex.evalHInftyDisc_mul_of_mem _ _ z.property, hs z.val z.property,
+        evalHInftyDisc_polyHInfty r z.property,
+    evalHInftyDisc_polyHInfty s z.property,
+    div_mul_cancel₀ _ (hr_closed z.val (ball_subset_closedBall z.property))]
 
 private lemma mem_range_toHardy_iff_exists_adjoint_add_eq_zero
     {a b : Complex.HInftyBanachAlg (ball (0 : ℂ) 1)} (hab : Complex.IsPythagoreanPair a b)
@@ -422,7 +428,7 @@ private lemma mem_range_toHardy_iff_exists_adjoint_add_eq_zero
     have hadd :=
       SarasonPairSpace.adjoint_analyticToeplitz_add_eq_zero ((sarasonPairEquiv hab).symm F)
     rw [← SarasonPairSpace.fstCLM_apply, fstCLM_sarasonPairEquiv_symm] at hadd
-    exact ⟨((sarasonPairEquiv hab).symm F).1.snd, hadd⟩
+    exact ⟨((sarasonPairEquiv hab).symm F).val.snd, hadd⟩
   · rintro ⟨h, hh⟩
     let pS : SarasonPairSpace a b := ⟨WithLp.toLp 2 (f, h), mem_sarasonPairSubmodule_iff.mpr hh⟩
     refine ⟨sarasonPairEquiv hab pS, ?_⟩

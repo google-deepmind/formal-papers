@@ -23,6 +23,12 @@ product decompositions and solving the Laplace-functional integral equation for 
   recovering the Poisson Laplace functional from the insertion identity.
 - `TauCeti.Probability.isPoissonRandomMeasure_iff_lintegral_mecke`: full equivalence characterizing
   Poisson random measures via Mecke's insertion identity.
+
+## References
+
+* Howard H. Yang, Ahmed Arafa, Tony Q. S. Quek, H. Vincent Poor, *Spatiotemporal Analysis for
+  Age of Information in Random Access Networks under Last-Come First-Serve with Replacement
+  Protocol*, arXiv:2109.08825 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +128,7 @@ private lemma sum_eq_add_domRestrict_compl (ξ : ℕ → Measure X) (k : ℕ) :
   congr 1
   rw [← tsum_subtype_eq_of_support_subset (s := ({k}ᶜ : Set ℕ))
     (fun n hn ↦ by by_contra hnk; exact hn (by simp [show n = k by simpa using hnk]))]
-  exact tsum_congr fun j ↦ by simp [show (j : ℕ) ≠ k from j.2, Set.domRestrict]
+  exact tsum_congr fun j ↦ by simp [show (j : ℕ) ≠ k from j.property, Set.domRestrict]
 
 private def lintegralTruncParam {α : Type*} (Λ : Measure X) [SigmaFinite Λ]
     (h : α × X × Measure X → ℝ≥0∞) (p : α × Measure X) : ℝ≥0∞ :=

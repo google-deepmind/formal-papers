@@ -343,7 +343,7 @@ theorem hasNonRadialKernel_iff [Fintype σ] (J : _root_.Matrix ν σ k) (x : σ 
 
 private lemma rank_add_finrank_ker_mulVecLin [Fintype σ] (J : _root_.Matrix ν σ k) :
     J.rank + Module.finrank k (LinearMap.ker J.mulVecLin) = Fintype.card σ := by
-  rw [_root_.Matrix.rank, LinearMap.finrank_range_add_finrank_ker,
+  rw [← _root_.Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_add_finrank_ker,
     Module.finrank_fintype_fun_eq_card]
 
 /-- If `x ≠ 0` satisfies `J.mulVec x = 0`, then `1 ≤ finrank k (ker J.mulVecLin)`. -/
@@ -378,7 +378,7 @@ theorem two_le_finrank_ker_iff_hasNonRadialKernel [Fintype σ] (J : _root_.Matri
   have hle := (Submodule.span_singleton_le_iff_mem x (LinearMap.ker J.mulVecLin)).mpr hxJ
   have hfin : Module.finrank k (Submodule.span k ({x} : Set (σ → k))) = 1 :=
     finrank_span_singleton hx
-  refine ⟨fun h2 ↦ IsConcreteLE.exists_of_lt (lt_of_le_of_ne hle fun heq ↦ ?_),
+  refine ⟨fun h2 ↦ exists_mem_notMem_of_lt (lt_of_le_of_ne hle fun heq ↦ ?_),
     fun ⟨v, hvk, hvn⟩ ↦ ?_⟩
   · rw [← heq, hfin] at h2
     omega
@@ -406,20 +406,17 @@ theorem hasVerticalCriticalRank_iff_hasNonRadialKernel [Fintype σ] (J : _root_.
   (hasVerticalCriticalRank_iff_two_le_finrank_ker J).trans
     (two_le_finrank_ker_iff_hasNonRadialKernel J hx hxJ)
 
-/-- Single-row rank-zero criterion: for `J : Matrix ν σ k` with `[Unique ν]` and `[Fintype σ]`,
+/-- Single-row rank-zero criterion: for `J : Matrix ν σ k` with `[Unique ν]`,
 `J.rank < 1` if and only if every entry vanishes. -/
-theorem rank_lt_one_iff [Unique ν] [Fintype σ] (J : _root_.Matrix ν σ k) :
+theorem rank_lt_one_iff [Unique ν] (J : _root_.Matrix ν σ k) :
     J.rank < 1 ↔ ∀ j : σ, J default j = 0 := by
-  classical
-  rw [Nat.lt_one_iff, _root_.Matrix.rank, Submodule.finrank_eq_zero, LinearMap.range_eq_bot,
-    LinearMap.ext_iff]
-  refine ⟨fun h j ↦ ?_, fun hj v ↦ ?_⟩
-  · have hj₀ := congr_fun (h (Pi.single j 1)) default
-    simpa only [_root_.Matrix.mulVecLin_apply, _root_.Matrix.mulVec_single, MulOpposite.op_one,
-      one_smul, _root_.Matrix.col_apply, LinearMap.zero_apply, Pi.zero_apply] using hj₀
-  · ext i
-    rw [Unique.eq_default i, _root_.Matrix.mulVecLin_apply, _root_.Matrix.mulVec, dotProduct]
-    simp [hj]
+  rw [Nat.lt_one_iff, ← _root_.Matrix.finrank_span_range_col, Submodule.finrank_eq_zero,
+    Submodule.span_eq_bot]
+  refine ⟨fun h j ↦ ?_, fun hj v hv ↦ ?_⟩
+  · exact congr_fun (h (J.col j) ⟨j, rfl⟩) default
+  · rcases hv with ⟨j, rfl⟩
+    ext i
+    rw [Unique.eq_default i, _root_.Matrix.col_apply, Pi.zero_apply, hj j]
 
 end CriticalRank
 

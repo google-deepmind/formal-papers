@@ -55,6 +55,11 @@ This module develops three reusable domain-agnostic path-space pillars on `[0, �
   `ProbabilityTheory.ouDuhamelMap_smul_eq_ornsteinUhlenbeckPathwise`,
   `ProbabilityTheory.eq_ouDuhamelMap_of_langevin_perturbation`,
   `ProbabilityTheory.exists_ouDuhamelMap_witness`.
+
+## References
+
+* Nayef Shkeir, Tobias Grafke, *Optimal scaling and curvature correction for constrained MCMC on
+  spheres*, arXiv:2610.17946 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,18 +85,19 @@ instance instPolishSpaceOfLocallyCompact {T E : Type*}
 /-- Restrict a half-line continuous path `γ : C(ℝ≥0, E)` to `Set.Icc (0 : ℝ) N`. -/
 def restrictIccReal {E : Type*} [TopologicalSpace E] (N : ℕ) (γ : C(ℝ≥0, E)) :
     C(Set.Icc (0 : ℝ) (N : ℝ), E) :=
-  ⟨fun t ↦ γ ⟨t.1, t.2.1⟩, γ.continuous.comp (Continuous.subtype_mk continuous_subtype_val _)⟩
+  ⟨fun t ↦ γ ⟨t.val, t.property.1⟩, γ.continuous.comp
+      (Continuous.nonnegMk continuous_subtypeVal _)⟩
 
 /-- Definitional expansion of `ContinuousMap.restrictIccReal`. -/
 theorem restrictIccReal_def {E : Type*} [TopologicalSpace E] (N : ℕ) (γ : C(ℝ≥0, E)) :
     restrictIccReal N γ =
-      ⟨fun t ↦ γ ⟨t.1, t.2.1⟩,
-        γ.continuous.comp (Continuous.subtype_mk continuous_subtype_val _)⟩ := rfl
+      ⟨fun t ↦ γ ⟨t.val, t.property.1⟩,
+        γ.continuous.comp (Continuous.nonnegMk continuous_subtypeVal _)⟩ := rfl
 
 /-- Pointwise evaluation of `ContinuousMap.restrictIccReal`. -/
 @[simp, grind =]
 theorem restrictIccReal_apply {E : Type*} [TopologicalSpace E] (N : ℕ) (γ : C(ℝ≥0, E))
-    (t : Set.Icc (0 : ℝ) (N : ℝ)) : restrictIccReal N γ t = γ ⟨t.1, t.2.1⟩ := rfl
+    (t : Set.Icc (0 : ℝ) (N : ℝ)) : restrictIccReal N γ t = γ ⟨t.val, t.property.1⟩ := rfl
 
 /-- Continuity of `ContinuousMap.restrictIccReal N` in the compact-open topology. -/
 @[fun_prop]
@@ -99,17 +105,17 @@ theorem continuous_restrictIccReal {E : Type*} [TopologicalSpace E] (N : ℕ) :
     Continuous (restrictIccReal (E := E) N) :=
   continuous_of_continuous_uncurry _ <|
     continuous_eval.comp (continuous_fst.prodMk
-      (Continuous.subtype_mk (continuous_subtype_val.comp continuous_snd) _))
+      (Continuous.nonnegMk (continuous_subtypeVal.comp continuous_snd) _))
 
 /-- Homeomorphism between `C(Set.Icc (0 : ℝ≥0) N, E)` and `C(Set.Icc (0 : ℝ) N, E)`. -/
 def homeomorphIccNNRealReal {E : Type*} [TopologicalSpace E] (N : ℕ) :
     C(Set.Icc (0 : ℝ≥0) (N : ℝ≥0), E) ≃ₜ C(Set.Icc (0 : ℝ) (N : ℝ), E) :=
   let toIcc : C(Set.Icc (0 : ℝ≥0) (N : ℝ≥0), Set.Icc (0 : ℝ) (N : ℝ)) :=
-    ⟨fun t ↦ ⟨(t.1 : ℝ), t.1.2, t.2.2⟩,
-      Continuous.subtype_mk (NNReal.continuous_coe.comp continuous_subtype_val) _⟩
+    ⟨fun t ↦ ⟨(t.val : ℝ), t.val.val_nonneg, t.property.2⟩,
+      Continuous.subtype_mk (NNReal.continuous_coe.comp continuous_subtypeVal) _⟩
   let ofIcc : C(Set.Icc (0 : ℝ) (N : ℝ), Set.Icc (0 : ℝ≥0) (N : ℝ≥0)) :=
-    ⟨fun t ↦ ⟨⟨t.1, t.2.1⟩, ⟨zero_le, t.2.2⟩⟩,
-      Continuous.subtype_mk (Continuous.subtype_mk continuous_subtype_val _) _⟩
+    ⟨fun t ↦ ⟨⟨t.val, t.property.1⟩, ⟨zero_le, t.property.2⟩⟩,
+      Continuous.subtype_mk (Continuous.nonnegMk continuous_subtypeVal _) _⟩
   { toFun := fun γ ↦ γ.comp ofIcc
     invFun := fun γ ↦ γ.comp toIcc
     left_inv := fun γ ↦ by ext t; rfl
@@ -153,7 +159,7 @@ private lemma isCompact_of_forall_restrict_mem_compact {E : Type*} [TopologicalS
           Metric.mem_closedBall.mp (hR ht)
       exact hd.trans ((le_max_left R 0).trans (Nat.le_ceil _))
     let incl : C(K₀, Set.Icc (0 : ℝ≥0) (N : ℝ≥0)) :=
-      ⟨fun t ↦ ⟨t.1, hN t.2⟩, Continuous.subtype_mk continuous_subtype_val _⟩
+      ⟨fun t ↦ ⟨t.val, hN t.property⟩, Continuous.subtype_mk continuous_subtypeVal _⟩
     let resN : C(Set.Icc (0 : ℝ≥0) (N : ℝ≥0), E) → C(K₀, E) := fun f ↦ f.comp incl
     have hresN_cont : Continuous resN := ContinuousMap.continuous_precomp incl
     have hcomp : ContinuousMap.restrict K₀ = (resN ∘ fun f : ∀ n : ℕ,
@@ -263,7 +269,7 @@ theorem tendstoInDistribution_continuousMap_nnreal_iff_restrict_Icc
   rw [Measure.eq_iff_forall_finset_map_evalFinset_eq]; intro I
   obtain ⟨N, hN⟩ := exists_nat_ge (I.sup id)
   let πI : C(Set.Icc (0 : ℝ≥0) (N : ℝ≥0), E) → (I → E) :=
-    fun γ i ↦ γ ⟨i.1, ⟨zero_le, (Finset.le_sup (f := id) i.2).trans hN⟩⟩
+    fun γ i ↦ γ ⟨i.val, ⟨zero_le, (Finset.le_sup (f := id) i.property).trans hN⟩⟩
   have hπI_cont : Continuous πI := continuous_pi fun _ ↦ continuous_eval_const _
   let ρN : C(ℝ≥0, E) → C(Set.Icc (0 : ℝ≥0) (N : ℝ≥0), E) :=
     ContinuousMap.restrict (Set.Icc (0 : ℝ≥0) (N : ℝ≥0))
@@ -417,12 +423,12 @@ theorem iInter_uniformThickeningVarying_eq {E : Type*} [PseudoMetricSpace E]
   rw [uniformThickeningVarying, mem_closure_iff_nhds_basis (nhds_hasBasis z)] at hzk
   obtain ⟨w, ⟨y, hyF, hyw⟩, ⟨γ, hγ⟩⟩ := hzk ((k : ℝ≥0), 1 / ((k : ℝ) + 1)) (by positivity)
   refine ⟨y, hyF, ⟨γ, max_lt ?_ ?_⟩⟩
-  · exact ((ciSup_le fun t ↦ abs_coe_sub_le_timeDistortion γ (t.2.trans hTk)).trans
+  · exact ((ciSup_le fun t ↦ abs_coe_sub_le_timeDistortion γ (t.property.trans hTk)).trans
       (le_max_left _ _)).trans_lt (hγ.trans (hkε.trans (half_lt_self hε)))
   · have hds : distSupAt z y γ T ≤ distSupAt z w γ (k : ℝ≥0) + 1 / ((k : ℝ) + 1) :=
-      ciSup_le fun t ↦ (dist_triangle _ (w t.1) _).trans
-        (add_le_add (dist_le_distSupAt z w γ (t.2.trans hTk))
-          (by rw [dist_comm]; exact (hyw t.1 (t.2.trans hTk)).le))
+      ciSup_le fun t ↦ (dist_triangle _ (w t.val) _).trans
+        (add_le_add (dist_le_distSupAt z w γ (t.property.trans hTk))
+          (by rw [dist_comm]; exact (hyw t.val (t.property.trans hTk)).le))
     have hzw : distSupAt z w γ (k : ℝ≥0) < 1 / ((k : ℝ) + 1) := (le_max_right _ _).trans_lt hγ
     linarith
 
@@ -830,7 +836,7 @@ theorem exists_ouDuhamelMap_witness :
       ouDuhamelMap 1 (y₀, 0) 1 = Real.exp (-1) * y₀ ∧
       ouDuhamelMap 1 (y₀, 0) 1 ≠ y₀ := by
   refine ⟨1, one_ne_zero, by simp [ouDuhamelMap_apply], ?_⟩
-  simp only [ouDuhamelMap_apply, NNReal.coe_one, ContinuousMap.zero_apply, mul_zero,
+  simp only [ouDuhamelMap_apply, NNReal.coe_one, zero_apply, mul_zero,
     intervalIntegral.integral_zero, sub_zero, add_zero, mul_one, neg_mul, one_mul]
   exact (Real.exp_lt_one_iff.mpr (by norm_num)).ne
 

@@ -48,6 +48,11 @@ for pointed-cone fiber slices and Newton–Okounkov bodies.
   `AddSubmonoid.volume_real_rpow_newtonOkounkovBody_add_le_of_isBounded`,
   `AlgebraValuation.gradedLevel_seriesSemigroup_add_subset_of_mul_le`,
   `AlgebraValuation.volume_real_rpow_seriesNewtonOkounkovBody_add_le`.
+
+## References
+
+* Alexey Yashunsky, Dmitrii Tabalin, *Value distributions for read-once polynomials on finite
+  fields*, arXiv:2608.00081 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,13 +217,13 @@ private lemma exists_level_volume_gt
     rw [measureReal_def, measure_vadd, Measure.addHaar_smul_of_nonneg volume hlam0.le]
     simp [ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hlam0.le d), ← measureReal_def]
   have hcover : interior C₀ ⊆
-      ⋃ q : {q : ℕ // 1 ≤ q}, interior (convexHull ℝ (S.scaledLevel ι q.1)) := fun z hz ↦ by
+      ⋃ q : {q : ℕ // 1 ≤ q}, interior (convexHull ℝ (S.scaledLevel ι q.val)) := fun z hz ↦ by
     obtain ⟨B_aff, hzB, hBC⟩ :=
       exists_mem_interior_convexHull_affineBasis (isOpen_interior.mem_nhds hz)
     let hfin_B := Set.finite_range B_aff; let Rf : Finset (Fin d → ℝ) := hfin_B.toFinset
-    have hRf : ∀ u : Rf, ∃ q : ℕ, 1 ≤ q ∧ u.1 ∈ convexHull ℝ (S.scaledLevel ι q) := fun u ↦ by
-      have huC : u.1 ∈ S.newtonOkounkovCore ι := ((subset_convexHull ℝ _).trans
-        (hBC.trans interior_subset)) (hfin_B.mem_toFinset.mp u.2)
+    have hRf : ∀ u : Rf, ∃ q : ℕ, 1 ≤ q ∧ u.val ∈ convexHull ℝ (S.scaledLevel ι q) := fun u ↦ by
+      have huC : u.val ∈ S.newtonOkounkovCore ι := ((subset_convexHull ℝ _).trans
+        (hBC.trans interior_subset)) (hfin_B.mem_toFinset.mp u.property)
       rw [S.newtonOkounkovCore_eq_iUnion_convexHull ι, mem_iUnion₂] at huC
       obtain ⟨q, hq, huq⟩ := huC; exact ⟨q, hq, huq⟩
     choose qf hqf1 hqf_mem using hRf
@@ -229,9 +234,11 @@ private lemma exists_level_volume_gt
       (hqf_mem u)
   obtain ⟨t, ht⟩ := (((S.isCompact_newtonOkounkovBody hbdd).smul lam).vadd
     ((1 - lam) • p₀)).elim_finite_subcover _ (fun _ ↦ isOpen_interior) (hK₀_sub.trans hcover)
-  let q : ℕ := ∏ i ∈ t, i.1; have hq1 : 1 ≤ q := Nat.succ_le_of_lt (Finset.prod_pos fun i _ ↦ i.2)
+  let q : ℕ := ∏ i ∈ t, i.val; have hq1 : 1 ≤ q :=
+      Nat.succ_le_of_lt (Finset.prod_pos fun i _ ↦ i.property)
   have hK₀_P : K₀ ⊆ convexHull ℝ (S.scaledLevel ι q) := ht.trans (iUnion₂_subset fun i hit ↦
-    interior_subset.trans (convexHull_mono (S.scaledLevel_subset_prod ι (fun j _ ↦ j.2) hit)))
+    interior_subset.trans (convexHull_mono (S.scaledLevel_subset_prod ι
+        (fun j _ ↦ j.property) hit)))
   have hP_fin : volume (convexHull ℝ (S.scaledLevel ι q)) ≠ ⊤ := ne_top_of_le_ne_top
     (S.isBounded_newtonOkounkovBody hbdd).measure_lt_top.ne (measure_mono
       ((S.newtonOkounkovCore_def ι ▸ convexHull_mono (S.scaledLevel_subset_rescaledPoints ι hq1)
@@ -279,7 +286,7 @@ private lemma exists_conductor_of_finset_level (hgen : AddSubgroup.closure
   have hy_memS : (y_vec, y_deg) ∈ S := by
     have hsumS : ∑ a ∈ B, ⌊α a⌋₊ • (a, q) ∈ S := S.sum_mem fun a ha ↦ S.nsmul_mem (hBS a ha) _
     rwa [show ∑ a ∈ B, ⌊α a⌋₊ • (a, q) = (y_vec, y_deg) by
-      ext i <;> simp [y_vec, y_deg, Prod.fst_sum, Prod.snd_sum, smul_eq_mul, Finset.sum_mul]]
+      ext i <;> simp [y_vec, y_deg, Prod.fst_sum, Prod.snd_sum, Finset.sum_mul]]
       at hsumS
   let y_rem : (Fin d → ℤ) × ℤ := (x - y_vec, (s : ℤ) * (q : ℤ) - (y_deg : ℤ))
   have hy_rem_Ω : y_rem ∈ Ωf := by
@@ -387,8 +394,8 @@ theorem tendsto_ncard_gradedLevel_div_pow_volume_real {d : ℕ} {S : AddSubmonoi
       rw [← hqs_eq]; dsimp only [s, r]; have := Nat.div_add_mod (m - m₀) q; omega
     have hqs_pos : (0 : ℝ) < ((q * s : ℕ) : ℝ) := Nat.cast_pos.mpr (by positivity)
     have hcard_le : Nat.card ↑L_s ≤ (S.gradedLevel m).ncard := by
-      have hmem_z (v : ↑L_s) : ∃ x, ((q * s : ℕ) : ℝ)⁻¹ • intPiCastAddHom d x = v.1 := by
-        obtain ⟨u, huL, huv⟩ := v.2.2; rw [← range_intPiCastAddHom_eq_zspan d] at huL
+      have hmem_z (v : ↑L_s) : ∃ x, ((q * s : ℕ) : ℝ)⁻¹ • intPiCastAddHom d x = v.val := by
+        obtain ⟨u, huL, huv⟩ := v.property.2; rw [← range_intPiCastAddHom_eq_zspan d] at huL
         obtain ⟨x, rfl⟩ := huL; exact ⟨x, huv⟩
       choose xz hxz using hmem_z; let ψ : ↑L_s → Fin d → ℤ := fun v ↦ xz v + shift r
       have hψ_inj : Function.Injective ψ := fun v₁ v₂ hv ↦ Subtype.ext <| by
@@ -396,7 +403,7 @@ theorem tendsto_ncard_gradedLevel_div_pow_volume_real {d : ℕ} {S : AddSubmonoi
       have himg_sub : Set.range ψ ⊆ S.gradedLevel m := by
         rintro _ ⟨v, rfl⟩; have hvP : ((s * q : ℕ) : ℝ)⁻¹ • intPiCastAddHom d (xz v) ∈
             convexHull ℝ ((q : ℝ)⁻¹ • (intPiCastAddHom d '' (B : Set (Fin d → ℤ)))) := by
-          rw [← hqs_eq, hB_coe, ← scaledLevel_def, hxz v]; exact v.2.1
+          rw [← hqs_eq, hB_coe, ← scaledLevel_def, hxz v]; exact v.property.1
         simpa only [ψ, hm_eq] using hshift r hr_lt s hs1 (xz v) hvP
       rw [← Set.ncard_univ, ← Set.ncard_image_of_injective Set.univ hψ_inj, Set.image_univ]
       exact Set.ncard_le_ncard himg_sub (S.finite_gradedLevel_of_isBounded hbdd (by omega))
@@ -552,8 +559,9 @@ theorem tendsto_finrank_restrictTotalDegree_div_pow_div_factorial (k : Type*) [F
       simpa only [Prod.mk_sub_mk, sub_zero, sub_self] using H.sub_mem hi1 h01
     refine top_unique fun ⟨x, z⟩ _ ↦ ?_
     have hx_sum : x = ∑ i : Fin d, ofLex x i • lexExponent d (Finsupp.single i 1) := by
-      apply ofLex.injective; ext j; change (Finsupp.lapply j : (Fin d →₀ ℤ) →ₗ[ℤ] ℤ) (ofLex x) =
-        (Finsupp.lapply j : (Fin d →₀ ℤ) →ₗ[ℤ] ℤ)
+      apply ofLex.injective; ext j
+      change FunLike.evalLinearMap ℤ (Fin d →₀ ℤ) j (ofLex x) =
+        FunLike.evalLinearMap ℤ (Fin d →₀ ℤ) j
           (∑ i : Fin d, ofLex x i • ofLex (lexExponent d (Finsupp.single i 1)))
       rw [map_sum]; simp [Finsupp.single_apply]
     have hx0 : (x, (0 : ℤ)) ∈ H := by

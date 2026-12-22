@@ -37,6 +37,11 @@ sequences coincide with those of the discrete topology:
   `TopologicalSpace.firstCountableTopology_iff_spaceCharacter_le_aleph0`.
 * `GroupTopology.exists_firstCountable_ge_mem_nhds`,
   `GroupTopology.exists_t2_ge_spaceCharacter_le_mk` (and `AddGroupTopology` duals).
+
+## References
+
+* Dekui Peng, *On The Lattice of Group Topologies*, arXiv:2310.08269 (2023) (source licensed
+  under CC BY 4.0).
 -/
 @[expose] public section
 noncomputable section
@@ -131,7 +136,7 @@ private lemma exists_hom_sup_zmultiples_of_compat {G : Type*} [AddCommGroup G]
     (H : AddSubgroup G) (χ : H →+ UnitAddCircle) (y : G) (w : UnitAddCircle)
     (hw : ∀ (k : ℤ) (hk : k • y ∈ H), χ ⟨k • y, hk⟩ = k • w) :
     ∃ χ' : ↥(H ⊔ AddSubgroup.zmultiples y) →+ UnitAddCircle,
-      (∀ h : H, χ' ⟨h.1, AddSubgroup.mem_sup_left h.2⟩ = χ h) ∧
+      (∀ h : H, χ' ⟨h.val, AddSubgroup.mem_sup_left h.property⟩ = χ h) ∧
         χ' ⟨y, AddSubgroup.mem_sup_right (AddSubgroup.mem_zmultiples y)⟩ = w := by
   let Φ : (H × ℤ) →+ G :=
     { toFun := fun p ↦ (p.1 : G) + p.2 • y, map_zero' := by simp
@@ -141,16 +146,17 @@ private lemma exists_hom_sup_zmultiples_of_compat {G : Type*} [AddCommGroup G]
       map_add' := fun p q ↦ by dsimp; rw [map_add, add_zsmul]; abel }
   have hker : ∀ p ∈ Φ.ker, Ψ p = 0 := by
     rintro ⟨h, k⟩ hp; have hky : k • y = (-h : G) := eq_neg_of_add_eq_zero_right hp
-    have hmem : k • y ∈ H := hky ▸ (-h).2; have hval := hw k hmem
+    have hmem : k • y ∈ H := hky ▸ (-h).property; have hval := hw k hmem
     rw [show (⟨k • y, hmem⟩ : H) = -h from Subtype.ext hky, map_neg] at hval
     change χ h + k • w = 0; rw [← hval, add_neg_cancel]
   have hrange : Φ.range = H ⊔ AddSubgroup.zmultiples y := by
     ext x; simp only [AddMonoidHom.mem_range, Prod.exists, AddSubgroup.mem_sup,
       AddSubgroup.mem_zmultiples_iff]
-    exact ⟨fun ⟨h, k, hk⟩ ↦ ⟨h.1, h.2, k • y, ⟨k, rfl⟩, hk⟩,
+    exact ⟨fun ⟨h, k, hk⟩ ↦ ⟨h.val, h.property, k • y, ⟨k, rfl⟩, hk⟩,
       fun ⟨h, hh, _, ⟨k, rfl⟩, hk⟩ ↦ ⟨⟨h, hh⟩, k, hk⟩⟩
   let eRange : ↥(H ⊔ AddSubgroup.zmultiples y) →+ ↥Φ.range :=
-    { toFun := fun x ↦ ⟨x.1, hrange.symm ▸ x.2⟩, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
+    { toFun := fun x ↦ ⟨x.val, hrange.symm ▸ x.property⟩, map_zero' := rfl, map_add' :=
+        fun _ _ ↦ rfl }
   let χ' : ↥(H ⊔ AddSubgroup.zmultiples y) →+ UnitAddCircle :=
     (QuotientAddGroup.lift Φ.ker Ψ hker).comp
       ((QuotientAddGroup.quotientKerEquivRange Φ).symm.toAddMonoidHom.comp eRange)
@@ -162,7 +168,7 @@ private lemma exists_hom_sup_zmultiples_of_compat {G : Type*} [AddCommGroup G]
       ((QuotientAddGroup.quotientKerEquivRange Φ).symm (eRange ⟨(h : G) + k • y, hx⟩)) = _
     rw [he, AddEquiv.symm_apply_apply]; rfl
   refine ⟨χ', fun h ↦ ?_, ?_⟩
-  · simpa [Subtype.ext_iff] using happly h 0 (by simpa using AddSubgroup.mem_sup_left h.2)
+  · simpa [Subtype.ext_iff] using happly h 0 (by simpa using AddSubgroup.mem_sup_left h.property)
   · simpa [Subtype.ext_iff] using
       happly 0 1 (by simpa using AddSubgroup.mem_sup_right (AddSubgroup.mem_zmultiples y))
 
@@ -173,7 +179,7 @@ any character `χ : H →+ UnitAddCircle`, and any `y ∉ H`, there exists an ex
 theorem exists_extension_sup_zmultiples_norm_ge {G : Type*} [AddCommGroup G]
     (H : AddSubgroup G) (χ : H →+ UnitAddCircle) {y : G} (hy : y ∉ H) :
     ∃ χ' : ↥(H ⊔ AddSubgroup.zmultiples y) →+ UnitAddCircle,
-      (∀ h : H, χ' ⟨h.1, AddSubgroup.mem_sup_left h.2⟩ = χ h) ∧
+      (∀ h : H, χ' ⟨h.val, AddSubgroup.mem_sup_left h.property⟩ = χ h) ∧
         1 / 6 ≤ ‖χ' ⟨y, AddSubgroup.mem_sup_right (AddSubgroup.mem_zmultiples y)⟩‖ := by
   classical
   have hw_ex : ∃ w : UnitAddCircle,
@@ -327,7 +333,7 @@ private def nextTowerState {G : Type*} [AddCommGroup G] {z : ℕ → G}
   have hm_not : z m ∉ st.subgrp := fun h ↦ (nextTowerIdx_spec hunb st).2 (st.le_prefix h)
   { bound := m + 1, subgrp := st.subgrp ⊔ AddSubgroup.zmultiples (z m)
     le_prefix := sup_le (st.le_prefix.trans <| AddSubgroup.closure_mono <| by
-        rintro _ ⟨i, rfl⟩; exact ⟨⟨i.1, Nat.lt_of_lt_of_le i.2
+        rintro _ ⟨i, rfl⟩; exact ⟨⟨i.val, Nat.lt_of_lt_of_le i.isLt
           (Nat.le_succ_of_le (nextTowerIdx_spec hunb st).1)⟩, rfl⟩)
       (AddSubgroup.zmultiples_le.mpr <| AddSubgroup.subset_closure ⟨⟨m, Nat.lt_succ_self m⟩, rfl⟩)
     char := (exists_extension_sup_zmultiples_norm_ge st.subgrp st.char hm_not).choose }
@@ -360,20 +366,20 @@ private lemma false_of_unbounded_gen_tendsto_zero {G : Type*} [AddCommGroup G] {
     (exists_extension_sup_zmultiples_norm_ge (seq k).subgrp (seq k).char fun h ↦
       (nextTowerIdx_spec hunb (seq k)).2 ((seq k).le_prefix h)).choose_spec.2
   let Hinf : AddSubgroup G := ⨆ k : ℕ, H k
-  have hmem_Hinf : ∀ x : Hinf, ∃ k : ℕ, x.1 ∈ H k := fun x ↦
-    (AddSubgroup.mem_iSup_of_directed hH_mono.directed_le).mp x.2
+  have hmem_Hinf : ∀ x : Hinf, ∃ k : ℕ, x.val ∈ H k := fun x ↦
+    (AddSubgroup.mem_iSup_of_directed hH_mono.directed_le).mp x.property
   let χinf : Hinf →+ UnitAddCircle :=
-    { toFun := fun x ↦ χ (hmem_Hinf x).choose ⟨x.1, (hmem_Hinf x).choose_spec⟩
+    { toFun := fun x ↦ χ (hmem_Hinf x).choose ⟨x.val, (hmem_Hinf x).choose_spec⟩
       map_zero' := map_zero (χ (hmem_Hinf 0).choose)
       map_add' := fun x y ↦ by
-        let kx := (hmem_Hinf x).choose; have hkx : x.1 ∈ H kx := (hmem_Hinf x).choose_spec
-        let ky := (hmem_Hinf y).choose; have hky : y.1 ∈ H ky := (hmem_Hinf y).choose_spec
+        let kx := (hmem_Hinf x).choose; have hkx : x.val ∈ H kx := (hmem_Hinf x).choose_spec
+        let ky := (hmem_Hinf y).choose; have hky : y.val ∈ H ky := (hmem_Hinf y).choose_spec
         let kxy := (hmem_Hinf (x + y)).choose
-        have hkxy : (x + y).1 ∈ H kxy := (hmem_Hinf (x + y)).choose_spec
-        change χ kxy ⟨(x + y).1, hkxy⟩ = χ kx ⟨x.1, hkx⟩ + χ ky ⟨y.1, hky⟩
-        rw [← hχ_coh (le_max_right (max kx ky) kxy) (x + y).1 hkxy,
-          ← hχ_coh ((le_max_left kx ky).trans (le_max_left _ kxy)) x.1 hkx,
-          ← hχ_coh ((le_max_right kx ky).trans (le_max_left _ kxy)) y.1 hky, ← map_add]; rfl }
+        have hkxy : (x + y).val ∈ H kxy := (hmem_Hinf (x + y)).choose_spec
+        change χ kxy ⟨(x + y).val, hkxy⟩ = χ kx ⟨x.val, hkx⟩ + χ ky ⟨y.val, hky⟩
+        rw [← hχ_coh (le_max_right (max kx ky) kxy) (x + y).val hkxy,
+          ← hχ_coh ((le_max_left kx ky).trans (le_max_left _ kxy)) x.val hkx,
+          ← hχ_coh ((le_max_right kx ky).trans (le_max_left _ kxy)) y.val hky, ← map_add]; rfl }
   have hχinf_eq : ∀ (k : ℕ) (x : G) (hx : x ∈ H k),
       χinf ⟨x, AddSubgroup.mem_iSup_of_mem k hx⟩ = χ k ⟨x, hx⟩ := fun k x hx ↦ by
     let elem : Hinf := ⟨x, AddSubgroup.mem_iSup_of_mem k hx⟩
@@ -595,7 +601,8 @@ theorem firstCountableTopology_iff_spaceCharacter_le_aleph0 {X : Type u} [Topolo
       rcases mem_nhds_iff.mp hS with ⟨U, hUS, hUo, hxU⟩
       rcases hbase U ⟨hUo, hxU⟩ with ⟨B, hB, hBU⟩
       exact ⟨⟨B, hB⟩, trivial, hBU.trans hUS⟩,
-      fun ⟨B, _, hBS⟩ ↦ Filter.mem_of_superset ((hsub B.2).1.mem_nhds (hsub B.2).2) hBS⟩⟩ :
+      fun ⟨B, _, hBS⟩ ↦ Filter.mem_of_superset ((hsub B.property).1.mem_nhds
+          (hsub B.property).2) hBS⟩⟩ :
       (𝓝 x).HasBasis (fun _ : ↥ℬ ↦ True) Subtype.val).isCountablyGenerated
 end TopologicalSpace
 
@@ -684,20 +691,20 @@ theorem exists_firstCountable_ge_mem_nhds {G : Type u} [CommGroup G] (τ : Group
   let _ : TopologicalSpace G := τ.toTopologicalSpace
   have _ : IsTopologicalGroup G := τ.toIsTopologicalGroup
   let shrink : {W : Set G // W ∈ 𝓝 (1 : G)} → {W : Set G // W ∈ 𝓝 (1 : G)} := fun W ↦
-    ⟨(exists_symm_nhds_one_cube_subset W.2).choose,
-      (exists_symm_nhds_one_cube_subset W.2).choose_spec.1⟩
+    ⟨(exists_symm_nhds_one_cube_subset W.property).choose,
+      (exists_symm_nhds_one_cube_subset W.property).choose_spec.1⟩
   let Vsub : ℕ → {W : Set G // W ∈ 𝓝 (1 : G)} := fun n ↦
     Nat.rec (shrink ⟨U, hU⟩) (fun _ prev ↦ shrink prev) n
-  let V : ℕ → Set G := fun n ↦ (Vsub n).1
-  have hV_one : ∀ n : ℕ, (1 : G) ∈ V n := fun n ↦ mem_of_mem_nhds (Vsub n).2
+  let V : ℕ → Set G := fun n ↦ (Vsub n).val
+  have hV_one : ∀ n : ℕ, (1 : G) ∈ V n := fun n ↦ mem_of_mem_nhds (Vsub n).property
   have hV_symm : ∀ n : ℕ, (V n)⁻¹ = V n
     | 0 => (exists_symm_nhds_one_cube_subset hU).choose_spec.2.1
-    | n + 1 => (exists_symm_nhds_one_cube_subset (Vsub n).2).choose_spec.2.1
+    | n + 1 => (exists_symm_nhds_one_cube_subset (Vsub n).property).choose_spec.2.1
   have hV0_sub : V 0 ⊆ U := fun x hx ↦ by
     simpa using (exists_symm_nhds_one_cube_subset hU).choose_spec.2.2
       (Set.mul_mem_mul (Set.mul_mem_mul hx (hV_one 0)) (hV_one 0))
   have hV_cube : ∀ n : ℕ, V (n + 1) * V (n + 1) * V (n + 1) ⊆ V n := fun n ↦
-    (exists_symm_nhds_one_cube_subset (Vsub n).2).choose_spec.2.2
+    (exists_symm_nhds_one_cube_subset (Vsub n).property).choose_spec.2.2
   have hV_anti : Antitone V := antitone_nat_of_succ_le fun n x hx ↦ by
     simpa using hV_cube n (Set.mul_mem_mul (Set.mul_mem_mul hx (hV_one (n + 1))) (hV_one (n + 1)))
   let d := TopologicalGroup.birkhoffKakutaniPreNNDist V
@@ -717,7 +724,7 @@ theorem exists_firstCountable_ge_mem_nhds {G : Type u} [CommGroup G] (τ : Group
     obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
     have hpre_nhds : (fun y : G ↦ y * x⁻¹) ⁻¹' V n ∈ @nhds G τ.toTopologicalSpace x := by
       simpa using (Homeomorph.mulRight x⁻¹).continuous.continuousAt.preimage_mem_nhds
-        (by simpa using (Vsub n).2)
+        (by simpa using (Vsub n).property)
     refine Filter.mem_of_superset hpre_nhds fun y hy ↦ ?_
     change @dist G m.toDist y x < ε; rw [@dist_comm G m y x]
     refine (hdist_le x y).trans_lt (lt_of_le_of_lt ?_ hn)
@@ -774,10 +781,10 @@ theorem exists_t2_ge_spaceCharacter_le_mk {G : Type u} [CommGroup G] [Infinite G
   let ι : Type u := {g : G // g ≠ 1}
   have h_each : ∀ i : ι, ∃ ρ : GroupTopology G, τ ≤ ρ ∧
       @FirstCountableTopology G ρ.toTopologicalSpace ∧
-      ({i.1}ᶜ : Set G) ∈ @nhds G ρ.toTopologicalSpace 1 := fun i ↦
+      ({i.val}ᶜ : Set G) ∈ @nhds G ρ.toTopologicalSpace 1 := fun i ↦
     exists_firstCountable_ge_mem_nhds τ
       (by let _ : TopologicalSpace G := τ.toTopologicalSpace
-          exact isOpen_compl_singleton.mem_nhds i.2.symm)
+          exact isOpen_compl_singleton.mem_nhds i.property.symm)
   choose ρ hρ_le hρ_fc hρ_sep using h_each
   let σ : GroupTopology G := ⨅ i : ι, ρ i
   have hσ_t2 : @T2Space G σ.toTopologicalSpace := by

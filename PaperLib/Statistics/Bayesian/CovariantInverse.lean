@@ -5,7 +5,9 @@ public import PaperLib.Statistics.Bayesian.HilbertInverse
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
-import TauCeti.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 
 /-!
 # Covariant Bayesian Inverse Problems and Kullback–Leibler Stability
@@ -48,6 +50,12 @@ spaces with positive-definite noise covariance matrices $\Gamma$, bridging to
 * `ProbabilityTheory.exists_covPosterior_klDiv_rate_witness`: concrete nontrivial witness on
   $\mathbb{R}^2$ with standard Gaussian prior and non-diagonal positive-definite $2 \times 2$
   covariance matrix.
+
+## References
+
+* Terrence Alsup, Luca Venturi, Benjamin Peherstorfer, *Multilevel Stein variational gradient
+  descent with applications to Bayesian inverse problems*, arXiv:2104.01945 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -738,7 +746,7 @@ theorem klDiv_covPosterior_ne_top {π₀ : Measure Θ} [IsProbabilityMeasure π�
         (covMisfitPotential Γ y G₂ θ - covMisfitPotential Γ y G₁ θ)) μ₁ := by
     dsimp only [μ₁]
     rw [covPosterior_eq_withDensity,
-      TauCeti.Probability.integrable_withDensity_ofReal_iff
+      TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
         (measurable_covPosteriorDensity π₀ Γ y hG₁_meas).aemeasurable
         (ae_of_all _ fun θ ↦ by
           rw [covPosteriorDensity_apply]
@@ -815,7 +823,7 @@ theorem toReal_klDiv_covPosterior_le_of_bounds {π₀ : Measure Θ} [IsProbabili
         μ₁ := by
       dsimp only [μ₁]
       rw [covPosterior_eq_withDensity,
-        TauCeti.Probability.integrable_withDensity_ofReal_iff
+        TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
           (measurable_covPosteriorDensity π₀ Γ y hG₁_meas).aemeasurable
           (ae_of_all _ fun θ ↦ by
             rw [covPosteriorDensity_apply]
@@ -843,7 +851,7 @@ theorem toReal_klDiv_covPosterior_le_of_bounds {π₀ : Measure Θ} [IsProbabili
       (1 / 2 : ℝ) * b₁ * b₂ * (eLpNorm (fun θ ↦ G₁ θ - G₂ θ) 2 π₀).toReal := by
     dsimp only [μ₁]
     rw [covPosterior_eq_withDensity,
-      TauCeti.Probability.integral_withDensity_ofReal
+      TauCeti.MeasureTheory.integral_withDensity_ofReal
         (measurable_covPosteriorDensity π₀ Γ y hG₁_meas).aemeasurable
         (ae_of_all _ fun θ ↦ by
           rw [covPosteriorDensity_apply]

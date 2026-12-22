@@ -1,11 +1,11 @@
 module
 
-public import PaperLib.InformationTheory.LocallyRepairableCode.CoordLocality
 public import PaperLib.InformationTheory.LocallyRepairableCode.DualCheckLocality
 public import PaperLib.LinearAlgebra.Projectivization.Spread
 public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Algebra.Order.Floor.Semifield
 
+import PaperLib.InformationTheory.LocallyRepairableCode.CoordLocality
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -15,22 +15,26 @@ import TauCeti.InformationTheory.Coding.GeneratorParityCheck
 /-!
 # Coordinate Repair Groups, Disjoint Repair Parity-Check Matrices, and Spread Counting
 
-This module bridges coordinate-recovery repair groups and disjoint repair-group partitions to
-`TauCeti.HasBoundedLocality` and `TauCeti.HasDisjointRepairGroups`, characterizes codes with
-disjoint repair groups via block-structured parity-check matrices up to monomial equivalence,
-proves the Guruswami--Xing--Yuan parameter identity and Xing--Yuan non-existence criterion, and
-provides finite-field spread cardinality specializations in `Fin m → F`.
+This module factors `InformationTheory.HasCoordinateRepairGroups` and
+`InformationTheory.HasDisjointLocalRepairGroups` onto `TauCeti.HasLocality` and
+`TauCeti.HasDisjointRepairGroups`, characterizes codes with disjoint repair groups via
+block-structured parity-check matrices up to monomial equivalence, proves the
+Guruswami--Xing--Yuan parameter identity and Xing--Yuan non-existence criterion, and provides
+finite-field spread cardinality specializations in `Fin m → F`.
 
 ## Main declarations
 
 * `InformationTheory.HasCoordinateRepairGroups`,
+  `InformationTheory.hasCoordinateRepairGroups_iff`,
   `InformationTheory.hasCoordinateRepairGroups_iff_hasBoundedLocality`,
-  `InformationTheory.hasCoordinateRepairGroups_iff_hasLocality`: explicit nonzero-coefficient
-  coordinate recovery groups and their equivalence with bounded dual-check and block locality.
+  `InformationTheory.hasCoordinateRepairGroups_iff_hasLocality`: coordinate repair groups factored
+  onto `TauCeti.HasLocality` with explicit nonzero-coefficient recovery characterization.
 * `InformationTheory.HasDisjointLocalRepairGroups`,
+  `InformationTheory.hasDisjointLocalRepairGroups_iff`,
   `InformationTheory.hasDisjointLocalRepairGroups_iff_hasDisjointRepairGroups`,
   `InformationTheory.isMonomialEquivalent_hasDisjointRepairGroups_iff`: partition into
-  size-`(r + 1)` repair groups and monomial-equivalence invariance.
+  size-`(r + 1)` repair groups factored onto `TauCeti.HasDisjointRepairGroups` and
+  monomial-equivalence invariance.
 * `InformationTheory.disjointRepairParityMatrix`, `InformationTheory.disjointRepairParityMatrixFin`,
   `InformationTheory.hasDisjointRepairGroups_iff_monomialEquiv_disjointRepairMatrix`,
   `InformationTheory.hasDisjointRepairGroups_iff_monomialEquiv_disjointRepairMatrixFin`:
@@ -40,6 +44,11 @@ provides finite-field spread cardinality specializations in `Fin m → F`.
   LRCs and non-existence of Singleton-optimal LRCs when `(r + 1) ∣ (d - 2 - r)`.
 * `InformationTheory.exists_isSpread_fin_ncard_eq`, `InformationTheory.exists_two_spread_fin_four`:
   spread cardinality formulas on `Fin m → F` and `Fin 4 → F`.
+
+## References
+
+* Yuan Gao, Siman Yang, *Some results on locally repairable codes with minimum distance $7$ and
+  locality $2$*, arXiv:2207.02994 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,25 +65,91 @@ section CoordinateRepairGroups
 
 variable {F ι : Type*} [Field F]
 
-/-- A linear code `C : LinearCode F ι` has **coordinate repair groups of locality `r`** if for
-every coordinate `i : ι` there exist a recovery set `R : Finset ι` with `i ∉ R` and `R.card ≤ r`
-and nonzero recovery coefficients `coeff : ι → F` (`∀ j ∈ R, coeff j ≠ 0`) such that every
-codeword `c ∈ C` satisfies `c i = ∑ j ∈ R, coeff j * c j`. -/
+/-- A linear code `C : LinearCode F ι` has **coordinate repair groups of locality `r`** if it
+satisfies `TauCeti.HasLocality (C : Set (ι → F)) r` (equivalently, every coordinate `i : ι` is
+linearly recovered on `C` with nonzero coefficients from a subset `R` avoiding `i` of size at
+most `r`). -/
+@[expose]
 def HasCoordinateRepairGroups (C : LinearCode F ι) (r : ℕ) : Prop :=
-  ∀ i : ι, ∃ R : Finset ι, i ∉ R ∧ R.card ≤ r ∧
-    ∃ coeff : ι → F, (∀ j ∈ R, coeff j ≠ 0) ∧
-      ∀ c ∈ C, c i = ∑ j ∈ R, coeff j * c j
+  HasLocality (C : Set (ι → F)) r
 
-/-- Logical characterization of `HasCoordinateRepairGroups`. -/
-@[simp, grind =]
+/-- Logical characterization of `HasCoordinateRepairGroups` via nonzero recovery coefficients. -/
+@[grind =]
 theorem hasCoordinateRepairGroups_iff {C : LinearCode F ι} {r : ℕ} :
     HasCoordinateRepairGroups C r ↔
       ∀ i : ι, ∃ R : Finset ι, i ∉ R ∧ R.card ≤ r ∧
         ∃ coeff : ι → F, (∀ j ∈ R, coeff j ≠ 0) ∧
-          ∀ c ∈ C, c i = ∑ j ∈ R, coeff j * c j :=
-  Iff.rfl
+          ∀ c ∈ C, c i = ∑ j ∈ R, coeff j * c j := by
+  classical
+  change HasLocality (C : Set (ι → F)) r ↔ _
+  rw [LinearCode.hasLocality_iff_forall_eq_zero]
+  refine forall_congr' fun i ↦ ⟨?_, ?_⟩
+  · rintro ⟨I, hiI, hcard, hzero⟩
+    let res : C →ₗ[F] (I → F) :=
+      { toFun := fun x j ↦ x.val j.val
+        map_add' := fun _ _ ↦ rfl
+        map_smul' := fun _ _ ↦ rfl }
+    let V : Submodule F (I → F) := LinearMap.range res
+    have hwell : ∀ {x y : C}, res x = res y → x.val i = y.val i := fun {x y} hxy ↦ by
+      have hz : (x - y).val i = 0 :=
+        hzero (x - y).val (C.sub_mem x.property y.property) fun j hj ↦
+          sub_eq_zero.mpr (congrFun hxy ⟨j, hj⟩)
+      exact sub_eq_zero.mp hz
+    let f : V →ₗ[F] F :=
+      { toFun := fun v ↦ (Classical.choose v.property).val i
+        map_add' := fun v₁ v₂ ↦ hwell <|
+          (Classical.choose_spec (v₁ + v₂).property).trans <|
+            ((congrArg₂ (· + ·) (Classical.choose_spec v₁.property)
+              (Classical.choose_spec v₂.property)).symm).trans (map_add res _ _).symm
+        map_smul' := fun a v ↦ hwell <|
+          (Classical.choose_spec (a • v).property).trans <|
+            (congrArg (a • ·) (Classical.choose_spec v.property)).symm.trans
+              (map_smul res a _).symm }
+    obtain ⟨W, hVW⟩ := Submodule.exists_isCompl V
+    let g : (I → F) →ₗ[F] F := f.comp (V.projectionOnto W hVW)
+    have hg_res : ∀ x : C, g (res x) = x.val i := fun x ↦ by
+      have hmem : res x ∈ V := ⟨x, rfl⟩
+      have hproj : V.projectionOnto W hVW (res x) = ⟨res x, hmem⟩ :=
+        Submodule.projectionOnto_apply_left hVW ⟨res x, hmem⟩
+      change f (V.projectionOnto W hVW (res x)) = x.val i
+      rw [hproj]
+      exact hwell (Classical.choose_spec hmem)
+    let coeff : ι → F := fun j ↦ if h : j ∈ I then g (Pi.single ⟨j, h⟩ 1) else 0
+    let R : Finset ι := I.filter fun j ↦ coeff j ≠ 0
+    refine ⟨R, fun hmem ↦ hiI (Finset.mem_filter.mp hmem).1,
+      (Finset.card_filter_le _ _).trans hcard, coeff,
+      fun j hj ↦ (Finset.mem_filter.mp hj).2, fun c hc ↦ ?_⟩
+    have hdecomp : res ⟨c, hc⟩ = ∑ j : I, c j.val • Pi.single j (1 : F) := by
+      ext k
+      simp [res, Pi.single_apply]
+    have hsumI : c i = ∑ j : I, c j.val * g (Pi.single j 1) := by
+      calc
+        c i = g (res ⟨c, hc⟩) := (hg_res ⟨c, hc⟩).symm
+        _ = ∑ j : I, c j.val * g (Pi.single j 1) := by
+          rw [hdecomp, map_sum]
+          refine Finset.sum_congr rfl fun j _ ↦ ?_
+          rw [map_smul, smul_eq_mul]
+    rw [hsumI]
+    have hsumI' : (∑ j : I, c j.val * g (Pi.single j 1)) = ∑ j ∈ I, coeff j * c j := by
+      rw [← Finset.sum_coe_sort I (fun j ↦ coeff j * c j)]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      have hcoeff_j : coeff j.val = g (Pi.single j 1) := by
+        dsimp only [coeff]; split_ifs with hneg
+        · rfl
+        · exact absurd j.property hneg
+      rw [hcoeff_j, mul_comm]
+    rw [hsumI']
+    refine (Finset.sum_subset (Finset.filter_subset _ _) fun j hjI hjR ↦ ?_).symm
+    have hj0 : coeff j = 0 := by
+      by_contra hne
+      exact hjR (Finset.mem_filter.mpr ⟨hjI, hne⟩)
+    rw [hj0, zero_mul]
+  · rintro ⟨R, hiR, hcard, coeff, _, heq⟩
+    refine ⟨R, hiR, hcard, fun x hx hx0 ↦ ?_⟩
+    rw [heq x hx]
+    exact Finset.sum_eq_zero fun j hj ↦ by rw [hx0 j hj, mul_zero]
 
-/-- Definitional expansion of `InformationTheory.HasCoordinateRepairGroups`. -/
+/-- Equality characterization of `InformationTheory.HasCoordinateRepairGroups`. -/
 theorem hasCoordinateRepairGroups_def (C : LinearCode F ι) (r : ℕ) :
     HasCoordinateRepairGroups C r =
       ∀ i : ι, ∃ R : Finset ι, i ∉ R ∧ R.card ≤ r ∧
@@ -83,158 +158,38 @@ theorem hasCoordinateRepairGroups_def (C : LinearCode F ι) (r : ℕ) :
   iff_iff_eq.mp hasCoordinateRepairGroups_iff
 
 /-- `HasCoordinateRepairGroups C r` is equivalent to `HasLocality (C : Set (ι → F)) r`. -/
-theorem hasCoordinateRepairGroups_iff_hasLocality [Finite ι]
+theorem hasCoordinateRepairGroups_iff_hasLocality
     (C : LinearCode F ι) (r : ℕ) :
-    HasCoordinateRepairGroups C r ↔ HasLocality (C : Set (ι → F)) r := by
-  let _ := Fintype.ofFinite ι
-  classical
-  constructor
-  · intro h
-    rw [LinearCode.hasLocality_iff_forall_eq_zero]
-    intro i
-    obtain ⟨R, hiR, hcard, coeff, _, heq⟩ := h i
-    refine ⟨R, hiR, hcard, fun x hx hx0 ↦ ?_⟩
-    rw [heq x hx]
-    exact Finset.sum_eq_zero fun j hj ↦ by rw [hx0 j hj, mul_zero]
-  · intro h
-    have hbd : HasBoundedLocality C r := (C.hasBoundedLocality_iff_hasLocality r).mpr h
-    intro i
-    obtain ⟨w, hwC, hwt, hwi⟩ := hbd i
-    let R : Finset ι := (wordSupport w).erase i
-    have hi_supp : i ∈ wordSupport w := mem_wordSupport.mpr hwi
-    have hcard : R.card ≤ r := by
-      have hc : R.card + 1 = hammingNorm w := by
-        rw [← card_wordSupport, ← Finset.card_erase_add_one hi_supp]
-      omega
-    refine ⟨R, Finset.notMem_erase i _, hcard, fun j ↦ -w j * (w i)⁻¹, fun j hj ↦ ?_,
-      fun c hc ↦ ?_⟩
-    · have hwj : w j ≠ 0 := mem_wordSupport.mp (Finset.erase_subset i _ hj)
-      exact mul_ne_zero (neg_ne_zero.mpr hwj) (inv_ne_zero hwi)
-    · have hdot : c ⬝ᵥ w = 0 := (Submodule.mem_euclideanDual.mp hwC) c hc
-      have hsplit : ∑ u : ι, c u * w u = c i * w i + ∑ u ∈ Finset.univ.erase i, c u * w u := by
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-      have hrest : ∑ u ∈ Finset.univ.erase i, c u * w u = ∑ j ∈ R, c j * w j := by
-        refine (Finset.sum_subset (Finset.erase_subset_erase i (Finset.subset_univ _))
-          fun u hu huR ↦ ?_).symm
-        have hui : u ≠ i := (Finset.mem_erase.mp hu).1
-        have huw : w u = 0 := by
-          by_contra hne
-          exact huR (Finset.mem_erase.mpr ⟨hui, mem_wordSupport.mpr hne⟩)
-        rw [huw, mul_zero]
-      change ∑ u : ι, c u * w u = 0 at hdot
-      rw [hsplit, hrest] at hdot
-      have hci : c i * w i = -(∑ j ∈ R, c j * w j) := eq_neg_of_add_eq_zero_left hdot
-      calc
-        c i = (c i * w i) * (w i)⁻¹ := by rw [mul_assoc, mul_inv_cancel₀ hwi, mul_one]
-        _ = (-(∑ j ∈ R, c j * w j)) * (w i)⁻¹ := by rw [hci]
-        _ = ∑ j ∈ R, (-w j * (w i)⁻¹) * c j := by
-          rw [← Finset.sum_neg_distrib, Finset.sum_mul]
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          ring
+    HasCoordinateRepairGroups C r ↔ HasLocality (C : Set (ι → F)) r :=
+  Iff.rfl
 
 /-- `HasCoordinateRepairGroups C r` is equivalent to `HasBoundedLocality C r`. -/
-theorem hasCoordinateRepairGroups_iff_hasBoundedLocality [Fintype ι] [DecidableEq F]
+theorem hasCoordinateRepairGroups_iff_hasBoundedLocality
     (C : LinearCode F ι) (r : ℕ) :
     HasCoordinateRepairGroups C r ↔ HasBoundedLocality C r :=
-  (hasCoordinateRepairGroups_iff_hasLocality C r).trans
-    (C.hasBoundedLocality_iff_hasLocality r).symm
+  (C.hasBoundedLocality_iff_hasLocality r).symm
 
 /-- A linear code `C : LinearCode F ι` has **disjoint local repair groups** of locality `r` if
-there exists a finite family `G : Finset (Finset ι)` of pairwise disjoint coordinate subsets of
-cardinality `r + 1` covering `ι` such that each `g ∈ G` is a local repair group of `C` (every
-`i ∈ g` is linearly determined on `C` with nonzero coefficients by `g.erase i`). -/
-def HasDisjointLocalRepairGroups [DecidableEq ι] (C : LinearCode F ι) (r : ℕ) : Prop :=
-  ∃ G : Finset (Finset ι),
-    (∀ g ∈ G, g.card = r + 1 ∧ ∃ i ∈ g, ∃ coeff : ι → F,
-      (∀ j ∈ g.erase i, coeff j ≠ 0) ∧ ∀ c ∈ C, c i = ∑ j ∈ g.erase i, coeff j * c j) ∧
-    (G : Set (Finset ι)).PairwiseDisjoint id ∧
-    ∀ x : ι, ∃ g ∈ G, x ∈ g
+`ι` is finite and `C` satisfies `TauCeti.HasDisjointRepairGroups C r` (equivalently, `ι` partitions
+into pairwise disjoint subsets of cardinality `r + 1`, each a local repair group of `C`). -/
+@[expose]
+noncomputable def HasDisjointLocalRepairGroups (C : LinearCode F ι)
+    (r : ℕ) : Prop :=
+  let _ := Classical.decEq F
+  ∃ _ : Fintype ι, HasDisjointRepairGroups C r
 
-/-- Logical characterization of `HasDisjointLocalRepairGroups`. -/
-@[simp, grind =]
+/-- Logical characterization of `HasDisjointLocalRepairGroups` via coordinate-subset partitions. -/
+@[grind =]
 theorem hasDisjointLocalRepairGroups_iff [DecidableEq ι] {C : LinearCode F ι} {r : ℕ} :
     HasDisjointLocalRepairGroups C r ↔
       ∃ G : Finset (Finset ι),
         (∀ g ∈ G, g.card = r + 1 ∧ ∃ i ∈ g, ∃ coeff : ι → F,
           (∀ j ∈ g.erase i, coeff j ≠ 0) ∧ ∀ c ∈ C, c i = ∑ j ∈ g.erase i, coeff j * c j) ∧
         (G : Set (Finset ι)).PairwiseDisjoint id ∧
-        ∀ x : ι, ∃ g ∈ G, x ∈ g :=
-  Iff.rfl
-
-/-- Definitional expansion of `InformationTheory.HasDisjointLocalRepairGroups`. -/
-theorem hasDisjointLocalRepairGroups_def [DecidableEq ι] (C : LinearCode F ι) (r : ℕ) :
-    HasDisjointLocalRepairGroups C r =
-      ∃ G : Finset (Finset ι),
-        (∀ g ∈ G, g.card = r + 1 ∧ ∃ i ∈ g, ∃ coeff : ι → F,
-          (∀ j ∈ g.erase i, coeff j ≠ 0) ∧ ∀ c ∈ C, c i = ∑ j ∈ g.erase i, coeff j * c j) ∧
-        (G : Set (Finset ι)).PairwiseDisjoint id ∧
-        ∀ x : ι, ∃ g ∈ G, x ∈ g :=
-  iff_iff_eq.mp hasDisjointLocalRepairGroups_iff
-
-/-- `HasDisjointLocalRepairGroups C r` is equivalent to `TauCeti.HasDisjointRepairGroups C r`. -/
-theorem hasDisjointLocalRepairGroups_iff_hasDisjointRepairGroups [Fintype ι] [DecidableEq ι]
-    [DecidableEq F] (C : LinearCode F ι) (r : ℕ) :
-    HasDisjointLocalRepairGroups C r ↔ HasDisjointRepairGroups C r := by
+        ∀ x : ι, ∃ g ∈ G, x ∈ g := by
   classical
   constructor
-  · rintro ⟨G, hG, hdisj, hcov⟩
-    have hcheck : ∀ g : Finset ι, ∃ h : ι → F, g ∈ G →
-        h ∈ Submodule.euclideanDual C ∧ wordSupport h = g := by
-      intro g
-      by_cases hg : g ∈ G
-      · obtain ⟨_, i, hig, coeff, hcoeff, heq⟩ := hG g hg
-        let h : ι → F := fun j ↦ if j = i then 1 else if j ∈ g.erase i then -coeff j else 0
-        refine ⟨h, fun _ ↦ ⟨?_, ?_⟩⟩
-        · rw [Submodule.mem_euclideanDual]
-          intro c hc
-          have hsum : ∑ u : ι, c u * h u =
-              c i * h i + ∑ u ∈ Finset.univ.erase i, c u * h u :=
-            (Finset.add_sum_erase _ _ (Finset.mem_univ i)).symm
-          have hrest : ∑ u ∈ Finset.univ.erase i, c u * h u =
-              ∑ j ∈ g.erase i, -(coeff j * c j) := by
-            have hsub : g.erase i ⊆ Finset.univ.erase i :=
-              Finset.erase_subset_erase i (Finset.subset_univ _)
-            rw [← Finset.sum_subset hsub]
-            · refine Finset.sum_congr rfl fun j hj ↦ ?_
-              have hji : j ≠ i := (Finset.mem_erase.mp hj).1
-              simp only [h, hji, ↓reduceIte, hj, mul_neg, mul_comm]
-            · intro u hu hu_not
-              have hui : u ≠ i := (Finset.mem_erase.mp hu).1
-              simp only [h, hui, ↓reduceIte, hu_not, mul_zero]
-          change ∑ u : ι, c u * h u = 0
-          rw [hsum, hrest, Finset.sum_neg_distrib]
-          simp only [h, ↓reduceIte, mul_one]
-          rw [heq c hc, add_neg_cancel]
-        · ext j
-          rw [mem_wordSupport]
-          by_cases hji : j = i
-          · subst hji
-            simp [h, hig]
-          · by_cases hjg : j ∈ g
-            · have hj_er : j ∈ g.erase i := Finset.mem_erase.mpr ⟨hji, hjg⟩
-              simp [h, hji, hjg, hcoeff j hj_er]
-            · simp [h, hji, hjg]
-      · exact ⟨0, fun h ↦ absurd h hg⟩
-    choose h hh using hcheck
-    refine ⟨G.image h, ?_, ?_, ?_⟩
-    · intro w hw
-      rcases Finset.mem_image.mp hw with ⟨g, hg, rfl⟩
-      rcases hh g hg with ⟨hdual, hsupp⟩
-      refine ⟨hdual, ?_⟩
-      rw [← card_wordSupport, hsupp, (hG g hg).1]
-    · intro w₁ hw₁ w₂ hw₂ hne
-      rcases Finset.mem_image.mp hw₁ with ⟨g₁, hg₁, rfl⟩
-      rcases Finset.mem_image.mp hw₂ with ⟨g₂, hg₂, rfl⟩
-      have hg12 : g₁ ≠ g₂ := fun heq ↦ hne (congrArg h heq)
-      dsimp only [Function.onFun]
-      rw [(hh g₁ hg₁).2, (hh g₂ hg₂).2]
-      exact hdisj hg₁ hg₂ hg12
-    · intro x
-      obtain ⟨g, hg, hxg⟩ := hcov x
-      refine ⟨h g, Finset.mem_image_of_mem h hg, ?_⟩
-      rw [← mem_wordSupport, (hh g hg).2]
-      exact hxg
-  · rintro ⟨S, hS, hdisj, hcov⟩
+  · rintro ⟨instFin, S, hS, hdisj, hcov⟩
     refine ⟨S.image wordSupport, ?_, ?_, ?_⟩
     · intro g hg
       rcases Finset.mem_image.mp hg with ⟨h, hhS, rfl⟩
@@ -280,6 +235,90 @@ theorem hasDisjointLocalRepairGroups_iff_hasDisjointRepairGroups [Fintype ι] [D
     · intro x
       obtain ⟨h, hhS, hx⟩ := hcov x
       exact ⟨wordSupport h, Finset.mem_image_of_mem wordSupport hhS, mem_wordSupport.mpr hx⟩
+  · rintro ⟨G, hG, hdisj, hcov⟩
+    have hfin : Finite ι := by
+      have huniv : (Set.univ : Set ι) = ↑(G.biUnion id) := by
+        ext x
+        simp only [Set.mem_univ, Finset.mem_coe, Finset.mem_biUnion, id_eq, true_iff]
+        exact hcov x
+      exact Set.finite_univ_iff.mp (huniv ▸ Finset.finite_toSet _)
+    let instFin : Fintype ι := Fintype.ofFinite ι
+    have hcheck : ∀ g : Finset ι, ∃ h : ι → F, g ∈ G →
+        h ∈ Submodule.euclideanDual C ∧ wordSupport h = g := by
+      intro g
+      by_cases hg : g ∈ G
+      · obtain ⟨_, i, hig, coeff, hcoeff, heq⟩ := hG g hg
+        let h : ι → F := fun j ↦ if j = i then 1 else if j ∈ g.erase i then -coeff j else 0
+        refine ⟨h, fun _ ↦ ⟨?_, ?_⟩⟩
+        · rw [Submodule.mem_euclideanDual]
+          intro c hc
+          have hsum : ∑ u : ι, c u * h u =
+              c i * h i + ∑ u ∈ Finset.univ.erase i, c u * h u :=
+            (Finset.add_sum_erase _ _ (Finset.mem_univ i)).symm
+          have hrest : ∑ u ∈ Finset.univ.erase i, c u * h u =
+              ∑ j ∈ g.erase i, -(coeff j * c j) := by
+            have hsub : g.erase i ⊆ Finset.univ.erase i :=
+              Finset.erase_subset_erase i (Finset.subset_univ _)
+            rw [← Finset.sum_subset hsub]
+            · refine Finset.sum_congr rfl fun j hj ↦ ?_
+              have hji : j ≠ i := (Finset.mem_erase.mp hj).1
+              simp only [h, hji, ↓reduceIte, hj, mul_neg, mul_comm]
+            · intro u hu hu_not
+              have hui : u ≠ i := (Finset.mem_erase.mp hu).1
+              simp only [h, hui, ↓reduceIte, hu_not, mul_zero]
+          change ∑ u : ι, c u * h u = 0
+          rw [hsum, hrest, Finset.sum_neg_distrib]
+          simp only [h, ↓reduceIte, mul_one]
+          rw [heq c hc, add_neg_cancel]
+        · ext j
+          rw [mem_wordSupport]
+          by_cases hji : j = i
+          · subst hji
+            simp [h, hig]
+          · by_cases hjg : j ∈ g
+            · have hj_er : j ∈ g.erase i := Finset.mem_erase.mpr ⟨hji, hjg⟩
+              simp [h, hji, hjg, hcoeff j hj_er]
+            · simp [h, hji, hjg]
+      · exact ⟨0, fun h ↦ absurd h hg⟩
+    choose h hh using hcheck
+    refine ⟨instFin, G.image h, ?_, ?_, ?_⟩
+    · intro w hw
+      rcases Finset.mem_image.mp hw with ⟨g, hg, rfl⟩
+      rcases hh g hg with ⟨hdual, hsupp⟩
+      refine ⟨hdual, ?_⟩
+      rw [← card_wordSupport, hsupp, (hG g hg).1]
+    · intro w₁ hw₁ w₂ hw₂ hne
+      rcases Finset.mem_image.mp hw₁ with ⟨g₁, hg₁, rfl⟩
+      rcases Finset.mem_image.mp hw₂ with ⟨g₂, hg₂, rfl⟩
+      have hg12 : g₁ ≠ g₂ := fun heq ↦ hne (congrArg h heq)
+      dsimp only [Function.onFun]
+      rw [(hh g₁ hg₁).2, (hh g₂ hg₂).2]
+      exact hdisj hg₁ hg₂ hg12
+    · intro x
+      obtain ⟨g, hg, hxg⟩ := hcov x
+      refine ⟨h g, Finset.mem_image_of_mem h hg, ?_⟩
+      rw [← mem_wordSupport, (hh g hg).2]
+      exact hxg
+
+/-- Equality characterization of `InformationTheory.HasDisjointLocalRepairGroups`. -/
+theorem hasDisjointLocalRepairGroups_def [DecidableEq ι] (C : LinearCode F ι) (r : ℕ) :
+    HasDisjointLocalRepairGroups C r =
+      ∃ G : Finset (Finset ι),
+        (∀ g ∈ G, g.card = r + 1 ∧ ∃ i ∈ g, ∃ coeff : ι → F,
+          (∀ j ∈ g.erase i, coeff j ≠ 0) ∧ ∀ c ∈ C, c i = ∑ j ∈ g.erase i, coeff j * c j) ∧
+        (G : Set (Finset ι)).PairwiseDisjoint id ∧
+        ∀ x : ι, ∃ g ∈ G, x ∈ g :=
+  iff_iff_eq.mp hasDisjointLocalRepairGroups_iff
+
+/-- `HasDisjointLocalRepairGroups C r` is equivalent to `TauCeti.HasDisjointRepairGroups C r`. -/
+theorem hasDisjointLocalRepairGroups_iff_hasDisjointRepairGroups [Fintype ι]
+    [DecidableEq F] (C : LinearCode F ι) (r : ℕ) :
+    HasDisjointLocalRepairGroups C r ↔ HasDisjointRepairGroups C r := by
+  constructor
+  · rintro ⟨instFin, h⟩
+    convert h
+  · intro h
+    exact ⟨‹Fintype ι›, by convert h⟩
 
 private lemma hasDisjointRepairGroups_of_monomialEquiv {α β : Type*}
     [Fintype α] [Fintype β] [DecidableEq F] {A : LinearCode F α} {B : LinearCode F β}
@@ -364,7 +403,7 @@ variable {F : Type*} [Field F]
 `(Fin L × Fin (r + 1))`) associated with a block array `B : Fin L → Fin r → (Fin u → F)`:
 the top `L` rows are `I_L ⊗ (1, ..., 1)` and the bottom `u` rows have columns `B t 0, ...,
 B t (r - 1), 0` in block `t`. -/
-def disjointRepairParityMatrix (L r u : ℕ) (B : Fin L → Fin r → (Fin u → F)) :
+@[expose] def disjointRepairParityMatrix (L r u : ℕ) (B : Fin L → Fin r → (Fin u → F)) :
     Matrix (Fin L ⊕ Fin u) (Fin L × Fin (r + 1)) F :=
   Matrix.of fun row col ↦
     match row with
@@ -404,7 +443,7 @@ theorem disjointRepairParityMatrix_inr_last (L r u : ℕ) (B : Fin L → Fin r �
   simp [disjointRepairParityMatrix_def]
 
 /-- `Fin (L + u) × Fin (L * (r + 1))` reindexing of `disjointRepairParityMatrix`. -/
-def disjointRepairParityMatrixFin (L r u : ℕ) (B : Fin L → Fin r → (Fin u → F)) :
+@[expose] def disjointRepairParityMatrixFin (L r u : ℕ) (B : Fin L → Fin r → (Fin u → F)) :
     Matrix (Fin (L + u)) (Fin (L * (r + 1))) F :=
   (disjointRepairParityMatrix L r u B).submatrix finSumFinEquiv.symm finProdFinEquiv.symm
 
@@ -524,43 +563,43 @@ theorem hasDisjointRepairGroups_iff_monomialEquiv_disjointRepairMatrix
     obtain ⟨S, hS, hdisj, hcov⟩ := hC
     let L : ℕ := S.card
     let eS : Fin L ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-    have hcard_fiber : ∀ t : Fin L, (wordSupport (eS t).1).card = r + 1 := fun t ↦ by
+    have hcard_fiber : ∀ t : Fin L, (wordSupport (eS t).val).card = r + 1 := fun t ↦ by
       rw [card_wordSupport]
-      exact (hS (eS t).1 (eS t).2).2
-    let eBlk : ∀ t : Fin L, Fin (r + 1) ≃ wordSupport (eS t).1 := fun t ↦
+      exact (hS (eS t).val (eS t).property).2
+    let eBlk : ∀ t : Fin L, Fin (r + 1) ≃ wordSupport (eS t).val := fun t ↦
       (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcard_fiber t])).symm
-    have huniq : ∀ i : ι, ∃! t : Fin L, i ∈ wordSupport (eS t).1 := by
+    have huniq : ∀ i : ι, ∃! t : Fin L, i ∈ wordSupport (eS t).val := by
       intro i
       obtain ⟨w, hwS, hwi⟩ := hcov i
       refine ⟨eS.symm ⟨w, hwS⟩, by simpa [mem_wordSupport] using hwi, fun t ht ↦ ?_⟩
       by_contra hne
-      have hw_ne : (eS t).1 ≠ w := fun heq ↦
+      have hw_ne : (eS t).val ≠ w := fun heq ↦
         hne (eS.injective (Subtype.ext
           (heq.trans (congrArg Subtype.val (eS.apply_symm_apply ⟨w, hwS⟩)).symm)))
-      exact Finset.disjoint_left.mp (hdisj (eS t).2 hwS hw_ne) ht (mem_wordSupport.mpr hwi)
+      exact Finset.disjoint_left.mp (hdisj (eS t).property hwS hw_ne) ht (mem_wordSupport.mpr hwi)
     let blockOf : ι → Fin L := fun i ↦ Classical.choose (huniq i).exists
-    have hmem_block : ∀ i : ι, i ∈ wordSupport (eS (blockOf i)).1 := fun i ↦
+    have hmem_block : ∀ i : ι, i ∈ wordSupport (eS (blockOf i)).val := fun i ↦
       Classical.choose_spec (huniq i).exists
-    have hblock_eq : ∀ {i : ι} {t : Fin L}, i ∈ wordSupport (eS t).1 → blockOf i = t :=
+    have hblock_eq : ∀ {i : ι} {t : Fin L}, i ∈ wordSupport (eS t).val → blockOf i = t :=
       fun {i t} ht ↦ (huniq i).unique (hmem_block i) ht
     let e : ι ≃ Fin L × Fin (r + 1) :=
       { toFun := fun i ↦ (blockOf i, (eBlk (blockOf i)).symm ⟨i, hmem_block i⟩)
-        invFun := fun p ↦ (eBlk p.1 p.2).1
+        invFun := fun p ↦ (eBlk p.1 p.2).val
         left_inv := fun i ↦ by simp
         right_inv := fun ⟨t, a⟩ ↦ by
-          have hmem : (eBlk t a).1 ∈ wordSupport (eS t).1 := (eBlk t a).2
-          have hbt : blockOf (eBlk t a).1 = t := hblock_eq hmem
+          have hmem : (eBlk t a).val ∈ wordSupport (eS t).val := (eBlk t a).property
+          have hbt : blockOf (eBlk t a).val = t := hblock_eq hmem
           have h1 : ∀ (t' : Fin L), t' = t →
-              ∀ (hmem' : (eBlk t a).1 ∈ wordSupport (eS t').1),
-              (eBlk t').symm ⟨(eBlk t a).1, hmem'⟩ = a := by
+              ∀ (hmem' : (eBlk t a).val ∈ wordSupport (eS t').val),
+              (eBlk t').symm ⟨(eBlk t a).val, hmem'⟩ = a := by
             rintro _ rfl hmem'
             simp
-          exact Prod.ext hbt (h1 (blockOf (eBlk t a).1) hbt (hmem_block (eBlk t a).1)) }
+          exact Prod.ext hbt (h1 (blockOf (eBlk t a).val) hbt (hmem_block (eBlk t a).val)) }
     have hcard_ι : Fintype.card ι = L * (r + 1) := by
       rw [Fintype.card_congr e, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
-    have hw_ne : ∀ i : ι, (eS (blockOf i)).1 i ≠ 0 := fun i ↦
+    have hw_ne : ∀ i : ι, (eS (blockOf i)).val i ≠ 0 := fun i ↦
       mem_wordSupport.mp (hmem_block i)
-    let wUnit : ι → Fˣ := fun i ↦ Units.mk0 ((eS (blockOf i)).1 i) (hw_ne i)
+    let wUnit : ι → Fˣ := fun i ↦ Units.mk0 ((eS (blockOf i)).val i) (hw_ne i)
     let C' : LinearCode F (Fin L × Fin (r + 1)) := C.map (monomialEquiv wUnit e).toLinearMap
     have hequiv : IsMonomialEquivalent C C' := (isMonomialEquivalent_iff).mpr ⟨wUnit, e, rfl⟩
     let oneBlk : Fin L → (Fin L × Fin (r + 1) → F) :=
@@ -569,8 +608,8 @@ theorem hasDisjointRepairGroups_iff_monomialEquiv_disjointRepairMatrix
       intro t
       rw [Submodule.mem_euclideanDual]
       rintro y ⟨x, hxC, rfl⟩
-      have hdot : x ⬝ᵥ (eS t).1 = 0 :=
-        (Submodule.mem_euclideanDual.mp (hS (eS t).1 (eS t).2).1) x hxC
+      have hdot : x ⬝ᵥ (eS t).val = 0 :=
+        (Submodule.mem_euclideanDual.mp (hS (eS t).val (eS t).property).1) x hxC
       have hsum_y : (monomialEquiv wUnit e x) ⬝ᵥ oneBlk t =
           ∑ a : Fin (r + 1), (monomialEquiv wUnit e x) (t, a) := by
         simp only [dotProduct, Fintype.sum_prod_type]
@@ -582,21 +621,21 @@ theorem hasDisjointRepairGroups_iff_monomialEquiv_disjointRepairMatrix
           simp [oneBlk, ht'.symm]
         · intro ht
           exact absurd (Finset.mem_univ t) ht
-      have hsum_x : x ⬝ᵥ (eS t).1 =
+      have hsum_x : x ⬝ᵥ (eS t).val =
           ∑ a : Fin (r + 1), (monomialEquiv wUnit e x) (t, a) := by
-        have hsub : wordSupport (eS t).1 ⊆ Finset.univ := Finset.subset_univ _
-        have hdot' : x ⬝ᵥ (eS t).1 = ∑ i ∈ wordSupport (eS t).1, x i * (eS t).1 i := by
+        have hsub : wordSupport (eS t).val ⊆ Finset.univ := Finset.subset_univ _
+        have hdot' : x ⬝ᵥ (eS t).val = ∑ i ∈ wordSupport (eS t).val, x i * (eS t).val i := by
           refine (Finset.sum_subset hsub fun i _ hi ↦ ?_).symm
-          have hi0 : (eS t).1 i = 0 := by
+          have hi0 : (eS t).val i = 0 := by
             by_contra hne0
             exact hi (mem_wordSupport.mpr hne0)
           rw [hi0, mul_zero]
-        rw [hdot', ← Finset.sum_coe_sort (wordSupport (eS t).1)]
+        rw [hdot', ← Finset.sum_coe_sort (wordSupport (eS t).val)]
         refine (Fintype.sum_equiv (eBlk t)
           (fun a ↦ (monomialEquiv wUnit e x) (t, a))
-          (fun z ↦ x z.1 * (eS t).1 z.1) fun a ↦ ?_).symm
-        have he_eq : e.symm (t, a) = (eBlk t a).1 := rfl
-        have hb_eq : blockOf (eBlk t a).1 = t := hblock_eq (eBlk t a).2
+          (fun z ↦ x z.val * (eS t).val z.val) fun a ↦ ?_).symm
+        have he_eq : e.symm (t, a) = (eBlk t a).val := rfl
+        have hb_eq : blockOf (eBlk t a).val = t := hblock_eq (eBlk t a).property
         simp only [monomialEquiv_apply, he_eq, wUnit, Units.val_mk0]
         rw [hb_eq]
         ring
@@ -661,7 +700,7 @@ theorem hasDisjointRepairGroups_iff_monomialEquiv_disjointRepairMatrix
       (bU s : Fin L × Fin (r + 1) → F) -
         ∑ t : Fin L, (bU s : Fin L × Fin (r + 1) → F) (t, Fin.last r) • oneBlk t
     have htail_dual : ∀ s : Fin u, tailVec s ∈ Submodule.euclideanDual C' := fun s ↦
-      (Submodule.euclideanDual C').sub_mem (hU_le (bU s).2)
+      (Submodule.euclideanDual C').sub_mem (hU_le (bU s).property)
         ((Submodule.euclideanDual C').sum_mem fun t _ ↦
           (Submodule.euclideanDual C').smul_mem _ (honeBlk_dual t))
     have htail_last : ∀ (s : Fin u) (t : Fin L), tailVec s (t, Fin.last r) = 0 := by
@@ -741,7 +780,7 @@ theorem hasDisjointRepairGroups_iff_monomialEquiv_disjointRepairMatrix
           ∑ s : Fin u, c (Sum.inr s) •
             ∑ t : Fin L, (bU s : Fin L × Fin (r + 1) → F) (t, Fin.last r) • oneBlk t
       have hvU_mem : vU ∈ U :=
-        U.sum_mem fun s _ ↦ U.smul_mem _ (bU s).2
+        U.sum_mem fun s _ ↦ U.smul_mem _ (bU s).property
       have hvLoc_mem : vLoc ∈ Vloc := by
         refine Vloc.sub_mem (Vloc.sum_mem fun t _ ↦ Vloc.smul_mem _ ?_)
           (Vloc.sum_mem fun s _ ↦ Vloc.smul_mem _ (Vloc.sum_mem fun t _ ↦ Vloc.smul_mem _ ?_))
@@ -1153,7 +1192,7 @@ end FiniteSpreadCardinality
 `disjointRepairParityMatrixFin 2 2 1` has disjoint repair groups of locality `2`, dimension `3`,
 and does not attain the Singleton-optimal equality at distance `3` (matching Xing–Yuan's
 criterion since `3 ∣ (3 - 2 - 2)`). -/
-theorem exists_disjointRepairParityMatrixFin_witness :
+example :
     ∃ B : Fin 2 → Fin 2 → (Fin 1 → ZMod 2),
       HasDisjointRepairGroups (disjointRepairParityMatrixFin 2 2 1 B).checkedBy 2 ∧
       HasCoordinateRepairGroups (disjointRepairParityMatrixFin 2 2 1 B).checkedBy 2 ∧
@@ -1204,7 +1243,7 @@ theorem exists_disjointRepairParityMatrixFin_witness :
         · exact hc0
         · exact hc1
         · exact hc2
-      rw [Matrix.rank_eq_finrank_span_row, finrank_span_eq_card hsub]
+      rw [← Matrix.finrank_span_range_row, finrank_span_eq_card hsub]
       simp
     simp only [Fintype.card_fin] at hrk
     omega

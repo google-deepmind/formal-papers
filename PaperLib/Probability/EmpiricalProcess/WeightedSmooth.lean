@@ -10,14 +10,14 @@ import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 Polynomially weighted `C^s(ℝ^d)` classes `weightedSmoothClass d s C`, empirical `L^2` covering
 number bounds via concentric shell cubes, and `O(|κ|⁻¹)` mean-squared empirical supremum bounds on
 compact convex sets and unbounded subgaussian domains when `d < 2 * s`.
-
 ## Main declarations
 - `weightedSmoothClass`, `weightedSmoothNorm`, `empiricalSubgaussianL`.
 - `coveringNumber_weightedSmoothClass_empiricalL2_le`,
   `externalCoveringNumber_weightedSmoothClass_empiricalL2_le`.
 - `integral_empiricalSupDiscrepancy_smoothBall_sq_le`,
   `integral_empiricalSupDiscrepancy_weightedSmoothClass_sq_le`.
--/
+## References
+* Eustasio del Barrio et al., arXiv:2204.09105 (2023) (CC BY 4.0). -/
 @[expose] public section
 noncomputable section
 open Filter MeasureTheory Set
@@ -81,9 +81,7 @@ private lemma add_pow_le_two_pow_mul_one_add {σ : ℝ} (hσ : 0 ≤ σ) (n : �
   have hbase : 1 + σ ≤ 2 * max 1 σ := by
     rcases max_choice 1 σ with h | h <;> linarith [le_max_left 1 σ, le_max_right 1 σ]
   have hmax_pow : (max 1 σ) ^ n ≤ 1 + σ ^ n := by
-    rcases max_choice 1 σ with h | h
-    · rw [h, one_pow]; linarith [pow_nonneg hσ n]
-    · rw [h]; linarith
+    rcases max_choice 1 σ with h | h <;> simp [h, pow_nonneg hσ n]
   exact (pow_le_pow_left₀ (by positivity) hbase n).trans <| by
     rw [mul_pow]; exact mul_le_mul_of_nonneg_left hmax_pow (by positivity)
 private lemma sum_Icc_pow_sub_one_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) (M : ℕ) :
@@ -137,7 +135,7 @@ private lemma nat_pow_mul_geom_sum_le {p : ℕ} {r : ℝ} (hr0 : 0 ≤ r) (hr1 :
     have hstep : ∀ m ∈ Finset.Icc 1 M, ((m : ℝ) ^ p) * r ^ (m - 1) ≤ C_pow * q ^ (m - 1) :=
       fun m hm ↦ (mul_le_mul_of_nonneg_right (hC_pow m (Finset.mem_Icc.1 hm).1)
         (pow_nonneg hr0 _)).trans_eq (by
-          rw [mul_assoc, mul_comm t, Real.exp_nat_mul, ← mul_pow, mul_comm (Real.exp t), hrexp])
+          rw [mul_assoc, mul_comm t, Real.exp_natCast_mul, ← mul_pow, mul_comm (Real.exp t), hrexp])
     exact ((Finset.sum_le_sum hstep).trans_eq (Finset.mul_sum _ _ _).symm).trans
       ((mul_le_mul_of_nonneg_left (sum_Icc_pow_sub_one_le hq_pos.le hq_lt1 M)
         hC_pow_pos.le).trans (by linarith))
@@ -263,10 +261,10 @@ theorem coveringNumber_weightedSmoothClass_empiricalL2_le {d s : ℕ} [NeZero d]
   let M_scale (m : ℕ) : ℝ := C * (2 ^ (ps + 1) * (d : ℝ) ^ ps * (m : ℝ) ^ ps * (1 + σ ^ ps))
   let SBall (m : ℕ) : Set (QCube m →ᵇ ℝ) := {g : QCube m →ᵇ ℝ | ∃ f : EuclideanSpace ℝ (Fin d) → ℝ,
     ContDiff ℝ s f ∧ (∀ α : Fin d → ℕ, ∑ i, α i ≤ s → ∀ u ∈ QCube m,
-    |Analysis.euclideanPartialDeriv α f u| ≤ M_scale m) ∧ ∀ u : QCube m, g u = f u.1}
+    |Analysis.euclideanPartialDeriv α f u| ≤ M_scale m) ∧ ∀ u : QCube m, g u = f u.val}
   have hrestrict_mem : ∀ (m : ℕ), 1 ≤ m → ∀ f ∈ weightedSmoothClass d s C,
-      ∃ g ∈ SBall m, ∀ u : QCube m, g u = f u.1 := fun m hm1 f hf ↦ by
-    have hcont : Continuous fun u : QCube m ↦ f u.1 := hf.1.continuous.comp continuous_subtype_val
+      ∃ g ∈ SBall m, ∀ u : QCube m, g u = f u.val := fun m hm1 f hf ↦ by
+    have hcont : Continuous fun u : QCube m ↦ f u.val := hf.1.continuous.comp continuous_subtypeVal
     have hbd_deriv : ∀ α : Fin d → ℕ, ∑ i, α i ≤ s → ∀ u ∈ QCube m,
         |Analysis.euclideanPartialDeriv α f u| ≤ M_scale m := fun α hα u hu ↦ by
       have hm_rpos : (0 : ℝ) < m := Nat.cast_pos.2 hm1
@@ -298,7 +296,7 @@ theorem coveringNumber_weightedSmoothClass_empiricalL2_le {d s : ℕ} [NeZero d]
       · exact (hf.2.2 α hαpos hα u).trans
           (mul_le_mul_of_nonneg_left (hpow_le (s + 1) hps_s1) hC.le)
     let _ : CompactSpace (QCube m) := isCompact_iff_compactSpace.1 (hQ_props m hm1).1
-    let g_bdd : QCube m →ᵇ ℝ := BoundedContinuousFunction.mkOfCompact ⟨fun u ↦ f u.1, hcont⟩
+    let g_bdd : QCube m →ᵇ ℝ := BoundedContinuousFunction.mkOfCompact ⟨fun u ↦ f u.val, hcont⟩
     exact ⟨g_bdd, ⟨f, hf.1, hbd_deriv, fun _ ↦ BoundedContinuousFunction.mkOfCompact_apply _ _⟩,
       fun _ ↦ BoundedContinuousFunction.mkOfCompact_apply _ _⟩
   let epsShell (m : ℕ) : ℝ := c0 * ε * (empiricalSubgaussianL x σ) ^ (-((1 : ℝ) / 2)) * Real.exp
@@ -315,7 +313,8 @@ theorem coveringNumber_weightedSmoothClass_empiricalL2_le {d s : ℕ} [NeZero d]
         exact mul_inv_cancel₀ hL_pos.ne'
       have hexp_comb : Real.exp (-(((m - 1 : ℕ) : ℝ) / (4 * (d : ℝ)))) * (Real.exp (((m - 1 : ℕ) :
           ℝ) / (12 * (d : ℝ)))) ^ 2 = Real.exp (-(1 / (12 * (d : ℝ)))) ^ (m - 1) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+        rw [← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_natCast_mul]; congr 1; push_cast;
+            ring
       exact (mul_le_mul_of_nonneg_right hp_le (sq_nonneg _)).trans_eq <| by
         calc (empiricalSubgaussianL x σ * Real.exp (-(((m - 1 : ℕ) : ℝ) / (4 * (d : ℝ))))) *
               (epsShell m) ^ 2
@@ -344,37 +343,38 @@ theorem coveringNumber_weightedSmoothClass_empiricalL2_le {d s : ℕ} [NeZero d]
     have hm_rpos : (0 : ℝ) < m := Nat.cast_pos.2 hm1
     exact hKT (WithLp.toLp 2 (fun _ : Fin d ↦ -rCube m)) (by dsimp only [rCube]; positivity)
       hcomp hconv hne hbox (by dsimp only [M_scale]; positivity) (half_pos (hepsShell_pos m))
-  let NetM (m : activeShells) : Finset (QCube m.1 →ᵇ ℝ) :=
-    (Metric.finite_minimalCover (ε := Real.toNNReal (epsShell m.1 / 2)) (A := SBall m.1)).toFinset
+  let NetM (m : activeShells) : Finset (QCube m.val →ᵇ ℝ) :=
+    (Metric.finite_minimalCover (ε := Real.toNNReal (epsShell m.val / 2)) (A :=
+        SBall m.val)).toFinset
   have hNetM_card : ∀ m : activeShells, (NetM m).card =
-      (Metric.coveringNumber (Real.toNNReal (epsShell m.1 / 2)) (SBall m.1)).toNat := fun m ↦ by
-    have henc := Metric.encard_minimalCover (hKT_m m.1 m.2).1; dsimp only [NetM]
-    rw [← (Metric.finite_minimalCover (ε := Real.toNNReal (epsShell m.1 / 2))
-      (A := SBall m.1)).coe_toFinset, Set.encard_coe_eq_coe_finsetCard] at henc
+      (Metric.coveringNumber (Real.toNNReal (epsShell m.val / 2)) (SBall m.val)).toNat := fun m ↦ by
+    have henc := Metric.encard_minimalCover (hKT_m m.val m.property).1; dsimp only [NetM]
+    rw [← (Metric.finite_minimalCover (ε := Real.toNNReal (epsShell m.val / 2))
+      (A := SBall m.val)).coe_toFinset, Set.encard_coe_eq_coe_finsetCard] at henc
     exact (ENat.toNat_natCast _).symm.trans (congrArg ENat.toNat henc)
   have hNetM_approx : ∀ (f : weightedSmoothClass d s C) (m : activeShells),
-      ∃ c ∈ NetM m, ∀ u : QCube m.1, |f.1 u.1 - c u| ≤ epsShell m.1 / 2 := fun f m ↦ by
-    obtain ⟨g, hgS, hgf⟩ := hrestrict_mem m.1 (hact_ge1 m.1 m.2) f.1 f.2
+      ∃ c ∈ NetM m, ∀ u : QCube m.val, |f.val u.val - c u| ≤ epsShell m.val / 2 := fun f m ↦ by
+    obtain ⟨g, hgS, hgf⟩ := hrestrict_mem m.val (hact_ge1 m.val m.property) f.val f.property
     rcases Set.mem_iUnion₂.1 ((Metric.isCover_minimalCover
-      (hKT_m m.1 m.2).1).subset_iUnion_closedBall hgS) with ⟨c, hc, hdist⟩
-    rw [Metric.mem_closedBall, Real.coe_toNNReal _ (half_pos (hepsShell_pos m.1)).le] at hdist
-    refine ⟨c, (Metric.finite_minimalCover (ε := Real.toNNReal (epsShell m.1 / 2))
-      (A := SBall m.1)).mem_toFinset.2 hc, fun u ↦ ?_⟩
-    have hu := (BoundedContinuousFunction.dist_le (half_pos (hepsShell_pos m.1)).le).1 hdist u
+      (hKT_m m.val m.property).1).subset_iUnion_closedBall hgS) with ⟨c, hc, hdist⟩
+    rw [Metric.mem_closedBall, Real.coe_toNNReal _ (half_pos (hepsShell_pos m.val)).le] at hdist
+    refine ⟨c, (Metric.finite_minimalCover (ε := Real.toNNReal (epsShell m.val / 2))
+      (A := SBall m.val)).mem_toFinset.2 hc, fun u ↦ ?_⟩
+    have hu := (BoundedContinuousFunction.dist_le (half_pos (hepsShell_pos m.val)).le).1 hdist u
     rwa [Real.dist_eq, hgf u] at hu
   choose codeF hcodeF_mem hcodeF_dist using hNetM_approx
-  let ProdBox : Finset ((m : activeShells) → (QCube m.1 →ᵇ ℝ)) :=
+  let ProdBox : Finset ((m : activeShells) → (QCube m.val →ᵇ ℝ)) :=
     Fintype.piFinset fun m : activeShells ↦ NetM m
-  let Occ : Finset ((m : activeShells) → (QCube m.1 →ᵇ ℝ)) :=
+  let Occ : Finset ((m : activeShells) → (QCube m.val →ᵇ ℝ)) :=
     ProdBox.filter fun c ↦ ∃ f : weightedSmoothClass d s C, codeF f = c
-  let repEmp (c : (m : activeShells) → (QCube m.1 →ᵇ ℝ)) : EmpiricalL2 x := if hc : ∃ f :
-    weightedSmoothClass d s C, codeF f = c then toEmpiricalL2 x hc.choose.1 else toEmpiricalL2 x 0
+  let repEmp (c : (m : activeShells) → (QCube m.val →ᵇ ℝ)) : EmpiricalL2 x := if hc : ∃ f :
+    weightedSmoothClass d s C, codeF f = c then toEmpiricalL2 x hc.choose.val else toEmpiricalL2 x 0
   let EmpNet : Finset (EmpiricalL2 x) := Occ.image repEmp
   have hEmpNet_sub :
       (EmpNet : Set (EmpiricalL2 x)) ⊆ toEmpiricalL2 x '' weightedSmoothClass d s C := by
     intro u hu; rcases Finset.mem_image.1 hu with ⟨c, hc, rfl⟩
     have hex : ∃ f : weightedSmoothClass d s C, codeF f = c := (Finset.mem_filter.1 hc).2
-    simp only [repEmp, hex, ↓reduceDIte]; exact ⟨hex.choose.1, hex.choose.2, rfl⟩
+    simp only [repEmp, hex, ↓reduceDIte]; exact ⟨hex.choose.val, hex.choose.property, rfl⟩
   have hEmpNet_cover :
       Metric.IsCover (Real.toNNReal ε) (toEmpiricalL2 x '' weightedSmoothClass d s C) EmpNet := by
     rw [Metric.isCover_iff_subset_iUnion_closedBall]
@@ -386,7 +386,7 @@ theorem coveringNumber_weightedSmoothClass_empiricalL2_le {d s : ℕ} [NeZero d]
     have hex : ∃ f' : weightedSmoothClass d s C, codeF f' = codeF fS := ⟨fS, rfl⟩
     let f' : weightedSmoothClass d s C := hex.choose
     have hcode_eq : codeF f' = codeF fS := hex.choose_spec
-    have hrep_eq : repEmp (codeF fS) = toEmpiricalL2 x f'.1 := by
+    have hrep_eq : repEmp (codeF fS) = toEmpiricalL2 x f'.val := by
       simp only [repEmp, hex, ↓reduceDIte, f']
     rw [Metric.mem_closedBall, hrep_eq, Real.coe_toNNReal ε hε.le, dist_toEmpiricalL2]
     refine le_of_sq_le_sq ?_ hε.le
@@ -397,7 +397,7 @@ theorem coveringNumber_weightedSmoothClass_empiricalL2_le {d s : ℕ} [NeZero d]
     refine (Finset.sum_le_sum fun m hm ↦ ?_).trans hsum_peps
     let mS : activeShells := ⟨m, hm⟩
     have hpt : ∀ i ∈ Finset.univ.filter (fun i : κ ↦ shellIdx (x i) = m),
-        (f (x i) - f'.1 (x i)) ^ 2 ≤ (epsShell m) ^ 2 := fun i hi ↦ by
+        (f (x i) - f'.val (x i)) ^ 2 ≤ (epsShell m) ^ 2 := fun i hi ↦ by
       let uQ : QCube m := ⟨x i, (Finset.mem_filter.1 hi).2 ▸ hQ_mem_of_shell (x i)⟩
       have hd1 := hcodeF_dist fS mS uQ; have hd2 := hcodeF_dist f' mS uQ
       rw [(congr_fun hcode_eq mS).symm] at hd1; rw [abs_le] at hd1 hd2
@@ -431,9 +431,9 @@ theorem coveringNumber_weightedSmoothClass_empiricalL2_le {d s : ℕ} [NeZero d]
             Real.log_le_log (Nat.cast_pos.2 hpos_N) (Nat.cast_le.2 htonat_le)
         _ = ∑ m : activeShells, Real.log ((NetM m).card : ℝ) := by
             rw [Nat.cast_prod, Real.log_prod fun m _ ↦ Nat.cast_ne_zero.2 (hNetM_pos m).ne']
-        _ ≤ ∑ m : activeShells, K_sd * (1 + (2 * rCube m.1) ^ d) *
-              (M_scale m.1 / (epsShell m.1 / 2)) ^ ((d : ℝ) / s) :=
-            Finset.sum_le_sum fun m _ ↦ by rw [hNetM_card m]; exact (hKT_m m.1 m.2).2
+        _ ≤ ∑ m : activeShells, K_sd * (1 + (2 * rCube m.val) ^ d) *
+              (M_scale m.val / (epsShell m.val / 2)) ^ ((d : ℝ) / s) :=
+            Finset.sum_le_sum fun m _ ↦ by rw [hNetM_card m]; exact (hKT_m m.val m.property).2
         _ = ∑ m ∈ activeShells, K_sd * (1 + (2 * rCube m) ^ d) * (M_scale m / (epsShell m / 2)) ^
             ((d : ℝ) / s) := Finset.sum_coe_sort activeShells (fun m ↦ K_sd * (1 + (2 * rCube m) ^
             d) * (M_scale m / (epsShell m / 2)) ^ ((d : ℝ) / s))
@@ -487,7 +487,7 @@ theorem coveringNumber_weightedSmoothClass_empiricalL2_le {d s : ℕ} [NeZero d]
             hd_rpos.le (Nat.one_le_cast.2 hs))) (Nat.cast_nonneg ps)
         have hr_pow_eq : (Real.exp (-(((m - 1 : ℕ) : ℝ) / (12 * (d : ℝ))))) ^ ((d : ℝ) / s) = r_exp
             ^ (m - 1) := by
-          rw [← Real.exp_mul, hr_exp, ← Real.exp_nat_mul]; congr 1; ring
+          rw [← Real.exp_mul, hr_exp, ← Real.exp_natCast_mul]; congr 1; ring
         rw [hL_exp, hr_pow_eq]
         exact mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_left hm_exp (by positivity)) (by positivity)
@@ -927,8 +927,8 @@ private lemma exists_countable_subset_empiricalSupDiscrepancy_eq {d : ℕ} {κ :
   obtain ⟨D_sub, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense S_map
   obtain ⟨seqS, hseqS⟩ := hD_count.exists_eq_range
     (hD_dense.nonempty_iff.2 ⟨⟨⟨f₀, hℱ_cont f₀ hf₀⟩, hf₀⟩⟩)
-  let g_seq : ℕ → EuclideanSpace ℝ (Fin d) → ℝ := fun n ↦ (seqS n).1
-  have hg_mem : ∀ n, g_seq n ∈ ℱ := fun n ↦ (seqS n).2; refine ⟨g_seq, hg_mem, fun x ↦ ?_⟩
+  let g_seq : ℕ → EuclideanSpace ℝ (Fin d) → ℝ := fun n ↦ (seqS n).val
+  have hg_mem : ∀ n, g_seq n ∈ ℱ := fun n ↦ (seqS n).property; refine ⟨g_seq, hg_mem, fun x ↦ ?_⟩
   have hbdd_F := bddAbove_empiricalDiscrepancy_of_dom P (ℱ := ℱ) x hdom_int
     (fun f hf i ↦ hdom f hf (x i)) (fun f hf ↦ ae_of_all P (hdom f hf))
   have hbdd_g := bddAbove_empiricalDiscrepancy_of_dom P (ℱ := range g_seq) x hdom_int
@@ -938,15 +938,16 @@ private lemma exists_countable_subset_empiricalSupDiscrepancy_eq {d : ℕ} {κ :
   refine empiricalSupDiscrepancy_le_of_forall (empiricalSupDiscrepancy_nonneg P (range g_seq) x)
     fun f hf ↦ ?_
   obtain ⟨u_seq, hu_mem, hu_tend⟩ := mem_closure_iff_seq_limit.1 (hD_dense ⟨⟨f, hℱ_cont f hf⟩, hf⟩)
-  have hpt_tend : ∀ y, Tendsto (fun m ↦ ((u_seq m).1 : C(EuclideanSpace ℝ (Fin d), ℝ)) y)
+  have hpt_tend : ∀ y, Tendsto (fun m ↦ ((u_seq m).val : C(EuclideanSpace ℝ (Fin d), ℝ)) y)
       atTop (𝓝 (f y)) := fun y ↦
-    tendsto_eval_of_compactOpen (continuous_subtype_val.continuousAt.tendsto.comp hu_tend) y
+    tendsto_eval_of_compactOpen (continuous_subtypeVal.continuousAt.tendsto.comp hu_tend) y
   refine le_of_tendsto (tendsto_abs_emp_sub_integral P x hdom_int (fun m ↦ ((u_seq
-    m).1.continuous).aestronglyMeasurable) (fun m ↦ ae_of_all P (hdom _ (u_seq m).2)) (fun i ↦
+    m).val.continuous).aestronglyMeasurable) (fun m ↦ ae_of_all P (hdom _ (u_seq m).property))
+        (fun i ↦
     hpt_tend (x i)) (ae_of_all P hpt_tend)) (Eventually.of_forall fun m ↦ ?_)
   rcases (hseqS ▸ hu_mem m : u_seq m ∈ range seqS) with ⟨n, hn⟩
   exact abs_sub_le_empiricalSupDiscrepancy hbdd_g
-    ⟨n, congrArg (fun z : S_map ↦ (z.1 : EuclideanSpace ℝ (Fin d) → ℝ)) hn⟩
+    ⟨n, congrArg (fun z : S_map ↦ (z.val : EuclideanSpace ℝ (Fin d) → ℝ)) hn⟩
 private lemma exists_countable_compact_empiricalSupDiscrepancy_eq {d : ℕ} {κ : Type*} [Fintype κ]
     (P : Measure (EuclideanSpace ℝ (Fin d))) [IsProbabilityMeasure P] {K : Set (EuclideanSpace ℝ
     (Fin d))} (hK_comp : IsCompact K) (hPKc : P Kᶜ = 0) {ℱ : Set (EuclideanSpace ℝ (Fin d) → ℝ)}
@@ -956,11 +957,11 @@ private lemma exists_countable_compact_empiricalSupDiscrepancy_eq {d : ℕ} {κ 
     empiricalSupDiscrepancy P ℱ x = empiricalSupDiscrepancy P (range fun n ↦ K.indicator (f_rep n))
     x := by
   let _ : CompactSpace K := isCompact_iff_compactSpace.1 hK_comp
-  let S_K : Set C(K, ℝ) := {φ | ∃ f ∈ ℱ, ∀ u : K, φ u = f u.1}; rcases hℱ_ne with ⟨f₀, hf₀⟩
+  let S_K : Set C(K, ℝ) := {φ | ∃ f ∈ ℱ, ∀ u : K, φ u = f u.val}; rcases hℱ_ne with ⟨f₀, hf₀⟩
   obtain ⟨D_sub, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense S_K
   obtain ⟨seqS, hseqS⟩ := hD_count.exists_eq_range (hD_dense.nonempty_iff.2
-    ⟨⟨⟨fun u ↦ f₀ u.1, (hℱ_cont f₀ hf₀).comp continuous_subtype_val⟩, ⟨f₀, hf₀, fun _ ↦ rfl⟩⟩⟩)
-  choose f_rep hf_rep_mem hf_rep_eq using fun n : ℕ ↦ (seqS n).2
+    ⟨⟨⟨fun u ↦ f₀ u.val, (hℱ_cont f₀ hf₀).comp continuous_subtypeVal⟩, ⟨f₀, hf₀, fun _ ↦ rfl⟩⟩⟩)
+  choose f_rep hf_rep_mem hf_rep_eq using fun n : ℕ ↦ (seqS n).property
   let h_seq (n : ℕ) : EuclideanSpace ℝ (Fin d) → ℝ := K.indicator (f_rep n)
   have hH_meas : ∀ n, Measurable (h_seq n) := fun n ↦
     (hℱ_cont _ (hf_rep_mem n)).measurable.indicator hK_comp.isClosed.measurableSet
@@ -981,15 +982,15 @@ private lemma exists_countable_compact_empiricalSupDiscrepancy_eq {d : ℕ} {κ 
   · refine empiricalSupDiscrepancy_le_of_forall
       (empiricalSupDiscrepancy_nonneg P (range h_seq) x) fun f hf ↦ ?_
     obtain ⟨u_seq, hu_mem, hu_tend⟩ := mem_closure_iff_seq_limit.1 (hD_dense
-      ⟨⟨fun u ↦ f u.1, (hℱ_cont f hf).comp continuous_subtype_val⟩, ⟨f, hf, fun _ ↦ rfl⟩⟩)
+      ⟨⟨fun u ↦ f u.val, (hℱ_cont f hf).comp continuous_subtypeVal⟩, ⟨f, hf, fun _ ↦ rfl⟩⟩)
     choose idx_m hidx_m using fun m : ℕ ↦ (hseqS ▸ hu_mem m : u_seq m ∈ range seqS)
-    have hpt_K : ∀ u : K, Tendsto (fun m ↦ h_seq (idx_m m) u.1) atTop (𝓝 (f u.1)) := fun u ↦ by
-      have h1 : ∀ m, h_seq (idx_m m) u.1 = ((u_seq m).1 : C(K, ℝ)) u := fun m ↦ by
-        dsimp only [h_seq]; rw [Set.indicator_of_mem u.2, ← hf_rep_eq (idx_m m) u]
-        exact congrArg (fun z : S_K ↦ (z.1 : C(K, ℝ)) u) (hidx_m m)
+    have hpt_K : ∀ u : K, Tendsto (fun m ↦ h_seq (idx_m m) u.val) atTop (𝓝 (f u.val)) := fun u ↦ by
+      have h1 : ∀ m, h_seq (idx_m m) u.val = ((u_seq m).val : C(K, ℝ)) u := fun m ↦ by
+        dsimp only [h_seq]; rw [Set.indicator_of_mem u.property, ← hf_rep_eq (idx_m m) u]
+        exact congrArg (fun z : S_K ↦ (z.val : C(K, ℝ)) u) (hidx_m m)
       simp_rw [h1]
       exact tendsto_eval_of_compactOpen
-        (continuous_subtype_val.continuousAt.tendsto.comp hu_tend) u
+        (continuous_subtypeVal.continuousAt.tendsto.comp hu_tend) u
     exact le_of_tendsto (tendsto_abs_emp_sub_integral P x (integrable_const C) (fun m ↦ (hH_meas
       (idx_m m)).aestronglyMeasurable) (fun m ↦ ae_of_all P (hH_bdd (idx_m m))) (fun i ↦ hpt_K ⟨x
       i, hxK i⟩) (haeK.mono fun y hy ↦ hpt_K ⟨y, hy⟩)) (Eventually.of_forall fun m ↦
@@ -1082,7 +1083,7 @@ theorem integral_empiricalSupDiscrepancy_smoothBall_sq_le {d s : ℕ} [NeZero d]
     let H_N : Set (EuclideanSpace ℝ (Fin d) → ℝ) := h_cl '' ↑(Finset.range (N + 1))
     let SBallK : Set (K →ᵇ ℝ) := {g : K →ᵇ ℝ | ∃ f : EuclideanSpace ℝ (Fin d) → ℝ, ContDiff ℝ s f ∧
       (∀ α : Fin d → ℕ, ∑ i, α i ≤ s → ∀ u ∈ K, |Analysis.euclideanPartialDeriv α f u| ≤ C) ∧ ∀ u :
-      K, g u = f u.1}
+      K, g u = f u.val}
     let embK (g : K →ᵇ ℝ) : EmpiricalL2 x :=
       toEmpiricalL2 x (fun u ↦ if hu : u ∈ K then clampReal ((N + 1 : ℕ) : ℝ) (g ⟨u, hu⟩) else 0)
     have hemb_lip : ∀ g₁ g₂ : K →ᵇ ℝ, dist (embK g₁) (embK g₂) ≤ dist g₁ g₂ := fun g₁ g₂ ↦ by
@@ -1097,7 +1098,7 @@ theorem integral_empiricalSupDiscrepancy_smoothBall_sq_le {d s : ℕ} [NeZero d]
     have hS_sub : toEmpiricalL2 x '' H_N ⊆ embK '' SBallK := by
       rintro _ ⟨_, ⟨k, _, rfl⟩, rfl⟩
       let gK : K →ᵇ ℝ := BoundedContinuousFunction.mkOfCompact
-        ⟨fun u : K ↦ f_rep k u.1, (hf_rep_mem k).1.continuous.comp continuous_subtype_val⟩
+        ⟨fun u : K ↦ f_rep k u.val, (hf_rep_mem k).1.continuous.comp continuous_subtypeVal⟩
       refine ⟨gK, ⟨f_rep k, (hf_rep_mem k).1, (hf_rep_mem k).2,
         fun _ ↦ BoundedContinuousFunction.mkOfCompact_apply _ _⟩, ?_⟩
       dsimp only [embK]; congr 1; ext u; by_cases hu : u ∈ K
@@ -1382,32 +1383,32 @@ theorem exists_weightedSmoothClass_unbounded_covering_at_s_zero (N : ℕ) (hN : 
     Metric.coveringNumber (Real.toNNReal ε) (toEmpiricalL2 x '' weightedSmoothClass 1 0 1) := by
   classical
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  let x : Fin N → EuclideanSpace ℝ (Fin 1) := fun k ↦ WithLp.toLp 2 (fun _ ↦ 2 * (k.1 : ℝ))
+  let x : Fin N → EuclideanSpace ℝ (Fin 1) := fun k ↦ WithLp.toLp 2 (fun _ ↦ 2 * (k.val : ℝ))
   let ε_N : ℝ := 1 / (2 * √(N : ℝ)); have hN_rpos : (0 : ℝ) < N := Nat.cast_pos.2 hN
   refine ⟨x, ε_N, by dsimp only [ε_N]; positivity, fun ε hε hε_le ↦ ?_⟩
-  let hat (k : Fin N) (u : EuclideanSpace ℝ (Fin 1)) : ℝ := max 0 (1 - |u 0 - 2 * (k.1 : ℝ)|)
+  let hat (k : Fin N) (u : EuclideanSpace ℝ (Fin 1)) : ℝ := max 0 (1 - |u 0 - 2 * (k.val : ℝ)|)
   let fn (η : Fin N → Bool) (u : EuclideanSpace ℝ (Fin 1)) : ℝ :=
     ∑ k : Fin N, (if η k then (1 : ℝ) else -1) * hat k u
   have hhat_nonneg : ∀ k u, 0 ≤ hat k u := fun _ _ ↦ le_max_left 0 _
   have hhat_sum_le1 : ∀ u, (∑ k : Fin N, hat k u) ≤ 1 := fun u ↦ by
     by_cases hex : ∃ k₀ : Fin N, 0 < hat k₀ u
     · obtain ⟨k₀, hk₀⟩ := hex
-      have hlt1 : |u 0 - 2 * (k₀.1 : ℝ)| < 1 := by
+      have hlt1 : |u 0 - 2 * (k₀.val : ℝ)| < 1 := by
         by_contra! hge
-        have : max 0 (1 - |u 0 - 2 * (k₀.1 : ℝ)|) = 0 := max_eq_left (by linarith)
+        have : max 0 (1 - |u 0 - 2 * (k₀.val : ℝ)|) = 0 := max_eq_left (by linarith)
         dsimp only [hat] at hk₀; linarith
       have hother0 : ∀ k : Fin N, k ≠ k₀ → hat k u = 0 := fun k hk ↦ by
-        have hk_ne : (k.1 : ℤ) ≠ (k₀.1 : ℤ) := fun h ↦ hk (Fin.ext (Int.ofNat.inj h))
-        have hreal1 : (1 : ℝ) ≤ |(k.1 : ℝ) - (k₀.1 : ℝ)| := by
+        have hk_ne : (k.val : ℤ) ≠ (k₀.val : ℤ) := fun h ↦ hk (Fin.ext (Int.ofNat.inj h))
+        have hreal1 : (1 : ℝ) ≤ |(k.val : ℝ) - (k₀.val : ℝ)| := by
           exact_mod_cast Int.one_le_abs (sub_ne_zero.2 hk_ne)
-        have hdist_ge2 : (2 : ℝ) ≤ |2 * (k.1 : ℝ) - 2 * (k₀.1 : ℝ)| := by
-          rw [show 2 * (k.1 : ℝ) - 2 * (k₀.1 : ℝ) = 2 * ((k.1 : ℝ) - (k₀.1 : ℝ)) by ring,
+        have hdist_ge2 : (2 : ℝ) ≤ |2 * (k.val : ℝ) - 2 * (k₀.val : ℝ)| := by
+          rw [show 2 * (k.val : ℝ) - 2 * (k₀.val : ℝ) = 2 * ((k.val : ℝ) - (k₀.val : ℝ)) by ring,
             abs_mul, abs_of_pos zero_lt_two]; linarith
-        have htri := abs_sub_le (2 * (k.1 : ℝ)) (u 0) (2 * (k₀.1 : ℝ))
-        rw [abs_sub_comm (2 * (k.1 : ℝ)) (u 0)] at htri; exact max_eq_left (by linarith)
+        have htri := abs_sub_le (2 * (k.val : ℝ)) (u 0) (2 * (k₀.val : ℝ))
+        rw [abs_sub_comm (2 * (k.val : ℝ)) (u 0)] at htri; exact max_eq_left (by linarith)
       rw [Finset.sum_eq_single k₀ (fun k _ hk ↦ hother0 k hk)
         (fun h ↦ (h (Finset.mem_univ k₀)).elim)]
-      dsimp only [hat]; exact max_le zero_le_one (by linarith [abs_nonneg (u 0 - 2 * (k₀.1 : ℝ))])
+      dsimp only [hat]; exact max_le zero_le_one (by linarith [abs_nonneg (u 0 - 2 * (k₀.val : ℝ))])
     · push Not at hex; simp [fun k ↦ le_antisymm (hex k) (hhat_nonneg k u)]
   have hfn_mem : ∀ η : Fin N → Bool, fn η ∈ weightedSmoothClass 1 0 1 := fun η ↦ by
     have hcont : Continuous (fn η) := by
@@ -1425,11 +1426,12 @@ theorem exists_weightedSmoothClass_unbounded_covering_at_s_zero (N : ℕ) (hN : 
       fn η (x j) = if η j then 1 else -1 := fun η j ↦ by
     dsimp only [fn]; rw [Finset.sum_eq_single j]
     · simp [hat, x]
-    · intro k _ hkj; have hk_ne : (k.1 : ℤ) ≠ (j.1 : ℤ) := fun h ↦ hkj (Fin.ext (Int.ofNat.inj h))
-      have habs1 : (1 : ℝ) ≤ |(j.1 : ℝ) - (k.1 : ℝ)| := by
+    · intro k _ hkj; have hk_ne : (k.val : ℤ) ≠ (j.val : ℤ) :=
+        fun h ↦ hkj (Fin.ext (Int.ofNat.inj h))
+      have habs1 : (1 : ℝ) ≤ |(j.val : ℝ) - (k.val : ℝ)| := by
         exact_mod_cast Int.one_le_abs (sub_ne_zero.2 hk_ne.symm)
-      have hge2 : (2 : ℝ) ≤ |2 * (j.1 : ℝ) - 2 * (k.1 : ℝ)| := by
-        rw [show 2 * (j.1 : ℝ) - 2 * (k.1 : ℝ) = 2 * ((j.1 : ℝ) - (k.1 : ℝ)) by ring,
+      have hge2 : (2 : ℝ) ≤ |2 * (j.val : ℝ) - 2 * (k.val : ℝ)| := by
+        rw [show 2 * (j.val : ℝ) - 2 * (k.val : ℝ) = 2 * ((j.val : ℝ) - (k.val : ℝ)) by ring,
           abs_mul, abs_of_pos zero_lt_two]; linarith
       have hhat0 : hat k (x j) = 0 := by dsimp only [hat, x]; exact max_eq_left (by linarith)
       rw [hhat0, mul_zero]
@@ -1445,11 +1447,8 @@ theorem exists_weightedSmoothClass_unbounded_covering_at_s_zero (N : ℕ) (hN : 
       Fintype.card_fin]
     have hj_sq : (fn η₁ (x j₀) - fn η₂ (x j₀)) ^ 2 = 4 := by
       rw [hfn_eval η₁ j₀, hfn_eval η₂ j₀]
-      cases h1 : η₁ j₀ <;> cases h2 : η₂ j₀
-      · exact (hj₀ (h1.trans h2.symm)).elim
-      · norm_num
-      · norm_num
-      · exact (hj₀ (h1.trans h2.symm)).elim
+      cases h1 : η₁ j₀ <;> cases h2 : η₂ j₀ <;>
+        first | exact (hj₀ (h1.trans h2.symm)).elim | norm_num
     have hsum4 : (4 : ℝ) ≤ ∑ i : Fin N, (fn η₁ (x i) - fn η₂ (x i)) ^ 2 := by
       rw [← hj_sq]
       exact Finset.single_le_sum (f := fun i : Fin N ↦ (fn η₁ (x i) - fn η₂ (x i)) ^ 2)
@@ -1460,7 +1459,7 @@ theorem exists_weightedSmoothClass_unbounded_covering_at_s_zero (N : ℕ) (hN : 
   intro C_net _ hcov
   by_cases hfin_net : C_net.Finite
   · have hex_c : ∀ η : Fin N → Bool, ∃ c : hfin_net.toFinset,
-        dist (toEmpiricalL2 x (fn η)) c.1 ≤ ε := fun η ↦ by
+        dist (toEmpiricalL2 x (fn η)) c.val ≤ ε := fun η ↦ by
       rcases Set.mem_iUnion₂.1 (hcov.subset_iUnion_closedBall ⟨fn η, hfn_mem η, rfl⟩) with
         ⟨c, hc, hd⟩
       rw [Metric.mem_closedBall, Real.coe_toNNReal ε hε.le] at hd
@@ -1470,7 +1469,7 @@ theorem exists_weightedSmoothClass_unbounded_covering_at_s_zero (N : ℕ) (hN : 
       by_contra hne
       have hd1 := hpickC η₁; have hd2 := hpickC η₂; rw [heq] at hd1
       have htri := (dist_triangle_right (toEmpiricalL2 x (fn η₁)) (toEmpiricalL2 x (fn η₂))
-        (pickC η₂).1).trans (add_le_add hd1 hd2)
+        (pickC η₂).val).trans (add_le_add hd1 hd2)
       have h2ε : 2 * ε ≤ 1 / √(N : ℝ) := (mul_le_mul_of_nonneg_left hε_le zero_le_two).trans_eq
           (by dsimp only [ε_N]; field_simp [hN_rpos.ne'])
       linarith [hsep_dist η₁ η₂ hne, div_lt_div_of_pos_right one_lt_two (Real.sqrt_pos.2 hN_rpos)]

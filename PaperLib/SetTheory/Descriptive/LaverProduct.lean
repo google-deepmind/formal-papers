@@ -61,6 +61,12 @@ $\prod_{m \in \mathbb{N}} P_m$ and is globally nondecreasing or globally nonincr
 - `Descriptive.laver_baireMeasurable`, `Descriptive.laver_borelMeasurable`:
   universe-polymorphic extensions to Baire-measurable and Borel measurable sequences on countable
   products of nonempty perfect Polish spaces.
+
+## References
+
+* Waldemar Hołubowski, Sławomir Kusiński, *On the methods of reduction of some types of
+  Marczewski-Burstin measurable functions to continuous functions on products of perfect sets*,
+  arXiv:2506.06458 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +84,8 @@ private noncomputable def strictMonoSubseqAux {α : Type*} [LinearOrder α] (u :
     (M : ℕ) (hnoPeak : ∀ n : ℕ, M < n → ∃ m : ℕ, n < m ∧ u n ≤ u m) :
     ℕ → {m : ℕ // M < m} :=
   Nat.rec ⟨M + 1, Nat.lt_succ_self M⟩ fun _ cur ↦
-    ⟨(hnoPeak cur.1 cur.2).choose, lt_trans cur.2 (hnoPeak cur.1 cur.2).choose_spec.1⟩
+    ⟨(hnoPeak cur.val cur.property).choose, lt_trans cur.property
+        (hnoPeak cur.val cur.property).choose_spec.1⟩
 
 private lemma exists_infSubNat_monotone_or_antitone {α : Type*} [LinearOrder α] (u : ℕ → α) :
     ∃ N : InfSubNat, Monotone (u ∘ N.enum) ∨ Antitone (u ∘ N.enum) := by
@@ -98,9 +105,9 @@ private lemma exists_infSubNat_monotone_or_antitone {α : Type*} [LinearOrder α
       have hne : n ≠ m := fun h ↦ by subst h; exact lt_irrefl _ hlt
       exact ⟨m, lt_of_le_of_ne hnm hne, hlt.le⟩
     let ψ : ℕ → {m : ℕ // M < m} := strictMonoSubseqAux u M hnoPeak
-    let φ : ℕ → ℕ := fun k ↦ (ψ k).1
+    let φ : ℕ → ℕ := fun k ↦ (ψ k).val
     have hφ_step : ∀ k : ℕ, φ k < φ (k + 1) ∧ u (φ k) ≤ u (φ (k + 1)) := fun k ↦
-      (hnoPeak (ψ k).1 (ψ k).2).choose_spec
+      (hnoPeak (ψ k).val (ψ k).property).choose_spec
     have hφ_strict : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦ (hφ_step k).1
     have hu_mono : Monotone (u ∘ φ) := monotone_nat_of_le_succ fun k ↦ (hφ_step k).2
     let N : InfSubNat := InfSubNat.ofStrictMono φ hφ_strict
@@ -113,16 +120,18 @@ private lemma exists_tendsto_of_monotone_or_antitone_unitInterval (v : ℕ → u
     ∃ c : unitInterval, Tendsto (fun k ↦ (v k : ℝ)) atTop (𝓝 (c : ℝ)) := by
   rcases hv with hmono | hanti
   · have hmonoR : Monotone (fun k ↦ (v k : ℝ)) := fun _ _ h ↦ hmono h
-    have hbdd : BddAbove (Set.range fun k ↦ (v k : ℝ)) := ⟨1, by rintro _ ⟨k, rfl⟩; exact (v k).2.2⟩
+    have hbdd : BddAbove (Set.range fun k ↦ (v k : ℝ)) :=
+        ⟨1, by rintro _ ⟨k, rfl⟩; exact (v k).property.2⟩
     let cR : ℝ := ⨆ k : ℕ, (v k : ℝ)
-    have hc0 : 0 ≤ cR := le_trans (v 0).2.1 (le_ciSup hbdd 0)
-    have hc1 : cR ≤ 1 := ciSup_le fun k ↦ (v k).2.2
+    have hc0 : 0 ≤ cR := le_trans (v 0).property.1 (le_ciSup hbdd 0)
+    have hc1 : cR ≤ 1 := ciSup_le fun k ↦ (v k).property.2
     exact ⟨⟨cR, hc0, hc1⟩, tendsto_atTop_ciSup hmonoR hbdd⟩
   · have hantiR : Antitone (fun k ↦ (v k : ℝ)) := fun _ _ h ↦ hanti h
-    have hbdd : BddBelow (Set.range fun k ↦ (v k : ℝ)) := ⟨0, by rintro _ ⟨k, rfl⟩; exact (v k).2.1⟩
+    have hbdd : BddBelow (Set.range fun k ↦ (v k : ℝ)) :=
+        ⟨0, by rintro _ ⟨k, rfl⟩; exact (v k).property.1⟩
     let cR : ℝ := ⨅ k : ℕ, (v k : ℝ)
-    have hc0 : 0 ≤ cR := le_ciInf fun k ↦ (v k).2.1
-    have hc1 : cR ≤ 1 := le_trans (ciInf_le hbdd 0) (v 0).2.2
+    have hc0 : 0 ≤ cR := le_ciInf fun k ↦ (v k).property.1
+    have hc1 : cR ≤ 1 := le_trans (ciInf_le hbdd 0) (v 0).property.2
     exact ⟨⟨cR, hc0, hc1⟩, tendsto_atTop_ciInf hantiR hbdd⟩
 
 private lemma isClosed_cylinder_compl_finset (F : Finset (ℕ × ℕ)) (m : ℕ) :
@@ -197,7 +206,7 @@ theorem laver_finite_support (F : Finset (ℕ × ℕ))
   refine ⟨N, P, fun _ ↦ c, ?_, continuous_const.continuousOn, ?_, ?_⟩
   · intro m
     have hperf := perfect_cylinder_compl_finset F m
-    exact ⟨hperf.closed.isCompact, hperf, ⟨fun _ ↦ false, fun _ _ ↦ rfl⟩⟩
+    exact ⟨hperf.isClosed.isCompact, hperf, ⟨fun _ ↦ false, fun _ _ ↦ rfl⟩⟩
   · rw [Metric.tendstoUniformlyOn_iff]
     intro ε hε
     filter_upwards [Metric.tendsto_nhds.mp hc ε hε] with k hk x hx
@@ -312,10 +321,10 @@ private lemma perfect_image_of_continuous_injective {X Y : Type*}
     [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Y] [T2Space Y]
     {e : X → Y} (he_cont : Continuous e) (he_inj : Injective e)
     {C : Set X} (hC : Perfect C) : Perfect (e '' C) := by
-  refine ⟨(hC.closed.isCompact.image he_cont).isClosed, preperfect_iff_nhds.mpr ?_⟩
+  refine ⟨(hC.isClosed.isCompact.image he_cont).isClosed, preperfect_iff_nhds.mpr ?_⟩
   rintro _ ⟨x, hxC, rfl⟩ V hV
   have hpre : e ⁻¹' V ∈ 𝓝 x := he_cont.continuousAt.preimage_mem_nhds hV
-  obtain ⟨x', ⟨hx'V, hx'C⟩, hx'ne⟩ := preperfect_iff_nhds.mp hC.acc x hxC (e ⁻¹' V) hpre
+  obtain ⟨x', ⟨hx'V, hx'C⟩, hx'ne⟩ := preperfect_iff_nhds.mp hC.preperfect x hxC (e ⁻¹' V) hpre
   exact ⟨e x', ⟨hx'V, Set.mem_image_of_mem e hx'C⟩, he_inj.ne hx'ne⟩
 
 private def defaultLenList : (k : ℕ) → {l : List Bool // l.length = k}
@@ -324,8 +333,8 @@ private def defaultLenList : (k : ℕ) → {l : List Bool // l.length = k}
 private def allLenLists : (k : ℕ) → List {l : List Bool // l.length = k}
   | 0 => [⟨[], rfl⟩]
   | k + 1 =>
-    (allLenLists k).map (fun v ↦ ⟨false :: v.1, by simp [v.2]⟩) ++
-      (allLenLists k).map (fun v ↦ ⟨true :: v.1, by simp [v.2]⟩)
+    (allLenLists k).map (fun v ↦ ⟨false :: v.val, by simp [v.property]⟩) ++
+      (allLenLists k).map (fun v ↦ ⟨true :: v.val, by simp [v.property]⟩)
 
 private lemma mem_allLenLists : ∀ {k : ℕ} (v : {l : List Bool // l.length = k}),
     v ∈ allLenLists k
@@ -369,7 +378,7 @@ private lemma mem_boxesUpTo_self (n : ℕ) (α : ∀ m : ℕ, {l : List Bool // 
   mem_boxesUpTo n n α fun m hm ↦ by
     have hzero : n - m = 0 := Nat.sub_eq_zero_of_le hm
     apply Subtype.ext
-    have hlen : (α m).1.length = 0 := (α m).2.trans hzero
+    have hlen : (α m).val.length = 0 := (α m).property.trans hzero
     simp [defaultLenList, hzero, List.length_eq_zero_iff.mp hlen]
 
 private structure FusionStage.{u} (Q : ℕ → Type u) [∀ m, TopologicalSpace (Q m)] (n : ℕ) where
@@ -491,12 +500,12 @@ private noncomputable def splitFusionStage.{u} {Q : ℕ → Type u} [∀ m, Metr
     [∀ m, PerfectSpace (Q m)] {n : ℕ} (R : FusionStage Q n) : FusionStage Q (n + 1) where
   sets m w :=
     if hm : m ≤ n then
-      have hne : w.1 ≠ [] := by
+      have hne : w.val ≠ [] := by
         intro hnil
-        have hw := w.2
+        have hw := w.property
         simp [hnil] at hw
         omega
-      splitChildren R m ⟨w.1.tail, by have hw := w.2; simp; omega⟩ (w.1.head hne)
+      splitChildren R m ⟨w.val.tail, by have hw := w.property; simp; omega⟩ (w.val.head hne)
     else
       R.sets m ⟨[], (Nat.sub_eq_zero_of_le (by omega)).symm⟩
   support := R.support ∪ Finset.range (n + 1)
@@ -817,7 +826,7 @@ theorem laver_continuous (f : ℕ → (ℕ → (ℕ → Bool)) → unitInterval)
   let z₀ : ℕ → (ℕ → Bool) := fun _ _ ↦ false
   have hpre0 : (fun z ↦ (h (N₁.enum K₀) (Φ₂ z) : ℝ)) ⁻¹'
       Metric.ball (h (N₁.enum K₀) (Φ₂ z₀) : ℝ) (1 / 4) ∈ 𝓝 z₀ :=
-    (continuous_subtype_val.comp
+    (continuous_subtypeVal.comp
       ((hh_cont (N₁.enum K₀)).comp hΦ₂_cont)).continuousAt.preimage_mem_nhds
       (Metric.ball_mem_nhds _ (by norm_num))
   rw [nhds_pi, Filter.mem_pi'] at hpre0
@@ -882,9 +891,9 @@ theorem laver_continuous (f : ℕ → (ℕ → (ℕ → Bool)) → unitInterval)
   have hg_cont : ContinuousOn g (Set.univ.pi P) := by
     rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
     refine hunif_N₁.continuousOn (Filter.Eventually.of_forall fun k ↦ ?_).frequently
-    exact (continuous_subtype_val.comp (hf (N₀.enum (N₁.enum k)))).continuousOn
+    exact (continuous_subtypeVal.comp (hf (N₀.enum (N₁.enum k)))).continuousOn
   have hP_compact : IsCompact (Set.univ.pi P) :=
-    isCompact_univ_pi fun m ↦ (hP_perf m).1.closed.isCompact
+    isCompact_univ_pi fun m ↦ (hP_perf m).1.isClosed.isCompact
   have hP_ne : (Set.univ.pi P).Nonempty := ⟨Φ z₀, fun m _ ↦ ⟨z₀ m, fun _ _ ↦ rfl, rfl⟩⟩
   have hthin : ∀ (u : ℕ → ℕ), StrictMono u →
       TendstoUniformlyOn (fun k x ↦ (f (N₀.enum (N₁.enum (u k))) x : ℝ))
@@ -911,8 +920,8 @@ theorem laver_continuous (f : ℕ → (ℕ → (ℕ → Bool)) → unitInterval)
       intro k hk
       let diff : (ℕ → (ℕ → Bool)) → ℝ := fun x ↦ (g x : ℝ) - (f (N₀.enum (N₁.enum k)) x : ℝ)
       have hdiff_cont : ContinuousOn diff (Set.univ.pi P) :=
-        (continuous_subtype_val.comp_continuousOn hg_cont).sub
-          (continuous_subtype_val.comp (hf (N₀.enum (N₁.enum k)))).continuousOn
+        (continuous_subtypeVal.comp_continuousOn hg_cont).sub
+          (continuous_subtypeVal.comp (hf (N₀.enum (N₁.enum k)))).continuousOn
       obtain ⟨x₀, hx₀P, hx₀_min⟩ := hP_compact.exists_isMinOn hP_ne hdiff_cont
       have hδ : 0 < diff x₀ := sub_pos.mpr (hstrict_lt k hk x₀ hx₀P)
       obtain ⟨J, hJ⟩ := Filter.eventually_atTop.mp
@@ -928,10 +937,11 @@ theorem laver_continuous (f : ℕ → (ℕ → (ℕ → Bool)) → unitInterval)
       linarith
     let uSub : ℕ → {k : ℕ // K₀ ≤ k} :=
       Nat.rec (motive := fun _ ↦ {k : ℕ // K₀ ≤ k}) ⟨K₀, le_rfl⟩ fun _ cur ↦
-        ⟨(hstep cur.1 cur.2).choose, le_trans cur.2 (hstep cur.1 cur.2).choose_spec.1.le⟩
-    let u : ℕ → ℕ := fun t ↦ (uSub t).1
+        ⟨(hstep cur.val cur.property).choose, le_trans cur.property
+            (hstep cur.val cur.property).choose_spec.1.le⟩
+    let u : ℕ → ℕ := fun t ↦ (uSub t).val
     have hu_strict : StrictMono u := strictMono_nat_of_lt_succ fun t ↦
-      (hstep (uSub t).1 (uSub t).2).choose_spec.1
+      (hstep (uSub t).val (uSub t).property).choose_spec.1
     have hN_strict : StrictMono (fun t ↦ N₀.enum (N₁.enum (u t))) :=
       N₀.strictMono_enum.comp (N₁.strictMono_enum.comp hu_strict)
     let N : InfSubNat := InfSubNat.ofStrictMono (fun t ↦ N₀.enum (N₁.enum (u t))) hN_strict
@@ -941,7 +951,7 @@ theorem laver_continuous (f : ℕ → (ℕ → (ℕ → Bool)) → unitInterval)
     · simpa [hN_eq] using hthin u hu_strict
     · have hmon : Monotone (fun t ↦ f (N.enum t) x) := monotone_nat_of_le_succ fun t ↦ by
         rw [hN_eq t, hN_eq (t + 1)]
-        exact (hstep (uSub t).1 (uSub t).2).choose_spec.2 x hx
+        exact (hstep (uSub t).val (uSub t).property).choose_spec.2 x hx
       exact hmon hk
   · by_cases hgt0 : g₁ (Φ₂ z₀) < f'' (N₁.enum K₀) (Φ₂ z₀)
     · have hstrict_gt : ∀ k ≥ K₀, ∀ x ∈ Set.univ.pi P, g x < f (N₀.enum (N₁.enum k)) x := by
@@ -961,8 +971,8 @@ theorem laver_continuous (f : ℕ → (ℕ → (ℕ → Bool)) → unitInterval)
         intro k hk
         let diff : (ℕ → (ℕ → Bool)) → ℝ := fun x ↦ (f (N₀.enum (N₁.enum k)) x : ℝ) - (g x : ℝ)
         have hdiff_cont : ContinuousOn diff (Set.univ.pi P) :=
-          (continuous_subtype_val.comp (hf (N₀.enum (N₁.enum k)))).continuousOn.sub
-            (continuous_subtype_val.comp_continuousOn hg_cont)
+          (continuous_subtypeVal.comp (hf (N₀.enum (N₁.enum k)))).continuousOn.sub
+            (continuous_subtypeVal.comp_continuousOn hg_cont)
         obtain ⟨x₀, hx₀P, hx₀_min⟩ := hP_compact.exists_isMinOn hP_ne hdiff_cont
         have hδ : 0 < diff x₀ := sub_pos.mpr (hstrict_gt k hk x₀ hx₀P)
         obtain ⟨J, hJ⟩ := Filter.eventually_atTop.mp
@@ -979,10 +989,11 @@ theorem laver_continuous (f : ℕ → (ℕ → (ℕ → Bool)) → unitInterval)
         linarith
       let uSub : ℕ → {k : ℕ // K₀ ≤ k} :=
         Nat.rec (motive := fun _ ↦ {k : ℕ // K₀ ≤ k}) ⟨K₀, le_rfl⟩ fun _ cur ↦
-          ⟨(hstep cur.1 cur.2).choose, le_trans cur.2 (hstep cur.1 cur.2).choose_spec.1.le⟩
-      let u : ℕ → ℕ := fun t ↦ (uSub t).1
+          ⟨(hstep cur.val cur.property).choose, le_trans cur.property
+              (hstep cur.val cur.property).choose_spec.1.le⟩
+      let u : ℕ → ℕ := fun t ↦ (uSub t).val
       have hu_strict : StrictMono u := strictMono_nat_of_lt_succ fun t ↦
-        (hstep (uSub t).1 (uSub t).2).choose_spec.1
+        (hstep (uSub t).val (uSub t).property).choose_spec.1
       have hN_strict : StrictMono (fun t ↦ N₀.enum (N₁.enum (u t))) :=
         N₀.strictMono_enum.comp (N₁.strictMono_enum.comp hu_strict)
       let N : InfSubNat := InfSubNat.ofStrictMono (fun t ↦ N₀.enum (N₁.enum (u t))) hN_strict
@@ -992,7 +1003,7 @@ theorem laver_continuous (f : ℕ → (ℕ → (ℕ → Bool)) → unitInterval)
       · simpa [hN_eq] using hthin u hu_strict
       · have hanti : Antitone (fun t ↦ f (N.enum t) x) := antitone_nat_of_succ_le fun t ↦ by
           rw [hN_eq t, hN_eq (t + 1)]
-          exact (hstep (uSub t).1 (uSub t).2).choose_spec.2 x hx
+          exact (hstep (uSub t).val (uSub t).property).choose_spec.2 x hx
         exact hanti hk
     · have heq_all : ∀ k ≥ K₀, ∀ x ∈ Set.univ.pi P, f (N₀.enum (N₁.enum k)) x = g x := by
         intro k hk x hx
@@ -1079,10 +1090,10 @@ theorem laver_continuous_perfectCube.{u}
   have hg_cont : ContinuousOn g (Set.univ.pi P) := by
     rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
     refine hunif.continuousOn (Filter.Eventually.of_forall fun k ↦ ?_).frequently
-    exact continuous_subtype_val.comp_continuousOn ((hf (N.enum k)).mono hP_sub)
+    exact continuous_subtypeVal.comp_continuousOn ((hf (N.enum k)).mono hP_sub)
   refine ⟨N, P, g, ?_, hg_cont, hunif, ?_⟩
   · intro m
-    refine ⟨((hP₀ m).1.closed.isCompact.image (he_cont m)),
+    refine ⟨((hP₀ m).1.isClosed.isCompact.image (he_cont m)),
       perfect_image_of_continuous_injective (he_cont m) (he_inj m) (hP₀ m).1,
       (hP₀ m).2.image (e m), ?_⟩
     rintro _ ⟨w, -, rfl⟩

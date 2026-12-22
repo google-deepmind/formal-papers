@@ -248,10 +248,10 @@ def altBilinSubmoduleEquiv :
   map_smul' c A := by
     ext x y
     simp
-  invFun ω := (LinearMap.BilinMap.mem_altSubmodule_iff.mp ω.2).toAlternatingMap
+  invFun ω := (LinearMap.BilinMap.mem_altSubmodule_iff.mp ω.property).toAlternatingMap
   left_inv A := A.toAlternatingMap_isAlt_toBilinMap
   right_inv ω :=
-    Subtype.ext (LinearMap.BilinMap.mem_altSubmodule_iff.mp ω.2).toBilinMap_toAlternatingMap
+    Subtype.ext (LinearMap.BilinMap.mem_altSubmodule_iff.mp ω.property).toBilinMap_toAlternatingMap
 
 /-- Coercing `AlternatingMap.altBilinSubmoduleEquiv R V N A` to an `R`-bilinear map recovers
 `A.toMultilinearMap.toBilinMap`. -/
@@ -266,7 +266,7 @@ theorem coe_altBilinSubmoduleEquiv_apply (A : V [⋀^Fin 2]→ₗ[R] N) :
 @[simp]
 theorem altBilinSubmoduleEquiv_symm_apply (ω : LinearMap.BilinMap.altSubmodule R V N) :
     (altBilinSubmoduleEquiv R V N).symm ω =
-      (LinearMap.BilinMap.mem_altSubmodule_iff.mp ω.2).toAlternatingMap :=
+      (LinearMap.BilinMap.mem_altSubmodule_iff.mp ω.property).toAlternatingMap :=
   rfl
 
 end AlternatingMap

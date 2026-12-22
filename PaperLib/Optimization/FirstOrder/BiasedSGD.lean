@@ -102,7 +102,7 @@ theorem stochasticTraj_succ_of_ge {T : ℕ} {α H : Type*} (x₀ : H) (step : �
   simp [stochasticTraj, not_lt.mpr ht]
 
 private theorem stochasticTraj_congr {T : ℕ} {α H : Type*} (x₀ : H) (step : ℕ → H → α → H) :
-    ∀ (t : ℕ) {ω₁ ω₂ : Fin T → α}, (∀ j : Fin T, j.1 < t → ω₁ j = ω₂ j) →
+    ∀ (t : ℕ) {ω₁ ω₂ : Fin T → α}, (∀ j : Fin T, j.val < t → ω₁ j = ω₂ j) →
       stochasticTraj x₀ step t ω₁ = stochasticTraj x₀ step t ω₂
   | 0, _, _, _ => rfl
   | t + 1, _, _, h => by
@@ -116,10 +116,10 @@ private theorem stochasticTraj_congr {T : ℕ} {α H : Type*} (x₀ : H) (step :
 
 private theorem stochasticTraj_succ_update_self {T : ℕ} {α H : Type*} (x₀ : H)
     (step : ℕ → H → α → H) (i : Fin T) (ω : Fin T → α) (s : α) :
-    stochasticTraj x₀ step (i.1 + 1) (Function.update ω i s) =
-      step i.1 (stochasticTraj x₀ step i.1 ω) s := by
+    stochasticTraj x₀ step (i.val + 1) (Function.update ω i s) =
+      step i.val (stochasticTraj x₀ step i.val ω) s := by
   classical
-  rw [stochasticTraj_succ_of_lt x₀ step i.2, stochasticTraj_congr x₀ step i.1 fun _ hj ↦
+  rw [stochasticTraj_succ_of_lt x₀ step i.isLt, stochasticTraj_congr x₀ step i.val fun _ hj ↦
     Function.update_of_ne (Fin.ne_of_val_ne (Nat.ne_of_lt hj)) _ _]
   simp only [Function.update_self]
 
@@ -131,58 +131,58 @@ theorem stochasticTraj_average_bound {T : ℕ} {α H : Type*} [MeasurableSpace �
     (hF_int : ∀ t ≤ T,
       Integrable (fun ω ↦ F (stochasticTraj x₀ step t ω)) (Measure.pi fun _ : Fin T ↦ ρ))
     (hψ_int : ∀ t : Fin T,
-      Integrable (fun ω ↦ ψ (stochasticTraj x₀ step t.1 ω)) (Measure.pi fun _ : Fin T ↦ ρ))
-    (hone : ∀ (t : Fin T) (x : H), Integrable (fun s ↦ F (step t.1 x s)) ρ →
-      ψ x ≤ W * (F x - ∫ s, F (step t.1 x s) ∂ρ) + R) :
+      Integrable (fun ω ↦ ψ (stochasticTraj x₀ step t.val ω)) (Measure.pi fun _ : Fin T ↦ ρ))
+    (hone : ∀ (t : Fin T) (x : H), Integrable (fun s ↦ F (step t.val x s)) ρ →
+      ψ x ≤ W * (F x - ∫ s, F (step t.val x s) ∂ρ) + R) :
     (T : ℝ)⁻¹ * ∑ t : Fin T,
-        ∫ ω, ψ (stochasticTraj x₀ step t.1 ω) ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
+        ∫ ω, ψ (stochasticTraj x₀ step t.val ω) ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
       W * (F x₀ - FStar) / (T : ℝ) + R := by
   classical
   set μT : Measure (Fin T → α) := Measure.pi fun _ : Fin T ↦ ρ
   -- Step 1: establish the unconditional one-step expectation inequality via Fubini on `μT × ρ`.
-  have hstep : ∀ i : Fin T, ∫ ω, ψ (stochasticTraj x₀ step i.1 ω) ∂μT ≤
-      W * (∫ ω, F (stochasticTraj x₀ step i.1 ω) ∂μT -
-        ∫ ω, F (stochasticTraj x₀ step (i.1 + 1) ω) ∂μT) + R := fun i ↦ by
+  have hstep : ∀ i : Fin T, ∫ ω, ψ (stochasticTraj x₀ step i.val ω) ∂μT ≤
+      W * (∫ ω, F (stochasticTraj x₀ step i.val ω) ∂μT -
+        ∫ ω, F (stochasticTraj x₀ step (i.val + 1) ω) ∂μT) + R := fun i ↦ by
     let upd : (Fin T → α) × α → (Fin T → α) := fun q ↦ Function.update q.1 i q.2
     have hmp : MeasurePreserving upd (μT.prod ρ) μT :=
       TauCeti.measurePreserving_update_prod_pi (fun _ : Fin T ↦ ρ) i
-    let G : (Fin T → α) → ℝ := fun ω ↦ F (stochasticTraj x₀ step (i.1 + 1) ω)
+    let G : (Fin T → α) → ℝ := fun ω ↦ F (stochasticTraj x₀ step (i.val + 1) ω)
     have hG_map : Integrable G ((μT.prod ρ).map upd) :=
-      hmp.map_eq.symm ▸ hF_int (i.1 + 1) (Nat.succ_le_of_lt i.2)
+      hmp.map_eq.symm ▸ hF_int (i.val + 1) (Nat.succ_le_of_lt i.isLt)
     have hG_prod : Integrable (G ∘ upd) (μT.prod ρ) :=
       (integrable_map_measure hG_map.aestronglyMeasurable hmp.measurable.aemeasurable).mp hG_map
     have hcomp_eq : (G ∘ upd) = fun q : (Fin T → α) × α ↦
-        F (step i.1 (stochasticTraj x₀ step i.1 q.1) q.2) :=
+        F (step i.val (stochasticTraj x₀ step i.val q.1) q.2) :=
       funext fun q ↦ congrArg F (stochasticTraj_succ_update_self x₀ step i q.1 q.2)
     rw [hcomp_eq] at hG_prod
-    have hFub : ∫ ω, F (stochasticTraj x₀ step (i.1 + 1) ω) ∂μT =
-        ∫ ω, (∫ s, F (step i.1 (stochasticTraj x₀ step i.1 ω) s) ∂ρ) ∂μT := by
+    have hFub : ∫ ω, F (stochasticTraj x₀ step (i.val + 1) ω) ∂μT =
+        ∫ ω, (∫ s, F (step i.val (stochasticTraj x₀ step i.val ω) s) ∂ρ) ∂μT := by
       have h1 : ∫ ω, G ω ∂μT = ∫ q, (G ∘ upd) q ∂(μT.prod ρ) := by
         conv_lhs => rw [← hmp.map_eq]
         exact integral_map hmp.measurable.aemeasurable hG_map.aestronglyMeasurable
       rw [h1, hcomp_eq, integral_prod _ hG_prod]
-    let f₀ : (Fin T → α) → ℝ := fun ω ↦ F (stochasticTraj x₀ step i.1 ω)
-    let f₁ : (Fin T → α) → ℝ := fun ω ↦ ∫ s, F (step i.1 (stochasticTraj x₀ step i.1 ω) s) ∂ρ
-    have hf₀ : Integrable f₀ μT := hF_int i.1 i.2.le
+    let f₀ : (Fin T → α) → ℝ := fun ω ↦ F (stochasticTraj x₀ step i.val ω)
+    let f₁ : (Fin T → α) → ℝ := fun ω ↦ ∫ s, F (step i.val (stochasticTraj x₀ step i.val ω) s) ∂ρ
+    have hf₀ : Integrable f₀ μT := hF_int i.val i.isLt.le
     have hf₁ : Integrable f₁ μT := hG_prod.integral_prod_left
     have hsub_int : Integrable (fun ω ↦ W * (f₀ ω - f₁ ω)) μT := (hf₀.sub hf₁).const_mul W
-    have hae : ∀ᵐ ω ∂μT, ψ (stochasticTraj x₀ step i.1 ω) ≤ W * (f₀ ω - f₁ ω) + R := by
+    have hae : ∀ᵐ ω ∂μT, ψ (stochasticTraj x₀ step i.val ω) ≤ W * (f₀ ω - f₁ ω) + R := by
       filter_upwards [hG_prod.prod_right_ae] with ω hω
-      exact hone i (stochasticTraj x₀ step i.1 ω) hω
-    calc ∫ ω, ψ (stochasticTraj x₀ step i.1 ω) ∂μT
+      exact hone i (stochasticTraj x₀ step i.val ω) hω
+    calc ∫ ω, ψ (stochasticTraj x₀ step i.val ω) ∂μT
         ≤ ∫ ω, (W * (f₀ ω - f₁ ω) + R) ∂μT :=
           integral_mono_ae (hψ_int i) (hsub_int.add (integrable_const R)) hae
       _ = W * ((∫ ω, f₀ ω ∂μT) - ∫ ω, f₁ ω ∂μT) + R := by
           rw [integral_add hsub_int (integrable_const R), integral_const_mul]
           rw [integral_sub hf₀ hf₁, integral_const, probReal_univ, smul_eq_mul, one_mul]
-      _ = W * (∫ ω, F (stochasticTraj x₀ step i.1 ω) ∂μT -
-            ∫ ω, F (stochasticTraj x₀ step (i.1 + 1) ω) ∂μT) + R := by rw [hFub]
+      _ = W * (∫ ω, F (stochasticTraj x₀ step i.val ω) ∂μT -
+            ∫ ω, F (stochasticTraj x₀ step (i.val + 1) ω) ∂μT) + R := by rw [hFub]
   -- Step 2: telescope the one-step bounds over `i : Fin T` and apply the lower bound `FStar`.
-  have hsum : ∑ i : Fin T, ∫ ω, ψ (stochasticTraj x₀ step i.1 ω) ∂μT ≤
+  have hsum : ∑ i : Fin T, ∫ ω, ψ (stochasticTraj x₀ step i.val ω) ∂μT ≤
       W * (F x₀ - FStar) + (T : ℝ) * R := by
-    calc ∑ i : Fin T, ∫ ω, ψ (stochasticTraj x₀ step i.1 ω) ∂μT
-        ≤ ∑ i : Fin T, (W * (∫ ω, F (stochasticTraj x₀ step i.1 ω) ∂μT -
-            ∫ ω, F (stochasticTraj x₀ step (i.1 + 1) ω) ∂μT) + R) :=
+    calc ∑ i : Fin T, ∫ ω, ψ (stochasticTraj x₀ step i.val ω) ∂μT
+        ≤ ∑ i : Fin T, (W * (∫ ω, F (stochasticTraj x₀ step i.val ω) ∂μT -
+            ∫ ω, F (stochasticTraj x₀ step (i.val + 1) ω) ∂μT) + R) :=
           Finset.sum_le_sum fun i _ ↦ hstep i
       _ = W * (∫ ω, F (stochasticTraj x₀ step 0 ω) ∂μT -
             ∫ ω, F (stochasticTraj x₀ step T ω) ∂μT) + (T : ℝ) * R := by
@@ -199,7 +199,7 @@ theorem stochasticTraj_average_bound {T : ℕ} {α H : Type*} [MeasurableSpace �
           nlinarith
   -- Step 3: divide by `T > 0`.
   have hTpos : (0 : ℝ) < T := Nat.cast_pos.mpr hT
-  calc (T : ℝ)⁻¹ * ∑ i : Fin T, ∫ ω, ψ (stochasticTraj x₀ step i.1 ω) ∂μT
+  calc (T : ℝ)⁻¹ * ∑ i : Fin T, ∫ ω, ψ (stochasticTraj x₀ step i.val ω) ∂μT
       ≤ (T : ℝ)⁻¹ * (W * (F x₀ - FStar) + (T : ℝ) * R) :=
         mul_le_mul_of_nonneg_left hsum (inv_nonneg.mpr hTpos.le)
     _ = W * (F x₀ - FStar) / (T : ℝ) + R := by field_simp [hTpos.ne']
@@ -435,13 +435,13 @@ theorem stochastic_sgd_convergence {T : ℕ} {α : Type*} [MeasurableSpace α] {
       (fun k x s ↦ sgdStep (sgdStepsize L ε σ) x (gradient F x + e k x s + ξ k x s)) t ω))
       (Measure.pi fun _ : Fin T ↦ ρ))
     (hg_int : ∀ t : Fin T, Integrable (fun ω ↦ ‖gradient F (stochasticTraj x₀
-      (fun k x s ↦ sgdStep (sgdStepsize L ε σ) x (gradient F x + e k x s + ξ k x s)) t.1 ω)‖)
+      (fun k x s ↦ sgdStep (sgdStepsize L ε σ) x (gradient F x + e k x s + ξ k x s)) t.val ω)‖)
       (Measure.pi fun _ : Fin T ↦ ρ))
     (hT_bound : 64 * (L * (F x₀ - FStar) / ε ^ 2 +
       L * (F x₀ - FStar) * σ ^ 2 / ε ^ 4) ≤ (T : ℝ)) :
     (T : ℝ)⁻¹ * ∑ t : Fin T, ∫ ω, ‖gradient F (stochasticTraj x₀
         (fun k x s ↦ sgdStep (sgdStepsize L ε σ) x
-          (gradient F x + e k x s + ξ k x s)) t.1 ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
+          (gradient F x + e k x s + ξ k x s)) t.val ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
       ε + 2 * b₀ := by
   set η := sgdStepsize L ε σ
   have hη_pos : 0 < η := sgdStepsize_pos hL hε hσ
@@ -452,8 +452,8 @@ theorem stochastic_sgd_convergence {T : ℕ} {α : Type*} [MeasurableSpace α] {
   have havg := stochasticTraj_average_bound hT x₀ step (F := F) (ψ := fun z ↦ ‖gradient F z‖)
     (R := 1 / 2 * ε + 2 * b₀) hW_pos hlow hF_int hg_int fun t x hInt ↦ by
       have hmul := mul_le_mul_of_nonneg_left
-        (sgdStep_one_step_expectation hF hL hε hσ x (he t.1 x)
-          (hξ_mem t.1 x) (hξ_zero t.1 x) (hξ_var t.1 x) hInt) hW_pos.le
+        (sgdStep_one_step_expectation hF hL hε hσ x (he t.val x)
+          (hξ_mem t.val x) (hξ_zero t.val x) (hξ_var t.val x) hInt) hW_pos.le
       have hEq1 : W * (1 / 2 * η * ‖gradient F x‖ ^ 2) = ‖gradient F x‖ ^ 2 / (2 * γ_lin) := by
         dsimp [W]; field_simp [hη_pos.ne', hγ_pos.ne']
       have hEq2 : W * (5 / 4 * η * b₀ ^ 2) ≤ 5 / 8 * b₀ := by
@@ -504,13 +504,13 @@ theorem exists_step_stochastic_sgd_convergence {T : ℕ} {α : Type*} [Measurabl
       (fun k x s ↦ sgdStep (sgdStepsize L ε σ) x (gradient F x + e k x s + ξ k x s)) t ω))
       (Measure.pi fun _ : Fin T ↦ ρ))
     (hg_int : ∀ t : Fin T, Integrable (fun ω ↦ ‖gradient F (stochasticTraj x₀
-      (fun k x s ↦ sgdStep (sgdStepsize L ε σ) x (gradient F x + e k x s + ξ k x s)) t.1 ω)‖)
+      (fun k x s ↦ sgdStep (sgdStepsize L ε σ) x (gradient F x + e k x s + ξ k x s)) t.val ω)‖)
       (Measure.pi fun _ : Fin T ↦ ρ))
     (hT_bound : 64 * (L * (F x₀ - FStar) / ε ^ 2 +
       L * (F x₀ - FStar) * σ ^ 2 / ε ^ 4) ≤ (T : ℝ)) :
     ∃ t : Fin T, ∫ ω, ‖gradient F (stochasticTraj x₀
         (fun k x s ↦ sgdStep (sgdStepsize L ε σ) x
-          (gradient F x + e k x s + ξ k x s)) t.1 ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
+          (gradient F x + e k x s + ξ k x s)) t.val ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
       ε + 2 * b₀ := by
   have havg := stochastic_sgd_convergence hF hT hL hε hσ hb₀ x₀ hlow he hξ_mem hξ_zero hξ_var
     hF_int hg_int hT_bound

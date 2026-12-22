@@ -67,6 +67,12 @@ inequalities:
 * `CStarAlgebra.expR_smul_weightedGeomMean_le_weightedArithMean`
 * `CStarAlgebra.weightedArithMean_le_expR_smul_weightedGeomMean`
 * `ContinuousLinearMap.exists_furuichi_strict_finTwo`
+
+## References
+
+* M. H. M Rashid, Feras Bani-Ahmad, *An estimate for the numerical radius of the Hilbert space
+  operators and a numerical radius inequality*, arXiv:2307.11135 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -476,20 +476,20 @@ theorem adaptedDist_eq_dist_chartAt_of_mem_adaptedBall (x₀ : M) {r : ℝ}
     add_zero, sub_sub_sub_cancel_right, ← dist_eq_norm, max_eq_left dist_nonneg]
 
 private lemma add_mem_chart_ball (x₀ : M) {r : ℝ} (z : Metric.ball (0 : Euc) r) :
-    chartAt Euc x₀ x₀ + z.1 ∈ Metric.ball (chartAt Euc x₀ x₀) r := by
-  simpa [Metric.mem_ball, dist_self_add_left] using mem_ball_zero_iff.mp z.2
+    chartAt Euc x₀ x₀ + z.val ∈ Metric.ball (chartAt Euc x₀ x₀) r := by
+  simpa [Metric.mem_ball, dist_self_add_left] using mem_ball_zero_iff.mp z.property
 
 /-- Centered chart map from `adaptedBall n x₀ r` ($r \le \nu_0$) into $B(0, r)$. -/
 noncomputable def adaptedBallToFun (x₀ : M) {r : ℝ} (hr : r ≤ adaptedChartRadius n x₀)
     (y : ↥(adaptedBall n x₀ r)) : Metric.ball (0 : Euc) r :=
-  ⟨chartAt Euc x₀ y.1 - chartAt Euc x₀ x₀,
-    by exact mem_ball_zero_iff.mpr (norm_chart_sub_lt_of_mem_adaptedBall n x₀ hr y.2)⟩
+  ⟨chartAt Euc x₀ y.val - chartAt Euc x₀ x₀,
+    by exact mem_ball_zero_iff.mpr (norm_chart_sub_lt_of_mem_adaptedBall n x₀ hr y.property)⟩
 
 /-- Centered inverse chart map from $B(0, r)$ into `adaptedBall n x₀ r` ($r \le \nu_0$). -/
 noncomputable def adaptedBallInvFun (x₀ : M) {r : ℝ} (hr : r ≤ adaptedChartRadius n x₀)
     (z : Metric.ball (0 : Euc) r) : ↥(adaptedBall n x₀ r) := ⟨(chartAt Euc x₀).symm
-  (chartAt Euc x₀ x₀ + z.1), by exact (adaptedBall_eq_chart_symm_ball n x₀ hr).symm ▸
-    ⟨chartAt Euc x₀ x₀ + z.1, add_mem_chart_ball n x₀ z, rfl⟩⟩
+  (chartAt Euc x₀ x₀ + z.val), by exact (adaptedBall_eq_chart_symm_ball n x₀ hr).symm ▸
+    ⟨chartAt Euc x₀ x₀ + z.val, add_mem_chart_ball n x₀ z, rfl⟩⟩
 
 /-- Centered homeomorphism from `adaptedBall n x₀ r` ($r \le \nu_0$) onto $B(0, r)$. -/
 noncomputable def adaptedBallHomeomorph (x₀ : M) {r : ℝ} (hr : r ≤ adaptedChartRadius n x₀) :
@@ -498,27 +498,28 @@ noncomputable def adaptedBallHomeomorph (x₀ : M) {r : ℝ} (hr : r ≤ adapted
   invFun := adaptedBallInvFun n x₀ hr
   left_inv y := Subtype.ext (by
     dsimp only [adaptedBallToFun, adaptedBallInvFun]; rw [add_sub_cancel]
-    exact (chartAt Euc x₀).left_inv (mem_chart_source_of_mem_adaptedBall n x₀ hr y.2))
+    exact (chartAt Euc x₀).left_inv (mem_chart_source_of_mem_adaptedBall n x₀ hr y.property))
   right_inv z := Subtype.ext (by
     dsimp only [adaptedBallToFun, adaptedBallInvFun]
     rw [(chartAt Euc x₀).right_inv
       (ball_subset_chart_target_of_le n x₀ hr (add_mem_chart_ball n x₀ z)), add_sub_cancel_left])
   continuous_toFun := by
-    exact (((chartAt Euc x₀).continuousOn.comp_continuous continuous_subtype_val
-      fun y ↦ mem_chart_source_of_mem_adaptedBall n x₀ hr y.2).sub continuous_const).subtype_mk _
+    exact (((chartAt Euc x₀).continuousOn.comp_continuous continuous_subtypeVal
+      fun y ↦
+        mem_chart_source_of_mem_adaptedBall n x₀ hr y.property).sub continuous_const).subtype_mk _
   continuous_invFun := by
     exact (((chartAt Euc x₀).continuousOn_symm.comp_continuous (continuous_const.add
-      continuous_subtype_val) fun z ↦ ball_subset_chart_target_of_le n x₀ hr
+      continuous_subtypeVal) fun z ↦ ball_subset_chart_target_of_le n x₀ hr
         (add_mem_chart_ball n x₀ z)).subtype_mk _)
 
 @[simp, grind =] lemma coe_adaptedBallHomeomorph_apply (x₀ : M) {r : ℝ}
     (hr : r ≤ adaptedChartRadius n x₀) (y : ↥(adaptedBall n x₀ r)) :
-    ((adaptedBallHomeomorph n x₀ hr y) : Euc) = chartAt Euc x₀ y.1 - chartAt Euc x₀ x₀ := rfl
+    ((adaptedBallHomeomorph n x₀ hr y) : Euc) = chartAt Euc x₀ y.val - chartAt Euc x₀ x₀ := rfl
 
 @[simp, grind =] theorem coe_adaptedBallHomeomorph_symm_apply (x₀ : M) {r : ℝ}
     (hr : r ≤ adaptedChartRadius n x₀) (z : Metric.ball (0 : Euc) r) :
     (((adaptedBallHomeomorph n x₀ hr).symm z) : M) =
-      (chartAt Euc x₀).symm (chartAt Euc x₀ x₀ + z.1) := rfl
+      (chartAt Euc x₀).symm (chartAt Euc x₀ x₀ + z.val) := rfl
 
 /-- For $0 < r \le \nu_0$, `adaptedBallHomeomorph` maps $x_0$ to $0 \in B(0, r)$. -/
 @[simp, grind =] theorem adaptedBallHomeomorph_basepoint (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
@@ -529,9 +530,9 @@ noncomputable def adaptedBallHomeomorph (x₀ : M) {r : ℝ} (hr : r ≤ adapted
 /-- `adaptedBallHomeomorph` preserves distances between `adaptedDist` and Euclidean distance. -/
 theorem dist_adaptedBallHomeomorph (x₀ : M) {r : ℝ} (hr : r ≤ adaptedChartRadius n x₀)
     (x y : ↥(adaptedBall n x₀ r)) : dist (adaptedBallHomeomorph n x₀ hr x)
-      (adaptedBallHomeomorph n x₀ hr y) = adaptedDist n x₀ x.1 y.1 := by
+      (adaptedBallHomeomorph n x₀ hr y) = adaptedDist n x₀ x.val y.val := by
   rw [Subtype.dist_eq, coe_adaptedBallHomeomorph_apply, coe_adaptedBallHomeomorph_apply,
-    dist_sub_right, adaptedDist_eq_dist_chartAt_of_mem_adaptedBall n x₀ hr x.2 y.2]
+    dist_sub_right, adaptedDist_eq_dist_chartAt_of_mem_adaptedBall n x₀ hr x.property y.property]
 
 /-- Isometric equivalence from `adaptedBall n x₀ r` ($r \le \nu_0$) onto $B(0, r)$. -/
 noncomputable def adaptedBallIsometryEquiv (x₀ : M) {r : ℝ} (hr : r ≤ adaptedChartRadius n x₀) :
@@ -546,13 +547,14 @@ noncomputable def adaptedBallIsometryEquiv (x₀ : M) {r : ℝ} (hr : r ≤ adap
 
 @[simp, grind =] theorem coe_adaptedBallIsometryEquiv_apply (x₀ : M) {r : ℝ}
     (hr : r ≤ adaptedChartRadius n x₀) (y : ↥(adaptedBall n x₀ r)) :
-    ((adaptedBallIsometryEquiv n x₀ hr y) : Euc) = chartAt Euc x₀ y.1 - chartAt Euc x₀ x₀ := rfl
+    ((adaptedBallIsometryEquiv n x₀ hr y) : Euc) = chartAt Euc x₀ y.val - chartAt Euc x₀ x₀ := rfl
 
 /-- Coercing `(adaptedBallIsometryEquiv n x₀ hr).symm` to $M$ evaluates $e^{-1}(e(x_0) + z)$. -/
 theorem coe_adaptedBallIsometryEquiv_symm_apply (x₀ : M) {r : ℝ} (hr : r ≤ adaptedChartRadius n x₀)
     (z : Metric.ball (0 : Euc) r) : (@IsometryEquiv.symm _ _ (@instPseudoEMetricSpaceSubtype M _
       (adaptedMetricSpace n x₀).toEMetricSpace.toPseudoEMetricSpace) inferInstance
-      (adaptedBallIsometryEquiv n x₀ hr) z : M) = (chartAt Euc x₀).symm (chartAt Euc x₀ x₀ + z.1) :=
+      (adaptedBallIsometryEquiv n x₀ hr) z : M) =
+        (chartAt Euc x₀).symm (chartAt Euc x₀ x₀ + z.val) :=
   rfl
 
 /-- For $0 < r \le \nu_0$, `adaptedBallIsometryEquiv` maps $x_0$ to $0 \in B(0, r)$. -/
@@ -588,7 +590,7 @@ noncomputable def metrizableAdaptedBallIsometryEquiv (x₀ : M) {r : ℝ}
     (hr : r ≤ adaptedChartRadius n x₀)
     (y : ↥(@Metric.ball M (metrizableAdaptedMetricSpace n x₀).toPseudoMetricSpace x₀ r)) :
     (metrizableAdaptedBallIsometryEquiv n x₀ hr y : Euc) =
-      chartAt Euc x₀ y.1 - chartAt Euc x₀ x₀ := rfl
+      chartAt Euc x₀ y.val - chartAt Euc x₀ x₀ := rfl
 
 /-- Coercing `(metrizableAdaptedBallIsometryEquiv n x₀ hr).symm` gives $e^{-1}(e(x_0) + z)$. -/
 theorem coe_metrizableAdaptedBallIsometryEquiv_symm_apply (x₀ : M) {r : ℝ}
@@ -596,7 +598,7 @@ theorem coe_metrizableAdaptedBallIsometryEquiv_symm_apply (x₀ : M) {r : ℝ}
       (@instPseudoEMetricSpaceSubtype M _
         (metrizableAdaptedMetricSpace n x₀).toEMetricSpace.toPseudoEMetricSpace) inferInstance
       (metrizableAdaptedBallIsometryEquiv n x₀ hr) z : M) =
-      (chartAt Euc x₀).symm (chartAt Euc x₀ x₀ + z.1) := rfl
+      (chartAt Euc x₀).symm (chartAt Euc x₀ x₀ + z.val) := rfl
 
 /-- For $0 < r \le \nu_0$, `metrizableAdaptedBallIsometryEquiv` maps $x_0$ to $0 \in B(0, r)$. -/
 @[simp, grind =] theorem metrizableAdaptedBallIsometryEquiv_basepoint (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
@@ -697,9 +699,9 @@ instance instConnectedSpace [ConnectedSpace M] (x₀ : M) :
 /-- Open-ball isometry from `Metric.ball (basepoint n x₀) r` ($r \le \nu_0$) onto $B(0, r)$. -/
 noncomputable def ballIsometryEquiv (x₀ : M) {r : ℝ} (hr : r ≤ adaptedChartRadius n x₀) :
     Metric.ball (basepoint n x₀) r ≃ᵢ Metric.ball (0 : Euc) r where
-  toFun y := adaptedBallHomeomorph n x₀ hr ⟨y.1.val, y.2⟩
-  invFun z := ⟨⟨((adaptedBallHomeomorph n x₀ hr).symm z).1⟩,
-    ((adaptedBallHomeomorph n x₀ hr).symm z).2⟩
+  toFun y := adaptedBallHomeomorph n x₀ hr ⟨y.val.val, y.property⟩
+  invFun z := ⟨⟨((adaptedBallHomeomorph n x₀ hr).symm z).val⟩,
+    ((adaptedBallHomeomorph n x₀ hr).symm z).property⟩
   left_inv y := Subtype.ext (by
     rcases y with ⟨⟨y⟩, hy⟩
     exact congrArg mk (congrArg Subtype.val ((adaptedBallHomeomorph n x₀ hr).left_inv ⟨y, hy⟩)))
@@ -707,16 +709,16 @@ noncomputable def ballIsometryEquiv (x₀ : M) {r : ℝ} (hr : r ≤ adaptedChar
   isometry_toFun x y := by
     rw [edist_dist, edist_dist]
     exact congrArg ENNReal.ofReal
-      (dist_adaptedBallHomeomorph n x₀ hr ⟨x.1.val, x.2⟩ ⟨y.1.val, y.2⟩)
+      (dist_adaptedBallHomeomorph n x₀ hr ⟨x.val.val, x.property⟩ ⟨y.val.val, y.property⟩)
 
 @[simp, grind =] lemma coe_ballIsometryEquiv_apply (x₀ : M) {r : ℝ}
     (hr : r ≤ adaptedChartRadius n x₀) (y : Metric.ball (basepoint n x₀) r) :
-    ((ballIsometryEquiv n x₀ hr y) : Euc) = chartAt Euc x₀ y.1.val - chartAt Euc x₀ x₀ := rfl
+    ((ballIsometryEquiv n x₀ hr y) : Euc) = chartAt Euc x₀ y.val.val - chartAt Euc x₀ x₀ := rfl
 
 @[simp, grind =] theorem val_coe_ballIsometryEquiv_symm_apply (x₀ : M) {r : ℝ}
     (hr : r ≤ adaptedChartRadius n x₀) (z : Metric.ball (0 : Euc) r) :
     (((ballIsometryEquiv n x₀ hr).symm z) : WithChartBallMetric n x₀).val =
-      (chartAt Euc x₀).symm (chartAt Euc x₀ x₀ + z.1) := rfl
+      (chartAt Euc x₀).symm (chartAt Euc x₀ x₀ + z.val) := rfl
 
 /-- For $0 < r \le \nu_0$, `ballIsometryEquiv` sends `basepoint` to $0 \in B(0, r)$. -/
 @[simp, grind =] lemma ballIsometryEquiv_basepoint (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
@@ -734,12 +736,12 @@ lemma ballHomeomorph_def (x₀ : M) {r : ℝ} (hr : r ≤ adaptedChartRadius n x
 
 @[simp, grind =] theorem coe_ballHomeomorph_apply (x₀ : M) {r : ℝ}
     (hr : r ≤ adaptedChartRadius n x₀) (y : Metric.ball (basepoint n x₀) r) :
-    ((ballHomeomorph n x₀ hr y) : Euc) = chartAt Euc x₀ y.1.val - chartAt Euc x₀ x₀ := rfl
+    ((ballHomeomorph n x₀ hr y) : Euc) = chartAt Euc x₀ y.val.val - chartAt Euc x₀ x₀ := rfl
 
 @[simp, grind =] theorem val_coe_ballHomeomorph_symm_apply (x₀ : M) {r : ℝ}
     (hr : r ≤ adaptedChartRadius n x₀) (z : Metric.ball (0 : Euc) r) :
     (((ballHomeomorph n x₀ hr).symm z) : WithChartBallMetric n x₀).val =
-      (chartAt Euc x₀).symm (chartAt Euc x₀ x₀ + z.1) := rfl
+      (chartAt Euc x₀).symm (chartAt Euc x₀ x₀ + z.val) := rfl
 
 /-- For $0 < r \le \nu_0$, `ballHomeomorph` sends `basepoint` to $0 \in B(0, r)$. -/
 @[simp, grind =] theorem ballHomeomorph_basepoint (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
@@ -750,7 +752,7 @@ lemma ballHomeomorph_def (x₀ : M) {r : ℝ} (hr : r ≤ adaptedChartRadius n x
 /-- Centered radial homeomorphism `Metric.ball (basepoint n x₀) r ≃ₜ ℝ^n` ($0 < r \le \nu_0$). -/
 noncomputable def ballEuclideanHomeomorph (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
     (hr : r ≤ adaptedChartRadius n x₀) : Metric.ball (basepoint n x₀) r ≃ₜ Euc where
-  toFun y := (r / (r - ‖(ballHomeomorph n x₀ hr y).1‖)) • (ballHomeomorph n x₀ hr y).1
+  toFun y := (r / (r - ‖(ballHomeomorph n x₀ hr y).val‖)) • (ballHomeomorph n x₀ hr y).val
   invFun z := (ballHomeomorph n x₀ hr).symm ⟨(r / (r + ‖z‖)) • z, by
     have hden := add_pos_of_pos_of_nonneg hr₀ (norm_nonneg z)
     rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg (div_pos hr₀ hden).le,
@@ -758,8 +760,9 @@ noncomputable def ballEuclideanHomeomorph (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
   left_inv y := by
     apply (ballHomeomorph n x₀ hr).injective
     rw [Homeomorph.apply_symm_apply]; ext1; dsimp only
-    set u : Euc := (ballHomeomorph n x₀ hr y).1
-    have hsub : 0 < r - ‖u‖ := sub_pos.mpr (mem_ball_zero_iff.mp (ballHomeomorph n x₀ hr y).2)
+    set u : Euc := (ballHomeomorph n x₀ hr y).val
+    have hsub : 0 < r - ‖u‖ :=
+      sub_pos.mpr (mem_ball_zero_iff.mp (ballHomeomorph n x₀ hr y).property)
     rw [norm_smul, Real.norm_of_nonneg (div_pos hr₀ hsub).le, div_mul_eq_mul_div, smul_smul]
     have hsc := radial_scalar_cancel hr₀.ne' (b := -‖u‖) (by linarith)
     rw [← sub_eq_add_neg, mul_neg, neg_div, sub_neg_eq_add] at hsc
@@ -771,11 +774,11 @@ noncomputable def ballEuclideanHomeomorph (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
       radial_scalar_cancel hr₀.ne' hden.ne', one_smul]
   continuous_toFun := by
     have hcont : Continuous fun y : Metric.ball (basepoint n x₀) r ↦
-        (ballHomeomorph n x₀ hr y).1 :=
-      continuous_subtype_val.comp (ballHomeomorph n x₀ hr).continuous
+        (ballHomeomorph n x₀ hr y).val :=
+      continuous_subtypeVal.comp (ballHomeomorph n x₀ hr).continuous
     refine (continuous_const.div (continuous_const.sub (continuous_norm.comp hcont))
       fun y ↦ sub_ne_zero.mpr (ne_of_gt ?_)).smul hcont
-    simpa using (ballHomeomorph n x₀ hr y).2
+    simpa using (ballHomeomorph n x₀ hr y).property
   continuous_invFun := by
     exact (ballHomeomorph n x₀ hr).symm.continuous.comp (((continuous_const.div
       (continuous_const.add continuous_norm) fun z ↦
@@ -784,13 +787,13 @@ noncomputable def ballEuclideanHomeomorph (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
 /-- Explicit function-level unfolding of `ballEuclideanHomeomorph`. -/
 theorem ballEuclideanHomeomorph_def (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
     (hr : r ≤ adaptedChartRadius n x₀) : ⇑(ballEuclideanHomeomorph n x₀ hr₀ hr) =
-      fun y ↦ (r / (r - ‖(ballHomeomorph n x₀ hr y).1‖)) • (ballHomeomorph n x₀ hr y).1 := rfl
+      fun y ↦ (r / (r - ‖(ballHomeomorph n x₀ hr y).val‖)) • (ballHomeomorph n x₀ hr y).val := rfl
 
 @[simp, grind =] theorem ballEuclideanHomeomorph_apply (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
     (hr : r ≤ adaptedChartRadius n x₀) (y : Metric.ball (basepoint n x₀) r) :
     ballEuclideanHomeomorph n x₀ hr₀ hr y =
-      (r / (r - ‖chartAt Euc x₀ y.1.val - chartAt Euc x₀ x₀‖)) •
-        (chartAt Euc x₀ y.1.val - chartAt Euc x₀ x₀) := rfl
+      (r / (r - ‖chartAt Euc x₀ y.val.val - chartAt Euc x₀ x₀‖)) •
+        (chartAt Euc x₀ y.val.val - chartAt Euc x₀ x₀) := rfl
 
 @[simp, grind =] theorem val_coe_ballEuclideanHomeomorph_symm_apply (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
     (hr : r ≤ adaptedChartRadius n x₀) (z : Euc) :
@@ -826,7 +829,7 @@ theorem isConnected_ball_basepoint (x₀ : M) {r : ℝ} (hr₀ : 0 < r)
 
 private lemma norm_ballIsometryEquiv_eq_dist (x₀ : M)
     (y : Metric.ball (basepoint n x₀) (adaptedChartRadius n x₀)) :
-    ‖(ballIsometryEquiv n x₀ (le_refl _) y).1‖ = dist y.1 (basepoint n x₀) := by
+    ‖(ballIsometryEquiv n x₀ (le_refl _) y).val‖ = dist y.val (basepoint n x₀) := by
   have hν := adaptedChartRadius_pos n x₀
   have h := (ballIsometryEquiv n x₀ (le_refl _)).isometry.dist_eq y
     ⟨basepoint n x₀, Metric.mem_ball_self hν⟩
@@ -835,7 +838,7 @@ private lemma norm_ballIsometryEquiv_eq_dist (x₀ : M)
 
 private lemma dist_ballIsometryEquiv_symm_basepoint (x₀ : M)
     (z : Metric.ball (0 : Euc) (adaptedChartRadius n x₀)) :
-    dist ((ballIsometryEquiv n x₀ (le_refl _)).symm z).1 (basepoint n x₀) = ‖z.1‖ := by
+    dist ((ballIsometryEquiv n x₀ (le_refl _)).symm z).val (basepoint n x₀) = ‖z.val‖ := by
   simpa using (norm_ballIsometryEquiv_eq_dist n x₀
     ((ballIsometryEquiv n x₀ (le_refl _)).symm z)).symm
 
@@ -844,18 +847,18 @@ theorem isCompact_closedBall_basepoint (x₀ : M) {r : ℝ} (hr : r < adaptedCha
     IsCompact (Metric.closedBall (basepoint n x₀) r) := by
   let e := ballIsometryEquiv n x₀ (le_refl _)
   let φ : Metric.closedBall (0 : Euc) r → WithChartBallMetric n x₀ :=
-    fun z ↦ (e.symm ⟨z.1, Metric.closedBall_subset_ball hr z.2⟩).1
+    fun z ↦ (e.symm ⟨z.val, Metric.closedBall_subset_ball hr z.property⟩).val
   have hφ_cont : Continuous φ :=
-    continuous_subtype_val.comp (e.symm.continuous.comp (continuous_subtype_val.subtype_mk _))
+    continuous_subtypeVal.comp (e.symm.continuous.comp (continuous_subtypeVal.subtype_mk _))
   have hrange : Set.range φ = Metric.closedBall (basepoint n x₀) r := by
     ext y; constructor
     · rintro ⟨z, rfl⟩; rw [Metric.mem_closedBall, dist_ballIsometryEquiv_symm_basepoint n x₀]
-      exact mem_closedBall_zero_iff.mp z.2
+      exact mem_closedBall_zero_iff.mp z.property
     · intro hy; have hy_lt := Metric.closedBall_subset_ball hr hy
-      have hz : (e ⟨y, hy_lt⟩).1 ∈ Metric.closedBall (0 : Euc) r := by
+      have hz : (e ⟨y, hy_lt⟩).val ∈ Metric.closedBall (0 : Euc) r := by
         rw [mem_closedBall_zero_iff, norm_ballIsometryEquiv_eq_dist n x₀ ⟨y, hy_lt⟩]
         exact Metric.mem_closedBall.mp hy
-      exact ⟨⟨(e ⟨y, hy_lt⟩).1, hz⟩, congrArg Subtype.val (e.symm_apply_apply ⟨y, hy_lt⟩)⟩
+      exact ⟨⟨(e ⟨y, hy_lt⟩).val, hz⟩, congrArg Subtype.val (e.symm_apply_apply ⟨y, hy_lt⟩)⟩
   have : CompactSpace (Metric.closedBall (0 : Euc) r) :=
     isCompact_iff_compactSpace.mp (isCompact_closedBall 0 r)
   exact hrange ▸ isCompact_range hφ_cont
@@ -873,13 +876,13 @@ theorem closure_ball_basepoint (x₀ : M) {r : ℝ} (hr₀ : 0 < r) (hr : r < ad
     Metric.mem_closure_iff.mpr fun ε hε ↦ ?_
   let e := ballIsometryEquiv n x₀ (le_refl _)
   have hy_lt := Metric.closedBall_subset_ball hr hy
-  have hz_cl : (e ⟨y, hy_lt⟩).1 ∈ closure (Metric.ball (0 : Euc) r) := by
+  have hz_cl : (e ⟨y, hy_lt⟩).val ∈ closure (Metric.ball (0 : Euc) r) := by
     rw [closure_ball 0 hr₀.ne', mem_closedBall_zero_iff,
       norm_ballIsometryEquiv_eq_dist n x₀ ⟨y, hy_lt⟩]
     exact Metric.mem_closedBall.mp hy
   obtain ⟨w, hw, hdw⟩ := Metric.mem_closure_iff.mp hz_cl ε hε
   let z := e.symm ⟨w, Metric.ball_subset_ball hr.le hw⟩
-  refine ⟨z.1, ?_, ?_⟩
+  refine ⟨z.val, ?_, ?_⟩
   · rw [Metric.mem_ball, dist_ballIsometryEquiv_symm_basepoint n x₀]; exact mem_ball_zero_iff.mp hw
   · rwa [← Subtype.dist_eq (x := ⟨y, hy_lt⟩) (y := z), ← e.isometry.dist_eq, e.apply_symm_apply,
       Subtype.dist_eq]
@@ -922,7 +925,7 @@ theorem nontrivial_adaptedBall_euclideanTwo :
   refine ⟨e.symm ⟨0, Metric.mem_ball_self hν⟩, e.symm ⟨PiLp.single 2 (0 : Fin 2) (ν₀ / 2), by
     rw [Metric.mem_ball, dist_zero_right, PiLp.norm_single, Real.norm_of_nonneg (half_pos hν).le]
     exact half_lt_self hν⟩, fun heq ↦ ?_⟩
-  have hval := congrArg (fun z : Metric.ball (0 : Euc2) ν₀ ↦ z.1 0) (e.symm.injective heq)
+  have hval := congrArg (fun z : Metric.ball (0 : Euc2) ν₀ ↦ z.val 0) (e.symm.injective heq)
   simp only [PiLp.zero_apply, PiLp.single_apply, ↓reduceIte] at hval; linarith
 
 /-- Non-tautology witness on $\mathbb{R}^2$: $(2 \nu_0) e_0 \notin B_0(0, \nu_0)$. -/
@@ -953,9 +956,9 @@ theorem dist_withChartBallMetric_single_half_radius :
     rw [Metric.mem_ball, dist_zero_right, PiLp.norm_single, Real.norm_of_nonneg (half_pos hν).le]
     exact half_lt_self hν⟩
   let e := ChartedSpace.WithChartBallMetric.ballIsometryEquiv 2 (0 : Euc2) (le_refl ν₀)
-  have hsymm : (e.symm z).1 = ⟨PiLp.single 2 (0 : Fin 2) (ν₀ / 2)⟩ :=
+  have hsymm : (e.symm z).val = ⟨PiLp.single 2 (0 : Fin 2) (ν₀ / 2)⟩ :=
     ChartedSpace.WithChartBallMetric.ext (by simp [e, z, chartAt_self_eq])
-  have hb : (e.symm ⟨0, Metric.mem_ball_self hν⟩).1 =
+  have hb : (e.symm ⟨0, Metric.mem_ball_self hν⟩).val =
       ChartedSpace.WithChartBallMetric.basepoint 2 (0 : Euc2) :=
     ChartedSpace.WithChartBallMetric.ext (by simp [e, chartAt_self_eq])
   have hiso := e.symm.isometry.dist_eq ⟨0, Metric.mem_ball_self hν⟩ z

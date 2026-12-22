@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.Order.CyclicSubgroups
 public import PaperLib.GroupTheory.PGroup.MaximalClass
 
+import Mathlib.GroupTheory.IndexNormal
 import PaperLib.GroupTheory.PGroup.CommutatorIndex
 import PaperLib.GroupTheory.PGroup.CyclicCongruenceOdd
 import PaperLib.GroupTheory.PGroup.CyclicMaximal
@@ -45,6 +46,11 @@ This module proves the modulo-$2$ cyclic-subgroup parity theorems for finite $2$
 * `IsPGroup.even_natCard_cyclicSubgroups_of_not_isMaximalClass`: $2 \mid |C(G)|$ in every
   non-cyclic, non-maximal-class finite $2$-group $G$.
 * `IsPGroup.natCard_cyclicSubgroups_zmod_two_prod`: sharpness witness $C_2 \times C_2$.
+
+## References
+
+* Iulia Cătălina Pleşca, Marius Tărnăuceanu, *Finite groups with integer harmonic mean of
+  element orders*, arXiv:2310.00181 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -343,12 +349,12 @@ private lemma mod_two_natCard_cyclicSubgroupsOfOrder_of_isMaximalClass {M : Type
         have hodd_card : Nat.card {i : ZMod (2 ^ (s + 3)) // Odd i.val} = 2 ^ (s + 2) := by
           have hpow : 2 ^ (s + 3) = 2 * 2 ^ (s + 2) := by ring
           let eOdd : Fin (2 ^ (s + 2)) ≃ {i : ZMod (2 ^ (s + 3)) // Odd i.val} :=
-            { toFun := fun j ↦ ⟨((2 * j.1 + 1 : ℕ) : ZMod (2 ^ (s + 3))), by
+            { toFun := fun j ↦ ⟨((2 * j.val + 1 : ℕ) : ZMod (2 ^ (s + 3))), by
                 rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
-                exact ⟨j.1, rfl⟩⟩
+                exact ⟨j.val, rfl⟩⟩
               invFun := fun ⟨i, _⟩ ↦ ⟨i.val / 2, by have := i.val_lt; omega⟩
               left_inv := fun j ↦ Fin.ext <| by
-                change (((2 * j.1 + 1 : ℕ) : ZMod (2 ^ (s + 3)))).val / 2 = j.1
+                change (((2 * j.val + 1 : ℕ) : ZMod (2 ^ (s + 3)))).val / 2 = j.val
                 rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]; omega
               right_inv := fun ⟨i, hi⟩ ↦ Subtype.ext <| by
                 change ((2 * (i.val / 2) + 1 : ℕ) : ZMod (2 ^ (s + 3))) = i
@@ -453,7 +459,7 @@ private lemma even_natCard_isCoatom_isMaximalClass {G : Type*} [Group G] [Finite
     exact (Nat.pow_dvd_pow_iff_le_right (by decide : 1 < 2)).mp hdvd
   have hG'_idx_ge4 : 4 ≤ (commutator G).index := by
     have hG_nc : ¬ IsCyclic G := fun hcyc ↦
-      hM₀mc.not_isMulCommutative ⟨⟨fun x y ↦ Subtype.ext (mul_comm' x.1 y.1)⟩⟩
+      hM₀mc.not_isMulCommutative ⟨⟨fun x y ↦ Subtype.ext (mul_comm' x.val y.val)⟩⟩
     have hPhi_le : commutator G ≤ frattini G := hG2.commutator_le_frattini
     have hPhi_idx : 4 ≤ (frattini G).index := by
       rw [hG2.index_frattini_eq_pow_rank]
@@ -517,7 +523,7 @@ private lemma even_natCard_isCoatom_isMaximalClass {G : Type*} [Group G] [Finite
           rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast]]
         exact Subgroup.zpow_mem_zpowers _ t
       · rw [Subgroup.zpowers_le]
-        simpa using Subgroup.pow_mem_agemo (p := 2) (k := 1) w.2
+        simpa using Subgroup.pow_mem_agemo (p := 2) (k := 1) w.property
     rw [hN_eq, Nat.card_zpowers, orderOf_pow, hw_ord,
       Nat.gcd_eq_right (dvd_pow_self 2 (by omega)),
       show 2 ^ (m - 2) / 2 = 2 ^ (m - 3) by
@@ -655,7 +661,8 @@ private lemma even_natCard_isCoatom_isMaximalClass {G : Type*} [Group G] [Finite
           exact (mul_dvd_mul_iff_left (by positivity : ((2 ^ (m - 3) : ℕ) : ℤ) ≠ 0)).mp h2m2_dvd
         obtain ⟨s, rfl⟩ := h2dvd_t
         rw [hx_eq, zpow_mul, zpow_two, ← sq]
-        have hw2 : (w : G) ^ 2 ∈ N := by simpa using Subgroup.pow_mem_agemo (p := 2) (k := 1) w.2
+        have hw2 : (w : G) ^ 2 ∈ N := by
+          simpa using Subgroup.pow_mem_agemo (p := 2) (k := 1) w.property
         exact N.zpow_mem hw2 s
     rw [heq_iff_not_le_N]
     constructor
@@ -667,7 +674,8 @@ private lemma even_natCard_isCoatom_isMaximalClass {G : Type*} [Group G] [Finite
       change π ((x : G) * (y : G) * (x : G)⁻¹ * (y : G)⁻¹) = 1
       have hxy : π (x : G) * π (y : G) = π (y : G) * π (x : G) :=
         congrArg Subtype.val
-          (mul_comm' (⟨π x.1, ⟨x.1, x.2, rfl⟩⟩ : M.map π) ⟨π y.1, ⟨y.1, y.2, rfl⟩⟩)
+          (mul_comm' (⟨π x.val, ⟨x.val, x.property, rfl⟩⟩ : M.map π)
+            ⟨π y.val, ⟨y.val, y.property, rfl⟩⟩)
       simp only [map_mul, map_inv, hxy]; group
     · intro hnot hle
       apply hnot
@@ -682,7 +690,7 @@ private lemma even_natCard_isCoatom_isMaximalClass {G : Type*} [Group G] [Finite
         _ = 1 * (π y * π x) := by rw [h1]
         _ = π y * π x := one_mul _
   have hQ_not_comm : ¬ IsMulCommutative (G ⧸ N) := fun hcomm ↦
-    (hM_mc_iff M₀ hM₀co).mp hM₀mc ⟨⟨fun x y ↦ Subtype.ext (mul_comm' x.1 y.1)⟩⟩
+    (hM_mc_iff M₀ hM₀co).mp hM₀mc ⟨⟨fun x y ↦ Subtype.ext (mul_comm' x.val y.val)⟩⟩
   have hN_le_Phi : N ≤ frattini G := le_trans hN_le_G' hG2.commutator_le_frattini
   have hker_π : π.ker = N := QuotientGroup.ker_mk' N
   let eMax : {M : Subgroup G | IsCoatom M ∧ IsMaximalClassPGroup 2 M} ≃

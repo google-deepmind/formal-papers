@@ -40,6 +40,12 @@ complete the theory.
   `FunctionModular.not_subadditive_luxemburgFGauge_two`,
   `FunctionModular.luxemburgFGauge_normModular_zero_zero`,
   `FunctionModular.luxemburgFGauge_normModular_neg_one_one`.
+
+## References
+
+* Abderrahman Baza, Mohamed Rossafi, Arul Joseph Gnanaprakasam, *Stability of quadratic
+  functional equation in modular spaces*, arXiv:2505.07822 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -147,7 +153,7 @@ theorem luxemburgNorm_neg (ρ : FunctionModular 𝕜 Y) (u : Y) :
 /-- Restricting `ρ` to `ρ.space` preserves the Luxemburg gauge identically. -/
 @[simp, grind =]
 theorem luxemburgNorm_restrictSpace (ρ : FunctionModular 𝕜 Y) (u : ρ.space) :
-    ρ.restrictSpace.luxemburgNorm u = ρ.luxemburgNorm u.1 := by
+    ρ.restrictSpace.luxemburgNorm u = ρ.luxemburgNorm u.val := by
   rfl
 
 /-- Strict unit-ball modular dominance for any convex function modular `ρ`: if `u ∈ ρ.space`
@@ -403,7 +409,7 @@ theorem luxemburgFGauge_one (ρ : FunctionModular 𝕜 Y) (u : Y) :
 /-- Restricting `ρ` to `ρ.space` preserves `luxemburgFGauge` identically. -/
 @[simp, grind =]
 theorem luxemburgFGauge_restrictSpace (ρ : FunctionModular 𝕜 Y) (k : ℝ) (u : ρ.space) :
-    ρ.restrictSpace.luxemburgFGauge k u = ρ.luxemburgFGauge k u.1 := by
+    ρ.restrictSpace.luxemburgFGauge k u = ρ.luxemburgFGauge k u.val := by
   rfl
 
 private lemma sInf_rpow_eq_rpow_sInf {S : Set ℝ} (hSne : S.Nonempty)

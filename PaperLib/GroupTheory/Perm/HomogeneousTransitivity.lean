@@ -49,6 +49,11 @@ For the Livingstone–Wagner $4$-homogeneity upgrade to $3$-pretransitivity, see
   `MulAction.isMultiplyPretransitive_alternating_fin_five_three`,
   `Set.powersetCard.isPretransitive_bot_fin_two_two`,
   `MulAction.not_isMultiplyPretransitive_bot_fin_two_two`
+
+## References
+
+* Emily J. King, *$k$-Homogeneous Equiangular Tight Frames*, arXiv:2505.00160 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,8 +156,8 @@ theorem isPretransitive_two_iff :
       simpa [Set.powersetCard.coe_smul, Finset.smul_finset_insert, Finset.smul_finset_singleton]
         using congrArg Subtype.val hg
     exact ⟨g, (finset_pair_eq_pair_iff ((MulAction.injective g).ne hab)).mp hval⟩
-  · obtain ⟨a, b, hab, hA⟩ := Finset.card_eq_two.mp A.2
-    obtain ⟨c, d, hcd, hB⟩ := Finset.card_eq_two.mp B.2
+  · obtain ⟨a, b, hab, hA⟩ := Finset.card_eq_two.mp A.property
+    obtain ⟨c, d, hcd, hB⟩ := Finset.card_eq_two.mp B.property
     obtain ⟨g, hg⟩ := h a b c d hab hcd
     refine ⟨g, Subtype.ext ?_⟩
     rw [Set.powersetCard.coe_smul, hA, hB, Finset.smul_finset_insert, Finset.smul_finset_singleton]
@@ -170,14 +175,15 @@ end
 theorem isPretransitive_zero (G α : Type*) [Group G] [MulAction G α] [DecidableEq α] :
     MulAction.IsPretransitive G (Set.powersetCard α 0) :=
   ⟨fun A B ↦ ⟨1, Subtype.ext (by
-    rw [one_smul, Finset.card_eq_zero.mp A.2, Finset.card_eq_zero.mp B.2])⟩⟩
+    rw [one_smul, Finset.card_eq_zero.mp A.property, Finset.card_eq_zero.mp B.property])⟩⟩
 
 /-- Every group action on a finite type $\alpha$ is $|\alpha|$-homogeneous. -/
 theorem isPretransitive_card (G α : Type*) [Group G] [MulAction G α] [Fintype α]
     [DecidableEq α] :
     MulAction.IsPretransitive G (Set.powersetCard α (Fintype.card α)) :=
   ⟨fun A B ↦ ⟨1, Subtype.ext (by
-    rw [one_smul, Finset.eq_univ_of_card A.1 A.2, Finset.eq_univ_of_card B.1 B.2])⟩⟩
+    rw [one_smul, Finset.eq_univ_of_card A.val A.property, Finset.eq_univ_of_card B.val
+        B.property])⟩⟩
 
 /-- The trivial subgroup $\bot \le \mathrm{Perm}(\mathrm{Fin}\,n)$ is $n$-homogeneous. -/
 theorem isPretransitive_bot_fin_card (n : ℕ) :
@@ -341,7 +347,7 @@ theorem isMultiplyPretransitive_two_of_even
 
 private def HasSource {G α : Type*} [Group G] [MulAction G α]
     (T : InvariantTournament G α) (A : Set.powersetCard α 3) : Prop :=
-  ∃ x ∈ A.1, ∀ y ∈ A.1, y ≠ x → T.rel x y
+  ∃ x ∈ A.val, ∀ y ∈ A.val, y ≠ x → T.rel x y
 
 private lemma hasSource_smul_iff {G α : Type*} [Group G] [MulAction G α] [DecidableEq α]
     (T : InvariantTournament G α) (g : G) (A : Set.powersetCard α 3) :
@@ -400,9 +406,9 @@ private lemma card_filter_hasSource {G α : Type*} [Group G] [MulAction G α]
     subst hs; rfl
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hA
     rcases hA with ⟨x, hx, hrel⟩
-    refine ⟨⟨x, A.1.erase x⟩, ?_, Subtype.ext (Finset.insert_erase hx)⟩
+    refine ⟨⟨x, A.val.erase x⟩, ?_, Subtype.ext (Finset.insert_erase hx)⟩
     rw [Finset.mem_sigma, Finset.mem_powersetCard]
-    refine ⟨Finset.mem_univ x, fun y hy ↦ ?_, by rw [Finset.card_erase_of_mem hx, A.2]⟩
+    refine ⟨Finset.mem_univ x, fun y hy ↦ ?_, by rw [Finset.card_erase_of_mem hx, A.property]⟩
     rw [Finset.mem_erase] at hy
     exact Finset.mem_filter.mpr ⟨Finset.mem_univ y, hrel y hy.2 hy.1⟩
 

@@ -62,6 +62,11 @@ groupoids along object maps, and non-slim abelian kernel extensions following Br
   `CategoryTheory.AbelianKernelDouble.not_isSlim`,
   `CategoryTheory.AbelianKernelDouble.isSlim_of_subsingleton`:
   trivial abelian kernel double groupoid extensions and sharpness of non-slimness.
+
+## References
+
+* Marcelo Epstein, Mohammadjavad Javadi, *Uniformity theory of weighted composites*,
+  arXiv:2610.11157 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -624,8 +629,8 @@ def toComapCommutingSubdouble :
       (CommutingSubdouble (H.comap (inducedFunctor π)) (V.comap (inducedFunctor π))
         (hH.comap (inducedFunctor π)) (hV.comap (inducedFunctor π))) where
   obj a := CommutingSubdouble.mk a.pt
-  map u := ⟨InducedCategory.homMk u.1, u.2⟩
-  mapPro m := ⟨InducedCategory.homMk m.1, m.2⟩
+  map u := ⟨InducedCategory.homMk u.val, u.property⟩
+  mapPro m := ⟨InducedCategory.homMk m.val, m.property⟩
   mapPro_hId _ := rfl
   mapPro_hComp _ _ := rfl
   mapSq α := ⟨InducedCategory.Hom.ext α.down⟩
@@ -644,8 +649,8 @@ def fromComapCommutingSubdouble :
       (PullbackDouble
         (fun e : E ↦ (CommutingSubdouble.mk (π e) : CommutingSubdouble H V hH hV))) where
   obj a := mk a.as
-  map u := ⟨u.1.hom, u.2⟩
-  mapPro m := ⟨m.1.hom, m.2⟩
+  map u := ⟨u.val.hom, u.property⟩
+  mapPro m := ⟨m.val.hom, m.property⟩
   mapPro_hId _ := rfl
   mapPro_hComp _ _ := rfl
   mapSq α := ⟨by simpa using congrArg InducedCategory.Hom.hom α.down⟩
@@ -830,9 +835,9 @@ variable {D : Type u} {K : Type u'} [DoubleGroupoid.{w, v₁, v₂} D] [AddCommG
 def sqFiberEquiv {a b a' b' : D} {M : Pro a b} {u : a ⟶ a'} {v : b ⟶ b'} {M' : Pro a' b'}
     (α : Sq (D := D) M u v M') :
     {β : Sq (D := AbelianKernelDouble D K) M u v M' // β.1 = α} ≃ K where
-  toFun β := β.1.2
+  toFun β := β.val.2
   invFun k := ⟨(α, k), rfl⟩
-  left_inv β := Subtype.ext (Prod.ext β.2.symm rfl)
+  left_inv β := Subtype.ext (Prod.ext β.property.symm rfl)
   right_inv _ := rfl
 
 /-- When `D` is slim, the entire square set `Sq M u v M'` in `AbelianKernelDouble D K` over any

@@ -61,6 +61,11 @@ consequences across all six Iiams groups $G_4, G_{11}, G_{13}, G_{14}, G_{15}, G
   `PresentedGroup.IiamsG16.natCard_closure_involutions_eq`,
   `PresentedGroup.IiamsG16.two_mul_sq_le_natCard_closure_involutions`: involution-closure
   cardinalities and lower bounds.
+
+## References
+
+* Stephen P. Humphries, Nathan L. Nicholson, *Difference sets disjoint from a subgroup II:
+  groups of order $4p^2$*, arXiv:2103.09892 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

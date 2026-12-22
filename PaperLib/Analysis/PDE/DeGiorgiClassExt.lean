@@ -34,6 +34,12 @@ Formalizes measure-to-pointwise estimates for $DG^-_p$ classes on Euclidean ball
   decay and the local lower bound lemma.
 * `PDE.exists_deGiorgi_expansion_of_positivity_ball`: expansion of positivity from a half-ball
   to the full ball via 16-step radial ball chaining and a countable dense center cover.
+
+## References
+
+* Mariia O. Savchenko, Igor I. Skrypnik, Yevgeniia A. Yevgenieva, *A note on the weak Harnack
+  inequality for unbounded minimizers of elliptic functionals with generalized Orlicz growth*,
+  arXiv:2304.04499 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,7 +292,7 @@ private lemma exists_negTrunc_w1p {n : ℕ} {p : ℝ} (hp : 1 < p)
       (fun x ↦ innerSL ℝ ({x | -l < W1p.value (-u₀) x}.indicator (W1p.gradient (-u₀)) x))
         =ᵐ[volume.restrict U] fun x ↦ innerSL ℝ (g x) := by
     have hneg : ⇑(W1p.gradient (-u₀)) =ᵐ[volume.restrict U] -⇑(W1p.gradient u₀) := by
-      rw [W1p.gradient_neg]; exact Lp.coeFn_neg (W1p.gradient u₀)
+      rw [map_neg W1p.gradient u₀]; exact Lp.coeFn_neg (W1p.gradient u₀)
     filter_upwards [W1p.value_neg_ae u₀, hv_r, hneg, hg_r] with x hv1 hv2 hg1 hg2
     congr 1; simp only [g, Set.indicator_apply, Set.mem_ofPred_eq, hv1, Pi.neg_apply, hv2,
       hg1, hg2, neg_lt_neg_iff]; split_ifs <;> simp
@@ -409,7 +415,7 @@ private lemma deGiorgi_lowerBound_recurrence {n : ℕ} [NeZero n]
         (isClosed_tsupport η_j) hη_ts) (hη_ts.trans ((closedBall_subset_ball
           (hrTilde_lt_hat.trans hrHat_lt)).trans (ball_subset_ball (hr_le j)))) v_j
   have hsob_enorm := W1p.eLpNorm_value_le_mul_rpow_mul_enorm_gradient_of_eq_ball
-    (mu := volume) (Omega := U) ENNReal.ofReal_ne_top hR₀ rfl hpStar_le (δ := δ)
+    (mu := volume) (Omega := U) rfl hpStar_le (δ := δ)
     (by rw [ENNReal.toReal_ofReal hp0.le, hpStar_coe]; simp only [pStarReal, inv_inv]; ring)
     (by rw [finrank_euclideanSpace_fin]; exact hδn) hz_mem
   rw [finrank_euclideanSpace_fin] at hsob_enorm

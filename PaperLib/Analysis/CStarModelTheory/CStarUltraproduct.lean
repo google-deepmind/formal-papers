@@ -725,6 +725,7 @@ private lemma cstarLpProduct_sum_apply {ι I : Type*} {A : I → Type*} [∀ i, 
   | empty => simp
   | insert a s ha ih => simp [Finset.sum_insert ha, ih]
 
+open scoped WithCStarModule in
 private lemma cstarMatrix_norm_le_sum {m n B : Type*} [Fintype m] [Fintype n]
     [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
     (M : CStarMatrix m n B) :

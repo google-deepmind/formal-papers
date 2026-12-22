@@ -54,9 +54,9 @@ private theorem exists_subseq_tendsto_of_countable_abs_le {D : Set ℝ} (hD : D.
       ∀ x ∈ D, Tendsto (fun k ↦ g (ψ k) x) atTop (𝓝 (l x)) := by
   classical
   have : Countable D := hD.to_subtype
-  let P : Set (D → ℝ) := Set.pi univ fun d : D ↦ Icc (-B d.1) (B d.1)
+  let P : Set (D → ℝ) := Set.pi univ fun d : D ↦ Icc (-B d.val) (B d.val)
   have hP_seq : IsSeqCompact P := (isCompact_univ_pi fun _ ↦ isCompact_Icc).isSeqCompact
-  have hmem : ∀ n, (fun d : D ↦ g n d.1) ∈ P := fun n d _ ↦ abs_le.mp (hB n d.1 d.2)
+  have hmem : ∀ n, (fun d : D ↦ g n d.val) ∈ P := fun n d _ ↦ abs_le.mp (hB n d.val d.property)
   obtain ⟨l₀, -, ψ, hψ_mono, hψ_tendsto⟩ := hP_seq hmem
   refine ⟨ψ, fun x ↦ if hx : x ∈ D then l₀ ⟨x, hx⟩ else 0, hψ_mono, fun x hx ↦ ?_⟩
   dsimp only; rw [dite_eq_left hx]
@@ -102,11 +102,11 @@ theorem exists_subseq_tendsto_of_pointwise_bound {f : ℕ → ℝ → ℝ}
   have hu_B : ∀ k x, |u k x| ≤ B x := fun k x ↦ hB' (ψ k) x
   let S : Set ℝ := {x : ℝ | liminf (fun k ↦ u k x) atTop < limsup (fun k ↦ u k x) atTop}
   have hS_count : S.Countable := by
-    have hxS : ∀ x : S, liminf (fun k ↦ u k x.1) atTop < limsup (fun k ↦ u k x.1) atTop :=
-      fun x ↦ x.2
+    have hxS : ∀ x : S, liminf (fun k ↦ u k x.val) atTop < limsup (fun k ↦ u k x.val) atTop :=
+      fun x ↦ x.property
     let r : S → ℚ := fun x ↦ (exists_rat_btwn (hxS x)).choose
     have hr : ∀ x : S,
-        liminf (fun k ↦ u k x.1) atTop < r x ∧ (r x : ℝ) < limsup (fun k ↦ u k x.1) atTop :=
+        liminf (fun k ↦ u k x.val) atTop < r x ∧ (r x : ℝ) < limsup (fun k ↦ u k x.val) atTop :=
       fun x ↦ (exists_rat_btwn (hxS x)).choose_spec
     have hstrict : StrictMono r := fun x y hxy ↦
       Rat.cast_lt.mp <| (hr x).2.trans <|
@@ -488,7 +488,7 @@ theorem hellyHilbertCounterexample_def (n : ℕ) (t : ℝ) :
 @[simp, grind =]
 theorem hellyHilbertCounterexample_apply (n : ℕ) (t : ℝ) (j : ℕ) :
     (hellyHilbertCounterexample n t : ℕ → ℝ) j = if j = n then t else 0 := by
-  rw [hellyHilbertCounterexample_def, lp.coeFn_smul, Pi.smul_apply, lp.single_apply,
+  rw [hellyHilbertCounterexample_def, FunLike.coe_smul, Pi.smul_apply, lp.single_apply,
     Pi.single_apply, smul_eq_mul]
   split_ifs <;> ring
 

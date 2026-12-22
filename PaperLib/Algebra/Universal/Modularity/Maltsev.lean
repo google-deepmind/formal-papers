@@ -63,19 +63,20 @@ section FreeAlgebraHelpers
 private lemma exists_fin_seq_of_altChain {X : Type*} {R S : X → X → Prop} :
     ∀ {n : ℕ} {x y : X}, Congruence.AltChain R S n x y →
       ∃ q : Fin (n + 1) → X, q 0 = x ∧ q (Fin.last n) = y ∧
-        (∀ i : Fin n, Even i.1 → R (q i.castSucc) (q i.succ)) ∧
-        (∀ i : Fin n, Odd i.1 → S (q i.castSucc) (q i.succ))
+        (∀ i : Fin n, Even i.val → R (q i.castSucc) (q i.succ)) ∧
+        (∀ i : Fin n, Odd i.val → S (q i.castSucc) (q i.succ))
   | 0, _, _, hxy => ⟨fun _ ↦ _, rfl, hxy, fun i ↦ i.elim0, fun i ↦ i.elim0⟩
   | n + 1, _, y, ⟨z, hxz, hzy⟩ => by
     obtain ⟨q₀, hq0, hqn, hqe, hqo⟩ := exists_fin_seq_of_altChain hxz
-    let q : Fin (n + 2) → X := fun k ↦ if hk : k.1 < n + 1 then q₀ ⟨k.1, hk⟩ else y
-    have hstep : ∀ i : Fin (n + 1), if Even i.1 then R (q i.castSucc) (q i.succ)
+    let q : Fin (n + 2) → X := fun k ↦ if hk : k.val < n + 1 then q₀ ⟨k.val, hk⟩ else y
+    have hstep : ∀ i : Fin (n + 1), if Even i.val then R (q i.castSucc) (q i.succ)
         else S (q i.castSucc) (q i.succ) := fun i ↦ by
       rw [show q i.castSucc = q₀ i by simp only [q, Fin.val_castSucc, i.isLt, ↓reduceDIte] ]
-      by_cases hlt : i.1 < n
-      · rw [show q i.succ = q₀ (⟨i.1, hlt⟩ : Fin n).succ by
+      by_cases hlt : i.val < n
+      · rw [show q i.succ = q₀ (⟨i.val, hlt⟩ : Fin n).succ by
           simp only [q, Fin.val_succ, Nat.succ_lt_succ hlt, ↓reduceDIte]; rfl]
-        split_ifs with he; exacts [hqe ⟨i.1, hlt⟩ he, hqo ⟨i.1, hlt⟩ (Nat.not_even_iff_odd.mp he)]
+        split_ifs with he; exacts [hqe ⟨i.val, hlt⟩ he, hqo ⟨i.val, hlt⟩
+            (Nat.not_even_iff_odd.mp he)]
       · rw [show i = Fin.last n from Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.isLt hlt), hqn,
           show q (Fin.last n).succ = y by simp [q] ]
         simpa only [Fin.val_last] using hzy
@@ -129,9 +130,9 @@ def IsDayTermSeqOn (L : Language.{u, v}) (M : Type w) [L.Structure M] {n : ℕ}
   (∀ x y z w : M, (m 0).realize ![x, y, z, w] = x) ∧
   (∀ x y z w : M, (m (Fin.last n)).realize ![x, y, z, w] = w) ∧
   (∀ (i : Fin (n + 1)) (x y : M), (m i).realize ![x, y, y, x] = x) ∧
-  (∀ (i : Fin n), Even i.1 → ∀ x w : M,
+  (∀ (i : Fin n), Even i.val → ∀ x w : M,
     (m i.castSucc).realize ![x, x, w, w] = (m i.succ).realize ![x, x, w, w]) ∧
-  (∀ (i : Fin n), Odd i.1 → ∀ x y w : M,
+  (∀ (i : Fin n), Odd i.val → ∀ x y w : M,
     (m i.castSucc).realize ![x, y, y, w] = (m i.succ).realize ![x, y, y, w])
 
 /-- Definitional unfolding of `IsDayTermSeqOn L M m`. -/
@@ -140,9 +141,9 @@ theorem isDayTermSeqOn_def (L : Language.{u, v}) (M : Type w) [L.Structure M] {n
       ((∀ x y z w : M, (m 0).realize ![x, y, z, w] = x) ∧
        (∀ x y z w : M, (m (Fin.last n)).realize ![x, y, z, w] = w) ∧
        (∀ (i : Fin (n + 1)) (x y : M), (m i).realize ![x, y, y, x] = x) ∧
-       (∀ (i : Fin n), Even i.1 → ∀ x w : M,
+       (∀ (i : Fin n), Even i.val → ∀ x w : M,
          (m i.castSucc).realize ![x, x, w, w] = (m i.succ).realize ![x, x, w, w]) ∧
-       (∀ (i : Fin n), Odd i.1 → ∀ x y w : M,
+       (∀ (i : Fin n), Odd i.val → ∀ x y w : M,
          (m i.castSucc).realize ![x, y, y, w] = (m i.succ).realize ![x, y, y, w])) := rfl
 
 /-- Equational characterization of a Day shifting term sequence `IsDayTermSeqOn L M m`. -/
@@ -151,9 +152,9 @@ theorem isDayTermSeqOn_def (L : Language.{u, v}) (M : Type w) [L.Structure M] {n
       (∀ x y z w : M, (m 0).realize ![x, y, z, w] = x) ∧
       (∀ x y z w : M, (m (Fin.last n)).realize ![x, y, z, w] = w) ∧
       (∀ (i : Fin (n + 1)) (x y : M), (m i).realize ![x, y, y, x] = x) ∧
-      (∀ (i : Fin n), Even i.1 → ∀ x w : M,
+      (∀ (i : Fin n), Even i.val → ∀ x w : M,
         (m i.castSucc).realize ![x, x, w, w] = (m i.succ).realize ![x, x, w, w]) ∧
-      (∀ (i : Fin n), Odd i.1 → ∀ x y w : M,
+      (∀ (i : Fin n), Odd i.val → ∀ x y w : M,
         (m i.castSucc).realize ![x, y, y, w] = (m i.succ).realize ![x, y, y, w]) := Iff.rfl
 
 /-- `m` is a *Day term sequence* across `K` if `IsDayTermSeqOn L A m` holds for every `A ∈ K`. -/
@@ -173,9 +174,9 @@ private def dayFinEqs {L : Language.{u, v}} {n : ℕ}
     (m : Fin (n + 1) → L.Term (Fin 4)) : Set L.FinEquation :=
   {⟨4, m 0, Term.var 0⟩, ⟨4, m (Fin.last n), Term.var 3⟩} ∪
   Set.range (fun i : Fin (n + 1) ↦ (⟨2, (m i).relabel ![0, 1, 1, 0], Term.var 0⟩ : L.FinEquation)) ∪
-  {e | ∃ (i : Fin n) (_ : Even i.1),
+  {e | ∃ (i : Fin n) (_ : Even i.val),
     e = ⟨2, (m i.castSucc).relabel ![0, 0, 1, 1], (m i.succ).relabel ![0, 0, 1, 1]⟩} ∪
-  {e | ∃ (i : Fin n) (_ : Odd i.1),
+  {e | ∃ (i : Fin n) (_ : Odd i.val),
     e = ⟨3, (m i.castSucc).relabel ![0, 1, 1, 2], (m i.succ).relabel ![0, 1, 1, 2]⟩}
 
 private lemma isDayTermSeqOn_iff_dayFinEqs {L : Language.{u, v}} {M : Type w} [L.Structure M]
@@ -227,11 +228,11 @@ theorem diag_realize (hm : IsDayTermSeqOn L M m) (i : Fin (n + 1)) (x y : M) :
     (m i).realize ![x, y, y, x] = x := hm.2.2.1 i x y
 
 /-- Day even-step law (D3) at `i : Fin n` with `Even i.1`. -/
-theorem even_step (hm : IsDayTermSeqOn L M m) (i : Fin n) (hi : Even i.1) (x w : M) :
+theorem even_step (hm : IsDayTermSeqOn L M m) (i : Fin n) (hi : Even i.val) (x w : M) :
     (m i.castSucc).realize ![x, x, w, w] = (m i.succ).realize ![x, x, w, w] := hm.2.2.2.1 i hi x w
 
 /-- Day odd-step law (D4) at `i : Fin n` with `Odd i.1`. -/
-theorem odd_step (hm : IsDayTermSeqOn L M m) (i : Fin n) (hi : Odd i.1) (x y w : M) :
+theorem odd_step (hm : IsDayTermSeqOn L M m) (i : Fin n) (hi : Odd i.val) (x y w : M) :
     (m i.castSucc).realize ![x, y, y, w] = (m i.succ).realize ![x, y, y, w] :=
   hm.2.2.2.2 i hi x y w
 
@@ -269,7 +270,7 @@ theorem shiftRel (hm : IsDayTermSeqOn L M m) {ρ : M → M → Prop} {β γ : L.
       rwa [hm.diag_realize k a u] at h
   have hstep : ∀ i : Fin n,
       γ ((m i.castSucc).realize ![a, b, c, d]) ((m i.succ).realize ![a, b, c, d]) := fun i ↦ by
-    rcases Nat.even_or_odd i.1 with heven | hodd
+    rcases Nat.even_or_odd i.val with heven | hodd
     · have hρ₁ := hcompat (m i.castSucc) (x := ![a, b, c, d]) (y := ![a, a, d, d]) fun j ↦ by
         fin_cases j; exacts [hrefl a, hsymm hab, hcd, hrefl d]
       have hρ₂ := hcompat (m i.succ) (x := ![a, a, d, d]) (y := ![a, b, c, d]) fun j ↦ by
@@ -343,7 +344,7 @@ theorem isCongruenceModularClass_classHSP_iff {L : Language.{u, v}} [L.IsAlgebra
   obtain ⟨q, hq0, hqn, hqe, hqo⟩ := exists_fin_seq_of_altChain hn
   choose t₀ ht₀ using fun i ↦ FreeAlgebra.quotMk_surjective K V4 (q i)
   have hβ_all : ∀ i : Fin (n + 1), β (q i) x := Fin.induction (hq0 ▸ β.refl x) fun j ih ↦
-    (Nat.even_or_odd j.1).elim (fun hj ↦ β.trans (β.symm (hqe j hj).2) ih)
+    (Nat.even_or_odd j.val).elim (fun hj ↦ β.trans (β.symm (hqe j hj).2) ih)
       fun hj ↦ β.trans (β.symm (hγβ (hqo j hj))) ih
   refine ⟨n, fun i ↦ (t₀ i).relabel ULift.down,
     fun A hA ↦ isDayTermSeqOn_iff_dayFinEqs.mpr fun e he ↦ ?_⟩
@@ -375,9 +376,9 @@ def IsJonssonTermSeqOn (L : Language.{u, v}) (M : Type w) [L.Structure M] {n : �
   (∀ x y z : M, (d 0).realize ![x, y, z] = x) ∧
   (∀ x y z : M, (d (Fin.last n)).realize ![x, y, z] = z) ∧
   (∀ (i : Fin (n + 1)) (x y : M), (d i).realize ![x, y, x] = x) ∧
-  (∀ (i : Fin n), Even i.1 → ∀ x z : M,
+  (∀ (i : Fin n), Even i.val → ∀ x z : M,
     (d i.castSucc).realize ![x, x, z] = (d i.succ).realize ![x, x, z]) ∧
-  (∀ (i : Fin n), Odd i.1 → ∀ x z : M,
+  (∀ (i : Fin n), Odd i.val → ∀ x z : M,
     (d i.castSucc).realize ![x, z, z] = (d i.succ).realize ![x, z, z])
 
 /-- Definitional unfolding of `IsJonssonTermSeqOn L M d`. -/
@@ -386,9 +387,9 @@ theorem isJonssonTermSeqOn_def (L : Language.{u, v}) (M : Type w) [L.Structure M
       ((∀ x y z : M, (d 0).realize ![x, y, z] = x) ∧
        (∀ x y z : M, (d (Fin.last n)).realize ![x, y, z] = z) ∧
        (∀ (i : Fin (n + 1)) (x y : M), (d i).realize ![x, y, x] = x) ∧
-       (∀ (i : Fin n), Even i.1 → ∀ x z : M,
+       (∀ (i : Fin n), Even i.val → ∀ x z : M,
          (d i.castSucc).realize ![x, x, z] = (d i.succ).realize ![x, x, z]) ∧
-       (∀ (i : Fin n), Odd i.1 → ∀ x z : M,
+       (∀ (i : Fin n), Odd i.val → ∀ x z : M,
          (d i.castSucc).realize ![x, z, z] = (d i.succ).realize ![x, z, z])) := rfl
 
 /-- Equational characterization of a Jónsson term sequence `IsJonssonTermSeqOn L M d`. -/
@@ -397,9 +398,9 @@ theorem isJonssonTermSeqOn_def (L : Language.{u, v}) (M : Type w) [L.Structure M
       (∀ x y z : M, (d 0).realize ![x, y, z] = x) ∧
       (∀ x y z : M, (d (Fin.last n)).realize ![x, y, z] = z) ∧
       (∀ (i : Fin (n + 1)) (x y : M), (d i).realize ![x, y, x] = x) ∧
-      (∀ (i : Fin n), Even i.1 → ∀ x z : M,
+      (∀ (i : Fin n), Even i.val → ∀ x z : M,
         (d i.castSucc).realize ![x, x, z] = (d i.succ).realize ![x, x, z]) ∧
-      (∀ (i : Fin n), Odd i.1 → ∀ x z : M,
+      (∀ (i : Fin n), Odd i.val → ∀ x z : M,
         (d i.castSucc).realize ![x, z, z] = (d i.succ).realize ![x, z, z]) := Iff.rfl
 
 /-- `d` is a *Jónsson term sequence* across `K` if `IsJonssonTermSeqOn L A d` holds on `K`. -/
@@ -420,9 +421,9 @@ private def jonssonFinEqs {L : Language.{u, v}} {n : ℕ}
     (d : Fin (n + 1) → L.Term (Fin 3)) : Set L.FinEquation :=
   {⟨3, d 0, Term.var 0⟩, ⟨3, d (Fin.last n), Term.var 2⟩} ∪
   Set.range (fun i : Fin (n + 1) ↦ (⟨2, (d i).relabel ![0, 1, 0], Term.var 0⟩ : L.FinEquation)) ∪
-  {e | ∃ (i : Fin n) (_ : Even i.1),
+  {e | ∃ (i : Fin n) (_ : Even i.val),
     e = ⟨2, (d i.castSucc).relabel ![0, 0, 1], (d i.succ).relabel ![0, 0, 1]⟩} ∪
-  {e | ∃ (i : Fin n) (_ : Odd i.1),
+  {e | ∃ (i : Fin n) (_ : Odd i.val),
     e = ⟨2, (d i.castSucc).relabel ![0, 1, 1], (d i.succ).relabel ![0, 1, 1]⟩}
 
 private lemma isJonssonTermSeqOn_iff_jonssonFinEqs {L : Language.{u, v}} {M : Type w}
@@ -480,11 +481,11 @@ theorem diag_realize (hd : IsJonssonTermSeqOn L M d) (i : Fin (n + 1)) (x y : M)
     (d i).realize ![x, y, x] = x := hd.2.2.1 i x y
 
 /-- Jónsson even-step law (J3) at `i : Fin n` with `Even i.1`. -/
-theorem even_step (hd : IsJonssonTermSeqOn L M d) (i : Fin n) (hi : Even i.1) (x z : M) :
+theorem even_step (hd : IsJonssonTermSeqOn L M d) (i : Fin n) (hi : Even i.val) (x z : M) :
     (d i.castSucc).realize ![x, x, z] = (d i.succ).realize ![x, x, z] := hd.2.2.2.1 i hi x z
 
 /-- Jónsson odd-step law (J4) at `i : Fin n` with `Odd i.1`. -/
-theorem odd_step (hd : IsJonssonTermSeqOn L M d) (i : Fin n) (hi : Odd i.1) (x z : M) :
+theorem odd_step (hd : IsJonssonTermSeqOn L M d) (i : Fin n) (hi : Odd i.val) (x z : M) :
     (d i.castSucc).realize ![x, z, z] = (d i.succ).realize ![x, z, z] := hd.2.2.2.2 i hi x z
 
 /-- `IsJonssonTermSeqOn` pushes forward along surjective `L`-homomorphisms. -/
@@ -531,7 +532,7 @@ theorem isCongruenceDistributive (hd : IsJonssonTermSeqOn L M d) :
   have hθ_bridge := fun i ↦ hwalk i z (Congruence.sup_rel_iff_reflTransGen.mp hβγ)
   have hstep : ∀ i : Fin n,
       θ ((d i.castSucc).realize ![x, x, z]) ((d i.succ).realize ![x, x, z]) := fun i ↦ by
-    rcases Nat.even_or_odd i.1 with heven | hodd
+    rcases Nat.even_or_odd i.val with heven | hodd
     · rw [hd.even_step i heven x z]; exact θ.refl _
     · have hmid := hθ_bridge i.castSucc
       rw [hd.odd_step i hodd x z] at hmid; exact θ.trans hmid (θ.symm (hθ_bridge i.succ))
@@ -566,7 +567,7 @@ theorem commutator_eq_inf (hd : IsJonssonTermSeqOn L M d) (α β : L.Congruence 
     Fin.induction
       (let h0 : δ x ((d 0).realize ![x, x, z]) := (hd.zero_realize x x z).symm ▸ δ.refl x
        ⟨h0, (hshift 0).mp h0⟩)
-      fun k ih ↦ (Nat.even_or_odd k.1).elim
+      fun k ih ↦ (Nat.even_or_odd k.val).elim
         (fun hk ↦ let h₁ := (hd.even_step k hk x z) ▸ ih.1; ⟨h₁, (hshift k.succ).mp h₁⟩)
         fun hk ↦ let h₂ := (hd.odd_step k hk x z) ▸ ih.2; ⟨(hshift k.succ).mpr h₂, h₂⟩
   exact (hd.last_realize x x z) ▸ (hall (Fin.last n)).1
@@ -605,7 +606,7 @@ theorem isCongruenceDistributiveClass_classHSP_iff {L : Language.{u, v}} [L.IsAl
   obtain ⟨q, hq0, hqn, hqe, hqo⟩ := exists_fin_seq_of_altChain hn
   choose t₀ ht₀ using fun i ↦ FreeAlgebra.quotMk_surjective K V3 (q i)
   have hα_all : ∀ i : Fin (n + 1), α (q i) x := Fin.induction (hq0 ▸ α.refl x) fun j ih ↦
-    (Nat.even_or_odd j.1).elim (fun hj ↦ α.trans (α.symm (hqe j hj).1) ih)
+    (Nat.even_or_odd j.val).elim (fun hj ↦ α.trans (α.symm (hqe j hj).1) ih)
       fun hj ↦ α.trans (α.symm (hqo j hj).1) ih
   refine ⟨n, fun i ↦ (t₀ i).relabel ULift.down,
     fun A hA ↦ isJonssonTermSeqOn_iff_jonssonFinEqs.mpr fun e he ↦ ?_⟩

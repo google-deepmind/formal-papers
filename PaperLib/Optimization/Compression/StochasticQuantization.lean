@@ -64,6 +64,12 @@ standard Lean axioms:
 - **Strict scaling & sharpness**: `Optimization.one_lt_qsgdScale`,
   `Optimization.not_isUnbiasedCompressor_qsgd`,
   `Optimization.not_isContractiveCompressor_qsgd_one`.
+
+## References
+
+* Pedro Valdeira, João Xavier, Cláudia Soares, Yuejie Chi, *Communication-efficient Vertical
+  Federated Learning via Compressed Error Feedback*, arXiv:2406.14420 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -71,14 +71,14 @@ $\Omega_{\alpha + 1}(f) = \Omega(f|_{\Omega_\alpha(f)})$, and
 $\Omega_\lambda(f) = \bigcap_{\beta < \lambda} \Omega_\beta(f)$ at limit ordinals $\lambda$. -/
 noncomputable def transfiniteNonwanderingSet (f : X → X) (α : Ordinal.{u}) : Set X :=
   Ordinal.limitRecOn α Set.univ (fun _ S ↦ restrictedNonwanderingSet f S)
-    (fun o _ ih ↦ ⋂ β : Set.Iio o, ih β.1 β.2)
+    (fun o _ ih ↦ ⋂ β : Set.Iio o, ih β.val β.property)
 
 /-- Definitional unfolding of `Dynamics.transfiniteNonwanderingSet` via `Ordinal.limitRecOn`. -/
 lemma transfiniteNonwanderingSet_def (f : X → X) (α : Ordinal.{u}) :
     transfiniteNonwanderingSet f α =
       Ordinal.limitRecOn (motive := fun _ ↦ Set X) α Set.univ
         (fun _ S ↦ restrictedNonwanderingSet f S)
-        (fun o _ ih ↦ ⋂ β : Set.Iio o, ih β.1 β.2) := rfl
+        (fun o _ ih ↦ ⋂ β : Set.Iio o, ih β.val β.property) := rfl
 
 /-- Stage zero of `Dynamics.transfiniteNonwanderingSet` is `Set.univ`. -/
 @[simp] theorem transfiniteNonwanderingSet_zero (f : X → X) :
@@ -100,7 +100,7 @@ theorem transfiniteNonwanderingSet_limit (f : X → X) {α : Ordinal.{u}}
     (hα : Order.IsSuccLimit α) :
     transfiniteNonwanderingSet f α = ⋂ β < α, transfiniteNonwanderingSet f β := by
   have h := Ordinal.limitRecOn_limit (motive := fun _ ↦ Set X) α Set.univ
-    (fun _ S ↦ restrictedNonwanderingSet f S) (fun o _ ih ↦ ⋂ β : Set.Iio o, ih β.1 β.2) hα
+    (fun _ S ↦ restrictedNonwanderingSet f S) (fun o _ ih ↦ ⋂ β : Set.Iio o, ih β.val β.property) hα
   exact h.trans (biInter_eq_iInter (Set.Iio α) (fun β _ ↦ transfiniteNonwanderingSet f β)).symm
 
 /-- The transfinite nonwandering core $\Omega_\infty(f) = \bigcap_\alpha \Omega_\alpha(f)$ taken
@@ -178,7 +178,7 @@ $X$ if and only if $x$ belongs to `Dynamics.nonwanderingSet` of `hS.restrict f S
 theorem mem_restrictedNonwanderingSet_iff_mem_nonwanderingSet_restrict {f : X → X} {S : Set X}
     (hS : MapsTo f S S) (x : S) :
     (x : X) ∈ restrictedNonwanderingSet f S ↔ x ∈ nonwanderingSet (hS.restrict f S S) := by
-  rw [mem_restrictedNonwanderingSet_iff, and_iff_right x.2, mem_nonwanderingSet_iff,
+  rw [mem_restrictedNonwanderingSet_iff, and_iff_right x.property, mem_nonwanderingSet_iff,
     isNonwanderingPt_iff]
   simp_rw [nhds_induced, Filter.mem_comap]
   refine ⟨fun h V ⟨U, hU, hUV⟩ ↦ ?_, fun h U hU ↦ ?_⟩
@@ -187,7 +187,7 @@ theorem mem_restrictedNonwanderingSet_iff_mem_nonwanderingSet_restrict {f : X �
     change ((hS.restrict f S S)^[n] ⟨y, hyS⟩ : X) ∈ U
     rwa [restrict_iterate_val hS n ⟨y, hyS⟩]
   · rcases h (Subtype.val ⁻¹' U) ⟨U, hU, Subset.rfl⟩ with ⟨n, hn, y, hyU, hfyU⟩
-    refine ⟨n, hn, y.1, ⟨hyU, y.2⟩, ?_, hS.iterate n y.2⟩
+    refine ⟨n, hn, y.val, ⟨hyU, y.property⟩, ?_, hS.iterate n y.property⟩
     change ((hS.restrict f S S)^[n] y : X) ∈ U at hfyU
     rwa [restrict_iterate_val hS n y] at hfyU
 
@@ -341,7 +341,7 @@ theorem recurrentSet_mem_residual {Y : Type*} [TopologicalSpace Y] [SecondCounta
   let G : B → ℕ → Set Y := fun b N ↦ (closure (b : Set Y))ᶜ ∪ ⋃ n ≥ N, g^[n] ⁻¹' (b : Set Y)
   have hGo : ∀ (b : B) (N : ℕ), IsOpen (G b N) := fun b _ ↦
     isClosed_closure.isOpen_compl.union (isOpen_iUnion fun n ↦ isOpen_iUnion fun _ ↦
-      (isOpen_of_mem_countableBasis b.2).preimage (hg.iterate n))
+      (isOpen_of_mem_countableBasis b.property).preimage (hg.iterate n))
   have hGd : ∀ (b : B) (N : ℕ), Dense (G b N) := by
     intro b N; rw [dense_iff_inter_open]; intro V hVo hVne
     by_cases hVb : (V ∩ (closure (b : Set Y))ᶜ).Nonempty
@@ -350,7 +350,7 @@ theorem recurrentSet_mem_residual {Y : Type*} [TopologicalSpace Y] [SecondCounta
         disjoint_compl_right_iff_subset] at hVb
       rcases hVne with ⟨v, hvV⟩
       have hWne : (V ∩ (b : Set Y)).Nonempty := mem_closure_iff.mp (hVb hvV) V hVo hvV
-      have hWo : IsOpen (V ∩ (b : Set Y)) := hVo.inter (isOpen_of_mem_countableBasis b.2)
+      have hWo : IsOpen (V ∩ (b : Set Y)) := hVo.inter (isOpen_of_mem_countableBasis b.property)
       rcases exists_ge_inter_preimage_nonempty hg hΩ hWo hWne N with
         ⟨n, hnN, w, ⟨hwV, _⟩, _, hgwb⟩
       exact ⟨w, hwV, Or.inr (mem_iUnion₂.mpr ⟨n, hnN, hgwb⟩)⟩
@@ -453,17 +453,17 @@ theorem exists_countable_stabilization_transfiniteNonwanderingSet [SecondCountab
   have _ : Countable B := (countable_countableBasis X).to_subtype
   let omega1 : Ordinal.{u} := (Order.succ (ℵ₀ : Cardinal.{u})).ord
   have hdrop : ∀ α : Set.Iio omega1, ∃ b : B,
-      ((b : Set X) ∩ transfiniteNonwanderingSet f α.1).Nonempty ∧
-      Disjoint (b : Set X) (transfiniteNonwanderingSet f (α.1 + 1)) := by
+      ((b : Set X) ∩ transfiniteNonwanderingSet f α.val).Nonempty ∧
+      Disjoint (b : Set X) (transfiniteNonwanderingSet f (α.val + 1)) := by
     intro α
-    have hcard : α.1.card ≤ ℵ₀ := Order.lt_succ_iff.mp (Cardinal.lt_ord.mp α.2)
-    have hne : transfiniteNonwanderingSet f (α.1 + 1) ≠ transfiniteNonwanderingSet f α.1 :=
-      fun heq ↦ h α.1 hcard heq (transfiniteNonwanderingCore_eq_of_succ_eq heq)
-    have hsub : transfiniteNonwanderingSet f (α.1 + 1) ⊆ transfiniteNonwanderingSet f α.1 :=
-      antitone_transfiniteNonwanderingSet f (Order.le_succ α.1)
+    have hcard : α.val.card ≤ ℵ₀ := Order.lt_succ_iff.mp (Cardinal.lt_ord.mp α.property)
+    have hne : transfiniteNonwanderingSet f (α.val + 1) ≠ transfiniteNonwanderingSet f α.val :=
+      fun heq ↦ h α.val hcard heq (transfiniteNonwanderingCore_eq_of_succ_eq heq)
+    have hsub : transfiniteNonwanderingSet f (α.val + 1) ⊆ transfiniteNonwanderingSet f α.val :=
+      antitone_transfiniteNonwanderingSet f (Order.le_succ α.val)
     rcases Set.exists_of_ssubset (ssubset_of_subset_of_ne hsub hne) with ⟨x, hxα, hxα1⟩
-    have hopen : IsOpen (transfiniteNonwanderingSet f (α.1 + 1))ᶜ :=
-      (isClosed_transfiniteNonwanderingSet f (α.1 + 1)).isOpen_compl
+    have hopen : IsOpen (transfiniteNonwanderingSet f (α.val + 1))ᶜ :=
+      (isClosed_transfiniteNonwanderingSet f (α.val + 1)).isOpen_compl
     rcases hBbasis.mem_nhds_iff.mp (hopen.mem_nhds hxα1) with ⟨b, hbB, hxb, hbsub⟩
     exact ⟨⟨b, hbB⟩, ⟨x, hxb, hxα⟩, Set.disjoint_left.mpr fun _ hyb hyP ↦ hbsub hyb hyP⟩
   choose φ hφ using hdrop
@@ -471,14 +471,14 @@ theorem exists_countable_stabilization_transfiniteNonwanderingSet [SecondCountab
     intro α β hαβ
     rcases lt_trichotomy α β with hlt | heq | hgt
     · exfalso
-      have hsub : transfiniteNonwanderingSet f β.1 ⊆ transfiniteNonwanderingSet f (α.1 + 1) :=
+      have hsub : transfiniteNonwanderingSet f β.val ⊆ transfiniteNonwanderingSet f (α.val + 1) :=
         antitone_transfiniteNonwanderingSet f (Order.succ_le_of_lt hlt)
       rcases (hφ β).1 with ⟨x, hxb, hxβ⟩
       have hxb' : x ∈ (φ α : Set X) := by rwa [hαβ]
       exact Set.disjoint_left.mp (hφ α).2 hxb' (hsub hxβ)
     · exact heq
     · exfalso
-      have hsub : transfiniteNonwanderingSet f α.1 ⊆ transfiniteNonwanderingSet f (β.1 + 1) :=
+      have hsub : transfiniteNonwanderingSet f α.val ⊆ transfiniteNonwanderingSet f (β.val + 1) :=
         antitone_transfiniteNonwanderingSet f (Order.succ_le_of_lt hgt)
       rcases (hφ α).1 with ⟨x, hxa, hxα⟩
       have hxa' : x ∈ (φ β : Set X) := by rwa [← hαβ]
@@ -535,7 +535,7 @@ theorem transfiniteNonwanderingCore_eq_birkhoffCenter_of_isClosed_baire
     dense_recurrentSet_of_nonwanderingSet_eq_univ (hf.restrict hKinv) hΩg
   intro x hxK
   have himg : x ∈ closure ((Subtype.val : K → X) '' recurrentSet g) :=
-    image_closure_subset_closure_image continuous_subtype_val ⟨⟨x, hxK⟩, hdense ⟨x, hxK⟩, rfl⟩
+    image_closure_subset_closure_image continuous_subtypeVal ⟨⟨x, hxK⟩, hdense ⟨x, hxK⟩, rfl⟩
   exact closure_mono (image_val_recurrentSet_restrict_subset hKinv) himg
 
 /-- Under the hypotheses of Birkhoff's center theorem, Birkhoff's center is a fixed point of the
@@ -644,8 +644,8 @@ scoped instance instNontrivialDyadicCompactSet : Nontrivial dyadicCompactSet :=
 /-- The dyadic halving self-map $h : K \to K$ sending $x \mapsto x / 2$, so $h(0) = 0$ and
 $h(2^{-n}) = 2^{-(n + 1)}$. -/
 noncomputable def dyadicHalvingMap (x : dyadicCompactSet) : dyadicCompactSet :=
-  ⟨x.1 / 2, by
-    rcases x.2 with h0 | ⟨n, hn⟩
+  ⟨x.val / 2, by
+    rcases x.property with h0 | ⟨n, hn⟩
     · rw [mem_singleton_iff.mp h0, zero_div (2 : ℝ)]; exact zero_mem_dyadicCompactSet
     · rw [← hn]
       have heq : ((2 : ℝ) ^ n)⁻¹ / 2 = ((2 : ℝ) ^ (n + 1))⁻¹ := by
@@ -653,7 +653,7 @@ noncomputable def dyadicHalvingMap (x : dyadicCompactSet) : dyadicCompactSet :=
       rw [heq]; exact two_pow_inv_mem_dyadicCompactSet (n + 1)⟩
 
 /-- Definitional unfolding of `Dynamics.dyadicHalvingMap` on underlying real values. -/
-lemma dyadicHalvingMap_def (x : dyadicCompactSet) : (dyadicHalvingMap x).1 = x.1 / 2 := rfl
+lemma dyadicHalvingMap_def (x : dyadicCompactSet) : (dyadicHalvingMap x).val = x.val / 2 := rfl
 
 /-- Underlying real value of `Dynamics.dyadicHalvingMap`. -/
 @[simp, grind =] lemma coe_dyadicHalvingMap (x : dyadicCompactSet) :
@@ -661,7 +661,7 @@ lemma dyadicHalvingMap_def (x : dyadicCompactSet) : (dyadicHalvingMap x).1 = x.1
 
 /-- The dyadic halving map $h : K \to K$ is continuous. -/
 theorem continuous_dyadicHalvingMap : Continuous dyadicHalvingMap :=
-  (continuous_subtype_val.div_const 2).subtype_mk _
+  (continuous_subtypeVal.div_const 2).subtype_mk _
 
 private lemma iterate_dyadicHalvingMap_val (k : ℕ) (x : dyadicCompactSet) :
     (dyadicHalvingMap^[k] x : ℝ) = (x : ℝ) / (2 : ℝ) ^ k := by
@@ -680,20 +680,21 @@ theorem nonwanderingSet_dyadicHalvingMap :
     nonwanderingSet dyadicHalvingMap = {⟨0, zero_mem_dyadicCompactSet⟩} := by
   refine Subset.antisymm (fun x hx ↦ ?_) (by rintro _ rfl; exact
     isRecurrentPt_zero_dyadicHalvingMap.isNonwanderingPt)
-  rcases x.2 with h0 | ⟨n, hn⟩
+  rcases x.property with h0 | ⟨n, hn⟩
   · ext; exact h0
   · exfalso
     let a : ℝ := ((2 : ℝ) ^ (n + 1))⁻¹
     let b : ℝ := ((2 : ℝ) ^ n)⁻¹ * (3 / 2)
     let U : Set dyadicCompactSet := Subtype.val ⁻¹' Set.Ioo a b
-    have hUo : IsOpen U := isOpen_Ioo.preimage continuous_subtype_val
+    have hUo : IsOpen U := isOpen_Ioo.preimage continuous_subtypeVal
     have h2n_inv : (0 : ℝ) < ((2 : ℝ) ^ n)⁻¹ := by positivity
     have ha_eq : a = ((2 : ℝ) ^ n)⁻¹ / 2 := by dsimp [a]; rw [pow_succ, mul_inv, div_eq_mul_inv]
     have hxU : x ∈ U := by
-      change a < x.1 ∧ x.1 < b; dsimp at hn; rw [← hn, ha_eq]; dsimp [b]; constructor <;> linarith
+      change a < x.val ∧
+          x.val < b; dsimp at hn; rw [← hn, ha_eq]; dsimp [b]; constructor <;> linarith
     have hU_eq : ∀ y ∈ U, y = x := by
       intro y ⟨hya, hyb⟩; ext; dsimp at hn; rw [← hn]
-      rcases y.2 with hy0 | ⟨m, hm⟩
+      rcases y.property with hy0 | ⟨m, hm⟩
       · exfalso; rw [mem_singleton_iff.mp hy0, ha_eq] at hya; linarith
       · dsimp at hm; rw [← hm] at hya hyb ⊢
         rcases lt_trichotomy m n with hmn | rfl | hnm
@@ -746,22 +747,22 @@ theorem transfiniteNonwanderingSet_one_ssubset_univ_dyadicHalvingMap :
 $X_m = \mathrm{WithUpperSet}\,(\mathrm{Fin}\,(m + 1))$, defined by $f_m(0) = 0$ and
 $f_m(j + 1) = j$. -/
 def upperFinPred (m : ℕ) (x : WithUpperSet (Fin (m + 1))) : WithUpperSet (Fin (m + 1)) :=
-  WithUpperSet.toUpperSet ⟨(WithUpperSet.ofUpperSet x).1 - 1, by omega⟩
+  WithUpperSet.toUpperSet ⟨(WithUpperSet.ofUpperSet x).val - 1, by omega⟩
 
 /-- Definitional unfolding of `Dynamics.upperFinPred`. -/
 lemma upperFinPred_def (m : ℕ) (x : WithUpperSet (Fin (m + 1))) :
-    upperFinPred m x = WithUpperSet.toUpperSet ⟨(WithUpperSet.ofUpperSet x).1 - 1, by omega⟩ :=
+    upperFinPred m x = WithUpperSet.toUpperSet ⟨(WithUpperSet.ofUpperSet x).val - 1, by omega⟩ :=
   rfl
 
 /-- Underlying `Fin` value of `Dynamics.upperFinPred`. -/
 @[simp, grind =] lemma val_ofUpperSet_upperFinPred (m : ℕ) (x : WithUpperSet (Fin (m + 1))) :
-    (WithUpperSet.ofUpperSet (upperFinPred m x)).1 = (WithUpperSet.ofUpperSet x).1 - 1 := rfl
+    (WithUpperSet.ofUpperSet (upperFinPred m x)).val = (WithUpperSet.ofUpperSet x).val - 1 := rfl
 
 /-- For $m \ge 1$, the Alexandrov upper-set space `WithUpperSet (Fin (m + 1))` is nontrivial. -/
 theorem nontrivial_withUpperSet_fin {m : ℕ} (hm : 1 ≤ m) :
     Nontrivial (WithUpperSet (Fin (m + 1))) :=
   ⟨WithUpperSet.toUpperSet ⟨0, by omega⟩, WithUpperSet.toUpperSet ⟨1, by omega⟩, fun h ↦ by
-    have hval := congr_arg (fun z ↦ (WithUpperSet.ofUpperSet z).1) h; simp at hval⟩
+    have hval := congr_arg (fun z ↦ (WithUpperSet.ofUpperSet z).val) h; simp at hval⟩
 
 /-- Typeclass instance witnessing nontriviality of `WithUpperSet (Fin (m + 2))`. -/
 scoped instance instNontrivialWithUpperSetFinSucc (m : ℕ) :
@@ -776,8 +777,8 @@ theorem continuous_upperFinPred (m : ℕ) : Continuous (upperFinPred m) := by
   simp only [val_ofUpperSet_upperFinPred]; omega
 
 private lemma iterate_upperFinPred_val (m n : ℕ) (x : WithUpperSet (Fin (m + 1))) :
-    (WithUpperSet.ofUpperSet ((upperFinPred m)^[n] x)).1 =
-      (WithUpperSet.ofUpperSet x).1 - n := by
+    (WithUpperSet.ofUpperSet ((upperFinPred m)^[n] x)).val =
+      (WithUpperSet.ofUpperSet x).val - n := by
   induction n generalizing x with
   | zero => simp
   | succ _ ih => rw [Function.iterate_succ_apply', val_ofUpperSet_upperFinPred, ih]; omega
@@ -788,15 +789,15 @@ theorem recurrentSet_upperFinPred (m : ℕ) :
   ext x; simp only [mem_recurrentSet_iff, mem_singleton_iff]
   constructor
   · intro hx; by_contra hx0
-    have hpos : 1 ≤ (WithUpperSet.ofUpperSet x).1 := by
+    have hpos : 1 ≤ (WithUpperSet.ofUpperSet x).val := by
       by_contra hle; apply hx0; apply WithUpperSet.ofUpperSet.injective; apply Fin.ext
       simp only [WithUpperSet.ofUpperSet_toUpperSet, Fin.val_zero]; omega
     have hnhds : Set.Ici x ∈ 𝓝 x := by
       rw [IsUpperSet.nhds_eq_principal_Ici]; exact Filter.mem_principal_self _
     rcases isRecurrentPt_iff_forall_nhds.mp hx (Set.Ici x) hnhds
-        (WithUpperSet.ofUpperSet x).1 with ⟨n, hn, hfn⟩
-    have hle : (WithUpperSet.ofUpperSet x).1 ≤
-        (WithUpperSet.ofUpperSet ((upperFinPred m)^[n] x)).1 :=
+        (WithUpperSet.ofUpperSet x).val with ⟨n, hn, hfn⟩
+    have hle : (WithUpperSet.ofUpperSet x).val ≤
+        (WithUpperSet.ofUpperSet ((upperFinPred m)^[n] x)).val :=
       Fin.le_iff_val_le_val.mp (WithUpperSet.ofUpperSet_le_iff.mpr hfn)
     rw [iterate_upperFinPred_val] at hle; omega
   · rintro rfl
@@ -812,7 +813,7 @@ theorem birkhoffCenter_upperFinPred (m : ℕ) :
   rw [birkhoffCenter_def, recurrentSet_upperFinPred, IsUpperSet.closure_singleton]
   ext x; simp only [mem_Iic, mem_singleton_iff]
   refine ⟨fun hx ↦ ?_, fun h ↦ h ▸ le_rfl⟩
-  have hle : (WithUpperSet.ofUpperSet x).1 ≤ 0 := by
+  have hle : (WithUpperSet.ofUpperSet x).val ≤ 0 := by
     simpa [Fin.le_iff_val_le_val] using WithUpperSet.ofUpperSet_le_iff.mpr hx
   apply WithUpperSet.ofUpperSet.injective; apply Fin.ext
   simp only [WithUpperSet.ofUpperSet_toUpperSet, Fin.val_zero]; omega
@@ -821,12 +822,12 @@ theorem birkhoffCenter_upperFinPred (m : ℕ) :
 $0 \le r \le m$, $\Omega_r(f_m) = \{x \in X_m \mid x \le m - r\}$. -/
 theorem transfiniteNonwanderingSet_upperFinPred (m : ℕ) {r : ℕ} (hr : r ≤ m) :
     transfiniteNonwanderingSet (upperFinPred m) (r : Ordinal) =
-      {x : WithUpperSet (Fin (m + 1)) | (WithUpperSet.ofUpperSet x).1 ≤ m - r} := by
+      {x : WithUpperSet (Fin (m + 1)) | (WithUpperSet.ofUpperSet x).val ≤ m - r} := by
   induction r with
   | zero =>
     simp only [Nat.cast_zero, transfiniteNonwanderingSet_zero, Nat.sub_zero]
     ext x; simp only [mem_univ, mem_ofPred_eq, true_iff]
-    exact Nat.le_of_lt_succ (WithUpperSet.ofUpperSet x).2
+    exact Nat.le_of_lt_succ (WithUpperSet.ofUpperSet x).isLt
   | succ r ih =>
     rw [Nat.cast_add_one, transfiniteNonwanderingSet_add_one, ih (by omega)]
     ext x; simp only [mem_restrictedNonwanderingSet_iff, mem_ofPred_eq]
@@ -835,23 +836,23 @@ theorem transfiniteNonwanderingSet_upperFinPred (m : ℕ) {r : ℕ} (hr : r ≤ 
       have hnhds : Set.Ici x ∈ 𝓝 x := by
         rw [IsUpperSet.nhds_eq_principal_Ici]; exact Filter.mem_principal_self _
       rcases hnw (Set.Ici x) hnhds with ⟨n, hn, y, ⟨hyx, hyS⟩, hfnx, _⟩
-      have hy_ge : (WithUpperSet.ofUpperSet x).1 ≤ (WithUpperSet.ofUpperSet y).1 :=
+      have hy_ge : (WithUpperSet.ofUpperSet x).val ≤ (WithUpperSet.ofUpperSet y).val :=
         Fin.le_iff_val_le_val.mp (WithUpperSet.ofUpperSet_le_iff.mpr hyx)
-      have hfn_ge : (WithUpperSet.ofUpperSet x).1 ≤
-          (WithUpperSet.ofUpperSet ((upperFinPred m)^[n] y)).1 :=
+      have hfn_ge : (WithUpperSet.ofUpperSet x).val ≤
+          (WithUpperSet.ofUpperSet ((upperFinPred m)^[n] y)).val :=
         Fin.le_iff_val_le_val.mp (WithUpperSet.ofUpperSet_le_iff.mpr hfnx)
       rw [iterate_upperFinPred_val] at hfn_ge
-      change (WithUpperSet.ofUpperSet y).1 ≤ m - r at hyS; omega
+      change (WithUpperSet.ofUpperSet y).val ≤ m - r at hyS; omega
     · intro hle
-      have hxS : (WithUpperSet.ofUpperSet x).1 ≤ m - r := by omega
+      have hxS : (WithUpperSet.ofUpperSet x).val ≤ m - r := by omega
       refine ⟨hxS, fun U hU ↦ ?_⟩
       rw [IsUpperSet.nhds_eq_principal_Ici, Filter.mem_principal] at hU
       let y : WithUpperSet (Fin (m + 1)) :=
-        WithUpperSet.toUpperSet ⟨(WithUpperSet.ofUpperSet x).1 + 1, by omega⟩
+        WithUpperSet.toUpperSet ⟨(WithUpperSet.ofUpperSet x).val + 1, by omega⟩
       have hxI : x ∈ Set.Ici x := Set.mem_Ici.mpr le_rfl
       have hyI : y ∈ Set.Ici x := by
         rw [Set.mem_Ici, ← WithUpperSet.ofUpperSet_le_iff, Fin.le_iff_val_le_val]; simp [y]
-      have hyS : (WithUpperSet.ofUpperSet y).1 ≤ m - r := by
+      have hyS : (WithUpperSet.ofUpperSet y).val ≤ m - r := by
         simp only [y, WithUpperSet.ofUpperSet_toUpperSet]; omega
       have hfy : (upperFinPred m)^[1] y = x := by
         apply WithUpperSet.ofUpperSet.injective; apply Fin.ext; simp [y]
@@ -924,7 +925,7 @@ theorem exists_nontrivial_not_mem_birkhoffCenter :
     have h1 := transfiniteNonwanderingSet_upperFinPred 2 (r := 1) (by omega)
     rw [Nat.cast_one] at h1; rw [h1]; simp
   · rw [birkhoffCenter_upperFinPred, mem_singleton_iff]
-    intro h; have hval := congr_arg (fun z ↦ (WithUpperSet.ofUpperSet z).1) h; simp at hval
+    intro h; have hval := congr_arg (fun z ↦ (WithUpperSet.ofUpperSet z).val) h; simp at hval
 
 end SeparationWitnesses
 

@@ -7,7 +7,10 @@ import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # One-Call Reflection Splittings: Forward-Reflected-Backward and Reflected-Forward-Backward
@@ -66,6 +69,11 @@ Lipschitz without cocoercivity:
   `IsMaximalMonotone.existsUnique_mem_zeroSet_and_tendsto_frbIter`.
 - Witnesses: `exists_nontrivial_frbIter_weak_convergence_witness`,
   `rfbIter_ne_frbIter_cubic_witness`, `frbIter_not_tendsto_zero_stepsize_one_witness`.
+
+## References
+
+* Yekini Shehu, *The sharp step-size constant for one-call reflection splittings on monotone
+  inclusions*, arXiv:2609.18373 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

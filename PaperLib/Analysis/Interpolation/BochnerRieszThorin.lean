@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.SequenceSpace.WeightedBochnerLp
+public import TauCeti.Analysis.Normed.Lp.Finsupp
 
 import Mathlib.Analysis.Complex.Hadamard
 import Mathlib.Analysis.Normed.Module.HahnBanach
@@ -22,11 +23,11 @@ Vol. I*, Theorem 2.2.1), via Hadamard's three-lines theorem and Hahn–Banach ve
 
 ## Main declarations
 
-* `Interpolation.lpOfFinsupp`, `Interpolation.lpOfFinsuppLM`,
-  `Interpolation.denseRange_lpOfFinsuppLM`, `Interpolation.weightedLpOfFinsupp`,
-  `Interpolation.weightedLpOfFinsuppLM`, `Interpolation.denseRange_weightedLpOfFinsuppLM`:
-  canonical linear embeddings of `ι →₀ B` into `lp` and `SequenceSpace.WeightedLp w B p`, dense
-  for `1 ≤ p < ∞`.
+* `Interpolation.lpOfFinsuppLM`, `Interpolation.denseRange_lpOfFinsuppLM`,
+  `Interpolation.weightedLpOfFinsupp`, `Interpolation.weightedLpOfFinsuppLM`,
+  `Interpolation.denseRange_weightedLpOfFinsuppLM`:
+  canonical linear embeddings of `ι →₀ B` into `lp` (over `Finsupp.toLp`) and
+  `SequenceSpace.WeightedLp w B p`, dense for `1 ≤ p < ∞`.
 * `Interpolation.memℓp_lp_rieszThorin_of_finsupp`,
   `Interpolation.norm_lp_rieszThorin_le_of_finsupp`, `Interpolation.lpInterpCLM`,
   `Interpolation.norm_lpInterpCLM_le`: unweighted `lp` Riesz–Thorin interpolation.
@@ -38,6 +39,11 @@ Vol. I*, Theorem 2.2.1), via Hadamard's three-lines theorem and Hahn–Banach ve
 * `Interpolation.weightedLpInterpOneTopCLM`,
   `Interpolation.norm_weightedLpInterpOneTopCLM_le_rpow`,
   `Interpolation.norm_weightedLpInterpOneTopCLM_le_max`: `(1, ∞)` endpoint interpolation.
+
+## References
+
+* Lukas Köhldorfer, Peter Balazs, *Wiener pairs of Banach algebras of operator-valued matrices*,
+  arXiv:2407.16416 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,53 +61,23 @@ section FinsuppEmbed
 
 variable {ι B : Type*} [NormedAddCommGroup B]
 
-/-- Embed a finitely supported sequence `f : ι →₀ B` into `lp (fun _ : ι ↦ B) p`. -/
-def lpOfFinsupp (p : ℝ≥0∞) (f : ι →₀ B) : lp (fun _ : ι ↦ B) p :=
-  ⟨⇑f, (memℓp_zero (f.support.finite_toSet.subset fun i hi ↦ by
-    simpa only [Set.mem_ofPred_eq, ne_eq, Finset.mem_coe, Finsupp.mem_support_iff] using
-      hi)).of_exponent_ge zero_le⟩
-
-/-- Definitional expansion of `lpOfFinsupp`. -/
-theorem lpOfFinsupp_def (p : ℝ≥0∞) (f : ι →₀ B) :
-    lpOfFinsupp p f = ⟨⇑f, (memℓp_zero (f.support.finite_toSet.subset fun i hi ↦ by
-      simpa only [Set.mem_ofPred_eq, ne_eq, Finset.mem_coe, Finsupp.mem_support_iff] using
-        hi)).of_exponent_ge zero_le⟩ := by rw [lpOfFinsupp]
-
-@[simp, grind =] theorem lpOfFinsupp_apply (p : ℝ≥0∞) (f : ι →₀ B) (i : ι) :
-    (lpOfFinsupp p f : lp (fun _ : ι ↦ B) p) i = f i := by rw [lpOfFinsupp]
-
-@[simp] theorem lpOfFinsupp_zero (p : ℝ≥0∞) : lpOfFinsupp p (0 : ι →₀ B) = 0 :=
-  lp.ext <| funext fun i ↦ by simp [lpOfFinsupp_apply]
-
-@[simp] theorem lpOfFinsupp_add (p : ℝ≥0∞) (f g : ι →₀ B) :
-    lpOfFinsupp p (f + g) = lpOfFinsupp p f + lpOfFinsupp p g :=
-  lp.ext <| funext fun i ↦ by simp [lpOfFinsupp_apply]
-
-@[simp] theorem lpOfFinsupp_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 B] [IsBoundedSMul 𝕜 B]
-    (p : ℝ≥0∞) (c : 𝕜) (f : ι →₀ B) : lpOfFinsupp p (c • f) = c • lpOfFinsupp p f :=
-  lp.ext <| funext fun i ↦ by simp [lpOfFinsupp_apply]
-
-@[simp] theorem lpOfFinsupp_single [DecidableEq ι] (p : ℝ≥0∞) (i : ι) (b : B) :
-    lpOfFinsupp p (Finsupp.single i b) = lp.single p i b := by
-  ext j; by_cases h : j = i <;> simp [lpOfFinsupp_apply, lp.single_apply, h]
-
 /-- Linear embedding of `ι →₀ B` into `lp (fun _ : ι ↦ B) p`. -/
 def lpOfFinsuppLM (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 B] [IsBoundedSMul 𝕜 B] (p : ℝ≥0∞) :
     (ι →₀ B) →ₗ[𝕜] lp (fun _ : ι ↦ B) p where
-  toFun := lpOfFinsupp p
-  map_add' := lpOfFinsupp_add p
-  map_smul' := lpOfFinsupp_smul p
+  toFun := Finsupp.toLp p
+  map_add' := map_add (Finsupp.toLp p)
+  map_smul' := Finsupp.toLp_smul
 
 /-- Definitional expansion of `lpOfFinsuppLM`. -/
 theorem lpOfFinsuppLM_def (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 B] [IsBoundedSMul 𝕜 B]
     (p : ℝ≥0∞) :
     (lpOfFinsuppLM 𝕜 p : (ι →₀ B) →ₗ[𝕜] lp (fun _ : ι ↦ B) p) =
-      { toFun := lpOfFinsupp p, map_add' := lpOfFinsupp_add p,
-        map_smul' := lpOfFinsupp_smul p } := by rw [lpOfFinsuppLM]
+      { toFun := Finsupp.toLp p, map_add' := map_add (Finsupp.toLp p),
+        map_smul' := Finsupp.toLp_smul } := by rw [lpOfFinsuppLM]
 
 @[simp, grind =] theorem lpOfFinsuppLM_apply {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 B]
     [IsBoundedSMul 𝕜 B] (p : ℝ≥0∞) (f : ι →₀ B) :
-    lpOfFinsuppLM 𝕜 p f = lpOfFinsupp p f := by rw [lpOfFinsuppLM]; rfl
+    lpOfFinsuppLM 𝕜 p f = Finsupp.toLp p f := by rw [lpOfFinsuppLM]; rfl
 
 /-- The image of `lpOfFinsuppLM 𝕜 p` is dense in `lp (fun _ : ι ↦ B) p` whenever `1 ≤ p < ∞`. -/
 theorem denseRange_lpOfFinsuppLM (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 B]
@@ -111,8 +87,8 @@ theorem denseRange_lpOfFinsuppLM (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 
   intro x
   refine mem_closure_of_tendsto (lp.hasSum_single hp x) (Eventually.of_forall fun s ↦ ?_)
   refine ⟨∑ i ∈ s, Finsupp.single i (x i), ?_⟩
-  rw [lpOfFinsuppLM_apply, ← lpOfFinsuppLM_apply (𝕜 := 𝕜), map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [lpOfFinsuppLM_apply, lpOfFinsupp_single]
+  rw [lpOfFinsuppLM_apply, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ Finsupp.toLp_single i (x i)
 
 /-- Embed a finitely supported sequence `f : ι →₀ B` into `SequenceSpace.WeightedLp p w hw B`. -/
 def weightedLpOfFinsupp (p : ℝ≥0∞) (w : ι → ℝ) (hw : ∀ i, 0 < w i) (f : ι →₀ B) :
@@ -268,20 +244,20 @@ private theorem finsupp_sum_single_apply {ι E : Type*} [AddCommMonoid E] [Decid
   induction s using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finsupp.single_apply]
+    rw [Finset.sum_insert ha, add_apply, ih, Finsupp.single_apply]
     by_cases hka : k = a
     · subst hka; simp [ha]
-    · simp [hka, Ne.symm hka]
+    · simp [hka]
 
-private theorem norm_lpOfFinsupp_rtVecPow_le_one {ι B : Type*}
+private theorem norm_toLp_rtVecPow_le_one {ι B : Type*}
     [NormedAddCommGroup B] [NormedSpace ℂ B]
     {s₀ s₁ s rk : ℝ≥0∞} (hs₀ : 1 ≤ s₀) (hs₁ : 1 ≤ s₁) {θ : ℝ} (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
     (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹)
     {z : ℂ} (_hz : z.re ∈ Set.Icc (0 : ℝ) 1)
     (hrk : (rk⁻¹).toReal = (1 - z.re) * (s₀⁻¹).toReal + z.re * (s₁⁻¹).toReal)
-    (hrk1 : 1 ≤ rk) (f : ι →₀ B) (hf : ‖lpOfFinsupp s f‖ ≤ 1) :
+    (hrk1 : 1 ≤ rk) (f : ι →₀ B) (hf : ‖Finsupp.toLp s f‖ ≤ 1) :
     let W := rtExpo (s₀⁻¹).toReal (s₁⁻¹).toReal θ z
-    ‖lpOfFinsupp rk (∑ i ∈ f.support, Finsupp.single i (rtVecPow W (f i)))‖ ≤ 1 := by
+    ‖Finsupp.toLp rk (∑ i ∈ f.support, Finsupp.single i (rtVecPow W (f i)))‖ ≤ 1 := by
   classical
   have hs1 : 1 ≤ s := TauCeti.one_le_of_inv_eq hs₀ hs₁ (Set.Ioo_subset_Icc_self hθ) hs
   have hs_pos : 0 < s := zero_lt_one.trans_le hs1
@@ -303,7 +279,7 @@ private theorem norm_lpOfFinsupp_rtVecPow_le_one {ι B : Type*}
     exact (re_rtExpo_mul ENNReal.toReal_nonneg ENNReal.toReal_nonneg hθ z).trans hrk.symm
   rcases eq_or_ne rk ∞ with rfl | hrk_top
   · refine lp.norm_le_of_forall_le zero_le_one fun i ↦ ?_
-    rw [lpOfFinsupp_apply, hfz i]
+    rw [Finsupp.toLp_apply, hfz i]
     by_cases h0 : (s⁻¹).toReal = 0
     · have h0' : (1 - θ) * (s₀⁻¹).toReal + θ * (s₁⁻¹).toReal = 0 := by
         rwa [hinv, ENNReal.toReal_ofReal hnn] at h0
@@ -318,8 +294,9 @@ private theorem norm_lpOfFinsupp_rtVecPow_le_one {ι B : Type*}
       have hs_top : s = ∞ := by rw [← ENNReal.inv_eq_zero, hinv, ENNReal.ofReal_eq_zero]; linarith
       subst hs_top
       rw [show rtVecPow W (f i) = rtVecPow 1 (f i) from
-        congrArg (fun x ↦ rtVecPow x _) (by simp [W, rtExpo, rtSlope, ha₀, ha₁]), rtVecPow_one]
-      exact (lp.norm_apply_le_norm hs_pos.ne' (lpOfFinsupp ∞ f) i).trans hf
+        congrArg (fun x ↦ rtVecPow x _) (by simp [W, rtExpo, rtSlope, ha₀, ha₁]), rtVecPow_one,
+        ← Finsupp.toLp_apply ∞ f i]
+      exact (lp.norm_apply_le_norm hs_pos.ne' (Finsupp.toLp ∞ f) i).trans hf
     · rw [ENNReal.inv_top, ENNReal.toReal_zero, mul_eq_zero] at hW_mul
       exact (norm_rtVecPow_le W (f i)).trans (by rw [hW_mul.resolve_right h0, Real.rpow_zero])
   · have hrk_toReal : 0 < rk.toReal := ENNReal.toReal_pos hrk_pos.ne' hrk_top
@@ -334,14 +311,14 @@ private theorem norm_lpOfFinsupp_rtVecPow_le_one {ι B : Type*}
       field_simp [hs_toReal.ne', hrk_toReal.ne'] at hW_mul ⊢; linarith
     refine lp.norm_le_of_forall_sum_le hrk_toReal zero_le_one fun t ↦ ?_
     rw [Real.one_rpow]
-    calc ∑ i ∈ t, ‖lpOfFinsupp rk fz i‖ ^ rk.toReal
-        = ∑ i ∈ t, ‖f i‖ ^ s.toReal := Finset.sum_congr rfl fun i _ ↦ by
-          rw [lpOfFinsupp_apply, hfz i]
+    calc ∑ i ∈ t, ‖Finsupp.toLp rk fz i‖ ^ rk.toReal
+        = ∑ i ∈ t, ‖Finsupp.toLp s f i‖ ^ s.toReal := Finset.sum_congr rfl fun i _ ↦ by
+          rw [Finsupp.toLp_apply, Finsupp.toLp_apply, hfz i]
           by_cases hfi : f i = 0
           · simp [hfi, rtVecPow_zero, hrk_toReal.ne', hs_toReal.ne']
           · rw [norm_rtVecPow_eq_of_ne_zero W hfi, ← Real.rpow_mul (norm_nonneg _), hW_eq,
               div_mul_cancel₀ _ hrk_toReal.ne']
-      _ ≤ ‖lpOfFinsupp s f‖ ^ s.toReal := lp.sum_rpow_le_norm_rpow hs_toReal (lpOfFinsupp s f) t
+      _ ≤ ‖Finsupp.toLp s f‖ ^ s.toReal := lp.sum_rpow_le_norm_rpow hs_toReal (Finsupp.toLp s f) t
       _ ≤ 1 := (Real.rpow_le_rpow (lp.norm_nonneg' _) hf hs_toReal.le).trans_eq (Real.one_rpow _)
 
 private theorem norm_rtScalarPow_sum_le_one {ι : Type*}
@@ -349,7 +326,7 @@ private theorem norm_rtScalarPow_sum_le_one {ι : Type*}
     (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹)
     {z : ℂ} (hz : z.re ∈ Set.Icc (0 : ℝ) 1)
     (hrk : (rk⁻¹).toReal = (1 - z.re) * (s₀⁻¹).toReal + z.re * (s₁⁻¹).toReal)
-    (hrk1 : 1 ≤ rk) (g : ι →₀ ℝ) (hg_nonneg : ∀ j, 0 ≤ g j) (hg : ‖lpOfFinsupp s g‖ ≤ 1) :
+    (hrk1 : 1 ≤ rk) (g : ι →₀ ℝ) (hg_nonneg : ∀ j, 0 ≤ g j) (hg : ‖Finsupp.toLp s g‖ ≤ 1) :
     let W := rtExpo (s₀⁻¹).toReal (s₁⁻¹).toReal θ z
     (rk = ∞ → ∀ j ∈ g.support, ‖rtScalarPow W (g j)‖ ≤ 1) ∧
     (rk ≠ ∞ → (∑ j ∈ g.support, ‖rtScalarPow W (g j)‖ ^ rk.toReal) ^ (1 / rk.toReal) ≤ 1) := by
@@ -360,15 +337,15 @@ private theorem norm_rtScalarPow_sum_le_one {ι : Type*}
   let gc : ι →₀ ℂ := Finsupp.onFinset g.support (fun j ↦ (g j : ℂ)) fun j hj ↦
     Finsupp.mem_support_iff.2 fun h0 ↦ hj (by simp [h0])
   have hgc_supp : gc.support = g.support := by ext j; simp [gc]
-  have hgc_norm : ‖lpOfFinsupp s gc‖ ≤ 1 := by
-    rwa [show ‖lpOfFinsupp s gc‖ = ‖lpOfFinsupp s g‖ by
-      rw [← lp.norm_toNorm, ← lp.norm_toNorm (x := lpOfFinsupp s g)]
+  have hgc_norm : ‖Finsupp.toLp s gc‖ ≤ 1 := by
+    rwa [show ‖Finsupp.toLp s gc‖ = ‖Finsupp.toLp s g‖ by
+      rw [← lp.norm_toNorm, ← lp.norm_toNorm (x := Finsupp.toLp s g)]
       exact congrArg norm (lp.ext <| funext fun j ↦ by simp [lp.toNorm, gc])]
-  have hvec := norm_lpOfFinsupp_rtVecPow_le_one hs₀ hs₁ hθ hs hz hrk hrk1 gc hgc_norm
-  let gz := lpOfFinsupp rk (∑ j ∈ gc.support, Finsupp.single j (rtVecPow W (gc j)))
+  have hvec := norm_toLp_rtVecPow_le_one hs₀ hs₁ hθ hs hz hrk hrk1 gc hgc_norm
+  let gz := Finsupp.toLp rk (∑ j ∈ gc.support, Finsupp.single j (rtVecPow W (gc j)))
   have hgz_eq : ∀ j ∈ g.support, ‖gz j‖ = ‖rtScalarPow W (g j)‖ := fun j hj ↦ by
     have hj_pos : 0 < g j := lt_of_le_of_ne (hg_nonneg j) (Ne.symm (Finsupp.mem_support_iff.1 hj))
-    rw [lpOfFinsupp_apply, finsupp_sum_single_apply,
+    rw [Finsupp.toLp_apply, finsupp_sum_single_apply,
       ite_eq_left_iff.mpr (fun h ↦ absurd (hgc_supp.symm ▸ hj) h),
       norm_rtVecPow_eq_of_ne_zero W (by simp [gc, hj_pos.ne']),
       norm_rtScalarPow_eq_of_pos W hj_pos]
@@ -397,11 +374,11 @@ private theorem hadamard_finsupp_pairing_le {ι₁ ι₂ B₁ B₂ : Type*}
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
     {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀_mem : ∀ f : ι₁ →₀ B₁, Memℓp (T f) q₀)
-    (h₀ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₀_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₀)‖ ≤ M₀ * ‖lpOfFinsupp p₀ f‖)
+    (h₀ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₀_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₀)‖ ≤ M₀ * ‖Finsupp.toLp p₀ f‖)
     (h₁_mem : ∀ f : ι₁ →₀ B₁, Memℓp (T f) q₁)
-    (h₁ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₁_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₁)‖ ≤ M₁ * ‖lpOfFinsupp p₁ f‖)
-    (f : ι₁ →₀ B₁) (hf : ‖lpOfFinsupp p f‖ ≤ 1)
-    (g : ι₂ →₀ ℝ) (hg_nonneg : ∀ j, 0 ≤ g j) (hg : ‖lpOfFinsupp q.conjExponent g‖ ≤ 1) :
+    (h₁ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₁_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₁)‖ ≤ M₁ * ‖Finsupp.toLp p₁ f‖)
+    (f : ι₁ →₀ B₁) (hf : ‖Finsupp.toLp p f‖ ≤ 1)
+    (g : ι₂ →₀ ℝ) (hg_nonneg : ∀ j, 0 ≤ g j) (hg : ‖Finsupp.toLp q.conjExponent g‖ ≤ 1) :
     ∑ j ∈ g.support, g j * ‖T f j‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ := by
   classical
   have hθ' := Set.Ioo_subset_Icc_self hθ
@@ -469,7 +446,7 @@ private theorem hadamard_finsupp_pairing_le {ι₁ ι₂ B₁ B₂ : Type*}
       (hqkc : qk.HolderConjugate qk') (hMk : 0 ≤ Mk)
       (hk_mem : ∀ u : ι₁ →₀ B₁, Memℓp (T u) qk)
       (hk : ∀ u : ι₁ →₀ B₁,
-        ‖(⟨T u, hk_mem u⟩ : lp (fun _ : ι₂ ↦ B₂) qk)‖ ≤ Mk * ‖lpOfFinsupp pk u‖)
+        ‖(⟨T u, hk_mem u⟩ : lp (fun _ : ι₂ ↦ B₂) qk)‖ ≤ Mk * ‖Finsupp.toLp pk u‖)
       {z : ℂ} (hz : z.re ∈ Set.Icc (0 : ℝ) 1)
       (hpk_eq : (pk⁻¹).toReal = (1 - z.re) * (p₀⁻¹).toReal + z.re * (p₁⁻¹).toReal)
       (hqk'_eq : (qk'⁻¹).toReal = (1 - z.re) * (q₀'⁻¹).toReal + z.re * (q₁'⁻¹).toReal),
@@ -477,7 +454,7 @@ private theorem hadamard_finsupp_pairing_le {ι₁ ι₂ B₁ B₂ : Type*}
     intro pk qk qk' Mk hpk1 hqk1 hqkc hMk hk_mem hk z hz hpk_eq hqk'_eq
     let _ : Fact (1 ≤ pk) := ⟨hpk1⟩
     let _ : Fact (1 ≤ qk) := ⟨hqk1⟩
-    have hf_bd := norm_lpOfFinsupp_rtVecPow_le_one hp₀ hp₁ hθ hp hz hpk_eq hpk1 f hf
+    have hf_bd := norm_toLp_rtVecPow_le_one hp₀ hp₁ hθ hp hz hpk_eq hpk1 f hf
     have hg_bd := norm_rtScalarPow_sum_le_one hq₀c.symm.one_le hq₁c.symm.one_le hθ hq' hz hqk'_eq
       hqkc.symm.one_le g hg_nonneg hg
     let T_val : lp (fun _ : ι₂ ↦ B₂) qk := ⟨T (fz z), hk_mem (fz z)⟩
@@ -489,7 +466,8 @@ private theorem hadamard_finsupp_pairing_le {ι₁ ι₂ B₁ B₂ : Type*}
       _ ≤ ∑ j ∈ g.support, ‖rtScalarPow (Q z) (g j)‖ * ‖T_val j‖ :=
           Finset.sum_le_sum fun j _ ↦ by
             rw [norm_mul]; exact mul_le_mul_of_nonneg_left (((ψ j).le_opNorm _).trans
-              (by simpa using mul_le_mul_of_nonneg_right (hψ_norm j) (norm_nonneg (T (fz z) j))))
+              (by simpa [T_val] using
+                mul_le_mul_of_nonneg_right (hψ_norm j) (norm_nonneg (T (fz z) j))))
               (norm_nonneg _)
       _ ≤ Mk := by
           rcases eq_or_ne qk 1 with rfl | hqk_one
@@ -560,10 +538,10 @@ private theorem exists_memℓp_norm_le_of_unit_finsupp {ι₁ ι₂ B₁ B₂ : 
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
     {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀_mem : ∀ f : ι₁ →₀ B₁, Memℓp (T f) q₀)
-    (h₀ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₀_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₀)‖ ≤ M₀ * ‖lpOfFinsupp p₀ f‖)
+    (h₀ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₀_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₀)‖ ≤ M₀ * ‖Finsupp.toLp p₀ f‖)
     (h₁_mem : ∀ f : ι₁ →₀ B₁, Memℓp (T f) q₁)
-    (h₁ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₁_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₁)‖ ≤ M₁ * ‖lpOfFinsupp p₁ f‖)
-    (f : ι₁ →₀ B₁) (hf : ‖lpOfFinsupp p f‖ ≤ 1) :
+    (h₁ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₁_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₁)‖ ≤ M₁ * ‖Finsupp.toLp p₁ f‖)
+    (f : ι₁ →₀ B₁) (hf : ‖Finsupp.toLp p f‖ ≤ 1) :
     ∃ hqf : Memℓp (T f) q,
       ‖(⟨T f, hqf⟩ : lp (fun _ : ι₂ ↦ B₂) q)‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ := by
   classical
@@ -575,7 +553,7 @@ private theorem exists_memℓp_norm_le_of_unit_finsupp {ι₁ ι₂ B₁ B₂ : 
   let _ : Fact (1 ≤ q') := ⟨hqc.symm.one_le⟩
   let M : ℝ := M₀ ^ (1 - θ) * M₁ ^ θ
   have hM_nn : 0 ≤ M := mul_nonneg (Real.rpow_nonneg hM₀ _) (Real.rpow_nonneg hM₁ _)
-  have hpair := fun (g : ι₂ →₀ ℝ) (hgn : ∀ j, 0 ≤ g j) (hg1 : ‖lpOfFinsupp q' g‖ ≤ 1) ↦
+  have hpair := fun (g : ι₂ →₀ ℝ) (hgn : ∀ j, 0 ≤ g j) (hg1 : ‖Finsupp.toLp q' g‖ ≤ 1) ↦
     hadamard_finsupp_pairing_le T hp₀ hp₁ hq₀ hq₁ hθ hp hq hM₀ hM₁ h₀_mem h₀ h₁_mem h₁ f hf
       g hgn hg1
   rcases eq_or_ne q ∞ with rfl | hq_top
@@ -585,8 +563,8 @@ private theorem exists_memℓp_norm_le_of_unit_finsupp {ι₁ ι₂ B₁ B₂ : 
       let g : ι₂ →₀ ℝ := Finsupp.single j 1
       have hgn : ∀ k, 0 ≤ g k := fun k ↦ by
         simp only [g, Finsupp.single_apply]; split_ifs <;> norm_num
-      have hg1 : ‖lpOfFinsupp q' g‖ ≤ 1 := by
-        rw [hq'_one, lpOfFinsupp_single, lp.norm_single (by simp)]; simp
+      have hg1 : ‖Finsupp.toLp q' g‖ ≤ 1 := by
+        rw [hq'_one, Finsupp.toLp_single, lp.norm_single (by simp)]; simp
       simpa [g] using hpair g hgn hg1
     exact ⟨memℓp_infty ⟨M, by rintro _ ⟨j, rfl⟩; exact hpt j⟩, lp.norm_le_of_forall_le hM_nn hpt⟩
   · rcases eq_or_ne q 1 with rfl | hq_one
@@ -597,9 +575,9 @@ private theorem exists_memℓp_norm_le_of_unit_finsupp {ι₁ ι₂ B₁ B₂ : 
         have hg_val : ∀ k, g k = if k ∈ s then 1 else 0 :=
           fun k ↦ finsupp_sum_single_apply s (fun _ ↦ (1 : ℝ)) k
         have hgn : ∀ k, 0 ≤ g k := fun k ↦ by rw [hg_val k]; split_ifs <;> norm_num
-        have hg1 : ‖lpOfFinsupp q' g‖ ≤ 1 := by
+        have hg1 : ‖Finsupp.toLp q' g‖ ≤ 1 := by
           rw [hq'_top]; refine lp.norm_le_of_forall_le zero_le_one fun k ↦ ?_
-          rw [lpOfFinsupp_apply, hg_val k, Real.norm_eq_abs]; split_ifs <;> norm_num
+          rw [Finsupp.toLp_apply, hg_val k, Real.norm_eq_abs]; split_ifs <;> norm_num
         have heq : ∑ j ∈ s, ‖T f j‖ = ∑ j ∈ g.support, g j * ‖T f j‖ := by
           have h1 : ∑ j ∈ s, ‖T f j‖ = ∑ j ∈ s, g j * ‖T f j‖ :=
             Finset.sum_congr rfl fun j hj ↦ by
@@ -635,19 +613,19 @@ private theorem exists_memℓp_norm_le_of_unit_finsupp {ι₁ ι₂ B₁ B₂ : 
           have hgn : ∀ k, 0 ≤ g k := fun k ↦ by
             rw [hg_val k]; split_ifs <;> [exact hc_nn k; exact le_rfl]
           have hq'_pos : 0 < q'.toReal := hreal.symm.pos
-          have hg1 : ‖lpOfFinsupp q' g‖ ≤ 1 := by
+          have hg1 : ‖Finsupp.toLp q' g‖ ≤ 1 := by
             refine lp.norm_le_of_forall_sum_le hq'_pos zero_le_one fun t ↦ ?_
             rw [Real.one_rpow]
-            calc ∑ j ∈ t, ‖lpOfFinsupp q' g j‖ ^ q'.toReal
-                ≤ ∑ j ∈ t ∪ s, ‖lpOfFinsupp q' g j‖ ^ q'.toReal :=
+            calc ∑ j ∈ t, ‖Finsupp.toLp q' g j‖ ^ q'.toReal
+                ≤ ∑ j ∈ t ∪ s, ‖Finsupp.toLp q' g j‖ ^ q'.toReal :=
                   Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_left
                     fun _ _ _ ↦ by positivity
               _ = ∑ j ∈ s, ‖c j‖ ^ q'.toReal := by
                   rw [← Finset.sum_subset Finset.subset_union_right fun j _ hjs ↦ by
-                    rw [lpOfFinsupp_apply, hg_val j, ite_eq_right_iff.mpr fun h ↦ absurd h hjs,
+                    rw [Finsupp.toLp_apply, hg_val j, ite_eq_right_iff.mpr fun h ↦ absurd h hjs,
                       norm_zero, Real.zero_rpow hq'_pos.ne']]
                   exact Finset.sum_congr rfl fun j hj ↦ by
-                    rw [lpOfFinsupp_apply, hg_val j, ite_eq_left_iff.mpr fun h ↦ absurd hj h]
+                    rw [Finsupp.toLp_apply, hg_val j, ite_eq_left_iff.mpr fun h ↦ absurd hj h]
               _ = ∑ j ∈ s, ‖T f j‖ ^ q.toReal / N ^ q.toReal := Finset.sum_congr rfl fun j _ ↦ by
                   rw [Real.norm_of_nonneg (hc_nn j),
                     Real.div_rpow (by positivity) (by positivity),
@@ -683,12 +661,12 @@ private theorem exists_memℓp_norm_le_of_finsupp {ι₁ ι₂ B₁ B₂ : Type*
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
     {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀_mem : ∀ f : ι₁ →₀ B₁, Memℓp (T f) q₀)
-    (h₀ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₀_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₀)‖ ≤ M₀ * ‖lpOfFinsupp p₀ f‖)
+    (h₀ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₀_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₀)‖ ≤ M₀ * ‖Finsupp.toLp p₀ f‖)
     (h₁_mem : ∀ f : ι₁ →₀ B₁, Memℓp (T f) q₁)
-    (h₁ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₁_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₁)‖ ≤ M₁ * ‖lpOfFinsupp p₁ f‖)
+    (h₁ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₁_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₁)‖ ≤ M₁ * ‖Finsupp.toLp p₁ f‖)
     (f : ι₁ →₀ B₁) :
     ∃ hqf : Memℓp (T f) q,
-      ‖(⟨T f, hqf⟩ : lp (fun _ : ι₂ ↦ B₂) q)‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖lpOfFinsupp p f‖ := by
+      ‖(⟨T f, hqf⟩ : lp (fun _ : ι₂ ↦ B₂) q)‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖Finsupp.toLp p f‖ := by
   have hp1 : 1 ≤ p := TauCeti.one_le_of_inv_eq hp₀ hp₁ hθ hp
   have hq1 : 1 ≤ q := TauCeti.one_le_of_inv_eq hq₀ hq₁ hθ hq
   let _ : Fact (1 ≤ p) := ⟨hp1⟩
@@ -701,19 +679,18 @@ private theorem exists_memℓp_norm_le_of_finsupp {ι₁ ι₂ B₁ B₂ : Type*
   · obtain ⟨rfl, rfl⟩ : p = p₁ ∧ q = q₁ :=
       ⟨inv_inj.1 (by simpa using hp), inv_inj.1 (by simpa using hq)⟩
     exact ⟨h₁_mem f, by simpa [sub_self, Real.rpow_zero, Real.rpow_one, one_mul] using h₁ f⟩
-  set a : ℝ := ‖lpOfFinsupp p f‖
+  set a : ℝ := ‖Finsupp.toLp p f‖
   have ha_nn : 0 ≤ a := lp.norm_nonneg' _
   rcases ha_nn.eq_or_lt with ha0 | ha_pos
-  · have hf0_lp : lpOfFinsupp p f = 0 := lp.norm_eq_zero_iff.1 ha0.symm
-    have hf0 : f = 0 := Finsupp.ext fun i ↦ by
-      simpa [lpOfFinsupp_apply] using congrFun (congrArg (⇑) hf0_lp) i
+  · have hf0_lp : Finsupp.toLp p f = 0 := lp.norm_eq_zero_iff.1 ha0.symm
+    have hf0 : f = 0 := Finsupp.toLp_eq_zero.1 hf0_lp
     rw [hf0, map_zero]
     refine ⟨zero_mem_ℓp', ?_⟩
     have hzero : (⟨(0 : ι₂ → B₂), zero_mem_ℓp'⟩ : lp (fun _ : ι₂ ↦ B₂) q) = 0 := by ext; rfl
     rw [hzero, lp.norm_zero]; positivity
   · let f₀ : ι₁ →₀ B₁ := ((a⁻¹ : ℝ) : ℂ) • f
-    have hf₀ : ‖lpOfFinsupp p f₀‖ ≤ 1 := by
-      rw [lpOfFinsupp_smul, norm_smul, Complex.norm_real,
+    have hf₀ : ‖Finsupp.toLp p f₀‖ ≤ 1 := by
+      rw [Finsupp.toLp_smul, norm_smul, Complex.norm_real,
         Real.norm_of_nonneg (inv_nonneg.2 ha_nn), inv_mul_cancel₀ ha_pos.ne']
     obtain ⟨hmem₀, hbd₀⟩ :=
       exists_memℓp_norm_le_of_unit_finsupp T hp₀ hp₁ hq₀ hq₁ ⟨hθ0, hθ1⟩ hp hq
@@ -727,7 +704,7 @@ private theorem exists_memℓp_norm_le_of_finsupp {ι₁ ι₂ B₁ B₂ : Type*
     have hmem : Memℓp (T f) q := hf_eq ▸ hmem₀.const_smul (a : ℂ)
     refine ⟨hmem, ?_⟩
     have hy : (⟨T f, hmem⟩ : lp (fun _ : ι₂ ↦ B₂) q) = (a : ℂ) • y₀ := by
-      ext j; rw [lp.coeFn_smul]; change T f j = (a : ℂ) • y₀ j; rw [hf_eq]; rfl
+      ext j; rw [FunLike.coe_smul]; change T f j = (a : ℂ) • y₀ j; rw [hf_eq]; rfl
     rw [hy, norm_smul, Complex.norm_real, Real.norm_of_nonneg ha_nn]
     exact (mul_le_mul_of_nonneg_left hbd₀ ha_nn).trans_eq (mul_comm _ _)
 
@@ -742,9 +719,9 @@ variable {ι₁ ι₂ B₁ B₂ : Type*} [NormedAddCommGroup B₁] [NormedSpace 
   (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
   {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
   (h₀_mem : ∀ f : ι₁ →₀ B₁, Memℓp (T f) q₀)
-  (h₀ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₀_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₀)‖ ≤ M₀ * ‖lpOfFinsupp p₀ f‖)
+  (h₀ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₀_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₀)‖ ≤ M₀ * ‖Finsupp.toLp p₀ f‖)
   (h₁_mem : ∀ f : ι₁ →₀ B₁, Memℓp (T f) q₁)
-  (h₁ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₁_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₁)‖ ≤ M₁ * ‖lpOfFinsupp p₁ f‖)
+  (h₁ : ∀ f : ι₁ →₀ B₁, ‖(⟨T f, h₁_mem f⟩ : lp (fun _ : ι₂ ↦ B₂) q₁)‖ ≤ M₁ * ‖Finsupp.toLp p₁ f‖)
 
 include hp₀ hp₁ hq₀ hq₁ hθ hp hq hM₀ hM₁ h₀_mem h₀ h₁_mem h₁ in
 /-- **Unweighted `lp` Riesz–Thorin membership theorem on finitely supported sequences.** -/
@@ -754,7 +731,7 @@ theorem memℓp_lp_rieszThorin_of_finsupp (f : ι₁ →₀ B₁) : Memℓp (T f
 include hp₀ hp₁ hq₀ hq₁ hθ hp hq hM₀ hM₁ h₀_mem h₀ h₁_mem h₁ in
 /-- **Unweighted `lp` Riesz–Thorin norm inequality on finitely supported sequences.** -/
 theorem norm_lp_rieszThorin_le_of_finsupp (f : ι₁ →₀ B₁) (hqf : Memℓp (T f) q) :
-    ‖(⟨T f, hqf⟩ : lp (fun _ : ι₂ ↦ B₂) q)‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖lpOfFinsupp p f‖ :=
+    ‖(⟨T f, hqf⟩ : lp (fun _ : ι₂ ↦ B₂) q)‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖Finsupp.toLp p f‖ :=
   (exists_memℓp_norm_le_of_finsupp T hp₀ hp₁ hq₀ hq₁ hθ hp hq hM₀ hM₁ h₀_mem h₀ h₁_mem h₁ f).2
 
 variable [CompleteSpace B₂] [Fact (1 ≤ p)] [Fact (1 ≤ q)]
@@ -763,9 +740,9 @@ private noncomputable def lpInterpAuxLM : (ι₁ →₀ B₁) →ₗ[ℂ] lp (fu
   toFun f := ⟨T f,
     memℓp_lp_rieszThorin_of_finsupp T hp₀ hp₁ hq₀ hq₁ hθ hp hq hM₀ hM₁ h₀_mem h₀ h₁_mem h₁ f⟩
   map_add' f g := lp.ext <| funext fun j ↦ by
-    rw [lp.coeFn_add]; exact congrFun (map_add T f g) j
+    rw [FunLike.coe_add]; exact congrFun (map_add T f g) j
   map_smul' c f := lp.ext <| funext fun j ↦ by
-    rw [lp.coeFn_smul, RingHom.id_apply]; exact congrFun (map_smul T c f) j
+    rw [FunLike.coe_smul, RingHom.id_apply]; exact congrFun (map_smul T c f) j
 
 /-- Continuous `ℂ`-linear extension `lp _ p →L[ℂ] lp _ q` obtained by complex Riesz–Thorin
 interpolation of `T : (ι₁ →₀ B₁) →ₗ[ℂ] (ι₂ → B₂)` when `p ≠ ∞` and `B₂` is complete. -/
@@ -776,7 +753,7 @@ def lpInterpCLM : lp (fun _ : ι₁ ↦ B₁) p →L[ℂ] lp (fun _ : ι₂ ↦ 
 
 @[simp, grind =]
 theorem lpInterpCLM_ofFinsupp (hp_top : p ≠ ∞) (f : ι₁ →₀ B₁) (j : ι₂) :
-    lpInterpCLM T hp₀ hp₁ hq₀ hq₁ hθ hp hq hM₀ hM₁ h₀_mem h₀ h₁_mem h₁ (lpOfFinsupp p f) j =
+    lpInterpCLM T hp₀ hp₁ hq₀ hq₁ hθ hp hq hM₀ hM₁ h₀_mem h₀ h₁_mem h₁ (Finsupp.toLp p f) j =
       T f j := by
   rw [lpInterpCLM, ← lpOfFinsuppLM_apply (𝕜 := ℂ)]
   have hd := denseRange_lpOfFinsuppLM (ι := ι₁) (B := B₁) ℂ hp_top
@@ -792,7 +769,7 @@ theorem lpInterpCLM_ofFinsupp (hp_top : p ≠ ∞) (f : ι₁ →₀ B₁) (j : 
 theorem lpInterpCLM_single [DecidableEq ι₁] (hp_top : p ≠ ∞) (i : ι₁) (b : B₁) (j : ι₂) :
     lpInterpCLM T hp₀ hp₁ hq₀ hq₁ hθ hp hq hM₀ hM₁ h₀_mem h₀ h₁_mem h₁ (lp.single p i b) j =
       T (Finsupp.single i b) j := by
-  rw [← lpOfFinsupp_single, lpInterpCLM_ofFinsupp T hp₀ hp₁ hq₀ hq₁ hθ hp hq hM₀ hM₁
+  rw [← Finsupp.toLp_single, lpInterpCLM_ofFinsupp T hp₀ hp₁ hq₀ hq₁ hθ hp hq hM₀ hM₁
     h₀_mem h₀ h₁_mem h₁ hp_top]
 
 /-- Operator norm bound `‖lpInterpCLM T ...‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ` when `p ≠ ∞`. -/
@@ -817,10 +794,10 @@ private noncomputable def scaleFinsuppLM {ι B : Type*} [NormedAddCommGroup B] [
     Finsupp.mem_support_iff.2 fun h0 ↦ hi (by simp [h0])
   map_add' f g := Finsupp.ext fun i ↦ by
     change ((c i : ℝ) : ℂ) • (f + g) i = ((c i : ℝ) : ℂ) • f i + ((c i : ℝ) : ℂ) • g i
-    rw [Finsupp.add_apply, smul_add]
+    rw [add_apply, smul_add]
   map_smul' z f := Finsupp.ext fun i ↦ by
     change ((c i : ℝ) : ℂ) • (z • f) i = z • (((c i : ℝ) : ℂ) • f i)
-    rw [Finsupp.smul_apply, smul_smul, mul_comm, ← smul_smul]
+    rw [smul_apply, smul_smul, mul_comm, ← smul_smul]
 
 private theorem scaleFinsuppLM_apply {ι B : Type*} [NormedAddCommGroup B] [NormedSpace ℂ B]
     (c : ι → ℝ) (f : ι →₀ B) (i : ι) : scaleFinsuppLM c f i = ((c i : ℝ) : ℂ) • f i := rfl
@@ -839,14 +816,14 @@ private theorem scaleFinsuppLM_self_inv {ι B : Type*} [NormedAddCommGroup B] [N
     rw [scaleFinsuppLM_apply, scaleFinsuppLM_apply, smul_smul, ← Complex.ofReal_mul,
       mul_inv_cancel₀ (hw i).ne', Complex.ofReal_one, one_smul]
 
-private theorem norm_lpOfFinsupp_eq_weighted {ι B : Type*}
+private theorem norm_toLp_eq_weighted {ι B : Type*}
     [NormedAddCommGroup B] [NormedSpace ℂ B]
     {w : ι → ℝ} (hw : ∀ i, 0 < w i) (p : ℝ≥0∞) (f : ι →₀ B) :
-    ‖lpOfFinsupp p (scaleFinsuppLM w f)‖ = ‖weightedLpOfFinsupp p w hw f‖ := by
+    ‖Finsupp.toLp p (scaleFinsuppLM w f)‖ = ‖weightedLpOfFinsupp p w hw f‖ := by
   rw [← lp.norm_toNorm, ← SequenceSpace.WeightedLp.norm_toNormLp]
   congr 1; refine lp.ext <| funext fun i ↦ ?_
   dsimp [lp.toNorm]
-  rw [SequenceSpace.WeightedLp.toNormLp_apply, lpOfFinsupp_apply, scaleFinsuppLM_apply,
+  rw [SequenceSpace.WeightedLp.toNormLp_apply, Finsupp.toLp_apply, scaleFinsuppLM_apply,
     weightedLpOfFinsupp_apply, norm_smul, Complex.norm_real, Real.norm_of_nonneg (hw i).le]
 
 private noncomputable def weightedConjLM {ι₁ ι₂ B₁ B₂ : Type*}
@@ -887,7 +864,7 @@ private theorem norm_weightedConjLM_le {ι₁ ι₂ B₁ B₂ : Type*}
         Mk * ‖weightedLpOfFinsupp pk w₁ hw₁ v‖)
     (u : ι₁ →₀ B₁) :
     ‖(⟨weightedConjLM w₁ w₂ T u, memℓp_weightedConjLM hw₂ T hk_mem u⟩ :
-      lp (fun _ : ι₂ ↦ B₂) qk)‖ ≤ Mk * ‖lpOfFinsupp pk u‖ := by
+      lp (fun _ : ι₂ ↦ B₂) qk)‖ ≤ Mk * ‖Finsupp.toLp pk u‖ := by
   let v := scaleFinsuppLM (fun i ↦ (w₁ i)⁻¹) u
   have hlhs : ‖(⟨weightedConjLM w₁ w₂ T u, memℓp_weightedConjLM hw₂ T hk_mem u⟩ :
       lp (fun _ : ι₂ ↦ B₂) qk)‖ =
@@ -897,8 +874,8 @@ private theorem norm_weightedConjLM_le {ι₁ ι₂ B₁ B₂ : Type*}
     dsimp [lp.toNorm]
     rw [SequenceSpace.WeightedLp.toNormLp_apply, SequenceSpace.WeightedLp.ofMemℓp_apply,
       norm_weightedConjLM_apply hw₂]
-  have hrhs : ‖lpOfFinsupp pk u‖ = ‖weightedLpOfFinsupp pk w₁ hw₁ v‖ := by
-    rw [← scaleFinsuppLM_self_inv hw₁ u, norm_lpOfFinsupp_eq_weighted hw₁]
+  have hrhs : ‖Finsupp.toLp pk u‖ = ‖weightedLpOfFinsupp pk w₁ hw₁ v‖ := by
+    rw [← scaleFinsuppLM_self_inv hw₁ u, norm_toLp_eq_weighted hw₁]
   rw [hlhs, hrhs]; exact hk v
 
 section WeightedLpPublic
@@ -956,7 +933,7 @@ theorem norm_weightedLp_rieszThorin_le_of_finsupp (f : ι₁ →₀ B₁)
     dsimp [lp.toNorm]
     rw [SequenceSpace.WeightedLp.toNormLp_apply, SequenceSpace.WeightedLp.ofMemℓp_apply,
       norm_weightedConjLM_apply hw₂, scaleFinsuppLM_inv_self hw₁]
-  rwa [hlhs, norm_lpOfFinsupp_eq_weighted hw₁] at hbd
+  rwa [hlhs, norm_toLp_eq_weighted hw₁] at hbd
 
 section Complete
 

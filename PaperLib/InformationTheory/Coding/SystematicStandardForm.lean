@@ -82,6 +82,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Cambridge, 2003, ISBN 978-0-521-78280-7.
 - S. Lin and D. J. Costello, Jr., *Error Control Coding*, 2nd ed., Pearson Prentice Hall, 2004,
   ISBN 978-0-13-042672-7.
+* Carolin Hannusch, Roland S. Major, *The search of Type I codes*, arXiv:2110.09244 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

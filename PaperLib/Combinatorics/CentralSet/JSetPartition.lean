@@ -32,6 +32,11 @@ This module establishes the finite partition regularity of combinatorial $J$ set
   of combinatorial $J$ sets.
 - `Semigroup.isJSet_even_nat_mul`, `Semigroup.not_isJSet_odd_nat_mul`: concrete `[Nontrivial]`
   parity witnesses on `(ℕ, *)`.
+
+## References
+
+* John H. Johnson, *A dynamical characterization of C sets*, arXiv:1112.0715 (2011) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

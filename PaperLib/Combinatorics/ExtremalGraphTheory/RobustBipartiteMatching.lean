@@ -5,6 +5,7 @@ public import PaperLib.Combinatorics.ExtremalGraphTheory.RobustBipartiteTemplate
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Combinatorics.Hall.Basic
+import Mathlib.Data.Nat.Choose.Bounds
 
 /-!
 # Existence of Robustly Matchable Bipartite Graph Templates
@@ -32,6 +33,11 @@ full reservoir regime `0 ≤ r ≤ m` (and, in fractional parameter form, `0 < �
 - `SimpleGraph.exists_robustlyMatchableBipartite_of_ten_le`,
   `SimpleGraph.exists_robustlyMatchableBipartite_of_le`,
   `SimpleGraph.exists_robustlyMatchableBipartite`
+
+## References
+
+* Candida Bowtell, Patrick Morris, Yanitsa Pehova, Katherine Staden, *Universality for
+  transversal Hamilton cycles*, arXiv:2310.04138 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,7 +55,7 @@ theorem exists_robustlyMatchableBipartite_keep_subset {V : Type*} [Fintype V] [D
     {B : SimpleGraph V} [DecidableRel B.Adj] {X Y Z Z_keep : Finset V} {m r : ℕ}
     (h : IsRobustlyMatchableBipartite B X Y Z m r) (hsub : Z_keep ⊆ Z)
     (hcard : Z_keep.card = m) :
-    ∃ mat : ↥X ≃ ↥(Y ∪ Z_keep), ∀ x : ↥X, B.Adj x.1 (mat x).1 := by
+    ∃ mat : ↥X ≃ ↥(Y ∪ Z_keep), ∀ x : ↥X, B.Adj x.val (mat x).val := by
   have hcard_sdiff : (Z \ Z_keep).card = r := by
     rw [Finset.card_sdiff_of_subset hsub, h.card_z, hcard]
     omega
@@ -84,10 +90,10 @@ private lemma card_filter_image_perm_eq {α : Type*} [Fintype α] [DecidableEq �
     ext y; simp only [Finset.mem_image]
     refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun hy ↦ ?_⟩
     · rw [← hxy]; simp only [σ, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos hx,
-        Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl]; exact (e₁ ⟨x, hx⟩).2
+        Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl]; exact (e₁ ⟨x, hx⟩).property
     · let x' := e₁.symm ⟨y, hy⟩
-      refine ⟨x'.1, x'.2, ?_⟩
-      simp only [σ, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos x'.2,
+      refine ⟨x'.val, x'.property, ?_⟩
+      simp only [σ, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos x'.property,
         Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl]
       exact congrArg Subtype.val (e₁.apply_symm_apply ⟨y, hy⟩)
   symm
@@ -272,9 +278,9 @@ private lemma card_filter_omega_pi_le {m : ℕ}
   let e : {ω : Omega m // (∀ i, pY i (ω.1 i)) ∧ (∀ j, pZ j (ω.2 j))} ≃
       ((i : Fin 9) → {π : Equiv.Perm (Fin (6 * m)) // pY i π}) ×
         ((j : Fin 6) → {π : Equiv.Perm (Fin (6 * m)) // pZ j π}) :=
-    { toFun := fun ω ↦ (fun i ↦ ⟨ω.1.1 i, ω.2.1 i⟩, fun j ↦ ⟨ω.1.2 j, ω.2.2 j⟩)
-      invFun := fun p ↦ ⟨(fun i ↦ (p.1 i).1, fun j ↦ (p.2 j).1),
-        ⟨fun i ↦ (p.1 i).2, fun j ↦ (p.2 j).2⟩⟩
+    { toFun := fun ω ↦ (fun i ↦ ⟨ω.val.1 i, ω.property.1 i⟩, fun j ↦ ⟨ω.val.2 j, ω.property.2 j⟩)
+      invFun := fun p ↦ ⟨(fun i ↦ (p.1 i).val, fun j ↦ (p.2 j).val),
+        ⟨fun i ↦ (p.1 i).property, fun j ↦ (p.2 j).property⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hcard : (Finset.univ.filter (fun ω : Omega m ↦
       (∀ i, pY i (ω.1 i)) ∧ (∀ j, pZ j (ω.2 j)))).card =
@@ -831,11 +837,11 @@ private lemma exists_good_omega {m : ℕ} (hm : 10 ≤ m) :
 private lemma matching_of_good_omega {m : ℕ} (ω : Omega m)
     (hB : ω ∉ badB m) (hC : ω ∉ badC m)
     (W : Finset (V1 m)) (hYW : Y1 m ⊆ W) (hWsub : W ⊆ Y1 m ∪ Z1 m) (hWcard : W.card = 3 * m) :
-    ∃ mat : ↥(X1 m) ≃ ↥W, ∀ x : ↥(X1 m), (graphOfOmega m ω).Adj x.1 (mat x).1 := by
+    ∃ mat : ↥(X1 m) ≃ ↥W, ∀ x : ↥(X1 m), (graphOfOmega m ω).Adj x.val (mat x).val := by
   classical
   let G := graphOfOmega m ω
   have hhall : ∀ A : Finset ↥(X1 m),
-      A.card ≤ (Finset.univ.filter (fun w : ↥W ↦ ∃ a ∈ A, G.Adj a.1 w.1)).card := by
+      A.card ≤ (Finset.univ.filter (fun w : ↥W ↦ ∃ a ∈ A, G.Adj a.val w.val)).card := by
     intro A
     let S : Finset (Fin (3 * m)) :=
       Finset.univ.filter (fun x ↦ ∃ h : Sum.inl x ∈ X1 m, ⟨_, h⟩ ∈ A)
@@ -847,7 +853,7 @@ private lemma matching_of_good_omega {m : ℕ} (ω : Omega m)
                            exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv, ha⟩, rfl⟩)
     let NW : Finset (V1 m) := W.filter (fun w ↦ ∃ x ∈ S, G.Adj (Sum.inl x) w)
     have hNWcard : NW.card =
-        (Finset.univ.filter (fun w : ↥W ↦ ∃ a ∈ A, G.Adj a.1 w.1)).card :=
+        (Finset.univ.filter (fun w : ↥W ↦ ∃ a ∈ A, G.Adj a.val w.val)).card :=
       Finset.card_bij (fun w hw ↦ ⟨w, (Finset.mem_filter.mp hw).1⟩)
         (fun _ hw ↦ by
           rcases (Finset.mem_filter.mp hw).2 with ⟨x, hxS, hadj⟩
@@ -922,22 +928,22 @@ private lemma matching_of_good_omega {m : ℕ} (ω : Omega m)
           ⟨TY, TZ, by omega, by omega, hNT_lt⟩)
   obtain ⟨f, hfinj, hfadj⟩ :=
     (Fintype.all_card_le_filter_rel_iff_exists_injective
-      (fun (a : ↥(X1 m)) (w : ↥W) ↦ G.Adj a.1 w.1)).mp hhall
+      (fun (a : ↥(X1 m)) (w : ↥W) ↦ G.Adj a.val w.val)).mp hhall
   have hX1card : (X1 m).card = 3 * m := by
     rw [Finset.card_image_of_injective _ Sum.inl_injective, Finset.card_univ, Fintype.card_fin]
   exact ⟨Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr
     ⟨hfinj, by rw [Fintype.card_coe, Fintype.card_coe, hX1card, hWcard]⟩), fun a ↦ hfadj a⟩
 
 private lemma card_filter_mem_sub {α : Type*} [DecidableEq α] (A U : Finset α) (hAU : A ⊆ U) :
-    (Finset.univ.filter (fun u : ↥U ↦ u.1 ∈ A)).card = A.card :=
-  Finset.card_bij (fun u _ ↦ u.1) (fun _ hu ↦ (Finset.mem_filter.mp hu).2)
+    (Finset.univ.filter (fun u : ↥U ↦ u.val ∈ A)).card = A.card :=
+  Finset.card_bij (fun u _ ↦ u.val) (fun _ hu ↦ (Finset.mem_filter.mp hu).2)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun v hv ↦ ⟨⟨v, hAU hv⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩, rfl⟩)
 
 private lemma disjoint_filter_mem {α : Type*} [DecidableEq α] {A B U : Finset α}
     (h : Disjoint A B) :
-    Disjoint (Finset.univ.filter (fun u : ↥U ↦ u.1 ∈ A))
-      (Finset.univ.filter (fun u : ↥U ↦ u.1 ∈ B)) :=
+    Disjoint (Finset.univ.filter (fun u : ↥U ↦ u.val ∈ A))
+      (Finset.univ.filter (fun u : ↥U ↦ u.val ∈ B)) :=
   Finset.disjoint_left.mpr fun _ h1 h2 ↦
     Finset.disjoint_left.mp h (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h2).2
 
@@ -947,9 +953,9 @@ private lemma induced_of_good_omega {m r : ℕ} (hr : r ≤ m) (ω : Omega m)
     ∃ (Zsub : Finset (V1 m)),
       let U : Finset (V1 m) := X1 m ∪ Y1 m ∪ Zsub
       ((graphOfOmega m ω).induce (U : Set (V1 m))).IsRobustlyMatchableBipartite
-        (Finset.univ.filter (fun u : ↥U ↦ u.1 ∈ X1 m))
-        (Finset.univ.filter (fun u : ↥U ↦ u.1 ∈ Y1 m))
-        (Finset.univ.filter (fun u : ↥U ↦ u.1 ∈ Zsub)) m r := by
+        (Finset.univ.filter (fun u : ↥U ↦ u.val ∈ X1 m))
+        (Finset.univ.filter (fun u : ↥U ↦ u.val ∈ Y1 m))
+        (Finset.univ.filter (fun u : ↥U ↦ u.val ∈ Zsub)) m r := by
   classical
   let G := graphOfOmega m ω
   have hZ1card : (Z1 m).card = 2 * m := by
@@ -960,9 +966,9 @@ private lemma induced_of_good_omega {m r : ℕ} (hr : r ≤ m) (ω : Omega m)
   refine ⟨Zsub, ?_⟩
   let U : Finset (V1 m) := X1 m ∪ Y1 m ∪ Zsub
   let B_ind : SimpleGraph ↥U := G.induce (U : Set (V1 m))
-  let X' : Finset ↥U := Finset.univ.filter (fun u ↦ u.1 ∈ X1 m)
-  let Y' : Finset ↥U := Finset.univ.filter (fun u ↦ u.1 ∈ Y1 m)
-  let Z' : Finset ↥U := Finset.univ.filter (fun u ↦ u.1 ∈ Zsub)
+  let X' : Finset ↥U := Finset.univ.filter (fun u ↦ u.val ∈ X1 m)
+  let Y' : Finset ↥U := Finset.univ.filter (fun u ↦ u.val ∈ Y1 m)
+  let Z' : Finset ↥U := Finset.univ.filter (fun u ↦ u.val ∈ Zsub)
   have hdXY1 : Disjoint (X1 m) (Y1 m) := Finset.disjoint_left.mpr fun _ h1 h2 ↦ by
     rcases Finset.mem_image.mp h1 with ⟨_, _, rfl⟩
     rcases Finset.mem_image.mp h2 with ⟨_, _, h⟩; cases h
@@ -1049,15 +1055,15 @@ private lemma induced_of_good_omega {m r : ℕ} (hr : r ≤ m) (ω : Omega m)
     obtain ⟨u, _⟩ := Finset.card_pos.mp (by rw [hX'card]; omega : 0 < X'.card); exact ⟨u⟩
   have hmin : 2 ≤ B_ind.minDegree := B_ind.le_minDegree_of_forall_le_degree _ hdeg_low
   have hmax : B_ind.maxDegree ≤ 40 := B_ind.maxDegree_le_of_forall_degree_le _ fun u ↦ by
-    have hdeg_le : B_ind.degree u ≤ G.degree u.1 := by
+    have hdeg_le : B_ind.degree u ≤ G.degree u.val := by
       rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
       exact Finset.card_le_card_of_injOn Subtype.val
         (fun v hv ↦ (G.mem_neighborFinset _ _).mpr
           ((B_ind.mem_neighborFinset _ _).mp (Finset.mem_coe.mp hv)))
         (fun _ _ _ _ h ↦ Subtype.ext h)
-    exact hdeg_le.trans ((graphOfOmega_degree_le m ω u.1).trans (by omega))
+    exact hdeg_le.trans ((graphOfOmega_degree_le m ω u.val).trans (by omega))
   have hmatch : ∀ Z'_sub ⊆ Z', Z'_sub.card = r →
-      ∃ mat : ↥X' ≃ ↥(Y' ∪ (Z' \ Z'_sub)), ∀ x : ↥X', B_ind.Adj x.1 (mat x).1 := by
+      ∃ mat : ↥X' ≃ ↥(Y' ∪ (Z' \ Z'_sub)), ∀ x : ↥X', B_ind.Adj x.val (mat x).val := by
     intro Z'_sub hZ'sub hZ'sub_card
     let W : Finset (V1 m) := (Y' ∪ (Z' \ Z'_sub)).image Subtype.val
     have hYW : Y1 m ⊆ W := fun v hv ↦ Finset.mem_image.mpr
@@ -1074,18 +1080,18 @@ private lemma induced_of_good_omega {m r : ℕ} (hr : r ≤ m) (ω : Omega m)
         Finset.card_sdiff_of_subset hZ'sub, hZ'card, hZ'sub_card]; omega
     obtain ⟨mat₁, hmat₁⟩ := matching_of_good_omega ω hB hC W hYW hWsub hWcard
     let eX' : ↥X' ≃ ↥(X1 m) :=
-      { toFun := fun x ↦ ⟨x.1.1, (Finset.mem_filter.mp x.2).2⟩
-        invFun := fun x ↦ ⟨⟨x.1, Finset.mem_union_left _ (Finset.mem_union_left _ x.2)⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+      { toFun := fun x ↦ ⟨x.val.val, (Finset.mem_filter.mp x.property).2⟩
+        invFun := fun x ↦ ⟨⟨x.val, Finset.mem_union_left _ (Finset.mem_union_left _ x.property)⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     let eW' : ↥W ≃ ↥(Y' ∪ (Z' \ Z'_sub)) :=
       { toFun := fun w ↦
-          let hU : w.1 ∈ U := by
-            rcases Finset.mem_image.mp w.2 with ⟨u, _, huw⟩; exact huw ▸ u.2
-          ⟨⟨w.1, hU⟩, by
-            rcases Finset.mem_image.mp w.2 with ⟨u, hu, huw⟩
-            have hueq : u = ⟨w.1, hU⟩ := Subtype.ext huw; rw [← hueq]; exact hu⟩
-        invFun := fun u ↦ ⟨u.1.1, Finset.mem_image_of_mem _ u.2⟩
+          let hU : w.val ∈ U := by
+            rcases Finset.mem_image.mp w.property with ⟨u, _, huw⟩; exact huw ▸ u.property
+          ⟨⟨w.val, hU⟩, by
+            rcases Finset.mem_image.mp w.property with ⟨u, hu, huw⟩
+            have hueq : u = ⟨w.val, hU⟩ := Subtype.ext huw; rw [← hueq]; exact hu⟩
+        invFun := fun u ↦ ⟨u.val.val, Finset.mem_image_of_mem _ u.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     exact ⟨(eX'.trans mat₁).trans eW', fun x ↦ hmat₁ (eX' x)⟩
   exact (isRobustlyMatchableBipartite_iff _ _ _ _ _ _).mpr
@@ -1110,9 +1116,9 @@ theorem exists_robustlyMatchableBipartite_of_ten_le {m r : ℕ} (hm : 10 ≤ m) 
     { toEquiv := e, map_rel_iff' := fun {u v} ↦ by
         change B_ind.Adj (e.symm (e u)) (e.symm (e v)) ↔ B_ind.Adj u v; simp }
   exact ⟨B, inferInstance,
-    (Finset.univ.filter (fun u : ↥(X1 m ∪ Y1 m ∪ Zsub) ↦ u.1 ∈ X1 m)).map φ.toEquiv.toEmbedding,
-    (Finset.univ.filter (fun u : ↥(X1 m ∪ Y1 m ∪ Zsub) ↦ u.1 ∈ Y1 m)).map φ.toEquiv.toEmbedding,
-    (Finset.univ.filter (fun u : ↥(X1 m ∪ Y1 m ∪ Zsub) ↦ u.1 ∈ Zsub)).map φ.toEquiv.toEmbedding,
+    (Finset.univ.filter (fun u : ↥(X1 m ∪ Y1 m ∪ Zsub) ↦ u.val ∈ X1 m)).map φ.toEquiv.toEmbedding,
+    (Finset.univ.filter (fun u : ↥(X1 m ∪ Y1 m ∪ Zsub) ↦ u.val ∈ Y1 m)).map φ.toEquiv.toEmbedding,
+    (Finset.univ.filter (fun u : ↥(X1 m ∪ Y1 m ∪ Zsub) ↦ u.val ∈ Zsub)).map φ.toEquiv.toEmbedding,
     (Iso.isRobustlyMatchableBipartite_map φ).mpr hB_ind⟩
 
 /-- **Existence for `r ≤ m`:** For all sufficiently large `m` (`m ≥ 10`) and every `r ≤ m`, there

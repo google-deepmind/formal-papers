@@ -56,6 +56,12 @@ sharpness witnesses on `EuclideanSpace ℝ (Fin 2)` and `ℓ²(ℕ)` under stand
   `Submodule.strengthenedCauchySchwarzConst_finTwo_axis_self_eq_one`,
   `Submodule.exists_isClosed_inf_eq_bot_strengthenedCauchySchwarzConst_eq_one`:
   sharpness witnesses on `EuclideanSpace ℝ (Fin 2)` and `ℓ²(ℕ)`.
+
+## References
+
+* Yalchin Efendiev, Wing Tat Leung, Wenyuan Li, Zecheng Zhang, *Hybrid explicit-implicit
+  learning for multiscale problems with time dependent source*, arXiv:2208.06790 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -667,13 +673,13 @@ theorem exists_isClosed_inf_eq_bot_strengthenedCauchySchwarzConst_eq_one :
       lp.single (E := fun _ : ℕ ↦ ℝ) 2 (2 * n + 1) ((n + 1 : ℝ)⁻¹)
   have hu_mem (n : ℕ) : u n ∈ U := (mem_iInf _).mpr fun m ↦ by
     change (u n) (2 * m + 1) = 0
-    simp only [u, lp.single_apply, Pi.single_apply]
+    simp only [u, H, lp.single_apply, Pi.single_apply]
     split_ifs with h
     · omega
     · rfl
   have hv_mem (n : ℕ) : v n ∈ V := (mem_iInf _).mpr fun m ↦ by
     change (v n) (2 * m + 1) - (m + 1 : ℝ)⁻¹ * (v n) (2 * m) = 0
-    simp only [v, lp.coeFn_add, Pi.add_apply, lp.single_apply]
+    simp only [v, H, FunLike.coe_add, Pi.add_apply, lp.single_apply]
     by_cases hm : m = n
     · subst hm
       have h1 : 2 * m + 1 ≠ 2 * m := by omega

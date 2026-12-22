@@ -62,6 +62,12 @@ hypergeometric function `ordinaryHypergeometric` (`₂F₁`):
   `Complex.wronskian_ordinaryHypergeometric_hypergeometricSecondSol_eq`,
   `Complex.wronskian_ordinaryHypergeometric_hypergeometricSecondSol_ne_zero`,
   `Complex.linearIndependent_ordinaryHypergeometric_hypergeometricSecondSol`.
+
+## References
+
+* B. I. Suleimanov, A. M. Shavlukov, *Integrable Abel equation and asymptotics of symmetry
+  solutions of Korteweg-de Vries equation*, arXiv:2109.06512 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 noncomputable section
@@ -584,7 +590,7 @@ theorem linearIndependent_ordinaryHypergeometric_hypergeometricSecondSol (a b : 
     (hc : ∀ n : ℕ, c + n ≠ 0) (hc2 : ∀ n : ℕ, (2 - c) + n ≠ 0) (hc1 : c ≠ 1) :
     LinearIndependent ℂ (fun i : Fin 2 ↦
       fun w : {z : ℂ // z ∈ slitPlane ∧ ‖z‖ < 1} ↦
-        ![ordinaryHypergeometric a b c w.1, hypergeometricSecondSol a b c w.1] i) := by
+        ![ordinaryHypergeometric a b c w.val, hypergeometricSecondSol a b c w.val] i) := by
   rw [Fintype.linearIndependent_iff]
   intro α hα i
   have hzero : ∀ w ∈ slitPlane ∩ Metric.ball (0 : ℂ) 1,

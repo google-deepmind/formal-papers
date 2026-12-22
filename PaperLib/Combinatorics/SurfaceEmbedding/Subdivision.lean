@@ -285,17 +285,17 @@ private lemma orientedFacePermC_sameCycle_iff (Φ : G.SurfaceEmbedding.{u, w})
         · simp only [Bool.cond_true]; rw [orientedFacePermC_of_true Φ ho h, S.nextCorner_def]
     have hrot_trans : ∀ (n : ℕ) (hn : 0 < n) (a b : Fin n),
         ∃ k : ℕ, ((finRotate n) ^ k) a = b := fun n hn a b ↦ by
-      have h1 : ∀ (k : ℕ) (x : Fin n), (((finRotate n) ^ k) x : ℕ) = (x.1 + k) % n := by
+      have h1 : ∀ (k : ℕ) (x : Fin n), (((finRotate n) ^ k) x : ℕ) = (x.val + k) % n := by
         intro k
         induction k with
-        | zero => intro x; simp [Nat.mod_eq_of_lt x.2]
+        | zero => intro x; simp [Nat.mod_eq_of_lt x.isLt]
         | succ k ih =>
           intro x; have _ : NeZero n := ⟨hn.ne'⟩
           rw [pow_succ', Equiv.Perm.mul_apply, finRotate_apply, Fin.val_add, Fin.val_one',
             Nat.add_mod_mod, ih x, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
-      exact ⟨(n - a.1) + b.1, Fin.ext (by
-        rw [h1, show a.1 + (n - a.1 + b.1) = n + b.1 by omega, Nat.add_mod_left,
-          Nat.mod_eq_of_lt b.2])⟩
+      exact ⟨(n - a.val) + b.val, Fin.ext (by
+        rw [h1, show a.val + (n - a.val + b.val) = n + b.val by omega, Nat.add_mod_left,
+          Nat.mod_eq_of_lt b.isLt])⟩
     cases h : σ fa
     · obtain ⟨k, hk⟩ := hrot_trans (S.sides fa) (S.sides_pos fa) i₂ i₁
       refine ⟨(k : ℤ), ?_⟩
@@ -357,7 +357,7 @@ noncomputable def toRotationMap (Φ : G.SurfaceEmbedding.{u, w}) (ho : Φ.IsOrie
       obtain ⟨p⟩ := (S.vertexLink v).preconnected_iff.mp
         ((S.vertexLink v).connected_iff.mp hconn_v).2 ⟨d₁, rfl⟩ ⟨d₂, hsrc.symm⟩
       have hpath : ∀ {a b : (S.vertexLink v).V}, (S.vertexLink v).Path a b →
-          ρ.SameCycle a.1 b.1 := by
+          ρ.SameCycle a.val b.val := by
         intro a b q
         induction q with
         | nil => exact Equiv.Perm.SameCycle.refl _ _
@@ -365,10 +365,10 @@ noncomputable def toRotationMap (Φ : G.SurfaceEmbedding.{u, w}) (ho : Φ.IsOrie
           obtain ⟨⟨⟨k, hk⟩, b0⟩, hsrc', htgt'⟩ := e
           have hs := congrArg Subtype.val hsrc'; have ht := congrArg Subtype.val htgt'
           cases b0
-          · exact ih.trans (hsame_corner k y.1 x.1
+          · exact ih.trans (hsame_corner k y.val x.val
               ((S.vertexLink_src_true ⟨k, hk⟩).symm.trans ht).symm
               ((S.vertexLink_src_false ⟨k, hk⟩).symm.trans hs).symm).symm
-          · exact ih.trans (hsame_corner k x.1 y.1
+          · exact ih.trans (hsame_corner k x.val y.val
               ((S.vertexLink_src_true ⟨k, hk⟩).symm.trans hs).symm
               ((S.vertexLink_src_false ⟨k, hk⟩).symm.trans ht).symm)
       exact hpath p }
@@ -534,7 +534,8 @@ private lemma connected_cycle_sdiff_of_subset_dart {G : SimpleGraph V} [Finite V
         change G.Adj ((M.facePerm^[k]) d₀).fst ((M.facePerm^[k + 1]) d₀).fst
         rw [Function.iterate_succ_apply', M.fst_facePerm]; exact ((M.facePerm^[k]) d₀).adj
     refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨d₀.fst, hmem 0 hL0⟩⟩⟩
-    obtain ⟨ka, hka, ha⟩ := hcover a.1 a.2.1 a.2.2; obtain ⟨kb, hkb, hb⟩ := hcover b.1 b.2.1 b.2.2
+    obtain ⟨ka, hka, ha⟩ := hcover a.val a.property.1 a.property.2; obtain ⟨kb, hkb, hb⟩ :=
+        hcover b.val b.property.1 b.property.2
     have ha' : (⟨((M.facePerm^[ka]) d₀).fst, hmem ka hka⟩ : A) = a :=
       Subtype.ext ((congrArg (fun d : G.Dart ↦ d.fst) (hshift ka s)).trans ha)
     have hb' : (⟨((M.facePerm^[kb]) d₀).fst, hmem kb hkb⟩ : A) = b :=
@@ -668,9 +669,9 @@ private lemma suppressVertexMap_faceEquiv {G : SimpleGraph V}
   have hM'_rot : ∀ z : G'.Dart, ψ (M'.rot z) = M.rot (ψ z) :=
     suppressVertexMap_rot_spec M hu hv huv_ne huv_nadj hdeg
   have hψ_symm : ∀ z : G'.Dart, z ≠ d_uv → z ≠ d_vu → (ψ z).symm = ψ z.symm := fun z h1 h2 ↦ by
-    have hx1 : ¬ (z.fst.1 = u ∧ z.snd.1 = v) := fun ⟨hf, hs⟩ ↦
+    have hx1 : ¬ (z.fst.val = u ∧ z.snd.val = v) := fun ⟨hf, hs⟩ ↦
       h1 (Dart.ext _ _ (Prod.ext (Subtype.ext hf) (Subtype.ext hs)))
-    have hx2 : ¬ (z.fst.1 = v ∧ z.snd.1 = u) := fun ⟨hf, hs⟩ ↦
+    have hx2 : ¬ (z.fst.val = v ∧ z.snd.val = u) := fun ⟨hf, hs⟩ ↦
       h2 (Dart.ext _ _ (Prod.ext (Subtype.ext hf) (Subtype.ext hs)))
     apply Dart.ext
     change ((suppressDartIncl hu hv hdeg z).toProd.2,
@@ -751,10 +752,10 @@ private lemma suppressVertexMap_face_correspondence {G : SimpleGraph V}
     let u' : {x : V // x ≠ w} := ⟨u, hu.ne.symm⟩
     let v' : {x : V // x ≠ w} := ⟨v, hv.ne.symm⟩
     ∃ eF : M'.Face ≃ M.Face,
-      (∀ (f' : M'.Face) (x : {z : V // z ≠ w}), M.inFace (eF f') x.1 ↔ M'.inFace f' x) ∧
+      (∀ (f' : M'.Face) (x : {z : V // z ≠ w}), M.inFace (eF f') x.val ↔ M'.inFace f' x) ∧
       (∀ (f' : M'.Face), M.inFace (eF f') w ↔ M'.edgeInFace f' s(u', v')) ∧
       (∀ (f' : M'.Face) (x y : {z : V // z ≠ w}),
-        G.Adj x.1 y.1 → (M.edgeInFace (eF f') s(x.1, y.1) ↔ M'.edgeInFace f' s(x, y))) := by
+        G.Adj x.val y.val → (M.edgeInFace (eF f') s(x.val, y.val) ↔ M'.edgeInFace f' s(x, y))) := by
   intro M' u' v'
   let G' := G.contractEdgeSubtype v w; let ψ : G'.Dart → G.Dart := suppressDartIncl hu hv hdeg
   let d_uv : G'.Dart :=
@@ -769,7 +770,7 @@ private lemma suppressVertexMap_face_correspondence {G : SimpleGraph V}
   · intro f' x; constructor
     · rintro ⟨d, hdf, hfst⟩
       have hd_mem : d ∈ Set.range ψ := by
-        by_contra hnot; rcases hnot_range d hnot with rfl | rfl <;> exact x.2 hfst.symm
+        by_contra hnot; rcases hnot_range d hnot with rfl | rfl <;> exact x.property hfst.symm
       obtain ⟨z, rfl⟩ := hd_mem
       exact ⟨z, eF.injective ((heF_img z).trans hdf),
         Subtype.ext (by rw [← suppressDartIncl_fst hu hv hdeg z, hfst])⟩
@@ -779,7 +780,7 @@ private lemma suppressVertexMap_face_correspondence {G : SimpleGraph V}
   · intro f'; constructor
     · rintro ⟨d, hdf, hfst⟩
       have hd_not : d ∉ Set.range ψ := by
-        rintro ⟨z, rfl⟩; exact z.fst.2 ((suppressDartIncl_fst hu hv hdeg z).symm.trans hfst)
+        rintro ⟨z, rfl⟩; exact z.fst.property ((suppressDartIncl_fst hu hv hdeg z).symm.trans hfst)
       rcases hnot_range d hd_not with rfl | rfl
       · exact ⟨d_uv.symm, eF.injective (heF_wu.trans hdf), Sym2.eq_swap⟩
       · exact ⟨d_uv, eF.injective (heF_wv.trans hdf), rfl⟩
@@ -790,9 +791,9 @@ private lemma suppressVertexMap_face_correspondence {G : SimpleGraph V}
       · obtain rfl : z = d_uv.symm := Dart.ext _ _ (Prod.ext hf hs)
         exact ⟨⟨(w, u), hu⟩, heF_wu.symm.trans (congrArg eF hzf), rfl⟩
   · intro f' x y hxy
-    have hxy_not_uv : ¬ (x.1 = u ∧ y.1 = v) := fun ⟨hx, hy⟩ ↦ huv_nadj (hx ▸ hy ▸ hxy)
-    have hxy_not_vu : ¬ (x.1 = v ∧ y.1 = u) := fun ⟨hx, hy⟩ ↦ huv_nadj (hx ▸ hy ▸ hxy.symm)
-    let dxy : G.Dart := ⟨(x.1, y.1), hxy⟩
+    have hxy_not_uv : ¬ (x.val = u ∧ y.val = v) := fun ⟨hx, hy⟩ ↦ huv_nadj (hx ▸ hy ▸ hxy)
+    have hxy_not_vu : ¬ (x.val = v ∧ y.val = u) := fun ⟨hx, hy⟩ ↦ huv_nadj (hx ▸ hy ▸ hxy.symm)
+    let dxy : G.Dart := ⟨(x.val, y.val), hxy⟩
     let dxy' : G'.Dart := ⟨(x, y), ⟨fun h ↦ hxy.ne (congrArg Subtype.val h), Or.inl hxy⟩⟩
     have hψ_xy : suppressDartIncl hu hv hdeg dxy' = dxy :=
       Dart.ext _ _ (suppressDartIncl_toProd_other hu hv hdeg hxy_not_uv hxy_not_vu)
@@ -819,12 +820,13 @@ private lemma preconnected_lift_subdiv {G : SimpleGraph V} {w u v : V}
     (hu : G.Adj w u) (hv : G.Adj w v) (hdeg : ∀ x, G.Adj w x → x = u ∨ x = v)
     {A : Set V} {A' : Set {z : V // z ≠ w}}
     (hpre' : ((G.contractEdgeSubtype v w).induce A').Preconnected)
-    (hA_ne : ∀ z : {z : V // z ≠ w}, z.1 ∈ A ↔ z ∈ A')
+    (hA_ne : ∀ z : {z : V // z ≠ w}, z.val ∈ A ↔ z ∈ A')
     (hstep_uv : u ∈ A → v ∈ A → w ∈ A) (hstep_w : w ∈ A → u ∈ A ∨ v ∈ A) :
     (G.induce A).Preconnected := by
   let G' := G.contractEdgeSubtype v w
   have hlift : ∀ {a b : A'}, (G'.induce A').Walk a b →
-      (G.induce A).Reachable ⟨a.1.1, (hA_ne a.1).mpr a.2⟩ ⟨b.1.1, (hA_ne b.1).mpr b.2⟩ := by
+      (G.induce A).Reachable ⟨a.val.val, (hA_ne a.val).mpr a.property⟩ ⟨b.val.val,
+          (hA_ne b.val).mpr b.property⟩ := by
     intro a b p
     induction p with
     | nil => exact Reachable.refl _
@@ -832,31 +834,33 @@ private lemma preconnected_lift_subdiv {G : SimpleGraph V} {w u v : V}
       refine Reachable.trans ?_ ih
       rcases hxy.2 with hadj | ⟨hxv, hwy⟩ | ⟨hyv, hwx⟩
       · exact Adj.reachable hadj
-      · have hxv' : x.1.1 = v := hxv; have hwy' : G.Adj w y.1.1 := hwy
-        have hyu : y.1.1 = u := by
-          rcases hdeg y.1.1 hwy' with rfl | rfl
+      · have hxv' : x.val.val = v := hxv; have hwy' : G.Adj w y.val.val := hwy
+        have hyu : y.val.val = u := by
+          rcases hdeg y.val.val hwy' with rfl | rfl
           · rfl
           · exact (hxy.1 (Subtype.ext hxv')).elim
-        have hwA : w ∈ A := hstep_uv (hyu ▸ (hA_ne y.1).mpr y.2) (hxv' ▸ (hA_ne x.1).mpr x.2)
-        have h1 : (G.induce A).Adj ⟨x.1.1, (hA_ne x.1).mpr x.2⟩ ⟨w, hwA⟩ := by
-          change G.Adj x.1.1 w; rw [hxv']; exact hv.symm
-        have h2 : (G.induce A).Adj ⟨w, hwA⟩ ⟨y.1.1, (hA_ne y.1).mpr y.2⟩ := hwy'
+        have hwA : w ∈ A :=
+            hstep_uv (hyu ▸ (hA_ne y.val).mpr y.property) (hxv' ▸ (hA_ne x.val).mpr x.property)
+        have h1 : (G.induce A).Adj ⟨x.val.val, (hA_ne x.val).mpr x.property⟩ ⟨w, hwA⟩ := by
+          change G.Adj x.val.val w; rw [hxv']; exact hv.symm
+        have h2 : (G.induce A).Adj ⟨w, hwA⟩ ⟨y.val.val, (hA_ne y.val).mpr y.property⟩ := hwy'
         exact h1.reachable.trans h2.reachable
-      · have hyv' : y.1.1 = v := hyv; have hwx' : G.Adj x.1.1 w := hwx
-        have hxu : x.1.1 = u := by
-          rcases hdeg x.1.1 hwx'.symm with rfl | rfl
+      · have hyv' : y.val.val = v := hyv; have hwx' : G.Adj x.val.val w := hwx
+        have hxu : x.val.val = u := by
+          rcases hdeg x.val.val hwx'.symm with rfl | rfl
           · rfl
           · exact (hxy.1 (Subtype.ext hyv'.symm)).elim
-        have hwA : w ∈ A := hstep_uv (hxu ▸ (hA_ne x.1).mpr x.2) (hyv' ▸ (hA_ne y.1).mpr y.2)
-        have h1 : (G.induce A).Adj ⟨x.1.1, (hA_ne x.1).mpr x.2⟩ ⟨w, hwA⟩ := hwx'
-        have h2 : (G.induce A).Adj ⟨w, hwA⟩ ⟨y.1.1, (hA_ne y.1).mpr y.2⟩ := by
-          change G.Adj w y.1.1; rw [hyv']; exact hv
+        have hwA : w ∈ A :=
+            hstep_uv (hxu ▸ (hA_ne x.val).mpr x.property) (hyv' ▸ (hA_ne y.val).mpr y.property)
+        have h1 : (G.induce A).Adj ⟨x.val.val, (hA_ne x.val).mpr x.property⟩ ⟨w, hwA⟩ := hwx'
+        have h2 : (G.induce A).Adj ⟨w, hwA⟩ ⟨y.val.val, (hA_ne y.val).mpr y.property⟩ := by
+          change G.Adj w y.val.val; rw [hyv']; exact hv
         exact h1.reachable.trans h2.reachable
-  have hlift_reach : ∀ (a b : {z : V // z ≠ w}) (ha : a.1 ∈ A) (hb : b.1 ∈ A),
-      (G.induce A).Reachable ⟨a.1, ha⟩ ⟨b.1, hb⟩ := fun a b ha hb ↦ by
+  have hlift_reach : ∀ (a b : {z : V // z ≠ w}) (ha : a.val ∈ A) (hb : b.val ∈ A),
+      (G.induce A).Reachable ⟨a.val, ha⟩ ⟨b.val, hb⟩ := fun a b ha hb ↦ by
     obtain ⟨p⟩ := hpre' ⟨a, (hA_ne a).mp ha⟩ ⟨b, (hA_ne b).mp hb⟩; exact hlift p
-  have hw_to_nonw : ∀ (hw : w ∈ A), ∃ (z : {t : V // t ≠ w}) (hz : z.1 ∈ A),
-      (G.induce A).Reachable ⟨w, hw⟩ ⟨z.1, hz⟩ := fun hw ↦ by
+  have hw_to_nonw : ∀ (hw : w ∈ A), ∃ (z : {t : V // t ≠ w}) (hz : z.val ∈ A),
+      (G.induce A).Reachable ⟨w, hw⟩ ⟨z.val, hz⟩ := fun hw ↦ by
     rcases hstep_w hw with huA | hvA
     · exact ⟨⟨u, hu.ne.symm⟩, huA, Adj.reachable hu⟩
     · exact ⟨⟨v, hv.ne.symm⟩, hvA, Adj.reachable hv⟩
@@ -954,7 +958,7 @@ private lemma isStrongPolyhedralMap_of_isSubdivThreeConn {G : SimpleGraph V} [hf
           exact hnot_both_uv f₂' hnw2 ⟨by by_contra hnu2; exact h.1 ⟨hu1, hnu2⟩,
             by by_contra hnv2; exact h.2 ⟨hv1, hnv2⟩⟩
       · obtain ⟨⟨z, hz1, hz2⟩⟩ := hconn'.nonempty
-        exact ⟨⟨z.1, (hV_iff f₁' z).mpr hz1, fun h ↦ hz2 ((hV_iff f₂' z).mp h)⟩⟩
+        exact ⟨⟨z.val, (hV_iff f₁' z).mpr hz1, fun h ↦ hz2 ((hV_iff f₂' z).mp h)⟩⟩
 
 end SphericalSubdivPolyhedral
 

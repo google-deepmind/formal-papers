@@ -28,6 +28,8 @@ antisymmetry, and unit $L^2$-normalization.
 * J. C. Slater, *The theory of complex spectra*, Phys. Rev. **34** (1929), 1293–1322.
 * E. H. Lieb and R. Seiringer, *The Stability of Matter in Quantum Mechanics*, Cambridge University
   Press (2010), Chapter 3.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

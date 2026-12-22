@@ -1,10 +1,13 @@
 module
 
+public import Mathlib.Data.ZMod.Units
 public import PaperLib.LowDimTopology.Heegaard.Splitting
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 public import TauCeti.LowDimTopology.DehnSurgery.Cosmetic
 public import TauCeti.LowDimTopology.DehnSurgery.LensSpace
-public import TauCeti.LowDimTopology.Heegaard.DehnFilling
+public import TauCeti.LowDimTopology.Heegaard.DehnFilling.Basic
+public import TauCeti.LowDimTopology.Heegaard.DehnFilling.Diagram
+public import TauCeti.LowDimTopology.Heegaard.DehnFilling.FirstHomology
 
 import TauCeti.Geometry.Sphere.Connected
 
@@ -41,6 +44,11 @@ nontriviality hypothesis in `TauCeti.CosmeticSurgeryConjecture`,
   `TauCeti.isPurelyCosmetic_unknotInvIntSlope`, `TauCeti.isChirallyCosmetic_unknotInvIntSlope`,
   `TauCeti.exists_isPurelyCosmetic_unknot_not_eq_neg`:
   orientation reversal of `S³` and purely / chirally cosmetic slope families on the unknot.
+
+## References
+
+* Velibor Bojković, Jovana Nikolić, Mladen Zekić, *A note on rational surgeries on a Hopf link*,
+  arXiv:2410.13014 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -229,7 +237,7 @@ theorem DehnFilling.nonempty_homeomorph_lensSpace_of_unknot_rat {r : ℚ} (hr : 
       (isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.slopeEquiv.symm
         (r : OnePoint ℚ)) Y)
     {A : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph) :
+    (hA : Isotopic F.gluing.toContinuousMap A.torusHomeomorph.toContinuousMap) :
     Nonempty (Y ≃ₜ LensSpace r.num.natAbs (unknotRatLensWeights r hr ℓ₀)) := by
   have hslope := congrArg
     isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.slopeEquiv.symm
@@ -371,16 +379,16 @@ private theorem nonempty_homeomorph_sphere_of_slopeValue_one {Y : Type*} [Topolo
       (isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.slopeEquiv.symm
         (slopeValue (1, n))) Y)
     {A : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph) :
+    (hA : Isotopic F.gluing.toContinuousMap A.torusHomeomorph.toContinuousMap) :
     Nonempty (Y ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) := by
   have hslope : isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.slopeEquiv.symm
       (slopeValue (1, n)) = unknotInvIntSlope (-n) := by
     apply isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.slopeEquiv.injective
     rw [Equiv.apply_symm_apply, FramedBoundaryTorus.slopeEquiv_apply, value_unknotInvIntSlope,
       neg_neg]
-  have htrans : Isotopic ((unknotInvIntDehnFilling (-n)).gluing :
-      C(Circle × Circle, Circle × Circle))
-      (Matrix.GeneralLinearGroup.transvection 1 0 (by decide) (- -n)).torusHomeomorph := by
+  have htrans : Isotopic (unknotInvIntDehnFilling (-n)).gluing.toContinuousMap
+      (Matrix.GeneralLinearGroup.transvection 1 0 (by decide) (- -n)
+        ).torusHomeomorph.toContinuousMap := by
     rw [unknotInvIntDehnFilling_gluing]
     exact Isotopic.refl _
       (Matrix.GeneralLinearGroup.transvection 1 0 (by decide) (- -n)).torusHomeomorph.isEmbedding
@@ -396,7 +404,7 @@ theorem heegaardGenus_eq_zero_iff_of_unknot {Y : Type*} [TopologicalSpace Y]
     (F : DehnFilling isSolidTorusNeighborhood_unknotSolidTorus
       (isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.slopeEquiv.symm x) Y)
     {A : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph) :
+    (hA : Isotopic F.gluing.toContinuousMap A.torusHomeomorph.toContinuousMap) :
     heegaardGenus Y = 0 ↔ ∃ n : ℤ, x = slopeValue (1, n) := by
   have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = 4) := ⟨finrank_euclideanSpace_fin⟩
   refine ⟨fun hg0 ↦ ?_, ?_⟩
@@ -435,7 +443,7 @@ theorem heegaardGenus_eq_one_iff_of_unknot {Y : Type*} [TopologicalSpace Y]
     (F : DehnFilling isSolidTorusNeighborhood_unknotSolidTorus
       (isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.slopeEquiv.symm x) Y)
     {A : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph) :
+    (hA : Isotopic F.gluing.toContinuousMap A.torusHomeomorph.toContinuousMap) :
     heegaardGenus Y = 1 ↔ ¬ ∃ n : ℤ, x = slopeValue (1, n) := by
   have hle : heegaardGenus Y ≤ 1 := F.heegaardGenus_le_one_of_unknot
   rw [← F.heegaardGenus_eq_zero_iff_of_unknot hA]; omega
@@ -448,7 +456,7 @@ theorem nonempty_homeomorph_sphere_iff_of_unknot {Y : Type*} [TopologicalSpace Y
     (F : DehnFilling isSolidTorusNeighborhood_unknotSolidTorus
       (isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.slopeEquiv.symm x) Y)
     {A : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph) :
+    (hA : Isotopic F.gluing.toContinuousMap A.torusHomeomorph.toContinuousMap) :
     Nonempty (Y ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) ↔
       ∃ n : ℤ, x = slopeValue (1, n) := by
   have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = 4) := ⟨finrank_euclideanSpace_fin⟩
@@ -472,8 +480,8 @@ private theorem symm_unknotExteriorHomeomorph_mem_openExterior_iff (p : SolidTor
       ‖(p.1 : ℂ)‖ < 1 := by
   rw [IsSolidTorusNeighborhood.mem_openExterior, ← mem_compl_iff,
     ← knotExterior_sdiff_range unknotSolidTorus, mem_sdiff]
-  refine ⟨fun ⟨_, hnot⟩ ↦ ?_, fun hlt ↦ ⟨(unknotExteriorHomeomorph.symm p).2, ?_⟩⟩
-  · refine lt_of_le_of_ne (mem_closedBall_zero_iff.mp p.1.2) fun hnorm ↦ hnot ?_
+  refine ⟨fun ⟨_, hnot⟩ ↦ ?_, fun hlt ↦ ⟨(unknotExteriorHomeomorph.symm p).property, ?_⟩⟩
+  · refine lt_of_le_of_ne (mem_closedBall_zero_iff.mp p.1.property) fun hnorm ↦ hnot ?_
     obtain ⟨q, rfl⟩ := SolidTorus.range_boundaryInclusion.symm.subset hnorm
     exact ⟨q.swap, (unknotExteriorHomeomorph_symm_boundaryInclusion q).symm⟩
   · rintro ⟨q, hq⟩
@@ -493,18 +501,19 @@ def unknotOpenExteriorHomeomorph :
         (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) ∈
           (isSolidTorusNeighborhood_unknotSolidTorus.openExterior :
             Set (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1))} :=
-    ⟨⟨fun x ↦ ⟨⟨x.1, isSolidTorusNeighborhood_unknotSolidTorus.openExterior_subset_knotExterior
-          x.2⟩, x.2⟩,
-      fun y ↦ ⟨y.1.1, y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
-      (continuous_subtype_val.subtype_mk _).subtype_mk _,
-      (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨⟨fun x ↦ ⟨⟨x.val, isSolidTorusNeighborhood_unknotSolidTorus.openExterior_subset_knotExterior
+          x.property⟩, x.property⟩,
+      fun y ↦ ⟨y.val.val, y.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+      (continuous_subtypeVal.subtype_mk _).subtype_mk _,
+      (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _⟩
   let e₂ : ↥{p : SolidTorus | ‖(p.1 : ℂ)‖ < 1} ≃ₜ ↥(ball (0 : ℂ) 1) × Circle :=
-    ⟨⟨fun p ↦ (⟨p.1.1, mem_ball_zero_iff.mpr p.2⟩, p.1.2),
-      fun q ↦ ⟨(⟨q.1, ball_subset_closedBall q.1.2⟩, q.2), mem_ball_zero_iff.mp q.1.2⟩,
+    ⟨⟨fun p ↦ (⟨p.val.1, mem_ball_zero_iff.mpr p.property⟩, p.val.2),
+      fun q ↦ ⟨(⟨q.1, ball_subset_closedBall q.1.property⟩, q.2), mem_ball_zero_iff.mp
+          q.1.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩,
-      ((continuous_subtype_val.comp (continuous_fst.comp continuous_subtype_val)).subtype_mk
-        _).prodMk (continuous_snd.comp continuous_subtype_val),
-      (((continuous_subtype_val.comp continuous_fst).subtype_mk _).prodMk
+      ((continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)).subtype_mk
+        _).prodMk (continuous_snd.comp continuous_subtypeVal),
+      (((continuous_subtypeVal.comp continuous_fst).subtype_mk _).prodMk
         continuous_snd).subtype_mk _⟩
   (e₁.trans (unknotExteriorHomeomorph.subtype fun x ↦ by
     conv_lhs => rw [← unknotExteriorHomeomorph.symm_apply_apply x]
@@ -517,7 +526,8 @@ theorem coe_unknotOpenExteriorHomeomorph_apply_fst
     (x : isSolidTorusNeighborhood_unknotSolidTorus.openExterior) :
     ((unknotOpenExteriorHomeomorph x).1 : ℂ) =
       ((unknotExteriorHomeomorph
-        ⟨x.1, isSolidTorusNeighborhood_unknotSolidTorus.openExterior_subset_knotExterior x.2⟩).1 :
+        ⟨x.val, isSolidTorusNeighborhood_unknotSolidTorus.openExterior_subset_knotExterior
+            x.property⟩).1 :
         ℂ) := (rfl)
 
 /-- The second coordinate of `unknotOpenExteriorHomeomorph x` agrees with that of
@@ -527,7 +537,8 @@ theorem unknotOpenExteriorHomeomorph_apply_snd
     (x : isSolidTorusNeighborhood_unknotSolidTorus.openExterior) :
     (unknotOpenExteriorHomeomorph x).2 =
       (unknotExteriorHomeomorph
-        ⟨x.1, isSolidTorusNeighborhood_unknotSolidTorus.openExterior_subset_knotExterior x.2⟩).2 :=
+        ⟨x.val, isSolidTorusNeighborhood_unknotSolidTorus.openExterior_subset_knotExterior
+            x.property⟩).2 :=
   (rfl)
 
 /-- As a point of `S³`, `unknotOpenExteriorHomeomorph.symm q` coincides with
@@ -535,7 +546,7 @@ theorem unknotOpenExteriorHomeomorph_apply_snd
 @[simp, grind =]
 theorem coe_unknotOpenExteriorHomeomorph_symm_apply (q : ↥(ball (0 : ℂ) 1) × Circle) :
     (unknotOpenExteriorHomeomorph.symm q : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) =
-      (unknotExteriorHomeomorph.symm (⟨q.1, ball_subset_closedBall q.1.2⟩, q.2) :
+      (unknotExteriorHomeomorph.symm (⟨q.1, ball_subset_closedBall q.1.property⟩, q.2) :
         sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) := (rfl)
 
 /-- The open exterior of the standard unknot is path-connected (hence connected). -/
@@ -559,7 +570,7 @@ instance instNontrivialOpenExteriorUnknot :
 private theorem isOpenEmbedding_circleExp_domRestrict_Ioo :
     IsOpenEmbedding ((Ioo (-1 : ℝ) 1).domRestrict Circle.exp) :=
   IsOpenEmbedding.of_continuous_injective_isOpenMap
-    (Circle.exp.continuous.comp continuous_subtype_val)
+    (Circle.exp.continuous.comp continuous_subtypeVal)
     (injOn_iff_injective.mp
       (Circle.bijOn_exp_Ioo_centeredArc (le_trans (by norm_num) Real.two_le_pi)).injOn)
     (isLocalHomeomorph_circleExp.isOpenMap.domRestrict isOpen_Ioo)
@@ -578,12 +589,13 @@ private theorem unknotExteriorHomeomorph_unknotCoreChart
     unknotExteriorHomeomorph
         ⟨unknotCoreChart p,
           isSolidTorusNeighborhood_unknotSolidTorus.openExterior_subset_knotExterior
-            (unknotCoreChart p).2⟩ =
-      (⟨p.1, ball_subset_closedBall p.1.2⟩, Circle.exp p.2) := by
+            (unknotCoreChart p).property⟩ =
+      (⟨p.1, ball_subset_closedBall p.1.property⟩, Circle.exp p.2) := by
   have hcoe : (⟨unknotCoreChart p,
       isSolidTorusNeighborhood_unknotSolidTorus.openExterior_subset_knotExterior
-        (unknotCoreChart p).2⟩ : knotExterior (Φ := unknotSolidTorus)) =
-      unknotExteriorHomeomorph.symm (⟨p.1, ball_subset_closedBall p.1.2⟩, Circle.exp p.2) := by
+        (unknotCoreChart p).property⟩ : knotExterior (Φ := unknotSolidTorus)) =
+      unknotExteriorHomeomorph.symm
+          (⟨p.1, ball_subset_closedBall p.1.property⟩, Circle.exp p.2) := by
     ext1; exact coe_unknotOpenExteriorHomeomorph_symm_apply _
   rw [hcoe, Homeomorph.apply_symm_apply]
 
@@ -594,7 +606,7 @@ private def coreChartTwistMap (s : ℝ) (n : ℤ)
     ↥(ball (0 : ℂ) 1) × ↥(Ioo (-1 : ℝ) 1) :=
   (⟨(p.1 : ℂ) * (Circle.exp (s * (n : ℝ) * (p.2 : ℝ)) : ℂ), by
       rw [mem_ball_zero_iff, norm_mul, Circle.norm_coe, mul_one]
-      exact mem_ball_zero_iff.mp p.1.2⟩, p.2)
+      exact mem_ball_zero_iff.mp p.1.property⟩, p.2)
 
 private def coreChartTwist (n : ℤ) :
     C(↥(ball (0 : ℂ) 1) × ↥(Ioo (-1 : ℝ) 1), ↥(ball (0 : ℂ) 1) × ↥(Ioo (-1 : ℝ) 1)) where
@@ -602,9 +614,9 @@ private def coreChartTwist (n : ℤ) :
   continuous_toFun := by
     dsimp only [coreChartTwistMap]
     refine (Continuous.subtype_mk ?_ _).prodMk continuous_snd
-    exact (continuous_subtype_val.comp continuous_fst).mul
-      (continuous_subtype_val.comp (Circle.exp.continuous.comp
-        ((continuous_const.mul (continuous_subtype_val.comp continuous_snd)))))
+    exact (continuous_subtypeVal.comp continuous_fst).mul
+      (continuous_subtypeVal.comp (Circle.exp.continuous.comp
+        ((continuous_const.mul (continuous_subtypeVal.comp continuous_snd)))))
 
 private def coreChartTwistHomotopy (n : ℤ) :
     (ContinuousMap.id (↥(ball (0 : ℂ) 1) × ↥(Ioo (-1 : ℝ) 1))).Homotopy (coreChartTwist n) where
@@ -612,10 +624,10 @@ private def coreChartTwistHomotopy (n : ℤ) :
   continuous_toFun := by
     dsimp only [coreChartTwistMap]
     refine (Continuous.subtype_mk ?_ _).prodMk (continuous_snd.comp continuous_snd)
-    exact (continuous_subtype_val.comp (continuous_fst.comp continuous_snd)).mul
-      (continuous_subtype_val.comp (Circle.exp.continuous.comp
-        (((continuous_subtype_val.comp continuous_fst).mul continuous_const).mul
-          (continuous_subtype_val.comp (continuous_snd.comp continuous_snd)))))
+    exact (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)).mul
+      (continuous_subtypeVal.comp (Circle.exp.continuous.comp
+        (((continuous_subtypeVal.comp continuous_fst).mul continuous_const).mul
+          (continuous_subtypeVal.comp (continuous_snd.comp continuous_snd)))))
   map_zero_left _ := Prod.ext (Subtype.ext (by simp [coreChartTwistMap])) rfl
   map_one_left _ := Prod.ext (Subtype.ext (by simp [coreChartTwist, coreChartTwistMap])) rfl
 
@@ -697,7 +709,7 @@ theorem isOrientationCompatible_unknotInvIntDehnFilling (n : ℤ)
     rw [DehnFilling.openExteriorEmbedding_apply, unknotInvIntDehnFilling_exteriorEmbedding_apply]
     have hq : (unknotCoreChart (coreChartTwist n p) : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) =
         (⟨unknotCoreChart (coreChartTwist n p),
-          hU.openExterior_subset_knotExterior (unknotCoreChart (coreChartTwist n p)).2⟩ :
+          hU.openExterior_subset_knotExterior (unknotCoreChart (coreChartTwist n p)).property⟩ :
           knotExterior (Φ := unknotSolidTorus)) := rfl
     rw [hq]
     refine congrArg Subtype.val (unknotExteriorHomeomorph.injective ?_)
@@ -747,9 +759,10 @@ theorem localIndex_comap_homeomorph {M N E : Type}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [ChartedSpace E M] [ChartedSpace E N] {n : ℕ}
     (o' : HomologicalOrientation N E n) (hE : finrank ℝ E = n) (e : M ≃ₜ N) (x : M) :
-    (o'.comap e.isOpenEmbedding).localIndex o' (e : C(M, N)) x = 1 := by
-  have hfib : ∀ z ∈ (univ : Set M), (e : C(M, N)) z = e x → z = x := fun _ _ hz ↦ e.injective hz
-  rw [(o'.comap e.isOpenEmbedding).localIndex_eq_iff o' hE (e : C(M, N)) rfl isOpen_univ
+    (o'.comap e.isOpenEmbedding).localIndex o' e.toContinuousMap x = 1 := by
+  have hfib : ∀ z ∈ (univ : Set M), e.toContinuousMap z = e x → z = x :=
+    fun _ _ hz ↦ e.injective hz
+  rw [(o'.comap e.isOpenEmbedding).localIndex_eq_iff o' hE e.toContinuousMap rfl isOpen_univ
     (mem_univ x) hfib, one_zsmul]
   have hu : (isOpen_univ.isOpenEmbedding_subtypeVal.localOrientationEquiv
       (⟨x, mem_univ x⟩ : (univ : Set M)) n).symm (o'.comap e.isOpenEmbedding x) =
@@ -770,12 +783,12 @@ theorem degree_comap_homeomorph {M N E : Type}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [ChartedSpace E M] [ChartedSpace E N] {n : ℕ}
     (o' : HomologicalOrientation N E n) (hE : finrank ℝ E = n) (e : M ≃ₜ N) :
-    (o'.comap e.isOpenEmbedding).degree o' hE (e : C(M, N)) = 1 := by
+    (o'.comap e.isOpenEmbedding).degree o' hE e.toContinuousMap = 1 := by
   have : ConnectedSpace N := e.surjective.connectedSpace e.continuous
   obtain ⟨x⟩ := ConnectedSpace.toNonempty (α := M)
-  have hfib : (e : C(M, N)) ⁻¹' {e x} = {x} := by ext z; simp [e.injective.eq_iff]
+  have hfib : e.toContinuousMap ⁻¹' {e x} = {x} := by ext z; simp
   rw [← (o'.comap e.isOpenEmbedding).localDegree_eq_degree o' hE hE e.isProperMap (e x),
-    (o'.comap e.isOpenEmbedding).localDegree_eq_localIndex o' hE hE (e : C(M, N)) hfib,
+    (o'.comap e.isOpenEmbedding).localDegree_eq_localIndex o' hE hE e.toContinuousMap hfib,
     o'.localIndex_comap_homeomorph hE e x]
 
 /-- If a homeomorphism `e : M ≃ₜ N` between connected oriented `n`-manifolds has degree `-1` with
@@ -786,7 +799,7 @@ theorem comap_homeomorph_eq_neg_of_degree_eq_neg_one {M N E : Type}
     [ChartedSpace E M] [ChartedSpace E N] {n : ℕ}
     {o : HomologicalOrientation M E n} {o' : HomologicalOrientation N E n}
     (hE : finrank ℝ E = n) {e : M ≃ₜ N}
-    (hdeg : o.degree o' hE (e : C(M, N)) = -1) :
+    (hdeg : o.degree o' hE e.toContinuousMap = -1) :
     o'.comap e.isOpenEmbedding = -o := by
   rcases HomologicalOrientation.eq_or_eq_neg hE o (o'.comap e.isOpenEmbedding) with hpos | hneg
   · exfalso; have h1 := o'.degree_comap_homeomorph hE e; rw [hpos, hdeg] at h1; omega
@@ -836,12 +849,11 @@ theorem degree_sphereReflectionHomeomorph (n : ℕ)
     (o : HomologicalOrientation (sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1)
       (EuclideanSpace ℝ (Fin (n + 1))) (n + 1)) :
     o.degree o finrank_euclideanSpace_fin
-      (sphereReflectionHomeomorph n :
-        C(sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1, _)) = -1 := by
+      (sphereReflectionHomeomorph n).toContinuousMap = -1 := by
   have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin (n + 2))) = (n + 1) + 1) :=
     ⟨finrank_euclideanSpace_fin⟩
   have : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) :=
-    connectedSpace_euclideanSphere (by omega)
+    connectedSpace_euclideanSphere (by rw [Fintype.card_fin]; omega)
   let R := ModuleCat.of ℤ (ULift.{0} ℤ)
   let v : EuclideanSpace ℝ (Fin (n + 2)) := EuclideanSpace.single 0 1
   have hv : v ≠ 0 := fun h0 ↦ by
@@ -849,7 +861,8 @@ theorem degree_sphereReflectionHomeomorph (n : ℕ)
   have hrefl := reducedSingularHomologyFunctor_map_reflection_unitSphereMap R
     (E := EuclideanSpace ℝ (Fin (n + 2))) (n := n + 1) finrank_euclideanSpace_fin hv
   let ρC : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1,
-      sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) := sphereReflectionHomeomorph n
+      sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) :=
+    (sphereReflectionHomeomorph n).toContinuousMap
   have hcomm := (reducedSingularHomologySuccIso R n).hom.naturality (TopCat.ofHom ρC)
   have hfun : TopCat.ofHom ρC =
       TopCat.ofHom ⟨(ℝ ∙ v)ᗮ.reflection.toLinearIsometry.unitSphereMap,
@@ -888,7 +901,7 @@ theorem comap_sphereReflectionHomeomorph (n : ℕ)
   have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin (n + 2))) = (n + 1) + 1) :=
     ⟨finrank_euclideanSpace_fin⟩
   have : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) :=
-    connectedSpace_euclideanSphere (by omega)
+    connectedSpace_euclideanSphere (by rw [Fintype.card_fin]; omega)
   exact HomologicalOrientation.comap_homeomorph_eq_neg_of_degree_eq_neg_one
     finrank_euclideanSpace_fin (degree_sphereReflectionHomeomorph n o)
 

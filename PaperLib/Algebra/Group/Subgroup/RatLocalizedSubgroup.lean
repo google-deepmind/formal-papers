@@ -13,7 +13,7 @@ This module develops subrings and additive subgroups $\mathbb{Z}[J^{-1}]$ and $\
 $\mathbb{Q}$ localized at sets of prime numbers, proves that $\mathbb{Z}[1/p]$ realizes the ring
 localization of $\mathbb{Z}$ away from a prime $p$, establishes extraction of prime reciprocals
 $1/p \in A$ for non-integer subgroups $1 \in A \le \mathbb{Q}$, and proves nontriviality,
-$p$-torsion, and divisibility (`DivisibleBy`) of the Prüfer $p$-group
+$p$-torsion, and divisibility (`IsDivisibleBy`) of the Prüfer $p$-group
 $\mathbb{Z}/p^\infty = \mathbb{Z}[1/p] / \mathbb{Z}$.
 
 ## Main declarations
@@ -28,9 +28,14 @@ $\mathbb{Z}/p^\infty = \mathbb{Z}[1/p] / \mathbb{Z}$.
   non-integer additive subgroups $1 \in A \le \mathbb{Q}$.
 - `Rat.PruferGroup`, `Rat.pruferQuotientMk`, `Rat.PruferGroup.nontrivial`,
   `Rat.PruferGroup.subsingleton_of_not_prime`, `Rat.PruferGroup.exists_pow_smul_eq_zero`,
-  `Rat.PruferGroup.divisibleBy_int`, `Rat.PruferGroup.instDivisibleByNat`,
-  `Rat.PruferGroup.instDivisibleByInt`: Prüfer $p$-group $\mathbb{Z}/p^\infty$ and its
-  nontriviality, $p$-torsion, and divisibility structure.
+  `Rat.PruferGroup.divisibleBy_int`, `Rat.PruferGroup.instIsDivisibleByNat`: Prüfer $p$-group
+  $\mathbb{Z}/p^\infty$ and its nontriviality, $p$-torsion, and divisibility structure (with
+  `IsDivisibleBy (Rat.PruferGroup p) ℤ` inferred via `AddGroup.instIsDivisibleByIntOfNat`).
+
+## References
+
+* A. Mućka, A. Romanowska, *Geometry of dyadic polygons I: the structure of dyadic triangles*,
+  arXiv:2510.05467 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -367,11 +372,11 @@ theorem subsingleton_of_not_prime {m : ℕ} (hm : ¬ m.Prime) :
   have hx0 : pruferQuotientMk m x = 0 := by
     rw [pruferQuotientMk_eq_zero_iff, mem_intSubgroupInInvPrimes,
       ← addSubgroupInvPrime_of_not_prime hm]
-    exact x.2
+    exact x.property
   have hy0 : pruferQuotientMk m y = 0 := by
     rw [pruferQuotientMk_eq_zero_iff, mem_intSubgroupInInvPrimes,
       ← addSubgroupInvPrime_of_not_prime hm]
-    exact y.2
+    exact y.property
   exact hx0.trans hy0.symm
 
 /-- Every element of the Prüfer $p$-group $\mathbb{Z}/p^\infty$ is annihilated by $p^k$ for some
@@ -438,16 +443,10 @@ theorem divisibleBy_int {p : ℕ} (hp : p.Prime) (x : PruferGroup p)
   · exact ⟨y, by rw [h, natCast_zsmul, hy]⟩
   · exact ⟨-y, by rw [h, neg_zsmul, zsmul_neg, neg_neg, natCast_zsmul, hy]⟩
 
-/-- `DivisibleBy` instance by $\mathbb{N}$ on `Rat.PruferGroup p` under `[Fact p.Prime]`. -/
-noncomputable instance instDivisibleByNat (p : ℕ) [Fact p.Prime] :
-    DivisibleBy (PruferGroup p) ℕ :=
-  divisibleByOfSMulRightSurj (PruferGroup p) ℕ
-    (fun hn x ↦ PruferGroup.divisibleBy_nat Fact.out _ hn x)
-
-/-- `DivisibleBy` instance by $\mathbb{Z}$ on `Rat.PruferGroup p` under `[Fact p.Prime]`. -/
-noncomputable instance instDivisibleByInt (p : ℕ) [Fact p.Prime] :
-    DivisibleBy (PruferGroup p) ℤ :=
-  AddGroup.divisibleByIntOfDivisibleByNat (PruferGroup p)
+/-- `IsDivisibleBy` instance by $\mathbb{N}$ on `Rat.PruferGroup p` under `[Fact p.Prime]`. -/
+instance instIsDivisibleByNat (p : ℕ) [Fact p.Prime] :
+    IsDivisibleBy (PruferGroup p) ℕ where
+  exists_div x {n} hn := PruferGroup.divisibleBy_nat Fact.out n hn x
 
 end PruferGroup
 

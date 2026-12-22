@@ -96,33 +96,34 @@ lemma anPowerBot_models_of_anPowerK {K : Subfield ℝ} {M : Type*}
 noncomputable def mPowK (K : Subfield ℝ) {M : Type*} [(anPowerLang K).Structure M]
     (r : K) (x : M) : M :=
   Structure.funMap (L := anPowerLang K)
-    (RealExpansionFunc.familySym (powerUnaryFun r.1)
-      (Or.inr (powerUnaryFun_mem_powerFunctionFamily r.2))) ![x]
+    (RealExpansionFunc.familySym (powerUnaryFun r.val)
+      (Or.inr (powerUnaryFun_mem_powerFunctionFamily r.property))) ![x]
 
 lemma mPowK_real (K : Subfield ℝ) (r : K) (x : ℝ) :
-    mPowK K r x = if 0 < x then x ^ r.1 else 0 := by
-  change powerUnaryFun r.1 ![x] = _
+    mPowK K r x = if 0 < x then x ^ r.val else 0 := by
+  change powerUnaryFun r.val ![x] = _
   simp [powerUnaryFun_apply]
 
 lemma map_mPowK {K : Subfield ℝ} {M N : Type*} [(anPowerLang K).Structure M]
     [(anPowerLang K).Structure N] (f : M ↪[anPowerLang K] N) (r : K) (x : M) :
     f (mPowK K r x) = mPowK K r (f x) := by
-  have h := f.map_fun (RealExpansionFunc.familySym (powerUnaryFun r.1)
-    (Or.inr (powerUnaryFun_mem_powerFunctionFamily r.2))) ![x]
+  have h := f.map_fun (RealExpansionFunc.familySym (powerUnaryFun r.val)
+    (Or.inr (powerUnaryFun_mem_powerFunctionFamily r.property))) ![x]
   have hcomp : (f ∘ ![x]) = ![f x] := by ext i; fin_cases i; rfl
   simpa only [mPowK, hcomp] using h
 
 lemma substructure_mem_mPowK {K : Subfield ℝ} {M : Type*} [(anPowerLang K).Structure M]
     (A : (anPowerLang K).Substructure M) (r : K) {x : M} (hx : x ∈ A) :
     mPowK K r x ∈ A :=
-  A.fun_mem (RealExpansionFunc.familySym (powerUnaryFun r.1)
-    (Or.inr (powerUnaryFun_mem_powerFunctionFamily r.2))) ![x] (fun i ↦ by fin_cases i; exact hx)
+  A.fun_mem (RealExpansionFunc.familySym (powerUnaryFun r.val)
+    (Or.inr (powerUnaryFun_mem_powerFunctionFamily r.property))) ![x]
+        (fun i ↦ by fin_cases i; exact hx)
 
 /-- Term representing `mPowK K r` in `anPowerLang K`. -/
 noncomputable def anPowKTerm (K : Subfield ℝ) {α : Type*} (r : K)
     (t : (anPowerLang K).Term α) : (anPowerLang K).Term α :=
-  Term.func (RealExpansionFunc.familySym (powerUnaryFun r.1)
-    (Or.inr (powerUnaryFun_mem_powerFunctionFamily r.2))) ![t]
+  Term.func (RealExpansionFunc.familySym (powerUnaryFun r.val)
+    (Or.inr (powerUnaryFun_mem_powerFunctionFamily r.property))) ![t]
 
 /-- Term representing a real constant `c : ℝ` in `anPowerLang K`. -/
 noncomputable def anKConstTerm (K : Subfield ℝ) {α : Type*} (c : ℝ) :
@@ -337,7 +338,7 @@ lemma mPowK_add_exp (r s : K) {x : M} (hx : mLt (mConst 0) x) :
         realize_anPowKTerm, realize_anKMulTerm, realize_anKConstTerm, xT, Term.realize_var,
         Matrix.cons_val_zero, mLt_real, mConst_real, mMul_real, mPowK_real]
       intro ha
-      change (if 0 < a then a ^ (r.1 + s.1) else 0) = _
+      change (if 0 < a then a ^ (r.val + s.val) else 0) = _
       simp [ha, Real.rpow_add ha]) x
   simp only [Formula.realize_imp, Formula.realize_equal, realize_anKLtForm,
     realize_anPowKTerm, realize_anKMulTerm, realize_anKConstTerm, xT, Term.realize_var,
@@ -355,8 +356,8 @@ lemma mPowK_mul_exp (r s : K) {x : M} (hx : mLt (mConst 0) x) :
         realize_anPowKTerm, realize_anKConstTerm, xT, Term.realize_var, Matrix.cons_val_zero,
         mLt_real, mConst_real, mPowK_real]
       intro ha
-      have hpos : 0 < a ^ s.1 := Real.rpow_pos_of_pos ha s.1
-      change (if 0 < a then a ^ (r.1 * s.1) else 0) = _
+      have hpos : 0 < a ^ s.val := Real.rpow_pos_of_pos ha s.val
+      change (if 0 < a then a ^ (r.val * s.val) else 0) = _
       simp [ha, hpos, ← Real.rpow_mul ha.le, mul_comm]) x
   simp only [Formula.realize_imp, Formula.realize_equal, realize_anKLtForm,
     realize_anPowKTerm, realize_anKConstTerm, xT, Term.realize_var, Matrix.cons_val_zero] at h
@@ -378,16 +379,16 @@ lemma mPowK_smul_exp (q : ℚ) (r : K) {x : M} (hx : mLt (mConst 0) x) :
   rw [Rat.smul_def, mPowK_mul_exp _ _ hx, mPowK_ratCast]
 
 lemma mPowK_mConst (r : K) {c : ℝ} (hc : 0 < c) :
-    mPowK K r (mConst (N := M) c) = mConst (c ^ r.1) := by
+    mPowK K r (mConst (N := M) c) = mConst (c ^ r.val) := by
   have h := anPowerK_transfer_forall (K := K) (M := M) (n := 0)
-    ((anPowKTerm K r (anKConstTerm K c)).equal (anKConstTerm K (c ^ r.1)))
+    ((anPowKTerm K r (anKConstTerm K c)).equal (anKConstTerm K (c ^ r.val)))
     (fun _ ↦ by
       simp only [Formula.realize_equal, realize_anPowKTerm, realize_anKConstTerm,
         mConst_real, mPowK_real, hc, ↓reduceIte]) Fin.elim0
   simp only [Formula.realize_equal, realize_anPowKTerm, realize_anKConstTerm] at h
   exact h
 
-lemma mPowK_le_mPowK_of_pos {r : K} (hr : 0 < r.1) {x y : M}
+lemma mPowK_le_mPowK_of_pos {r : K} (hr : 0 < r.val) {x y : M}
     (hx : mLt (mConst 0) x) (hxy : mLe x y) :
     mLe (mPowK K r x) (mPowK K r y) := by
   let xT : (anPowerLang K).Term (Fin 2) := Term.var 0
@@ -407,7 +408,7 @@ lemma mPowK_le_mPowK_of_pos {r : K} (hr : 0 < r.1) {x y : M}
     Matrix.cons_val_zero, Matrix.cons_val_one] at h
   exact h ⟨hx, hxy⟩
 
-lemma mPowK_lt_mPowK_of_pos {r : K} (hr : 0 < r.1) {x y : M}
+lemma mPowK_lt_mPowK_of_pos {r : K} (hr : 0 < r.val) {x y : M}
     (hx : mLt (mConst 0) x) (hxy : mLt x y) :
     mLt (mPowK K r x) (mPowK K r y) := by
   let xT : (anPowerLang K).Term (Fin 2) := Term.var 0
@@ -455,7 +456,7 @@ lemma anBotArchEq_mPowK (r : K) {x y : M} (hx : mLt (mConst 0) x) (hy : mLt (mCo
   let _ : Field M := anPowerBotField M
   have _ : IsOrderedAddMonoid M := anPowerBotIsOrderedAddMonoid M
   have _ : IsStrictOrderedRing M := anPowerBotIsStrictOrderedRing M
-  have hpos_case : ∀ (t : K), 0 < t.1 → ∀ {u v : M}, mLt (mConst 0) u → mLt (mConst 0) v →
+  have hpos_case : ∀ (t : K), 0 < t.val → ∀ {u v : M}, mLt (mConst 0) u → mLt (mConst 0) v →
       AnBotArchLe u v → AnBotArchLe (mPowK K t u) (mPowK K t v) := by
     intro t ht u v hu hv ⟨C, hC, huv⟩
     have hu0 : (0 : M) < u := hu
@@ -468,12 +469,12 @@ lemma anBotArchEq_mPowK (r : K) {x y : M} (hx : mLt (mConst 0) x) (hy : mLt (mCo
       rwa [mAbs_eq_abs, mAbs_eq_abs, abs_of_pos hu0, abs_of_pos hv0] at huv
     have hle := mPowK_le_mPowK_of_pos ht hu huv'
     rw [mPowK_mul t hCposM hv, mPowK_mConst t hC] at hle
-    refine ⟨C ^ t.1, Real.rpow_pos_of_pos hC t.1, ?_⟩
-    change mAbs (mPowK K t u) ≤ mConst (C ^ t.1) * mAbs (mPowK K t v)
+    refine ⟨C ^ t.val, Real.rpow_pos_of_pos hC t.val, ?_⟩
+    change mAbs (mPowK K t u) ≤ mConst (C ^ t.val) * mAbs (mPowK K t v)
     rw [mAbs_eq_abs, mAbs_eq_abs, abs_of_pos hpu, abs_of_pos hpv]
     exact hle
-  rcases lt_trichotomy r.1 0 with hneg | hzero | hpos
-  · have hpos' : 0 < (-r).1 := neg_pos.mpr hneg
+  rcases lt_trichotomy r.val 0 with hneg | hzero | hpos
+  · have hpos' : 0 < (-r).val := neg_pos.mpr hneg
     have h1 := hpos_case (-r) hpos' hx hy hxy.1
     have h2 := hpos_case (-r) hpos' hy hx hxy.2
     have hinv_eq : AnBotArchEq (mInv (mPowK K r x)) (mInv (mPowK K r y)) := by
@@ -551,24 +552,24 @@ lemma substructure_mem_mPowerBridge {M : Type*} [anPowerBotLang.Structure M]
 theorem mPowK_one_add_half_eq {K : Subfield ℝ} {M : Type*} [(anPowerLang K).Structure M]
     [anPowerBotLang.Structure M] [(anPowerBotToK K).IsExpansionOn M] [M ⊨ anPowerTheory K]
     (r : K) {u : M} (hlo : mLe (mConst (-1)) u) (hhi : mLe u (mConst 1)) :
-    mPowK K r (mAdd (mConst 1) (mMul u (mConst (1 / 2)))) = mPowerBridge r.1 u := by
+    mPowK K r (mAdd (mConst 1) (mMul u (mConst (1 / 2)))) = mPowerBridge r.val u := by
   let uT : (anPowerLang K).Term (Fin 1) := Term.var 0
   let bridgeT : (anPowerLang K).Term (Fin 1) :=
     (anPowerBotToK K).onTerm (Term.func
-      (RealExpansionFunc.familySym ((unitCube 1).indicator (powerBridgeFun r.1))
-        (powerBridge_mem_anPowerBot r.1)) ![Term.var 0])
+      (RealExpansionFunc.familySym ((unitCube 1).indicator (powerBridgeFun r.val))
+        (powerBridge_mem_anPowerBot r.val)) ![Term.var 0])
   let φ : (anPowerLang K).Formula (Fin 1) :=
     (anKLeForm K (anKConstTerm K (-1)) uT ⊓ anKLeForm K uT (anKConstTerm K 1)).imp
       ((anPowKTerm K r (anKAddTerm K (anKConstTerm K 1)
         (anKMulTerm K uT (anKConstTerm K (1 / 2))))).equal bridgeT)
-  have hbridge_R : ∀ x : ℝ, bridgeT.realize ![x] = mPowerBridge r.1 x := fun x ↦ by
+  have hbridge_R : ∀ x : ℝ, bridgeT.realize ![x] = mPowerBridge r.val x := fun x ↦ by
     dsimp only [bridgeT]
     rw [LHom.realize_onTerm]
     have hvec : (fun i : Fin 1 ↦ (![Term.var (L := anPowerBotLang) (0 : Fin 1)] i).realize ![x]) =
         ![x] := by ext i; fin_cases i; rfl
     change Structure.funMap (L := anPowerBotLang) _ _ = _
     rw [hvec]; rfl
-  have hbridge_M : ∀ x : M, bridgeT.realize ![x] = mPowerBridge r.1 x := fun x ↦ by
+  have hbridge_M : ∀ x : M, bridgeT.realize ![x] = mPowerBridge r.val x := fun x ↦ by
     dsimp only [bridgeT]
     rw [LHom.realize_onTerm]
     have hvec : (fun i : Fin 1 ↦ (![Term.var (L := anPowerBotLang) (0 : Fin 1)] i).realize ![x]) =
@@ -583,8 +584,8 @@ theorem mPowK_one_add_half_eq {K : Subfield ℝ} {M : Type*} [(anPowerLang K).St
     rintro ⟨ha1, ha2⟩
     have hpos : 0 < 1 + a * (1 / 2) := by linarith
     have hcube : ![a] ∈ unitCube 1 := mem_unitCube_iff.mpr fun i ↦ by fin_cases i; exact ⟨ha1, ha2⟩
-    change (if 0 < 1 + a * (1 / 2) then (1 + a * (1 / 2)) ^ r.1 else 0) =
-      (unitCube 1).indicator (powerBridgeFun r.1) ![a]
+    change (if 0 < 1 + a * (1 / 2) then (1 + a * (1 / 2)) ^ r.val else 0) =
+      (unitCube 1).indicator (powerBridgeFun r.val) ![a]
     simp only [hpos, ↓reduceIte]
     rw [Set.indicator_of_mem hcube, powerBridgeFun_apply]
     congr 1; simp only [Matrix.cons_val_zero]; ring
@@ -619,28 +620,29 @@ noncomputable def substructureToBot (A : (anPowerLang K).Substructure M) :
 `substructureToBot A` into `N`. -/
 noncomputable def embeddingToBot {A : (anPowerLang K).Substructure M} (f : A ↪[anPowerLang K] N) :
     substructureToBot (K := K) A ↪[anPowerBotLang] N where
-  toFun x := f ⟨x.1, x.2⟩
+  toFun x := f ⟨x.val, x.property⟩
   inj' _ _ h := Subtype.ext (congrArg Subtype.val (f.injective h))
   map_fun' {n} fn xs := by
-    have hM := (anPowerBotToK K).map_onFunction (M := M) fn (fun i ↦ (xs i).1)
-    have hN := (anPowerBotToK K).map_onFunction (M := N) fn (fun i ↦ f ⟨(xs i).1, (xs i).2⟩)
-    change f ⟨Structure.funMap (L := anPowerBotLang) fn (fun i ↦ (xs i).1), _⟩ =
-      Structure.funMap (L := anPowerBotLang) fn (fun i ↦ f ⟨(xs i).1, (xs i).2⟩)
-    have hmap := f.map_fun ((anPowerBotToK K).onFunction fn) (fun i ↦ ⟨(xs i).1, (xs i).2⟩)
+    have hM := (anPowerBotToK K).map_onFunction (M := M) fn (fun i ↦ (xs i).val)
+    have hN := (anPowerBotToK K).map_onFunction (M :=
+        N) fn (fun i ↦ f ⟨(xs i).val, (xs i).property⟩)
+    change f ⟨Structure.funMap (L := anPowerBotLang) fn (fun i ↦ (xs i).val), _⟩ =
+      Structure.funMap (L := anPowerBotLang) fn (fun i ↦ f ⟨(xs i).val, (xs i).property⟩)
+    have hmap := f.map_fun ((anPowerBotToK K).onFunction fn) (fun i ↦ ⟨(xs i).val, (xs i).property⟩)
     rw [← hN]
     refine Eq.trans ?_ hmap
     congr 1; exact Subtype.ext hM.symm
   map_rel' {n} r xs := by
-    have hM := (anPowerBotToK K).map_onRelation (M := M) r (fun i ↦ (xs i).1)
-    have hN := (anPowerBotToK K).map_onRelation (M := N) r (fun i ↦ f ⟨(xs i).1, (xs i).2⟩)
-    change Structure.RelMap (L := anPowerBotLang) r (fun i ↦ f ⟨(xs i).1, (xs i).2⟩) ↔
-      Structure.RelMap (L := anPowerBotLang) r (fun i ↦ (xs i).1)
+    have hM := (anPowerBotToK K).map_onRelation (M := M) r (fun i ↦ (xs i).val)
+    have hN := (anPowerBotToK K).map_onRelation (M := N) r (fun i ↦ f ⟨(xs i).val, (xs i).property⟩)
+    change Structure.RelMap (L := anPowerBotLang) r (fun i ↦ f ⟨(xs i).val, (xs i).property⟩) ↔
+      Structure.RelMap (L := anPowerBotLang) r (fun i ↦ (xs i).val)
     rw [← hM, ← hN]
-    exact f.map_rel ((anPowerBotToK K).onRelation r) (fun i ↦ ⟨(xs i).1, (xs i).2⟩)
+    exact f.map_rel ((anPowerBotToK K).onRelation r) (fun i ↦ ⟨(xs i).val, (xs i).property⟩)
 
 @[simp] lemma embeddingToBot_apply {A : (anPowerLang K).Substructure M} (f : A ↪[anPowerLang K] N)
     (x : substructureToBot (K := K) A) :
-    embeddingToBot f x = f ⟨x.1, x.2⟩ := rfl
+    embeddingToBot f x = f ⟨x.val, x.property⟩ := rfl
 
 /-- Lift an `anPowerBotLang`-substructure `B` closed under `mPowK K r` (`r : K`) to an
 `anPowerLang K`-substructure with the exact same carrier. -/
@@ -676,31 +678,32 @@ noncomputable def liftSubstructureFromBot (B : anPowerBotLang.Substructure M)
 noncomputable def liftEmbeddingFromBot {B : anPowerBotLang.Substructure M}
     (hpow : ∀ (r : K) (x : M), x ∈ B → mPowK K r x ∈ B)
     (g : B ↪[anPowerBotLang] N)
-    (hmap_pow : ∀ (r : K) (x : B), g ⟨mPowK K r x.1, hpow r x.1 x.2⟩ = mPowK K r (g x)) :
+    (hmap_pow : ∀ (r : K) (x : B), g ⟨mPowK K r x.val, hpow r x.val x.property⟩ = mPowK K r (g x)) :
     liftSubstructureFromBot B hpow ↪[anPowerLang K] N where
-  toFun x := g ⟨x.1, x.2⟩
+  toFun x := g ⟨x.val, x.property⟩
   inj' _ _ h := Subtype.ext (congrArg Subtype.val (g.injective h))
   map_fun' {n} f xs := by
     have hbot : ∀ (fn : anPowerBotLang.Functions n),
         g ⟨Structure.funMap (L := anPowerLang K) ((anPowerBotToK K).onFunction fn)
-            (fun i ↦ (xs i).1),
+            (fun i ↦ (xs i).val),
           ((liftSubstructureFromBot B hpow).fun_mem ((anPowerBotToK K).onFunction fn)
-            (fun i ↦ (xs i).1) (fun i ↦ (xs i).2))⟩ =
+            (fun i ↦ (xs i).val) (fun i ↦ (xs i).property))⟩ =
           Structure.funMap (L := anPowerLang K) ((anPowerBotToK K).onFunction fn)
-            (fun i ↦ g ⟨(xs i).1, (xs i).2⟩) := fun fn ↦ by
-      have hM := (anPowerBotToK K).map_onFunction (M := M) fn (fun i ↦ (xs i).1)
-      have hN := (anPowerBotToK K).map_onFunction (M := N) fn (fun i ↦ g ⟨(xs i).1, (xs i).2⟩)
+            (fun i ↦ g ⟨(xs i).val, (xs i).property⟩) := fun fn ↦ by
+      have hM := (anPowerBotToK K).map_onFunction (M := M) fn (fun i ↦ (xs i).val)
+      have hN := (anPowerBotToK K).map_onFunction (M :=
+          N) fn (fun i ↦ g ⟨(xs i).val, (xs i).property⟩)
       rw [hN]
       have hmemB : Structure.funMap (L := anPowerLang K) ((anPowerBotToK K).onFunction fn)
-          (fun i ↦ (xs i).1) ∈ B :=
+          (fun i ↦ (xs i).val) ∈ B :=
         (liftSubstructureFromBot B hpow).fun_mem ((anPowerBotToK K).onFunction fn)
-          (fun i ↦ (xs i).1) (fun i ↦ (xs i).2)
+          (fun i ↦ (xs i).val) (fun i ↦ (xs i).property)
       have hsub : (⟨Structure.funMap (L := anPowerLang K) ((anPowerBotToK K).onFunction fn)
-            (fun i ↦ (xs i).1), hmemB⟩ : B) =
-          Structure.funMap (L := anPowerBotLang) fn (fun i ↦ (⟨(xs i).1, (xs i).2⟩ : B)) :=
+            (fun i ↦ (xs i).val), hmemB⟩ : B) =
+          Structure.funMap (L := anPowerBotLang) fn (fun i ↦ (⟨(xs i).val, (xs i).property⟩ : B)) :=
         Subtype.ext hM
       rw [hsub]
-      exact g.map_fun fn (fun i ↦ ⟨(xs i).1, (xs i).2⟩)
+      exact g.map_fun fn (fun i ↦ ⟨(xs i).val, (xs i).property⟩)
     cases f with
     | constSym r => exact hbot (RealExpansionFunc.constSym r)
     | addSym => exact hbot RealExpansionFunc.addSym
@@ -711,50 +714,51 @@ noncomputable def liftEmbeddingFromBot {B : anPowerBotLang.Substructure M}
       · rcases n with _ | _ | n
         · exact hpw.elim
         · rcases mem_powerFunctionFamily_one_iff.mp hpw with ⟨r, hr, rfl⟩
-          have hxs1 : (fun i : Fin 1 ↦ (xs i).1) = ![(xs 0).1] :=
+          have hxs1 : (fun i : Fin 1 ↦ (xs i).val) = ![(xs 0).val] :=
             funext fun i ↦ by fin_cases i; rfl
-          have hgx1 : (fun i : Fin 1 ↦ g ⟨(xs i).1, (xs i).2⟩) = ![g ⟨(xs 0).1, (xs 0).2⟩] :=
+          have hgx1 : (fun i : Fin 1 ↦ g ⟨(xs i).val, (xs i).property⟩) =
+              ![g ⟨(xs 0).val, (xs 0).property⟩] :=
             funext fun i ↦ by fin_cases i; rfl
           change g ⟨Structure.funMap (L := anPowerLang K)
-            (RealExpansionFunc.familySym (powerUnaryFun r) hfn) (fun i ↦ (xs i).1),
+            (RealExpansionFunc.familySym (powerUnaryFun r) hfn) (fun i ↦ (xs i).val),
             (liftSubstructureFromBot B hpow).fun_mem
               (RealExpansionFunc.familySym (powerUnaryFun r) hfn)
-              (fun i ↦ (xs i).1) (fun i ↦ (xs i).2)⟩ =
+              (fun i ↦ (xs i).val) (fun i ↦ (xs i).property)⟩ =
             Structure.funMap (L := anPowerLang K)
               (RealExpansionFunc.familySym (powerUnaryFun r) hfn)
-              (fun i ↦ g ⟨(xs i).1, (xs i).2⟩)
+              (fun i ↦ g ⟨(xs i).val, (xs i).property⟩)
           rw [hgx1]
           have hlhs : (⟨Structure.funMap (L := anPowerLang K)
-              (RealExpansionFunc.familySym (powerUnaryFun r) hfn) (fun i ↦ (xs i).1),
+              (RealExpansionFunc.familySym (powerUnaryFun r) hfn) (fun i ↦ (xs i).val),
               (liftSubstructureFromBot B hpow).fun_mem
                 (RealExpansionFunc.familySym (powerUnaryFun r) hfn)
-                (fun i ↦ (xs i).1) (fun i ↦ (xs i).2)⟩ : B) =
-              ⟨mPowK K ⟨r, hr⟩ (xs 0).1, hpow ⟨r, hr⟩ (xs 0).1 (xs 0).2⟩ :=
+                (fun i ↦ (xs i).val) (fun i ↦ (xs i).property)⟩ : B) =
+              ⟨mPowK K ⟨r, hr⟩ (xs 0).val, hpow ⟨r, hr⟩ (xs 0).val (xs 0).property⟩ :=
             Subtype.ext (congrArg
               (Structure.funMap (L := anPowerLang K)
                 (RealExpansionFunc.familySym (powerUnaryFun r) hfn)) hxs1)
           rw [hlhs]
-          exact hmap_pow ⟨r, hr⟩ ⟨(xs 0).1, (xs 0).2⟩
+          exact hmap_pow ⟨r, hr⟩ ⟨(xs 0).val, (xs 0).property⟩
         · exact hpw.elim
   map_rel' {n} r xs := by
     cases r
     have hM := (anPowerBotToK K).map_onRelation (M := M) RealExpansionRel.leSym
-      (fun i ↦ (xs i).1)
+      (fun i ↦ (xs i).val)
     have hN := (anPowerBotToK K).map_onRelation (M := N) RealExpansionRel.leSym
-      (fun i ↦ g ⟨(xs i).1, (xs i).2⟩)
+      (fun i ↦ g ⟨(xs i).val, (xs i).property⟩)
     rw [anPowerBotToK_onRelation_leSym] at hM hN
     change Structure.RelMap (L := anPowerLang K) RealExpansionRel.leSym
-      (fun i ↦ g ⟨(xs i).1, (xs i).2⟩) ↔
-      Structure.RelMap (L := anPowerLang K) RealExpansionRel.leSym (fun i ↦ (xs i).1)
+      (fun i ↦ g ⟨(xs i).val, (xs i).property⟩) ↔
+      Structure.RelMap (L := anPowerLang K) RealExpansionRel.leSym (fun i ↦ (xs i).val)
     rw [hM, hN]
-    exact g.map_rel RealExpansionRel.leSym (fun i ↦ ⟨(xs i).1, (xs i).2⟩)
+    exact g.map_rel RealExpansionRel.leSym (fun i ↦ ⟨(xs i).val, (xs i).property⟩)
 
 @[simp] lemma liftEmbeddingFromBot_apply {B : anPowerBotLang.Substructure M}
     (hpow : ∀ (r : K) (x : M), x ∈ B → mPowK K r x ∈ B)
     (g : B ↪[anPowerBotLang] N)
-    (hmap_pow : ∀ (r : K) (x : B), g ⟨mPowK K r x.1, hpow r x.1 x.2⟩ = mPowK K r (g x))
+    (hmap_pow : ∀ (r : K) (x : B), g ⟨mPowK K r x.val, hpow r x.val x.property⟩ = mPowK K r (g x))
     (x : liftSubstructureFromBot B hpow) :
-    liftEmbeddingFromBot hpow g hmap_pow x = g ⟨x.1, x.2⟩ := rfl
+    liftEmbeddingFromBot hpow g hmap_pow x = g ⟨x.val, x.property⟩ := rfl
 
 end SubstructureLifting
 
@@ -769,50 +773,52 @@ lemma subEmb_mConst {B : anPowerBotLang.Substructure M} (g : B ↪[anPowerBotLan
   rw [h, map_mConst g]
 
 lemma subEmb_mAdd {B : anPowerBotLang.Substructure M} (g : B ↪[anPowerBotLang] N) (x y : B) :
-    g ⟨mAdd x.1 y.1, substructure_mAdd_mem B x.2 y.2⟩ = mAdd (g x) (g y) := by
-  have h : (⟨mAdd x.1 y.1, substructure_mAdd_mem B x.2 y.2⟩ : B) = mAdd x y :=
+    g ⟨mAdd x.val y.val, substructure_mAdd_mem B x.property y.property⟩ = mAdd (g x) (g y) := by
+  have h : (⟨mAdd x.val y.val, substructure_mAdd_mem B x.property y.property⟩ : B) = mAdd x y :=
     Subtype.ext (map_mAdd B.subtype x y).symm
   rw [h, map_mAdd g]
 
 lemma subEmb_mMul {B : anPowerBotLang.Substructure M} (g : B ↪[anPowerBotLang] N) (x y : B) :
-    g ⟨mMul x.1 y.1, substructure_mMul_mem B x.2 y.2⟩ = mMul (g x) (g y) := by
-  have h : (⟨mMul x.1 y.1, substructure_mMul_mem B x.2 y.2⟩ : B) = mMul x y :=
+    g ⟨mMul x.val y.val, substructure_mMul_mem B x.property y.property⟩ = mMul (g x) (g y) := by
+  have h : (⟨mMul x.val y.val, substructure_mMul_mem B x.property y.property⟩ : B) = mMul x y :=
     Subtype.ext (map_mMul B.subtype x y).symm
   rw [h, map_mMul g]
 
 lemma subEmb_mInv {B : anPowerBotLang.Substructure M} (g : B ↪[anPowerBotLang] N) (x : B) :
-    g ⟨mInv x.1, substructure_mInv_mem B x.2⟩ = mInv (g x) := by
-  have h : (⟨mInv x.1, substructure_mInv_mem B x.2⟩ : B) = mInv x :=
+    g ⟨mInv x.val, substructure_mInv_mem B x.property⟩ = mInv (g x) := by
+  have h : (⟨mInv x.val, substructure_mInv_mem B x.property⟩ : B) = mInv x :=
     Subtype.ext (map_mInv B.subtype x).symm
   rw [h, map_mInv g]
 
 lemma subEmb_mPow {B : anPowerBotLang.Substructure M} (g : B ↪[anPowerBotLang] N)
     (q : ℚ) (x : B) :
-    g ⟨mPow q x.1, substructure_mPow_mem B q x.2⟩ = mPow q (g x) := by
-  have h : (⟨mPow q x.1, substructure_mPow_mem B q x.2⟩ : B) = mPow q x :=
+    g ⟨mPow q x.val, substructure_mPow_mem B q x.property⟩ = mPow q (g x) := by
+  have h : (⟨mPow q x.val, substructure_mPow_mem B q x.property⟩ : B) = mPow q x :=
     Subtype.ext (map_mPow B.subtype q x).symm
   rw [h, map_mPow g]
 
 lemma subEmb_mPowerBridge {B : anPowerBotLang.Substructure M} (g : B ↪[anPowerBotLang] N)
     (r : ℝ) (u : B) :
-    g ⟨mPowerBridge r u.1, substructure_mem_mPowerBridge B r u.2⟩ = mPowerBridge r (g u) := by
-  have h : (⟨mPowerBridge r u.1, substructure_mem_mPowerBridge B r u.2⟩ : B) = mPowerBridge r u :=
+    g ⟨mPowerBridge r u.val, substructure_mem_mPowerBridge B r u.property⟩ =
+        mPowerBridge r (g u) := by
+  have h : (⟨mPowerBridge r u.val, substructure_mem_mPowerBridge B r u.property⟩ : B) =
+      mPowerBridge r u :=
     Subtype.ext (map_mPowerBridge B.subtype r u).symm
   rw [h, map_mPowerBridge g]
 
 lemma subEmb_mLe_iff {B : anPowerBotLang.Substructure M} (g : B ↪[anPowerBotLang] N) (x y : B) :
-    mLe (g x) (g y) ↔ mLe x.1 y.1 :=
+    mLe (g x) (g y) ↔ mLe x.val y.val :=
   (map_mLe_iff g x y).trans (map_mLe_iff B.subtype x y).symm
 
 lemma subEmb_mLt_iff {B : anPowerBotLang.Substructure M} (g : B ↪[anPowerBotLang] N) (x y : B) :
-    mLt (g x) (g y) ↔ mLt x.1 y.1 :=
+    mLt (g x) (g y) ↔ mLt x.val y.val :=
   (map_mLt_iff g x y).trans (map_mLt_iff B.subtype x y).symm
 
 lemma subEmb_mPowK {K : Subfield ℝ} {P Q : Type*} [(anPowerLang K).Structure P]
     [(anPowerLang K).Structure Q] {A : (anPowerLang K).Substructure P}
     (f : A ↪[anPowerLang K] Q) (t : K) (a : A) :
-    f ⟨mPowK K t a.1, substructure_mem_mPowK A t a.2⟩ = mPowK K t (f a) := by
-  have h : (⟨mPowK K t a.1, substructure_mem_mPowK A t a.2⟩ : A) = mPowK K t a :=
+    f ⟨mPowK K t a.val, substructure_mem_mPowK A t a.property⟩ = mPowK K t (f a) := by
+  have h : (⟨mPowK K t a.val, substructure_mem_mPowK A t a.property⟩ : A) = mPowK K t a :=
     Subtype.ext (map_mPowK A.subtype t a).symm
   rw [h, map_mPowK f]
 
@@ -869,7 +875,7 @@ theorem valGroup_closure_finset (A : (anPowerLang K).Substructure M) {b₁ : M}
         ((A : Set M) ∪ (fun r : K ↦ mPowK K r b₁) '' (S : Set K)) →
       x ≠ mConst 0 →
       ∃ (a₁ : A) (s : K), s ∈ Submodule.span ℚ (S : Set K) ∧
-        mLt (mConst 0) a₁.1 ∧ AnBotArchEq x (mMul a₁.1 (mPowK K s b₁)) := by
+        mLt (mConst 0) a₁.val ∧ AnBotArchEq x (mMul a₁.val (mPowK K s b₁)) := by
   classical
   have _ : M ⊨ anPowerBotTheory := anPowerBot_models_of_anPowerK (K := K)
   let _ : LinearOrder M := anPowerBotLinearOrder M
@@ -946,31 +952,31 @@ theorem valGroup_closure_finset (A : (anPowerLang K).Substructure M) {b₁ : M}
         intro z hzBS hzne harch
         obtain ⟨a₁, s, hsS, ha₁_pos, hza⟩ := ih z hzBS hzne
         have hrs_ne : r - s ≠ 0 := sub_ne_zero.mpr fun h ↦ hrS (h ▸ hsS)
-        have h1 : AnBotArchEq (mPowK K r b₁) (mMul a₁.1 (mPowK K s b₁)) :=
+        have h1 : AnBotArchEq (mPowK K r b₁) (mMul a₁.val (mPowK K s b₁)) :=
           anBotArchEq_trans harch hza
         have h2 := anBotArchEq_mul h1 (anBotArchEq_refl (mPowK K (-s) b₁))
         have hL : mMul (mPowK K r b₁) (mPowK K (-s) b₁) = mPowK K (r - s) b₁ := by
           rw [← mPowK_add_exp r (-s) hb₁_pos, sub_eq_add_neg]
-        have hR : mMul (mMul a₁.1 (mPowK K s b₁)) (mPowK K (-s) b₁) = a₁.1 := by
+        have hR : mMul (mMul a₁.val (mPowK K s b₁)) (mPowK K (-s) b₁) = a₁.val := by
           rw [mMul_assoc, ← mPowK_add_exp s (-s) hb₁_pos, add_neg_cancel, mPowK_zero hb₁_pos,
             mMul_comm, mOne_mul]
         rw [hL, hR] at h2
         have h3 := anBotArchEq_mPowK (r - s)⁻¹ (mPowK_pos (r - s) hb₁_pos) ha₁_pos h2
         rw [← mPowK_mul_exp (r - s)⁻¹ (r - s) hb₁_pos, inv_mul_cancel₀ hrs_ne,
           mPowK_one hb₁_pos] at h3
-        exact hb₁_val (mPowK K (r - s)⁻¹ a₁.1) (substructure_mem_mPowK A _ a₁.2)
+        exact hb₁_val (mPowK K (r - s)⁻¹ a₁.val) (substructure_mem_mPowK A _ a₁.property)
           (mPowK_pos (r - s)⁻¹ ha₁_pos).2.symm h3
       obtain ⟨z₁, q, hz₁_pos, hxz⟩ :=
         valuation_property_of_not_archEq BS (mPowK_pos r hb₁_pos) hr_val hx hxne
-      obtain ⟨a₁, s, hsS, ha₁_pos, hza⟩ := ih z₁.1 z₁.2 hz₁_pos.2.symm
+      obtain ⟨a₁, s, hsS, ha₁_pos, hza⟩ := ih z₁.val z₁.property hz₁_pos.2.symm
       refine ⟨a₁, s + q • r, ?_, ha₁_pos, ?_⟩
       · refine Submodule.add_mem _
           (Submodule.span_mono (Finset.coe_subset.mpr (Finset.subset_insert r S)) hsS)
           (Submodule.smul_mem _ q
             (Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_insert_self r S))))
       · have hmul := anBotArchEq_mul hza (anBotArchEq_refl (mPow q (mPowK K r b₁)))
-        have hrew : mMul (mMul a₁.1 (mPowK K s b₁)) (mPow q (mPowK K r b₁)) =
-            mMul a₁.1 (mPowK K (s + q • r) b₁) := by
+        have hrew : mMul (mMul a₁.val (mPowK K s b₁)) (mPow q (mPowK K r b₁)) =
+            mMul a₁.val (mPowK K (s + q • r) b₁) := by
           rw [mMul_assoc, ← mPowK_smul_exp q r hb₁_pos, ← mPowK_add_exp s (q • r) hb₁_pos]
         rw [hrew] at hmul
         exact anBotArchEq_trans hxz hmul
@@ -984,8 +990,8 @@ theorem valGroup_closure_submodule (A : (anPowerLang K).Substructure M) {b₁ : 
     (hx : x ∈ Substructure.closure anPowerBotLang
       ((A : Set M) ∪ (fun r : K ↦ mPowK K r b₁) '' (V : Set K)))
     (hxne : x ≠ mConst 0) :
-    ∃ (a₁ : A) (s : K), s ∈ V ∧ mLt (mConst 0) a₁.1 ∧
-      AnBotArchEq x (mMul a₁.1 (mPowK K s b₁)) := by
+    ∃ (a₁ : A) (s : K), s ∈ V ∧ mLt (mConst 0) a₁.val ∧
+      AnBotArchEq x (mMul a₁.val (mPowK K s b₁)) := by
   obtain ⟨S, hSV, hxS⟩ :=
     (mem_closure_union_image_iff (A : Set M) (V : Set K) (fun r : K ↦ mPowK K r b₁) x).mp hx
   obtain ⟨a₁, s, hsS, ha₁, heq⟩ := valGroup_closure_finset A hb₁_pos hb₁_val S x hxS hxne
@@ -1000,14 +1006,14 @@ theorem liftSubstructure_of_valGroup
     (A : (anPowerLang K).Substructure M) (f : A ↪[anPowerLang K] N)
     (B : anPowerBotLang.Substructure M) (hAB : (A : Set M) ⊆ (B : Set M))
     (g : B ↪[anPowerBotLang] N)
-    (hgA : ∀ a : A, g ⟨a.1, hAB a.2⟩ = f a)
-    (hvg : ∀ x : B, mLt (mConst 0) x.1 →
-      ∃ (a : A) (y : M), mLt (mConst 0) a.1 ∧ mLt (mConst 0) y ∧
-        AnBotArchEq x.1 (mMul a.1 y) ∧
+    (hgA : ∀ a : A, g ⟨a.val, hAB a.property⟩ = f a)
+    (hvg : ∀ x : B, mLt (mConst 0) x.val →
+      ∃ (a : A) (y : M), mLt (mConst 0) a.val ∧ mLt (mConst 0) y ∧
+        AnBotArchEq x.val (mMul a.val y) ∧
         (∃ hy : y ∈ B, ∀ t : K, ∃ hyt : mPowK K t y ∈ B,
           g ⟨mPowK K t y, hyt⟩ = mPowK K t (g ⟨y, hy⟩))) :
     ∃ (hpow : ∀ (t : K) (x : M), x ∈ B → mPowK K t x ∈ B),
-      ∀ (t : K) (x : B), g ⟨mPowK K t x.1, hpow t x.1 x.2⟩ = mPowK K t (g x) := by
+      ∀ (t : K) (x : B), g ⟨mPowK K t x.val, hpow t x.val x.property⟩ = mPowK K t (g x) := by
   have _ : M ⊨ anPowerBotTheory := anPowerBot_models_of_anPowerK (K := K)
   have _ : N ⊨ anPowerBotTheory := anPowerBot_models_of_anPowerK (K := K)
   let _ : LinearOrder M := anPowerBotLinearOrder M
@@ -1018,34 +1024,34 @@ theorem liftSubstructure_of_valGroup
   let _ : Field N := anPowerBotField N
   have _ : IsOrderedAddMonoid N := anPowerBotIsOrderedAddMonoid N
   have _ : IsStrictOrderedRing N := anPowerBotIsStrictOrderedRing N
-  have hmain : ∀ (t : K) (x : B), ∃ hmem : mPowK K t x.1 ∈ B,
-      g ⟨mPowK K t x.1, hmem⟩ = mPowK K t (g x) := by
+  have hmain : ∀ (t : K) (x : B), ∃ hmem : mPowK K t x.val ∈ B,
+      g ⟨mPowK K t x.val, hmem⟩ = mPowK K t (g x) := by
     intro t x
-    rcases le_or_gt x.1 (0 : M) with hnonpos | hpos
-    · have h0 : mPowK K t x.1 = mConst 0 := mPowK_of_nonpos t hnonpos
-      have hmem : mPowK K t x.1 ∈ B := h0 ▸ substructure_mConst_mem B 0
+    rcases le_or_gt x.val (0 : M) with hnonpos | hpos
+    · have h0 : mPowK K t x.val = mConst 0 := mPowK_of_nonpos t hnonpos
+      have hmem : mPowK K t x.val ∈ B := h0 ▸ substructure_mConst_mem B 0
       refine ⟨hmem, ?_⟩
       have hgx : mLe (g x) (mConst 0) := by
         have h1 := (subEmb_mLe_iff g x ⟨mConst 0, substructure_mConst_mem B 0⟩).mpr hnonpos
         rwa [subEmb_mConst g 0] at h1
       rw [mPowK_of_nonpos t hgx]
-      have heq : (⟨mPowK K t x.1, hmem⟩ : B) = ⟨mConst 0, substructure_mConst_mem B 0⟩ :=
+      have heq : (⟨mPowK K t x.val, hmem⟩ : B) = ⟨mConst 0, substructure_mConst_mem B 0⟩ :=
         Subtype.ext h0
       rw [heq]; exact subEmb_mConst g 0
     · obtain ⟨a, y, ha_pos, hy_pos, harch, hyB, hyt_all⟩ := hvg x hpos
-      have hay_pos : mLt (mConst 0) (mMul a.1 y) := by
-        have ha0 : (0 : M) < a.1 := ha_pos
+      have hay_pos : mLt (mConst 0) (mMul a.val y) := by
+        have ha0 : (0 : M) < a.val := ha_pos
         have hy0 : (0 : M) < y := hy_pos
         exact mul_pos ha0 hy0
       obtain ⟨d, hd_pos, hε_inf⟩ := exists_pos_st_infinitesimal_of_archEq hpos hay_pos harch
-      let ε : M := mSub (mDiv x.1 (mMul (mConst d) (mMul a.1 y))) (mConst 1)
+      let ε : M := mSub (mDiv x.val (mMul (mConst d) (mMul a.val y))) (mConst 1)
       have hd_posM : mLt (mConst 0) (mConst (N := M) d) := (mConst_lt_iff 0 d).mpr hd_pos
-      have hayd_ne : mMul (mConst d) (mMul a.1 y) ≠ (0 : M) :=
+      have hayd_ne : mMul (mConst d) (mMul a.val y) ≠ (0 : M) :=
         mul_ne_zero hd_posM.2.symm hay_pos.2.symm
-      have hx_eq : x.1 = mMul (mMul a.1 y) (mMul (mConst d) (mAdd (mConst 1) ε)) := by
-        change x.1 = (a.1 * y) * (mConst d * (1 + (x.1 / (mConst d * (a.1 * y)) - 1)))
+      have hx_eq : x.val = mMul (mMul a.val y) (mMul (mConst d) (mAdd (mConst 1) ε)) := by
+        change x.val = (a.val * y) * (mConst d * (1 + (x.val / (mConst d * (a.val * y)) - 1)))
         have hd_ne : mConst (N := M) d ≠ 0 := hd_posM.2.symm
-        have ha_ne : a.1 ≠ (0 : M) := ha_pos.2.symm
+        have ha_ne : a.val ≠ (0 : M) := ha_pos.2.symm
         have hy_ne : y ≠ (0 : M) := hy_pos.2.symm
         field_simp [hd_ne, ha_ne, hy_ne]
         ring
@@ -1081,14 +1087,14 @@ theorem liftSubstructure_of_valGroup
       have huB : u ∈ B := by
         have hεB : ε ∈ B :=
           substructure_mSub_mem B
-            (substructure_mDiv_mem B x.2
+            (substructure_mDiv_mem B x.property
               (substructure_mMul_mem B (substructure_mConst_mem B d)
-                (substructure_mMul_mem B (hAB a.2) hyB)))
+                (substructure_mMul_mem B (hAB a.property) hyB)))
             (substructure_mConst_mem B 1)
         exact substructure_mMul_mem B (substructure_mConst_mem B 2) hεB
-      have hpow_eq : mPowK K t x.1 =
-          mMul (mMul (mPowK K t a.1) (mPowK K t y))
-            (mMul (mConst (d ^ t.1)) (mPowerBridge t.1 u)) := by
+      have hpow_eq : mPowK K t x.val =
+          mMul (mMul (mPowK K t a.val) (mPowK K t y))
+            (mMul (mConst (d ^ t.val)) (mPowerBridge t.val u)) := by
         have hd1ε : mLt (mConst 0) (mMul (mConst d) (mAdd (mConst 1) ε)) := by
           have hd0 : (0 : M) < mConst d := hd_posM
           have h10 : (0 : M) < mAdd (mConst 1) ε := h1ε_pos
@@ -1097,17 +1103,17 @@ theorem liftSubstructure_of_valGroup
           mPowK_mul t hd_posM h1ε_pos, mPowK_mConst t hd_pos, h1ε_eq,
           mPowK_one_add_half_eq t hu_bounds.1 hu_bounds.2]
       obtain ⟨hytB, hg_yt⟩ := hyt_all t
-      have hatB : mPowK K t a.1 ∈ B := hAB (substructure_mem_mPowK A t a.2)
-      have hmem : mPowK K t x.1 ∈ B := by
+      have hatB : mPowK K t a.val ∈ B := hAB (substructure_mem_mPowK A t a.property)
+      have hmem : mPowK K t x.val ∈ B := by
         rw [hpow_eq]
         exact substructure_mMul_mem B (substructure_mMul_mem B hatB hytB)
-          (substructure_mMul_mem B (substructure_mConst_mem B (d ^ t.1))
-            (substructure_mem_mPowerBridge B t.1 huB))
+          (substructure_mMul_mem B (substructure_mConst_mem B (d ^ t.val))
+            (substructure_mem_mPowerBridge B t.val huB))
       refine ⟨hmem, ?_⟩
       -- Push `hpow_eq` and `hx_eq` through `g` into `N`.
-      have hga_pos : mLt (mConst 0) (g ⟨a.1, hAB a.2⟩) := by
+      have hga_pos : mLt (mConst 0) (g ⟨a.val, hAB a.property⟩) := by
         have h := (subEmb_mLt_iff g ⟨mConst 0, substructure_mConst_mem B 0⟩
-          ⟨a.1, hAB a.2⟩).mpr ha_pos
+          ⟨a.val, hAB a.property⟩).mpr ha_pos
         rwa [subEmb_mConst g 0] at h
       have hgy_pos : mLt (mConst 0) (g ⟨y, hyB⟩) := by
         have h := (subEmb_mLt_iff g ⟨mConst 0, substructure_mConst_mem B 0⟩ ⟨y, hyB⟩).mpr hy_pos
@@ -1133,19 +1139,19 @@ theorem liftSubstructure_of_valGroup
           mul_le_mul_of_nonneg_right h1 h12.le
         linarith
       have hd_posN : mLt (mConst 0) (mConst (N := N) d) := (mConst_lt_iff 0 d).mpr hd_pos
-      have hgx_eq : g x = mMul (mMul (g ⟨a.1, hAB a.2⟩) (g ⟨y, hyB⟩))
+      have hgx_eq : g x = mMul (mMul (g ⟨a.val, hAB a.property⟩) (g ⟨y, hyB⟩))
           (mMul (mConst d) (mAdd (mConst 1) (mMul (g ⟨u, huB⟩) (mConst (1 / 2))))) := by
-        have hsub : x = ⟨mMul (mMul a.1 y)
+        have hsub : x = ⟨mMul (mMul a.val y)
             (mMul (mConst d) (mAdd (mConst 1) (mMul u (mConst (1 / 2))))), by
-              rw [← h1ε_eq, ← hx_eq]; exact x.2⟩ :=
+              rw [← h1ε_eq, ← hx_eq]; exact x.property⟩ :=
           Subtype.ext (by dsimp only; rw [← h1ε_eq]; exact hx_eq)
         conv_lhs => rw [hsub]
-        rw [subEmb_mMul g ⟨mMul a.1 y, substructure_mMul_mem B (hAB a.2) hyB⟩
+        rw [subEmb_mMul g ⟨mMul a.val y, substructure_mMul_mem B (hAB a.property) hyB⟩
             ⟨mMul (mConst d) (mAdd (mConst 1) (mMul u (mConst (1 / 2)))),
               substructure_mMul_mem B (substructure_mConst_mem B d)
                 (substructure_mAdd_mem B (substructure_mConst_mem B 1)
                   (substructure_mMul_mem B huB (substructure_mConst_mem B (1 / 2))))⟩,
-          subEmb_mMul g ⟨a.1, hAB a.2⟩ ⟨y, hyB⟩,
+          subEmb_mMul g ⟨a.val, hAB a.property⟩ ⟨y, hyB⟩,
           subEmb_mMul g ⟨mConst d, substructure_mConst_mem B d⟩
             ⟨mAdd (mConst 1) (mMul u (mConst (1 / 2))),
               substructure_mAdd_mem B (substructure_mConst_mem B 1)
@@ -1157,27 +1163,27 @@ theorem liftSubstructure_of_valGroup
           subEmb_mConst g 1,
           subEmb_mMul g ⟨u, huB⟩ ⟨mConst (1 / 2), substructure_mConst_mem B (1 / 2)⟩,
           subEmb_mConst g (1 / 2)]
-      have hgat : g ⟨mPowK K t a.1, hatB⟩ = mPowK K t (g ⟨a.1, hAB a.2⟩) := by
-        rw [hgA ⟨mPowK K t a.1, substructure_mem_mPowK A t a.2⟩, hgA a]
+      have hgat : g ⟨mPowK K t a.val, hatB⟩ = mPowK K t (g ⟨a.val, hAB a.property⟩) := by
+        rw [hgA ⟨mPowK K t a.val, substructure_mem_mPowK A t a.property⟩, hgA a]
         exact subEmb_mPowK f t a
-      have hgp_eq : g ⟨mPowK K t x.1, hmem⟩ =
-          mMul (mMul (g ⟨mPowK K t a.1, hatB⟩) (g ⟨mPowK K t y, hytB⟩))
-            (mMul (mConst (d ^ t.1)) (mPowerBridge t.1 (g ⟨u, huB⟩))) := by
-        have hsub : (⟨mPowK K t x.1, hmem⟩ : B) =
-            ⟨mMul (mMul (mPowK K t a.1) (mPowK K t y))
-              (mMul (mConst (d ^ t.1)) (mPowerBridge t.1 u)), by rw [← hpow_eq]; exact hmem⟩ :=
+      have hgp_eq : g ⟨mPowK K t x.val, hmem⟩ =
+          mMul (mMul (g ⟨mPowK K t a.val, hatB⟩) (g ⟨mPowK K t y, hytB⟩))
+            (mMul (mConst (d ^ t.val)) (mPowerBridge t.val (g ⟨u, huB⟩))) := by
+        have hsub : (⟨mPowK K t x.val, hmem⟩ : B) =
+            ⟨mMul (mMul (mPowK K t a.val) (mPowK K t y))
+              (mMul (mConst (d ^ t.val)) (mPowerBridge t.val u)), by rw [← hpow_eq]; exact hmem⟩ :=
           Subtype.ext hpow_eq
         rw [hsub,
-          subEmb_mMul g ⟨mMul (mPowK K t a.1) (mPowK K t y), substructure_mMul_mem B hatB hytB⟩
-            ⟨mMul (mConst (d ^ t.1)) (mPowerBridge t.1 u),
-              substructure_mMul_mem B (substructure_mConst_mem B (d ^ t.1))
-                (substructure_mem_mPowerBridge B t.1 huB)⟩,
-          subEmb_mMul g ⟨mPowK K t a.1, hatB⟩ ⟨mPowK K t y, hytB⟩,
-          subEmb_mMul g ⟨mConst (d ^ t.1), substructure_mConst_mem B (d ^ t.1)⟩
-            ⟨mPowerBridge t.1 u, substructure_mem_mPowerBridge B t.1 huB⟩,
-          subEmb_mConst g (d ^ t.1), subEmb_mPowerBridge g t.1 ⟨u, huB⟩]
-      have hgay_pos : mLt (mConst 0) (mMul (g ⟨a.1, hAB a.2⟩) (g ⟨y, hyB⟩)) := by
-        have h1 : (0 : N) < g ⟨a.1, hAB a.2⟩ := hga_pos
+          subEmb_mMul g ⟨mMul (mPowK K t a.val) (mPowK K t y), substructure_mMul_mem B hatB hytB⟩
+            ⟨mMul (mConst (d ^ t.val)) (mPowerBridge t.val u),
+              substructure_mMul_mem B (substructure_mConst_mem B (d ^ t.val))
+                (substructure_mem_mPowerBridge B t.val huB)⟩,
+          subEmb_mMul g ⟨mPowK K t a.val, hatB⟩ ⟨mPowK K t y, hytB⟩,
+          subEmb_mMul g ⟨mConst (d ^ t.val), substructure_mConst_mem B (d ^ t.val)⟩
+            ⟨mPowerBridge t.val u, substructure_mem_mPowerBridge B t.val huB⟩,
+          subEmb_mConst g (d ^ t.val), subEmb_mPowerBridge g t.val ⟨u, huB⟩]
+      have hgay_pos : mLt (mConst 0) (mMul (g ⟨a.val, hAB a.property⟩) (g ⟨y, hyB⟩)) := by
+        have h1 : (0 : N) < g ⟨a.val, hAB a.property⟩ := hga_pos
         have h2 : (0 : N) < g ⟨y, hyB⟩ := hgy_pos
         exact mul_pos h1 h2
       have hgd1_pos : mLt (mConst 0)

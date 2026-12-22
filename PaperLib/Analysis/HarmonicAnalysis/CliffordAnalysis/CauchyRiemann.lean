@@ -70,6 +70,11 @@ values in `ℝₙ = CliffordAlgebra (TauCeti.realCliffordForm 0 n)`:
   `PaperLib.CliffordAlgebra.integral_fderiv_single_mul_eq_neg_mul_fderiv_single`,
   `PaperLib.CliffordAlgebra.integral_exp_smul_star_mul_leftCauchyRiemann`,
   `PaperLib.CliffordAlgebra.integral_exp_mul_scalarTrace_weightedCauchyRiemannAdj_mul_star`
+
+## References
+
+* Weixiong Mai, Guokuan Shao, *On the Bergman kernel in weighted monogenic Bargmann-Fock
+  spaces*, arXiv:2109.15137 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -699,7 +704,7 @@ private theorem weak_partial_swap {Ω : TopologicalSpace.Opens (Eucl1 n)} {f : E
         (EuclideanSpace.single k 1) y
   have heq := neg_inj.mp ((e1.symm.trans (integral_congr_ae (ae_of_all _ fun y ↦ by
     change _ • f y = _ • f y; rw [hcomm y]))).trans e2)
-  simpa only [TestFunction.coe_lineDerivCLM, hline] using heq
+  simpa only [TestFunction.coe_lineDerivCLM φ le_top, hline] using heq
 
 /-- **Weyl regularity for `C¹` left-monogenic functions (vector-valued form)**: a `C¹`
 left-monogenic function `f` on an open set `s ⊆ ℝⁿ⁺¹` is harmonic on a neighborhood of `s`. -/
@@ -734,7 +739,7 @@ theorem IsLeftMonogenicOn.harmonicOnNhd (hs : IsOpen s) (hm : IsLeftMonogenicOn 
     fun j k ↦ by
       let ψ : 𝓓(Ω, ℝ) := TestFunction.lineDerivCLM ℝ (EuclideanSpace.single j 1) φ
       have h := ψ.integrable_smul (hpart_loc k)
-      simp only [ψ, TestFunction.coe_lineDerivCLM, hline] at h; exact h
+      simp only [ψ] at h; exact h
   have hmul_int : ∀ (c : Cl n) (j k : Fin (n + 1)),
       ∫ y : Eucl1 n, dφ j y • (c * df k y) = c * I j k := fun c j k ↦ by
     let L := ContinuousLinearMap.mul ℝ (Cl n) c
@@ -744,8 +749,8 @@ theorem IsLeftMonogenicOn.harmonicOnNhd (hs : IsOpen s) (hm : IsLeftMonogenicOn 
       ∫ y : Eucl1 n, fderiv ℝ (dφ j) y (EuclideanSpace.single j 1) • f y = -I j j := fun j ↦ by
     have e := (hweak j).integral_lineDeriv_smul_eq_neg_integral_smul
       (TestFunction.lineDerivCLM ℝ (EuclideanSpace.single j 1) φ)
-    rw [TestFunction.coe_lineDerivCLM] at e
-    simp_rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv φ] at e
+    rw [TestFunction.coe_lineDerivCLM φ le_top] at e
+    simp_rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv φ le_top] at e
     simp only [hline] at e; exact e
   have hvanish : ∀ j : Fin (n + 1), ∫ y : Eucl1 n, dφ j y • leftCauchyRiemann n f y = 0 :=
     fun j ↦ integral_eq_zero_of_ae (ae_of_all _ fun y ↦ by
@@ -790,8 +795,8 @@ theorem IsLeftMonogenicOn.harmonicOnNhd (hs : IsOpen s) (hm : IsLeftMonogenicOn 
     fun j ↦ by
       have h := TauCeti.integrable_lineDeriv_smul_of_locallyIntegrableOn hf_loc
         (TestFunction.lineDerivCLM ℝ (EuclideanSpace.single j 1) φ) (EuclideanSpace.single j 1)
-      rw [TestFunction.coe_lineDerivCLM] at h
-      simpa only [dφ, TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv] using h
+      rw [TestFunction.coe_lineDerivCLM φ le_top] at h
+      simpa only [dφ, TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv φ le_top] using h
   have hΔφ : ∀ y, Δ (φ : Eucl1 n → ℝ) y =
       ∑ j : Fin (n + 1), fderiv ℝ (dφ j) y (EuclideanSpace.single j 1) := fun y ↦ by
     have hφ1 : ContDiff ℝ 1 (fderiv ℝ (φ : Eucl1 n → ℝ)) := φ.contDiff.fderiv_right (by simp)

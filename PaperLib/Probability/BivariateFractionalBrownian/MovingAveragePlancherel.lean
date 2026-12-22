@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
@@ -31,6 +32,11 @@ harmonizable spectral integrals on `(0, ∞)` for all Hurst parameters `H₁, H�
 * `ProbabilityTheory.integral_wellBalancedFbmKernel_mul_eq_harmonic`: Plancherel equivalence
   between the well-balanced moving-average kernel inner product and the harmonizable
   cross-spectral integral.
+
+## References
+
+* Hubert Woszczek, Agnieszka Wylomanska, *Cyclic fractional Gaussian noise: time and frequency
+  domain properties*, arXiv:2604.22813 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +153,14 @@ private lemma fourier_dampedPosRpow_sub (c : ℝ) {ε β : ℝ} (hε : 0 < ε) (
       _ = Complex.exp (-2 * Real.pi * Complex.I * c * ξ) *
             ((u : ℂ) ^ (β : ℂ) * Complex.exp (-((ε : ℂ) - 2 * Real.pi * Complex.I * ξ) * u)) := by
           ring
-  rw [hcongr, integral_const_mul, integral_rpow_mul_cexp_neg_Ioi hβ hz]
+  have hlap :
+      ∫ u in Ioi (0 : ℝ),
+        (u : ℂ) ^ (β : ℂ) * Complex.exp (-((ε : ℂ) - 2 * Real.pi * Complex.I * ξ) * u) =
+      Complex.Gamma (β + 1) * ((ε : ℂ) - 2 * Real.pi * Complex.I * ξ) ^ (-(β + 1) : ℂ) := by
+    simpa only [add_sub_cancel_right, neg_mul] using
+      Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos (s := (β : ℂ) + 1)
+        (by simp; linarith) hz
+  rw [hcongr, integral_const_mul, hlap]
 
 private lemma fourier_dampedFbmPlus (t : ℝ) {ε β : ℝ} (hε : 0 < ε) (hβ : -1 < β) (ξ : ℝ) :
     𝓕 (fun x : ℝ ↦ (dampedFbmPlus ε t β x : ℂ)) ξ =
@@ -262,7 +275,7 @@ private lemma fbmPlusFourierLimit_eq_of_ne_zero (t β : ℝ) {ξ : ℝ} (hξ : �
           ((2 * Real.pi * (-ξ) : ℝ) : ℂ) * (-Complex.I) := by
         push_cast
         ring
-      rw [heq, Complex.arg_real_mul _ (by positivity), Complex.arg_neg_I]
+      rw [heq, Complex.arg_ofReal_mul (by positivity), Complex.arg_neg_I]
       linarith [Real.pi_pos]
     have hcpow :
         starRingEnd ℂ (((-2 * Real.pi * Complex.I * (-ξ : ℝ) : ℂ)) ^ (-(β + 1) : ℂ)) =

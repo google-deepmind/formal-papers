@@ -16,8 +16,8 @@ This module formalizes Alan Day's interval doubling construction `Lattice.Interv
 on any lattice `L` for a closed interval `Set.Icc a b`, proving:
 
 1. `Lattice.IntervalDoubling L a b` is a `Lattice` with canonical surjective lattice epimorphism
-   `Lattice.IntervalDoubling.proj : LatticeHom (IntervalDoubling L a b) L`
-   (`\label{thm:fl-doubling}`).
+   `Lattice.IntervalDoubling.proj: LatticeHom (IntervalDoubling L a b) L`
+.
 2. Exact characterization of `SupIrred` elements and the `JoinDep` relation in `IntervalDoubling`
    (`IntervalDoubling.supIrred_liftFalse_iff`, `IntervalDoubling.joinDep_liftFalse_iff`,
    `IntervalDoubling.exists_infinite_joinDep_chain_iff`).
@@ -40,6 +40,11 @@ on any lattice `L` for a closed interval `Set.Icc a b`, proving:
   `Lattice.IntervalDoubling.upperD_eq_univ_iff`,
   `Lattice.IntervalDoubling.isBoundedLattice_iff`: finiteness, `JoinDep` transfer, and
   preservation/reflection of `D(L) = Set.univ`, `D^d(L) = Set.univ`, and boundedness.
+
+## References
+
+* J. B. Nation, Gianluca Paolini, *Elementary properties of free lattices II: Decidability of
+  the universal theory*, arXiv:2504.09128 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -674,7 +679,7 @@ private lemma isMinimalJoinCover.supIrred_of_mem {L : Type*} [Lattice L] {a b : 
         hab.trans (hbmin (hz.trans hab))
       have hUsub := hmin.2 ∅ hBcov fun z hz ↦ (Finset.notMem_empty z hz).elim
       exact (Finset.notMem_empty b (hUsub hb)).elim
-    · have herase : (U.erase b).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦
+    · have herase : (U.erase b).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦
         hsingle (Finset.eq_singleton_iff_nonempty_unique_mem.mpr ⟨⟨b, hb⟩, fun z hz ↦ by_contra
           fun hne ↦ Finset.notMem_empty z (hemp ▸ Finset.mem_erase.mpr ⟨hne, hz⟩)⟩)
       have hBcov : IsJoinCover a (U.erase b) := fun u hu ↦ hmin.1 u fun z hz ↦
@@ -755,11 +760,11 @@ private lemma exists_infinite_joinDep_chain_of_lowerD_ne_univ {L : Type*} [Latti
     exact ⟨v, hvsp, fun hvD ↦ hvnot (hk₀ v hvD), hUmin.joinDep_of_mem hUnt hvU hvsp⟩
   obtain ⟨u₀, hu₀_sp, hu₀_not⟩ := hex_sp
   let P : Type _ := {u : L // SupIrred u ∧ u ∉ lowerD L}
-  have hnext : ∀ p : P, ∃ q : P, JoinDep L p.1 q.1 := fun ⟨u, h1, h2⟩ ↦
+  have hnext : ∀ p : P, ∃ q : P, JoinDep L p.val q.val := fun ⟨u, h1, h2⟩ ↦
     let ⟨v, hv1, hv2, hjd⟩ := hstep u h1 h2; ⟨⟨v, hv1, hv2⟩, hjd⟩
   choose next hnext_spec using hnext
   let seq : ℕ → P := Nat.rec ⟨u₀, hu₀_sp, hu₀_not⟩ fun _ p ↦ next p
-  exact ⟨fun n ↦ (seq n).1, fun n ↦ hnext_spec (seq n)⟩
+  exact ⟨fun n ↦ (seq n).val, fun n ↦ hnext_spec (seq n)⟩
 
 /-- In any finite lattice `L`, `D(L) = Set.univ` holds iff `L` has no infinite `JoinDep` chain. -/
 theorem lowerD_eq_univ_iff_not_exists_infinite_joinDep_chain {L : Type*} [Lattice L] [Finite L] :

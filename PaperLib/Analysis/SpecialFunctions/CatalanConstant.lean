@@ -41,6 +41,11 @@ laws, log-sine integrals, and classical real logarithmic and arctangent integral
   `Real.integral_log_div_sq_add_one`, `Real.integrableOn_Ioi_one_log_div_sq_add_one`,
   `Real.integral_Ioi_one_log_div_sq_add_one`, `Real.intervalIntegrable_arctan_div_self`,
   `Real.integral_arctan_div_self`.
+
+## References
+
+* Necdet Batır, *Logarithmic integrals with applications to BBP and Euler-type sums*,
+  arXiv:2302.06640 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -435,7 +440,7 @@ private lemma sum_exp_two_pi_I_div_pow {m : ℕ} (hm : 1 ≤ m) (n : ℕ) :
       rw [← Int.toNat_of_nonneg hq_nn] at hmulZ
       exact hdvd ⟨q.toNat, by exact_mod_cast hmulZ⟩
     have hζm : ζ ^ m = 1 := by
-      dsimp only [ζ]; rw [← Complex.exp_nat_mul,
+      dsimp only [ζ]; rw [← Complex.exp_natCast_mul,
         show (m : ℂ) * (2 * (π : ℂ) * Complex.I * (n : ℂ) / (m : ℂ)) =
           ((n : ℤ) : ℂ) * (2 * (π : ℂ) * Complex.I) by field_simp [hmC]; push_cast; ring]
       exact Complex.exp_int_mul_two_pi_mul_I n
@@ -473,7 +478,8 @@ private lemma sum_multiplePolylog_two_exp_add_div {m : ℕ} (hm : 1 ≤ m) (θ :
           ((k + 1 : ℂ) ^ 2) =
         (Complex.exp (Complex.I * (θ : ℂ)) ^ (k + 1) / ((k + 1 : ℂ) ^ 2)) *
           (Complex.exp (2 * (π : ℂ) * Complex.I * ((k + 1 : ℕ) : ℂ) / (m : ℂ))) ^ j := fun j ↦ by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, div_mul_eq_mul_div,
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul,
+          div_mul_eq_mul_div,
         ← Complex.exp_add]
       congr 1; congr 1; push_cast; ring
     simp_rw [hrew, ← Finset.mul_sum]; rw [sum_exp_two_pi_I_div_pow hm (k + 1)]; split_ifs <;> ring
@@ -508,7 +514,7 @@ private lemma sum_multiplePolylog_two_exp_add_div {m : ℕ} (hm : 1 ≤ m) (θ :
   have hcast : ((m * (q + 1) - 1 : ℕ) : ℂ) + 1 = (m : ℂ) * ((q : ℂ) + 1) := by exact_mod_cast hsub
   have hexp : Complex.exp (Complex.I * (θ : ℂ)) ^ (m * (q + 1)) =
       Complex.exp (Complex.I * (((m : ℝ) * θ : ℝ) : ℂ)) ^ (q + 1) := by
-    rw [pow_mul, ← Complex.exp_nat_mul]; congr 1; congr 1; push_cast; ring
+    rw [pow_mul, ← Complex.exp_natCast_mul]; congr 1; congr 1; push_cast; ring
   have hqC : ((q : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero q
   rw [hsub, hexp, hcast, mul_pow]; field_simp [hmC, hqC]
 

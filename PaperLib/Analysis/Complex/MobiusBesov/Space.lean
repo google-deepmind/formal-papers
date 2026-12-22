@@ -63,6 +63,8 @@ Verified under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`
   DOI 10.1016/0022-247x(91)90091-d.
 * Kehe Zhu, *Operator Theory in Function Spaces*, Mathematical Surveys and Monographs, vol. 138,
   American Mathematical Society, 2007. DOI 10.1090/surv/138.
+* Fangmei Sun, Fangqin Ye, Liuchang Zhou, *A Cesàro-like operator from Besov spaces to some
+  spaces of analytic functions*, arXiv:2305.02717 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

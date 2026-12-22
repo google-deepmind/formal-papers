@@ -82,6 +82,11 @@ cardinality bounds under standard Lean axioms:
   `TopologicalSpace.isCountablyGenerated_nhds_iff_exists_isOpen_iInter_eq_singleton`,
   `TopologicalSpace.card_closure_le_continuum_of_sequentialSpace`,
   `TopologicalSpace.card_le_continuum_of_sequentialSpace`
+
+## References
+
+* Alan Dow, Klaas Pieter Hart, *$\mathsf{PFA}$ and $\omega_1$-free compact spaces*,
+  arXiv:2104.13698 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,13 +108,13 @@ noncomputable def omegaOneToTypeOrderIso :
     have hlift : Ordinal.lift.{max v w, v} (Ordinal.omega 1 : Ordinal.{v}) =
         (Ordinal.omega 1 : Ordinal.{max v w}) := by simp
     choose inv hinv using fun y : Set.Iio (Ordinal.omega 1 : Ordinal.{max v w}) ↦
-      Ordinal.mem_range_lift_of_le (show y.1 ≤ Ordinal.lift.{max v w, v} (Ordinal.omega 1) from
-        hlift.symm ▸ y.2.le)
+      Ordinal.mem_range_lift_of_le (show y.val ≤ Ordinal.lift.{max v w, v} (Ordinal.omega 1) from
+        hlift.symm ▸ y.property.le)
     have hinv_lt : ∀ y : Set.Iio (Ordinal.omega 1 : Ordinal.{max v w}),
         inv y < (Ordinal.omega 1 : Ordinal.{v}) := fun y ↦ by
-      rw [← Ordinal.lift_lt.{max v w, v}, hinv y, hlift]; exact y.2
+      rw [← Ordinal.lift_lt.{max v w, v}, hinv y, hlift]; exact y.property
     exact Ordinal.ToType.mk.symm.trans (OrderIso.trans
-      { toFun := fun x ↦ ⟨Ordinal.lift.{max v w, v} x.1, hlift ▸ Ordinal.lift_lt.mpr x.2⟩
+      { toFun := fun x ↦ ⟨Ordinal.lift.{max v w, v} x.val, hlift ▸ Ordinal.lift_lt.mpr x.property⟩
         invFun := fun y ↦ ⟨inv y, hinv_lt y⟩
         left_inv := fun x ↦ Subtype.ext (Ordinal.lift_inj.mp (hinv _))
         right_inv := fun y ↦ Subtype.ext (hinv y)
@@ -120,13 +125,13 @@ noncomputable def omegaOneToTypeOrderIso :
     have hlift : Ordinal.lift.{max w v, w} (Ordinal.omega 1 : Ordinal.{w}) =
         (Ordinal.omega 1 : Ordinal.{max w v}) := by simp
     choose inv hinv using fun y : Set.Iio (Ordinal.omega 1 : Ordinal.{max w v}) ↦
-      Ordinal.mem_range_lift_of_le (show y.1 ≤ Ordinal.lift.{max w v, w} (Ordinal.omega 1) from
-        hlift.symm ▸ y.2.le)
+      Ordinal.mem_range_lift_of_le (show y.val ≤ Ordinal.lift.{max w v, w} (Ordinal.omega 1) from
+        hlift.symm ▸ y.property.le)
     have hinv_lt : ∀ y : Set.Iio (Ordinal.omega 1 : Ordinal.{max w v}),
         inv y < (Ordinal.omega 1 : Ordinal.{w}) := fun y ↦ by
-      rw [← Ordinal.lift_lt.{max w v, w}, hinv y, hlift]; exact y.2
+      rw [← Ordinal.lift_lt.{max w v, w}, hinv y, hlift]; exact y.property
     exact Ordinal.ToType.mk.symm.trans (OrderIso.trans
-      { toFun := fun x ↦ ⟨Ordinal.lift.{max w v, w} x.1, hlift ▸ Ordinal.lift_lt.mpr x.2⟩
+      { toFun := fun x ↦ ⟨Ordinal.lift.{max w v, w} x.val, hlift ▸ Ordinal.lift_lt.mpr x.property⟩
         invFun := fun y ↦ ⟨inv y, hinv_lt y⟩
         left_inv := fun x ↦ Subtype.ext (Ordinal.lift_inj.mp (hinv _))
         right_inv := fun y ↦ Subtype.ext (hinv y)
@@ -176,25 +181,26 @@ countable. -/
 theorem countable_Iio_omegaOneToType (α : (Ordinal.omega 1 : Ordinal.{v}).ToType) :
     (Set.Iio α).Countable := by
   let αo := Ordinal.ToType.toOrd α
-  have : Countable (Set.Iio αo.1) := (Cardinal.countable_Iio_of_lt_omega_one αo.2).to_subtype
+  have : Countable (Set.Iio αo.val) :=
+      (Cardinal.countable_Iio_of_lt_omega_one αo.property).to_subtype
   have hinj : Function.Injective (fun p : Set.Iio α ↦
-      (⟨(Ordinal.ToType.toOrd p.1).1, Ordinal.ToType.mk.symm.lt_iff_lt.mpr p.2⟩ :
-        Set.Iio αo.1)) := fun p q hpq ↦
+      (⟨(Ordinal.ToType.toOrd p.val).val, Ordinal.ToType.mk.symm.lt_iff_lt.mpr p.property⟩ :
+        Set.Iio αo.val)) := fun p q hpq ↦
     Subtype.ext (Ordinal.ToType.mk.symm.injective (Subtype.ext
-      (congrArg (Subtype.val : Set.Iio αo.1 → _) hpq)))
+      (congrArg (Subtype.val : Set.Iio αo.val → _) hpq)))
   exact Set.countable_coe_iff.mp hinj.countable
 
 /-- The order successor map `α ↦ α + 1` on `(Ordinal.omega 1 : Ordinal.{v}).ToType`. -/
 noncomputable def omegaOneSucc (α : (Ordinal.omega 1 : Ordinal.{v}).ToType) :
     (Ordinal.omega 1 : Ordinal.{v}).ToType :=
   Ordinal.ToType.mk
-    ⟨Order.succ (Ordinal.ToType.toOrd α).1,
-      (Cardinal.isSuccLimit_omega 1).succ_lt (Ordinal.ToType.toOrd α).2⟩
+    ⟨Order.succ (Ordinal.ToType.toOrd α).val,
+      (Cardinal.isSuccLimit_omega 1).succ_lt (Ordinal.ToType.toOrd α).property⟩
 
 lemma omegaOneSucc_def (α : (Ordinal.omega 1 : Ordinal.{v}).ToType) :
     omegaOneSucc α = Ordinal.ToType.mk
-      ⟨Order.succ (Ordinal.ToType.toOrd α).1,
-        (Cardinal.isSuccLimit_omega 1).succ_lt (Ordinal.ToType.toOrd α).2⟩ := by
+      ⟨Order.succ (Ordinal.ToType.toOrd α).val,
+        (Cardinal.isSuccLimit_omega 1).succ_lt (Ordinal.ToType.toOrd α).property⟩ := by
   rfl
 
 /-- Every element of `(Ordinal.omega 1 : Ordinal.{v}).ToType` is strictly less than its
@@ -202,7 +208,7 @@ lemma omegaOneSucc_def (α : (Ordinal.omega 1 : Ordinal.{v}).ToType) :
 theorem lt_omegaOneSucc (α : (Ordinal.omega 1 : Ordinal.{v}).ToType) :
     α < omegaOneSucc α := by
   rw [← Ordinal.ToType.mk.symm.lt_iff_lt, omegaOneSucc, OrderIso.symm_apply_apply]
-  exact Subtype.mk_lt_mk.mpr (Order.lt_succ (Ordinal.ToType.toOrd α).1)
+  exact Subtype.mk_lt_mk.mpr (Order.lt_succ (Ordinal.ToType.toOrd α).val)
 
 @[simp, grind =]
 theorem lt_omegaOneSucc_iff {α β : (Ordinal.omega 1 : Ordinal.{v}).ToType} :
@@ -234,8 +240,8 @@ theorem exists_gt_of_countable_omegaOneToType
     ∃ β : (Ordinal.omega 1 : Ordinal.{v}).ToType, ∀ α ∈ S, α < β := by
   obtain ⟨β, hβ_lt, hβ_gt⟩ :=
     hS.exists_lt_omega_one_forall_lt
-      (r := fun α : (Ordinal.omega 1 : Ordinal.{v}).ToType ↦ (Ordinal.ToType.toOrd α).1)
-      fun α _ ↦ (Ordinal.ToType.toOrd α).2
+      (r := fun α : (Ordinal.omega 1 : Ordinal.{v}).ToType ↦ (Ordinal.ToType.toOrd α).val)
+      fun α _ ↦ (Ordinal.ToType.toOrd α).property
   refine ⟨Ordinal.ToType.mk ⟨β, hβ_lt⟩, fun α hα ↦ ?_⟩
   rw [← Ordinal.ToType.mk.symm.lt_iff_lt, OrderIso.symm_apply_apply]
   exact Subtype.mk_lt_mk.mpr (hβ_gt α hα)
@@ -269,7 +275,7 @@ theorem exists_strictMono_omegaOneToType_of_not_countable
       ∃ γ : Ω, γ ∈ S ∧ ∀ (β : Ω) (hβ : β < α), ih β hβ < γ := fun α ih ↦ by
     have : Countable {β : Ω // β < α} := (countable_Iio_omegaOneToType α).to_subtype
     obtain ⟨δ, hδ⟩ := exists_gt_of_countable_omegaOneToType
-      (Set.countable_range fun p : {β : Ω // β < α} ↦ ih p.1 p.2)
+      (Set.countable_range fun p : {β : Ω // β < α} ↦ ih p.val p.property)
     obtain ⟨γ, hγS, hδγ⟩ :=
       not_bddAbove_iff.mp (mt countable_iff_bddAbove_omegaOneToType.mpr hS) δ
     exact ⟨γ, hγS, fun β hβ ↦ (hδ _ ⟨⟨β, hβ⟩, rfl⟩).trans hδγ⟩
@@ -506,11 +512,12 @@ theorem exists_strictMono_injective_tendsto_omegaOne {X : Type*} [TopologicalSpa
   let Valid := {α : Ω // s α ≠ x}
   have hex : ∀ (ξ : Ω) (ih : ∀ η : Ω, η < ξ → Valid),
       ∃ v : Valid, ∀ (η : Ω) (hη : η < ξ),
-        (ih η hη).1 < v.1 ∧ s v.1 ≠ s (ih η hη).1 := fun ξ ih ↦ by
+        (ih η hη).val < v.val ∧ s v.val ≠ s (ih η hη).val := fun ξ ih ↦ by
     have : Countable {η : Ω // η < ξ} := (countable_Iio_omegaOneToType ξ).to_subtype
-    have hcnt : ((Set.range fun p : {η : Ω // η < ξ} ↦ (ih p.1 p.2).1) ∪
-        ⋃ p : {η : Ω // η < ξ}, {β : Ω | s β = s (ih p.1 p.2).1}).Countable :=
-      (Set.countable_range _).union (Set.countable_iUnion fun p ↦ hfib_cnt _ (ih p.1 p.2).2)
+    have hcnt : ((Set.range fun p : {η : Ω // η < ξ} ↦ (ih p.val p.property).val) ∪
+        ⋃ p : {η : Ω // η < ξ}, {β : Ω | s β = s (ih p.val p.property).val}).Countable :=
+      (Set.countable_range _).union (Set.countable_iUnion fun p ↦ hfib_cnt _
+          (ih p.val p.property).property)
     obtain ⟨γ, hγ⟩ := exists_gt_of_countable_omegaOneToType hcnt
     obtain ⟨β, hγβ, hsβ⟩ := hne γ
     refine ⟨⟨β, hsβ⟩, fun η hη ↦ ⟨(hγ _ (Or.inl ⟨⟨η, hη⟩, rfl⟩)).trans_le hγβ, fun heq ↦
@@ -518,20 +525,20 @@ theorem exists_strictMono_injective_tendsto_omegaOne {X : Type*} [TopologicalSpa
   let step : ∀ (ξ : Ω), (∀ η : Ω, η < ξ → Valid) → Valid := fun ξ ih ↦ (hex ξ ih).choose
   let seq : Ω → Valid := WellFounded.fix wellFounded_lt step
   have hseq : ∀ ξ : Ω, ∀ η : Ω, η < ξ →
-      (seq η).1 < (seq ξ).1 ∧ s (seq ξ).1 ≠ s (seq η).1 := fun ξ ↦ by
+      (seq η).val < (seq ξ).val ∧ s (seq ξ).val ≠ s (seq η).val := fun ξ ↦ by
     have hfix : seq ξ = step ξ (fun η _ ↦ seq η) := WellFounded.fix_eq wellFounded_lt step ξ
     have hspec := (hex ξ (fun η _ ↦ seq η)).choose_spec
     dsimp only [step] at hfix
     rw [← hfix] at hspec
     exact hspec
-  let φ : Ω → Ω := fun ξ ↦ (seq ξ).1
+  let φ : Ω → Ω := fun ξ ↦ (seq ξ).val
   have hφ_mono : StrictMono φ := fun η ξ h ↦ (hseq ξ η h).1
   have hinj : Function.Injective (s ∘ φ) := fun η ξ hEq ↦ by
     by_contra hne'
     rcases lt_or_gt_of_ne hne' with hlt | hgt
     · exact (hseq ξ η hlt).2 hEq.symm
     · exact (hseq η ξ hgt).2 hEq
-  exact ⟨φ, hφ_mono, hinj, fun ξ ↦ (seq ξ).2,
+  exact ⟨φ, hφ_mono, hinj, fun ξ ↦ (seq ξ).property,
     hs.comp (tendsto_atTop_of_strictMono_omegaOneToType hφ_mono)⟩
 
 /-- In a $T_1$ space, `TopologicalSpace.IsOmegaOneFree X` holds if and only if every converging
@@ -597,7 +604,7 @@ private lemma isOpen_Iio_omegaOneToType (β : (Ordinal.omega 1 : Ordinal.{u}).To
     have hEq : hhomeo x = Ordinal.ToType.mk x := rfl
     rw [hEq, ← Ordinal.ToType.mk.symm.lt_iff_lt, OrderIso.symm_apply_apply]
   rw [← hhomeo.isOpen_preimage, hpre]
-  exact isOpen_Iio.preimage continuous_subtype_val
+  exact isOpen_Iio.preimage continuous_subtypeVal
 
 private lemma bddAbove_of_isCompact_omegaOneToType
     {K : Set (Ordinal.omega 1 : Ordinal.{u}).ToType} (hK : IsCompact K) :
@@ -691,7 +698,7 @@ theorem isInitiallyOmegaOneCompact_iff_omegaOne {X : Type u} [TopologicalSpace X
     obtain ⟨ℱ, hℱsub, hℱcov⟩ := h (Set.range U) (by rintro _ ⟨α, rfl⟩; exact hUo α)
       (by rw [Set.sUnion_range]; exact hUcov) hcard
     choose idx hidx using fun V (hV : V ∈ ℱ) ↦ hℱsub hV
-    refine ⟨ℱ.attach.image (fun p ↦ idx p.1 p.2), ?_⟩
+    refine ⟨ℱ.attach.image (fun p ↦ idx p.val p.property), ?_⟩
     ext x
     simp only [Set.mem_univ, iff_true, Set.mem_iUnion, Finset.mem_image, Finset.mem_attach,
       true_and, Subtype.exists]
@@ -706,10 +713,10 @@ theorem isInitiallyOmegaOneCompact_iff_omegaOne {X : Type u} [TopologicalSpace X
         simpa only [Cardinal.lift_aleph, Ordinal.lift_one] using h1
       obtain ⟨ι⟩ := hinj
       let g : (Ordinal.omega 1 : Ordinal.{v}).ToType → Set X := fun α ↦
-        if hα : ∃ V : 𝒰, ι V = α then hα.choose.1 else U₀
+        if hα : ∃ V : 𝒰, ι V = α then hα.choose.val else U₀
       have hg_mem : ∀ α, g α ∈ 𝒰 := fun α ↦ by
         dsimp only [g]; split_ifs with hα
-        · exact hα.choose.2
+        · exact hα.choose.property
         · exact hU₀
       have hg_cov : (⋃ α, g α) = Set.univ := by
         ext x
@@ -742,7 +749,7 @@ theorem IsInitiallyOmegaOneCompact.countablyCompactSpace {X : Type u} [Topologic
   obtain ⟨ℱ, hℱsub, hℱcov⟩ := hX (Set.range U) (by rintro _ ⟨n, rfl⟩; exact hUo n)
     (by rw [Set.sUnion_range]; exact Set.univ_subset_iff.mp hUcov) hcard
   choose idx hidx using fun V (hV : V ∈ ℱ) ↦ hℱsub hV
-  refine ⟨ℱ.attach.image (fun p ↦ idx p.1 p.2), fun x _ ↦ ?_⟩
+  refine ⟨ℱ.attach.image (fun p ↦ idx p.val p.property), fun x _ ↦ ?_⟩
   obtain ⟨V, hVℱ, hxV⟩ := Set.mem_iUnion₂.mp (hℱcov.symm ▸ Set.mem_univ x)
   exact Set.mem_iUnion₂.mpr ⟨idx V hVℱ, Finset.mem_image.mpr ⟨⟨V, hVℱ⟩, Finset.mem_attach _ _, rfl⟩,
     (hidx V hVℱ).symm ▸ hxV⟩
@@ -905,8 +912,8 @@ private lemma mk_seqClosure_le_continuum {X : Type u} [TopologicalSpace X] [T2Sp
     #(seqClosure A) ≤ Cardinal.continuum.{u} := by
   classical
   have hex : ∀ y : seqClosure A, ∃ f : ℕ → A,
-      Filter.Tendsto (fun n ↦ (f n : X)) Filter.atTop (nhds y.1) := fun y ↦ by
-    obtain ⟨u, huA, hlim⟩ := y.2
+      Filter.Tendsto (fun n ↦ (f n : X)) Filter.atTop (nhds y.val) := fun y ↦ by
+    obtain ⟨u, huA, hlim⟩ := y.property
     exact ⟨fun n ↦ ⟨u n, huA n⟩, hlim⟩
   choose f hf using hex
   have hinj : Function.Injective f := fun y₁ y₂ hEq ↦ Subtype.ext
@@ -927,15 +934,15 @@ theorem card_closure_le_continuum_of_sequentialSpace {X : Type u} [TopologicalSp
     #(closure D) ≤ Cardinal.continuum.{u} := by
   let Ω := (Ordinal.omega 1 : Ordinal.{u}).ToType
   let step : ∀ (α : Ω), (∀ β : Ω, β < α → Set X) → Set X := fun α ih ↦
-    seqClosure (D ∪ ⋃ p : {β : Ω // β < α}, ih p.1 p.2)
+    seqClosure (D ∪ ⋃ p : {β : Ω // β < α}, ih p.val p.property)
   let A : Ω → Set X := WellFounded.fix wellFounded_lt step
-  have hA_eq : ∀ α : Ω, A α = seqClosure (D ∪ ⋃ p : {β : Ω // β < α}, A p.1) := fun α ↦
+  have hA_eq : ∀ α : Ω, A α = seqClosure (D ∪ ⋃ p : {β : Ω // β < α}, A p.val) := fun α ↦
     WellFounded.fix_eq wellFounded_lt step α
   have hA_sub : ∀ α : Ω, A α ⊆ closure D := fun α ↦
     WellFounded.induction (C := fun γ : Ω ↦ A γ ⊆ closure D) wellFounded_lt α fun α ih ↦ by
       rw [hA_eq α]
-      have hsub : D ∪ ⋃ p : {β : Ω // β < α}, A p.1 ⊆ closure D :=
-        Set.union_subset subset_closure (Set.iUnion_subset fun p ↦ ih p.1 p.2)
+      have hsub : D ∪ ⋃ p : {β : Ω // β < α}, A p.val ⊆ closure D :=
+        Set.union_subset subset_closure (Set.iUnion_subset fun p ↦ ih p.val p.property)
       exact (seqClosure_subset_closure.trans (closure_mono hsub)).trans_eq closure_closure
   have hA_card : ∀ α : Ω, #(A α) ≤ Cardinal.continuum.{u} := fun α ↦
     WellFounded.induction (C := fun γ : Ω ↦ #(A γ) ≤ Cardinal.continuum.{u})
@@ -944,22 +951,22 @@ theorem card_closure_le_continuum_of_sequentialSpace {X : Type u} [TopologicalSp
       refine mk_seqClosure_le_continuum ?_
       have hDcard : #D ≤ Cardinal.continuum.{u} :=
         (Cardinal.le_aleph0_iff_set_countable.mpr hD).trans Cardinal.aleph0_le_continuum
-      have hUcard : #(⋃ p : {β : Ω // β < α}, A p.1) ≤ Cardinal.continuum.{u} := by
+      have hUcard : #(⋃ p : {β : Ω // β < α}, A p.val) ≤ Cardinal.continuum.{u} := by
         have hIio : #{β : Ω // β < α} ≤ Cardinal.aleph0.{u} :=
           Cardinal.le_aleph0_iff_set_countable.mpr (countable_Iio_omegaOneToType α)
         calc
-          #(⋃ p : {β : Ω // β < α}, A p.1) ≤
-              Cardinal.sum (fun p : {β : Ω // β < α} ↦ #(A p.1)) := Cardinal.mk_iUnion_le_sum_mk
+          #(⋃ p : {β : Ω // β < α}, A p.val) ≤
+              Cardinal.sum (fun p : {β : Ω // β < α} ↦ #(A p.val)) := Cardinal.mk_iUnion_le_sum_mk
           _ ≤ #{β : Ω // β < α} * Cardinal.continuum.{u} := by
             simpa only [Cardinal.sum_const, Cardinal.lift_id] using
-              Cardinal.sum_le_sum (fun p : {β : Ω // β < α} ↦ #(A p.1))
-                (fun _ ↦ Cardinal.continuum.{u}) fun p ↦ ih p.1 p.2
+              Cardinal.sum_le_sum (fun p : {β : Ω // β < α} ↦ #(A p.val))
+                (fun _ ↦ Cardinal.continuum.{u}) fun p ↦ ih p.val p.property
           _ ≤ Cardinal.aleph0.{u} * Cardinal.continuum.{u} :=
             mul_le_mul_of_nonneg_right hIio (zero_le (a := Cardinal.continuum.{u}))
           _ = Cardinal.continuum.{u} := Cardinal.aleph0_mul_continuum
       calc
-        #((D ∪ ⋃ p : {β : Ω // β < α}, A p.1 : Set X)) ≤
-            #D + #(⋃ p : {β : Ω // β < α}, A p.1) := Cardinal.mk_union_le _ _
+        #((D ∪ ⋃ p : {β : Ω // β < α}, A p.val : Set X)) ≤
+            #D + #(⋃ p : {β : Ω // β < α}, A p.val) := Cardinal.mk_union_le _ _
         _ ≤ Cardinal.continuum.{u} + Cardinal.continuum.{u} := add_le_add hDcard hUcard
         _ = Cardinal.continuum.{u} := Cardinal.continuum_add_self
   let M : Set X := ⋃ α : Ω, A α

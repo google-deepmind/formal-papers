@@ -53,6 +53,11 @@ their hom-categories, proves strict commutative-square lifting and representably
 * `CategoryTheory.Bicategory.CatLaxSliceWitness`:
   concrete non-`(2,1)` witness on `Cat` separating `LaxSlice` from `PseudoSlice` and instantiating
   local essential smallness, strict commutative-square lifting, and `postcomp_fullyFaithful`.
+
+## References
+
+* David Michael Roberts, *On certain 2-categories admitting localisation by bicategories of
+  fractions*, arXiv:1402.7108 (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

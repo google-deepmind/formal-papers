@@ -33,6 +33,11 @@ box (Stanley, *Enumerative Combinatorics*, Vol. 1, Proposition 1.7.3):
 - **Concrete $2 \times 2$ witnesses**: `QAnalogue.polyQBinom_int_four_two`,
   `QAnalogue.card_rectBox_two_two`, `QAnalogue.card_rectPartitions_two_two_two`, and
   positive/negative tuple witnesses in `QAnalogue.exists_rectBox_two_two_witness`.
+
+## References
+
+* Alex Bouquet, Andrés R. Vindas-Meléndez, *Combinatorial Results on Barcode Lattices*,
+  arXiv:2312.08705 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,9 +100,9 @@ theorem sum_le_mul_of_mem_rectBox {b a : ℕ} {lam : Fin b → ℕ} (h : lam ∈
 def rectBoxSigmaEquiv (b a : ℕ) :
     rectBox b a ≃ Σ k : Fin (b * a + 1), rectPartitions b a k where
   toFun lam :=
-    ⟨⟨∑ i, lam.1 i, Nat.lt_succ_of_le (sum_le_mul_of_mem_rectBox lam.2)⟩,
-     ⟨lam.1, mem_rectPartitions_iff_mem_rectBox.mpr ⟨lam.2, rfl⟩⟩⟩
-  invFun p := ⟨p.2.1, (mem_rectPartitions_iff_mem_rectBox.mp p.2.2).1⟩
+    ⟨⟨∑ i, lam.val i, Nat.lt_succ_of_le (sum_le_mul_of_mem_rectBox lam.property)⟩,
+     ⟨lam.val, mem_rectPartitions_iff_mem_rectBox.mpr ⟨lam.property, rfl⟩⟩⟩
+  invFun p := ⟨p.2.val, (mem_rectPartitions_iff_mem_rectBox.mp p.2.property).1⟩
   left_inv _ := Subtype.ext rfl
   right_inv p := by
     rcases p with ⟨⟨k, hk⟩, ⟨lam, hlam⟩⟩
@@ -128,7 +133,7 @@ theorem sum_rectBox_nsmul {M : Type*} [AddCommMonoid M] (b a : ℕ) (f : ℕ →
     ∑ lam ∈ rectBox b a, f (∑ i, lam i) =
       ∑ k ∈ Finset.range (b * a + 1), #(rectPartitions b a k) • f k := by
   rw [← Finset.sum_coe_sort (rectBox b a)]
-  rw [Fintype.sum_equiv (rectBoxSigmaEquiv b a) (fun lam ↦ f (∑ i, lam.1 i))
+  rw [Fintype.sum_equiv (rectBoxSigmaEquiv b a) (fun lam ↦ f (∑ i, lam.val i))
     (fun p ↦ f (p.1 : ℕ)) fun _ ↦ rfl]
   rw [Fintype.sum_sigma]
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_coe, ← Fin.sum_univ_eq_sum_range]
@@ -215,21 +220,21 @@ private theorem antitone_snoc_zero {b : ℕ} {mu : Fin b → ℕ} (hanti : Antit
 inverse `Fin.snoc · 0`. -/
 def rectBoxLastZeroEquiv (b a : ℕ) : rectBoxLastZero b a ≃ rectBox b (a + 1) where
   toFun lam :=
-    let hlam := mem_rectBox_iff.mp (mem_rectBoxLastZero_iff.mp lam.2).1
-    ⟨Fin.init lam.1, mem_rectBox_iff.mpr
+    let hlam := mem_rectBox_iff.mp (mem_rectBoxLastZero_iff.mp lam.property).1
+    ⟨Fin.init lam.val, mem_rectBox_iff.mpr
       ⟨fun _ _ hij ↦ hlam.1 (Fin.castSucc_le_castSucc_iff.mpr hij),
        fun i ↦ hlam.2 i.castSucc⟩⟩
   invFun mu :=
-    let hmu := mem_rectBox_iff.mp mu.2
-    ⟨Fin.snoc mu.1 0, mem_rectBoxLastZero_iff.mpr
+    let hmu := mem_rectBox_iff.mp mu.property
+    ⟨Fin.snoc mu.val 0, mem_rectBoxLastZero_iff.mpr
       ⟨mem_rectBox_iff.mpr
         ⟨antitone_snoc_zero hmu.1,
          Fin.lastCases (by simp) fun i ↦ by simpa using hmu.2 i⟩,
        by simp⟩⟩
   left_inv lam := by
     apply Subtype.ext
-    have h0 : lam.1 (Fin.last b) = 0 := (mem_rectBoxLastZero_iff.mp lam.2).2
-    simpa [h0] using Fin.snoc_init_self lam.1
+    have h0 : lam.val (Fin.last b) = 0 := (mem_rectBoxLastZero_iff.mp lam.property).2
+    simpa [h0] using Fin.snoc_init_self lam.val
   right_inv mu := Subtype.ext (by simp)
 
 /-- Forward evaluation of `rectBoxLastZeroEquiv`. -/
@@ -245,7 +250,7 @@ theorem rectBoxLastZeroEquiv_symm_apply_coe (b a : ℕ) (mu : rectBox b (a + 1))
 /-- `rectBoxLastZeroEquiv` preserves the coordinate sum. -/
 theorem sum_rectBoxLastZeroEquiv (b a : ℕ) (lam : rectBoxLastZero b a) :
     ∑ i, (rectBoxLastZeroEquiv b a lam : Fin b → ℕ) i = ∑ i, (lam : Fin (b + 1) → ℕ) i := by
-  have h0 : (lam : Fin (b + 1) → ℕ) (Fin.last b) = 0 := (mem_rectBoxLastZero_iff.mp lam.2).2
+  have h0 : (lam : Fin (b + 1) → ℕ) (Fin.last b) = 0 := (mem_rectBoxLastZero_iff.mp lam.property).2
   rw [Fin.sum_univ_castSucc, h0, add_zero]
   rfl
 
@@ -259,13 +264,13 @@ theorem sum_rectBoxLastZeroEquiv_symm (b a : ℕ) (mu : rectBox b (a + 1)) :
 every entry, with inverse adding `1` to every entry. -/
 def rectBoxLastPosEquiv (b a : ℕ) : rectBoxLastPos b a ≃ rectBox (b + 1) a where
   toFun lam :=
-    let hlam := mem_rectBox_iff.mp (mem_rectBoxLastPos_iff.mp lam.2).1
-    ⟨fun i ↦ lam.1 i - 1, mem_rectBox_iff.mpr
+    let hlam := mem_rectBox_iff.mp (mem_rectBoxLastPos_iff.mp lam.property).1
+    ⟨fun i ↦ lam.val i - 1, mem_rectBox_iff.mpr
       ⟨fun _ _ hij ↦ Nat.sub_le_sub_right (hlam.1 hij) 1,
        fun i ↦ Nat.sub_le_of_le_add (hlam.2 i)⟩⟩
   invFun mu :=
-    let hmu := mem_rectBox_iff.mp mu.2
-    ⟨fun i ↦ mu.1 i + 1, mem_rectBoxLastPos_iff.mpr
+    let hmu := mem_rectBox_iff.mp mu.property
+    ⟨fun i ↦ mu.val i + 1, mem_rectBoxLastPos_iff.mpr
       ⟨mem_rectBox_iff.mpr
         ⟨fun _ _ hij ↦ Nat.add_le_add_right (hmu.1 hij) 1,
          fun i ↦ Nat.add_le_add_right (hmu.2 i) 1⟩,
@@ -273,9 +278,9 @@ def rectBoxLastPosEquiv (b a : ℕ) : rectBoxLastPos b a ≃ rectBox (b + 1) a w
   left_inv lam := by
     apply Subtype.ext
     funext i
-    have hlam := mem_rectBoxLastPos_iff.mp lam.2
+    have hlam := mem_rectBoxLastPos_iff.mp lam.property
     have hanti := (mem_rectBox_iff.mp hlam.1).1
-    have hge : 1 ≤ lam.1 i := hlam.2.trans (hanti (Fin.le_last i))
+    have hge : 1 ≤ lam.val i := hlam.2.trans (hanti (Fin.le_last i))
     exact Nat.sub_add_cancel hge
   right_inv _ := Subtype.ext (funext fun _ ↦ Nat.add_sub_cancel _ 1)
 
@@ -295,7 +300,7 @@ theorem rectBoxLastPosEquiv_symm_apply_coe (b a : ℕ) (mu : rectBox (b + 1) a) 
 theorem sum_rectBoxLastPosEquiv (b a : ℕ) (lam : rectBoxLastPos b a) :
     ∑ i, (rectBoxLastPosEquiv b a lam : Fin (b + 1) → ℕ) i + (b + 1) =
       ∑ i, (lam : Fin (b + 1) → ℕ) i := by
-  have hlam := mem_rectBoxLastPos_iff.mp lam.2
+  have hlam := mem_rectBoxLastPos_iff.mp lam.property
   have hanti := (mem_rectBox_iff.mp hlam.1).1
   rw [rectBoxLastPosEquiv_apply_coe]
   calc ∑ i : Fin (b + 1), ((lam : Fin (b + 1) → ℕ) i - 1) + (b + 1)
@@ -319,21 +324,22 @@ noncomputable def rectBoxSuccSuccEquiv (b a : ℕ) :
   let e0 := rectBoxLastZeroEquiv b a
   let e1 := rectBoxLastPosEquiv b a
   { toFun := fun lam ↦
-      if h : lam.1 (Fin.last b) = 0 then
-        Sum.inl (e0 ⟨lam.1, mem_rectBoxLastZero_iff.mpr ⟨lam.2, h⟩⟩)
+      if h : lam.val (Fin.last b) = 0 then
+        Sum.inl (e0 ⟨lam.val, mem_rectBoxLastZero_iff.mpr ⟨lam.property, h⟩⟩)
       else
-        Sum.inr (e1 ⟨lam.1, mem_rectBoxLastPos_iff.mpr ⟨lam.2, Nat.one_le_iff_ne_zero.mpr h⟩⟩)
+        Sum.inr (e1 ⟨lam.val, mem_rectBoxLastPos_iff.mpr ⟨lam.property, Nat.one_le_iff_ne_zero.mpr
+            h⟩⟩)
     invFun := fun s ↦ match s with
-      | Sum.inl mu => ⟨(e0.symm mu).1, (mem_rectBoxLastZero_iff.mp (e0.symm mu).2).1⟩
-      | Sum.inr nu => ⟨(e1.symm nu).1, (mem_rectBoxLastPos_iff.mp (e1.symm nu).2).1⟩
+      | Sum.inl mu => ⟨(e0.symm mu).val, (mem_rectBoxLastZero_iff.mp (e0.symm mu).property).1⟩
+      | Sum.inr nu => ⟨(e1.symm nu).val, (mem_rectBoxLastPos_iff.mp (e1.symm nu).property).1⟩
     left_inv := fun lam ↦ by
       dsimp only
       split_ifs <;> simp only [Equiv.symm_apply_apply]
     right_inv := fun s ↦ by
       rcases s with mu | nu <;> dsimp only <;> split_ifs with h
       · exact congrArg Sum.inl (e0.apply_symm_apply mu)
-      · exact absurd (mem_rectBoxLastZero_iff.mp (e0.symm mu).2).2 h
-      · have h1 := (mem_rectBoxLastPos_iff.mp (e1.symm nu).2).2
+      · exact absurd (mem_rectBoxLastZero_iff.mp (e0.symm mu).property).2 h
+      · have h1 := (mem_rectBoxLastPos_iff.mp (e1.symm nu).property).2
         omega
       · exact congrArg Sum.inr (e1.apply_symm_apply nu) }
 
@@ -353,7 +359,8 @@ theorem rectBoxSuccSuccEquiv_symm_inr_coe (b a : ℕ) (nu : rectBox (b + 1) a) :
 theorem rectBoxSuccSuccEquiv_apply_of_last_eq_zero (b a : ℕ) (lam : rectBox (b + 1) (a + 1))
     (h0 : (lam : Fin (b + 1) → ℕ) (Fin.last b) = 0) :
     rectBoxSuccSuccEquiv b a lam =
-      Sum.inl (rectBoxLastZeroEquiv b a ⟨lam.1, mem_rectBoxLastZero_iff.mpr ⟨lam.2, h0⟩⟩) := by
+      Sum.inl (rectBoxLastZeroEquiv b a
+        ⟨lam.val, mem_rectBoxLastZero_iff.mpr ⟨lam.property, h0⟩⟩) := by
   dsimp [rectBoxSuccSuccEquiv]
   split_ifs
   rfl
@@ -362,7 +369,8 @@ theorem rectBoxSuccSuccEquiv_apply_of_last_eq_zero (b a : ℕ) (lam : rectBox (b
 theorem rectBoxSuccSuccEquiv_apply_of_last_pos (b a : ℕ) (lam : rectBox (b + 1) (a + 1))
     (h1 : 1 ≤ (lam : Fin (b + 1) → ℕ) (Fin.last b)) :
     rectBoxSuccSuccEquiv b a lam =
-      Sum.inr (rectBoxLastPosEquiv b a ⟨lam.1, mem_rectBoxLastPos_iff.mpr ⟨lam.2, h1⟩⟩) := by
+      Sum.inr (rectBoxLastPosEquiv b a
+        ⟨lam.val, mem_rectBoxLastPos_iff.mpr ⟨lam.property, h1⟩⟩) := by
   dsimp [rectBoxSuccSuccEquiv]
   split_ifs with h0
   · omega
@@ -379,14 +387,15 @@ theorem sum_rectBox_succ_succ {M : Type*} [AddCommMonoid M] (b a : ℕ)
     Finset.sum_union (disjoint_rectBoxLastZero_rectBoxLastPos b a)]
   congr 1
   · rw [← Finset.sum_coe_sort (rectBoxLastZero b a), ← Finset.sum_coe_sort (rectBox b (a + 1))]
-    exact Fintype.sum_equiv (rectBoxLastZeroEquiv b a) _ (fun mu ↦ g (Fin.snoc mu.1 0)) fun lam ↦ by
-      have h0 : lam.1 (Fin.last b) = 0 := (mem_rectBoxLastZero_iff.mp lam.2).2
-      rw [rectBoxLastZeroEquiv_apply_coe, show Fin.snoc (Fin.init lam.1) 0 = lam.1 by
-        simpa [h0] using Fin.snoc_init_self lam.1]
+    exact Fintype.sum_equiv (rectBoxLastZeroEquiv b a) _ (fun mu ↦ g
+        (Fin.snoc mu.val 0)) fun lam ↦ by
+      have h0 : lam.val (Fin.last b) = 0 := (mem_rectBoxLastZero_iff.mp lam.property).2
+      rw [rectBoxLastZeroEquiv_apply_coe, show Fin.snoc (Fin.init lam.val) 0 = lam.val by
+        simpa [h0] using Fin.snoc_init_self lam.val]
   · rw [← Finset.sum_coe_sort (rectBoxLastPos b a), ← Finset.sum_coe_sort (rectBox (b + 1) a)]
-    exact Fintype.sum_equiv (rectBoxLastPosEquiv b a) _ (fun nu ↦ g (fun i ↦ nu.1 i + 1))
+    exact Fintype.sum_equiv (rectBoxLastPosEquiv b a) _ (fun nu ↦ g (fun i ↦ nu.val i + 1))
       fun lam ↦ by
-        have hlam := mem_rectBoxLastPos_iff.mp lam.2
+        have hlam := mem_rectBoxLastPos_iff.mp lam.property
         have hanti := (mem_rectBox_iff.mp hlam.1).1
         rw [rectBoxLastPosEquiv_apply_coe]
         congr 1

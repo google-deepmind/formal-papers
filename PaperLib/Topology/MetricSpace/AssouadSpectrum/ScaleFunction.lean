@@ -49,6 +49,11 @@ $\dim_{\mathrm{A}}^{\theta}(E)$ and $\dim_{\mathrm{L}}^{\theta}(E)$ in terms of 
   `MeasureTheory.not_isBallDoublingRatioOn_dirac_singleton`,
   `MeasureTheory.not_isScaleFunctionOn_dirac_singleton`,
   `Metric.assouadSpectrum_univ_real`: positive and negative witnesses.
+
+## References
+
+* Yanzhe Li, Jun Li, Shuang Liang, Manli Lou, *Assouad type dimensions of homogeneous Moran sets
+  and Cantor-like sets*, arXiv:2407.14837 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -573,10 +578,11 @@ theorem externalCoveringNumber_inter_closedBall_le_of_ballMassHomogeneousOn
       totallyBounded_iff.mp (hE_tb.subset (hPE.trans inter_subset_left)) ((r : ℝ) / 2) hr2_pos
     choose f hf using fun p : P ↦
         show ∃ z : ht_fin.toFinset, (p : X) ∈ ball (z : X) ((r : ℝ) / 2) from by
-      rcases mem_iUnion₂.mp (ht_cov p.2) with ⟨z, hzt, hpz⟩
+      rcases mem_iUnion₂.mp (ht_cov p.property) with ⟨z, hzt, hpz⟩
       exact ⟨⟨z, ht_fin.mem_toFinset.mpr hzt⟩, hpz⟩
     have : Finite P := Finite.of_injective f fun p₁ p₂ hfeq ↦ Subtype.ext <| hPsep.eq_of_mem_ball
-      p₁.2 p₂.2 (mem_ball_comm.mp (hf p₁)) (hfeq ▸ mem_ball_comm.mp (hf p₂)) (by linarith)
+      p₁.property p₂.property (mem_ball_comm.mp (hf p₁)) (hfeq ▸ mem_ball_comm.mp (hf p₂))
+          (by linarith)
     exact Set.toFinite P
   let FP : Finset X := hPfin.toFinset
   have hFP_cov : IsCover r (E ∩ closedBall x R) (FP : Set X) := by
@@ -649,7 +655,7 @@ theorem le_externalCoveringNumber_inter_ball_of_ballMassHomogeneousOn
     have : Nonempty { s : Set X // IsCover r (E ∩ ball x R) s } := ⟨⟨C', hC'_cov⟩⟩
     obtain ⟨C, hC⟩ := ENat.exists_eq_iInf
       (fun C : { s : Set X // IsCover r (E ∩ ball x R) s } ↦ (C : Set X).encard)
-    refine ⟨C, Set.encard_lt_top_iff.mp ?_, C.2, by rw [hC]; simp_rw [iInf_subtype]; rfl⟩
+    refine ⟨C, Set.encard_lt_top_iff.mp ?_, C.property, by rw [hC]; simp_rw [iInf_subtype]; rfl⟩
     simpa only [hC, iInf_lt_top, encard_lt_top_iff, Subtype.exists, exists_prop] using
       ⟨C', hC'_cov, hC'_fin⟩
   obtain ⟨D, hD_fin, hD_cov, hD_card⟩ := hex; classical
@@ -664,7 +670,7 @@ theorem le_externalCoveringNumber_inter_ball_of_ballMassHomogeneousOn
     (by rw [inter_comm, inter_comm E]; exact isOpen_ball.inter_closure :
       closure E ∩ ball x (R / 2) ⊆ closure (E ∩ ball x (R / 2))).trans
       (closure_minimal hcov_half (FC.finite_toSet.isClosed_biUnion fun _ _ ↦ isClosed_closedBall))
-  choose z hz_prop using fun y : FC ↦ (Finset.mem_filter.mp y.2).2
+  choose z hz_prop using fun y : FC ↦ (Finset.mem_filter.mp y.property).2
   have hcl_balls : closure E ∩ ball x (R / 2) ⊆ ⋃ y : FC, ball (z y) (3 * (r : ℝ)) := fun w hw ↦ by
     rcases mem_iUnion₂.mp (hcl_cov hw) with ⟨y, hyFC, hwy⟩
     refine mem_iUnion.mpr ⟨⟨y, hyFC⟩, mem_ball.mpr ?_⟩

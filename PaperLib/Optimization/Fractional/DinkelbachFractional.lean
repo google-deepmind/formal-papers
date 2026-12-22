@@ -12,6 +12,7 @@ public import Mathlib.Topology.Order.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import PaperLib.Optimization.NonlinearProgramming.Dinkelbach
 
 /-!
 # Nonlinear Fractional Programming, Dinkelbach Transform, and Surrogate Bounds
@@ -23,12 +24,14 @@ inequalities:
 
 1. **Nonlinear fractional programming and Dinkelbach's subtractive transform**:
    `PaperLib.Optimization.Dinkelbach.fractionalRatio`,
-   `PaperLib.Optimization.Dinkelbach.dinkelbachGap`, and
-   `PaperLib.Optimization.Dinkelbach.dinkelbachValue`, together with sign-equivalence
-   characterizations under positive denominators (`dinkelbachGap_nonneg_iff_ratio_ge`,
-   `dinkelbachGap_pos_iff_ratio_gt`, `dinkelbachGap_le_zero_iff_ratio_le`), Dinkelbach's global
-   maximizer equivalence (`isMaxOn_fractionalRatio_iff_dinkelbachGap`), zero optimal gap at a
-   maximizer (`dinkelbachValue_eq_zero_of_isMaxOn`), sublevel equivalence
+   `PaperLib.Optimization.Dinkelbach.dinkelbachGap` (factored onto
+   `Optimization.dinkelbachObj`), and `PaperLib.Optimization.Dinkelbach.dinkelbachValue` (factored
+   via negation onto `-Optimization.dinkelbachVal (-num) den S (-α)`), together with
+   sign-equivalence characterizations under positive denominators
+   (`dinkelbachGap_nonneg_iff_ratio_ge`, `dinkelbachGap_pos_iff_ratio_gt`,
+   `dinkelbachGap_le_zero_iff_ratio_le`), Dinkelbach's global maximizer equivalence
+   (`isMaxOn_fractionalRatio_iff_dinkelbachGap`), zero optimal gap at a maximizer
+   (`dinkelbachValue_eq_zero_of_isMaxOn`), sublevel equivalence
    (`dinkelbachValue_nonpos_iff_ratio_le`), and antitonicity in the parameter `α` under
    nonnegative denominators (`dinkelbachValue_antitone`).
 2. **Inner-surrogate / majorization-minimization Dinkelbach iteration**:
@@ -86,6 +89,12 @@ inequalities:
   `PaperLib.Optimization.Dinkelbach.cos_quadratic_upper_bound`.
 * `PaperLib.Optimization.Dinkelbach.dinkelbachGap_nonneg_iff_sharpness_neg_den`,
   `PaperLib.Optimization.Dinkelbach.dinkelbachGap_nonneg_iff_sharpness_zero_den`.
+
+## References
+
+* Zheng Shi, Huan Zhang, Shenke Zhong, Guanghua Yang, Xinrong Ye, et al., *On the Performance of
+  Variable-Rate HARQ-IR over Beckmann Fading Channels*, arXiv:2209.12976 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -116,42 +125,60 @@ theorem fractionalRatio_apply (num den : X → ℝ) (x : X) :
     fractionalRatio num den x = num x / den x :=
   rfl
 
-/-- Dinkelbach parametric subtractive gap `num x - α * den x` at parameter `α : ℝ`. -/
-@[expose] noncomputable def dinkelbachGap (num den : X → ℝ) (α : ℝ) (x : X) : ℝ :=
-  num x - α * den x
+/-- Dinkelbach parametric subtractive gap `num x - α * den x` at parameter `α : ℝ`, factored onto
+`Optimization.dinkelbachObj`. -/
+noncomputable def dinkelbachGap (num den : X → ℝ) (α : ℝ) (x : X) : ℝ :=
+  _root_.Optimization.dinkelbachObj num den α x
 
 /-- Definitional unfolding of `PaperLib.Optimization.Dinkelbach.dinkelbachGap`. -/
 theorem dinkelbachGap_def (num den : X → ℝ) (α : ℝ) (x : X) :
     dinkelbachGap num den α x = num x - α * den x :=
-  rfl
+  _root_.Optimization.dinkelbachObj_apply num den α x
 
 /-- Evaluation of `PaperLib.Optimization.Dinkelbach.dinkelbachGap`. -/
 @[simp, grind =]
 theorem dinkelbachGap_apply (num den : X → ℝ) (α : ℝ) (x : X) :
     dinkelbachGap num den α x = num x - α * den x :=
-  rfl
+  _root_.Optimization.dinkelbachObj_apply num den α x
 
 /-- Dinkelbach parametric optimal value `F(α) = sSup ((fun x ↦ num x - α * den x) '' S)` on a
-feasible set `S : Set X`. -/
-@[expose] noncomputable def dinkelbachValue (num den : X → ℝ) (S : Set X) (α : ℝ) : ℝ :=
-  sSup ((fun x ↦ num x - α * den x) '' S)
+feasible set `S : Set X`, factored onto `Optimization.dinkelbachVal`. -/
+noncomputable def dinkelbachValue (num den : X → ℝ) (S : Set X) (α : ℝ) : ℝ :=
+  -_root_.Optimization.dinkelbachVal (-num) den S (-α)
 
 /-- Definitional unfolding of `PaperLib.Optimization.Dinkelbach.dinkelbachValue`. -/
 theorem dinkelbachValue_def (num den : X → ℝ) (S : Set X) (α : ℝ) :
-    dinkelbachValue num den S α = sSup ((fun x ↦ num x - α * den x) '' S) :=
-  rfl
+    dinkelbachValue num den S α = sSup ((fun x ↦ num x - α * den x) '' S) := by
+  rw [dinkelbachValue, _root_.Optimization.dinkelbachVal_def, ← Real.sSup_neg]
+  congr 1; ext y
+  simp only [Set.mem_neg, Set.mem_image, _root_.Optimization.dinkelbachObj_apply, Pi.neg_apply]
+  constructor
+  · rintro ⟨x, hx, h⟩; exact ⟨x, hx, by linarith⟩
+  · rintro ⟨x, hx, rfl⟩; exact ⟨x, hx, by ring⟩
+
+private lemma dinkelbachObj_neg_eq (num den : X → ℝ) (α : ℝ) (x : X) :
+    -_root_.Optimization.dinkelbachObj (-num) den (-α) x = dinkelbachGap num den α x := by
+  rw [dinkelbachGap_apply, _root_.Optimization.dinkelbachObj_apply, Pi.neg_apply]; ring
+
+private lemma image_dinkelbachObj_neg_eq (num den : X → ℝ) (S : Set X) (α : ℝ) :
+    _root_.Optimization.dinkelbachObj (-num) den (-α) '' S =
+      Neg.neg '' ((fun x ↦ num x - α * den x) '' S) := by
+  ext y; simp only [Set.mem_image, _root_.Optimization.dinkelbachObj_apply, Pi.neg_apply]
+  constructor
+  · rintro ⟨x, hx, rfl⟩; exact ⟨num x - α * den x, ⟨x, hx, rfl⟩, by ring⟩
+  · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨x, hx, by ring⟩
 
 /-- Dinkelbach value over the empty feasible set vanishes in `ℝ`. -/
 @[simp, grind =]
 theorem dinkelbachValue_empty (num den : X → ℝ) (α : ℝ) :
     dinkelbachValue num den ∅ α = 0 := by
-  simp [dinkelbachValue_def]
+  rw [dinkelbachValue, _root_.Optimization.dinkelbachVal_empty, neg_zero]
 
 /-- Dinkelbach value over a singleton `{x}` evaluates to `num x - α * den x`. -/
 @[simp, grind =]
 theorem dinkelbachValue_singleton (num den : X → ℝ) (x : X) (α : ℝ) :
     dinkelbachValue num den {x} α = num x - α * den x := by
-  simp [dinkelbachValue_def]
+  rw [dinkelbachValue, _root_.Optimization.dinkelbachVal_singleton, Pi.neg_apply]; ring
 
 /-- Evaluation of `dinkelbachGap` at parameter `α = 0`. -/
 theorem dinkelbachGap_zero (num den : X → ℝ) (x : X) :
@@ -161,43 +188,43 @@ theorem dinkelbachGap_zero (num den : X → ℝ) (x : X) :
 /-- At any point `x` with `den x ≠ 0`, the Dinkelbach gap evaluated at `fractionalRatio num den x`
 vanishes identically. -/
 theorem dinkelbachGap_self {num den : X → ℝ} {x : X} (hx : den x ≠ 0) :
-    dinkelbachGap num den (fractionalRatio num den x) x = 0 := by
-  simp [div_mul_cancel₀ _ hx]
+    dinkelbachGap num den (fractionalRatio num den x) x = 0 :=
+  _root_.Optimization.dinkelbachObj_div_self num hx
 
 /-- Sign equivalence for nonnegativity: when `0 < den x`, `0 ≤ num x - α * den x` if and only if
 `α ≤ num x / den x`. -/
 theorem dinkelbachGap_nonneg_iff_ratio_ge {num den : X → ℝ} {α : ℝ} {x : X}
     (hx : 0 < den x) :
-    0 ≤ dinkelbachGap num den α x ↔ α ≤ fractionalRatio num den x := by
-  rw [dinkelbachGap_def, fractionalRatio_def, sub_nonneg, le_div_iff₀ hx]
+    0 ≤ dinkelbachGap num den α x ↔ α ≤ fractionalRatio num den x :=
+  _root_.Optimization.dinkelbachObj_nonneg_iff hx
 
 /-- Sign equivalence for strict positivity: when `0 < den x`, `0 < num x - α * den x` if and only
 if `α < num x / den x`. -/
 theorem dinkelbachGap_pos_iff_ratio_gt {num den : X → ℝ} {α : ℝ} {x : X}
     (hx : 0 < den x) :
-    0 < dinkelbachGap num den α x ↔ α < fractionalRatio num den x := by
-  rw [dinkelbachGap_def, fractionalRatio_def, sub_pos, lt_div_iff₀ hx]
+    0 < dinkelbachGap num den α x ↔ α < fractionalRatio num den x :=
+  _root_.Optimization.dinkelbachObj_pos_iff hx
 
 /-- Sign equivalence for nonpositivity: when `0 < den x`, `num x - α * den x ≤ 0` if and only if
 `num x / den x ≤ α`. -/
 theorem dinkelbachGap_le_zero_iff_ratio_le {num den : X → ℝ} {α : ℝ} {x : X}
     (hx : 0 < den x) :
-    dinkelbachGap num den α x ≤ 0 ↔ fractionalRatio num den x ≤ α := by
-  rw [dinkelbachGap_def, fractionalRatio_def, sub_nonpos, div_le_iff₀ hx]
+    dinkelbachGap num den α x ≤ 0 ↔ fractionalRatio num den x ≤ α :=
+  _root_.Optimization.dinkelbachObj_nonpos_iff hx
 
 /-- Sign equivalence for strict negativity: when `0 < den x`, `num x - α * den x < 0` if and only
 if `num x / den x < α`. -/
 theorem dinkelbachGap_lt_zero_iff_ratio_lt {num den : X → ℝ} {α : ℝ} {x : X}
     (hx : 0 < den x) :
-    dinkelbachGap num den α x < 0 ↔ fractionalRatio num den x < α := by
-  rw [dinkelbachGap_def, fractionalRatio_def, sub_neg, div_lt_iff₀ hx]
+    dinkelbachGap num den α x < 0 ↔ fractionalRatio num den x < α :=
+  _root_.Optimization.dinkelbachObj_neg_iff hx
 
 /-- Sign equivalence for vanishing: when `0 < den x`, `num x - α * den x = 0` if and only if
 `num x / den x = α`. -/
 theorem dinkelbachGap_eq_zero_iff_ratio_eq {num den : X → ℝ} {α : ℝ} {x : X}
     (hx : 0 < den x) :
-    dinkelbachGap num den α x = 0 ↔ fractionalRatio num den x = α := by
-  rw [dinkelbachGap_def, fractionalRatio_def, sub_eq_zero, div_eq_iff hx.ne', eq_comm]
+    dinkelbachGap num den α x = 0 ↔ fractionalRatio num den x = α :=
+  _root_.Optimization.dinkelbachObj_eq_zero_iff hx
 
 /-- **Dinkelbach's fundamental equivalence**: when `den` is strictly positive on `S`, a point
 `xStar ∈ S` maximizes the fractional ratio `num x / den x` on `S` if and only if `xStar` maximizes
@@ -206,11 +233,17 @@ theorem isMaxOn_fractionalRatio_iff_dinkelbachGap {num den : X → ℝ} {S : Set
     (hxStar : xStar ∈ S) (hden : ∀ x ∈ S, 0 < den x) :
     IsMaxOn (fractionalRatio num den) S xStar ↔
       IsMaxOn (dinkelbachGap num den (fractionalRatio num den xStar)) S xStar := by
-  have hself : dinkelbachGap num den (fractionalRatio num den xStar) xStar = 0 :=
-    dinkelbachGap_self (hden xStar hxStar).ne'
-  simp only [IsMaxOn, IsMaxFilter, Filter.eventually_principal]
-  refine forall₂_congr fun x hx ↦ ?_
-  rw [hself, dinkelbachGap_le_zero_iff_ratio_le (hden x hx)]
+  have heq := _root_.Optimization.isMinOn_div_iff_isMinOn_dinkelbachObj (f := -num) hden hxStar
+  have h1 : IsMaxOn (fractionalRatio num den) S xStar ↔
+      IsMinOn (fun x ↦ (-num) x / den x) S xStar := by
+    simp only [isMaxOn_iff, isMinOn_iff, fractionalRatio_apply, Pi.neg_apply, neg_div,
+      neg_le_neg_iff]
+  have h2 : IsMinOn
+      (_root_.Optimization.dinkelbachObj (-num) den ((-num) xStar / den xStar)) S xStar ↔
+      IsMaxOn (dinkelbachGap num den (fractionalRatio num den xStar)) S xStar := by
+    rw [show (-num) xStar / den xStar = -fractionalRatio num den xStar by simp [neg_div]]
+    simp only [isMinOn_iff, isMaxOn_iff, ← dinkelbachObj_neg_eq, neg_le_neg_iff]
+  exact h1.trans (heq.trans h2)
 
 /-- At any global maximizer `xStar ∈ S` of `fractionalRatio num den` (with `0 < den` on `S`), the
 Dinkelbach optimal value function vanishes at `αStar = fractionalRatio num den xStar`. -/
@@ -218,18 +251,15 @@ theorem dinkelbachValue_eq_zero_of_isMaxOn {num den : X → ℝ} {S : Set X} {xS
     (hxStar : xStar ∈ S) (hden : ∀ x ∈ S, 0 < den x)
     (hmax : IsMaxOn (fractionalRatio num den) S xStar) :
     dinkelbachValue num den S (fractionalRatio num den xStar) = 0 := by
-  set αStar := fractionalRatio num den xStar
-  have hgap : IsMaxOn (dinkelbachGap num den αStar) S xStar :=
+  have hgap : IsMaxOn (dinkelbachGap num den (fractionalRatio num den xStar)) S xStar :=
     (isMaxOn_fractionalRatio_iff_dinkelbachGap hxStar hden).mp hmax
-  have hself : dinkelbachGap num den αStar xStar = 0 :=
-    dinkelbachGap_self (hden xStar hxStar).ne'
-  have hbdd : BddAbove ((fun x ↦ num x - αStar * den x) '' S) :=
-    ⟨0, by rintro _ ⟨x, hx, rfl⟩; exact (hgap hx).trans_eq hself⟩
-  rw [dinkelbachValue_def]
-  refine le_antisymm (csSup_le ⟨0, ⟨xStar, hxStar, hself⟩⟩ ?_) ?_
-  · rintro _ ⟨x, hx, rfl⟩
-    exact (hgap hx).trans_eq hself
-  · exact le_csSup hbdd ⟨xStar, hxStar, hself⟩
+  have hmin : IsMinOn (_root_.Optimization.dinkelbachObj (-num) den
+      (-fractionalRatio num den xStar)) S xStar := by
+    rw [isMinOn_iff]; intro x hx
+    rw [← neg_le_neg_iff, dinkelbachObj_neg_eq, dinkelbachObj_neg_eq]
+    exact hgap hx
+  rw [dinkelbachValue, _root_.Optimization.IsMinOn.dinkelbachVal_eq hxStar hmin,
+    dinkelbachObj_neg_eq, dinkelbachGap_self (hden xStar hxStar).ne']
 
 /-- **Dinkelbach sublevel characterization**: when `S` is nonempty, `den` is strictly positive on
 `S`, and `(fun x ↦ num x - α * den x) '' S` is bounded above, `dinkelbachValue num den S α ≤ 0` if
@@ -238,9 +268,14 @@ theorem dinkelbachValue_nonpos_iff_ratio_le {num den : X → ℝ} {S : Set X} {�
     (hS : S.Nonempty) (hbdd : BddAbove ((fun x ↦ num x - α * den x) '' S))
     (hden : ∀ x ∈ S, 0 < den x) :
     dinkelbachValue num den S α ≤ 0 ↔ ∀ x ∈ S, fractionalRatio num den x ≤ α := by
-  rw [dinkelbachValue_def, csSup_le_iff hbdd (hS.image _)]
-  simp only [Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-  exact forall₂_congr fun x hx ↦ dinkelbachGap_le_zero_iff_ratio_le (hden x hx)
+  have hbdd_neg : BddBelow (_root_.Optimization.dinkelbachObj (-num) den (-α) '' S) := by
+    rw [image_dinkelbachObj_neg_eq]
+    obtain ⟨B, hB⟩ := hbdd
+    exact ⟨-B, by rintro _ ⟨y, hy, rfl⟩; exact neg_le_neg (hB hy)⟩
+  rw [dinkelbachValue, neg_nonpos, _root_.Optimization.le_dinkelbachVal_iff hS hbdd_neg]
+  exact forall₂_congr fun x hx ↦ by
+    simp only [_root_.Optimization.dinkelbachObj_nonneg_iff (hden x hx), Pi.neg_apply, neg_div,
+      neg_le_neg_iff, fractionalRatio_apply]
 
 /-- Strict positivity of `dinkelbachValue` whenever some feasible point achieves ratio strictly
 greater than `α`. -/
@@ -248,8 +283,14 @@ theorem dinkelbachValue_pos_of_lt_ratio {num den : X → ℝ} {S : Set X} {α : 
     (hbdd : BddAbove ((fun x ↦ num x - α * den x) '' S))
     {x : X} (hx : x ∈ S) (hden : 0 < den x) (hlt : α < fractionalRatio num den x) :
     0 < dinkelbachValue num den S α := by
-  have hpos : 0 < num x - α * den x := (dinkelbachGap_pos_iff_ratio_gt hden).mpr hlt
-  exact hpos.trans_le (le_csSup hbdd ⟨x, hx, rfl⟩)
+  have hbdd_neg : BddBelow (_root_.Optimization.dinkelbachObj (-num) den (-α) '' S) := by
+    rw [image_dinkelbachObj_neg_eq]
+    obtain ⟨B, hB⟩ := hbdd
+    exact ⟨-B, by rintro _ ⟨y, hy, rfl⟩; exact neg_le_neg (hB hy)⟩
+  have hlt' : _root_.Optimization.dinkelbachObj (-num) den (-α) x < 0 :=
+    (_root_.Optimization.dinkelbachObj_neg_iff hden).mpr (by simpa [neg_div] using neg_lt_neg hlt)
+  rw [dinkelbachValue, neg_pos]
+  exact (_root_.Optimization.dinkelbachVal_le_of_mem hbdd_neg hx).trans_lt hlt'
 
 /-- **Antitonicity of the Dinkelbach value function**: when `S` is nonempty and `0 ≤ den x` for
 all `x ∈ S`, `α₁ ≤ α₂` implies `dinkelbachValue num den S α₂ ≤ dinkelbachValue num den S α₁`. -/
@@ -258,11 +299,12 @@ theorem dinkelbachValue_antitone {num den : X → ℝ} {S : Set X} {α₁ α₂ 
     (hbdd₁ : BddAbove ((fun x ↦ num x - α₁ * den x) '' S))
     (hα : α₁ ≤ α₂) :
     dinkelbachValue num den S α₂ ≤ dinkelbachValue num den S α₁ := by
-  rw [dinkelbachValue_def, dinkelbachValue_def]
-  refine csSup_le (hS.image _) ?_
-  rintro _ ⟨x, hx, rfl⟩
-  have hmul : α₁ * den x ≤ α₂ * den x := mul_le_mul_of_nonneg_right hα (hden x hx)
-  exact (sub_le_sub_left hmul (num x)).trans (le_csSup hbdd₁ ⟨x, hx, rfl⟩)
+  have hbdd_neg : BddBelow (_root_.Optimization.dinkelbachObj (-num) den (-α₁) '' S) := by
+    rw [image_dinkelbachObj_neg_eq]
+    obtain ⟨B, hB⟩ := hbdd₁
+    exact ⟨-B, by rintro _ ⟨y, hy, rfl⟩; exact neg_le_neg (hB hy)⟩
+  rw [dinkelbachValue, dinkelbachValue, neg_le_neg_iff]
+  exact _root_.Optimization.dinkelbachVal_le_of_le hS hden hbdd_neg (neg_le_neg hα)
 
 end Transform
 

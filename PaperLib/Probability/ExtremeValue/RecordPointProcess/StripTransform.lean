@@ -23,6 +23,11 @@ canonical record-value Poisson theorem.
 
 - `ProbabilityTheory.singleStrip_integral_identity`: single-strip exponential-horizon transform
   integrating the finite-box Poisson record PGF against `expMeasure (Real.exp (-b))`.
+
+## References
+
+* Boyuan Zhao, *On record behaviours of returns for interval maps*, arXiv:2610.39928 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,7 +230,7 @@ theorem singleStrip_integral_identity {a b : ℝ} (hab : a < b)
           ∫⁻ t : Set.Ioi (0 : ℝ),
             {t | ξ (Iio t ×ˢ Ioc a b) = 0}.indicator 1 t ∂timeLebesgue := by
         let ratPos : {q : ℚ // 0 < q} → Set.Ioi (0 : ℝ) := fun q ↦
-          ⟨(q.1 : ℝ), show (0 : ℝ) < (q.1 : ℝ) by exact_mod_cast q.2⟩
+          ⟨(q.val : ℝ), show (0 : ℝ) < (q.val : ℝ) by exact_mod_cast q.property⟩
         let S : Set (Measure (Set.Ioi (0 : ℝ) × ℝ) × Set.Ioi (0 : ℝ)) :=
           {p | p.1 (Iio p.2 ×ˢ Ioc a b) = 0}
         have hS : MeasurableSet S := by
@@ -249,7 +254,7 @@ theorem singleStrip_integral_identity {a b : ℝ} (hab : a < b)
                 · rintro ⟨hrt, hzu⟩
                   obtain ⟨q, hrq, hqt⟩ := exists_rat_btwn (show (r : ℝ) < t from hrt)
                   have hqpos : (0 : ℚ) < q := by
-                    have : (0 : ℝ) < (q : ℝ) := lt_trans r.2 hrq
+                    have : (0 : ℝ) < (q : ℝ) := lt_trans r.property hrq
                     exact_mod_cast this
                   exact ⟨⟨q, hqpos⟩, hqt, hrq, hzu⟩
                 · rintro ⟨q, hqt, hrq, hzu⟩

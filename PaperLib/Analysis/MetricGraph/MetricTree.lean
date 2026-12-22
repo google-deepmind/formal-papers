@@ -385,29 +385,30 @@ variable {V BEdge Ray : Type*} (G : MetricGraph V BEdge Ray) (u : V) (e₀ : BEd
 /-- Delete vertex `u` and bounded edge `e₀` from `G`, assuming every other bounded edge avoids `u`,
 yielding a rayless graph (`Ray := Empty`). -/
 def deleteLeaf : MetricGraph {v : V // v ≠ u} {e : BEdge // e ≠ e₀} Empty where
-  src e := ⟨G.src e.1, (hinc e.1 e.2).1⟩
-  tgt e := ⟨G.tgt e.1, (hinc e.1 e.2).2⟩
-  edgeLenPos e := G.edgeLenPos e.1
+  src e := ⟨G.src e.val, (hinc e.val e.property).1⟩
+  tgt e := ⟨G.tgt e.val, (hinc e.val e.property).2⟩
+  edgeLenPos e := G.edgeLenPos e.val
   rayOrigin := Empty.elim
 
 lemma deleteLeaf_def :
     G.deleteLeaf u e₀ hinc =
-      ⟨fun e ↦ ⟨G.src e.1, (hinc e.1 e.2).1⟩, fun e ↦ ⟨G.tgt e.1, (hinc e.1 e.2).2⟩,
-       fun e ↦ G.edgeLenPos e.1, Empty.elim⟩ := rfl
+      ⟨fun e ↦ ⟨G.src e.val, (hinc e.val e.property).1⟩, fun e ↦ ⟨G.tgt e.val,
+          (hinc e.val e.property).2⟩,
+       fun e ↦ G.edgeLenPos e.val, Empty.elim⟩ := rfl
 
 @[simp, grind =] lemma deleteLeaf_src (e : {e : BEdge // e ≠ e₀}) :
-    ((G.deleteLeaf u e₀ hinc).src e).1 = G.src e.1 := rfl
+    ((G.deleteLeaf u e₀ hinc).src e).val = G.src e.val := rfl
 
 @[simp, grind =] lemma deleteLeaf_tgt (e : {e : BEdge // e ≠ e₀}) :
-    ((G.deleteLeaf u e₀ hinc).tgt e).1 = G.tgt e.1 := rfl
+    ((G.deleteLeaf u e₀ hinc).tgt e).val = G.tgt e.val := rfl
 
 @[simp, grind =] lemma deleteLeaf_edgeLen (e : {e : BEdge // e ≠ e₀}) :
-    (G.deleteLeaf u e₀ hinc).edgeLen e = G.edgeLen e.1 := rfl
+    (G.deleteLeaf u e₀ hinc).edgeLen e = G.edgeLen e.val := rfl
 
 /-- Canonical combinatorial isomorphism identifying the leaf-attached graph
 `(G.deleteLeaf u e₀ hinc).attachLeafSegment w (G.edgeLen e₀) _` with `G`. -/
 noncomputable def deleteLeafAttachCombIso [IsEmpty Ray]
-    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.1, u)) :
+    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.val, u)) :
     ((G.deleteLeaf u e₀ hinc).attachLeafSegment w (G.edgeLen e₀) (G.edgeLen_pos e₀)).CombIso G where
   vEquiv := by
     classical
@@ -415,7 +416,7 @@ noncomputable def deleteLeafAttachCombIso [IsEmpty Ray]
       { toFun := Sum.elim Subtype.val (fun _ ↦ u)
         invFun := fun v ↦ if hv : v = u then .inr ⟨true, by decide⟩ else .inl ⟨v, hv⟩
         left_inv := fun x ↦ by
-          rcases x with v | ⟨b, hb⟩; · simp [v.2]
+          rcases x with v | ⟨b, hb⟩; · simp [v.property]
           · cases b; · exact absurd rfl hb
             · simp
         right_inv := fun v ↦ by by_cases hv : v = u <;> simp [hv] }
@@ -426,7 +427,7 @@ noncomputable def deleteLeafAttachCombIso [IsEmpty Ray]
         invFun := fun e ↦ if he : e = e₀ then .inr () else .inl ⟨e, he⟩
         left_inv := fun x ↦ by
           rcases x with e | ⟨⟩
-          · simp [e.2]
+          · simp [e.property]
           · simp
         right_inv := fun e ↦ by by_cases he : e = e₀ <;> simp [he] }
   rayEquiv := Equiv.equivOfIsEmpty Empty Ray
@@ -445,34 +446,34 @@ noncomputable def deleteLeafAttachCombIso [IsEmpty Ray]
   rayOrigin_eq := fun r ↦ r.elim
 
 lemma deleteLeafAttachCombIso_def [IsEmpty Ray]
-    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.1, u)) :
+    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.val, u)) :
     ⇑(deleteLeafAttachCombIso G u e₀ hinc w he₀).vEquiv = Sum.elim Subtype.val (fun _ ↦ u) ∧
       ⇑(deleteLeafAttachCombIso G u e₀ hinc w he₀).bEdgeEquiv =
         Sum.elim Subtype.val (fun _ ↦ e₀) := ⟨rfl, rfl⟩
 
 @[simp, grind =] lemma deleteLeafAttachCombIso_bEdgeEquiv_inl [IsEmpty Ray]
-    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.1, u))
+    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.val, u))
     (e : {e : BEdge // e ≠ e₀}) :
-    (deleteLeafAttachCombIso G u e₀ hinc w he₀).bEdgeEquiv (.inl e) = e.1 := rfl
+    (deleteLeafAttachCombIso G u e₀ hinc w he₀).bEdgeEquiv (.inl e) = e.val := rfl
 
 @[simp, grind =] lemma deleteLeafAttachCombIso_bEdgeEquiv_inr [IsEmpty Ray]
-    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.1, u)) :
+    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.val, u)) :
     (deleteLeafAttachCombIso G u e₀ hinc w he₀).bEdgeEquiv (.inr ()) = e₀ := rfl
 
 @[simp, grind =] lemma deleteLeafAttachCombIso_vEquiv_inl [IsEmpty Ray]
-    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.1, u))
+    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.val, u))
     (v : {v : V // v ≠ u}) :
-    (deleteLeafAttachCombIso G u e₀ hinc w he₀).vEquiv (.inl v) = v.1 := rfl
+    (deleteLeafAttachCombIso G u e₀ hinc w he₀).vEquiv (.inl v) = v.val := rfl
 
 @[simp, grind =] lemma deleteLeafAttachCombIso_vEquiv_inr [IsEmpty Ray]
-    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.1, u))
+    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.val, u))
     (b : {b : Bool // b ≠ false}) :
     (deleteLeafAttachCombIso G u e₀ hinc w he₀).vEquiv (.inr b) = u := rfl
 
 /-- Explicit global surjective isometry identifying
 `((G.deleteLeaf u e₀ hinc).attachLeafSegment w (G.edgeLen e₀) _).Point` with `G.Point`. -/
 noncomputable def deleteLeafAttachIsometryEquiv [IsEmpty Ray] [Fact G.IsPreconnected]
-    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.1, u))
+    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.val, u))
     [Fact ((G.deleteLeaf u e₀ hinc).attachLeafSegment w (G.edgeLen e₀)
       (G.edgeLen_pos e₀)).IsPreconnected] :
     ((G.deleteLeaf u e₀ hinc).attachLeafSegment w (G.edgeLen e₀) (G.edgeLen_pos e₀)).Point ≃ᵢ
@@ -480,7 +481,7 @@ noncomputable def deleteLeafAttachIsometryEquiv [IsEmpty Ray] [Fact G.IsPreconne
   (deleteLeafAttachCombIso G u e₀ hinc w he₀).toIsometryEquiv
 
 lemma deleteLeafAttachIsometryEquiv_def [IsEmpty Ray] [Fact G.IsPreconnected]
-    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.1, u))
+    (w : {v : V // v ≠ u}) (he₀ : s(G.src e₀, G.tgt e₀) = s(w.val, u))
     [Fact ((G.deleteLeaf u e₀ hinc).attachLeafSegment w (G.edgeLen e₀)
       (G.edgeLen_pos e₀)).IsPreconnected] :
     deleteLeafAttachIsometryEquiv G u e₀ hinc w he₀ =
@@ -568,7 +569,8 @@ theorem deleteLeaf_isPreconnected {V BEdge Ray : Type*} {G : MetricGraph V BEdge
     (hinc : ∀ e : BEdge, e ≠ e₀ → G.src e ≠ u ∧ G.tgt e ≠ u)
     (hloop : G.src e₀ ≠ G.tgt e₀) (he₀ : G.src e₀ = u ∨ G.tgt e₀ = u) :
     (G.deleteLeaf u e₀ hinc).IsPreconnected := fun x y ↦ by
-  obtain ⟨p⟩ := hpre x.1 y.1; exact exists_walk_deleteLeaf hinc hloop he₀ p x.2 y.2
+  obtain ⟨p⟩ := hpre x.val y.val; exact exists_walk_deleteLeaf hinc hloop he₀ p x.property
+      y.property
 
 /-- Deleting a non-loop leaf `(u, e₀)` preserves connectedness. -/
 theorem deleteLeaf_isConnected {V BEdge Ray : Type*} {G : MetricGraph V BEdge Ray}
@@ -611,7 +613,7 @@ theorem IsMetricTree.exists_leaf_peeling {V BEdge Ray : Type*} {G : MetricGraph 
   have hinc : ∀ e : BEdge, e ≠ e₀ → G.src e ≠ u ∧ G.tgt e ≠ u :=
     fun e hne ↦ hu.incident_ne he₀ hne
   have hloop : G.src e₀ ≠ G.tgt e₀ := hT.src_ne_tgt e₀
-  have hsym : ∃ w : {v : V // v ≠ u}, s(G.src e₀, G.tgt e₀) = s(w.1, u) := by
+  have hsym : ∃ w : {v : V // v ≠ u}, s(G.src e₀, G.tgt e₀) = s(w.val, u) := by
     rcases he₀ with hs | ht
     · refine ⟨⟨G.tgt e₀, fun h ↦ hloop (hs.trans h.symm)⟩, ?_⟩
       change s(G.src e₀, G.tgt e₀) = s(G.tgt e₀, u); rw [hs, Sym2.eq_swap]

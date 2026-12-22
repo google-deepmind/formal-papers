@@ -54,6 +54,11 @@ frame $L$:
   `LSubgroup.normalClosure_le_of_isNormalIn`, `LSubgroup.conjPt_le_normalClosure`,
   `LSubgroup.normalClosureSeries`, `LSubgroup.IsSubnormalIn`, `LSubgroup.IsSubnormalIn.le`,
   `LSubgroup.isSubnormalIn_iff_exists_ascending_chain`.
+
+## References
+
+* Iffat Jahan, Ananya Manas, *Pronormal L-subgroups of an L-group*, arXiv:2506.21652 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

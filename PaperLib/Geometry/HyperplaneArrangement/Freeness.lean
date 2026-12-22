@@ -323,19 +323,19 @@ private lemma isFreeCoord_of_prod_empty_essential [DecidableEq σ₁] [Decidable
         · exact absurd h2 (Finset.notMem_empty _)
     have hspan := span_eq_logDerSubmodule_of_associated_det (fun j ↦ (hθd j).1) hdet
     have hex_c : ∀ k : σ₂, ∃ c : J₀ → K, ∀ l : σ₂,
-        ∑ j : J₀, c j * MvPolynomial.eval (0 : σ₁ ⊕ σ₂ → K) (θ j.1 (X (Sum.inr l))) =
+        ∑ j : J₀, c j * MvPolynomial.eval (0 : σ₁ ⊕ σ₂ → K) (θ j.val (X (Sum.inr l))) =
           if l = k then 1 else 0 := fun k ↦ by
       obtain ⟨p, hp⟩ := (Submodule.mem_span_range_iff_exists_fun
         (MvPolynomial (σ₁ ⊕ σ₂) K)).mp (hspan.symm ▸ hinr_mem k)
       have hp0 := congrArg (homogComponentDeriv 0) hp
       rw [homogComponentDeriv_of_isHomogeneousDeriv (isHomogeneousDeriv_pderiv (Sum.inr k)),
         homogComponentDeriv_sum] at hp0
-      refine ⟨fun j ↦ MvPolynomial.eval (0 : σ₁ ⊕ σ₂ → K) (p j.1), fun l ↦ ?_⟩
+      refine ⟨fun j ↦ MvPolynomial.eval (0 : σ₁ ⊕ σ₂ → K) (p j.val), fun l ↦ ?_⟩
       have heval := congrArg (fun D ↦ MvPolynomial.eval (0 : σ₁ ⊕ σ₂ → K) (D (X (Sum.inr l)))) hp0
       rw [deriv_sum_apply, map_sum] at heval
       have hsub : ∑ j : σ₁ ⊕ σ₂, MvPolynomial.eval 0 (homogComponentDeriv 0 (p j • θ j)
-          (X (Sum.inr l))) = ∑ j : J₀, MvPolynomial.eval 0 (p j.1) *
-          MvPolynomial.eval 0 (θ j.1 (X (Sum.inr l))) := by
+          (X (Sum.inr l))) = ∑ j : J₀, MvPolynomial.eval 0 (p j.val) *
+          MvPolynomial.eval 0 (θ j.val (X (Sum.inr l))) := by
         rw [← Finset.sum_subset (Finset.subset_univ J₀) (fun j _ hj ↦ by
           have hdpos : ¬ (d j ≤ 0) := fun h ↦
             hj (Finset.mem_filter.mpr ⟨Finset.mem_univ j, by omega⟩)
@@ -343,11 +343,12 @@ private lemma isFreeCoord_of_prod_empty_essential [DecidableEq σ₁] [Decidable
             ite_eq_right_iff.mpr fun h ↦ absurd h hdpos]; simp)]
         rw [← Finset.sum_coe_sort J₀]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [homogComponentDeriv_smul_self (p j) ((Finset.mem_filter.mp j.2).2 ▸ (hθd j.1).2)]; simp
+        rw [homogComponentDeriv_smul_self (p j) ((Finset.mem_filter.mp j.property).2 ▸
+            (hθd j.val).2)]; simp
       rw [hsub] at heval; simpa [MvPolynomial.pderiv_X, Pi.single_apply, eq_comm] using heval
     choose Cmat hCmat using hex_c
     let Lmat : Matrix σ₂ J₀ K := Matrix.of fun l j ↦
-      MvPolynomial.eval (0 : σ₁ ⊕ σ₂ → K) (θ j.1 (X (Sum.inr l)))
+      MvPolynomial.eval (0 : σ₁ ⊕ σ₂ → K) (θ j.val (X (Sum.inr l)))
     let Rmat : Matrix J₀ σ₂ K := Matrix.of fun j k ↦ Cmat k j
     have hLR : Lmat * Rmat = 1 := Matrix.ext fun l k ↦ by
       rw [Matrix.mul_apply, Matrix.one_apply, ← hCmat k l]
@@ -365,16 +366,16 @@ private lemma isFreeCoord_of_prod_empty_essential [DecidableEq σ₁] [Decidable
   let e1 : σ₁ ≃ {j // j ∈ Jp} := Fintype.equivOfCardEq (by simp [hJp_card])
   let e2 : σ₂ ≃ {j // j ∈ J₀} := Fintype.equivOfCardEq (by simp [hJ₀_card])
   let ρ : (σ₁ ⊕ σ₂) ≃ (σ₁ ⊕ σ₂) := Equiv.ofBijective
-    (Sum.elim (fun i ↦ (e1 i).1) (fun k ↦ (e2 k).1))
+    (Sum.elim (fun i ↦ (e1 i).val) (fun k ↦ (e2 k).val))
     ⟨by
         rintro (i₁ | k₁) (i₂ | k₂) h
         · exact congrArg Sum.inl (e1.injective (Subtype.ext h))
-        · have heq : (e1 i₁).1 = (e2 k₂).1 := h
-          exact absurd (heq.symm ▸ (Finset.mem_filter.mp (e2 k₂).2).2)
-            (Finset.mem_filter.mp (e1 i₁).2).2
-        · have heq : (e2 k₁).1 = (e1 i₂).1 := h
-          exact absurd (heq ▸ (Finset.mem_filter.mp (e2 k₁).2).2)
-            (Finset.mem_filter.mp (e1 i₂).2).2
+        · have heq : (e1 i₁).val = (e2 k₂).val := h
+          exact absurd (heq.symm ▸ (Finset.mem_filter.mp (e2 k₂).property).2)
+            (Finset.mem_filter.mp (e1 i₁).property).2
+        · have heq : (e2 k₁).val = (e1 i₂).val := h
+          exact absurd (heq ▸ (Finset.mem_filter.mp (e2 k₁).property).2)
+            (Finset.mem_filter.mp (e1 i₂).property).2
         · exact congrArg Sum.inr (e2.injective (Subtype.ext h)),
       fun s ↦ by
         by_cases h : d s = 0
@@ -391,7 +392,7 @@ private lemma isFreeCoord_of_prod_empty_essential [DecidableEq σ₁] [Decidable
         | inr j =>
           simp only [Matrix.submatrix_apply, id_eq, saitoMatrix_apply,
             Matrix.fromBlocks_apply₁₂, Matrix.zero_apply]
-          exact hdeg0 _ (hθd _).1 ((Finset.mem_filter.mp (e2 j).2).2 ▸ (hθd _).2) i
+          exact hdeg0 _ (hθd _).1 ((Finset.mem_filter.mp (e2 j).property).2 ▸ (hθd _).2) i
       | inr i => cases j with
         | inl j => simp [saitoMatrix_apply, Cmat]
         | inr j => simp [saitoMatrix_apply, Dmat]
@@ -406,7 +407,7 @@ private lemma isFreeCoord_of_prod_empty_essential [DecidableEq σ₁] [Decidable
     rw [Matrix.det_apply]; refine MvPolynomial.IsHomogeneous.sum _ _ _ fun π _ ↦ ?_
     have hprod : (∏ j : σ₂, Dmat (π j) j).IsHomogeneous 0 := by
       simpa using MvPolynomial.IsHomogeneous.prod Finset.univ (fun j ↦ Dmat (π j) j) (fun _ ↦ 0)
-        fun j _ ↦ isHomogeneousDeriv_iff.mp ((Finset.mem_filter.mp (e2 j).2).2 ▸ (hθd _).2)
+        fun j _ ↦ isHomogeneousDeriv_iff.mp ((Finset.mem_filter.mp (e2 j).property).2 ▸ (hθd _).2)
           (Sum.inr (π j))
     rcases Int.units_eq_one_or (Equiv.Perm.sign π) with h | h <;> rw [h]
     · simpa using hprod
@@ -645,12 +646,12 @@ private lemma exists_homog_generating_set [Fintype σ] (A : Finset (ℙ K (Dual 
     G.biUnion fun g ↦ (Finset.range (Finset.univ.sup (fun i ↦ (g (X i)).totalDegree) + 1)).image
       fun k ↦ (g, k)
   let eqv := pairs.equivFin
-  have hfst : ∀ j : Fin pairs.card, (eqv.symm j).1.1 ∈ G := fun j ↦ by
-    have hp := (eqv.symm j).2; rw [Finset.mem_biUnion] at hp
+  have hfst : ∀ j : Fin pairs.card, (eqv.symm j).val.1 ∈ G := fun j ↦ by
+    have hp := (eqv.symm j).property; rw [Finset.mem_biUnion] at hp
     obtain ⟨g, hgG, hgk⟩ := hp; obtain ⟨k, _, heq⟩ := Finset.mem_image.mp hgk
     simpa [← heq] using hgG
-  refine ⟨pairs.card, fun j ↦ homogComponentDeriv (eqv.symm j).1.2 (eqv.symm j).1.1,
-    fun j ↦ (eqv.symm j).1.2, fun j ↦
+  refine ⟨pairs.card, fun j ↦ homogComponentDeriv (eqv.symm j).val.2 (eqv.symm j).val.1,
+    fun j ↦ (eqv.symm j).val.2, fun j ↦
       ⟨homogComponentDeriv_mem_logDerSubmodule (hG ▸ Submodule.subset_span (hfst j)) _,
         isHomogeneousDeriv_homogComponentDeriv _ _⟩,
     le_antisymm (Submodule.span_le.mpr (by
@@ -742,7 +743,7 @@ theorem IsFreeCoord.localize [Infinite K] {A : Finset (ℙ K (Dual K (σ → K))
       _ = ∑ k : Fin m, r k • η k := by
           rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun k _ ↦ (Finset.sum_smul ..).symm
     let clhs : MvPolynomial σ K := C (v₀ i₀) * u - r i₀
-    let N := Submodule.span (MvPolynomial σ K) (Set.range fun k : {k : Fin m // k ≠ i₀} ↦ η k.1)
+    let N := Submodule.span (MvPolynomial σ K) (Set.range fun k : {k : Fin m // k ≠ i₀} ↦ η k.val)
     have hN_mem : clhs • η i₀ ∈ N := by
       have h1 : (C (v₀ i₀) * u) • η i₀ + ∑ i ∈ Finset.univ.erase i₀, (C (v₀ i) * u) • η i =
           ∑ i : Fin m, (C (v₀ i) * u) • η i :=
@@ -776,14 +777,14 @@ theorem IsFreeCoord.localize [Infinite K] {A : Finset (ℙ K (Dual K (σ → K))
       rw [homogComponentDeriv_smul_self clhs (hηd i₀).2, homogComponentDeriv_sum] at hd
       have hmem : (C (MvPolynomial.eval (0 : σ → K) clhs) : MvPolynomial σ K) • η i₀ ∈ N := by
         rw [← hd]; refine Submodule.sum_mem N fun k _ ↦ ?_
-        rw [homogComponentDeriv_smul_of_isHomogeneousDeriv (d i₀) (c k) (hηd k.1).2]
+        rw [homogComponentDeriv_smul_of_isHomogeneousDeriv (d i₀) (c k) (hηd k.val).2]
         split_ifs
         · exact Submodule.smul_mem N _ (Submodule.subset_span ⟨k, rfl⟩)
         · exact N.zero_mem
       have hsc := Submodule.smul_mem N (C (MvPolynomial.eval (0 : σ → K) clhs)⁻¹) hmem
       rwa [smul_smul, ← map_mul, inv_mul_cancel₀ hclhs_ne, map_one, one_smul] at hsc
     have hN_eq : N = logDerSubmodule AU := le_antisymm
-      (Submodule.span_le.mpr (by rintro _ ⟨k, rfl⟩; exact (hηd k.1).1))
+      (Submodule.span_le.mpr (by rintro _ ⟨k, rfl⟩; exact (hηd k.val).1))
       (by rw [← hspan, Submodule.span_le]; rintro _ ⟨i, rfl⟩
           by_cases hi : i = i₀
           · exact hi ▸ hη_in_N
@@ -791,7 +792,7 @@ theorem IsFreeCoord.localize [Infinite K] {A : Finset (ℙ K (Dual K (σ → K))
     let e_lt : Fin (m - 1) ≃ {k : Fin m // k ≠ i₀} := Fintype.equivOfCardEq (by
       simp [Fintype.card_subtype_compl, Fintype.card_fin])
     exact Nat.find_min hexP (show m - 1 < m by omega)
-      ⟨fun j ↦ η (e_lt j).1, fun j ↦ d (e_lt j).1, fun j ↦ hηd (e_lt j).1, by
+      ⟨fun j ↦ η (e_lt j).val, fun j ↦ d (e_lt j).val, fun j ↦ hηd (e_lt j).val, by
         rw [← hN_eq]; congr 1; ext ξ
         exact ⟨fun ⟨j, hj⟩ ↦ ⟨e_lt j, hj⟩, fun ⟨k, hk⟩ ↦ ⟨e_lt.symm k, by simpa using hk⟩⟩⟩
   have hle_m : Fintype.card σ ≤ m := by
@@ -799,7 +800,7 @@ theorem IsFreeCoord.localize [Infinite K] {A : Finset (ℙ K (Dual K (σ → K))
       fun H _ htop ↦ by
         have h1 := finrank_quotient_hyperplane H; rw [top_unique htop] at h1
         have : Subsingleton ((σ → K) ⧸ (⊤ : Submodule K (σ → K))) :=
-          ⟨fun a b ↦ Quotient.inductionOn₂' a b fun _ _ ↦ (Submodule.Quotient.eq _).mpr trivial⟩
+          ⟨fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦ (Submodule.Quotient.eq _).mpr trivial⟩
         rw [Module.finrank_zero_of_subsingleton] at h1; omega
     have hQw : MvPolynomial.eval w (definingPoly AU) ≠ 0 := by
       rw [definingPoly_def, map_prod]

@@ -28,6 +28,11 @@ $D_1 : \iota_1 \to \mathbb{R} \times \mathbb{R}$ and $D_2 : \iota_2 \to \mathbb{
   `AlgebraicTopology.diagBottleneckDist_comp_equiv`: pseudometric and reindexing invariance laws.
 - `AlgebraicTopology.diagBottleneckDist_le_bijectionBottleneckDist`: upper bound by
   `bijectionBottleneckDist dist`, together with strict-separation witnesses on `Fin 1` and `Fin 2`.
+
+## References
+
+* Primoz Skraba, Katharine Turner, *Notes on an Elementary Proof for the Stability of
+  Persistence Diagrams*, arXiv:2103.10723 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

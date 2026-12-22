@@ -630,12 +630,12 @@ theorem polarProj_coe_powerSeries (g : R⟦X⟧) : polarProj R (g : R⸨X⸩) = 
 /-- Canonical $R$-linear isomorphism $R((X))_- \simeq_R R[X]$ between the polar submodule and
 polynomials. -/
 noncomputable def polarSubmoduleLinearEquivPoly : polarSubmodule R R ≃ₗ[R] R[X] where
-  toFun f := polarToPolyLinearMap R f.1
+  toFun f := polarToPolyLinearMap R f.val
   invFun p := ⟨polyToPolarLinearMap R p, polyToPolarLinearMap_mem_polarSubmodule p⟩
-  left_inv f := Subtype.ext (polyToPolarLinearMap_polarToPolyLinearMap_of_mem f.2)
+  left_inv f := Subtype.ext (polyToPolarLinearMap_polarToPolyLinearMap_of_mem f.property)
   right_inv p := polarToPolyLinearMap_polyToPolarLinearMap p
-  map_add' f g := map_add (polarToPolyLinearMap R) f.1 g.1
-  map_smul' r f := map_smul (polarToPolyLinearMap R) r f.1
+  map_add' f g := map_add (polarToPolyLinearMap R) f.val g.val
+  map_smul' r f := map_smul (polarToPolyLinearMap R) r f.val
 
 /-- Underlying linear map of `polarSubmoduleLinearEquivPoly`. -/
 lemma polarSubmoduleLinearEquivPoly_def :
@@ -644,7 +644,7 @@ lemma polarSubmoduleLinearEquivPoly_def :
 
 /-- Forward evaluation of `polarSubmoduleLinearEquivPoly`. -/
 @[simp, grind =] theorem polarSubmoduleLinearEquivPoly_apply (f : polarSubmodule R R) :
-    polarSubmoduleLinearEquivPoly R f = polarToPolyLinearMap R f.1 := rfl
+    polarSubmoduleLinearEquivPoly R f = polarToPolyLinearMap R f.val := rfl
 
 /-- Coercion to $R((X))$ of the inverse of `polarSubmoduleLinearEquivPoly`. -/
 @[simp, grind =] theorem coe_polarSubmoduleLinearEquivPoly_symm_apply (p : R[X]) :
@@ -711,7 +711,7 @@ $\pi_-(f)$. -/
 /-- Inverse evaluation of `quotientLatticeZeroLinearEquivPolar` sends $f \in R((X))_-$ to its
 coset $[f]$. -/
 @[simp, grind =] theorem quotientLatticeZeroLinearEquivPolar_symm_apply (f : polarSubmodule R R) :
-    (quotientLatticeZeroLinearEquivPolar R).symm f = Submodule.Quotient.mk f.1 := rfl
+    (quotientLatticeZeroLinearEquivPolar R).symm f = Submodule.Quotient.mk f.val := rfl
 
 /-- Mittag-Leffler quotient isomorphism $R((X)) / U_0(R) \simeq_R R[X]$. -/
 noncomputable def quotientLatticeZeroLinearEquivPoly :
@@ -853,27 +853,42 @@ theorem coe_powerSeries_mem_latticeZeroSubalgebra (p : R⟦X⟧) :
 variable (R) in
 /-- Unital $R$-algebra isomorphism $U_0(R) \simeq_{\text{$R$-alg}} R\llbracket X \rrbracket$. -/
 noncomputable def latticeZeroAlgEquivPowerSeries : latticeZeroSubalgebra R ≃ₐ[R] R⟦X⟧ where
-  toFun f := toPowerSeriesLinearMap R f.1
+  toFun f := toPowerSeriesLinearMap R f.val
   invFun p := ⟨(p : R⸨X⸩), coe_powerSeries_mem_latticeZeroSubalgebra p⟩
   left_inv f := Subtype.ext <| by
     dsimp only; rw [coe_toPowerSeriesLinearMap_eq_integralProj, integralProj_def]
-    exact tailCutoffProj_eq_self_of_mem R f.2
+    exact tailCutoffProj_eq_self_of_mem R f.property
   right_inv p := toPowerSeriesLinearMap_coe R p
   map_mul' f g := by
     apply HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := R)
     rw [PowerSeries.coe_mul, coe_toPowerSeriesLinearMap_eq_integralProj,
       coe_toPowerSeriesLinearMap_eq_integralProj, coe_toPowerSeriesLinearMap_eq_integralProj,
-      integralProj_def, tailCutoffProj_eq_self_of_mem R (f * g).2,
-      tailCutoffProj_eq_self_of_mem R f.2, tailCutoffProj_eq_self_of_mem R g.2]; rfl
-  map_add' f g := map_add (toPowerSeriesLinearMap R) f.1 g.1
-  commutes' r := by
-    ext k; simp only [coeff_toPowerSeriesLinearMap, Subalgebra.coe_algebraMap,
-      HahnSeries.algebraMap_apply', PowerSeries.algebraMap_eq, HahnSeries.ofPowerSeries_C,
-      HahnSeries.C_apply, coeff_single, Nat.cast_eq_zero, PowerSeries.coeff_C]
+      integralProj_def, tailCutoffProj_eq_self_of_mem R (f * g).property,
+      tailCutoffProj_eq_self_of_mem R f.property, tailCutoffProj_eq_self_of_mem R g.property]; rfl
+  map_add' f g := map_add (toPowerSeriesLinearMap R) f.val g.val
+  map_smul' r f := by
+    have hmul : toPowerSeriesLinearMap R
+        ((algebraMap R (latticeZeroSubalgebra R) r * f).val) =
+        toPowerSeriesLinearMap R (algebraMap R (latticeZeroSubalgebra R) r).val *
+          toPowerSeriesLinearMap R f.val := by
+      apply HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := R)
+      rw [PowerSeries.coe_mul, coe_toPowerSeriesLinearMap_eq_integralProj,
+        coe_toPowerSeriesLinearMap_eq_integralProj, coe_toPowerSeriesLinearMap_eq_integralProj,
+        integralProj_def,
+        tailCutoffProj_eq_self_of_mem R (algebraMap R (latticeZeroSubalgebra R) r * f).property,
+        tailCutoffProj_eq_self_of_mem R (algebraMap R (latticeZeroSubalgebra R) r).property,
+        tailCutoffProj_eq_self_of_mem R f.property]
+      rfl
+    have hcomm : toPowerSeriesLinearMap R (algebraMap R (latticeZeroSubalgebra R) r).val =
+        algebraMap R R⟦X⟧ r := by
+      ext k; simp only [coeff_toPowerSeriesLinearMap, Subalgebra.coe_algebraMap,
+        HahnSeries.algebraMap_apply', PowerSeries.algebraMap_eq, HahnSeries.ofPowerSeries_C,
+        HahnSeries.C_apply, coeff_single, Nat.cast_eq_zero, PowerSeries.coeff_C]
+    rw [Algebra.smul_def, Algebra.smul_def, hmul, hcomm]
 
 /-- Forward evaluation of `latticeZeroAlgEquivPowerSeries`. -/
 @[simp, grind =] theorem latticeZeroAlgEquivPowerSeries_apply (f : latticeZeroSubalgebra R) :
-    latticeZeroAlgEquivPowerSeries R f = toPowerSeriesLinearMap R f.1 := rfl
+    latticeZeroAlgEquivPowerSeries R f = toPowerSeriesLinearMap R f.val := rfl
 
 /-- Coercion to $R((X))$ of the inverse of `latticeZeroAlgEquivPowerSeries`. -/
 @[simp, grind =] theorem coe_latticeZeroAlgEquivPowerSeries_symm_apply (p : R⟦X⟧) :
@@ -1076,20 +1091,20 @@ noncomputable def powerSeriesEquivDualPolar :
   right_inv ℓ := LinearMap.ext fun f ↦ by
     set gℓ : R⟦X⟧ := PowerSeries.mk fun k : ℕ ↦
       ℓ ⟨single (-(k : ℤ) - 1) 1, single_mem_polarSubmodule (by omega) 1⟩
-    change TauCeti.LaurentSeries.residueForm R f.1 (gℓ : R⸨X⸩) = ℓ f
-    have hsub : f = ∑ m ∈ (Finset.Ico f.1.order 0).attach,
-        f.1.coeff m.1 • ⟨single m.1 (1 : R),
-          single_mem_polarSubmodule (Finset.mem_Ico.mp m.2).2 1⟩ := by
+    change TauCeti.LaurentSeries.residueForm R f.val (gℓ : R⸨X⸩) = ℓ f
+    have hsub : f = ∑ m ∈ (Finset.Ico f.val.order 0).attach,
+        f.val.coeff m.val • ⟨single m.val (1 : R),
+          single_mem_polarSubmodule (Finset.mem_Ico.mp m.property).2 1⟩ := by
       apply Subtype.ext
       rw [Submodule.coe_sum]
       conv_lhs =>
-        rw [eq_sum_Ico_of_mem_polarCutoffSubmodule f.2,
-          ← Finset.sum_attach (Finset.Ico f.1.order 0) (fun m ↦ single m (f.1.coeff m))]
+        rw [eq_sum_Ico_of_mem_polarCutoffSubmodule f.property,
+          ← Finset.sum_attach (Finset.Ico f.val.order 0) (fun m ↦ single m (f.val.coeff m))]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       rw [Submodule.coe_smul_of_tower, ← single_zero_mul_eq_smul, single_mul_single, zero_add,
         mul_one]
-    have hf_eq : f.1 = ∑ m ∈ (Finset.Ico f.1.order 0).attach,
-        f.1.coeff m.1 • single m.1 (1 : R) := by
+    have hf_eq : f.val = ∑ m ∈ (Finset.Ico f.val.order 0).attach,
+        f.val.coeff m.val • single m.val (1 : R) := by
       simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower] using congrArg Subtype.val hsub
     conv_lhs => rw [hf_eq]
     conv_rhs => rw [hsub]
@@ -1100,18 +1115,18 @@ noncomputable def powerSeriesEquivDualPolar :
       show -1 - (-(k : ℤ) - 1) = (k : ℤ) by omega, coeff_coe_powerSeries, PowerSeries.coeff_mk,
       smul_eq_mul]
   map_add' g₁ g₂ := LinearMap.ext fun f ↦ by
-    change TauCeti.LaurentSeries.residueForm R f.1 ((g₁ + g₂ : R⟦X⟧) : R⸨X⸩) =
-      TauCeti.LaurentSeries.residueForm R f.1 (g₁ : R⸨X⸩) +
-        TauCeti.LaurentSeries.residueForm R f.1 (g₂ : R⸨X⸩)
+    change TauCeti.LaurentSeries.residueForm R f.val ((g₁ + g₂ : R⟦X⟧) : R⸨X⸩) =
+      TauCeti.LaurentSeries.residueForm R f.val (g₁ : R⸨X⸩) +
+        TauCeti.LaurentSeries.residueForm R f.val (g₂ : R⸨X⸩)
     rw [PowerSeries.coe_add, map_add]
   map_smul' r g := LinearMap.ext fun f ↦ by
-    change TauCeti.LaurentSeries.residueForm R f.1 ((r • g : R⟦X⟧) : R⸨X⸩) =
-      r • TauCeti.LaurentSeries.residueForm R f.1 (g : R⸨X⸩)
-    rw [PowerSeries.coe_smul]; exact map_smul (TauCeti.LaurentSeries.residueForm R f.1) r _
+    change TauCeti.LaurentSeries.residueForm R f.val ((r • g : R⟦X⟧) : R⸨X⸩) =
+      r • TauCeti.LaurentSeries.residueForm R f.val (g : R⸨X⸩)
+    rw [PowerSeries.coe_smul]; exact map_smul (TauCeti.LaurentSeries.residueForm R f.val) r _
 
 /-- Forward evaluation of `powerSeriesEquivDualPolar` via `TauCeti.LaurentSeries.residueForm`. -/
 @[simp, grind =] theorem powerSeriesEquivDualPolar_apply (g : R⟦X⟧) (f : polarSubmodule R R) :
-    powerSeriesEquivDualPolar R g f = TauCeti.LaurentSeries.residueForm R f.1 (g : R⸨X⸩) := rfl
+    powerSeriesEquivDualPolar R g f = TauCeti.LaurentSeries.residueForm R f.val (g : R⸨X⸩) := rfl
 
 /-- Coefficient formula for the inverse of `powerSeriesEquivDualPolar`. -/
 @[simp, grind =]

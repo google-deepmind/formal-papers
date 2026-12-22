@@ -34,6 +34,12 @@ fields via `TauCeti.soThreeEquiv`.
 - **Killing fields & $S^2$ integration**: `efRotPhiVec`, `efRot2Vec`, `efRot3Vec`, `efSo3Vec`,
   `contDiffOn_efSo3Vec`, `efVecBracket_efSo3Vec`, `efLieDerivMetric_efSo3Vec`, `IsSphereKilling`,
   `exists_efCot_combo_of_sphere_killing`, `existsUnique_so3_of_sphere_killing`.
+
+## References
+
+* Davood Farrokhi, Rohollah Bakhshandeh-Chamazkoti, Mehdi Nadjafikhah, *On the invariance
+  properties of Vaidya-Bonner geodesics via symmetry operators*, arXiv:2103.03838 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -53,6 +53,11 @@ filtration:
   `Coalgebra.le_pointedPart_iff`, `Coalgebra.pointedPart_eq_top_iff`,
   `Coalgebra.sSup_finiteDimensional_pointedSubcoalgebras_eq_top`,
   `Coalgebra.directedOn_finiteDimensional_pointedSubcoalgebras`.
+
+## References
+
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,10 +126,10 @@ private noncomputable def subcoalgebraComapOfLe (D E : TauCeti.Subcoalgebra K C)
       exact hd)
     let ι' : E.carrier →ₗ[K]
         E.toSubmodule.comap (PaperLib.Subcoalgebra.subtypeCoalgHom D).toLinearMap :=
-      { toFun := fun x ↦ ⟨⟨x.1, hED x.2⟩, by
+      { toFun := fun x ↦ ⟨⟨x.val, hED x.property⟩, by
           rw [Submodule.mem_comap, CoalgHom.toLinearMap_eq_ofClass, CoalgHom.coe_linearMapOfClass,
             PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
-          exact x.2⟩
+          exact x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     refine ⟨_root_.TensorProduct.map ι' ι' t, ?_⟩
@@ -179,7 +184,7 @@ theorem isCosimple_subcoalgebra_iff_isAtom (D : TauCeti.Subcoalgebra K C) :
       exact ⟨⟨⟨x, hxD⟩, 0, fun h ↦ hx0 (congrArg Subtype.val h)⟩⟩
     · have hle : E.map (PaperLib.Subcoalgebra.subtypeCoalgHom D) ≤ D :=
         TauCeti.Subcoalgebra.map_le_iff.mpr fun x _ ↦ by
-          rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact x.2
+          rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact x.property
       rcases hatom.le_iff.mp hle with hbot | heq
       · left; ext x; rw [TauCeti.Subcoalgebra.mem_bot]
         refine ⟨fun hxE ↦ Subtype.ext ?_, fun hx0 ↦ hx0 ▸ zero_mem E⟩
@@ -187,7 +192,7 @@ theorem isCosimple_subcoalgebra_iff_isAtom (D : TauCeti.Subcoalgebra K C) :
         rw [hbot, TauCeti.Subcoalgebra.mem_bot, PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at hm
         exact hm
       · right; ext x; simp only [TauCeti.Subcoalgebra.mem_top, iff_true]
-        have hm : (x : C) ∈ E.map (PaperLib.Subcoalgebra.subtypeCoalgHom D) := heq.symm ▸ x.2
+        have hm : (x : C) ∈ E.map (PaperLib.Subcoalgebra.subtypeCoalgHom D) := heq.symm ▸ x.property
         obtain ⟨y, hyE, hyx⟩ := TauCeti.Subcoalgebra.mem_map.mp hm
         rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at hyx
         exact (Subtype.ext hyx) ▸ hyE
@@ -245,7 +250,7 @@ theorem isPointed_matrixCoalgebra_iff (n : Type*) [Fintype n] [DecidableEq n] :
         exact hpt ⟨⊤, hatomTop⟩
       nlinarith [Fintype.card_pos (α := n)]
     · intro hcard S
-      have hStop : S.1 = ⊤ := ((isCosimple_def K _).mp hcos).2 S.1 |>.resolve_left S.2.1
+      have hStop : S.val = ⊤ := ((isCosimple_def K _).mp hcos).2 S.val |>.resolve_left S.property.1
       have hcard1 : Fintype.card n = 1 := le_antisymm hcard Fintype.card_pos
       rw [hStop, hfinTop, hcard1, one_pow]
   · rw [not_nonempty_iff] at hne
@@ -254,9 +259,9 @@ theorem isPointed_matrixCoalgebra_iff (n : Type*) [Fintype n] [DecidableEq n] :
       ⟨fun A B ↦ MatrixCoalgebra.ext (Matrix.ext fun i _ ↦ isEmptyElim i)⟩
     refine ⟨fun _ ↦ by omega, fun _ S ↦ ?_⟩
     exfalso
-    exact S.2.1 (by
+    exact S.property.1 (by
       ext x; simp only [TauCeti.Subcoalgebra.mem_bot, Subsingleton.elim x 0, iff_true]
-      exact zero_mem S.1)
+      exact zero_mem S.val)
 
 /-- For nonempty finite `n`, `MatrixCoalgebra n K` is pointed if and only if
 `Fintype.card n = 1`. -/
@@ -316,7 +321,7 @@ theorem isPointed_iff_coradical_eq_groupLikeSetSpan :
   · intro hcor
     rw [isPointed_def]
     intro S
-    by_cases hex : ∃ g : GroupLike K C, S.1 = TauCeti.Subcoalgebra.groupLikeSpan g
+    by_cases hex : ∃ g : GroupLike K C, S.val = TauCeti.Subcoalgebra.groupLikeSpan g
     · obtain ⟨g, hg⟩ := hex
       rw [hg,
         ← (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv
@@ -325,25 +330,25 @@ theorem isPointed_iff_coradical_eq_groupLikeSetSpan :
       exact finrank_span_singleton g.isGroupLikeElem_val.ne_zero
     · exfalso
       push Not at hex
-      have hdisj : Disjoint S.1.toSubmodule
-          (⨆ T ∈ {T : SimpleSubcoalgebra K C | T ≠ S}, T.1.toSubmodule) :=
+      have hdisj : Disjoint S.val.toSubmodule
+          (⨆ T ∈ {T : SimpleSubcoalgebra K C | T ≠ S}, T.val.toSubmodule) :=
         (iSupIndep_simpleSubcoalgebra (K := K) (C := C)).disjoint_biSup fun h ↦ h rfl
       have hle_iSup : (coradical K C).toSubmodule ≤
-          ⨆ T ∈ {T : SimpleSubcoalgebra K C | T ≠ S}, T.1.toSubmodule := by
+          ⨆ T ∈ {T : SimpleSubcoalgebra K C | T ≠ S}, T.val.toSubmodule := by
         rw [hcor, TauCeti.Subcoalgebra.groupLikeSetSpan_toSubmodule, Submodule.span_le]
         rintro _ ⟨g, _, rfl⟩
         let Tg : SimpleSubcoalgebra K C :=
           ⟨TauCeti.Subcoalgebra.groupLikeSpan g, isAtom_groupLikeSpan_local g⟩
         have hTg_ne : Tg ≠ S := fun h ↦ hex g (congrArg Subtype.val h).symm
         refine le_iSup₂ (f := fun (T : SimpleSubcoalgebra K C)
-            (_ : T ∈ {T : SimpleSubcoalgebra K C | T ≠ S}) ↦ T.1.toSubmodule)
+            (_ : T ∈ {T : SimpleSubcoalgebra K C | T ≠ S}) ↦ T.val.toSubmodule)
           Tg hTg_ne ?_
         exact TauCeti.Subcoalgebra.groupLike_mem_groupLikeSpan g
-      have hS_le : S.1.toSubmodule ≤ (coradical K C).toSubmodule :=
+      have hS_le : S.val.toSubmodule ≤ (coradical K C).toSubmodule :=
         TauCeti.Subcoalgebra.toSubmodule_le_toSubmodule.mpr S.le_coradical
-      have hSbot : S.1.toSubmodule = ⊥ :=
+      have hSbot : S.val.toSubmodule = ⊥ :=
         disjoint_self.mp (hdisj.mono_right (hS_le.trans hle_iSup))
-      exact S.2.1 (by
+      exact S.property.1 (by
         ext c; rw [← TauCeti.Subcoalgebra.mem_toSubmodule, hSbot, Submodule.mem_bot,
           TauCeti.Subcoalgebra.mem_bot])
 
@@ -393,8 +398,8 @@ theorem ker_tensorProduct_map {V₁ V₂ W₁ W₂ : Type*}
       Submodule.projection_add_projection_eq_id hU₁
     have hsum₂ : k₂ + p₂ = LinearMap.id :=
       Submodule.projection_add_projection_eq_id hU₂
-    have hfk₁ : f ∘ₗ k₁ = 0 := by ext x; exact LinearMap.mem_ker.mp (πK₁ x).2
-    have hgk₂ : g ∘ₗ k₂ = 0 := by ext y; exact LinearMap.mem_ker.mp (πK₂ y).2
+    have hfk₁ : f ∘ₗ k₁ = 0 := by ext x; exact LinearMap.mem_ker.mp (πK₁ x).property
+    have hgk₂ : g ∘ₗ k₂ = 0 := by ext y; exact LinearMap.mem_ker.mp (πK₂ y).property
     have hdecomp : t = k₁.rTensor V₂ t + _root_.TensorProduct.map p₁ k₂ t +
         _root_.TensorProduct.map p₁ p₂ t := by
       have h1 : _root_.TensorProduct.map (k₁ + p₁) (k₂ + p₂) t = t := by
@@ -462,12 +467,12 @@ theorem ker_tensorProduct_map {V₁ V₂ W₁ W₂ : Type*}
   · rintro _ ⟨z, rfl⟩
     rw [LinearMap.mem_ker, LinearMap.rTensor_def, ← LinearMap.comp_apply,
       ← _root_.TensorProduct.map_comp]
-    have h0 : f ∘ₗ (LinearMap.ker f).subtype = 0 := by ext x; exact x.2
+    have h0 : f ∘ₗ (LinearMap.ker f).subtype = 0 := by ext x; exact x.property
     rw [h0, _root_.TensorProduct.map_zero_left, LinearMap.zero_apply]
   · rintro _ ⟨z, rfl⟩
     rw [LinearMap.mem_ker, LinearMap.lTensor_def, ← LinearMap.comp_apply,
       ← _root_.TensorProduct.map_comp]
-    have h0 : g ∘ₗ (LinearMap.ker g).subtype = 0 := by ext y; exact y.2
+    have h0 : g ∘ₗ (LinearMap.ker g).subtype = 0 := by ext y; exact y.property
     rw [h0, _root_.TensorProduct.map_zero_right, LinearMap.zero_apply]
 
 variable {C : Type v} [AddCommGroup C] [Module K C] [Coalgebra K C]
@@ -503,24 +508,24 @@ theorem coradical_le_of_iSup_wedge_eq_top (D : TauCeti.Subcoalgebra K C)
     eq_top_iff.mpr (hFtop ▸ iSup_mono hFleE)
   rw [coradical_eq_iSup_simpleSubcoalgebra]
   refine iSup_le fun S ↦ ?_
-  have _ : FiniteDimensional K S.1.toSubmodule :=
-    Module.Finite.equiv (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.1).symm
-  have hex : ∃ n : ℕ, S.1 ≤ E n := by
-    let b := Module.Basis.ofVectorSpace K S.1.toSubmodule
-    have hfin : ∀ i : Module.Basis.ofVectorSpaceIndex K S.1.toSubmodule,
+  have _ : FiniteDimensional K S.val.toSubmodule :=
+    Module.Finite.equiv (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.val).symm
+  have hex : ∃ n : ℕ, S.val ≤ E n := by
+    let b := Module.Basis.ofVectorSpace K S.val.toSubmodule
+    have hfin : ∀ i : Module.Basis.ofVectorSpaceIndex K S.val.toSubmodule,
         ∃ n : ℕ, (b i : C) ∈ (E n).toSubmodule := fun i ↦ by
       have hmem : (b i : C) ∈ ⨆ n, (E n).toSubmodule := hEtop.symm ▸ trivial
       exact (Submodule.mem_iSup_of_directed (fun n ↦ (E n).toSubmodule)
         (fun m n ↦ ⟨max m n, hEmono (le_max_left m n), hEmono (le_max_right m n)⟩)).mp hmem
     choose idx hidx using hfin
-    have : Fintype (Module.Basis.ofVectorSpaceIndex K S.1.toSubmodule) := Fintype.ofFinite _
+    have : Fintype (Module.Basis.ofVectorSpaceIndex K S.val.toSubmodule) := Fintype.ofFinite _
     let N : ℕ := Finset.univ.sup idx
     refine ⟨N, fun x hx ↦ ?_⟩
-    have hx_eq : (⟨x, hx⟩ : S.1.toSubmodule) =
+    have hx_eq : (⟨x, hx⟩ : S.val.toSubmodule) =
         ∑ i, b.repr ⟨x, hx⟩ i • b i := (b.sum_repr ⟨x, hx⟩).symm
     have hxC : x = ∑ i, b.repr ⟨x, hx⟩ i • (b i : C) := by
       simpa only [map_sum, map_smul, Submodule.subtype_apply] using
-        congrArg S.1.toSubmodule.subtype hx_eq
+        congrArg S.val.toSubmodule.subtype hx_eq
     rw [hxC]
     refine sum_mem fun i _ ↦ SMulMemClass.smul_mem _ ?_
     exact hEmono (Finset.le_sup (f := idx) (Finset.mem_univ i)) (hidx i)
@@ -528,32 +533,32 @@ theorem coradical_le_of_iSup_wedge_eq_top (D : TauCeti.Subcoalgebra K C)
   induction n₀ with
   | zero => exact hE0 ▸ hn₀
   | succ m ih =>
-    rcases Classical.em (S.1 ≤ E m) with hSm | hSm
+    rcases Classical.em (S.val ≤ E m) with hSm | hSm
     · exact ih hSm
     · exfalso
-      have hnot_D : ¬ S.1 ≤ D := fun hSD ↦ hSm (hSD.trans (hE0 ▸ hEmono (Nat.zero_le m)))
-      have hinf_m : S.1 ⊓ E m = ⊥ :=
-        (S.2.le_iff.mp inf_le_left).resolve_right fun heq ↦ hSm (heq ▸ inf_le_right)
-      have hinf_D : S.1 ⊓ D = ⊥ :=
-        (S.2.le_iff.mp inf_le_left).resolve_right fun heq ↦ hnot_D (heq ▸ inf_le_right)
-      have hinj_m : Function.Injective ((E m).toSubmodule.mkQ ∘ₗ S.1.toSubmodule.subtype) := by
+      have hnot_D : ¬ S.val ≤ D := fun hSD ↦ hSm (hSD.trans (hE0 ▸ hEmono (Nat.zero_le m)))
+      have hinf_m : S.val ⊓ E m = ⊥ :=
+        (S.property.le_iff.mp inf_le_left).resolve_right fun heq ↦ hSm (heq ▸ inf_le_right)
+      have hinf_D : S.val ⊓ D = ⊥ :=
+        (S.property.le_iff.mp inf_le_left).resolve_right fun heq ↦ hnot_D (heq ▸ inf_le_right)
+      have hinj_m : Function.Injective ((E m).toSubmodule.mkQ ∘ₗ S.val.toSubmodule.subtype) := by
         rw [← LinearMap.ker_eq_bot, eq_bot_iff]
         rintro ⟨x, hxS⟩ hx
         rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.subtype_apply,
           Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hx
-        have hm : x ∈ S.1 ⊓ E m := ⟨hxS, hx⟩
+        have hm : x ∈ S.val ⊓ E m := ⟨hxS, hx⟩
         exact (Submodule.mem_bot _).mpr
           (Subtype.ext (TauCeti.Subcoalgebra.mem_bot.mp (hinf_m ▸ hm)))
-      have hinj_D : Function.Injective (D.toSubmodule.mkQ ∘ₗ S.1.toSubmodule.subtype) := by
+      have hinj_D : Function.Injective (D.toSubmodule.mkQ ∘ₗ S.val.toSubmodule.subtype) := by
         rw [← LinearMap.ker_eq_bot, eq_bot_iff]
         rintro ⟨x, hxS⟩ hx
         rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.subtype_apply,
           Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hx
-        have hm : x ∈ S.1 ⊓ D := ⟨hxS, hx⟩
+        have hm : x ∈ S.val ⊓ D := ⟨hxS, hx⟩
         exact (Submodule.mem_bot _).mpr
           (Subtype.ext (TauCeti.Subcoalgebra.mem_bot.mp (hinf_D ▸ hm)))
-      obtain ⟨⟨x, hxS⟩, hx0⟩ := exists_ne (0 : S.1)
-      obtain ⟨t, ht⟩ := S.1.comul_mem hxS
+      obtain ⟨⟨x, hxS⟩, hx0⟩ := exists_ne (0 : S.val)
+      obtain ⟨t, ht⟩ := S.val.comul_mem hxS
       have hx_wedge : x ∈ wedge (E m).toSubmodule D.toSubmodule := by
         have hm : x ∈ E (m + 1) := hn₀ hxS
         rwa [hEsucc, ← TauCeti.Subcoalgebra.mem_toSubmodule,
@@ -745,12 +750,12 @@ theorem injective_iff_injOn_coradicalFiltration_one {K : Type u} {C : Type v} {D
             rw [LinearMap.lTensor_def, ← LinearMap.comp_apply, ← _root_.TensorProduct.map_comp]
             have h0 : q ∘ₗ C₀.subtype = 0 := by
               ext y
-              exact (Submodule.Quotient.mk_eq_zero C₀).mpr y.2
+              exact (Submodule.Quotient.mk_eq_zero C₀).mpr y.property
             rw [h0, _root_.TensorProduct.map_zero_right, LinearMap.zero_apply]
           have huN : _root_.TensorProduct.map q q u ∈ LinearMap.range (N.subtype.rTensor Q) := by
             obtain ⟨w, rfl⟩ := hu
             let qN : Cn →ₗ[K] N :=
-              { toFun := fun y ↦ ⟨q y.1, Submodule.mem_map_of_mem y.2⟩
+              { toFun := fun y ↦ ⟨q y.val, Submodule.mem_map_of_mem y.property⟩
                 map_add' := fun _ _ ↦ Subtype.ext (map_add q _ _)
                 map_smul' := fun _ _ ↦ Subtype.ext (map_smul q _ _) }
             refine ⟨_root_.TensorProduct.map qN q w, ?_⟩
@@ -766,12 +771,12 @@ theorem injective_iff_injOn_coradicalFiltration_one {K : Type u} {C : Type v} {D
             rw [LinearMap.rTensor_def, ← LinearMap.comp_apply, ← _root_.TensorProduct.map_comp]
             have h0 : q ∘ₗ C₀.subtype = 0 := by
               ext y
-              exact (Submodule.Quotient.mk_eq_zero C₀).mpr y.2
+              exact (Submodule.Quotient.mk_eq_zero C₀).mpr y.property
             rw [h0, _root_.TensorProduct.map_zero_left, LinearMap.zero_apply]
           have hvN : _root_.TensorProduct.map q q v ∈ LinearMap.range (N.subtype.lTensor Q) := by
             obtain ⟨w, rfl⟩ := hv
             let qN : Cn →ₗ[K] N :=
-              { toFun := fun y ↦ ⟨q y.1, Submodule.mem_map_of_mem y.2⟩
+              { toFun := fun y ↦ ⟨q y.val, Submodule.mem_map_of_mem y.property⟩
                 map_add' := fun _ _ ↦ Subtype.ext (map_add q _ _)
                 map_smul' := fun _ _ ↦ Subtype.ext (map_smul q _ _) }
             refine ⟨_root_.TensorProduct.map q qN w, ?_⟩
@@ -786,7 +791,7 @@ theorem injective_iff_injOn_coradicalFiltration_one {K : Type u} {C : Type v} {D
             ext y
             simp only [LinearMap.comp_apply, Submodule.subtype_apply, Submodule.mkQ_apply,
               LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-            exact Submodule.mem_map_of_mem y.2
+            exact Submodule.mem_map_of_mem y.property
           have hcomp : _root_.TensorProduct.map L.mkQ L.mkQ ∘ₗ _root_.TensorProduct.map q q =
               _root_.TensorProduct.map (L.mkQ ∘ₗ q) (L.mkQ ∘ₗ q) :=
             (_root_.TensorProduct.map_comp _ _ _ _).symm
@@ -880,18 +885,18 @@ theorem IsPointed.subcoalgebra (hC : IsPointed K C) (E : TauCeti.Subcoalgebra K 
     IsPointed K E := by
   rw [isPointed_def]
   intro S
-  have hatom : IsAtom (S.1.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)) := by
-    have hcos : IsCosimple K S.1 := (isCosimple_subcoalgebra_iff_isAtom S.1).mpr S.2
-    let φ : S.1 →ₗc[K] (S.1.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)) :=
+  have hatom : IsAtom (S.val.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)) := by
+    have hcos : IsCosimple K S.val := (isCosimple_subcoalgebra_iff_isAtom S.val).mpr S.property
+    let φ : S.val →ₗc[K] (S.val.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)) :=
       PaperLib.CoalgHom.codRestrict
         ((PaperLib.Subcoalgebra.subtypeCoalgHom E).comp
-          (PaperLib.Subcoalgebra.subtypeCoalgHom S.1))
-        (S.1.map (PaperLib.Subcoalgebra.subtypeCoalgHom E))
+          (PaperLib.Subcoalgebra.subtypeCoalgHom S.val))
+        (S.val.map (PaperLib.Subcoalgebra.subtypeCoalgHom E))
         fun x ↦ by
           rw [CoalgHom.comp_apply]
           exact TauCeti.Subcoalgebra.mem_map_of_mem (PaperLib.Subcoalgebra.subtypeCoalgHom E)
-            ((PaperLib.Subcoalgebra.subtypeCoalgHom_apply S.1 x).symm ▸ x.2)
-    let e : S.1 ≃ₗc[K] (S.1.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)) :=
+            ((PaperLib.Subcoalgebra.subtypeCoalgHom_apply S.val x).symm ▸ x.property)
+    let e : S.val ≃ₗc[K] (S.val.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)) :=
       CoalgEquiv.ofBijective (f := φ)
         ⟨fun x y h ↦ Subtype.ext (Subtype.ext (by
           have := congrArg Subtype.val h
@@ -903,12 +908,12 @@ theorem IsPointed.subcoalgebra (hC : IsPointed K C) (E : TauCeti.Subcoalgebra K 
             simp [φ, PaperLib.CoalgHom.coe_codRestrict_apply,
               PaperLib.Subcoalgebra.subtypeCoalgHom_apply])⟩⟩
     rw [← isCosimple_subcoalgebra_iff_isAtom]
-    have _ : Nontrivial S.1 := ((isCosimple_def K S.1).mp hcos).1
-    have _ : Nontrivial (S.1.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)) :=
+    have _ : Nontrivial S.val := ((isCosimple_def K S.val).mp hcos).1
+    have _ : Nontrivial (S.val.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)) :=
       e.symm.toEquiv.nontrivial
     refine ⟨inferInstance, fun T ↦ ?_⟩
     have hpre : T.map e.symm.toCoalgHom = ⊥ ∨ T.map e.symm.toCoalgHom = ⊤ :=
-      ((isCosimple_def K S.1).mp hcos).2 _
+      ((isCosimple_def K S.val).mp hcos).2 _
     rcases hpre with hbot | htop
     · left; ext x; rw [TauCeti.Subcoalgebra.mem_bot]
       refine ⟨fun hxT ↦ ?_, fun hx0 ↦ hx0 ▸ zero_mem T⟩
@@ -919,12 +924,12 @@ theorem IsPointed.subcoalgebra (hC : IsPointed K C) (E : TauCeti.Subcoalgebra K 
       have hm : e.symm x ∈ T.map e.symm.toCoalgHom := htop.symm ▸ TauCeti.Subcoalgebra.mem_top _
       obtain ⟨y, hyT, hyx⟩ := TauCeti.Subcoalgebra.mem_map.mp hm
       exact (e.symm.injective hyx) ▸ hyT
-  have heq : Module.finrank K S.1 =
-      Module.finrank K (S.1.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)) := by
-    let eL : S.1.toSubmodule ≃ₗ[K]
-        (S.1.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)).toSubmodule :=
+  have heq : Module.finrank K S.val =
+      Module.finrank K (S.val.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)) := by
+    let eL : S.val.toSubmodule ≃ₗ[K]
+        (S.val.map (PaperLib.Subcoalgebra.subtypeCoalgHom E)).toSubmodule :=
       (LinearEquiv.ofInjective
-        ((PaperLib.Subcoalgebra.subtypeCoalgHom E).toLinearMap ∘ₗ S.1.toSubmodule.subtype)
+        ((PaperLib.Subcoalgebra.subtypeCoalgHom E).toLinearMap ∘ₗ S.val.toSubmodule.subtype)
         ((PaperLib.Subcoalgebra.subtypeCoalgHom_injective E).comp Subtype.val_injective)).trans
         (LinearEquiv.ofEq _ _ (by
           ext c
@@ -932,12 +937,12 @@ theorem IsPointed.subcoalgebra (hC : IsPointed K C) (E : TauCeti.Subcoalgebra K 
             CoalgHom.toLinearMap_eq_ofClass, CoalgHom.coe_linearMapOfClass,
             TauCeti.Subcoalgebra.mem_toSubmodule, TauCeti.Subcoalgebra.mem_map]
           exact ⟨fun ⟨⟨y, hy⟩, h⟩ ↦ ⟨y, hy, h⟩, fun ⟨y, hy, h⟩ ↦ ⟨⟨y, hy⟩, h⟩⟩))
-    rw [← (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.1).finrank_eq,
+    rw [← (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.val).finrank_eq,
       ← (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv
-        (S.1.map (PaperLib.Subcoalgebra.subtypeCoalgHom E))).finrank_eq,
+        (S.val.map (PaperLib.Subcoalgebra.subtypeCoalgHom E))).finrank_eq,
       eL.finrank_eq]
   rw [heq]
-  exact (isPointed_def K C).mp hC ⟨S.1.map (PaperLib.Subcoalgebra.subtypeCoalgHom E), hatom⟩
+  exact (isPointed_def K C).mp hC ⟨S.val.map (PaperLib.Subcoalgebra.subtypeCoalgHom E), hatom⟩
 
 /-- If `C` is pointed and `f : C →ₗc[K] D` is surjective, then
 `coradical K D = (coradical K C).map f` and `D` is pointed. -/
@@ -1015,7 +1020,7 @@ theorem IsPointed.of_graded (G : ℕ → Submodule K C)
         ext x
         simp only [LinearMap.comp_apply, Submodule.subtype_apply, Submodule.mkQ_apply,
           LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-        exact hG0 x.2
+        exact hG0 x.property
       rw [hkill, _root_.TensorProduct.map_zero_right, LinearMap.zero_apply]
     | succ m =>
       have h1 : i ≤ n := by omega
@@ -1023,7 +1028,7 @@ theorem IsPointed.of_graded (G : ℕ → Submodule K C)
         ext x
         simp only [LinearMap.comp_apply, Submodule.subtype_apply, Submodule.mkQ_apply,
           LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-        exact le_iSup₂ (f := fun (j : ℕ) (_ : j ≤ n) ↦ G j) i h1 x.2
+        exact le_iSup₂ (f := fun (j : ℕ) (_ : j ≤ n) ↦ G j) i h1 x.property
       rw [hkill, _root_.TensorProduct.map_zero_left, LinearMap.zero_apply]
   have hsum_le : ∀ s : Finset (ℕ × ℕ),
       (∀ ij ∈ s, LinearMap.range (_root_.TensorProduct.mapIncl (G ij.1) (G ij.2)) ≤
@@ -1049,36 +1054,36 @@ theorem IsPointed.of_isCocomm_isAlgClosed [IsAlgClosed K] [Coalgebra.IsCocomm K 
     IsPointed K C := by
   rw [isPointed_def]
   intro S
-  have hcomm_S : ∀ x : S.1,
-      _root_.TensorProduct.comm K S.1 S.1 (Coalgebra.comul (R := K) x) =
+  have hcomm_S : ∀ x : S.val,
+      _root_.TensorProduct.comm K S.val S.val (Coalgebra.comul (R := K) x) =
         Coalgebra.comul (R := K) x := fun x ↦ by
     apply _root_.TensorProduct.map_injective_of_flat_flat
-      (PaperLib.Subcoalgebra.subtypeCoalgHom S.1).toLinearMap
-      (PaperLib.Subcoalgebra.subtypeCoalgHom S.1).toLinearMap
-      (PaperLib.Subcoalgebra.subtypeCoalgHom_injective S.1)
-      (PaperLib.Subcoalgebra.subtypeCoalgHom_injective S.1)
-    have hnat : _root_.TensorProduct.map (PaperLib.Subcoalgebra.subtypeCoalgHom S.1).toLinearMap
-        (PaperLib.Subcoalgebra.subtypeCoalgHom S.1).toLinearMap ∘ₗ
-          (_root_.TensorProduct.comm K S.1 S.1).toLinearMap =
+      (PaperLib.Subcoalgebra.subtypeCoalgHom S.val).toLinearMap
+      (PaperLib.Subcoalgebra.subtypeCoalgHom S.val).toLinearMap
+      (PaperLib.Subcoalgebra.subtypeCoalgHom_injective S.val)
+      (PaperLib.Subcoalgebra.subtypeCoalgHom_injective S.val)
+    have hnat : _root_.TensorProduct.map (PaperLib.Subcoalgebra.subtypeCoalgHom S.val).toLinearMap
+        (PaperLib.Subcoalgebra.subtypeCoalgHom S.val).toLinearMap ∘ₗ
+          (_root_.TensorProduct.comm K S.val S.val).toLinearMap =
         (_root_.TensorProduct.comm K C C).toLinearMap ∘ₗ
-          _root_.TensorProduct.map (PaperLib.Subcoalgebra.subtypeCoalgHom S.1).toLinearMap
-            (PaperLib.Subcoalgebra.subtypeCoalgHom S.1).toLinearMap := by
+          _root_.TensorProduct.map (PaperLib.Subcoalgebra.subtypeCoalgHom S.val).toLinearMap
+            (PaperLib.Subcoalgebra.subtypeCoalgHom S.val).toLinearMap := by
       ext a b; rfl
     have h1 := LinearMap.congr_fun hnat (Coalgebra.comul (R := K) x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h1
     rw [h1, CoalgHom.toLinearMap_eq_ofClass,
-      CoalgHomClass.map_comp_comul_apply (PaperLib.Subcoalgebra.subtypeCoalgHom S.1) x,
+      CoalgHomClass.map_comp_comul_apply (PaperLib.Subcoalgebra.subtypeCoalgHom S.val) x,
       Coalgebra.comm_comul K]
-  let A := TauCeti.ConvolutionDual K S.1
+  let A := TauCeti.ConvolutionDual K S.val
   have hmul_comm : ∀ f g : A, f * g = g * f := fun f g ↦ by
     apply WithConv.ext; ext x
     have hc : LinearMap.mul' K K (_root_.TensorProduct.map f.ofConv g.ofConv
           (Coalgebra.comul (R := K) x)) =
         LinearMap.mul' K K (_root_.TensorProduct.map g.ofConv f.ofConv
-          (_root_.TensorProduct.comm K S.1 S.1 (Coalgebra.comul (R := K) x))) := by
+          (_root_.TensorProduct.comm K S.val S.val (Coalgebra.comul (R := K) x))) := by
       have hlin : LinearMap.mul' K K ∘ₗ _root_.TensorProduct.map f.ofConv g.ofConv =
           LinearMap.mul' K K ∘ₗ _root_.TensorProduct.map g.ofConv f.ofConv ∘ₗ
-            (_root_.TensorProduct.comm K S.1 S.1).toLinearMap := by
+            (_root_.TensorProduct.comm K S.val S.val).toLinearMap := by
         ext a b; simp [mul_comm]
       exact LinearMap.congr_fun hlin (Coalgebra.comul (R := K) x)
     rw [hcomm_S] at hc
@@ -1098,7 +1103,7 @@ theorem IsPointed.of_isCocomm_isAlgClosed [IsAlgClosed K] [Coalgebra.IsCocomm K 
   let _ : Field A := hfieldA.toField
   let instAlgKA : Algebra K A := inferInstance
   have hfinA : FiniteDimensional K A :=
-    Module.Finite.equiv (WithConv.linearEquiv K (Module.Dual K S.1)).symm
+    Module.Finite.equiv (WithConv.linearEquiv K (Module.Dual K S.val)).symm
   have hsurj : Function.Surjective (algebraMap K A) := fun a ↦ by
     have hint : IsIntegral K a := Algebra.IsIntegral.isIntegral a
     have hirr : Irreducible (minpoly K a) := minpoly.irreducible hint
@@ -1121,9 +1126,9 @@ theorem IsPointed.of_isCocomm_isAlgClosed [IsAlgClosed K] [Coalgebra.IsCocomm K 
       LinearEquiv.ofBijective (Algebra.linearMap K A)
         ⟨(algebraMap K A).injective, hsurj⟩
     rw [← e.finrank_eq, Module.finrank_self]
-  have hdual : Module.finrank K S.1 = Module.finrank K A := by
-    rw [← Subspace.dual_finrank_eq (K := K) (V := S.1),
-      ← (WithConv.linearEquiv K (Module.Dual K S.1)).finrank_eq]
+  have hdual : Module.finrank K S.val = Module.finrank K A := by
+    rw [← Subspace.dual_finrank_eq (K := K) (V := S.val),
+      ← (WithConv.linearEquiv K (Module.Dual K S.val)).finrank_eq]
   rw [hdual, hfin1]
 
 variable (K C)
@@ -1141,18 +1146,18 @@ theorem pointedPart_def :
 theorem isPointed_pointedPart : IsPointed K (pointedPart K C) := by
   let S : Set (TauCeti.Subcoalgebra K C) := {E : TauCeti.Subcoalgebra K C | IsPointed K E}
   let P := pointedPart K C
-  let hincl : ∀ E : S, E.1 →ₗc[K] P := fun E ↦
-    PaperLib.CoalgHom.codRestrict (PaperLib.Subcoalgebra.subtypeCoalgHom E.1) P fun x ↦ by
+  let hincl : ∀ E : S, E.val →ₗc[K] P := fun E ↦
+    PaperLib.CoalgHom.codRestrict (PaperLib.Subcoalgebra.subtypeCoalgHom E.val) P fun x ↦ by
       rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
-      exact le_sSup E.2 x.2
+      exact le_sSup E.property x.property
   rw [isPointed_iff_coradical_eq_groupLikeSetSpan]
   refine le_antisymm ?_ groupLikeSetSpan_univ_le_coradical
   let D₀ := TauCeti.Subcoalgebra.groupLikeSetSpan (Set.univ : Set (GroupLike K P))
   let F : ℕ → Submodule K P := fun n ↦
-    ⨆ E : S, ((coradicalFiltration K E.1 n).map (hincl E)).toSubmodule
+    ⨆ E : S, ((coradicalFiltration K E.val n).map (hincl E)).toSubmodule
   have hF0 : F 0 ≤ D₀.toSubmodule := by
     refine iSup_le fun E ↦ ?_
-    rw [coradicalFiltration_zero, coradical_eq_groupLikeSetSpan_of_isPointed E.2,
+    rw [coradicalFiltration_zero, coradical_eq_groupLikeSetSpan_of_isPointed E.property,
       TauCeti.Subcoalgebra.map_toSubmodule]
     refine Submodule.map_le_iff_le_comap.mpr ?_
     rw [TauCeti.Subcoalgebra.groupLikeSetSpan_toSubmodule, Submodule.span_le]
@@ -1164,34 +1169,34 @@ theorem isPointed_pointedPart : IsPointed K (pointedPart K C) := by
     rw [coradicalFiltration_succ, TauCeti.Subcoalgebra.map_toSubmodule,
       TauCeti.Subcoalgebra.wedge_toSubmodule]
     have h1 := CoalgHom.map_wedge_le (hincl E)
-      (coradicalFiltration K E.1 n).toSubmodule (coradical K E.1).toSubmodule
-    have hleft : (coradicalFiltration K E.1 n).toSubmodule.map (hincl E).toLinearMap ≤ F n :=
-      le_iSup (fun E' : S ↦ ((coradicalFiltration K E'.1 n).map (hincl E')).toSubmodule) E
-    have hright : (coradical K E.1).toSubmodule.map (hincl E).toLinearMap ≤ D₀.toSubmodule := by
-      have hle : ((coradicalFiltration K E.1 0).map (hincl E)).toSubmodule ≤ D₀.toSubmodule :=
+      (coradicalFiltration K E.val n).toSubmodule (coradical K E.val).toSubmodule
+    have hleft : (coradicalFiltration K E.val n).toSubmodule.map (hincl E).toLinearMap ≤ F n :=
+      le_iSup (fun E' : S ↦ ((coradicalFiltration K E'.val n).map (hincl E')).toSubmodule) E
+    have hright : (coradical K E.val).toSubmodule.map (hincl E).toLinearMap ≤ D₀.toSubmodule := by
+      have hle : ((coradicalFiltration K E.val 0).map (hincl E)).toSubmodule ≤ D₀.toSubmodule :=
         (le_iSup (fun E' : S ↦
-          ((coradicalFiltration K E'.1 0).map (hincl E')).toSubmodule) E).trans hF0
+          ((coradicalFiltration K E'.val 0).map (hincl E')).toSubmodule) E).trans hF0
       rwa [coradicalFiltration_zero, TauCeti.Subcoalgebra.map_toSubmodule] at hle
     exact h1.trans (wedge_mono hleft hright)
   have hFtop : ⨆ n, F n = ⊤ := by
     refine eq_top_iff.mpr fun x _ ↦ ?_
-    have hxP : (x : C) ∈ sSup S := x.2
+    have hxP : (x : C) ∈ sSup S := x.property
     rw [TauCeti.Subcoalgebra.mem_sSup] at hxP
     obtain ⟨f, hf, hfsum⟩ := hxP
-    have hx_eq : x = ∑ E ∈ f.support, (⟨f E, le_sSup E.2 (hf E)⟩ : P) := by
+    have hx_eq : x = ∑ E ∈ f.support, (⟨f E, le_sSup E.property (hf E)⟩ : P) := by
       apply Subtype.ext
       rw [← hfsum, Finsupp.sum]
       simp
     rw [hx_eq]
     refine Submodule.sum_mem _ fun E _ ↦ ?_
-    have hmemE : (⟨f E, hf E⟩ : E.1) ∈ ⨆ n, coradicalFiltration K E.1 n :=
-      (iSup_coradicalFiltration_eq_top K E.1).symm ▸ trivial
+    have hmemE : (⟨f E, hf E⟩ : E.val) ∈ ⨆ n, coradicalFiltration K E.val n :=
+      (iSup_coradicalFiltration_eq_top K E.val).symm ▸ trivial
     obtain ⟨n, hn⟩ := (TauCeti.Subcoalgebra.mem_iSup_of_directed
-      (fun m k ↦ ⟨max m k, coradicalFiltration_mono K E.1 (le_max_left m k),
-        coradicalFiltration_mono K E.1 (le_max_right m k)⟩)).mp hmemE
+      (fun m k ↦ ⟨max m k, coradicalFiltration_mono K E.val (le_max_left m k),
+        coradicalFiltration_mono K E.val (le_max_right m k)⟩)).mp hmemE
     refine Submodule.mem_iSup_of_mem n (Submodule.mem_iSup_of_mem E ?_)
     have hmap := TauCeti.Subcoalgebra.mem_map_of_mem (hincl E) hn
-    have heq : hincl E ⟨f E, hf E⟩ = ⟨f E, le_sSup E.2 (hf E)⟩ := Subtype.ext (by
+    have heq : hincl E ⟨f E, hf E⟩ = ⟨f E, le_sSup E.property (hf E)⟩ := Subtype.ext (by
       simp [hincl, PaperLib.CoalgHom.coe_codRestrict_apply,
         PaperLib.Subcoalgebra.subtypeCoalgHom_apply])
     rwa [heq] at hmap
@@ -1211,15 +1216,15 @@ variable {K C}
       PaperLib.CoalgHom.codRestrict
         (PaperLib.CoalgHom.codRestrict (PaperLib.Subcoalgebra.subtypeCoalgHom E) (pointedPart K C)
           fun x ↦ by
-            rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact hle x.2)
+            rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]; exact hle x.property)
         E' fun x ↦ by
           change PaperLib.Subcoalgebra.subtypeCoalgHom (pointedPart K C) _ ∈ E.toSubmodule
           simp [PaperLib.CoalgHom.coe_codRestrict_apply,
-            PaperLib.Subcoalgebra.subtypeCoalgHom_apply, x.2]
+            PaperLib.Subcoalgebra.subtypeCoalgHom_apply, x.property]
     let e : E ≃ₗc[K] E' :=
       CoalgEquiv.ofBijective (f := φ)
         ⟨fun x y h ↦ Subtype.ext (by
-          have := congrArg (fun z : E' ↦ (z.1 : C)) h
+          have := congrArg (fun z : E' ↦ (z.val : C)) h
           simpa [φ, PaperLib.CoalgHom.coe_codRestrict_apply,
             PaperLib.Subcoalgebra.subtypeCoalgHom_apply] using this),
          fun ⟨⟨c, hcP⟩, hcE⟩ ↦ by

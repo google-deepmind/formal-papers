@@ -197,7 +197,9 @@ theorem exists_vectorField_chartShift
     isTopologicalAddGroup_smoothVectorFieldTopology I M
   let _ : ContinuousSMul ℝ Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ :=
     continuousSMul_smoothVectorFieldTopology I M
-  obtain ⟨ρ, hρt, hρU⟩ := TauCeti.exists_contDiffBump_extChartAt_subset (I := I) hU hx₀
+  obtain ⟨ρ, hρt, hρU⟩ :=
+    TauCeti.exists_contDiffBump_extChartAt_subset (I := I) BoundarylessManifold.isInteriorPoint
+      (hU.mem_nhds hx₀)
   let mkSec : E → Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ := fun v ↦
     ⟨TauCeti.bumpChartField (I := I) x₀ ρ v,
       TauCeti.contMDiff_bumpChartField (I := I) v (n := ∞) (m := ⊤) (by simp) hρt⟩
@@ -295,7 +297,9 @@ theorem exists_vectorField_chartLinear
       (∀ y ∈ V,
         mfderiv I 𝓘(ℝ, E) (extChartAt I x₀) y (Y y) =
           B (extChartAt I x₀ y - extChartAt I x₀ x₀)) := by
-  obtain ⟨ρ, hρt, hρU⟩ := TauCeti.exists_contDiffBump_extChartAt_subset (I := I) hU hx₀
+  obtain ⟨ρ, hρt, hρU⟩ :=
+    TauCeti.exists_contDiffBump_extChartAt_subset (I := I) BoundarylessManifold.isInteriorPoint
+      (hU.mem_nhds hx₀)
   let w : (p : E) → TangentSpace 𝓘(ℝ, E) p := fun p ↦
     ((ρ p : ℝ) • B (p - extChartAt I x₀ x₀) : E)
   have hw_smooth : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
@@ -654,15 +658,15 @@ private theorem contMDiff_chartPerturbationFamily
     (hKt : K ⊆ (extChartAt I x₀).target)
     (Hfun : F → E → E)
     (hH_joint : ContDiff ℝ ∞ (fun z : F × E ↦ Hfun z.1 z.2))
-    (hH_supp : ∀ p : P, ∀ u ∉ K, Hfun p.1 u = 0)
-    (hH_lip : ∀ p : P, ∀ u, ‖fderiv ℝ (Hfun p.1) u‖ ≤ 1 / 2) :
+    (hH_supp : ∀ p : P, ∀ u ∉ K, Hfun p.val u = 0)
+    (hH_lip : ∀ p : P, ∀ u, ‖fderiv ℝ (Hfun p.val) u‖ ≤ 1 / 2) :
     ContMDiff (𝓘(ℝ, F).prod I) I ∞ (fun z : P × M ↦
-      chartPerturbationDiffeo x₀ (Hfun z.1.1) hK hKt
+      chartPerturbationDiffeo x₀ (Hfun z.1.val) hK hKt
         (hH_joint.comp (contDiff_const.prodMk contDiff_id))
         (hH_supp z.1) (hH_lip z.1) z.2) := by
   intro ⟨p, y⟩
   by_cases hy : y ∈ (extChartAt I x₀).source
-  · let h_p := Hfun p.1
+  · let h_p := Hfun p.val
     have h_p_smooth : ContDiff ℝ ∞ h_p := hH_joint.comp (contDiff_const.prodMk contDiff_id)
     let φ := diffeomorphOfCompactPerturbation h_p h_p_smooth (hH_lip p)
     have hφK : ∀ u ∉ K, φ u = u := fun u hu ↦ by
@@ -670,7 +674,8 @@ private theorem contMDiff_chartPerturbationFamily
       dsimp only [h_p]
       rw [hH_supp p u hu, add_zero]
     have hφ_maps : MapsTo φ K K := mapsTo_of_bijective_eq_id_compl φ.bijective hφK
-    have hmem_t : extChartAt I x₀ y + Hfun p.1 (extChartAt I x₀ y) ∈ (extChartAt I x₀).target := by
+    have hmem_t : extChartAt I x₀ y +
+        Hfun p.val (extChartAt I x₀ y) ∈ (extChartAt I x₀).target := by
       by_cases huK : extChartAt I x₀ y ∈ K
       · exact hKt (by simpa [φ, h_p] using hφ_maps huK)
       · rw [hH_supp p _ huK, add_zero]
@@ -679,19 +684,19 @@ private theorem contMDiff_chartPerturbationFamily
         (fun z : P × M ↦ extChartAt I x₀ z.2) (p, y) :=
       (contMDiffAt_extChartAt' (by rwa [← extChartAt_source (I := I)])).comp (p, y)
         contMDiffAt_snd
-    have hval : ContMDiffAt (𝓘(ℝ, F).prod I) 𝓘(ℝ, F) ∞ (fun z : P × M ↦ z.1.1) (p, y) :=
-      (contMDiff_subtype_val p).comp (p, y) contMDiffAt_fst
+    have hval : ContMDiffAt (𝓘(ℝ, F).prod I) 𝓘(ℝ, F) ∞ (fun z : P × M ↦ z.1.val) (p, y) :=
+      (contMDiff_subtypeVal p).comp (p, y) contMDiffAt_fst
     have hH_md : ContMDiff (𝓘(ℝ, F).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞
         (fun z : F × E ↦ Hfun z.1 z.2) :=
       contMDiff_prod_modelWithCornersSelf_iff.mpr hH_joint.contMDiff
     have h2 : ContMDiffAt (𝓘(ℝ, F).prod I) 𝓘(ℝ, E) ∞
-        (fun z : P × M ↦ Hfun z.1.1 (extChartAt I x₀ z.2)) (p, y) :=
-      (hH_md (p.1, extChartAt I x₀ y)).comp (p, y) (hval.prodMk h1)
+        (fun z : P × M ↦ Hfun z.1.val (extChartAt I x₀ z.2)) (p, y) :=
+      (hH_md (p.val, extChartAt I x₀ y)).comp (p, y) (hval.prodMk h1)
     have hsum : ContMDiffAt (𝓘(ℝ, F).prod I) 𝓘(ℝ, E) ∞
-        (fun z : P × M ↦ extChartAt I x₀ z.2 + Hfun z.1.1 (extChartAt I x₀ z.2)) (p, y) :=
+        (fun z : P × M ↦ extChartAt I x₀ z.2 + Hfun z.1.val (extChartAt I x₀ z.2)) (p, y) :=
       h1.add h2
     have h3 : ContMDiffAt 𝓘(ℝ, E) I ∞ (extChartAt I x₀).symm
-        (extChartAt I x₀ y + Hfun p.1 (extChartAt I x₀ y)) :=
+        (extChartAt I x₀ y + Hfun p.val (extChartAt I x₀ y)) :=
       (contMDiffOn_extChartAt_symm x₀).contMDiffAt
         ((isOpen_extChartAt_target x₀).mem_nhds hmem_t)
     have hcomp := h3.comp (p, y) hsum
@@ -699,7 +704,7 @@ private theorem contMDiff_chartPerturbationFamily
     have hnhds : univ ×ˢ (extChartAt I x₀).source ∈ 𝓝 (p, y) :=
       prod_mem_nhds univ_mem (extChartAt_source_mem_nhds' hy)
     filter_upwards [hnhds] with z hz
-    exact chartPerturbationDiffeo_apply_of_mem_source x₀ (Hfun z.1.1) hK hKt _
+    exact chartPerturbationDiffeo_apply_of_mem_source x₀ (Hfun z.1.val) hK hKt _
       (hH_supp z.1) (hH_lip z.1) hz.2
   · have hL : IsClosed ((extChartAt I x₀).symm '' K) :=
       (hK.image_of_continuousOn ((continuousOn_extChartAt_symm x₀).mono hKt)).isClosed
@@ -710,7 +715,7 @@ private theorem contMDiff_chartPerturbationFamily
     have hnhds : univ ×ˢ ((extChartAt I x₀).symm '' K)ᶜ ∈ 𝓝 (p, y) :=
       prod_mem_nhds univ_mem (hL.isOpen_compl.mem_nhds hyL)
     filter_upwards [hnhds] with z hz
-    exact chartPerturbationDiffeo_apply_of_notMem x₀ (Hfun z.1.1) hK hKt _
+    exact chartPerturbationDiffeo_apply_of_notMem x₀ (Hfun z.1.val) hK hKt _
       (hH_supp z.1) (hH_lip z.1) hz.2
 
 omit [FiniteDimensional ℝ E] in
@@ -753,9 +758,11 @@ theorem exists_chartTranslationDiffeo [CompactSpace M]
       (∀ v y, y ∉ U → ψ v y = y) ∧
       (∀ v y, y ∈ V →
         ψ v y ∈ (extChartAt I x₀).source ∧
-          extChartAt I x₀ (ψ v y) = extChartAt I x₀ y + v.1) := by
+          extChartAt I x₀ (ψ v y) = extChartAt I x₀ y + v.val) := by
   let _ := Diffeomorph.weakWhitneyTopology (I := I) (J := I) (n := ∞) (M := M) (N := M)
-  obtain ⟨ρ, hρt, hρU⟩ := TauCeti.exists_contDiffBump_extChartAt_subset (I := I) hU hx₀
+  obtain ⟨ρ, hρt, hρU⟩ :=
+    TauCeti.exists_contDiffBump_extChartAt_subset (I := I) BoundarylessManifold.isInteriorPoint
+      (hU.mem_nhds hx₀)
   let K : Set E := closedBall (extChartAt I x₀ x₀) ρ.rOut
   have hK : IsCompact K := isCompact_closedBall _ _
   have hρK : ∀ u ∉ K, ρ u = 0 := fun u hu ↦
@@ -767,25 +774,25 @@ theorem exists_chartTranslationDiffeo [CompactSpace M]
   let Hfun : E → E → E := fun v u ↦ (ρ u : ℝ) • v
   have hH_joint : ContDiff ℝ ∞ (fun z : E × E ↦ Hfun z.1 z.2) :=
     (ρ.contDiff.comp contDiff_snd).smul contDiff_fst
-  have hH_supp : ∀ v : P, ∀ u ∉ K, Hfun v.1 u = 0 := fun v u hu ↦ by
+  have hH_supp : ∀ v : P, ∀ u ∉ K, Hfun v.val u = 0 := fun v u hu ↦ by
     simp only [Hfun, hρK u hu, zero_smul]
-  have hH_lip : ∀ v : P, ∀ u, ‖fderiv ℝ (Hfun v.1) u‖ ≤ 1 / 2 := fun v u ↦ by
-    have hfd : fderiv ℝ (Hfun v.1) u = (fderiv ℝ ρ u).smulRight v.1 := by
-      have h1 : HasFDerivAt (fun w : E ↦ ρ w • v.1) ((fderiv ℝ ρ u).smulRight v.1) u :=
-        (((ρ.contDiff (n := ⊤)).differentiable (by simp)) u).hasFDerivAt.smul_const v.1
+  have hH_lip : ∀ v : P, ∀ u, ‖fderiv ℝ (Hfun v.val) u‖ ≤ 1 / 2 := fun v u ↦ by
+    have hfd : fderiv ℝ (Hfun v.val) u = (fderiv ℝ ρ u).smulRight v.val := by
+      have h1 : HasFDerivAt (fun w : E ↦ ρ w • v.val) ((fderiv ℝ ρ u).smulRight v.val) u :=
+        (((ρ.contDiff (n := ⊤)).differentiable (by simp)) u).hasFDerivAt.smul_const v.val
       exact h1.fderiv
     rw [hfd, ContinuousLinearMap.norm_smulRight_apply]
-    have hv_lt : ‖v.1‖ < δ := mem_ball_zero_iff.mp v.2
+    have hv_lt : ‖v.val‖ < δ := mem_ball_zero_iff.mp v.property
     have hC1 : 0 < C + 1 := by linarith
     calc
-      ‖fderiv ℝ ρ u‖ * ‖v.1‖ ≤ C * δ :=
+      ‖fderiv ℝ ρ u‖ * ‖v.val‖ ≤ C * δ :=
         mul_le_mul (hC u) hv_lt.le (norm_nonneg _) hC0
       _ = C / (2 * (C + 1)) := by simp [δ, div_eq_mul_inv]
       _ ≤ (C + 1) / (2 * (C + 1)) := by
         exact div_le_div_of_nonneg_right (by linarith) (by positivity)
       _ = 1 / 2 := by field_simp [hC1.ne']
   let ψ : P → (M ≃ₘ^∞⟮I, I⟯ M) := fun v ↦
-    chartPerturbationDiffeo x₀ (Hfun v.1) hK hρt
+    chartPerturbationDiffeo x₀ (Hfun v.val) hK hρt
       (hH_joint.comp (contDiff_const.prodMk contDiff_id))
       (hH_supp v) (hH_lip v)
   let V : Set M :=
@@ -845,9 +852,11 @@ theorem exists_chartLinearDiffeo [CompactSpace M]
       (∀ t y, y ∈ V →
         τ t y ∈ (extChartAt I x₀).source ∧
           extChartAt I x₀ (τ t y) =
-            extChartAt I x₀ y + t.1 • B (extChartAt I x₀ y - extChartAt I x₀ x₀)) := by
+            extChartAt I x₀ y + t.val • B (extChartAt I x₀ y - extChartAt I x₀ x₀)) := by
   let _ := Diffeomorph.weakWhitneyTopology (I := I) (J := I) (n := ∞) (M := M) (N := M)
-  obtain ⟨ρ, hρt, hρU⟩ := TauCeti.exists_contDiffBump_extChartAt_subset (I := I) hU hx₀
+  obtain ⟨ρ, hρt, hρU⟩ :=
+    TauCeti.exists_contDiffBump_extChartAt_subset (I := I) BoundarylessManifold.isInteriorPoint
+      (hU.mem_nhds hx₀)
   let K : Set E := closedBall (extChartAt I x₀ x₀) ρ.rOut
   have hK : IsCompact K := isCompact_closedBall _ _
   have hρK : ∀ u ∉ K, ρ u = 0 := fun u hu ↦
@@ -863,25 +872,26 @@ theorem exists_chartLinearDiffeo [CompactSpace M]
   let Hfun : ℝ → E → E := fun t u ↦ t • g u
   have hH_joint : ContDiff ℝ ∞ (fun z : ℝ × E ↦ Hfun z.1 z.2) :=
     contDiff_fst.smul (hg_smooth.comp contDiff_snd)
-  have hH_supp : ∀ t : P, ∀ u ∉ K, Hfun t.1 u = 0 := fun t u hu ↦ by
+  have hH_supp : ∀ t : P, ∀ u ∉ K, Hfun t.val u = 0 := fun t u hu ↦ by
     simp only [Hfun, hgK u hu, smul_zero]
-  have hH_lip : ∀ t : P, ∀ u, ‖fderiv ℝ (Hfun t.1) u‖ ≤ 1 / 2 := fun t u ↦ by
-    have hfd : fderiv ℝ (Hfun t.1) u = t.1 • fderiv ℝ g u := by
-      have h1 : HasFDerivAt (fun w : E ↦ t.1 • g w) (t.1 • fderiv ℝ g u) u :=
-        ((hg_smooth.differentiable (by simp)) u).hasFDerivAt.const_smul t.1
+  have hH_lip : ∀ t : P, ∀ u, ‖fderiv ℝ (Hfun t.val) u‖ ≤ 1 / 2 := fun t u ↦ by
+    have hfd : fderiv ℝ (Hfun t.val) u = t.val • fderiv ℝ g u := by
+      have h1 : HasFDerivAt (fun w : E ↦ t.val • g w) (t.val • fderiv ℝ g u) u :=
+        ((hg_smooth.differentiable (by simp)) u).hasFDerivAt.const_smul t.val
       exact h1.fderiv
     rw [hfd, norm_smul, Real.norm_eq_abs]
-    have ht_lt : |t.1| < δ := by simpa [Real.norm_eq_abs] using mem_ball_zero_iff.mp t.2
+    have ht_lt : |t.val| < δ := by
+      simpa [Real.norm_eq_abs] using mem_ball_zero_iff.mp t.property
     have hC1 : 0 < C + 1 := by linarith
     calc
-      |t.1| * ‖fderiv ℝ g u‖ ≤ δ * C :=
+      |t.val| * ‖fderiv ℝ g u‖ ≤ δ * C :=
         mul_le_mul ht_lt.le (hC u) (norm_nonneg _) hδ.le
       _ = C / (2 * (C + 1)) := by simp [δ, div_eq_mul_inv, mul_comm]
       _ ≤ (C + 1) / (2 * (C + 1)) :=
         div_le_div_of_nonneg_right (by linarith) (by positivity)
       _ = 1 / 2 := by field_simp [hC1.ne']
   let τ : P → (M ≃ₘ^∞⟮I, I⟯ M) := fun t ↦
-    chartPerturbationDiffeo x₀ (Hfun t.1) hK hρt
+    chartPerturbationDiffeo x₀ (Hfun t.val) hK hρt
       (hH_joint.comp (contDiff_const.prodMk contDiff_id))
       (hH_supp t) (hH_lip t)
   let V : Set M :=

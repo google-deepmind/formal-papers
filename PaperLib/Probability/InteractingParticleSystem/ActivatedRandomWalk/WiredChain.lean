@@ -29,6 +29,11 @@ wired threshold density, and the canonical statement of the ARW hockey-stick con
   `wiredDensityRatio`, `wiredThresholdDensity`, `wiredThresholdDensity_nonneg`,
   `wiredThresholdDensity_le_one`, `wiredThresholdDensity_eq_zero_of_nonpos`,
   `ARWHockeyStickConjecture`, `exists_nontrivial_wiredChain_witness`.
+
+## References
+
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,7 +188,7 @@ private lemma sum_particleCount_boolToARWConfig {V : Type*} [DecidableEq V] (Λ 
     ∑ z ∈ Λ, (boolToARWConfig Λ w z).particleCount = wiredConfigCount w := by
   rw [wiredConfigCount_def, Finset.card_filter, ← Finset.sum_attach Λ]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  simp only [boolToARWConfig_apply, x.2, ↓reduceDIte]; cases w x <;> rfl
+  simp only [boolToARWConfig_apply, x.property, ↓reduceDIte]; cases w x <;> rfl
 
 private lemma wiredSingleSiteMatrix_eq_zero_of_count_gt {V : Type*} [DecidableEq V]
     [MeasurableSpace V] [MeasurableSingletonClass V] {Λ : Finset V} {adj : V → Finset V}
@@ -446,7 +451,7 @@ private lemma wiredExpectedSleepingCount_eq_zero_of_nonpos (d : ℕ) [NeZero d] 
             · rw [moveTrans_apply_of_ne hzx hzm]; exact ih hγ z hz
     apply hne; rw [← hω]; ext x
     simp only [terminalBoolConfig_apply, terminalStateConfig_eq_of_isStabilizingSeq hβ,
-      hno_sleep β hβ.1 x.1 x.2]; decide
+      hno_sleep β hβ.1 x.val x.property]; decide
   have hvec_zero (w : posLatticeBox d L → Bool) (hne : w ≠ fun _ ↦ false) :
       wiredUniformChainVec d lam L k w = 0 := by
     induction k generalizing w with

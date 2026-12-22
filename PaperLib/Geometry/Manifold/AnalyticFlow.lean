@@ -48,6 +48,11 @@ to `TauCeti`'s finite/smooth (`n : ℕ∞`) ODE and Poincaré-section infrastruc
 * `TauCeti.contMDiffAt_omega_planarRotation_hittingTime_and_transition`,
   `TauCeti.not_contMDiffAt_omega_flowOf_and_flowHittingTime_of_smooth`,
   `TauCeti.not_exists_mdifferentiableAt_hittingTime_of_mvfderiv_eq_zero`.
+
+## References
+
+* Andreas Knauf, *Regularisation by Hamiltonian extension*, arXiv:2408.00877 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,8 +311,9 @@ private theorem exists_analyticAt_maximalIntegralCurve_eq_extChartAt_symm
   have hcurve : ∀ x ∈ φ.source, pa (φ x) →
       IsMIntegralCurveOn (φ.symm ∘ Φ (φ x)) v (Ioo (-ε) ε) ∧ (φ.symm ∘ Φ (φ x)) 0 = x :=
     fun x hx hpax ↦
-      ⟨IsMIntegralCurveOn.of_extChartAt_symm isOpen_Ioo (fun t ht ↦ (hab hpax (hIoo t ht)).1)
-        fun t ht ↦ (hab hpax (hIoo t ht)).2.1, by simp [hΦ0, φ.left_inv hx]⟩
+      ⟨IsMIntegralCurveOn.of_extChartAt_symm_of_hasDerivWithinAt
+        (fun t ht ↦ (hab hpax (hIoo t ht)).1.hasDerivWithinAt)
+        fun t ht ↦ interior_subset (hab hpax (hIoo t ht)).2.1, by simp [hΦ0, φ.left_inv hx]⟩
   have hx : ∀ᶠ x in 𝓝 x₀, x ∈ φ.source ∧ pa (φ x) :=
     Filter.Eventually.and (extChartAt_source_mem_nhds (I := I) x₀)
       ((continuousAt_extChartAt x₀).eventually hpa)
@@ -426,10 +432,10 @@ private theorem isAnalyticMaximalFlowPoint_of_mem {v : (x : M) → TangentSpace 
   have h0K : (0 : ℝ) ∈ K := ⟨min_le_left _ _, le_max_left _ _⟩
   have htK : t ∈ K := ⟨min_le_right _ _, le_max_right _ _⟩
   let T : Set K := {r | (r : ℝ) ∈ S}
-  have hTopen : IsOpen T := hSopen.preimage continuous_subtype_val
+  have hTopen : IsOpen T := hSopen.preimage continuous_subtypeVal
   have hTclosed : IsClosed T := by
     have h : IsClosed ((fun r : K ↦ (r : ℝ)) ⁻¹' (S ∩ K)) :=
-      hSKclosed.preimage continuous_subtype_val
+      hSKclosed.preimage continuous_subtypeVal
     have heq : (fun r : K ↦ (r : ℝ)) ⁻¹' (S ∩ K) = T := by
       ext r
       exact ⟨fun hr ↦ hr.1, fun hr ↦ ⟨hr, r.property⟩⟩

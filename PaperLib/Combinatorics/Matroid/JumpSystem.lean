@@ -725,7 +725,7 @@ theorem exponentSupportInt_C {c : R} (hc : c ≠ 0) :
   ext α; rw [mem_exponentSupportInt_iff, Set.mem_singleton_iff]
   refine ⟨fun ⟨m, hm, hmα⟩ ↦ ?_, fun h ↦ h ▸ ⟨0, by simpa [coeff_C] using hc,
     Combinatorics.finsuppToInt_zero⟩⟩
-  have hm0 : m = 0 := by by_contra hne; exact hm (by simp [coeff_C, Ne.symm hne])
+  have hm0 : m = 0 := by by_contra hne; exact hm (by simp [coeff_C, hne])
   rw [← hmα, hm0, Combinatorics.finsuppToInt_zero]
 
 /-- The integer exponent support of a nonzero monomial `monomial m c` is `{finsuppToInt m}`. -/
@@ -734,7 +734,7 @@ theorem exponentSupportInt_monomial {m : ι →₀ ℕ} {c : R} (hc : c ≠ 0) :
   classical
   ext α; rw [mem_exponentSupportInt_iff, Set.mem_singleton_iff]
   refine ⟨fun ⟨n, hn, hnα⟩ ↦ ?_, fun h ↦ h ▸ ⟨m, by simpa [coeff_monomial] using hc, rfl⟩⟩
-  have heq : m = n := by by_contra hne; exact hn (by simp [coeff_monomial, hne])
+  have heq : n = m := by by_contra hne; exact hn (by simp [coeff_monomial, hne])
   rw [← hnα, heq]
 
 /-- The integer exponent support of a binomial `monomial α cα + monomial β cβ` with distinct
@@ -747,14 +747,14 @@ theorem exponentSupportInt_pair {α β : ι →₀ ℕ} {cα cβ : R}
   ext x; rw [mem_exponentSupportInt_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
   constructor
   · rintro ⟨m, hm, rfl⟩
-    by_cases hma : α = m
-    · exact Or.inl (congr_arg Combinatorics.finsuppToInt hma.symm)
-    · by_cases hmb : β = m
-      · exact Or.inr (congr_arg Combinatorics.finsuppToInt hmb.symm)
+    by_cases hma : m = α
+    · exact Or.inl (congr_arg Combinatorics.finsuppToInt hma)
+    · by_cases hmb : m = β
+      · exact Or.inr (congr_arg Combinatorics.finsuppToInt hmb)
       · exact absurd (by simp [coeff_monomial, hma, hmb]) hm
   · rintro (rfl | rfl)
-    · exact ⟨α, by simp [coeff_monomial, hαβ.symm, hcα], rfl⟩
-    · exact ⟨β, by simp [coeff_monomial, hαβ, hcβ], rfl⟩
+    · exact ⟨α, by simp [coeff_monomial, hαβ, hcα], rfl⟩
+    · exact ⟨β, by simp [coeff_monomial, hαβ.symm, hcβ], rfl⟩
 
 /-- Support subadditivity under polynomial addition. -/
 theorem exponentSupportInt_add_subset (f g : MvPolynomial ι R) :
@@ -774,7 +774,7 @@ theorem exponentSupportInt_mul_monomial_one (f : MvPolynomial ι R) (m : ι →�
   · intro hx; rcases mem_exponentSupportInt_iff.mp hx with ⟨n, hn, rfl⟩
     rw [coeff_mul] at hn
     rcases Finset.exists_ne_zero_of_sum_ne_zero hn with ⟨⟨a, b⟩, hab, hne⟩
-    have hbm : m = b := by by_contra hbm; exact hne (by simp [coeff_monomial, hbm])
+    have hbm : b = m := by by_contra hbm; exact hne (by simp [coeff_monomial, hbm])
     subst hbm
     have hfa : f.coeff a ≠ 0 := fun h0 ↦ hne (by simp [h0])
     refine ⟨Combinatorics.finsuppToInt a, finsuppToInt_mem_exponentSupportInt_iff.mpr hfa, ?_⟩

@@ -48,6 +48,13 @@ witnesses for $\mathbb{Z}^2$ and $\mathbb{Z}^3$.
   `ZLattice.canonicalPackingDensity_fccHexColLattice`, `ZLattice.isDensestLattice_fccHexColLattice`,
   `ZLattice.isDensestLattice_fin_three_iff`, `ZLattice.centerDensity_span_basisFun_three`,
   `ZLattice.not_isDensestLattice_span_basisFun_three`.
+
+## References
+
+* Trajano Pires da Nóbrega Neto, Antonio Aparecido de Andrade, Jéfferson Luiz Rocha Bastos,
+  Robson Ricardo de Araujo, José Carmelo Interlando, *Algebraic Lattices Arising from Congruence
+  Submodules in Subfields of $p$-th Cyclotomic Fields*, arXiv:2608.17056 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -568,7 +575,7 @@ private lemma basis_triangular_zero_eq
       nlinarith
     have hb_ne : (b 0 : EuclideanSpace ℝ (Fin 3)) ≠ 0 := fun h0 ↦
       b.ne_zero 0 (Subtype.ext h0)
-    exact hnorm.not_ge (minNorm_le_norm (b 0).2 hb_ne)
+    exact hnorm.not_ge (minNorm_le_norm (b 0).property hb_ne)
 
 private noncomputable def orthoProj (v₁ w : EuclideanSpace ℝ (Fin 3)) :
     EuclideanSpace ℝ (Fin 3) :=
@@ -1088,8 +1095,8 @@ theorem hermite_three_le (L : Submodule ℤ (EuclideanSpace ℝ (Fin 3)))
       (c₀ : ℝ) • orthoProj v₁ (b 1 : EuclideanSpace ℝ (Fin 3)) +
         (d₀ : ℝ) • orthoProj v₁ (b 2 : EuclideanSpace ℝ (Fin 3)) := by
     dsimp only [u₃]; rw [orthoProj_add, orthoProj_zsmul, orthoProj_zsmul]
-  have hu₂_mem : u₂ ∈ L := L.add_mem (L.smul_mem a₀ (b 1).2) (L.smul_mem b₀ (b 2).2)
-  have hu₃_mem : u₃ ∈ L := L.add_mem (L.smul_mem c₀ (b 1).2) (L.smul_mem d₀ (b 2).2)
+  have hu₂_mem : u₂ ∈ L := L.add_mem (L.smul_mem a₀ (b 1).property) (L.smul_mem b₀ (b 2).property)
+  have hu₃_mem : u₃ ∈ L := L.add_mem (L.smul_mem c₀ (b 1).property) (L.smul_mem d₀ (b 2).property)
   have hmin_vec : ∀ w ∈ L, w ≠ 0 → m ≤ ‖w‖ ^ 2 := fun w hwL hw0 ↦ by
     have hmin := minNorm_le_norm hwL hw0
     dsimp only [m]; nlinarith only [hmin, norm_nonneg w, hm_pos]

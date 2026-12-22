@@ -4,7 +4,11 @@ public import PaperLib.Analysis.Fourier.SpectralMeasure.Basic
 public import PaperLib.Analysis.Fourier.SpectralMeasure.Lattice
 
 import PaperLib.Probability.Independence.InfiniteConvolution.Basic
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Discrete Fourier Masks, Hadamard Triples, and Admissible Pairs
@@ -185,7 +189,8 @@ theorem discreteFourierMask_congruent {R : Matrix (Fin d) (Fin d) ℤ} (hR : R.d
   refine congrArg _ (Fintype.sum_equiv e.symm _ _ fun b' ↦ ?_)
   obtain ⟨k, hk⟩ := he (e.symm b')
   rw [← expChar_toEuclideanCLM_inv_left, ← expChar_toEuclideanCLM_inv_left,
-    show b'.1 = (e.symm b').1 + R.mulVec k by rw [Equiv.apply_symm_apply] at hk; rw [← hk]; abel,
+    show b'.val = (e.symm b').val +
+        R.mulVec k by rw [Equiv.apply_symm_apply] at hk; rw [← hk]; abel,
     zLatticeVec_add, map_add, ← toEuclideanCLM_zLatticeVec R k,
     toEuclideanCLM_inv_apply_toEuclideanCLM_apply (det_map_intCast_real_ne_zero hR),
     expChar_add_zLatticeVec_left]
@@ -217,17 +222,17 @@ section HadamardMatrix
 variable (R : Matrix (Fin d) (Fin d) ℤ) (B L : Finset (Fin d → ℤ))
 /-- Exponential matrix $H_{b, l} = (\# B)^{-1/2} e^{-2\pi i (R^{-1} b) \cdot l}$. -/
 @[expose] def hadamardMatrix : Matrix B L ℂ := fun b l ↦ (Real.sqrt B.card : ℂ)⁻¹ *
-  expChar (toEuclideanCLM (𝕜 := ℝ) (R.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec b.1))
-    (zLatticeVec l.1)
+  expChar (toEuclideanCLM (𝕜 := ℝ) (R.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec b.val))
+    (zLatticeVec l.val)
 
 lemma hadamardMatrix_def : hadamardMatrix R B L = fun b l ↦ (Real.sqrt B.card : ℂ)⁻¹ *
-    expChar (toEuclideanCLM (𝕜 := ℝ) (R.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec b.1))
-      (zLatticeVec l.1) := rfl
+    expChar (toEuclideanCLM (𝕜 := ℝ) (R.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec b.val))
+      (zLatticeVec l.val) := rfl
 
 @[simp, grind =] lemma hadamardMatrix_apply (b : B) (l : L) :
     hadamardMatrix R B L b l = (Real.sqrt B.card : ℂ)⁻¹ * expChar
-      (toEuclideanCLM (𝕜 := ℝ) (R.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec b.1))
-      (zLatticeVec l.1) := rfl
+      (toEuclideanCLM (𝕜 := ℝ) (R.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec b.val))
+      (zLatticeVec l.val) := rfl
 
 /-- Transposing `hadamardMatrix` swaps $(R, B, L)$ to $(R^{\mathsf{T}}, L, B)$ when `#B = #L`. -/
 theorem hadamardMatrix_transpose {B L : Finset (Fin d → ℤ)} (hcard : B.card = L.card) :
@@ -237,19 +242,19 @@ theorem hadamardMatrix_transpose {B L : Finset (Fin d → ℤ)} (hcard : B.card 
 
 theorem conjTranspose_mul_hadamardMatrix_apply (l₁ l₂ : L) :
     ((hadamardMatrix R B L)ᴴ * hadamardMatrix R B L) l₁ l₂ = discreteFourierMask B
-      (toEuclideanCLM (𝕜 := ℝ) (Rᵀ.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec (l₂.1 - l₁.1))) := by
+      (toEuclideanCLM (𝕜 := ℝ) (Rᵀ.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec (l₂.val - l₁.val))) := by
   rw [Matrix.mul_apply, discreteFourierMask_def]
   simp_rw [conjTranspose_apply, hadamardMatrix_apply, star_mul', mul_mul_mul_comm, star_inv₀,
     Complex.star_def, Complex.conj_ofReal, inv_sqrt_card_mul_self]
   rw [← Finset.mul_sum]; congr 1
   refine (Finset.sum_congr rfl fun b _ ↦ ?_).trans
     (Finset.sum_coe_sort B (fun b ↦ expChar (zLatticeVec b) _))
-  rw [← Complex.star_def, expChar_comm _ (zLatticeVec l₁.1), expChar_comm _ (zLatticeVec l₂.1),
+  rw [← Complex.star_def, expChar_comm _ (zLatticeVec l₁.val), expChar_comm _ (zLatticeVec l₂.val),
     star_mul_expChar, ← zLatticeVec_sub, expChar_comm, expChar_toEuclideanCLM_inv_left]
 
 theorem mul_conjTranspose_hadamardMatrix_apply {B L : Finset (Fin d → ℤ)} (hcard : B.card = L.card)
     (b₁ b₂ : B) : (hadamardMatrix R B L * (hadamardMatrix R B L)ᴴ) b₁ b₂ = discreteFourierMask L
-      (toEuclideanCLM (𝕜 := ℝ) (R.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec (b₁.1 - b₂.1))) := by
+      (toEuclideanCLM (𝕜 := ℝ) (R.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec (b₁.val - b₂.val))) := by
   rw [show (hadamardMatrix R B L * (hadamardMatrix R B L)ᴴ) b₁ b₂ =
       ((hadamardMatrix Rᵀ L B)ᴴ * hadamardMatrix Rᵀ L B) b₂ b₁ by
     rw [hadamardMatrix_transpose R hcard, Matrix.mul_apply, Matrix.mul_apply]
@@ -269,7 +274,8 @@ theorem conjTranspose_mul_hadamardMatrix_eq_one_iff {B : Finset (Fin d → ℤ)}
     ext l₁ l₂; rw [conjTranspose_mul_hadamardMatrix_apply]
     by_cases heq : l₁ = l₂
     · subst heq; simp [discreteFourierMask_zero hB]
-    · rw [one_apply_ne heq]; exact h l₂.1 l₂.2 l₁.1 l₁.2 (fun hv ↦ heq (Subtype.ext hv.symm))⟩
+    · rw [one_apply_ne heq]; exact h l₂.val l₂.property l₁.val l₁.property (fun hv ↦ heq
+        (Subtype.ext hv.symm))⟩
   have h12 := congrFun (congrFun h ⟨l₂, hl₂⟩) ⟨l₁, hl₁⟩
   rwa [conjTranspose_mul_hadamardMatrix_apply,
     one_apply_ne (fun heq ↦ hne (congrArg Subtype.val heq).symm)] at h12
@@ -421,15 +427,15 @@ theorem of_congruentModIntMatrix (h : IsAlgebraicHadamardTriple R B L)
   let l₁ := eL.symm ⟨l₁', hl₁'⟩; let l₂ := eL.symm ⟨l₂', hl₂'⟩
   obtain ⟨k₁, hk₁⟩ := heL l₁; obtain ⟨k₂, hk₂⟩ := heL l₂
   rw [discreteFourierMask_congruent h.det_ne_zero hBB',
-    show l₁' - l₂' = (l₁.1 - l₂.1) + Rᵀ.mulVec (k₁ - k₂) by
-      rw [mulVec_sub, ← show l₁' - l₁.1 = Rᵀ.mulVec k₁ by simpa [l₁] using hk₁,
-        ← show l₂' - l₂.1 = Rᵀ.mulVec k₂ by simpa [l₂] using hk₂]; abel,
+    show l₁' - l₂' = (l₁.val - l₂.val) + Rᵀ.mulVec (k₁ - k₂) by
+      rw [mulVec_sub, ← show l₁' - l₁.val = Rᵀ.mulVec k₁ by simpa [l₁] using hk₁,
+        ← show l₂' - l₂.val = Rᵀ.mulVec k₂ by simpa [l₂] using hk₂]; abel,
     zLatticeVec_add, map_add, ← toEuclideanCLM_zLatticeVec Rᵀ (k₁ - k₂),
     toEuclideanCLM_inv_apply_toEuclideanCLM_apply
       (det_map_intCast_real_ne_zero (by rw [det_transpose]; exact h.det_ne_zero)),
     discreteFourierMask_add_zLatticeVec]
-  exact h.discreteFourierMask_sub_eq_zero l₁.2 l₂.2 fun heq ↦
-    hne (by simpa [l₁, l₂] using congrArg (fun x ↦ (eL x).1) (Subtype.ext heq))
+  exact h.discreteFourierMask_sub_eq_zero l₁.property l₂.property fun heq ↦
+    hne (by simpa [l₁, l₂] using congrArg (fun x ↦ (eL x).val) (Subtype.ext heq))
 
 /-- Exact cardinality of the composed digit set `R₂ B₁ + B₂`. -/
 theorem card_comp_digits {R₂ : Matrix (Fin d) (Fin d) ℤ} {B₂ L₂ : Finset (Fin d → ℤ)}
@@ -501,8 +507,8 @@ private lemma spectralSum_uniformOn_invMatrixImage_eq_one {R : Matrix (Fin d) (F
     Finset.sum_image (fun _ _ _ _ heq ↦ zLatticeVec_injective d heq), ← Finset.sum_coe_sort L]
   let H := hadamardMatrix R B L
   let v : B → ℂ := fun b ↦ (Real.sqrt B.card : ℂ)⁻¹ *
-    expChar (toEuclideanCLM (𝕜 := ℝ) (R.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec b.1)) ξ
-  have hf (l : L) : fourierMeasure μ (ξ + zLatticeVec l.1) = ∑ b : B, v b * H b l := by
+    expChar (toEuclideanCLM (𝕜 := ℝ) (R.map (Int.castRingHom ℝ))⁻¹ (zLatticeVec b.val)) ξ
+  have hf (l : L) : fourierMeasure μ (ξ + zLatticeVec l.val) = ∑ b : B, v b * H b l := by
     rw [fourierMeasure_uniformOn_invMatrixImage h.det_ne_zero h.nonempty_left,
       discreteFourierMask_def, ← Finset.sum_coe_sort B, Finset.mul_sum]
     exact Finset.sum_congr rfl fun b _ ↦ by
@@ -510,7 +516,7 @@ private lemma spectralSum_uniformOn_invMatrixImage_eq_one {R : Matrix (Fin d) (F
       rw [mul_mul_mul_comm, inv_sqrt_card_mul_self, ← expChar_add_right,
         expChar_toEuclideanCLM_inv_left]
   refine Complex.ofReal_injective ?_; push_cast
-  have hsum : ∑ l : L, ((‖fourierMeasure μ (ξ + zLatticeVec l.1)‖ : ℂ) ^ 2) =
+  have hsum : ∑ l : L, ((‖fourierMeasure μ (ξ + zLatticeVec l.val)‖ : ℂ) ^ 2) =
       ∑ b₁ : B, ∑ b₂ : B, v b₁ * star (v b₂) * (H * Hᴴ) b₁ b₂ := by
     trans ∑ l : L, ∑ b₁ : B, ∑ b₂ : B, v b₁ * star (v b₂) * (H b₁ l * Hᴴ l b₂)
     · refine Finset.sum_congr rfl fun l _ ↦ ?_
@@ -573,8 +579,8 @@ theorem isAlgebraicHadamardTriple_iff_isSpectralPair {R : Matrix (Fin d) (Fin d)
     rw [hinner g f hg, show ⟪f x₀, (1 : ℂ)⟫_ℂ = 1 by simp [f], mul_one,
       ← Complex.ofReal_natCast, ← Complex.ofReal_inv, Complex.ofReal_re]
   have hterm (l : Λ) : (⟪g, hb l⟫_ℂ * ⟪hb l, g⟫_ℂ).re = ((A.card : ℝ)⁻¹) ^ 2 := by
-    rw [hb_eq l, ← inner_conj_symm g (expCharLp μ l.1), mul_comm, Complex.mul_conj,
-      Complex.ofReal_re, Complex.normSq_eq_norm_sq, hinner _ _ (expCharLp_ae_eq μ l.1)]
+    rw [hb_eq l, ← inner_conj_symm g (expCharLp μ l.val), mul_comm, Complex.mul_conj,
+      Complex.ofReal_re, Complex.normSq_eq_norm_sq, hinner _ _ (expCharLp_ae_eq μ l.val)]
     simp [RCLike.inner_apply]
   have hhas := Complex.reCLM.hasSum (hb.hasSum_inner_mul_inner g g)
   simp only [Complex.reCLM_apply, hterm, hgg] at hhas
@@ -582,7 +588,7 @@ theorem isAlgebraicHadamardTriple_iff_isSpectralPair {R : Matrix (Fin d) (Fin d)
   have hcardΛ : Fintype.card Λ = L.card := by
     rw [← Fintype.card_coe L]
     exact (Fintype.card_congr <| Equiv.ofBijective
-      (fun l : L ↦ (⟨zLatticeVec l.1, l.1, l.2, rfl⟩ : Λ))
+      (fun l : L ↦ (⟨zLatticeVec l.val, l.val, l.property, rfl⟩ : Λ))
       ⟨fun _ _ h ↦ Subtype.ext (zLatticeVec_injective d (congrArg Subtype.val h)),
        fun ⟨_, l, hl, hx⟩ ↦ ⟨⟨l, hl⟩, Subtype.ext hx⟩⟩).symm
   have hsum : (L.card : ℝ) * ((B.card : ℝ)⁻¹) ^ 2 = (B.card : ℝ)⁻¹ := by
@@ -929,7 +935,7 @@ theorem not_isAlgebraicHadamardTriple_three_smul_one_pair [NeZero d] :
   have hpow : (expChar (zLatticeVec e₀) (((3 : ℤ) : ℝ)⁻¹ • zLatticeVec e₀)) ^ 3 = 1 := by
     rw [expChar_def, show ⟪zLatticeVec e₀, ((3 : ℤ) : ℝ)⁻¹ • zLatticeVec e₀⟫_ℝ = 1 / 3 by
         rw [inner_smul_right, zLatticeVec_single_one, EuclideanSpace.inner_single_left]; norm_num,
-      ← Complex.exp_nat_mul,
+      ← Complex.exp_natCast_mul,
       show ((3 : ℕ) : ℂ) * (-(2 * (Real.pi : ℂ) * Complex.I) * ((1 / 3 : ℝ) : ℂ)) =
         ((-1 : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring]
     exact Complex.exp_int_mul_two_pi_mul_I (-1)

@@ -28,6 +28,11 @@ and `complexJacobiDn k` on the open horizontal strip
 
 - E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge University
   Press, 1927, §22.3 (elliptic differential system via Liouville's theorem).
+
+## References
+
+* Luc Haine, *On a generalization of Jacobi's elegantissima*, arXiv:2305.06717 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,7 +317,7 @@ private lemma rawTheta4_ne_zero_of_abs_im_lt {k : ℝ} (hk0 : 0 < k) (hk1 : k < 
   have hs : thetaS k ^ m =
       Complex.exp (-2 * (m : ℂ) * (Real.pi : ℂ) *
         (legendreK (complementaryModulus k) : ℂ) / (legendreK k : ℂ)) := by
-    rw [thetaS_def, ← zpow_natCast, ← zpow_mul, ellipticNome_ofReal_eq_exp, ← Complex.exp_int_mul]
+    rw [thetaS_def, ← zpow_natCast, ← zpow_mul, ellipticNome_ofReal_eq_exp, ← exp_intCast_mul]
     congr 1; push_cast; ring
   rw [ellipticNome_ofReal_eq_exp, thetaW_def, thetaU_def, ← Complex.exp_add, hs] at hm
   obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.1 hm
@@ -591,7 +596,7 @@ private lemma rawTheta1_eq_zero_imp_lattice {k : ℝ} (hk0 : 0 < k) (hk1 : k < 1
   have hs : thetaS k ^ m =
       Complex.exp (-2 * (m : ℂ) * (Real.pi : ℂ) *
         (legendreK (complementaryModulus k) : ℂ) / (legendreK k : ℂ)) := by
-    rw [thetaS_def, ← zpow_natCast, ← zpow_mul, ellipticNome_ofReal_eq_exp, ← Complex.exp_int_mul]
+    rw [thetaS_def, ← zpow_natCast, ← zpow_mul, ellipticNome_ofReal_eq_exp, ← exp_intCast_mul]
     congr 1; push_cast; ring
   rw [thetaW_def, thetaU_def, hs] at hm
   obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.1 hm

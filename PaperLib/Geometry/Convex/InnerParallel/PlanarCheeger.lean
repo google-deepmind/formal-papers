@@ -13,11 +13,13 @@ import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.Convex
 import TauCeti.Analysis.BoundedVariation.Dilation
 import TauCeti.Analysis.BoundedVariation.Isometry
-import TauCeti.Analysis.BoundedVariation.Isoperimetric
+import TauCeti.Analysis.BoundedVariation.Isoperimetric.Basic
+import TauCeti.Analysis.BoundedVariation.Isoperimetric.Frontier
 import TauCeti.Analysis.BoundedVariation.Real
 import TauCeti.Analysis.BoundedVariation.Slicing.Basic
 import TauCeti.Analysis.BoundedVariation.SmoothApproximation
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
@@ -50,6 +52,12 @@ planar Cheeger inequality with closed-disk equality rigidity.
   `Convex.classical_planar_cheeger_eq_iff_closedBall`,
   `Convex.kawohl_lachand_robert_unitDisk_witness`,
   `Convex.kawohl_lachand_robert_unitSquare_strict_witness`.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *Stability of reverse isoperimetric inequalities in the
+  plane: Area, Cheeger, and inradius*, arXiv:2410.06096 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -136,13 +144,6 @@ theorem cheegerConstant_antitone_of_nonempty_interior {Ω Ω' : Set E} (hsub : �
     (cheegerCompetitors_nonempty_of_nonempty_interior hΩi)
     fun _ ⟨X, hXΩ, hXm, hX0, hXfin, hXP, hq⟩ ↦ ⟨X, hXΩ.trans hsub, hXm, hX0, hXfin, hXP, hq⟩
 
-private lemma measurePreserving_affineIsometryEquiv {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-    (f : E ≃ᵃⁱ[ℝ] F) : MeasurePreserving f volume volume := by
-  convert (measurePreserving_add_right volume (f 0)).comp f.linearIsometryEquiv.measurePreserving
-    using 1
-  ext x; simpa [add_comm] using f.map_vadd 0 x
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma image_eq_preimage_symm_affine {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] (Φ : E ≃ᵢ F) (s : Set E) :
@@ -156,8 +157,8 @@ private lemma measure_image_isometryEquiv {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
     (Φ : E ≃ᵢ F) (s : Set E) : volume (Φ '' s) = volume s := by
   rw [image_eq_preimage_symm_affine Φ s]
-  exact (measurePreserving_affineIsometryEquiv Φ.toRealAffineIsometryEquiv.symm
-    ).measure_preimage_emb Φ.toRealAffineIsometryEquiv.symm.toHomeomorph.measurableEmbedding s
+  exact Φ.toRealAffineIsometryEquiv.symm.measurePreserving.measure_preimage_emb
+    Φ.toRealAffineIsometryEquiv.symm.toHomeomorph.measurableEmbedding s
 
 private lemma cheegerCompetitors_subset_image {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
@@ -168,13 +169,13 @@ private lemma cheegerCompetitors_subset_image {F : Type*} [NormedAddCommGroup F]
   have hper : ∀ s : Set E, TauCeti.perimeter volume ⊤ (Φ '' s) = TauCeti.perimeter volume ⊤ s :=
     fun s ↦ by
       rw [image_eq_preimage_symm_affine Φ s, ← htop]
-      exact AffineIsometryEquiv.perimeter_comap f.symm
-        (measurePreserving_affineIsometryEquiv f.symm)
+      exact AffineIsometryEquiv.perimeter_comap f.symm f.symm.measurePreserving
+        f.symm.symm.continuous.measurable
   rintro q ⟨X, hXΩ, hXm, hX0, hXfin, hXP, rfl⟩
   refine ⟨Φ '' X, image_mono hXΩ, ?_, by rwa [measure_image_isometryEquiv],
     by rwa [measure_image_isometryEquiv], by rwa [hper], ?_⟩
   · rw [image_eq_preimage_symm_affine Φ X]
-    exact hXm.preimage (measurePreserving_affineIsometryEquiv f.symm).quasiMeasurePreserving
+    exact hXm.preimage f.symm.measurePreserving.quasiMeasurePreserving
   · simp only [hper, Measure.real, measure_image_isometryEquiv]
 
 /-- Isometric invariance of `cheegerConstant` under any isometric equivalence `Φ : E ≃ᵢ F`. -/
@@ -193,7 +194,7 @@ theorem cheegerConstant_smul_pos {c : ℝ} (hc : 0 < c) (Ω : Set E) :
   · have hzero : ∀ S : Set E, cheegerConstant S = 0 := fun S ↦ le_antisymm (by
       by_cases hne : (cheegerCompetitors S).Nonempty
       · rcases hne with ⟨_, X, _, _, hX0, _, _, rfl⟩
-        have hXne : X.Nonempty := nonempty_iff_ne_empty.mpr fun h ↦ by simp [h] at hX0
+        have hXne : X.Nonempty := ne_empty_iff_nonempty.mp fun h ↦ by simp [h] at hX0
         have hXuniv : X = Set.univ :=
           eq_univ_of_forall fun x ↦ let ⟨y, hy⟩ := hXne; Subsingleton.elim x y ▸ hy
         refine (csInf_le (bddBelow_cheegerCompetitors S) ⟨X, ‹_›, ‹_›, hX0, ‹_›, ‹_›, rfl⟩).trans ?_
@@ -221,7 +222,7 @@ theorem cheegerConstant_smul_pos {c : ℝ} (hc : 0 < c) (Ω : Set E) :
             ((⊤ : TopologicalSpace.Opens E) : Set E) ((⊤ : TopologicalSpace.Opens E) : Set E) :=
           fun _ _ ↦ trivial
         rw [TauCeti.perimeter_smul hd.ne' htop1 htop2, abs_of_pos hd]
-      refine ⟨Measure.NullMeasurableSet.const_smul hXm d,
+      refine ⟨NullMeasurableSet.const_smul hXm d,
         hvol ▸ ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (pow_pos hd _)).ne' hX0.ne',
         hvol ▸ ENNReal.mul_ne_top ENNReal.ofReal_ne_top hXfin,
         hper ▸ ENNReal.mul_ne_top ENNReal.ofReal_ne_top hXP, ?_⟩
@@ -504,56 +505,6 @@ private lemma smooth_superlevel_boundary_collar {u : E → ℝ} (hu : ContDiff �
     (connectedComponentIn_eq ((convex_segment y q).isPreconnected.subset_connectedComponentIn
       (left_mem_segment ℝ y q) hseg2 (right_mem_segment ℝ y q)))
 
-private lemma opens_disjoint_iff {X : Type*} [TopologicalSpace X] {U V : Opens X} :
-    Disjoint U V ↔ Disjoint (U : Set X) (V : Set X) := by
-  rw [disjoint_iff_inf_le, ← SetLike.coe_subset_coe, Opens.coe_inf, Opens.coe_bot,
-    subset_empty_iff, Set.disjoint_iff_inter_eq_empty]
-
-private lemma exists_disjoint_opens_of_pairwise_disjoint_closed {X : Type*} [TopologicalSpace X]
-    [NormalSpace X] {m : ℕ} {K : Fin m → Set X} (hKc : ∀ i, IsClosed (K i))
-    (hdisj : Pairwise fun i j ↦ Disjoint (K i) (K j)) :
-    ∃ W : Fin m → Opens X, (∀ i, K i ⊆ (W i : Set X)) ∧
-      Pairwise fun i j ↦ Disjoint (W i) (W j) := by
-  have hsep : ∀ i j : Fin m, ∃ A B : Set X,
-      IsOpen A ∧ IsOpen B ∧ (i ≠ j → K i ⊆ A ∧ K j ⊆ B ∧ Disjoint A B) := fun i j ↦
-    if hij : i = j then ⟨Set.univ, Set.univ, isOpen_univ, isOpen_univ, fun h ↦ absurd hij h⟩
-    else let ⟨A, B, hAo, hBo, hiA, hjB, hAB⟩ := normal_separation (hKc i) (hKc j) (hdisj hij)
-      ⟨A, B, hAo, hBo, fun _ ↦ ⟨hiA, hjB, hAB⟩⟩
-  choose A B hA_spec using hsep
-  refine ⟨fun i ↦ ⟨⋂ j ∈ (Finset.univ.erase i : Finset (Fin m)), A i j ∩ B j i,
-      (Finset.univ.erase i).finite_toSet.isOpen_biInter fun j _ ↦
-        (hA_spec i j).1.inter (hA_spec j i).2.1⟩,
-    fun i x hx ↦ mem_iInter₂.mpr fun j hj ↦
-      let hji : j ≠ i := (Finset.mem_erase.mp hj).1
-      ⟨((hA_spec i j).2.2 hji.symm).1 hx, ((hA_spec j i).2.2 hji).2.1 hx⟩,
-    fun i j hij ↦ opens_disjoint_iff.mpr <| Disjoint.mono
-      ((biInter_subset_of_mem (Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ j⟩)).trans
-        inter_subset_left)
-      ((biInter_subset_of_mem (Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i⟩)).trans
-        inter_subset_right) ((hA_spec i j).2.2 hij).2.2⟩
-
-private lemma perimeter_biSup_of_pairwise_disjoint {m : ℕ} {W : Fin m → Opens E}
-    (hdisj : Pairwise fun i j ↦ Disjoint (W i) (W j)) {U : Set E} (hUo : IsOpen U)
-    (s : Finset (Fin m)) :
-    TauCeti.perimeter volume (⨆ i ∈ s, W i) U =
-      ∑ i ∈ s, TauCeti.perimeter volume (W i) U := by
-  have hloc : LocallyIntegrable (U.indicator (1 : E → ℝ)) volume :=
-    (locallyIntegrable_const (1 : ℝ)).indicator hUo.measurableSet
-  induction s using Finset.induction with
-  | empty =>
-    rw [Finset.sum_empty, show (⨆ i ∈ (∅ : Finset (Fin m)), W i) = ⊥ by simp]
-    exact MeasureTheory.perimeter_eq_zero_of_disjoint_frontier
-      hUo.measurableSet.nullMeasurableSet (by simp [Opens.coe_bot])
-  | @insert a s ha ih =>
-    rw [Finset.iSup_insert, Finset.sum_insert ha]
-    have hdisj_as : Disjoint (W a) (⨆ i ∈ s, W i) := by
-      rw [opens_disjoint_iff, Opens.coe_iSup, disjoint_iUnion_right]; intro i
-      rw [Opens.coe_iSup, disjoint_iUnion_right]; intro hi
-      exact opens_disjoint_iff.mp (hdisj (fun h ↦ ha (h ▸ hi)))
-    rw [TauCeti.perimeter_def,
-      TauCeti.totalVariationOn_sup_of_disjoint (hloc.locallyIntegrableOn _) hdisj_as,
-      ← TauCeti.perimeter_def, ← TauCeti.perimeter_def, ih]
-
 /-- **Finite Separated Component Decomposition of Regular Smooth Superlevels**: for a $C^1$
 function $u : E \to \mathbb{R}$ and regular value $\tau$ with compact $\overline{U}$ and
 $\partial U = \{u = \tau\}$ ($U = \{\tau < u\}$), $U$ decomposes into finitely many connected
@@ -628,7 +579,7 @@ theorem smooth_superlevel_finite_components {u : E → ℝ} (hu : ContDiff ℝ 1
   let eFin : Fin F.card ≃ F := F.equivFin.symm
   let V : Fin F.card → Set E := fun j ↦ (eFin j : Set E)
   have hV_inj : Function.Injective V := Subtype.val_injective.comp eFin.injective
-  have hV_mem : ∀ j, V j ∈ comps := fun j ↦ hfin_comps.mem_toFinset.mp (eFin j).2
+  have hV_mem : ∀ j, V j ∈ comps := fun j ↦ hfin_comps.mem_toFinset.mp (eFin j).property
   have hrange : comps = Set.range V := Set.ext fun C ↦
     ⟨fun hC ↦ ⟨eFin.symm ⟨C, hfin_comps.mem_toFinset.mpr hC⟩, by simp [V]⟩,
       fun ⟨j, hj⟩ ↦ hj ▸ hV_mem j⟩
@@ -661,31 +612,20 @@ theorem smooth_superlevel_finite_components {u : E → ℝ} (hu : ContDiff ℝ 1
   have hvol_real : volume.real U = ∑ j, volume.real (V j) := by
     simp only [Measure.real]
     rw [hvol, ENNReal.toReal_sum fun j _ ↦ (hV_props j).2.1.measure_lt_top.ne]
-  obtain ⟨W, hW_sub, hW_disj⟩ := exists_disjoint_opens_of_pairwise_disjoint_closed
-    (fun j ↦ isClosed_closure (s := V j)) hdisj_V_cl
   have hper : TauCeti.perimeter volume ⊤ U = ∑ j, TauCeti.perimeter volume ⊤ (V j) := by
-    have hcl_eq : closure U = ⋃ j, closure (V j) := by
-      conv_lhs => rw [hU_eq]; exact closure_iUnion_of_finite V
-    have hfr_sub : frontier U ⊆ (⨆ j ∈ (Finset.univ : Finset (Fin F.card)), W j : Opens E) :=
-      fun y hy ↦ let ⟨j, hyj⟩ := mem_iUnion.mp (hcl_eq ▸ frontier_subset_closure hy)
-        by simp only [Opens.coe_iSup, mem_iUnion]; exact ⟨j, Finset.mem_univ j, hW_sub j hyj⟩
-    have htop_eq : TauCeti.perimeter volume ⊤ U =
-        TauCeti.perimeter volume (⨆ j ∈ (Finset.univ : Finset (Fin F.card)), W j) U :=
-      MeasureTheory.perimeter_congr_of_inter_frontier_eq hUo.measurableSet.nullMeasurableSet
-        (by rw [Opens.coe_top, univ_inter, eq_comm, inter_eq_right]; exact hfr_sub)
-    rw [htop_eq, perimeter_biSup_of_pairwise_disjoint hW_disj hUo Finset.univ]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hinter_eq : U ∩ (W j : Set E) = V j ∩ (W j : Set E) := Set.ext fun y ↦ by
-      simp only [mem_inter_iff]
-      refine ⟨fun ⟨hyU, hyW⟩ ↦ ?_, fun ⟨hyVj, hyW⟩ ↦ ⟨hU_eq ▸ mem_iUnion.mpr ⟨j, hyVj⟩, hyW⟩⟩
-      rw [hU_eq, mem_iUnion] at hyU; rcases hyU with ⟨i, hyi⟩
-      exact if hij : i = j then ⟨hij ▸ hyi, hyW⟩
-        else False.elim (Set.disjoint_left.mp (opens_disjoint_iff.mp (hW_disj hij))
-          (hW_sub i (subset_closure hyi)) hyW)
-    rw [TauCeti.perimeter_congr_of_inter_eq hinter_eq]
-    refine MeasureTheory.perimeter_congr_of_inter_frontier_eq
-      (hV_props j).2.2.1.measurableSet.nullMeasurableSet ?_
-    rw [Opens.coe_top, univ_inter, inter_eq_right]; exact frontier_subset_closure.trans (hW_sub j)
+    have hfin_per : ∀ s : Finset (Fin F.card),
+        TauCeti.perimeter volume ⊤ (⋃ j ∈ s, V j) =
+          ∑ j ∈ s, TauCeti.perimeter volume ⊤ (V j) := fun s ↦ by
+      induction s using Finset.induction with
+      | empty => simp [TauCeti.perimeter_empty]
+      | @insert a s ha ih =>
+        rw [Finset.set_biUnion_insert, Finset.sum_insert ha, ← ih]
+        refine TauCeti.perimeter_union_of_disjoint_closure
+          (hV_props a).2.2.1.measurableSet.nullMeasurableSet
+          (isOpen_biUnion fun j _ ↦ (hV_props j).2.2.1).measurableSet.nullMeasurableSet ?_
+        rw [s.closure_biUnion, disjoint_iUnion₂_right]
+        exact fun j hj ↦ hdisj_V_cl fun h ↦ ha (h ▸ hj)
+    simpa [hU_eq] using hfin_per Finset.univ
   exact ⟨F.card, V, hV_inj, hrange, hU_eq, hV_props, hdisj_V_cl, hvol, hvol_real, hper⟩
 
 end SmoothSuperlevelComponents
@@ -730,7 +670,8 @@ private def orthLineLinearEquiv (u : S₁) : ℝ ≃ₗ[ℝ] (ℝ ∙ ConvexBody
   invFun y := ⟪(y : E₂), (u : E₂)⟫
   left_inv s := by simp [real_inner_smul_left, norm_eq_of_mem_sphere u]
   right_inv y := Subtype.ext <| by
-    have hy0 := (Submodule.mem_orthogonal' _ _).mp y.2 _ (Submodule.mem_span_singleton_self _)
+    have hy0 := (Submodule.mem_orthogonal' _ _).mp y.property _
+        (Submodule.mem_span_singleton_self _)
     have hex := expand_planarRot90 u (y : E₂); rwa [hy0, zero_smul, add_zero] at hex
 
 private def orthLineIso (u : S₁) : ℝ ≃ₗᵢ[ℝ] (ℝ ∙ ConvexBody.planarRot90 (u : E₂))ᗮ :=
@@ -832,16 +773,6 @@ private lemma two_mul_width_le_lintegral_section_perimeter {V : Set E₂} (hVo :
     _ ≤ ∫⁻ s : ℝ, TauCeti.perimeter volume ⊤ {t : ℝ | s • (u : E₂) + t • e ∈ V} :=
         setLIntegral_le_lintegral _ _
 
-private lemma extract_strictMono_of_frequently {P : ℕ → Prop} (h : ∃ᶠ k in atTop, P k) :
-    ∃ τ : ℕ → ℕ, StrictMono τ ∧ ∀ m, P (τ m) := by
-  rw [Filter.frequently_atTop] at h
-  let step : ℕ → {k : ℕ // P k} := fun n ↦
-    Nat.rec ⟨Classical.choose (h 0), (Classical.choose_spec (h 0)).2⟩
-      (fun _ prev ↦ ⟨Classical.choose (h (prev.1 + 1)),
-        (Classical.choose_spec (h (prev.1 + 1))).2⟩) n
-  exact ⟨fun n ↦ (step n).1, strictMono_nat_of_lt_succ fun n ↦
-    Nat.lt_iff_add_one_le.mpr (Classical.choose_spec (h ((step n).1 + 1))).1, fun n ↦ (step n).2⟩
-
 private lemma lintegral_section_perimeter_le_liminf_fderiv {V : Set E₂}
     (hVm : NullMeasurableSet V volume) (hVfin : volume V ≠ ∞) {w : ℕ → E₂ → ℝ}
     (hw : ∀ k, ContDiff ℝ 1 (w k))
@@ -853,7 +784,7 @@ private lemma lintegral_section_perimeter_le_liminf_fderiv {V : Set E₂}
   set a : ℕ → ℝ≥0∞ := fun k ↦ ∫⁻ x : E₂, ‖fderiv ℝ (w k) x e‖ₑ
   by_contra hlt; push Not at hlt
   obtain ⟨b, hb_gt, hb_lt⟩ := exists_between hlt
-  obtain ⟨τ, hτ, hτ_le⟩ := extract_strictMono_of_frequently
+  obtain ⟨τ, hτ, hτ_le⟩ := Filter.extraction_of_frequently_atTop
     (frequently_lt_of_liminf_lt ⟨⊤, fun _ _ ↦ le_top⟩ hb_gt)
   let χ : E₂ → ℝ := V.indicator 1
   have hχ : Integrable χ volume := (integrable_indicator_iff₀ hVm).mpr (integrableOn_const hVfin)
@@ -912,7 +843,7 @@ private lemma lintegral_sphere_enorm_fderiv_planarRot90 {w : E₂ → ℝ} (hw :
   set σ := (volume : Measure E₂).toSphere
   rw [lintegral_lintegral_swap ((((hw.continuous_fderiv one_ne_zero).comp
     continuous_snd).clm_apply (ConvexBody.planarRot90.continuous.comp
-      (continuous_subtype_val.comp continuous_fst))).eNorm.measurable.aemeasurable)]
+      (continuous_subtypeVal.comp continuous_fst))).eNorm.measurable.aemeasurable)]
   have hinner : ∀ x : E₂,
       (∫⁻ u : S₁, ‖fderiv ℝ w x (ConvexBody.planarRot90 (u : E₂))‖ₑ ∂σ) =
         4 * ‖fderiv ℝ w x‖ₑ := fun x ↦ by
@@ -932,8 +863,8 @@ private lemma lintegral_sphere_enorm_fderiv_planarRot90 {w : E₂ → ℝ} (hw :
     rw [show (∫⁻ u : S₁, ENNReal.ofReal |⟪ConvexBody.planarRot90 (u : E₂), gx⟫| ∂σ) =
         ∫⁻ u : S₁, ENNReal.ofReal |⟪(u : E₂), gx⟫| ∂σ from
       hg_mp.lintegral_comp (ENNReal.measurable_ofReal.comp
-        (continuous_subtype_val.inner continuous_const).abs.measurable),
-      ← ofReal_integral_eq_lintegral_ofReal ((continuous_subtype_val.inner continuous_const).abs
+        (continuous_subtypeVal.inner continuous_const).abs.measurable),
+      ← ofReal_integral_eq_lintegral_ofReal ((continuous_subtypeVal.inner continuous_const).abs
         |>.integrable_of_hasCompactSupport (.of_compactSpace _)) (.of_forall fun _ ↦ abs_nonneg _),
       ConvexBody.integral_abs_inner_toSphere gx, show (2 : ℕ) - 1 = 1 by rfl,
       ConvexBody.unitBallVol_one, hgx_norm,
@@ -979,7 +910,7 @@ theorem crofton_convexHull_perimeter_le {V : Set E₂} (hVo : IsOpen V)
     ∫⁻ x : E₂, ‖fderiv ℝ (w k) x (ConvexBody.planarRot90 (u : E₂))‖ₑ
   have hF_meas (k : ℕ) : AEMeasurable (F k) σ :=
     ((((hw1 k).continuous_fderiv one_ne_zero).comp continuous_snd).clm_apply
-      (ConvexBody.planarRot90.continuous.comp (continuous_subtype_val.comp continuous_fst))
+      (ConvexBody.planarRot90.continuous.comp (continuous_subtypeVal.comp continuous_fst))
         ).eNorm.measurable.lintegral_prod_right'.aemeasurable
   have hpt : ∀ u : S₁,
       ENNReal.ofReal (2 * CB.width (InnerProductSpace.toDual ℝ E₂ (u : E₂))) ≤
@@ -1002,9 +933,9 @@ theorem crofton_convexHull_perimeter_le {V : Set E₂} (hVo : IsOpen V)
         2 * CB.width (InnerProductSpace.toDual ℝ E₂ (u : E₂))) :=
       continuous_const.mul (hfn ▸
         (hlip.continuous.comp ((InnerProductSpace.toDual ℝ E₂).continuous.comp
-          continuous_subtype_val)).add
+          continuous_subtypeVal)).add
         (hlip.continuous.comp (((InnerProductSpace.toDual ℝ E₂).continuous.comp
-          continuous_subtype_val).neg)))
+          continuous_subtypeVal).neg)))
     have : CompactSpace S₁ := isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E₂) 1)
     rw [← ofReal_integral_eq_lintegral_ofReal
       (hcont_w.integrable_of_hasCompactSupport (.of_compactSpace _))

@@ -67,6 +67,8 @@ cleared-denominator factorial identity
   Cambridge University Press, 2004. DOI: 10.1017/cbo9780511526251.
 - P. J. Forrester and S. O. Warnaar, *The importance of the Selberg integral*,
   Bull. Amer. Math. Soc. 45 (2008), no. 4, 489–534. DOI: 10.1090/s0273-0979-08-01221-4.
+* Alexander Varchenko, *Notes on $2D$ $\mathbb F_p$-Selberg integrals*, arXiv:2409.08442 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -387,20 +389,20 @@ private theorem perm_of_card_eq {n : ℕ} (s₁ s₂ : Finset (Fin n)) (hcard : 
   have e₂ : {x : Fin n // x ∉ s₁} ≃ {x : Fin n // x ∉ s₂} :=
     Fintype.equivOfCardEq hc
   refine ⟨
-    { toFun := fun x ↦ if hx : x ∈ s₁ then (e₁ ⟨x, hx⟩).1 else (e₂ ⟨x, hx⟩).1
-      invFun := fun y ↦ if hy : y ∈ s₂ then (e₁.symm ⟨y, hy⟩).1 else (e₂.symm ⟨y, hy⟩).1
+    { toFun := fun x ↦ if hx : x ∈ s₁ then (e₁ ⟨x, hx⟩).val else (e₂ ⟨x, hx⟩).val
+      invFun := fun y ↦ if hy : y ∈ s₂ then (e₁.symm ⟨y, hy⟩).val else (e₂.symm ⟨y, hy⟩).val
       left_inv := fun x ↦ by
         by_cases hx : x ∈ s₁
-        · simp [hx, (e₁ ⟨x, hx⟩).2]
-        · simp [hx, (e₂ ⟨x, hx⟩).2]
+        · simp [hx, (e₁ ⟨x, hx⟩).property]
+        · simp [hx, (e₂ ⟨x, hx⟩).property]
       right_inv := fun y ↦ by
         by_cases hy : y ∈ s₂
-        · simp [hy, (e₁.symm ⟨y, hy⟩).2]
-        · simp [hy, (e₂.symm ⟨y, hy⟩).2] },
+        · simp [hy, (e₁.symm ⟨y, hy⟩).property]
+        · simp [hy, (e₂.symm ⟨y, hy⟩).property] },
     fun x ↦ by
       by_cases hx : x ∈ s₁
-      · simp [hx, (e₁ ⟨x, hx⟩).2]
-      · simp [hx, (e₂ ⟨x, hx⟩).2]⟩
+      · simp [hx, (e₁ ⟨x, hx⟩).property]
+      · simp [hx, (e₂ ⟨x, hx⟩).property]⟩
 
 private theorem constantTerm_prod_X_mul_morrisPoly_eq {n α β γ : ℕ}
     (s₁ s₂ : Finset (Fin n)) (hcard : s₁.card = s₂.card) :
@@ -516,8 +518,8 @@ private theorem morrisWithout0j_symm {m α β γ' : ℕ} (j : Fin (m + 1)) (hj :
       have hne : Finsupp.single (0 : Fin (m + 1)) (1 : ℤ) + Finsupp.single j (-1) ≠ 0 := by
         intro heq
         have hv := DFunLike.congr_fun heq 0
-        rw [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_apply,
-          ite_eq_right hj, add_zero, Finsupp.zero_apply] at hv
+        rw [add_apply, Finsupp.single_eq_same, Finsupp.single_apply,
+          ite_eq_right hj.symm, add_zero, zero_apply] at hv
         exact one_ne_zero hv
       rw [ite_eq_right hne]
     have hj0 : (X j * XInv 0 : MvLaurentPolynomial (Fin (m + 1)) ℤ).constantTerm = 0 := by
@@ -528,8 +530,8 @@ private theorem morrisWithout0j_symm {m α β γ' : ℕ} (j : Fin (m + 1)) (hj :
       have hne : Finsupp.single j (1 : ℤ) + Finsupp.single (0 : Fin (m + 1)) (-1) ≠ 0 := by
         intro heq
         have hv := DFunLike.congr_fun heq j
-        rw [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_apply,
-          ite_eq_right hj.symm, add_zero, Finsupp.zero_apply] at hv
+        rw [add_apply, Finsupp.single_eq_same, Finsupp.single_apply,
+          ite_eq_right hj, add_zero, zero_apply] at hv
         exact one_ne_zero hv
       rw [ite_eq_right hne]
     rw [h2, h0j, hj0] at hct

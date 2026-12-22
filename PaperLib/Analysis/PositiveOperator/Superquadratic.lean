@@ -60,6 +60,12 @@ together with operator-modulus and numerical-radius corollaries.
   `ContinuousLinearMap.exists_numericalRadius_superquadratic_witness_finTwo`,
   `Real.not_isSuperquadratic_sqrt`: `Fin 2` strict-improvement witnesses over Hölder–McCarthy and
   Kittaneh bounds, and non-superquadratic counterexample `Real.sqrt`.
+
+## References
+
+* M. H. M Rashid, Feras Bani-Ahmad, *An estimate for the numerical radius of the Hilbert space
+  operators and a numerical radius inequality*, arXiv:2307.11135 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -982,7 +988,7 @@ theorem exists_numericalRadius_superquadratic_witness_finTwo :
       ‖((1 / 2 : ℝ) • (1 : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)))
         (x : EuclideanSpace ℂ (Fin 2))‖ ^ 2 = 1 / 4 := fun x ↦ by
     have hx : ‖(x : EuclideanSpace ℂ (Fin 2))‖ = 1 := by
-      have hmem := x.2
+      have hmem := x.property
       simp only [Metric.mem_sphere, dist_zero_right] at hmem
       exact hmem
     rw [smul_apply, one_apply_eq_self, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by norm_num),

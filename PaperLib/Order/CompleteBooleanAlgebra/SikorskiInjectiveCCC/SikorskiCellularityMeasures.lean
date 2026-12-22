@@ -3,6 +3,7 @@ module
 public import PaperLib.Order.CompleteBooleanAlgebra.RegularOpenSikorski.GlivenkoLoomisSikorski
 public import PaperLib.Order.BooleanAlgebra.CardinalInvariants
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Topology.Order.UpperLowerSetTopology
 
 import PaperLib.Order.BooleanAlgebra.SigmaComplete
 import Mathlib.Algebra.Order.Archimedean.Basic
@@ -19,6 +20,8 @@ import Mathlib.SetTheory.Cardinal.Regular
 import Mathlib.SetTheory.Ordinal.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.MetricSpace.Pseudo.Defs
+import TauCeti.Order.CompleteBooleanAlgebra
+import TauCeti.Order.Disjoint
 
 /-!
 # Sikorski Injectivity, Dedekind–MacNeille Completions, and Cellularity
@@ -27,6 +30,11 @@ Develops Sikorski's extension and injectivity equivalence, Dedekind–MacNeille 
 via Stone regular open algebras, Tarski's disjoint-refinement lemma and `ccc`, the Erdős–Tarski
 cellularity theorem, Souslin and tree cone algebras, Maharam–Solovay Boolean measures, and
 sharpness witnesses under standard Lean axioms. Paired 1:1.
+
+## References
+
+* Klaas Pieter Hart, *Many subalgebras of $\mathcal{P}(ω)/\mathit{fin}$*, arXiv:2303.08491
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,15 +149,15 @@ theorem isInjectiveBooleanAlgebra_iff_of_orderIso {C₁ : Type u} {C₂ : Type v
 theorem sikorski_subalgebra_extension_sandwich {B : Type u} {C : Type v}
     [BooleanAlgebra B] [CompleteBooleanAlgebra C]
     (S : BooleanSubalgebra B) (f₀ : BoundedLatticeHom S C) :
-    ∃ g : BoundedLatticeHom B C, (∀ s : S, g s.1 = f₀ s) ∧
+    ∃ g : BoundedLatticeHom B C, (∀ s : S, g s.val = f₀ s) ∧
       ∀ x : B, BooleanSubalgebra.sikorskiLower f₀ x ≤ g x ∧
         g x ≤ BooleanSubalgebra.sikorskiUpper f₀ x := by
   obtain ⟨g, hg⟩ := CompleteBooleanAlgebra.exists_boundedLatticeHom_extension S f₀
   exact ⟨g, hg, fun x ↦
     ⟨by rw [BooleanSubalgebra.sikorskiLower_def]; exact iSup_le fun m ↦
-        (hg m.1).symm ▸ OrderHomClass.mono g m.2,
+        (hg m.val).symm ▸ OrderHomClass.mono g m.property,
      by rw [BooleanSubalgebra.sikorskiUpper_def]; exact le_iInf fun u ↦
-        (hg u.1).symm ▸ OrderHomClass.mono g u.2⟩⟩
+        (hg u.val).symm ▸ OrderHomClass.mono g u.property⟩⟩
 
 /-- **Sikorski's Extension and Injectivity Equivalence**: completeness (equivalently an extending
 `CompleteBooleanAlgebra` instance) is equivalent to injectivity, and subalgebra homomorphisms
@@ -161,7 +169,7 @@ theorem sikorski_completeBooleanAlgebra_injective :
         IsInjectiveBooleanAlgebra C)) ∧
     (∀ {B C : Type u} [BooleanAlgebra B] [CompleteBooleanAlgebra C]
       (S : BooleanSubalgebra B) (f₀ : BoundedLatticeHom S C),
-      ∃ g : BoundedLatticeHom B C, (∀ s : S, g s.1 = f₀ s) ∧
+      ∃ g : BoundedLatticeHom B C, (∀ s : S, g s.val = f₀ s) ∧
         ∀ x : B, BooleanSubalgebra.sikorskiLower f₀ x ≤ g x ∧
           g x ≤ BooleanSubalgebra.sikorskiUpper f₀ x) :=
   ⟨fun C _ ↦ ⟨isComplete_iff_isInjectiveBooleanAlgebra C,
@@ -349,8 +357,8 @@ theorem isBooleanCCC_iff_forall_indexed (B : Type u) [BooleanAlgebra B] :
     IsBooleanCCC B ↔
       ∀ {ι : Type u} (f : ι → B), (∀ i, f i ≠ ⊥) → Pairwise (Disjoint on f) → Countable ι :=
   ⟨fun hB _ f hne hd ↦ hB.countable_index f hne hd, fun h D hD ↦ Set.countable_coe_iff.mp <|
-    h (Subtype.val : D → B) (fun d hb ↦ hD.1 (hb ▸ d.2))
-      (fun d₁ d₂ hne ↦ hD.2 d₁.2 d₂.2 fun he ↦ hne (Subtype.ext he))⟩
+    h (Subtype.val : D → B) (fun d hb ↦ hD.1 (hb ▸ d.property))
+      (fun d₁ d₂ hne ↦ hD.2 d₁.property d₂.property fun he ↦ hne (Subtype.ext he))⟩
 
 /-- Pullback of `IsBooleanCCC` along an injective bounded lattice homomorphism. -/
 theorem isBooleanCCC_of_injective_hom {A : Type*} {B : Type*}
@@ -372,8 +380,8 @@ theorem isBooleanCCC_booleanSubalgebra {B : Type*} [BooleanAlgebra B]
 theorem isBooleanCCC_iff_of_orderIso {A : Type*} {B : Type*}
     [BooleanAlgebra A] [BooleanAlgebra B] (e : A ≃o B) :
     IsBooleanCCC A ↔ IsBooleanCCC B :=
-  ⟨fun hA ↦ isBooleanCCC_of_injective_hom (e.symm : BoundedLatticeHom B A) e.symm.injective hA,
-   fun hB ↦ isBooleanCCC_of_injective_hom (e : BoundedLatticeHom A B) e.injective hB⟩
+  ⟨fun hA ↦ isBooleanCCC_of_injective_hom e.symm.toBoundedLatticeHom e.symm.injective hA,
+   fun hB ↦ isBooleanCCC_of_injective_hom e.toBoundedLatticeHom e.injective hB⟩
 
 /-- In a `ccc` Boolean algebra, every strictly monotone well-ordered chain is countable. -/
 theorem IsBooleanCCC.countable_of_strictMono_wellFoundedLT {B ι : Type*}
@@ -382,18 +390,18 @@ theorem IsBooleanCCC.countable_of_strictMono_wellFoundedLT {B ι : Type*}
   classical
   let nonMax := {i : ι // ¬ IsMax i}
   let nxt : nonMax → ι := fun i ↦
-    WellFounded.min wellFounded_lt {j : ι | i.1 < j} (not_isMax_iff.mp i.2)
-  have hdisj : Pairwise (Disjoint on (fun i : nonMax ↦ f (nxt i) \ f i.1)) :=
+    WellFounded.min wellFounded_lt {j : ι | i.val < j} (not_isMax_iff.mp i.property)
+  have hdisj : Pairwise (Disjoint on (fun i : nonMax ↦ f (nxt i) \ f i.val)) :=
     fun i₁ i₂ hne ↦ by
-      have aux : ∀ {a b : nonMax}, a.1 < b.1 →
-          Disjoint (f (nxt a) \ f a.1) (f (nxt b) \ f b.1) := fun h ↦
+      have aux : ∀ {a b : nonMax}, a.val < b.val →
+          Disjoint (f (nxt a) \ f a.val) (f (nxt b) \ f b.val) := fun h ↦
         disjoint_sdiff_self_right.mono_left (sdiff_le.trans
           (hf.monotone (not_lt.mp (WellFounded.not_lt_min wellFounded_lt _ h))))
-      rcases lt_trichotomy i₁.1 i₂.1 with h | h | h
+      rcases lt_trichotomy i₁.val i₂.val with h | h | h
       exacts [aux h, absurd (Subtype.ext h) hne, (aux h).symm]
   have : Countable nonMax := hB.countable_index _ (fun i ↦ sdiff_eq_bot_iff.not.mpr
-    (not_le_of_gt (hf (WellFounded.min_mem wellFounded_lt {j : ι | i.1 < j}
-      (not_isMax_iff.mp i.2))))) hdisj
+    (not_le_of_gt (hf (WellFounded.min_mem wellFounded_lt {j : ι | i.val < j}
+      (not_isMax_iff.mp i.property))))) hdisj
   refine Function.Injective.countable
     (f := fun i : ι ↦ if hi : IsMax i then none else some (⟨i, hi⟩ : nonMax)) fun a b hab ↦ ?_
   by_cases ha : IsMax a <;> by_cases hb : IsMax b <;> simp only [ha, hb, ↓reduceDIte] at hab
@@ -411,38 +419,36 @@ theorem IsBooleanCCC.countable_of_strictAnti_wellFoundedLT {B ι : Type*}
 theorem tarski_disjointRefinement {B : Type*} [CompleteBooleanAlgebra B] {ι : Type*} (a : ι → B) :
     ∃ b : ι → B, (∀ i, b i ≤ a i) ∧ Pairwise (Disjoint on b) ∧ (⨆ i, b i) = ⨆ i, a i := by
   obtain ⟨_instLO, _instWF⟩ := exists_wellFoundedLT ι
-  let b : ι → B := fun i ↦ a i \ ⨆ (j : {j : ι // j < i}), a j.1
+  let b : ι → B := fun i ↦ a i \ ⨆ (j : {j : ι // j < i}), a j.val
   have aux : ∀ {x y : ι}, x < y → Disjoint (b x) (b y) := fun {x y} h ↦
     (disjoint_sdiff_self_left.mono_right (sdiff_le.trans
-      (le_iSup (fun j : {j : ι // j < y} ↦ a j.1) ⟨x, h⟩))).symm
+      (le_iSup (fun j : {j : ι // j < y} ↦ a j.val) ⟨x, h⟩))).symm
   refine ⟨b, fun _ ↦ sdiff_le, fun _ _ hik ↦ (lt_or_gt_of_ne hik).elim
     (fun h ↦ aux h) fun h ↦ (aux h).symm,
     le_antisymm (iSup_le fun i ↦ le_iSup_of_le i sdiff_le) (iSup_le fun i ↦
       wellFounded_lt.induction (C := fun x ↦ a x ≤ ⨆ k, b k) i fun i ih ↦
-        le_sdiff_sup.trans (sup_le (le_iSup b i) (iSup_le fun j ↦ ih j.1 j.2)))⟩
+        le_sdiff_sup.trans (sup_le (le_iSup b i) (iSup_le fun j ↦ ih j.val j.property)))⟩
 
-/-- **Tarski's Disjoint-Refinement Lemma** (set-family form). -/
+/-- **Tarski's Disjoint-Refinement Lemma** (set-family form with `⊥ ∉ D`). -/
 theorem tarski_disjointRefinement_set {B : Type*} [CompleteBooleanAlgebra B] (S : Set B) :
     ∃ D : Set B, BooleanAlgebra.IsDisjointFamily D ∧ (∀ d ∈ D, ∃ s ∈ S, d ≤ s) ∧
       sSup D = sSup S := by
-  obtain ⟨b, hle, hdisj, hsup⟩ := tarski_disjointRefinement (fun s : S ↦ s.1)
-  let D : Set B := Set.range b \ {⊥}
-  refine ⟨D, ⟨fun h ↦ h.2 rfl, ?_⟩, ?_, ?_⟩
-  · rintro _ ⟨⟨s₁, rfl⟩, _⟩ _ ⟨⟨s₂, rfl⟩, _⟩ hne; exact hdisj fun h ↦ hne (congrArg b h)
-  · rintro _ ⟨⟨s, rfl⟩, _⟩; exact ⟨s.1, s.2, hle s⟩
-  · rw [show sSup D = sSup (Set.range b) from le_antisymm (sSup_le fun _ hd ↦ le_sSup hd.1)
-        (sSup_le fun d hd ↦ by_cases (fun hb : d = ⊥ ↦ hb ▸ bot_le) fun hb ↦ le_sSup ⟨hd, hb⟩),
-      sSup_range, hsup]
-    exact le_antisymm (iSup_le fun s ↦ le_sSup s.2)
-      (sSup_le fun s hs ↦ le_iSup (fun x : S ↦ x.1) ⟨s, hs⟩)
+  obtain ⟨t, htdisj, htcof, htsup⟩ := TauCeti.exists_pairwiseDisjoint_isCofinalFor_sSup_eq S
+  refine ⟨t \ {⊥}, ⟨fun h ↦ h.2 rfl, fun _ hx _ hy hne ↦ htdisj hx.1 hy.1 hne⟩,
+    fun d hd ↦ htcof hd.1, ?_⟩
+  rw [← htsup]
+  exact le_antisymm (sSup_le fun _ hd ↦ le_sSup hd.1)
+    (sSup_le fun d hd ↦ by_cases (fun hb : d = ⊥ ↦ hb.le.trans bot_le) fun hb ↦ le_sSup ⟨hd, hb⟩)
 
 private lemma exists_countable_sSup_eq_of_ccc {B : Type*} [CompleteBooleanAlgebra B]
     (hB : IsBooleanCCC B) (S : Set B) : ∃ C ⊆ S, C.Countable ∧ sSup C = sSup S := by
   obtain ⟨D, hD, href, hDsup⟩ := tarski_disjointRefinement_set S
-  have : Countable D := (hB D hD).to_subtype; choose g hgS hdg using href
-  refine ⟨Set.range (fun d : D ↦ g d.1 d.2), by rintro _ ⟨d, rfl⟩; exact hgS d.1 d.2,
+  have : Countable D := (hB D hD).to_subtype
+  choose g hgS hdg using href
+  refine ⟨Set.range (fun d : D ↦ g d.val d.property),
+    Set.range_subset_iff.mpr fun d ↦ hgS d.val d.property,
     Set.countable_range _, le_antisymm (sSup_le <| by
-      rintro _ ⟨d, rfl⟩; exact le_sSup (hgS d.1 d.2))
+      rintro _ ⟨d, rfl⟩; exact le_sSup (hgS d.val d.property))
       (hDsup ▸ sSup_le fun d hd ↦ (hdg d hd).trans (le_sSup ⟨⟨d, hd⟩, rfl⟩))⟩
 
 /-- Every `SigmaBooleanHom` from a `ccc` complete Boolean algebra preserves `sSup` and `sInf`. -/
@@ -639,49 +645,51 @@ private lemma erdosTarski_case_top {B : Type u} [CompleteBooleanAlgebra B]
     False := by
   classical
   let κ := cellularity B
-  have hsup_c : sSup (Set.range fun m : M ↦ localCellularity B m.1) = κ := by
-    refine le_antisymm (csSup_le' <| by rintro _ ⟨m, rfl⟩; exact (hc_lt m.1 m.2).le) ?_
+  have hsup_c : sSup (Set.range fun m : M ↦ localCellularity B m.val) = κ := by
+    refine le_antisymm (csSup_le' <| by rintro _ ⟨m, rfl⟩; exact (hc_lt m.val m.property).le) ?_
     by_contra hlt
-    let σ : Cardinal.{u} := sSup (Set.range fun m : M ↦ localCellularity B m.1)
+    let σ : Cardinal.{u} := sSup (Set.range fun m : M ↦ localCellularity B m.val)
     have hbound : ∀ D : Set B, BooleanAlgebra.IsDisjointFamily D → #D ≤ #M * σ := fun D hD ↦ by
-      choose pick hpick using show ∀ d : D, ∃ m : M, d.1 ⊓ m.1 ≠ ⊥ from fun d ↦ by
+      choose pick hpick using show ∀ d : D, ∃ m : M, d.val ⊓ m.val ≠ ⊥ from fun d ↦ by
         by_contra hnone; push Not at hnone
-        exact hD.1 ((show d.1 = ⊥ by
-          rw [← inf_top_eq d.1, ← hMsup, inf_sSup_eq, iSup_subtype']
-          exact iSup_eq_bot.mpr hnone) ▸ d.2)
+        exact hD.1 ((show d.val = ⊥ by
+          rw [← inf_top_eq d.val, ← hMsup, inf_sSup_eq, iSup_subtype']
+          exact iSup_eq_bot.mpr hnone) ▸ d.property)
       refine Cardinal.mk_le_mk_mul_of_mk_preimage_le pick fun m ↦ ?_
-      let f : pick ⁻¹' {m} → B := fun d ↦ d.1.1 ⊓ m.1
+      let f : pick ⁻¹' {m} → B := fun d ↦ d.val.val ⊓ m.val
       have hinj : Function.Injective f := fun d₁ d₂ heq ↦ by
         by_contra hne_d
-        have hdisj : Disjoint (f d₁) (f d₂) := (hD.2 d₁.1.2 d₂.1.2
+        have hdisj : Disjoint (f d₁) (f d₂) := (hD.2 d₁.val.property d₂.val.property
           (fun h ↦ hne_d (Subtype.ext (Subtype.ext h)))).mono inf_le_left inf_le_left
         rw [← heq, disjoint_self] at hdisj
-        exact hpick d₁.1 (by dsimp only [f] at hdisj; rwa [d₁.2])
+        exact hpick d₁.val (by dsimp only [f] at hdisj; rwa [d₁.property])
       have hcard := Cardinal.mk_range_eq_of_injective hinj
       simp only [Cardinal.lift_id] at hcard
       exact hcard.symm.trans_le ((card_le_localCellularity
-        ⟨by rintro ⟨d, hb⟩; exact hpick d.1 (by dsimp only [f] at hb; rwa [d.2]),
+        ⟨by rintro ⟨d, hb⟩; exact hpick d.val (by dsimp only [f] at hb; rwa [d.property]),
          by rintro _ ⟨d₁, rfl⟩ _ ⟨d₂, rfl⟩ hne
-            exact (hD.2 d₁.1.2 d₂.1.2 fun h ↦ hne (congrArg (· ⊓ m.1) h)).mono
+            exact (hD.2 d₁.val.property d₂.val.property fun h ↦ hne (congrArg (· ⊓ m.val) h)).mono
               inf_le_left inf_le_left⟩
         (by rintro _ ⟨_, rfl⟩; exact inf_le_right)).trans
-        (le_csSup ⟨κ, by rintro _ ⟨m', rfl⟩; exact (hc_lt m'.1 m'.2).le⟩ ⟨m, rfl⟩))
+        (le_csSup ⟨κ, by rintro _ ⟨m', rfl⟩; exact (hc_lt m'.val m'.property).le⟩ ⟨m, rfl⟩))
     exact not_le_of_gt (Cardinal.mul_lt_of_lt hκ_gt.le hM_lt (lt_of_not_ge hlt))
       (csSup_le' <| by rintro _ ⟨D, hD, rfl⟩; exact hbound D hD)
   let I := ((Order.succ #M).ord).ToType
   have hI_card : #I = Order.succ #M := by simp [I, Cardinal.mk_toType, Cardinal.card_ord]
   let recAux : ∀ (i : I), (∀ j < i, Option M) → Option M := fun i f ↦
     let prev : Cardinal.{u} := sSup (Set.range fun j : {j : I // j < i} ↦
-      match f j.1 j.2 with | some m => localCellularity B m.1 | none => 0)
+      match f j.val j.property with | some m => localCellularity B m.val | none => 0)
     if hprev : prev < κ then some (Classical.choose (exists_gt_of_sSup_eq hsup_c hprev)) else none
   let seq : I → Option M := WellFounded.fix wellFounded_lt recAux
   let valCard : I → Cardinal.{u} := fun i ↦
-    match seq i with | some m => localCellularity B m.1 | none => 0
-  let prevSup : I → Cardinal.{u} := fun i ↦ sSup (Set.range fun j : {j : I // j < i} ↦ valCard j.1)
-  have hbdd : ∀ i : I, BddAbove (Set.range fun j : {j : I // j < i} ↦ valCard j.1) := fun _ ↦
+    match seq i with | some m => localCellularity B m.val | none => 0
+  let prevSup : I → Cardinal.{u} :=
+      fun i ↦ sSup (Set.range fun j : {j : I // j < i} ↦ valCard j.val)
+  have hbdd : ∀ i : I, BddAbove (Set.range fun j : {j : I // j < i} ↦ valCard j.val) := fun _ ↦
     ⟨κ, by rintro _ ⟨j, rfl⟩; dsimp only [valCard]
-           cases seq j.1 with | none => exact bot_le | some m => exact (hc_lt m.1 m.2).le⟩
-  have hspec : ∀ i : I, (∀ m : M, seq i = some m → prevSup i < localCellularity B m.1) ∧
+           cases seq j.val with | none => exact bot_le | some m => exact
+               (hc_lt m.val m.property).le⟩
+  have hspec : ∀ i : I, (∀ m : M, seq i = some m → prevSup i < localCellularity B m.val) ∧
       (seq i = none → κ ≤ prevSup i) := fun i ↦ by
     rw [show seq i = recAux i (fun j _ ↦ seq j) from WellFounded.fix_eq wellFounded_lt recAux i]
     dsimp only [recAux]; split_ifs with hprev
@@ -690,8 +698,8 @@ private lemma erdosTarski_case_top {B : Type u} [CompleteBooleanAlgebra B]
     · exact ⟨fun _ h ↦ by simp at h, fun _ ↦ not_lt.mp hprev⟩
   have hlt_some : ∀ {i₁ i₂ : I} {m₁ m₂ : M}, i₁ < i₂ →
       seq i₁ = some m₁ → seq i₂ = some m₂ → m₁ ≠ m₂ := fun {i₁ i₂ m₁ m₂} h12 h1 h2 heq ↦ by
-    have hle : localCellularity B m₁.1 ≤ prevSup i₂ :=
-      (show valCard i₁ = localCellularity B m₁.1 by simp [valCard, h1]) ▸
+    have hle : localCellularity B m₁.val ≤ prevSup i₂ :=
+      (show valCard i₁ = localCellularity B m₁.val by simp [valCard, h1]) ▸
         le_csSup (hbdd i₂) ⟨⟨i₁, h12⟩, rfl⟩
     rw [heq] at hle; exact (lt_irrefl _) (hle.trans_lt ((hspec i₂).1 m₂ h2))
   have getSome : ∀ i : I, seq i ≠ none → ∃ m : M, seq i = some m := fun i hne ↦ by
@@ -709,24 +717,24 @@ private lemma erdosTarski_case_top {B : Type u} [CompleteBooleanAlgebra B]
   have hκ_le : κ ≤ prevSup i₀ := (hspec i₀).2 (WellFounded.min_mem wellFounded_lt _ hnone_ne)
   have hsucc : ∀ j : I, j < i₀ → ∃ k : I, j < k ∧ k < i₀ := fun j hj ↦ by
     by_contra hno; push Not at hno; obtain ⟨mj, hmj⟩ := getSome j (hi₀_lt j hj)
-    exact (not_le_of_gt (hc_lt mj.1 mj.2)) (hκ_le.trans <| csSup_le' <| by
-      rintro _ ⟨x, rfl⟩; rcases lt_trichotomy x.1 j with h | h | h
-      · exact (le_csSup (hbdd j) ⟨⟨x.1, h⟩, rfl⟩).trans ((hspec j).1 mj hmj).le
+    exact (not_le_of_gt (hc_lt mj.val mj.property)) (hκ_le.trans <| csSup_le' <| by
+      rintro _ ⟨x, rfl⟩; rcases lt_trichotomy x.val j with h | h | h
+      · exact (le_csSup (hbdd j) ⟨⟨x.val, h⟩, rfl⟩).trans ((hspec j).1 mj hmj).le
       · simp [valCard, h, hmj]
-      · exact absurd x.2 (hno x.1 h).not_gt)
-  choose mk hmk using fun k : {k : I // k < i₀} ↦ getSome k.1 (hi₀_lt k.1 k.2)
+      · exact absurd x.property (hno x.val h).not_gt)
+  choose mk hmk using fun k : {k : I // k < i₀} ↦ getSome k.val (hi₀_lt k.val k.property)
   choose Dk hDk_d hDk_le hDk_c using fun k : {k : I // k < i₀} ↦
-    exists_disjointFamily_lt_localCellularity ((hspec k.1).1 (mk k) (hmk k))
-  have hek : Pairwise (Disjoint on (fun k : {k : I // k < i₀} ↦ (mk k).1)) := fun k₁ k₂ hne ↦
-    hMdisj.2 (mk k₁).2 (mk k₂).2 fun heq ↦ by
-      rcases lt_trichotomy k₁.1 k₂.1 with h | h | h
+    exists_disjointFamily_lt_localCellularity ((hspec k.val).1 (mk k) (hmk k))
+  have hek : Pairwise (Disjoint on (fun k : {k : I // k < i₀} ↦ (mk k).val)) := fun k₁ k₂ hne ↦
+    hMdisj.2 (mk k₁).property (mk k₂).property fun heq ↦ by
+      rcases lt_trichotomy k₁.val k₂.val with h | h | h
       exacts [hlt_some h (hmk k₁) (hmk k₂) (Subtype.ext heq), hne (Subtype.ext h),
         hlt_some h (hmk k₂) (hmk k₁) (Subtype.ext heq.symm)]
   obtain ⟨hDd, hDc⟩ := disjoint_iUnion_of_pairwise_disjoint hek hDk_d hDk_le
   exact hnot ⟨⋃ k, Dk k, hDd, le_antisymm (card_le_cellularity hDd) <| hκ_le.trans <|
     csSup_le' <| by
-      rintro _ ⟨j, rfl⟩; obtain ⟨k, hjk, hki₀⟩ := hsucc j.1 j.2
-      exact (le_csSup (hbdd k) ⟨⟨j.1, hjk⟩, rfl⟩).trans
+      rintro _ ⟨j, rfl⟩; obtain ⟨k, hjk, hki₀⟩ := hsucc j.val j.property
+      exact (le_csSup (hbdd k) ⟨⟨j.val, hjk⟩, rfl⟩).trans
         ((hDk_c ⟨k, hki₀⟩).le.trans (hDc ⟨k, hki₀⟩))⟩
 
 /-- **Erdős–Tarski Attainment and Weak Inaccessibility Theorem**: any unattained cellularity of an
@@ -790,13 +798,13 @@ theorem erdosTarski_unattained_cellularity_weaklyInaccessible
       obtain ⟨E, hEE', hEc⟩ := Cardinal.le_mk_iff_exists_subset.mp hE'c.le
       have hEd : BooleanAlgebra.IsDisjointFamily E := hE'd.mono hEE'
       obtain ⟨e⟩ := Cardinal.eq.mp hEc
-      let lam : E → Cardinal.{u} := fun x ↦ (Ordinal.ToType.toOrd (e x).1).1.card
+      let lam : E → Cardinal.{u} := fun x ↦ (Ordinal.ToType.toOrd (e x).val).val.card
       choose Dx hDxd hDxle hDxc using fun x : E ↦
-        exists_disjointFamily_lt_localCellularity (m := x.1) (θ := lam x) (by
-          rw [huniform x.1 (fun hb ↦ hEd.1 (hb ▸ x.2)) (hE'le x.1 (hEE' x.2))]
-          exact Cardinal.lt_ord.mp (Ordinal.ToType.toOrd (e x).1).2)
+        exists_disjointFamily_lt_localCellularity (m := x.val) (θ := lam x) (by
+          rw [huniform x.val (fun hb ↦ hEd.1 (hb ▸ x.property)) (hE'le x.val (hEE' x.property))]
+          exact Cardinal.lt_ord.mp (Ordinal.ToType.toOrd (e x).val).property)
       obtain ⟨hDd, hDc⟩ := disjoint_iUnion_of_pairwise_disjoint
-        (fun x y hxy ↦ hEd.2 x.2 y.2 fun h ↦ hxy (Subtype.ext h)) hDxd hDxle
+        (fun x y hxy ↦ hEd.2 x.property y.property fun h ↦ hxy (Subtype.ext h)) hDxd hDxle
       refine hnot ⟨⋃ x, Dx x, hDd, le_antisymm (card_le_cellularity hDd) ?_⟩
       by_contra hlt
       obtain ⟨y, hyS, hle_y⟩ := hScof (Ordinal.ToType.mk
@@ -807,7 +815,7 @@ theorem erdosTarski_unattained_cellularity_weaklyInaccessible
       exact (lt_irrefl _) ((hle_lam.trans_lt (hDxc _)).trans_le (hDc _))
   by_cases hne : Nonempty ι
   · rw [sSup_range]; exact Cardinal.iSup_lt_of_lt_cof_ord (hreg.cof_ord.symm ▸ hι) hf
-  · rw [not_nonempty_iff] at hne; rw [Set.range_eq_empty, csSup_empty]
+  · rw [not_nonempty_iff] at hne; rw [Set.range_eq_empty, sSup_empty]
     exact Cardinal.aleph0_pos.trans hκ_gt
 
 /-- Every singular cellularity of an infinite complete Boolean algebra is attained. -/
@@ -845,51 +853,6 @@ theorem isTreePartialOrder_def (T : Type*) [PartialOrder T] :
 theorem isTreePartialOrder_iff (T : Type*) [PartialOrder T] :
     IsTreePartialOrder T ↔ ∀ t : T, IsChain (· ≤ ·) (Set.Iic t) := Iff.rfl
 
-/-- Wrapper type carrying the upper-set (Alexandroff cone) topology of a preorder `T`. -/
-@[ext]
-structure UpperSetSpace (T : Type*) where
-  /-- Underlying point of `T`. -/
-  val : T
-
-/-- Canonical equivalence `UpperSetSpace T ≃ T`. -/
-@[expose]
-def upperSetEquiv (T : Type*) : UpperSetSpace T ≃ T where
-  toFun := @UpperSetSpace.val T
-  invFun := @UpperSetSpace.mk T
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- Evaluation of `upperSetEquiv`. -/
-@[simp, grind =]
-theorem upperSetEquiv_apply {T : Type*} (x : UpperSetSpace T) : upperSetEquiv T x = x.val := rfl
-
-/-- Evaluation of `(upperSetEquiv T).symm`. -/
-@[simp, grind =]
-theorem upperSetEquiv_symm_apply {T : Type*} (t : T) : (upperSetEquiv T).symm t = ⟨t⟩ := rfl
-
-/-- Upper-set (Alexandroff) topology on `UpperSetSpace T`. -/
-instance instTopologicalSpaceUpperSetSpace (T : Type*) [Preorder T] :
-    TopologicalSpace (UpperSetSpace T) where
-  IsOpen U := IsUpperSet (UpperSetSpace.val '' U)
-  isOpen_univ := by rw [Set.image_univ_of_surjective fun t ↦ ⟨⟨t⟩, rfl⟩]; exact isUpperSet_univ
-  isOpen_inter U V hU hV := by
-    rw [Set.image_inter (fun _ _ h ↦ UpperSetSpace.ext h)]; exact hU.inter hV
-  isOpen_sUnion S hS := by
-    rw [Set.image_sUnion]; exact isUpperSet_sUnion <| by rintro _ ⟨U, hU, rfl⟩; exact hS U hU
-
-/-- Characterization of open sets in `UpperSetSpace T`. -/
-@[simp, grind =]
-theorem isOpen_upperSetSpace_iff {T : Type*} [Preorder T] (U : Set (UpperSetSpace T)) :
-    IsOpen U ↔ IsUpperSet (UpperSetSpace.val '' U) := Iff.rfl
-
-private def upperConeSet {T : Type*} [Preorder T] (t : T) : Set (UpperSetSpace T) :=
-  {x : UpperSetSpace T | t ≤ x.val}
-
-private lemma isOpen_upperConeSet {T : Type*} [Preorder T] (t : T) : IsOpen (upperConeSet t) := by
-  rw [isOpen_upperSetSpace_iff, show UpperSetSpace.val '' upperConeSet t = Set.Ici t from
-    Set.ext fun _ ↦ ⟨by rintro ⟨_, hx, rfl⟩; exact hx, fun hy ↦ ⟨⟨_⟩, hy, rfl⟩⟩]
-  exact IsUpperSet.Ici t
-
 private lemma regularOpen_ofSet_eq_bot_iff {X : Type*} [TopologicalSpace X]
     {U : Set X} (hU : IsOpen U) : TopologicalSpace.RegularOpen.ofSet U = ⊥ ↔ U = ∅ :=
   ⟨fun h ↦ Set.eq_empty_of_subset hU.subset_interior_closure <| by
@@ -913,50 +876,59 @@ private lemma disjoint_regularOpen_ofSet_iff {X : Type*} [TopologicalSpace X]
         Set.ext fun _ ↦ ⟨fun ⟨hx1, hx2⟩ ↦ hclU (interior_subset hx1) hx2, False.elim⟩
   exact Set.ext fun _ ↦ ⟨fun ⟨hx1, hx2⟩ ↦ hclV (interior_subset hx2) hx1, False.elim⟩
 
-private lemma mem_upperSetOpen_of_le {T : Type*} [Preorder T]
-    {U : Set (UpperSetSpace T)} (hU : IsOpen U) {t s : T} (ht : ⟨t⟩ ∈ U) (hle : t ≤ s) :
-    ⟨s⟩ ∈ U := by
-  rcases ((isOpen_upperSetSpace_iff U).mp hU) hle ⟨⟨t⟩, ht, rfl⟩ with ⟨y, hyU, hyval⟩
-  exact (UpperSetSpace.ext hyval : y = ⟨s⟩) ▸ hyU
-
 /-- **Tree Cone Algebra CCC Characterization**: for any tree partial order `T`,
-`TopologicalSpace.RegularOpen (UpperSetSpace T)` is `ccc` iff every antichain in `T` is
+`TopologicalSpace.RegularOpen (Topology.WithUpperSet T)` is `ccc` iff every antichain in `T` is
 countable. -/
-theorem regularOpen_upperSetSpace_ccc_iff {T : Type*} [PartialOrder T]
+theorem regularOpen_withUpperSet_ccc_iff {T : Type*} [PartialOrder T]
     (hT : IsTreePartialOrder T) :
-    IsBooleanCCC (TopologicalSpace.RegularOpen (UpperSetSpace T)) ↔
+    IsBooleanCCC (TopologicalSpace.RegularOpen (Topology.WithUpperSet T)) ↔
       ∀ A : Set T, IsAntichain (· ≤ ·) A → A.Countable := by
   refine ⟨fun hccc A hA ↦ ?_, fun hanti D hD ↦ ?_⟩
-  · have hdisj : Pairwise (Disjoint on
-        fun a : A ↦ TopologicalSpace.RegularOpen.ofSet (upperConeSet a.1)) :=
+  · have hopen : ∀ t : T, IsOpen (Set.Ici (Topology.WithUpperSet.toUpperSet t)) := fun t ↦
+      Topology.IsUpperSet.isOpen_iff_isUpperSet.mpr (IsUpperSet.Ici _)
+    have hdisj : Pairwise (Disjoint on
+        fun a : A ↦ TopologicalSpace.RegularOpen.ofSet
+          (Set.Ici (Topology.WithUpperSet.toUpperSet a.val))) :=
       fun a₁ a₂ hne_a ↦ by
         change Disjoint _ _
-        rw [disjoint_regularOpen_ofSet_iff
-          (isOpen_upperConeSet a₁.1) (isOpen_upperConeSet a₂.1)]
+        rw [disjoint_regularOpen_ofSet_iff (hopen a₁.val) (hopen a₂.val)]
         ext x; simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
-        intro h1 h2; have hnv : a₁.1 ≠ a₂.1 := fun h ↦ hne_a (Subtype.ext h)
-        exact (hT x.val h1 h2 hnv).elim (hA a₁.2 a₂.2 hnv) (hA a₂.2 a₁.2 hnv.symm)
+        intro h1 h2; have hnv : a₁.val ≠ a₂.val := fun h ↦ hne_a (Subtype.ext h)
+        have h1' : a₁.val ≤ Topology.WithUpperSet.ofUpperSet x := by
+          simpa using Topology.WithUpperSet.ofUpperSet_le_iff.mpr h1
+        have h2' : a₂.val ≤ Topology.WithUpperSet.ofUpperSet x := by
+          simpa using Topology.WithUpperSet.ofUpperSet_le_iff.mpr h2
+        exact (hT (Topology.WithUpperSet.ofUpperSet x) h1' h2' hnv).elim
+          (hA a₁.property a₂.property hnv) (hA a₂.property a₁.property hnv.symm)
     have : Countable A := hccc.countable_index _ (fun a hbot ↦ by
-      rw [regularOpen_ofSet_eq_bot_iff (isOpen_upperConeSet a.1),
-        Set.eq_empty_iff_forall_notMem] at hbot
-      exact hbot ⟨a.1⟩ le_rfl) hdisj
+      rw [regularOpen_ofSet_eq_bot_iff (hopen a.val), Set.eq_empty_iff_forall_notMem] at hbot
+      exact hbot (Topology.WithUpperSet.toUpperSet a.val) le_rfl) hdisj
     exact Set.countable_coe_iff.mp inferInstance
-  · choose node hnode using fun U : D ↦ show ∃ t : T, (⟨t⟩ : UpperSetSpace T) ∈ (U.1 : Set _) by
-      by_contra hno; push Not at hno
-      have hbot : U.1 = ⊥ := TopologicalSpace.RegularOpen.ext <| by ext ⟨t⟩; simp [hno t]
-      exact hD.1 (hbot ▸ U.2)
-    have hne_of_mem : ∀ {U₁ U₂ : D} {t : T}, (⟨t⟩ : UpperSetSpace T) ∈ (U₁.1 : Set _) →
-        (⟨t⟩ : UpperSetSpace T) ∈ (U₂.1 : Set _) → U₁ = U₂ := fun {U₁ U₂ t} h1 h2 ↦ by
-      by_contra hne
-      have hd := congrArg SetLike.coe
-        (disjoint_iff.mp (hD.2 U₁.2 U₂.2 fun h ↦ hne (Subtype.ext h)))
-      rw [TopologicalSpace.RegularOpen.coe_inf, TopologicalSpace.RegularOpen.coe_bot,
-        Set.eq_empty_iff_forall_notMem] at hd
-      exact hd ⟨t⟩ ⟨h1, h2⟩
+  · choose node hnode using fun U : D ↦
+      show ∃ t : T, Topology.WithUpperSet.toUpperSet t ∈ (U.val : Set _) by
+        by_contra hno; push Not at hno
+        have hbot : U.val = ⊥ := TopologicalSpace.RegularOpen.ext <| by
+          ext x
+          have hx := hno (Topology.WithUpperSet.ofUpperSet x)
+          rw [Topology.WithUpperSet.toUpperSet_ofUpperSet] at hx
+          simp [hx]
+        exact hD.1 (hbot ▸ U.property)
+    have hne_of_mem : ∀ {U₁ U₂ : D} {t : T},
+        Topology.WithUpperSet.toUpperSet t ∈ (U₁.val : Set _) →
+        Topology.WithUpperSet.toUpperSet t ∈ (U₂.val : Set _) → U₁ = U₂ :=
+      fun {U₁ U₂ t} h1 h2 ↦ by
+        by_contra hne
+        have hd := congrArg SetLike.coe
+          (disjoint_iff.mp (hD.2 U₁.property U₂.property fun h ↦ hne (Subtype.ext h)))
+        rw [TopologicalSpace.RegularOpen.coe_inf, TopologicalSpace.RegularOpen.coe_bot,
+          Set.eq_empty_iff_forall_notMem] at hd
+        exact hd (Topology.WithUpperSet.toUpperSet t) ⟨h1, h2⟩
     have hanti_n : IsAntichain (· ≤ ·) (Set.range node) := by
       rintro _ ⟨U₁, rfl⟩ _ ⟨U₂, rfl⟩ hne hle
-      exact absurd (hne_of_mem (mem_upperSetOpen_of_le U₁.1.isOpen (hnode U₁) hle) (hnode U₂))
-        fun he ↦ hne (congrArg node he)
+      have hmem : Topology.WithUpperSet.toUpperSet (node U₂) ∈ (U₁.val : Set _) :=
+        (Topology.IsUpperSet.isOpen_iff_isUpperSet.mp U₁.val.isOpen)
+          (Topology.WithUpperSet.toUpperSet_le_iff.mpr hle) (hnode U₁)
+      exact absurd (hne_of_mem hmem (hnode U₂)) fun he ↦ hne (congrArg node he)
     have : Countable (Set.range node) := (hanti (Set.range node) hanti_n).to_subtype
     exact Set.countable_coe_iff.mp <| Function.Injective.countable
       (f := fun U : D ↦ (⟨node U, U, rfl⟩ : Set.range node)) fun U₁ U₂ h ↦
@@ -964,29 +936,43 @@ theorem regularOpen_upperSetSpace_ccc_iff {T : Type*} [PartialOrder T]
         (by have heq : node U₁ = node U₂ := congrArg Subtype.val h; rw [heq]; exact hnode U₂)
 
 /-- If `T` is a tree partial order in which every node has two incomparable extensions, then
-`TopologicalSpace.RegularOpen (UpperSetSpace T)` is atomless. -/
-theorem regularOpen_upperSetSpace_isAtomless {T : Type*} [PartialOrder T]
+`TopologicalSpace.RegularOpen (Topology.WithUpperSet T)` is atomless. -/
+theorem regularOpen_withUpperSet_isAtomless {T : Type*} [PartialOrder T]
     (hT : IsTreePartialOrder T)
     (hsplit : ∀ t : T, ∃ t₁ t₂ : T, t ≤ t₁ ∧ t ≤ t₂ ∧ ¬ t₁ ≤ t₂ ∧ ¬ t₂ ≤ t₁) :
-    BooleanAlgebra.IsAtomless (TopologicalSpace.RegularOpen (UpperSetSpace T)) := by
+    BooleanAlgebra.IsAtomless (TopologicalSpace.RegularOpen (Topology.WithUpperSet T)) := by
   refine ⟨fun U hU ↦ ?_⟩
-  obtain ⟨⟨t⟩, htU⟩ : (U : Set (UpperSetSpace T)).Nonempty := Set.nonempty_iff_ne_empty.mpr fun h ↦
-    hU.ne' (TopologicalSpace.RegularOpen.ext (h.trans TopologicalSpace.RegularOpen.coe_bot.symm))
+  obtain ⟨x, hxU⟩ : (U : Set (Topology.WithUpperSet T)).Nonempty :=
+    Set.ne_empty_iff_nonempty.mp fun h ↦
+      hU.ne' (TopologicalSpace.RegularOpen.ext (h.trans TopologicalSpace.RegularOpen.coe_bot.symm))
+  let t : T := Topology.WithUpperSet.ofUpperSet x
+  have hxt : Topology.WithUpperSet.toUpperSet t = x :=
+    Topology.WithUpperSet.toUpperSet_ofUpperSet x
   obtain ⟨t₁, t₂, ht₁, ht₂, h12, h21⟩ := hsplit t
-  let V := TopologicalSpace.RegularOpen.ofSet (upperConeSet t₁)
-  have hconeU : upperConeSet t ⊆ (U : Set (UpperSetSpace T)) := fun _ hx ↦
-    mem_upperSetOpen_of_le U.isOpen htU hx
+  have hopen : ∀ s : T, IsOpen (Set.Ici (Topology.WithUpperSet.toUpperSet s)) := fun s ↦
+    Topology.IsUpperSet.isOpen_iff_isUpperSet.mpr (IsUpperSet.Ici _)
+  let V := TopologicalSpace.RegularOpen.ofSet (Set.Ici (Topology.WithUpperSet.toUpperSet t₁))
+  have hconeU : Set.Ici x ⊆ (U : Set (Topology.WithUpperSet T)) := fun _ hx ↦
+    (Topology.IsUpperSet.isOpen_iff_isUpperSet.mp U.isOpen) hx hxU
   refine ⟨V, ?_, lt_of_le_of_ne ?_ fun heq ↦ ?_⟩
-  · rw [bot_lt_iff_ne_bot, Ne, regularOpen_ofSet_eq_bot_iff (isOpen_upperConeSet t₁),
+  · rw [bot_lt_iff_ne_bot, Ne, regularOpen_ofSet_eq_bot_iff (hopen t₁),
       Set.eq_empty_iff_forall_notMem]
-    exact fun h ↦ h ⟨t₁⟩ le_rfl
-  · change (V : Set (UpperSetSpace T)) ⊆ (U : Set (UpperSetSpace T))
+    exact fun h ↦ h (Topology.WithUpperSet.toUpperSet t₁) le_rfl
+  · change (V : Set (Topology.WithUpperSet T)) ⊆ (U : Set (Topology.WithUpperSet T))
     rw [← U.interior_closure_coe, TopologicalSpace.RegularOpen.coe_ofSet]
-    exact interior_mono (closure_mono fun _ hx ↦ hconeU (ht₁.trans hx))
-  · have ht₂_in : (⟨t₂⟩ : UpperSetSpace T) ∈ (V : Set (UpperSetSpace T)) := heq.symm ▸ hconeU ht₂
+    refine interior_mono (closure_mono fun y hy ↦ hconeU ?_)
+    exact (hxt ▸ Topology.WithUpperSet.toUpperSet_le_iff.mpr ht₁).trans hy
+  · have ht₂_in : Topology.WithUpperSet.toUpperSet t₂ ∈ (V : Set (Topology.WithUpperSet T)) :=
+      heq.symm ▸ hconeU (hxt ▸ Topology.WithUpperSet.toUpperSet_le_iff.mpr ht₂)
     obtain ⟨z, hz2, hz1⟩ :=
-      mem_closure_iff.mp (interior_subset ht₂_in) (upperConeSet t₂) (isOpen_upperConeSet t₂) le_rfl
-    exact (hT z.val hz1 hz2 (fun h ↦ h12 (h ▸ le_rfl))).elim h12 h21
+      mem_closure_iff.mp (interior_subset ht₂_in) (Set.Ici (Topology.WithUpperSet.toUpperSet t₂))
+        (hopen t₂) le_rfl
+    have hz1' : t₁ ≤ Topology.WithUpperSet.ofUpperSet z := by
+      simpa using Topology.WithUpperSet.ofUpperSet_le_iff.mpr hz1
+    have hz2' : t₂ ≤ Topology.WithUpperSet.ofUpperSet z := by
+      simpa using Topology.WithUpperSet.ofUpperSet_le_iff.mpr hz2
+    exact (hT (Topology.WithUpperSet.ofUpperSet z) hz1' hz2'
+      (fun h ↦ h12 (h ▸ le_rfl))).elim h12 h21
 
 /-- A complete Boolean algebra `B` is a **Souslin Boolean algebra** if it is nontrivial, atomless,
 `ccc`, and admits no countable dense subset. -/
@@ -1013,12 +999,13 @@ theorem isBooleanCCC_and_not_isSouslinBooleanAlgebra_of_countable_dense
     IsBooleanCCC B ∧ ¬ IsSouslinBooleanAlgebra B := by
   obtain ⟨S, hScnt, hSdense⟩ := hdense
   refine ⟨fun D hD ↦ ?_, fun hSouslin ↦ ?_⟩
-  · choose f hfsne hfle using fun d : D ↦ show ∃ s : S, s.1 ≠ ⊥ ∧ s.1 ≤ d.1 by
-      obtain ⟨s, hsS, hsne, hsd⟩ := hSdense d.1 fun hb ↦ hD.1 (hb ▸ d.2)
+  · choose f hfsne hfle using fun d : D ↦ show ∃ s : S, s.val ≠ ⊥ ∧ s.val ≤ d.val by
+      obtain ⟨s, hsS, hsne, hsd⟩ := hSdense d.val fun hb ↦ hD.1 (hb ▸ d.property)
       exact ⟨⟨s, hsS⟩, hsne, hsd⟩
     have hinj : Function.Injective f := fun d₁ d₂ heq ↦ by
       by_contra hne
-      have hd := (hD.2 d₁.2 d₂.2 (fun h ↦ hne (Subtype.ext h))).mono (hfle d₁) (heq ▸ hfle d₂)
+      have hd := (hD.2 d₁.property d₂.property (fun h ↦ hne (Subtype.ext h))).mono (hfle d₁)
+          (heq ▸ hfle d₂)
       rw [disjoint_self] at hd; exact hfsne d₁ hd
     have : Countable S := hScnt.to_subtype; exact Set.countable_coe_iff.mp hinj.countable
   · obtain ⟨b, hbne, hno⟩ := hSouslin.2.2.2 S hScnt
@@ -1091,52 +1078,40 @@ private lemma measure_mono_of_finitelyAdditive {B : Type*} [BooleanAlgebra B]
     exact hμ.2.2 a (b \ a) disjoint_sdiff_self_right
   linarith [measure_nonneg_of_finitelyAdditive hμ (b \ a)]
 
-private lemma measure_finset_sup_disjoint {B ι : Type*} [BooleanAlgebra B]
-    {μ : B → ℝ} (hμ : IsStrictlyPositiveFinitelyAdditiveMeasure B μ)
-    (s : Finset ι) (f : ι → B) (hd : (s : Set ι).PairwiseDisjoint f) :
-    μ (s.sup f) = ∑ i ∈ s, μ (f i) := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp [hμ.1]
-  | @insert a s has ih =>
-    rw [Finset.sup_insert, Finset.sum_insert has, hμ.2.2 _ _
-      (Finset.disjoint_sup_right.mpr fun b hb ↦ hd (Finset.mem_coe.mpr
-        (Finset.mem_insert_self a s)) (Finset.mem_coe.mpr (Finset.mem_insert_of_mem hb))
-        fun h ↦ has (h ▸ hb)),
-      ih (hd.subset (Finset.coe_subset.mpr (Finset.subset_insert a s)))]
-
 /-- **Maharam–Solovay CCC Theorem**: every Boolean algebra admitting a strictly positive finitely
 additive real-valued measure satisfies `IsBooleanCCC`. -/
 theorem isBooleanCCC_of_strictlyPositiveMeasure {B : Type*} [BooleanAlgebra B]
-    {μ : B → ℝ} (hμ : IsStrictlyPositiveFinitelyAdditiveMeasure B μ) :
-    IsBooleanCCC B := fun D hD ↦ by
-  classical
-  let Dn : ℕ → Set B := fun n ↦ {d ∈ D | 1 / ((n : ℝ) + 1) ≤ μ d}
-  have hcover : D = ⋃ n : ℕ, Dn n := Set.ext fun d ↦
-    ⟨fun hd ↦ let ⟨n, hn⟩ := exists_nat_one_div_lt (hμ.2.1 d fun hb ↦ hD.1 (hb ▸ hd))
-      Set.mem_iUnion.mpr ⟨n, hd, hn.le⟩,
-     fun hd ↦ by rcases Set.mem_iUnion.mp hd with ⟨_, hdD, _⟩; exact hdD⟩
-  rw [hcover]; refine Set.countable_iUnion fun n ↦ Set.Finite.countable ?_
-  by_contra hinf
-  obtain ⟨N, hN_gt⟩ := exists_nat_gt (μ ⊤ * ((n : ℝ) + 1))
-  obtain ⟨F, hFD, hFcard⟩ := Set.Infinite.exists_subset_card_eq hinf N
-  have hN_le : (N : ℝ) * (1 / ((n : ℝ) + 1)) ≤ μ ⊤ := by
-    have hsum : (F.card : ℝ) * (1 / ((n : ℝ) + 1)) ≤ ∑ x ∈ F, μ x := by
-      simpa [Finset.sum_const, nsmul_eq_mul] using Finset.sum_le_sum fun x hx ↦ (hFD hx).2
-    exact (hFcard ▸ hsum).trans ((measure_finset_sup_disjoint hμ F id
-      (fun x hx y hy hxy ↦ hD.2 (hFD hx).1 (hFD hy).1 hxy)).symm.trans_le
-      (measure_mono_of_finitelyAdditive hμ le_top))
-  exact (not_le_of_gt hN_gt) <| by
-    have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-    calc (N : ℝ) = (N : ℝ) * (1 / ((n : ℝ) + 1)) * ((n : ℝ) + 1) := by field_simp
-      _ ≤ μ ⊤ * ((n : ℝ) + 1) := mul_le_mul_of_nonneg_right hN_le hpos.le
+    {μ : B → ℝ} (hμ : IsStrictlyPositiveFinitelyAdditiveMeasure B μ) : IsBooleanCCC B :=
+  fun D hD ↦ by
+    classical
+    let Dn : ℕ → Set B := fun n ↦ {d ∈ D | 1 / ((n : ℝ) + 1) ≤ μ d}
+    have hcover : D = ⋃ n : ℕ, Dn n := Set.ext fun d ↦
+      ⟨fun hd ↦ let ⟨n, hn⟩ := exists_nat_one_div_lt (hμ.2.1 d fun hb ↦ hD.1 (hb ▸ hd))
+        Set.mem_iUnion.mpr ⟨n, hd, hn.le⟩,
+       fun hd ↦ by rcases Set.mem_iUnion.mp hd with ⟨_, hdD, _⟩; exact hdD⟩
+    rw [hcover]; refine Set.countable_iUnion fun n ↦ Set.Finite.countable ?_
+    by_contra hinf
+    obtain ⟨N, hN_gt⟩ := exists_nat_gt (μ ⊤ * ((n : ℝ) + 1))
+    obtain ⟨F, hFD, hFcard⟩ := Set.Infinite.exists_subset_card_eq hinf N
+    have hN_le : (N : ℝ) * (1 / ((n : ℝ) + 1)) ≤ μ ⊤ := by
+      have hsum : (F.card : ℝ) * (1 / ((n : ℝ) + 1)) ≤ ∑ x ∈ F, μ x := by
+        simpa [Finset.sum_const, nsmul_eq_mul] using Finset.sum_le_sum fun x hx ↦ (hFD hx).2
+      have hdisjF : (F : Set B).PairwiseDisjoint id :=
+        fun x hx y hy hxy ↦ hD.2 (hFD hx).1 (hFD hy).1 hxy
+      exact (hFcard ▸ hsum).trans
+        ((hdisjF.map_finset_sup μ hμ.1 fun _ _ h ↦ hμ.2.2 _ _ h).symm.trans_le
+          (measure_mono_of_finitelyAdditive hμ le_top))
+    exact (not_le_of_gt hN_gt) <| by
+      have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+      calc (N : ℝ) = (N : ℝ) * (1 / ((n : ℝ) + 1)) * ((n : ℝ) + 1) := by field_simp
+        _ ≤ μ ⊤ * ((n : ℝ) + 1) := mul_le_mul_of_nonneg_right hN_le hpos.le
 
 private lemma summable_of_sigmaMeasure {B : Type*} [CompleteBooleanAlgebra B]
     {μ : B → ℝ} (hμ : IsStrictlyPositiveFinitelyAdditiveMeasure B μ)
     (f : ℕ → B) (hd : Pairwise (Disjoint on f)) : Summable (fun n ↦ μ (f n)) :=
   summable_of_sum_le (c := μ ⊤) (fun n ↦ measure_nonneg_of_finitelyAdditive hμ (f n)) fun u ↦
-    (measure_finset_sup_disjoint hμ u f (fun _ _ _ _ hij ↦ hd hij)).symm.trans_le
-      (measure_mono_of_finitelyAdditive hμ le_top)
+    ((show (u : Set ℕ).PairwiseDisjoint f from fun _ _ _ _ hij ↦ hd hij).map_finset_sup μ hμ.1
+      fun _ _ h ↦ hμ.2.2 _ _ h).symm.trans_le (measure_mono_of_finitelyAdditive hμ le_top)
 
 private lemma exists_k_sdiff_lt {B : Type*} [CompleteBooleanAlgebra B] {μ : B → ℝ}
     (hμ : IsStrictlyPositiveBooleanMeasure B μ) (u : B) (a : ℕ → B) (hmono : Monotone a)
@@ -1196,16 +1171,17 @@ theorem isWeaklyCountablyDistributive_of_strictlyPositiveSigmaMeasure
   choose f hf using fun n : ℕ ↦ exists_k_sdiff_lt hμ u (a n) (hmono n) (htop n)
     (show 0 < δ * (1 / 2 : ℝ) ^ (n + 2) by positivity)
   let e : ℕ → B := fun n ↦ uᶜ \ a n (f n)
-  let c : ℕ → B := fun n ↦ e n \ ⨆ j : Fin n, e j.1
+  let c : ℕ → B := fun n ↦ e n \ ⨆ j : Fin n, e j.val
   have hc_disj : Pairwise (Disjoint on c) := fun _ _ hij ↦ by
     have aux : ∀ {p q : ℕ}, p < q → Disjoint (c p) (c q) := fun {p q} h ↦
       disjoint_sdiff_self_right.mono_left
-        (sdiff_le.trans (le_iSup (fun k : Fin q ↦ e k.1) ⟨p, h⟩))
+        (sdiff_le.trans (le_iSup (fun k : Fin q ↦ e k.val) ⟨p, h⟩))
     exact (lt_or_gt_of_ne hij).elim (fun h ↦ aux h) fun h ↦ (aux h).symm
   have hc_sup : (⨆ n, c n) = ⨆ n, e n :=
     le_antisymm (iSup_le fun n ↦ le_iSup_of_le n sdiff_le) (iSup_le fun n ↦ by
       induction n using Nat.strong_induction_on with
-      | ind n ih => exact le_sdiff_sup.trans (sup_le (le_iSup c n) (iSup_le fun j ↦ ih j.1 j.2)))
+      | ind n ih => exact le_sdiff_sup.trans (sup_le (le_iSup c n)
+          (iSup_le fun j ↦ ih j.val j.isLt)))
   have he_sup : (⨆ n, e n) = uᶜ := by
     calc (⨆ n, e n) = uᶜ ⊓ ⨆ n, (a n (f n))ᶜ := by simp [e, sdiff_eq, inf_iSup_eq]
       _ = uᶜ ⊓ (⨅ n, a n (f n))ᶜ := by rw [compl_iInf]
@@ -1237,11 +1213,11 @@ theorem regularOpen_real_witness :
   let S : Set (TopologicalSpace.RegularOpen ℝ) :=
     {u | ∃ (q₁ q₂ : ℚ) (hq : (q₁ : ℝ) < q₂), u = TopologicalSpace.RegularOpen.Ioo hq}
   have hScnt : S.Countable := (Set.countable_range
-    fun p : {p : ℚ × ℚ // (p.1 : ℝ) < p.2} ↦ TopologicalSpace.RegularOpen.Ioo p.2).mono <| by
+    fun p : {p : ℚ × ℚ // (p.1 : ℝ) < p.2} ↦ TopologicalSpace.RegularOpen.Ioo p.property).mono <| by
     rintro _ ⟨q₁, q₂, hq, rfl⟩; exact ⟨⟨(q₁, q₂), hq⟩, rfl⟩
   have hSdense : ∀ u : TopologicalSpace.RegularOpen ℝ, u ≠ ⊥ → ∃ s ∈ S, s ≠ ⊥ ∧ s ≤ u :=
     fun u hu ↦ by
-      obtain ⟨x, hx⟩ : (u : Set ℝ).Nonempty := Set.nonempty_iff_ne_empty.mpr fun hemp ↦
+      obtain ⟨x, hx⟩ : (u : Set ℝ).Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦
         hu (TopologicalSpace.RegularOpen.ext (hemp.trans TopologicalSpace.RegularOpen.coe_bot.symm))
       obtain ⟨ε, hε, hεsub⟩ := Metric.isOpen_iff.mp u.isOpen x hx
       obtain ⟨q₁, _, hq1⟩ := exists_rat_btwn (sub_lt_self x hε)
@@ -1291,7 +1267,7 @@ private lemma summable_natWeightTerm (S : Set ℕ) :
 theorem natWeightMeasure_isStrictlyPositiveBooleanMeasure :
     IsStrictlyPositiveBooleanMeasure (Set ℕ) natWeightMeasure := by
   refine ⟨by simp [natWeightMeasure], fun S hSne ↦ ?_, fun A B hAB ↦ ?_, fun f hf ↦ ?_⟩
-  · obtain ⟨n₀, hn₀⟩ := Set.nonempty_iff_ne_empty.mpr hSne
+  · obtain ⟨n₀, hn₀⟩ := Set.ne_empty_iff_nonempty.mp hSne
     have hle := (summable_natWeightTerm S).le_tsum n₀
       (fun k _ ↦ Set.indicator_nonneg (fun _ _ ↦ by positivity) k)
     rw [Set.indicator_of_mem hn₀] at hle; exact lt_of_lt_of_le (by positivity) hle
@@ -1338,7 +1314,7 @@ theorem set_nat_ccc_and_weaklyCountablyDistributive :
 /-- `Set ℝ` is a complete Boolean algebra that fails `IsBooleanCCC`. -/
 theorem set_real_not_ccc : ¬ IsBooleanCCC (Set ℝ) := fun hccc ↦
   have : Countable ℝ := hccc.countable_index (fun x : ℝ ↦ ({x} : Set ℝ))
-    (fun x ↦ Set.singleton_ne_empty x) (fun _ _ hxy ↦ Set.disjoint_singleton.mpr hxy)
+    (fun x ↦ (Set.singleton_nonempty x).ne_empty) (fun _ _ hxy ↦ Set.disjoint_singleton.mpr hxy)
   Cardinal.not_countable_real Set.countable_univ
 
 /-- `BooleanAlgebra.FiniteCofiniteNat` is nontrivial, infinite, and not injective. -/
@@ -1358,10 +1334,6 @@ structure BinaryBranchNode where
 /-- `BinaryBranchNode` is nonempty with root `[]`. -/
 instance instNonemptyBinaryBranchNode : Nonempty BinaryBranchNode := ⟨⟨[]⟩⟩
 
-/-- `UpperSetSpace BinaryBranchNode` is nonempty with root `⟨[]⟩`. -/
-instance instNonemptyUpperSetSpaceBinaryBranchNode :
-    Nonempty (UpperSetSpace BinaryBranchNode) := ⟨⟨⟨[]⟩⟩⟩
-
 /-- Prefix partial order on `BinaryBranchNode`. -/
 instance instPartialOrderBinaryBranchNode : PartialOrder BinaryBranchNode where
   le a b := a.path <+: b.path
@@ -1377,14 +1349,16 @@ theorem isTreePartialOrder_binaryBranchNode : IsTreePartialOrder BinaryBranchNod
 /-- The regular open algebra of the upper-set topology on `BinaryBranchNode` is nontrivial,
 atomless, and `ccc`. -/
 theorem binaryBranchNode_regularOpen_witness :
-    Nontrivial (TopologicalSpace.RegularOpen (UpperSetSpace BinaryBranchNode)) ∧
-    BooleanAlgebra.IsAtomless (TopologicalSpace.RegularOpen (UpperSetSpace BinaryBranchNode)) ∧
-    IsBooleanCCC (TopologicalSpace.RegularOpen (UpperSetSpace BinaryBranchNode)) :=
+    Nontrivial (TopologicalSpace.RegularOpen (Topology.WithUpperSet BinaryBranchNode)) ∧
+    BooleanAlgebra.IsAtomless
+      (TopologicalSpace.RegularOpen (Topology.WithUpperSet BinaryBranchNode)) ∧
+    IsBooleanCCC
+      (TopologicalSpace.RegularOpen (Topology.WithUpperSet BinaryBranchNode)) :=
   ⟨inferInstance,
-   regularOpen_upperSetSpace_isAtomless isTreePartialOrder_binaryBranchNode fun t ↦
+   regularOpen_withUpperSet_isAtomless isTreePartialOrder_binaryBranchNode fun t ↦
      ⟨⟨t.path ++ [false]⟩, ⟨t.path ++ [true]⟩, ⟨[false], rfl⟩, ⟨[true], rfl⟩,
        by rintro ⟨_, hs⟩; simp at hs, by rintro ⟨_, hs⟩; simp at hs⟩,
-   (regularOpen_upperSetSpace_ccc_iff isTreePartialOrder_binaryBranchNode).mpr fun A _ ↦
+   (regularOpen_withUpperSet_ccc_iff isTreePartialOrder_binaryBranchNode).mpr fun A _ ↦
      have : Countable BinaryBranchNode := Function.Injective.countable
        (f := BinaryBranchNode.path) fun _ _ h ↦ BinaryBranchNode.ext h
      Set.to_countable A⟩

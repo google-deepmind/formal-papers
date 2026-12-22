@@ -38,6 +38,12 @@ and `Fin 3`:
   `LatinSquare.ColLatinSquare.toMutualTRPFamily`,
   `LatinSquare.ColLatinSquare.toMutuallyOrthogonalFamily`,
   `LatinSquare.ColLatinSquare.finThreeSharpnessPair_counterexample`.
+
+## References
+
+* Curtis Bright, Amadou Keita, Brett Stevens, *Myrvold's Results on Orthogonal Triples of $10
+  \times 10$ Latin Squares: A SAT Investigation*, arXiv:2503.10504 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -8,6 +8,7 @@ public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.InnerProductSpace.SchurHorn
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Bhatia–Davis Inequality, Signed Gershgorin Bounds, and Subset Schur Majorization
@@ -50,6 +51,11 @@ analytic inequalities extending `PaperLib.Analysis.Matrix.HermitianInverse`,
   `Matrix.IsHermitian.sum_eigenvaluesInc_prefix_le_sum_diag`.
 - `Matrix.bhatiaDavis_complex_fin_two_attainment_witness`,
   `Matrix.hermitian_gershgorin_neg_diag_separation_witness`.
+
+## References
+
+* Rajendra Bhatia, Rajesh Sharma, *Extensions of the Schur majorisation inequalities*,
+  arXiv:2204.11299 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -650,15 +656,6 @@ private lemma re_trace_eq_sum_re_diag {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- Real trace identity in terms of `eigenvalues₀`. -/
-theorem IsHermitian.sum_eigenvalues₀_eq_re_trace {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    ∑ k : Fin (Fintype.card n), hA.eigenvalues₀ k = RCLike.re A.trace := by
-  have htr : RCLike.re A.trace = ∑ i : n, hA.eigenvalues i := by
-    rw [hA.trace_eq_sum_eigenvalues, map_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ RCLike.ofReal_re (hA.eigenvalues i)
-  rw [htr, ← (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))).sum_comp]
-  exact Finset.sum_congr rfl fun k _ ↦ (hA.eigenvalues_apply_equivOfCardEq k).symm
-
 /-- Real trace identity in terms of ascending eigenvalues `eigenvaluesInc`. -/
 theorem IsHermitian.sum_eigenvaluesInc_eq_re_trace {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
     ∑ k : Fin (Fintype.card n), hA.eigenvaluesInc k = RCLike.re A.trace := by
@@ -697,7 +694,7 @@ theorem IsHermitian.sum_diag_le_sum_eigenvalues₀_of_finset {A : Matrix n n �
       finSumFinEquiv.symm).trans ((Equiv.sumCongr eS eSc).trans eCompl)
   let e : OrthonormalBasis (Fin (Fintype.card n)) 𝕜 (EuclideanSpace 𝕜 n) :=
     (EuclideanSpace.basisFun n 𝕜).reindex σ.symm
-  let c : Fin (Fintype.card n) → ℝ := fun k ↦ if k.1 < S.card then 1 else 0
+  let c : Fin (Fintype.card n) → ℝ := fun k ↦ if k.val < S.card then 1 else 0
   have hc : Antitone c := fun a b hab ↦ by
     rw [Fin.le_def] at hab
     dsimp [c]
@@ -741,16 +738,18 @@ theorem IsHermitian.sum_diag_le_sum_eigenvalues₀_of_finset {A : Matrix n n �
         c (Fin.cast (Nat.add_sub_of_le (Finset.card_le_univ S)) (Fin.castAdd _ j)) = 1 := by
       intro j; simp [c, j.isLt]
     have hsig : ∀ j : Fin S.card,
-        σ (Fin.cast (Nat.add_sub_of_le (Finset.card_le_univ S)) (Fin.castAdd _ j)) = (eS j).1 := by
+        σ (Fin.cast (Nat.add_sub_of_le (Finset.card_le_univ S)) (Fin.castAdd _ j)) =
+            (eS j).val := by
       intro j
       simp [σ, eCompl]
     calc
       ∑ j : Fin S.card, c (Fin.cast (Nat.add_sub_of_le (Finset.card_le_univ S)) (Fin.castAdd _ j)) *
           RCLike.re (A (σ (Fin.cast (Nat.add_sub_of_le (Finset.card_le_univ S)) (Fin.castAdd _ j)))
             (σ (Fin.cast (Nat.add_sub_of_le (Finset.card_le_univ S)) (Fin.castAdd _ j))))
-          = ∑ j : Fin S.card, RCLike.re (A (eS j).1 (eS j).1) := by
+          = ∑ j : Fin S.card, RCLike.re (A (eS j).val (eS j).val) := by
             refine Finset.sum_congr rfl fun j _ ↦ by rw [h1 j, one_mul, hsig j]
-      _ = ∑ x : ↥S, RCLike.re (A x.1 x.1) := eS.sum_comp (fun x : ↥S ↦ RCLike.re (A x.1 x.1))
+      _ = ∑ x : ↥S, RCLike.re (A x.val x.val) :=
+          eS.sum_comp (fun x : ↥S ↦ RCLike.re (A x.val x.val))
       _ = ∑ i ∈ S, RCLike.re (A i i) := Finset.sum_coe_sort S fun i ↦ RCLike.re (A i i)
   have hrhs : ∑ i : Fin (Fintype.card n), c i * hT.eigenvalues finrank_euclideanSpace i =
       ∑ j : Fin S.card, hA.eigenvalues₀ (Fin.castLE (Finset.card_le_univ S) j) := by
@@ -815,29 +814,29 @@ theorem IsHermitian.sum_eigenvaluesInc_le_sum_diag_of_finset {A : Matrix n n �
 `∑ j : Fin r, hA.eigenvaluesInc ⟨j.1, _⟩ ≤ ∑ j : Fin r, RCLike.re (A ⟨j.1, _⟩ ⟨j.1, _⟩)`. -/
 theorem IsHermitian.sum_eigenvaluesInc_prefix_le_sum_diag {m : ℕ} {A : Matrix (Fin m) (Fin m) 𝕜}
     (hA : A.IsHermitian) {r : ℕ} (hr : r ≤ m) :
-    ∑ j : Fin r, hA.eigenvaluesInc ⟨j.1, by rw [Fintype.card_fin]; omega⟩ ≤
-      ∑ j : Fin r, RCLike.re (A ⟨j.1, by omega⟩ ⟨j.1, by omega⟩) := by
-  let S : Finset (Fin m) := Finset.univ.filter (fun i : Fin m ↦ i.1 < r)
+    ∑ j : Fin r, hA.eigenvaluesInc ⟨j.val, by rw [Fintype.card_fin]; omega⟩ ≤
+      ∑ j : Fin r, RCLike.re (A ⟨j.val, by omega⟩ ⟨j.val, by omega⟩) := by
+  let S : Finset (Fin m) := Finset.univ.filter (fun i : Fin m ↦ i.val < r)
   have hScard : S.card = r := by
     have hbij : S = Finset.image (Fin.castLE hr) Finset.univ := by
       ext i
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
+      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [hbij, Finset.card_image_of_injective _ (Fin.castLE_injective hr), Finset.card_fin]
   have hsub := hA.sum_eigenvaluesInc_le_sum_diag_of_finset S
   have hlhs : ∑ j : Fin S.card, hA.eigenvaluesInc (Fin.castLE (Finset.card_le_univ S) j) =
-      ∑ j : Fin r, hA.eigenvaluesInc ⟨j.1, by rw [Fintype.card_fin]; omega⟩ := by
+      ∑ j : Fin r, hA.eigenvaluesInc ⟨j.val, by rw [Fintype.card_fin]; omega⟩ := by
     refine Finset.sum_bij (fun j _ ↦ Fin.cast hScard j) (fun _ _ ↦ Finset.mem_univ _)
       ?_ ?_ fun j _ ↦ ?_
     · intro a _ b _ hab; exact Fin.cast_injective hScard hab
     · intro b _; exact ⟨Fin.cast hScard.symm b, Finset.mem_univ _, Fin.ext rfl⟩
     · congr 1
   have hrhs : ∑ i ∈ S, RCLike.re (A i i) =
-      ∑ j : Fin r, RCLike.re (A ⟨j.1, by omega⟩ ⟨j.1, by omega⟩) := by
+      ∑ j : Fin r, RCLike.re (A ⟨j.val, by omega⟩ ⟨j.val, by omega⟩) := by
     have hbij : S = Finset.image (Fin.castLE hr) Finset.univ := by
       ext i
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
+      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [hbij, Finset.sum_image (fun a _ b _ hab ↦ Fin.castLE_injective hr hab)]
     rfl
   linarith

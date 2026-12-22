@@ -27,6 +27,11 @@ arithmetic-progression $q$-Pochhammer products and partition generating series.
   `natAbs_coeff_{restrictedPartitionSeries,distinctPartitionSeries}_le_card`,
   `natAbs_coeff_{distinctSignedPartitionSeries,invQPochInfSeries}_le_card`,
   `hasAbsLaurentSum_{coe_powerSeries,distinctSigned_arith,distinct_arith,invQPochInfSeries}`.
+
+## References
+
+* Taylor Daniels, Timothy Huber, James McLaughlin, Dongxi Ye, *The $p$-Dissection of a Product
+  of Quintuple Products*, arXiv:2603.04666 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -470,7 +475,7 @@ private lemma laurent_step_three_eq {D : ℂ → ℂ} {d_coeff : ℤ → ℂ} {q
       linear_combination -h1 - d_coeff r * h2
   intro a ha
   have hf_sum : Summable (fun n : ℤ ↦ d_coeff n * a ^ n) := (hD a ha).1.of_norm
-  rw [← (hD a ha).2.tsum_eq, TauCeti.tsum_int_eq_sum_fin_tsum hf_sum 3, Fin.sum_univ_three]
+  rw [← (hD a ha).2.tsum_eq, hf_sum.tsum_int_eq_sum_fin_tsum 3, Fin.sum_univ_three]
   have hbranch (r : ℕ) :
       (∑' k : ℤ, d_coeff (k * (3 : ℕ) + (r : ℤ)) * a ^ (k * (3 : ℕ) + (r : ℤ))) =
         d_coeff (r : ℤ) * a ^ r * thetaBracket (a ^ 3 * q ^ r) (q ^ 3) := by

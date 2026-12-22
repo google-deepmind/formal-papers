@@ -56,6 +56,11 @@ direct sums:
 * `Representation.piTensorProductDirectSumEquiv`: canonical $G$-equivariant multi-distributivity
   `(piTensorProduct fun a ↦ directSum (ρ a)).Equiv
     (directSum fun f : ∀ a, κ a ↦ piTensorProduct fun a ↦ ρ a (f a))`.
+
+## References
+
+* Hung Yean Loke, Gordan Savin, *A finiteness result for split exceptional dual pairs*,
+  arXiv:2610.38222 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -404,7 +409,7 @@ private lemma directSumInvariantsBwd_mem {ι : Type*} {V : ι → Type*}
     [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] (ρ : ∀ i, Representation k G (V i))
     (y : ⨁ i, (ρ i).invariants) :
     DirectSum.lmap (fun i ↦ ((ρ i).invariants).subtype) y ∈ (directSum ρ).invariants :=
-  (mem_directSum_invariants_iff ρ _).mpr fun i ↦ (y i).2
+  (mem_directSum_invariants_iff ρ _).mpr fun i ↦ (y i).property
 
 private lemma directSumInvariantsBwd_bijective {ι : Type*} {V : ι → Type*}
     [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] (ρ : ∀ i, Representation k G (V i)) :
@@ -413,11 +418,11 @@ private lemma directSumInvariantsBwd_bijective {ι : Type*} {V : ι → Type*}
         (directSum ρ).invariants (directSumInvariantsBwd_mem ρ)) := by
   classical
   let fwd : (directSum ρ).invariants → ⨁ i, (ρ i).invariants := fun x ↦
-    DirectSum.mk (fun i ↦ (ρ i).invariants) x.1.support fun i ↦
-      ⟨x.1 i.1, (mem_directSum_invariants_iff ρ x.1).mp x.2 i.1⟩
-  have hfwd : ∀ (x : (directSum ρ).invariants) (i : ι), (fwd x i : V i) = x.1 i := fun x i ↦ by
+    DirectSum.mk (fun i ↦ (ρ i).invariants) x.val.support fun i ↦
+      ⟨x.val i.val, (mem_directSum_invariants_iff ρ x.val).mp x.property i.val⟩
+  have hfwd : ∀ (x : (directSum ρ).invariants) (i : ι), (fwd x i : V i) = x.val i := fun x i ↦ by
     dsimp only [fwd]
-    by_cases hi : i ∈ x.1.support
+    by_cases hi : i ∈ x.val.support
     · rw [DirectSum.mk_apply_of_mem hi]
     · rw [DirectSum.mk_apply_of_notMem hi, ZeroMemClass.coe_zero,
         DFinsupp.notMem_support_iff.mp hi]
@@ -460,9 +465,10 @@ lemma coe_directSumInvariantsEquiv_symm_apply {ι : Type*} {V : ι → Type*}
 lemma directSumInvariantsEquiv_apply {ι : Type*} {V : ι → Type*}
     [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] (ρ : ∀ i, Representation k G (V i))
     (x : (directSum ρ).invariants) (i : ι) :
-    directSumInvariantsEquiv ρ x i = ⟨x.1 i, (mem_directSum_invariants_iff ρ x.1).mp x.2 i⟩ := by
+    directSumInvariantsEquiv ρ x i =
+      ⟨x.val i, (mem_directSum_invariants_iff ρ x.val).mp x.property i⟩ := by
   apply Subtype.ext
-  have h := congr_arg (fun z : (directSum ρ).invariants ↦ z.1 i)
+  have h := congr_arg (fun z : (directSum ρ).invariants ↦ z.val i)
     ((directSumInvariantsEquiv ρ).symm_apply_apply x)
   rwa [coe_directSumInvariantsEquiv_symm_apply] at h
 
@@ -474,7 +480,7 @@ lemma directSumInvariantsEquiv_symm_apply_lof {ι : Type*} [DecidableEq ι] {V :
     (i : ι) (v : (ρ i).invariants) :
     ((directSumInvariantsEquiv ρ).symm
         (DirectSum.lof k ι (fun j ↦ (ρ j).invariants) i v) : ⨁ j, V j) =
-      DirectSum.lof k ι V i v.1 := by
+      DirectSum.lof k ι V i v.val := by
   rw [directSumInvariantsEquiv_def, DirectSum.lmap_lof, Submodule.coe_subtype]
 
 end DirectSumInvariants
@@ -707,7 +713,7 @@ noncomputable def piTensorProductDirectSumEquiv {α : Type*} [Finite α] {κ : �
     refine PiTensorProduct.ext (MultilinearMap.ext fun x ↦ ?_)
     ext f : 1
     simp only [LinearMap.compMultilinearMap_apply, LinearMap.coe_comp, Function.comp_apply,
-      LinearEquiv.coe_coe, PiTensorProduct.ofDirectSumEquiv_tprod_apply, directSum_apply,
+      LinearEquiv.coe_toLinearMap, PiTensorProduct.ofDirectSumEquiv_tprod_apply, directSum_apply,
       DirectSum.lmap_apply, piTensorProduct_apply_tprod]
 
 /-- Underlying `LinearEquiv` of `Representation.piTensorProductDirectSumEquiv`. -/

@@ -4,8 +4,8 @@ public import PaperLib.Dynamics.Complex.MandelbrotSet
 import Mathlib.Analysis.Complex.JensenFormula
 import Mathlib.Analysis.Complex.OpenMapping
 import TauCeti.Analysis.Polynomial.Order
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
-import TauCeti.Analysis.Complex.Conformal.NormalFamilies
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 
 /-!
 # Quadratic Preimage Multiplicity Bounds and Fatou Interior Decay
@@ -44,6 +44,8 @@ functions for complex quadratic polynomials $q_c(z) = z^2 + c$:
 * L. Carleson and T. W. Gamelin, *Complex Dynamics*, Universitext, Springer-Verlag, 1993.
 
 All proofs use only standard Lean axioms.
+* Shaosong Liu, *Fisher zeros and critical behavior for the Ising model on Sierpinski gasket*,
+  arXiv:2312.05414 (2023) (source licensed under CC0 1.0).
 -/
 
 open Complex Dynamics Filter Metric Polynomial Set Topology

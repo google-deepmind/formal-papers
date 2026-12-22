@@ -71,6 +71,11 @@ unit-orthogonality and parity-folding identities on $(\mathbb{Z}/n\mathbb{Z})^\t
   `ZMod.tendsto_sum_Icc_coprime_mul_div_of_odd_parity`,
   `ZMod.summable_nat_coprime_mul_div_pow`,
   `ZMod.tsum_nat_coprime_mul_div_pow_eq_half_sum_units`
+
+## References
+
+* Kurt Girstmair, *Hecke's inverse cotangent numbers*, arXiv:2503.01349 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

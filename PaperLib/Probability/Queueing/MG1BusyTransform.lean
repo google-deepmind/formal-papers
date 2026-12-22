@@ -47,6 +47,12 @@ Springer, 2003) under standard Lean axioms, built on `PollaczekKhinchin`:
   `ProbabilityTheory.lipschitzOnWith_mg1BusyLaplaceDeriv1_left`,
   `ProbabilityTheory.mg1BusyLaplace_expMeasure_witness`,
   `ProbabilityTheory.mg1BusyLaplace_dirac_zero`.
+
+## References
+
+* Yoshiaki Inoue, Michel Mandjes, Liron Ravner, *Structure-Aware Online Optimization of the Age
+  of Information with Unknown System Statistics*, arXiv:2610.13142 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -126,7 +132,7 @@ private lemma sq_mul_exp_neg_mul_le_four_div_sq {c θ u : ℝ} (hc : 0 < c) (hc�
   calc u ^ 2 * Real.exp (-(θ * u))
       ≤ u ^ 2 * Real.exp (-(c * u)) := mul_le_mul_of_nonneg_left
         (Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_right hcθ hu))) (sq_nonneg u)
-    _ = (u * Real.exp (-(c / 2 * u))) ^ 2 := by rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+    _ = (u * Real.exp (-(c / 2 * u))) ^ 2 := by rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
     _ ≤ (1 / (c / 2)) ^ 2 := hsq
     _ = 4 / c ^ 2 := by field_simp [hc.ne']; ring
 
@@ -351,8 +357,8 @@ theorem existsUnique_takacsFixedPoint {μS : Measure ℝ} [IsProbabilityMeasure 
       mg1TrafficIntensity_def lam μS ▸ mul_nonneg hlam hm_nn⟩
     have hcontr : ContractingWith K (hmaps.restrict T (Set.Icc 0 1) (Set.Icc 0 1)) :=
       ⟨by exact_mod_cast hrho, LipschitzWith.of_dist_le_mul fun x y ↦ by
-        change dist (T x.1) (T y.1) ≤ (K : ℝ) * dist x.1 y.1
-        rw [Real.dist_eq, Real.dist_eq]; exact hT_sub x.2 y.2⟩
+        change dist (T x.val) (T y.val) ≤ (K : ℝ) * dist x.val y.val
+        rw [Real.dist_eq, Real.dist_eq]; exact hT_sub x.property y.property⟩
     obtain ⟨x₀, hx₀_mem, hx₀_fp, _⟩ := hcontr.exists_fixedPoint' isClosed_Icc.isComplete hmaps
       (⟨le_rfl, zero_le_one⟩ : (0 : ℝ) ∈ Set.Icc 0 1) (edist_ne_top _ _)
     refine ⟨x₀, ⟨hx₀_mem, hx₀_fp.symm⟩, fun y ⟨hy_mem, hy_fp⟩ ↦ ?_⟩

@@ -44,6 +44,11 @@ contractions on finite-dimensional complex inner product spaces:
   `Polynomial.bihomogInvVec_satisfies_functionalEq`.
 - `LinearMap.tendsto_iterate_contraction_zero`, `LinearMap.tendsto_iterate_half_id_zero`,
   `LinearMap.not_tendsto_iterate_id_zero`.
+
+## References
+
+* Tamás Erdélyi, *Improved results on the oscillation of the modulus of the Rudin-Shapiro
+  polynomials on the unit circle*, arXiv:1802.02906 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -57,13 +62,13 @@ namespace Polynomial
 `∑ i, ∑ j, H (i, j) * u ^ i.1 * v ^ (a - i.1) * u' ^ j.1 * v' ^ (b - j.1)`. -/
 def evalBihomog (a b : ℕ) (H : Fin (a + 1) × Fin (b + 1) → ℂ) (u v u' v' : ℂ) : ℂ :=
   ∑ i : Fin (a + 1), ∑ j : Fin (b + 1),
-    H (i, j) * u ^ i.1 * v ^ (a - i.1) * u' ^ j.1 * v' ^ (b - j.1)
+    H (i, j) * u ^ i.val * v ^ (a - i.val) * u' ^ j.val * v' ^ (b - j.val)
 
 /-- Definitional expansion of `Polynomial.evalBihomog`. -/
 theorem evalBihomog_def (a b : ℕ) (H : Fin (a + 1) × Fin (b + 1) → ℂ) (u v u' v' : ℂ) :
     evalBihomog a b H u v u' v' =
       ∑ i : Fin (a + 1), ∑ j : Fin (b + 1),
-        H (i, j) * u ^ i.1 * v ^ (a - i.1) * u' ^ j.1 * v' ^ (b - j.1) := by rfl
+        H (i, j) * u ^ i.val * v ^ (a - i.val) * u' ^ j.val * v' ^ (b - j.val) := by rfl
 
 @[simp, grind =]
 theorem evalBihomog_zero (a b : ℕ) (u v u' v' : ℂ) : evalBihomog a b 0 u v u' v' = 0 := by
@@ -92,8 +97,8 @@ private lemma evalBihomog_scale_right (a b : ℕ) (H : Fin (a + 1) × Fin (b + 1
   rw [evalBihomog_def, evalBihomog_def, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [mul_pow, mul_pow, show c ^ b = c ^ j.1 * c ^ (b - j.1) by
-    rw [← pow_add, Nat.add_sub_of_le (Nat.lt_succ_iff.mp j.2)]]; ring
+  rw [mul_pow, mul_pow, show c ^ b = c ^ j.val * c ^ (b - j.val) by
+    rw [← pow_add, Nat.add_sub_of_le (Nat.lt_succ_iff.mp j.isLt)]]; ring
 
 private lemma neg_one_zpow_shift {ζ : ℂ} (hζ : ζ ≠ 0) (n : ℕ) (k : ℤ) :
     (-1 : ℂ) ^ n * ζ ^ (2 * (n : ℤ)) * (ζ ^ k * ((-ζ⁻¹) ^ n)) = ζ ^ (k + (n : ℤ)) := by
@@ -122,15 +127,15 @@ theorem evalBihomog_eq_zero_iff {a b : ℕ} {H : Fin (a + 1) × Fin (b + 1) → 
 /-- The canonical invariant bihomogeneous coefficient vector of bidegree `(a, a)`, representing
 the polynomial `(u * u' + v * v') ^ a`. -/
 def bihomogInvVec (a : ℕ) : Fin (a + 1) × Fin (a + 1) → ℂ :=
-  fun p ↦ if p.1 = p.2 then (a.choose p.1.1 : ℂ) else 0
+  fun p ↦ if p.1 = p.2 then (a.choose p.1.val : ℂ) else 0
 
 /-- Definitional expansion of `Polynomial.bihomogInvVec`. -/
 theorem bihomogInvVec_def (a : ℕ) :
-    bihomogInvVec a = fun p ↦ if p.1 = p.2 then (a.choose p.1.1 : ℂ) else 0 := by rfl
+    bihomogInvVec a = fun p ↦ if p.1 = p.2 then (a.choose p.1.val : ℂ) else 0 := by rfl
 
 @[simp, grind =]
 theorem bihomogInvVec_apply (a : ℕ) (p : Fin (a + 1) × Fin (a + 1)) :
-    bihomogInvVec a p = if p.1 = p.2 then (a.choose p.1.1 : ℂ) else 0 := by rfl
+    bihomogInvVec a p = if p.1 = p.2 then (a.choose p.1.val : ℂ) else 0 := by rfl
 
 /-- Evaluating `Polynomial.bihomogInvVec a` yields `(u * u' + v * v') ^ a`. -/
 @[simp, grind =]
@@ -145,7 +150,7 @@ theorem evalBihomog_bihomogInvVec (a : ℕ) (u v u' v' : ℂ) :
 private def bihomogDiagVec (a b : ℕ) (H : Fin (a + 1) × Fin (b + 1) → ℂ) :
     Fin (a + b + 1) → ℂ :=
   fun r ↦ ∑ i : Fin (a + 1), ∑ j : Fin (b + 1),
-    if a - i.1 + j.1 = r.1 then (-1 : ℂ) ^ j.1 * H (i, j) else 0
+    if a - i.val + j.val = r.val then (-1 : ℂ) ^ j.val * H (i, j) else 0
 
 private lemma evalHomog_bihomogDiagVec (a b : ℕ) (H : Fin (a + 1) × Fin (b + 1) → ℂ) (x y : ℂ) :
     evalHomog (a + b) (bihomogDiagVec a b H) x y = evalBihomog a b H x y (-y) x := by
@@ -153,26 +158,26 @@ private lemma evalHomog_bihomogDiagVec (a b : ℕ) (H : Fin (a + 1) × Fin (b + 
   simp only [bihomogDiagVec, Finset.sum_mul]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hi : i.1 ≤ a := Nat.lt_succ_iff.mp i.2; have hj : j.1 ≤ b := Nat.lt_succ_iff.mp j.2
-  let r₀ : Fin (a + b + 1) := ⟨a - i.1 + j.1, by omega⟩
+  have hi : i.val ≤ a := Nat.lt_succ_iff.mp i.isLt; have hj : j.val ≤ b := Nat.lt_succ_iff.mp j.isLt
+  let r₀ : Fin (a + b + 1) := ⟨a - i.val + j.val, by omega⟩
   rw [Finset.sum_eq_single r₀
-    (fun r _ hne ↦ by simp [show a - i.1 + j.1 ≠ r.1 from fun heq ↦ hne (Fin.ext heq.symm)])
+    (fun r _ hne ↦ by simp [show a - i.val + j.val ≠ r.val from fun heq ↦ hne (Fin.ext heq.symm)])
     (fun hr₀ ↦ (hr₀ (Finset.mem_univ r₀)).elim)]
   simp only [r₀, ↓reduceIte]
-  rw [show a + b - (a - i.1 + j.1) = i.1 + (b - j.1) by omega,
+  rw [show a + b - (a - i.val + j.val) = i.val + (b - j.val) by omega,
     pow_add, pow_add, neg_eq_neg_one_mul, mul_pow]; ring
 
 /-- A bihomogeneous polynomial of bidegree `(0, b)` vanishing along `(x, y, -y, x)` is zero. -/
 theorem evalBihomog_zero_left_eq_zero_of_diag_eq_zero {b : ℕ} {H : Fin 1 × Fin (b + 1) → ℂ}
     (hdiag : ∀ x y : ℂ, evalBihomog 0 b H x y (-y) x = 0) : H = 0 := by
-  have hhom : (fun j : Fin (b + 1) ↦ (-1 : ℂ) ^ j.1 * H (0, j)) = 0 :=
+  have hhom : (fun j : Fin (b + 1) ↦ (-1 : ℂ) ^ j.val * H (0, j)) = 0 :=
     evalHomog_eq_zero_iff.mp fun x y ↦ by
       rw [← hdiag x y, evalHomog_def, evalBihomog_def, Fin.sum_univ_one]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [neg_eq_neg_one_mul, mul_pow]
       simp only [Fin.val_zero, pow_zero, mul_one, Nat.sub_zero]; ring
   ext ⟨i, j⟩; rw [Fin.eq_zero i]
-  exact (mul_eq_zero.mp (congrFun hhom j)).resolve_left (pow_ne_zero j.1 (by norm_num))
+  exact (mul_eq_zero.mp (congrFun hhom j)).resolve_left (pow_ne_zero j.val (by norm_num))
 
 /-- A bihomogeneous polynomial of bidegree `(a, 0)` vanishing along `(x, y, -y, x)` is zero. -/
 theorem evalBihomog_zero_right_eq_zero_of_diag_eq_zero {a : ℕ} {H : Fin (a + 1) × Fin 1 → ℂ}
@@ -186,53 +191,53 @@ theorem evalBihomog_zero_right_eq_zero_of_diag_eq_zero {a : ℕ} {H : Fin (a + 1
 
 private def bihomogDiagSum {a b : ℕ} (H : Fin (a + 1 + 1) × Fin (b + 1 + 1) → ℂ)
     (I : Fin (a + 1 + 1)) (J : Fin (b + 1 + 1)) : ℂ :=
-  ∑ t ∈ Finset.range (min I.1 J.1 + 1),
-    (-1 : ℂ) ^ t * H (⟨I.1 - t, by omega⟩, ⟨J.1 - t, by omega⟩)
+  ∑ t ∈ Finset.range (min I.val J.val + 1),
+    (-1 : ℂ) ^ t * H (⟨I.val - t, by omega⟩, ⟨J.val - t, by omega⟩)
 
 private lemma bihomogDiagSum_succ_succ {a b : ℕ} (H : Fin (a + 1 + 1) × Fin (b + 1 + 1) → ℂ)
     (i : Fin (a + 1)) (j : Fin (b + 1)) :
     bihomogDiagSum H i.succ j.succ + bihomogDiagSum H i.castSucc j.castSucc =
       H (i.succ, j.succ) := by
   simp only [bihomogDiagSum, Fin.val_succ, Fin.val_castSucc]
-  rw [show min (i.1 + 1) (j.1 + 1) = min i.1 j.1 + 1 by omega, Finset.sum_range_succ']
+  rw [show min (i.val + 1) (j.val + 1) = min i.val j.val + 1 by omega, Finset.sum_range_succ']
   simp only [Nat.sub_zero, pow_zero, one_mul]
-  have hshift : ∑ k ∈ Finset.range (min i.1 j.1 + 1),
-      (-1 : ℂ) ^ (k + 1) * H (⟨i.1 + 1 - (k + 1), by omega⟩, ⟨j.1 + 1 - (k + 1), by omega⟩) =
-      -(∑ k ∈ Finset.range (min i.1 j.1 + 1),
-        (-1 : ℂ) ^ k * H (⟨i.1 - k, by omega⟩, ⟨j.1 - k, by omega⟩)) := by
+  have hshift : ∑ k ∈ Finset.range (min i.val j.val + 1),
+      (-1 : ℂ) ^ (k + 1) * H (⟨i.val + 1 - (k + 1), by omega⟩, ⟨j.val + 1 - (k + 1), by omega⟩) =
+      -(∑ k ∈ Finset.range (min i.val j.val + 1),
+        (-1 : ℂ) ^ k * H (⟨i.val - k, by omega⟩, ⟨j.val - k, by omega⟩)) := by
     rw [← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun k _ ↦ by simp only [pow_succ, Nat.add_sub_add_right]; ring
-  have hhead : H (⟨i.1 + 1, by omega⟩, ⟨j.1 + 1, by omega⟩) = H (i.succ, j.succ) := by congr 1
+  have hhead : H (⟨i.val + 1, by omega⟩, ⟨j.val + 1, by omega⟩) = H (i.succ, j.succ) := by congr 1
   rw [hshift, hhead]; ring
 
 private lemma bihomogDiagSum_eq_zero_of_edge {a b : ℕ}
     {H : Fin (a + 1 + 1) × Fin (b + 1 + 1) → ℂ}
     (hdiag : ∀ x y : ℂ, evalBihomog (a + 1) (b + 1) H x y (-y) x = 0)
-    (I : Fin (a + 1 + 1)) (J : Fin (b + 1 + 1)) (hedge : I.1 = a + 1 ∨ J.1 = b + 1) :
+    (I : Fin (a + 1 + 1)) (J : Fin (b + 1 + 1)) (hedge : I.val = a + 1 ∨ J.val = b + 1) :
     bihomogDiagSum H I J = 0 := by
   have hvec : bihomogDiagVec (a + 1) (b + 1) H = 0 :=
     evalHomog_eq_zero_iff.mp fun x y ↦ by rw [evalHomog_bihomogDiagVec]; exact hdiag x y
-  let r : Fin (a + 1 + (b + 1) + 1) := ⟨a + 1 - I.1 + J.1, by omega⟩
+  let r : Fin (a + 1 + (b + 1) + 1) := ⟨a + 1 - I.val + J.val, by omega⟩
   have hr0 : bihomogDiagVec (a + 1) (b + 1) H r = 0 := congrFun hvec r
-  have hmul : (-1 : ℂ) ^ J.1 * bihomogDiagSum H I J = 0 := by
+  have hmul : (-1 : ℂ) ^ J.val * bihomogDiagSum H I J = 0 := by
     rw [← hr0]; simp only [bihomogDiagVec, bihomogDiagSum, Finset.mul_sum]
     rw [← Finset.sum_product', ← Finset.sum_filter]
-    refine Finset.sum_nbij' (fun t ↦ (⟨I.1 - t, by omega⟩, ⟨J.1 - t, by omega⟩))
-      (fun p ↦ I.1 - p.1.1)
+    refine Finset.sum_nbij' (fun t ↦ (⟨I.val - t, by omega⟩, ⟨J.val - t, by omega⟩))
+      (fun p ↦ I.val - p.1.val)
       (fun t ht ↦ Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, by rw [Finset.mem_range] at ht; simp only [r]; omega⟩)
       (fun p hp ↦ by
-        have hpeq : a + 1 - p.1.1 + p.2.1 = a + 1 - I.1 + J.1 := (Finset.mem_filter.mp hp).2
+        have hpeq : a + 1 - p.1.val + p.2.val = a + 1 - I.val + J.val := (Finset.mem_filter.mp hp).2
         rw [Finset.mem_range]; omega)
       (fun t ht ↦ by rw [Finset.mem_range] at ht; dsimp only; omega)
       (fun p hp ↦ by
-        have hpeq : a + 1 - p.1.1 + p.2.1 = a + 1 - I.1 + J.1 := (Finset.mem_filter.mp hp).2
+        have hpeq : a + 1 - p.1.val + p.2.val = a + 1 - I.val + J.val := (Finset.mem_filter.mp hp).2
         ext <;> simp <;> omega)
       (fun t ht ↦ by
         rw [Finset.mem_range] at ht; rw [← mul_assoc]
-        rw [show (-1 : ℂ) ^ J.1 * (-1 : ℂ) ^ t = (-1 : ℂ) ^ (J.1 - t) by
-          rw [show J.1 = J.1 - t + t by omega, pow_add, mul_assoc, ← mul_pow]; norm_num])
-  exact (mul_eq_zero.mp hmul).resolve_left (pow_ne_zero J.1 (by norm_num))
+        rw [show (-1 : ℂ) ^ J.val * (-1 : ℂ) ^ t = (-1 : ℂ) ^ (J.val - t) by
+          rw [show J.val = J.val - t + t by omega, pow_add, mul_assoc, ← mul_pow]; norm_num])
+  exact (mul_eq_zero.mp hmul).resolve_left (pow_ne_zero J.val (by norm_num))
 
 private lemma evalBihomog_eq_quad_mul_bihomogDiagSum {a b : ℕ}
     {H : Fin (a + 1 + 1) × Fin (b + 1 + 1) → ℂ}
@@ -242,19 +247,19 @@ private lemma evalBihomog_eq_quad_mul_bihomogDiagSum {a b : ℕ}
         evalBihomog a b (fun p ↦ bihomogDiagSum H p.1.castSucc p.2.castSucc) u v u' v' := by
   let Q : Fin (a + 1) × Fin (b + 1) → ℂ := fun p ↦ bihomogDiagSum H p.1.castSucc p.2.castSucc
   let mono : Fin (a + 1 + 1) → Fin (b + 1 + 1) → ℂ := fun I J ↦
-    u ^ I.1 * v ^ (a + 1 - I.1) * u' ^ J.1 * v' ^ (b + 1 - J.1)
+    u ^ I.val * v ^ (a + 1 - I.val) * u' ^ J.val * v' ^ (b + 1 - J.val)
   let prev : Fin (a + 1 + 1) → Fin (b + 1 + 1) → ℂ := fun I J ↦
-    if 0 < I.1 ∧ 0 < J.1 then
-      bihomogDiagSum H ⟨I.1 - 1, by omega⟩ ⟨J.1 - 1, by omega⟩ * mono I J else 0
+    if 0 < I.val ∧ 0 < J.val then
+      bihomogDiagSum H ⟨I.val - 1, by omega⟩ ⟨J.val - 1, by omega⟩ * mono I J else 0
   have hsplit : ∀ I J, H (I, J) * mono I J = bihomogDiagSum H I J * mono I J + prev I J := by
     intro I J
     refine Fin.cases (by simp [prev, bihomogDiagSum]) (fun i ↦ ?_) I
     refine Fin.cases ?_ (fun j ↦ ?_) J
-    · have hisucc : (⟨i.1 + 1, by omega⟩ : Fin (a + 1 + 1)) = i.succ := rfl
+    · have hisucc : (⟨i.val + 1, by omega⟩ : Fin (a + 1 + 1)) = i.succ := rfl
       simp [prev, bihomogDiagSum, hisucc]
     · simp only [prev, Fin.val_succ, Nat.succ_pos, and_self, ↓reduceIte]
-      rw [show (⟨i.1 + 1 - 1, by omega⟩ : Fin (a + 1 + 1)) = i.castSucc by ext; simp,
-        show (⟨j.1 + 1 - 1, by omega⟩ : Fin (b + 1 + 1)) = j.castSucc by ext; simp,
+      rw [show (⟨i.val + 1 - 1, by omega⟩ : Fin (a + 1 + 1)) = i.castSucc by ext; simp,
+        show (⟨j.val + 1 - 1, by omega⟩ : Fin (b + 1 + 1)) = j.castSucc by ext; simp,
         ← bihomogDiagSum_succ_succ H i j]; ring
   have hS1 : (∑ I, ∑ J, bihomogDiagSum H I J * mono I J) =
       v * v' * evalBihomog a b Q u v u' v' := by
@@ -267,8 +272,8 @@ private lemma evalBihomog_eq_quad_mul_bihomogDiagSum {a b : ℕ}
     rw [Fin.sum_univ_castSucc, bihomogDiagSum_eq_zero_of_edge hdiag _ _ (Or.inr rfl), zero_mul,
       add_zero, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [Q, mono, Fin.val_castSucc, show a + 1 - i.1 = a - i.1 + 1 by omega,
-      show b + 1 - j.1 = b - j.1 + 1 by omega, pow_succ]; ring
+    simp only [Q, mono, Fin.val_castSucc, show a + 1 - i.val = a - i.val + 1 by omega,
+      show b + 1 - j.val = b - j.val + 1 by omega, pow_succ]; ring
   have hS2 : (∑ I, ∑ J, prev I J) = u * u' * evalBihomog a b Q u v u' v' := by
     rw [Fin.sum_univ_succ, Finset.sum_eq_zero (fun _ _ ↦ by simp [prev]), zero_add,
       evalBihomog_def, Finset.mul_sum]
@@ -276,8 +281,8 @@ private lemma evalBihomog_eq_quad_mul_bihomogDiagSum {a b : ℕ}
     rw [Fin.sum_univ_succ, show prev i.succ 0 = 0 by simp [prev], zero_add, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [prev, Fin.val_succ, Nat.succ_pos, and_self, ↓reduceIte]
-    rw [show (⟨i.1 + 1 - 1, by omega⟩ : Fin (a + 1 + 1)) = i.castSucc by ext; simp,
-      show (⟨j.1 + 1 - 1, by omega⟩ : Fin (b + 1 + 1)) = j.castSucc by ext; simp]
+    rw [show (⟨i.val + 1 - 1, by omega⟩ : Fin (a + 1 + 1)) = i.castSucc by ext; simp,
+      show (⟨j.val + 1 - 1, by omega⟩ : Fin (b + 1 + 1)) = j.castSucc by ext; simp]
     simp only [Q, mono, Fin.val_succ, Nat.add_sub_add_right, pow_succ]; ring
   calc evalBihomog (a + 1) (b + 1) H u v u' v'
       = ∑ I, ∑ J, H (I, J) * mono I J := by
@@ -613,7 +618,7 @@ theorem tendsto_iterate_contraction_zero {E : Type*} [NormedAddCommGroup E]
     obtain ⟨v, hv⟩ := hlam_eig.exists_hasEigenvector
     have hv_ne : (v : E) ≠ 0 := fun h0 ↦ hv.2 (Subtype.ext h0)
     have hTv : T v = lam • (v : E) := congrArg Subtype.val hv.apply_eq_smul
-    have hnorm_eq : ‖T v‖ = ‖(v : E)‖ := by rw [show T v = (T ^ 1) v by simp, v.2 1]
+    have hnorm_eq : ‖T v‖ = ‖(v : E)‖ := by rw [show T v = (T ^ 1) v by simp, v.property 1]
     have hlam_norm : ‖lam‖ = 1 := by
       rw [hTv, norm_smul] at hnorm_eq
       exact mul_right_cancel₀ (norm_ne_zero_iff.mpr hv_ne) (by simpa using hnorm_eq)

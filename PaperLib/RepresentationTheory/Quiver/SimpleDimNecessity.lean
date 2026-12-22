@@ -39,6 +39,11 @@ algebraically closed field `k` has a dimension vector satisfying `Quiver.IsSimpl
 
 * L. Le Bruyn and C. Procesi, *Semisimple representations of quivers*, Trans. Amer. Math. Soc.
   **317** (1990), no. 2, 585--598, Theorem 1 (necessity direction).
+
+## References
+
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

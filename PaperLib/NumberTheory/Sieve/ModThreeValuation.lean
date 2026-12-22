@@ -41,6 +41,11 @@ natural density zero.
 - **Selberg sieve and asymptotic upper bounds**: `Nat.exists_card_noModThreeTwoPrimeSet_le`,
   `Nat.exists_card_evenModThreePrimeValSet_le`, `Nat.isBigO_card_noModThreeTwoPrimeSet`,
   `Nat.isBigO_card_evenModThreePrimeValSet`, `Nat.tendsto_card_evenModThreePrimeValSet_div`.
+
+## References
+
+* Hannah Lang, Hamilton Wan, Nancy Xu, *Distributions of hook lengths divisible by two or
+  three*, arXiv:2207.06486 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,13 +91,13 @@ theorem HasEvenModThreeVal.one : HasEvenModThreeVal 1 := ⟨one_ne_zero, fun _ _
 theorem HasEvenModThreeVal.mul {a b : ℕ} (ha : HasEvenModThreeVal a) (hb : HasEvenModThreeVal b) :
     HasEvenModThreeVal (a * b) := by
   refine ⟨mul_ne_zero ha.1 hb.1, fun r hr hr2 ↦ ?_⟩
-  rw [Nat.factorization_mul ha.1 hb.1, Finsupp.coe_add, Pi.add_apply]
+  rw [Nat.factorization_mul ha.1 hb.1, FunLike.coe_add, Pi.add_apply]
   exact (ha.2 r hr hr2).add (hb.2 r hr hr2)
 
 /-- Every nonzero square $d^2$ satisfies `Nat.HasEvenModThreeVal`. -/
 theorem HasEvenModThreeVal.sq {d : ℕ} (hd : d ≠ 0) : HasEvenModThreeVal (d ^ 2) := by
   refine ⟨pow_ne_zero 2 hd, fun r _ _ ↦ ?_⟩
-  rw [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+  rw [Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   exact even_two_mul _
 
 /-- Finite set of integers $n \in [1, N]$ having no prime factor $r \equiv 2 \pmod 3$. -/

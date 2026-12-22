@@ -202,7 +202,16 @@ only if `d₁ = d₂`. -/
     (T : Type v') [CommRing T] [Algebra A T] [Algebra T B] [IsScalarTower A T B]
     [Module T M] [IsScalarTower T B M] (d : Derivation A B M) :
     pullbackMap T (autOfDerivation E d) =
-      autOfDerivation (E.pullback T) (d.compAlgebraMap T) := by ext x <;> simp
+      autOfDerivation (E.pullback T) (d.compAlgebraMap T) := by
+  ext x
+  · rw [AlgHom.pullbackFst_apply, AlgHom.pullbackFst_apply, pullbackFst_pullbackMap_apply,
+      autOfDerivation_toAlgHom_apply, autOfDerivation_toAlgHom_apply, Subalgebra.coe_add,
+      Prod.fst_add, ← AlgHom.pullbackFst_apply, ← AlgHom.pullbackFst_apply, pullbackFst_ι,
+      Derivation.compAlgebraMap_apply, AlgHom.pullbackFst_apply, π_pullbackFst]
+    rfl
+  · change (E.pullback T).π ((pullbackMap T (autOfDerivation E d)).toAlgHom x) =
+      (E.pullback T).π ((autOfDerivation (E.pullback T) (d.compAlgebraMap T)).toAlgHom x)
+    rw [Hom.π_toAlgHom, Hom.π_toAlgHom]
 
 /-- The categorical self-isomorphism `E ≅ E` attached to `d : Derivation A B M`, with inverse
 `autOfDerivation E (-d)`. -/
@@ -688,7 +697,8 @@ noncomputable def splittingPullbackEquivLift (E : SquareZeroExtension.{w} A B M)
 theorem splittingPullbackEquivLift_def (E : SquareZeroExtension.{w} A B M) (T : Type v')
     [CommRing T] [Algebra A T] [Algebra T B] [IsScalarTower A T B]
     [Module T M] [IsScalarTower T B M] (s : (E.pullback T).Splitting) :
-    (splittingPullbackEquivLift E T s).toAlgHom = (E.pullbackFst T).comp s.toAlgHom := by
+    (splittingPullbackEquivLift E T s).toAlgHom =
+      (AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B)).comp s.toAlgHom := by
   simp [splittingPullbackEquivLift]
 
 /-- Pointwise evaluation of `(splittingPullbackEquivLift E T s).toAlgHom`. -/
@@ -696,15 +706,17 @@ theorem splittingPullbackEquivLift_def (E : SquareZeroExtension.{w} A B M) (T : 
     (E : SquareZeroExtension.{w} A B M) (T : Type v') [CommRing T] [Algebra A T] [Algebra T B]
     [IsScalarTower A T B] [Module T M] [IsScalarTower T B M] (s : (E.pullback T).Splitting)
     (t : T) :
-    (splittingPullbackEquivLift E T s).toAlgHom t = E.pullbackFst T (s.toAlgHom t) := by
+    (splittingPullbackEquivLift E T s).toAlgHom t =
+      AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B) (s.toAlgHom t) := by
   simp [splittingPullbackEquivLift]
 
-/-- Evaluating `E.pullbackFst T` on `(splittingPullbackEquivLift E T).symm l` recovers
+/-- Evaluating `AlgHom.pullbackFst` on `(splittingPullbackEquivLift E T).symm l` recovers
 `l.toAlgHom`. -/
 @[simp, grind =] theorem pullbackFst_splittingPullbackEquivLift_symm_toAlgHom_apply
     (E : SquareZeroExtension.{w} A B M) (T : Type v') [CommRing T] [Algebra A T] [Algebra T B]
     [IsScalarTower A T B] [Module T M] [IsScalarTower T B M] (l : Lift E T) (t : T) :
-    E.pullbackFst T (((splittingPullbackEquivLift E T).symm l).toAlgHom t) = l.toAlgHom t := by
+    AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B)
+        (((splittingPullbackEquivLift E T).symm l).toAlgHom t) = l.toAlgHom t := by
   simp [splittingPullbackEquivLift]
 
 end LiftBasic
@@ -771,7 +783,10 @@ end Lift
     (E : SquareZeroExtension.{w} A B M) (d : Derivation A T M)
     (s : (E.pullback T).Splitting) :
     splittingPullbackEquivLift E T (d +ᵥ s) = d +ᵥ splittingPullbackEquivLift E T s := by
-  ext t; simp
+  ext t
+  simp only [splittingPullbackEquivLift_toAlgHom_apply, Lift.vadd_toAlgHom_apply]
+  have h : (d +ᵥ s).toAlgHom t = s.toAlgHom t + (E.pullback T).ι (d t) := rfl
+  rw [h, map_add, pullbackFst_ι]
 
 /-- `(splittingPullbackEquivLift E T).symm` intertwines the `+ᵥ` actions of
 `Derivation A T M`. -/

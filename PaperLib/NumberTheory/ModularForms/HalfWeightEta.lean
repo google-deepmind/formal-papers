@@ -41,6 +41,11 @@ upper half-plane $\mathbb{H}$:
   `Derivative.iterate_normalizedDerivOfComplex_inv_eta_SL_defect`,
   `Derivative.inv_eta_pow_sub_one_mul_halfWeight_eq`: half-weight multiplier for $\eta^{-1}$,
   Zagier's iterated derivative formulas, and the $24 \mid l$ cancellation identity.
+
+## References
+
+* Jayanta Barman, Kamalakshya Mahatab, *Asymptotic Formula for Multipartitions*,
+  arXiv:2607.09159 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -492,7 +497,7 @@ and `τ : ℍ`. -/
 theorem etaHalfWeightFactor_sq (γ : SL(2, ℤ)) (τ : ℍ) :
     etaHalfWeightFactor γ τ ^ 2 = (denom γ τ)⁻¹ := by
   by_cases hc : γ 1 0 = 0
-  · have hdet : (γ : Matrix (Fin 2) (Fin 2) ℤ).det = 1 := γ.2
+  · have hdet : (γ : Matrix (Fin 2) (Fin 2) ℤ).det = 1 := γ.property
     rw [Matrix.det_fin_two, hc, mul_zero, sub_zero] at hdet
     have hden : denom γ τ = (γ 1 1 : ℂ) := by simp [ModularGroup.denom_apply, hc]
     rcases Int.eq_one_or_neg_one_of_mul_eq_one' hdet with ⟨_, h1⟩ | ⟨_, h1⟩ <;>
@@ -539,7 +544,7 @@ private lemma etaInvQuot_pow_24 (γ : SL(2, ℤ)) (τ : ℍ) :
   have hs24 : etaHalfWeightFactor γ τ ^ 24 = (denom γ τ ^ 12)⁻¹ := by
     rw [show (24 : ℕ) = 2 * 12 by norm_num, pow_mul, etaHalfWeightFactor_sq, inv_pow]
   rw [div_pow, mul_pow, hs24, inv_pow, inv_pow, eta_pow_24_SL γ τ, mul_inv]
-  field_simp [denom_ne_zero γ τ, eta_ne_zero τ.2]
+  field_simp [denom_ne_zero γ τ, eta_ne_zero τ.coe_im_pos]
 
 /-- `etaInvMultiplier γ` is a $24$-th root of unity: `etaInvMultiplier γ ^ 24 = 1`. -/
 theorem etaInvMultiplier_pow_24 (γ : SL(2, ℤ)) : etaInvMultiplier γ ^ 24 = 1 :=
@@ -555,7 +560,7 @@ theorem inv_eta_SL_smul (γ : SL(2, ℤ)) (τ : ℍ) :
   have hQ_mdiff : MDiff Q :=
     (inv_eta_mdifferentiable.comp (mdifferentiable_SL_smul γ)).div
       ((etaHalfWeightFactor_mdifferentiable γ).mul inv_eta_mdifferentiable)
-      fun u ↦ mul_ne_zero (etaHalfWeightFactor_ne_zero γ u) (inv_ne_zero (eta_ne_zero u.2))
+      fun u ↦ mul_ne_zero (etaHalfWeightFactor_ne_zero γ u) (inv_ne_zero (eta_ne_zero u.coe_im_pos))
   have hQ_diff : DifferentiableOn ℂ (Q ∘ ofComplex) upperHalfPlaneSet :=
     UpperHalfPlane.mdifferentiable_iff.mp hQ_mdiff
   have hderiv0 : ∀ z ∈ upperHalfPlaneSet, deriv (Q ∘ ofComplex) z = 0 := by
@@ -578,12 +583,13 @@ theorem inv_eta_SL_smul (γ : SL(2, ℤ)) (τ : ℍ) :
         simpa only [u, Function.comp_apply, ofComplex_apply_of_im_pos hz] using hQne))
     exact (mul_eq_zero.mp h0.symm).resolve_left h24ne
   have hconst := isOpen_upperHalfPlaneSet.is_const_of_deriv_eq_zero
-    (Convex.isPreconnected (convex_halfSpace_im_gt 0)) hQ_diff hderiv0 τ.2 UpperHalfPlane.I.2
+    (Convex.isPreconnected
+        (convex_halfSpace_im_gt 0)) hQ_diff hderiv0 τ.coe_im_pos UpperHalfPlane.I.coe_im_pos
   have hQeq : Q τ = etaInvMultiplier γ := by
-    simpa only [Q, etaInvMultiplier, Function.comp_apply, ofComplex_apply_of_im_pos τ.2,
-      ofComplex_apply_of_im_pos UpperHalfPlane.I.2] using hconst
+    simpa only [Q, etaInvMultiplier, Function.comp_apply, ofComplex_apply_of_im_pos τ.coe_im_pos,
+      ofComplex_apply_of_im_pos UpperHalfPlane.I.coe_im_pos] using hconst
   have hden0 : etaHalfWeightFactor γ τ * (η τ)⁻¹ ≠ 0 :=
-    mul_ne_zero (etaHalfWeightFactor_ne_zero γ τ) (inv_ne_zero (eta_ne_zero τ.2))
+    mul_ne_zero (etaHalfWeightFactor_ne_zero γ τ) (inv_ne_zero (eta_ne_zero τ.coe_im_pos))
   dsimp only [Q] at hQeq
   rw [← hQeq, mul_assoc, div_mul_cancel₀ _ hden0]
 
@@ -673,7 +679,7 @@ theorem etaHalfWeightFactor_sq_S_I_nonvacuous :
       (η UpperHalfPlane.I)⁻¹ ≠ 0 := by
   refine ⟨?_, etaHalfWeightFactor_ne_zero ModularGroup.S UpperHalfPlane.I,
     inv_eta_SL_smul ModularGroup.S UpperHalfPlane.I,
-    inv_ne_zero (eta_ne_zero UpperHalfPlane.I.2)⟩
+    inv_ne_zero (eta_ne_zero UpperHalfPlane.I.coe_im_pos)⟩
   rw [etaHalfWeightFactor_sq, denom_eq_linear]
   simp [ModularGroup.S]
 

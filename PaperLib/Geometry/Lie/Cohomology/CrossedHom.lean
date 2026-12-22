@@ -42,6 +42,11 @@ Rota–Baxter inversion.
 - `LieCohomology.IsLieCrossedHom`, `LieCohomology.LieCrossedHom`: Lie algebra crossed homomorphisms
   `d : L₁ →ₗ[R] L₂` with respect to `θ : L₁ →ₗ⁅R⁆ LieDerivation R L₂ L₂`, the twisted derivation
   representation `LieCrossedHom.ad`, and the twisted module carrier `LieCrossedHom.TwistedModule`.
+
+## References
+
+* Jun Jiang, *Deformations of crossed homomorphisms on Lie groups*, arXiv:2512.12973 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

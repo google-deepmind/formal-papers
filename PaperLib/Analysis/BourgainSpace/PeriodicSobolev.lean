@@ -432,8 +432,7 @@ def toℓ2 : PeriodicSobolev L s ≃ₗ[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 where
   toFun f := ⟨fun k ↦ normWeight L s k • f.coeff k, f.memℓ2⟩
   map_add' _ _ := by ext k; exact smul_add _ _ _
   map_smul' c f := by
-    ext k; simp only [lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply, coeff_smul, smul_eq_mul,
-      Complex.real_smul]; ring
+    ext k; exact smul_comm (normWeight L s k) c (f.coeff k)
   invFun := ofℓ2
   left_inv f := by
     ext k; change (normWeight L s k)⁻¹ • normWeight L s k • f.coeff k = f.coeff k
@@ -742,7 +741,7 @@ def equivCircleSobolev (s : ℝ) : PeriodicSobolev 1 s ≃L[ℂ] TauCeti.CircleS
           Real.norm_of_nonneg (by positivity : 0 ≤ C₂), Real.norm_of_nonneg (hnn k)]
         simpa only [normWeight] using hbwd g k⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
-  exact ContinuousLinearEquiv.equivOfInverse
+  exact ContinuousLinearEquiv.ofContinuousLinearMap
     (toL.mkContinuous C₁ fun f ↦ norm_le_of_hasSum_le (by positivity)
       (fun k ↦ mul_nonneg (TauCeti.CircleSobolev.weight_nonneg s k) (norm_nonneg _)) (hfwd f)
       (TauCeti.CircleSobolev.hasSum_sq_weight_mul_norm_coeff (toL f))
@@ -751,7 +750,8 @@ def equivCircleSobolev (s : ℝ) : PeriodicSobolev 1 s ≃L[ℂ] TauCeti.CircleS
       (fun k ↦ mul_nonneg (normWeight_nonneg 1 s k) (norm_nonneg _)) (hbwd g)
       (hasSum_sq_normWeight_mul_norm_coeff (invL g))
       (TauCeti.CircleSobolev.hasSum_sq_weight_mul_norm_coeff g))
-    (fun _ ↦ PeriodicSobolev.ext rfl) (fun _ ↦ TauCeti.CircleSobolev.ext rfl)
+    (ContinuousLinearMap.ext fun _ ↦ TauCeti.CircleSobolev.ext rfl)
+    (ContinuousLinearMap.ext fun _ ↦ PeriodicSobolev.ext rfl)
 
 @[simp] theorem coeff_equivCircleSobolev (s : ℝ) (f : PeriodicSobolev 1 s) :
     (equivCircleSobolev s f).coeff = f.coeff := by rfl
@@ -1222,7 +1222,7 @@ theorem evalPeriodic_rescale {L s : ℝ} (hL : 1 ≤ L) (hs : 0 ≤ s)
       ∑' k : ℤ, f.coeff k * Complex.exp (Complex.I * (↑((k : ℝ) / 1) * ↑(x / L))) from
     tsum_congr fun k ↦ by congr 2; push_cast; ring]
   push_cast; field_simp
-  congr 1; exact tsum_congr fun k ↦ by congr 2; ring
+  exact tsum_congr fun k ↦ congrArg _ (congrArg Complex.exp (by ring))
 
 end Rescaling
 

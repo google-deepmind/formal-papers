@@ -4,10 +4,11 @@ public import Mathlib.Data.Nat.Totient
 public import Mathlib.Data.ZMod.QuotientRing
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
-import PaperLib.Data.Fintype.Subtype
 import Mathlib.Algebra.Field.Equiv
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Factorization.PrimePow
 import Mathlib.RingTheory.ZMod.LocalRing
+import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # Units, Maximal Ideals, and Local Structure of Integer Residue Rings
@@ -51,6 +52,11 @@ zero-divisor-product triangles for odd composite moduli that are not prime power
 - `ZMod.isLocalRing_nine_witness`, `ZMod.not_isLocalRing_six_witness`,
   `ZMod.crt_triangle_fifteen_witness`: concrete nontrivial witnesses in `ZMod 9`, `ZMod 6`, and
   `ZMod 15`.
+
+## References
+
+* Gaurav Mittal, *Non trivial idempotents of the matrix rings over polynomial ring Z_{pqr}[x]*,
+  arXiv:1910.06297 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,9 +85,10 @@ theorem notMem_nonZeroDivisors_iff_not_isUnit_of_finite {R : Type*} [Ring R] [Fi
 `Nat.card R`. -/
 theorem card_isUnit_add_card_notMem_nonZeroDivisors {R : Type*} [Ring R] [Finite R] :
     Nat.card {x : R // IsUnit x} + Nat.card {x : R // x ∉ R⁰} = Nat.card R := by
+  classical
   rw [Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦
-    notMem_nonZeroDivisors_iff_not_isUnit_of_finite)]
-  exact Finite.card_subtype_add_card_subtype_not IsUnit
+    notMem_nonZeroDivisors_iff_not_isUnit_of_finite),
+    ← Nat.card_sum, Nat.card_congr (Equiv.sumCompl (IsUnit : R → Prop))]
 
 /-- In a finite ring `R`, `Nat.card {x : R // x ∉ R⁰}` equals
 `Nat.card R - Nat.card {x : R // IsUnit x}`. -/
@@ -264,23 +271,23 @@ theorem exists_prime_mem_primeFactors_of_isMaximal {n : ℕ} (hn : n ≠ 0)
 ideal `Ideal.span {(p : ZMod n)}` of `ZMod n`. -/
 def primeFactorsToMaximalIdeal {n : ℕ} [NeZero n] (p : n.primeFactors) :
     {m : Ideal (ZMod n) // m.IsMaximal} :=
-  ⟨Ideal.span ({(p.1 : ZMod n)} : Set (ZMod n)),
-    isMaximal_span_of_prime (Nat.prime_of_mem_primeFactors p.2)
-      (Nat.dvd_of_mem_primeFactors p.2)⟩
+  ⟨Ideal.span ({(p.val : ZMod n)} : Set (ZMod n)),
+    isMaximal_span_of_prime (Nat.prime_of_mem_primeFactors p.property)
+      (Nat.dvd_of_mem_primeFactors p.property)⟩
 
 /-- Definitional expansion of `ZMod.primeFactorsToMaximalIdeal`. -/
 theorem primeFactorsToMaximalIdeal_def {n : ℕ} [NeZero n] (p : n.primeFactors) :
     primeFactorsToMaximalIdeal p =
-      ⟨Ideal.span ({(p.1 : ZMod n)} : Set (ZMod n)),
-        isMaximal_span_of_prime (Nat.prime_of_mem_primeFactors p.2)
-          (Nat.dvd_of_mem_primeFactors p.2)⟩ :=
+      ⟨Ideal.span ({(p.val : ZMod n)} : Set (ZMod n)),
+        isMaximal_span_of_prime (Nat.prime_of_mem_primeFactors p.property)
+          (Nat.dvd_of_mem_primeFactors p.property)⟩ :=
   rfl
 
 /-- Underlying ideal of `ZMod.primeFactorsToMaximalIdeal p` is `Ideal.span {(p.1 : ZMod n)}`. -/
 @[simp, grind =]
 theorem primeFactorsToMaximalIdeal_coe {n : ℕ} [NeZero n] (p : n.primeFactors) :
     (primeFactorsToMaximalIdeal p : Ideal (ZMod n)) =
-      Ideal.span ({(p.1 : ZMod n)} : Set (ZMod n)) :=
+      Ideal.span ({(p.val : ZMod n)} : Set (ZMod n)) :=
   rfl
 
 /-- For `n ≠ 0` and `d ∣ n`, `ZMod n ⧸ Ideal.span {(d : ZMod n)}` has ring characteristic `d`. -/
@@ -311,13 +318,13 @@ theorem span_ringChar_quotient_of_isMaximal {n : ℕ} [NeZero n]
 `ringChar (ZMod n ⧸ m.1)` in `n.primeFactors`. -/
 noncomputable def maximalIdealToPrimeFactors {n : ℕ} [NeZero n]
     (m : {m : Ideal (ZMod n) // m.IsMaximal}) : n.primeFactors :=
-  ⟨ringChar (ZMod n ⧸ m.1), ringChar_quotient_mem_primeFactors_of_isMaximal m.2⟩
+  ⟨ringChar (ZMod n ⧸ m.val), ringChar_quotient_mem_primeFactors_of_isMaximal m.property⟩
 
 /-- Definitional expansion of `ZMod.maximalIdealToPrimeFactors`. -/
 theorem maximalIdealToPrimeFactors_def {n : ℕ} [NeZero n]
     (m : {m : Ideal (ZMod n) // m.IsMaximal}) :
     maximalIdealToPrimeFactors m =
-      ⟨ringChar (ZMod n ⧸ m.1), ringChar_quotient_mem_primeFactors_of_isMaximal m.2⟩ :=
+      ⟨ringChar (ZMod n ⧸ m.val), ringChar_quotient_mem_primeFactors_of_isMaximal m.property⟩ :=
   rfl
 
 /-- Underlying natural number of `ZMod.maximalIdealToPrimeFactors m` is
@@ -325,7 +332,7 @@ theorem maximalIdealToPrimeFactors_def {n : ℕ} [NeZero n]
 @[simp, grind =]
 theorem maximalIdealToPrimeFactors_coe {n : ℕ} [NeZero n]
     (m : {m : Ideal (ZMod n) // m.IsMaximal}) :
-    (maximalIdealToPrimeFactors m : ℕ) = ringChar (ZMod n ⧸ m.1) :=
+    (maximalIdealToPrimeFactors m : ℕ) = ringChar (ZMod n ⧸ m.val) :=
   rfl
 
 /-- Canonical equivalence between `n.primeFactors` (`n ≠ 0`) and maximal ideals of `ZMod n`,
@@ -334,8 +341,8 @@ noncomputable def primeFactorsEquivMaximalIdeal {n : ℕ} [NeZero n] :
     n.primeFactors ≃ {m : Ideal (ZMod n) // m.IsMaximal} where
   toFun := primeFactorsToMaximalIdeal
   invFun := maximalIdealToPrimeFactors
-  left_inv p := Subtype.ext (ringChar_quotient_span (Nat.dvd_of_mem_primeFactors p.2))
-  right_inv m := Subtype.ext (span_ringChar_quotient_of_isMaximal m.2)
+  left_inv p := Subtype.ext (ringChar_quotient_span (Nat.dvd_of_mem_primeFactors p.property))
+  right_inv m := Subtype.ext (span_ringChar_quotient_of_isMaximal m.property)
 
 /-- Definitional expansion of `ZMod.primeFactorsEquivMaximalIdeal`. -/
 theorem primeFactorsEquivMaximalIdeal_def {n : ℕ} [NeZero n] :
@@ -343,8 +350,8 @@ theorem primeFactorsEquivMaximalIdeal_def {n : ℕ} [NeZero n] :
       { toFun := primeFactorsToMaximalIdeal
         invFun := maximalIdealToPrimeFactors
         left_inv := fun p ↦
-          Subtype.ext (ringChar_quotient_span (Nat.dvd_of_mem_primeFactors p.2))
-        right_inv := fun m ↦ Subtype.ext (span_ringChar_quotient_of_isMaximal m.2) } :=
+          Subtype.ext (ringChar_quotient_span (Nat.dvd_of_mem_primeFactors p.property))
+        right_inv := fun m ↦ Subtype.ext (span_ringChar_quotient_of_isMaximal m.property) } :=
   rfl
 
 /-- Forward evaluation of `ZMod.primeFactorsEquivMaximalIdeal`:
@@ -358,7 +365,7 @@ theorem primeFactorsEquivMaximalIdeal_apply {n : ℕ} [NeZero n] (p : n.primeFac
 `Ideal.span {(p.1 : ZMod n)}`. -/
 theorem primeFactorsEquivMaximalIdeal_apply_coe {n : ℕ} [NeZero n] (p : n.primeFactors) :
     (primeFactorsEquivMaximalIdeal p : Ideal (ZMod n)) =
-      Ideal.span ({(p.1 : ZMod n)} : Set (ZMod n)) :=
+      Ideal.span ({(p.val : ZMod n)} : Set (ZMod n)) :=
   rfl
 
 /-- Inverse evaluation of `ZMod.primeFactorsEquivMaximalIdeal`:
@@ -373,32 +380,32 @@ theorem primeFactorsEquivMaximalIdeal_symm_apply {n : ℕ} [NeZero n]
 `ringChar (ZMod n ⧸ m.1)`. -/
 theorem primeFactorsEquivMaximalIdeal_symm_apply_coe {n : ℕ} [NeZero n]
     (m : {m : Ideal (ZMod n) // m.IsMaximal}) :
-    (primeFactorsEquivMaximalIdeal.symm m : ℕ) = ringChar (ZMod n ⧸ m.1) :=
+    (primeFactorsEquivMaximalIdeal.symm m : ℕ) = ringChar (ZMod n ⧸ m.val) :=
   rfl
 
 /-- The prime factor `ZMod.primeFactorsEquivMaximalIdeal.symm m` generates the maximal ideal `m`. -/
 theorem span_primeFactorsEquivMaximalIdeal_symm {n : ℕ} [NeZero n]
     (m : {m : Ideal (ZMod n) // m.IsMaximal}) :
     Ideal.span ({((primeFactorsEquivMaximalIdeal.symm m : ℕ) : ZMod n)} : Set (ZMod n)) =
-      m.1 :=
-  span_ringChar_quotient_of_isMaximal m.2
+      m.val :=
+  span_ringChar_quotient_of_isMaximal m.property
 
 /-- For a maximal ideal `m` of `ZMod n` (`n ≠ 0`) and `p ∈ n.primeFactors`,
 `ZMod.primeFactorsEquivMaximalIdeal.symm m = p` holds if and only if `(p.1 : ZMod n) ∈ m.1`. -/
 theorem primeFactorsEquivMaximalIdeal_symm_eq_iff {n : ℕ} [NeZero n]
     (m : {m : Ideal (ZMod n) // m.IsMaximal}) (p : n.primeFactors) :
-    primeFactorsEquivMaximalIdeal.symm m = p ↔ (p.1 : ZMod n) ∈ m.1 := by
+    primeFactorsEquivMaximalIdeal.symm m = p ↔ (p.val : ZMod n) ∈ m.val := by
   rw [Equiv.symm_apply_eq]
   refine ⟨by rintro rfl; exact Ideal.subset_span (Set.mem_singleton _), fun hp_mem ↦ ?_⟩
   ext1
-  have hm_eq := (span_ringChar_quotient_of_isMaximal m.2).symm
-  set q := ringChar (ZMod n ⧸ m.1)
-  have hq_mem : q ∈ n.primeFactors := ringChar_quotient_mem_primeFactors_of_isMaximal m.2
+  have hm_eq := (span_ringChar_quotient_of_isMaximal m.property).symm
+  set q := ringChar (ZMod n ⧸ m.val)
+  have hq_mem : q ∈ n.primeFactors := ringChar_quotient_mem_primeFactors_of_isMaximal m.property
   rw [hm_eq, ← ker_castHom_eq_span (Nat.dvd_of_mem_primeFactors hq_mem), RingHom.mem_ker,
     map_natCast] at hp_mem
-  have hqp_eq : q = p.1 :=
-    ((Nat.dvd_prime (Nat.prime_of_mem_primeFactors p.2)).mp
-      ((ZMod.natCast_eq_zero_iff p.1 q).mp hp_mem)).resolve_left
+  have hqp_eq : q = p.val :=
+    ((Nat.dvd_prime (Nat.prime_of_mem_primeFactors p.property)).mp
+      ((ZMod.natCast_eq_zero_iff p.val q).mp hp_mem)).resolve_left
       (Nat.prime_of_mem_primeFactors hq_mem).ne_one
   rw [primeFactorsEquivMaximalIdeal_apply_coe, ← hqp_eq, ← hm_eq]
 
@@ -407,7 +414,7 @@ theorem primeFactorsEquivMaximalIdeal_symm_eq_iff {n : ℕ} [NeZero n]
 @[simp]
 theorem maximalIdealToPrimeFactors_eq_iff {n : ℕ} [NeZero n]
     (m : {m : Ideal (ZMod n) // m.IsMaximal}) (p : n.primeFactors) :
-    maximalIdealToPrimeFactors m = p ↔ (p.1 : ZMod n) ∈ m.1 :=
+    maximalIdealToPrimeFactors m = p ↔ (p.val : ZMod n) ∈ m.val :=
   primeFactorsEquivMaximalIdeal_symm_eq_iff m p
 
 /-- For `n ≠ 0`, `ZMod.primeFactorsToMaximalIdeal` is bijective. -/

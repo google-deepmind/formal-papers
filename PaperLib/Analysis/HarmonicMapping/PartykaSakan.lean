@@ -11,6 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import PaperLib.Analysis.Quasiconformal.PartykaSakan.BiLipschitzBounds
 import TauCeti.Analysis.Complex.Poisson.Series
+import TauCeti.Analysis.Fourier.FourierCoeffOn
 
 /-!
 # Partyka--Sakan Boundary Bi-Lipschitz Theorem and Fourier--Poisson Coefficient Infrastructure
@@ -47,6 +48,11 @@ Kalaj (2008), proved directly under standard Lean axioms.
 * `Complex.norm_add_conj_series_coeffs_le_of_isQuasiconformalHarmonicOn_ball`: coefficient bound
   $|a_n|, |b_n| \le \mathrm{upperBound}(K) / n$ for $K$-quasiconformal harmonic self-mappings
   $f = h + \overline{g}$ of the unit disk with $h(0) = g(0) = 0$.
+
+## References
+
+* Vasudevarao Allu, Rohit Kumar, *Landau-Bloch type theorem for elliptic and $K$-quasiregular
+  harmonic mappings*, arXiv:2212.09021 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,45 +249,26 @@ private lemma continuousOn_comp_circleMap_of_continuousOn_sphere {E : Type*} [To
 private lemma norm_fourierCoeffOn_le_of_continuousOn {F : ℂ → ℂ}
     (hF_cont : Continuous (fun θ : ℝ ↦ F (circleMap 0 1 θ))) :
     ∃ M ≥ 0, ∀ k : ℤ,
-      ‖fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ F (circleMap 0 1 θ)) k‖ ≤ M := by
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ F (circleMap 0 1 θ)) k‖ ≤ M := by
   obtain ⟨θ₀, _, hθ₀⟩ := isCompact_Icc.exists_isMaxOn
     (nonempty_Icc.mpr Real.two_pi_pos.le) hF_cont.norm.continuousOn
-  set M : ℝ := ‖F (circleMap 0 1 θ₀)‖
-  have hM0 : 0 ≤ M := norm_nonneg _
-  refine ⟨M, hM0, fun k ↦ ?_⟩
-  rw [fourierCoeffOn_eq_integral, norm_smul, sub_zero, one_div, Real.norm_of_nonneg
-    (inv_nonneg.mpr Real.two_pi_pos.le)]
-  have htwo_pi : 0 < 2 * π := Real.two_pi_pos
-  have hint_ub : ‖∫ θ in (0 : ℝ)..2 * π,
-      fourier (-k) (θ : AddCircle (2 * π)) • F (circleMap 0 1 θ)‖ ≤ (2 * π) * M := by
-    have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 2 * π)
-      (C := M) (f := fun θ ↦ fourier (-k) (θ : AddCircle (2 * π)) • F (circleMap 0 1 θ))
-      fun θ hθ ↦ by
-        rw [Set.uIoc_of_le htwo_pi.le] at hθ
-        have hmem : θ ∈ Icc (0 : ℝ) (2 * π) := Ioc_subset_Icc_self hθ
-        rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
-        exact hθ₀ hmem
-    simpa [sub_zero, abs_of_pos htwo_pi, mul_comm] using hle
-  calc
-    (2 * π)⁻¹ * ‖∫ θ in (0 : ℝ)..2 * π,
-        fourier (-k) (θ : AddCircle (2 * π)) • F (circleMap 0 1 θ)‖
-        ≤ (2 * π)⁻¹ * ((2 * π) * M) :=
-          mul_le_mul_of_nonneg_left hint_ub (inv_nonneg.mpr htwo_pi.le)
-    _ = M := inv_mul_cancel_left₀ htwo_pi.ne' M
+  exact ⟨‖F (circleMap 0 1 θ₀)‖, norm_nonneg _, fun k ↦
+    TauCeti.norm_fourierCoeffOn_le Real.two_pi_pos
+      (fun θ hθ ↦ hθ₀ (Ioc_subset_Icc_self hθ)) k⟩
 
 private lemma fourier_circleMap_div_pow (z : ℂ) (n : ℕ) (θ : ℝ) :
     (z / circleMap 0 1 θ) ^ (n + 1) =
-      z ^ (n + 1) * fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) := by
+      z ^ (n + 1) * AddCircle.fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) := by
   have h2pi : (2 * π : ℝ) ≠ 0 := Real.two_pi_pos.ne'
   have hcircle : circleMap (0 : ℂ) 1 θ = Complex.exp ((θ : ℂ) * I) := by
     simp [circleMap]
-  have hfour : fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) =
+  have hfour : AddCircle.fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) =
       Complex.exp (-(((n + 1 : ℕ) : ℂ) * (θ : ℂ) * I)) := by
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     congr 1
     push_cast
     field_simp [h2pi]
-  rw [hcircle, hfour, div_eq_mul_inv, ← Complex.exp_neg, mul_pow, ← Complex.exp_nat_mul]
+  rw [hcircle, hfour, div_eq_mul_inv, ← Complex.exp_neg, mul_pow, ← exp_natCast_mul]
   congr 2
   ring
 
@@ -366,84 +353,88 @@ private lemma poissonKernel_circleMap_sub_one_eq_hasSum
     rfl
 
 private lemma fourierCoeffOn_two_pi_eq (Φ : ℝ → ℂ) (k : ℤ) :
-    fourierCoeffOn Real.two_pi_pos Φ k =
+    AddCircle.fourierCoeffOn Real.two_pi_pos Φ k =
       (((2 * π)⁻¹ : ℝ) : ℂ) *
-        ∫ θ in (0 : ℝ)..2 * π, fourier (-k) (θ : AddCircle (2 * π)) * Φ θ := by
-  rw [fourierCoeffOn_eq_integral, sub_zero, one_div, Complex.real_smul]
+        ∫ θ in (0 : ℝ)..2 * π, AddCircle.fourier (-k) (θ : AddCircle (2 * π)) * Φ θ := by
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, one_div, Complex.real_smul]
   refine congrArg ((((2 * π)⁻¹ : ℝ) : ℂ) * ·) (intervalIntegral.integral_congr fun θ _ ↦ ?_)
-  simp only [fourier_coe_apply, smul_eq_mul]
+  simp only [AddCircle.fourier_coe_apply, smul_eq_mul]
 
 private lemma circleAverage_fourier_term_eq {F : ℂ → ℂ}
     (hF_cont : Continuous (fun θ : ℝ ↦ F (circleMap 0 1 θ))) (z : ℂ) (n : ℕ) :
     Real.circleAverage (fun ζ ↦
         (((z / ζ) ^ (n + 1) + conj ((z / ζ) ^ (n + 1))) * F ζ)) 0 1 =
-      fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ F (circleMap 0 1 θ)) (n + 1 : ℤ) * z ^ (n + 1) +
-      conj (conj (fourierCoeffOn Real.two_pi_pos
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ F (circleMap 0 1 θ)) (n +
+          1 : ℤ) * z ^ (n + 1) +
+      conj (conj (AddCircle.fourierCoeffOn Real.two_pi_pos
         (fun θ : ℝ ↦ F (circleMap 0 1 θ)) (-(n + 1 : ℤ))) * z ^ (n + 1)) := by
   let Φ : ℝ → ℂ := fun θ ↦ F (circleMap 0 1 θ)
-  let c : ℤ → ℂ := fourierCoeffOn Real.two_pi_pos Φ
+  let c : ℤ → ℂ := AddCircle.fourierCoeffOn Real.two_pi_pos Φ
   have hc_int : ∀ k : ℤ, IntervalIntegrable
-      (fun θ : ℝ ↦ fourier (-k) (θ : AddCircle (2 * π)) * Φ θ) volume 0 (2 * π) := fun k ↦ by
+      (fun θ : ℝ ↦ AddCircle.fourier (-k) (θ : AddCircle (2 * π)) * Φ θ) volume 0 (2 * π) :=
+          fun k ↦ by
     have hcont_k : Continuous (fun θ : ℝ ↦
-        fourier (-k) (θ : AddCircle (2 * π)) * Φ θ) :=
-      ((fourier (-k)).continuous.comp (AddCircle.continuous_mk' (2 * π))).mul hF_cont
+        AddCircle.fourier (-k) (θ : AddCircle (2 * π)) * Φ θ) :=
+      ((AddCircle.fourier (-k)).continuous.comp (AddCircle.continuous_mk' (2 * π))).mul hF_cont
     exact hcont_k.intervalIntegrable 0 (2 * π)
   have h_integrand : ∀ θ : ℝ,
       (((z / circleMap 0 1 θ) ^ (n + 1) + conj ((z / circleMap 0 1 θ) ^ (n + 1))) * Φ θ) =
-        z ^ (n + 1) * (fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ) +
+        z ^ (n + 1) * (AddCircle.fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ) +
         (conj z) ^ (n + 1) *
-          (fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ) := by
+          (AddCircle.fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ) := by
     intro θ
-    rw [fourier_circleMap_div_pow z n θ, map_mul, map_pow, ← fourier_neg]
+    rw [fourier_circleMap_div_pow z n θ, map_mul, map_pow, ← AddCircle.fourier_neg]
     ring
   rw [Real.circleAverage_def]
   have hint_eq :
       (∫ θ in (0 : ℝ)..2 * π,
         ((z / circleMap 0 1 θ) ^ (n + 1) + conj ((z / circleMap 0 1 θ) ^ (n + 1))) * Φ θ) =
         z ^ (n + 1) * (∫ θ in (0 : ℝ)..2 * π,
-          fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ) +
+          AddCircle.fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ) +
         (conj z) ^ (n + 1) * (∫ θ in (0 : ℝ)..2 * π,
-          fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ) := by
+          AddCircle.fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ) := by
     calc
       (∫ θ in (0 : ℝ)..2 * π,
           ((z / circleMap 0 1 θ) ^ (n + 1) + conj ((z / circleMap 0 1 θ) ^ (n + 1))) * Φ θ)
           = ∫ θ in (0 : ℝ)..2 * π,
-              (z ^ (n + 1) * (fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ) +
+              (z ^ (n + 1) * (AddCircle.fourier (-((n +
+                  1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ) +
                (conj z) ^ (n + 1) *
-                 (fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ)) :=
+                 (AddCircle.fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ)) :=
               intervalIntegral.integral_congr fun θ _ ↦ h_integrand θ
       _ = (∫ θ in (0 : ℝ)..2 * π,
-              z ^ (n + 1) * (fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ)) +
+              z ^ (n + 1) * (AddCircle.fourier (-((n +
+                  1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ)) +
             (∫ θ in (0 : ℝ)..2 * π,
               (conj z) ^ (n + 1) *
-                (fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ)) :=
+                (AddCircle.fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ)) :=
               intervalIntegral.integral_add
                 ((hc_int ((n + 1 : ℕ) : ℤ)).const_mul (z ^ (n + 1)))
                 ((hc_int (-((n + 1 : ℕ) : ℤ))).const_mul ((conj z) ^ (n + 1)))
       _ = z ^ (n + 1) * (∫ θ in (0 : ℝ)..2 * π,
-              fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ) +
+              AddCircle.fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ) +
             (conj z) ^ (n + 1) * (∫ θ in (0 : ℝ)..2 * π,
-              fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ) := by
+              AddCircle.fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ) := by
               rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
   have hfc_pos : c ((n + 1 : ℕ) : ℤ) =
       (((2 * π)⁻¹ : ℝ) : ℂ) * ∫ θ in (0 : ℝ)..2 * π,
-        fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ :=
+        AddCircle.fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ :=
     fourierCoeffOn_two_pi_eq Φ ((n + 1 : ℕ) : ℤ)
   have hfc_neg : c (-((n + 1 : ℕ) : ℤ)) =
       (((2 * π)⁻¹ : ℝ) : ℂ) * ∫ θ in (0 : ℝ)..2 * π,
-        fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ :=
+        AddCircle.fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ :=
     fourierCoeffOn_two_pi_eq Φ (-((n + 1 : ℕ) : ℤ))
   change ((2 * π)⁻¹ : ℝ) • (∫ θ in (0 : ℝ)..2 * π,
       ((z / circleMap 0 1 θ) ^ (n + 1) + conj ((z / circleMap 0 1 θ) ^ (n + 1))) * Φ θ) =
     c ((n + 1 : ℤ)) * z ^ (n + 1) + conj (conj (c (-(n + 1 : ℤ))) * z ^ (n + 1))
   rw [hint_eq, smul_add, Complex.real_smul, Complex.real_smul]
   have h1 : (((2 * π)⁻¹ : ℝ) : ℂ) * (z ^ (n + 1) * ∫ θ in (0 : ℝ)..2 * π,
-      fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ) =
+      AddCircle.fourier (-((n + 1 : ℕ) : ℤ)) (θ : AddCircle (2 * π)) * Φ θ) =
       c ((n + 1 : ℕ) : ℤ) * z ^ (n + 1) := by
     rw [hfc_pos]
     ring
   have h2 : (((2 * π)⁻¹ : ℝ) : ℂ) * ((conj z) ^ (n + 1) * ∫ θ in (0 : ℝ)..2 * π,
-      fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ) =
+      AddCircle.fourier (-(-((n + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) * Φ θ) =
       c (-((n + 1 : ℕ) : ℤ)) * (conj z) ^ (n + 1) := by
     rw [hfc_neg]
     ring
@@ -465,13 +456,14 @@ theorem fourierCoeffOn_eq_of_circleAverage_poissonKernel_eq_add_conj
     (hP : ∀ z ∈ ball (0 : ℂ) 1,
       h z + conj (g z) = Real.circleAverage (fun ζ ↦ poissonKernel 0 z ζ • F ζ) 0 1) :
     ∀ {n : ℕ}, 1 ≤ n →
-      a n = fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ F (circleMap 0 1 θ)) (n : ℤ) ∧
-      b n = conj (fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ F (circleMap 0 1 θ)) (-(n : ℤ))) := by
+      a n = AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ F (circleMap 0 1 θ)) (n : ℤ) ∧
+      b n = conj (AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ F (circleMap 0 1 θ))
+          (-(n : ℤ))) := by
   have hF_cont : Continuous (fun θ : ℝ ↦ F (circleMap 0 1 θ)) :=
     continuousOn_comp_circleMap_of_continuousOn_sphere hF
   obtain ⟨M, -, hM_bound⟩ := norm_fourierCoeffOn_le_of_continuousOn hF_cont
   let Φ : ℝ → ℂ := fun θ ↦ F (circleMap 0 1 θ)
-  let c : ℤ → ℂ := fourierCoeffOn Real.two_pi_pos Φ
+  let c : ℤ → ℂ := AddCircle.fourierCoeffOn Real.two_pi_pos Φ
   let ca : ℕ → ℂ := fun n ↦ if n = 0 then 0 else c (n : ℤ)
   let cb : ℕ → ℂ := fun n ↦ if n = 0 then 0 else conj (c (-(n : ℤ)))
   let H : ℂ → ℂ := fun z ↦ ∑' n : ℕ, ca n * z ^ n
@@ -614,14 +606,14 @@ theorem nat_abs_mul_norm_fourierCoeffOn_le {Φ Φ' : ℝ → ℂ} {C : ℝ}
     (hΦ' : ∀ᵐ t : ℝ ∂volume.restrict (Ioc 0 (2 * π)), HasDerivAt Φ (Φ' t) t)
     (hΦ_per : Φ 0 = Φ (2 * π))
     (hC : ∀ᵐ t : ℝ ∂volume.restrict (Ioc 0 (2 * π)), ‖Φ' t‖ ≤ C) (k : ℤ) :
-    (k.natAbs : ℝ) * ‖fourierCoeffOn Real.two_pi_pos Φ k‖ ≤ C := by
+    (k.natAbs : ℝ) * ‖AddCircle.fourierCoeffOn Real.two_pi_pos Φ k‖ ≤ C := by
   have hΦ'_uIoc : ∀ᵐ t : ℝ, t ∈ Set.uIoc 0 (2 * π) → HasDerivAt Φ (Φ' t) t := by
     rw [Set.uIoc_of_le Real.two_pi_pos.le, ← ae_restrict_iff' measurableSet_Ioc]
     exact hΦ'
   have hibp := TauCeti.fourierCoeffOn_ae_derivative_of_eq_endpoints Real.two_pi_pos hΦ_ac
     hΦ'_uIoc hΦ_per k
-  have hnorm_deriv : ‖fourierCoeffOn Real.two_pi_pos Φ' k‖ =
-      (k.natAbs : ℝ) * ‖fourierCoeffOn Real.two_pi_pos Φ k‖ := by
+  have hnorm_deriv : ‖AddCircle.fourierCoeffOn Real.two_pi_pos Φ' k‖ =
+      (k.natAbs : ℝ) * ‖AddCircle.fourierCoeffOn Real.two_pi_pos Φ k‖ := by
     have h2pi_ne : (2 : ℂ) * π ≠ 0 := mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr Real.pi_pos.ne')
     have hcoeff : (2 * π * I * (k : ℂ) / ((2 * π : ℝ) - (0 : ℝ))) = (k : ℂ) * I := by
       simp only [ofReal_mul, ofReal_ofNat, ofReal_zero, sub_zero]
@@ -631,17 +623,17 @@ theorem nat_abs_mul_norm_fourierCoeffOn_le {Φ Φ' : ℝ → ℂ} {C : ℝ}
   have h_int_Φ' : IntervalIntegrable Φ' volume 0 (2 * π) :=
     hΦ_ac.intervalIntegrable_of_ae_hasDerivAt hΦ'_uIoc
   have h_int_norm : IntervalIntegrable (fun t : ℝ ↦ ‖Φ' t‖) volume 0 (2 * π) := h_int_Φ'.norm
-  have h_norm_coeff : ‖fourierCoeffOn Real.two_pi_pos Φ' k‖ ≤ C := by
+  have h_norm_coeff : ‖AddCircle.fourierCoeffOn Real.two_pi_pos Φ' k‖ ≤ C := by
     rw [fourierCoeffOn_two_pi_eq, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg (inv_nonneg.mpr Real.two_pi_pos.le)]
     have hnorm_le_int : ‖∫ t in (0 : ℝ)..2 * π,
-        fourier (-k) (t : AddCircle (2 * π)) * Φ' t‖ ≤ ∫ t in (0 : ℝ)..2 * π, ‖Φ' t‖ := by
+        AddCircle.fourier (-k) (t : AddCircle (2 * π)) * Φ' t‖ ≤ ∫ t in (0 : ℝ)..2 * π, ‖Φ' t‖ := by
       have hle :
-          ‖∫ t in (0 : ℝ)..2 * π, fourier (-k) (t : AddCircle (2 * π)) * Φ' t‖ ≤
-            ∫ t in (0 : ℝ)..2 * π, ‖fourier (-k) (t : AddCircle (2 * π)) * Φ' t‖ :=
+          ‖∫ t in (0 : ℝ)..2 * π, AddCircle.fourier (-k) (t : AddCircle (2 * π)) * Φ' t‖ ≤
+            ∫ t in (0 : ℝ)..2 * π, ‖AddCircle.fourier (-k) (t : AddCircle (2 * π)) * Φ' t‖ :=
         intervalIntegral.norm_integral_le_integral_norm Real.two_pi_pos.le
       refine hle.trans_eq (intervalIntegral.integral_congr fun t _ ↦ ?_)
-      rw [norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+      rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
     have hint_le_const : ∫ t in (0 : ℝ)..2 * π, ‖Φ' t‖ ≤ (2 * π) * C := by
       rw [intervalIntegral.integral_of_le Real.two_pi_pos.le]
       have hC_int : IntegrableOn (fun _ : ℝ ↦ C) (Ioc 0 (2 * π)) volume :=
@@ -650,7 +642,7 @@ theorem nat_abs_mul_norm_fourierCoeffOn_le {Φ Φ' : ℝ → ℂ} {C : ℝ}
       simpa [Real.volume_real_Ioc_of_le Real.two_pi_pos.le, sub_zero, smul_eq_mul] using h_mono
     have h2pi_pos : 0 < 2 * π := Real.two_pi_pos
     calc
-      (2 * π)⁻¹ * ‖∫ t in (0 : ℝ)..2 * π, fourier (-k) (t : AddCircle (2 * π)) * Φ' t‖
+      (2 * π)⁻¹ * ‖∫ t in (0 : ℝ)..2 * π, AddCircle.fourier (-k) (t : AddCircle (2 * π)) * Φ' t‖
           ≤ (2 * π)⁻¹ * ((2 * π) * C) :=
             mul_le_mul_of_nonneg_left (hnorm_le_int.trans hint_le_const)
               (inv_nonneg.mpr h2pi_pos.le)
@@ -700,7 +692,7 @@ theorem exists_partykaSakan_boundary_id :
       ContinuousOn F (closedBall (0 : ℂ) 1) ∧
       Set.EqOn F id (ball (0 : ℂ) 1) ∧
       (∃ e : sphere (0 : ℂ) 1 ≃ₜ sphere (0 : ℂ) 1,
-        ∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.1) ∧
+        ∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.val) ∧
       (∀ z ∈ ball (0 : ℂ) 1,
         id z = Real.circleAverage (fun ζ ↦ poissonKernel 0 z ζ • F ζ) 0 1) ∧
       AbsolutelyContinuousOnInterval (fun t : ℝ ↦ F (circleMap 0 1 t)) 0 (2 * π) ∧
@@ -740,7 +732,7 @@ theorem not_exists_partykaSakan_boundary_two_mul_id :
       ContinuousOn F (closedBall (0 : ℂ) 1) ∧
       Set.EqOn F (fun z : ℂ ↦ 2 * z) (ball (0 : ℂ) 1) ∧
       (∃ e : sphere (0 : ℂ) 1 ≃ₜ sphere (0 : ℂ) 1,
-        ∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.1) ∧
+        ∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.val) ∧
       (∀ z ∈ ball (0 : ℂ) 1,
         2 * z = Real.circleAverage (fun ζ ↦ poissonKernel 0 z ζ • F ζ) 0 1) ∧
       AbsolutelyContinuousOnInterval (fun t : ℝ ↦ F (circleMap 0 1 t)) 0 (2 * π) ∧
@@ -766,21 +758,21 @@ theorem not_exists_partykaSakan_boundary_two_mul_id :
       hf_deriv z]
     norm_num
   let homeo : ball (0 : ℂ) 1 ≃ₜ ball (0 : ℂ) 2 :=
-    { toFun := fun z ↦ ⟨f z.1, by
+    { toFun := fun z ↦ ⟨f z.val, by
         rw [mem_ball_zero_iff, Complex.norm_mul, Complex.norm_ofNat]
-        have hz1 : ‖z.1‖ < 1 := mem_ball_zero_iff.mp z.2
+        have hz1 : ‖z.val‖ < 1 := mem_ball_zero_iff.mp z.property
         linarith⟩
-      invFun := fun w ↦ ⟨(2 : ℂ)⁻¹ * w.1, by
+      invFun := fun w ↦ ⟨(2 : ℂ)⁻¹ * w.val, by
         rw [mem_ball_zero_iff, Complex.norm_mul, norm_inv, Complex.norm_ofNat]
-        have hw2 : ‖w.1‖ < 2 := mem_ball_zero_iff.mp w.2
+        have hw2 : ‖w.val‖ < 2 := mem_ball_zero_iff.mp w.property
         linarith⟩
       left_inv := fun z ↦ Subtype.ext (by simp [f])
       right_inv := fun w ↦ Subtype.ext (by simp [f])
       continuous_toFun := continuous_induced_rng.mpr (by
-        change Continuous fun z : ball (0 : ℂ) 1 ↦ 2 * z.1
-        exact continuous_const.mul continuous_subtype_val)
+        change Continuous fun z : ball (0 : ℂ) 1 ↦ 2 * z.val
+        exact continuous_const.mul continuous_subtypeVal)
       continuous_invFun := continuous_induced_rng.mpr
-        (continuous_const.mul continuous_subtype_val) }
+        (continuous_const.mul continuous_subtypeVal) }
   refine ⟨⟨hf_qr, ⟨homeo, fun _ ↦ rfl⟩⟩, mul_zero 2, ?_⟩
   rintro ⟨F, _, hF_cont, hF_eq, ⟨e, he⟩, -, -, -, -⟩
   let seq : ℕ → ℂ := fun n ↦ ((1 - 1 / ((n : ℝ) + 2) : ℝ) : ℂ)
@@ -810,7 +802,7 @@ theorem not_exists_partykaSakan_boundary_two_mul_id :
   have hF1 : F 1 = 2 := tendsto_nhds_unique hF_tend1 hF_tend2
   have h1_sph : (1 : ℂ) ∈ sphere (0 : ℂ) 1 := by simp
   have he1 := congrArg norm (he ⟨1, h1_sph⟩)
-  have he_norm : ‖(e ⟨1, h1_sph⟩ : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp (e ⟨1, h1_sph⟩).2
+  have he_norm : ‖(e ⟨1, h1_sph⟩ : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp (e ⟨1, h1_sph⟩).property
   rw [he_norm, hF1, Complex.norm_ofNat] at he1
   norm_num at he1
 
@@ -825,7 +817,7 @@ theorem not_exists_partykaSakan_boundary_scaledDiskAut_neg_half :
       ContinuousOn F (closedBall (0 : ℂ) 1) ∧
       Set.EqOn F (scaledDiskAut 1 (-1 / 2)) (ball (0 : ℂ) 1) ∧
       (∃ e : sphere (0 : ℂ) 1 ≃ₜ sphere (0 : ℂ) 1,
-        ∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.1) ∧
+        ∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.val) ∧
       (∀ z ∈ ball (0 : ℂ) 1,
         scaledDiskAut 1 (-1 / 2) z =
           Real.circleAverage (fun ζ ↦ poissonKernel 0 z ζ • F ζ) 0 1) ∧
@@ -886,15 +878,16 @@ theorem not_exists_partykaSakan_boundary_scaledDiskAut_neg_half :
       simpa [map_neg, mul_neg, neg_mul, neg_neg] using hnorm_ne
     simpa [φ, ψ, neg_neg] using scaledDiskAut_one_inv hden1 hnorm1
   let homeo : ball (0 : ℂ) 1 ≃ₜ ball (0 : ℂ) 1 :=
-    { toFun := fun z ↦ ⟨φ z.1, hφ_bij.mapsTo z.2⟩
-      invFun := fun w ↦ ⟨ψ w.1, hψ_maps w.2⟩
-      left_inv := fun z ↦ Subtype.ext (hleft z.2)
-      right_inv := fun w ↦ Subtype.ext (hright w.2)
+    { toFun := fun z ↦ ⟨φ z.val, hφ_bij.mapsTo z.property⟩
+      invFun := fun w ↦ ⟨ψ w.val, hψ_maps w.property⟩
+      left_inv := fun z ↦ Subtype.ext (hleft z.property)
+      right_inv := fun w ↦ Subtype.ext (hright w.property)
       continuous_toFun := continuous_induced_rng.mpr
         (continuousOn_iff_continuous_domRestrict.mp hφ_an.continuousOn)
       continuous_invFun := continuous_induced_rng.mpr
         (continuousOn_iff_continuous_domRestrict.mp hψ_an.continuousOn) }
-  have hφ_homeo : ∃ e : ball (0 : ℂ) 1 ≃ₜ ball (0 : ℂ) 1, ∀ z : ball (0 : ℂ) 1, (e z : ℂ) = φ z.1 :=
+  have hφ_homeo : ∃ e : ball (0 : ℂ) 1 ≃ₜ ball (0 : ℂ) 1, ∀ z : ball (0 : ℂ) 1, (e z : ℂ) =
+      φ z.val :=
     ⟨homeo, fun _ ↦ rfl⟩
   have hφ0_ne : φ 0 ≠ 0 := by
     dsimp only [φ]
@@ -1018,7 +1011,7 @@ theorem partykaSakan_quasiconformalHarmonic_boundary_biLipschitz
       ContinuousOn F (closedBall (0 : ℂ) 1) ∧
       Set.EqOn F f (ball (0 : ℂ) 1) ∧
       (∃ e : sphere (0 : ℂ) 1 ≃ₜ sphere (0 : ℂ) 1,
-        ∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.1) ∧
+        ∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.val) ∧
       (∀ z ∈ ball (0 : ℂ) 1,
         f z = Real.circleAverage (fun ζ ↦ poissonKernel 0 z ζ • F ζ) 0 1) ∧
       AbsolutelyContinuousOnInterval (fun t : ℝ ↦ F (circleMap 0 1 t)) 0 (2 * π) ∧

@@ -63,6 +63,11 @@ ideal `Order.nonstationaryIdeal`:
   `Order.isFineNormal_nonstationaryIdeal`, `Order.isFineNormal_nonstationaryIdeal_aleph_one`,
   `Order.Ideal.isFineNormal_principal_compl_singleton_top`,
   `Order.Ideal.not_isFineNormal_nat`, `Order.Ideal.not_isFineNormal_principal_empty_nat`
+
+## References
+
+* Todd Eisworth, *Galvin's Conjecture and Weakly Precipitous Ideals*, arXiv:2307.07369 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -756,7 +761,7 @@ theorem nonstationaryIdeal_le_of_isFineNormal (hα : Order.cof α ≠ ℵ₀)
         inter_union_compl Cᶜ (Set.Ioi c₀ ∩ Set.diagInter f)
       exact hcompl_pos (hunion ▸ J.sup_mem hmem hbad)
     have hSne : (Cᶜ ∩ (Set.Ioi c₀ ∩ Set.diagInter f)).Nonempty :=
-      Set.nonempty_iff_ne_empty.mpr fun hemp ↦ hS_pos (by rw [hemp]; exact J.bot_mem)
+      Set.ne_empty_iff_nonempty.mp fun hemp ↦ hS_pos (by rw [hemp]; exact J.bot_mem)
     obtain ⟨a, haC, hac₀, had⟩ := hSne
     let D : Set α := {c ∈ C | c < a}
     have hDne : D.Nonempty := ⟨c₀, hc₀, hac₀⟩

@@ -38,6 +38,11 @@ convergence in probability over `Graph.RootedMultigraphClass`, under standard Le
   the limiting infinite-component probability `μ({x | componentENCard x = ⊤})`.
 * `ProbabilityTheory.exists_matching_localConvergence`: explicit non-vacuity benchmark on growing
   `(n + 1)`-edge disjoint matchings on `2 * (n + 1)` vertices.
+
+## References
+
+* Remco van der Hofstad, Manish Pandey, *Connectivity of random graphs after centrality-based
+  vertex removal*, arXiv:2303.16596 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,42 +62,42 @@ variable {α : Type u} {β : Type v} {G : Graph α β}
 
 /-- Vertex cardinality of a largest connected component of `G` (`0` when `V(G) = ∅`). -/
 noncomputable def maxComponentCard (G : Graph α β) : ℕ :=
-  sSup ((fun C : G.ConnectedComponent ↦ V(C.1).ncard) '' Set.univ)
+  sSup ((fun C : G.ConnectedComponent ↦ V(C.val).ncard) '' Set.univ)
 
 /-- Unfolding identity for `Graph.maxComponentCard`. -/
 theorem maxComponentCard_def (G : Graph α β) :
-    G.maxComponentCard = sSup ((fun C : G.ConnectedComponent ↦ V(C.1).ncard) '' Set.univ) :=
+    G.maxComponentCard = sSup ((fun C : G.ConnectedComponent ↦ V(C.val).ncard) '' Set.univ) :=
   (rfl)
 
 private theorem bddAbove_component_ncard (G : Graph α β) [Finite V(G)] :
-    BddAbove ((fun C : G.ConnectedComponent ↦ V(C.1).ncard) '' Set.univ) :=
+    BddAbove ((fun C : G.ConnectedComponent ↦ V(C.val).ncard) '' Set.univ) :=
   ⟨V(G).ncard, by
     rintro _ ⟨C, -, rfl⟩
-    exact Set.ncard_le_ncard C.2.le.vertexSet_mono (Set.toFinite V(G))⟩
+    exact Set.ncard_le_ncard C.property.le.vertexSet_mono (Set.toFinite V(G))⟩
 
 @[simp] theorem maxComponentCard_bot : (⊥ : Graph α β).maxComponentCard = 0 := by
-  have hem : ((fun C : (⊥ : Graph α β).ConnectedComponent ↦ V(C.1).ncard) '' Set.univ) = ∅ := by
+  have hem : ((fun C : (⊥ : Graph α β).ConnectedComponent ↦ V(C.val).ncard) '' Set.univ) = ∅ := by
     ext k; simp only [mem_image, mem_univ, true_and, mem_empty_iff_false, iff_false]
-    rintro ⟨C, -⟩; obtain ⟨x, hx⟩ := C.2.nonempty
-    exact C.2.le.vertexSet_mono hx
+    rintro ⟨C, -⟩; obtain ⟨x, hx⟩ := C.property.nonempty
+    exact C.property.le.vertexSet_mono hx
   simp [maxComponentCard_def, hem]
 
 /-- Every connected component of a finite-vertex multigraph has size `≤ G.maxComponentCard`. -/
 theorem ncard_connectedComponent_le_maxComponentCard {G : Graph α β} [Finite V(G)]
-    (C : G.ConnectedComponent) : V(C.1).ncard ≤ G.maxComponentCard :=
+    (C : G.ConnectedComponent) : V(C.val).ncard ≤ G.maxComponentCard :=
   le_csSup (bddAbove_component_ncard G) ⟨C, Set.mem_univ C, rfl⟩
 
 /-- The connected component of any vertex `v ∈ V(G)` has size `≤ G.maxComponentCard`. -/
 theorem ncard_connectedComponentOf_le_maxComponentCard {G : Graph α β} [Finite V(G)]
-    {v : α} (hv : v ∈ V(G)) : V((G.connectedComponentOf v hv).1).ncard ≤ G.maxComponentCard :=
+    {v : α} (hv : v ∈ V(G)) : V((G.connectedComponentOf v hv).val).ncard ≤ G.maxComponentCard :=
   G.ncard_connectedComponent_le_maxComponentCard (G.connectedComponentOf v hv)
 
 /-- On a finite nonempty multigraph, `G.maxComponentCard` is attained by a connected component. -/
 theorem exists_connectedComponent_ncard_eq_maxComponentCard {G : Graph α β} [Finite V(G)]
-    (hne : V(G).Nonempty) : ∃ C : G.ConnectedComponent, V(C.1).ncard = G.maxComponentCard := by
+    (hne : V(G).Nonempty) : ∃ C : G.ConnectedComponent, V(C.val).ncard = G.maxComponentCard := by
   obtain ⟨v, hv⟩ := hne
   have hmem := Nat.sSup_mem
-    (s := (fun C : G.ConnectedComponent ↦ V(C.1).ncard) '' Set.univ)
+    (s := (fun C : G.ConnectedComponent ↦ V(C.val).ncard) '' Set.univ)
     ⟨_, ⟨G.connectedComponentOf v hv, Set.mem_univ _, rfl⟩⟩ (bddAbove_component_ncard G)
   rcases hmem with ⟨C, -, hC⟩
   exact ⟨C, hC⟩
@@ -102,20 +107,20 @@ theorem maxComponentCard_le_ncard_vertexSet (G : Graph α β) [Finite V(G)] :
     G.maxComponentCard ≤ V(G).ncard := by
   by_cases hne : V(G).Nonempty
   · obtain ⟨C, hC⟩ := G.exists_connectedComponent_ncard_eq_maxComponentCard hne
-    exact hC ▸ Set.ncard_le_ncard C.2.le.vertexSet_mono (Set.toFinite V(G))
-  · have hem : ((fun C : G.ConnectedComponent ↦ V(C.1).ncard) '' Set.univ) = ∅ := by
+    exact hC ▸ Set.ncard_le_ncard C.property.le.vertexSet_mono (Set.toFinite V(G))
+  · have hem : ((fun C : G.ConnectedComponent ↦ V(C.val).ncard) '' Set.univ) = ∅ := by
       ext k; simp only [mem_image, mem_univ, true_and, mem_empty_iff_false, iff_false]
-      rintro ⟨C, -⟩; obtain ⟨x, hx⟩ := C.2.nonempty
-      exact hne ⟨x, C.2.le.vertexSet_mono hx⟩
+      rintro ⟨C, -⟩; obtain ⟨x, hx⟩ := C.property.nonempty
+      exact hne ⟨x, C.property.le.vertexSet_mono hx⟩
     simp [maxComponentCard_def, hem]
 
 /-- On a finite-vertex multigraph, `G.maxComponentCard = 0` if and only if `V(G) = ∅`. -/
 theorem maxComponentCard_eq_zero_iff {G : Graph α β} [Finite V(G)] :
     G.maxComponentCard = 0 ↔ V(G) = ∅ := by
   refine ⟨fun h0 ↦ Set.not_nonempty_iff_eq_empty.mp fun ⟨v, hv⟩ ↦ ?_, fun hem ↦ ?_⟩
-  · have hfin : V((G.connectedComponentOf v hv).1).Finite :=
-      (Set.toFinite V(G)).subset (G.connectedComponentOf v hv).2.le.vertexSet_mono
-    have hpos : 0 < V((G.connectedComponentOf v hv).1).ncard :=
+  · have hfin : V((G.connectedComponentOf v hv).val).Finite :=
+      (Set.toFinite V(G)).subset (G.connectedComponentOf v hv).property.le.vertexSet_mono
+    have hpos : 0 < V((G.connectedComponentOf v hv).val).ncard :=
       (Set.ncard_pos hfin).mpr ⟨v, G.mem_vertexSet_connectedComponentOf_self hv⟩
     exact absurd (G.ncard_connectedComponentOf_le_maxComponentCard hv) (by omega)
   · have hle := G.maxComponentCard_le_ncard_vertexSet
@@ -126,26 +131,28 @@ threshold `k : ℕ`, `G.maxComponentCard` is at most `k` plus the number of vert
 component has strictly more than `k` vertices. -/
 theorem maxComponentCard_le_add_ncard_lt {G : Graph α β} [Finite V(G)] (k : ℕ) :
     G.maxComponentCard ≤
-      k + {v : V(G) | (k : ℕ∞) < V((G.connectedComponentOf v.1 v.2).1).encard}.ncard := by
+      k + {v : V(G) | (k : ℕ∞) < V((G.connectedComponentOf v.val v.property).val).encard}.ncard :=
+          by
   rcases le_or_gt G.maxComponentCard k with hle | hgt; · omega
   have hne : V(G).Nonempty := by
     by_contra h; rw [Set.not_nonempty_iff_eq_empty, ← G.maxComponentCard_eq_zero_iff] at h; omega
   obtain ⟨C, hC⟩ := G.exists_connectedComponent_ncard_eq_maxComponentCard hne
-  have hCfin : V(C.1).Finite := (Set.toFinite V(G)).subset C.2.le.vertexSet_mono
-  have hCgt : (k : ℕ∞) < V(C.1).encard := by
+  have hCfin : V(C.val).Finite := (Set.toFinite V(G)).subset C.property.le.vertexSet_mono
+  have hCgt : (k : ℕ∞) < V(C.val).encard := by
     rw [← hCfin.cast_ncard_eq, hC]; exact Nat.cast_lt.mpr hgt
-  let ι : V(C.1) → V(G) := fun u ↦ ⟨u.1, C.2.le.vertexSet_mono u.2⟩
+  let ι : V(C.val) → V(G) := fun u ↦ ⟨u.val, C.property.le.vertexSet_mono u.property⟩
   have hι_inj : Injective ι := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
   have hsub : Set.range ι ⊆
-      {v : V(G) | (k : ℕ∞) < V((G.connectedComponentOf v.1 v.2).1).encard} := by
+      {v : V(G) | (k : ℕ∞) < V((G.connectedComponentOf v.val v.property).val).encard} := by
     rintro _ ⟨u, rfl⟩
-    change (k : ℕ∞) < V((G.connectedComponentOf u.1 (C.2.le.vertexSet_mono u.2)).1).encard
-    rwa [← C.eq_connectedComponentOf u.2]
+    change (k : ℕ∞) < V((G.connectedComponentOf u.val
+        (C.property.le.vertexSet_mono u.property)).val).encard
+    rwa [← C.eq_connectedComponentOf u.property]
   have hcard : G.maxComponentCard ≤
-      {v : V(G) | (k : ℕ∞) < V((G.connectedComponentOf v.1 v.2).1).encard}.ncard := by
-    have : Finite V(C.1) := hCfin.to_subtype
-    calc G.maxComponentCard = V(C.1).ncard := hC.symm
-      _ = Nat.card V(C.1) := Nat.card_coe_set_eq V(C.1)
+      {v : V(G) | (k : ℕ∞) < V((G.connectedComponentOf v.val v.property).val).encard}.ncard := by
+    have : Finite V(C.val) := hCfin.to_subtype
+    calc G.maxComponentCard = V(C.val).ncard := hC.symm
+      _ = Nat.card V(C.val) := Nat.card_coe_set_eq V(C.val)
       _ = (Set.range ι).ncard := by
           rw [← Set.image_univ, Set.ncard_image_of_injective _ hι_inj, Set.ncard_univ]
       _ ≤ _ := Set.ncard_le_ncard hsub (Set.toFinite _)
@@ -155,10 +162,10 @@ theorem maxComponentCard_le_add_ncard_lt {G : Graph α β} [Finite V(G)] (k : �
 only on radius-`k` balls `G.closedBallSet v.1 k`. -/
 theorem maxComponentCard_le_add_ncard_closedBallSet_lt {G : Graph α β} [Finite V(G)] (k : ℕ) :
     G.maxComponentCard ≤
-      k + {v : V(G) | (k : ℕ∞) < (G.closedBallSet v.1 k).encard}.ncard := by
-  have hset : {v : V(G) | (k : ℕ∞) < V((G.connectedComponentOf v.1 v.2).1).encard} =
-      {v : V(G) | (k : ℕ∞) < (G.closedBallSet v.1 k).encard} := by
-    ext v; exact lt_encard_connectedComponentOf_iff v.2 k
+      k + {v : V(G) | (k : ℕ∞) < (G.closedBallSet v.val k).encard}.ncard := by
+  have hset : {v : V(G) | (k : ℕ∞) < V((G.connectedComponentOf v.val v.property).val).encard} =
+      {v : V(G) | (k : ℕ∞) < (G.closedBallSet v.val k).encard} := by
+    ext v; exact lt_encard_connectedComponentOf_iff v.property k
   rw [← hset]
   exact G.maxComponentCard_le_add_ncard_lt k
 
@@ -273,35 +280,39 @@ of connected components equals the sum over `v ∈ V(G)` of `|C_G(v)|⁻¹`. -/
 theorem componentCount_eq_sum_invComponentCard {G : Graph α β} [Finite V(G)]
     (hloc : G.IsLocallyFinite) :
     (G.componentCount : ℝ) =
-      ∑' v : V(G), RootedMultigraphClass.invComponentCard (rootedComponentClass G hloc v.1 v.2) :=
+      ∑' v : V(G), RootedMultigraphClass.invComponentCard
+          (rootedComponentClass G hloc v.val v.property) :=
   by
     classical
     let _ : Fintype V(G) := Fintype.ofFinite V(G)
     let _ : Fintype G.ConnectedComponent := Fintype.ofFinite G.ConnectedComponent
     rw [tsum_fintype, ← Finset.sum_fiberwise_of_maps_to
-      (g := fun v : V(G) ↦ G.connectedComponentOf v.1 v.2) (fun _ _ ↦ Finset.mem_univ _)]
+      (g := fun v : V(G) ↦ G.connectedComponentOf v.val v.property) (fun _ _ ↦ Finset.mem_univ _)]
     have hfib : ∀ C : G.ConnectedComponent,
-        ∑ v ∈ Finset.univ.filter (fun v : V(G) ↦ G.connectedComponentOf v.1 v.2 = C),
-          RootedMultigraphClass.invComponentCard (rootedComponentClass G hloc v.1 v.2) = 1 := by
+        ∑ v ∈ Finset.univ.filter (fun v : V(G) ↦ G.connectedComponentOf v.val v.property = C),
+          RootedMultigraphClass.invComponentCard
+              (rootedComponentClass G hloc v.val v.property) = 1 := by
       intro C
-      have hCfin : V(C.1).Finite := (Set.toFinite V(G)).subset C.2.le.vertexSet_mono
-      have hCpos : 0 < V(C.1).ncard := (Set.ncard_pos hCfin).mpr C.2.nonempty
-      have hval : ∀ v ∈ Finset.univ.filter (fun v : V(G) ↦ G.connectedComponentOf v.1 v.2 = C),
-          RootedMultigraphClass.invComponentCard (rootedComponentClass G hloc v.1 v.2) =
-            (V(C.1).ncard : ℝ)⁻¹ := by
+      have hCfin : V(C.val).Finite := (Set.toFinite V(G)).subset C.property.le.vertexSet_mono
+      have hCpos : 0 < V(C.val).ncard := (Set.ncard_pos hCfin).mpr C.property.nonempty
+      have hval : ∀ v ∈ Finset.univ.filter
+          (fun v : V(G) ↦ G.connectedComponentOf v.val v.property = C),
+          RootedMultigraphClass.invComponentCard (rootedComponentClass G hloc v.val v.property) =
+            (V(C.val).ncard : ℝ)⁻¹ := by
         intro v hv
-        have hvC : G.connectedComponentOf v.1 v.2 = C := (Finset.mem_filter.mp hv).2
+        have hvC : G.connectedComponentOf v.val v.property = C := (Finset.mem_filter.mp hv).2
         rw [RootedMultigraphClass.invComponentCard_def,
           RootedMultigraphClass.componentENCard_rootedComponentClass, hvC, ← hCfin.cast_ncard_eq,
           ite_eq_right_iff.mpr fun h ↦ absurd h (ENat.natCast_ne_top _), ENat.toNat_natCast]
       have himg : Subtype.val '' ((Finset.univ.filter
-          (fun v : V(G) ↦ G.connectedComponentOf v.1 v.2 = C) : Finset V(G)) : Set V(G)) =
-          V(C.1) := by
+          (fun v : V(G) ↦ G.connectedComponentOf v.val v.property = C) : Finset V(G)) : Set V(G)) =
+          V(C.val) := by
         ext x; simp only [mem_image, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨fun ⟨v, hvC, hvx⟩ ↦ hvx ▸ hvC ▸ G.mem_vertexSet_connectedComponentOf_self v.2,
-          fun hx ↦ ⟨⟨x, C.2.le.vertexSet_mono hx⟩, (C.eq_connectedComponentOf hx).symm, rfl⟩⟩
+        refine ⟨fun ⟨v, hvC, hvx⟩ ↦ hvx ▸ hvC ▸ G.mem_vertexSet_connectedComponentOf_self
+            v.property,
+          fun hx ↦ ⟨⟨x, C.property.le.vertexSet_mono hx⟩, (C.eq_connectedComponentOf hx).symm, rfl⟩⟩
       have hcard : (Finset.univ.filter
-          (fun v : V(G) ↦ G.connectedComponentOf v.1 v.2 = C)).card = V(C.1).ncard := by
+          (fun v : V(G) ↦ G.connectedComponentOf v.val v.property = C)).card = V(C.val).ncard := by
         rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset]
       rw [Finset.sum_congr rfl hval, Finset.sum_const, hcard, nsmul_eq_mul,
         mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hCpos.ne')]
@@ -327,21 +338,25 @@ theorem maxComponentCard_div_card_le_add_empiricalRootedAvg {G : Graph α β} [F
   · rw [empiricalRootedAvg_def, h0, Nat.cast_zero, div_zero, div_zero, div_zero, add_zero]
   · have hpos : (0 : ℝ) < Nat.card V(G) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hne)
     rw [empiricalRootedAvg_def, tsum_fintype, ← add_div, div_le_div_iff_of_pos_right hpos]
-    let S : Set V(G) := {v : V(G) | (k : ℕ∞) < V((G.connectedComponentOf v.1 v.2).1).encard}
+    let S : Set V(G) :=
+        {v : V(G) | (k : ℕ∞) < V((G.connectedComponentOf v.val v.property).val).encard}
     have hsum : (∑ v : V(G),
-        RootedMultigraphClass.gtComponentCardBCF k (rootedComponentClass G hloc v.1 v.2)) =
+        RootedMultigraphClass.gtComponentCardBCF k (rootedComponentClass G hloc v.val v.property)) =
         (S.ncard : ℝ) := by
       have hterm : ∀ v : V(G),
-          RootedMultigraphClass.gtComponentCardBCF k (rootedComponentClass G hloc v.1 v.2) =
+          RootedMultigraphClass.gtComponentCardBCF k
+              (rootedComponentClass G hloc v.val v.property) =
             if v ∈ S then (1 : ℝ) else 0 := fun v ↦ by
         by_cases hv : v ∈ S
         · have hv' : (k : ℕ∞) <
-              RootedMultigraphClass.componentENCard (rootedComponentClass G hloc v.1 v.2) := by
+              RootedMultigraphClass.componentENCard
+                  (rootedComponentClass G hloc v.val v.property) := by
             rwa [RootedMultigraphClass.componentENCard_rootedComponentClass]
           rw [RootedMultigraphClass.gtComponentCardBCF_eq_one hv',
             ite_eq_left_iff.mpr fun h ↦ absurd hv h]
         · have hv' : ¬ (k : ℕ∞) <
-              RootedMultigraphClass.componentENCard (rootedComponentClass G hloc v.1 v.2) := by
+              RootedMultigraphClass.componentENCard
+                  (rootedComponentClass G hloc v.val v.property) := by
             rwa [RootedMultigraphClass.componentENCard_rootedComponentClass]
           rw [RootedMultigraphClass.gtComponentCardBCF_eq_zero hv',
             ite_eq_right_iff.mpr fun h ↦ absurd h hv]
@@ -653,7 +668,7 @@ private theorem singleEdgeGraph_connected : singleEdgeGraph.Connected := by
   · exact Graph.Reachable.refl hy
 
 private theorem matchingGraph_walk_fst {n : ℕ} {x y : V(matchingGraph n)} :
-    (matchingGraph n).toSimpleGraph.Walk x y → x.1.1 = y.1.1
+    (matchingGraph n).toSimpleGraph.Walk x y → x.val.1 = y.val.1
   | .nil => rfl
   | .cons ⟨_, _, h⟩ q =>
     let ⟨h1, h2, _⟩ := (matchingGraph_isLink n _ _ _).mp h
@@ -674,49 +689,50 @@ private theorem matchingGraph_reachable_iff (n : ℕ) (u v : Fin (n + 1) × Bool
         ⟨rfl, heq.symm, hb⟩)
 
 private theorem matchingGraph_rootedComponentClass_eq (n : ℕ) (v : V(matchingGraph n)) :
-    rootedComponentClass (matchingGraph n) (matchingGraph_isLocallyFinite n) v.1 v.2 =
+    rootedComponentClass (matchingGraph n) (matchingGraph_isLocallyFinite n) v.val v.property =
       rootedComponentClass singleEdgeGraph singleEdgeGraph_isLocallyFinite false (by simp) := by
   have ho₂ : false ∈ V(singleEdgeGraph) := by simp
   rw [rootedComponentClass_eq_iff, singleEdgeGraph_connected.connectedComponentOf_eq_self ho₂,
     isRootedMultigraphIso_def]
-  let C := ((matchingGraph n).connectedComponentOf v.1 v.2).1
-  have hVC : ∀ u : Fin (n + 1) × Bool, u ∈ V(C) ↔ u.1 = v.1.1 := fun u ↦ by
-    rw [mem_vertexSet_connectedComponentOf_iff v.2, matchingGraph_reachable_iff, eq_comm]
-  have hvC : v.1 ∈ V(C) := mem_vertexSet_connectedComponentOf_self v.2
+  let C := ((matchingGraph n).connectedComponentOf v.val v.property).val
+  have hVC : ∀ u : Fin (n + 1) × Bool, u ∈ V(C) ↔ u.1 = v.val.1 := fun u ↦ by
+    rw [mem_vertexSet_connectedComponentOf_iff v.property, matchingGraph_reachable_iff, eq_comm]
+  have hvC : v.val ∈ V(C) := mem_vertexSet_connectedComponentOf_self v.property
   let φ : V(C) ≃ V(singleEdgeGraph) :=
-    { toFun := fun u ↦ ⟨xor u.1.2 v.1.2, by rw [singleEdgeGraph_vertexSet]; trivial⟩
-      invFun := fun b ↦ ⟨(v.1.1, xor b.1 v.1.2), (hVC _).mpr rfl⟩
-      left_inv := fun u ↦ Subtype.ext (Prod.ext ((hVC u.1).mp u.2).symm (by
+    { toFun := fun u ↦ ⟨xor u.val.2 v.val.2, by rw [singleEdgeGraph_vertexSet]; trivial⟩
+      invFun := fun b ↦ ⟨(v.val.1, xor b.val v.val.2), (hVC _).mpr rfl⟩
+      left_inv := fun u ↦ Subtype.ext (Prod.ext ((hVC u.val).mp u.property).symm (by
         dsimp only
-        generalize u.1.2 = bu
-        generalize v.1.2 = bv
+        generalize u.val.2 = bu
+        generalize v.val.2 = bv
         cases bu <;> cases bv <;> rfl))
       right_inv := fun b ↦ Subtype.ext (by
         dsimp only
-        generalize b.1 = bb
-        generalize v.1.2 = bv
+        generalize b.val = bb
+        generalize v.val.2 = bv
         cases bb <;> cases bv <;> rfl) }
-  refine ⟨hvC, ho₂, φ, Subtype.ext (Bool.xor_self v.1.2), fun x y ↦ ?_⟩
-  have hC_ind := ((matchingGraph n).connectedComponentOf v.1 v.2).2.isInducedSubgraph
-  have hlinkC : C.linkEdgeSet x.1 y.1 =
-      (if x.1.2 ≠ y.1.2 then {v.1.1} else ∅) := by
+  refine ⟨hvC, ho₂, φ, Subtype.ext (Bool.xor_self v.val.2), fun x y ↦ ?_⟩
+  have hC_ind := ((matchingGraph n).connectedComponentOf v.val
+      v.property).property.isInducedSubgraph
+  have hlinkC : C.linkEdgeSet x.val y.val =
+      (if x.val.2 ≠ y.val.2 then {v.val.1} else ∅) := by
     ext e; simp only [mem_linkEdgeSet_iff]
-    have hiff : C.IsLink e x.1 y.1 ↔ (matchingGraph n).IsLink e x.1 y.1 :=
-      ⟨fun h ↦ hC_ind.isLink_mono h, fun h ↦ hC_ind.isLink_of_mem_mem h x.2 y.2⟩
-    rw [hiff, matchingGraph_isLink, (hVC x.1).mp x.2, (hVC y.1).mp y.2]
-    by_cases hxy : x.1.2 ≠ y.1.2 <;> simp [hxy, eq_comm]
-  have hlinkS : singleEdgeGraph.linkEdgeSet (φ x).1 (φ y).1 =
-      (if x.1.2 ≠ y.1.2 then {()} else ∅) := by
+    have hiff : C.IsLink e x.val y.val ↔ (matchingGraph n).IsLink e x.val y.val :=
+      ⟨fun h ↦ hC_ind.isLink_mono h, fun h ↦ hC_ind.isLink_of_mem_mem h x.property y.property⟩
+    rw [hiff, matchingGraph_isLink, (hVC x.val).mp x.property, (hVC y.val).mp y.property]
+    by_cases hxy : x.val.2 ≠ y.val.2 <;> simp [hxy, eq_comm]
+  have hlinkS : singleEdgeGraph.linkEdgeSet (φ x).val (φ y).val =
+      (if x.val.2 ≠ y.val.2 then {()} else ∅) := by
     ext e
-    have hphi : ∀ u : V(C), (φ u).1 = xor u.1.2 v.1.2 := fun _ ↦ rfl
+    have hphi : ∀ u : V(C), (φ u).val = xor u.val.2 v.val.2 := fun _ ↦ rfl
     rw [mem_linkEdgeSet_iff, singleEdgeGraph_isLink, hphi x, hphi y]
     cases e
-    generalize x.1.2 = bx
-    generalize y.1.2 = by_
-    generalize v.1.2 = bv
+    generalize x.val.2 = bx
+    generalize y.val.2 = by_
+    generalize v.val.2 = bv
     cases bx <;> cases by_ <;> cases bv <;> simp
   rw [edgeMultiplicity_def, edgeMultiplicity_def, hlinkC, hlinkS]
-  by_cases hxy : x.1.2 ≠ y.1.2 <;> simp [hxy]
+  by_cases hxy : x.val.2 ≠ y.val.2 <;> simp [hxy]
 
 /-- **Explicit non-vacuity benchmark**: the sequence of `(n + 1)`-edge disjoint matching graphs on
 `2 * (n + 1)` vertices satisfies `TendstoLocallyInProb`, `TendstoLocallyWeakly`, component density
@@ -752,7 +768,7 @@ theorem exists_matching_localConvergence :
       (G n ()).empiricalRootedAvg (hloc n ()) f = f x₀ := fun n f ↦ by
     have : Finite V(G n ()) := (hfin n ()).to_subtype
     have hcongr : (fun v : V(G n ()) ↦
-        f (rootedComponentClass (G n ()) (hloc n ()) v.1 v.2)) = fun _ ↦ f x₀ := by
+        f (rootedComponentClass (G n ()) (hloc n ()) v.val v.property)) = fun _ ↦ f x₀ := by
       ext v; exact congrArg f (matchingGraph_rootedComponentClass_eq n v)
     simpa only [empiricalRootedAvg_def, hcongr] using
       (G n ()).empiricalRootedAvg_const (hne n ()) (hloc n ()) (f x₀)
@@ -800,11 +816,11 @@ theorem exists_matching_localConvergence :
   have hmax_le : ∀ n : ℕ, ((G n ()).maxComponentCard : ℝ) ≤ 2 := fun n ↦ by
     have : Finite V(G n ()) := (hfin n ()).to_subtype
     obtain ⟨C, hC⟩ := (G n ()).exists_connectedComponent_ncard_eq_maxComponentCard (hne n ())
-    obtain ⟨u, hu⟩ := C.2.nonempty
-    have huV : u ∈ V(G n ()) := C.2.le.vertexSet_mono hu
+    obtain ⟨u, hu⟩ := C.property.nonempty
+    have huV : u ∈ V(G n ()) := C.property.le.vertexSet_mono hu
     have hCu := C.eq_connectedComponentOf hu
-    have hfinC : V(C.1).Finite := (Set.toFinite V(G n ())).subset C.2.le.vertexSet_mono
-    have henc : V(C.1).encard = 2 := by
+    have hfinC : V(C.val).Finite := (Set.toFinite V(G n ())).subset C.property.le.vertexSet_mono
+    have henc : V(C.val).encard = 2 := by
       have h1 := matchingGraph_rootedComponentClass_eq n ⟨u, huV⟩
       have h2 := congrArg RootedMultigraphClass.componentENCard h1
       rwa [RootedMultigraphClass.componentENCard_rootedComponentClass, ← hCu, hx₀_card] at h2

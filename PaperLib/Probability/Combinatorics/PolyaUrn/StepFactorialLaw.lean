@@ -58,6 +58,12 @@ centered first-moment identity:
   `PaperLib.ProbabilityTheory.sum_mul_polyaStepProb`,
   `PaperLib.ProbabilityTheory.integral_id_polyaStepLaw`: Koźniewska's partial centered
   first-moment identity and exact mean $\frac{n a}{a + b}$.
+
+## References
+
+* Diana Meleşteu, Mihai N. Pascu, Nicolae R. Pascu, *Convex ordering of P\'{o}lya random
+  variables and monotonicity of the error estimate of Bernstein-Stancu operators*,
+  arXiv:2201.05870 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

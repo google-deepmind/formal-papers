@@ -78,6 +78,12 @@ solvability, together with standard SDC preconditioners (`IE`, `EE`, Weiser `LU`
   `SpectralDeferredCorrection.prod_one_sub_qDeltaMinSRFlex_inv_mul_collocation`: Euler, Weiser
   transpose-LU, and Čaklović–Lunet–Götschel–Ruprecht minimal-spectral-radius preconditioners and
   their non-stiff and stiff-limit nilpotency theorems.
+
+## References
+
+* Alex Brown, Joscha Fregin, Thomas Bendall, Thomas Melvin, Daniel Ruprecht, et al., *Fast-wave
+  slow-wave spectral deferred correction methods applied to the compressible Euler equations*,
+  arXiv:2505.15985 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -902,13 +908,12 @@ theorem qDeltaEE_apply_of_le {N : ℕ} (ξ : Fin N → ℝ) {m j : Fin N} (hmj :
     qDeltaEE ξ m m = 0 :=
   qDeltaEE_apply_of_le ξ le_rfl
 
-/-- `qDeltaEE ξ` is strictly lower triangular (`IsStrictlyBlockTriangular OrderDual.toDual`). -/
+/-- `qDeltaEE ξ` is strictly lower triangular (`StrictBlockTriangular OrderDual.toDual`). -/
 theorem isStrictlyLowerTriangular_qDeltaEE {N : ℕ} (ξ : Fin N → ℝ) :
-    (qDeltaEE ξ).IsStrictlyBlockTriangular OrderDual.toDual := by
-  rw [Matrix.isStrictlyBlockTriangular_iff]
+    (qDeltaEE ξ).StrictBlockTriangular OrderDual.toDual := by
   intro m j hnot
-  rw [OrderDual.toDual_lt_toDual] at hnot
-  exact qDeltaEE_apply_of_le ξ (not_lt.mp hnot)
+  rw [OrderDual.toDual_le_toDual] at hnot
+  exact qDeltaEE_apply_of_le ξ hnot
 
 /-- `qDeltaEE ξ` is lower triangular (`BlockTriangular OrderDual.toDual`). -/
 theorem isLowerTriangular_qDeltaEE {N : ℕ} (ξ : Fin N → ℝ) :
@@ -918,7 +923,7 @@ theorem isLowerTriangular_qDeltaEE {N : ℕ} (ξ : Fin N → ℝ) :
 /-- **Nilpotency of `qDeltaEE`**: `qDeltaEE ξ ^ N = 0`. -/
 theorem pow_qDeltaEE_eq_zero {N : ℕ} (ξ : Fin N → ℝ) :
     qDeltaEE ξ ^ N = 0 := by
-  simpa using (isStrictlyLowerTriangular_qDeltaEE ξ).pow_card_eq_zero
+  simpa using Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le (isStrictlyLowerTriangular_qDeltaEE ξ)
 
 /-- **Telescoping row sum of `qDeltaEE`**: for `0 < m.val`,
 `∑ j, qDeltaEE ξ m j = ξ m - ξ ⟨0, by omega⟩`. -/
@@ -1020,8 +1025,9 @@ theorem IsWeiserLU.one_sub_inv_mul_eq {N : ℕ} {Q L U : Matrix (Fin N) (Fin N) 
 theorem IsWeiserLU.isStrictlyUpperTriangular_one_sub_inv_mul {N : ℕ}
     {Q L U : Matrix (Fin N) (Fin N) ℝ} (h : IsWeiserLU Q L U) (hU : IsUnit U) :
     (1 - (qDeltaLU U)⁻¹ * Q).IsStrictlyUpperTriangular := by
-  rw [h.one_sub_inv_mul_eq hU, Matrix.isStrictlyUpperTriangular_iff_le]
+  rw [h.one_sub_inv_mul_eq hU]
   intro i j hji
+  change j ≤ i at hji
   rw [Matrix.sub_apply, Matrix.transpose_apply]
   rcases eq_or_lt_of_le hji with rfl | hlt
   · rw [Matrix.one_apply_eq, h.1.apply_diag, sub_self]
@@ -1032,7 +1038,8 @@ theorem IsWeiserLU.isStrictlyUpperTriangular_one_sub_inv_mul {N : ℕ}
 theorem IsWeiserLU.pow_one_sub_inv_mul_eq_zero {N : ℕ} {Q L U : Matrix (Fin N) (Fin N) ℝ}
     (h : IsWeiserLU Q L U) (hU : IsUnit U) :
     (1 - (qDeltaLU U)⁻¹ * Q) ^ N = 0 := by
-  simpa using (h.isStrictlyUpperTriangular_one_sub_inv_mul hU).pow_card_eq_zero
+  simpa using Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le
+    (h.isStrictlyUpperTriangular_one_sub_inv_mul hU)
 
 /-- **Concrete intended-domain Weiser `LU` witness on 2-stage Radau IIA (`M = 1`)**: the
 2-stage right Gauss–Radau collocation matrix `(ButcherTableau.radauRightCollocation 1).matrix`

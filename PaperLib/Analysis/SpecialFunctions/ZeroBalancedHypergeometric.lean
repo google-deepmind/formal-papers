@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
+public import Mathlib.Probability.Distributions.Beta
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
@@ -22,8 +23,9 @@ function `ordinaryHypergeometric` (`₂F₁`):
    and the contiguous derivative identity expressing `z * (1 - z) * deriv (₂F₁ a b c) z` in terms
    of `₂F₁ (a - 1) b c z` and `₂F₁ a b c z` without dividing by `a` (valid including at `a = 0`).
 2. **Gauss–Ramanujan zero-balanced asymptotics near `x = 1⁻` (`namespace Real`)**: for positive real
-   parameters `0 < a` and `0 < b`, we introduce `Real.eulerBeta` (`B(a, b) = Γ(a)Γ(b)/Γ(a + b)`)
-   and `Real.zeroBalancedConst` (`-2γ - ψ(a) - ψ(b)`), prove the quantitative bound
+   parameters `0 < a` and `0 < b`, we bridge `Real.eulerBeta` onto `ProbabilityTheory.beta`
+   (`B(a, b) = Γ(a)Γ(b)/Γ(a + b)`) and introduce `Real.zeroBalancedConst` (`-2γ - ψ(a) - ψ(b)`),
+   prove the quantitative bound
    `₂F₁(a, b; a + b; x) - (zeroBalancedConst a b - log(1 - x)) / eulerBeta a b =`
    `O((1 - x) * log(1 - x))` on `𝓝[<] 1`, deduce the zero-remainder limit, `+∞` divergence, and
    `(1 - x) ^ ε` polynomial damping (`0 < ε`), and provide the closed-form witness
@@ -37,10 +39,11 @@ function `ordinaryHypergeometric` (`₂F₁`):
   `Hypergeometric.ordinaryHypergeometric_contiguous_a`,
   `Hypergeometric.mul_one_sub_mul_deriv_ordinaryHypergeometric`,
   `Hypergeometric.deriv_ordinaryHypergeometric_eq_contiguous`.
-* `Real.eulerBeta`, `Real.eulerBeta_def`, `Real.eulerBeta_symm`, `Real.eulerBeta_pos`,
-  `Real.eulerBeta_one_one`, `Real.zeroBalancedConst`, `Real.zeroBalancedConst_def`,
-  `Real.zeroBalancedConst_symm`, `Real.zeroBalancedConst_add_one_left`,
-  `Real.zeroBalancedConst_one_one`, `Real.zeroBalancedConst_half_half`.
+* `Real.eulerBeta`, `Real.eulerBeta_eq_beta`, `Real.eulerBeta_def`, `Real.eulerBeta_symm`,
+  `Real.eulerBeta_pos`, `Real.eulerBeta_one_one`, `Real.zeroBalancedConst`,
+  `Real.zeroBalancedConst_def`, `Real.zeroBalancedConst_symm`,
+  `Real.zeroBalancedConst_add_one_left`, `Real.zeroBalancedConst_one_one`,
+  `Real.zeroBalancedConst_half_half`.
 * `Real.abs_ordinaryHypergeometric_zeroBalanced_sub_le`,
   `Real.isBigO_ordinaryHypergeometric_zeroBalanced`,
   `Real.tendsto_ordinaryHypergeometric_zeroBalanced_sub_div_zero`,
@@ -49,6 +52,11 @@ function `ordinaryHypergeometric` (`₂F₁`):
   `Real.ordinaryHypergeometric_one_one_two`,
   `Real.not_isBoundedUnder_ordinaryHypergeometric_zeroBalanced`,
   `Real.not_tendsto_rpow_zero_mul_ordinaryHypergeometric_zeroBalanced_zero`.
+
+## References
+
+* Zhen-Hang Yang, *Recurrence relations of coefficients involving hypergeometric function with
+  an application*, arXiv:2204.04709 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,8 +261,12 @@ end Hypergeometric
 
 namespace Real
 
-/-- Euler's real Beta function `B(a, b) = Γ(a) * Γ(b) / Γ(a + b)`. -/
-noncomputable def eulerBeta (a b : ℝ) : ℝ := Real.Gamma a * Real.Gamma b / Real.Gamma (a + b)
+/-- Euler's real Beta function `B(a, b) = Γ(a) * Γ(b) / Γ(a + b)`, factored onto Mathlib's
+`ProbabilityTheory.beta`. -/
+@[expose] noncomputable def eulerBeta (a b : ℝ) : ℝ := ProbabilityTheory.beta a b
+
+/-- Bridge equating `Real.eulerBeta` with Mathlib's canonical `ProbabilityTheory.beta`. -/
+theorem eulerBeta_eq_beta (a b : ℝ) : eulerBeta a b = ProbabilityTheory.beta a b := by rfl
 
 theorem eulerBeta_def (a b : ℝ) :
     eulerBeta a b = Real.Gamma a * Real.Gamma b / Real.Gamma (a + b) := by rfl
@@ -264,9 +276,8 @@ theorem eulerBeta_symm (a b : ℝ) : eulerBeta a b = eulerBeta b a := by
   rw [eulerBeta_def, eulerBeta_def, mul_comm (Real.Gamma a), add_comm a]
 
 /-- Positivity of Euler's Beta function `eulerBeta a b` for `0 < a` and `0 < b`. -/
-theorem eulerBeta_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : 0 < eulerBeta a b := by
-  rw [eulerBeta_def]; exact div_pos (mul_pos (Real.Gamma_pos_of_pos ha) (Real.Gamma_pos_of_pos hb))
-    (Real.Gamma_pos_of_pos (add_pos ha hb))
+theorem eulerBeta_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : 0 < eulerBeta a b :=
+  ProbabilityTheory.beta_pos ha hb
 
 /-- Unit-parameter evaluation `eulerBeta 1 1 = 1`. -/
 @[simp] theorem eulerBeta_one_one : eulerBeta 1 1 = 1 := by
@@ -299,17 +310,10 @@ theorem zeroBalancedConst_add_one_left {a : ℝ} (ha : 0 < a) (b : ℝ) :
 theorem zeroBalancedConst_one_one : zeroBalancedConst 1 1 = 0 := by
   rw [zeroBalancedConst_def, Real.digamma_one]; ring
 
-private lemma digamma_one_half_real :
-    Real.digamma (1 / 2) = -2 * Real.log 2 - Real.eulerMascheroniConstant := by
-  apply Complex.ofReal_injective
-  rw [← Complex.digamma_ofReal, show ((1 / 2 : ℝ) : ℂ) = (1 / 2 : ℂ) by push_cast; rfl,
-    Complex.digamma_one_half]
-  push_cast; rw [Complex.ofReal_log zero_le_two]; norm_num
-
 /-- Half-parameter evaluation `zeroBalancedConst (1 / 2) (1 / 2) = 4 * Real.log 2`. -/
 theorem zeroBalancedConst_half_half :
     zeroBalancedConst (1 / 2) (1 / 2) = 4 * Real.log 2 := by
-  rw [zeroBalancedConst_def, digamma_one_half_real]; ring
+  rw [zeroBalancedConst_def, Real.digamma_one_half]; ring
 
 section ZeroBalancedHelpers
 
@@ -578,15 +582,6 @@ private lemma regZeroBalSum_sub_zeroBalancedConst_add_nat {a b : ℝ} (ha : 0 < 
     rw [Nat.cast_succ, ← add_assoc]
     linarith [regZeroBalSum_add_one_left hak hb, zeroBalancedConst_add_one_left hak b]
 
-private lemma digamma_monotoneOn_Ioi : MonotoneOn Real.digamma (Set.Ioi (0 : ℝ)) := by
-  intro u hu v hv huv
-  rcases eq_or_lt_of_le huv with rfl | hlt
-  · exact le_rfl
-  · exact (convexOn_log_Gamma.le_slope_of_hasDerivAt hu hv hlt
-      (Real.hasDerivAt_log_Gamma (ne_neg_nat_of_pos hu))).trans
-      (convexOn_log_Gamma.slope_le_of_hasDerivAt hu hv hlt
-        (Real.hasDerivAt_log_Gamma (ne_neg_nat_of_pos hv)))
-
 private lemma antitoneOn_Gamma_div_Gamma_add {b : ℝ} (hb : 0 < b) :
     AntitoneOn (fun u : ℝ ↦ Real.Gamma u / Real.Gamma (u + b)) (Set.Ioi (0 : ℝ)) := by
   let g : ℝ → ℝ := fun u ↦ (Real.log ∘ Real.Gamma) u - (Real.log ∘ Real.Gamma) (u + b)
@@ -602,7 +597,7 @@ private lemma antitoneOn_Gamma_div_Gamma_add {b : ℝ} (hb : 0 < b) :
         (((Real.hasDerivAt_log_Gamma (ne_neg_nat_of_pos (add_pos hu hb))).comp u
           ((hasDerivAt_id u).add_const b)).congr_deriv (mul_one _))).hasDerivWithinAt
     · intro u hu; rw [interior_Ioi] at hu
-      exact sub_nonpos.mpr (digamma_monotoneOn_Ioi hu (add_pos hu hb) (by linarith))
+      exact sub_nonpos.mpr (Real.monotoneOn_digamma hu (add_pos hu hb) (by linarith))
   intro u hu v hv huv
   change Real.Gamma v / Real.Gamma (v + b) ≤ Real.Gamma u / Real.Gamma (u + b)
   have hge : ∀ w : ℝ, 0 < w → Real.exp (g w) = Real.Gamma w / Real.Gamma (w + b) := fun w hw ↦ by
@@ -666,10 +661,10 @@ private lemma regZeroBalSum_eq_zeroBalancedConst {a b : ℝ} (ha : 0 < a) (hb : 
     have hZ_low : zeroBalancedConst ((M : ℝ) + 1) b ≤
         zeroBalancedConst (a + ((N + 1 : ℕ) : ℝ)) b := by
       rw [zeroBalancedConst_def, zeroBalancedConst_def]
-      linarith [digamma_monotoneOn_Ioi haN_pos hM1_pos haN_le]
+      linarith [Real.monotoneOn_digamma haN_pos hM1_pos haN_le]
     have hZ_high : zeroBalancedConst (a + ((N + 1 : ℕ) : ℝ)) b ≤ zeroBalancedConst (M : ℝ) b := by
       rw [zeroBalancedConst_def, zeroBalancedConst_def]
-      linarith [digamma_monotoneOn_Ioi hM_pos haN_pos hM_le]
+      linarith [Real.monotoneOn_digamma hM_pos haN_pos hM_le]
     have hwidth : zeroBalancedConst (M : ℝ) b - zeroBalancedConst ((M : ℝ) + 1) b =
         1 / (M : ℝ) := by rw [zeroBalancedConst_add_one_left hM_pos b]; ring
     have hinv_le : 1 / (M : ℝ) ≤ 1 / ((N : ℝ) + 1) := by gcongr; exact_mod_cast hN1_le_M

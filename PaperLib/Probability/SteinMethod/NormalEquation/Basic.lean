@@ -41,6 +41,12 @@ continuous regularity estimates over `ProbabilityTheory.gaussianReal`.
   `ProbabilityTheory.contDiff_one_normalSteinSol_of_lipschitzWith`,
   `ProbabilityTheory.normalSteinOp_normalSteinSol_of_lipschitzWith`: bounded-test regularity bounds
   and `C¹` Lipschitz ODE.
+
+## References
+
+* Lê Văn Thành, Nguyen Ngoc Tu, *Non-uniform Berry--Esseen bounds for exchangeable pairs with
+  applications to the mean-field classical $N$-vector models and Jack measures*,
+  arXiv:2502.10804 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

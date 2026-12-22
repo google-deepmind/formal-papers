@@ -42,6 +42,11 @@ monomial expansion in the Gegenbauer basis.
 * `Polynomial.pow_eq_sum_gegenbauerPoly`, `Polynomial.pow_eq_sum_gegenbauerPoly_filter`.
 * `Polynomial.gegenbauerPoly_half_two`, `Polynomial.gegenbauerPoly_one_eq_chebyshevU`,
   `Polynomial.gegenbauerPoly_zero_param_succ`.
+
+## References
+
+* Keith Conrad, Ambar N. Sengupta, *Rotational Symmetries in Polynomial Rings*, arXiv:2101.03130
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

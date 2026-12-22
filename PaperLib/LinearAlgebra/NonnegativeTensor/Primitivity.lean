@@ -38,6 +38,11 @@ positivity, the Chang–Pearson–Zhang nonlinear map `T_𝒜`, primitivity, and
   `Hypermatrix.majorizationMatrix_shaoPow_pos_iff_pow_pos`: column positivity persistence, power
   invariance of primitivity, zero-nonzero pattern invariance, and matrix-power equivalence for
   majorization-supported hypermatrices.
+
+## References
+
+* Pingzhi Yuan, Zilong He, Lihua You, *A conjecture on the primitive degree of Tensors*,
+  arXiv:1310.8461 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

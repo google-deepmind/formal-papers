@@ -62,9 +62,15 @@ and sharpness / boundary-condition counterexamples:
   `TauCeti.not_exists_wirtinger_lt_const`,
   `TauCeti.not_wirtinger_without_boundary_zero`,
   `TauCeti.not_wirtinger_of_single_boundary_zero`
+
+## References
+
+* Iasson Karafyllis, Filippos Vokos, Miroslav Krstic, *Feedback Stabilization of Tank-Liquid
+  System with Robustness to Surface Tension*, arXiv:2301.01688 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -72,6 +78,10 @@ open Filter MeasureTheory Set TopologicalSpace intervalIntegral
 open scoped ContDiff ENNReal Interval Real Topology
 
 namespace TauCeti
+
+private local instance instIsFiniteMeasureIooIntervalWirtinger {a b : ℝ} :
+    IsFiniteMeasure (volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) :=
+  ⟨by simp⟩
 
 private theorem W1p.integrable_norm_gradient_sq {a b : ℝ}
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
@@ -86,9 +96,6 @@ section Bridges
 
 variable {a b : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-local instance {a b : ℝ} : IsFiniteMeasure (volume.restrict
-    ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) := ⟨by simp⟩
-
 /-- If a function `h : ℝ → ℝ` is continuous on `[a, b]` (`a < b`) and agrees almost everywhere
 on `(a, b)` with `u ∈ W^{1,p}(a, b)`, then `W1p.intervalRepresentativeL hab u` evaluates to `h x`
 at every point `x ∈ [a, b]`, including the endpoints. -/
@@ -98,7 +105,7 @@ theorem W1p.intervalRepresentativeL_apply_eq_of_continuousOn (hab : a < b)
     (hx : x ∈ Icc a b) :
     W1p.intervalRepresentativeL hab u ⟨x, hx⟩ = h x := by
   let w : C(Icc a b, ℝ) :=
-    ⟨fun t ↦ h t.1, hc.comp_continuous continuous_subtype_val fun t ↦ t.2⟩
+    ⟨fun t ↦ h t.val, hc.comp_continuous continuous_subtypeVal fun t ↦ t.property⟩
   have hrep : W1p.intervalRepresentativeL hab u = w := by
     refine (W1p.intervalRepresentativeL_eq_iff hab u w).2 ?_
     filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with t ht htI
@@ -106,8 +113,9 @@ theorem W1p.intervalRepresentativeL_apply_eq_of_continuousOn (hab : a < b)
     rfl
   exact congrArg (fun g : C(Icc a b, ℝ) ↦ g ⟨x, hx⟩) hrep
 
-/-- If `h : ℝ → ℝ` is continuous on `[a, b]` (`a < b`) and represents `u ∈ W^{1,p}(a, b)`, then its
-classical derivative `deriv h` agrees almost everywhere on `(a, b)` with `W1p.gradient u`. -/
+/-- If `h : ℝ → ℝ` is continuous on `[a, b]` (`a < b`) and represents `u ∈ W^{1,p}(a, b)`,
+then its classical derivative `deriv h` agrees almost everywhere on `(a, b)` with
+`W1p.gradient u`. -/
 theorem W1p.deriv_ae_eq_gradient_of_continuousOn (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) {h : ℝ → ℝ} (hc : ContinuousOn h (Icc a b))
     (hae : (W1p.value u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] h) :
@@ -117,15 +125,17 @@ theorem W1p.deriv_ae_eq_gradient_of_continuousOn (hab : a < b)
   have hd : HasDerivAt
       (fun t ↦ W1p.intervalRepresentativeL hab u (projIcc a b hab.le t)) (W1p.gradient u x) x :=
     hx (uIoc_of_le hab.le ▸ Ioo_subset_Ioc_self hxI)
-  have heq : (fun t ↦ W1p.intervalRepresentativeL hab u (projIcc a b hab.le t)) =ᶠ[𝓝 x] h := by
+  have heq :
+      (fun t ↦ W1p.intervalRepresentativeL hab u (projIcc a b hab.le t)) =ᶠ[𝓝 x] h := by
     filter_upwards [Ioo_mem_nhds hxI.1 hxI.2] with t ht
     have htIcc : t ∈ Icc a b := Ioo_subset_Icc_self ht
     simpa only [projIcc_of_mem hab.le htIcc] using
       W1p.intervalRepresentativeL_apply_eq_of_continuousOn hab u hc hae htIcc
   exact (hd.congr_of_eventuallyEq heq.symm).deriv
 
-/-- For `h : ℝ → ℝ` continuous on `[a, b]` (`a < b`) representing `u ∈ H¹(a, b)`, `(deriv h)^2` is
-interval integrable on `[a, b]` and its integral equals `∫ x in a..b, (W1p.gradient u x)^2`. -/
+/-- For `h : ℝ → ℝ` continuous on `[a, b]` (`a < b`) representing `u ∈ H¹(a, b)`,
+`(deriv h)^2` is interval integrable on `[a, b]` and its integral equals
+`∫ x in a..b, (W1p.gradient u x)^2`. -/
 theorem W1p.intervalIntegrable_deriv_sq_of_continuousOn (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) {h : ℝ → ℝ} (hc : ContinuousOn h (Icc a b))
     (hae : (W1p.value u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] h) :
@@ -145,7 +155,8 @@ theorem W1p.intervalIntegrable_deriv_sq_of_continuousOn (hab : a < b)
 
 /-- Any `C¹([a, b])` function (`a < b`) represents an element of `H¹(a, b)` whose weak gradient
 agrees almost everywhere on `(a, b)` with `deriv h`. -/
-theorem W1p.exists_of_contDiffOn_Icc (hab : a < b) {h : ℝ → ℝ} (hc : ContDiffOn ℝ 1 h (Icc a b)) :
+theorem W1p.exists_of_contDiffOn_Icc (hab : a < b) {h : ℝ → ℝ}
+    (hc : ContDiffOn ℝ 1 h (Icc a b)) :
     ∃ u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2,
       (W1p.value u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] h ∧
       (W1p.gradient u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] deriv h := by
@@ -167,9 +178,9 @@ theorem W1p.exists_of_contDiffOn_Icc (hab : a < b) {h : ℝ → ℝ} (hc : ContD
   have hd_memLp : MemLp (deriv h) 2 (volume.restrict (Ioo a b)) := hg_memLp.ae_eq hg_ae.symm
   exact hAC.exists_w1p_value_gradient_ae_eq hd_memLp
 
-/-- If `h : ℝ → ℝ` is continuous on `[a, b]` (`a < b`) and represents `w ∈ W^{2,p}(a, b)`, then its
-classical second derivative `iteratedDeriv 2 h` agrees almost everywhere on `(a, b)` with
-`x ↦ Wkp.iteratedGradient 1 w x 1`. -/
+/-- If `h : ℝ → ℝ` is continuous on `[a, b]` (`a < b`) and represents `w ∈ W^{2,p}(a, b)`,
+then its classical second derivative `iteratedDeriv 2 h` agrees almost everywhere on `(a, b)`
+with `x ↦ Wkp.iteratedGradient 1 w x 1`. -/
 theorem Wkp.iteratedDeriv_two_ae_eq_iteratedGradient_of_continuousOn (hab : a < b)
     (w : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p 2) {h : ℝ → ℝ} (hc : ContinuousOn h (Icc a b))
     (hae : (Wkp.value 2 w : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] h) :
@@ -190,7 +201,8 @@ theorem Wkp.iteratedDeriv_two_ae_eq_iteratedGradient_of_continuousOn (hab : a < 
   have hdG_ae : deriv G =ᵐ[volume.restrict (Ioo a b)] fun x ↦ Wkp.iteratedGradient 1 w x 1 := by
     have hG_cont : ContinuousOn G (Icc a b) :=
       ((Wkp.derivIntervalRepresentativeL hab w).continuous.comp continuous_projIcc).continuousOn
-    have hG_val : (W1p.value (Wkp.derivW1pL a b p w) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] G := by
+    have hG_val :
+        (W1p.value (Wkp.derivW1pL a b p w) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] G := by
       simpa only [Wkp.value_derivW1pL w] using
         Wkp.gradient_lowerOrder_ae_eq_derivIntervalRepresentativeL hab w
     exact (W1p.deriv_ae_eq_gradient_of_continuousOn hab (Wkp.derivW1pL a b p w)
@@ -207,9 +219,6 @@ end Bridges
 section Wirtinger
 
 variable {a b : ℝ}
-
-local instance {a b : ℝ} : IsFiniteMeasure (volume.restrict
-    ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) := ⟨by simp⟩
 
 private lemma integral_reflect_left {a b : ℝ} {g : ℝ → ℝ} :
     ∫ t in (2 * a - b)..a, g (2 * a - t) = ∫ s in a..b, g s := by
@@ -445,10 +454,11 @@ theorem integral_sq_le_wirtinger_of_hasDerivAt (hab : a < b) {v v' : ℝ → ℝ
     ∫ x in a..b, v x ^ 2 ≤ ((b - a) / Real.pi) ^ 2 * ∫ x in a..b, v' x ^ 2 := by
   have hv_cont : ContinuousOn v (Icc a b) := fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt
   have hv_AC : AbsolutelyContinuousOnInterval v a b := by
-    refine (uIcc_of_le hab.le ▸ hv_cont).absolutelyContinuousOnInterval_of_hasDerivAt_off_countable
-      countable_empty (fun x hx ↦ hv x (Ioo_subset_Icc_self (by
-        simpa only [uIoo, min_eq_left hab.le, max_eq_right hab.le] using hx.1)))
-      (hv'.intervalIntegrable_of_Icc hab.le)
+    refine
+      (uIcc_of_le hab.le ▸ hv_cont).absolutelyContinuousOnInterval_of_hasDerivAt_off_countable
+        countable_empty (fun x hx ↦ hv x (Ioo_subset_Icc_self (by
+          simpa only [uIoo, min_eq_left hab.le, max_eq_right hab.le] using hx.1)))
+        (hv'.intervalIntegrable_of_Icc hab.le)
   have hv'_sq : Integrable (fun x ↦ v' x ^ 2) (volume.restrict (Ioo a b)) :=
     (hv'.pow 2).integrableOn_Icc.mono_set Ioo_subset_Icc_self
   have hv'_meas : AEStronglyMeasurable v' (volume.restrict (Ioo a b)) :=
@@ -505,9 +515,6 @@ section ZeroMeanPoincare
 
 variable {a b : ℝ}
 
-local instance {a b : ℝ} : IsFiniteMeasure (volume.restrict
-    ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) := ⟨by simp⟩
-
 /-- **Elementary one-dimensional zero-mean Poincaré inequality on `(a, b)`** (`a < b`):
 for every `u ∈ H¹(a, b)` with mean `m = ⨍ y in a..b, W1p.value u y`,
 `∫ x in a..b, (W1p.value u x - m) ^ 2 ≤ (b - a) ^ 2 * ∫ x in a..b, W1p.gradient u x ^ 2`. -/
@@ -544,7 +551,8 @@ theorem W1p.integral_sub_average_sq_le_length_sq (hab : a < b)
         obtain ⟨c, hc, hc0⟩ := intermediate_value_Icc' hx.1
           ((hf_cont.sub continuous_const).continuousOn.mono (Icc_subset_Icc_right hx.2))
           ⟨hxle, h1.le⟩
-        exact hnone c ⟨(left_mem_Icc.2 hab.le).1.trans hc.1, hc.2.trans hx.2⟩ (sub_eq_zero.1 hc0)
+        exact hnone c ⟨(left_mem_Icc.2 hab.le).1.trans hc.1, hc.2.trans hx.2⟩
+          (sub_eq_zero.1 hc0)
       · have h1' : f a - m < 0 :=
           lt_of_le_of_ne (not_lt.1 h1) (sub_ne_zero.2 (hnone a (left_mem_Icc.2 hab.le)))
         right
@@ -554,7 +562,8 @@ theorem W1p.integral_sub_average_sq_le_length_sq (hab : a < b)
         obtain ⟨c, hc, hc0⟩ := intermediate_value_Icc hx.1
           ((hf_cont.sub continuous_const).continuousOn.mono (Icc_subset_Icc_right hx.2))
           ⟨h1'.le, hxge⟩
-        exact hnone c ⟨(left_mem_Icc.2 hab.le).1.trans hc.1, hc.2.trans hx.2⟩ (sub_eq_zero.1 hc0)
+        exact hnone c ⟨(left_mem_Icc.2 hab.le).1.trans hc.1, hc.2.trans hx.2⟩
+          (sub_eq_zero.1 hc0)
     rcases hpos_or_neg with hpos | hneg
     · have hlt := intervalIntegral.integral_pos (f := fun x ↦ f x - m) hab
         (by fun_prop)
@@ -593,9 +602,11 @@ theorem W1p.integral_sub_average_sq_le_length_sq (hab : a < b)
           pow_le_pow_left₀ hL_nn hcs_sqrt 2
       _ = (b - a) * ∫ t in a..b, W1p.gradient u t ^ 2 := by
           rw [mul_pow, Real.sq_sqrt (sub_nonneg.2 hab.le), Real.sq_sqrt hg2_nn]
-  have hpt : ∀ x ∈ Icc a b, (f x - m) ^ 2 ≤ (b - a) * ∫ t in a..b, W1p.gradient u t ^ 2 := by
+  have hpt :
+      ∀ x ∈ Icc a b, (f x - m) ^ 2 ≤ (b - a) * ∫ t in a..b, W1p.gradient u t ^ 2 := by
     intro x hx
-    have hftc := W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u ⟨xStar, hxStar⟩ ⟨x, hx⟩
+    have hftc :=
+      W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u ⟨xStar, hxStar⟩ ⟨x, hx⟩
     have hfx : f x - m = ∫ t in xStar..x, W1p.gradient u t := by
       dsimp only [f]
       rw [projIcc_of_mem hab.le hx, ← hxStar_eq]
@@ -606,7 +617,8 @@ theorem W1p.integral_sub_average_sq_le_length_sq (hab : a < b)
       rw [hfx, ← Real.norm_eq_abs]
       have hsub : uIoc xStar x ⊆ Ioc a b :=
         Ioc_subset_Ioc (le_min hxStar.1 hx.1) (max_le hxStar.2 hx.2)
-      calc ‖∫ t in xStar..x, W1p.gradient u t‖ ≤ ∫ t in Ι xStar x, ‖W1p.gradient u t‖ :=
+      calc ‖∫ t in xStar..x, W1p.gradient u t‖
+          ≤ ∫ t in Ι xStar x, ‖W1p.gradient u t‖ :=
             intervalIntegral.norm_integral_le_integral_norm_uIoc
         _ ≤ ∫ t in Ioc a b, ‖W1p.gradient u t‖ :=
             setIntegral_mono_set
@@ -635,7 +647,8 @@ theorem W1p.integral_sub_average_sq_le_length_sq (hab : a < b)
 
 /-- **Sharp one-dimensional Neumann Wirtinger inequality on `(a, b)`** (`a < b`):
 for every `u ∈ H¹(a, b)` with mean `m = ⨍ y in a..b, W1p.value u y`,
-`∫ x in a..b, (W1p.value u x - m) ^ 2 ≤ ((b - a) / π) ^ 2 * ∫ x in a..b, W1p.gradient u x ^ 2`.
+`∫ x in a..b, (W1p.value u x - m) ^ 2 ≤
+  ((b - a) / π) ^ 2 * ∫ x in a..b, W1p.gradient u x ^ 2`.
 Proved by even reflection onto `[2a - b, b]` and application of
 `TauCeti.integral_norm_sub_average_sq_le`. -/
 theorem W1p.integral_sub_average_sq_le_wirtinger (hab : a < b)
@@ -776,7 +789,8 @@ theorem W1p.integral_sub_const_sq_le_length_sq_of_integral_eq (hab : a < b)
 
 /-- **Sharp one-dimensional Neumann Wirtinger inequality with prescribed integral (`W1p` form)**:
 if `u ∈ H¹(a, b)` (`a < b`) satisfies `∫ x in a..b, W1p.value u x = (b - a) * c`, then
-`∫ x in a..b, (W1p.value u x - c) ^ 2 ≤ ((b - a) / π) ^ 2 * ∫ x in a..b, W1p.gradient u x ^ 2`. -/
+`∫ x in a..b, (W1p.value u x - c) ^ 2 ≤
+  ((b - a) / π) ^ 2 * ∫ x in a..b, W1p.gradient u x ^ 2`. -/
 theorem W1p.integral_sub_const_sq_le_wirtinger_of_integral_eq (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) {c : ℝ}
     (hint : ∫ x in a..b, (W1p.value u : ℝ → ℝ) x = (b - a) * c) :
@@ -787,7 +801,8 @@ theorem W1p.integral_sub_const_sq_le_wirtinger_of_integral_eq (hab : a < b)
 
 /-- **Sharp one-dimensional Neumann Wirtinger inequality (`C¹([a, b])` form)** (`a < b`):
 if `h ∈ C¹([a, b])`, then
-`∫ x in a..b, (h x - ⨍ y in a..b, h y) ^ 2 ≤ ((b - a) / π) ^ 2 * ∫ x in a..b, deriv h x ^ 2`. -/
+`∫ x in a..b, (h x - ⨍ y in a..b, h y) ^ 2 ≤
+  ((b - a) / π) ^ 2 * ∫ x in a..b, deriv h x ^ 2`. -/
 theorem integral_sub_average_sq_le_wirtinger_of_contDiffOn (hab : a < b) {h : ℝ → ℝ}
     (hc : ContDiffOn ℝ 1 h (Icc a b)) :
     ∫ x in a..b, (h x - ⨍ y in a..b, h y) ^ 2 ≤
@@ -876,7 +891,8 @@ private lemma sin_half_pi_sq_integral {a b : ℝ} {n : ℕ} (hab : a < b) (hn : 
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
   have hfreq : freq ≠ 0 := by positivity
   let Φ : ℝ → ℝ := fun x ↦ (x - a) / 2 - Real.sin (2 * freq * (x - a)) / (4 * freq)
-  have hderiv : ∀ x ∈ uIcc a b, HasDerivAt Φ (Real.sin (freq * (x - a)) ^ 2) x := fun x _ ↦ by
+  have hderiv :
+      ∀ x ∈ uIcc a b, HasDerivAt Φ (Real.sin (freq * (x - a)) ^ 2) x := fun x _ ↦ by
     have hlin : HasDerivAt (fun t ↦ 2 * freq * (t - a)) (2 * freq) x := by
       convert ((hasDerivAt_id' x).sub_const a).const_mul (2 * freq) using 1
       ring

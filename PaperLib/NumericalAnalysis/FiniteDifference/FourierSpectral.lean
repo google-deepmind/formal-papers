@@ -50,6 +50,12 @@ in `PaperLib.Analysis.Fourier.CyclicPlancherel`:
   `Matrix.fourierDiffMatrix2_mulVec_nyquistVec`, `Matrix.le_norm_fourierDiffCLM2_of_even`,
   `Matrix.norm_fourierDiffCLM2_of_even`, `Matrix.fourierSpectral_two_witness`,
   `Matrix.fourierSpectral_three_witness`, `Matrix.fourierSpectral_four_witness`.
+
+## References
+
+* César Herrera, John Driscoll, Sigal Gottlieb, Zachary J. Grant, Tej Sai Kakumanu, et al.,
+  *Performance Evaluation of Stabilized Corrections for Mixed Precision Runge--Kutta Methods*,
+  arXiv:2607.10967 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

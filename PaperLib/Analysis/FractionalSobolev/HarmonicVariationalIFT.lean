@@ -8,7 +8,10 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.InnerProductSpace.Variational.Fredholm
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Spectral Bifurcation, Truncated Maximum Principle, Nemytskii `C¹` Calculus, and Resolvents
@@ -30,6 +33,12 @@ strictly under standard Lean axioms (`[propext, Classical.choice, Quot.sound]`):
 * `TauCeti.RealFracSobolev.IsSubcritNemytskiiKernel`, `nemytskiiMap`, `nemytskiiDerivCLM`,
   `continuous_nemytskiiDerivCLM`, `hasStrictFDerivAt_nemytskiiMap`, `harmonicDualOfLpConj`,
   `harmonicShiftedResolventLpQ`, `harmonicResolventLpQ`.
+
+## References
+
+* Hichem Hajaiej, Linjie Song, *Comment on the Uniqueness of the Ground State Solutions of a
+  Fractional NLS with a Harmonic Potential*, arXiv:2209.05389 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -837,7 +846,8 @@ theorem toLp_conj_bound {q : ℝ} (hq : 2 < q) [Fact (1 ≤ ENNReal.ofReal q)]
       ← Real.rpow_mul hC, mul_one_div_cancel hq'_pos.ne', Real.rpow_one] at hrp
     exact hrp.trans ((mul_le_mul_of_nonneg_left hhold bot_le).trans_eq
       (by rw [← ENNReal.ofReal_mul hC, mul_assoc]))
-  have hmem : MemLp f (ENNReal.ofReal q') volume := hel_le.trans_lt ENNReal.ofReal_lt_top
+  have hmem : MemLp f (ENNReal.ofReal q') volume :=
+    (memLp_iff_eLpNorm_of_ne_zero hq'_ne0).mpr (hel_le.trans_lt ENNReal.ofReal_lt_top)
   refine ⟨hmem, ?_⟩
   rw [Lp.norm_toLp]
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) hel_le
@@ -1033,7 +1043,8 @@ private lemma norm_holder_triple_bound {q : ℝ} (hq : 2 < q) [Fact (1 ≤ ENNRe
         ← Real.rpow_mul hC₀, mul_one_div_cancel hq'_pos.ne', Real.rpow_one] at hrp
       exact hrp.trans ((mul_le_mul_of_nonneg_left hh_comb bot_le).trans_eq
         (by rw [← ENNReal.ofReal_mul hC₀]; ring_nf))
-    have hmem : MemLp f (ENNReal.ofReal q') volume := hel_le.trans_lt ENNReal.ofReal_lt_top
+    have hmem : MemLp f (ENNReal.ofReal q') volume :=
+      (memLp_iff_eLpNorm_of_ne_zero hq'_ne0).mpr (hel_le.trans_lt ENNReal.ofReal_lt_top)
     refine ⟨hmem, ?_⟩
     rw [Lp.norm_toLp]
     exact ENNReal.toReal_le_of_le_ofReal (by positivity) hel_le

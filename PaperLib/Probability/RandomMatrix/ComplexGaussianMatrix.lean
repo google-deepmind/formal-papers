@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Vec
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
+public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -25,6 +26,7 @@ import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Support
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Transforms
+import TauCeti.Probability.RandomMatrices.Ginibre.Invariant
 
 /-!
 # Complex Matrix-Normal Proper Gaussian Laws and Moments
@@ -56,6 +58,12 @@ matrix moments (`ProbabilityTheory.integral_id_complexGaussianMatrix`,
   `ProbabilityTheory.integral_conjTranspose_mul_complexGaussianMatrix`,
   `ProbabilityTheory.integral_conjTranspose_mul_complexGaussianMatrix_zero`,
   `ProbabilityTheory.integral_conjTranspose_mul_stdComplexGaussianMatrix`
+
+## References
+
+* Kangda Zhi, Cunhua Pan, Hong Ren, Kezhi Wang, *Ergodic Rate Analysis of Reconfigurable
+  Intelligent Surface-Aided Massive MIMO Systems with ZF Detectors*, arXiv:2107.07925 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -123,7 +131,8 @@ instance isProbabilityMeasure_stdComplexGaussianMatrix (M K : ℕ) : IsProbabili
         rowProb Sigma).toMeasure) = fun Sigma ↦ Measure.pi fun _ : Fin M ↦
         properComplexGaussianMeasure (0 : Fin K → ℂ) Sigma :=
         (by funext Sigma; rw [ProbabilityMeasure.toMeasure_pi]; rfl) ; rw [← heq]; exact
-        TauCeti.MeasureTheory.measurable_probabilityMeasure_pi_const_toMeasure (m := M) rowProb hrow
+        TauCeti.MeasureTheory.measurable_probabilityMeasure_pi_const_toMeasure
+          (ι := Fin M) rowProb hrow
   have hpiFin : Measurable fun Sigma : Matrix (Fin K) (Fin K) ℂ ↦ (⟨Measure.pi fun _ : Fin M ↦
       properComplexGaussianMeasure (0 : Fin K → ℂ) Sigma, inferInstance⟩ : FiniteMeasure (Fin M →
       Fin K → ℂ)) := hpi.subtype_mk; have hf : Measurable (Function.uncurry fun (m : Matrix (Fin M)
@@ -488,6 +497,26 @@ private noncomputable def vecConjMeasurableEquiv (M K : ℕ) : Matrix (Fin M) (F
   measurable_toFun := measurable_vec_conjTranspose M K
   measurable_invFun := Measurable.of_eval_matrix _ fun r c ↦ continuous_star.measurable.comp
       (measurable_pi_apply (r, c))
+
+/-- The centered unit-covariance complex matrix-normal law `complexGaussianMatrix M K 0 1`
+coincides with `TauCeti.Probability.ginibreComplex M K`. -/
+theorem complexGaussianMatrix_zero_one (M K : ℕ) :
+    complexGaussianMatrix M K 0 1 = ginibreComplex M K := by
+  have h1 : (complexGaussianMatrix M K 0 1).map (vecConjMeasurableEquiv M K) =
+      properComplexGaussianMeasure (0 : Fin M × Fin K → ℂ) 1 :=
+    map_vec_conjTranspose_stdComplexGaussianMatrix M K
+  have h2 : (ginibreComplex M K).map (vecConjMeasurableEquiv M K) =
+      properComplexGaussianMeasure (0 : Fin M × Fin K → ℂ) 1 := by
+    have hct : Measurable
+        (Matrix.conjTranspose : Matrix (Fin M) (Fin K) ℂ → Matrix (Fin K) (Fin M) ℂ) :=
+      Measurable.of_eval_matrix _ fun _ _ ↦ continuous_star.measurable.comp Matrix.measurable_apply
+    have hvec : Measurable (Matrix.vec : Matrix (Fin K) (Fin M) ℂ → Fin M × Fin K → ℂ) :=
+      measurable_pi_iff.mpr fun _ ↦ Matrix.measurable_apply
+    change (ginibreComplex M K).map (Matrix.vec ∘ Matrix.conjTranspose) = _
+    rw [← Measure.map_map hvec hct, map_conjTranspose_ginibreComplex M K,
+      map_vec_ginibreComplex K M]
+  have hinv := congrArg (Measure.map (vecConjMeasurableEquiv M K).symm) (h1.trans h2.symm)
+  simpa [Measure.map_map, MeasurableEquiv.symm_comp_self] using hinv
 
 @[local fun_prop] private lemma measurable_matrix_mul_right {M K p : ℕ}
     (R : Matrix (Fin K) (Fin p) ℂ) : Measurable (fun X : Matrix (Fin M) (Fin K) ℂ ↦ X * R) := by

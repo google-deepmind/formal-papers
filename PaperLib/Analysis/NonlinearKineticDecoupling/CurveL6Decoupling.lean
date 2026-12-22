@@ -21,13 +21,13 @@ $1 \le p \le \infty$.
 
 ## Source correspondence
 
-* `\label{subsec:nkd-planar-curve-l6-decoupling}`:
+*
   `MeasureTheory.curveDec6_broad_narrow`, `MeasureTheory.exists_curveDec6_bound`,
   `MeasureTheory.decoupling_of_covered_intervals`
-* `\label{thm:nkd-planar-curve-l6-decoupling}`:
+*
   `MeasureTheory.curveDec6_broad_narrow`, `MeasureTheory.exists_curveDec6_bound`,
   `MeasureTheory.decoupling_of_covered_intervals`
-* `\label{thm:bdh-curved-hypersurface-decoupling}`:
+*
   `MeasureTheory.exists_curveDec6_bound`, `MeasureTheory.decoupling_of_covered_intervals`
 -/
 
@@ -77,7 +77,7 @@ theorem curveDec6_broad_narrow {c_eta M : ℝ} {K n : ℕ} (hK : 1 ≤ K) (hn : 
   have hFr_m : ∀ r : Fin (K ^ 1), AEStronglyMeasurable (Fr r) volume := fun r ↦
     Finset.aestronglyMeasurable_sum _ fun j _ ↦ (hf j).1.aestronglyMeasurable
   let sepPairs : Finset (Fin (K ^ 1) × Fin (K ^ 1)) :=
-    (Finset.univ ×ˢ Finset.univ).filter fun p ↦ 2 ≤ Int.natAbs ((p.1.1 : ℤ) - (p.2.1 : ℤ))
+    (Finset.univ ×ˢ Finset.univ).filter fun p ↦ 2 ≤ Int.natAbs ((p.1.val : ℤ) - (p.2.val : ℤ))
   have hpt : ∀ x : EuclideanSpace ℝ (Fin 2),
       ‖(∑ j : Fin (K ^ n), f j) x‖ₑ ≤
         3 * (∑ r : Fin (K ^ 1), ‖Fr r x‖ₑ ^ (6 : ℝ)) ^ (1 / (6 : ℝ)) +
@@ -87,9 +87,9 @@ theorem curveDec6_broad_narrow {c_eta M : ℝ} {K n : ℕ} (hK : 1 ≤ K) (hn : 
       ⟨⟨0, by simp; omega⟩, Finset.mem_univ _⟩
     obtain ⟨r₀, _, hr₀_max⟩ := Finset.exists_max_image Finset.univ (fun r ↦ ‖Fr r x‖ₑ) hK1_ne
     let S₁ : Finset (Fin (K ^ 1)) :=
-      Finset.univ.filter fun r ↦ Int.natAbs ((r.1 : ℤ) - (r₀.1 : ℤ)) ≤ 1
+      Finset.univ.filter fun r ↦ Int.natAbs ((r.val : ℤ) - (r₀.val : ℤ)) ≤ 1
     let S₂ : Finset (Fin (K ^ 1)) :=
-      Finset.univ.filter fun r ↦ ¬ Int.natAbs ((r.1 : ℤ) - (r₀.1 : ℤ)) ≤ 1
+      Finset.univ.filter fun r ↦ ¬ Int.natAbs ((r.val : ℤ) - (r₀.val : ℤ)) ≤ 1
     have htri : ‖(∑ j : Fin (K ^ n), f j) x‖ₑ ≤ ∑ r : Fin (K ^ 1), ‖Fr r x‖ₑ := by
       rw [hsum_eq, Finset.sum_apply]
       exact eNorm_sum_le _ _
@@ -120,7 +120,7 @@ theorem curveDec6_broad_narrow {c_eta M : ℝ} {K n : ℕ} (hK : 1 ≤ K) (hn : 
         rcases Finset.mem_map.mp hp with ⟨r, hr, rfl⟩
         simp only [S₂, Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hr
         simp only [sepPairs, emb, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and]
-        change 2 ≤ Int.natAbs ((r.1 : ℤ) - (r₀.1 : ℤ))
+        change 2 ≤ Int.natAbs ((r.val : ℤ) - (r₀.val : ℤ))
         omega
       calc ∑ r ∈ S₂, ‖Fr r x‖ₑ
           ≤ ∑ r ∈ S₂, ‖Fr r x‖ₑ ^ (1 / (3 : ℝ)) * ‖Fr r₀ x‖ₑ ^ (2 / (3 : ℝ)) := by

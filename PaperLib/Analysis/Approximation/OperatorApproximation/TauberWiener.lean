@@ -56,6 +56,8 @@ inner product spaces and Euclidean spaces `EuclideanSpace ℝ (Fin d)`.
   143–195. DOI: `10.1017/s0962492900002919`.
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren der mathematischen
   Wissenschaften, Springer, Berlin, 1993. DOI: `10.1007/978-3-662-02888-9`.
+* Zecheng Zhang, Wing Tat Leung, Hayden Schaeffer, *BelNet: Basis enhanced learning, a mesh-free
+  neural operator*, arXiv:2212.07336 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,8 +263,8 @@ theorem isTauberWiener_iff_dense_of_continuous {g : ℝ → ℝ} (hg : Continuou
       rw [dist_eq_norm]
       refine (ContinuousMap.norm_lt_iff (u - f) hε).mpr fun x ↦ ?_
       have hux : u x = ridgeComb g c lam θ (x : ℝ) := by
-        simp [u, atom, ContinuousMap.coe_sum]
-      rw [ContinuousMap.sub_apply, Real.norm_eq_abs, hux, abs_sub_comm]
+        simp [u, atom]
+      rw [sub_apply, Real.norm_eq_abs, hux, abs_sub_comm]
       exact happrox x
     exact ⟨u, hdist, hu_mem⟩
   · let atom : ℝ × ℝ → C(Set.Icc a b, ℝ) := fun p ↦
@@ -277,9 +279,9 @@ theorem isTauberWiener_iff_dense_of_continuous {g : ℝ → ℝ} (hg : Continuou
       · exact ⟨0, 0, 0, 0, fun x ↦ by simp⟩
       · rintro v₁ v₂ _ _ ⟨M, c₁, l₁, θ₁, h₁⟩ ⟨N, c₂, l₂, θ₂, h₂⟩
         exact ⟨M + N, Fin.append c₁ c₂, Fin.append l₁ l₂, Fin.append θ₁ θ₂, fun x ↦ by
-          rw [ContinuousMap.add_apply, h₁ x, h₂ x, ridgeComb_append]⟩
+          rw [add_apply, h₁ x, h₂ x, ridgeComb_append]⟩
       · rintro α v _ ⟨N, c, l, θ, hv⟩
-        exact ⟨N, α • c, l, θ, fun x ↦ by rw [ContinuousMap.smul_apply, smul_eq_mul, hv x,
+        exact ⟨N, α • c, l, θ, fun x ↦ by rw [smul_apply, smul_eq_mul, hv x,
           ridgeComb_smul]⟩
     obtain ⟨N, c, lam, θ, hux⟩ := hu_rc
     refine ⟨N, c, lam, θ, fun x ↦ ?_⟩
@@ -407,19 +409,19 @@ theorem isTauberWiener_exp : IsTauberWiener Real.exp := by
     (show u ∈ Submodule.span ℝ (Set.range (expInnerAtom (Set.Icc a b))) from hu)
   let supp : Finset ℝ := coeff.support
   let e : Fin supp.card ≃ supp := (Fintype.equivFinOfCardEq (by simp)).symm
-  refine ⟨supp.card, fun i ↦ coeff (e i).1, fun i ↦ (e i).1, 0, fun x ↦ ?_⟩
-  have hux : u x = ridgeComb Real.exp (fun i ↦ coeff (e i).1) (fun i ↦ (e i).1) 0 (x : ℝ) := by
+  refine ⟨supp.card, fun i ↦ coeff (e i).val, fun i ↦ (e i).val, 0, fun x ↦ ?_⟩
+  have hux : u x = ridgeComb Real.exp (fun i ↦ coeff (e i).val) (fun i ↦ (e i).val) 0 (x : ℝ) := by
     rw [show u x = (coeff.sum fun w r ↦ r • expInnerAtom (Set.Icc a b) w) x by rw [hcoeff],
-      Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply, ← Finset.sum_coe_sort supp]
-    have hterm : ∑ w : supp, (coeff w.1 • expInnerAtom (Set.Icc a b) w.1) x =
-        ∑ w : supp, coeff w.1 * Real.exp (w.1 * (x : ℝ)) :=
+      Finsupp.sum, FunLike.coe_sum, Finset.sum_apply, ← Finset.sum_coe_sort supp]
+    have hterm : ∑ w : supp, (coeff w.val • expInnerAtom (Set.Icc a b) w.val) x =
+        ∑ w : supp, coeff w.val * Real.exp (w.val * (x : ℝ)) :=
       Finset.sum_congr rfl fun _ _ ↦ by simp [expInnerAtom, mul_comm]
     rw [hterm, ridgeComb_apply]
-    simpa using (Fintype.sum_equiv e (fun i ↦ coeff (e i).1 * Real.exp ((e i).1 * (x : ℝ)))
-      (fun w ↦ coeff w.1 * Real.exp (w.1 * (x : ℝ))) (fun _ ↦ rfl)).symm
+    simpa using (Fintype.sum_equiv e (fun i ↦ coeff (e i).val * Real.exp ((e i).val * (x : ℝ)))
+      (fun w ↦ coeff w.val * Real.exp (w.val * (x : ℝ))) (fun _ ↦ rfl)).symm
   rw [← hux, abs_sub_comm]
   have hlt := (ContinuousMap.norm_lt_iff (u - f) hε).mp huf x
-  rwa [ContinuousMap.sub_apply, Real.norm_eq_abs] at hlt
+  rwa [sub_apply, Real.norm_eq_abs] at hlt
 
 open scoped ContDiff in
 /-- **Smooth non-polynomial activations are Tauber–Wiener**: every `C^∞` function `g : ℝ → ℝ`
@@ -477,7 +479,7 @@ theorem isTauberWiener_of_contDiff_not_polynomial {g : ℝ → ℝ} (hg : ContDi
     ShallowNetwork.exists_eval_iteratedFDeriv_sub_lt_of_iteratedDeriv_ne_zero hg hderiv
       isOpen_univ hK (Set.subset_univ K) hψ hε
   refine ⟨N, P.weights, fun i ↦ (P.dirs i).ofLp 0, P.biases, fun x ↦ ?_⟩
-  have hmem : emb (x : ℝ) ∈ K := ⟨(x : ℝ), x.2, rfl⟩
+  have hmem : emb (x : ℝ) ∈ K := ⟨(x : ℝ), x.property, rfl⟩
   have h0 := hP 0 le_rfl (emb (x : ℝ)) hmem
   rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs] at h0
   have heval : ShallowNetwork.eval g P (emb (x : ℝ)) =
@@ -487,7 +489,8 @@ theorem isTauberWiener_of_contDiff_not_polynomial {g : ℝ → ℝ} (hg : ContDi
     rw [ShallowNetwork.ridgeAtom_def, EuclideanSpace.inner_eq_star_dotProduct]
     simp [emb, dotProduct, mul_comm]
   have hψ_eq : ψ (emb (x : ℝ)) = f x :=
-    congrArg f (Subtype.ext (by simp [emb, clamp, min_eq_right x.2.2, max_eq_right x.2.1]))
+    congrArg f (Subtype.ext
+        (by simp [emb, clamp, min_eq_right x.property.2, max_eq_right x.property.1]))
   rwa [heval, hψ_eq, abs_sub_comm] at h0
 
 open scoped ContDiff in
@@ -520,7 +523,7 @@ theorem isTauberWiener_relu : IsTauberWiener Real.relu := by
     Real.exists_reluRidgeNet_abs_sub_lt_of_isCompact (H := ℝ) isCompact_Icc hF.continuousOn hε
   refine ⟨N + 1, Fin.cons bias c, Fin.cons 0 w, Fin.cons 1 b_vec, fun x ↦ ?_⟩
   have hFx : F (x : ℝ) = f x :=
-    congrArg f (Subtype.ext (by simp [clamp, min_eq_right x.2.2, max_eq_right x.2.1]))
+    congrArg f (Subtype.ext (by simp [clamp, min_eq_right x.property.2, max_eq_right x.property.1]))
   have hnet : ridgeComb Real.relu (Fin.cons bias c) (Fin.cons 0 w) (Fin.cons 1 b_vec) (x : ℝ) =
       Real.reluRidgeNet c w b_vec bias (x : ℝ) := by
     rw [ridgeComb_apply, Real.reluRidgeNet_def, Fin.sum_univ_succ]
@@ -529,7 +532,7 @@ theorem isTauberWiener_relu : IsTauberWiener Real.relu := by
     congr 1
     exact Finset.sum_congr rfl fun i _ ↦ by ring_nf
   rw [hnet, ← hFx]
-  exact hbd (x : ℝ) x.2
+  exact hbd (x : ℝ) x.property
 
 /-- The positive-part activation `t ↦ max 0 t` is Tauber–Wiener. -/
 theorem isTauberWiener_max_zero : IsTauberWiener (fun t : ℝ ↦ max 0 t) := by
@@ -582,7 +585,7 @@ theorem isTauberWiener_heavisideStep : IsTauberWiener heavisideStep := by
   rcases hab.eq_or_lt with rfl | hab_lt
   · let x₀ : Set.Icc a a := ⟨a, Set.left_mem_Icc.mpr le_rfl⟩
     refine ⟨1, fun _ ↦ f x₀, 0, 0, fun x ↦ ?_⟩
-    have hx : x = x₀ := Subtype.ext (le_antisymm x.2.2 x.2.1); subst hx; simp [hε]
+    have hx : x = x₀ := Subtype.ext (le_antisymm x.property.2 x.property.1); subst hx; simp [hε]
   · obtain ⟨δ, hδ, huc⟩ := Metric.uniformContinuous_iff.mp
       (CompactSpace.uniformContinuous_of_continuous f.continuous) ε hε
     obtain ⟨M₀, hM₀⟩ := exists_nat_gt ((b - a) / δ)
@@ -600,33 +603,33 @@ theorem isTauberWiener_heavisideStep : IsTauberWiener heavisideStep := by
       ⟨max a (min b u), le_max_left a _, max_le hab_lt.le (min_le_left b u)⟩
     let t : ℕ → ℝ := fun k ↦ a + (k : ℝ) * h
     let seq : ℕ → ℝ := fun j ↦ f (proj (t j))
-    let c : Fin (M₀ + 1) → ℝ := Fin.cons (seq 0) (fun m : Fin M₀ ↦ seq (m.1 + 1) - seq m.1)
+    let c : Fin (M₀ + 1) → ℝ := Fin.cons (seq 0) (fun m : Fin M₀ ↦ seq (m.val + 1) - seq m.val)
     let lam : Fin (M₀ + 1) → ℝ := Fin.cons 0 (fun _ : Fin M₀ ↦ 1)
-    let θ : Fin (M₀ + 1) → ℝ := Fin.cons 0 (fun m : Fin M₀ ↦ -t (m.1 + 1))
+    let θ : Fin (M₀ + 1) → ℝ := Fin.cons 0 (fun m : Fin M₀ ↦ -t (m.val + 1))
     refine ⟨M₀ + 1, c, lam, θ, fun x ↦ ?_⟩
     let q : ℝ := ((x : ℝ) - a) / h
-    have hq0 : 0 ≤ q := div_nonneg (sub_nonneg.mpr x.2.1) hh.le
+    have hq0 : 0 ≤ q := div_nonneg (sub_nonneg.mpr x.property.1) hh.le
     let k : ℕ := min M₀ ⌊q⌋₊
     have hkM₀ : k ≤ M₀ := min_le_left _ _
     have hkM : k ≤ M := le_trans hkM₀ (Nat.le_succ M₀)
     have hk_fl : k ≤ ⌊q⌋₊ := min_le_right _ _
     have hstep : ∀ m : Fin M₀,
-        heavisideStep (1 * (x : ℝ) + -t (m.1 + 1)) = if m.1 < k then 1 else 0 := fun m ↦ by
+        heavisideStep (1 * (x : ℝ) + -t (m.val + 1)) = if m.val < k then 1 else 0 := fun m ↦ by
       rw [one_mul, ← sub_eq_add_neg]
       split_ifs with hmk
-      · have hm_le_q : ((m.1 + 1 : ℕ) : ℝ) ≤ q :=
+      · have hm_le_q : ((m.val + 1 : ℕ) : ℝ) ≤ q :=
           (Nat.le_floor_iff hq0).mp (le_trans (Nat.succ_le_of_lt hmk) hk_fl)
-        have htm_le : t (m.1 + 1) ≤ (x : ℝ) := by
+        have htm_le : t (m.val + 1) ≤ (x : ℝ) := by
           have := (le_div_iff₀ hh).mp hm_le_q; dsimp only [t]; linarith
         exact heavisideStep_of_nonneg (sub_nonneg.mpr htm_le)
-      · have hfl_le : ⌊q⌋₊ ≤ m.1 := by
+      · have hfl_le : ⌊q⌋₊ ≤ m.val := by
           rcases min_cases M₀ ⌊q⌋₊ with ⟨hmin, _⟩ | ⟨hmin, _⟩ <;> omega
-        have hfl_cast : (⌊q⌋₊ : ℝ) ≤ (m.1 : ℝ) := Nat.cast_le.mpr hfl_le
-        have hq_lt : q < ((m.1 + 1 : ℕ) : ℝ) := by
+        have hfl_cast : (⌊q⌋₊ : ℝ) ≤ (m.val : ℝ) := Nat.cast_le.mpr hfl_le
+        have hq_lt : q < ((m.val + 1 : ℕ) : ℝ) := by
           calc q < (⌊q⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one q
-            _ ≤ (m.1 : ℝ) + 1 := by linarith
-            _ = ((m.1 + 1 : ℕ) : ℝ) := by push_cast; ring
-        have hx_lt : (x : ℝ) < t (m.1 + 1) := by
+            _ ≤ (m.val : ℝ) + 1 := by linarith
+            _ = ((m.val + 1 : ℕ) : ℝ) := by push_cast; ring
+        have hx_lt : (x : ℝ) < t (m.val + 1) := by
           have := (div_lt_iff₀ hh).mp hq_lt; dsimp only [t]; linarith
         exact heavisideStep_of_neg (sub_neg.mpr hx_lt)
     have hcomb : ridgeComb heavisideStep c lam θ (x : ℝ) = seq k := by
@@ -634,11 +637,11 @@ theorem isTauberWiener_heavisideStep : IsTauberWiener heavisideStep := by
       simp only [c, lam, θ, Fin.cons_zero, Fin.cons_succ, zero_mul, add_zero,
         heavisideStep_of_nonneg le_rfl, mul_one]
       have hsum_eq : (∑ m : Fin M₀,
-          (seq (m.1 + 1) - seq m.1) * heavisideStep (1 * (x : ℝ) + -t (m.1 + 1))) =
+          (seq (m.val + 1) - seq m.val) * heavisideStep (1 * (x : ℝ) + -t (m.val + 1))) =
           ∑ j ∈ Finset.range k, (seq (j + 1) - seq j) := by
         calc (∑ m : Fin M₀,
-              (seq (m.1 + 1) - seq m.1) * heavisideStep (1 * (x : ℝ) + -t (m.1 + 1)))
-            = ∑ m : Fin M₀, (if m.1 < k then seq (m.1 + 1) - seq m.1 else 0) :=
+              (seq (m.val + 1) - seq m.val) * heavisideStep (1 * (x : ℝ) + -t (m.val + 1)))
+            = ∑ m : Fin M₀, (if m.val < k then seq (m.val + 1) - seq m.val else 0) :=
                 Finset.sum_congr rfl fun m _ ↦ by rw [hstep m]; split_ifs <;> ring
           _ = ∑ j ∈ Finset.range M₀, (if j < k then seq (j + 1) - seq j else 0) :=
                 Fin.sum_univ_eq_sum_range (fun j ↦ if j < k then seq (j + 1) - seq j else 0) M₀
@@ -664,7 +667,7 @@ theorem isTauberWiener_heavisideStep : IsTauberWiener heavisideStep := by
       rcases eq_or_lt_of_le hkM₀ with hk_eq | hk_lt
       · have htM : t (M₀ + 1) = b := by
           dsimp only [t]; change a + (M : ℝ) * h = b; rw [mul_div_cancel₀ (b - a) hMR.ne']; ring
-        rw [hk_eq, htM]; exact x.2.2
+        rw [hk_eq, htM]; exact x.property.2
       · have hkeq : k = ⌊q⌋₊ := min_eq_right_iff.mpr (by omega)
         have hq_lt : q < (k : ℝ) + 1 := by rw [hkeq]; exact Nat.lt_floor_add_one q
         have hmul_lt := (div_lt_iff₀ hh).mp hq_lt; dsimp only [t]; push_cast; linarith
@@ -803,22 +806,23 @@ private lemma exists_inner_ridge_approx_pointwise {g : ℝ → ℝ} (hg : IsTaub
     let m : ℕ := supp.card
     let e₀ : Fin m ≃ supp := (Fintype.equivFinOfCardEq (by simp [m])).symm
     let R : ℕ := m + 1; have hR : 0 < R := Nat.succ_pos m
-    let w : Fin R → H := Fin.cons 0 (fun j ↦ (e₀ j).1)
-    let α : Fin R → ℝ := Fin.cons 0 (fun j ↦ coeff (e₀ j).1)
+    let w : Fin R → H := Fin.cons 0 (fun j ↦ (e₀ j).val)
+    let α : Fin R → ℝ := Fin.cons 0 (fun j ↦ coeff (e₀ j).val)
     have hu_eq : ∀ x : K, u x = ∑ r : Fin R, α r * Real.exp ⟪w r, (x : H)⟫_ℝ := fun x ↦ by
       rw [Fin.sum_univ_succ]; simp only [α, w, Fin.cons_zero, Fin.cons_succ, zero_mul, zero_add]
       rw [show u x = (coeff.sum fun v c₀ ↦ c₀ • expInnerAtom K v) x by rw [hcoeff],
-        Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply, ← Finset.sum_coe_sort supp]
-      have hterm : ∑ v : supp, (coeff v.1 • expInnerAtom K v.1) x =
-          ∑ v : supp, coeff v.1 * Real.exp ⟪v.1, (x : H)⟫_ℝ :=
+        Finsupp.sum, FunLike.coe_sum, Finset.sum_apply, ← Finset.sum_coe_sort supp]
+      have hterm : ∑ v : supp, (coeff v.val • expInnerAtom K v.val) x =
+          ∑ v : supp, coeff v.val * Real.exp ⟪v.val, (x : H)⟫_ℝ :=
         Finset.sum_congr rfl fun _ _ ↦ by simp [expInnerAtom]
       rw [hterm]
-      exact (Fintype.sum_equiv e₀ (fun j ↦ coeff (e₀ j).1 * Real.exp ⟪(e₀ j).1, (x : H)⟫_ℝ)
-        (fun v ↦ coeff v.1 * Real.exp ⟪v.1, (x : H)⟫_ℝ) (fun _ ↦ rfl)).symm
+      exact (Fintype.sum_equiv e₀ (fun j ↦ coeff (e₀ j).val * Real.exp ⟪(e₀ j).val, (x : H)⟫_ℝ)
+        (fun v ↦ coeff v.val * Real.exp ⟪v.val, (x : H)⟫_ℝ) (fun _ ↦ rfl)).symm
     obtain ⟨B₀, hB₀⟩ := hK.isBounded.subset_closedBall (0 : H)
     let B : ℝ := max 0 B₀; have hB0 : 0 ≤ B := le_max_left 0 B₀
     have hK_norm : ∀ x : K, ‖(x : H)‖ ≤ B := fun x ↦
-      (by simpa [Metric.mem_closedBall, dist_zero_right] using hB₀ x.2 : ‖(x : H)‖ ≤ B₀).trans
+      (by simpa [Metric.mem_closedBall, dist_zero_right] using hB₀ x.property : ‖(x : H)‖ ≤
+          B₀).trans
         (le_max_right 0 B₀)
     let L : Fin R → ℝ := fun r ↦ ‖w r‖ * B
     have hL_nonneg : ∀ r : Fin R, 0 ≤ L r := fun r ↦ mul_nonneg (norm_nonneg (w r)) hB0
@@ -858,7 +862,7 @@ private lemma exists_inner_ridge_approx_pointwise {g : ℝ → ℝ} (hg : IsTaub
     rw [hflat]
     have hfu : |f x - u x| < η / 2 := by
       have h := (ContinuousMap.norm_lt_iff (u - f) (half_pos hη)).mp huf x
-      rwa [ContinuousMap.sub_apply, Real.norm_eq_abs, abs_sub_comm] at h
+      rwa [sub_apply, Real.norm_eq_abs, abs_sub_comm] at h
     have hug : |u x - ∑ r : Fin R, ∑ j : Fin (N r),
         c r j * g (lam r j * ⟪w r, (x : H)⟫_ℝ + θ r j)| < η / 2 := by
       rw [hu_eq x, ← Finset.sum_sub_distrib]
@@ -875,7 +879,7 @@ private lemma exists_inner_ridge_approx_pointwise {g : ℝ → ℝ} (hg : IsTaub
       (∑ r : Fin R, ∑ j : Fin (N r), c r j * g (lam r j * ⟪w r, (x : H)⟫_ℝ + θ r j))
     linarith
   · rw [Set.not_nonempty_iff_eq_empty] at hKne
-    exact ⟨1, Nat.one_pos, 0, 0, 0, fun x ↦ False.elim (by simpa [hKne] using x.2)⟩
+    exact ⟨1, Nat.one_pos, 0, 0, 0, fun x ↦ False.elim (by simpa [hKne] using x.property)⟩
 
 /-- **Multivariate Tauber–Wiener universal approximation on real inner product spaces**: for any
 Tauber–Wiener activation `g : ℝ → ℝ` (continuous or discontinuous, bounded or unbounded), any

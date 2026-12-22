@@ -22,11 +22,10 @@ arrangements to finite linear subspace arrangements cut out by integer defining 
    `K`-linear subspace `ker(M_K) ⊆ (Fin n → K)` for `M : Matrix (Fin r) (Fin n) ℤ`, and
    `intSubspaceArr K s M` / `intModComplement K s M` collect the subspace arrangement and its
    complement for an indexed family `M : ι → Σ r : ℕ, Matrix (Fin r) (Fin n) ℤ` over `s : Finset ι`.
-2. **Rank invariance across characteristics**: combining minor extraction
-   (`AlgebraicGeometry.exists_submatrix_det_ne_zero_of_le_rank`) with `Matrix.rank_of_det_ne_zero`,
-   any matrix `A : Matrix α β ℤ` satisfies `rank (A_F) ≤ rank (A_K)` whenever `[CharZero K]`,
-   and `rank (A_F) = rank (A_ℚ) = rank (A_ℝ)` whenever `ringChar F = 0 ∨ P₀ ≤ ringChar F` for an
-   explicit minor bound `P₀`.
+2. **Rank invariance across characteristics**: combining
+   `Matrix.le_rank_iff_exists_det_submatrix_ne_zero` and `Matrix.rank_map_le_rank_map_of_ker_le`,
+   any integer matrix `M : Matrix α β ℤ` satisfies `rank (M_F) = rank (M_ℚ) = rank (M_ℝ)` whenever
+   `ringChar F = 0 ∨ P₀ ≤ ringChar F` for an explicit minor bound `P₀`.
 3. **Athanasiadis's finite-field theorem for subspace arrangements**: when `ringChar F = 0` or
    `P₀ ≤ ringChar F`, equality of stacked intersection dimensions across all `I ⊆ s` yields a
    bounded-lattice order isomorphism `SubspaceFlat (intSubspaceArr ℝ s M) ≃o
@@ -40,10 +39,8 @@ arrangements to finite linear subspace arrangements cut out by integer defining 
 - `HyperplaneArrangement.intMatrixSubspace`, `HyperplaneArrangement.mem_intMatrixSubspace_iff`,
   `HyperplaneArrangement.intSubspaceArr`, `HyperplaneArrangement.intModComplement`: integer
   defining-matrix subspaces, finite arrangements, and complements.
-- `HyperplaneArrangement.le_rank_of_submatrix_det_ne_zero`,
-  `HyperplaneArrangement.rank_map_intCastRingHom_le`,
-  `HyperplaneArrangement.rank_map_intCastRingHom_eq_rat`: minor-rank lower bound and stability of
-  matrix rank across characteristic zero and sufficiently large field characteristic.
+- `HyperplaneArrangement.rank_map_intCastRingHom_eq_rat`: stability of integer matrix rank across
+  characteristic zero and sufficiently large field characteristic.
 - `HyperplaneArrangement.subspaceFlat_real_orderIso_mod`,
   `HyperplaneArrangement.charPolySubspace_eq_mod`,
   `HyperplaneArrangement.exists_charPolySubspace_eval_eq_natCard_modComplement_of_ringChar_ge`,
@@ -52,6 +49,12 @@ arrangements to finite linear subspace arrangements cut out by integer defining 
 - `HyperplaneArrangement.twoSkewLinesIntSubspaceArr`,
   `HyperplaneArrangement.twoIntersectingLinesIntArr`: non-vacuity and characteristic-`2`
   sharpness witnesses (`charPolySubspace = X^3 - 2X + 1` and `(X - 1)^2` failing at `ringChar = 2`).
+
+## References
+
+* Chaithra P, Shushma Rani, R. Venkatesh, *Marked multi-colorings and marked chromatic
+  polynomials of hypergraphs and subspace arrangements*, arXiv:2507.20847 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,46 +167,10 @@ private lemma intCast_ne_zero_of_ringChar_zero_or_natAbs_lt {F : Type*} [Field F
   · rwa [h, Int.cast_natCast]
   · rw [h, Int.cast_neg, Int.cast_natCast, neg_ne_zero]; exact hnat
 
-/-- If a `k × k` submatrix of `A : Matrix α β K` has nonzero determinant, then `k ≤ A.rank`. -/
-theorem le_rank_of_submatrix_det_ne_zero {K : Type*} [Field K] {α β : Type*} [Fintype β]
-    {A : Matrix α β K} {k : ℕ} {rows : Fin k → α} {cols : Fin k → β}
-    (hdet : (A.submatrix rows cols).det ≠ 0) : k ≤ A.rank := by
-  classical
-  have hrank : (A.submatrix rows cols).rank = k := by
-    simpa [Fintype.card_fin] using Matrix.rank_of_det_ne_zero hdet
-  exact hrank ▸ Matrix.rank_submatrix_le A rows cols
-
-/-- For any integer matrix `M` and any field `F` and characteristic-`0` field `K`,
-`(M.map (Int.castRingHom F)).rank ≤ (M.map (Int.castRingHom K)).rank`. -/
-theorem rank_map_intCastRingHom_le {F K : Type*} [Field F] [Field K] [CharZero K]
-    {α β : Type*} [Finite α] [Fintype β] (M : Matrix α β ℤ) :
-    (M.map (Int.castRingHom F)).rank ≤ (M.map (Int.castRingHom K)).rank := by
-  classical
-  set k := (M.map (Int.castRingHom F)).rank
-  obtain ⟨rows, cols, hdetF⟩ :=
-    Matrix.le_rank_iff_exists_det_submatrix_ne_zero.mp (le_refl k)
-  have hmapF : ((M.submatrix rows cols).map (Int.castRingHom F)).det ≠ 0 := by
-    simpa [Matrix.submatrix_map] using hdetF
-  have hdet_eqF : ((M.submatrix rows cols).map (Int.castRingHom F)).det =
-      (Int.castRingHom F) (M.submatrix rows cols).det :=
-    (RingHom.map_det (Int.castRingHom F) (M.submatrix rows cols)).symm
-  rw [hdet_eqF] at hmapF
-  have hdetZ : (M.submatrix rows cols).det ≠ 0 := fun h0 ↦
-    hmapF (by simp [h0])
-  have hdetK : ((M.map (Int.castRingHom K)).submatrix rows cols).det ≠ 0 := by
-    have h1 : ((M.submatrix rows cols).map (Int.castRingHom K)).det ≠ 0 := by
-      have hdet_eqK : ((M.submatrix rows cols).map (Int.castRingHom K)).det =
-          (Int.castRingHom K) (M.submatrix rows cols).det :=
-        (RingHom.map_det (Int.castRingHom K) (M.submatrix rows cols)).symm
-      rw [hdet_eqK]
-      exact Int.cast_ne_zero.mpr hdetZ
-    simpa [Matrix.submatrix_map] using h1
-  exact le_rank_of_submatrix_det_ne_zero hdetK
-
 /-- For any integer matrix `M`, there exists an explicit threshold `P₀ : ℕ` such that
 `(M.map (Int.castRingHom F)).rank = (M.map (Int.castRingHom ℚ)).rank` for every field `F` with
 `ringChar F = 0 ∨ P₀ ≤ ringChar F`. -/
-theorem rank_map_intCastRingHom_eq_rat.{u} {α β : Type*} [Finite α] [Fintype β]
+theorem rank_map_intCastRingHom_eq_rat.{u} {α β : Type*} [Finite α] [Finite β]
     (M : Matrix α β ℤ) :
     ∃ P₀ : ℕ, ∀ (F : Type u) [Field F], ringChar F = 0 ∨ P₀ ≤ ringChar F →
       (M.map (Int.castRingHom F)).rank = (M.map (Int.castRingHom ℚ)).rank := by
@@ -220,7 +187,11 @@ theorem rank_map_intCastRingHom_eq_rat.{u} {α β : Type*} [Finite α] [Fintype 
   have hdetZ : (M.submatrix rows cols).det ≠ 0 := fun h0 ↦
     hmapQ (by simp [h0])
   refine ⟨(M.submatrix rows cols).det.natAbs + 1, fun F _ hch ↦ ?_⟩
-  have hle : (M.map (Int.castRingHom F)).rank ≤ k := rank_map_intCastRingHom_le M
+  have hle : (M.map (Int.castRingHom F)).rank ≤ k :=
+    Matrix.rank_map_le_rank_map_of_ker_le M (Int.castRingHom F) (Int.castRingHom ℚ)
+      fun z hz ↦ by
+        rw [RingHom.mem_ker, eq_intCast, Int.cast_eq_zero] at hz
+        simp [hz]
   have hdetF_int : ((M.submatrix rows cols).det : F) ≠ 0 :=
     intCast_ne_zero_of_ringChar_zero_or_natAbs_lt hdetZ
       (hch.imp_right fun hge ↦ Nat.lt_of_succ_le hge)
@@ -232,7 +203,8 @@ theorem rank_map_intCastRingHom_eq_rat.{u} {α β : Type*} [Finite α] [Fintype 
       rw [hdet_eqF]
       exact hdetF_int
     simpa [Matrix.submatrix_map] using h1
-  exact le_antisymm hle (le_rank_of_submatrix_det_ne_zero hdetF)
+  exact le_antisymm hle
+    (Matrix.le_rank_iff_exists_det_submatrix_ne_zero.mpr ⟨rows, cols, hdetF⟩)
 
 end RankStability
 
@@ -242,8 +214,8 @@ section SubspaceFiniteFieldTheorem
 
 private def stackIntMatrices {ι : Type*} {n : ℕ}
     (M : ι → Σ r : ℕ, Matrix (Fin r) (Fin n) ℤ) (I : Finset ι) :
-    Matrix (Σ i : ↥I, Fin (M i.1).1) (Fin n) ℤ :=
-  fun p j ↦ (M p.1.1).2 p.2 j
+    Matrix (Σ i : ↥I, Fin (M i.val).1) (Fin n) ℤ :=
+  fun p j ↦ (M p.1.val).2 p.2 j
 
 private lemma ker_stackIntMatrices_eq_iInf (K : Type*) [Field K] {ι : Type*} {n : ℕ}
     (M : ι → Σ r : ℕ, Matrix (Fin r) (Fin n) ℤ) (I : Finset ι) :
@@ -256,7 +228,7 @@ private lemma ker_stackIntMatrices_eq_iInf (K : Type*) [Field K] {ι : Type*} {n
   · intro hv i hi r
     simpa [stackIntMatrices, Matrix.mulVec, dotProduct] using hv ⟨⟨i, hi⟩, r⟩
   · intro hv p
-    simpa [stackIntMatrices, Matrix.mulVec, dotProduct] using hv p.1.1 p.1.2 p.2
+    simpa [stackIntMatrices, Matrix.mulVec, dotProduct] using hv p.1.val p.1.property p.2
 
 private lemma rank_add_finrank_iInf (K : Type*) [Field K] {ι : Type*} {n : ℕ}
     (M : ι → Σ r : ℕ, Matrix (Fin r) (Fin n) ℤ) (I : Finset ι) :
@@ -264,7 +236,7 @@ private lemma rank_add_finrank_iInf (K : Type*) [Field K] {ι : Type*} {n : ℕ}
         finrank K ↥(⨅ i ∈ I, intMatrixSubspace K (M i).2) = n := by
   have h := LinearMap.finrank_range_add_finrank_ker
     ((stackIntMatrices M I).map (Int.castRingHom K)).mulVecLin
-  rw [ker_stackIntMatrices_eq_iInf, Module.finrank_fin_fun] at h
+  rw [Matrix.finrank_range_mulVecLin, ker_stackIntMatrices_eq_iInf, Module.finrank_fin_fun] at h
   exact h
 
 private lemma mem_subspaceFlatFinset_intSubspaceArr_iff (K : Type*) [Field K] {ι : Type*} {n : ℕ}
@@ -340,9 +312,9 @@ private lemma exists_finrank_iInf_eq_real.{u} {ι : Type*} {n : ℕ}
     exact hPR ℝ (Or.inl ringChar.eq_zero)
   have hI : ∀ I : ↥s.powerset, ∃ P : ℕ, ∀ (F : Type u) [Field F],
       ringChar F = 0 ∨ P ≤ ringChar F →
-      ((stackIntMatrices M I.1).map (Int.castRingHom F)).rank =
-        ((stackIntMatrices M I.1).map (Int.castRingHom ℚ)).rank := fun I ↦
-    rank_map_intCastRingHom_eq_rat.{u} (stackIntMatrices M I.1)
+      ((stackIntMatrices M I.val).map (Int.castRingHom F)).rank =
+        ((stackIntMatrices M I.val).map (Int.castRingHom ℚ)).rank := fun I ↦
+    rank_map_intCastRingHom_eq_rat.{u} (stackIntMatrices M I.val)
   choose P hP using hI
   refine ⟨s.powerset.attach.sup P, fun F _ hch I hIs ↦ ?_⟩
   have hmem : I ∈ s.powerset := Finset.mem_powerset.mpr hIs
@@ -385,37 +357,37 @@ theorem subspaceFlat_real_orderIso_mod.{u} {ι : Type*} {n : ℕ}
   let idxR : SubspaceFlat (intSubspaceArr ℝ s M) → ↥s.powerset := fun X ↦
     let h := (mem_subspaceFlatFinset_intSubspaceArr_iff ℝ s M).mp X.subspace_mem_subspaceFlatFinset
     ⟨Classical.choose h, Finset.mem_powerset.mpr (Classical.choose_spec h).1⟩
-  have hidxR : ∀ X, (⨅ i ∈ (idxR X).1, intMatrixSubspace ℝ (M i).2) = X.subspace := fun X ↦
+  have hidxR : ∀ X, (⨅ i ∈ (idxR X).val, intMatrixSubspace ℝ (M i).2) = X.subspace := fun X ↦
     (Classical.choose_spec
       ((mem_subspaceFlatFinset_intSubspaceArr_iff ℝ s M).mp X.subspace_mem_subspaceFlatFinset)).2
   let idxF : SubspaceFlat (intSubspaceArr F s M) → ↥s.powerset := fun Y ↦
     let h := (mem_subspaceFlatFinset_intSubspaceArr_iff F s M).mp Y.subspace_mem_subspaceFlatFinset
     ⟨Classical.choose h, Finset.mem_powerset.mpr (Classical.choose_spec h).1⟩
-  have hidxF : ∀ Y, (⨅ i ∈ (idxF Y).1, intMatrixSubspace F (M i).2) = Y.subspace := fun Y ↦
+  have hidxF : ∀ Y, (⨅ i ∈ (idxF Y).val, intMatrixSubspace F (M i).2) = Y.subspace := fun Y ↦
     (Classical.choose_spec
       ((mem_subspaceFlatFinset_intSubspaceArr_iff F s M).mp Y.subspace_mem_subspaceFlatFinset)).2
   let toF : SubspaceFlat (intSubspaceArr ℝ s M) → SubspaceFlat (intSubspaceArr F s M) :=
-    fun X ↦ SubspaceFlat.ofSubspace (⨅ i ∈ (idxR X).1, intMatrixSubspace F (M i).2)
+    fun X ↦ SubspaceFlat.ofSubspace (⨅ i ∈ (idxR X).val, intMatrixSubspace F (M i).2)
       ((mem_subspaceFlatFinset_intSubspaceArr_iff F s M).mpr
-        ⟨(idxR X).1, Finset.mem_powerset.mp (idxR X).2, rfl⟩)
+        ⟨(idxR X).val, Finset.mem_powerset.mp (idxR X).property, rfl⟩)
   let toR : SubspaceFlat (intSubspaceArr F s M) → SubspaceFlat (intSubspaceArr ℝ s M) :=
-    fun Y ↦ SubspaceFlat.ofSubspace (⨅ i ∈ (idxF Y).1, intMatrixSubspace ℝ (M i).2)
+    fun Y ↦ SubspaceFlat.ofSubspace (⨅ i ∈ (idxF Y).val, intMatrixSubspace ℝ (M i).2)
       ((mem_subspaceFlatFinset_intSubspaceArr_iff ℝ s M).mpr
-        ⟨(idxF Y).1, Finset.mem_powerset.mp (idxF Y).2, rfl⟩)
+        ⟨(idxF Y).val, Finset.mem_powerset.mp (idxF Y).property, rfl⟩)
   have hleft : ∀ X, toR (toF X) = X := fun X ↦ SubspaceFlat.ext <| by
-    have hX_F : (toF X).subspace = ⨅ i ∈ (idxR X).1, intMatrixSubspace F (M i).2 :=
+    have hX_F : (toF X).subspace = ⨅ i ∈ (idxR X).val, intMatrixSubspace F (M i).2 :=
       SubspaceFlat.subspace_ofSubspace _ _
-    have hF_eq : (⨅ i ∈ (idxF (toF X)).1, intMatrixSubspace F (M i).2) =
-        (⨅ i ∈ (idxR X).1, intMatrixSubspace F (M i).2) := (hidxF (toF X)).trans hX_F
-    have hR_eq := (heq_iff _ (idxF (toF X)).2 _ (idxR X).2).mpr hF_eq
+    have hF_eq : (⨅ i ∈ (idxF (toF X)).val, intMatrixSubspace F (M i).2) =
+        (⨅ i ∈ (idxR X).val, intMatrixSubspace F (M i).2) := (hidxF (toF X)).trans hX_F
+    have hR_eq := (heq_iff _ (idxF (toF X)).property _ (idxR X).property).mpr hF_eq
     dsimp only [toR]
     rw [SubspaceFlat.subspace_ofSubspace, hR_eq, hidxR]
   have hright : ∀ Y, toF (toR Y) = Y := fun Y ↦ SubspaceFlat.ext <| by
-    have hY_R : (toR Y).subspace = ⨅ i ∈ (idxF Y).1, intMatrixSubspace ℝ (M i).2 :=
+    have hY_R : (toR Y).subspace = ⨅ i ∈ (idxF Y).val, intMatrixSubspace ℝ (M i).2 :=
       SubspaceFlat.subspace_ofSubspace _ _
-    have hR_eq : (⨅ i ∈ (idxR (toR Y)).1, intMatrixSubspace ℝ (M i).2) =
-        (⨅ i ∈ (idxF Y).1, intMatrixSubspace ℝ (M i).2) := (hidxR (toR Y)).trans hY_R
-    have hF_eq := (heq_iff _ (idxR (toR Y)).2 _ (idxF Y).2).mp hR_eq
+    have hR_eq : (⨅ i ∈ (idxR (toR Y)).val, intMatrixSubspace ℝ (M i).2) =
+        (⨅ i ∈ (idxF Y).val, intMatrixSubspace ℝ (M i).2) := (hidxR (toR Y)).trans hY_R
+    have hF_eq := (heq_iff _ (idxR (toR Y)).property _ (idxF Y).property).mp hR_eq
     dsimp only [toF]
     rw [SubspaceFlat.subspace_ofSubspace, hF_eq, hidxF]
   refine ⟨{
@@ -429,11 +401,11 @@ theorem subspaceFlat_real_orderIso_mod.{u} {ι : Type*} {n : ℕ}
       dsimp only [toF]
       rw [SubspaceFlat.subspace_ofSubspace, SubspaceFlat.subspace_ofSubspace,
         ← hidxR X₁, ← hidxR X₂]
-      exact (hle_iff _ (idxR X₂).2 _ (idxR X₁).2).symm }, fun X ↦ ?_⟩
+      exact (hle_iff _ (idxR X₂).property _ (idxR X₁).property).symm }, fun X ↦ ?_⟩
   change finrank F ↥(toF X).subspace = finrank ℝ ↥X.subspace
   dsimp only [toF]
   rw [SubspaceFlat.subspace_ofSubspace,
-    hdim F hch (idxR X).1 (Finset.mem_powerset.mp (idxR X).2), hidxR X]
+    hdim F hch (idxR X).val (Finset.mem_powerset.mp (idxR X).property), hidxR X]
 
 private lemma mu_congr_orderIso_ff {α β : Type*} [PartialOrder α] [LocallyFiniteOrder α]
     [DecidableEq α] [PartialOrder β] [LocallyFiniteOrder β] [DecidableEq β]
@@ -579,10 +551,11 @@ private lemma natCard_intModComplement_twoSkewLinesMat (F : Type*) [Field F] [Fi
   let S : Finset (F × F × F) := Finset.univ.filter fun x : F × F × F ↦
     ¬ (x.2.1 = 0 ∧ x.2.2 = 0) ∧ ¬ (x.1 = 0 ∧ x.2.1 = 0)
   let e : ↥(intModComplement F Finset.univ twoSkewLinesMat) ≃ ↥S :=
-    { toFun := fun v ↦ ⟨(v.1 0, v.1 1, v.1 2), Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, (hiff v.1).mp v.2⟩⟩
-      invFun := fun y ↦ ⟨![y.1.1, y.1.2.1, y.1.2.2], (hiff ![y.1.1, y.1.2.1, y.1.2.2]).mpr
-        (Finset.mem_filter.mp y.2).2⟩
+    { toFun := fun v ↦ ⟨(v.val 0, v.val 1, v.val 2), Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, (hiff v.val).mp v.property⟩⟩
+      invFun := fun y ↦
+        ⟨![y.val.1, y.val.2.1, y.val.2.2],
+          (hiff ![y.val.1, y.val.2.1, y.val.2.2]).mpr (Finset.mem_filter.mp y.property).2⟩
       left_inv := fun v ↦ Subtype.ext <| funext fun i ↦ by fin_cases i <;> rfl
       right_inv := fun _ ↦ rfl }
   let A : Finset (F × F × F) := Finset.univ.filter fun x ↦ x.2.1 = 0 ∧ x.2.2 = 0
@@ -591,7 +564,7 @@ private lemma natCard_intModComplement_twoSkewLinesMat (F : Type*) [Field F] [Fi
     ext x; simp [S, A, B, not_or]
   have hA : A.card = Fintype.card F := by
     let eA : ↥A ≃ F :=
-      { toFun := fun x ↦ x.1.1
+      { toFun := fun x ↦ x.val.1
         invFun := fun c ↦ ⟨(c, 0, 0), by simp [A]⟩
         left_inv := fun x ↦ Subtype.ext <| by
           rcases x with ⟨⟨c, b, d⟩, hx⟩; simp [A] at hx; simp [hx.1, hx.2]
@@ -599,7 +572,7 @@ private lemma natCard_intModComplement_twoSkewLinesMat (F : Type*) [Field F] [Fi
     rw [← Fintype.card_coe A, Fintype.card_congr eA]
   have hB : B.card = Fintype.card F := by
     let eB : ↥B ≃ F :=
-      { toFun := fun x ↦ x.1.2.2
+      { toFun := fun x ↦ x.val.2.2
         invFun := fun c ↦ ⟨(0, 0, c), by simp [B]⟩
         left_inv := fun x ↦ Subtype.ext <| by
           rcases x with ⟨⟨a, b, c⟩, hx⟩; simp [B] at hx; simp [hx.1, hx.2]
@@ -694,10 +667,10 @@ theorem charPolySubspace_twoIntersectingLinesMat :
     let S : Finset (ZMod p × ZMod p) :=
       Finset.univ.filter fun x : ZMod p × ZMod p ↦ x.1 ≠ 0 ∧ x.1 ≠ 2 * x.2
     let e : ↥(intModComplement (ZMod p) Finset.univ twoIntersectingLinesMat) ≃ ↥S :=
-      { toFun := fun v ↦ ⟨(v.1 0, v.1 1), Finset.mem_filter.mpr
-          ⟨Finset.mem_univ _, (hiff v.1).mp v.2⟩⟩
-        invFun := fun y ↦ ⟨![y.1.1, y.1.2], (hiff ![y.1.1, y.1.2]).mpr
-          (Finset.mem_filter.mp y.2).2⟩
+      { toFun := fun v ↦ ⟨(v.val 0, v.val 1), Finset.mem_filter.mpr
+          ⟨Finset.mem_univ _, (hiff v.val).mp v.property⟩⟩
+        invFun := fun y ↦ ⟨![y.val.1, y.val.2], (hiff ![y.val.1, y.val.2]).mpr
+          (Finset.mem_filter.mp y.property).2⟩
         left_inv := fun v ↦ Subtype.ext <| funext fun i ↦ by fin_cases i <;> rfl
         right_inv := fun _ ↦ rfl }
     have hScard : S.card =
@@ -772,10 +745,10 @@ theorem not_exists_card_threshold_charPolySubspace_eval :
     simp [h2F]
   let S : Finset (F × F) := Finset.univ.filter fun x : F × F ↦ x.1 ≠ 0
   let e : ↥(intModComplement F Finset.univ twoIntersectingLinesMat) ≃ ↥S :=
-    { toFun := fun v ↦ ⟨(v.1 0, v.1 1), Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, (hiff v.1).mp v.2⟩⟩
-      invFun := fun y ↦ ⟨![y.1.1, y.1.2], (hiff ![y.1.1, y.1.2]).mpr
-        (Finset.mem_filter.mp y.2).2⟩
+    { toFun := fun v ↦ ⟨(v.val 0, v.val 1), Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, (hiff v.val).mp v.property⟩⟩
+      invFun := fun y ↦ ⟨![y.val.1, y.val.2], (hiff ![y.val.1, y.val.2]).mpr
+        (Finset.mem_filter.mp y.property).2⟩
       left_inv := fun v ↦ Subtype.ext <| funext fun i ↦ by fin_cases i <;> rfl
       right_inv := fun _ ↦ rfl }
   have hScard : S.card = (Fintype.card F - 1) * Fintype.card F := by

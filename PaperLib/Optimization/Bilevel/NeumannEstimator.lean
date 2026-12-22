@@ -44,6 +44,12 @@ smooth strongly-convex bilevel optimization (Ghadimi and Wang, 2018; Hong, Wai, 
   `Optimization.Bilevel.integral_neumannHypergradEst`,
   `Optimization.Bilevel.norm_surrogateHypergrad_sub_integral_neumannHypergradEst_le`,
   `Optimization.Bilevel.quadratic_neumann_bias_exact_real`.
+
+## References
+
+* Peiwen Qiu, Yining Li, Zhuqing Liu, Prashant Khanduri, Jia Liu, et al., *DIAMOND: Taming
+  Sample and Communication Complexities in Decentralized Bilevel Optimization*, arXiv:2212.02376
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

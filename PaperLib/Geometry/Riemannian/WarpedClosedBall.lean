@@ -46,6 +46,12 @@ via `TauCeti.WithMetric`.
 * `TauCeti.Manifold.warpedBallPolarMap`,
   `TauCeti.Manifold.isLocalRiemannianIsometry_warpedBallPolarMap`:
   polar local Riemannian isometry from `WarpedIntervalSphere` on `[a, R] × S^n` (`0 < a < R`).
+
+## References
+
+* Xiaohan Cai, *Uniqueness results for positive harmonic functions on manifolds with nonnegative
+  Ricci curvature and strictly convex boundary*, arXiv:2511.09994 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -532,7 +538,7 @@ private lemma warpedClosedBallBilinSection_mem (n : ℕ) {R : ℝ} {ρ : ℝ →
       (map_ne_zero_iff _ (injective_mfderiv_subtypeVal_closedBall (n := n + 1) x)).2 hv
     have hs : R ^ 2 * ‖(x : ESp n)‖ ^ 2 ∈ Icc 0 (R ^ 2) :=
       ⟨by positivity, mul_le_of_le_one_right (sq_nonneg R)
-        (by nlinarith [norm_nonneg (x : ESp n), mem_closedBall_zero_iff.mp x.2])⟩
+        (by nlinarith [norm_nonneg (x : ESp n), mem_closedBall_zero_iff.mp x.property])⟩
     have hphi : 0 < hρ.phi (R ^ 2 * ‖(x : ESp n)‖ ^ 2) := hρ.phi_pos hs
     have hR : 0 < R ^ 2 := sq_pos_of_pos hρ.radius_pos
     change 0 < warpedAmbientBilin n R hρ.phi (x : ESp n)
@@ -640,18 +646,18 @@ instance instNonemptyWarpedClosedBall (n : ℕ) {R : ℝ} {ρ : ℝ → ℝ}
 `WarpedClosedBall n hρ → EuclideanSpace ℝ (Fin (n + 1))`. -/
 def warpedClosedBallVal (n : ℕ) {R : ℝ} {ρ : ℝ → ℝ} (hρ : IsSmoothWarpedBallProfile R ρ) :
     WarpedClosedBall n hρ → ESp n :=
-  fun x ↦ x.ofWithMetric.1
+  fun x ↦ x.ofWithMetric.val
 
 /-- Definitional unfolding of `warpedClosedBallVal n hρ x` as `x.ofWithMetric.1`. -/
 theorem warpedClosedBallVal_def (n : ℕ) {R : ℝ} {ρ : ℝ → ℝ}
     (hρ : IsSmoothWarpedBallProfile R ρ) (x : WarpedClosedBall n hρ) :
-    warpedClosedBallVal n hρ x = x.ofWithMetric.1 := by rw [warpedClosedBallVal]
+    warpedClosedBallVal n hρ x = x.ofWithMetric.val := by rw [warpedClosedBallVal]
 
 /-- `warpedClosedBallVal` evaluates on `WithMetric.toWithMetric` as `Subtype.val`. -/
 @[simp]
 theorem warpedClosedBallVal_toWithMetric (n : ℕ) {R : ℝ} {ρ : ℝ → ℝ}
     (hρ : IsSmoothWarpedBallProfile R ρ) (x : closedBall (0 : ESp n) 1) :
-    warpedClosedBallVal n hρ (WithMetric.toWithMetric (warpedClosedBallMetric n hρ) x) = x.1 := by
+    warpedClosedBallVal n hρ (WithMetric.toWithMetric (warpedClosedBallMetric n hρ) x) = x.val := by
   rw [warpedClosedBallVal_def, WithMetric.ofWithMetric_toWithMetric]
 
 /-- `warpedClosedBallVal n hρ` is injective. -/
@@ -709,7 +715,7 @@ instance instNontrivialWarpedClosedBall (n : ℕ) {R : ℝ} {ρ : ℝ → ℝ}
 theorem norm_warpedClosedBallVal_le {n : ℕ} {R : ℝ} {ρ : ℝ → ℝ}
     (hρ : IsSmoothWarpedBallProfile R ρ) (x : WarpedClosedBall n hρ) :
     ‖warpedClosedBallVal n hρ x‖ ≤ 1 :=
-  mem_closedBall_zero_iff.mp x.ofWithMetric.2
+  mem_closedBall_zero_iff.mp x.ofWithMetric.property
 
 /-- A point of `WarpedClosedBall n hρ` belongs to the manifold boundary if and only if its ambient
 Euclidean norm equals `1`. -/
@@ -1020,7 +1026,8 @@ theorem mvfderiv_warpedClosedBallVal_unitOutwardNormal {n : ℕ} {R : ℝ} {ρ :
       TauCeti.isManifold_boundary (n := n) (k := ∞) (WarpedClosedBall n hρ)
     have hconst : (fun z : ESp n ↦ ‖z‖ ^ 2) ∘ warpedClosedBallVal n hρ ∘ Subtype.val =
         fun (_ : (𝓡∂ (n + 1)).boundary (WarpedClosedBall n hρ)) ↦ (1 : ℝ) := by
-      funext y; simp only [Function.comp_apply, (mem_boundary_warpedClosedBall_iff hρ y.1).mp y.2,
+      funext y; simp only [Function.comp_apply,
+          (mem_boundary_warpedClosedBall_iff hρ y.val).mp y.property,
         one_pow]
     have hinc_md : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
         (Subtype.val : (𝓡∂ (n + 1)).boundary (WarpedClosedBall n hρ) → WarpedClosedBall n hρ) bx :=
@@ -1071,7 +1078,7 @@ theorem warpedClosedBallMetric_inner_of_eq_id {n : ℕ} {R : ℝ} {ρ : ℝ → 
       hρ.phi_zero, one_pow, one_mul, inner_zero_left, add_zero]
   · have hr_pos : 0 < R * ‖(x : ESp n)‖ := mul_pos hρ.radius_pos (norm_pos_iff.mpr hx0)
     have hr_le : R * ‖(x : ESp n)‖ ≤ R :=
-      mul_le_of_le_one_right hρ.radius_pos.le (mem_closedBall_zero_iff.mp x.2)
+      mul_le_of_le_one_right hρ.radius_pos.le (mem_closedBall_zero_iff.mp x.property)
     have hr_eq := hid (R * ‖(x : ESp n)‖) ⟨hr_pos.le, hr_le⟩
     rw [hρ.eq_mul_phi] at hr_eq
     have hphi1 : hρ.phi ((R * ‖(x : ESp n)‖) ^ 2) = 1 :=

@@ -34,6 +34,12 @@ and the radial ODE on $(0, \infty)$.
 * `PDE.exists_radial_profile_of_laplacian_eq_posPart`: Gidas–Ni–Nirenberg radial symmetry,
   unique global maximizer, unique threshold radius $a > 0$, strict radial decrease, and radial ODE
   for positive decaying $C^2$ solutions of $-\Delta \varphi + \varphi = \lambda (\varphi - W)_+$.
+
+## References
+
+* Shanfa Lai, Guolin Qin, Weicheng Zhan, *Existence and Stability of the Lamb Dipoles for the
+  Quasi-Geostrophic Shallow-Water Equations*, arXiv:2206.02174 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

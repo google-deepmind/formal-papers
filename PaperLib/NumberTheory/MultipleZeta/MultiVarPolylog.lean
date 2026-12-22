@@ -58,6 +58,11 @@ $\mathrm{Li}_{k_1, \dots, k_r}^\star(x_1, \dots, x_r)$, establishing:
   `MultipleZeta.tendsto_mvHarmonicSum_of_norm_le_one`,
   `MultipleZeta.tendsto_mvHarmonicStarSum_of_norm_le_one`: Abel summation by parts and closed unit
   polydisc convergence for $(k_1, x_1) \ne (1, 1)$
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *Explicit Relations of Some Variants of Convoluted Multiple Zeta
+  Values*, arXiv:2103.01377 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,14 +215,14 @@ nonempty. -/
 
 private lemma sum_strictAnti_fin_cast {α : Type*} [CommSemiring α] {n r₁ r₂ : ℕ} (h : r₁ = r₂)
     (g : Fin r₁ → Fin n → α) :
-    (∑ u : {u : Fin r₁ → Fin n // StrictAnti u}, ∏ i : Fin r₁, g i (u.1 i)) =
-      ∑ u : {u : Fin r₂ → Fin n // StrictAnti u}, ∏ i : Fin r₂, g (i.cast h.symm) (u.1 i) := by
+    (∑ u : {u : Fin r₁ → Fin n // StrictAnti u}, ∏ i : Fin r₁, g i (u.val i)) =
+      ∑ u : {u : Fin r₂ → Fin n // StrictAnti u}, ∏ i : Fin r₂, g (i.cast h.symm) (u.val i) := by
   subst h; rfl
 
 private lemma sum_antitone_fin_cast {α : Type*} [CommSemiring α] {n r₁ r₂ : ℕ} (h : r₁ = r₂)
     (g : Fin r₁ → Fin n → α) :
-    (∑ u : {u : Fin r₁ → Fin n // Antitone u}, ∏ i : Fin r₁, g i (u.1 i)) =
-      ∑ u : {u : Fin r₂ → Fin n // Antitone u}, ∏ i : Fin r₂, g (i.cast h.symm) (u.1 i) := by
+    (∑ u : {u : Fin r₁ → Fin n // Antitone u}, ∏ i : Fin r₁, g i (u.val i)) =
+      ∑ u : {u : Fin r₂ → Fin n // Antitone u}, ∏ i : Fin r₂, g (i.cast h.symm) (u.val i) := by
   subst h; rfl
 
 /-- Representation of `MultipleZeta.mvHarmonicSum` for equal-length tuples `k` and `x` as a sum over
@@ -226,7 +231,7 @@ theorem mvHarmonicSum_eq_sum_strictAnti {n : ℕ} {k : List ℕ} {x : List ℂ}
     (hlen : k.length = x.length) :
     mvHarmonicSum n k x = ∑ u : {u : Fin k.length → Fin n // StrictAnti u},
       ∏ i : Fin k.length,
-        x[i.cast hlen] ^ ((u.1 i : ℕ) + 1) / (((u.1 i : ℕ) + 1 : ℂ) ^ k[i]) := by
+        x[i.cast hlen] ^ ((u.val i : ℕ) + 1) / (((u.val i : ℕ) + 1 : ℂ) ^ k[i]) := by
   have hzl : (List.zipWith (fun kj xj (m : ℕ) ↦ xj ^ m / (m : ℂ) ^ kj) k x).length = k.length := by
     simp [hlen]
   rw [mvHarmonicSum_def, seqHarmonicSum_eq_sum_strictAnti]
@@ -240,7 +245,7 @@ theorem mvHarmonicStarSum_eq_sum_antitone {n : ℕ} {k : List ℕ} {x : List ℂ
     (hlen : k.length = x.length) :
     mvHarmonicStarSum n k x = ∑ u : {u : Fin k.length → Fin n // Antitone u},
       ∏ i : Fin k.length,
-        x[i.cast hlen] ^ ((u.1 i : ℕ) + 1) / (((u.1 i : ℕ) + 1 : ℂ) ^ k[i]) := by
+        x[i.cast hlen] ^ ((u.val i : ℕ) + 1) / (((u.val i : ℕ) + 1 : ℂ) ^ k[i]) := by
   have hzl : (List.zipWith (fun kj xj (m : ℕ) ↦ xj ^ m / (m : ℂ) ^ kj) k x).length = k.length := by
     simp [hlen]
   rw [mvHarmonicStarSum_def, seqHarmonicStarSum_eq_sum_antitone]
@@ -281,10 +286,10 @@ private lemma antitone_fin_cons {α : Type*} [Preorder α] {r : ℕ} {head : α}
 
 private lemma summable_strictAnti_of_antitone {α : Type*} [NormedAddCommGroup α] [CompleteSpace α]
     {r : ℕ} (f : (Fin r → ℕ) → α)
-    (hf : Summable (fun u : {u : Fin r → ℕ // Antitone u} ↦ f u.1)) :
-    Summable (fun u : {u : Fin r → ℕ // StrictAnti u} ↦ f u.1) := by
+    (hf : Summable (fun u : {u : Fin r → ℕ // Antitone u} ↦ f u.val)) :
+    Summable (fun u : {u : Fin r → ℕ // StrictAnti u} ↦ f u.val) := by
   let emb : {u : Fin r → ℕ // StrictAnti u} → {u : Fin r → ℕ // Antitone u} :=
-    fun u ↦ ⟨u.1, u.2.antitone⟩
+    fun u ↦ ⟨u.val, u.property.antitone⟩
   exact (hf.comp_injective (i := emb) fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)).congr
     fun _ ↦ rfl
 
@@ -297,31 +302,31 @@ private lemma tendsto_sum_finSubtype_tsum {r : ℕ} (P_fin : ∀ n, (Fin r → F
     (hiff : ∀ {n : ℕ} (u : Fin r → Fin n), P_fin n u ↔ P_nat (fun i ↦ (u i : ℕ)))
     {f : {v : Fin r → ℕ // P_nat v} → ℂ} (hf : Summable f) :
     Tendsto (fun n : ℕ ↦ ∑ u : {u : Fin r → Fin n // P_fin n u},
-      f ⟨fun i ↦ (u.1 i : ℕ), (hiff u.1).mp u.2⟩) atTop (𝓝 (∑' v, f v)) := by
+      f ⟨fun i ↦ (u.val i : ℕ), (hiff u.val).mp u.property⟩) atTop (𝓝 (∑' v, f v)) := by
   let emb : ∀ n : ℕ, {u : Fin r → Fin n // P_fin n u} ↪ {v : Fin r → ℕ // P_nat v} :=
-    fun n ↦ ⟨fun u ↦ ⟨fun i ↦ (u.1 i : ℕ), (hiff u.1).mp u.2⟩,
+    fun n ↦ ⟨fun u ↦ ⟨fun i ↦ (u.val i : ℕ), (hiff u.val).mp u.property⟩,
       fun u₁ u₂ h ↦ Subtype.ext (funext fun i ↦ Fin.ext (congrFun (Subtype.mk.inj h) i))⟩
   have hS : Tendsto (fun n : ℕ ↦ Finset.univ.map (emb n)) atTop atTop :=
     tendsto_atTop.mpr fun F ↦ eventually_atTop.mpr
-      ⟨F.sup (fun v ↦ Finset.univ.sup (fun i ↦ v.1 i + 1)), fun n hn v hv ↦ Finset.mem_map.mpr
-        ⟨⟨fun i ↦ ⟨v.1 i, by
-          have h1 := Finset.le_sup (f := fun j ↦ v.1 j + 1) (Finset.mem_univ i)
-          have h2 := Finset.le_sup (f := fun w ↦ Finset.univ.sup (fun j ↦ w.1 j + 1)) hv
-          omega⟩, (hiff _).mpr v.2⟩, Finset.mem_univ _, rfl⟩⟩
+      ⟨F.sup (fun v ↦ Finset.univ.sup (fun i ↦ v.val i + 1)), fun n hn v hv ↦ Finset.mem_map.mpr
+        ⟨⟨fun i ↦ ⟨v.val i, by
+          have h1 := Finset.le_sup (f := fun j ↦ v.val j + 1) (Finset.mem_univ i)
+          have h2 := Finset.le_sup (f := fun w ↦ Finset.univ.sup (fun j ↦ w.val j + 1)) hv
+          omega⟩, (hiff _).mpr v.property⟩, Finset.mem_univ _, rfl⟩⟩
   exact (hf.hasSum.comp hS).congr fun _ ↦ by
     dsimp only [Function.comp_def]; rw [Finset.sum_map]; rfl
 
 private lemma tendsto_sum_finStrictAnti_tsum_complex {r : ℕ}
     {f : {v : Fin r → ℕ // StrictAnti v} → ℂ} (hf : Summable f) :
     Tendsto (fun n : ℕ ↦ ∑ u : {u : Fin r → Fin n // StrictAnti u},
-      f ⟨fun i ↦ (u.1 i : ℕ), fun _ _ hij ↦ u.2 hij⟩) atTop (𝓝 (∑' v, f v)) :=
+      f ⟨fun i ↦ (u.val i : ℕ), fun _ _ hij ↦ u.property hij⟩) atTop (𝓝 (∑' v, f v)) :=
   tendsto_sum_finSubtype_tsum (fun _ ↦ StrictAnti) StrictAnti
     (fun _ ↦ ⟨fun h _ _ hij ↦ h hij, fun h _ _ hij ↦ Fin.lt_def.mpr (h hij)⟩) hf
 
 private lemma tendsto_sum_finAntitone_tsum_complex {r : ℕ}
     {f : {v : Fin r → ℕ // Antitone v} → ℂ} (hf : Summable f) :
     Tendsto (fun n : ℕ ↦ ∑ u : {u : Fin r → Fin n // Antitone u},
-      f ⟨fun i ↦ (u.1 i : ℕ), fun _ _ hij ↦ u.2 hij⟩) atTop (𝓝 (∑' v, f v)) :=
+      f ⟨fun i ↦ (u.val i : ℕ), fun _ _ hij ↦ u.property hij⟩) atTop (𝓝 (∑' v, f v)) :=
   tendsto_sum_finSubtype_tsum (fun _ ↦ Antitone) Antitone
     (fun _ ↦ ⟨fun h _ _ hij ↦ h hij, fun h _ _ hij ↦ Fin.le_def.mpr (h hij)⟩) hf
 
@@ -346,9 +351,9 @@ private lemma prod_pow_antitone_le_pow_head :
       exact pow_le_pow_left₀ (hb0 b_last (by simp)) (by simpa using hpref 0 (Nat.succ_pos 0)) _
     · have hlen : (bs ++ [b_last]).length = bs.length + 1 := by simp
       let lastIdx : Fin (bs ++ [b_last]).length := ⟨bs.length, by simp⟩
-      have hw_ge : ∀ i : Fin bs.length, w lastIdx ≤ w ⟨i.1, by simp⟩ := fun i ↦
-        hw (Fin.mk_le_mk.mpr (le_of_lt i.2))
-      let w' : Fin bs.length → ℕ := fun i ↦ w ⟨i.1, by simp⟩ - w lastIdx
+      have hw_ge : ∀ i : Fin bs.length, w lastIdx ≤ w ⟨i.val, by simp⟩ := fun i ↦
+        hw (Fin.mk_le_mk.mpr (le_of_lt i.isLt))
+      let w' : Fin bs.length → ℕ := fun i ↦ w ⟨i.val, by simp⟩ - w lastIdx
       have hih := ih (fun t ht ↦ hb0 t (List.mem_append_left _ ht)) hbs hM0
         (fun j hj ↦ by
           have h1 := hpref j (by simp; omega)
@@ -366,7 +371,7 @@ private lemma prod_pow_antitone_le_pow_head :
           rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
           refine Finset.prod_congr rfl fun i _ ↦ ?_
           have hget : (bs ++ [b_last])[finCongr hlen.symm i.castSucc] = bs[i] := by
-            simp [List.getElem_append_left i.2]
+            simp [List.getElem_append_left i.isLt]
           have hw_eq : w (finCongr hlen.symm i.castSucc) = w' i + w lastIdx :=
             (Nat.sub_add_cancel (hw_ge i)).symm
           rw [hget, hw_eq, pow_add]
@@ -427,7 +432,7 @@ when all nonempty prefix products satisfy `‖(x.take (j + 1)).prod‖ < 1`. -/
 theorem summable_norm_mvPolylogStar_of_norm_prod_take_lt_one {k : List ℕ} {x : List ℂ}
     (hlen : k.length = x.length) (hpref : ∀ j < x.length, ‖(x.take (j + 1)).prod‖ < 1) :
     Summable (fun u : {u : Fin k.length → ℕ // Antitone u} ↦
-      ‖∏ i : Fin k.length, x[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ k[i])‖) := by
+      ‖∏ i : Fin k.length, x[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ k[i])‖) := by
   rcases k with _ | ⟨k₁, ks⟩
   · dsimp only [List.length_nil]
     let : Fintype {u : Fin 0 → ℕ // Antitone u} := Fintype.ofEquiv Unit antitoneFinZeroEquiv.symm
@@ -446,7 +451,7 @@ theorem summable_norm_mvPolylogStar_of_norm_prod_take_lt_one {k : List ℕ} {x :
           (Finset.mem_range.mpr hj)
       let F : {u : Fin (ks.length + 1) → ℕ // Antitone u} → ℝ := fun u ↦
         ‖∏ i : Fin (k₁ :: ks).length,
-          (x₁ :: xs)[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i])‖
+          (x₁ :: xs)[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i])‖
       change Summable F
       rw [← (antitoneSuccEquiv ks.length).symm.summable_iff]
       refine (summable_sigma_of_nonneg fun _ ↦ norm_nonneg _).mpr
@@ -461,14 +466,14 @@ theorem summable_norm_mvPolylogStar_of_norm_prod_take_lt_one {k : List ℕ} {x :
       have hterm_le : ∀ y : BoundedAntitone ks.length n,
           F ((antitoneSuccEquiv ks.length).symm ⟨n, y⟩) ≤ M ^ (n + 1) := fun y ↦ by
         have hb := norm_prod_mvTerm_le_pow hlen (List.cons_ne_nil k₁ ks) hM0 hpref_le
-          ((antitoneSuccEquiv ks.length).symm ⟨n, y⟩).1
-          ((antitoneSuccEquiv ks.length).symm ⟨n, y⟩).2
-        have hhead_eq : ((antitoneSuccEquiv ks.length).symm ⟨n, y⟩).1 ⟨0, Nat.succ_pos _⟩ = n :=
+          ((antitoneSuccEquiv ks.length).symm ⟨n, y⟩).val
+          ((antitoneSuccEquiv ks.length).symm ⟨n, y⟩).property
+        have hhead_eq : ((antitoneSuccEquiv ks.length).symm ⟨n, y⟩).val ⟨0, Nat.succ_pos _⟩ = n :=
           rfl
         rw [hhead_eq] at hb
         have hprod_le1 : (∏ i : Fin (k₁ :: ks).length,
             (1 : ℝ) /
-              ((((antitoneSuccEquiv ks.length).symm ⟨n, y⟩).1 i + 1 : ℝ) ^ (k₁ :: ks)[i])) ≤ 1 :=
+              ((((antitoneSuccEquiv ks.length).symm ⟨n, y⟩).val i + 1 : ℝ) ^ (k₁ :: ks)[i])) ≤ 1 :=
           Finset.prod_le_one₀ (fun _ _ ↦ by positivity) fun i _ ↦
             div_le_one_of_le₀
               (one_le_pow₀ (le_add_of_nonneg_left (Nat.cast_nonneg _))) (by positivity)
@@ -485,7 +490,7 @@ nonempty prefix products satisfy `‖(x.take (j + 1)).prod‖ < 1`. -/
 theorem summable_mvPolylogStar_of_norm_prod_take_lt_one {k : List ℕ} {x : List ℂ}
     (hlen : k.length = x.length) (hpref : ∀ j < x.length, ‖(x.take (j + 1)).prod‖ < 1) :
     Summable (fun u : {u : Fin k.length → ℕ // Antitone u} ↦
-      ∏ i : Fin k.length, x[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ k[i])) :=
+      ∏ i : Fin k.length, x[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ k[i])) :=
   (summable_norm_mvPolylogStar_of_norm_prod_take_lt_one hlen hpref).of_norm
 
 /-- Open prefix-product absolute summability of the strictly antitone multi-variable polylogarithm
@@ -493,7 +498,7 @@ series when all nonempty prefix products satisfy `‖(x.take (j + 1)).prod‖ < 
 theorem summable_norm_mvPolylog_of_norm_prod_take_lt_one {k : List ℕ} {x : List ℂ}
     (hlen : k.length = x.length) (hpref : ∀ j < x.length, ‖(x.take (j + 1)).prod‖ < 1) :
     Summable (fun u : {u : Fin k.length → ℕ // StrictAnti u} ↦
-      ‖∏ i : Fin k.length, x[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ k[i])‖) :=
+      ‖∏ i : Fin k.length, x[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ k[i])‖) :=
   summable_strictAnti_of_antitone
     (fun v ↦ ‖∏ i : Fin k.length, x[i.cast hlen] ^ (v i + 1) / ((v i + 1 : ℂ) ^ k[i])‖)
     (summable_norm_mvPolylogStar_of_norm_prod_take_lt_one hlen hpref)
@@ -503,7 +508,7 @@ when all nonempty prefix products satisfy `‖(x.take (j + 1)).prod‖ < 1`. -/
 theorem summable_mvPolylog_of_norm_prod_take_lt_one {k : List ℕ} {x : List ℂ}
     (hlen : k.length = x.length) (hpref : ∀ j < x.length, ‖(x.take (j + 1)).prod‖ < 1) :
     Summable (fun u : {u : Fin k.length → ℕ // StrictAnti u} ↦
-      ∏ i : Fin k.length, x[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ k[i])) :=
+      ∏ i : Fin k.length, x[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ k[i])) :=
   (summable_norm_mvPolylog_of_norm_prod_take_lt_one hlen hpref).of_norm
 
 /-- Open prefix-product convergence of `MultipleZeta.mvHarmonicSum` to
@@ -513,7 +518,7 @@ theorem tendsto_mvHarmonicSum_of_norm_prod_take_lt_one {k : List ℕ} {x : List 
     Tendsto (fun n ↦ mvHarmonicSum n k x) atTop (𝓝 (mvPolylog k x)) := by
   have ht : Tendsto (fun n ↦ mvHarmonicSum n k x) atTop
       (𝓝 (∑' u : {u : Fin k.length → ℕ // StrictAnti u},
-        ∏ i : Fin k.length, x[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ k[i]))) :=
+        ∏ i : Fin k.length, x[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ k[i]))) :=
     (tendsto_sum_finStrictAnti_tsum_complex
       (summable_mvPolylog_of_norm_prod_take_lt_one hlen hpref)).congr fun _ ↦
         (mvHarmonicSum_eq_sum_strictAnti hlen).symm
@@ -526,7 +531,7 @@ theorem tendsto_mvHarmonicStarSum_of_norm_prod_take_lt_one {k : List ℕ} {x : L
     Tendsto (fun n ↦ mvHarmonicStarSum n k x) atTop (𝓝 (mvPolylogStar k x)) := by
   have ht : Tendsto (fun n ↦ mvHarmonicStarSum n k x) atTop
       (𝓝 (∑' u : {u : Fin k.length → ℕ // Antitone u},
-        ∏ i : Fin k.length, x[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ k[i]))) :=
+        ∏ i : Fin k.length, x[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ k[i]))) :=
     (tendsto_sum_finAntitone_tsum_complex
       (summable_mvPolylogStar_of_norm_prod_take_lt_one hlen hpref)).congr fun _ ↦
         (mvHarmonicStarSum_eq_sum_antitone hlen).symm
@@ -534,10 +539,10 @@ theorem tendsto_mvHarmonicStarSum_of_norm_prod_take_lt_one {k : List ℕ} {x : L
 
 private def strictAntiSuccSplitEquiv (r : ℕ) :
     {m : Fin (r + 1) → ℕ // StrictAnti m} ≃ Σ n : ℕ, {u : Fin r → Fin n // StrictAnti u} where
-  toFun m := ⟨m.1 0, ⟨fun i ↦ ⟨m.1 i.succ, m.2 (Fin.succ_pos i)⟩,
-    fun _ _ hij ↦ m.2 (Fin.succ_lt_succ_iff.mpr hij)⟩⟩
-  invFun p := ⟨Fin.cons p.1 (fun i ↦ (p.2.1 i).val),
-    strictAnti_fin_cons (fun i ↦ (p.2.1 i).isLt) fun _ _ hij ↦ p.2.2 hij⟩
+  toFun m := ⟨m.val 0, ⟨fun i ↦ ⟨m.val i.succ, m.property (Fin.succ_pos i)⟩,
+    fun _ _ hij ↦ m.property (Fin.succ_lt_succ_iff.mpr hij)⟩⟩
+  invFun p := ⟨Fin.cons p.1 (fun i ↦ (p.2.val i).val),
+    strictAnti_fin_cons (fun i ↦ (p.2.val i).isLt) fun _ _ hij ↦ p.2.property hij⟩
   left_inv _ := Subtype.ext (funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i)
   right_inv _ := rfl
 
@@ -545,13 +550,13 @@ private lemma mvPolylog_cons_hasSum_of_summable_strictAnti {k₁ : ℕ} {ks : Li
     {xs : List ℂ} (hlen : (k₁ :: ks).length = (x₁ :: xs).length)
     (hsum : Summable (fun u : {u : Fin (k₁ :: ks).length → ℕ // StrictAnti u} ↦
       ‖∏ i : Fin (k₁ :: ks).length,
-        (x₁ :: xs)[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i])‖)) :
+        (x₁ :: xs)[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i])‖)) :
     HasSum (fun n : ℕ ↦ x₁ ^ (n + 1) / (n + 1 : ℂ) ^ k₁ * mvHarmonicSum n ks xs)
       (mvPolylog (k₁ :: ks) (x₁ :: xs)) := by
   have hlen' : ks.length = xs.length := by simpa using hlen
   let g : {u : Fin (ks.length + 1) → ℕ // StrictAnti u} → ℝ := fun u ↦
     ‖∏ i : Fin (k₁ :: ks).length,
-      (x₁ :: xs)[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i])‖
+      (x₁ :: xs)[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i])‖
   have hg : Summable g := hsum
   have hnorm_sum : Summable (fun n : ℕ ↦
       ‖x₁ ^ (n + 1) / (n + 1 : ℂ) ^ k₁ * mvHarmonicSum n ks xs‖) := by
@@ -564,14 +569,14 @@ private lemma mvPolylog_cons_hasSum_of_summable_strictAnti {k₁ : ℕ} {ks : Li
     congr 1
     change _ = ∏ i : Fin (ks.length + 1),
       (x₁ :: xs)[(i : Fin (k₁ :: ks).length).cast hlen] ^
-        (((strictAntiSuccSplitEquiv ks.length).symm ⟨n, u⟩).1 i + 1) /
-      ((((strictAntiSuccSplitEquiv ks.length).symm ⟨n, u⟩).1 i + 1 : ℂ) ^ (k₁ :: ks)[i])
+        (((strictAntiSuccSplitEquiv ks.length).symm ⟨n, u⟩).val i + 1) /
+      ((((strictAntiSuccSplitEquiv ks.length).symm ⟨n, u⟩).val i + 1 : ℂ) ^ (k₁ :: ks)[i])
     rw [Fin.prod_univ_succ]
     exact congrArg₂ (· * ·) rfl (Finset.prod_congr rfl fun _ _ ↦ rfl)
   have ht : Tendsto (fun n ↦ mvHarmonicSum n (k₁ :: ks) (x₁ :: xs)) atTop
       (𝓝 (∑' u : {u : Fin (k₁ :: ks).length → ℕ // StrictAnti u},
         ∏ i : Fin (k₁ :: ks).length,
-          (x₁ :: xs)[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i]))) :=
+          (x₁ :: xs)[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i]))) :=
     (tendsto_sum_finStrictAnti_tsum_complex hsum.of_norm).congr fun _ ↦
       (mvHarmonicSum_eq_sum_strictAnti hlen).symm
   have hlim : Tendsto (fun N ↦ ∑ n ∈ Finset.range N,
@@ -612,14 +617,15 @@ theorem summable_norm_mvPolylogStar_cons_of_two_le {k₁ : ℕ} {ks : List ℕ} 
     (hpref : ∀ j < (x₁ :: xs).length, ‖((x₁ :: xs).take (j + 1)).prod‖ ≤ 1) :
     Summable (fun u : {u : Fin (k₁ :: ks).length → ℕ // Antitone u} ↦
       ‖∏ i : Fin (k₁ :: ks).length,
-        (x₁ :: xs)[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i])‖) := by
+        (x₁ :: xs)[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i])‖) := by
   have hk_pos : ∀ c ∈ k₁ :: ks, 1 ≤ c := fun c hc ↦ by
     rcases List.mem_cons.mp hc with rfl | hc'
     · omega
     · exact hks c hc'
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun u ↦ ?_)
     (summable_multipleZetaStar hk_pos (fun _ ↦ hk₁))
-  have hb := norm_prod_mvTerm_le_pow hlen (List.cons_ne_nil k₁ ks) zero_le_one hpref u.1 u.2
+  have hb := norm_prod_mvTerm_le_pow hlen
+      (List.cons_ne_nil k₁ ks) zero_le_one hpref u.val u.property
   simpa only [one_pow, one_mul] using hb
 
 /-- Closed prefix-product summability of the antitone multi-variable polylogarithm series when
@@ -630,7 +636,7 @@ theorem summable_mvPolylogStar_cons_of_two_le {k₁ : ℕ} {ks : List ℕ} {x₁
     (hpref : ∀ j < (x₁ :: xs).length, ‖((x₁ :: xs).take (j + 1)).prod‖ ≤ 1) :
     Summable (fun u : {u : Fin (k₁ :: ks).length → ℕ // Antitone u} ↦
       ∏ i : Fin (k₁ :: ks).length,
-        (x₁ :: xs)[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i])) :=
+        (x₁ :: xs)[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i])) :=
   (summable_norm_mvPolylogStar_cons_of_two_le hlen hk₁ hks hpref).of_norm
 
 private lemma summable_norm_mvPolylog_cons_of_two_le {k₁ : ℕ} {ks : List ℕ} {x₁ : ℂ} {xs : List ℂ}
@@ -638,7 +644,7 @@ private lemma summable_norm_mvPolylog_cons_of_two_le {k₁ : ℕ} {ks : List ℕ
     (hpref : ∀ j < (x₁ :: xs).length, ‖((x₁ :: xs).take (j + 1)).prod‖ ≤ 1) :
     Summable (fun u : {u : Fin (k₁ :: ks).length → ℕ // StrictAnti u} ↦
       ‖∏ i : Fin (k₁ :: ks).length,
-        (x₁ :: xs)[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i])‖) :=
+        (x₁ :: xs)[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i])‖) :=
   summable_strictAnti_of_antitone
     (fun v ↦ ‖∏ i : Fin (k₁ :: ks).length,
       (x₁ :: xs)[i.cast hlen] ^ (v i + 1) / ((v i + 1 : ℂ) ^ (k₁ :: ks)[i])‖)
@@ -674,7 +680,7 @@ theorem tendsto_mvHarmonicSum_cons_of_two_le {k₁ : ℕ} {ks : List ℕ} {x₁ 
   have ht : Tendsto (fun n ↦ mvHarmonicSum n (k₁ :: ks) (x₁ :: xs)) atTop
       (𝓝 (∑' u : {u : Fin (k₁ :: ks).length → ℕ // StrictAnti u},
         ∏ i : Fin (k₁ :: ks).length,
-          (x₁ :: xs)[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i]))) :=
+          (x₁ :: xs)[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i]))) :=
     (tendsto_sum_finStrictAnti_tsum_complex
       (summable_norm_mvPolylog_cons_of_two_le hlen hk₁ hks hpref).of_norm).congr fun _ ↦
         (mvHarmonicSum_eq_sum_strictAnti hlen).symm
@@ -690,7 +696,7 @@ theorem tendsto_mvHarmonicStarSum_cons_of_two_le {k₁ : ℕ} {ks : List ℕ} {x
   have ht : Tendsto (fun n ↦ mvHarmonicStarSum n (k₁ :: ks) (x₁ :: xs)) atTop
       (𝓝 (∑' u : {u : Fin (k₁ :: ks).length → ℕ // Antitone u},
         ∏ i : Fin (k₁ :: ks).length,
-          (x₁ :: xs)[i.cast hlen] ^ (u.1 i + 1) / ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i]))) :=
+          (x₁ :: xs)[i.cast hlen] ^ (u.val i + 1) / ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i]))) :=
     (tendsto_sum_finAntitone_tsum_complex
       (summable_mvPolylogStar_cons_of_two_le hlen hk₁ hks hpref)).congr fun _ ↦
         (mvHarmonicStarSum_eq_sum_antitone hlen).symm
@@ -711,8 +717,8 @@ theorem mvPolylog_cons_replicate_one_eq_multiplePolylog {k₁ r : ℕ} {ks : Lis
     simp [List.take_succ_cons]
   have hstrict : Summable (fun u : {u : Fin (k₁ :: ks).length → ℕ // StrictAnti u} ↦
       ∏ i : Fin (k₁ :: ks).length,
-        (z :: List.replicate ks.length 1)[i.cast hlen] ^ (u.1 i + 1) /
-          ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i])) := by
+        (z :: List.replicate ks.length 1)[i.cast hlen] ^ (u.val i + 1) /
+          ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i])) := by
     rcases hkz with ⟨hk₁, hz⟩ | hz
     · exact (summable_norm_mvPolylog_cons_of_two_le hlen hk₁ hks fun j hj ↦ by
         rw [hpref_eq j hj]; exact hz).of_norm
@@ -721,16 +727,16 @@ theorem mvPolylog_cons_replicate_one_eq_multiplePolylog {k₁ r : ℕ} {ks : Lis
   have ht : Tendsto (fun n ↦ mvHarmonicSum n (k₁ :: ks) (z :: List.replicate ks.length 1)) atTop
       (𝓝 (∑' u : {u : Fin (k₁ :: ks).length → ℕ // StrictAnti u},
         ∏ i : Fin (k₁ :: ks).length,
-          (z :: List.replicate ks.length 1)[i.cast hlen] ^ (u.1 i + 1) /
-            ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i]))) :=
+          (z :: List.replicate ks.length 1)[i.cast hlen] ^ (u.val i + 1) /
+            ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i]))) :=
     (tendsto_sum_finStrictAnti_tsum_complex hstrict).congr fun _ ↦
       (mvHarmonicSum_eq_sum_strictAnti hlen).symm
   rw [mvPolylog_def, ht.limUnder_eq, multiplePolylog_cons]
   refine tsum_congr fun u ↦ ?_
   change (∏ i : Fin (ks.length + 1),
-      (z :: List.replicate ks.length 1)[(i : Fin (k₁ :: ks).length).cast hlen] ^ (u.1 i + 1) /
-        ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i])) =
-    z ^ (u.1 0 + 1) * ∏ i : Fin (ks.length + 1), 1 / ((u.1 i + 1 : ℂ) ^ (k₁ :: ks)[i])
+      (z :: List.replicate ks.length 1)[(i : Fin (k₁ :: ks).length).cast hlen] ^ (u.val i + 1) /
+        ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i])) =
+    z ^ (u.val 0 + 1) * ∏ i : Fin (ks.length + 1), 1 / ((u.val i + 1 : ℂ) ^ (k₁ :: ks)[i])
   rw [Fin.prod_univ_succ, Fin.prod_univ_succ]
   simp only [Fin.getElem_fin, Fin.val_cast, Fin.val_zero, Fin.val_succ, List.getElem_cons_zero,
     List.getElem_cons_succ, List.getElem_replicate, one_pow]
@@ -913,12 +919,12 @@ private lemma norm_mul_pow_prod_mvTerm_le_prod_inv {ks : List ℕ} {x₁ : ℂ} 
 
 private lemma sum_strictAnti_le_sum_antitone {n r : ℕ} (f : (Fin r → Fin n) → ℝ)
     (hf : ∀ u, 0 ≤ f u) :
-    (∑ u : {u : Fin r → Fin n // StrictAnti u}, f u.1) ≤
-      ∑ u : {u : Fin r → Fin n // Antitone u}, f u.1 := by
+    (∑ u : {u : Fin r → Fin n // StrictAnti u}, f u.val) ≤
+      ∑ u : {u : Fin r → Fin n // Antitone u}, f u.val := by
   let emb : {u : Fin r → Fin n // StrictAnti u} ↪ {u : Fin r → Fin n // Antitone u} :=
-    ⟨fun u ↦ ⟨u.1, u.2.antitone⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
-  exact (Finset.sum_map Finset.univ emb (fun v ↦ f v.1)).symm.trans_le
-    (Finset.sum_le_univ_sum_of_nonneg fun u ↦ hf u.1)
+    ⟨fun u ↦ ⟨u.val, u.property.antitone⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+  exact (Finset.sum_map Finset.univ emb (fun v ↦ f v.val)).symm.trans_le
+    (Finset.sum_le_univ_sum_of_nonneg fun u ↦ hf u.val)
 
 /-- Head-weighted logarithmic-power growth bound on `MultipleZeta.mvHarmonicSum`: whenever
 $|\mathrm{ks}| = |\mathrm{xs}|$, all entries of $\mathrm{ks}$ are $\ge 1$, and all nonempty prefix
@@ -934,8 +940,8 @@ theorem norm_mul_pow_mvHarmonicSum_le_log_pow {ks : List ℕ} {x₁ : ℂ} {xs :
   have hlen_rep : ks.length = (List.replicate ks.length 1).length := by simp
   rw [mvHarmonicSum_eq_sum_strictAnti hlen, Finset.mul_sum, unsignedHarmonicStar_def]
   refine (norm_sum_le _ _).trans (((Finset.sum_le_sum fun u _ ↦
-    norm_mul_pow_prod_mvTerm_le_prod_inv hlen hks hpref n (fun i ↦ (u.1 i : ℕ))
-      (fun i ↦ le_of_lt (u.1 i).2) (fun _ _ hij ↦ u.2.antitone hij)).trans
+    norm_mul_pow_prod_mvTerm_le_prod_inv hlen hks hpref n (fun i ↦ (u.val i : ℕ))
+      (fun i ↦ le_of_lt (u.val i).isLt) (fun _ _ hij ↦ u.property.antitone hij)).trans
     (sum_strictAnti_le_sum_antitone (fun u ↦ ∏ i, (1 : ℝ) / ((u i : ℕ) + 1 : ℝ))
       fun _ ↦ Finset.prod_nonneg fun _ _ ↦ by positivity)).trans (le_of_eq ?_))
   rw [sum_antitone_fin_cast hlen_rep (fun _ m ↦ (1 : ℝ) / ((m : ℕ) + 1 : ℝ))]
@@ -956,8 +962,9 @@ theorem norm_mul_pow_mvHarmonicStarSum_le_log_pow {ls : List ℕ} {y₁ : ℂ} {
   have hlen_rep : ls.length = (List.replicate ls.length 1).length := by simp
   rw [mvHarmonicStarSum_eq_sum_antitone hlen, Finset.mul_sum, unsignedHarmonicStar_def]
   refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun u _ ↦
-    norm_mul_pow_prod_mvTerm_le_prod_inv hlen hls hpref n (fun i ↦ (u.1 i : ℕ))
-      (fun i ↦ Nat.le_of_lt_succ (u.1 i).2) (fun _ _ hij ↦ u.2 hij)).trans (le_of_eq ?_))
+    norm_mul_pow_prod_mvTerm_le_prod_inv hlen hls hpref n (fun i ↦ (u.val i : ℕ))
+      (fun i ↦ Nat.le_of_lt_succ (u.val i).isLt) (fun _ _ hij ↦ u.property hij)).trans
+          (le_of_eq ?_))
   rw [sum_antitone_fin_cast hlen_rep (fun _ m ↦ (1 : ℝ) / ((m : ℕ) + 1 : ℝ))]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.prod_congr rfl fun _ _ ↦ by simp
 

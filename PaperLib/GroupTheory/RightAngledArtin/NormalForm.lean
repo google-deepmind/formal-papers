@@ -103,7 +103,7 @@ abbrev Syllable (V : Type*) : Type _ := V × {m : ℤ // m ≠ 0}
 
 /-- Evaluates a syllable word `W : List (Syllable V)` in `Γ.RightAngledArtinGroup`. -/
 def evalSyllableWord (Γ : SimpleGraph V) : List (Syllable V) → Γ.RightAngledArtinGroup
-  | [] => 1 | (v, m) :: W => Γ.raagGen v ^ m.1 * evalSyllableWord Γ W
+  | [] => 1 | (v, m) :: W => Γ.raagGen v ^ m.val * evalSyllableWord Γ W
 
 /-- The empty syllable word evaluates to `1`. -/
 @[simp, grind =] theorem evalSyllableWord_nil (Γ : SimpleGraph V) :
@@ -112,11 +112,11 @@ def evalSyllableWord (Γ : SimpleGraph V) : List (Syllable V) → Γ.RightAngled
 /-- Evaluating a cons syllable word `s :: W` multiplies `Γ.raagGen s.1 ^ s.2.1` on the left. -/
 @[simp, grind =] theorem evalSyllableWord_cons (Γ : SimpleGraph V) (s : Syllable V)
     (W : List (Syllable V)) :
-    evalSyllableWord Γ (s :: W) = Γ.raagGen s.1 ^ s.2.1 * evalSyllableWord Γ W := by rfl
+    evalSyllableWord Γ (s :: W) = Γ.raagGen s.1 ^ s.2.val * evalSyllableWord Γ W := by rfl
 
 /-- Evaluation of a single-syllable word returns the corresponding generator power. -/
 @[grind =] theorem evalSyllableWord_singleton (Γ : SimpleGraph V) (s : Syllable V) :
-    evalSyllableWord Γ [s] = Γ.raagGen s.1 ^ s.2.1 := mul_one _
+    evalSyllableWord Γ [s] = Γ.raagGen s.1 ^ s.2.val := mul_one _
 
 /-- Evaluating a concatenation of syllable words multiplies their evaluations. -/
 @[simp, grind =] theorem evalSyllableWord_append (Γ : SimpleGraph V) (W₁ W₂ : List (Syllable V)) :
@@ -170,14 +170,15 @@ def IsReducedSyllableWord (Γ : SimpleGraph V) (W : List (Syllable V)) : Prop :=
 /-- Every single-syllable word is `Γ`-reduced. -/
 @[simp] theorem isReducedSyllableWord_singleton (Γ : SimpleGraph V) (s : Syllable V) :
     IsReducedSyllableWord Γ [s] := by
-  intro i j hij; have : i.1 < 1 := i.2; have : j.1 < 1 := j.2; change i.1 < j.1 at hij; omega
+  intro i j hij; have : i.val < 1 := i.isLt; have : j.val < 1 :=
+      j.isLt; change i.val < j.val at hij; omega
 
 private def toGraphSyllable (s : Syllable V) :
     GraphProduct.Syllable (fun _ : V ↦ Multiplicative ℤ) :=
-  ⟨s.1, ⟨Multiplicative.ofAdd s.2.1, fun h ↦ s.2.2 (Multiplicative.ofAdd.injective h)⟩⟩
+  ⟨s.1, ⟨Multiplicative.ofAdd s.2.val, fun h ↦ s.2.property (Multiplicative.ofAdd.injective h)⟩⟩
 
 private def fromGraphSyllable (s : GraphProduct.Syllable (fun _ : V ↦ Multiplicative ℤ)) :
-    Syllable V := (s.1, ⟨s.2.1.toAdd, fun h ↦ s.2.2 (Multiplicative.toAdd.injective h)⟩)
+    Syllable V := (s.1, ⟨s.2.val.toAdd, fun h ↦ s.2.property (Multiplicative.toAdd.injective h)⟩)
 
 @[simp] private lemma toGraphSyllable_fst (s : Syllable V) : (toGraphSyllable s).1 = s.1 := rfl
 
@@ -212,16 +213,17 @@ private lemma isReducedWord_toGraphWord_iff {Γ : SimpleGraph V} {W : List (Syll
       ((toGraphWord W)[idx]'(hlen.symm ▸ hidx)).1 = (W[idx]'hidx).1 := by simp [toGraphWord]
   rw [GraphProduct.isReducedWord_def, isReducedSyllableWord_iff]
   refine ⟨fun h i j hij hv ↦ ?_, fun h i j hij hv ↦ ?_⟩
-  · obtain ⟨k', hik', hkj', hna⟩ := h ⟨i.1, hlen.symm ▸ i.2⟩ ⟨j.1, hlen.symm ▸ j.2⟩ hij
-      ((hfst i.1 i.2).trans (hv.trans (hfst j.1 j.2).symm))
-    refine ⟨⟨k'.1, hlen ▸ k'.2⟩, hik', hkj', ?_⟩
-    change ¬ Γ.Adj (W[i.1]'i.2).1 (W[k'.1]'(hlen ▸ k'.2)).1
-    rwa [← hfst i.1 i.2, ← hfst k'.1 (hlen ▸ k'.2)]
-  · obtain ⟨k', hik', hkj', hna⟩ := h ⟨i.1, hlen ▸ i.2⟩ ⟨j.1, hlen ▸ j.2⟩ hij
-      ((hfst i.1 (hlen ▸ i.2)).symm.trans (hv.trans (hfst j.1 (hlen ▸ j.2))))
-    refine ⟨⟨k'.1, hlen.symm ▸ k'.2⟩, hik', hkj', ?_⟩
-    change ¬ Γ.Adj ((toGraphWord W)[i.1]'i.2).1 ((toGraphWord W)[k'.1]'(hlen.symm ▸ k'.2)).1
-    rwa [hfst i.1 (hlen ▸ i.2), hfst k'.1 k'.2]
+  · obtain ⟨k', hik', hkj', hna⟩ := h ⟨i.val, hlen.symm ▸ i.isLt⟩ ⟨j.val, hlen.symm ▸ j.isLt⟩ hij
+      ((hfst i.val i.isLt).trans (hv.trans (hfst j.val j.isLt).symm))
+    refine ⟨⟨k'.val, hlen ▸ k'.isLt⟩, hik', hkj', ?_⟩
+    change ¬ Γ.Adj (W[i.val]'i.isLt).1 (W[k'.val]'(hlen ▸ k'.isLt)).1
+    rwa [← hfst i.val i.isLt, ← hfst k'.val (hlen ▸ k'.isLt)]
+  · obtain ⟨k', hik', hkj', hna⟩ := h ⟨i.val, hlen ▸ i.isLt⟩ ⟨j.val, hlen ▸ j.isLt⟩ hij
+      ((hfst i.val (hlen ▸ i.isLt)).symm.trans (hv.trans (hfst j.val (hlen ▸ j.isLt))))
+    refine ⟨⟨k'.val, hlen.symm ▸ k'.isLt⟩, hik', hkj', ?_⟩
+    change ¬ Γ.Adj ((toGraphWord W)[i.val]'i.isLt).1
+        ((toGraphWord W)[k'.val]'(hlen.symm ▸ k'.isLt)).1
+    rwa [hfst i.val (hlen ▸ i.isLt), hfst k'.val k'.isLt]
 
 private lemma shuffleEquiv_toGraphWord_iff {Γ : SimpleGraph V} {W₁ W₂ : List (Syllable V)} :
     GraphProduct.ShuffleEquiv Γ (toGraphWord W₁) (toGraphWord W₂) ↔
@@ -356,7 +358,8 @@ variable {Γ : SimpleGraph V}
     support g = ∅ ↔ g = 1 := by
   rw [support_def, GraphProduct.support_eq_empty_iff, MulEquiv.map_eq_one_iff]
 
-private def invSyllable (s : Syllable V) : Syllable V := (s.1, ⟨-s.2.1, neg_ne_zero.mpr s.2.2⟩)
+private def invSyllable (s : Syllable V) : Syllable V :=
+    (s.1, ⟨-s.2.val, neg_ne_zero.mpr s.2.property⟩)
 
 private lemma evalSyllableWord_reverse_map_invSyllable (W : List (Syllable V)) :
     evalSyllableWord Γ (W.reverse.map invSyllable) = (evalSyllableWord Γ W)⁻¹ := by
@@ -372,20 +375,23 @@ private lemma isReducedSyllableWord_reverse_map_invSyllable {W : List (Syllable 
   have hfst (t : ℕ) (ht : t < W.length) : ((W.reverse.map invSyllable)[t]'(hlen.symm ▸ ht)).1 =
       (W[W.length - 1 - t]'(by omega)).1 := by simp [invSyllable]
   intro i j hij hv
-  have hi_lt : i.1 < W.length := hlen ▸ i.2; have hj_lt : j.1 < W.length := hlen ▸ j.2
-  have hij_nat : i.1 < j.1 := hij
-  have hv' : (W[W.length - 1 - j.1]'(by omega)).1 = (W[W.length - 1 - i.1]'(by omega)).1 :=
-    ((hfst j.1 hj_lt).symm.trans hv.symm).trans (hfst i.1 hi_lt)
-  obtain ⟨k', hik', hkj', hna⟩ := hW ⟨W.length - 1 - j.1, by omega⟩ ⟨W.length - 1 - i.1, by omega⟩
-    (by change W.length - 1 - j.1 < W.length - 1 - i.1; omega) hv'
-  have hk'_lt : k'.1 < W.length := k'.2
-  let k : Fin (W.reverse.map invSyllable).length := ⟨W.length - 1 - k'.1, by omega⟩
-  refine ⟨k, by change i.1 < W.length - 1 - k'.1; change k'.1 < W.length - 1 - i.1 at hkj'; omega,
-    by change W.length - 1 - k'.1 < j.1; change W.length - 1 - j.1 < k'.1 at hik'; omega, ?_⟩
+  have hi_lt : i.val < W.length := hlen ▸ i.isLt; have hj_lt : j.val < W.length := hlen ▸ j.isLt
+  have hij_nat : i.val < j.val := hij
+  have hv' : (W[W.length - 1 - j.val]'(by omega)).1 = (W[W.length - 1 - i.val]'(by omega)).1 :=
+    ((hfst j.val hj_lt).symm.trans hv.symm).trans (hfst i.val hi_lt)
+  obtain ⟨k', hik', hkj', hna⟩ :=
+      hW ⟨W.length - 1 - j.val, by omega⟩ ⟨W.length - 1 - i.val, by omega⟩
+    (by change W.length - 1 - j.val < W.length - 1 - i.val; omega) hv'
+  have hk'_lt : k'.val < W.length := k'.isLt
+  let k : Fin (W.reverse.map invSyllable).length := ⟨W.length - 1 - k'.val, by omega⟩
+  refine ⟨k, by change i.val < W.length - 1 - k'.val; change k'.val < W.length - 1 -
+      i.val at hkj'; omega,
+    by change W.length - 1 - k'.val < j.val; change W.length - 1 -
+        j.val < k'.val at hik'; omega, ?_⟩
   have hk_eq : ((W.reverse.map invSyllable)[k]).1 = (W[k']).1 := by
-    simpa [k, show W.length - 1 - (W.length - 1 - k'.1) = k'.1 by omega] using
-      hfst (W.length - 1 - k'.1) (by omega)
-  rwa [show ((W.reverse.map invSyllable)[i]).1 = _ from hfst i.1 hi_lt, hk_eq, ← hv']
+    simpa [k, show W.length - 1 - (W.length - 1 - k'.val) = k'.val by omega] using
+      hfst (W.length - 1 - k'.val) (by omega)
+  rwa [show ((W.reverse.map invSyllable)[i]).1 = _ from hfst i.val hi_lt, hk_eq, ← hv']
 
 /-- Inversion preserves syllable length in `Γ.RightAngledArtinGroup`. -/
 @[simp, grind =] theorem syllableLength_inv (g : Γ.RightAngledArtinGroup) :
@@ -485,17 +491,18 @@ variable (Γ : SimpleGraph V)
 /-- Canonical homomorphism between induced-subgraph Right-Angled Artin Groups for `U₁ ⊆ U₂`. -/
 def induceHomOfSubset {U₁ U₂ : Set V} (h : U₁ ⊆ U₂) :
     (Γ.induce U₁).RightAngledArtinGroup →* (Γ.induce U₂).RightAngledArtinGroup :=
-  (Γ.induce U₁).raagLift (fun u ↦ (Γ.induce U₂).raagGen ⟨u.1, h u.2⟩) fun hadj ↦
+  (Γ.induce U₁).raagLift (fun u ↦ (Γ.induce U₂).raagGen ⟨u.val, h u.property⟩) fun hadj ↦
     (Γ.induce U₂).commute_raagGen_of_adj hadj
 
 /-- Definitional unfolding of `SimpleGraph.RightAngledArtinGroup.induceHomOfSubset`. -/
 theorem induceHomOfSubset_def {U₁ U₂ : Set V} (h : U₁ ⊆ U₂) : induceHomOfSubset Γ h =
-    (Γ.induce U₁).raagLift (fun u ↦ (Γ.induce U₂).raagGen ⟨u.1, h u.2⟩) fun hadj ↦
+    (Γ.induce U₁).raagLift (fun u ↦ (Γ.induce U₂).raagGen ⟨u.val, h u.property⟩) fun hadj ↦
       (Γ.induce U₂).commute_raagGen_of_adj hadj := by rfl
 
 /-- Evaluating `SimpleGraph.RightAngledArtinGroup.induceHomOfSubset` on a generator. -/
 @[simp, grind =] theorem induceHomOfSubset_raagGen {U₁ U₂ : Set V} (h : U₁ ⊆ U₂) (u : U₁) :
-    induceHomOfSubset Γ h ((Γ.induce U₁).raagGen u) = (Γ.induce U₂).raagGen ⟨u.1, h u.2⟩ := by
+    induceHomOfSubset Γ h ((Γ.induce U₁).raagGen u) =
+        (Γ.induce U₂).raagGen ⟨u.val, h u.property⟩ := by
   rw [induceHomOfSubset_def, raagLift_raagGen]
 
 /-- Composing `induceHom Γ U₂` with `induceHomOfSubset Γ h` recovers `induceHom Γ U₁`. -/
@@ -751,7 +758,7 @@ private lemma raag_induction_on {H : Subgroup Γ.RightAngledArtinGroup}
   obtain ⟨W, -, rfl⟩ := exists_isReducedSyllableWord_evalSyllableWord_eq x
   induction W with
   | nil => exact H.one_mem
-  | cons s _ ih => exact H.mul_mem (H.zpow_mem (hgen s.1) s.2.1) ih
+  | cons s _ ih => exact H.mul_mem (H.zpow_mem (hgen s.1) s.2.val) ih
 
 private lemma isReducedSyllableWord_of_map_fst_eq {W₁ W₂ : List (Syllable V)}
     (hfst : W₁.map Prod.fst = W₂.map Prod.fst) (hW₁ : IsReducedSyllableWord Γ W₁) :
@@ -763,17 +770,18 @@ private lemma isReducedSyllableWord_of_map_fst_eq {W₁ W₂ : List (Syllable V)
     have h := congrArg (fun L : List V ↦ L[idx]?) hfst
     simpa [List.getElem?_eq_getElem (hlen.symm ▸ hidx), List.getElem?_eq_getElem hidx] using h
   intro i j hij hv
-  obtain ⟨k₁, hik₁, hkj₁, hnotadj⟩ := hW₁ ⟨i.1, hlen.symm ▸ i.2⟩ ⟨j.1, hlen.symm ▸ j.2⟩ hij
-    ((hget i.1 i.2).trans (hv.trans (hget j.1 j.2).symm))
-  refine ⟨⟨k₁.1, hlen ▸ k₁.2⟩, hik₁, hkj₁, ?_⟩
-  change ¬ Γ.Adj (W₂[i.1]'i.2).1 (W₂[k₁.1]'(hlen ▸ k₁.2)).1
-  rwa [← hget i.1 i.2, ← hget k₁.1 (hlen ▸ k₁.2)]
+  obtain ⟨k₁, hik₁, hkj₁, hnotadj⟩ :=
+      hW₁ ⟨i.val, hlen.symm ▸ i.isLt⟩ ⟨j.val, hlen.symm ▸ j.isLt⟩ hij
+    ((hget i.val i.isLt).trans (hv.trans (hget j.val j.isLt).symm))
+  refine ⟨⟨k₁.val, hlen ▸ k₁.isLt⟩, hik₁, hkj₁, ?_⟩
+  change ¬ Γ.Adj (W₂[i.val]'i.isLt).1 (W₂[k₁.val]'(hlen ▸ k₁.isLt)).1
+  rwa [← hget i.val i.isLt, ← hget k₁.val (hlen ▸ k₁.isLt)]
 
 private def maxAbsExp : List (Syllable V) → ℕ
-  | [] => 0 | s :: W => max s.2.1.natAbs (maxAbsExp W)
+  | [] => 0 | s :: W => max s.2.val.natAbs (maxAbsExp W)
 
 private lemma natAbs_le_maxAbsExp {s : Syllable V} {W : List (Syllable V)} (hs : s ∈ W) :
-    s.2.1.natAbs ≤ maxAbsExp W := by
+    s.2.val.natAbs ≤ maxAbsExp W := by
   induction W with | nil => cases hs | cons _ _ ih =>
     exact (List.mem_cons.mp hs).elim (fun h ↦ h ▸ Nat.le_max_left _ _)
       fun h ↦ (ih h).trans (Nat.le_max_right _ _)
@@ -806,7 +814,7 @@ private lemma pairProj_reverse_map_invSyllable (v w : V) (W : List (Syllable V))
 
 private lemma exists_left_reduced_mul (w v : V) {M : ℤ} (hM_ne : M ≠ 0)
     {W : List (Syllable V)} (hW : IsReducedSyllableWord Γ W)
-    (hM_gt : ∀ s ∈ W, s.2.1.natAbs < M.natAbs) (hnadj : ¬ Γ.Adj w v) :
+    (hM_gt : ∀ s ∈ W, s.2.val.natAbs < M.natAbs) (hnadj : ¬ Γ.Adj w v) :
     ∃ W_left : List (Syllable V), IsReducedSyllableWord Γ W_left ∧
       evalSyllableWord Γ W_left = Γ.raagGen w ^ M * evalSyllableWord Γ W ∧
       ((pairProj v w W_left = (w, ⟨M, hM_ne⟩) :: pairProj v w W) ∨
@@ -816,29 +824,30 @@ private lemma exists_left_reduced_mul (w v : V) {M : ℤ} (hM_ne : M ≠ 0)
   classical
   if hex : ∃ i : Fin W.length, (W[i]).1 = w ∧ ∀ t : Fin W.length, t < i → Γ.Adj w (W[t]).1 then
     obtain ⟨i, hiw, hi_adj⟩ := hex
-    have hsplit : W = W.take i.1 ++ W[i.1] :: W.drop (i.1 + 1) := by simp [List.take_append_drop]
-    let W' := W.take i.1 ++ W.drop (i.1 + 1)
-    have hsh : SyllableShuffleEquiv Γ W (W[i.1] :: W') := by
-      have h0 : SyllableShuffleEquiv Γ (W.take i.1 ++ W[i.1] :: W.drop (i.1 + 1))
-          (W[i.1] :: W') := by
+    have hsplit : W = W.take i.val ++ W[i.val] :: W.drop (i.val + 1) := by
+        simp [List.take_append_drop]
+    let W' := W.take i.val ++ W.drop (i.val + 1)
+    have hsh : SyllableShuffleEquiv Γ W (W[i.val] :: W') := by
+      have h0 : SyllableShuffleEquiv Γ (W.take i.val ++ W[i.val] :: W.drop (i.val + 1))
+          (W[i.val] :: W') := by
         rw [← shuffleEquiv_toGraphWord_iff]
         simpa only [W', toGraphWord, List.map_append, List.map_cons] using
           (GraphProduct.shuffleEquiv_cons_append_of_adj (Γ := Γ)
-          (toGraphSyllable W[i.1]) (pre := toGraphWord (W.take i.1))
-          (suf := toGraphWord (W.drop (i.1 + 1))) fun a ha ↦ by
+          (toGraphSyllable W[i.val]) (pre := toGraphWord (W.take i.val))
+          (suf := toGraphWord (W.drop (i.val + 1))) fun a ha ↦ by
             obtain ⟨b, hb, rfl⟩ := List.mem_map.mp ha
             obtain ⟨t, ht, rfl⟩ := List.mem_iff_getElem.mp hb
-            have hti : t < i.1 := by simpa [List.length_take, Nat.min_eq_left i.2.le] using ht
+            have hti : t < i.val := by simpa [List.length_take, Nat.min_eq_left i.isLt.le] using ht
             rw [List.getElem_take]; change Γ.Adj (W[i]).1 (W[t]).1; rw [hiw]
-            exact hi_adj ⟨t, hti.trans i.2⟩ hti).symm
+            exact hi_adj ⟨t, hti.trans i.isLt⟩ hti).symm
       rwa [← hsplit] at h0
     have hred_cons := hsh.isReducedSyllableWord_iff.mp hW
-    rcases hWi : W[i.1] with ⟨wi, a, ha⟩; have hwi : wi = w := by simpa [hWi] using hiw
-    subst wi; have ha_lt : a.natAbs < M.natAbs := hM_gt _ (hWi ▸ List.getElem_mem i.2)
+    rcases hWi : W[i.val] with ⟨wi, a, ha⟩; have hwi : wi = w := by simpa [hWi] using hiw
+    subst wi; have ha_lt : a.natAbs < M.natAbs := hM_gt _ (hWi ▸ List.getElem_mem i.isLt)
     have hMa : M + a ≠ 0 := fun h0 ↦ (ne_of_lt ha_lt) (by omega)
     let W_left : List (Syllable V) := (w, ⟨M + a, hMa⟩) :: W'
     refine ⟨W_left,
-      isReducedSyllableWord_of_map_fst_eq (W₁ := W[i.1] :: W') (by simp [W_left, hWi]) hred_cons,
+      isReducedSyllableWord_of_map_fst_eq (W₁ := W[i.val] :: W') (by simp [W_left, hWi]) hred_cons,
       by rw [hsh.evalSyllableWord_eq, hWi]; simp [W_left, zpow_add, mul_assoc],
       Or.inr ⟨a, pairProj v w W', ha, hMa, ?_, by simp [W_left]⟩⟩
     simpa [hWi] using hsh.pairProj_eq fun hadj_vw ↦ hnadj hadj_vw.symm
@@ -882,12 +891,12 @@ theorem commute_raagGen_zpow_iff {w : V} {k : ℤ} (hk : k ≠ 0) {g : Γ.RightA
       rw [pairProj_def]; simp [hs, hsv]
     let m : ℕ := 1 + maxAbsExp W; let M : ℤ := k * (m : ℤ)
     have hM_ne : M ≠ 0 := mul_ne_zero hk (by positivity)
-    have hM_gt : ∀ s ∈ W, s.2.1.natAbs < M.natAbs := fun s hs ↦ by
-      have hlt_m : s.2.1.natAbs < m := Nat.lt_of_le_of_lt (natAbs_le_maxAbsExp hs) (by omega)
+    have hM_gt : ∀ s ∈ W, s.2.val.natAbs < M.natAbs := fun s hs ↦ by
+      have hlt_m : s.2.val.natAbs < m := Nat.lt_of_le_of_lt (natAbs_le_maxAbsExp hs) (by omega)
       refine lt_of_lt_of_le hlt_m ?_
       rw [Int.natAbs_mul, Int.natAbs_natCast]
       exact Nat.le_mul_of_pos_left m (Int.natAbs_pos.mpr hk)
-    have hgt_rev : ∀ s ∈ W.reverse.map invSyllable, s.2.1.natAbs < (-M).natAbs := fun s hs ↦ by
+    have hgt_rev : ∀ s ∈ W.reverse.map invSyllable, s.2.val.natAbs < (-M).natAbs := fun s hs ↦ by
       obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hs
       simpa [invSyllable] using hM_gt t (List.mem_reverse.mp ht)
     obtain ⟨W_left, hred_left, heval_left, hleft_case⟩ :=
@@ -945,7 +954,7 @@ theorem commute_raagGen_zpow_iff {w : V} {k : ℤ} (hk : k ≠ 0) {g : Γ.RightA
       omega
     · obtain ⟨tailRight, hproj_R⟩ := hright_props.2 a tailProj ha hproj_W
       rw [hproj_L, hproj_R] at hproj_lr
-      have hexp_eq : M + a = a := congrArg (fun s : Syllable V ↦ s.2.1) (List.cons.inj hproj_lr).1
+      have hexp_eq : M + a = a := congrArg (fun s : Syllable V ↦ s.2.val) (List.cons.inj hproj_lr).1
       exact hM_ne (by omega)
   · obtain ⟨x, rfl⟩ := mem_parabolicSubgroup_iff_support_subset.mpr hsub
     let Ck := Subgroup.centralizer ({Γ.raagGen w ^ k} : Set Γ.RightAngledArtinGroup)
@@ -1078,11 +1087,12 @@ generator. -/
 basis element, coerced into `Γ.RightAngledArtinGroup`. -/
 @[simp, grind =] theorem coe_centerEquivFinsupp_symm_single (u : Γ.universalVerts) (n : ℤ) :
     (((centerEquivFinsupp (Γ := Γ)).symm (.ofAdd (Finsupp.single u n))) : Γ.RightAngledArtinGroup) =
-      Γ.raagGen u.1 ^ n := by
-  let g : Subgroup.center Γ.RightAngledArtinGroup := ⟨Γ.raagGen u.1,
-    mem_center_iff_support_subset_universalVerts.mpr (by rw [support_raagGen]; simp [u.2])⟩
+      Γ.raagGen u.val ^ n := by
+  let g : Subgroup.center Γ.RightAngledArtinGroup := ⟨Γ.raagGen u.val,
+    mem_center_iff_support_subset_universalVerts.mpr (by rw [support_raagGen]; simp [u.property])⟩
   have hs : Multiplicative.ofAdd (Finsupp.single u n) = centerEquivFinsupp (Γ := Γ) (g ^ n) := by
-    rw [map_zpow, centerEquivFinsupp_raagGen u.2]; exact Multiplicative.toAdd.injective (by simp)
+    rw [map_zpow, centerEquivFinsupp_raagGen u.property]; exact Multiplicative.toAdd.injective
+        (by simp)
   rw [hs, MulEquiv.symm_apply_apply]; rfl
 
 /-- The center of `Γ.RightAngledArtinGroup` is trivial iff `Γ` has no universal vertices. -/
@@ -1120,7 +1130,8 @@ theorem nontrivial_center_starGraph_fin3 :
     Nontrivial (Subgroup.center (SimpleGraph.starGraph (1 : Fin 3)).RightAngledArtinGroup) := by
   let Γ₃ := SimpleGraph.starGraph (1 : Fin 3)
   refine ⟨⟨1, ⟨Γ₃.raagGen 1, center_starGraph_fin3 ▸ Subgroup.mem_zpowers _⟩, fun heq ↦ ?_⟩⟩
-  have hlen := congrArg (fun z : Subgroup.center Γ₃.RightAngledArtinGroup ↦ syllableLength z.1) heq
+  have hlen := congrArg
+      (fun z : Subgroup.center Γ₃.RightAngledArtinGroup ↦ syllableLength z.val) heq
   simp [Γ₃] at hlen
 
 /-- Non-abelian witness: `A(starGraph (1 : Fin 3))` is not commutative. -/

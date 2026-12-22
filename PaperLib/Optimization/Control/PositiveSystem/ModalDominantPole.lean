@@ -62,6 +62,11 @@ All results are proved under standard Lean axioms.
   `PositiveSystem.hasFiniteHankelRank_irrationalCosineImpulse`,
   `PositiveSystem.not_isInternallyPositive_irrationalCosine`,
   `PositiveSystem.exists_hasFiniteHankelRank_externallyPositive_not_internallyPositive`.
+
+## References
+
+* Mohammad Khosravi, Roy S. Smith, *Regularized Identification with Internal Positivity
+  Side-Information*, arXiv:2111.00407 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,56 +103,56 @@ private lemma choose_le_pow_self (t m : ℕ) : t.choose m ≤ t ^ m := by
         _ = (s + 1) ^ (m + 1) := (pow_succ' (s + 1) m).symm
 
 private def jordanBinomMatrix (m : ℕ) (ρ : ℝ) : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ :=
-  Matrix.of fun i j ↦ if j.1 = i.1 ∨ j.1 = i.1 + 1 then ρ else 0
+  Matrix.of fun i j ↦ if j.val = i.val ∨ j.val = i.val + 1 then ρ else 0
 
 private lemma jordanBinomMatrix_pow_mulVec_last (m : ℕ) (ρ : ℝ) (t : ℕ) (i : Fin (m + 1)) :
     ((jordanBinomMatrix m ρ ^ t) *ᵥ Pi.single (Fin.last m) 1) i =
-      (t.choose (m - i.1) : ℝ) * ρ ^ t := by
+      (t.choose (m - i.val) : ℝ) * ρ ^ t := by
   induction t generalizing i with
   | zero =>
     simp only [pow_zero, Matrix.one_mulVec, Pi.single_apply, mul_one]
     by_cases him : i = Fin.last m
     · subst him
       simp
-    · have hlt : i.1 < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) fun h ↦ him (Fin.ext h)
-      have hsub : m - i.1 = (m - i.1 - 1) + 1 := by omega
+    · have hlt : i.val < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) fun h ↦ him (Fin.ext h)
+      have hsub : m - i.val = (m - i.val - 1) + 1 := by omega
       rw [hsub]
       simp [him]
   | succ t ih =>
     rw [pow_succ', ← Matrix.mulVec_mulVec, Matrix.mulVec_apply, dotProduct]
     simp_rw [Matrix.row_apply, ih]
-    by_cases him : i.1 = m
+    by_cases him : i.val = m
     · rw [Finset.sum_eq_single i]
       · simp [jordanBinomMatrix, him, pow_succ']
       · intro j _ hji
-        have hj1 : j.1 ≠ i.1 := fun h ↦ hji (Fin.ext h)
-        have hj2 : j.1 ≠ i.1 + 1 := by omega
+        have hj1 : j.val ≠ i.val := fun h ↦ hji (Fin.ext h)
+        have hj2 : j.val ≠ i.val + 1 := by omega
         simp [jordanBinomMatrix, hj1, hj2]
       · intro hmem
         exact absurd (Finset.mem_univ i) hmem
-    · have hlt : i.1 < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) him
-      let i₁ : Fin (m + 1) := ⟨i.1 + 1, Nat.succ_lt_succ hlt⟩
+    · have hlt : i.val < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) him
+      let i₁ : Fin (m + 1) := ⟨i.val + 1, Nat.succ_lt_succ hlt⟩
       have hi_ne : i ≠ i₁ := fun h ↦ by
         have hv := congr_arg Fin.val h
         dsimp [i₁] at hv
         omega
       let term : Fin (m + 1) → ℝ :=
-        fun j ↦ jordanBinomMatrix m ρ i j * ((t.choose (m - j.1) : ℝ) * ρ ^ t)
+        fun j ↦ jordanBinomMatrix m ρ i j * ((t.choose (m - j.val) : ℝ) * ρ ^ t)
       have hpair : (∑ j : Fin (m + 1), term j) = term i + term i₁ := by
         rw [← Finset.sum_pair hi_ne]
         refine (Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ ?_).symm
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hj
-        have hj1 : j.1 ≠ i.1 := fun h ↦ hj.1 (Fin.ext h)
-        have hj2 : j.1 ≠ i.1 + 1 := fun h ↦ hj.2 (Fin.ext h)
+        have hj1 : j.val ≠ i.val := fun h ↦ hj.1 (Fin.ext h)
+        have hj2 : j.val ≠ i.val + 1 := fun h ↦ hj.2 (Fin.ext h)
         simp [term, jordanBinomMatrix, hj1, hj2]
       change (∑ j : Fin (m + 1), term j) = _
       rw [hpair]
       dsimp only [term]
-      have hsub : m - i.1 = (m - (i.1 + 1)) + 1 := by omega
-      have hch : (t + 1).choose (m - i.1) =
-          t.choose (m - (i.1 + 1)) + t.choose (m - i.1) := by
+      have hsub : m - i.val = (m - (i.val + 1)) + 1 := by omega
+      have hch : (t + 1).choose (m - i.val) =
+          t.choose (m - (i.val + 1)) + t.choose (m - i.val) := by
         rw [hsub]
-        exact Nat.choose_succ_succ' t (m - (i.1 + 1))
+        exact Nat.choose_succ_succ' t (m - (i.val + 1))
       have hi0 : jordanBinomMatrix m ρ i i = ρ := by simp [jordanBinomMatrix]
       have hi1 : jordanBinomMatrix m ρ i i₁ = ρ := by simp [jordanBinomMatrix, i₁]
       rw [hi0, hi1, hch]
@@ -271,7 +276,7 @@ private lemma eventually_pos_fwdDiff_poly (P : Polynomial ℝ) (hlead : 0 < P.le
     obtain ⟨ε, hε, N, hN⟩ := hdown (d - m) (Nat.sub_le d m)
     refine ⟨N, fun t ht ↦ hε.trans_le ?_⟩
     simpa [show d - (d - m) = m by omega] using hN t ht
-  choose N_fn hN_fn using fun m : Fin (d + 1) ↦ hall m.1 (Nat.lt_succ_iff.mp m.2)
+  choose N_fn hN_fn using fun m : Fin (d + 1) ↦ hall m.val (Nat.lt_succ_iff.mp m.isLt)
   let T₁ : ℕ := Finset.univ.sup N_fn
   have hT₁_pos : ∀ t ≥ T₁, ∀ m ≤ d, 0 < cDiff m t := fun t ht m hm ↦
     hN_fn ⟨m, Nat.lt_succ_of_le hm⟩ t
@@ -413,20 +418,20 @@ theorem isInternallyPositive_of_polyDominantPole {ρ : ℝ} (hρ0 : 0 < ρ) (hρ
 private lemma upsampleZeroMatrix_pow_mulVec {n m : ℕ} (hn : 0 < n)
     (A : Matrix (Fin m) (Fin m) ℝ) (b : Fin m → ℝ) (k : ℕ) (p : Fin n × Fin m) :
     (((Matrix.of fun (u v : Fin n × Fin m) ↦
-        if v.1.1 + 1 < n then
-          if u.1.1 = v.1.1 + 1 ∧ u.2 = v.2 then 1 else 0
+        if v.1.val + 1 < n then
+          if u.1.val = v.1.val + 1 ∧ u.2 = v.2 then 1 else 0
         else
-          if u.1.1 = 0 then A u.2 v.2 else 0) ^ k) *ᵥ
-      (fun u : Fin n × Fin m ↦ if u.1.1 = 0 then b u.2 else 0)) p =
-      if p.1.1 = k % n then ((A ^ (k / n)) *ᵥ b) p.2 else 0 := by
+          if u.1.val = 0 then A u.2 v.2 else 0) ^ k) *ᵥ
+      (fun u : Fin n × Fin m ↦ if u.1.val = 0 then b u.2 else 0)) p =
+      if p.1.val = k % n then ((A ^ (k / n)) *ᵥ b) p.2 else 0 := by
   let A' : Matrix (Fin n × Fin m) (Fin n × Fin m) ℝ :=
     Matrix.of fun u v ↦
-      if v.1.1 + 1 < n then
-        if u.1.1 = v.1.1 + 1 ∧ u.2 = v.2 then 1 else 0
+      if v.1.val + 1 < n then
+        if u.1.val = v.1.val + 1 ∧ u.2 = v.2 then 1 else 0
       else
-        if u.1.1 = 0 then A u.2 v.2 else 0
-  let b' : Fin n × Fin m → ℝ := fun u ↦ if u.1.1 = 0 then b u.2 else 0
-  change ((A' ^ k) *ᵥ b') p = if p.1.1 = k % n then ((A ^ (k / n)) *ᵥ b) p.2 else 0
+        if u.1.val = 0 then A u.2 v.2 else 0
+  let b' : Fin n × Fin m → ℝ := fun u ↦ if u.1.val = 0 then b u.2 else 0
+  change ((A' ^ k) *ᵥ b') p = if p.1.val = k % n then ((A ^ (k / n)) *ᵥ b) p.2 else 0
   induction k generalizing p with
   | zero =>
     simp [b', Nat.zero_mod, Nat.zero_div]
@@ -447,7 +452,7 @@ private lemma upsampleZeroMatrix_pow_mulVec {n m : ℕ} (hn : 0 < n)
           rw [hk_eq, Nat.add_mul_div_left _ _ hn, Nat.div_eq_of_lt hlt, zero_add]
         rw [hmod, hdiv]
         simp only [A', Matrix.of_apply, hlt, ↓reduceIte]
-        by_cases hp1 : p.1.1 = k % n + 1
+        by_cases hp1 : p.1.val = k % n + 1
         · simp only [hp1, true_and, ↓reduceIte]
           rw [Finset.sum_eq_single p.2]
           · simp
@@ -468,13 +473,13 @@ private lemma upsampleZeroMatrix_pow_mulVec {n m : ℕ} (hn : 0 < n)
           rw [hk_eq, Nat.mul_div_right _ hn]
         rw [hmod, hdiv]
         simp only [A', Matrix.of_apply, hlt, ↓reduceIte]
-        by_cases hp0 : p.1.1 = 0
+        by_cases hp0 : p.1.val = 0
         · simp only [hp0, ↓reduceIte]
           rw [pow_succ', ← Matrix.mulVec_mulVec, Matrix.mulVec_apply, dotProduct]
           rfl
         · simp [hp0]
     · intro q₁ _ hq₁
-      have hne : q₁.1 ≠ k % n := fun h ↦ hq₁ (Fin.ext h)
+      have hne : q₁.val ≠ k % n := fun h ↦ hq₁ (Fin.ext h)
       refine Finset.sum_eq_zero fun j _ ↦ ?_
       rw [Matrix.row_apply, ih]
       simp [hne]
@@ -506,12 +511,12 @@ private theorem isInternallyPositive_upsample_zero {n : ℕ} (hn : 0 < n) {h : �
   have : Nonempty (Fin n × Fin m) := ⟨(⟨0, hn⟩, ⟨0, S.hn⟩)⟩
   let A' : Matrix (Fin n × Fin m) (Fin n × Fin m) ℝ :=
     Matrix.of fun u v ↦
-      if v.1.1 + 1 < n then
-        if u.1.1 = v.1.1 + 1 ∧ u.2 = v.2 then 1 else 0
+      if v.1.val + 1 < n then
+        if u.1.val = v.1.val + 1 ∧ u.2 = v.2 then 1 else 0
       else
-        if u.1.1 = 0 then S.A u.2 v.2 else 0
-  let b' : Fin n × Fin m → ℝ := fun u ↦ if u.1.1 = 0 then S.b u.2 else 0
-  let c' : Fin n × Fin m → ℝ := fun u ↦ if u.1.1 + 1 = n then S.c u.2 else 0
+        if u.1.val = 0 then S.A u.2 v.2 else 0
+  let b' : Fin n × Fin m → ℝ := fun u ↦ if u.1.val = 0 then S.b u.2 else 0
+  let c' : Fin n × Fin m → ℝ := fun u ↦ if u.1.val + 1 = n then S.c u.2 else 0
   refine isInternallyPositive_of_fintype_realization A' b' c' S.d
     (fun u v ↦ by
       dsimp only [A', Matrix.of_apply]
@@ -525,7 +530,7 @@ private theorem isInternallyPositive_upsample_zero {n : ℕ} (hn : 0 < n) {h : �
       ∑ i : Fin m, c' (pLast, i) * ((A' ^ k) *ᵥ b') (pLast, i) := by
     refine Finset.sum_eq_single pLast (fun p₁ _ hp₁ ↦ ?_)
       (fun hmem ↦ absurd (Finset.mem_univ pLast) hmem)
-    have hne : p₁.1 + 1 ≠ n := by
+    have hne : p₁.val + 1 ≠ n := by
       intro heq
       apply hp₁
       ext
@@ -536,11 +541,11 @@ private theorem isInternallyPositive_upsample_zero {n : ℕ} (hn : 0 < n) {h : �
   rw [hsum]
   dsimp only [A', b']
   simp_rw [upsampleZeroMatrix_pow_mulVec hn S.A S.b k]
-  have hpLast_succ : pLast.1 + 1 = n := by dsimp [pLast]; omega
+  have hpLast_succ : pLast.val + 1 = n := by dsimp [pLast]; omega
   simp only [c', hpLast_succ, ↓reduceIte]
   by_cases hmod0 : (k + 1) % n = 0
   · simp only [hmod0, ↓reduceIte]
-    have hk_mod : pLast.1 = k % n := by
+    have hk_mod : pLast.val = k % n := by
       have hdiv := Nat.div_add_mod k n
       have hlt := Nat.mod_lt k hn
       have h1 : (k % n + 1) % n = 0 := by
@@ -561,7 +566,7 @@ private theorem isInternallyPositive_upsample_zero {n : ℕ} (hn : 0 < n) {h : �
       rw [hk1, Nat.mul_div_right _ hn]
     simp only [hk_mod, ↓reduceIte, hk_div, LinearStateSpace.impulseResponse_succ, dotProduct]
   · simp only [hmod0, ↓reduceIte]
-    have hne : pLast.1 ≠ k % n := by
+    have hne : pLast.val ≠ k % n := by
       intro heq
       dsimp [pLast] at heq
       have hdiv := Nat.div_add_mod k n
@@ -574,45 +579,45 @@ $r \in \{0, \dots, n - 1\}$, then the $n$-fold upsampled sequence supported on r
 $t \equiv r \pmod{n}$ belongs to $\mathcal{P}$. -/
 theorem isInternallyPositive_upsample {n : ℕ} (hn : 0 < n) (r : Fin n) {h : ℕ → ℝ}
     (hh : IsInternallyPositive h) :
-    IsInternallyPositive (fun t : ℕ ↦ if t % n = r.1 then h (t / n) else 0) := by
-  have hnonneg : ∀ t : ℕ, 0 ≤ (if t % n = r.1 then h (t / n) else 0) := fun t ↦ by
+    IsInternallyPositive (fun t : ℕ ↦ if t % n = r.val then h (t / n) else 0) := by
+  have hnonneg : ∀ t : ℕ, 0 ≤ (if t % n = r.val then h (t / n) else 0) := fun t ↦ by
     split_ifs
     · exact hh.nonneg _
     · exact le_rfl
   refine isInternallyPositive_of_shift
-    (g := fun t : ℕ ↦ if t % n = r.1 then h (t / n) else 0) hnonneg (t₀ := r.1) ?_
+    (g := fun t : ℕ ↦ if t % n = r.val then h (t / n) else 0) hnonneg (t₀ := r.val) ?_
   have hshift_eq :
-      (fun s : ℕ ↦ if (r.1 + s) % n = r.1 then h ((r.1 + s) / n) else 0) =
+      (fun s : ℕ ↦ if (r.val + s) % n = r.val then h ((r.val + s) / n) else 0) =
         fun s : ℕ ↦ if s % n = 0 then h (s / n) else 0 := by
     funext s
     by_cases hs0 : s % n = 0
     · have hs_eq : s = n * (s / n) := by
         have hdiv := Nat.div_add_mod s n
         omega
-      have hmod : (r.1 + s) % n = r.1 := by
-        rw [hs_eq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt r.2]
-      have hdiv : (r.1 + s) / n = s / n := by
+      have hmod : (r.val + s) % n = r.val := by
+        rw [hs_eq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt r.isLt]
+      have hdiv : (r.val + s) / n = s / n := by
         calc
-          (r.1 + s) / n = (r.1 + n * (s / n)) / n := by rw [← hs_eq]
-          _ = r.1 / n + s / n := Nat.add_mul_div_left _ _ hn
-          _ = s / n := by rw [Nat.div_eq_of_lt r.2, zero_add]
+          (r.val + s) / n = (r.val + n * (s / n)) / n := by rw [← hs_eq]
+          _ = r.val / n + s / n := Nat.add_mul_div_left _ _ hn
+          _ = s / n := by rw [Nat.div_eq_of_lt r.isLt, zero_add]
       simp [hs0, hmod, hdiv]
-    · have hne : (r.1 + s) % n ≠ r.1 := by
+    · have hne : (r.val + s) % n ≠ r.val := by
         intro heq
         have hsm_lt := Nat.mod_lt s hn
-        have hmod_add : (r.1 + s) % n = (r.1 + s % n) % n := by
-          rw [Nat.add_mod, Nat.mod_eq_of_lt r.2]
+        have hmod_add : (r.val + s) % n = (r.val + s % n) % n := by
+          rw [Nat.add_mod, Nat.mod_eq_of_lt r.isLt]
         rw [hmod_add] at heq
-        by_cases hsum : r.1 + s % n < n
+        by_cases hsum : r.val + s % n < n
         · rw [Nat.mod_eq_of_lt hsum] at heq
           omega
-        · have hsub : (r.1 + s % n) % n = r.1 + s % n - n := by
+        · have hsub : (r.val + s % n) % n = r.val + s % n - n := by
             calc
-              (r.1 + s % n) % n = ((r.1 + s % n - n) + n * 1) % n := by
+              (r.val + s % n) % n = ((r.val + s % n - n) + n * 1) % n := by
                 congr 1
                 omega
-              _ = (r.1 + s % n - n) % n := Nat.add_mul_mod_self_left _ _ _
-              _ = r.1 + s % n - n := Nat.mod_eq_of_lt (by omega)
+              _ = (r.val + s % n - n) % n := Nat.add_mul_mod_self_left _ _ _
+              _ = r.val + s % n - n := Nat.mod_eq_of_lt (by omega)
           rw [hsub] at heq
           omega
       simp [hs0, hne]
@@ -628,18 +633,18 @@ $t \in \mathbb{N}$, then $g$ is internally positive. -/
 theorem isInternallyPositive_of_cyclicDominantPole {n : ℕ} (hn : 0 < n) {ρ : ℝ}
     (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (f : ℕ → ℝ)
     (hf_per : ∀ t : ℕ, f (t + n) = ρ ^ n * f t)
-    (hf_pos : ∀ r : Fin n, 0 < f r.1) {m : ℕ}
+    (hf_pos : ∀ r : Fin n, 0 < f r.val) {m : ℕ}
     (B : Matrix (Fin m) (Fin m) ℝ) (b c : Fin m → ℝ)
     (hB : ∀ i j : Fin m, Filter.Tendsto (fun t : ℕ ↦ (B ^ t) i j) Filter.atTop (nhds 0))
     {g : ℕ → ℝ} (hgnonneg : ∀ t : ℕ, 0 ≤ g t)
     (hg : ∀ t : ℕ, g (t + 1) = f (t + 1) + ρ ^ (t + 1) * (c ⬝ᵥ ((B ^ t) *ᵥ b))) :
     IsInternallyPositive g := by
-  have hf_dec : ∀ (r : Fin n) (q : ℕ), f (n * q + r.1) = f r.1 * (ρ ^ n) ^ q := by
+  have hf_dec : ∀ (r : Fin n) (q : ℕ), f (n * q + r.val) = f r.val * (ρ ^ n) ^ q := by
     intro r q
     induction q with
     | zero => simp
     | succ q ih =>
-      have hidx : n * (q + 1) + r.1 = (n * q + r.1) + n := by ring
+      have hidx : n * (q + 1) + r.val = (n * q + r.val) + n := by ring
       rw [hidx, hf_per, ih, pow_succ']
       ring
   have hBn_tendsto :
@@ -650,40 +655,40 @@ theorem isInternallyPositive_of_cyclicDominantPole {n : ℕ} (hn : 0 < n) {ρ : 
         Filter.eventually_atTop.mpr ⟨N, fun q hq ↦ le_trans hq (Nat.le_mul_of_pos_left q hn)⟩
     have hcomp := (hB i j).comp hmul_atTop
     exact hcomp.congr fun q ↦ by simp [pow_mul]
-  have hdec_pos : ∀ r : Fin n, IsInternallyPositive (fun q : ℕ ↦ g (n * q + r.1)) := fun r ↦ by
+  have hdec_pos : ∀ r : Fin n, IsInternallyPositive (fun q : ℕ ↦ g (n * q + r.val)) := fun r ↦ by
     refine isInternallyPositive_of_dominantPole_realization
-      (g := fun q : ℕ ↦ g (n * q + r.1)) (pow_pos hρ0 n)
+      (g := fun q : ℕ ↦ g (n * q + r.val)) (pow_pos hρ0 n)
       (pow_lt_one₀ hρ0.le hρ1 hn.ne') (hf_pos r) (B ^ n)
-      ((B ^ (n - 1 + r.1)) *ᵥ b) (ρ ^ r.1 • c) hBn_tendsto
-      (fun q ↦ hgnonneg (n * q + r.1)) fun q ↦ ?_
-    let t := n * q + (n - 1 + r.1)
-    have ht_succ : n * (q + 1) + r.1 = t + 1 := by
+      ((B ^ (n - 1 + r.val)) *ᵥ b) (ρ ^ r.val • c) hBn_tendsto
+      (fun q ↦ hgnonneg (n * q + r.val)) fun q ↦ ?_
+    let t := n * q + (n - 1 + r.val)
+    have ht_succ : n * (q + 1) + r.val = t + 1 := by
       dsimp [t]
       have hmul : n * (q + 1) = n * q + n := Nat.mul_succ n q
       omega
     rw [ht_succ, hg t, ← ht_succ, hf_dec r (q + 1)]
-    have hpow_ρ : ρ ^ (n * (q + 1) + r.1) = (ρ ^ n) ^ (q + 1) * ρ ^ r.1 := by
+    have hpow_ρ : ρ ^ (n * (q + 1) + r.val) = (ρ ^ n) ^ (q + 1) * ρ ^ r.val := by
       rw [pow_add, pow_mul]
-    have hpow_B : (B ^ t) *ᵥ b = ((B ^ n) ^ q) *ᵥ ((B ^ (n - 1 + r.1)) *ᵥ b) := by
+    have hpow_B : (B ^ t) *ᵥ b = ((B ^ n) ^ q) *ᵥ ((B ^ (n - 1 + r.val)) *ᵥ b) := by
       dsimp [t]
       rw [pow_add, pow_mul, Matrix.mulVec_mulVec]
     rw [hpow_ρ, hpow_B, smul_dotProduct, smul_eq_mul]
     ring
   have hg_sum : g = fun t : ℕ ↦
-      ∑ r : Fin n, if t % n = r.1 then g (n * (t / n) + r.1) else 0 := by
+      ∑ r : Fin n, if t % n = r.val then g (n * (t / n) + r.val) else 0 := by
     funext t
     symm
     rw [Finset.sum_eq_single ⟨t % n, Nat.mod_lt t hn⟩]
     · simp [Nat.div_add_mod]
     · intro r _ hr
-      have hne : t % n ≠ r.1 := fun h ↦ hr (Fin.ext h.symm)
+      have hne : t % n ≠ r.val := fun h ↦ hr (Fin.ext h.symm)
       simp [hne]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
   rw [hg_sum]
   exact @IsInternallyPositive.sum (Fin n) Finset.univ
-    (fun r t ↦ if t % n = r.1 then g (n * (t / n) + r.1) else 0)
-    fun r _ ↦ isInternallyPositive_upsample (h := fun q ↦ g (n * q + r.1)) hn r (hdec_pos r)
+    (fun r t ↦ if t % n = r.val then g (n * (t / n) + r.val) else 0)
+    fun r _ ↦ isInternallyPositive_upsample (h := fun q ↦ g (n * q + r.val)) hn r (hdec_pos r)
 
 /-! ### Part 3: Karlin–Wielandt Boundary Obstruction and Irrational Cosine Non-Positivity -/
 
@@ -882,9 +887,10 @@ theorem exists_pow_eq_one_of_nonneg_powerBounded_eigenvector {m : ℕ}
     exact ⟨j, hjS, by rw [hzj_eq, hw₀_norm], hzj_eq⟩
   let T := {i : Fin m // i ∈ S ∧ ‖z i‖ = R}
   let t₀ : T := ⟨i₀, hi₀S, rfl⟩
-  choose nextIdx hnextS hnextNorm hnextEq using fun t : T ↦ hstep_T t.1 t.2.1 t.2.2
+  choose nextIdx hnextS hnextNorm hnextEq using
+    fun t : T ↦ hstep_T t.val t.property.1 t.property.2
   let next : T → T := fun t ↦ ⟨nextIdx t, hnextS t, hnextNorm t⟩
-  have hiter : ∀ r : ℕ, z (next^[r] t₀).1 = μ ^ r * z t₀.1 := by
+  have hiter : ∀ r : ℕ, z (next^[r] t₀).val = μ ^ r * z t₀.val := by
     intro r
     induction r with
     | zero => simp
@@ -892,26 +898,27 @@ theorem exists_pow_eq_one_of_nonneg_powerBounded_eigenvector {m : ℕ}
       rw [Function.iterate_succ_apply', hnextEq, ih, pow_succ']
       ring
   obtain ⟨a, b, hab_ne, hmap_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun r : Fin (m + 1) ↦ (next^[r.1] t₀).1) (by simp)
-  have hex_lt : ∃ a' b' : Fin (m + 1), a'.1 < b'.1 ∧
-      (next^[a'.1] t₀).1 = (next^[b'.1] t₀).1 := by
-    rcases lt_trichotomy a.1 b.1 with hlt | heq | hgt
+    (fun r : Fin (m + 1) ↦ (next^[r.val] t₀).val) (by simp)
+  have hex_lt : ∃ a' b' : Fin (m + 1), a'.val < b'.val ∧
+      (next^[a'.val] t₀).val = (next^[b'.val] t₀).val := by
+    rcases lt_trichotomy a.val b.val with hlt | heq | hgt
     · exact ⟨a, b, hlt, hmap_eq⟩
     · exact absurd (Fin.ext heq) hab_ne
     · exact ⟨b, a, hgt, hmap_eq.symm⟩
   obtain ⟨a', b', hlt, heq_idx⟩ := hex_lt
-  refine ⟨b'.1 - a'.1, by omega, by omega, ?_⟩
-  have hza_ne : z (next^[a'.1] t₀).1 ≠ 0 := by
-    rw [← norm_pos_iff, (next^[a'.1] t₀).2.2]
+  refine ⟨b'.val - a'.val, by omega, by omega, ?_⟩
+  have hza_ne : z (next^[a'.val] t₀).val ≠ 0 := by
+    rw [← norm_pos_iff, (next^[a'.val] t₀).property.2]
     exact hR_pos
-  have hpow_eq : μ ^ (b'.1 - a'.1) * z (next^[a'.1] t₀).1 = 1 * z (next^[a'.1] t₀).1 := by
+  have hpow_eq :
+      μ ^ (b'.val - a'.val) * z (next^[a'.val] t₀).val = 1 * z (next^[a'.val] t₀).val := by
     calc
-      μ ^ (b'.1 - a'.1) * z (next^[a'.1] t₀).1
-        = μ ^ (b'.1 - a'.1) * (μ ^ a'.1 * z t₀.1) := by rw [hiter a'.1]
-      _ = μ ^ (b'.1 - a'.1 + a'.1) * z t₀.1 := by rw [← mul_assoc, ← pow_add]
-      _ = μ ^ b'.1 * z t₀.1 := by rw [show b'.1 - a'.1 + a'.1 = b'.1 by omega]
-      _ = z (next^[b'.1] t₀).1 := (hiter b'.1).symm
-      _ = 1 * z (next^[a'.1] t₀).1 := by rw [← heq_idx, one_mul]
+      μ ^ (b'.val - a'.val) * z (next^[a'.val] t₀).val
+        = μ ^ (b'.val - a'.val) * (μ ^ a'.val * z t₀.val) := by rw [hiter a'.val]
+      _ = μ ^ (b'.val - a'.val + a'.val) * z t₀.val := by rw [← mul_assoc, ← pow_add]
+      _ = μ ^ b'.val * z t₀.val := by rw [show b'.val - a'.val + a'.val = b'.val by omega]
+      _ = z (next^[b'.val] t₀).val := (hiter b'.val).symm
+      _ = 1 * z (next^[a'.val] t₀).val := by rw [← heq_idx, one_mul]
   exact mul_right_cancel₀ hza_ne hpow_eq
 
 /-- Damped cosine impulse response $g_t = \rho^t \bigl(1 + \cos(2\pi \omega t)\bigr)$ at decay
@@ -968,7 +975,7 @@ theorem hasFiniteHankelRank_irrationalCosineImpulse (ρ ω : ℝ) :
   let θ : ℝ := 2 * Real.pi * ω
   let c : ℝ := Real.cos θ
   let coeff : Fin 3 → ℝ := fun k ↦
-    match k.1 with
+    match k.val with
     | 0 => -ρ ^ 3
     | 1 => ρ ^ 2 * (2 * c + 1)
     | _ => -ρ * (1 + 2 * c)
@@ -1124,12 +1131,12 @@ theorem not_isInternallyPositive_irrationalCosine {ρ ω : ℝ} (hρ0 : 0 < ρ)
   let m : ℕ := I.card
   let e : Fin m ≃ {i : Fin n // i ∈ I} :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe I)).symm
-  let B₀ : Matrix (Fin m) (Fin m) ℝ := Matrix.of fun i j ↦ B (e i).1 (e j).1
-  let b₀ : Fin m → ℝ := fun i ↦ S.b (e i).1
-  let c₀ : Fin m → ℝ := fun i ↦ S.c (e i).1
-  have hB₀_nonneg : ∀ i j : Fin m, 0 ≤ B₀ i j := fun i j ↦ hB_nonneg (e i).1 (e j).1
+  let B₀ : Matrix (Fin m) (Fin m) ℝ := Matrix.of fun i j ↦ B (e i).val (e j).val
+  let b₀ : Fin m → ℝ := fun i ↦ S.b (e i).val
+  let c₀ : Fin m → ℝ := fun i ↦ S.c (e i).val
+  have hB₀_nonneg : ∀ i j : Fin m, 0 ≤ B₀ i j := fun i j ↦ hB_nonneg (e i).val (e j).val
   have hB₀T_nonneg : ∀ i j : Fin m, 0 ≤ B₀ᵀ i j := fun i j ↦ hB₀_nonneg j i
-  have hB₀b_eq : ∀ (t : ℕ) (i : Fin m), ((B₀ ^ t) *ᵥ b₀) i = ((B ^ t) *ᵥ S.b) (e i).1 := by
+  have hB₀b_eq : ∀ (t : ℕ) (i : Fin m), ((B₀ ^ t) *ᵥ b₀) i = ((B ^ t) *ᵥ S.b) (e i).val := by
     intro t
     induction t with
     | zero => intro i; simp [b₀]
@@ -1138,10 +1145,12 @@ theorem not_isInternallyPositive_irrationalCosine {ρ ω : ℝ} (hρ0 : 0 < ρ)
       rw [pow_succ', ← Matrix.mulVec_mulVec, pow_succ', ← Matrix.mulVec_mulVec,
         Matrix.mulVec_apply, Matrix.mulVec_apply, dotProduct, dotProduct]
       simp only [Matrix.row_apply, B₀, Matrix.of_apply, ih]
-      rw [e.sum_comp (fun x : {k : Fin n // k ∈ I} ↦ B (e i).1 x.1 * ((B ^ t) *ᵥ S.b) x.1),
-        Finset.sum_coe_sort I (fun k ↦ B (e i).1 k * ((B ^ t) *ᵥ S.b) k)]
-      exact Finset.sum_subset (Finset.subset_univ I) fun v _ hv ↦ hI_fwd (e i).1 (e i).2 v hv t
-  have hB₀Tc_eq : ∀ (s : ℕ) (i : Fin m), ((B₀ᵀ ^ s) *ᵥ c₀) i = ((Bᵀ ^ s) *ᵥ S.c) (e i).1 := by
+      rw [e.sum_comp
+            (fun x : {k : Fin n // k ∈ I} ↦ B (e i).val x.val * ((B ^ t) *ᵥ S.b) x.val),
+        Finset.sum_coe_sort I (fun k ↦ B (e i).val k * ((B ^ t) *ᵥ S.b) k)]
+      exact Finset.sum_subset (Finset.subset_univ I) fun v _ hv ↦
+        hI_fwd (e i).val (e i).property v hv t
+  have hB₀Tc_eq : ∀ (s : ℕ) (i : Fin m), ((B₀ᵀ ^ s) *ᵥ c₀) i = ((Bᵀ ^ s) *ᵥ S.c) (e i).val := by
     intro s
     induction s with
     | zero => intro i; simp [c₀]
@@ -1150,15 +1159,17 @@ theorem not_isInternallyPositive_irrationalCosine {ρ ω : ℝ} (hρ0 : 0 < ρ)
       rw [pow_succ', ← Matrix.mulVec_mulVec, pow_succ', ← Matrix.mulVec_mulVec,
         Matrix.mulVec_apply, Matrix.mulVec_apply, dotProduct, dotProduct]
       simp only [Matrix.row_apply, Matrix.transpose_apply, B₀, Matrix.of_apply, ih]
-      rw [e.sum_comp (fun x : {k : Fin n // k ∈ I} ↦ B x.1 (e i).1 * ((Bᵀ ^ s) *ᵥ S.c) x.1),
-        Finset.sum_coe_sort I (fun k ↦ B k (e i).1 * ((Bᵀ ^ s) *ᵥ S.c) k)]
-      exact Finset.sum_subset (Finset.subset_univ I) fun u _ hu ↦ hI_bwd (e i).1 (e i).2 u hu s
+      rw [e.sum_comp
+            (fun x : {k : Fin n // k ∈ I} ↦ B x.val (e i).val * ((Bᵀ ^ s) *ᵥ S.c) x.val),
+        Finset.sum_coe_sort I (fun k ↦ B k (e i).val * ((Bᵀ ^ s) *ᵥ S.c) k)]
+      exact Finset.sum_subset (Finset.subset_univ I) fun u _ hu ↦
+        hI_bwd (e i).val (e i).property u hu s
   have hc₀B₀b : ∀ t : ℕ,
       c₀ ⬝ᵥ ((B₀ ^ t) *ᵥ b₀) = ρ * (1 + Real.cos (2 * Real.pi * ω * ((t + 1 : ℕ) : ℝ))) := by
     intro t
     rw [← hcBtb t, dotProduct, dotProduct]
     simp only [c₀, hB₀b_eq]
-    rw [e.sum_comp (fun x : {k : Fin n // k ∈ I} ↦ S.c x.1 * ((B ^ t) *ᵥ S.b) x.1),
+    rw [e.sum_comp (fun x : {k : Fin n // k ∈ I} ↦ S.c x.val * ((B ^ t) *ᵥ S.b) x.val),
       Finset.sum_coe_sort I (fun k ↦ S.c k * ((B ^ t) *ᵥ S.b) k)]
     refine Finset.sum_subset (Finset.subset_univ I) fun v _ hv ↦ ?_
     by_contra hne
@@ -1169,8 +1180,8 @@ theorem not_isInternallyPositive_irrationalCosine {ρ ω : ℝ} (hρ0 : 0 < ρ)
     exact hv (Finset.mem_filter.mpr ⟨Finset.mem_univ v, ⟨t, hBv⟩, ⟨0, hc0⟩⟩)
   have hB₀_entry_bdd : ∀ i j : Fin m, ∃ M_ij : ℝ, 0 ≤ M_ij ∧ ∀ t : ℕ, (B₀ ^ t) i j ≤ M_ij := by
     intro i j
-    obtain ⟨⟨r, hr⟩, _⟩ := (Finset.mem_filter.mp (e j).2).2
-    obtain ⟨_, s, hs⟩ := (Finset.mem_filter.mp (e i).2).2
+    obtain ⟨⟨r, hr⟩, _⟩ := (Finset.mem_filter.mp (e j).property).2
+    obtain ⟨_, s, hs⟩ := (Finset.mem_filter.mp (e i).property).2
     rw [← hB₀b_eq r j] at hr
     rw [← hB₀Tc_eq s i] at hs
     refine ⟨2 * ρ / (((B₀ᵀ ^ s) *ᵥ c₀) i * ((B₀ ^ r) *ᵥ b₀) j),
@@ -1188,10 +1199,10 @@ theorem not_isInternallyPositive_irrationalCosine {ρ ω : ℝ} (hρ0 : 0 < ρ)
     rw [hsplit, dotProduct]
     have hB₀b_nn : ∀ u : Fin m, 0 ≤ ((B₀ ^ r) *ᵥ b₀) u := fun u ↦ by
       rw [hB₀b_eq]
-      exact hBt_b_nonneg r (e u).1
+      exact hBt_b_nonneg r (e u).val
     have hB₀Tc_nn : ∀ u : Fin m, 0 ≤ ((B₀ᵀ ^ s) *ᵥ c₀) u := fun u ↦ by
       rw [hB₀Tc_eq]
-      exact hBTt_c_nonneg s (e u).1
+      exact hBTt_c_nonneg s (e u).val
     have hi_le := Finset.single_le_sum
       (f := fun u : Fin m ↦ ((B₀ᵀ ^ s) *ᵥ c₀) u * ((B₀ ^ t) *ᵥ ((B₀ ^ r) *ᵥ b₀)) u)
       (fun u _ ↦ mul_nonneg (hB₀Tc_nn u)
@@ -1219,15 +1230,15 @@ theorem not_isInternallyPositive_irrationalCosine {ρ ω : ℝ} (hρ0 : 0 < ρ)
   let M' : ℝ := max M_unif 0
   let K_b : ℝ := ∑ j : Fin m, M' * b₀ j
   have hKb_nonneg : 0 ≤ K_b :=
-    Finset.sum_nonneg fun j _ ↦ mul_nonneg (le_max_right _ _) (hb (e j).1)
+    Finset.sum_nonneg fun j _ ↦ mul_nonneg (le_max_right _ _) (hb (e j).val)
   have hB₀b_le : ∀ (t : ℕ) (i : Fin m), ‖(((B₀ ^ t) *ᵥ b₀) i : ℂ)‖ ≤ K_b := by
     intro t i
     have hnn : 0 ≤ ((B₀ ^ t) *ᵥ b₀) i := by
       rw [hB₀b_eq]
-      exact hBt_b_nonneg t (e i).1
+      exact hBt_b_nonneg t (e i).val
     rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hnn, Matrix.mulVec_apply, dotProduct]
     exact Finset.sum_le_sum fun j _ ↦
-      mul_le_mul_of_nonneg_right ((hM_unif t i j).trans (le_max_left _ _)) (hb (e j).1)
+      mul_le_mul_of_nonneg_right ((hM_unif t i j).trans (le_max_left _ _)) (hb (e j).val)
   let μ : ℂ := Complex.exp (((2 * Real.pi * ω : ℝ) : ℂ) * Complex.I)
   let ζ : ℂ := μ⁻¹
   have hμ_norm : ‖μ‖ = 1 := Complex.norm_exp_ofReal_mul_I (2 * Real.pi * ω)
@@ -1245,7 +1256,7 @@ theorem not_isInternallyPositive_irrationalCosine {ρ ω : ℝ} (hρ0 : 0 < ρ)
       rw [inv_pow] at h1
       exact inv_eq_one.mp h1
     have hexp2 : Complex.exp (((2 * Real.pi * ω * ((2 : ℕ) : ℝ) : ℝ) : ℂ) * Complex.I) = 1 := by
-      rw [← hμ2, ← Complex.exp_nat_mul]
+      rw [← hμ2, ← Complex.exp_natCast_mul]
       congr 1
       push_cast
       ring
@@ -1371,7 +1382,7 @@ theorem not_isInternallyPositive_irrationalCosine {ρ ω : ℝ} (hρ0 : 0 < ρ)
         rw [hdot, hc₀B₀b t]
         have hμt : μ ^ (t + 1) =
             Complex.exp (((2 * Real.pi * ω * ((t + 1 : ℕ) : ℝ) : ℝ) : ℂ) * Complex.I) := by
-          dsimp only [μ]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+          dsimp only [μ]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
         have hζt : ζ ^ (t + 1) =
             Complex.exp (-(((2 * Real.pi * ω * ((t + 1 : ℕ) : ℝ) : ℝ) : ℂ) * Complex.I)) := by
           dsimp only [ζ]; rw [inv_pow, hμt, ← Complex.exp_neg]
@@ -1412,7 +1423,7 @@ theorem not_isInternallyPositive_irrationalCosine {ρ ω : ℝ} (hρ0 : 0 < ρ)
   obtain ⟨k, hk1, _, hμk⟩ := exists_pow_eq_one_of_nonneg_powerBounded_eigenvector B₀
     hB₀_nonneg hB₀_bdd hμ_norm hv_ne heig
   have hexpk : Complex.exp (((2 * Real.pi * ω * (k : ℝ) : ℝ) : ℂ) * Complex.I) = 1 := by
-    rw [← hμk]; dsimp only [μ]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← hμk]; dsimp only [μ]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   exact exp_two_pi_mul_ne_one_of_irrational hω hk1 hexpk
 
 /-- Strict inclusion of internally positive systems inside externally positive finite-Hankel-rank

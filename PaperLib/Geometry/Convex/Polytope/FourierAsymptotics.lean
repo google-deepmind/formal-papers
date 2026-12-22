@@ -52,6 +52,8 @@ finite-dimensional real inner product spaces, proved unconditionally under stand
 * L. C. Evans and R. F. Gariepy, *Measure theory and fine properties of functions*, 2nd edition,
   Textbooks in Mathematics, CRC Press, Boca Raton, FL, 2025, Chapters 2 and 4,
   doi:10.1201/9781003583004, ISBN 978-1-032-94644-3, zbl:1569.28001.
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,7 +235,7 @@ private lemma coe_projOntoOrth_apply {E : Type*} [NormedAddCommGroup E] [InnerPr
 private lemma inner_projOntoOrth_coe {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {u : E} (hu : ‖u‖ = 1) (ξ : E) (w : (ℝ ∙ u)ᗮ) :
     ⟪projOntoOrth hu ξ, w⟫_ℝ = ⟪ξ, (w : E)⟫_ℝ := by
-  have hwu : ⟪u, (w : E)⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2
+  have hwu : ⟪u, (w : E)⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property
   change ⟪(projOntoOrth hu ξ : E), (w : E)⟫_ℝ = ⟪ξ, (w : E)⟫_ℝ
   rw [coe_projOntoOrth_apply, inner_sub_left, real_inner_smul_left, hwu, mul_zero, sub_zero]
 
@@ -248,7 +250,7 @@ private def facetShift {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ
 
 private lemma facetShift_isometry {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (u : E) (c₀ : ℝ) : Isometry (facetShift u c₀) :=
-  (isometry_add_left (c₀ • u)).comp isometry_subtype_coe
+  (isometry_add_left (c₀ • u)).comp isometry_subtypeVal
 
 private lemma facet_preimage_data {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E]
@@ -281,7 +283,7 @@ private lemma facet_preimage_data {E : Type*} [NormedAddCommGroup E] [InnerProdu
     · intro hwF
       refine ⟨c₀ • u + (w : E), hwF, Subtype.ext ?_⟩
       have hwu : ⟪(w : E), u⟫_ℝ = 0 :=
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.2
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.property
       rw [coe_projOntoOrth_apply, inner_add_left, real_inner_smul_left,
         real_inner_self_eq_norm_sq, hu_norm, hwu]
       module
@@ -476,17 +478,17 @@ theorem exists_polytope_fourier_slab_bound
   let Fpos := _root_.Convex.supportFaceSet P u
   let Fneg := _root_.Convex.supportFaceSet P (-u)
   let S_rem : Finset (Set E) := ((_root_.Convex.facetsFinset P).erase Fpos).erase Fneg
-  have hrem_fac : ∀ F : {G : Set E // G ∈ S_rem}, _root_.Convex.IsFacet P F.1 := fun F ↦
+  have hrem_fac : ∀ F : {G : Set E // G ∈ S_rem}, _root_.Convex.IsFacet P F.val := fun F ↦
     (_root_.Convex.mem_facetsFinset_iff hP).mp
-      (Finset.erase_subset _ _ (Finset.erase_subset _ _ F.2))
-  have hrem_ne_pos : ∀ F : {G : Set E // G ∈ S_rem}, F.1 ≠ Fpos := fun F ↦
-    Finset.ne_of_mem_erase (Finset.erase_subset _ _ F.2)
-  have hrem_ne_neg : ∀ F : {G : Set E // G ∈ S_rem}, F.1 ≠ Fneg := fun F ↦
-    Finset.ne_of_mem_erase F.2
+      (Finset.erase_subset _ _ (Finset.erase_subset _ _ F.property))
+  have hrem_ne_pos : ∀ F : {G : Set E // G ∈ S_rem}, F.val ≠ Fpos := fun F ↦
+    Finset.ne_of_mem_erase (Finset.erase_subset _ _ F.property)
+  have hrem_ne_neg : ∀ F : {G : Set E // G ∈ S_rem}, F.val ≠ Fneg := fun F ↦
+    Finset.ne_of_mem_erase F.property
   have hfacet_bound : ∀ F : {G : Set E // G ∈ S_rem},
       ∃ C_F : ℝ, 0 ≤ C_F ∧ ∀ (ξ v : E), ‖v‖ = 1 →
         v ∈ (ℝ ∙ facetUnitNormal hP hPint (hrem_fac F))ᗮ → ⟪ξ, v⟫_ℝ ≠ 0 →
-        ‖∫ x in F.1, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
+        ‖∫ x in F.val, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
           ∂μHE[Module.finrank ℝ E - 1]‖ ≤ C_F / (2 * Real.pi * |⟪ξ, v⟫_ℝ|) :=
     fun F ↦ exists_norm_integral_exp_facet_le hP hPint (hrem_fac F)
   choose C_F hC_F_nn hC_F_bd using hfacet_bound
@@ -532,7 +534,7 @@ theorem exists_polytope_fourier_slab_bound
     · exact (Finset.lt_inf'_iff _).mpr fun F _ ↦ hwOf_pos F
     · exact one_pos
   have hc_le (F : {G : Set E // G ∈ S_rem}) : c ≤ ‖wOf F‖ := by
-    have hS : S_rem.Nonempty := ⟨F.1, F.2⟩
+    have hS : S_rem.Nonempty := ⟨F.val, F.property⟩
     simp only [c, hS, ↓reduceDIte]
     exact Finset.inf'_le (fun G : {G : Set E // G ∈ S_rem} ↦ ‖wOf G‖) (Finset.mem_attach _ F)
   let C : ℝ := ∑ F ∈ S_rem.attach, C_F F / (Real.pi * c)
@@ -693,13 +695,13 @@ theorem exists_polytope_fourier_slab_bound
   have hξvF_pos : 0 < |⟪ξ, vF⟫_ℝ| := lt_of_lt_of_le (by positivity) hξvF_lower
   have hξvF_ne : ⟪ξ, vF⟫_ℝ ≠ 0 := abs_pos.mp hξvF_pos
   have hF_bd := hC_F_bd F ξ vF hvF_norm hvF_orth hξvF_ne
-  have hu'u_bd : ‖(⟪u' F.1, u⟫_ℝ : ℂ)‖ ≤ 1 := by
-    have hu'eq : u' F.1 = uF := by simp only [u', uF, hrem_fac F, ↓reduceDIte]
+  have hu'u_bd : ‖(⟪u' F.val, u⟫_ℝ : ℂ)‖ ≤ 1 := by
+    have hu'eq : u' F.val = uF := by simp only [u', uF, hrem_fac F, ↓reduceDIte]
     rw [hu'eq, Complex.norm_real, Real.norm_eq_abs]
     calc |⟪uF, u⟫_ℝ| ≤ ‖uF‖ * ‖u‖ := abs_real_inner_le_norm uF u
       _ = 1 := by rw [huF_norm, hu, mul_one]
   rw [norm_mul]
-  calc ‖(⟪u' F.1, u⟫_ℝ : ℂ)‖ * ‖I_set F.1‖
+  calc ‖(⟪u' F.val, u⟫_ℝ : ℂ)‖ * ‖I_set F.val‖
       ≤ 1 * (C_F F / (2 * Real.pi * |⟪ξ, vF⟫_ℝ|)) :=
         mul_le_mul hu'u_bd hF_bd (norm_nonneg _) zero_le_one
     _ = C_F F / (2 * Real.pi * |⟪ξ, vF⟫_ℝ|) := one_mul _

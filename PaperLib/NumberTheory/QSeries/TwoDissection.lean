@@ -49,6 +49,12 @@ $\mathbb{Z} / p^j \mathbb{Z}$ and $\mathbb{Z}$.
   `PowerSeries.four_nsmul_eq_of_map_zmod2_zmod8`,
   `PowerSeries.two_nsmul_eq_of_map_zmod4_zmod8`,
   `PowerSeries.pentagonalSeries_pow_four_ne_expand_four_zmod4`.
+
+## References
+
+* James A. Sellers, *New Infinite Families of Congruences Modulo Powers of 2 for 2--Regular
+  Partitions with Designated Summands*, arXiv:2306.15130 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

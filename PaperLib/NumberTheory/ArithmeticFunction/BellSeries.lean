@@ -5,30 +5,29 @@ public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.NumberTheory.ArithmeticFunction.TwistedDivisorSum
 
-import all TauCeti.NumberTheory.ArithmeticFunction.Independence
-
 /-!
 # Formal Bell Series, Prime-Power Recurrences, and Derivations of the Dirichlet Algebra
 
-This module develops formal Bell series of arithmetic functions, the prime-power support algebra
+This module develops formal Bell series of arithmetic functions, the prime-power support
 embedding and retraction, rational Bell series characterizations of complete multiplicativity and
-two-step Hecke prime-power recurrences, local Euler factors for twisted divisor sums, and
-pointwise derivations and formal logarithmic derivatives on the Dirichlet convolution algebra:
+normalized Hecke eigensequences (two-step prime-power recurrences), local Euler factors for
+twisted divisor sums, and pointwise derivations and formal logarithmic derivatives on the
+Dirichlet convolution algebra:
 
 1. **Bell series and prime-power support embeddings**: defines `ArithmeticFunction.bellSeries`
    ($B_p(f)(X) = \sum_{k=0}^\infty f(p^k)\,X^k \in R\llbracket X \rrbracket$) and the prime-power
    support embedding `ArithmeticFunction.primePowSupport` ($\Phi_q : R\llbracket X \rrbracket \to
-   \mathcal{A}(R)$ for $q > 1$), proves that $B_p$ is a surjective $R$-algebra homomorphism at
-   every prime $p$ retracting the $R$-algebra homomorphism $\Phi_q$ ($q > 1$), establishes
-   preservation of Dirichlet inverses, and characterizes equality of multiplicative functions via
-   Bell series across primes.
+   \mathcal{A}(R)$ for $q > 1$ over any semiring $R$), proves that $B_p$ is a surjective
+   $R$-algebra homomorphism at every prime $p$ retracting the ring homomorphism $\Phi_q$ ($q > 1$),
+   establishes preservation of Dirichlet inverses, and characterizes equality of multiplicative
+   functions via Bell series across primes.
 2. **Rational Bell series and Hecke prime-power recurrences**: characterizes completely
    multiplicative functions among multiplicative functions by $(1 - f(p)X)\,B_p(f)(X) = 1$,
    derives closed rational Bell series for $\zeta$, $\mu$, $\mathrm{pow}_k$, $\sigma_k$, and
    Liouville's function $\lambda$, proves the equivalence between two-step prime-power recurrences
-   $f(p^{r+2}) = f(p)\,f(p^{r+1}) - w(p)\,f(p^r)$ (when $f(1) = 1$) and quadratic denominators
-   $(1 - f(p)X + w(p)X^2)\,B_p(f)(X) = 1$, and deduces the factored local Euler identity and
-   two-step prime-power recurrence for `DirichletCharacter.twistedDivisorSum`.
+   $f(p^{r+2}) = f(p)\,f(p^{r+1}) - w(p)\,f(p^r)$ (and `TauCeti.IsHeckeEigensequence`) and
+   quadratic denominators $(1 - f(p)X + w(p)X^2)\,B_p(f)(X) = 1$, and deduces the factored local
+   Euler identity for `DirichletCharacter.twistedDivisorSum`.
 3. **Dirichlet derivations and formal logarithmic derivatives**: bundles pointwise multiplication
    `ArithmeticFunction.pmulLinearMap` ($\partial_D(f) = D \cdot_{\mathrm{pt}} f$), proves that
    $\partial_D$ is a derivation of $(\mathcal{A}(R), +, *)$ if and only if $D$ is completely
@@ -42,8 +41,8 @@ pointwise derivations and formal logarithmic derivatives on the Dirichlet convol
 * `ArithmeticFunction.bellSeries`, `ArithmeticFunction.primePowSupport`: formal Bell series
   $B_p(f)$ at $p \in \mathbb{N}$ and prime-power support embedding $\Phi_q(F)$.
 * `ArithmeticFunction.bellSeriesRingHom`, `ArithmeticFunction.bellSeriesAlgHom`,
-  `ArithmeticFunction.primePowSupportRingHom`, `ArithmeticFunction.primePowSupportAlgHom`:
-  bundled ring and $R$-algebra homomorphisms for $B_p$ ($p$ prime) and $\Phi_q$ ($q > 1$).
+  `ArithmeticFunction.primePowSupportRingHom`: bundled ring and $R$-algebra homomorphisms for
+  $B_p$ ($p$ prime) and $\Phi_q$ ($q > 1$).
 * `ArithmeticFunction.bellSeries_primePowSupport`,
   `ArithmeticFunction.bellSeriesAlgHom_surjective`, `ArithmeticFunction.bellSeries_inverse`,
   `ArithmeticFunction.IsMultiplicative.eq_iff_bellSeries_eq`: retraction, surjectivity, inverse
@@ -55,9 +54,8 @@ pointwise derivations and formal logarithmic derivatives on the Dirichlet convol
   `ArithmeticFunction.one_add_X_mul_bellSeries_liouville`: linear rational Bell series and
   classical closed forms.
 * `ArithmeticFunction.prime_pow_rec_iff_bellSeries`,
-  `ArithmeticFunction.hasPrimePowerRec_iff_bellSeries`,
-  `DirichletCharacter.bellSeries_twistedDivisorSum_euler`,
-  `DirichletCharacter.hasPrimePowerRec_twistedDivisorSum`: quadratic Bell-series recurrence
+  `ArithmeticFunction.isHeckeEigensequence_iff_bellSeries`,
+  `DirichletCharacter.bellSeries_twistedDivisorSum_euler`: quadratic Bell-series recurrence
   characterizations and local Euler factors of twisted divisor sums.
 * `ArithmeticFunction.pmulLinearMap`, `ArithmeticFunction.IsCompletelyAdditive.pmulDerivation`,
   `ArithmeticFunction.isCompletelyAdditive_iff_pmul_derivation`,
@@ -390,30 +388,6 @@ theorem primePowSupportRingHom_def (R : Type*) [Semiring R] {q : ℕ} (hq : 1 < 
 theorem primePowSupportRingHom_apply {R : Type*} [Semiring R] {q : ℕ} (hq : 1 < q)
     (F : PowerSeries R) : primePowSupportRingHom R hq F = primePowSupport q F := by rfl
 
-/-- For every integer `q > 1` over a commutative semiring `R`, `primePowSupport q` bundled as an
-`R`-algebra homomorphism `PowerSeries R →ₐ[R] ArithmeticFunction R`. -/
-noncomputable def primePowSupportAlgHom (R : Type*) [CommSemiring R] {q : ℕ} (hq : 1 < q) :
-    PowerSeries R →ₐ[R] ArithmeticFunction R where
-  toRingHom := primePowSupportRingHom R hq
-  commutes' c := by
-    rw [RingHom.toFun_eq_coe, primePowSupportRingHom_apply, Algebra.algebraMap_eq_smul_one,
-      primePowSupport_smul, primePowSupport_one hq, Algebra.algebraMap_eq_smul_one]
-
-/-- Definitional unfolding of `ArithmeticFunction.primePowSupportAlgHom`. -/
-theorem primePowSupportAlgHom_def (R : Type*) [CommSemiring R] {q : ℕ} (hq : 1 < q) :
-    primePowSupportAlgHom R hq =
-      { toRingHom := primePowSupportRingHom R hq
-        commutes' := fun c ↦ by
-          rw [RingHom.toFun_eq_coe, primePowSupportRingHom_apply, Algebra.algebraMap_eq_smul_one,
-            primePowSupport_smul, primePowSupport_one hq, Algebra.algebraMap_eq_smul_one] } := by
-  rfl
-
-/-- Application of `ArithmeticFunction.primePowSupportAlgHom` agrees with
-`ArithmeticFunction.primePowSupport`. -/
-@[simp, grind =]
-theorem primePowSupportAlgHom_apply {R : Type*} [CommSemiring R] {q : ℕ} (hq : 1 < q)
-    (F : PowerSeries R) : primePowSupportAlgHom R hq F = primePowSupport q F := by rfl
-
 /-- Retraction identity $B_q(\Phi_q(F)) = F$ for every integer `q > 1` and formal power series
 `F`. -/
 @[simp, grind =]
@@ -648,28 +622,35 @@ theorem prime_pow_rec_iff_bellSeries {R : Type*} [Ring R] {f : ArithmeticFunctio
   rw [quadratic_mul_eq_one_iff (f p) w (bellSeries p f) (by simp [hf1]) (by simp)]
   simp only [coeff_bellSeries]
 
-/-- Over a ring `R`, an arithmetic function `f` with `f 1 = 1` satisfies the global two-step
-prime-power recurrence `HasPrimePowerRec f w` if and only if
+/-- Over a ring `R`, an arithmetic function `f` is a normalized Hecke eigensequence
+`TauCeti.IsHeckeEigensequence w f` if and only if `f` is multiplicative and
 `(1 - C (f p) * X + C (w p) * X ^ 2) * bellSeries p f = 1` at every prime `p`. -/
-theorem hasPrimePowerRec_iff_bellSeries {R : Type*} [Ring R] {f : ArithmeticFunction R}
-    (hf1 : f 1 = 1) (w : ℕ → R) :
-    HasPrimePowerRec f w ↔
-      ∀ p : ℕ, p.Prime →
-        (1 - PowerSeries.C (f p) * PowerSeries.X + PowerSeries.C (w p) * PowerSeries.X ^ 2) *
-          bellSeries p f = 1 := by
-  refine forall₂_congr fun p _ ↦ ?_
-  exact prime_pow_rec_iff_bellSeries hf1 p (w p)
+theorem isHeckeEigensequence_iff_bellSeries {R : Type*} [Ring R] {f : ArithmeticFunction R}
+    (w : ℕ → R) :
+    TauCeti.IsHeckeEigensequence w f ↔
+      f.IsMultiplicative ∧
+        ∀ p : ℕ, p.Prime →
+          (1 - PowerSeries.C (f p) * PowerSeries.X + PowerSeries.C (w p) * PowerSeries.X ^ 2) *
+            bellSeries p f = 1 := by
+  rw [TauCeti.isHeckeEigensequence_iff_mul_of_coprime_and_prime_pow]
+  constructor
+  · rintro ⟨h1, -, hmul, hrec⟩
+    exact ⟨⟨h1, fun {u v} huv ↦ hmul u v huv⟩,
+      fun p hp ↦ (prime_pow_rec_iff_bellSeries h1 p (w p)).mp (hrec p hp)⟩
+  · rintro ⟨hmul, hbell⟩
+    exact ⟨hmul.map_one, fun _ _ ↦ by simp, fun _ _ huv ↦ hmul.map_mul_of_coprime huv,
+      fun p hp ↦ (prime_pow_rec_iff_bellSeries hmul.map_one p (w p)).mpr (hbell p hp)⟩
 
-/-- Over any nontrivial commutative ring `R`, there exists a multiplicative arithmetic function
-satisfying a two-step prime-power recurrence (`σ 0` with weight `w = 1`) that is not completely
-multiplicative. -/
-theorem exists_hasPrimePowerRec_and_not_isCompletelyMultiplicative (R : Type*) [CommRing R]
+/-- Over any nontrivial commutative ring `R`, there exists a normalized Hecke eigensequence
+(`σ 0` with weight `w = 1`, hence multiplicative with a two-step prime-power recurrence) that is
+not completely multiplicative. -/
+theorem exists_isHeckeEigensequence_and_not_isCompletelyMultiplicative (R : Type*) [CommRing R]
     [Nontrivial R] :
     ∃ (f : ArithmeticFunction R) (w : ℕ → R),
-      f.IsMultiplicative ∧ HasPrimePowerRec f w ∧ ¬ f.IsCompletelyMultiplicative := by
-  refine ⟨(σ 0 : ArithmeticFunction R), fun _ ↦ 1, isMultiplicative_sigma.natCast, ?_, ?_⟩
-  · rw [hasPrimePowerRec_iff_bellSeries (by simp)]
-    intro p hp
+      TauCeti.IsHeckeEigensequence w f ∧ ¬ f.IsCompletelyMultiplicative := by
+  refine ⟨(σ 0 : ArithmeticFunction R), fun _ ↦ 1, ?_, ?_⟩
+  · rw [isHeckeEigensequence_iff_bellSeries]
+    refine ⟨isMultiplicative_sigma.natCast, fun p hp ↦ ?_⟩
     have hσp : (σ 0 : ArithmeticFunction R) p = 2 := by
       have hp1 := sigma_zero_apply_prime_pow (i := 1) hp
       rw [_root_.pow_one] at hp1
@@ -759,22 +740,6 @@ theorem bellSeries_twistedDivisorSum_euler {R : Type*} [CommRing R] {u v : ℕ} 
     _ = 1 * 1 := by rw [he1, he2]
     _ = 1 := mul_one 1
 
-/-- For any commutative ring `R`, exponent `e : ℕ`, and Dirichlet characters `psi` modulo `u` and
-`phi` modulo `v`, `twistedDivisorSum e psi phi` satisfies the two-step prime-power recurrence with
-weight `fun p ↦ psi p * phi p * p ^ e`. -/
-theorem hasPrimePowerRec_twistedDivisorSum {R : Type*} [CommRing R] {u v : ℕ} (e : ℕ)
-    (psi : DirichletCharacter R u) (phi : DirichletCharacter R v) :
-    HasPrimePowerRec (twistedDivisorSum e psi phi) (fun p ↦ psi p * phi p * (p : R) ^ e) := by
-  rw [hasPrimePowerRec_iff_bellSeries (twistedDivisorSum_one e psi phi)]
-  intro p hp
-  have hfac : 1 - PowerSeries.C (twistedDivisorSum e psi phi p) * PowerSeries.X +
-      PowerSeries.C (psi p * phi p * (p : R) ^ e) * PowerSeries.X ^ 2 =
-      (1 - PowerSeries.C (psi p) * PowerSeries.X) *
-        (1 - PowerSeries.C (phi p * (p : R) ^ e) * PowerSeries.X) := by
-    rw [twistedDivisorSum_apply_prime e psi phi hp, map_add, map_mul, map_mul, map_mul]
-    ring
-  rw [hfac]
-  exact bellSeries_twistedDivisorSum_euler e psi phi hp
 end DirichletCharacter
 
 namespace ArithmeticFunction
@@ -816,17 +781,7 @@ function `D` satisfies the Leibniz rule with respect to Dirichlet convolution. -
 theorem IsCompletelyAdditive.pmul_mul {R : Type*} [CommSemiring R]
     {D : ArithmeticFunction R} (hD : D.IsCompletelyAdditive) (f g : ArithmeticFunction R) :
     D.pmul (f * g) = D.pmul f * g + f * D.pmul g := by
-  ext n
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  rw [pmul_apply, add_apply, ArithmeticFunction.mul_apply, ArithmeticFunction.mul_apply,
-    ArithmeticFunction.mul_apply, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun ⟨a, b⟩ hab ↦ ?_
-  have hab_eq : a * b = n := (Nat.mem_divisorsAntidiagonal.mp hab).1
-  have ha0 : a ≠ 0 := left_ne_zero_of_mul (hab_eq.symm ▸ hn)
-  have hb0 : b ≠ 0 := right_ne_zero_of_mul (hab_eq.symm ▸ hn)
-  rw [← hab_eq, hD.map_mul ha0 hb0, pmul_apply, pmul_apply]
-  ring
+  simpa only [pmul_comm D] using hD.mul_pmul f g
 
 /-- Pointwise multiplication `f ↦ D.pmul f` by a completely additive arithmetic function `D`
 bundled as an `R`-derivation `Derivation R (ArithmeticFunction R) (ArithmeticFunction R)`. -/

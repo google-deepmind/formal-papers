@@ -70,6 +70,11 @@ index types `σ`, `ρ` and real kinetic-order matrices `F : Matrix ρ σ ℝ`:
 - `ODE.powerLawWitnessOrders`, `ODE.powerLawWitnessRates`, `ODE.powerLawWitnessState`,
   `ODE.powerLawWitnessDir`, `ODE.powerLawWitnessWeight`, `ODE.powerLawWitness_contractions`,
   `ODE.netSensitivity_boundary_sharpness_witness`.
+
+## References
+
+* Murad Banaji, *On the computation of fold and cusp bifurcations in mass action networks via
+  dual equations*, arXiv:2609.07265 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

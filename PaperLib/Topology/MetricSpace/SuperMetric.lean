@@ -61,6 +61,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   doi:10.2298/fil2210545k.
 - A. Granas and J. Dugundji, *Fixed Point Theory*, Springer Monographs in Mathematics,
   Springer-Verlag, New York, 2003, doi:10.1007/978-0-387-21593-8.
+* Irom Shashikanta Singh, Yumnam Mahendra Singh, *$F$-Contraction with an Auxiliary Function and
+  Its Application to Terrain-Following Airplane Navigation*, arXiv:2603.10556 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -552,17 +555,17 @@ coordinate vanishes. -/
 @[expose]
 noncomputable def karapinarKhojastehDist (x y : Set.Icc (0 : ℝ) 1) : ℝ :=
   if x = y then 0
-  else if x.1 ≠ 0 ∧ y.1 ≠ 0 then (x.1 + y.1) / (1 + x.1 + y.1)
-  else max (x.1 / 2) (y.1 / 2)
+  else if x.val ≠ 0 ∧ y.val ≠ 0 then (x.val + y.val) / (1 + x.val + y.val)
+  else max (x.val / 2) (y.val / 2)
 
 private lemma karapinarKhojastehDist_nonneg (x y : Set.Icc (0 : ℝ) 1) :
     0 ≤ karapinarKhojastehDist x y := by
   unfold karapinarKhojastehDist
   split_ifs with h1 h2
   · exact le_rfl
-  · have hx := x.2.1; have hy := y.2.1
+  · have hx := x.property.1; have hy := y.property.1
     positivity
-  · exact le_max_of_le_left (div_nonneg x.2.1 (by norm_num))
+  · exact le_max_of_le_left (div_nonneg x.property.1 (by norm_num))
 
 private lemma karapinarKhojastehDist_eq_zero_iff (x y : Set.Icc (0 : ℝ) 1) :
     karapinarKhojastehDist x y = 0 ↔ x = y := by
@@ -571,13 +574,13 @@ private lemma karapinarKhojastehDist_eq_zero_iff (x y : Set.Icc (0 : ℝ) 1) :
   unfold karapinarKhojastehDist at h0
   simp only [hne, ↓reduceIte] at h0
   split_ifs at h0 with h2
-  · have hx : 0 < x.1 := lt_of_le_of_ne x.2.1 (Ne.symm h2.1)
-    have hy : 0 < y.1 := lt_of_le_of_ne y.2.1 (Ne.symm h2.2)
-    have hpos : 0 < (x.1 + y.1) / (1 + x.1 + y.1) := by positivity
+  · have hx : 0 < x.val := lt_of_le_of_ne x.property.1 (Ne.symm h2.1)
+    have hy : 0 < y.val := lt_of_le_of_ne y.property.1 (Ne.symm h2.2)
+    have hpos : 0 < (x.val + y.val) / (1 + x.val + y.val) := by positivity
     linarith
-  · have hmax0 : max (x.1 / 2) (y.1 / 2) ≤ 0 := h0.le
-    have hx0 : x.1 = 0 := le_antisymm (by linarith [(le_max_left _ _).trans hmax0]) x.2.1
-    have hy0 : y.1 = 0 := le_antisymm (by linarith [(le_max_right _ _).trans hmax0]) y.2.1
+  · have hmax0 : max (x.val / 2) (y.val / 2) ≤ 0 := h0.le
+    have hx0 : x.val = 0 := le_antisymm (by linarith [(le_max_left _ _).trans hmax0]) x.property.1
+    have hy0 : y.val = 0 := le_antisymm (by linarith [(le_max_right _ _).trans hmax0]) y.property.1
     exact hne (Subtype.ext (hx0.trans hy0.symm))
 
 private lemma karapinarKhojastehDist_symm (x y : Set.Icc (0 : ℝ) 1) :
@@ -590,25 +593,25 @@ private lemma karapinarKhojastehDist_symm (x y : Set.Icc (0 : ℝ) 1) :
   · exact max_comm _ _
 
 private lemma karapinarKhojastehDist_eq_div {x y : Set.Icc (0 : ℝ) 1} (hxy : x ≠ y)
-    (hx : 0 < x.1) (hy : 0 < y.1) :
-    karapinarKhojastehDist x y = (x.1 + y.1) / (1 + x.1 + y.1) := by
+    (hx : 0 < x.val) (hy : 0 < y.val) :
+    karapinarKhojastehDist x y = (x.val + y.val) / (1 + x.val + y.val) := by
   unfold karapinarKhojastehDist
   simp only [hxy, hx.ne', hy.ne', ne_eq, not_false_eq_true, and_self, ↓reduceIte]
 
 private lemma karapinarKhojastehDist_eq_half_of_zero_right {x z : Set.Icc (0 : ℝ) 1}
-    (hz : z.1 = 0) : karapinarKhojastehDist x z = x.1 / 2 := by
+    (hz : z.val = 0) : karapinarKhojastehDist x z = x.val / 2 := by
   by_cases hxz : x = z
   · subst hxz
     simp [karapinarKhojastehDist, hz]
   · unfold karapinarKhojastehDist
     simp only [hxz, hz, ne_eq, not_true_eq_false, and_false, ↓reduceIte, zero_div]
-    exact max_eq_left (div_nonneg x.2.1 (by norm_num))
+    exact max_eq_left (div_nonneg x.property.1 (by norm_num))
 
 private lemma karapinarKhojastehDist_eq_half_of_zero_left {x z : Set.Icc (0 : ℝ) 1}
-    (hx : x.1 = 0) : karapinarKhojastehDist x z = z.1 / 2 := by
+    (hx : x.val = 0) : karapinarKhojastehDist x z = z.val / 2 := by
   rw [karapinarKhojastehDist_symm, karapinarKhojastehDist_eq_half_of_zero_right hx]
 
-private lemma kkDist_zero_bound {a b z : Set.Icc (0 : ℝ) 1} (hz : z.1 = 0)
+private lemma kkDist_zero_bound {a b z : Set.Icc (0 : ℝ) 1} (hz : z.val = 0)
     (hab : karapinarKhojastehDist a b < 1 / 2) :
     karapinarKhojastehDist b z ≤
       max (4 * karapinarKhojastehDist a z) (karapinarKhojastehDist a b) := by
@@ -618,26 +621,28 @@ private lemma kkDist_zero_bound {a b z : Set.Icc (0 : ℝ) 1} (hz : z.1 = 0)
   by_cases haz : a = z
   · rw [haz, karapinarKhojastehDist_symm]
     exact le_max_right _ _
-  have ha0 : 0 < a.1 := lt_of_le_of_ne a.2.1 fun h ↦ haz (Subtype.ext (h.symm.trans hz.symm))
-  have hb0 : 0 < b.1 := lt_of_le_of_ne b.2.1 fun h ↦ hbz (Subtype.ext (h.symm.trans hz.symm))
-  have hbz_val : karapinarKhojastehDist b z = b.1 / 2 :=
+  have ha0 : 0 < a.val :=
+    lt_of_le_of_ne a.property.1 fun h ↦ haz (Subtype.ext (h.symm.trans hz.symm))
+  have hb0 : 0 < b.val :=
+    lt_of_le_of_ne b.property.1 fun h ↦ hbz (Subtype.ext (h.symm.trans hz.symm))
+  have hbz_val : karapinarKhojastehDist b z = b.val / 2 :=
     karapinarKhojastehDist_eq_half_of_zero_right hz
-  have haz_val : karapinarKhojastehDist a z = a.1 / 2 :=
+  have haz_val : karapinarKhojastehDist a z = a.val / 2 :=
     karapinarKhojastehDist_eq_half_of_zero_right hz
   by_cases hab_eq : a = b
   · rw [hbz_val, haz_val, hab_eq]
-    exact le_max_of_le_left (by linarith [b.2.1])
-  · have hab_val : karapinarKhojastehDist a b = (a.1 + b.1) / (1 + a.1 + b.1) :=
+    exact le_max_of_le_left (by linarith [b.property.1])
+  · have hab_val : karapinarKhojastehDist a b = (a.val + b.val) / (1 + a.val + b.val) :=
       karapinarKhojastehDist_eq_div hab_eq ha0 hb0
     rw [hab_val] at hab
-    have hsum1 : a.1 + b.1 < 1 := by
+    have hsum1 : a.val + b.val < 1 := by
       rw [div_lt_iff₀ (by positivity)] at hab; linarith
     refine le_max_of_le_right ?_
     rw [hbz_val, hab_val, div_le_div_iff₀ (by norm_num) (by positivity)]
     nlinarith
 
-private lemma kkDist_pos_bound {a b z : Set.Icc (0 : ℝ) 1} (hz : 0 < z.1)
-    (hab : karapinarKhojastehDist a b < min (z.1 / 2) (z.1 / (1 + z.1))) :
+private lemma kkDist_pos_bound {a b z : Set.Icc (0 : ℝ) 1} (hz : 0 < z.val)
+    (hab : karapinarKhojastehDist a b < min (z.val / 2) (z.val / (1 + z.val))) :
     karapinarKhojastehDist b z ≤ 4 * karapinarKhojastehDist a z := by
   by_cases hbz : b = z
   · rw [hbz, (karapinarKhojastehDist_eq_zero_iff z z).mpr rfl]
@@ -645,71 +650,73 @@ private lemma kkDist_pos_bound {a b z : Set.Icc (0 : ℝ) 1} (hz : 0 < z.1)
   have haz : a ≠ z := by
     rintro rfl
     rw [karapinarKhojastehDist_symm] at hab
-    by_cases hb0 : b.1 = 0
+    by_cases hb0 : b.val = 0
     · rw [karapinarKhojastehDist_eq_half_of_zero_left hb0] at hab
-      linarith [min_le_left (a.1 / 2) (a.1 / (1 + a.1))]
-    · have hbpos : 0 < b.1 := lt_of_le_of_ne b.2.1 (Ne.symm hb0)
+      linarith [min_le_left (a.val / 2) (a.val / (1 + a.val))]
+    · have hbpos : 0 < b.val := lt_of_le_of_ne b.property.1 (Ne.symm hb0)
       rw [karapinarKhojastehDist_eq_div hbz hbpos hz] at hab
-      have hlt : a.1 / (1 + a.1) < (b.1 + a.1) / (1 + b.1 + a.1) := by
+      have hlt : a.val / (1 + a.val) < (b.val + a.val) / (1 + b.val + a.val) := by
         rw [div_lt_div_iff₀ (by positivity) (by positivity)]
         nlinarith
-      linarith [min_le_right (a.1 / 2) (a.1 / (1 + a.1))]
+      linarith [min_le_right (a.val / 2) (a.val / (1 + a.val))]
   by_cases hab_eq : a = b
   · rw [hab_eq]; linarith [karapinarKhojastehDist_nonneg b z]
-  by_cases ha0 : a.1 = 0
-  · have hb0 : 0 < b.1 := lt_of_le_of_ne b.2.1 fun hb ↦
+  by_cases ha0 : a.val = 0
+  · have hb0 : 0 < b.val := lt_of_le_of_ne b.property.1 fun hb ↦
       hab_eq (Subtype.ext (ha0.trans hb))
-    have hab_val : karapinarKhojastehDist a b = b.1 / 2 :=
+    have hab_val : karapinarKhojastehDist a b = b.val / 2 :=
       karapinarKhojastehDist_eq_half_of_zero_left ha0
-    have hbz_val : karapinarKhojastehDist b z = (b.1 + z.1) / (1 + b.1 + z.1) :=
+    have hbz_val : karapinarKhojastehDist b z = (b.val + z.val) / (1 + b.val + z.val) :=
       karapinarKhojastehDist_eq_div hbz hb0 hz
-    have haz_val : karapinarKhojastehDist a z = z.1 / 2 :=
+    have haz_val : karapinarKhojastehDist a z = z.val / 2 :=
       karapinarKhojastehDist_eq_half_of_zero_left ha0
     rw [hab_val] at hab
-    have hbz_lt : b.1 < z.1 := by linarith [min_le_left (z.1 / 2) (z.1 / (1 + z.1))]
+    have hbz_lt : b.val < z.val := by linarith [min_le_left (z.val / 2) (z.val / (1 + z.val))]
     rw [hbz_val, haz_val, div_le_iff₀ (by positivity)]
     nlinarith
-  have ha_pos : 0 < a.1 := lt_of_le_of_ne a.2.1 (Ne.symm ha0)
-  have haz_val : karapinarKhojastehDist a z = (a.1 + z.1) / (1 + a.1 + z.1) :=
+  have ha_pos : 0 < a.val := lt_of_le_of_ne a.property.1 (Ne.symm ha0)
+  have haz_val : karapinarKhojastehDist a z = (a.val + z.val) / (1 + a.val + z.val) :=
     karapinarKhojastehDist_eq_div haz ha_pos hz
-  by_cases hb0 : b.1 = 0
-  · have hbz_val : karapinarKhojastehDist b z = z.1 / 2 :=
+  by_cases hb0 : b.val = 0
+  · have hbz_val : karapinarKhojastehDist b z = z.val / 2 :=
       karapinarKhojastehDist_eq_half_of_zero_left hb0
     rw [hbz_val, haz_val]
-    have hpos1 : (0 : ℝ) < 1 + a.1 + z.1 := by positivity
-    rw [show 4 * ((a.1 + z.1) / (1 + a.1 + z.1)) = (4 * (a.1 + z.1)) / (1 + a.1 + z.1) by ring,
+    have hpos1 : (0 : ℝ) < 1 + a.val + z.val := by positivity
+    rw [show 4 * ((a.val + z.val) / (1 + a.val + z.val)) =
+      (4 * (a.val + z.val)) / (1 + a.val + z.val) by ring,
       div_le_div_iff₀ (by norm_num) hpos1]
-    nlinarith [a.2.2, z.2.2]
-  · have hb_pos : 0 < b.1 := lt_of_le_of_ne b.2.1 (Ne.symm hb0)
-    have hbz_val : karapinarKhojastehDist b z = (b.1 + z.1) / (1 + b.1 + z.1) :=
+    nlinarith [a.property.2, z.property.2]
+  · have hb_pos : 0 < b.val := lt_of_le_of_ne b.property.1 (Ne.symm hb0)
+    have hbz_val : karapinarKhojastehDist b z = (b.val + z.val) / (1 + b.val + z.val) :=
       karapinarKhojastehDist_eq_div hbz hb_pos hz
-    have hab_val : karapinarKhojastehDist a b = (a.1 + b.1) / (1 + a.1 + b.1) :=
+    have hab_val : karapinarKhojastehDist a b = (a.val + b.val) / (1 + a.val + b.val) :=
       karapinarKhojastehDist_eq_div hab_eq ha_pos hb_pos
     rw [hab_val] at hab
-    have hab_lt : (a.1 + b.1) / (1 + a.1 + b.1) < z.1 / (1 + z.1) :=
+    have hab_lt : (a.val + b.val) / (1 + a.val + b.val) < z.val / (1 + z.val) :=
       hab.trans_le (min_le_right _ _)
     rw [div_lt_div_iff₀ (by positivity) (by positivity)] at hab_lt
     rw [hbz_val, haz_val]
-    have hpos1 : (0 : ℝ) < 1 + b.1 + z.1 := by positivity
-    have hpos2 : (0 : ℝ) < 1 + a.1 + z.1 := by positivity
-    rw [show 4 * ((a.1 + z.1) / (1 + a.1 + z.1)) = (4 * (a.1 + z.1)) / (1 + a.1 + z.1) by ring,
+    have hpos1 : (0 : ℝ) < 1 + b.val + z.val := by positivity
+    have hpos2 : (0 : ℝ) < 1 + a.val + z.val := by positivity
+    rw [show 4 * ((a.val + z.val) / (1 + a.val + z.val)) =
+      (4 * (a.val + z.val)) / (1 + a.val + z.val) by ring,
       div_le_div_iff₀ hpos1 hpos2]
-    nlinarith [ha_pos, hb_pos, hz, a.2.2, b.2.2, z.2.2]
+    nlinarith [ha_pos, hb_pos, hz, a.property.2, b.property.2, z.property.2]
 
 /-- Karapınar–Khojasteh's distance on $[0, 1]$ is a super-metric with scaling constant $s = 4$. -/
 theorem isSuperMetric_karapinarKhojastehDist :
     IsSuperMetric 4 karapinarKhojastehDist := by
   refine ⟨by norm_num, karapinarKhojastehDist_nonneg, karapinarKhojastehDist_eq_zero_iff,
     karapinarKhojastehDist_symm, fun ζ x y hxy hbdd ↦ ?_⟩
-  by_cases hζ : ζ.1 = 0
+  by_cases hζ : ζ.val = 0
   · refine limsup_le_mul_of_eventually_add (by norm_num)
       (fun n ↦ karapinarKhojastehDist_nonneg (y n) ζ) hbdd hxy ?_
     filter_upwards [hxy.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))] with n hn
     exact (kkDist_zero_bound hζ hn).trans (max_le_add_of_nonneg
       (mul_nonneg (by norm_num) (karapinarKhojastehDist_nonneg _ _))
       (karapinarKhojastehDist_nonneg _ _))
-  · have hζpos : 0 < ζ.1 := lt_of_le_of_ne ζ.2.1 (Ne.symm hζ)
-    have hε : 0 < min (ζ.1 / 2) (ζ.1 / (1 + ζ.1)) := lt_min (half_pos hζpos) (by positivity)
+  · have hζpos : 0 < ζ.val := lt_of_le_of_ne ζ.property.1 (Ne.symm hζ)
+    have hε : 0 < min (ζ.val / 2) (ζ.val / (1 + ζ.val)) := lt_min (half_pos hζpos) (by positivity)
     refine limsup_le_mul_of_eventually_add (by norm_num)
       (fun n ↦ karapinarKhojastehDist_nonneg (y n) ζ) hbdd tendsto_const_nhds ?_
     filter_upwards [hxy.eventually (gt_mem_nhds hε)] with n hn

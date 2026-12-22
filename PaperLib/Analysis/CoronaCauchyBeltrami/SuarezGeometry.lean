@@ -336,31 +336,31 @@ and $\|h\| \le M$, then $h(z) = q(z) \cdot \frac{z - a}{1 - \bar{a} z}$ for some
 $q \in H^\infty_b(B(0, 1))$ with $\|q\| \le M$. -/
 theorem exists_hInfty_div_blaschkeFactor {h : HInftyBanachAlg (ball (0 : ℂ) 1)}
     {M : ℝ} (hM : 0 ≤ M) (hh : ‖h‖ ≤ M) {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1)
-    (hzero : h.1 ⟨a, ha⟩ = 0) :
+    (hzero : h.val ⟨a, ha⟩ = 0) :
     ∃ q : HInftyBanachAlg (ball (0 : ℂ) 1),
       ‖q‖ ≤ M ∧
         ∀ z : ball (0 : ℂ) 1,
-          h.1 z = q.1 z * ((z.1 - a) / (1 - starRingEnd ℂ a * z.1)) := by
+          h.val z = q.val z * ((z.val - a) / (1 - starRingEnd ℂ a * z.val)) := by
   have ha_lt : ‖a‖ < 1 := mem_ball_zero_iff.mp ha
-  let qMap : ℂ → ℂ := fun z ↦ dslope (bcfZeroExtend h.1) a z * (1 - starRingEnd ℂ a * z)
+  let qMap : ℂ → ℂ := fun z ↦ dslope (bcfZeroExtend h.val) a z * (1 - starRingEnd ℂ a * z)
   have hq_diff : DifferentiableOn ℂ qMap (ball (0 : ℂ) 1) := by
-    have hd1 : DifferentiableOn ℂ (dslope (bcfZeroExtend h.1) a) (ball (0 : ℂ) 1) :=
-      (Complex.differentiableOn_dslope (isOpen_ball.mem_nhds ha)).mpr h.2
+    have hd1 : DifferentiableOn ℂ (dslope (bcfZeroExtend h.val) a) (ball (0 : ℂ) 1) :=
+      (Complex.differentiableOn_dslope (isOpen_ball.mem_nhds ha)).mpr h.property
     have hd2 :
         DifferentiableOn ℂ (fun z : ℂ ↦ 1 - starRingEnd ℂ a * z) (ball (0 : ℂ) 1) :=
       (differentiableOn_const 1).sub ((differentiableOn_const _).mul differentiableOn_id)
     exact hd1.mul hd2
   have hq_eq : ∀ z ∈ ball (0 : ℂ) 1,
-      bcfZeroExtend h.1 z = qMap z * ((z - a) / (1 - starRingEnd ℂ a * z)) := fun z hz ↦ by
+      bcfZeroExtend h.val z = qMap z * ((z - a) / (1 - starRingEnd ℂ a * z)) := fun z hz ↦ by
     have hden_ne : 1 - starRingEnd ℂ a * z ≠ 0 :=
       TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hz ha
     dsimp only [qMap]
-    have hsl : (z - a) • dslope (bcfZeroExtend h.1) a z =
-        bcfZeroExtend h.1 z - bcfZeroExtend h.1 a := sub_smul_dslope (bcfZeroExtend h.1) a z
-    rw [bcfZeroExtend_of_mem h.1 ha, hzero, sub_zero, smul_eq_mul] at hsl
-    calc bcfZeroExtend h.1 z
-        = (z - a) * dslope (bcfZeroExtend h.1) a z := hsl.symm
-      _ = dslope (bcfZeroExtend h.1) a z * (1 - starRingEnd ℂ a * z) *
+    have hsl : (z - a) • dslope (bcfZeroExtend h.val) a z =
+        bcfZeroExtend h.val z - bcfZeroExtend h.val a := sub_smul_dslope (bcfZeroExtend h.val) a z
+    rw [bcfZeroExtend_of_mem h.val ha, hzero, sub_zero, smul_eq_mul] at hsl
+    calc bcfZeroExtend h.val z
+        = (z - a) * dslope (bcfZeroExtend h.val) a z := hsl.symm
+      _ = dslope (bcfZeroExtend h.val) a z * (1 - starRingEnd ℂ a * z) *
             ((z - a) / (1 - starRingEnd ℂ a * z)) := by
           rw [mul_assoc, mul_div_cancel₀ _ hden_ne, mul_comm]
   have hq_bd : ∀ z ∈ ball (0 : ℂ) 1, ‖qMap z‖ ≤ M := fun z hz ↦ by
@@ -396,7 +396,7 @@ theorem exists_hInfty_div_blaschkeFactor {h : HInftyBanachAlg (ball (0 : ℂ) 1)
     have hph_pos : 0 < TauCeti.pseudoHyperbolicExpr w a :=
       lt_of_le_of_ne (TauCeti.pseudoHyperbolicExpr_nonneg w a)
         (Ne.symm ((TauCeti.pseudoHyperbolicExpr_eq_zero_iff_of_mem_ball hw_ball ha).not.mpr hwa_ne))
-    have hq_norm : ‖qMap w‖ = ‖bcfZeroExtend h.1 w‖ / TauCeti.pseudoHyperbolicExpr w a := by
+    have hq_norm : ‖qMap w‖ = ‖bcfZeroExtend h.val w‖ / TauCeti.pseudoHyperbolicExpr w a := by
       have h1 := congrArg norm (hq_eq w hw_ball)
       rw [norm_mul, ← TauCeti.pseudoHyperbolicExpr_def] at h1
       exact (eq_div_iff hph_pos.ne').mpr h1.symm
@@ -432,7 +432,7 @@ theorem exists_hInfty_div_blaschkeFactor {h : HInftyBanachAlg (ball (0 : ℂ) 1)
       have hsq : (M / (M + ε)) ^ 2 ≤ TauCeti.pseudoHyperbolicExpr w a ^ 2 := by linarith
       exact (sq_le_sq₀ hM_ratio_nn hph_pos.le).mp hsq
     rw [hq_norm, div_le_iff₀ hph_pos]
-    calc ‖bcfZeroExtend h.1 w‖
+    calc ‖bcfZeroExtend h.val w‖
         ≤ M := (norm_bcfZeroExtend_le_norm h w).trans hh
       _ = (M + ε) * (M / (M + ε)) := by field_simp [hM_div.ne']
       _ ≤ (M + ε) * TauCeti.pseudoHyperbolicExpr w a :=
@@ -440,12 +440,12 @@ theorem exists_hInfty_div_blaschkeFactor {h : HInftyBanachAlg (ball (0 : ℂ) 1)
   have hq_hol : IsBoundedHolomorphicOn (ball (0 : ℂ) 1) qMap := ⟨hq_diff, M, hM, hq_bd⟩
   refine ⟨toHInftyBanachAlg hq_hol,
     (BoundedContinuousFunction.norm_le hM).mpr fun z ↦ by
-      change ‖(toHInftyBanachAlg hq_hol).1 z‖ ≤ M
+      change ‖(toHInftyBanachAlg hq_hol).val z‖ ≤ M
       rw [coe_toHInftyBanachAlg_apply hq_hol]
-      exact hq_bd z.1 z.2,
+      exact hq_bd z.val z.property,
     fun z ↦ ?_⟩
-  rw [coe_toHInftyBanachAlg_apply hq_hol, ← bcfZeroExtend_of_mem h.1 z.2]
-  exact hq_eq z.1 z.2
+  rw [coe_toHInftyBanachAlg_apply hq_hol, ← bcfZeroExtend_of_mem h.val z.property]
+  exact hq_eq z.val z.property
 
 /-- Finite Blaschke division bound: if $f \in H^\infty_b(B(0, 1))$ satisfies $\|f\| \le M$ and
 vanishes at every point of a finite set $F \subset B(0, 1)$, then
@@ -453,20 +453,20 @@ $\|f(w)\| \le M \prod_{a \in F} \rho(w, a)$ for all $w \in B(0, 1)$. -/
 theorem norm_le_mul_prod_pseudoHyperbolicExpr_of_zeros
     {f : HInftyBanachAlg (ball (0 : ℂ) 1)} {M : ℝ} (hM : 0 ≤ M) (hf : ‖f‖ ≤ M)
     {F : Finset ℂ} (hF : (↑F : Set ℂ) ⊆ ball (0 : ℂ) 1)
-    (hzeros : ∀ a (ha : a ∈ F), f.1 ⟨a, hF ha⟩ = 0) (w : ball (0 : ℂ) 1) :
-    ‖f.1 w‖ ≤ M * ∏ a ∈ F, TauCeti.pseudoHyperbolicExpr w.1 a := by
+    (hzeros : ∀ a (ha : a ∈ F), f.val ⟨a, hF ha⟩ = 0) (w : ball (0 : ℂ) 1) :
+    ‖f.val w‖ ≤ M * ∏ a ∈ F, TauCeti.pseudoHyperbolicExpr w.val a := by
   classical
   induction F using Finset.induction_on generalizing f with
   | empty =>
     simp only [Finset.prod_empty, mul_one]
-    exact (BoundedContinuousFunction.norm_coe_le_norm f.1 w).trans hf
+    exact (BoundedContinuousFunction.norm_coe_le_norm f.val w).trans hf
   | @insert a s ha ih =>
     have ha_ball : a ∈ ball (0 : ℂ) 1 := hF (Finset.mem_insert_self a s)
     have hs_ball : (↑s : Set ℂ) ⊆ ball (0 : ℂ) 1 := fun b hb ↦
       hF (Finset.mem_insert_of_mem hb)
     obtain ⟨q, hq_norm, hq_eq⟩ := exists_hInfty_div_blaschkeFactor hM hf ha_ball
       (hzeros a (Finset.mem_insert_self a s))
-    have hq_zeros : ∀ b (hb : b ∈ s), q.1 ⟨b, hs_ball hb⟩ = 0 := fun b hb ↦ by
+    have hq_zeros : ∀ b (hb : b ∈ s), q.val ⟨b, hs_ball hb⟩ = 0 := fun b hb ↦ by
       have hba : b ≠ a := fun h ↦ ha (h ▸ hb)
       have hfac_ne : (b - a) / (1 - starRingEnd ℂ a * b) ≠ 0 :=
         div_ne_zero (sub_ne_zero.mpr hba)
@@ -476,12 +476,12 @@ theorem norm_le_mul_prod_pseudoHyperbolicExpr_of_zeros
       exact (mul_eq_zero.mp hmul.symm).resolve_right hfac_ne
     have hih := ih hq_norm hs_ball hq_zeros
     rw [Finset.prod_insert ha, hq_eq w, norm_mul, ← TauCeti.pseudoHyperbolicExpr_def]
-    calc ‖q.1 w‖ * TauCeti.pseudoHyperbolicExpr w.1 a
-        ≤ (M * ∏ b ∈ s, TauCeti.pseudoHyperbolicExpr w.1 b) *
-            TauCeti.pseudoHyperbolicExpr w.1 a :=
+    calc ‖q.val w‖ * TauCeti.pseudoHyperbolicExpr w.val a
+        ≤ (M * ∏ b ∈ s, TauCeti.pseudoHyperbolicExpr w.val b) *
+            TauCeti.pseudoHyperbolicExpr w.val a :=
           mul_le_mul_of_nonneg_right hih (TauCeti.pseudoHyperbolicExpr_nonneg _ _)
-      _ = M * (TauCeti.pseudoHyperbolicExpr w.1 a *
-            ∏ b ∈ s, TauCeti.pseudoHyperbolicExpr w.1 b) := by ring
+      _ = M * (TauCeti.pseudoHyperbolicExpr w.val a *
+            ∏ b ∈ s, TauCeti.pseudoHyperbolicExpr w.val b) := by ring
 
 /-- Logarithmic consequence of finite Blaschke division: if $\|f\| \le M$ and
 $\|f(w)\| \ge \eta > 0$, then $\sum_{a \in F} (1 - \rho(w, a)^2) \le 2 \log(M / \eta)$ for any
@@ -490,31 +490,31 @@ theorem sum_one_sub_pseudoHyperbolicExpr_sq_le_two_log
     {f : HInftyBanachAlg (ball (0 : ℂ) 1)} {M η : ℝ}
     (hM : 0 < M) (hη : 0 < η) (hf : ‖f‖ ≤ M)
     {F : Finset ℂ} (hF : (↑F : Set ℂ) ⊆ ball (0 : ℂ) 1)
-    (hzeros : ∀ a (ha : a ∈ F), f.1 ⟨a, hF ha⟩ = 0)
-    {w : ball (0 : ℂ) 1} (hw : η ≤ ‖f.1 w‖) :
-    ∑ a ∈ F, (1 - TauCeti.pseudoHyperbolicExpr w.1 a ^ 2) ≤ 2 * Real.log (M / η) := by
+    (hzeros : ∀ a (ha : a ∈ F), f.val ⟨a, hF ha⟩ = 0)
+    {w : ball (0 : ℂ) 1} (hw : η ≤ ‖f.val w‖) :
+    ∑ a ∈ F, (1 - TauCeti.pseudoHyperbolicExpr w.val a ^ 2) ≤ 2 * Real.log (M / η) := by
   have hprod_le := norm_le_mul_prod_pseudoHyperbolicExpr_of_zeros hM.le hf hF hzeros w
-  have hprod_ge : η / M ≤ ∏ a ∈ F, TauCeti.pseudoHyperbolicExpr w.1 a :=
+  have hprod_ge : η / M ≤ ∏ a ∈ F, TauCeti.pseudoHyperbolicExpr w.val a :=
     (div_le_iff₀ hM).mpr (by linarith)
-  have hterm_pos : ∀ a ∈ F, 0 < TauCeti.pseudoHyperbolicExpr w.1 a := fun a ha ↦ by
-    have hne : TauCeti.pseudoHyperbolicExpr w.1 a ≠ 0 := fun h0 ↦ by
-      have hp0 := Finset.prod_eq_zero (f := fun x ↦ TauCeti.pseudoHyperbolicExpr w.1 x) ha h0
+  have hterm_pos : ∀ a ∈ F, 0 < TauCeti.pseudoHyperbolicExpr w.val a := fun a ha ↦ by
+    have hne : TauCeti.pseudoHyperbolicExpr w.val a ≠ 0 := fun h0 ↦ by
+      have hp0 := Finset.prod_eq_zero (f := fun x ↦ TauCeti.pseudoHyperbolicExpr w.val x) ha h0
       linarith [div_pos hη hM]
     exact lt_of_le_of_ne (TauCeti.pseudoHyperbolicExpr_nonneg _ _) hne.symm
   have hterm_le : ∀ a ∈ F,
-      1 - TauCeti.pseudoHyperbolicExpr w.1 a ^ 2 ≤
-        2 * (-Real.log (TauCeti.pseudoHyperbolicExpr w.1 a)) := fun a ha ↦ by
+      1 - TauCeti.pseudoHyperbolicExpr w.val a ^ 2 ≤
+        2 * (-Real.log (TauCeti.pseudoHyperbolicExpr w.val a)) := fun a ha ↦ by
     have hpos := hterm_pos a ha
     have h1 := Real.log_le_sub_one_of_pos (pow_pos hpos 2)
     rw [Real.log_pow] at h1
     push_cast at h1
     linarith
-  have hsum : ∑ a ∈ F, (1 - TauCeti.pseudoHyperbolicExpr w.1 a ^ 2) ≤
-      2 * ∑ a ∈ F, (-Real.log (TauCeti.pseudoHyperbolicExpr w.1 a)) := by
+  have hsum : ∑ a ∈ F, (1 - TauCeti.pseudoHyperbolicExpr w.val a ^ 2) ≤
+      2 * ∑ a ∈ F, (-Real.log (TauCeti.pseudoHyperbolicExpr w.val a)) := by
     rw [Finset.mul_sum]
     exact Finset.sum_le_sum hterm_le
   have hlog :
-      ∑ a ∈ F, (-Real.log (TauCeti.pseudoHyperbolicExpr w.1 a)) ≤ Real.log (M / η) := by
+      ∑ a ∈ F, (-Real.log (TauCeti.pseudoHyperbolicExpr w.val a)) ≤ Real.log (M / η) := by
     rw [Finset.sum_neg_distrib, ← Real.log_prod (fun a ha ↦ (hterm_pos a ha).ne')]
     have h1 := Real.log_le_log (div_pos hη hM) hprod_ge
     rw [Real.log_div hη.ne' hM.ne'] at h1

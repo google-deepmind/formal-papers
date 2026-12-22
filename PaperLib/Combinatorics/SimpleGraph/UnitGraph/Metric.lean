@@ -49,6 +49,11 @@ connectivity and diameter bounds for `unitGraph (ZMod n)`:
   `SimpleGraph.connected_unitGraph_zmod_of_even`,
   `SimpleGraph.diam_unitGraph_zmod_le_three_of_even`, `SimpleGraph.ediam_unitGraph_zmod_six`,
   `SimpleGraph.ediam_unitGraph_zmod_five`, `SimpleGraph.girth_unitGraph_zmod_five`.
+
+## References
+
+* Rupali S. Jain, B. Surendranath Reddy, Wajid M. Shaikh, *Construction of Linear Codes from the
+  Unit Graph $G(\mathbb{Z}_{n})$*, arXiv:2307.05169 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,8 +338,7 @@ private lemma cycle_even_length_of_card_units_eq_two_of_one_ne_neg_one {R : Type
     rw [show w.length - 1 + 1 = w.length by omega, Walk.getVert_length, Walk.getVert_zero]
   have hne_end : w.getVert (w.length - 1) ≠ w.getVert 1 := by
     intro h
-    have := hw.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-      (by simp only [Set.mem_ofPred_eq]; omega) h
+    have := hw.getVert_injOn' (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) h
     omega
   rw [hw0] at hlast
   have heq : w.getVert (w.length - 1) + w.getVert 0 = w.getVert 1 + w.getVert 0 := by
@@ -462,11 +466,11 @@ private lemma totient_le_card_units_of_ringChar {R : Type*} [Ring R] [Nontrivial
         rw [← Nat.cast_mul, ← Nat.cast_mul, mul_comm]]
     exact ⟨⟨(a : R), (b : R), hq_eq, hq_eq'⟩, rfl⟩
   let s := (Finset.range c).filter c.Coprime
-  let f : s → Rˣ := fun x ↦ (hunit x.1 (Finset.mem_filter.mp x.2).2).unit
+  let f : s → Rˣ := fun x ↦ (hunit x.val (Finset.mem_filter.mp x.property).2).unit
   have hf_inj : Function.Injective f := fun x y hxy ↦
-    Subtype.ext (hinj x.1 y.1
-      (Finset.mem_range.mp (Finset.mem_filter.mp x.2).1)
-      (Finset.mem_range.mp (Finset.mem_filter.mp y.2).1) (congrArg Units.val hxy))
+    Subtype.ext (hinj x.val y.val
+      (Finset.mem_range.mp (Finset.mem_filter.mp x.property).1)
+      (Finset.mem_range.mp (Finset.mem_filter.mp y.property).1) (congrArg Units.val hxy))
   calc
     c.totient = s.card := Nat.totient_eq_card_coprime c
     _ = Fintype.card s := (Fintype.card_coe s).symm
@@ -486,16 +490,13 @@ private lemma girth_unitGraph_eq_four_of_card_units_eq_two_of_char_two {R : Type
   let v₂ := w.getVert 2
   let v₃ := w.getVert 3
   have hv02 : v₀ ≠ v₂ := fun h ↦ by
-    have := hw.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-      (by simp only [Set.mem_ofPred_eq]; omega) h
+    have := hw.getVert_injOn' (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) h
     omega
   have hv13 : v₁ ≠ v₃ := fun h ↦ by
-    have := hw.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-      (by simp only [Set.mem_ofPred_eq]; omega) h
+    have := hw.getVert_injOn' (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) h
     omega
   have hv30 : v₃ ≠ v₀ := fun h ↦ by
-    have := hw.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-      (by simp only [Set.mem_ofPred_eq]; omega) h
+    have := hw.getVert_injOn' (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) h
     omega
   have h01 : (unitGraph R).Adj v₀ v₁ := w.adj_getVert_succ (by omega)
   have h12 : (unitGraph R).Adj v₁ v₂ := w.adj_getVert_succ (by omega)
@@ -630,8 +631,8 @@ private lemma girth_le_six_of_walk_ringChar {R : Type*} [Ring R]
       rw [hv5, h5_eq, neg_one_mul, sub_add_cancel]
     have h_inj := hw.getVert_injOn'
     have hne : ∀ i j, i < 6 → j < 6 → i ≠ j → w.getVert i ≠ w.getVert j :=
-      fun i j hi hj hij heq ↦ hij (h_inj (by simp only [Set.mem_ofPred_eq]; omega)
-        (by simp only [Set.mem_ofPred_eq]; omega) heq)
+      fun i j hi hj hij heq ↦
+        hij (h_inj (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) heq)
     obtain ⟨c6, hc6, hc6_len⟩ := isCycle_six_of_adj
       (hne 0 2 (by omega) (by omega) (by decide))
       (hne 0 3 (by omega) (by omega) (by decide))
@@ -659,8 +660,8 @@ private lemma girth_le_six_of_walk_ringChar {R : Type*} [Ring R]
       rw [hv3, h3_eq, neg_one_mul, sub_add_cancel]
     have h_inj := hw.getVert_injOn'
     have hne : ∀ i j, i < 4 → j < 4 → i ≠ j → w.getVert i ≠ w.getVert j :=
-      fun i j hi hj hij heq ↦ hij (h_inj (by simp only [Set.mem_ofPred_eq]; omega)
-        (by simp only [Set.mem_ofPred_eq]; omega) heq)
+      fun i j hi hj hij heq ↦
+        hij (h_inj (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) heq)
     obtain ⟨c4, hc4', hc4_len⟩ := isCycle_four_of_adj
       (hne 0 2 (by omega) (by omega) (by decide))
       (hne 1 3 (by omega) (by omega) (by decide))
@@ -680,8 +681,8 @@ private lemma girth_le_six_of_walk_ringChar {R : Type*} [Ring R]
       rw [hv5, h5_eq, neg_one_mul, sub_add_cancel]
     have h_inj := hw.getVert_injOn'
     have hne : ∀ i j, i < 6 → j < 6 → i ≠ j → w.getVert i ≠ w.getVert j :=
-      fun i j hi hj hij heq ↦ hij (h_inj (by simp only [Set.mem_ofPred_eq]; omega)
-        (by simp only [Set.mem_ofPred_eq]; omega) heq)
+      fun i j hi hj hij heq ↦
+        hij (h_inj (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) heq)
     obtain ⟨c6, hc6', hc6_len⟩ := isCycle_six_of_adj
       (hne 0 2 (by omega) (by omega) (by decide))
       (hne 0 3 (by omega) (by omega) (by decide))
@@ -824,12 +825,10 @@ theorem girth_unitGraph_zmod_six_eq_six : (unitGraph (ZMod 6)).girth = 6 := by
       · exact absurd hcop (by decide)
       · exact Or.inr rfl
     have hv02 : v₀ ≠ v₂ := fun h ↦ by
-      have := hw.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-        (by simp only [Set.mem_ofPred_eq]; omega) h
+      have := hw.getVert_injOn' (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) h
       omega
     have hv13 : v₁ ≠ v₃ := fun h ↦ by
-      have := hw.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-        (by simp only [Set.mem_ofPred_eq]; omega) h
+      have := hw.getVert_injOn' (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) h
       omega
     have hs01 : v₀ + v₁ ≠ v₁ + v₂ := fun h ↦ by
       have heq : v₀ + v₁ = v₂ + v₁ := by simpa [add_comm v₁ v₂] using h
@@ -937,24 +936,25 @@ private lemma exists_isUnit_add_pair_of_odd {m : ℕ} [NeZero m] (hodd : Odd m)
   have hm0 : m ≠ 0 := NeZero.ne m
   let e := ZMod.equivPi m hm0
   have hchoose : ∀ p : m.primeFactors,
-      ∃ zₚ : ZMod (p.1 ^ (m.factorization p.1)),
+      ∃ zₚ : ZMod (p.val ^ (m.factorization p.val)),
         IsUnit (e x p + zₚ) ∧ IsUnit (e y p + zₚ) := by
     intro p
-    have hp : p.1.Prime := Nat.prime_of_mem_primeFactors p.2
-    have hk : 1 ≤ m.factorization p.1 :=
-      hp.factorization_pos_of_dvd hm0 (Nat.dvd_of_mem_primeFactors p.2)
-    have hp3 : 3 ≤ p.1 := by
+    have hp : p.val.Prime := Nat.prime_of_mem_primeFactors p.property
+    have hk : 1 ≤ m.factorization p.val :=
+      hp.factorization_pos_of_dvd hm0 (Nat.dvd_of_mem_primeFactors p.property)
+    have hp3 : 3 ≤ p.val := by
       have hp2 := hp.two_le
-      have hndvd2 : p.1 ≠ 2 := fun h2 ↦
+      have hndvd2 : p.val ≠ 2 := fun h2 ↦
         (Nat.not_even_iff_odd.mpr hodd)
-          (even_iff_two_dvd.mpr (h2 ▸ Nat.dvd_of_mem_primeFactors p.2))
+          (even_iff_two_dvd.mpr (h2 ▸ Nat.dvd_of_mem_primeFactors p.property))
       omega
-    let π := ZMod.castHom (dvd_pow_self p.1 (by omega : m.factorization p.1 ≠ 0)) (ZMod p.1)
+    let π := ZMod.castHom (dvd_pow_self p.val (by omega : m.factorization p.val ≠ 0)) (ZMod p.val)
     obtain ⟨c, hca, hcb⟩ := exists_zmod_avoid_two_prime hp hp3 (-π (e x p)) (-π (e y p))
-    have : NeZero (p.1 ^ (m.factorization p.1)) := ⟨pow_ne_zero _ hp.ne_zero⟩
-    let zₚ : ZMod (p.1 ^ (m.factorization p.1)) := (c.val : ZMod (p.1 ^ (m.factorization p.1)))
+    have : NeZero (p.val ^ (m.factorization p.val)) := ⟨pow_ne_zero _ hp.ne_zero⟩
+    let zₚ : ZMod (p.val ^ (m.factorization p.val)) :=
+        (c.val : ZMod (p.val ^ (m.factorization p.val)))
     have hπz : π zₚ = c := by
-      have : NeZero p.1 := ⟨hp.ne_zero⟩
+      have : NeZero p.val := ⟨hp.ne_zero⟩
       simp [zₚ, π]
     refine ⟨zₚ, ?_, ?_⟩
     · rw [isUnit_zmod_prime_pow_iff hp hk, map_add, hπz]

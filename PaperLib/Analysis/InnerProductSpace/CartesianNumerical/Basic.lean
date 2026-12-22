@@ -66,6 +66,8 @@ witnesses.
   off-diagonal operator matrices*, Ann. Funct. Anal. 9 (2018), no. 3, 297–309,
   DOI `10.1215/20088752-2017-0029`.
 * Rajendra Bhatia, *Matrix Analysis*, Springer, 1997, DOI `10.1007/978-1-4612-0653-8`.
+* Wasim Audeh, Fuad Kittaneh, Hamid Reza Moradi, Satyajit Sahoo, *The $L^2$-Cartesian Numerical
+  Radii of Hilbert Space Operators*, arXiv:2610.04844 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,8 +101,8 @@ lemma cartesianSlice_def (T : E →L[ℂ] E) (θ : ℝ) :
 lemma isSelfAdjoint_cartesianSlice (T : E →L[ℂ] E) (θ : ℝ) :
     IsSelfAdjoint (cartesianSlice T θ) := by
   rw [cartesianSlice_def]
-  exact (IsSelfAdjoint.smul (star_trivial (Real.cos θ)) (ℜ T).2).add
-    (IsSelfAdjoint.smul (star_trivial (Real.sin θ)) (ℑ T).2)
+  exact (IsSelfAdjoint.smul (star_trivial (Real.cos θ)) (ℜ T).property).add
+    (IsSelfAdjoint.smul (star_trivial (Real.sin θ)) (ℑ T).property)
 
 /-- The Cartesian slice of the zero operator vanishes identically. -/
 @[simp] lemma cartesianSlice_zero (θ : ℝ) :
@@ -287,7 +289,8 @@ lemma realPart_sq_add_imaginaryPart_sq (T : E →L[ℂ] E) :
     (realPart_add_I_smul_imaginaryPart T).symm
   have hTstar : T† = (ℜ T : E →L[ℂ] E) - Complex.I • (ℑ T : E →L[ℂ] E) := by
     have h1 : star T = star ((ℜ T : E →L[ℂ] E) + Complex.I • (ℑ T : E →L[ℂ] E)) := congrArg star hT
-    simpa [star_eq_adjoint, (ℜ T).2.star_eq, (ℑ T).2.star_eq, star_smul, Complex.star_def,
+    simpa [star_eq_adjoint, (ℜ T).property.star_eq,
+        (ℑ T).property.star_eq, star_smul, Complex.star_def,
       sub_eq_add_neg] using h1
   set H : E →L[ℂ] E := (ℜ T : E →L[ℂ] E)
   set K : E →L[ℂ] E := (ℑ T : E →L[ℂ] E)

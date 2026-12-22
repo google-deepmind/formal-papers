@@ -65,6 +65,11 @@ series $G_k(z, m)$ ($k \ge 4$ even, $m \le 0$, with $m \le -1$ or $k \ge 10$):
   `PaperLib.ModularForm.abs_poincareBaselineZero_sub_poincareZero_lt`,
   `PaperLib.ModularForm.abs_poincareBaselineZero_sub_poincareZero_le`: symmetric cosine lower bound
   and sign-preservation displacement criterion.
+
+## References
+
+* Divyanshu Kala, *On the monomials of Poincaré Series of negative index*, arXiv:2609.28350
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

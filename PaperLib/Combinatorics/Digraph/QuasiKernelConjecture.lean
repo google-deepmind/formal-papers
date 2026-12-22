@@ -69,6 +69,11 @@ kernel-perfect bounds, and concrete sharpness witnesses for directed graphs, bui
   `Digraph.hasSharpLargeQuasiKernel_cycTournamentFinThree_half`,
   `Digraph.not_sharpLargeQuasiKernelSinkFreeConjectureAt_of_half_lt`,
   `Digraph.not_sharpLargeQuasiKernelConjectureAt_of_half_lt`
+
+## References
+
+* Jiangdong Ai, Xiangzhou Liu, Fei Peng, *A variable version of the quasi-kernel conjecture*,
+  arXiv:2406.04887 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -693,7 +698,7 @@ theorem IsKernelPerfect.hasSourceSmallQuasiKernel_one [Finite V] {D : Digraph V}
     by_cases hu : u ∈ Aᶜ
     · rcases (isKernelSet_iff_forall.mp hK_A).2 ⟨u, hu⟩ with huK | ⟨y, hyK, huy⟩
       · exact .inl ⟨⟨u, hu⟩, huK, rfl⟩
-      · exact .inr (.inl ⟨y.1, ⟨y, hyK, rfl⟩, induce_adj.mp huy⟩)
+      · exact .inr (.inl ⟨y.val, ⟨y, hyK, rfl⟩, induce_adj.mp huy⟩)
     · have huA : u ∈ A := not_not.mp hu
       have hns : ¬ D.IsSink u := (mem_nonSinkSourceSet_iff.mp huA).2
       rw [isSink_iff] at hns
@@ -702,11 +707,11 @@ theorem IsKernelPerfect.hasSourceSmallQuasiKernel_one [Finite V] {D : Digraph V}
       have hw : w ∈ Aᶜ := fun hwA ↦ (mem_nonSinkSourceSet_iff.mp hwA).1 u huw
       rcases (isKernelSet_iff_forall.mp hK_A).2 ⟨w, hw⟩ with hwK | ⟨y, hyK, hwy⟩
       · exact .inr (.inl ⟨w, ⟨⟨w, hw⟩, hwK, rfl⟩, huw⟩)
-      · exact .inr (.inr ⟨w, huw, y.1, ⟨y, hyK, rfl⟩, induce_adj.mp hwy⟩)
+      · exact .inr (.inr ⟨w, huw, y.val, ⟨y, hyK, rfl⟩, induce_adj.mp hwy⟩)
   refine ⟨Q, hQ_qk, ?_⟩
   have hQ_sub : Q ⊆ Aᶜ := by
     rintro _ ⟨x, -, rfl⟩
-    exact x.2
+    exact x.property
   have hle_compl : Q.ncard ≤ Aᶜ.ncard := Set.ncard_le_ncard hQ_sub (Set.toFinite _)
   have hsum : A.ncard + Aᶜ.ncard = Nat.card V := by
     rw [← Set.ncard_union_eq disjoint_compl_right (Set.toFinite _) (Set.toFinite _),

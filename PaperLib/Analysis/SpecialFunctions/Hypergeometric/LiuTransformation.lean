@@ -4,6 +4,7 @@ public import PaperLib.Analysis.SpecialFunctions.Racah
 
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.WellPoised
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Liu's Symmetric `₇F₆` to `₄F₃` Transformation
@@ -27,6 +28,11 @@ and `Hypergeometric.terminatingGeneralized_whipple_balanced`:
 * `Hypergeometric.terminatingGeneralized_whipple_seven_six_liu_compact`,
   `Hypergeometric.terminatingGeneralized_whipple_seven_six_liu`.
 * `Hypergeometric.terminatingGeneralized_whipple_seven_six_liu_witness_rat`.
+
+## References
+
+* Victor J. W. Guo, Ji-Cai Liu, Michael J. Schlosser, *An extension of a supercongruence of Long
+  and Ramakrishna*, arXiv:2012.13672 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -118,15 +124,15 @@ private lemma liu_compact_generic {K : Type*} [Field K] [CharZero K]
     hwhip7]
   have hrefl_2t : (ascPochhammer K n).eval (2 * t + m - n - a - b - c) =
       (-1 : K) ^ n * (ascPochhammer K n).eval (a + b + c + 1 - m - 2 * t) := by
-    convert ascPochhammer_eval_one_sub_sub_nat n (a + b + c + 1 - m - 2 * t) using 2; ring
+    convert TauCeti.ascPochhammer_eval_neg_sub_add_one (a + b + c + 1 - m - 2 * t) n using 2; ring
   have hA_ne := right_ne_zero_of_mul (hrefl_2t ▸ h2t)
   have hrefl_bc : (ascPochhammer K n).eval (t - b - c - n) =
       (-1 : K) ^ n * (ascPochhammer K n).eval (1 + b + c - t) := by
-    convert ascPochhammer_eval_one_sub_sub_nat n (1 + b + c - t) using 2; ring
+    convert TauCeti.ascPochhammer_eval_neg_sub_add_one (1 + b + c - t) n using 2; ring
   have hEFAB_ne := hrefl_bc.symm ▸ mul_ne_zero (pow_ne_zero n (by norm_num)) hbc_t
   have hrefl_tmbc : (ascPochhammer K n).eval (t + m - n - b - c) =
       (-1 : K) ^ n * (ascPochhammer K n).eval (b + c + 1 - m - t) := by
-    convert ascPochhammer_eval_one_sub_sub_nat n (b + c + 1 - m - t) using 2; ring
+    convert TauCeti.ascPochhammer_eval_neg_sub_add_one (b + c + 1 - m - t) n using 2; ring
   have hEFABC_ne := hrefl_tmbc.symm ▸ mul_ne_zero (pow_ne_zero n (by norm_num)) hbc
   have hwhip4 := terminatingGeneralized_whipple_balanced n
     (a + b + c + 1 - m - 2 * t) (a + b + c + 1 + n - m - t) (-(m : K))
@@ -207,13 +213,13 @@ private lemma terminatingGeneralized_mul_prod_lower {K : Type*} [Field K] [CharZ
   have hkN : k ≤ N := Nat.lt_succ_iff.mp (mem_range.mp hk)
   have hkf : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
   have hbk : (∏ j : Fin q, (ascPochhammer K k).eval (b j)) ≠ 0 :=
-    prod_ne_zero_iff.mpr fun j _ ↦ ascPochhammer_eval_ne_zero_of_le hkN (hb j)
+    prod_ne_zero_iff.mpr fun j _ ↦ TauCeti.ascPochhammer_eval_ne_zero_of_le hkN (hb j)
   have hsplit : (∏ j : Fin q, (ascPochhammer K N).eval (b j)) =
       (∏ j : Fin q, (ascPochhammer K k).eval (b j)) *
         (∏ j : Fin q, (ascPochhammer K (N - k)).eval (b j + k)) := by
     rw [← prod_mul_distrib]
     exact prod_congr rfl fun j _ ↦ by
-      conv_lhs => rw [← Nat.add_sub_of_le hkN, ascPochhammer_eval_add]
+      conv_lhs => rw [← Nat.add_sub_of_le hkN, TauCeti.ascPochhammer_add_eval]
   rw [generalizedCoeff_def, one_pow, mul_one, hsplit]; field_simp [hkf, hbk]
 
 private lemma poly_eval_sum {R ι : Type*} [CommSemiring R] (s : Finset ι) (p : ι → R[X]) (x : R) :
@@ -321,7 +327,7 @@ private lemma liu_rhs_poly_eval {K : Type*} [Field K] [CharZero K]
     fin_cases j <;> simp [bR]
   have hrefl : (ascPochhammer K n).eval (2 * x + m - n - a - b - c) =
       (-1 : K) ^ n * (ascPochhammer K n).eval (a + b + c + 1 - m - 2 * x) := by
-    convert ascPochhammer_eval_one_sub_sub_nat n (a + b + c + 1 - m - 2 * x) using 2; ring
+    convert TauCeti.ascPochhammer_eval_neg_sub_add_one (a + b + c + 1 - m - 2 * x) n using 2; ring
   have h2x_ne := right_ne_zero_of_mul (hrefl ▸ hx2t)
   rw [Polynomial.eval_mul, poly_eval_sum]
   simp only [Polynomial.eval_mul, Polynomial.eval_prod, Polynomial.eval_comp, Polynomial.eval_add,
@@ -395,9 +401,9 @@ theorem terminatingGeneralized_whipple_seven_six_liu_compact {K : Type*} [Field 
       convert ascPochhammer_eval_affine_ne_zero (-1) (b + c + 1 - m) x n (by norm_num) h7 using 2
       ring
     rw [hP_eval x hx2 hxn hx2t,
-      hQ_eval x hx2t (ascPochhammer_eval_ne_zero_of_le (min_le_right m n) hxab)
-        (ascPochhammer_eval_ne_zero_of_le (min_le_right m n) hxac)
-        (ascPochhammer_eval_ne_zero_of_le (min_le_right m n) hxbc),
+      hQ_eval x hx2t (TauCeti.ascPochhammer_eval_ne_zero_of_le (min_le_right m n) hxab)
+        (TauCeti.ascPochhammer_eval_ne_zero_of_le (min_le_right m n) hxac)
+        (TauCeti.ascPochhammer_eval_ne_zero_of_le (min_le_right m n) hxbc),
       liu_compact_generic n m x a b c hx2 hxn ha hb hc hx2t hxbc_t hxab hxac hxbc]
   rw [hP_eval t ht2 htn h2t, hQ_eval t h2t hab hac hbc] at hPQ_t
   exact mul_right_cancel₀ (mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero
@@ -433,7 +439,8 @@ theorem terminatingGeneralized_whipple_seven_six_liu {K : Type*} [Field K] [Char
   have hshift : ∀ x y z : K, y = x + 1 → z = x + n → z ≠ 0 →
       (ascPochhammer K n).eval x = (ascPochhammer K n).eval y * x / z := by
     rintro x _ _ rfl rfl hz
-    rw [eq_div_iff hz, mul_comm _ x, ← ascPochhammer_eval_succ_left, ascPochhammer_succ_eval]
+    rw [eq_div_iff hz, mul_comm _ x, ← TauCeti.ascPochhammer_succ_eval_left,
+      ascPochhammer_succ_eval]
   rw [terminatingGeneralized_whipple_seven_six_liu_compact n m t a b c
     ht2 htn ha hb hc h2t hab hac hbc]
   congr 1

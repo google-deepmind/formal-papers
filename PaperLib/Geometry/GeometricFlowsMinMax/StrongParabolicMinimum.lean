@@ -7,6 +7,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # Strong Parabolic Minimum Principle and Strict Scalar Curvature Positivity
@@ -29,6 +30,11 @@ standard Lean axioms and applies it to scalar curvature along Ricci flow and Yam
   then `R(t, x) > 0` for all `t ∈ (a, b]` and all `x : M`.
 * `Manifold.IsSmoothYamabeFlowOn.scalarCurvature_pos_of_nonneg_and_ne`: if `n ≥ 2`, `R(a, ·) ≥ 0`,
   and `R(a, x₀) > 0`, then `R(t, x) > 0` for all `t ∈ (a, b]` and all `x : M`.
+
+## References
+
+* Jia-Yong Wu, Er-Min Wang, Yu Zheng, *First eigenvalue of the $p$-Laplace operator along the
+  Ricci flow*, arXiv:0912.4775 (2010) (source licensed under CC BY 3.0).
 -/
 
 public noncomputable section
@@ -598,8 +604,9 @@ private theorem chart_parabolic_pde_at
     congr 1
     have hcomp : u₀ ∘ ψ = (u₀ ∘ (extChartAt I p).symm) ∘ (chartEucEquiv E).symm := rfl
     rw [hcomp, (chartEucEquiv E).symm.comp_right_fderiv, ContinuousLinearMap.comp_apply,
-      ContinuousLinearEquiv.coe_coe, chartEucEquiv_symm_single,
-      mvfderiv_chartLocalFrame (I := I) p hsrc_z (hu_space.mdifferentiableAt (by simp)) k,
+      ContinuousLinearEquiv.coe_coe, chartEucEquiv_symm_single, chartLocalFrame_def,
+      (Module.finBasis ℝ E).mvfderiv_localFrame_trivializationAt_eq_fderivWithin p hsrc_z u₀ k,
+      I.range_eq_univ, fderivWithin_univ,
       show extChartAt I p (ψ z) = (chartEucEquiv E).symm z from (extChartAt I p).right_inv hz]
   let B_z : EuclideanSpace ℝ (Fin (finrank ℝ E)) :=
     ∑ l, ((chartVolumeDensity (I := I) p (ψ z))⁻¹ * ∑ k,
@@ -997,13 +1004,15 @@ theorem ricciFlow_scalarCurvature_gt_of_ge_and_ne
       exact (hraw.sub_const m).hasDerivWithinAt)
     (fun t _ x ↦ by
       let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t).toRiemannianMetric⟩
+      let _ : IsContMDiffRiemannianBundle I ∞ E (fun y : M ↦ TangentSpace I y) :=
+        Bundle.instIsContMDiffRiemannianBundle (g t)
       dsimp only [u]
       have hfun : (fun y ↦ metricScalarCurvature (g t) y - m) =
           (leviCivitaConnection I M).scalarCurvature - fun _ ↦ m :=
         funext fun y ↦ congrArg (· - m)
           (metricScalarCurvature_eq_scalarCurvature (g t) (fun _ _ _ ↦ rfl) y)
       rw [hfun, laplaceBeltrami_sub I
-          ((leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp))
+          ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := 2))
           contMDiff_const x, laplaceBeltrami_const, sub_zero, one_mul, inner_zero_left,
         add_zero, zero_mul, add_zero]
       linarith [bilinTensorNormSq_nonneg I M (ricciTensorCLM I M x)])

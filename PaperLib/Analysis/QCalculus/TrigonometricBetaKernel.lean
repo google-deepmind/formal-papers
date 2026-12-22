@@ -1317,9 +1317,9 @@ private lemma exists_ball_avoiding_countable (z : ℂ) {δ : ℝ} (hδ : 0 < δ)
     intro hc
     have : Countable (Metric.ball z δ) := hc.to_subtype
     let f : Set.Ioo (0 : ℝ) δ → Metric.ball z δ := fun t ↦
-      ⟨z + (t.1 : ℂ), by
+      ⟨z + (t.val : ℂ), by
         rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, Complex.norm_real,
-          Real.norm_of_nonneg t.2.1.le]; exact t.2.2⟩
+          Real.norm_of_nonneg t.property.1.le]; exact t.property.2⟩
     have hf_inj : Function.Injective f := fun _ _ h ↦ Subtype.ext <|
       Complex.ofReal_injective (add_left_cancel (congrArg Subtype.val h))
     have hIoo_c : (Set.Ioo (0 : ℝ) δ).Countable := Set.countable_coe_iff.mp hf_inj.countable

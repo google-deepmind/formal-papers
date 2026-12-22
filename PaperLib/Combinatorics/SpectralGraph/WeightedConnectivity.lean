@@ -63,6 +63,11 @@ characterization via the centering orthogonal projection `Matrix.centeringProj`:
   `Matrix.concaveOn_fiedlerValue_lmiEval`, `Matrix.smul_centeringProj_le_iff_le_fiedlerValue`,
   `ElectricalNetwork.ResistorNetwork.smul_centeringProj_le_laplacianMatrix_iff`,
   `Matrix.not_smul_one_sub_inv_allOnes_le_of_lt`.
+
+## References
+
+* Mohammed Saif, Shahrokh Valaee, *Maximizing Connectivity of Uplink RIS-Assisted UAV Networks*,
+  arXiv:2606.11523 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,7 +258,7 @@ theorem exists_unit_eigenvector_fiedlerValue [Nontrivial V] {L : Matrix V V ℝ}
     rw [← norm_sq_euclideanSpace_eq_sum_sq (bW kmin : EuclideanSpace ℝ V)]
     change ‖(bW kmin : W)‖ ^ 2 = 1
     rw [bW.orthonormal.1 kmin, one_pow]
-  have hu₀_sum : ∑ x : V, u₀ x = 0 := (hmem_W (bW kmin : EuclideanSpace ℝ V)).mp (bW kmin).2
+  have hu₀_sum : ∑ x : V, u₀ x = 0 := (hmem_W (bW kmin : EuclideanSpace ℝ V)).mp (bW kmin).property
   have hu₀_eig : L.mulVec u₀ = lamW kmin • u₀ := by
     have h1 : TW (bW kmin) = lamW kmin • bW kmin := hTW_symm.apply_eigenvectorBasis rfl kmin
     have h2 : T (bW kmin : EuclideanSpace ℝ V) =
@@ -648,7 +653,8 @@ open ElectricalNetwork
 
 /-- Unit-resistance network algebraic connectivity `(G.resistorNetwork 1).algebraicConnectivity`
 equals `G.algebraicConnectivity`. -/
-theorem resistorNetwork_algebraicConnectivity {V : Type*} [Fintype V] (G : SimpleGraph V) :
+theorem resistorNetwork_algebraicConnectivity {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
     (G.resistorNetwork 1).algebraicConnectivity = G.algebraicConnectivity := by
   classical
   rw [ResistorNetwork.algebraicConnectivity_def, SimpleGraph.algebraicConnectivity_def]

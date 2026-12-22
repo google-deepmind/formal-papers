@@ -43,6 +43,12 @@ establish the half-line inversion and spectral expansion theorems on $(-\infty, 
   $(-\infty, 0]$ for $\alpha > 0$.
 * `Fourier.robinSpectralExpansion_of_neg`: full continuous-plus-bound-state spectral expansion on
   $(-\infty, 0]$ for $\alpha < 0$.
+
+## References
+
+* Georgia R. Weatherley, Adrianne L. Jenner, Michael C. Dallaston, *Invading and receding
+  travelling waves of the Fisher-KPP equation with a mass-conserving, moving boundary*,
+  arXiv:2607.02779 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -36,9 +36,14 @@ Kuratowski–Ryll-Nardzewski selection theorem.
   `MeasureTheory.exists_measurable_mem_argmaxCorrespondence`,
   `MeasureTheory.measurableArgmaxSelector`: Effros measurability of upper hemicontinuous
   correspondences and Borel measurable maximizer selection into Polish spaces.
+
+## References
+
+* Fan Wu, Mario E. Villanueva, Boris Houska, *Ambiguity Tube MPC*, arXiv:2206.09085 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section CorrespondenceSup
 
@@ -53,6 +58,7 @@ $F : X \to A \to \mathbb{R}$ be a real-valued objective. The supremum value func
 $x \in X$ to $\sup \{F(x, a) \mid a \in \Gamma(x)\}$. All order bounds on `correspondenceSup`
 explicitly guard against empty or unbounded fibers via `(Γ x).Nonempty` and `BddAbove` /
 `IsCompact (Γ x)`. -/
+@[expose]
 noncomputable def correspondenceSup (Γ : X → Set A) (F : X → A → ℝ) (x : X) : ℝ :=
   sSup (F x '' Γ x)
 
@@ -72,6 +78,7 @@ lemma correspondenceSup_def (Γ : X → Set A) (F : X → A → ℝ) :
 $F : X \to A \to \mathbb{R}$ be a real-valued objective. The argmax correspondence $\Gamma^*(x)$
 is the set $\{a \in \Gamma(x) \mid \forall b \in \Gamma(x),\ F(x, b) \le F(x, a)\}$ of maximizers
 of $F(x, \cdot)$ on $\Gamma(x)$. -/
+@[expose]
 def argmaxCorrespondence (Γ : X → Set A) (F : X → A → ℝ) (x : X) : Set A :=
   {a : A | a ∈ Γ x ∧ IsMaxOn (F x) (Γ x) a}
 
@@ -160,6 +167,7 @@ variable {X A : Type*} [TopologicalSpace X] [TopologicalSpace A]
 /-- Let $X$ and $A$ be topological spaces. A correspondence $\Gamma : X \to \mathcal{P}(A)$ is a
 *continuous correspondence* if $\Gamma(x)$ is nonempty and compact for every $x \in X$ and $\Gamma$
 is both upper hemicontinuous and lower hemicontinuous. -/
+@[expose]
 def IsContinuousCorrespondence (Γ : X → Set A) : Prop :=
   (∀ x, (Γ x).Nonempty) ∧ (∀ x, IsCompact (Γ x)) ∧
     UpperHemicontinuous Γ ∧ LowerHemicontinuous Γ
@@ -358,10 +366,10 @@ theorem isCompact_argmaxCorrespondence {Γ : X → Set A} {F : X → A → ℝ}
     IsCompact (argmaxCorrespondence Γ F x) := by
   have hcomp := hΓ.isCompact x
   have hFs := continuousOn_slice_of_continuousOn_graph hF x
-  have h_closed_sub : IsClosed {a : ↥(Γ x) | correspondenceSup Γ F x ≤ F x a.1} :=
+  have h_closed_sub : IsClosed {a : ↥(Γ x) | correspondenceSup Γ F x ≤ F x a.val} :=
     isClosed_Ici.preimage (continuousOn_iff_continuous_domRestrict.mp hFs)
   have : CompactSpace ↥(Γ x) := isCompact_iff_compactSpace.mp hcomp
-  have h_eq : Subtype.val '' {a : ↥(Γ x) | correspondenceSup Γ F x ≤ F x a.1} =
+  have h_eq : Subtype.val '' {a : ↥(Γ x) | correspondenceSup Γ F x ≤ F x a.val} =
       argmaxCorrespondence Γ F x := by
     ext a
     rw [mem_image]
@@ -371,7 +379,7 @@ theorem isCompact_argmaxCorrespondence {Γ : X → Set A} {F : X → A → ℝ}
     rw [mem_argmaxCorrespondence_iff_eq_correspondenceSup hcomp hFs]
     exact ⟨haΓ, le_antisymm (le_correspondenceSup_of_mem hcomp hFs haΓ) hle⟩
   rw [← h_eq]
-  exact h_closed_sub.isCompact.image continuous_subtype_val
+  exact h_closed_sub.isCompact.image continuous_subtypeVal
 
 private lemma exists_open_prod_of_continuousOn_graph {Γ : X → Set A} {g : X × A → ℝ}
     (hg : ContinuousOn g (SetValuedMap.graph Γ)) {x : X} {a : A} (ha : a ∈ Γ x)
@@ -591,6 +599,7 @@ theorem exists_measurable_mem_argmaxCorrespondence
 and an objective $F : X \to A \to \mathbb{R}$ continuous on $\mathrm{graph}(\Gamma)$,
 `MeasureTheory.measurableArgmaxSelector` extracts a Borel measurable maximizer selector
 $\sigma : X \to A$ satisfying $\sigma(x) \in \Gamma^*(x)$ for all $x \in X$. -/
+@[expose]
 noncomputable def measurableArgmaxSelector {Γ : X → Set A} {F : X → A → ℝ}
     (hΓ : IsContinuousCorrespondence Γ)
     (hF : ContinuousOn (Function.uncurry F) (SetValuedMap.graph Γ)) : X → A :=

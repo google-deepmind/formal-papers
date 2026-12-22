@@ -44,6 +44,12 @@ $Z \sim \mathcal{N}(0, I_m)$:
   `ProbabilityTheory.HasLaw.measureReal_quadForm_add_inner_gt_le_exp`,
   `ProbabilityTheory.HasLaw.measureReal_quadForm_add_inner_ge_le_exp`,
   `ProbabilityTheory.exists_gaussianQuadraticBernstein_witness_and_sharpness`.
+
+## References
+
+* Sissi Xiaoxiao Wu, Sherry Xue-Ying Ni, Jiaying Li, Anthony Man-Cho So, *Quartic
+  Perturbation-based Outage-constrained Robust Design in Two-hop One-way Relay Networks*,
+  arXiv:2101.06907 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

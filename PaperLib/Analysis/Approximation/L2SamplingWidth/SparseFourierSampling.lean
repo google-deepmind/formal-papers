@@ -96,8 +96,8 @@ def eSamplingWidthLp {d : ℕ} {X : Type*} [AddCommGroup X] [Module ℂ X] [Norm
   ⨅ (pts : Fin m → UnitAddTorus (Fin d))
     (R : (Fin m → ℂ) → Lp ℂ q (volume : Measure (UnitAddTorus (Fin d)))),
     ⨆ f : {f : X // ‖f‖ ≤ 1},
-      ‖ContinuousMap.toLp q (volume : Measure (UnitAddTorus (Fin d))) ℂ (toCont f.1) -
-        R (fun j ↦ toCont f.1 (pts j))‖ₑ
+      ‖ContinuousMap.toLp q (volume : Measure (UnitAddTorus (Fin d))) ℂ (toCont f.val) -
+        R (fun j ↦ toCont f.val (pts j))‖ₑ
 
 /-- Definitional unfolding of `UnitAddTorus.eSamplingWidthLp`. -/
 theorem eSamplingWidthLp_def {d : ℕ} {X : Type*} [AddCommGroup X] [Module ℂ X] [Norm X]
@@ -106,8 +106,8 @@ theorem eSamplingWidthLp_def {d : ℕ} {X : Type*} [AddCommGroup X] [Module ℂ 
       ⨅ (pts : Fin m → UnitAddTorus (Fin d))
         (R : (Fin m → ℂ) → Lp ℂ q (volume : Measure (UnitAddTorus (Fin d)))),
         ⨆ f : {f : X // ‖f‖ ≤ 1},
-          ‖ContinuousMap.toLp q (volume : Measure (UnitAddTorus (Fin d))) ℂ (toCont f.1) -
-            R (fun j ↦ toCont f.1 (pts j))‖ₑ := (rfl)
+          ‖ContinuousMap.toLp q (volume : Measure (UnitAddTorus (Fin d))) ℂ (toCont f.val) -
+            R (fun j ↦ toCont f.val (pts j))‖ₑ := (rfl)
 
 /-- Real-valued `m`-th nonlinear sampling width `ϱ_m(X)_{L_q(𝕋^d)}`. -/
 def samplingWidthLp {d : ℕ} {X : Type*} [AddCommGroup X] [Module ℂ X] [Norm X]
@@ -132,7 +132,7 @@ theorem eSamplingWidthLp_le_of_forall {d : ℕ} {X : Type*} [AddCommGroup X] [Mo
         R (fun j ↦ toCont f (pts j))‖ₑ ≤ c) :
     eSamplingWidthLp toCont q m ≤ c := by
   rw [eSamplingWidthLp_def]
-  exact iInf₂_le_of_le pts R (iSup_le fun f ↦ h f.1 f.2)
+  exact iInf₂_le_of_le pts R (iSup_le fun f ↦ h f.val f.property)
 
 /-- Unweighted Wiener extended norm `‖f‖_{\mathcal{A}} = ∑' k, ‖f̂(k)‖ ∈ [0, ∞]`. -/
 def wienerENorm {d : ℕ} (f : UnitAddTorus (Fin d) → ℂ) : ℝ≥0∞ :=
@@ -167,7 +167,7 @@ def eBestMTermWiener {d : ℕ} {X : Type*} [AddCommGroup X] [Module ℂ X] [Norm
     (toCont : X →ₗ[ℂ] C(UnitAddTorus (Fin d), ℂ)) (m : ℕ) : ℝ≥0∞ :=
   ⨆ f : {f : X // ‖f‖ ≤ 1},
     ⨅ c : {c : (Fin d → ℤ) →₀ ℂ // c.support.card ≤ m},
-      wienerENorm (fun x ↦ toCont f.1 x - ∑ k ∈ c.1.support, c.1 k * mFourier k x)
+      wienerENorm (fun x ↦ toCont f.val x - ∑ k ∈ c.val.support, c.val k * mFourier k x)
 
 /-- Definitional unfolding of `UnitAddTorus.eBestMTermWiener`. -/
 theorem eBestMTermWiener_def {d : ℕ} {X : Type*} [AddCommGroup X] [Module ℂ X] [Norm X]
@@ -175,7 +175,8 @@ theorem eBestMTermWiener_def {d : ℕ} {X : Type*} [AddCommGroup X] [Module ℂ 
     eBestMTermWiener toCont m =
       ⨆ f : {f : X // ‖f‖ ≤ 1},
         ⨅ c : {c : (Fin d → ℤ) →₀ ℂ // c.support.card ≤ m},
-          wienerENorm (fun x ↦ toCont f.1 x - ∑ k ∈ c.1.support, c.1 k * mFourier k x) := (rfl)
+          wienerENorm (fun x ↦
+            toCont f.val x - ∑ k ∈ c.val.support, c.val k * mFourier k x) := (rfl)
 
 /-- Extended-valued error of best trigonometric approximation `E_{[-M, M]^d}(X)_{L_∞}` on the
 symmetric frequency cube `[-M, M]^d`. -/
@@ -183,7 +184,7 @@ def eBestTrigCubeApproxLinfty {d : ℕ} {X : Type*} [AddCommGroup X] [Module ℂ
     (toCont : X →ₗ[ℂ] C(UnitAddTorus (Fin d), ℂ)) (M : ℕ) : ℝ≥0∞ :=
   ⨆ f : {f : X // ‖f‖ ≤ 1},
     ⨅ c : (Fin d → ℤ) → ℂ,
-      ‖toCont f.1 - ∑ k ∈ cubeFinset d M, c k • mFourier k‖ₑ
+      ‖toCont f.val - ∑ k ∈ cubeFinset d M, c k • mFourier k‖ₑ
 
 /-- Definitional unfolding of `UnitAddTorus.eBestTrigCubeApproxLinfty`. -/
 theorem eBestTrigCubeApproxLinfty_def {d : ℕ} {X : Type*} [AddCommGroup X] [Module ℂ X] [Norm X]
@@ -191,7 +192,7 @@ theorem eBestTrigCubeApproxLinfty_def {d : ℕ} {X : Type*} [AddCommGroup X] [Mo
     eBestTrigCubeApproxLinfty toCont M =
       ⨆ f : {f : X // ‖f‖ ≤ 1},
         ⨅ c : (Fin d → ℤ) → ℂ,
-          ‖toCont f.1 - ∑ k ∈ cubeFinset d M, c k • mFourier k‖ₑ := (rfl)
+          ‖toCont f.val - ∑ k ∈ cubeFinset d M, c k • mFourier k‖ₑ := (rfl)
 
 /-! ### 2. Sampling Recovery from Sparse $L_2$-Universal Discretization (Standard Lean Axioms) -/
 
@@ -300,7 +301,7 @@ theorem eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization
     {pts : Fin n → UnitAddTorus (Fin d)}
     (hdisc : MeasureTheory.IsSparseLpUniversalDiscretization
       (volume : Measure (UnitAddTorus (Fin d))) 2
-      (fun (k : cubeFinset d (2 * M)) (x : UnitAddTorus (Fin d)) ↦ mFourier k.1 x)
+      (fun (k : cubeFinset d (2 * M)) (x : UnitAddTorus (Fin d)) ↦ mFourier k.val x)
       (4 * m) pts) :
     let p : ℝ := PaperLib.NormedSpace.invExponent q
     eSamplingWidthLp toCont q n ≤
@@ -327,20 +328,20 @@ theorem eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization
   have hσ_eq : ENNReal.ofReal σ = eBestMTermWiener toCont m := ENNReal.ofReal_toReal hσ_top
   have hE_eq : ENNReal.ofReal E = eBestTrigCubeApproxLinfty toCont M := ENNReal.ofReal_toReal hE_top
   let R : (Fin n → ℂ) → Lp ℂ q (volume : Measure (UnitAddTorus (Fin d))) := fun y ↦
-    if h : ∃ g : {g : X // ‖g‖ ≤ 1}, (fun j ↦ toCont g.1 (pts j)) = y then
+    if h : ∃ g : {g : X // ‖g‖ ≤ 1}, (fun j ↦ toCont g.val (pts j)) = y then
       ContinuousMap.toLp q (volume : Measure (UnitAddTorus (Fin d))) ℂ
-        (toCont (Classical.choose h).1)
+        (toCont (Classical.choose h).val)
     else 0
   refine eSamplingWidthLp_le_of_forall toCont pts R fun f hf ↦ ?_
   have hex : ∃ g : {g : X // ‖g‖ ≤ 1},
-      (fun j ↦ toCont g.1 (pts j)) = (fun j ↦ toCont f (pts j)) := ⟨⟨f, hf⟩, rfl⟩
+      (fun j ↦ toCont g.val (pts j)) = (fun j ↦ toCont f (pts j)) := ⟨⟨f, hf⟩, rfl⟩
   set g : {g : X // ‖g‖ ≤ 1} := Classical.choose hex
-  have hg_eq : (fun j ↦ toCont g.1 (pts j)) = (fun j ↦ toCont f (pts j)) :=
+  have hg_eq : (fun j ↦ toCont g.val (pts j)) = (fun j ↦ toCont f (pts j)) :=
     Classical.choose_spec hex
   have hR_eq : R (fun j ↦ toCont f (pts j)) =
-      ContinuousMap.toLp q (volume : Measure (UnitAddTorus (Fin d))) ℂ (toCont g.1) := by
+      ContinuousMap.toLp q (volume : Measure (UnitAddTorus (Fin d))) ℂ (toCont g.val) := by
     simp only [R, hex, ↓reduceDIte, g]
-  set φ : C(UnitAddTorus (Fin d), ℂ) := toCont f - toCont g.1
+  set φ : C(UnitAddTorus (Fin d), ℂ) := toCont f - toCont g.val
   have hsub_eq : ContinuousMap.toLp q (volume : Measure (UnitAddTorus (Fin d))) ℂ (toCont f) -
       R (fun j ↦ toCont f (pts j)) =
       ContinuousMap.toLp q (volume : Measure (UnitAddTorus (Fin d))) ℂ φ := by
@@ -366,16 +367,17 @@ theorem eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization
     intro ε hε
     have hex_wiener : ∀ x : {x : X // ‖x‖ ≤ 1},
         ∃ c : {c : (Fin d → ℤ) →₀ ℂ // c.support.card ≤ m},
-          wienerENorm (fun t ↦ toCont x.1 t - ∑ k ∈ c.1.support, c.1 k * mFourier k t) <
+          wienerENorm (fun t ↦ toCont x.val t - ∑ k ∈ c.val.support, c.val k * mFourier k t) <
             ENNReal.ofReal (σ + ε) := fun x ↦ by
       have hlt : (⨅ c : {c : (Fin d → ℤ) →₀ ℂ // c.support.card ≤ m},
-          wienerENorm (fun t ↦ toCont x.1 t - ∑ k ∈ c.1.support, c.1 k * mFourier k t)) <
+          wienerENorm (fun t ↦ toCont x.val t - ∑ k ∈ c.val.support, c.val k * mFourier k t)) <
           ENNReal.ofReal (σ + ε) := by
         calc (⨅ c : {c : (Fin d → ℤ) →₀ ℂ // c.support.card ≤ m},
-              wienerENorm (fun t ↦ toCont x.1 t - ∑ k ∈ c.1.support, c.1 k * mFourier k t))
+              wienerENorm (fun t ↦ toCont x.val t - ∑ k ∈ c.val.support, c.val k * mFourier k t))
             ≤ eBestMTermWiener toCont m := le_iSup (fun y : {y : X // ‖y‖ ≤ 1} ↦
               ⨅ c : {c : (Fin d → ℤ) →₀ ℂ // c.support.card ≤ m},
-                wienerENorm (fun t ↦ toCont y.1 t - ∑ k ∈ c.1.support, c.1 k * mFourier k t)) x
+                wienerENorm (fun t ↦
+                  toCont y.val t - ∑ k ∈ c.val.support, c.val k * mFourier k t)) x
           _ = ENNReal.ofReal σ := hσ_eq.symm
           _ < ENNReal.ofReal (σ + ε) :=
               (ENNReal.ofReal_lt_ofReal_iff (by linarith)).mpr (by linarith)
@@ -384,16 +386,16 @@ theorem eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization
     obtain ⟨c₂, hc₂⟩ := hex_wiener g
     have hex_cube : ∀ x : {x : X // ‖x‖ ≤ 1},
         ∃ a : (Fin d → ℤ) → ℂ,
-          ‖toCont x.1 - ∑ k ∈ cubeFinset d M, a k • mFourier k‖ₑ <
+          ‖toCont x.val - ∑ k ∈ cubeFinset d M, a k • mFourier k‖ₑ <
             ENNReal.ofReal (E + ε) := fun x ↦ by
       have hlt : (⨅ a : (Fin d → ℤ) → ℂ,
-          ‖toCont x.1 - ∑ k ∈ cubeFinset d M, a k • mFourier k‖ₑ) <
+          ‖toCont x.val - ∑ k ∈ cubeFinset d M, a k • mFourier k‖ₑ) <
           ENNReal.ofReal (E + ε) := by
         calc (⨅ a : (Fin d → ℤ) → ℂ,
-              ‖toCont x.1 - ∑ k ∈ cubeFinset d M, a k • mFourier k‖ₑ)
+              ‖toCont x.val - ∑ k ∈ cubeFinset d M, a k • mFourier k‖ₑ)
             ≤ eBestTrigCubeApproxLinfty toCont M := le_iSup (fun y : {y : X // ‖y‖ ≤ 1} ↦
               ⨅ a : (Fin d → ℤ) → ℂ,
-                ‖toCont y.1 - ∑ k ∈ cubeFinset d M, a k • mFourier k‖ₑ) x
+                ‖toCont y.val - ∑ k ∈ cubeFinset d M, a k • mFourier k‖ₑ) x
           _ = ENNReal.ofReal E := hE_eq.symm
           _ < ENNReal.ofReal (E + ε) :=
               (ENNReal.ofReal_lt_ofReal_iff (by linarith)).mpr (by linarith)
@@ -401,31 +403,31 @@ theorem eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization
     obtain ⟨a₁, ha₁⟩ := hex_cube ⟨f, hf⟩
     obtain ⟨a₂, ha₂⟩ := hex_cube g
     set S : Finset (Fin d → ℤ) := cubeFinset d (2 * M)
-    set c_u : S → ℂ := fun k ↦ (deLaValleePoussinWeight M k.1 : ℂ) * mFourierCoeff φ k.1
-    set u : C(UnitAddTorus (Fin d), ℂ) := ∑ k : S, c_u k • mFourier k.1
+    set c_u : S → ℂ := fun k ↦ (deLaValleePoussinWeight M k.val : ℂ) * mFourierCoeff φ k.val
+    set u : C(UnitAddTorus (Fin d), ℂ) := ∑ k : S, c_u k • mFourier k.val
     have hu_eq : ∀ x : UnitAddTorus (Fin d), u x = deLaValleePoussinConv M φ x := fun x ↦ by
       have hφ_int : Integrable (φ : UnitAddTorus (Fin d) → ℂ) volume :=
         φ.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
       rw [deLaValleePoussinConv_eq_sum hφ_int M x]
       have hS_eq : Fintype.piFinset (fun _ : Fin d ↦ Finset.Icc (-(2 * M : ℤ)) (2 * M)) = S := by
         simp [S, cubeFinset_def]
-      rw [hS_eq, ContinuousMap.coe_sum, Finset.sum_apply, ← Finset.sum_attach S]
+      rw [hS_eq, FunLike.coe_sum, Finset.sum_apply, ← Finset.sum_attach S]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       simp [c_u]
     set a : (Fin d → ℤ) → ℂ := fun k ↦ a₁ k - a₂ k
     have ha_norm : ‖φ - ∑ k ∈ cubeFinset d M, a k • mFourier k‖ ≤ 2 * (E + ε) := by
       have hsplit : φ - ∑ k ∈ cubeFinset d M, a k • mFourier k =
           (toCont f - ∑ k ∈ cubeFinset d M, a₁ k • mFourier k) -
-            (toCont g.1 - ∑ k ∈ cubeFinset d M, a₂ k • mFourier k) := by
+            (toCont g.val - ∑ k ∈ cubeFinset d M, a₂ k • mFourier k) := by
         ext x
-        simp only [φ, a, ContinuousMap.sub_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-          ContinuousMap.smul_apply, smul_eq_mul, sub_mul, Finset.sum_sub_distrib]
+        simp only [φ, a, sub_apply, FunLike.coe_sum, Finset.sum_apply,
+          smul_apply, smul_eq_mul, sub_mul, Finset.sum_sub_distrib]
         ring
       have h1 : ‖toCont f - ∑ k ∈ cubeFinset d M, a₁ k • mFourier k‖ ≤ E + ε := by
         have := ha₁.le
         rw [← ofReal_norm] at this
         exact (ENNReal.ofReal_le_ofReal_iff (by linarith)).mp this
-      have h2 : ‖toCont g.1 - ∑ k ∈ cubeFinset d M, a₂ k • mFourier k‖ ≤ E + ε := by
+      have h2 : ‖toCont g.val - ∑ k ∈ cubeFinset d M, a₂ k • mFourier k‖ ≤ E + ε := by
         have := ha₂.le
         rw [← ofReal_norm] at this
         exact (ENNReal.ofReal_le_ofReal_iff (by linarith)).mp this
@@ -446,10 +448,10 @@ theorem eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization
             mul_le_mul_of_nonneg_left ha_norm (by positivity)
         _ = η := by ring
     have hsamp : (1 / (n : ℝ)) * ∑ j : Fin n,
-        ‖∑ k : S, c_u k * mFourier k.1 (pts j)‖ ^ 2 ≤ η ^ 2 := by
+        ‖∑ k : S, c_u k * mFourier k.val (pts j)‖ ^ 2 ≤ η ^ 2 := by
       have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hdisc.1)
-      have hpt : ∀ j : Fin n, ‖∑ k : S, c_u k * mFourier k.1 (pts j)‖ ^ 2 ≤ η ^ 2 := fun j ↦ by
-        have hu_pt : ∑ k : S, c_u k * mFourier k.1 (pts j) = u (pts j) := by
+      have hpt : ∀ j : Fin n, ‖∑ k : S, c_u k * mFourier k.val (pts j)‖ ^ 2 ≤ η ^ 2 := fun j ↦ by
+        have hu_pt : ∑ k : S, c_u k * mFourier k.val (pts j) = u (pts j) := by
           simp [u]
         rw [hu_pt]
         have hle : ‖u (pts j)‖ ≤ η := by
@@ -457,92 +459,93 @@ theorem eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization
           rw [hφ_zero j, zero_sub, norm_neg] at this
           exact this
         exact pow_le_pow_left₀ (norm_nonneg _) hle 2
-      calc (1 / (n : ℝ)) * ∑ j : Fin n, ‖∑ k : S, c_u k * mFourier k.1 (pts j)‖ ^ 2
+      calc (1 / (n : ℝ)) * ∑ j : Fin n, ‖∑ k : S, c_u k * mFourier k.val (pts j)‖ ^ 2
           ≤ (1 / (n : ℝ)) * ∑ _j : Fin n, η ^ 2 :=
             mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ ↦ hpt j) (by positivity)
         _ = (1 / (n : ℝ)) * ((n : ℝ) * η ^ 2) := by
             rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         _ = η ^ 2 := by field_simp [hn_pos.ne']
-    set c_diff : (Fin d → ℤ) →₀ ℂ := c₁.1 - c₂.1
-    set T₀ : Finset S := Finset.univ.filter (fun k : S ↦ k.1 ∈ c_diff.support)
+    set c_diff : (Fin d → ℤ) →₀ ℂ := c₁.val - c₂.val
+    set T₀ : Finset S := Finset.univ.filter (fun k : S ↦ k.val ∈ c_diff.support)
     have hT₀_card : T₀.card ≤ 2 * m := by
       have hsub : T₀.image Subtype.val ⊆ c_diff.support := fun k hk ↦ by
         rcases Finset.mem_image.mp hk with ⟨k', hk', rfl⟩
         exact (Finset.mem_filter.mp hk').2
       have hcard_eq : (T₀.image Subtype.val).card = T₀.card :=
         Finset.card_image_of_injective T₀ Subtype.val_injective
-      have hdiff_card : c_diff.support.card ≤ c₁.1.support.card + c₂.1.support.card :=
+      have hdiff_card : c_diff.support.card ≤ c₁.val.support.card + c₂.val.support.card :=
         (Finset.card_le_card Finsupp.support_sub).trans (Finset.card_union_le _ _)
       calc T₀.card = (T₀.image Subtype.val).card := hcard_eq.symm
         _ ≤ c_diff.support.card := Finset.card_le_card hsub
-        _ ≤ c₁.1.support.card + c₂.1.support.card := hdiff_card
-        _ ≤ m + m := Nat.add_le_add c₁.2 c₂.2
+        _ ≤ c₁.val.support.card + c₂.val.support.card := hdiff_card
+        _ ≤ m + m := Nat.add_le_add c₁.property c₂.property
         _ = 2 * m := by ring
     have htail_sum : ∑ k ∈ T₀ᶜ, ‖c_u k‖ ≤ 2 * (σ + ε) := by
       have hφ_coeff : ∀ k : Fin d → ℤ,
-          mFourierCoeff φ k = mFourierCoeff (toCont f) k - mFourierCoeff (toCont g.1) k :=
+          mFourierCoeff φ k = mFourierCoeff (toCont f) k - mFourierCoeff (toCont g.val) k :=
         fun k ↦ by
           have hf_i : Integrable (fun x ↦ mFourier (-k) x • toCont f x) volume :=
             ((mFourier (-k)).continuous.smul (toCont f).continuous).integrable_of_hasCompactSupport
               (HasCompactSupport.of_compactSpace _)
-          have hg_i : Integrable (fun x ↦ mFourier (-k) x • toCont g.1 x) volume :=
+          have hg_i : Integrable (fun x ↦ mFourier (-k) x • toCont g.val x) volume :=
             Continuous.integrable_of_hasCompactSupport
-              ((mFourier (-k)).continuous.smul (toCont g.1).continuous)
+              ((mFourier (-k)).continuous.smul (toCont g.val).continuous)
               (HasCompactSupport.of_compactSpace _)
           rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume,
             TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume,
             TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
           have hpt : (fun x ↦ mFourier (-k) x • φ x) =
-              fun x ↦ mFourier (-k) x • toCont f x - mFourier (-k) x • toCont g.1 x := by
+              fun x ↦ mFourier (-k) x • toCont f x - mFourier (-k) x • toCont g.val x := by
             ext x; simp [φ, smul_eq_mul, mul_sub]
           rw [hpt, integral_sub hf_i hg_i]
       have hterm_le : ∀ k ∈ T₀ᶜ,
-          ‖c_u k‖ₑ ≤ ‖mFourierCoeff (toCont f) k.1 - c₁.1 k.1‖ₑ +
-            ‖mFourierCoeff (toCont g.1) k.1 - c₂.1 k.1‖ₑ := fun k hk ↦ by
-        have hnotmem : k.1 ∉ c_diff.support := by
+          ‖c_u k‖ₑ ≤ ‖mFourierCoeff (toCont f) k.val - c₁.val k.val‖ₑ +
+            ‖mFourierCoeff (toCont g.val) k.val - c₂.val k.val‖ₑ := fun k hk ↦ by
+        have hnotmem : k.val ∉ c_diff.support := by
           intro hmem
           exact (Finset.mem_compl.mp hk) (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hmem⟩)
-        have hcd0 : c₁.1 k.1 = c₂.1 k.1 := sub_eq_zero.mp (Finsupp.notMem_support_iff.mp hnotmem)
-        have hw_nn : 0 ≤ deLaValleePoussinWeight M k.1 := deLaValleePoussinWeight_nonneg hM k.1
-        have hw_le1 : deLaValleePoussinWeight M k.1 ≤ 1 := deLaValleePoussinWeight_le_one hM k.1
-        have hcu_le : ‖c_u k‖ ≤ ‖mFourierCoeff φ k.1‖ := by
+        have hcd0 : c₁.val k.val = c₂.val k.val :=
+          sub_eq_zero.mp (Finsupp.notMem_support_iff.mp hnotmem)
+        have hw_nn : 0 ≤ deLaValleePoussinWeight M k.val := deLaValleePoussinWeight_nonneg hM k.val
+        have hw_le1 : deLaValleePoussinWeight M k.val ≤ 1 := deLaValleePoussinWeight_le_one hM k.val
+        have hcu_le : ‖c_u k‖ ≤ ‖mFourierCoeff φ k.val‖ := by
           dsimp only [c_u]
           rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hw_nn]
           exact mul_le_of_le_one_left (norm_nonneg _) hw_le1
-        have hdiff_id : mFourierCoeff φ k.1 =
-            (mFourierCoeff (toCont f) k.1 - c₁.1 k.1) -
-              (mFourierCoeff (toCont g.1) k.1 - c₂.1 k.1) := by
-          rw [hφ_coeff k.1, hcd0]; ring
-        have htri : ‖c_u k‖ ≤ ‖mFourierCoeff (toCont f) k.1 - c₁.1 k.1‖ +
-            ‖mFourierCoeff (toCont g.1) k.1 - c₂.1 k.1‖ := by
-          calc ‖c_u k‖ ≤ ‖mFourierCoeff φ k.1‖ := hcu_le
-            _ ≤ ‖mFourierCoeff (toCont f) k.1 - c₁.1 k.1‖ +
-                ‖mFourierCoeff (toCont g.1) k.1 - c₂.1 k.1‖ := by
+        have hdiff_id : mFourierCoeff φ k.val =
+            (mFourierCoeff (toCont f) k.val - c₁.val k.val) -
+              (mFourierCoeff (toCont g.val) k.val - c₂.val k.val) := by
+          rw [hφ_coeff k.val, hcd0]; ring
+        have htri : ‖c_u k‖ ≤ ‖mFourierCoeff (toCont f) k.val - c₁.val k.val‖ +
+            ‖mFourierCoeff (toCont g.val) k.val - c₂.val k.val‖ := by
+          calc ‖c_u k‖ ≤ ‖mFourierCoeff φ k.val‖ := hcu_le
+            _ ≤ ‖mFourierCoeff (toCont f) k.val - c₁.val k.val‖ +
+                ‖mFourierCoeff (toCont g.val) k.val - c₂.val k.val‖ := by
               rw [hdiff_id]; exact norm_sub_le _ _
         rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
           ← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
         exact ENNReal.ofReal_le_ofReal htri
       have hesum : ∑ k ∈ T₀ᶜ, ‖c_u k‖ₑ ≤ ENNReal.ofReal (2 * (σ + ε)) := by
         have hinj : ∀ (F : Finset S) (h : (Fin d → ℤ) → ℝ≥0∞),
-            ∑ k ∈ F, h k.1 ≤ ∑' j : Fin d → ℤ, h j := fun F h ↦ by
+            ∑ k ∈ F, h k.val ≤ ∑' j : Fin d → ℤ, h j := fun F h ↦ by
           rw [← Finset.sum_image (f := h) (g := Subtype.val)
             (fun a _ b _ hab ↦ Subtype.ext hab)]
           exact sum_le_tsum _
-        have h1 : ∑' j : Fin d → ℤ, ‖mFourierCoeff (toCont f) j - c₁.1 j‖ₑ ≤
+        have h1 : ∑' j : Fin d → ℤ, ‖mFourierCoeff (toCont f) j - c₁.val j‖ₑ ≤
             ENNReal.ofReal (σ + ε) := by
           have hc₁' := hc₁.le
           rw [wienerENorm_def] at hc₁'
           simpa only [mFourierCoeff_sub_trigFinsupp] using hc₁'
-        have h2 : ∑' j : Fin d → ℤ, ‖mFourierCoeff (toCont g.1) j - c₂.1 j‖ₑ ≤
+        have h2 : ∑' j : Fin d → ℤ, ‖mFourierCoeff (toCont g.val) j - c₂.val j‖ₑ ≤
             ENNReal.ofReal (σ + ε) := by
           have hc₂' := hc₂.le
           rw [wienerENorm_def] at hc₂'
           simpa only [mFourierCoeff_sub_trigFinsupp] using hc₂'
         calc ∑ k ∈ T₀ᶜ, ‖c_u k‖ₑ
-            ≤ ∑ k ∈ T₀ᶜ, (‖mFourierCoeff (toCont f) k.1 - c₁.1 k.1‖ₑ +
-                ‖mFourierCoeff (toCont g.1) k.1 - c₂.1 k.1‖ₑ) := Finset.sum_le_sum hterm_le
-          _ = (∑ k ∈ T₀ᶜ, ‖mFourierCoeff (toCont f) k.1 - c₁.1 k.1‖ₑ) +
-              (∑ k ∈ T₀ᶜ, ‖mFourierCoeff (toCont g.1) k.1 - c₂.1 k.1‖ₑ) :=
+            ≤ ∑ k ∈ T₀ᶜ, (‖mFourierCoeff (toCont f) k.val - c₁.val k.val‖ₑ +
+                ‖mFourierCoeff (toCont g.val) k.val - c₂.val k.val‖ₑ) := Finset.sum_le_sum hterm_le
+          _ = (∑ k ∈ T₀ᶜ, ‖mFourierCoeff (toCont f) k.val - c₁.val k.val‖ₑ) +
+              (∑ k ∈ T₀ᶜ, ‖mFourierCoeff (toCont g.val) k.val - c₂.val k.val‖ₑ) :=
               Finset.sum_add_distrib
           _ ≤ ENNReal.ofReal (σ + ε) + ENNReal.ofReal (σ + ε) :=
               add_le_add ((hinj T₀ᶜ _).trans h1) ((hinj T₀ᶜ _).trans h2)
@@ -561,7 +564,7 @@ theorem eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization
       have horth := mFourier_isOrthonormalSystem S Finset.univ c_u
       have hu_fun : (u : UnitAddTorus (Fin d) → ℂ) =
           ∑ k ∈ (Finset.univ : Finset S),
-            c_u k • (fun x : UnitAddTorus (Fin d) ↦ mFourier k.1 x) := by
+            c_u k • (fun x : UnitAddTorus (Fin d) ↦ mFourier k.val x) := by
         ext x; simp [u]
       have hlp2 : MeasureTheory.lpNorm (u : UnitAddTorus (Fin d) → ℂ) 2 volume =
           Real.sqrt (∑ k : S, ‖c_u k‖ ^ 2) := by
@@ -573,12 +576,12 @@ theorem eSamplingWidthLp_le_of_isSparseLpUniversalDiscretization
       dsimp only [A]; linarith [show 0 ≤ η + 2 * (σ + ε) / Real.sqrt m by positivity]
     have hu_linf : ∀ x : UnitAddTorus (Fin d), ‖u x‖ ≤ Real.sqrt m * A := fun x ↦ by
       have h1 : ‖u x‖ ≤ ∑ k : S, ‖c_u k‖ := by
-        have hux : u x = ∑ k : S, c_u k * mFourier k.1 x := by simp [u]
+        have hux : u x = ∑ k : S, c_u k * mFourier k.val x := by simp [u]
         rw [hux]
         refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
         rw [norm_mul]
-        have hmf1 : ‖mFourier k.1 x‖ ≤ 1 := by
-          calc ‖mFourier k.1 x‖ ≤ ‖mFourier k.1‖ := ContinuousMap.norm_coe_le_norm _ _
+        have hmf1 : ‖mFourier k.val x‖ ≤ 1 := by
+          calc ‖mFourier k.val x‖ ≤ ‖mFourier k.val‖ := ContinuousMap.norm_coe_le_norm _ _
             _ = 1 := mFourier_norm
         exact mul_le_of_le_one_right (norm_nonneg _) hmf1
       exact h1.trans (hrec.2.trans_eq (by dsimp only [A]; ring))
@@ -679,7 +682,7 @@ theorem msu_eSamplingWidthLp_le.{u} :
   set C₀ : ℕ := max 1 (Nat.ceil (108 * C_hr))
   set n : ℕ := C₀ * Nat.ceil ((m : ℝ) * d * (Real.log m) ^ 2 * Real.log M)
   set S : Finset (Fin d → ℤ) := cubeFinset d (2 * M)
-  set D : S → UnitAddTorus (Fin d) → ℂ := fun k x ↦ mFourier k.1 x
+  set D : S → UnitAddTorus (Fin d) → ℂ := fun k x ↦ mFourier k.val x
   have hcardS : Fintype.card S = (4 * M + 1) ^ d := by
     rw [Fintype.card_coe, card_cubeFinset]; congr 1; omega
   have hcardS_ge2 : 2 ≤ Fintype.card S := by
@@ -809,7 +812,7 @@ theorem eSamplingWidthLp_dimZero_const {X : Type*} [AddCommGroup X] [Module ℂ 
     ext x; exact congrArg (toCont f) (Subsingleton.elim x _)
   have hsub : ContinuousMap.toLp q (volume : Measure (UnitAddTorus (Fin 0))) ℂ (toCont f) -
       R (fun j ↦ toCont f (pts j)) = 0 := by
-    simp [R, ← heq]
+    dsimp only [R]; rw [← heq, sub_self]
   simp [hsub]
 
 /-- **Unmarked sharpness witness (`m = 1` / missing oversampling failure)**: at `m = 1` (so
@@ -832,42 +835,42 @@ theorem not_msu_samplingWidth_without_oversampling (M : ℕ) (C : ℝ) :
     rw [eBestMTermWiener_def]
     refine le_antisymm (iSup_le fun f ↦ ?_) bot_le
     let c : {c : (Fin 1 → ℤ) →₀ ℂ // c.support.card ≤ 1} :=
-      ⟨Finsupp.single (0 : Fin 1 → ℤ) f.1,
+      ⟨Finsupp.single (0 : Fin 1 → ℤ) f.val,
         (Finset.card_le_card Finsupp.support_single_subset).trans (by simp)⟩
     refine iInf_le_of_le c ?_
     have hfun : (fun x : UnitAddTorus (Fin 1) ↦
-        toCont f.1 x - ∑ k ∈ c.1.support, c.1 k * mFourier k x) = 0 := by
+        toCont f.val x - ∑ k ∈ c.val.support, c.val k * mFourier k x) = 0 := by
       ext x
-      have hc_eq : ∑ k ∈ c.1.support, c.1 k * mFourier k x = f.1 := by
-        change c.1.sum (fun k a ↦ a * mFourier k x) = f.1
-        rw [show c.1 = Finsupp.single (0 : Fin 1 → ℤ) f.1 from rfl,
-          Finsupp.sum_single_index (zero_mul _), mFourier_zero, ContinuousMap.one_apply, mul_one]
+      have hc_eq : ∑ k ∈ c.val.support, c.val k * mFourier k x = f.val := by
+        change c.val.sum (fun k a ↦ a * mFourier k x) = f.val
+        rw [show c.val = Finsupp.single (0 : Fin 1 → ℤ) f.val from rfl,
+          Finsupp.sum_single_index (zero_mul _), mFourier_zero, one_apply, mul_one]
       simp [toCont, hc_eq]
     rw [hfun, wienerENorm_zero]
   have hcube : eBestTrigCubeApproxLinfty toCont M = 0 := by
     rw [eBestTrigCubeApproxLinfty_def]
     refine le_antisymm (iSup_le fun f ↦ ?_) bot_le
-    let c : (Fin 1 → ℤ) → ℂ := fun k ↦ if k = 0 then f.1 else 0
+    let c : (Fin 1 → ℤ) → ℂ := fun k ↦ if k = 0 then f.val else 0
     refine iInf_le_of_le c ?_
     have h0 : (0 : Fin 1 → ℤ) ∈ cubeFinset 1 M := by
       rw [mem_cubeFinset]; intro _; simp
-    have hsum : ∑ k ∈ cubeFinset 1 M, c k • mFourier k = ContinuousMap.const _ f.1 := by
+    have hsum : ∑ k ∈ cubeFinset 1 M, c k • mFourier k = ContinuousMap.const _ f.val := by
       rw [Finset.sum_eq_single 0]
       · ext x; simp [c, mFourier_zero]
       · intro k _ hk; ext x; simp [c, hk]
       · intro hnot; exact absurd h0 hnot
-    have hzero : toCont f.1 - ∑ k ∈ cubeFinset 1 M, c k • mFourier k = 0 := by
+    have hzero : toCont f.val - ∑ k ∈ cubeFinset 1 M, c k • mFourier k = 0 := by
       rw [hsum]; ext x; simp [toCont]
     simp [hzero]
   rw [hceil, hbest, hcube] at hle
-  simp only [mul_zero, add_zero, le_zero_iff] at hle
+  simp only [mul_zero, add_zero, nonpos_iff_eq_zero] at hle
   rw [eSamplingWidthLp_def] at hle
   have hge : (1 : ℝ≥0∞) ≤
       ⨅ (pts : Fin 0 → UnitAddTorus (Fin 1))
         (R : (Fin 0 → ℂ) → Lp ℂ 2 (volume : Measure (UnitAddTorus (Fin 1)))),
         ⨆ f : {f : ℂ // ‖f‖ ≤ 1},
-          ‖ContinuousMap.toLp 2 (volume : Measure (UnitAddTorus (Fin 1))) ℂ (toCont f.1) -
-            R (fun j ↦ toCont f.1 (pts j))‖ₑ := by
+          ‖ContinuousMap.toLp 2 (volume : Measure (UnitAddTorus (Fin 1))) ℂ (toCont f.val) -
+            R (fun j ↦ toCont f.val (pts j))‖ₑ := by
     refine le_iInf fun pts ↦ le_iInf fun R ↦ ?_
     let g0 : Lp ℂ 2 (volume : Measure (UnitAddTorus (Fin 1))) := R (fun j ↦ Fin.elim0 j)
     let oneLp : Lp ℂ 2 (volume : Measure (UnitAddTorus (Fin 1))) :=
@@ -883,14 +886,14 @@ theorem not_msu_samplingWidth_without_oversampling (M : ℕ) (C : ℝ) :
         measure_univ, eNorm_one, one_mul, ENNReal.one_rpow]
     have hsup1 : ‖oneLp - g0‖ₑ ≤
         ⨆ f : {f : ℂ // ‖f‖ ≤ 1},
-          ‖ContinuousMap.toLp 2 (volume : Measure (UnitAddTorus (Fin 1))) ℂ (toCont f.1) -
-            R (fun j ↦ toCont f.1 (pts j))‖ₑ :=
+          ‖ContinuousMap.toLp 2 (volume : Measure (UnitAddTorus (Fin 1))) ℂ (toCont f.val) -
+            R (fun j ↦ toCont f.val (pts j))‖ₑ :=
       le_iSup_of_le ⟨1, by simp⟩ <| le_of_eq <|
         congrArg (fun v ↦ ‖oneLp - R v‖ₑ) (Subsingleton.elim _ _)
     have hsup2 : ‖-oneLp - g0‖ₑ ≤
         ⨆ f : {f : ℂ // ‖f‖ ≤ 1},
-          ‖ContinuousMap.toLp 2 (volume : Measure (UnitAddTorus (Fin 1))) ℂ (toCont f.1) -
-            R (fun j ↦ toCont f.1 (pts j))‖ₑ :=
+          ‖ContinuousMap.toLp 2 (volume : Measure (UnitAddTorus (Fin 1))) ℂ (toCont f.val) -
+            R (fun j ↦ toCont f.val (pts j))‖ₑ :=
       le_iSup_of_le ⟨-1, by simp⟩ <| le_of_eq <| by
         have hneg_to : ContinuousMap.toLp 2 (volume : Measure (UnitAddTorus (Fin 1))) ℂ
             (toCont (-1)) = -oneLp := by
@@ -933,32 +936,32 @@ private example :
       rw [eBestMTermWiener_def]
       refine le_antisymm (iSup_le fun f ↦ ?_) bot_le
       let c : {c : (Fin 1 → ℤ) →₀ ℂ // c.support.card ≤ 3} :=
-        ⟨Finsupp.single (0 : Fin 1 → ℤ) f.1,
+        ⟨Finsupp.single (0 : Fin 1 → ℤ) f.val,
           (Finset.card_le_card Finsupp.support_single_subset).trans (by simp)⟩
       refine iInf_le_of_le c ?_
       have hfun : (fun x : UnitAddTorus (Fin 1) ↦
-          toCont f.1 x - ∑ k ∈ c.1.support, c.1 k * mFourier k x) = 0 := by
+          toCont f.val x - ∑ k ∈ c.val.support, c.val k * mFourier k x) = 0 := by
         ext x
-        have hc_eq : ∑ k ∈ c.1.support, c.1 k * mFourier k x = f.1 := by
-          change c.1.sum (fun k a ↦ a * mFourier k x) = f.1
-          rw [show c.1 = Finsupp.single (0 : Fin 1 → ℤ) f.1 from rfl,
-            Finsupp.sum_single_index (zero_mul _), mFourier_zero, ContinuousMap.one_apply, mul_one]
+        have hc_eq : ∑ k ∈ c.val.support, c.val k * mFourier k x = f.val := by
+          change c.val.sum (fun k a ↦ a * mFourier k x) = f.val
+          rw [show c.val = Finsupp.single (0 : Fin 1 → ℤ) f.val from rfl,
+            Finsupp.sum_single_index (zero_mul _), mFourier_zero, one_apply, mul_one]
         simp [toCont, hc_eq]
       rw [hfun, wienerENorm_zero]
     rw [hbest]; exact ENNReal.zero_ne_top
   · have hcube : eBestTrigCubeApproxLinfty toCont 3 = 0 := by
       rw [eBestTrigCubeApproxLinfty_def]
       refine le_antisymm (iSup_le fun f ↦ ?_) bot_le
-      let c : (Fin 1 → ℤ) → ℂ := fun k ↦ if k = 0 then f.1 else 0
+      let c : (Fin 1 → ℤ) → ℂ := fun k ↦ if k = 0 then f.val else 0
       refine iInf_le_of_le c ?_
       have h0 : (0 : Fin 1 → ℤ) ∈ cubeFinset 1 3 := by
         rw [mem_cubeFinset]; intro _; simp
-      have hsum : ∑ k ∈ cubeFinset 1 3, c k • mFourier k = ContinuousMap.const _ f.1 := by
+      have hsum : ∑ k ∈ cubeFinset 1 3, c k • mFourier k = ContinuousMap.const _ f.val := by
         rw [Finset.sum_eq_single 0]
         · ext x; simp [c, mFourier_zero]
         · intro k _ hk; ext x; simp [c, hk]
         · intro hnot; exact absurd h0 hnot
-      have hzero : toCont f.1 - ∑ k ∈ cubeFinset 1 3, c k • mFourier k = 0 := by
+      have hzero : toCont f.val - ∑ k ∈ cubeFinset 1 3, c k • mFourier k = 0 := by
         rw [hsum]; ext x; simp [toCont]
       simp [hzero]
     rw [hcube]; exact ENNReal.zero_ne_top

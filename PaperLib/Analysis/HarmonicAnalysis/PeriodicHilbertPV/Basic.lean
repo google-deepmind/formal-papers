@@ -44,6 +44,11 @@ extending `MeasureTheory.HasCauchyPV` / `MeasureTheory.cauchyPV`
   `PaperLib.MeasureTheory.periodicHilbertPV_cos_one_ne_zero`,
   `PaperLib.MeasureTheory.periodicHilbertPV_const_one_eq_zero`: `PeriodicHolderSpace` bridge and
   modes.
+
+## References
+
+* Spencer Locke, Dmitry E. Pelinovsky, *Peaked Stokes waves as solutions of Babenko's equation*,
+  arXiv:2410.20452 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

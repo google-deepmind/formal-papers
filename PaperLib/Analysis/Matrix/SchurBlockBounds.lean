@@ -30,6 +30,12 @@ Hermitian and real symmetric block matrices via Schur complements and extremal e
   `Matrix.schurBlockBounds_boundary_psd_not_posDef_witness_fin_three`,
   `Matrix.schurBlockBounds_empty_second_block_witness`: concrete `Fin 3` (`Fin 1 ⊕ Fin 2`) and
   `Fin 2 ⊕ Empty` non-vacuity and sharpness witnesses under standard Lean axioms.
+
+## References
+
+* Marc Weber, John Paul Strachan, Christian Ebenbauer, *A Poisson Jump-driven SDE Approach to
+  Distributed Gradient Descent with Sparse Communication*, arXiv:2511.06379 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

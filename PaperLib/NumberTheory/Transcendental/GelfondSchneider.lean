@@ -54,6 +54,12 @@ and quotients of algebraic logarithms by $\pi$.
 - `Real.transcendental_rat_log_div_pi`,
   `TauCeti.linearIndependent_algebraic_pi_log`: transcendence of $\log \alpha / \pi$ over
   $\mathbb{Q}$ and linear independence of $(\pi, \log \alpha)$ over `integralClosure ℚ ℂ`.
+
+## References
+
+* Julia Slipantschuk, Oscar F. Bandtlow, Wolfram Just, *Non-periodic not everywhere dense
+  trajectories in triangular billiards*, arXiv:2406.17734 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -115,7 +121,7 @@ theorem linearIndependent_algebraic_pair_of_transcendental_div {l₁ l₂ : ℂ}
         _ = -(c 0 : ℂ) * l₁ * ((c 1 : ℂ) * (c 1 : ℂ)⁻¹) := by
           rw [mul_inv_cancel₀ hc1C, mul_one]
         _ = (c 1 : ℂ) * (-(c 0 : ℂ) * (c 1 : ℂ)⁻¹ * l₁) := by ring
-    exact htrans (hdiv ▸ ((c 0).2.isAlgebraic.neg.mul (c 1).2.isAlgebraic.inv))
+    exact htrans (hdiv ▸ ((c 0).property.isAlgebraic.neg.mul (c 1).property.isAlgebraic.inv))
   have hc0 : c 0 = 0 := by
     rw [hc1, ZeroMemClass.coe_zero, zero_mul, add_zero] at hc
     exact Subtype.ext ((mul_eq_zero.mp hc).resolve_right hl₁0)
@@ -237,7 +243,7 @@ theorem linearIndependent_rat_log_of_prime {ι : Type*} {p : ι → ℕ}
   have hprod : ∏ i ∈ m.support, p i ^ b i = ∏ i ∈ m.support, p i ^ a i := by
     exact_mod_cast hprodR
   ext j
-  simp only [Finsupp.coe_zero, Pi.zero_apply]
+  simp only [FunLike.coe_zero, Pi.zero_apply]
   rcases lt_trichotomy (m j) 0 with hlt | heq | hgt
   · have hj : j ∈ m.support := Finsupp.mem_support_iff.mpr hlt.ne
     have hbj : b j ≠ 0 := by simp only [b]; omega

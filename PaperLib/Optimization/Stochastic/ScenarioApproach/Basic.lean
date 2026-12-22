@@ -49,6 +49,12 @@ uncertainty space `Ξ`:
   `PaperLib.Optimization.IsScenarioKKTSaddle.le_on_activeDualScenarios`,
   `PaperLib.Optimization.IsScenarioKKTSaddle.supportScenarioFinset_subset_dualSupportSearch`,
   `PaperLib.Optimization.IsScenarioKKTSaddle.dualSupportSearch_eq_supportScenarioFinset`.
+
+## References
+
+* Qian Zhang, Apurv Shukla, Le Xie, *Efficient Scenario Generation for Chance-constrained
+  Economic Dispatch Considering Ambient Wind Conditions*, arXiv:2311.02250 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

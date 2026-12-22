@@ -48,6 +48,12 @@ standard Lean axioms.
 * `ProbabilityTheory.jointPgf_prod`, `ProbabilityTheory.jointPgf_poissonMeasure_prod`, and
   `ProbabilityTheory.jointPgf_diag_poissonMeasure`: product-measure factorization and closed-form
   independent and comonotonic Poisson benchmarks.
+
+## References
+
+* Antonio Di Crescenzo, Paola Paraggio, *Modelling the random spreading of fake news through a
+  two-dimensional time-inhomogeneous birth-death process*, arXiv:2405.06123 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

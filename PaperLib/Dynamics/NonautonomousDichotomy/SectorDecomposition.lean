@@ -19,7 +19,7 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 # Flat Sector Decomposition for Hyperbolic Carathéodory Perturbations
 
 This module implements the radial localization and homogeneous degree-$0$ sector decomposition
-for Step 3 of `\label{thm:nonaut-sternberg}`:
+for Step 3 of:
 
 - `Dynamics.FlatConjLyapEquiv.sectorOmega`: the time-dependent homogeneous degree-$0$ sector weight
   $\Omega(t, z) = \theta(V_-(t, z) / (V_+(t, z) + V_-(t, z)))$ for $z \ne 0$, with uniform-in-time
@@ -754,7 +754,7 @@ theorem FlatConjLyapEquiv.exists_sector_decomp_bounds (D : FlatConjLyapEquiv E) 
       · rw [not_nontrivial_iff_subsingleton] at hsub
         have hfun0 : D.fPlus ρ f_hat t = fun _ ↦ (0 : E) := by
           ext y; exact Subsingleton.elim _ _
-        rw [hfun0]; simp only [iteratedFDeriv_fun_zero, Pi.zero_apply, norm_zero]
+        rw [hfun0]; simp only [iteratedFDeriv_fun_zero, norm_zero]
         exact mul_nonneg (mul_nonneg (hCsec_nn j) hM) (pow_nonneg le_rfl _)
     · exact hplus_nz_bd j hj z hz
   have hminus_bd : ∀ j ≤ k, ∀ z : E,

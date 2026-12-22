@@ -70,6 +70,11 @@ in $R$, and finite-partition mixture decompositions of `EuclideanSpace.unitCubeM
   `ProbabilityTheory.integral_pi_unitCubeMeasure_eq_sum`,
   `ProbabilityTheory.sum_rect_weight_filter_card_le_chernoff`,
   `ProbabilityTheory.exists_two_rect_partition_unitCube`.
+
+## References
+
+* Bodo Manthey, Jesse van Rhijn, *Approximation Ineffectiveness of a Tour-Untangling Heuristic*,
+  arXiv:2302.11264 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -485,10 +490,10 @@ private lemma ae_planarCross_ne_zero_pi (R : PlanarBox) {n : ℕ} {i j k : Fin n
     simp_rw [planarCross_def]
     exact (h0j.mul h1k).sub (h1j.mul h0k)
   have hbad : MeasurableSet bad := measurableSet_eq_fun hcross_meas measurable_const
-  have hpre : (Equiv.piSplitAt k fun _ : Fin n ↦ EuclideanSpace ℝ (Fin 2)) ⁻¹' bad =
+  have hpre : (MeasurableEquiv.piSplitAt k fun _ : Fin n ↦ EuclideanSpace ℝ (Fin 2)) ⁻¹' bad =
       {x : Fin n → EuclideanSpace ℝ (Fin 2) |
         ¬ planarCross (x j - x i) (x k - x i) ≠ 0} := by
-    ext x; simp [bad, idxI, idxJ]
+    ext x; simp [bad, idxI, idxJ, MeasurableEquiv.piSplitAt_apply]
   have hsplit := TauCeti.measurePreserving_piSplitAt (fun _ : Fin n ↦ R.uniformMeasure) k
   rw [← hpre, hsplit.measure_preimage hbad.nullMeasurableSet, Measure.prod_apply_symm hbad]
   refine (lintegral_eq_zero_iff (measurable_measure_prodMk_right hbad)).2 ?_
@@ -641,7 +646,7 @@ private lemma uniformMeasure_singleton_zero {a b : ℝ} (t : ℝ) :
 private lemma pi_coord_eq_zero_of_singleton_zero {n : ℕ} {μ : Measure ℝ}
     [IsProbabilityMeasure μ] (hμ : ∀ t : ℝ, μ {t} = 0) {i j : Fin n} (hij : i ≠ j) :
     (Measure.pi fun _ : Fin n ↦ μ) {u : Fin n → ℝ | u i = u j} = 0 := by
-  rw [← le_zero_iff]
+  rw [← nonpos_iff_eq_zero]
   have hmp := TauCeti.measurePreserving_eval_pair (fun _ : Fin n ↦ μ) hij
   let diag : Set (ℝ × ℝ) := {q | q.1 = q.2}
   have hdiag : MeasurableSet diag := measurableSet_eq_fun measurable_fst measurable_snd
@@ -992,7 +997,7 @@ theorem PlanarBox.exists_isNice_of_uniformMeasure (R : PlanarBox)
     have h6 : 6 / (n : ℝ) ≤ 6 / 7 := div_le_div_of_nonneg_left (by norm_num) (by norm_num) hn_ge
     linarith
   have hne : ({x | R.IsNice x} ∩ Good).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     have hsub : {x : Fin n → EuclideanSpace ℝ (Fin 2) | R.IsNice x} ⊆ Goodᶜ := by
       intro x hx hxG

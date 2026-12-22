@@ -58,6 +58,8 @@ characterization of fusion Riesz bases under standard Lean axioms.
   Soc. **72** (1952), 341–366, `doi:10.1090/s0002-9947-1952-0047179-6`.
 * O. Christensen, *An Introduction to Frames and Riesz Bases*, Birkhäuser Boston, 2003,
   `doi:10.1007/978-0-8176-8224-8`.
+* Lukas Köhldorfer, Peter Balazs, *On the relation of the frame-related operators of fusion
+  frame systems*, arXiv:2303.15129 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -703,12 +705,12 @@ theorem isFusionRieszBasis_iff_starProjection_ringInverse [DecidableEq ι]
       intro j g
       ext i
       rw [ContinuousLinearMap.comp_apply, fusionSynthesisCLM_single hV.isBesselFusionSequence,
-        ContinuousLinearMap.comp_apply, map_smul, map_smul, lp.coeFn_smul, Pi.smul_apply,
+        ContinuousLinearMap.comp_apply, map_smul, map_smul, FunLike.coe_smul, Pi.smul_apply,
         fusionAnalysisCLM_apply hV.isBesselFusionSequence, Submodule.coe_smul_of_tower,
         Submodule.coe_smul_of_tower, Submodule.coe_orthogonalProjectionOnto_apply, lp.coeFn_single]
       have hvi_ne : v i ≠ 0 := (hV.weight_pos i).ne'
       have hproj_g : (V j).starProjection (g : H) = (g : H) :=
-        Submodule.starProjection_eq_self_iff.mpr g.2
+        Submodule.starProjection_eq_self_iff.mpr g.property
       have hbi := DFunLike.congr_fun (hbiorth i j) (g : H)
       simp only [smul_apply, ContinuousLinearMap.comp_apply, hproj_g] at hbi
       have hscale : (v j : 𝕜) • (v i : 𝕜) •

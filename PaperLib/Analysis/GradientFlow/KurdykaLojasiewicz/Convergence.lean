@@ -30,6 +30,12 @@ single local metric Kurdyka–Łojasiewicz cluster point on complete metric spac
   `IsCurveOfMaximalSlope.lintegral_lt_top_and_tendsto_of_mapClusterPt_of_hasLocalMetricKLAt`:
   uniform ball trapping, finite trajectory length, tail estimates, and single-cluster-point
   convergence.
+
+## References
+
+* Ashok Vardhan Makkuva, Marco Bondaschi, Chanakya Ekbote, Adway Girish, Alliot Nagle, et al.,
+  *Local to Global: Learning Dynamics and Effect of Initialization for Transformers*,
+  arXiv:2406.03072 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

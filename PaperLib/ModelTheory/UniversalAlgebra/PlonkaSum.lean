@@ -40,6 +40,11 @@ Płonka's 1967 characterization theorem (`isPlonkaSum_iff_exists_isPartitionFunc
   `FirstOrder.Language.isNontrivialPlonkaSum_iff_exists_nontrivial_isPartitionFunction`: Płonka's
   characterization equating Płonka sums with structures admitting a partition function, plus
   explicit base-case and sharpness witnesses.
+
+## References
+
+* Krystyna Mruczek-Nasieniewska, Mateusz Klonowski, *Decomposition of P{\l}onka sums into direct
+  systems*, arXiv:2402.14681 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,7 +244,7 @@ variable [DirectedSystem G (fun _ _ h ↦ f _ _ h)]
 /-- Isomorphism between `G i` and the component substructure `PlonkaSum.component G f i`. -/
 @[expose] noncomputable def componentEquiv (i : ι) : G i ≃[L] component G f i where
   toFun x := ⟨mk' i x, rfl⟩
-  invFun y := cast (congrArg G y.2) y.1.snd
+  invFun y := cast (congrArg G y.property) y.val.snd
   left_inv x := rfl
   right_inv y := by
     rcases y with ⟨⟨⟨j, y⟩⟩, hj⟩
@@ -479,7 +484,7 @@ Płonka sum decomposition. -/
               (x r).snd) : M) =
             funMap fn (fun r ↦ ((x r).snd : M))
           exact (h.funMap_eq fn (fun r ↦ ((x r).snd : M)) (fun r ↦ (x r).fst)
-            (fun r ↦ (x r).snd.2)).symm
+            (fun r ↦ (x r).snd.property)).symm
       map_rel' := fun r _ ↦ isEmptyElim r }
 
 @[simp, grind =] theorem IsInternalPlonkaSum.plonkaSumEquiv_apply {M : Type w} [L.Structure M]
@@ -605,7 +610,7 @@ private lemma isInternalPlonkaSum_of_equiv_plonkaSum_aux
   let φ : ∀ ⦃i' j' : ι'⦄, i' ≤ j' → S i' →[L] S j' := fun i' j' h ↦
     ((eqvComp j').toHom.comp (f (eι i') (eι j') h)).comp (eqvComp i').symm.toHom
   have hS_fst : ∀ i' (x : S i'), (e.symm x).fst = eι i' := fun i' x ↦
-    (hmemS i' x.1).mp x.2
+    (hmemS i' x.val).mp x.property
   have heqv_symm : ∀ i' (x : S i'),
       (eqvComp i').symm x = cast (congrArg G (hS_fst i' x)) (e.symm x).snd := by
     intro i' x
@@ -613,7 +618,7 @@ private lemma isInternalPlonkaSum_of_equiv_plonkaSum_aux
     rw [(eqvComp i').apply_symm_apply]
     apply Subtype.ext
     have hmk : PlonkaSum.mk' (f := f) (eι i')
-        (cast (congrArg G (hS_fst i' x)) (e.symm x).snd) = e.symm x.1 := by
+        (cast (congrArg G (hS_fst i' x)) (e.symm x).snd) = e.symm x.val := by
       apply PlonkaSum.mk'_eq (hS_fst i' x).symm
       have hcast_id : ∀ {a b : ι} (h : a = b) (y : G a),
           cast (congrArg G h.symm) (cast (congrArg G h) y) = y := fun h _ ↦ by subst h; rfl
@@ -1141,23 +1146,24 @@ private noncomputable def partitionHom [L.IsAlgebraic] [IsEmpty L.Constants]
     {i j : Quotient (partitionSetoid f hf)}
     (hij : (partitionSemilattice f hf).le i j) :
     partitionSubstructure f hf i →[L] partitionSubstructure f hf j where
-  toFun x := ⟨f x.1 (Quotient.out j), by
-    change Quotient.mk (partitionSetoid f hf) (f x.1 (Quotient.out j)) = j
+  toFun x := ⟨f x.val (Quotient.out j), by
+    change Quotient.mk (partitionSetoid f hf) (f x.val (Quotient.out j)) = j
     trans Quotient.mk (partitionSetoid f hf) (Quotient.out j)
     · apply Quotient.sound
-      have hxj : f (Quotient.out j) x.1 = Quotient.out j := by
-        have hi : Quotient.mk (partitionSetoid f hf) x.1 = i := x.2
+      have hxj : f (Quotient.out j) x.val = Quotient.out j := by
+        have hi : Quotient.mk (partitionSetoid f hf) x.val = i := x.property
         have h1 : (partitionSemilattice f hf).le
-            (Quotient.mk (partitionSetoid f hf) x.1)
+            (Quotient.mk (partitionSetoid f hf) x.val)
             (Quotient.mk (partitionSetoid f hf) (Quotient.out j)) := by
           rw [hi, Quotient.out_eq]
           exact hij
         exact h1
-      refine ⟨by rw [hf.assoc x.1 (Quotient.out j) (Quotient.out j), hf.idem (Quotient.out j)], ?_⟩
-      calc f (Quotient.out j) (f x.1 (Quotient.out j))
-          = f (Quotient.out j) (f (Quotient.out j) x.1) := hf.comm_right _ x.1 _
-        _ = f (f (Quotient.out j) (Quotient.out j)) x.1 := (hf.assoc _ _ x.1).symm
-        _ = f (Quotient.out j) x.1 := by rw [hf.idem]
+      refine ⟨by rw [hf.assoc x.val (Quotient.out j) (Quotient.out j), hf.idem (Quotient.out j)],
+        ?_⟩
+      calc f (Quotient.out j) (f x.val (Quotient.out j))
+          = f (Quotient.out j) (f (Quotient.out j) x.val) := hf.comm_right _ x.val _
+        _ = f (f (Quotient.out j) (Quotient.out j)) x.val := (hf.assoc _ _ x.val).symm
+        _ = f (Quotient.out j) x.val := by rw [hf.idem]
         _ = Quotient.out j := hxj
     · exact Quotient.out_eq j⟩
   map_fun' {n} g y := by
@@ -1190,13 +1196,13 @@ private lemma partitionInternalPlonkaSum [L.IsAlgebraic] [IsEmpty L.Constants]
       directed :=
         { map_self := fun i x ↦ by
             apply Subtype.ext
-            change f x.1 (Quotient.out i) = x.1
-            have hrel : (partitionSetoid f hf).r x.1 (Quotient.out i) :=
-              Quotient.exact (x.2.trans (Quotient.out_eq i).symm)
+            change f x.val (Quotient.out i) = x.val
+            have hrel : (partitionSetoid f hf).r x.val (Quotient.out i) :=
+              Quotient.exact (x.property.trans (Quotient.out_eq i).symm)
             exact hrel.1
           map_map := fun k j i hij hjk x ↦ by
             apply Subtype.ext
-            change f (f x.1 (Quotient.out j)) (Quotient.out k) = f x.1 (Quotient.out k)
+            change f (f x.val (Quotient.out j)) (Quotient.out k) = f x.val (Quotient.out k)
             have hcb : f (Quotient.out k) (Quotient.out j) = Quotient.out k := by
               have hle : (partitionSemilattice f hf).le
                   (Quotient.mk (partitionSetoid f hf) (Quotient.out j))
@@ -1204,34 +1210,35 @@ private lemma partitionInternalPlonkaSum [L.IsAlgebraic] [IsEmpty L.Constants]
                 rw [Quotient.out_eq, Quotient.out_eq]
                 exact hjk
               exact hle
-            have hxc : f (Quotient.out k) x.1 = Quotient.out k := by
-              have hx : Quotient.mk (partitionSetoid f hf) x.1 = i := x.2
+            have hxc : f (Quotient.out k) x.val = Quotient.out k := by
+              have hx : Quotient.mk (partitionSetoid f hf) x.val = i := x.property
               have hle : (partitionSemilattice f hf).le
-                  (Quotient.mk (partitionSetoid f hf) x.1)
+                  (Quotient.mk (partitionSetoid f hf) x.val)
                   (Quotient.mk (partitionSetoid f hf) (Quotient.out k)) := by
                 rw [hx, Quotient.out_eq]
                 exact hij.trans hjk
               exact hle
-            have hfxc : f (f x.1 (Quotient.out k)) (Quotient.out j) = f x.1 (Quotient.out k) := by
-              have hrel : (partitionSetoid f hf).r (f x.1 (Quotient.out k)) (Quotient.out k) :=
-                ⟨by rw [hf.assoc x.1 (Quotient.out k) (Quotient.out k), hf.idem], by
-                  calc f (Quotient.out k) (f x.1 (Quotient.out k))
-                      = f (Quotient.out k) (f (Quotient.out k) x.1) := hf.comm_right _ x.1 _
-                    _ = f (f (Quotient.out k) (Quotient.out k)) x.1 := (hf.assoc _ _ x.1).symm
-                    _ = f (Quotient.out k) x.1 := by rw [hf.idem]
+            have hfxc : f (f x.val (Quotient.out k)) (Quotient.out j) =
+              f x.val (Quotient.out k) := by
+              have hrel : (partitionSetoid f hf).r (f x.val (Quotient.out k)) (Quotient.out k) :=
+                ⟨by rw [hf.assoc x.val (Quotient.out k) (Quotient.out k), hf.idem], by
+                  calc f (Quotient.out k) (f x.val (Quotient.out k))
+                      = f (Quotient.out k) (f (Quotient.out k) x.val) := hf.comm_right _ x.val _
+                    _ = f (f (Quotient.out k) (Quotient.out k)) x.val := (hf.assoc _ _ x.val).symm
+                    _ = f (Quotient.out k) x.val := by rw [hf.idem]
                     _ = Quotient.out k := hxc⟩
-              calc f (f x.1 (Quotient.out k)) (Quotient.out j)
-                  = f (f (f x.1 (Quotient.out k)) (Quotient.out k)) (Quotient.out j) := by
+              calc f (f x.val (Quotient.out k)) (Quotient.out j)
+                  = f (f (f x.val (Quotient.out k)) (Quotient.out k)) (Quotient.out j) := by
                     rw [hrel.1]
-                _ = f (f x.1 (Quotient.out k)) (f (Quotient.out k) (Quotient.out j)) :=
+                _ = f (f x.val (Quotient.out k)) (f (Quotient.out k) (Quotient.out j)) :=
                     hf.assoc _ _ _
-                _ = f (f x.1 (Quotient.out k)) (Quotient.out k) := by rw [hcb]
-                _ = f x.1 (Quotient.out k) := hrel.1
-            calc f (f x.1 (Quotient.out j)) (Quotient.out k)
-                = f x.1 (f (Quotient.out j) (Quotient.out k)) := hf.assoc x.1 _ _
-              _ = f x.1 (f (Quotient.out k) (Quotient.out j)) := hf.comm_right x.1 _ _
-              _ = f (f x.1 (Quotient.out k)) (Quotient.out j) := (hf.assoc x.1 _ _).symm
-              _ = f x.1 (Quotient.out k) := hfxc }
+                _ = f (f x.val (Quotient.out k)) (Quotient.out k) := by rw [hcb]
+                _ = f x.val (Quotient.out k) := hrel.1
+            calc f (f x.val (Quotient.out j)) (Quotient.out k)
+                = f x.val (f (Quotient.out j) (Quotient.out k)) := hf.assoc x.val _ _
+              _ = f x.val (f (Quotient.out k) (Quotient.out j)) := hf.comm_right x.val _ _
+              _ = f (f x.val (Quotient.out k)) (Quotient.out j) := (hf.assoc x.val _ _).symm
+              _ = f x.val (Quotient.out k) := hfxc }
       funMap_eq := fun {k} fn a idx ha ↦ by
         have hidx : ∀ r, Quotient.mk (partitionSetoid f hf) (a r) = idx r := ha
         have hsup_eq : Finset.sup' Finset.univ Finset.univ_nonempty idx =

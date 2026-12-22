@@ -934,20 +934,20 @@ theorem multilinearKakeya_general (d : ℕ) {ε ν : ℝ} (hε : 0 < ε) (hν : 
       have he : ∀ j, ‖e j‖ = 1 := fun j ↦ hv_norm j (k₀ j)
       have he_det : ν ≤ |(Matrix.of fun i j ↦ e j i).det| := hdet k₀
       let ιg : Fin (d + 2) → Type := fun j ↦ {k : ι j // k ∈ cellSub j (g j)}
-      have halign : ∀ j (k : ιg j), ‖v j k.1 - e j‖ ≤ θ := fun j k ↦
-        hcell_diam _ _ (hv_norm j k.1) (he j)
-          ((Finset.mem_filter.mp k.2).2.trans (hk₀_mem j).symm)
+      have halign : ∀ j (k : ιg j), ‖v j k.val - e j‖ ≤ θ := fun j k ↦
+        hcell_diam _ _ (hv_norm j k.val) (he j)
+          ((Finset.mem_filter.mp k.property).2.trans (hk₀_mem j).symm)
       have hterm_eq : ∀ x, termCell g x =
           ∏ j : Fin (d + 2),
-            (∑ k : ιg j, w j k.1 * (infTube (a j k.1) (v j k.1) 1).indicator 1 x) ^
+            (∑ k : ιg j, w j k.val * (infTube (a j k.val) (v j k.val) 1).indicator 1 x) ^
               (1 / (d + 1 : ℝ)) := fun x ↦ by
         refine Finset.prod_congr rfl fun j _ ↦ congrArg (· ^ (1 / (d + 1 : ℝ))) ?_
         exact (Finset.sum_coe_sort (cellSub j (g j))
           (fun k ↦ w j k * (infTube (a j k) (v j k) 1).indicator 1 x)).symm
       simp_rw [hterm_eq]
       have hb := haligned e he he_det S hS ιg
-        (fun j k ↦ a j k.1) (fun j k ↦ v j k.1) (fun j k ↦ w j k.1)
-        (fun j k ↦ hv_norm j k.1) halign c₀
+        (fun j k ↦ a j k.val) (fun j k ↦ v j k.val) (fun j k ↦ w j k.val)
+        (fun j k ↦ hv_norm j k.val) halign c₀
       refine hb.trans (mul_le_mul_right (Finset.prod_le_prod fun j _ ↦
         ENNReal.rpow_le_rpow ?_ (by positivity)) _)
       rw [Finset.sum_coe_sort (cellSub j (g j)) (w j)]

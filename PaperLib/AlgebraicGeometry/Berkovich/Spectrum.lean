@@ -34,6 +34,10 @@ multiplicative seminorms (`BerkovichSeminorm R`) and bounded Berkovich spectra
 
 ## Main declarations
 
+- `MulRingSeminorm.IsUltrametric`, `MulRingSeminorm.comp`,
+  `MulRingSeminorm.le_norm_of_le_mul_norm`, `MulRingSeminorm.isUltrametric_iff_natCast_le_one`:
+  ultrametricity, pullback, power-multiplicative contraction, and binomial criterion on
+  `MulRingSeminorm`.
 - `BerkovichSeminorm.instPartialOrder`, `BerkovichSeminorm.instTopologicalSpace`,
   `BerkovichSeminorm.instT2Space`, `isClosed_setOf_isBerkovichSeminorm`,
   `BerkovichSeminorm.isClosedEmbedding_coe`: pointwise partial order, Gel'fand topology,
@@ -47,14 +51,186 @@ multiplicative seminorms (`BerkovichSeminorm R`) and bounded Berkovich spectra
   `BerkovichSeminorm.toValuationSpectrum_ofPrimeSpectrum`: bridge from `BerkovichSeminorm R` to
   `TauCeti.ValuationSpectrum R`.
 - `BerkovichSeminorm.IsBounded`, `BerkovichSpectrum`, `BerkovichSpectrum.instCompactSpace`,
-  `BerkovichSpectrum.instT2Space`, `BerkovichSpectrum.comap`, `BerkovichSpectrum.comapHomeomorph`,
-  `BerkovichSpectrum.ofNorm`: bounded Berkovich spectrum of a seminormed ring, compactness,
-  contractive functoriality, and canonical norm point over ultrametric normed division rings.
+  `BerkovichSpectrum.instT2Space`, `BerkovichSpectrum.comap`, `BerkovichSpectrum.boundedComap`,
+  `BerkovichSpectrum.comapHomeomorph`, `BerkovichSpectrum.ofNorm`: bounded Berkovich spectrum of a
+  seminormed ring, compactness, contractive and bounded functoriality, and canonical norm point
+  over ultrametric normed division rings.
 -/
 
-@[expose] public section
+public section
 
 open scoped NNReal Topology
+
+namespace MulRingSeminorm
+
+section NonAssocRing
+
+variable {R S T : Type*} [NonAssocRing R] [NonAssocRing S] [NonAssocRing T]
+
+/-- A multiplicative ring seminorm `p : MulRingSeminorm R` is ultrametric (or nonarchimedean) if it
+satisfies the strong triangle inequality `p (x + y) ≤ max (p x) (p y)` for all `x, y : R`. -/
+@[expose] def IsUltrametric (p : MulRingSeminorm R) : Prop :=
+  ∀ x y : R, p (x + y) ≤ max (p x) (p y)
+
+/-- Definitional expansion of `MulRingSeminorm.IsUltrametric`. -/
+theorem isUltrametric_def (p : MulRingSeminorm R) :
+    p.IsUltrametric = ∀ x y : R, p (x + y) ≤ max (p x) (p y) := rfl
+
+/-- A multiplicative ring seminorm `p` is ultrametric if and only if
+`p (x + y) ≤ max (p x) (p y)` for all `x, y : R`. -/
+@[grind =]
+theorem isUltrametric_iff {p : MulRingSeminorm R} :
+    p.IsUltrametric ↔ ∀ x y : R, p (x + y) ≤ max (p x) (p y) := Iff.rfl
+
+/-- `MulRingSeminorm.IsUltrametric` coincides with `IsNonarchimedean` on the underlying function. -/
+theorem isUltrametric_iff_isNonarchimedean {p : MulRingSeminorm R} :
+    p.IsUltrametric ↔ IsNonarchimedean p := Iff.rfl
+
+/-- An ultrametric multiplicative ring seminorm satisfies `p (x - y) ≤ max (p x) (p y)`. -/
+theorem IsUltrametric.map_sub_le_max {p : MulRingSeminorm R} (hp : p.IsUltrametric) (x y : R) :
+    p (x - y) ≤ max (p x) (p y) := by
+  simpa only [sub_eq_add_neg, map_neg_eq_map] using hp x (-y)
+
+/-- Under an ultrametric multiplicative ring seminorm `p`, any finite sum whose terms are bounded
+above by `B ≥ 0` is itself bounded above by `B`. -/
+theorem IsUltrametric.finset_sum_le {p : MulRingSeminorm R} (hp : p.IsUltrametric)
+    {ι : Type*} (s : Finset ι) (f : ι → R) {B : ℝ} (hB : 0 ≤ B)
+    (hf : ∀ i ∈ s, p (f i) ≤ B) :
+    p (∑ i ∈ s, f i) ≤ B := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa only [Finset.sum_empty, map_zero] using hB
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    exact (hp (f a) (∑ i ∈ s, f i)).trans
+      (max_le (hf a (Finset.mem_insert_self a s))
+        (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)))
+
+/-- Under an ultrametric multiplicative ring seminorm `p`, the value of a nonempty finite sum is
+bounded by the supremum of the values of its summands. -/
+theorem IsUltrametric.finset_sum_le_sup' {p : MulRingSeminorm R} (hp : p.IsUltrametric)
+    {ι : Type*} {s : Finset ι} (hs : s.Nonempty) (f : ι → R) :
+    p (∑ i ∈ s, f i) ≤ s.sup' hs (fun i ↦ p (f i)) :=
+  (isUltrametric_iff_isNonarchimedean.mp hp).apply_sum_le_sup hs
+
+/-- Every ultrametric multiplicative ring seminorm sends natural-number multiples of `1` to
+`[0, 1]`. -/
+theorem IsUltrametric.natCast_le_one {p : MulRingSeminorm R} (hp : p.IsUltrametric) (n : ℕ) :
+    p n ≤ 1 :=
+  (isUltrametric_iff_isNonarchimedean.mp hp).apply_natCast_le_one (by simp) (map_one p)
+
+/-- Every ultrametric multiplicative ring seminorm sends integer multiples of `1` to `[0, 1]`. -/
+theorem IsUltrametric.intCast_le_one {p : MulRingSeminorm R} (hp : p.IsUltrametric) (z : ℤ) :
+    p z ≤ 1 :=
+  (isUltrametric_iff_isNonarchimedean.mp hp).apply_intCast_le_one (by simp) (map_one p)
+    (map_neg_eq_map p)
+
+/-- Pullback of a multiplicative ring seminorm along a ring homomorphism `φ : R →+* S`. -/
+@[expose] def comp (q : MulRingSeminorm S) (φ : R →+* S) : MulRingSeminorm R where
+  toFun r := q (φ r)
+  map_zero' := by simp
+  add_le' x y := by simpa only [map_add] using map_add_le_add q (φ x) (φ y)
+  neg' x := by simp
+  map_one' := by simp
+  map_mul' x y := by simp
+
+/-- Definitional expansion of `MulRingSeminorm.comp` on functions. -/
+theorem comp_def (q : MulRingSeminorm S) (φ : R →+* S) :
+    (q.comp φ : R → ℝ) = fun r ↦ q (φ r) := rfl
+
+/-- Evaluation of the pullback `q.comp φ` at `r : R` is `q (φ r)`. -/
+@[simp, grind =]
+theorem comp_apply (q : MulRingSeminorm S) (φ : R →+* S) (r : R) : q.comp φ r = q (φ r) := rfl
+
+/-- Pulling back a multiplicative ring seminorm along the identity ring homomorphism leaves it
+unchanged. -/
+@[simp, grind =]
+theorem comp_id (p : MulRingSeminorm R) : p.comp (RingHom.id R) = p := by ext; rfl
+
+/-- Associativity of `MulRingSeminorm.comp` along composable ring homomorphisms. -/
+theorem comp_assoc (r : MulRingSeminorm T) (ψ : S →+* T) (φ : R →+* S) :
+    r.comp (ψ.comp φ) = (r.comp ψ).comp φ := by ext; rfl
+
+/-- Ultrametricity is preserved under pullback along any ring homomorphism. -/
+theorem IsUltrametric.comp {q : MulRingSeminorm S} (hq : q.IsUltrametric) (φ : R →+* S) :
+    (q.comp φ).IsUltrametric := fun x y ↦ by
+  simpa only [comp_apply, map_add] using hq (φ x) (φ y)
+
+end NonAssocRing
+
+section SeminormedRing
+
+variable {A : Type*} [SeminormedRing A]
+
+/-- Power-multiplicative contraction: if a multiplicative ring seminorm `p` on a seminormed ring
+`A` satisfies `p a ≤ C * ‖a‖` for some constant `C > 0` and all `a : A`, then `p a ≤ ‖a‖` for all
+`a : A`. -/
+theorem le_norm_of_le_mul_norm (p : MulRingSeminorm A)
+    (h : ∃ C > (0 : ℝ), ∀ a : A, p a ≤ C * ‖a‖) (a : A) :
+    p a ≤ ‖a‖ := by
+  obtain ⟨C, hC_pos, hC⟩ := h
+  rcases (norm_nonneg a).eq_or_lt with ha0 | ha_pos
+  · exact (hC a).trans_eq (by rw [← ha0, mul_zero])
+  · by_contra! hlt
+    have hr_gt : 1 < p a / ‖a‖ := (one_lt_div ha_pos).mpr hlt
+    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt C hr_gt
+    have hbd : (p a / ‖a‖) ^ (n + 1) ≤ C := by
+      rw [div_pow, div_le_iff₀ (pow_pos ha_pos (n + 1)), ← map_pow]
+      exact (hC (a ^ (n + 1))).trans
+        (mul_le_mul_of_nonneg_left (norm_pow_le' a (Nat.succ_pos n)) hC_pos.le)
+    exact hn.not_ge ((pow_le_pow_right₀ hr_gt.le (Nat.le_succ n)).trans hbd)
+
+end SeminormedRing
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- Over a commutative ring `R`, a multiplicative ring seminorm bounded by `1` on natural numbers
+is ultrametric. -/
+theorem isUltrametric_of_natCast_le_one {p : MulRingSeminorm R} (h : ∀ n : ℕ, p n ≤ 1) :
+    p.IsUltrametric := by
+  intro x y
+  set M : ℝ := max (p x) (p y)
+  have hpx : p x ≤ M := le_max_left (p x) (p y)
+  have hpy : p y ≤ M := le_max_right (p x) (p y)
+  have hM : 0 ≤ M := (apply_nonneg p x).trans hpx
+  have hpow : ∀ m : ℕ, p (x + y) ^ m ≤ ((m + 1 : ℕ) : ℝ) * M ^ m := fun m ↦ by
+    rw [← map_pow, add_pow]
+    refine (Finset.le_sum_of_subadditive p (map_zero p).le (map_add_le_add p)
+      (Finset.range (m + 1)) _).trans ?_
+    refine (Finset.sum_le_card_nsmul (Finset.range (m + 1)) _ (M ^ m) fun k hk ↦ ?_).trans_eq ?_
+    · rw [Finset.mem_range, Nat.lt_succ_iff] at hk
+      rw [map_mul, map_mul, map_pow, map_pow]
+      have hxy : p x ^ k * p y ^ (m - k) ≤ M ^ m := by
+        calc
+          p x ^ k * p y ^ (m - k) ≤ M ^ k * M ^ (m - k) :=
+            mul_le_mul (pow_le_pow_left₀ (apply_nonneg p x) hpx k)
+              (pow_le_pow_left₀ (apply_nonneg p y) hpy (m - k))
+              (pow_nonneg (apply_nonneg p y) (m - k)) (pow_nonneg hM k)
+          _ = M ^ m := by rw [← pow_add, Nat.add_sub_of_le hk]
+      have hnn : 0 ≤ p x ^ k * p y ^ (m - k) :=
+        mul_nonneg (pow_nonneg (apply_nonneg p x) k) (pow_nonneg (apply_nonneg p y) (m - k))
+      exact (mul_le_mul_of_nonneg_left (h (m.choose k)) hnn).trans ((mul_one _).trans_le hxy)
+    · simp [Finset.card_range, nsmul_eq_mul]
+  rcases hM.eq_or_lt with hM0 | hM_pos
+  · simpa only [← hM0, pow_one, mul_zero] using hpow 1
+  · by_contra! hlt
+    obtain ⟨m, hm⟩ := Real.exists_natCast_add_one_lt_pow_of_one_lt ((one_lt_div hM_pos).mpr hlt)
+    have hm_le : (p (x + y) / M) ^ m ≤ (m : ℝ) + 1 := by
+      rw [div_pow, div_le_iff₀ (pow_pos hM_pos m)]
+      simpa only [Nat.cast_add, Nat.cast_one] using hpow m
+    linarith
+
+/-- Binomial ultrametricity criterion: a multiplicative ring seminorm `p` on a commutative ring `R`
+is ultrametric if and only if `p n ≤ 1` for every `n : ℕ`. -/
+theorem isUltrametric_iff_natCast_le_one {p : MulRingSeminorm R} :
+    p.IsUltrametric ↔ ∀ n : ℕ, p n ≤ 1 :=
+  ⟨fun hp n ↦ hp.natCast_le_one n, isUltrametric_of_natCast_le_one⟩
+
+end CommRing
+
+end MulRingSeminorm
 
 section OrderAndTopology
 
@@ -83,6 +259,11 @@ theorem isClosed_setOf_isBerkovichSeminorm : IsClosed {f : R → ℝ | IsBerkovi
           ((continuous_apply x).mul (continuous_apply y))))
 
 namespace BerkovichSeminorm
+
+/-- The underlying `MulRingSeminorm` of any `BerkovichSeminorm R` is ultrametric. -/
+theorem isUltrametric_toMulRingSeminorm (v : BerkovichSeminorm R) :
+    v.toMulRingSeminorm.IsUltrametric :=
+  v.map_add_le_max
 
 /-- Pointwise domination partial order `v ≤ w ↔ ∀ x : R, v x ≤ w x` on `BerkovichSeminorm R`. -/
 instance instPartialOrder : PartialOrder (BerkovichSeminorm R) where
@@ -184,7 +365,7 @@ lemma continuous_comap (φ : A →+* B) : Continuous (comap φ) :=
 
 /-- Contravariant homeomorphism `BerkovichSeminorm B ≃ₜ BerkovichSeminorm A` induced by a ring
 isomorphism `e : A ≃+* B`. -/
-def comapHomeomorph (e : A ≃+* B) : BerkovichSeminorm B ≃ₜ BerkovichSeminorm A where
+@[expose] def comapHomeomorph (e : A ≃+* B) : BerkovichSeminorm B ≃ₜ BerkovichSeminorm A where
   toEquiv := comapEquiv e
   continuous_toFun := continuous_comap e.toRingHom
   continuous_invFun := continuous_comap e.symm.toRingHom
@@ -223,7 +404,7 @@ variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
 
 /-- The canonical Zariski prime support projection sending `v : BerkovichSeminorm R` to
 `⟨v.supp, v.isPrime_supp⟩ : PrimeSpectrum R`. -/
-def toPrimeSpectrum (v : BerkovichSeminorm R) : PrimeSpectrum R :=
+@[expose] def toPrimeSpectrum (v : BerkovichSeminorm R) : PrimeSpectrum R :=
   ⟨v.supp, v.isPrime_supp⟩
 
 /-- The underlying prime ideal of `v.toPrimeSpectrum` is the support ideal `v.supp`. -/
@@ -279,7 +460,7 @@ lemma toPrimeSpectrum_comap (φ : A →+* B) (v : BerkovichSeminorm B) :
 
 /-- Canonical trivial-seminorm section `PrimeSpectrum R → BerkovichSeminorm R` obtained by pulling
 back `BerkovichSeminorm.trivial (R ⧸ p.asIdeal)` along `Ideal.Quotient.mk p.asIdeal`. -/
-noncomputable def ofPrimeSpectrum (p : PrimeSpectrum R) : BerkovichSeminorm R :=
+@[expose] noncomputable def ofPrimeSpectrum (p : PrimeSpectrum R) : BerkovichSeminorm R :=
   have : IsDomain (R ⧸ p.asIdeal) := (Ideal.Quotient.isDomain_iff_prime p.asIdeal).mpr p.isPrime
   (trivial (R ⧸ p.asIdeal)).comap (Ideal.Quotient.mk p.asIdeal)
 
@@ -389,7 +570,7 @@ theorem nontrivial_int : Nontrivial (BerkovichSeminorm ℤ) := by
 
 /-- A Berkovich multiplicative seminorm `v` on a commutative ring `R` viewed as a rank-one
 `ℝ≥0`-valued `Valuation R ℝ≥0`. -/
-def toValuation (v : BerkovichSeminorm R) : Valuation R ℝ≥0 where
+@[expose] def toValuation (v : BerkovichSeminorm R) : Valuation R ℝ≥0 where
   toMonoidWithZeroHom := v.toNNReal
   map_add_le_max' := v.toNNReal_add_le_max
 
@@ -412,7 +593,7 @@ lemma supp_toValuation (v : BerkovichSeminorm R) :
 
 /-- Canonical map sending a Berkovich multiplicative seminorm `v : BerkovichSeminorm R` to its
 valuative-relation class `v.toValuationSpectrum : TauCeti.ValuationSpectrum R` (`Spv R`). -/
-noncomputable def toValuationSpectrum (v : BerkovichSeminorm R) :
+@[expose] noncomputable def toValuationSpectrum (v : BerkovichSeminorm R) :
     TauCeti.ValuationSpectrum R :=
   TauCeti.ValuationSpectrum.ofValuation v.toValuation
 
@@ -471,7 +652,7 @@ variable {A : Type*} [SeminormedRing A]
 
 /-- A Berkovich multiplicative seminorm `v` on a seminormed ring `A` is bounded (or contractive)
 if `v a ≤ ‖a‖` for all `a : A`. -/
-def IsBounded (v : BerkovichSeminorm A) : Prop :=
+@[expose] def IsBounded (v : BerkovichSeminorm A) : Prop :=
   ∀ a : A, v a ≤ ‖a‖
 
 /-- Unfolding equivalence for `BerkovichSeminorm.IsBounded`. -/
@@ -665,7 +846,7 @@ variable {A B C : Type*} [SeminormedRing A] [SeminormedRing B] [SeminormedRing C
 
 /-- Contractive contravariant pullback `BerkovichSpectrum B → BerkovichSpectrum A` along a
 norm-nonincreasing ring homomorphism `φ : A →+* B` (`∀ a, ‖φ a‖ ≤ ‖a‖`). -/
-def comap (φ : A →+* B) (hφ : ∀ a : A, ‖φ a‖ ≤ ‖a‖) (v : BerkovichSpectrum B) :
+@[expose] def comap (φ : A →+* B) (hφ : ∀ a : A, ‖φ a‖ ≤ ‖a‖) (v : BerkovichSpectrum B) :
     BerkovichSpectrum A where
   toBerkovichSeminorm := v.toBerkovichSeminorm.comap φ
   le_norm' a := (v.le_norm (φ a)).trans (hφ a)
@@ -688,9 +869,55 @@ lemma continuous_comap (φ : A →+* B) (hφ : ∀ a : A, ‖φ a‖ ≤ ‖a‖
   isClosedEmbedding_toBerkovichSeminorm.isInducing.continuous_iff.mpr <|
     (BerkovichSeminorm.continuous_comap φ).comp continuous_toBerkovichSeminorm
 
+/-- Contravariant pullback `C(BerkovichSpectrum B, BerkovichSpectrum A)` along any linearly
+norm-bounded ring homomorphism `φ : A →+* B` (`∃ C > 0, ∀ a, ‖φ a‖ ≤ C * ‖a‖`), sharpening
+the bound constant to `1` via power multiplicativity. -/
+@[expose] def boundedComap (φ : A →+* B) (hφ : ∃ C > (0 : ℝ), ∀ a : A, ‖φ a‖ ≤ C * ‖a‖) :
+    C(BerkovichSpectrum B, BerkovichSpectrum A) where
+  toFun v :=
+    { toBerkovichSeminorm := v.toBerkovichSeminorm.comap φ
+      le_norm' := (v.toBerkovichSeminorm.comap φ).toMulRingSeminorm.le_norm_of_le_mul_norm <| by
+        obtain ⟨M, hM_pos, hM⟩ := hφ
+        exact ⟨M, hM_pos, fun a ↦ (v.le_norm (φ a)).trans (hM a)⟩ }
+  continuous_toFun :=
+    isClosedEmbedding_toBerkovichSeminorm.isInducing.continuous_iff.mpr <|
+      (BerkovichSeminorm.continuous_comap φ).comp continuous_toBerkovichSeminorm
+
+/-- Evaluating `boundedComap φ hφ v` at `a : A` yields `v (φ a)`. -/
+@[simp, grind =]
+theorem boundedComap_apply (φ : A →+* B) (hφ : ∃ C > (0 : ℝ), ∀ a : A, ‖φ a‖ ≤ C * ‖a‖)
+    (v : BerkovichSpectrum B) (a : A) :
+    boundedComap φ hφ v a = v (φ a) :=
+  rfl
+
+/-- Pullback along the identity homomorphism is the identity continuous map. -/
+@[simp, grind =]
+theorem boundedComap_id (hφ : ∃ C > (0 : ℝ), ∀ a : A, ‖(RingHom.id A) a‖ ≤ C * ‖a‖) :
+    boundedComap (RingHom.id A) hφ = ContinuousMap.id (BerkovichSpectrum A) := by
+  ext v a
+  rfl
+
+/-- Contravariant composition law `(ψ ∘ φ)^* = φ^* ∘ ψ^*` for `boundedComap`. -/
+theorem boundedComap_comp (φ : A →+* B) (ψ : B →+* C)
+    (hφ : ∃ C₁ > (0 : ℝ), ∀ a : A, ‖φ a‖ ≤ C₁ * ‖a‖)
+    (hψ : ∃ C₂ > (0 : ℝ), ∀ b : B, ‖ψ b‖ ≤ C₂ * ‖b‖)
+    (hψφ : ∃ C₀ > (0 : ℝ), ∀ a : A, ‖(ψ.comp φ) a‖ ≤ C₀ * ‖a‖) :
+    boundedComap (ψ.comp φ) hψφ = (boundedComap φ hφ).comp (boundedComap ψ hψ) := by
+  ext v a
+  rfl
+
+/-- For a contractive ring homomorphism `φ : A →+* B` (`∀ a, ‖φ a‖ ≤ ‖a‖`), `boundedComap` agrees
+with `BerkovichSpectrum.comap`. -/
+@[simp, grind =]
+theorem boundedComap_eq_comap (φ : A →+* B) (hφ : ∀ a : A, ‖φ a‖ ≤ ‖a‖)
+    (v : BerkovichSpectrum B) :
+    boundedComap φ ⟨1, zero_lt_one, fun a ↦ by simpa only [one_mul] using hφ a⟩ v =
+      comap φ hφ v :=
+  ext fun _ ↦ rfl
+
 /-- Isometric ring equivalences `e : A ≃+* B` (`∀ a, ‖e a‖ = ‖a‖`) induce homeomorphisms
 `BerkovichSpectrum B ≃ₜ BerkovichSpectrum A`. -/
-def comapHomeomorph (e : A ≃+* B) (he : ∀ a : A, ‖e a‖ = ‖a‖) :
+@[expose] def comapHomeomorph (e : A ≃+* B) (he : ∀ a : A, ‖e a‖ = ‖a‖) :
     BerkovichSpectrum B ≃ₜ BerkovichSpectrum A where
   toFun := comap e.toRingHom fun a ↦ (he a).le
   invFun := comap e.symm.toRingHom fun b ↦ by
@@ -736,7 +963,7 @@ variable {K : Type*} [NormedDivisionRing K] [IsUltrametricDist K]
 
 /-- On an ultrametric normed division ring `K`, the ambient norm itself defines a canonical point
 of `BerkovichSpectrum K`. -/
-def ofNorm : BerkovichSpectrum K where
+@[expose] def ofNorm : BerkovichSpectrum K where
   toBerkovichSeminorm :=
     BerkovichSeminorm.ofIsBerkovichSeminorm norm
       ⟨norm_zero, norm_one, norm_nonneg, norm_neg, IsUltrametricDist.norm_add_le_max, norm_mul⟩

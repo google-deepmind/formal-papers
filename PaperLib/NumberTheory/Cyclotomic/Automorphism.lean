@@ -221,7 +221,7 @@ theorem zetaBasis_apply (e : ℕ) (j : Fin e.totient) :
     coeff_zeta_pow_of_lt j.isLt]
   rcases eq_or_ne j k with rfl | hjk
   · simp
-  · simp [hjk, Fin.val_ne_of_ne hjk.symm]
+  · simp [hjk.symm, Fin.val_ne_of_ne hjk.symm]
 
 /-- Underlying family of `zetaBasis e` as the power map `j ↦ zeta e ^ (j : ℕ)`. -/
 theorem zetaBasis_def (e : ℕ) :

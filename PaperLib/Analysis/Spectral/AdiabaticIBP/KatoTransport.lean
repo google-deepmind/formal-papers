@@ -36,6 +36,12 @@ dynamical-phase factorization, the algebraic discrete scalar-block commutator in
   `ContinuousLinearMap.isOffDiagonal_swapFinTwo`,
   `ContinuousLinearMap.not_isProjectionPartition_const_one_finTwo`,
   `ContinuousLinearMap.not_isOffDiagonal_one_coordProjFinTwo`.
+
+## References
+
+* Arthur Braida, Elie Bermot, Simon Apers, *Log-concavity and tunneling: adiabatic quantum
+  optimization for convex functions (with a spike)*, arXiv:2606.23614 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +74,8 @@ structure IsProjectionPartition [Fintype ι] (P : ι → Z →L[ℂ] Z) : Prop w
 theorem isProjectionPartition_iff [Fintype ι] {P : ι → Z →L[ℂ] Z} :
     IsProjectionPartition P ↔
       (∀ j, P j * P j = P j) ∧ (∀ j k, j ≠ k → P j * P k = 0) ∧ ∑ j, P j = 1 :=
-  ⟨fun h ↦ ⟨h.1, fun _ _ hjk ↦ h.2 hjk, h.3⟩, fun h ↦ ⟨h.1, fun _ _ hjk ↦ h.2.1 _ _ hjk, h.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.mul_self, fun _ _ hjk ↦ h.mul_eq_zero_of_ne hjk, h.sum_eq_one⟩, fun h ↦ ⟨h.1, fun _
+      _ hjk ↦ h.2.1 _ _ hjk, h.2.2⟩⟩
 
 /-- Definition lemma for `ContinuousLinearMap.IsProjectionPartition`. -/
 theorem IsProjectionPartition.def [Fintype ι] {P : ι → Z →L[ℂ] Z} :
@@ -646,8 +653,8 @@ theorem katoPropagator_mem_unitary {P : ι → ℝ → H →L[ℂ] H} {a b : ℝ
   have hK_cont : Continuous Kext := continuous_extendIcc_katoGenerator hab.le hP_reg
   have hskew : ∀ r, star (Kext r) = -Kext r := fun r ↦ by
     dsimp only [Kext]; rw [extendIcc_apply]
-    exact star_katoGenerator_eq_neg hab hP_part hP_sa (Set.projIcc a b hab.le r).2
-      fun j ↦ (hP_reg j).differentiableOn one_ne_zero _ (Set.projIcc a b hab.le r).2
+    exact star_katoGenerator_eq_neg hab hP_part hP_sa (Set.projIcc a b hab.le r).property
+      fun j ↦ (hP_reg j).differentiableOn one_ne_zero _ (Set.projIcc a b hab.le r).property
   have hright : dysonSeries (-Kext) s ∈ unitary (H →L[ℂ] H) :=
     dysonSeries_mem_unitary hK_cont.neg (fun r ↦ by simp [hskew r]) s
   have hleft : dysonSeriesLeft Kext t ∈ unitary (H →L[ℂ] H) := by

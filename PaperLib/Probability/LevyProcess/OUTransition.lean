@@ -39,6 +39,11 @@ Ornstein–Uhlenbeck (OU) processes $dX_t = -b X_t\,dt + dL_t$ ($b > 0$, time sc
   `ProbabilityTheory.integral_Ioi_pow_mul_ouTransitionLevyDensity`,
   `ProbabilityTheory.cumulant_id_ou_bdlp_one`,
   `ProbabilityTheory.cumulant_id_ou_bdlp_of_two_le`.
+
+## References
+
+* Nicola Cufaro Petroni, Piergiacomo Sabino, *Tempered stable distributions and finite variation
+  Ornstein-Uhlenbeck processes*, arXiv:2011.09147 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1084,7 +1089,7 @@ theorem cumulant_id_ou_transition_of_two_le {μX μZ : Measure ℝ} {b t x₀ : 
       cumulant id k μX * (1 - Real.exp (-(k : ℝ) * b * t)) := by
   let := hrem.isProbabilityMeasure_remainder
   rw [cumulant_id_dirac_conv_of_two_le _ hZ hk, cumulant_id_aRemainder hrem hX hZ k,
-    ← Real.exp_nat_mul, mul_comm]
+    ← Real.exp_natCast_mul, mul_comm]
   congr 3; ring
 
 /-- **OU transition Lévy-density power-moment identity**: for `k ≥ 1`, `T, b > 0`, `t ≥ 0`,
@@ -1148,7 +1153,7 @@ theorem integral_Ioi_pow_mul_ouTransitionLevyDensity {νL : ℝ → ℝ} (hmeas 
         (by nlinarith [mul_nonneg (mul_nonneg hk_pos.le hb.le) ht])))
         (mul_nonneg (mul_nonneg hk_pos.le hb.le) hT.le))]
     congr 1
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     have hexp : (k : ℝ) * (-b * t) = -(k : ℝ) * b * t := by ring
     rw [hexp]
     field_simp [hk_pos.ne', hT.ne', hb.ne']

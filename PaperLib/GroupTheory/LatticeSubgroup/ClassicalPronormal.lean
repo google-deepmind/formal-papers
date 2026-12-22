@@ -6,6 +6,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.Group
 
 /-!
@@ -59,6 +60,11 @@ This module develops classical subgroup conjugation `Subgroup.conj` and pronorma
 - `Subgroup.isPronormal_alternatingGroup`, `Subgroup.permFinFour_dihedral_witness`,
   `Subgroup.not_isPronormal_zpowers_permFinFour`,
   `Subgroup.not_isPronormal_zpowers_sr_dihedralFour`.
+
+## References
+
+* Iffat Jahan, Ananya Manas, *Pronormal L-subgroups of an L-group*, arXiv:2506.21652 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -286,8 +292,8 @@ theorem isPronormalIn_iff_subgroupOf {H K : Subgroup G} (hHK : H ≤ K) :
     H.IsPronormalIn K ↔ (H.subgroupOf K).IsPronormal := by
   rw [isPronormalIn_iff, isPronormal_iff]
   refine ⟨fun ⟨_, h⟩ k ↦ ?_, fun h ↦ ⟨hHK, fun x hx ↦ ?_⟩⟩
-  · obtain ⟨y, hySup, hyEq⟩ := h (k : G) k.2
-    have hconjK : conj (k : G) H ≤ K := conj_le_of_le hHK k.2
+  · obtain ⟨y, hySup, hyEq⟩ := h (k : G) k.property
+    have hconjK : conj (k : G) H ≤ K := conj_le_of_le hHK k.property
     have hyK : y ∈ K := sup_le hHK hconjK hySup
     refine ⟨⟨y, hyK⟩, ?_, ?_⟩
     · rw [conj_subgroupOf, ← subgroupOf_sup_of_le hHK hconjK]

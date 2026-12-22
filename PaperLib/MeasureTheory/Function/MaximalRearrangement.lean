@@ -3,7 +3,7 @@ module
 public import TauCeti.MeasureTheory.Function.DecreasingRearrangement
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
@@ -71,10 +71,9 @@ Building on `TauCeti.MeasureTheory.Function.DecreasingRearrangement` and
 * `MeasureTheory.Measure.decreasingRearrangement_count_fin_two_lt_add`,
   `MeasureTheory.Measure.exists_decreasingRearrangement_add_gt`: failure of pointwise subadditivity
   for `μ.decreasingRearrangement` on `Fin 2`.
-* `MeasureTheory.Measure.lintegral_decreasingRearrangement_add_le`,
-  `MeasureTheory.Measure.maximalRearrangement_add_le`,
-  `MeasureTheory.Measure.maximalRearrangement_enorm_add_le`: exact subadditivity of cumulative and
-  maximal rearrangements.
+* `MeasureTheory.Measure.maximalRearrangement_add_le`,
+  `MeasureTheory.Measure.maximalRearrangement_enorm_add_le`: exact subadditivity of maximal
+  rearrangements (via `MeasureTheory.Measure.integratedDecreasingRearrangement_add_le`).
 * `MeasureTheory.Measure.maximalRearrangement_eq_lintegral_Ioo_zero_one`,
   `MeasureTheory.Measure.lintegral_rpow_maximalRearrangement_le`,
   `MeasureTheory.Measure.lintegral_rpow_maximalRearrangement_le_of_aemeasurable`: rescaled `(0, 1)`
@@ -370,36 +369,10 @@ section Subadditivity
 
 variable {α : Type*} [MeasurableSpace α] (μ : Measure α) {f g : α → ℝ≥0∞}
 
-/-- **Exact cumulative subadditivity of decreasing rearrangements.** For `μ`-almost everywhere
-measurable functions `f, g : α → ℝ≥0∞` and every `t : ℝ`,
-`∫⁻ s in Set.Ioc 0 t, (f + g)* s ≤ ∫⁻ s in Set.Ioc 0 t, f* s + ∫⁻ s in Set.Ioc 0 t, g* s`. -/
-theorem lintegral_decreasingRearrangement_add_le (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
-    (t : ℝ) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (f + g) s ≤
-      (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) +
-        ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement g s := by
-  set c₁ := μ.decreasingRearrangement f t
-  set c₂ := μ.decreasingRearrangement g t
-  calc ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (f + g) s
-      ≤ ∫⁻ x, (f x + g x - (c₁ + c₂)) ∂μ + ENNReal.ofReal t * (c₁ + c₂) :=
-        μ.lintegral_decreasingRearrangement_le_lintegral_sub (hf.add hg) t (c₁ + c₂)
-    _ ≤ (∫⁻ x, (f x - c₁) ∂μ + ∫⁻ x, (g x - c₂) ∂μ) + ENNReal.ofReal t * (c₁ + c₂) := by
-        gcongr
-        rw [← lintegral_add_left' (hf.sub_const c₁)]
-        exact lintegral_mono fun x ↦ add_tsub_add_le_tsub_add_tsub
-    _ = (∫⁻ x, (f x - c₁) ∂μ + ENNReal.ofReal t * c₁) +
-          (∫⁻ x, (g x - c₂) ∂μ + ENNReal.ofReal t * c₂) := by
-        rw [mul_add]
-        abel
-    _ = (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) +
-          ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement g s := by
-        rw [← μ.lintegral_decreasingRearrangement_eq_lintegral_sub hf t,
-          ← μ.lintegral_decreasingRearrangement_eq_lintegral_sub hg t]
-
 /-- **Exact pointwise subadditivity of the maximal rearrangement.** For `μ`-almost everywhere
 measurable functions `f, g : α → ℝ≥0∞` and every `t : ℝ`,
 `μ.maximalRearrangement (f + g) t ≤ μ.maximalRearrangement f t + μ.maximalRearrangement g t`. -/
-theorem maximalRearrangement_add_le (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (t : ℝ) :
+theorem maximalRearrangement_add_le (_hf : AEMeasurable f μ) (_hg : AEMeasurable g μ) (t : ℝ) :
     μ.maximalRearrangement (f + g) t ≤
       μ.maximalRearrangement f t + μ.maximalRearrangement g t := by
   rcases le_or_gt t 0 with ht | ht
@@ -408,7 +381,9 @@ theorem maximalRearrangement_add_le (hf : AEMeasurable f μ) (hg : AEMeasurable 
     exact ENNReal.essSup_add_le f g
   · rw [μ.maximalRearrangement_of_pos _ ht, μ.maximalRearrangement_of_pos _ ht,
       μ.maximalRearrangement_of_pos _ ht, ← mul_add]
-    exact mul_le_mul_right (μ.lintegral_decreasingRearrangement_add_le hf hg t) _
+    exact mul_le_mul_right
+      (by simpa only [integratedDecreasingRearrangement_apply] using
+        μ.integratedDecreasingRearrangement_add_le f g t) _
 
 end Subadditivity
 
@@ -593,7 +568,9 @@ theorem submajorizes_iff_forall_lintegral_sub_le {f : α → ℝ≥0∞} {μ : M
             sub_zero, mul_comm]
         have hbound : (∫⁻ s in Ioc 0 t, (μ.decreasingRearrangement f s - c)) +
             ENNReal.ofReal t * c ≤ ∫⁻ y, (g y - c) ∂ν + ENNReal.ofReal t * c :=
-          hsplit ▸ (hsub t ht).trans (ν.lintegral_decreasingRearrangement_le_lintegral_sub hg t c)
+          hsplit ▸ (hsub t ht).trans
+            (by simpa only [Measure.integratedDecreasingRearrangement_apply] using
+              ν.integratedDecreasingRearrangement_le_lintegral_sub hg t c)
         exact ENNReal.le_of_add_le_add_right (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hc) hbound
       have hiUnion : (⋃ n : ℕ, Ioc (0 : ℝ) ((n : ℝ) + 1)) = Ioi 0 := by
         ext s
@@ -649,13 +626,16 @@ theorem submajorizes_iff_forall_lintegral_sub_le {f : α → ℝ≥0∞} {μ : M
           calc (∫⁻ x, (f x - c) ∂μ) + μ {x | c < f x} * c
               = ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s := by rw [htot, hhead]
             _ ≤ ∫⁻ s in Ioc 0 t, ν.decreasingRearrangement g s := hsub t ht
-            _ ≤ (∫⁻ y, (g y - c) ∂ν) + ENNReal.ofReal t * c :=
-                ν.lintegral_decreasingRearrangement_le_lintegral_sub hg t c
+            _ ≤ (∫⁻ y, (g y - c) ∂ν) + ENNReal.ofReal t * c := by
+                simpa only [Measure.integratedDecreasingRearrangement_apply] using
+                  ν.integratedDecreasingRearrangement_le_lintegral_sub hg t c
             _ = (∫⁻ y, (g y - c) ∂ν) + μ {x | c < f x} * c := by rw [hmt]
         exact ENNReal.le_of_add_le_add_right (ENNReal.mul_ne_top hm hc) hbound
   · intro hle t ht
-    rw [μ.lintegral_decreasingRearrangement_eq_iInf_lintegral_sub hf t,
-      ν.lintegral_decreasingRearrangement_eq_iInf_lintegral_sub hg t]
+    rw [← μ.integratedDecreasingRearrangement_apply f t,
+      ← ν.integratedDecreasingRearrangement_apply g t,
+      μ.integratedDecreasingRearrangement_eq_iInf_lintegral_sub hf t,
+      ν.integratedDecreasingRearrangement_eq_iInf_lintegral_sub hg t]
     exact iInf_mono fun c ↦ add_le_add (hle c) le_rfl
 
 /-- **Non-vacuity witness for `Submajorizes` on `Fin 2`.** Under counting measure on `Fin 2`, the

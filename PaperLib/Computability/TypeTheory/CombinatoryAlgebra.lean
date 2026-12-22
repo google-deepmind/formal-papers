@@ -37,6 +37,11 @@ universe-polymorphic power-set graph model on `Set (EngelerBasis α)`.
 - `EngelerBasis`, `EngelerBasis.appSet`, `EngelerBasis.kSet`, `EngelerBasis.sSet`,
   `EngelerBasis.instCombinatoryAlgebraSet`, `EngelerBasis.kSet_ne_sSet`: Engeler's power-set graph
   model of a nontrivial total combinatory algebra over any nonempty atom type `α`.
+
+## References
+
+* Marius Buliga, *Chemical concrete machine*, arXiv:1309.6914 (2013) (source licensed under CC
+  BY 3.0).
 -/
 
 @[expose] public section

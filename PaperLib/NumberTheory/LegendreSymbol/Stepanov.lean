@@ -1,34 +1,32 @@
 module
 
+public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-public import TauCeti.Algebra.Polynomial.Taylor
 
-import Mathlib.Data.Nat.Choose.Lucas
+import Mathlib.Algebra.Polynomial.Expand
+import TauCeti.Algebra.Polynomial.HasseDeriv
+import TauCeti.Algebra.Polynomial.LinearFactor
+import TauCeti.FieldTheory.Finite.Polynomial
 
 /-!
 # Stepanov Auxiliary Polynomials, Character Multiplicity Bounds, and Square-Value Obstructions
 
-This module develops Hasse-derivative Frobenius vanishing on $X^q$-compositions and radical-clearing
-identities, non-squareness criteria for odd-degree and separable polynomials, two-variable
-non-vanishing of Stepanov auxiliary polynomials, Stepanov's multiplicity bound for
-quadratic-character level sets over finite fields, quantitative universal nonzero square-value
-existence over large finite fields of odd characteristic, and the extremal degree-$(q - 2)$
-square-value obstruction when $q \equiv 3 \pmod{4}$.
+This module develops radical-clearing Hasse-derivative identities over commutative semirings,
+non-squareness for odd-degree polynomials, two-variable non-vanishing of Stepanov auxiliary
+polynomials, Stepanov's multiplicity bound for quadratic-character level sets over finite fields,
+quantitative universal nonzero square-value existence over large finite fields of odd
+characteristic, and the extremal degree-$(q - 2)$ square-value obstruction when
+$q \equiv 3 \pmod{4}$.
 
 ## Main declarations
 
-* `Polynomial.card_mul_le_natDegree_of_forall_X_sub_C_pow_dvd`: root-multiplicity degree bound
-  $M |S| \le \deg W$ over an integral domain.
-* `Polynomial.hasseDeriv_comp_X_pow_card`, `Polynomial.hasseDeriv_comp_X_pow_card_mul`: vanishing
-  of $\partial^{(k)}(g(X^q))$ for $1 \le k < q = |F|$ and the resulting Frobenius Leibniz rule.
 * `Polynomial.exists_mul_hasseDeriv_pow_mul_X_pow_eq`: radical-clearing factorization
-  $f^k \partial^{(k)}(f^E X^j) = f^E B$ with $\deg B \le k \deg f + j$.
-* `Polynomial.not_isSquare_of_odd_natDegree`,
-  `Polynomial.Separable.not_isSquare_of_one_le_natDegree`: odd-degree and positive-degree separable
-  polynomials are not squares.
-* `Polynomial.pow_card_eq_comp_X_pow_card`, `Polynomial.eq_of_eval_X_pow_eq`,
-  `Polynomial.natDegree_coeff_mul_le`, `Polynomial.coeff_sum_monomial_fin`: Frobenius power
-  composition $f^{|F|} = f(X^{|F|})$, uniqueness of $X^Q$-evaluations under $X$-degree $< Q$,
+  $f^k \partial^{(k)}(f^E X^j) = f^E B$ with $\deg B \le k \deg f + j$ over any commutative
+  semiring.
+* `Polynomial.not_isSquare_of_odd_natDegree`: odd-degree polynomials over integral domains are not
+  squares.
+* `Polynomial.eq_of_eval_X_pow_eq`, `Polynomial.natDegree_coeff_mul_le`,
+  `Polynomial.coeff_sum_monomial_fin`: uniqueness of $X^Q$-evaluations under $X$-degree $< Q$,
   coefficientwise $X$-degree product bound, and coefficients of finite monomial sums.
 * `Polynomial.stepanov_two_var_ne_zero`, `Polynomial.stepanov_aux_poly_ne_zero`: non-vanishing of
   bivariate and block-expanded Stepanov auxiliary polynomials over odd-order finite fields.
@@ -49,93 +47,20 @@ square-value obstruction when $q \equiv 3 \pmod{4}$.
   `Polynomial.not_exists_ne_isSquare_eval_of_natDegree_eq_card_sub_two`: extremal degree-$(q - 2)$
   factorization $X^q - X$, opposite non-root values, and impossibility of two distinct nonzero
   square values when $q \equiv 3 \pmod{4}$.
+
+## References
+
+* Nitya Mani, Simon Rubinstein-Salzedo, *Diophantine Tuples over $\mathbb{Z}_p$*,
+  arXiv:1902.09048 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace Polynomial
 
-/-! ### Hasse-derivative Frobenius vanishing and radical clearing -/
+/-! ### Hasse-derivative radical clearing over commutative semirings -/
 
 section HasseDeriv
-
-/-- Over an integral domain `R`, if `W ∈ R[X]` is nonzero and `(X - x)^M` divides `W` for every
-`x` in a finite set `S ⊆ R`, then `M * |S| ≤ deg W`. -/
-theorem card_mul_le_natDegree_of_forall_X_sub_C_pow_dvd {R : Type*} [CommRing R] [IsDomain R]
-    {W : R[X]} (hW : W ≠ 0) {M : ℕ} {S : Finset R}
-    (hdvd : ∀ x ∈ S, (X - C x) ^ M ∣ W) : M * S.card ≤ W.natDegree := by
-  classical
-  rcases eq_or_ne M 0 with rfl | hM
-  · simp
-  · have hsub : S ⊆ W.roots.toFinset := fun x hx ↦ by
-      rw [Multiset.mem_toFinset, mem_roots hW, ← dvd_iff_isRoot]
-      exact (dvd_pow_self _ hM).trans (hdvd x hx)
-    calc M * S.card = ∑ _ ∈ S, M := by simp [mul_comm]
-      _ ≤ ∑ x ∈ S, W.roots.count x := Finset.sum_le_sum fun x hx ↦ by
-          rw [count_roots, le_rootMultiplicity_iff hW]; exact hdvd x hx
-      _ ≤ ∑ x ∈ W.roots.toFinset, W.roots.count x :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ Nat.zero_le _
-      _ = W.roots.card := Multiset.toFinset_sum_count_eq _
-      _ ≤ W.natDegree := card_roots' W
-
-private lemma dvd_choose_mul_pow_of_lt {p : ℕ} (hp : p.Prime) :
-    ∀ (s i k : ℕ), 1 ≤ k → k < p ^ s → p ∣ (i * p ^ s).choose k
-  | 0, _, k, hk1, hk2 => by simp only [pow_zero] at hk2; omega
-  | s + 1, i, k, hk1, hk2 => by
-    have : Fact p.Prime := ⟨hp⟩
-    have hmod := Choose.choose_modEq_choose_mod_mul_choose_div_nat
-      (n := i * p ^ (s + 1)) (k := k) (p := p)
-    have hmul : i * p ^ (s + 1) = i * p ^ s * p := by rw [pow_succ, ← mul_assoc]
-    have hrem : i * p ^ (s + 1) % p = 0 := by rw [hmul, Nat.mul_mod_left]
-    have hdiv : i * p ^ (s + 1) / p = i * p ^ s := by rw [hmul, Nat.mul_div_cancel _ hp.pos]
-    rw [hrem, hdiv] at hmod
-    rw [← Nat.modEq_zero_iff_dvd]
-    refine hmod.trans ?_
-    rw [Nat.modEq_zero_iff_dvd]
-    by_cases hkp : k % p = 0
-    · rw [hkp, Nat.choose_zero_right, one_mul]
-      have hk_div_pos : 1 ≤ k / p := by
-        obtain ⟨m, rfl⟩ := Nat.dvd_of_mod_eq_zero hkp
-        rw [Nat.mul_div_cancel_left _ hp.pos]
-        rcases eq_or_ne m 0 with rfl | hm <;> [omega; omega]
-      exact dvd_choose_mul_pow_of_lt hp s i (k / p) hk_div_pos
-        (by rw [Nat.div_lt_iff_lt_mul hp.pos, ← pow_succ]; exact hk2)
-    · rw [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hkp), zero_mul]; exact dvd_zero p
-
-/-- Over a finite field $F$ of cardinality $q = |F|$, for any $g \in F[X]$ and $1 \le k < q$, the
-$k$-th Hasse derivative of $g(X^q)$ vanishes identically. -/
-theorem hasseDeriv_comp_X_pow_card {F : Type*} [Field F] [Fintype F] (g : F[X]) {k : ℕ}
-    (hk1 : 1 ≤ k) (hk2 : k < Fintype.card F) :
-    hasseDeriv k (g.comp (X ^ Fintype.card F)) = 0 := by
-  induction g using Polynomial.induction_on' with
-  | add g₁ g₂ ih₁ ih₂ => rw [add_comp, map_add, ih₁, ih₂, add_zero]
-  | monomial i a =>
-    rw [monomial_comp, ← pow_mul, mul_comm (Fintype.card F) i, ← smul_eq_C_mul, map_smul]
-    set p := ringChar F
-    have : Fact p.Prime := ⟨CharP.char_is_prime F p⟩
-    obtain ⟨s, _, hs⟩ := FiniteField.card F p
-    rw [hs] at hk2 ⊢
-    rw [← monomial_one_right_eq_X_pow, hasseDeriv_monomial]
-    have hdvd : p ∣ (i * p ^ (s : ℕ)).choose k :=
-      dvd_choose_mul_pow_of_lt Fact.out (s : ℕ) i k hk1 hk2
-    have hcast : (((i * p ^ (s : ℕ)).choose k : ℕ) : F) = 0 :=
-      (CharP.cast_eq_zero_iff F p _).mpr hdvd
-    rw [hcast, zero_mul, monomial_zero_right, smul_zero]
-
-/-- Over a finite field $F$ of cardinality $q = |F|$, for any $g, h \in F[X]$ and $k < q$,
-$\partial^{(k)}(g(X^q) h) = g(X^q) \partial^{(k)} h$. -/
-theorem hasseDeriv_comp_X_pow_card_mul {F : Type*} [Field F] [Fintype F] (g h : F[X]) {k : ℕ}
-    (hk2 : k < Fintype.card F) :
-    hasseDeriv k (g.comp (X ^ Fintype.card F) * h) =
-      g.comp (X ^ Fintype.card F) * hasseDeriv k h := by
-  rw [hasseDeriv_mul, Finset.sum_eq_single (0, k)]
-  · simp
-  · intro ij hij hne
-    rw [Finset.mem_antidiagonal] at hij
-    have hij1 : 1 ≤ ij.1 := by
-      rcases eq_or_ne ij.1 0 with h0 | h0 <;> [exact (hne (Prod.ext h0 (by omega))).elim; omega]
-    rw [hasseDeriv_comp_X_pow_card g hij1 (by omega), zero_mul]
-  · exact fun hnot ↦ (hnot (Finset.mem_antidiagonal.mpr (zero_add k))).elim
 
 private lemma exists_hasseDeriv_pow_eq {S : Type*} [CommSemiring S] (f : S[X]) :
     ∀ (E k : ℕ), k ≤ E →
@@ -236,29 +161,9 @@ theorem not_isSquare_of_odd_natDegree {R : Type*} [CommRing R] [IsDomain R] {f :
   obtain ⟨k, hk⟩ := hodd
   omega
 
-/-- Over a field $K$, no separable polynomial of natural degree $\ge 1$ is a square in $K[X]$. -/
-theorem Separable.not_isSquare_of_one_le_natDegree {K : Type*} [Field K] {f : K[X]}
-    (hf : f.Separable) (hd : 1 ≤ f.natDegree) : ¬ IsSquare f := by
-  rintro ⟨g, rfl⟩
-  have hunit : IsUnit g := hf.squarefree g dvd_rfl
-  rw [natDegree_mul hunit.ne_zero hunit.ne_zero, natDegree_eq_zero_of_isUnit hunit] at hd
-  omega
-
 end NonSquare
 
 section StepanovNonVanishing
-
-/-- Over a finite field $F$, $f^{|F|} = f(X^{|F|})$ for every $f \in F[X]$. -/
-theorem pow_card_eq_comp_X_pow_card {F : Type*} [Field F] [Fintype F] (f : F[X]) :
-    f ^ Fintype.card F = f.comp (X ^ Fintype.card F) := by
-  set p := ringChar F
-  have : Fact p.Prime := ⟨CharP.char_is_prime F p⟩
-  obtain ⟨s, _, hs⟩ := FiniteField.card F p
-  induction f using Polynomial.induction_on' with
-  | add f₁ f₂ ih₁ ih₂ => rw [hs, add_pow_char_pow, ← hs, ih₁, ih₂, add_comp]
-  | monomial i a =>
-    rw [monomial_comp, ← C_mul_X_pow_eq_monomial, mul_pow, ← C_pow, FiniteField.pow_card,
-      ← pow_mul, mul_comm i (Fintype.card F), pow_mul]
 
 private lemma coeff_eval_X_pow_eq {R : Type*} [CommRing R] {Q : ℕ} {P : (R[X])[X]}
     (hdeg : ∀ i : ℕ, (P.coeff i).natDegree < Q) (m : ℕ) {r : ℕ} (hr : r < Q) :
@@ -310,7 +215,8 @@ theorem coeff_sum_monomial_fin {S : Type*} [Semiring S] {L : ℕ} (u : Fin L →
   by_cases hi : i < L
   · simp only [hi, ↓reduceDIte]; rw [Finset.sum_eq_single ⟨i, hi⟩]
     · simp
-    · exact fun l _ hne ↦ by rw [coeff_monomial_apply, ite_eq_right]; exact fun h ↦ hne (Fin.ext h)
+    · exact fun l _ hne ↦ by
+        rw [coeff_monomial_apply, ite_eq_right]; exact fun h ↦ hne (Fin.ext h.symm)
     · exact fun h ↦ (h (Finset.mem_univ _)).elim
   · simp only [hi, ↓reduceDIte]
     exact Finset.sum_eq_zero fun l _ ↦ by rw [coeff_monomial_apply, ite_eq_right]; omega
@@ -334,7 +240,7 @@ theorem stepanov_two_var_ne_zero {F : Type*} [Field F] [Fintype F]
   have hP_eval : P₁.eval (X ^ Q) = P₂.eval (X ^ Q) := by
     dsimp [P₁, P₂]
     rw [eval_mul, eval_pow, eval_C, eval_mul, eval_pow, eval_map, ← comp,
-      ← pow_card_eq_comp_X_pow_card, heq_eval]
+      ← expand_eq_comp_X_pow, FiniteField.Polynomial.expand_card, heq_eval]
   have hU2 : ∀ i : ℕ, ((U ^ 2).coeff i).natDegree ≤ K' + K' :=
     fun i ↦ by rw [sq]; exact natDegree_coeff_mul_le hU hU i
   have hV2 : ∀ i : ℕ, ((V ^ 2).coeff i).natDegree ≤ K' + K' :=
@@ -641,11 +547,9 @@ theorem stepanovLowPoly_eval_eq {F : Type*} [Field F] [Fintype F] (f : F[X]) (E 
         f ^ E * ∑ j : Fin K, C (a (true, l, j)) * B k j) * X ^ ((l : ℕ) * Q) := by
     rw [stepanovAuxPoly_def, map_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    have hcomp : (X : F[X]) ^ ((l : ℕ) * Q) = (X ^ (l : ℕ)).comp (X ^ Q) := by
-      rw [X_pow_comp, ← pow_mul, mul_comm]
-    rw [mul_comm _ (X ^ ((l : ℕ) * Q)), hcomp,
-      hasseDeriv_comp_X_pow_card_mul (X ^ (l : ℕ)) _ hkQ, ← hcomp, mul_comm (X ^ ((l : ℕ) * Q)),
-      ← mul_assoc, map_add, mul_add]
+    have hQ : Q = Nat.card F := (Nat.card_eq_fintype_card (α := F)).symm
+    rw [pow_mul, hQ, hasseDeriv_mul_pow_natCard (hQ ▸ hkQ), ← hQ, ← pow_mul, ← mul_assoc,
+      map_add, mul_add]
     congr 2
     rw [stepanovV_def, Finset.mul_sum, map_sum, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -672,9 +576,13 @@ theorem stepanov_card_mul_le_of_forall_pow_eq {F : Type*} [Field F] [Fintype F]
     M * S.card ≤
       (L - 1) * Fintype.card F + ((Fintype.card F - 1) / 2) * f.natDegree + K := by
   set Q := Fintype.card F; set E := (Q - 1) / 2; set N := M * f.natDegree + K + L
-  choose B hB using fun p : Fin M × Fin K ↦
-    exists_mul_hasseDeriv_pow_mul_X_pow_eq f (p.1.isLt.le.trans hME) (p.2 : ℕ)
-  let B' : Fin M → Fin K → F[X] := fun k j ↦ B (k, j)
+  let B' : Fin M → Fin K → F[X] := fun k j ↦ f.hasseDerivCofactor E (k : ℕ) (X ^ (j : ℕ))
+  have hBdeg : ∀ (k : Fin M) (j : Fin K), (B' k j).natDegree ≤ (k : ℕ) * f.natDegree + (j : ℕ) :=
+    fun k j ↦ (natDegree_hasseDerivCofactor_le f E k (X ^ (j : ℕ))).trans
+      (add_le_add le_rfl (natDegree_X_pow_le _))
+  have hBeq : ∀ (k : Fin M) (j : Fin K),
+      f ^ (k : ℕ) * hasseDeriv (k : ℕ) (f ^ E * X ^ (j : ℕ)) = f ^ E * B' k j :=
+    fun k j ↦ (pow_mul_hasseDerivCofactor f E k (X ^ (j : ℕ))).symm
   have hcard_lt : Fintype.card (Fin M × Fin N → F) < Fintype.card (Bool × Fin L × Fin K → F) := by
     simp only [Fintype.card_fun, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool,
       ← mul_assoc]
@@ -688,8 +596,7 @@ theorem stepanov_card_mul_le_of_forall_pow_eq {F : Type*} [Field F] [Fintype F]
     by_cases hn : n < N
     · rw [stepanovLowPoly_sub, coeff_sub, congrFun ha_eq (k, ⟨n, hn⟩), sub_self]
     · exact coeff_eq_zero_of_natDegree_lt
-        ((natDegree_stepanovLowPoly_lt f c hL hK (fun k j ↦ (hB (k, j)).1) a k).trans_le
-          (not_lt.mp hn))
+        ((natDegree_stepanovLowPoly_lt f c hL hK hBdeg a k).trans_le (not_lt.mp hn))
   have ha0 : a ≠ 0 := sub_ne_zero.mpr ha_ne
   have huv : (∃ l, stepanovU a l ≠ 0) ∨ (∃ l, stepanovV a l ≠ 0) := by
     obtain ⟨⟨b, l, j⟩, hne⟩ := Function.ne_iff.mp ha0
@@ -699,14 +606,13 @@ theorem stepanov_card_mul_le_of_forall_pow_eq {F : Type*} [Field F] [Fintype F]
   have hW_ne : stepanovAuxPoly Q f E a ≠ 0 := stepanov_aux_poly_ne_zero hodd hf_monic hf_sq huv
     (fun l ↦ by have := stepanovU_natDegree_le a l; omega)
     (fun l ↦ by have := stepanovV_natDegree_le a l; omega) hKdeg
-  have hdvd : ∀ x ∈ S, (X - C x) ^ M ∣ stepanovAuxPoly Q f E a := fun x hx ↦ by
-    rw [X_sub_C_pow_dvd_iff_forall_eval_hasseDeriv_eq_zero]
-    intro k hk
+  have hvan : ∀ x ∈ S, ∀ k < M, (hasseDeriv k (stepanovAuxPoly Q f E a)).eval x = 0 := by
+    intro x hx k hk
     have hkQ : k < Q := by have := Fintype.one_lt_card (α := F); omega
-    have hev := stepanovLowPoly_eval_eq f E c (fun k j ↦ (hB (k, j)).2) a ⟨k, hk⟩ hkQ (hS x hx).2
+    have hev := stepanovLowPoly_eval_eq f E c hBeq a ⟨k, hk⟩ hkQ (hS x hx).2
     rw [hlow_zero ⟨k, hk⟩, eval_zero] at hev
     exact (mul_eq_zero.mp hev).resolve_left (pow_ne_zero k (hS x hx).1)
-  exact (card_mul_le_natDegree_of_forall_X_sub_C_pow_dvd hW_ne hdvd).trans
+  exact (mul_card_le_natDegree_of_forall_eval_hasseDeriv_eq_zero hW_ne hvan).trans
     (natDegree_stepanovAuxPoly_le Q f E a)
 
 private lemma eval_ne_zero_of_quadraticChar_eq {F : Type*} [Field F] [Fintype F] [DecidableEq F]
@@ -919,7 +825,7 @@ theorem sub_mul_eval_eq_neg_one_of_natDegree_eq_card_sub_two {h : F[X]} (hm : h.
   rw [derivative_mul, derivative_mul, derivative_X_sub_C, derivative_X_sub_C, one_mul, mul_one,
     derivative_sub, derivative_X_pow, derivative_X] at hderiv
   simp only [eval_add, eval_mul, eval_sub, eval_X, eval_C, eval_pow, eval_one,
-    sub_self, add_zero, zero_mul, FiniteField.cast_card_eq_zero F, zero_sub] at hderiv
+    sub_self, add_zero, zero_mul, Nat.cast_card_eq_zero F, zero_sub] at hderiv
   exact hderiv
 
 /-- Let $h \in F[X]$ be a monic separable splitting polynomial of degree $|F| - 2$ over a finite

@@ -80,11 +80,11 @@ private noncomputable def constrainedProgressionStep {Γ X : Type*} [AddCommGrou
     (hU₂ : IsOpen U₂) (hx₁ : x₁ ∈ U₁) (hx₂ : x₂ ∈ U₂) {F₀ : Set Γ} (hF₀ : F₀.Finite) (k : ℕ)
     (prev : ∀ j, j < k → {b : Γ // b ∉ F₀ ∧ b +ᵥ x₀ ∈ U₁ ∧ b +ᵥ x₁ ∈ U₂}) :
     {b : Γ // b ∉ F₀ ∧ b +ᵥ x₀ ∈ U₁ ∧ b +ᵥ x₁ ∈ U₂} :=
-  let V₁ : Set X := U₁ ∩ ⋂ j : Fin k, {x : X | (prev j.1 j.2).1 +ᵥ x ∈ U₂}
+  let V₁ : Set X := U₁ ∩ ⋂ j : Fin k, {x : X | (prev j.val j.isLt).val +ᵥ x ∈ U₂}
   have hV₁_open : IsOpen V₁ :=
     hU₁.inter (isOpen_iInter_of_finite fun (_ : Fin k) ↦ hU₂.preimage (continuous_const_vadd _))
-  have hx₁V₁ : x₁ ∈ V₁ := ⟨hx₁, Set.mem_iInter.mpr fun j ↦ (prev j.1 j.2).2.2.2⟩
-  have hFk : (F₀ ∪ Set.range fun j : Fin k ↦ (prev j.1 j.2).1).Finite :=
+  have hx₁V₁ : x₁ ∈ V₁ := ⟨hx₁, Set.mem_iInter.mpr fun j ↦ (prev j.val j.isLt).property.2.2⟩
+  have hFk : (F₀ ∪ Set.range fun j : Fin k ↦ (prev j.val j.isLt).val).Finite :=
     hF₀.union (Set.finite_range _)
   have hex := (_root_.Dynamics.isErdosProgression_iff.mp h) (hV₁_open.mem_nhds hx₁V₁)
     (hU₂.mem_nhds hx₂) hFk
@@ -109,14 +109,14 @@ theorem exists_infinite_unrestricted_add_of_erdosProgression {Γ X : Type*} [Add
       seq k = constrainedProgressionStep h hU₁ hU₂ hx₁ hx₂ hF₀ k (fun j _ ↦ seq j) :=
     fun k ↦ Nat.lt_wfRel.wf.fix_eq (constrainedProgressionStep h hU₁ hU₂ hx₁ hx₂ hF₀) k
   have hstep : ∀ {i k : ℕ}, i < k →
-      (seq k).1 ≠ (seq i).1 ∧ ((seq i).1 + (seq k).1) +ᵥ x₀ ∈ U₂ := fun {i k} hik ↦ by
+      (seq k).val ≠ (seq i).val ∧ ((seq i).val + (seq k).val) +ᵥ x₀ ∈ U₂ := fun {i k} hik ↦ by
     have heq := congrArg Subtype.val (hseq_eq k)
     dsimp only [constrainedProgressionStep] at heq
-    let V₁ : Set X := U₁ ∩ ⋂ j : Fin k, {x : X | (seq j.1).1 +ᵥ x ∈ U₂}
+    let V₁ : Set X := U₁ ∩ ⋂ j : Fin k, {x : X | (seq j.val).val +ᵥ x ∈ U₂}
     have hV₁_open : IsOpen V₁ :=
       hU₁.inter (isOpen_iInter_of_finite fun (_ : Fin k) ↦ hU₂.preimage (continuous_const_vadd _))
-    have hx₁V₁ : x₁ ∈ V₁ := ⟨hx₁, Set.mem_iInter.mpr fun j ↦ (seq j.1).2.2.2⟩
-    have hFk : (F₀ ∪ Set.range fun j : Fin k ↦ (seq j.1).1).Finite :=
+    have hx₁V₁ : x₁ ∈ V₁ := ⟨hx₁, Set.mem_iInter.mpr fun j ↦ (seq j.val).property.2.2⟩
+    have hFk : (F₀ ∪ Set.range fun j : Fin k ↦ (seq j.val).val).Finite :=
       hF₀.union (Set.finite_range _)
     have hspec := Classical.choose_spec
       ((_root_.Dynamics.isErdosProgression_iff.mp h) (hV₁_open.mem_nhds hx₁V₁) (hU₂.mem_nhds hx₂)
@@ -125,16 +125,16 @@ theorem exists_infinite_unrestricted_add_of_erdosProgression {Γ X : Type*} [Add
     refine ⟨fun h_eq ↦ hspec.1 (Or.inr ⟨⟨i, hik⟩, h_eq.symm⟩), ?_⟩
     have hmem := Set.mem_iInter.mp hspec.2.1.2 ⟨i, hik⟩
     simpa only [Set.mem_ofPred_eq, add_vadd] using hmem
-  have hinj : Function.Injective (fun k : ℕ ↦ (seq k).1) := fun i j hij ↦ by
+  have hinj : Function.Injective (fun k : ℕ ↦ (seq k).val) := fun i j hij ↦ by
     rcases lt_trichotomy i j with hlt | rfl | hgt
     · exact absurd hij.symm (hstep hlt).1
     · rfl
     · exact absurd hij (hstep hgt).1
-  refine ⟨Set.range (fun k : ℕ ↦ (seq k).1), Set.infinite_range_of_injective hinj, ?_, ?_, ?_⟩
-  · rintro _ ⟨k, rfl⟩; exact (seq k).2.1
-  · rintro _ ⟨k, rfl⟩; exact (seq k).2.2.1
+  refine ⟨Set.range (fun k : ℕ ↦ (seq k).val), Set.infinite_range_of_injective hinj, ?_, ?_, ?_⟩
+  · rintro _ ⟨k, rfl⟩; exact (seq k).property.1
+  · rintro _ ⟨k, rfl⟩; exact (seq k).property.2.1
   · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne
-    have hij : i ≠ j := fun h0 ↦ hne (congrArg (fun k ↦ (seq k).1) h0)
+    have hij : i ≠ j := fun h0 ↦ hne (congrArg (fun k ↦ (seq k).val) h0)
     rcases lt_or_gt_of_ne hij with hlt | hgt
     · exact (hstep hlt).2
     · rw [add_comm]
@@ -165,14 +165,14 @@ theorem exists_ergodicVAdd_isFolnerGeneric_of_continuousMap {Γ X : Type*} [AddC
     refine MapsTo.closure ?_ (continuous_const_vadd γ)
     rintro _ ⟨δ, rfl⟩; exact ⟨γ + δ, add_vadd γ δ a⟩
   let actY : AddAction Γ Yset :=
-    { vadd := fun γ y ↦ ⟨γ +ᵥ y.1, hY_maps γ y.2⟩
-      zero_vadd := fun y ↦ Subtype.ext (zero_vadd Γ y.1)
-      add_vadd := fun γ₁ γ₂ y ↦ Subtype.ext (add_vadd γ₁ γ₂ y.1) }
+    { vadd := fun γ y ↦ ⟨γ +ᵥ y.val, hY_maps γ y.property⟩
+      zero_vadd := fun y ↦ Subtype.ext (zero_vadd Γ y.val)
+      add_vadd := fun γ₁ γ₂ y ↦ Subtype.ext (add_vadd γ₁ γ₂ y.val) }
   have hcontY : ContinuousConstVAdd Γ Yset :=
-    ⟨fun γ ↦ ((continuous_const_vadd γ).comp continuous_subtype_val).subtype_mk fun y ↦
-      hY_maps γ y.2⟩
+    ⟨fun γ ↦ ((continuous_const_vadd γ).comp continuous_subtypeVal).subtype_mk fun y ↦
+      hY_maps γ y.property⟩
   let y₀ : Yset := ⟨a, subset_closure ⟨0, zero_vadd Γ a⟩⟩
-  let g₀ : C(Yset, ℝ) := ⟨fun y ↦ f₀ y.1, f₀.continuous.comp continuous_subtype_val⟩
+  let g₀ : C(Yset, ℝ) := ⟨fun y ↦ f₀ y.val, f₀.continuous.comp continuous_subtypeVal⟩
   have hlim_Y : Tendsto (fun N ↦ folnerSumAvg (Φ N) (fun γ ↦ g₀ (γ +ᵥ y₀))) atTop (𝓝 c) :=
     hlim.congr fun _ ↦ folnerSumAvg_congr fun _ _ ↦ rfl
   obtain ⟨νStar, hν_prob, hν_inv, hν_int⟩ :=
@@ -181,7 +181,7 @@ theorem exists_ergodicVAdd_isFolnerGeneric_of_continuousMap {Γ X : Type*} [AddC
     exists_ergodicVAdd_integral_ge (Γ := Γ) νStar g₀
   obtain ⟨φ, hφ_mono, hae_gen⟩ := exists_subseq_ae_isFolnerGeneric μY hΦ
   obtain ⟨yStar, hyStar_gen⟩ := hae_gen.exists
-  let π : C(Yset, X) := ⟨Subtype.val, continuous_subtype_val⟩
+  let π : C(Yset, X) := ⟨Subtype.val, continuous_subtypeVal⟩
   let μ : Measure X := μY.map π
   have hμ_prob : IsProbabilityMeasure μ :=
     (Measure.isProbabilityMeasure_map_iff π.continuous.aemeasurable).mpr hμY_prob
@@ -190,7 +190,7 @@ theorem exists_ergodicVAdd_isFolnerGeneric_of_continuousMap {Γ X : Type*} [AddC
     rw [integral_map π.continuous.aemeasurable f₀.continuous.aestronglyMeasurable]
     exact (hν_int ▸ hμY_ge)
   obtain ⟨Ψ, hΨ_fol, ha_gen⟩ := exists_isFolnerSeq_isFolnerGeneric_of_mem_closure_orbit
-    (hΦ.comp hφ_mono) (hyStar_gen.map π fun _ ↦ rfl) yStar.2
+    (hΦ.comp hφ_mono) (hyStar_gen.map π fun _ ↦ rfl) yStar.property
   exact ⟨μ, Ψ, hμ_prob, hμ_erg, hμ_int, hΨ_fol, ha_gen⟩
 
 /-! ### 3. Doubling-coset Kronecker Erdős progression for triple clopen sets -/

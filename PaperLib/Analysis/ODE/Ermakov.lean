@@ -22,7 +22,12 @@ autonomisation, and affine Airy–Ermakov theory for `q(z) = a * z + b` (`a ≠ 
 * `ermakovQuadForm`, `ermakovSuperposition`, `isErmakovSol_ermakovSuperposition`
 * `ermakovGaugeScale`, `ermakovDualModulation`, `isErmakovSol_ermakovGaugeScale_comp_iff`
 * `airyErmakovScale`, `airyErmakovAi`, `airyErmakovBi`, `isErmakovSol_ermakovSuperposition_airy`
--/
+
+## References
+
+* Colin Rogers, Adriana C. Briozzo, *Moving boundary problems with Ermakov symmetry reduction:
+  nonlinear superposition principle and reciprocal transformation applications*,
+  arXiv:2508.17421 (2025) (CC BY 4.0). -/
 
 public section
 
@@ -182,8 +187,7 @@ theorem isErmakovSolOn_def (q : ℝ → ℝ) (k : ℝ) (Ψ : ℝ → ℝ) (S : S
       DifferentiableAt ℝ (deriv Ψ) z ∧ deriv (deriv Ψ) z + q z * Ψ z = k * (Ψ z) ^ (-3 : ℤ) :=
   Iff.rfl
 
-/-- A real profile `Ψ : ℝ → ℝ` solves `Ψ''(z) + q(z) * Ψ(z) = k * Ψ(z) ^ (-3)` globally on `ℝ`.
--/
+/-- A real profile `Ψ : ℝ → ℝ` solves `Ψ''(z) + q(z) * Ψ(z) = k * Ψ(z) ^ (-3)` globally on `ℝ`. -/
 @[expose] def IsErmakovSol (q : ℝ → ℝ) (k : ℝ) (Ψ : ℝ → ℝ) : Prop :=
   ∀ z : ℝ, Ψ z ≠ 0 ∧ DifferentiableAt ℝ Ψ z ∧ DifferentiableAt ℝ (deriv Ψ) z ∧
     deriv (deriv Ψ) z + q z * Ψ z = k * (Ψ z) ^ (-3 : ℤ)
@@ -335,7 +339,7 @@ theorem linearIndependent_restrict_of_wronskian_ne_zero {S : Set ℝ} (hS : IsOp
     {Ω₁ Ω₂ : ℝ → ℝ} {z₀ : ℝ} (hz₀ : z₀ ∈ S)
     (h₁ : DifferentiableAt ℝ Ω₁ z₀) (h₂ : DifferentiableAt ℝ Ω₂ z₀)
     (hW : Ω₁ z₀ * deriv Ω₂ z₀ - deriv Ω₁ z₀ * Ω₂ z₀ ≠ 0) :
-    LinearIndependent ℝ ![fun x : S ↦ Ω₁ x.1, fun x : S ↦ Ω₂ x.1] := by
+    LinearIndependent ℝ ![fun x : S ↦ Ω₁ x.val, fun x : S ↦ Ω₂ x.val] := by
   rw [Fintype.linearIndependent_iff]; intro c hc
   have hcomb : (fun z : ℝ ↦ c 0 * Ω₁ z + c 1 * Ω₂ z) =ᶠ[𝓝 z₀] (fun _ ↦ (0 : ℝ)) := by
     filter_upwards [hS.mem_nhds hz₀] with z hz
@@ -364,7 +368,7 @@ theorem linearIndependent_of_wronskian_ne_zero {Ω₁ Ω₂ : ℝ → ℝ} {z₀
   rw [Fintype.linearIndependent_iff]; intro c hc
   have hres := linearIndependent_restrict_of_wronskian_ne_zero isOpen_univ (mem_univ z₀) h₁ h₂ hW
   rw [Fintype.linearIndependent_iff] at hres
-  exact hres c (funext fun x ↦ by simpa [Fin.sum_univ_two] using congr_fun hc x.1)
+  exact hres c (funext fun x ↦ by simpa [Fin.sum_univ_two] using congr_fun hc x.val)
 
 /-- **Fundamental-basis spanning representation on order-connected sets.** -/
 theorem eq_linear_combination_of_isHillLinearSolOn {J : Set ℝ} (hJ : J.OrdConnected)

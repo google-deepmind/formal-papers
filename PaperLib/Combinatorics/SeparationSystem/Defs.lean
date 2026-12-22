@@ -24,9 +24,14 @@ and separation-closed sub-carriers following Diestel and Elbracht–Kneip.
   `Separation.IsNestedSet.isTreeSet_of_distinguishes`, `Separation.IsStructurallySubmodular`,
   `Separation.HasProfileProperty`, `Separation.IsProfileOn`, `Separation.SepIso`,
   `Separation.SepIso.mapUnoriented`, `Separation.SepSub`, `Separation.SepSub.unorientedEquiv`.
+
+## References
+
+* Christian Elbracht, Jay Lilian Kneip, *A canonical tree-of-tangles theorem for structurally
+  submodular separation systems*, arXiv:2009.02091 (2020) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Separation
 
@@ -66,7 +71,7 @@ theorem eq_sepInv_iff_sepInv_eq {a b : α} : a = sepInv b ↔ sepInv a = b :=
   sepInv_eq_iff_eq_sepInv.symm
 
 /-- An oriented separation `a` is *degenerate* if `sepInv a = a`. -/
-def IsDegenerate (a : α) : Prop := sepInv a = a
+@[expose] def IsDegenerate (a : α) : Prop := sepInv a = a
 
 theorem isDegenerate_def (a : α) : IsDegenerate a = (sepInv a = a) := rfl
 
@@ -115,11 +120,14 @@ def sepInvOrderIso (α : Type*) [PartialOrder α] [SepInvolution α]
   map_rel_iff' {a b} := sepInv_le_sepInv_iff (a := b) (b := a)
 
 @[simp] theorem sepInvOrderIso_apply {α : Type*} [PartialOrder α] [SepInvolution α]
-    [IsOrderReversingInvolution α] (a : α) : sepInvOrderIso α a = OrderDual.toDual (sepInv a) := rfl
+    [IsOrderReversingInvolution α] (a : α) :
+    sepInvOrderIso α a = OrderDual.toDual (sepInv a) := by
+  rfl
 
 @[simp] theorem sepInvOrderIso_symm_apply {α : Type*} [PartialOrder α] [SepInvolution α]
     [IsOrderReversingInvolution α] (a : αᵒᵈ) :
-    (sepInvOrderIso α).symm a = sepInv (OrderDual.ofDual a) := rfl
+    (sepInvOrderIso α).symm a = sepInv (OrderDual.ofDual a) := by
+  rfl
 
 section LatticeInvolution
 variable {U : Type*} [Lattice U] [SepInvolution U] [IsOrderReversingInvolution U]
@@ -156,7 +164,7 @@ def sepSetoid (α : Type*) [SepInvolution α] : Setoid α where
        exacts [Or.inl rfl, Or.inr rfl, Or.inr rfl, Or.inl (sepInv_idem c)]⟩
 
 /-- The quotient of `α` identifying each oriented separation `a` with `sepInv a`. -/
-def UnorientedSep (α : Type*) [SepInvolution α] : Type _ := Quotient (sepSetoid α)
+@[expose] def UnorientedSep (α : Type*) [SepInvolution α] : Type _ := Quotient (sepSetoid α)
 
 section Unoriented
 variable {α : Type*} [SepInvolution α]
@@ -166,7 +174,8 @@ variable {α : Type*} [SepInvolution α]
 /-- The underlying unoriented separation `{a, sepInv a}` of `a : α`. -/
 def UnorientedSep.mk (a : α) : UnorientedSep α := Quotient.mk (sepSetoid α) a
 
-theorem UnorientedSep.mk_def (a : α) : UnorientedSep.mk a = Quotient.mk (sepSetoid α) a := rfl
+theorem UnorientedSep.mk_def (a : α) : UnorientedSep.mk a = Quotient.mk (sepSetoid α) a := by
+  rfl
 
 /-- Induction principle for `UnorientedSep α`. -/
 @[elab_as_elim] theorem UnorientedSep.inductionOn {motive : UnorientedSep α → Prop}
@@ -222,7 +231,7 @@ instance instFiniteUnorientedSep [Finite α] : Finite (UnorientedSep α) :=
   Finite.of_surjective UnorientedSep.mk Quotient.mk_surjective
 
 /-- A subset `S : Set α` is *separation-closed* if it is closed under `sepInv`. -/
-def IsSepClosed (S : Set α) : Prop := ∀ ⦃a : α⦄, a ∈ S → sepInv a ∈ S
+@[expose] def IsSepClosed (S : Set α) : Prop := ∀ ⦃a : α⦄, a ∈ S → sepInv a ∈ S
 
 theorem isSepClosed_def (S : Set α) : IsSepClosed S = (∀ ⦃a : α⦄, a ∈ S → sepInv a ∈ S) := rfl
 
@@ -243,7 +252,7 @@ theorem IsSepClosed.inter {S T : Set α} (hS : IsSepClosed S) (hT : IsSepClosed 
 def unorientedSet (S : Set α) : Set (UnorientedSep α) := {s | ∃ a ∈ S, s = UnorientedSep.mk a}
 
 theorem unorientedSet_def (S : Set α) :
-    unorientedSet S = {s | ∃ a ∈ S, s = UnorientedSep.mk a} := rfl
+    unorientedSet S = {s | ∃ a ∈ S, s = UnorientedSep.mk a} := by rfl
 
 @[simp, grind =] theorem mem_unorientedSet_iff {S : Set α} {s : UnorientedSep α} :
     s ∈ unorientedSet S ↔ ∃ a ∈ S, s = UnorientedSep.mk a := Iff.rfl
@@ -275,7 +284,7 @@ theorem IsSepClosed.unorientedSet_finite {S : Set α} (hS : IsSepClosed S) (hfin
 def orientedSet (N : Set (UnorientedSep α)) : Set α := {a | UnorientedSep.mk a ∈ N}
 
 theorem orientedSet_def (N : Set (UnorientedSep α)) :
-    orientedSet N = {a | UnorientedSep.mk a ∈ N} := rfl
+    orientedSet N = {a | UnorientedSep.mk a ∈ N} := by rfl
 
 @[simp, grind =] theorem mem_orientedSet_iff {N : Set (UnorientedSep α)} {a : α} :
     a ∈ orientedSet N ↔ UnorientedSep.mk a ∈ N := Iff.rfl
@@ -313,7 +322,7 @@ variable {α : Type*} [PartialOrder α] [SepInvolution α]
 def AreNested (a b : α) : Prop := a ≤ b ∨ a ≤ sepInv b ∨ b ≤ a ∨ sepInv b ≤ a
 
 theorem areNested_def (a b : α) :
-    AreNested a b = (a ≤ b ∨ a ≤ sepInv b ∨ b ≤ a ∨ sepInv b ≤ a) := rfl
+    AreNested a b = (a ≤ b ∨ a ≤ sepInv b ∨ b ≤ a ∨ sepInv b ≤ a) := by rfl
 
 theorem areNested_iff {a b : α} :
     AreNested a b ↔ a ≤ b ∨ a ≤ sepInv b ∨ b ≤ a ∨ sepInv b ≤ a := Iff.rfl
@@ -327,7 +336,7 @@ theorem AreNested.of_le_sepInv {a b : α} (h : a ≤ sepInv b) : AreNested a b :
 /-- Two oriented separations *cross* if they are not nested. -/
 def AreCrossing (a b : α) : Prop := ¬ AreNested a b
 
-theorem areCrossing_def (a b : α) : AreCrossing a b = ¬ AreNested a b := rfl
+theorem areCrossing_def (a b : α) : AreCrossing a b = ¬ AreNested a b := by rfl
 
 theorem areCrossing_iff {a b : α} : AreCrossing a b ↔ ¬ AreNested a b := Iff.rfl
 
@@ -343,7 +352,7 @@ theorem AreCrossing.ne_unoriented {a b : α} (h : AreCrossing a b) :
 def UnorientedSep.IsNested (r s : UnorientedSep α) : Prop := ∃ a ∈ r, ∃ b ∈ s, a ≤ b
 
 theorem UnorientedSep.isNested_def (r s : UnorientedSep α) :
-    r.IsNested s = (∃ a ∈ r, ∃ b ∈ s, a ≤ b) := rfl
+    r.IsNested s = (∃ a ∈ r, ∃ b ∈ s, a ≤ b) := by rfl
 
 theorem UnorientedSep.isNested_iff {r s : UnorientedSep α} :
     r.IsNested s ↔ ∃ a ∈ r, ∃ b ∈ s, a ≤ b := Iff.rfl
@@ -355,7 +364,7 @@ theorem UnorientedSep.IsNested.refl (r : UnorientedSep α) : r.IsNested r :=
 def UnorientedSep.IsCrossing (r s : UnorientedSep α) : Prop := ¬ r.IsNested s
 
 theorem UnorientedSep.isCrossing_def (r s : UnorientedSep α) :
-    r.IsCrossing s = ¬ r.IsNested s := rfl
+    r.IsCrossing s = ¬ r.IsNested s := by rfl
 
 theorem UnorientedSep.isCrossing_iff {r s : UnorientedSep α} :
     r.IsCrossing s ↔ ¬ r.IsNested s := Iff.rfl
@@ -370,7 +379,7 @@ theorem UnorientedSep.IsCrossing.ne {r s : UnorientedSep α} (h : r.IsCrossing s
 def IsNestedSet (N : Set (UnorientedSep α)) : Prop := ∀ ⦃r⦄, r ∈ N → ∀ ⦃s⦄, s ∈ N → r.IsNested s
 
 theorem isNestedSet_def (N : Set (UnorientedSep α)) :
-    IsNestedSet N = (∀ ⦃r⦄, r ∈ N → ∀ ⦃s⦄, s ∈ N → r.IsNested s) := rfl
+    IsNestedSet N = (∀ ⦃r⦄, r ∈ N → ∀ ⦃s⦄, s ∈ N → r.IsNested s) := by rfl
 
 theorem isNestedSet_iff {N : Set (UnorientedSep α)} :
     IsNestedSet N ↔ ∀ ⦃r⦄, r ∈ N → ∀ ⦃s⦄, s ∈ N → r.IsNested s := Iff.rfl
@@ -386,7 +395,7 @@ def IsTreeSet (N : Set (UnorientedSep α)) : Prop :=
 
 theorem isTreeSet_def (N : Set (UnorientedSep α)) :
     IsTreeSet N = (IsNestedSet N ∧ ∀ ⦃r⦄, r ∈ N → ∀ ⦃s⦄, s ∈ N → r ≠ s →
-      ∀ ⦃a⦄, a ∈ r → ∀ ⦃b⦄, b ∈ s → ¬ (a ≤ b ∧ a ≤ sepInv b)) := rfl
+      ∀ ⦃a⦄, a ∈ r → ∀ ⦃b⦄, b ∈ s → ¬ (a ≤ b ∧ a ≤ sepInv b)) := by rfl
 
 theorem isTreeSet_iff {N : Set (UnorientedSep α)} :
     IsTreeSet N ↔ IsNestedSet N ∧ ∀ ⦃r⦄, r ∈ N → ∀ ⦃s⦄, s ∈ N → r ≠ s →
@@ -473,7 +482,7 @@ each `s ∈ unorientedSet S`. -/
 def IsOrientationOn (S O : Set α) : Prop := O ⊆ S ∧ ∀ s ∈ unorientedSet S, ∃! a, a ∈ s ∧ a ∈ O
 
 theorem isOrientationOn_def (S O : Set α) :
-    IsOrientationOn S O = (O ⊆ S ∧ ∀ s ∈ unorientedSet S, ∃! a, a ∈ s ∧ a ∈ O) := rfl
+    IsOrientationOn S O = (O ⊆ S ∧ ∀ s ∈ unorientedSet S, ∃! a, a ∈ s ∧ a ∈ O) := by rfl
 
 /-- Characterization of `IsOrientationOn S O` via `a ∈ O ∨ sepInv a ∈ O` and non-overlap. -/
 theorem isOrientationOn_iff {S O : Set α} :
@@ -506,7 +515,7 @@ theorem isOrientationOn_iff {S O : Set α} :
 /-- A global *orientation* of `α` is an orientation of `Set.univ`. -/
 def IsOrientation (O : Set α) : Prop := IsOrientationOn Set.univ O
 
-theorem isOrientation_def (O : Set α) : IsOrientation O = IsOrientationOn Set.univ O := rfl
+theorem isOrientation_def (O : Set α) : IsOrientation O = IsOrientationOn Set.univ O := by rfl
 
 theorem isOrientation_iff {O : Set α} : IsOrientation O ↔
     (∀ a : α, a ∈ O ∨ sepInv a ∈ O) ∧ ∀ a : α, a ≠ sepInv a → ¬ (a ∈ O ∧ sepInv a ∈ O) := by
@@ -545,7 +554,7 @@ def Distinguishes (s : UnorientedSep α) (P Q : Set α) : Prop :=
   ∃ a ∈ s, a ∈ P ∧ sepInv a ∈ Q ∧ a ≠ sepInv a
 
 theorem distinguishes_def (s : UnorientedSep α) (P Q : Set α) :
-    Distinguishes s P Q = (∃ a ∈ s, a ∈ P ∧ sepInv a ∈ Q ∧ a ≠ sepInv a) := rfl
+    Distinguishes s P Q = (∃ a ∈ s, a ∈ P ∧ sepInv a ∈ Q ∧ a ≠ sepInv a) := by rfl
 
 theorem distinguishes_iff {s : UnorientedSep α} {P Q : Set α} :
     Distinguishes s P Q ↔ ∃ a ∈ s, a ∈ P ∧ sepInv a ∈ Q ∧ a ≠ sepInv a := Iff.rfl
@@ -587,7 +596,7 @@ def DistinguishesFamily (N : Set (UnorientedSep α)) (Pcal : Set (Set α)) : Pro
 
 theorem distinguishesFamily_def (N : Set (UnorientedSep α)) (Pcal : Set (Set α)) :
     DistinguishesFamily N Pcal =
-      (∀ ⦃P Q : Set α⦄, P ∈ Pcal → Q ∈ Pcal → P ≠ Q → ∃ s ∈ N, Distinguishes s P Q) := rfl
+      (∀ ⦃P Q : Set α⦄, P ∈ Pcal → Q ∈ Pcal → P ≠ Q → ∃ s ∈ N, Distinguishes s P Q) := by rfl
 
 theorem distinguishesFamily_iff {N : Set (UnorientedSep α)} {Pcal : Set (Set α)} :
     DistinguishesFamily N Pcal ↔
@@ -613,7 +622,8 @@ def IsConsistent (O : Set α) : Prop :=
   ∀ ⦃a b : α⦄, a ∈ O → b ∈ O → sepInv a ≤ b → UnorientedSep.mk a = UnorientedSep.mk b
 
 theorem isConsistent_def (O : Set α) : IsConsistent O =
-    (∀ ⦃a b : α⦄, a ∈ O → b ∈ O → sepInv a ≤ b → UnorientedSep.mk a = UnorientedSep.mk b) := rfl
+    (∀ ⦃a b : α⦄, a ∈ O → b ∈ O → sepInv a ≤ b → UnorientedSep.mk a = UnorientedSep.mk b) := by
+  rfl
 
 theorem isConsistent_iff {O : Set α} : IsConsistent O ↔
     ∀ ⦃a b : α⦄, a ∈ O → b ∈ O → sepInv a ≤ b → UnorientedSep.mk a = UnorientedSep.mk b := Iff.rfl
@@ -678,7 +688,8 @@ def IsStructurallySubmodular (S : Set U) : Prop :=
   ∀ ⦃a b : U⦄, a ∈ S → b ∈ S → (a ⊔ b) ∈ S ∨ (a ⊓ b) ∈ S
 
 theorem isStructurallySubmodular_def (S : Set U) :
-    IsStructurallySubmodular S = (∀ ⦃a b : U⦄, a ∈ S → b ∈ S → (a ⊔ b) ∈ S ∨ (a ⊓ b) ∈ S) := rfl
+    IsStructurallySubmodular S = (∀ ⦃a b : U⦄, a ∈ S → b ∈ S → (a ⊔ b) ∈ S ∨ (a ⊓ b) ∈ S) := by
+  rfl
 
 theorem isStructurallySubmodular_iff {S : Set U} :
     IsStructurallySubmodular S ↔ ∀ ⦃a b : U⦄, a ∈ S → b ∈ S → (a ⊔ b) ∈ S ∨ (a ⊓ b) ∈ S := Iff.rfl
@@ -690,7 +701,7 @@ def HasProfileProperty (P : Set U) : Prop :=
   ∀ ⦃a b : U⦄, a ∈ P → b ∈ P → (sepInv a ⊓ sepInv b) ∉ P
 
 theorem hasProfileProperty_def (P : Set U) :
-    HasProfileProperty P = (∀ ⦃a b : U⦄, a ∈ P → b ∈ P → (sepInv a ⊓ sepInv b) ∉ P) := rfl
+    HasProfileProperty P = (∀ ⦃a b : U⦄, a ∈ P → b ∈ P → (sepInv a ⊓ sepInv b) ∉ P) := by rfl
 
 theorem hasProfileProperty_iff {P : Set U} :
     HasProfileProperty P ↔ ∀ ⦃a b : U⦄, a ∈ P → b ∈ P → (sepInv a ⊓ sepInv b) ∉ P := Iff.rfl
@@ -700,7 +711,7 @@ def IsProfileOn (S P : Set U) : Prop :=
   IsOrientationOn S P ∧ IsConsistent P ∧ HasProfileProperty P
 
 theorem isProfileOn_def (S P : Set U) :
-    IsProfileOn S P = (IsOrientationOn S P ∧ IsConsistent P ∧ HasProfileProperty P) := rfl
+    IsProfileOn S P = (IsOrientationOn S P ∧ IsConsistent P ∧ HasProfileProperty P) := by rfl
 
 @[simp, grind =] theorem isProfileOn_iff {S P : Set U} :
     IsProfileOn S P ↔ IsOrientationOn S P ∧ IsConsistent P ∧ HasProfileProperty P := Iff.rfl
@@ -737,7 +748,7 @@ structure SepIso (α : Type*) (β : Type*) [PartialOrder α] [SepInvolution α]
   map_sepInv' : ∀ a : α, toEquiv (sepInv a) = sepInv (toEquiv a)
 
 /-- Identity separation isomorphism on `α`. -/
-def SepIso.refl (α : Type*) [PartialOrder α] [SepInvolution α] : SepIso α α :=
+@[expose] def SepIso.refl (α : Type*) [PartialOrder α] [SepInvolution α] : SepIso α α :=
   { OrderIso.refl α with map_sepInv' := fun _ ↦ rfl }
 
 section IsoBasic
@@ -761,29 +772,29 @@ instance instOrderIsoClassSepIso : OrderIsoClass (SepIso α β) α β where
 @[simp, grind =] theorem SepIso.map_sepInv (e : SepIso α β) (a : α) : e (sepInv a) = sepInv (e a) :=
   e.map_sepInv' a
 
-@[simp] theorem SepIso.refl_apply (a : α) : SepIso.refl α a = a := rfl
+@[simp] theorem SepIso.refl_apply (a : α) : SepIso.refl α a = a := by rfl
 
 /-- Inverse of a separation isomorphism. -/
-def SepIso.symm (e : SepIso α β) : SepIso β α :=
+@[expose] def SepIso.symm (e : SepIso α β) : SepIso β α :=
   { e.toRelIso.symm with
     map_sepInv' := fun b ↦ e.toEquiv.injective (by
       change e.toEquiv (e.toEquiv.symm (sepInv b)) = e.toEquiv (sepInv (e.toEquiv.symm b))
       rw [e.map_sepInv', Equiv.apply_symm_apply, Equiv.apply_symm_apply]) }
 
-@[simp] theorem SepIso.symm_symm (e : SepIso α β) : e.symm.symm = e := rfl
+@[simp] theorem SepIso.symm_symm (e : SepIso α β) : e.symm.symm = e := by rfl
 
 @[simp] theorem SepIso.symm_apply_apply (e : SepIso α β) (a : α) : e.symm (e a) = a := e.left_inv a
 
 @[simp] theorem SepIso.apply_symm_apply (e : SepIso α β) (b : β) : e (e.symm b) = b := e.right_inv b
 
 /-- Composition of separation isomorphisms `(e₂.comp e₁) a = e₂ (e₁ a)`. -/
-def SepIso.comp (e₂ : SepIso β γ) (e₁ : SepIso α β) : SepIso α γ :=
+@[expose] def SepIso.comp (e₂ : SepIso β γ) (e₁ : SepIso α β) : SepIso α γ :=
   { e₁.toRelIso.trans e₂.toRelIso with
     map_sepInv' := fun a ↦ by
       change e₂ (e₁ (sepInv a)) = sepInv (e₂ (e₁ a)); rw [e₁.map_sepInv, e₂.map_sepInv] }
 
 @[simp] theorem SepIso.comp_apply (e₂ : SepIso β γ) (e₁ : SepIso α β) (a : α) :
-    e₂.comp e₁ a = e₂ (e₁ a) := rfl
+    e₂.comp e₁ a = e₂ (e₁ a) := by rfl
 
 theorem SepIso.mem_image_iff (e : SepIso α β) {S : Set α} {a : α} :
     e a ∈ e '' S ↔ a ∈ S :=
@@ -818,7 +829,7 @@ def SepIso.mapUnoriented (e : SepIso α β) : UnorientedSep α ≃ UnorientedSep
     UnorientedSep.inductionOn s fun b ↦ congrArg UnorientedSep.mk (e.apply_symm_apply b)
 
 @[simp, grind =] theorem SepIso.mapUnoriented_mk (e : SepIso α β) (a : α) :
-    e.mapUnoriented (UnorientedSep.mk a) = UnorientedSep.mk (e a) := rfl
+    e.mapUnoriented (UnorientedSep.mk a) = UnorientedSep.mk (e a) := by rfl
 
 @[simp] theorem SepIso.mapUnoriented_symm (e : SepIso α β) :
     e.mapUnoriented.symm = e.symm.mapUnoriented :=
@@ -960,7 +971,7 @@ instance instSepInvolutionSepSub : SepInvolution (SepSub S hS) where
 
 /-- Finiteness of `SepSub S hS` from `Finite S`. -/
 instance instFiniteSepSub [Finite S] : Finite (SepSub S hS) :=
-  Finite.of_equiv S ⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.val, x.mem⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  Finite.of_equiv S ⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.val, x.mem⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Canonical map sending `UnorientedSep (SepSub S hS)` to the ambient `UnorientedSep α`. -/
 def SepSub.toAmbientUnoriented (r : UnorientedSep (SepSub S hS)) : UnorientedSep α :=
@@ -968,7 +979,7 @@ def SepSub.toAmbientUnoriented (r : UnorientedSep (SepSub S hS)) : UnorientedSep
     (by rintro x y (rfl | rfl); exacts [rfl, by rw [SepSub.sepInv_val, UnorientedSep.mk_sepInv]]) r
 
 @[simp, grind =] theorem SepSub.toAmbientUnoriented_mk (x : SepSub S hS) :
-    SepSub.toAmbientUnoriented (UnorientedSep.mk x) = UnorientedSep.mk x.val := rfl
+    SepSub.toAmbientUnoriented (UnorientedSep.mk x) = UnorientedSep.mk x.val := by rfl
 
 theorem SepSub.toAmbientUnoriented_mem (r : UnorientedSep (SepSub S hS)) :
     SepSub.toAmbientUnoriented r ∈ unorientedSet S :=
@@ -996,11 +1007,12 @@ noncomputable def SepSub.unorientedEquiv (S : Set α) (hS : IsSepClosed S) :
       fun ⟨_, a, ha, hs⟩ ↦ ⟨UnorientedSep.mk ⟨a, ha⟩, Subtype.ext hs.symm⟩⟩).symm
 
 @[simp] theorem SepSub.unorientedEquiv_symm_coe (r : UnorientedSep (SepSub S hS)) :
-    ((SepSub.unorientedEquiv S hS).symm r : UnorientedSep α) = SepSub.toAmbientUnoriented r := rfl
+    ((SepSub.unorientedEquiv S hS).symm r : UnorientedSep α) = SepSub.toAmbientUnoriented r := by
+  rfl
 
 @[simp] theorem SepSub.toAmbientUnoriented_unorientedEquiv
     (s : {s : UnorientedSep α // s ∈ unorientedSet S}) :
-    SepSub.toAmbientUnoriented (SepSub.unorientedEquiv S hS s) = s.1 :=
+    SepSub.toAmbientUnoriented (SepSub.unorientedEquiv S hS s) = s.val :=
   congrArg Subtype.val ((SepSub.unorientedEquiv S hS).symm_apply_apply s)
 
 @[simp] theorem SepSub.unorientedEquiv_mk (a : α) (ha : a ∈ S) :
@@ -1009,7 +1021,7 @@ noncomputable def SepSub.unorientedEquiv (S : Set α) (hS : IsSepClosed S) :
   (SepSub.unorientedEquiv S hS).symm.injective (Subtype.ext (by simp))
 
 @[simp] theorem SepSub.mem_unorientedEquiv_iff {s : {s : UnorientedSep α // s ∈ unorientedSet S}}
-    {x : SepSub S hS} : x ∈ SepSub.unorientedEquiv S hS s ↔ x.val ∈ s.1 := by
+    {x : SepSub S hS} : x ∈ SepSub.unorientedEquiv S hS s ↔ x.val ∈ s.val := by
   rw [← SepSub.mem_toAmbientUnoriented_iff, SepSub.toAmbientUnoriented_unorientedEquiv]
 
 @[simp] theorem SepSub.isOrientation_preimage_iff {P : Set α} (hPS : P ⊆ S) :
@@ -1028,10 +1040,10 @@ noncomputable def SepSub.unorientedEquiv (S : Set α) (hS : IsSepClosed S) :
 @[simp] theorem SepSub.distinguishes_unorientedEquiv_iff
     {s : {s : UnorientedSep α // s ∈ unorientedSet S}} {P Q : Set α} :
     Distinguishes (SepSub.unorientedEquiv S hS s)
-      {x : SepSub S hS | x.val ∈ P} {x : SepSub S hS | x.val ∈ Q} ↔ Distinguishes s.1 P Q :=
+      {x : SepSub S hS | x.val ∈ P} {x : SepSub S hS | x.val ∈ Q} ↔ Distinguishes s.val P Q :=
   ⟨fun ⟨x, hxs, hxP, hinvQ, hne⟩ ↦ ⟨x.val, SepSub.mem_unorientedEquiv_iff.mp hxs,
     hxP, hinvQ, fun hEq ↦ hne (SepSub.ext hEq)⟩, fun ⟨a, has, haP, hinvQ, hne⟩ ↦
-    ⟨⟨a, hS.mem_of_mem_unorientedSet s.2 has⟩, SepSub.mem_unorientedEquiv_iff.mpr has,
+    ⟨⟨a, hS.mem_of_mem_unorientedSet s.property has⟩, SepSub.mem_unorientedEquiv_iff.mpr has,
       haP, hinvQ, fun hEq ↦ hne (congrArg SepSub.val hEq)⟩⟩
 end SubInvolution
 
@@ -1066,7 +1078,7 @@ instance instPartialOrderSepSub : PartialOrder (SepSub S hS) where
 @[simp] theorem SepSub.isNested_unorientedEquiv_iff
     {s₁ s₂ : {s : UnorientedSep α // s ∈ unorientedSet S}} :
     (SepSub.unorientedEquiv S hS s₁).IsNested (SepSub.unorientedEquiv S hS s₂) ↔
-      s₁.1.IsNested s₂.1 := by
+      s₁.val.IsNested s₂.val := by
   rw [← SepSub.isNested_toAmbientUnoriented_iff,
     SepSub.toAmbientUnoriented_unorientedEquiv, SepSub.toAmbientUnoriented_unorientedEquiv]
 

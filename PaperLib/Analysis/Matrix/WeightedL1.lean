@@ -41,6 +41,12 @@ H-matrices over seminormed rings, normed division rings, complete normed fields,
   `Matrix.weightedL1ColSum_relaxedJacobi_eq`, `Matrix.weightedL1OpNorm_relaxedJacobi_eq`,
   `Matrix.exists_weightedL1OpNorm_lt_one_and_one_lt_maxColL1Norm`,
   `Matrix.exists_isHMatrix_jacobiIter_left_vs_right_separation`.
+
+## References
+
+* Andreas Frommer, Daniel B. Szyld, *On the Convergence of Randomized and Greedy Relaxation
+  Schemes for Solving Nonsingular Linear Systems of Equations*, arXiv:2209.03757 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -609,7 +615,7 @@ theorem isGLB_weightedL1OpNorm_perronRoot [SeminormedAddCommGroup E] (A : Matrix
 theorem sInf_weightedL1OpNorm_eq_perronRoot [SeminormedAddCommGroup E] (A : Matrix ι ι E) :
     sInf ((fun u ↦ weightedL1OpNorm u A) '' {u : ι → ℝ | ∀ i, 0 < u i}) =
       perronRoot A.entrywiseAbs :=
-  (isGLB_weightedL1OpNorm_perronRoot A).csInf_eq ⟨_, fun _ ↦ 1, fun _ ↦ zero_lt_one, rfl⟩
+  (isGLB_weightedL1OpNorm_perronRoot A).sInf_eq
 
 end SpectralAndLeftPerron
 

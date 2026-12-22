@@ -12,7 +12,8 @@ import Mathlib.NumberTheory.ModularForms.JacobiTheta.TwoVariable
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
+import Mathlib.Analysis.Fourier.PoissonSummation
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
@@ -58,6 +59,11 @@ This module develops two complementary modular transformation laws:
 - `ModularForm.posDef_diag_two_offDiag_one`, `ModularForm.det_diag_two_offDiag_one`: positivity
   and determinant $d + 1$ of the $A_d$ root-lattice Gram matrix $(1 + \mathbf{1}\mathbf{1}^t)$,
   together with concrete dimension-$0$, -$1$, and -$2$ verification checks.
+
+## References
+
+* G. Shibukawa, S. Tsuchimi, *A generalization of Zwegers' multivariable $μ$-function*,
+  arXiv:2503.11955 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -662,7 +668,7 @@ private lemma eq_of_real_eq_pi_fin {d : ℕ} {F₁ F₂ : (Fin d → ℂ) → �
     (hR : ∀ w : Fin d → ℝ, F₁ (fun i ↦ (w i : ℂ)) = F₂ (fun i ↦ (w i : ℂ))) :
     F₁ = F₂ := by
   let P : ℕ → Prop := fun m ↦ ∀ u : Fin d → ℂ,
-    (∀ i : Fin d, m ≤ i.1 → (u i).im = 0) → F₁ u = F₂ u
+    (∀ i : Fin d, m ≤ i.val → (u i).im = 0) → F₁ u = F₂ u
   have hP0 : P 0 := fun u hu ↦ by
     rw [show u = fun i ↦ ((u i).re : ℂ) from funext fun i ↦ Complex.ext rfl (hu i (Nat.zero_le _))]
     exact hR (fun i ↦ (u i).re)

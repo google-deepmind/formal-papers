@@ -133,19 +133,19 @@ theorem pow_mod_cycleLen {α : Type*} [Finite α] (p : Equiv.Perm α) (x : α) (
 
 /-- The map `i ↦ (p ^ i.1) x` on `Fin (cycleLen p x)` is injective. -/
 theorem pow_injOn_fin_cycleLen {α : Type*} [Finite α] (p : Equiv.Perm α) (x : α) :
-    Function.Injective (fun i : Fin (cycleLen p x) ↦ (p ^ i.1) x) := by
+    Function.Injective (fun i : Fin (cycleLen p x) ↦ (p ^ i.val) x) := by
   intro i j hij
   by_contra hne
-  have hne' : i.1 ≠ j.1 := fun h ↦ hne (Fin.ext h)
+  have hne' : i.val ≠ j.val := fun h ↦ hne (Fin.ext h)
   rcases lt_or_gt_of_ne hne' with hlt | hgt
-  · have hmul : (p ^ i.1) ((p ^ (j.1 - i.1)) x) = (p ^ i.1) x := by
+  · have hmul : (p ^ i.val) ((p ^ (j.val - i.val)) x) = (p ^ i.val) x := by
       rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le (Nat.le_of_lt hlt)]
       exact hij.symm
-    exact cycleLen_minimal p x (by omega) (by omega) ((p ^ i.1).injective hmul)
-  · have hmul : (p ^ j.1) ((p ^ (i.1 - j.1)) x) = (p ^ j.1) x := by
+    exact cycleLen_minimal p x (by omega) (by omega) ((p ^ i.val).injective hmul)
+  · have hmul : (p ^ j.val) ((p ^ (i.val - j.val)) x) = (p ^ j.val) x := by
       rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le (Nat.le_of_lt hgt)]
       exact hij
-    exact cycleLen_minimal p x (by omega) (by omega) ((p ^ j.1).injective hmul)
+    exact cycleLen_minimal p x (by omega) (by omega) ((p ^ j.val).injective hmul)
 
 /-- `cycleLen p x` equals the cardinality of the `p`-orbit of `x`. -/
 theorem cycleLen_eq_card_orbit {α : Type*} [Fintype α] (p : Equiv.Perm α)
@@ -154,10 +154,10 @@ theorem cycleLen_eq_card_orbit {α : Type*} [Fintype α] (p : Equiv.Perm α)
       Quotient.mk (orbitSetoid p) y = Quotient.mk (orbitSetoid p) x)).card := by
   let S : Finset α := Finset.univ.filter (fun y : α ↦
     Quotient.mk (orbitSetoid p) y = Quotient.mk (orbitSetoid p) x)
-  have hmem : ∀ i : Fin (cycleLen p x), (p ^ i.1) x ∈ S := fun i ↦
+  have hmem : ∀ i : Fin (cycleLen p x), (p ^ i.val) x ∈ S := fun i ↦
     Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      Quotient.sound (((sameCycle_iff_exists_nat_pow p x ((p ^ i.1) x)).mpr ⟨i.1, rfl⟩).symm)⟩
-  have hbij : Function.Bijective (fun i : Fin (cycleLen p x) ↦ (⟨(p ^ i.1) x, hmem i⟩ : S)) := by
+      Quotient.sound (((sameCycle_iff_exists_nat_pow p x ((p ^ i.val) x)).mpr ⟨i.val, rfl⟩).symm)⟩
+  have hbij : Function.Bijective (fun i : Fin (cycleLen p x) ↦ (⟨(p ^ i.val) x, hmem i⟩ : S)) := by
     constructor
     · intro i j hij
       exact pow_injOn_fin_cycleLen p x (congrArg Subtype.val hij)
@@ -611,33 +611,37 @@ noncomputable def CombMap.restrictComp (M : CombMap) (c₀ : M.Dart) : CombMap :
     { Dart := CompDart M c₀
       Iso := Empty
       α :=
-        { toFun := fun x ↦ ⟨M.α x.1, Relation.EqvGen.trans _ _ _
-              (Relation.EqvGen.symm _ _ (Relation.EqvGen.rel x.1 (M.α x.1) (Or.inl rfl))) x.2⟩
-          invFun := fun x ↦ ⟨M.α x.1, Relation.EqvGen.trans _ _ _
-              (Relation.EqvGen.symm _ _ (Relation.EqvGen.rel x.1 (M.α x.1) (Or.inl rfl))) x.2⟩
-          left_inv := fun x ↦ Subtype.ext (M.α_involution x.1)
-          right_inv := fun x ↦ Subtype.ext (M.α_involution x.1) }
+        { toFun := fun x ↦ ⟨M.α x.val, Relation.EqvGen.trans _ _ _
+              (Relation.EqvGen.symm _ _ (Relation.EqvGen.rel x.val (M.α x.val)
+                  (Or.inl rfl))) x.property⟩
+          invFun := fun x ↦ ⟨M.α x.val, Relation.EqvGen.trans _ _ _
+              (Relation.EqvGen.symm _ _ (Relation.EqvGen.rel x.val (M.α x.val)
+                  (Or.inl rfl))) x.property⟩
+          left_inv := fun x ↦ Subtype.ext (M.α_involution x.val)
+          right_inv := fun x ↦ Subtype.ext (M.α_involution x.val) }
       σ :=
-        { toFun := fun x ↦ ⟨M.σ x.1, Relation.EqvGen.trans _ _ _
-              (Relation.EqvGen.symm _ _ (Relation.EqvGen.rel x.1 (M.σ x.1) (Or.inr rfl))) x.2⟩
-          invFun := fun x ↦ ⟨M.σ.symm x.1, Relation.EqvGen.trans _ _ _
-              (Relation.EqvGen.rel (M.σ.symm x.1) x.1 (Or.inr (M.σ.apply_symm_apply x.1))) x.2⟩
-          left_inv := fun x ↦ Subtype.ext (M.σ.symm_apply_apply x.1)
-          right_inv := fun x ↦ Subtype.ext (M.σ.apply_symm_apply x.1) }
-      α_involution := fun x ↦ Subtype.ext (M.α_involution x.1)
-      α_no_fix := fun x h ↦ M.α_no_fix x.1 (congrArg Subtype.val h) }
+        { toFun := fun x ↦ ⟨M.σ x.val, Relation.EqvGen.trans _ _ _
+              (Relation.EqvGen.symm _ _ (Relation.EqvGen.rel x.val (M.σ x.val)
+                  (Or.inr rfl))) x.property⟩
+          invFun := fun x ↦ ⟨M.σ.symm x.val, Relation.EqvGen.trans _ _ _
+              (Relation.EqvGen.rel (M.σ.symm x.val) x.val (Or.inr
+                  (M.σ.apply_symm_apply x.val))) x.property⟩
+          left_inv := fun x ↦ Subtype.ext (M.σ.symm_apply_apply x.val)
+          right_inv := fun x ↦ Subtype.ext (M.σ.apply_symm_apply x.val) }
+      α_involution := fun x ↦ Subtype.ext (M.α_involution x.val)
+      α_no_fix := fun x h ↦ M.α_no_fix x.val (congrArg Subtype.val h) }
 
 /-- Underlying dart of `(M.restrictComp c₀).α x`. -/
 @[simp] theorem CombMap.restrictComp_α_val (M : CombMap) (c₀ : M.Dart)
-    (x : (M.restrictComp c₀).Dart) : ((M.restrictComp c₀).α x).1 = M.α x.1 := rfl
+    (x : (M.restrictComp c₀).Dart) : ((M.restrictComp c₀).α x).val = M.α x.val := rfl
 
 /-- Underlying dart of `(M.restrictComp c₀).σ x`. -/
 @[simp] theorem CombMap.restrictComp_σ_val (M : CombMap) (c₀ : M.Dart)
-    (x : (M.restrictComp c₀).Dart) : ((M.restrictComp c₀).σ x).1 = M.σ x.1 := rfl
+    (x : (M.restrictComp c₀).Dart) : ((M.restrictComp c₀).σ x).val = M.σ x.val := rfl
 
 /-- Underlying dart of `(M.restrictComp c₀).φ x`. -/
 @[simp] theorem CombMap.restrictComp_φ_val (M : CombMap) (c₀ : M.Dart)
-    (x : (M.restrictComp c₀).Dart) : ((M.restrictComp c₀).φ x).1 = M.φ x.1 := rfl
+    (x : (M.restrictComp c₀).Dart) : ((M.restrictComp c₀).φ x).val = M.φ x.val := rfl
 
 /-- `M.restrictComp c₀` has empty `Iso`. -/
 theorem CombMap.restrictComp_isEmpty_iso (M : CombMap) (c₀ : M.Dart) :
@@ -649,8 +653,8 @@ theorem CombMap.restrictComp_numComps (M : CombMap) (c₀ : M.Dart) :
     (M.restrictComp c₀).numComps = 1 := by
   have hall : ∀ (x y : (M.restrictComp c₀).Dart), (M.restrictComp c₀).compSetoid.r x y := by
     intro x y
-    have hxy : M.compSetoid.r x.1 y.1 :=
-      Relation.EqvGen.trans _ _ _ x.2 (Relation.EqvGen.symm _ _ y.2)
+    have hxy : M.compSetoid.r x.val y.val :=
+      Relation.EqvGen.trans _ _ _ x.property (Relation.EqvGen.symm _ _ y.property)
     have hgen : ∀ u v : M.Dart, M.compSetoid.r u v →
         ∀ (hu : M.compSetoid.r u c₀) (hv : M.compSetoid.r v c₀),
           (M.restrictComp c₀).compSetoid.r (⟨u, hu⟩ : (M.restrictComp c₀).Dart)
@@ -672,7 +676,7 @@ theorem CombMap.restrictComp_numComps (M : CombMap) (c₀ : M.Dart) :
         intro hu hw
         have hv : M.compSetoid.r v c₀ := Relation.EqvGen.trans _ _ _ hvw hw
         exact Relation.EqvGen.trans _ _ _ (ih1 hu hv) (ih2 hv hw)
-    exact hgen x.1 y.1 hxy x.2 y.2
+    exact hgen x.val y.val hxy x.property y.property
   have hsub : Subsingleton (Quotient (M.restrictComp c₀).compSetoid) :=
     ⟨fun q₁ q₂ ↦ Quotient.inductionOn₂ q₁ q₂ fun x y ↦ Quotient.sound (hall x y)⟩
   have hne : Nonempty (Quotient (M.restrictComp c₀).compSetoid) :=
@@ -683,9 +687,9 @@ theorem CombMap.restrictComp_numComps (M : CombMap) (c₀ : M.Dart) :
 /-- Face cycle relation on `M.restrictComp c₀` matches `M.φ.SameCycle`. -/
 theorem CombMap.restrictComp_φ_sameCycle (M : CombMap) (c₀ : M.Dart)
     (x y : (M.restrictComp c₀).Dart) :
-    (M.restrictComp c₀).φ.SameCycle x y ↔ M.φ.SameCycle x.1 y.1 := by
+    (M.restrictComp c₀).φ.SameCycle x y ↔ M.φ.SameCycle x.val y.val := by
   have hpow : ∀ (k : ℕ) (z : (M.restrictComp c₀).Dart),
-      (((M.restrictComp c₀).φ ^ k) z).1 = (M.φ ^ k) z.1 := by
+      (((M.restrictComp c₀).φ ^ k) z).val = (M.φ ^ k) z.val := by
     intro k z
     induction k with
     | zero => rfl
@@ -730,17 +734,17 @@ theorem CombMap.restrictComp_eulerChar_of_two_comps (M : CombMap) (hiso : IsEmpt
   let e : M.Dart ≃ M₁.Dart ⊕ M₂.Dart :=
     { toFun := fun x ↦ if hx : M.compSetoid.r x c₁ then Sum.inl ⟨x, hx⟩
         else Sum.inr ⟨x, (hcover x).resolve_left hx⟩
-      invFun := fun s ↦ match s with | Sum.inl x => x.1 | Sum.inr x => x.1
+      invFun := fun s ↦ match s with | Sum.inl x => x.val | Sum.inr x => x.val
       left_inv := fun x ↦ by dsimp only; split_ifs <;> rfl
       right_inv := fun s ↦ by
         cases s with
         | inl x =>
           dsimp only
-          simp only [x.2, ↓reduceDIte]
+          simp only [x.property, ↓reduceDIte]
           rfl
         | inr x =>
-          have hnot : ¬ M.compSetoid.r x.1 c₁ := fun h ↦
-            hsep (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.symm _ _ h) x.2)
+          have hnot : ¬ M.compSetoid.r x.val c₁ := fun h ↦
+            hsep (Relation.EqvGen.trans _ _ _ (Relation.EqvGen.symm _ _ h) x.property)
           dsimp only
           simp only [hnot, ↓reduceDIte]
           rfl }
@@ -794,7 +798,7 @@ section DeleteEdgeAction
 
 /-- Underlying dart of `(M.deleteEdge d).α x`. -/
 @[simp] theorem deleteEdge_α_val (M : CombMap) (d : M.Dart) (x : (M.deleteEdge d).Dart) :
-    ((M.deleteEdge d).α x).1.1 = M.α x.1.1 := rfl
+    ((M.deleteEdge d).α x).val.val = M.α x.val.val := rfl
 
 private def delEquiv (M : CombMap) (d : M.Dart) :
     (M.deleteEdge d).Dart ≃ {x : {y : M.Dart // y ≠ d} // x ≠ ⟨M.α d, M.α_no_fix d⟩} :=
@@ -803,21 +807,21 @@ private def delEquiv (M : CombMap) (d : M.Dart) :
 
 /-- Underlying dart of `(M.deleteEdge d).σ x`. -/
 theorem deleteEdge_σ_val (M : CombMap) (d : M.Dart) (x : (M.deleteEdge d).Dart) :
-    ((M.deleteEdge d).σ x).1.1 =
-      let s₁ := if M.σ x.1.1 = d then M.σ d else M.σ x.1.1
+    ((M.deleteEdge d).σ x).val.val =
+      let s₁ := if M.σ x.val.val = d then M.σ d else M.σ x.val.val
       if s₁ = M.α d then (if M.σ (M.α d) = d then M.σ d else M.σ (M.α d)) else s₁ := by
   let σ₁ := puncturePerm M.σ d
   let ad : {y : M.Dart // y ≠ d} := ⟨M.α d, M.α_no_fix d⟩
-  change ((puncturePerm σ₁ ad) (delEquiv M d x)).1.1 = _
-  have hdel : (delEquiv M d x).1 = x.1 := rfl
+  change ((puncturePerm σ₁ ad) (delEquiv M d x)).val.val = _
+  have hdel : (delEquiv M d x).val = x.val := rfl
   rw [puncturePerm_val_apply, hdel]
-  by_cases h : σ₁ x.1 = ad
-  · have hval : (if M.σ x.1.1 = d then M.σ d else M.σ x.1.1) = M.α d := by
+  by_cases h : σ₁ x.val = ad
+  · have hval : (if M.σ x.val.val = d then M.σ d else M.σ x.val.val) = M.α d := by
       have := congrArg Subtype.val h
       rwa [puncturePerm_val_apply] at this
     simp only [h, ↓reduceIte, hval]
     rw [puncturePerm_val_apply]
-  · have hval : (if M.σ x.1.1 = d then M.σ d else M.σ x.1.1) ≠ M.α d := by
+  · have hval : (if M.σ x.val.val = d then M.σ d else M.σ x.val.val) ≠ M.α d := by
       intro heq; apply h; apply Subtype.ext; rw [puncturePerm_val_apply]; exact heq
     simp only [h, ↓reduceIte, hval]
     rw [puncturePerm_val_apply]
@@ -834,22 +838,23 @@ private lemma deleteEdge_φ_eq_puncture_aux (M : CombMap) (d : M.Dart) :
     simp [ψ, CombMap.φ_apply, Equiv.Perm.mul_apply, M.α_involution]
   have hψad : ψ (M.α d) = M.σ (M.α d) := by
     simp [ψ, CombMap.φ_apply, Equiv.Perm.mul_apply]
-  have hψx : ψ x.1.1 = M.σ (M.α x.1.1) := by
-    simp [ψ, CombMap.φ_apply, Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne x.1.2 x.2]
-  have hαx_ne_d : M.α x.1.1 ≠ d := fun h ↦ x.2 (by
+  have hψx : ψ x.val.val = M.σ (M.α x.val.val) := by
+    simp [ψ, CombMap.φ_apply, Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne x.val.property
+        x.property]
+  have hαx_ne_d : M.α x.val.val ≠ d := fun h ↦ x.property (by
     have h' := congrArg M.α h; rwa [M.α_involution] at h')
-  have hαx_ne_ad : M.α x.1.1 ≠ M.α d := fun h ↦ x.1.2 (M.α.injective h)
+  have hαx_ne_ad : M.α x.val.val ≠ M.α d := fun h ↦ x.val.property (M.α.injective h)
   apply Subtype.ext
   apply Subtype.ext
   change ((puncturePerm (puncturePerm M.σ d) ad)
-      ⟨⟨M.α x.1.1, hαx_ne_d⟩, fun h ↦ hαx_ne_ad (congrArg Subtype.val h)⟩).1.1 =
-    ((puncturePerm ψ₁ ad) ⟨x.1, fun h ↦ x.2 (congrArg Subtype.val h)⟩).1.1
+      ⟨⟨M.α x.val.val, hαx_ne_d⟩, fun h ↦ hαx_ne_ad (congrArg Subtype.val h)⟩).val.val =
+    ((puncturePerm ψ₁ ad) ⟨x.val, fun h ↦ x.property (congrArg Subtype.val h)⟩).val.val
   rw [puncturePerm_val_apply, puncturePerm_val_apply]
-  have hL : puncturePerm M.σ d ⟨M.α x.1.1, hαx_ne_d⟩ = ψ₁ x.1 := by
+  have hL : puncturePerm M.σ d ⟨M.α x.val.val, hαx_ne_d⟩ = ψ₁ x.val := by
     apply Subtype.ext
     rw [puncturePerm_val_apply, puncturePerm_val_apply, hψx, hψd]
   rw [hL]
-  by_cases h : ψ₁ x.1 = ad
+  by_cases h : ψ₁ x.val = ad
   · simp only [h, ↓reduceIte]
     rw [puncturePerm_val_apply, puncturePerm_val_apply]
     dsimp only [ad]
@@ -858,56 +863,57 @@ private lemma deleteEdge_φ_eq_puncture_aux (M : CombMap) (d : M.Dart) :
 
 /-- Explicit dart-level formula for `(M.deleteEdge d).φ`. -/
 theorem deleteEdge_φ_val (M : CombMap) (d : M.Dart) (x : (M.deleteEdge d).Dart) :
-    ((M.deleteEdge d).φ x).1.1 =
-      let p₁ := if M.φ x.1.1 = d then M.φ (M.α d) else M.φ x.1.1
+    ((M.deleteEdge d).φ x).val.val =
+      let p₁ := if M.φ x.val.val = d then M.φ (M.α d) else M.φ x.val.val
       if p₁ = M.α d then (if M.φ d = d then M.φ (M.α d) else M.φ d) else p₁ := by
-  have hφ := congrArg (fun f ↦ (f x).1.1) (deleteEdge_φ_eq_puncture_aux M d)
+  have hφ := congrArg (fun f ↦ (f x).val.val) (deleteEdge_φ_eq_puncture_aux M d)
   rw [hφ]
   let ψ := M.φ * Equiv.swap d (M.α d)
   let ψ₁ := puncturePerm ψ d
   let ad : {y : M.Dart // y ≠ d} := ⟨M.α d, M.α_no_fix d⟩
   have hψd : ψ d = M.φ (M.α d) := by simp [ψ, Equiv.Perm.mul_apply]
   have hψad : ψ (M.α d) = M.φ d := by simp [ψ, Equiv.Perm.mul_apply]
-  have hψx : ψ x.1.1 = M.φ x.1.1 := by
-    simp [ψ, Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne x.1.2 x.2]
-  change ((puncturePerm ψ₁ ad) (delEquiv M d x)).1.1 = _
-  have hdel : (delEquiv M d x).1 = x.1 := rfl
+  have hψx : ψ x.val.val = M.φ x.val.val := by
+    simp [ψ, Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne x.val.property x.property]
+  change ((puncturePerm ψ₁ ad) (delEquiv M d x)).val.val = _
+  have hdel : (delEquiv M d x).val = x.val := rfl
   rw [puncturePerm_val_apply, hdel]
-  by_cases h : ψ₁ x.1 = ad
-  · have hval : (if M.φ x.1.1 = d then M.φ (M.α d) else M.φ x.1.1) = M.α d := by
+  by_cases h : ψ₁ x.val = ad
+  · have hval : (if M.φ x.val.val = d then M.φ (M.α d) else M.φ x.val.val) = M.α d := by
       have := congrArg Subtype.val h
       rwa [puncturePerm_val_apply, hψx, hψd] at this
     simp only [h, ↓reduceIte, hval]
     rw [puncturePerm_val_apply, hψad, hψd]
-  · have hval : (if M.φ x.1.1 = d then M.φ (M.α d) else M.φ x.1.1) ≠ M.α d := by
+  · have hval : (if M.φ x.val.val = d then M.φ (M.α d) else M.φ x.val.val) ≠ M.α d := by
       intro heq; apply h; apply Subtype.ext; rw [puncturePerm_val_apply, hψx, hψd]; exact heq
     simp only [h, ↓reduceIte, hval]
     rw [puncturePerm_val_apply, hψx, hψd]
 
 /-- `(M.deleteEdge d).φ x` agrees with `M.φ x` when `M.φ x ∉ {d, M.α d}`. -/
 theorem deleteEdge_φ_eq_of_ne (M : CombMap) (d : M.Dart) (x : (M.deleteEdge d).Dart)
-    (h1 : M.φ x.1.1 ≠ d) (h2 : M.φ x.1.1 ≠ M.α d) :
-    ((M.deleteEdge d).φ x).1.1 = M.φ x.1.1 := by
+    (h1 : M.φ x.val.val ≠ d) (h2 : M.φ x.val.val ≠ M.α d) :
+    ((M.deleteEdge d).φ x).val.val = M.φ x.val.val := by
   rw [deleteEdge_φ_val]
   simp only [h1, h2, ↓reduceIte]
 
 /-- `(M.deleteEdge d).φ x` equals `M.φ (M.α d)` when `M.φ x = d` and `M.φ (M.α d) ≠ M.α d`. -/
 theorem deleteEdge_φ_of_eq_d (M : CombMap) (d : M.Dart) (x : (M.deleteEdge d).Dart)
-    (h1 : M.φ x.1.1 = d) (h2 : M.φ (M.α d) ≠ M.α d) :
-    ((M.deleteEdge d).φ x).1.1 = M.φ (M.α d) := by
+    (h1 : M.φ x.val.val = d) (h2 : M.φ (M.α d) ≠ M.α d) :
+    ((M.deleteEdge d).φ x).val.val = M.φ (M.α d) := by
   rw [deleteEdge_φ_val]
   simp only [h1, h2, ↓reduceIte]
 
 /-- `(M.deleteEdge d).φ x` equals `M.φ d` when `M.φ x = M.α d` and `M.φ d ≠ d`. -/
 theorem deleteEdge_φ_of_eq_ad (M : CombMap) (d : M.Dart) (x : (M.deleteEdge d).Dart)
-    (h1 : M.φ x.1.1 = M.α d) (h2 : M.φ d ≠ d) :
-    ((M.deleteEdge d).φ x).1.1 = M.φ d := by
+    (h1 : M.φ x.val.val = M.α d) (h2 : M.φ d ≠ d) :
+    ((M.deleteEdge d).φ x).val.val = M.φ d := by
   rw [deleteEdge_φ_val]
   simp only [h1, M.α_no_fix d, h2, ↓reduceIte]
 
 /-- Cycle relation for `(M.deleteEdge d).φ` in terms of `M.φ * Equiv.swap d (M.α d)`. -/
 theorem deleteEdge_φ_sameCycle_iff (M : CombMap) (d : M.Dart) (x y : (M.deleteEdge d).Dart) :
-    (M.deleteEdge d).φ.SameCycle x y ↔ (M.φ * Equiv.swap d (M.α d)).SameCycle x.1.1 y.1.1 := by
+    (M.deleteEdge d).φ.SameCycle x y ↔
+        (M.φ * Equiv.swap d (M.α d)).SameCycle x.val.val y.val.val := by
   let ψ := M.φ * Equiv.swap d (M.α d)
   let ψ₁ := puncturePerm ψ d
   let ad : {y : M.Dart // y ≠ d} := ⟨M.α d, M.α_no_fix d⟩
@@ -1012,32 +1018,32 @@ theorem compSetoid_all (M : CombMap) (hiso : IsEmpty M.Iso) (hconn : M.numComps 
 
 /-- Cyclic successor permutation on `Fin m` for `0 < m`. -/
 def nextFin {m : ℕ} (hm : 0 < m) : Equiv.Perm (Fin m) where
-  toFun i := ⟨(i.1 + 1) % m, Nat.mod_lt _ hm⟩
-  invFun i := ⟨(i.1 + m - 1) % m, Nat.mod_lt _ hm⟩
+  toFun i := ⟨(i.val + 1) % m, Nat.mod_lt _ hm⟩
+  invFun i := ⟨(i.val + m - 1) % m, Nat.mod_lt _ hm⟩
   left_inv i := by
     apply Fin.ext; dsimp only
-    rcases Nat.lt_or_ge (i.1 + 1) m with h | h
-    · rw [Nat.mod_eq_of_lt h, show i.1 + 1 + m - 1 = i.1 + m by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
-    · have hi : i.1 + 1 = m := by omega
+    rcases Nat.lt_or_ge (i.val + 1) m with h | h
+    · rw [Nat.mod_eq_of_lt h, show i.val + 1 + m - 1 = i.val + m by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
+    · have hi : i.val + 1 = m := by omega
       rw [hi, Nat.mod_self, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]; omega
   right_inv i := by
     apply Fin.ext; dsimp only
-    rcases Nat.eq_zero_or_pos i.1 with h0 | hpos
+    rcases Nat.eq_zero_or_pos i.val with h0 | hpos
     · rw [h0, Nat.zero_add, Nat.mod_eq_of_lt (show m - 1 < m by omega),
         show m - 1 + 1 = m by omega, Nat.mod_self]
-    · rw [show i.1 + m - 1 = (i.1 - 1) + m by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt (show i.1 - 1 < m by omega),
-        show i.1 - 1 + 1 = i.1 by omega, Nat.mod_eq_of_lt i.2]
+    · rw [show i.val + m - 1 = (i.val - 1) + m by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt (show i.val - 1 < m by omega),
+        show i.val - 1 + 1 = i.val by omega, Nat.mod_eq_of_lt i.isLt]
 
 /-- Iterating `nextFin hm` adds `k` modulo `m`. -/
 theorem nextFin_pow {m : ℕ} (hm : 0 < m) (k : ℕ) (i : Fin m) :
-    ((nextFin hm ^ k) i).1 = (i.1 + k) % m := by
+    ((nextFin hm ^ k) i).val = (i.val + k) % m := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply]
-    change (((nextFin hm ^ k) i).1 + 1) % m = (i.1 + (k + 1)) % m
+    change (((nextFin hm ^ k) i).val + 1) % m = (i.val + (k + 1)) % m
     rw [ih, Nat.mod_add_mod, Nat.add_assoc]
 
 /-- Planar `m`-gon combinatorial map (`2m` darts `Fin m × Bool`, two faces, `m` vertices). -/
@@ -1095,25 +1101,25 @@ theorem CombMap.polygon_φ_sameCycle_iff (m : ℕ) (hm : 0 < m) (x y : Fin m × 
   rw [sameCycle_iff_exists_nat_pow]
   cases b₁ <;> cases b₂
   · simp only [iff_true]
-    refine ⟨(i.1 + m - j.1) % m, ?_⟩
+    refine ⟨(i.val + m - j.val) % m, ?_⟩
     rw [hpowF]
     congr 1
-    apply (nextFin hm ^ ((i.1 + m - j.1) % m)).injective
+    apply (nextFin hm ^ ((i.val + m - j.val) % m)).injective
     rw [← Equiv.Perm.mul_apply, show (nextFin hm).symm = (nextFin hm)⁻¹ from rfl, inv_pow,
       mul_inv_cancel, Equiv.Perm.coe_one, id_eq]
     apply Fin.ext
-    rw [nextFin_pow, Nat.add_mod_mod, show j.1 + (i.1 + m - j.1) = i.1 + m by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+    rw [nextFin_pow, Nat.add_mod_mod, show j.val + (i.val + m - j.val) = i.val + m by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
   · simp only [Bool.false_eq_true, iff_false, not_exists]
     intro k hk; rw [hpowF] at hk; cases hk
   · simp only [Bool.true_eq_false, iff_false, not_exists]
     intro k hk; rw [CombMap.polygon_φ_pow_true] at hk; cases hk
   · simp only [iff_true]
-    refine ⟨(j.1 + m - i.1) % m, ?_⟩
+    refine ⟨(j.val + m - i.val) % m, ?_⟩
     rw [CombMap.polygon_φ_pow_true]
     congr 1; apply Fin.ext
-    rw [nextFin_pow, Nat.add_mod_mod, show i.1 + (j.1 + m - i.1) = j.1 + m by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt j.2]
+    rw [nextFin_pow, Nat.add_mod_mod, show i.val + (j.val + m - i.val) = j.val + m by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
 
 /-- Connectivity, planarity, and exterior cycle length of `CombMap.polygon`. -/
 theorem CombMap.polygon_invariants (m : ℕ) (hm : 0 < m) :
@@ -1203,7 +1209,7 @@ theorem CombMap.polygon_invariants (m : ℕ) (hm : 0 < m) :
       by_contra hlt
       have h1 := pow_cycleLen M.φ (⟨0, hm⟩, true)
       rw [hpow0] at h1
-      have h2 : cycleLen M.φ (⟨0, hm⟩, true) % m = 0 := congrArg (fun z : Fin m × Bool ↦ z.1.1) h1
+      have h2 : cycleLen M.φ (⟨0, hm⟩, true) % m = 0 := congrArg (fun z : Fin m × Bool ↦ z.1.val) h1
       rw [Nat.mod_eq_of_lt (by omega)] at h2
       have hpos := cycleLen_pos M.φ (⟨0, hm⟩, true)
       omega

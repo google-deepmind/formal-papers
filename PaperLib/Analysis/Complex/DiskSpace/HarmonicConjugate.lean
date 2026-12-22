@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Harmonic.Analytic
 
 import PaperLib.Analysis.Complex.BorelCaratheodory
 import PaperLib.Analysis.Complex.DiskSpace.RadialDensity
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Harmonic.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.MeasureTheory.Integral.Circle.Haar
@@ -77,6 +78,11 @@ uniform continuity:
   `Complex.harmonicLiftDilateH2`, `Complex.hasSum_taylorCoeff_sq_harmonicLift_dilate`,
   `Complex.abs_harmonicConjugate_le_of_harmonicRadialMean_two`,
   `Complex.tendstoLocallyUniformlyOn_harmonicConjugate_via_h2`
+
+## References
+
+* C. Pandis, *Some results of topological genericity*, arXiv:2309.15042 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

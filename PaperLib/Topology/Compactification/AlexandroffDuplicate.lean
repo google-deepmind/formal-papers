@@ -50,6 +50,8 @@ Hausdorff ($T_2$), and compactness properties. All results are proved under stan
   Berlin, 1989 (ISBN 3-88538-006-4), Example 3.1.26.
 - J. R. Porter and R. G. Woods, *Extensions and Absolutes of Hausdorff Spaces*, Springer-Verlag,
   New York, 1988 (DOI: `10.1007/978-1-4612-3712-9`).
+* Sagarmoy Bag, Ram Chandra Manna, Sourav Kanti Patra, *$Ps$-normal and $Ps$-Tychonoff spaces*,
+  arXiv:1907.08762 (2019) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -131,7 +133,7 @@ private lemma mem_of_inl_mem_image_union_inr {U S : Set X} {x : X}
 
 end Carrier
 
-/-! ### Alexandroff duplicate topology (`\label{def:alexandroff-duplicate}`) -/
+/-! ### Alexandroff duplicate topology -/
 
 section Topology
 
@@ -206,7 +208,7 @@ theorem isOpen_basic_nhds_inl [T1Space X] {U : Set X} (hU : IsOpen U) (x : X) :
       fun y hy _ ↦ Or.inr ⟨y, hy, rfl⟩⟩
 
 /-! ### Embeddings of primary and duplicate copies
-(`\label{prop:alexandroff-duplicate-embeddings}`) -/
+-/
 
 /-- The primary inclusion `inl : X → AlexandroffDuplicate X` is a closed embedding. -/
 theorem isClosedEmbedding_inl : IsClosedEmbedding (inl : X → AlexandroffDuplicate X) where
@@ -247,7 +249,7 @@ theorem isOpen_range_inr : IsOpen (Set.range (inr : X → AlexandroffDuplicate X
   rw [← Set.image_univ]
   exact isOpen_image_inr Set.univ
 
-/-! ### Separation and compactness (`\label{thm:alexandroff-duplicate-separation-compactness}`) -/
+/-! ### Separation and compactness -/
 
 /-- If $X$ is $T_1$, then `AlexandroffDuplicate X` is $T_1$. -/
 instance instT1Space [T1Space X] : T1Space (AlexandroffDuplicate X) where

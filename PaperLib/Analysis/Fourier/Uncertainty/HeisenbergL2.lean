@@ -7,8 +7,13 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
-import TauCeti.Analysis.Fourier.L2Multiplier
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+import TauCeti.Analysis.Fourier.L2Multiplier.L1
+import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -34,6 +39,11 @@ $L^2(E, \mathbb{C})$ and $L^1 \cap L^2$.
 * `MeasureTheory.directional_heisenberg_uncertainty_of_integrable`: $L^1 \cap L^2$ function-level
   directional Heisenberg–Pauli–Weyl uncertainty inequality for $\mathcal{F}f$.
 * `MeasureTheory.directional_heisenberg_eq_gaussian_L2`: Gaussian saturation witness on $L^2$.
+
+## References
+
+* K. R. W. Jones, *On Quantization, the Generalized Schr\"odinger Equation and Classical
+  Mechanics*, arXiv:1212.6784 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -135,7 +145,7 @@ private theorem integral_mul_eq_neg_integral_mul_lineDerivOp
       exact ((ψ.smooth 1).differentiable one_ne_zero (t • e + y)).hasFDerivAt.comp_hasDerivAt t hc'
     have hint_mul {g : E → ℂ} (hg : MemLp g 2 volume) (φ : 𝓢(E, ℂ)) :
         Integrable (fun x : E ↦ g x * φ x) volume :=
-      (memLp_one_iff_integrable.mp (hg.smul (φ.memLp 2 volume))).congr
+      (memLp_one_iff_integrable.mp (hg.smul (φ.memLp 2 two_ne_zero volume))).congr
         (Filter.Eventually.of_forall fun x ↦ by simp [smul_eq_mul])
     have hint_cdfψ : Integrable (fun x : E ↦ c⁻¹ • df x * ψ x) volume :=
       ((hint_mul hdf₂ ψ).smul c⁻¹).congr (Filter.Eventually.of_forall fun x ↦ by
@@ -477,14 +487,8 @@ private theorem directional_heisenberg_centered_of_hasDerivAt_line {e : E} (he :
 
 private lemma memLp_convolution_lsmul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {k : E → ℝ} (hk : Integrable k volume) {g : E → F} (hg : MemLp g 2 volume) :
-    MemLp (k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] g) 2 volume := by
-  refine memLp_iff.mpr ?_
-  have h1 := eLpNorm_convolution_le (ContinuousLinearMap.lsmul ℝ ℝ)
-    hk.aestronglyMeasurable hg.aestronglyMeasurable (p := 2) (by norm_num)
-  have hL : ‖ContinuousLinearMap.lsmul ℝ ℝ (E := F)‖ₑ ≤ 1 := by
-    rw [← ofReal_norm]; exact ENNReal.ofReal_le_one.2 ContinuousLinearMap.opNorm_lsmul_le
-  exact lt_of_le_of_lt h1 (ENNReal.mul_lt_top (ENNReal.mul_lt_top (lt_of_le_of_lt hL (by simp))
-    (memLp_one_iff_integrable.mpr hk).eLpNorm_lt_top) hg.eLpNorm_lt_top)
+    MemLp (k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] g) 2 volume :=
+  hk.memLp_convolution (ContinuousLinearMap.lsmul ℝ ℝ) hg (by norm_num)
 
 private lemma norm_toLp_convolution_prob_le {k : E → ℝ} (hk_nn : ∀ x, 0 ≤ k x)
     (hk_int : Integrable k volume) (hk1 : ∫ x : E, k x = 1) {g : E → ℝ}
@@ -678,7 +682,7 @@ private lemma freq_moment_convolution_bump_le (ρ : ContDiffBump (0 : E))
       fun ξ : E ↦ σ ξ * ⇑(𝓕 f : Lp ℂ 2 (volume : Measure E)) ξ := by
     rw [← hT_eq, Lp.fourier_fourierMultiplierCLM]
     filter_upwards [Lp.coeFn_lpSMul (r := 2) (σ.toLp ∞ volume) (𝓕 f),
-      σ.coeFn_toLp ∞ volume] with ξ h1 h2
+      σ.coeFn_toLp (p := ∞) ENNReal.top_ne_zero volume] with ξ h1 h2
     rw [h1, Pi.smul_apply', h2, smul_eq_mul]
   obtain ⟨dh, hdh_mem, hdh_deriv⟩ := hasDerivAt_convolution_bump ρ f e
   refine integral_mono_ae
@@ -950,14 +954,17 @@ theorem directional_heisenberg_eq_gaussian_L2 {a : ℝ} (ha : 0 < a) {e : E} (he
   set gs : 𝓢(E, ℂ) := SchwartzMap.gaussian (V := E) (b := (a : ℂ)) (by simpa using ha)
   set g : Lp ℂ 2 (volume : Measure E) := gs.toLp 2 volume
   have h1 : ∫ x : E, ‖g x‖ ^ 2 = ∫ x : E, ‖gs x‖ ^ 2 :=
-    integral_congr_ae ((gs.coeFn_toLp 2 volume).mono fun _ h ↦ by dsimp only; rw [h])
+    integral_congr_ae ((gs.coeFn_toLp (p := 2) two_ne_zero volume).mono fun _ h ↦ by
+      dsimp only; rw [h])
   have h2 : ∫ x : E, ⟪x, e⟫ ^ 2 * ‖g x‖ ^ 2 = ∫ x : E, ⟪x, e⟫ ^ 2 * ‖gs x‖ ^ 2 :=
-    integral_congr_ae ((gs.coeFn_toLp 2 volume).mono fun _ h ↦ by dsimp only; rw [h])
+    integral_congr_ae ((gs.coeFn_toLp (p := 2) two_ne_zero volume).mono fun _ h ↦ by
+      dsimp only; rw [h])
   have h3 : ∫ ξ : E, ⟪ξ, e⟫ ^ 2 * ‖⇑(𝓕 g : Lp ℂ 2 (volume : Measure E)) ξ‖ ^ 2 =
       ∫ ξ : E, ⟪ξ, e⟫ ^ 2 * ‖𝓕 gs ξ‖ ^ 2 := by
     rw [show (𝓕 g : Lp ℂ 2 (volume : Measure E)) = (𝓕 gs).toLp 2 volume from
       SchwartzMap.toLp_fourier_eq gs]
-    exact integral_congr_ae (((𝓕 gs).coeFn_toLp 2 volume).mono fun _ h ↦ by dsimp only; rw [h])
+    exact integral_congr_ae (((𝓕 gs).coeFn_toLp (p := 2) two_ne_zero volume).mono fun _ h ↦ by
+      dsimp only; rw [h])
   exact ⟨h1 ▸ SchwartzMap.integral_norm_gaussian_sq_pos ha,
     by rw [h1, h2, h3]; exact SchwartzMap.directional_heisenberg_eq_gaussian ha he⟩
 

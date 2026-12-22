@@ -48,6 +48,7 @@ depth `≤ K` is invariant under such a `RankGameInvariant`.
   pp. 281–316, 2017.
 * M. Lichter, *Separating Rank Logic from Polynomial Time*, Journal of the ACM **70**(2),
   pp. 14:1–14:53, 2023, DOI `10.1145/3572916`.
+* Anatole Dahan, *Group Order Logic*, arXiv:2505.15359 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

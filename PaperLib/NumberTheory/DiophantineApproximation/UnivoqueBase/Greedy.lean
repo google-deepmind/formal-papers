@@ -34,6 +34,11 @@ and univoque bases $\mathcal{U}(M)$.
   `greedyExp_eq_quasiGreedyExp_of_mem_univoqueBases`:
   lexicographic characterizations of $\mathcal{U}'_{M,q}$ and $\mathcal{U}(M)$
   (`thm:univoque-lex`), plus non-vacuity and sharpness witnesses.
+
+## References
+
+* Derong Kong, Wenxia Li, Fan Lü, Martijn de Vries, *Univoque bases and Hausdorff dimensions*,
+  arXiv:1606.03791 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,8 +230,8 @@ theorem piBase_lt_of_isGreedySeq_of_toLex_lt {M : ℕ} {q : ℝ} (hq : 1 < q)
       lt_of_lt_of_le (by simpa [shiftSeq_iterate] using hlt_m) (Fin.le_last _)
     have h_m_le := shift_le_piBase_one_of_quasiGreedy hq hpi_β hβ_le (hβ_le _ hm_lt)
     have hdiff_m := piBase_sub_eq_of_first_diff hq (c := shiftSeq^[n + 1] β) (d := β) hpre_m
-    have hm_real : ((shiftSeq^[n + 1] β m).1 : ℝ) + 1 ≤ ((β m).1 : ℝ) := by
-      exact_mod_cast (hlt_m : (shiftSeq^[n + 1] β m).1 + 1 ≤ (β m).1)
+    have hm_real : ((shiftSeq^[n + 1] β m).val : ℝ) + 1 ≤ ((β m).val : ℝ) := by
+      exact_mod_cast (hlt_m : (shiftSeq^[n + 1] β m).val + 1 ≤ (β m).val)
     have hcomp : shiftSeq^[m + 1] (shiftSeq^[n + 1] β) = shiftSeq^[m + (n + 1) + 1] β := by
       rw [← Function.iterate_add_apply]; congr 1; omega
     have hnum_le : 0 ≤ piBase q (shiftSeq^[m + 1] β) := piBase_nonneg (by linarith) _
@@ -882,11 +887,11 @@ theorem isInfiniteSeq_greedyExp_iff {M : ℕ} (hM : 0 < M) :
 
 private lemma fin_val_sub_one_real {M : ℕ} {a : Fin (M + 1)} (ha : 0 < a) :
     ((a - 1 : Fin (M + 1)) : ℝ) = (a : ℝ) - 1 := by
-  have ha_pos : 0 < a.1 := ha
+  have ha_pos : 0 < a.val := ha
   have hM : 0 < M := by have := a.isLt; omega
   have h1 : ((1 : Fin (M + 1)) : ℕ) = 1 := Nat.mod_eq_of_lt (Nat.succ_lt_succ hM)
   have hfin : (1 : Fin (M + 1)) ≤ a := by rw [Fin.le_def, h1]; exact ha_pos
-  have hnat : ((a - 1 : Fin (M + 1)) : ℕ) = a.1 - 1 := by rw [Fin.sub_val_of_le hfin, h1]
+  have hnat : ((a - 1 : Fin (M + 1)) : ℕ) = a.val - 1 := by rw [Fin.sub_val_of_le hfin, h1]
   rw [hnat, Nat.cast_sub ha_pos, Nat.cast_one]
 
 /-- When `greedyExp M q = appendZeroSeq w` with nonempty `w` and `0 < w.getLast hw`,
@@ -1002,7 +1007,7 @@ theorem quasiGreedyExp_eq_periodicSeq_of_appendZeroSeq {M : ℕ} (hM : 0 < M) {q
               simp only [w', wordPred_getElem]; split_ifs with h1 h2
               · exact le_rfl
               · rw [Fin.le_def]; exact_mod_cast (by linarith [fin_val_sub_one_real h2] :
-                    ((w[k + (r + 1)] - 1 : Fin (M + 1)).1 : ℝ) ≤ (w[k + (r + 1)].1 : ℝ))
+                    ((w[k + (r + 1)] - 1 : Fin (M + 1)).val : ℝ) ≤ (w[k + (r + 1)].val : ℝ))
               · exact le_rfl
             dsimp only [Pi.toLex_apply]; rw [shiftSeq_iterate, hα_lt k (by omega)]
             exact lt_of_le_of_lt hαrk hlt_k
@@ -1021,7 +1026,7 @@ theorem quasiGreedyExp_eq_periodicSeq_of_appendZeroSeq {M : ℕ} (hM : 0 < M) {q
               have hpos_last : 0 < w[w.length - 1] := by simpa [List.getLast_eq_getElem] using hlast
               rw [ite_eq_left hpos_last, Fin.lt_def]; exact_mod_cast (by
                 linarith [fin_val_sub_one_real hpos_last] :
-                  ((w[w.length - 1] - 1 : Fin (M + 1)).1 : ℝ) < (w[w.length - 1].1 : ℝ))
+                  ((w[w.length - 1] - 1 : Fin (M + 1)).val : ℝ) < (w[w.length - 1].val : ℝ))
             dsimp only [Pi.toLex_apply]
             rw [shiftSeq_iterate, hidx, hα_lt (L - 1) (by omega), ← hbL']; exact hαrL
       · have hper : shiftSeq^[w.length] α = α := by
@@ -1200,7 +1205,7 @@ private lemma mem_univoqueCodeSet_of_shift_piBase_lt_one {M : ℕ} {q : ℝ} (hq
   · exact hne (toLex.injective heq).symm
   · have h2' : ∀ n, reflectSeq d n < Fin.last M → piBase q (shiftSeq^[n + 1] (reflectSeq d)) < 1 :=
       fun n hn ↦ h2 n (by
-        have hrev : (reflectSeq d n).1 < M := hn; have hdn_lt : (d n).1 < M + 1 := (d n).isLt
+        have hrev : (reflectSeq d n).val < M := hn; have hdn_lt : (d n).val < M + 1 := (d n).isLt
         rw [reflectSeq_apply, Fin.val_rev] at hrev; rw [Fin.lt_def, Fin.val_zero]; omega)
     exact piBase_ne_of_toLex_lt_of_shift_lt hq1 (toLex_reflectSeq_lt_iff.mpr hgt) h2'
       (by simp only [piBase_reflect hq1, he])
@@ -1363,13 +1368,13 @@ theorem mem_univoqueBases_iff_shift {M : ℕ} (hM : 0 < M) {q : ℝ} (hq1 : 1 < 
       · exact Fin.pos_iff_ne_zero.mpr hz0
     have href0 : reflectSeq (quasiGreedyExp M q) 0 < Fin.last M := by
       have hlt_M := (quasiGreedyExp M q 0).isLt
-      have h0_nat : 0 < (quasiGreedyExp M q 0).1 := hα0_pos
+      have h0_nat : 0 < (quasiGreedyExp M q 0).val := hα0_pos
       rw [reflectSeq_apply, Fin.lt_def, Fin.val_rev, Fin.val_last]; omega
     have h2 : ∀ n ≥ 1, toLex (reflectSeq (quasiGreedyExp M q)) <
         toLex (shiftSeq^[n] (quasiGreedyExp M q)) := fun n hn ↦ by
       have hlt := shift_lt_of_step (fun d _ ↦ hα_le d) ⟨0, hn, href0⟩ (fun k hk ↦ by
         have hpos : 0 < quasiGreedyExp M q k := by
-          have hk' : (reflectSeq (quasiGreedyExp M q) k).1 < M := hk
+          have hk' : (reflectSeq (quasiGreedyExp M q) k).val < M := hk
           have hlt_M := (quasiGreedyExp M q k).isLt
           rw [reflectSeq_apply, Fin.val_rev] at hk'; rw [Fin.lt_def, Fin.val_zero]; omega
         rw [← reflectSeq_shift_iterate]; nth_rw 2 [← reflectSeq_reflectSeq (quasiGreedyExp M q)]

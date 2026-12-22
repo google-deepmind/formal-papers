@@ -57,6 +57,8 @@ logarithms modulo `2 ^ k`:
 - M. B. Nathanson, *Elementary Methods in Number Theory*, Section 3.2.
 - A. Fit-Florea and D. W. Matula, *Modular Multiplicative Inverse and Discrete Logarithm Modulo
   `2 ^ k`*, IEEE ARITH (2004).
+* Bianca Sosnovski, *Semi-primitive roots and the discrete logarithm module $2^k$*,
+  arXiv:2211.09163 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

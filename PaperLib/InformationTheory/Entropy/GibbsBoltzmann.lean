@@ -53,6 +53,11 @@ variational principle.
   `InformationTheory.pmfShannonEntropyReal_eq_logPartitionFn_add_mul_energy_iff`,
   `InformationTheory.exists_bool_boltzmannPMF_strict_entropy`: discrete Gibbs free-energy bound,
   unique canonical maximizer characterization, and non-degenerate two-state witness.
+
+## References
+
+* Vudtiwat Ngampruetikorn, David J. Schwab, *Random-Energy Secret Sharing via Extreme Synergy*,
+  arXiv:2309.14047 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

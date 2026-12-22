@@ -75,6 +75,11 @@ finite probability distributions:
   `Optimization.iSup_phiDivAmbiguityBall_eq_iInf_phiDivDualObj`,
   `Optimization.iSup_phiDivAmbiguityBall_eq_iInf_phiDivDualObj_of_zero`,
   `Optimization.pearsonChiSq_strong_duality_witness`.
+
+## References
+
+* Giorgio Costa, Garud N. Iyengar, *Distributionally Robust End-to-End Portfolio Construction*,
+  arXiv:2206.05134 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -263,19 +268,19 @@ theorem posFenchelConjugate_def (φ : ℝ → EReal) (s : ℝ) :
 /-- Supremum representation of `Optimization.posFenchelConjugate` over `{w : ℝ // 0 ≤ w}`. -/
 theorem posFenchelConjugate_eq_iSup (φ : ℝ → EReal) (s : ℝ) :
     posFenchelConjugate φ s =
-      ⨆ w : {w : ℝ // 0 ≤ w}, ((w.1 * s : ℝ) : EReal) - φ w.1 := by
+      ⨆ w : {w : ℝ // 0 ≤ w}, ((w.val * s : ℝ) : EReal) - φ w.val := by
   refine le_antisymm ?_ ?_
   · rw [posFenchelConjugate_def]
     refine TauCeti.fenchelConjugate_le (LinearMap.mul ℝ ℝ) fun w ↦ ?_
     by_cases hw : 0 ≤ w
     · rw [LinearMap.mul_apply', posExtend_of_nonneg φ hw]
-      exact le_iSup (fun x : {w : ℝ // 0 ≤ w} ↦ ((x.1 * s : ℝ) : EReal) - φ x.1) ⟨w, hw⟩
+      exact le_iSup (fun x : {w : ℝ // 0 ≤ w} ↦ ((x.val * s : ℝ) : EReal) - φ x.val) ⟨w, hw⟩
     · have hlt : w < 0 := not_le.mp hw
       rw [posExtend_of_neg φ hlt, EReal.sub_top]
       exact bot_le
   · refine iSup_le fun w ↦ ?_
-    have h := TauCeti.sub_le_fenchelConjugate (LinearMap.mul ℝ ℝ) (posExtend φ) w.1 s
-    simpa [posFenchelConjugate_def, w.2] using h
+    have h := TauCeti.sub_le_fenchelConjugate (LinearMap.mul ℝ ℝ) (posExtend φ) w.val s
+    simpa [posFenchelConjugate_def, w.property] using h
 
 /-- Fenchel–Young lower bound for `Optimization.posFenchelConjugate` at `0 ≤ w`. -/
 theorem mul_sub_le_posFenchelConjugate (φ : ℝ → EReal) {w : ℝ} (hw : 0 ≤ w) (s : ℝ) :
@@ -288,7 +293,7 @@ theorem posFenchelConjugate_le_iff {φ : ℝ → EReal} {s : ℝ} {a : EReal} :
     posFenchelConjugate φ s ≤ a ↔
       ∀ w : ℝ, 0 ≤ w → ((w * s : ℝ) : EReal) - φ w ≤ a := by
   rw [posFenchelConjugate_eq_iSup, iSup_le_iff]
-  exact ⟨fun h w hw ↦ h ⟨w, hw⟩, fun h w ↦ h w.1 w.2⟩
+  exact ⟨fun h w hw ↦ h ⟨w, hw⟩, fun h w ↦ h w.val w.property⟩
 
 /-- Monotonicity of `Optimization.posFenchelConjugate φ` on `ℝ`. -/
 theorem monotone_posFenchelConjugate (φ : ℝ → EReal) : Monotone (posFenchelConjugate φ) := by
@@ -321,12 +326,12 @@ section PosPerspConjugate
 /-- Extended-real perspective conjugate of `φ` restricted to `[0, ∞)`:
 `⨆ s : {s : ℝ // 0 ≤ s ∧ φ s ≠ ⊤}, ((s.1 * w - lam * (φ s.1).toReal : ℝ) : EReal)`. -/
 noncomputable def posPerspConjugate (φ : ℝ → EReal) (lam w : ℝ) : EReal :=
-  ⨆ s : {s : ℝ // 0 ≤ s ∧ φ s ≠ ⊤}, ((s.1 * w - lam * (φ s.1).toReal : ℝ) : EReal)
+  ⨆ s : {s : ℝ // 0 ≤ s ∧ φ s ≠ ⊤}, ((s.val * w - lam * (φ s.val).toReal : ℝ) : EReal)
 
 /-- Definitional unfolding of `Optimization.posPerspConjugate`. -/
 theorem posPerspConjugate_def (φ : ℝ → EReal) (lam w : ℝ) :
     posPerspConjugate φ lam w =
-      ⨆ s : {s : ℝ // 0 ≤ s ∧ φ s ≠ ⊤}, ((s.1 * w - lam * (φ s.1).toReal : ℝ) : EReal) :=
+      ⨆ s : {s : ℝ // 0 ≤ s ∧ φ s ≠ ⊤}, ((s.val * w - lam * (φ s.val).toReal : ℝ) : EReal) :=
   rfl
 
 /-- Pointwise lower bound on `Optimization.posPerspConjugate` from any `s ≥ 0` with `φ s ≠ ⊤`. -/
@@ -334,14 +339,14 @@ theorem le_posPerspConjugate (φ : ℝ → EReal) (lam w : ℝ) {s : ℝ} (hs0 :
     (hs_top : φ s ≠ ⊤) :
     ((s * w - lam * (φ s).toReal : ℝ) : EReal) ≤ posPerspConjugate φ lam w :=
   le_iSup (fun x : {s : ℝ // 0 ≤ s ∧ φ s ≠ ⊤} ↦
-    ((x.1 * w - lam * (φ x.1).toReal : ℝ) : EReal)) ⟨s, hs0, hs_top⟩
+    ((x.val * w - lam * (φ x.val).toReal : ℝ) : EReal)) ⟨s, hs0, hs_top⟩
 
 /-- Universal upper-bound characterization of `Optimization.posPerspConjugate`. -/
 theorem posPerspConjugate_le_iff {φ : ℝ → EReal} {lam w : ℝ} {a : EReal} :
     posPerspConjugate φ lam w ≤ a ↔
       ∀ s : ℝ, 0 ≤ s → φ s ≠ ⊤ → ((s * w - lam * (φ s).toReal : ℝ) : EReal) ≤ a := by
   rw [posPerspConjugate_def, iSup_le_iff]
-  exact ⟨fun h s hs0 hstop ↦ h ⟨s, hs0, hstop⟩, fun h s ↦ h s.1 s.2.1 s.2.2⟩
+  exact ⟨fun h s hs0 hstop ↦ h ⟨s, hs0, hstop⟩, fun h s ↦ h s.val s.property.1 s.property.2⟩
 
 /-- Monotonicity of `Optimization.posPerspConjugate φ lam` in its second argument `w`. -/
 theorem monotone_posPerspConjugate_right (φ : ℝ → EReal) (lam : ℝ) :
@@ -427,15 +432,15 @@ theorem convex_epigraph_posPerspConjugate_comp {E : Type*} [AddCommGroup E] [Mod
     Convex ℝ {p : E × ℝ | posPerspConjugate φ (lam p.1) (g p.1) ≤ (p.2 : EReal)} := by
   have hset : {p : E × ℝ | posPerspConjugate φ (lam p.1) (g p.1) ≤ (p.2 : EReal)} =
       ⋂ s : {s : ℝ // 0 ≤ s ∧ φ s ≠ ⊤},
-        {p : E × ℝ | s.1 * g p.1 - lam p.1 * (φ s.1).toReal ≤ p.2} := by
+        {p : E × ℝ | s.val * g p.1 - lam p.1 * (φ s.val).toReal ≤ p.2} := by
     ext p
     simp only [Set.mem_ofPred_eq, Set.mem_iInter, posPerspConjugate_le_iff, EReal.coe_le_coe_iff]
-    exact ⟨fun h s ↦ h s.1 s.2.1 s.2.2, fun h s hs0 hstop ↦ h ⟨s, hs0, hstop⟩⟩
+    exact ⟨fun h s ↦ h s.val s.property.1 s.property.2, fun h s hs0 hstop ↦ h ⟨s, hs0, hstop⟩⟩
   rw [hset]
   refine convex_iInter fun s p₁ hp₁ p₂ hp₂ a b ha hb hab ↦ ?_
-  change s.1 * g p₁.1 - lam p₁.1 * (φ s.1).toReal ≤ p₁.2 at hp₁
-  change s.1 * g p₂.1 - lam p₂.1 * (φ s.1).toReal ≤ p₂.2 at hp₂
-  change s.1 * g (a • p₁.1 + b • p₂.1) - lam (a • p₁.1 + b • p₂.1) * (φ s.1).toReal ≤
+  change s.val * g p₁.1 - lam p₁.1 * (φ s.val).toReal ≤ p₁.2 at hp₁
+  change s.val * g p₂.1 - lam p₂.1 * (φ s.val).toReal ≤ p₂.2 at hp₂
+  change s.val * g (a • p₁.1 + b • p₂.1) - lam (a • p₁.1 + b • p₂.1) * (φ s.val).toReal ≤
     a * p₁.2 + b * p₂.2
   have hlam : lam (a • p₁.1 + b • p₂.1) = a * lam p₁.1 + b * lam p₂.1 := by
     have hline : a • p₁.1 + b • p₂.1 = AffineMap.lineMap p₁.1 p₂.1 b := by
@@ -444,8 +449,8 @@ theorem convex_epigraph_posPerspConjugate_comp {E : Type*} [AddCommGroup E] [Mod
       show (1 : ℝ) - b = a by linarith, smul_eq_mul, smul_eq_mul, add_comm]
   have hg_le : g (a • p₁.1 + b • p₂.1) ≤ a * g p₁.1 + b * g p₂.1 := by
     simpa [smul_eq_mul] using hg.2 (Set.mem_univ p₁.1) (Set.mem_univ p₂.1) ha hb hab
-  have hmul_le : s.1 * g (a • p₁.1 + b • p₂.1) ≤ a * (s.1 * g p₁.1) + b * (s.1 * g p₂.1) := by
-    nlinarith [s.2.1]
+  have hmul_le : s.val * g (a • p₁.1 + b • p₂.1) ≤ a * (s.val * g p₁.1) + b * (s.val * g p₂.1) := by
+    nlinarith [s.property.1]
   have hpa := mul_le_mul_of_nonneg_left hp₁ ha
   have hpb := mul_le_mul_of_nonneg_left hp₂ hb
   rw [hlam]
@@ -1015,26 +1020,26 @@ private lemma exists_dual_separator_of_pos {φ : ℝ → EReal}
   rw [phiDivDualObj_apply]
   let S : Type := {s : ℝ // 0 ≤ s ∧ φ s ≠ ⊤}
   have hS_rew : ∀ j : ι, (q j : EReal) * posPerspConjugate φ lamStar (u j - xiStar) =
-      ⨆ s : S, ((q j * (s.1 * (u j - xiStar) - lamStar * (φ s.1).toReal) : ℝ) : EReal) :=
+      ⨆ s : S, ((q j * (s.val * (u j - xiStar) - lamStar * (φ s.val).toReal) : ℝ) : EReal) :=
       fun j ↦ by
     refine le_antisymm ?_ ?_
     · rw [coe_mul_le_iff_le_coe_inv_mul (hq_pos j), posPerspConjugate_le_iff]
       intro s hs0 hstop
       rw [← coe_mul_le_iff_le_coe_inv_mul (hq_pos j), ← EReal.coe_mul]
       exact le_iSup (fun x : S ↦
-        ((q j * (x.1 * (u j - xiStar) - lamStar * (φ x.1).toReal) : ℝ) : EReal))
+        ((q j * (x.val * (u j - xiStar) - lamStar * (φ x.val).toReal) : ℝ) : EReal))
         ⟨s, hs0, hstop⟩
     · refine iSup_le fun s ↦ ?_
       rw [EReal.coe_mul]
       exact mul_le_mul_of_nonneg_left
-        (le_posPerspConjugate φ lamStar (u j - xiStar) s.2.1 s.2.2)
+        (le_posPerspConjugate φ lamStar (u j - xiStar) s.property.1 s.property.2)
         (EReal.coe_nonneg.mpr (hq_pos j).le)
   simp_rw [hS_rew]
   refine finset_sum_iSup_le_of_forall_choice ⟨1, zero_le_one, by simp [hφ1]⟩ Finset.univ
-    (fun j (s : S) ↦ q j * (s.1 * (u j - xiStar) - lamStar * (φ s.1).toReal))
+    (fun j (s : S) ↦ q j * (s.val * (u j - xiStar) - lamStar * (φ s.val).toReal))
     (xiStar + δ * lamStar) vStar fun s ↦ ?_
-  let p : ι → ℝ := fun j ↦ q j * (s j).1
-  have hp_div : ∀ j, p j / q j = (s j).1 := fun j ↦ by
+  let p : ι → ℝ := fun j ↦ q j * (s j).val
+  have hp_div : ∀ j, p j / q j = (s j).val := fun j ↦ by
     have hne := (hq_pos j).ne'; dsimp [p]; field_simp
   have hdiv_gamma : 0 ≤ xiStar * ((∑ j, p j) - 1) +
       lamStar * ((∑ j, q j * (φ (p j / q j)).toReal) - δ) +
@@ -1043,8 +1048,8 @@ private lemma exists_dual_separator_of_pos {φ : ℝ → EReal}
         β * ((∑ j, q j * (φ (p j / q j)).toReal) - δ) +
         γ * (vStar - (∑ j, p j * u j)) :=
       nonneg_of_forall_pos_add_mul_nonneg (b := γ) fun t₂ ht₂ ↦ by
-        have hle := hsep p 0 t₂ (fun j ↦ mul_nonneg (hq_pos j).le (s j).2.1)
-          (fun j ↦ (hp_div j) ▸ (s j).2.2) le_rfl ht₂
+        have hle := hsep p 0 t₂ (fun j ↦ mul_nonneg (hq_pos j).le (s j).property.1)
+          (fun j ↦ (hp_div j) ▸ (s j).property.2) le_rfl ht₂
         linarith
     have hmul := mul_nonneg (inv_nonneg.mpr hγ_pos.le) hlim
     have hrew : γ⁻¹ * (α * ((∑ j, p j) - 1) +
@@ -1055,7 +1060,7 @@ private lemma exists_dual_separator_of_pos {φ : ℝ → EReal}
           (vStar - (∑ j, p j * u j)) := by
       have hne : γ ≠ 0 := hγ_pos.ne'; dsimp [lamStar, xiStar]; field_simp
     rwa [hrew] at hmul
-  have hterm : ∀ j, q j * ((s j).1 * (u j - xiStar) - lamStar * (φ (s j).1).toReal) =
+  have hterm : ∀ j, q j * ((s j).val * (u j - xiStar) - lamStar * (φ (s j).val).toReal) =
       p j * u j - xiStar * p j - lamStar * (q j * (φ (p j / q j)).toReal) := fun j ↦ by
     rw [hp_div j]; dsimp [p]; ring
   simp_rw [hterm, Finset.sum_sub_distrib, ← Finset.mul_sum]

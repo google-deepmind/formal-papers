@@ -33,6 +33,11 @@ witnesses under standard Lean axioms.
   `sign_cov_pinning_le`.
 - `exists_fin_two_indep_sign_zero_mutualInfo_cov`,
   `exists_fin_two_corr_sign_unpinned_two_pinned_zero`.
+
+## References
+
+* Vishesh Jain, Ashwin Sah, Mehtaab Sawhney, *Optimal minimization of the covariance loss*,
+  arXiv:2205.01773 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,29 +128,29 @@ section CoordRestrictDefs
 /-- Coordinate restriction of an indexed family `X : ι → Ω → α` to a finite subset `S : Finset ι`,
 sending `ω : Ω` to `fun k : S ↦ X k.1 ω`. -/
 def coordRestrict {ι Ω α : Type*} (X : ι → Ω → α) (S : Finset ι) (ω : Ω) : S → α :=
-  fun k ↦ X k.1 ω
+  fun k ↦ X k.val ω
 
 /-- Definitional unfolding of `coordRestrict`. -/
 lemma coordRestrict_def {ι Ω α : Type*} (X : ι → Ω → α) (S : Finset ι) :
-    coordRestrict X S = fun ω (k : S) ↦ X k.1 ω := by rfl
+    coordRestrict X S = fun ω (k : S) ↦ X k.val ω := by rfl
 
 @[simp, grind =]
 theorem coordRestrict_apply {ι Ω α : Type*} (X : ι → Ω → α) (S : Finset ι) (ω : Ω) (k : S) :
-    coordRestrict X S ω k = X k.1 ω := by rfl
+    coordRestrict X S ω k = X k.val ω := by rfl
 
 /-- Coordinate restriction `coordRestrict X S` is measurable when every coordinate `X i` is
 measurable. -/
 theorem _root_.Measurable.coordRestrict {ι Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
     {X : ι → Ω → α} (hX : ∀ i, Measurable (X i)) (S : Finset ι) :
     Measurable (coordRestrict X S) :=
-  measurable_pi_iff.mpr fun k ↦ hX k.1
+  measurable_pi_iff.mpr fun k ↦ hX k.val
 
 /-- Coordinate restriction `coordRestrict X S` is `P`-a.e. measurable when every coordinate `X i`
 is `P`-a.e. measurable. -/
 theorem _root_.AEMeasurable.coordRestrict {ι Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
     {X : ι → Ω → α} {P : Measure Ω} (hX : ∀ i, AEMeasurable (X i) P) (S : Finset ι) :
     AEMeasurable (coordRestrict X S) P :=
-  AEMeasurable.of_eval fun k ↦ hX k.1
+  AEMeasurable.of_eval fun k ↦ hX k.val
 
 end CoordRestrictDefs
 
@@ -163,7 +168,7 @@ theorem condEntropyRVReal_coordRestrict_empty {U : Ω → X} (Z : ι → Ω → 
     [IsProbabilityMeasure P] (hU : AEMeasurable U P) :
     condEntropyRVReal U (coordRestrict Z (∅ : Finset ι)) P = shannonEntropyRVReal U P := by
   have heq : coordRestrict Z (∅ : Finset ι) = fun _ : Ω ↦ (default : (∅ : Finset ι) → α) := by
-    ext ω k; exact False.elim (Finset.notMem_empty _ k.2)
+    ext ω k; exact False.elim (Finset.notMem_empty _ k.property)
   rw [heq, condEntropyRVReal_const_right _ hU]
 
 /-- Conditional mutual information given `coordRestrict Z ∅` reduces to unconditional mutual
@@ -216,8 +221,9 @@ theorem condMutualInfoRVReal_coordRestrict_univ [Fintype ι] [DecidableEq ι] {Z
 private def insertCoordMeasurableEquiv [DecidableEq ι] {S : Finset ι} {j : ι} (hj : j ∉ S) :
     (↥(insert j S) → α) ≃ᵐ α × (↥S → α) where
   toFun f := (f ⟨j, Finset.mem_insert_self j S⟩,
-    fun k ↦ f ⟨k.1, Finset.mem_insert_of_mem k.2⟩)
-  invFun p k := if h : k.1 = j then p.1 else p.2 ⟨k.1, (Finset.mem_insert.mp k.2).resolve_left h⟩
+    fun k ↦ f ⟨k.val, Finset.mem_insert_of_mem k.property⟩)
+  invFun p k := if h : k.val =
+      j then p.1 else p.2 ⟨k.val, (Finset.mem_insert.mp k.property).resolve_left h⟩
   left_inv f := by
     ext ⟨k, hk⟩
     by_cases h : k = j
@@ -230,14 +236,17 @@ private def insertCoordMeasurableEquiv [DecidableEq ι] {S : Finset ι} {j : ι}
     (measurable_pi_iff.mpr fun k ↦ measurable_pi_apply _)
   measurable_invFun := measurable_pi_iff.mpr fun k ↦ by
     dsimp only [Equiv.coe_fn_symm_mk]
-    by_cases h : k.1 = j
+    by_cases h : k.val = j
     · have heq : (fun p : α × (↥S → α) ↦
-          if h' : k.1 = j then p.1 else p.2 ⟨k.1, (Finset.mem_insert.mp k.2).resolve_left h'⟩) =
+          if h' : k.val =
+              j then p.1 else p.2 ⟨k.val, (Finset.mem_insert.mp k.property).resolve_left h'⟩) =
           Prod.fst := by ext p; simp [h]
       rw [heq]; exact measurable_fst
     · have heq : (fun p : α × (↥S → α) ↦
-          if h' : k.1 = j then p.1 else p.2 ⟨k.1, (Finset.mem_insert.mp k.2).resolve_left h'⟩) =
-          (fun f : ↥S → α ↦ f ⟨k.1, (Finset.mem_insert.mp k.2).resolve_left h⟩) ∘ Prod.snd := by
+          if h' : k.val =
+              j then p.1 else p.2 ⟨k.val, (Finset.mem_insert.mp k.property).resolve_left h'⟩) =
+          (fun f : ↥S → α ↦ f ⟨k.val,
+              (Finset.mem_insert.mp k.property).resolve_left h⟩) ∘ Prod.snd := by
         ext p; simp [h]
       rw [heq]; exact (measurable_pi_apply _).comp measurable_snd
 
@@ -699,8 +708,8 @@ private lemma condExp_comap_coordRestrict_ae_eq {ι Ω : Type*} {m₀ : Measurab
     ext k
     have hk := congrFun hEq k
     cases h1 : w₁ k <;> cases h2 : w₂ k <;> simp [enc, signReal, h1, h2] at hk ⊢ <;> norm_num at hk
-  let G : Set Ω := {ω | ∀ k : S, X k.1 ω = 1 ∨ X k.1 ω = -1}
-  have hG_ae : ∀ᵐ ω ∂P, ω ∈ G := ae_all_iff.mpr fun k ↦ hpm k.1
+  let G : Set Ω := {ω | ∀ k : S, X k.val ω = 1 ∨ X k.val ω = -1}
+  have hG_ae : ∀ᵐ ω ∂P, ω ∈ G := ae_all_iff.mpr fun k ↦ hpm k.val
   have hG_enc : ∀ {ω : Ω}, ω ∈ G → WX ω = enc (WB ω) := fun {ω} hω ↦ by
     ext k; exact (signReal_decide_eq_of_pm (hω k)).symm
   let gX : Ω → ℝ := fun ω ↦
@@ -1007,7 +1016,7 @@ theorem exists_fin_two_corr_sign_unpinned_two_pinned_zero :
       PMF.uniformFintype_apply, Fintype.card_bool]; norm_num
   have hm_empty : MeasurableSpace.comap (coordRestrict X ∅) inferInstance = ⊥ := by
     rw [eq_bot_iff]; rintro s ⟨A, _, rfl⟩
-    let z₀ : (∅ : Finset (Fin 2)) → ℝ := fun k ↦ False.elim (Finset.notMem_empty _ k.2)
+    let z₀ : (∅ : Finset (Fin 2)) → ℝ := fun k ↦ False.elim (Finset.notMem_empty _ k.property)
     by_cases hz : z₀ ∈ A
     · rw [show coordRestrict X ∅ ⁻¹' A = Set.univ by
         ext b; simp [Subsingleton.elim (coordRestrict X ∅ b) z₀, hz]]

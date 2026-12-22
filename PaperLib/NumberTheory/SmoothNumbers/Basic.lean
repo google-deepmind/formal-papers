@@ -47,6 +47,11 @@ $R$-radical-smooth natural numbers on top of `Mathlib.NumberTheory.SmoothNumbers
   `Nat.sum_radicalSmoothIcc_rpow_neg_le_prod_inv_one_sub`,
   `Nat.smoothReciprocalSum_le_prod_inv_one_sub`: bounded smooth intervals, smooth reciprocal sums,
   and finite Euler-product upper bounds
+
+## References
+
+* Victor Y. Wang, *Prime Hasse principles via Diophantine second moments*, arXiv:2304.08674
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -432,12 +437,12 @@ theorem eq_radicalPart_and_radicalCoprimePart_of_mul_eq {R h a b : ℕ}
   have ha_eq : a = radicalPart R h := by
     refine Nat.eq_of_factorization_eq ha0.ne' (radicalPart_pos R h).ne' fun p ↦ ?_
     have hmul_fac : h.factorization p = a.factorization p + b.factorization p := by
-      rw [← hab, Nat.factorization_mul ha0.ne' hb0, Finsupp.add_apply]
+      rw [← hab, Nat.factorization_mul ha0.ne' hb0, add_apply]
     have hmul_rad : h.factorization p =
         (radicalPart R h).factorization p + (radicalCoprimePart R h).factorization p := by
       conv_lhs => rw [← radicalPart_mul_radicalCoprimePart R hh]
       rw [Nat.factorization_mul (radicalPart_pos R h).ne' (radicalCoprimePart_pos R h).ne',
-        Finsupp.add_apply]
+        add_apply]
     by_cases hp : p.Prime
     · by_cases hpR : p ∣ R
       · have hpb : ¬ p ∣ b := fun hdiv ↦

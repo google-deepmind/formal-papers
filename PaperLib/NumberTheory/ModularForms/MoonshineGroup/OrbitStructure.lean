@@ -6,7 +6,10 @@ public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 
 import Mathlib.Data.Nat.Squarefree
 import PaperLib.NumberTheory.LanglandsTrace.SelbergScattering
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.ModularInvariant
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.NielsenCore
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.FiniteIndex
 import TauCeti.Analysis.Complex.Fuchsian.ProperAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
@@ -74,7 +77,7 @@ instance discreteTopology_moonshinePSL (N : ℕ) :
       let γ : SL(2, ℤ) := ⟨M, by simpa using hM1.det_eq⟩
       refine ⟨γ, Subsingleton.elim _ _, ?_⟩
       apply eq_of_smul_eq_smul (α := ℍ); intro z
-      rw [UpperHalfPlane.glPosToPSL2R_smul, UpperHalfPlane.sl2zToPSL2R_smul]
+      rw [GLPos.toPSL_smul, UpperHalfPlane.sl2zToPSL2R_smul]
       have hEq : atkinLehnerGL 0 e M hM he.pos = mapGL ℝ γ :=
         (atkinLehnerGL_congr he1 rfl).trans (atkinLehnerGL_one_eq_mapGL γ hM1)
       change mapGL ℝ γ • z = atkinLehnerGL 0 e M hM he.pos • z
@@ -100,34 +103,34 @@ theorem gamma0PSL_le_moonshinePSL (N : ℕ) :
 
 private lemma moonshineExactDivisorHom_eq_of_glPosToPSL2R_eq {N : ℕ}
     {g₁ g₂ : moonshineGroup N}
-    (h : glPosToPSL2R ⟨g₁.1, HasDetOne.le_glPos (moonshineGroup N) g₁.2⟩ =
-        glPosToPSL2R ⟨g₂.1, HasDetOne.le_glPos (moonshineGroup N) g₂.2⟩) :
+    (h : GLPos.toPSL ⟨g₁.val, HasDetOne.le_glPos (moonshineGroup N) g₁.property⟩ =
+        GLPos.toPSL ⟨g₂.val, HasDetOne.le_glPos (moonshineGroup N) g₂.property⟩) :
     moonshineExactDivisorHom N g₁ = moonshineExactDivisorHom N g₂ := by
-  have hcent : (g₁⁻¹ * g₂ : moonshineGroup N).1 ∈ Subgroup.center (GL (Fin 2) ℝ) := by
+  have hcent : (g₁⁻¹ * g₂ : moonshineGroup N).val ∈ Subgroup.center (GL (Fin 2) ℝ) := by
     refine UpperHalfPlane.forall_smul_eq_self_iff_mem_center.mp fun z ↦ ?_
-    change (g₁.1⁻¹ * g₂.1) • z = z
+    change (g₁.val⁻¹ * g₂.val) • z = z
     rw [mul_smul, inv_smul_eq_iff]
-    have h1 := UpperHalfPlane.glPosToPSL2R_smul
-      ⟨g₁.1, HasDetOne.le_glPos (moonshineGroup N) g₁.2⟩ z
-    have h2 := UpperHalfPlane.glPosToPSL2R_smul
-      ⟨g₂.1, HasDetOne.le_glPos (moonshineGroup N) g₂.2⟩ z
-    change (⟨g₂.1, HasDetOne.le_glPos (moonshineGroup N) g₂.2⟩ : GL(2, ℝ)⁺) • z =
-      (⟨g₁.1, HasDetOne.le_glPos (moonshineGroup N) g₁.2⟩ : GL(2, ℝ)⁺) • z
+    have h1 := GLPos.toPSL_smul
+      ⟨g₁.val, HasDetOne.le_glPos (moonshineGroup N) g₁.property⟩ z
+    have h2 := GLPos.toPSL_smul
+      ⟨g₂.val, HasDetOne.le_glPos (moonshineGroup N) g₂.property⟩ z
+    change (⟨g₂.val, HasDetOne.le_glPos (moonshineGroup N) g₂.property⟩ : GL(2, ℝ)⁺) • z =
+      (⟨g₁.val, HasDetOne.le_glPos (moonshineGroup N) g₁.property⟩ : GL(2, ℝ)⁺) • z
     rw [← h1, ← h2, h]
   obtain ⟨c, hcs⟩ := Matrix.GeneralLinearGroup.center_eq_range_scalar.le hcent
   have hc2 : (c : ℝ) ^ 2 = 1 := by
     have hdet := congrArg (fun m : GL (Fin 2) ℝ ↦ (m.det : ℝ)) hcs
-    have hdet1 : ((g₁⁻¹ * g₂ : moonshineGroup N).1.det : ℝ) = 1 :=
-      congrArg Units.val (det_eq_one_of_mem_moonshineGroup (g₁⁻¹ * g₂).2)
+    have hdet1 : ((g₁⁻¹ * g₂ : moonshineGroup N).val.det : ℝ) = 1 :=
+      congrArg Units.val (det_eq_one_of_mem_moonshineGroup (g₁⁻¹ * g₂).property)
     rw [hdet1] at hdet
     simpa [sq] using hdet
   have hmem_ker : g₁⁻¹ * g₂ ∈ (moonshineExactDivisorHom N).ker := by
     rw [ker_moonshineExactDivisorHom, Subgroup.mem_subgroupOf]
     rcases sq_eq_one_iff.mp hc2 with hc1 | hc1
-    · have h1 : (g₁⁻¹ * g₂ : moonshineGroup N).1 = 1 := by
+    · have h1 : (g₁⁻¹ * g₂ : moonshineGroup N).val = 1 := by
         rw [← hcs]; apply Units.ext; ext i j; fin_cases i <;> fin_cases j <;> simp [hc1]
       rw [h1]; exact Subgroup.one_mem _
-    · have hm1 : (g₁⁻¹ * g₂ : moonshineGroup N).1 = mapGL ℝ (-1 : SL(2, ℤ)) := by
+    · have hm1 : (g₁⁻¹ * g₂ : moonshineGroup N).val = mapGL ℝ (-1 : SL(2, ℤ)) := by
         rw [← hcs]; apply Units.ext; ext i j; fin_cases i <;> fin_cases j <;> simp [hc1]
       rw [hm1]; exact Subgroup.mem_map_of_mem _ (by simp [CongruenceSubgroup.Gamma0_mem])
   rw [MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one] at hmem_ker
@@ -135,43 +138,44 @@ private lemma moonshineExactDivisorHom_eq_of_glPosToPSL2R_eq {N : ℕ}
 
 /-- Canonical surjective homomorphism from the projective moonshine group
 `(moonshineGroup N).detOnePSLImage` onto `TauCeti.Nat.ExactDivisor N`, factoring
-`moonshineExactDivisorHom N` through `glPosToPSL2R`. -/
+`moonshineExactDivisorHom N` through `Matrix.GLPos.toPSL`. -/
 noncomputable def moonshinePSLExactDivisorHom (N : ℕ) :
     (moonshineGroup N).detOnePSLImage →* TauCeti.Nat.ExactDivisor N where
   toFun p :=
-    let h := Subgroup.mem_detOnePSLImage_iff.mp p.2
+    let h := Subgroup.mem_detOnePSLImage_iff.mp p.property
     moonshineExactDivisorHom N ⟨h.choose, h.choose_spec.1⟩
   map_one' := by
-    have h := Subgroup.mem_detOnePSLImage_iff.mp (1 : (moonshineGroup N).detOnePSLImage).2
+    have h := Subgroup.mem_detOnePSLImage_iff.mp (1 : (moonshineGroup N).detOnePSLImage).property
     refine (moonshineExactDivisorHom_eq_of_glPosToPSL2R_eq (N := N)
       (g₁ := ⟨h.choose, h.choose_spec.1⟩) (g₂ := 1) ?_).trans (map_one _)
     rw [h.choose_spec.2]
-    exact (map_one glPosToPSL2R).symm
+    exact (map_one (GLPos.toPSL (n := Fin 2))).symm
   map_mul' p₁ p₂ := by
-    have h₁ := Subgroup.mem_detOnePSLImage_iff.mp p₁.2
-    have h₂ := Subgroup.mem_detOnePSLImage_iff.mp p₂.2
-    have h₁₂ := Subgroup.mem_detOnePSLImage_iff.mp (p₁ * p₂).2
+    have h₁ := Subgroup.mem_detOnePSLImage_iff.mp p₁.property
+    have h₂ := Subgroup.mem_detOnePSLImage_iff.mp p₂.property
+    have h₁₂ := Subgroup.mem_detOnePSLImage_iff.mp (p₁ * p₂).property
     let g₁ : moonshineGroup N := ⟨h₁.choose, h₁.choose_spec.1⟩
     let g₂ : moonshineGroup N := ⟨h₂.choose, h₂.choose_spec.1⟩
     let g₁₂ : moonshineGroup N := ⟨h₁₂.choose, h₁₂.choose_spec.1⟩
-    have heq : glPosToPSL2R ⟨g₁₂.1, HasDetOne.le_glPos (moonshineGroup N) g₁₂.2⟩ =
-        glPosToPSL2R ⟨(g₁ * g₂).1, HasDetOne.le_glPos (moonshineGroup N) (g₁ * g₂).2⟩ := by
-      have hm : (⟨(g₁ * g₂).1, HasDetOne.le_glPos (moonshineGroup N) (g₁ * g₂).2⟩ : GL(2, ℝ)⁺) =
-          ⟨g₁.1, HasDetOne.le_glPos (moonshineGroup N) g₁.2⟩ *
-          ⟨g₂.1, HasDetOne.le_glPos (moonshineGroup N) g₂.2⟩ := rfl
+    have heq : GLPos.toPSL ⟨g₁₂.val, HasDetOne.le_glPos (moonshineGroup N) g₁₂.property⟩ =
+        GLPos.toPSL ⟨(g₁ * g₂).val, HasDetOne.le_glPos (moonshineGroup N) (g₁ * g₂).property⟩ := by
+      have hm : (⟨(g₁ * g₂).val,
+            HasDetOne.le_glPos (moonshineGroup N) (g₁ * g₂).property⟩ : GL(2, ℝ)⁺) =
+          ⟨g₁.val, HasDetOne.le_glPos (moonshineGroup N) g₁.property⟩ *
+          ⟨g₂.val, HasDetOne.le_glPos (moonshineGroup N) g₂.property⟩ := rfl
       rw [hm, map_mul, h₁.choose_spec.2, h₂.choose_spec.2, h₁₂.choose_spec.2]; rfl
     exact (moonshineExactDivisorHom_eq_of_glPosToPSL2R_eq (N := N) (g₁ := g₁₂)
       (g₂ := g₁ * g₂) heq).trans (map_mul _ _ _)
 
 theorem moonshinePSLExactDivisorHom_glPosToPSL2R {N : ℕ} (g : moonshineGroup N) :
     moonshinePSLExactDivisorHom N
-      ⟨glPosToPSL2R ⟨g.1, HasDetOne.le_glPos (moonshineGroup N) g.2⟩,
-        Subgroup.mem_detOnePSLImage_iff.mpr ⟨g.1, g.2, rfl⟩⟩ =
+      ⟨GLPos.toPSL ⟨g.val, HasDetOne.le_glPos (moonshineGroup N) g.property⟩,
+        Subgroup.mem_detOnePSLImage_iff.mpr ⟨g.val, g.property, rfl⟩⟩ =
       moonshineExactDivisorHom N g := by
   dsimp only [moonshinePSLExactDivisorHom, MonoidHom.coe_mk, OneHom.coe_mk]
   have h := Subgroup.mem_detOnePSLImage_iff.mp
-    (Subgroup.mem_detOnePSLImage_iff.mpr ⟨g.1, g.2, rfl⟩ :
-      glPosToPSL2R ⟨g.1, HasDetOne.le_glPos (moonshineGroup N) g.2⟩ ∈
+    (Subgroup.mem_detOnePSLImage_iff.mpr ⟨g.val, g.property, rfl⟩ :
+      GLPos.toPSL ⟨g.val, HasDetOne.le_glPos (moonshineGroup N) g.property⟩ ∈
         (moonshineGroup N).detOnePSLImage)
   exact moonshineExactDivisorHom_eq_of_glPosToPSL2R_eq (g₁ := ⟨h.choose, h.choose_spec.1⟩)
     (g₂ := g) h.choose_spec.2
@@ -183,8 +187,8 @@ theorem surjective_moonshinePSLExactDivisorHom (N : ℕ) :
   have hM := TauCeti.isAtkinLehnerMatrix_atkinLehnerMatrix he
   let g : moonshineGroup N := ⟨atkinLehnerGL N e M hM he.pos,
     atkinLehnerGL_mem_moonshineGroup he M hM⟩
-  refine ⟨⟨glPosToPSL2R ⟨g.1, HasDetOne.le_glPos (moonshineGroup N) g.2⟩,
-    Subgroup.mem_detOnePSLImage_iff.mpr ⟨g.1, g.2, rfl⟩⟩, ?_⟩
+  refine ⟨⟨GLPos.toPSL ⟨g.val, HasDetOne.le_glPos (moonshineGroup N) g.property⟩,
+    Subgroup.mem_detOnePSLImage_iff.mpr ⟨g.val, g.property, rfl⟩⟩, ?_⟩
   rw [moonshinePSLExactDivisorHom_glPosToPSL2R (g := g)]
   exact moonshineExactDivisorHom_atkinLehnerGL he M hM
 
@@ -250,13 +254,13 @@ theorem moonshinePSL_normalizes_gamma0PSL (N : ℕ)
     ConjAct.ofConjAct_toConjAct, map_inv, inv_inv]
   constructor
   · intro hy
-    have hmem : (⟨g.1⁻¹ * y * g.1, gamma0PSL_le_moonshinePSL N hy⟩ :
+    have hmem : (⟨g.val⁻¹ * y * g.val, gamma0PSL_le_moonshinePSL N hy⟩ :
         (moonshineGroup N).detOnePSLImage) ∈
         ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R).subgroupOf
           (moonshineGroup N).detOnePSLImage := hy
     have hconj := hnorm.conj_mem _ hmem g
-    have hval : (g * ⟨g.1⁻¹ * y * g.1, gamma0PSL_le_moonshinePSL N hy⟩ * g⁻¹ :
-        (moonshineGroup N).detOnePSLImage).1 = y := by
+    have hval : (g * ⟨g.val⁻¹ * y * g.val, gamma0PSL_le_moonshinePSL N hy⟩ * g⁻¹ :
+        (moonshineGroup N).detOnePSLImage).val = y := by
       simp only [Subgroup.coe_mul, InvMemClass.coe_inv]; group
     simpa [Subgroup.mem_subgroupOf, hval] using hconj
   · intro hy
@@ -266,16 +270,10 @@ theorem moonshinePSL_normalizes_gamma0PSL (N : ℕ)
     have hconj := hnorm.conj_mem _ hmem g⁻¹
     simpa [Subgroup.mem_subgroupOf] using hconj
 
-private lemma glPosToPSL2R_smul_onePoint_of_det_eq_one {h : GL (Fin 2) ℝ}
-    (hdet : (h.det : ℝ) = 1) (hh : h ∈ GL(2, ℝ)⁺) (x : OnePoint ℝ) :
-    glPosToPSL2R ⟨h, hh⟩ • x = h • x := by
-  rw [glPosToPSL2R_apply, OnePoint.pslMk_smul]
-  have hmap : mapGL ℝ (glPosToSL2R ⟨h, hh⟩) = h := by
-    apply Units.ext
-    ext i j
-    simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix, glPosToSL2R_coe_matrix, hdet]
-  change (mapGL ℝ (glPosToSL2R ⟨h, hh⟩) : GL (Fin 2) ℝ) • x = h • x
-  rw [hmap]
+private lemma glPosToPSL2R_smul_onePoint {h : GL (Fin 2) ℝ}
+    (hh : h ∈ GL(2, ℝ)⁺) (x : OnePoint ℝ) :
+    GLPos.toPSL ⟨h, hh⟩ • x = h • x := by
+  rw [← Matrix.ProjectiveSpecialLinearGroup.toPGL_smul, GLPos.toPGL_toPSL, OnePoint.pglMk_smul]
 
 /-- For every squarefree $N > 0$, `(moonshineGroup N).detOnePSLImage` has a unique cusp orbit. -/
 theorem card_cuspOrbit_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squarefree N) :
@@ -319,17 +317,16 @@ theorem card_cuspOrbit_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squarefree N
           (isCusp_SL2Z_iff'.mpr ⟨a, ha_eq⟩))
     obtain ⟨h, hh, hhc⟩ := ((isSingleCuspAtInfty_iff _).mp hsingle).2 _ hcusp_gl
     have hhi : h⁻¹ ∈ moonshineGroup N := Subgroup.inv_mem _ hh
-    have hp_h : glPosToPSL2R ⟨h⁻¹, HasDetOne.le_glPos (moonshineGroup N) hhi⟩ ∈
+    have hp_h : GLPos.toPSL ⟨h⁻¹, HasDetOne.le_glPos (moonshineGroup N) hhi⟩ ∈
         (moonshineGroup N).detOnePSLImage :=
       Subgroup.mem_detOnePSLImage_iff.mpr ⟨h⁻¹, hhi, rfl⟩
     apply Subtype.ext
     rw [Subgroup.cuspOrbitMk_val, Subgroup.cuspOrbitMk_val]
     apply Quotient.sound
     refine MulAction.orbitRel_apply.mpr ⟨⟨_, hp_h⟩, ?_⟩
-    change glPosToPSL2R ⟨h⁻¹, HasDetOne.le_glPos (moonshineGroup N) hhi⟩ •
+    change GLPos.toPSL ⟨h⁻¹, HasDetOne.le_glPos (moonshineGroup N) hhi⟩ •
         (OnePoint.infty : OnePoint ℝ) = _
-    rw [glPosToPSL2R_smul_onePoint_of_det_eq_one
-      (congrArg Units.val (det_eq_one_of_mem_moonshineGroup hhi))]
+    rw [glPosToPSL2R_smul_onePoint]
     exact inv_smul_eq_iff.mpr hhc.symm
   have : Unique (moonshineGroup N).detOnePSLImage.CuspOrbit := uniqueOfSubsingleton C₀
   exact Nat.card_unique
@@ -365,7 +362,7 @@ theorem card_stabilizer_moonshinePSL_eq {N : ℕ} (z : ℍ) :
     rw [MonoidHom.range_comp, Subgroup.range_subtype]
   have hker_equiv : φ.ker ≃ MulAction.stabilizer Δ z :=
     { toFun := fun ⟨⟨g, hg⟩, hker⟩ ↦
-        ⟨⟨g.1, by
+        ⟨⟨g.val, by
             have hk : g ∈ (moonshinePSLExactDivisorHom N).ker := hker
             rw [ker_moonshinePSLExactDivisorHom, Subgroup.mem_subgroupOf] at hk
             exact hk⟩, hg⟩
@@ -457,8 +454,8 @@ private noncomputable def fiber_gamma0ToMoonshineOrbit_equiv {N : ℕ} (z : ℍ)
       { q : MulAction.orbitRel.Quotient Δ ℍ // gamma0ToMoonshineOrbit N q = Quotient.mk'' z } :=
     Quotient.lift
       (fun d : TauCeti.Nat.ExactDivisor N ↦
-        (⟨Quotient.mk'' ((sec d).1 • z), by
-          change Quotient.mk'' ((sec d).1 • z) = Quotient.mk'' z
+        (⟨Quotient.mk'' ((sec d).val • z), by
+          change Quotient.mk'' ((sec d).val • z) = Quotient.mk'' z
           exact Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨sec d, rfl⟩)⟩ :
           { q : MulAction.orbitRel.Quotient Δ ℍ //
             gamma0ToMoonshineOrbit N q = Quotient.mk'' z }))
@@ -471,22 +468,22 @@ private noncomputable def fiber_gamma0ToMoonshineOrbit_equiv {N : ℕ} (z : ℍ)
           group
         rw [ker_moonshinePSLExactDivisorHom, Subgroup.mem_subgroupOf] at hker
         refine Quotient.sound'
-          (MulAction.orbitRel_apply.mpr ⟨⟨(sec d₁ * g * (sec d₂)⁻¹ : Γ).1, hker⟩, ?_⟩)
-        change ((sec d₁).1 * g.1 * (sec d₂).1⁻¹) • ((sec d₂).1 • z) = (sec d₁).1 • z
-        have hgz' : g.1 • z = z := hgz
+          (MulAction.orbitRel_apply.mpr ⟨⟨(sec d₁ * g * (sec d₂)⁻¹ : Γ).val, hker⟩, ?_⟩)
+        change ((sec d₁).val * g.val * (sec d₂).val⁻¹) • ((sec d₂).val • z) = (sec d₁).val • z
+        have hgz' : g.val • z = z := hgz
         rw [mul_smul, mul_smul, inv_smul_smul, hgz']
   have hbij : Function.Bijective toOrb := by
     constructor
     · intro x₁ x₂ hx
       refine QuotientGroup.induction_on x₁
         (fun d₁ ↦ QuotientGroup.induction_on x₂ (fun d₂ h ↦ ?_)) hx
-      have hq : (Quotient.mk'' ((sec d₁).1 • z) : MulAction.orbitRel.Quotient Δ ℍ) =
-          Quotient.mk'' ((sec d₂).1 • z) :=
+      have hq : (Quotient.mk'' ((sec d₁).val • z) : MulAction.orbitRel.Quotient Δ ℍ) =
+          Quotient.mk'' ((sec d₂).val • z) :=
         congrArg Subtype.val h
       obtain ⟨⟨δ, hδ⟩, hδz⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' hq)
       let gδ : Γ := ⟨δ, gamma0PSL_le_moonshinePSL N hδ⟩
       have hstab : (sec d₁)⁻¹ * gδ * sec d₂ ∈ MulAction.stabilizer Γ z := by
-        change ((sec d₁).1⁻¹ * δ * (sec d₂).1) • z = z
+        change ((sec d₁).val⁻¹ * δ * (sec d₂).val) • z = z
         rw [mul_smul, mul_smul, inv_smul_eq_iff]; exact hδz
       have hmap : moonshinePSLExactDivisorHom N ((sec d₁)⁻¹ * gδ * sec d₂) = d₁⁻¹ * d₂ := by
         have hk : moonshinePSLExactDivisorHom N gδ = 1 := by
@@ -495,7 +492,7 @@ private noncomputable def fiber_gamma0ToMoonshineOrbit_equiv {N : ℕ} (z : ℍ)
         rw [map_mul, map_mul, map_inv, hk, mul_one, hsec, hsec]
       exact QuotientGroup.eq.mpr ⟨(sec d₁)⁻¹ * gδ * sec d₂, hstab, hmap⟩
     · rintro ⟨q, hq⟩
-      refine Quotient.inductionOn' q (fun w hw ↦ ?_) hq
+      refine Quotient.inductionOn q (fun w hw ↦ ?_) hq
       obtain ⟨g, hgw⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' hw)
       let d := moonshinePSLExactDivisorHom N g
       refine ⟨QuotientGroup.mk d, Subtype.ext ?_⟩
@@ -503,9 +500,9 @@ private noncomputable def fiber_gamma0ToMoonshineOrbit_equiv {N : ℕ} (z : ℍ)
         rw [MonoidHom.mem_ker, map_mul, map_inv, hsec]
         exact mul_inv_cancel d
       rw [ker_moonshinePSLExactDivisorHom, Subgroup.mem_subgroupOf] at hker
-      refine Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨⟨(sec d * g⁻¹ : Γ).1, hker⟩, ?_⟩)
-      change ((sec d).1 * g.1⁻¹) • w = (sec d).1 • z
-      have hgw' : g.1 • z = w := hgw
+      refine Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨⟨(sec d * g⁻¹ : Γ).val, hker⟩, ?_⟩)
+      change ((sec d).val * g.val⁻¹) • w = (sec d).val • z
+      have hgw' : g.val • z = w := hgw
       rw [← hgw', mul_smul, inv_smul_smul]
   exact (Equiv.ofBijective toOrb hbij).symm
 
@@ -528,27 +525,27 @@ theorem card_stabilizer_gamma0_eq_of_gamma0ToMoonshineOrbit_eq {N : ℕ} {z w : 
     Nat.card (MulAction.stabilizer ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) z) =
       Nat.card (MulAction.stabilizer ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) w) := by
   obtain ⟨g, hgw⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' h)
-  have hgw' : g.1 • w = z := hgw
+  have hgw' : g.val • w = z := hgw
   let Δ := (CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R
-  have hnorm : ∀ x : PSL(2, ℝ), x ∈ Δ ↔ g.1 * x * g.1⁻¹ ∈ Δ := fun x ↦ by
+  have hnorm : ∀ x : PSL(2, ℝ), x ∈ Δ ↔ g.val * x * g.val⁻¹ ∈ Δ := fun x ↦ by
     have hn := moonshinePSL_normalizes_gamma0PSL N g
-    have hmem : g.1 * x * g.1⁻¹ ∈ ConjAct.toConjAct g.1 • Δ ↔ x ∈ Δ := by
+    have hmem : g.val * x * g.val⁻¹ ∈ ConjAct.toConjAct g.val • Δ ↔ x ∈ Δ := by
       rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem]
       simp [ConjAct.smul_def, mul_assoc]
     rw [hn] at hmem; exact hmem.symm
   refine Nat.card_congr
     { toFun := fun ⟨⟨x, hx⟩, hxz⟩ ↦
-        ⟨⟨g.1⁻¹ * x * g.1,
-            (hnorm (g.1⁻¹ * x * g.1)).mpr (by
-              rw [show g.1 * (g.1⁻¹ * x * g.1) * g.1⁻¹ = x by group]; exact hx)⟩, by
-          change (g.1⁻¹ * x * g.1) • w = w
+        ⟨⟨g.val⁻¹ * x * g.val,
+            (hnorm (g.val⁻¹ * x * g.val)).mpr (by
+              rw [show g.val * (g.val⁻¹ * x * g.val) * g.val⁻¹ = x by group]; exact hx)⟩, by
+          change (g.val⁻¹ * x * g.val) • w = w
           rw [mul_smul, mul_smul, hgw', inv_smul_eq_iff, hgw']
           exact MulAction.mem_stabilizer_iff.mp hxz⟩
       invFun := fun ⟨⟨y, hy⟩, hyw⟩ ↦
-        ⟨⟨g.1 * y * g.1⁻¹, (hnorm y).mp hy⟩, by
-          change (g.1 * y * g.1⁻¹) • z = z
+        ⟨⟨g.val * y * g.val⁻¹, (hnorm y).mp hy⟩, by
+          change (g.val * y * g.val⁻¹) • z = z
           rw [← hgw', mul_smul, mul_smul, inv_smul_smul]
-          exact congrArg (g.1 • ·) (MulAction.mem_stabilizer_iff.mp hyw)⟩
+          exact congrArg (g.val • ·) (MulAction.mem_stabilizer_iff.mp hyw)⟩
       left_inv := fun ⟨⟨x, _⟩, _⟩ ↦ by apply Subtype.ext; apply Subtype.ext; group
       right_inv := fun ⟨⟨y, _⟩, _⟩ ↦ by apply Subtype.ext; apply Subtype.ext; group }
 
@@ -559,22 +556,22 @@ theorem map_stabilizer_eq_of_gamma0ToMoonshineOrbit_eq {N : ℕ} {z w : ℍ}
       (MulAction.stabilizer (moonshineGroup N).detOnePSLImage w).map
         (moonshinePSLExactDivisorHom N) := by
   obtain ⟨g, hgw⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' h)
-  have hgw' : g.1 • w = z := hgw
+  have hgw' : g.val • w = z := hgw
   ext d
   simp only [Subgroup.mem_map]
   constructor
   · rintro ⟨s, hsz, rfl⟩
     refine ⟨g⁻¹ * s * g, ?_, ?_⟩
-    · change (g.1⁻¹ * s.1 * g.1) • w = w
+    · change (g.val⁻¹ * s.val * g.val) • w = w
       rw [mul_smul, mul_smul, hgw', inv_smul_eq_iff, hgw']
       exact MulAction.mem_stabilizer_iff.mp hsz
     · rw [map_mul, map_mul, map_inv, mul_comm (moonshinePSLExactDivisorHom N g)⁻¹,
         mul_assoc, inv_mul_cancel, mul_one]
   · rintro ⟨s, hsw, rfl⟩
     refine ⟨g * s * g⁻¹, ?_, ?_⟩
-    · change (g.1 * s.1 * g.1⁻¹) • z = z
+    · change (g.val * s.val * g.val⁻¹) • z = z
       rw [← hgw', mul_smul, mul_smul, inv_smul_smul]
-      exact congrArg (g.1 • ·) (MulAction.mem_stabilizer_iff.mp hsw)
+      exact congrArg (g.val • ·) (MulAction.mem_stabilizer_iff.mp hsw)
     · rw [map_mul, map_mul, map_inv, mul_comm (moonshinePSLExactDivisorHom N g),
         mul_assoc, mul_inv_cancel, mul_one]
 

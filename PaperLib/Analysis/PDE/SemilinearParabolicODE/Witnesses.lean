@@ -31,6 +31,11 @@ $$\partial_t x = a^2 \partial_{zz} x + f_1(t, x, y), \qquad
   witness $y(t) = y_0 / (1 - y_0 t)$ on $[0, 1 / y_0)$ for $(f_1, f_2) = (0, r^2)$, demonstrating
   impossibility of continuation beyond $1 / y_0$ and sharpness of the linear-growth /
   a priori boundedness hypothesis.
+
+## References
+
+* Sergey Dashkovskiy, Vitalii Slynko, *Dwell-time stability conditions for infinite dimensional
+  impulsive systems*, arXiv:2106.11224 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -52,7 +57,7 @@ yields a global classical solution `(e^{-a²(π/l)²t} φ₁, e^{c² t} y₀)` o
 `(0, 0)`, and exhibits exponential `H₀¹`-dissipation. -/
 theorem prop_spo_linear_eigenmode_witness {l a : ℝ} (hl : 0 < l) (ha : a ≠ 0) (c y₀ : ℝ) :
     ∃ (φ₁ : DirichletH10Space l) (w₁ : Wkp volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2 2),
-      (∀ z : Icc 0 l, dirichletH10RepL hl φ₁ z = Real.sin (Real.pi * z.1 / l)) ∧
+      (∀ z : Icc 0 l, dirichletH10RepL hl φ₁ z = Real.sin (Real.pi * z.val / l)) ∧
       ((φ₁.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) = Wkp.lowerOrder 1 w₁) ∧
       (W1p.gradient (Wkp.derivW1pL 0 l 2 w₁) =
         (-(Real.pi / l) ^ 2) • dirichletH10ToL2L l φ₁) ∧
@@ -270,8 +275,8 @@ theorem prop_spo_linear_eigenmode_witness {l a : ℝ} (hl : 0 < l) (ha : a ≠ 0
     refine ⟨Real.exp (-lam * t) • w₁, ?_, ?_, ?_⟩
     · rw [← Wkp.lowerOrderL_apply, map_smul, Wkp.lowerOrderL_apply, ← hlo_eq]
       rfl
-    · rw [hx_deriv t, map_smul, map_zero, map_smul, ← W1p.gradientL_apply, map_smul,
-        W1p.gradientL_apply, hdgrad_eq, add_zero, smul_smul, smul_smul]
+    · rw [hx_deriv t, map_smul, map_zero, map_smul, map_smul, hdgrad_eq, add_zero, smul_smul,
+        smul_smul]
       congr 1
       dsimp only [lam]
       ring
@@ -300,7 +305,7 @@ theorem prop_spo_linear_eigenmode_witness {l a : ℝ} (hl : 0 < l) (ha : a ≠ 0
       intro s
       dsimp only [x]
       rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, hnorm_H10,
-        ← Real.exp_nat_mul]
+        ← Real.exp_natCast_mul]
       rw [mul_comm (Real.exp _)]
       congr 2
       ring
@@ -420,8 +425,8 @@ theorem prop_spo_blowup_sharpness_witness {l a y₀ : ℝ} (hy₀ : 0 < y₀) :
     · rw [← Wkp.lowerOrderL_apply, map_zero]
       rfl
     · simp only [f₁]
-      rw [show deriv x t = 0 from deriv_const t _, map_zero, map_zero,
-        ← W1p.gradientL_apply, map_zero, smul_zero, zero_add]
+      rw [show deriv x t = 0 from deriv_const t _, map_zero, map_zero, map_zero, smul_zero,
+        zero_add]
     · rw [show (0 : ℝ) ^ 2 * y t + f₂ t (x t) (y t) = y t ^ 2 by simp [f₂]]
       exact (hy_hasDeriv t ht').deriv
   have htend_y : Tendsto (fun t ↦ |y t|) (𝓝[<] TStar) atTop := by

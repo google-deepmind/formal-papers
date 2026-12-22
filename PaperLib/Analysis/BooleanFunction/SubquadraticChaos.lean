@@ -35,6 +35,11 @@ limit $r \to 2^-$.
   `BooleanFunction.subquadratic_chaos_sharpness_witness`: concrete non-degenerate degree-$2$
   positive witness on $\mathrm{Fin}\,3$ and sharpness witnesses showing failure without degree
   homogeneity or when $p > q$.
+
+## References
+
+* Vojtěch Dvořák, Ohad Klein, *Probability Mass of Rademacher Sums Beyond One Standard
+  Deviation*, arXiv:2104.10005 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

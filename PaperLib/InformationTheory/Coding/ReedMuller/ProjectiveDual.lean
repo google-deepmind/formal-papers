@@ -35,6 +35,8 @@ leftmost-`1` affine representatives (`ProjectiveReedMuller.stdRep`).
 
 - A. B. S{\o}rensen, *Projective Reed-Muller codes*, IEEE Trans. Inform. Theory **37** (1991),
   no. 6, 1567–1576.
+* Nathan Kaplan, Jon-Lark Kim, *Hulls of Projective Reed-Muller Codes*, arXiv:2406.04757 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

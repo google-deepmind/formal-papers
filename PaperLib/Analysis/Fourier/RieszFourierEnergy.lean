@@ -739,7 +739,7 @@ private lemma norm_sq_cexp_gaussian (h : ℝ) (ξ : EuclideanSpace ℝ (Fin 2)) 
       Real.exp (-4 * Real.pi ^ 2 * h ^ 2 * ‖ξ‖ ^ 2) := by
   rw [show (-2 * (Real.pi : ℂ) ^ 2 * (h : ℂ) ^ 2 * (‖ξ‖ ^ 2 : ℂ)) =
     ((-2 * Real.pi ^ 2 * h ^ 2 * ‖ξ‖ ^ 2 : ℝ) : ℂ) by push_cast; ring,
-    Complex.norm_exp_ofReal, ← Real.exp_nat_mul]; congr 1; ring
+    Complex.norm_exp_ofReal, ← exp_natCast_mul]; congr 1; ring
 
 /-- **Planar Weighted Gaussian Plancherel Identity**: for any finite Borel measure `μ` on
 `EuclideanSpace ℝ (Fin 2)`, `μ`-integrable real function `f`, and `h > 0`,

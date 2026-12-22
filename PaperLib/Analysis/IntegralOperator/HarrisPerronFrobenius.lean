@@ -50,6 +50,12 @@ monotonicity, `Lᵖ(μ)` / `L²(μ)` regularity with exact Gelfand spectral radi
 - `isHarrisKernel_const_one_unitIcc`, `harrisEigenvalue_const_one_unitIcc`,
   `gelfandRadius_regularKernelCLM_const_one_unitIcc`, `not_isHarrisKernel_zero`,
   `not_isHarrisKernel_zero_unitIcc`.
+
+## References
+
+* Michel Dekking, Karoly Simon, Balazs Szekely, Nora Szekeres, *The interior of randomly
+  perturbed self-similar sets on the line*, arXiv:2305.00246 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

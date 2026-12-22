@@ -42,6 +42,13 @@ $2 \le y \le z \le x$, following:
 - `Nat.intervalDivisorFreeFinset_six_two_three`,
   `Nat.card_intervalDivisorFreeFinset_six_two_three`,
   `Nat.not_exists_const_card_intervalDivisorFreeFinset_le_of_one_lt`
+
+## References
+
+* Stijn Cambie, Wouter van Doorn, *Resolution of two conjectures by Erdős and Hall concerning
+  separable numbers*, arXiv:2510.19727 (2025) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2510.19727):
+  https://github.com/Woett/Lean-files/blob/main/Erd.
 -/
 
 @[expose] public section
@@ -295,7 +302,7 @@ theorem five_add_three_mul_log_intervalDivisorFreeConst_le_fifty :
     calc
       (7000 : ℝ) ≤ (2 : ℝ) ^ (15 : ℕ) := by norm_num
       _ ≤ (Real.exp 1) ^ (15 : ℕ) := pow_le_pow_left₀ (by norm_num) h2_le_exp 15
-      _ = Real.exp ((15 : ℕ) * 1) := (Real.exp_nat_mul 1 15).symm
+      _ = Real.exp ((15 : ℕ) * 1) := (Real.exp_natCast_mul 15 1).symm
       _ = Real.exp 15 := by norm_num
   have hlog : Real.log 7000 ≤ 15 := by
     calc
@@ -609,7 +616,7 @@ theorem card_intervalPrimeFreeFinset_le {x y z : ℝ} (hy : 2 ≤ y) (hyz : y �
       have hw3 : w ^ (3 : ℕ) = x := by
         calc
           w ^ (3 : ℕ) = Real.exp ((3 : ℕ) * (Real.log x / 3)) :=
-            (Real.exp_nat_mul (Real.log x / 3) 3).symm
+            (Real.exp_natCast_mul 3 (Real.log x / 3)).symm
           _ = Real.exp (Real.log x) := by congr 1; push_cast; ring
           _ = x := Real.exp_log hx_pos
       have hlog_lt_w : Real.log x / 3 ≤ w := by
@@ -636,7 +643,7 @@ theorem card_intervalPrimeFreeFinset_le {x y z : ℝ} (hy : 2 ≤ y) (hyz : y �
       have hexp7 : Real.exp 7 ≤ (3 : ℝ) ^ (7 : ℕ) := by
         calc
           Real.exp 7 = Real.exp ((7 : ℕ) * 1) := by norm_num
-          _ = (Real.exp 1) ^ (7 : ℕ) := Real.exp_nat_mul 1 7
+          _ = (Real.exp 1) ^ (7 : ℕ) := Real.exp_natCast_mul 7 1
           _ ≤ (3 : ℝ) ^ (7 : ℕ) :=
               pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_three.le 7
       norm_num at hexp7 ⊢

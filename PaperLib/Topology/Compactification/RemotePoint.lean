@@ -52,6 +52,11 @@ This module develops remote points of Stone--Čech remainders on canonical `Math
 - `TopologicalSpace.hasRemotePoint_nat`, `TopologicalSpace.hasRemotePoint_real`,
   `TopologicalSpace.not_hasRemotePoint_of_compactSpace`, `TopologicalSpace.not_hasRemotePoint_unit`,
   `TopologicalSpace.not_hasRemotePoint_unitInterval`: nontrivial positive and negative witnesses.
+
+## References
+
+* Serhii Bardyla, *Extensions of Hindman's theorem via finite colorings of topological groups*,
+  arXiv:2608.31088 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -371,22 +376,22 @@ private lemma IsRemotePoint.comap_mem_or_compl_mem_of_isOpen {p : StoneCech X}
     if x ∈ U then
       ⟨max 0 (2 * (g (stoneCechUnit x) : ℝ) - 1),
         le_max_left _ _,
-        max_le zero_le_one (by linarith [(g (stoneCechUnit x)).2.2])⟩
+        max_le zero_le_one (by linarith [(g (stoneCechUnit x)).property.2])⟩
     else 0
   have hcont : Continuous h := by
     let O₁ : Set X := U
     let O₂ : Set X := (closure U)ᶜ ∪
       stoneCechUnit ⁻¹' {y : StoneCech X | (g y : ℝ) < 1 / 2}
     have hO₂o : IsOpen O₂ := isClosed_closure.isOpen_compl.union
-      ((isOpen_lt (continuous_subtype_val.comp g.continuous) continuous_const).preimage
+      ((isOpen_lt (continuous_subtypeVal.comp g.continuous) continuous_const).preimage
         continuous_stoneCechUnit)
     let φ : X → unitInterval := fun x ↦
       ⟨max 0 (2 * (g (stoneCechUnit x) : ℝ) - 1),
         le_max_left _ _,
-        max_le zero_le_one (by linarith [(g (stoneCechUnit x)).2.2])⟩
+        max_le zero_le_one (by linarith [(g (stoneCechUnit x)).property.2])⟩
     have hφc : Continuous φ := Continuous.subtype_mk
       (continuous_const.max
-        ((continuous_const.mul (continuous_subtype_val.comp
+        ((continuous_const.mul (continuous_subtypeVal.comp
           (g.continuous.comp continuous_stoneCechUnit))).sub continuous_const)) _
     have hO₁_eq : ∀ x ∈ O₁, h x = φ x := fun x hx ↦ by
       dsimp only [h]; split_ifs with hxU
@@ -423,7 +428,7 @@ private lemma IsRemotePoint.comap_mem_or_compl_mem_of_isOpen {p : StoneCech X}
   let H : StoneCech X → unitInterval := stoneCechExtend hcont
   have hHc : Continuous H := continuous_stoneCechExtend hcont
   let W : Set (StoneCech X) := {y : StoneCech X | (3 / 4 : ℝ) < (g y : ℝ)}
-  have hWo : IsOpen W := isOpen_lt continuous_const (continuous_subtype_val.comp g.continuous)
+  have hWo : IsOpen W := isOpen_lt continuous_const (continuous_subtypeVal.comp g.continuous)
   have hpW : p ∈ W := by change (3 / 4 : ℝ) < (g p : ℝ); rw [hgp]; norm_num
   let S₁ : Set (StoneCech X) := closure (stoneCechUnit '' (stoneCechUnit ⁻¹' W ∩ U))
   let S₂ : Set (StoneCech X) := closure (stoneCechUnit '' (stoneCechUnit ⁻¹' W ∩ Uᶜ))
@@ -441,7 +446,7 @@ private lemma IsRemotePoint.comap_mem_or_compl_mem_of_isOpen {p : StoneCech X}
       _ = S₁ ∪ S₂ := closure_union
   have hS₁_ge : ∀ q ∈ S₁, (1 / 2 : ℝ) ≤ (H q : ℝ) := by
     have hsub : S₁ ⊆ {q : StoneCech X | (1 / 2 : ℝ) ≤ (H q : ℝ)} := by
-      refine closure_minimal ?_ (isClosed_le continuous_const (continuous_subtype_val.comp hHc))
+      refine closure_minimal ?_ (isClosed_le continuous_const (continuous_subtypeVal.comp hHc))
       rintro _ ⟨x, ⟨hxW, hxU⟩, rfl⟩
       change (1 / 2 : ℝ) ≤ (H (stoneCechUnit x) : ℝ)
       dsimp only [H]
@@ -1130,7 +1135,7 @@ private lemma hasRemotePoint_of_separableSpace_of_metricSpace {X : Type u} [Metr
     have hle : n ≤ M := hM (subset_closure (hPiece_sub_V hN n hyn))
     omega
   have hFIP : ∀ (t : Finset ({N : Set X // IsNowhereDense N} × ℕ)),
-      (⋂ a ∈ t, dowClosed B V a.1.1 a.2).Nonempty := by
+      (⋂ a ∈ t, dowClosed B V a.1.val a.2).Nonempty := by
     intro t
     by_cases ht : t = ∅
     · subst ht; exact ⟨x 0, by simp⟩
@@ -1138,10 +1143,10 @@ private lemma hasRemotePoint_of_separableSpace_of_metricSpace {X : Type u} [Metr
       let L := t.toList
       let n : ℕ := max m₀ L.length
       let N' : Fin (n + 1) → Set X := fun j ↦
-        if h : j.1 < L.length then L[j.1].1.1 else ∅
+        if h : j.val < L.length then L[j.val].1.val else ∅
       have hN' : ∀ j, IsNowhereDense (N' j) := fun j ↦ by
         dsimp only [N']; split_ifs with h
-        · exact L[j.1].1.2
+        · exact L[j.val].1.property
         · exact isNowhereDense_empty
       obtain ⟨k, hk_mem, hk_ne⟩ :=
         dow_inter_nonempty hBo hBne hBV hB_dense hVo hVne n n N' hN'
@@ -1149,18 +1154,18 @@ private lemma hasRemotePoint_of_separableSpace_of_metricSpace {X : Type u} [Metr
       refine ⟨y, Set.mem_iInter₂.mpr fun a ha ↦ ?_⟩
       obtain ⟨i, hi_lt, hi_eq⟩ := List.mem_iff_getElem.mp (Finset.mem_toList.mpr ha)
       let j : Fin (n + 1) := ⟨i, Nat.lt_succ_of_le (hi_lt.le.trans (le_max_right _ _))⟩
-      have hjN : N' j = a.1.1 := by
+      have hjN : N' j = a.1.val := by
         dsimp only [N', j]
         split_ifs with hlt
-        · exact congrArg (fun p ↦ p.1.1) hi_eq
+        · exact congrArg (fun p ↦ p.1.val) hi_eq
         · exact False.elim (hlt hi_lt)
-      have hy_piece : y ∈ dowPiece B V a.1.1 n := by
+      have hy_piece : y ∈ dowPiece B V a.1.val n := by
         refine Set.mem_iUnion₂.mpr ⟨k j, ?_, subset_closure (Set.mem_iInter.mp hy j)⟩
         simpa [hjN] using hk_mem j
       exact Set.mem_iUnion₂.mpr ⟨n, (Finset.le_sup (f := Prod.snd) ha).trans (le_max_left _ _),
         hy_piece⟩
   let K : ({N : Set X // IsNowhereDense N} × ℕ) → Set (StoneCech X) := fun a ↦
-    closure (stoneCechUnit '' dowClosed B V a.1.1 a.2)
+    closure (stoneCechUnit '' dowClosed B V a.1.val a.2)
   have hK_inter : (Set.univ ∩ ⋂ a, K a).Nonempty := by
     by_contra h_empty
     have hdisj : Disjoint (Set.univ : Set (StoneCech X)) (⋂ a, K a) :=

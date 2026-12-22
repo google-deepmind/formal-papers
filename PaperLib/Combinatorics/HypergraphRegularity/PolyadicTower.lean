@@ -511,8 +511,8 @@ theorem exists_regular_cells_from_fine {m T T' L q_m : ℕ} {q_aux : ℕ → ℕ
           simp only [cell_P, hc, dite_true, mem_filter] at he
           exact he.1
         · intro he
-          refine ⟨(φ_P e).1, (φ_P e).2, ?_⟩
-          simp only [cell_P, (φ_P e).2, dite_true, mem_filter]
+          refine ⟨(φ_P e).val, (φ_P e).isLt, ?_⟩
+          simp only [cell_P, (φ_P e).isLt, dite_true, mem_filter]
           exact ⟨he, trivial⟩
       · intro c₁ hc₁ c₂ hc₂ hne
         refine Finset.disjoint_left.mpr fun e h₁ h₂ ↦ ?_
@@ -578,10 +578,11 @@ theorem exists_regular_cells_from_fine {m T T' L q_m : ℕ} {q_aux : ℕ → ℕ
             refine mem_union_right _ (mem_biUnion.mpr ⟨Qhat, hQhat, mem_filter.mpr ⟨heQ, ?_⟩⟩)
             intro heq
             apply hnotG
-            refine mem_biUnion.mpr ⟨(φ_P e).1, mem_range.mpr (φ_P e).2, mem_filter.mpr ⟨?_, ?_⟩⟩
-            · simp only [cell_P, (φ_P e).2, dite_true, mem_filter]
+            refine mem_biUnion.mpr ⟨(φ_P e).val, mem_range.mpr
+                (φ_P e).isLt, mem_filter.mpr ⟨?_, ?_⟩⟩
+            · simp only [cell_P, (φ_P e).isLt, dite_true, mem_filter]
               exact ⟨heP, trivial⟩
-            · simp only [π_P, (φ_P e).2, dite_true]
+            · simp only [π_P, (φ_P e).isLt, dite_true]
               rw [hφ_P_agree Qhat hQhat e heQ]
               exact heq
           · exact mem_union_left _ (mem_sdiff.mpr ⟨heP, heU⟩)
@@ -1234,9 +1235,10 @@ theorem regularize_lower_level.{u} {k : ℕ} (hk : 3 ≤ k)
       -- Build the packed coloring `χ_pack` encoding `(χ j, cellIdx j)` on `Icc 2 (m - 1)`.
       let aux (j : ℕ) (f : Finset V) : Fin (towerMult m (T_seq i) j) :=
         if hj : j ∈ Icc 2 (m - 1) then
-          ⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos j f).1, by
+          ⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos j f).val, by
             simp only [towerMult, hj, ite_true]
-            exact (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos j f).2.trans_le (le_max_right 1 _)⟩
+            exact (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos j f).isLt.trans_le
+                (le_max_right 1 _)⟩
         else ⟨0, by simp only [towerMult, hj, ite_false]; exact Nat.one_pos⟩
       let χ_pack (j : ℕ) (f : Finset V) : Fin (q j * towerMult m (T_seq i) j) :=
         packFin (χ j f) (aux j f)

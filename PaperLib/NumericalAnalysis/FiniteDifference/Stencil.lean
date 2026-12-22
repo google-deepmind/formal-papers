@@ -60,6 +60,12 @@ nodes `x : ι → K`.
 * `NumericalAnalysis.fornbergDiffMatrix_fin3_one_ne_zero`,
   `NumericalAnalysis.fornbergDiffMatrix_fin3_two_ne_zero`, and
   `NumericalAnalysis.fornbergDiffMatrix_fin3_three_eq_zero`: nontriviality witnesses on `Fin 3`.
+
+## References
+
+* Nour G. Al Hassanieh, Jeffrey W. Banks, William D. Henshaw, Donald W. Schwendeman, *Local
+  Compatibility Boundary Conditions for High-Order Accurate Finite-Difference Approximations of
+  PDEs*, arXiv:2111.02915 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,7 +84,7 @@ variable {K : Type*} [CommSemiring K] {ι : Type*} [Fintype ι]
 `Fintype.card ι` to its vector of values `fun i ↦ p.1.eval (x i)` on the stencil `x : ι → K`. -/
 def polyEvalLinearMap (x : ι → K) :
     Polynomial.degreeLT K (Fintype.card ι) →ₗ[K] (ι → K) where
-  toFun p i := p.1.eval (x i)
+  toFun p i := p.val.eval (x i)
   map_add' p q := by
     ext i
     simp
@@ -89,7 +95,7 @@ def polyEvalLinearMap (x : ι → K) :
 /-- Definitional characterization of `NumericalAnalysis.polyEvalLinearMap`. -/
 theorem polyEvalLinearMap_def (x : ι → K) :
     polyEvalLinearMap x =
-      { toFun := fun p i ↦ p.1.eval (x i)
+      { toFun := fun p i ↦ p.val.eval (x i)
         map_add' := fun p q ↦ by ext i; simp
         map_smul' := fun c p ↦ by ext i; simp } :=
   rfl
@@ -97,7 +103,7 @@ theorem polyEvalLinearMap_def (x : ι → K) :
 @[simp, grind =]
 theorem polyEvalLinearMap_apply (x : ι → K)
     (p : Polynomial.degreeLT K (Fintype.card ι)) (i : ι) :
-    polyEvalLinearMap x p i = p.1.eval (x i) :=
+    polyEvalLinearMap x p i = p.val.eval (x i) :=
   rfl
 
 end NodalEvaluation
@@ -174,13 +180,13 @@ theorem lagrangeInterpLinearMap_def (x : ι → K) (u : ι → K) :
 
 @[simp, grind =]
 theorem lagrangeInterpLinearMap_apply (x : ι → K) (u : ι → K) :
-    (lagrangeInterpLinearMap x u).1 = Lagrange.interpolate Finset.univ x u :=
+    (lagrangeInterpLinearMap x u).val = Lagrange.interpolate Finset.univ x u :=
   rfl
 
 /-- Expansion of `lagrangeInterpLinearMap x u` as a linear combination of the Lagrange basis
 polynomials `Lagrange.basis Finset.univ x j`. -/
 theorem lagrangeInterpLinearMap_eq_sum_basis (x : ι → K) (u : ι → K) :
-    (lagrangeInterpLinearMap x u).1 =
+    (lagrangeInterpLinearMap x u).val =
       ∑ j : ι, Polynomial.C (u j) * Lagrange.basis Finset.univ x j :=
   Lagrange.interpolate_apply Finset.univ x u
 
@@ -188,7 +194,7 @@ theorem lagrangeInterpLinearMap_eq_sum_basis (x : ι → K) (u : ι → K) :
 the nodal value `u i` at every stencil node `x i`. -/
 theorem lagrangeInterpLinearMap_eval_node {x : ι → K} (hx : Function.Injective x)
     (u : ι → K) (i : ι) :
-    (lagrangeInterpLinearMap x u).1.eval (x i) = u i :=
+    (lagrangeInterpLinearMap x u).val.eval (x i) = u i :=
   Lagrange.eval_interpolate_at_node u hx.injOn (Finset.mem_univ i)
 
 /-- On an injective stencil `x`, nodal evaluation is a left inverse to Lagrange interpolation. -/
@@ -203,13 +209,13 @@ theorem lagrangeInterpLinearMap_polyEval {x : ι → K} (hx : Function.Injective
     (p : Polynomial.degreeLT K (Fintype.card ι)) :
     lagrangeInterpLinearMap x (polyEvalLinearMap x p) = p := by
   ext : 1
-  have hp : p.1.degree < (Fintype.card ι : ℕ) := Polynomial.mem_degreeLT.mp p.2
+  have hp : p.val.degree < (Fintype.card ι : ℕ) := Polynomial.mem_degreeLT.mp p.property
   exact (Lagrange.eq_interpolate hx.injOn (by simpa using hp)).symm
 
 /-- Interpolating the standard basis vector `Pi.single j 1` yields the `j`-th Lagrange basis
 polynomial `Lagrange.basis Finset.univ x j`. -/
 theorem lagrangeInterpLinearMap_single (x : ι → K) (j : ι) :
-    (lagrangeInterpLinearMap x (Pi.single j 1)).1 = Lagrange.basis Finset.univ x j := by
+    (lagrangeInterpLinearMap x (Pi.single j 1)).val = Lagrange.basis Finset.univ x j := by
   rw [lagrangeInterpLinearMap_eq_sum_basis]
   rw [Finset.sum_eq_single j]
   · simp
@@ -243,7 +249,7 @@ theorem polyEvalLinearEquiv_toLinearMap (x : ι → K) (hx : Function.Injective 
 @[simp, grind =]
 theorem polyEvalLinearEquiv_apply (x : ι → K) (hx : Function.Injective x)
     (p : Polynomial.degreeLT K (Fintype.card ι)) (i : ι) :
-    polyEvalLinearEquiv x hx p i = p.1.eval (x i) :=
+    polyEvalLinearEquiv x hx p i = p.val.eval (x i) :=
   rfl
 
 @[simp, grind =]
@@ -267,7 +273,7 @@ private theorem derivative_iterate_eq_pow {R : Type*} [CommSemiring R] (k : ℕ)
 point `y : K` expands linearly in the nodal values `u j` and the `k`-th derivatives of the
 Lagrange basis polynomials. -/
 theorem lagrangeInterpLinearMap_derivative_iterate_eval (x : ι → K) (u : ι → K) (k : ℕ) (y : K) :
-    (Polynomial.derivative^[k] (lagrangeInterpLinearMap x u).1).eval y =
+    (Polynomial.derivative^[k] (lagrangeInterpLinearMap x u).val).eval y =
       ∑ j : ι, u j * (Polynomial.derivative^[k] (Lagrange.basis Finset.univ x j)).eval y := by
   rw [lagrangeInterpLinearMap_eq_sum_basis, derivative_iterate_eq_pow, map_sum,
     Polynomial.eval_finsetSum]
@@ -287,33 +293,34 @@ variable (K : Type*) [CommSemiring K]
 noncomputable def polyDerivLinearMap (n : ℕ) :
     Polynomial.degreeLT K n →ₗ[K] Polynomial.degreeLT K n where
   toFun p :=
-    ⟨Polynomial.derivative p.1,
+    ⟨Polynomial.derivative p.val,
       Polynomial.mem_degreeLT.mpr
-        (lt_of_le_of_lt Polynomial.degree_derivative_le (Polynomial.mem_degreeLT.mp p.2))⟩
+        (lt_of_le_of_lt Polynomial.degree_derivative_le (Polynomial.mem_degreeLT.mp p.property))⟩
   map_add' p q := by
     ext : 1
     exact Polynomial.derivative_add
   map_smul' c p := by
     ext : 1
-    exact Polynomial.derivative_smul c p.1
+    exact Polynomial.derivative_smul c p.val
 
 /-- Definitional characterization of `NumericalAnalysis.polyDerivLinearMap`. -/
 theorem polyDerivLinearMap_def (n : ℕ) (p : Polynomial.degreeLT K n) :
     polyDerivLinearMap K n p =
-      ⟨Polynomial.derivative p.1,
+      ⟨Polynomial.derivative p.val,
         Polynomial.mem_degreeLT.mpr
-          (lt_of_le_of_lt Polynomial.degree_derivative_le (Polynomial.mem_degreeLT.mp p.2))⟩ :=
+          (lt_of_le_of_lt Polynomial.degree_derivative_le (Polynomial.mem_degreeLT.mp p.property))⟩
+            :=
   rfl
 
 @[simp, grind =]
 theorem polyDerivLinearMap_apply (n : ℕ) (p : Polynomial.degreeLT K n) :
-    (polyDerivLinearMap K n p).1 = Polynomial.derivative p.1 :=
+    (polyDerivLinearMap K n p).val = Polynomial.derivative p.val :=
   rfl
 
 /-- Applying the `k`-th power of `polyDerivLinearMap K n` coincides with `k`-fold formal
 polynomial differentiation. -/
 theorem polyDerivLinearMap_pow_apply (n k : ℕ) (p : Polynomial.degreeLT K n) :
-    ((polyDerivLinearMap K n ^ k) p).1 = Polynomial.derivative^[k] p.1 := by
+    ((polyDerivLinearMap K n ^ k) p).val = Polynomial.derivative^[k] p.val := by
   induction k with
   | zero => rfl
   | succ k ih =>
@@ -350,8 +357,8 @@ theorem polyDerivLinearMap_pow_eq_zero {n k : ℕ} (hk : n ≤ k) :
     polyDerivLinearMap K n ^ k = 0 := by
   ext p : 2
   rw [LinearMap.zero_apply, ZeroMemClass.coe_zero, polyDerivLinearMap_pow_apply]
-  have hp : p.1.degree < (k : ℕ) :=
-    lt_of_lt_of_le (Polynomial.mem_degreeLT.mp p.2) (WithBot.coe_le_coe.mpr hk)
+  have hp : p.val.degree < (k : ℕ) :=
+    lt_of_lt_of_le (Polynomial.mem_degreeLT.mp p.property) (WithBot.coe_le_coe.mpr hk)
   exact derivative_iterate_eq_zero_of_degree_lt hp
 
 /-- The differentiation endomorphism `polyDerivLinearMap K n` is nilpotent. -/
@@ -447,7 +454,7 @@ theorem fornbergDiffMatrix_apply (x : ι → K) (k : ℕ) (i j : ι) :
 derivative of its Lagrange interpolant `lagrangeInterpLinearMap x u` at each stencil node. -/
 theorem fornbergDiffMatrix_mulVec_apply (x : ι → K) (k : ℕ) (u : ι → K) (i : ι) :
     (fornbergDiffMatrix x k *ᵥ u) i =
-      (Polynomial.derivative^[k] (lagrangeInterpLinearMap x u).1).eval (x i) := by
+      (Polynomial.derivative^[k] (lagrangeInterpLinearMap x u).val).eval (x i) := by
   rw [lagrangeInterpLinearMap_derivative_iterate_eval, Matrix.mulVec, dotProduct]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [fornbergDiffMatrix_apply, mul_comm]
@@ -476,7 +483,7 @@ theorem fornbergDiffMatrix_mulVec_eval {x : ι → K} (hx : Function.Injective x
   calc
     (fornbergDiffMatrix x k *ᵥ fun j ↦ p.eval (x j)) i
         = (fornbergDiffMatrix x k *ᵥ polyEvalLinearMap x q) i := rfl
-    _ = (Polynomial.derivative^[k] (lagrangeInterpLinearMap x (polyEvalLinearMap x q)).1).eval
+    _ = (Polynomial.derivative^[k] (lagrangeInterpLinearMap x (polyEvalLinearMap x q)).val).eval
           (x i) := fornbergDiffMatrix_mulVec_apply x k (polyEvalLinearMap x q) i
     _ = (Polynomial.derivative^[k] p).eval (x i) := by rw [hq]
 
@@ -488,7 +495,7 @@ theorem fornbergDiffMatrix_mulVec_polyEval {x : ι → K} (hx : Function.Injecti
       polyEvalLinearMap x ((polyDerivLinearMap K (Fintype.card ι) ^ k) p) := by
   ext i
   rw [polyEvalLinearMap_apply, polyDerivLinearMap_pow_apply]
-  exact fornbergDiffMatrix_mulVec_eval hx k p.1 (Polynomial.mem_degreeLT.mp p.2) i
+  exact fornbergDiffMatrix_mulVec_eval hx k p.val (Polynomial.mem_degreeLT.mp p.property) i
 
 /-- Conjugacy form of polynomial exactness: the linear endomorphism `Matrix.toLin'` of
 `fornbergDiffMatrix x k` is conjugate via `polyEvalLinearEquiv x hx` to
@@ -531,18 +538,18 @@ theorem eq_fornbergDiffMatrix_of_mulVec_pow {x : ι → K} (hx : Function.Inject
       (M *ᵥ fun j ↦ x j ^ m) i = (Polynomial.derivative^[k] (Polynomial.X ^ m)).eval (x i)) :
     M = fornbergDiffMatrix x k := by
   refine eq_of_mulVec_polyEval hx fun p ↦ ?_
-  by_cases hp0 : p.1 = 0
+  by_cases hp0 : p.val = 0
   · have hpe : polyEvalLinearMap x p = 0 := by
       ext i
       simp [hp0]
     simp [hpe]
-  · have hnat : p.1.natDegree < Fintype.card ι := by
-      have hp : p.1.degree < (Fintype.card ι : ℕ) := Polynomial.mem_degreeLT.mp p.2
+  · have hnat : p.val.natDegree < Fintype.card ι := by
+      have hp : p.val.degree < (Fintype.card ι : ℕ) := Polynomial.mem_degreeLT.mp p.property
       rw [Polynomial.degree_eq_natDegree hp0] at hp
       exact WithBot.coe_lt_coe.mp hp
     have hpoly :
         polyEvalLinearMap x p =
-          ∑ m ∈ Finset.range (Fintype.card ι), p.1.coeff m • fun j ↦ x j ^ m := by
+          ∑ m ∈ Finset.range (Fintype.card ι), p.val.coeff m • fun j ↦ x j ^ m := by
       ext j
       rw [polyEvalLinearMap_apply, Polynomial.eval_eq_sum_range' hnat (x j), Finset.sum_apply]
       rfl

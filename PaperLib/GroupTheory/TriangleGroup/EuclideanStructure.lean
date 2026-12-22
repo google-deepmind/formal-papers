@@ -129,30 +129,31 @@ instance instFiniteIndexEuclideanTranslationSubgroup {a b c : ℕ}
 identifying the translation subgroup with the rank-two integer lattice. -/
 def euclideanTranslationSubgroupEquiv {a b c : ℕ} (h : IsEuclideanSignature a b c) :
     euclideanTranslationSubgroup h ≃* Multiplicative (ℤ × ℤ) where
-  toFun t := (equivWallpaperOfEuclidean h t.1).left
+  toFun t := (equivWallpaperOfEuclidean h t.val).left
   invFun m := ⟨(equivWallpaperOfEuclidean h).symm (SemidirectProduct.inl m), by simp⟩
   left_inv t := by
     ext
     apply (equivWallpaperOfEuclidean h).injective
     rw [MulEquiv.apply_symm_apply]
-    exact SemidirectProduct.ext rfl ((mem_euclideanTranslationSubgroup_iff h t.1).mp t.2).symm
+    exact SemidirectProduct.ext rfl
+        ((mem_euclideanTranslationSubgroup_iff h t.val).mp t.property).symm
   right_inv m := by simp
   map_mul' t₁ t₂ := by
-    have ht₁ : (equivWallpaperOfEuclidean h t₁.1).right = 1 := t₁.2
+    have ht₁ : (equivWallpaperOfEuclidean h t₁.val).right = 1 := t₁.property
     simp [map_mul, ht₁]
 
 /-- Defining formula for the underlying map of `euclideanTranslationSubgroupEquiv h`. -/
 theorem euclideanTranslationSubgroupEquiv_def {a b c : ℕ} (h : IsEuclideanSignature a b c) :
     (euclideanTranslationSubgroupEquiv h :
       euclideanTranslationSubgroup h → Multiplicative (ℤ × ℤ)) =
-        fun t ↦ (equivWallpaperOfEuclidean h t.1).left := (rfl)
+        fun t ↦ (equivWallpaperOfEuclidean h t.val).left := (rfl)
 
 /-- Evaluation of `euclideanTranslationSubgroupEquiv h` extracts the lattice component of
 `equivWallpaperOfEuclidean h`. -/
 @[simp, grind =]
 theorem euclideanTranslationSubgroupEquiv_apply {a b c : ℕ} (h : IsEuclideanSignature a b c)
     (t : euclideanTranslationSubgroup h) :
-    euclideanTranslationSubgroupEquiv h t = (equivWallpaperOfEuclidean h t.1).left := (rfl)
+    euclideanTranslationSubgroupEquiv h t = (equivWallpaperOfEuclidean h t.val).left := (rfl)
 
 /-- Coercion of `(euclideanTranslationSubgroupEquiv h).symm m` to `TriangleGroup a b c` equals
 `(equivWallpaperOfEuclidean h).symm (SemidirectProduct.inl m)`. -/

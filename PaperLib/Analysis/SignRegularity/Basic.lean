@@ -54,6 +54,11 @@ and total nonnegativity, exchange-matrix and order-reversal symmetries, zero-pad
   `Matrix.exists_isStrictlySignRegularWith_alt_finTwo`,
   `Matrix.exists_isSignRegular_not_isStrictlySignRegular_finTwo`,
   `Matrix.exists_isStrictlySignRegularWith_alt_finThree`.
+
+## References
+
+* John R. Britnell, Mark Wildon, *Involutive random walks on total orders and the anti-diagonal
+  eigenvalue property*, arXiv:2102.08469 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -767,21 +772,21 @@ with `p` trailing zero rows and `q` trailing zero columns. -/
 def padZero [Zero R] (p q : ℕ) (A : Matrix (Fin m) (Fin n) R) :
     Matrix (Fin (m + p)) (Fin (n + q)) R :=
   Matrix.of fun i j ↦
-    if hi : i.1 < m then if hj : j.1 < n then A ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0
+    if hi : i.val < m then if hj : j.val < n then A ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0
 
 theorem padZero_def [Zero R] (p q : ℕ) (A : Matrix (Fin m) (Fin n) R) :
     A.padZero p q = Matrix.of fun i j ↦
-      if hi : i.1 < m then if hj : j.1 < n then A ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0 := rfl
+      if hi : i.val < m then if hj : j.val < n then A ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0 := rfl
 
 @[simp, grind =] theorem padZero_apply [Zero R] (p q : ℕ) (A : Matrix (Fin m) (Fin n) R)
     (i : Fin (m + p)) (j : Fin (n + q)) :
     A.padZero p q i j =
-      if hi : i.1 < m then if hj : j.1 < n then A ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0 := rfl
+      if hi : i.val < m then if hj : j.val < n then A ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0 := rfl
 
 @[grind =] theorem padZero_castAdd [Zero R] (p q : ℕ) (A : Matrix (Fin m) (Fin n) R)
     (i : Fin m) (j : Fin n) :
     A.padZero p q (Fin.castAdd p i) (Fin.castAdd q j) = A i j := by
-  simp [i.2, j.2]
+  simp [i.isLt, j.isLt]
 
 @[simp, grind =] theorem padZero_submatrix_castAdd [Zero R] (p q : ℕ)
     (A : Matrix (Fin m) (Fin n) R) :
@@ -815,10 +820,10 @@ theorem isSignRegularWith_padZero_iff [CommRing R] [PartialOrder R] (ε : ℕ �
     have hsub := hA.submatrix (Fin.strictMono_castAdd p) (Fin.strictMono_castAdd q)
     rwa [padZero_submatrix_castAdd] at hsub
   · intro hA k hk rows cols hrows hcols
-    by_cases hm : ∀ a, (rows a).1 < m
-    · by_cases hn : ∀ b, (cols b).1 < n
-      · let rows' : Fin k → Fin m := fun a ↦ ⟨(rows a).1, hm a⟩
-        let cols' : Fin k → Fin n := fun b ↦ ⟨(cols b).1, hn b⟩
+    by_cases hm : ∀ a, (rows a).val < m
+    · by_cases hn : ∀ b, (cols b).val < n
+      · let rows' : Fin k → Fin m := fun a ↦ ⟨(rows a).val, hm a⟩
+        let cols' : Fin k → Fin n := fun b ↦ ⟨(cols b).val, hn b⟩
         have hsub : (A.padZero p q).submatrix rows cols = A.submatrix rows' cols' := by
           ext a b; simp [rows', cols', hm a, hn b]
         rw [hsub]
@@ -847,7 +852,7 @@ end ZeroPadding
 section FinTwoAndWitnesses
 
 private lemma strictMono_finTwo_eq_id (f : Fin 2 → Fin 2) (hf : StrictMono f) : f = id := by
-  have hlt : (f 0).1 < (f 1).1 := hf (by decide)
+  have hlt : (f 0).val < (f 1).val := hf (by decide)
   have h0 : f 0 = 0 := Fin.ext (by omega)
   have h1 : f 1 = 1 := Fin.ext (by omega)
   ext i; fin_cases i <;> simp [h0, h1]
@@ -908,15 +913,15 @@ theorem exists_isSignRegular_not_isStrictlySignRegular_finTwo :
 
 private lemma strictMono_finThree_pair (f : Fin 2 → Fin 3) (hf : StrictMono f) :
     (f 0 = 0 ∧ f 1 = 1) ∨ (f 0 = 0 ∧ f 1 = 2) ∨ (f 0 = 1 ∧ f 1 = 2) := by
-  have hlt : (f 0).1 < (f 1).1 := hf (by decide)
-  have h0 : (f 0).1 < 3 := (f 0).2
-  have h1 : (f 1).1 < 3 := (f 1).2
+  have hlt : (f 0).val < (f 1).val := hf (by decide)
+  have h0 : (f 0).val < 3 := (f 0).isLt
+  have h1 : (f 1).val < 3 := (f 1).isLt
   omega
 
 private lemma strictMono_finThree_eq_id (f : Fin 3 → Fin 3) (hf : StrictMono f) : f = id := by
-  have h01 : (f 0).1 < (f 1).1 := hf (by decide)
-  have h12 : (f 1).1 < (f 2).1 := hf (by decide)
-  have h2 : (f 2).1 < 3 := (f 2).2
+  have h01 : (f 0).val < (f 1).val := hf (by decide)
+  have h12 : (f 1).val < (f 2).val := hf (by decide)
+  have h2 : (f 2).val < 3 := (f 2).isLt
   ext i; fin_cases i <;> simp <;> omega
 
 /-- Nontrivial `Fin 3` witness: a real `3 × 3` matrix that is strictly sign-regular with
@@ -925,7 +930,7 @@ theorem exists_isStrictlySignRegularWith_alt_finThree :
     ∃ A : Matrix (Fin 3) (Fin 3) ℝ,
       A.IsStrictlySignRegularWith (fun k ↦ (-1) ^ (k - 1)) ∧ ¬ A.IsTotallyPositive := by
   let A : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => 1 | 0, 1 => 3 | 0, 2 => 10
     | 1, 0 => 3 | 1, 1 => 1 | 1, 2 => 3
     | 2, 0 => 10 | 2, 1 => 3 | _, _ => 1
@@ -935,9 +940,9 @@ theorem exists_isStrictlySignRegularWith_alt_finThree :
       simpa [Fintype.card_fin] using Fintype.card_le_of_injective rows hrows.injective
     interval_cases k
     · rw [det_fin_one]
-      have hi : (rows 0).1 < 3 := (rows 0).2
-      have hj : (cols 0).1 < 3 := (cols 0).2
-      interval_cases hri : (rows 0).1 <;> interval_cases hcj : (cols 0).1 <;>
+      have hi : (rows 0).val < 3 := (rows 0).isLt
+      have hj : (cols 0).val < 3 := (cols 0).isLt
+      interval_cases hri : (rows 0).val <;> interval_cases hcj : (cols 0).val <;>
         norm_num [A, hri, hcj]
     · rw [det_fin_two]
       rcases strictMono_finThree_pair rows hrows with ⟨r0, r1⟩ | ⟨r0, r1⟩ | ⟨r0, r1⟩ <;>

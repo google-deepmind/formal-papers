@@ -8,6 +8,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
@@ -46,6 +47,12 @@ symmetry laws.
 Finite-basis/diagonal evaluations, the invertibility criterion, rank-one perturbations, Jacobi's
 variational formula, positive-contraction bounds, and `ℓ²(ℕ, ℂ)` witnesses are established in
 `PaperLib.Analysis.FredholmDeterminant.Perturbation`.
+
+## References
+
+* Mattia Cafasso, Giulio Ruzza, *Integrable equations associated with the finite-temperature
+  deformation of the discrete Bessel point process*, arXiv:2207.01421 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -246,7 +253,7 @@ private lemma finRankDetOn_eq_of_le {F : H →L[ℂ] H} {W₁ W₂ : Submodule �
     ext ⟨x, hx₂⟩; apply (Submodule.Quotient.eq W₁').2
     change (x + F x) - x ∈ W₁; simpa using h₁ ⟨x, rfl⟩
   let hW₁_equiv : W₁ ≃ₗ[ℂ] W₁' :=
-    { toFun x := ⟨⟨x.1, hle x.2⟩, x.2⟩, invFun y := ⟨y.1.1, y.2⟩,
+    { toFun x := ⟨⟨x.val, hle x.property⟩, x.property⟩, invFun y := ⟨y.val.val, y.property⟩,
       left_inv _ := rfl, right_inv _ := rfl, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   change LinearMap.det _ = LinearMap.det T₂
   rw [LinearMap.det_eq_det_mul_det W₁' T₂ hinv, hQ, map_one, mul_one,
@@ -301,7 +308,7 @@ private lemma finRankDet_rankOne (x y : H) : finRankDet (rankOne ℂ x y) = 1 + 
     have hT0 : T (bx 0) = (1 + ⟪y, x⟫_ℂ) • bx 0 := Subtype.ext <| by
       change (bx 0 : H) + ⟪y, (bx 0 : H)⟫_ℂ • x = (1 + ⟪y, x⟫_ℂ) • (bx 0 : H)
       rw [hbx0, add_smul, one_smul]
-    rw [hT0, map_smul, bx.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul,
+    rw [hT0, map_smul, bx.repr_self, smul_apply, Finsupp.single_eq_same, smul_eq_mul,
       mul_one]
 
 private lemma norm_det_linearIsometryEquiv {E : Type*} [NormedAddCommGroup E]
@@ -370,17 +377,17 @@ private lemma norm_finRankDet_le_exp [CompleteSpace H] {F : H →L[ℂ] H}
         (fun i : ι ↦ (⟨e i, Submodule.subset_span (Or.inl ⟨i, rfl⟩)⟩ : W)) :=
       LinearIndependent.of_comp W.subtype he.linearIndependent
     simpa [k, m] using hli.fintype_card_le_finrank
-  let s : Set (Fin m) := {j | j.1 < k}
+  let s : Set (Fin m) := {j | j.val < k}
   let v_e : Fin m → W := fun j ↦
-    if hj : j.1 < k then ⟨e (eqv ⟨j.1, hj⟩), Submodule.subset_span (Or.inl ⟨_, rfl⟩)⟩ else 0
+    if hj : j.val < k then ⟨e (eqv ⟨j.val, hj⟩), Submodule.subset_span (Or.inl ⟨_, rfl⟩)⟩ else 0
   let v_f : Fin m → W := fun j ↦
-    if hj : j.1 < k then ⟨f (eqv ⟨j.1, hj⟩), Submodule.subset_span (Or.inr ⟨_, rfl⟩)⟩ else 0
+    if hj : j.val < k then ⟨f (eqv ⟨j.val, hj⟩), Submodule.subset_span (Or.inr ⟨_, rfl⟩)⟩ else 0
   have hve_s (j : s) : s.domRestrict v_e j =
-      ⟨e (eqv ⟨j.1.1, j.2⟩), Submodule.subset_span (Or.inl ⟨_, rfl⟩)⟩ := by
-    change v_e j.1 = _; dsimp only [v_e]; exact dite_eq_left j.2
+      ⟨e (eqv ⟨j.val.val, j.property⟩), Submodule.subset_span (Or.inl ⟨_, rfl⟩)⟩ := by
+    change v_e j.val = _; dsimp only [v_e]; exact dite_eq_left j.property
   have hvf_s (j : s) : s.domRestrict v_f j =
-      ⟨f (eqv ⟨j.1.1, j.2⟩), Submodule.subset_span (Or.inr ⟨_, rfl⟩)⟩ := by
-    change v_f j.1 = _; dsimp only [v_f]; exact dite_eq_left j.2
+      ⟨f (eqv ⟨j.val.val, j.property⟩), Submodule.subset_span (Or.inr ⟨_, rfl⟩)⟩ := by
+    change v_f j.val = _; dsimp only [v_f]; exact dite_eq_left j.property
   have hve_on : Orthonormal ℂ (s.domRestrict v_e) :=
     ⟨fun j ↦ by rw [hve_s]; exact he.1 _, fun j₁ j₂ hj ↦ by
       change ⟪s.domRestrict v_e j₁, s.domRestrict v_e j₂⟫_ℂ = 0; rw [hve_s, hve_s]
@@ -395,8 +402,8 @@ private lemma norm_finRankDet_le_exp [CompleteSpace H] {F : H →L[ℂ] H}
   obtain ⟨bf, hbf⟩ := hvf_on.exists_orthonormalBasis_extension_of_card_eq (by simp [m])
   let U : W ≃ₗᵢ[ℂ] W := be.repr.trans bf.repr.symm
   have hU_apply (j : Fin m) : U (be j) = bf j := by simp [U, be.repr_self, bf.repr_symm_single]
-  let d : Fin m → ℝ := fun j ↦ if hj : j.1 < k then σ (eqv ⟨j.1, hj⟩) else 0
-  have hd_nonneg (j : Fin m) : 0 ≤ d j := by by_cases hj : j.1 < k <;> simp [d, hj, hσ₀]
+  let d : Fin m → ℝ := fun j ↦ if hj : j.val < k then σ (eqv ⟨j.val, hj⟩) else 0
+  have hd_nonneg (j : Fin m) : 0 ≤ d j := by by_cases hj : j.val < k <;> simp [d, hj, hσ₀]
   let D : W →ₗ[ℂ] W := be.toBasis.constr ℂ (fun j ↦ (d j : ℂ) • be j)
   have hD_j (j : Fin m) : D (be j) = (d j : ℂ) • be j := by
     change be.toBasis.constr ℂ (fun i ↦ (d i : ℂ) • be i) (be.toBasis j) = _
@@ -412,19 +419,19 @@ private lemma norm_finRankDet_le_exp [CompleteSpace H] {F : H →L[ℂ] H}
     rw [hU_j]; apply Subtype.ext
     change (be j : H) + F (be j : H) = (be j : H) + (d j : ℂ) • (bf j : H)
     congr 1; rw [hF_apply]
-    by_cases hj : j.1 < k
-    · have hbej : (be j : H) = e (eqv ⟨j.1, hj⟩) := by
+    by_cases hj : j.val < k
+    · have hbej : (be j : H) = e (eqv ⟨j.val, hj⟩) := by
         simpa [v_e, hj] using congrArg Subtype.val (hbe j hj)
-      have hbfj : (bf j : H) = f (eqv ⟨j.1, hj⟩) := by
+      have hbfj : (bf j : H) = f (eqv ⟨j.val, hj⟩) := by
         simpa [v_f, hj] using congrArg Subtype.val (hbf j hj)
-      rw [Finset.sum_eq_single (eqv ⟨j.1, hj⟩)]
+      rw [Finset.sum_eq_single (eqv ⟨j.val, hj⟩)]
       · rw [hbej, hbfj, inner_self_eq_norm_sq_to_K, he.1]; simp [d, hj]
       · intro i _ hne; rw [hbej, he.2 hne, mul_zero, zero_smul]
       · simp
     · rw [Finset.sum_eq_zero]; · simp [d, hj]
       intro i _
-      let j' : Fin m := ⟨(eqv.symm i).1, lt_of_lt_of_le (eqv.symm i).2 hkm⟩
-      have hj' : j'.1 < k := (eqv.symm i).2
+      let j' : Fin m := ⟨(eqv.symm i).val, lt_of_lt_of_le (eqv.symm i).isLt hkm⟩
+      have hj' : j'.val < k := (eqv.symm i).isLt
       have hbej' : (be j' : H) = e i := by
         simpa [v_e, j', hj'] using congrArg Subtype.val (hbe j' hj')
       have hne_jj' : j' ≠ j := fun h ↦ hj (h ▸ hj')
@@ -446,13 +453,16 @@ private lemma norm_finRankDet_le_exp [CompleteSpace H] {F : H →L[ℂ] H}
       rw [ContinuousLinearMap.nuclearENorm_def, ENNReal.tsum_toReal_eq fun _ ↦ ENNReal.coe_ne_top]
       rfl
     rw [← htsum_σ, ← eqv.sum_comp σ, show ∑ j : Fin m, d j =
-      ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < k), d j from (Finset.sum_subset
-        (Finset.filter_subset _ _) fun j _ hj ↦ by simp [d, show ¬ j.1 < k by simpa using hj]).symm]
-    exact Finset.sum_bij (fun (j : Fin m) (hj : j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < k)) ↦
-        (⟨j.1, (Finset.mem_filter.1 hj).2⟩ : Fin k))
+      ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < k), d j from (Finset.sum_subset
+        (Finset.filter_subset _ _) fun j _ hj ↦ by simp [d, show ¬ j.val < k by simpa using
+            hj]).symm]
+    exact Finset.sum_bij (fun (j : Fin m) (hj : j ∈ Finset.univ.filter
+        (fun j : Fin m ↦ j.val < k)) ↦
+        (⟨j.val, (Finset.mem_filter.1 hj).2⟩ : Fin k))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Fin.ext (congrArg (Fin.val : Fin k → ℕ) h))
-      (fun l _ ↦ ⟨⟨l.1, lt_of_lt_of_le l.2 hkm⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, l.2⟩, rfl⟩)
+      (fun l _ ↦ ⟨⟨l.val, lt_of_lt_of_le l.isLt hkm⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _,
+          l.isLt⟩, rfl⟩)
       (fun j hj ↦ by simp [d, (Finset.mem_filter.1 hj).2])
   rw [finRankDet_eq_finRankDetOn hFW, finRankDetOn]
   change ‖LinearMap.det T‖ ≤ Real.exp F.nuclearENorm.toReal
@@ -928,10 +938,10 @@ theorem fredholmDet_comp_comm_of_left {A : H₁ →L[ℂ] H₂} (hA : A.nuclearE
   rw [fredholmDet_eq_det_restrict hFB, fredholmDet_eq_det_restrict hBF]
   let b₁ := Module.finBasis ℂ W₁; let b₂ := Module.finBasis ℂ W₂
   let F' : W₁ →ₗ[ℂ] W₂ :=
-    { toFun x := ⟨F n x.1, ⟨x.1, rfl⟩⟩, map_add' _ _ := Subtype.ext (map_add (F n) _ _),
+    { toFun x := ⟨F n x.val, ⟨x.val, rfl⟩⟩, map_add' _ _ := Subtype.ext (map_add (F n) _ _),
       map_smul' _ _ := Subtype.ext (map_smul (F n) _ _) }
   let B' : W₂ →ₗ[ℂ] W₁ :=
-    { toFun y := ⟨B y.1, ⟨y.1, y.2, rfl⟩⟩, map_add' _ _ := Subtype.ext (map_add B _ _),
+    { toFun y := ⟨B y.val, ⟨y.val, y.property, rfl⟩⟩, map_add' _ _ := Subtype.ext (map_add B _ _),
       map_smul' _ _ := Subtype.ext (map_smul B _ _) }
   have h1 : ((1 + F n ∘L B).toLinearMap.restrict fun x hx ↦ by
         simpa using W₂.add_mem hx (hFB ⟨x, rfl⟩)) = 1 + F'.comp B' := by ext ⟨y, hy⟩; rfl

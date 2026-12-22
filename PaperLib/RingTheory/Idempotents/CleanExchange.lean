@@ -84,7 +84,7 @@ class IsCleanRing : Prop where
 
 /-- Characterization of `Ring.IsCleanRing`. -/
 @[grind =] theorem isCleanRing_iff : IsCleanRing R ↔ ∀ x : R, IsCleanElem x :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isCleanElem, fun h ↦ ⟨h⟩⟩
 
 variable (R) in
 /-- A semiring `R` is *strongly clean* (Nicholson) if every element of `R` is strongly clean. -/
@@ -95,7 +95,7 @@ class IsStronglyCleanRing : Prop where
 /-- Characterization of `Ring.IsStronglyCleanRing`. -/
 @[grind =]
 theorem isStronglyCleanRing_iff : IsStronglyCleanRing R ↔ ∀ x : R, IsStronglyCleanElem x :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isStronglyCleanElem, fun h ↦ ⟨h⟩⟩
 end Defs
 section ExchangeDefs
 variable {R : Type*} [Ring R]
@@ -133,7 +133,7 @@ class IsExchangeRing : Prop where
 
 /-- Characterization of `Ring.IsExchangeRing`. -/
 @[grind =] theorem isExchangeRing_iff : IsExchangeRing R ↔ ∀ x : R, IsExchangeElem x :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isExchangeElem, fun h ↦ ⟨h⟩⟩
 end ExchangeDefs
 
 /-! ### 2. Elementwise & Ringwise Hierarchy, Symmetry, and Functoriality -/
@@ -528,11 +528,11 @@ theorem _root_.IsIdempotentElem.isExchangeRing_corner [IsExchangeRing R] {e : R}
     (he : IsIdempotentElem e) : IsExchangeRing he.Corner where
   isExchangeElem c := by
     obtain ⟨f, a, b, hf, ha, hb⟩ :=
-      isExchangeElem_iff_exists_mul.mp (IsExchangeRing.isExchangeElem (c.1 + (1 - e)))
-    have hsub : 1 - (c.1 + (1 - e)) = e - c.1 := by abel
+      isExchangeElem_iff_exists_mul.mp (IsExchangeRing.isExchangeElem (c.val + (1 - e)))
+    have hsub : 1 - (c.val + (1 - e)) = e - c.val := by abel
     rw [hsub] at hb
     have h1f_orth : (1 - f) * (1 - e) = 0 := by
-      have hc1e : c.1 * (1 - e) = 0 := by rw [mul_sub, mul_one, he.corner_val_mul, sub_self]
+      have hc1e : c.val * (1 - e) = 0 := by rw [mul_sub, mul_one, he.corner_val_mul, sub_self]
       rw [← hb, mul_assoc, sub_mul, he.mul_one_sub_self, hc1e, sub_zero, mul_zero]
     have hf1e : f * (1 - e) = 1 - e := by
       have hdiff : f * (1 - e) - (1 - e) = -((1 - f) * (1 - e)) := by noncomm_ring
@@ -557,25 +557,25 @@ theorem _root_.IsIdempotentElem.isExchangeRing_corner [IsExchangeRing R] {e : R}
     rw [isExchangeElem_iff_exists_mul]
     refine ⟨p, he.compress a, he.compress b, hp, Subtype.ext ?_, Subtype.ext ?_⟩
     · simp only [p, IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress]
-      have h1 : (c.1 + (1 - e)) * e = c.1 := by
+      have h1 : (c.val + (1 - e)) * e = c.val := by
         rw [add_mul, he.corner_val_mul, he.one_sub_mul_self, add_zero]
-      have h2 : a * c.1 = f * e := by
-        calc a * c.1 = a * ((c.1 + (1 - e)) * e) := by rw [h1]
-          _ = (a * (c.1 + (1 - e))) * e := (mul_assoc _ _ _).symm
+      have h2 : a * c.val = f * e := by
+        calc a * c.val = a * ((c.val + (1 - e)) * e) := by rw [h1]
+          _ = (a * (c.val + (1 - e))) * e := (mul_assoc _ _ _).symm
           _ = f * e := by rw [ha]
-      calc e * a * e * c.1 = e * a * (e * c.1) := by rw [mul_assoc]
-        _ = e * (a * c.1) := by rw [he.mul_corner_val, mul_assoc]
+      calc e * a * e * c.val = e * a * (e * c.val) := by rw [mul_assoc]
+        _ = e * (a * c.val) := by rw [he.mul_corner_val, mul_assoc]
         _ = e * f * e := by rw [h2, mul_assoc]
     · simp only [p, IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_sub,
         IsIdempotentElem.Corner.val_one, IsIdempotentElem.val_compress]
-      have h1 : (e - c.1) * e = e - c.1 := by rw [sub_mul, he.eq, he.corner_val_mul]
-      have h2 : b * (e - c.1) = (1 - f) * e := by
-        calc b * (e - c.1) = b * ((e - c.1) * e) := by rw [h1]
-          _ = (b * (e - c.1)) * e := (mul_assoc _ _ _).symm
+      have h1 : (e - c.val) * e = e - c.val := by rw [sub_mul, he.eq, he.corner_val_mul]
+      have h2 : b * (e - c.val) = (1 - f) * e := by
+        calc b * (e - c.val) = b * ((e - c.val) * e) := by rw [h1]
+          _ = (b * (e - c.val)) * e := (mul_assoc _ _ _).symm
           _ = (1 - f) * e := by rw [hb]
-      have heec : e * (e - c.1) = e - c.1 := by rw [mul_sub, he.eq, he.mul_corner_val]
-      calc e * b * e * (e - c.1) = e * b * (e * (e - c.1)) := by rw [mul_assoc]
-        _ = e * (b * (e - c.1)) := by rw [heec, mul_assoc]
+      have heec : e * (e - c.val) = e - c.val := by rw [mul_sub, he.eq, he.mul_corner_val]
+      calc e * b * e * (e - c.val) = e * b * (e * (e - c.val)) := by rw [mul_assoc]
+        _ = e * (b * (e - c.val)) := by rw [heec, mul_assoc]
         _ = e * ((1 - f) * e) := by rw [h2]
         _ = e * e - e * f * e := by noncomm_ring
         _ = e - e * f * e := by rw [he.eq]
@@ -610,8 +610,9 @@ private theorem lift_orthogonalIdempotents_fin {n : ℕ} :
     have hf₀' : IsIdempotentElem (1 - f₀) := hf₀.one_sub
     have _ : IsExchangeRing hf₀'.Corner := hf₀'.isExchangeRing_corner
     let ψ : hf₀'.Corner →+* (hf₀'.map φ.toNonUnitalRingHom).Corner :=
-      hf₀'.cornerMap φ.toNonUnitalRingHom
-    have hψ : Function.Surjective ψ := hf₀'.cornerMap_surjective φ.toNonUnitalRingHom hφ
+      hf₀'.cornerMap (hf₀'.map φ.toNonUnitalRingHom) φ.toNonUnitalRingHom rfl
+    have hψ : Function.Surjective ψ :=
+      hf₀'.cornerMap_surjective (hf₀'.map φ.toNonUnitalRingHom) φ.toNonUnitalRingHom rfl hφ
     have hval_eq : φ (1 - f₀) = 1 - e 0 := by rw [map_sub, map_one, hφf₀]
     let eTail (i : Fin n) : (hf₀'.map φ.toNonUnitalRingHom).Corner :=
       ⟨e i.succ, (Subsemigroup.mem_corner_iff (hf₀'.map φ.toNonUnitalRingHom)).mpr ⟨by
@@ -623,7 +624,7 @@ private theorem lift_orthogonalIdempotents_fin {n : ℕ} :
     have heTail : OrthogonalIdempotents eTail := ⟨fun i ↦ Subtype.ext (he.idem i.succ),
         fun _ _ hij ↦ Subtype.ext (he.ortho (Fin.succ_inj.ne.mpr hij))⟩
     obtain ⟨g, hg, hψg⟩ := ih ψ hψ heTail
-    let f : Fin (n + 1) → R := Fin.cases f₀ (fun i ↦ (g i).1)
+    let f : Fin (n + 1) → R := Fin.cases f₀ (fun i ↦ (g i).val)
     refine ⟨f, ⟨?_, ?_⟩, funext fun i ↦ ?_⟩
     · intro i
       exact Fin.cases hf₀ (fun j ↦ congr_arg Subtype.val (hg.idem j)) i
@@ -633,19 +634,19 @@ private theorem lift_orthogonalIdempotents_fin {n : ℕ} :
         cases j using Fin.cases with
         | zero => exact absurd rfl hij
         | succ j =>
-          change f₀ * (g j).1 = 0
+          change f₀ * (g j).val = 0
           rw [← hf₀'.mul_corner_val (g j), ← mul_assoc, hf₀.mul_one_sub_self, zero_mul]
       | succ i =>
         cases j using Fin.cases with
         | zero =>
-          change (g i).1 * f₀ = 0
+          change (g i).val * f₀ = 0
           rw [← hf₀'.corner_val_mul (g i), mul_assoc, hf₀.one_sub_mul_self, mul_zero]
         | succ j =>
           exact congr_arg Subtype.val (hg.ortho (Fin.succ_inj.ne.mp hij))
     · cases i using Fin.cases with
       | zero => exact hφf₀
       | succ j =>
-        have hj : (ψ (g j)).1 = (eTail j).1 := congr_arg Subtype.val (congr_fun hψg j)
+        have hj : (ψ (g j)).val = (eTail j).val := congr_arg Subtype.val (congr_fun hψg j)
         rw [hf₀'.val_cornerMap] at hj; exact hj
 
 /-- Over an exchange ring `R`, every finite family of orthogonal idempotents lifts along any
@@ -669,7 +670,7 @@ theorem IsExchangeRing.lift_completeOrthogonalIdempotents_of_surjective [IsExcha
   rcases hI with ⟨⟨i₀⟩⟩ | hsub
   · classical
     let J := {i : I // i ≠ i₀}
-    let eJ : J → S := fun j ↦ e j.1
+    let eJ : J → S := fun j ↦ e j.val
     have heJ : OrthogonalIdempotents eJ :=
       he.toOrthogonalIdempotents.embedding (Function.Embedding.subtype _)
     obtain ⟨fJ, hfJ, hφfJ⟩ := lift_orthogonalIdempotents_of_surjective φ hφ heJ
@@ -682,7 +683,7 @@ theorem IsExchangeRing.lift_completeOrthogonalIdempotents_of_surjective [IsExcha
         left_inv i := by by_cases hi : i = i₀ <;> simp [hi]
         right_inv o := by cases o with
           | none => simp
-          | some j => simp [j.2] }
+          | some j => simp [j.property] }
     have hf_eq : f = (Option.elim · (1 - ∑ j : J, fJ j) fJ) ∘ eqv := by
       ext i
       by_cases hi : i = i₀ <;> simp [f, eqv, hi]
@@ -691,16 +692,16 @@ theorem IsExchangeRing.lift_completeOrthogonalIdempotents_of_surjective [IsExcha
     simp only [Function.comp_apply, f]
     split_ifs with hi
     · subst hi
-      have hsumJ : φ (∑ j : J, fJ j) = ∑ j : J, e j.1 := by
+      have hsumJ : φ (∑ j : J, fJ j) = ∑ j : J, e j.val := by
         rw [map_sum]
         refine Finset.sum_congr rfl fun j _ ↦ congr_fun hφfJ j
-      have htotal : e i + ∑ j : J, e j.1 = 1 := by
+      have htotal : e i + ∑ j : J, e j.val = 1 := by
         rw [← he.complete]
         have := Finset.add_sum_erase Finset.univ e (Finset.mem_univ i)
         rw [← this]
         congr 1
-        refine Finset.sum_bij (fun j _ ↦ j.1)
-          (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩)
+        refine Finset.sum_bij (fun j _ ↦ j.val)
+          (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun k hk ↦ ⟨⟨k, (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩)
           (fun _ _ ↦ rfl)
@@ -943,7 +944,7 @@ instance (priority := 100) _root_.IsSemisimpleRing.isExchangeRing [IsSemisimpleR
       rw [Submodule.disjoint_def]
       intro y hyK hy₂
       rcases Submodule.mem_map.mp hyK with ⟨z, hz, rfl⟩
-      have hz_inf : z ∈ Submodule.comap L₁.subtype (L₁ ⊓ L₂) := ⟨z.2, hy₂⟩
+      have hz_inf : z ∈ Submodule.comap L₁.subtype (L₁ ⊓ L₂) := ⟨z.property, hy₂⟩
       have hz0 : z = 0 := Submodule.disjoint_def.mp hK₀.symm.disjoint z hz hz_inf
       simp [hz0]
     have hcodisj : K ⊔ L₂ = ⊤ := by

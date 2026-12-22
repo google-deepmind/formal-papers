@@ -50,6 +50,12 @@ of primal and dual closed unit balls of continuous function spaces:
   `ZeroAtInftyContinuousMap.extremePoints_dual_closedBall_one_eq`,
   `ContinuousMap.mem_extremePoints_dual_closedBall_one_iff`,
   `ContinuousMap.extremePoints_dual_closedBall_one_eq`
+
+## References
+
+* Tomasz Kobos, Grzegorz Lewicki, *$2$-strong uniqueness of a best approximation and of minimal
+  projections in complex polytope norms and their duals*, arXiv:2504.03542 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

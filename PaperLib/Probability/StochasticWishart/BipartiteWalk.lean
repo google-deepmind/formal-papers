@@ -24,6 +24,11 @@ bipartite closed walks of length `2p`, edge multiplicities, canonical bipartite 
 - `ProbabilityTheory.exists_unique_cycle_of_connected_card_eq`: unicyclic decomposition for a
   connected bipartite edge graph with `E.card = V.card`, yielding a cyclic injective walk `c`
   generating the unique simple cycle `K`.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -35,41 +40,41 @@ open SimpleGraph
 section NextIdx
 
 /-- Cyclic successor on `Fin p`, sending `t` to `(t + 1) mod p`. -/
-def nextIdx {p : ℕ} (t : Fin p) : Fin p := ⟨(t.1 + 1) % p, Nat.mod_lt _ t.pos⟩
+def nextIdx {p : ℕ} (t : Fin p) : Fin p := ⟨(t.val + 1) % p, Nat.mod_lt _ t.pos⟩
 
 lemma nextIdx_def {p : ℕ} (t : Fin p) :
-    nextIdx t = ⟨(t.1 + 1) % p, Nat.mod_lt _ t.pos⟩ := rfl
+    nextIdx t = ⟨(t.val + 1) % p, Nat.mod_lt _ t.pos⟩ := rfl
 
 @[simp, grind =]
-lemma val_nextIdx {p : ℕ} (t : Fin p) : (nextIdx t).1 = (t.1 + 1) % p := rfl
+lemma val_nextIdx {p : ℕ} (t : Fin p) : (nextIdx t).val = (t.val + 1) % p := rfl
 
-lemma nextIdx_val_of_lt {p : ℕ} {t : Fin p} (h : t.1 + 1 < p) : nextIdx t = ⟨t.1 + 1, h⟩ := by
+lemma nextIdx_val_of_lt {p : ℕ} {t : Fin p} (h : t.val + 1 < p) : nextIdx t = ⟨t.val + 1, h⟩ := by
   ext; simp [Nat.mod_eq_of_lt h]
 
 lemma nextIdx_ne_self {p : ℕ} (hp : 2 ≤ p) (t : Fin p) : nextIdx t ≠ t := by
   intro h; have hv := congrArg Fin.val h; simp only [val_nextIdx] at hv
-  by_cases ht : t.1 + 1 < p
+  by_cases ht : t.val + 1 < p
   · rw [Nat.mod_eq_of_lt ht] at hv; omega
-  · rw [show t.1 + 1 = p by omega, Nat.mod_self] at hv; omega
+  · rw [show t.val + 1 = p by omega, Nat.mod_self] at hv; omega
 
 /-- Cyclic predecessor on `Fin p`, inverse to `nextIdx`. -/
-def prevIdx {p : ℕ} (t : Fin p) : Fin p := ⟨(t.1 + (p - 1)) % p, Nat.mod_lt _ t.pos⟩
+def prevIdx {p : ℕ} (t : Fin p) : Fin p := ⟨(t.val + (p - 1)) % p, Nat.mod_lt _ t.pos⟩
 
 lemma prevIdx_def {p : ℕ} (t : Fin p) :
-    prevIdx t = ⟨(t.1 + (p - 1)) % p, Nat.mod_lt _ t.pos⟩ := rfl
+    prevIdx t = ⟨(t.val + (p - 1)) % p, Nat.mod_lt _ t.pos⟩ := rfl
 
 @[simp, grind =]
-lemma val_prevIdx {p : ℕ} (t : Fin p) : (prevIdx t).1 = (t.1 + (p - 1)) % p := rfl
+lemma val_prevIdx {p : ℕ} (t : Fin p) : (prevIdx t).val = (t.val + (p - 1)) % p := rfl
 
 @[simp]
 lemma prevIdx_nextIdx {p : ℕ} (t : Fin p) : prevIdx (nextIdx t) = t := by
-  ext; have ht := t.2; simp only [val_prevIdx, val_nextIdx, Nat.mod_add_mod]
-  rw [show t.1 + 1 + (p - 1) = t.1 + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt ht]
+  ext; have ht := t.isLt; simp only [val_prevIdx, val_nextIdx, Nat.mod_add_mod]
+  rw [show t.val + 1 + (p - 1) = t.val + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt ht]
 
 @[simp]
 lemma nextIdx_prevIdx {p : ℕ} (t : Fin p) : nextIdx (prevIdx t) = t := by
-  ext; have ht := t.2; simp only [val_nextIdx, val_prevIdx, Nat.mod_add_mod]
-  rw [show t.1 + (p - 1) + 1 = t.1 + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt ht]
+  ext; have ht := t.isLt; simp only [val_nextIdx, val_prevIdx, Nat.mod_add_mod]
+  rw [show t.val + (p - 1) + 1 = t.val + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt ht]
 
 /-- Cyclic successor is injective on `Fin p`. -/
 lemma nextIdx_injective (p : ℕ) : Function.Injective (nextIdx (p := p)) :=
@@ -124,42 +129,42 @@ lemma oddEdge_apply (w : BipartiteClosedWalk R C p) (t : Fin p) :
 /-- The `i`-th edge of `w : BipartiteClosedWalk R C p` for `i : Fin (2 * p)`, alternating between
 `evenEdge` (even `i`) and `oddEdge` (odd `i`). -/
 def edgeAt (w : BipartiteClosedWalk R C p) (i : Fin (2 * p)) : R × C :=
-  let t : Fin p := ⟨i.1 / 2, Nat.div_lt_of_lt_mul i.2⟩
-  if i.1 % 2 = 0 then w.evenEdge t else w.oddEdge t
+  let t : Fin p := ⟨i.val / 2, Nat.div_lt_of_lt_mul i.isLt⟩
+  if i.val % 2 = 0 then w.evenEdge t else w.oddEdge t
 
 lemma edgeAt_def (w : BipartiteClosedWalk R C p) (i : Fin (2 * p)) :
-    w.edgeAt i = if i.1 % 2 = 0 then w.evenEdge ⟨i.1 / 2, Nat.div_lt_of_lt_mul i.2⟩
-      else w.oddEdge ⟨i.1 / 2, Nat.div_lt_of_lt_mul i.2⟩ := rfl
+    w.edgeAt i = if i.val % 2 = 0 then w.evenEdge ⟨i.val / 2, Nat.div_lt_of_lt_mul i.isLt⟩
+      else w.oddEdge ⟨i.val / 2, Nat.div_lt_of_lt_mul i.isLt⟩ := rfl
 
 @[simp]
 lemma edgeAt_two_mul (w : BipartiteClosedWalk R C p) (t : Fin p) :
-    w.edgeAt ⟨2 * t.1, Nat.mul_lt_mul_of_pos_left t.2 zero_lt_two⟩ = w.evenEdge t := by
-  have hmod : (2 * t.1) % 2 = 0 := by omega
-  have hdiv : (2 * t.1) / 2 = t.1 := by omega
+    w.edgeAt ⟨2 * t.val, Nat.mul_lt_mul_of_pos_left t.isLt zero_lt_two⟩ = w.evenEdge t := by
+  have hmod : (2 * t.val) % 2 = 0 := by omega
+  have hdiv : (2 * t.val) / 2 = t.val := by omega
   simp [edgeAt_def, hmod, hdiv]
 
 @[simp]
 lemma edgeAt_two_mul_add_one (w : BipartiteClosedWalk R C p) (t : Fin p) :
-    w.edgeAt ⟨2 * t.1 + 1, by omega⟩ = w.oddEdge t := by
-  have hmod : (2 * t.1 + 1) % 2 = 1 := by omega
-  have hdiv : (2 * t.1 + 1) / 2 = t.1 := by omega
+    w.edgeAt ⟨2 * t.val + 1, by omega⟩ = w.oddEdge t := by
+  have hmod : (2 * t.val + 1) % 2 = 1 := by omega
+  have hdiv : (2 * t.val + 1) / 2 = t.val := by omega
   simp [edgeAt_def, hmod, hdiv]
 
 private def finSumEquivTwoMul (p : ℕ) : Fin p ⊕ Fin p ≃ Fin (2 * p) where
   toFun := Sum.elim
-    (fun t ↦ ⟨2 * t.1, Nat.mul_lt_mul_of_pos_left t.2 zero_lt_two⟩)
-    (fun t ↦ ⟨2 * t.1 + 1, by omega⟩)
-  invFun i := if i.1 % 2 = 0 then .inl ⟨i.1 / 2, Nat.div_lt_of_lt_mul i.2⟩
-    else .inr ⟨i.1 / 2, Nat.div_lt_of_lt_mul i.2⟩
+    (fun t ↦ ⟨2 * t.val, Nat.mul_lt_mul_of_pos_left t.isLt zero_lt_two⟩)
+    (fun t ↦ ⟨2 * t.val + 1, by omega⟩)
+  invFun i := if i.val % 2 = 0 then .inl ⟨i.val / 2, Nat.div_lt_of_lt_mul i.isLt⟩
+    else .inr ⟨i.val / 2, Nat.div_lt_of_lt_mul i.isLt⟩
   left_inv x := by
     cases x with
     | inl t =>
       simp only [Sum.elim_inl, Nat.mul_mod_right, ↓reduceIte, Sum.inl.injEq, Fin.ext_iff]; omega
     | inr t =>
-      have h : (2 * t.1 + 1) % 2 ≠ 0 := by omega
+      have h : (2 * t.val + 1) % 2 ≠ 0 := by omega
       simp only [Sum.elim_inr, h, ↓reduceIte, Sum.inr.injEq, Fin.ext_iff]; omega
   right_inv i := by
-    by_cases h : i.1 % 2 = 0
+    by_cases h : i.val % 2 = 0
     · simp only [h, ↓reduceIte, Sum.elim_inl, Fin.ext_iff]; omega
     · simp only [h, ↓reduceIte, Sum.elim_inr, Fin.ext_iff]; omega
 
@@ -193,11 +198,11 @@ lemma edgeMult_eq_card_filter_edgeAt [DecidableEq R] [DecidableEq C]
     cases x with
     | inl t =>
       have h : finSumEquivTwoMul p (Sum.inl t) =
-          ⟨2 * t.1, Nat.mul_lt_mul_of_pos_left t.2 zero_lt_two⟩ := rfl
+          ⟨2 * t.val, Nat.mul_lt_mul_of_pos_left t.isLt zero_lt_two⟩ := rfl
       simp_rw [Finset.mem_union, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and]
       rw [h, edgeAt_two_mul]; simp
     | inr t =>
-      have h : finSumEquivTwoMul p (Sum.inr t) = ⟨2 * t.1 + 1, by omega⟩ := rfl
+      have h : finSumEquivTwoMul p (Sum.inr t) = ⟨2 * t.val + 1, by omega⟩ := rfl
       simp_rw [Finset.mem_union, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and]
       rw [h, edgeAt_two_mul_add_one]; simp
   rw [hpart, Finset.card_union_of_disjoint]
@@ -245,12 +250,12 @@ lemma edgeFinset_eq_image_edgeAt [DecidableEq R] [DecidableEq C]
   ext e; simp only [edgeFinset, Finset.mem_union, Finset.mem_image, Finset.mem_univ, true_and]
   constructor
   · rintro (⟨t, rfl⟩ | ⟨t, rfl⟩)
-    · exact ⟨⟨2 * t.1, Nat.mul_lt_mul_of_pos_left t.2 zero_lt_two⟩, w.edgeAt_two_mul t⟩
-    · exact ⟨⟨2 * t.1 + 1, by omega⟩, w.edgeAt_two_mul_add_one t⟩
+    · exact ⟨⟨2 * t.val, Nat.mul_lt_mul_of_pos_left t.isLt zero_lt_two⟩, w.edgeAt_two_mul t⟩
+    · exact ⟨⟨2 * t.val + 1, by omega⟩, w.edgeAt_two_mul_add_one t⟩
   · rintro ⟨i, rfl⟩
-    by_cases h : i.1 % 2 = 0
-    · exact Or.inl ⟨⟨i.1 / 2, Nat.div_lt_of_lt_mul i.2⟩, by simp [edgeAt_def, h]⟩
-    · exact Or.inr ⟨⟨i.1 / 2, Nat.div_lt_of_lt_mul i.2⟩, by simp [edgeAt_def, h]⟩
+    by_cases h : i.val % 2 = 0
+    · exact Or.inl ⟨⟨i.val / 2, Nat.div_lt_of_lt_mul i.isLt⟩, by simp [edgeAt_def, h]⟩
+    · exact Or.inr ⟨⟨i.val / 2, Nat.div_lt_of_lt_mul i.isLt⟩, by simp [edgeAt_def, h]⟩
 
 @[simp, grind =]
 lemma mem_edgeFinset [DecidableEq R] [DecidableEq C]
@@ -313,11 +318,11 @@ lemma edgeAt_injective_of_injective (hp : 2 ≤ p) {w : BipartiteClosedWalk R C 
   have hev : ∀ t : Fin p, w.edgeAt (finSumEquivTwoMul p (Sum.inl t)) = (w.row t, w.col t) :=
     fun t ↦ by
       have h : finSumEquivTwoMul p (Sum.inl t) =
-          ⟨2 * t.1, Nat.mul_lt_mul_of_pos_left t.2 zero_lt_two⟩ := rfl
+          ⟨2 * t.val, Nat.mul_lt_mul_of_pos_left t.isLt zero_lt_two⟩ := rfl
       rw [h, edgeAt_two_mul, evenEdge_apply]
   have hod : ∀ t : Fin p,
       w.edgeAt (finSumEquivTwoMul p (Sum.inr t)) = (w.row t, w.col (nextIdx t)) := fun t ↦ by
-    have h : finSumEquivTwoMul p (Sum.inr t) = ⟨2 * t.1 + 1, by omega⟩ := rfl
+    have h : finSumEquivTwoMul p (Sum.inr t) = ⟨2 * t.val + 1, by omega⟩ := rfl
     rw [h, edgeAt_two_mul_add_one, oddEdge_apply]
   cases a with
   | inl t₁ => cases b with
@@ -530,7 +535,7 @@ lemma mem_edgeEndpoints_of_walk [DecidableEq R] [DecidableEq C]
 lemma reachable_induce_bipartiteEdgeGraph_iff [DecidableEq R] [DecidableEq C]
     {E : Finset (R × C)} {V : Finset (R ⊕ C)} (hEV : edgeEndpoints E ⊆ V) (u v : V) :
     ((bipartiteEdgeGraph E).induce (V : Set (R ⊕ C))).Reachable u v ↔
-      (bipartiteEdgeGraph E).Reachable u.1 v.1 := by
+      (bipartiteEdgeGraph E).Reachable u.val v.val := by
   constructor
   · rintro ⟨p⟩; exact ⟨p.map (Embedding.induce (V : Set (R ⊕ C))).toHom⟩
   · rintro ⟨q⟩
@@ -629,9 +634,9 @@ lemma reachable_of_mem_vertexFinset [DecidableEq R] [DecidableEq C] {p : ℕ}
       (bipartiteEdgeGraph E).Reachable (Sum.inr (w.col ⟨0, hp⟩)) x := by
     intro x hx
     rcases (mem_vertexFinset w x).mp hx with ⟨t, rfl⟩ | ⟨t, rfl⟩
-    · exact (hcol t.1 t.2).trans ((bipartiteEdgeGraph_adj_inr_inl E _ _).mpr
+    · exact (hcol t.val t.isLt).trans ((bipartiteEdgeGraph_adj_inr_inl E _ _).mpr
         (hE (w.evenEdge_mem_edgeFinset t))).reachable
-    · exact hcol t.1 t.2
+    · exact hcol t.val t.isLt
   exact (hroot u hu).symm.trans (hroot v hv)
 
 /-- The subgraph of `bipartiteEdgeGraph w.edgeFinset` induced on `w.vertexFinset` is connected. -/
@@ -640,7 +645,7 @@ lemma connected_induce_vertexFinset [DecidableEq R] [DecidableEq C] {p : ℕ}
     ((bipartiteEdgeGraph w.edgeFinset).induce (w.vertexFinset : Set (R ⊕ C))).Connected where
   preconnected u v := by
     rw [reachable_induce_bipartiteEdgeGraph_iff (by rw [edgeEndpoints_edgeFinset])]
-    exact w.reachable_of_mem_vertexFinset hp Finset.Subset.rfl u.2 v.2
+    exact w.reachable_of_mem_vertexFinset hp Finset.Subset.rfl u.property v.property
   nonempty := ⟨⟨Sum.inr (w.col ⟨0, hp⟩), w.inr_mem_vertexFinset ⟨0, hp⟩⟩⟩
 
 /-- Deleting the initial edge of an injective closed walk `c` leaves its endpoints reachable. -/
@@ -805,41 +810,42 @@ private lemma bipartiteClosedWalk_of_isCycle_inr [DecidableEq R] [DecidableEq C]
   have hlen_eq : cyc.length = 2 * r := by omega
   obtain ⟨row₀, hrow₀⟩ := (halt 1 (by omega)).2 rfl
   let c : BipartiteClosedWalk R C r :=
-    { row := fun t ↦ Sum.elim id (fun _ ↦ row₀) (cyc.getVert (2 * t.1 + 1))
-      col := fun t ↦ Sum.elim (fun _ ↦ col₀) id (cyc.getVert (2 * t.1)) }
-  have hcol_eq : ∀ t : Fin r, cyc.getVert (2 * t.1) = Sum.inr (c.col t) := fun t ↦ by
-    obtain ⟨col, hcol⟩ := (halt (2 * t.1) (by have := t.2; omega)).1 (by omega); simp [c, hcol]
-  have hrow_eq : ∀ t : Fin r, cyc.getVert (2 * t.1 + 1) = Sum.inl (c.row t) := fun t ↦ by
-    obtain ⟨row, hrow⟩ := (halt (2 * t.1 + 1) (by have := t.2; omega)).2 (by omega); simp [c, hrow]
+    { row := fun t ↦ Sum.elim id (fun _ ↦ row₀) (cyc.getVert (2 * t.val + 1))
+      col := fun t ↦ Sum.elim (fun _ ↦ col₀) id (cyc.getVert (2 * t.val)) }
+  have hcol_eq : ∀ t : Fin r, cyc.getVert (2 * t.val) = Sum.inr (c.col t) := fun t ↦ by
+    obtain ⟨col, hcol⟩ := (halt (2 * t.val) (by have := t.isLt; omega)).1 (by omega); simp [c, hcol]
+  have hrow_eq : ∀ t : Fin r, cyc.getVert (2 * t.val + 1) = Sum.inl (c.row t) := fun t ↦ by
+    have ht : 2 * t.val + 1 ≤ cyc.length := by have := t.isLt; omega
+    obtain ⟨row, hrow⟩ := (halt (2 * t.val + 1) ht).2 (by omega); simp [c, hrow]
   have hrow_inj : Function.Injective c.row := fun t₁ t₂ h ↦ by
-    have h₁ := t₁.2; have h₂ := t₂.2
-    have hv := hcyc.getVert_injOn' (x₁ := 2 * t₁.1 + 1) (x₂ := 2 * t₂.1 + 1)
-      (by simp only [Set.mem_ofPred_eq]; omega) (by simp only [Set.mem_ofPred_eq]; omega)
+    have h₁ := t₁.isLt; have h₂ := t₂.isLt
+    have hv := hcyc.getVert_injOn' (x₁ := 2 * t₁.val + 1) (x₂ := 2 * t₂.val + 1)
+      (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega))
       (by rw [hrow_eq t₁, hrow_eq t₂, h])
     exact Fin.ext (by omega)
   have hcol_inj : Function.Injective c.col := fun t₁ t₂ h ↦ by
-    have h₁ := t₁.2; have h₂ := t₂.2
-    have hv := hcyc.getVert_injOn' (x₁ := 2 * t₁.1) (x₂ := 2 * t₂.1)
-      (by simp only [Set.mem_ofPred_eq]; omega) (by simp only [Set.mem_ofPred_eq]; omega)
+    have h₁ := t₁.isLt; have h₂ := t₂.isLt
+    have hv := hcyc.getVert_injOn' (x₁ := 2 * t₁.val) (x₂ := 2 * t₂.val)
+      (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega))
       (by rw [hcol_eq t₁, hcol_eq t₂, h])
     exact Fin.ext (by omega)
-  have hnext_eq : ∀ t : Fin r, cyc.getVert (2 * t.1 + 2) = Sum.inr (c.col (nextIdx t)) := by
+  have hnext_eq : ∀ t : Fin r, cyc.getVert (2 * t.val + 2) = Sum.inr (c.col (nextIdx t)) := by
     intro t
-    by_cases hlt : t.1 + 1 < r
-    · rw [nextIdx_val_of_lt hlt, ← hcol_eq ⟨t.1 + 1, hlt⟩]
-      rw [show 2 * (t.1 + 1) = 2 * t.1 + 2 by omega]
-    · have ht_top : t.1 + 1 = r := by have := t.2; omega
+    by_cases hlt : t.val + 1 < r
+    · rw [nextIdx_val_of_lt hlt, ← hcol_eq ⟨t.val + 1, hlt⟩]
+      rw [show 2 * (t.val + 1) = 2 * t.val + 2 by omega]
+    · have ht_top : t.val + 1 = r := by have := t.isLt; omega
       have hnext : nextIdx t = ⟨0, by omega⟩ := by ext; simp [ht_top]
       rw [hnext, ← hcol_eq ⟨0, by omega⟩, Fin.val_mk, mul_zero,
-        show 2 * t.1 + 2 = cyc.length by omega, Walk.getVert_length, Walk.getVert_zero]
+        show 2 * t.val + 2 = cyc.length by omega, Walk.getVert_length, Walk.getVert_zero]
   have hcE : c.edgeFinset ⊆ E := by
     intro e he
     rw [BipartiteClosedWalk.edgeFinset_def, Finset.mem_union] at he
     rcases he with h | h <;> rcases Finset.mem_image.mp h with ⟨t, _, rfl⟩
-    · have hadj := cyc.adj_getVert_succ (by have := t.2; omega : 2 * t.1 < cyc.length)
+    · have hadj := cyc.adj_getVert_succ (by have := t.isLt; omega : 2 * t.val < cyc.length)
       rwa [hcol_eq t, hrow_eq t, bipartiteEdgeGraph_adj_inr_inl] at hadj
-    · have hadj := cyc.adj_getVert_succ (by have := t.2; omega : 2 * t.1 + 1 < cyc.length)
-      rwa [hrow_eq t, show 2 * t.1 + 1 + 1 = 2 * t.1 + 2 from rfl, hnext_eq t,
+    · have hadj := cyc.adj_getVert_succ (by have := t.isLt; omega : 2 * t.val + 1 < cyc.length)
+      rwa [hrow_eq t, show 2 * t.val + 1 + 1 = 2 * t.val + 2 from rfl, hnext_eq t,
         bipartiteEdgeGraph_adj_inl_inr] at hadj
   refine ⟨r, c, hr2, hrow_inj, hcol_inj, hcE, fun se ↦ ⟨?_, ?_⟩⟩
   · intro hse
@@ -847,27 +853,29 @@ private lemma bipartiteClosedWalk_of_isCycle_inr [DecidableEq R] [DecidableEq C]
     have hk' : k < cyc.length := by simpa using hk
     rw [Walk.getElem_edges]
     let t : Fin r := ⟨k / 2, by omega⟩
-    have htval : t.1 = k / 2 := rfl
+    have htval : t.val = k / 2 := rfl
     by_cases hmod : k % 2 = 0
     · refine ⟨c.evenEdge t, c.evenEdge_mem_edgeFinset t, ?_⟩
-      simp only [show k = 2 * t.1 by omega, hcol_eq t, hrow_eq t,
+      simp only [show k = 2 * t.val by omega, hcol_eq t, hrow_eq t,
         BipartiteClosedWalk.evenEdge_apply]
       exact Sym2.eq_swap
     · refine ⟨c.oddEdge t, c.oddEdge_mem_edgeFinset t, ?_⟩
-      simp only [show k = 2 * t.1 + 1 by omega, hrow_eq t,
-        show 2 * t.1 + 1 + 1 = 2 * t.1 + 2 from rfl, hnext_eq t, BipartiteClosedWalk.oddEdge_apply]
+      simp only [show k = 2 * t.val + 1 by omega, hrow_eq t,
+        show 2 * t.val + 1 + 1 =
+          2 * t.val + 2 from rfl, hnext_eq t, BipartiteClosedWalk.oddEdge_apply]
   · rintro ⟨e, he, rfl⟩
     rw [BipartiteClosedWalk.edgeFinset_def, Finset.mem_union] at he
     rcases he with h | h <;> rcases Finset.mem_image.mp h with ⟨t, _, rfl⟩
-    · have ht : 2 * t.1 < cyc.edges.length := by have := t.2; simp; omega
-      have hget : cyc.edges[2 * t.1]'ht =
+    · have ht : 2 * t.val < cyc.edges.length := by have := t.isLt; simp; omega
+      have hget : cyc.edges[2 * t.val]'ht =
           s(Sum.inl (c.evenEdge t).1, Sum.inr (c.evenEdge t).2) := by
         rw [Walk.getElem_edges, hcol_eq t, hrow_eq t]; simp [Sym2.eq_swap]
       rw [← hget]; exact List.getElem_mem _
-    · have ht : 2 * t.1 + 1 < cyc.edges.length := by have := t.2; simp; omega
-      have hget : cyc.edges[2 * t.1 + 1]'ht =
+    · have ht : 2 * t.val + 1 < cyc.edges.length := by have := t.isLt; simp; omega
+      have hget : cyc.edges[2 * t.val + 1]'ht =
           s(Sum.inl (c.oddEdge t).1, Sum.inr (c.oddEdge t).2) := by
-        rw [Walk.getElem_edges, hrow_eq t, show 2 * t.1 + 1 + 1 = 2 * t.1 + 2 from rfl, hnext_eq t]
+        rw [Walk.getElem_edges, hrow_eq t, show 2 * t.val + 1 + 1 =
+          2 * t.val + 2 from rfl, hnext_eq t]
         simp
       rw [← hget]; exact List.getElem_mem _
 

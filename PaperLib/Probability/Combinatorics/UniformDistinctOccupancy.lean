@@ -1,12 +1,11 @@
 module
 
-public import Cslib.Probability.PMF
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 
-import CslibFrontier.Probability.PMF.Map
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Field.GeomSum
 import Mathlib.Algebra.Ring.GeomSum
@@ -75,6 +74,7 @@ public section
 namespace PaperLib.UniformOccupancy
 
 open Finset Filter Topology
+open scoped ENNReal
 
 /-- Probability that `i` independent uniform draws from an `M`-element set contain exactly `k`
 distinct elements: `(M.descFactorial k * Nat.stirlingSecond i k) / M ^ i`. -/
@@ -199,20 +199,41 @@ theorem card_fun_card_image_eq {α : Type*} [Fintype α] [DecidableEq α] (i k :
         _root_.Nat.descFactorial_succ (Fintype.card α) k']
       ring
 
-/-- Under `Cslib.Probability.PMF.uniformOfFintype (Fin i → α)`, the pushforward probability that
+/-- Under the uniform `PMF` on `Fin i → α`, the pushforward probability that
 `i` independent uniform draws contain exactly `k` distinct elements equals
 `uniformDistinctProb (Fintype.card α) i k`. -/
 theorem uniformOfFintype_card_image_eq {α : Type*} [Fintype α] [Nonempty α] [DecidableEq α]
     (i k : ℕ) :
-    (((Cslib.Probability.PMF.uniformOfFintype (Fin i → α)).map
+    (((PMF.ofFintype (fun _ : Fin i → α ↦ (Fintype.card (Fin i → α) : ℝ≥0∞)⁻¹) (by
+        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+          (ENNReal.natCast_ne_top _))).map
       (fun s : Fin i → α ↦ (univ.image s).card)) k).toReal =
       uniformDistinctProb (Fintype.card α) i k := by
-  rw [Cslib.Probability.PMF.uniformOfFintype_map_apply, ENNReal.toReal_div]
-  have hcard : _root_.Nat.card {s : Fin i → α // (univ.image s).card = k} =
-      (univ.filter fun s : Fin i → α ↦ (univ.image s).card = k).card := by
-    rw [_root_.Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rw [hcard, card_fun_card_image_eq, Fintype.card_fun, Fintype.card_fin, ENNReal.toReal_natCast,
-    ENNReal.toReal_natCast, Nat.cast_pow, uniformDistinctProb, Nat.cast_mul]
+  rw [PMF.map_apply, tsum_fintype]
+  simp only [PMF.ofFintype_apply]
+  have hsum :
+      (∑ s : Fin i → α,
+        if k = (univ.image s).card then (Fintype.card (Fin i → α) : ℝ≥0∞)⁻¹ else 0) =
+      ((univ.filter fun s : Fin i → α ↦ (univ.image s).card = k).card : ℝ≥0∞) /
+        (Fintype.card (Fin i → α) : ℝ≥0∞) := by
+    rw [div_eq_mul_inv, ← nsmul_eq_mul, ← Finset.sum_const, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun s _ ↦ ?_
+    by_cases h : (univ.image s).card = k
+    · simp [h]
+    · have h' : k ≠ (univ.image s).card := fun heq ↦ h heq.symm
+      simp [h, h']
+  have hdec :
+      (∑ s : Fin i → α,
+        @ite ℝ≥0∞ (k = (univ.image s).card) (Classical.propDecidable _)
+          (Fintype.card (Fin i → α) : ℝ≥0∞)⁻¹ 0) =
+      ∑ s : Fin i → α,
+        if k = (univ.image s).card then (Fintype.card (Fin i → α) : ℝ≥0∞)⁻¹ else 0 :=
+    Finset.sum_congr rfl fun s _ ↦ by
+      by_cases h : k = (univ.image s).card <;> simp [h]
+  rw [hdec.trans hsum, ENNReal.toReal_div, card_fun_card_image_eq, Fintype.card_fun,
+    Fintype.card_fin, ENNReal.toReal_natCast, ENNReal.toReal_natCast, Nat.cast_pow,
+    uniformDistinctProb, Nat.cast_mul]
 
 /-! ### Basic properties of `uniformDistinctProb` -/
 
@@ -371,9 +392,9 @@ private lemma sum_card_image_fin (M i : ℕ) :
                 (mem_filter.mp hs).2 (mem_image.mpr ⟨j, mem_univ _, h⟩), mem_univ _⟩⟩)
               (fun _ _ ↦ mem_univ _)
               (fun s₁ _ s₂ _ h ↦ funext fun j ↦ congrArg Subtype.val (congrFun h j))
-              fun f _ ↦ ⟨fun j ↦ (f j).1, mem_filter.mpr ⟨mem_univ _, fun hx ↦ by
+              fun f _ ↦ ⟨fun j ↦ (f j).val, mem_filter.mpr ⟨mem_univ _, fun hx ↦ by
                 rcases mem_image.mp hx with ⟨j, _, hj⟩
-                exact (mem_erase.mp (f j).2).1 hj⟩, rfl⟩
+                exact (mem_erase.mp (f j).property).1 hj⟩, rfl⟩
           rw [hbij, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin, hScard]
         rw [hcnt]
         push_cast
@@ -445,9 +466,9 @@ theorem sum_uniformDistinctProb_empty_variance_le {M : ℕ} (hM : 0 < M) (i : �
               (mem_filter.mp hs).2 (mem_image.mpr ⟨j, mem_univ _, h⟩), mem_univ _⟩⟩)
             (fun _ _ ↦ mem_univ _)
             (fun s₁ _ s₂ _ h ↦ funext fun j ↦ congrArg Subtype.val (congrFun h j))
-            fun f _ ↦ ⟨fun j ↦ (f j).1, mem_filter.mpr ⟨mem_univ _, fun hx ↦ by
+            fun f _ ↦ ⟨fun j ↦ (f j).val, mem_filter.mpr ⟨mem_univ _, fun hx ↦ by
               rcases mem_image.mp hx with ⟨j, _, hj⟩
-              exact (mem_erase.mp (f j).2).1 hj⟩, rfl⟩
+              exact (mem_erase.mp (f j).property).1 hj⟩, rfl⟩
         rw [hbij, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin]
         simp [S]
       have hsumZ : (∑ s : Fin i → Fin (m + 1), Z x s) = (m : ℝ) ^ i := by
@@ -483,11 +504,11 @@ theorem sum_uniformDistinctProb_empty_variance_le {M : ℕ} (hM : 0 < M) (i : �
                mem_univ _⟩⟩⟩)
           (fun _ _ ↦ mem_univ _)
           (fun s₁ _ s₂ _ h ↦ funext fun j ↦ congrArg Subtype.val (congrFun h j))
-          fun f _ ↦ ⟨fun j ↦ (f j).1, mem_filter.mpr ⟨mem_univ _, ⟨fun hx ↦ by
+          fun f _ ↦ ⟨fun j ↦ (f j).val, mem_filter.mpr ⟨mem_univ _, ⟨fun hx ↦ by
             rcases mem_image.mp hx with ⟨j, _, hj⟩
-            exact (mem_erase.mp (mem_of_mem_erase (f j).2)).1 hj, fun hy ↦ by
+            exact (mem_erase.mp (mem_of_mem_erase (f j).property)).1 hj, fun hy ↦ by
             rcases mem_image.mp hy with ⟨j, _, hj⟩
-            exact (mem_erase.mp (f j).2).1 hj⟩⟩, rfl⟩
+            exact (mem_erase.mp (f j).property).1 hj⟩⟩, rfl⟩
       rw [hbij, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin, hScard]
     have hprod : ∀ s : Fin i → Fin M,
         Z x s * Z y s = if x ∉ univ.image s ∧ y ∉ univ.image s then (1 : ℝ) else 0 := fun s ↦ by

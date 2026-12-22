@@ -30,6 +30,11 @@ bounds, and compact convolution for complex- and real-valued functions on `K`.
   `TopologicalAddGroup.haarConv_assoc`, `TopologicalAddGroup.mem_add_of_haarRealConv_ne_zero`,
   `TopologicalAddGroup.haarRealConv_threefold_eq_integral_prod`: compact convolution, Fourier
   series, continuity, associativity, Fubini formula, and sumset support inclusions.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +183,7 @@ variable {K : Type*} [AddCommGroup K] [TopologicalSpace K]
 /-- A Pontryagin character `γ : PontryaginDual (Multiplicative K)` viewed in `C(K, ℂ)`. -/
 def haarCharacterCMap (γ : PontryaginDual (Multiplicative K)) : C(K, ℂ) :=
   ⟨fun x ↦ (γ (Multiplicative.ofAdd x) : ℂ),
-    continuous_subtype_val.comp ((map_continuous γ).comp continuous_ofAdd)⟩
+    continuous_subtypeVal.comp ((map_continuous γ).comp continuous_ofAdd)⟩
 
 /-- Pointwise evaluation of `TopologicalAddGroup.haarCharacterCMap`. -/
 @[simp, grind =] theorem haarCharacterCMap_apply (γ : PontryaginDual (Multiplicative K)) (x : K) :
@@ -572,7 +577,7 @@ private lemma summable_haarConv_charTerm {f g : K → ℂ} (hf : MemLp f 2 (addH
       (haarFourierCoeff f γ * haarFourierCoeff g γ) • haarCharacterCMap γ := by
   refine Summable.of_norm_bounded (summable_norm_haarFourierCoeff_mul hf hg) fun γ ↦
     (ContinuousMap.norm_le _ (mul_nonneg (norm_nonneg _) (norm_nonneg _))).mpr fun x ↦ ?_
-  rw [ContinuousMap.smul_apply, haarCharacterCMap_apply, smul_eq_mul, norm_mul, norm_mul,
+  rw [smul_apply, haarCharacterCMap_apply, smul_eq_mul, norm_mul, norm_mul,
     Circle.norm_coe, mul_one]
 
 /-- **Continuity of the convolution of two `L²` functions** on any compact Borel abelian group. -/

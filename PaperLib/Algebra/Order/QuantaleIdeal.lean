@@ -99,6 +99,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 * B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, Cambridge University
   Press, 2002, `doi:10.1017/cbo9780511809088`.
 * G. Birkhoff, *Lattice Theory*, Amer. Math. Soc. Colloq. Publ. **25**, 1940.
+* Amartya Goswami, *On ideals in quantales, II*, arXiv:2308.06395 (2023) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -629,8 +631,8 @@ theorem IsMulPrime.isStronglyIrred {Q : Type*} [Monoid Q] [CompleteLattice Q] [I
   intro J₁ J₂ hle
   by_contra hnot
   rw [not_or] at hnot
-  obtain ⟨x, hxJ₁, hxP⟩ := IsConcreteLE.not_le_iff_exists.mp hnot.1
-  obtain ⟨y, hyJ₂, hyP⟩ := IsConcreteLE.not_le_iff_exists.mp hnot.2
+  obtain ⟨x, hxJ₁, hxP⟩ := not_le_iff_exists_mem_notMem.mp hnot.1
+  obtain ⟨y, hyJ₂, hyP⟩ := not_le_iff_exists_mem_notMem.mp hnot.2
   exact (hP.2 (hle ⟨J₁.lower (mul_le_left_of_integral x y) hxJ₁,
     J₂.lower (mul_le_right_of_integral x y) hyJ₂⟩)).elim hxP hyP
 

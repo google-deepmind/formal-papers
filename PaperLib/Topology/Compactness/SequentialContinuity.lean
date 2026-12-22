@@ -52,6 +52,12 @@ and `NonemptyCompacts`), and constructs concrete sharpness counterexamples on `u
   `TopologicalSpace.exists_closed_image_not_isClosed_fiber_not_continuous_unitInterval`,
   `TopologicalSpace.exists_continuous_not_antitone_nonemptyCloseds_iInter_real`: concrete sharpness
   counterexamples for closed fibres and domain countable compactness.
+
+## References
+
+* Bogdan-Alexandru Luchian, *Applications of the Tarski-Kantorovitch Fixed-Point Principle to
+  the study of Infinite Iterated Function Systems*, arXiv:2110.04650 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -654,7 +660,7 @@ theorem not_antitone_closed_iInter_unitIntervalStep :
   have hS0 : ∀ n, (0 : unitInterval) ∈ S n := fun n ↦ by
     change (0 : ℝ) ≤ 1 / ((n : ℝ) + 1); positivity
   let A : ℕ → NonemptyCloseds unitInterval := fun n ↦
-    ⟨⟨S n, isClosed_le continuous_subtype_val continuous_const⟩, ⟨0, hS0 n⟩⟩
+    ⟨⟨S n, isClosed_le continuous_subtypeVal continuous_const⟩, ⟨0, hS0 n⟩⟩
   have hA_anti : Antitone A := fun m n hmn x (hx : (x : ℝ) ≤ 1 / ((n : ℝ) + 1)) ↦
     show (x : ℝ) ≤ 1 / ((m : ℝ) + 1) from hx.trans
       (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right hmn 1))
@@ -666,7 +672,7 @@ theorem not_antitone_closed_iInter_unitIntervalStep :
   rw [← heq] at h1_rhs
   rcases h1_rhs with ⟨x, hx, hfx⟩
   have hx0 : x = 0 := Subtype.ext <| le_antisymm (le_of_tendsto_of_tendsto' tendsto_const_nhds
-    tendsto_one_div_add_atTop_nhds_zero_nat fun n ↦ mem_iInter.mp hx n) x.2.1
+    tendsto_one_div_add_atTop_nhds_zero_nat fun n ↦ mem_iInter.mp hx n) x.property.1
   rw [hx0, unitIntervalStep_zero] at hfx
   exact zero_ne_one hfx
 

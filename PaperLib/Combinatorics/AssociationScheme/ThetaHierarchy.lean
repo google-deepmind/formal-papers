@@ -228,7 +228,7 @@ theorem indepNum_le_schrijverTheta (G : SimpleGraph V) :
   let x : V → ℝ := fun u ↦ if u ∈ s then 1 else 0
   let B : Matrix V V ℝ := (s.card : ℝ)⁻¹ • Matrix.of (fun u v ↦ star (x u) * x v)
   have hB_mem : B ∈ G.schrijverThetaSet := mem_schrijverThetaSet_iff.mpr
-    ⟨(TauCeti.posSemidef_rankOne x).smul (inv_nonneg.mpr (Nat.cast_nonneg _)), by
+    ⟨(Matrix.posSemidef_vecMulVec_star_self x).smul (inv_nonneg.mpr (Nat.cast_nonneg _)), by
       simp only [B, Matrix.trace, Matrix.diag_apply, Matrix.smul_apply, Matrix.of_apply,
         star_trivial, smul_eq_mul, ← Finset.mul_sum]
       rw [show (∑ u : V, x u * x u) = (s.card : ℝ) by simp [x], inv_mul_cancel₀ hm_ne],
@@ -920,35 +920,33 @@ theorem IsBipartite.exists_symm_weight_inertia_eq_indepNum
   classical
   obtain ⟨C⟩ := hG
   let MG := Graph.ofSimpleGraph G
-  let L : Finset V(MG) := Finset.univ.filter fun v ↦ C v.1 = 0
-  let R : Finset V(MG) := Finset.univ.filter fun v ↦ C v.1 = 1
+  let L : Finset V(MG) := Finset.univ.filter fun v ↦ C v.val = 0
+  let R : Finset V(MG) := Finset.univ.filter fun v ↦ C v.val = 1
   have hLR : MG.IsBipartition L R := by
     refine ⟨Finset.disjoint_filter.mpr fun _ _ h0 h1 ↦ by simp [h0] at h1, fun v ↦ ?_,
       fun {e x y} he ↦ ?_⟩
-    · match hCv : C v.1 with
+    · match hCv : C v.val with
       | 0 => exact Or.inl (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hCv⟩)
       | 1 => exact Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hCv⟩)
-    · have hne : C x.1 ≠ C y.1 := C.valid ((Graph.ofSimpleGraph_adj_iff x.1 y.1).mp ⟨e, he⟩)
-      match hCx : C x.1, hCy : C y.1 with
+    · have hne : C x.val ≠ C y.val := C.valid ((Graph.ofSimpleGraph_adj_iff x.val y.val).mp ⟨e, he⟩)
+      match hCx : C x.val, hCy : C y.val with
       | 0, 0 | 1, 1 => exact absurd (hCx.trans hCy.symm) hne
       | 0, 1 => exact Or.inl ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hCx⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hCy⟩⟩
       | 1, 0 => exact Or.inr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hCx⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hCy⟩⟩
   have : Fintype E(MG) := Fintype.ofFinite E(MG)
-  have : MG.Loopless := hLR.loopless
-  obtain ⟨x, hx, hx_sum⟩ := hLR.exists_isCapacitatedMatching_sum_eq_vertexCoverNum
-  let m : ℕ := ∑ e : E(MG), x e
+  obtain ⟨M, hmatch, hM_card⟩ := hLR.exists_isMatching_card_eq_vertexCoverNum
+  let m : ℕ := M.card
   have hm_add : m + G.indepNum = Fintype.card V := by
     have hm_vc : (m : ℕ∞) = G.vertexCoverNum :=
-      hx_sum.trans (vertexCoverNum_congr (Graph.toSimpleGraphOfSimpleGraphIso G))
+      hM_card.trans (vertexCoverNum_congr (Graph.toSimpleGraphOfSimpleGraphIso G))
     have h := G.vertexCoverNum_add_indepNum_eq_card; rw [← hm_vc] at h; exact_mod_cast h
-  have hmatch : MG.IsMatching {e : E(MG) | x e = 1} := hx.isMatching_setOf_eq_one
-  let matched : V → V → Prop := fun u v ↦ ∃ e : E(MG), x e = 1 ∧ MG.IsLink e.1 u v
+  let matched : V → V → Prop := fun u v ↦ ∃ e : E(MG), e ∈ M ∧ MG.IsLink e.val u v
   have hmatched_symm : ∀ u v, matched u v ↔ matched v u := fun _ _ ↦
     ⟨fun ⟨e, he, hl⟩ ↦ ⟨e, he, hl.symm⟩, fun ⟨e, he, hl⟩ ↦ ⟨e, he, hl.symm⟩⟩
   have hmatched_adj : ∀ u v, matched u v → G.Adj u v := fun u v ⟨e, _, hl⟩ ↦
-    (Graph.ofSimpleGraph_adj_iff u v).mp ⟨e.1, hl⟩
+    (Graph.ofSimpleGraph_adj_iff u v).mp ⟨e.val, hl⟩
   have hmatched_uniq : ∀ u v w, matched u v → matched u w → v = w :=
     fun _ _ _ ⟨e₁, he₁, hl₁⟩ ⟨e₂, he₂, hl₂⟩ ↦ by
       have heq : e₁ = e₂ := hmatch.eq_of_inc he₁ he₂ hl₁.inc_left hl₂.inc_left
@@ -996,34 +994,44 @@ theorem IsBipartite.exists_symm_weight_inertia_eq_indepNum
     · simp
   have hW2_tr : (W * W).trace = (2 * m : ℝ) := by
     have hsplit : (W * W).trace =
-        (∑ u ∈ L, if ∃ v : V, matched u.1 v then (1 : ℝ) else 0) +
-          (∑ u ∈ R, if ∃ v : V, matched u.1 v then (1 : ℝ) else 0) := by
+        (∑ u ∈ L, if ∃ v : V, matched u.val v then (1 : ℝ) else 0) +
+          (∑ u ∈ R, if ∃ v : V, matched u.val v then (1 : ℝ) else 0) := by
       let eV : V(MG) ≃ V :=
         ⟨Subtype.val, fun v ↦ ⟨v, Set.mem_univ v⟩, fun ⟨_, _⟩ ↦ rfl, fun _ ↦ rfl⟩
       simp only [Matrix.trace, Matrix.diag_apply, hW2_apply, true_and]
       rw [(Equiv.sum_comp eV fun u : V ↦ if ∃ v : V, matched u v then (1 : ℝ) else 0).symm,
         ← Finset.sum_union hLR.disjoint]
       congr 1; ext u; simp [hLR.mem_or_mem u]
-    have hmatch_eq : ∀ u : V(MG), (if ∃ v : V, matched u.1 v then (1 : ℝ) else 0) =
+    let x : E(MG) → ℕ := fun e ↦ if e ∈ M then 1 else 0
+    have hmatch_eq : ∀ u : V(MG), (if ∃ v : V, matched u.val v then (1 : ℝ) else 0) =
         ((∑ e ∈ MG.incidentEdges {u}, x e : ℕ) : ℝ) := fun u ↦ by
-      have hle1 : ∑ e ∈ MG.incidentEdges {u}, x e ≤ 1 := Graph.isCapacitatedMatching_def.mp hx u
-      by_cases hex : ∃ v : V, matched u.1 v
+      by_cases hex : ∃ v : V, matched u.val v
       · simp only [hex, ↓reduceIte]
-        obtain ⟨_, e, he1, hlink⟩ := hex
-        have hge1 : 1 ≤ ∑ e' ∈ MG.incidentEdges {u}, x e' := he1 ▸ Finset.single_le_sum
-          (fun _ _ ↦ Nat.zero_le _)
-          ((Graph.mem_incidentEdges MG).mpr ⟨u, Finset.mem_singleton_self u, hlink.inc_left⟩)
-        rw [le_antisymm hle1 hge1, Nat.cast_one]
+        obtain ⟨_, e, heM, hlink⟩ := hex
+        have hsum1 : ∑ e' ∈ MG.incidentEdges {u}, x e' = 1 := by
+          rw [Finset.sum_eq_single e]
+          · simp [x, heM]
+          · intro e' he' hne
+            obtain ⟨w, hw, hinc'⟩ := (Graph.mem_incidentEdges MG).mp he'
+            rw [Finset.mem_singleton] at hw; subst hw
+            simp [x, show e' ∉ M from fun he'M ↦
+              hne (hmatch.eq_of_inc he'M heM hinc' hlink.inc_left)]
+          · intro hnot
+            exact absurd
+              ((Graph.mem_incidentEdges MG).mpr ⟨u, Finset.mem_singleton_self u, hlink.inc_left⟩)
+              hnot
+        rw [hsum1, Nat.cast_one]
       · have hzero : ∑ e' ∈ MG.incidentEdges {u}, x e' = 0 := Finset.sum_eq_zero fun e' he' ↦ by
           obtain ⟨w, hw, ⟨v, hlink⟩⟩ := (Graph.mem_incidentEdges MG).mp he'
           rw [Finset.mem_singleton] at hw; subst hw
-          have := hx.apply_le_one e'; have : x e' ≠ 1 := fun h1 ↦ hex ⟨v, e', h1, hlink⟩; omega
+          simp [x, show e' ∉ M from fun he'M ↦ hex ⟨v, e', he'M, hlink⟩]
         simp [hex, hzero]
+    have hx_sum : ∑ e : E(MG), x e = m := by simp [x, m]
     rw [hsplit]; simp_rw [hmatch_eq]
     have hL_sum : (∑ u ∈ L, ((∑ e ∈ MG.incidentEdges {u}, x e : ℕ) : ℝ)) = (m : ℝ) := by
-      norm_cast; exact hLR.sum_sum_incidentEdges_left x
+      norm_cast; exact (hLR.sum_sum_incidentEdges_left x).trans hx_sum
     have hR_sum : (∑ u ∈ R, ((∑ e ∈ MG.incidentEdges {u}, x e : ℕ) : ℝ)) = (m : ℝ) := by
-      norm_cast; exact hLR.sum_sum_incidentEdges_right x
+      norm_cast; exact (hLR.sum_sum_incidentEdges_right x).trans hx_sum
     rw [hL_sum, hR_sum]; ring
   obtain ⟨hnn, hnp⟩ := card_eigenvalues_nonneg_and_nonpos_of_cube_eq hW_symm m hW_tr hW_cube hW2_tr
   exact ⟨H, hW_symm, hH_symm, by rw [hnn, hnp, min_self]; omega⟩
@@ -1058,7 +1066,7 @@ theorem rankOne_alt_separates_thetaSets_fin_two :
     (B ∈ (⊤ : SimpleGraph (Fin 2)).szegedyThetaSet ∧
       B ∉ (⊤ : SimpleGraph (Fin 2)).lovaszThetaSet) := by
   intro x B
-  have hpsd : B.PosSemidef := (TauCeti.posSemidef_rankOne x).smul (by norm_num)
+  have hpsd : B.PosSemidef := (Matrix.posSemidef_vecMulVec_star_self x).smul (by norm_num)
   have htr : B.trace = 1 := by simp [B, x, Matrix.trace, Fin.sum_univ_two]; norm_num
   have h01 : B 0 1 = -(2 : ℝ)⁻¹ := by simp [B, x]
   refine ⟨⟨mem_lovaszThetaSet_bot_iff.mpr ⟨hpsd, htr⟩, ?_⟩, ⟨?_, ?_⟩⟩

@@ -7,7 +7,7 @@ public import Mathlib.AlgebraicTopology.DoldKan.Equivalence
 public import Mathlib.AlgebraicTopology.SingularSet
 public import Mathlib.Data.ZMod.Defs
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.Degree
-public import TauCeti.AlgebraicTopology.SimplicialSet.RealizationPiZero
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
 public import TauCeti.Topology.CWComplex.Classical.CWType
 public import PaperLib.AlgebraicTopology.SimplicialSet.RealizationCW
 

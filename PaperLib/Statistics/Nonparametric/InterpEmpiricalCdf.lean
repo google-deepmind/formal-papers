@@ -72,6 +72,9 @@ order-statistic averages.
   Springer, New York, 2004, `doi:10.1007/978-0-387-21736-9`, ISBN `0-387-40272-1`.
 - O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, Cham, 2021,
   `doi:10.1007/978-3-030-61871-1`, ISBN `978-3-030-61870-4`.
+* Tommaso Lando, Mohammed Es-Salih Benjrada, *A new class of tests for convex-ordered families
+  based on expected order statistics*, arXiv:2501.14075 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

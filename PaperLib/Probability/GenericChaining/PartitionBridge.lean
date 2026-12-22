@@ -45,6 +45,11 @@ two-distance Bernstein chaining theorem.
   `ProbabilityTheory.gammaFunctional_univ_fin4_discrete`,
   `ProbabilityTheory.gammaAlpha_not_subadditive_fin5`,
   `ProbabilityTheory.not_integrable_mixed_tail_of_infinite_measure`.
+
+## References
+
+* Dean Kraizberg, *Dynamic Averaging on Regular Graphs*, arXiv:2607.00966 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1048,8 +1053,8 @@ theorem gammaAlpha_not_subadditive_fin5 :
       IsPseudoQuasiMetric d₁ 1 ∧ IsPseudoQuasiMetric d₂ 1 ∧
       gammaAlpha d₁ 1 (Set.univ : Set (Fin 5)) + gammaAlpha d₂ 1 (Set.univ : Set (Fin 5)) <
         gammaAlpha (fun x y ↦ d₁ x y + d₂ x y) 1 (Set.univ : Set (Fin 5)) := by
-  let f₁ : Fin 5 → ℕ := fun i ↦ if i.1 ≤ 1 then 0 else i.1
-  let f₂ : Fin 5 → ℕ := fun i ↦ if i.1 = 2 ∨ i.1 = 3 then 2 else i.1
+  let f₁ : Fin 5 → ℕ := fun i ↦ if i.val ≤ 1 then 0 else i.val
+  let f₂ : Fin 5 → ℕ := fun i ↦ if i.val = 2 ∨ i.val = 3 then 2 else i.val
   let d₁ : Fin 5 → Fin 5 → ℝ := fun i j ↦ if f₁ i = f₁ j then 0 else 1
   let d₂ : Fin 5 → Fin 5 → ℝ := fun i j ↦ if f₂ i = f₂ j then 0 else 1
   have hd₁ : IsPseudoQuasiMetric d₁ 1 := isPseudoQuasiMetric_fiber_discrete f₁
@@ -1059,7 +1064,7 @@ theorem gammaAlpha_not_subadditive_fin5 :
       intro c hc
       obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hc
       dsimp only [f₁]
-      have hi : i.1 < 5 := i.isLt
+      have hi : i.val < 5 := i.isLt
       split_ifs <;> simp; omega
     exact (Finset.card_le_card hsub).trans (by decide)
   have hf₂_card : (Finset.univ.image f₂).card ≤ 4 := by
@@ -1067,7 +1072,7 @@ theorem gammaAlpha_not_subadditive_fin5 :
       intro c hc
       obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hc
       dsimp only [f₂]
-      have hi : i.1 < 5 := i.isLt
+      have hi : i.val < 5 := i.isLt
       split_ifs <;> simp; omega
     exact (Finset.card_le_card hsub).trans (by decide)
   have hg₁ : gammaAlpha d₁ 1 (Set.univ : Set (Fin 5)) ≤ 1 :=
@@ -1080,7 +1085,7 @@ theorem gammaAlpha_not_subadditive_fin5 :
       (fun x y h ↦ by simp [d₂, h])
   have hsum_ge1 : ∀ x y : Fin 5, x ≠ y → 1 ≤ d₁ x y + d₂ x y := by
     intro x y hne
-    have hne_val : x.1 ≠ y.1 := fun h ↦ hne (Fin.ext h)
+    have hne_val : x.val ≠ y.val := fun h ↦ hne (Fin.ext h)
     by_cases h1 : f₁ x = f₁ y
     · have h2 : f₂ x ≠ f₂ y := by
         dsimp only [f₁] at h1

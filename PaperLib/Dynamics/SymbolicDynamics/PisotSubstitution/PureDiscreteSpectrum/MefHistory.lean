@@ -28,7 +28,7 @@ namespace NativeHistory
 variable {hp : IsPrimitive σ} {hl : IsPerronLength σ β ℓ}
 
 theorem continuous_level (n : ℕ) : Continuous (fun x : NativeHistory hp hl => x.val n) :=
-  (continuous_apply n).comp continuous_subtype_val
+  (continuous_apply n).comp continuous_subtypeVal
 
 instance instMetrizableSpace (hp : IsPrimitive σ) (hl : IsPerronLength σ β ℓ) :
     TopologicalSpace.MetrizableSpace (NativeHistory hp hl) := by

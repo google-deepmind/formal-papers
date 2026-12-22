@@ -68,6 +68,11 @@ backward, and symmetric Gauss–Seidel iterations:
   `Matrix.IsHermitian.spectralRadius_symmetricGaussSeidelMatrix_lt_one_of_posDef`.
 - `Matrix.isStrictlyDiagDominant_and_posDef_sgs_threeByThree`,
   `Matrix.isStrictlyDiagDominant_gaussSeidel_lt_sgs_threeByThree`.
+
+## References
+
+* Yingxi Miao, Changjian Xie, *Improved Energy Stable Symmetric Gauss-Seidel Projection Method
+  for Micromagnetics Simulations*, arXiv:2606.28113 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -227,7 +232,7 @@ section RowDiagDominantConvergence
 theorem IsStrictlyRowDiagDominant.spectralRadius_gaussSeidelMatrix_lt_one {A : Matrix I I ℂ}
     (hA : A.IsStrictlyRowDiagDominant) : spectralRadius ℂ A.gaussSeidelMatrix < 1 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · open scoped Matrix.Norms.Operator in
     exact spectralRadius_lt_one_of_linfty_opNorm_lt_one hA.linfty_opNorm_gaussSeidelMatrix_lt_one
 
@@ -236,7 +241,7 @@ theorem IsStrictlyRowDiagDominant.spectralRadius_gaussSeidelMatrix_lt_one {A : M
 theorem IsStrictlyRowDiagDominant.spectralRadius_backwardGaussSeidelMatrix_lt_one {A : Matrix I I ℂ}
     (hA : A.IsStrictlyRowDiagDominant) : spectralRadius ℂ A.backwardGaussSeidelMatrix < 1 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · open scoped Matrix.Norms.Operator in
     exact spectralRadius_lt_one_of_linfty_opNorm_lt_one
       hA.linfty_opNorm_backwardGaussSeidelMatrix_lt_one
@@ -247,7 +252,7 @@ theorem IsStrictlyRowDiagDominant.spectralRadius_symmetricGaussSeidelMatrix_lt_o
     {A : Matrix I I ℂ} (hA : A.IsStrictlyRowDiagDominant) :
     spectralRadius ℂ A.symmetricGaussSeidelMatrix < 1 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · open scoped Matrix.Norms.Operator in
     exact spectralRadius_lt_one_of_linfty_opNorm_lt_one
       hA.linfty_opNorm_symmetricGaussSeidelMatrix_lt_one
@@ -258,7 +263,7 @@ theorem IsStrictlyRowDiagDominant.spectralRadius_ofReal_gaussSeidel_lt_one {A : 
     (hA : A.IsStrictlyRowDiagDominant) :
     spectralRadius ℂ (A.gaussSeidelMatrix.map Complex.ofReal) < 1 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · open scoped Matrix.Norms.Operator in
     exact spectralRadius_map_ofReal_lt_one_of_linfty_opNorm_lt_one
       hA.linfty_opNorm_gaussSeidelMatrix_lt_one
@@ -269,7 +274,7 @@ theorem IsStrictlyRowDiagDominant.spectralRadius_ofReal_backwardGaussSeidel_lt_o
     {A : Matrix I I ℝ} (hA : A.IsStrictlyRowDiagDominant) :
     spectralRadius ℂ (A.backwardGaussSeidelMatrix.map Complex.ofReal) < 1 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · open scoped Matrix.Norms.Operator in
     exact spectralRadius_map_ofReal_lt_one_of_linfty_opNorm_lt_one
       hA.linfty_opNorm_backwardGaussSeidelMatrix_lt_one
@@ -280,7 +285,7 @@ theorem IsStrictlyRowDiagDominant.spectralRadius_ofReal_sgs_lt_one {A : Matrix I
     (hA : A.IsStrictlyRowDiagDominant) :
     spectralRadius ℂ (A.symmetricGaussSeidelMatrix.map Complex.ofReal) < 1 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · open scoped Matrix.Norms.Operator in
     exact spectralRadius_map_ofReal_lt_one_of_linfty_opNorm_lt_one
       hA.linfty_opNorm_symmetricGaussSeidelMatrix_lt_one

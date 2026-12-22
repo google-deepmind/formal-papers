@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.Weak
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Group.Integral
@@ -51,6 +52,11 @@ Variational theory of Saint-Venant torsional rigidity `T(Ω)` and the weak torsi
   `TauCeti.PDE.torsionalRigidity_ball`,
   `TauCeti.PDE.not_isTorsionStressFunction_zero_ball`: exact torsion stress function and torsional
   rigidity of an open Euclidean ball `B(x₀, R) ⊆ ℝ^d`, plus `[Nontrivial]` separation witnesses.
+
+## References
+
+* M. A. Perelmuter, *A sharp lower bound for torsional rigidity of convex domains*,
+  arXiv:2610.39666 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,13 +128,13 @@ theorem torsionalRigidity_def (Omega : Opens (EuclideanSpace ℝ (Fin d))) :
 
 @[simp]
 theorem dirichletEnergy_zero : dirichletEnergy (0 : W1p0 volume Omega 2) = 0 := by
-  rw [dirichletEnergy_def, Submodule.coe_zero, ← W1p.gradientL_apply, map_zero]
+  rw [dirichletEnergy_def, Submodule.coe_zero, map_zero]
   simp
 
 @[simp]
 theorem dirichletBilin_zero_left (v : W1p0 volume Omega 2) :
     dirichletBilin (0 : W1p0 volume Omega 2) v = 0 := by
-  rw [dirichletBilin_def, Submodule.coe_zero, ← W1p.gradientL_apply, map_zero, inner_zero_left]
+  rw [dirichletBilin_def, Submodule.coe_zero, map_zero, inner_zero_left]
 
 @[simp]
 theorem dirichletBilin_zero_right (u : W1p0 volume Omega 2) :
@@ -137,21 +143,19 @@ theorem dirichletBilin_zero_right (u : W1p0 volume Omega 2) :
 
 @[simp]
 theorem torsionPairing_zero : torsionPairing (0 : W1p0 volume Omega 2) = 0 := by
-  rw [torsionPairing_def, Submodule.coe_zero, ← W1p.valueL_apply, map_zero]
+  rw [torsionPairing_def, Submodule.coe_zero, map_zero]
   exact integral_eq_zero_of_ae (Lp.coeFn_zero ℝ 2 _)
 
 @[simp]
 theorem torsionPairing_neg (u : W1p0 volume Omega 2) :
     torsionPairing (-u) = -torsionPairing u := by
-  rw [torsionPairing_def, torsionPairing_def, Submodule.coe_neg, ← W1p.valueL_apply, map_neg,
-    W1p.valueL_apply, ← integral_neg]
+  rw [torsionPairing_def, torsionPairing_def, Submodule.coe_neg, map_neg, ← integral_neg]
   exact integral_congr_ae ((Lp.coeFn_neg _).mono fun _ hx ↦ hx)
 
 @[simp]
 theorem torsionPairing_smul (c : ℝ) (u : W1p0 volume Omega 2) :
     torsionPairing (c • u) = c * torsionPairing u := by
-  rw [torsionPairing_def, torsionPairing_def, SetLike.val_smul, ← W1p.valueL_apply, map_smul,
-    W1p.valueL_apply, ← integral_const_mul]
+  rw [torsionPairing_def, torsionPairing_def, SetLike.val_smul, map_smul, ← integral_const_mul]
   exact integral_congr_ae ((Lp.coeFn_smul c _).mono fun _ hx ↦ hx)
 
 @[simp]
@@ -182,8 +186,7 @@ theorem torsionPairing_add
     (hOmega : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin d))))
     (u v : W1p0 volume Omega 2) :
     torsionPairing (u + v) = torsionPairing u + torsionPairing v := by
-  rw [torsionPairing_def, torsionPairing_def, torsionPairing_def, Submodule.coe_add,
-    ← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply,
+  rw [torsionPairing_def, torsionPairing_def, torsionPairing_def, Submodule.coe_add, map_add,
     ← integral_add (integrableOn_value_of_isBounded hOmega u)
       (integrableOn_value_of_isBounded hOmega v)]
   exact integral_congr_ae ((Lp.coeFn_add _ _).mono fun _ hx ↦ hx)
@@ -223,8 +226,8 @@ private theorem norm_sub_sq_map {V H : Type*} [AddCommGroup V] [Module ℝ V]
 theorem dirichletEnergy_sub (u v : W1p0 volume Omega 2) :
     dirichletEnergy (u - v) = dirichletEnergy u - 2 * dirichletBilin u v + dirichletEnergy v := by
   simpa only [LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
-    Submodule.coe_subtype, W1p.gradientL_apply, ← dirichletEnergy_def, ← dirichletBilin_def] using
-    norm_sub_sq_map ((W1p.gradientL (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
+    Submodule.coe_subtype, ← dirichletEnergy_def, ← dirichletBilin_def] using
+    norm_sub_sq_map ((W1p.gradient (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
       (w1p0Submodule volume Omega 2).toSubmodule.subtype) u v
 
 end Definitions
@@ -306,7 +309,7 @@ theorem dirichletEnergy_eq_zero_iff
   have hv0 : W1p.value (u : W1p volume Omega 2) = 0 :=
     norm_eq_zero.1 (le_antisymm hval (norm_nonneg _))
   exact Subtype.ext (W1p.ext_value (hv0.trans (by
-    rw [Submodule.coe_zero, ← W1p.valueL_apply, map_zero])))
+    rw [Submodule.coe_zero, map_zero])))
 
 /-- On a bounded open set `Ω ⊆ ℝ^d` (`d ≥ 1`), `dirichletEnergy u > 0` iff `u ≠ 0`. -/
 theorem dirichletEnergy_pos_iff
@@ -369,7 +372,7 @@ theorem value_torsionStressFunction_ae_nonneg
         max (-W1p.value (u : W1p volume Omega 2) x) 0 := by
     have hneg : W1p.value (-(u : W1p volume Omega 2)) =
         -W1p.value (u : W1p volume Omega 2) := by
-      rw [← W1p.valueL_apply, map_neg, W1p.valueL_apply]
+      rw [map_neg]
     dsimp only [w]
     rw [W1p.value_posPart, hneg]
     filter_upwards [Lp.coeFn_posPart (-W1p.value (u : W1p volume Omega 2)),
@@ -391,7 +394,7 @@ theorem value_torsionStressFunction_ae_nonneg
       (le_antisymm henergy_nonpos (dirichletEnergy_nonneg w))
   have hw_ae0 : ∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin d))),
       W1p.value (w : W1p volume Omega 2) x = 0 := by
-    rw [hw0, Submodule.coe_zero, ← W1p.valueL_apply, map_zero]
+    rw [hw0, Submodule.coe_zero, map_zero]
     exact Lp.coeFn_zero ℝ 2 _
   filter_upwards [hval_w, hw_ae0] with x hx1 hx2
   have hmax : -W1p.value (u : W1p volume Omega 2) x ≤ 0 := by
@@ -529,7 +532,7 @@ private theorem dirichletBilin_posPart_neg_self (u : W1p0 volume Omega 2) :
   rw [dirichletBilin_eq_setIntegral]
   refine integral_eq_zero_of_ae ?_
   have hneg : W1p.value (-(u : W1p volume Omega 2)) = -W1p.value (u : W1p volume Omega 2) := by
-    rw [← W1p.valueL_apply, map_neg, W1p.valueL_apply]
+    rw [map_neg]
   filter_upwards [W1p.gradient_posPart_ae (by norm_num) (u : W1p volume Omega 2),
     W1p.gradient_posPart_ae (by norm_num) (-(u : W1p volume Omega 2)),
     Lp.coeFn_neg (W1p.value (u : W1p volume Omega 2))] with x hg1 hg2 hv_neg
@@ -553,8 +556,8 @@ omit [NeZero d] in
 private theorem dirichletEnergy_add (u v : W1p0 volume Omega 2) :
     dirichletEnergy (u + v) = dirichletEnergy u + 2 * dirichletBilin u v + dirichletEnergy v := by
   simpa only [LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
-    Submodule.coe_subtype, W1p.gradientL_apply, ← dirichletEnergy_def, ← dirichletBilin_def] using
-    norm_add_sq_map ((W1p.gradientL (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
+    Submodule.coe_subtype, ← dirichletEnergy_def, ← dirichletBilin_def] using
+    norm_add_sq_map ((W1p.gradient (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
       (w1p0Submodule volume Omega 2).toSubmodule.subtype) u v
 
 private theorem posPart_sub_posPart_neg_eq {α : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -590,18 +593,18 @@ private theorem exists_abs_w1p0 (ψ : W1p0 volume Omega 2) :
   let pNeg : W1p0 volume Omega 2 :=
     ⟨W1p.posPart (by norm_num) (-ψw), W1p.posPart_mem_w1p0Submodule (by norm_num) (-ψ).property⟩
   have hneg_val : W1p.value (-ψw) = -W1p.value ψw := by
-    rw [← W1p.valueL_apply, map_neg, W1p.valueL_apply]
+    rw [map_neg]
   have hdiff : pPos - pNeg = ψ := by
     apply Subtype.ext
     apply W1p.ext_value
-    rw [Submodule.coe_sub, ← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply]
+    rw [Submodule.coe_sub, map_sub]
     dsimp only [pPos, pNeg]
     rw [W1p.value_posPart, W1p.value_posPart, hneg_val]
     exact posPart_sub_posPart_neg_eq (W1p.value ψw)
   refine ⟨pPos + pNeg, ?_, ?_⟩
   · have hadd_val : W1p.value ((pPos + pNeg : W1p0 volume Omega 2) : W1p volume Omega 2) =
         Lp.posPart (W1p.value ψw) + Lp.posPart (-W1p.value ψw) := by
-      rw [Submodule.coe_add, ← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
+      rw [Submodule.coe_add, map_add]
       dsimp only [pPos, pNeg]
       rw [W1p.value_posPart, W1p.value_posPart, hneg_val]
     rw [hadd_val]
@@ -1073,7 +1076,7 @@ private theorem laplacian_ballStressProfile (x₀ : EuclideanSpace ℝ (Fin d)) 
     rw [hderiv1]; ext τ; exact deriv_const τ _
   rw [hcomp,
     congrFun (laplacian_comp_add_right (fun z : EuclideanSpace ℝ (Fin d) ↦ ρ (‖z‖ ^ 2)) (-x₀)) x,
-    hρ.laplacian_comp_norm_sq, hderiv2, hderiv1, finrank_euclideanSpace_fin]
+    hρ.contDiffAt.laplacian_comp_norm_sq, hderiv2, hderiv1, finrank_euclideanSpace_fin]
   field_simp [hd]; ring
 
 private theorem eventuallyEq_of_measure_eq {α β : Type*} [MeasurableSpace α] {μ₁ μ₂ : Measure α}

@@ -67,6 +67,8 @@ and establishes `EReal` `liminf`/`limsup` bridge characterizations.
   (2014), 473–482, `doi:10.1016/s0252-9602(14)60021-7`.
 * J. Boos and P. Cass, *Classical and Modern Methods in Summability*, Oxford University Press,
   Oxford, 2000, `doi:10.1093/oso/9780198501657.001.0001`.
+* Hıfsı Altınok, Damla Yağdıran, *Lacunary statistical convergence of order beta in difference
+  sequences of fuzzy numbers*, arXiv:1509.04529 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

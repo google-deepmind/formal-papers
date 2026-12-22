@@ -36,6 +36,11 @@ with product-measure convolution `Measure.mconv` when `G` is second-countable.
   `MeasureTheory.RegularProbabilityMeasure.mul_apply_swap`,
   `MeasureTheory.RegularProbabilityMeasure.toMeasure_mul_eq_mconv`: exact Borel convolution
   formulas and agreement with `Measure.mconv`.
+
+## References
+
+* M. N. N. Namboodiri, *Regularity Of The Semi-group Of Regular Probability Measures On Compact
+  Hausdorff Topological Groups*, arXiv:2204.09478 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ theorem convSectionLeft_apply (μ : RegularProbabilityMeasure G) (f : C(G, ℝ))
 private lemma convSectionRight_add (ν : RegularProbabilityMeasure G) (f₁ f₂ : C(G, ℝ)) :
     convSectionRight ν (f₁ + f₂) = convSectionRight ν f₁ + convSectionRight ν f₂ := by
   ext x
-  simp only [convSectionRight_apply, ContinuousMap.add_apply]
+  simp only [convSectionRight_apply, add_apply]
   exact integral_add
     ((f₁.continuous.comp (continuous_const.mul continuous_id)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _))
@@ -144,7 +149,7 @@ private lemma convSectionRight_add (ν : RegularProbabilityMeasure G) (f₁ f₂
 private lemma convSectionRight_smul (ν : RegularProbabilityMeasure G) (c : ℝ) (f : C(G, ℝ)) :
     convSectionRight ν (c • f) = c • convSectionRight ν f := by
   ext x
-  simp only [convSectionRight_apply, ContinuousMap.smul_apply, smul_eq_mul]
+  simp only [convSectionRight_apply, smul_apply, smul_eq_mul]
   exact integral_const_mul c _
 
 variable [T2Space G]
@@ -502,7 +507,7 @@ private lemma le_mul_apply_isOpen_real (μ ν : RegularProbabilityMeasure G)
           (∀ j, (k : ℝ) / N < μ.toMeasure.real (K j)) ∧
           (C k ⊆ ⋃ j, L j) := fun k ↦ by
       have hy_step : ∀ y : C k, ∃ K L : Set G, IsCompact K ∧ IsCompact L ∧
-          K * L ⊆ U ∧ (k : ℝ) / N < μ.toMeasure.real K ∧ y.1 ∈ interior L := by
+          K * L ⊆ U ∧ (k : ℝ) / N < μ.toMeasure.real K ∧ y.val ∈ interior L := by
         intro ⟨y, hy⟩
         have hU_pre : U * {y⁻¹} = (fun x ↦ x * y) ⁻¹' U := by ext x; simp
         have hU_open : IsOpen (U * {y⁻¹}) :=
@@ -528,7 +533,8 @@ private lemma le_mul_apply_isOpen_real (μ ν : RegularProbabilityMeasure G)
           split_ifs
           exact isOpen_interior.mem_nhds (hL_nhds₀ ⟨y, hy⟩)
       let e := t.equivFin
-      let pt : Fin t.card → C k := fun j ↦ ⟨(e.symm j).1, ht_sub (e.symm j).1 (e.symm j).2⟩
+      let pt : Fin t.card → C k :=
+          fun j ↦ ⟨(e.symm j).val, ht_sub (e.symm j).val (e.symm j).property⟩
       refine ⟨t.card, fun j ↦ K₀ (pt j), fun j ↦ L₀ (pt j),
         fun j ↦ ⟨hKc₀ (pt j), hLc₀ (pt j)⟩, fun j ↦ hKL₀ (pt j), fun j ↦ hμK₀ (pt j),
         fun y hy ↦ ?_⟩
@@ -603,7 +609,7 @@ private lemma le_mul_apply_isOpen_real (μ ν : RegularProbabilityMeasure G)
       rw [Finset.apply_sup'_eq_sup'_comp Finset.univ_nonempty
         (fun (ψ : G →ᵇ ℝ) ↦ ψ x) (fun _ _ ↦ rfl)]
       refine le_trans ?_ (Finset.le_sup' (fun k ↦ φMax k x) (Finset.mem_univ k))
-      have hmk_pos : 0 < m k := Nat.lt_of_le_of_lt (Nat.zero_le _) j.2
+      have hmk_pos : 0 < m k := Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt
       dsimp only [φMax]
       split_ifs
       let _ : Nonempty (Fin (m k)) := ⟨⟨0, hmk_pos⟩⟩
@@ -634,20 +640,20 @@ private lemma le_mul_apply_isOpen_real (μ ν : RegularProbabilityMeasure G)
         have hk0_not : k0 ∉ S := by
           intro hmem
           have hmem' := (Finset.mem_filter.mp hmem).2
-          have hsub : (Finset.univ.filter fun a : Fin N ↦ a.1 ≤ S.card) ⊆ S := by
+          have hsub : (Finset.univ.filter fun a : Fin N ↦ a.val ≤ S.card) ⊆ S := by
             intro a ha
             rw [Finset.mem_filter] at ha ⊢
             refine ⟨Finset.mem_univ _, lt_of_le_of_lt ?_ hmem'⟩
             gcongr
             exact Nat.cast_le.mpr ha.2
-          have hcard : S.card + 1 ≤ (Finset.univ.filter fun a : Fin N ↦ a.1 ≤ S.card).card := by
+          have hcard : S.card + 1 ≤ (Finset.univ.filter fun a : Fin N ↦ a.val ≤ S.card).card := by
             let fInj : Fin (S.card + 1) → Fin N := fun j ↦
-              ⟨j.1, Nat.lt_of_le_of_lt (Nat.le_of_lt_succ j.2) hlt⟩
+              ⟨j.val, Nat.lt_of_le_of_lt (Nat.le_of_lt_succ j.isLt) hlt⟩
             have hle : (Finset.univ : Finset (Fin (S.card + 1))).card ≤
-                (Finset.univ.filter fun a : Fin N ↦ a.1 ≤ S.card).card :=
+                (Finset.univ.filter fun a : Fin N ↦ a.val ≤ S.card).card :=
               Finset.card_le_card_of_injOn fInj
                 (fun j _ ↦ Finset.mem_coe.mpr
-                  (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_of_lt_succ j.2⟩))
+                  (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_of_lt_succ j.isLt⟩))
                 (fun _ _ _ _ h ↦ by simpa [fInj, Fin.ext_iff] using h)
             simpa using hle
           have := hcard.trans (Finset.card_le_card hsub)
@@ -674,19 +680,19 @@ private lemma le_mul_apply_isOpen_real (μ ν : RegularProbabilityMeasure G)
           have hsub : (Finset.univ.filter fun k : Fin N ↦ y ∈ C k) ⊆
               Finset.univ.filter fun k : Fin N ↦ k ≤ k_max :=
             fun k hk ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.le_max' _ k hk⟩
-          have hcard : (Finset.univ.filter fun k : Fin N ↦ k ≤ k_max).card ≤ k_max.1 + 1 := by
+          have hcard : (Finset.univ.filter fun k : Fin N ↦ k ≤ k_max).card ≤ k_max.val + 1 := by
             calc (Finset.univ.filter fun k : Fin N ↦ k ≤ k_max).card
-                ≤ (Finset.range (k_max.1 + 1)).card := by
+                ≤ (Finset.range (k_max.val + 1)).card := by
                   refine Finset.card_le_card_of_injOn
-                    (fun a : Fin N ↦ (a.1 : ℕ))
+                    (fun a : Fin N ↦ (a.val : ℕ))
                     (fun a ha ↦ Finset.mem_coe.mpr (Finset.mem_range.mpr
                       (Nat.lt_succ_of_le (Finset.mem_filter.mp ha).2)))
                     (fun a _ b _ hab ↦ Fin.ext hab)
-              _ = k_max.1 + 1 := Finset.card_range _
+              _ = k_max.val + 1 := Finset.card_range _
           calc ∑ k ∈ Finset.univ.filter fun k : Fin N ↦ y ∈ C k, (1 : ℝ) / N
               ≤ ∑ _k ∈ Finset.univ.filter fun k : Fin N ↦ k ≤ k_max, (1 : ℝ) / N :=
                 Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ by positivity
-            _ ≤ ((k_max.1 + 1 : ℕ) : ℝ) / N := by
+            _ ≤ ((k_max.val + 1 : ℕ) : ℝ) / N := by
                 rw [Finset.sum_const, nsmul_eq_mul, mul_one_div]
                 exact div_le_div_of_nonneg_right (Nat.cast_le.mpr hcard) (by positivity)
             _ = (k_max : ℝ) / N + 1 / N := by push_cast; ring

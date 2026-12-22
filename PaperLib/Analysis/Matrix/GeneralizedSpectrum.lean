@@ -27,6 +27,10 @@ rank-one operator bounds. All results are proved under standard Lean axioms (`pr
 - `PaperLib.Matrix.IsPencilEigenpair`: generalized right eigenpair `v ≠ 0 ∧ A *ᵥ v = d • (B *ᵥ v)`.
 - `PaperLib.Matrix.IsPencilEigenbasis`: `B`-orthonormal simultaneous congruence diagonalization
   `Vᵀ * B * V = 1 ∧ Vᵀ * A * V = diagonal d`.
+- `PaperLib.Matrix.IsHermitianPencilEigenbasis`: `B`-orthonormal simultaneous `*`-congruence
+  diagonalization over `[RCLike 𝕜]`, `Pᴴ * B * P = 1 ∧ Pᴴ * A * P = diagonal (RCLike.ofReal ∘ d)`.
+- `PaperLib.Matrix.IsHermitianPencilEigenbasis.minEigenvalue`,
+  `PaperLib.Matrix.IsHermitianPencilEigenbasis.maxEigenvalue`: extremal generalized eigenvalues.
 - `PaperLib.Matrix.pencilProjector`: oblique `B`-orthogonal subspace projector `Vr * Vrᵀ * B`.
 - `PaperLib.Matrix.pencilRankOneUpdate`: rank-one metric congruence shift
   `δ • vecMulVec (B *ᵥ v) (B *ᵥ v)`.
@@ -34,6 +38,7 @@ rank-one operator bounds. All results are proved under standard Lean axioms (`pr
 ## Main results
 
 - **Generalized eigenpairs, eigenbases, and spectral inverses**:
+  `PaperLib.Matrix.IsPencilEigenpair.smul`,
   `PaperLib.Matrix.IsPencilEigenpair.add_smul_right`,
   `PaperLib.Matrix.IsPencilEigenpair.eq_rayleigh_div`,
   `PaperLib.Matrix.IsPencilEigenpair.eq_rayleigh_div_of_posDef`,
@@ -44,6 +49,11 @@ rank-one operator bounds. All results are proved under standard Lean axioms (`pr
   `PaperLib.Matrix.IsPencilEigenbasis.add_smul_right`,
   `PaperLib.Matrix.isPencilEigenbasis_iff_cols`,
   `PaperLib.Matrix.PosDef.exists_isPencilEigenbasis`,
+  `PaperLib.Matrix.IsHermitianPencilEigenbasis.isUnit`,
+  `PaperLib.Matrix.posDef_of_conjTranspose_mul_mul_eq_one`,
+  `PaperLib.Matrix.IsHermitianPencilEigenbasis.mul_eq_mul_diagonal`,
+  `PaperLib.Matrix.IsHermitianPencilEigenbasis.isPencilEigenpair`,
+  `PaperLib.Matrix.PosDef.exists_isHermitianPencilEigenbasis`,
   `PaperLib.Matrix.IsPencilEigenbasis.inv_eq_mul_diagonal_mul_transpose_of_ne_zero`,
   `PaperLib.Matrix.IsPencilEigenbasis.inv_eq_sum_vecMulVec_of_ne_zero`,
   `PaperLib.Matrix.IsPencilEigenbasis.inv_add_smul_eq_mul_diagonal_mul_transpose_of_ne_zero`,
@@ -104,6 +114,8 @@ rank-one operator bounds. All results are proved under standard Lean axioms (`pr
   SIAM J. Numer. Anal. **10** (1973), no. 2, 241–256, doi:10.1137/0710024.
 - J. Kovač-Striko and K. Veselić, *Trace minimization and definiteness of symmetric pencils*,
   Linear Algebra Appl. **216** (1995), 139–158, doi:10.1016/0024-3795(93)00126-k.
+* Joseph Hart, Bart van Bloemen Waanders, *Enabling hyper-differential sensitivity analysis for
+  ill-posed inverse problems*, arXiv:2106.11813 (2021) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -121,6 +133,7 @@ variable {n : Type*} [Fintype n]
 
 /-- `IsPencilEigenpair A B d v` states that `v` is a nonzero generalized right eigenvector of the
 matrix pencil `(A, B)` with generalized eigenvalue `d`, satisfying `A *ᵥ v = d • (B *ᵥ v)`. -/
+@[expose]
 public def IsPencilEigenpair {R : Type*} [Semiring R] (A B : Matrix n n R) (d : R)
     (v : n → R) : Prop :=
   v ≠ 0 ∧ A *ᵥ v = d • (B *ᵥ v)
@@ -143,6 +156,16 @@ public theorem IsPencilEigenpair.ne_zero {R : Type*} [Semiring R] {A B : Matrix 
 /-- Generalized eigenvalue equation projection of `PaperLib.Matrix.IsPencilEigenpair`. -/
 public theorem IsPencilEigenpair.mulVec_eq {R : Type*} [Semiring R] {A B : Matrix n n R} {d : R}
     {v : n → R} (h : IsPencilEigenpair A B d v) : A *ᵥ v = d • (B *ᵥ v) := h.2
+
+/-- Generalized eigenpairs are preserved under nonzero scalar multiplication of the eigenvector. -/
+public theorem IsPencilEigenpair.smul {R : Type*} [CommSemiring R] [NoZeroDivisors R]
+    {A B : Matrix n n R} {d : R} {v : n → R} (h : IsPencilEigenpair A B d v) {c : R}
+    (hc : c ≠ 0) : IsPencilEigenpair A B d (c • v) := by
+  refine ⟨fun h0 ↦ h.ne_zero (funext fun i ↦ ?_), ?_⟩
+  · have hi := congr_fun h0 i
+    simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hi
+    exact (mul_eq_zero.mp hi).resolve_left hc
+  · rw [mulVec_smul, mulVec_smul, h.mulVec_eq, smul_comm]
 
 /-- Shifting `A` to `A + c • B` shifts every generalized eigenvalue of `(A, B)` from `d` to
 `d + c`. -/
@@ -580,6 +603,153 @@ public theorem posDef_add_iff_forall_isPencilEigenpair {A B : Matrix n n ℝ}
   simpa only [one_smul] using posDef_add_smul_iff_forall_isPencilEigenpair hB hA 1
 
 end PencilEigenbasisReal
+
+section HermitianPencilEigenbasis
+
+variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
+
+/-- `IsHermitianPencilEigenbasis A B P d` states that `P` simultaneously `*`-congruence
+diagonalizes `(A, B)` over `[RCLike 𝕜]` as `Pᴴ * B * P = 1` and
+`Pᴴ * A * P = diagonal (RCLike.ofReal ∘ d)`. -/
+@[expose]
+public def IsHermitianPencilEigenbasis [DecidableEq n] (A B P : Matrix n n 𝕜) (d : n → ℝ) :
+    Prop :=
+  Pᴴ * B * P = 1 ∧ Pᴴ * A * P = diagonal (RCLike.ofReal ∘ d)
+
+public theorem isHermitianPencilEigenbasis_def [DecidableEq n] (A B P : Matrix n n 𝕜)
+    (d : n → ℝ) :
+    IsHermitianPencilEigenbasis A B P d =
+      (Pᴴ * B * P = 1 ∧ Pᴴ * A * P = diagonal (RCLike.ofReal ∘ d)) := by rfl
+
+@[grind =]
+public theorem isHermitianPencilEigenbasis_iff [DecidableEq n] {A B P : Matrix n n 𝕜}
+    {d : n → ℝ} :
+    IsHermitianPencilEigenbasis A B P d ↔
+      Pᴴ * B * P = 1 ∧ Pᴴ * A * P = diagonal (RCLike.ofReal ∘ d) := by rfl
+
+/-- Over `ℝ`, `IsHermitianPencilEigenbasis` coincides with `IsPencilEigenbasis`. -/
+public theorem isHermitianPencilEigenbasis_real_iff [DecidableEq n]
+    {A B P : Matrix n n ℝ} {d : n → ℝ} :
+    IsHermitianPencilEigenbasis A B P d ↔ IsPencilEigenbasis A B P d := by
+  simp only [isHermitianPencilEigenbasis_iff, isPencilEigenbasis_iff,
+    conjTranspose_eq_transpose_of_trivial, RCLike.ofReal_real_eq_id, Function.id_comp]
+
+/-- Every `B`-orthonormal Hermitian pencil eigenbasis matrix `P` is invertible. -/
+public theorem IsHermitianPencilEigenbasis.isUnit [DecidableEq n] {A B P : Matrix n n 𝕜}
+    {d : n → ℝ} (h : IsHermitianPencilEigenbasis A B P d) : IsUnit P := by
+  have hdet := congrArg _root_.Matrix.det h.1
+  rw [det_mul, det_mul, det_conjTranspose, det_one] at hdet
+  exact (isUnit_iff_isUnit_det P).mpr
+    (IsUnit.of_mul_eq_one (star P.det * B.det) (by linear_combination hdet))
+
+/-- Any matrix `B` over `[RCLike 𝕜]` satisfying `Pᴴ * B * P = 1` is positive definite. -/
+public theorem posDef_of_conjTranspose_mul_mul_eq_one [DecidableEq n] {P B : Matrix n n 𝕜}
+    (hPBP : Pᴴ * B * P = 1) : B.PosDef := by
+  have hdet := congrArg _root_.Matrix.det hPBP
+  rw [det_mul, det_mul, det_conjTranspose, det_one] at hdet
+  have hP : IsUnit P := (isUnit_iff_isUnit_det P).mpr
+    (IsUnit.of_mul_eq_one (star P.det * B.det) (by linear_combination hdet))
+  exact (IsUnit.posDef_star_left_conjugate_iff hP).mp ((hPBP : star P * B * P = 1) ▸
+    _root_.Matrix.PosDef.one)
+
+/-- Over `[RCLike 𝕜]`, `IsHermitianPencilEigenbasis A B P d` implies `B.PosDef`. -/
+public theorem IsHermitianPencilEigenbasis.posDef_right [DecidableEq n] {A B P : Matrix n n 𝕜}
+    {d : n → ℝ} (h : IsHermitianPencilEigenbasis A B P d) : B.PosDef :=
+  posDef_of_conjTranspose_mul_mul_eq_one h.1
+
+/-- Matrix generalized eigenvalue equation `A * P = B * P * diagonal (RCLike.ofReal ∘ d)`. -/
+public theorem IsHermitianPencilEigenbasis.mul_eq_mul_diagonal [DecidableEq n]
+    {A B P : Matrix n n 𝕜} {d : n → ℝ} (h : IsHermitianPencilEigenbasis A B P d) :
+    A * P = B * P * diagonal (RCLike.ofReal ∘ d) := by
+  have hPh_det : IsUnit Pᴴ.det :=
+    (isUnit_iff_isUnit_det Pᴴ).mp ((isUnit_conjTranspose P).mpr h.isUnit)
+  have hPh_inv : (Pᴴ)⁻¹ = B * P :=
+    inv_eq_right_inv (by simpa only [_root_.Matrix.mul_assoc] using h.1)
+  calc A * P = (Pᴴ)⁻¹ * (Pᴴ * A * P) := by
+        simp only [← _root_.Matrix.mul_assoc, nonsing_inv_mul Pᴴ hPh_det, _root_.Matrix.one_mul]
+    _ = B * P * diagonal (RCLike.ofReal ∘ d) := by rw [hPh_inv, h.2, _root_.Matrix.mul_assoc]
+
+/-- Every column of `P` in `IsHermitianPencilEigenbasis A B P d` is nonzero. -/
+public theorem IsHermitianPencilEigenbasis.col_ne_zero [DecidableEq n] {A B P : Matrix n n 𝕜}
+    {d : n → ℝ} (h : IsHermitianPencilEigenbasis A B P d) (k : n) :
+    (fun i ↦ P i k) ≠ 0 := fun h0 ↦ by
+  have h1 := congr_fun₂ h.1 k k
+  rw [_root_.Matrix.mul_apply, _root_.Matrix.one_apply_eq] at h1
+  exact zero_ne_one ((Finset.sum_eq_zero fun j _ ↦ by
+    have hj : P j k = 0 := congr_fun h0 j
+    rw [hj, mul_zero]).symm.trans h1)
+
+/-- Each column `fun i ↦ P i k` forms a generalized eigenpair
+`IsPencilEigenpair A B (RCLike.ofReal (d k)) (fun i ↦ P i k)`. -/
+public theorem IsHermitianPencilEigenbasis.isPencilEigenpair [DecidableEq n]
+    {A B P : Matrix n n 𝕜} {d : n → ℝ} (h : IsHermitianPencilEigenbasis A B P d) (k : n) :
+    IsPencilEigenpair A B (RCLike.ofReal (d k)) (fun i ↦ P i k) := by
+  refine ⟨h.col_ne_zero k, ?_⟩
+  have hcol : (fun i ↦ P i k) = P *ᵥ Pi.single k 1 := by ext i; simp [mulVec_single]
+  rw [hcol, mulVec_mulVec, h.mul_eq_mul_diagonal, _root_.Matrix.mul_assoc, ← mulVec_mulVec,
+    ← mulVec_mulVec]
+  have hdiag : diagonal (RCLike.ofReal ∘ d) *ᵥ Pi.single k (1 : 𝕜) =
+      (RCLike.ofReal (d k) : 𝕜) • Pi.single k (1 : 𝕜) := by
+    ext i; rw [mulVec_diagonal, Pi.smul_apply, smul_eq_mul]; by_cases hik : i = k <;> simp [hik]
+  rw [hdiag, mulVec_smul, mulVec_smul, mulVec_mulVec]
+
+/-- `B`-quadratic form expansion in `B`-orthonormal coordinates `P *ᵥ c`. -/
+public theorem IsHermitianPencilEigenbasis.re_star_dotProduct_mulVec_right_mulVec [DecidableEq n]
+    {A B P : Matrix n n 𝕜} {d : n → ℝ} (h : IsHermitianPencilEigenbasis A B P d) (c : n → 𝕜) :
+    RCLike.re (star (P *ᵥ c) ⬝ᵥ B *ᵥ (P *ᵥ c)) = ∑ k : n, ‖c k‖ ^ 2 := by
+  have hq : star (P *ᵥ c) ⬝ᵥ B *ᵥ (P *ᵥ c) = star c ⬝ᵥ (Pᴴ * B * P) *ᵥ c := by
+    rw [star_mulVec, ← dotProduct_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
+  rw [hq, h.1, one_mulVec]
+  simp only [dotProduct, Pi.star_apply, map_sum]
+  exact Finset.sum_congr rfl fun k _ ↦ by
+    rw [RCLike.star_def, RCLike.conj_mul, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+
+/-- `A`-quadratic form expansion in `B`-orthonormal coordinates `P *ᵥ c`. -/
+public theorem IsHermitianPencilEigenbasis.re_star_dotProduct_mulVec_left_mulVec [DecidableEq n]
+    {A B P : Matrix n n 𝕜} {d : n → ℝ} (h : IsHermitianPencilEigenbasis A B P d) (c : n → 𝕜) :
+    RCLike.re (star (P *ᵥ c) ⬝ᵥ A *ᵥ (P *ᵥ c)) = ∑ k : n, d k * ‖c k‖ ^ 2 := by
+  have hq : star (P *ᵥ c) ⬝ᵥ A *ᵥ (P *ᵥ c) = star c ⬝ᵥ (Pᴴ * A * P) *ᵥ c := by
+    rw [star_mulVec, ← dotProduct_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
+  rw [hq, h.2]
+  simp only [dotProduct, mulVec_diagonal, Function.comp_apply, Pi.star_apply, map_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  calc RCLike.re (star (c k) * (RCLike.ofReal (d k) * c k))
+      = RCLike.re (RCLike.ofReal (d k) * (star (c k) * c k)) := by ring_nf
+    _ = d k * RCLike.re (star (c k) * c k) := RCLike.re_ofReal_mul _ _
+    _ = d k * ‖c k‖ ^ 2 := by
+          rw [RCLike.star_def, RCLike.conj_mul, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+
+/-- **Existence of a `B`-orthonormal Hermitian pencil eigenbasis** over `[RCLike 𝕜]`. -/
+public theorem PosDef.exists_isHermitianPencilEigenbasis [DecidableEq n]
+    {A B : Matrix n n 𝕜} (hB : B.PosDef) (hA : A.IsHermitian) :
+    ∃ (P : Matrix n n 𝕜) (d : n → ℝ), IsHermitianPencilEigenbasis A B P d ∧ IsUnit P :=
+  let ⟨P, d, hP, hPBP, hPAP⟩ := hB.exists_simultaneous_conjTranspose_congruence_diag hA
+  ⟨P, d, ⟨hPBP, hPAP⟩, hP⟩
+
+section ExtremalEigenvalues
+variable [Nonempty n]
+
+/-- Smallest generalized eigenvalue `min_{k ∈ n} d k` of a Hermitian pencil eigenbasis. -/
+@[expose] public def IsHermitianPencilEigenbasis.minEigenvalue (d : n → ℝ) : ℝ :=
+  Finset.univ.inf' Finset.univ_nonempty d
+
+/-- Largest generalized eigenvalue `max_{k ∈ n} d k` of a Hermitian pencil eigenbasis. -/
+@[expose] public def IsHermitianPencilEigenbasis.maxEigenvalue (d : n → ℝ) : ℝ :=
+  Finset.univ.sup' Finset.univ_nonempty d
+
+public theorem IsHermitianPencilEigenbasis.minEigenvalue_le (d : n → ℝ) (k : n) :
+    IsHermitianPencilEigenbasis.minEigenvalue d ≤ d k := Finset.inf'_le d (Finset.mem_univ k)
+
+public theorem IsHermitianPencilEigenbasis.le_maxEigenvalue (d : n → ℝ) (k : n) :
+    d k ≤ IsHermitianPencilEigenbasis.maxEigenvalue d := Finset.le_sup' d (Finset.mem_univ k)
+
+public theorem IsHermitianPencilEigenbasis.minEigenvalue_le_maxEigenvalue (d : n → ℝ) :
+    IsHermitianPencilEigenbasis.minEigenvalue d ≤ IsHermitianPencilEigenbasis.maxEigenvalue d :=
+  let ⟨_, hk⟩ := Finset.univ_nonempty (α := n)
+  (Finset.inf'_le d hk).trans (Finset.le_sup' d hk)
+
+end ExtremalEigenvalues
+end HermitianPencilEigenbasis
 
 /-! ### 2. Oblique `B`-Orthogonal Subspace Projectors and Truncated Spectral Inverses -/
 

@@ -644,12 +644,12 @@ theorem infDist_mk'_eq_norm_sub_starProjection (W : Submodule ℝ V) [W.HasOrtho
     rw [h1, infDist_eq_iInf, infDist_eq_iInf]
     refine le_antisymm ?_ ?_
     · refine le_ciInf fun w ↦ ?_
-      have hle := ciInf_le (f := fun x : ↥((p + ·) '' (W : Set V)) ↦ dist q x.1)
-        ⟨0, forall_mem_range.2 fun _ ↦ dist_nonneg⟩ ⟨p + w.1, ⟨w.1, w.2, rfl⟩⟩
-      simpa only [dist_eq_norm, show q - (p + w.1) = (q - p) - w.1 by abel] using hle
+      have hle := ciInf_le (f := fun x : ↥((p + ·) '' (W : Set V)) ↦ dist q x.val)
+        ⟨0, forall_mem_range.2 fun _ ↦ dist_nonneg⟩ ⟨p + w.val, ⟨w.val, w.property, rfl⟩⟩
+      simpa only [dist_eq_norm, show q - (p + w.val) = (q - p) - w.val by abel] using hle
     · refine le_ciInf fun x ↦ ?_
-      obtain ⟨w, hw, hwx⟩ := x.2
-      have hle := ciInf_le (f := fun w : ↥(W : Set V) ↦ dist (q - p) w.1)
+      obtain ⟨w, hw, hwx⟩ := x.property
+      have hle := ciInf_le (f := fun w : ↥(W : Set V) ↦ dist (q - p) w.val)
         ⟨0, forall_mem_range.2 fun _ ↦ dist_nonneg⟩ ⟨w, hw⟩
       simpa only [← hwx, dist_eq_norm, show q - (p + w) = (q - p) - w by abel] using hle
   rw [h2, ← W.dist_starProjection_eq_infDist (q - p), dist_eq_norm]
@@ -692,46 +692,47 @@ noncomputable def thickeningHomotopyEquiv {S : Set V} (hS_ne : S.Nonempty)
     (hS : IsClosed S) {R r : ℝ} (hreach : ENNReal.ofReal R ≤ medialReachEdist S)
     (hr_pos : 0 < r) (hr_le : r ≤ R) :
     ContinuousMap.HomotopyEquiv ↥S ↥(thickening r S) := by
-  have hunp : ∀ y : ↥(thickening r S), y.1 ∈ unpSet S := fun y ↦
+  have hunp : ∀ y : ↥(thickening r S), y.val ∈ unpSet S := fun y ↦
     (infDist_lt_subset_unpSet_iff hS_ne hS R).mpr hreach
-      (((mem_thickening_iff_infDist_lt hS_ne).mp y.2).trans_le hr_le)
+      (((mem_thickening_iff_infDist_lt hS_ne).mp y.property).trans_le hr_le)
   let toFun : C(↥S, ↥(thickening r S)) :=
-    ⟨fun x ↦ ⟨x.1, (mem_thickening_iff_infDist_lt hS_ne).mpr
-        (by rw [infDist_zero_of_mem x.2]; exact hr_pos)⟩,
-      continuous_subtype_val.subtype_mk _⟩
+    ⟨fun x ↦ ⟨x.val, (mem_thickening_iff_infDist_lt hS_ne).mpr
+        (by rw [infDist_zero_of_mem x.property]; exact hr_pos)⟩,
+      continuous_subtypeVal.subtype_mk _⟩
   let invFun : C(↥(thickening r S), ↥S) :=
-    ⟨fun y ↦ ⟨nearestPointProj S y.1, nearestPointProj_mem_of_mem_unpSet (hunp y)⟩,
+    ⟨fun y ↦ ⟨nearestPointProj S y.val, nearestPointProj_mem_of_mem_unpSet (hunp y)⟩,
       Continuous.subtype_mk
         (continuous_iff_continuousAt.mpr fun y ↦
           (continuousAt_nearestPointProj hS_ne hS (hunp y)).comp
-            continuous_subtype_val.continuousAt) _⟩
+            continuous_subtypeVal.continuousAt) _⟩
   refine ⟨toFun, invFun, ?_, ?_⟩
   · have hleft : invFun.comp toFun = ContinuousMap.id ↥S := by
-      ext x; exact nearestPointProj_of_mem x.2
+      ext x; exact nearestPointProj_of_mem x.property
     rw [hleft]
   · refine ⟨⟨⟨fun p : I × ↥(thickening r S) ↦
-        ⟨(1 - (p.1 : ℝ)) • nearestPointProj S p.2.1 + (p.1 : ℝ) • p.2.1, ?_⟩, ?_⟩, ?_, ?_⟩⟩
+        ⟨(1 - (p.1 : ℝ)) • nearestPointProj S p.2.val + (p.1 : ℝ) • p.2.val, ?_⟩, ?_⟩, ?_, ?_⟩⟩
     · rw [mem_thickening_iff_infDist_lt hS_ne]
       have hle := infDist_le_dist_of_mem
-        (x := (1 - (p.1 : ℝ)) • nearestPointProj S p.2.1 + (p.1 : ℝ) • p.2.1)
+        (x := (1 - (p.1 : ℝ)) • nearestPointProj S p.2.val + (p.1 : ℝ) • p.2.val)
         (nearestPointProj_mem_of_mem_unpSet (hunp p.2))
-      have hdist : dist ((1 - (p.1 : ℝ)) • nearestPointProj S p.2.1 + (p.1 : ℝ) • p.2.1)
-          (nearestPointProj S p.2.1) = (p.1 : ℝ) * infDist p.2.1 S := by
+      have hdist : dist ((1 - (p.1 : ℝ)) • nearestPointProj S p.2.val + (p.1 : ℝ) • p.2.val)
+          (nearestPointProj S p.2.val) = (p.1 : ℝ) * infDist p.2.val S := by
         rw [dist_eq_norm,
-          show (1 - (p.1 : ℝ)) • nearestPointProj S p.2.1 + (p.1 : ℝ) • p.2.1 -
-            nearestPointProj S p.2.1 = (p.1 : ℝ) • (p.2.1 - nearestPointProj S p.2.1) by module,
-          norm_smul, Real.norm_of_nonneg p.1.2.1, ← dist_eq_norm,
+          show (1 - (p.1 : ℝ)) • nearestPointProj S p.2.val + (p.1 : ℝ) • p.2.val -
+            nearestPointProj S p.2.val =
+                (p.1 : ℝ) • (p.2.val - nearestPointProj S p.2.val) by module,
+          norm_smul, Real.norm_of_nonneg p.1.property.1, ← dist_eq_norm,
           dist_nearestPointProj_of_mem_unpSet (hunp p.2)]
-      calc infDist ((1 - (p.1 : ℝ)) • nearestPointProj S p.2.1 + (p.1 : ℝ) • p.2.1) S
-          ≤ (p.1 : ℝ) * infDist p.2.1 S := hdist ▸ hle
-        _ ≤ 1 * infDist p.2.1 S := mul_le_mul_of_nonneg_right p.1.2.2 infDist_nonneg
-        _ = infDist p.2.1 S := one_mul _
-        _ < r := (mem_thickening_iff_infDist_lt hS_ne).mp p.2.2
+      calc infDist ((1 - (p.1 : ℝ)) • nearestPointProj S p.2.val + (p.1 : ℝ) • p.2.val) S
+          ≤ (p.1 : ℝ) * infDist p.2.val S := hdist ▸ hle
+        _ ≤ 1 * infDist p.2.val S := mul_le_mul_of_nonneg_right p.1.property.2 infDist_nonneg
+        _ = infDist p.2.val S := one_mul _
+        _ < r := (mem_thickening_iff_infDist_lt hS_ne).mp p.2.property
     · refine Continuous.subtype_mk ?_ _
-      exact ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-        (continuous_subtype_val.comp (invFun.continuous.comp continuous_snd))).add
-        ((continuous_subtype_val.comp continuous_fst).smul
-          (continuous_subtype_val.comp continuous_snd))
+      exact ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+        (continuous_subtypeVal.comp (invFun.continuous.comp continuous_snd))).add
+        ((continuous_subtypeVal.comp continuous_fst).smul
+          (continuous_subtypeVal.comp continuous_snd))
     · intro y; ext; simp [toFun, invFun]
     · intro y; ext; simp
 
@@ -742,7 +743,7 @@ lemma thickeningHomotopyEquiv_apply_val {S : Set V} (hS_ne : S.Nonempty) (hS : I
     {R r : ℝ} (hreach : ENNReal.ofReal R ≤ medialReachEdist S) (hr_pos : 0 < r) (hr_le : r ≤ R)
     (x : ↥S) :
     ((thickeningHomotopyEquiv hS_ne hS hreach hr_pos hr_le x :
-      ↥(thickening r S)) : V) = x.1 := by
+      ↥(thickening r S)) : V) = x.val := by
   rfl
 
 /-- The inverse map of `thickeningHomotopyEquiv` is the nearest-point projection onto $S$. -/
@@ -751,7 +752,7 @@ lemma thickeningHomotopyEquiv_symm_apply_val {S : Set V} (hS_ne : S.Nonempty) (h
     {R r : ℝ} (hreach : ENNReal.ofReal R ≤ medialReachEdist S) (hr_pos : 0 < r) (hr_le : r ≤ R)
     (y : ↥(thickening r S)) :
     (((thickeningHomotopyEquiv hS_ne hS hreach hr_pos hr_le).symm y :
-      ↥S) : V) = nearestPointProj S y.1 := by
+      ↥S) : V) = nearestPointProj S y.val := by
   rfl
 
 end OffsetDeformationRetraction
@@ -896,19 +897,19 @@ theorem contractibleSpace_iInter_ball_inter_of_le_medialReachEdist {S : Set V} (
     convex_combo_nearestPointProj_mem_iInter_ball hS hR hreach hx hr_lt hpU hq ht
   rw [contractible_iff_id_nullhomotopic]
   refine ⟨⟨p, hpU⟩, ⟨⟨⟨fun s : I × ↥U ↦
-      ⟨nearestPointProj S ((1 - (s.1 : ℝ)) • s.2.1 + (s.1 : ℝ) • p),
-        (hstep s.2.2 s.1.2).2⟩, ?_⟩, ?_, ?_⟩⟩⟩
+      ⟨nearestPointProj S ((1 - (s.1 : ℝ)) • s.2.val + (s.1 : ℝ) • p),
+        (hstep s.2.property s.1.property).2⟩, ?_⟩, ?_, ?_⟩⟩⟩
   · refine Continuous.subtype_mk ?_ _
-    let g : I × ↥U → V := fun s ↦ (1 - (s.1 : ℝ)) • s.2.1 + (s.1 : ℝ) • p
+    let g : I × ↥U → V := fun s ↦ (1 - (s.1 : ℝ)) • s.2.val + (s.1 : ℝ) • p
     have hg : Continuous g :=
-      ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-        (continuous_subtype_val.comp continuous_snd)).add
-        ((continuous_subtype_val.comp continuous_fst).smul continuous_const)
+      ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+        (continuous_subtypeVal.comp continuous_snd)).add
+        ((continuous_subtypeVal.comp continuous_fst).smul continuous_const)
     exact continuous_iff_continuousAt.mpr fun s ↦
       ContinuousAt.comp (g := nearestPointProj S) (f := g)
-        (continuousAt_nearestPointProj ⟨p, hpU.2⟩ hS (hunp_sub (hstep s.2.2 s.1.2).1))
+        (continuousAt_nearestPointProj ⟨p, hpU.2⟩ hS (hunp_sub (hstep s.2.property s.1.property).1))
         hg.continuousAt
-  · intro q; ext; simp [nearestPointProj_of_mem q.2.2]
+  · intro q; ext; simp [nearestPointProj_of_mem q.property.2]
   · intro q; ext; simp [nearestPointProj_of_mem hpU.2]
 
 end BallIntersectionContractibility

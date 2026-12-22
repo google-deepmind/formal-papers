@@ -48,6 +48,11 @@ evaluates the Kronecker quiver invariants on `TauCeti.Quiver.Kronecker Bool`.
   `Quiver.gaugeDim_dimVector_eq_finrank`, `Quiver.doubledRepDim_dimVec_eq_finrank`,
   `Quiver.doubledRepDim_dimVec_eq_finrank_split`: vector-space `Module.finrank` bridges over fields,
   matching `Quiver.doubledRepDim` to Nakajima's doubled cotangent space $\mathbf{M}(V, W)$.
+
+## References
+
+* Peter Koroteev, Andrey Smirnov, *On the Quantum K-theory of Quiver Varieties at Roots of
+  Unity*, arXiv:2412.19383 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

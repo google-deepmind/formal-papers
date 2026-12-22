@@ -7,7 +7,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Calculus.ContinuousMap.Basic
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.ODE.Gronwall.Interior
 
 /-!
@@ -43,6 +43,11 @@ derivative growth bounds, and differentiation with respect to initial time.
   higher-order exponential Grönwall bounds on spatial derivatives of the flow.
 - `ODE.hasDerivWithinAt_nonautFlow_initTime`: backward Kolmogorov / transport derivative identity
   with respect to initial time `t₀`.
+
+## References
+
+* Xiongping Dai, *Time-preserving structural stability of hyperbolic differential dynamics with
+  noncompact phase spaces*, arXiv:0805.2679 (2008) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -121,11 +126,12 @@ private noncomputable def bieleckiPicard {F : ℝ → E → E} {a b : ℝ} (hab 
     have hcomp : Continuous fun s : ℝ ↦
         F (projIcc a b hab s) (bieleckiCurve hab k t₀ x₀ u s) :=
       hF_cont.comp_continuous
-        ((continuous_subtype_val.comp (continuous_projIcc (h := hab))).prodMk
-          (continuous_bieleckiCurve hab k t₀ x₀ u)) fun s ↦ ⟨(projIcc a b hab s).2, mem_univ _⟩
+        ((continuous_subtypeVal.comp (continuous_projIcc (h := hab))).prodMk
+          (continuous_bieleckiCurve hab k t₀ x₀ u)) fun s ↦ ⟨(projIcc a b hab s).property,
+              mem_univ _⟩
     have hw : Continuous fun r : ℝ ↦ Real.exp (-(2 * k * |r - t₀|)) := by fun_prop
     exact (hw.smul (intervalIntegral.continuous_primitive (fun c d ↦ hcomp.intervalIntegrable c d)
-      t₀)).comp continuous_subtype_val⟩
+      t₀)).comp continuous_subtypeVal⟩
 
 private lemma contractingWith_bieleckiPicard {F : ℝ → E → E} {a b K t₀ : ℝ}
     (ht₀ : t₀ ∈ Icc a b) (hF_cont : ContinuousOn (uncurry F) (Icc a b ×ˢ univ))
@@ -143,8 +149,8 @@ private lemma contractingWith_bieleckiPicard {F : ℝ → E → E} {a b K t₀ :
   have hcont (u : C(Icc a b, E)) : Continuous fun s : ℝ ↦
       F (projIcc a b hab s) (bieleckiCurve hab k t₀ x₀ u s) :=
     hF_cont.comp_continuous
-      ((continuous_subtype_val.comp (continuous_projIcc (h := hab))).prodMk
-        (continuous_bieleckiCurve hab k t₀ x₀ u)) fun s ↦ ⟨(projIcc a b hab s).2, mem_univ _⟩
+      ((continuous_subtypeVal.comp (continuous_projIcc (h := hab))).prodMk
+        (continuous_bieleckiCurve hab k t₀ x₀ u)) fun s ↦ ⟨(projIcc a b hab s).property, mem_univ _⟩
   change ‖Real.exp (-(2 * k * |(t : ℝ) - t₀|)) •
       (∫ s in t₀..(t : ℝ), F (projIcc a b hab s) (bieleckiCurve hab k t₀ x₀ u₁ s)) -
     Real.exp (-(2 * k * |(t : ℝ) - t₀|)) •
@@ -159,7 +165,7 @@ private lemma contractingWith_bieleckiPicard {F : ℝ → E → E} {a b K t₀ :
         Real.exp (2 * k * |s - t₀|) • (u₁ (projIcc a b hab s) - u₂ (projIcc a b hab s)) := by
       simp [bieleckiCurve, smul_sub]
     calc _ ≤ K * ‖bieleckiCurve hab k t₀ x₀ u₁ s - bieleckiCurve hab k t₀ x₀ u₂ s‖ :=
-            hF_lip _ (projIcc a b hab s).2 _ _
+            hF_lip _ (projIcc a b hab s).property _ _
       _ ≤ k * ‖bieleckiCurve hab k t₀ x₀ u₁ s - bieleckiCurve hab k t₀ x₀ u₂ s‖ :=
             mul_le_mul_of_nonneg_right hKk (norm_nonneg _)
       _ = k * (Real.exp (2 * k * |s - t₀|) *
@@ -260,8 +266,8 @@ theorem hasDerivWithinAt_nonautFlow [CompleteSpace E] {F : ℝ → E → E} {a b
       fun s hs ↦ ⟨hs, mem_univ _⟩
   let g : ℝ → E := fun s ↦ F (projIcc a b hab s) (nonautFlow F a b t₀ x₀ (projIcc a b hab s))
   have hg_cont : Continuous g :=
-    hcomp.comp_continuous (continuous_subtype_val.comp (continuous_projIcc (h := hab)))
-      fun s ↦ (projIcc a b hab s).2
+    hcomp.comp_continuous (continuous_subtypeVal.comp (continuous_projIcc (h := hab)))
+      fun s ↦ (projIcc a b hab s).property
   have hprim : HasDerivAt (fun r ↦ x₀ + ∫ s in t₀..r, g s) (F t (nonautFlow F a b t₀ x₀ t)) t := by
     simpa only [g, projIcc_of_mem hab ht] using
       (hg_cont.integral_hasStrictDerivAt t₀ t).hasDerivAt.const_add x₀
@@ -493,9 +499,9 @@ private lemma volterraOp_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   have hab : a ≤ b := ht₀.1.trans ht₀.2
   have hc : Continuous fun s : ℝ ↦ f (projIcc a b hab s) :=
     f.continuous.comp (continuous_projIcc (h := hab))
-  simp only [volterraOp, FunLike.coe_sub, Pi.sub_apply, ContinuousMap.sub_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.const_apply_apply,
-    ContinuousMap.evalCLM_apply, ContinuousMap.intervalIntegralOperator_apply]
+  simp only [volterraOp, sub_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.const_apply_apply, ContinuousMap.evalCLM_apply,
+    ContinuousMap.intervalIntegralOperator_apply]
   rw [← intervalIntegral.integral_add_adjacent_intervals
     (hc.intervalIntegrable a t₀) (hc.intervalIntegrable t₀ t), add_sub_cancel_left]
 
@@ -560,7 +566,7 @@ private lemma hasFDerivAt_nemytskii {K : Type*} [MetricSpace K] [CompactSpace K]
     have hlt : dist (Df (t, γ t)) (Df (t, z)) < c := hd hpair (mem_range_self t)
     rw [dist_comm, dist_eq_norm] at hlt
     exact hlt.le
-  simp only [ContinuousMap.sub_apply, nemytskii, ContinuousMap.coe_mk,
+  simp only [sub_apply, nemytskii, ContinuousMap.coe_mk,
     ContinuousMap.applyContinuousLinearMap_apply]
   exact ((convex_segment (𝕜 := ℝ) (γ t) (h t)).norm_image_sub_le_of_norm_fderiv_le'
     (fun z _ ↦ (hG_diff t z)) hbound (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _)).trans
@@ -643,7 +649,7 @@ private lemma isInvertible_sub_volterraOp {E : Type*} [NormedAddCommGroup E] [No
       L h t = h t - ∫ s in t₀..(t : ℝ), A (projIcc a b hab s) (h (projIcc a b hab s)) := by
     change (ContinuousLinearMap.id ℝ C(Icc a b, E) h -
       volterraOp ht₀ (ContinuousMap.applyContinuousLinearMap A h)) t = _
-    simp only [ContinuousMap.sub_apply, ContinuousLinearMap.id_apply, volterraOp_apply,
+    simp only [sub_apply, ContinuousLinearMap.id_apply, volterraOp_apply,
       ContinuousMap.applyContinuousLinearMap_apply]
   have hinj : L.ker = ⊥ := by
     rw [LinearMap.ker_eq_bot']; intro h hh
@@ -668,8 +674,8 @@ private lemma isInvertible_sub_volterraOp {E : Type*} [NormedAddCommGroup E] [No
         exact ((A _).le_opNorm _).trans
           (mul_le_mul_of_nonneg_right (ContinuousMap.norm_coe_le_norm A _) (norm_nonneg _)))
     ext t
-    have ht0 := hgr t t.2; rw [gronwallBound_ε0_δ0] at ht0
-    simpa only [H, projIcc_of_mem hab t.2, ContinuousMap.zero_apply] using norm_le_zero_iff.mp ht0
+    have ht0 := hgr t t.property; rw [gronwallBound_ε0_δ0] at ht0
+    simpa only [H, projIcc_of_mem hab t.property, zero_apply] using norm_le_zero_iff.mp ht0
   have hsurj : L.range = ⊤ := by
     rw [LinearMap.range_eq_top]; intro g
     set F_lin : ℝ → E → E := fun s y ↦ A (projIcc a b hab s) (y + g (projIcc a b hab s))
@@ -683,13 +689,13 @@ private lemma isInvertible_sub_volterraOp {E : Type*} [NormedAddCommGroup E] [No
         (mul_le_mul_of_nonneg_right (ContinuousMap.norm_coe_le_norm A _) (norm_nonneg _))
     obtain ⟨γ, hγ_cont, hγ_int⟩ := exists_picard_sol_on_Icc ht₀ hF_cont hF_lip (0 : E)
     refine ⟨⟨fun t ↦ γ t + g t,
-      (hγ_cont.comp_continuous continuous_subtype_val fun t ↦ t.2).add g.continuous⟩, ?_⟩
+      (hγ_cont.comp_continuous continuous_subtypeVal fun t ↦ t.property).add g.continuous⟩, ?_⟩
     ext t; rw [show (L.toLinearMap _) t = L _ t from rfl, hL_apply]
-    have hγt := hγ_int t t.2; rw [zero_add] at hγt
+    have hγt := hγ_int t t.property; rw [zero_add] at hγt
     have hcongr : ∫ s in t₀..(t : ℝ), A (projIcc a b hab s)
         (γ (projIcc a b hab s) + g (projIcc a b hab s)) = ∫ s in t₀..(t : ℝ), F_lin s (γ s) :=
       intervalIntegral.integral_congr fun s hs ↦ by
-        simp [F_lin, projIcc_of_mem hab (uIcc_subset_Icc ht₀ t.2 hs)]
+        simp [F_lin, projIcc_of_mem hab (uIcc_subset_Icc ht₀ t.property hs)]
     simpa only [ContinuousMap.coe_mk, hcongr, ← hγt] using add_sub_cancel_left (γ t) (g t)
   exact ⟨ContinuousLinearEquiv.ofBijective L hinj hsurj, rfl⟩
 
@@ -705,41 +711,41 @@ theorem contDiff_nonautFlow_path {E : Type u} [NormedAddCommGroup E] [NormedSpac
     (hF_lip : ∀ t ∈ Icc a b, ∀ x y, ‖F t x - F t y‖ ≤ K * ‖x - y‖) :
     ContDiff ℝ (n + 1) (fun x : E ↦
       (⟨fun t : Icc a b ↦ nonautFlow F a b t₀ x t,
-        (continuousOn_nonautFlow ht₀ hF_cont hF_lip x).comp_continuous continuous_subtype_val
-          fun t ↦ t.2⟩ : C(Icc a b, E))) := by
+        (continuousOn_nonautFlow ht₀ hF_cont hF_lip x).comp_continuous continuous_subtypeVal
+          fun t ↦ t.property⟩ : C(Icc a b, E))) := by
   have hab : a ≤ b := ht₀.1.trans ht₀.2
   let G : Icc a b → E → E := fun t x ↦ F t x
   have hG_cont : Continuous (uncurry G) :=
-    hF_cont.comp_continuous ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
-      fun p ↦ ⟨p.1.2, mem_univ _⟩
+    hF_cont.comp_continuous ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+      fun p ↦ ⟨p.1.property, mem_univ _⟩
   have hG_iter : ∀ k : ℕ, (k : ℕ∞) ≤ n + 1 →
       Continuous (fun p : Icc a b × E ↦ iteratedFDeriv ℝ k (G p.1) p.2) := fun k hk ↦
     (hF_iter k hk).comp_continuous
-      ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
-      fun p ↦ ⟨p.1.2, mem_univ _⟩
+      ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+      fun p ↦ ⟨p.1.property, mem_univ _⟩
   have hG_fderiv_cont := continuous_fderiv_of_iter1 (hG_iter 1 (by simp))
   let Φ : E → C(Icc a b, E) := fun x ↦
     ⟨fun t : Icc a b ↦ nonautFlow F a b t₀ x t,
-      (continuousOn_nonautFlow ht₀ hF_cont hF_lip x).comp_continuous continuous_subtype_val
-        fun t ↦ t.2⟩
+      (continuousOn_nonautFlow ht₀ hF_cont hF_lip x).comp_continuous continuous_subtypeVal
+        fun t ↦ t.property⟩
   let R : E × C(Icc a b, E) → C(Icc a b, E) := fun p ↦
     p.2 - ContinuousMap.const _ p.1 - volterraOp ht₀ (nemytskii G hG_cont p.2)
   have hN_smooth : ContDiff ℝ (n + 1) (nemytskii G hG_cont) := by
     exact_mod_cast contDiff_nemytskii (n := n + 1) G hG_cont
-      (fun t ↦ by exact_mod_cast hF_smooth t t.2) hG_iter
+      (fun t ↦ by exact_mod_cast hF_smooth t t.property) hG_iter
   have hR_smooth : ContDiff ℝ (n + 1) R :=
     (contDiff_snd.sub ((ContinuousLinearMap.const ℝ (Icc a b)).contDiff.comp contDiff_fst)).sub
       ((volterraOp ht₀).contDiff.comp (hN_smooth.comp contDiff_snd))
   have hR_zero (x : E) : R (x, Φ x) = 0 := by
     ext t
-    simp only [R, ContinuousMap.sub_apply, ContinuousMap.const_apply, volterraOp_apply,
-      ContinuousMap.zero_apply, sub_eq_zero, sub_sub, ContinuousMap.add_apply]
+    simp only [R, sub_apply, ContinuousMap.const_apply, volterraOp_apply,
+      zero_apply, sub_eq_zero, sub_sub, add_apply]
     have hcongr : ∫ s in t₀..(t : ℝ), nemytskii G hG_cont (Φ x) (projIcc a b hab s) =
         ∫ s in t₀..(t : ℝ), F s (nonautFlow F a b t₀ x s) :=
       intervalIntegral.integral_congr fun s hs ↦ by
-        simp [nemytskii, G, Φ, projIcc_of_mem hab (uIcc_subset_Icc ht₀ t.2 hs)]
+        simp [nemytskii, G, Φ, projIcc_of_mem hab (uIcc_subset_Icc ht₀ t.property hs)]
     rw [hcongr]
-    exact nonautFlow_eq_integral ht₀ hF_cont hF_lip x t.2
+    exact nonautFlow_eq_integral ht₀ hF_cont hF_lip x t.property
   rw [contDiff_iff_contDiffAt]; intro x₀
   have hR_at : ContDiffAt ℝ (n + 1) R (x₀, Φ x₀) := hR_smooth.contDiffAt
   have hn : ((n : ℕ∞ω) + 1) ≠ 0 := by simp
@@ -754,7 +760,7 @@ theorem contDiff_nonautFlow_path {E : Type u} [NormedAddCommGroup E] [NormedSpac
       (fun γ ↦ γ - ContinuousMap.const _ x₀ - volterraOp ht₀ (nemytskii G hG_cont γ)) _ (Φ x₀)
     exact ((hasFDerivAt_id (Φ x₀)).sub_const (ContinuousMap.const _ x₀)).sub
       (hv.comp (Φ x₀) (hasFDerivAt_nemytskii G hG_cont
-        (fun t ↦ (hF_smooth t t.2).differentiable (by simp)) hG_fderiv_cont (Φ x₀)))
+        (fun t ↦ (hF_smooth t t.property).differentiable (by simp)) hG_fderiv_cont (Φ x₀)))
   have hinv :
       (fderiv ℝ R (x₀, Φ x₀) ∘L ContinuousLinearMap.inr ℝ E C(Icc a b, E)).IsInvertible := by
     rw [((hR_at.differentiableAt hn).hasFDerivAt.comp (Φ x₀)
@@ -770,8 +776,8 @@ theorem contDiff_nonautFlow_path {E : Type u} [NormedAddCommGroup E] [NormedSpac
   have hpic (t : ℝ) (ht : t ∈ Icc a b) :
       ψ x ⟨t, ht⟩ = x + ∫ s in t₀..t, F s (ψ x (projIcc a b hab s)) := by
     have hpt := congrArg (fun w : C(Icc a b, E) ↦ w ⟨t, ht⟩) hx
-    simp only [R, ContinuousMap.sub_apply, ContinuousMap.add_apply, ContinuousMap.const_apply,
-      volterraOp_apply, ContinuousMap.zero_apply, sub_sub, sub_eq_zero] at hpt
+    simp only [R, sub_apply, add_apply, ContinuousMap.const_apply,
+      volterraOp_apply, zero_apply, sub_sub, sub_eq_zero] at hpt
     exact hpt.trans (congrArg (x + ·) (intervalIntegral.integral_congr fun s hs ↦ by
       change F (projIcc a b hab s) (ψ x (projIcc a b hab s)) = _
       rw [projIcc_of_mem hab (uIcc_subset_Icc ht₀ ht hs)]))
@@ -783,8 +789,8 @@ theorem contDiff_nonautFlow_path {E : Type u} [NormedAddCommGroup E] [NormedSpac
     (fun t ht ↦ by
       have hfc : Continuous fun s : ℝ ↦ F (projIcc a b hab s) (γ s) :=
         hF_cont.comp_continuous
-          ((continuous_subtype_val.comp (continuous_projIcc (h := hab))).prodMk hγ_cont)
-          fun s ↦ ⟨(projIcc a b hab s).2, mem_univ _⟩
+          ((continuous_subtypeVal.comp (continuous_projIcc (h := hab))).prodMk hγ_cont)
+          fun s ↦ ⟨(projIcc a b hab s).property, mem_univ _⟩
       have hprim := (hfc.integral_hasStrictDerivAt t₀ t).hasDerivAt.const_add x
       rw [projIcc_of_mem hab (Ioo_subset_Icc_self ht)] at hprim
       refine hprim.congr_of_eventuallyEq
@@ -794,7 +800,8 @@ theorem contDiff_nonautFlow_path {E : Type u} [NormedAddCommGroup E] [NormedSpac
           rw [projIcc_of_mem hab (uIcc_subset_Icc ht₀ hr hs)]
       simpa only [γ, projIcc_of_mem hab hr, hcongr] using hpic r hr)
   ext t
-  simpa only [γ, Φ, ContinuousMap.coe_mk, projIcc_of_mem hab t.2] using (hγ_eq t.2).symm
+  simpa only [γ, Φ, ContinuousMap.coe_mk, projIcc_of_mem hab t.property] using
+      (hγ_eq t.property).symm
 
 /-- **Smooth dependence on initial state**: for any fixed `t₀, t ∈ [a, b]`, the time-evolution map
 `x ↦ ODE.nonautFlow F a b t₀ x t` is `C^(n+1)` on `E` (for any finite `n` or `n = ∞`). -/
@@ -893,30 +900,30 @@ private lemma iteratedFDeriv_nonautFlow_hasDerivAt {E : Type u} [NormedAddCommGr
   have hF_cont := continuousOn_uncurry_of_iteratedFDeriv_zero (hF_iter 0 (by simp))
   have hpath := contDiff_nonautFlow_path (n := (m : ℕ∞)) ht₀ hF_cont hF_smooth hF_iter hF_lip
   let Φ : E → C(Icc a b, E) := fun y ↦ ⟨fun s : Icc a b ↦ nonautFlow F a b t₀ y s,
-    (continuousOn_nonautFlow ht₀ hF_cont hF_lip y).comp_continuous continuous_subtype_val
-      fun s ↦ s.2⟩
+    (continuousOn_nonautFlow ht₀ hF_cont hF_lip y).comp_continuous continuous_subtypeVal
+      fun s ↦ s.property⟩
   let G : Icc a b → E → E := fun s y ↦ F s y
   have hG_cont : Continuous (uncurry G) :=
-    hF_cont.comp_continuous ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
-      fun p ↦ ⟨p.1.2, mem_univ _⟩
+    hF_cont.comp_continuous ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+      fun p ↦ ⟨p.1.property, mem_univ _⟩
   have hN : ContDiff ℝ ((m : ℕ∞) + 1) (nemytskii G hG_cont) := by
     exact_mod_cast contDiff_nemytskii (n := (m + 1 : ℕ∞)) G hG_cont
-      (fun s ↦ by exact_mod_cast hF_smooth s s.2)
+      (fun s ↦ by exact_mod_cast hF_smooth s s.property)
       (fun r hr ↦ (hF_iter r hr).comp_continuous
-        ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
-        fun p ↦ ⟨p.1.2, mem_univ _⟩)
+        ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+        fun p ↦ ⟨p.1.property, mem_univ _⟩)
   let Ψ : E → C(Icc a b, E) := fun y ↦ nemytskii G hG_cont (Φ y)
   have hNΦ : ContDiff ℝ ((m : ℕ∞) + 1) Ψ := hN.comp hpath
   have hΦ_eq : Φ = (ContinuousLinearMap.const ℝ (Icc a b) : E → C(Icc a b, E)) +
       (fun y ↦ volterraOp ht₀ (Ψ y)) := by
     ext y s
-    simp only [Φ, Ψ, Pi.add_apply, ContinuousMap.add_apply, ContinuousLinearMap.const_apply_apply,
+    simp only [Φ, Ψ, Pi.add_apply, add_apply, ContinuousLinearMap.const_apply_apply,
       volterraOp_apply, ContinuousMap.coe_mk]
     have hcongr : ∫ r in t₀..(s : ℝ), nemytskii G hG_cont (Φ y) (projIcc a b hab r) =
         ∫ r in t₀..(s : ℝ), F r (nonautFlow F a b t₀ y r) :=
       intervalIntegral.integral_congr fun r hr ↦ by
-        simp [nemytskii, G, Φ, projIcc_of_mem hab (uIcc_subset_Icc ht₀ s.2 hr)]
-    rw [hcongr]; exact nonautFlow_eq_integral ht₀ hF_cont hF_lip y s.2
+        simp [nemytskii, G, Φ, projIcc_of_mem hab (uIcc_subset_Icc ht₀ s.property hr)]
+    rw [hcongr]; exact nonautFlow_eq_integral ht₀ hF_cont hF_lip y s.property
   have hiter_const : iteratedFDeriv ℝ (m + 1)
       (ContinuousLinearMap.const ℝ (Icc a b) : E → C(Icc a b, E)) x = 0 := by
     rw [iteratedFDeriv_succ_eq_comp_right, Function.comp_apply,
@@ -1102,7 +1109,7 @@ private lemma norm_iteratedFDeriv_nonautFlow_step {E : Type u} [NormedAddCommGro
       (contDiff_nonautFlow (n := (m : ℕ∞)) ht₀ hr_mem hF_smooth hF_iter hF_lip)
       (hF_deriv_le r hr_mem) (fun j hj1 hj2 ↦ hF_bound j hj1 hj2 r hr_mem) x (fun q hq1 hqm ↦ ?_) v
     refine (hA q hq1 hqm r hr_mem x).trans ?_
-    rw [mul_pow, ← Real.exp_nat_mul]
+    rw [mul_pow, ← exp_natCast_mul]
     have hqm' : (q : ℝ) ≤ (m : ℝ) := by exact_mod_cast hqm
     exact mul_le_mul (by simpa only [pow_one] using pow_le_pow_right₀ hA1 hq1)
       (Real.exp_le_exp.mpr (calc (q : ℝ) ^ 2 * K * |r - t₀|
@@ -1121,7 +1128,7 @@ private lemma norm_iteratedFDeriv_nonautFlow_step {E : Type u} [NormedAddCommGro
     rw [abs_le]; constructor <;> linarith [ht.1, ht.2, ht₀.1, ht₀.2]
   have hexp_comb : D_t ^ (m + 1) * Real.exp (K * |t - t₀|) ≤
       A ^ (m + 1) * Real.exp (((m + 1 : ℕ) : ℝ) ^ 2 * K * |t - t₀|) := by
-    rw [mul_pow, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
+    rw [mul_pow, ← exp_natCast_mul, mul_assoc, ← Real.exp_add]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by positivity)
     have hpoly : ((m + 1 : ℕ) : ℝ) * (m : ℝ) + 1 ≤ ((m + 1 : ℕ) : ℝ) ^ 2 := by push_cast; nlinarith
     have hKabs : 0 ≤ K * |t - t₀| := mul_nonneg hK (abs_nonneg _)

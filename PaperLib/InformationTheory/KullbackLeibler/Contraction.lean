@@ -53,6 +53,12 @@ Lindelöf state spaces, and sharp `Bool` separation witnesses:
   `InformationTheory.klContractionCoeff_resetMixtureKernel_le`,
   `InformationTheory.klContractionCoeff_resetMixtureKernel_bool_lt_one`,
   `InformationTheory.exists_bool_klContractionCoeff_pos_lt_one`.
+
+## References
+
+* Alex Dytso, Luca Barletta, Shlomo Shamai (Shitz), *Properties of the Support of the
+  Capacity-Achieving Distribution of the Amplitude-Constrained Poisson Noise Channel*,
+  arXiv:2104.14431 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -57,6 +57,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   (DOI: 10.1088/0264-9381/33/7/085001).
 * E. Minguzzi, *Lorentzian causality theory*, Living Rev. Relativ. 22 (2019), 3
   (DOI: 10.1007/s41114-019-0019-x).
+* Annegret Burtscher, Leonardo García-Heveling, *Global Hyperbolicity through the Eyes of the
+  Null Distance*, arXiv:2209.15610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

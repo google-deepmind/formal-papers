@@ -46,8 +46,12 @@ and the independent Poisson product measure `Equiv.Perm.poissonCycleMeasure b` w
   `Equiv.Perm.mul_poissonCycleMeasure_real_cycleSum_eq`,
   `Equiv.Perm.exp_harmonic_mul_poissonCycleMeasure_real_cycleSum_le`.
 - `Equiv.Perm.sum_poissonCycleMeasure_real_cycleSum_mul_noShortCyclesProb`,
-  `Equiv.Perm.abs_exp_harmonic_mul_noShortCyclesProb_sub_one_le`,
-  `Equiv.Perm.exists_measurableSpace_perm_fin_three_poissonDomination_witness`.
+  `Equiv.Perm.abs_exp_harmonic_mul_noShortCyclesProb_sub_one_le`.
+
+## References
+
+* Yihong Wu, Jiaming Xu, Sophie H. Yu, *Testing correlation of unlabeled random graphs*,
+  arXiv:2008.10097 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,7 +270,7 @@ private lemma integral_exp_poissonMeasure (r : ℝ≥0) (c : ℝ) :
       exp (c * (n : ℝ))) (exp ((r : ℝ) * (exp c - 1))) := by
     simp_rw [show ∀ n : ℕ, exp (-(r : ℝ)) * (r : ℝ) ^ n / (n.factorial : ℝ) * exp (c * (n : ℝ)) =
       exp (-(r : ℝ)) * (((r : ℝ) * exp c) ^ n / (n.factorial : ℝ)) from fun n ↦ by
-        rw [mul_pow, ← exp_nat_mul, mul_comm (n : ℝ) c]; ring]
+        rw [mul_pow, ← exp_natCast_mul, mul_comm (n : ℝ) c]; ring]
     convert (NormedSpace.expSeries_div_hasSum_exp ((r : ℝ) * exp c)).mul_left (exp (-(r : ℝ)))
       using 1
     rw [← exp_eq_exp_ℝ, ← exp_add]; congr 1; ring
@@ -852,14 +856,14 @@ theorem abs_exp_harmonic_mul_noShortCyclesProb_sub_one_le {b s : ℕ} (hb : 1 �
       have hconst : exp (2 / 3) / 2 ≤
           (7 / 4 : ℝ) * ((exp 1 / 2) ^ (2 : ℝ) / 2 * exp (-(1 / 2))) := by
         have h1 : (exp 1 / 2) ^ (2 : ℝ) / 2 * exp (-(1 / 2)) = exp (3 / 2) / 8 := by
-          norm_num; rw [div_pow, ← exp_nat_mul]
+          norm_num; rw [div_pow, ← exp_natCast_mul]
           have hmul : exp (2 * 1) * exp (-(1 / 2)) = exp (3 / 2) := by
             rw [← exp_add]; congr 1; norm_num
           linarith [show exp ((2 : ℕ) * 1) / 2 ^ 2 / 2 * exp (-(1 / 2)) =
             (exp (2 * 1) * exp (-(1 / 2))) / 8 by push_cast; ring]
         have h6 : ((16 / 7 : ℝ)) ^ 6 ≤ (exp (5 / 6)) ^ 6 := by
-          rw [← exp_nat_mul, show ((6 : ℕ) : ℝ) * (5 / 6) = ((5 : ℕ) : ℝ) * 1 by norm_num,
-            exp_nat_mul]
+          rw [← exp_natCast_mul, show ((6 : ℕ) : ℝ) * (5 / 6) = ((5 : ℕ) : ℝ) * 1 by norm_num,
+            exp_natCast_mul]
           have h27 : (2718 / 1000 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
           exact (by norm_num : ((16 / 7 : ℝ)) ^ 6 ≤ (2718 / 1000) ^ 5).trans
             (pow_le_pow_left₀ (by norm_num) h27 5)
@@ -893,7 +897,7 @@ section FinThreeWitness
 /-- Non-degenerate concrete witness on `Perm (Fin 3)` with $b = 1$: at the zero vector
 $0 : \mathrm{Fin}\,1 \to \mathbb{N}$, the uniform derangement event has mass $1 / 3 > 0$, strictly
 dominated by $e^{H_1}\, \mathbb{P}_{\mathrm{Po}(1)}(\{0\}) = 1$. -/
-theorem exists_measurableSpace_perm_fin_three_poissonDomination_witness :
+private theorem exists_measurableSpace_perm_fin_three_poissonDomination_witness :
     ∃ (m : MeasurableSpace (Perm (Fin 3))),
       @IsProbabilityMeasure (Perm (Fin 3)) m (@uniformMeasure (Fin 3) m) ∧
       (@uniformMeasure (Fin 3) m).real {σ : Perm (Fin 3) | cycleVec 1 σ = 0} = 1 / 3 ∧

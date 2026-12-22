@@ -231,12 +231,12 @@ theorem uniformEquicontinuous_lipschitzSet (ℓ : ℝ) :
   uniformEquicontinuous_of_continuity_modulus (fun t ↦ (Real.toNNReal ℓ : ℝ) * t)
     (by simpa using (tendsto_id.const_mul (Real.toNNReal ℓ : ℝ) :
       Tendsto (fun t : ℝ ↦ (Real.toNNReal ℓ : ℝ) * t) (𝓝 0) (𝓝 ((Real.toNNReal ℓ : ℝ) * 0)))) _
-    fun x y f ↦ (lipschitzWith_of_mem_lipschitzSet f.2).dist_le_mul x y
+    fun x y f ↦ (lipschitzWith_of_mem_lipschitzSet f.property).dist_le_mul x y
 
 theorem uniformEquicontinuous_lipschitzBoundedBySet (ℓ r : ℝ) :
     UniformEquicontinuous ((↑) : lipschitzBoundedBySet X ℓ r → X → ℝ) :=
   (uniformEquicontinuous_lipschitzSet (X := X) ℓ).comp
-    fun (f : lipschitzBoundedBySet X ℓ r) ↦ ⟨f.1, f.2.2⟩
+    fun (f : lipschitzBoundedBySet X ℓ r) ↦ ⟨f.val, f.property.2⟩
 
 theorem uniformEquicontinuous_lipschitzUnitSet :
     UniformEquicontinuous ((↑) : lipschitzUnitSet X → X → ℝ) :=
@@ -612,7 +612,7 @@ theorem dense_span_lipschitzUnitSet_uniformContinuousSubmodule :
   let S₁ : Set (X →ᵇ ℝ) := {h : X →ᵇ ℝ | (h : X → ℝ) ∈ lipschitzUnitSet X}
   intro f; rw [Metric.mem_closure_iff]; intro ε hε
   have hf_mem : (f : X →ᵇ ℝ) ∈ closure (Submodule.span ℝ S₁ : Set (X →ᵇ ℝ)) := by
-    rw [closure_span_lipschitzUnitSet_eq_uniformContinuousSubmodule]; exact f.2
+    rw [closure_span_lipschitzUnitSet_eq_uniformContinuousSubmodule]; exact f.property
   obtain ⟨h, hh_span, hh_dist⟩ := Metric.mem_closure_iff.mp hf_mem ε hε
   obtain ⟨u, hu_mem, hu_coe⟩ : ∃ u ∈ Submodule.span ℝ S₀, (u : X →ᵇ ℝ) = h := by
     refine Submodule.span_induction
@@ -638,9 +638,9 @@ section DenseRestriction
 /-- Restricting isometric equivalences `α ≃ᵢ β` to a dense subset `S : Set α` is a topological
 inducing map into the product space `S → β` of pointwise convergence. -/
 theorem isInducing_restrict_of_dense {α β : Type*} [PseudoEMetricSpace α] [PseudoEMetricSpace β]
-    {S : Set α} (hS : Dense S) : IsInducing (fun (e : α ≃ᵢ β) (s : S) ↦ e s.1) := by
-  let res : (α ≃ᵢ β) → S → β := fun e s ↦ e s.1
-  have hcont : Continuous res := continuous_pi_iff.mpr fun s ↦ continuous_iff.mp continuous_id s.1
+    {S : Set α} (hS : Dense S) : IsInducing (fun (e : α ≃ᵢ β) (s : S) ↦ e s.val) := by
+  let res : (α ≃ᵢ β) → S → β := fun e s ↦ e s.val
+  have hcont : Continuous res := continuous_pi_iff.mpr fun s ↦ continuous_iff.mp continuous_id s.val
   rw [isInducing_iff_nhds]; intro e₀
   refine le_antisymm (tendsto_iff_comap.mp (hcont.tendsto e₀)) ?_
   change Tendsto id (comap res (𝓝 (res e₀))) (𝓝 e₀)
@@ -673,7 +673,7 @@ theorem isInducing_restrict_of_dense {α β : Type*} [PseudoEMetricSpace α] [Ps
 /-- When `β` is an extended metric space, restricting `α ≃ᵢ β` to a dense subset `S : Set α` is a
 topological embedding into `S → β`. -/
 theorem isEmbedding_restrict_of_dense {α β : Type*} [PseudoEMetricSpace α] [EMetricSpace β]
-    {S : Set α} (hS : Dense S) : IsEmbedding (fun (e : α ≃ᵢ β) (s : S) ↦ e s.1) :=
+    {S : Set α} (hS : Dense S) : IsEmbedding (fun (e : α ≃ᵢ β) (s : S) ↦ e s.val) :=
   ⟨isInducing_restrict_of_dense hS, fun e₁ e₂ h ↦ ext fun x ↦
     (isClosed_eq e₁.continuous e₂.continuous).closure_subset_iff.mpr
       (fun s hs ↦ congrFun h ⟨s, hs⟩) (hS x)⟩

@@ -48,6 +48,8 @@ estimates from `PaperLib.NumberTheory.EulerProduct`.
   Cambridge University Press, 2006, Chapter 2 (`doi:10.1017/cbo9780511618314`).
 - J. B. Rosser and L. Schoenfeld, *Approximate formulas for some functions of prime numbers*,
   Illinois Journal of Mathematics **6** (1962), 64–94 (`doi:10.1215/ijm/1255631807`).
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

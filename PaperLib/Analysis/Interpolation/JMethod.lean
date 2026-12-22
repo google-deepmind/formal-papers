@@ -725,8 +725,9 @@ private def ofKMethod : C.KMethodSpace θ q →L[𝕜] C.JMethodSpace θ q :=
 /-- **Peetre's equivalence theorem (topological linear isomorphism).** For `θ ∈ (0, 1)` and
 `q ∈ [1, ∞]`, `(X₀, X₁)_{θ, q; J} ≃L[𝕜] (X₀, X₁)_{θ, q}` commuting with `toSum`. -/
 def equivKMethodSpace : C.JMethodSpace θ q ≃L[𝕜] C.KMethodSpace θ q :=
-  ContinuousLinearEquiv.equivOfInverse toKMethod ofKMethod (fun u ↦ by ext; simp [ofKMethod])
-    (fun u ↦ by ext; simp [ofKMethod])
+  ContinuousLinearEquiv.ofContinuousLinearMap toKMethod ofKMethod
+    (ContinuousLinearMap.ext fun _ ↦ by ext; simp [ofKMethod])
+    (ContinuousLinearMap.ext fun _ ↦ by ext; simp [ofKMethod])
 
 @[simp, grind =] theorem equivKMethodSpace_apply (u : C.JMethodSpace θ q) :
     equivKMethodSpace u = toKMethod u := (rfl)

@@ -80,6 +80,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   Amsterdam, 2006, ISBN 978-0-444-52077-7.
 * R. Nederpelt and H. Geuvers, *Type Theory and Formal Proof: An Introduction*, Cambridge
   University Press, Cambridge, 2014, `doi:10.1017/cbo9781139567725`.
+* Herman Geuvers, *Non-Derivability Results in Polymorphic Dependent Type Theory*,
+  arXiv:2603.04014 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -415,7 +417,7 @@ theorem simple_ne_full {A : Type*} [Mul A] [Nontrivial A] : simple A ≠ full A 
   obtain ⟨a, b, hab⟩ := exists_pair_ne A
   have hmem : ({a} : Set A) ∈ simple A := hEq ▸ mem_full ({a} : Set A)
   rcases mem_simple_iff.mp hmem with hEmpty | hUniv
-  · exact Set.singleton_ne_empty a hEmpty
+  · exact (Set.singleton_nonempty a).ne_empty hEmpty
   · have hb : b ∈ ({a} : Set A) := hUniv.symm ▸ Set.mem_univ b
     exact hab (Set.mem_singleton_iff.mp hb).symm
 
@@ -458,7 +460,7 @@ theorem generated_ne_full {A : Type*} [Mul A] {C : Set A}
   obtain ⟨a, ha⟩ := (Set.ne_univ_iff_exists_notMem C).mp hnu
   have hmem : ({a} : Set A) ∈ generated C hC := hEq.symm ▸ mem_full ({a} : Set A)
   rcases mem_generated_iff.mp hmem with hEmpty | hSub
-  · exact Set.singleton_ne_empty a hEmpty
+  · exact (Set.singleton_nonempty a).ne_empty hEmpty
   · have hca : c = a := Set.mem_singleton_iff.mp (hSub hc)
     exact ha (hca ▸ hc)
 

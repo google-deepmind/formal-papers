@@ -58,6 +58,12 @@ implicit plane-curve intersection multiplicity theorem, and constant total compl
   `AlgebraicGeometry.complexIntersectionMult_fin_one_eq_rootMultiplicity`,
   `AlgebraicGeometry.complexIntersectionMult_pair_eq_analyticOrderAt`,
   `AlgebraicGeometry.HasConstantTotalComplexMultiplicity`.
+
+## References
+
+* James H. Davenport, Matthew England, Scott McCallum, Ali K. Uncu, *Iterated Resultants and
+  Rational Functions in Real Quantifier Elimination*, arXiv:2312.16210 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -528,7 +534,7 @@ private theorem length_loc_quotient_eq_length_poly_quotient {t : ℕ} {ι : Type
   let α_alg : MvPolynomial (Fin t) ℂ →ₐ[ℂ] B :=
     (Ideal.Quotient.mkₐ ℂ J_poly).comp (MvPolynomial.aeval σ)
   have hα_unit : ∀ s : (maximalIdealAt (0 : Fin t → ℂ)).primeCompl,
-      IsUnit (α_alg.toRingHom s.1) := by
+      IsUnit (α_alg.toRingHom s.val) := by
     rintro ⟨s, hs⟩
     refine isUnit_mk_of_eval_zero_ne_zero hXN ?_
     have hev : (MvPolynomial.aeval σ s).eval 0 = MvPolynomial.eval 0 s := by
@@ -581,14 +587,14 @@ private theorem length_loc_quotient_eq_length_poly_quotient {t : ℕ} {ι : Type
     rw [← hc, hτ_X, Polynomial.aeval_X_left_apply]
   · obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective a
     refine Localization.induction_on r fun ⟨p, s⟩ ↦ ?_
-    have hs_unit : IsUnit (Ideal.Quotient.mk I_loc (φ s.1)) :=
+    have hs_unit : IsUnit (Ideal.Quotient.mk I_loc (φ s.val)) :=
       (IsLocalization.map_units Rloc s).map (Ideal.Quotient.mk I_loc)
     apply hs_unit.mul_left_cancel
-    have hmk : φ s.1 * Localization.mk p s = φ p := by
+    have hmk : φ s.val * Localization.mk p s = φ p := by
       rw [Localization.mk_eq_mk']
       exact IsLocalization.mk'_spec' Rloc p s
-    have hsplit : β_bar (α_bar (Ideal.Quotient.mk I_loc (φ s.1))) =
-        Ideal.Quotient.mk I_loc (φ s.1) := hround_poly s.1
+    have hsplit : β_bar (α_bar (Ideal.Quotient.mk I_loc (φ s.val))) =
+        Ideal.Quotient.mk I_loc (φ s.val) := hround_poly s.val
     conv_lhs =>
       rw [← hsplit, ← map_mul β_bar, ← map_mul α_bar, ← map_mul (Ideal.Quotient.mk I_loc), hmk]
     rw [← map_mul (Ideal.Quotient.mk I_loc), hmk]

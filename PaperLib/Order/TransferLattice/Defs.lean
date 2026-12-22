@@ -37,6 +37,12 @@ preorder category `P`, defines the downward extension morphism property
 - `Order.TransferOrder.finThreeZeroOne`, `Order.TransferOrder.bot_lt_finThreeZeroOne`,
   `Order.TransferOrder.finThreeZeroOne_lt_top`, `Order.TransferOrder.bot_ne_top_finThree`,
   `Order.TransferOrder.instNontrivialFinThree`: concrete nontriviality witnesses on `Fin 3`.
+
+## References
+
+* Evan E. Franchere, Kyle Ormsby, Angélica M Osorno, Weihang Qin, Riley Waugh, *Self-duality of
+  the lattice of transfer systems via weak factorization systems*, arXiv:2102.04415 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

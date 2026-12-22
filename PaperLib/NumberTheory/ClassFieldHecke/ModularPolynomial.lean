@@ -123,8 +123,8 @@ theorem eval₂_diagPoly {R : Type*} [CommRing R] (Φ : ℤ[X][X]) (x : R) :
 
 private theorem modPolyCoeff_eq_fun (m k : ℕ) :
     modPolyCoeff m k = fun τ ↦ (∏ t ∈ (cosetReps m).attach,
-      (Polynomial.X - Polynomial.C (j (upperTriAct t.1.1 t.1.2 (m / t.1.1)
-        (cosetReps_pos_a t.2) (cosetReps_pos_d t.2) τ)))).coeff k := by
+      (Polynomial.X - Polynomial.C (j (upperTriAct t.val.1 t.val.2 (m / t.val.1)
+        (cosetReps_pos_a t.property) (cosetReps_pos_d t.property) τ)))).coeff k := by
   funext τ
   rw [modPolyCoeff_def, modPolyAt_def]
 
@@ -185,13 +185,13 @@ primitive determinant-`m` coset representatives for `0 < m`. -/
 theorem evalBivar_modularPoly_eq_prod {m : ℕ} (hm : 0 < m) (x : ℂ) (τ : ℍ) :
     evalBivar (modularPoly m) x (j τ) =
       ∏ t ∈ (cosetReps m).attach,
-        (x - j (upperTriAct t.1.1 t.1.2 (m / t.1.1)
-          (cosetReps_pos_a t.2) (cosetReps_pos_d t.2) τ)) := by
+        (x - j (upperTriAct t.val.1 t.val.2 (m / t.val.1)
+          (cosetReps_pos_a t.property) (cosetReps_pos_d t.property) τ)) := by
   rw [evalBivar, ← Polynomial.eval_map, map_modularPoly_eval_j hm τ, modPolyAt_def,
     Polynomial.eval_prod]
   refine Finset.prod_congr rfl fun t _ ↦ by simp
 
-private theorem sl_det_coe (γ : SL(2, ℤ)) : (γ : Matrix (Fin 2) (Fin 2) ℤ).det = 1 := γ.2
+private theorem sl_det_coe (γ : SL(2, ℤ)) : (γ : Matrix (Fin 2) (Fin 2) ℤ).det = 1 := γ.property
 
 /-- **Vanishing criterion for `Φ_m`**: for `m > 0`, `Φ_m(j(τ₁), j(τ₂)) = 0` if and only if
 `τ₁ = M • τ₂` for a primitive `2 × 2` integer matrix `M` of determinant `m`. -/
@@ -205,16 +205,17 @@ theorem evalBivar_modularPoly_eq_zero_iff {m : ℕ} (hm : 0 < m) (τ₁ τ₂ : 
   · rintro ⟨t, _, ht0⟩
     rw [sub_eq_zero] at ht0
     obtain ⟨γ, hγ⟩ := ModularGroup.j_eq_j_iff.mp ht0.symm
-    let M : Matrix (Fin 2) (Fin 2) ℤ := (γ : Matrix (Fin 2) (Fin 2) ℤ) * cosetMatrix m t.1
+    let M : Matrix (Fin 2) (Fin 2) ℤ := (γ : Matrix (Fin 2) (Fin 2) ℤ) * cosetMatrix m t.val
     have hdet : M.det = m := by
-      simp only [M, Matrix.det_mul, sl_det_coe, one_mul, det_cosetMatrix t.2]
+      simp only [M, Matrix.det_mul, sl_det_coe, one_mul, det_cosetMatrix t.property]
     refine ⟨M, hdet,
-      (isPrimitiveMatrix_mul_left_iff γ _).mpr (isPrimitiveMatrix_cosetMatrix t.2), ?_⟩
-    have hpos : 0 < (cosetMatrix m t.1).det := by rw [det_cosetMatrix t.2]; exact_mod_cast hm
+      (isPrimitiveMatrix_mul_left_iff γ _).mpr (isPrimitiveMatrix_cosetMatrix t.property), ?_⟩
+    have hpos : 0 < (cosetMatrix m t.val).det := by
+        rw [det_cosetMatrix t.property]; exact_mod_cast hm
     have hact : matToGL M (by rw [hdet]; exact_mod_cast hm) • τ₂ =
-        γ • (matToGL (cosetMatrix m t.1) hpos • τ₂) :=
-      matToGL_sl_mul_smul γ (cosetMatrix m t.1) hpos τ₂
-    rw [hact, ← upperTriAct_eq_matToGL hm t.2 τ₂, hγ]
+        γ • (matToGL (cosetMatrix m t.val) hpos • τ₂) :=
+      matToGL_sl_mul_smul γ (cosetMatrix m t.val) hpos τ₂
+    rw [hact, ← upperTriAct_eq_matToGL hm t.property τ₂, hγ]
   · rintro ⟨M, hdet, hprim, hact⟩
     obtain ⟨t, ⟨ht, γ, hγ⟩, _⟩ := existsUnique_cosetRep hm hdet hprim
     refine ⟨⟨t, ht⟩, Finset.mem_attach _ _, ?_⟩
@@ -377,8 +378,8 @@ theorem monic_neg_diagPoly_modularPoly_prime {p : ℕ} (hp : p.Prime) :
       rcases Finset.mem_image.mp h with ⟨b, _, hb⟩
       exact hp.ne_one (Prod.mk.inj hb).1.symm
     have hattach : ∏ t ∈ (cosetReps p).attach,
-        (j τ - j (upperTriAct t.1.1 t.1.2 (p / t.1.1)
-          (cosetReps_pos_a t.2) (cosetReps_pos_d t.2) τ)) =
+        (j τ - j (upperTriAct t.val.1 t.val.2 (p / t.val.1)
+          (cosetReps_pos_a t.property) (cosetReps_pos_d t.property) τ)) =
         ∏ t ∈ cosetReps p,
           (if ha : 0 < t.1 then
             if hd : 0 < p / t.1 then
@@ -387,7 +388,7 @@ theorem monic_neg_diagPoly_modularPoly_prime {p : ℕ} (hp : p.Prime) :
           else 1) := by
       rw [← Finset.prod_attach (cosetReps p)]
       refine Finset.prod_congr rfl fun t _ ↦ ?_
-      simp only [cosetReps_pos_a t.2, cosetReps_pos_d t.2, ↓reduceDIte]
+      simp only [cosetReps_pos_a t.property, cosetReps_pos_d t.property, ↓reduceDIte]
     rw [hattach, cosetReps_prime hp, Finset.prod_insert hnot]
     have hd_p : 0 < p / p := by rw [Nat.div_self hp.pos]; exact one_pos
     simp only [hp.pos, hd_p, ↓reduceDIte]
@@ -754,14 +755,15 @@ private theorem modularPoly_map_zmod {p : ℕ} (hp : p.Prime) :
         (formalModPoly p ζCu).coeff k := by
       have hprod := laurentQExpansion_prod_X_sub_C_coeff (cosetReps p).attach
         (by exact_mod_cast hp.pos : (0 : ℝ) < p)
-        (fun t τ ↦ j (upperTriAct t.1.1 t.1.2 (p / t.1.1)
-          (cosetReps_pos_a t.2) (cosetReps_pos_d t.2) τ))
-        (fun t _ ↦ (meromorphicAt_and_laurentQExpansion_j_upperTriAct hp.pos t.2).1) k
+        (fun t τ ↦ j (upperTriAct t.val.1 t.val.2 (p / t.val.1)
+          (cosetReps_pos_a t.property) (cosetReps_pos_d t.property) τ))
+        (fun t _ ↦ (meromorphicAt_and_laurentQExpansion_j_upperTriAct hp.pos t.property).1) k
       rw [modPolyCoeff_eq_fun p k, hprod.2]
       refine congrArg (fun F : (LaurentSeries ℂ)[X] ↦ F.coeff k) ?_
       rw [formalModPoly_def]
       refine Finset.prod_congr rfl fun t _ ↦ ?_
-      rw [(meromorphicAt_and_laurentQExpansion_j_upperTriAct hp.pos t.2).2, mapRingHom_jLaurentZ]
+      rw [(meromorphicAt_and_laurentQExpansion_j_upperTriAct hp.pos t.property).2,
+          mapRingHom_jLaurentZ]
     rw [← hRHS, hexp, hcoeff_k]
     split_ifs with hk
     · have hmod := funext (aeval_j_modPolyCoeffPoly hp.pos k)
@@ -836,8 +838,8 @@ private theorem modularPoly_map_zmod {p : ℕ} (hp : p.Prime) :
       exact hp.ne_one (Prod.mk.inj hb).1.symm
     let toPNat (n : ℕ) (h : 0 < n) : ℕ+ := ⟨n, h⟩
     have hattach : ∏ t ∈ (cosetReps p).attach,
-        (Polynomial.X - Polynomial.C (twistExpand ((1 : (ZMod p)ˣ) ^ (t.1.1 * t.1.2))
-          (toPNat (t.1.1 ^ 2) (pow_pos (cosetReps_pos_a t.2) 2)) Jp)) =
+        (Polynomial.X - Polynomial.C (twistExpand ((1 : (ZMod p)ˣ) ^ (t.val.1 * t.val.2))
+          (toPNat (t.val.1 ^ 2) (pow_pos (cosetReps_pos_a t.property) 2)) Jp)) =
         ∏ t ∈ cosetReps p,
           (if ha : 0 < t.1 then
             Polynomial.X - Polynomial.C (twistExpand (1 : (ZMod p)ˣ)
@@ -845,10 +847,10 @@ private theorem modularPoly_map_zmod {p : ℕ} (hp : p.Prime) :
           else 1) := by
       rw [← Finset.prod_attach (cosetReps p)]
       refine Finset.prod_congr rfl fun t _ ↦ ?_
-      simp only [cosetReps_pos_a t.2, ↓reduceDIte, one_pow]
+      simp only [cosetReps_pos_a t.property, ↓reduceDIte, one_pow]
     change ∏ t ∈ (cosetReps p).attach,
-        (Polynomial.X - Polynomial.C (twistExpand ((1 : (ZMod p)ˣ) ^ (t.1.1 * t.1.2))
-          (toPNat (t.1.1 ^ 2) (pow_pos (cosetReps_pos_a t.2) 2)) Jp)) = _
+        (Polynomial.X - Polynomial.C (twistExpand ((1 : (ZMod p)ˣ) ^ (t.val.1 * t.val.2))
+          (toPNat (t.val.1 ^ 2) (pow_pos (cosetReps_pos_a t.property) 2)) Jp)) = _
     rw [hattach, cosetReps_prime hp, Finset.prod_insert hnot]
     simp only [hp.pos, ↓reduceDIte]
     rw [Finset.prod_image (fun b₁ _ b₂ _ h ↦ (Prod.mk.inj h).2)]

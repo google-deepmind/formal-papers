@@ -41,6 +41,11 @@ and the ball-character eigenfunction identity.
   identity $D^{\alpha, n}(\mathbf{1}_{B_N(K^n)} \chi(\cdot \cdot \eta))(x) =
   \lVert \eta \rVert_{K^n}^\alpha \chi(x \cdot \eta)$ for $\lVert \eta \rVert_{K^n} > q^{-N}$ and
   $x \in B_N(K^n)$.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Neumann problem: weak and strong
+  solutions*, arXiv:2508.20548 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -63,20 +63,20 @@ private lemma exists_component_of_not_connected {G : SimpleGraph V} {T : Set V}
   obtain ⟨a, b, hab⟩ := hpre
   let C : Set V := {v | ∃ hv : v ∈ Tᶜ, (G.induce Tᶜ).Reachable a ⟨v, hv⟩}
   have hCsub : C ⊆ Tᶜ := fun _ ⟨hv, _⟩ ↦ hv
-  have haC : a.1 ∈ C := ⟨a.2, Reachable.refl a⟩
-  have hbD : b.1 ∈ Tᶜ \ C := ⟨b.2, fun ⟨_, hr⟩ ↦ hab hr⟩
+  have haC : a.val ∈ C := ⟨a.property, Reachable.refl a⟩
+  have hbD : b.val ∈ Tᶜ \ C := ⟨b.property, fun ⟨_, hr⟩ ↦ hab hr⟩
   have hconnC : (G.induce C).Connected := by
-    refine { preconnected := fun u v ↦ ?_, nonempty := ⟨⟨a.1, haC⟩⟩ }
-    have hto : ∀ w : C, (G.induce C).Reachable ⟨a.1, haC⟩ w := by
+    refine { preconnected := fun u v ↦ ?_, nonempty := ⟨⟨a.val, haC⟩⟩ }
+    have hto : ∀ w : C, (G.induce C).Reachable ⟨a.val, haC⟩ w := by
       intro w
-      obtain ⟨hwT, ⟨p⟩⟩ := w.2
-      have hsup : ∀ x ∈ p.support, x.1 ∈ C := by
+      obtain ⟨hwT, ⟨p⟩⟩ := w.property
+      have hsup : ∀ x ∈ p.support, x.val ∈ C := by
         intro x hx
-        exact ⟨x.2, ⟨p.takeUntil x hx⟩⟩
+        exact ⟨x.property, ⟨p.takeUntil x hx⟩⟩
       have hwalk : ∀ {s t : ↥(Tᶜ)} (q : (G.induce Tᶜ).Walk s t)
-          (hs : ∀ x ∈ q.support, x.1 ∈ C),
-          (G.induce C).Reachable ⟨s.1, hs s q.start_mem_support⟩
-            ⟨t.1, hs t q.end_mem_support⟩ := by
+          (hs : ∀ x ∈ q.support, x.val ∈ C),
+          (G.induce C).Reachable ⟨s.val, hs s q.start_mem_support⟩
+            ⟨t.val, hs t q.end_mem_support⟩ := by
         intro s t q
         induction q with
         | nil => intro _; exact Reachable.refl _
@@ -84,11 +84,11 @@ private lemma exists_component_of_not_connected {G : SimpleGraph V} {T : Set V}
           intro hs
           have hr := ih (fun u hu ↦ hs u (List.mem_cons_of_mem _ hu))
           exact (Adj.reachable (G := G.induce C)
-            (u := ⟨x.1, hs x List.mem_cons_self⟩)
-            (v := ⟨y.1, hs y (List.mem_cons_of_mem _ r.start_mem_support)⟩) hxy).trans hr
+            (u := ⟨x.val, hs x List.mem_cons_self⟩)
+            (v := ⟨y.val, hs y (List.mem_cons_of_mem _ r.start_mem_support)⟩) hxy).trans hr
       exact hwalk p hsup
     exact (hto u).symm.trans (hto v)
-  refine ⟨C, hCsub, ⟨a.1, haC⟩, ⟨b.1, hbD⟩, hconnC, fun x hx y hy hadj ↦ ?_⟩
+  refine ⟨C, hCsub, ⟨a.val, haC⟩, ⟨b.val, hbD⟩, hconnC, fun x hx y hy hadj ↦ ?_⟩
   obtain ⟨hxT, hax⟩ := hx
   exact hy.2 ⟨hy.1, hax.trans
     (Adj.reachable (G := G.induce Tᶜ) (u := ⟨x, hxT⟩) (v := ⟨y, hy.1⟩) hadj)⟩
@@ -117,32 +117,32 @@ private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
     let φ : ((SV : Set V)ᶜ : Set V) →
         ((S : Set {v : V // v ≠ y})ᶜ : Set {v : V // v ≠ y}) :=
       fun v ↦
-        if h : v.1 = y then ⟨z, hznot⟩
-        else ⟨⟨v.1, h⟩, fun hm ↦ v.2 ((hmem_S v.1).mpr ⟨h, hm⟩)⟩
+        if h : v.val = y then ⟨z, hznot⟩
+        else ⟨⟨v.val, h⟩, fun hm ↦ v.property ((hmem_S v.val).mpr ⟨h, hm⟩)⟩
     have hφ_surj : Function.Surjective φ := by
       intro w
-      have hwSV : w.1.1 ∉ SV := by
+      have hwSV : w.val.val ∉ SV := by
         intro hm
-        obtain ⟨h', hs⟩ := (hmem_S w.1.1).mp hm
-        exact w.2 hs
-      refine ⟨⟨w.1.1, hwSV⟩, ?_⟩
-      simp only [φ, w.1.2, ↓reduceDIte]
-    have hφ_step : ∀ u v : ((SV : Set V)ᶜ : Set V), G.Adj u.1 v.1 →
+        obtain ⟨h', hs⟩ := (hmem_S w.val.val).mp hm
+        exact w.property hs
+      refine ⟨⟨w.val.val, hwSV⟩, ?_⟩
+      simp only [φ, w.val.property, ↓reduceDIte]
+    have hφ_step : ∀ u v : ((SV : Set V)ᶜ : Set V), G.Adj u.val v.val →
         φ u = φ v ∨ ((contractEdgeSubtype G x y).induce (S : Set _)ᶜ).Adj (φ u) (φ v) := by
       intro u v huv
-      by_cases hu : u.1 = y
-      · by_cases hv : v.1 = y
+      by_cases hu : u.val = y
+      · by_cases hv : v.val = y
         · exact (G.ne_of_adj huv (hu.trans hv.symm)).elim
         · simp only [φ, hu, hv, ↓reduceDIte]
-          by_cases hvx : v.1 = x
+          by_cases hvx : v.val = x
           · left; apply Subtype.ext; exact Subtype.ext hvx.symm
           · right
             refine ⟨fun h ↦ hvx (congrArg Subtype.val h).symm,
               Or.inr (Or.inl ⟨rfl, ?_⟩)⟩
             simpa [hu] using huv
-      · by_cases hv : v.1 = y
+      · by_cases hv : v.val = y
         · simp only [φ, hu, hv, ↓reduceDIte]
-          by_cases hux : u.1 = x
+          by_cases hux : u.val = x
           · left; apply Subtype.ext; exact Subtype.ext hux
           · right
             refine ⟨fun h ↦ hux (congrArg Subtype.val h),
@@ -150,7 +150,7 @@ private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
             simpa [hv] using huv
         · simp only [φ, hu, hv, ↓reduceDIte]
           right
-          exact ⟨fun h ↦ G.ne_of_adj huv (congrArg (fun t : {t : V // t ≠ y} ↦ t.1) h),
+          exact ⟨fun h ↦ G.ne_of_adj huv (congrArg (fun t : {t : V // t ≠ y} ↦ t.val) h),
             Or.inl huv⟩
     have hφ_reach : ∀ a b : ((SV : Set V)ᶜ : Set V),
         ((contractEdgeSubtype G x y).induce (S : Set _)ᶜ).Reachable (φ a) (φ b) := by
@@ -179,22 +179,22 @@ private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
     have hconnXY : (G.induce ({x, y} : Set V)ᶜ).Connected :=
       connected_induce_compl_pair_of_threeConnected h3 x y
     let e : (contractEdgeSubtype G x y).induce (S : Set _)ᶜ ≃g G.induce ({x, y} : Set V)ᶜ :=
-      { toFun := fun v ↦ ⟨v.1.1, by
+      { toFun := fun v ↦ ⟨v.val.val, by
           rintro (hx | hy)
-          · have hvz : v.1 = z := Subtype.ext hx
-            exact v.2 (Finset.mem_coe.mpr (hvz ▸ hzS))
-          · exact v.1.2 hy⟩
-        invFun := fun v ↦ ⟨⟨v.1, fun h ↦ v.2 (Or.inr h)⟩, by
-          rw [hSeq]; intro h; exact v.2 (Or.inl (congrArg Subtype.val h))⟩
+          · have hvz : v.val = z := Subtype.ext hx
+            exact v.property (Finset.mem_coe.mpr (hvz ▸ hzS))
+          · exact v.val.property hy⟩
+        invFun := fun v ↦ ⟨⟨v.val, fun h ↦ v.property (Or.inr h)⟩, by
+          rw [hSeq]; intro h; exact v.property (Or.inl (congrArg Subtype.val h))⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := by
           intro a b
-          have hax : a.1.1 ≠ x := fun h ↦
-            a.2 (Finset.mem_coe.mpr ((Subtype.ext h : a.1 = z) ▸ hzS))
-          have hbx : b.1.1 ≠ x := fun h ↦
-            b.2 (Finset.mem_coe.mpr ((Subtype.ext h : b.1 = z) ▸ hzS))
-          change G.Adj a.1.1 b.1.1 ↔ (contractEdgeSubtype G x y).Adj a.1 b.1
+          have hax : a.val.val ≠ x := fun h ↦
+            a.property (Finset.mem_coe.mpr ((Subtype.ext h : a.val = z) ▸ hzS))
+          have hbx : b.val.val ≠ x := fun h ↦
+            b.property (Finset.mem_coe.mpr ((Subtype.ext h : b.val = z) ▸ hzS))
+          change G.Adj a.val.val b.val.val ↔ (contractEdgeSubtype G x y).Adj a.val b.val
           constructor
           · intro h; exact ⟨fun he ↦ G.ne_of_adj h (congrArg Subtype.val he), Or.inl h⟩
           · rintro ⟨_, h | ⟨ha, _⟩ | ⟨hb, _⟩⟩
@@ -215,27 +215,27 @@ private lemma exists_third_sep_of_not_threeConnected_contractVertex [Fintype V]
     have hfeq := Finset.eq_of_subset_of_card_le hsub hcard_eq.ge
     rw [← hfeq]
     ext v; simp
-  refine ⟨w'.1, fun h ↦ hw'ne (Subtype.ext h), w'.2, fun hconnW ↦ hSnc ?_⟩
-  let e : (contractEdgeSubtype G x y).induce (S : Set _)ᶜ ≃g G.induce ({x, y, w'.1} : Set V)ᶜ :=
-    { toFun := fun v ↦ ⟨v.1.1, by
+  refine ⟨w'.val, fun h ↦ hw'ne (Subtype.ext h), w'.property, fun hconnW ↦ hSnc ?_⟩
+  let e : (contractEdgeSubtype G x y).induce (S : Set _)ᶜ ≃g G.induce ({x, y, w'.val} : Set V)ᶜ :=
+    { toFun := fun v ↦ ⟨v.val.val, by
         rintro (hx | hy | hw)
-        · exact v.2 (Finset.mem_coe.mpr ((Subtype.ext hx : v.1 = z) ▸ hzS))
-        · exact v.1.2 hy
-        · exact v.2 (Finset.mem_coe.mpr ((Subtype.ext hw : v.1 = w') ▸ hw'S))⟩
-      invFun := fun v ↦ ⟨⟨v.1, fun h ↦ v.2 (Or.inr (Or.inl h))⟩, by
+        · exact v.property (Finset.mem_coe.mpr ((Subtype.ext hx : v.val = z) ▸ hzS))
+        · exact v.val.property hy
+        · exact v.property (Finset.mem_coe.mpr ((Subtype.ext hw : v.val = w') ▸ hw'S))⟩
+      invFun := fun v ↦ ⟨⟨v.val, fun h ↦ v.property (Or.inr (Or.inl h))⟩, by
         rw [hSeq]
         rintro (h | h)
-        · exact v.2 (Or.inl (congrArg Subtype.val h))
-        · exact v.2 (Or.inr (Or.inr (congrArg Subtype.val h)))⟩
+        · exact v.property (Or.inl (congrArg Subtype.val h))
+        · exact v.property (Or.inr (Or.inr (congrArg Subtype.val h)))⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := by
         intro a b
-        have hax : a.1.1 ≠ x := fun h ↦
-          a.2 (Finset.mem_coe.mpr ((Subtype.ext h : a.1 = z) ▸ hzS))
-        have hbx : b.1.1 ≠ x := fun h ↦
-          b.2 (Finset.mem_coe.mpr ((Subtype.ext h : b.1 = z) ▸ hzS))
-        change G.Adj a.1.1 b.1.1 ↔ (contractEdgeSubtype G x y).Adj a.1 b.1
+        have hax : a.val.val ≠ x := fun h ↦
+          a.property (Finset.mem_coe.mpr ((Subtype.ext h : a.val = z) ▸ hzS))
+        have hbx : b.val.val ≠ x := fun h ↦
+          b.property (Finset.mem_coe.mpr ((Subtype.ext h : b.val = z) ▸ hzS))
+        change G.Adj a.val.val b.val.val ↔ (contractEdgeSubtype G x y).Adj a.val b.val
         constructor
         · intro h; exact ⟨fun he ↦ G.ne_of_adj h (congrArg Subtype.val he), Or.inl h⟩
         · rintro ⟨_, h | ⟨ha, _⟩ | ⟨hb, _⟩⟩
@@ -302,21 +302,21 @@ theorem exists_contractible_edge_of_threeConnected [Finite V] {G : SimpleGraph V
     · exact hwy rfl
   obtain ⟨p_cw⟩ := hconnXY ⟨c₀, hc₀XY⟩ ⟨w, hwXY⟩
   have hstep_wu : ∃ u ∈ C, G.Adj w u := by
-    let SC : Set (({x, y} : Set V)ᶜ : Set V) := {v | v.1 ∈ C}
+    let SC : Set (({x, y} : Set V)ᶜ : Set V) := {v | v.val ∈ C}
     have hnotw : (⟨w, hwXY⟩ : ↥(({x, y} : Set V)ᶜ)) ∉ SC := fun hwC ↦
       hCsub hwC (Or.inr (Or.inr rfl))
     obtain ⟨u', hu', v', hv', _, _, hadj⟩ :=
       walk_exists_adj_mem_notMem_sup (S := SC) p_cw hc₀ hnotw
-    have hv_eq_w : v'.1 = w := by
+    have hv_eq_w : v'.val = w := by
       by_contra hvw
-      have hvD : v'.1 ∈ ({x, y, w} : Set V)ᶜ \ C := by
+      have hvD : v'.val ∈ ({x, y, w} : Set V)ᶜ \ C := by
         refine ⟨?_, hv'⟩
         rintro (h1 | h2 | h3)
-        · exact v'.2 (Or.inl h1)
-        · exact v'.2 (Or.inr h2)
+        · exact v'.property (Or.inl h1)
+        · exact v'.property (Or.inr h2)
         · exact hvw h3
-      exact hnoCD u'.1 hu' v'.1 hvD hadj
-    exact ⟨u'.1, hu', hv_eq_w ▸ hadj.symm⟩
+      exact hnoCD u'.val hu' v'.val hvD hadj
+    exact ⟨u'.val, hu', hv_eq_w ▸ hadj.symm⟩
   obtain ⟨u, huC, hwu⟩ := hstep_wu
   -- Step B: apply separation to edge (w, u)
   obtain ⟨z, A, _, hzw, hzu, hAsub, hAne, hBne, hAconn, hnoAB⟩ := hex_good_of_adj hwu
@@ -343,34 +343,34 @@ theorem exists_contractible_edge_of_threeConnected [Finite V] {G : SimpleGraph V
         have hvA : v ∈ A := by
           by_contra hvnotA
           exact hvnotB ⟨hvT, hvnotA⟩
-        let SB : Set (T'ᶜ : Set V) := {t | t.1 ∈ B}
+        let SB : Set (T'ᶜ : Set V) := {t | t.val ∈ B}
         have hnotv : (⟨v, hvT⟩ : ↥(T'ᶜ)) ∉ SB := fun h ↦ h.2 hvA
         obtain ⟨a', ha', b', hb', _, _, hadj⟩ :=
           walk_exists_adj_mem_notMem_sup (S := SB) q hb₀ hnotv
-        have hb'A : b'.1 ∈ A := by
-          by_contra hb'notA; exact hb' ⟨b'.2, hb'notA⟩
-        exact hnoAB b'.1 hb'A a'.1 ha' hadj.symm
+        have hb'A : b'.val ∈ A := by
+          by_contra hb'notA; exact hb' ⟨b'.property, hb'notA⟩
+        exact hnoAB b'.val hb'A a'.val ha' hadj.symm
       have hKsub : K ⊆ T'ᶜ := fun _ ⟨hv, _⟩ ↦ hv
       have hb₀K : b₀ ∈ K := ⟨hb₀.1, Reachable.refl _⟩
       have hKconn : (G.induce K).Connected := by
         refine { preconnected := fun p₁ p₂ ↦ ?_, nonempty := ⟨⟨b₀, hb₀K⟩⟩ }
         have hto : ∀ t : K, (G.induce K).Reachable ⟨b₀, hb₀K⟩ t := by
           intro t
-          obtain ⟨htT, ⟨q⟩⟩ := t.2
+          obtain ⟨htT, ⟨q⟩⟩ := t.property
           have hwalk : ∀ {s r : ↥(T'ᶜ)} (q : (G.induce T'ᶜ).Walk s r)
-              (hs : ∀ m ∈ q.support, m.1 ∈ K),
-              (G.induce K).Reachable ⟨s.1, hs s q.start_mem_support⟩
-                ⟨r.1, hs r q.end_mem_support⟩ := by
+              (hs : ∀ m ∈ q.support, m.val ∈ K),
+              (G.induce K).Reachable ⟨s.val, hs s q.start_mem_support⟩
+                ⟨r.val, hs r q.end_mem_support⟩ := by
             intro s r q
             induction q with
             | nil => intro _; exact Reachable.refl _
             | @cons m₁ m₂ m₃ h₁₂ q' ih =>
               intro hs
-              have hstep : (G.induce K).Adj ⟨m₁.1, hs m₁ List.mem_cons_self⟩
-                  ⟨m₂.1, hs m₂ (List.mem_cons_of_mem _ q'.start_mem_support)⟩ := h₁₂
+              have hstep : (G.induce K).Adj ⟨m₁.val, hs m₁ List.mem_cons_self⟩
+                  ⟨m₂.val, hs m₂ (List.mem_cons_of_mem _ q'.start_mem_support)⟩ := h₁₂
               exact (Adj.reachable hstep).trans
                 (ih (fun m hm ↦ hs m (List.mem_cons_of_mem _ hm)))
-          exact hwalk q (fun m hm ↦ ⟨m.2, ⟨q.takeUntil m hm⟩⟩)
+          exact hwalk q (fun m hm ↦ ⟨m.property, ⟨q.takeUntil m hm⟩⟩)
         exact (hto p₁).symm.trans (hto p₂)
       refine ⟨K, hKsub, ⟨b₀, hb₀K⟩, hKconn, fun a ha b hb hadj ↦ ?_,
         fun hxK ↦ hxyB.1 (hKB hxK), fun hyK ↦ hxyB.2 (hKB hyK)⟩
@@ -393,18 +393,18 @@ theorem exists_contractible_edge_of_threeConnected [Finite V] {G : SimpleGraph V
       intro v hv
       by_contra hvnotC
       obtain ⟨q⟩ := hKconn ⟨k₀, hk₀⟩ ⟨v, hv⟩
-      let SC : Set K := {t | t.1 ∈ C}
+      let SC : Set K := {t | t.val ∈ C}
       obtain ⟨a', ha', b', hb', _, _, hadj⟩ :=
         walk_exists_adj_mem_notMem_sup (S := SC) q hk₀C hvnotC
-      exact hnoCD a'.1 ha' b'.1 ⟨hKsubXYW b'.2, hb'⟩ hadj
+      exact hnoCD a'.val ha' b'.val ⟨hKsubXYW b'.property, hb'⟩ hadj
     · right
       intro v hv
       refine ⟨hKsubXYW hv, fun hvC ↦ ?_⟩
       obtain ⟨q⟩ := hKconn ⟨v, hv⟩ ⟨k₀, hk₀⟩
-      let SC : Set K := {t | t.1 ∈ C}
+      let SC : Set K := {t | t.val ∈ C}
       obtain ⟨a', ha', b', hb', _, _, hadj⟩ :=
         walk_exists_adj_mem_notMem_sup (S := SC) q hvC hk₀C
-      exact hnoCD a'.1 ha' b'.1 ⟨hKsubXYW b'.2, hb'⟩ hadj
+      exact hnoCD a'.val ha' b'.val ⟨hKsubXYW b'.property, hb'⟩ hadj
   rcases hKsplit with hKC | hKD
   · -- Case K ⊆ C: u ∈ C \ K gives K.ncard < C.ncard, contradicting minimality!
     have hu_notK : u ∉ K := fun huK ↦ hKsub huK (Or.inr (Or.inl rfl))
@@ -440,20 +440,20 @@ theorem exists_contractible_edge_of_threeConnected [Finite V] {G : SimpleGraph V
     have hconnWZ : (G.induce ({w, z} : Set V)ᶜ).Connected :=
       connected_induce_compl_pair_of_threeConnected h3 w z
     obtain ⟨q⟩ := hconnWZ ⟨k₀, hk₀WZ⟩ ⟨u, huWZ⟩
-    let SK : Set (({w, z} : Set V)ᶜ : Set V) := {t | t.1 ∈ K}
+    let SK : Set (({w, z} : Set V)ᶜ : Set V) := {t | t.val ∈ K}
     have hu_notK : (⟨u, huWZ⟩ : ↥(({w, z} : Set V)ᶜ)) ∉ SK := fun huK ↦
       hKsub huK (Or.inr (Or.inl rfl))
     obtain ⟨a', ha', b', hb', _, _, hadj⟩ :=
       walk_exists_adj_mem_notMem_sup (S := SK) q hk₀ hu_notK
-    by_cases hbu : b'.1 = u
-    · exact hnoCD u huC a'.1 (hKD ha') (hbu ▸ hadj.symm)
-    · have hbT' : b'.1 ∈ T'ᶜ \ K := by
+    by_cases hbu : b'.val = u
+    · exact hnoCD u huC a'.val (hKD ha') (hbu ▸ hadj.symm)
+    · have hbT' : b'.val ∈ T'ᶜ \ K := by
         refine ⟨?_, hb'⟩
         rintro (h1 | h2 | h3)
-        · exact b'.2 (Or.inl h1)
+        · exact b'.property (Or.inl h1)
         · exact hbu h2
-        · exact b'.2 (Or.inr h3)
-      exact hnoK a'.1 ha' b'.1 hbT' hadj
+        · exact b'.property (Or.inr h3)
+      exact hnoK a'.val ha' b'.val hbT' hadj
 
 end TutteContractible
 
@@ -464,7 +464,7 @@ section BaseCaseK4
 /-- Explicit cyclic neighbor rotation for the spherical embedding of the complete graph $K_4$
 on `Fin 4`. -/
 def k4RotFun (u v : Fin 4) : Fin 4 :=
-  match u.1, v.1 with
+  match u.val, v.val with
   | 0, 1 => 2 | 0, 2 => 3 | 0, _ => 1
   | 1, 0 => 3 | 1, 3 => 2 | 1, _ => 0
   | 2, 0 => 1 | 2, 1 => 3 | 2, _ => 0
@@ -499,7 +499,7 @@ def completeGraphFin4Map : RotationMap (completeGraph (Fin 4)) where
       exact h2.symm
 
 private def k4FaceIdx (u v : Fin 4) : Fin 4 :=
-  match u.1, v.1 with
+  match u.val, v.val with
   | 0, 1 => 2 | 1, 3 => 2 | 3, 0 => 2
   | 0, 2 => 3 | 2, 1 => 3 | 1, 0 => 3
   | 0, 3 => 1 | 3, 2 => 1 | 2, 0 => 1
@@ -573,7 +573,7 @@ theorem isSpherical_completeGraphFin4Map : completeGraphFin4Map.IsSpherical := b
   have hdart : Nat.card (completeGraph (Fin 4)).Dart = 12 := by
     let e : (completeGraph (Fin 4)).Dart ≃ {p : Fin 4 × Fin 4 // p.1 ≠ p.2} :=
       { toFun := fun d ↦ ⟨d.toProd, d.adj⟩
-        invFun := fun p ↦ ⟨p.1, p.2⟩
+        invFun := fun p ↦ ⟨p.val, p.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr e, Nat.card_eq_fintype_card]
@@ -653,10 +653,10 @@ section CyclicArcSplit
 
 /-- Forward cyclic distance from `a` to `b` on `Fin k`. -/
 def cyclicDist (k : ℕ) (a b : Fin k) : ℕ :=
-  (b.1 + k - a.1) % k
+  (b.val + k - a.val) % k
 
 lemma cyclicDist_def {k : ℕ} (a b : Fin k) :
-    cyclicDist k a b = (b.1 + k - a.1) % k := rfl
+    cyclicDist k a b = (b.val + k - a.val) % k := rfl
 
 @[simp]
 lemma cyclicDist_self {k : ℕ} (a : Fin k) : cyclicDist k a a = 0 := by
@@ -668,14 +668,14 @@ lemma cyclicDist_lt {k : ℕ} (a b : Fin k) : cyclicDist k a b < k :=
   Nat.mod_lt _ (Nat.pos_of_ne_zero (fun h ↦ by subst h; exact Fin.elim0 a))
 
 lemma cyclicDist_eq_zero_iff {k : ℕ} (a b : Fin k) : cyclicDist k a b = 0 ↔ b = a := by
-  have ha := a.2
-  have hb := b.2
+  have ha := a.isLt
+  have hb := b.isLt
   simp only [cyclicDist]
   constructor
   · intro h
     apply Fin.ext
-    by_cases hle : a.1 ≤ b.1
-    · have h1 : b.1 + k - a.1 = (b.1 - a.1) + k := by omega
+    by_cases hle : a.val ≤ b.val
+    · have h1 : b.val + k - a.val = (b.val - a.val) + k := by omega
       rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at h
       omega
     · rw [Nat.mod_eq_of_lt (by omega)] at h
@@ -685,82 +685,82 @@ lemma cyclicDist_eq_zero_iff {k : ℕ} (a b : Fin k) : cyclicDist k a b = 0 ↔ 
 
 /-- Cyclic shift on `Fin k`: `paRotF r i = (i + r) mod k`. -/
 def paRotF {k : ℕ} (r : Fin k) : Fin k ≃ Fin k where
-  toFun i := ⟨(i.1 + r.1) % k,
+  toFun i := ⟨(i.val + r.val) % k,
     Nat.mod_lt _ (Nat.pos_of_ne_zero fun h ↦ by subst h; exact Fin.elim0 r)⟩
-  invFun i := ⟨(i.1 + k - r.1) % k,
+  invFun i := ⟨(i.val + k - r.val) % k,
     Nat.mod_lt _ (Nat.pos_of_ne_zero fun h ↦ by subst h; exact Fin.elim0 r)⟩
   left_inv i := by
     apply Fin.ext
     dsimp only
-    have hi := i.2; have hr := r.2
-    by_cases h : i.1 + r.1 < k
-    · have h1 : (i.1 + r.1) % k = i.1 + r.1 := Nat.mod_eq_of_lt h
-      rw [h1, show i.1 + r.1 + k - r.1 = i.1 + k by omega,
+    have hi := i.isLt; have hr := r.isLt
+    by_cases h : i.val + r.val < k
+    · have h1 : (i.val + r.val) % k = i.val + r.val := Nat.mod_eq_of_lt h
+      rw [h1, show i.val + r.val + k - r.val = i.val + k by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt hi]
-    · have h1 : (i.1 + r.1) % k = i.1 + r.1 - k := by
+    · have h1 : (i.val + r.val) % k = i.val + r.val - k := by
         rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-      rw [h1, show i.1 + r.1 - k + k - r.1 = i.1 by omega, Nat.mod_eq_of_lt hi]
+      rw [h1, show i.val + r.val - k + k - r.val = i.val by omega, Nat.mod_eq_of_lt hi]
   right_inv i := by
     apply Fin.ext
     dsimp only
-    have hi := i.2; have hr := r.2
-    by_cases h : r.1 ≤ i.1
-    · have h1 : (i.1 + k - r.1) % k = i.1 - r.1 := by
-        rw [show i.1 + k - r.1 = (i.1 - r.1) + k by omega, Nat.add_mod_right,
+    have hi := i.isLt; have hr := r.isLt
+    by_cases h : r.val ≤ i.val
+    · have h1 : (i.val + k - r.val) % k = i.val - r.val := by
+        rw [show i.val + k - r.val = (i.val - r.val) + k by omega, Nat.add_mod_right,
           Nat.mod_eq_of_lt (by omega)]
-      rw [h1, show i.1 - r.1 + r.1 = i.1 by omega, Nat.mod_eq_of_lt hi]
-    · have h1 : (i.1 + k - r.1) % k = i.1 + k - r.1 := Nat.mod_eq_of_lt (by omega)
-      rw [h1, show i.1 + k - r.1 + r.1 = i.1 + k by omega,
+      rw [h1, show i.val - r.val + r.val = i.val by omega, Nat.mod_eq_of_lt hi]
+    · have h1 : (i.val + k - r.val) % k = i.val + k - r.val := Nat.mod_eq_of_lt (by omega)
+      rw [h1, show i.val + k - r.val + r.val = i.val + k by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt hi]
 
 lemma rotFin_apply_val {k : ℕ} (r i : Fin k) :
-    (paRotF r i).1 = (i.1 + r.1) % k := rfl
+    (paRotF r i).val = (i.val + r.val) % k := rfl
 
 lemma rotFin_symm_apply_val {k : ℕ} (r i : Fin k) :
-    ((paRotF r).symm i).1 = (i.1 + k - r.1) % k := rfl
+    ((paRotF r).symm i).val = (i.val + k - r.val) % k := rfl
 
 lemma cyclicDist_rotFin {k : ℕ} (r a b : Fin k) :
     cyclicDist k (paRotF r a) (paRotF r b) = cyclicDist k a b := by
-  have ha := a.2; have hb := b.2; have hr := r.2
+  have ha := a.isLt; have hb := b.isLt; have hr := r.isLt
   simp only [cyclicDist, paRotF, Equiv.coe_fn_mk]
   have hmod : ∀ n : ℕ, (n + k) % k = n % k := fun n ↦ Nat.add_mod_right n k
-  by_cases h1 : a.1 + r.1 < k <;> by_cases h2 : b.1 + r.1 < k
+  by_cases h1 : a.val + r.val < k <;> by_cases h2 : b.val + r.val < k
   · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2]
     congr 1; omega
-  · have hb' : (b.1 + r.1) % k = b.1 + r.1 - k := by
+  · have hb' : (b.val + r.val) % k = b.val + r.val - k := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [Nat.mod_eq_of_lt h1, hb']
-    have hle : a.1 + r.1 ≤ b.1 + r.1 := by omega
-    rw [show b.1 + r.1 - k + k - (a.1 + r.1) = b.1 - a.1 by omega,
-      show b.1 + k - a.1 = (b.1 - a.1) + k by omega, hmod]
-  · have ha' : (a.1 + r.1) % k = a.1 + r.1 - k := by
+    have hle : a.val + r.val ≤ b.val + r.val := by omega
+    rw [show b.val + r.val - k + k - (a.val + r.val) = b.val - a.val by omega,
+      show b.val + k - a.val = (b.val - a.val) + k by omega, hmod]
+  · have ha' : (a.val + r.val) % k = a.val + r.val - k := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [ha', Nat.mod_eq_of_lt h2]
-    have hlt : b.1 + r.1 < a.1 + r.1 := by omega
-    rw [show b.1 + r.1 + k - (a.1 + r.1 - k) = (b.1 + k - a.1) + k by omega, hmod]
-  · have ha' : (a.1 + r.1) % k = a.1 + r.1 - k := by
+    have hlt : b.val + r.val < a.val + r.val := by omega
+    rw [show b.val + r.val + k - (a.val + r.val - k) = (b.val + k - a.val) + k by omega, hmod]
+  · have ha' : (a.val + r.val) % k = a.val + r.val - k := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-    have hb' : (b.1 + r.1) % k = b.1 + r.1 - k := by
+    have hb' : (b.val + r.val) % k = b.val + r.val - k := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [ha', hb']
     congr 1; omega
 
 private lemma rotFin_lt_of_lt_lt {k : ℕ} (r : Fin k) {x y : Fin k} (hxy : x < y) :
-    (paRotF r x < paRotF r y) ↔ (x.1 + r.1 < k ↔ y.1 + r.1 < k) := by
-  have hx := x.2; have hy := y.2; have hr := r.2
-  have hxy' : x.1 < y.1 := hxy
-  change (x.1 + r.1) % k < (y.1 + r.1) % k ↔ _
-  by_cases h1 : x.1 + r.1 < k <;> by_cases h2 : y.1 + r.1 < k
+    (paRotF r x < paRotF r y) ↔ (x.val + r.val < k ↔ y.val + r.val < k) := by
+  have hx := x.isLt; have hy := y.isLt; have hr := r.isLt
+  have hxy' : x.val < y.val := hxy
+  change (x.val + r.val) % k < (y.val + r.val) % k ↔ _
+  by_cases h1 : x.val + r.val < k <;> by_cases h2 : y.val + r.val < k
   · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2]; simp [h1, h2, hxy']
-  · have hy' : (y.1 + r.1) % k = y.1 + r.1 - k := by
+  · have hy' : (y.val + r.val) % k = y.val + r.val - k := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [Nat.mod_eq_of_lt h1, hy']
     simp only [h1, h2, iff_false, not_true_eq_false, iff_false, not_lt]
     omega
   · omega
-  · have hx' : (x.1 + r.1) % k = x.1 + r.1 - k := by
+  · have hx' : (x.val + r.val) % k = x.val + r.val - k := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-    have hy' : (y.1 + r.1) % k = y.1 + r.1 - k := by
+    have hy' : (y.val + r.val) % k = y.val + r.val - k := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [hx', hy']
     simp only [h1, h2, iff_self, iff_true]
@@ -774,9 +774,9 @@ private lemma no3_rotFin {k : ℕ} (r : Fin k) {A B : Fin k → Prop}
       (A (paRotF r i₂) ∧ B (paRotF r i₂)) := by
   rintro ⟨i₀, i₁, i₂, h01, h12, c0, c1, c2⟩
   let j₀ := paRotF r i₀; let j₁ := paRotF r i₁; let j₂ := paRotF r i₂
-  by_cases h0 : i₀.1 + r.1 < k
-  · by_cases h1 : i₁.1 + r.1 < k
-    · by_cases h2 : i₂.1 + r.1 < k
+  by_cases h0 : i₀.val + r.val < k
+  · by_cases h1 : i₁.val + r.val < k
+    · by_cases h2 : i₂.val + r.val < k
       · exact hno3 ⟨j₀, j₁, j₂, (rotFin_lt_of_lt_lt r h01).mpr (by simp [h0, h1]),
           (rotFin_lt_of_lt_lt r h12).mpr (by simp [h1, h2]), c0, c1, c2⟩
       · exact hno3 ⟨j₂, j₀, j₁, by
@@ -784,14 +784,14 @@ private lemma no3_rotFin {k : ℕ} (r : Fin k) {A B : Fin k → Prop}
             exact lt_of_le_of_ne (le_of_not_gt hnot)
               (fun heq ↦ (lt_trans h01 h12).ne' ((paRotF r).injective heq)),
           (rotFin_lt_of_lt_lt r h01).mpr (by simp [h0, h1]), c2, c0, c1⟩
-    · have h2 : ¬ (i₂.1 + r.1 < k) := by have : i₁.1 < i₂.1 := h12; omega
+    · have h2 : ¬ (i₂.val + r.val < k) := by have : i₁.val < i₂.val := h12; omega
       exact hno3 ⟨j₁, j₂, j₀, (rotFin_lt_of_lt_lt r h12).mpr (by simp [h1, h2]),
         by
           have hnot := (rotFin_lt_of_lt_lt r (lt_trans h01 h12)).not.mpr (by simp [h0, h2])
           exact lt_of_le_of_ne (le_of_not_gt hnot)
             (fun heq ↦ (lt_trans h01 h12).ne' ((paRotF r).injective heq)), c1, c2, c0⟩
-  · have h1 : ¬ (i₁.1 + r.1 < k) := by have : i₀.1 < i₁.1 := h01; omega
-    have h2 : ¬ (i₂.1 + r.1 < k) := by have : i₁.1 < i₂.1 := h12; omega
+  · have h1 : ¬ (i₁.val + r.val < k) := by have : i₀.val < i₁.val := h01; omega
+    have h2 : ¬ (i₂.val + r.val < k) := by have : i₁.val < i₂.val := h12; omega
     exact hno3 ⟨j₀, j₁, j₂, (rotFin_lt_of_lt_lt r h01).mpr (by simp [h0, h1]),
       (rotFin_lt_of_lt_lt r h12).mpr (by simp [h1, h2]), c0, c1, c2⟩
 
@@ -804,19 +804,19 @@ private lemma no4_rotFin {k : ℕ} (r : Fin k) {A B : Fin k → Prop}
   rintro ⟨i₀, i₁, i₂, i₃, h01, h12, h23, halt⟩
   let j₀ := paRotF r i₀; let j₁ := paRotF r i₁
   let j₂ := paRotF r i₂; let j₃ := paRotF r i₃
-  have hgt : ∀ {a b : Fin k}, a < b → a.1 + r.1 < k → ¬ (b.1 + r.1 < k) →
+  have hgt : ∀ {a b : Fin k}, a < b → a.val + r.val < k → ¬ (b.val + r.val < k) →
       paRotF r b < paRotF r a := by
     intro a b hab ha hb
     have hnot := (rotFin_lt_of_lt_lt r hab).not.mpr (by simp [ha, hb])
     exact lt_of_le_of_ne (le_of_not_gt hnot) (fun heq ↦ hab.ne' ((paRotF r).injective heq))
-  have hlt : ∀ {a b : Fin k}, a < b → (a.1 + r.1 < k ↔ b.1 + r.1 < k) →
+  have hlt : ∀ {a b : Fin k}, a < b → (a.val + r.val < k ↔ b.val + r.val < k) →
       paRotF r a < paRotF r b := fun hab h ↦ (rotFin_lt_of_lt_lt r hab).mpr h
   have h02 := lt_trans h01 h12
   have h03 := lt_trans h02 h23
-  by_cases h0 : i₀.1 + r.1 < k
-  · by_cases h1 : i₁.1 + r.1 < k
-    · by_cases h2 : i₂.1 + r.1 < k
-      · by_cases h3 : i₃.1 + r.1 < k
+  by_cases h0 : i₀.val + r.val < k
+  · by_cases h1 : i₁.val + r.val < k
+    · by_cases h2 : i₂.val + r.val < k
+      · by_cases h3 : i₃.val + r.val < k
         · exact hno4 ⟨j₀, j₁, j₂, j₃, hlt h01 (by simp [h0, h1]),
             hlt h12 (by simp [h1, h2]), hlt h23 (by simp [h2, h3]), halt⟩
         · exact hno4 ⟨j₃, j₀, j₁, j₂, hgt h03 h0 h3, hlt h01 (by simp [h0, h1]),
@@ -824,22 +824,22 @@ private lemma no4_rotFin {k : ℕ} (r : Fin k) {A B : Fin k → Prop}
               rcases halt with ⟨a0, b1, a2, b3⟩ | ⟨b0, a1, b2, a3⟩
               · exact Or.inr ⟨b3, a0, b1, a2⟩
               · exact Or.inl ⟨a3, b0, a1, b2⟩⟩
-      · have h3 : ¬ (i₃.1 + r.1 < k) := by have : i₂.1 < i₃.1 := h23; omega
+      · have h3 : ¬ (i₃.val + r.val < k) := by have : i₂.val < i₃.val := h23; omega
         exact hno4 ⟨j₂, j₃, j₀, j₁, hlt h23 (by simp [h2, h3]), hgt h03 h0 h3,
           hlt h01 (by simp [h0, h1]), by
             rcases halt with ⟨a0, b1, a2, b3⟩ | ⟨b0, a1, b2, a3⟩
             · exact Or.inl ⟨a2, b3, a0, b1⟩
             · exact Or.inr ⟨b2, a3, b0, a1⟩⟩
-    · have h2 : ¬ (i₂.1 + r.1 < k) := by have : i₁.1 < i₂.1 := h12; omega
-      have h3 : ¬ (i₃.1 + r.1 < k) := by have : i₂.1 < i₃.1 := h23; omega
+    · have h2 : ¬ (i₂.val + r.val < k) := by have : i₁.val < i₂.val := h12; omega
+      have h3 : ¬ (i₃.val + r.val < k) := by have : i₂.val < i₃.val := h23; omega
       exact hno4 ⟨j₁, j₂, j₃, j₀, hlt h12 (by simp [h1, h2]), hlt h23 (by simp [h2, h3]),
         hgt h03 h0 h3, by
           rcases halt with ⟨a0, b1, a2, b3⟩ | ⟨b0, a1, b2, a3⟩
           · exact Or.inr ⟨b1, a2, b3, a0⟩
           · exact Or.inl ⟨a1, b2, a3, b0⟩⟩
-  · have h1 : ¬ (i₁.1 + r.1 < k) := by have : i₀.1 < i₁.1 := h01; omega
-    have h2 : ¬ (i₂.1 + r.1 < k) := by have : i₁.1 < i₂.1 := h12; omega
-    have h3 : ¬ (i₃.1 + r.1 < k) := by have : i₂.1 < i₃.1 := h23; omega
+  · have h1 : ¬ (i₁.val + r.val < k) := by have : i₀.val < i₁.val := h01; omega
+    have h2 : ¬ (i₂.val + r.val < k) := by have : i₁.val < i₂.val := h12; omega
+    have h3 : ¬ (i₃.val + r.val < k) := by have : i₂.val < i₃.val := h23; omega
     exact hno4 ⟨j₀, j₁, j₂, j₃, hlt h01 (by simp [h0, h1]),
       hlt h12 (by simp [h1, h2]), hlt h23 (by simp [h2, h3]), halt⟩
 
@@ -969,81 +969,81 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
     rcases hor with ⟨hin, hout⟩ | ⟨hin, hout⟩
     · refine ⟨p, q, hpq.ne, ?_, ?_, huniq⟩
       · intro i hlt
-        have hpq' : p.1 < q.1 := hpq
-        have hd_pq : cyclicDist k p q = q.1 - p.1 := by
+        have hpq' : p.val < q.val := hpq
+        have hd_pq : cyclicDist k p q = q.val - p.val := by
           simp only [cyclicDist]
-          rw [show q.1 + k - p.1 = (q.1 - p.1) + k by omega, Nat.add_mod_right,
+          rw [show q.val + k - p.val = (q.val - p.val) + k by omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt (by omega)]
         rw [hd_pq] at hlt
         by_cases hip : i = p
         · exact hip ▸ hp.1
-        · have hi1 : p.1 < i.1 := by
+        · have hi1 : p.val < i.val := by
             by_contra hle
-            have hd_pi : cyclicDist k p i = i.1 + k - p.1 := by
+            have hd_pi : cyclicDist k p i = i.val + k - p.val := by
               simp only [cyclicDist]; exact Nat.mod_eq_of_lt (by omega)
             rw [hd_pi] at hlt; omega
-          have hd_pi : cyclicDist k p i = i.1 - p.1 := by
+          have hd_pi : cyclicDist k p i = i.val - p.val := by
             simp only [cyclicDist]
-            rw [show i.1 + k - p.1 = (i.1 - p.1) + k by omega, Nat.add_mod_right,
+            rw [show i.val + k - p.val = (i.val - p.val) + k by omega, Nat.add_mod_right,
               Nat.mod_eq_of_lt (by omega)]
           rw [hd_pi] at hlt
           exact hin i hi1 (Fin.lt_def.mpr (by omega))
       · intro i hle
-        have hpq' : p.1 < q.1 := hpq
-        have hd_pq : cyclicDist k p q = q.1 - p.1 := by
+        have hpq' : p.val < q.val := hpq
+        have hd_pq : cyclicDist k p q = q.val - p.val := by
           simp only [cyclicDist]
-          rw [show q.1 + k - p.1 = (q.1 - p.1) + k by omega, Nat.add_mod_right,
+          rw [show q.val + k - p.val = (q.val - p.val) + k by omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt (by omega)]
         rw [hd_pq] at hle
         by_cases hiq : i = q
         · exact hiq ▸ hq.2
-        · by_cases hip : i.1 < p.1
+        · by_cases hip : i.val < p.val
           · exact hout i (Or.inl hip)
-          · have hd_pi : cyclicDist k p i = i.1 - p.1 := by
+          · have hd_pi : cyclicDist k p i = i.val - p.val := by
               simp only [cyclicDist]
-              rw [show i.1 + k - p.1 = (i.1 - p.1) + k by omega, Nat.add_mod_right,
+              rw [show i.val + k - p.val = (i.val - p.val) + k by omega, Nat.add_mod_right,
                 Nat.mod_eq_of_lt (by omega)]
             rw [hd_pi] at hle
-            have hqi : q.1 < i.1 := by
-              have : i.1 ≠ q.1 := fun h ↦ hiq (Fin.ext h)
+            have hqi : q.val < i.val := by
+              have : i.val ≠ q.val := fun h ↦ hiq (Fin.ext h)
               omega
             exact hout i (Or.inr hqi)
     · refine ⟨q, p, hpq.ne', ?_, ?_, fun i hi ↦ (huniq i hi).symm⟩
       · intro i hlt
-        have hpq' : p.1 < q.1 := hpq
-        have hd_qp : cyclicDist k q p = p.1 + k - q.1 := by
+        have hpq' : p.val < q.val := hpq
+        have hd_qp : cyclicDist k q p = p.val + k - q.val := by
           simp only [cyclicDist]; exact Nat.mod_eq_of_lt (by omega)
         rw [hd_qp] at hlt
         by_cases hiq : i = q
         · exact hiq ▸ hq.1
-        · by_cases hqi : q.1 < i.1
+        · by_cases hqi : q.val < i.val
           · exact hout i (Or.inr hqi)
-          · have hi_lt : i.1 < q.1 := by
-              have : i.1 ≠ q.1 := fun h ↦ hiq (Fin.ext h)
+          · have hi_lt : i.val < q.val := by
+              have : i.val ≠ q.val := fun h ↦ hiq (Fin.ext h)
               omega
-            have hd_qi : cyclicDist k q i = i.1 + k - q.1 := by
+            have hd_qi : cyclicDist k q i = i.val + k - q.val := by
               simp only [cyclicDist]; exact Nat.mod_eq_of_lt (by omega)
             rw [hd_qi] at hlt
             exact hout i (Or.inl (Fin.lt_def.mpr (by omega)))
       · intro i hle
-        have hpq' : p.1 < q.1 := hpq
-        have hd_qp : cyclicDist k q p = p.1 + k - q.1 := by
+        have hpq' : p.val < q.val := hpq
+        have hd_qp : cyclicDist k q p = p.val + k - q.val := by
           simp only [cyclicDist]; exact Nat.mod_eq_of_lt (by omega)
         rw [hd_qp] at hle
         by_cases hip : i = p
         · exact hip ▸ hp.2
-        · have hi_lt : i.1 < q.1 := by
+        · have hi_lt : i.val < q.val := by
             by_contra hge
-            have hd_qi : cyclicDist k q i = i.1 - q.1 := by
+            have hd_qi : cyclicDist k q i = i.val - q.val := by
               simp only [cyclicDist]
-              rw [show i.1 + k - q.1 = (i.1 - q.1) + k by omega, Nat.add_mod_right,
+              rw [show i.val + k - q.val = (i.val - q.val) + k by omega, Nat.add_mod_right,
                 Nat.mod_eq_of_lt (by omega)]
             rw [hd_qi] at hle; omega
-          have hd_qi : cyclicDist k q i = i.1 + k - q.1 := by
+          have hd_qi : cyclicDist k q i = i.val + k - q.val := by
             simp only [cyclicDist]; exact Nat.mod_eq_of_lt (by omega)
           rw [hd_qi] at hle
-          have hpi : p.1 < i.1 := by
-            have : i.1 ≠ p.1 := fun h ↦ hip (Fin.ext h)
+          have hpi : p.val < i.val := by
+            have : i.val ≠ p.val := fun h ↦ hip (Fin.ext h)
             omega
           exact hin i hpi hi_lt
   · -- At most 1 common element
@@ -1056,7 +1056,7 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
       have hno4' := no4_rotFin p hno4
       have h0 : A' ⟨0, hkpos⟩ ∧ B' ⟨0, hkpos⟩ := by
         have hrot0 : paRotF p ⟨0, hkpos⟩ = p := by
-          apply Fin.ext; simp [paRotF, Nat.mod_eq_of_lt p.2]
+          apply Fin.ext; simp [paRotF, Nat.mod_eq_of_lt p.isLt]
         simpa [A', B', hrot0] using hp
       have huniq0 : ∀ i : Fin k, A' i ∧ B' i → i = ⟨0, hkpos⟩ := by
         intro i hi
@@ -1064,7 +1064,7 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
         have hp_ne : paRotF p i ≠ p := by
           intro h
           have hrot0 : paRotF p ⟨0, hkpos⟩ = p := by
-            apply Fin.ext; simp [paRotF, Nat.mod_eq_of_lt p.2]
+            apply Fin.ext; simp [paRotF, Nat.mod_eq_of_lt p.isLt]
           exact hne0 ((paRotF p).injective (h.trans hrot0.symm))
         rcases lt_or_gt_of_ne hp_ne with hlt | hgt
         · exact h2 ⟨paRotF p i, p, hlt, hi, hp⟩
@@ -1084,12 +1084,12 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
           rw [hd10] at hle
           have hi0 : i = ⟨0, hkpos⟩ := by
             by_contra hne
-            have hi1 : 1 ≤ i.1 := by
-              have : i.1 ≠ 0 := fun h ↦ hne (Fin.ext h)
+            have hi1 : 1 ≤ i.val := by
+              have : i.val ≠ 0 := fun h ↦ hne (Fin.ext h)
               omega
-            have hd1i : cyclicDist k ⟨1, by omega⟩ i = i.1 - 1 := by
+            have hd1i : cyclicDist k ⟨1, by omega⟩ i = i.val - 1 := by
               simp only [cyclicDist]
-              rw [show i.1 + k - 1 = (i.1 - 1) + k by omega, Nat.add_mod_right,
+              rw [show i.val + k - 1 = (i.val - 1) + k by omega, Nat.add_mod_right,
                 Nat.mod_eq_of_lt (by omega)]
             rw [hd1i] at hle; omega
           exact hi0 ▸ h0.2
@@ -1100,8 +1100,8 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
             have hd01 : cyclicDist k ⟨0, hkpos⟩ ⟨1, by omega⟩ = 1 := by
               simp only [cyclicDist, Nat.sub_zero, Nat.add_mod_right]
               exact Nat.mod_eq_of_lt (by omega)
-            have hd0i : cyclicDist k ⟨0, hkpos⟩ i = i.1 := by
-              simp only [cyclicDist, Nat.sub_zero, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+            have hd0i : cyclicDist k ⟨0, hkpos⟩ i = i.val := by
+              simp only [cyclicDist, Nat.sub_zero, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
             rw [hd01, hd0i] at hlt
             have : i = ⟨0, hkpos⟩ := Fin.ext (by dsimp only; omega)
             exact this ▸ h0.1
@@ -1110,29 +1110,29 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
             · exact hi0 ▸ h0.2
             · exact hallB i hi0
         · -- Both A'\B' and B'\A' are nonempty on {1, ..., k-1}
-          have hd0 : ∀ i : Fin k, cyclicDist k ⟨0, hkpos⟩ i = i.1 := fun i ↦ by
-            simp only [cyclicDist, Nat.sub_zero, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+          have hd0 : ∀ i : Fin k, cyclicDist k ⟨0, hkpos⟩ i = i.val := fun i ↦ by
+            simp only [cyclicDist, Nat.sub_zero, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
           by_cases h1A : A' ⟨1, by omega⟩
           · have hexB : ∃ n : ℕ, ∃ hn : n < k, 1 ≤ n ∧ B' ⟨n, hn⟩ := by
               push Not at hallA
               obtain ⟨i, hi0, hniA⟩ := hallA
-              exact ⟨i.1, i.2, by have : i.1 ≠ 0 := fun h ↦ hi0 (Fin.ext h); omega,
+              exact ⟨i.val, i.isLt, by have : i.val ≠ 0 := fun h ↦ hi0 (Fin.ext h); omega,
                 (hcov' i).resolve_left hniA⟩
             set bVal := Nat.find hexB
             obtain ⟨hb_lt, hb_ge1, hBb0⟩ := Nat.find_spec hexB
             let b : Fin k := ⟨bVal, hb_lt⟩
             have hBb : B' b := hBb0
-            have hb_val : b.1 = bVal := rfl
+            have hb_val : b.val = bVal := rfl
             have hb_ne0 : (⟨0, hkpos⟩ : Fin k) ≠ b := fun h ↦ by
               have := congrArg Fin.val h; simp [b] at this; omega
             refine ⟨⟨0, hkpos⟩, b, hb_ne0, ?_, ?_, fun i hi ↦ Or.inl (huniq0 i hi)⟩
             · intro i hlt
               rw [hd0, hd0, hb_val] at hlt
-              by_cases hi0 : i.1 = 0
+              by_cases hi0 : i.val = 0
               · exact (Fin.ext hi0 : i = ⟨0, hkpos⟩) ▸ h0.1
               · by_contra hniA
                 have hBi := (hcov' i).resolve_left hniA
-                have hle : bVal ≤ i.1 := Nat.find_min' hexB ⟨i.2, by omega, hBi⟩
+                have hle : bVal ≤ i.val := Nat.find_min' hexB ⟨i.isLt, by omega, hBi⟩
                 omega
             · intro i hle
               rw [hd0, hd0, hb_val] at hle
@@ -1149,7 +1149,7 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
                   exact h0_lt_1 h0eq.symm
                 have hblti : b < i := by
                   rw [Fin.lt_def, hb_val]
-                  have : i.1 ≠ bVal := fun h ↦ hib (Fin.ext h)
+                  have : i.val ≠ bVal := fun h ↦ hib (Fin.ext h)
                   omega
                 exact hno4' ⟨⟨0, hkpos⟩, ⟨1, by omega⟩, b, i,
                   Fin.lt_def.mpr (by dsimp only; omega), h1ltb, hblti,
@@ -1158,13 +1158,13 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
             have hexA : ∃ n : ℕ, ∃ hn : n < k, 1 ≤ n ∧ A' ⟨n, hn⟩ := by
               push Not at hallB
               obtain ⟨i, hi0, hniB⟩ := hallB
-              exact ⟨i.1, i.2, by have : i.1 ≠ 0 := fun h ↦ hi0 (Fin.ext h); omega,
+              exact ⟨i.val, i.isLt, by have : i.val ≠ 0 := fun h ↦ hi0 (Fin.ext h); omega,
                 (hcov' i).resolve_right hniB⟩
             set aVal := Nat.find hexA
             obtain ⟨ha_lt, ha_ge1, hAa0⟩ := Nat.find_spec hexA
             let a : Fin k := ⟨aVal, ha_lt⟩
             have hAa : A' a := hAa0
-            have ha_val : a.1 = aVal := rfl
+            have ha_val : a.val = aVal := rfl
             have ha_ne0 : a ≠ ⟨0, hkpos⟩ := fun h ↦ by
               have := congrArg Fin.val h; simp [a] at this; omega
             have hda0 : cyclicDist k a ⟨0, hkpos⟩ = k - aVal := by
@@ -1172,9 +1172,9 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
             refine ⟨a, ⟨0, hkpos⟩, ha_ne0, ?_, ?_, fun i hi ↦ Or.inr (huniq0 i hi)⟩
             · intro i hlt
               rw [hda0] at hlt
-              have hge : aVal ≤ i.1 := by
+              have hge : aVal ≤ i.val := by
                 by_contra hlt_a
-                have hdi : cyclicDist k a i = i.1 + k - aVal := by
+                have hdi : cyclicDist k a i = i.val + k - aVal := by
                   simp only [cyclicDist, a]; exact Nat.mod_eq_of_lt (by omega)
                 rw [hdi] at hlt; omega
               by_cases hia : i = a
@@ -1189,29 +1189,29 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
                   exact h1A (ha1 ▸ hAa)
                 have halti : a < i := by
                   rw [Fin.lt_def, ha_val]
-                  have : i.1 ≠ aVal := fun h ↦ hia (Fin.ext h)
+                  have : i.val ≠ aVal := fun h ↦ hia (Fin.ext h)
                   omega
                 exact hno4' ⟨⟨0, hkpos⟩, ⟨1, by omega⟩, a, i,
                   Fin.lt_def.mpr (by dsimp only; omega), h1lta, halti,
                   Or.inl ⟨h0.1, h1B, hAa, hBi⟩⟩
             · intro i hle
               rw [hda0] at hle
-              by_cases hi0 : i.1 = 0
+              by_cases hi0 : i.val = 0
               · exact (Fin.ext hi0 : i = ⟨0, hkpos⟩) ▸ h0.2
-              · have hlt_a : i.1 < aVal := by
+              · have hlt_a : i.val < aVal := by
                   by_contra hge
-                  have hdi : cyclicDist k a i = i.1 - aVal := by
+                  have hdi : cyclicDist k a i = i.val - aVal := by
                     simp only [cyclicDist, a]
-                    rw [show i.1 + k - aVal = (i.1 - aVal) + k by omega, Nat.add_mod_right,
+                    rw [show i.val + k - aVal = (i.val - aVal) + k by omega, Nat.add_mod_right,
                       Nat.mod_eq_of_lt (by omega)]
                   rw [hdi] at hle; omega
                 by_contra hniB
                 have hAi := (hcov' i).resolve_right hniB
-                have hle' : aVal ≤ i.1 := Nat.find_min' hexA ⟨i.2, by omega, hAi⟩
+                have hle' : aVal ≤ i.val := Nat.find_min' hexA ⟨i.isLt, by omega, hAi⟩
                 omega
     · -- A ∩ B = ∅: find a B → A transition and rotate it to (k - 1, 0)
       have hdisj : ∀ i, ¬ (A i ∧ B i) := fun i hi ↦ h1 ⟨i, hi⟩
-      let nextF : Fin k → Fin k := fun i ↦ ⟨(i.1 + 1) % k, Nat.mod_lt _ hkpos⟩
+      let nextF : Fin k → Fin k := fun i ↦ ⟨(i.val + 1) % k, Nat.mod_lt _ hkpos⟩
       have hex_tr : ∃ r : Fin k, B r ∧ A (nextF r) := by
         by_contra hnot
         push Not at hnot
@@ -1224,27 +1224,27 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
             rw [Function.iterate_succ_apply']
             exact (hcov _).resolve_left (hnot _ ih)
         obtain ⟨a₀, ha₀⟩ := hA
-        have hit : ∀ n : ℕ, ((nextF^[n]) b₀).1 = (b₀.1 + n) % k := by
+        have hit : ∀ n : ℕ, ((nextF^[n]) b₀).val = (b₀.val + n) % k := by
           intro n
           induction n with
-          | zero => simp [Nat.mod_eq_of_lt b₀.2]
+          | zero => simp [Nat.mod_eq_of_lt b₀.isLt]
           | succ m ih =>
             rw [Function.iterate_succ_apply']
             simp only [nextF, ih]
             rw [Nat.mod_add_mod, Nat.add_assoc]
         have heq : (nextF^[cyclicDist k b₀ a₀]) b₀ = a₀ := by
-          have ha₀_lt := a₀.2
-          have hb₀_lt := b₀.2
+          have ha₀_lt := a₀.isLt
+          have hb₀_lt := b₀.isLt
           apply Fin.ext
           rw [hit]
           simp only [cyclicDist]
-          by_cases hle : b₀.1 ≤ a₀.1
-          · have h1 : (a₀.1 + k - b₀.1) % k = a₀.1 - b₀.1 := by
-              rw [show a₀.1 + k - b₀.1 = (a₀.1 - b₀.1) + k by omega, Nat.add_mod_right,
+          by_cases hle : b₀.val ≤ a₀.val
+          · have h1 : (a₀.val + k - b₀.val) % k = a₀.val - b₀.val := by
+              rw [show a₀.val + k - b₀.val = (a₀.val - b₀.val) + k by omega, Nat.add_mod_right,
                 Nat.mod_eq_of_lt (by omega)]
-            rw [h1, show b₀.1 + (a₀.1 - b₀.1) = a₀.1 by omega, Nat.mod_eq_of_lt ha₀_lt]
-          · have h1 : (a₀.1 + k - b₀.1) % k = a₀.1 + k - b₀.1 := Nat.mod_eq_of_lt (by omega)
-            rw [h1, show b₀.1 + (a₀.1 + k - b₀.1) = a₀.1 + k by omega,
+            rw [h1, show b₀.val + (a₀.val - b₀.val) = a₀.val by omega, Nat.mod_eq_of_lt ha₀_lt]
+          · have h1 : (a₀.val + k - b₀.val) % k = a₀.val + k - b₀.val := Nat.mod_eq_of_lt (by omega)
+            rw [h1, show b₀.val + (a₀.val + k - b₀.val) = a₀.val + k by omega,
               Nat.add_mod_right, Nat.mod_eq_of_lt ha₀_lt]
         exact hdisj a₀ ⟨ha₀, heq ▸ hallB (cyclicDist k b₀ a₀)⟩
       obtain ⟨r, hBr, hAnext⟩ := hex_tr
@@ -1255,16 +1255,16 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
       have hno4' := no4_rotFin (nextF r) hno4
       have hA0 : A' ⟨0, hkpos⟩ := by
         have hrot0 : paRotF (nextF r) ⟨0, hkpos⟩ = nextF r := by
-          apply Fin.ext; simp [paRotF, Nat.mod_eq_of_lt (nextF r).2]
+          apply Fin.ext; simp [paRotF, Nat.mod_eq_of_lt (nextF r).isLt]
         simpa [A', hrot0] using hAnext
       have hBlast : B' ⟨k - 1, by omega⟩ := by
         have hrotL : paRotF (nextF r) ⟨k - 1, by omega⟩ = r := by
           apply Fin.ext
           simp only [paRotF, Equiv.coe_fn_mk, nextF]
-          by_cases hr : r.1 + 1 < k
-          · rw [Nat.mod_eq_of_lt hr, show k - 1 + (r.1 + 1) = r.1 + k by omega,
-              Nat.add_mod_right, Nat.mod_eq_of_lt r.2]
-          · have hrk : r.1 + 1 = k := by have := r.2; omega
+          by_cases hr : r.val + 1 < k
+          · rw [Nat.mod_eq_of_lt hr, show k - 1 + (r.val + 1) = r.val + k by omega,
+              Nat.add_mod_right, Nat.mod_eq_of_lt r.isLt]
+          · have hrk : r.val + 1 = k := by have := r.isLt; omega
             rw [hrk, Nat.mod_self, Nat.add_zero, Nat.mod_eq_of_lt (by omega)]
             omega
         simpa [B', hrotL] using hBr
@@ -1273,17 +1273,17 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
       obtain ⟨hb_lt, hBb0⟩ := Nat.find_spec hexB'
       let b : Fin k := ⟨bVal, hb_lt⟩
       have hBb : B' b := hBb0
-      have hb_val : b.1 = bVal := rfl
+      have hb_val : b.val = bVal := rfl
       have hb_ne0 : (⟨0, hkpos⟩ : Fin k) ≠ b := by
         intro h
         exact hdisj _ ⟨hA0, h ▸ hBb⟩
-      have hd0 : ∀ i : Fin k, cyclicDist k ⟨0, hkpos⟩ i = i.1 := fun i ↦ by
-        simp only [cyclicDist, Nat.sub_zero, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+      have hd0 : ∀ i : Fin k, cyclicDist k ⟨0, hkpos⟩ i = i.val := fun i ↦ by
+        simp only [cyclicDist, Nat.sub_zero, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
       refine ⟨⟨0, hkpos⟩, b, hb_ne0, ?_, ?_, fun i hi ↦ (hdisj _ hi).elim⟩
       · intro i hlt
         rw [hd0, hd0, hb_val] at hlt
         by_contra hniA
-        have hle : bVal ≤ i.1 := Nat.find_min' hexB' ⟨i.2, (hcov' i).resolve_left hniA⟩
+        have hle : bVal ≤ i.val := Nat.find_min' hexB' ⟨i.isLt, (hcov' i).resolve_left hniA⟩
         omega
       · intro i hle
         rw [hd0, hd0, hb_val] at hle
@@ -1300,13 +1300,13 @@ lemma exists_cyclic_arc_split {k : ℕ} (hk : 2 ≤ k) (A B : Fin k → Prop)
               omega
             have hblti : b < i := by
               rw [Fin.lt_def, hb_val]
-              have : i.1 ≠ bVal := fun h ↦ hib (Fin.ext h)
+              have : i.val ≠ bVal := fun h ↦ hib (Fin.ext h)
               omega
             have hiltL : i < ⟨k - 1, by omega⟩ := by
               rw [Fin.lt_def]
               dsimp only
-              have : i.1 ≠ k - 1 := fun h ↦ hilast (Fin.ext h)
-              have := i.2; omega
+              have : i.val ≠ k - 1 := fun h ↦ hilast (Fin.ext h)
+              have := i.isLt; omega
             exact hno4' ⟨⟨0, hkpos⟩, b, i, ⟨k - 1, by omega⟩, h0ltb, hblti, hiltL,
               Or.inl ⟨hA0, hBb, hAi, hBlast⟩⟩
 

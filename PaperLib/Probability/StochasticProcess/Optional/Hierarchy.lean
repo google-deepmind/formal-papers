@@ -20,28 +20,24 @@ adapted processes), and provides a nontrivial `Bool` witness separating
 ## Main declarations
 
 * `MeasureTheory.Filtration.stoppingRaySigma_le_optional`,
-  `MeasureTheory.IsStoppingTime.measurableSet_stoppingRaySigma_stochasticIntervalIci`,
+  `MeasureTheory.measurableSet_stoppingRaySigma_Ici_prod`,
   `MeasureTheory.IsStoppingTime.measurableSet_stoppingRaySigma_stochasticIntervalIco`,
-  `MeasureTheory.IsStoppingTime.measurableSet_optional_stochasticIntervalIci`,
+  `MeasureTheory.IsStoppingTime.measurableSet_stoppingRaySigma_stochasticIntervalIco_inter`,
   `MeasureTheory.IsStoppingTime.measurableSet_optional_stochasticIntervalIio`,
-  `MeasureTheory.IsStoppingTime.measurableSet_optional_stochasticIntervalIco`,
   `MeasureTheory.IsStoppingTime.isStronglyOptional_indicator`: stopping-ray inclusion and optional
   measurability of right-open stochastic rays and intervals.
 * `MeasureTheory.Filtration.predictable_le_stoppingRaySigma`,
   `MeasureTheory.Filtration.stoppingRaySigma_le_progressive`,
   `MeasureTheory.IsStoppingTime.measurableSet_optional_stochasticIntervalIcc`,
   `MeasureTheory.IsStoppingTime.measurableSet_optional_stochasticIntervalIoo`,
-  `MeasureTheory.IsStoppingTime.measurableSet_optional_stochasticGraph`,
   `MeasureTheory.IsStoppingTime.measurableSet_optional_stochasticIntervalIoc`: predictable-to-
-  optional and stopping-ray-to-progressive inclusions plus optionality of intervals and graphs.
-* `MeasureTheory.Filtration.optional_le_progressive_nnreal`,
-  `MeasureTheory.IsOptional.isProgressive_nnreal`, `MeasureTheory.IsOptional.adapted_nnreal`,
+  optional and stopping-ray-to-progressive inclusions plus optionality of stochastic intervals.
+* `MeasureTheory.IsOptional.isProgressive_nnreal`, `MeasureTheory.IsOptional.adapted_nnreal`,
   `MeasureTheory.IsStronglyOptional.isStronglyProgressive_nnreal`,
   `MeasureTheory.IsStronglyOptional.stronglyAdapted_nnreal`: progressive measurability of optional
   processes on `ℝ≥0`.
 * `MeasureTheory.Filtration.progressive_le_prod_nat`,
   `MeasureTheory.Filtration.stoppingRaySigma_eq_progressive_nat`,
-  `MeasureTheory.Filtration.optional_eq_stoppingRaySigma_nat`,
   `MeasureTheory.Filtration.optional_eq_progressive_nat`,
   `MeasureTheory.isOptional_nat_iff_adapted`,
   `MeasureTheory.exists_predictable_lt_optional_nat`: discrete-time collapse on `ℕ` and strict
@@ -63,79 +59,31 @@ variable {Ω ι E : Type*} {m : MeasurableSpace Ω}
 
 section StoppingRayAndOptionalSets
 
-private lemma isCadlag_indicator_Ici_withTop {ι : Type*}
-    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] (u : WithTop ι) :
-    IsCadlag (fun t : ι ↦ if u ≤ (t : WithTop ι) then (1 : ℝ) else 0) := by
-  cases u with
-  | top =>
-    have heq : (fun t : ι ↦ if (⊤ : WithTop ι) ≤ (t : WithTop ι) then (1 : ℝ) else 0) =
-        fun _ ↦ 0 := by ext t; simp
-    rw [heq]; exact IsCadlag.const
-  | coe a =>
-    refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
-    · by_cases hat : a ≤ t
-      · have hev : (fun s : ι ↦ if (a : WithTop ι) ≤ s then (1 : ℝ) else 0) =ᶠ[𝓝[>] t]
-            fun _ ↦ 1 := by
-          filter_upwards [self_mem_nhdsWithin] with s (hts : t < s)
-          exact ite_eq_left (WithTop.coe_le_coe.mpr (hat.trans hts.le))
-        rw [ContinuousWithinAt, ite_eq_left (WithTop.coe_le_coe.mpr hat)]
-        exact tendsto_const_nhds.congr' hev.symm
-      · push Not at hat
-        have hev : (fun s : ι ↦ if (a : WithTop ι) ≤ s then (1 : ℝ) else 0) =ᶠ[𝓝[>] t]
-            fun _ ↦ 0 := by
-          filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds hat)] with s (hsa : s < a)
-          exact ite_eq_right (not_le_of_gt (WithTop.coe_lt_coe.mpr hsa))
-        rw [ContinuousWithinAt, ite_eq_right (not_le_of_gt (WithTop.coe_lt_coe.mpr hat))]
-        exact tendsto_const_nhds.congr' hev.symm
-    · by_cases hat : a < t
-      · refine ⟨1, ?_⟩
-        have hev : (fun s : ι ↦ if (a : WithTop ι) ≤ s then (1 : ℝ) else 0) =ᶠ[𝓝[<] t]
-            fun _ ↦ 1 := by
-          filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds hat)] with s (has : a < s)
-          exact ite_eq_left (WithTop.coe_le_coe.mpr has.le)
-        exact tendsto_const_nhds.congr' hev.symm
-      · push Not at hat
-        refine ⟨0, ?_⟩
-        have hev : (fun s : ι ↦ if (a : WithTop ι) ≤ s then (1 : ℝ) else 0) =ᶠ[𝓝[<] t]
-            fun _ ↦ 0 := by
-          filter_upwards [self_mem_nhdsWithin] with s (hst : s < t)
-          exact ite_eq_right (not_le_of_gt (WithTop.coe_lt_coe.mpr (hst.trans_le hat)))
-        exact tendsto_const_nhds.congr' hev.symm
+private lemma Filtration.rayMeasurableSpace_eq_stoppingRaySigma [Preorder ι] (ℱ : Filtration ι m) :
+    ℱ.rayMeasurableSpace = ℱ.stoppingRaySigma :=
+  le_antisymm
+    (ℱ.rayMeasurableSpace_le_iff.mpr fun _ hτ ↦
+      MeasurableSpace.measurableSet_generateFrom ⟨_, hτ, rfl⟩)
+    (MeasurableSpace.generateFrom_le fun _ ⟨_, hτ, hs⟩ ↦
+      hs ▸ ℱ.measurableSet_rayMeasurableSpace hτ)
 
 /-- On any linearly ordered space with the order topology, every stopping-time ray `⟦τ, ∞⟦`
 generates a subset of `ℱ.optional`: `ℱ.stoppingRaySigma ≤ ℱ.optional`. -/
 theorem Filtration.stoppingRaySigma_le_optional [LinearOrder ι] [TopologicalSpace ι]
-    [OrderTopology ι] (ℱ : Filtration ι m) : ℱ.stoppingRaySigma ≤ ℱ.optional := by
-  refine MeasurableSpace.generateFrom_le ?_
-  rintro _ ⟨τ, hτ, rfl⟩
-  classical
-  let I : ι → Ω → ℝ := fun t ω ↦ if τ ω ≤ (t : WithTop ι) then 1 else 0
-  have hI_adap : Adapted ℱ I := fun t ↦ by
-    have heq : I t = {ω | τ ω ≤ t}.indicator (fun _ ↦ (1 : ℝ)) := by
-      ext ω; by_cases h : τ ω ≤ t <;> simp [I, h]
-    rw [heq]
-    exact (@measurable_const ℝ Ω _ (ℱ t) 1).indicator (hτ t)
-  have hI_cad : ∀ ω, IsCadlag (fun t ↦ I t ω) := fun ω ↦ isCadlag_indicator_Ici_withTop (τ ω)
-  have hpre : Function.uncurry I ⁻¹' {(1 : ℝ)} = stochasticIntervalIci τ := by
-    ext ⟨t, ω⟩; by_cases h : τ ω ≤ t <;> simp [I, h]
-  exact hpre ▸ (hI_adap.isOptional_real_of_isCadlag hI_cad) (measurableSet_singleton 1)
+    [OrderTopology ι] (ℱ : Filtration ι m) : ℱ.stoppingRaySigma ≤ ℱ.optional :=
+  MeasurableSpace.generateFrom_le fun _ ⟨_, hτ, hs⟩ ↦ hs ▸ hτ.measurableSet_optional_le
 
 section RayGeneratingSets
 
 variable [Preorder ι] {ℱ : Filtration ι m} {σ τ : Ω → WithTop ι}
 
-/-- Every stopping-time closed ray `⟦τ, ∞⟦` belongs to `ℱ.stoppingRaySigma`. -/
-theorem IsStoppingTime.measurableSet_stoppingRaySigma_stochasticIntervalIci
-    (hτ : IsStoppingTime ℱ τ) : MeasurableSet[ℱ.stoppingRaySigma] (stochasticIntervalIci τ) :=
-  MeasurableSpace.measurableSet_generateFrom ⟨τ, hτ, rfl⟩
-
 /-- Every adapted upper rectangle `Ici t ×ˢ A` (`A ∈ ℱ t`) belongs to `ℱ.stoppingRaySigma`. -/
 theorem measurableSet_stoppingRaySigma_Ici_prod (t : ι) {A : Set Ω} (hA : MeasurableSet[ℱ t] A) :
     MeasurableSet[ℱ.stoppingRaySigma] (Ici t ×ˢ A) :=
-  (show stochasticIntervalIci (eventStoppingTime (fun _ ↦ (t : WithTop ι)) A) = Ici t ×ˢ A by
-    ext ⟨s, ω⟩; simp [and_comm]) ▸
-    (isStoppingTime_eventStoppingTime_const ℱ t
-      hA).measurableSet_stoppingRaySigma_stochasticIntervalIci
+  ℱ.rayMeasurableSpace_eq_stoppingRaySigma ▸
+    (show stochasticIntervalIci (eventStoppingTime (fun _ ↦ (t : WithTop ι)) A) = Ici t ×ˢ A by
+      ext ⟨s, ω⟩; simp [and_comm]) ▸
+      ℱ.measurableSet_rayMeasurableSpace (isStoppingTime_eventStoppingTime_const ℱ t hA)
 
 end RayGeneratingSets
 
@@ -147,9 +95,8 @@ variable [LinearOrder ι] {ℱ : Filtration ι m} {σ τ : Ω → WithTop ι}
 theorem IsStoppingTime.measurableSet_stoppingRaySigma_stochasticIntervalIco
     (hσ : IsStoppingTime ℱ σ) (hτ : IsStoppingTime ℱ τ) :
     MeasurableSet[ℱ.stoppingRaySigma] (stochasticIntervalIco σ τ) :=
-  stochasticIntervalIco_eq_sdiff σ τ ▸
-    hσ.measurableSet_stoppingRaySigma_stochasticIntervalIci.diff
-      hτ.measurableSet_stoppingRaySigma_stochasticIntervalIci
+  ℱ.rayMeasurableSpace_eq_stoppingRaySigma ▸ stochasticIntervalIco_eq_sdiff σ τ ▸
+    (ℱ.measurableSet_rayMeasurableSpace hσ).diff (ℱ.measurableSet_rayMeasurableSpace hτ)
 
 /-- Imposing an `ℱ_σ`-measurable event `A` on `⟦σ, τ⟦` preserves `stoppingRaySigma`
 measurability. -/
@@ -157,11 +104,12 @@ theorem IsStoppingTime.measurableSet_stoppingRaySigma_stochasticIntervalIco_inte
     (hσ : IsStoppingTime ℱ σ) (hτ : IsStoppingTime ℱ τ)
     {A : Set Ω} (hA : MeasurableSet[hσ.measurableSpace] A) :
     MeasurableSet[ℱ.stoppingRaySigma] (stochasticIntervalIco σ τ ∩ (univ ×ˢ A)) :=
-  (show stochasticIntervalIco σ τ ∩ (univ ×ˢ A) =
-      stochasticIntervalIci (MeasureTheory.eventStoppingTime σ A) \ stochasticIntervalIci τ by
-    ext p; simp [Set.mem_sdiff]; grind) ▸
-    (hσ.eventStoppingTime hA).measurableSet_stoppingRaySigma_stochasticIntervalIci.diff
-      hτ.measurableSet_stoppingRaySigma_stochasticIntervalIci
+  ℱ.rayMeasurableSpace_eq_stoppingRaySigma ▸
+    (show stochasticIntervalIco σ τ ∩ (univ ×ˢ A) =
+        stochasticIntervalIci (MeasureTheory.eventStoppingTime σ A) \ stochasticIntervalIci τ by
+      ext p; simp [Set.mem_sdiff]; grind) ▸
+      (ℱ.measurableSet_rayMeasurableSpace (hσ.eventStoppingTime hA)).diff
+        (ℱ.measurableSet_rayMeasurableSpace hτ)
 
 end LinearOrderStoppingRayIntervals
 
@@ -170,33 +118,10 @@ section LinearOrderOptionalIntervals
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] {ℱ : Filtration ι m}
   {σ τ : Ω → WithTop ι}
 
-/-- For any stopping time `τ`, the closed upper ray `⟦τ, ∞⟦` is optional. -/
-theorem IsStoppingTime.measurableSet_optional_stochasticIntervalIci (hτ : IsStoppingTime ℱ τ) :
-    MeasurableSet[ℱ.optional] (stochasticIntervalIci τ) :=
-  ℱ.stoppingRaySigma_le_optional _ hτ.measurableSet_stoppingRaySigma_stochasticIntervalIci
-
-/-- Every adapted upper rectangle `Ici t ×ˢ A` (`A ∈ ℱ t`) is optional. -/
-theorem measurableSet_optional_Ici_prod (t : ι) {A : Set Ω} (hA : MeasurableSet[ℱ t] A) :
-    MeasurableSet[ℱ.optional] (Ici t ×ˢ A) :=
-  ℱ.stoppingRaySigma_le_optional _ (measurableSet_stoppingRaySigma_Ici_prod t hA)
-
 /-- For any stopping time `τ` on a linear order, `⟦0, τ⟦` is optional. -/
 theorem IsStoppingTime.measurableSet_optional_stochasticIntervalIio (hτ : IsStoppingTime ℱ τ) :
     MeasurableSet[ℱ.optional] (stochasticIntervalIio τ) :=
-  compl_stochasticIntervalIci τ ▸ hτ.measurableSet_optional_stochasticIntervalIci.compl
-
-/-- For any stopping times `σ, τ` on a linear order, `⟦σ, τ⟦` is optional. -/
-theorem IsStoppingTime.measurableSet_optional_stochasticIntervalIco (hσ : IsStoppingTime ℱ σ)
-    (hτ : IsStoppingTime ℱ τ) : MeasurableSet[ℱ.optional] (stochasticIntervalIco σ τ) :=
-  ℱ.stoppingRaySigma_le_optional _ (hσ.measurableSet_stoppingRaySigma_stochasticIntervalIco hτ)
-
-/-- Imposing an `ℱ_σ`-measurable event `A` on `⟦σ, τ⟦` preserves optional measurability. -/
-theorem IsStoppingTime.measurableSet_optional_stochasticIntervalIco_inter
-    (hσ : IsStoppingTime ℱ σ) (hτ : IsStoppingTime ℱ τ)
-    {A : Set Ω} (hA : MeasurableSet[hσ.measurableSpace] A) :
-    MeasurableSet[ℱ.optional] (stochasticIntervalIco σ τ ∩ (univ ×ˢ A)) :=
-  ℱ.stoppingRaySigma_le_optional _
-    (hσ.measurableSet_stoppingRaySigma_stochasticIntervalIco_inter hτ hA)
+  compl_stochasticIntervalIci τ ▸ hτ.measurableSet_optional_le.compl
 
 /-- Indicator processes of upper stochastic rays `⟦τ, ∞⟦` of stopping times are strongly
 optional. -/
@@ -204,7 +129,7 @@ theorem IsStoppingTime.isStronglyOptional_indicator [TopologicalSpace E] [Zero E
     (hτ : IsStoppingTime ℱ τ) (c : E) :
     IsStronglyOptional ℱ (fun t ω ↦ (stochasticIntervalIci τ).indicator (fun _ ↦ c) (t, ω)) :=
   StronglyMeasurable.indicator (@stronglyMeasurable_const (ι × Ω) E ℱ.optional _ c)
-    hτ.measurableSet_optional_stochasticIntervalIci
+    hτ.measurableSet_optional_le
 
 end LinearOrderOptionalIntervals
 end StoppingRayAndOptionalSets
@@ -269,7 +194,7 @@ theorem Filtration.stoppingRaySigma_le_progressive [MeasurableSpace ι] [OpensMe
     · exact Or.inl (lt_of_not_ge hτt)) ▸
     (MeasurableSet.univ.prod (hτ t).compl).union
       (MeasurableSet.biUnion (hSc.mono inter_subset_left) fun q hq ↦
-        (measurable_subtype_coe measurableSet_Iic).prod (ℱ.mono hq.2.le _ (hτ q).compl)))
+        (measurable_subtypeVal measurableSet_Iic).prod (ℱ.mono hq.2.le _ (hτ q).compl)))
 
 /-- Every predictable process is optional. -/
 theorem Filtration.IsPredictable.isOptional [OrderBot ι] [MeasurableSpace E] {ℱ : Filtration ι m}
@@ -286,7 +211,7 @@ stochastic interval `⟦σ, τ⟧` is optional. -/
 theorem IsStoppingTime.measurableSet_optional_stochasticIntervalIcc [OrderBot ι]
     {ℱ : Filtration ι m} {σ τ : Ω → WithTop ι} (hσ : IsStoppingTime ℱ σ)
     (hτ : IsStoppingTime ℱ τ) : MeasurableSet[ℱ.optional] (stochasticIntervalIcc σ τ) :=
-  hσ.measurableSet_optional_stochasticIntervalIci.inter
+  hσ.measurableSet_optional_le.inter
     (ℱ.predictable_le_optional _ hτ.measurableSet_predictable_stochasticIntervalIic)
 
 /-- For any stopping times `σ, τ` on a second-countable bottomed linear order, the open stochastic
@@ -296,13 +221,6 @@ theorem IsStoppingTime.measurableSet_optional_stochasticIntervalIoo [OrderBot ι
     (hτ : IsStoppingTime ℱ τ) : MeasurableSet[ℱ.optional] (stochasticIntervalIoo σ τ) :=
   (ℱ.predictable_le_optional _ hσ.measurableSet_predictable_stochasticIntervalIoi).inter
     hτ.measurableSet_optional_stochasticIntervalIio
-
-/-- For any stopping time `τ` on a second-countable bottomed linear order, its graph `⟦τ⟧` is
-optional. -/
-theorem IsStoppingTime.measurableSet_optional_stochasticGraph [OrderBot ι]
-    {ℱ : Filtration ι m} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
-    MeasurableSet[ℱ.optional] (stochasticGraph τ) :=
-  stochasticIntervalIcc_self τ ▸ hτ.measurableSet_optional_stochasticIntervalIcc hτ
 
 /-- For any stopping times `σ, τ` on a second-countable bottomed linear order, `⟧σ, τ⟧` is
 optional. -/
@@ -317,17 +235,11 @@ end Hierarchy
 
 section NNRealAndNatHierarchy
 
-/-- On `ℝ≥0`, every optional set is progressively measurable (`ℱ.optional ≤ ℱ.progressive`),
-without requiring right-continuity or completeness of `ℱ`. -/
-theorem Filtration.optional_le_progressive_nnreal (ℱ : Filtration ℝ≥0 m) :
-    ℱ.optional ≤ ℱ.progressive :=
-  ℱ.optional_le_progressive
-
 /-- On `ℝ≥0`, every optional process is progressively measurable. -/
 theorem IsOptional.isProgressive_nnreal [MeasurableSpace E] {ℱ : Filtration ℝ≥0 m}
     {u : ℝ≥0 → Ω → E} (hu : IsOptional ℱ u) : IsProgressive ℱ u :=
   (ℱ.measurable_progressive_iff (f := Function.uncurry u)).mp
-    (Measurable.mono hu ℱ.optional_le_progressive_nnreal le_rfl)
+    (Measurable.mono hu ℱ.optional_le_progressive le_rfl)
 
 /-- On `ℝ≥0`, every optional process is adapted. -/
 theorem IsOptional.adapted_nnreal [MeasurableSpace E] {ℱ : Filtration ℝ≥0 m}
@@ -338,7 +250,7 @@ theorem IsOptional.adapted_nnreal [MeasurableSpace E] {ℱ : Filtration ℝ≥0 
 theorem IsStronglyOptional.isStronglyProgressive_nnreal [TopologicalSpace E]
     {ℱ : Filtration ℝ≥0 m} {u : ℝ≥0 → Ω → E} (hu : IsStronglyOptional ℱ u) :
     IsStronglyProgressive ℱ u := fun t ↦
-  (StronglyMeasurable.mono hu ℱ.optional_le_progressive_nnreal).comp_measurable
+  (StronglyMeasurable.mono hu ℱ.optional_le_progressive).comp_measurable
     (ℱ.measurable_inclusion_progressive t)
 
 /-- On `ℝ≥0`, every strongly optional process is strongly adapted. -/
@@ -375,18 +287,11 @@ private lemma isProgressive_of_adapted_nat [MeasurableSpace E] {ℱ : Filtration
     exact ⟨fun h ↦ ⟨k, rfl, h⟩, fun ⟨j, hj, h⟩ ↦ hj ▸ h⟩) ▸
     .iUnion fun k ↦ (measurableSet_singleton k).prod (ℱ.mono k.prop _ (hu k hs))
 
-/-- In discrete `ℕ` time, `ℱ.optional` coincides with `ℱ.stoppingRaySigma`. -/
-theorem Filtration.optional_eq_stoppingRaySigma_nat (ℱ : Filtration ℕ m) :
-    ℱ.optional = ℱ.stoppingRaySigma := by
-  refine le_antisymm ?_ ℱ.stoppingRaySigma_le_optional
-  rw [ℱ.stoppingRaySigma_eq_progressive_nat]
-  exact ℱ.optional_le_iff.mpr fun X hX _ ↦
-    (ℱ.measurable_progressive_iff (f := Function.uncurry X)).mpr (isProgressive_of_adapted_nat hX)
-
 /-- In discrete `ℕ` time, the optional and progressive σ-algebras coincide identically. -/
 theorem Filtration.optional_eq_progressive_nat (ℱ : Filtration ℕ m) :
     ℱ.optional = ℱ.progressive :=
-  (ℱ.optional_eq_stoppingRaySigma_nat).trans ℱ.stoppingRaySigma_eq_progressive_nat
+  ℱ.optional_eq_rayMeasurableSpace.trans
+    (ℱ.rayMeasurableSpace_eq_stoppingRaySigma.trans ℱ.stoppingRaySigma_eq_progressive_nat)
 
 /-- In discrete `ℕ` time, a process is optional if and only if it is adapted. -/
 theorem isOptional_nat_iff_adapted [MeasurableSpace E] {ℱ : Filtration ℕ m} {u : ℕ → Ω → E} :
@@ -413,7 +318,7 @@ theorem exists_predictable_lt_optional_nat :
     | _ + 1 => fun _ _ ↦ trivial
   have hnot_bot (h : MeasurableSet[(⊥ : MeasurableSpace Bool)] ({true} : Set Bool)) : False := by
     rcases MeasurableSpace.measurableSet_bot_iff.mp h with hempty | huniv
-    · exact singleton_ne_empty true hempty
+    · exact (singleton_nonempty true).ne_empty hempty
     · have hf : false ∈ ({true} : Set Bool) := huniv ▸ mem_univ false; simp at hf
   have hu_np : ¬ ℱ.IsPredictable u := fun hp ↦ hnot_bot
     ((show {b : Bool | (1, b) ∈ Function.uncurry u ⁻¹' {1}} = {true} by

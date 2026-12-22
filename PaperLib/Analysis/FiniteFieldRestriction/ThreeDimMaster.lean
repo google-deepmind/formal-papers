@@ -40,6 +40,11 @@ characteristic in which $-1$ is not a square.
 * `FiniteFieldRestriction.witness_zmod3_slice_predicates`,
   `FiniteFieldRestriction.paraboloidLpNorm_two_ffFourier_zmod3_vinh`: nontrivial witnesses over
   $\mathbb{F}_3$ certifying non-vacuity and positivity/negativity of the slice predicates.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -256,10 +261,10 @@ theorem exists_dyadic_regular_irregular_decomposition
   choose A_irr P h_irr hP_disj h_disj_irr h_union hP_card hP_reg using
     fun z : F ↦ exists_regular_irregular_decomposition (planarSliceSupport G z)
   let B_reg : F → ℕ → Finset (F × F) := fun z r ↦
-    if hr : r < (P z).card then ((P z).equivFin.symm ⟨r, hr⟩).1 else ∅
+    if hr : r < (P z).card then ((P z).equivFin.symm ⟨r, hr⟩).val else ∅
   have hB_mem : ∀ z r (hr : r < (P z).card), B_reg z r ∈ P z := fun z r hr ↦ by
     simp only [B_reg, hr, ↓reduceDIte]
-    exact ((P z).equivFin.symm ⟨r, hr⟩).2
+    exact ((P z).equivFin.symm ⟨r, hr⟩).property
   have hs_ex : ∀ z r, ∃ s : ℕ, (B_reg z r).Nonempty →
       s ≤ L₁ ∧ IsRegularWithConst (B_reg z r) (2 ^ s) 4 := fun z r ↦ by
     by_cases hr : r < (P z).card
@@ -371,20 +376,20 @@ theorem exists_dyadic_regular_irregular_decomposition
         simp only [hne, and_self, ↓reduceIte]; exact hp_irr
     · rcases Finset.mem_biUnion.mp hp_reg with ⟨B, hB, hpB⟩
       let idx_r := (P x.2).equivFin ⟨B, hB⟩
-      have hBeq : B_reg x.2 idx_r.1 = B := by
-        simp only [B_reg, idx_r.2, ↓reduceDIte]
+      have hBeq : B_reg x.2 idx_r.val = B := by
+        simp only [B_reg, idx_r.isLt, ↓reduceDIte]
         exact congrArg Subtype.val ((P x.2).equivFin.symm_apply_apply ⟨B, hB⟩)
-      have hBne : (B_reg x.2 idx_r.1).Nonempty := hBeq ▸ ⟨_, hpB⟩
-      have hs_le : s_fn x.2 idx_r.1 ≤ L₁ := (hs_spec x.2 idx_r.1 hBne).1
-      refine ⟨Sum.inr ((idx_r.1, s_fn x.2 idx_r.1), Nat.log 2 (B_reg x.2 idx_r.1).card),
+      have hBne : (B_reg x.2 idx_r.val).Nonempty := hBeq ▸ ⟨_, hpB⟩
+      have hs_le : s_fn x.2 idx_r.val ≤ L₁ := (hs_spec x.2 idx_r.val hBne).1
+      refine ⟨Sum.inr ((idx_r.val, s_fn x.2 idx_r.val), Nat.log 2 (B_reg x.2 idx_r.val).card),
         Finset.mem_union_right _ ?_, ?_⟩
       · refine Finset.mem_image_of_mem _
           (Finset.mem_product.mpr ⟨Finset.mem_product.mpr ⟨?_, ?_⟩, ?_⟩)
-        · exact Finset.mem_range.mpr (idx_r.2.trans_le (hP_card x.2))
+        · exact Finset.mem_range.mpr (idx_r.isLt.trans_le (hP_card x.2))
         · exact Finset.mem_range.mpr (Nat.lt_succ_of_le hs_le)
         · dsimp only
           exact Finset.mem_range.mpr
-            (Nat.lt_succ_of_le (Nat.log_mono_right (card_planar_le_sq (B_reg x.2 idx_r.1))))
+            (Nat.lt_succ_of_le (Nat.log_mono_right (card_planar_le_sq (B_reg x.2 idx_r.val))))
       · rw [Finset.mem_filter]
         refine ⟨hx, ?_⟩
         dsimp only [sliceSub]

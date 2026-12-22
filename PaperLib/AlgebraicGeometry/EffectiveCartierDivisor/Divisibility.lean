@@ -1,13 +1,12 @@
 module
 
 public import PaperLib.AlgebraicGeometry.IdealSheaf.SubschemeLattice
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Monoid
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Subtraction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 import TauCeti.Algebra.Regular.SMul
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
-import TauCeti.AlgebraicGeometry.IdealSheaf.Product
-import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Cancellative Monoid Structure, Colon Ideal Sheaves, and Divisibility of Effective Cartier Divisors
@@ -22,17 +21,16 @@ empty closed subscheme). Because local regular equations cancel on affine opens,
 `(TauCeti.AlgebraicGeometry.relativeEffectiveCartierSubfunctor f).toFunctor.obj T` are cancellative
 commutative monoids, with trivial unit group (`IsUnit D ↔ D = 1`) and antisymmetric divisibility.
 
-Given an effective Cartier divisor `hI : I.IsEffectiveCartier` and an arbitrary ideal sheaf
-`J : X.IdealSheafData`, the affine colon ideals `(J.ideal U).colon (I.ideal U)` commute with
-localization to basic opens because `(I.ideal U).FG` holds on every affine open `U`; they therefore
-assemble into the colon ideal sheaf `hI.colon J`. We establish the equivalence (`List.TFAE` and
-pairwise `↔` bridges) between ideal containment `J ≤ I`, schematic containment
+Using the upstream quasi-coherent colon ideal sheaf `J.colon I`
+(`TauCeti.AlgebraicGeometry.IdealSheaf.Colon`) and effective Cartier subtraction
+(`TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Subtraction`), we establish the equivalence
+(`List.TFAE` and pairwise `↔` bridges) between ideal containment `J ≤ I`, schematic containment
 `J.comap I.subschemeι = ⊥` (equivalently factoring `I.subschemeι` through `J.subschemeι`), exact
-colon factorization `I * hI.colon J = J`, existence `∃ K, I * K = J`, and unique existence
-`∃! K, I * K = J`. When `J` is also effective Cartier and `J ≤ I`, the residual ideal sheaf
-`hI.colon J` is again effective Cartier with Picard class `[J] * [I]⁻¹`, identifying divisibility
-`D₁ ∣ D₂` in `effectiveCartierSubmonoid X` with `D₂ ≤ D₁`. We also prove that disjointly supported
-ideal sheaves satisfy `I₁ * I₂ = I₁ ⊓ I₂` and provide arithmetic witnesses on `Spec ℤ`.
+colon factorization `I * J.colon I = J`, existence `∃ K, I * K = J`, and unique existence
+`∃! K, I * K = J` for an effective Cartier divisor `I` and an arbitrary ideal sheaf `J`. We also
+identify divisibility `D₁ ∣ D₂` in `effectiveCartierSubmonoid X` with `D₂ ≤ D₁`, prove that
+disjointly supported ideal sheaves satisfy `J ≤ I₁ * I₂ ↔ J ≤ I₁ ∧ J ≤ I₂`, and provide arithmetic
+witnesses on `Spec ℤ`.
 
 ## Main declarations
 
@@ -42,14 +40,9 @@ ideal sheaves satisfy `I₁ * I₂ = I₁ ⊓ I₂` and provide arithmetic witne
   `dvd_antisymm_effectiveCartierSubmonoid`.
 * `TauCeti.AlgebraicGeometry.instCancelCommMonoidRelativeEffectiveCartierObj`: cancellative
   commutative monoid instance on `(relativeEffectiveCartierSubfunctor f).toFunctor.obj T`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.colon`: the colon ideal sheaf
-  `(J : I)` for `hI : I.IsEffectiveCartier` and arbitrary `J : X.IdealSheafData`, with Galois
-  connection `IsEffectiveCartier.mul_le_iff_le_colon` and cancellation `colon_mul_self`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.divisibility_tfae`: five-way `TFAE`
-  characterizing `J ≤ I` via pullback vanishing, colon factorization, and unique divisibility.
-* `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.isEffectiveCartier_colon` and
-  `TauCeti.AlgebraicGeometry.LineBundleClass.mk_toInvertibleSheaf_colon`: effective Cartier closure
-  and line-bundle class formula for residual divisors.
+  characterizing `J ≤ I` via pullback vanishing, colon factorization `I * J.colon I = J`, and
+  unique divisibility.
 * `AlgebraicGeometry.Scheme.IdealSheafData.dvd_iff_le` and
   `AlgebraicGeometry.Scheme.IdealSheafData.le_mul_iff_of_disjoint_support`: order-divisibility
   duality and intersection formulas for disjoint supports.
@@ -63,49 +56,6 @@ public section
 open CategoryTheory AlgebraicGeometry TopologicalSpace
 
 universe u
-
-/-- For an arbitrary ideal `J` and a finitely generated ideal `I` of a commutative semiring `R`,
-forming the colon ideal `(J : I)` commutes with ring localization at any submonoid `M`. -/
-private lemma map_colon_of_fg {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
-    (M : Submonoid R) [IsLocalization M S] (J I : Ideal R) (hI : I.FG) :
-    (J.colon (I : Set R)).map (algebraMap R S) =
-      (J.map (algebraMap R S)).colon ((I.map (algebraMap R S) : Ideal S) : Set S) := by
-  let φ := algebraMap R S
-  refine le_antisymm ?_ ?_
-  · rw [Ideal.map_le_iff_le_comap]
-    intro r hr
-    have hIm : I.map φ = Ideal.span (φ '' (I : Set R)) := rfl
-    rw [Ideal.mem_comap, hIm, Ideal.colon_span, Submodule.mem_colon]
-    rintro _ ⟨x, hx, rfl⟩
-    rw [smul_eq_mul, ← map_mul]
-    exact Ideal.mem_map_of_mem φ (Submodule.mem_colon.mp hr x hx)
-  · obtain ⟨T, hT⟩ := hI
-    have hIm : I.map φ = Ideal.span (φ '' (T : Set R)) := by
-      rw [← hT, Ideal.map_span]
-    intro z hz
-    rw [hIm, Ideal.colon_span, Submodule.mem_colon] at hz
-    obtain ⟨r, u, rfl⟩ := IsLocalization.exists_mk'_eq M z
-    have hmem (t : T) : ∃ m : M, (m : R) * (r * t.1) ∈ J := by
-      have hzt : IsLocalization.mk' S r u * φ t.1 ∈ J.map φ := by
-        simpa only [smul_eq_mul] using hz (φ t.1) ⟨t.1, t.2, rfl⟩
-      have hrt : φ (r * t.1) ∈ J.map φ := by
-        have hmul := (J.map φ).mul_mem_left (φ u) hzt
-        rwa [← mul_assoc, mul_comm (φ u), IsLocalization.mk'_spec, ← map_mul] at hmul
-      obtain ⟨m, hmM, hmJ⟩ :=
-        (IsLocalization.algebraMap_mem_map_algebraMap_iff M S J (r * t.1)).mp hrt
-      exact ⟨⟨m, hmM⟩, hmJ⟩
-    choose m hm using hmem
-    classical
-    rw [IsLocalization.mk'_mem_map_algebraMap_iff M]
-    refine ⟨∏ i ∈ T.attach, (m i : R), M.prod_mem fun i _ ↦ (m i).2, ?_⟩
-    rw [← hT, Ideal.colon_span, Submodule.mem_colon]
-    intro t ht
-    obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem (fun x : T ↦ (m x : R)) (Finset.mem_attach T ⟨t, ht⟩)
-    have hcalc : ((∏ i ∈ T.attach, (m i : R)) * r) • t = c * ((m ⟨t, ht⟩ : R) * (r * t)) := by
-      rw [smul_eq_mul, hc]
-      ring
-    rw [hcalc]
-    exact J.mul_mem_left c (hm ⟨t, ht⟩)
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
@@ -164,7 +114,7 @@ under multiplication of ideal sheaves. -/
 instance instCancelCommMonoidEffectiveCartierSubmonoid (X : Scheme.{u}) :
     CancelCommMonoid (effectiveCartierSubmonoid X) where
   mul_left_cancel D _ _ h := Subtype.ext <|
-    (mem_effectiveCartierSubmonoid_iff.mp D.2).mul_left_cancel (congrArg Subtype.val h)
+    (mem_effectiveCartierSubmonoid_iff.mp D.property).mul_left_cancel (congrArg Subtype.val h)
 
 /-- A product of ideal sheaves on a scheme equals the unit ideal sheaf `⊤` if and only if both
 factors equal `⊤`. -/
@@ -243,13 +193,6 @@ theorem le_mul_iff_of_disjoint_support {I₁ I₂ J : X.IdealSheafData}
 
 namespace IsEffectiveCartier
 
-/-- On every affine open `U` of an arbitrary scheme `X`, the ideal `I.ideal U` of an effective
-Cartier divisor is finitely generated. -/
-theorem fg_ideal {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) (U : X.affineOpens) :
-    (I.ideal U).FG := by
-  have hfp := TauCeti.locallyOfFinitePresentation_subschemeι_of_isEffectiveCartier hI
-  simpa only [I.ker_subschemeι] using IsClosedImmersion.locallyOfFinitePresentation_iff.mp hfp U
-
 /-- For an effective Cartier divisor `hI : I.IsEffectiveCartier` and an arbitrary ideal sheaf `J`,
 forming the colon ideal `(J.ideal U).colon (I.ideal U)` commutes with localization to every affine
 basic open `X.affineBasicOpen f`. -/
@@ -257,142 +200,51 @@ theorem map_colon_ideal_basicOpen {I : X.IdealSheafData} (hI : I.IsEffectiveCart
     (J : X.IdealSheafData) (U : X.affineOpens) (f : Γ(X, U)) :
     ((J.ideal U).colon (I.ideal U)).map (X.presheaf.map (homOfLE <| X.basicOpen_le f).op).hom =
       (J.ideal (X.affineBasicOpen f)).colon (I.ideal (X.affineBasicOpen f)) := by
-  have := U.2.isLocalization_basicOpen f
-  have hmap : (X.presheaf.map (homOfLE (X.basicOpen_le f)).op).hom =
-      algebraMap Γ(X, U) Γ(X, X.basicOpen f) := rfl
-  rw [← J.map_ideal_basicOpen U f, ← I.map_ideal_basicOpen U f, hmap]
-  exact map_colon_of_fg (.powers f) (J.ideal U) (I.ideal U) (hI.fg_ideal U)
-
-/-- The **colon ideal sheaf** `(J : I)` of an arbitrary ideal sheaf `J` by an effective Cartier
-divisor `hI : I.IsEffectiveCartier`, whose ideal of sections on each affine open `U` is
-`(J.ideal U).colon (I.ideal U)`. -/
-def colon {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) (J : X.IdealSheafData) :
-    X.IdealSheafData where
-  ideal U := (J.ideal U).colon (I.ideal U)
-  map_ideal_basicOpen := hI.map_colon_ideal_basicOpen J
-
-/-- Unfolding formula for the affine-open ideals of `IsEffectiveCartier.colon`. -/
-theorem colon_def {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) (J : X.IdealSheafData) :
-    (hI.colon J).ideal = fun U ↦ (J.ideal U).colon (I.ideal U) :=
-  (rfl)
-
-/-- On every affine open `U`, the ideal of `hI.colon J` is `(J.ideal U).colon (I.ideal U)`. -/
-@[simp, grind =]
-theorem ideal_colon {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) (J : X.IdealSheafData)
-    (U : X.affineOpens) :
-    (hI.colon J).ideal U = (J.ideal U).colon (I.ideal U) :=
-  (rfl)
+  rw [← IdealSheafData.ideal_colon J I hI.fg_ideal U,
+    ← IdealSheafData.ideal_colon J I hI.fg_ideal (X.affineBasicOpen f)]
+  exact (J.colon I).map_ideal_basicOpen U f
 
 /-- Over an affine open `U` on which `I.ideal U = Ideal.span {a}`, a section `r : Γ(X, U)` lies in
-`(hI.colon J).ideal U` if and only if `r * a ∈ J.ideal U`. -/
+`(J.colon I).ideal U` if and only if `r * a ∈ J.ideal U`. -/
 theorem mem_ideal_colon_of_eq_span_singleton {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
     (J : X.IdealSheafData) {U : X.affineOpens} {a : Γ(X, U)}
     (hUa : I.ideal U = Ideal.span {a}) {r : Γ(X, U)} :
-    r ∈ (hI.colon J).ideal U ↔ r * a ∈ J.ideal U := by
-  rw [hI.ideal_colon, hUa, Ideal.mem_colon_span_singleton]
+    r ∈ (J.colon I).ideal U ↔ r * a ∈ J.ideal U := by
+  rw [IdealSheafData.ideal_colon J I hI.fg_ideal, hUa, Ideal.mem_colon_span_singleton]
 
-/-- Multiplying the colon ideal sheaf `hI.colon J` by `I` always lies inside `J`. -/
-theorem mul_colon_le {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) (J : X.IdealSheafData) :
-    I * hI.colon J ≤ J :=
-  fun U ↦ Ideal.mul_le.mpr fun a ha r hr ↦ by
-    rw [mul_comm]
-    exact Submodule.mem_colon.mp hr a ha
-
-/-- Multiplication by `I` is left adjoint to `hI.colon`: `I * K ≤ J` if and only if
-`K ≤ hI.colon J`. -/
-theorem mul_le_iff_le_colon {I J K : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
-    I * K ≤ J ↔ K ≤ hI.colon J :=
-  ⟨fun h U r hr ↦ Submodule.mem_colon.mpr fun a ha ↦ by
-    rw [smul_eq_mul, mul_comm]
-    exact h U (Ideal.mul_mem_mul ha hr),
-    fun h ↦ (mul_le_mul_right h I).trans (hI.mul_colon_le J)⟩
-
-/-- Every ideal sheaf `J` is contained in its colon `hI.colon J`. -/
-theorem le_colon {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) (J : X.IdealSheafData) :
-    J ≤ hI.colon J :=
-  hI.mul_le_iff_le_colon.mp fun _ ↦ Ideal.mul_le_right
-
-/-- `IsEffectiveCartier.colon` preserves binary infima in its right argument. -/
-@[simp]
-theorem colon_inf {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
-    (J₁ J₂ : X.IdealSheafData) :
-    hI.colon (J₁ ⊓ J₂) = hI.colon J₁ ⊓ hI.colon J₂ := by
-  ext U : 2
-  exact Submodule.inf_colon
-
-/-- Cancelling `I` from a product via the colon ideal sheaf: `((I * K) : I) = K` for every ideal
-sheaf `K`. -/
-@[simp]
-theorem colon_mul_self {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) (K : X.IdealSheafData) :
-    hI.colon (I * K) = K := by
-  choose U hxU a ha hUa using (isEffectiveCartier_iff I).mp hI
-  refine ext_of_iSup_eq_top U (eq_top_iff.mpr fun x _ ↦ Opens.mem_iSup.mpr ⟨x, hxU x⟩) fun x ↦ ?_
-  ext r
-  rw [hI.mem_ideal_colon_of_eq_span_singleton (I * K) (hUa x), ideal_mul, Pi.mul_apply, hUa x,
-    mul_comm r (a x), ← Ideal.span_singleton_le_iff_mem, ← Ideal.span_singleton_mul_span_singleton,
-    IsSMulRegular.span_singleton_mul_right_mono (ha x), Ideal.span_singleton_le_iff_mem]
-
-/-- The colon of an effective Cartier divisor `I` by itself is the unit ideal sheaf `⊤`. -/
-@[simp]
-theorem colon_self {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) : hI.colon I = ⊤ := by
-  simpa only [mul_top] using hI.colon_mul_self ⊤
-
-/-- The colon of the unit ideal sheaf `⊤` by `I` is `⊤`. -/
-@[simp]
-theorem colon_top {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) : hI.colon ⊤ = ⊤ := by
-  ext U : 2
-  simp only [ideal_colon, ideal_top, Pi.top_apply, Submodule.top_colon]
-
-/-- `IsEffectiveCartier.colon` is monotone in its right argument. -/
-theorem colon_mono {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) {J₁ J₂ : X.IdealSheafData}
-    (h : J₁ ≤ J₂) : hI.colon J₁ ≤ hI.colon J₂ :=
-  fun U ↦ Submodule.colon_mono (h U) Set.Subset.rfl
-
-/-- When `J ≤ I`, multiplying `I` by the colon ideal sheaf `hI.colon J` recovers `J` exactly. -/
-theorem mul_colon_eq_self_of_le {I J : X.IdealSheafData} (hI : I.IsEffectiveCartier)
-    (hJI : J ≤ I) : I * hI.colon J = J := by
-  refine le_antisymm (hI.mul_colon_le J) ?_
-  choose U hxU a _ hUa using (isEffectiveCartier_iff I).mp hI
-  refine le_of_iSup_eq_top U (eq_top_iff.mpr fun x _ ↦ Opens.mem_iSup.mpr ⟨x, hxU x⟩)
-    fun x s hs ↦ ?_
-  have hsI : s ∈ Ideal.span {a x} := hUa x ▸ hJI (U x) hs
-  obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp hsI
-  have hr : r ∈ (hI.colon J).ideal (U x) :=
-    (hI.mem_ideal_colon_of_eq_span_singleton J (hUa x)).mpr hs
-  rw [ideal_mul, Pi.mul_apply, hUa x, mul_comm r (a x)]
-  exact Ideal.mul_mem_mul (Ideal.mem_span_singleton_self (a x)) hr
-
-/-- Exact colon factorization `I * hI.colon J = J` holds if and only if `J ≤ I`. -/
+/-- Exact colon factorization `I * J.colon I = J` holds if and only if `J ≤ I`. -/
 theorem mul_colon_eq_self_iff_le {I J : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
-    I * hI.colon J = J ↔ J ≤ I :=
-  ⟨fun h ↦ h ▸ fun _ ↦ Ideal.mul_le_left, hI.mul_colon_eq_self_of_le⟩
+    I * J.colon I = J ↔ J ≤ I :=
+  ⟨fun h ↦ h ▸ fun _ ↦ Ideal.mul_le_left,
+    fun h ↦ (mul_comm _ _).trans (J.eq_colon_mul I hI.locallyPrincipal h).symm⟩
 
 /-- Any cofactor `K` satisfying `I * K = J` is uniquely given by the colon ideal sheaf
-`hI.colon J`. -/
+`J.colon I`. -/
 theorem eq_colon_of_mul_eq {I J K : X.IdealSheafData} (hI : I.IsEffectiveCartier) (h : I * K = J) :
-    K = hI.colon J := by
-  rw [← h, hI.colon_mul_self]
+    K = J.colon I := by
+  rw [← h, hI.mul_colon_cancel_left]
 
 /-- An arbitrary ideal sheaf `J` is a multiple `I * K` of an effective Cartier divisor `I` if and
 only if `J ≤ I`. -/
 theorem exists_mul_eq_iff_le {I J : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
     (∃ K : X.IdealSheafData, I * K = J) ↔ J ≤ I :=
   ⟨fun ⟨_, hK⟩ ↦ hK ▸ fun _ ↦ Ideal.mul_le_left,
-    fun h ↦ ⟨hI.colon J, hI.mul_colon_eq_self_of_le h⟩⟩
+    fun h ↦ ⟨J.colon I, (mul_comm _ _).trans (J.eq_colon_mul I hI.locallyPrincipal h).symm⟩⟩
 
 /-- An arbitrary ideal sheaf `J` admits a unique factorization `I * K = J` by an effective Cartier
 divisor `I` if and only if `J ≤ I`. -/
 theorem existsUnique_mul_eq_iff_le {I J : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
     (∃! K : X.IdealSheafData, I * K = J) ↔ J ≤ I :=
   ⟨fun h ↦ hI.exists_mul_eq_iff_le.mp h.exists,
-    fun h ↦ ⟨hI.colon J, hI.mul_colon_eq_self_of_le h, fun _ hK ↦ hI.eq_colon_of_mul_eq hK⟩⟩
+    fun h ↦ ⟨J.colon I, (mul_comm _ _).trans (J.eq_colon_mul I hI.locallyPrincipal h).symm,
+      fun _ hK ↦ hI.eq_colon_of_mul_eq hK⟩⟩
 
 /-- **Divisibility and schematic containment for effective Cartier divisors.** For an effective
 Cartier divisor `hI : I.IsEffectiveCartier` and an arbitrary ideal sheaf `J` on `X`, the following
 are equivalent:
 1. `J ≤ I` (ideal containment);
 2. `J.comap I.subschemeι = ⊥` (schematic containment `V(I) ⊆ V(J)`);
-3. `I * hI.colon J = J` (exact colon factorization);
+3. `I * J.colon I = J` (exact colon factorization);
 4. `∃ K : X.IdealSheafData, I * K = J` (ideal-sheaf divisibility);
 5. `∃! K : X.IdealSheafData, I * K = J` (unique ideal-sheaf divisibility). -/
 theorem divisibility_tfae {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
@@ -400,7 +252,7 @@ theorem divisibility_tfae {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
     List.TFAE
       [J ≤ I,
        J.comap I.subschemeι = ⊥,
-       I * hI.colon J = J,
+       I * J.colon I = J,
        ∃ K : X.IdealSheafData, I * K = J,
        ∃! K : X.IdealSheafData, I * K = J] := by
   tfae_have 1 ↔ 2 := comap_subschemeι_eq_bot_iff.symm
@@ -408,31 +260,6 @@ theorem divisibility_tfae {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
   tfae_have 1 ↔ 4 := hI.exists_mul_eq_iff_le.symm
   tfae_have 1 ↔ 5 := hI.existsUnique_mul_eq_iff_le.symm
   tfae_finish
-
-/-- **Residual effective Cartier divisors.** If `I` and `J` are effective Cartier divisors on `X`
-with `J ≤ I` (meaning `V(I) ⊆ V(J)`), then the residual ideal sheaf `hI.colon J` is also an
-effective Cartier divisor. -/
-theorem isEffectiveCartier_colon {I J : X.IdealSheafData} (hI : I.IsEffectiveCartier)
-    (hJ : J.IsEffectiveCartier) (hJI : J ≤ I) : (hI.colon J).IsEffectiveCartier := by
-  rw [isEffectiveCartier_iff]
-  intro x
-  obtain ⟨U, hxU, a, ha, hIa⟩ := (isEffectiveCartier_iff I).mp hI x
-  obtain ⟨V, hVU, hxV, b, hb, hJb⟩ := hJ.exists_eq_span_singleton_le U.1 hxU
-  let a' := X.presheaf.map (homOfLE hVU).op a
-  have ha' : IsSMulRegular Γ(X, V) a' := U.2.isSMulRegular_map hVU ha
-  have hIa' : I.ideal V = Ideal.span {a'} := by
-    rw [← I.map_ideal hVU, hIa, Ideal.map_span, Set.image_singleton]
-    rfl
-  have hbI : b ∈ Ideal.span {a'} := hIa' ▸ hJI V (hJb ▸ Ideal.mem_span_singleton_self b)
-  obtain ⟨c, hca⟩ := Ideal.mem_span_singleton'.mp hbI
-  have hc : IsSMulRegular Γ(X, V) c := fun r₁ r₂ hr ↦ hb <| by
-    dsimp only [smul_eq_mul] at hr ⊢
-    rw [← hca, mul_comm c a', mul_assoc, hr, ← mul_assoc, mul_comm a' c]
-  have hprod := congrArg (fun K : X.IdealSheafData ↦ K.ideal V) (hI.mul_colon_eq_self_of_le hJI)
-  rw [ideal_mul, Pi.mul_apply, hIa', hJb, ← hca, mul_comm c a',
-    ← Ideal.span_singleton_mul_span_singleton,
-    IsSMulRegular.span_singleton_mul_right_inj ha'] at hprod
-  exact ⟨V, hxV, c, hc, hprod⟩
 
 end IsEffectiveCartier
 
@@ -445,10 +272,11 @@ theorem dvd_iff_le {D₁ D₂ : effectiveCartierSubmonoid X} :
     rw [hC, coe_mul_effectiveCartierSubmonoid]
     exact fun _ ↦ Ideal.mul_le_left,
     fun h ↦
-      have hD₁ := mem_effectiveCartierSubmonoid_iff.mp D₁.2
-      have hD₂ := mem_effectiveCartierSubmonoid_iff.mp D₂.2
-      ⟨⟨hD₁.colon D₂.1, hD₁.isEffectiveCartier_colon hD₂ h⟩,
-        Subtype.ext (hD₁.mul_colon_eq_self_of_le h).symm⟩⟩
+      have hD₁ := mem_effectiveCartierSubmonoid_iff.mp D₁.property
+      have hD₂ := mem_effectiveCartierSubmonoid_iff.mp D₂.property
+      ⟨⟨D₂.val.colon D₁.val, hD₂.colon hD₁.locallyPrincipal h⟩,
+        Subtype.ext <| (D₂.val.eq_colon_mul D₁.val hD₁.locallyPrincipal h).trans
+          (mul_comm _ _)⟩⟩
 
 /-- When two effective Cartier divisors `D₁` and `D₂` have disjoint supports, their sum `D₁ * D₂`
 divides `E` in `effectiveCartierSubmonoid X` if and only if both `D₁ ∣ E` and `D₂ ∣ E`. -/
@@ -477,7 +305,7 @@ theorem isEffectiveCartier_bot_iff (X : Scheme.{u}) :
     dsimp only [smul_eq_mul]
     rw [ha0, zero_mul, zero_mul]
   have hstalk : (0 : X.presheaf.stalk x) = 1 := by
-    simpa only [map_zero, map_one] using congrArg (X.presheaf.germ U.1 x hxU).hom h01
+    simpa only [map_zero, map_one] using congrArg (X.presheaf.germ U.val x hxU).hom h01
   exact zero_ne_one hstalk
 
 /-- On any nonempty scheme `X`, the zero ideal sheaf `⊥` is not an effective Cartier divisor. -/
@@ -533,10 +361,11 @@ theorem specIntPrincipalIdealSheaf_six_le_two :
 
 /-- On `Spec ℤ`, the colon of `(6)` by the effective Cartier divisor `(2)` equals `(3)`. -/
 theorem colon_specIntPrincipalIdealSheaf_two_six :
-    (isEffectiveCartier_specIntPrincipalIdealSheaf (by decide : (2 : ℤ) ≠ 0)).colon
-        (specIntPrincipalIdealSheaf 6) =
+    (specIntPrincipalIdealSheaf 6).colon (specIntPrincipalIdealSheaf 2) =
       specIntPrincipalIdealSheaf 3 := by
-  rw [← specIntPrincipalIdealSheaf_two_mul_three, IsEffectiveCartier.colon_mul_self]
+  have h2 : (specIntPrincipalIdealSheaf 2).IsEffectiveCartier :=
+    isEffectiveCartier_specIntPrincipalIdealSheaf (by decide : (2 : ℤ) ≠ 0)
+  rw [← specIntPrincipalIdealSheaf_two_mul_three, h2.mul_colon_cancel_left]
 
 /-- On `Spec ℤ`, the principal ideal sheaf `(3)` is not contained in `(2)`. -/
 theorem not_specIntPrincipalIdealSheaf_three_le_two :
@@ -608,17 +437,8 @@ noncomputable instance instCancelCommMonoidRelativeEffectiveCartierObj
     {S X : Scheme.{u}} (f : X ⟶ S) (T : (Over S)ᵒᵖ) :
     CancelCommMonoid ((relativeEffectiveCartierSubfunctor f).toFunctor.obj T) where
   mul_left_cancel D _ _ h := Subtype.ext <|
-    ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.2).isEffectiveCartier.mul_left_cancel
+    ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
+        D.property).isEffectiveCartier.mul_left_cancel
       (congrArg Subtype.val h)
-
-/-- For effective Cartier divisors `I` and `J` on `X` with `J ≤ I`, the line-bundle class of the
-residual effective Cartier divisor `hI.colon J` is `[J] * [I]⁻¹`. -/
-theorem LineBundleClass.mk_toInvertibleSheaf_colon {X : Scheme.{u}} {I J : X.IdealSheafData}
-    (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier) (hJI : J ≤ I) :
-    LineBundleClass.mk (hI.isEffectiveCartier_colon hJ hJI).toInvertibleSheaf =
-      LineBundleClass.mk hJ.toInvertibleSheaf * (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
-  apply eq_mul_inv_of_mul_eq
-  rw [mul_comm, ← LineBundleClass.mk_toInvertibleSheaf_mul hI (hI.isEffectiveCartier_colon hJ hJI)]
-  exact LineBundleClass.mk_toInvertibleSheaf_congr _ hJ (hI.mul_colon_eq_self_of_le hJI)
 
 end TauCeti.AlgebraicGeometry

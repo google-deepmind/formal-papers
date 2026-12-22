@@ -84,7 +84,8 @@ private lemma range_scaledBallChart {E : Type*} [NormedAddCommGroup E] [NormedSp
   ext y; simp only [scaledBallChart, Set.mem_range, Metric.mem_ball, dist_eq_norm]
   refine ⟨fun ⟨v, hv_eq⟩ ↦ ?_, fun hy ↦ ?_⟩
   · subst hv_eq
-    have hv : ‖(Homeomorph.unitBall v : E)‖ < 1 := mem_ball_zero_iff.mp (Homeomorph.unitBall v).2
+    have hv : ‖(Homeomorph.unitBall v : E)‖ < 1 :=
+        mem_ball_zero_iff.mp (Homeomorph.unitBall v).property
     rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hρ.le]; nlinarith
   · have hnorm : ‖ρ⁻¹ • (y - c)‖ < 1 := by
       rwa [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hρ.le), inv_mul_lt_iff₀ hρ, mul_one]
@@ -457,7 +458,7 @@ theorem
     · subst hz; have hb_eq : b' = b := mem_singleton_iff.mp hab'.2; subst hb_eq
       refine ⟨fun k ↦ ?_, ⟨(a', b'), rfl⟩⟩
       have hmem_Fs : chart (a', b') - chart (a, b') ∈ Fs := by
-        rw [hdecomp, sub_self, map_zero, Submodule.coe_zero, add_zero]; exact (e_s _).2
+        rw [hdecomp, sub_self, map_zero, Submodule.coe_zero, add_zero]; exact (e_s _).property
       have hnorm_diff : ‖chart (a', b') - chart (a, b')‖ ≤ M_norm * (2 * ρ) := by
         rw [show chart (a', b') - chart (a, b') =
             Φ (scaledBallChart ρ 0 a' - scaledBallChart ρ 0 a, 0) by
@@ -474,8 +475,10 @@ theorem
       have hu_in :
           (e_u (scaledBallChart ρ 0 b' - scaledBallChart ρ 0 b) : EuclideanSpace ℝ (Fin d)) ∈
             Fs ⊓ Fu :=
-        ⟨by rw [eq_sub_of_add_eq' (hdecomp a' a b' b).symm]; exact Fs.sub_mem hmem_s (e_s _).2,
-         (e_u _).2⟩
+        ⟨by
+          rw [eq_sub_of_add_eq' (hdecomp a' a b' b).symm]
+          exact Fs.sub_mem hmem_s (e_s _).property,
+         (e_u _).property⟩
       rw [hcompl.inf_eq_bot, Submodule.mem_bot, Submodule.coe_eq_zero,
         map_eq_zero_iff e_u e_u.injective, sub_eq_zero] at hu_in
       have hb'_eq : b' = b := (isOpenEmbedding_scaledBallChart hρ_pos 0).injective hu_in
@@ -484,7 +487,7 @@ theorem
     · subst hz; have ha_eq : a' = a := mem_singleton_iff.mp hab'.1; subst ha_eq
       refine ⟨fun k ↦ ?_, ⟨(a', b'), rfl⟩⟩
       have hmem_Fu : chart (a', b') - chart (a', b) ∈ Fu := by
-        rw [hdecomp, sub_self, map_zero, Submodule.coe_zero, zero_add]; exact (e_u _).2
+        rw [hdecomp, sub_self, map_zero, Submodule.coe_zero, zero_add]; exact (e_u _).property
       have hnorm_diff : ‖chart (a', b') - chart (a', b)‖ ≤ M_norm * (2 * ρ) := by
         rw [show chart (a', b') - chart (a', b) =
             Φ (0, scaledBallChart ρ 0 b' - scaledBallChart ρ 0 b) by
@@ -501,8 +504,9 @@ theorem
       have hs_in :
           (e_s (scaledBallChart ρ 0 a' - scaledBallChart ρ 0 a) : EuclideanSpace ℝ (Fin d)) ∈
             Fs ⊓ Fu :=
-        ⟨(e_s _).2,
-         by rw [eq_sub_of_add_eq (hdecomp a' a b' b).symm]; exact Fu.sub_mem hmem_u (e_u _).2⟩
+        ⟨(e_s _).property,
+         by rw [eq_sub_of_add_eq (hdecomp a' a b' b).symm]; exact Fu.sub_mem hmem_u
+             (e_u _).property⟩
       rw [hcompl.inf_eq_bot, Submodule.mem_bot, Submodule.coe_eq_zero,
         map_eq_zero_iff e_s e_s.injective, sub_eq_zero] at hs_in
       have ha'_eq : a' = a := (isOpenEmbedding_scaledBallChart hρ_pos 0).injective hs_in

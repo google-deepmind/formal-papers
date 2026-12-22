@@ -47,6 +47,11 @@ singleton, constant, open-amplitude constant, Lipschitz, and bounded-variation c
   `ProbabilityTheory.supFatShatteringDim_constRealClass`,
   `ProbabilityTheory.fatShatteringDim_openConst_eq_zero`,
   `ProbabilityTheory.supFatShatteringDim_openConst_eq_one`.
+
+## References
+
+* Ariel Elperin, Aryeh Kontorovich, *Bounded variation separates weak and strong average
+  Lipschitz*, arXiv:2506.16930 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,15 +71,15 @@ variable {α : Type*}
 $\mathcal{F} \subseteq (\alpha \to \mathbb{R})$: existence of $r : S \to \mathbb{R}$ such that
 every sign labeling $y : S \to \{\pm 1\}$ is realized with margin at least $\gamma$. -/
 @[expose] def FatShatters (ℱ : Set (α → ℝ)) (γ : ℝ) (S : Finset α) : Prop :=
-  ∃ r : S → ℝ, ∀ y : S → ℤˣ, ∃ f ∈ ℱ, ∀ x : S, γ ≤ ((y x : ℤ) : ℝ) * (f x.1 - r x)
+  ∃ r : S → ℝ, ∀ y : S → ℤˣ, ∃ f ∈ ℱ, ∀ x : S, γ ≤ ((y x : ℤ) : ℝ) * (f x.val - r x)
 
 lemma fatShatters_def (ℱ : Set (α → ℝ)) (γ : ℝ) (S : Finset α) :
     FatShatters ℱ γ S =
-      (∃ r : S → ℝ, ∀ y : S → ℤˣ, ∃ f ∈ ℱ, ∀ x : S, γ ≤ ((y x : ℤ) : ℝ) * (f x.1 - r x)) := rfl
+      (∃ r : S → ℝ, ∀ y : S → ℤˣ, ∃ f ∈ ℱ, ∀ x : S, γ ≤ ((y x : ℤ) : ℝ) * (f x.val - r x)) := rfl
 
 theorem fatShatters_iff {ℱ : Set (α → ℝ)} {γ : ℝ} {S : Finset α} :
     FatShatters ℱ γ S ↔
-      ∃ r : S → ℝ, ∀ y : S → ℤˣ, ∃ f ∈ ℱ, ∀ x : S, γ ≤ ((y x : ℤ) : ℝ) * (f x.1 - r x) := Iff.rfl
+      ∃ r : S → ℝ, ∀ y : S → ℤˣ, ∃ f ∈ ℱ, ∀ x : S, γ ≤ ((y x : ℤ) : ℝ) * (f x.val - r x) := Iff.rfl
 
 /-- Witness-attained $\gamma$-fat-shattering dimension $\mathrm{fat}_\gamma(\mathcal{F}) \in
 \mathbb{N}_\infty$. -/
@@ -88,11 +93,11 @@ lemma fatShatteringDim_def (γ : ℝ) (ℱ : Set (α → ℝ)) :
 /-- Minimax shattering margin $M(\mathcal{F}, S) \in [-\infty, +\infty]$ of $\mathcal{F}$ on a
 finite subset $S \subseteq \alpha$. -/
 @[expose] def fatShatterMargin (ℱ : Set (α → ℝ)) (S : Finset α) : EReal :=
-  ⨆ r : S → ℝ, ⨅ y : S → ℤˣ, ⨆ f ∈ ℱ, ⨅ x : S, (((y x : ℤ) : ℝ) * (f x.1 - r x) : EReal)
+  ⨆ r : S → ℝ, ⨅ y : S → ℤˣ, ⨆ f ∈ ℱ, ⨅ x : S, (((y x : ℤ) : ℝ) * (f x.val - r x) : EReal)
 
 lemma fatShatterMargin_def (ℱ : Set (α → ℝ)) (S : Finset α) :
     fatShatterMargin ℱ S =
-      ⨆ r : S → ℝ, ⨅ y : S → ℤˣ, ⨆ f ∈ ℱ, ⨅ x : S, (((y x : ℤ) : ℝ) * (f x.1 - r x) : EReal) :=
+      ⨆ r : S → ℝ, ⨅ y : S → ℤˣ, ⨆ f ∈ ℱ, ⨅ x : S, (((y x : ℤ) : ℝ) * (f x.val - r x) : EReal) :=
   rfl
 
 /-- Supremum $\gamma$-fat-shattering $M(\mathcal{F}, S) \ge \gamma$ of a finite subset
@@ -119,15 +124,15 @@ lemma supFatShatteringDim_def (γ : ℝ) (ℱ : Set (α → ℝ)) :
 /-- Infinite-set $\gamma$-fat-shattering of an infinite subset $A \subseteq \alpha$ by
 $\mathcal{F} \subseteq (\alpha \to \mathbb{R})$. -/
 @[expose] def FatShattersInfinite (ℱ : Set (α → ℝ)) (γ : ℝ) (A : Set α) : Prop :=
-  A.Infinite ∧ ∃ r : A → ℝ, ∀ y : A → ℤˣ, ∃ f ∈ ℱ, ∀ x : A, γ ≤ ((y x : ℤ) : ℝ) * (f x.1 - r x)
+  A.Infinite ∧ ∃ r : A → ℝ, ∀ y : A → ℤˣ, ∃ f ∈ ℱ, ∀ x : A, γ ≤ ((y x : ℤ) : ℝ) * (f x.val - r x)
 
 lemma fatShattersInfinite_def (ℱ : Set (α → ℝ)) (γ : ℝ) (A : Set α) :
     FatShattersInfinite ℱ γ A = (A.Infinite ∧
-      ∃ r : A → ℝ, ∀ y : A → ℤˣ, ∃ f ∈ ℱ, ∀ x : A, γ ≤ ((y x : ℤ) : ℝ) * (f x.1 - r x)) := rfl
+      ∃ r : A → ℝ, ∀ y : A → ℤˣ, ∃ f ∈ ℱ, ∀ x : A, γ ≤ ((y x : ℤ) : ℝ) * (f x.val - r x)) := rfl
 
 theorem fatShattersInfinite_iff {ℱ : Set (α → ℝ)} {γ : ℝ} {A : Set α} :
     FatShattersInfinite ℱ γ A ↔ A.Infinite ∧
-      ∃ r : A → ℝ, ∀ y : A → ℤˣ, ∃ f ∈ ℱ, ∀ x : A, γ ≤ ((y x : ℤ) : ℝ) * (f x.1 - r x) := Iff.rfl
+      ∃ r : A → ℝ, ∀ y : A → ℤˣ, ∃ f ∈ ℱ, ∀ x : A, γ ≤ ((y x : ℤ) : ℝ) * (f x.val - r x) := Iff.rfl
 
 end CoreDefs
 
@@ -145,10 +150,10 @@ private lemma abs_units_int_cast_mul (u : ℤˣ) (a : ℝ) : |((u : ℤ) : ℝ) 
 private def equivFinsetMapUniv {β : Type*} {n : ℕ} (emb : Fin n ↪ β) :
     Fin n ≃ (Finset.univ.map emb : Finset β) where
   toFun i := ⟨emb i, Finset.mem_map_of_mem emb (Finset.mem_univ i)⟩
-  invFun s := (Finset.mem_map.mp s.2).choose
+  invFun s := (Finset.mem_map.mp s.property).choose
   left_inv i := emb.injective
     (Finset.mem_map.mp (Finset.mem_map_of_mem emb (Finset.mem_univ i))).choose_spec.2
-  right_inv s := Subtype.ext (Finset.mem_map.mp s.2).choose_spec.2
+  right_inv s := Subtype.ext (Finset.mem_map.mp s.property).choose_spec.2
 
 /-- Enlarging $\mathcal{F} \subseteq \mathcal{G}$ preserves `FatShatters`. -/
 theorem FatShatters.mono_left {ℱ 𝒢 : Set (α → ℝ)} (hsub : ℱ ⊆ 𝒢) {γ : ℝ} {S : Finset α}
@@ -165,9 +170,9 @@ theorem FatShatters.mono_subset {ℱ : Set (α → ℝ)} {γ : ℝ} {S' S : Fins
     (h : FatShatters ℱ γ S) : FatShatters ℱ γ S' := by
   classical
   obtain ⟨r, hr⟩ := h
-  refine ⟨fun x ↦ r ⟨x.1, hsub x.2⟩, fun y' ↦ ?_⟩
-  obtain ⟨f, hf, hfx⟩ := hr (fun x ↦ if hx : x.1 ∈ S' then y' ⟨x.1, hx⟩ else 1)
-  exact ⟨f, hf, fun x ↦ by simpa [x.2] using hfx ⟨x.1, hsub x.2⟩⟩
+  refine ⟨fun x ↦ r ⟨x.val, hsub x.property⟩, fun y' ↦ ?_⟩
+  obtain ⟨f, hf, hfx⟩ := hr (fun x ↦ if hx : x.val ∈ S' then y' ⟨x.val, hx⟩ else 1)
+  exact ⟨f, hf, fun x ↦ by simpa [x.property] using hfx ⟨x.val, hsub x.property⟩⟩
 
 /-- Monotonicity of `fatShatterMargin` in the function class $\mathcal{F} \subseteq \mathcal{G}$. -/
 theorem fatShatterMargin_mono {ℱ 𝒢 : Set (α → ℝ)} (hsub : ℱ ⊆ 𝒢) (S : Finset α) :
@@ -178,10 +183,10 @@ theorem fatShatterMargin_mono {ℱ 𝒢 : Set (α → ℝ)} (hsub : ℱ ⊆ 𝒢
 theorem fatShatterMargin_anti_subset {ℱ : Set (α → ℝ)} {S' S : Finset α} (hsub : S' ⊆ S) :
     fatShatterMargin ℱ S ≤ fatShatterMargin ℱ S' := by
   classical
-  refine iSup_le fun r ↦ le_iSup_of_le (fun x ↦ r ⟨x.1, hsub x.2⟩) <| le_iInf fun y' ↦ ?_
-  let y : S → ℤˣ := fun x ↦ if hx : x.1 ∈ S' then y' ⟨x.1, hx⟩ else 1
+  refine iSup_le fun r ↦ le_iSup_of_le (fun x ↦ r ⟨x.val, hsub x.property⟩) <| le_iInf fun y' ↦ ?_
+  let y : S → ℤˣ := fun x ↦ if hx : x.val ∈ S' then y' ⟨x.val, hx⟩ else 1
   refine iInf_le_of_le y <| iSup₂_mono fun f _ ↦ le_iInf fun x' ↦ ?_
-  exact iInf_le_of_le ⟨x'.1, hsub x'.2⟩ (by simp [y, x'.2])
+  exact iInf_le_of_le ⟨x'.val, hsub x'.property⟩ (by simp [y, x'.property])
 
 /-- Enlarging $\mathcal{F} \subseteq \mathcal{G}$ preserves `SupFatShatters`. -/
 theorem SupFatShatters.mono_left {ℱ 𝒢 : Set (α → ℝ)} (hsub : ℱ ⊆ 𝒢) {γ : ℝ} {S : Finset α}
@@ -295,7 +300,7 @@ theorem supFatShatters_iff_forall_lt {ℱ : Set (α → ℝ)} {γ : ℝ} {S : Fi
   rw [fatShatterMargin_def, lt_iSup_iff] at hlt
   obtain ⟨r, hr⟩ := hlt
   refine ⟨r, fun y ↦ ?_⟩
-  have hy : (γ' : EReal) < ⨆ f ∈ ℱ, ⨅ x : S, (((y x : ℤ) : ℝ) * (f x.1 - r x) : EReal) :=
+  have hy : (γ' : EReal) < ⨆ f ∈ ℱ, ⨅ x : S, (((y x : ℤ) : ℝ) * (f x.val - r x) : EReal) :=
     hr.trans_le (iInf_le _ y)
   rw [lt_iSup_iff] at hy; obtain ⟨f, hf⟩ := hy
   rw [lt_iSup_iff] at hf; obtain ⟨hf_mem, hfx⟩ := hf
@@ -306,7 +311,7 @@ nonempty. -/
 theorem fatShatters_empty_iff {ℱ : Set (α → ℝ)} {γ : ℝ} :
     FatShatters ℱ γ ∅ ↔ ℱ.Nonempty :=
   ⟨fun ⟨_, hr⟩ ↦ let ⟨f, hf, _⟩ := hr (fun _ ↦ 1); ⟨f, hf⟩,
-   fun ⟨f, hf⟩ ↦ ⟨fun _ ↦ 0, fun _ ↦ ⟨f, hf, fun x ↦ (Finset.notMem_empty x.1 x.2).elim⟩⟩⟩
+   fun ⟨f, hf⟩ ↦ ⟨fun _ ↦ 0, fun _ ↦ ⟨f, hf, fun x ↦ (Finset.notMem_empty x.val x.property).elim⟩⟩⟩
 
 /-- On the empty function class, `fatShatterMargin ∅ S = ⊥` for every finite set $S$. -/
 @[simp] theorem fatShatterMargin_empty_left (S : Finset α) :
@@ -388,7 +393,7 @@ private lemma injective_of_tuple_fatShatters {m : ℕ} {ℱ : Set (α → ℝ)} 
 private lemma fatShatterMargin_eq_fin_of_equiv {m : ℕ} (ℱ : Set (α → ℝ)) {S : Finset α}
     (e : Fin m ≃ S) : fatShatterMargin ℱ S =
       ⨆ r : Fin m → ℝ, ⨅ y : Fin m → ℤˣ, ⨆ f ∈ ℱ, ⨅ i : Fin m,
-        (((y i : ℤ) : ℝ) * (f (e i).1 - r i) : EReal) := by
+        (((y i : ℤ) : ℝ) * (f (e i).val - r i) : EReal) := by
   rw [fatShatterMargin_def]
   refine (e.arrowCongr (Equiv.refl ℝ)).iSup_comp.symm.trans ?_
   refine iSup_congr fun r ↦ (e.arrowCongr (Equiv.refl ℤˣ)).iInf_comp.symm.trans ?_
@@ -403,7 +408,7 @@ theorem fatShatters_fin_iff {m : ℕ} {ℱ : Set (α → ℝ)} {γ : ℝ} (hγ :
         γ ≤ ((y i : ℤ) : ℝ) * (f (x i) - r i) := by
   refine ⟨fun ⟨S, hcard, r, hr⟩ ↦ ?_, fun ⟨x, r, hr⟩ ↦ ?_⟩
   · let e : Fin m ≃ S := (Fintype.equivFinOfCardEq (by simpa using hcard)).symm
-    refine ⟨fun i ↦ (e i).1, fun i ↦ r (e i), fun y ↦ ?_⟩
+    refine ⟨fun i ↦ (e i).val, fun i ↦ r (e i), fun y ↦ ?_⟩
     obtain ⟨f, hf, hfx⟩ := hr (fun s ↦ y (e.symm s))
     exact ⟨f, hf, fun i ↦ by simpa using hfx (e i)⟩
   · have hinj : Function.Injective x := injective_of_tuple_fatShatters hγ hr
@@ -412,7 +417,7 @@ theorem fatShatters_fin_iff {m : ℕ} {ℱ : Set (α → ℝ)} {γ : ℝ} (hγ :
     refine ⟨Finset.univ.map emb, by simp, fun s ↦ r (e.symm s), fun y ↦ ?_⟩
     obtain ⟨f, hf, hfx⟩ := hr (fun i ↦ y (e i))
     refine ⟨f, hf, fun s ↦ ?_⟩
-    have hs : x (e.symm s) = s.1 := congrArg Subtype.val (e.apply_symm_apply s)
+    have hs : x (e.symm s) = s.val := congrArg Subtype.val (e.apply_symm_apply s)
     simpa [hs] using hfx (e.symm s)
 
 /-- `Fin m` minimax-margin characterization of `SupFatShatters` for $\gamma > 0$, with automatic
@@ -424,7 +429,7 @@ theorem supFatShatters_fin_iff {m : ℕ} {ℱ : Set (α → ℝ)} {γ : ℝ} (h�
           (((y i : ℤ) : ℝ) * (f (x i) - r i) : EReal) := by
   refine ⟨fun ⟨S, hcard, hS⟩ ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
   · let e : Fin m ≃ S := (Fintype.equivFinOfCardEq (by simpa using hcard)).symm
-    exact ⟨fun i ↦ (e i).1, hS.trans_eq (fatShatterMargin_eq_fin_of_equiv ℱ e)⟩
+    exact ⟨fun i ↦ (e i).val, hS.trans_eq (fatShatterMargin_eq_fin_of_equiv ℱ e)⟩
   · have hlt : ((γ / 2 : ℝ) : EReal) <
         ⨆ r : Fin m → ℝ, ⨅ y : Fin m → ℤˣ, ⨆ f ∈ ℱ, ⨅ i : Fin m,
           (((y i : ℤ) : ℝ) * (f (x i) - r i) : EReal) :=
@@ -477,9 +482,9 @@ theorem FatShattersInfinite.fatShatters_finset {ℱ : Set (α → ℝ)} {γ : �
     FatShatters ℱ γ S := by
   classical
   obtain ⟨_, r, hr⟩ := h
-  refine ⟨fun x ↦ r ⟨x.1, hSA x.2⟩, fun yS ↦ ?_⟩
-  obtain ⟨f, hf, hfx⟩ := hr (fun x ↦ if hx : x.1 ∈ S then yS ⟨x.1, hx⟩ else 1)
-  exact ⟨f, hf, fun x ↦ by simpa [x.2] using hfx ⟨x.1, hSA x.2⟩⟩
+  refine ⟨fun x ↦ r ⟨x.val, hSA x.property⟩, fun yS ↦ ?_⟩
+  obtain ⟨f, hf, hfx⟩ := hr (fun x ↦ if hx : x.val ∈ S then yS ⟨x.val, hx⟩ else 1)
+  exact ⟨f, hf, fun x ↦ by simpa [x.property] using hfx ⟨x.val, hSA x.property⟩⟩
 
 /-- Infinite-set $\gamma$-fat-shattering forces `fatShatteringDim γ ℱ = ⊤`. -/
 theorem FatShattersInfinite.fatShatteringDim_eq_top {ℱ : Set (α → ℝ)} {γ : ℝ} {A : Set α}
@@ -503,7 +508,7 @@ theorem FatShatters.pseudoShatters {ℱ : Set (α → ℝ)} {γ : ℝ} {S : Fins
     ∃ (x : Fin S.card → α) (t : Fin S.card → ℝ), PseudoShatters ℱ x t := by
   obtain ⟨r, hr⟩ := h
   let e : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  refine ⟨fun i ↦ (e i).1, fun i ↦ r (e i), fun b ↦ ?_⟩
+  refine ⟨fun i ↦ (e i).val, fun i ↦ r (e i), fun b ↦ ?_⟩
   obtain ⟨f, hf, hfx⟩ := hr (fun s ↦ if b (e.symm s) then 1 else -1)
   refine ⟨f, hf, fun i ↦ ?_⟩
   have hi := hfx (e i); rw [e.symm_apply_apply] at hi
@@ -548,7 +553,7 @@ theorem fatShatterMargin_le_of_eVariationOn_le {α : Type*} [LinearOrder α] {�
   let emb : Fin m ↪o α := S.orderEmbOfFin rfl
   let e : Fin m ≃ S :=
     { toFun := fun i ↦ ⟨emb i, S.orderEmbOfFin_mem rfl i⟩
-      invFun := fun s ↦ ⟨(S.orderIsoOfFin rfl).symm s, ((S.orderIsoOfFin rfl).symm s).2⟩
+      invFun := fun s ↦ ⟨(S.orderIsoOfFin rfl).symm s, ((S.orderIsoOfFin rfl).symm s).isLt⟩
       left_inv := fun i ↦ emb.injective <| Subtype.ext_iff.mp
         ((S.orderIsoOfFin rfl).apply_symm_apply ⟨emb i, S.orderEmbOfFin_mem rfl i⟩)
       right_inv := fun s ↦ Subtype.ext <|
@@ -569,10 +574,10 @@ theorem fatShatterMargin_le_of_eVariationOn_le {α : Type*} [LinearOrder α] {�
   refine iInf_le_of_le y <| iSup₂_le fun f hf ↦ ?_
   have : Nonempty (Fin m) := ⟨⟨0, by omega⟩⟩
   obtain ⟨i₀, _, hi₀⟩ := Finset.univ.exists_mem_eq_inf' Finset.univ_nonempty
-    (fun i : Fin m ↦ ((y i : ℤ) : ℝ) * (f (e i).1 - r i))
-  let c : ℝ := ((y i₀ : ℤ) : ℝ) * (f (e i₀).1 - r i₀)
-  have hc_le : ∀ i : Fin m, c ≤ ((y i : ℤ) : ℝ) * (f (e i).1 - r i) := fun i ↦ by
-    have hinf := Finset.inf'_le (fun j : Fin m ↦ ((y j : ℤ) : ℝ) * (f (e j).1 - r j))
+    (fun i : Fin m ↦ ((y i : ℤ) : ℝ) * (f (e i).val - r i))
+  let c : ℝ := ((y i₀ : ℤ) : ℝ) * (f (e i₀).val - r i₀)
+  have hc_le : ∀ i : Fin m, c ≤ ((y i : ℤ) : ℝ) * (f (e i).val - r i) := fun i ↦ by
+    have hinf := Finset.inf'_le (fun j : Fin m ↦ ((y j : ℤ) : ℝ) * (f (e j).val - r j))
       (Finset.mem_univ i)
     dsimp [c]; linarith
   refine (iInf_le _ i₀).trans (EReal.coe_le_coe_iff.mpr ?_)
@@ -870,7 +875,7 @@ theorem fatShatters_lipschitzWith_unitIntervalPackingFinset {L γ : ℝ} (hL : 0
     simpa using hge
   refine ⟨f, hf_lip, fun s ↦ ?_⟩
   let j : Fin (1 + k) := e.symm s
-  have hs_val : s.1 = emb j := (congrArg Subtype.val (e.apply_symm_apply s)).symm
+  have hs_val : s.val = emb j := (congrArg Subtype.val (e.apply_symm_apply s)).symm
   rw [hs_val, hf_eval j]; dsimp [v]
   rw [e.apply_symm_apply, sub_zero, ← mul_assoc, units_int_cast_mul_self, one_mul]
 
@@ -904,7 +909,7 @@ theorem eVariationOn_univ_unitInterval_le_of_lipschitzWith {L : ℝ} (hL : 0 ≤
         rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sub_nonneg.mpr (hu (Nat.le_succ i))]
     _ = Lnn * ENNReal.ofReal ((u n : ℝ) - (u 0 : ℝ)) := by
         rw [Finset.sum_range_sub (fun i ↦ (u i : ℝ))]
-    _ ≤ Lnn * ENNReal.ofReal 1 := by gcongr; linarith [(u n).2.2, (u 0).2.1]
+    _ ≤ Lnn * ENNReal.ofReal 1 := by gcongr; linarith [(u n).property.2, (u 0).property.1]
     _ = ENNReal.ofReal L := by
         rw [ENNReal.ofReal_one, mul_one, ENNReal.ofReal_eq_coe_nnreal hL]; rfl
 

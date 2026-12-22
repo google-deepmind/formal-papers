@@ -58,6 +58,8 @@ constructions:
   Proc. London Math. Soc. (3) 68 (1994), 449–476, DOI: `10.1112/plms/s3-68.3.449`.
 - N. Hindman and R. McCutcheon, *VIP systems in partial semigroups*, Discrete Math. 240 (2001),
   45–70, DOI: `10.1016/s0012-365x(00)00385-x`.
+* Pintu Debnath, Sayan Goswami, Sourav Kanti Patra, *Dynamical characterization of central sets
+  in adequate partial semigroups*, arXiv:2406.16918 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

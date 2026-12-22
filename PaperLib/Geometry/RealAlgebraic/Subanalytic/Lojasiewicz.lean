@@ -50,6 +50,11 @@ sharpness of both the subanalyticity and compactness hypotheses.
   `PaperLib.Subanalytic.not_isSubanalyticMap_cauchyFlatExp`,
   `PaperLib.Subanalytic.not_exists_lojasiewicz_comparison_unbounded_ratFun`:
   sharpness of subanalyticity and compactness hypotheses.
+
+## References
+
+* Louis Shuo Wang, *Introduction to Exact Penalization for Mathematical Programming with
+  Equilibrium Constraints*, arXiv:2605.00387 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

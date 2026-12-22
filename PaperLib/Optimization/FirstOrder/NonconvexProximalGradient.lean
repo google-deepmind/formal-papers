@@ -95,6 +95,12 @@ under standard Lean axioms:
   `Optimization.exists_nonconvex_proxGradIter_witness`,
   `Optimization.proxGradIter_large_step_counterexample`:
   nonconvex capped-quadratic witness and large-step divergence counterexample.
+
+## References
+
+* Zih-Syuan Huang, Ching-pei Lee, *Regularized Adaptive Momentum Dual Averaging with an
+  Efficient Inexact Subproblem Solver for Training Structured Neural Network*, arXiv:2403.14398
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -8,6 +8,7 @@ module
 public import PaperLib.NumberTheory.SelbergZeta.Defs
 public import PaperLib.NumberTheory.LSeries.SelbergZeta.ResolventInjective
 import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Spectral Decomposition and Parseval Resolvent Trace Identity for `Γ \ ℍ`
@@ -33,6 +34,8 @@ compact self-adjoint injective automorphic resolvent operator `resolventOp Γ h2
   Lecture Notes in Mathematics **548**, Springer (1976), Chapter 1.
 - A. Selberg, *Harmonic analysis and discontinuous groups in weakly symmetric Riemannian spaces
   with applications to Dirichlet series*, J. Indian Math. Soc. (N.S.) **20** (1956), 47–87.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -529,21 +532,21 @@ theorem exists_automorphicSpectrum (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsi
     obtain ⟨δ, hδ, hgap⟩ := hex_gap
     refine Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun i ↦ ?_)
       ((hsum_hs.comp_injective Subtype.val_injective).mul_left ((1 + 2 / δ) ^ 2))
-    have hli : δ ≤ lam i.1 := hgap i.1 i.2
-    have hli_pos : 0 < lam i.1 := lt_of_lt_of_le hδ hli
-    have hle : (lam i.1)⁻¹ ≤ (1 + 2 / δ) * (lam i.1 + 2)⁻¹ := by
-      have h1 : lam i.1 + 2 ≤ (1 + 2 / δ) * lam i.1 := by
-        have h2' : 2 ≤ (2 / δ) * lam i.1 := by
+    have hli : δ ≤ lam i.val := hgap i.val i.property
+    have hli_pos : 0 < lam i.val := lt_of_lt_of_le hδ hli
+    have hle : (lam i.val)⁻¹ ≤ (1 + 2 / δ) * (lam i.val + 2)⁻¹ := by
+      have h1 : lam i.val + 2 ≤ (1 + 2 / δ) * lam i.val := by
+        have h2' : 2 ≤ (2 / δ) * lam i.val := by
           rw [div_mul_eq_mul_div, le_div_iff₀ hδ]
           linarith
         linarith
-      rw [inv_le_iff_one_le_mul₀ hli_pos, mul_assoc, mul_comm ((lam i.1 + 2)⁻¹), ← mul_assoc]
+      rw [inv_le_iff_one_le_mul₀ hli_pos, mul_assoc, mul_comm ((lam i.val + 2)⁻¹), ← mul_assoc]
       rw [← div_eq_mul_inv, one_le_div (by linarith)]
       exact h1
     calc
-      (lam i.1)⁻¹ ^ 2 ≤ ((1 + 2 / δ) * (lam i.1 + 2)⁻¹) ^ 2 :=
+      (lam i.val)⁻¹ ^ 2 ≤ ((1 + 2 / δ) * (lam i.val + 2)⁻¹) ^ 2 :=
         pow_le_pow_left₀ (inv_nonneg.2 hli_pos.le) hle 2
-      _ = (1 + 2 / δ) ^ 2 * ((lam i.1 + 2)⁻¹) ^ 2 := mul_pow _ _ 2
+      _ = (1 + 2 / δ) ^ 2 * ((lam i.val + 2)⁻¹) ^ 2 := mul_pow _ _ 2
   -- Step 7: Parseval resolvent trace identity for `1 < s < a`.
   have htrace : ∀ {s a : ℝ} (hs : 1 < s) (ha : 1 < a) (hsa : s < a),
       Summable (fun i : S ↦ (lam i + s * (s - 1))⁻¹ - (lam i + a * (a - 1))⁻¹) ∧
@@ -653,7 +656,8 @@ theorem exists_automorphicSpectrum (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsi
         rw [lintegral_const_mul _
           ((((Lp.stronglyMeasurable (b i)).measurable.norm).pow_const 2).ennreal_ofReal)]
         have hbi_norm : ∫⁻ z, ENNReal.ofReal (‖b i z‖ ^ 2) ∂μF = 1 := by
-          have h1 := enorm_sq_Lp_eq_lintegral (b i)
+          have h1 : ‖b i‖ₑ ^ 2 = ∫⁻ z, ‖b i z‖ₑ ^ 2 ∂μF := by
+            rw [Lp.eNorm_def, eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable _)]
           rw [← ofReal_norm, b.orthonormal.1 i, ENNReal.ofReal_one, one_pow] at h1
           rw [h1]
           refine lintegral_congr fun z ↦ ?_

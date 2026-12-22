@@ -52,6 +52,11 @@ plurisubharmonic functions on complex normed spaces:
 * `Complex.exists_add_norm_sq_isPlurisubharmonicOn_of_innerProductSpace`,
   `Complex.exists_add_norm_sq_isPlurisubharmonicOn`: quadratic Levi compensation for compactly
   supported `C²` functions on complex inner product spaces and `EuclideanSpace ℂ (Fin n)`.
+
+## References
+
+* Tianlong Yu, *On the log-hyperconvexity index of pseudoconvex H$\ddot{o}$lder domains in
+  $\mathbb{C}^n$*, arXiv:2402.05047 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter InnerProductSpace MeasureTheory Metric Set

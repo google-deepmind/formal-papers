@@ -86,6 +86,8 @@ its Newton polygon, proved unconditionally under standard Lean axioms (`propext`
   Multidimensional Determinants*, Birkhäuser, Boston, 1994, `doi:10.1007/978-0-8176-4771-1`.
 * D. Maclagan and B. Sturmfels, *Introduction to Tropical Geometry*, Graduate Studies in
   Mathematics, Vol. 161, Amer. Math. Soc., 2015, `doi:10.1090/gsm/161`.
+* Ayan Banerjee, Rimika Jaiswal, Madhusudan Manjunath, Awadhesh Narayan, *A Tropical Geometric
+  Approach To Exceptional Points*, arXiv:2301.13485 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -998,7 +1000,7 @@ private lemma tropicalLine_spec :
   have hcoeff : ∀ u : Fin 2 →₀ ℕ,
       p.coeff u = if u = 0 ∨ u = Finsupp.single 0 1 ∨ u = Finsupp.single 1 1 then 1 else 0 := by
     intro u
-    simp only [p, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, ← C_1, coeff_C,
+    simp only [p, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, ← C_1, coeff_C,
       coeff_X]
     split_ifs <;> simp_all [eq_comm]
   refine ⟨fun h0 ↦ by

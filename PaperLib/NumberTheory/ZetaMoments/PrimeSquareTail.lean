@@ -14,7 +14,8 @@ import Mathlib.NumberTheory.Chebyshev
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Formula
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDerivNearOne
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Conditional Prime-Square Tail Truncation on the Critical Line
@@ -36,6 +37,11 @@ summation by parts.
   `∑_{min(√x, log T) < p ≤ √x} p^{-(1 + 2it)}` for `2 ≤ x ≤ T^2` and `t ∈ [T, 2 * T]`.
 - `RiemannZeta.exists_norm_sum_prime_inv_sq_tail_le_of_rh_nonvacuous`: intended-domain
   non-vacuity check exhibiting both nonempty and empty filter instances.
+
+## References
+
+* Tingyu Tao, *Optimization of the Implicit Constant for Upper Bounds for Moments of the Riemann
+  zeta Function*, arXiv:2407.20023 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -50,7 +56,7 @@ namespace RiemannZeta
 private lemma ten_le_exp_ten : (10 : ℝ) ≤ Real.exp 10 := by
   have he1 : (2 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   have h2p : (2 : ℝ) ^ 10 < Real.exp 1 ^ 10 := pow_lt_pow_left₀ he1 (by norm_num) (by norm_num)
-  rw [show Real.exp 10 = Real.exp 1 ^ 10 by rw [← Real.exp_nat_mul]; norm_num]
+  rw [show Real.exp 10 = Real.exp 1 ^ 10 by rw [← Real.exp_natCast_mul]; norm_num]
   linarith [show (10 : ℝ) ≤ (2 : ℝ) ^ 10 by norm_num]
 
 private lemma ten_le_log_of_exp_ten_le {T : ℝ} (hT : Real.exp 10 ≤ T) : 10 ≤ Real.log T := by
@@ -1046,12 +1052,12 @@ private lemma log_pow_ten_lt_self_of_exp_hundred {T : ℝ} (hT : Real.exp 100 �
   have h3 : (Real.log T) ^ 10 < (20 : ℝ) ^ 10 * Real.exp (Real.log T / 2) := by
     have hpow := pow_lt_pow_left₀ (by linarith : Real.log T < 20 * Real.exp (Real.log T / 20))
       (Real.log_nonneg hT1) (by norm_num : 10 ≠ 0)
-    rw [mul_pow, ← Real.exp_nat_mul] at hpow
+    rw [mul_pow, ← Real.exp_natCast_mul] at hpow
     rwa [show ((10 : ℕ) : ℝ) * (Real.log T / 20) = Real.log T / 2 by push_cast; ring] at hpow
   have h4 : (20 : ℝ) ^ 10 < Real.exp (Real.log T / 2) := by
     have he1 : (2 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
     have he50 : (2 : ℝ) ^ 50 < Real.exp 50 := by
-      rw [show Real.exp 50 = Real.exp 1 ^ 50 by rw [← Real.exp_nat_mul]; norm_num]
+      rw [show Real.exp 50 = Real.exp 1 ^ 50 by rw [← Real.exp_natCast_mul]; norm_num]
       exact pow_lt_pow_left₀ he1 (by norm_num) (by norm_num)
     linarith [Real.exp_le_exp.mpr (by linarith : (50 : ℝ) ≤ Real.log T / 2),
       show (20 : ℝ) ^ 10 < (2 : ℝ) ^ 50 by norm_num]

@@ -6,9 +6,11 @@ module
 
 public import PaperLib.Analysis.Calculus.AdjointSensitivity.FirstOrder
 public import PaperLib.NumericalAnalysis.LinearAlgebra.BlockBidiagonal
-public import PaperLib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.LinearAlgebra.Matrix.Vec
 public import TauCeti.Analysis.Matrix.Normed
+public import TauCeti.LinearAlgebra.Matrix.Vec
+public import TauCeti.Topology.Algebra.Module.Matrix
 
 import PaperLib.Analysis.ODE.ParametricLinear
 import Mathlib.Analysis.Calculus.ContDiff.Comp
@@ -26,14 +28,14 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 This module bridges finite-dimensional coordinate adjoint sensitivity
 (`PaperLib.Analysis.Calculus.AdjointSensitivity.FirstOrder`), matrix vectorization and Kronecker
-products (`PaperLib.LinearAlgebra.Matrix.Kronecker`), and one-level block lower-bidiagonal
-inversion (`PaperLib.Analysis.Numerical.BlockBidiagonal`):
+products (`Mathlib.LinearAlgebra.Matrix.Vec`, `TauCeti.LinearAlgebra.Matrix.Vec`), and one-level
+block lower-bidiagonal inversion (`PaperLib.NumericalAnalysis.LinearAlgebra.BlockBidiagonal`):
 
 1. **Matrix Fréchet calculus**: continuous linear matrix operators
    (`AdjointSensitivity.transposeCLM`, `AdjointSensitivity.vecCLM`,
    `AdjointSensitivity.mulLeftCLM`, `AdjointSensitivity.mulRightCLM`,
-   `AdjointSensitivity.mulLeftRightCLM`, `AdjointSensitivity.mulVecLeftCLM`,
-   `AdjointSensitivity.mulVecRightCLM`) and differentiation rules
+   `AdjointSensitivity.mulLeftRightCLM`, `AdjointSensitivity.mulVecRightCLM`, together with
+   `Matrix.mulVecCLM`) and differentiation rules
    (`AdjointSensitivity.hasFDerivAt_matrix_transpose`,
    `AdjointSensitivity.hasFDerivAt_matrix_mul`, `AdjointSensitivity.hasFDerivAt_matrix_mulVec`,
    `AdjointSensitivity.hasFDerivAt_matrix_vec`, `AdjointSensitivity.hasFDerivAt_matrix_inv`,
@@ -50,6 +52,11 @@ inversion (`PaperLib.Analysis.Numerical.BlockBidiagonal`):
    `Matrix.blockBidiagInv`.
 4. **Non-vacuity witnesses**: `Fin 2` witnesses for vectorized matrix inversion Jacobians and
    block-bidiagonal backward adjoint sweeps.
+
+## References
+
+* Yuan Wu, Sicheng He, *DKFNet: Differentiable Kalman Filter for Field Inversion and Machine
+  Learning*, arXiv:2509.07474 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,19 +181,6 @@ def mulLeftRightCLM (n : Type*) [Fintype n] (P Q : Matrix n n ℝ) :
 @[simp, grind =] lemma mulLeftRightCLM_apply {n : Type*} [Fintype n]
     (P Q X : Matrix n n ℝ) : mulLeftRightCLM n P Q X = P * X * Q := rfl
 
-/-- Continuous linear map realizing matrix-vector multiplication `v ↦ A *ᵥ v`. -/
-def mulVecLeftCLM (m n : Type*) [Fintype n] (A : Matrix m n ℝ) :
-    (n → ℝ) →L[ℝ] (m → ℝ) where
-  toFun v := A *ᵥ v
-  map_add' := Matrix.mulVec_add A
-  map_smul' := Matrix.mulVec_smul A
-  cont := continuous_pi fun i ↦ by
-    change Continuous fun v : n → ℝ ↦ ∑ j : n, A i j * v j
-    fun_prop
-
-@[simp, grind =] lemma mulVecLeftCLM_apply {m n : Type*} [Fintype n]
-    (A : Matrix m n ℝ) (v : n → ℝ) : mulVecLeftCLM m n A v = A *ᵥ v := rfl
-
 /-- Continuous linear map realizing vector-matrix multiplication `A ↦ A *ᵥ v`. -/
 def mulVecRightCLM (m n : Type*) [Fintype n] (v : n → ℝ) :
     Matrix m n ℝ →L[ℝ] (m → ℝ) where
@@ -286,7 +280,7 @@ theorem hasFDerivAt_matrix_mulVec [Finite m] [Fintype n]
     {A' : E →L[ℝ] Matrix m n ℝ} {v' : E →L[ℝ] (n → ℝ)} {x : E}
     (hA : HasFDerivAt A A' x) (hv : HasFDerivAt v v' x) :
     HasFDerivAt (fun y ↦ A y *ᵥ v y)
-      ((mulVecLeftCLM m n (A x)).comp v' + (mulVecRightCLM m n (v x)).comp A') x := by
+      ((A x).mulVecCLM.comp v' + (mulVecRightCLM m n (v x)).comp A') x := by
   cases nonempty_fintype m
   have hv_j (j : n) :
       HasFDerivAt (fun y ↦ v y j)
@@ -295,7 +289,7 @@ theorem hasFDerivAt_matrix_mulVec [Finite m] [Fintype n]
   have hrow (i : m) :
       HasFDerivAt (fun y ↦ (A y *ᵥ v y) i)
         ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : m ↦ ℝ) i).comp
-          ((mulVecLeftCLM m n (A x)).comp v' + (mulVecRightCLM m n (v x)).comp A')) x := by
+          ((A x).mulVecCLM.comp v' + (mulVecRightCLM m n (v x)).comp A')) x := by
     have hterm (j : n) := (matrixEntryCLM_hasFDerivAt hA i j).mul (hv_j j)
     have hsum := HasFDerivAt.fun_sum fun j (_ : j ∈ Finset.univ) ↦ hterm j
     refine hsum.congr_fderiv ?_
@@ -393,17 +387,17 @@ with respect to column-stacked coordinates `Matrix.vecLinearEquiv`:
 `matrixCoordJac f A : Matrix (p × l) (n × m) ℝ`. -/
 noncomputable def matrixCoordJac [DecidableEq n] [DecidableEq m]
     (f : Matrix m n ℝ → Matrix l p ℝ) (A : Matrix m n ℝ) : Matrix (p × l) (n × m) ℝ :=
-  coordJacobian (fun v ↦ (f ((Matrix.vecLinearEquiv ℝ m n).symm v)).vec) A.vec
+  coordJacobian (fun v ↦ (f ((Matrix.vecLinearEquiv ℝ).symm v)).vec) A.vec
 
 lemma matrixCoordJac_def [DecidableEq n] [DecidableEq m]
     (f : Matrix m n ℝ → Matrix l p ℝ) (A : Matrix m n ℝ) :
     matrixCoordJac f A =
-      coordJacobian (fun v ↦ (f ((Matrix.vecLinearEquiv ℝ m n).symm v)).vec) A.vec := rfl
+      coordJacobian (fun v ↦ (f ((Matrix.vecLinearEquiv ℝ).symm v)).vec) A.vec := rfl
 
 @[simp, grind =] lemma matrixCoordJac_apply [DecidableEq n] [DecidableEq m]
     (f : Matrix m n ℝ → Matrix l p ℝ) (A : Matrix m n ℝ) (ij : p × l) (kl : n × m) :
     matrixCoordJac f A ij kl =
-      fderiv ℝ (fun v ↦ (f ((Matrix.vecLinearEquiv ℝ m n).symm v)).vec ij) A.vec
+      fderiv ℝ (fun v ↦ (f ((Matrix.vecLinearEquiv ℝ).symm v)).vec ij) A.vec
         (Pi.single kl 1) := rfl
 
 /-- Coordinate Jacobian of a matrix-to-vector function `f : Matrix m n ℝ → (l → ℝ)`
@@ -411,39 +405,34 @@ with respect to column-stacked coordinates `Matrix.vecLinearEquiv`:
 `matrixVecActionJac f A : Matrix l (n × m) ℝ`. -/
 noncomputable def matrixVecActionJac [DecidableEq n] [DecidableEq m]
     (f : Matrix m n ℝ → (l → ℝ)) (A : Matrix m n ℝ) : Matrix l (n × m) ℝ :=
-  coordJacobian (fun v ↦ f ((Matrix.vecLinearEquiv ℝ m n).symm v)) A.vec
+  coordJacobian (fun v ↦ f ((Matrix.vecLinearEquiv ℝ).symm v)) A.vec
 
 lemma matrixVecActionJac_def [DecidableEq n] [DecidableEq m]
     (f : Matrix m n ℝ → (l → ℝ)) (A : Matrix m n ℝ) :
     matrixVecActionJac f A =
-      coordJacobian (fun v ↦ f ((Matrix.vecLinearEquiv ℝ m n).symm v)) A.vec := rfl
+      coordJacobian (fun v ↦ f ((Matrix.vecLinearEquiv ℝ).symm v)) A.vec := rfl
 
 @[simp, grind =] lemma matrixVecActionJac_apply [DecidableEq n] [DecidableEq m]
     (f : Matrix m n ℝ → (l → ℝ)) (A : Matrix m n ℝ) (i : l) (kl : n × m) :
     matrixVecActionJac f A i kl =
-      fderiv ℝ (fun v ↦ f ((Matrix.vecLinearEquiv ℝ m n).symm v) i) A.vec (Pi.single kl 1) := rfl
+      fderiv ℝ (fun v ↦ f ((Matrix.vecLinearEquiv ℝ).symm v) i) A.vec (Pi.single kl 1) := rfl
 
 end VectorizedDefs
 
 /-- Continuous linear equivalence inverse unstacking `n × m → ℝ` into `Matrix m n ℝ`. -/
 def vecSymmCLM (m n : Type*) : (n × m → ℝ) →L[ℝ] Matrix m n ℝ where
-  toLinearMap := (Matrix.vecLinearEquiv ℝ m n).symm.toLinearMap
+  toLinearMap := (Matrix.vecLinearEquiv ℝ).symm.toLinearMap
   cont := continuous_pi fun i ↦ continuous_pi fun j ↦ by
     simpa [Matrix.vecLinearEquiv_symm_apply] using continuous_apply (j, i)
 
 @[simp, grind =] lemma vecSymmCLM_apply {m n : Type*} (v : n × m → ℝ) :
-    vecSymmCLM m n v = (Matrix.vecLinearEquiv ℝ m n).symm v := rfl
-
-private lemma vec_vecLinearEquiv_symm {m n : Type*} (v : n × m → ℝ) :
-    ((Matrix.vecLinearEquiv ℝ m n).symm v).vec = v := by
-  ext ⟨j, i⟩
-  exact Matrix.vecLinearEquiv_symm_apply v i j
+    vecSymmCLM m n v = (Matrix.vecLinearEquiv ℝ).symm v := rfl
 
 private lemma hasFDerivAt_comp_vecSymm {m n : Type*}
     {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G]
     {f : Matrix m n ℝ → G} {L : Matrix m n ℝ →L[ℝ] G} {v : n × m → ℝ}
-    (hf : HasFDerivAt f L ((Matrix.vecLinearEquiv ℝ m n).symm v)) :
-    HasFDerivAt (fun w ↦ f ((Matrix.vecLinearEquiv ℝ m n).symm w))
+    (hf : HasFDerivAt f L ((Matrix.vecLinearEquiv ℝ).symm v)) :
+    HasFDerivAt (fun w ↦ f ((Matrix.vecLinearEquiv ℝ).symm w))
       (L.comp (vecSymmCLM m n)) v := by
   refine .of_isLittleOTVS ?_
   have hcomp := hf.isLittleOTVS.comp_tendsto ((vecSymmCLM m n).continuous.tendsto v)
@@ -473,10 +462,10 @@ theorem matrixCoordJac_of_hasFDerivAt [Finite l] [Fintype m] [Fintype n] [Finite
   cases nonempty_fintype l
   cases nonempty_fintype p
   let g : (n × m → ℝ) → (p × l → ℝ) :=
-    fun v ↦ (f ((Matrix.vecLinearEquiv ℝ m n).symm v)).vec
-  have hsymm : (Matrix.vecLinearEquiv ℝ m n).symm A.vec = A :=
-    Matrix.vecLinearEquiv_symm_vec A
-  have hf' : HasFDerivAt f L ((Matrix.vecLinearEquiv ℝ m n).symm A.vec) := by
+    fun v ↦ (f ((Matrix.vecLinearEquiv ℝ).symm v)).vec
+  have hsymm : (Matrix.vecLinearEquiv ℝ).symm A.vec = A :=
+    Matrix.vecLinearEquiv_symm_vec ℝ A
+  have hf' : HasFDerivAt f L ((Matrix.vecLinearEquiv ℝ).symm A.vec) := by
     rw [hsymm]; exact hf
   have hg_fderiv : HasFDerivAt g ((vecCLM l p).comp (L.comp (vecSymmCLM m n))) A.vec :=
     hasFDerivAt_matrix_vec (hasFDerivAt_comp_vecSymm hf')
@@ -485,7 +474,7 @@ theorem matrixCoordJac_of_hasFDerivAt [Finite l] [Fintype m] [Fintype n] [Finite
     intro v
     rw [coordJacobian_mulVec hg_fderiv.differentiableAt v, hg_fderiv.fderiv]
     simp only [ContinuousLinearMap.comp_apply, vecCLM_apply, vecSymmCLM_apply, hL]
-    have hX := vec_vecLinearEquiv_symm v
+    have hX := Matrix.vec_vecLinearEquiv_symm ℝ v
     conv_rhs => rw [← hX, Matrix.kronecker_mulVec_vec, Matrix.transpose_transpose]
   ext ij kl
   have hsingle := congr_fun (hmul (Pi.single kl 1)) ij
@@ -503,10 +492,10 @@ theorem matrixCoordJac_of_hasFDerivAt_sum [Finite l] [Fintype m] [Fintype n] [Fi
   cases nonempty_fintype l
   cases nonempty_fintype p
   let g : (n × m → ℝ) → (p × l → ℝ) :=
-    fun v ↦ (f ((Matrix.vecLinearEquiv ℝ m n).symm v)).vec
-  have hsymm : (Matrix.vecLinearEquiv ℝ m n).symm A.vec = A :=
-    Matrix.vecLinearEquiv_symm_vec A
-  have hf' : HasFDerivAt f L ((Matrix.vecLinearEquiv ℝ m n).symm A.vec) := by
+    fun v ↦ (f ((Matrix.vecLinearEquiv ℝ).symm v)).vec
+  have hsymm : (Matrix.vecLinearEquiv ℝ).symm A.vec = A :=
+    Matrix.vecLinearEquiv_symm_vec ℝ A
+  have hf' : HasFDerivAt f L ((Matrix.vecLinearEquiv ℝ).symm A.vec) := by
     rw [hsymm]; exact hf
   have hg_fderiv : HasFDerivAt g ((vecCLM l p).comp (L.comp (vecSymmCLM m n))) A.vec :=
     hasFDerivAt_matrix_vec (hasFDerivAt_comp_vecSymm hf')
@@ -516,7 +505,7 @@ theorem matrixCoordJac_of_hasFDerivAt_sum [Finite l] [Fintype m] [Fintype n] [Fi
     rw [coordJacobian_mulVec hg_fderiv.differentiableAt v, hg_fderiv.fderiv]
     simp only [ContinuousLinearMap.comp_apply, vecCLM_apply, vecSymmCLM_apply, hL,
       Matrix.vec_sum, Matrix.sum_mulVec]
-    have hX := vec_vecLinearEquiv_symm v
+    have hX := Matrix.vec_vecLinearEquiv_symm ℝ v
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     conv_rhs => rw [← hX, Matrix.kronecker_mulVec_vec, Matrix.transpose_transpose]
   ext ij kl
@@ -576,10 +565,10 @@ theorem matrixVecActionJac_of_hasFDerivAt [Finite l] [Fintype m] [Fintype n] [Fi
     (hL : ∀ dX, L dX = (P * dX * Q) *ᵥ y) :
     matrixVecActionJac f A = Matrix.rowVecKronecker (Q *ᵥ y) P := by
   cases nonempty_fintype l
-  let g : (n × m → ℝ) → (l → ℝ) := fun v ↦ f ((Matrix.vecLinearEquiv ℝ m n).symm v)
-  have hsymm : (Matrix.vecLinearEquiv ℝ m n).symm A.vec = A :=
-    Matrix.vecLinearEquiv_symm_vec A
-  have hf' : HasFDerivAt f L ((Matrix.vecLinearEquiv ℝ m n).symm A.vec) := by
+  let g : (n × m → ℝ) → (l → ℝ) := fun v ↦ f ((Matrix.vecLinearEquiv ℝ).symm v)
+  have hsymm : (Matrix.vecLinearEquiv ℝ).symm A.vec = A :=
+    Matrix.vecLinearEquiv_symm_vec ℝ A
+  have hf' : HasFDerivAt f L ((Matrix.vecLinearEquiv ℝ).symm A.vec) := by
     rw [hsymm]; exact hf
   have hg_fderiv : HasFDerivAt g (L.comp (vecSymmCLM m n)) A.vec :=
     hasFDerivAt_comp_vecSymm hf'
@@ -588,7 +577,7 @@ theorem matrixVecActionJac_of_hasFDerivAt [Finite l] [Fintype m] [Fintype n] [Fi
     intro v
     rw [coordJacobian_mulVec hg_fderiv.differentiableAt v, hg_fderiv.fderiv]
     simp only [ContinuousLinearMap.comp_apply, vecSymmCLM_apply, hL]
-    have hX := vec_vecLinearEquiv_symm v
+    have hX := Matrix.vec_vecLinearEquiv_symm ℝ v
     conv_rhs => rw [← hX, Matrix.rowVecKronecker_mulVec_vec, Matrix.mulVec_mulVec]
   ext i kl
   have hsingle := congr_fun (hmul (Pi.single kl 1)) i
@@ -601,19 +590,19 @@ theorem coordJacobian_comp_matrixVec [Fintype l] [Finite m] [Finite n] [Fintype 
     [DecidableEq n] [DecidableEq m] [DecidableEq l] [DecidableEq p] [Finite r]
     {f : Matrix m n ℝ → Matrix l p ℝ} {g : (p × l → ℝ) → (r → ℝ)} {A : Matrix m n ℝ}
     (hf : DifferentiableAt ℝ f A) (hg : DifferentiableAt ℝ g (f A).vec) :
-    coordJacobian (fun v ↦ g (f ((Matrix.vecLinearEquiv ℝ m n).symm v)).vec) A.vec =
+    coordJacobian (fun v ↦ g (f ((Matrix.vecLinearEquiv ℝ).symm v)).vec) A.vec =
       coordJacobian g (f A).vec * matrixCoordJac f A := by
   cases nonempty_fintype m
   cases nonempty_fintype n
-  have hsymm : (Matrix.vecLinearEquiv ℝ m n).symm A.vec = A :=
-    Matrix.vecLinearEquiv_symm_vec A
-  have hf' : HasFDerivAt f (fderiv ℝ f ((Matrix.vecLinearEquiv ℝ m n).symm A.vec))
-      ((Matrix.vecLinearEquiv ℝ m n).symm A.vec) := by
+  have hsymm : (Matrix.vecLinearEquiv ℝ).symm A.vec = A :=
+    Matrix.vecLinearEquiv_symm_vec ℝ A
+  have hf' : HasFDerivAt f (fderiv ℝ f ((Matrix.vecLinearEquiv ℝ).symm A.vec))
+      ((Matrix.vecLinearEquiv ℝ).symm A.vec) := by
     rw [hsymm]; exact hf.hasFDerivAt
   have hf_vec : DifferentiableAt ℝ
-      (fun v ↦ (f ((Matrix.vecLinearEquiv ℝ m n).symm v)).vec) A.vec :=
+      (fun v ↦ (f ((Matrix.vecLinearEquiv ℝ).symm v)).vec) A.vec :=
     (hasFDerivAt_matrix_vec (hasFDerivAt_comp_vecSymm hf')).differentiableAt
-  have hg' : DifferentiableAt ℝ g (f ((Matrix.vecLinearEquiv ℝ m n).symm A.vec)).vec := by
+  have hg' : DifferentiableAt ℝ g (f ((Matrix.vecLinearEquiv ℝ).symm A.vec)).vec := by
     rw [hsymm]; exact hg
   have hcomp := coordJacobian_comp hf_vec hg'
   rw [hsymm] at hcomp
@@ -626,11 +615,11 @@ theorem matrixVecActionJac_comp [Fintype l] [Finite m] [Finite n] [Fintype p]
     {f : Matrix m n ℝ → Matrix l p ℝ} {g : Matrix l p ℝ → (r → ℝ)} {A : Matrix m n ℝ}
     (hf : DifferentiableAt ℝ f A) (hg : DifferentiableAt ℝ g (f A)) :
     matrixVecActionJac (fun X ↦ g (f X)) A = matrixVecActionJac g (f A) * matrixCoordJac f A := by
-  let gv : (p × l → ℝ) → (r → ℝ) := fun w ↦ g ((Matrix.vecLinearEquiv ℝ l p).symm w)
-  have hsymm_fA : (Matrix.vecLinearEquiv ℝ l p).symm (f A).vec = f A :=
-    Matrix.vecLinearEquiv_symm_vec (f A)
-  have hg' : HasFDerivAt g (fderiv ℝ g ((Matrix.vecLinearEquiv ℝ l p).symm (f A).vec))
-      ((Matrix.vecLinearEquiv ℝ l p).symm (f A).vec) := by
+  let gv : (p × l → ℝ) → (r → ℝ) := fun w ↦ g ((Matrix.vecLinearEquiv ℝ).symm w)
+  have hsymm_fA : (Matrix.vecLinearEquiv ℝ).symm (f A).vec = f A :=
+    Matrix.vecLinearEquiv_symm_vec ℝ (f A)
+  have hg' : HasFDerivAt g (fderiv ℝ g ((Matrix.vecLinearEquiv ℝ).symm (f A).vec))
+      ((Matrix.vecLinearEquiv ℝ).symm (f A).vec) := by
     rw [hsymm_fA]; exact hg.hasFDerivAt
   have hgv : DifferentiableAt ℝ gv (f A).vec :=
     (hasFDerivAt_comp_vecSymm hg').differentiableAt

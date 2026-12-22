@@ -37,6 +37,11 @@ $T_D$ space if and only if `A ↦ Opens.inducedSublocale A` embeds `Set X` order
 - `TopologicalSpace.instIsTDSpaceProp`, `TopologicalSpace.not_t1Space_prop`,
   `TopologicalSpace.not_isTDSpace_top_bool`: positive and negative `[Nontrivial]` witnesses on
   Sierpiński space `Prop` and indiscrete `Bool`.
+
+## References
+
+* Igor Arrieta, *Joins of closed sublocales are not always a coframe*, arXiv:2510.00987 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

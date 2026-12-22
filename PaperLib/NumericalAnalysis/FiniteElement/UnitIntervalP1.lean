@@ -12,7 +12,8 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 
 /-!
 # One-Dimensional Dirichlet Sine Basis and Uniform-Mesh `P_1` Finite Elements on `(0, 1)`
@@ -267,63 +268,33 @@ theorem dirichletSineBasis_repr_apply (f : UnitIntervalL2) (k : ℕ) :
     dirichletSineBasis.repr f k = ⟪dirichletSineL2 k, f⟫ := by
   rw [HilbertBasis.repr_apply_apply, dirichletSineBasis_apply]
 
-private lemma invEigenvalue_mul_sq_le (x : lp (fun _ : ℕ ↦ ℝ) 2) (k : ℕ) :
-    ‖(dirichletEigenvalue k)⁻¹ * x k‖ ^ 2 ≤ ((Real.pi ^ 2)⁻¹) ^ 2 * ‖x k‖ ^ 2 := by
-  have hnorm : ‖(dirichletEigenvalue k)⁻¹ * x k‖ ≤ (Real.pi ^ 2)⁻¹ * ‖x k‖ := by
-    rw [norm_mul, Real.norm_of_nonneg (inv_nonneg.mpr (dirichletEigenvalue_pos k).le)]
-    exact mul_le_mul_of_nonneg_right
-      (inv_anti₀ (sq_pos_of_pos Real.pi_pos) (dirichletEigenvalue_ge_pi_sq k)) (norm_nonneg _)
-  simpa only [mul_pow] using pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-
-private lemma memℓp_invEigenvalue (x : lp (fun _ : ℕ ↦ ℝ) 2) :
-    Memℓp (fun k ↦ (dirichletEigenvalue k)⁻¹ * x k) 2 := by
-  have hx2 : Summable fun k ↦ ‖x k‖ ^ 2 := by
-    simpa using (lp.memℓp x).summable (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)
-  refine memℓp_gen (by
-    simpa using Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _)
-      (invEigenvalue_mul_sq_le x) (hx2.mul_left _))
-
-private def invEigenvalueLpCLM : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 :=
-  LinearMap.mkContinuous
-    { toFun := fun x ↦ ⟨fun k ↦ (dirichletEigenvalue k)⁻¹ * x k, memℓp_invEigenvalue x⟩
-      map_add' := fun x y ↦ lp.ext (funext fun k ↦ by
-        change (dirichletEigenvalue k)⁻¹ * (x k + y k) = _ + _; ring)
-      map_smul' := fun r x ↦ lp.ext (funext fun k ↦ by
-        change (dirichletEigenvalue k)⁻¹ * (r * x k) = r * _; ring) }
-    (Real.pi ^ 2)⁻¹ fun x ↦ by
-      have h2 : (0 : ℝ) < (2 : ENNReal).toReal := by norm_num
-      have hx2 : Summable fun k ↦ ‖x k‖ ^ 2 := by simpa using (lp.memℓp x).summable h2
-      have hnorm_sq : ∀ y : lp (fun _ : ℕ ↦ ℝ) 2, ‖y‖ ^ 2 = ∑' k, ‖y k‖ ^ 2 := fun y ↦ by
-        simpa using lp.norm_rpow_eq_tsum h2 y
-      refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
-      rw [hnorm_sq, mul_pow, hnorm_sq, ← tsum_mul_left]
-      exact (Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (invEigenvalue_mul_sq_le x)
-        (hx2.mul_left _)).tsum_le_tsum (invEigenvalue_mul_sq_le x) (hx2.mul_left _)
+private lemma memℓp_invDirichletEigenvalue :
+    Memℓp (fun k : ℕ ↦ (dirichletEigenvalue k)⁻¹) ⊤ :=
+  memℓp_infty_iff.mpr ⟨(Real.pi ^ 2)⁻¹, by
+    rintro _ ⟨k, rfl⟩
+    dsimp only
+    rw [Real.norm_of_nonneg (inv_nonneg.mpr (dirichletEigenvalue_pos k).le)]
+    exact inv_anti₀ (sq_pos_of_pos Real.pi_pos) (dirichletEigenvalue_ge_pi_sq k)⟩
 
 /-- The continuous inverse Dirichlet Laplacian `Λ⁻¹ : L^2((0, 1)) →L[ℝ] L^2((0, 1))`, acting
 diagonally on the sine basis by `Λ⁻¹ e_k = λ_k⁻¹ e_k`. -/
 def dirichletLaplacianInv : UnitIntervalL2 →L[ℝ] UnitIntervalL2 :=
-  dirichletSineBasis.repr.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
-    (invEigenvalueLpCLM.comp
-      dirichletSineBasis.repr.toContinuousLinearEquiv.toContinuousLinearMap)
+  dirichletSineBasis.diagonal
+    ⟨fun k ↦ (dirichletEigenvalue k)⁻¹, memℓp_invDirichletEigenvalue⟩
 
 /-- Spectral coordinate formula for `MeasureTheory.dirichletLaplacianInv`. -/
 @[simp, grind =]
 theorem dirichletSineBasis_repr_dirichletLaplacianInv (f : UnitIntervalL2) (k : ℕ) :
     dirichletSineBasis.repr (dirichletLaplacianInv f) k =
-      (dirichletEigenvalue k)⁻¹ * dirichletSineBasis.repr f k := by
-  change (dirichletSineBasis.repr (dirichletSineBasis.repr.symm
-    (invEigenvalueLpCLM (dirichletSineBasis.repr f)))) k = _
-  rw [LinearIsometryEquiv.apply_symm_apply]; rfl
+      (dirichletEigenvalue k)⁻¹ * dirichletSineBasis.repr f k :=
+  dirichletSineBasis.repr_diagonal _ f k
 
 /-- Action of `MeasureTheory.dirichletLaplacianInv` on the `k`-th Dirichlet sine mode. -/
 @[simp, grind =]
 theorem dirichletLaplacianInv_dirichletSineL2 (k : ℕ) :
     dirichletLaplacianInv (dirichletSineL2 k) = (dirichletEigenvalue k)⁻¹ • dirichletSineL2 k := by
-  refine dirichletSineBasis.repr.injective (lp.ext (funext fun j ↦ ?_))
-  rw [dirichletSineBasis_repr_dirichletLaplacianInv, map_smul, lp.coeFn_smul, Pi.smul_apply,
-    smul_eq_mul, dirichletSineBasis_repr_apply, inner_dirichletSineL2]
-  by_cases hjk : j = k <;> simp [hjk]
+  rw [← dirichletSineBasis_apply, dirichletLaplacianInv, HilbertBasis.diagonal_apply_self]
+  rfl
 
 /-! ### Uniform-Mesh `P_1` Finite Element Subspace `V_N ⊆ L^2((0, 1))` -/
 
@@ -331,15 +302,15 @@ theorem dirichletLaplacianInv_dirichletSineL2 (k : ℕ) :
 embedded in `UnitIntervalL2`. -/
 def unitP1HatL2 (N : ℕ) (j : Fin N) : UnitIntervalL2 :=
   (memLp_unitInterval_of_continuousOn
-    (Real.continuous_hatBasisFun 0 1 (N + 1) (j.1 + 1)).continuousOn).toLp
-    (Real.hatBasisFun 0 1 (N + 1) (j.1 + 1))
+    (Real.continuous_hatBasisFun 0 1 (N + 1) (j.val + 1)).continuousOn).toLp
+    (Real.hatBasisFun 0 1 (N + 1) (j.val + 1))
 
 /-- Definitional unfolding of `MeasureTheory.unitP1HatL2`. -/
 theorem unitP1HatL2_def (N : ℕ) (j : Fin N) :
     unitP1HatL2 N j =
       (memLp_unitInterval_of_continuousOn
-        (Real.continuous_hatBasisFun 0 1 (N + 1) (j.1 + 1)).continuousOn).toLp
-        (Real.hatBasisFun 0 1 (N + 1) (j.1 + 1)) := by rfl
+        (Real.continuous_hatBasisFun 0 1 (N + 1) (j.val + 1)).continuousOn).toLp
+        (Real.hatBasisFun 0 1 (N + 1) (j.val + 1)) := by rfl
 
 private lemma unitMeshStep_eq (N : ℕ) :
     Real.uniformMeshStep 0 1 (N + 1) = 1 / ((N : ℝ) + 1) := by
@@ -418,7 +389,8 @@ private lemma intervalIntegral_linear_cross {a b : ℝ} (hab : a < b) :
 private lemma sum_intervalIntegral_unitMesh (N : ℕ) {f : ℝ → ℝ}
     (hf : IntervalIntegrable f volume 0 1) :
     ∑ m : Fin (N + 1),
-        (∫ x in Real.uniformMeshNode 0 1 (N + 1) m.1..Real.uniformMeshNode 0 1 (N + 1) (m.1 + 1),
+        (∫ x in Real.uniformMeshNode 0 1 (N + 1) m.val..Real.uniformMeshNode 0 1 (N +
+            1) (m.val + 1),
           f x) = ∫ x in (0 : ℝ)..1, f x := by
   have hmem : ∀ r ≤ N + 1, Real.uniformMeshNode 0 1 (N + 1) r ∈ uIcc (0 : ℝ) 1 := fun r hr ↦ by
     rw [uIcc_of_le zero_le_one]
@@ -438,9 +410,9 @@ theorem inner_unitP1HatL2 (N : ℕ) (i j : Fin N) :
     ⟪unitP1HatL2 N i, unitP1HatL2 N j⟫ = Matrix.poissonP1Mass N i j := by
   let xNode := Real.uniformMeshNode 0 1 (N + 1)
   let φ := Real.hatBasisFun 0 1 (N + 1)
-  have hint : IntervalIntegrable (fun x ↦ φ (i.1 + 1) x * φ (j.1 + 1) x) volume 0 1 :=
-    ((Real.continuous_hatBasisFun 0 1 (N + 1) (i.1 + 1)).mul
-      (Real.continuous_hatBasisFun 0 1 (N + 1) (j.1 + 1))).intervalIntegrable 0 1
+  have hint : IntervalIntegrable (fun x ↦ φ (i.val + 1) x * φ (j.val + 1) x) volume 0 1 :=
+    ((Real.continuous_hatBasisFun 0 1 (N + 1) (i.val + 1)).mul
+      (Real.continuous_hatBasisFun 0 1 (N + 1) (j.val + 1))).intervalIntegrable 0 1
   rw [unitP1HatL2_def, unitP1HatL2_def, inner_toLp_unitInterval,
     ← sum_intervalIntegral_unitMesh N hint, Matrix.poissonP1Mass_apply, Matrix.massTridiag_apply]
   have hh := unitMeshStep_eq N
@@ -448,70 +420,74 @@ theorem inner_unitP1HatL2 (N : ℕ) (i j : Fin N) :
   have hlt_cell : ∀ r : ℕ, xNode r < xNode (r + 1) :=
     fun r ↦ Real.uniformMeshNode_strictMono zero_lt_one (Nat.succ_pos N) (Nat.lt_succ_self r)
   have hcell0 : ∀ m : Fin (N + 1),
-      (i.1 + 1 ≠ m.1 ∧ i.1 + 1 ≠ m.1 + 1) ∨ (j.1 + 1 ≠ m.1 ∧ j.1 + 1 ≠ m.1 + 1) →
-      ∫ x in xNode m.1..xNode (m.1 + 1), φ (i.1 + 1) x * φ (j.1 + 1) x = 0 := fun m hm ↦ by
+      (i.val + 1 ≠ m.val ∧ i.val + 1 ≠ m.val + 1) ∨ (j.val + 1 ≠ m.val ∧ j.val + 1 ≠ m.val + 1) →
+      ∫ x in xNode m.val..xNode (m.val + 1), φ (i.val + 1) x * φ (j.val + 1) x = 0 := fun m hm ↦ by
     refine (intervalIntegral.integral_congr fun x hx ↦ ?_).trans intervalIntegral.integral_zero
-    have hx' : x ∈ Icc (xNode m.1) (xNode (m.1 + 1)) := (uIcc_of_le (hlt_cell m.1).le) ▸ hx
+    have hx' : x ∈ Icc (xNode m.val) (xNode (m.val + 1)) := (uIcc_of_le (hlt_cell m.val).le) ▸ hx
     dsimp only [φ]
     rcases hm with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [hatBasisFun_on_cell_other N m.1 (i.1 + 1) h1 h2 hx', zero_mul]
-    · rw [hatBasisFun_on_cell_other N m.1 (j.1 + 1) h1 h2 hx', mul_zero]
-  by_cases hij : i.1 = j.1
+    · rw [hatBasisFun_on_cell_other N m.val (i.val + 1) h1 h2 hx', zero_mul]
+    · rw [hatBasisFun_on_cell_other N m.val (j.val + 1) h1 h2 hx', mul_zero]
+  by_cases hij : i.val = j.val
   · simp only [hij, ↓reduceIte]; have hji : j = i := Fin.ext hij.symm; subst hji
-    let m0 : Fin (N + 1) := ⟨j.1, by omega⟩; let m1 : Fin (N + 1) := ⟨j.1 + 1, by omega⟩
-    have hmne : m0 ≠ m1 := fun h ↦ Nat.ne_of_lt (Nat.lt_succ_self j.1) (congrArg Fin.val h)
+    let m0 : Fin (N + 1) := ⟨j.val, by omega⟩; let m1 : Fin (N + 1) := ⟨j.val + 1, by omega⟩
+    have hmne : m0 ≠ m1 := fun h ↦ Nat.ne_of_lt (Nat.lt_succ_self j.val) (congrArg Fin.val h)
     have hsum : (∑ m : Fin (N + 1),
-          ∫ x in xNode m.1..xNode (m.1 + 1), φ (j.1 + 1) x * φ (j.1 + 1) x) =
-        (∫ x in xNode m0.1..xNode (m0.1 + 1), φ (j.1 + 1) x * φ (j.1 + 1) x) +
-        (∫ x in xNode m1.1..xNode (m1.1 + 1), φ (j.1 + 1) x * φ (j.1 + 1) x) := by
+          ∫ x in xNode m.val..xNode (m.val + 1), φ (j.val + 1) x * φ (j.val + 1) x) =
+        (∫ x in xNode m0.val..xNode (m0.val + 1), φ (j.val + 1) x * φ (j.val + 1) x) +
+        (∫ x in xNode m1.val..xNode (m1.val + 1), φ (j.val + 1) x * φ (j.val + 1) x) := by
       rw [← Finset.sum_subset (Finset.subset_univ ({m0, m1} : Finset (Fin (N + 1))))]
       · exact Finset.sum_pair hmne
       · intro m _ hmn; simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hmn
         exact hcell0 m (Or.inl ⟨fun h ↦ hmn.2 (Fin.ext h.symm),
           fun h ↦ hmn.1 (Fin.ext (Nat.succ.inj h).symm)⟩)
-    have hI0 : ∫ x in xNode m0.1..xNode (m0.1 + 1), φ (j.1 + 1) x * φ (j.1 + 1) x =
+    have hI0 : ∫ x in xNode m0.val..xNode (m0.val + 1), φ (j.val + 1) x * φ (j.val + 1) x =
         Real.uniformMeshStep 0 1 (N + 1) / 3 := by
       refine (intervalIntegral.integral_congr fun x hx ↦ ?_).trans
-        ((intervalIntegral_linear_sq_left (hlt_cell m0.1)).trans
+        ((intervalIntegral_linear_sq_left (hlt_cell m0.val)).trans
           (by rw [Real.uniformMeshNode_succ_sub]))
       dsimp only [φ]
-      rw [show j.1 + 1 = m0.1 + 1 from rfl,
-        hatBasisFun_on_cell_left N m0.1 ((uIcc_of_le (hlt_cell m0.1).le) ▸ hx),
-        ← Real.uniformMeshNode_succ_sub 0 1 (N + 1) m0.1, sq]
-    have hI1 : ∫ x in xNode m1.1..xNode (m1.1 + 1), φ (j.1 + 1) x * φ (j.1 + 1) x =
+      rw [show j.val + 1 = m0.val + 1 from rfl,
+        hatBasisFun_on_cell_left N m0.val ((uIcc_of_le (hlt_cell m0.val).le) ▸ hx),
+        ← Real.uniformMeshNode_succ_sub 0 1 (N + 1) m0.val, sq]
+    have hI1 : ∫ x in xNode m1.val..xNode (m1.val + 1), φ (j.val + 1) x * φ (j.val + 1) x =
         Real.uniformMeshStep 0 1 (N + 1) / 3 := by
       refine (intervalIntegral.integral_congr fun x hx ↦ ?_).trans
-        ((intervalIntegral_linear_sq_right (hlt_cell m1.1)).trans
+        ((intervalIntegral_linear_sq_right (hlt_cell m1.val)).trans
           (by rw [Real.uniformMeshNode_succ_sub]))
       dsimp only [φ]
-      rw [show j.1 + 1 = m1.1 from rfl,
-        hatBasisFun_on_cell_right N m1.1 ((uIcc_of_le (hlt_cell m1.1).le) ▸ hx),
-        ← Real.uniformMeshNode_succ_sub 0 1 (N + 1) m1.1, sq]
-    change ∑ m : Fin (N + 1), ∫ x in xNode m.1..xNode (m.1 + 1), φ (j.1 + 1) x * φ (j.1 + 1) x = _
+      rw [show j.val + 1 = m1.val from rfl,
+        hatBasisFun_on_cell_right N m1.val ((uIcc_of_le (hlt_cell m1.val).le) ▸ hx),
+        ← Real.uniformMeshNode_succ_sub 0 1 (N + 1) m1.val, sq]
+    change ∑ m : Fin (N + 1), ∫ x in xNode m.val..xNode (m.val + 1), φ (j.val +
+        1) x * φ (j.val + 1) x = _
     rw [hsum, hI0, hI1, hh]; field_simp [hN1]; ring
-  · by_cases hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1
+  · by_cases hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val
     · simp only [hij, hadj, ↓reduceIte, mul_one]
-      let m : Fin (N + 1) := ⟨min i.1 j.1 + 1, by omega⟩
+      let m : Fin (N + 1) := ⟨min i.val j.val + 1, by omega⟩
       have hsum : (∑ r : Fin (N + 1),
-            ∫ x in xNode r.1..xNode (r.1 + 1), φ (i.1 + 1) x * φ (j.1 + 1) x) =
-          ∫ x in xNode m.1..xNode (m.1 + 1), φ (i.1 + 1) x * φ (j.1 + 1) x := by
+            ∫ x in xNode r.val..xNode (r.val + 1), φ (i.val + 1) x * φ (j.val + 1) x) =
+          ∫ x in xNode m.val..xNode (m.val + 1), φ (i.val + 1) x * φ (j.val + 1) x := by
         rw [Finset.sum_eq_single m]
         · intro r _ hrm; apply hcell0 r; have := Fin.val_ne_of_ne hrm; dsimp [m] at this; omega
         · exact fun h ↦ absurd (Finset.mem_univ m) h
-      change ∑ r : Fin (N + 1), ∫ x in xNode r.1..xNode (r.1 + 1), φ (i.1 + 1) x * φ (j.1 + 1) x = _
+      change ∑ r : Fin (N + 1), ∫ x in xNode r.val..xNode (r.val + 1), φ (i.val +
+          1) x * φ (j.val + 1) x = _
       rw [hsum]
       refine (intervalIntegral.integral_congr fun x hx ↦ ?_).trans
-        ((intervalIntegral_linear_cross (hlt_cell m.1)).trans
+        ((intervalIntegral_linear_cross (hlt_cell m.val)).trans
           (by rw [Real.uniformMeshNode_succ_sub, hh]; field_simp [hN1]))
-      have hx' : x ∈ Icc (xNode m.1) (xNode (m.1 + 1)) := (uIcc_of_le (hlt_cell m.1).le) ▸ hx
+      have hx' : x ∈ Icc (xNode m.val) (xNode (m.val + 1)) := (uIcc_of_le (hlt_cell m.val).le) ▸ hx
       dsimp only [φ]
       rcases hadj with h1 | h2
-      · rw [show i.1 + 1 = m.1 by dsimp [m]; omega, show j.1 + 1 = m.1 + 1 by dsimp [m]; omega,
-          hatBasisFun_on_cell_right N m.1 hx', hatBasisFun_on_cell_left N m.1 hx',
-          ← Real.uniformMeshNode_succ_sub 0 1 (N + 1) m.1]
-      · rw [show j.1 + 1 = m.1 by dsimp [m]; omega, show i.1 + 1 = m.1 + 1 by dsimp [m]; omega,
-          hatBasisFun_on_cell_left N m.1 hx', hatBasisFun_on_cell_right N m.1 hx',
-          ← Real.uniformMeshNode_succ_sub 0 1 (N + 1) m.1, mul_comm]
+      · rw [show i.val + 1 = m.val by dsimp [m]; omega, show j.val + 1 =
+          m.val + 1 by dsimp [m]; omega,
+          hatBasisFun_on_cell_right N m.val hx', hatBasisFun_on_cell_left N m.val hx',
+          ← Real.uniformMeshNode_succ_sub 0 1 (N + 1) m.val]
+      · rw [show j.val + 1 = m.val by dsimp [m]; omega, show i.val + 1 =
+          m.val + 1 by dsimp [m]; omega,
+          hatBasisFun_on_cell_left N m.val hx', hatBasisFun_on_cell_right N m.val hx',
+          ← Real.uniformMeshNode_succ_sub 0 1 (N + 1) m.val, mul_comm]
     · simp only [hij, hadj, ↓reduceIte, mul_zero]
       exact Finset.sum_eq_zero fun m _ ↦ hcell0 m (by omega)
 
@@ -606,7 +582,7 @@ theorem unitP1Proj_def (N : ℕ) :
 
 theorem inner_unitP1Proj_eq (N : ℕ) (f : UnitIntervalL2) (v : unitP1Submodule N) :
     ⟪unitP1Proj N f, v⟫ = ⟪f, (v : UnitIntervalL2)⟫ := by
-  have h := (unitP1Submodule N).starProjection_inner_eq_zero f (v : UnitIntervalL2) v.2
+  have h := (unitP1Submodule N).starProjection_inner_eq_zero f (v : UnitIntervalL2) v.property
   rw [inner_sub_left, sub_eq_zero] at h; exact h.symm
 
 /-- Best `L^2((0, 1))` approximation property of `unitP1Proj N`. -/
@@ -615,7 +591,7 @@ theorem norm_sub_unitP1Proj_le (N : ℕ) (f : UnitIntervalL2) (v : unitP1Submodu
   have horth : ⟪f - (unitP1Proj N f : UnitIntervalL2),
       ((unitP1Proj N f : UnitIntervalL2) - (v : UnitIntervalL2))⟫ = 0 :=
     (unitP1Submodule N).starProjection_inner_eq_zero f _
-      ((unitP1Submodule N).sub_mem (unitP1Proj N f).2 v.2)
+      ((unitP1Submodule N).sub_mem (unitP1Proj N f).property v.property)
   refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   rw [show f - (v : UnitIntervalL2) = (f - (unitP1Proj N f : UnitIntervalL2)) +
       ((unitP1Proj N f : UnitIntervalL2) - (v : UnitIntervalL2)) by abel, norm_add_sq_real, horth]
@@ -714,7 +690,7 @@ theorem inner_unitP1Laplacian_le_inverse (N : ℕ) (u : unitP1Submodule N) :
 
 /-- Pointwise continuous representative `∑ j, c j * φ_j(x)` of a nodal vector `c : Fin N → ℝ`. -/
 def unitP1Fun (N : ℕ) (c : Fin N → ℝ) (x : ℝ) : ℝ :=
-  ∑ j : Fin N, c j * Real.hatBasisFun 0 1 (N + 1) (j.1 + 1) x
+  ∑ j : Fin N, c j * Real.hatBasisFun 0 1 (N + 1) (j.val + 1) x
 
 private def unitP1ExtCoord (N : ℕ) (c : Fin N → ℝ) (r : ℕ) : ℝ :=
   if hr : 1 ≤ r ∧ r ≤ N then c ⟨r - 1, by omega⟩ else 0
@@ -724,10 +700,10 @@ def unitP1Slope (N : ℕ) (c : Fin N → ℝ) (m : ℕ) : ℝ :=
   ((N : ℝ) + 1) * (unitP1ExtCoord N c (m + 1) - unitP1ExtCoord N c m)
 
 private lemma continuous_unitP1Fun (N : ℕ) (c : Fin N → ℝ) : Continuous (unitP1Fun N c) := by
-  have : ∀ j : Fin N, Continuous fun x ↦ c j * Real.hatBasisFun 0 1 (N + 1) (j.1 + 1) x :=
-    fun j ↦ continuous_const.mul (Real.continuous_hatBasisFun 0 1 (N + 1) (j.1 + 1))
+  have : ∀ j : Fin N, Continuous fun x ↦ c j * Real.hatBasisFun 0 1 (N + 1) (j.val + 1) x :=
+    fun j ↦ continuous_const.mul (Real.continuous_hatBasisFun 0 1 (N + 1) (j.val + 1))
   rw [show unitP1Fun N c =
-      fun x ↦ ∑ j : Fin N, c j * Real.hatBasisFun 0 1 (N + 1) (j.1 + 1) x from rfl]; fun_prop
+      fun x ↦ ∑ j : Fin N, c j * Real.hatBasisFun 0 1 (N + 1) (j.val + 1) x from rfl]; fun_prop
 
 private lemma unitP1CoordEquiv_eq_toLp (N : ℕ) (c : Fin N → ℝ) :
     (unitP1CoordEquiv N c : UnitIntervalL2) =
@@ -735,9 +711,9 @@ private lemma unitP1CoordEquiv_eq_toLp (N : ℕ) (c : Fin N → ℝ) :
         (unitP1Fun N c) := by
   rw [coe_unitP1CoordEquiv_apply]
   exact (toLp_sum_unitInterval Finset.univ c
-    (fun j : Fin N ↦ Real.hatBasisFun 0 1 (N + 1) (j.1 + 1))
+    (fun j : Fin N ↦ Real.hatBasisFun 0 1 (N + 1) (j.val + 1))
     (fun j ↦ memLp_unitInterval_of_continuousOn
-      (Real.continuous_hatBasisFun 0 1 (N + 1) (j.1 + 1)).continuousOn)
+      (Real.continuous_hatBasisFun 0 1 (N + 1) (j.val + 1)).continuousOn)
     (memLp_unitInterval_of_continuousOn (continuous_unitP1Fun N c).continuousOn)).symm
 
 private lemma unitP1Fun_node (N : ℕ) (c : Fin N → ℝ) (r : ℕ) :
@@ -761,7 +737,7 @@ private lemma unitP1Fun_on_cell (N : ℕ) (c : Fin N → ℝ) {m : ℕ} (hm : m 
     unitP1Fun N c x = unitP1ExtCoord N c m +
       unitP1Slope N c m * (x - Real.uniformMeshNode 0 1 (N + 1) m) := by
   have hmem : unitP1Fun N c ∈ Real.homogP1Submodule 0 1 (N + 1) := by
-    rw [show unitP1Fun N c = ∑ j : Fin N, c j • Real.hatBasisFun 0 1 (N + 1) (j.1 + 1) by
+    rw [show unitP1Fun N c = ∑ j : Fin N, c j • Real.hatBasisFun 0 1 (N + 1) (j.val + 1) by
       ext t; simp [unitP1Fun, Finset.sum_apply, Pi.smul_apply]]
     exact sum_mem fun j _ ↦ Submodule.smul_mem _ _
       (Real.hatBasisFun_mem_homogP1Submodule 0 1 (N + 1) (Nat.succ_pos _) (Nat.succ_lt_succ j.isLt))
@@ -782,13 +758,13 @@ private lemma unitP1Fun_on_cell (N : ℕ) (c : Fin N → ℝ) {m : ℕ} (hm : m 
 theorem inner_unitP1Laplacian_eq_sum_slope_sq (N : ℕ) (u : unitP1Submodule N) :
     ⟪unitP1Laplacian N u, u⟫ =
       ∑ m : Fin (N + 1), (1 / ((N : ℝ) + 1)) *
-        (unitP1Slope N ((unitP1CoordEquiv N).symm u) m.1) ^ 2 := by
+        (unitP1Slope N ((unitP1CoordEquiv N).symm u) m.val) ^ 2 := by
   set c := (unitP1CoordEquiv N).symm u
   rw [inner_unitP1Laplacian, Matrix.poissonP1Stiffness_def, Matrix.smul_mulVec, dotProduct_smul,
     smul_eq_mul]
   have hN1 : (N : ℝ) + 1 ≠ 0 := by positivity
-  simp_rw [show ∀ m : Fin (N + 1), (1 / ((N : ℝ) + 1)) * (unitP1Slope N c m.1) ^ 2 =
-      ((N : ℝ) + 1) * (unitP1ExtCoord N c (m.1 + 1) - unitP1ExtCoord N c m.1) ^ 2 from
+  simp_rw [show ∀ m : Fin (N + 1), (1 / ((N : ℝ) + 1)) * (unitP1Slope N c m.val) ^ 2 =
+      ((N : ℝ) + 1) * (unitP1ExtCoord N c (m.val + 1) - unitP1ExtCoord N c m.val) ^ 2 from
       fun m ↦ by rw [unitP1Slope]; field_simp [hN1], ← Finset.mul_sum]; congr 1
   cases N with
   | zero => simp [unitP1ExtCoord]
@@ -801,14 +777,14 @@ theorem inner_unitP1Laplacian_eq_sum_slope_sq (N : ℕ) (u : unitP1Submodule N) 
       rw [show unitP1ExtCoord (n + 1) c (n + 2) = 0 by simp [unitP1ExtCoord],
         show unitP1ExtCoord (n + 1) c (n + 1) = c (Fin.last n) by simp [unitP1ExtCoord, Fin.last],
         zero_sub, neg_sq]
-    have hmid : (∑ k : Fin n, (unitP1ExtCoord (n + 1) c (k.1 + 1 + 1) -
-          unitP1ExtCoord (n + 1) c (k.1 + 1)) ^ 2) =
+    have hmid : (∑ k : Fin n, (unitP1ExtCoord (n + 1) c (k.val + 1 + 1) -
+          unitP1ExtCoord (n + 1) c (k.val + 1)) ^ 2) =
         ∑ k : Fin n, (c k.succ - c k.castSucc) ^ 2 := Finset.sum_congr rfl fun k _ ↦ by
-      have h1 : 1 ≤ k.1 + 2 ∧ k.1 + 2 ≤ n + 1 := ⟨by omega, by omega⟩
-      have h2 : 1 ≤ k.1 + 1 ∧ k.1 + 1 ≤ n + 1 := ⟨by omega, by omega⟩
-      rw [show unitP1ExtCoord (n + 1) c (k.1 + 1 + 1) = c k.succ by
+      have h1 : 1 ≤ k.val + 2 ∧ k.val + 2 ≤ n + 1 := ⟨by omega, by omega⟩
+      have h2 : 1 ≤ k.val + 1 ∧ k.val + 1 ≤ n + 1 := ⟨by omega, by omega⟩
+      rw [show unitP1ExtCoord (n + 1) c (k.val + 1 + 1) = c k.succ by
             simp [unitP1ExtCoord, h1]; rfl,
-          show unitP1ExtCoord (n + 1) c (k.1 + 1) = c k.castSucc by
+          show unitP1ExtCoord (n + 1) c (k.val + 1) = c k.castSucc by
             simp [unitP1ExtCoord, h2]; rfl]
     simp only [Fin.val_zero, Fin.val_succ, Fin.val_castSucc, Fin.val_last]
     rw [h0, hlast, hmid]; ring
@@ -890,17 +866,18 @@ private lemma hasSum_cosine_parseval {g : ℝ → ℝ}
         g x * (Real.sqrt 2 * Real.cos (((k : ℝ) + 1) * Real.pi * x))) ^ 2)
       (∫ x in (0 : ℝ)..1, (g x) ^ 2) := by
   have hab : (-1 : ℝ) < 1 := by norm_num
-  have hparseval := hasSum_sq_fourierCoeffOn hab (memLp_evenExt hg)
+  have hparseval := AddCircle.hasSum_sq_fourierCoeffOn hab (memLp_evenExt hg)
   have : IsFiniteMeasure (volume.restrict (Ioc (0 : ℝ) 1)) := isFiniteMeasure_restrict.2 (by simp)
   have hgi : IntervalIntegrable (fun x ↦ (g x : ℂ)) volume 0 1 :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 (hg.ofReal.integrable one_le_two)
-  have hcoeff : ∀ n : ℤ, fourierCoeffOn hab (evenExt g) n =
+  have hcoeff : ∀ n : ℤ, AddCircle.fourierCoeffOn hab (evenExt g) n =
       ((∫ x in (0 : ℝ)..1, g x * Real.cos ((n : ℝ) * Real.pi * x) : ℝ) : ℂ) := fun n ↦ by
-    set F : ℝ → ℂ := fun x ↦ fourier (-n) (x : AddCircle (2 : ℝ))
-    have hFc : Continuous F := (fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)
-    rw [fourierCoeffOn_eq_integral, show (1 : ℝ) - (-1 : ℝ) = 2 by norm_num, Complex.real_smul]
+    set F : ℝ → ℂ := fun x ↦ AddCircle.fourier (-n) (x : AddCircle (2 : ℝ))
+    have hFc : Continuous F := (AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)
+    rw [AddCircle.fourierCoeffOn_eq_integral, show (1 : ℝ) - (-1 : ℝ) =
+        2 by norm_num, Complex.real_smul]
     simp only [smul_eq_mul]
-    rw [show ∫ x in (-1 : ℝ)..1, fourier (-n) (x : AddCircle (2 : ℝ)) * evenExt g x =
+    rw [show ∫ x in (-1 : ℝ)..1, AddCircle.fourier (-n) (x : AddCircle (2 : ℝ)) * evenExt g x =
         ∫ x in (0 : ℝ)..1, (F (-x) * (g x : ℂ) + F x * (g x : ℂ)) from
       integral_fold_neg_one_one (h := fun x ↦ F x * evenExt g x)
         (hgi.continuousOn_mul hFc.continuousOn)
@@ -909,7 +886,7 @@ private lemma hasSum_cosine_parseval {g : ℝ → ℝ}
     have hpt : ∀ x : ℝ, F (-x) * (g x : ℂ) + F x * (g x : ℂ) =
         2 * ((g x * Real.cos ((n : ℝ) * Real.pi * x) : ℝ) : ℂ) := fun x ↦ by
       have hF : F (-x) + F x = 2 * (Real.cos ((n : ℝ) * Real.pi * x) : ℂ) := by
-        simp only [F, fourier_coe_apply, Complex.ofReal_cos, Complex.cos]
+        simp only [F, AddCircle.fourier_coe_apply, Complex.ofReal_cos, Complex.cos]
         have harg : ∀ y : ℝ, 2 * ↑Real.pi * Complex.I * ↑(-n) * ↑y / ((2 : ℝ) : ℂ) =
             -(((n : ℝ) * Real.pi * y : ℝ) : ℂ) * Complex.I := fun y ↦ by push_cast; field_simp
         rw [harg (-x), harg x]; push_cast
@@ -957,8 +934,8 @@ private lemma hasSum_cosine_parseval {g : ℝ → ℝ}
 
 private lemma mul_inner_dirichletSineL2_unitP1 (N : ℕ) (c : Fin N → ℝ) (k : ℕ) :
     (((k : ℝ) + 1) * Real.pi) * ⟪(unitP1CoordEquiv N c : UnitIntervalL2), dirichletSineL2 k⟫ =
-      ∑ m : Fin (N + 1), unitP1Slope N c m.1 *
-        ∫ x in Real.uniformMeshNode 0 1 (N + 1) m.1..Real.uniformMeshNode 0 1 (N + 1) (m.1 + 1),
+      ∑ m : Fin (N + 1), unitP1Slope N c m.val *
+        ∫ x in Real.uniformMeshNode 0 1 (N + 1) m.val..Real.uniformMeshNode 0 1 (N + 1) (m.val + 1),
           Real.sqrt 2 * Real.cos ((((k : ℝ) + 1) * Real.pi) * x) := by
   set ω : ℝ := ((k : ℝ) + 1) * Real.pi
   let xNode := Real.uniformMeshNode 0 1 (N + 1)
@@ -968,11 +945,13 @@ private lemma mul_inner_dirichletSineL2_unitP1 (N : ℕ) (c : Fin N → ℝ) (k 
     Finset.mul_sum]
   let bdy : ℕ → ℝ := fun m ↦ -(unitP1ExtCoord N c m * (Real.sqrt 2 * Real.cos (ω * xNode m)))
   have hcell : ∀ m : Fin (N + 1),
-      ω * (∫ x in xNode m.1..xNode (m.1 + 1), unitP1Fun N c x * dirichletSineFun k x) -
-        unitP1Slope N c m.1 * (∫ x in xNode m.1..xNode (m.1 + 1), Real.sqrt 2 * Real.cos (ω * x)) =
-        bdy (m.1 + 1) - bdy m.1 := fun m ↦ by
-    have hlt := Real.uniformMeshNode_strictMono zero_lt_one (Nat.succ_pos N) (Nat.lt_succ_self m.1)
-    let a : ℝ → ℝ := fun x ↦ unitP1ExtCoord N c m.1 + unitP1Slope N c m.1 * (x - xNode m.1)
+      ω * (∫ x in xNode m.val..xNode (m.val + 1), unitP1Fun N c x * dirichletSineFun k x) -
+        unitP1Slope N c m.val * (∫ x in xNode m.val..xNode (m.val +
+            1), Real.sqrt 2 * Real.cos (ω * x)) =
+        bdy (m.val + 1) - bdy m.val := fun m ↦ by
+    have hlt := Real.uniformMeshNode_strictMono zero_lt_one (Nat.succ_pos N)
+        (Nat.lt_succ_self m.val)
+    let a : ℝ → ℝ := fun x ↦ unitP1ExtCoord N c m.val + unitP1Slope N c m.val * (x - xNode m.val)
     rw [intervalIntegral.integral_congr fun x hx ↦ by
         rw [unitP1Fun_on_cell N c m.isLt ((uIcc_of_le hlt.le) ▸ hx), dirichletSineFun_def],
       ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
@@ -980,24 +959,25 @@ private lemma mul_inner_dirichletSineL2_unitP1 (N : ℕ) (c : Fin N → ℝ) (k 
         ((by fun_prop : Continuous fun x ↦
           ω * (a x * (Real.sqrt 2 * Real.sin (ω * x)))).intervalIntegrable _ _)
         ((by fun_prop : Continuous fun x ↦
-          unitP1Slope N c m.1 * (Real.sqrt 2 * Real.cos (ω * x))).intervalIntegrable _ _)]
-    have hderiv : ∀ x ∈ uIcc (xNode m.1) (xNode (m.1 + 1)),
+          unitP1Slope N c m.val * (Real.sqrt 2 * Real.cos (ω * x))).intervalIntegrable _ _)]
+    have hderiv : ∀ x ∈ uIcc (xNode m.val) (xNode (m.val + 1)),
         HasDerivAt (fun t ↦ -(a t * (Real.sqrt 2 * Real.cos (ω * t))))
           (ω * (a x * (Real.sqrt 2 * Real.sin (ω * x))) -
-            unitP1Slope N c m.1 * (Real.sqrt 2 * Real.cos (ω * x))) x := fun x _ ↦ by
+            unitP1Slope N c m.val * (Real.sqrt 2 * Real.cos (ω * x))) x := fun x _ ↦ by
       have hdc : HasDerivAt (fun t ↦ Real.sqrt 2 * Real.cos (ω * t))
           (Real.sqrt 2 * (-Real.sin (ω * x) * ω)) x := by
         convert ((hasDerivAt_id' x).const_mul ω).cos.const_mul (Real.sqrt 2) using 1; ring
-      convert ((hasDerivAt_unitP1CellAffine N c m.1 x).mul hdc).neg using 1; ring
+      convert ((hasDerivAt_unitP1CellAffine N c m.val x).mul hdc).neg using 1; ring
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
       ((by fun_prop : Continuous fun x ↦ ω * (a x * (Real.sqrt 2 * Real.sin (ω * x))) -
-        unitP1Slope N c m.1 * (Real.sqrt 2 * Real.cos (ω * x))).intervalIntegrable _ _),
-      show a (xNode m.1) = unitP1ExtCoord N c m.1 by simp [a],
-      show a (xNode (m.1 + 1)) = unitP1ExtCoord N c (m.1 + 1) from unitP1CellAffine_right N c m.1]
+        unitP1Slope N c m.val * (Real.sqrt 2 * Real.cos (ω * x))).intervalIntegrable _ _),
+      show a (xNode m.val) = unitP1ExtCoord N c m.val by simp [a],
+      show a (xNode (m.val + 1)) =
+          unitP1ExtCoord N c (m.val + 1) from unitP1CellAffine_right N c m.val]
   have htele : (∑ m : Fin (N + 1),
-      (ω * (∫ x in xNode m.1..xNode (m.1 + 1), unitP1Fun N c x * dirichletSineFun k x) -
-        unitP1Slope N c m.1 *
-          (∫ x in xNode m.1..xNode (m.1 + 1), Real.sqrt 2 * Real.cos (ω * x)))) = 0 := by
+      (ω * (∫ x in xNode m.val..xNode (m.val + 1), unitP1Fun N c x * dirichletSineFun k x) -
+        unitP1Slope N c m.val *
+          (∫ x in xNode m.val..xNode (m.val + 1), Real.sqrt 2 * Real.cos (ω * x)))) = 0 := by
     simp_rw [hcell]
     rw [Fin.sum_univ_eq_sum_range (fun m ↦ bdy (m + 1) - bdy m), Finset.sum_range_sub bdy]
     dsimp [bdy]; rw [unitP1ExtCoord_zero, unitP1ExtCoord_succ]; ring
@@ -1012,16 +992,17 @@ theorem hasSum_dirichletEigenvalue_mul_sq_unitP1 (N : ℕ) (u : unitP1Submodule 
   set c := (unitP1CoordEquiv N).symm u
   let xNode := Real.uniformMeshNode 0 1 (N + 1)
   let g : ℝ → ℝ := fun x ↦
-    ∑ m : Fin (N + 1), (Ico (xNode m.1) (xNode (m.1 + 1))).indicator (fun _ ↦ unitP1Slope N c m.1) x
+    ∑ m : Fin (N + 1), (Ico (xNode m.val) (xNode (m.val +
+        1))).indicator (fun _ ↦ unitP1Slope N c m.val) x
   have : IsFiniteMeasure (volume.restrict (Ioc (0 : ℝ) 1)) := isFiniteMeasure_restrict.2 (by simp)
   have hg_mem : MemLp g 2 (volume.restrict (Ioc (0 : ℝ) 1)) := by
-    rw [show g = ∑ m : Fin (N + 1), (Ico (xNode m.1) (xNode (m.1 + 1))).indicator
-        (fun _ ↦ unitP1Slope N c m.1) by ext x; simp [g]]
+    rw [show g = ∑ m : Fin (N + 1), (Ico (xNode m.val) (xNode (m.val + 1))).indicator
+        (fun _ ↦ unitP1Slope N c m.val) by ext x; simp [g]]
     exact Finset.sum_induction _ (fun f ↦ MemLp f 2 (volume.restrict (Ioc (0 : ℝ) 1)))
       (fun _ _ ha hb ↦ ha.add hb) (MemLp.zero) fun m _ ↦
-      (memLp_const (unitP1Slope N c m.1)).indicator measurableSet_Ico.nullMeasurableSet
-  have hg_cell : ∀ (m : Fin (N + 1)) {x : ℝ}, x ∈ Ioo (xNode m.1) (xNode (m.1 + 1)) →
-      g x = unitP1Slope N c m.1 := fun m x hx ↦ by
+      (memLp_const (unitP1Slope N c m.val)).indicator measurableSet_Ico.nullMeasurableSet
+  have hg_cell : ∀ (m : Fin (N + 1)) {x : ℝ}, x ∈ Ioo (xNode m.val) (xNode (m.val + 1)) →
+      g x = unitP1Slope N c m.val := fun m x hx ↦ by
     dsimp [g]; rw [Finset.sum_eq_single m]
     · exact Set.indicator_of_mem (⟨hx.1.le, hx.2⟩ : x ∈ Ico _ _) _
     · intro r _ hrm; refine Set.indicator_of_notMem (fun hxr ↦ ?_) _
@@ -1031,14 +1012,15 @@ theorem hasSum_dirichletEigenvalue_mul_sq_unitP1 (N : ℕ) (u : unitP1Submodule 
     · exact fun h ↦ absurd (Finset.mem_univ m) h
   have hg_split : ∀ (F : ℝ → ℝ), Continuous F →
       ∫ x in (0 : ℝ)..1, g x * F x =
-        ∑ m : Fin (N + 1), unitP1Slope N c m.1 * ∫ x in xNode m.1..xNode (m.1 + 1), F x := by
+        ∑ m : Fin (N + 1), unitP1Slope N c m.val * ∫ x in xNode m.val..xNode (m.val + 1), F x := by
     intro F hF
     have h1 : IntervalIntegrable g volume 0 1 :=
       (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 (hg_mem.integrable one_le_two)
     rw [← sum_intervalIntegral_unitMesh N
       (by simpa only [mul_comm] using h1.continuousOn_mul hF.continuousOn)]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    have hlt := Real.uniformMeshNode_strictMono zero_lt_one (Nat.succ_pos N) (Nat.lt_succ_self m.1)
+    have hlt := Real.uniformMeshNode_strictMono zero_lt_one (Nat.succ_pos N)
+        (Nat.lt_succ_self m.val)
     rw [intervalIntegral.integral_of_le hlt.le, intervalIntegral.integral_of_le hlt.le,
       integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo, ← integral_const_mul]
     exact setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ by rw [hg_cell m hx]
@@ -1057,7 +1039,8 @@ theorem hasSum_dirichletEigenvalue_mul_sq_unitP1 (N : ℕ) (u : unitP1Submodule 
           hg_mem.integrable_norm_pow' (p := 2))
     rw [inner_unitP1Laplacian_eq_sum_slope_sq, ← sum_intervalIntegral_unitMesh N hsq_int]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    have hlt := Real.uniformMeshNode_strictMono zero_lt_one (Nat.succ_pos N) (Nat.lt_succ_self m.1)
+    have hlt := Real.uniformMeshNode_strictMono zero_lt_one (Nat.succ_pos N)
+        (Nat.lt_succ_self m.val)
     rw [intervalIntegral.integral_of_le hlt.le, integral_Ioc_eq_integral_Ioo,
       setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ by rw [hg_cell m hx],
       ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hlt.le,
@@ -1233,7 +1216,7 @@ theorem exists_unitP1_witness_one_two :
 
 /-- The global uniform-mesh `P_1` nodal interpolant of `u : ℝ → ℝ` in `unitP1Submodule N`. -/
 def unitP1InterpL2 (N : ℕ) (u : ℝ → ℝ) : unitP1Submodule N :=
-  unitP1CoordEquiv N (fun j : Fin N ↦ u (Real.uniformMeshNode 0 1 (N + 1) (j.1 + 1)))
+  unitP1CoordEquiv N (fun j : Fin N ↦ u (Real.uniformMeshNode 0 1 (N + 1) (j.val + 1)))
 
 /-- Pointwise identification of `unitP1InterpL2 N u` with `Real.globalP1Interp 0 1 (N + 1) u`. -/
 theorem coe_unitP1InterpL2_eq_toLp (N : ℕ) (u : ℝ → ℝ) :
@@ -1243,7 +1226,7 @@ theorem coe_unitP1InterpL2_eq_toLp (N : ℕ) (u : ℝ → ℝ) :
         (Real.globalP1Interp 0 1 (N + 1) u) := by
   rw [unitP1InterpL2, unitP1CoordEquiv_eq_toLp]; congr 1; ext x
   rw [unitP1Fun, Real.globalP1Interp_def]
-  refine Finset.sum_bij (fun (j : Fin N) _ ↦ j.1 + 1)
+  refine Finset.sum_bij (fun (j : Fin N) _ ↦ j.val + 1)
     (fun j _ ↦ Finset.mem_Ioo.mpr ⟨Nat.succ_pos _, Nat.succ_lt_succ j.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.ext (Nat.succ.inj h))
     (fun r hr ↦ ⟨⟨r - 1, by rw [Finset.mem_Ioo] at hr; omega⟩, Finset.mem_univ _,
@@ -1282,7 +1265,7 @@ theorem norm_sub_unitP1Proj_le_of_contDiff (N : ℕ) {u : ℝ → ℝ} (hu : Con
 
 private lemma unitP1ExtCoord_interp (N : ℕ) {u : ℝ → ℝ} (hu0 : u 0 = 0) (hu1 : u 1 = 0)
     {r : ℕ} (hr : r ≤ N + 1) :
-    unitP1ExtCoord N (fun j : Fin N ↦ u (Real.uniformMeshNode 0 1 (N + 1) (j.1 + 1))) r =
+    unitP1ExtCoord N (fun j : Fin N ↦ u (Real.uniformMeshNode 0 1 (N + 1) (j.val + 1))) r =
       u (Real.uniformMeshNode 0 1 (N + 1) r) := by
   by_cases hr0 : r = 0
   · subst hr0; simp [unitP1ExtCoord_zero, hu0]
@@ -1297,22 +1280,24 @@ private lemma unitP1ExtCoord_interp (N : ℕ) {u : ℝ → ℝ} (hu0 : u 0 = 0) 
 theorem sum_intervalIntegral_deriv_sub_unitP1Interp_sq_le (N : ℕ) {u : ℝ → ℝ}
     (hu : ContDiff ℝ 2 u) (hu0 : u 0 = 0) (hu1 : u 1 = 0) :
     ∑ m : Fin (N + 1),
-        (∫ x in Real.uniformMeshNode 0 1 (N + 1) m.1..Real.uniformMeshNode 0 1 (N + 1) (m.1 + 1),
+        (∫ x in Real.uniformMeshNode 0 1 (N + 1) m.val..Real.uniformMeshNode 0 1 (N +
+            1) (m.val + 1),
           (deriv u x - unitP1Slope N
-            (fun j : Fin N ↦ u (Real.uniformMeshNode 0 1 (N + 1) (j.1 + 1))) m.1) ^ 2) ≤
+            (fun j : Fin N ↦ u (Real.uniformMeshNode 0 1 (N + 1) (j.val + 1))) m.val) ^ 2) ≤
       (1 / ((N : ℝ) + 1)) ^ 2 * ∫ x in (0 : ℝ)..1, (deriv (deriv u) x) ^ 2 := by
   have hbh := Real.sum_intervalIntegral_deriv_sub_globalP1Interp_sq_le
     zero_lt_one (Nat.succ_pos N) hu
   rw [unitMeshStep_eq N] at hbh
   have hsum_eq : (∑ m : Fin (N + 1),
-        (∫ x in Real.uniformMeshNode 0 1 (N + 1) m.1..Real.uniformMeshNode 0 1 (N + 1) (m.1 + 1),
+        (∫ x in Real.uniformMeshNode 0 1 (N + 1) m.val..Real.uniformMeshNode 0 1 (N +
+            1) (m.val + 1),
           (deriv u x - unitP1Slope N
-            (fun j : Fin N ↦ u (Real.uniformMeshNode 0 1 (N + 1) (j.1 + 1))) m.1) ^ 2)) =
+            (fun j : Fin N ↦ u (Real.uniformMeshNode 0 1 (N + 1) (j.val + 1))) m.val) ^ 2)) =
       ∑ j ∈ Finset.Icc 1 (N + 1),
         (∫ x in Real.uniformMeshNode 0 1 (N + 1) (j - 1)..Real.uniformMeshNode 0 1 (N + 1) j,
           (deriv u x - (u (Real.uniformMeshNode 0 1 (N + 1) j) -
             u (Real.uniformMeshNode 0 1 (N + 1) (j - 1))) / (1 / ((N : ℝ) + 1))) ^ 2) := by
-    refine Finset.sum_bij (fun (m : Fin (N + 1)) _ ↦ m.1 + 1)
+    refine Finset.sum_bij (fun (m : Fin (N + 1)) _ ↦ m.val + 1)
       (fun m _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos _, Nat.succ_le_succ (Nat.le_of_lt_succ m.isLt)⟩)
       (fun _ _ _ _ h ↦ Fin.ext (Nat.succ.inj h))
       (fun r hr ↦ ⟨⟨r - 1, by rw [Finset.mem_Icc] at hr; omega⟩, Finset.mem_univ _,
@@ -1333,7 +1318,7 @@ theorem unitP1Laplacian_unitP1InterpL2 (N : ℕ) {u : ℝ → ℝ} (hu : ContDif
       unitP1Proj N ((memLp_unitInterval_of_continuousOn
         (hu.deriv'.continuous_deriv_one.neg).continuousOn).toLp (fun x ↦ -deriv (deriv u) x)) := by
   refine ext_inner_right ℝ fun v ↦ ?_
-  set c : Fin N → ℝ := fun j ↦ u (Real.uniformMeshNode 0 1 (N + 1) (j.1 + 1))
+  set c : Fin N → ℝ := fun j ↦ u (Real.uniformMeshNode 0 1 (N + 1) (j.val + 1))
   set d : Fin N → ℝ := (unitP1CoordEquiv N).symm v
   let xNode := Real.uniformMeshNode 0 1 (N + 1)
   have hu_coord : (unitP1CoordEquiv N).symm (unitP1InterpL2 N u) = c :=
@@ -1344,28 +1329,30 @@ theorem unitP1Laplacian_unitP1InterpL2 (N : ℕ) {u : ℝ → ℝ} (hu : ContDif
   rw [inner_unitP1Proj_eq, hv_eq, unitP1CoordEquiv_eq_toLp, inner_toLp_unitInterval,
     inner_unitP1Laplacian, hu_coord, ← sum_intervalIntegral_unitMesh N hint]
   have hcell : ∀ m : Fin (N + 1),
-      ∫ x in xNode m.1..xNode (m.1 + 1), (-deriv (deriv u) x) * unitP1Fun N d x =
-        (unitP1Slope N d m.1 * (u (xNode (m.1 + 1)) - u (xNode m.1))) -
-          (deriv u (xNode (m.1 + 1)) * unitP1ExtCoord N d (m.1 + 1) -
-            deriv u (xNode m.1) * unitP1ExtCoord N d m.1) := fun m ↦ by
-    have hlt := Real.uniformMeshNode_strictMono zero_lt_one (Nat.succ_pos N) (Nat.lt_succ_self m.1)
-    let a : ℝ → ℝ := fun x ↦ unitP1ExtCoord N d m.1 + unitP1Slope N d m.1 * (x - xNode m.1)
-    have hderiv : ∀ x ∈ uIcc (xNode m.1) (xNode (m.1 + 1)),
-        HasDerivAt (fun t ↦ unitP1Slope N d m.1 * u t - deriv u t * a t)
+      ∫ x in xNode m.val..xNode (m.val + 1), (-deriv (deriv u) x) * unitP1Fun N d x =
+        (unitP1Slope N d m.val * (u (xNode (m.val + 1)) - u (xNode m.val))) -
+          (deriv u (xNode (m.val + 1)) * unitP1ExtCoord N d (m.val + 1) -
+            deriv u (xNode m.val) * unitP1ExtCoord N d m.val) := fun m ↦ by
+    have hlt := Real.uniformMeshNode_strictMono zero_lt_one (Nat.succ_pos N)
+        (Nat.lt_succ_self m.val)
+    let a : ℝ → ℝ := fun x ↦ unitP1ExtCoord N d m.val + unitP1Slope N d m.val * (x - xNode m.val)
+    have hderiv : ∀ x ∈ uIcc (xNode m.val) (xNode (m.val + 1)),
+        HasDerivAt (fun t ↦ unitP1Slope N d m.val * u t - deriv u t * a t)
           ((-deriv (deriv u) x) * a x) x := fun x _ ↦ by
       convert ((((hu.of_le one_le_two).differentiable one_ne_zero x).hasDerivAt).const_mul
-        (unitP1Slope N d m.1)).sub (((hu.deriv'.differentiable one_ne_zero x).hasDerivAt).mul
-          (hasDerivAt_unitP1CellAffine N d m.1 x)) using 1; ring
+        (unitP1Slope N d m.val)).sub (((hu.deriv'.differentiable one_ne_zero x).hasDerivAt).mul
+          (hasDerivAt_unitP1CellAffine N d m.val x)) using 1; ring
     rw [intervalIntegral.integral_congr fun x hx ↦ by
         rw [unitP1Fun_on_cell N d m.isLt ((uIcc_of_le hlt.le) ▸ hx)],
       intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
         (((hu.deriv'.continuous_deriv_one.neg).mul (by fun_prop)).intervalIntegrable _ _),
-      show a (xNode m.1) = unitP1ExtCoord N d m.1 by simp [a],
-      show a (xNode (m.1 + 1)) = unitP1ExtCoord N d (m.1 + 1) from unitP1CellAffine_right N d m.1]
+      show a (xNode m.val) = unitP1ExtCoord N d m.val by simp [a],
+      show a (xNode (m.val + 1)) =
+          unitP1ExtCoord N d (m.val + 1) from unitP1CellAffine_right N d m.val]
     ring
   rw [Finset.sum_congr rfl fun m _ ↦ hcell m, Finset.sum_sub_distrib]
-  have htele : (∑ m : Fin (N + 1), (deriv u (xNode (m.1 + 1)) * unitP1ExtCoord N d (m.1 + 1) -
-        deriv u (xNode m.1) * unitP1ExtCoord N d m.1)) = 0 := by
+  have htele : (∑ m : Fin (N + 1), (deriv u (xNode (m.val + 1)) * unitP1ExtCoord N d (m.val + 1) -
+        deriv u (xNode m.val) * unitP1ExtCoord N d m.val)) = 0 := by
     rw [Fin.sum_univ_eq_sum_range (fun m ↦ deriv u (xNode (m + 1)) * unitP1ExtCoord N d (m + 1) -
         deriv u (xNode m) * unitP1ExtCoord N d m),
       Finset.sum_range_sub (fun m ↦ deriv u (xNode m) * unitP1ExtCoord N d m),
@@ -1385,7 +1372,7 @@ theorem unitP1Laplacian_unitP1InterpL2 (N : ℕ) {u : ℝ → ℝ} (hu : ContDif
     LinearEquiv.symm_apply_apply, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  have hadd : unitP1Slope N (c + d) m.1 = unitP1Slope N c m.1 + unitP1Slope N d m.1 := by
+  have hadd : unitP1Slope N (c + d) m.val = unitP1Slope N c m.val + unitP1Slope N d m.val := by
     simp only [unitP1Slope, unitP1ExtCoord]; split_ifs <;> simp <;> ring
   rw [hadd, unitP1Slope, unitP1ExtCoord_interp N hu0 hu1 m.isLt,
     unitP1ExtCoord_interp N hu0 hu1 (Nat.le_of_lt m.isLt)]

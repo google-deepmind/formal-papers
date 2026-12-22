@@ -52,6 +52,12 @@ lying between $C^*(X)$ and $C(X, \mathbb{R})$:
   `ContinuousMap.isCType_boundedSubring_real`, `ContinuousMap.not_isCType_bot_real`,
   `ContinuousMap.exists_isCType_not_eq_boundedAddIdeal_real`: the Acharyya--Bag--Bhunia--Rooj
   theorem and concrete witnesses on $\mathbb{R}$.
+
+## References
+
+* Amrita Acharyya, Sudip Kumar Acharyya, Sagarmoy Bag, Joshua Sack, *Intermediate rings of
+  complex-valued continuous functions*, arXiv:2001.09659 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -182,7 +188,7 @@ private lemma stoneRealExt_eq_zero_of_mul_ne_infty {g h : C(X, ℝ)} {p : StoneC
   apply hgh; rw [stoneRealExt_eq_infty_iff_eventually]; intro M
   filter_upwards [(stoneRealExt_eq_infty_iff_eventually g p).mp hg (max M 0 / c), hch]
     with x hxg hxh
-  rw [ContinuousMap.mul_apply, abs_mul]
+  rw [mul_apply, abs_mul]
   exact (le_max_left M 0).trans_lt (((div_lt_iff₀ hc).mp hxg).trans_le
     (mul_le_mul_of_nonneg_left hxh (abs_nonneg _)))
 
@@ -215,29 +221,31 @@ theorem denseRange_stoneCechUnitToUpsilonA (A : Subring C(X, ℝ)) :
   fun p ↦ by
     rw [mem_closure_iff]; intro U hUo hpU
     obtain ⟨W, hWo, rfl⟩ := isOpen_induced_iff.mp hUo
-    obtain ⟨_, ⟨hqW, ⟨x, rfl⟩⟩⟩ := mem_closure_iff.mp (denseRange_stoneCechUnit p.1) W hWo hpU
+    obtain ⟨_, ⟨hqW, ⟨x, rfl⟩⟩⟩ := mem_closure_iff.mp (denseRange_stoneCechUnit p.val) W hWo hpU
     exact ⟨⟨stoneCechUnit x, stoneCechUnit_mem_upsilonA A x⟩, hqW, ⟨x, rfl⟩⟩
 
 private lemma continuous_elim_stoneRealExt_of_subset {S : Set (StoneCech X)} {f : C(X, ℝ)}
     (hf : ∀ p ∈ S, stoneRealExt f p ≠ ∞) :
-    Continuous (fun p : S ↦ (stoneRealExt f p.1).elim (0 : ℝ) id) := by
+    Continuous (fun p : S ↦ (stoneRealExt f p.val).elim (0 : ℝ) id) := by
   rw [OnePoint.isOpenEmbedding_coe.isInducing.continuous_iff]
-  have hfun : ((↑) : ℝ → OnePoint ℝ) ∘ (fun p : S ↦ (stoneRealExt f p.1).elim (0 : ℝ) id) =
-      fun p : S ↦ stoneRealExt f p.1 := funext fun p ↦ coe_elim_of_ne_infty (hf p.1 p.2)
-  rw [hfun]; exact (stoneRealExt f).continuous.comp continuous_subtype_val
+  have hfun : ((↑) : ℝ → OnePoint ℝ) ∘ (fun p : S ↦ (stoneRealExt f p.val).elim (0 : ℝ) id) =
+      fun p : S ↦ stoneRealExt f p.val := funext fun p ↦ coe_elim_of_ne_infty (hf p.val p.property)
+  rw [hfun]; exact (stoneRealExt f).continuous.comp continuous_subtypeVal
 
 /-- The canonical ring homomorphism $A \to C(\upsilon_A X, \mathbb{R})$ restricting each
 $f \in A$ via its Stone extension $f^*$ to $\upsilon_A X$. -/
 noncomputable def upsilonARestrictHom (A : Subring C(X, ℝ)) : A →+* C(upsilonA A, ℝ) :=
-  let hcont (f : A) : Continuous (fun p : upsilonA A ↦ (stoneRealExt f.1 p.1).elim (0 : ℝ) id) := by
+  let hcont (f : A) : Continuous (fun p : upsilonA A ↦ (stoneRealExt f.val p.val).elim
+      (0 : ℝ) id) := by
     rw [OnePoint.isOpenEmbedding_coe.isInducing.continuous_iff]
-    have hfun : ((↑) : ℝ → OnePoint ℝ) ∘ (fun p : upsilonA A ↦ (stoneRealExt f.1 p.1).elim 0 id) =
-        fun p : upsilonA A ↦ stoneRealExt f.1 p.1 := funext fun p ↦ by
-      cases h : stoneRealExt f.1 p.1 using OnePoint.rec with
-      | infty => exact False.elim (p.2 f.1 f.2 h)
+    have hfun : ((↑) : ℝ →
+        OnePoint ℝ) ∘ (fun p : upsilonA A ↦ (stoneRealExt f.val p.val).elim 0 id) =
+        fun p : upsilonA A ↦ stoneRealExt f.val p.val := funext fun p ↦ by
+      cases h : stoneRealExt f.val p.val using OnePoint.rec with
+      | infty => exact False.elim (p.property f.val f.property h)
       | coe r => simp [h]
-    rw [hfun]; exact (stoneRealExt f.1).continuous.comp continuous_subtype_val
-  { toFun := fun f ↦ ⟨fun p ↦ (stoneRealExt f.1 p.1).elim 0 id, hcont f⟩
+    rw [hfun]; exact (stoneRealExt f.val).continuous.comp continuous_subtypeVal
+  { toFun := fun f ↦ ⟨fun p ↦ (stoneRealExt f.val p.val).elim 0 id, hcont f⟩
     map_one' := DFunLike.coe_injective <| (denseRange_stoneCechUnitToUpsilonA A).equalizer
       (hcont 1) continuous_const <| funext fun x ↦ by simp [stoneRealExt_stoneCechUnit]
     map_mul' := fun f g ↦ DFunLike.coe_injective <| (denseRange_stoneCechUnitToUpsilonA A).equalizer
@@ -251,19 +259,19 @@ noncomputable def upsilonARestrictHom (A : Subring C(X, ℝ)) : A →+* C(upsilo
 
 /-- Definitional unfolding of `ContinuousMap.upsilonARestrictHom`. -/
 lemma upsilonARestrictHom_def (A : Subring C(X, ℝ)) (f : A) (p : upsilonA A) :
-    upsilonARestrictHom A f p = (stoneRealExt f.1 p.1).elim 0 id := rfl
+    upsilonARestrictHom A f p = (stoneRealExt f.val p.val).elim 0 id := rfl
 
 /-- Evaluating `upsilonARestrictHom A f` at `stoneCechUnit x` recovers `f x`. -/
 @[simp, grind =] theorem upsilonARestrictHom_apply_stoneCechUnit (A : Subring C(X, ℝ)) (f : A)
     (x : X) :
-    upsilonARestrictHom A f ⟨stoneCechUnit x, stoneCechUnit_mem_upsilonA A x⟩ = f.1 x := by
-  change (stoneRealExt f.1 (stoneCechUnit x)).elim 0 id = f.1 x
+    upsilonARestrictHom A f ⟨stoneCechUnit x, stoneCechUnit_mem_upsilonA A x⟩ = f.val x := by
+  change (stoneRealExt f.val (stoneCechUnit x)).elim 0 id = f.val x
   rw [stoneRealExt_stoneCechUnit]; rfl
 
 /-- Coercing `upsilonARestrictHom A f p` into `OnePoint ℝ` recovers `stoneRealExt f p`. -/
 theorem coe_upsilonARestrictHom_apply (A : Subring C(X, ℝ)) (f : A) (p : upsilonA A) :
-    ((upsilonARestrictHom A f p : ℝ) : OnePoint ℝ) = stoneRealExt f.1 p.1 :=
-  coe_elim_of_ne_infty (p.2 f.1 f.2)
+    ((upsilonARestrictHom A f p : ℝ) : OnePoint ℝ) = stoneRealExt f.val p.val :=
+  coe_elim_of_ne_infty (p.property f.val f.property)
 
 /-- The canonical homomorphism `upsilonARestrictHom A : A →+* C(upsilonA A, ℝ)` is injective. -/
 theorem upsilonARestrictHom_injective (A : Subring C(X, ℝ)) :
@@ -277,9 +285,9 @@ private noncomputable def boundedStoneCechEquiv : boundedSubring X ≃+* C(Stone
 private lemma upsilonARestrictHom_boundedStoneCechEquiv_symm {A : Subring C(X, ℝ)}
     [hA : IsIntermediateRing A] (g : C(StoneCech X, ℝ)) (p : upsilonA A) :
     upsilonARestrictHom A
-      (Subring.inclusion hA.boundedSubring_le ((boundedStoneCechEquiv X).symm g)) p = g p.1 :=
+      (Subring.inclusion hA.boundedSubring_le ((boundedStoneCechEquiv X).symm g)) p = g p.val :=
   congrFun ((denseRange_stoneCechUnitToUpsilonA A).equalizer (upsilonARestrictHom A _).continuous
-    (g.continuous.comp continuous_subtype_val) <| funext fun _ ↦ by simp [boundedStoneCechEquiv]) p
+    (g.continuous.comp continuous_subtypeVal) <| funext fun _ ↦ by simp [boundedStoneCechEquiv]) p
 
 private lemma ringHom_real_const {R : Type*} [Ring R] (c : ℝ → R) (h1 : c 1 = 1) (h0 : c 0 = 0)
     (hmul : ∀ a b, c (a * b) = c a * c b) (hadd : ∀ a b, c (a + b) = c a + c b)
@@ -293,22 +301,22 @@ private lemma exists_eval_of_ringHom_compact {K : Type*} [TopologicalSpace K] [C
     (χ : C(K, ℝ) →+* ℝ) : ∃ p : K, ∀ g : C(K, ℝ), χ g = g p := by
   have hconst : ∀ r : ℝ, χ (ContinuousMap.const K r) = r :=
     ringHom_real_const (ContinuousMap.const K) rfl rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) χ
-  have hinter : (⋂ g : RingHom.ker χ, g.1.zeroSet).Nonempty := by
+  have hinter : (⋂ g : RingHom.ker χ, g.val.zeroSet).Nonempty := by
     by_contra hempty
-    have hdisj : Disjoint (Set.univ : Set K) (⋂ g : RingHom.ker χ, g.1.zeroSet) :=
+    have hdisj : Disjoint (Set.univ : Set K) (⋂ g : RingHom.ker χ, g.val.zeroSet) :=
       Set.disjoint_iff_inter_eq_empty.mpr <| by
         rw [Set.univ_inter]; exact Set.not_nonempty_iff_eq_empty.mp hempty
     obtain ⟨F, hF⟩ := isCompact_univ.elim_finite_subfamily_closed
-      (fun g : RingHom.ker χ ↦ g.1.zeroSet) (fun g ↦ g.1.isClosed_zeroSet) hdisj
-    let s : C(K, ℝ) := ∑ g ∈ F, g.1 ^ 2
+      (fun g : RingHom.ker χ ↦ g.val.zeroSet) (fun g ↦ g.val.isClosed_zeroSet) hdisj
+    let s : C(K, ℝ) := ∑ g ∈ F, g.val ^ 2
     have hs_ker : χ s = 0 := by
       simp only [s, map_sum, map_pow]
-      exact Finset.sum_eq_zero fun g _ ↦ by rw [g.2, zero_pow two_ne_zero]
+      exact Finset.sum_eq_zero fun g _ ↦ by rw [g.property, zero_pow two_ne_zero]
     have hs_pos : ∀ q : K, 0 < s q := fun q ↦ by
-      have hnot : q ∉ ⋂ g ∈ F, g.1.zeroSet := fun hq ↦ Set.disjoint_left.mp hF (Set.mem_univ q) hq
+      have hnot : q ∉ ⋂ g ∈ F, g.val.zeroSet := fun hq ↦ Set.disjoint_left.mp hF (Set.mem_univ q) hq
       rw [Set.mem_iInter₂] at hnot; push Not at hnot
       obtain ⟨g, hgF, hgq⟩ := hnot
-      rw [show s q = ∑ k ∈ F, (k.1 q) ^ 2 by simp [s]]
+      rw [show s q = ∑ k ∈ F, (k.val q) ^ 2 by simp [s]]
       exact Finset.sum_pos' (fun k _ ↦ sq_nonneg _) ⟨g, hgF, sq_pos_of_ne_zero hgq⟩
     obtain ⟨u, hu⟩ := (ContinuousMap.isUnit_iff_forall_ne_zero s).mpr fun q ↦ (hs_pos q).ne'
     exact one_ne_zero <| by
@@ -335,18 +343,18 @@ theorem IsIntermediateRing.existsUnique_upsilonA_of_ringHom {A : Subring C(X, �
   have hconst : ∀ r : ℝ, χ ⟨ContinuousMap.const X r, hA.const_mem r⟩ = r :=
     ringHom_real_const (fun c ↦ ⟨ContinuousMap.const X c, hA.const_mem c⟩)
       rfl rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) χ
-  have hval : ∀ f : A, stoneRealExt f.1 p = (χ f : OnePoint ℝ) := fun f ↦ by
+  have hval : ∀ f : A, stoneRealExt f.val p = (χ f : OnePoint ℝ) := fun f ↦ by
     let r : ℝ := χ f
     let m : A := f - ⟨ContinuousMap.const X r, hA.const_mem r⟩
     have hχm : χ m = 0 := by simp only [m, map_sub, hconst r, r, sub_self]
-    have hm0 : stoneRealExt m.1 p = ((0 : ℝ) : OnePoint ℝ) := by
+    have hm0 : stoneRealExt m.val p = ((0 : ℝ) : OnePoint ℝ) := by
       by_contra hne0
       obtain ⟨c, hc, hcm⟩ := eventually_abs_ge_of_stoneRealExt_ne_zero hne0
       obtain ⟨t, ht_nhds, ht_sub⟩ := Filter.mem_comap.mp hcm
       obtain ⟨W, hWt, hWo, hpW⟩ := mem_nhds_iff.mp ht_nhds
       obtain ⟨φ₀, hφ₀c, hφ₀p, hφ₀W⟩ :=
         CompletelyRegularSpace.completely_regular_isOpen p W hWo hpW
-      let φ : C(StoneCech X, ℝ) := ⟨fun q ↦ (φ₀ q : ℝ), continuous_subtype_val.comp hφ₀c⟩
+      let φ : C(StoneCech X, ℝ) := ⟨fun q ↦ (φ₀ q : ℝ), continuous_subtypeVal.comp hφ₀c⟩
       let φA : A := ι (eβ.symm φ)
       have hχφ : χ φA = 0 := by
         have h1 : χ φA = χβ φ := rfl
@@ -355,17 +363,17 @@ theorem IsIntermediateRing.existsUnique_upsilonA_of_ringHom {A : Subring C(X, �
       have hχw : χ w = 0 := by simp [w, hχm, hχφ]
       let δ : ℝ := min (c ^ 2) 1
       have hδ : 0 < δ := lt_min (sq_pos_of_pos hc) zero_lt_one
-      have hw_ge : ∀ x : X, δ ≤ w.1 x := fun x ↦ by
-        change δ ≤ (m.1 x) ^ 2 + (φA.1 x) ^ 2
+      have hw_ge : ∀ x : X, δ ≤ w.val x := fun x ↦ by
+        change δ ≤ (m.val x) ^ 2 + (φA.val x) ^ 2
         by_cases hxW : stoneCechUnit x ∈ W
-        · have hsq : c ^ 2 ≤ (m.1 x) ^ 2 :=
+        · have hsq : c ^ 2 ≤ (m.val x) ^ 2 :=
             sq_le_sq.mpr (by rw [abs_of_pos hc]; exact ht_sub (hWt hxW))
           exact (min_le_left _ _).trans (hsq.trans (le_add_of_nonneg_right (sq_nonneg _)))
-        · have hφ1 : φA.1 x = 1 := congrArg Subtype.val (hφ₀W hxW)
+        · have hφ1 : φA.val x = 1 := congrArg Subtype.val (hφ₀W hxW)
           rw [hφ1, one_pow]
           exact (min_le_right _ _).trans (le_add_of_nonneg_left (sq_nonneg _))
       let wInvC : C(X, ℝ) :=
-        ⟨fun x ↦ (w.1 x)⁻¹, w.1.continuous.inv₀ fun x ↦ (hδ.trans_le (hw_ge x)).ne'⟩
+        ⟨fun x ↦ (w.val x)⁻¹, w.val.continuous.inv₀ fun x ↦ (hδ.trans_le (hw_ge x)).ne'⟩
       have hwInv_mem : wInvC ∈ A := hA.boundedSubring_le (mem_boundedSubring_iff.mpr ⟨δ⁻¹,
         fun x ↦ by
           rw [ContinuousMap.coe_mk, abs_of_pos (inv_pos.mpr (hδ.trans_le (hw_ge x)))]
@@ -377,21 +385,21 @@ theorem IsIntermediateRing.existsUnique_upsilonA_of_ringHom {A : Subring C(X, �
           _ = χ (⟨wInvC, hwInv_mem⟩ * w) := by rw [hmul1]
           _ = χ ⟨wInvC, hwInv_mem⟩ * χ w := χ.map_mul _ _
           _ = 0 := by rw [hχw, mul_zero]
-    rw [show f.1 = m.1 + ContinuousMap.const X r by ext x; simp [m]]
+    rw [show f.val = m.val + ContinuousMap.const X r by ext x; simp [m]]
     simpa [zero_add] using stoneRealExt_add_of_eq_coe hm0 (stoneRealExt_const r p)
   have hp_mem : p ∈ upsilonA A := fun f hf ↦ by
     rw [hval ⟨f, hf⟩]; exact OnePoint.coe_ne_infty _
   refine ⟨⟨p, hp_mem⟩, fun f ↦ ?_, fun q hq ↦ ?_⟩
-  · change χ f = (stoneRealExt f.1 p).elim 0 id; rw [hval f]; rfl
+  · change χ f = (stoneRealExt f.val p).elim 0 id; rw [hval f]; rfl
   · by_contra hne
     obtain ⟨φ₀, hφ₀c, hφ₀q, hφ₀p⟩ := CompletelyRegularSpace.completely_regular
-      q.1 {p} isClosed_singleton (fun h ↦ hne (Subtype.ext h))
-    let φ : C(StoneCech X, ℝ) := ⟨fun z ↦ (φ₀ z : ℝ), continuous_subtype_val.comp hφ₀c⟩
+      q.val {p} isClosed_singleton (fun h ↦ hne (Subtype.ext h))
+    let φ : C(StoneCech X, ℝ) := ⟨fun z ↦ (φ₀ z : ℝ), continuous_subtypeVal.comp hφ₀c⟩
     let fA : A := ι (eβ.symm φ)
-    have h1 : χ fA = φ q.1 := by
+    have h1 : χ fA = φ q.val := by
       rw [hq fA]; exact upsilonARestrictHom_boundedStoneCechEquiv_symm φ q
     exact zero_ne_one <| by
-      calc (0 : ℝ) = φ q.1 := (congrArg Subtype.val hφ₀q).symm
+      calc (0 : ℝ) = φ q.val := (congrArg Subtype.val hφ₀q).symm
         _ = χ fA := h1.symm
         _ = φ p := hp φ
         _ = 1 := congrArg Subtype.val (hφ₀p (Set.mem_singleton p))
@@ -443,9 +451,9 @@ theorem not_isCType_bot_real : ¬ IsCType (⊥ : Subring C(ℝ, ℝ)) := by
       rw [show (2 : C(Y, ℝ)) = 1 + 1 by norm_num, map_add, map_one]; norm_num
     rw [← h2]; exact h2Y.map e.symm.toRingHom
   obtain ⟨u, hu⟩ := hunit
-  obtain ⟨n, hn⟩ := Subring.mem_bot.mp (u⁻¹ : (⊥ : Subring C(ℝ, ℝ))ˣ).1.2
+  obtain ⟨n, hn⟩ := Subring.mem_bot.mp (u⁻¹ : (⊥ : Subring C(ℝ, ℝ))ˣ).val.property
   have h0 : (2 : ℝ) * (n : ℝ) = 1 := by
-    have h := congrArg (fun k : (⊥ : Subring C(ℝ, ℝ)) ↦ k.1 0) u.mul_inv
+    have h := congrArg (fun k : (⊥ : Subring C(ℝ, ℝ)) ↦ k.val 0) u.mul_inv
     have h2b : ((2 : (⊥ : Subring C(ℝ, ℝ))) : C(ℝ, ℝ)) 0 = 2 := by
       rw [show (2 : (⊥ : Subring C(ℝ, ℝ))) = 1 + 1 by norm_num]; simp; norm_num
     simpa [hu, h2b, ← hn] using h
@@ -473,41 +481,41 @@ theorem surjective_upsilonARestrictHom_of_ringEquiv {Y : Type v} [TopologicalSpa
     refine continuous_induced_rng.mpr (continuous_def.mpr fun U hUo ↦
       isOpen_iff_mem_nhds.mpr fun y hy ↦ ?_)
     obtain ⟨φ₀, hφ₀c, hφ₀y, hφ₀U⟩ :=
-      CompletelyRegularSpace.completely_regular_isOpen (τ y).1 U hUo hy
-    let φ : C(StoneCech X, ℝ) := ⟨fun q ↦ (φ₀ q : ℝ), continuous_subtype_val.comp hφ₀c⟩
+      CompletelyRegularSpace.completely_regular_isOpen (τ y).val U hUo hy
+    let φ : C(StoneCech X, ℝ) := ⟨fun q ↦ (φ₀ q : ℝ), continuous_subtypeVal.comp hφ₀c⟩
     let fA : A := ι (eβ.symm φ)
-    have hcomp : ∀ z : Y, φ (τ z).1 = (e fA) z := fun z ↦ by
+    have hcomp : ∀ z : Y, φ (τ z).val = (e fA) z := fun z ↦ by
       rw [hτ z fA]; exact (upsilonARestrictHom_boundedStoneCechEquiv_symm φ (τ z)).symm
     have hmem : y ∈ (e fA) ⁻¹' Set.Iio (1 : ℝ) := by
-      change (e fA) y < 1; rw [← hcomp y]; change (φ₀ (τ y).1 : ℝ) < 1; rw [hφ₀y]; norm_num
+      change (e fA) y < 1; rw [← hcomp y]; change (φ₀ (τ y).val : ℝ) < 1; rw [hφ₀y]; norm_num
     refine Filter.mem_of_superset ((isOpen_Iio.preimage (e fA).continuous).mem_nhds hmem)
       fun z hz ↦ ?_
     by_contra hzU
     have hlt : (e fA) z < 1 := hz
-    rw [← hcomp z, show φ (τ z).1 = 1 from congrArg Subtype.val (hφ₀U hzU)] at hlt
+    rw [← hcomp z, show φ (τ z).val = 1 from congrArg Subtype.val (hφ₀U hzU)] at hlt
     exact lt_irrefl (1 : ℝ) hlt
   have hτ_dense : DenseRange τ := fun p ↦ by
     by_contra hp
-    have hp_val : p.1 ∉ closure (Subtype.val '' Set.range τ) := fun hcl ↦
+    have hp_val : p.val ∉ closure (Subtype.val '' Set.range τ) := fun hcl ↦
       hp (by rw [IsInducing.subtypeVal.closure_eq_preimage_closure_image]; exact hcl)
-    obtain ⟨φ₀, hφ₀c, hφ₀p, hφ₀cl⟩ := CompletelyRegularSpace.completely_regular p.1
+    obtain ⟨φ₀, hφ₀c, hφ₀p, hφ₀cl⟩ := CompletelyRegularSpace.completely_regular p.val
       (closure (Subtype.val '' Set.range τ)) isClosed_closure hp_val
     let φ : C(StoneCech X, ℝ) :=
-      ⟨fun q ↦ 1 - (φ₀ q : ℝ), continuous_const.sub (continuous_subtype_val.comp hφ₀c)⟩
+      ⟨fun q ↦ 1 - (φ₀ q : ℝ), continuous_const.sub (continuous_subtypeVal.comp hφ₀c)⟩
     let fA : A := ι (eβ.symm φ)
     have hef0 : e fA = 0 := by
       ext y
-      rw [hτ y fA, show upsilonARestrictHom A fA (τ y) = φ (τ y).1 from
+      rw [hτ y fA, show upsilonARestrictHom A fA (τ y) = φ (τ y).val from
         upsilonARestrictHom_boundedStoneCechEquiv_symm (A := A) φ (τ y)]
-      have h1 : (φ₀ (τ y).1 : ℝ) = 1 :=
+      have h1 : (φ₀ (τ y).val : ℝ) = 1 :=
         congrArg Subtype.val (hφ₀cl (subset_closure ⟨τ y, ⟨y, rfl⟩, rfl⟩))
       simp [φ, h1]
     have hfA0 : fA = 0 := e.injective (hef0.trans e.map_zero.symm)
     have hφ0 : φ = 0 := by
       have hb0 : eβ.symm φ = 0 := Subtype.ext (congrArg (Subtype.val : A → C(X, ℝ)) hfA0)
       simpa using congrArg eβ hb0
-    exact one_ne_zero ((by simp [φ, hφ₀p] : φ p.1 = 1).symm.trans
-      (congrArg (fun k : C(StoneCech X, ℝ) ↦ k p.1) hφ0))
+    exact one_ne_zero ((by simp [φ, hφ₀p] : φ p.val = 1).symm.trans
+      (congrArg (fun k : C(StoneCech X, ℝ) ↦ k p.val) hφ0))
   intro g
   let f : A := e.symm (g.comp ⟨τ, hτ_cont⟩)
   refine ⟨f, DFunLike.coe_injective <| hτ_dense.equalizer
@@ -611,13 +619,13 @@ theorem isCType_boundedAddIdeal (I : Ideal C(X, ℝ)) : IsCType (boundedAddIdeal
   let A := boundedAddIdeal I
   let f : C(X, ℝ) := g.comp ⟨fun x ↦ ⟨stoneCechUnit x, stoneCechUnit_mem_upsilonA A x⟩,
     continuous_stoneCechUnit.subtype_mk _⟩
-  have hf_on_ups : ∀ p : upsilonA A, stoneRealExt f p.1 = (g p : OnePoint ℝ) :=
+  have hf_on_ups : ∀ p : upsilonA A, stoneRealExt f p.val = (g p : OnePoint ℝ) :=
     congrFun ((denseRange_stoneCechUnitToUpsilonA A).equalizer
-      ((stoneRealExt f).continuous.comp continuous_subtype_val)
+      ((stoneRealExt f).continuous.comp continuous_subtypeVal)
       (OnePoint.continuous_coe.comp g.continuous) <|
       funext fun x ↦ by simp [f, stoneRealExt_stoneCechUnit])
   let U : I → Set (StoneCech X) := fun j ↦
-    (stoneRealExt (j.1 ^ 2)) ⁻¹' ((↑) '' Set.Icc (-1 : ℝ) 1)ᶜ
+    (stoneRealExt (j.val ^ 2)) ⁻¹' ((↑) '' Set.Icc (-1 : ℝ) 1)ᶜ
   have hK_cov : (stoneRealExt f) ⁻¹' {∞} ⊆ ⋃ j : I, U j := fun p hpK ↦ by
     have hp_not : p ∉ upsilonA A := fun hpA ↦
       OnePoint.coe_ne_infty (g ⟨p, hpA⟩) ((hf_on_ups ⟨p, hpA⟩).symm.trans hpK)
@@ -634,39 +642,40 @@ theorem isCType_boundedAddIdeal (I : Ideal C(X, ℝ)) : IsCType (boundedAddIdeal
     have hj2_inf : stoneRealExt (j ^ 2) p = ∞ := by
       rw [stoneRealExt_eq_infty_iff_eventually]; intro M
       filter_upwards [(stoneRealExt_eq_infty_iff_eventually j p).mp hj_inf (max M 1)] with x hx
-      rw [ContinuousMap.pow_apply, abs_pow]; nlinarith [le_max_left M 1, le_max_right M 1]
+      rw [pow_apply, abs_pow]; nlinarith [le_max_left M 1, le_max_right M 1]
     refine Set.mem_iUnion.mpr ⟨⟨j, hjI⟩, ?_⟩
     change stoneRealExt (j ^ 2) p ∉ ((↑) '' Set.Icc (-1 : ℝ) 1 : Set (OnePoint ℝ))
     rw [hj2_inf]; exact OnePoint.infty_notMem_image_coe
   obtain ⟨F, hKF⟩ :=
     (OnePoint.isClosed_infty.preimage (stoneRealExt f).continuous).isCompact.elim_finite_subcover U
       (fun j ↦ (OnePoint.isOpen_compl_image_coe.mpr ⟨isClosed_Icc, isCompact_Icc⟩).preimage
-        (stoneRealExt (j.1 ^ 2)).continuous) hK_cov
-  let s : C(X, ℝ) := ∑ j ∈ F, j.1 ^ 2
-  have hsI : s ∈ I := I.sum_mem fun j _ ↦ by simpa [sq] using I.mul_mem_left j.1 j.2
+        (stoneRealExt (j.val ^ 2)).continuous) hK_cov
+  let s : C(X, ℝ) := ∑ j ∈ F, j.val ^ 2
+  have hsI : s ∈ I := I.sum_mem fun j _ ↦ by simpa [sq] using I.mul_mem_left j.val j.property
   have hs_nonneg : ∀ x : X, 0 ≤ s x := fun x ↦ by
-    rw [show s x = ∑ j ∈ F, (j.1 x) ^ 2 by simp [s]]; exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+    rw [show s x =
+        ∑ j ∈ F, (j.val x) ^ 2 by simp [s]]; exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   let L : Set (StoneCech X) := (stoneRealExt s) ⁻¹' ((↑) '' Set.Icc (0 : ℝ) 1)
   have hL_fin : ∀ p ∈ L, stoneRealExt f p ≠ ∞ := fun p hpL hpK ↦ by
     obtain ⟨j, hjF, hpU⟩ := Set.mem_iUnion₂.mp (hKF hpK)
     obtain ⟨r, hr_icc, hr_eq⟩ := hpL
     have : NeBot (comap (stoneCechUnit (α := X)) (𝓝 p)) := neBot_comap_stoneCechUnit p
     have hs_ten := (stoneRealExt_eq_coe_iff_tendsto s p r).mp hr_eq.symm
-    have hle_s : ∀ x : X, (j.1 ^ 2) x ≤ s x := fun x ↦ by
-      rw [show s x = ∑ k ∈ F, (k.1 x) ^ 2 by simp [s]]
-      exact Finset.single_le_sum (f := fun k : I ↦ (k.1 x) ^ 2) (fun _ _ ↦ sq_nonneg _) hjF
-    have hj2_ne_inf : stoneRealExt (j.1 ^ 2) p ≠ ∞ := fun hinf ↦ by
-      have hgt := (stoneRealExt_eq_infty_iff_eventually (j.1 ^ 2) p).mp hinf (r + 1)
+    have hle_s : ∀ x : X, (j.val ^ 2) x ≤ s x := fun x ↦ by
+      rw [show s x = ∑ k ∈ F, (k.val x) ^ 2 by simp [s]]
+      exact Finset.single_le_sum (f := fun k : I ↦ (k.val x) ^ 2) (fun _ _ ↦ sq_nonneg _) hjF
+    have hj2_ne_inf : stoneRealExt (j.val ^ 2) p ≠ ∞ := fun hinf ↦ by
+      have hgt := (stoneRealExt_eq_infty_iff_eventually (j.val ^ 2) p).mp hinf (r + 1)
       obtain ⟨x, hx1, hx2⟩ := (hgt.and (hs_ten (Iio_mem_nhds (lt_add_one r)))).exists
       rw [abs_of_nonneg (sq_nonneg _)] at hx1; linarith [hle_s x, Set.mem_Iio.mp hx2]
     obtain ⟨t, ht_eq⟩ := OnePoint.ne_infty_iff_exists.mp hj2_ne_inf
-    have ht_ten : Tendsto (⇑(j.1 ^ 2)) (comap stoneCechUnit (𝓝 p)) (𝓝 t) :=
-      (stoneRealExt_eq_coe_iff_tendsto (j.1 ^ 2) p t).mp ht_eq.symm
+    have ht_ten : Tendsto (⇑(j.val ^ 2)) (comap stoneCechUnit (𝓝 p)) (𝓝 t) :=
+      (stoneRealExt_eq_coe_iff_tendsto (j.val ^ 2) p t).mp ht_eq.symm
     have ht0 : 0 ≤ t := ge_of_tendsto ht_ten (Eventually.of_forall fun _ ↦ sq_nonneg _)
     exact hpU ⟨t, ⟨by linarith, (le_of_tendsto_of_tendsto' ht_ten hs_ten hle_s).trans hr_icc.2⟩,
       ht_eq⟩
   have hL_bdd : Bornology.IsBounded
-      (Set.range (fun p : L ↦ (stoneRealExt f p.1).elim (0 : ℝ) id)) := by
+      (Set.range (fun p : L ↦ (stoneRealExt f p.val).elim (0 : ℝ) id)) := by
     have : CompactSpace L := isCompact_iff_compactSpace.mp
       ((OnePoint.isClosed_image_coe.mpr ⟨isClosed_Icc, isCompact_Icc⟩).preimage
         (stoneRealExt s).continuous).isCompact
@@ -701,7 +710,7 @@ theorem isCType_boundedAddIdeal (I : Ideal C(X, ℝ)) : IsCType (boundedAddIdeal
   let k : C(X, ℝ) := ⟨kFun, hk_cont⟩
   have hf_eq : f = b + k * s := by
     ext x
-    simp only [ContinuousMap.add_apply, ContinuousMap.mul_apply, k, ContinuousMap.coe_mk, kFun]
+    simp only [add_apply, mul_apply, k, ContinuousMap.coe_mk, kFun]
     split_ifs with hsx
     · rw [zero_mul, add_zero]; exact hfb_eq x (by linarith)
     · rw [div_mul_cancel₀ _ (by linarith [not_le.mp hsx]), add_sub_cancel]
@@ -789,9 +798,10 @@ private lemma isCType_subringFiniteOn {X : Type u} [TopologicalSpace X] {Y : Set
   let f : C(X, ℝ) := ψ.comp
     ⟨fun x ↦ ⟨stoneCechUnit x, stoneCechUnit_mem_upsilonA A x⟩,
       continuous_stoneCechUnit.subtype_mk _⟩
-  have heq : (fun p : upsilonA A ↦ stoneRealExt f p.1) = fun p : upsilonA A ↦ (ψ p : OnePoint ℝ) :=
+  have heq : (fun p : upsilonA A ↦ stoneRealExt f p.val) =
+      fun p : upsilonA A ↦ (ψ p : OnePoint ℝ) :=
     (denseRange_stoneCechUnitToUpsilonA A).equalizer
-      ((stoneRealExt f).continuous.comp continuous_subtype_val)
+      ((stoneRealExt f).continuous.comp continuous_subtypeVal)
       (OnePoint.continuous_coe.comp ψ.continuous) <|
       funext fun x ↦ by simp [f, stoneRealExt_stoneCechUnit]
   have hfA : f ∈ A := fun p hpY ↦ by

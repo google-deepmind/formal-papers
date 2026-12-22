@@ -59,6 +59,11 @@ on locally compact Hausdorff topological groups:
   `MeasureTheory.isAperiodicElement_multiplicative_real_of_ne_zero`,
   `MeasureTheory.isAperiodicElement_multiplicative_int_of_ne_zero`,
   `MeasureTheory.not_isAperiodicElement_one_unit`
+
+## References
+
+* M. R. Azimi, I. Akbarbaglu, M. Asadipour, *Convex-Cyclic Weighted Translations On Locally
+  Compact Groups*, arXiv:2211.01623 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -295,14 +300,14 @@ private lemma exists_nat_lt_pow_mem_nhds_of_pow
     have := hnext_gt (qseq i); change qseq i < next_q (qseq i); omega
   let rseq : Fin (m₀ + 1) → Fin m₀ := Fin.cases (next_r 0) (fun k ↦ next_r (qseq k))
   let qfin : Fin (m₀ + 1) → ℕ := Fin.cases (next_q 0) (fun k ↦ next_q (qseq k))
-  have hqfin_eq : ∀ i : Fin (m₀ + 1), qfin i = qseq i.1 := Fin.cases rfl (fun _ ↦ rfl)
+  have hqfin_eq : ∀ i : Fin (m₀ + 1), qfin i = qseq i.val := Fin.cases rfl (fun _ ↦ rfl)
   have hr_mem : ∀ i : Fin (m₀ + 1), (g ^ m₀) ^ (qfin i) * g ^ (rseq i : ℕ) ∈ W₀ :=
     Fin.cases (hnext_mem 0) (fun k ↦ hnext_mem (qseq k))
   obtain ⟨i, j, hij, hreq⟩ := Fintype.exists_ne_map_eq_of_card_lt rseq (by simp)
   wlog hij_lt : (i : ℕ) < (j : ℕ) generalizing i j
   · exact this j i hij.symm hreq.symm (by omega)
-  have hstep_gap : qseq i.1 + N < qseq (i.1 + 1) := hnext_gt (qseq i.1)
-  have hmono_j : qseq (i.1 + 1) ≤ qseq j.1 := hq_strict.monotone (Nat.succ_le_of_lt hij_lt)
+  have hstep_gap : qseq i.val + N < qseq (i.val + 1) := hnext_gt (qseq i.val)
+  have hmono_j : qseq (i.val + 1) ≤ qseq j.val := hq_strict.monotone (Nat.succ_le_of_lt hij_lt)
   have hlt_q : qfin i + N < qfin j := by rw [hqfin_eq i, hqfin_eq j]; omega
   refine ⟨qfin j - qfin i, by omega, ?_⟩
   set r : Fin m₀ := rseq i
@@ -336,16 +341,16 @@ private lemma isCompact_closure_zpowers_of_pow_mem_compact
     obtain ⟨m₀, hm₀N, hm₀V⟩ := hret V hV_nhds N
     let SType := {m : ℕ // N < m ∧ h ^ m ∈ V}
     let next : SType → SType := fun s ↦
-      ⟨s.1 + Classical.choose (hno s.1 s.2.1 s.2.2),
-        by have := (Classical.choose_spec (hno s.1 s.2.1 s.2.2)).1; omega,
-        (Classical.choose_spec (hno s.1 s.2.1 s.2.2)).2.2⟩
+      ⟨s.val + Classical.choose (hno s.val s.property.1 s.property.2),
+        by have := (Classical.choose_spec (hno s.val s.property.1 s.property.2)).1; omega,
+        (Classical.choose_spec (hno s.val s.property.1 s.property.2)).2.2⟩
     let seq : ℕ → SType := Nat.rec ⟨m₀, hm₀N, hm₀V⟩ (fun _ s ↦ next s)
-    have hseq_step : ∀ t : ℕ, (seq t).1 + 1 ≤ (seq (t + 1)).1 ∧
-        (seq (t + 1)).1 ≤ (seq t).1 + N := fun t ↦ by
-      have hj := Classical.choose_spec (hno (seq t).1 (seq t).2.1 (seq t).2.2)
-      change (seq t).1 + 1 ≤ (seq t).1 + _ ∧ (seq t).1 + _ ≤ (seq t).1 + N
+    have hseq_step : ∀ t : ℕ, (seq t).val + 1 ≤ (seq (t + 1)).val ∧
+        (seq (t + 1)).val ≤ (seq t).val + N := fun t ↦ by
+      have hj := Classical.choose_spec (hno (seq t).val (seq t).property.1 (seq t).property.2)
+      change (seq t).val + 1 ≤ (seq t).val + _ ∧ (seq t).val + _ ≤ (seq t).val + N
       omega
-    have hseq_lower : ∀ k : ℕ, m₀ + k ≤ (seq k).1 := fun k ↦ by
+    have hseq_lower : ∀ k : ℕ, m₀ + k ≤ (seq k).val := fun k ↦ by
       induction k with
       | zero => simp [seq]
       | succ k ih => have := (hseq_step k).1; omega
@@ -356,18 +361,18 @@ private lemma isCompact_closure_zpowers_of_pow_mem_compact
       rintro x ⟨n, _, rfl⟩
       by_cases hn : n < m₀
       · exact Or.inl ⟨n, Finset.mem_range.mpr hn, rfl⟩
-      · have hex : ∃ k : ℕ, n < (seq k).1 := ⟨n + 1, by have := hseq_lower (n + 1); omega⟩
+      · have hex : ∃ k : ℕ, n < (seq k).val := ⟨n + 1, by have := hseq_lower (n + 1); omega⟩
         classical
         let T : ℕ := Nat.find hex
-        have hT_spec : n < (seq T).1 := Nat.find_spec hex
+        have hT_spec : n < (seq T).val := Nat.find_spec hex
         have hT_ne : T ≠ 0 := fun hT0 ↦ by rw [hT0] at hT_spec; change n < m₀ at hT_spec; omega
         obtain ⟨t, ht⟩ := Nat.exists_eq_succ_of_ne_zero hT_ne
-        have ht_le : (seq t).1 ≤ n := Nat.not_lt.mp (Nat.find_min hex (by omega))
-        have hnt : n < (seq (t + 1)).1 := by simpa [ht] using hT_spec
-        have hstep_t : (seq (t + 1)).1 ≤ (seq t).1 + N := (hseq_step t).2
-        refine Or.inr (Set.mem_iUnion.mpr ⟨⟨n - (seq t).1, by omega⟩,
-          h ^ (seq t).1, (seq t).2.2, ?_⟩)
-        change h ^ (seq t).1 * h ^ (n - (seq t).1) = h ^ n
+        have ht_le : (seq t).val ≤ n := Nat.not_lt.mp (Nat.find_min hex (by omega))
+        have hnt : n < (seq (t + 1)).val := by simpa [ht] using hT_spec
+        have hstep_t : (seq (t + 1)).val ≤ (seq t).val + N := (hseq_step t).2
+        refine Or.inr (Set.mem_iUnion.mpr ⟨⟨n - (seq t).val, by omega⟩,
+          h ^ (seq t).val, (seq t).property.2, ?_⟩)
+        change h ^ (seq t).val * h ^ (n - (seq t).val) = h ^ n
         rw [← pow_add, Nat.add_sub_of_le ht_le]
     have hK_comp : IsCompact K_cov :=
       ((Finset.finite_toSet _).image _).isCompact.union
@@ -702,9 +707,20 @@ lemma eLpNorm_top_indicator_inv_le {G : Type*} [MeasurableSpace G] (ϑ : Measure
 lemma memLp_mul_of_memLp_top {G : Type*} [MeasurableSpace G] {ϑ : Measure G}
     {p : ℝ≥0∞} {w : G → ℂ} (hwm : AEStronglyMeasurable w ϑ) (hwb : eLpNorm w ∞ ϑ ≠ ∞)
     (f : Lp ℂ p ϑ) :
-    MemLp (fun x : G ↦ w x * f x) p ϑ :=
-  (eLpNorm_smul_le_eLpNorm_top_mul_eLpNorm p hwm).trans_lt
-    (ENNReal.mul_lt_top hwb.lt_top (Lp.eLpNorm_ne_top f).lt_top)
+    MemLp (fun x : G ↦ w x * f x) p ϑ := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · have hfm : AEStronglyMeasurable (fun x : G ↦ w x * f x) ϑ :=
+      hwm.mul (Lp.aestronglyMeasurable f)
+    have hf0 : ϑ (Function.support fun x ↦ ‖(f : G → ℂ) x‖ₑ) < ∞ := by
+      have h := Lp.memLp f
+      rwa [memLp_iff, inhmgELpNorm_exponent_zero (Lp.aestronglyMeasurable f)] at h
+    rw [memLp_iff, inhmgELpNorm_exponent_zero hfm]
+    refine (measure_mono fun x hx ↦ ?_).trans_lt hf0
+    simp only [Function.mem_support, eNorm_ne_zero] at hx ⊢
+    exact right_ne_zero_of_mul hx
+  · exact (memLp_iff_eLpNorm_of_ne_zero hp).mpr <|
+      (eLpNorm_smul_le_eLpNorm_top_mul_eLpNorm p hwm).trans_lt
+        (ENNReal.mul_lt_top hwb.lt_top (Lp.eLpNorm_ne_top f).lt_top)
 
 /-- Underlying `ℂ`-linear map of pointwise multiplication by `w : G → ℂ` on `Lp ℂ p ϑ`. -/
 noncomputable def mulWeightLpLinear {G : Type*} [MeasurableSpace G] (ϑ : Measure G) (p : ℝ≥0∞)

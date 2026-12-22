@@ -33,6 +33,11 @@ $\mathrm{Aff}_1(\mathbb{F}_p)$ for an odd prime $p$:
   `Group.hasCentralizerCount_of_quotient_center_affineGroup_zmod_prime`,
   `Group.hasCentralizerCount_of_quotient_center_affineGroup_zmod_five`,
   `Group.hasCentralizerCount_affineGroup_zmod_five`.
+
+## References
+
+* Sekhar Jyoti Baishya, *On groups with same number of centralizers*, arXiv:2305.17621 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +76,7 @@ private lemma exists_mem_quotientCentSet_of_ne_one {G : Type*} [Group G]
 
 private lemma factorization_eq_of_mul_not_dvd {n p k m : ℕ} (hp : p.Prime) (hn : n = p ^ k * m)
     (hm0 : m ≠ 0) (hndvd : ¬ p ∣ m) : n.factorization p = k := by
-  rw [hn, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0, Finsupp.add_apply,
+  rw [hn, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0, add_apply,
     hp.factorization_pow, Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd hndvd,
     add_zero]
 
@@ -276,7 +281,7 @@ private lemma nonempty_mulEquiv_affineGroup_zmod {Q : Type*} [Group Q] [Finite Q
   have hψ_inj : Function.Injective ψ := by
     refine eAct.symm.injective.comp ((mulAutCongrEquiv eN.symm).injective.comp ?_)
     refine (injective_iff_map_eq_one conjH).mpr fun h hh ↦
-      Subtype.ext (hfaith h.1 h.2 fun n hn ↦ ?_)
+      Subtype.ext (hfaith h.val h.property fun n hn ↦ ?_)
     simpa [conjH] using congrArg Subtype.val (MulEquiv.ext_iff.mp hh ⟨n, hn⟩)
   let eH : H ≃* (ZMod p)ˣ := MulEquiv.ofBijective ψ
     (bijective_of_injective_of_natCard_eq hψ_inj (by rw [hH, Nat.card_units, Nat.card_zmod]))
@@ -294,7 +299,7 @@ private lemma nonempty_mulEquiv_affineGroup_zmod {Q : Type*} [Group Q] [Finite Q
   have hlift_inj : Function.Injective lift := (injective_iff_map_eq_one lift).mpr fun g hg ↦ by
     have hval : (eN g.left : Q) * (eH.symm g.right : Q) = 1 := hg
     have hmem : (eN g.left : Q) ∈ (⊥ : Subgroup Q) := hinf ▸
-      ⟨(eN g.left).2, eq_inv_of_mul_eq_one_left hval ▸ H.inv_mem (eH.symm g.right).2⟩
+      ⟨(eN g.left).property, eq_inv_of_mul_eq_one_left hval ▸ H.inv_mem (eH.symm g.right).property⟩
     have hl1 : g.left = 1 := eN.injective (Subtype.ext (by
       rw [map_one, Subgroup.coe_one]; exact Subgroup.mem_bot.mp hmem))
     have hr1 : g.right = 1 := eH.symm.injective (Subtype.ext (by
@@ -364,15 +369,15 @@ private lemma involutions_card_ge_five_of_order_eight {H : Type*} [Group H] [Fin
     exact ⟨x, hxK, fun h1 ↦ by rw [h1, orderOf_one] at hox; omega,
       by rw [← sq, ← hox, pow_orderOf_eq_one]⟩
   let invSet : Finset Q := Finset.univ.filter fun q : Q ↦ q ≠ 1 ∧ q * q = 1
-  let f : ↥(A.erase H₁) → Q := fun K ↦ Classical.choose (hinv_of_card2 K.1 K.2)
-  have hf_spec : ∀ K : ↥(A.erase H₁), f K ∈ K.1 ∧ f K ≠ 1 ∧ f K * f K = 1 := fun K ↦
-    Classical.choose_spec (hinv_of_card2 K.1 K.2)
+  let f : ↥(A.erase H₁) → Q := fun K ↦ Classical.choose (hinv_of_card2 K.val K.property)
+  have hf_spec : ∀ K : ↥(A.erase H₁), f K ∈ K.val ∧ f K ≠ 1 ∧ f K * f K = 1 := fun K ↦
+    Classical.choose_spec (hinv_of_card2 K.val K.property)
   have hf_inj : Function.Injective f := fun K₁ K₂ heq ↦ by
     by_contra hne
-    have hne' : K₁.1 ≠ K₂.1 := fun h ↦ hne (Subtype.ext h)
+    have hne' : K₁.val ≠ K₂.val := fun h ↦ hne (Subtype.ext h)
     have hbot := pairwise_inf_eq_bot_quotientCentSet hCA
-      ((Set.Finite.mem_toFinset _).mp (Finset.mem_of_mem_erase K₁.2))
-      ((Set.Finite.mem_toFinset _).mp (Finset.mem_of_mem_erase K₂.2)) hne'
+      ((Set.Finite.mem_toFinset _).mp (Finset.mem_of_mem_erase K₁.property))
+      ((Set.Finite.mem_toFinset _).mp (Finset.mem_of_mem_erase K₂.property)) hne'
     exact (hf_spec K₁).2.1 (Subgroup.mem_bot.mp (hbot ▸ ⟨(hf_spec K₁).1, heq ▸ (hf_spec K₂).1⟩))
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨⟨x₀, hx₀H₁⟩, hx₀2⟩ := exists_prime_orderOf_dvd_card' (G := H₁) 2 (by rw [ha₁]; decide)
@@ -385,8 +390,8 @@ private lemma involutions_card_ge_five_of_order_eight {H : Type*} [Group H] [Fin
   have hx₀_not_img : x₀ ∉ img := fun hmem ↦ by
     obtain ⟨K, _, hKeq⟩ := Finset.mem_image.mp hmem
     have hbot := pairwise_inf_eq_bot_quotientCentSet hCA hH₁
-      ((Set.Finite.mem_toFinset _).mp (Finset.mem_of_mem_erase K.2))
-      (Finset.ne_of_mem_erase K.2).symm
+      ((Set.Finite.mem_toFinset _).mp (Finset.mem_of_mem_erase K.property))
+      (Finset.ne_of_mem_erase K.property).symm
     exact (hf_spec K).2.1 (Subgroup.mem_bot.mp (hbot ▸ ⟨hKeq.symm ▸ hx₀H₁, (hf_spec K).1⟩))
   have hsub : insert x₀ img ⊆ invSet := Finset.insert_subset_iff.mpr
     ⟨hx₀_mem, fun q hq ↦ by
@@ -794,11 +799,11 @@ private lemma isMulCommutative_of_isCyclic_quotient_subgroupOf_center {G : Type*
 
 private def subgroupMapMulEquiv {A B : Type*} [Group A] [Group B] (e : A ≃* B) (S : Subgroup B) :
     S ≃* S.comap e.toMonoidHom where
-  toFun s := ⟨e.symm s.1, by simp⟩
-  invFun t := ⟨e t.1, t.2⟩
-  left_inv s := Subtype.ext (e.apply_symm_apply s.1)
-  right_inv t := Subtype.ext (e.symm_apply_apply t.1)
-  map_mul' a b := Subtype.ext (map_mul e.symm a.1 b.1)
+  toFun s := ⟨e.symm s.val, by simp⟩
+  invFun t := ⟨e t.val, t.property⟩
+  left_inv s := Subtype.ext (e.apply_symm_apply s.val)
+  right_inv t := Subtype.ext (e.symm_apply_apply t.val)
+  map_mul' a b := Subtype.ext (map_mul e.symm a.val b.val)
 
 private lemma commutator_and_hasCentralizerCount_of_quotient_center_affineGroup_finite
     {H : Type*} [Group H] [Finite H] {p : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p)
@@ -847,9 +852,9 @@ private lemma commutator_and_hasCentralizerCount_of_quotient_center_affineGroup_
   have hquot_eq : ∀ (S : Subgroup (H ⧸ Subgroup.center H)),
       Nonempty (S.comap π ⧸ (Subgroup.center H).subgroupOf (S.comap π) ≃* S) := fun S ↦ by
     let φ : S.comap π →* S :=
-      { toFun := fun s ↦ ⟨π s.1, s.2⟩
+      { toFun := fun s ↦ ⟨π s.val, s.property⟩
         map_one' := Subtype.ext (map_one π)
-        map_mul' := fun a b ↦ Subtype.ext (map_mul π a.1 b.1) }
+        map_mul' := fun a b ↦ Subtype.ext (map_mul π a.val b.val) }
     have hsurj : Function.Surjective φ := fun ⟨q, hq⟩ ↦ by
       obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q; exact ⟨⟨g, hq⟩, rfl⟩
     have hker : φ.ker = (Subgroup.center H).subgroupOf (S.comap π) := by
@@ -871,8 +876,8 @@ private lemma commutator_and_hasCentralizerCount_of_quotient_center_affineGroup_
       exact e.injective (h1.trans (map_one e).symm)
     · refine Set.eq_univ_iff_forall.mpr fun q ↦ ?_
       obtain ⟨⟨t, l⟩, htl⟩ := hcomp_aff.2 (e q)
-      refine Set.mem_mul.mpr ⟨e.symm t.1, by simp [Tbar], e.symm l.1, by simp [Lbar], ?_⟩
-      rw [← map_mul, show (t.1 : TauCeti.AffineGroup (ZMod p)) * l.1 = e q from htl,
+      refine Set.mem_mul.mpr ⟨e.symm t.val, by simp [Tbar], e.symm l.val, by simp [Lbar], ?_⟩
+      rw [← map_mul, show (t.val : TauCeti.AffineGroup (ZMod p)) * l.val = e q from htl,
         e.symm_apply_apply]
   have hFrob_aff : TauCeti.IsFrobeniusComplement (TauCeti.affineLinearSubgroup (ZMod p)) :=
     TauCeti.isFrobeniusComplement_affineLinearSubgroup (ZMod p) (by rw [Nat.card_zmod]; exact hp3)

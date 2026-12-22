@@ -43,6 +43,11 @@ exception for $p = 2$, $|G| = 8$).
 - `DihedralGroup.derivedLength_four`, `DihedralGroup.exists_noncentral_orderOf_eq_two_four`,
   `DihedralGroup.derivedLength_sixteen`, `QuaternionGroup.derivedLength_two`,
   `QuaternionGroup.forall_orderOf_eq_two_mem_center_two`: concrete witnesses.
+
+## References
+
+* Maria Loukaki, *Groups with 5 nontrivial conjugacy classes of non self-normalizing subgroups
+  are solvable*, arXiv:2502.14480 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +74,7 @@ private lemma isMulCommutative_of_natCard_dvd_sq {G : Type*} [Group G] {p : ℕ}
 at most $1$. -/
 theorem derivedLength_le_one_of_natCard_dvd_sq {G : Type*} [Group G] {p : ℕ}
     (hp : p.Prime) (hcard : Nat.card G ∣ p ^ 2) :
-    Group.derivedLength G ≤ 1 := by
+    TauCeti.derivedLength G ≤ 1 := by
   have : IsMulCommutative G := isMulCommutative_of_natCard_dvd_sq hp hcard
   exact Group.derivedLength_le_one_iff_isMulCommutative.mpr inferInstance
 
@@ -77,7 +82,7 @@ theorem derivedLength_le_one_of_natCard_dvd_sq {G : Type*} [Group G] {p : ℕ}
 with $a \le 5$ is metabelian, satisfying $\mathrm{derivedLength}(G) \le 2$. -/
 theorem derivedLength_le_two_of_natCard_eq_pow_le_five {G : Type*} [Group G] {p a : ℕ}
     (hp : p.Prime) (hcard : Nat.card G = p ^ a) (ha : a ≤ 5) :
-    Group.derivedLength G ≤ 2 := by
+    TauCeti.derivedLength G ≤ 2 := by
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨A, k, hAnorm, hAcomm, _, hAk, hquad⟩ :=
     IsPGroup.exists_normal_isMulCommutative_natCard_eq_pow_two_mul_le hcard
@@ -103,7 +108,7 @@ theorem derivedLength_le_two_of_natCard_eq_pow_le_five {G : Type*} [Group G] {p 
   have hcomm_comm : IsMulCommutative (commutator G) :=
     .of_comm fun x y ↦ Subtype.ext <| by
       simpa using congrArg (fun z : A ↦ (z : G))
-        (hAcomm.is_comm.comm ⟨x.1, hcomm_le x.2⟩ ⟨y.1, hcomm_le y.2⟩)
+        (hAcomm.is_comm.comm ⟨x.val, hcomm_le x.property⟩ ⟨y.val, hcomm_le y.property⟩)
   have hmeta : Group.IsMetabelian G :=
     Group.isMetabelian_iff_isMulCommutative_commutator.mpr hcomm_comm
   exact Group.derivedLength_le_two_iff_isMetabelian.mpr hmeta
@@ -385,11 +390,11 @@ end IsPGroup
 section ConcreteWitnesses
 
 /-- The dihedral group $D_8$ (`DihedralGroup 4`) of order $8 = 2^3$ has derived length $2$. -/
-theorem DihedralGroup.derivedLength_four : Group.derivedLength (DihedralGroup 4) = 2 := by
+theorem DihedralGroup.derivedLength_four : TauCeti.derivedLength (DihedralGroup 4) = 2 := by
   have : Group.IsMetabelian (DihedralGroup 4) := DihedralGroup.isMetabelian 4
-  have hle : Group.derivedLength (DihedralGroup 4) ≤ 2 :=
+  have hle : TauCeti.derivedLength (DihedralGroup 4) ≤ 2 :=
     Group.derivedLength_le_two_iff_isMetabelian.mpr inferInstance
-  have hgt : 1 < Group.derivedLength (DihedralGroup 4) := by
+  have hgt : 1 < TauCeti.derivedLength (DihedralGroup 4) := by
     by_contra h1
     push Not at h1
     exact IsPGroup.not_isMulCommutative_dihedralGroup_four
@@ -407,29 +412,29 @@ theorem DihedralGroup.exists_noncentral_orderOf_eq_two_four :
 
 /-- At the exponent boundary $a = 5$, $D_{32}$ (`DihedralGroup 16`) of order $32 = 2^5$ has
 derived length $2$. -/
-theorem DihedralGroup.derivedLength_sixteen : Group.derivedLength (DihedralGroup 16) = 2 := by
+theorem DihedralGroup.derivedLength_sixteen : TauCeti.derivedLength (DihedralGroup 16) = 2 := by
   have hcard : Nat.card (DihedralGroup 16) = 2 ^ 5 := by
     rw [DihedralGroup.nat_card]
     decide
-  have hle : Group.derivedLength (DihedralGroup 16) ≤ 2 :=
+  have hle : TauCeti.derivedLength (DihedralGroup 16) ≤ 2 :=
     IsPGroup.derivedLength_le_two_of_natCard_eq_pow_le_five Nat.prime_two hcard (by decide)
   have hnonab : ¬ IsMulCommutative (DihedralGroup 16) := fun hc ↦ by
     have hcomm := hc.is_comm.comm (DihedralGroup.r (1 : ZMod 16)) (DihedralGroup.sr (0 : ZMod 16))
     revert hcomm
     decide
   have : Group.IsMetabelian (DihedralGroup 16) := DihedralGroup.isMetabelian 16
-  have hgt : 1 < Group.derivedLength (DihedralGroup 16) := by
+  have hgt : 1 < TauCeti.derivedLength (DihedralGroup 16) := by
     by_contra h1
     push Not at h1
     exact hnonab (Group.derivedLength_le_one_iff_isMulCommutative.mp h1)
   omega
 
 /-- The quaternion group $Q_8$ (`QuaternionGroup 2`) of order $8 = 2^3$ has derived length $2$. -/
-theorem QuaternionGroup.derivedLength_two : Group.derivedLength (QuaternionGroup 2) = 2 := by
+theorem QuaternionGroup.derivedLength_two : TauCeti.derivedLength (QuaternionGroup 2) = 2 := by
   have hcard : Nat.card (QuaternionGroup 2) = 2 ^ 3 := by
     rw [QuaternionGroup.nat_card]
     decide
-  have hle : Group.derivedLength (QuaternionGroup 2) ≤ 2 :=
+  have hle : TauCeti.derivedLength (QuaternionGroup 2) ≤ 2 :=
     IsPGroup.derivedLength_le_two_of_natCard_eq_pow_le_five Nat.prime_two hcard (by decide)
   have hnonab : ¬ IsMulCommutative (QuaternionGroup 2) := by
     rw [QuaternionGroup.commutative_iff]
@@ -437,7 +442,7 @@ theorem QuaternionGroup.derivedLength_two : Group.derivedLength (QuaternionGroup
   have : Group.IsNilpotent (QuaternionGroup 2) :=
     (QuaternionGroup.isNilpotent_iff 2).mpr ⟨1, rfl⟩
   have : Group.IsSolvable (QuaternionGroup 2) := inferInstance
-  have hgt : 1 < Group.derivedLength (QuaternionGroup 2) := by
+  have hgt : 1 < TauCeti.derivedLength (QuaternionGroup 2) := by
     by_contra h1
     push Not at h1
     exact hnonab (Group.derivedLength_le_one_iff_isMulCommutative.mp h1)

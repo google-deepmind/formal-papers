@@ -44,6 +44,11 @@ low-degree cochain cohomology for right Leibniz algebras over arbitrary commutat
   `RightLeibnizAlgebra.Bimodule.Cohomology1`, `RightLeibnizAlgebra.Bimodule.Cohomology2`.
 - `RightLeibnizAlgebra.Bimodule.exists_d1_diag_ne_zero`,
   `RightLeibnizAlgebra.Bimodule.exists_semidirect_adjoint_lie_self_ne_zero`.
+
+## References
+
+* Xueru Wu, Yao Ma, Liangyun Chen, *Deformations of relative Rota-Baxter operators on Leibniz
+  Triple Systems*, arXiv:2210.04589 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -551,8 +556,8 @@ theorem coboundary1Submodule_def (ρ : Bimodule R L V) :
 
 @[simp, grind =]
 theorem mem_coboundary1Submodule_iff (ρ : Bimodule R L V) {φ : ρ.cocycle1} :
-    φ ∈ ρ.coboundary1Submodule ↔ ∃ v : V, ρ.d0 v = φ.1 := by
-  simp [coboundary1Submodule_def, Submodule.mem_comap, LinearMap.mem_range]
+    φ ∈ ρ.coboundary1Submodule ↔ ∃ v : V, ρ.d0 v = φ.val := by
+  simp [coboundary1Submodule_def, Submodule.mem_comap]
 
 /-- Space of `2`-cocycles `Z²(L, V) = ker d²`. -/
 def cocycle2 (ρ : Bimodule R L V) : Submodule R (L →ₗ[R] L →ₗ[R] V) :=
@@ -580,8 +585,8 @@ theorem coboundary2Submodule_def (ρ : Bimodule R L V) :
 
 @[simp, grind =]
 theorem mem_coboundary2Submodule_iff (ρ : Bimodule R L V) {φ : ρ.cocycle2} :
-    φ ∈ ρ.coboundary2Submodule ↔ ∃ α : L →ₗ[R] V, ρ.d1 α = φ.1 := by
-  simp [coboundary2Submodule_def, Submodule.mem_comap, LinearMap.mem_range]
+    φ ∈ ρ.coboundary2Submodule ↔ ∃ α : L →ₗ[R] V, ρ.d1 α = φ.val := by
+  simp [coboundary2Submodule_def, Submodule.mem_comap]
 
 /-- Zeroth right Leibniz cohomology `R`-module `H⁰(L, V) = ker d⁰`. -/
 @[expose] def Cohomology0 (ρ : Bimodule R L V) : Type w :=
@@ -614,7 +619,7 @@ theorem valCohomology0_mk (ρ : Bimodule R L V) (v : V) (hv : ρ.d0 v = 0) :
 
 /-- Every element of `ρ.Cohomology0` lies in `ker ρ.d0`. -/
 theorem d0_valCohomology0 (ρ : Bimodule R L V) (c : ρ.Cohomology0) :
-    ρ.d0 (ρ.valCohomology0 c) = 0 := c.2
+    ρ.d0 (ρ.valCohomology0 c) = 0 := c.property
 
 /-- The inclusion `ρ.valCohomology0 : ρ.Cohomology0 →ₗ[R] V` is injective. -/
 theorem valCohomology0_injective (ρ : Bimodule R L V) :
@@ -639,14 +644,14 @@ def mkCohomology1 (ρ : Bimodule R L V) : ρ.cocycle1 →ₗ[R] ρ.Cohomology1 :
 
 @[simp]
 theorem mkCohomology1_eq_zero_iff (ρ : Bimodule R L V) (φ : ρ.cocycle1) :
-    ρ.mkCohomology1 φ = 0 ↔ ∃ v : V, ρ.d0 v = φ.1 := by
+    ρ.mkCohomology1 φ = 0 ↔ ∃ v : V, ρ.d0 v = φ.val := by
   change Submodule.Quotient.mk (p := ρ.coboundary1Submodule) φ = 0 ↔ _
   rw [Submodule.Quotient.mk_eq_zero, mem_coboundary1Submodule_iff]
 
 /-- Two `1`-cocycles have the same class in `H¹(L, V)` iff `φ₂.1 - φ₁.1` is a `1`-coboundary
 `d⁰(v)`. -/
 theorem mkCohomology1_eq_iff (ρ : Bimodule R L V) (φ₁ φ₂ : ρ.cocycle1) :
-    ρ.mkCohomology1 φ₁ = ρ.mkCohomology1 φ₂ ↔ ∃ v : V, φ₂.1 - φ₁.1 = ρ.d0 v := by
+    ρ.mkCohomology1 φ₁ = ρ.mkCohomology1 φ₂ ↔ ∃ v : V, φ₂.val - φ₁.val = ρ.d0 v := by
   have hdiff : ρ.mkCohomology1 φ₁ = ρ.mkCohomology1 φ₂ ↔ ρ.mkCohomology1 (φ₂ - φ₁) = 0 := by
     rw [map_sub, sub_eq_zero, eq_comm]
   rw [hdiff, mkCohomology1_eq_zero_iff]
@@ -654,7 +659,7 @@ theorem mkCohomology1_eq_iff (ρ : Bimodule R L V) (φ₁ φ₂ : ρ.cocycle1) :
 
 /-- Symmetric difference form of `mkCohomology1_eq_iff`: `φ₁.1 - φ₂.1 = ρ.d0 v`. -/
 theorem mkCohomology1_eq_iff_sub_left (ρ : Bimodule R L V) (φ₁ φ₂ : ρ.cocycle1) :
-    ρ.mkCohomology1 φ₁ = ρ.mkCohomology1 φ₂ ↔ ∃ v : V, φ₁.1 - φ₂.1 = ρ.d0 v := by
+    ρ.mkCohomology1 φ₁ = ρ.mkCohomology1 φ₂ ↔ ∃ v : V, φ₁.val - φ₂.val = ρ.d0 v := by
   have hdiff : ρ.mkCohomology1 φ₁ = ρ.mkCohomology1 φ₂ ↔ ρ.mkCohomology1 (φ₁ - φ₂) = 0 := by
     rw [map_sub, sub_eq_zero]
   rw [hdiff, mkCohomology1_eq_zero_iff]
@@ -701,14 +706,14 @@ def mkCohomology2 (ρ : Bimodule R L V) : ρ.cocycle2 →ₗ[R] ρ.Cohomology2 :
 
 @[simp]
 theorem mkCohomology2_eq_zero_iff (ρ : Bimodule R L V) (φ : ρ.cocycle2) :
-    ρ.mkCohomology2 φ = 0 ↔ ∃ α : L →ₗ[R] V, ρ.d1 α = φ.1 := by
+    ρ.mkCohomology2 φ = 0 ↔ ∃ α : L →ₗ[R] V, ρ.d1 α = φ.val := by
   change Submodule.Quotient.mk (p := ρ.coboundary2Submodule) φ = 0 ↔ _
   rw [Submodule.Quotient.mk_eq_zero, mem_coboundary2Submodule_iff]
 
 /-- Two `2`-cocycles have the same class in `H²(L, V)` iff `φ₂.1 - φ₁.1` is a `2`-coboundary
 `d¹(α)`. -/
 theorem mkCohomology2_eq_iff (ρ : Bimodule R L V) (φ₁ φ₂ : ρ.cocycle2) :
-    ρ.mkCohomology2 φ₁ = ρ.mkCohomology2 φ₂ ↔ ∃ α : L →ₗ[R] V, φ₂.1 - φ₁.1 = ρ.d1 α := by
+    ρ.mkCohomology2 φ₁ = ρ.mkCohomology2 φ₂ ↔ ∃ α : L →ₗ[R] V, φ₂.val - φ₁.val = ρ.d1 α := by
   have hdiff : ρ.mkCohomology2 φ₁ = ρ.mkCohomology2 φ₂ ↔ ρ.mkCohomology2 (φ₂ - φ₁) = 0 := by
     rw [map_sub, sub_eq_zero, eq_comm]
   rw [hdiff, mkCohomology2_eq_zero_iff]
@@ -716,7 +721,7 @@ theorem mkCohomology2_eq_iff (ρ : Bimodule R L V) (φ₁ φ₂ : ρ.cocycle2) :
 
 /-- Symmetric difference form of `mkCohomology2_eq_iff`: `φ₁.1 - φ₂.1 = ρ.d1 α`. -/
 theorem mkCohomology2_eq_iff_sub_left (ρ : Bimodule R L V) (φ₁ φ₂ : ρ.cocycle2) :
-    ρ.mkCohomology2 φ₁ = ρ.mkCohomology2 φ₂ ↔ ∃ α : L →ₗ[R] V, φ₁.1 - φ₂.1 = ρ.d1 α := by
+    ρ.mkCohomology2 φ₁ = ρ.mkCohomology2 φ₂ ↔ ∃ α : L →ₗ[R] V, φ₁.val - φ₂.val = ρ.d1 α := by
   have hdiff : ρ.mkCohomology2 φ₁ = ρ.mkCohomology2 φ₂ ↔ ρ.mkCohomology2 (φ₁ - φ₂) = 0 := by
     rw [map_sub, sub_eq_zero]
   rw [hdiff, mkCohomology2_eq_zero_iff]

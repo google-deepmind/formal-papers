@@ -52,6 +52,11 @@ finite preorders and partially ordered sets:
 - `Order.linearExtensionCount_pos`, `Equiv.exists_isLinearExtension`,
   `Equiv.exists_isLinearExtension_natCard`: positivity $e(P) \ge 1$ and existence of linear
   extensions for finite posets.
+
+## References
+
+* József Balogh, Ramon I. Garcia, Michael C. Wigal, *On the number of $P$-free set systems for
+  tree posets $P$*, arXiv:2405.09635 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -208,8 +213,8 @@ lemma linearExtensionCount_def (P : Type*) [Preorder P] [Finite P] :
   rw [linearExtensionCount_eq_natCard]
   have hc : Nat.card P = Fintype.card P := Nat.card_eq_fintype_card
   exact Nat.card_congr
-    { toFun := fun e ↦ ⟨(finCongr hc).trans e.1, fun _ _ h ↦ e.2 h⟩
-      invFun := fun e ↦ ⟨(finCongr hc).symm.trans e.1, fun _ _ h ↦ e.2 h⟩
+    { toFun := fun e ↦ ⟨(finCongr hc).trans e.val, fun _ _ h ↦ e.property h⟩
+      invFun := fun e ↦ ⟨(finCongr hc).symm.trans e.val, fun _ _ h ↦ e.property h⟩
       left_inv := fun e ↦ by ext i; simp
       right_inv := fun e ↦ by ext i; simp }
 
@@ -231,7 +236,7 @@ theorem linearExtensionCount_of_subsingleton (P : Type*) [Preorder P] [Subsingle
   obtain ⟨e₀⟩ : Nonempty (Fin (Fintype.card P) ≃ P) := ⟨(Fintype.equivFin P).symm⟩
   exact Fintype.card_eq_one_iff.mpr
     ⟨⟨e₀, Equiv.isLinearExtension_of_subsingleton e₀⟩,
-      fun e ↦ Subtype.ext (Subsingleton.elim e.1 e₀)⟩
+      fun e ↦ Subtype.ext (Subsingleton.elim e.val e₀)⟩
 
 /-- Every empty preorder $P$ has $e(P) = 1$. -/
 theorem linearExtensionCount_of_isEmpty (P : Type*) [Preorder P] [IsEmpty P] :
@@ -265,7 +270,7 @@ theorem linearExtensionCount_of_linearOrder (P : Type*) [LinearOrder P] [Finite 
   rw [linearExtensionCount_eq_card]
   refine Fintype.card_eq_one_iff.mpr ⟨⟨(Fintype.orderIsoFinOfCardEq P rfl).toEquiv,
     (Equiv.isLinearExtension_iff_eq_orderIsoFinOfCardEq _).mpr rfl⟩, fun e ↦ ?_⟩
-  exact Subtype.ext ((Equiv.isLinearExtension_iff_eq_orderIsoFinOfCardEq e.1).mp e.2)
+  exact Subtype.ext ((Equiv.isLinearExtension_iff_eq_orderIsoFinOfCardEq e.val).mp e.property)
 
 /-- An order isomorphism $f : P \simeq_{\mathrm{o}} Q$ between finite preorders induces a canonical
 bijection between their subtypes of linear extensions. -/
@@ -274,11 +279,11 @@ def _root_.OrderIso.linearExtensionEquiv {P Q : Type*} [Preorder P] [Preorder Q]
     {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension} ≃
       {e : Fin (Fintype.card Q) ≃ Q // e.IsLinearExtension} where
   toFun e :=
-    ⟨(finCongr (Fintype.card_congr f.toEquiv).symm).trans (e.1.trans f.toEquiv),
-      fun _ _ hij ↦ e.2 (f.le_iff_le.mp hij)⟩
+    ⟨(finCongr (Fintype.card_congr f.toEquiv).symm).trans (e.val.trans f.toEquiv),
+      fun _ _ hij ↦ e.property (f.le_iff_le.mp hij)⟩
   invFun e :=
-    ⟨(finCongr (Fintype.card_congr f.toEquiv)).trans (e.1.trans f.symm.toEquiv),
-      fun _ _ hij ↦ e.2 (f.symm.le_iff_le.mp hij)⟩
+    ⟨(finCongr (Fintype.card_congr f.toEquiv)).trans (e.val.trans f.symm.toEquiv),
+      fun _ _ hij ↦ e.property (f.symm.le_iff_le.mp hij)⟩
   left_inv e := by
     ext i
     simp
@@ -290,16 +295,16 @@ def _root_.OrderIso.linearExtensionEquiv {P Q : Type*} [Preorder P] [Preorder Q]
 lemma _root_.OrderIso.coe_linearExtensionEquiv_apply {P Q : Type*} [Preorder P] [Preorder Q]
     [Fintype P] [Fintype Q] (f : P ≃o Q)
     (e : {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension}) (i : Fin (Fintype.card Q)) :
-    (f.linearExtensionEquiv e).1 i =
-      f (e.1 (finCongr (Fintype.card_congr f.toEquiv).symm i)) :=
+    (f.linearExtensionEquiv e).val i =
+      f (e.val (finCongr (Fintype.card_congr f.toEquiv).symm i)) :=
   rfl
 
 @[simp, grind =]
 lemma _root_.OrderIso.coe_linearExtensionEquiv_symm_apply {P Q : Type*} [Preorder P] [Preorder Q]
     [Fintype P] [Fintype Q] (f : P ≃o Q)
     (e : {e : Fin (Fintype.card Q) ≃ Q // e.IsLinearExtension}) (i : Fin (Fintype.card P)) :
-    (f.linearExtensionEquiv.symm e).1 i =
-      f.symm (e.1 (finCongr (Fintype.card_congr f.toEquiv) i)) :=
+    (f.linearExtensionEquiv.symm e).val i =
+      f.symm (e.val (finCongr (Fintype.card_congr f.toEquiv) i)) :=
   rfl
 
 /-- The identity order isomorphism induces the identity equivalence on linear extensions. -/
@@ -339,24 +344,24 @@ def linearExtensionOrderDualEquiv (P : Type*) [Preorder P] [Fintype P] :
     {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension} ≃
       {e : Fin (Fintype.card P) ≃ Pᵒᵈ // e.IsLinearExtension} where
   toFun e :=
-    ⟨Fin.revPerm.trans (e.1.trans OrderDual.toDual), fun _ _ hij ↦
-      Fin.rev_le_rev.mp (e.2 (OrderDual.toDual_le_toDual.mp hij))⟩
+    ⟨Fin.revPerm.trans (e.val.trans OrderDual.toDual), fun _ _ hij ↦
+      Fin.rev_le_rev.mp (e.property (OrderDual.toDual_le_toDual.mp hij))⟩
   invFun e :=
-    ⟨Fin.revPerm.trans (e.1.trans OrderDual.ofDual), fun _ _ hij ↦
-      Fin.rev_le_rev.mp (e.2 (OrderDual.ofDual_le_ofDual.mp hij))⟩
+    ⟨Fin.revPerm.trans (e.val.trans OrderDual.ofDual), fun _ _ hij ↦
+      Fin.rev_le_rev.mp (e.property (OrderDual.ofDual_le_ofDual.mp hij))⟩
   left_inv e := by ext i; simp [Fin.revPerm_apply]
   right_inv e := by ext i; simp [Fin.revPerm_apply]
 
 @[simp, grind =]
 lemma coe_linearExtensionOrderDualEquiv_apply (P : Type*) [Preorder P] [Fintype P]
     (e : {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension}) (i : Fin (Fintype.card P)) :
-    (linearExtensionOrderDualEquiv P e).1 i = OrderDual.toDual (e.1 i.rev) :=
+    (linearExtensionOrderDualEquiv P e).val i = OrderDual.toDual (e.val i.rev) :=
   rfl
 
 @[simp, grind =]
 lemma coe_linearExtensionOrderDualEquiv_symm_apply (P : Type*) [Preorder P] [Fintype P]
     (e : {e : Fin (Fintype.card P) ≃ Pᵒᵈ // e.IsLinearExtension}) (i : Fin (Fintype.card P)) :
-    ((linearExtensionOrderDualEquiv P).symm e).1 i = OrderDual.ofDual (e.1 i.rev) :=
+    ((linearExtensionOrderDualEquiv P).symm e).val i = OrderDual.ofDual (e.val i.rev) :=
   rfl
 
 /-- The inverse of `Order.linearExtensionOrderDualEquiv` on $P$ coincides with
@@ -508,7 +513,7 @@ the linear extensions of the induced subposet $\{x : P \mid x \ne u\}$. -/
 noncomputable def linearExtensionLastFiberEquiv {P : Type*} [PartialOrder P] [Fintype P]
     (h0 : 0 < Fintype.card P) {u : P} (hu : IsMax u) [Fintype {x : P // x ≠ u}] :
     {e : {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension} //
-        e.1 ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ = u} ≃
+        e.val ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ = u} ≃
       {e' : Fin (Fintype.card {x : P // x ≠ u}) ≃ {x : P // x ≠ u} //
         e'.IsLinearExtension} where
   toFun e :=
@@ -516,36 +521,36 @@ noncomputable def linearExtensionLastFiberEquiv {P : Type*} [PartialOrder P] [Fi
       toFun := fun i ↦
         have hi : (i : ℕ) < Fintype.card P - 1 := by
           simpa only [card_subtype_ne] using i.isLt
-        ⟨e.1.1 ⟨i, Nat.lt_of_lt_pred hi⟩, fun heq ↦ by
-          have hinj := e.1.1.injective (heq.trans e.2.symm)
+        ⟨e.val.val ⟨i, Nat.lt_of_lt_pred hi⟩, fun heq ↦ by
+          have hinj := e.val.val.injective (heq.trans e.property.symm)
           exact hi.ne (congr_arg Fin.val hinj)⟩
       invFun := fun x ↦
-        ⟨e.1.1.symm x.1, by
+        ⟨e.val.val.symm x.val, by
           rw [card_subtype_ne]
-          have hle : (e.1.1.symm x.1 : ℕ) ≤ Fintype.card P - 1 :=
-            Nat.le_sub_one_of_lt (e.1.1.symm x.1).isLt
-          refine lt_of_le_of_ne hle fun heq ↦ x.2 ?_
-          have hfin : e.1.1.symm x.1 = ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ :=
+          have hle : (e.val.val.symm x.val : ℕ) ≤ Fintype.card P - 1 :=
+            Nat.le_sub_one_of_lt (e.val.val.symm x.val).isLt
+          refine lt_of_le_of_ne hle fun heq ↦ x.property ?_
+          have hfin : e.val.val.symm x.val = ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ :=
             Fin.ext heq
-          simpa only [Equiv.apply_symm_apply, e.2] using congr_arg e.1.1 hfin⟩
+          simpa only [Equiv.apply_symm_apply, e.property] using congr_arg e.val.val hfin⟩
       left_inv := fun i ↦ by ext; simp
       right_inv := fun x ↦ by ext; simp }, fun i j hij ↦ by
-      have hij' : e.1.1 ⟨i, Nat.lt_of_lt_pred (by simpa only [card_subtype_ne] using i.isLt)⟩ ≤
-          e.1.1 ⟨j, Nat.lt_of_lt_pred (by simpa only [card_subtype_ne] using j.isLt)⟩ := hij
-      exact Fin.le_def.mpr (Fin.le_def.mp (e.1.2 hij'))⟩
+      have hij' : e.val.val ⟨i, Nat.lt_of_lt_pred (by simpa only [card_subtype_ne] using i.isLt)⟩ ≤
+          e.val.val ⟨j, Nat.lt_of_lt_pred (by simpa only [card_subtype_ne] using j.isLt)⟩ := hij
+      exact Fin.le_def.mpr (Fin.le_def.mp (e.val.property hij'))⟩
   invFun e' :=
     let _ : DecidableEq P := Classical.decEq P
     have hcard : Fintype.card P = Fintype.card {x : P // x ≠ u} + 1 := by
       rw [card_subtype_ne]; omega
     let extEquiv : Fin (Fintype.card P) ≃ P :=
       (finCongr hcard).trans
-        (finSuccEquivLast.trans ((Equiv.optionCongr e'.1).trans (Equiv.optionSubtypeNe u)))
+        (finSuccEquivLast.trans ((Equiv.optionCongr e'.val).trans (Equiv.optionSubtypeNe u)))
     have hlast : extEquiv ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ = u := by
       have hc : finCongr hcard ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ =
           Fin.last (Fintype.card {x : P // x ≠ u}) := by ext; simp
       simp [extEquiv, hc]
     have hlt_apply : ∀ (i : Fin (Fintype.card P))
-        (hi : (i : ℕ) < Fintype.card {x : P // x ≠ u}), extEquiv i = (e'.1 ⟨i, hi⟩).1 := by
+        (hi : (i : ℕ) < Fintype.card {x : P // x ≠ u}), extEquiv i = (e'.val ⟨i, hi⟩).val := by
       intro i hi
       have hc : finCongr hcard i = (⟨i, hi⟩ : Fin (Fintype.card {x : P // x ≠ u})).castSucc := by
         ext; rfl
@@ -561,12 +566,12 @@ noncomputable def linearExtensionLastFiberEquiv {P : Type*} [PartialOrder P] [Fi
         by_cases hi : (i : ℕ) = Fintype.card P - 1
         · have hi_eq : i = ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ := Fin.ext hi
           rw [hi_eq, hlast, hlt_apply j hj_lt] at hij
-          exact ((e'.1 ⟨j, hj_lt⟩).2 (le_antisymm hij (hu hij)).symm).elim
+          exact ((e'.val ⟨j, hj_lt⟩).property (le_antisymm hij (hu hij)).symm).elim
         · have hi_lt : (i : ℕ) < Fintype.card {x : P // x ≠ u} := by
             rw [card_subtype_ne]
             exact lt_of_le_of_ne (Nat.le_sub_one_of_lt i.isLt) hi
           rw [hlt_apply i hi_lt, hlt_apply j hj_lt] at hij
-          exact Fin.le_def.mpr (Fin.le_def.mp (e'.2 hij))⟩, hlast⟩
+          exact Fin.le_def.mpr (Fin.le_def.mp (e'.property hij))⟩, hlast⟩
   left_inv e := by
     let _ : DecidableEq P := Classical.decEq P
     have hcard : Fintype.card P = Fintype.card {x : P // x ≠ u} + 1 := by
@@ -577,7 +582,7 @@ noncomputable def linearExtensionLastFiberEquiv {P : Type*} [PartialOrder P] [Fi
     · have hi_eq : i = ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ := Fin.ext hi
       have hc : finCongr hcard ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ =
           Fin.last (Fintype.card {x : P // x ≠ u}) := by ext; simp
-      simp [hi_eq, hc, e.2]
+      simp [hi_eq, hc, e.property]
     · have hi_lt : (i : ℕ) < Fintype.card {x : P // x ≠ u} := by
         rw [card_subtype_ne]; exact lt_of_le_of_ne (Nat.le_sub_one_of_lt i.isLt) hi
       have hc : finCongr hcard i = (⟨i, hi_lt⟩ : Fin (Fintype.card {x : P // x ≠ u})).castSucc := by
@@ -598,26 +603,26 @@ noncomputable def linearExtensionLastFiberEquiv {P : Type*} [PartialOrder P] [Fi
 lemma coe_linearExtensionLastFiberEquiv_apply {P : Type*} [PartialOrder P] [Fintype P]
     (h0 : 0 < Fintype.card P) {u : P} (hu : IsMax u) [Fintype {x : P // x ≠ u}]
     (e : {e : {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension} //
-      e.1 ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ = u})
+      e.val ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ = u})
     (i : Fin (Fintype.card {x : P // x ≠ u})) :
-    ((linearExtensionLastFiberEquiv h0 hu e).1 i).1 =
-      e.1.1 ⟨i, Nat.lt_of_lt_pred (by simpa only [card_subtype_ne] using i.isLt)⟩ :=
+    ((linearExtensionLastFiberEquiv h0 hu e).val i).val =
+      e.val.val ⟨i, Nat.lt_of_lt_pred (by simpa only [card_subtype_ne] using i.isLt)⟩ :=
   rfl
 
 @[simp, grind =]
 lemma coe_linearExtensionLastFiberEquiv_symm_apply_last {P : Type*} [PartialOrder P] [Fintype P]
     (h0 : 0 < Fintype.card P) {u : P} (hu : IsMax u) [Fintype {x : P // x ≠ u}]
     (e' : {e' : Fin (Fintype.card {x : P // x ≠ u}) ≃ {x : P // x ≠ u} // e'.IsLinearExtension}) :
-    ((linearExtensionLastFiberEquiv h0 hu).symm e').1.1
+    ((linearExtensionLastFiberEquiv h0 hu).symm e').val.val
       ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩ = u :=
-  ((linearExtensionLastFiberEquiv h0 hu).symm e').2
+  ((linearExtensionLastFiberEquiv h0 hu).symm e').property
 
 @[simp, grind =]
 lemma coe_linearExtensionLastFiberEquiv_symm_apply_lt {P : Type*} [PartialOrder P] [Fintype P]
     (h0 : 0 < Fintype.card P) {u : P} (hu : IsMax u) [Fintype {x : P // x ≠ u}]
     (e' : {e' : Fin (Fintype.card {x : P // x ≠ u}) ≃ {x : P // x ≠ u} // e'.IsLinearExtension})
     (i : Fin (Fintype.card P)) (hi : (i : ℕ) < Fintype.card {x : P // x ≠ u}) :
-    ((linearExtensionLastFiberEquiv h0 hu).symm e').1.1 i = (e'.1 ⟨i, hi⟩).1 := by
+    ((linearExtensionLastFiberEquiv h0 hu).symm e').val.val i = (e'.val ⟨i, hi⟩).val := by
   let _ : DecidableEq P := Classical.decEq P
   have hcard : Fintype.card P = Fintype.card {x : P // x ≠ u} + 1 := by
     rw [card_subtype_ne]; omega
@@ -638,9 +643,9 @@ theorem linearExtensionCount_eq_sum_isMax (P : Type*) [PartialOrder P] [Finite P
   let lastIdx : Fin (Fintype.card P) := ⟨Fintype.card P - 1, Nat.sub_lt h0 zero_lt_one⟩
   rw [linearExtensionCount_eq_card P, ← Finset.card_univ]
   rw [Finset.card_eq_sum_card_fiberwise
-    (f := fun e : {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension} ↦ e.1 lastIdx)
+    (f := fun e : {e : Fin (Fintype.card P) ≃ P // e.IsLinearExtension} ↦ e.val lastIdx)
     (t := {u : P | IsMax u}.toFinite.toFinset)
-    (fun e _ ↦ (Set.Finite.mem_toFinset _).mpr (e.2.isMax_apply_last h0))]
+    (fun e _ ↦ (Set.Finite.mem_toFinset _).mpr (e.property.isMax_apply_last h0))]
   refine Finset.sum_congr rfl fun u hu ↦ ?_
   rw [← Fintype.card_coe, linearExtensionCount_eq_card {x : P // x ≠ u}]
   refine Fintype.card_congr ?_
@@ -663,10 +668,11 @@ $\{x : P^{\mathrm{op}} \mid x \ne \mathrm{toDual}\, r\}$ with
 $(\{x : P \mid x \ne r\})^{\mathrm{op}}$. -/
 def _root_.OrderIso.subtypeNeOrderDualOrderIso {P : Type*} [Preorder P] (r : P) :
     {x : Pᵒᵈ // x ≠ OrderDual.toDual r} ≃o ({x : P // x ≠ r})ᵒᵈ where
-  toFun x := OrderDual.toDual ⟨OrderDual.ofDual x.1, fun h ↦ x.2 (congr_arg OrderDual.toDual h)⟩
+  toFun x := OrderDual.toDual ⟨OrderDual.ofDual x.val,
+    fun h ↦ x.property (congr_arg OrderDual.toDual h)⟩
   invFun x :=
-    ⟨OrderDual.toDual (OrderDual.ofDual x).1,
-      fun h ↦ (OrderDual.ofDual x).2 (congr_arg OrderDual.ofDual h)⟩
+    ⟨OrderDual.toDual (OrderDual.ofDual x).val,
+      fun h ↦ (OrderDual.ofDual x).property (congr_arg OrderDual.ofDual h)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -674,14 +680,14 @@ def _root_.OrderIso.subtypeNeOrderDualOrderIso {P : Type*} [Preorder P] (r : P) 
 @[simp, grind =]
 lemma _root_.OrderIso.subtypeNeOrderDualOrderIso_apply {P : Type*} [Preorder P] (r : P)
     (x : {x : Pᵒᵈ // x ≠ OrderDual.toDual r}) :
-    (OrderDual.ofDual (OrderIso.subtypeNeOrderDualOrderIso r x)).1 = OrderDual.ofDual x.1 :=
+    (OrderDual.ofDual (OrderIso.subtypeNeOrderDualOrderIso r x)).val = OrderDual.ofDual x.val :=
   rfl
 
 @[simp, grind =]
 lemma _root_.OrderIso.subtypeNeOrderDualOrderIso_symm_apply {P : Type*} [Preorder P] (r : P)
     (x : ({x : P // x ≠ r})ᵒᵈ) :
-    ((OrderIso.subtypeNeOrderDualOrderIso r).symm x).1 =
-      OrderDual.toDual (OrderDual.ofDual x).1 :=
+    ((OrderIso.subtypeNeOrderDualOrderIso r).symm x).val =
+      OrderDual.toDual (OrderDual.ofDual x).val :=
   rfl
 
 /-- For any nonempty finite poset $P$, partitioning linear extensions by their initial element

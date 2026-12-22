@@ -43,6 +43,11 @@ for Fractional Partial Differential Equations*, AMS Graduate Studies in Mathemat
   `Real.mittagLefflerKernel_self_sub_exp_eq_causalConv`: fractional resolvent identities.
 * `Real.rpow_add_mul_integral_rpow_le_of_ode`, `Real.abs_le_rpow_mul_integral_rpow_of_ode`,
   `Real.integral_rpow_le_of_ode`: scalar linear ODE $L^p$ energy and Duhamel inequalities.
+
+## References
+
+* Barbara Kaltenbacher, William Rundell, *Regularising the Cauchy problem for Laplace's equation
+  by fractional operators*, arXiv:2309.13617 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

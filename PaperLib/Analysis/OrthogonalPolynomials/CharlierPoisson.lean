@@ -63,6 +63,11 @@ Poisson orthogonality, and Stieltjes–Kummer transforms of the Charlier polynom
   `Polynomial.integral_charlierPoly_mul_poissonMeasure_zero_ne_zero`,
   `Polynomial.kummerM_one_two_neg_one_and_stieltjes_witness`,
   `Polynomial.integral_inv_add_poissonMeasure_zero_pole_ne`.
+
+## References
+
+* Fabrice Guillemin, *On the number of departures from the $M/M/\infty$ queue in a finite time
+  interval*, arXiv:2208.05166 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -600,7 +605,7 @@ private lemma integrable_eval_poly_poissonMeasure (r : ℝ≥0) (P : ℝ[X]) :
   | monomial i c =>
     simp_rw [eval_monomial]
     refine ((TauCeti.Probability.integrable_natCast_rpow_poissonMeasure r
-      (Nat.cast_nonneg (α := ℝ) i)).const_mul c).congr (Eventually.of_forall fun k ↦ ?_)
+      (i : ℝ)).const_mul c).congr (Eventually.of_forall fun k ↦ ?_)
     dsimp only; rw [Real.rpow_natCast]
 
 /-- Products of Charlier polynomials are integrable against `ProbabilityTheory.poissonMeasure r`

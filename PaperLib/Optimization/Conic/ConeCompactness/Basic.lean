@@ -94,6 +94,11 @@ abelian groups, and real normed vector spaces, proved under standard Lean axioms
   `PaperLib.ConeCompactness.not_isSeqConeCompact_Ici_zero_univ_real`,
   `PaperLib.ConeCompactness.not_isConeCompact_Ici_zero_univ_real`,
   `PaperLib.ConeCompactness.isConeCompact_singleton_not_isSeqConeCompact_Ici_one`.
+
+## References
+
+* Marius Durea, Elena-Andreea Florea, *Sequential cone-compactness does not imply
+  cone-compactness*, arXiv:2501.04728 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +149,7 @@ theorem IsConeCompact.elim_finite_subcover {X : Type u} [TopologicalSpace X] [Ad
   have hrange_cov : A ⊆ ⋃ V ∈ Set.range U, (V + C) := by
     rwa [Set.biUnion_range]
   obtain ⟨ℱ, hℱsub, hℱcov⟩ := hA (Set.range U) hrange_open hrange_cov
-  choose g hg using fun V : ℱ ↦ hℱsub V.2
+  choose g hg using fun V : ℱ ↦ hℱsub V.property
   refine ⟨Finset.univ.image g, hℱcov.trans ?_⟩
   intro x hx
   rw [Set.mem_iUnion₂] at hx ⊢
@@ -157,19 +162,20 @@ theorem IsConeCompact.elim_finite_subcover_image {X : Type u} [TopologicalSpace 
     {C A : Set X} {ι : Type v} {s : Set ι} (hA : IsConeCompact C A) {U : ι → Set X}
     (hUo : ∀ i ∈ s, IsOpen (U i)) (hcov : A ⊆ ⋃ i ∈ s, (U i + C)) :
     ∃ t : Finset ι, (↑t : Set ι) ⊆ s ∧ A ⊆ ⋃ i ∈ t, (U i + C) := by
-  have hcov' : A ⊆ ⋃ i : s, (U i.1 + C) := fun x hx ↦ by
+  have hcov' : A ⊆ ⋃ i : s, (U i.val + C) := fun x hx ↦ by
     rcases Set.mem_iUnion₂.mp (hcov hx) with ⟨i, hi, hxi⟩
     exact Set.mem_iUnion.mpr ⟨⟨i, hi⟩, hxi⟩
-  obtain ⟨t₀, ht₀⟩ := hA.elim_finite_subcover (fun i : s ↦ U i.1) (fun i ↦ hUo i.1 i.2) hcov'
+  obtain ⟨t₀, ht₀⟩ :=
+    hA.elim_finite_subcover (fun i : s ↦ U i.val) (fun i ↦ hUo i.val i.property) hcov'
   refine ⟨t₀.map ⟨Subtype.val, Subtype.val_injective⟩, ?_, ?_⟩
   · rintro i hi
     rcases Finset.mem_map.mp (Finset.mem_coe.mp hi) with ⟨j, _, rfl⟩
-    exact j.2
+    exact j.property
   · intro x hx
     have hx₀ := ht₀ hx
     rw [Set.mem_iUnion₂] at hx₀ ⊢
     obtain ⟨j, hj, hxj⟩ := hx₀
-    exact ⟨j.1, Finset.mem_map.mpr ⟨j, hj, rfl⟩, hxj⟩
+    exact ⟨j.val, Finset.mem_map.mpr ⟨j, hj, rfl⟩, hxj⟩
 
 /-- If every open family indexed in the ambient universe admits a finite cone-thickened subcover of
 $A$, then $A$ is cone-compact with respect to $C$. -/
@@ -181,16 +187,16 @@ theorem isConeCompact_of_finite_subcover {X : Type u} [TopologicalSpace X] [Add 
   have hcov' : A ⊆ ⋃ U : 𝒰, ((U : Set X) + C) := fun x hx ↦ by
     rcases Set.mem_iUnion₂.mp (hcov hx) with ⟨U, hU, hxU⟩
     exact Set.mem_iUnion.mpr ⟨⟨U, hU⟩, hxU⟩
-  obtain ⟨t, ht⟩ := h (fun U : 𝒰 ↦ (U : Set X)) (fun U ↦ hUo U.1 U.2) hcov'
+  obtain ⟨t, ht⟩ := h (fun U : 𝒰 ↦ (U : Set X)) (fun U ↦ hUo U.val U.property) hcov'
   refine ⟨t.map ⟨Subtype.val, Subtype.val_injective⟩, ?_, ?_⟩
   · rintro V hV
     rcases Finset.mem_map.mp (Finset.mem_coe.mp hV) with ⟨U, _, rfl⟩
-    exact U.2
+    exact U.property
   · intro x hx
     have hx₀ := ht hx
     rw [Set.mem_iUnion₂] at hx₀ ⊢
     obtain ⟨U, hU, hxU⟩ := hx₀
-    exact ⟨U.1, Finset.mem_map.mpr ⟨U, hU, rfl⟩, hxU⟩
+    exact ⟨U.val, Finset.mem_map.mpr ⟨U, hU, rfl⟩, hxU⟩
 
 /-- Characterization of `PaperLib.ConeCompactness.IsConeCompact` by indexed open families in the
 ambient universe. -/
@@ -306,16 +312,17 @@ theorem isConeCompact_of_isCompact {X : Type*} [TopologicalSpace X] [AddGroup X]
     rcases Set.mem_iUnion₂.mp (hcov hx) with ⟨U, hU, hxU⟩
     exact Set.mem_iUnion.mpr ⟨⟨U, hU⟩, hxU⟩
   obtain ⟨t, ht⟩ :=
-    hA.elim_finite_subcover (fun U : 𝒰 ↦ (U : Set X) + C) (fun U ↦ (hUo U.1 U.2).add_right) hcov'
+    hA.elim_finite_subcover (fun U : 𝒰 ↦ (U : Set X) +
+      C) (fun U ↦ (hUo U.val U.property).add_right) hcov'
   refine ⟨t.map ⟨Subtype.val, Subtype.val_injective⟩, ?_, ?_⟩
   · rintro V hV
     rcases Finset.mem_map.mp (Finset.mem_coe.mp hV) with ⟨U, _, rfl⟩
-    exact U.2
+    exact U.property
   · intro x hx
     have hx₀ := ht hx
     rw [Set.mem_iUnion₂] at hx₀ ⊢
     obtain ⟨U, hU, hxU⟩ := hx₀
-    exact ⟨U.1, Finset.mem_map.mpr ⟨U, hU, rfl⟩, hxU⟩
+    exact ⟨U.val, Finset.mem_map.mpr ⟨U, hU, rfl⟩, hxU⟩
 
 /-- Cone compactness with respect to $\{(0 : X)\}$ is equivalent to topological compactness. -/
 @[simp, grind =]
@@ -343,11 +350,11 @@ theorem IsConeCompact.add_left {X : Type*} [TopologicalSpace X] [AddGroup X]
     rw [add_assoc]
     exact ⟨-x₀, rfl, x₀ + a, hu, neg_add_cancel_left x₀ a⟩
   obtain ⟨t, ht⟩ := hA.elim_finite_subcover
-    (fun U : 𝒰 ↦ {-x₀} + (U : Set X)) (fun U ↦ (hUo U.1 U.2).add_left) hcov'
+    (fun U : 𝒰 ↦ {-x₀} + (U : Set X)) (fun U ↦ (hUo U.val U.property).add_left) hcov'
   refine ⟨t.map ⟨Subtype.val, Subtype.val_injective⟩, ?_, ?_⟩
   · rintro V hV
     rcases Finset.mem_map.mp (Finset.mem_coe.mp hV) with ⟨U, _, rfl⟩
-    exact U.2
+    exact U.property
   · rw [Set.singleton_add]
     rintro _ ⟨a, ha, rfl⟩
     have ha₀ := ht ha
@@ -358,7 +365,7 @@ theorem IsConeCompact.add_left {X : Type*} [TopologicalSpace X] [AddGroup X]
     have hzx : z = x₀ + a := by
       have := congrArg (x₀ + ·) hza
       simpa [add_neg_cancel_left] using this
-    refine ⟨U.1, Finset.mem_map.mpr ⟨U, hU, rfl⟩, ?_⟩
+    refine ⟨U.val, Finset.mem_map.mpr ⟨U, hU, rfl⟩, ?_⟩
     dsimp only
     rwa [← hzx]
 
@@ -410,17 +417,17 @@ theorem IsConeCompact.image_addMonoidHom {X Y : Type*} [TopologicalSpace X] [Add
     rw [← preimage_add_image]
     exact hfaU
   obtain ⟨t, ht⟩ := hA.elim_finite_subcover
-    (fun U : 𝒰 ↦ f ⁻¹' (U : Set Y)) (fun U ↦ (hUo U.1 U.2).preimage hf) hcov'
+    (fun U : 𝒰 ↦ f ⁻¹' (U : Set Y)) (fun U ↦ (hUo U.val U.property).preimage hf) hcov'
   refine ⟨t.map ⟨Subtype.val, Subtype.val_injective⟩, ?_, ?_⟩
   · rintro V hV
     rcases Finset.mem_map.mp (Finset.mem_coe.mp hV) with ⟨U, _, rfl⟩
-    exact U.2
+    exact U.property
   · rintro _ ⟨a, ha, rfl⟩
     have ha₀ := ht ha
     rw [Set.mem_iUnion₂] at ha₀ ⊢
     obtain ⟨U, hU, haU⟩ := ha₀
     rw [← preimage_add_image] at haU
-    exact ⟨U.1, Finset.mem_map.mpr ⟨U, hU, rfl⟩, haU⟩
+    exact ⟨U.val, Finset.mem_map.mpr ⟨U, hU, rfl⟩, haU⟩
 
 /-- Continuous linear maps preserve cone compactness: if $A$ is $C$-cone-compact, then $L(A)$ is
 $L(C)$-cone-compact. -/
@@ -729,8 +736,8 @@ theorem IsConeCompact.isSeqConeCompact {X : Type*} [SeminormedAddCommGroup X] {C
     exact hdist.trans hk
   · exfalso
     push Not at hfreq
-    choose kx Nx hNx using fun x : A ↦ hfreq x.1 x.2
-    let U : A → Set X := fun x ↦ Metric.ball x.1 (1 / ((kx x : ℝ) + 1))
+    choose kx Nx hNx using fun x : A ↦ hfreq x.val x.property
+    let U : A → Set X := fun x ↦ Metric.ball x.val (1 / ((kx x : ℝ) + 1))
     have hcov : A ⊆ ⋃ x : A, (U x + C) := by
       intro y hy
       rw [Set.mem_iUnion]
@@ -763,7 +770,7 @@ theorem IsSeqConeCompact.isConeCompact_of_isSeparable {X : Type*} [SeminormedAdd
     rcases Set.mem_iUnion₂.mp (hcov hx) with ⟨U, hU, hxU⟩
     exact Set.mem_iUnion.mpr ⟨⟨U, hU⟩, hxU⟩
   obtain ⟨g, hg⟩ := hLind.indexed_countable_subcover
-    (fun U : 𝒰 ↦ (U : Set X) + C) (fun U ↦ (hUo U.1 U.2).add_right) hcov'
+    (fun U : 𝒰 ↦ (U : Set X) + C) (fun U ↦ (hUo U.val U.property).add_right) hcov'
   by_contra hno
   have hex : ∀ n : ℕ, ∃ a ∈ A, ∀ k ≤ n, a ∉ (g k : Set X) + C := by
     intro n
@@ -772,7 +779,7 @@ theorem IsSeqConeCompact.isConeCompact_of_isSeparable {X : Type*} [SeminormedAdd
     refine hno ⟨(Finset.range (n + 1)).image fun k ↦ (g k : Set X), ?_, ?_⟩
     · rintro V hV
       rcases Finset.mem_image.mp (Finset.mem_coe.mp hV) with ⟨k, _, rfl⟩
-      exact (g k).2
+      exact (g k).property
     · intro a ha
       obtain ⟨k, hkn, hak⟩ := hn a ha
       rw [Set.mem_iUnion₂]
@@ -789,7 +796,7 @@ theorem IsSeqConeCompact.isConeCompact_of_isSeparable {X : Type*} [SeminormedAdd
     rw [← hu₀_eq]
     exact hlim.sub_const c₀
   have hev : ∀ᶠ m in atTop, a (φ m) - c (φ m) - c₀ ∈ (g k₀ : Set X) :=
-    hlim_sub.eventually ((hUo (g k₀).1 (g k₀).2).mem_nhds hu₀)
+    hlim_sub.eventually ((hUo (g k₀).val (g k₀).property).mem_nhds hu₀)
   rw [Filter.eventually_atTop] at hev
   obtain ⟨M, hM⟩ := hev
   let m := max M k₀

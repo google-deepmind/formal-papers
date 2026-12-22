@@ -107,14 +107,16 @@ def lpCountEquiv :
     ext i
     exact Measure.ae_count_iff.1 (Lp.coeFn_smul c f) i
   invFun a :=
-    (memLp_iff.2 ((memℓp_iff_eLpNorm_count_lt_top
-      (zero_lt_one.trans_le Fact.out).ne').1 (lp.memℓp a))).toLp (⇑a)
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+      ((memℓp_iff_eLpNorm_count_lt_top
+        (zero_lt_one.trans_le Fact.out).ne').1 (lp.memℓp a))).toLp (⇑a)
   left_inv f := Lp.toLp_coeFn f (Lp.memLp f)
   right_inv a := by
     ext i
     have hmem : MemLp (⇑a) p (Measure.count : Measure ι) :=
-      memLp_iff.2 ((memℓp_iff_eLpNorm_count_lt_top
-        (zero_lt_one.trans_le Fact.out).ne').1 (lp.memℓp a))
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+        ((memℓp_iff_eLpNorm_count_lt_top
+          (zero_lt_one.trans_le Fact.out).ne').1 (lp.memℓp a))
     exact Measure.ae_count_iff.1 (hmem.coeFn_toLp) i
   norm_map' f := by
     let g : lp (fun _ : ι ↦ 𝕜) p :=
@@ -123,6 +125,7 @@ def lpCountEquiv :
     change ‖g‖ = ‖f‖
     have hen : ‖g‖ₑ = ‖f‖ₑ := by
       rw [← lp.eLpNorm_count g, Lp.eNorm_def]
+      rfl
     rw [← toReal_eNorm, ← toReal_eNorm, hen]
 
 /-- Forward evaluation of `PaperLib.MeasureTheory.lpCountEquiv` at coordinate `i`. -/
@@ -171,14 +174,14 @@ def lpTruncCLM (N : ℕ) :
         ext n
         change (if (n : ℕ) ≤ N then (a + b) n else 0) =
           (if (n : ℕ) ≤ N then a n else 0) + (if (n : ℕ) ≤ N then b n else 0)
-        have hadd : (a + b) n = a n + b n := congrFun (lp.coeFn_add a b) n
+        have hadd : (a + b) n = a n + b n := congrFun (FunLike.coe_add a b) n
         rw [hadd]
         split_ifs <;> simp
       map_smul' c a := by
         ext n
         change (if (n : ℕ) ≤ N then (c • a) n else 0) =
           c * (if (n : ℕ) ≤ N then a n else 0)
-        have hsmul : (c • a) n = c * a n := congrFun (lp.coeFn_smul c a) n
+        have hsmul : (c • a) n = c * a n := congrFun (FunLike.coe_smul c a) n
         rw [hsmul]
         split_ifs <;> simp }
     1 fun a ↦ by
@@ -204,51 +207,51 @@ increase norms. -/
 theorem norm_sub_lpTruncCLM_apply_le (N : ℕ) (a : lp (fun _ : ℕ+ ↦ 𝕜) p) :
     ‖a - lpTruncCLM 𝕜 p N a‖ ≤ ‖a‖ := by
   refine lp.norm_mono (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' fun n ↦ ?_
-  rw [lp.coeFn_sub, Pi.sub_apply, lpTruncCLM_apply]
+  rw [FunLike.coe_sub, Pi.sub_apply, lpTruncCLM_apply]
   split_ifs
   · simp [norm_nonneg]
   · simp
 
 private lemma lpTruncCLM_eq_sum_single (N : ℕ) (a : lp (fun _ : ℕ+ ↦ 𝕜) p) :
     lpTruncCLM 𝕜 p N a =
-      ∑ k : Fin N, a k.1.succPNat • lp.single p k.1.succPNat (1 : 𝕜) := by
+      ∑ k : Fin N, a k.val.succPNat • lp.single p k.val.succPNat (1 : 𝕜) := by
   ext n
   rw [lpTruncCLM_apply]
   have hsum_apply (s : Finset (Fin N)) (v : Fin N → lp (fun _ : ℕ+ ↦ 𝕜) p) :
       (∑ k ∈ s, v k) n = ∑ k ∈ s, v k n := by
-    rw [lp.coeFn_sum]
+    rw [FunLike.coe_sum]
     exact Finset.sum_apply n s fun k ↦ ⇑(v k)
   rw [hsum_apply]
   have hterm (k : Fin N) :
-      (a k.1.succPNat • lp.single (E := fun _ : ℕ+ ↦ 𝕜) p k.1.succPNat (1 : 𝕜)) n =
-        a k.1.succPNat * Pi.single (M := fun _ : ℕ+ ↦ 𝕜) k.1.succPNat (1 : 𝕜) n := by
-    rw [lp.coeFn_smul, Pi.smul_apply, lp.coeFn_single, smul_eq_mul]
+      (a k.val.succPNat • lp.single (E := fun _ : ℕ+ ↦ 𝕜) p k.val.succPNat (1 : 𝕜)) n =
+        a k.val.succPNat * Pi.single (M := fun _ : ℕ+ ↦ 𝕜) k.val.succPNat (1 : 𝕜) n := by
+    rw [FunLike.coe_smul, Pi.smul_apply, lp.coeFn_single, smul_eq_mul]
   simp_rw [hterm]
   by_cases hn : (n : ℕ) ≤ N
   · simp only [hn, ↓reduceIte]
     let k₀ : Fin N := ⟨(n : ℕ) - 1, by have := n.pos; omega⟩
     rw [Finset.sum_eq_single k₀]
-    · have hk₀ : k₀.1.succPNat = n := Subtype.ext (by
-        change k₀.1 + 1 = (n : ℕ)
+    · have hk₀ : k₀.val.succPNat = n := Subtype.ext (by
+        change k₀.val + 1 = (n : ℕ)
         have := n.pos
         simp [k₀]; omega)
       rw [hk₀, Pi.single_eq_same, mul_one]
     · intro k _ hk
-      have hne : n ≠ k.1.succPNat := by
+      have hne : n ≠ k.val.succPNat := by
         intro heq
         apply hk
         ext
-        have : (n : ℕ) = k.1 + 1 := congrArg (fun m : ℕ+ ↦ (m : ℕ)) heq
+        have : (n : ℕ) = k.val + 1 := congrArg (fun m : ℕ+ ↦ (m : ℕ)) heq
         simp [k₀, this]
       rw [Pi.single_eq_of_ne hne, mul_zero]
     · intro hk
       exact absurd (Finset.mem_univ k₀) hk
   · simp only [hn, ↓reduceIte]
     refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
-    have hne : n ≠ k.1.succPNat := by
+    have hne : n ≠ k.val.succPNat := by
       intro heq
       have hle : (n : ℕ) ≤ N := by
-        have : (n : ℕ) = k.1 + 1 := congrArg (fun m : ℕ+ ↦ (m : ℕ)) heq
+        have : (n : ℕ) = k.val + 1 := congrArg (fun m : ℕ+ ↦ (m : ℕ)) heq
         omega
       exact hn hle
     rw [Pi.single_eq_of_ne hne, mul_zero]
@@ -258,7 +261,7 @@ finite-dimensional range and is therefore a compact operator on `lp (fun _ : ℕ
 `1 ≤ p ≤ ∞`. -/
 theorem isCompactOperator_lpTruncCLM (N : ℕ) : IsCompactOperator (lpTruncCLM 𝕜 p N) := by
   let Φ : (Fin N → 𝕜) →ₗ[𝕜] lp (fun _ : ℕ+ ↦ 𝕜) p :=
-    { toFun v := ∑ k : Fin N, v k • lp.single p k.1.succPNat (1 : 𝕜)
+    { toFun v := ∑ k : Fin N, v k • lp.single p k.val.succPNat (1 : 𝕜)
       map_add' u v := by
         simp_rw [Pi.add_apply, add_smul, Finset.sum_add_distrib]
       map_smul' c v := by
@@ -266,7 +269,7 @@ theorem isCompactOperator_lpTruncCLM (N : ℕ) : IsCompactOperator (lpTruncCLM �
   have hrange : LinearMap.range (lpTruncCLM 𝕜 p N :
       lp (fun _ : ℕ+ ↦ 𝕜) p →ₗ[𝕜] lp (fun _ : ℕ+ ↦ 𝕜) p) ≤ LinearMap.range Φ := by
     rintro _ ⟨a, rfl⟩
-    exact ⟨fun k ↦ a k.1.succPNat, (lpTruncCLM_eq_sum_single 𝕜 p N a).symm⟩
+    exact ⟨fun k ↦ a k.val.succPNat, (lpTruncCLM_eq_sum_single 𝕜 p N a).symm⟩
   have hfd : FiniteDimensional 𝕜 (LinearMap.range (lpTruncCLM 𝕜 p N :
       lp (fun _ : ℕ+ ↦ 𝕜) p →ₗ[𝕜] lp (fun _ : ℕ+ ↦ 𝕜) p)) :=
     Submodule.finiteDimensional_of_le hrange
@@ -315,7 +318,7 @@ private lemma norm_sub_lpTruncCLM_rpow_eq_tsum (hp : p ≠ ⊤) (N : ℕ)
     ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
   rw [lp.norm_rpow_eq_tsum hp₀]
   refine tsum_congr fun n ↦ ?_
-  rw [lp.coeFn_sub, Pi.sub_apply, lpTruncCLM_apply]
+  rw [FunLike.coe_sub, Pi.sub_apply, lpTruncCLM_apply]
   split_ifs with hle hlt
   · exfalso; omega
   · rw [sub_self, norm_zero, Real.zero_rpow hp₀.ne']
@@ -434,7 +437,7 @@ theorem exists_norm_sub_lpTruncCLM_lt_of_isCompactOperator (hp : p ≠ ⊤)
     intro y _
     exact Filter.eventually_atTop.1
       ((tendsto_norm_sub_lpTruncCLM hp y).eventually (gt_mem_nhds (half_pos hε)))
-  choose Ny hNy using fun y : S ↦ hN_each y.1 y.2
+  choose Ny hNy using fun y : S ↦ hN_each y.val y.property
   have : Fintype S := hS_fin.fintype
   let N : ℕ := Finset.univ.sup fun y : S ↦ Ny y
   refine ⟨N, fun x hx ↦ ?_⟩
@@ -488,14 +491,14 @@ theorem tendsto_lp_of_isCompactOperator_of_tendsto_coord (hp : p ≠ ⊤)
   obtain ⟨N, hN⟩ := exists_norm_sub_lpTruncCLM_lt_of_isCompactOperator hp T hT
     (div_pos (half_pos hε) hM')
   have htrunc_eq (a : α) : lpTruncCLM 𝕜 p N (T (f a)) =
-      ∑ k : Fin N, T (f a) k.1.succPNat • lp.single p k.1.succPNat (1 : 𝕜) :=
+      ∑ k : Fin N, T (f a) k.val.succPNat • lp.single p k.val.succPNat (1 : 𝕜) :=
     lpTruncCLM_eq_sum_single 𝕜 p N (T (f a))
   have htrunc_lim : Tendsto (fun a ↦ lpTruncCLM 𝕜 p N (T (f a))) l (𝓝 0) := by
     simp_rw [htrunc_eq]
     rw [show (0 : lp (fun _ : ℕ+ ↦ 𝕜) p) =
-        ∑ k : Fin N, (0 : 𝕜) • lp.single p k.1.succPNat (1 : 𝕜) by simp]
+        ∑ k : Fin N, (0 : 𝕜) • lp.single p k.val.succPNat (1 : 𝕜) by simp]
     exact tendsto_finsetSum Finset.univ fun k _ ↦
-      (hcoord k.1.succPNat).smul tendsto_const_nhds
+      (hcoord k.val.succPNat).smul tendsto_const_nhds
   have htrunc_ev : ∀ᶠ a in l, ‖lpTruncCLM 𝕜 p N (T (f a))‖ < ε / 2 :=
     (Metric.tendsto_nhds.1 htrunc_lim) (ε / 2) (half_pos hε) |>.mono fun a ha ↦ by
       simpa [dist_zero_right] using ha

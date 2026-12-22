@@ -46,6 +46,11 @@ three-lattice transfer theorems on `Fin d → ℝ` with respect to weighted meas
 * `MeasureTheory.eLpNorm_strongMaximal_withDensity_le_of_dyadic`,
   `MeasureTheory.rpow_mul_withDensity_lt_strongMaximal_le_of_dyadic`,
   `MeasureTheory.rpow_mul_withDensity_le_strongMaximal_le_of_dyadic`.
+
+## References
+
+* Sheldy Ombrosi, Guillermo Rey, *Improved weighted bounds for the strong maximal function*,
+  arXiv:2609.17246 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

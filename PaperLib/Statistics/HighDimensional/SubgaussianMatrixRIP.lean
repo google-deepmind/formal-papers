@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.InnerProductSpace.BilinearNet
 import TauCeti.Analysis.Normed.Module.CoveringNumber
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Orlicz $\psi_1/\psi_2$ Calculus, Sub-Gaussian Matrix Rank-RIP, and Spectral Noise Concentration
@@ -41,6 +42,12 @@ Bernstein concentration and volumetric covering bounds, and `PaperLib` compact r
 - Matrix RIP & noise concentration: `subgaussian_matrix_rank_rip`,
   `frobenius_norm_le_sqrt_rank_mul_spectralNorm`, `spectralNorm_le_of_rank_rip`,
   `subgaussian_noise_matrix_spectralNorm_tail`.
+
+## References
+
+* Sara Fridovich-Keil, Fabrizio Valdivia, Gordon Wetzstein, Benjamin Recht, Mahdi
+  Soltanolkotabi, *Gradient Descent Provably Solves Nonlinear Tomographic Reconstruction*,
+  arXiv:2310.03956 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -655,7 +662,7 @@ private lemma exists_svdMat_of_rank_le {d₁ d₂ q : ℕ} (hq : q ≤ min d₁ 
           (Finset.sum_subset (Finset.subset_univ _) fun k _ hk ↦ by
             have hge : q ≤ (k : ℕ) := by
               by_contra hlt
-              exact hk (Finset.mem_image.2 ⟨⟨k.1, not_le.1 hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+              exact hk (Finset.mem_image.2 ⟨⟨k.val, not_le.1 hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
             simp [hzero k hge]).symm
     _ = ∑ k : Fin q, s.ofLp k * (U k).ofLp i * (V k).ofLp j := by
           rw [Finset.sum_image (fun _ _ _ _ hab ↦ Fin.castLE_injective hq hab)]
@@ -844,7 +851,7 @@ private lemma log_25_lt_four : Real.log 25 < 4 := by
   rw [Real.log_lt_iff_lt_exp (by norm_num : (0 : ℝ) < 25)]
   have h4 : (2.71 : ℝ) ^ 4 < Real.exp 4 :=
     (pow_lt_pow_left₀ (by linarith [Real.exp_one_gt_d9] : (2.71 : ℝ) < Real.exp 1)
-      (by norm_num) (by norm_num)).trans_eq (by rw [← Real.exp_nat_mul]; norm_num)
+      (by norm_num) (by norm_num)).trans_eq (by rw [← exp_natCast_mul]; norm_num)
   linarith [show (25 : ℝ) < (2.71 : ℝ) ^ 4 by norm_num]
 
 private lemma rip_net_event_compl_le {Ω : Type*} [MeasurableSpace Ω]
@@ -987,7 +994,7 @@ private lemma rip_net_event_compl_le {Ω : Type*} [MeasurableSpace Ω]
           mul_le_mul_of_nonneg_right hN_card (by positivity)
     _ ≤ ζ := by
           rw [show (25 : ℝ) ^ (q * (d₁ + d₂ + 1)) = Real.exp ((q * (d₁ + d₂ + 1) : ℕ) * Real.log 25)
-                by rw [Real.exp_nat_mul, Real.exp_log (by norm_num : (0 : ℝ) < 25)],
+                by rw [exp_natCast_mul, Real.exp_log (by norm_num : (0 : ℝ) < 25)],
               show (2 : ℝ) = Real.exp (Real.log 2) from (Real.exp_log zero_lt_two).symm,
               show ζ = Real.exp (-Real.log ζ⁻¹) by
                 rw [Real.exp_neg, Real.exp_log (inv_pos.2 hζ0), inv_inv],
@@ -1057,12 +1064,6 @@ section PolarizationAndNoise
 
 open scoped Matrix.Norms.Frobenius
 
-private lemma rank_add_le {d₁ d₂ : ℕ} (A B : Matrix (Fin d₁) (Fin d₂) ℝ) :
-    (A + B).rank ≤ A.rank + B.rank := by
-  rw [Matrix.rank, Matrix.rank, Matrix.rank, Matrix.mulVecLin_add]
-  exact (Submodule.finrank_mono (LinearMap.range_add_le _ _)).trans
-    (Submodule.finrank_add_le_finrank_add_finrank _ _)
-
 /-- For any real matrix $M$ of rank at most $s$, $\|M\|_F \le \sqrt{s}\, \|M\|_2$. -/
 theorem frobenius_norm_le_sqrt_rank_mul_spectralNorm {d₁ d₂ s : ℕ}
     {M : Matrix (Fin d₁) (Fin d₂) ℝ} (hr : M.rank ≤ s) :
@@ -1125,7 +1126,7 @@ theorem spectralNorm_le_of_rank_rip {d₁ d₂ s : ℕ} {δ : ℝ} (hδ : 0 ≤ 
         (fun X₁ X₂ Y ↦ by rw [map_add, inner_add_left])
         (fun c X Y ↦ by rw [map_smul, frobenius_inner_smul_left_real])
         (X := M) (Y := N) fun c₁ c₂ ↦ hT_rip _ (le_min
-          ((rank_add_le _ _).trans (Nat.add_le_add ((rank_smul_le _ _).trans hM_rank)
+          ((Matrix.rank_add_le _ _).trans (Nat.add_le_add ((rank_smul_le _ _).trans hM_rank)
             ((rank_smul_le _ _).trans (Matrix.rank_vecMulVec_le _ _))))
           (le_min
             (by simpa [Fintype.card_fin] using Matrix.rank_le_card_height (c₁ • M + c₂ • N))
@@ -1139,7 +1140,7 @@ private lemma log_nine_lt_three : Real.log 9 < 3 := by
   rw [Real.log_lt_iff_lt_exp (by norm_num : (0 : ℝ) < 9)]
   have h3 : (2.71 : ℝ) ^ 3 < Real.exp 3 :=
     (pow_lt_pow_left₀ (by linarith [Real.exp_one_gt_d9] : (2.71 : ℝ) < Real.exp 1)
-      (by norm_num) (by norm_num)).trans_eq (by rw [← Real.exp_nat_mul]; norm_num)
+      (by norm_num) (by norm_num)).trans_eq (by rw [← exp_natCast_mul]; norm_num)
   linarith [show (9 : ℝ) < (2.71 : ℝ) ^ 3 by norm_num]
 
 private lemma noise_net_event_compl_le {Ω : Type*} [MeasurableSpace Ω]
@@ -1272,7 +1273,7 @@ private lemma noise_net_event_compl_le {Ω : Type*} [MeasurableSpace Ω]
             exact mul_le_mul hN₁_card hN₂_card (Nat.cast_nonneg _) (by positivity)
       _ = 2 * Real.exp (-2 * (d₁ + d₂ : ℝ)) := by
             rw [show (9 : ℝ) ^ (d₁ + d₂) = Real.exp ((d₁ + d₂ : ℕ) * Real.log 9) by
-              rw [Real.exp_nat_mul, Real.exp_log (by norm_num : (0 : ℝ) < 9)],
+              rw [exp_natCast_mul, Real.exp_log (by norm_num : (0 : ℝ) < 9)],
               mul_left_comm, ← Real.exp_add]
             congr 2; dsimp only [x, γ_W]; push_cast; ring
 
@@ -1370,11 +1371,11 @@ theorem exists_nontrivial_eLuxemburgNorm_expPowerYoung_and_not :
   have he4 : Real.exp 1 < 4 := by linarith [Real.exp_one_lt_d9]
   have hX_psi2 := hX_psi (p := 2) one_le_two (by
     have h4 : (Real.exp ((1 / 2 : ℝ) ^ (2 : ℝ))) ^ 4 = Real.exp 1 := by
-      rw [Real.rpow_ofNat, ← Real.exp_nat_mul]; norm_num
+      rw [Real.rpow_ofNat, ← exp_natCast_mul]; norm_num
     by_contra! hgt; linarith [pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) hgt.le 4])
   have hX_psi1 := hX_psi (p := 1) le_rfl (by
     rw [Real.rpow_one]
-    have hsq : (Real.exp (1 / 2 : ℝ)) ^ 2 = Real.exp 1 := by rw [← Real.exp_nat_mul]; norm_num
+    have hsq : (Real.exp (1 / 2 : ℝ)) ^ 2 = Real.exp 1 := by rw [← exp_natCast_mul]; norm_num
     nlinarith [Real.exp_pos (1 / 2 : ℝ)])
   have hX_not : ¬ MeasureTheory.eLuxemburgNorm (expPowerYoung 1) X μ ≤ ENNReal.ofReal (1 / 2) := by
     intro hle
@@ -1389,7 +1390,7 @@ theorem exists_nontrivial_eLuxemburgNorm_expPowerYoung_and_not :
     have h2 : (4 : ℝ) < Real.exp 2 := by
       have h := pow_lt_pow_left₀ (by linarith [Real.exp_one_gt_d9] : (2 : ℝ) < Real.exp 1)
         (by norm_num) (show 2 ≠ 0 by norm_num)
-      rw [← Real.exp_nat_mul] at h; norm_num at h; exact h
+      rw [← exp_natCast_mul] at h; norm_num at h; exact h
     exact (((ENNReal.ofReal_lt_ofReal_iff (by linarith)).2 (by linarith) :
       ENNReal.ofReal 1 < ENNReal.ofReal (Real.exp 2 - 1)).trans_le (by simpa using hle)).false
   exact ⟨μ, hμ_prob, X, by norm_num [X], hX_mean, hX_psi2,

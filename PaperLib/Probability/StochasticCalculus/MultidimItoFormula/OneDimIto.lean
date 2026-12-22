@@ -48,6 +48,12 @@ null-completion hypotheses):
   `ito_formula_contDiff_predictable`, `ito_formula_contDiff_all_time`, `ito_formula_contDiffOn`.
 * `ProbabilityTheory`: `locallyBrownianIntegrable_deriv_comp_mul`,
   `locallyBrownianIntegrable_deriv_comp_mul_on`.
+
+## References
+
+* Chiara Amorino, Jacek Malecki, Radomyra Shevchenko, *Drift parameter estimation for
+  interacting particle systems with singular repulsion*, arXiv:2610.20090 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +74,7 @@ theorem ProbabilityTheory.IsFilteredIndepPreBrownian.ambientNullAugmentation
     {ℱ : Filtration ℝ≥0 mΩ} {B : ι → ℝ≥0 → Ω → ℝ} (hB : IsFilteredIndepPreBrownian ℱ B P) :
     IsFilteredIndepPreBrownian (ℱ.ambientNullAugmentation P) B P := by
   refine ⟨hB.isProbabilityMeasure, fun i ↦ hB.2.1 i,
-    fun i t ↦ (hB.2.2.1 i t).mono (ℱ.le_ambientNullAugmentation P t) le_rfl,
+    fun i t ↦ (hB.2.2.1 i t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t) le_rfl,
     fun s t hst ↦ ⟨(hB.2.2.2 hst).1, ?_⟩⟩
   rw [Indep_iff]; intro A E hA hE
   obtain ⟨_, C, hC, hEC⟩ := (ℱ.measurableSet_ambientNullAugmentation_iff P s E).mp hE
@@ -77,20 +83,21 @@ theorem ProbabilityTheory.IsFilteredIndepPreBrownian.ambientNullAugmentation
 
 private lemma stopped_first_exit_ball_le {Ω : Type*} {X : ℝ≥0 → Ω → ℝ} {ω : Ω}
     (hc : Continuous (fun t ↦ X t ω)) (h0 : X 0 ω = 0) (R : ℕ) (t : ℝ≥0) :
-    |stoppedProcess X (hittingAfter X (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0) t ω| ≤
-      (R : ℝ) + 1 := by
+    |stoppedProcess X (fun ω' ↦ Function.hittingAfter (X · ω')
+      (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0) t ω| ≤ (R : ℝ) + 1 := by
   let U : Set ℝ := Metric.ball 0 ((R : ℝ) + 1)
-  let τ := hittingAfter X Uᶜ 0
+  let τ := fun ω' ↦ Function.hittingAfter (X · ω') Uᶜ 0
   by_cases ht : (t : WithTop ℝ≥0) < τ ω
   · rw [stoppedProcess_eq_of_le ht.le]
     have hlt : |X t ω| < (R : ℝ) + 1 := by
       simpa only [U, Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] using
-        (not_not.mp fun hc' ↦ not_le_of_gt ht (hittingAfter_le_of_mem zero_le hc') : X t ω ∈ U)
+        (not_not.mp fun hc' ↦ not_le_of_gt ht (Function.hittingAfter_le_of_mem zero_le hc') :
+          X t ω ∈ U)
     exact hlt.le
   · have hle : τ ω ≤ t := le_of_not_gt ht
     obtain ⟨v, hv_eq, -, _⟩ := (Metric.isOpen_ball (x := (0 : ℝ))
-      (ε := (R : ℝ) + 1)).isClosed_compl.exists_hittingAfter_eq hc
-      (ne_top_of_le_ne_top WithTop.coe_ne_top hle)
+      (ε := (R : ℝ) + 1)).isClosed_compl.exists_hittingAfter_eq_of_isRightContinuous
+      hc.isRightContinuous (ne_top_of_le_ne_top WithTop.coe_ne_top hle)
     change |stoppedProcess X τ t ω| ≤ (R : ℝ) + 1
     have hv_τ : τ ω = v := hv_eq
     have hval : stoppedProcess X τ t ω = X v ω := by rw [stoppedProcess_eq_of_ge hle, hv_τ]; rfl
@@ -105,7 +112,7 @@ private lemma stopped_first_exit_ball_le {Ω : Type*} {X : ℝ≥0 → Ω → �
       rw [hv_τ, WithTop.coe_lt_coe]
       exact lt_of_le_of_ne hw_mem.2 fun hweq ↦ by
         rw [hweq] at hw_abs; simp [mid] at hw_abs; linarith
-    exact not_le_of_gt hw_lt (hittingAfter_le_of_mem hw_mem.1 fun hwU ↦ by
+    exact not_le_of_gt hw_lt (Function.hittingAfter_le_of_mem hw_mem.1 fun hwU ↦ by
       have : |X w ω| < (R : ℝ) + 1 := by
         simpa only [U, Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] using hwU
       linarith [hw_abs, show (R : ℝ) + 1 < mid by simp only [mid]; linarith])
@@ -319,12 +326,13 @@ theorem
   have := hB.isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P
   let hB' := hB.ambientNullAugmentation
-  have hσ' (i : ι) := brownianIntegrable_mono (ℱ.le_ambientNullAugmentation P) (hσ i)
+  have hσ' (i : ι) :=
+    brownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ) (hσ i)
   obtain ⟨Mc, hMc_ad, hMc_cont, hMc_ind⟩ := exists_continuous_adapted_ambientNullAugmentation
     (fun t ↦ (hB.martingale_indepMultiIto hc hσ).stronglyAdapted t |>.measurable)
     (hB.ae_continuous_indepMultiIto hc hσ)
   let U (R : ℕ) : Set ℝ := Metric.ball 0 ((R : ℝ) + 1)
-  let τ (R : ℕ) : Ω → WithTop ℝ≥0 := hittingAfter Mc (U R)ᶜ 0
+  let τ (R : ℕ) : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (Mc · ω) (U R)ᶜ 0
   have hτ_st (R : ℕ) : IsStoppingTime 𝒢 (τ R) :=
     hMc_ad.isStoppingTime_hittingAfter_compl_of_isOpen hMc_cont Metric.isOpen_ball 0
   have hU_mono : Monotone U := fun _ _ hle ↦
@@ -365,7 +373,8 @@ theorem
       hU_mono (fun t ↦ let ⟨R, hR⟩ := exists_nat_gt ‖Mc t ω‖
         ⟨R, by rw [Metric.mem_ball, dist_zero_right]; linarith⟩) u).exists)
     (fun _ _ hle ω (hω : (u : WithTop ℝ≥0) < _) ↦
-      lt_of_lt_of_le hω (hittingAfter_anti Mc 0 (Set.compl_subset_compl.mpr (hU_mono hle)) ω))
+      lt_of_lt_of_le hω (Function.hittingAfter_set_antitone (Mc · ω) 0
+        (Set.compl_subset_compl.mpr (hU_mono hle))))
     fun R n ↦ ?_
   filter_upwards [ae_all_iff.mpr fun i ↦
       (hB'.coord_isFilteredPreBrownianReal i).itoIntegral_ite_le_indist (hc i) (hσ' i) (hτ_st R),
@@ -544,7 +553,7 @@ theorem TauCeti.Probability.IsFilteredPreBrownianReal.tendstoInMeasure_leftItoSu
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P
   let hW' := hW.ambientNullAugmentation
-  have hle := ℱ.le_ambientNullAugmentation P
+  have hle := (Filtration.ambientNullAugmentation P).le_closure ℱ
   have hσ' := locallyBrownianIntegrable_mono hle hσ
   have hGσ_loc : LocallyBrownianIntegrable ℱ P (fun s ω ↦ predictableLeftSample G s ω * σ s ω) :=
     hσ.mul_continuous_predictable
@@ -558,7 +567,7 @@ theorem TauCeti.Probability.IsFilteredPreBrownianReal.tendstoInMeasure_leftItoSu
       |>.isStronglyPredictable_of_continuous hGc_cont
   obtain ⟨τ, hτ_loc, hτ_mono, -, hτ_bi⟩ := hσ'.exists_isLocalizingSequence_brownianIntegrable
   let U (R : ℕ) : Set ℝ := Metric.ball 0 ((R : ℝ) + 1)
-  let ρ (R : ℕ) : Ω → WithTop ℝ≥0 := hittingAfter Gc (U R)ᶜ 0
+  let ρ (R : ℕ) : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (Gc · ω) (U R)ᶜ 0
   have hρ_st (R : ℕ) : IsStoppingTime 𝒢 (ρ R) :=
     hGc_ad.isStoppingTime_hittingAfter_compl_of_isOpen hGc_cont Metric.isOpen_ball 0
   let ν (R : ℕ) : Ω → WithTop ℝ≥0 := τ R ⊓ ρ R
@@ -608,8 +617,8 @@ theorem TauCeti.Probability.IsFilteredPreBrownianReal.tendstoInMeasure_leftItoSu
   refine tendstoInMeasure_of_increasing_events hFR
     (fun R ↦ 𝒢.le T _ ((hν_st R).measurableSet_gt T)) hE_prob
     (fun _ _ hr ω hω ↦ lt_inf_iff.mpr ⟨(lt_inf_iff.mp hω).1.trans_le (hτ_mono hr ω),
-      (lt_inf_iff.mp hω).2.trans_le
-        (hittingAfter_anti Gc 0 (Set.compl_subset_compl.mpr (hU_mono hr)) ω)⟩) fun R n ↦ ?_
+      (lt_inf_iff.mp hω).2.trans_le (Function.hittingAfter_set_antitone (Gc · ω) 0
+        (Set.compl_subset_compl.mpr (hU_mono hr)))⟩) fun R n ↦ ?_
   filter_upwards [hG_cont, hGc_ind, hW.localItoIntegral_ambientNullAugmentation_indist hc hσ,
     hW'.stoppedProcess_localItoIntegral_eq_itoIntegral_indist hc hσ' (hν_st R) (hσR_bi R),
     (hW.localItoIntegral_ambientNullAugmentation_indist hc hGσ_loc).ae_eq_eval T,
@@ -619,7 +628,7 @@ theorem TauCeti.Probability.IsFilteredPreBrownianReal.tendstoInMeasure_leftItoSu
   have hGR_eq (s : ℝ≥0) (hs : s ≤ T) : G_R R s ω = G s ω := by
     have hin : Gc s ω ∈ U R := not_not.mp fun hc' ↦ not_le_of_gt
       ((WithTop.coe_le_coe.mpr hs).trans_lt (lt_inf_iff.mp hT_ν).2)
-      (hittingAfter_le_of_mem zero_le hc')
+      (Function.hittingAfter_le_of_mem zero_le hc')
     have hle_b := abs_le.mp (show |Gc s ω| < (R : ℝ) + 1 by
       simpa only [U, Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] using hin).le
     dsimp only [G_R]; rw [min_eq_right hle_b.2, max_eq_right hle_b.1, hGc_eq s]
@@ -872,9 +881,10 @@ theorem ProbabilityTheory.locallyBrownianIntegrable_deriv_comp_mul_on
   obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
     (hU_cont.comp hcω.continuousOn fun s hs ↦ hmemω s hs.2)
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 ⟨le_rfl, zero_le⟩)
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hmem' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 S)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp S
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
+      using hσlp S
   refine (hmem'.const_mul C).mono
     (((hg_pred.mul hσ.isStronglyPredictable).mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable
@@ -932,7 +942,8 @@ private lemma ito_formula_contDiff_fixed_time
   classical
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let hW' := hW.ambientNullAugmentation
-  have hσ' := locallyBrownianIntegrable_mono (ℱ.le_ambientNullAugmentation P) hσ
+  have hσ' :=
+    locallyBrownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ) hσ
   have hdf_cont : Continuous (deriv f) := hf.continuous_deriv (by norm_num)
   have hddf_cont : Continuous (deriv (deriv f)) :=
     (show ContDiff ℝ 1 (deriv f) from (hf : ContDiff ℝ ((1 : ℕ) + 1) f).deriv').continuous_deriv

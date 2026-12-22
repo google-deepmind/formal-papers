@@ -6,6 +6,7 @@ public import PaperLib.Dynamics.LocalHolomorphicDynamics.HolomorphicIndex
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.Analysis.Complex.RiemannSurface.RationalFunction
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.SphereMap
 import TauCeti.Analysis.Contour.Residue.Quotient
@@ -34,6 +35,12 @@ functions $R \in \mathbb{C}(X)$ acting as holomorphic endomorphisms $f \colon \w
   showing every rational map of degree at least $2$ has a fixed point on `OnePoint ℂ` that is
   either repelling ($\lVert \mu \rVert > 1$) or has multiplier $1$, together with its affine
   specialization.
+
+## References
+
+* Rod Halburd, Risto Korhonen, Yan Liu, Techheang Meng, *On the extension of analytic solutions
+  of first-order difference equations*, arXiv:2502.03955 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -501,9 +508,12 @@ private lemma sphereMultiplier_eq_of_hasDerivAt {f : OnePoint ℂ → OnePoint �
     (hφ : chartAt ℂ (f x) ∘ f ∘ (chartAt ℂ x).symm =ᶠ[𝓝 (chartAt ℂ x x)] φ)
     (hc : HasDerivAt φ c (chartAt ℂ x x)) :
     sphereMultiplier f x = c := by
-  have h := OnePoint.mfderiv_apply_eq_of_hasDerivAt hf hφ hc (1 : ℂ)
-  change sphereMultiplier f x = c * (1 : ℂ) at h
-  exact h.trans (mul_one c)
+  have hφ' : writtenInExtChartAt 𝓘(ℂ) 𝓘(ℂ) x f =ᶠ[𝓝 (extChartAt 𝓘(ℂ) x x)] φ := by
+    simpa [writtenInExtChartAt, mfld_simps] using hφ
+  have hmf : HasMFDerivAt 𝓘(ℂ) 𝓘(ℂ) f x (ContinuousLinearMap.toSpanSingleton ℂ c) :=
+    ⟨hf.continuousAt, (hc.hasFDerivAt.congr_of_eventuallyEq hφ').hasFDerivWithinAt⟩
+  rw [sphereMultiplier_apply, hmf.mfderiv]
+  exact (ContinuousLinearMap.toSpanSingleton_apply ℂ c (1 : ℂ)).trans (one_smul ℂ c)
 
 /-- At any finite point $z \in \mathbb{C}$ where `R.denom.eval z ≠ 0`, the sphere multiplier of
 `ratFuncEquiv R` equals `deriv (ValueDistribution.evalRatFunc R) z`. -/
@@ -834,8 +844,11 @@ theorem sum_rationalFixedPtIndex_eq_one {R : RatFunc ℂ} (hR : R ≠ RatFunc.X)
         have hsub_fun : (fun w : ℂ ↦ w⁻¹ - (w - φ w)⁻¹) =
             (fun i : ℂ ↦ (id i)⁻¹) - (fun i : ℂ ↦ (((id : ℂ → ℂ) - φ) i)⁻¹) := rfl
         rw [TauCeti.Contour.residue_congr_nhdsNE hH_eq, hsub_fun,
-          TauCeti.Contour.residue_sub analyticAt_id.meromorphicAt.fun_inv
-            (analyticAt_id.sub hφ_an).meromorphicAt.fun_inv]
+          TauCeti.Contour.residue_sub
+            (Filter.Eventually.mono self_mem_nhdsWithin fun z hz ↦
+              (differentiableAt_id (x := z)).fun_inv hz)
+            ((analyticAt_id.sub hφ_an).meromorphicAt.fun_inv.eventually_analyticAt.mono fun _ h ↦
+              h.differentiableAt)]
         have hres_inv : TauCeti.Contour.residue (fun i : ℂ ↦ (id i)⁻¹) 0 = 1 := by
           simpa using TauCeti.Contour.residue_const_div_sub_pow (1 : ℂ) 0 0
         have hidx_eq : TauCeti.Contour.residue (fun i : ℂ ↦ (((id : ℂ → ℂ) - φ) i)⁻¹) 0 =
@@ -884,8 +897,7 @@ theorem sum_rationalFixedPtIndex_eq_one {R : RatFunc ℂ} (hR : R ≠ RatFunc.X)
       have hmero0 : MeromorphicAt H 0 :=
         MeromorphicAt.iff_eventuallyEq_zpow_smul_analyticAt.mpr ⟨-1, g, hg_an, hH_eq⟩
       have hres_eq : TauCeti.Contour.residue H 0 = 1 := by
-        rw [TauCeti.Contour.residue_eq_of_order_lt_zero (by omega : (-1 : ℤ) < 0)
-          hg_an (by rw [hg0]; exact one_ne_zero) hH_eq]
+        rw [TauCeti.Contour.residue_eq_of_eventuallyEq_zpow_smul le_rfl hg_an hH_eq]
         simpa using hg0
       exact ⟨hmero0, by simp [hinf, hres_eq]⟩
   have hH_mero : MeromorphicOn H (closedBall (0 : ℂ) R₀⁻¹) := fun w hw ↦

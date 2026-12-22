@@ -71,6 +71,11 @@ singular integral operator `(∂_t - Δ)^s` under standard Lean axioms, followin
   `FractionalHeat.masterOperator_parabolicScale`:
   fractional heat operator `(∂_t - Δ)^s` and unconditional translation, orthogonal, and
   parabolic scaling symmetries.
+
+## References
+
+* Wenxiong Chen, Lingwei Ma, *Gibbons' conjecture for entire solutions of master equations*,
+  arXiv:2304.07888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

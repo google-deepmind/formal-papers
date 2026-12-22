@@ -37,6 +37,12 @@ degenerate Fubini polynomials $F_{n, \lambda}^{(r)}(y)$.
   `Real.hasSum_fubiniPoly`: convergent real series and EGFs.
 - `exists_fubiniPolynomial_witness`, `exists_fubiniPolynomial_guard_witness`: non-vacuity,
   separation, and domain-guard sharpness witnesses.
+
+## References
+
+* Rongrong Xu, Taekyun Kim, Dae San Kim, Yuankui Ma, *Probabilistic degenerate Fubini
+  polynomials associated with random variables*, arXiv:2401.02638 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

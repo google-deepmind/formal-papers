@@ -7,6 +7,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Data.Nat.Choose.Bounds
 
 /-!
 # Balanced Supersaturation and Enumeration of Sparse `F`-Free Hypergraphs
@@ -45,6 +46,11 @@ and hypergraphs*, IMRN 2020, 378–402) in Lean under standard Lean axioms over
 - `TauCeti.UniformHypergraph.exists_balanced_copy_hypergraph`
 - `TauCeti.UniformHypergraph.exists_frequently_card_freeHypergraphs_le_two_pow_singleTuranNumber`
 - `TauCeti.UniformHypergraph.twoEdgePathFin3`, `maxUniformDensity_twoEdgePathFin3`
+
+## References
+
+* David Conlon, Cosmin Pohoata, Dmitriy Zakharov, *Random multilinear maps and the Erd\H{o}s box
+  problem*, arXiv:2011.09024 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -360,7 +366,7 @@ private lemma exists_copy_of_edges_subset {d : ℕ} {W : Type*}
   classical
   rcases embeds_iff.mp hemb with ⟨φ, hφ⟩
   rcases isEmbed_iff.mp hφ with ⟨hφinj, hφhom⟩
-  let E₀ : Finset ↥G.edges := G.edges.attach.filter fun e ↦ e.1 ∈ F.edges.image (Finset.image φ)
+  let E₀ : Finset ↥G.edges := G.edges.attach.filter fun e ↦ e.val ∈ F.edges.image (Finset.image φ)
   have hE₀_img : E₀.image Subtype.val = F.edges.image (Finset.image φ) := by
     ext s; simp only [E₀, mem_image, mem_filter, mem_attach, true_and, Subtype.exists,
       exists_and_right, exists_eq_right]
@@ -413,7 +419,7 @@ private lemma span_ge_of_copy {d : ℕ} {W : Type*} [DecidableEq W]
   have hbi_eq : (T.biUnion Subtype.val) = (S.biUnion id).image φ := by
     ext x; simp only [mem_biUnion, id_eq, mem_image]
     refine ⟨fun ⟨t, htT, hxt⟩ ↦ ?_, fun ⟨w, ⟨e, heS, hwe⟩, hwx⟩ ↦ ?_⟩
-    · have hmem : t.1 ∈ S.image (Finset.image φ) := by rw [hSimg]; exact mem_image_of_mem _ htT
+    · have hmem : t.val ∈ S.image (Finset.image φ) := by rw [hSimg]; exact mem_image_of_mem _ htT
       rcases mem_image.mp hmem with ⟨e, heS, heEq⟩
       rcases mem_image.mp (heEq.symm ▸ hxt) with ⟨w, hwe, hwx⟩; exact ⟨w, ⟨e, heS, hwe⟩, hwx⟩
     · have hmem' : e.image φ ∈ T.image Subtype.val := by rw [← hSimg]; exact mem_image_of_mem _ heS
@@ -536,7 +542,7 @@ private lemma deletion_bound_of_powersetCard {d : ℕ} {W : Type*} [Fintype W]
         ∑ ℓ ∈ Icc 1 eF, #{T ∈ Sat ℓ | T.biUnion Subtype.val ⊆ U} := fun U hU ↦ by
     have hUcard : #U = m := (mem_powersetCard.mp hU).2
     let SatU := AllSat.filter fun T ↦ T.biUnion Subtype.val ⊆ U
-    let Del : Finset (Finset (Fin n)) := SatU.image (fun T ↦ (pick T).1)
+    let Del : Finset (Finset (Fin n)) := SatU.image (fun T ↦ (pick T).val)
     let Rem : Finset (Finset (Fin n)) := (G.induce U).edges \ Del
     have hRem_sub : Rem ⊆ (G.induce U).edges := sdiff_subset
     have hRem_G : Rem ⊆ G.edges := hRem_sub.trans fun _ he ↦ (mem_induce_edges_iff.mp he).1
@@ -550,7 +556,7 @@ private lemma deletion_bound_of_powersetCard {d : ℕ} {W : Type*} [Fintype W]
       have hT_All : T ∈ AllSat := mem_biUnion.mpr ⟨ℓ, hℓ, hTS⟩
       have hTU : T.biUnion Subtype.val ⊆ U := fun x hx ↦
         let ⟨t, htT, hxt⟩ := mem_biUnion.mp hx
-        hRem_U t.1 (hE₀sub (mem_image_of_mem _ (hTE₀ htT))) hxt
+        hRem_U t.val (hE₀sub (mem_image_of_mem _ (hTE₀ htT))) hxt
       exact (mem_sdiff.mp (hE₀sub (mem_image_of_mem _ (hTE₀ (hpick_mem T hT_All))))).2
         (mem_image_of_mem _ (mem_filter.mpr ⟨hT_All, hTU⟩))
     have hRem_card : #Rem ≤ singleTuranNumber F m := by
@@ -629,7 +635,7 @@ theorem exists_balanced_copy_hypergraph {d : ℕ} (_hd : 2 ≤ d) {W : Type*} [F
         ℋ.edges.Nonempty ∧ ℋ.IsCodegreeBounded ((2 : ℝ) ^ (#F.edges + d + 2)) τ ∧
         ∀ I : Finset ↥G.edges,
           ¬ F.Embeds ⟨I.image Subtype.val, fun _ he ↦
-            let ⟨x, _, hx⟩ := mem_image.mp he; hx ▸ G.edge_card x.1 x.2⟩ →
+            let ⟨x, _, hx⟩ := mem_image.mp he; hx ▸ G.edge_card x.val x.property⟩ →
           ℋ.IsWeakIndep I := by
   classical
   dsimp only; set eF := #F.edges
@@ -949,9 +955,9 @@ private noncomputable def freeSubhypergraphs {d n : ℕ} {W : Type*}
   classical
   exact ((univ : Finset (Finset ↥G.edges)).filter fun I ↦
     ¬ F.Embeds ⟨I.image Subtype.val, fun e he ↦
-      let ⟨x, _, hx⟩ := mem_image.mp he; hx ▸ G.edge_card x.1 x.2⟩).image
+      let ⟨x, _, hx⟩ := mem_image.mp he; hx ▸ G.edge_card x.val x.property⟩).image
     fun I ↦ ⟨I.image Subtype.val, fun e he ↦
-      let ⟨x, _, hx⟩ := mem_image.mp he; hx ▸ G.edge_card x.1 x.2⟩
+      let ⟨x, _, hx⟩ := mem_image.mp he; hx ▸ G.edge_card x.val x.property⟩
 
 private lemma card_freeSubhypergraphs_le_two_pow {d n : ℕ} {W : Type*}
     (F : UniformHypergraph d W) (G : UniformHypergraph d (Fin n)) :
@@ -971,14 +977,14 @@ private lemma mem_freeSubhypergraphs_iff {d n : ℕ} {W : Type*}
   refine ⟨?_, fun ⟨hHG, hHfree⟩ ↦ ?_⟩
   · rintro ⟨I, hI, rfl⟩
     refine ⟨fun e he ↦ ?_, (mem_filter.mp hI).2⟩
-    rcases mem_image.mp he with ⟨x, _, rfl⟩; exact x.2
-  · let IH : Finset ↥G.edges := G.edges.attach.filter fun e ↦ e.1 ∈ H.edges
+    rcases mem_image.mp he with ⟨x, _, rfl⟩; exact x.property
+  · let IH : Finset ↥G.edges := G.edges.attach.filter fun e ↦ e.val ∈ H.edges
     have hIH_eq : IH.image Subtype.val = H.edges := by
       ext e; simp only [IH, mem_image, mem_filter, mem_attach, true_and, Subtype.exists,
         exists_and_right, exists_eq_right]
       exact ⟨fun ⟨_, he⟩ ↦ he, fun he ↦ ⟨hHG he, he⟩⟩
     have hH_eq : (⟨IH.image Subtype.val, fun e he ↦
-        let ⟨x, _, hx⟩ := mem_image.mp he; hx ▸ G.edge_card x.1 x.2⟩ :
+        let ⟨x, _, hx⟩ := mem_image.mp he; hx ▸ G.edge_card x.val x.property⟩ :
         UniformHypergraph d (Fin n)) = H := UniformHypergraph.ext hIH_eq
     refine ⟨IH, mem_filter.mpr ⟨mem_univ _, ?_⟩, hH_eq⟩; rwa [hH_eq]
 
@@ -1277,19 +1283,19 @@ private lemma freeSubhypergraphs_card_induction_bound {d : ℕ} (hd : 2 ≤ d)
           (pow_le_pow_right₀ (by norm_num) (by omega))).trans (hX₁_2d.trans hx_gt.le)
       have hsum_F : (#(freeSubhypergraphs F G) : ℝ) ≤
           ∑ A ∈ 𝒞, (#(freeSubhypergraphs F ⟨A.image Subtype.val, fun e he ↦
-            let ⟨y, _, hy⟩ := mem_image.mp he; hy ▸ G.edge_card y.1 y.2⟩) : ℝ) := by
+            let ⟨y, _, hy⟩ := mem_image.mp he; hy ▸ G.edge_card y.val y.property⟩) : ℝ) := by
         let toEdgeSub (H : UniformHypergraph d (Fin n)) : Finset ↥G.edges :=
-          G.edges.attach.filter fun e ↦ e.1 ∈ H.edges
+          G.edges.attach.filter fun e ↦ e.val ∈ H.edges
         have hsub_cov : freeSubhypergraphs F G ⊆
             𝒞.biUnion fun A ↦ freeSubhypergraphs F ⟨A.image Subtype.val, fun e he ↦
-              let ⟨y, _, hy⟩ := mem_image.mp he; hy ▸ G.edge_card y.1 y.2⟩ := by
+              let ⟨y, _, hy⟩ := mem_image.mp he; hy ▸ G.edge_card y.val y.property⟩ := by
           intro H hH; rcases mem_freeSubhypergraphs_iff.mp hH with ⟨hHG, hHfree⟩
           have hI_eq : (toEdgeSub H).image Subtype.val = H.edges := by
             ext e; simp only [toEdgeSub, mem_image, mem_filter, mem_attach, true_and,
               Subtype.exists, exists_and_right, exists_eq_right]
             exact ⟨fun ⟨_, he⟩ ↦ he, fun he ↦ ⟨hHG he, he⟩⟩
           have hI_free : ¬ F.Embeds ⟨(toEdgeSub H).image Subtype.val, fun e he ↦
-              let ⟨x, _, hx⟩ := mem_image.mp he; hx ▸ G.edge_card x.1 x.2⟩ := by
+              let ⟨x, _, hx⟩ := mem_image.mp he; hx ▸ G.edge_card x.val x.property⟩ := by
             intro hemb; rcases embeds_iff.mp hemb with ⟨φ, hφ⟩
             refine hHfree (embeds_iff.mpr ⟨φ, isEmbed_iff.mpr ⟨(isEmbed_iff.mp hφ).1,
               isHom_iff.mpr fun e he ↦ ?_⟩⟩)
@@ -1299,14 +1305,14 @@ private lemma freeSubhypergraphs_card_induction_bound {d : ℕ} (hd : 2 ≤ d)
           rw [← hI_eq]; exact image_subset_image hIA
         exact_mod_cast (card_le_card hsub_cov).trans card_biUnion_le
       have hsum_IH : ∑ A ∈ 𝒞, (#(freeSubhypergraphs F ⟨A.image Subtype.val, fun e he ↦
-            let ⟨y, _, hy⟩ := mem_image.mp he; hy ▸ G.edge_card y.1 y.2⟩) : ℝ) ≤
+            let ⟨y, _, hy⟩ := mem_image.mp he; hy ▸ G.edge_card y.val y.property⟩) : ℝ) ≤
           ∑ _A ∈ 𝒞, Real.exp ((C_base + energyPotential C_step η x -
             C_step * β * x ^ (-η / 2)) * fn) := by
         refine sum_le_sum fun A hA ↦ ?_
         have ⟨hAle, hAlt⟩ := container_shrinkage_card_lt (by omega) hℋne hK₀_ge1 hℋbdd
           (h𝒞edge A hA) (by rw [Fintype.card_coe]; exact hM_pos)
         let GA : UniformHypergraph d (Fin n) := ⟨A.image Subtype.val, fun e he ↦
-          let ⟨y, _, hy⟩ := mem_image.mp he; hy ▸ G.edge_card y.1 y.2⟩
+          let ⟨y, _, hy⟩ := mem_image.mp he; hy ▸ G.edge_card y.val y.property⟩
         have hGA_card : #GA.edges = #A := card_image_of_injective A Subtype.val_injective
         have hIH := ih #GA.edges
           (by rw [hGA_card]; exact (by simpa [Fintype.card_coe] using hAlt : #A < M).trans_le hGk)
@@ -1323,7 +1329,7 @@ private lemma freeSubhypergraphs_card_induction_bound {d : ℕ} (hd : 2 ≤ d)
         rw [hβ_def]; linarith
       calc (#(freeSubhypergraphs F G) : ℝ)
           ≤ ∑ A ∈ 𝒞, (#(freeSubhypergraphs F ⟨A.image Subtype.val, fun e he ↦
-              let ⟨y, _, hy⟩ := mem_image.mp he; hy ▸ G.edge_card y.1 y.2⟩) : ℝ) := hsum_F
+              let ⟨y, _, hy⟩ := mem_image.mp he; hy ▸ G.edge_card y.val y.property⟩) : ℝ) := hsum_F
         _ ≤ ∑ _A ∈ 𝒞, Real.exp ((C_base + energyPotential C_step η x -
               C_step * β * x ^ (-η / 2)) * fn) := hsum_IH
         _ = (#𝒞 : ℝ) * Real.exp ((C_base + energyPotential C_step η x -

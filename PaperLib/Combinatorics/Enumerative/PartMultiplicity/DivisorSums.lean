@@ -59,6 +59,10 @@ This module formalizes MacMahon's divisor-sum identity for
   `PaperLib.Nat.Partition.partMultSum_two_seven`: MacMahon's $k = 2$ divisor-sum formula,
   Ramanujan's $\sigma_1$ convolution identity, and small-value witnesses.
 
+## References
+
+* Ken Ono, Ajit Singh, *Remarks on MacMahon's q-series*, arXiv:2402.08783 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

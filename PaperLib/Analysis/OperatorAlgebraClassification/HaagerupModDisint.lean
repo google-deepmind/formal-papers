@@ -10,8 +10,8 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.HaagerupSpaceDisin
 # Modular and Haagerup Disintegration on `HaagerupSpace (fiberSubspace sk x)`
 
 This module constructs `haagerupDisint`, establishes its $*$-homomorphism and SOT-continuity
-properties almost everywhere, and proves that it intertwines `lpDiagConst`, `lpShift`, and
-`crossedRep`.
+properties almost everywhere, and proves that it intertwines `lp.ampliation DyadicG 2`, `lpShift`,
+and `crossedRep`.
 -/
 
 @[expose] public section
@@ -36,7 +36,7 @@ lemma haagerupDisint_summable_memℓp {sk : CountableSkeleton K N}
   classical
   have hfin := hasHaagerupDisint_finset_general hx
   have hsum_u : Summable (fun g : DyadicG ↦ ‖u g‖ ^ 2) :=
-    (norm_sq_haagerupSpace u).summable
+    (lp.hasSum_norm_sq u).summable
   have hsumm : ∀ h : DyadicG,
       Summable (fun g : DyadicG ↦ disintOp sk (haagerupBlock A g h) x (u g)) := fun h ↦ by
     refine summable_iff_cauchySeq_finset.mpr ?_
@@ -110,8 +110,8 @@ lemma haagerupDisint_summable_memℓp {sk : CountableSkeleton K N}
       ≤ ‖A‖ ^ 2 * ∑ g ∈ F, ‖u g‖ ^ 2 := hfin F F' (fun g ↦ u g)
     _ ≤ ‖A‖ ^ 2 * ‖u‖ ^ 2 := by
         gcongr
-        rw [← (norm_sq_haagerupSpace u).tsum_eq]
-        exact (norm_sq_haagerupSpace u).summable.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
+        rw [← (lp.hasSum_norm_sq u).tsum_eq]
+        exact (lp.hasSum_norm_sq u).summable.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
 
 lemma haagerupDisint_norm_tsum_le {sk : CountableSkeleton K N}
     {A : HaagerupSpace K →L[ℂ] HaagerupSpace K} {x : CantorSpace}
@@ -141,17 +141,17 @@ lemma haagerupDisint_norm_tsum_le {sk : CountableSkeleton K N}
           ≤ ‖A‖ ^ 2 * ∑ g ∈ F, ‖u g‖ ^ 2 := hfin F F' (fun g ↦ u g)
         _ ≤ ‖A‖ ^ 2 * ‖u‖ ^ 2 := by
             gcongr
-            rw [← (norm_sq_haagerupSpace u).tsum_eq]
-            exact (norm_sq_haagerupSpace u).summable.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
+            rw [← (lp.hasSum_norm_sq u).tsum_eq]
+            exact (lp.hasSum_norm_sq u).summable.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
         _ = (‖A‖ * ‖u‖) ^ 2 := (mul_pow _ _ 2).symm
-    exact le_of_tendsto (norm_sq_haagerupSpace w) (Eventually.of_forall hF')
+    exact le_of_tendsto (lp.hasSum_norm_sq w) (Eventually.of_forall hF')
   change ‖w‖ ≤ ‖A‖ * ‖u‖
   rw [← Real.sqrt_sq (norm_nonneg w),
     ← Real.sqrt_sq (mul_nonneg (norm_nonneg A) (norm_nonneg u))]
   exact Real.sqrt_le_sqrt hsq
 
 /-- Fiber disintegration of an operator `A : HaagerupSpace K →L[ℂ] HaagerupSpace K` commuting
-with `lpDiagConst (sk.z n)`. -/
+with `lp.ampliation DyadicG 2 (sk.z n)`. -/
 noncomputable def haagerupDisint (sk : CountableSkeleton K N)
     (A : HaagerupSpace K →L[ℂ] HaagerupSpace K) (x : CantorSpace) :
     HaagerupSpace (fiberSubspace sk x) →L[ℂ] HaagerupSpace (fiberSubspace sk x) := by
@@ -225,7 +225,7 @@ variable {K : Type} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
 
 lemma haagerupDisint_disintHaagerupVec (sk : CountableSkeleton K N)
     (A : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hA : ∀ n, A * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * A)
+    (hA : ∀ n, A * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * A)
     (ξ : HaagerupSpace K) :
     ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk A x (disintHaagerupVec sk ξ x) = disintHaagerupVec sk (A ξ) x := by
@@ -348,11 +348,12 @@ lemma haagerupDisint_one (sk : CountableSkeleton K N) :
 
 lemma haagerupDisint_add (sk : CountableSkeleton K N)
     (A B : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hA : ∀ n, A * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * A)
-    (hB : ∀ n, B * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * B) :
+    (hA : ∀ n, A * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * A)
+    (hB : ∀ n, B * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * B) :
     ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk (A + B) x = haagerupDisint sk A x + haagerupDisint sk B x := by
-  have hAB : ∀ n, (A + B) * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * (A + B) :=
+  have hAB : ∀ n, (A + B) * lp.ampliation DyadicG 2 (sk.z n) =
+      lp.ampliation DyadicG 2 (sk.z n) * (A + B) :=
     fun n ↦ by rw [add_mul, mul_add, hA n, hB n]
   have hadd_blk : ∀ g h : DyadicG,
       haagerupBlock (A + B) g h = haagerupBlock A g h + haagerupBlock B g h :=
@@ -364,7 +365,7 @@ lemma haagerupDisint_add (sk : CountableSkeleton K N)
     ae_hasHaagerupDisint sk B hB, hdis] with x hxAB hxA hxB hxadd
   ext1 u
   apply lp.ext; funext h
-  rw [add_apply, lp.coeFn_add, Pi.add_apply,
+  rw [add_apply, FunLike.coe_add, Pi.add_apply,
     haagerupDisint_apply_coord hxAB, haagerupDisint_apply_coord hxA,
     haagerupDisint_apply_coord hxB]
   have hsumA := (haagerupDisint_summable_memℓp hxA u).1 h
@@ -378,10 +379,11 @@ lemma haagerupDisint_add (sk : CountableSkeleton K N)
 
 lemma haagerupDisint_smul (sk : CountableSkeleton K N) (c : ℂ)
     (A : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hA : ∀ n, A * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * A) :
+    (hA : ∀ n, A * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * A) :
     ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk (c • A) x = c • haagerupDisint sk A x := by
-  have hcA : ∀ n, (c • A) * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * (c • A) :=
+  have hcA : ∀ n, (c • A) * lp.ampliation DyadicG 2 (sk.z n) =
+      lp.ampliation DyadicG 2 (sk.z n) * (c • A) :=
     fun n ↦ by rw [smul_mul_assoc, mul_smul_comm, hA n]
   have hsm_blk : ∀ g h : DyadicG,
       haagerupBlock (c • A) g h = c • haagerupBlock A g h :=
@@ -392,7 +394,7 @@ lemma haagerupDisint_smul (sk : CountableSkeleton K N) (c : ℂ)
     hdis] with x hxcA hxA hxsm
   ext1 u
   apply lp.ext; funext h
-  rw [smul_apply, lp.coeFn_smul, Pi.smul_apply,
+  rw [smul_apply, FunLike.coe_smul, Pi.smul_apply,
     haagerupDisint_apply_coord hxcA, haagerupDisint_apply_coord hxA]
   have hsumA := (haagerupDisint_summable_memℓp hxA u).1 h
   have hcon : (fun g : DyadicG ↦
@@ -403,11 +405,12 @@ lemma haagerupDisint_smul (sk : CountableSkeleton K N) (c : ℂ)
 
 lemma haagerupDisint_sub (sk : CountableSkeleton K N)
     (A B : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hA : ∀ n, A * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * A)
-    (hB : ∀ n, B * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * B) :
+    (hA : ∀ n, A * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * A)
+    (hB : ∀ n, B * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * B) :
     ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk (A - B) x = haagerupDisint sk A x - haagerupDisint sk B x := by
-  have hneg : ∀ n, (-B) * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * (-B) :=
+  have hneg : ∀ n, (-B) * lp.ampliation DyadicG 2 (sk.z n) =
+      lp.ampliation DyadicG 2 (sk.z n) * (-B) :=
     fun n ↦ by simp [hB n]
   filter_upwards [haagerupDisint_add sk A (-B) hA hneg,
     haagerupDisint_smul sk (-1 : ℂ) B hB] with x h1 h2
@@ -432,14 +435,15 @@ private lemma haagerupBlock_star (A : HaagerupSpace K →L[ℂ] HaagerupSpace K)
 
 lemma haagerupDisint_star (sk : CountableSkeleton K N)
     (A : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hA : ∀ n, A * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * A) :
+    (hA : ∀ n, A * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * A) :
     ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk (star A) x = star (haagerupDisint sk A x) := by
-  have hAs : ∀ n, star A * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * star A := fun n ↦ by
+  have hAs : ∀ n, star A * lp.ampliation DyadicG 2 (sk.z n) =
+      lp.ampliation DyadicG 2 (sk.z n) * star A := fun n ↦ by
     have hst := congrArg star (hA n)
-    have hz_st : star (lpDiagConst (sk.z n)) = lpDiagConst (sk.z n) := by
-      change star (lpDiagConstHom K (sk.z n)) = lpDiagConstHom K (sk.z n)
-      rw [← map_star, (sk.hz_proj n).isSelfAdjoint.star_eq]
+    have hz_st : star (lp.ampliation DyadicG 2 (sk.z n)) =
+        lp.ampliation DyadicG 2 (sk.z n) := by
+      rw [lp.star_ampliation, (sk.hz_proj n).isSelfAdjoint.star_eq]
     simpa only [star_mul, hz_st] using hst.symm
   have hdis := ae_all_iff.mpr fun p : DyadicG × DyadicG ↦
     disintOp_star sk (haagerupBlock A p.1 p.2) (haagerupBlock_comm_z sk A hA p.1 p.2)
@@ -491,15 +495,6 @@ lemma haagerupDisint_star (sk : CountableSkeleton K N)
     hhas_left (lp.hasSum_single (p := 2) (by norm_num) ξ) _
   exact hsumL.unique (hsumR.congr_fun fun g ↦ hpair_single g (ξ g) η)
 
-private lemma continuous_lpSingle {E : Type*} [NormedAddCommGroup E]
-    (g : DyadicG) :
-    Continuous (fun w : E ↦ lp.single (E := fun _ : DyadicG ↦ E) 2 g w) := by
-  rw [Metric.continuous_iff]
-  intro w ε hε
-  refine ⟨ε, hε, fun v hv ↦ ?_⟩
-  rw [dist_eq_norm, ← lp.single_sub, lp.norm_single (by norm_num)]
-  simpa [dist_eq_norm] using hv
-
 private lemma haagerupSpace_ext_single_basis {sk : CountableSkeleton K N} {x : CantorSpace}
     {L₁ L₂ : HaagerupSpace (fiberSubspace sk x) →L[ℂ] HaagerupSpace (fiberSubspace sk x)}
     (h : ∀ (g : DyadicG) (m : ℕ),
@@ -520,8 +515,11 @@ private lemma haagerupSpace_ext_single_basis {sk : CountableSkeleton K N} {x : C
   have hw : ∀ (g : DyadicG) (w : fiberSubspace sk x),
       L₁ (lp.single 2 g w) = L₂ (lp.single 2 g w) := fun g w ↦
     DenseRange.induction_on (denseRange_ratFiberSpanVec sk x) w
-      (isClosed_eq (L₁.continuous.comp (continuous_lpSingle g))
-        (L₂.continuous.comp (continuous_lpSingle g)))
+      (isClosed_eq
+        (L₁.continuous.comp
+          (lp.singleContinuousLinearMap ℂ (fun _ : DyadicG ↦ fiberSubspace sk x) 2 g).continuous)
+        (L₂.continuous.comp
+          (lp.singleContinuousLinearMap ℂ (fun _ : DyadicG ↦ fiberSubspace sk x) 2 g).continuous))
       (hrat g)
   ext1 ξ
   have h1 : HasSum (fun g : DyadicG ↦ L₁ (lp.single 2 g (ξ g))) (L₁ ξ) :=
@@ -532,11 +530,12 @@ private lemma haagerupSpace_ext_single_basis {sk : CountableSkeleton K N} {x : C
 
 lemma haagerupDisint_mul (sk : CountableSkeleton K N)
     (A B : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hA : ∀ n, A * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * A)
-    (hB : ∀ n, B * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * B) :
+    (hA : ∀ n, A * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * A)
+    (hB : ∀ n, B * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * B) :
     ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk (A * B) x = haagerupDisint sk A x * haagerupDisint sk B x := by
-  have hAB : ∀ n, (A * B) * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * (A * B) :=
+  have hAB : ∀ n, (A * B) * lp.ampliation DyadicG 2 (sk.z n) =
+      lp.ampliation DyadicG 2 (sk.z n) * (A * B) :=
     fun n ↦ by rw [mul_assoc, hB n, ← mul_assoc, hA n, mul_assoc]
   have hdis_AB : ∀ (g : DyadicG) (m : ℕ), ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk (A * B) x (disintHaagerupVec sk (lp.single 2 g (sk.v₀ m)) x) =
@@ -569,8 +568,10 @@ lemma haagerupDisint_mul (sk : CountableSkeleton K N)
 lemma ae_haagerupDisint_sot_tendsto (sk : CountableSkeleton K N)
     (T : ℕ → HaagerupSpace K →L[ℂ] HaagerupSpace K)
     (L : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hT_comm : ∀ j n, T j * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * T j)
-    (hL_comm : ∀ n, L * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * L)
+    (hT_comm : ∀ j n,
+      T j * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * T j)
+    (hL_comm : ∀ n,
+      L * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * L)
     (B : ℝ) (hB : 0 ≤ B) (hT_bd : ∀ j, ‖T j‖ ≤ B)
     (C : DyadicG → ℕ → ℝ) (hC_nn : ∀ g m, 0 ≤ C g m)
     (hfast : ∀ (g : DyadicG) (m j : ℕ),
@@ -748,14 +749,14 @@ lemma ae_haagerupDisint_sot_tendsto (sk : CountableSkeleton K N)
 lemma haagerupDisint_lpDiagConst (sk : CountableSkeleton K N)
     (T : K →L[ℂ] K) (hT : ∀ n, T * sk.z n = sk.z n * T) :
     ∀ᵐ x ∂skMeasure sk,
-      haagerupDisint sk (lpDiagConst T) x = lpDiagConst (disintOp sk T x) := by
-  have hcomm : ∀ n, lpDiagConst T * lpDiagConst (sk.z n) =
-      lpDiagConst (sk.z n) * lpDiagConst T := fun n ↦ by
-    change lpDiagConstHom K T * lpDiagConstHom K (sk.z n) =
-      lpDiagConstHom K (sk.z n) * lpDiagConstHom K T
-    rw [← map_mul, ← map_mul, hT n]
+      haagerupDisint sk (lp.ampliation DyadicG 2 T) x =
+        lp.ampliation DyadicG 2 (disintOp sk T x) := by
+  have hcomm : ∀ n, lp.ampliation DyadicG 2 T * lp.ampliation DyadicG 2 (sk.z n) =
+      lp.ampliation DyadicG 2 (sk.z n) * lp.ampliation DyadicG 2 T := fun n ↦ by
+    rw [← lp.ampliation_mul, ← lp.ampliation_mul, hT n]
   have hdis := ae_all_iff.mpr fun p : DyadicG × ℕ ↦
-    haagerupDisint_disintHaagerupVec sk (lpDiagConst T) hcomm (lp.single 2 p.1 (sk.v₀ p.2))
+    haagerupDisint_disintHaagerupVec sk (lp.ampliation DyadicG 2 T) hcomm
+      (lp.single 2 p.1 (sk.v₀ p.2))
   have hvec_op := ae_all_iff.mpr fun m : ℕ ↦ disintOp_disintVec sk T hT (sk.v₀ m)
   have hv₀ := ae_all_iff.mpr fun m : ℕ ↦ disintVec_v₀ sk m
   have hs_in := ae_all_iff.mpr fun p : DyadicG × ℕ ↦
@@ -770,21 +771,12 @@ lemma haagerupDisint_lpDiagConst (sk : CountableSkeleton K N)
   have hin : disintHaagerupVec sk (lp.single 2 g (sk.v₀ m)) x =
       lp.single 2 g (fiberSpanVec sk x (Finsupp.single m 1)) := by
     rw [h2, hv m]
-  have hact : lpDiagConst T (lp.single (E := fun _ : DyadicG ↦ K) 2 g (sk.v₀ m)) =
-      lp.single 2 g (T (sk.v₀ m)) := by
-    apply lp.ext; funext g'
-    rw [lpDiagConst_apply, lp.single_apply, lp.single_apply, Pi.single_apply, Pi.single_apply]
-    split_ifs with hg'
-    · subst hg'; simp
-    · simp
-  have hrhs : lpDiagConst (disintOp sk T x)
+  have hact : lp.ampliation DyadicG 2 T (lp.single (E := fun _ : DyadicG ↦ K) 2 g (sk.v₀ m)) =
+      lp.single 2 g (T (sk.v₀ m)) := lp.ampliation_single T g (sk.v₀ m)
+  have hrhs : lp.ampliation DyadicG 2 (disintOp sk T x)
       (lp.single 2 g (fiberSpanVec sk x (Finsupp.single m 1))) =
-      lp.single 2 g (disintOp sk T x (fiberSpanVec sk x (Finsupp.single m 1))) := by
-    apply lp.ext; funext g'
-    rw [lpDiagConst_apply, lp.single_apply, lp.single_apply, Pi.single_apply, Pi.single_apply]
-    split_ifs with hg'
-    · subst hg'; simp
-    · simp
+      lp.single 2 g (disintOp sk T x (fiberSpanVec sk x (Finsupp.single m 1))) :=
+    lp.ampliation_single (disintOp sk T x) g (fiberSpanVec sk x (Finsupp.single m 1))
   rw [hrhs]
   conv_lhs => rw [← hin, h1, hact, h3]
   rw [← hv m, hop m]
@@ -792,9 +784,9 @@ lemma haagerupDisint_lpDiagConst (sk : CountableSkeleton K N)
 lemma haagerupDisint_lpShift (sk : CountableSkeleton K N) (g : DyadicG) :
     ∀ᵐ x ∂skMeasure sk,
       haagerupDisint sk (lpShift (K := K) g) x = lpShift g := by
-  have hcomm : ∀ n, lpShift (K := K) g * lpDiagConst (sk.z n) =
-      lpDiagConst (sk.z n) * lpShift g :=
-    fun n ↦ (lpShift_commute_lpDiagConst g (sk.z n)).symm
+  have hcomm : ∀ n, lpShift (K := K) g * lp.ampliation DyadicG 2 (sk.z n) =
+      lp.ampliation DyadicG 2 (sk.z n) * lpShift g :=
+    fun n ↦ (lpShift_commute_ampliation g (sk.z n)).eq
   have hdis := ae_all_iff.mpr fun p : DyadicG × ℕ ↦
     haagerupDisint_disintHaagerupVec sk (lpShift g) hcomm (lp.single 2 p.1 (sk.v₀ p.2))
   have hv₀ := ae_all_iff.mpr fun m : ℕ ↦ disintVec_v₀ sk m
@@ -839,10 +831,10 @@ lemma haagerupDisint_crossedRep (sk : CountableSkeleton K N)
       _ = U_mod (-dyadicToReal g) * (sk.z n * T) * U_mod (dyadicToReal g) := by rw [hT]
       _ = sk.z n * (U_mod (-dyadicToReal g) * T * U_mod (dyadicToReal g)) := by
           simp only [← mul_assoc, hU_comm]
-  have hcomm : ∀ n, crossedRep U_mod hU_unitary hU_star T * lpDiagConst (sk.z n) =
-      lpDiagConst (sk.z n) * crossedRep U_mod hU_unitary hU_star T := fun n ↦ by
+  have hcomm : ∀ n, crossedRep U_mod hU_unitary hU_star T * lp.ampliation DyadicG 2 (sk.z n) =
+      lp.ampliation DyadicG 2 (sk.z n) * crossedRep U_mod hU_unitary hU_star T := fun n ↦ by
     ext1 ξ; apply lp.ext; funext g
-    simp only [mul_apply_eq_comp, crossedRep_apply, lpDiagConst_apply]
+    simp only [mul_apply_eq_comp, crossedRep_apply, lp.ampliation_apply_apply]
     have hc := congrArg (fun S : K →L[ℂ] K ↦ S (ξ g)) (hconj_comm g n)
     simpa [mul_apply_eq_comp] using hc
   have hdis := ae_all_iff.mpr fun p : DyadicG × ℕ ↦

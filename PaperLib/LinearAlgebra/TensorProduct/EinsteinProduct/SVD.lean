@@ -61,6 +61,11 @@ inside `namespace PaperLib.Matrix`, complementing
 * `PaperLib.Matrix.exists_einsteinSVD_rank_two_fin_two`,
   `PaperLib.Matrix.exists_einsteinSVD_matched_order_two_one`,
   `PaperLib.Matrix.exists_einsteinRank_gt_prod_min_fin_two_three`.
+
+## References
+
+* Anas El Hachimi, Khalide Jbilou, Mustapha Hached, Ahmed Ratnani, *Tensor Golub Kahan based on
+  Einstein product*, arXiv:2311.03109 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -362,7 +367,7 @@ def core (D : EinsteinSVD I J) : EinsteinTensor I J ℝ :=
   Matrix.of fun i j ↦
     if h : (colMajorEquiv I i : ℕ) = (colMajorEquiv J j : ℕ) then
       D.s ⟨(colMajorEquiv I i : ℕ),
-        Nat.lt_min.2 ⟨(colMajorEquiv I i).2, h ▸ (colMajorEquiv J j).2⟩⟩
+        Nat.lt_min.2 ⟨(colMajorEquiv I i).isLt, h ▸ (colMajorEquiv J j).isLt⟩⟩
     else 0
 
 /-- Definitional expansion of `EinsteinSVD.core`. -/
@@ -370,7 +375,7 @@ theorem core_def (D : EinsteinSVD I J) :
     D.core = Matrix.of fun i j ↦
       if h : (colMajorEquiv I i : ℕ) = (colMajorEquiv J j : ℕ) then
         D.s ⟨(colMajorEquiv I i : ℕ),
-          Nat.lt_min.2 ⟨(colMajorEquiv I i).2, h ▸ (colMajorEquiv J j).2⟩⟩
+          Nat.lt_min.2 ⟨(colMajorEquiv I i).isLt, h ▸ (colMajorEquiv J j).isLt⟩⟩
       else 0 := by rfl
 
 /-- Entrywise evaluation of `EinsteinSVD.core`. -/
@@ -378,7 +383,7 @@ theorem core_def (D : EinsteinSVD I J) :
     D.core i j =
       if h : (colMajorEquiv I i : ℕ) = (colMajorEquiv J j : ℕ) then
         D.s ⟨(colMajorEquiv I i : ℕ),
-          Nat.lt_min.2 ⟨(colMajorEquiv I i).2, h ▸ (colMajorEquiv J j).2⟩⟩
+          Nat.lt_min.2 ⟨(colMajorEquiv I i).isLt, h ▸ (colMajorEquiv J j).isLt⟩⟩
       else 0 := by rfl
 
 /-- Column-major flattening of `D.core` equals `D.toFullSVD.sigmaMatrix`. -/
@@ -571,7 +576,7 @@ theorem val_colMajorEquiv_matched_leading {N M : ℕ} {I : Fin N → ℕ} {J : F
     (hMN : M < N) (hIJ : ∀ k : Fin M, I (Fin.castLE hMN.le k) = J k)
     (i : MultiIdx I) (j : MultiIdx J)
     (hhead : ∀ k : Fin M, (i (Fin.castLE hMN.le k) : ℕ) = (j k : ℕ))
-    (htail : ∀ k : Fin N, M ≤ k.1 → (i k : ℕ) = 0) :
+    (htail : ∀ k : Fin N, M ≤ k.val → (i k : ℕ) = 0) :
     (colMajorEquiv I i : ℕ) = (colMajorEquiv J j : ℕ) := by
   rw [val_colMajorEquiv, val_colMajorEquiv]
   have hsplit :
@@ -584,26 +589,27 @@ theorem val_colMajorEquiv_matched_leading {N M : ℕ} {I : Fin N → ℕ} {J : F
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb))]
     · rw [Finset.sum_map]; rfl
     · intro k _ hk
-      have hge : M ≤ k.1 := by
+      have hge : M ≤ k.val := by
         by_contra hlt
-        exact hk (Finset.mem_map.mpr ⟨⟨k.1, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        exact hk (Finset.mem_map.mpr ⟨⟨k.val, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext
+            rfl⟩)
       rw [htail k hge, zero_mul]
   rw [hsplit]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [hhead k]
   congr 1
   refine Fintype.prod_equiv (finCongr rfl) _ _ fun r ↦ ?_
-  have hr : r.1 < M := lt_of_lt_of_le r.2 (le_of_lt k.2)
+  have hr : r.val < M := lt_of_lt_of_le r.isLt (le_of_lt k.isLt)
   change I (Fin.castLE (Fin.castLE hMN.le k).is_lt.le (finCongr rfl |>.symm r)) = _
   rw [show (Fin.castLE (Fin.castLE hMN.le k).is_lt.le ((finCongr rfl).symm r) : Fin N) =
-      Fin.castLE hMN.le ⟨r.1, hr⟩ from Fin.ext rfl, hIJ ⟨r.1, hr⟩]
+      Fin.castLE hMN.le ⟨r.val, hr⟩ from Fin.ext rfl, hIJ ⟨r.val, hr⟩]
   rfl
 
 /-- Product bound `∏ q, J q ≤ ∏ p, I p` under matched leading dimensions `I k = J k` (`k < M`)
 and positive trailing dimensions `0 < I k` (`M ≤ k`). -/
 theorem prod_le_prod_of_matched {N M : ℕ} {I : Fin N → ℕ} {J : Fin M → ℕ}
     (hMN : M < N) (hIJ : ∀ k : Fin M, I (Fin.castLE hMN.le k) = J k)
-    (hpos : ∀ k : Fin N, M ≤ k.1 → 0 < I k) :
+    (hpos : ∀ k : Fin N, M ≤ k.val → 0 < I k) :
     ∏ q, J q ≤ ∏ p, I p := by
   let emb : Fin M ↪ Fin N := Fin.castLEEmb hMN.le
   calc ∏ q : Fin M, J q
@@ -612,10 +618,10 @@ theorem prod_le_prod_of_matched {N M : ℕ} {I : Fin N → ℕ} {J : Fin M → �
     _ ≤ (∏ p ∈ Finset.univ.map emb, I p) *
           ∏ p ∈ Finset.univ \ Finset.univ.map emb, I p := by
         refine Nat.le_mul_of_pos_right _ (Finset.prod_pos fun p hp ↦ ?_)
-        have hp' : M ≤ p.1 := by
+        have hp' : M ≤ p.val := by
           by_contra hlt
           exact (Finset.mem_sdiff.mp hp).2
-            (Finset.mem_map.mpr ⟨⟨p.1, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+            (Finset.mem_map.mpr ⟨⟨p.val, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
         exact hpos p hp'
     _ = ∏ p : Fin N, I p := by
         rw [mul_comm]
@@ -625,26 +631,26 @@ theorem prod_le_prod_of_matched {N M : ℕ} {I : Fin N → ℕ} {J : Fin M → �
 `k < M`), and trailing dimensions are positive (`0 < I k` for `M ≤ k`). -/
 theorem EinsteinSVD.core_apply_of_matched_lt {N M : ℕ} {I : Fin N → ℕ} {J : Fin M → ℕ}
     (hMN : M < N) (hIJ : ∀ k : Fin M, I (Fin.castLE hMN.le k) = J k)
-    (hpos : ∀ k : Fin N, M ≤ k.1 → 0 < I k)
+    (hpos : ∀ k : Fin N, M ≤ k.val → 0 < I k)
     (D : EinsteinSVD I J) (i : MultiIdx I) (j : MultiIdx J) :
     D.core i j =
       if (∀ k : Fin M, (i (Fin.castLE hMN.le k) : ℕ) = (j k : ℕ)) ∧
-          (∀ k : Fin N, M ≤ k.1 → (i k : ℕ) = 0) then
+          (∀ k : Fin N, M ≤ k.val → (i k : ℕ) = 0) then
         D.s (Fin.cast (min_eq_right (prod_le_prod_of_matched hMN hIJ hpos)).symm
           (colMajorEquiv J j))
       else 0 := by
   let i₀ : MultiIdx I := fun k ↦
-    if hk : k.1 < M then Fin.cast (hIJ ⟨k.1, hk⟩).symm (j ⟨k.1, hk⟩)
+    if hk : k.val < M then Fin.cast (hIJ ⟨k.val, hk⟩).symm (j ⟨k.val, hk⟩)
     else ⟨0, hpos k (Nat.le_of_not_lt hk)⟩
   have hi₀_head : ∀ k : Fin M, (i₀ (Fin.castLE hMN.le k) : ℕ) = (j k : ℕ) := fun k ↦ by
     simp [i₀, k.isLt]
-  have hi₀_tail : ∀ k : Fin N, M ≤ k.1 → (i₀ k : ℕ) = 0 := fun k hk ↦ by
+  have hi₀_tail : ∀ k : Fin N, M ≤ k.val → (i₀ k : ℕ) = 0 := fun k hk ↦ by
     simp [i₀, Nat.not_lt.mpr hk]
   have hcol₀ : (colMajorEquiv I i₀ : ℕ) = (colMajorEquiv J j : ℕ) :=
     val_colMajorEquiv_matched_leading hMN hIJ i₀ j hi₀_head hi₀_tail
   have hiff : (colMajorEquiv I i : ℕ) = (colMajorEquiv J j : ℕ) ↔
       (∀ k : Fin M, (i (Fin.castLE hMN.le k) : ℕ) = (j k : ℕ)) ∧
-        (∀ k : Fin N, M ≤ k.1 → (i k : ℕ) = 0) := by
+        (∀ k : Fin N, M ≤ k.val → (i k : ℕ) = 0) := by
     constructor
     · intro h
       have hi : i = i₀ := (colMajorEquiv I).injective (Fin.ext (h.trans hcol₀.symm))
@@ -653,7 +659,7 @@ theorem EinsteinSVD.core_apply_of_matched_lt {N M : ℕ} {I : Fin N → ℕ} {J 
       exact val_colMajorEquiv_matched_leading hMN hIJ i j hhead htail
   rw [EinsteinSVD.core_apply]
   by_cases hcond : (∀ k : Fin M, (i (Fin.castLE hMN.le k) : ℕ) = (j k : ℕ)) ∧
-      (∀ k : Fin N, M ≤ k.1 → (i k : ℕ) = 0)
+      (∀ k : Fin N, M ≤ k.val → (i k : ℕ) = 0)
   · have heq := hiff.mpr hcond
     rw [dite_eq_left heq, ite_eq_left hcond]
     congr 1; exact Fin.ext heq
@@ -664,22 +670,22 @@ theorem EinsteinSVD.core_apply_of_matched_lt {N M : ℕ} {I : Fin N → ℕ} {J 
 (`0 < I k` for `M ≤ k`), `D.core` is diagonal in the sense of `PaperLib.Matrix.IsEinsteinDiag`. -/
 theorem EinsteinSVD.isEinsteinDiag_core_of_matched_lt {N M : ℕ} {I : Fin N → ℕ}
     {J : Fin M → ℕ} (hMN : M < N) (hIJ : ∀ k : Fin M, I (Fin.castLE hMN.le k) = J k)
-    (hpos : ∀ k : Fin N, M ≤ k.1 → 0 < I k) (D : EinsteinSVD I J) :
+    (hpos : ∀ k : Fin N, M ≤ k.val → 0 < I k) (D : EinsteinSVD I J) :
     IsEinsteinDiag D.core := by
   rw [isEinsteinDiag_iff]
   intro i j ⟨k, hk⟩
   rw [D.core_apply_of_matched_lt hMN hIJ hpos]
-  have hkM : k.1 < M := lt_of_lt_of_le k.2 (min_le_right N M)
+  have hkM : k.val < M := lt_of_lt_of_le k.isLt (min_le_right N M)
   have hnot : ¬ ((∀ r : Fin M, (i (Fin.castLE hMN.le r) : ℕ) = (j r : ℕ)) ∧
-      (∀ r : Fin N, M ≤ r.1 → (i r : ℕ) = 0)) := by
+      (∀ r : Fin N, M ≤ r.val → (i r : ℕ) = 0)) := by
     rintro ⟨hhead, -⟩
-    exact hk (by simpa using hhead ⟨k.1, hkM⟩)
+    exact hk (by simpa using hhead ⟨k.val, hkM⟩)
   simp [hnot]
 
 /-- Alias for `EinsteinSVD.isEinsteinDiag_core_of_matched_lt`. -/
 theorem EinsteinSVD.IsEinsteinSVD.isEinsteinDiag_core_of_matched_lt {N M : ℕ} {I : Fin N → ℕ}
     {J : Fin M → ℕ} (hMN : M < N) (hIJ : ∀ k : Fin M, I (Fin.castLE hMN.le k) = J k)
-    (hpos : ∀ k : Fin N, M ≤ k.1 → 0 < I k) (D : EinsteinSVD I J) :
+    (hpos : ∀ k : Fin N, M ≤ k.val → 0 < I k) (D : EinsteinSVD I J) :
     IsEinsteinDiag D.core :=
   D.isEinsteinDiag_core_of_matched_lt hMN hIJ hpos
 
@@ -783,10 +789,10 @@ theorem einsteinRank_trunc_le (D : EinsteinSVD I J) (k : ℕ) :
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb))]
     · rw [Finset.sum_map]
       exact Finset.sum_congr rfl fun t _ ↦ by
-        simp [emb, lt_of_lt_of_le t.2 (min_le_left _ _)]
+        simp [emb, lt_of_lt_of_le t.isLt (min_le_left _ _)]
     · intro j _ hj
       have hnot : ¬ (j : ℕ) < k := fun hjk ↦
-        hj (Finset.mem_map.mpr ⟨⟨j.1, lt_min hjk j.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        hj (Finset.mem_map.mpr ⟨⟨j.val, lt_min hjk j.isLt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
       simp [hnot]
   rw [hsub]
   exact (einsteinRank_sum_smul_einsteinOuter_le _ _ _).trans (min_le_left _ _)
@@ -857,10 +863,10 @@ theorem sq_einsteinFrobNorm_sub_trunc_le_of_einsteinRank_le (h : D.IsEinsteinSVD
               k ≤ (j : ℕ)),
           ((toEuclideanLin Amat).singularValues j -
             (toEuclideanLin Bmat).singularValues j) ^ 2 := by
-    refine Finset.sum_bij (fun j _ ↦ ⟨j.1, hmin.symm ▸ j.2⟩)
+    refine Finset.sum_bij (fun j _ ↦ ⟨j.val, hmin.symm ▸ j.isLt⟩)
       (fun j hj ↦ by simpa using hj) (fun _ _ _ _ heq ↦ Fin.ext (by
         have hv := congrArg Fin.val heq; exact hv))
-      (fun j hj ↦ ⟨⟨j.1, hmin ▸ j.2⟩, by simpa using hj, Fin.ext rfl⟩) (fun j hj ↦ ?_)
+      (fun j hj ↦ ⟨⟨j.val, hmin ▸ j.isLt⟩, by simpa using hj, Fin.ext rfl⟩) (fun j hj ↦ ?_)
     have hBj : (toEuclideanLin Bmat).singularValues j = 0 := by
       rw [LinearMap.singularValues_eq_zero_iff_le_finrank_range,
         ← Bmat.rank_eq_finrank_range_toEuclideanLin]
@@ -1096,7 +1102,7 @@ theorem invSVD_isEinsteinSVD {D : EinsteinSVD I I} {A : EinsteinTensor I I ℝ}
         rw [dite_eq_left rfl, ite_eq_left rfl]
         congr 2; apply Fin.ext
         simp only [Fin.val_cast, Fin.val_rev, Equiv.apply_symm_apply]
-        have ha : (a : ℕ) < ∏ p, I p := a.2
+        have ha : (a : ℕ) < ∏ p, I p := a.isLt
         omega
       · have hrev : (a.rev : ℕ) ≠ (b.rev : ℕ) := fun heq ↦
           hab (Fin.rev_injective (Fin.ext heq))
@@ -1331,7 +1337,7 @@ private lemma isOrthonormalCols_prefix_eye {m n : ℕ} (hmn : n ≤ m) :
   ext a b
   rw [Matrix.mul_apply, Matrix.one_apply]
   simp only [Matrix.transpose_apply, Matrix.of_apply]
-  rw [Finset.sum_eq_single ⟨a.1, lt_of_lt_of_le a.2 hmn⟩]
+  rw [Finset.sum_eq_single ⟨a.val, lt_of_lt_of_le a.isLt hmn⟩]
   · by_cases hab : a = b
     · subst hab; simp
     · have hne : (a : ℕ) ≠ (b : ℕ) := fun h ↦ hab (Fin.ext h)
@@ -1359,9 +1365,9 @@ theorem exists_einsteinRank_gt_prod_min_fin_two_three :
     intro N M I J S s hs
     rw [einsteinRank_def]
     let Mmat := einsteinMatrixEquiv ℝ I J S
-    let B : Matrix (Fin (∏ p, I p)) s ℝ := Matrix.of fun p r ↦ Mmat p (colMajorEquiv J r.1)
+    let B : Matrix (Fin (∏ p, I p)) s ℝ := Matrix.of fun p r ↦ Mmat p (colMajorEquiv J r.val)
     let E : Matrix s (Fin (∏ q, J q)) ℝ :=
-      Matrix.of fun r q ↦ if colMajorEquiv J r.1 = q then 1 else 0
+      Matrix.of fun r q ↦ if colMajorEquiv J r.val = q then 1 else 0
     have hBE : Mmat = B * E := by
       ext p q
       rw [Matrix.mul_apply]
@@ -1370,7 +1376,7 @@ theorem exists_einsteinRank_gt_prod_min_fin_two_three :
         rw [Finset.sum_eq_single r₀]
         · simp [B, E, r₀]
         · intro r _ hr
-          have hne : colMajorEquiv J r.1 ≠ q := fun heq ↦
+          have hne : colMajorEquiv J r.val ≠ q := fun heq ↦
             hr (Subtype.ext ((colMajorEquiv J).eq_symm_apply.mpr heq))
           simp [E, hne]
         · intro hr0; exact absurd (Finset.mem_univ r₀) hr0
@@ -1382,9 +1388,9 @@ theorem exists_einsteinRank_gt_prod_min_fin_two_three :
         rw [hzero]
         symm
         refine Finset.sum_eq_zero fun r _ ↦ ?_
-        have hne : colMajorEquiv J r.1 ≠ q := fun heq ↦ by
-          have hr : r.1 = (colMajorEquiv J).symm q := (colMajorEquiv J).eq_symm_apply.mpr heq
-          exact hq (hr ▸ r.2)
+        have hne : colMajorEquiv J r.val ≠ q := fun heq ↦ by
+          have hr : r.val = (colMajorEquiv J).symm q := (colMajorEquiv J).eq_symm_apply.mpr heq
+          exact hq (hr ▸ r.property)
         simp [E, hne]
     change Mmat.rank ≤ s.card
     rw [hBE]
@@ -1409,16 +1415,16 @@ theorem exists_einsteinRank_gt_prod_min_fin_two_three :
               (congrArg ![3, 2]
                 (show k = 1 from by fin_cases k <;> [exact absurd rfl hk; rfl])).symm
               b
-        have hinv0 : ∀ a b : Fin 2, (inv (a, b) 0 : ℕ) = a.1 := fun a b ↦ by
+        have hinv0 : ∀ a b : Fin 2, (inv (a, b) 0 : ℕ) = a.val := fun a b ↦ by
           dsimp only [inv]; rw [dite_eq_left rfl]; rfl
-        have hinv1 : ∀ a b : Fin 2, (inv (a, b) 1 : ℕ) = b.1 := fun a b ↦ by
+        have hinv1 : ∀ a b : Fin 2, (inv (a, b) 1 : ℕ) = b.val := fun a b ↦ by
           dsimp only [inv]; rw [dite_eq_right (by decide)]; rfl
         let e : s ≃ Fin 2 × Fin 2 :=
           { toFun := fun ⟨j, hj⟩ ↦
               (⟨(j 0 : ℕ), (Finset.mem_filter.mp hj).2⟩, Fin.cast (by decide) (j 1))
             invFun := fun ⟨a, b⟩ ↦
               ⟨inv (a, b), Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-                rw [hinv0]; exact a.2⟩⟩
+                rw [hinv0]; exact a.isLt⟩⟩
             left_inv := fun ⟨j, hj⟩ ↦ Subtype.ext <| funext fun k ↦ Fin.ext <| by
               by_cases hk : k = 0
               · subst hk; exact hinv0 _ (Fin.cast (by decide) (j 1))
@@ -1449,8 +1455,8 @@ theorem exists_einsteinRank_gt_prod_min_fin_two_three :
         let e : s ≃ Fin 2 :=
           { toFun := fun ⟨j, hj⟩ ↦ ⟨(j 0 : ℕ), (Finset.mem_filter.mp hj).2⟩
             invFun := fun a ↦
-              ⟨fun k ↦ ⟨a.1, Nat.lt_of_lt_of_le a.2 (by fin_cases k; decide)⟩,
-                Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩⟩
+              ⟨fun k ↦ ⟨a.val, Nat.lt_of_lt_of_le a.isLt (by fin_cases k; decide)⟩,
+                Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.isLt⟩⟩
             left_inv := fun ⟨j, _⟩ ↦ Subtype.ext <| funext fun k ↦ by
               fin_cases k; rfl
             right_inv := fun a ↦ rfl }

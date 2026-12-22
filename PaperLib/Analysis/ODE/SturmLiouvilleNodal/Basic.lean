@@ -65,6 +65,12 @@ compact intervals `[a, b]` with integrable real potential `q ∈ L¹([a, b])`:
   `ODE.wronskian_slFundamentalC_slFundamentalS`.
 * `ODE.isCaratheodorySLSolOn_step_and_not_contDiffOn_two`,
   `ODE.not_isCaratheodorySLSolOn_const_one`.
+
+## References
+
+* Yuchao He, Mengda Wu, Yonghui Xia, Meirong Zhang, *A novel and application-oriented inverse
+  nodal problem for Sturm-Liouville operators*, arXiv:2505.19129 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

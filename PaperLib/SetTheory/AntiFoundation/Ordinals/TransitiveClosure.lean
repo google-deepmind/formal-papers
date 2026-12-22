@@ -23,6 +23,11 @@ $\omega$-recursion (valid even in $\omega$-nonstandard models):
 * `FirstOrder.Language.subset_trcl`, `FirstOrder.Language.isTransitiveSet_trcl`,
   `FirstOrder.Language.trcl_min_of_isTransitiveSet`, `FirstOrder.Language.mem_trcl_iff_mem_or`,
   `FirstOrder.Language.trcl_eq_union`, `FirstOrder.Language.trcl_singletonSet`.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

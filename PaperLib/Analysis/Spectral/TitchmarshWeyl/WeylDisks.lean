@@ -59,6 +59,12 @@ Schrödinger operator $L = -\partial_x^2 + V(x)$ with $V \in L^1_{\mathrm{loc}}(
 * `TitchmarshWeyl.isLimitPointPos_zero`, `TitchmarshWeyl.weylMPlus_zero_neg_sq`,
   `TitchmarshWeyl.exists_not_isLimitPointPos`: free-particle limit-point witness and rapid negative
   potential $V(x) = 1 - e^{4x}$ limit-circle witness.
+
+## References
+
+* Matthias Ehrhardt, Chunxiong Zheng, *Absorbing Boundary Conditions for Variable Potential
+  Schr\"odinger Equations via Titchmarsh-Weyl Theory*, arXiv:2408.00671 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1354,7 +1360,7 @@ theorem weylMPlus_zero_neg_sq (x₀ : ℝ) {κ : ℂ} (hre : 0 < κ.re) (him : �
     change IntegrableOn (fun x : ℝ ↦ ‖u x‖ ^ 2) (Ici x₀) volume
     have hnorm_eq : ∀ x : ℝ, ‖u x‖ ^ 2 = Real.exp (2 * κ.re * x₀) * Real.exp (-(2 * κ.re) * x) :=
       fun x ↦ by
-        dsimp [u]; rw [Complex.norm_exp, ← Real.exp_nat_mul, ← Real.exp_add]
+        dsimp [u]; rw [Complex.norm_exp, ← Real.exp_natCast_mul, ← Real.exp_add]
         congr 1; simp [Complex.mul_re]; ring
     simp_rw [hnorm_eq]
     rw [integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)]
@@ -1436,7 +1442,7 @@ theorem exists_not_isLimitPointPos :
     filter_upwards [ae_restrict_mem measurableSet_Ici] with x _
     rw [Real.norm_of_nonneg (sq_nonneg _)]
     exact (pow_le_pow_left₀ (norm_nonneg _) (hle x) 2).trans_eq
-      (by rw [← Real.exp_nat_mul]; exact congrArg Real.exp (by ring))
+      (by rw [← Real.exp_natCast_mul]; exact congrArg Real.exp (by ring))
   have hu₁_Lp : MemLp u₁ 2 (volume.restrict (Ici 0)) :=
     hmemLp_of_le_exp hu₁_sol.continuous fun x ↦ by
       dsimp [u₁, e_neg, α]

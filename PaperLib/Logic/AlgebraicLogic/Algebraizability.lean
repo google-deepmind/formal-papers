@@ -44,6 +44,15 @@ Rasiowa–Sikorski implicative logics.
 - `FirstOrder.Language.IsImplicative.hasAlgebraizingPair`,
   `FirstOrder.Language.IsImplicative.isFinitelyAlgebraizable`: finite algebraizability of
   implicative logics.
+
+## References
+
+* Willem J. Blok and Don Pigozzi, *Algebraizable Logics*, Memoirs of the AMS 77(396) (1989).
+* Josep Maria Font, *Abstract Algebraic Logic: An Introductory Textbook*, College Publications
+  (2016).
+* Jonte Deakin and Ian Shillito, *Bi-intuitionistic logics through the abstract algebraic logic
+  lens*, arXiv:2503.17159 (2025; CC BY 4.0; prior Rocq mechanization:
+  https://github.com/ianshil/algbiint).
 -/
 
 @[expose] public section

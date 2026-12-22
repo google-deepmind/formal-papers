@@ -93,12 +93,12 @@ private theorem exists_good_modulus [FiniteDimensional F L] [IsGalois F L]
       (qP : ∀ P : Place k F, {Q : Place k L // Q.restrict k F = P}),
       (∀ Q : Place k L, Q.restrict k F ∉ S → Place.ramificationIdx F Q = 1) ∧
       (∀ P ∈ S,
-        let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-        let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
+        let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+        let _ := P.finiteDimensional_completion (qP P).val (qP P).property
         let _ := isNonarchimedeanLocalField_completion hF P
-        let _ := isNonarchimedeanLocalField_completion (hF.finite_extension (E := L)) (qP P).1
+        let _ := isNonarchimedeanLocalField_completion (hF.finite_extension (E := L)) (qP P).val
         TauCeti.unitFiltration P.Completion (m P) ≤
-          TauCeti.normGroup P.Completion (qP P).1.Completion) := by
+          TauCeti.normGroup P.Completion (qP P).val.Completion) := by
   classical
   have hL : IsFunctionField k L := hF.finite_extension (E := L)
   have hram : {Q : Place k L | Place.ramificationIdx F Q ≠ 1}.Finite :=
@@ -111,21 +111,22 @@ private theorem exists_good_modulus [FiniteDimensional F L] [IsGalois F L]
     let h := Place.restrict_surjective_of_finiteDimensional (k' := k) hF hL P
     ⟨h.choose, h.choose_spec⟩
   have hn_ex (P : Place k F) : ∃ n : ℕ,
-      let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-      let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
+      let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+      let _ := P.finiteDimensional_completion (qP P).val (qP P).property
       let _ := isNonarchimedeanLocalField_completion hF P
-      let _ := isNonarchimedeanLocalField_completion hL (qP P).1
+      let _ := isNonarchimedeanLocalField_completion hL (qP P).val
       TauCeti.unitFiltration P.Completion n ≤
-        TauCeti.normGroup P.Completion (qP P).1.Completion := by
-    let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-    let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
+        TauCeti.normGroup P.Completion (qP P).val.Completion := by
+    let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+    let _ := P.finiteDimensional_completion (qP P).val (qP P).property
     let _ := isNonarchimedeanLocalField_completion hF P
-    let _ := isNonarchimedeanLocalField_completion hL (qP P).1
-    have _ : ValuativeExtension P.Completion (qP P).1.Completion :=
-      completionValuativeExtension P (qP P).1 (qP P).2
-    have _ : Algebra.IsSeparable P.Completion (qP P).1.Completion :=
-      (isGalois_completion P (qP P).1 (qP P).2).to_isSeparable
-    exact TauCeti.exists_unitFiltration_le_normGroup (K := P.Completion) (L := (qP P).1.Completion)
+    let _ := isNonarchimedeanLocalField_completion hL (qP P).val
+    have _ : ValuativeExtension P.Completion (qP P).val.Completion :=
+      completionValuativeExtension P (qP P).val (qP P).property
+    have _ : Algebra.IsSeparable P.Completion (qP P).val.Completion :=
+      (isGalois_completion P (qP P).val (qP P).property).to_isSeparable
+    exact TauCeti.exists_unitFiltration_le_normGroup (K := P.Completion) (L :=
+        (qP P).val.Completion)
   let m : Place k F → ℕ := fun P ↦ max 1 (hn_ex P).choose
   refine ⟨S, hSne, m, fun _ _ ↦ le_max_left 1 _, qP, ?_, ?_⟩
   · intro Q hQ
@@ -133,10 +134,10 @@ private theorem exists_good_modulus [FiniteDimensional F L] [IsGalois F L]
     apply hQ
     exact Finset.mem_insert_of_mem (Set.Finite.mem_toFinset _ |>.mpr ⟨Q, hne, rfl⟩)
   · intro P _
-    let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-    let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
+    let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+    let _ := P.finiteDimensional_completion (qP P).val (qP P).property
     let _ := isNonarchimedeanLocalField_completion hF P
-    let _ := isNonarchimedeanLocalField_completion hL (qP P).1
+    let _ := isNonarchimedeanLocalField_completion hL (qP P).val
     exact (TauCeti.unitFiltration_antitone (K := P.Completion) (le_max_right 1 _)).trans
       (hn_ex P).choose_spec
 
@@ -148,12 +149,12 @@ private theorem idele_mem_range_ffIdeleNorm_of_local [FiniteDimensional F L]
     (qP : ∀ P : Place k F, {Q : Place k L // Q.restrict k F = P})
     (hunram : ∀ Q : Place k L, Q.restrict k F ∉ S → Place.ramificationIdx F Q = 1)
     (hnorm : ∀ P ∈ S,
-      let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-      let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
+      let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+      let _ := P.finiteDimensional_completion (qP P).val (qP P).property
       let _ := isNonarchimedeanLocalField_completion hF P
-      let _ := isNonarchimedeanLocalField_completion (hF.finite_extension (E := L)) (qP P).1
+      let _ := isNonarchimedeanLocalField_completion (hF.finite_extension (E := L)) (qP P).val
       TauCeti.unitFiltration P.Completion (m P) ≤
-        TauCeti.normGroup P.Completion (qP P).1.Completion)
+        TauCeti.normGroup P.Completion (qP P).val.Completion)
     {a : FunctionFieldIdeleGroup k F}
     (hS : ∀ P ∈ S, a.val P - 1 ∈ P.completionPlace.filtration (m P))
     (hout : ∀ P ∉ S, P.completionPlace.ord (a.val P) = 0) :
@@ -164,42 +165,42 @@ private theorem idele_mem_range_ffIdeleNorm_of_local [FiniteDimensional F L]
     left_ne_zero_of_mul_eq_one (congrArg (fun z : FunctionFieldAdeleRing k F ↦ z P) a.val_inv)
   let aU (P : Place k F) : P.Completionˣ := Units.mk0 (a.val P) (ha0 P)
   have hlift (P : Place k F) :
-      ∃ u : (qP P).1.Completionˣ,
-        (let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2;
-          let _ := P.finiteDimensional_completion (qP P).1 (qP P).2;
+      ∃ u : (qP P).val.Completionˣ,
+        (let _ := P.completionExtensionAlgebra (qP P).val (qP P).property;
+          let _ := P.finiteDimensional_completion (qP P).val (qP P).property;
           Algebra.normUnits P.Completion u = aU P) ∧
-        (P ∉ S → (u : (qP P).1.Completion) ∈ (qP P).1.completionPlace.integers ∧
-          ((u⁻¹ : (qP P).1.Completionˣ) : (qP P).1.Completion) ∈
-            (qP P).1.completionPlace.integers) := by
-    let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-    let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
+        (P ∉ S → (u : (qP P).val.Completion) ∈ (qP P).val.completionPlace.integers ∧
+          ((u⁻¹ : (qP P).val.Completionˣ) : (qP P).val.Completion) ∈
+            (qP P).val.completionPlace.integers) := by
+    let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+    let _ := P.finiteDimensional_completion (qP P).val (qP P).property
     let _ := isNonarchimedeanLocalField_completion hF P
-    let _ := isNonarchimedeanLocalField_completion hL (qP P).1
-    have _ : ValuativeExtension P.Completion (qP P).1.Completion :=
-      completionValuativeExtension P (qP P).1 (qP P).2
+    let _ := isNonarchimedeanLocalField_completion hL (qP P).val
+    have _ : ValuativeExtension P.Completion (qP P).val.Completion :=
+      completionValuativeExtension P (qP P).val (qP P).property
     by_cases hPS : P ∈ S
     · have hmem : aU P ∈ TauCeti.unitFiltration P.Completion (m P) :=
         mem_unitFiltration_completion_of_sub_one_mem_filtration hF P (hm P hPS) (hS P hPS)
       obtain ⟨u, hu⟩ := TauCeti.mem_normGroup_iff.mp (hnorm P hPS hmem)
       exact ⟨u, Units.ext (by simpa [Algebra.coe_normUnits] using hu), fun hnot ↦ (hnot hPS).elim⟩
-    · have _ : TauCeti.IsUnramified P.Completion (qP P).1.Completion :=
-        (isUnramified_completion_iff P (qP P).1 (qP P).2).mpr
-          (hunram (qP P).1 ((qP P).2.symm ▸ hPS))
+    · have _ : TauCeti.IsUnramified P.Completion (qP P).val.Completion :=
+        (isUnramified_completion_iff P (qP P).val (qP P).property).mpr
+          (hunram (qP P).val ((qP P).property.symm ▸ hPS))
       have hmem0 : aU P ∈ TauCeti.unitFiltration P.Completion 0 :=
         (mem_unitFiltration_zero_completion_iff_ord_eq_zero P).mpr (hout P hPS)
-      rw [← TauCeti.map_normUnits_unitFiltration P.Completion (qP P).1.Completion 0] at hmem0
+      rw [← TauCeti.map_normUnits_unitFiltration P.Completion (qP P).val.Completion 0] at hmem0
       obtain ⟨u, hu0, hunorm⟩ := hmem0
       refine ⟨u, hunorm, fun _ ↦ mem_integers_of_ord_eq_zero ?_⟩
-      exact (mem_unitFiltration_zero_completion_iff_ord_eq_zero (qP P).1).mp hu0
-  let uP (P : Place k F) : (qP P).1.Completionˣ := (hlift P).choose
+      exact (mem_unitFiltration_zero_completion_iff_ord_eq_zero (qP P).val).mp hu0
+  let uP (P : Place k F) : (qP P).val.Completionˣ := (hlift P).choose
   let yfun : ∀ Q : Place k L, Q.Completion := fun Q ↦
-    if h : Q = (qP (Q.restrict k F)).1 then
-      h ▸ (uP (Q.restrict k F) : (qP (Q.restrict k F)).1.Completion)
+    if h : Q = (qP (Q.restrict k F)).val then
+      h ▸ (uP (Q.restrict k F) : (qP (Q.restrict k F)).val.Completion)
     else 1
   let yinvfun : ∀ Q : Place k L, Q.Completion := fun Q ↦
-    if h : Q = (qP (Q.restrict k F)).1 then
-      h ▸ (((uP (Q.restrict k F))⁻¹ : (qP (Q.restrict k F)).1.Completionˣ) :
-        (qP (Q.restrict k F)).1.Completion)
+    if h : Q = (qP (Q.restrict k F)).val then
+      h ▸ (((uP (Q.restrict k F))⁻¹ : (qP (Q.restrict k F)).val.Completionˣ) :
+        (qP (Q.restrict k F)).val.Completion)
     else 1
   have hmem_eqRec {P₁ P₂ : Place k L} (h : P₁ = P₂) {x : P₂.Completion}
       (hx : x ∈ P₂.completionPlace.integers) :
@@ -246,28 +247,28 @@ private theorem idele_mem_range_ffIdeleNorm_of_local [FiniteDimensional F L]
   change (ffIdeleNorm k F L hF y).val P = a.val P
   rw [coe_ffIdeleNorm, ffAdeleNorm_apply]
   rw [finprod_eq_single _ (qP P)]
-  · change (let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-      Algebra.norm P.Completion (yfun (qP P).1)) = a.val P
+  · change (let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+      Algebra.norm P.Completion (yfun (qP P).val)) = a.val P
     have heqRec_apply : ∀ {P₁ P₂ : Place k F} (hP : P₁ = P₂)
-        (hQ : (qP P₂).1 = (qP P₁).1),
-        (hQ ▸ (uP P₁ : (qP P₁).1.Completion)) = (uP P₂ : (qP P₂).1.Completion) := by
+        (hQ : (qP P₂).val = (qP P₁).val),
+        (hQ ▸ (uP P₁ : (qP P₁).val.Completion)) = (uP P₂ : (qP P₂).val.Completion) := by
       rintro P₁ _ rfl _; rfl
-    have hyval : yfun (qP P).1 = (uP P : (qP P).1.Completion) := by
+    have hyval : yfun (qP P).val = (uP P : (qP P).val.Completion) := by
       dsimp only [yfun]
-      have hcond : (qP P).1 = (qP ((qP P).1.restrict k F)).1 := by rw [(qP P).2]
+      have hcond : (qP P).val = (qP ((qP P).val.restrict k F)).val := by rw [(qP P).property]
       simp only [hcond, ↓reduceDIte]
-      exact heqRec_apply (qP P).2 hcond
+      exact heqRec_apply (qP P).property hcond
     rw [hyval]
-    let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-    let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
+    let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+    let _ := P.finiteDimensional_completion (qP P).val (qP P).property
     have hnm := congrArg Units.val (hlift P).choose_spec.1
     simpa [uP, aU, Algebra.coe_normUnits] using hnm
   · rintro ⟨Q, hQP⟩ hne
-    have hneQ : Q ≠ (qP (Q.restrict k F)).1 := by
+    have hneQ : Q ≠ (qP (Q.restrict k F)).val := by
       intro h
       apply hne
       apply Subtype.ext
-      exact h.trans (congrArg (fun R ↦ (qP R).1) hQP)
+      exact h.trans (congrArg (fun R ↦ (qP R).val) hQP)
     change (let _ := P.completionExtensionAlgebra Q hQP
       Algebra.norm P.Completion (yfun Q)) = 1
     have hy1 : yfun Q = 1 := by simp only [yfun, hneQ, ↓reduceDIte]
@@ -344,8 +345,8 @@ private theorem divisor_coeff_finset_sum {ι : Type*} (s : Finset ι) (f : ι �
 /-- Map a divisor `D : divAway S` to the idele `∏_{P ∈ supp D} (π_P)^{coeff_P(D)}`. -/
 private def ideleOfDivAway (S : Finset (Place k F)) :
     Multiplicative (divAway S) →* FunctionFieldIdeleGroup k F where
-  toFun D := ∏ P ∈ (Multiplicative.toAdd D).1.support,
-    ofPlaceCompletionUnits P ((chosenUniformizer P) ^ ((Multiplicative.toAdd D).1.coeff P))
+  toFun D := ∏ P ∈ (Multiplicative.toAdd D).val.support,
+    ofPlaceCompletionUnits P ((chosenUniformizer P) ^ ((Multiplicative.toAdd D).val.coeff P))
   map_one' := by
     change ∏ P ∈ (0 : Divisor k F).support, _ = 1
     refine Finset.prod_eq_one fun P hP ↦ ?_
@@ -373,37 +374,37 @@ private def ideleOfDivAway (S : Finset (Place k F)) :
         refine Finset.prod_eq_one fun Q hQ ↦ ?_
         have hQP : Q ≠ P := fun h ↦ hP (h ▸ hQ)
         exact ofPlaceCompletionUnits_val_of_ne hQP.symm _
-    change (∏ Q ∈ ((Multiplicative.toAdd A).1 + (Multiplicative.toAdd B).1).support,
+    change (∏ Q ∈ ((Multiplicative.toAdd A).val + (Multiplicative.toAdd B).val).support,
         ofPlaceCompletionUnits Q
-          ((chosenUniformizer Q) ^ ((Multiplicative.toAdd A).1 +
-            (Multiplicative.toAdd B).1).coeff Q)).val P =
-      ((∏ Q ∈ (Multiplicative.toAdd A).1.support,
-        ofPlaceCompletionUnits Q ((chosenUniformizer Q) ^ (Multiplicative.toAdd A).1.coeff Q)) *
-      (∏ Q ∈ (Multiplicative.toAdd B).1.support,
+          ((chosenUniformizer Q) ^ ((Multiplicative.toAdd A).val +
+            (Multiplicative.toAdd B).val).coeff Q)).val P =
+      ((∏ Q ∈ (Multiplicative.toAdd A).val.support,
+        ofPlaceCompletionUnits Q ((chosenUniformizer Q) ^ (Multiplicative.toAdd A).val.coeff Q)) *
+      (∏ Q ∈ (Multiplicative.toAdd B).val.support,
         ofPlaceCompletionUnits Q
-          ((chosenUniformizer Q) ^ (Multiplicative.toAdd B).1.coeff Q))).val P
+          ((chosenUniformizer Q) ^ (Multiplicative.toAdd B).val.coeff Q))).val P
     rw [Units.val_mul, RestrictedProduct.mul_apply, hval, hval, hval, WeilDivisor.coeff_add,
       zpow_add₀ (chosenUniformizer P).ne_zero]
 
 omit [Finite k] in
 private theorem ideleOfDivAway_val (S : Finset (Place k F)) (D : divAway S) (P : Place k F) :
     (ideleOfDivAway S (Multiplicative.ofAdd D)).val P =
-      (chosenUniformizer P : P.Completion) ^ (D.1.coeff P) := by
+      (chosenUniformizer P : P.Completion) ^ (D.val.coeff P) := by
   classical
-  change (∏ Q ∈ D.1.support,
-    ofPlaceCompletionUnits Q ((chosenUniformizer Q) ^ D.1.coeff Q)).val P = _
-  rw [show (∏ Q ∈ D.1.support,
-        ofPlaceCompletionUnits Q ((chosenUniformizer Q) ^ D.1.coeff Q)).val =
-      ∏ Q ∈ D.1.support,
-        (ofPlaceCompletionUnits Q ((chosenUniformizer Q) ^ D.1.coeff Q)).val from
+  change (∏ Q ∈ D.val.support,
+    ofPlaceCompletionUnits Q ((chosenUniformizer Q) ^ D.val.coeff Q)).val P = _
+  rw [show (∏ Q ∈ D.val.support,
+        ofPlaceCompletionUnits Q ((chosenUniformizer Q) ^ D.val.coeff Q)).val =
+      ∏ Q ∈ D.val.support,
+        (ofPlaceCompletionUnits Q ((chosenUniformizer Q) ^ D.val.coeff Q)).val from
     map_prod (Units.coeHom _) _ _, adele_finset_prod_apply]
-  by_cases hP : P ∈ D.1.support
+  by_cases hP : P ∈ D.val.support
   · rw [Finset.prod_eq_single P]
     · rw [ofPlaceCompletionUnits_val_same, Units.val_zpow_eq_zpow_val]
     · intro Q _ hQP
       exact ofPlaceCompletionUnits_val_of_ne hQP.symm _
     · intro hnot; exact (hnot hP).elim
-  · have hc0 : D.1.coeff P = 0 := not_not.mp (mt WeilDivisor.mem_support_iff.mpr hP)
+  · have hc0 : D.val.coeff P = 0 := not_not.mp (mt WeilDivisor.mem_support_iff.mpr hP)
     rw [hc0, zpow_zero]
     refine Finset.prod_eq_one fun Q hQ ↦ ?_
     have hQP : Q ≠ P := fun h ↦ hP (h ▸ hQ)
@@ -439,7 +440,7 @@ private def divAwayOfIdele (S : Finset (Place k F)) (u : FunctionFieldIdeleGroup
 omit [Finite k] in
 private theorem coeff_divAwayOfIdele_of_not_mem (hF : IsFunctionField k F)
     (S : Finset (Place k F)) (u : FunctionFieldIdeleGroup k F) {P : Place k F} (hP : P ∉ S) :
-    (divAwayOfIdele S u).1.coeff P = P.completionPlace.ord (u.val P) := by
+    (divAwayOfIdele S u).val.coeff P = P.completionPlace.ord (u.val P) := by
   classical
   dsimp only [divAwayOfIdele]
   rw [divisor_coeff_finset_sum]
@@ -471,12 +472,12 @@ private theorem exists_surjective_rayToNormQuot [FiniteDimensional F L]
     (qP : ∀ P : Place k F, {Q : Place k L // Q.restrict k F = P})
     (hunram : ∀ Q : Place k L, Q.restrict k F ∉ S → Place.ramificationIdx F Q = 1)
     (hnorm : ∀ P ∈ S,
-      let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-      let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
+      let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+      let _ := P.finiteDimensional_completion (qP P).val (qP P).property
       let _ := isNonarchimedeanLocalField_completion hF P
-      let _ := isNonarchimedeanLocalField_completion (hF.finite_extension (E := L)) (qP P).1
+      let _ := isNonarchimedeanLocalField_completion (hF.finite_extension (E := L)) (qP P).val
       TauCeti.unitFiltration P.Completion (m P) ≤
-        TauCeti.normGroup P.Completion (qP P).1.Completion) :
+        TauCeti.normGroup P.Completion (qP P).val.Completion) :
     ∃ φ : Multiplicative (RayCl hF S m hm) →*
       (FunctionFieldIdeleClassGroup hF ⧸
         (ffIdeleClassNorm (L := L) hF).toMonoidHom.range),
@@ -501,7 +502,7 @@ private theorem exists_surjective_rayToNormQuot [FiniteDimensional F L]
     have hb_mem : b ∈ (ffIdeleNorm k F L hF).toMonoidHom.range := by
       refine idele_mem_range_ffIdeleNorm_of_local hF hm qP hunram hnorm (a := b) ?_ ?_
       · intro P hPS
-        have hD0 : D.1.coeff P = 0 := D.2 P hPS
+        have hD0 : D.val.coeff P = 0 := D.property P hPS
         have hbP : b.val P = P.completionEmbedding (x : F) := by
           dsimp only [b]
           rw [Units.val_mul, RestrictedProduct.mul_apply, functionFieldPrincipalIdeleHom_val_apply]
@@ -521,12 +522,12 @@ private theorem exists_surjective_rayToNormQuot [FiniteDimensional F L]
           (ideleOfDivAway S (Multiplicative.ofAdd D)).val_inv
         rw [RestrictedProduct.mul_apply, RestrictedProduct.one_apply] at hmul
         have hinv : ((ideleOfDivAway S (Multiplicative.ofAdd D))⁻¹).val P =
-            ((chosenUniformizer P : P.Completion) ^ D.1.coeff P)⁻¹ := by
+            ((chosenUniformizer P : P.Completion) ^ D.val.coeff P)⁻¹ := by
           apply eq_inv_of_mul_eq_one_right
           rw [← ideleOfDivAway_val S D P]
           exact hmul
         have hbP : b.val P = P.completionEmbedding (x : F) *
-            ((chosenUniformizer P : P.Completion) ^ D.1.coeff P)⁻¹ := by
+            ((chosenUniformizer P : P.Completion) ^ D.val.coeff P)⁻¹ := by
           dsimp only [b]
           rw [Units.val_mul, RestrictedProduct.mul_apply, functionFieldPrincipalIdeleHom_val_apply,
             hinv]
@@ -611,7 +612,7 @@ private theorem exists_surjective_rayToNormQuot [FiniteDimensional F L]
     have hb_mem : b ∈ (ffIdeleNorm k F L hF).toMonoidHom.range := by
       refine idele_mem_range_ffIdeleNorm_of_local hF hm qP hunram hnorm (a := b) ?_ ?_
       · intro P hPS
-        have hD0 : D.1.coeff P = 0 := D.2 P hPS
+        have hD0 : D.val.coeff P = 0 := D.property P hPS
         have hinv : ((ideleOfDivAway S (Multiplicative.ofAdd D))⁻¹).val P = 1 := by
           have h1 : (ideleOfDivAway S (Multiplicative.ofAdd D)).val P = 1 := by
             rw [ideleOfDivAway_val, hD0, zpow_zero]
@@ -632,12 +633,12 @@ private theorem exists_surjective_rayToNormQuot [FiniteDimensional F L]
           (ideleOfDivAway S (Multiplicative.ofAdd D)).val_inv
         rw [RestrictedProduct.mul_apply, RestrictedProduct.one_apply] at hmul
         have hinv : ((ideleOfDivAway S (Multiplicative.ofAdd D))⁻¹).val P =
-            ((chosenUniformizer P : P.Completion) ^ D.1.coeff P)⁻¹ := by
+            ((chosenUniformizer P : P.Completion) ^ D.val.coeff P)⁻¹ := by
           apply eq_inv_of_mul_eq_one_right
           rw [← ideleOfDivAway_val S D P]
           exact hmul
         have hbP : b.val P = u.val P *
-            ((chosenUniformizer P : P.Completion) ^ D.1.coeff P)⁻¹ := by
+            ((chosenUniformizer P : P.Completion) ^ D.val.coeff P)⁻¹ := by
           dsimp only [b]
           rw [Units.val_mul, RestrictedProduct.mul_apply, hinv]
         rw [hbP, P.completionPlace.ord_mul hu0
@@ -698,7 +699,7 @@ private theorem finite_normQuotient_of_surjective_ray [FiniteDimensional F L]
     exact ⟨t, by simpa [zsmul_eq_mul, mul_comm] using (congrArg Subtype.val ht).symm⟩
   obtain ⟨d, g₀, hg₀, hdvd⟩ := hrange
   let f : Fin n × (rayDeg hF S m hm).ker → FunctionFieldIdeleClassGroup hF ⧸ N :=
-    fun p ↦ φ (Multiplicative.ofAdd (p.1.1 • g₀ + p.2.1))
+    fun p ↦ φ (Multiplicative.ofAdd (p.1.val • g₀ + p.2.val))
   refine Finite.of_surjective f fun g ↦ ?_
   obtain ⟨c, rfl⟩ := hφ g
   let cA : RayCl hF S m hm := Multiplicative.toAdd c
@@ -712,11 +713,11 @@ private theorem finite_normQuotient_of_surjective_ray [FiniteDimensional F L]
   let j : Fin n := ⟨rem.toNat, by omega⟩
   refine ⟨⟨j, ⟨cA - t • g₀, hr⟩⟩, ?_⟩
   have hcA : cA = t • g₀ + (cA - t • g₀) := by abel
-  have hq : t = (n : ℤ) * (t / (n : ℤ)) + (j.1 : ℤ) := by
+  have hq : t = (n : ℤ) * (t / (n : ℤ)) + (j.val : ℤ) := by
     have h := Int.mul_ediv_add_emod t (n : ℤ)
-    have hrem_eq : (j.1 : ℤ) = rem := Int.toNat_of_nonneg hrem0
+    have hrem_eq : (j.val : ℤ) = rem := Int.toNat_of_nonneg hrem0
     omega
-  change φ (Multiplicative.ofAdd (j.1 • g₀ + (cA - t • g₀))) = φ (Multiplicative.ofAdd cA)
+  change φ (Multiplicative.ofAdd (j.val • g₀ + (cA - t • g₀))) = φ (Multiplicative.ofAdd cA)
   nth_rw 2 [hcA]
   rw [ofAdd_add, ofAdd_add, map_mul, map_mul, ofAdd_nsmul, ofAdd_zsmul, map_pow, map_zpow]
   congr 1
@@ -754,13 +755,15 @@ theorem index_range_ffIdeleClassNorm_le_finrank [FiniteDimensional F L] [IsGaloi
   rw [hh_eq]
   -- Every place `P ∉ S` has `orderOf (φ (rayPlaceClass P)) ∣ f(Q ∣ P)`.
   have hord_dvd (P : Place k F) (hP : P ∉ S) :
-      orderOf (φ (rayPlaceClass hF S m hm P hP)) ∣ (qP P).1.relativeDegree k F := by
+      orderOf (φ (rayPlaceClass hF S m hm P hP)) ∣ (qP P).val.relativeDegree k F := by
     refine orderOf_dvd_of_pow_eq_one ?_
     rw [hφplace P hP, ← QuotientGroup.mk_pow, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff,
       range_ffIdeleClassNorm]
-    refine ⟨(ofPlaceCompletionUnits P (chosenUniformizer P)) ^ (qP P).1.relativeDegree k F, ?_, rfl⟩
-    exact ofPlaceCompletionUnits_pow_relativeDegree_mem_range_ffIdeleNorm hF P (qP P).1 (qP P).2
-      (hunram (qP P).1 ((qP P).2.symm ▸ hP)) (chosenUniformizer P)
+    refine ⟨(ofPlaceCompletionUnits P (chosenUniformizer P)) ^
+        (qP P).val.relativeDegree k F, ?_, rfl⟩
+    exact ofPlaceCompletionUnits_pow_relativeDegree_mem_range_ffIdeleNorm hF P (qP P).val
+        (qP P).property
+      (hunram (qP P).val ((qP P).property.symm ▸ hP)) (chosenUniformizer P)
   let SL : Finset (Place k L) := (finite_placesAbove (F := F) (L := L) S).toFinset
   -- Step 1: Finite Euler product inequality for fixed `0 ≤ t < |k|⁻¹` and `M : ℕ`.
   have hfin_ineq {t : ℝ} (ht0 : 0 ≤ t) (htq : (Nat.card k : ℝ) * t < 1) (M : ℕ) :
@@ -815,12 +818,14 @@ theorem index_range_ffIdeleClassNorm_le_finrank [FiniteDimensional F L] [IsGaloi
     have hrhs : (∏ ψ : G →* ℂˣ, ‖rayEulerProd hF S m hm TF hTS t (ψ.comp φ)‖) ^ n =
         ∏ P ∈ TF.attach,
           (∏ ψ : G →* ℂˣ,
-            ‖((1 : ℂ) - (((ψ (φ (rayPlaceClass hF S m hm P.1
-              (Finset.disjoint_left.mp hTS P.2)))) : ℂˣ) : ℂ) * (t : ℂ) ^ P.1.degree)⁻¹‖) ^ n := by
+            ‖((1 : ℂ) - (((ψ (φ (rayPlaceClass hF S m hm P.val
+              (Finset.disjoint_left.mp hTS P.property)))) : ℂˣ) : ℂ) *
+                  (t : ℂ) ^ P.val.degree)⁻¹‖) ^ n := by
       have hcomm : (∏ ψ : G →* ℂˣ, ‖rayEulerProd hF S m hm TF hTS t (ψ.comp φ)‖) =
           ∏ P ∈ TF.attach, ∏ ψ : G →* ℂˣ,
-            ‖((1 : ℂ) - (((ψ (φ (rayPlaceClass hF S m hm P.1
-              (Finset.disjoint_left.mp hTS P.2)))) : ℂˣ) : ℂ) * (t : ℂ) ^ P.1.degree)⁻¹‖ := by
+            ‖((1 : ℂ) - (((ψ (φ (rayPlaceClass hF S m hm P.val
+              (Finset.disjoint_left.mp hTS P.property)))) : ℂˣ) : ℂ) *
+                  (t : ℂ) ^ P.val.degree)⁻¹‖ := by
         rw [Finset.prod_comm]
         refine Finset.prod_congr rfl fun ψ _ ↦ ?_
         rw [rayEulerProd_def, norm_prod]
@@ -831,8 +836,8 @@ theorem index_range_ffIdeleClassNorm_le_finrank [FiniteDimensional F L] [IsGaloi
     refine Finset.prod_le_prod₀ (fun P _ ↦ pow_nonneg (Finset.prod_nonneg fun Q _ ↦
       le_trans zero_le_one (hge1 Q)) h) fun ⟨P, hPTF⟩ _ ↦ ?_
     have hPnot : P ∉ S := Finset.disjoint_left.mp hTS hPTF
-    let Q₀ := (qP P).1
-    have hQ₀ : Q₀.restrict k F = P := (qP P).2
+    let Q₀ := (qP P).val
+    have hQ₀ : Q₀.restrict k F = P := (qP P).property
     let fP : ℕ := Q₀.relativeDegree k F
     have hfP_pos : 0 < fP :=
       lt_of_lt_of_le Nat.zero_lt_one (Place.one_le_relativeDegree k F Q₀)

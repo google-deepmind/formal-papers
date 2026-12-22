@@ -33,6 +33,12 @@ J. Vancostenoble, *Mem. Amer. Math. Soc.* 239 (2016), no. 1133).
   `MeasureTheory.degenerateH2ClampedSubmodule`, `MeasureTheory.DegenerateH2Clamped`
 * `MeasureTheory.DegenerateH2.ofContDiff`, `MeasureTheory.DegenerateH2Clamped.ofContDiff`,
   `MeasureTheory.DegenerateH2Clamped.ofTestFunction`
+
+## References
+
+* Ben Bakary Junior Siriki, Adama Coulibaly, *Boundary Stabilization of a Degenerate
+  Euler-Bernoulli Beam under Axial Force and Time Delay*, arXiv:2512.18179 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,25 +102,25 @@ variable {σ : ℝ → ℝ} {hσ : IsDegenerateWeight σ}
 /-- If `evalZeroL u = 0`, then `repL u t` is the integral of `derivRep u` over `0..t`. -/
 theorem repL_eq_integral_derivRep_of_evalZero_eq_zero (u : DegenerateH2 hσ)
     (hu0 : evalZeroL u = 0) (t : Set.Icc (0 : ℝ) 1) :
-    repL u t = ∫ s in (0 : ℝ)..t.1, derivRep u s := by
-  have hsub := integral_derivRep_eq_repL_sub u (left_mem_Icc.2 zero_le_one) t.2
+    repL u t = ∫ s in (0 : ℝ)..t.val, derivRep u s := by
+  have hsub := integral_derivRep_eq_repL_sub u (left_mem_Icc.2 zero_le_one) t.property
   rw [evalZeroL_apply] at hu0
   linarith
 
 /-- Pointwise Cauchy--Schwarz bound `(repL u t)^2 ≤ t * ‖derivL u‖^2` when `evalZeroL u = 0`. -/
 theorem repL_sq_le_mul_norm_derivL_sq_of_evalZero_eq_zero (u : DegenerateH2 hσ)
     (hu0 : evalZeroL u = 0) (t : Set.Icc (0 : ℝ) 1) :
-    (repL u t) ^ 2 ≤ t.1 * ‖derivL u‖ ^ 2 := by
-  have hsub : Set.Ioo (0 : ℝ) t.1 ⊆ Set.Ioo (0 : ℝ) 1 := Ioo_subset_Ioo le_rfl t.2.2
-  have hrep : repL u t = ∫ s in Set.Ioo (0 : ℝ) t.1, derivL u s := by
+    (repL u t) ^ 2 ≤ t.val * ‖derivL u‖ ^ 2 := by
+  have hsub : Set.Ioo (0 : ℝ) t.val ⊆ Set.Ioo (0 : ℝ) 1 := Ioo_subset_Ioo le_rfl t.property.2
+  have hrep : repL u t = ∫ s in Set.Ioo (0 : ℝ) t.val, derivL u s := by
     rw [repL_eq_integral_derivRep_of_evalZero_eq_zero u hu0 t,
-      intervalIntegral.integral_of_le t.2.1, integral_Ioc_eq_integral_Ioo]
+      intervalIntegral.integral_of_le t.property.1, integral_Ioc_eq_integral_Ioo]
     exact integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hsub
       (derivL_ae_eq_derivRep u).symm)
-  have habs := abs_setIntegral_Ioo_le_sqrt_mul_norm (derivL u) t.2.1 t.2.2
+  have habs := abs_setIntegral_Ioo_le_sqrt_mul_norm (derivL u) t.property.1 t.property.2
   rw [← hrep] at habs
   have hsq := pow_le_pow_left₀ (abs_nonneg _) habs 2
-  rwa [sq_abs, mul_pow, Real.sq_sqrt t.2.1] at hsq
+  rwa [sq_abs, mul_pow, Real.sq_sqrt t.property.1] at hsq
 
 /-- Right-endpoint trace bound `(evalOneL u)^2 ≤ ‖derivL u‖^2` when `evalZeroL u = 0`. -/
 theorem evalOneL_sq_le_norm_derivL_sq_of_evalZero_eq_zero (u : DegenerateH2 hσ)
@@ -288,8 +294,8 @@ theorem weightedCurvatureL_ofContDiff_ae (hσ : IsDegenerateWeight σ) (f : ℝ 
 @[simp, grind =]
 theorem repL_ofContDiff (hσ : IsDegenerateWeight σ) (f : ℝ → ℝ) (hf : ContDiff ℝ 2 f)
     (t : Set.Icc (0 : ℝ) 1) :
-    repL (ofContDiff hσ f hf) t = f t.1 := by
-  let w : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨fun s ↦ f s.1, hf.continuous.comp continuous_subtype_val⟩
+    repL (ofContDiff hσ f hf) t = f t.val := by
+  let w : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨fun s ↦ f s.val, hf.continuous.comp continuous_subtypeVal⟩
   have heq : repL (ofContDiff hσ f hf) = w := by
     rw [repL_def, TauCeti.W1p.intervalRepresentativeL_eq_iff, ← valueL_apply_eq_w1p_value]
     filter_upwards [valueL_ofContDiff_ae hσ f hf, ae_restrict_mem measurableSet_Ioo] with x hx hxIoo
@@ -413,7 +419,7 @@ theorem norm_toDegenerateH2L (u : DegenerateH2Pinned hσ) : ‖toDegenerateH2L u
 @[grind =]
 theorem evalZero_eq_zero (u : DegenerateH2Pinned hσ) :
     DegenerateH2.evalZeroL (toDegenerateH2L u) = 0 :=
-  (mem_degenerateH2PinnedSubmodule_iff hσ u.1).mp u.2
+  (mem_degenerateH2PinnedSubmodule_iff hσ u.val).mp u.property
 
 /-- Extensionality for `DegenerateH2Pinned hσ` via `toDegenerateH2L`. -/
 @[ext]
@@ -507,14 +513,14 @@ theorem norm_toDegenerateH2L (u : DegenerateH2Clamped hσ) : ‖toDegenerateH2L 
 @[grind =]
 theorem evalZero_eq_zero (u : DegenerateH2Clamped hσ) :
     DegenerateH2.evalZeroL (toDegenerateH2L u) = 0 :=
-  ((mem_degenerateH2ClampedSubmodule_iff hσ u.1).mp u.2).1
+  ((mem_degenerateH2ClampedSubmodule_iff hσ u.val).mp u.property).1
 
 /-- Under weak degeneracy, every clamped state has vanishing left-endpoint derivative trace. -/
 @[grind =]
 theorem derivZero_eq_zero_of_isWeaklyDegenerate (hwd : IsWeaklyDegenerate σ)
     (u : DegenerateH2Clamped hσ) :
     DegenerateH2.derivZeroWL hwd (toDegenerateH2L u) = 0 :=
-  ((mem_degenerateH2ClampedSubmodule_iff hσ u.1).mp u.2).2 hwd
+  ((mem_degenerateH2ClampedSubmodule_iff hσ u.val).mp u.property).2 hwd
 
 /-- Isometric continuous linear inclusion `DegenerateH2Clamped hσ →L[ℝ] DegenerateH2Pinned hσ`. -/
 def toPinnedL : DegenerateH2Clamped hσ →L[ℝ] DegenerateH2Pinned hσ :=
@@ -640,7 +646,7 @@ theorem norm_sq_eq (u : DegenerateH2Clamped hσ) :
 
 /-- Pointwise bound `(repL u t)^2 ≤ t * ‖derivL u‖^2` on `DegenerateH2Clamped hσ`. -/
 theorem repL_sq_le_mul_norm_derivL_sq (u : DegenerateH2Clamped hσ) (t : Set.Icc (0 : ℝ) 1) :
-    (repL u t) ^ 2 ≤ t.1 * ‖derivL u‖ ^ 2 :=
+    (repL u t) ^ 2 ≤ t.val * ‖derivL u‖ ^ 2 :=
   DegenerateH2.repL_sq_le_mul_norm_derivL_sq_of_evalZero_eq_zero (toDegenerateH2L u)
     (evalZero_eq_zero u) t
 

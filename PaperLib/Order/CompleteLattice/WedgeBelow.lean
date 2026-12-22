@@ -72,6 +72,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 - G. Gierz, K. H. Hofmann, K. Keimel, J. D. Lawson, M. W. Mislove, and D. S. Scott, *A Compendium
   of Continuous Lattices*, Springer-Verlag, Berlin–New York, 1980,
   `doi:10.1007/978-3-642-67678-9`, ISBN `3-540-10111-X`, `MR614752`.
+* Yinglong Song, Jinbo Yang, *Strongly Continuous Domains*, arXiv:2211.07163 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,7 +205,7 @@ theorem bot_wedgeBelow_iff {y : L} : WedgeBelow (⊥ : L) y ↔ y ≠ ⊥ := by
     · subst hAemp
       simp only [sSup_empty, le_bot_iff] at hA
       exact (hy hA).elim
-    · obtain ⟨a, ha⟩ := Set.nonempty_iff_ne_empty.mpr hAemp
+    · obtain ⟨a, ha⟩ := Set.ne_empty_iff_nonempty.mp hAemp
       exact ⟨a, ha, bot_le⟩
 
 /-- If `y ≠ ⊥`, then `⊥` is wedge-below `y`. -/
@@ -285,19 +287,19 @@ theorem sSup_wedgeBelow_eq {L : Type u} [CompletelyDistribLattice L] (x : L) :
     sSup {y : L | WedgeBelow y x} = x := by
   refine le_antisymm (sSup_le fun y hy ↦ hy.le) ?_
   let ι := ↥{A : Set L | x ≤ sSup A}
-  let κ : ι → Type u := fun A ↦ ↥A.1
-  have hinf : x ≤ ⨅ A : ι, ⨆ a : κ A, a.1 := by
+  let κ : ι → Type u := fun A ↦ ↥A.val
+  have hinf : x ≤ ⨅ A : ι, ⨆ a : κ A, a.val := by
     refine le_iInf fun A ↦ ?_
-    have hsup : (⨆ a : κ A, a.1) = sSup A.1 := by
+    have hsup : (⨆ a : κ A, a.val) = sSup A.val := by
       rw [← sSup_eq_iSup']
     rw [hsup]
-    exact A.2
+    exact A.property
   refine hinf.trans ?_
   rw [iInf_iSup_eq]
   refine iSup_le fun g ↦ le_sSup ?_
   intro B hB
   let B' : ι := ⟨B, hB⟩
-  exact ⟨(g B').1, (g B').2, iInf_le (fun A : ι ↦ (g A).1) B'⟩
+  exact ⟨(g B').val, (g B').property, iInf_le (fun A : ι ↦ (g A).val) B'⟩
 
 /-- Dual Raney identity: in a completely distributive lattice, every element `x` is the infimum
 of all elements co-wedge-below `x`. -/

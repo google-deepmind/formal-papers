@@ -78,6 +78,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   `doi:10.2307/2372651`.
 * A. Weingartner, *Practical numbers and the distribution of divisors*, Q. J. Math. **66** (2015),
   no. 2, 743–758, `doi:10.1093/qmath/hav006`.
+* Amirali Fatehizadeh, *A generalization of the Erdős-Sierpiński conjecture*, arXiv:2605.21524
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -315,7 +317,7 @@ theorem isKLayered_iff_sum_eq {n k : ℕ} :
     have hpwd : ((univ : Finset (Fin k)) : Set (Fin k)).PairwiseDisjoint P :=
       fun _ _ _ _ hab ↦ hdisj hab
     calc k * ∑ d ∈ P i, d
-      _ = ∑ _j : Fin k, ∑ d ∈ P i, d := by simp [sum_const, smul_eq_mul]
+      _ = ∑ _j : Fin k, ∑ d ∈ P i, d := by simp [sum_const]
       _ = ∑ j : Fin k, ∑ d ∈ P j, d := sum_congr rfl fun j _ ↦ heq i j
       _ = ∑ d ∈ univ.biUnion P, d := (sum_biUnion hpwd).symm
       _ = σ 1 n := by rw [hunion, ArithmeticFunction.sigma_one_apply]
@@ -325,14 +327,14 @@ theorem isKLayered_iff_sum_eq {n k : ℕ} :
 instance instDecidableIsKLayered (n k : ℕ) : Decidable (n.IsKLayered k) :=
   decidable_of_iff
     (0 < n ∧ 0 < k ∧ ∃ Q : Fin k → {S : Finset ℕ // S ∈ n.divisors.powerset},
-      (∀ i j : Fin k, i ≠ j → Disjoint (Q i).1 (Q j).1) ∧
-      univ.biUnion (fun i ↦ (Q i).1) = n.divisors ∧
-      ∀ i : Fin k, k * (∑ d ∈ (Q i).1, d) = σ 1 n)
+      (∀ i j : Fin k, i ≠ j → Disjoint (Q i).val (Q j).val) ∧
+      univ.biUnion (fun i ↦ (Q i).val) = n.divisors ∧
+      ∀ i : Fin k, k * (∑ d ∈ (Q i).val, d) = σ 1 n)
     (by
       rw [isKLayered_iff]
       refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨?_, ?_⟩
       · rintro ⟨Q, hdisj, hunion, hsum⟩
-        exact ⟨fun i ↦ (Q i).1, fun i j hij ↦ hdisj i j hij, hunion, hsum⟩
+        exact ⟨fun i ↦ (Q i).val, fun i j hij ↦ hdisj i j hij, hunion, hsum⟩
       · rintro ⟨P, hdisj, hunion, hsum⟩
         have hsub : ∀ i : Fin k, P i ∈ n.divisors.powerset := fun i ↦
           mem_powerset.mpr (hunion ▸ subset_biUnion_of_mem P (mem_univ i))
@@ -430,11 +432,11 @@ theorem IsKLayered.pseudoperfect_of_isKPerfect {n k : ℕ} (hperf : n.IsKPerfect
   rcases hlay with ⟨hn, hkpos, P, hdisj, hunion, hsum⟩
   have hn_mem : n ∈ univ.biUnion P := hunion ▸ mem_divisors_self n hn.ne'
   rcases mem_biUnion.mp hn_mem with ⟨i₀, _, hni₀⟩
-  let j : Fin k := if i₀.1 = 0 then ⟨1, by omega⟩ else ⟨0, hkpos⟩
+  let j : Fin k := if i₀.val = 0 then ⟨1, by omega⟩ else ⟨0, hkpos⟩
   have hji₀ : j ≠ i₀ := by
     intro heq
-    have hval : j.1 = i₀.1 := congrArg Fin.val heq
-    by_cases h0 : i₀.1 = 0 <;> simp only [j, h0, ↓reduceIte] at hval <;> omega
+    have hval : j.val = i₀.val := congrArg Fin.val heq
+    by_cases h0 : i₀.val = 0 <;> simp only [j, h0, ↓reduceIte] at hval <;> omega
   have hnj : n ∉ P j := disjoint_right.mp (hdisj hji₀) hni₀
   have hPj_div : P j ⊆ n.divisors := hunion ▸ subset_biUnion_of_mem P (mem_univ j)
   have hPj_prop : P j ⊆ n.properDivisors := fun d hd ↦ by
@@ -480,7 +482,7 @@ theorem IsKLayered.mul_of_coprime {m n k : ℕ} (hm : m.IsKLayered k) (hn : 0 < 
 `{60, 40, 20}`, and `{30, 24, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1}`. -/
 theorem isKLayered_one_hundred_twenty_three : (120 : ℕ).IsKLayered 3 := by
   let P : Fin 3 → Finset ℕ := fun i ↦
-    match i.1 with
+    match i.val with
     | 0 => {120}
     | 1 => {60, 40, 20}
     | _ => {30, 24, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1}
@@ -727,15 +729,15 @@ theorem IsPractical.isKLayered_mul {n x k : ℕ} (hn : IsPractical n) (hdvd : k 
     hPunion ▸ subset_biUnion_of_mem P (mem_univ i)
   let mulPair : ℕ × ℕ → ℕ := fun p ↦ p.1 * p.2
   let Q : Fin k → Finset ℕ := fun j ↦
-    if hj : j.1 < k - 1 then
-      (A ×ˢ P ⟨j.1, hj⟩).image mulPair
+    if hj : j.val < k - 1 then
+      (A ×ˢ P ⟨j.val, hj⟩).image mulPair
     else
       (B ×ˢ x.divisors).image mulPair
   refine ⟨Nat.mul_pos hn.pos hxpos, hkpos, Q, ?_, ?_, ?_⟩
   · intro i j hij
     dsimp only [Function.onFun, Q]
     split_ifs with hi hj hj
-    · have hij' : (⟨i.1, hi⟩ : Fin (k - 1)) ≠ ⟨j.1, hj⟩ :=
+    · have hij' : (⟨i.val, hi⟩ : Fin (k - 1)) ≠ ⟨j.val, hj⟩ :=
         fun h ↦ hij (Fin.ext (congrArg (Fin.val : Fin (k - 1) → ℕ) h))
       exact disjoint_image_mul_of_coprime_subsets hcop hAsub hAsub (hPsub _) (hPsub _)
         (disjoint_product.mpr (Or.inr (hPdisj hij')))
@@ -759,14 +761,14 @@ theorem IsPractical.isKLayered_mul {n x k : ℕ} (hn : IsPractical n) (hdvd : k 
       rcases hab with ⟨haA | haB, hbx⟩
       · rw [← hPunion, mem_biUnion] at hbx
         rcases hbx with ⟨i, _, hbPi⟩
-        let j : Fin k := ⟨i.1, by omega⟩
+        let j : Fin k := ⟨i.val, by omega⟩
         refine mem_biUnion.mpr ⟨j, mem_univ j, ?_⟩
-        have hj : j.1 < k - 1 := i.2
+        have hj : j.val < k - 1 := i.isLt
         simp only [Q, hj, ↓reduceDIte]
         exact mem_image.mpr ⟨(a, b), mem_product.mpr ⟨haA, hbPi⟩, rfl⟩
       · let j : Fin k := ⟨k - 1, by omega⟩
         refine mem_biUnion.mpr ⟨j, mem_univ j, ?_⟩
-        have hj : ¬ j.1 < k - 1 := Nat.lt_irrefl (k - 1)
+        have hj : ¬ j.val < k - 1 := Nat.lt_irrefl (k - 1)
         simp only [Q, hj, ↓reduceDIte]
         exact mem_image.mpr ⟨(a, b), mem_product.mpr ⟨haB, hbx⟩, rfl⟩
   · intro j
@@ -774,9 +776,9 @@ theorem IsPractical.isKLayered_mul {n x k : ℕ} (hn : IsPractical n) (hdvd : k 
     dsimp only [Q]
     split_ifs with hj
     · rw [sum_image_mul_of_coprime_subsets hcop hAsub (hPsub _), hAsum]
-      calc k * ((k - 1) * q * ∑ b ∈ P ⟨j.1, hj⟩, b)
-        _ = k * q * ((k - 1) * ∑ b ∈ P ⟨j.1, hj⟩, b) := by ring
-        _ = k * q * σ 1 x := by rw [hPsum ⟨j.1, hj⟩]
+      calc k * ((k - 1) * q * ∑ b ∈ P ⟨j.val, hj⟩, b)
+        _ = k * q * ((k - 1) * ∑ b ∈ P ⟨j.val, hj⟩, b) := by ring
+        _ = k * q * σ 1 x := by rw [hPsum ⟨j.val, hj⟩]
     · rw [sum_image_mul_of_coprime_subsets hcop hBsub Subset.rfl, hBsum,
         ← ArithmeticFunction.sigma_one_apply x, mul_assoc]
 

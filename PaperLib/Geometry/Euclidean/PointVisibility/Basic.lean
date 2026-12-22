@@ -44,6 +44,11 @@ a real vector space `E`, built on `Mathlib`'s `IsVisible`, `convexHull`, `Convex
 * `EuclideanGeometry.HasCollinearSubset`,
   `EuclideanGeometry.isPairwiseVisibleIn_self_of_not_hasCollinearSubset_three`.
 * `EuclideanGeometry.visibleNeighborhood`, `EuclideanGeometry.closedVisibleNeighborhood`.
+
+## References
+
+* Sophie Leuchtner, Carlos M. Nicolas, Andrew Suk, *A note on visible islands*, arXiv:2109.00022
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

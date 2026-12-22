@@ -119,6 +119,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   doi:10.1007/978-0-387-40065-5.
 - D. G. Luenberger and Y. Ye, *Linear and Nonlinear Programming*, 3rd ed., Springer, 2008,
   doi:10.1007/978-0-387-74503-9.
+* Nataša Krejić, Evelin H. M. Krulikovski, Marcos Raydan, *A low-cost alternating projection
+  approach for a continuous formulation of convex and cardinality constrained optimization*,
+  arXiv:2209.02756 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -271,7 +274,7 @@ theorem isCompact_penaltyFeasibleSet {S : Set X} {h : X → ℝ}
     ext z
     simp [penaltyFeasibleSet, and_comm]
   rw [← hImg]
-  exact hCompSub.image continuous_subtype_val
+  exact hCompSub.image continuous_subtypeVal
 
 /-- Weierstrass existence of a global minimizer of `penalizedObj f h τ` on a compact nonempty
 domain `S`. -/

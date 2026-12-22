@@ -53,6 +53,8 @@ proved under standard Lean axioms.
   Mathematical Society, Providence, RI, 1988, doi:10.1090/surv/029.
 * N. W. Rickert, *Amenable groups and groups with the fixed point property*, Trans. Amer. Math.
   Soc. 127 (1967), 221–232.
+* Mita D. Ramabulana, *Delsarte-type extremal problems and convolution roots on homogeneous
+  spaces*, arXiv:2511.13908 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,7 +94,7 @@ map `w : G → H`. -/
 def pullbackRightCosetUCB (H : OpenSubgroup G) (w : G → H) (hw_cont : Continuous w)
     (hw_mul : ∀ (h : H) (g : G), w ((h : G) * g) = h * w g) : UCB H →ₐ[ℝ] UCB G where
   toFun f := ⟨(f : H →ᵇ ℝ).compContinuous ⟨w, hw_cont⟩,
-    compContinuous_rightCoset_mem_ucb H w hw_cont hw_mul f.2⟩
+    compContinuous_rightCoset_mem_ucb H w hw_cont hw_mul f.property⟩
   map_one' := rfl
   map_mul' _ _ := rfl
   map_zero' := rfl
@@ -163,9 +165,9 @@ theorem amenable [Amenable G] (H : OpenSubgroup G) : Amenable H := by
   obtain ⟨m, hm⟩ := Amenable.exists_isLeftInvariant (G := G)
   obtain ⟨w, _, hw_cont, _, _, hw_mul, _, _⟩ :=
     H.toSubgroup.exists_continuous_rightCosetFactorization_of_isOpen H.isOpen'
-  have hw_cont' : Continuous (fun g : G ↦ (⟨(w g : G), (w g).2⟩ : H)) :=
-    continuous_induced_rng.2 (continuous_subtype_val.comp hw_cont)
-  exact ⟨⟨meanPullbackRightCoset H (fun g ↦ ⟨(w g : G), (w g).2⟩) hw_cont'
+  have hw_cont' : Continuous (fun g : G ↦ (⟨(w g : G), (w g).property⟩ : H)) :=
+    continuous_induced_rng.2 (continuous_subtypeVal.comp hw_cont)
+  exact ⟨⟨meanPullbackRightCoset H (fun g ↦ ⟨(w g : G), (w g).property⟩) hw_cont'
     (fun h g ↦ Subtype.ext (congrArg Subtype.val (hw_mul h g))) m,
     isLeftInvariant_meanPullbackRightCoset H _ hw_cont' _ hm⟩⟩
 

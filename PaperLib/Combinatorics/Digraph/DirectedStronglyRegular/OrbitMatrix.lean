@@ -61,6 +61,9 @@ orbit-matrix equations, and Cayley DSRG criteria for finite directed strongly re
   259–266, doi:10.1016/s0024-3795(97)83595-1.
 - C. Godsil and G. Royle, *Algebraic Graph Theory*, Springer, New York, 2001,
   doi:10.1007/978-1-4613-0163-9.
+* Dean Crnković, Andrea Švob, Tin Zrinski, *Construction of directed strongly regular graphs via
+  their orbit matrices and genetic algorithm*, arXiv:2412.14787 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -254,7 +257,7 @@ instance instDecidableMemOrbitSet {G V : Type*} [Group G] [MulAction G V]
 /-- Every orbit `ω : MulAction.orbitRel.Quotient G V` is nonempty as a subset of `V`. -/
 theorem orbitSet_nonempty (G V : Type*) [Group G] [MulAction G V]
     (ω : MulAction.orbitRel.Quotient G V) : (orbitSet G V ω).Nonempty := by
-  induction ω using Quotient.inductionOn' with
+  induction ω using Quotient.inductionOn with
   | h x => exact ⟨x, rfl⟩
 
 /-- Every orbit under a group action on a finite type `V` has positive cardinality. -/
@@ -991,7 +994,7 @@ private def zmodTwoOrbitEquiv :
     rcases hab with ⟨g, rfl⟩
     revert g b; decide
   left_inv i := by revert i; decide
-  right_inv ω := Quotient.inductionOn' ω fun x ↦ Quotient.sound' (by
+  right_inv ω := Quotient.inductionOn ω fun x ↦ Quotient.sound' (by
     change ∃ g : Multiplicative (ZMod 2), g • x = zmodTwoOrbitRep (zmodTwoOrbitIndex x)
     revert x; decide)
 
@@ -1066,7 +1069,7 @@ private def zmodThreeOrbitEquiv :
     rcases hab with ⟨g, rfl⟩
     revert g b; decide
   left_inv i := by revert i; decide
-  right_inv ω := Quotient.inductionOn' ω fun x ↦ Quotient.sound' (by
+  right_inv ω := Quotient.inductionOn ω fun x ↦ Quotient.sound' (by
     change ∃ g : Multiplicative (ZMod 3), g • x = zmodThreeOrbitRep (zmodThreeOrbitIndex x)
     revert x; decide)
 

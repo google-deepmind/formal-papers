@@ -50,6 +50,8 @@ points, and proves unconditional zero-dimensional base and non-torsion line shar
 * M. Laurent, *Équations diophantiennes exponentielles*, Invent. Math. **78**(2) (1984),
   299–327.
 * S. Lang, Bull. Soc. Math. France **93** (1965), 177–192.
+* Vahagn Aslanyan, *Complex solutions of polynomial equations on the unit circle*,
+  arXiv:2409.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -441,10 +443,10 @@ private lemma mvPolyToLaurent_coeff_natExpToInt {σ : Type*} [DecidableEq σ]
     by_cases hnm : n = m
     · subst hnm; simp
     · have hne : natExpToInt n ≠ natExpToInt m := fun h ↦ hnm (natExpToInt_injective h)
-      simp [hnm, Finsupp.single_eq_of_ne (Ne.symm hne)]
+      simp [Ne.symm hnm, Finsupp.single_eq_of_ne (Ne.symm hne)]
   | add p q hp hq =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, hp, hq]
+    rw [map_add, AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_add,
+      add_apply, hp, hq]
 
 private lemma mvPolyToLaurent_injective (σ : Type*) [DecidableEq σ] :
     Function.Injective (mvPolyToLaurent σ) := by
@@ -583,7 +585,7 @@ private lemma exists_mul_diag_eq_mvPolyToLaurent (x : AddMonoidAlgebra ℂ (Fin 
     induction t using Finset.induction_on with
     | empty => simp
     | insert a s has ih =>
-      rw [Finset.sum_insert has, Finsupp.add_apply, ih]
+      rw [Finset.sum_insert has, add_apply, ih]
       by_cases hma : m = a
       · subst hma; simp [has]
       · simp [hma]
@@ -876,7 +878,7 @@ private lemma exists_rootOfUnity_pow_eq {ζ : ℂ} (hζ : IsRootOfUnity ζ) {d :
   obtain ⟨N, hN, hζN⟩ := hζ
   have hζne : ζ ≠ 0 := IsRootOfUnity.ne_zero ⟨N, hN, hζN⟩
   have hpow : Complex.exp ((N : ℂ) * Complex.log ζ) = 1 := by
-    rw [Complex.exp_nat_mul, Complex.exp_log hζne, hζN]
+    rw [Complex.exp_natCast_mul, Complex.exp_log hζne, hζN]
   obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp hpow
   have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
   have hζ_exp : ζ = Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / (N : ℂ)) := by
@@ -887,7 +889,7 @@ private lemma exists_rootOfUnity_pow_eq {ζ : ℂ} (hζ : IsRootOfUnity ζ) {d :
     rw [← Complex.exp_log hζne, hlog]
   refine ⟨Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / ((N * d : ℕ) : ℂ)),
     isRootOfUnity_exp_two_pi_I_div k (Nat.mul_pos hN hd), ?_⟩
-  rw [hζ_exp, ← Complex.exp_nat_mul]
+  rw [hζ_exp, ← Complex.exp_natCast_mul]
   congr 1
   have hd0 : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd.ne'
   push_cast

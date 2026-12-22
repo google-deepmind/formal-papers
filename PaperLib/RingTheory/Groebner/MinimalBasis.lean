@@ -218,7 +218,7 @@ theorem isRemainder_sPolynomial_zero_of_disjoint_support
   rcases eq_or_ne g 0 with rfl | hg0
   · simp [m.sPolynomial_right_zero]
   have hsup : m.degree f ⊔ m.degree g = m.degree f + m.degree g := by
-    ext i; simp only [Finsupp.sup_apply, Finsupp.add_apply]
+    ext i; simp only [Finsupp.sup_apply, add_apply]
     by_cases hfi : i ∈ (m.degree f).support
     · simp [Finsupp.notMem_support_iff.1 (Finset.disjoint_left.1 hdisj hfi)]
     · simp [Finsupp.notMem_support_iff.1 hfi]
@@ -256,7 +256,7 @@ theorem isRemainder_sPolynomial_zero_of_disjoint_support
         · have hgi : (m.degree g) i = 0 :=
             Finsupp.notMem_support_iff.1 (Finset.disjoint_left.1 hdisj hfi)
           have hi := congrArg (fun d : σ →₀ ℕ ↦ d i) heq'
-          simp only [Finsupp.add_apply, hgi, zero_add] at hi
+          simp only [add_apply, hgi, zero_add] at hi
           exact hi ▸ Nat.le_add_right _ _
         · rw [Finsupp.notMem_support_iff.1 hfi]; exact Nat.zero_le _
       exact (m.toSyn_monotone hle).not_gt
@@ -569,7 +569,7 @@ theorem isMinimalGroebnerBasis_and_not_isReducedGroebnerBasis_witness :
   · have hsupp : Finsupp.single (1 : Fin 2) 1 ∈ (X 0 + X 1 : MvPolynomial (Fin 2) ℚ).support := by
       have h01 : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single (1 : Fin 2) 1 := fun h ↦ by
         have := congrArg (fun d : Fin 2 →₀ ℕ ↦ d 0) h; simp at this
-      simp [mem_support_iff, coeff_X, h01]
+      simp [mem_support_iff, coeff_X, h01.symm]
     exact hred.not_degree_le (X 0 + X 1) (by simp [G]) (Finsupp.single 1 1) hsupp (X 1)
       (by simp [G]) hne (by simp [MonomialOrder.lex.degree_X])
 

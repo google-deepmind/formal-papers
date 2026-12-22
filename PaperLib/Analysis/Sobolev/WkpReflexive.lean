@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Sobolev.Duality.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Zero
+public import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.Convex.Uniform.Basic
@@ -9,7 +10,6 @@ import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 
 /-!
 # Reflexivity, Weak Compactness, and Separability of Higher-Order Sobolev Spaces
@@ -31,8 +31,6 @@ This module proves functional-analytic structure theorems for higher-order real 
 ## Main declarations
 
 * `Prod.surjective_inclusionInDoubleDual`: reflexivity of binary products.
-* `MeasureTheory.Lp.surjective_inclusionInDoubleDual_of_finiteDimensional`: reflexivity of `Lp`
-  valued in any finite-dimensional real normed space for `1 < p < ∞`.
 * `TauCeti.Wkp.uniformConvexSpace_zero`, `TauCeti.Wkp.uniformConvexSpace_one`,
   `TauCeti.Wkp0.uniformConvexSpace_zero`, `TauCeti.Wkp0.uniformConvexSpace_one`: uniform convexity
   of `Wkp` and `Wkp0` at orders `0` and `1`.
@@ -53,7 +51,7 @@ noncomputable section
 open Bornology Filter MeasureTheory Set TopologicalSpace
 open scoped ENNReal Topology
 
-/-! ### Reflexivity of products and finite-dimensional `L^p` spaces -/
+/-! ### Reflexivity of binary products -/
 
 section ReflexivityHelpers
 
@@ -80,36 +78,6 @@ theorem Prod.surjective_inclusionInDoubleDual {𝕜 X Y : Type*} [NontriviallyNo
   conv_rhs => rw [hf]
   rw [map_add, ← h1, ← h2, ← map_add]
   simp
-
-/-- For `1 < p < ∞`, `Lp F p μ` valued in any finite-dimensional real normed space `F` is
-reflexive, since `F` is continuously linearly equivalent to a finite-dimensional Euclidean
-Hilbert space. -/
-theorem MeasureTheory.Lp.surjective_inclusionInDoubleDual_of_finiteDimensional
-    {α F : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) :
-    Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ (Lp F p μ)) := by
-  let H := EuclideanSpace ℝ (Fin (Module.finrank ℝ F))
-  let e : F ≃L[ℝ] H := ((Module.finBasis ℝ F).equivFun.trans
-    (EuclideanSpace.equiv
-      (Fin (Module.finrank ℝ F)) ℝ).symm.toLinearEquiv).toContinuousLinearEquiv
-  let E : Lp F p μ ≃L[ℝ] Lp H p μ :=
-    { toLinearMap := (e.toContinuousLinearMap.compLpL p μ).toLinearMap
-      invFun := e.symm.toContinuousLinearMap.compLpL p μ
-      left_inv := fun f ↦ Lp.ext <| by
-        filter_upwards [e.symm.toContinuousLinearMap.coeFn_compLpL
-            (e.toContinuousLinearMap.compLpL p μ f),
-          e.toContinuousLinearMap.coeFn_compLpL f] with x h₁ h₂
-        simp [h₁, h₂]
-      right_inv := fun g ↦ Lp.ext <| by
-        filter_upwards [e.toContinuousLinearMap.coeFn_compLpL
-            (e.symm.toContinuousLinearMap.compLpL p μ g),
-          e.symm.toContinuousLinearMap.coeFn_compLpL g] with x h₁ h₂
-        simp [h₁, h₂]
-      continuous_toFun := (e.toContinuousLinearMap.compLpL p μ).continuous
-      continuous_invFun := (e.symm.toContinuousLinearMap.compLpL p μ).continuous }
-  exact E.surjective_inclusionInDoubleDual_iff.mpr
-    (MeasureTheory.Lp.surjective_inclusionInDoubleDual hp hp_top)
 
 end ReflexivityHelpers
 

@@ -43,6 +43,11 @@ existence, and concrete positive and negative witnesses.
   `Configuration.exists_partialLinear_isONanConfig_fin_four`,
   `Configuration.not_existsUnique_center_isFan_three`: O'Nan's theorem, prime-power existence,
   and concrete witnesses.
+
+## References
+
+* Dhruv Mubayi, Jacques Verstraete, *On the order of Erd\H{o}s-Rogers functions*,
+  arXiv:2401.02548 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -394,7 +399,7 @@ namespace Subconfig
 /-- Partial linearity restricts to any subconfiguration `(P₀, L₀)`. -/
 theorem partialLinear_subtype {P L : Type*} [Membership P L] [PartialLinear P L]
     (P₀ : Set P) (L₀ : Set L) [Membership P₀ L₀]
-    (hmem : ∀ {p : P₀} {l : L₀}, p ∈ l ↔ p.1 ∈ l.1) : PartialLinear P₀ L₀ :=
+    (hmem : ∀ {p : P₀} {l : L₀}, p ∈ l ↔ p.val ∈ l.val) : PartialLinear P₀ L₀ :=
   PartialLinear.of_injective Subtype.val Subtype.val Subtype.coe_injective Subtype.coe_injective
     hmem
 
@@ -402,7 +407,7 @@ theorem partialLinear_subtype {P L : Type*} [Membership P L] [PartialLinear P L]
 configuration. -/
 theorem not_isONanConfig_subtype {P L : Type*} [Membership P L] [PartialLinear P L]
     (hONan : ∀ C : Finset L, ¬ IsONanConfig P C) (P₀ : Set P) (L₀ : Set L) [Membership P₀ L₀]
-    (hmem : ∀ {p : P₀} {l : L₀}, p ∈ l ↔ p.1 ∈ l.1) (C : Finset L₀) :
+    (hmem : ∀ {p : P₀} {l : L₀}, p ∈ l ↔ p.val ∈ l.val) (C : Finset L₀) :
     ¬ IsONanConfig P₀ C :=
   not_isONanConfig_of_injective hONan Subtype.val Subtype.val Subtype.coe_injective hmem C
 
@@ -410,7 +415,7 @@ theorem not_isONanConfig_subtype {P L : Type*} [Membership P L] [PartialLinear P
 configuration. -/
 theorem concurrent_or_isFan_subtype {P L : Type*} [Membership P L] [PartialLinear P L]
     (hONan : ∀ C : Finset L, ¬ IsONanConfig P C) (P₀ : Set P) (L₀ : Set L) [Membership P₀ L₀]
-    (hmem : ∀ {p : P₀} {l : L₀}, p ∈ l ↔ p.1 ∈ l.1) {s : ℕ} (hs : 3 ≤ s) {F : Finset L₀}
+    (hmem : ∀ {p : P₀} {l : L₀}, p ∈ l ↔ p.val ∈ l.val) {s : ℕ} (hs : 3 ≤ s) {F : Finset L₀}
     (hcard : F.card = s) (hinter : ∀ l₁ ∈ F, ∀ l₂ ∈ F, l₁ ≠ l₂ → ∃ p : P₀, p ∈ l₁ ∧ p ∈ l₂) :
     (∃ p : P₀, ∀ l ∈ F, p ∈ l) ∨ IsFan P₀ s F :=
   concurrent_or_isFan_of_injective hONan Subtype.val Subtype.val Subtype.coe_injective
@@ -418,20 +423,23 @@ theorem concurrent_or_isFan_subtype {P L : Type*} [Membership P L] [PartialLinea
 
 private lemma exists_inj_of_trace {P L : Type*} [Membership P L]
     (P_sub : Finset P) (S : Set (Finset P)) [Membership P_sub S]
-    (hmem : ∀ {p : P_sub} {s : S}, p ∈ s ↔ p.1 ∈ s.1)
+    (hmem : ∀ {p : P_sub} {s : S}, p ∈ s ↔ p.val ∈ s.val)
     (htrace : ∀ s ∈ S, ∃ l : L, s = traceLine P_sub l) :
-    ∃ fL : S → L, Function.Injective fL ∧ ∀ {p : P_sub} {s : S}, p ∈ s ↔ p.1 ∈ fL s := by
+    ∃ fL : S → L, Function.Injective fL ∧ ∀ {p : P_sub} {s : S}, p ∈ s ↔ p.val ∈ fL s := by
   classical
-  refine ⟨fun s ↦ Classical.choose (htrace s.1 s.2), fun s₁ s₂ heq ↦ Subtype.ext ?_, fun {p s} ↦ ?_⟩
-  · exact (Classical.choose_spec (htrace s₁.1 s₁.2)).trans
-      ((congrArg (traceLine P_sub) heq).trans (Classical.choose_spec (htrace s₂.1 s₂.2)).symm)
-  · rw [hmem, Classical.choose_spec (htrace s.1 s.2), mem_traceLine_iff, and_iff_right p.2]
+  refine ⟨fun s ↦ Classical.choose
+      (htrace s.val s.property), fun s₁ s₂ heq ↦ Subtype.ext ?_, fun {p s} ↦ ?_⟩
+  · exact (Classical.choose_spec (htrace s₁.val s₁.property)).trans
+      ((congrArg (traceLine P_sub) heq).trans (Classical.choose_spec
+          (htrace s₂.val s₂.property)).symm)
+  · rw [hmem, Classical.choose_spec
+      (htrace s.val s.property), mem_traceLine_iff, and_iff_right p.property]
 
 /-- Partial linearity for a `Finset P`-based family `S : Set (Finset P)` of trace lines on
 `P_sub : Finset P`. -/
 theorem partialLinear_trace {P L : Type*} [Membership P L] [PartialLinear P L]
     (P_sub : Finset P) (S : Set (Finset P)) [Membership P_sub S]
-    (hmem : ∀ {p : P_sub} {s : S}, p ∈ s ↔ p.1 ∈ s.1)
+    (hmem : ∀ {p : P_sub} {s : S}, p ∈ s ↔ p.val ∈ s.val)
     (htrace : ∀ s ∈ S, ∃ l : L, s = traceLine P_sub l) : PartialLinear P_sub S :=
   let ⟨fL, hfL, hmemL⟩ := exists_inj_of_trace P_sub S hmem htrace
   PartialLinear.of_injective Subtype.val fL Subtype.coe_injective hfL hmemL
@@ -440,7 +448,7 @@ theorem partialLinear_trace {P L : Type*} [Membership P L] [PartialLinear P L]
 induced from an O'Nan-free partial linear configuration. -/
 theorem not_isONanConfig_trace {P L : Type*} [Membership P L] [PartialLinear P L]
     (hONan : ∀ C : Finset L, ¬ IsONanConfig P C) (P_sub : Finset P) (S : Set (Finset P))
-    [Membership P_sub S] (hmem : ∀ {p : P_sub} {s : S}, p ∈ s ↔ p.1 ∈ s.1)
+    [Membership P_sub S] (hmem : ∀ {p : P_sub} {s : S}, p ∈ s ↔ p.val ∈ s.val)
     (htrace : ∀ s ∈ S, ∃ l : L, s = traceLine P_sub l) (C : Finset S) : ¬ IsONanConfig P_sub C :=
   let ⟨fL, hfL, hmemL⟩ := exists_inj_of_trace P_sub S hmem htrace
   not_isONanConfig_of_injective hONan Subtype.val fL hfL hmemL C
@@ -448,7 +456,7 @@ theorem not_isONanConfig_trace {P L : Type*} [Membership P L] [PartialLinear P L
 /-- Concurrent-or-fan dichotomy for a `Finset P`-based trace-line space `(P_sub, S)`. -/
 theorem concurrent_or_isFan_trace {P L : Type*} [Membership P L] [PartialLinear P L]
     (hONan : ∀ C : Finset L, ¬ IsONanConfig P C) (P_sub : Finset P) (S : Set (Finset P))
-    [Membership P_sub S] (hmem : ∀ {p : P_sub} {s : S}, p ∈ s ↔ p.1 ∈ s.1)
+    [Membership P_sub S] (hmem : ∀ {p : P_sub} {s : S}, p ∈ s ↔ p.val ∈ s.val)
     (htrace : ∀ s ∈ S, ∃ l : L, s = traceLine P_sub l) {s : ℕ} (hs : 3 ≤ s) {F : Finset S}
     (hcard : F.card = s) (hinter : ∀ l₁ ∈ F, ∀ l₂ ∈ F, l₁ ≠ l₂ → ∃ p : P_sub, p ∈ l₁ ∧ p ∈ l₂) :
     (∃ p : P_sub, ∀ l ∈ F, p ∈ l) ∨ IsFan P_sub s F :=
@@ -466,7 +474,7 @@ theorem partialLinear_image_traceLine {P L : Type*} [Membership P L] [PartialLin
     [DecidableEq P] (P_sub : Finset P) (L₀ : Finset L)
     [Membership P_sub (L₀.image (traceLine P_sub) : Set (Finset P))]
     (hmem : ∀ {p : P_sub} {s : (L₀.image (traceLine P_sub) : Set (Finset P))},
-      p ∈ s ↔ p.1 ∈ s.1) :
+      p ∈ s ↔ p.val ∈ s.val) :
     PartialLinear P_sub (L₀.image (traceLine P_sub) : Set (Finset P)) :=
   partialLinear_trace P_sub _ hmem mem_image_traceLine_spec
 
@@ -476,7 +484,7 @@ theorem not_isONanConfig_image_traceLine {P L : Type*} [Membership P L] [Partial
     (P_sub : Finset P) (L₀ : Finset L)
     [Membership P_sub (L₀.image (traceLine P_sub) : Set (Finset P))]
     (hmem : ∀ {p : P_sub} {s : (L₀.image (traceLine P_sub) : Set (Finset P))},
-      p ∈ s ↔ p.1 ∈ s.1)
+      p ∈ s ↔ p.val ∈ s.val)
     (C : Finset (L₀.image (traceLine P_sub) : Set (Finset P))) :
     ¬ IsONanConfig P_sub C :=
   not_isONanConfig_trace hONan P_sub _ hmem mem_image_traceLine_spec C
@@ -487,7 +495,7 @@ theorem concurrent_or_isFan_image_traceLine {P L : Type*} [Membership P L] [Part
     (P_sub : Finset P) (L₀ : Finset L)
     [Membership P_sub (L₀.image (traceLine P_sub) : Set (Finset P))]
     (hmem : ∀ {p : P_sub} {s : (L₀.image (traceLine P_sub) : Set (Finset P))},
-      p ∈ s ↔ p.1 ∈ s.1)
+      p ∈ s ↔ p.val ∈ s.val)
     {s : ℕ} (hs : 3 ≤ s) {F : Finset (L₀.image (traceLine P_sub) : Set (Finset P))}
     (hcard : F.card = s)
     (hinter : ∀ l₁ ∈ F, ∀ l₂ ∈ F, l₁ ≠ l₂ → ∃ p : P_sub, p ∈ l₁ ∧ p ∈ l₂) :
@@ -709,12 +717,12 @@ inherited from `ℙ E (Fin 3 → E)`. -/
 instance instMembershipHermitianUnital {E : Type*} [Field E] [Finite E] (σ : E →+* E)
     [FiniteField.IsQuadraticInvolution σ] :
     Membership (HermitianUnitalPoint σ) (HermitianUnitalSecant σ) :=
-  ⟨fun l p ↦ p.1 ∈ l.1⟩
+  ⟨fun l p ↦ p.val ∈ l.val⟩
 
 /-- Incidence in the classical Hermitian unital reduces to incidence in `ℙ E (Fin 3 → E)`. -/
 @[simp, grind =] lemma mem_hermitianUnital_iff {E : Type*} [Field E] [Finite E] {σ : E →+* E}
     [FiniteField.IsQuadraticInvolution σ] {p : HermitianUnitalPoint σ}
-    {l : HermitianUnitalSecant σ} : p ∈ l ↔ p.1 ∈ l.1 := Iff.rfl
+    {l : HermitianUnitalSecant σ} : p ∈ l ↔ p.val ∈ l.val := Iff.rfl
 
 variable {E : Type*} [Field E] [Finite E] (σ : E →+* E) [hσ : FiniteField.IsQuadraticInvolution σ]
 
@@ -754,12 +762,13 @@ theorem natCard_hermitianUnitalPoint :
   let _ := Fintype.ofFinite K
   let fromSum : { x : E // N x = -1 } ⊕ { xy : E × E // N xy.1 + N xy.2 = -1 } →
       HermitianUnitalPoint σ := Sum.elim
-    (fun x ↦ ⟨Projectivization.mk E ![x.1, 1, 0] (fun h ↦ by simpa using congr_fun h 1),
+    (fun x ↦ ⟨Projectivization.mk E ![x.val, 1, 0] (fun h ↦ by simpa using congr_fun h 1),
       by rw [isAbsolutePoint_hermitianPolarity_mk_iff, hermitianForm_self_eq_zero_iff_relNorm]
-         have hx : N x.1 = -1 := x.2; simp [N] at hx; simp [hx]⟩)
-    (fun xy ↦ ⟨Projectivization.mk E ![xy.1.1, xy.1.2, 1] (fun h ↦ by simpa using congr_fun h 2),
+         have hx : N x.val = -1 := x.property; simp [N] at hx; simp [hx]⟩)
+    (fun xy ↦ ⟨Projectivization.mk E ![xy.val.1, xy.val.2, 1]
+        (fun h ↦ by simpa using congr_fun h 2),
       by rw [isAbsolutePoint_hermitianPolarity_mk_iff, hermitianForm_self_eq_zero_iff_relNorm]
-         have hxy : N xy.1.1 + N xy.1.2 = -1 := xy.2; simp [N] at hxy; simp [hxy]⟩)
+         have hxy : N xy.val.1 + N xy.val.2 = -1 := xy.property; simp [N] at hxy; simp [hxy]⟩)
   have hbij : Function.Bijective fromSum := by
     constructor
     · rintro (x₁ | xy₁) (x₂ | xy₂) h
@@ -810,25 +819,25 @@ theorem natCard_hermitianUnitalPoint :
     exact FiniteField.IsQuadraticInvolution.natCard_relNorm_fiber_of_ne_zero (σ := σ)
       (neg_ne_zero.mpr one_ne_zero)
   let pairEquiv : { xy : E × E // N xy.1 + N xy.2 = -1 } ≃
-      { y : E // N y = -1 } ⊕ (Σ y : { y : E // N y ≠ -1 }, { x : E // N x = -1 - N y.1 }) :=
+      { y : E // N y = -1 } ⊕ (Σ y : { y : E // N y ≠ -1 }, { x : E // N x = -1 - N y.val }) :=
     { toFun := fun ⟨⟨x, y⟩, hxy⟩ ↦ if hy : N y = -1 then Sum.inl ⟨y, hy⟩
         else Sum.inr ⟨⟨y, hy⟩, ⟨x, eq_sub_of_add_eq hxy⟩⟩
-      invFun := Sum.elim (fun y ↦ ⟨(0, y.1), by simp [y.2]⟩)
-        (fun ⟨y, x⟩ ↦ ⟨(x.1, y.1), add_eq_of_eq_sub x.2⟩)
+      invFun := Sum.elim (fun y ↦ ⟨(0, y.val), by simp [y.property]⟩)
+        (fun ⟨y, x⟩ ↦ ⟨(x.val, y.val), add_eq_of_eq_sub x.property⟩)
       left_inv := fun ⟨⟨x, y⟩, hxy⟩ ↦ by
         by_cases hy : N y = -1
         · simp only [hy, ↓reduceDIte, Sum.elim_inl, Subtype.mk.injEq, Prod.mk.injEq, and_true]
           have hx0 : N x = 0 := add_right_cancel (b := (-1 : K)) (by simpa [hy] using hxy)
           exact ((RingHom.relNorm_eq_zero_iff σ hσ.involutive).mp hx0).symm
         · simp [hy]
-      right_inv := fun s ↦ by rcases s with y | ⟨y, x⟩ <;> simp [y.2] }
+      right_inv := fun s ↦ by rcases s with y | ⟨y, x⟩ <;> simp [y.property] }
   have hne_neg1_card : Fintype.card { y : E // N y ≠ -1 } = q ^ 2 - (q + 1) := by
     rw [Fintype.card_subtype_compl, hneg1_card, hE]
   have hfib_card : ∀ y : { y : E // N y ≠ -1 },
-      Fintype.card { x : E // N x = -1 - N y.1 } = q + 1 := fun y ↦ by
+      Fintype.card { x : E // N x = -1 - N y.val } = q + 1 := fun y ↦ by
     rw [← Nat.card_eq_fintype_card]
     exact FiniteField.IsQuadraticInvolution.natCard_relNorm_fiber_of_ne_zero (σ := σ)
-      (sub_ne_zero.mpr fun h ↦ y.2 h.symm)
+      (sub_ne_zero.mpr fun h ↦ y.property h.symm)
   have hpair_card : Nat.card { xy : E × E // N xy.1 + N xy.2 = -1 } =
       (q + 1) + (q ^ 2 - (q + 1)) * (q + 1) := by
     rw [Nat.card_congr pairEquiv, Nat.card_eq_fintype_card, Fintype.card_sum, hneg1_card,
@@ -916,7 +925,7 @@ private lemma exists_orthogonal_frame_of_secant (v₀ : Fin 3 → E)
     lt_of_le_of_ne (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr ha0)) fun heq ↦ by
       have h1 := congrArg (fun S : Submodule E (Fin 3 → E) ↦ Module.finrank E S) heq
       rw [finrank_span_singleton ha_nz, hker_dim] at h1; omega
-  obtain ⟨b₀, hb₀_mem, hb₀_not⟩ := IsConcreteLE.exists_of_lt hspan_lt
+  obtain ⟨b₀, hb₀_mem, hb₀_not⟩ := exists_mem_notMem_of_lt hspan_lt
   let c := hermitianForm σ b₀ a / hermitianForm σ a a
   let b := b₀ - c • a
   have hb0 : hermitianForm σ b v₀ = 0 := by
@@ -946,11 +955,11 @@ theorem pointCount_hermitianUnitalSecant (l : HermitianUnitalSecant σ) :
     pointCount (HermitianUnitalPoint σ) l =
       Nat.card (σ.eqLocusField (RingHom.id E)) + 1 := by
   classical
-  let w := l.1.rep; have hw : w ≠ 0 := Projectivization.rep_ne_zero l.1
-  have hl_mk : Projectivization.mk E w hw = l.1 := Projectivization.mk_rep l.1
+  let w := l.val.rep; have hw : w ≠ 0 := Projectivization.rep_ne_zero l.val
+  have hl_mk : Projectivization.mk E w hw = l.val := Projectivization.mk_rep l.val
   let v₀ := σ ∘ w
   have hv₀_eq : σ ∘ v₀ = w := by ext i; exact hσ.involutive (w i)
-  have hv₀_ne : hermitianForm σ v₀ v₀ ≠ 0 := fun h0 ↦ l.2 <| by
+  have hv₀_ne : hermitianForm σ v₀ v₀ ≠ 0 := fun h0 ↦ l.property <| by
     rw [← hl_mk, isAbsoluteLine_hermitianPolarity_mk_iff]
     have h1 : hermitianForm σ w w = σ (hermitianForm σ v₀ v₀) := by
       simp only [hermitianForm_def, v₀, map_sum, map_mul, Function.comp_apply]
@@ -980,7 +989,7 @@ theorem pointCount_hermitianUnitalSecant (l : HermitianUnitalSecant σ) :
   have hc_ne : c ≠ 0 :=
     div_ne_zero (neg_ne_zero.mpr (Subtype.coe_ne_coe.mp hb_ne)) (Subtype.coe_ne_coe.mp ha_ne)
   have hmem_l : ∀ {u : Fin 3 → E} (hu : u ≠ 0),
-      Projectivization.mk E u hu ∈ l.1 ↔ hermitianForm σ u v₀ = 0 := fun {u} hu ↦ by
+      Projectivization.mk E u hu ∈ l.val ↔ hermitianForm σ u v₀ = 0 := fun {u} hu ↦ by
     rw [← hl_mk, ofField.mem_iff, Projectivization.orthogonal_mk, ← hv₀_eq,
       ← hermitianForm_eq_dotProduct]
   have hquad : ∀ t : E,
@@ -998,15 +1007,15 @@ theorem pointCount_hermitianUnitalSecant (l : HermitianUnitalSecant σ) :
     simp [h0] at h20
   let fromFib : { t : E // σ.relNorm hσ.involutive t = c } →
       { p : HermitianUnitalPoint σ // p ∈ l } := fun t ↦
-    ⟨⟨Projectivization.mk E (t.1 • a + b) (hnz_ab t.1),
-        (isAbsolutePoint_hermitianPolarity_mk_iff σ _ _).mpr ((hquad t.1).mpr t.2)⟩, by
+    ⟨⟨Projectivization.mk E (t.val • a + b) (hnz_ab t.val),
+        (isAbsolutePoint_hermitianPolarity_mk_iff σ _ _).mpr ((hquad t.val).mpr t.property)⟩, by
       rw [mem_hermitianUnital_iff, hmem_l, hermitianForm_add_left, hermitianForm_smul_left,
         ha0, hb0, mul_zero, add_zero]⟩
   have hbij : Function.Bijective fromFib := by
     constructor
     · rintro ⟨t₁, _⟩ ⟨t₂, _⟩ h
       obtain ⟨s, hs⟩ := (Projectivization.mk_eq_mk_iff' E _ _ _ _).mp
-        (congrArg (fun x ↦ x.1.1) h)
+        (congrArg (fun x ↦ x.val.val) h)
       have hvec := congrArg (fun x ↦ Matrix.vecMul x V⁻¹) hs
       rw [Matrix.smul_vecMul, hbasis_comb t₁, hbasis_comb t₂] at hvec
       have hs1 : s = 1 := by simpa using congr_fun hvec 2
@@ -1051,7 +1060,7 @@ theorem pointCount_hermitianUnitalSecant (l : HermitianUnitalSecant σ) :
 in exactly `1` point. -/
 theorem pointCount_hermitianUnitalTangent {l : ℙ E (Fin 3 → E)}
     (hl : IsAbsoluteLine (hermitianPolarity σ) l) :
-    Nat.card { p : HermitianUnitalPoint σ // p.1 ∈ l } = 1 := by
+    Nat.card { p : HermitianUnitalPoint σ // p.val ∈ l } = 1 := by
   let _ : PartialLinear (ℙ E (Fin 3 → E)) (ℙ E (Fin 3 → E)) := inferInstance
   obtain ⟨p₀, ⟨hp₀l, hp₀abs⟩, huniq⟩ :=
     (isPolarity_hermitianPolarity σ).existsUnique_absolutePoint_mem hl
@@ -1099,16 +1108,17 @@ instance instIsSteinerTwoDesignHermitianUnital :
     classical
     let _ : ProjectivePlane (ℙ E (Fin 3 → E)) (ℙ E (Fin 3 → E)) := inferInstance
     let _ : PartialLinear (ℙ E (Fin 3 → E)) (ℙ E (Fin 3 → E)) := inferInstance
-    have hne' : p₁.1 ≠ p₂.1 := Subtype.coe_ne_coe.mpr hne
+    have hne' : p₁.val ≠ p₂.val := Subtype.coe_ne_coe.mpr hne
     obtain ⟨l, ⟨hp₁l, hp₂l⟩, huniq⟩ := HasLines.existsUnique_line (P := ℙ E (Fin 3 → E))
-      (L := ℙ E (Fin 3 → E)) p₁.1 p₂.1 hne'
+      (L := ℙ E (Fin 3 → E)) p₁.val p₂.val hne'
     have hnot_abs : ¬ IsAbsoluteLine (hermitianPolarity σ) l := fun hlabs ↦ by
       obtain ⟨q₀, _, huniq_abs⟩ :=
         (isPolarity_hermitianPolarity σ).existsUnique_absolutePoint_mem hlabs
-      exact hne' ((huniq_abs p₁.1 ⟨hp₁l, p₁.2⟩).trans (huniq_abs p₂.1 ⟨hp₂l, p₂.2⟩).symm)
+      exact hne' ((huniq_abs p₁.val ⟨hp₁l, p₁.property⟩).trans
+          (huniq_abs p₂.val ⟨hp₂l, p₂.property⟩).symm)
     rw [pairLineCount_def, Nat.card_eq_one_iff_exists]
     exact ⟨⟨⟨l, hnot_abs⟩, hp₁l, hp₂l⟩,
-      fun ⟨m, hm₁, hm₂⟩ ↦ Subtype.ext (Subtype.ext (huniq m.1 ⟨hm₁, hm₂⟩))⟩
+      fun ⟨m, hm₁, hm₂⟩ ↦ Subtype.ext (Subtype.ext (huniq m.val ⟨hm₁, hm₂⟩))⟩
   two_le := by
     have := FiniteField.IsQuadraticInvolution.one_lt_natCard_eqLocusField (σ := σ)
     omega
@@ -1176,10 +1186,10 @@ private lemma skew_gram_det_eq_zero {G : Matrix (Fin 3) (Fin 3) E}
 private lemma line_coord_ratio {q : HermitianUnitalPoint σ} {u₁ u₂ u₃ m₁ m₂ : Fin 3 → E}
     (hsp : ∀ y : Fin 3 → E, ∃ x : Fin 3 → E, x 0 • u₁ + x 1 • u₂ + x 2 • u₃ = y)
     (hu₂₁ : u₂ ⬝ᵥ m₁ = 0) (hu₃₁ : u₃ ⬝ᵥ m₁ = 0) (hu₁₁ : u₁ ⬝ᵥ m₁ ≠ 0)
-    (hu₁₂ : u₁ ⬝ᵥ m₂ = 0) (hu₃₂ : u₃ ⬝ᵥ m₂ = 0) (hqm₁ : q.1.rep ⬝ᵥ m₁ = 0)
-    (hqm₂ : q.1.rep ⬝ᵥ m₂ ≠ 0) :
-    ∃ α : E, ∃ hnz : u₂ + α • u₃ ≠ 0, Projectivization.mk E (u₂ + α • u₃) hnz = q.1 := by
-  obtain ⟨x, hx⟩ := hsp q.1.rep
+    (hu₁₂ : u₁ ⬝ᵥ m₂ = 0) (hu₃₂ : u₃ ⬝ᵥ m₂ = 0) (hqm₁ : q.val.rep ⬝ᵥ m₁ = 0)
+    (hqm₂ : q.val.rep ⬝ᵥ m₂ ≠ 0) :
+    ∃ α : E, ∃ hnz : u₂ + α • u₃ ≠ 0, Projectivization.mk E (u₂ + α • u₃) hnz = q.val := by
+  obtain ⟨x, hx⟩ := hsp q.val.rep
   have hx₀ : x 0 = 0 := by
     have hd := congrArg (· ⬝ᵥ m₁) hx
     simp only [add_dotProduct, smul_dotProduct, smul_eq_mul, hu₂₁, hu₃₁, mul_zero, add_zero] at hd
@@ -1189,12 +1199,12 @@ private lemma line_coord_ratio {q : HermitianUnitalPoint σ} {u₁ u₂ u₃ m�
     simp only [add_dotProduct, smul_dotProduct, smul_eq_mul, hu₁₂, hu₃₂, mul_zero,
       add_zero, hx1, zero_mul] at hd
     exact hd.symm
-  have hq_comb : q.1.rep = x 1 • (u₂ + (x 2 / x 1) • u₃) := by
+  have hq_comb : q.val.rep = x 1 • (u₂ + (x 2 / x 1) • u₃) := by
     rw [smul_add, smul_smul, mul_div_cancel₀ _ hx₁, ← hx, hx₀, zero_smul, zero_add]
   have hnz : u₂ + (x 2 / x 1) • u₃ ≠ 0 := fun h0 ↦
-    Projectivization.rep_ne_zero q.1 (by rw [hq_comb, h0, smul_zero])
+    Projectivization.rep_ne_zero q.val (by rw [hq_comb, h0, smul_zero])
   refine ⟨x 2 / x 1, hnz, ?_⟩
-  rw [← Projectivization.mk_rep q.1, Projectivization.mk_eq_mk_iff']
+  rw [← Projectivization.mk_rep q.val, Projectivization.mk_eq_mk_iff']
   exact ⟨(x 1)⁻¹, by rw [hq_comb, inv_smul_smul₀ hx₁]⟩
 
 /-- **O'Nan's Theorem**: the classical Hermitian unital $\mathcal{H}_q$ contains no O'Nan
@@ -1220,13 +1230,13 @@ theorem not_isONanConfig_hermitianUnital :
       b ∈ ({l₀, l₁, l₂, l₃} : Finset _) → c ∈ ({l₀, l₁, l₂, l₃} : Finset _) →
       a ≠ b → a ≠ c → b ≠ c → ∀ p, p ∈ a → p ∈ b → p ∉ c :=
     fun ha hb hc hab hac hbc p hpa hpb hpc ↦ hno3 _ ha _ hb _ hc hab hac hbc ⟨p, hpa, hpb, hpc⟩
-  let v₁ := p₁.1.rep; let v₂ := p₂.1.rep; let v₃ := p₃.1.rep
-  let w₀ := l₀.1.rep; let w₁ := l₁.1.rep; let w₂ := l₂.1.rep; let w₃ := l₃.1.rep
+  let v₁ := p₁.val.rep; let v₂ := p₂.val.rep; let v₃ := p₃.val.rep
+  let w₀ := l₀.val.rep; let w₁ := l₁.val.rep; let w₂ := l₂.val.rep; let w₃ := l₃.val.rep
   have hw₀ : w₀ ≠ 0 := Projectivization.rep_ne_zero _
   have hdot_mem : ∀ {p : HermitianUnitalPoint σ} {l : HermitianUnitalSecant σ},
-      p ∈ l ↔ p.1.rep ⬝ᵥ l.1.rep = 0 := fun {p l} ↦ by
-    conv_lhs => rw [mem_hermitianUnital_iff, ← Projectivization.mk_rep p.1,
-      ← Projectivization.mk_rep l.1, ofField.mem_iff, Projectivization.orthogonal_mk]
+      p ∈ l ↔ p.val.rep ⬝ᵥ l.val.rep = 0 := fun {p l} ↦ by
+    conv_lhs => rw [mem_hermitianUnital_iff, ← Projectivization.mk_rep p.val,
+      ← Projectivization.mk_rep l.val, ofField.mem_iff, Projectivization.orthogonal_mk]
   have hv₁₂ : v₁ ⬝ᵥ w₂ = 0 := hdot_mem.mp hp₁l₂; have hv₁₃ : v₁ ⬝ᵥ w₃ = 0 := hdot_mem.mp hp₁l₃
   have hv₂₁ : v₂ ⬝ᵥ w₁ = 0 := hdot_mem.mp hp₂l₁; have hv₂₃ : v₂ ⬝ᵥ w₃ = 0 := hdot_mem.mp hp₂l₃
   have hv₃₁ : v₃ ⬝ᵥ w₁ = 0 := hdot_mem.mp hp₃l₁; have hv₃₂ : v₃ ⬝ᵥ w₂ = 0 := hdot_mem.mp hp₃l₂
@@ -1299,19 +1309,19 @@ theorem not_isONanConfig_hermitianUnital :
         (1 + a * b * c) * (v₃ ⬝ᵥ w₀) = 0)).resolve_right hy
   let uvec : Fin 3 → (Fin 3 → E) := ![v₁, v₂, v₃]
   let G : Matrix (Fin 3) (Fin 3) E := Matrix.of fun i j ↦ hermitianForm σ (uvec i) (uvec j)
-  have hp_self : ∀ p : HermitianUnitalPoint σ, hermitianForm σ p.1.rep p.1.rep = 0 := fun p ↦ by
-    have hp := p.2
-    rwa [← Projectivization.mk_rep p.1, isAbsolutePoint_hermitianPolarity_mk_iff] at hp
+  have hp_self : ∀ p : HermitianUnitalPoint σ, hermitianForm σ p.val.rep p.val.rep = 0 := fun p ↦ by
+    have hp := p.property
+    rwa [← Projectivization.mk_rep p.val, isAbsolutePoint_hermitianPolarity_mk_iff] at hp
   have hv₁_self := hp_self p₁; have hv₂_self := hp_self p₂; have hv₃_self := hp_self p₃
   have hGdiag : G 0 0 = 0 ∧ G 1 1 = 0 ∧ G 2 2 = 0 := ⟨hv₁_self, hv₂_self, hv₃_self⟩
   have hGsym : ∀ i j, G i j = σ (G j i) := fun i j ↦ by
     dsimp [G]; exact hermitianForm_symm hσ.involutive (uvec j) (uvec i)
   have hGoff : ∀ {i j : Fin 3} {t : E} {q : HermitianUnitalPoint σ} (hnz : uvec i + t • uvec j ≠ 0),
-      Projectivization.mk E (uvec i + t • uvec j) hnz = q.1 →
+      Projectivization.mk E (uvec i + t • uvec j) hnz = q.val →
       hermitianForm σ (uvec i) (uvec i) = 0 → hermitianForm σ (uvec j) (uvec j) = 0 →
       σ t * G i j + t * G j i = 0 := by
     intro i j t q hnz hmk hii hjj
-    have hq := (isAbsolutePoint_hermitianPolarity_mk_iff σ _ hnz).mp (hmk.symm ▸ q.2)
+    have hq := (isAbsolutePoint_hermitianPolarity_mk_iff σ _ hnz).mp (hmk.symm ▸ q.property)
     simp only [hermitianForm_add_left, hermitianForm_add_right, hermitianForm_smul_left,
       hermitianForm_smul_right, hii, hjj, mul_zero, zero_add, add_zero] at hq
     dsimp [G]; linear_combination hq
@@ -1413,19 +1423,19 @@ theorem hermitianUnital_galoisField_two_two_witness :
     rw [h3]; exact instIsSteinerTwoDesignHermitianUnital σ
 
 private lemma partialLinear_finsetCardTwo_fin (n : ℕ) :
-    @PartialLinear { s : Finset (Fin n) // s.card = 2 } (Fin n) ⟨fun l p ↦ l ∈ p.1⟩ := by
-  let m : Membership { s : Finset (Fin n) // s.card = 2 } (Fin n) := ⟨fun l p ↦ l ∈ p.1⟩
+    @PartialLinear { s : Finset (Fin n) // s.card = 2 } (Fin n) ⟨fun l p ↦ l ∈ p.val⟩ := by
+  let m : Membership { s : Finset (Fin n) // s.card = 2 } (Fin n) := ⟨fun l p ↦ l ∈ p.val⟩
   let _ : Membership { s : Finset (Fin n) // s.card = 2 } (Fin n) := m
   refine ⟨fun {p₁ p₂ l₁ l₂} h₁₁ h₂₁ h₁₂ h₂₂ ↦ ?_⟩
   by_cases hl : l₁ = l₂
   · exact Or.inr hl
   · refine Or.inl (Subtype.ext ?_)
     have hsub : ∀ p : { s : Finset (Fin n) // s.card = 2 },
-        m.mem l₁ p → m.mem l₂ p → ({l₁, l₂} : Finset (Fin n)) = p.1 := fun p hp₁ hp₂ ↦
+        m.mem l₁ p → m.mem l₂ p → ({l₁, l₂} : Finset (Fin n)) = p.val := fun p hp₁ hp₂ ↦
       Finset.eq_of_subset_of_card_le
         (fun x hx ↦ (Finset.mem_insert.mp hx).elim (fun h ↦ h ▸ hp₁)
           (fun h ↦ (Finset.mem_singleton.mp h) ▸ hp₂))
-        (by rw [Finset.card_pair hl, p.2])
+        (by rw [Finset.card_pair hl, p.property])
     exact (hsub p₁ h₁₁ h₁₂).symm.trans (hsub p₂ h₂₁ h₂₂)
 
 /-- Concrete negative witness for O'Nan-freeness: the `6`-point, `4`-line complete quadrilateral
@@ -1435,18 +1445,18 @@ theorem exists_partialLinear_isONanConfig_fin_four :
     ∃ (m : Membership { s : Finset (Fin 4) // s.card = 2 } (Fin 4)),
       @PartialLinear { s : Finset (Fin 4) // s.card = 2 } (Fin 4) m ∧
       @IsONanConfig { s : Finset (Fin 4) // s.card = 2 } (Fin 4) m Finset.univ := by
-  let m : Membership { s : Finset (Fin 4) // s.card = 2 } (Fin 4) := ⟨fun l p ↦ l ∈ p.1⟩
+  let m : Membership { s : Finset (Fin 4) // s.card = 2 } (Fin 4) := ⟨fun l p ↦ l ∈ p.val⟩
   let _ : Membership { s : Finset (Fin 4) // s.card = 2 } (Fin 4) := m
   refine ⟨m, partialLinear_finsetCardTwo_fin 4, by decide, fun l₁ _ l₂ _ hne ↦
       ⟨⟨{l₁, l₂}, Finset.card_pair hne⟩, Finset.mem_insert_self l₁ {l₂},
         Finset.mem_insert_of_mem (Finset.mem_singleton_self l₂)⟩, ?_⟩
   rintro l₁ _ l₂ _ l₃ _ h₁₂ h₁₃ h₂₃ ⟨p, hp₁, hp₂, hp₃⟩
-  have hsub : ({l₁, l₂, l₃} : Finset (Fin 4)) ⊆ p.1 := fun x hx ↦ by
+  have hsub : ({l₁, l₂, l₃} : Finset (Fin 4)) ⊆ p.val := fun x hx ↦ by
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx
     rcases hx with rfl | rfl | rfl <;> assumption
   have hc : ({l₁, l₂, l₃} : Finset (Fin 4)).card = 3 := by
     rw [Finset.card_insert_of_notMem (by simp [h₁₂, h₁₃]), Finset.card_pair h₂₃]
-  have hle := Finset.card_le_card hsub; rw [hc, p.2] at hle; omega
+  have hle := Finset.card_le_card hsub; rw [hc, p.property] at hle; omega
 
 /-- Sharpness of `4 ≤ s` in `IsFan.existsUnique_center`: on the `3`-point, `3`-line triangle
 configuration (points `{s : Finset (Fin 3) // s.card = 2}`, lines `Fin 3`, `p ∈ l ↔ l ∈ p.1`),
@@ -1458,7 +1468,7 @@ theorem not_existsUnique_center_isFan_three :
       ¬ ∃! p : { s : Finset (Fin 3) // s.card = 2 },
         ∃ l₀ ∈ (Finset.univ : Finset (Fin 3)),
           @Not (m.mem l₀ p) ∧ ∀ l ∈ (Finset.univ : Finset (Fin 3)), l ≠ l₀ → m.mem l p := by
-  let m : Membership { s : Finset (Fin 3) // s.card = 2 } (Fin 3) := ⟨fun l p ↦ l ∈ p.1⟩
+  let m : Membership { s : Finset (Fin 3) // s.card = 2 } (Fin 3) := ⟨fun l p ↦ l ∈ p.val⟩
   let _ : Membership { s : Finset (Fin 3) // s.card = 2 } (Fin 3) := m
   refine ⟨m, partialLinear_finsetCardTwo_fin 3, ?_, ?_⟩
   · refine ⟨le_rfl, by decide, fun l₁ _ l₂ _ hne ↦
@@ -1479,8 +1489,8 @@ theorem not_existsUnique_center_isFan_three :
       by change (1 : Fin 3) ∉ ({0, 2} : Finset (Fin 3)); decide,
       fun l _ hne ↦ by fin_cases l <;>
         (first | exact absurd rfl hne | (change _ ∈ ({0, 2} : Finset (Fin 3)); decide))⟩
-    have hmem : (1 : Fin 3) ∈ p₁.1 := (congrArg Subtype.val (hp₀.trans hp₁.symm)) ▸
-      (by decide : (1 : Fin 3) ∈ p₀.1)
+    have hmem : (1 : Fin 3) ∈ p₁.val := (congrArg Subtype.val (hp₀.trans hp₁.symm)) ▸
+      (by decide : (1 : Fin 3) ∈ p₀.val)
     revert hmem; decide
 end ExistenceAndWitnesses
 end Configuration

@@ -18,6 +18,11 @@ partitions (`IsIndecomposablePartition`, `partitionRowGraph`, `finpartitionJoin`
 Leonov–Shiryaev (1959) / Brillinger (2001) product-cumulant identity
 (`ringSetCumulant_rowAgg_eq_sum_indecomposable`, `complexJointCumulant_prod_eq_sum_indecomposable`,
 `jointCumulant_prod_eq_sum_indecomposable`), proved under standard Lean axioms.
+
+## References
+
+* Dhrubajyoti Ghosh, Tucker McElroy, Soumendra Lahiri, *Polyspectral Mean Estimation of General
+  Nonlinear Processes*, arXiv:2410.15187 (2024) (source licensed under CC BY 4.0).
 -/
 public section
 open Finset MeasureTheory ProbabilityTheory
@@ -61,7 +66,7 @@ private lemma fp_emp (P : Finpartition (∅ : Finset α)) : P = ⊥ := Finpartit
   ((Finpartition.parts_eq_empty_iff.mpr rfl).trans (Finpartition.parts_eq_empty_iff.mpr rfl).symm)
 
 private lemma fp_sing (a : α) (P : Finpartition ({a} : Finset α)) : P = ⊤ :=
-  (Finpartition.card_parts_eq_one_iff (singleton_ne_empty a)).mp <| le_antisymm
+  (Finpartition.card_parts_eq_one_iff (singleton_nonempty a).ne_empty).mp <| le_antisymm
     (by simpa using P.card_parts_le_card) (one_le_card.mpr (P.parts_nonempty (by simp)))
 
 private lemma fp_univ_emp :
@@ -70,15 +75,16 @@ private lemma fp_univ_emp :
 private lemma fp_univ_sing (a : α) :
     (univ : Finset (Finpartition ({a} : Finset α))) = {⊤} := by ext P; simpa using fp_sing a P
 
-private lemma fp_univ_pair {a b : α} : (univ : Finset (Finpartition ({a, b} : Finset α))) = {⊤, ⊥}
-  := by ext P; simpa [or_comm] using Finpartition.eq_bot_or_eq_top_of_pair P
+private lemma fp_univ_pair {a b : α} :
+    (univ : Finset (Finpartition ({a, b} : Finset α))) = {⊤, ⊥} := by
+  ext P; simpa [or_comm] using Finpartition.eq_bot_or_eq_top_of_card_le_two P card_le_two
 
 private lemma fp_ne_pair {a b : α} (hab : a ≠ b) : (⊤ : Finpartition ({a, b} : Finset α)) ≠ ⊥ := by
   intro h; have := congrArg (·.parts.card) h; rw [Finpartition.parts_top (by simp), card_singleton,
     Finpartition.card_bot, card_pair hab] at this; omega
 
 private def fpIns {S : Finset α} {a : α} (ha : a ∈ S) :
-    Finpartition S ≃ (K : (S.erase a).powerset) × Finpartition (S.erase a \ K.1) where
+    Finpartition S ≃ (K : (S.erase a).powerset) × Finpartition (S.erase a \ K.val) where
   toFun P := ⟨⟨(P.part a).erase a, mem_powerset.mpr (erase_subset_erase a
       (P.le (P.part_mem.mpr ha)))⟩, P.ofSubset (erase_subset (P.part a) P.parts) (by
     ext x; simp only [mem_sup, id_eq, mem_erase, mem_sdiff]; exact ⟨fun ⟨I, ⟨hIA, hIP⟩, hxI⟩ ↦ ⟨⟨fun
@@ -86,37 +92,41 @@ private def fpIns {S : Finset α} {a : α} (ha : a ∈ S) :
       hIP hxI⟩, fun ⟨_, hxA⟩ ↦ hIA (P.eq_of_mem_parts hIP (P.part_mem.mpr ha) hxI hxA)⟩, fun ⟨⟨hxa,
       hxS⟩, hxnot⟩ ↦ ⟨P.part x, ⟨fun h ↦ hxnot ⟨hxa, h ▸ P.mem_part_self.mpr hxS⟩, P.part_mem.mpr
       hxS⟩, P.mem_part_self.mpr hxS⟩⟩)⟩
-  invFun x := x.2.extend (insert_ne_empty a x.1.1) (disjoint_left.mpr fun _ hz hzi ↦
+  invFun x := x.2.extend (insert_nonempty a x.1.val).ne_empty (disjoint_left.mpr fun _ hz hzi ↦
     (mem_insert.mp hzi).elim (mem_erase.mp (mem_sdiff.mp hz).1).1 (mem_sdiff.mp hz).2) (by
     ext z; simp only [mem_union, mem_sdiff, mem_erase, mem_insert]; exact ⟨fun h ↦ h.elim (·.1.2)
-      (·.elim (· ▸ ha) fun hzK ↦ (mem_erase.mp (mem_powerset.mp x.1.2 hzK)).2),
-      fun hzS ↦ by by_cases hza : z = a <;> by_cases hzK : z ∈ x.1.1 <;> tauto⟩)
+      (·.elim (· ▸ ha) fun hzK ↦ (mem_erase.mp (mem_powerset.mp x.1.property hzK)).2),
+      fun hzS ↦ by by_cases hza : z = a <;> by_cases hzK : z ∈ x.1.val <;> tauto⟩)
   left_inv P := by
     ext I; simp [insert_erase (P.mem_part_self.mpr ha), insert_erase (P.part_mem.mpr ha)]
   right_inv x := by
-    set P : Finpartition S := x.2.extend (insert_ne_empty a x.1.1) _ _; have hPa : P.part a = insert
-      a x.1.1 := P.part_eq_of_mem (mem_insert_self _ _) (mem_insert_self a x.1.1)
-    have hKval : (P.part a).erase a = x.1.1 := by
-      rw [hPa, erase_insert fun h ↦ (mem_erase.mp (mem_powerset.mp x.1.2 h)).1 rfl]
+    set P : Finpartition S :=
+      x.2.extend (insert_nonempty a x.1.val).ne_empty _ _
+    have hPa : P.part a = insert a x.1.val :=
+      P.part_eq_of_mem (mem_insert_self _ _) (mem_insert_self a x.1.val)
+    have hKval : (P.part a).erase a = x.1.val := by
+      rw [hPa, erase_insert fun h ↦ (mem_erase.mp (mem_powerset.mp x.1.property h)).1 rfl]
     exact Sigma.ext (Subtype.ext hKval) (fp_heq
-      (by change S.erase a \ (P.part a).erase a = S.erase a \ x.1.1; rw [hKval])
+      (by change S.erase a \ (P.part a).erase a = S.erase a \ x.1.val; rw [hKval])
       (by change P.parts.erase (P.part a) = x.2.parts; rw [hPa]; exact erase_insert fun h ↦
-          (mem_erase.mp (mem_sdiff.mp (x.2.le h (mem_insert_self a x.1.1))).1).1 rfl))
+          (mem_erase.mp (mem_sdiff.mp (x.2.le h (mem_insert_self a x.1.val))).1).1 rfl))
 
 @[simp, grind =] theorem ringSetCumulant_empty (ψ : Finset α → R) :
     ringSetCumulant (∅ : Finset α) ψ = 1 := by rw [ringSetCumulant_def, fp_univ_emp]; simp
 
 @[simp, grind =] theorem ringSetCumulant_singleton (a : α) (ψ : Finset α → R) : ringSetCumulant ({a}
   : Finset α) ψ = ψ {a} := by
-  rw [ringSetCumulant_def, fp_univ_sing a]; simp [Finpartition.parts_top (singleton_ne_empty a)]
+  rw [ringSetCumulant_def, fp_univ_sing a]
+  simp [Finpartition.parts_top (singleton_nonempty a).ne_empty]
 
 theorem ringSetCumulant_pair {a b : α} (hab : a ≠ b) (ψ : Finset α → R) : ringSetCumulant ({a, b} :
   Finset α) ψ = ψ {a, b} - ψ {a} * ψ {b} := by
-  rw [ringSetCumulant_def, fp_univ_pair, sum_pair (fp_ne_pair hab), Finpartition.parts_top
-    (insert_ne_empty a {b}), Finpartition.card_bot, card_pair hab]; simp only [card_singleton,
-    cumulantMobiusWeight_one, Int.cast_one, one_mul, prod_singleton, cumulantMobiusWeight_two,
-    Int.cast_neg, Finpartition.parts_bot, prod_map, Function.Embedding.coeFn_mk, prod_pair hab];
-    ring
+  rw [ringSetCumulant_def, fp_univ_pair, sum_pair (fp_ne_pair hab),
+    Finpartition.parts_top (insert_nonempty a {b}).ne_empty, Finpartition.card_bot, card_pair hab]
+  simp only [card_singleton, cumulantMobiusWeight_one, Int.cast_one, one_mul, prod_singleton,
+    cumulantMobiusWeight_two, Int.cast_neg, Finpartition.parts_bot, prod_map,
+    Function.Embedding.coeFn_mk, prod_pair hab]
+  ring
 
 theorem ringSetCumulant_congr {S : Finset α} {ψ₁ ψ₂ : Finset α → R} (h : ∀ B ⊆ S, B.Nonempty → ψ₁ B
   = ψ₂ B) : ringSetCumulant S ψ₁ = ringSetCumulant S ψ₂ := sum_congr rfl fun P _ ↦ congrArg _
@@ -178,34 +188,35 @@ theorem sum_finpartition_prod_cumulantMobiusWeight {Q : Finset β} (hQ : Q.Nonem
   · have := one_le_card.mpr hQ; rw [ite_eq_right h1, Int.cast_zero]; exact
       sum_finpartition_prod_neg_one_pow_factorial_eq_zero Q (by omega)
 
-private def bindFwd {S : Finset α} : (P : Finpartition S) × ((I : P.parts) → Finpartition I.1) →
+private def bindFwd {S : Finset α} : (P : Finpartition S) × ((I : P.parts) → Finpartition I.val) →
     (Q : Finpartition S) × Finpartition Q.parts := fun ⟨P, R'⟩ ↦ ⟨P.bind (fun I hI ↦ R' ⟨I, hI⟩),
   { parts := univ.image (fun I : P.parts ↦ (R' I).parts)
     supIndep := supIndep_iff_pairwiseDisjoint.mpr fun _ h₁ _ h₂ hne ↦ by
       obtain ⟨I₁, _, rfl⟩ := mem_image.mp h₁; obtain ⟨I₂, _, rfl⟩ := mem_image.mp h₂; exact
         disjoint_left.mpr fun _ hB₁ hB₂ ↦ ((R' I₁).nonempty_of_mem_parts hB₁).ne_empty
-        (disjoint_self.mp ((P.disjoint I₁.2 I₂.2 fun h ↦ hne (by rw [Subtype.ext h])).mono ((R'
+        (disjoint_self.mp ((P.disjoint I₁.property I₂.property fun h ↦ hne
+            (by rw [Subtype.ext h])).mono ((R'
         I₁).le hB₁) ((R' I₂).le hB₂)))
     sup_parts := Finset.ext fun B ↦ by
       simp only [mem_sup, id_eq, mem_image, mem_univ, true_and, Finpartition.mem_bind]; exact ⟨fun
         ⟨_, ⟨⟨I, hI⟩, rfl⟩, hB⟩ ↦ ⟨I, hI, hB⟩, fun ⟨I, hI, hB⟩ ↦ ⟨_, ⟨⟨I, hI⟩, rfl⟩, hB⟩⟩
     bot_notMem := by
       simp only [bot_eq_empty, mem_image, mem_univ, true_and]; rintro ⟨I, hE⟩
-      exact ((R' I).parts_nonempty (P.nonempty_of_mem_parts I.2).ne_empty).ne_empty hE }⟩
+      exact ((R' I).parts_nonempty (P.nonempty_of_mem_parts I.property).ne_empty).ne_empty hE }⟩
 
 private lemma bindFwd_parts_inj {S : Finset α} (P : Finpartition S) (R' : (I : P.parts) →
-  Finpartition I.1) : Function.Injective (fun I : P.parts ↦ (R' I).parts) := fun I₁ I₂ h ↦
+  Finpartition I.val) : Function.Injective (fun I : P.parts ↦ (R' I).parts) := fun I₁ I₂ h ↦
   Subtype.ext (by dsimp only at h; rw [← (R' I₁).sup_parts, h, (R' I₂).sup_parts])
 
 private lemma bindFwd_bijective (S : Finset α) : Function.Bijective (bindFwd (S := S)) := by
   refine ⟨fun ⟨P₁, R₁⟩ ⟨P₂, R₂⟩ h ↦ ?_, fun ⟨Q, T⟩ ↦ ?_⟩
-  · have hsup (P : Finpartition S) (R' : (I : P.parts) → Finpartition I.1) : (bindFwd ⟨P,
+  · have hsup (P : Finpartition S) (R' : (I : P.parts) → Finpartition I.val) : (bindFwd ⟨P,
       R'⟩).2.parts.image (·.sup id) = P.parts := by ext J; simp [bindFwd, Finpartition.sup_parts]
     obtain rfl : P₁ = P₂ := Finpartition.ext
       (by rw [← hsup P₁ R₁, congrArg (·.2.parts) h, hsup P₂ R₂])
     refine Sigma.ext rfl (heq_of_eq (funext fun I ↦ ?_)); have h1 := congrArg (fun x ↦ x.1.restrict
-      (P₁.le I.2)) h; dsimp only [bindFwd] at h1; rwa [Finpartition.restrict_bind I.2,
-      Finpartition.restrict_bind I.2] at h1
+      (P₁.le I.property)) h; dsimp only [bindFwd] at h1; rwa [Finpartition.restrict_bind I.property,
+      Finpartition.restrict_bind I.property] at h1
   · let P : Finpartition S :=
       { parts := T.parts.image (·.sup id)
         supIndep := supIndep_iff_pairwiseDisjoint.mpr fun _ h₁ _ h₂ hne ↦ by
@@ -224,14 +235,14 @@ private lemma bindFwd_bijective (S : Finset α) : Function.Bijective (bindFwd (S
             Finset.le_sup (f := id) hB)) }
     have hQP : Q ≤ P := fun B hB ↦ ⟨(T.part B).sup id, mem_image.mpr ⟨T.part B, T.part_mem.mpr hB,
       rfl⟩, Finset.le_sup (f := id) (T.mem_part_self.mpr hB)⟩; have hQ : (bindFwd ⟨P, fun I ↦
-      Q.restrict (P.le I.2)⟩).1 = Q := Finpartition.bind_restrict hQP; refine ⟨⟨P, fun I ↦
-      Q.restrict (P.le I.2)⟩, Sigma.ext hQ (fp_heq (congrArg _ hQ) ?_)⟩
+      Q.restrict (P.le I.property)⟩).1 = Q := Finpartition.bind_restrict hQP; refine ⟨⟨P, fun I ↦
+      Q.restrict (P.le I.property)⟩, Sigma.ext hQ (fp_heq (congrArg _ hQ) ?_)⟩
     have hres {C} (hC : C ∈ T.parts) : (Q.restrict (P.le (mem_image_of_mem _ hC))).parts = C :=
       Finset.ext fun B ↦ by
         simp only [Finpartition.parts_restrict, mem_erase, mem_image, bot_eq_empty]; refine ⟨fun
           ⟨hne, D, hD, hEq⟩ ↦ ?_, fun hB ↦ ⟨Q.ne_empty (T.le hC hB), B, T.le hC hB,
           inter_eq_left.mpr (Finset.le_sup (f := id) hB)⟩⟩; obtain ⟨x, hx⟩ :=
-          nonempty_iff_ne_empty.mpr hne; obtain ⟨D', hD', hxD'⟩ := mem_sup.mp (mem_inter.mp (hEq ▸
+          ne_empty_iff_nonempty.mp hne; obtain ⟨D', hD', hxD'⟩ := mem_sup.mp (mem_inter.mp (hEq ▸
           hx)).2; obtain rfl := Q.eq_of_mem_parts hD (T.le hC hD') (mem_inter.mp (hEq ▸ hx)).1 hxD';
           exact hEq ▸ (inter_eq_left.mpr (Finset.le_sup (f := id) hD')).symm ▸ hD'
     ext C; simp only [bindFwd, mem_image, mem_univ, true_and, Subtype.exists]
@@ -241,7 +252,7 @@ private lemma bindFwd_bijective (S : Finset α) : Function.Bijective (bindFwd (S
 private lemma sum_bind_reindex {S : Finset α} (hS : S.Nonempty) (f : Finset α → R) (w : Finset
   (Finset (Finset α)) → ℤ) (hw : ∀ {Q : Finset (Finset α)}, Q.Nonempty → ∑ T : Finpartition Q, w
   T.parts = if Q.card = 1 then 1 else 0) : ∑ x : (P : Finpartition S) × ((I : P.parts) →
-  Finpartition I.1), (w (bindFwd x).2.parts : R) * ∏ I : x.1.parts, ∏ B ∈ (x.2 I).parts, f B = f S
+  Finpartition I.val), (w (bindFwd x).2.parts : R) * ∏ I : x.1.parts, ∏ B ∈ (x.2 I).parts, f B = f S
   := by
   rw [Fintype.sum_bijective bindFwd (bindFwd_bijective S) _
     (fun y ↦ (w y.2.parts : R) * ∏ B ∈ y.1.parts, f B) fun ⟨P, R'⟩ ↦ congrArg _ (by
@@ -258,7 +269,7 @@ theorem eq_sum_finpartition_prod_ringSetCumulant {S : Finset α} (hS : S.Nonempt
   rw [← sum_bind_reindex hS ψ (fun C ↦ ∏ D ∈ C, cumulantMobiusWeight D.card) (fun hQ ↦
     sum_finpartition_prod_cumulantMobiusWeight hQ), Fintype.sum_sigma]; refine sum_congr rfl fun P _
     ↦ ?_; rw [← prod_coe_sort P.parts (fun I ↦ ringSetCumulant I ψ), prod_congr rfl fun I _ ↦
-    ringSetCumulant_def I.1 ψ, Fintype.prod_sum]; exact sum_congr rfl fun R' _ ↦ by
+    ringSetCumulant_def I.val ψ, Fintype.prod_sum]; exact sum_congr rfl fun R' _ ↦ by
     rw [prod_mul_distrib, show (∏ C ∈ (bindFwd ⟨P, R'⟩).2.parts, cumulantMobiusWeight C.card) = ∏ I
       : P.parts, cumulantMobiusWeight (R' I).parts.card from prod_image fun _ _ _ _ h ↦
       bindFwd_parts_inj P R' h, Int.cast_prod]
@@ -269,7 +280,8 @@ theorem ringSetCumulant_eq_of_forall_eq_sum_finpartition_prod {S : Finset α} {�
   rw [← sum_bind_reindex hA κ (fun C ↦ cumulantMobiusWeight C.card) (fun hQ ↦
     sum_finpartition_cumulantMobiusWeight hQ), ringSetCumulant_def, Fintype.sum_sigma]; refine
     sum_congr rfl fun P _ ↦ ?_; rw [← prod_coe_sort P.parts (fun I ↦ ψ I), prod_congr rfl fun I _ ↦
-    hψ I.1 ((P.le I.2).trans hAS) (P.nonempty_of_mem_parts I.2), Fintype.prod_sum, mul_sum]
+    hψ I.val ((P.le I.property).trans hAS)
+        (P.nonempty_of_mem_parts I.property), Fintype.prod_sum, mul_sum]
   exact sum_congr rfl fun R' _ ↦ by
     rw [show (bindFwd ⟨P, R'⟩).2.parts.card = P.parts.card by
       simp only [bindFwd]; rw [card_image_of_injective _ (bindFwd_parts_inj P R'), card_univ,
@@ -289,13 +301,14 @@ theorem ringSetCumulant_triple {a b c : α} (hab : a ≠ b) (hac : a ≠ c) (hbc
   set T := S₀.erase 0; have haS : (0 : Fin 3) ∈ S₀ := by decide
   have hrec := eq_sum_finpartition_prod_ringSetCumulant ⟨0, haS⟩ ψ₃; rw [← Equiv.sum_comp (fpIns
     haS).symm, Fintype.sum_sigma] at hrec
-  have hterm (K : T.powerset) : (∑ Q : Finpartition (T \ K.1), ∏ B ∈ ((fpIns haS).symm ⟨K,
-    Q⟩).parts, ringSetCumulant B ψ₃) = ringSetCumulant (insert 0 K.1) ψ₃ * if (T \ K.1).Nonempty
-    then ψ₃ (T \ K.1) else 1 := by
-    simp_rw [show ∀ Q : Finpartition (T \ K.1), ∏ B ∈ ((fpIns haS).symm ⟨K, Q⟩).parts,
-      ringSetCumulant B ψ₃ = ringSetCumulant (insert 0 K.1) ψ₃ * ∏ B ∈ Q.parts, ringSetCumulant B ψ₃
+  have hterm (K : T.powerset) : (∑ Q : Finpartition (T \ K.val), ∏ B ∈ ((fpIns haS).symm ⟨K,
+    Q⟩).parts, ringSetCumulant B ψ₃) = ringSetCumulant (insert 0 K.val) ψ₃ * if (T \ K.val).Nonempty
+    then ψ₃ (T \ K.val) else 1 := by
+    simp_rw [show ∀ Q : Finpartition (T \ K.val), ∏ B ∈ ((fpIns haS).symm ⟨K, Q⟩).parts,
+      ringSetCumulant B ψ₃ =
+          ringSetCumulant (insert 0 K.val) ψ₃ * ∏ B ∈ Q.parts, ringSetCumulant B ψ₃
       from fun Q ↦ prod_insert fun h ↦ (mem_erase.mp (mem_sdiff.mp (Q.le h (mem_insert_self 0
-      K.1))).1).1 rfl, ← mul_sum]
+      K.val))).1).1 rfl, ← mul_sum]
     split_ifs with hne; · rw [← eq_sum_finpartition_prod_ringSetCumulant hne ψ₃]
     rw [not_nonempty_iff_eq_empty.mp hne, fp_univ_emp]; simp
   rw [sum_congr rfl fun K _ ↦ hterm K, sum_coe_sort T.powerset (fun K ↦ ringSetCumulant (insert 0 K)
@@ -325,7 +338,7 @@ private def fpDisj {A₁ A₂ A : Finset α} (hdisj : Disjoint A₁ A₂) (hA : 
     sup_parts := by rw [sup_union, x.1.sup_parts, x.2.sup_parts, ← hA]
     bot_notMem := by simp [bot_eq_empty, x.1.empty_notMem_parts, x.2.empty_notMem_parts] },
     fun B hB ↦ (mem_union.mp hB).imp (x.1.le ·) (x.2.le ·)⟩
-  invFun P := (P.1.restrict (hA ▸ subset_union_left), P.1.restrict (hA ▸ subset_union_right))
+  invFun P := (P.val.restrict (hA ▸ subset_union_left), P.val.restrict (hA ▸ subset_union_right))
   left_inv x := Prod.ext (Finpartition.ext_of_part fun a ha ↦ by
       rw [Finpartition.part_restrict _ _ ha, Finpartition.part_eq_of_mem _ (mem_union_left _
         (x.1.part_mem.mpr ha)) (x.1.mem_part_self.mpr ha), inter_eq_left.mpr (x.1.part_subset a)])
@@ -334,12 +347,14 @@ private def fpDisj {A₁ A₂ A : Finset α} (hdisj : Disjoint A₁ A₂) (hA : 
         (x.2.part_mem.mpr ha)) (x.2.mem_part_self.mpr ha), inter_eq_left.mpr (x.2.part_subset a)])
   right_inv P := Subtype.ext (Finpartition.ext (Finset.ext fun B ↦ by
     simp only [mem_union, Finpartition.parts_restrict, mem_erase, mem_image, bot_eq_empty]; refine
-      ⟨fun h ↦ h.elim (fun ⟨hne, C, hC, hEq⟩ ↦ ?_) (fun ⟨hne, C, hC, hEq⟩ ↦ ?_), fun hB ↦ (P.2 B
-      hB).imp (fun h₁ ↦ ⟨P.1.ne_empty hB, B, hB, inter_eq_left.mpr h₁⟩) fun h₂ ↦ ⟨P.1.ne_empty hB,
+      ⟨fun h ↦ h.elim (fun ⟨hne, C, hC, hEq⟩ ↦ ?_) (fun ⟨hne, C, hC, hEq⟩ ↦ ?_), fun hB ↦
+          (P.property B
+      hB).imp (fun h₁ ↦ ⟨P.val.ne_empty hB, B, hB, inter_eq_left.mpr h₁⟩) fun h₂ ↦ ⟨P.val.ne_empty
+          hB,
       B, hB, inter_eq_left.mpr h₂⟩⟩
-    · exact (P.2 C hC).elim (fun h₁ ↦ (hEq ▸ inter_eq_left.mpr h₁) ▸ hC) fun h₂ ↦ absurd
+    · exact (P.property C hC).elim (fun h₁ ↦ (hEq ▸ inter_eq_left.mpr h₁) ▸ hC) fun h₂ ↦ absurd
         (hEq.symm.trans (disjoint_iff_inter_eq_empty.mp (hdisj.symm.mono_left h₂))) hne
-    · exact (P.2 C hC).elim (fun h₁ ↦ absurd (hEq.symm.trans (disjoint_iff_inter_eq_empty.mp
+    · exact (P.property C hC).elim (fun h₁ ↦ absurd (hEq.symm.trans (disjoint_iff_inter_eq_empty.mp
         (hdisj.mono_left h₁))) hne) fun h₂ ↦ (hEq ▸ inter_eq_left.mpr h₂) ▸ hC))
 
 theorem ringSetCumulant_eq_zero_of_mul_split {S S₁ S₂ : Finset α} (hdisj : Disjoint S₁ S₂) (hS₁ :
@@ -604,38 +619,42 @@ theorem complexJointCumulant_finsetSum [Fintype ι] [DecidableEq ι] (J : ι →
       complexJointCumulant_update_smul (mem_univ i₀), zero_mul]
   · push Not at hemp; rw [complexJointCumulant_eq_sum_finpartition]
     have hblock (B : Finset ι) (hB : B.Nonempty) : ∫ ω, (∏ i ∈ B, ∑ k ∈ J i, c i k * W i k ω) ∂μ = ∑
-      f : (i : B) → J i.1, (∏ i : B, c i.1 (f i).1) * ∫ ω, (∏ i : B, W i.1 (f i).1 ω) ∂μ := by
-      simp_rw [show ∀ ω, ∏ i ∈ B, ∑ k ∈ J i, c i k * W i k ω = ∑ f : (i : B) → J i.1, (∏ i : B, c
-        i.1 (f i).1) * ∏ i : B, W i.1 (f i).1 ω from fun _ ↦ by
-        rw [← prod_coe_sort B, prod_congr rfl fun i _ ↦ (sum_coe_sort (J i.1) _).symm,
+      f : (i : B) → J i.val, (∏ i : B, c i.val (f i).val) * ∫ ω, (∏ i : B, W i.val
+          (f i).val ω) ∂μ := by
+      simp_rw [show ∀ ω, ∏ i ∈ B, ∑ k ∈ J i, c i k * W i k ω = ∑ f : (i : B) → J i.val, (∏ i : B, c
+        i.val (f i).val) * ∏ i : B, W i.val (f i).val ω from fun _ ↦ by
+        rw [← prod_coe_sort B, prod_congr rfl fun i _ ↦ (sum_coe_sort (J i.val) _).symm,
           Fintype.prod_sum]; exact sum_congr rfl fun _ _ ↦ prod_mul_distrib]
       rw [integral_finsetSum _ fun f _ ↦ Integrable.const_mul (by
-        let ff (i : ι) : κ := if hi : i ∈ B then (f ⟨i, hi⟩).1 else (hemp i).choose
-        simp_rw [show ∀ ω, ∏ i : B, W i.1 (f i).1 ω = ∏ i ∈ B, W i (ff i) ω from fun _ ↦ by
-          rw [← prod_coe_sort B]; exact prod_congr rfl fun i _ ↦ by simp [ff, i.2]]
+        let ff (i : ι) : κ := if hi : i ∈ B then (f ⟨i, hi⟩).val else (hemp i).choose
+        simp_rw [show ∀ ω, ∏ i : B, W i.val (f i).val ω = ∏ i ∈ B, W i (ff i) ω from fun _ ↦ by
+          rw [← prod_coe_sort B]; exact prod_congr rfl fun i _ ↦ by simp [ff, i.property]]
         exact hW ff (Fintype.mem_piFinset.mpr fun i ↦ by
-          dsimp [ff]; split_ifs with hi; exacts [(f ⟨i, hi⟩).2, (hemp i).choose_spec]) B hB) _]
+          dsimp [ff]; split_ifs with hi; exacts [(f ⟨i, hi⟩).property,
+              (hemp i).choose_spec]) B hB) _]
       exact sum_congr rfl fun _ _ ↦ integral_const_mul _ _
     have hP (P : Finpartition (univ : Finset ι)) : ∏ B ∈ P.parts, ∫ ω, (∏ i ∈ B, ∑ k ∈ J i, c i k *
       W i k ω) ∂μ = ∑ f ∈ Fintype.piFinset J, (∏ i : ι, c i (f i)) * ∏ B ∈ P.parts, ∫ ω, (∏ i ∈ B, W
       i (f i) ω) ∂μ := by
-      rw [← prod_coe_sort P.parts, prod_congr rfl fun B _ ↦ hblock B.1 (P.nonempty_of_mem_parts
-        B.2), Fintype.prod_sum, ← sum_coe_sort (Fintype.piFinset J)]
-      let ePi : ((B : P.parts) → (i : B.1) → J i.1) ≃ {f // f ∈ Fintype.piFinset J} :=
+      rw [← prod_coe_sort P.parts, prod_congr rfl fun B _ ↦ hblock B.val (P.nonempty_of_mem_parts
+        B.property), Fintype.prod_sum, ← sum_coe_sort (Fintype.piFinset J)]
+      let ePi : ((B : P.parts) → (i : B.val) → J i.val) ≃ {f // f ∈ Fintype.piFinset J} :=
         { toFun := fun g ↦ ⟨fun i ↦ (g ⟨P.part i, P.part_mem.mpr (mem_univ i)⟩ ⟨i,
-            P.mem_part_self.mpr (mem_univ i)⟩).1, Fintype.mem_piFinset.mpr fun _ ↦ (g _ _).2⟩
-          invFun := fun f _ i ↦ ⟨f.1 i.1, Fintype.mem_piFinset.mp f.2 i.1⟩
+            P.mem_part_self.mpr (mem_univ i)⟩).val, Fintype.mem_piFinset.mpr fun _ ↦
+                (g _ _).property⟩
+          invFun := fun f _ i ↦ ⟨f.val i.val, Fintype.mem_piFinset.mp f.property i.val⟩
           left_inv := fun g ↦ funext fun ⟨B, hB⟩ ↦ funext fun ⟨i, hi⟩ ↦ Subtype.ext (by
-            change (g ⟨P.part i, _⟩ ⟨i, _⟩).1 = (g ⟨B, hB⟩ ⟨i, hi⟩).1
+            change (g ⟨P.part i, _⟩ ⟨i, _⟩).val = (g ⟨B, hB⟩ ⟨i, hi⟩).val
             cases P.part_eq_of_mem hB hi; rfl)
           right_inv := fun _ ↦ rfl }
       refine (Fintype.sum_equiv ePi.symm _ _ fun f ↦ ?_).symm; dsimp only [ePi,
         Equiv.coe_fn_symm_mk]; rw [prod_mul_distrib]; exact congrArg₂ (· * ·)
-        (by rw [prod_coe_sort P.parts (fun B ↦ ∏ i : B, c i.1 (f.1 i.1)), prod_congr rfl fun B _ ↦
-              prod_coe_sort B (fun i ↦ c i (f.1 i))]
-            exact (congrArg (∏ i ∈ ·, c i (f.1 i)) P.biUnion_parts.symm).trans (prod_biUnion
+        (by rw [prod_coe_sort P.parts (fun B ↦ ∏ i : B, c i.val
+            (f.val i.val)), prod_congr rfl fun B _ ↦
+              prod_coe_sort B (fun i ↦ c i (f.val i))]
+            exact (congrArg (∏ i ∈ ·, c i (f.val i)) P.biUnion_parts.symm).trans (prod_biUnion
               P.disjoint))
-        (by rw [prod_coe_sort P.parts (fun B ↦ ∫ ω, (∏ i : B, W i.1 (f.1 i.1) ω) ∂μ)]
+        (by rw [prod_coe_sort P.parts (fun B ↦ ∫ ω, (∏ i : B, W i.val (f.val i.val) ω) ∂μ)]
             exact prod_congr rfl fun B _ ↦ integral_congr_ae (ae_of_all _ fun _ ↦ (prod_coe_sort B
               _).symm))
     simp_rw [hP, mul_sum]; rw [sum_comm]; exact sum_congr rfl fun _ _ ↦ by
@@ -651,20 +670,22 @@ theorem complexJointCumulant_finsetSum_of_memLp [Fintype ι] [DecidableEq ι] {�
 
 theorem complexJointCumulant_eq_zero_of_indepFun [DecidableEq ι] {μ : Measure Ω} {S S₁ S₂ : Finset
   ι} {Z : ι → Ω → ℂ} (hdisj : Disjoint S₁ S₂) (hS₁ : S₁.Nonempty) (hS₂ : S₂.Nonempty) (hS : S₁ ∪ S₂
-  = S) (hmeas : ∀ i ∈ S, AEStronglyMeasurable (Z i) μ) (hindep : IndepFun (fun ω (i : S₁) ↦ Z i.1 ω)
-  (fun ω (j : S₂) ↦ Z j.1 ω) μ) : complexJointCumulant S Z μ = 0 := by
+  = S) (hmeas : ∀ i ∈ S, AEStronglyMeasurable (Z i) μ) (hindep : IndepFun (fun ω
+      (i : S₁) ↦ Z i.val ω)
+  (fun ω (j : S₂) ↦ Z j.val ω) μ) : complexJointCumulant S Z μ = 0 := by
   refine ringSetCumulant_eq_zero_of_mul_split hdisj hS₁ hS₂ hS fun B hBS hB₁ hB₂ ↦ ?_; rw
     [complexJointMomentSetFun_of_nonempty (hB₁.mono inter_subset_left),
     complexJointMomentSetFun_of_nonempty hB₁, complexJointMomentSetFun_of_nonempty hB₂]; let f₁ :
-    (S₁ → ℂ) → ℂ := fun u ↦ ∏ i ∈ (B ∩ S₁).attach, u ⟨i.1, (mem_inter.mp i.2).2⟩; let f₂ : (S₂ → ℂ)
-    → ℂ := fun v ↦ ∏ j ∈ (B ∩ S₂).attach, v ⟨j.1, (mem_inter.mp j.2).2⟩
-  simp_rw [show ∀ ω, ∏ i ∈ B, Z i ω = f₁ (fun i : S₁ ↦ Z i.1 ω) * f₂ (fun j : S₂ ↦ Z j.1 ω) from
+    (S₁ → ℂ) → ℂ :=
+        fun u ↦ ∏ i ∈ (B ∩ S₁).attach, u ⟨i.val, (mem_inter.mp i.property).2⟩; let f₂ : (S₂ → ℂ)
+    → ℂ := fun v ↦ ∏ j ∈ (B ∩ S₂).attach, v ⟨j.val, (mem_inter.mp j.property).2⟩
+  simp_rw [show ∀ ω, ∏ i ∈ B, Z i ω = f₁ (fun i : S₁ ↦ Z i.val ω) * f₂ (fun j : S₂ ↦ Z j.val ω) from
     fun ω ↦ by rw [show B = (B ∩ S₁) ∪ (B ∩ S₂) by rw [← inter_union_distrib_left, hS,
       inter_eq_left.mpr hBS], prod_union (hdisj.mono inter_subset_right inter_subset_right),
       ← prod_attach (B ∩ S₁) (Z · ω), ← prod_attach (B ∩ S₂) (Z · ω)]]
-  rw [hindep.integral_fun_comp_mul_comp (AEMeasurable.of_eval fun i ↦ (hmeas i.1 (hS ▸
-    mem_union_left S₂ i.2)).aemeasurable) (AEMeasurable.of_eval fun j ↦ (hmeas j.1 (hS ▸
-    mem_union_right S₁ j.2)).aemeasurable) (by fun_prop : Continuous f₁).aestronglyMeasurable
+  rw [hindep.integral_fun_comp_mul_comp (AEMeasurable.of_eval fun i ↦ (hmeas i.val (hS ▸
+    mem_union_left S₂ i.property)).aemeasurable) (AEMeasurable.of_eval fun j ↦ (hmeas j.val (hS ▸
+    mem_union_right S₁ j.property)).aemeasurable) (by fun_prop : Continuous f₁).aestronglyMeasurable
     (by fun_prop : Continuous f₂).aestronglyMeasurable]; exact congrArg₂ (· * ·) (integral_congr_ae
     (ae_of_all _ fun ω ↦ prod_attach (B ∩ S₁) (Z · ω))) (integral_congr_ae (ae_of_all _ fun ω ↦
     prod_attach (B ∩ S₂) (Z · ω)))
@@ -681,10 +702,11 @@ theorem complexJointCumulant_eq_zero_of_iIndepFun {γ : Type*} {E : γ → Type*
     mem_filter.mpr ⟨hj₀, hij.symm⟩⟩ (filter_union_filter_not_eq (fun i ↦ idx i = idx i₀) S) (fun i
     hi ↦ ((hf_meas i hi).comp_aemeasurable (hε_meas (idx i))).aestronglyMeasurable)
     ((iIndepFun.indepFun_set₀ (Set.disjoint_left.mpr fun _ h₁ h₂ ↦ h₂ h₁ : Disjoint {g | g = idx
-    i₀} {g | g ≠ idx i₀}) hε_indep hε_meas).comp (Measurable.of_eval fun i : S₁ ↦ (hf_meas i.1
-    (mem_filter.mp i.2).1).comp (measurable_pi_apply (⟨idx i.1, (mem_filter.mp i.2).2⟩ : {g | g =
-    idx i₀}))) (Measurable.of_eval fun j : S₂ ↦ (hf_meas j.1 (mem_filter.mp j.2).1).comp
-    (measurable_pi_apply (⟨idx j.1, (mem_filter.mp j.2).2⟩ : {g | g ≠ idx i₀}))))
+    i₀} {g | g ≠ idx i₀}) hε_indep hε_meas).comp (Measurable.of_eval fun i : S₁ ↦ (hf_meas i.val
+    (mem_filter.mp i.property).1).comp (measurable_pi_apply (⟨idx i.val,
+        (mem_filter.mp i.property).2⟩ : {g | g =
+    idx i₀}))) (Measurable.of_eval fun j : S₂ ↦ (hf_meas j.val (mem_filter.mp j.property).1).comp
+    (measurable_pi_apply (⟨idx j.val, (mem_filter.mp j.property).2⟩ : {g | g ≠ idx i₀}))))
 
 theorem complexJointCumulant_eq_zero_of_const [DecidableEq ι] {μ : Measure Ω} [IsProbabilityMeasure
   μ] {S : Finset ι} (hcard : 2 ≤ S.card) {i₀ : ι} (hi₀ : i₀ ∈ S) (Z : ι → Ω → ℂ) (c : ℂ) (hconst : Z
@@ -737,24 +759,26 @@ instance instDecidablePredIsIndecomposablePartition {S : Finset α} (ρ : Finpar
 
 /-- The **row-communication simple graph** on `ρ.parts` induced by `ν : Finpartition S`. -/
 def partitionRowGraph {S : Finset α} (ρ ν : Finpartition S) : SimpleGraph ρ.parts where
-  Adj r₁ r₂ := r₁ ≠ r₂ ∧ ∃ B ∈ ν.parts, (B ∩ r₁.1).Nonempty ∧ (B ∩ r₂.1).Nonempty
+  Adj r₁ r₂ := r₁ ≠ r₂ ∧ ∃ B ∈ ν.parts, (B ∩ r₁.val).Nonempty ∧ (B ∩ r₂.val).Nonempty
   symm := ⟨fun _ _ ⟨hne, B, hB, h₁, h₂⟩ ↦ ⟨hne.symm, B, hB, h₂, h₁⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
 
 @[simp, grind =] theorem partitionRowGraph_adj {S : Finset α} (ρ ν : Finpartition S) (r₁ r₂ :
-  ρ.parts) : (partitionRowGraph ρ ν).Adj r₁ r₂ ↔ r₁ ≠ r₂ ∧ ∃ B ∈ ν.parts, (B ∩ r₁.1).Nonempty ∧ (B ∩
-  r₂.1).Nonempty := Iff.rfl
+  ρ.parts) : (partitionRowGraph ρ ν).Adj r₁ r₂ ↔
+      r₁ ≠ r₂ ∧ ∃ B ∈ ν.parts, (B ∩ r₁.val).Nonempty ∧ (B ∩
+  r₂.val).Nonempty := Iff.rfl
 
 private lemma exists_cross {S : Finset α} {ρ ν : Finpartition S} {E : Finset (Finset α)} (hE : E ⊆
-  ρ.parts) {u v : ρ.parts} (h : (partitionRowGraph ρ ν).Reachable u v) (hu : u.1 ∈ E) (hv : v.1 ∉ E)
+  ρ.parts) {u v : ρ.parts} (h : (partitionRowGraph ρ ν).Reachable u v) (hu : u.val ∈ E)
+      (hv : v.val ∉ E)
   : ∃ B ∈ ν.parts, (B ∩ E.sup id).Nonempty ∧ (B \ E.sup id).Nonempty := by
   obtain ⟨w⟩ := h; induction w with
   | nil => exact absurd hu hv
   | @cons u w v hadj _ ih =>
-    by_cases hw : w.1 ∈ E; · exact ih hw hv
+    by_cases hw : w.val ∈ E; · exact ih hw hv
     obtain ⟨_, B, hB, ⟨x, hx⟩, ⟨y, hy⟩⟩ := hadj; exact ⟨B, hB, ⟨x, mem_inter.mpr ⟨(mem_inter.mp
-      hx).1, mem_sup.mpr ⟨u.1, hu, (mem_inter.mp hx).2⟩⟩⟩, ⟨y, mem_sdiff.mpr ⟨(mem_inter.mp hy).1,
-      fun hyU ↦ by obtain ⟨R, hRE, hyR⟩ := mem_sup.mp hyU; exact hw ((ρ.eq_of_mem_parts w.2
+      hx).1, mem_sup.mpr ⟨u.val, hu, (mem_inter.mp hx).2⟩⟩⟩, ⟨y, mem_sdiff.mpr ⟨(mem_inter.mp hy).1,
+      fun hyU ↦ by obtain ⟨R, hRE, hyR⟩ := mem_sup.mp hyU; exact hw ((ρ.eq_of_mem_parts w.property
         (hE hRE) (mem_inter.mp hy).2 hyR) ▸ hRE)⟩⟩⟩
 
 theorem isIndecomposablePartition_iff_connected_partitionRowGraph {S : Finset α} (hS : S.Nonempty)
@@ -763,17 +787,18 @@ theorem isIndecomposablePartition_iff_connected_partitionRowGraph {S : Finset α
   have : Nonempty ρ.parts := (ρ.parts_nonempty hS.ne_empty).coe_sort; refine ⟨fun hind ↦
     SimpleGraph.Connected.mk fun r₀ r₁ ↦ ?_, fun hconn E hEss ⟨R₀, hR₀E⟩ ↦ ?_⟩
   · let E := (univ.filter fun r : ρ.parts ↦ (partitionRowGraph ρ ν).Reachable r₀ r).image
-      Subtype.val; have hr₀E : r₀.1 ∈ E := mem_image.mpr ⟨r₀, mem_filter.mpr ⟨mem_univ _, .refl r₀⟩,
+      Subtype.val; have hr₀E : r₀.val ∈ E :=
+          mem_image.mpr ⟨r₀, mem_filter.mpr ⟨mem_univ _, .refl r₀⟩,
       rfl⟩; by_contra hnot
-    have hr₁nE : r₁.1 ∉ E := fun h ↦ by
+    have hr₁nE : r₁.val ∉ E := fun h ↦ by
       obtain ⟨r, hr, hEq⟩ := mem_image.mp h; exact hnot ((Subtype.ext hEq) ▸ (mem_filter.mp hr).2)
     obtain ⟨B, hB, ⟨x, hx⟩, ⟨y, hy⟩⟩ := hind E (Finset.ssubset_iff_subset_ne.mpr
-      ⟨fun _ hR ↦ by obtain ⟨r, _, rfl⟩ := mem_image.mp hR; exact r.2,
-       fun hEq ↦ hr₁nE (hEq.symm ▸ r₁.2)⟩) ⟨r₀.1, hr₀E⟩
+      ⟨fun _ hR ↦ by obtain ⟨r, _, rfl⟩ := mem_image.mp hR; exact r.property,
+       fun hEq ↦ hr₁nE (hEq.symm ▸ r₁.property)⟩) ⟨r₀.val, hr₀E⟩
     obtain ⟨Rx, hRxE, hxRx⟩ := mem_sup.mp (mem_inter.mp hx).2; obtain ⟨rx, hrx, rfl⟩ := mem_image.mp
       hRxE; have hyS : y ∈ S := ν.le hB (mem_sdiff.mp hy).1; let ry : ρ.parts := ⟨ρ.part y,
-      ρ.part_mem.mpr hyS⟩; have hryNotE : ry.1 ∉ E := fun h ↦ (mem_sdiff.mp hy).2 (mem_sup.mpr
-      ⟨ry.1, h, ρ.mem_part_self.mpr hyS⟩); exact hryNotE (mem_image.mpr ⟨ry, mem_filter.mpr
+      ρ.part_mem.mpr hyS⟩; have hryNotE : ry.val ∉ E := fun h ↦ (mem_sdiff.mp hy).2 (mem_sup.mpr
+      ⟨ry.val, h, ρ.mem_part_self.mpr hyS⟩); exact hryNotE (mem_image.mpr ⟨ry, mem_filter.mpr
       ⟨mem_univ _, (mem_filter.mp hrx).2.trans (SimpleGraph.Adj.reachable ⟨fun hEq ↦ hryNotE (hEq ▸
       hRxE), B, hB, ⟨x, mem_inter.mpr ⟨(mem_inter.mp hx).1, hxRx⟩⟩, ⟨y, mem_inter.mpr ⟨(mem_sdiff.mp
       hy).1, ρ.mem_part_self.mpr hyS⟩⟩⟩)⟩, rfl⟩)
@@ -824,15 +849,16 @@ theorem finpartitionJoin_le {S : Finset α} {ρ ν σ : Finpartition S} (hρ : �
     (finpartitionJoin ρ ν).le hC hxC; refine ⟨σ.part x, σ.part_mem.mpr hxS, fun y hyC ↦ ?_⟩; have
     hyS : y ∈ S := (finpartitionJoin ρ ν).le hC hyC; have hreach := (join_part_iff ρ ν hxS hyS).mp
     (((finpartitionJoin ρ ν).part_eq_of_mem hC hxC).symm ▸ hyC)
-  have hrow : ∀ {u v : ρ.parts}, (partitionRowGraph ρ ν).Reachable u v → ∀ a ∈ u.1, ∀ b ∈ v.1,
+  have hrow : ∀ {u v : ρ.parts}, (partitionRowGraph ρ ν).Reachable u v → ∀ a ∈ u.val, ∀ b ∈ v.val,
     σ.part a = σ.part b := by
     intro u v ⟨w⟩; induction w with
     | @nil u =>
-      intro a ha b hb; obtain ⟨D, hD, huD⟩ := hρ u.2; exact (σ.part_eq_of_mem hD (huD ha)).trans
+      intro a ha b hb; obtain ⟨D, hD, huD⟩ :=
+          hρ u.property; exact (σ.part_eq_of_mem hD (huD ha)).trans
         (σ.part_eq_of_mem hD (huD hb)).symm
     | @cons u w v hadj _ ih =>
       intro a ha b hb; obtain ⟨_, B, hB, ⟨p, hp⟩, ⟨q, hq⟩⟩ := hadj; obtain ⟨D₁, hD₁, huD₁⟩ := hρ
-        u.2; obtain ⟨D₂, hD₂, hBD₂⟩ := hν hB; exact (((σ.part_eq_of_mem hD₁ (huD₁ ha)).trans
+        u.property; obtain ⟨D₂, hD₂, hBD₂⟩ := hν hB; exact (((σ.part_eq_of_mem hD₁ (huD₁ ha)).trans
         (σ.part_eq_of_mem hD₁ (huD₁ (mem_inter.mp hp).2)).symm).trans ((σ.part_eq_of_mem hD₂ (hBD₂
         (mem_inter.mp hp).1)).trans (σ.part_eq_of_mem hD₂ (hBD₂ (mem_inter.mp hq).1)).symm)).trans
         (ih q (mem_inter.mp hq).2 b hb)
@@ -854,12 +880,15 @@ theorem isIndecomposablePartition_iff_finpartitionJoin_eq_top {S : Finset α} (�
         hyS ↦ (join_part_iff ρ ν hxS hyS).mpr (hconn ⟨ρ.part x, ρ.part_mem.mpr hxS⟩ ⟨ρ.part y,
         ρ.part_mem.mpr hyS⟩)⟩
     · have : Nonempty ρ.parts := (ρ.parts_nonempty hS.ne_empty).coe_sort; refine
-        SimpleGraph.Connected.mk fun r₁ r₂ ↦ ?_; obtain ⟨x, hxr₁⟩ := ρ.nonempty_of_mem_parts r₁.2;
-        obtain ⟨y, hyr₂⟩ := ρ.nonempty_of_mem_parts r₂.2; have hxS : x ∈ S := ρ.le r₁.2 hxr₁; have
-        hyS : y ∈ S := ρ.le r₂.2 hyr₂; have hreach := (join_part_iff ρ ν hxS hyS).mp
+        SimpleGraph.Connected.mk fun r₁ r₂ ↦ ?_; obtain ⟨x, hxr₁⟩ :=
+            ρ.nonempty_of_mem_parts r₁.property;
+        obtain ⟨y, hyr₂⟩ := ρ.nonempty_of_mem_parts r₂.property; have hxS : x ∈ S :=
+            ρ.le r₁.property hxr₁; have
+        hyS : y ∈ S := ρ.le r₂.property hyr₂; have hreach := (join_part_iff ρ ν hxS hyS).mp
         (by rw [htop, Finpartition.part_top hxS]; exact hyS); rwa [show (⟨ρ.part x, ρ.part_mem.mpr
-        hxS⟩ : ρ.parts) = r₁ from Subtype.ext (ρ.part_eq_of_mem r₁.2 hxr₁), show (⟨ρ.part y,
-        ρ.part_mem.mpr hyS⟩ : ρ.parts) = r₂ from Subtype.ext (ρ.part_eq_of_mem r₂.2 hyr₂)] at hreach
+        hxS⟩ : ρ.parts) = r₁ from Subtype.ext (ρ.part_eq_of_mem r₁.property hxr₁), show (⟨ρ.part y,
+        ρ.part_mem.mpr hyS⟩ : ρ.parts) =
+            r₂ from Subtype.ext (ρ.part_eq_of_mem r₂.property hyr₂)] at hreach
   · obtain rfl : S = ∅ := not_nonempty_iff_eq_empty.mp hS; exact ⟨fun _ ↦ (fp_emp _).trans (fp_emp
       ⊤).symm, fun _ E hEss hEne ↦ absurd (subset_empty.mp ((Finpartition.parts_eq_empty_iff.mpr rfl
       : ρ.parts = ∅) ▸ hEss.subset)) hEne.ne_empty⟩
@@ -891,54 +920,64 @@ private lemma sup_disj {S : Finset α} (ρ : Finpartition S) {E F₁ F₂ : Fins
     ▸ hR₂)) hx₁ hx₂
 
 private noncomputable def decompFwd {S : Finset α} (ρ : Finpartition S) {E : Finset (Finset α)}
-    (hE : E ⊆ ρ.parts) : (τ : Finpartition E) × ((F : τ.parts) → IndecSub ρ ((τ.le F.2).trans hE)) →
+    (hE : E ⊆ ρ.parts) : (τ : Finpartition E) × ((F : τ.parts) →
+        IndecSub ρ ((τ.le F.property).trans hE)) →
     Finpartition (E.sup id) := fun ⟨τ, νf⟩ ↦
   let hdisj : τ.parts.SupIndep (fun F ↦ F.sup id) := supIndep_iff_pairwiseDisjoint.mpr fun F₁ h₁ F₂
     h₂ hne ↦ sup_disj ρ hE (τ.le h₁) (τ.le h₂) (τ.disjoint h₁ h₂ hne)
-  (Finpartition.combine (fun F : τ.parts ↦ (νf F).1) hdisj.attach).copy (by
+  (Finpartition.combine (fun F : τ.parts ↦ (νf F).val) hdisj.attach).copy (by
     rw [sup_attach (f := fun F : Finset (Finset α) ↦ F.sup id), ← sup_biUnion, ← sup_eq_biUnion]
     change (τ.parts.sup id).sup id = E.sup id; rw [τ.sup_parts])
 
 private lemma mem_decompFwd {S : Finset α} {ρ : Finpartition S} {E : Finset (Finset α)} (hE : E ⊆
-  ρ.parts) {τ : Finpartition E} {νf : (F : τ.parts) → IndecSub ρ ((τ.le F.2).trans hE)} {B : Finset
-  α} : B ∈ (decompFwd ρ hE ⟨τ, νf⟩).parts ↔ ∃ F, ∃ hF : F ∈ τ.parts, B ∈ (νf ⟨F, hF⟩).1.parts := by
+  ρ.parts) {τ : Finpartition E} {νf : (F : τ.parts) →
+      IndecSub ρ ((τ.le F.property).trans hE)} {B : Finset
+  α} : B ∈ (decompFwd ρ hE ⟨τ, νf⟩).parts ↔
+      ∃ F, ∃ hF : F ∈ τ.parts, B ∈ (νf ⟨F, hF⟩).val.parts := by
   simp [decompFwd, Finpartition.combine_parts]
 
 private lemma decompFwd_bijective {S : Finset α} (ρ : Finpartition S) {E : Finset (Finset α)} (hE :
   E ⊆ ρ.parts) : Function.Bijective (decompFwd ρ hE) := by
   classical
   refine ⟨fun ⟨τ₁, νf₁⟩ ⟨τ₂, νf₂⟩ hEq ↦ ?_, fun ν ↦ ?_⟩
-  · have hle {τa τb : Finpartition E} {νa : (F : τa.parts) → IndecSub ρ ((τa.le F.2).trans hE)} {νb
-      : (G : τb.parts) → IndecSub ρ ((τb.le G.2).trans hE)} (h : decompFwd ρ hE ⟨τa, νa⟩ = decompFwd
+  · have hle {τa τb : Finpartition E} {νa : (F : τa.parts) →
+      IndecSub ρ ((τa.le F.property).trans hE)} {νb
+      : (G : τb.parts) →
+          IndecSub ρ ((τb.le G.property).trans hE)} (h : decompFwd ρ hE ⟨τa, νa⟩ = decompFwd
       ρ hE ⟨τb, νb⟩) : τa ≤ τb := fun F hF ↦ by
       obtain ⟨R₀, hR₀F⟩ := τa.nonempty_of_mem_parts hF; have hR₀E : R₀ ∈ E := τa.le hF hR₀F; let G₀
         := τb.part R₀; have hG₀ : G₀ ∈ τb.parts := τb.part_mem.mpr hR₀E; refine ⟨G₀, hG₀, ?_⟩;
-        by_contra hnot; obtain ⟨B, hB, ⟨x, hx⟩, ⟨y, hy⟩⟩ := (νa ⟨F, hF⟩).2 (F ∩ G₀)
+        by_contra hnot; obtain ⟨B, hB, ⟨x, hx⟩, ⟨y, hy⟩⟩ := (νa ⟨F, hF⟩).property (F ∩ G₀)
         (Finset.ssubset_iff_subset_ne.mpr ⟨inter_subset_left, fun hI ↦ hnot (inter_eq_left.mp hI)⟩)
         ⟨R₀, mem_inter.mpr ⟨hR₀F, τb.mem_part_self.mpr hR₀E⟩⟩; obtain ⟨G', hG', hBG'⟩ :=
         (mem_decompFwd hE).mp (h ▸ (mem_decompFwd hE).mpr ⟨F, hF, hB⟩ : B ∈ (decompFwd ρ hE ⟨τb,
         νb⟩).parts); obtain rfl : G' = G₀ := by_contra fun hne ↦ disjoint_left.mp (sup_disj ρ hE
-        (τb.le hG') (τb.le hG₀) (τb.disjoint hG' hG₀ hne)) ((νb ⟨G', hG'⟩).1.le hBG' (mem_inter.mp
+        (τb.le hG') (τb.le hG₀) (τb.disjoint hG' hG₀ hne)) ((νb ⟨G', hG'⟩).val.le hBG' (mem_inter.mp
         hx).1) (sup_mono (f := (id : Finset α → Finset α)) inter_subset_right (mem_inter.mp hx).2);
-        obtain ⟨R₁, hR₁F, hyR₁⟩ := mem_sup.mp ((νa ⟨F, hF⟩).1.le hB (mem_sdiff.mp hy).1); obtain
-        ⟨R₂, hR₂G, hyR₂⟩ := mem_sup.mp ((νb ⟨_, hG'⟩).1.le hBG' (mem_sdiff.mp hy).1); obtain rfl :=
+        obtain ⟨R₁, hR₁F, hyR₁⟩ := mem_sup.mp ((νa ⟨F, hF⟩).val.le hB (mem_sdiff.mp hy).1); obtain
+        ⟨R₂, hR₂G, hyR₂⟩ :=
+            mem_sup.mp ((νb ⟨_, hG'⟩).val.le hBG' (mem_sdiff.mp hy).1); obtain rfl :=
         ρ.eq_of_mem_parts (hE (τa.le hF hR₁F)) (hE (τb.le hG' hR₂G)) hyR₁ hyR₂; exact (mem_sdiff.mp
         hy).2 (mem_sup.mpr ⟨R₁, mem_inter.mpr ⟨hR₁F, hR₂G⟩, hyR₁⟩)
     obtain rfl : τ₁ = τ₂ := le_antisymm (hle hEq) (hle hEq.symm); refine Sigma.ext rfl (heq_of_eq
       (funext fun F ↦ Subtype.ext (Finpartition.ext (Finset.ext fun B ↦ ?_))))
-    have hmem (νf : (G : τ₁.parts) → IndecSub ρ ((τ₁.le G.2).trans hE)) : B ∈ (νf F).1.parts ↔ B ∈
-      (decompFwd ρ hE ⟨τ₁, νf⟩).parts ∧ B ⊆ F.1.sup id := by
-      rw [mem_decompFwd]; refine ⟨fun hB ↦ ⟨⟨F.1, F.2, hB⟩, (νf F).1.le hB⟩, fun ⟨⟨G, hG, hBG⟩, hBF⟩
-        ↦ ?_⟩; obtain rfl : G = F.1 := by_contra fun hne ↦ ((νf ⟨G, hG⟩).1.nonempty_of_mem_parts
+    have hmem (νf : (G : τ₁.parts) →
+        IndecSub ρ ((τ₁.le G.property).trans hE)) : B ∈ (νf F).val.parts ↔ B ∈
+      (decompFwd ρ hE ⟨τ₁, νf⟩).parts ∧ B ⊆ F.val.sup id := by
+      rw [mem_decompFwd]; refine ⟨fun hB ↦ ⟨⟨F.val, F.property, hB⟩,
+          (νf F).val.le hB⟩, fun ⟨⟨G, hG, hBG⟩, hBF⟩
+        ↦ ?_⟩; obtain rfl : G = F.val := by_contra fun hne ↦ ((νf ⟨G, hG⟩).val.nonempty_of_mem_parts
         hBG).ne_empty (subset_empty.mp (disjoint_iff_inter_eq_empty.mp (sup_disj ρ hE (τ₁.le hG)
-        (τ₁.le F.2) (τ₁.disjoint hG F.2 hne)) ▸ subset_inter ((νf ⟨G, hG⟩).1.le hBG) hBF)); exact
+        (τ₁.le F.property) (τ₁.disjoint hG F.property hne)) ▸ subset_inter
+            ((νf ⟨G, hG⟩).val.le hBG) hBF)); exact
         hBG
     rw [hmem νf₁, hmem νf₂, hEq]
   · set ρ₀ := ρ.ofSubset hE rfl; let τ : Finpartition E := Finpartition.ofSetSetoid (reachSetoid E
       (partitionRowGraph ρ₀ ν) fun R hR ↦ ⟨R, hR⟩) E
-    have hτ_mem {F} (hF : F ∈ τ.parts) {r₁ r₂ : ρ₀.parts} (h₁ : r₁.1 ∈ F) : r₂.1 ∈ F ↔
+    have hτ_mem {F} (hF : F ∈ τ.parts) {r₁ r₂ : ρ₀.parts} (h₁ : r₁.val ∈ F) : r₂.val ∈ F ↔
       (partitionRowGraph ρ₀ ν).Reachable r₁ r₂ := by
-      have hr₁E : r₁.1 ∈ E := r₁.2; have hr₂E : r₂.1 ∈ E := r₂.2; rw [← τ.part_eq_of_mem hF h₁];
+      have hr₁E : r₁.val ∈ E := r₁.property; have hr₂E : r₂.val ∈ E :=
+          r₂.property; rw [← τ.part_eq_of_mem hF h₁];
         simp [τ, reachSetoid, Finpartition.mem_part_ofSetSetoid_iff_rel, hr₁E, hr₂E]
     have hB_in_F {B} (hB : B ∈ ν.parts) {F} (hF : F ∈ τ.parts) (hm : (B ∩ F.sup id).Nonempty) : B ⊆
       F.sup id := fun y hyB ↦ by
@@ -948,19 +987,22 @@ private lemma decompFwd_bijective {S : Finset α} (ρ : Finpartition S) {E : Fin
       by_cases hEq : (⟨Rx, τ.le hF hRxF⟩ : ρ₀.parts) = ⟨Ry, hRyE⟩; · rw [hEq]
       exact SimpleGraph.Adj.reachable ⟨hEq, B, hB, ⟨x, mem_inter.mpr ⟨(mem_inter.mp hx).1, hxRx⟩⟩,
         ⟨y, mem_inter.mpr ⟨hyB, hyRy⟩⟩⟩
-    let νf : (F : τ.parts) → IndecSub ρ ((τ.le F.2).trans hE) := fun F ↦ ⟨ν.ofSubset (filter_subset
-      (· ⊆ F.1.sup id) ν.parts) (Finset.ext fun x ↦
+    let νf : (F : τ.parts) → IndecSub ρ ((τ.le F.property).trans hE) :=
+        fun F ↦ ⟨ν.ofSubset (filter_subset
+      (· ⊆ F.val.sup id) ν.parts) (Finset.ext fun x ↦
         ⟨fun hx ↦ by obtain ⟨B, hB, hxB⟩ := mem_sup.mp hx; exact (mem_filter.mp hB).2 hxB,
          fun hxF ↦ by
-          have hxU : x ∈ E.sup id := (sup_mono (f := id) (τ.le F.2)) hxF
+          have hxU : x ∈ E.sup id := (sup_mono (f := id) (τ.le F.property)) hxF
           exact mem_sup.mpr ⟨ν.part x, mem_filter.mpr ⟨ν.part_mem.mpr hxU, hB_in_F (ν.part_mem.mpr
-            hxU) F.2 ⟨x, mem_inter.mpr ⟨ν.mem_part_self.mpr hxU, hxF⟩⟩⟩, ν.mem_part_self.mpr hxU⟩⟩),
+            hxU) F.property ⟨x, mem_inter.mpr ⟨ν.mem_part_self.mpr hxU, hxF⟩⟩⟩,
+                ν.mem_part_self.mpr hxU⟩⟩),
        fun E' hE'ss ⟨R₀, hR₀⟩ ↦ by
         rw [Finpartition.ofSubset_parts] at hE'ss; obtain ⟨R₁, hR₁F, hR₁nE'⟩ := exists_of_ssubset
           hE'ss; obtain ⟨B, hB, ⟨x, hx⟩, h2⟩ := exists_cross (show E' ⊆ ρ₀.parts from
-          hE'ss.subset.trans (τ.le F.2)) ((hτ_mem (r₁ := ⟨R₀, τ.le F.2 (hE'ss.subset hR₀)⟩) (r₂ :=
-          ⟨R₁, τ.le F.2 hR₁F⟩) F.2 (hE'ss.subset hR₀)).mp hR₁F) hR₀ hR₁nE'
-        exact ⟨B, mem_filter.mpr ⟨hB, hB_in_F hB F.2 ⟨x, mem_inter.mpr ⟨(mem_inter.mp hx).1,
+          hE'ss.subset.trans (τ.le F.property)) ((hτ_mem (r₁ :=
+              ⟨R₀, τ.le F.property (hE'ss.subset hR₀)⟩) (r₂ :=
+          ⟨R₁, τ.le F.property hR₁F⟩) F.property (hE'ss.subset hR₀)).mp hR₁F) hR₀ hR₁nE'
+        exact ⟨B, mem_filter.mpr ⟨hB, hB_in_F hB F.property ⟨x, mem_inter.mpr ⟨(mem_inter.mp hx).1,
           sup_mono (f := id) hE'ss.subset (mem_inter.mp hx).2⟩⟩⟩, ⟨x, hx⟩, h2⟩⟩
     refine ⟨⟨τ, νf⟩, Finpartition.ext (Finset.ext fun B ↦ ?_)⟩; simp only [mem_decompFwd, νf,
       Finpartition.ofSubset_parts, mem_filter]; refine ⟨fun ⟨_, _, hB, _⟩ ↦ hB, fun hB ↦ ?_⟩; obtain
@@ -985,21 +1027,25 @@ theorem ringSetCumulant_rowAgg_eq_sum_indecomposable [CommRing R] {S : Finset α
     ⟨R₀, hR₀E, hx₀⟩⟩ ψ, ← Fintype.sum_bijective (decompFwd ρ hE) (decompFwd_bijective ρ hE) _ _ fun
     _ ↦ rfl, Fintype.sum_sigma]; refine sum_congr rfl fun τ _ ↦ ?_
   rw [sum_congr rfl fun νf _ ↦ show ∏ B ∈ (decompFwd ρ hE ⟨τ, νf⟩).parts, ringSetCumulant B ψ = ∏ F
-    : τ.parts, ∏ B ∈ (νf F).1.parts, ringSetCumulant B ψ by
+    : τ.parts, ∏ B ∈ (νf F).val.parts, ringSetCumulant B ψ by
       simp only [decompFwd, Finpartition.copy_parts, Finpartition.combine_parts]; rw [prod_biUnion
-        fun F₁ _ F₂ _ hne ↦ disjoint_left.mpr fun B h₁ h₂ ↦ ((νf F₁).1.nonempty_of_mem_parts
-        h₁).ne_empty (subset_empty.mp (disjoint_iff_inter_eq_empty.mp (sup_disj ρ hE (τ.le F₁.2)
-        (τ.le F₂.2) (τ.disjoint F₁.2 F₂.2 (Subtype.coe_ne_coe.mpr hne))) ▸ subset_inter ((νf
-        F₁).1.le h₁) ((νf F₂).1.le h₂))), univ_eq_attach],
-    ← prod_coe_sort τ.parts Λ, prod_congr rfl fun F _ ↦ show Λ F.1 = ∑ ν : IndecSub ρ ((τ.le
-      F.2).trans hE), ∏ B ∈ ν.1.parts, ringSetCumulant B ψ by
-      dsimp only [Λ]; rw [dite_eq_left ((τ.le F.2).trans hE), ← sum_coe_sort]
-      exact (Fintype.sum_bijective (fun ν : IndecSub ρ ((τ.le F.2).trans hE) ↦ (⟨ν.1, mem_filter.mpr
-        ⟨mem_univ _, ν.2⟩⟩ : univ.filter (IsIndecomposablePartition (ρ.ofSubset ((τ.le F.2).trans
-        hE) rfl)))) ⟨fun _ _ h ↦ Subtype.ext (congrArg (·.1) h), fun x ↦ ⟨⟨x.1, (mem_filter.mp
-        x.2).2⟩, rfl⟩⟩ _ _ fun _ ↦ rfl).symm]
-  exact (Fintype.prod_sum fun F : τ.parts ↦ fun ν : IndecSub ρ ((τ.le F.2).trans hE) ↦ ∏ B ∈
-    ν.1.parts, ringSetCumulant B ψ).symm
+        fun F₁ _ F₂ _ hne ↦ disjoint_left.mpr fun B h₁ h₂ ↦ ((νf F₁).val.nonempty_of_mem_parts
+        h₁).ne_empty (subset_empty.mp (disjoint_iff_inter_eq_empty.mp (sup_disj ρ hE
+            (τ.le F₁.property)
+        (τ.le F₂.property) (τ.disjoint F₁.property F₂.property
+            (Subtype.coe_ne_coe.mpr hne))) ▸ subset_inter ((νf
+        F₁).val.le h₁) ((νf F₂).val.le h₂))), univ_eq_attach],
+    ← prod_coe_sort τ.parts Λ, prod_congr rfl fun F _ ↦ show Λ F.val = ∑ ν : IndecSub ρ ((τ.le
+      F.property).trans hE), ∏ B ∈ ν.val.parts, ringSetCumulant B ψ by
+      dsimp only [Λ]; rw [dite_eq_left ((τ.le F.property).trans hE), ← sum_coe_sort]
+      exact (Fintype.sum_bijective (fun ν : IndecSub ρ ((τ.le F.property).trans hE) ↦
+          (⟨ν.val, mem_filter.mpr
+        ⟨mem_univ _, ν.property⟩⟩ : univ.filter (IsIndecomposablePartition (ρ.ofSubset
+            ((τ.le F.property).trans
+        hE) rfl)))) ⟨fun _ _ h ↦ Subtype.ext (congrArg (·.val) h), fun x ↦ ⟨⟨x.val, (mem_filter.mp
+        x.property).2⟩, rfl⟩⟩ _ _ fun _ ↦ rfl).symm]
+  exact (Fintype.prod_sum fun F : τ.parts ↦ fun ν : IndecSub ρ ((τ.le F.property).trans hE) ↦ ∏ B ∈
+    ν.val.parts, ringSetCumulant B ψ).symm
 
 /-- Construct the `Finpartition` of `Finset.univ.biUnion R` into pairwise disjoint nonempty rows. -/
 def rowFinpartition [Fintype ι] (R : ι → Finset α) (hdisj : Pairwise fun a b ↦ Disjoint (R a) (R b))
@@ -1155,11 +1201,13 @@ theorem card_finpartition_fin_two_prod_fin_two : Fintype.card (Finpartition (uni
       Fintype.card_sigma]; set U := T.erase (0, 1); rw [sum_congr rfl fun L _ ↦ card_fp_of_le_two
       ((card_le_card sdiff_subset).trans (by decide : U.card ≤ 2)), sum_coe_sort U.powerset (fun L ↦
       if (U \ L).card = 2 then 2 else 1)]; decide
-  have hterm (K : T.powerset) : Fintype.card (Finpartition (T \ K.1)) = if K.1 = ∅ then 5 else if (T
-    \ K.1).card = 2 then 2 else 1 := by
-    by_cases hK : K.1 = ∅; · rw [ite_eq_left hK, hK, sdiff_empty]; exact hT5
+  have hterm (K : T.powerset) : Fintype.card (Finpartition (T \ K.val)) = if K.val =
+      ∅ then 5 else if (T
+    \ K.val).card = 2 then 2 else 1 := by
+    by_cases hK : K.val = ∅; · rw [ite_eq_left hK, hK, sdiff_empty]; exact hT5
     rw [ite_eq_right hK]; refine card_fp_of_le_two ?_; have := one_le_card.mpr
-      (nonempty_iff_ne_empty.mpr hK); rw [card_sdiff, inter_eq_left.mpr (mem_powerset.mp K.2),
+      (ne_empty_iff_nonempty.mp hK); rw [card_sdiff, inter_eq_left.mpr
+          (mem_powerset.mp K.property),
       show T.card = 3 by decide]; omega
   rw [sum_congr rfl fun K _ ↦ hterm K, sum_coe_sort T.powerset (fun K ↦ if K = ∅ then 5 else if (T \
     K).card = 2 then 2 else 1)]; decide
@@ -1221,15 +1269,15 @@ theorem complexJointCumulant_prod_two_two_of_centered [MeasurableSpace Ω] (Z : 
   rw [show (fun a : Fin 2 ↦ fun ω ↦ Z (a, 0) ω * Z (a, 1) ω) = fun a ω ↦ ∏ j : Fin 2, Z (a, j) ω by
       ext a ω; simp [Fin.prod_univ_two],
     complexJointCumulant_prod_fin_eq_sum_indecomposable (by omega) (by omega) Z μ]
-  set S : Finset (Fin 2 × Fin 2) := univ; have hSne : S ≠ ⊥ := univ_nonempty.ne_empty; set ρ :=
-    rectRowFinpartition 2 2 (by omega); let P₀ : Finpartition S := ⊤; let P₁ :=
-    Finpartition.splitPartition S {(0, 0), (1, 0)} (by decide) (by decide); let P₂ :=
-    Finpartition.splitPartition S {(0, 0), (1, 1)} (by decide) (by decide); have hp₀ : P₀.parts =
-    {S} := Finpartition.parts_top hSne; have hp₁ : P₁.parts = {{(0, 0), (1, 0)}, {(0, 1), (1, 1)}}
-    := (Finpartition.parts_splitPartition (s := S) (C := {(0, 0), (1, 0)}) (by decide)).trans
-    (by decide); have hp₂ : P₂.parts = {{(0, 0), (1, 1)}, {(0, 1), (1, 0)}} :=
-    (Finpartition.parts_splitPartition (s := S) (C := {(0, 0), (1, 1)}) (by decide)).trans
-    (by decide)
+  set S : Finset (Fin 2 × Fin 2) := univ; have hSne : S ≠ ⊥ := univ_nonempty.ne_empty
+  set ρ := rectRowFinpartition 2 2 (by omega); let P₀ : Finpartition S := ⊤
+  let P₁ := Finpartition.splitPartition S {(0, 0), (1, 0)}
+  let P₂ := Finpartition.splitPartition S {(0, 0), (1, 1)}
+  have hp₀ : P₀.parts = {S} := Finpartition.parts_top hSne
+  have hp₁ : P₁.parts = {{(0, 0), (1, 0)}, {(0, 1), (1, 1)}} :=
+    (Finpartition.parts_splitPartition S {(0, 0), (1, 0)}).trans (by decide)
+  have hp₂ : P₂.parts = {{(0, 0), (1, 1)}, {(0, 1), (1, 0)}} :=
+    (Finpartition.parts_splitPartition S {(0, 0), (1, 1)}).trans (by decide)
   have hclass (ν : Finpartition S) (hν : IsIndecomposablePartition ρ ν) (hnosing : ∀ B ∈ ν.parts,
     B.card ≠ 1) : ν = P₀ ∨ ν = P₁ ∨ ν = P₂ := by
     have hge2 (B) (hB : B ∈ ν.parts) : 2 ≤ B.card := by
@@ -1238,7 +1286,7 @@ theorem complexJointCumulant_prod_two_two_of_centered [MeasurableSpace Ω] (Z : 
       : B₀ = S
     · exact Or.inl (le_antisymm le_top fun _ _ ↦ ⟨S, Eq.mp (congrArg (· ∈ ν.parts) htop) hB₀m,
         subset_univ _⟩)
-    · obtain ⟨u, hu⟩ := nonempty_iff_ne_empty.mpr (sdiff_eq_empty_iff_subset.not.mpr fun h ↦ htop
+    · obtain ⟨u, hu⟩ := ne_empty_iff_nonempty.mp (sdiff_eq_empty_iff_subset.not.mpr fun h ↦ htop
         (eq_of_subset_of_card_le (subset_univ B₀) (card_le_card h))); set B₁ := ν.part u; have hB₁m
         : B₁ ∈ ν.parts := ν.part_mem.mpr (mem_univ u); have hd : Disjoint B₀ B₁ := ν.disjoint hB₀m
         hB₁m fun hEq ↦ (mem_sdiff.mp hu).2 (hEq ▸ ν.mem_part_self.mpr (mem_univ u))

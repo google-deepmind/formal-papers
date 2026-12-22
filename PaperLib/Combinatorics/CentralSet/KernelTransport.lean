@@ -61,6 +61,11 @@ tail finite sums in `Ultrafilter S`:
   `Ultrafilter.exists_idempotent_mem_tailFinsetSumsClosure`,
   `Ultrafilter.exists_minimalIdempotent_mem_tailFinsetSumsClosure`.
 - `Ultrafilter.exists_nontrivial_kernelTransport_witnesses`.
+
+## References
+
+* Aninda Chakraborty, *Combined Algebraic Properties in Gaussian and Quaternion Ring*,
+  arXiv:2010.10306 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -120,10 +125,10 @@ theorem minimalIdeal_subsemigroup_eq_inter {S : Type*} [Semigroup S] [Topologica
   ext y
   constructor
   · rintro ⟨x, hx, rfl⟩
-    refine ⟨x.2, ?_⟩
+    refine ⟨x.property, ?_⟩
     have hI : IsTwoSidedIdeal ((Subtype.val : T → S) ⁻¹' minimalIdeal S) :=
-      ⟨fun t _ hz ↦ isTwoSidedIdeal_minimalIdeal.1 t.1 _ hz,
-        fun _ t hz ↦ isTwoSidedIdeal_minimalIdeal.2 _ t.1 hz⟩
+      ⟨fun t _ hz ↦ isTwoSidedIdeal_minimalIdeal.1 t.val _ hz,
+        fun _ t hz ↦ isTwoSidedIdeal_minimalIdeal.2 _ t.val hz⟩
     exact minimalIdeal_subset_of_isTwoSidedIdeal hI ⟨⟨y₀, hy₀T⟩, hy₀K⟩ hx
   · rintro ⟨hyT, hyK⟩
     refine ⟨⟨y, hyT⟩, ?_, rfl⟩
@@ -134,11 +139,11 @@ theorem minimalIdeal_subsemigroup_eq_inter {S : Type*} [Semigroup S] [Topologica
     have hxe_mem : x * e ∈ minimalIdeal T :=
       isTwoSidedIdeal_minimalIdeal.1 x e (hLT_min.subset_minimalIdeal heLT)
     obtain ⟨t, ht⟩ := mem_principalLeftIdeal_iff.mp (hLT_sub heLT)
-    have he_prin : e.1 ∈ principalLeftIdeal x.1 :=
-      mem_principalLeftIdeal_iff.mpr ⟨t.1, congrArg Subtype.val ht⟩
+    have he_prin : e.val ∈ principalLeftIdeal x.val :=
+      mem_principalLeftIdeal_iff.mpr ⟨t.val, congrArg Subtype.val ht⟩
     obtain ⟨L_S, hLS_min, hxLS⟩ := mem_minimalIdeal_iff.mp hyK
-    have heLS : e.1 ∈ L_S := (hLS_min.principalLeftIdeal_eq_of_mem hxLS) ▸ he_prin
-    have he1_idem : IsIdempotentElem e.1 := by
+    have heLS : e.val ∈ L_S := (hLS_min.principalLeftIdeal_eq_of_mem hxLS) ▸ he_prin
+    have he1_idem : IsIdempotentElem e.val := by
       rw [isIdempotentElem_iff]
       exact congrArg Subtype.val he_idem.eq
     have hxe_eq : x * e = x := Subtype.ext <|
@@ -159,7 +164,7 @@ theorem mem_minimalIdeal_subsemigroup_iff {S : Type*} [Semigroup S] [Topological
     have hmem : (x : S) ∈ (T : Set S) ∩ minimalIdeal S := hEq ▸ ⟨x, hx, rfl⟩
     exact hmem.2
   · intro hx
-    have hmem : (x : S) ∈ (Subtype.val : T → S) '' minimalIdeal T := hEq.symm ▸ ⟨x.2, hx⟩
+    have hmem : (x : S) ∈ (Subtype.val : T → S) '' minimalIdeal T := hEq.symm ▸ ⟨x.property, hx⟩
     obtain ⟨y, hy, hyx⟩ := hmem
     exact (Subtype.ext hyx) ▸ hy
 
@@ -175,7 +180,7 @@ theorem exists_minimalIdempotent_mem_of_closed_subsemigroup {S : Type*} [Semigro
   have : CompactSpace T := isCompact_iff_compactSpace.mp hTcl.isCompact
   obtain ⟨e, he_min⟩ := exists_isMinimalIdempotentElem (S := T)
   obtain ⟨heK, he_idem⟩ := isMinimalIdempotentElem_iff_mem_minimalIdeal.mp he_min
-  refine ⟨e.1, e.2, isMinimalIdempotentElem_iff_mem_minimalIdeal.mpr ⟨?_, ?_⟩⟩
+  refine ⟨e.val, e.property, isMinimalIdempotentElem_iff_mem_minimalIdeal.mpr ⟨?_, ?_⟩⟩
   · exact (mem_minimalIdeal_subsemigroup_iff T hTcl hne).mp heK
   · rw [isIdempotentElem_iff]
     exact congrArg Subtype.val he_idem.eq
@@ -199,8 +204,8 @@ private def toSubsemigroupMultiplicative {S : Type*} [AddSemigroup S]
 
 private def mulEquivMultiplicativeSubsemigroup {S : Type*} [AddSemigroup S]
     (T : AddSubsemigroup S) : Multiplicative T ≃* toSubsemigroupMultiplicative T where
-  toFun x := ⟨Multiplicative.ofAdd x.toAdd.1, x.toAdd.2⟩
-  invFun y := Multiplicative.ofAdd ⟨y.1.toAdd, y.2⟩
+  toFun x := ⟨Multiplicative.ofAdd x.toAdd.val, x.toAdd.property⟩
+  invFun y := Multiplicative.ofAdd ⟨y.val.toAdd, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -236,7 +241,7 @@ theorem minimalIdeal_subsemigroup_eq_inter {S : Type*} [AddSemigroup S] [Topolog
     have hyM2 : Multiplicative.ofAdd (x : S) ∈ Multiplicative.toAdd ⁻¹' minimalIdeal S := by
       rw [preimage_minimalIdeal_multiplicative]
       exact hyM.2
-    exact ⟨x.2, hyM2⟩
+    exact ⟨x.property, hyM2⟩
   · rintro ⟨hyT, hyK⟩
     have hyM : Multiplicative.ofAdd y ∈
         (Subtype.val : T' → Multiplicative S) '' Semigroup.minimalIdeal T' :=
@@ -267,7 +272,7 @@ theorem mem_minimalIdeal_subsemigroup_iff {S : Type*} [AddSemigroup S] [Topologi
   · intro hx
     exact (hEq ▸ ⟨x, hx, rfl⟩ : (x : S) ∈ (T : Set S) ∩ minimalIdeal S).2
   · intro hx
-    have hmem : (x : S) ∈ (Subtype.val : T → S) '' minimalIdeal T := hEq.symm ▸ ⟨x.2, hx⟩
+    have hmem : (x : S) ∈ (Subtype.val : T → S) '' minimalIdeal T := hEq.symm ▸ ⟨x.property, hx⟩
     obtain ⟨y, hy, hyx⟩ := hmem
     exact (Subtype.ext hyx) ▸ hy
 
@@ -977,8 +982,8 @@ theorem exists_idempotent_mem_tailFinsetSumsClosure {S : Type*} [AddCommSemigrou
   have : T2Space (Multiplicative (Ultrafilter S)) :=
     (Homeomorph.ofAdd (X := Ultrafilter S)).symm.isEmbedding.t2Space
   obtain ⟨e, he⟩ := Semigroup.exists_isIdempotentElem_of_isRightTopologicalSemigroup (S := T')
-  refine ⟨e.1.toAdd, e.2, ?_⟩
-  have hEq : e.1 * e.1 = e.1 := congrArg Subtype.val he.eq
+  refine ⟨e.val.toAdd, e.property, ?_⟩
+  have hEq : e.val * e.val = e.val := congrArg Subtype.val he.eq
   exact congrArg Multiplicative.toAdd hEq
 
 /-- If `Ultrafilter.tailFinsetSumsClosure x` meets `AddSemigroup.minimalIdeal (Ultrafilter S)`,

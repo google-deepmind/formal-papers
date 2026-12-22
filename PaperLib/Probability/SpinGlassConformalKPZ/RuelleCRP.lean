@@ -619,7 +619,7 @@ private lemma crpRaw_insert_aux {V : Type*} [DecidableEq V] :
       simp only [crpBlockFactor_one, Nat.sub_self, Nat.factorial_zero, Nat.cast_one, div_one,
         mul_one, one_mul]
       ring
-    · have hne : T₀.Nonempty := Finset.nonempty_iff_ne_empty.mpr hT₀
+    · have hne : T₀.Nonempty := Finset.ne_empty_iff_nonempty.mp hT₀
       obtain ⟨hT₀_in, hbl_eq, hnotin⟩ := level0Blocks_insert_nonempty hv₀ hd' hne
       have hcard_bl : (level0Blocks (insert v₀ S) d).card = (level0Blocks S d).card := by
         rw [hbl_eq, Finset.card_insert_of_notMem hnotin, Finset.card_erase_of_mem hT₀_in]

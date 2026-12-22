@@ -56,6 +56,11 @@ Chabert--Jaulin interval contractors on `Interval` and `NonemptyInterval`:
   `Optimization.ssubset_coe_finsetHullContractor_iff`,
   `Optimization.fin2_finsetHullContractor_trichotomy_witness`,
   `Optimization.fin2_bisect_and_obbt_witness`.
+
+## References
+
+* Charlie Vanaret, *Interval constraint programming for globally solving catalog-based
+  categorical optimization*, arXiv:2104.03652 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -147,7 +152,7 @@ theorem coe_boxHull_subset_of_subset {S : Finset α} {B : Interval α}
 
 /-- `boxHull S` is non-bottom if and only if `S` is nonempty. -/
 theorem boxHull_ne_bot_iff {S : Finset α} : boxHull S ≠ ⊥ ↔ S.Nonempty := by
-  rw [ne_eq, boxHull_eq_bot_iff, Finset.nonempty_iff_ne_empty]
+  rw [ne_eq, boxHull_eq_bot_iff, ← Finset.ne_empty_iff_nonempty]
 
 /-- `boxHull S` equals `Interval.pure a` if and only if `S = {a}`. -/
 theorem boxHull_eq_pure_iff {S : Finset α} {a : α} : boxHull S = Interval.pure a ↔ S = {a} := by

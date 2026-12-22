@@ -220,7 +220,7 @@ private lemma affineIndependent_triple_unitSquareConfig {a b c : Fin 4}
       left_inv := fun i ↦ by fin_cases i <;> rfl
       right_inv := fun ⟨x, _⟩ ↦ by fin_cases x <;> first | contradiction | rfl }
   rw [← linearIndependent_equiv e,
-    show ((fun i : {x : Fin 3 // x ≠ 0} ↦ f i.1 -ᵥ f 0) ∘ e) = ![f 1 - f 0, f 2 - f 0] by
+    show ((fun i : {x : Fin 3 // x ≠ 0} ↦ f i.val -ᵥ f 0) ∘ e) = ![f 1 - f 0, f 2 - f 0] by
       ext i; fin_cases i <;> rfl, LinearIndependent.pair_iff]
   intro s t hst
   have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) hst
@@ -238,19 +238,19 @@ theorem inGeneralPosition_unitSquareConfig : InGeneralPosition unitSquareConfig 
   obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hScard
   let idx : Fin 4 → Fin 3 := fun v ↦ if v = a then 0 else if v = b then 1 else 2
   let emb : T ↪ Fin 3 :=
-    { toFun := fun x ↦ idx x.1
+    { toFun := fun x ↦ idx x.val
       inj' := fun x y hxy ↦ by
-        have hx : x.1 = a ∨ x.1 = b ∨ x.1 = c := by simpa using hTS x.2
-        have hy : y.1 = a ∨ y.1 = b ∨ y.1 = c := by simpa using hTS y.2
+        have hx : x.val = a ∨ x.val = b ∨ x.val = c := by simpa using hTS x.property
+        have hy : y.val = a ∨ y.val = b ∨ y.val = c := by simpa using hTS y.property
         apply Subtype.ext
         rcases hx with hx | hx | hx <;> rcases hy with hy | hy | hy <;>
           simp [idx, hx, hy, hab.symm, hac.symm, hbc.symm] at hxy ⊢ }
-  have hcomp : (fun x : T ↦ unitSquareConfig x.1) =
+  have hcomp : (fun x : T ↦ unitSquareConfig x.val) =
       ![unitSquareConfig a, unitSquareConfig b, unitSquareConfig c] ∘ emb := funext fun x ↦ by
-    change unitSquareConfig x.1 =
-      ![unitSquareConfig a, unitSquareConfig b, unitSquareConfig c] (idx x.1)
-    rcases (by simpa using hTS x.2 : x.1 = a ∨ x.1 = b ∨ x.1 = c) with hx | hx | hx <;>
-      simp [idx, hx, hab.symm, hac.symm, hbc.symm]
+    change unitSquareConfig x.val =
+      ![unitSquareConfig a, unitSquareConfig b, unitSquareConfig c] (idx x.val)
+    have hx : x.val = a ∨ x.val = b ∨ x.val = c := by simpa using hTS x.property
+    rcases hx with hx | hx | hx <;> simp [idx, hx, hab.symm, hac.symm, hbc.symm]
   rw [hcomp]
   exact (affineIndependent_triple_unitSquareConfig hab hac hbc).comp_embedding emb
 
@@ -270,10 +270,10 @@ theorem exists_unit_normal_hyperplane_of_card_le {ι : Type*} {d : ℕ} (hd : 1 
     exact ⟨0, u, by simp [u], by simp⟩
   · let x₀ := p s₀
     let W : Submodule ℝ (EuclideanSpace ℝ (Fin d)) :=
-      Submodule.span ℝ (Set.range fun s : ↑(S.erase s₀) ↦ p s.1 - x₀)
+      Submodule.span ℝ (Set.range fun s : ↑(S.erase s₀) ↦ p s.val - x₀)
     have hdimW : Module.finrank ℝ W < d := by
       have h1 : Module.finrank ℝ W ≤ Fintype.card ↑(S.erase s₀) :=
-        finrank_range_le_card (fun s : ↑(S.erase s₀) ↦ p s.1 - x₀)
+        finrank_range_le_card (fun s : ↑(S.erase s₀) ↦ p s.val - x₀)
       rw [Fintype.card_coe] at h1
       have h2 := Finset.card_erase_add_one hs₀; omega
     have horth : 0 < Module.finrank ℝ Wᗮ := by
@@ -287,7 +287,8 @@ theorem exists_unit_normal_hyperplane_of_card_le {ι : Type*} {d : ℕ} (hd : 1 
       · subst hss₀; simp [x₀]
       · have hmem : p s - x₀ ∈ W :=
           Submodule.subset_span ⟨⟨s, Finset.mem_erase.mpr ⟨hss₀, hs⟩⟩, rfl⟩
-        rw [real_inner_smul_left, (Submodule.mem_orthogonal' W v.1).mp v.2 _ hmem, mul_zero]
+        rw [real_inner_smul_left, (Submodule.mem_orthogonal' W v.val).mp v.property _ hmem,
+          mul_zero]
 
 /-- Affine reflection $R_H(x) = x - 2\langle u, x - x_0 \rangle u$ in a real inner product space
 across the affine hyperplane $\{x \mid \langle u, x - x_0 \rangle = 0\}$. -/
@@ -462,7 +463,7 @@ private lemma linearIndependent_starProjection_orthogonal_pair {V : Type*} [Norm
   have hk₂ : k₂ ∉ l.support := fun h ↦ (hl_supp h) (by simp)
   have hc₁ : g k₁ = 0 := by rw [hg_zero]; rfl
   have hc₂ : g k₂ = 0 := by rw [hg_zero]; rfl
-  simp only [g, Finsupp.add_apply, Finsupp.notMem_support_iff.mp hk₁,
+  simp only [g, add_apply, Finsupp.notMem_support_iff.mp hk₁,
     Finsupp.notMem_support_iff.mp hk₂, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne hne, Finsupp.single_eq_of_ne hne.symm] at hc₁ hc₂
   exact ⟨by linarith, by linarith⟩
@@ -508,8 +509,8 @@ theorem exists_nontrivial_flex_of_card_cut_le_pred {ι : Type*} {d : ℕ} (hd : 
     have hT_card : T.card ≤ d + 1 := by
       rw [Finset.card_insert_of_notMem ha₀_not, Finset.card_insert_of_notMem hb₀S]; omega
     have hs₀T : s₀ ∈ T := Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hs₀)
-    have hli_T : LinearIndependent ℝ (fun t : {x : T // x ≠ ⟨s₀, hs₀T⟩} ↦ p t.1.1 - x₀) :=
-      (affineIndependent_iff_linearIndependent_vsub ℝ (fun x : T ↦ p x.1) ⟨s₀, hs₀T⟩).mp
+    have hli_T : LinearIndependent ℝ (fun t : {x : T // x ≠ ⟨s₀, hs₀T⟩} ↦ p t.val.val - x₀) :=
+      (affineIndependent_iff_linearIndependent_vsub ℝ (fun x : T ↦ p x.val) ⟨s₀, hs₀T⟩).mp
         (hp T hT_card)
     let kA : {x : T // x ≠ ⟨s₀, hs₀T⟩} :=
       ⟨⟨a₀, Finset.mem_insert_self a₀ _⟩,
@@ -517,8 +518,8 @@ theorem exists_nontrivial_flex_of_card_cut_le_pred {ι : Type*} {d : ℕ} (hd : 
     let kB : {x : T // x ≠ ⟨s₀, hs₀T⟩} :=
       ⟨⟨b₀, Finset.mem_insert_of_mem (Finset.mem_insert_self b₀ _)⟩,
         fun h ↦ hb₀S (by have h' : b₀ = s₀ := congrArg Subtype.val h; exact h' ▸ hs₀)⟩
-    have hk_ne : kA ≠ kB := fun h ↦ hab_ne (congrArg (fun z ↦ z.1.1) h)
-    let f : {x : T // x ≠ ⟨s₀, hs₀T⟩} → EuclideanSpace ℝ (Fin d) := fun t ↦ p t.1.1 - x₀
+    have hk_ne : kA ≠ kB := fun h ↦ hab_ne (congrArg (fun z ↦ z.val.val) h)
+    let f : {x : T // x ≠ ⟨s₀, hs₀T⟩} → EuclideanSpace ℝ (Fin d) := fun t ↦ p t.val.val - x₀
     let W := Submodule.span ℝ (f '' ({kA, kB}ᶜ : Set {x : T // x ≠ ⟨s₀, hs₀T⟩}))
     have hW_mem : ∀ s ∈ S, p s - x₀ ∈ W := fun s hs ↦ by
       by_cases hss₀ : s = s₀
@@ -528,8 +529,9 @@ theorem exists_nontrivial_flex_of_card_cut_le_pred {ι : Type*} {d : ℕ} (hd : 
             fun h ↦ hss₀ (congrArg Subtype.val h)⟩
         have hks_not : ks ∈ ({kA, kB}ᶜ : Set {x : T // x ≠ ⟨s₀, hs₀T⟩}) := by
           simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-          exact ⟨fun h ↦ ha₀S (by have h' : s = a₀ := congrArg (fun z ↦ z.1.1) h; exact h' ▸ hs),
-            fun h ↦ hb₀S (by have h' : s = b₀ := congrArg (fun z ↦ z.1.1) h; exact h' ▸ hs)⟩
+          refine ⟨fun h ↦ ha₀S ?_, fun h ↦ hb₀S ?_⟩
+          · have h' : s = a₀ := congrArg (fun z ↦ z.val.val) h; exact h' ▸ hs
+          · have h' : s = b₀ := congrArg (fun z ↦ z.val.val) h; exact h' ▸ hs
         exact Submodule.subset_span ⟨ks, hks_not, rfl⟩
     let uA : EuclideanSpace ℝ (Fin d) := Wᗮ.starProjection (p a₀ - x₀)
     let uB : EuclideanSpace ℝ (Fin d) := Wᗮ.starProjection (p b₀ - x₀)
@@ -618,10 +620,10 @@ theorem _root_.EuclideanSpace.InGeneralPosition.affineSpan_eq_top {ι : Type*} [
     (hcard : d + 1 ≤ Fintype.card ι) {p : ι → EuclideanSpace ℝ (Fin d)}
     (hp : InGeneralPosition p) : affineSpan ℝ (Set.range p) = ⊤ := by
   obtain ⟨T, -, hTcard⟩ := Finset.exists_subset_card_eq hcard
-  have htop : affineSpan ℝ (Set.range fun x : T ↦ p x.1) = ⊤ :=
+  have htop : affineSpan ℝ (Set.range fun x : T ↦ p x.val) = ⊤ :=
     (hp T hTcard.le).affineSpan_eq_top_iff_card_eq_finrank_add_one.mpr
       (by rw [Fintype.card_coe, hTcard, finrank_euclideanSpace_fin])
-  exact eq_top_iff.mpr (htop ▸ affineSpan_mono ℝ fun _ ⟨x, hx⟩ ↦ ⟨x.1, hx⟩)
+  exact eq_top_iff.mpr (htop ▸ affineSpan_mono ℝ fun _ ⟨x, hx⟩ ↦ ⟨x.val, hx⟩)
 
 private lemma exists_cut_of_not_isVertexConnected {ι : Type*} [Fintype ι]
     {G : SimpleGraph ι} {k : ℕ} (hk : k + 1 ≤ Fintype.card ι)
@@ -644,14 +646,14 @@ private lemma exists_cut_of_not_isVertexConnected {ι : Type*} [Fintype ι]
     push Not at hnot_pre'
     obtain ⟨u₀, v₀, huv_not⟩ := hnot_pre'
     let B : Set ι := {x : ι | ∃ hx : x ∉ (s : Set ι), H.Reachable v₀ ⟨x, hx⟩}
-    have ha₀ : u₀.1 ∉ (s : Set ι) ∪ B := by
+    have ha₀ : u₀.val ∉ (s : Set ι) ∪ B := by
       rintro (hus | ⟨_, hreach⟩)
-      · exact u₀.2 hus
+      · exact u₀.property hus
       · exact huv_not hreach.symm
     refine ⟨s, B, by omega, Set.disjoint_left.mpr fun _ hxs ⟨hxnot, _⟩ ↦ hxnot hxs,
       fun a b ha ⟨_, hrb⟩ hadj ↦
         ha (Or.inr ⟨fun h ↦ ha (Or.inl h), hrb.trans (SimpleGraph.Adj.reachable hadj.symm)⟩),
-      ⟨u₀.1, ha₀⟩, ⟨v₀.1, v₀.2, .rfl⟩⟩
+      ⟨u₀.val, ha₀⟩, ⟨v₀.val, v₀.property, .rfl⟩⟩
 
 /-- Hendrickson's vertex-connectivity theorem: for $d \ge 1$ and $|\iota| \ge d + 2$, if
 $p \colon \iota \to \mathbb{R}^d$ is in general position and $(G, p)$ is globally rigid in
@@ -683,23 +685,24 @@ theorem IsGloballyRigid.isVertexConnected {ι : Type*} [Fintype ι] {d : ℕ} (h
   have h_off : ∀ v : ι, v ∉ S' → ⟪u, p v - x₀⟫_ℝ ≠ 0 := fun v hvS' hv_zero ↦ by
     let T : Finset ι := insert v S'
     have hTcard : T.card = d + 1 := by rw [Finset.card_insert_of_notMem hvS', hS'_eq]
-    have htop : affineSpan ℝ (Set.range fun x : T ↦ p x.1) = ⊤ :=
+    have htop : affineSpan ℝ (Set.range fun x : T ↦ p x.val) = ⊤ :=
       (hp T hTcard.le).affineSpan_eq_top_iff_card_eq_finrank_add_one.mpr
         (by rw [Fintype.card_coe, hTcard, finrank_euclideanSpace_fin])
-    have hall : ∀ x : T, ⟪u, p x.1 - x₀⟫_ℝ = 0 := fun x ↦
-      (Finset.mem_insert.mp x.2).elim (fun hxv ↦ hxv ▸ hv_zero) (fun hxS' ↦ hS'_orth x.1 hxS')
-    have hspan_top : Submodule.span ℝ (Set.range fun x : T ↦ p x.1 - p v) = ⊤ := by
+    have hall : ∀ x : T, ⟪u, p x.val - x₀⟫_ℝ = 0 := fun x ↦
+      (Finset.mem_insert.mp x.property).elim (fun hxv ↦ hxv ▸ hv_zero)
+        (fun hxS' ↦ hS'_orth x.val hxS')
+    have hspan_top : Submodule.span ℝ (Set.range fun x : T ↦ p x.val - p v) = ⊤ := by
       have hd_eq := congrArg AffineSubspace.direction htop
       rwa [direction_affineSpan,
-        vectorSpan_range_eq_span_range_vsub_right ℝ (fun x : T ↦ p x.1)
+        vectorSpan_range_eq_span_range_vsub_right ℝ (fun x : T ↦ p x.val)
           ⟨v, Finset.mem_insert_self v S'⟩,
         AffineSubspace.direction_top] at hd_eq
     have hu_orth_all :
-        ∀ w ∈ Submodule.span ℝ (Set.range fun x : T ↦ p x.1 - p v), ⟪u, w⟫_ℝ = 0 :=
+        ∀ w ∈ Submodule.span ℝ (Set.range fun x : T ↦ p x.val - p v), ⟪u, w⟫_ℝ = 0 :=
       fun w hw ↦ Submodule.span_induction (fun z ⟨x, hx⟩ ↦ by
         dsimp only at hx
-        rw [← hx, show p x.1 - p v = (p x.1 - x₀) - (p v - x₀) from
-          (sub_sub_sub_cancel_right (p x.1) (p v) x₀).symm,
+        rw [← hx, show p x.val - p v = (p x.val - x₀) - (p v - x₀) from
+          (sub_sub_sub_cancel_right (p x.val) (p v) x₀).symm,
           inner_sub_right, hall x, hv_zero, sub_self])
         (by simp) (fun _ _ _ _ h1 h2 ↦ by rw [inner_add_right, h1, h2, add_zero])
         (fun _ _ _ h1 ↦ by rw [real_inner_smul_right, h1, mul_zero]) hw

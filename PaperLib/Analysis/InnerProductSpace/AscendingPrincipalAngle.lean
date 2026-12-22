@@ -48,6 +48,11 @@ Björck and Golub, *Math. Comp.* 27 (1973), 579–594, and Thompson, *Linear Alg
   `Submodule.ascendingPrincipalAngle_zero_le_of_finrank_eq_one`,
   `Submodule.ascendingPrincipalAngle_le_of_finrank_eq_one`,
   `Submodule.ascendingPrincipalAngle_finThree_line_interlacing_witness`.
+
+## References
+
+* Saugata Basu, Nathanael Cox, *Harmonic Persistent Homology*, arXiv:2105.15170 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,7 +305,7 @@ theorem exists_orthonormal_span_inner_eq_principalCosines (X Y : Submodule 𝕜 
   refine ⟨fun i ↦ u₀ i, fun j ↦ v₀ j, hu, hX, hv, hY, fun i j ↦ ?_⟩
   have hinner_M : ⟪(u₀ i : E), (v₀ j : E)⟫_𝕜 = ⟪M (u₀ i), v₀ j⟫_𝕜 := by
     change ⟪(u₀ i : E), (v₀ j : E)⟫_𝕜 = ⟪Y.starProjection (u₀ i : E), (v₀ j : E)⟫_𝕜
-    rw [Y.inner_starProjection_left_eq_right, Y.starProjection_eq_self_iff.2 (v₀ j).2]
+    rw [Y.inner_starProjection_left_eq_right, Y.starProjection_eq_self_iff.2 (v₀ j).property]
   rw [hinner_M, M.apply_rightSingularBasis i, inner_smul_left, RCLike.conj_ofReal, ← hM_sv]
   by_cases hσ : M.singularValues i = 0
   · simp [hσ]
@@ -388,7 +393,7 @@ def equidimLift (X : Submodule 𝕜 E) :
       (Set.range fun j : Fin (finrank 𝕜 E - finrank 𝕜 X) ↦
         ((WithLp.linearEquiv 2 𝕜 (E × EuclideanSpace 𝕜 (Fin (finrank 𝕜 E)))).symm.toLinearMap ∘ₗ
           LinearMap.inr 𝕜 E (EuclideanSpace 𝕜 (Fin (finrank 𝕜 E))))
-          (EuclideanSpace.single ⟨j.1, by have := Submodule.finrank_le X; omega⟩ 1))
+          (EuclideanSpace.single ⟨j.val, by have := Submodule.finrank_le X; omega⟩ 1))
 
 /-- Definitional expansion of `Submodule.equidimLift`. -/
 theorem equidimLift_def (X : Submodule 𝕜 E) :
@@ -400,7 +405,7 @@ theorem equidimLift_def (X : Submodule 𝕜 E) :
         (Set.range fun j : Fin (finrank 𝕜 E - finrank 𝕜 X) ↦
           ((WithLp.linearEquiv 2 𝕜 (E × EuclideanSpace 𝕜 (Fin (finrank 𝕜 E)))).symm.toLinearMap ∘ₗ
             LinearMap.inr 𝕜 E (EuclideanSpace 𝕜 (Fin (finrank 𝕜 E))))
-            (EuclideanSpace.single ⟨j.1, by have := Submodule.finrank_le X; omega⟩ 1)) := rfl
+            (EuclideanSpace.single ⟨j.val, by have := Submodule.finrank_le X; omega⟩ 1)) := rfl
 
 private lemma equidimLift_frame (X : Submodule 𝕜 E) {k : ℕ} (hk : finrank 𝕜 X = k)
     {u : Fin k → E} (hu : Orthonormal 𝕜 u) (hX : Submodule.span 𝕜 (Set.range u) = X) :
@@ -412,7 +417,7 @@ private lemma equidimLift_frame (X : Submodule 𝕜 E) {k : ℕ} (hk : finrank �
       (WithLp.linearEquiv 2 𝕜 (E × EuclideanSpace 𝕜 (Fin n))).symm.toLinearMap ∘ₗ
         LinearMap.inr 𝕜 E (EuclideanSpace 𝕜 (Fin n))
     let frame := Sum.elim (fun j : Fin (n - k) ↦
-        inr (EuclideanSpace.single ⟨j.1, by have := hk ▸ Submodule.finrank_le X; omega⟩ 1))
+        inr (EuclideanSpace.single ⟨j.val, by have := hk ▸ Submodule.finrank_le X; omega⟩ 1))
       (fun i : Fin k ↦ inl (u i))
     Orthonormal 𝕜 frame ∧ Submodule.span 𝕜 (Set.range frame) = X.equidimLift := by
   intro n inl inr frame
@@ -430,7 +435,7 @@ private lemma equidimLift_frame (X : Submodule 𝕜 E) {k : ℕ} (hk : finrank �
         simp only [frame, Sum.elim_inl, hinr, Sum.inl.injEq, Fin.ext_iff]
         simpa [Fin.ext_iff, EuclideanSpace.basisFun_apply] using
           orthonormal_iff_ite.1 (EuclideanSpace.basisFun (Fin n) 𝕜).orthonormal
-            ⟨j₁.1, by omega⟩ ⟨j₂.1, by omega⟩
+            ⟨j₁.val, by omega⟩ ⟨j₂.val, by omega⟩
       | inr i₂ =>
         simp only [frame, Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ↓reduceIte]
         rw [← inner_conj_symm, hinlr, map_zero]
@@ -487,20 +492,20 @@ theorem principalCosines_equidimLift_of_finrank_le {X Y : Submodule 𝕜 E}
   obtain ⟨hfX_ortho, hfX_span⟩ := equidimLift_frame X rfl hu hX_span
   obtain ⟨hfY_ortho, hfY_span⟩ := equidimLift_frame Y rfl hv hY_span
   obtain ⟨eX, heX⟩ : ∃ eX : Fin n ≃ Fin (n - k) ⊕ Fin k, ∀ s : Fin n, eX s =
-      if hs1 : (s : ℕ) < n - ℓ then Sum.inl ⟨s.1, by omega⟩
-      else if hs2 : (s : ℕ) < n - ℓ + k then Sum.inr ⟨s.1 - (n - ℓ), by omega⟩
+      if hs1 : (s : ℕ) < n - ℓ then Sum.inl ⟨s.val, by omega⟩
+      else if hs2 : (s : ℕ) < n - ℓ + k then Sum.inr ⟨s.val - (n - ℓ), by omega⟩
       else Sum.inl ⟨n - ℓ + ((s : ℕ) - (n - ℓ + k)),
-        by have : (s : ℕ) < n := s.2; omega⟩ :=
+        by have : (s : ℕ) < n := s.isLt; omega⟩ :=
     ⟨{ toFun := fun s ↦
-        if hs1 : (s : ℕ) < n - ℓ then Sum.inl ⟨s.1, by omega⟩
-        else if hs2 : (s : ℕ) < n - ℓ + k then Sum.inr ⟨s.1 - (n - ℓ), by omega⟩
-        else Sum.inl ⟨n - ℓ + ((s : ℕ) - (n - ℓ + k)), by have : (s : ℕ) < n := s.2; omega⟩
+        if hs1 : (s : ℕ) < n - ℓ then Sum.inl ⟨s.val, by omega⟩
+        else if hs2 : (s : ℕ) < n - ℓ + k then Sum.inr ⟨s.val - (n - ℓ), by omega⟩
+        else Sum.inl ⟨n - ℓ + ((s : ℕ) - (n - ℓ + k)), by have : (s : ℕ) < n := s.isLt; omega⟩
        invFun := Sum.elim
-        (fun j ↦ if hj : (j : ℕ) < n - ℓ then ⟨j.1, by omega⟩
-          else ⟨(j : ℕ) + k, by have : (j : ℕ) < n - k := j.2; omega⟩)
-        (fun i ↦ ⟨n - ℓ + i.1, by have : (i : ℕ) < k := i.2; omega⟩)
+        (fun j ↦ if hj : (j : ℕ) < n - ℓ then ⟨j.val, by omega⟩
+          else ⟨(j : ℕ) + k, by have : (j : ℕ) < n - k := j.isLt; omega⟩)
+        (fun i ↦ ⟨n - ℓ + i.val, by have : (i : ℕ) < k := i.isLt; omega⟩)
        left_inv := fun s ↦ by
-        have : (s : ℕ) < n := s.2
+        have : (s : ℕ) < n := s.isLt
         by_cases hs1 : (s : ℕ) < n - ℓ
         · ext; simp [hs1]
         · by_cases hs2 : (s : ℕ) < n - ℓ + k
@@ -509,39 +514,39 @@ theorem principalCosines_equidimLift_of_finrank_le {X Y : Submodule 𝕜 E}
             ext; simp [hs1, hs2, hge]; omega
        right_inv := fun s ↦ by
         rcases s with j | i
-        · have : (j : ℕ) < n - k := j.2
+        · have : (j : ℕ) < n - k := j.isLt
           by_cases hj : (j : ℕ) < n - ℓ
           · simp [hj]
           · have h1 : ¬ (j : ℕ) + k < n - ℓ := by omega
             have h2 : ¬ (j : ℕ) + k < n - ℓ + k := by omega
             simp only [hj, h1, h2, ↓reduceDIte, Sum.elim_inl, Sum.inl.injEq, Fin.ext_iff]; omega
-        · have : (i : ℕ) < k := i.2
+        · have : (i : ℕ) < k := i.isLt
           have h1 : ¬ n - ℓ + (i : ℕ) < n - ℓ := by omega
           have h2 : n - ℓ + (i : ℕ) < n - ℓ + k := by omega
           simp [h1, h2] }, fun _ ↦ rfl⟩
   obtain ⟨eY, heY⟩ : ∃ eY : Fin n ≃ Fin (n - ℓ) ⊕ Fin ℓ, ∀ s : Fin n, eY s =
-      if hs1 : (s : ℕ) < n - ℓ then Sum.inl ⟨s.1, hs1⟩
-      else Sum.inr ⟨s.1 - (n - ℓ), by have : (s : ℕ) < n := s.2; omega⟩ :=
+      if hs1 : (s : ℕ) < n - ℓ then Sum.inl ⟨s.val, hs1⟩
+      else Sum.inr ⟨s.val - (n - ℓ), by have : (s : ℕ) < n := s.isLt; omega⟩ :=
     ⟨{ toFun := fun s ↦
-        if hs1 : (s : ℕ) < n - ℓ then Sum.inl ⟨s.1, hs1⟩
-        else Sum.inr ⟨s.1 - (n - ℓ), by have : (s : ℕ) < n := s.2; omega⟩
-       invFun := Sum.elim (fun j ↦ ⟨j.1, by have : (j : ℕ) < n - ℓ := j.2; omega⟩)
-        (fun j ↦ ⟨n - ℓ + j.1, by have : (j : ℕ) < ℓ := j.2; omega⟩)
+        if hs1 : (s : ℕ) < n - ℓ then Sum.inl ⟨s.val, hs1⟩
+        else Sum.inr ⟨s.val - (n - ℓ), by have : (s : ℕ) < n := s.isLt; omega⟩
+       invFun := Sum.elim (fun j ↦ ⟨j.val, by have : (j : ℕ) < n - ℓ := j.isLt; omega⟩)
+        (fun j ↦ ⟨n - ℓ + j.val, by have : (j : ℕ) < ℓ := j.isLt; omega⟩)
        left_inv := fun s ↦ by
-        have : (s : ℕ) < n := s.2
+        have : (s : ℕ) < n := s.isLt
         by_cases hs1 : (s : ℕ) < n - ℓ
         · ext; simp [hs1]
         · ext; simp [hs1]; omega
        right_inv := fun s ↦ by
         rcases s with j | j
-        · have hj : (j : ℕ) < n - ℓ := j.2
+        · have hj : (j : ℕ) < n - ℓ := j.isLt
           simp [hj]
-        · have : (j : ℕ) < ℓ := j.2
+        · have : (j : ℕ) < ℓ := j.isLt
           have h1 : ¬ n - ℓ + (j : ℕ) < n - ℓ := by omega
           simp [h1] }, fun _ ↦ rfl⟩
-  let BX := (Sum.elim (fun j : Fin (n - k) ↦ inr (EuclideanSpace.single ⟨j.1, by omega⟩ 1))
+  let BX := (Sum.elim (fun j : Fin (n - k) ↦ inr (EuclideanSpace.single ⟨j.val, by omega⟩ 1))
     (fun i : Fin k ↦ inl (u i))) ∘ eX
-  let BY := (Sum.elim (fun j : Fin (n - ℓ) ↦ inr (EuclideanSpace.single ⟨j.1, by omega⟩ 1))
+  let BY := (Sum.elim (fun j : Fin (n - ℓ) ↦ inr (EuclideanSpace.single ⟨j.val, by omega⟩ 1))
     (fun j : Fin ℓ ↦ inl (v j))) ∘ eY
   have hBX_ortho : Orthonormal 𝕜 BX := hfX_ortho.comp _ eX.injective
   have hBY_ortho : Orthonormal 𝕜 BY := hfY_ortho.comp _ eY.injective
@@ -579,7 +584,7 @@ theorem principalCosines_equidimLift_of_finrank_le {X Y : Submodule 𝕜 E}
       · simp only [ha1, hb1, ↓reduceDIte, ↓reduceIte, Sum.elim_inl, hinr, RCLike.ofReal_one]
         simpa [Fin.ext_iff, EuclideanSpace.basisFun_apply] using
           orthonormal_iff_ite.1 (EuclideanSpace.basisFun (Fin n) 𝕜).orthonormal
-            ⟨a.1, by omega⟩ ⟨b.1, by omega⟩
+            ⟨a.val, by omega⟩ ⟨b.val, by omega⟩
       · have hab : a ≠ b := fun h ↦ hb1 (h ▸ ha1)
         simp [ha1, hb1, hab, hinrl]
     · by_cases ha2 : (a : ℕ) < n - ℓ + k
@@ -596,7 +601,7 @@ theorem principalCosines_equidimLift_of_finrank_le {X Y : Submodule 𝕜 E}
         · have hab : a ≠ b := fun h ↦ ha1 (h ▸ hb1)
           simp only [ha1, ha2, hb1, hab, ↓reduceDIte, ↓reduceIte, Sum.elim_inl, hinr]
           have hidx_ne : (⟨n - ℓ + ((a : ℕ) - (n - ℓ + k)),
-              by have : (a : ℕ) < n := a.2; omega⟩ : Fin n) ≠ ⟨b.1, by omega⟩ := fun h ↦ by
+              by have : (a : ℕ) < n := a.isLt; omega⟩ : Fin n) ≠ ⟨b.val, by omega⟩ := fun h ↦ by
             have := congrArg Fin.val h; dsimp at this; omega
           simpa [EuclideanSpace.basisFun_apply] using
             (EuclideanSpace.basisFun (Fin n) 𝕜).inner_eq_zero hidx_ne
@@ -654,7 +659,7 @@ theorem ascendingPrincipalAngle_line_interlacing (W₁ : Submodule 𝕜 E)
     rw [W₁.principalCosines_comm W₂]
     simpa only [A, toLinearMap_subtypeL, range_subtype] using
       W₁.principalCosines_range_eq_singularValues (X := W₂.subtypeL) W₂.subtypeₗᵢ.isometry
-  let xW₂ : W₂ := ⟨xL, hL xL.2⟩
+  let xW₂ : W₂ := ⟨xL, hL xL.property⟩
   have hxW₂_norm : ‖xW₂‖ = 1 := hxL_norm
   have hAx : ‖A xW₂‖ = ‖W₁.starProjection (xL : E)‖ := rfl
   have h_up : L.principalCosines W₁ 0 ≤ W₁.principalCosines W₂ 0 := by
@@ -664,7 +669,7 @@ theorem ascendingPrincipalAngle_line_interlacing (W₁ : Submodule 𝕜 E)
   have h_low : W₁.principalCosines W₂ (finrank 𝕜 W₂ - 1) ≤ L.principalCosines W₁ 0 := by
     have h := A.singularValues_mul_norm_le_norm_apply (n := finrank 𝕜 W₂ - 1) (x := xW₂)
       ((OrthonormalBasis.mem_spanIndices_iff _).2 fun i hi ↦
-        False.elim (hi (Set.mem_ofPred.2 (by have := i.2; omega))))
+        False.elim (hi (Set.mem_ofPred.2 (by have := i.isLt; omega))))
     rwa [hAx, hxW₂_norm, mul_one, ← hA_sv, ← hcos_L] at h
   exact ⟨Real.arccos_le_arccos h_up, Real.arccos_le_arccos h_low⟩
 

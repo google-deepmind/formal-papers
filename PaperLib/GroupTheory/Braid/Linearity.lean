@@ -450,8 +450,8 @@ private lemma orderedDiskIncl_apply {n : ℕ}
 
 private lemma radialInterp_pos {t : I} {s : ℝ} (hs : 0 < s) :
     0 < (1 - (t : ℝ)) * s⁻¹ + (t : ℝ) := by
-  have ht0 : 0 ≤ (t : ℝ) := t.2.1
-  have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+  have ht0 : 0 ≤ (t : ℝ) := t.property.1
+  have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
   rcases eq_or_lt_of_le ht0 with ht_eq | ht_pos
   · rw [← ht_eq, sub_zero, one_mul, add_zero]
     exact inv_pos.mpr hs
@@ -460,7 +460,7 @@ private lemma radialInterp_pos {t : I} {s : ℝ} (hs : 0 < s) :
 
 private lemma radialInterp_le_one {t : I} {s : ℝ} (hs : 1 ≤ s) :
     (1 - (t : ℝ)) * s⁻¹ + (t : ℝ) ≤ 1 := by
-  have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+  have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
   have hsinv : s⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hs
   have hmul : (1 - (t : ℝ)) * s⁻¹ ≤ (1 - (t : ℝ)) * 1 := mul_le_mul_of_nonneg_left hsinv ht1
   linarith
@@ -475,10 +475,10 @@ private def orderedRadialLeftHomotopy (n : ℕ) :
         (smul_right_injective _ (radialInterp_pos (radialScale_pos tp.2)).ne') hij⟩
   continuous_toFun :=
     continuous_iff.mpr fun i ↦
-      (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
+      (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
           (((continuous_radialScale n).comp continuous_snd).inv₀
             fun tp ↦ (radialScale_pos tp.2).ne')).add
-        (continuous_subtype_val.comp continuous_fst)).smul
+        (continuous_subtypeVal.comp continuous_fst)).smul
         ((continuous_eval i).comp continuous_snd)
   map_zero_left p := by ext i; simp
   map_one_left p := by ext i; simp
@@ -497,7 +497,7 @@ private def orderedRadialRightHomotopy (n : ℕ) :
         have hle1 := radialInterp_le_one (t := tq.1)
           (one_le_radialScale (orderedDiskIncl n tq.2))
         have hq : ‖(tq.2 i : EuclideanSpace ℝ (Fin 2))‖ ≤ 1 :=
-          mem_closedBall_zero_iff.mp (tq.2 i).2
+          mem_closedBall_zero_iff.mp (tq.2 i).property
         rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hpos.le]
         calc ((1 - (tq.1 : ℝ)) * (radialScale (orderedDiskIncl n tq.2))⁻¹ + (tq.1 : ℝ)) *
             ‖(tq.2 i : EuclideanSpace ℝ (Fin 2))‖
@@ -509,12 +509,12 @@ private def orderedRadialRightHomotopy (n : ℕ) :
           (congrArg Subtype.val hij)⟩
   continuous_toFun :=
     continuous_iff.mpr fun i ↦ Continuous.subtype_mk
-      ((((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
+      ((((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
           (((continuous_radialScale n).comp
             ((orderedDiskIncl n).continuous.comp continuous_snd)).inv₀
             fun tq ↦ (radialScale_pos _).ne')).add
-        (continuous_subtype_val.comp continuous_fst)).smul
-        (continuous_subtype_val.comp ((continuous_eval i).comp continuous_snd))) _
+        (continuous_subtypeVal.comp continuous_fst)).smul
+        (continuous_subtypeVal.comp ((continuous_eval i).comp continuous_snd))) _
   map_zero_left q := OrderedConfigurationSpace.ext fun i ↦ Subtype.ext (by simp)
   map_one_left q := OrderedConfigurationSpace.ext fun i ↦ Subtype.ext (by simp)
 

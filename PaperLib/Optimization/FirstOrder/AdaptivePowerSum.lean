@@ -72,6 +72,12 @@ and unclipped adaptive power step-size absorption bounds:
   `Optimization.not_sum_range_rpow_le_sum_div_rpow_of_neg`,
   `Optimization.harmonic_sum_div_rpow_one_gt_two`,
   `Optimization.not_antitone_adaptivePowerStep_of_zero`.
+
+## References
+
+* Wei Jiang, Sifan Yang, Yibo Wang, Lijun Zhang, *Adaptive Variance Reduction for Stochastic
+  Optimization under Weaker Assumptions*, arXiv:2406.01959 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

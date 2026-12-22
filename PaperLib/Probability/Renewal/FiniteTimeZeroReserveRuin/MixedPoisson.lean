@@ -756,13 +756,13 @@ theorem one_sub_strictRuinHorizonProb_zero_mixedPoisson_eq_integral_max
           measurable_pi_iff.mpr fun k ↦ measurable_const.mul (measurable_pi_apply k)
         refine ⟨hmeas_sc, ?_⟩
         refine Measure.eq_infinitePi (fun _ : ℕ ↦ expMeasure (lam : ℝ)) fun s t ht ↦ ?_
-        rw [Measure.map_apply hmeas_sc (MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i)]
+        rw [Measure.map_apply hmeas_sc (MeasurableSet.pi s.countable_toSet fun i hi ↦ ht i hi)]
         have hpre : scale ⁻¹' ((s : Set ℕ).pi t) =
             (s : Set ℕ).pi (fun i ↦ ((lam : ℝ)⁻¹ * ·) ⁻¹' t i) := by
           ext w; simp [scale]
-        rw [hpre, Measure.infinitePi_pi _ fun i hi ↦ (ht i).preimage (measurable_const_mul _)]
-        refine Finset.prod_congr rfl fun i _ ↦ ?_
-        rw [← Measure.map_apply (measurable_const_mul _) (ht i), expMeasure_map_const_mul
+        rw [hpre, Measure.infinitePi_pi _ fun i hi ↦ (ht i hi).preimage (measurable_const_mul _)]
+        refine Finset.prod_congr rfl fun i hi ↦ ?_
+        rw [← Measure.map_apply (measurable_const_mul _) (ht i hi), expMeasure_map_const_mul
           (inv_pos.mpr hlam_pos), one_div, inv_inv]
       let Φ_lam : (ℕ → ℝ) × (ℕ → ℝ) → (ℕ → ℝ) × (ℕ → ℝ) := Prod.map scale id
       have hΦlam_mp : MeasurePreserving Φ_lam (P_E.prod P_U) (P_Δ.prod P_U) :=

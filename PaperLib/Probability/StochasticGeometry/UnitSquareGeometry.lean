@@ -892,8 +892,9 @@ theorem ae_injective_unitSquareSample : ∀ᵐ ω ∂unitSquareSample V, Functio
       {p | p.1 = p.2 ⟨v, Ne.symm huv⟩}
     have hbm : MeasurableSet bad := measurableSet_eq_fun measurable_fst (by fun_prop)
     rw [uniformSampleMeasure_def, show {ω : V → EuclideanSpace ℝ (Fin 2) |
-        ¬ (ω u = ω v → u = v)} = (Equiv.piSplitAt u fun _ : V ↦ EuclideanSpace ℝ (Fin 2)) ⁻¹'
-        bad by ext ω; simp [bad, huv],
+        ¬ (ω u = ω v → u = v)} =
+        (MeasurableEquiv.piSplitAt u fun _ : V ↦ EuclideanSpace ℝ (Fin 2)) ⁻¹' bad by
+          ext ω; simp [bad, huv],
       (TauCeti.measurePreserving_piSplitAt (fun _ : V ↦ uniformSquareMeasure 1) u).measure_preimage
         hbm.nullMeasurableSet, Measure.prod_apply_symm hbm]
     refine (lintegral_eq_zero_iff (measurable_measure_prodMk_right hbm)).2 (ae_of_all _ fun y ↦ ?_)
@@ -929,7 +930,8 @@ theorem unitSquareSample_real_adj {u v : V} (huv : u ≠ v) (ℓ : ℝ) :
   have hm : uniformSampleMeasure V μ₁ {ω | dist (ω v) (ω u) ≤ ℓ} =
       ∫⁻ x, μ₁ (closedBall x ℓ) ∂μ₁ := by
     rw [uniformSampleMeasure_def, show {ω : V → EuclideanSpace ℝ (Fin 2) | dist (ω v) (ω u) ≤ ℓ} =
-        (Equiv.piSplitAt u fun _ : V ↦ EuclideanSpace ℝ (Fin 2)) ⁻¹' ev by ext ω; simp [ev],
+        (MeasurableEquiv.piSplitAt u fun _ : V ↦ EuclideanSpace ℝ (Fin 2)) ⁻¹' ev by
+          ext ω; simp [ev],
       (TauCeti.measurePreserving_piSplitAt (fun _ : V ↦ μ₁) u).measure_preimage
         hevm.nullMeasurableSet, Measure.prod_apply hevm]
     refine lintegral_congr fun x ↦ ?_

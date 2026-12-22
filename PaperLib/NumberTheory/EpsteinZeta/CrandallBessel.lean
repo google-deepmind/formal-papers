@@ -3,8 +3,9 @@ module
 public import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.SecondKind
 public import PaperLib.Analysis.SpecialFunctions.UpperIncompleteGamma
 
-import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Bounds
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Bounds
 
 /-!
 # Complex Euclidean Cones, Crandall Functions, and Incomplete Bessel Functions
@@ -40,6 +41,12 @@ functions, Riemann–Crandall incomplete Gamma splitting, and incomplete Bessel 
   `Real.incompleteBessel_le_exp_bound`, `Real.hasSum_incompleteBessel_series`,
   `Real.incompleteBessel_eq_tsum`: incomplete Bessel functions, boundary values, reflection,
   Gaussian–Macdonald upper bound, and Harris series.
+
+## References
+
+* Andreas A. Buchheit, Jonathan K. Busse, Torsten Keßler, Filipp N. Rybakov, *Zeta expansion for
+  long-range interactions under periodic boundary conditions with applications to
+  micromagnetics*, arXiv:2509.26274 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -754,7 +761,7 @@ private lemma upperCrandallAux_add_lowerCrandallAux_of_pos_real {ν : ℂ} (hν 
           (a : ℂ) ^ (ν / 2 - 1) * (t : ℂ) ^ (2 - ν) := by
         rw [show ((a / t ^ 2 : ℝ) : ℂ) = (a : ℂ) * ((t ^ (-2 : ℝ) : ℝ) : ℂ) by
             rw [div_eq_mul_inv, ← Real.rpow_natCast t 2, ← Real.rpow_neg ht0.le]; push_cast; rfl,
-          mul_cpow_ofReal_nonneg ha.le (Real.rpow_nonneg ht0.le _), ← cpow_mul_ofReal_nonneg ht0.le]
+          ofReal_mul_cpow ha.le, ← cpow_mul_ofReal_nonneg ht0.le]
         congr 2; push_cast; ring
       have ht3 : (((t ^ 3 : ℝ) : ℂ))⁻¹ * (t : ℂ) ^ (2 - ν) = (t : ℂ) ^ (-ν - 1) := by
         rw [show ((t ^ 3 : ℝ) : ℂ) = (t : ℂ) ^ (3 : ℕ) by norm_cast, ← cpow_natCast,
@@ -783,7 +790,7 @@ private lemma upperCrandallAux_add_lowerCrandallAux_of_pos_real {ν : ℂ} (hν 
           (a : ℂ) ^ (ν / 2 - 1) * (t : ℂ) ^ (ν - 2) := by
         rw [show ((a * t ^ 2 : ℝ) : ℂ) = (a : ℂ) * ((t ^ (2 : ℝ) : ℝ) : ℂ) by
             rw [Real.rpow_two]; push_cast; rfl,
-          mul_cpow_ofReal_nonneg ha.le (Real.rpow_nonneg ht0.le _), ← cpow_mul_ofReal_nonneg ht0.le]
+          ofReal_mul_cpow ha.le, ← cpow_mul_ofReal_nonneg ht0.le]
         congr 2; push_cast; ring
       rw [hmul, show ((2 * a * t : ℝ) : ℂ) = 2 * (a : ℂ) * (t : ℂ) by push_cast; ring]
       calc 2 * (a : ℂ) * (t : ℂ) * ((a : ℂ) ^ (ν / 2 - 1) * (t : ℂ) ^ (ν - 2))
@@ -811,7 +818,7 @@ private lemma upperCrandallAux_add_lowerCrandallAux_of_pos_real {ν : ℂ} (hν 
   have ha_split : (a : ℂ) ^ (ν / 2) =
       ((Real.pi / lam ^ 2 : ℝ) : ℂ) ^ (ν / 2) * (w : ℂ) ^ (ν / 2) := by
     dsimp [a]
-    rw [ofReal_mul, mul_cpow_ofReal_nonneg (div_nonneg Real.pi_pos.le (sq_nonneg lam)) hw.le]
+    rw [ofReal_mul, ofReal_mul_cpow (div_nonneg Real.pi_pos.le (sq_nonneg lam))]
   have hpilam_ne : ((Real.pi / lam ^ 2 : ℝ) : ℂ) ^ (ν / 2) ≠ 0 :=
     cpow_ne_zero_iff.mpr
       (Or.inl (ofReal_ne_zero.mpr (div_pos Real.pi_pos (sq_pos_of_pos hlam)).ne'))

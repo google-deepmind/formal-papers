@@ -36,6 +36,12 @@ weight types, bridging `MDD` directly to `Quiver`, `Optimization.Bilevel.Layered
   `Optimization.DecisionDiagram.sampleRestrictedMDD`,
   `Optimization.DecisionDiagram.exists_nontrivial_sampleMDD_separation`,
   `Optimization.DecisionDiagram.sampleBadMDD_not_isWellFormed`.
+
+## References
+
+* Isaac Rudich, Quentin Cappart, Louis-Martin Rousseau, *Peel-and-Bound: Generating Stronger
+  Relaxed Bounds with Multivalued Decision Diagrams*, arXiv:2205.05216 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -271,15 +277,16 @@ def rootNode (M : MDD n L K) : M.Vertex := ⟨(M.rootLayer, M.root), M.root_mem_
 def termNode (M : MDD n L K) : M.Vertex := ⟨(M.termLayer, M.terminal), M.terminal_mem_vertexFinset⟩
 
 @[simp, grind =] lemma rootNode_val (M : MDD n L K) :
-    M.rootNode.1 = (M.rootLayer, M.root) := rfl
+    M.rootNode.val = (M.rootLayer, M.root) := rfl
 
 @[simp, grind =] lemma termNode_val (M : MDD n L K) :
-    M.termNode.1 = (M.termLayer, M.terminal) := rfl
+    M.termNode.val = (M.termLayer, M.terminal) := rfl
 
 /-- Directed arrows in `M` from `u : M.Vertex` to `v : M.Vertex`: a layer step `i : Fin n` and
-an arc `a ∈ M.arcs i` matching `(i.castSucc, a.src) = u.1` and `(i.succ, a.dst) = v.1`. -/
+an arc `a ∈ M.arcs i` matching `(i.castSucc, a.src) = u.val` and `(i.succ, a.dst) = v.val`. -/
 def Arrow (M : MDD n L K) (u v : M.Vertex) : Type _ :=
-  { p : Σ i : Fin n, M.arcs i // (p.1.castSucc, p.2.1.src) = u.1 ∧ (p.1.succ, p.2.1.dst) = v.1 }
+  { p : Σ i : Fin n, M.arcs i //
+      (p.1.castSucc, p.2.val.src) = u.val ∧ (p.1.succ, p.2.val.dst) = v.val }
 
 /-- `MDD.Arrow M u v` is finite for arbitrary label and weight types `L` and `K`. -/
 instance instFintypeArrow (M : MDD n L K) (u v : M.Vertex) : Fintype (M.Arrow u v) := by
@@ -295,59 +302,59 @@ instance instFiniteHom (M : MDD n L K) (u v : M.Vertex) : Finite (u ⟶ v) :=
   inferInstanceAs (Finite (M.Arrow u v))
 
 /-- Construct an arrow `u ⟶ v` in `M` from a step `i : Fin n` and an arc `a ∈ M.arcs i` whose
-layer-augmented endpoints equal `u.1` and `v.1`. -/
+layer-augmented endpoints equal `u.val` and `v.val`. -/
 def Arrow.mk' {M : MDD n L K} {u v : M.Vertex} (i : Fin n) (a : MDArc L K) (ha : a ∈ M.arcs i)
-    (hsrc : (i.castSucc, a.src) = u.1) (hdst : (i.succ, a.dst) = v.1) : u ⟶ v :=
+    (hsrc : (i.castSucc, a.src) = u.val) (hdst : (i.succ, a.dst) = v.val) : u ⟶ v :=
   ⟨⟨i, ⟨a, ha⟩⟩, hsrc, hdst⟩
 
 /-- The layer step `i : Fin n` traversed by an arrow `e : u ⟶ v`. -/
-def arrowStep {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) : Fin n := e.1.1
+def arrowStep {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) : Fin n := e.val.1
 
 /-- The underlying `MDArc L K` carried by an arrow `e : u ⟶ v`. -/
-def arrowArc {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) : MDArc L K := e.1.2.1
+def arrowArc {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) : MDArc L K := e.val.2.val
 
 /-- The variable label carried by an arrow `e : u ⟶ v`. -/
-def arrowLabel {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) : L := e.1.2.1.label
+def arrowLabel {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) : L := e.val.2.val.label
 
 /-- The additive transition weight carried by an arrow `e : u ⟶ v`. -/
-def arrowVal {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) : K := e.1.2.1.val
+def arrowVal {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) : K := e.val.2.val.val
 
 /-- Arc weight assignment for `Quiver` shortest-path algorithms. -/
-def arcWeight (M : MDD n L K) {u v : M.Vertex} (e : u ⟶ v) : K := e.1.2.1.val
+def arcWeight (M : MDD n L K) {u v : M.Vertex} (e : u ⟶ v) : K := e.val.2.val.val
 
 lemma arrowStep_def {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) :
-    M.arrowStep e = e.1.1 := rfl
+    M.arrowStep e = e.val.1 := rfl
 
 lemma arrowArc_def {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) :
-    M.arrowArc e = e.1.2.1 := rfl
+    M.arrowArc e = e.val.2.val := rfl
 
 lemma arrowLabel_def {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) :
-    M.arrowLabel e = e.1.2.1.label := rfl
+    M.arrowLabel e = e.val.2.val.label := rfl
 
 lemma arrowVal_def {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) :
-    M.arrowVal e = e.1.2.1.val := rfl
+    M.arrowVal e = e.val.2.val.val := rfl
 
 lemma arcWeight_def {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) :
-    M.arcWeight e = e.1.2.1.val := rfl
+    M.arcWeight e = e.val.2.val.val := rfl
 
 @[simp, grind =] lemma arrowStep_mk' {M : MDD n L K} {u v : M.Vertex} (i : Fin n) (a : MDArc L K)
-    (ha : a ∈ M.arcs i) (hsrc : (i.castSucc, a.src) = u.1) (hdst : (i.succ, a.dst) = v.1) :
+    (ha : a ∈ M.arcs i) (hsrc : (i.castSucc, a.src) = u.val) (hdst : (i.succ, a.dst) = v.val) :
     M.arrowStep (Arrow.mk' i a ha hsrc hdst) = i := rfl
 
 @[simp, grind =] lemma arrowArc_mk' {M : MDD n L K} {u v : M.Vertex} (i : Fin n) (a : MDArc L K)
-    (ha : a ∈ M.arcs i) (hsrc : (i.castSucc, a.src) = u.1) (hdst : (i.succ, a.dst) = v.1) :
+    (ha : a ∈ M.arcs i) (hsrc : (i.castSucc, a.src) = u.val) (hdst : (i.succ, a.dst) = v.val) :
     M.arrowArc (Arrow.mk' i a ha hsrc hdst) = a := rfl
 
 @[simp, grind =] lemma arrowLabel_mk' {M : MDD n L K} {u v : M.Vertex} (i : Fin n) (a : MDArc L K)
-    (ha : a ∈ M.arcs i) (hsrc : (i.castSucc, a.src) = u.1) (hdst : (i.succ, a.dst) = v.1) :
+    (ha : a ∈ M.arcs i) (hsrc : (i.castSucc, a.src) = u.val) (hdst : (i.succ, a.dst) = v.val) :
     M.arrowLabel (Arrow.mk' i a ha hsrc hdst) = a.label := rfl
 
 @[simp, grind =] lemma arrowVal_mk' {M : MDD n L K} {u v : M.Vertex} (i : Fin n) (a : MDArc L K)
-    (ha : a ∈ M.arcs i) (hsrc : (i.castSucc, a.src) = u.1) (hdst : (i.succ, a.dst) = v.1) :
+    (ha : a ∈ M.arcs i) (hsrc : (i.castSucc, a.src) = u.val) (hdst : (i.succ, a.dst) = v.val) :
     M.arrowVal (Arrow.mk' i a ha hsrc hdst) = a.val := rfl
 
 @[simp, grind =] lemma arcWeight_mk' {M : MDD n L K} {u v : M.Vertex} (i : Fin n) (a : MDArc L K)
-    (ha : a ∈ M.arcs i) (hsrc : (i.castSucc, a.src) = u.1) (hdst : (i.succ, a.dst) = v.1) :
+    (ha : a ∈ M.arcs i) (hsrc : (i.castSucc, a.src) = u.val) (hdst : (i.succ, a.dst) = v.val) :
     M.arcWeight (Arrow.mk' i a ha hsrc hdst) = a.val := rfl
 
 @[simp, grind =] lemma arrowArc_label {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) :
@@ -366,28 +373,28 @@ lemma arrowVal_eq_arrowArc_val {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) :
     M.arrowVal e = (M.arrowArc e).val := rfl
 
 lemma arrowArc_mem {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) :
-    M.arrowArc e ∈ M.arcs (M.arrowStep e) := e.1.2.2
+    M.arrowArc e ∈ M.arcs (M.arrowStep e) := e.val.2.property
 
 lemma arrow_castSucc_src {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) :
-    ((M.arrowStep e).castSucc, (M.arrowArc e).src) = u.1 := e.2.1
+    ((M.arrowStep e).castSucc, (M.arrowArc e).src) = u.val := e.property.1
 
 lemma arrow_succ_dst {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) :
-    ((M.arrowStep e).succ, (M.arrowArc e).dst) = v.1 := e.2.2
+    ((M.arrowStep e).succ, (M.arrowArc e).dst) = v.val := e.property.2
 
 /-- Every arrow `e : u ⟶ v` in `M` advances the layer index by exactly `1`. -/
 lemma arrow_layer_succ {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) :
-    v.1.1.1 = u.1.1.1 + 1 := by
-  have hu : (M.arrowStep e).castSucc = u.1.1 := congrArg Prod.fst e.2.1
-  have hv : (M.arrowStep e).succ = v.1.1 := congrArg Prod.fst e.2.2
+    v.val.1.val = u.val.1.val + 1 := by
+  have hu : (M.arrowStep e).castSucc = u.val.1 := congrArg Prod.fst e.property.1
+  have hv : (M.arrowStep e).succ = v.val.1 := congrArg Prod.fst e.property.2
   rw [← hv, ← hu, Fin.val_succ, Fin.val_castSucc]
 
 /-- Every arrow `e : u ⟶ v` strictly increases the layer index. -/
-lemma arrow_layer_lt {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) : u.1.1.1 < v.1.1.1 := by
+lemma arrow_layer_lt {M : MDD n L K} {u v : M.Vertex} (e : u ⟶ v) : u.val.1.val < v.val.1.val := by
   rw [arrow_layer_succ e]; exact Nat.lt_succ_self _
 
-/-- For any directed walk `p : Quiver.Path u v` in `M`, `u.1.1.1 + p.length = v.1.1.1`. -/
+/-- For any directed walk `p : Quiver.Path u v` in `M`, `u.val.1.val + p.length = v.val.1.val`. -/
 theorem path_length_add_layer {M : MDD n L K} {u v : M.Vertex} (p : Quiver.Path u v) :
-    u.1.1.1 + p.length = v.1.1.1 := by
+    u.val.1.val + p.length = v.val.1.val := by
   induction p with
   | nil => simp
   | cons _ e ih => rw [Quiver.Path.length_cons, ← Nat.add_assoc, ih, arrow_layer_succ e]
@@ -408,7 +415,7 @@ def toLayeredDAG (M : MDD n L K) (h : M.rootLayer < M.termLayer) :
     Optimization.Bilevel.LayeredDAG M.Arrow where
   root := M.rootNode
   sink := M.termNode
-  layer v := v.1.1.1
+  layer v := v.val.1.val
   layer_lt e := arrow_layer_lt e
   root_lt_sink := h
 
@@ -419,7 +426,7 @@ def toLayeredDAG (M : MDD n L K) (h : M.rootLayer < M.termLayer) :
     (M.toLayeredDAG h).sink = M.termNode := rfl
 
 @[simp, grind =] lemma toLayeredDAG_layer (M : MDD n L K) (h : M.rootLayer < M.termLayer)
-    (v : M.Vertex) : (M.toLayeredDAG h).layer v = v.1.1.1 := rfl
+    (v : M.Vertex) : (M.toLayeredDAG h).layer v = v.val.1.val := rfl
 end QuiverRep
 
 /-! ### Width and Node Count Bounds -/
@@ -452,10 +459,10 @@ lemma card_nodes_le_width (M : MDD n L K) (i : Fin (n + 1)) : (M.nodes i).card �
 
 /-- **Node-count bound for well-formed MDDs**: if `M` is well-formed with
 `M.rootLayer < M.termLayer` and width `M.width ≤ w`, then
-`M.totalNodes ≤ (M.termLayer.1 - M.rootLayer.1 - 1) * w + 2`. -/
+`M.totalNodes ≤ (M.termLayer.val - M.rootLayer.val - 1) * w + 2`. -/
 theorem totalNodes_le_of_isWellFormed {M : MDD n L K} (hwf : M.IsWellFormed)
     (hlt : M.rootLayer < M.termLayer) {w : ℕ} (hw : M.width ≤ w) :
-    M.totalNodes ≤ (M.termLayer.1 - M.rootLayer.1 - 1) * w + 2 := by
+    M.totalNodes ≤ (M.termLayer.val - M.rootLayer.val - 1) * w + 2 := by
   let S : Finset (Fin (n + 1)) := Finset.Ioo M.rootLayer M.termLayer
   have hdisj : Disjoint ({M.rootLayer, M.termLayer} : Finset (Fin (n + 1))) S := by
     rw [Finset.disjoint_left]
@@ -475,11 +482,11 @@ theorem totalNodes_le_of_isWellFormed {M : MDD n L K} (hwf : M.IsWellFormed)
     · rw [hwf.nodes_eq_empty_of_lt h1, Finset.card_empty]
     · have h2 : M.termLayer < i := lt_of_le_of_ne (hi.2 h1) (Ne.symm hi.1.2)
       rw [hwf.nodes_eq_empty_of_gt h2, Finset.card_empty]
-  have hS_sum : ∑ i ∈ S, (M.nodes i).card ≤ (M.termLayer.1 - M.rootLayer.1 - 1) * w := by
+  have hS_sum : ∑ i ∈ S, (M.nodes i).card ≤ (M.termLayer.val - M.rootLayer.val - 1) * w := by
     calc ∑ i ∈ S, (M.nodes i).card
         ≤ ∑ _ ∈ S, w := Finset.sum_le_sum fun i _ ↦ (M.card_nodes_le_width i).trans hw
       _ = S.card * w := Finset.sum_const w
-      _ = (M.termLayer.1 - M.rootLayer.1 - 1) * w := by simp [S, Fin.card_Ioo]
+      _ = (M.termLayer.val - M.rootLayer.val - 1) * w := by simp [S, Fin.card_Ioo]
   have hrt_sum :
       ∑ i ∈ ({M.rootLayer, M.termLayer} : Finset (Fin (n + 1))), (M.nodes i).card = 2 := by
     rw [Finset.sum_pair hlt.ne, hwf.card_nodes_rootLayer, hwf.card_nodes_termLayer]
@@ -492,20 +499,20 @@ theorem totalNodes_le_of_isFull {M : MDD n L K} (hfull : M.IsFull) (hn : 0 < n)
     {w : ℕ} (hw : M.width ≤ w) :
     M.totalNodes ≤ (n - 1) * w + 2 := by
   have hlt : M.rootLayer < M.termLayer := by
-    change M.rootLayer.1 < M.termLayer.1
+    change M.rootLayer.val < M.termLayer.val
     rw [hfull.rootLayer_eq, hfull.termLayer_eq]
     exact hn
   have h := totalNodes_le_of_isWellFormed hfull.isWellFormed hlt hw
   simpa [hfull.rootLayer_eq, hfull.termLayer_eq] using h
 
-/-- **Root-offset node-count bound**: if `M` is well-formed with `1 ≤ M.rootLayer.1`,
-`M.termLayer.1 = n`, and `M.rootLayer < M.termLayer`, then
-`M.totalNodes ≤ (n - M.rootLayer.1 - 1) * w + 2 ≤ (n - 2) * w + 2`. -/
+/-- **Root-offset node-count bound**: if `M` is well-formed with `1 ≤ M.rootLayer.val`,
+`M.termLayer.val = n`, and `M.rootLayer < M.termLayer`, then
+`M.totalNodes ≤ (n - M.rootLayer.val - 1) * w + 2 ≤ (n - 2) * w + 2`. -/
 theorem totalNodes_le_of_rootLayer_ge_one {M : MDD n L K} (hwf : M.IsWellFormed)
-    (hroot : 1 ≤ M.rootLayer.1) (hterm : M.termLayer.1 = n) (hlt : M.rootLayer < M.termLayer)
+    (hroot : 1 ≤ M.rootLayer.val) (hterm : M.termLayer.val = n) (hlt : M.rootLayer < M.termLayer)
     {w : ℕ} (hw : M.width ≤ w) :
-    M.totalNodes ≤ (n - M.rootLayer.1 - 1) * w + 2 ∧
-      (n - M.rootLayer.1 - 1) * w + 2 ≤ (n - 2) * w + 2 := by
+    M.totalNodes ≤ (n - M.rootLayer.val - 1) * w + 2 ∧
+      (n - M.rootLayer.val - 1) * w + 2 ≤ (n - 2) * w + 2 := by
   refine ⟨?_, ?_⟩
   · simpa [hterm] using totalNodes_le_of_isWellFormed hwf hlt hw
   · exact Nat.add_le_add_right (Nat.mul_le_mul_right w (by omega)) 2
@@ -536,9 +543,9 @@ def pathLabels (M : MDD n L K) : ∀ {u v : M.Vertex}, Quiver.Path u v → List 
   | nil => simp
   | cons q e ih => simp [ih]
 
-/-- Length of `M.pathLabels p` equals `v.1.1.1 - u.1.1.1`. -/
+/-- Length of `M.pathLabels p` equals `v.val.1.val - u.val.1.val`. -/
 @[simp] lemma pathLabels_length (M : MDD n L K) {u v : M.Vertex} (p : Quiver.Path u v) :
-    (M.pathLabels p).length = v.1.1.1 - u.1.1.1 := by
+    (M.pathLabels p).length = v.val.1.val - u.val.1.val := by
   have hlen : (M.pathLabels p).length = p.length := by
     induction p with
     | nil => simp
@@ -559,13 +566,13 @@ lemma sol_def (M : MDD n L K) :
 /-- Variable assignment `Fin n → L` read off from a root-to-terminal walk in a full MDD. -/
 def pathAssign (M : MDD n L K) (hFull : M.IsFull)
     (p : Quiver.Path M.rootNode M.termNode) : Fin n → L :=
-  fun i ↦ (M.pathLabels p)[i.1]'(by
+  fun i ↦ (M.pathLabels p)[i.val]'(by
     rw [pathLabels_length, termNode_val, rootNode_val, hFull.termLayer_eq, hFull.rootLayer_eq]
     simp)
 
 lemma pathAssign_def (M : MDD n L K) (hFull : M.IsFull)
     (p : Quiver.Path M.rootNode M.termNode) :
-    M.pathAssign hFull p = fun i : Fin n ↦ (M.pathLabels p)[i.1]'(by
+    M.pathAssign hFull p = fun i : Fin n ↦ (M.pathLabels p)[i.val]'(by
       rw [pathLabels_length, termNode_val, rootNode_val, hFull.termLayer_eq, hFull.rootLayer_eq]
       simp) := rfl
 
@@ -1084,27 +1091,27 @@ private lemma mdd_path_length_three_cases {M : MDD 3 ℕ ℤ} (hFull : M.IsFull)
     (p : Quiver.Path M.rootNode M.termNode) :
     ∃ (u₁ u₂ : M.Vertex) (e₀ : M.rootNode ⟶ u₁) (e₁ : u₁ ⟶ u₂) (e₂ : u₂ ⟶ M.termNode),
       p = ((Quiver.Path.nil.cons e₀).cons e₁).cons e₂ ∧
-      u₁.1.1 = 1 ∧ u₂.1.1 = 2 := by
+      u₁.val.1 = 1 ∧ u₂.val.1 = 2 := by
   have hp_len : p.length = 3 := by
     have h := M.path_length_add_layer p
     rw [M.rootNode_val, M.termNode_val, hFull.rootLayer_eq, hFull.termLayer_eq] at h
     simpa using h
   obtain ⟨u₂, p₂, e₂, hp⟩ := (Quiver.Path.length_ne_zero_iff_eq_cons p).mp (by omega)
   subst hp
-  have hu₂_1 : u₂.1.1.1 = 2 := by
+  have hu₂_1 : u₂.val.1.val = 2 := by
     have hstep := M.arrow_layer_succ e₂
     rw [M.termNode_val, hFull.termLayer_eq] at hstep
-    change (3 : ℕ) = u₂.1.1.1 + 1 at hstep
+    change (3 : ℕ) = u₂.val.1.val + 1 at hstep
     omega
-  have hu₂ : u₂.1.1 = 2 := Fin.ext hu₂_1
+  have hu₂ : u₂.val.1 = 2 := Fin.ext hu₂_1
   have hp₂_len : p₂.length = 2 := by
     rw [Quiver.Path.length_cons] at hp_len; exact Nat.succ.inj hp_len
   obtain ⟨u₁, p₁, e₁, hp₂⟩ := (Quiver.Path.length_ne_zero_iff_eq_cons p₂).mp (by omega)
   subst hp₂
-  have hu₁_1 : u₁.1.1.1 = 1 := by
+  have hu₁_1 : u₁.val.1.val = 1 := by
     have hstep := M.arrow_layer_succ e₁
     omega
-  have hu₁ : u₁.1.1 = 1 := Fin.ext hu₁_1
+  have hu₁ : u₁.val.1 = 1 := Fin.ext hu₁_1
   have hp₁_len : p₁.length = 1 := by
     rw [Quiver.Path.length_cons] at hp₂_len; exact Nat.succ.inj hp₂_len
   obtain ⟨u₀, p₀, e₀, hp₁⟩ := (Quiver.Path.length_ne_zero_iff_eq_cons p₁).mp (by omega)
@@ -1116,25 +1123,25 @@ private lemma mdd_path_length_three_cases {M : MDD 3 ℕ ℤ} (hFull : M.IsFull)
   exact ⟨u₁, u₂, e₀, e₁, e₂, rfl, hu₁, hu₂⟩
 
 private lemma arrow_step_eq_of_src_layer {M : MDD 3 ℕ ℤ} {u v : M.Vertex} (e : u ⟶ v)
-    (k : Fin 3) (hk : u.1.1 = k.castSucc) : M.arrowStep e = k := by
-  have hs := congrArg Prod.fst e.2.1
+    (k : Fin 3) (hk : u.val.1 = k.castSucc) : M.arrowStep e = k := by
+  have hs := congrArg Prod.fst e.property.1
   rw [hk] at hs
   exact Fin.ext (by simpa [MDD.arrowStep, Fin.val_castSucc] using congrArg Fin.val hs)
 
 private lemma arrowArc_eq_of_mem_singleton {M : MDD 3 ℕ ℤ} {u v : M.Vertex} (e : u ⟶ v)
-    (k : Fin 3) (hk : u.1.1 = k.castSucc) {a : MDArc ℕ ℤ} (h : M.arcs k = {a}) :
+    (k : Fin 3) (hk : u.val.1 = k.castSucc) {a : MDArc ℕ ℤ} (h : M.arcs k = {a}) :
     M.arrowArc e = a := by
   have hm := M.arrowArc_mem e
   rw [arrow_step_eq_of_src_layer e k hk, h, Finset.mem_singleton] at hm
   exact hm
 
 private lemma arrowArc_src_eq {M : MDD 3 ℕ ℤ} {u v : M.Vertex} (e : u ⟶ v) :
-    (M.arrowArc e).src = u.1.2 :=
-  congrArg Prod.snd e.2.1
+    (M.arrowArc e).src = u.val.2 :=
+  congrArg Prod.snd e.property.1
 
 private lemma arrowArc_dst_eq {M : MDD 3 ℕ ℤ} {u v : M.Vertex} (e : u ⟶ v) :
-    (M.arrowArc e).dst = v.1.2 :=
-  congrArg Prod.snd e.2.2
+    (M.arrowArc e).dst = v.val.2 :=
+  congrArg Prod.snd e.property.2
 
 private lemma sampleMDD_arrow_val_sum {M : MDD 3 ℕ ℤ} {u₁ u₂ : M.Vertex}
     (e₀ : M.rootNode ⟶ u₁) (e₁ : u₁ ⟶ u₂) (e₂ : u₂ ⟶ M.termNode) :

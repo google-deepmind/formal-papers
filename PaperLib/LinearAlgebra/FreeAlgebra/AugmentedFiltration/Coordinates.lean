@@ -1,6 +1,6 @@
 module
 
-public import CslibFrontier.Foundations.LinearAlgebra.FreeAlgebra
+public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Star.Free
 public import TauCeti.LinearAlgebra.FreeAlgebra
 
@@ -9,19 +9,20 @@ public import TauCeti.LinearAlgebra.FreeAlgebra
 
 Given a commutative semiring `R` and a generator alphabet `X`, the free unital associative
 `R`-algebra `FreeAlgebra R X` carries the word basis `FreeAlgebra.basisFreeMonoid R X` indexed by
-`FreeMonoid X` (`TauCeti.basisFreeMonoid_apply`). Building on the word-coordinate functional
-`FreeAlgebra.coeff` and product rule `FreeAlgebra.coeff_mul` from
-`CslibFrontier.Foundations.LinearAlgebra.FreeAlgebra`, this module develops `toList`-based
-coordinate simplification lemmas, word-reversal duality, and covariant functoriality along alphabet
-maps:
+`FreeMonoid X` (`TauCeti.basisFreeMonoid_apply`). This module defines the word-coordinate
+functional `FreeAlgebra.coeff` and its deconcatenation product rule `FreeAlgebra.coeff_mul`, and
+develops `toList`-based coordinate simplification lemmas, word-reversal duality, and covariant
+functoriality along alphabet maps:
 
-1. **Word-basis coordinates and reversal duality**: word-basis orthogonality
-   (`FreeAlgebra.coeff_list_prod_map_ι`, `FreeAlgebra.coeff_basisFreeMonoid`), coordinate
-   extensionality equivalence (`FreeAlgebra.coeff_iff`), `if`-form `simp` formulas on scalars,
-   unit, and generators (`FreeAlgebra.coeff_algebraMap_eq_ite`, `FreeAlgebra.coeff_one_eq_ite`,
-   `FreeAlgebra.coeff_ι_eq_ite`), antidiagonal product decomposition
-   (`FreeAlgebra.coeff_mul_antidiag`), and intertwining with Mathlib's word-reversal involution
-   `star` (`FreeAlgebra.star_basisFreeMonoid`, `FreeAlgebra.coeff_star`,
+1. **Word-basis coordinates and reversal duality**: the coordinate functional `FreeAlgebra.coeff`,
+   extensionality (`FreeAlgebra.ext_coeff`, `FreeAlgebra.exists_coeff_ne_zero`,
+   `FreeAlgebra.coeff_iff`), monomial/scalar/unit/generator formulas (`FreeAlgebra.coeff_lift_ι`,
+   `FreeAlgebra.coeff_ι`, `FreeAlgebra.coeff_one`, `FreeAlgebra.coeff_algebraMap`,
+   `FreeAlgebra.coeff_list_prod_map_ι`, `FreeAlgebra.coeff_basisFreeMonoid`,
+   `FreeAlgebra.coeff_algebraMap_eq_ite`, `FreeAlgebra.coeff_one_eq_ite`,
+   `FreeAlgebra.coeff_ι_eq_ite`), antidiagonal and deconcatenation product decompositions
+   (`FreeAlgebra.coeff_mul_antidiag`, `FreeAlgebra.coeff_mul`), and intertwining with Mathlib's
+   word-reversal involution `star` (`FreeAlgebra.star_basisFreeMonoid`, `FreeAlgebra.coeff_star`,
    `FreeAlgebra.reverseLinearEquiv`).
 2. **Covariant functoriality**: `FreeAlgebra.map` and `FreeAlgebra.mapEquiv` lift maps and
    equivalences of generator alphabets to `R`-algebra homomorphisms and equivalences, compatible
@@ -30,6 +31,10 @@ maps:
 
 ## Main declarations
 
+- `FreeAlgebra.coeff`, `FreeAlgebra.coeff_def`, `FreeAlgebra.ext_coeff`,
+  `FreeAlgebra.exists_coeff_ne_zero`, `FreeAlgebra.basisFreeMonoid_apply`,
+  `FreeAlgebra.coeff_lift_ι`, `FreeAlgebra.coeff_ι`, `FreeAlgebra.coeff_one`,
+  `FreeAlgebra.coeff_algebraMap`, `FreeAlgebra.coeff_mul`.
 - `FreeAlgebra.repr_basisFreeMonoid_apply`, `FreeAlgebra.coeff_eq_monoidAlgebra_coeff`,
   `FreeAlgebra.coeff_list_prod_map_ι`, `FreeAlgebra.coeff_basisFreeMonoid`,
   `FreeAlgebra.coeff_iff`, `FreeAlgebra.coeff_algebraMap_eq_ite`, `FreeAlgebra.coeff_one_eq_ite`,
@@ -39,6 +44,11 @@ maps:
 - `FreeAlgebra.map`, `FreeAlgebra.map_def`, `FreeAlgebra.map_ι`, `FreeAlgebra.map_id`,
   `FreeAlgebra.map_comp`, `FreeAlgebra.map_basisFreeMonoid`, `FreeAlgebra.star_map`,
   `FreeAlgebra.mapEquiv`, `FreeAlgebra.mapEquiv_def`, `FreeAlgebra.coeff_map_equiv`.
+
+## References
+
+* Alexander Mikhailov, *Finite dimensional reductions of integrable differential-difference
+  equations*, arXiv:2609.13769 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -46,6 +56,92 @@ maps:
 namespace FreeAlgebra
 
 /-! ### 1. Word-basis coordinates and reversal duality -/
+
+section CoreCoordinates
+
+variable {R : Type*} [CommSemiring R] {X : Type*}
+
+/-- The coefficient of the word `w` in `a : FreeAlgebra R X` with respect to the word basis
+`FreeAlgebra.basisFreeMonoid R X`. -/
+noncomputable def coeff (w : FreeMonoid X) : FreeAlgebra R X →ₗ[R] R :=
+  (basisFreeMonoid R X).coord w
+
+/-- `FreeAlgebra.coeff` reads the coefficient through `FreeAlgebra.equivMonoidAlgebraFreeMonoid`. -/
+theorem coeff_def (w : FreeMonoid X) (a : FreeAlgebra R X) :
+    coeff w a = (equivMonoidAlgebraFreeMonoid a).coeff w :=
+  rfl
+
+/-- Two elements of `FreeAlgebra R X` with the same word-basis coefficients are equal. -/
+theorem ext_coeff {a b : FreeAlgebra R X} (h : ∀ w, coeff w a = coeff w b) : a = b :=
+  (basisFreeMonoid R X).ext_elem h
+
+/-- A nonzero element of `FreeAlgebra R X` has a word with a nonzero coefficient. -/
+theorem exists_coeff_ne_zero {a : FreeAlgebra R X} (ha : a ≠ 0) : ∃ w, coeff w a ≠ 0 := by
+  by_contra h
+  push Not at h
+  exact ha (ext_coeff fun w ↦ by rw [h w, map_zero])
+
+/-- The word-basis vector `basisFreeMonoid R X w` is the monoid lift `FreeMonoid.lift (ι R) w`. -/
+theorem basisFreeMonoid_apply (w : FreeMonoid X) :
+    basisFreeMonoid R X w = FreeMonoid.lift (ι R) w := by
+  rw [TauCeti.basisFreeMonoid_apply, FreeMonoid.lift_apply]
+
+/-- The word-basis coefficients of a monomial `FreeMonoid.lift (ι R) w'`. -/
+theorem coeff_lift_ι (w w' : FreeMonoid X) :
+    coeff w (FreeMonoid.lift (ι R) w' : FreeAlgebra R X) = Finsupp.single w' (1 : R) w := by
+  rw [← basisFreeMonoid_apply, coeff, Module.Basis.coord_apply, Module.Basis.repr_self]
+
+/-- The word-basis coefficients of a generator `ι R x`. -/
+theorem coeff_ι (w : FreeMonoid X) (x : X) :
+    coeff w (ι R x) = Finsupp.single (FreeMonoid.of x) (1 : R) w := by
+  rw [← coeff_lift_ι, FreeMonoid.lift_eval_of]
+
+/-- The word-basis coefficients of `1 : FreeAlgebra R X`. -/
+theorem coeff_one (w : FreeMonoid X) :
+    coeff w (1 : FreeAlgebra R X) = Finsupp.single 1 (1 : R) w := by
+  have h := coeff_lift_ι (R := R) w 1
+  rwa [map_one] at h
+
+/-- The word-basis coefficients of a scalar `algebraMap R (FreeAlgebra R X) r`. -/
+theorem coeff_algebraMap (w : FreeMonoid X) (r : R) :
+    coeff w (algebraMap R (FreeAlgebra R X) r) = Finsupp.single 1 r w := by
+  rw [Algebra.algebraMap_eq_smul_one, map_smul, coeff_one, smul_eq_mul]
+  by_cases hw : w = 1
+  · subst hw
+    simp
+  · simp [Ne.symm hw]
+
+/-- Deconcatenation product formula: the `w`-coordinate of `a * b` is the sum over all
+prefix-suffix splittings of `w`. -/
+theorem coeff_mul (w : FreeMonoid X) (a b : FreeAlgebra R X) :
+    coeff w (a * b) = ∑ i ∈ Finset.range (w.toList.length + 1),
+      coeff (FreeMonoid.ofList (w.toList.take i)) a *
+        coeff (FreeMonoid.ofList (w.toList.drop i)) b := by
+  classical
+  let split : ℕ → FreeMonoid X × FreeMonoid X := fun i ↦
+    (FreeMonoid.ofList (w.toList.take i), FreeMonoid.ofList (w.toList.drop i))
+  have hinj : Set.InjOn split (Finset.range (w.toList.length + 1)) := by
+    intro i hi j hj hij
+    have h := congrArg (fun p ↦ p.1.toList.length) hij
+    simp only [split, List.length_take] at h
+    simp only [Finset.coe_range, Set.mem_Iio] at hi hj
+    omega
+  rw [coeff_def, map_mul, MonoidAlgebra.coeff_mul_antidiag _ _ _
+    ((Finset.range (w.toList.length + 1)).image split), Finset.sum_image hinj]
+  · rfl
+  · rintro ⟨p, q⟩
+    simp only [Finset.mem_image, Finset.mem_range, Prod.mk.injEq, split]
+    constructor
+    · rintro ⟨i, -, rfl, rfl⟩
+      exact congrArg FreeMonoid.ofList (List.take_append_drop i w.toList)
+    · rintro rfl
+      refine ⟨p.toList.length, ?_, ?_, ?_⟩
+      · rw [FreeMonoid.toList_mul, List.length_append]
+        omega
+      · simp
+      · simp
+
+end CoreCoordinates
 
 section WordCoordinates
 
@@ -74,7 +170,7 @@ theorem coeff_list_prod_map_ι [DecidableEq X] (w : FreeMonoid X) (l : List X) :
     simp [FreeMonoid.lift_apply]
   rw [hprod, coeff_lift_ι, Finsupp.single_apply]
   congr 1
-  exact propext ⟨fun h ↦ by simpa using congrArg FreeMonoid.toList h, fun h ↦ FreeMonoid.ext h⟩
+  exact propext ⟨fun h ↦ (congrArg FreeMonoid.toList h).symm, fun h ↦ FreeMonoid.ext h.symm⟩
 
 /-- Orthogonality of `FreeAlgebra.coeff` on word-basis vectors `basisFreeMonoid R X v`. -/
 @[grind =]
@@ -106,7 +202,7 @@ theorem coeff_algebraMap_eq_ite (w : FreeMonoid X) (r : R) :
   rw [coeff_algebraMap, Finsupp.single_apply]
   by_cases hw : w.toList = []
   · simp [FreeMonoid.ext hw]
-  · simp [hw, show (1 : FreeMonoid X) ≠ w from fun h ↦ hw (by simp [← h])]
+  · simp [hw, show w ≠ 1 from fun h ↦ hw (by simp [h])]
 
 @[grind =]
 theorem coeff_one_algebraMap (r : R) :
@@ -197,7 +293,7 @@ theorem coeff_star (w : FreeMonoid X) (x : FreeAlgebra R X) :
   classical
   refine LinearMap.congr_fun (f := (coeff w).comp (reverseLinearEquiv R X).toLinearMap)
     (g := coeff (star w)) ((basisFreeMonoid R X).ext fun v ↦ ?_) x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, reverseLinearEquiv_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, reverseLinearEquiv_apply,
     star_basisFreeMonoid, coeff_basisFreeMonoid]
   have heq : ((star v).toList = w.toList) ↔ (v.toList = (star w).toList) := by
     change v.toList.reverse = w.toList ↔ v.toList = w.toList.reverse

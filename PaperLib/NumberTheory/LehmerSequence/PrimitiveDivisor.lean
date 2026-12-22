@@ -453,7 +453,7 @@ theorem factorization_lehmerExtrinsicFactor [IsLehmerPair ζ η c₁ c₂]
   have hpi_ne : lehmerIntrinsicPart c₁ c₂ k ≠ 0 := Nat.ne_of_gt (lehmerIntrinsicPart_pos c₁ c₂ k)
   have hmul := congrArg (fun n : ℕ ↦ n.factorization p)
     (natAbs_lehmerCyclotomicInt_eq_mul_lehmerIntrinsicPart ζ η (c₁ := c₁) (c₂ := c₂) k)
-  rw [Nat.factorization_mul hlam_ne hpi_ne, Finsupp.add_apply,
+  rw [Nat.factorization_mul hlam_ne hpi_ne, add_apply,
     Nat.factorization_def _ hp, factorization_lehmerIntrinsicPart ζ η hk hp] at hmul
   change padicValInt p (lehmerCyclotomicInt c₁ c₂ k) = _ at hmul
   by_cases hrk : lehmerRank c₁ c₂ p = k
@@ -552,7 +552,7 @@ example :
     simp [hr5, hval25']
   have hext_ne1 : lehmerExtrinsicFactor 1 (-1) 25 ≠ 1 := by
     intro h1
-    rw [h1, Nat.factorization_one, Finsupp.zero_apply] at hfac_ext
+    rw [h1, Nat.factorization_one, zero_apply] at hfac_ext
     omega
   have hext_eq : lehmerExtrinsicFactor 1 (-1) 25 = 5 := by
     rcases lehmerExtrinsicFactor_eq_one_or_maxPrimeFac fibLehmerZeta fibLehmerEta
@@ -597,7 +597,7 @@ example : lehmerExtrinsicFactor 1 (-1) 13 = 1 ∧ lehmerIntrinsicPart 1 (-1) 3 =
     have hne0 : lehmerExtrinsicFactor 1 (-1) 13 ≠ 0 :=
       Nat.ne_of_gt (lehmerExtrinsicFactor_pos fibLehmerZeta fibLehmerEta 13)
     refine Nat.eq_of_factorization_eq hne0 one_ne_zero fun p ↦ ?_
-    rw [Nat.factorization_one, Finsupp.zero_apply]
+    rw [Nat.factorization_one, zero_apply]
     by_cases hp : p.Prime
     · rw [factorization_lehmerExtrinsicFactor fibLehmerZeta fibLehmerEta (by decide) hp]
       by_cases hr13 : lehmerRank 1 (-1) p = 13

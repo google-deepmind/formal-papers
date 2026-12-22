@@ -11,7 +11,10 @@ import Mathlib.Analysis.InnerProductSpace.NormDet
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -36,7 +39,7 @@ mean-curvature isoperimetric principle.
   `PaperLib.HypersurfaceRigidity.eq_on_open_of_le_of_setLIntegral_eq`.
 
 *:
-  `\label{sec:hr-euclidean-chart-jacobian}`, `\label{lem:hr-euclidean-chart-jacobian}`.
+.
 
 ## References
 
@@ -214,12 +217,12 @@ private noncomputable def normalOrthSplit {n : ℕ} {u : Euc[n + 1]} (hu : ‖u�
 private lemma normalOrthSplit_comp_join {n : ℕ} {u : Euc[n + 1]} (hu : ‖u‖ = 1) :
     normalOrthSplit hu ∘ₗ normalOrthJoin u = LinearMap.id := by
   refine LinearMap.ext fun p ↦ WithLp.ofLp_injective 2 (Prod.ext ?_ (Subtype.ext ?_))
-  · change inner ℝ u (p.fst • u + p.snd.1) = p.fst
+  · change inner ℝ u (p.fst • u + p.snd.val) = p.fst
     rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, hu, one_pow, mul_one,
-      inner_eq_zero_of_mem_orth p.snd.2, add_zero]
-  · change (p.fst • u + p.snd.1) - inner ℝ u (p.fst • u + p.snd.1) • u = p.snd.1
+      inner_eq_zero_of_mem_orth p.snd.property, add_zero]
+  · change (p.fst • u + p.snd.val) - inner ℝ u (p.fst • u + p.snd.val) • u = p.snd.val
     rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, hu, one_pow, mul_one,
-      inner_eq_zero_of_mem_orth p.snd.2, add_zero, add_sub_cancel_left]
+      inner_eq_zero_of_mem_orth p.snd.property, add_zero, add_sub_cancel_left]
 
 private lemma normalOrthJoin_comp_split {n : ℕ} {u : Euc[n + 1]} (hu : ‖u‖ = 1) :
     normalOrthJoin u ∘ₗ normalOrthSplit hu = LinearMap.id := by
@@ -230,7 +233,7 @@ private lemma normalOrthJoin_comp_split {n : ℕ} {u : Euc[n + 1]} (hu : ‖u‖
 private lemma normDet_normalOrthJoin {n : ℕ} {u : Euc[n + 1]} (hu : ‖u‖ = 1) :
     (normalOrthJoin u).normDet = 1 := by
   dsimp [normalOrthJoin]
-  rw [LinearMap.normDet_toSpanSingleton_coprod hu (fun v ↦ inner_eq_zero_of_mem_orth v.2)]
+  rw [LinearMap.normDet_toSpanSingleton_coprod hu (fun v ↦ inner_eq_zero_of_mem_orth v.property)]
   exact (ℝ ∙ u)ᗮ.subtypeₗᵢ.normDet_eq_one
 
 /-- Restriction identity relating `ambWeingartenDet` to the tangential determinant on `(ℝ ∙ u)ᗮ`. -/
@@ -258,21 +261,22 @@ theorem ambWeingartenDet_eq_det_restrict {n : ℕ} {N : Euc[n + 1] → Euc[n + 1
   have hconj_app : ∀ p : WithLp 2 (ℝ × K),
       (normalOrthSplit hu ∘ₗ Eamb ∘ₗ normalOrthJoin u) p =
         WithLp.toLp 2 (p.fst, (1 - s • Wop) p.snd) := fun p ↦ by
-    have hp_proj : orthProjCLM u (normalOrthJoin u p) = p.snd.1 := by
-      change (p.fst • u + p.snd.1) - inner ℝ u (p.fst • u + p.snd.1) • u = p.snd.1
+    have hp_proj : orthProjCLM u (normalOrthJoin u p) = p.snd.val := by
+      change (p.fst • u + p.snd.val) - inner ℝ u (p.fst • u + p.snd.val) • u = p.snd.val
       rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, hu, one_pow, mul_one,
-        inner_eq_zero_of_mem_orth p.snd.2, add_zero, add_sub_cancel_left]
-    have hL_proj : orthProjCLM u (L x p.snd.1) = L x p.snd.1 := by
-      change L x p.snd.1 - inner ℝ u (L x p.snd.1) • u = L x p.snd.1
-      rw [inner_eq_zero_of_mem_orth (hmem p.snd.1 p.snd.2), zero_smul, sub_zero]
+        inner_eq_zero_of_mem_orth p.snd.property, add_zero, add_sub_cancel_left]
+    have hL_proj : orthProjCLM u (L x p.snd.val) = L x p.snd.val := by
+      change L x p.snd.val - inner ℝ u (L x p.snd.val) • u = L x p.snd.val
+      rw [inner_eq_zero_of_mem_orth (hmem p.snd.val p.snd.property), zero_smul, sub_zero]
     have hE_app : Eamb (normalOrthJoin u p) =
-        p.fst • u + ((1 - s • Wop) p.snd).1 := by
+        p.fst • u + ((1 - s • Wop) p.snd).val := by
       dsimp [Eamb]
       rw [hp_proj, hL_proj]
-      change (p.fst • u + p.snd.1) - s • L x p.snd.1 = p.fst • u + (p.snd.1 - s • L x p.snd.1)
+      change (p.fst • u + p.snd.val) - s • L x p.snd.val =
+          p.fst • u + (p.snd.val - s • L x p.snd.val)
       abel
     have hRHS : normalOrthJoin u (WithLp.toLp 2 (p.fst, (1 - s • Wop) p.snd)) =
-        p.fst • u + ((1 - s • Wop) p.snd).1 := rfl
+        p.fst • u + ((1 - s • Wop) p.snd).val := rfl
     simp only [LinearMap.comp_apply, hE_app, ← hRHS]
     exact LinearMap.congr_fun (normalOrthSplit_comp_join hu) _
   have hmat : LinearMap.toMatrix bP bP (normalOrthSplit hu ∘ₗ Eamb ∘ₗ normalOrthJoin u) =
@@ -357,20 +361,20 @@ theorem ambShapeDet_eq_det_restrict {n : ℕ} {N : Euc[n + 1] → Euc[n + 1]}
   have hconj_app : ∀ p : WithLp 2 (ℝ × K),
       (normalOrthSplit hu ∘ₗ Eamb ∘ₗ normalOrthJoin u) p = WithLp.toLp 2 (p.fst, Wop p.snd) :=
     fun p ↦ by
-      have hp_proj : orthProjCLM u (normalOrthJoin u p) = p.snd.1 := by
-        change (p.fst • u + p.snd.1) - inner ℝ u (p.fst • u + p.snd.1) • u = p.snd.1
+      have hp_proj : orthProjCLM u (normalOrthJoin u p) = p.snd.val := by
+        change (p.fst • u + p.snd.val) - inner ℝ u (p.fst • u + p.snd.val) • u = p.snd.val
         rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, hu, one_pow,
-          mul_one, inner_eq_zero_of_mem_orth p.snd.2, add_zero, add_sub_cancel_left]
-      have hL_proj : orthProjCLM u (L x p.snd.1) = L x p.snd.1 := by
-        change L x p.snd.1 - inner ℝ u (L x p.snd.1) • u = L x p.snd.1
-        rw [inner_eq_zero_of_mem_orth (hmem p.snd.1 p.snd.2), zero_smul, sub_zero]
-      have hE_app : Eamb (normalOrthJoin u p) = p.fst • u + (Wop p.snd).1 := by
+          mul_one, inner_eq_zero_of_mem_orth p.snd.property, add_zero, add_sub_cancel_left]
+      have hL_proj : orthProjCLM u (L x p.snd.val) = L x p.snd.val := by
+        change L x p.snd.val - inner ℝ u (L x p.snd.val) • u = L x p.snd.val
+        rw [inner_eq_zero_of_mem_orth (hmem p.snd.val p.snd.property), zero_smul, sub_zero]
+      have hE_app : Eamb (normalOrthJoin u p) = p.fst • u + (Wop p.snd).val := by
         dsimp [Eamb]
         rw [hp_proj, hL_proj]
-        change (p.fst • u + p.snd.1) - p.snd.1 + L x p.snd.1 = p.fst • u + L x p.snd.1
+        change (p.fst • u + p.snd.val) - p.snd.val + L x p.snd.val = p.fst • u + L x p.snd.val
         abel
       have hRHS : normalOrthJoin u (WithLp.toLp 2 (p.fst, Wop p.snd)) =
-          p.fst • u + (Wop p.snd).1 := rfl
+          p.fst • u + (Wop p.snd).val := rfl
       simp only [LinearMap.comp_apply, hE_app, ← hRHS]
       exact LinearMap.congr_fun (normalOrthSplit_comp_join hu) _
   have hmat : LinearMap.toMatrix bP bP (normalOrthSplit hu ∘ₗ Eamb ∘ₗ normalOrthJoin u) =
@@ -424,9 +428,8 @@ theorem normDet_fderiv_inwardNormal_chart {n : ℕ}
       ← e.linearIsometryEquiv.inner_map_map]
     have heGy : e.linearIsometryEquiv (Gy u) = WithLp.toLp 2 (fderiv ℝ g y u, u) := by
       dsimp [Gy]
-      have hsymm : e.symm.linearIsometryEquiv = e.linearIsometryEquiv.symm := rfl
-      rw [hsymm, e.linearIsometryEquiv.apply_symm_apply, ContinuousLinearMap.normalGraphL_apply,
-        normalGraphEmbedding_eq]
+      rw [e.linearIsometryEquiv.apply_symm_apply, ContinuousLinearMap.normalGraphL_apply,
+        TauCeti.normalGraphEmbedding_apply]
     have heν : e.linearIsometryEquiv (ν x) =
         -(Real.sqrt (1 + ‖fderiv ℝ g y‖ ^ 2))⁻¹ • WithLp.toLp 2 (1, -gradient g y) :=
       hnorm_f y hy

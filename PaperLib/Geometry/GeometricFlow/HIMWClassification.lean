@@ -26,11 +26,11 @@ base-case witnesses, and hypothesis-sharpness counterexamples.
 
 ## Main definitions
 
-* `PaperLib.TranslatingSoliton.IsRigidRadialBowlGraph2D`: a vertical graph `u : ℝ² → ℝ` obtained
+* `PaperLib.TranslatingSoliton.IsRigidRadialBowlGraph2D`: a vertical graph `u: ℝ² → ℝ` obtained
   from the canonical radial 2D bowl soliton `PaperLib.GeometricFlow.radialBowlGraph` by horizontal
   and vertical translation.
 * `PaperLib.TranslatingSoliton.IsRigidTiltedGrimReaper2D`: a vertical graph `(Ω, u)` obtained from
-  `TranslatingSoliton.tiltedGrimReaperFun (n := 0) θ` (`θ ∈ (-π/2, π/2)`) by a horizontal rigid
+  `TranslatingSoliton.tiltedGrimReaperFun (n:= 0) θ` (`θ ∈ (-π/2, π/2)`) by a horizontal rigid
   motion and vertical translation (covering the grim reaper cylinder at `θ = 0` and all tilted
   grim reapers of width `π / cos θ ≥ π`).
 * `PaperLib.TranslatingSoliton.deltaWingSlab`: canonical open 2D slab `(-w / 2, w / 2) × ℝ` of
@@ -90,13 +90,13 @@ base-case witnesses, and hypothesis-sharpness counterexamples.
   Theorem 1.1. DOI: `10.1007/s00526-019-1560-x`, MR3985051, Zbl 1425.53081.
 
 *:
-  - `\label{sec:himw-classification}`: module overview.
-  - `\label{def:himw-families}`: `PaperLib.TranslatingSoliton.IsRigidRadialBowlGraph2D`,
+  - module overview.
+  - `PaperLib.TranslatingSoliton.IsRigidRadialBowlGraph2D`,
     `PaperLib.TranslatingSoliton.IsRigidTiltedGrimReaper2D`,
     `PaperLib.TranslatingSoliton.deltaWingSlab`,
     `PaperLib.TranslatingSoliton.IsStandardDeltaWing2D`,
     `PaperLib.TranslatingSoliton.IsDeltaWingGraph2D`.
-  - `\label{prop:himw-convexity-hessian}`:
+  -
     `PaperLib.TranslatingSoliton.posSemidef_graphHessianMatrix_of_convexOn`,
     `PaperLib.TranslatingSoliton.strictConvexOn_of_posDef_graphHessianMatrix`,
     `PaperLib.TranslatingSoliton.convexOn_of_isRigidRadialBowlGraph2D`,
@@ -113,9 +113,9 @@ base-case witnesses, and hypothesis-sharpness counterexamples.
     `PaperLib.TranslatingSoliton.isClosed_image_of_isDeltaWingGraph2D`,
     `PaperLib.TranslatingSoliton.isIntrinsicCompleteGraphOn_of_isDeltaWingGraph2D`,
     `PaperLib.TranslatingSoliton.eq_rigid_of_isDeltaWingGraph2D_same_slab`.
-  - `\label{thm:himw-complete-vertical-translator-2d}`:
+  -
     `PaperLib.TranslatingSoliton.hoffman_ilmanen_martin_white_complete_vertical_translator_2d`.
-  - `\label{rem:himw-sharpness}`:
+  -
     `PaperLib.TranslatingSoliton.isRigidRadialBowlGraph2D_radialBowlGraph`,
     `PaperLib.TranslatingSoliton.isRigidTiltedGrimReaper2D_grimReaperFun`,
     `PaperLib.TranslatingSoliton.not_isDeltaWingGraph2D_tiltedGrimReaperFun`,
@@ -1016,7 +1016,7 @@ theorem isClosed_image_of_isDeltaWingGraph2D {Ω : Set (EuclideanSpace ℝ (Fin 
 metric (standard Lean axioms). -/
 theorem isIntrinsicCompleteGraphOn_of_isDeltaWingGraph2D
     {Ω : Opens (EuclideanSpace ℝ (Fin 2))} {u : EuclideanSpace ℝ (Fin 2) → ℝ}
-    (hu : IsDeltaWingGraph2D Ω.1 u) :
+    (hu : IsDeltaWingGraph2D Ω.carrier u) :
     _root_.TranslatingSoliton.IsIntrinsicCompleteGraphOn Ω u
       (_root_.TranslatingSoliton.isGraphicalTranslatorOn_iff.mp
         (isGraphicalTranslatorOn_of_isDeltaWingGraph2D hu)).2.2.2.1 :=
@@ -1182,15 +1182,16 @@ families:
    reflection-symmetric, strictly convex, smooth, closed/complete vertical graphical translator on
    the canonical slab `(-w / 2, w / 2) × ℝ` of width `w > π`). -/
 megatheorem hoffman_ilmanen_martin_white_complete_vertical_translator_2d
-    {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (hΩ_ne : Ω.1.Nonempty) (hΩ_conn : IsConnected Ω.1)
+    {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (hΩ_ne : Ω.carrier.Nonempty)
+        (hΩ_conn : IsConnected Ω.carrier)
     {u : EuclideanSpace ℝ (Fin 2) → ℝ}
-    (hu : _root_.TranslatingSoliton.IsGraphicalTranslatorOn Ω.1
+    (hu : _root_.TranslatingSoliton.IsGraphicalTranslatorOn Ω.carrier
       (EuclideanSpace.single (Fin.last 2) (1 : ℝ)) u)
     (hcomp : _root_.TranslatingSoliton.IsIntrinsicCompleteGraphOn Ω u
       (_root_.TranslatingSoliton.isGraphicalTranslatorOn_iff.mp hu).2.2.2.1) :
-    (Ω.1 = Set.univ ∧ IsRigidRadialBowlGraph2D u) ∨
-      IsRigidTiltedGrimReaper2D Ω.1 u ∨
-      IsDeltaWingGraph2D Ω.1 u
+    (Ω.carrier = Set.univ ∧ IsRigidRadialBowlGraph2D u) ∨
+      IsRigidTiltedGrimReaper2D Ω.carrier u ∨
+      IsDeltaWingGraph2D Ω.carrier u
 
 /-! ### 4. Base-case witnesses, disjointness, and hypothesis-sharpness counterexamples -/
 
@@ -1348,19 +1349,19 @@ soliton that fails all three HIMW alternatives, showing that intrinsic completen
 omitted from `hoffman_ilmanen_martin_white_complete_vertical_translator_2d`. -/
 theorem exists_incomplete_vertical_translator_not_himw :
     ∃ (Ω : Opens (EuclideanSpace ℝ (Fin 2))) (u : EuclideanSpace ℝ (Fin 2) → ℝ),
-      Ω.1.Nonempty ∧ IsConnected Ω.1 ∧
-        _root_.TranslatingSoliton.IsGraphicalTranslatorOn Ω.1
+      Ω.carrier.Nonempty ∧ IsConnected Ω.carrier ∧
+        _root_.TranslatingSoliton.IsGraphicalTranslatorOn Ω.carrier
           (EuclideanSpace.single (Fin.last 2) (1 : ℝ)) u ∧
-        ¬ ((Ω.1 = Set.univ ∧ IsRigidRadialBowlGraph2D u) ∨
-            IsRigidTiltedGrimReaper2D Ω.1 u ∨
-            IsDeltaWingGraph2D Ω.1 u) := by
+        ¬ ((Ω.carrier = Set.univ ∧ IsRigidRadialBowlGraph2D u) ∨
+            IsRigidTiltedGrimReaper2D Ω.carrier u ∨
+            IsDeltaWingGraph2D Ω.carrier u) := by
   let Ω : Opens (EuclideanSpace ℝ (Fin 2)) :=
     ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) (1 / 2), Metric.isOpen_ball⟩
   have hr : (0 : ℝ) < 1 / 2 := by norm_num
-  have hne : Ω.1.Nonempty := ⟨0, Metric.mem_ball_self hr⟩
-  have hconn : IsConnected Ω.1 :=
+  have hne : Ω.carrier.Nonempty := ⟨0, Metric.mem_ball_self hr⟩
+  have hconn : IsConnected Ω.carrier :=
     (convex_ball (0 : EuclideanSpace ℝ (Fin 2)) (1 / 2)).isConnected hne
-  have hsub : Ω.1 ⊆ _root_.TranslatingSoliton.grimReaperSlab 1 := by
+  have hsub : Ω.carrier ⊆ _root_.TranslatingSoliton.grimReaperSlab 1 := by
     intro x hx
     rw [Metric.mem_ball, dist_zero_right] at hx
     have hcoord : |x 0| ≤ ‖x‖ := by
@@ -1370,10 +1371,10 @@ theorem exists_incomplete_vertical_translator_not_himw :
     rcases abs_lt.mp (lt_of_le_of_lt hcoord (lt_trans hx hpi)) with ⟨h1, h2⟩
     exact ⟨by linarith, h2⟩
   have htr := (_root_.TranslatingSoliton.isGraphicalTranslatorOn_grimReaperFun 1).mono
-    hsub hne Ω.2
+    hsub hne Ω.is_open'
   refine ⟨Ω, _root_.TranslatingSoliton.grimReaperFun (n := 1), hne, hconn, htr, ?_⟩
   rintro (⟨huniv, _⟩ | hgr | hdw)
-  · have hmem : EuclideanSpace.single (0 : Fin 2) (1 : ℝ) ∈ Ω.1 := by rw [huniv]; trivial
+  · have hmem : EuclideanSpace.single (0 : Fin 2) (1 : ℝ) ∈ Ω.carrier := by rw [huniv]; trivial
     rw [Metric.mem_ball, dist_zero_right] at hmem
     simp at hmem
     norm_num at hmem

@@ -35,6 +35,12 @@ bounds.
 * `ProbabilityTheory.IsApproxLinearSteinPair.abs_integral_sub_gaussianReal_le`,
   `ProbabilityTheory.IsApproxLinearSteinPair.wassersteinEDist_map_gaussianReal_le`: approximate
   linear Stein $1$-Wasserstein normal approximation bounds.
+
+## References
+
+* Lê Vǎn Thành, Nguyen Ngoc Tu, *Error bounds in normal approximation for the squared-length of
+  total spin in the mean field classical $N$-vector models*, arXiv:1903.02216 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 public section

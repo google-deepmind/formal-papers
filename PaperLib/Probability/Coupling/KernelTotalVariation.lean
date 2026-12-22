@@ -46,6 +46,11 @@ for diagonal disagreement bounds).
   `ProbabilityTheory.dobrushinResampleKernel_ne_le`: explicit construction of Dobrushin's optimal
   resampling Markov kernel pushing `μ` to `ν` with off-diagonal coupling probability bounded by
   `probTvDist μ ν`.
+
+## References
+
+* Yassine Hamdi, Deniz Gündüz, *The Rate-Distortion-Perception Trade-off with Side Information*,
+  arXiv:2305.13116 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

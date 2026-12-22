@@ -346,7 +346,7 @@ def freeRngEquiv : Fin ρ.remSize ≃ ρ.freeRng := (ρ.freeRng.orderIsoOfFin rf
 /-- Injective variable embedding `(Fin (n_ρ + 1) × Fin n_ρ) → (Fin (n + 1) × Fin n)` mapping
 residual coordinates onto `D^ρ × R^ρ`. -/
 def freeVarEmbed (v : Fin (ρ.remSize + 1) × Fin ρ.remSize) : Fin (n + 1) × Fin n :=
-  ((ρ.freeDomEquiv v.1).1, (ρ.freeRngEquiv v.2).1)
+  ((ρ.freeDomEquiv v.1).val, (ρ.freeRngEquiv v.2).val)
 
 /-- Injectivity of the residual variable embedding `ρ.freeVarEmbed`. -/
 theorem freeVarEmbed_injective : Function.Injective ρ.freeVarEmbed := by
@@ -355,10 +355,10 @@ theorem freeVarEmbed_injective : Function.Injective ρ.freeVarEmbed := by
 
 /-- First coordinate of `ρ.freeVarEmbed v` lies in `ρ.freeDom`. -/
 theorem fst_freeVarEmbed_mem_freeDom (v : Fin (ρ.remSize + 1) × Fin ρ.remSize) :
-    (ρ.freeVarEmbed v).1 ∈ ρ.freeDom := (ρ.freeDomEquiv v.1).2
+    (ρ.freeVarEmbed v).1 ∈ ρ.freeDom := (ρ.freeDomEquiv v.1).property
 /-- Second coordinate of `ρ.freeVarEmbed v` lies in `ρ.freeRng`. -/
 theorem snd_freeVarEmbed_mem_freeRng (v : Fin (ρ.remSize + 1) × Fin ρ.remSize) :
-    (ρ.freeVarEmbed v).2 ∈ ρ.freeRng := (ρ.freeRngEquiv v.2).2
+    (ρ.freeVarEmbed v).2 ∈ ρ.freeRng := (ρ.freeRngEquiv v.2).property
 
 end Combinatorics
 
@@ -473,16 +473,17 @@ theorem totalDegree_embedPoly_le (h : MvPolynomial (Fin (ρ.remSize + 1) × Fin 
   MvPolynomial.totalDegree_rename_le ρ.freeVarEmbed h
 
 private lemma sum_restrictVar_free (i : Fin (ρ.remSize + 1)) :
-    (∑ j' : Fin n, ρ.restrictVar (R := R) ((ρ.freeDomEquiv i).1, j')) =
+    (∑ j' : Fin n, ρ.restrictVar (R := R) ((ρ.freeDomEquiv i).val, j')) =
       ∑ j : Fin ρ.remSize, MvPolynomial.X (ρ.freeVarEmbed (i, j)) := by
-  let i' := (ρ.freeDomEquiv i).1; have hi' : i' ∈ ρ.freeDom := (ρ.freeDomEquiv i).2
+  let i' := (ρ.freeDomEquiv i).val; have hi' : i' ∈ ρ.freeDom := (ρ.freeDomEquiv i).property
   have h1 : (∑ j' : Fin n, ρ.restrictVar (R := R) (i', j')) =
       ∑ j' ∈ ρ.freeRng, MvPolynomial.X (i', j') := by
     refine (Finset.sum_subset (Finset.subset_univ _) fun j' _ hj' ↦ ?_).symm.trans
       (Finset.sum_congr rfl fun j' hj' ↦ ρ.restrictVar_of_mem_free hi' hj')
     have hrng : j' ∈ ρ.rng := by by_contra hnr; exact hj' (ρ.not_mem_rng_iff_mem_freeRng.mp hnr)
     exact ρ.restrictVar_of_mem_rng_of_ne hrng (by rw [ρ.mem_freeDom_iff.mp hi']; simp)
-  exact h1.trans (Finset.sum_bij (fun j _ ↦ (ρ.freeRngEquiv j).1) (fun j _ ↦ (ρ.freeRngEquiv j).2)
+  exact h1.trans (Finset.sum_bij (fun j _ ↦ (ρ.freeRngEquiv j).val) (fun j _ ↦
+    (ρ.freeRngEquiv j).property)
     (fun j₁ _ j₂ _ heq ↦ ρ.freeRngEquiv.injective (Subtype.ext heq))
     (fun j' hj' ↦ ⟨ρ.freeRngEquiv.symm ⟨j', hj'⟩, Finset.mem_univ _, by simp⟩)
     (fun j _ ↦ by simp [freeVarEmbed, i'])).symm
@@ -493,21 +494,22 @@ theorem embedPoly_mem_restrictedNegPHP {h : MvPolynomial (Fin (ρ.remSize + 1) �
   rw [mem_restrictedNegPHP_image_iff]
   rcases mem_negPHPRing_iff.mp hh with
     ⟨i₁, i₂, j, hi, rfl⟩ | ⟨i, j₁, j₂, hj, rfl⟩ | ⟨i, rfl⟩ | ⟨i, j, rfl⟩
-  · have hi' : (ρ.freeDomEquiv i₁).1 ≠ (ρ.freeDomEquiv i₂).1 :=
+  · have hi' : (ρ.freeDomEquiv i₁).val ≠ (ρ.freeDomEquiv i₂).val :=
       fun heq ↦ hi (ρ.freeDomEquiv.injective (Subtype.ext heq))
-    exact ⟨phpColPoly _ _ (ρ.freeRngEquiv j).1, phpColPoly_mem_negPHPRing hi' _, by
+    exact ⟨phpColPoly _ _ (ρ.freeRngEquiv j).val, phpColPoly_mem_negPHPRing hi' _, by
       simp [phpColPoly, embedPoly, freeVarEmbed,
-        (ρ.freeDomEquiv i₁).2, (ρ.freeDomEquiv i₂).2, (ρ.freeRngEquiv j).2]⟩
-  · have hj' : (ρ.freeRngEquiv j₁).1 ≠ (ρ.freeRngEquiv j₂).1 :=
+        (ρ.freeDomEquiv i₁).property, (ρ.freeDomEquiv i₂).property, (ρ.freeRngEquiv j).property]⟩
+  · have hj' : (ρ.freeRngEquiv j₁).val ≠ (ρ.freeRngEquiv j₂).val :=
       fun heq ↦ hj (ρ.freeRngEquiv.injective (Subtype.ext heq))
-    exact ⟨phpRowPoly (ρ.freeDomEquiv i).1 _ _, phpRowPoly_mem_negPHPRing _ hj', by
+    exact ⟨phpRowPoly (ρ.freeDomEquiv i).val _ _, phpRowPoly_mem_negPHPRing _ hj', by
       simp [phpRowPoly, embedPoly, freeVarEmbed,
-        (ρ.freeDomEquiv i).2, (ρ.freeRngEquiv j₁).2, (ρ.freeRngEquiv j₂).2]⟩
-  · exact ⟨phpPigeonPoly (ρ.freeDomEquiv i).1, phpPigeonPoly_mem_negPHPRing _, by
+        (ρ.freeDomEquiv i).property, (ρ.freeRngEquiv j₁).property, (ρ.freeRngEquiv j₂).property]⟩
+  · exact ⟨phpPigeonPoly (ρ.freeDomEquiv i).val, phpPigeonPoly_mem_negPHPRing _, by
       simp [phpPigeonPoly, map_sub, map_one, map_sum, ρ.sum_restrictVar_free i]⟩
-  · exact ⟨phpBoolPoly (ρ.freeDomEquiv i).1 (ρ.freeRngEquiv j).1,
+  · exact ⟨phpBoolPoly (ρ.freeDomEquiv i).val (ρ.freeRngEquiv j).val,
       phpBoolPoly_mem_negPHPRing _ _, by
-      simp [phpBoolPoly, embedPoly, freeVarEmbed, (ρ.freeDomEquiv i).2, (ρ.freeRngEquiv j).2]⟩
+      simp [phpBoolPoly, embedPoly, freeVarEmbed, (ρ.freeDomEquiv i).property,
+        (ρ.freeRngEquiv j).property]⟩
 
 private lemma restrictVar_eq_zero_or_free (i : Fin (n + 1)) (j : Fin n) (hne : ρ.toFun i ≠ some j) :
     ρ.restrictVar (R := R) (i, j) = 0 ∨ (i ∈ ρ.freeDom ∧ j ∈ ρ.freeRng) := by
@@ -537,7 +539,7 @@ theorem mem_restrictedNegPHP_iff {f : MvPolynomial (Fin (n + 1) × Fin n) R}
         · let u₁ := ρ.freeDomEquiv.symm ⟨i₁, hi1_f⟩; let u₂ := ρ.freeDomEquiv.symm ⟨i₂, hi2_f⟩
           let v := ρ.freeRngEquiv.symm ⟨j, hj_f⟩
           have hu : u₁ ≠ u₂ := fun heq ↦ hi (by
-            simpa [u₁, u₂] using congrArg (fun x ↦ (ρ.freeDomEquiv x).1) heq)
+            simpa [u₁, u₂] using congrArg (fun x ↦ (ρ.freeDomEquiv x).val) heq)
           exact Or.inr ⟨phpColPoly u₁ u₂ v, phpColPoly_mem_negPHPRing hu v, by
             simp [phpColPoly, embedPoly, freeVarEmbed, u₁, u₂, v, hi1_f, hi2_f, hj_f]⟩
   · by_cases h1 : ρ.toFun i = some j₁
@@ -552,7 +554,7 @@ theorem mem_restrictedNegPHP_iff {f : MvPolynomial (Fin (n + 1) × Fin n) R}
         · let u := ρ.freeDomEquiv.symm ⟨i, hi_f⟩
           let v₁ := ρ.freeRngEquiv.symm ⟨j₁, hj1_f⟩; let v₂ := ρ.freeRngEquiv.symm ⟨j₂, hj2_f⟩
           have hv : v₁ ≠ v₂ := fun heq ↦ hj (by
-            simpa [v₁, v₂] using congrArg (fun x ↦ (ρ.freeRngEquiv x).1) heq)
+            simpa [v₁, v₂] using congrArg (fun x ↦ (ρ.freeRngEquiv x).val) heq)
           exact Or.inr ⟨phpRowPoly u v₁ v₂, phpRowPoly_mem_negPHPRing u hv, by
             simp [phpRowPoly, embedPoly, freeVarEmbed, u, v₁, v₂, hi_f, hj1_f, hj2_f]⟩
   · by_cases hdom : i ∈ ρ.dom
@@ -563,7 +565,7 @@ theorem mem_restrictedNegPHP_iff {f : MvPolynomial (Fin (n + 1) × Fin n) R}
           (by rw [hj₀]; simp [(Finset.mem_erase.mp hj).1.symm]), add_zero, sub_self]
     · have hi_f : i ∈ ρ.freeDom := ρ.not_mem_dom_iff_mem_freeDom.mp hdom
       let u := ρ.freeDomEquiv.symm ⟨i, hi_f⟩
-      have hu_eq : (ρ.freeDomEquiv u).1 = i := by simp [u]
+      have hu_eq : (ρ.freeDomEquiv u).val = i := by simp [u]
       refine Or.inr ⟨phpPigeonPoly u, phpPigeonPoly_mem_negPHPRing u, ?_⟩
       simp only [phpPigeonPoly, map_sub, map_one, map_sum, restrictPoly_X, embedPoly_X]
       rw [← hu_eq, ρ.sum_restrictVar_free u]
@@ -584,21 +586,22 @@ with `ρ.remSize = k` (assigning the first `n - k` pigeons to the first `n - k` 
 theorem exists_partialInjection_remSize {n k : ℕ} (hk : k ≤ n) :
     ∃ ρ : PartialInjection n, ρ.remSize = k := by
   let ρ : PartialInjection n :=
-    { toFun := fun i ↦ if hi : i.1 < n - k then some ⟨i.1, by omega⟩ else none
+    { toFun := fun i ↦ if hi : i.val < n - k then some ⟨i.val, by omega⟩ else none
       inj' := fun i₁ i₂ j h1 h2 ↦ by
         split_ifs at h1 h2
         simp only [Option.some.injEq] at h1 h2
         exact Fin.ext (by simpa only [Fin.mk.injEq] using h1.trans h2.symm) }
   refine ⟨ρ, ?_⟩
-  have hdom : ρ.dom = Finset.univ.filter (fun i : Fin (n + 1) ↦ i.1 < n - k) := by
+  have hdom : ρ.dom = Finset.univ.filter (fun i : Fin (n + 1) ↦ i.val < n - k) := by
     ext i; simp only [PartialInjection.mem_dom_iff, Finset.mem_filter, Finset.mem_univ,
       true_and, ρ]; split_ifs with hi <;> simp [hi]
-  have hcard : (Finset.univ.filter (fun i : Fin (n + 1) ↦ i.1 < n - k)).card =
+  have hcard : (Finset.univ.filter (fun i : Fin (n + 1) ↦ i.val < n - k)).card =
       (Finset.univ : Finset (Fin (n - k))).card :=
-    Finset.card_bij (fun (i : Fin (n + 1)) hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩)
+    Finset.card_bij (fun (i : Fin (n + 1)) hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ heq ↦ Fin.ext (by simpa only [Fin.mk.injEq] using heq))
-      (fun j _ ↦ ⟨⟨j.1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, by ext; rfl⟩)
+      (fun j _ ↦ ⟨⟨j.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩,
+        by ext; rfl⟩)
   rw [ρ.remSize_eq, hdom, hcard, Finset.card_univ, Fintype.card_fin]; omega
 
 end Restrictions
@@ -997,7 +1000,7 @@ private lemma exists_tupleMarg_eq {n : ℕ} :
       have := (Finset.card_le_card hFy).trans_eq (card_tupleImg_of_injective hy.1); omega
     | succ rem' ih_rem =>
       intro H F c hrem hFH hH hc
-      rcases Finset.nonempty_iff_ne_empty.mpr (fun hemp ↦ by
+      rcases Finset.ne_empty_iff_nonempty.mp (fun hemp ↦ by
           have := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp); omega :
         (H \ F) ≠ ∅) with ⟨h₀, hh₀⟩
       have hh₀H : h₀ ∈ H := (Finset.mem_sdiff.mp hh₀).1
@@ -1215,7 +1218,7 @@ private lemma totalDegree_phpPigeonPoly_mul_ge {R : Type*} [CommRing R] {n : ℕ
   suffices hmem : m' ∈ (phpPigeonPoly i * g).support by
     rw [← hm'_deg]; exact MvPolynomial.le_totalDegree hmem
   rw [MvPolynomial.mem_support_iff, phpPigeonPoly, sub_mul, one_mul, Finset.sum_mul,
-    MvPolynomial.coeff_sub, MvPolynomial.coeff_sum]
+    AddMonoidAlgebra.coeff_sub, sub_apply, MvPolynomial.coeff_sum]
   have hc_one : g.coeff m' = 0 := by
     by_contra hnz; have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hnz)
     change degM m' ≤ g.totalDegree at hle; omega
@@ -1230,7 +1233,7 @@ private lemma totalDegree_phpPigeonPoly_mul_ge {R : Type*} [CommRing R] {n : ℕ
       have hpos : 1 ≤ m' (i, j) := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hmem_ij)
       have hm₁_eq : m₁ + Finsupp.single (i, j) 1 = m' := by
         ext v; by_cases hv : v = (i, j)
-        · subst hv; simp only [m₁, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
+        · subst hv; simp only [m₁, add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]
           omega
         · simp [m₁, Finsupp.single_eq_of_ne hv]
       have hm₁_deg_add : degM m₁ + 1 = degM m' := by
@@ -1240,7 +1243,7 @@ private lemma totalDegree_phpPigeonPoly_mul_ge {R : Type*} [CommRing R] {n : ℕ
       have hm₁S : m₁ ∈ S := Finset.mem_filter.mpr ⟨MvPolynomial.mem_support_iff.mpr hnz, by omega⟩
       have hval := congrArg (fun f : (Fin (n + 1) × Fin n) →₀ ℕ ↦ f (i, j₀)) hm₁_eq
       have hne_pair : (i, j₀) ≠ (i, j) := fun h ↦ hjne (Prod.mk.inj h).2.symm
-      simp only [Finsupp.add_apply, m', Finsupp.single_eq_same,
+      simp only [add_apply, m', Finsupp.single_eq_same,
         Finsupp.single_eq_of_ne hne_pair, add_zero] at hval
       have := hm₀_max m₁ hm₁S; omega
     · exact ite_eq_right hmem_ij
@@ -1267,7 +1270,7 @@ private noncomputable def polyMatchingMap (R : Type*) [CommRing R] {n : ℕ}
     refine (Finset.sum_subset MvPolynomial.support_smul fun m _ hm ↦ ?_).trans
       (Finset.sum_congr rfl fun m _ ↦ ?_)
     · rw [MvPolynomial.notMem_support_iff.mp hm, zero_mul]
-    · rw [MvPolynomial.coeff_smul, smul_eq_mul, mul_assoc]
+    · rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, mul_assoc]
 private lemma polyMatchingMap_monomial {R : Type*} [CommRing R] {n : ℕ}
     (β : Finset (Fin (n + 1) × Fin n) → ℤ) (m : (Fin (n + 1) × Fin n) →₀ ℕ) (c : R) :
     polyMatchingMap R β (MvPolynomial.monomial m c) = c * (β m.support : R) := by
@@ -1283,7 +1286,7 @@ private lemma polyMatchingMap_monomial {R : Type*} [CommRing R] {n : ℕ}
     rw [hsupp, Finset.sum_singleton, MvPolynomial.coeff_monomial, ite_eq_left rfl]
 private lemma support_add_single_pos {σ : Type*} [DecidableEq σ] (m : σ →₀ ℕ) (v : σ)
     {k : ℕ} (hk : 0 < k) : (m + Finsupp.single v k).support = insert v m.support := by
-  ext u; simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finset.mem_insert]
+  ext u; simp only [Finsupp.mem_support_iff, add_apply, Finset.mem_insert]
   by_cases huv : u = v <;> simp [huv, hk.ne']
 private lemma card_support_le_sum {σ : Type*} (m : σ →₀ ℕ) :
     m.support.card ≤ m.sum fun _ e ↦ e := by
@@ -1382,7 +1385,7 @@ theorem exists_negPHP_design_linearMap (R : Type*) [CommRing R] {n d : ℕ}
         rw [sq, mul_assoc, MvPolynomial.X, MvPolynomial.monomial_mul_monomial,
           MvPolynomial.monomial_mul_monomial, one_mul, one_mul]
         refine congrArg (fun e ↦ MvPolynomial.monomial e (g.coeff m)) ?_
-        ext v; simp only [Finsupp.add_apply]; by_cases hv : v = (i, j)
+        ext v; simp only [add_apply]; by_cases hv : v = (i, j)
         · subst hv; simp only [Finsupp.single_eq_same]; omega
         · rw [Finsupp.single_eq_of_ne hv, Finsupp.single_eq_of_ne hv]; omega
       have hm1 : MvPolynomial.X (i, j) * MvPolynomial.monomial m (g.coeff m) =
@@ -1439,10 +1442,10 @@ theorem exists_restrictedNegPHP_design_linearMap (R : Type*) [CommRing R] {n d :
   obtain ⟨ω₀, hω₀_one, hω₀_ann⟩ := exists_negPHP_design_linearMap R hrem hd
   let Ψ_lin : MvPolynomial.restrictTotalDegree (Fin (n + 1) × Fin n) R d →ₗ[R]
       MvPolynomial.restrictTotalDegree (Fin (ρ.remSize + 1) × Fin ρ.remSize) R d :=
-    { toFun := fun p ↦ ⟨Ψ p.1, (MvPolynomial.mem_restrictTotalDegree _ d _).mpr
-        ((hΨ_deg p.1).trans ((MvPolynomial.mem_restrictTotalDegree _ d p.1).mp p.2))⟩
-      map_add' := fun p q ↦ Subtype.ext (map_add Ψ p.1 q.1)
-      map_smul' := fun c p ↦ Subtype.ext (AlgHom.map_smul_of_tower Ψ c p.1) }
+    { toFun := fun p ↦ ⟨Ψ p.val, (MvPolynomial.mem_restrictTotalDegree _ d _).mpr
+        ((hΨ_deg p.val).trans ((MvPolynomial.mem_restrictTotalDegree _ d p.val).mp p.property))⟩
+      map_add' := fun p q ↦ Subtype.ext (map_add Ψ p.val q.val)
+      map_smul' := fun c p ↦ Subtype.ext (AlgHom.map_smul_of_tower Ψ c p.val) }
   refine ⟨ω₀.comp Ψ_lin, by simpa [Ψ_lin, Ψ] using hω₀_one, fun f hf g hfg ↦ ?_⟩
   rcases ρ.mem_restrictedNegPHP_iff hf with rfl | ⟨h, hh, rfl⟩
   · have hz : (⟨(0 : MvPolynomial (Fin (n + 1) × Fin n) R) * g,

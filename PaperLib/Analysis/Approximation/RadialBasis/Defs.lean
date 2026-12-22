@@ -58,6 +58,9 @@ with their continuity, zero-locus, symmetry, zero-diagonal, and scaling properti
 * D. E. Myers, *Kriging, cokriging, radial basis functions and the role of positive definiteness*,
   *Computers & Mathematics with Applications* **24** (1992), no. 12, 139–148,
   `doi:10.1016/0898-1221(92)90176-i`.
+* Len Bos, Alvise Sommariva, Marco Vianello, *A note on polynomial-free unisolvence of
+  polyharmonic splines at random points*, arXiv:2312.13710 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

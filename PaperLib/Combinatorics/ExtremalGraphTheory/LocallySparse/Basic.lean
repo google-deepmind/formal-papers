@@ -58,6 +58,11 @@ subgraph copies, and relative extremal numbers in `SimpleGraph`:
   `SimpleGraph.cliqueClusterGraph_adj`, `SimpleGraph.isLocallySparse_cliqueClusterGraph`,
   `SimpleGraph.not_isIndContained_cycleGraph_cliqueClusterGraph`,
   `SimpleGraph.not_isLocallySparse_top_fin_four`.
+
+## References
+
+* Laihao Ding, Jun Gao, Hong Liu, Bingyu Luan, Shumin Sun, *Induced even cycles in locally
+  sparse graphs*, arXiv:2411.12659 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

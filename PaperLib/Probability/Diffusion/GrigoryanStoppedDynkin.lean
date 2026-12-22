@@ -26,6 +26,11 @@ exploding Riemannian Brownian motion by `2 * (1 - w K y)` for any smooth Dirichl
 
 * `PaperLib.ProbabilityTheory.prob_infty_le_two_mul_one_sub_resolvent`: stopped Dynkin and Poisson
   telescoping upper bound `(P {om | X ⟨T, hT.le⟩ om = OnePoint.infty}).toReal ≤ 2 * (1 - w K y)`.
+
+## References
+
+* Karen Habermann, Emmanuel Hartman, *Brownian motion on spaces of discrete regular curves*,
+  arXiv:2510.24593 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +186,7 @@ private lemma sum_poissonWeight_ge_half {K : ℕ} (hK : 32 ≤ K) :
     have h2 : (2401 / 4096 : ℝ) ≤ Real.exp (-1 / 2 : ℝ) := by
       have hsq : (7 / 8 : ℝ) ^ 4 ≤ Real.exp (-1 / 8 : ℝ) ^ 4 :=
         pow_le_pow_left₀ (by norm_num) h1 4
-      rw [← Real.exp_nat_mul] at hsq
+      rw [← Real.exp_natCast_mul] at hsq
       have hrew : ((4 : ℕ) : ℝ) * (-1 / 8 : ℝ) = -1 / 2 := by norm_num
       rw [hrew] at hsq
       linarith [show (7 / 8 : ℝ) ^ 4 = 2401 / 4096 by norm_num]
@@ -203,7 +208,7 @@ private lemma sum_poissonWeight_ge_half {K : ℕ} (hK : 32 ≤ K) :
     have hexp_N : Real.exp (-x) * Real.exp (N : ℝ) / (2 : ℝ) ^ N =
         (Real.exp (1 / 2 : ℝ) / 2) ^ N := by
       have hsub : -(x : ℝ) + (N : ℝ) = (N : ℝ) * (1 / 2 : ℝ) := by dsimp only [x, N, k1]; ring
-      rw [← Real.exp_add, hsub, Real.exp_nat_mul, div_pow]
+      rw [← Real.exp_add, hsub, Real.exp_natCast_mul, div_pow]
     calc x * poissonWeight k1 x
         ≤ (N : ℝ) * Real.exp (-x) * Real.exp (N : ℝ) / (2 : ℝ) ^ N := by
           rw [hident]
@@ -257,7 +262,7 @@ private lemma ibp_primitive_intervalIntegral {T : ℝ} (hT : 0 < T) (G₀ : ℝ)
       refine ((hH_int 0 s).const_mul (c' s)).congr_ae ?_
       rw [uIoc_of_le hs.1.le, EventuallyEq, ae_restrict_iff' measurableSet_Ioc]
       have hs_null : volume ({u : ℝ | ¬u ≠ s}) = 0 := by simp
-      filter_upwards [ae_iff.mpr hs_null] with u hu_ne hus
+      filter_upwards [MeasureTheory.ae_iff.mpr hs_null] with u hu_ne hus
       exact (ite_eq_left (lt_of_le_of_ne hus.2 hu_ne)).symm
     have hF_s2 : IntervalIntegrable (F s) volume s T :=
       (intervalIntegrable_const (c := (0 : ℝ))).congr fun u hu ↦ by
@@ -348,7 +353,7 @@ private lemma martingale_ambientNullAugmentation' {Ω_prob : Type*} {mΩ : Measu
     (hM : Martingale M_proc ℱ P) :
     Martingale M_proc (ℱ.ambientNullAugmentation P) P := by
   have hadp : StronglyAdapted (ℱ.ambientNullAugmentation P) M_proc :=
-    fun t ↦ (hM.stronglyMeasurable t).mono (ℱ.le_ambientNullAugmentation P t)
+    fun t ↦ (hM.stronglyMeasurable t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t)
   refine (hadp.martingale_iff_setIntegral_eq hM.integrable).mpr fun s t hst A hA ↦ ?_
   obtain ⟨_, B, hB, hAB⟩ := (ℱ.measurableSet_ambientNullAugmentation_iff P s A).mp hA
   exact (setIntegral_congr_set hAB).trans
@@ -501,13 +506,14 @@ theorem prob_infty_le_two_mul_one_sub_resolvent
         ext om; dsimp only [X']; split_ifs <;> simp
       dsimp only; rw [heq]
       exact stronglyMeasurable_const.ite (hN_sm t)
-        ((hadp hφ t).mono (ℱ.le_ambientNullAugmentation P t))
+        ((hadp hφ t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t))
     have hη_dom : (η_ε : M → ℝ) ∈ smoothCompactSupportDomain I M :=
       mem_smoothCompactSupportDomain_iff.mpr ⟨η_ε.contMDiff, η_ε.hasCompactSupport⟩
     let Y_ε : ℝ≥0 → Ω_prob → ℝ := fun t om ↦ onePointZeroExt (η_ε : M → ℝ) (X' t om)
     have hY_cont (om : Ω_prob) : Continuous (fun t ↦ Y_ε t om) :=
       (continuous_onePointZeroExt η_ε.continuous η_ε.hasCompactSupport).comp (hX'_cont om)
-    let σ_ε : Ω_prob → WithTop ℝ≥0 := hittingAfter Y_ε (Iic (1 / 2 : ℝ)) 0
+    let σ_ε : Ω_prob → WithTop ℝ≥0 :=
+      fun om ↦ Function.hittingAfter (Y_ε · om) (Iic (1 / 2 : ℝ)) 0
     have hσ_stop : IsStoppingTime ℱ' σ_ε :=
       Adapted.isStoppingTime_hittingAfter_of_isClosed
         (fun t ↦ (hX'_adp hη_dom t).measurable) hY_cont isClosed_Iic 0
@@ -515,7 +521,7 @@ theorem prob_infty_le_two_mul_one_sub_resolvent
     have hbefore_σ : ∀ {u : ℝ≥0} {om : Ω_prob}, (u : WithTop ℝ≥0) < σ_ε om →
         ∃ z ∈ V_ε, X' u om = (z : OnePoint M) := fun {u om} hu ↦ by
       have hgt : 1 / 2 < Y_ε u om :=
-        not_le.mp (notMem_of_lt_hittingAfter hu (zero_le : (0 : ℝ≥0) ≤ u))
+        not_le.mp (Function.notMem_of_lt_hittingAfter (zero_le : (0 : ℝ≥0) ≤ u) hu)
       induction hXu : X' u om using OnePoint.rec with
       | infty =>
         have : Y_ε u om = 0 := by simp [Y_ε, hXu]
@@ -593,8 +599,9 @@ theorem prob_infty_le_two_mul_one_sub_resolvent
     have hg_at_exit : ∀ j : ℕ, 1 ≤ j → ∀ {s : ℝ≥0} {om : Ω_prob}, σ_ε om ≤ (s : WithTop ℝ≥0) →
         1 - ε ≤ stoppedProcess (fun t om' ↦ g j (X' t om')) σ_ε s om := by
       intro j hj s om hσs
-      obtain ⟨τ, hστ, _, hYτ⟩ := isClosed_Iic.exists_hittingAfter_eq (hY_cont om)
-        (ne_top_of_le_ne_top WithTop.coe_ne_top hσs)
+      obtain ⟨τ, hστ, _, hYτ⟩ :=
+        isClosed_Iic.exists_hittingAfter_eq_of_isRightContinuous (X := Y_ε)
+          (hY_cont om).isRightContinuous (ne_top_of_le_ne_top WithTop.coe_ne_top hσs)
       have hstop_eq : stoppedProcess (fun t om' ↦ g j (X' t om')) σ_ε s om = g j (X' τ om) := by
         rw [stoppedProcess_eq_of_ge hσs]
         dsimp only [stoppedValue, σ_ε]
@@ -804,7 +811,8 @@ theorem prob_infty_le_two_mul_one_sub_resolvent
         rw [Measure.restrict_univ] at hset
         rw [← hset]
         refine integral_eq_zero_of_ae (.of_forall fun om ↦ ?_)
-        rw [stoppedProcess_eq_of_le (le_hittingAfter om)]
+        rw [stoppedProcess_eq_of_le (τ := σ_ε)
+          (Function.start_le_hittingAfter (Y_ε · om) (Iic (1 / 2 : ℝ)) 0)]
         simp [M_j]
       have hfj_y : f j y = w j y := (hf_on_V j hj y (hK0_V (Or.inr (mem_singleton y)))).1
       have hdrift_pw : ∀ om : Ω_prob,

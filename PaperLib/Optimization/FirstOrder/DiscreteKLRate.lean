@@ -56,6 +56,12 @@ and R-linear sequence decay on pseudometric and normed spaces:
   `Optimization.exists_discreteKLRate_one_half_witness`,
   `Optimization.exists_discreteKLRate_three_quarters_witness`,
   `Optimization.not_convergesRLinearlyTo_inv_sqrt`.
+
+## References
+
+* Peng Wang, Huikang Liu, Anthony Man-Cho So, *Linear Convergence of a Proximal Alternating
+  Minimization Method with Extrapolation for $\ell_1$-Norm Principal Component Analysis*,
+  arXiv:2107.07107 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

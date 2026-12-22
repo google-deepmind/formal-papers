@@ -50,6 +50,8 @@ bound derived from Wang's Hessian identity, proved under standard Lean axioms.
   Ann. Probab. 12 (1984), no. 3, 647–702.
 * G. Wang, *Differential subordination and strong differential subordination for continuous-time
   martingales and related sharp inequalities*, Ann. Probab. 23 (1995), no. 2, 522–551.
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

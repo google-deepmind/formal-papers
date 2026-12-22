@@ -353,7 +353,7 @@ theorem exists_analytic_section_of_yMinor_ne_zero {n m s d : ℕ} (exps : Fin s 
     omega
   let idxX : Fin n → Fin d := fun i ↦ eFree.symm ⟨Fin.castAdd m i, hx_not_dep i⟩
   have hidxX_spec : ∀ i : Fin n, eSub (Sum.inr (idxX i)) = Fin.castAdd m i := fun i ↦ by
-    change (eFree (eFree.symm ⟨Fin.castAdd m i, hx_not_dep i⟩)).1 = Fin.castAdd m i
+    change (eFree (eFree.symm ⟨Fin.castAdd m i, hx_not_dep i⟩)).val = Fin.castAdd m i
     rw [Equiv.apply_symm_apply]
   have hidxX_inj : Function.Injective idxX := by
     intro i₁ i₂ h
@@ -660,7 +660,7 @@ lemma exists_goodCover_frontier_m_zero {n s d : ℕ} (exps : Fin s → ℝ)
           · exact isGoodCover_empty exps
       obtain ⟨W, hW_sub, hW_good⟩ := exists_goodCover_iUnion_fintype
         (ι := {g : MvPolynomial (PowerVar n 0 s) ℝ // g ∈ P.ineqs}) (exps := exps)
-        (fun g ↦ hcover_g g.1 g.2)
+        (fun g ↦ hcover_g g.val g.property)
       refine ⟨W, fun x ⟨hxFr, hxCube⟩ ↦ hW_sub ?_, hW_good⟩
       let z₀ : Fin (n + 0) → ℝ := Fin.append x Fin.elim0
       have hz₀_box : z₀ ∈ powerBox n 0 :=

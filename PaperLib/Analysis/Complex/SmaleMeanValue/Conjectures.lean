@@ -38,6 +38,11 @@ together with their definitional API lemmas and unconditional verification in de
 * `Polynomial.exists_crit_norm_sub_div_le_half_of_natDegree_eq_two`,
   `Polynomial.exists_crit_norm_div_two_le_of_natDegree_eq_two`: unconditional proof of both the
   sharp Smale bound and the Dubinin--Sugawa dual bound for quadratic polynomials ($\deg P = 2$).
+
+## References
+
+* K. Mahesh Krishna, *C*-algebraic Smale Mean Value Conjecture and Dubinin-Sugawa Dual Mean
+  Value Conjecture*, arXiv:2206.08154 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

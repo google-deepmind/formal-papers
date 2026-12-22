@@ -133,16 +133,16 @@ private lemma continuous_graphPoint (C : BoundaryGraphChart n) (hprof : Continuo
   have hjoin : Continuous fun y' : EuclideanSpace ℝ (Fin (n - 1)) ↦
       @euclideanSplitJoin n y' (C.profile y') := by
     have hpi : Continuous fun (y' : EuclideanSpace ℝ (Fin (n - 1))) (i : Fin n) ↦
-        if hi : i.1 < n - 1 then y' ⟨i.1, hi⟩ else C.profile y' := by
+        if hi : i.val < n - 1 then y' ⟨i.val, hi⟩ else C.profile y' := by
       rw [continuous_pi_iff]
       intro i
       split_ifs with hi
-      · exact ((EuclideanSpace.proj (⟨i.1, hi⟩ : Fin (n - 1)) :
+      · exact ((EuclideanSpace.proj (⟨i.val, hi⟩ : Fin (n - 1)) :
           EuclideanSpace ℝ (Fin (n - 1)) →L[ℝ] ℝ)).continuous
       · exact hprof
     have heq : (fun y' : EuclideanSpace ℝ (Fin (n - 1)) ↦
         @euclideanSplitJoin n y' (C.profile y')) =
-        fun y' ↦ e (fun i ↦ if hi : i.1 < n - 1 then y' ⟨i.1, hi⟩ else C.profile y') := by
+        fun y' ↦ e (fun i ↦ if hi : i.val < n - 1 then y' ⟨i.val, hi⟩ else C.profile y') := by
       ext y' i
       simp [e, euclideanSplitJoin_apply]
     rw [heq]
@@ -907,14 +907,14 @@ theorem exists_contDiff_partitionOfUnity_of_isCompact {E : Type*} [NormedAddComm
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hcov hx)
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp (hU_open i) x hi
     exact ⟨i, ε / 2, half_pos hε, (Metric.closedBall_subset_ball (half_lt_self hε)).trans hball⟩
-  choose i_of δ_of hδ_pos hδ_sub using fun x : K ↦ hball x.1 x.2
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K ↦ Metric.ball x.1 (δ_of x))
+  choose i_of δ_of hδ_pos hδ_sub using fun x : K ↦ hball x.val x.property
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K ↦ Metric.ball x.val (δ_of x))
     (fun _ ↦ Metric.isOpen_ball)
     (fun z hz ↦ Set.mem_iUnion.mpr ⟨⟨z, hz⟩, Metric.mem_ball_self (hδ_pos ⟨z, hz⟩)⟩)
   let K_i : Fin m → Set E := fun i ↦
-    ⋃ x ∈ t.filter (fun y ↦ i_of y = i), Metric.closedBall x.1 (δ_of x)
+    ⋃ x ∈ t.filter (fun y ↦ i_of y = i), Metric.closedBall x.val (δ_of x)
   have hK_i_comp : ∀ i, IsCompact (K_i i) := fun i ↦
-    (t.filter (fun y ↦ i_of y = i)).isCompact_biUnion fun x _ ↦ isCompact_closedBall x.1 (δ_of x)
+    (t.filter (fun y ↦ i_of y = i)).isCompact_biUnion fun x _ ↦ isCompact_closedBall x.val (δ_of x)
   have hK_i_sub : ∀ i, K_i i ⊆ U i := fun i z hz ↦ by
     rcases Set.mem_iUnion₂.mp hz with ⟨x, hx, hzx⟩
     rw [Finset.mem_filter] at hx
@@ -927,7 +927,7 @@ theorem exists_contDiff_partitionOfUnity_of_isCompact {E : Type*} [NormedAddComm
   choose η hη_cd hη_rng hη_int hη_cs hη_tsupp using
     fun i : Fin m ↦ (hK_i_comp i).exists_contDiff_cutoff (hU_open i) (hK_i_sub i)
   let ηNat : ℕ → E → ℝ := fun j x ↦ if hj : j < m then η ⟨j, hj⟩ x else 0
-  let ψ : Fin m → E → ℝ := fun i x ↦ η i x * ∏ l ∈ Finset.range i.1, (1 - ηNat l x)
+  let ψ : Fin m → E → ℝ := fun i x ↦ η i x * ∏ l ∈ Finset.range i.val, (1 - ηNat l x)
   have hηNat_cd : ∀ l : ℕ, ContDiff ℝ ∞ (fun x ↦ 1 - ηNat l x) := fun l ↦ by
     by_cases hl : l < m
     · have heq : (fun x ↦ 1 - ηNat l x) = fun x ↦ 1 - η ⟨l, hl⟩ x := by
@@ -940,20 +940,20 @@ theorem exists_contDiff_partitionOfUnity_of_isCompact {E : Type*} [NormedAddComm
       exact contDiff_const
   refine ⟨ψ, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
-    exact (hη_cd i).mul (contDiff_finset_range_prod (fun l x ↦ 1 - ηNat l x) hηNat_cd i.1)
+    exact (hη_cd i).mul (contDiff_finset_range_prod (fun l x ↦ 1 - ηNat l x) hηNat_cd i.val)
   · intro i
     exact (hη_cs i).mul_right
   · intro i
     exact (tsupport_mul_subset_left (f := η i)).trans (hη_tsupp i)
   · intro i x
     have hη_mem : ∀ j : Fin m, η j x ∈ Set.Icc (0 : ℝ) 1 := fun j ↦ hη_rng j ⟨x, rfl⟩
-    have hprod_nn : 0 ≤ ∏ l ∈ Finset.range i.1, (1 - ηNat l x) :=
+    have hprod_nn : 0 ≤ ∏ l ∈ Finset.range i.val, (1 - ηNat l x) :=
       Finset.prod_nonneg fun l _ ↦ by
         dsimp only [ηNat]
         split_ifs with hl
         · linarith [(hη_mem ⟨l, hl⟩).2]
         · norm_num
-    have hprod_le : ∏ l ∈ Finset.range i.1, (1 - ηNat l x) ≤ 1 :=
+    have hprod_le : ∏ l ∈ Finset.range i.val, (1 - ηNat l x) ≤ 1 :=
       Finset.prod_le_one₀ (fun l _ ↦ by
         dsimp only [ηNat]
         split_ifs with hl

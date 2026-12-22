@@ -15,7 +15,8 @@ import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Moments and Laplace-Integral Identities for Gaussian Quadratic Forms and Ratios
@@ -68,6 +69,8 @@ quadratic-form ratios under the isotropic Gaussian law `multivariateGaussian η 
   *Journal of Multivariate Analysis*, 2013, DOI `10.1016/j.jmva.2013.03.002`.
 * E. L. Lehmann and G. Casella, *Theory of Point Estimation*, 2nd ed., Springer, 1998,
   DOI `10.1007/b98854`.
+* Evan T. R. Rosenman, Kristen B. Hunter, *Adaptive Experimental Design Using Shrinkage
+  Estimators*, arXiv:2602.07404 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,7 +186,7 @@ private lemma variance_add_mul_sq_gaussianReal_one (ν a : ℝ) :
   let γ₀ : Measure ℝ := gaussianReal 0 1
   have hz_mem : MemLp (fun z : ℝ ↦ z) 2 γ₀ := memLp_id_gaussianReal' 2 (by simp)
   have hz2_mem : MemLp (fun z : ℝ ↦ z ^ 2) 2 γ₀ := by
-    have h := TauCeti.memLp_two_eval_gaussianReal 0 1 (Polynomial.X ^ 2)
+    have h := TauCeti.memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 2) (p := 2) (by norm_num)
     simpa [Polynomial.eval_pow, Polynomial.eval_X] using h
   have h1_mem : MemLp (fun z : ℝ ↦ 2 * ν * a * z) 2 γ₀ := hz_mem.const_mul _
   have h2_mem : MemLp (fun z : ℝ ↦ a ^ 2 * z ^ 2) 2 γ₀ := hz2_mem.const_mul _
@@ -249,8 +252,9 @@ theorem variance_norm_sq_multivariateGaussian {ι : Type*} [Fintype ι] [Decidab
     exact Finset.sum_congr rfl fun i _ ↦ by rw [hcoord z i]
   have hmem (i : ι) :
       MemLp (fun u : ℝ ↦ (⟪b i, μ⟫ + √(lam i) * u) ^ 2) 2 (gaussianReal 0 1) := by
-    have hpoly := TauCeti.memLp_two_eval_gaussianReal 0 1
-      ((Polynomial.C ⟪b i, μ⟫ + Polynomial.C (√(lam i)) * Polynomial.X) ^ 2)
+    have hpoly := TauCeti.memLp_eval_gaussianReal 0 1
+      ((Polynomial.C ⟪b i, μ⟫ + Polynomial.C (√(lam i)) * Polynomial.X) ^ 2) (p := 2)
+      (by norm_num)
     simpa [Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
       Polynomial.eval_X] using hpoly
   have hsum_eq : (fun z : ι → ℝ ↦ ∑ i, (⟪b i, μ⟫ + √(lam i) * z i) ^ 2) =

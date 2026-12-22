@@ -59,6 +59,11 @@ of robust feasibility (RRF) formula for uncertain linear inequality systems
   `LinearProgramming.radiusRobustFeas_infeasibleNominal_eq_zero`,
   `LinearProgramming.extendedGauge_lt_extendedRRF_of_notMem_interior`,
   `LinearProgramming.radiusRobustFeas_lt_sInf_gauge_of_not_isCompact`.
+
+## References
+
+* Vanshika Datta, C. Nahak, *Robust sensor coverage in the presence of spatial obstacles and
+  exclusion zones*, arXiv:2607.11449 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -47,6 +47,11 @@ Stieltjes-type polynomials of degree two in the denominator.
 - `Matrix.two_mul_sum_exp_neg_sub_sum_exp_roots_nonneg`: Kristiansen exponential-sum inequality.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Christian Berg, *A complete Bernstein function related to the fractal dimension of Pascal's
+  pyramid modulo a prime*, arXiv:2402.08378 (2024) (source licensed under CC BY 4.0).
 -/
 
 open scoped Matrix ComplexOrder
@@ -85,7 +90,7 @@ theorem eq_zero_of_conjTranspose_mul_eq_mul_of_upperTriangular {r : ℕ}
     {T M : Matrix (Fin r) (Fin r) ℂ}
     (hT : ∀ i j : Fin r, j < i → T i j = 0)
     (him : ∀ i : Fin r, 0 < (T i i).im) (h : Tᴴ * M = M * T) : M = 0 := by
-  have haux : ∀ s : ℕ, ∀ i j : Fin r, i.1 + j.1 = s → M i j = 0 := by
+  have haux : ∀ s : ℕ, ∀ i j : Fin r, i.val + j.val = s → M i j = 0 := by
     intro s
     induction s using Nat.strong_induction_on with
     | ind s ih =>
@@ -95,12 +100,12 @@ theorem eq_zero_of_conjTranspose_mul_eq_mul_of_upperTriangular {r : ℕ}
       have hlhs : ∑ k : Fin r, star (T k i) * M k j = star (T i i) * M i j := by
         refine Finset.sum_eq_single i (fun k _ hki ↦ ?_) (fun hi ↦ absurd (Finset.mem_univ i) hi)
         rcases lt_or_gt_of_ne hki with hlt | hgt
-        · rw [ih (k.1 + j.1) (by omega) k j rfl, mul_zero]
+        · rw [ih (k.val + j.val) (by omega) k j rfl, mul_zero]
         · rw [hT k i hgt, star_zero, zero_mul]
       have hrhs : ∑ l : Fin r, M i l * T l j = M i j * T j j := by
         refine Finset.sum_eq_single j (fun l _ hlj ↦ ?_) (fun hj ↦ absurd (Finset.mem_univ j) hj)
         rcases lt_or_gt_of_ne hlj with hlt | hgt
-        · rw [ih (i.1 + l.1) (by omega) i l rfl, zero_mul]
+        · rw [ih (i.val + l.val) (by omega) i l rfl, zero_mul]
         · rw [hT l j hgt, mul_zero]
       rw [hlhs, hrhs] at hentry
       have hmul : (star (T i i) - T j j) * M i j = 0 := by
@@ -112,7 +117,7 @@ theorem eq_zero_of_conjTranspose_mul_eq_mul_of_upperTriangular {r : ℕ}
         linarith [him i, him j]
       exact (mul_eq_zero.mp hmul).resolve_left hne
   ext i j
-  exact haux (i.1 + j.1) i j rfl
+  exact haux (i.val + j.val) i j rfl
 
 /-- Any complex linear endomorphism whose characteristic polynomial splits as
 $\prod_{j} (X - w_j)$ admits a basis in which its matrix is upper triangular with diagonal
@@ -162,7 +167,7 @@ theorem exists_basis_toMatrix_upperTriangular {V : Type*} [AddCommGroup V] [Modu
       have hspan : ⊤ ≤ Submodule.span ℂ (Set.range (fun _ : Fin 1 ↦
           (⟨e₀, Submodule.subset_span rfl⟩ : W))) := by
         intro x _
-        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.2
+        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property
         rw [Submodule.mem_span_range_iff_exists_fun]
         exact ⟨fun _ ↦ c, Subtype.ext (by simpa using hc)⟩
       let bW : Module.Basis (Fin 1) ℂ W := Module.Basis.mk hli hspan
@@ -170,10 +175,10 @@ theorem exists_basis_toMatrix_upperTriangular {V : Type*} [AddCommGroup V] [Modu
       have hmat : LinearMap.toMatrix bW bW (f.restrict hW) = Matrix.of (fun _ _ ↦ w 0) := by
         ext i j
         rw [Fin.eq_zero i, Fin.eq_zero j, LinearMap.toMatrix_apply]
-        have hbW0 : (bW 0).1 = e₀ := by simp [bW]
+        have hbW0 : (bW 0).val = e₀ := by simp [bW]
         have hact : (f.restrict hW) (bW 0) = w 0 • bW 0 := by
           apply Subtype.ext
-          change f (bW 0).1 = w 0 • (bW 0).1
+          change f (bW 0).val = w 0 • (bW 0).val
           rw [hbW0, hfe₀]
         rw [hact, map_smul, bW.repr_self]
         simp
@@ -216,7 +221,7 @@ theorem exists_basis_toMatrix_upperTriangular {V : Type*} [AddCommGroup V] [Modu
       rw [LinearMap.toMatrix_apply, hb_eq 0]
       change b.repr (f e₀) i = _
       rw [hfe₀, show e₀ = b 0 from (hb_eq 0).symm, map_smul, b.repr_self]
-      simp [Finsupp.single_apply, eq_comm]
+      simp [Finsupp.single_apply]
     have hmat_succ : ∀ k j : Fin r,
         LinearMap.toMatrix b b f k.succ j.succ =
           LinearMap.toMatrix b' b' (W.mapQ W f hW) k j := fun k j ↦ by
@@ -248,8 +253,8 @@ theorem exists_basis_toMatrix_upperTriangular {V : Type*} [AddCommGroup V] [Modu
 /-- Power-sum domination from prefix-product domination of positive antitone tuples. -/
 theorem sum_pow_le_of_prod_le {r : ℕ} {a b : Fin r → ℝ} (ha_anti : Antitone a)
     (hb_anti : Antitone b) (ha_pos : ∀ i, 0 < a i) (hb_pos : ∀ i, 0 < b i)
-    (hprod : ∀ k : ℕ, ∏ i ∈ Finset.univ.filter (fun j : Fin r ↦ j.1 < k), a i ≤
-      ∏ i ∈ Finset.univ.filter (fun j : Fin r ↦ j.1 < k), b i)
+    (hprod : ∀ k : ℕ, ∏ i ∈ Finset.univ.filter (fun j : Fin r ↦ j.val < k), a i ≤
+      ∏ i ∈ Finset.univ.filter (fun j : Fin r ↦ j.val < k), b i)
     {N : ℕ} (hN : 1 ≤ N) :
     ∑ i : Fin r, a i ^ N ≤ ∑ i : Fin r, b i ^ N := by
   let x : Fin r → ℝ := fun i ↦ Real.log (a i)
@@ -282,7 +287,7 @@ theorem sum_pow_le_of_prod_le {r : ℕ} {a b : Fin r → ℝ} (ha_anti : Antiton
 private theorem prod_abs_submatrix_le_prod_decSort {n r : ℕ} (hrn : r ≤ n)
     (q : Fin n → ℝ) (e : Fin r ↪o Fin n) :
     ∏ i : Fin r, |q (e i)| ≤
-      ∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.1 < r),
+      ∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.val < r),
         TauCeti.decSort (fun i : Fin n ↦ |q i|) k := by
   let x : Fin n → ℝ := fun i ↦ |q i|
   obtain ⟨σ, hσ⟩ := TauCeti.exists_perm_decSort x
@@ -298,19 +303,19 @@ private theorem prod_abs_submatrix_le_prod_decSort {n r : ℕ} (hrn : r ≤ n)
     change ∏ t ∈ T, TauCeti.decSort x t = _
     rw [← Finset.prod_image (fun _ _ _ _ hab ↦ f.injective hab)]
     congr 1; ext t; simp [f]
-  have hcast_eq : ∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.1 < r), TauCeti.decSort x k =
+  have hcast_eq : ∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.val < r), TauCeti.decSort x k =
       ∏ i : Fin r, TauCeti.decSort x (Fin.castLE hrn i) := by
     symm
-    refine Finset.prod_bij (fun i _ ↦ Fin.castLE hrn i) (fun i _ ↦ by simp [i.2])
+    refine Finset.prod_bij (fun i _ ↦ Fin.castLE hrn i) (fun i _ ↦ by simp [i.isLt])
       (fun _ _ _ _ h ↦ Fin.castLE_injective hrn h)
-      (fun k hk ↦ ⟨⟨k.1, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
+      (fun k hk ↦ ⟨⟨k.val, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)
   rw [hprod_eq, hcast_eq]
   have hnonneg : ∀ i ∈ (Finset.univ : Finset (Fin r)), 0 ≤ TauCeti.decSort x (f i) := fun i _ ↦ by
     rw [congrFun hσ (f i)]; exact abs_nonneg _
   refine Finset.prod_le_prod₀ hnonneg fun i _ ↦ ?_
   apply TauCeti.decSort_antitone x
-  have hmono : ∀ (k : ℕ) (hk : k < r), k ≤ (f ⟨k, hk⟩).1 := by
+  have hmono : ∀ (k : ℕ) (hk : k < r), k ≤ (f ⟨k, hk⟩).val := by
     intro k
     induction k with
     | zero => intro _; exact Nat.zero_le _
@@ -319,7 +324,7 @@ private theorem prod_abs_submatrix_le_prod_decSort {n r : ℕ} (hrn : r ≤ n)
       have hlt : f ⟨k, Nat.lt_of_succ_lt hk⟩ < f ⟨k + 1, hk⟩ :=
         f.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self k))
       exact Nat.succ_le_of_lt (lt_of_le_of_lt (ih (Nat.lt_of_succ_lt hk)) hlt)
-  exact hmono i.1 i.2
+  exact hmono i.val i.isLt
 
 private theorem isCoprime_linear_prod_conj {m : ℕ} {w : Fin m → ℂ} (hw_im : ∀ j, 0 < (w j).im) :
     IsCoprime (∏ j : Fin m, (Polynomial.X - Polynomial.C (w j)))
@@ -418,8 +423,8 @@ private theorem charpoly_restrict_eq_of_isCoprime {V : Type*} [AddCommGroup V] [
     intro q
     obtain ⟨y, hy⟩ := eQ.surjective q
     rw [← hy, LinearEquiv.conj_apply]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, eQ.symm_apply_apply]
-    exact (Submodule.mapQ_apply E E f y.1).symm
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, eQ.symm_apply_apply]
+    exact (Submodule.mapQ_apply E E f y.val).symm
   have hprod : (f.restrict hE).charpoly * (f.restrict hE').charpoly = P * Q := by
     rw [← eQ.charpoly_conj (f.restrict hE'), hconj,
       ← LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ (W := E) (f := f) hE, hchar]
@@ -447,8 +452,8 @@ private theorem charpoly_restrict_eq_of_isCoprime {V : Type*} [AddCommGroup V] [
     obtain ⟨v₀, hv₀⟩ :=
       ((Module.End.hasEigenvalue_iff_isRoot_charpoly _ μ).mpr hroot).exists_hasEigenvector
     have hPμ : P.eval μ = 0 := by
-      have h0 : Polynomial.aeval (R := ℂ) f P v₀.1 = 0 := LinearMap.mem_ker.mp v₀.2
-      have hv1 : f v₀.1 = μ • v₀.1 := congrArg Subtype.val hv₀.apply_eq_smul
+      have h0 : Polynomial.aeval (R := ℂ) f P v₀.val = 0 := LinearMap.mem_ker.mp v₀.property
+      have hv1 : f v₀.val = μ • v₀.val := congrArg Subtype.val hv₀.apply_eq_smul
       rw [haeval_eig hv1 P] at h0
       exact (smul_eq_zero.mp h0).resolve_right (fun h ↦ hv₀.2 (Subtype.ext h))
     have hQμ : Q.eval μ ≠ 0 := fun hQ0 ↦ by
@@ -463,8 +468,8 @@ private theorem charpoly_restrict_eq_of_isCoprime {V : Type*} [AddCommGroup V] [
     obtain ⟨v₀, hv₀⟩ :=
       ((Module.End.hasEigenvalue_iff_isRoot_charpoly _ μ).mpr hroot).exists_hasEigenvector
     have hQμ : Q.eval μ = 0 := by
-      have h0 : Polynomial.aeval (R := ℂ) f Q v₀.1 = 0 := LinearMap.mem_ker.mp v₀.2
-      have hv1 : f v₀.1 = μ • v₀.1 := congrArg Subtype.val hv₀.apply_eq_smul
+      have h0 : Polynomial.aeval (R := ℂ) f Q v₀.val = 0 := LinearMap.mem_ker.mp v₀.property
+      have hv1 : f v₀.val = μ • v₀.val := congrArg Subtype.val hv₀.apply_eq_smul
       rw [haeval_eig hv1 Q] at h0
       exact (smul_eq_zero.mp h0).resolve_right (fun h ↦ hv₀.2 (Subtype.ext h))
     have hPμ : P.eval μ ≠ 0 := fun hP0 ↦ by
@@ -479,8 +484,8 @@ private theorem charpoly_restrict_eq_of_isCoprime {V : Type*} [AddCommGroup V] [
 private theorem det_mul_eq_sum_card_submatrix {r n : ℕ}
     (A : Matrix (Fin r) (Fin n) ℂ) (B : Matrix (Fin n) (Fin r) ℂ) :
     (A * B).det = ∑ S : {s : Finset (Fin n) // s.card = r},
-      (A.submatrix id (S.1.orderEmbOfFin S.2)).det *
-        (B.submatrix (S.1.orderEmbOfFin S.2) id).det := by
+      (A.submatrix id (S.val.orderEmbOfFin S.property)).det *
+        (B.submatrix (S.val.orderEmbOfFin S.property) id).det := by
   have h1 : (A * B).det = ∑ f : Fin r → Fin n, (A.submatrix id f).det * ∏ i : Fin r, B (f i) i := by
     rw [Matrix.det_apply]
     have hprod : ∀ σ : Equiv.Perm (Fin r),
@@ -509,27 +514,29 @@ private theorem det_mul_eq_sum_card_submatrix {r n : ℕ}
   have hbij : ∑ f ∈ Finset.univ.filter (Function.Injective : (Fin r → Fin n) → Prop),
         (A.submatrix id f).det * ∏ i : Fin r, B (f i) i =
       ∑ p : {s : Finset (Fin n) // s.card = r} × Equiv.Perm (Fin r),
-        (A.submatrix id (p.1.1.orderEmbOfFin p.1.2 ∘ p.2)).det *
-          ∏ i : Fin r, B (p.1.1.orderEmbOfFin p.1.2 (p.2 i)) i := by
+        (A.submatrix id (p.1.val.orderEmbOfFin p.1.property ∘ p.2)).det *
+          ∏ i : Fin r, B (p.1.val.orderEmbOfFin p.1.property (p.2 i)) i := by
     symm
-    refine Finset.sum_bij (fun p _ ↦ p.1.1.orderEmbOfFin p.1.2 ∘ p.2) ?_ ?_ ?_ (fun _ _ ↦ rfl)
+    refine Finset.sum_bij (fun p _ ↦ p.1.val.orderEmbOfFin p.1.property ∘ p.2) ?_ ?_ ?_ (fun _ _ ↦
+      rfl)
     · intro p _; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact (p.1.1.orderEmbOfFin p.1.2).injective.comp p.2.injective
+      exact (p.1.val.orderEmbOfFin p.1.property).injective.comp p.2.injective
     · rintro ⟨S₁, τ₁⟩ _ ⟨S₂, τ₂⟩ _ hp
-      have hset : S₁.1 = S₂.1 := by
-        have hr1 : Set.range (S₁.1.orderEmbOfFin S₁.2 ∘ τ₁) = (S₁.1 : Set (Fin n)) := by
+      have hset : S₁.val = S₂.val := by
+        have hr1 : Set.range (S₁.val.orderEmbOfFin S₁.property ∘ τ₁) = (S₁.val : Set (Fin n)) := by
           rw [Set.range_comp, Equiv.range_eq_univ, Set.image_univ, Finset.range_orderEmbOfFin]
-        have hr2 : Set.range (S₂.1.orderEmbOfFin S₂.2 ∘ τ₂) = (S₂.1 : Set (Fin n)) := by
+        have hr2 : Set.range (S₂.val.orderEmbOfFin S₂.property ∘ τ₂) = (S₂.val : Set (Fin n)) := by
           rw [Set.range_comp, Equiv.range_eq_univ, Set.image_univ, Finset.range_orderEmbOfFin]
         exact Finset.coe_injective (hr1.symm.trans (by rw [hp]; exact hr2))
       have hS : S₁ = S₂ := Subtype.ext hset
       subst hS
-      exact Prod.ext rfl (Equiv.ext fun i ↦ (S₁.1.orderEmbOfFin S₁.2).injective (congrFun hp i))
+      exact Prod.ext rfl (Equiv.ext fun i ↦
+        (S₁.val.orderEmbOfFin S₁.property).injective (congrFun hp i))
     · intro f hf
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf
       let S : {s : Finset (Fin n) // s.card = r} :=
         ⟨Finset.univ.image f, by rw [Finset.card_image_of_injective _ hf, Finset.card_fin]⟩
-      let e := S.1.orderEmbOfFin S.2
+      let e := S.val.orderEmbOfFin S.property
       have hmem : ∀ i : Fin r, f i ∈ Set.range e := fun i ↦ by
         rw [Finset.range_orderEmbOfFin]; exact Finset.mem_image_of_mem f (Finset.mem_univ i)
       choose g hg using hmem
@@ -538,7 +545,7 @@ private theorem det_mul_eq_sum_card_submatrix {r n : ℕ}
         funext hg⟩
   rw [hbij, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun S _ ↦ ?_
-  let e := S.1.orderEmbOfFin S.2
+  let e := S.val.orderEmbOfFin S.property
   have hterm : ∀ τ : Equiv.Perm (Fin r),
       (A.submatrix id (e ∘ τ)).det * ∏ i : Fin r, B (e (τ i)) i =
         (A.submatrix id e).det * (Equiv.Perm.sign τ • ∏ i : Fin r, B (e (τ i)) i) := fun τ ↦ by
@@ -565,14 +572,14 @@ private theorem qr_factor_of_injective {m r : ℕ} (X : Matrix (Fin m) (Fin r) �
   have hW_finrank : Module.finrank ℂ W = r := by
     rw [LinearMap.finrank_range_of_inj hφ_inj, Module.finrank_pi, Fintype.card_fin]
   let bW := (stdOrthonormalBasis ℂ W).reindex (finCongr hW_finrank)
-  let Q : Matrix (Fin m) (Fin r) ℂ := fun i j ↦ (bW j).1.ofLp i
+  let Q : Matrix (Fin m) (Fin r) ℂ := fun i j ↦ (bW j).val.ofLp i
   have hQ_orth : Qᴴ * Q = 1 := by
     ext i j
     rw [Matrix.mul_apply, Matrix.one_apply]
     have h1 : inner ℂ (bW j) (bW i) = if j = i then 1 else 0 :=
       orthonormal_iff_ite.mp bW.orthonormal j i
     have h2 : inner ℂ (bW j) (bW i) = ∑ k : Fin m, star (Q k j) * Q k i := by
-      change inner ℂ (bW j).1 (bW i).1 = _
+      change inner ℂ (bW j).val (bW i).val = _
       simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Q, mul_comm]
     rw [h2] at h1
     by_cases hij : i = j
@@ -584,17 +591,17 @@ private theorem qr_factor_of_injective {m r : ℕ} (X : Matrix (Fin m) (Fin r) �
   have hX_eq : X = Q * R := by
     ext i j
     let col : W := ⟨φ (Pi.single j 1), ⟨Pi.single j 1, rfl⟩⟩
-    have hcoord := congrArg (fun v : W ↦ v.1.ofLp i) (bW.sum_repr col)
-    have hlhs : col.1.ofLp i = X i j := by simp [col, φ, Matrix.mulVec_single]
+    have hcoord := congrArg (fun v : W ↦ v.val.ofLp i) (bW.sum_repr col)
+    have hlhs : col.val.ofLp i = X i j := by simp [col, φ, Matrix.mulVec_single]
     rw [← hlhs, ← hcoord, Submodule.coe_sum, WithLp.ofLp_sum, Finset.sum_apply, Matrix.mul_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hrepr_k : bW.repr col k = R k j := by
       rw [bW.repr_apply_apply]
-      change inner ℂ (bW k).1 col.1 = _
+      change inner ℂ (bW k).val col.val = _
       rw [EuclideanSpace.inner_eq_star_dotProduct]
       simp only [dotProduct, R, Matrix.mul_apply]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
-      have hcol_l : col.1.ofLp l = X l j := by simp [col, φ, Matrix.mulVec_single]
+      have hcol_l : col.val.ofLp l = X l j := by simp [col, φ, Matrix.mulVec_single]
       rw [hcol_l, mul_comm, Matrix.conjTranspose_apply]; rfl
     simp only [Submodule.coe_smul, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
     rw [hrepr_k, mul_comm]
@@ -707,7 +714,7 @@ private theorem companion_block_gram_and_inj {m r : ℕ}
 private theorem cauchyBinet_diag_isometry_le {n r : ℕ} (hrn : r ≤ n) (q : Fin n → ℝ)
     (Vr : Matrix (Fin n) (Fin r) ℂ) (hVr : Vrᴴ * Vr = 1) :
     ((Vrᴴ * Matrix.diagonal (fun k ↦ ((q k : ℂ) ^ 2)) * Vr).det).re ≤
-      (∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.1 < r),
+      (∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.val < r),
         TauCeti.decSort (fun i : Fin n ↦ |q i|) k) ^ 2 := by
   let D : Matrix (Fin n) (Fin n) ℂ := Matrix.diagonal (fun k ↦ (q k : ℂ))
   have hfact : Vrᴴ * Matrix.diagonal (fun k ↦ ((q k : ℂ) ^ 2)) * Vr = (D * Vr)ᴴ * (D * Vr) := by
@@ -721,11 +728,11 @@ private theorem cauchyBinet_diag_isometry_le {n r : ℕ} (hrn : r ≤ n) (q : Fi
     rw [← Matrix.mul_assoc D D Vr, hD_sq]
   have hCB_B : ((D * Vr)ᴴ * (D * Vr)).det =
       ((∑ S : {s : Finset (Fin n) // s.card = r},
-        (∏ i : Fin r, |q (S.1.orderEmbOfFin S.2 i)| ^ 2) *
-          ‖(Vr.submatrix (S.1.orderEmbOfFin S.2) id).det‖ ^ 2 : ℝ) : ℂ) := by
+        (∏ i : Fin r, |q (S.val.orderEmbOfFin S.property i)| ^ 2) *
+          ‖(Vr.submatrix (S.val.orderEmbOfFin S.property) id).det‖ ^ 2 : ℝ) : ℂ) := by
     rw [det_mul_eq_sum_card_submatrix, Complex.ofReal_sum]
     refine Finset.sum_congr rfl fun S _ ↦ ?_
-    let e := S.1.orderEmbOfFin S.2
+    let e := S.val.orderEmbOfFin S.property
     have hsub : (D * Vr).submatrix e id =
         Matrix.diagonal (fun i : Fin r ↦ (q (e i) : ℂ)) * Vr.submatrix e id := by
       ext i j; simp [D, Matrix.submatrix_apply, Matrix.mul_apply, Matrix.diagonal_apply]
@@ -746,14 +753,14 @@ private theorem cauchyBinet_diag_isometry_le {n r : ℕ} (hrn : r ≤ n) (q : Fi
       _ = (((∏ i : Fin r, |q (e i)| ^ 2) * ‖(Vr.submatrix e id).det‖ ^ 2 : ℝ) : ℂ) := by
             rw [hq_sq, hv_sq, Complex.ofReal_mul]
   have hCB_one : ∑ S : {s : Finset (Fin n) // s.card = r},
-      ‖(Vr.submatrix (S.1.orderEmbOfFin S.2) id).det‖ ^ 2 = 1 := by
+      ‖(Vr.submatrix (S.val.orderEmbOfFin S.property) id).det‖ ^ 2 = 1 := by
     have h1 : (Vrᴴ * Vr).det = 1 := by rw [hVr, Matrix.det_one]
     rw [det_mul_eq_sum_card_submatrix] at h1
     have h2 : ∑ S : {s : Finset (Fin n) // s.card = r},
-        ((‖(Vr.submatrix (S.1.orderEmbOfFin S.2) id).det‖ ^ 2 : ℝ) : ℂ) = 1 := by
+        ((‖(Vr.submatrix (S.val.orderEmbOfFin S.property) id).det‖ ^ 2 : ℝ) : ℂ) = 1 := by
       rw [← h1]
       refine Finset.sum_congr rfl fun S _ ↦ ?_
-      let e := S.1.orderEmbOfFin S.2
+      let e := S.val.orderEmbOfFin S.property
       have hsubH : Vrᴴ.submatrix id e = (Vr.submatrix e id)ᴴ := by ext i j; rfl
       change ((‖(Vr.submatrix e id).det‖ ^ 2 : ℝ) : ℂ) =
         (Vrᴴ.submatrix id e).det * (Vr.submatrix e id).det
@@ -764,17 +771,17 @@ private theorem cauchyBinet_diag_isometry_le {n r : ℕ} (hrn : r ≤ n) (q : Fi
   rw [hfact, hCB_B, Complex.ofReal_re]
   calc
     ∑ S : {s : Finset (Fin n) // s.card = r},
-        (∏ i : Fin r, |q (S.1.orderEmbOfFin S.2 i)| ^ 2) *
-          ‖(Vr.submatrix (S.1.orderEmbOfFin S.2) id).det‖ ^ 2
+        (∏ i : Fin r, |q (S.val.orderEmbOfFin S.property i)| ^ 2) *
+          ‖(Vr.submatrix (S.val.orderEmbOfFin S.property) id).det‖ ^ 2
       ≤ ∑ S : {s : Finset (Fin n) // s.card = r},
-          ((∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.1 < r),
+          ((∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.val < r),
             TauCeti.decSort (fun i : Fin n ↦ |q i|) k) ^ 2) *
-            ‖(Vr.submatrix (S.1.orderEmbOfFin S.2) id).det‖ ^ 2 :=
+            ‖(Vr.submatrix (S.val.orderEmbOfFin S.property) id).det‖ ^ 2 :=
         Finset.sum_le_sum fun S _ ↦ mul_le_mul_of_nonneg_right
           (by conv_lhs => rw [Finset.prod_pow]
               exact pow_le_pow_left₀ (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _)
                 (prod_abs_submatrix_le_prod_decSort hrn q _) 2) (sq_nonneg _)
-    _ = (∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.1 < r),
+    _ = (∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.val < r),
           TauCeti.decSort (fun i : Fin n ↦ |q i|) k) ^ 2 := by
         rw [← Finset.mul_sum, hCB_one, mul_one]
 
@@ -790,8 +797,8 @@ theorem prod_norm_roots_quadraticPencil_le {m n : ℕ} (q : Fin n → ℝ)
       ∏ j : Fin m, ((Polynomial.X - Polynomial.C (w j)) *
         (Polynomial.X - Polynomial.C (starRingEnd ℂ (w j)))))
     (r : ℕ) (hr : r ≤ m) :
-    ∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < r), ‖w j‖ ≤
-      ∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.1 < r),
+    ∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < r), ‖w j‖ ≤
+      ∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.val < r),
         TauCeti.decSort (fun i : Fin n ↦ |q i|) k := by
   have hm_le_n : m ≤ n := by
     have hinj : Function.Injective U.mulVecLin := fun x y hxy ↦ by
@@ -825,36 +832,37 @@ theorem prod_norm_roots_quadraticPencil_le {m n : ℕ} (q : Fin n → ℝ)
     exists_basis_toMatrix_upperTriangular (L.mulVecLin.restrict hE) w hE_char
   let T : Matrix (Fin m) (Fin m) ℂ := LinearMap.toMatrix b b (L.mulVecLin.restrict hE)
   let Tr : Matrix (Fin r) (Fin r) ℂ := T.submatrix (Fin.castLE hr) (Fin.castLE hr)
-  let Xr : Matrix (Fin m) (Fin r) ℂ := fun i j ↦ (b (Fin.castLE hr j)).1 (Sum.inl i)
-  let Yr : Matrix (Fin m) (Fin r) ℂ := fun i j ↦ (b (Fin.castLE hr j)).1 (Sum.inr i)
+  let Xr : Matrix (Fin m) (Fin r) ℂ := fun i j ↦ (b (Fin.castLE hr j)).val (Sum.inl i)
+  let Yr : Matrix (Fin m) (Fin r) ℂ := fun i j ↦ (b (Fin.castLE hr j)).val (Sum.inr i)
   have hTr_tri : ∀ i j : Fin r, j < i → Tr i j = 0 := fun i j hji ↦
     hb_tri (Fin.castLE hr i) (Fin.castLE hr j) hji
   have hTr_diag : ∀ i : Fin r, Tr i i = w (Fin.castLE hr i) := fun i ↦ hb_diag (Fin.castLE hr i)
-  have hL_act : ∀ j : Fin r, L *ᵥ (b (Fin.castLE hr j)).1 =
-      ∑ k : Fin r, Tr k j • (b (Fin.castLE hr k)).1 := fun j ↦ by
+  have hL_act : ∀ j : Fin r, L *ᵥ (b (Fin.castLE hr j)).val =
+      ∑ k : Fin r, Tr k j • (b (Fin.castLE hr k)).val := fun j ↦ by
     have h1 : (L.mulVecLin.restrict hE) (b (Fin.castLE hr j)) =
         ∑ k : Fin m, T k (Fin.castLE hr j) • b k := by
       conv_lhs => rw [← b.sum_repr ((L.mulVecLin.restrict hE) (b (Fin.castLE hr j)))]
       exact Finset.sum_congr rfl fun k _ ↦ by dsimp only [T]; rw [LinearMap.toMatrix_apply]
-    have h2 : L *ᵥ (b (Fin.castLE hr j)).1 = ∑ k : Fin m, T k (Fin.castLE hr j) • (b k).1 := by
+    have h2 : L *ᵥ (b (Fin.castLE hr j)).val = ∑ k : Fin m, T k (Fin.castLE hr j) • (b k).val := by
       simpa [Submodule.coe_sum, Submodule.coe_smul] using congrArg Subtype.val h1
     rw [h2]
-    have hsum_eq : ∑ k : Fin m, T k (Fin.castLE hr j) • (b k).1 =
-        ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ k.1 < r), T k (Fin.castLE hr j) • (b k).1 := by
+    have hsum_eq : ∑ k : Fin m, T k (Fin.castLE hr j) • (b k).val =
+        ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ k.val < r),
+          T k (Fin.castLE hr j) • (b k).val := by
       symm
       refine Finset.sum_subset (Finset.filter_subset _ _) fun k _ hk ↦ ?_
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hk
-      have hlt : Fin.castLE hr j < k := Fin.mk_lt_mk.mpr (lt_of_lt_of_le j.2 hk)
+      have hlt : Fin.castLE hr j < k := Fin.mk_lt_mk.mpr (lt_of_lt_of_le j.isLt hk)
       dsimp only [T]; rw [hb_tri k (Fin.castLE hr j) hlt, zero_smul]
     rw [hsum_eq]; symm
-    refine Finset.sum_bij (fun k _ ↦ Fin.castLE hr k) (fun k _ ↦ by simp [k.2])
+    refine Finset.sum_bij (fun k _ ↦ Fin.castLE hr k) (fun k _ ↦ by simp [k.isLt])
       (fun _ _ _ _ h ↦ Fin.castLE_injective hr h)
-      (fun k hk ↦ ⟨⟨k.1, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
+      (fun k hk ↦ ⟨⟨k.val, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)
   have hYr : Yr = Xr * Tr := by
     ext i j
     have htop := congrFun (hL_act j) (Sum.inl i)
-    have hlhs : (L *ᵥ (b (Fin.castLE hr j)).1) (Sum.inl i) = Yr i j := by
+    have hlhs : (L *ᵥ (b (Fin.castLE hr j)).val) (Sum.inl i) = Yr i j := by
       simp only [L, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Matrix.fromBlocks_apply₁₁,
         Matrix.fromBlocks_apply₁₂, Matrix.zero_apply, zero_mul, Finset.sum_const_zero, zero_add,
         Matrix.one_apply, ite_mul, one_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Yr]
@@ -865,7 +873,7 @@ theorem prod_norm_roots_quadraticPencil_le {m n : ℕ} (q : Fin n → ℝ)
   have hbot : (-B) * Xr + (2 • A) * Yr = Yr * Tr := by
     ext i j
     have hbotj := congrFun (hL_act j) (Sum.inr i)
-    have hlhs : (L *ᵥ (b (Fin.castLE hr j)).1) (Sum.inr i) =
+    have hlhs : (L *ᵥ (b (Fin.castLE hr j)).val) (Sum.inr i) =
         ((-B) * Xr) i j + (((2 : ℕ) • A) * Yr) i j := by
       rw [Matrix.mul_apply, Matrix.mul_apply]
       simp only [L, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Matrix.fromBlocks_apply₂₁,
@@ -908,7 +916,7 @@ theorem prod_norm_roots_quadraticPencil_le {m n : ℕ} (q : Fin n → ℝ)
     apply mul_left_cancel₀ (mul_ne_zero (star_ne_zero.mpr hRr_det_ne) hRr_det_ne)
     linear_combination h2
   have hTr_det : star Tr.det * Tr.det =
-      ((∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < r), ‖w j‖ ^ 2 : ℝ) : ℂ) := by
+      ((∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < r), ‖w j‖ ^ 2 : ℝ) : ℂ) := by
     rw [Matrix.det_of_isUpperTriangular (fun i j hji ↦ hTr_tri i j hji), Complex.star_def,
       map_prod, ← Finset.prod_mul_distrib]
     have hprod_fin : ∏ j : Fin r, ((starRingEnd ℂ) (Tr j j) * Tr j j) =
@@ -917,33 +925,33 @@ theorem prod_norm_roots_quadraticPencil_le {m n : ℕ} (q : Fin n → ℝ)
       refine Finset.prod_congr rfl fun j _ ↦ ?_
       rw [hTr_diag j, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
     rw [hprod_fin]; congr 1
-    refine Finset.prod_bij (fun j _ ↦ Fin.castLE hr j) (fun j _ ↦ by simp [j.2])
+    refine Finset.prod_bij (fun j _ ↦ Fin.castLE hr j) (fun j _ ↦ by simp [j.isLt])
       (fun _ _ _ _ h ↦ Fin.castLE_injective hr h)
-      (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
+      (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)
   let Vr : Matrix (Fin n) (Fin r) ℂ := U * Qr
   have hVr_orth : Vrᴴ * Vr = 1 := by
     dsimp [Vr]; rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Uᴴ U Qr, hU,
       Matrix.one_mul, hQr_orth]
-  have hsq_le : (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < r), ‖w j‖) ^ 2 ≤
-      (∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.1 < r),
+  have hsq_le : (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < r), ‖w j‖) ^ 2 ≤
+      (∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.val < r),
         TauCeti.decSort (fun i : Fin n ↦ |q i|) k) ^ 2 := by
     rw [← Finset.prod_pow]
-    have hre : (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < r), ‖w j‖ ^ 2) =
+    have hre : (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < r), ‖w j‖ ^ 2) =
         ((Vrᴴ * Matrix.diagonal (fun k ↦ ((q k : ℂ) ^ 2)) * Vr).det).re := by
       have hVeq : Vrᴴ * Matrix.diagonal (fun k ↦ ((q k : ℂ) ^ 2)) * Vr = Qrᴴ * B * Qr := by
         simp only [Vr, B, Matrix.conjTranspose_mul, Matrix.mul_assoc]
       rw [hVeq, hdet_eq, hTr_det, Complex.ofReal_re]
     rw [hre]
     exact cauchyBinet_diag_isometry_le hrn q Vr hVr_orth
-  have hrhs_nonneg : 0 ≤ ∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.1 < r),
+  have hrhs_nonneg : 0 ≤ ∏ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.val < r),
       TauCeti.decSort (fun i : Fin n ↦ |q i|) k :=
     Finset.prod_nonneg fun k _ ↦ by
       obtain ⟨σ, hσ⟩ := TauCeti.exists_perm_decSort (fun i : Fin n ↦ |q i|)
       rw [congrFun hσ k]; exact abs_nonneg _
-  have hlhs_nonneg : 0 ≤ ∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < r), ‖w j‖ := by
+  have hlhs_nonneg : 0 ≤ ∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < r), ‖w j‖ := by
     refine Finset.prod_nonneg fun j hj ↦ ?_
-    have hj_lt : j.1 < r := (Finset.mem_filter.mp hj).2
+    have hj_lt : j.val < r := (Finset.mem_filter.mp hj).2
     have hlast_lt : r - 1 < m := by omega
     have hj_le : j ≤ ⟨r - 1, hlast_lt⟩ := Fin.mk_le_mk.mpr (by omega)
     exact le_trans (le_trans (hw_im ⟨r - 1, hlast_lt⟩).le (Complex.im_le_norm _)) (hw_anti hj_le)
@@ -1007,7 +1015,7 @@ theorem exists_isometry_charpoly_eq_rationalStieltjesTwoPoly {m : ℕ}
       exact hp_sum
     nlinarith [norm_nonneg v]
   have horth_v : Orthonormal ℝ (({0} : Set (Fin (m + 1))).domRestrict (fun _ ↦ v)) :=
-    ⟨fun _ ↦ hv_norm, fun i j hij ↦ absurd (Subtype.ext (i.2.trans j.2.symm)) hij⟩
+    ⟨fun _ ↦ hv_norm, fun i j hij ↦ absurd (Subtype.ext (i.property.trans j.property.symm)) hij⟩
   obtain ⟨e, he0⟩ := horth_v.exists_orthonormalBasis_extension_of_card_eq (by simp)
   have he_zero : e 0 = v := he0 0 rfl
   let Q : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ := fun i j ↦ ((e j).ofLp i : ℂ)
@@ -1343,22 +1351,22 @@ theorem two_mul_sum_pow_sub_sum_roots_pow_nonneg {m : ℕ}
     dsimp [b]; rw [congrFun hτ j.castSucc]; exact abs_pos.mpr (hq_pos _).ne'
   have hb_anti : Antitone b := fun _ _ hij ↦
     TauCeti.decSort_antitone (fun k : Fin (m + 1) ↦ |q k|) (Fin.castSucc_le_castSucc_iff.mpr hij)
-  have hprod : ∀ k : ℕ, ∏ i ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < k), a i ≤
-      ∏ i ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < k), b i := fun k ↦ by
-    have haux : ∀ r ≤ m, ∏ i ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < r), a i ≤
-        ∏ i ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < r), b i := fun r hr ↦ by
+  have hprod : ∀ k : ℕ, ∏ i ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < k), a i ≤
+      ∏ i ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < k), b i := fun k ↦ by
+    have haux : ∀ r ≤ m, ∏ i ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < r), a i ≤
+        ∏ i ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < r), b i := fun r hr ↦ by
       have hmaj := prod_norm_roots_quadraticPencil_le q _ hA U hU w' hw'_im hw'_anti hchar r hr
       refine hmaj.trans_eq ?_; symm
       refine Finset.prod_bij (fun j _ ↦ j.castSucc)
         (fun j hj ↦ by simpa using hj) (fun _ _ _ _ h ↦ Fin.castSucc_injective m h)
-        (fun j hj ↦ ⟨⟨j.1, lt_of_lt_of_le (Finset.mem_filter.mp hj).2 hr⟩,
+        (fun j hj ↦ ⟨⟨j.val, lt_of_lt_of_le (Finset.mem_filter.mp hj).2 hr⟩,
           by simp [(Finset.mem_filter.mp hj).2], rfl⟩)
         (fun _ _ ↦ rfl)
     by_cases hk : k ≤ m
     · exact haux k hk
-    · have hf_eq : Finset.univ.filter (fun j : Fin m ↦ j.1 < k) =
-          Finset.univ.filter (fun j : Fin m ↦ j.1 < m) := by
-        ext j; simp [lt_of_lt_of_le j.2 (le_of_not_ge hk)]
+    · have hf_eq : Finset.univ.filter (fun j : Fin m ↦ j.val < k) =
+          Finset.univ.filter (fun j : Fin m ↦ j.val < m) := by
+        ext j; simp [lt_of_lt_of_le j.isLt (le_of_not_ge hk)]
       rw [hf_eq]; exact haux m le_rfl
   have hpow := sum_pow_le_of_prod_le hw'_anti hb_anti ha_pos hb_pos hprod hN
   have hsum_b : ∑ j : Fin m, b j ^ N ≤ ∑ k : Fin (m + 1), q k ^ N := by

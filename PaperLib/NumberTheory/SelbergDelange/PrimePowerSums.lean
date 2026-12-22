@@ -55,6 +55,11 @@ theorem:
   `omegaSet k ⌊y⌋₊`.
 - `ArithmeticFunction.factorial_mul_sum_omegaSet_inv_le`: inductive upper bound for
   `j! * ∑_{b ≤ N, ω(b) = j} 1 / b`.
+
+## References
+
+* Asaf Cohen Antonir, Asaf Shapira, *An Elementary Proof of a Theorem of Hardy and Ramanujan*,
+  arXiv:2207.09410 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

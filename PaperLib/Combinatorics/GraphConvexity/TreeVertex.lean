@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.GraphConvexity.Accessibility
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import TauCeti.Combinatorics.SimpleGraph.BranchComponents
 
 import Mathlib.Tactic.FinCases
 
@@ -21,7 +22,8 @@ and proves its convex-geometry properties on trees (`SimpleGraph.IsTree`), conne
 2. **Deleted-vertex components**:
    `SimpleGraph.treeVertexComponent`, convexity and pairwise disjointness of deleted-vertex
    components `Subtype.val '' c.supp` in `G.induce ({w}ᶜ : Set V)`, component containment for
-   convex sets avoiding `w`, and `IsTree.deleteVertexComponentEquivNeighbor`.
+   convex sets avoiding `w`, and component-neighbor bridges over
+   `TauCeti.IsTree.neighborSetEquivConnectedComponentCompl`.
 3. **Hull extreme points**:
    component, pairwise, and neighbor characterizations of `Set.hullExt T.treeVertexConvexity W`,
    leaf membership, coincidence with `Set.convexityExt`, finite Minkowski–Krein–Milman
@@ -29,6 +31,11 @@ and proves its convex-geometry properties on trees (`SimpleGraph.IsTree`), conne
 4. **Concrete example on `pathGraph 4`**:
    verification on `pathGraph 4` of convex-geometry axioms, `hullExt Set.univ = {0, 3}`,
    `convexityHull {0, 3} = Set.univ`, and `hullExt {0, 2, 3} = {0, 3}`.
+
+## References
+
+* Seomgeun Shim, *Impartial Avoidance Games on Convex Geometries*, arXiv:2512.06267 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +72,7 @@ theorem mem_treeVertexConvexity_iff {K : Set V} :
 theorem subsingleton_mem_treeVertexConvexity (G : SimpleGraph V) {K : Set V}
     (hK : K.Subsingleton) : K ∈ G.treeVertexConvexity := by
   rw [mem_treeVertexConvexity_iff]
-  have : Subsingleton K := ⟨fun a b ↦ Subtype.ext (hK a.2 b.2)⟩
+  have : Subsingleton K := ⟨fun a b ↦ Subtype.ext (hK a.property b.property)⟩
   exact Preconnected.of_subsingleton
 
 /-- The empty vertex set belongs to `G.treeVertexConvexity`. -/
@@ -113,7 +120,7 @@ theorem IsAcyclic.support_subset_of_mem_treeVertexConvexity (hT : T.IsAcyclic) {
   have hmem : x ∈ (q.map (Embedding.induce K).toHom).support := hpq ▸ hx
   rw [Walk.support_map, List.mem_map] at hmem
   obtain ⟨y, _, rfl⟩ := hmem
-  exact y.2
+  exact y.property
 
 /-- **Unique-path convexity in trees**: if `T` is a tree and `K ∈ T.treeVertexConvexity` contains
 `u` and `v`, then `K` contains every vertex on any simple path `p : T.Walk u v`. -/
@@ -228,7 +235,8 @@ variable {V : Type*} {G T : SimpleGraph V}
 (returning `∅` when `v = w`).
 
 Defined for an arbitrary `SimpleGraph V` so that convexity and separation properties hold prior
-to invoking the tree-specific neighbor bijection `IsTree.deleteVertexComponentEquivNeighbor`. -/
+to invoking the tree-specific neighbor bijection
+`TauCeti.IsTree.neighborSetEquivConnectedComponentCompl`. -/
 def treeVertexComponent (G : SimpleGraph V) (w v : V) : Set V :=
   {u : V | ∃ (hu : u ≠ w) (hv : v ≠ w), (G.induce ({w}ᶜ : Set V)).Reachable ⟨u, hu⟩ ⟨v, hv⟩}
 
@@ -277,7 +285,7 @@ theorem image_val_supp_mem_treeVertexConvexity (G : SimpleGraph V) (w : V)
   rw [mem_treeVertexConvexity_iff]
   rintro ⟨u, x, hx, rfl⟩ ⟨v, y, hy, rfl⟩
   let φ : c.toSimpleGraph →g G.induce (Subtype.val '' c.supp) :=
-    { toFun := fun z ↦ ⟨z.1.1, z.1, z.2, rfl⟩
+    { toFun := fun z ↦ ⟨z.val.val, z.val, z.property, rfl⟩
       map_rel' := fun hadj ↦ hadj }
   exact (c.connected_toSimpleGraph ⟨x, hx⟩ ⟨y, hy⟩).map φ
 
@@ -297,7 +305,7 @@ theorem notMem_image_val_supp (G : SimpleGraph V) (w : V)
     (c : (G.induce ({w}ᶜ : Set V)).ConnectedComponent) :
     w ∉ Subtype.val '' c.supp := by
   rintro ⟨x, _, hxw⟩
-  exact x.2 hxw
+  exact x.property hxw
 
 /-- Distinct connected components of `G.induce ({w}ᶜ : Set V)` have pairwise disjoint vertex
 images in `V`. -/
@@ -322,90 +330,41 @@ theorem eq_empty_or_subset_image_val_supp_of_notMem (G : SimpleGraph V) {w : V} 
       ((mem_treeVertexConvexity_iff.mp hK) ⟨v, hvK⟩ ⟨u, huK⟩).map (G.induceHomOfLE hKsub).toHom
     exact ⟨⟨v, hvw⟩, ConnectedComponent.eq.mpr hreach, rfl⟩
 
-private lemma eq_of_adj_reachable_induce_compl (hT : T.IsAcyclic) {w v₁ v₂ : V}
-    (h₁ : T.Adj w v₁) (h₂ : T.Adj w v₂)
-    (hr : (T.induce ({w}ᶜ : Set V)).Reachable ⟨v₁, h₁.ne.symm⟩ ⟨v₂, h₂.ne.symm⟩) :
-    v₁ = v₂ := by
-  obtain ⟨r, hrp⟩ := hr.exists_isPath
-  have hw_notMem : w ∉ (r.map (Embedding.induce ({w}ᶜ : Set V)).toHom).support := by
-    rw [Walk.support_map, List.mem_map]
-    rintro ⟨y, _, hy⟩
-    exact y.2 hy
-  let r' : T.Walk v₁ v₂ := r.map (Embedding.induce ({w}ᶜ : Set V)).toHom
-  have hcons : (Walk.cons h₁ r').IsPath :=
-    (Walk.cons_isPath_iff h₁ r').mpr ⟨hrp.map Subtype.val_injective, hw_notMem⟩
-  have hwalk : Walk.cons h₁ r' = h₂.toWalk :=
-    Subtype.mk.inj ((hT.subsingleton_path w v₂).elim ⟨_, hcons⟩ ⟨_, h₂.isPath_toWalk⟩)
-  simpa using congrArg Walk.snd hwalk
-
-private noncomputable def neighborOfCompl (hT : T.IsTree) (w : V) (u : ({w}ᶜ : Set V)) :
-    {v : V // T.Adj w v} :=
-  let p := Classical.choose (hT.connected.exists_isPath w u.1)
-  ⟨p.snd, p.adj_snd (Walk.not_nil_of_ne (Ne.symm u.2))⟩
-
-private lemma neighborOfCompl_reachable (hT : T.IsTree) (w : V) (u : ({w}ᶜ : Set V)) :
-    (T.induce ({w}ᶜ : Set V)).Reachable
-      ⟨(neighborOfCompl hT w u).1, (neighborOfCompl hT w u).2.ne.symm⟩ u := by
-  dsimp only [neighborOfCompl]
-  set p := Classical.choose (hT.connected.exists_isPath w u.1)
-  have hp : p.IsPath := Classical.choose_spec (hT.connected.exists_isPath w u.1)
-  have hw_tail : w ∉ p.tail.support := by
-    have hnodup := hp.support_nodup
-    rw [← p.cons_tail_eq (Walk.not_nil_of_ne (Ne.symm u.2)), Walk.support_cons,
-      List.nodup_cons] at hnodup
-    exact hnodup.1
-  exact ⟨p.tail.induce ({w}ᶜ : Set V) fun x hx hxw ↦ hw_tail (hxw ▸ hx)⟩
-
-/-- In a tree `T`, deleting a vertex `w` establishes a bijection between the neighbors of `w` in
-`T` and the connected components of `T.induce ({w}ᶜ : Set V)`. -/
-noncomputable def IsTree.deleteVertexComponentEquivNeighbor (hT : T.IsTree) (w : V) :
-    {v : V // T.Adj w v} ≃ (T.induce ({w}ᶜ : Set V)).ConnectedComponent where
-  toFun v := (T.induce ({w}ᶜ : Set V)).connectedComponentMk ⟨v.1, v.2.ne.symm⟩
-  invFun := ConnectedComponent.lift (neighborOfCompl hT w) fun u₁ u₂ p _ ↦ Subtype.ext <|
-    eq_of_adj_reachable_induce_compl hT.isAcyclic
-      (neighborOfCompl hT w u₁).2 (neighborOfCompl hT w u₂).2
-      (((neighborOfCompl_reachable hT w u₁).trans ⟨p⟩).trans
-        (neighborOfCompl_reachable hT w u₂).symm)
-  left_inv v := Subtype.ext <| eq_of_adj_reachable_induce_compl hT.isAcyclic
-    (neighborOfCompl hT w ⟨v.1, v.2.ne.symm⟩).2 v.2
-    (neighborOfCompl_reachable hT w ⟨v.1, v.2.ne.symm⟩)
-  right_inv c := c.ind fun u ↦ ConnectedComponent.eq.mpr (neighborOfCompl_reachable hT w u)
-
-/-- Evaluation of `IsTree.deleteVertexComponentEquivNeighbor` on a neighbor `v` of `w`. -/
-@[simp]
-theorem IsTree.deleteVertexComponentEquivNeighbor_apply (hT : T.IsTree) (w : V)
-    (v : {v : V // T.Adj w v}) :
-    hT.deleteVertexComponentEquivNeighbor w v =
-      (T.induce ({w}ᶜ : Set V)).connectedComponentMk ⟨v.1, v.2.ne.symm⟩ := by
-  rfl
-
-/-- The unique neighbor selected by `(hT.deleteVertexComponentEquivNeighbor w).symm c` belongs
-to `Subtype.val '' c.supp`. -/
-theorem IsTree.mem_image_val_supp_deleteVertexComponentEquivNeighbor_symm (hT : T.IsTree) (w : V)
-    (c : (T.induce ({w}ᶜ : Set V)).ConnectedComponent) :
-    ((hT.deleteVertexComponentEquivNeighbor w).symm c).1 ∈ Subtype.val '' c.supp := by
-  have hmk := (hT.deleteVertexComponentEquivNeighbor w).apply_symm_apply c
-  rw [IsTree.deleteVertexComponentEquivNeighbor_apply] at hmk
+/-- The unique neighbor selected by
+`(TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).symm c` belongs to
+`Subtype.val '' c.supp`. -/
+theorem IsTree.mem_image_val_supp_neighborSetEquivConnectedComponentCompl_symm (hT : T.IsTree)
+    (w : V) (c : (T.induce ({w}ᶜ : Set V)).ConnectedComponent) :
+    ((TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).symm c).val ∈
+      Subtype.val '' c.supp := by
+  have hmk := (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).apply_symm_apply c
+  rw [TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply] at hmk
   exact ⟨⟨_, _⟩, hmk, rfl⟩
 
 /-- Every component support image `Subtype.val '' c.supp` in `T.induce ({w}ᶜ : Set V)` equals
-`T.treeVertexComponent w v` for `v = (hT.deleteVertexComponentEquivNeighbor w).symm c`. -/
+`T.treeVertexComponent w v` for
+`v = (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).symm c`. -/
 theorem IsTree.image_val_supp_eq_treeVertexComponent_symm (hT : T.IsTree) (w : V)
     (c : (T.induce ({w}ᶜ : Set V)).ConnectedComponent) :
     Subtype.val '' c.supp =
-      T.treeVertexComponent w ((hT.deleteVertexComponentEquivNeighbor w).symm c).1 := by
-  have hmk := (hT.deleteVertexComponentEquivNeighbor w).apply_symm_apply c
-  rw [IsTree.deleteVertexComponentEquivNeighbor_apply] at hmk
+      T.treeVertexComponent w
+        ((TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).symm c).val := by
+  have hmk := (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).apply_symm_apply c
+  rw [TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply] at hmk
   rw [← T.image_val_supp_eq_treeVertexComponent w
-    ((hT.deleteVertexComponentEquivNeighbor w).symm c).2.ne.symm, hmk]
+    (T.ne_of_adj
+      ((TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).symm c).property).symm, hmk]
 
-/-- A neighbor `v` of `w` corresponds to component `c` under `deleteVertexComponentEquivNeighbor`
-if and only if `v.1 ∈ Subtype.val '' c.supp`. -/
-theorem IsTree.deleteVertexComponentEquivNeighbor_symm_eq_iff (hT : T.IsTree) (w : V)
-    (c : (T.induce ({w}ᶜ : Set V)).ConnectedComponent) (v : {v : V // T.Adj w v}) :
-    (hT.deleteVertexComponentEquivNeighbor w).symm c = v ↔ v.1 ∈ Subtype.val '' c.supp := by
-  rw [Equiv.symm_apply_eq, IsTree.deleteVertexComponentEquivNeighbor_apply]
-  refine ⟨fun h ↦ ⟨⟨v.1, v.2.ne.symm⟩, h.symm, rfl⟩, ?_⟩
+/-- A neighbor `v` of `w` corresponds to component `c` under
+`TauCeti.IsTree.neighborSetEquivConnectedComponentCompl` if and only if
+`v.val ∈ Subtype.val '' c.supp`. -/
+theorem IsTree.neighborSetEquivConnectedComponentCompl_symm_eq_iff (hT : T.IsTree) (w : V)
+    (c : (T.induce ({w}ᶜ : Set V)).ConnectedComponent) (v : T.neighborSet w) :
+    (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).symm c = v ↔
+      v.val ∈ Subtype.val '' c.supp := by
+  rw [Equiv.symm_apply_eq, TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply]
+  refine ⟨fun h ↦ ⟨⟨v.val, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj v.property).symm⟩,
+    h.symm, rfl⟩, ?_⟩
   rintro ⟨⟨u, hu⟩, huc, rfl⟩
   exact huc.symm
 
@@ -473,8 +432,8 @@ theorem IsTree.mem_hullExt_treeVertexConvexity_iff_exists_adj (hT : T.IsTree) (W
       w ∈ W ∧ (W \ {w} = ∅ ∨ ∃ v : V, T.Adj w v ∧ W \ {w} ⊆ T.treeVertexComponent w v) := by
   rw [T.mem_hullExt_treeVertexConvexity_iff W w]
   refine and_congr_right fun _ ↦ or_congr_right ⟨fun ⟨c, hc⟩ ↦ ?_, fun ⟨v, hadj, hv⟩ ↦ ?_⟩
-  · refine ⟨((hT.deleteVertexComponentEquivNeighbor w).symm c).1,
-      ((hT.deleteVertexComponentEquivNeighbor w).symm c).2, ?_⟩
+  · refine ⟨((TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).symm c).val,
+      ((TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).symm c).property, ?_⟩
     rwa [← hT.image_val_supp_eq_treeVertexComponent_symm w c]
   · refine ⟨(T.induce ({w}ᶜ : Set V)).connectedComponentMk ⟨v, hadj.ne.symm⟩, ?_⟩
     rwa [T.image_val_supp_eq_treeVertexComponent w hadj.ne.symm]
@@ -487,21 +446,27 @@ theorem IsTree.mem_hullExt_treeVertexConvexity_iff_existsUnique_adj (hT : T.IsTr
       w ∈ W ∧ ∃! v : V, T.Adj w v ∧ W \ {w} ⊆ T.treeVertexComponent w v := by
   rw [hT.mem_hullExt_treeVertexConvexity_iff_exists_adj W w]
   refine and_congr_right fun _ ↦ ?_
-  rw [or_iff_right (Set.nonempty_iff_ne_empty.mp hne)]
+  rw [or_iff_right (Set.ne_empty_iff_nonempty.mpr hne)]
   refine ⟨fun ⟨v, hadj, hv⟩ ↦ ⟨v, ⟨hadj, hv⟩, fun v' ⟨hadj', hv'⟩ ↦ ?_⟩,
     fun ⟨v, hv, _⟩ ↦ ⟨v, hv⟩⟩
   obtain ⟨u, hu⟩ := hne
   obtain ⟨_, _, hr1⟩ := mem_treeVertexComponent_iff.mp (hv hu)
   obtain ⟨_, _, hr2⟩ := mem_treeVertexComponent_iff.mp (hv' hu)
-  exact eq_of_adj_reachable_induce_compl hT.isAcyclic hadj' hadj (hr2.symm.trans hr1)
+  have hmk : TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w ⟨v', hadj'⟩ =
+      TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w ⟨v, hadj⟩ := by
+    rw [TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply,
+      TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply, ConnectedComponent.eq]
+    exact hr2.symm.trans hr1
+  exact congrArg Subtype.val
+    ((TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).injective hmk)
 
 /-- Deleting a vertex `w` with at most one neighbor in a tree `T` leaves a preconnected induced
 subgraph `T.induce ({w}ᶜ : Set V)`. -/
 theorem IsTree.preconnected_induce_compl_of_subsingleton_neighborSet (hT : T.IsTree) {w : V}
     (hw : (T.neighborSet w).Subsingleton) : (T.induce ({w}ᶜ : Set V)).Preconnected := by
   rw [← subsingleton_connectedComponent_iff]
-  have : Subsingleton {v : V // T.Adj w v} := ⟨fun a b ↦ Subtype.ext (hw a.2 b.2)⟩
-  exact (hT.deleteVertexComponentEquivNeighbor w).symm.subsingleton
+  have : Subsingleton (T.neighborSet w) := ⟨fun a b ↦ Subtype.ext (hw a.property b.property)⟩
+  exact (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).symm.subsingleton
 
 /-- Every leaf (or isolated vertex) `w ∈ W` of a tree `T` is a hull extreme point of `W`. -/
 theorem IsTree.mem_hullExt_treeVertexConvexity_of_subsingleton_neighborSet (hT : T.IsTree)
@@ -591,12 +556,12 @@ private lemma not_reachable_induce_compl_of_lt_lt (a b c : Fin 4) (hab : a ≤ b
     ¬ ((pathGraph 4).induce ({b}ᶜ : Set (Fin 4))).Reachable ⟨a, ha⟩ ⟨c, hc⟩ := by
   rintro ⟨p⟩
   have hb : b ∈ (p.map (Embedding.induce ({b}ᶜ : Set (Fin 4))).toHom).support :=
-    Walk.mem_support_hasse_of_ge_of_le (Fin 4)
+    Walk.mem_support_hasse_of_ge_of_le
       (show (hasse (Fin 4)).Walk a c from p.map (Embedding.induce ({b}ᶜ : Set (Fin 4))).toHom)
       hab hbc
   rw [Walk.support_map, List.mem_map] at hb
   obtain ⟨y, _, hy⟩ := hb
-  exact y.2 hy
+  exact y.property hy
 
 /-- The non-contiguous pair `{0, 2}` is not vertex-convex in `pathGraph 4`. -/
 theorem pair_zero_two_notMem_treeVertexConvexity_pathGraph_four :
@@ -605,13 +570,13 @@ theorem pair_zero_two_notMem_treeVertexConvexity_pathGraph_four :
   intro hpre
   obtain ⟨p⟩ := hpre ⟨0, by simp⟩ ⟨2, by simp⟩
   have h1 : (1 : Fin 4) ∈ (p.map (Embedding.induce ({0, 2} : Set (Fin 4))).toHom).support :=
-    Walk.mem_support_hasse_of_ge_of_le (Fin 4)
+    Walk.mem_support_hasse_of_ge_of_le
       (show (hasse (Fin 4)).Walk 0 2 from p.map (Embedding.induce ({0, 2} : Set (Fin 4))).toHom)
       (by decide) (by decide)
   rw [Walk.support_map, List.mem_map] at h1
   obtain ⟨y, _, hy⟩ := h1
-  have hy1 : y.1 = 1 := hy
-  have hy2 := y.2
+  have hy1 : y.val = 1 := hy
+  have hy2 := y.property
   rw [hy1] at hy2
   simp at hy2
 

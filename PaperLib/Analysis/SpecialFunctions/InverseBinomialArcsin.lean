@@ -38,6 +38,11 @@ inverse central binomial generating series:
 - `Real.tsum_pow_div_mul_centralBinom_eq_arcsin_div_sqrt`,
   `Real.tsum_pow_div_sq_mul_centralBinom_eq`: arcsine and arcsine-squared inverse central binomial
   generating series.
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *A Note on Sun's Conjectures on Ap\'ery-like Sums Involving Lucas
+  Sequences and Harmonic Numbers*, arXiv:2204.08277 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

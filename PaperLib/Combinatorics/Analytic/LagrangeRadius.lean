@@ -67,6 +67,11 @@ analytic function theory:
   `PowerSeries.evalAt_lagrangeSeries_rho_eq_apex`,
   `PowerSeries.evalAt_lagrangeSeries_div_evalAt`,
   `PowerSeries.tendsto_evalAt_lagrangeSeries_nhdsLT`.
+
+## References
+
+* Víctor J. Maciá, *Galton-Watson processes, simple varieties of trees and Khinchin families*,
+  arXiv:2506.18370 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,7 +224,7 @@ theorem radius_pos_of_radius_lagrangeSeries_pos {ψ : ℝ⟦X⟧} [HasNonnegCoef
           field_simp [hs_pos.ne']
       _ ≤ C / s := by gcongr
   let r : ℝ≥0 := ⟨coeff 0 ψ * s, by positivity⟩
-  have hr_pos : 0 < (r : ℝ≥0∞) := ENNReal.coe_pos.mpr (Subtype.mk_lt_mk.mpr (by positivity))
+  have hr_pos : 0 < (r : ℝ≥0∞) := ENNReal.coe_pos.mpr (NNReal.coe_pos.mp (mul_pos h0 hs_pos))
   exact hr_pos.trans_le (le_radius_of_bound (C / s) hbound)
 
 /-- If `ψ : ℝ⟦X⟧` has nonnegative coefficients, `0 < coeff 0 ψ`, and `ψ.OnOpenDisc R₀`, then

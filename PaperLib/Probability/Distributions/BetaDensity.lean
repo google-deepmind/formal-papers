@@ -8,6 +8,8 @@ public import PaperLib.Analysis.OrthogonalPolynomials.SemiClassical.MonicOrthogo
 public import PaperLib.Probability.Distributions.FourParamBeta
 public import TauCeti.Probability.Distributions.Affine
 
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+
 /-!
 # Four-Parameter Beta Density, Pearson Type I ODE Uniqueness, and Centered Moments
 
@@ -57,6 +59,12 @@ Radon–Nikodym theory, Pearson Type I differential equation characterization an
   `ProbabilityTheory.satisfiesPearsonEquation_fourParamBetaPDFReal_three_quarters`,
   `ProbabilityTheory.not_satisfiesPearsonEquation_const_one_neg_one_one`: positive and negative
   non-vacuity witnesses.
+
+## References
+
+* Giacomo Albi, Elisa Calzola, Giacomo Dimarco, Mattia Zanella, *Impact of opinion formation
+  phenomena in epidemic dynamics: kinetic modeling on networks*, arXiv:2409.17669 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -292,7 +300,7 @@ theorem integrable_fourParamBetaPDFReal {p q a b : ℝ} (hp : 0 < p) (hq : 0 < q
     Integrable (fourParamBetaPDFReal p q a b) := by
   have hprob : IsProbabilityMeasure (fourParamBetaMeasure p q a b) :=
     isProbabilityMeasure_fourParamBetaMeasure hp hq a b
-  exact TauCeti.Probability.integrable_of_eq_withDensity
+  exact TauCeti.MeasureTheory.integrable_of_eq_withDensity
     (fourParamBetaMeasure_eq_withDensity_ofReal p q hab)
     (measurable_fourParamBetaPDFReal p q a b).aemeasurable
     (ae_of_all _ (fourParamBetaPDFReal_nonneg hp hq))
@@ -330,18 +338,18 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 probability density function. -/
 theorem hasPDF_of_hasLaw_fourParamBetaMeasure {p q a b : ℝ} (hab : a < b)
     (hX : HasLaw X (fourParamBetaMeasure p q a b) P) : HasPDF X P :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_fourParamBetaPDF p q a b).aemeasurable
+  HasLaw.hasPDF
     (by rwa [← fourParamBetaMeasure_eq_withDensity p q hab])
+    (measurable_fourParamBetaPDF p q a b).aemeasurable
 
 /-- The canonical density of a random variable distributed as `fourParamBetaMeasure p q a b`
 (`a < b`) agrees a.e. with `fourParamBetaPDF p q a b`. -/
 theorem pdf_eq_fourParamBetaPDF_of_hasLaw_fourParamBetaMeasure {p q a b : ℝ} (hab : a < b)
     (hX : HasLaw X (fourParamBetaMeasure p q a b) P) :
     pdf X P =ᵐ[volume] fourParamBetaPDF p q a b :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_fourParamBetaPDF p q a b).aemeasurable
+  HasLaw.pdf_eq
     (by rwa [← fourParamBetaMeasure_eq_withDensity p q hab])
+    (measurable_fourParamBetaPDF p q a b).aemeasurable
 
 end HasPDF
 
@@ -364,7 +372,7 @@ theorem integrable_fourParamBetaMeasure_iff {p q a b : ℝ} (hp : 0 < p) (hq : 0
     Integrable g (fourParamBetaMeasure p q a b) ↔
       Integrable fun y ↦ fourParamBetaPDFReal p q a b y • g y := by
   rw [fourParamBetaMeasure_eq_withDensity_ofReal p q hab]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_fourParamBetaPDFReal p q a b).aemeasurable
     (ae_of_all _ (fourParamBetaPDFReal_nonneg hp hq))
 
@@ -374,7 +382,7 @@ theorem integral_fourParamBetaMeasure_eq {p q a b : ℝ} (hp : 0 < p) (hq : 0 < 
     (hab : a < b) (g : ℝ → E) :
     ∫ y, g y ∂fourParamBetaMeasure p q a b = ∫ y, fourParamBetaPDFReal p q a b y • g y := by
   rw [fourParamBetaMeasure_eq_withDensity_ofReal p q hab]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_fourParamBetaPDFReal p q a b).aemeasurable
     (ae_of_all _ (fourParamBetaPDFReal_nonneg hp hq)) g
 
@@ -689,7 +697,7 @@ section Witnesses
 /-- Uniform witness: on `(-1, 1)`, `fourParamBetaPDFReal 1 1 (-1) 1 y = 1 / 2`. -/
 theorem fourParamBetaPDFReal_one_one_neg_one_one {y : ℝ} (hy : y ∈ Ioo (-1) 1) :
     fourParamBetaPDFReal 1 1 (-1) 1 y = 1 / 2 := by
-  rw [fourParamBetaPDFReal_neg_one_one, ite_eq_left hy, beta_one_right one_pos]
+  rw [fourParamBetaPDFReal_neg_one_one, ite_eq_left hy, beta_one_right zero_le_one]
   norm_num
 
 /-- Uniform second-moment witness: `∫ x, x ^ 2 ∂fourParamBetaMeasure 1 1 (-1) 1 = 1 / 3`. -/

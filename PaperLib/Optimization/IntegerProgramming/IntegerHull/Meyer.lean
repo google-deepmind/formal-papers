@@ -35,6 +35,11 @@ separation and active witnesses:
   `exists_nontrivial_ratPoints_separation`,
   `exists_nontrivial_integerHull_strict_subset_isRationalPolyhedron`: separation and active
   witnesses on `Fin 2 → ℝ`.
+
+## References
+
+* Haoran Zhu, *On the Polyhedrality of the Chvatal-Gomory Closure*, arXiv:2106.00295 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +153,7 @@ private lemma exists_bounded_mixedInt_rep_of_conv_add_cone {n : Type*} [Finite n
       PointedCone.smul_mem _ (Int.fract_nonneg _) (PointedCone.subset_hull hr)
   have hz_cone_hull : z_cone ∈ PointedCone.hull ℝ (R : Set (n → ℝ)) :=
     Submodule.sum_mem _ fun r hr ↦
-      PointedCone.smul_mem _ (by exact_mod_cast Int.floor_nonneg.mpr (μ r).2)
+      PointedCone.smul_mem _ (by exact_mod_cast Int.floor_nonneg.mpr (μ r).val_nonneg)
         (PointedCone.subset_hull hr)
   have hz_cone_int : z_cone ∈ intPoints n := by
     refine sum_mem_intPoints R (fun r ↦ (⌊(μ r : ℝ)⌋ : ℝ) • r) fun r hr ↦ ?_
@@ -187,7 +192,7 @@ private lemma exists_bounded_mixedInt_rep_of_conv_add_cone {n : Type*} [Finite n
 
 private lemma exists_finset_mixedIntegerHull_eq_conv_add_cone {n : Type*} [Finite n]
     (I : Set n) {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hne : (P ∩ mixedIntPoints I).Nonempty) :
     ∃ W R : Finset (n → ℝ),
       W.Nonempty ∧
@@ -208,7 +213,8 @@ private lemma exists_finset_mixedIntegerHull_eq_conv_add_cone {n : Type*} [Finit
   let u_z (z : n → ℤ) : n → ℤ := fun j ↦ if j ∈ I then z j else U₀
   let B (z : n → ℤ) : Set (n → ℝ) :=
     P ∩ Set.Icc (fun j ↦ (ℓ_z z j : ℝ)) (fun j ↦ (u_z z j : ℝ))
-  have hB_poly (z : n → ℤ) : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (B z) :=
+  have hB_poly (z : n → ℤ) :
+      TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) (B z) :=
     hP.inter (isRationalPolyhedron_pi_Icc_int (ℓ_z z) (u_z z))
   have hB_bdd (z : n → ℤ) : Bornology.IsBounded (B z) := by
     refine Bornology.IsBounded.subset ?_ Set.inter_subset_right
@@ -310,11 +316,13 @@ private lemma exists_finset_mixedIntegerHull_eq_conv_add_cone {n : Type*} [Finit
 `I : Set n` of integer-constrained coordinates, and rational polyhedron `P` in `n → ℝ`, the
 mixed-integer hull `mixedIntegerHull I P` is a rational polyhedron. -/
 theorem isRationalPolyhedron_mixedIntegerHull {n : Type*} [Finite n] (I : Set n)
-    {P : Set (n → ℝ)} (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (mixedIntegerHull I P) := by
+    {P : Set (n → ℝ)}
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P) :
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
+      (mixedIntegerHull I P) := by
   rcases (P ∩ mixedIntPoints I).eq_empty_or_nonempty with hemp | hne
   · rw [mixedIntegerHull_def, hemp, convexHull_empty]
-    exact TauCeti.IsRationalPolyhedron.empty (Pi.isIntegralLatticeInt n)
+    exact TauCeti.IsRationalPolyhedron.empty (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
   · obtain ⟨W, R, hWne, hW, hR, hMI_eq, _⟩ :=
       exists_finset_mixedIntegerHull_eq_conv_add_cone I hP hne
     rw [hMI_eq]
@@ -324,7 +332,8 @@ theorem isRationalPolyhedron_mixedIntegerHull {n : Type*} [Finite n] (I : Set n)
 in `n → ℝ` contains at least one mixed-integer point relative to `I`, the recession cone of
 `mixedIntegerHull I P` coincides with `Set.recessionCone ℝ P`. -/
 theorem recessionCone_mixedIntegerHull {n : Type*} [Finite n] (I : Set n)
-    {P : Set (n → ℝ)} (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    {P : Set (n → ℝ)}
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hne : (P ∩ mixedIntPoints I).Nonempty) :
     Set.recessionCone ℝ (mixedIntegerHull I P) = Set.recessionCone ℝ P := by
   obtain ⟨W, R, hWne, hW, hR, hMI_eq, hrecP⟩ :=
@@ -336,15 +345,18 @@ theorem recessionCone_mixedIntegerHull {n : Type*} [Finite n] (I : Set n)
 /-- **Meyer's theorem for pure integer hulls.** The integer hull `integerHull P` of any rational
 polyhedron `P` in `n → ℝ` is a rational polyhedron. -/
 theorem isRationalPolyhedron_integerHull {n : Type*} [Finite n]
-    {P : Set (n → ℝ)} (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (integerHull P) := by
+    {P : Set (n → ℝ)}
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P) :
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
+      (integerHull P) := by
   rw [← mixedIntegerHull_univ]
   exact isRationalPolyhedron_mixedIntegerHull Set.univ hP
 
 /-- Whenever a rational polyhedron `P` in `n → ℝ` contains an integer point, the recession cone of
 `integerHull P` equals `Set.recessionCone ℝ P`. -/
 theorem recessionCone_integerHull {n : Type*} [Finite n]
-    {P : Set (n → ℝ)} (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    {P : Set (n → ℝ)}
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hne : (P ∩ intPoints n).Nonempty) :
     Set.recessionCone ℝ (integerHull P) = Set.recessionCone ℝ P := by
   rw [← mixedIntegerHull_univ]
@@ -356,8 +368,9 @@ constraining the `n₁`-coordinates of a rational polyhedron `P` to integers yie
 polyhedron. -/
 theorem isRationalPolyhedron_mixedIntegerHull_sum {n₁ n₂ : Type*} [Finite n₁] [Finite n₂]
     {P : Set ((n₁ ⊕ n₂) → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (n₁ ⊕ n₂)) P) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (n₁ ⊕ n₂))
+    (hP : TauCeti.IsRationalPolyhedron
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft (n₁ ⊕ n₂)) P) :
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft (n₁ ⊕ n₂))
       (mixedIntegerHull (Set.range Sum.inl) P) :=
   isRationalPolyhedron_mixedIntegerHull (Set.range Sum.inl) hP
 
@@ -365,7 +378,8 @@ theorem isRationalPolyhedron_mixedIntegerHull_sum {n₁ n₂ : Type*} [Finite n�
 cone of `mixedIntegerHull (Set.range Sum.inl) P` equals `Set.recessionCone ℝ P`. -/
 theorem recessionCone_mixedIntegerHull_sum {n₁ n₂ : Type*} [Finite n₁] [Finite n₂]
     {P : Set ((n₁ ⊕ n₂) → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (n₁ ⊕ n₂)) P)
+    (hP : TauCeti.IsRationalPolyhedron
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft (n₁ ⊕ n₂)) P)
     (hne : (P ∩ mixedIntPoints (Set.range Sum.inl)).Nonempty) :
     Set.recessionCone ℝ (mixedIntegerHull (Set.range Sum.inl) P) = Set.recessionCone ℝ P :=
   recessionCone_mixedIntegerHull (Set.range Sum.inl) hP hne
@@ -403,12 +417,14 @@ in `[0, 1/2]^2`. -/
 theorem exists_nontrivial_integerHull_strict_subset_isRationalPolyhedron :
     ∃ (n : Type) (_ : Fintype n) (P : Set (n → ℝ)),
       Nontrivial (n → ℝ) ∧
-        TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P ∧
+        TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P ∧
         (integerHull P).Nonempty ∧
         integerHull P ⊂ P ∧
-        TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (integerHull P) := by
+        TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
+          (integerHull P) := by
   let P : Set (Fin 2 → ℝ) := Set.Icc (0 : Fin 2 → ℝ) (fun _ ↦ 1 / 2)
-  have hP_rat : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (Fin 2)) P := by
+  have hP_rat : TauCeti.IsRationalPolyhedron
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft (Fin 2)) P := by
     have h0 : (fun _ : Fin 2 ↦ ((0 : ℚ) : ℝ)) = 0 := by ext; simp
     have hhalf : (fun _ : Fin 2 ↦ ((1 / 2 : ℚ) : ℝ)) = fun _ ↦ (1 / 2 : ℝ) := by ext; norm_num
     dsimp [P]

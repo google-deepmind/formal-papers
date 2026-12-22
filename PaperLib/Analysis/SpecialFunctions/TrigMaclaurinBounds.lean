@@ -35,6 +35,12 @@ Malešević–Jovanović (2024, *Cubo* 26(1), 1–19):
 * `Real.cos_pow_mul_sin_pow_even_even`, `Real.cos_pow_mul_sin_pow_odd_even`,
   `Real.cos_pow_mul_sin_pow_even_odd`, `Real.cos_pow_mul_sin_pow_odd_odd`: power-reduction
   identities for $(\cos x)^n (\sin x)^m$.
+
+## References
+
+* Bojan Banjac, Branko Malesevic, Milos Micovic, Bojana Mihailovic, Milica Savatovic, *The best
+  possible constants approach for Wilker-Cusa-Huygens inequalities via stratification*,
+  arXiv:2404.05733 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -636,7 +642,7 @@ private lemma cos_pow_mul_sin_pow_complex (n m : ℕ) (x : ℝ) :
   rw [hfac]; congr 1
   rw [add_pow, add_pow, Finset.sum_mul_sum]
   have hzpow (q : ℤ) : z ^ q = Complex.exp ((q : ℂ) * (x : ℂ) * Complex.I) := by
-    rw [← Complex.exp_int_mul, mul_assoc]
+    rw [← Complex.exp_intCast_mul, mul_assoc]
   have hexp (i l : ℕ) (hi : i ≤ n) (hl : l ≤ m) :
       ((z⁻¹) ^ i * z ^ (n - i) * (n.choose i : ℂ)) *
           ((-z⁻¹) ^ l * z ^ (m - l) * (m.choose l : ℂ)) =

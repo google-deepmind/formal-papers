@@ -6,6 +6,7 @@ public import PaperLib.LinearAlgebra.Matrix.PowerSum.WittTrace
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Data.Int.GCD
 import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.RingTheory.MvPolynomial.Basic
@@ -25,6 +26,12 @@ on matrix `k`-th power sums:
 * `Matrix.exists_companion_trace_pow_eq_of_mem_wittGhostSubring`: for `2 ≤ k`, any commutative
   ring `R`, and any `c : R` lying in `Ring.wittGhostSubring p (k.factorization p) R` for every
   prime `p ∣ k`, there exists `A : Matrix (Fin k) (Fin k) R` such that `(A ^ k).trace = c`.
+
+## References
+
+* Rakesh Barai, Anuradha S. Garge, *Trace and discriminant criteria for a matrix to be a sum of
+  sixth and eighth powers of matrices*, arXiv:2012.13855 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -597,7 +604,7 @@ private lemma prod_oneSubMulXPow_eq_revPolySeries_of_splits {F : Type*} [Field F
         zero_sub, Polynomial.coeff_C_mul_X, ite_eq_left rfl]
     · rw [Polynomial.revAt_eq_self_of_lt hn1]
       have hl : (Polynomial.X - Polynomial.C r).coeff n = 0 := by
-        rw [Polynomial.coeff_sub, Polynomial.coeff_X, ite_eq_right (by omega : 1 ≠ n),
+        rw [Polynomial.coeff_sub, Polynomial.coeff_X, ite_eq_right (by omega : n ≠ 1),
           Polynomial.coeff_C, ite_eq_right (by omega : n ≠ 0), sub_zero]
       have hr : (1 - Polynomial.C r * Polynomial.X).coeff n = 0 := by
         rw [Polynomial.coeff_sub, Polynomial.coeff_one, ite_eq_right (by omega : n ≠ 0),
@@ -747,7 +754,7 @@ private lemma trace_companionPoly_pow_eq_coeff_neg_mul_deriv_div {R : Type*} [Co
     apply hι_inj
     rw [ringHom_map_companionPoly_trace, coeff_map_powerSeriesNegXDerivDiv_revPolyUnit]
     exact hK
-  let ev : S →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) fun i : Fin k ↦ f (i.1 + 1)
+  let ev : S →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) fun i : Fin k ↦ f (i.val + 1)
   have hev_f : ∀ j ∈ Finset.Icc 1 k, ev (fUniv j) = f j := by
     intro j hj
     have hj' := Finset.mem_Icc.mp hj
@@ -897,7 +904,7 @@ theorem exists_companion_trace_pow_eq_of_mem_wittGhostSubring {R : Type*} [CommR
   obtain ⟨u, hu⟩ := exists_int_bezout_finset P M
   rw [hgcd_one, Nat.cast_one] at hu
   have hx : ∀ p : P, ∃ x : Fin (e p + 1) → R,
-      c = ∑ i : Fin (e p + 1), (p.1 : R) ^ (i : ℕ) * x i ^ p.1 ^ (e p - (i : ℕ)) := by
+      c = ∑ i : Fin (e p + 1), (p.val : R) ^ (i : ℕ) * x i ^ p.val ^ (e p - (i : ℕ)) := by
     rintro ⟨p, hp⟩
     have hp_prime : Nat.Prime p := Nat.prime_of_mem_primeFactors hp
     have hp_dvd : p ∣ k := Nat.dvd_of_mem_primeFactors hp
@@ -906,18 +913,19 @@ theorem exists_companion_trace_pow_eq_of_mem_wittGhostSubring {R : Type*} [CommR
     exact (Ring.mem_wittGhostSubring_iff p (e p) c).mp hmem
   choose x hx_eq using hx
   let Q_unit : P → R⟦X⟧ˣ := fun p ↦
-    ∏ i : Fin (e p.1 + 1),
+    ∏ i : Fin (e p.val + 1),
       oneSubMulXPowUnit (x p i)
-        (d := p.1 ^ (i : ℕ) * M p.1)
-        (Nat.mul_pos (pow_pos (Nat.prime_of_mem_primeFactors p.2).pos (i : ℕ)) (hM_pos p.1 p.2))
-  let U : R⟦X⟧ˣ := ∏ p : P, Q_unit p ^ u p.1
+        (d := p.val ^ (i : ℕ) * M p.val)
+        (Nat.mul_pos (pow_pos (Nat.prime_of_mem_primeFactors p.property).pos (i : ℕ))
+          (hM_pos p.val p.property))
+  let U : R⟦X⟧ˣ := ∏ p : P, Q_unit p ^ u p.val
   have hQ_const : ∀ p : P, PowerSeries.coeff 0 (Q_unit p : R⟦X⟧) = 1 := by
     intro p
     refine coeff_zero_unit_prod_of_one Finset.univ _ fun i _ ↦ ?_
     exact coeff_zero_oneSubMulXPow (x p i) _
   have hU_const : PowerSeries.coeff 0 (U : R⟦X⟧) = 1 := by
     refine coeff_zero_unit_prod_of_one Finset.univ _ fun p _ ↦ ?_
-    exact coeff_zero_unit_zpow_of_one (hQ_const p) (u p.1)
+    exact coeff_zero_unit_zpow_of_one (hQ_const p) (u p.val)
   let f : ℕ → R := fun j ↦ PowerSeries.coeff j (U : R⟦X⟧)
   have hf_congr : ∀ j ≤ k, PowerSeries.coeff j (revPolyUnit k f : R⟦X⟧) =
       PowerSeries.coeff j (U : R⟦X⟧) := by
@@ -934,8 +942,8 @@ theorem exists_companion_trace_pow_eq_of_mem_wittGhostSubring {R : Type*} [CommR
   dsimp only [U]
   rw [powerSeriesNegXDerivDiv_prod, map_sum]
   have hterm_p : ∀ p : P,
-      PowerSeries.coeff k (powerSeriesNegXDerivDiv (Q_unit p ^ u p.1)) =
-        (u p.1 : R) * (M p.1 : R) * c := by
+      PowerSeries.coeff k (powerSeriesNegXDerivDiv (Q_unit p ^ u p.val)) =
+        (u p.val : R) * (M p.val : R) * c := by
     intro ⟨p, hp⟩
     rw [powerSeriesNegXDerivDiv_zpow, coeff_intCast_mul_ps]
     dsimp only [Q_unit]
@@ -979,7 +987,7 @@ theorem exists_companion_trace_pow_eq_of_mem_wittGhostSubring {R : Type*} [CommR
     rw [hsum_i, ← mul_assoc]
   simp_rw [hterm_p]
   have hsum_attach :
-      (∑ p : P, (u p.1 : R) * (M p.1 : R) * c) = (∑ p ∈ P, (u p : R) * (M p : R)) * c := by
+      (∑ p : P, (u p.val : R) * (M p.val : R) * c) = (∑ p ∈ P, (u p : R) * (M p : R)) * c := by
     rw [Finset.sum_mul]
     rw [← Finset.sum_attach P fun p ↦ (u p : R) * (M p : R) * c]
     rfl

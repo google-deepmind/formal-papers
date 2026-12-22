@@ -33,6 +33,11 @@ Euclidean division and normalized monic greatest common divisors.
   `Polynomial.computablePred_dvd`, `Polynomial.monicGcd`, `Polynomial.computable₂_monicGcd`:
   computable Euclidean quotient, remainder, divisibility, and normalized monic greatest common
   divisor over computable fields.
+
+## References
+
+* Yuchen Ding, Junfeng Li, *An AI Proof of 18-Variable Undecidability for Diophantine Equations
+  over $\mathbb Z[i]$*, arXiv:2606.12776 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,15 +319,15 @@ theorem leadingCoeff_eq_head_reverse_toNormalizedList {R : Type*} [Semiring R] [
 noncomputable def equivNormalizedList {R : Type*} [Semiring R] [Primcodable R] :
     R[X] ≃ {L : List R // stripTrailingZeros L = L} :=
   ⟨fun f ↦ ⟨toNormalizedList f, stripTrailingZeros_toNormalizedList f⟩,
-    fun L ↦ ofList L.1, ofList_toNormalizedList,
-    fun L ↦ Subtype.ext ((toNormalizedList_ofList L.1).trans L.2)⟩
+    fun L ↦ ofList L.val, ofList_toNormalizedList,
+    fun L ↦ Subtype.ext ((toNormalizedList_ofList L.val).trans L.property)⟩
 
 /-- Definitional unfolding of `Polynomial.equivNormalizedList`. -/
 theorem equivNormalizedList_def {R : Type*} [Semiring R] [Primcodable R] :
     (equivNormalizedList : R[X] ≃ {L : List R // stripTrailingZeros L = L}) =
       ⟨fun f ↦ ⟨toNormalizedList f, stripTrailingZeros_toNormalizedList f⟩,
-        fun L ↦ ofList L.1, ofList_toNormalizedList,
-        fun L ↦ Subtype.ext ((toNormalizedList_ofList L.1).trans L.2)⟩ := by rfl
+        fun L ↦ ofList L.val, ofList_toNormalizedList,
+        fun L ↦ Subtype.ext ((toNormalizedList_ofList L.val).trans L.property)⟩ := by rfl
 
 /-- Forward evaluation of `Polynomial.equivNormalizedList`. -/
 theorem equivNormalizedList_apply {R : Type*} [Semiring R] [Primcodable R] (f : R[X]) :
@@ -336,7 +341,7 @@ theorem equivNormalizedList_apply {R : Type*} [Semiring R] [Primcodable R] (f : 
 `ofList L.1`. -/
 @[simp, grind =] theorem equivNormalizedList_symm_apply {R : Type*} [Semiring R] [Primcodable R]
     (L : {L : List R // stripTrailingZeros L = L}) :
-    equivNormalizedList.symm L = ofList L.1 := by rfl
+    equivNormalizedList.symm L = ofList L.val := by rfl
 
 /-- Trailing-zero stripping `stripTrailingZeros : List R → List R` is primitive recursive. -/
 theorem primrec_stripTrailingZeros {R : Type*} [Zero R] [Primcodable R] :
@@ -389,7 +394,7 @@ noncomputable instance instPrimcodable {R : Type*} [Semiring R] [Primcodable R] 
 /-- Extracting `toNormalizedList : R[X] → List R` is primitive recursive. -/
 theorem primrec_toNormalizedList {R : Type*} [Semiring R] [Primcodable R] :
     Primrec (toNormalizedList : R[X] → List R) :=
-  (Primrec.subtype_val.comp (Primrec.of_equiv (e := equivNormalizedList))).of_eq
+  (Primrec.subtypeVal.comp (Primrec.of_equiv (e := equivNormalizedList))).of_eq
     coe_equivNormalizedList
 
 /-- Extracting `toNormalizedList : R[X] → List R` is computable. -/

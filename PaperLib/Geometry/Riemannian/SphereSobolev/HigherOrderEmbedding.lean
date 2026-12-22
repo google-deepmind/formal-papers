@@ -23,6 +23,11 @@ forms from `PaperLib.Geometry.Riemannian.SphereSobolev.HigherOrder`, we establis
    *Commun. Contemp. Math.* 9, 279–299, Corollary 3.1; Stein–Weiss (1971); Atkinson–Han (2012)).
 
 All declarations live in `namespace ConformalGeometry` and rely strictly on standard Lean axioms.
+
+## References
+
+* Ali Hyder, Quôc Anh Ngô, *On the Hang-Yang conjecture for GJMS equations on $\mathbb S^n$*,
+  arXiv:2307.05401 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,7 +128,7 @@ private def basisHarmonicCont (n : ℕ) (idx : SphereHarmonicIdx n) :
 
 private lemma toLp_basisHarmonicCont (n : ℕ) (idx : SphereHarmonicIdx n) :
     ContinuousMap.toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ
-        (basisHarmonicCont n idx).1 =
+        (basisHarmonicCont n idx).val =
       MvPolynomial.sphericalHarmonicToSphereHilbertBasis (σ := Fin (n + 1)) idx :=
   (MvPolynomial.sphericalHarmonicToSphereHilbertBasis_mem (σ := Fin (n + 1)) idx).choose_spec.2
 
@@ -137,7 +142,7 @@ private def degreeProjHarmonic (n d : ℕ)
 private lemma toLp_degreeProjHarmonic (n d : ℕ)
     (f : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere) :
     ContinuousMap.toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ
-        (degreeProjHarmonic n d f).1 =
+        (degreeProjHarmonic n d f).val =
       ∑ j : Fin (Module.finrank ℝ
           (MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin (n + 1)) d)),
         sphereHarmonicCoeff n f ⟨d, j⟩ •
@@ -162,7 +167,7 @@ private lemma norm_sum_orthonormal_sq {E : Type*} [NormedAddCommGroup E] [InnerP
 private lemma norm_toLp_degreeProjHarmonic_sq (n d : ℕ)
     (f : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere) :
     ‖ContinuousMap.toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ
-        (degreeProjHarmonic n d f).1‖ ^ 2 =
+        (degreeProjHarmonic n d f).val‖ ^ 2 =
       ∑ j : Fin (Module.finrank ℝ
           (MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin (n + 1)) d)),
         (sphereHarmonicCoeff n f ⟨d, j⟩) ^ 2 := by
@@ -204,7 +209,7 @@ private lemma norm_toLp_uniform_eq_div_sqrt_vol (n : ℕ)
 
 private lemma norm_degreeProjHarmonic_le (n d : ℕ)
     (f : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere) :
-    ‖(degreeProjHarmonic n d f).1‖ ≤
+    ‖(degreeProjHarmonic n d f).val‖ ≤
       Real.sqrt ((Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin (n + 1)) ℝ d) : ℝ) /
         TauCeti.roundSphereVolume n) *
         Real.sqrt (∑ j : Fin (Module.finrank ℝ
@@ -214,7 +219,7 @@ private lemma norm_degreeProjHarmonic_le (n d : ℕ)
   rw [norm_toLp_uniform_eq_div_sqrt_vol,
     ← Real.sqrt_sq (norm_nonneg (ContinuousMap.toLp 2
       (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ
-      (degreeProjHarmonic n d f).1)),
+      (degreeProjHarmonic n d f).val)),
     norm_toLp_degreeProjHarmonic_sq n d f] at hnik
   rw [Real.sqrt_div (Nat.cast_nonneg _)]
   exact hnik.trans_eq (by ring)
@@ -245,7 +250,7 @@ private lemma sum_weighted_degreeProj_le {n : ℕ} (k : ℕ) (w : ℕ → ℝ) (
     (h2 : ∑ d ∈ F, w d * ∑ j : Fin (Module.finrank ℝ
           (MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin (n + 1)) (d + k))),
         (sphereHarmonicCoeff n f ⟨d + k, j⟩) ^ 2 ≤ C₂) :
-    ∑ d ∈ F, ‖(degreeProjHarmonic n (d + k) f).1‖ ≤
+    ∑ d ∈ F, ‖(degreeProjHarmonic n (d + k) f).val‖ ≤
       Real.sqrt (C₁ / TauCeti.roundSphereVolume n) * Real.sqrt C₂ := by
   have hvol_pos := TauCeti.roundSphereVolume_pos n
   let α : ℕ → ℝ := fun d ↦
@@ -255,7 +260,7 @@ private lemma sum_weighted_degreeProj_le {n : ℕ} (k : ℕ) (w : ℕ → ℝ) (
     Real.sqrt (w d * ∑ j : Fin (Module.finrank ℝ
         (MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin (n + 1)) (d + k))),
       (sphereHarmonicCoeff n f ⟨d + k, j⟩) ^ 2)
-  have hstep : ∑ d ∈ F, ‖(degreeProjHarmonic n (d + k) f).1‖ ≤ ∑ d ∈ F, α d * β d := by
+  have hstep : ∑ d ∈ F, ‖(degreeProjHarmonic n (d + k) f).val‖ ≤ ∑ d ∈ F, α d * β d := by
     refine Finset.sum_le_sum fun d hd ↦ (norm_degreeProjHarmonic_le n (d + k) f).trans_eq ?_
     dsimp [α, β]
     rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (div_nonneg (Nat.cast_nonneg _)
@@ -273,19 +278,19 @@ private lemma sum_weighted_degreeProj_le {n : ℕ} (k : ℕ) (w : ℕ → ℝ) (
   have hβ_sq : ∑ d ∈ F, (β d) ^ 2 ≤ C₂ :=
     (Finset.sum_congr rfl fun d hd ↦ Real.sq_sqrt (mul_nonneg (hw d hd).le
       (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))).trans_le h2
-  have hsq : (∑ d ∈ F, ‖(degreeProjHarmonic n (d + k) f).1‖) ^ 2 ≤
+  have hsq : (∑ d ∈ F, ‖(degreeProjHarmonic n (d + k) f).val‖) ^ 2 ≤
       (Real.sqrt (C₁ / TauCeti.roundSphereVolume n) * Real.sqrt C₂) ^ 2 := by
     rw [mul_pow, Real.sq_sqrt (div_nonneg hC₁ hvol_pos.le), Real.sq_sqrt hC₂]
     exact ((pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) hstep 2).trans
       (Finset.sum_mul_sq_le_sq_mul_sq F α β)).trans
       (mul_le_mul hα_sq hβ_sq (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
         (div_nonneg hC₁ hvol_pos.le))
-  nlinarith [Finset.sum_nonneg (s := F) fun d _ ↦ norm_nonneg (degreeProjHarmonic n (d + k) f).1,
+  nlinarith [Finset.sum_nonneg (s := F) fun d _ ↦ norm_nonneg (degreeProjHarmonic n (d + k) f).val,
     mul_nonneg (Real.sqrt_nonneg (C₁ / TauCeti.roundSphereVolume n)) (Real.sqrt_nonneg C₂)]
 
 private lemma sum_norm_degreeProjHarmonic_le {m n : ℕ} (hn : 2 ≤ n) (hnm : n < 2 * m)
     (u : SphereSobolevH m n) (F : Finset ℕ) :
-    ∑ d ∈ F, ‖(degreeProjHarmonic n d u.toLp).1‖ ≤
+    ∑ d ∈ F, ‖(degreeProjHarmonic n d u.toLp).val‖ ≤
       Real.sqrt ((∑' d : ℕ,
         (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin (n + 1)) ℝ d) : ℝ) /
           sphereSobolevWeight m n d) / TauCeti.roundSphereVolume n) * ‖u‖ := by
@@ -302,12 +307,12 @@ private lemma sum_norm_degreeProjHarmonic_le {m n : ℕ} (hn : 2 ≤ n) (hnm : n
 
 private lemma summable_norm_degreeProjHarmonic {m n : ℕ} (hn : 2 ≤ n) (hnm : n < 2 * m)
     (u : SphereSobolevH m n) :
-    Summable (fun d : ℕ ↦ ‖(degreeProjHarmonic n d u.toLp).1‖) :=
+    Summable (fun d : ℕ ↦ ‖(degreeProjHarmonic n d u.toLp).val‖) :=
   summable_of_sum_le (fun _ ↦ norm_nonneg _) (sum_norm_degreeProjHarmonic_le hn hnm u)
 
 private lemma norm_tsum_degreeProjHarmonic_le {m n : ℕ} (hn : 2 ≤ n) (hnm : n < 2 * m)
     (u : SphereSobolevH m n) :
-    ‖∑' d : ℕ, (degreeProjHarmonic n d u.toLp).1‖ ≤
+    ‖∑' d : ℕ, (degreeProjHarmonic n d u.toLp).val‖ ≤
       Real.sqrt ((∑' d : ℕ,
         (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin (n + 1)) ℝ d) : ℝ) /
           sphereSobolevWeight m n d) / TauCeti.roundSphereVolume n) * ‖u‖ :=
@@ -320,22 +325,22 @@ defined as the uniformly convergent spherical harmonic series `∑' d, degreePro
 def toContinuous {m n : ℕ} (hn : 2 ≤ n) (hnm : n < 2 * m) :
     SphereSobolevH m n →L[ℝ] C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, ℝ) :=
   LinearMap.mkContinuous
-    { toFun := fun u ↦ ∑' d : ℕ, (degreeProjHarmonic n d u.toLp).1
+    { toFun := fun u ↦ ∑' d : ℕ, (degreeProjHarmonic n d u.toLp).val
       map_add' := fun u v ↦ by
         rw [← ((summable_norm_degreeProjHarmonic hn hnm u).of_norm).tsum_add
           ((summable_norm_degreeProjHarmonic hn hnm v).of_norm)]
         refine tsum_congr fun d ↦ ?_; ext x
         simp only [degreeProjHarmonic, SphereSobolevH.add_toLp, sphereHarmonicCoeff_add,
-          Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.add_apply,
-          ContinuousMap.sum_apply, ContinuousMap.smul_apply, smul_eq_mul, add_mul,
+          Submodule.coe_sum, Submodule.coe_smul_of_tower, add_apply,
+          sum_apply, smul_apply, smul_eq_mul, add_mul,
           Finset.sum_add_distrib]
       map_smul' := fun r u ↦ by
         rw [RingHom.id_apply,
           ← ((summable_norm_degreeProjHarmonic hn hnm u).of_norm).tsum_const_smul]
         refine tsum_congr fun d ↦ ?_; ext x
         simp only [degreeProjHarmonic, SphereSobolevH.smul_toLp, sphereHarmonicCoeff_smul,
-          Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.smul_apply,
-          ContinuousMap.sum_apply, smul_eq_mul, mul_assoc, Finset.mul_sum] }
+          Submodule.coe_sum, Submodule.coe_smul_of_tower, smul_apply,
+          sum_apply, smul_eq_mul, mul_assoc, Finset.mul_sum] }
     (Real.sqrt ((∑' d : ℕ,
         (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin (n + 1)) ℝ d) : ℝ) /
           sphereSobolevWeight m n d) / TauCeti.roundSphereVolume n))
@@ -446,7 +451,7 @@ theorem tendsto_toContinuous_of_weak_tendsto {m n : ℕ} (hn : 2 ≤ n) (hnm : n
       div_nonneg (Nat.cast_nonneg _) (sphereSobolevWeight_pos m n (d + D)).le)] at h0
     exact h0
   have hhead_tend : Tendsto (fun k ↦ ∑ d ∈ Finset.range D,
-      ‖(degreeProjHarmonic n d (u k - u_lim).toLp).1‖) atTop (𝓝 0) := by
+      ‖(degreeProjHarmonic n d (u k - u_lim).toLp).val‖) atTop (𝓝 0) := by
     rw [show (0 : ℝ) = ∑ _ ∈ Finset.range D, (0 : ℝ) by simp]
     refine tendsto_finset_sum_real (Finset.range D) _ _ fun d _ ↦ ?_
     have hsq_tend : Tendsto (fun k ↦ ∑ j : Fin (Module.finrank ℝ
@@ -466,15 +471,15 @@ theorem tendsto_toContinuous_of_weak_tendsto {m n : ℕ} (hn : 2 ≤ n) (hnm : n
   refine ⟨N, fun k hk ↦ ?_⟩
   rw [dist_eq_norm, ← map_sub]
   let w : SphereSobolevH m n := u k - u_lim
-  have hsplit : ∑' d : ℕ, ‖(degreeProjHarmonic n d w.toLp).1‖ =
-      (∑ d ∈ Finset.range D, ‖(degreeProjHarmonic n d w.toLp).1‖) +
-      ∑' d : ℕ, ‖(degreeProjHarmonic n (d + D) w.toLp).1‖ :=
+  have hsplit : ∑' d : ℕ, ‖(degreeProjHarmonic n d w.toLp).val‖ =
+      (∑ d ∈ Finset.range D, ‖(degreeProjHarmonic n d w.toLp).val‖) +
+      ∑' d : ℕ, ‖(degreeProjHarmonic n (d + D) w.toLp).val‖ :=
     ((summable_norm_degreeProjHarmonic hn hnm w).sum_add_tsum_nat_add D).symm
-  have hhead_lt : ∑ d ∈ Finset.range D, ‖(degreeProjHarmonic n d w.toLp).1‖ < ε / 2 := by
+  have hhead_lt : ∑ d ∈ Finset.range D, ‖(degreeProjHarmonic n d w.toLp).val‖ < ε / 2 := by
     have h0 := hN k hk
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)] at h0
     exact h0
-  have htail_bound : ∑' d : ℕ, ‖(degreeProjHarmonic n (d + D) w.toLp).1‖ ≤
+  have htail_bound : ∑' d : ℕ, ‖(degreeProjHarmonic n (d + D) w.toLp).val‖ ≤
       Real.sqrt ((∑' d : ℕ, a (d + D)) / TauCeti.roundSphereVolume n) * ‖w‖ := by
     refine ((summable_nat_add_iff D).mpr
       (summable_norm_degreeProjHarmonic hn hnm w)).tsum_le_of_sum_le fun F ↦ ?_
@@ -810,8 +815,8 @@ private lemma hasSum_tailTrace_shift {m n : ℕ} (hodd : Odd n) (hn : 3 ≤ n) (
 
 private lemma hasSum_toContinuous_apply {m n : ℕ} (hn : 2 ≤ n) (hnm : n < 2 * m)
     (u : SphereSobolevH m n) (p₀ : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
-    HasSum (fun d : ℕ ↦ (degreeProjHarmonic n d u.toLp).1 p₀) (toContinuous hn hnm u p₀) := by
-  have h1 : HasSum (fun d : ℕ ↦ (degreeProjHarmonic n d u.toLp).1) (toContinuous hn hnm u) :=
+    HasSum (fun d : ℕ ↦ (degreeProjHarmonic n d u.toLp).val p₀) (toContinuous hn hnm u p₀) := by
+  have h1 : HasSum (fun d : ℕ ↦ (degreeProjHarmonic n d u.toLp).val) (toContinuous hn hnm u) :=
     (summable_norm_degreeProjHarmonic hn hnm u).of_norm.hasSum
   exact h1.map (ContinuousMap.evalCLM ℝ p₀) (ContinuousMap.evalCLM ℝ p₀).continuous
 
@@ -830,7 +835,7 @@ private lemma sq_le_of_tsum_eq_zero {a : ℕ → ℝ} {B : ℝ}
 
 private lemma hang_finset_sum_abs_le {m n : ℕ} (hodd : Odd n) (hn : 3 ≤ n) (hm : 2 * m = n + 1)
     (u : SphereSobolevH m n) (p₀ : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (F : Finset ℕ) :
-    ∑ d ∈ F, |(degreeProjHarmonic n (d + 1) u.toLp).1 p₀| ≤
+    ∑ d ∈ F, |(degreeProjHarmonic n (d + 1) u.toLp).val p₀| ≤
       Real.sqrt ((-(gjmsSpectralWeight m n 0)⁻¹) / TauCeti.roundSphereVolume n) *
         Real.sqrt (∑' d : ℕ, gjmsSpectralWeight m n (d + 1) *
           ∑ j : Fin (Module.finrank ℝ
@@ -855,10 +860,10 @@ private lemma hang_finset_sum_abs_le {m n : ℕ} (hodd : Odd n) (hn : 3 ≤ n) (
           (sphereHarmonicCoeff n u.toLp ⟨d + 1, j⟩) ^ 2 :=
     ((summable_nat_add_iff 1).mpr (summable_gjms_deg_energy m n u)).sum_le_tsum F fun d _ ↦
       mul_nonneg (hlam_pos d).le (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-  have hF1 : ∑ d ∈ F, |(degreeProjHarmonic n (d + 1) u.toLp).1 p₀| ≤
-      ∑ d ∈ F, ‖(degreeProjHarmonic n (d + 1) u.toLp).1‖ :=
+  have hF1 : ∑ d ∈ F, |(degreeProjHarmonic n (d + 1) u.toLp).val p₀| ≤
+      ∑ d ∈ F, ‖(degreeProjHarmonic n (d + 1) u.toLp).val‖ :=
     Finset.sum_le_sum fun d _ ↦
-      ContinuousMap.norm_coe_le_norm (degreeProjHarmonic n (d + 1) u.toLp).1 p₀
+      ContinuousMap.norm_coe_le_norm (degreeProjHarmonic n (d + 1) u.toLp).val p₀
   exact hF1.trans (sum_weighted_degreeProj_le 1 (fun d ↦ gjmsSpectralWeight m n (d + 1)) F
     (fun d _ ↦ hlam_pos d) (-(gjmsSpectralWeight m n 0)⁻¹) _
     (neg_nonneg.mpr (inv_nonpos.mpr hlam0_neg.le))
@@ -869,7 +874,7 @@ private lemma hang_zero_mode_sq_bound {m n : ℕ} (hodd : Odd n) (hn : 3 ≤ n) 
     (hn2 : 2 ≤ n) (hnm : n < 2 * m)
     (u : SphereSobolevH m n) (p₀ : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
     (hp₀ : toContinuous hn2 hnm u p₀ = 0) :
-    ((degreeProjHarmonic n 0 u.toLp).1 p₀) ^ 2 ≤
+    ((degreeProjHarmonic n 0 u.toLp).val p₀) ^ 2 ≤
       ((-(gjmsSpectralWeight m n 0)⁻¹) / TauCeti.roundSphereVolume n) *
         ∑' d : ℕ, gjmsSpectralWeight m n (d + 1) *
           ∑ j : Fin (Module.finrank ℝ
@@ -886,15 +891,15 @@ private lemma hang_zero_mode_sq_bound {m n : ℕ} (hodd : Odd n) (hn : 3 ≤ n) 
     tsum_nonneg fun d ↦ mul_nonneg
       (gjmsSpectralWeight_pos_of_two_mul_eq_succ hodd hm (Nat.succ_pos d)).le
       (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-  have hhas0 : HasSum (fun d : ℕ ↦ (degreeProjHarmonic n d u.toLp).1 p₀) 0 := by
+  have hhas0 : HasSum (fun d : ℕ ↦ (degreeProjHarmonic n d u.toLp).val p₀) 0 := by
     have h := hasSum_toContinuous_apply hn2 hnm u p₀; rwa [hp₀] at h
-  have habs0 : Summable (fun d : ℕ ↦ |(degreeProjHarmonic n d u.toLp).1 p₀|) :=
+  have habs0 : Summable (fun d : ℕ ↦ |(degreeProjHarmonic n d u.toLp).val p₀|) :=
     Summable.of_nonneg_of_le (fun _ ↦ abs_nonneg _)
-      (fun d ↦ ContinuousMap.norm_coe_le_norm (degreeProjHarmonic n d u.toLp).1 p₀)
+      (fun d ↦ ContinuousMap.norm_coe_le_norm (degreeProjHarmonic n d u.toLp).val p₀)
       (summable_norm_degreeProjHarmonic hn2 hnm u)
-  have habs : Summable (fun d : ℕ ↦ |(degreeProjHarmonic n (d + 1) u.toLp).1 p₀|) :=
-    (summable_nat_add_iff (f := fun d : ℕ ↦ |(degreeProjHarmonic n d u.toLp).1 p₀|) 1).mpr habs0
-  have hsq : ((degreeProjHarmonic n 0 u.toLp).1 p₀) ^ 2 ≤
+  have habs : Summable (fun d : ℕ ↦ |(degreeProjHarmonic n (d + 1) u.toLp).val p₀|) :=
+    (summable_nat_add_iff (f := fun d : ℕ ↦ |(degreeProjHarmonic n d u.toLp).val p₀|) 1).mpr habs0
+  have hsq : ((degreeProjHarmonic n 0 u.toLp).val p₀) ^ 2 ≤
       (Real.sqrt ((-(gjmsSpectralWeight m n 0)⁻¹) / TauCeti.roundSphereVolume n) *
         Real.sqrt (∑' d : ℕ, gjmsSpectralWeight m n (d + 1) *
           ∑ j : Fin (Module.finrank ℝ
@@ -916,14 +921,14 @@ theorem hang_gjmsSpectralEnergy_nonneg_of_exists_eq_zero {m n : ℕ}
   rcases hzero with ⟨p₀, hp₀⟩
   have hvol_pos := TauCeti.roundSphereVolume_pos n
   have hlam0_neg := gjmsSpectralWeight_zero_neg_of_two_mul_eq_succ hodd hm
-  have hY0_norm_sq : ((degreeProjHarmonic n 0 u.toLp).1 p₀) ^ 2 * TauCeti.roundSphereVolume n =
+  have hY0_norm_sq : ((degreeProjHarmonic n 0 u.toLp).val p₀) ^ 2 * TauCeti.roundSphereVolume n =
       ∑ j : Fin (Module.finrank ℝ
           (MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin (n + 1)) 0)),
         (sphereHarmonicCoeff n u.toLp ⟨0, j⟩) ^ 2 := by
     have hY0_const : ∀ x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1,
-        (degreeProjHarmonic n 0 u.toLp).1 x = (degreeProjHarmonic n 0 u.toLp).1 p₀ := by
+        (degreeProjHarmonic n 0 u.toLp).val x = (degreeProjHarmonic n 0 u.toLp).val p₀ := by
       rcases MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp
-          (degreeProjHarmonic n 0 u.toLp).2 with ⟨p, hp, hpeq⟩
+          (degreeProjHarmonic n 0 u.toLp).property with ⟨p, hp, hpeq⟩
       have hp0 : p.IsHomogeneous 0 := (MvPolynomial.mem_harmonicSubmodule_iff.mp hp).1
       rw [← MvPolynomial.totalDegree_zero_iff_isHomogeneous,
         MvPolynomial.totalDegree_eq_zero_iff_eq_C] at hp0
@@ -944,11 +949,11 @@ theorem hang_gjmsSpectralEnergy_nonneg_of_exists_eq_zero {m n : ℕ}
             (MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin (n + 1)) 0)),
           (sphereHarmonicCoeff n u.toLp ⟨0, j⟩) ^ 2) + S :=
     (tsum_gjms_deg_energy m n u).trans (summable_gjms_deg_energy m n u).tsum_eq_zero_add
-  have hsq_bound : ((degreeProjHarmonic n 0 u.toLp).1 p₀) ^ 2 ≤
+  have hsq_bound : ((degreeProjHarmonic n 0 u.toLp).val p₀) ^ 2 ≤
       ((-(gjmsSpectralWeight m n 0)⁻¹) / TauCeti.roundSphereVolume n) * S :=
     hang_zero_mode_sq_bound hodd hn hm (by omega) (by omega) u p₀ hp₀
   have hmul_bound : (-gjmsSpectralWeight m n 0) *
-      (((degreeProjHarmonic n 0 u.toLp).1 p₀) ^ 2 * TauCeti.roundSphereVolume n) ≤ S := by
+      (((degreeProjHarmonic n 0 u.toLp).val p₀) ^ 2 * TauCeti.roundSphereVolume n) ≤ S := by
     have h1 := mul_le_mul_of_nonneg_left hsq_bound
       (mul_nonneg (neg_pos.mpr hlam0_neg).le hvol_pos.le)
     have hrhs_eq : (-gjmsSpectralWeight m n 0 * TauCeti.roundSphereVolume n) *

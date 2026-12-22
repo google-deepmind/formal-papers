@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Algebra.Tropical.RationalFunction.Basic
 public import PaperLib.Analysis.MetricGraph.PiecewiseAffine
+public import Mathlib.Algebra.Field.IsField
 public import Mathlib.Algebra.Ring.Subsemiring.Basic
 public import Mathlib.Data.List.TFAE
 public import Mathlib.Topology.MetricSpace.Lipschitz
@@ -25,7 +26,7 @@ Euclidean topology, global Lipschitz regularity, and univariate piecewise integr
 * `Tropical.RatFunc.congruenceVariety`, `Tropical.RatFunc.vanishingCon`,
   `Tropical.RatFunc.subset_congruenceVariety_iff_le_vanishingCon`,
   `Tropical.RatFunc.isClosed_congruenceVariety`
-* `Tropical.RatFunc.IsSemifieldRing`, `Tropical.RatFunc.toSubsemiring`,
+* `Tropical.RatFunc.toSubsemiring`,
   `Tropical.RatFunc.quotientSemifield`, `Tropical.RatFunc.subsemiringSemifield`,
   `Tropical.RatFunc.tfae_congruence_semifield`,
   `Tropical.RatFunc.congruenceVariety_eq_empty_of_rel_mul_const`,
@@ -43,6 +44,11 @@ Euclidean topology, global Lipschitz regularity, and univariate piecewise integr
   `Tropical.RatFunc.tropicalZariskiTopology_eq_euclidean`
 * `Tropical.RatFunc.exists_lipschitzWith_evalToReal`,
   `Tropical.RatFunc.isPiecewiseAffineOnIcc_evalToReal_fin_one`
+
+## References
+
+* JuAe Song, *Congruences on tropical rational function semifields and tropical curves*,
+  arXiv:2305.04204 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +222,7 @@ theorem isClosed_congruenceVariety (E : RingCon (RatFunc σ)) :
     IsClosed (congruenceVariety E) := by
   have heq : congruenceVariety E =
       ⋂ p : {p : RatFunc σ × RatFunc σ // E p.1 p.2},
-        {x : σ → ℝ | evalReal x p.1.1 = evalReal x p.1.2} := by
+        {x : σ → ℝ | evalReal x p.val.1 = evalReal x p.val.2} := by
     ext x
     simp only [mem_congruenceVariety_iff, Set.mem_iInter, Set.mem_ofPred_eq, Subtype.forall,
       Prod.forall]
@@ -247,22 +253,6 @@ end Varieties
 section SemifieldCharacterization
 
 variable {σ : Type*}
-
-/-- Predicate asserting that a commutative semiring `S` is a semifield: `S` is nontrivial and
-every nonzero element of `S` is a unit. -/
-def IsSemifieldRing (S : Type*) [CommSemiring S] : Prop :=
-  Nontrivial S ∧ ∀ a : S, a ≠ 0 → IsUnit a
-
-/-- Definitional unfolding of `Tropical.RatFunc.IsSemifieldRing`. -/
-theorem isSemifieldRing_def (S : Type*) [CommSemiring S] :
-    IsSemifieldRing S = (Nontrivial S ∧ ∀ a : S, a ≠ 0 → IsUnit a) := by
-  rfl
-
-/-- Equivalence unfolding of `Tropical.RatFunc.IsSemifieldRing`. -/
-@[simp, grind =]
-theorem isSemifieldRing_iff (S : Type*) [CommSemiring S] :
-    IsSemifieldRing S ↔ Nontrivial S ∧ ∀ a : S, a ≠ 0 → IsUnit a := by
-  rfl
 
 /-- View a ring congruence `E` on `RatFunc σ` as a subsemiring of `RatFunc σ × RatFunc σ`
 with carrier `{(f, g) | E f g}`. -/
@@ -308,7 +298,7 @@ noncomputable def quotientSemifield {E : RingCon (RatFunc σ)}
         change (((0 : RatFunc σ)⁻¹ : RatFunc σ) : E.Quotient) = 0
         rw [inv_zero]; rfl
       mul_inv_cancel := fun a ha ↦ by
-        induction a using Quotient.inductionOn' with
+        induction a using Quotient.inductionOn with
         | h f =>
           have hf : f ≠ 0 := fun hf0 ↦ ha (by subst hf0; rfl)
           change ((f * f⁻¹ : RatFunc σ) : E.Quotient) = 1
@@ -324,38 +314,39 @@ noncomputable def subsemiringSemifield {E : RingCon (RatFunc σ)}
   exact
     { inv := fun a ↦
         if ha : a = 0 then 0
-        else ⟨(a.1.1⁻¹, a.1.2⁻¹), by
-          have hf : a.1.1 ≠ 0 := fun hf0 ↦ ha <| Subtype.ext <| Prod.ext hf0 <|
-            h a.1.2 (E.symm (hf0 ▸ a.2))
-          have hg : a.1.2 ≠ 0 := fun hg0 ↦ ha <| Subtype.ext <| Prod.ext
-            (h a.1.1 (hg0 ▸ a.2)) hg0
-          exact inv_rel_of_rel a.2 hf hg⟩
+        else ⟨(a.val.1⁻¹, a.val.2⁻¹), by
+          have hf : a.val.1 ≠ 0 := fun hf0 ↦ ha <| Subtype.ext <| Prod.ext hf0 <|
+            h a.val.2 (E.symm (hf0 ▸ a.property))
+          have hg : a.val.2 ≠ 0 := fun hg0 ↦ ha <| Subtype.ext <| Prod.ext
+            (h a.val.1 (hg0 ▸ a.property)) hg0
+          exact inv_rel_of_rel a.property hf hg⟩
       exists_pair_ne := ⟨0, 1, fun h01 ↦
-        zero_ne_one (α := RatFunc σ) (congrArg (fun p : toSubsemiring E ↦ p.1.1) h01)⟩
+        zero_ne_one (α := RatFunc σ) (congrArg (fun p : toSubsemiring E ↦ p.val.1) h01)⟩
       inv_zero := by simp
       mul_inv_cancel := fun a ha ↦ by
         simp only [ha, ↓reduceDIte]
-        have hf : a.1.1 ≠ 0 := fun hf0 ↦ ha <| Subtype.ext <| Prod.ext hf0 <|
-          h a.1.2 (E.symm (hf0 ▸ a.2))
-        have hg : a.1.2 ≠ 0 := fun hg0 ↦ ha <| Subtype.ext <| Prod.ext
-          (h a.1.1 (hg0 ▸ a.2)) hg0
+        have hf : a.val.1 ≠ 0 := fun hf0 ↦ ha <| Subtype.ext <| Prod.ext hf0 <|
+          h a.val.2 (E.symm (hf0 ▸ a.property))
+        have hg : a.val.2 ≠ 0 := fun hg0 ↦ ha <| Subtype.ext <| Prod.ext
+          (h a.val.1 (hg0 ▸ a.property)) hg0
         exact Subtype.ext <| Prod.ext (mul_inv_cancel₀ hf) (mul_inv_cancel₀ hg)
       nnqsmul := _ }
 
 /-- Semifield characterization for a ring congruence `E` on `Tropical.RatFunc σ`:
 the following are equivalent:
 1. Only `0` is congruent to `0` modulo `E`.
-2. `E.Quotient` is a semifield (`Nontrivial` and every nonzero element is a unit).
-3. `toSubsemiring E ⊆ RatFunc σ × RatFunc σ` is a semifield. -/
+2. `E.Quotient` is a semifield (`IsField E.Quotient`).
+3. `toSubsemiring E ⊆ RatFunc σ × RatFunc σ` is a semifield (`IsField (toSubsemiring E)`). -/
 theorem tfae_congruence_semifield (E : RingCon (RatFunc σ)) :
     List.TFAE
       [∀ f : RatFunc σ, E f 0 → f = 0,
-       IsSemifieldRing E.Quotient,
-       IsSemifieldRing (toSubsemiring E)] := by
+       IsField E.Quotient,
+       IsField (toSubsemiring E)] := by
   tfae_have 1 → 2 := fun h ↦ by
     let _ : Semifield E.Quotient := quotientSemifield h
-    exact ⟨inferInstance, fun a ha ↦ IsUnit.mk0 a ha⟩
-  tfae_have 2 → 1 := fun ⟨hnt, _⟩ f hf ↦ by
+    exact Semifield.toIsField E.Quotient
+  tfae_have 2 → 1 := fun h f hf ↦ by
+    have : Nontrivial E.Quotient := h.nontrivial
     by_contra hf0
     have h10 : E 1 0 := by
       have hmul := E.mul hf (E.refl f⁻¹)
@@ -363,24 +354,22 @@ theorem tfae_congruence_semifield (E : RingCon (RatFunc σ)) :
     exact zero_ne_one (α := E.Quotient) (Quotient.sound' (E.symm h10))
   tfae_have 1 → 3 := fun h ↦ by
     let _ : Semifield (toSubsemiring E) := subsemiringSemifield h
-    exact ⟨inferInstance, fun a ha ↦ IsUnit.mk0 a ha⟩
-  tfae_have 3 → 1 := fun ⟨_, hu⟩ f hf ↦ by
+    exact Semifield.toIsField (toSubsemiring E)
+  tfae_have 3 → 1 := fun h f hf ↦ by
     by_contra hf0
     have ha : (⟨(f, 0), hf⟩ : toSubsemiring E) ≠ 0 := fun h0 ↦
-      hf0 (congrArg (fun p : toSubsemiring E ↦ p.1.1) h0)
-    obtain ⟨u, hu_eq⟩ := hu ⟨(f, 0), hf⟩ ha
-    have hmul : (⟨(f, 0), hf⟩ : toSubsemiring E) * (u⁻¹ : (toSubsemiring E)ˣ) = 1 := by
-      rw [← hu_eq, Units.mul_inv]
-    have h01 := congrArg (fun p : toSubsemiring E ↦ p.1.2) hmul
+      hf0 (congrArg (fun p : toSubsemiring E ↦ p.val.1) h0)
+    obtain ⟨b, hmul⟩ := h.mul_inv_cancel ha
+    have h01 := congrArg (fun p : toSubsemiring E ↦ p.val.2) hmul
     simp only [Subsemiring.coe_mul, Prod.snd_mul, zero_mul, OneMemClass.coe_one,
       Prod.snd_one] at h01
     exact zero_ne_one h01
   tfae_finish
 
 /-- For any ring congruence `E` on `Tropical.RatFunc σ`, `E.Quotient` admits a `Semifield`
-structure if and only if it satisfies `IsSemifieldRing E.Quotient`. -/
+structure if and only if it satisfies `IsField E.Quotient`. -/
 theorem nonempty_semifield_quotient_iff (E : RingCon (RatFunc σ)) :
-    Nonempty (Semifield E.Quotient) ↔ IsSemifieldRing E.Quotient := by
+    Nonempty (Semifield E.Quotient) ↔ IsField E.Quotient := by
   constructor
   · rintro ⟨sf⟩
     have hnt : Nontrivial E.Quotient := sf.toNontrivial
@@ -427,13 +416,13 @@ theorem quotientEvalReal_mk {E : RingCon (RatFunc σ)} {x : σ → ℝ}
 theorem quotient_semifield_over_trop_of_nonempty {E : RingCon (RatFunc σ)}
     (hne : (congruenceVariety E).Nonempty) :
     (∀ f : RatFunc σ, E f 0 → f = 0) ∧
-      IsSemifieldRing E.Quotient ∧
+      IsField E.Quotient ∧
       Function.Injective (algebraMap (MaxTropical (WithBot ℝ)) E.Quotient) := by
   obtain ⟨x, hx⟩ := hne
   have hzero : ∀ f : RatFunc σ, E f 0 → f = 0 := fun f hf ↦ by
     by_contra hf0
     exact evalReal_ne_zero_of_ne_zero hf0 x (by simpa using hx hf)
-  have hsf : IsSemifieldRing E.Quotient :=
+  have hsf : IsField E.Quotient :=
     ((tfae_congruence_semifield E).out 1 2).mp hzero
   have hinj : Function.Injective (algebraMap (MaxTropical (WithBot ℝ)) E.Quotient) :=
     Function.LeftInverse.injective (AlgHom.commutes (quotientEvalReal hx))
@@ -442,11 +431,11 @@ theorem quotient_semifield_over_trop_of_nonempty {E : RingCon (RatFunc σ)}
 /-- If `E.Quotient` fails to be a semifield admitting an injective `algebraMap` from
 `MaxTropical (WithBot ℝ)`, then `congruenceVariety E` is empty. -/
 theorem congruenceVariety_eq_empty_of_not_semifield_over_trop {E : RingCon (RatFunc σ)}
-    (h : ¬ (IsSemifieldRing E.Quotient ∧
+    (h : ¬ (IsField E.Quotient ∧
       Function.Injective (algebraMap (MaxTropical (WithBot ℝ)) E.Quotient))) :
     congruenceVariety E = ∅ := by
   by_contra hne
-  have hnonempty : (congruenceVariety E).Nonempty := Set.nonempty_iff_ne_empty.mpr hne
+  have hnonempty : (congruenceVariety E).Nonempty := Set.ne_empty_iff_nonempty.mp hne
   obtain ⟨_, hsf, hinj⟩ := quotient_semifield_over_trop_of_nonempty hnonempty
   exact h ⟨hsf, hinj⟩
 
@@ -723,7 +712,7 @@ def tropicalZariskiTopology (n : ℕ) : TopologicalSpace (Fin n → ℝ) :=
     ⟨⊤, congruenceVariety_top⟩
     (fun A hA ↦ by
       classical
-      choose E hE using fun S : A ↦ hA S.2
+      choose E hE using fun S : A ↦ hA S.property
       refine ⟨⨆ S : A, E S, ?_⟩
       rw [congruenceVariety_iSup]
       ext x
@@ -744,7 +733,7 @@ theorem isClosed_tropicalZariskiTopology_iff {n : ℕ} (S : Set (Fin n → ℝ))
       ∃ E : RingCon (RatFunc (Fin n)), congruenceVariety E = S := by
   have h : @IsClosed (Fin n → ℝ) (tropicalZariskiTopology n) S ↔
       Sᶜᶜ ∈ {T : Set (Fin n → ℝ) | ∃ E : RingCon (RatFunc (Fin n)), congruenceVariety E = T} :=
-    ⟨fun hc ↦ hc.1, fun ho ↦ @IsClosed.mk _ (tropicalZariskiTopology n) S ho⟩
+    ⟨fun hc ↦ hc.isOpen_compl, fun ho ↦ @IsClosed.mk _ (tropicalZariskiTopology n) S ho⟩
   rw [h, compl_compl]
   rfl
 

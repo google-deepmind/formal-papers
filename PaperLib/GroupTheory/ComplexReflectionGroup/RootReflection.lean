@@ -26,6 +26,11 @@ reflections, maximal reflection overgroups, and rank-$2$ dihedral $G(2, 1, 2)$ w
   `LinearEquiv.IsHiddenReflection`, `Subgroup.maximalReflections`,
   `Subgroup.maximalReflectionGroup`, `Subgroup.IsMaximalReflectionGroup`,
   `Subgroup.missingReflections`, `ComplexReflectionGroup.dihedralG212`.
+
+## References
+
+* Shayne Waldron, *The quaternionic systems of imprimitivity for the reflection groups of rank
+  two*, arXiv:2601.17075 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -283,10 +288,10 @@ section LinearRepresentation
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 /-- The tautological $K$-linear representation of $G \le \mathrm{GL}_K(V)$ on $V$. -/
 def linearRepresentation (G : Subgroup (V ≃ₗ[K] V)) : Representation K G V :=
-  { toFun := fun g ↦ (g.1 : V →ₗ[K] V), map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
+  { toFun := fun g ↦ (g.val : V →ₗ[K] V), map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
 
 @[simp, grind =] theorem linearRepresentation_apply (G : Subgroup (V ≃ₗ[K] V)) (g : G) (v : V) :
-    G.linearRepresentation g v = g.1 v := rfl
+    G.linearRepresentation g v = g.val v := rfl
 
 /-- **TauCeti Bridge**: `pseudoreflectionSubgroup` of `G.linearRepresentation` maps to `G_refl`. -/
 theorem map_pseudoreflectionSubgroup_linearRepresentation (G : Subgroup (V ≃ₗ[K] V)) :
@@ -561,11 +566,11 @@ theorem isUnitary_rootReflection (a : V) (ξ : Kˣ)
 
 /-- For $\xi \in \mathrm{U}(K)$ commuting with $\langle a, a \rangle$, $r_{a, \xi}$ is unitary. -/
 theorem isUnitary_rootReflection_of_commute (a : V) (ξ : unitary K)
-    (hcomm : Commute (ξ.1 : K) (inner K a a)) :
+    (hcomm : Commute (ξ.val : K) (inner K a a)) :
     (rootReflection a (Unitary.toUnits ξ)).IsUnitary :=
   isUnitary_rootReflection a _ <| by
-    rw [show ((Unitary.toUnits ξ : Kˣ) : K) = ξ.1 from rfl, hcomm.eq, mul_assoc,
-      (Unitary.mem_iff.mp ξ.2).2, mul_one]
+    rw [show ((Unitary.toUnits ξ : Kˣ) : K) = ξ.val from rfl, hcomm.eq, mul_assoc,
+      (Unitary.mem_iff.mp ξ.property).2, mul_one]
 
 /-- Every involutive root reflection $r_{a, -1}$ is unitary. -/
 theorem isUnitary_rootReflection_neg_one (a : V) :
@@ -582,7 +587,8 @@ theorem conj_rootReflection {g : V ≃ₗ[K] V} (hg : g.IsUnitary) (a : V) (ξ :
 theorem fixedSubmodule_rootReflection {a : V} (ha : a ≠ 0) {ξ : Kˣ} (hξ : ξ ≠ 1) :
     (rootReflection a ξ : V →ₗ[K] V).fixedSubmodule = orthogonalHyperplane K a := by
   have hξ' : (1 : K) - (ξ : K) ≠ 0 := sub_ne_zero.mpr (Ne.symm fun h ↦ hξ (Units.ext h))
-  ext x; rw [LinearMap.mem_fixedSubmodule_iff, mem_orthogonalHyperplane_iff, LinearEquiv.coe_coe,
+  ext x; rw [LinearMap.mem_fixedSubmodule_iff, mem_orthogonalHyperplane_iff,
+    LinearEquiv.coe_toLinearMap,
     rootReflection_apply, sub_eq_self, smul_eq_zero, or_iff_left ha, mul_eq_zero, or_iff_left hξ',
     mul_eq_zero, or_iff_left (inv_ne_zero (hermitianInner_self_ne_zero ha))]
 
@@ -720,7 +726,7 @@ noncomputable def primRootComplex (m : ℕ) : ℂ := Complex.exp (2 * Real.pi * 
 theorem isPrimitiveRoot_primRootComplex {m : ℕ} (hm : m ≠ 0) :
     IsPrimitiveRoot (primRootComplex m) m := by
   rw [primRootComplex, IsPrimitiveRoot.iff_def]; have hm0 : (m : ℂ) ≠ 0 := mod_cast hm
-  simp only [← Complex.exp_nat_mul, Complex.exp_eq_one_iff]
+  simp only [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
   refine ⟨⟨1, by field_simp; ring⟩, fun l ⟨k, hk⟩ ↦ ?_⟩
   field_simp at hk; norm_cast at hk; exact Int.natCast_dvd_natCast.mp ⟨k, hk⟩
 
@@ -795,9 +801,9 @@ unitary. -/
 theorem isUnitary_scalarLinearEquiv_unitary [StarRing K] [Inner K V] [IsHermitianInner K V]
     (u : unitary K) : (scalarLinearEquiv K V (Unitary.toUnits u)).IsUnitary := fun x y ↦ by
   simp only [scalarLinearEquiv_apply, hermitianInner_smul_left, IsHermitianInner.inner_smul_right]
-  rw [show ((Unitary.toUnits u : Kˣ) : K) = u.1 from rfl,
-    show u.1 * (inner K x y * star u.1) = (u.1 * star u.1) * inner K x y by ring,
-    (Unitary.mem_iff.mp u.2).2, one_mul]
+  rw [show ((Unitary.toUnits u : Kˣ) : K) = u.val from rfl,
+    show u.val * (inner K x y * star u.val) = (u.val * star u.val) * inner K x y by ring,
+    (Unitary.mem_iff.mp u.property).2, one_mul]
 
 /-- Over a field $K$, $\det(\mathrm{scal}(c)) = c^{\mathrm{finrank}_K V}$. -/
 @[simp] theorem det_scalarLinearEquiv (c : Kˣ) :

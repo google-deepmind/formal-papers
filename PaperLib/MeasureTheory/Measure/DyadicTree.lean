@@ -46,6 +46,11 @@ multiplicative path weights:
   `MeasureTheory.DyadicTree.leafDensityFactor`,
   `MeasureTheory.DyadicTree.sum_leafDensityFactor_subtreeLeaves`,
   `MeasureTheory.DyadicTree.nodeWeight_eq_zero_iff`.
+
+## References
+
+* Patricia Medina, *Integrating Product Coefficients for Improved 3D LiDAR Data Classification*,
+  arXiv:2503.11943 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

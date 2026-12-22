@@ -51,6 +51,11 @@ inheritance, and local `ω`-uniqueness theorems for column competent tensors.
   `CubicTensor.IsRowDiagonal.isColumnCompetent_of_majorizationMatrix`,
   `CubicTensor.IsRowDiagonal.even_tfae_omegaSolution`,
   `CubicTensor.IsRowDiagonal.isLocallyOmegaUnique_of_isColumnCompetent`.
+
+## References
+
+* A. Dutta, R. Deb, A. K. Das, *Column competent tensors and tensor complementarity problem*,
+  arXiv:2204.03449 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

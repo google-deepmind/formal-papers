@@ -15,9 +15,15 @@ import Mathlib.LinearAlgebra.Projectivization.Cardinality
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.FieldTheory.Finite.SepClosedSubfield
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Frobenius-Conjugate Factorization and Anisotropic Bounds for Multivariate Polynomials
@@ -76,6 +82,11 @@ polynomial arithmetic:
   `natCard_pencil_fiber_le_of_anisotropic`.
 - `ZMod 2` witnesses: `irreducible_quadric_zmodTwo`, `not_isAbsolutelyIrreducible_quadric_zmodTwo`,
   `exists_vanishing_homogeneous_zmodTwo`, `isAbsolutelyIrreducible_X_zero_zmodTwo`.
+
+## References
+
+* Rod Gow, *Properties of determinantal polynomials of subspaces of matrices over a finite
+  field*, arXiv:2112.07293 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +124,7 @@ private theorem natCard_affineZero_fin_le_aux {L : Type*} [Field L] [Finite L]
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · rw [g.eq_C_of_isEmpty] at hg ⊢
     have hempty : IsEmpty {w : Fin 0 → L // eval w (C (g.coeff 0)) = 0} :=
-      ⟨fun w ↦ hg (by rw [show g.coeff 0 = 0 by simpa using w.2, map_zero])⟩
+      ⟨fun w ↦ hg (by rw [show g.coeff 0 = 0 by simpa using w.property, map_zero])⟩
     rw [Nat.card_eq_zero.mpr (Or.inl hempty)]; exact Nat.zero_le _
   · have hsz := schwartz_zippel_totalDegree hg (Finset.univ : Finset L)
     have hpi : (Fintype.piFinset fun _ : Fin m ↦ (Finset.univ : Finset L)) = Finset.univ := by
@@ -229,7 +240,7 @@ theorem IsHomogeneous.natCard_eval_eq_zero_le {F σ : Type*} [Field F] [Finite F
   classical
   let fsplit : {v : σ → F // eval v f = 0} →
       Unit ⊕ {v : σ → F // v ≠ 0 ∧ eval v f = 0} := fun v ↦
-    if hv : v.1 = 0 then Sum.inl () else Sum.inr ⟨v.1, hv, v.2⟩
+    if hv : v.val = 0 then Sum.inl () else Sum.inr ⟨v.val, hv, v.property⟩
   have hinj : Function.Injective fsplit := fun a b hab ↦ by
     dsimp only [fsplit] at hab
     split_ifs at hab with ha hb

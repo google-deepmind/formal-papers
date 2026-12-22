@@ -2,7 +2,8 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Distributions.Exponential
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Density
 public import TauCeti.Probability.Distributions.Uniform.Basic
 
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -40,6 +41,11 @@ measures, Jacobian pushforward to the target density, `HasPDF`, and uniform reje
   `ProbabilityTheory.hasPDF_rouRatio_rouUniformMeasureReal`,
   `ProbabilityTheory.cond_uniformMeasure_prod_eq_rouUniformMeasureReal`, plus exponential,
   unit-interval, and symmetric `[-1, 1]` indicator witnesses.
+
+## References
+
+* Aojun Li, Keying Ye, Min Wang, *Objective Bayesian analysis for the generalized exponential
+  distribution*, arXiv:2309.13432 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -543,11 +549,11 @@ theorem map_rouRatio_rouUniformMeasure_eq {h : ℝ → ℝ} {r : ℝ} (hr : -1 <
 theorem hasPDF_rouRatio_rouUniformMeasure {h : ℝ → ℝ} {r : ℝ} (hr : -1 < r) (hh : Measurable h)
     (hnn : ∀ x > 0, 0 ≤ h x) (hint : IntegrableOn h (Ioi 0)) (hpos : 0 < ∫ x in Ioi 0, h x) :
     HasPDF (rouRatio r) (rouUniformMeasure h r) volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (((hh.div_const _).ennreal_ofReal).indicator measurableSet_Ioi).aemeasurable
+  HasLaw.hasPDF
     ⟨(measurable_rouRatio r).aemeasurable, by
       rw [map_rouRatio_rouUniformMeasure_eq hr hh hnn hint hpos,
         withDensity_indicator measurableSet_Ioi]⟩
+    (((hh.div_const _).ennreal_ofReal).indicator measurableSet_Ioi).aemeasurable
 
 /-- Exact Lebesgue volume of `rouRegionReal h r`: `ENNReal.ofReal ((∫ x, h x) / (r + 1))`. -/
 theorem volume_rouRegionReal_eq {h : ℝ → ℝ} {r : ℝ} (hr : -1 < r) (hh : Measurable h)
@@ -597,9 +603,10 @@ theorem hasPDF_rouRatio_rouUniformMeasureReal {h : ℝ → ℝ} {r : ℝ} (hr : 
     (hh : Measurable h) (hnn : ∀ x, 0 ≤ h x) (hint : Integrable h volume)
     (hpos : 0 < ∫ x, h x) :
     HasPDF (rouRatio r) (rouUniformMeasureReal h r) volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity ((hh.div_const _).ennreal_ofReal).aemeasurable
+  HasLaw.hasPDF
     ⟨(measurable_rouRatio r).aemeasurable,
       map_rouRatio_rouUniformMeasureReal_eq hr hh hnn hint hpos⟩
+    ((hh.div_const _).ennreal_ofReal).aemeasurable
 
 end Pushforward
 

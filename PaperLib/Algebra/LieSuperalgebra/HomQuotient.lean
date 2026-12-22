@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Algebra.LieSuperalgebra.Morphism
 public import PaperLib.Algebra.LieSuperalgebra.LocalMaps
+public import TauCeti.LinearAlgebra.Graded.Prod
 
 /-!
 # Lie Superalgebra Quotients, Direct Products, Capability, and Epicenter
@@ -12,7 +13,7 @@ commutative rings built on canonical `LieSuperalgebra.Hom` and `LieSuperalgebra.
 (`quotientLieSuperalgebra`) from `PaperLib.Algebra.LieSuperalgebra.LocalMaps`: morphism
 extensions (`Hom.rangeRestrict`, `Equiv.ofHom`), quotient universal property (`mkQ`,
 `quotientLift`, `quotientKerEquivRange`, `quotientEquivOfSurjective`), binary direct products
-(`directProdGrading`, `prod`), nilpotency of class two (`IsNilpotentOfClassAtMostTwo`,
+(`TauCeti.Graded.prod`, `prod`), nilpotency of class two (`IsNilpotentOfClassAtMostTwo`,
 `IsNilpotentOfClassTwo`), central extensions (`IsCentralExtension`), capability (`IsCapable`),
 and the epicenter (`epicenter`) characterized both as the intersection of projected centers over
 all central extensions and as the least graded ideal whose quotient is capable.
@@ -28,9 +29,9 @@ all central extensions and as the least graded ideal whose quotient is capable.
   `LieSuperalgebra.mkQ`, `LieSuperalgebra.quotientLift`, `LieSuperalgebra.quotientKerEquivRange`,
   `LieSuperalgebra.quotientEquivOfSurjective`: graded ideal lattice closure, quotient projections,
   and the First Isomorphism Theorem.
-- `LieSuperalgebra.directProdGrading`, `LieSuperalgebra.decompositionDirectProdGrading`,
+- `LieSuperalgebra.decompositionDirectProdGrading`,
   `LieSuperalgebra.prod`, `LieSuperalgebra.inl`, `LieSuperalgebra.inr`, `LieSuperalgebra.fst`,
-  `LieSuperalgebra.snd`: binary direct product of Lie superalgebras.
+  `LieSuperalgebra.snd`: binary direct product of Lie superalgebras over `TauCeti.Graded.prod`.
 - `LieSuperalgebra.IsAbelian`, `LieSuperalgebra.IsNilpotentOfClassAtMostTwo`,
   `LieSuperalgebra.IsNilpotentOfClassTwo`: abelian and class-two nilpotent Lie superalgebras.
 - `LieSuperalgebra.IsCentralExtension`, `LieSuperalgebra.IsCapable`,
@@ -40,6 +41,12 @@ all central extensions and as the least graded ideal whose quotient is capable.
   `LieSuperalgebra.epicenter_eq_sInf_isCapable_quotient`,
   `LieSuperalgebra.isCapable_iff_epicenter_eq_bot`: central extensions, capability, and the
   epicenter characterization theorems.
+
+## References
+
+* Ibrahem Yakzan Hasan, Rudra Narayan Padhan, *Finite-dimensional nilpotent Lie superalgebras of
+  class two and skew-supersymmetric bilinear maps*, arXiv:2303.15088 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -88,8 +95,8 @@ variable [LieSuperalgebra R ℒ₁] [LieSuperalgebra R ℒ₂] [LieSuperalgebra 
 
 /-- The underlying linear map of a Lie superalgebra homomorphism is homogeneous of degree `0`. -/
 theorem Hom.isHomogeneous (f : Hom R ℒ₁ ℒ₂) :
-    TauCeti.LinearMap.IsHomogeneous f.toLinearMap ℒ₁ ℒ₂ 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
+    LinearMap.IsHomogeneous f.toLinearMap ℒ₁ ℒ₂ 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
     simpa only [add_zero, Hom.toLinearMap_apply] using f.map_mem hx
 
 /-- A Lie superalgebra homomorphism maps each homogeneous piece `ℒ₁ i` into `ℒ₂ i`. -/
@@ -361,32 +368,19 @@ section DirectProduct
 variable {R L₁ L₂ : Type*} [CommRing R] [AddCommGroup L₁] [_root_.Module R L₁]
   [AddCommGroup L₂] [_root_.Module R L₂]
 
-/-- The componentwise `ZMod 2`-grading `i ↦ (ℒ₁ i).prod (ℒ₂ i)` on `L₁ × L₂`. -/
-def directProdGrading (ℒ₁ : ZMod 2 → Submodule R L₁) (ℒ₂ : ZMod 2 → Submodule R L₂)
-    (i : ZMod 2) : Submodule R (L₁ × L₂) :=
-  (ℒ₁ i).prod (ℒ₂ i)
-
-/-- Definitional unfolding of `directProdGrading ℒ₁ ℒ₂ i`. -/
-theorem directProdGrading_def (ℒ₁ : ZMod 2 → Submodule R L₁) (ℒ₂ : ZMod 2 → Submodule R L₂)
-    (i : ZMod 2) : directProdGrading ℒ₁ ℒ₂ i = (ℒ₁ i).prod (ℒ₂ i) := by rfl
-
-/-- Membership in `directProdGrading ℒ₁ ℒ₂ i`. -/
-@[simp, grind =] theorem mem_directProdGrading_iff {ℒ₁ : ZMod 2 → Submodule R L₁}
-    {ℒ₂ : ZMod 2 → Submodule R L₂} {i : ZMod 2} {x : L₁ × L₂} :
-    x ∈ directProdGrading ℒ₁ ℒ₂ i ↔ x.1 ∈ ℒ₁ i ∧ x.2 ∈ ℒ₂ i := by rfl
-
-/-- Computable internal `ZMod 2`-decomposition on `L₁ × L₂` along `directProdGrading ℒ₁ ℒ₂`. -/
+/-- Computable internal `ZMod 2`-decomposition on `L₁ × L₂` along `TauCeti.Graded.prod ℒ₁ ℒ₂`. -/
 @[instance_reducible] def decompositionDirectProdGrading
     (ℒ₁ : ZMod 2 → Submodule R L₁) (ℒ₂ : ZMod 2 → Submodule R L₂)
     [DirectSum.Decomposition ℒ₁] [DirectSum.Decomposition ℒ₂] :
-    DirectSum.Decomposition (directProdGrading ℒ₁ ℒ₂) :=
-  let p (i : ZMod 2) : (L₁ × L₂) →ₗ[R] ↥(directProdGrading ℒ₁ ℒ₂ i) :=
-    { toFun := fun x ↦ ⟨(proj ℒ₁ i x.1, proj ℒ₂ i x.2), proj_mem ℒ₁ i x.1, proj_mem ℒ₂ i x.2⟩
+    DirectSum.Decomposition (TauCeti.Graded.prod ℒ₁ ℒ₂) :=
+  let p (i : ZMod 2) : (L₁ × L₂) →ₗ[R] ↥(TauCeti.Graded.prod ℒ₁ ℒ₂ i) :=
+    { toFun := fun x ↦ ⟨(proj ℒ₁ i x.1, proj ℒ₂ i x.2),
+        TauCeti.Graded.mem_prod.mpr ⟨proj_mem ℒ₁ i x.1, proj_mem ℒ₂ i x.2⟩⟩
       map_add' := fun _ _ ↦ Subtype.ext (Prod.ext (map_add _ _ _) (map_add _ _ _))
       map_smul' := fun _ _ ↦ Subtype.ext (Prod.ext (map_smul _ _ _) (map_smul _ _ _)) }
-  DirectSum.Decomposition.ofLinearMap (directProdGrading ℒ₁ ℒ₂)
-    ((DirectSum.lof R (ZMod 2) (fun i ↦ ↥(directProdGrading ℒ₁ ℒ₂ i)) 0).comp (p 0) +
-      (DirectSum.lof R (ZMod 2) (fun i ↦ ↥(directProdGrading ℒ₁ ℒ₂ i)) 1).comp (p 1))
+  DirectSum.Decomposition.ofLinearMap (TauCeti.Graded.prod ℒ₁ ℒ₂)
+    ((DirectSum.lof R (ZMod 2) (fun i ↦ ↥(TauCeti.Graded.prod ℒ₁ ℒ₂ i)) 0).comp (p 0) +
+      (DirectSum.lof R (ZMod 2) (fun i ↦ ↥(TauCeti.Graded.prod ℒ₁ ℒ₂ i)) 1).comp (p 1))
     (LinearMap.ext fun x ↦ by
       simp only [p, LinearMap.comp_apply, LinearMap.add_apply, map_add,
         DirectSum.coeLinearMap_lof, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.id_apply]
@@ -394,26 +388,27 @@ theorem directProdGrading_def (ℒ₁ : ZMod 2 → Submodule R L₁) (ℒ₂ : Z
     (DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun y ↦ by
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
+      have hy := TauCeti.Graded.mem_prod.mp y.property
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have h0 : p 0 y.1 = y :=
-          Subtype.ext (Prod.ext (proj_of_mem_same ℒ₁ y.2.1) (proj_of_mem_same ℒ₂ y.2.2))
-        have h1 : p 1 y.1 = 0 := Subtype.ext (Prod.ext
-          (proj_of_mem_ne ℒ₁ y.2.1 (by decide)) (proj_of_mem_ne ℒ₂ y.2.2 (by decide)))
+      · have h0 : p 0 y.val = y :=
+          Subtype.ext (Prod.ext (proj_of_mem_same ℒ₁ hy.1) (proj_of_mem_same ℒ₂ hy.2))
+        have h1 : p 1 y.val = 0 := Subtype.ext (Prod.ext
+          (proj_of_mem_ne ℒ₁ hy.1 (by decide)) (proj_of_mem_ne ℒ₂ hy.2 (by decide)))
         rw [h0, h1, map_zero, add_zero]
-      · have h0 : p 0 y.1 = 0 := Subtype.ext (Prod.ext
-          (proj_of_mem_ne ℒ₁ y.2.1 (by decide)) (proj_of_mem_ne ℒ₂ y.2.2 (by decide)))
-        have h1 : p 1 y.1 = y :=
-          Subtype.ext (Prod.ext (proj_of_mem_same ℒ₁ y.2.1) (proj_of_mem_same ℒ₂ y.2.2))
+      · have h0 : p 0 y.val = 0 := Subtype.ext (Prod.ext
+          (proj_of_mem_ne ℒ₁ hy.1 (by decide)) (proj_of_mem_ne ℒ₂ hy.2 (by decide)))
+        have h1 : p 1 y.val = y :=
+          Subtype.ext (Prod.ext (proj_of_mem_same ℒ₁ hy.1) (proj_of_mem_same ℒ₂ hy.2))
         rw [h0, h1, map_zero, zero_add])
 
 variable (ℒ₁ : ZMod 2 → Submodule R L₁) (ℒ₂ : ZMod 2 → Submodule R L₂)
 variable [DirectSum.Decomposition ℒ₁] [DirectSum.Decomposition ℒ₂]
 variable [LieSuperalgebra R ℒ₁] [LieSuperalgebra R ℒ₂]
 
-/-- The direct product Lie superalgebra structure on `(L₁ × L₂, directProdGrading ℒ₁ ℒ₂)`. -/
+/-- The direct product Lie superalgebra structure on `(L₁ × L₂, TauCeti.Graded.prod ℒ₁ ℒ₂)`. -/
 @[instance_reducible] def prod :
     let _ := decompositionDirectProdGrading ℒ₁ ℒ₂
-    LieSuperalgebra R (directProdGrading ℒ₁ ℒ₂) :=
+    LieSuperalgebra R (TauCeti.Graded.prod ℒ₁ ℒ₂) :=
   let _ := decompositionDirectProdGrading ℒ₁ ℒ₂
   { bracket := LinearMap.mk₂ R (fun x y ↦ (bracket ℒ₁ x.1 y.1, bracket ℒ₂ x.2 y.2))
       (fun _ _ _ ↦ Prod.ext (by simp) (by simp))
@@ -421,10 +416,16 @@ variable [LieSuperalgebra R ℒ₁] [LieSuperalgebra R ℒ₂]
       (fun _ _ _ ↦ Prod.ext (by simp) (by simp))
       (fun _ _ _ ↦ Prod.ext (by simp) (by simp))
     bracket_mem_grading := fun {_ _ _ _} hx hy ↦
-      ⟨bracket_mem_grading hx.1 hy.1, bracket_mem_grading hx.2 hy.2⟩
-    bracket_skew := fun {_ _ _ _} hx hy ↦ Prod.ext (bracket_skew hx.1 hy.1) (bracket_skew hx.2 hy.2)
+      TauCeti.Graded.mem_prod.mpr
+        ⟨bracket_mem_grading (TauCeti.Graded.mem_prod.mp hx).1 (TauCeti.Graded.mem_prod.mp hy).1,
+         bracket_mem_grading (TauCeti.Graded.mem_prod.mp hx).2 (TauCeti.Graded.mem_prod.mp hy).2⟩
+    bracket_skew := fun {_ _ _ _} hx hy ↦
+      Prod.ext (bracket_skew (TauCeti.Graded.mem_prod.mp hx).1 (TauCeti.Graded.mem_prod.mp hy).1)
+        (bracket_skew (TauCeti.Graded.mem_prod.mp hx).2 (TauCeti.Graded.mem_prod.mp hy).2)
     bracket_jacobi := fun {_ _ _ _} z hx hy ↦
-      Prod.ext (bracket_jacobi z.1 hx.1 hy.1) (bracket_jacobi z.2 hx.2 hy.2) }
+      Prod.ext
+        (bracket_jacobi z.1 (TauCeti.Graded.mem_prod.mp hx).1 (TauCeti.Graded.mem_prod.mp hy).1)
+        (bracket_jacobi z.2 (TauCeti.Graded.mem_prod.mp hx).2 (TauCeti.Graded.mem_prod.mp hy).2) }
 
 /-- Evaluation of the direct product superbracket. -/
 @[simp] theorem prod_bracket_apply (x y : L₁ × L₂) :
@@ -434,41 +435,41 @@ variable [LieSuperalgebra R ℒ₁] [LieSuperalgebra R ℒ₂]
 /-- Left canonical inclusion `L₁ → L₁ × L₂` as a Lie superalgebra homomorphism. -/
 def inl :
     let _ := decompositionDirectProdGrading ℒ₁ ℒ₂; let _ := prod ℒ₁ ℒ₂
-    Hom R ℒ₁ (directProdGrading ℒ₁ ℒ₂) :=
+    Hom R ℒ₁ (TauCeti.Graded.prod ℒ₁ ℒ₂) :=
   let _ := decompositionDirectProdGrading ℒ₁ ℒ₂; let _ := prod ℒ₁ ℒ₂
   { toLinearMap := LinearMap.inl R L₁ L₂
-    map_mem' := LieSuperalgebra.map_mem_of_add_zero fun _ _ hx ↦ by
-      rw [add_zero]; exact ⟨hx, zero_mem _⟩
+    map_mem' := LieSuperalgebra.map_mem_of_add_zero
+      (LinearMap.isHomogeneous_def.mp (LinearMap.isHomogeneous_inl ℒ₁ ℒ₂))
     map_bracket' := fun _ _ ↦ Prod.ext rfl (by simp) }
 
 /-- Right canonical inclusion `L₂ → L₁ × L₂` as a Lie superalgebra homomorphism. -/
 def inr :
     let _ := decompositionDirectProdGrading ℒ₁ ℒ₂; let _ := prod ℒ₁ ℒ₂
-    Hom R ℒ₂ (directProdGrading ℒ₁ ℒ₂) :=
+    Hom R ℒ₂ (TauCeti.Graded.prod ℒ₁ ℒ₂) :=
   let _ := decompositionDirectProdGrading ℒ₁ ℒ₂; let _ := prod ℒ₁ ℒ₂
   { toLinearMap := LinearMap.inr R L₁ L₂
-    map_mem' := LieSuperalgebra.map_mem_of_add_zero fun _ _ hx ↦ by
-      rw [add_zero]; exact ⟨zero_mem _, hx⟩
+    map_mem' := LieSuperalgebra.map_mem_of_add_zero
+      (LinearMap.isHomogeneous_def.mp (LinearMap.isHomogeneous_inr ℒ₁ ℒ₂))
     map_bracket' := fun _ _ ↦ Prod.ext (by simp) rfl }
 
 /-- First canonical projection `L₁ × L₂ → L₁` as a Lie superalgebra homomorphism. -/
 def fst :
     let _ := decompositionDirectProdGrading ℒ₁ ℒ₂; let _ := prod ℒ₁ ℒ₂
-    Hom R (directProdGrading ℒ₁ ℒ₂) ℒ₁ :=
+    Hom R (TauCeti.Graded.prod ℒ₁ ℒ₂) ℒ₁ :=
   let _ := decompositionDirectProdGrading ℒ₁ ℒ₂; let _ := prod ℒ₁ ℒ₂
   { toLinearMap := LinearMap.fst R L₁ L₂
-    map_mem' := LieSuperalgebra.map_mem_of_add_zero fun _ _ hx ↦ by
-      rw [add_zero]; exact hx.1
+    map_mem' := LieSuperalgebra.map_mem_of_add_zero
+      (LinearMap.isHomogeneous_def.mp (LinearMap.isHomogeneous_fst ℒ₁ ℒ₂))
     map_bracket' := fun _ _ ↦ rfl }
 
 /-- Second canonical projection `L₁ × L₂ → L₂` as a Lie superalgebra homomorphism. -/
 def snd :
     let _ := decompositionDirectProdGrading ℒ₁ ℒ₂; let _ := prod ℒ₁ ℒ₂
-    Hom R (directProdGrading ℒ₁ ℒ₂) ℒ₂ :=
+    Hom R (TauCeti.Graded.prod ℒ₁ ℒ₂) ℒ₂ :=
   let _ := decompositionDirectProdGrading ℒ₁ ℒ₂; let _ := prod ℒ₁ ℒ₂
   { toLinearMap := LinearMap.snd R L₁ L₂
-    map_mem' := LieSuperalgebra.map_mem_of_add_zero fun _ _ hx ↦ by
-      rw [add_zero]; exact hx.2
+    map_mem' := LieSuperalgebra.map_mem_of_add_zero
+      (LinearMap.isHomogeneous_def.mp (LinearMap.isHomogeneous_snd ℒ₁ ℒ₂))
     map_bracket' := fun _ _ ↦ rfl }
 
 /-- Evaluation of `inl`. -/
@@ -791,13 +792,15 @@ private def piGrading {ι : Type*} {E : ι → Type*}
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one d with rfl | rfl
-      · have h0 : p 0 y.1 = y := Subtype.ext (funext fun i ↦ proj_of_mem_same (ℰ i) (y.2 i))
-        have h1 : p 1 y.1 = 0 :=
-          Subtype.ext (funext fun i ↦ proj_of_mem_ne (ℰ i) (y.2 i) (by decide))
+      · have h0 : p 0 y.val = y :=
+          Subtype.ext (funext fun i ↦ proj_of_mem_same (ℰ i) (y.property i))
+        have h1 : p 1 y.val = 0 :=
+          Subtype.ext (funext fun i ↦ proj_of_mem_ne (ℰ i) (y.property i) (by decide))
         rw [h0, h1, map_zero, add_zero]
-      · have h0 : p 0 y.1 = 0 :=
-          Subtype.ext (funext fun i ↦ proj_of_mem_ne (ℰ i) (y.2 i) (by decide))
-        have h1 : p 1 y.1 = y := Subtype.ext (funext fun i ↦ proj_of_mem_same (ℰ i) (y.2 i))
+      · have h0 : p 0 y.val = 0 :=
+          Subtype.ext (funext fun i ↦ proj_of_mem_ne (ℰ i) (y.property i) (by decide))
+        have h1 : p 1 y.val = y :=
+            Subtype.ext (funext fun i ↦ proj_of_mem_same (ℰ i) (y.property i))
         rw [h0, h1, map_zero, zero_add])
 
 @[instance_reducible] private def piLieSuperalgebra {ι : Type*} {E : ι → Type*}
@@ -843,49 +846,50 @@ theorem epicenter_le_of_isCapable_quotient {L : Type u} [AddCommGroup L] [_root_
   let _ := quotientLieSuperalgebra ℋ (isGradedIdeal_centerSubmodule ℋ)
   let _ := decompositionDirectProdGrading ℒ ℋ
   let _ := prod ℒ ℋ
-  let f₁ : Hom R (directProdGrading ℒ ℋ) (quotientGrading ℋ (centerSubmodule ℋ)) :=
+  let f₁ : Hom R (TauCeti.Graded.prod ℒ ℋ) (quotientGrading ℋ (centerSubmodule ℋ)) :=
     (e.toHom.comp (mkQ ℒ hI)).comp (fst ℒ ℋ)
-  let f₂ : Hom R (directProdGrading ℒ ℋ) (quotientGrading ℋ (centerSubmodule ℋ)) :=
+  let f₂ : Hom R (TauCeti.Graded.prod ℒ ℋ) (quotientGrading ℋ (centerSubmodule ℋ)) :=
     (mkQ ℋ (isGradedIdeal_centerSubmodule ℋ)).comp (snd ℒ ℋ)
   let P : Submodule R (L × H) := f₁.toLinearMap.eqLocus f₂.toLinearMap
-  have hP_graded : IsGradedSubmodule (directProdGrading ℒ ℋ) P := fun i x hx ↦ by
-    change f₁ (proj (directProdGrading ℒ ℋ) i x) = f₂ (proj (directProdGrading ℒ ℋ) i x)
+  have hP_graded : IsGradedSubmodule (TauCeti.Graded.prod ℒ ℋ) P := fun i x hx ↦ by
+    change f₁ (proj (TauCeti.Graded.prod ℒ ℋ) i x) = f₂ (proj (TauCeti.Graded.prod ℒ ℋ) i x)
     rw [← f₁.proj_map i x, ← f₂.proj_map i x, show f₁ x = f₂ x from hx]
   have hP_br : ∀ x ∈ P, ∀ y ∈ P, (prod ℒ ℋ).bracket x y ∈ P := fun x hx y hy ↦ by
     change f₁ ((prod ℒ ℋ).bracket x y) = f₂ ((prod ℒ ℋ).bracket x y)
     rw [f₁.map_bracket, f₂.map_bracket, show f₁ x = f₂ x from hx, show f₁ y = f₂ y from hy]
-  let _ := decompositionSubGrading (directProdGrading ℒ ℋ) hP_graded
-  let _ := subalgebra (directProdGrading ℒ ℋ) hP_graded hP_br
-  let p₁ : Hom R (subGrading (directProdGrading ℒ ℋ) P) ℒ :=
+  let _ := decompositionSubGrading (TauCeti.Graded.prod ℒ ℋ) hP_graded
+  let _ := subalgebra (TauCeti.Graded.prod ℒ ℋ) hP_graded hP_br
+  let p₁ : Hom R (subGrading (TauCeti.Graded.prod ℒ ℋ) P) ℒ :=
     { toLinearMap := (fst ℒ ℋ).toLinearMap.comp P.subtype
       map_mem' := LieSuperalgebra.map_mem_of_add_zero fun _ _ hx ↦ by
-        rw [add_zero]; exact hx.1
+        rw [add_zero]; exact (TauCeti.Graded.mem_prod.mp hx).1
       map_bracket' := fun _ _ ↦ rfl }
   have hp₁ : IsCentralExtension p₁ := by
     refine ⟨fun l ↦ ?_, fun z hz ↦ ?_⟩
     · rcases mkQ_surjective ℋ (isGradedIdeal_centerSubmodule ℋ) (e (mkQ ℒ hI l)) with ⟨h, hh⟩
       exact ⟨⟨(l, h), hh.symm⟩, rfl⟩
-    · have hz1 : z.1.1 = 0 := hz
-      have hqh : mkQ ℋ (isGradedIdeal_centerSubmodule ℋ) z.1.2 = 0 := by
-        have hzP : e.toHom (mkQ ℒ hI z.1.1) = mkQ ℋ (isGradedIdeal_centerSubmodule ℋ) z.1.2 := z.2
+    · have hz1 : z.val.1 = 0 := hz
+      have hqh : mkQ ℋ (isGradedIdeal_centerSubmodule ℋ) z.val.2 = 0 := by
+        have hzP : e.toHom (mkQ ℒ hI z.val.1) =
+            mkQ ℋ (isGradedIdeal_centerSubmodule ℋ) z.val.2 := z.property
         rw [hz1, map_zero, map_zero] at hzP; exact hzP.symm
-      have hz2 : z.1.2 ∈ centerSubmodule ℋ := by
+      have hz2 : z.val.2 ∈ centerSubmodule ℋ := by
         rw [mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hqh; exact hqh
       refine (mem_centerSubmodule_iff _).mpr fun w ↦ Subtype.ext (Prod.ext ?_ ?_)
-      · change bracket ℒ z.1.1 w.1.1 = 0; rw [hz1, map_zero, LinearMap.zero_apply]
-      · exact (mem_centerSubmodule_iff ℋ).mp hz2 w.1.2
+      · change bracket ℒ z.val.1 w.val.1 = 0; rw [hz1, map_zero, LinearMap.zero_apply]
+      · exact (mem_centerSubmodule_iff ℋ).mp hz2 w.val.2
   refine (epicenter_le_map_center hp₁).trans ?_
   rintro _ ⟨z, hz, rfl⟩
-  have hz2 : z.1.2 ∈ centerSubmodule ℋ := (mem_centerSubmodule_iff ℋ).mpr fun h ↦ by
+  have hz2 : z.val.2 ∈ centerSubmodule ℋ := (mem_centerSubmodule_iff ℋ).mpr fun h ↦ by
     rcases mkQ_surjective ℒ hI (e.symm (mkQ ℋ (isGradedIdeal_centerSubmodule ℋ) h)) with ⟨l, hl⟩
     have hmem : (l, h) ∈ P := by
       change e (mkQ ℒ hI l) = mkQ ℋ (isGradedIdeal_centerSubmodule ℋ) h
       rw [hl, e.apply_symm_apply]
-    exact congrArg (fun u : ↥P ↦ u.1.2) ((mem_centerSubmodule_iff _).mp hz ⟨(l, h), hmem⟩)
-  have hqh : mkQ ℋ (isGradedIdeal_centerSubmodule ℋ) z.1.2 = 0 := by
+    exact congrArg (fun u : ↥P ↦ u.val.2) ((mem_centerSubmodule_iff _).mp hz ⟨(l, h), hmem⟩)
+  have hqh : mkQ ℋ (isGradedIdeal_centerSubmodule ℋ) z.val.2 = 0 := by
     rw [mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]; exact hz2
-  have hql : mkQ ℒ hI z.1.1 = 0 := e.injective <| by
-    have hzP : e (mkQ ℒ hI z.1.1) = mkQ ℋ (isGradedIdeal_centerSubmodule ℋ) z.1.2 := z.2
+  have hql : mkQ ℒ hI z.val.1 = 0 := e.injective <| by
+    have hzP : e (mkQ ℒ hI z.val.1) = mkQ ℋ (isGradedIdeal_centerSubmodule ℋ) z.val.2 := z.property
     rw [hzP, hqh, map_zero]
   rw [mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hql
   exact hql
@@ -962,13 +966,14 @@ theorem isCapable_quotient_epicenter {L : Type u} [AddCommGroup L] [_root_.Modul
   let _ := subalgebra (piGrading ℰ_fam) hH_graded hH_br
   let π : Hom R (subGrading (piGrading ℰ_fam) H) ℒ :=
     { toLinearMap :=
-        { toFun := fun f ↦ (obj (Sum.inl ())).proj (f.1 (Sum.inl ()))
+        { toFun := fun f ↦ (obj (Sum.inl ())).proj (f.val (Sum.inl ()))
           map_add' := fun _ _ ↦ by simp
           map_smul' := fun _ _ ↦ by simp }
       map_mem' := LieSuperalgebra.map_mem_of_add_zero fun _ _ hf ↦ by
         rw [add_zero]; exact (obj (Sum.inl ())).proj.map_mem_grading (hf (Sum.inl ()))
       map_bracket' := fun _ _ ↦ (obj (Sum.inl ())).proj.map_bracket _ _ }
-  have hπ_eq : ∀ (f : ↥H) (i : ι), π f = (obj i).proj (f.1 i) := fun f i ↦ f.2 (Sum.inl ()) i
+  have hπ_eq : ∀ (f : ↥H) (i : ι), π f = (obj i).proj (f.val i) :=
+      fun f i ↦ f.property (Sum.inl ()) i
   have hπ_surj : Function.Surjective π := fun l ↦ by
     have hpre : ∀ i : ι, ∃ e : E_fam i, (obj i).proj e = l := fun i ↦ (obj i).isCentral.surjective l
     choose e he using hpre
@@ -977,16 +982,16 @@ theorem isCapable_quotient_epicenter {L : Type u} [AddCommGroup L] [_root_.Modul
     intro f hf
     rw [Hom.mem_kerSubmodule_iff] at hf
     refine (mem_centerSubmodule_iff _).mpr fun g ↦ Subtype.ext (funext fun i ↦ ?_)
-    have hfi : f.1 i ∈ (obj i).proj.kerSubmodule := by
+    have hfi : f.val i ∈ (obj i).proj.kerSubmodule := by
       rw [Hom.mem_kerSubmodule_iff, ← hπ_eq f i]; exact hf
-    exact (mem_centerSubmodule_iff (ℰ_fam i)).mp ((obj i).isCentral.ker_le_center hfi) (g.1 i)
+    exact (mem_centerSubmodule_iff (ℰ_fam i)).mp ((obj i).isCentral.ker_le_center hfi) (g.val i)
   have hπ_central : IsCentralExtension π := ⟨hπ_surj, hπ_ker⟩
   have hcenter_eq :
       (centerSubmodule (subGrading (piGrading ℰ_fam) H)).map π.toLinearMap = epicenter.{u} ℒ := by
     refine le_antisymm ?_ (epicenter_le_map_center hπ_central)
     rintro _ ⟨f, hf, rfl⟩
     by_contra hl
-    have hmem_z : f.1 (Sum.inr ⟨π f, hl⟩) ∈ centerSubmodule (ℰ_fam (Sum.inr ⟨π f, hl⟩)) := by
+    have hmem_z : f.val (Sum.inr ⟨π f, hl⟩) ∈ centerSubmodule (ℰ_fam (Sum.inr ⟨π f, hl⟩)) := by
       refine (mem_centerSubmodule_iff _).mpr fun y ↦ ?_
       have hy : ∀ j : ι, ∃ e : E_fam j, (obj j).proj e = (obj (Sum.inr ⟨π f, hl⟩)).proj y :=
         fun j ↦ (obj j).isCentral.surjective _
@@ -1005,11 +1010,11 @@ theorem isCapable_quotient_epicenter {L : Type u} [AddCommGroup L] [_root_.Modul
         (mem_centerSubmodule_iff _).mp hf ⟨g', hg'_mem⟩
       have hcoord := congrFun (congrArg Subtype.val hbr0) (Sum.inr ⟨π f, hl⟩)
       have hg'_at : g' (Sum.inr ⟨π f, hl⟩) = y := by simp [g']
-      change bracket (ℰ_fam (Sum.inr ⟨π f, hl⟩)) (f.1 (Sum.inr ⟨π f, hl⟩))
+      change bracket (ℰ_fam (Sum.inr ⟨π f, hl⟩)) (f.val (Sum.inr ⟨π f, hl⟩))
         (g' (Sum.inr ⟨π f, hl⟩)) = 0 at hcoord
       rwa [hg'_at] at hcoord
     exact hobj (Sum.inr ⟨π f, hl⟩) (π f) hl rfl
-      ⟨f.1 (Sum.inr ⟨π f, hl⟩), hmem_z, (hπ_eq f (Sum.inr ⟨π f, hl⟩)).symm⟩
+      ⟨f.val (Sum.inr ⟨π f, hl⟩), hmem_z, (hπ_eq f (Sum.inr ⟨π f, hl⟩)).symm⟩
   let _ := decompositionQuotientGrading (subGrading (piGrading ℰ_fam) H)
     (isGradedIdeal_centerSubmodule _).isGradedSubmodule
   let _ := quotientLieSuperalgebra (subGrading (piGrading ℰ_fam) H)

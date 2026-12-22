@@ -230,7 +230,7 @@ private lemma false_of_dilation_mem_of_upperTri {Γ' : Subgroup PSL(2, ℝ)} [Di
     exact Γ'.mul_mem (Γ'.mul_mem hpow hCmem) (Γ'.inv_mem hpow)
   have hM01 : ∀ n, M n 0 1 = (Real.exp (-|s|)) ^ n * w := fun n ↦ by
     simp only [M, dilation_conj_apply_zero_one, hCeq, transvection_coe, Matrix.add_apply,
-      Matrix.one_apply_ne zero_ne_one, zero_add, Matrix.single_apply_same, ← Real.exp_nat_mul]
+      Matrix.one_apply_ne zero_ne_one, zero_add, Matrix.single_apply_same, ← Real.exp_natCast_mul]
     congr 2; push_cast; rw [mul_assoc, hεs]
   have hMtend : Tendsto M atTop (𝓝 (1 : SL(2, ℝ))) := by
     refine tendsto_iff_tendsto_apply.mpr

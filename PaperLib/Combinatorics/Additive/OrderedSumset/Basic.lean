@@ -40,6 +40,11 @@ Nathanson's direct and inverse theorem for iterated sumsets `h • A`:
   `Finset.Icc_nat_eq_image_range`.
 * `Finset.min'_nsmul`, `Finset.max'_nsmul`, `Finset.card_nsmul_ge_of_nonempty`,
   `Finset.isArithProgression_of_card_nsmul_eq`.
+
+## References
+
+* Jagannath Bhanja, *A Note on Sumsets and Restricted Sumsets*, arXiv:2106.04091 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,11 +215,11 @@ lemma val_subsumSet_image_of_injOn {F : Type*} [FunLike F α β] [AddMonoidHomCl
   · rintro ⟨B', hB'sub, hB'c, rfl⟩
     have hB'ex : ∀ b' ∈ B', ∃ a ∈ A, f a = b' := fun b' hb' ↦ mem_image.mp (hB'sub hb')
     choose g hg using hB'ex
-    let B : Finset α := B'.attach.image fun b' ↦ g b'.1 b'.2
+    let B : Finset α := B'.attach.image fun b' ↦ g b'.val b'.property
     have hBA : B ⊆ A := by
       intro a ha
       obtain ⟨b', _, rfl⟩ := mem_image.mp ha
-      exact (hg b'.1 b'.2).1
+      exact (hg b'.val b'.property).1
     have hBimg : B.image f = B' := by
       ext b'
       simp only [B, mem_image, mem_attach, true_and, Subtype.exists]
@@ -465,7 +470,7 @@ lemma isArithProgression_iff_forall_gap_eq {I : Finset G} (hI : 2 ≤ I.card) :
     let g : Fin I.card → G := fun i ↦ I.min' hIne + (i : ℕ) • d
     have hg_mem : ∀ i : Fin I.card, g i ∈ I := fun i ↦ by
       rw [hIeq]
-      exact mem_image.mpr ⟨i.1, mem_range.mpr i.2, rfl⟩
+      exact mem_image.mpr ⟨i.val, mem_range.mpr i.isLt, rfl⟩
     have hg_mono : StrictMono g := by
       intro i j hij
       exact add_lt_add_right (nsmul_lt_nsmul_left hdpos hij) _
@@ -495,7 +500,7 @@ lemma isArithProgression_iff_forall_gap_eq {I : Finset G} (hI : 2 ≤ I.card) :
     constructor
     · intro hx
       obtain ⟨j, hj⟩ := exists_fin_of_mem_orderEmb x hx
-      exact ⟨j.1, mem_range.mpr j.2, (hj ▸ hform j.1 j.2).symm⟩
+      exact ⟨j.val, mem_range.mpr j.isLt, (hj ▸ hform j.val j.isLt).symm⟩
     · rintro ⟨k, hk, rfl⟩
       rw [mem_range] at hk
       rw [← hform k hk]
@@ -613,8 +618,8 @@ private lemma isArithProgression_of_card_two_nsmul_eq {A : Finset G}
   set k := A.card
   let a := A.orderEmbOfFin rfl
   let c : Fin (2 * k - 1) → G := fun idx ↦
-    if h : idx.1 < k then a ⟨0, by omega⟩ + a ⟨idx.1, h⟩
-    else a ⟨idx.1 - (k - 1), by omega⟩ + a ⟨k - 1, by omega⟩
+    if h : idx.val < k then a ⟨0, by omega⟩ + a ⟨idx.val, h⟩
+    else a ⟨idx.val - (k - 1), by omega⟩ + a ⟨k - 1, by omega⟩
   have hc_lt : ∀ {n : ℕ} (hn : n < 2 * k - 1) (h : n < k),
       c ⟨n, hn⟩ = a ⟨0, by omega⟩ + a ⟨n, h⟩ := by
     intro n hn h
@@ -630,26 +635,26 @@ private lemma isArithProgression_of_card_two_nsmul_eq {A : Finset G}
   have hc_mem : ∀ idx : Fin (2 * k - 1), c idx ∈ 2 • A := by
     intro idx
     rw [two_nsmul]
-    by_cases h : idx.1 < k
-    · rw [hc_lt idx.2 h]
+    by_cases h : idx.val < k
+    · rw [hc_lt idx.isLt h]
       exact add_mem_add (orderEmbOfFin_mem A rfl _) (orderEmbOfFin_mem A rfl _)
-    · rw [hc_ge idx.2 h]
+    · rw [hc_ge idx.isLt h]
       exact add_mem_add (orderEmbOfFin_mem A rfl _) (orderEmbOfFin_mem A rfl _)
   have hc_mono : StrictMono c := by
     intro i j hij
-    by_cases hi : i.1 < k <;> by_cases hj : j.1 < k
-    · rw [hc_lt i.2 hi, hc_lt j.2 hj]
+    by_cases hi : i.val < k <;> by_cases hj : j.val < k
+    · rw [hc_lt i.isLt hi, hc_lt j.isLt hj]
       exact add_lt_add_right (a.strictMono (Fin.mk_lt_mk.mpr hij)) _
-    · rw [hc_lt i.2 hi, hc_ge j.2 hj]
-      have h1 : a ⟨i.1, hi⟩ ≤ a ⟨k - 1, by omega⟩ :=
+    · rw [hc_lt i.isLt hi, hc_ge j.isLt hj]
+      have h1 : a ⟨i.val, hi⟩ ≤ a ⟨k - 1, by omega⟩ :=
         a.monotone (Fin.mk_le_mk.mpr (by omega))
-      have h2 : a ⟨0, by omega⟩ < a ⟨j.1 - (k - 1), by omega⟩ :=
+      have h2 : a ⟨0, by omega⟩ < a ⟨j.val - (k - 1), by omega⟩ :=
         a.strictMono (Fin.mk_lt_mk.mpr (by omega))
-      calc a ⟨0, by omega⟩ + a ⟨i.1, hi⟩
+      calc a ⟨0, by omega⟩ + a ⟨i.val, hi⟩
           ≤ a ⟨0, by omega⟩ + a ⟨k - 1, by omega⟩ := add_le_add_right h1 _
-        _ < a ⟨j.1 - (k - 1), by omega⟩ + a ⟨k - 1, by omega⟩ := add_lt_add_left h2 _
+        _ < a ⟨j.val - (k - 1), by omega⟩ + a ⟨k - 1, by omega⟩ := add_lt_add_left h2 _
     · exact False.elim (by omega)
-    · rw [hc_ge i.2 hi, hc_ge j.2 hj]
+    · rw [hc_ge i.isLt hi, hc_ge j.isLt hj]
       exact add_lt_add_left (a.strictMono (Fin.mk_lt_mk.mpr (by omega))) _
   have h2k_eq : (2 • A).card = 2 * k - 1 := by omega
   have hc_emb : c = (2 • A).orderEmbOfFin h2k_eq :=
@@ -695,11 +700,11 @@ private lemma isArithProgression_of_card_two_nsmul_eq {A : Finset G}
   have hS_eq : S_shift = S_int :=
     eq_of_subset_of_card_le hS_shift_sub (by rw [hcard_int, hcard_shift])
   let g₁ : Fin k → G := fun j ↦ a ⟨1, by omega⟩ + a j
-  let g₂ : Fin k → G := fun j ↦ c ⟨j.1 + 1, by omega⟩
+  let g₂ : Fin k → G := fun j ↦ c ⟨j.val + 1, by omega⟩
   have hg₁_mem : ∀ j, g₁ j ∈ S_shift := fun j ↦ mem_image.mpr ⟨j, mem_univ j, rfl⟩
   have hg₂_mem : ∀ j, g₂ j ∈ S_shift := fun j ↦ by
     rw [hS_eq]
-    exact mem_image.mpr ⟨⟨j.1 + 1, by omega⟩, mem_Ioc.mpr ⟨Fin.mk_lt_mk.mpr (by omega),
+    exact mem_image.mpr ⟨⟨j.val + 1, by omega⟩, mem_Ioc.mpr ⟨Fin.mk_lt_mk.mpr (by omega),
       Fin.mk_le_mk.mpr (by omega)⟩, rfl⟩
   have hg₁_mono : StrictMono g₁ := fun i j hij ↦ add_lt_add_right (a.strictMono hij) _
   have hg₂_mono : StrictMono g₂ := fun i j hij ↦ hc_mono (Fin.mk_lt_mk.mpr (by omega))

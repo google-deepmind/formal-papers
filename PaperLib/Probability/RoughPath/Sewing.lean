@@ -7,6 +7,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -14,9 +15,9 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 Gubinelli's sewing map $\mathcal{I}\Xi$, superlinear uniqueness under continuous controls,
 convergence of dyadic and vanishing-mesh Riemann partition sums in Banach spaces, full Chasles
-additivity and linearity of $\mathcal{I}\Xi$, Young integration in the regime $\alpha + \beta > 1$
-and consistency with Bochner interval integrals for $C^1$ integrators, and divergence at the
-critical exponent $\theta = 1$.
+additivity and linearity of $\mathcal{I}\Xi$, Euclidean-time `HasSewingBoundOn` sewing and Hölder
+inheritance, Young integration in the regime $\alpha + \beta > 1$ and consistency with Bochner
+interval integrals for $C^1$ integrators, and divergence at the critical exponent $\theta = 1$.
 
 ## Main declarations
 
@@ -25,8 +26,9 @@ critical exponent $\theta = 1$.
   `RoughPath.sewingMap_chordalIncrement` on chordal increments.
 - `RoughPath.eq_of_isOrderedAdditiveOn_of_continuousOn_control`,
   `RoughPath.tendsto_dyadicGermSum_sewingMap`, `RoughPath.tendsto_partitionGermSum_sewingMap`,
-  `RoughPath.isChaslesAdditiveOn_sewingMap`, `RoughPath.sewingMap_linear_comb`: uniqueness, dyadic
-  and vanishing-mesh convergence, remainder bounds, Chasles additivity, and linearity.
+  `RoughPath.isChaslesAdditiveOn_sewingMap`, `RoughPath.sewingMap_linear_comb`,
+  `RoughPath.HasSewingBoundOn`: uniqueness, dyadic and vanishing-mesh convergence, remainder
+  bounds, Chasles additivity, linearity, and Euclidean-time sewing.
 - `RoughPath.youngGerm`, `RoughPath.youngGerm_diag`, `RoughPath.youngIntegral`,
   `RoughPath.youngIntegral_diag`, `RoughPath.youngIntegral_swap`,
   `RoughPath.isChaslesAdditiveOn_youngIntegral`, `RoughPath.norm_youngIntegral_sub_youngGerm_le`,
@@ -47,6 +49,8 @@ critical exponent $\theta = 1$.
 - D. Feyel and A. de La Pradelle, *Curvilinear integrals along enriched paths*,
   Electron. J. Probab. **11** (2006), 860–892.
 - P. K. Friz and M. Hairer, *A Course on Rough Paths*, 2nd ed., Universitext, Springer, 2020.
+* B. L. S. Prakasa Rao, *Minimum $L_1$-norm estimation for fractional Ornstein-Uhlenbeck process
+  driven by a Gaussian process*, arXiv:2208.04366 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,6 +105,27 @@ theorem sewingMap_swap_of_lt (Ξ : ℝ × ℝ → E) {s t : ℝ} (hts : t < s) :
     simp_rw [dyadicGermSum_chordalIncrement]; exact tendsto_const_nhds
   · rw [sewingMap_swap_of_lt _ hts, sewingMap_of_tendsto_of_le hts.le
       (by simp_rw [dyadicGermSum_chordalIncrement]; exact tendsto_const_nhds)]; abel
+
+/-- The sewing map of the zero germ vanishes identically. -/
+@[simp, grind =] theorem sewingMap_zero [T2Space E] (st : ℝ × ℝ) :
+    sewingMap (0 : ℝ × ℝ → E) st = 0 := by
+  have h : chordalIncrement (0 : ℝ → E) = 0 := by ext; simp [chordalIncrement_apply]
+  simpa only [h, chordalIncrement_apply, Pi.zero_apply, sub_self] using
+    sewingMap_chordalIncrement (0 : ℝ → E) st
+
+/-- Congruence of `RoughPath.sewingMap` for germs agreeing on ordered pairs in $[a, b]$. -/
+theorem sewingMap_congr_on {Ξ₁ Ξ₂ : ℝ × ℝ → E} {a b : ℝ}
+    (hΞ : ∀ ⦃s t : ℝ⦄, a ≤ s → s ≤ t → t ≤ b → Ξ₁ (s, t) = Ξ₂ (s, t))
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    sewingMap Ξ₁ (s, t) = sewingMap Ξ₂ (s, t) := by
+  have hsum : (fun n ↦ dyadicGermSum n Ξ₁ (s, t)) = fun n ↦ dyadicGermSum n Ξ₂ (s, t) := by
+    ext n; simp only [dyadicGermSum_apply, partitionGermSum_def]
+    refine Finset.sum_congr rfl fun k _ ↦ hΞ ?_ ?_ ?_
+    · exact hs.trans (dyadicInterpNode_mem_Icc n hst k.castSucc).1
+    · exact monotone_dyadicInterpNode n hst (Fin.castSucc_le_succ k)
+    · exact (dyadicInterpNode_mem_Icc n hst k.succ).2.trans ht
+  classical
+  simp only [sewingMap_def, hst, ↓reduceIte, hsum]
 end SewingMap
 
 section SewingUniquenessAndRefinement
@@ -499,6 +524,329 @@ theorem sewingMap_linear_comb [NormedSpace ℝ E] (c₁ c₂ : ℝ) :
       sewingMap_smul hω hcont hθ hK₁ hcob₁ c₁ hs ht, sewingMap_smul hω hcont hθ hK₂ hcob₂ c₂ hs ht]
 end PairLinearity
 end SewingTimeAndPair
+
+section HasSewingBound
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- Gubinelli's Euclidean-time sewing coboundary bound
+$\|(\delta \Xi)(s, u, t)\| \le K (t - s)^\theta$ across ordered triples
+$a \le s \le u \le t \le b$. -/
+@[expose] def HasSewingBoundOn (Ξ : ℝ × ℝ → E) (a b K θ : ℝ) : Prop :=
+  ∀ ⦃s u t : ℝ⦄, a ≤ s → s ≤ u → u ≤ t → t ≤ b →
+    ‖germCoboundary Ξ (s, u, t)‖ ≤ K * (t - s) ^ θ
+
+/-- Definitional unfolding of `RoughPath.HasSewingBoundOn`. -/
+theorem hasSewingBoundOn_def (Ξ : ℝ × ℝ → E) (a b K θ : ℝ) :
+    HasSewingBoundOn Ξ a b K θ =
+      (∀ ⦃s u t : ℝ⦄, a ≤ s → s ≤ u → u ≤ t → t ≤ b →
+        ‖germCoboundary Ξ (s, u, t)‖ ≤ K * (t - s) ^ θ) := rfl
+
+/-- Characterization of `RoughPath.HasSewingBoundOn` by ordered coboundary bounds. -/
+theorem hasSewingBoundOn_iff {Ξ : ℝ × ℝ → E} {a b K θ : ℝ} :
+    HasSewingBoundOn Ξ a b K θ ↔
+      ∀ ⦃s u t : ℝ⦄, a ≤ s → s ≤ u → u ≤ t → t ≤ b →
+        ‖germCoboundary Ξ (s, u, t)‖ ≤ K * (t - s) ^ θ := Iff.rfl
+
+/-- The zero germ satisfies `RoughPath.HasSewingBoundOn` for every $K \ge 0$. -/
+theorem hasSewingBoundOn_zero {a b K θ : ℝ} (hK : 0 ≤ K) :
+    HasSewingBoundOn (0 : ℝ × ℝ → E) a b K θ := fun s _ t _ hsu hut _ ↦ by
+  simp only [germCoboundary_zero, Pi.zero_apply, norm_zero]
+  exact mul_nonneg hK (Real.rpow_nonneg (sub_nonneg.mpr (hsu.trans hut)) θ)
+
+/-- Closure of `RoughPath.HasSewingBoundOn` under addition of germs. -/
+theorem HasSewingBoundOn.add {Ξ₁ Ξ₂ : ℝ × ℝ → E} {a b K₁ K₂ θ : ℝ}
+    (h₁ : HasSewingBoundOn Ξ₁ a b K₁ θ) (h₂ : HasSewingBoundOn Ξ₂ a b K₂ θ) :
+    HasSewingBoundOn (Ξ₁ + Ξ₂) a b (K₁ + K₂) θ := fun s u t hs hsu hut ht ↦ by
+  rw [germCoboundary_add, Pi.add_apply, add_mul]
+  exact (norm_add_le _ _).trans (add_le_add (h₁ hs hsu hut ht) (h₂ hs hsu hut ht))
+
+/-- Closure of `RoughPath.HasSewingBoundOn` under negation of germs. -/
+theorem HasSewingBoundOn.neg {Ξ : ℝ × ℝ → E} {a b K θ : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) : HasSewingBoundOn (-Ξ) a b K θ :=
+  fun s u t hs hsu hut ht ↦ by
+    rw [germCoboundary_neg, Pi.neg_apply, norm_neg]; exact hΞ hs hsu hut ht
+
+/-- Closure of `RoughPath.HasSewingBoundOn` under subtraction of germs. -/
+theorem HasSewingBoundOn.sub {Ξ₁ Ξ₂ : ℝ × ℝ → E} {a b K₁ K₂ θ : ℝ}
+    (h₁ : HasSewingBoundOn Ξ₁ a b K₁ θ) (h₂ : HasSewingBoundOn Ξ₂ a b K₂ θ) :
+    HasSewingBoundOn (Ξ₁ - Ξ₂) a b (K₁ + K₂) θ := by
+  rw [sub_eq_add_neg]; exact h₁.add h₂.neg
+
+/-- Closure of `RoughPath.HasSewingBoundOn` under real scalar multiplication. -/
+theorem HasSewingBoundOn.smul [NormedSpace ℝ E] {Ξ : ℝ × ℝ → E} {a b K θ : ℝ} (c : ℝ)
+    (hΞ : HasSewingBoundOn Ξ a b K θ) : HasSewingBoundOn (c • Ξ) a b (|c| * K) θ :=
+  fun s u t hs hsu hut ht ↦ by
+    rw [germCoboundary_smul, Pi.smul_apply, norm_smul, Real.norm_eq_abs, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hΞ hs hsu hut ht) (abs_nonneg c)
+
+/-- Congruence of `RoughPath.HasSewingBoundOn` for germs agreeing on ordered pairs in $[a, b]$. -/
+theorem HasSewingBoundOn.congr {Ξ₁ Ξ₂ : ℝ × ℝ → E} {a b K θ : ℝ}
+    (h₁ : HasSewingBoundOn Ξ₁ a b K θ)
+    (hΞ : ∀ ⦃s t : ℝ⦄, a ≤ s → s ≤ t → t ≤ b → Ξ₁ (s, t) = Ξ₂ (s, t)) :
+    HasSewingBoundOn Ξ₂ a b K θ := fun s u t hs hsu hut ht ↦ by
+  rw [germCoboundary_apply, ← hΞ hs (hsu.trans hut) ht, ← hΞ hs hsu (hut.trans ht),
+    ← hΞ (hs.trans hsu) hut ht]
+  exact h₁ hs hsu hut ht
+
+/-- Under `HasSewingBoundOn` with $\theta > 0$, $\Xi$ vanishes on the diagonal of $[a, b]$. -/
+theorem HasSewingBoundOn.diag_eq_zero {Ξ : ℝ × ℝ → E} {a b K θ : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) (hθ : 0 < θ) {s : ℝ} (hs : a ≤ s) (hsb : s ≤ b) :
+    Ξ (s, s) = 0 := by
+  have h := hΞ hs le_rfl le_rfl hsb
+  rwa [germCoboundary_apply, sub_self, zero_sub, norm_neg, sub_self, Real.zero_rpow hθ.ne',
+    mul_zero, norm_le_zero_iff] at h
+
+/-- On any nondegenerate subinterval $a \le s < t \le b$, `HasSewingBoundOn` forces $K \ge 0$. -/
+theorem HasSewingBoundOn.nonneg_const_of_lt {Ξ : ℝ × ℝ → E} {a b K θ s t : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) (hs : a ≤ s) (hst : s < t) (ht : t ≤ b) : 0 ≤ K :=
+  nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hΞ hs le_rfl hst.le ht))
+    (Real.rpow_pos_of_pos (sub_pos.mpr hst) θ)
+
+/-- Bridge from `HasSewingBoundOn` to the `timeControl` coboundary bound on $[a, b]$. -/
+theorem HasSewingBoundOn.to_timeControl {Ξ : ℝ × ℝ → E} {a b K θ : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) :
+    ∀ ⦃s u t : ℝ⦄, s ∈ Set.Icc a b → u ∈ Set.Icc a b → t ∈ Set.Icc a b → s ≤ u → u ≤ t →
+      ‖germCoboundary Ξ (s, u, t)‖ ≤ K * (timeControl (s, t) : ℝ) ^ θ := by
+  intro s u t hs _ ht hsu hut
+  rw [timeControl_of_le (hsu.trans hut)]
+  exact hΞ hs.1 hsu hut ht.2
+
+/-- Geometric decay of consecutive dyadic germ sums under `HasSewingBoundOn`. -/
+theorem HasSewingBoundOn.norm_dyadicGermSum_sub_succ_le {Ξ : ℝ × ℝ → E} {a b K θ : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b)
+    (n : ℕ) :
+    ‖dyadicGermSum n Ξ (s, t) - dyadicGermSum (n + 1) Ξ (s, t)‖ ≤
+      K * (t - s) ^ θ * ((2 : ℝ) ^ (1 - θ)) ^ n :=
+  RoughPath.norm_dyadicGermSum_sub_succ_le (convex_Icc a b)
+    (fun _ _ _ hu _ hw huv hvw ↦ hΞ hu.1 huv hvw hw.2)
+    ⟨hs, hst.trans ht⟩ ⟨hs.trans hst, ht⟩ hst n
+
+/-- Under `HasSewingBoundOn` with $\theta > 1$, dyadic germ sums form a Cauchy sequence. -/
+theorem HasSewingBoundOn.cauchySeq_dyadicGermSum {Ξ : ℝ × ℝ → E} {a b K θ : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) (hθ : 1 < θ) {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t)
+    (ht : t ≤ b) : CauchySeq (fun n ↦ dyadicGermSum n Ξ (s, t)) :=
+  cauchySeq_dyadicGermSum_of_rpow_sub_le (convex_Icc a b)
+    (fun _ _ _ hu _ hw huv hvw ↦ hΞ hu.1 huv hvw hw.2)
+    ⟨hs, hst.trans ht⟩ ⟨hs.trans hst, ht⟩ hst hθ
+
+/-- Any ordered-additive map on $[a, b]$ satisfying a superlinear bound
+$\|\Xi(s, t)\| \le C (t - s)^\theta$ ($\theta > 1$) vanishes on ordered pairs in $[a, b]$. -/
+theorem eq_zero_of_isOrderedAdditiveOn_of_norm_rpow_le {Ξ : ℝ × ℝ → E} {a b C θ : ℝ}
+    (hΞ : IsOrderedAdditiveOn Ξ (Set.Icc a b)) (hθ : 1 < θ)
+    (hbound : ∀ ⦃s t : ℝ⦄, a ≤ s → s ≤ t → t ≤ b → ‖Ξ (s, t)‖ ≤ C * (t - s) ^ θ)
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) : Ξ (s, t) = 0 := by
+  rcases hst.eq_or_lt with rfl | hst_lt
+  · exact hΞ.diag_eq_zero ⟨hs, ht⟩
+  · have h := eq_of_isOrderedAdditiveOn_of_continuousOn_control (C₁ := C) (C₂ := 0) (Ξ := 0)
+      (isControlOn_timeControl (Set.Icc a b))
+      continuous_timeControl.continuousOn hθ hΞ (isOrderedAdditiveOn_chordalIncrement 0 _)
+      (fun u v hu hv huv ↦ ?_) (fun u v hu hv huv ↦ ?_) ⟨hs, hst.trans ht⟩ ⟨hs.trans hst, ht⟩ hst
+    · simpa only [chordalIncrement_apply, Pi.zero_apply, sub_zero] using h
+    · rw [timeControl_of_le huv, Pi.zero_apply, sub_zero]
+      exact hbound hu.1 huv hv.2
+    · simp only [chordalIncrement_apply, Pi.zero_apply, sub_zero, norm_zero]
+      exact mul_nonneg le_rfl (Real.rpow_nonneg (NNReal.coe_nonneg _) θ)
+
+section Complete
+variable [CompleteSpace E]
+
+/-- Convergence of dyadic germ sums to `RoughPath.sewingMap` under `HasSewingBoundOn`. -/
+theorem HasSewingBoundOn.tendsto_dyadicGermSum_sewingMap {Ξ : ℝ × ℝ → E} {a b K θ : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) (hθ : 1 < θ) {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t)
+    (ht : t ≤ b) :
+    Filter.Tendsto (fun n ↦ dyadicGermSum n Ξ (s, t)) Filter.atTop (𝓝 (sewingMap Ξ (s, t))) := by
+  obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete (hΞ.cauchySeq_dyadicGermSum hθ hs hst ht)
+  rwa [← sewingMap_of_tendsto_of_le hst hL] at hL
+
+/-- Superlinear remainder bound under `HasSewingBoundOn` for $\theta > 1$. -/
+theorem HasSewingBoundOn.norm_sewingMap_sub_le {Ξ : ℝ × ℝ → E} {a b K θ : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) (hθ : 1 < θ) {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t)
+    (ht : t ≤ b) :
+    ‖sewingMap Ξ (s, t) - Ξ (s, t)‖ ≤ K / (1 - (2 : ℝ) ^ (1 - θ)) * (t - s) ^ θ := by
+  rcases hst.eq_or_lt with rfl | hst_lt
+  · have hdiag : Ξ (s, s) = 0 := hΞ.diag_eq_zero (zero_lt_one.trans hθ) hs ht
+    have htend : Filter.Tendsto (fun n ↦ dyadicGermSum n Ξ (s, s)) Filter.atTop (𝓝 0) := by
+      have h0 : (fun n ↦ dyadicGermSum n Ξ (s, s)) = fun _ ↦ 0 := by
+        ext n; simp [dyadicGermSum_apply, partitionGermSum_def, dyadicInterpNode_apply, hdiag]
+      rw [h0]; exact tendsto_const_nhds
+    rw [sewingMap_of_tendsto_of_le le_rfl htend, hdiag, sub_self, norm_zero, sub_self,
+      Real.zero_rpow (by linarith), mul_zero]
+  · have hK : 0 ≤ K := hΞ.nonneg_const_of_lt hs hst_lt ht
+    exact RoughPath.norm_sewingMap_sub_le hθ hK
+      (fun _ _ _ hu _ hw huv hvw ↦ hΞ hu.1 huv hvw hw.2)
+      ⟨hs, hst.trans ht⟩ ⟨hs.trans hst, ht⟩ hst
+
+/-- Diagonal vanishing of `RoughPath.sewingMap` under `HasSewingBoundOn`. -/
+theorem HasSewingBoundOn.sewingMap_diag {Ξ : ℝ × ℝ → E} {a b K θ : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) (hθ : 1 < θ) {s : ℝ} (hs : a ≤ s) (hsb : s ≤ b) :
+    sewingMap Ξ (s, s) = 0 := by
+  have h := hΞ.norm_sewingMap_sub_le hθ hs le_rfl hsb
+  rwa [hΞ.diag_eq_zero (zero_lt_one.trans hθ) hs hsb, sub_zero, sub_self,
+    Real.zero_rpow (by positivity), mul_zero, norm_le_zero_iff] at h
+
+/-- Ordered Chasles additivity of `RoughPath.sewingMap` under `HasSewingBoundOn`. -/
+theorem HasSewingBoundOn.isOrderedAdditiveOn_sewingMap {Ξ : ℝ × ℝ → E} {a b K θ : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) (hθ : 1 < θ) :
+    IsOrderedAdditiveOn (sewingMap Ξ) (Set.Icc a b) := by
+  intro s u t hs hu ht hsu hut
+  rcases (hsu.trans hut).eq_or_lt with hst_eq | hst_lt
+  · have hsu_eq : s = u := le_antisymm hsu (hst_eq ▸ hut)
+    have hut_eq : u = t := le_antisymm hut (hst_eq ▸ hsu)
+    subst hsu_eq; subst hut_eq
+    rw [hΞ.sewingMap_diag hθ hs.1 hs.2, add_zero]
+  · have hK : 0 ≤ K := hΞ.nonneg_const_of_lt hs.1 hst_lt ht.2
+    exact RoughPath.isOrderedAdditiveOn_sewingMap (isControlOn_timeControl (Set.Icc a b))
+      continuous_timeControl.continuousOn hθ hK hΞ.to_timeControl hs hu ht hsu hut
+
+/-- Full Chasles additivity of `RoughPath.sewingMap` under `HasSewingBoundOn`. -/
+theorem HasSewingBoundOn.isChaslesAdditiveOn_sewingMap {Ξ : ℝ × ℝ → E} {a b K θ : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) (hθ : 1 < θ) :
+    IsChaslesAdditiveOn (sewingMap Ξ) (Set.Icc a b) := by
+  refine isChaslesAdditiveOn_iff_isOrderedAdditiveOn_and_swap.mpr
+    ⟨hΞ.isOrderedAdditiveOn_sewingMap hθ, fun s hs t ht ↦ ?_⟩
+  rcases lt_trichotomy s t with hst | rfl | hts
+  · exact sewingMap_swap_of_lt Ξ hst
+  · simp [hΞ.sewingMap_diag hθ hs.1 hs.2]
+  · rw [sewingMap_swap_of_lt Ξ hts, neg_neg]
+
+/-- Additivity of `RoughPath.sewingMap` under `HasSewingBoundOn` (allowing distinct exponents
+$\theta_1, \theta_2 > 1$). -/
+theorem HasSewingBoundOn.sewingMap_add {Ξ₁ Ξ₂ : ℝ × ℝ → E} {a b K₁ K₂ θ₁ θ₂ : ℝ}
+    (h₁ : HasSewingBoundOn Ξ₁ a b K₁ θ₁) (hθ₁ : 1 < θ₁)
+    (h₂ : HasSewingBoundOn Ξ₂ a b K₂ θ₂) (hθ₂ : 1 < θ₂)
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    sewingMap (Ξ₁ + Ξ₂) (s, t) = sewingMap Ξ₁ (s, t) + sewingMap Ξ₂ (s, t) := by
+  have ht12 : Filter.Tendsto (fun n ↦ dyadicGermSum n (Ξ₁ + Ξ₂) (s, t)) Filter.atTop
+      (𝓝 (sewingMap Ξ₁ (s, t) + sewingMap Ξ₂ (s, t))) := by
+    simpa only [dyadicGermSum_add] using
+      (h₁.tendsto_dyadicGermSum_sewingMap hθ₁ hs hst ht).add
+        (h₂.tendsto_dyadicGermSum_sewingMap hθ₂ hs hst ht)
+  exact sewingMap_of_tendsto_of_le hst ht12
+
+/-- Subtraction linearity of `RoughPath.sewingMap` under `HasSewingBoundOn` (allowing distinct
+exponents $\theta_1, \theta_2 > 1$). -/
+theorem HasSewingBoundOn.sewingMap_sub {Ξ₁ Ξ₂ : ℝ × ℝ → E} {a b K₁ K₂ θ₁ θ₂ : ℝ}
+    (h₁ : HasSewingBoundOn Ξ₁ a b K₁ θ₁) (hθ₁ : 1 < θ₁)
+    (h₂ : HasSewingBoundOn Ξ₂ a b K₂ θ₂) (hθ₂ : 1 < θ₂)
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    sewingMap (Ξ₁ - Ξ₂) (s, t) = sewingMap Ξ₁ (s, t) - sewingMap Ξ₂ (s, t) := by
+  have ht12 : Filter.Tendsto (fun n ↦ dyadicGermSum n (Ξ₁ - Ξ₂) (s, t)) Filter.atTop
+      (𝓝 (sewingMap Ξ₁ (s, t) - sewingMap Ξ₂ (s, t))) := by
+    simpa only [dyadicGermSum_sub] using
+      (h₁.tendsto_dyadicGermSum_sewingMap hθ₁ hs hst ht).sub
+        (h₂.tendsto_dyadicGermSum_sewingMap hθ₂ hs hst ht)
+  exact sewingMap_of_tendsto_of_le hst ht12
+
+/-- Scalar linearity of `RoughPath.sewingMap` under `HasSewingBoundOn`. -/
+theorem HasSewingBoundOn.sewingMap_smul [NormedSpace ℝ E] (c : ℝ) {Ξ : ℝ × ℝ → E}
+    {a b K θ : ℝ} (hΞ : HasSewingBoundOn Ξ a b K θ) (hθ : 1 < θ)
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    sewingMap (c • Ξ) (s, t) = c • sewingMap Ξ (s, t) := by
+  have htc : Filter.Tendsto (fun n ↦ dyadicGermSum n (c • Ξ) (s, t)) Filter.atTop
+      (𝓝 (c • sewingMap Ξ (s, t))) := by
+    simpa only [dyadicGermSum_smul] using
+      (hΞ.tendsto_dyadicGermSum_sewingMap hθ hs hst ht).const_smul c
+  exact sewingMap_of_tendsto_of_le hst htc
+
+/-- Uniqueness characterization of `RoughPath.sewingMap` under `HasSewingBoundOn` for ordered
+approximations at possibly different superlinear exponents $\theta, \theta' > 1$. -/
+theorem HasSewingBoundOn.eq_sewingMap_of_isOrderedAdditiveOn_of_sub_rpow_le {Ξ I : ℝ × ℝ → E}
+    {a b K θ C' θ' : ℝ} (hΞ : HasSewingBoundOn Ξ a b K θ) (hθ : 1 < θ)
+    (hI : IsOrderedAdditiveOn I (Set.Icc a b)) (hθ' : 1 < θ')
+    (hIb : ∀ ⦃s t : ℝ⦄, a ≤ s → s ≤ t → t ≤ b → ‖I (s, t) - Ξ (s, t)‖ ≤ C' * (t - s) ^ θ')
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    I (s, t) = sewingMap Ξ (s, t) := by
+  rcases (hs.trans (hst.trans ht)).eq_or_lt with hab_eq | hab_lt
+  · obtain rfl : s = t := by linarith
+    rw [hI.diag_eq_zero ⟨hs, ht⟩, hΞ.sewingMap_diag hθ hs ht]
+  · set θm := min θ θ'
+    have hθm : 1 < θm := lt_min hθ hθ'
+    have hK : 0 ≤ K := hΞ.nonneg_const_of_lt le_rfl hab_lt le_rfl
+    have hC' : 0 ≤ C' := nonneg_of_mul_nonneg_left
+      ((norm_nonneg _).trans (hIb le_rfl hab_lt.le le_rfl))
+      (Real.rpow_pos_of_pos (sub_pos.mpr hab_lt) θ')
+    set C1 := K / (1 - (2 : ℝ) ^ (1 - θ))
+    have hC1 : 0 ≤ C1 := div_nonneg hK
+      (sub_pos.mpr (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith))).le
+    set L := b - a
+    have h_scale : ∀ {x y γ : ℝ}, a ≤ x → x ≤ y → y ≤ b → θm ≤ γ →
+        (y - x) ^ γ ≤ L ^ (γ - θm) * (y - x) ^ θm := fun {x y γ} hx hxy hy hγ ↦
+      hxy.eq_or_lt.elim
+        (fun h ↦ by subst h; simp [Real.zero_rpow (by linarith : γ ≠ 0),
+          Real.zero_rpow (by linarith : θm ≠ 0)])
+        fun hxy_lt ↦ by
+          have hyx_pos : 0 < y - x := sub_pos.mpr hxy_lt
+          calc (y - x) ^ γ = (y - x) ^ (γ - θm) * (y - x) ^ θm := by
+                rw [← Real.rpow_add hyx_pos]; congr 1; ring
+            _ ≤ L ^ (γ - θm) * (y - x) ^ θm := mul_le_mul_of_nonneg_right
+                (Real.rpow_le_rpow hyx_pos.le (by simp only [L]; linarith) (sub_nonneg.mpr hγ))
+                (Real.rpow_nonneg hyx_pos.le θm)
+    refine sub_eq_zero.mp (eq_zero_of_isOrderedAdditiveOn_of_norm_rpow_le
+      (C := C' * L ^ (θ' - θm) + C1 * L ^ (θ - θm))
+      (hI.sub (hΞ.isOrderedAdditiveOn_sewingMap hθ)) hθm (fun x y hx hxy hy ↦ ?_) hs hst ht)
+    have hdecomp : (I - sewingMap Ξ) (x, y) =
+        (I (x, y) - Ξ (x, y)) - (sewingMap Ξ (x, y) - Ξ (x, y)) := by
+      simp only [Pi.sub_apply]; abel
+    calc ‖(I - sewingMap Ξ) (x, y)‖
+        ≤ ‖I (x, y) - Ξ (x, y)‖ + ‖sewingMap Ξ (x, y) - Ξ (x, y)‖ := by
+          rw [hdecomp]; exact norm_sub_le _ _
+      _ ≤ C' * (y - x) ^ θ' + C1 * (y - x) ^ θ :=
+          add_le_add (hIb hx hxy hy) (hΞ.norm_sewingMap_sub_le hθ hx hxy hy)
+      _ ≤ C' * (L ^ (θ' - θm) * (y - x) ^ θm) + C1 * (L ^ (θ - θm) * (y - x) ^ θm) :=
+          add_le_add (mul_le_mul_of_nonneg_left (h_scale hx hxy hy (min_le_right θ θ')) hC')
+            (mul_le_mul_of_nonneg_left (h_scale hx hxy hy (min_le_left θ θ')) hC1)
+      _ = (C' * L ^ (θ' - θm) + C1 * L ^ (θ - θm)) * (y - x) ^ θm := by ring
+
+/-- $\alpha$-Hölder bound inheritance for `RoughPath.sewingMap` under `HasSewingBoundOn`. -/
+theorem HasSewingBoundOn.norm_sewingMap_le_of_holder {Ξ : ℝ × ℝ → E} {a b K θ C₀ α : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) (hθ : 1 < θ)
+    (hΞ_holder : ∀ ⦃s t : ℝ⦄, a ≤ s → s ≤ t → t ≤ b → ‖Ξ (s, t)‖ ≤ C₀ * (t - s) ^ α)
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    ‖sewingMap Ξ (s, t)‖ ≤ C₀ * (t - s) ^ α + K / (1 - (2 : ℝ) ^ (1 - θ)) * (t - s) ^ θ := by
+  have hdecomp : sewingMap Ξ (s, t) = Ξ (s, t) + (sewingMap Ξ (s, t) - Ξ (s, t)) := by abel
+  calc ‖sewingMap Ξ (s, t)‖
+      = ‖Ξ (s, t) + (sewingMap Ξ (s, t) - Ξ (s, t))‖ := congrArg norm hdecomp
+    _ ≤ ‖Ξ (s, t)‖ + ‖sewingMap Ξ (s, t) - Ξ (s, t)‖ := norm_add_le _ _
+    _ ≤ C₀ * (t - s) ^ α + K / (1 - (2 : ℝ) ^ (1 - θ)) * (t - s) ^ θ :=
+        add_le_add (hΞ_holder hs hst ht) (hΞ.norm_sewingMap_sub_le hθ hs hst ht)
+
+/-- Continuity of the sewn primitive $t \mapsto \mathcal{I}\Xi(a, t)$ on $[a, b]$ under
+`HasSewingBoundOn` and a two-point $\alpha$-Hölder bound ($\alpha > 0$) on $\Xi$. -/
+theorem HasSewingBoundOn.continuousOn_sewingMap_right {Ξ : ℝ × ℝ → E} {a b K θ C₀ α : ℝ}
+    (hΞ : HasSewingBoundOn Ξ a b K θ) (hθ : 1 < θ) (hα : 0 < α)
+    (hΞ_holder : ∀ ⦃s t : ℝ⦄, a ≤ s → s ≤ t → t ≤ b → ‖Ξ (s, t)‖ ≤ C₀ * (t - s) ^ α) :
+    ContinuousOn (fun t ↦ sewingMap Ξ (a, t)) (Set.Icc a b) := by
+  rcases lt_or_ge b a with hba | hab
+  · rw [Set.Icc_eq_empty_of_lt hba]; exact continuousOn_empty _
+  rcases hab.eq_or_lt with rfl | hab_lt
+  · rw [Set.Icc_self]; exact continuousOn_singleton _ _
+  have hC₀_nn : 0 ≤ C₀ := nonneg_of_mul_nonneg_left
+    ((norm_nonneg _).trans (hΞ_holder le_rfl hab_lt.le le_rfl))
+    (Real.rpow_pos_of_pos (sub_pos.mpr hab_lt) α)
+  set C1 := K / (1 - (2 : ℝ) ^ (1 - θ))
+  have hC1_nn : 0 ≤ C1 := div_nonneg (hΞ.nonneg_const_of_lt le_rfl hab_lt le_rfl)
+    (sub_pos.mpr (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith))).le
+  have hadd := hΞ.isOrderedAdditiveOn_sewingMap hθ
+  have hinc : ∀ x ∈ Set.Icc a b, ∀ y ∈ Set.Icc a b,
+      dist (sewingMap Ξ (a, y)) (sewingMap Ξ (a, x)) ≤ C₀ * |y - x| ^ α + C1 * |y - x| ^ θ := by
+    intro x hx y hy; wlog hxy : x ≤ y generalizing x y
+    · rw [dist_comm, abs_sub_comm]; exact this y hy x hx (le_of_not_ge hxy)
+    rw [dist_eq_norm, sub_eq_of_eq_add' (hadd ⟨le_rfl, hab⟩ hx hy hx.1 hxy),
+      abs_of_nonneg (sub_nonneg.mpr hxy)]
+    exact hΞ.norm_sewingMap_le_of_holder hθ hΞ_holder hx.1 hxy hy.2
+  rw [Metric.continuousOn_iff]; intro x hx ε hε
+  have hcont : Continuous (fun δ : ℝ ↦ C₀ * |δ| ^ α + C1 * |δ| ^ θ) :=
+    ((continuous_abs.rpow_const (fun _ ↦ Or.inr hα.le)).const_mul C₀).add
+      ((continuous_abs.rpow_const (fun _ ↦ Or.inr (zero_le_one.trans hθ.le))).const_mul C1)
+  have htend : Filter.Tendsto (fun δ : ℝ ↦ C₀ * |δ| ^ α + C1 * |δ| ^ θ) (𝓝 0) (𝓝 0) := by
+    simpa [Real.zero_rpow hα.ne', Real.zero_rpow (zero_lt_one.trans hθ).ne'] using hcont.tendsto 0
+  obtain ⟨δ, hδ_pos, hδ⟩ := Metric.tendsto_nhds_nhds.mp htend ε hε
+  refine ⟨δ, hδ_pos, fun y hy hxy ↦ lt_of_le_of_lt (hinc x hx y hy) ?_⟩
+  have hd := hδ (by simpa [Real.dist_eq] using hxy)
+  rwa [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at hd
+
+end Complete
+end HasSewingBound
 
 section YoungIntegration
 variable {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]

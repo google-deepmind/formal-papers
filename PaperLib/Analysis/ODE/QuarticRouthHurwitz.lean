@@ -62,6 +62,12 @@ sharpness witnesses isolating every inequality:
   `Matrix.isHurwitzStable_fin_four_iff_minimal`.
 * `Matrix.exists_isHurwitzStable_fin_four_witnesses`,
   `Matrix.exists_not_isHurwitzStable_fin_four_sharpness`.
+
+## References
+
+* Benjamín A. Itzá-Ortiz, Raúl Villafuerte-Segura, Eduardo Alvarado-Santos, *Delay-dependent and
+  delay-independent stability of Cournot duopoly model with tax evasion and time-delay*,
+  arXiv:2103.02719 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

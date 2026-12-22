@@ -29,6 +29,11 @@ requirements `p : J → ℕ` are integers, under standard Lean axioms:
 
 - `PreemptiveScheduling.exists_onlyIntegerPreemptions_le_of_feasible`.
 - `PreemptiveScheduling.exists_isOptimalPreemptiveSchedule_onlyIntegerPreemptions`.
+
+## References
+
+* Artem Fomin, Boris Goldengorin, *An efficient model for the preemptive single machine
+  scheduling of equal-length jobs*, arXiv:2012.08152 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

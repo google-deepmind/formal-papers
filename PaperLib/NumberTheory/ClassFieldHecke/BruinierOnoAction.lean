@@ -242,7 +242,7 @@ private lemma eta_add_int_sq (k : ℤ) (z : ℂ) :
   have he : Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (z + (k : ℂ)) / 24) ^ 2 =
       Complex.exp ((Real.pi : ℂ) * Complex.I * (k : ℂ) / 6) *
         Complex.exp (2 * (Real.pi : ℂ) * Complex.I * z / 24) ^ 2 := by
-    simp only [← Complex.exp_nat_mul, ← Complex.exp_add]
+    simp only [← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1; push_cast; ring
   rw [TauCeti.ModularForm.eta_eq_exp_mul_tprod, TauCeti.ModularForm.eta_eq_exp_mul_tprod, hq,
     mul_pow, mul_pow, he]
@@ -869,11 +869,11 @@ theorem bruinierOnoP_smul_cuspMat2 (τ : ℍ) :
 /-- Well-defined evaluation of `bruinierOnoP` on the $\Gamma_0(6)$-class set
 `BruinierOnoClassSet n`. -/
 noncomputable def bruinierOnoPClass {n : ℕ} (hn : 1 ≤ n) : BruinierOnoClassSet n → ℂ :=
-  Quotient.lift (fun Q : BruinierOnoForm n ↦ bruinierOnoP (Q.2.root hn))
+  Quotient.lift (fun Q : BruinierOnoForm n ↦ bruinierOnoP (Q.property.root hn))
     (fun Q₁ Q₂ ⟨γ, hγ, h⟩ ↦ by
-      have hroot : Q₂.2.root hn = γ • Q₁.2.root hn := by
-        have h1 := Q₁.2.root_smul_gamma0 hn hγ
-        have h2 : (Q₁.2.of_gamma0 hn hγ).root hn = Q₂.2.root hn := by
+      have hroot : Q₂.property.root hn = γ • Q₁.property.root hn := by
+        have h1 := Q₁.property.root_smul_gamma0 hn hγ
+        have h2 : (Q₁.property.of_gamma0 hn hγ).root hn = Q₂.property.root hn := by
           have : NeZero (24 * n - 1) := ⟨by omega⟩
           rw [IsBruinierOnoForm.root_eq, IsBruinierOnoForm.root_eq]
           exact congrArg BinaryQuadraticForm.root (Subtype.ext h)
@@ -881,7 +881,7 @@ noncomputable def bruinierOnoPClass {n : ℕ} (hn : 1 ≤ n) : BruinierOnoClassS
       rw [hroot, bruinierOnoP_smul_gamma0 hγ])
 
 @[simp, grind =] theorem bruinierOnoPClass_mk {n : ℕ} (hn : 1 ≤ n) (Q : BruinierOnoForm n) :
-    bruinierOnoPClass hn ⟦Q⟧ = bruinierOnoP (Q.2.root hn) := by
+    bruinierOnoPClass hn ⟦Q⟧ = bruinierOnoP (Q.property.root hn) := by
   rfl
 
 end MaassRaisedP
@@ -1072,14 +1072,14 @@ private lemma bruinierOnoDenom_eq_qParam_mul_denBall (τ : ℍ) :
     bruinierOnoDenom τ = 𝕢 (1 : ℝ) (τ : ℂ) * bruinierOnoDenBall (𝕢 (1 : ℝ) (τ : ℂ)) := by
   have hq : ∀ m : ℕ, Complex.exp (2 * (Real.pi : ℂ) * Complex.I * ((m : ℂ) * (τ : ℂ))) =
       (𝕢 (1 : ℝ) (τ : ℂ)) ^ m := fun m ↦ by
-    rw [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← Complex.exp_nat_mul]
+    rw [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← Complex.exp_natCast_mul]
     congr 1; ring
   have hexp : Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (τ : ℂ) / 24) ^ 2 *
       Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (2 * (τ : ℂ)) / 24) ^ 2 *
       Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (3 * (τ : ℂ)) / 24) ^ 2 *
       Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (6 * (τ : ℂ)) / 24) ^ 2 =
       𝕢 (1 : ℝ) (τ : ℂ) := by
-    simp only [← Complex.exp_nat_mul, ← Complex.exp_add, Function.Periodic.qParam,
+    simp only [← Complex.exp_natCast_mul, ← Complex.exp_add, Function.Periodic.qParam,
       Complex.ofReal_one, div_one]
     congr 1; push_cast; ring
   rw [bruinierOnoDenom, bruinierOnoDenBall,
@@ -1111,7 +1111,7 @@ private lemma hasSum_E2_scale (m : ℕ) (hm : 0 < m) (τ : ℍ) :
   · refine hE.congr_fun fun k ↦ ?_
     have hq : 𝕢 (1 : ℝ) ((scaleUpperHalfPlane m hm τ : ℍ) : ℂ) = 𝕢 (1 : ℝ) (τ : ℂ) ^ m := by
       rw [coe_scaleUpperHalfPlane, Function.Periodic.qParam, Function.Periodic.qParam,
-        Complex.ofReal_one, div_one, ← Complex.exp_nat_mul]
+        Complex.ofReal_one, div_one, ← Complex.exp_natCast_mul]
       congr 1; ring
     simp only [Function.comp_apply, dvd_mul_right, ite_true, Nat.mul_div_right _ hm, hq, pow_mul]
 private lemma hasSum_bruinierOnoNum (τ : ℍ) :
@@ -1275,7 +1275,7 @@ private lemma iteratedDeriv_bruinierOnoQuotBall_zero (n : ℕ) :
         Ns.coeff k := fun k ↦ by
     have han := differentiableOn_cuspFunction_bruinierOnoNum.analyticAt
       (Metric.ball_mem_nhds 0 zero_lt_one)
-    have huniq := TauCeti.UpperHalfPlane.qExpansion_coeff_unique one_pos han
+    have huniq := UpperHalfPlane.qExpansion_coeff_unique one_pos han
       (fun τ ↦ by simpa [smul_eq_mul] using hasSum_bruinierOnoNum τ) k
     rw [UpperHalfPlane.qExpansion_coeff] at huniq
     simpa [Ns, bruinierOnoNumIntSeries, div_eq_mul_inv, mul_comm] using huniq.symm

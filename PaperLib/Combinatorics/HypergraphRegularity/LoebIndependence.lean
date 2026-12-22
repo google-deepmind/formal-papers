@@ -6,6 +6,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import PaperLib.Combinatorics.HypergraphRegularity.LoebFubini
 
 /-!
 # Conditional Independence in Loeb Product Spaces
@@ -20,7 +21,7 @@ finitely many bounded `coordSigma (S i)`-measurable functions `g i` with `¬ (e 
 * `HypergraphRegularity.Loeb.unitCondExp`: `[0, 1]`-clamped version of
   `(loebMeasure hN)[f | lowerSigma e]`.
 * `HypergraphRegularity.Loeb.integral_mul_prod_eq_condExp`: conditional independence under the
-  Loeb measure.
+  Loeb measure, factored onto `LoebProduct.loeb_integral_mul_eq_condExp_mul_of_measurePreserving`.
 -/
 
 open Set Finset Filter MeasureTheory
@@ -110,12 +111,6 @@ theorem abs_prod_sub_prod_le {ι : Type*} (I : Finset ι) (a b : ι → ℝ)
             (mul_le_mul hbx hih (abs_nonneg _) zero_le_one)
       _ = |a x - b x| + ∑ i ∈ s, |a i - b i| := by ring
 
-end
-
-/-! ### Section 2: Conditional Independence Theorem -/
-
-public section
-
 /-- Finite maximizing-slice lemma: averaging an `e`-dependent function over an intersection of
 `S i`-dependent sets is bounded in absolute value by averaging over an intersection of
 `(S i ∩ e)`-dependent sets. -/
@@ -131,7 +126,7 @@ lemma fin_max_slice_abs_le {k n : ℕ} (hn : 0 < n) (e : Finset (Fin k))
   classical
   let R : Finset (Fin k) := Finset.univ \ e
   let eSplit : (Fin k → Fin n) ≃ (e → Fin n) × (R → Fin n) :=
-    { toFun := fun x ↦ (fun j ↦ x j.1, fun j ↦ x j.1)
+    { toFun := fun x ↦ (fun j ↦ x j.val, fun j ↦ x j.val)
       invFun := fun ⟨y, z⟩ j ↦
         if hj : j ∈ e then y ⟨j, hj⟩
         else z ⟨j, Finset.mem_sdiff.mpr ⟨Finset.mem_univ j, hj⟩⟩
@@ -193,6 +188,177 @@ lemma fin_max_slice_abs_le {k n : ℕ} (hn : 0 < n) (e : Finset (Fin k))
       _ ≤ ∑ _z : R → Fin n, |Φ z₀| := Finset.sum_le_sum fun z _ ↦ hz₀ z (Finset.mem_univ z)
       _ = (Fintype.card (R → Fin n) : ℝ) * |Φ z₀| := by simp [Finset.sum_const, nsmul_eq_mul]
 
+end
+
+/-! ### Section 2: Bridge to `LoebProduct.FullSpace` and Conditional Independence -/
+
+private lemma ultraFilter_le_atTop : (ultraFilter : Filter ℕ) ≤ Filter.atTop :=
+  Filter.hyperfilter_le_cofinite.trans_eq Nat.cofinite_eq_atTop
+
+private abbrev loebV (k : ℕ) (N : ℕ → ℕ) : ℕ → Fin k → Type := fun n _ ↦ Fin (N n)
+
+private def toUltraSpace {k : ℕ} {N : ℕ → ℕ}
+    (ω : LoebProduct.FullSpace (loebV k N) ultraFilter) : UltraSpace k N :=
+  ultraMk (fun n i ↦ ω.atStage n ⟨i, Finset.mem_univ i⟩)
+
+private lemma toUltraSpace_preimage_internalSet {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n, 0 < N n)
+    {S : Finset (Fin k)} {A : ∀ n, Set (Fin k → Fin (N n))} (hA : ∀ n, IsDep S (A n)) :
+    toUltraSpace ⁻¹' internalSet A =
+      LoebProduct.projFull (loebV k N) ultraFilter S ⁻¹'
+        LoebProduct.intSet (loebV k N) ultraFilter S
+          (fun n ↦ {t | (fun i ↦ if hi : i ∈ S then t ⟨i, hi⟩ else ⟨0, hN n⟩) ∈ A n}) := by
+  ext ω
+  simp only [Set.mem_preimage, toUltraSpace, ultraMk_mem_internalSet,
+    LoebProduct.mem_intSet, LoebProduct.projFull_atStage, LoebProduct.projCoord, Set.mem_ofPred_eq]
+  refine eventually_congr (Eventually.of_forall fun n ↦ ?_)
+  apply hA n
+  intro i hi
+  simp [hi]
+
+private lemma toUltraSpace_preimage_internalSet_univ {k : ℕ} {N : ℕ → ℕ}
+    (A : ∀ n, Set (Fin k → Fin (N n))) :
+    toUltraSpace ⁻¹' internalSet A =
+      LoebProduct.intSet (loebV k N) ultraFilter Finset.univ
+        (fun n ↦ {t | (fun i ↦ t ⟨i, Finset.mem_univ i⟩) ∈ A n}) := by
+  ext ω
+  simp only [Set.mem_preimage, toUltraSpace, ultraMk_mem_internalSet,
+    LoebProduct.mem_intSet, Set.mem_ofPred_eq, Filter.eventually_iff]
+  rfl
+
+private lemma measurePreserving_toUltraSpace {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n, 0 < N n) :
+    let _ : ∀ n t, Nonempty (loebV k N n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+    MeasurePreserving (toUltraSpace (k := k) (N := N))
+      (LoebProduct.loebFullMeasure (loebV k N) ultraFilter ultraFilter_le_atTop)
+      (loebMeasure hN) := by
+  let inst : ∀ n t, Nonempty (loebV k N n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  have hgen : instMeasurableSpaceUltraSpace (k := k) (N := N) =
+      MeasurableSpace.generateFrom (internalAlgebra Finset.univ) := by
+    rw [← coordSigma_univ, coordSigma_eq_generateFrom]
+  have hm : Measurable (toUltraSpace (k := k) (N := N)) := by
+    rw [show (instMeasurableSpaceUltraSpace : MeasurableSpace (UltraSpace k N)) =
+        MeasurableSpace.generateFrom (internalAlgebra Finset.univ) from hgen]
+    refine measurable_generateFrom ?_
+    rintro _ ⟨A, _, rfl⟩
+    rw [toUltraSpace_preimage_internalSet_univ]
+    exact LoebProduct.measurableSet_of_isInternal _ _ Finset.univ
+      (LoebProduct.isInternal_intSet _ _ _ _)
+  refine ⟨hm, ?_⟩
+  symm
+  refine MeasureTheory.ext_of_generate_finite (internalAlgebra Finset.univ) hgen
+    (fun s hs t ht _ ↦ inter_mem_internalAlgebra hs ht) ?_ ?_
+  · rintro _ ⟨A, _, rfl⟩
+    let B : ∀ n, Set (LoebProduct.Coord (loebV k N) Finset.univ n) :=
+      fun n ↦ {t | (fun i ↦ t ⟨i, Finset.mem_univ i⟩) ∈ A n}
+    have hpre : toUltraSpace ⁻¹' internalSet A =
+        LoebProduct.intSet (loebV k N) ultraFilter Finset.univ B :=
+      toUltraSpace_preimage_internalSet_univ A
+    rw [Measure.map_apply hm (measurableSet_of_mem_internalAlgebra (mem_internalAlgebra_univ A)),
+      hpre, LoebProduct.loebFullMeasure,
+      LoebProduct.loebMeasure_intSet (loebV k N) ultraFilter ultraFilter_le_atTop Finset.univ B,
+      loebMeasure_internalSet hN]
+    congr 1
+    have hfin : ∀ n, LoebProduct.finProb (loebV k N) Finset.univ n (B n) = finProb (A n) := by
+      intro n
+      let e : (Fin k → Fin (N n)) ≃ LoebProduct.Coord (loebV k N) Finset.univ n :=
+        { toFun := fun x t ↦ x t.val
+          invFun := fun t i ↦ t ⟨i, Finset.mem_univ i⟩
+          left_inv := fun _ ↦ rfl
+          right_inv := fun _ ↦ rfl }
+      have hcard_eq : (B n).ncard = (A n).ncard := by
+        have hpre_e : e ⁻¹' B n = A n := rfl
+        have himg : e '' (A n) = B n := by
+          rw [← hpre_e, Set.image_preimage_eq _ e.surjective]
+        rw [← himg, Set.ncard_image_of_injective _ e.injective]
+      have hdom : Fintype.card (LoebProduct.Coord (loebV k N) Finset.univ n) = (N n) ^ k := by
+        rw [Fintype.card_congr e.symm, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
+      rw [LoebProduct.finProb_eq_div, finProb_def, hcard_eq, hdom, Nat.cast_pow]
+    change limUnder (ultraFilter : Filter ℕ) (fun n ↦ finProb (A n)) =
+      LoebProduct.ultralimIcc ultraFilter
+        (fun n ↦ LoebProduct.finProb (loebV k N) Finset.univ n (B n))
+    simp_rw [hfin]
+    rfl
+  · simp [Measure.map_apply hm MeasurableSet.univ]
+
+private lemma comap_coordSigma_le_subSigma {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n, 0 < N n)
+    (S : Finset (Fin k)) :
+    let _ : ∀ n t, Nonempty (loebV k N n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+    (coordSigma S).comap (toUltraSpace (k := k) (N := N)) ≤
+      LoebProduct.subSigma (loebV k N) ultraFilter S := by
+  let _ : ∀ n t, Nonempty (loebV k N n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  rw [coordSigma_eq_generateFrom, MeasurableSpace.comap_generateFrom]
+  refine MeasurableSpace.generateFrom_le ?_
+  rintro _ ⟨_, ⟨A, hA, rfl⟩, rfl⟩
+  rw [toUltraSpace_preimage_internalSet hN hA]
+  exact LoebProduct.measurableSet_subSigma_of_isInternal (loebV k N) ultraFilter S
+    (LoebProduct.isInternal_intSet _ _ _ _)
+
+private lemma comap_lowerSigma_le_ssubSigma {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n, 0 < N n)
+    (e : Finset (Fin k)) :
+    let _ : ∀ n t, Nonempty (loebV k N n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+    (lowerSigma e).comap (toUltraSpace (k := k) (N := N)) ≤
+      LoebProduct.ssubSigma (loebV k N) ultraFilter e := by
+  let _ : ∀ n t, Nonempty (loebV k N n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  rw [lowerSigma_eq_generateFrom, MeasurableSpace.comap_generateFrom]
+  refine MeasurableSpace.generateFrom_le ?_
+  rintro _ ⟨_, hE, rfl⟩
+  rw [Set.mem_iUnion₂] at hE
+  rcases hE with ⟨s, hs, ⟨A, hA, rfl⟩⟩
+  rw [toUltraSpace_preimage_internalSet hN hA]
+  exact LoebProduct.subSigma_le_ssubSigma (loebV k N) ultraFilter (Finset.mem_ssubsets.mp hs) _
+    (LoebProduct.measurableSet_subSigma_of_isInternal (loebV k N) ultraFilter s
+      (LoebProduct.isInternal_intSet _ _ _ _))
+
+private lemma rawSsubSigma_le_comap_lowerSigma {k : ℕ} {N : ℕ → ℕ} (e : Finset (Fin k)) :
+    LoebProduct.rawSsubSigma (loebV k N) ultraFilter e ≤
+      (lowerSigma e).comap (toUltraSpace (k := k) (N := N)) := by
+  refine iSup₂_le fun s hs ↦ MeasurableSpace.generateFrom_le ?_
+  rintro _ ⟨B, rfl⟩
+  let A : ∀ n, Set (Fin k → Fin (N n)) := fun n ↦ {y | (fun t : s ↦ y t.val) ∈ B n}
+  have hA : ∀ n, IsDep s (A n) := fun n x y hxy ↦ by
+    have hfun : (fun t : s ↦ x t.val) = (fun t : s ↦ y t.val) := funext fun t ↦ hxy t.val t.property
+    simp only [A, Set.mem_ofPred_eq, hfun]
+  have hpre : LoebProduct.projFull (loebV k N) ultraFilter s ⁻¹'
+      LoebProduct.intSet (loebV k N) ultraFilter s B = toUltraSpace ⁻¹' internalSet A := by
+    ext ω
+    simp only [Set.mem_preimage, LoebProduct.mem_intSet, LoebProduct.projFull_atStage,
+      toUltraSpace, ultraMk_mem_internalSet, A, Set.mem_ofPred_eq, Filter.eventually_iff]
+    rfl
+  rw [hpre]
+  exact ⟨internalSet A, coordSigma_le_lowerSigma (Finset.mem_ssubsets.mp hs) _
+    (measurableSet_coordSigma_of_mem_internalAlgebra ⟨A, hA, rfl⟩), rfl⟩
+
+public section
+
+/-- Conditional Independence Theorem: for any `e`, bounded `coordSigma e`-measurable `f`, and
+finitely many bounded `coordSigma (S i)`-measurable functions `g i` (`¬ (e ⊆ S i)`), replacing
+`f` by `μ[f | lowerSigma e]` preserves `∫ f * ∏ g i dμ`. -/
+theorem integral_mul_prod_eq_condExp {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n, 0 < N n)
+    {e : Finset (Fin k)} {f : UltraSpace k N → ℝ} {B : ℝ} (hB : 0 < B)
+    (hf_meas : Measurable[coordSigma e] f) (hf_bdd : ∀ x, |f x| ≤ B)
+    {ι : Type*} [Fintype ι] {S : ι → Finset (Fin k)} (hS : ∀ i, ¬ (e ⊆ S i))
+    {g : ι → UltraSpace k N → ℝ}
+    (hg_meas : ∀ i, Measurable[coordSigma (S i)] (g i))
+    (hg_bdd : ∀ i x, |g i x| ≤ 1) :
+    ∫ x, f x * ∏ i : ι, g i x ∂(loebMeasure hN) =
+      ∫ x, ((loebMeasure hN)[f | lowerSigma e] x) * ∏ i : ι, g i x ∂(loebMeasure hN) := by
+  let _ := hB
+  let _ : ∀ n t, Nonempty (loebV k N n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  have hmp := measurePreserving_toUltraSpace (k := k) hN
+  have h_ae : ∀ E, MeasurableSet[LoebProduct.ssubSigma (loebV k N) ultraFilter e] E →
+      ∃ E₀, MeasurableSet[(lowerSigma e).comap toUltraSpace] E₀ ∧
+        LoebProduct.loebFullMeasure (loebV k N) ultraFilter ultraFilter_le_atTop (symmDiff E E₀) =
+          0 :=
+    fun _ hE ↦ LoebProduct.exists_comap_ssubSigma_ae_eq_of_raw_le (loebV k N) ultraFilter
+      ultraFilter_le_atTop (rawSsubSigma_le_comap_lowerSigma e) hE
+  have hEq := LoebProduct.loeb_integral_mul_eq_condExp_mul_of_measurePreserving
+    (loebV k N) ultraFilter ultraFilter_le_atTop hmp e
+    (coordSigma_le_ambient e) (lowerSigma_le_ambient e)
+    (comap_coordSigma_le_subSigma hN e) (comap_lowerSigma_le_ssubSigma hN e) h_ae
+    Finset.univ S (fun i ↦ coordSigma (S i)) (fun i _ ↦ coordSigma_le_ambient (S i))
+    (fun i _ ↦ comap_coordSigma_le_subSigma hN (S i)) (fun i _ ↦ hS i)
+    hf_meas ⟨B, hf_bdd⟩ (fun i _ ↦ hg_meas i) (fun i _ ↦ ⟨1, hg_bdd i⟩)
+  simpa using hEq
+
 /-- Orthogonal vanishing against intersections of internal sets not containing `e`. -/
 lemma setIntegral_eq_zero_of_ortho_lowerSigma {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n, 0 < N n)
     {e : Finset (Fin k)} {h : UltraSpace k N → ℝ} {B : ℝ} (hB : 0 < B)
@@ -210,470 +376,34 @@ lemma setIntegral_eq_zero_of_ortho_lowerSigma {k : ℕ} {N : ℕ → ℕ} (hN : 
       rw [Real.norm_eq_abs]; exact hh_bdd x)
   have hA_meas : MeasurableSet (⋂ i, A i) :=
     MeasurableSet.iInter fun i ↦ measurableSet_of_mem_internalAlgebra (hA i)
-  choose Aseq hAseq_dep hAseq_eq using hA
-  have hA_inter_eq : (⋂ i, A i) = internalSet (fun n ↦ ⋂ i, Aseq i n) := by
-    have h1 : (⋂ i, A i) = ⋂ i ∈ (Finset.univ : Finset ι), internalSet (Aseq i) := by
-      ext x; simp [hAseq_eq]
-    rw [h1, internalSet_biInter]
-    congr 1; funext n; ext y; simp
-  have hle : ∀ δ > 0, |∫ x in ⋂ i, A i, h x ∂μ| ≤ δ := by
-    intro δ hδ
-    obtain ⟨L, c, H, hH_mem, hH_bdd, hH_lt⟩ :=
-      exists_internalSimple_l1_lt hN hB hh_meas hh_bdd (η := δ / 2) (by positivity)
-    choose Hseq hHseq_dep hHseq_eq using hH_mem
-    let hSmp : UltraSpace k N → ℝ :=
-      fun x ↦ ∑ l : Fin L, c l * (H l).indicator (fun _ ↦ (1 : ℝ)) x
-    have hH_m : ∀ l, MeasurableSet (H l) := fun l ↦
-      measurableSet_of_mem_internalAlgebra ⟨Hseq l, hHseq_dep l, hHseq_eq l⟩
-    have hhSmp_m : Measurable hSmp := Finset.measurable_sum _ fun l _ ↦
-      measurable_const.mul (measurable_const.indicator (hH_m l))
-    have hhSmp_int : Integrable hSmp μ :=
-      Integrable.of_bound hhSmp_m.aestronglyMeasurable B (Eventually.of_forall fun x ↦ by
-        rw [Real.norm_eq_abs]; exact hH_bdd x)
-    let hFin : ∀ n, (Fin k → Fin (N n)) → ℝ :=
-      fun n y ↦ ∑ l : Fin L, c l * (Hseq l n).indicator (fun _ ↦ (1 : ℝ)) y
-    have hhFin_dep : ∀ n x y, (∀ j ∈ e, x j = y j) → hFin n x = hFin n y := by
-      intro n x y hxy
-      refine Finset.sum_congr rfl fun l _ ↦ ?_
-      have hiff := hHseq_dep l n x y hxy
-      by_cases hx : x ∈ Hseq l n
-      · simp [hx, hiff.mp hx]
-      · simp [hx, mt hiff.mpr hx]
-    have hslice : ∀ n, ∃ U : ι → Set (Fin k → Fin (N n)),
-        (∀ i, IsDep (S i ∩ e) (U i)) ∧
-        |∑ y : Fin k → Fin (N n),
-            hFin n y * (⋂ i, Aseq i n).indicator (fun _ ↦ (1 : ℝ)) y| ≤
-          |∑ y : Fin k → Fin (N n),
-            hFin n y * (⋂ i, U i).indicator (fun _ ↦ (1 : ℝ)) y| := fun n ↦
-      fin_max_slice_abs_le (hN n) e S (fun i ↦ Aseq i n) (fun i ↦ hAseq_dep i n)
-        (hFin n) (hhFin_dep n)
-    choose Useq hUseq_dep hUseq_le using hslice
-    let U : Set (UltraSpace k N) := ⋂ i, internalSet (fun n ↦ Useq n i)
-    have hU_lower : MeasurableSet[lowerSigma e] U := by
-      refine MeasurableSet.iInter fun i ↦ ?_
-      have hss : S i ∩ e ⊂ e :=
-        Finset.ssubset_iff_subset_ne.mpr ⟨Finset.inter_subset_right, fun heq ↦
-          hS i (heq ▸ Finset.inter_subset_left)⟩
-      exact coordSigma_le_lowerSigma hss _
-        (measurableSet_coordSigma_of_mem_internalAlgebra
-          ⟨fun n ↦ Useq n i, fun n ↦ hUseq_dep n i, rfl⟩)
-    have hU_eq : U = internalSet (fun n ↦ ⋂ i, Useq n i) := by
-      have h1 : U = ⋂ i ∈ (Finset.univ : Finset ι), internalSet (fun n ↦ Useq n i) := by
-        ext x; simp [U]
-      rw [h1, internalSet_biInter]
-      congr 1; funext n; ext y; simp
-    have hsetInt_simple : ∀ (Bseq : ∀ n, Set (Fin k → Fin (N n))),
-        ∫ x in internalSet Bseq, hSmp x ∂μ =
-          limUnder (ultraFilter : Filter ℕ) (fun n ↦
-            ((1 : ℝ) / ((N n : ℝ) ^ k)) *
-              ∑ y : Fin k → Fin (N n), hFin n y * (Bseq n).indicator (fun _ ↦ (1 : ℝ)) y) := by
-      intro Bseq
-      have hB_m : MeasurableSet (internalSet Bseq) :=
-        measurableSet_of_mem_internalAlgebra (mem_internalAlgebra_univ Bseq)
-      have hLHS : ∫ x in internalSet Bseq, hSmp x ∂μ =
-          ∑ l : Fin L, c l * (μ (internalSet Bseq ∩ H l)).toReal := by
-        simp only [hSmp]
-        rw [integral_finsetSum Finset.univ fun l _ ↦
-          (((integrable_const (1 : ℝ)).indicator (hH_m l)).const_mul _).integrableOn]
-        refine Finset.sum_congr rfl fun l _ ↦ ?_
-        rw [integral_const_mul, ← integral_indicator hB_m, Set.indicator_indicator,
-          integral_indicator_const (1 : ℝ) (hB_m.inter (hH_m l)), smul_eq_mul, mul_one,
-          Measure.real_def]
-      rw [hLHS]
-      have hterm_tend : ∀ l : Fin L,
-          Tendsto (fun n ↦ c l * finProb (Bseq n ∩ Hseq l n)) (ultraFilter : Filter ℕ)
-            (𝓝 (c l * (μ (internalSet Bseq ∩ H l)).toReal)) := by
-        intro l
-        rw [hHseq_eq l, internalSet_inter, loebMeasure_internalSet_toReal hN]
-        exact tendsto_const_nhds.mul
-          (tendsto_limUnder_ultraFilter fun n ↦ finProb_mem_Icc (hN n) (Bseq n ∩ Hseq l n)).1
-      have hsum_tend : Tendsto (fun n ↦ ∑ l : Fin L, c l * finProb (Bseq n ∩ Hseq l n))
-          (ultraFilter : Filter ℕ)
-          (𝓝 (∑ l : Fin L, c l * (μ (internalSet Bseq ∩ H l)).toReal)) := by
-        have hind : ∀ I : Finset (Fin L),
-            Tendsto (fun n ↦ ∑ l ∈ I, c l * finProb (Bseq n ∩ Hseq l n))
-              (ultraFilter : Filter ℕ)
-              (𝓝 (∑ l ∈ I, c l * (μ (internalSet Bseq ∩ H l)).toReal)) := fun I ↦ by
-          induction I using Finset.induction_on with
-          | empty => simp
-          | insert a s ha ih =>
-            simp_rw [Finset.sum_insert ha]
-            exact (hterm_tend a).add ih
-        exact hind Finset.univ
-      have hfin_eq : ∀ n,
-          ((1 : ℝ) / ((N n : ℝ) ^ k)) *
-            ∑ y : Fin k → Fin (N n), hFin n y * (Bseq n).indicator (fun _ ↦ (1 : ℝ)) y =
-          ∑ l : Fin L, c l * finProb (Bseq n ∩ Hseq l n) := by
-        intro n
-        simp only [hFin, Finset.sum_mul, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun l _ ↦ ?_
-        have hsum_ind : ∑ y : Fin k → Fin (N n),
-            (1 : ℝ) / ((N n : ℝ) ^ k) *
-              (c l * (Hseq l n).indicator (fun _ ↦ (1 : ℝ)) y *
-                (Bseq n).indicator (fun _ ↦ (1 : ℝ)) y) =
-            c l * (((Bseq n ∩ Hseq l n).ncard : ℝ) / ((N n : ℝ) ^ k)) := by
-          have hpt : ∀ y : Fin k → Fin (N n),
-              (1 : ℝ) / ((N n : ℝ) ^ k) *
-                (c l * (Hseq l n).indicator (fun _ ↦ (1 : ℝ)) y *
-                  (Bseq n).indicator (fun _ ↦ (1 : ℝ)) y) =
-              (c l / ((N n : ℝ) ^ k)) *
-                if y ∈ Bseq n ∩ Hseq l n then (1 : ℝ) else 0 := by
-            intro y
-            by_cases h1 : y ∈ Bseq n <;> by_cases h2 : y ∈ Hseq l n <;>
-              simp [h1, h2]; ring
-          simp_rw [hpt, ← Finset.mul_sum, Finset.sum_boole]
-          have hcard : ((Finset.univ.filter fun y : Fin k → Fin (N n) ↦
-              y ∈ Bseq n ∩ Hseq l n).card : ℝ) = ((Bseq n ∩ Hseq l n).ncard : ℝ) := by
-            congr 1
-            rw [Set.ncard_eq_toFinset_card' (Bseq n ∩ Hseq l n)]
-            congr 1; ext y; simp
-          rw [hcard]
-          ring
-        exact hsum_ind
-      simp_rw [hfin_eq]
-      exact hsum_tend.limUnder_eq.symm
-    have hcomp_simple : |∫ x in ⋂ i, A i, hSmp x ∂μ| ≤ |∫ x in U, hSmp x ∂μ| := by
-      rw [hA_inter_eq, hU_eq, hsetInt_simple, hsetInt_simple]
-      have hbound_n : ∀ n,
-          |((1 : ℝ) / ((N n : ℝ) ^ k)) *
-            ∑ y : Fin k → Fin (N n), hFin n y * (⋂ i, Aseq i n).indicator (fun _ ↦ (1 : ℝ)) y| ≤
-          |((1 : ℝ) / ((N n : ℝ) ^ k)) *
-            ∑ y : Fin k → Fin (N n), hFin n y * (⋂ i, Useq n i).indicator (fun _ ↦ (1 : ℝ)) y| := by
-        intro n
-        have hpos : (0 : ℝ) < (1 : ℝ) / ((N n : ℝ) ^ k) := by
-          have := hN n; positivity
-        rw [abs_mul, abs_mul, abs_of_pos hpos]
-        exact mul_le_mul_of_nonneg_left (hUseq_le n) hpos.le
-      have hB_tend : ∀ Bseq : ∀ n, Set (Fin k → Fin (N n)),
-          Tendsto (fun n ↦ |((1 : ℝ) / ((N n : ℝ) ^ k)) *
-              ∑ y : Fin k → Fin (N n), hFin n y * (Bseq n).indicator (fun _ ↦ (1 : ℝ)) y|)
-            (ultraFilter : Filter ℕ)
-            (𝓝 |limUnder (ultraFilter : Filter ℕ) (fun n ↦
-              ((1 : ℝ) / ((N n : ℝ) ^ k)) *
-                ∑ y : Fin k → Fin (N n), hFin n y * (Bseq n).indicator (fun _ ↦ (1 : ℝ)) y)|) := by
-        intro Bseq
-        have hC : ∃ M : ℝ, ∀ n,
-            ((1 : ℝ) / ((N n : ℝ) ^ k)) *
-              ∑ y : Fin k → Fin (N n), hFin n y * (Bseq n).indicator (fun _ ↦ (1 : ℝ)) y ∈
-              Set.Icc (-M) M := by
-          refine ⟨∑ l : Fin L, |c l|, fun n ↦ ?_⟩
-          rw [Set.mem_Icc, ← abs_le]
-          have hpos : (0 : ℝ) < ((N n : ℝ) ^ k) := pow_pos (Nat.cast_pos.mpr (hN n)) k
-          rw [abs_mul, abs_of_pos (div_pos one_pos hpos)]
-          calc (1 : ℝ) / ((N n : ℝ) ^ k) *
-                |∑ y : Fin k → Fin (N n), hFin n y * (Bseq n).indicator (fun _ ↦ (1 : ℝ)) y|
-              ≤ (1 : ℝ) / ((N n : ℝ) ^ k) *
-                ∑ y : Fin k → Fin (N n), |hFin n y * (Bseq n).indicator (fun _ ↦ (1 : ℝ)) y| :=
-                mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (by positivity)
-            _ ≤ (1 : ℝ) / ((N n : ℝ) ^ k) *
-                ∑ _y : Fin k → Fin (N n), ∑ l : Fin L, |c l| := by
-                gcongr with y _
-                rw [abs_mul]
-                have hind : |(Bseq n).indicator (fun _ ↦ (1 : ℝ)) y| ≤ 1 := by
-                  by_cases hy : y ∈ Bseq n <;> simp [hy]
-                have hfy : |hFin n y| ≤ ∑ l : Fin L, |c l| := by
-                  calc |hFin n y| ≤ ∑ l : Fin L, |c l * (Hseq l n).indicator (fun _ ↦ (1 : ℝ)) y| :=
-                        Finset.abs_sum_le_sum_abs _ _
-                    _ ≤ ∑ l : Fin L, |c l| := by
-                        refine Finset.sum_le_sum fun l _ ↦ ?_
-                        by_cases hy : y ∈ Hseq l n <;> simp [hy]
-                calc |hFin n y| * |(Bseq n).indicator (fun _ ↦ (1 : ℝ)) y|
-                    ≤ (∑ l : Fin L, |c l|) * 1 :=
-                      mul_le_mul hfy hind (abs_nonneg _) (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
-                  _ = ∑ l : Fin L, |c l| := mul_one _
-            _ = ∑ l : Fin L, |c l| := by
-                simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
-                  nsmul_eq_mul, Nat.cast_pow]
-                field_simp [hpos.ne']
-        obtain ⟨M, hM⟩ := hC
-        exact (tendsto_limUnder_ultraFilter hM).1.abs
-      exact le_of_tendsto_of_tendsto (hB_tend _) (hB_tend _) (Eventually.of_forall hbound_n)
-    have hU_diff : |∫ x in U, hSmp x ∂μ| ≤ δ / 2 := by
-      have hzero := hh_ortho U hU_lower
-      have hsub : ∫ x in U, hSmp x ∂μ = ∫ x in U, (hSmp x - h x) ∂μ := by
-        rw [integral_sub hhSmp_int.integrableOn hh_int.integrableOn, hzero, sub_zero]
-      rw [hsub]
-      calc |∫ x in U, (hSmp x - h x) ∂μ|
-          ≤ ∫ x in U, |hSmp x - h x| ∂μ := abs_integral_le_integral_abs
-        _ ≤ ∫ x, |hSmp x - h x| ∂μ :=
-            setIntegral_le_integral (hhSmp_int.sub hh_int).abs
-              (Eventually.of_forall fun _ ↦ abs_nonneg _)
-        _ = ∫ x, |h x - hSmp x| ∂μ := by
-            congr 1; funext x; exact abs_sub_comm _ _
-        _ ≤ δ / 2 := hH_lt.le
-    have hA_diff : |∫ x in ⋂ i, A i, h x ∂μ - ∫ x in ⋂ i, A i, hSmp x ∂μ| ≤ δ / 2 := by
-      rw [← integral_sub hh_int.integrableOn hhSmp_int.integrableOn]
-      calc |∫ x in ⋂ i, A i, (h x - hSmp x) ∂μ|
-          ≤ ∫ x in ⋂ i, A i, |h x - hSmp x| ∂μ := abs_integral_le_integral_abs
-        _ ≤ ∫ x, |h x - hSmp x| ∂μ :=
-            setIntegral_le_integral (hh_int.sub hhSmp_int).abs
-              (Eventually.of_forall fun _ ↦ abs_nonneg _)
-        _ ≤ δ / 2 := hH_lt.le
-    calc |∫ x in ⋂ i, A i, h x ∂μ|
-        ≤ |∫ x in ⋂ i, A i, h x ∂μ - ∫ x in ⋂ i, A i, hSmp x ∂μ| +
-            |∫ x in ⋂ i, A i, hSmp x ∂μ| := by
-          have := abs_add_le (∫ x in ⋂ i, A i, h x ∂μ - ∫ x in ⋂ i, A i, hSmp x ∂μ)
-            (∫ x in ⋂ i, A i, hSmp x ∂μ)
-          simpa using this
-      _ ≤ δ / 2 + |∫ x in U, hSmp x ∂μ| := add_le_add hA_diff hcomp_simple
-      _ ≤ δ / 2 + δ / 2 := by linarith
-      _ = δ := by ring
-  by_contra hne
-  have hpos : 0 < |∫ x in ⋂ i, A i, h x ∂μ| := abs_pos.mpr hne
-  have h1 := hle (|∫ x in ⋂ i, A i, h x ∂μ| / 2) (by positivity)
-  linarith
-
-/-- Conditional Independence Theorem: for any `e`, bounded `coordSigma e`-measurable `f`, and
-finitely many bounded `coordSigma (S i)`-measurable functions `g i` (`¬ (e ⊆ S i)`), replacing
-`f` by `μ[f | lowerSigma e]` preserves `∫ f * ∏ g i dμ`. -/
-theorem integral_mul_prod_eq_condExp {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n, 0 < N n)
-    {e : Finset (Fin k)} {f : UltraSpace k N → ℝ} {B : ℝ} (hB : 0 < B)
-    (hf_meas : Measurable[coordSigma e] f) (hf_bdd : ∀ x, |f x| ≤ B)
-    {ι : Type*} [Fintype ι] {S : ι → Finset (Fin k)} (hS : ∀ i, ¬ (e ⊆ S i))
-    {g : ι → UltraSpace k N → ℝ}
-    (hg_meas : ∀ i, Measurable[coordSigma (S i)] (g i))
-    (hg_bdd : ∀ i x, |g i x| ≤ 1) :
-    ∫ x, f x * ∏ i : ι, g i x ∂(loebMeasure hN) =
-      ∫ x, ((loebMeasure hN)[f | lowerSigma e] x) * ∏ i : ι, g i x ∂(loebMeasure hN) := by
-  classical
-  let μ : Measure (UltraSpace k N) := loebMeasure hN
-  have _ : IsFiniteMeasure (μ.trim (lowerSigma_le_ambient e)) :=
-    isFiniteMeasure_trim_loeb hN (lowerSigma_le_ambient e)
-  have hf_m : Measurable f := hf_meas.mono (coordSigma_le_ambient e) le_rfl
-  have hf_int : Integrable f μ :=
-    Integrable.of_bound hf_m.aestronglyMeasurable B (Eventually.of_forall fun x ↦ by
-      rw [Real.norm_eq_abs]; exact hf_bdd x)
-  -- Clamp `μ[f | lowerSigma e]` to `[-B, B]` for a bounded `coordSigma e`-measurable version.
-  let fCE : UltraSpace k N → ℝ :=
-    fun x ↦ max (-B) (min B ((μ[f | lowerSigma e]) x))
-  have hfCE_lower : Measurable[lowerSigma e] fCE :=
-    measurable_const.max (measurable_const.min
-      (stronglyMeasurable_condExp (μ := μ) (m := lowerSigma e) (f := f)).measurable)
-  have hfCE_ae : fCE =ᵐ[μ] (μ[f | lowerSigma e]) := by
-    have hbdd_ce : ∀ᵐ x ∂μ, |(μ[f | lowerSigma e]) x| ≤ B :=
-      ae_bdd_abs_condExp_of_ae_bdd_abs (Eventually.of_forall hf_bdd)
-    filter_upwards [hbdd_ce] with x hx
-    have hle := abs_le.mp hx
-    simp only [fCE, min_eq_right hle.2, max_eq_right hle.1]
-  let h : UltraSpace k N → ℝ := fun x ↦ f x - fCE x
-  have hh_meas : Measurable[coordSigma e] h :=
-    hf_meas.sub (hfCE_lower.mono (lowerSigma_le_coordSigma e) le_rfl)
-  have hh_bdd : ∀ x, |h x| ≤ 2 * B := by
+  let g : ι → UltraSpace k N → ℝ := fun i x ↦ (A i).indicator (fun _ ↦ (1 : ℝ)) x
+  have hg_meas : ∀ i, Measurable[coordSigma (S i)] (g i) := fun i ↦
+    measurable_const.indicator (measurableSet_coordSigma_of_mem_internalAlgebra (hA i))
+  have hg_bdd : ∀ i x, |g i x| ≤ 1 := fun i x ↦ by
+    by_cases hx : x ∈ A i <;> simp [g, hx]
+  have hpt : ∀ x, (⋂ i, A i).indicator h x = h x * ∏ i : ι, g i x := by
     intro x
-    have hfce_bdd : |fCE x| ≤ B := by
-      rw [abs_le]
-      exact ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
-    calc |f x - fCE x| ≤ |f x| + |fCE x| := abs_sub _ _
-      _ ≤ B + B := add_le_add (hf_bdd x) hfce_bdd
-      _ = 2 * B := by ring
-  have hh_m : Measurable h := hh_meas.mono (coordSigma_le_ambient e) le_rfl
-  have hh_int : Integrable h μ :=
-    Integrable.of_bound hh_m.aestronglyMeasurable (2 * B) (Eventually.of_forall fun x ↦ by
-      rw [Real.norm_eq_abs]; exact hh_bdd x)
-  have hh_ortho : ∀ U, MeasurableSet[lowerSigma e] U → ∫ x in U, h x ∂μ = 0 := by
-    intro U hU
-    have hfCE_int : Integrable fCE μ :=
-      Integrable.of_bound (hfCE_lower.mono (lowerSigma_le_ambient e) le_rfl).aestronglyMeasurable B
-        (Eventually.of_forall fun x ↦ by
-          rw [Real.norm_eq_abs, abs_le]
-          exact ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩)
-    rw [integral_sub hf_int.integrableOn hfCE_int.integrableOn]
-    have heq : ∫ x in U, fCE x ∂μ = ∫ x in U, f x ∂μ := by
-      rw [setIntegral_congr_ae (lowerSigma_le_ambient e U hU) (hfCE_ae.mono fun _ hx _ ↦ hx)]
-      exact setIntegral_condExp (lowerSigma_le_ambient e) hf_int hU
-    linarith
-  -- Step 1: `∫_B h * ∏_{i ∈ I} gA i = 0` whenever each `gA i` is an internal `S i`-simple function.
-  have hsimple_zero : ∀ (I : Finset ι)
-      (L : ι → ℕ) (c : ∀ i, Fin (L i) → ℝ) (U : ∀ i, Fin (L i) → Set (UltraSpace k N)),
-      (∀ i l, U i l ∈ internalAlgebra (S i)) →
-      ∀ (m : ℕ) (T : Fin m → Finset (Fin k)) (_ : ∀ j, ¬ (e ⊆ T j))
-        (W : Fin m → Set (UltraSpace k N)), (∀ j, W j ∈ internalAlgebra (T j)) →
-      ∫ x in ⋂ j, W j,
-        h x * ∏ i ∈ I, (∑ l : Fin (L i), c i l * (U i l).indicator (fun _ ↦ (1 : ℝ)) x) ∂μ = 0 := by
-    intro I L c U hU
-    induction I using Finset.induction_on with
-    | empty =>
-      intro m T hT W hW
-      simp only [Finset.prod_empty, mul_one]
-      exact setIntegral_eq_zero_of_ortho_lowerSigma hN (by positivity) hh_meas hh_bdd hh_ortho hT hW
-    | insert a s ha ih =>
-      intro m T hT W hW
-      have hW_m : MeasurableSet (⋂ j, W j) :=
-        MeasurableSet.iInter fun j ↦ measurableSet_of_mem_internalAlgebra (hW j)
-      have hU_m : ∀ i l, MeasurableSet (U i l) := fun i l ↦
-        measurableSet_of_mem_internalAlgebra (hU i l)
-      have hprod_eq : ∀ x,
-          h x * ∏ i ∈ insert a s,
-            (∑ l : Fin (L i), c i l * (U i l).indicator (fun _ ↦ (1 : ℝ)) x) =
-          ∑ l : Fin (L a), c a l * ((U a l).indicator (fun _ ↦ (1 : ℝ)) x *
-            (h x * ∏ i ∈ s,
-              ∑ l' : Fin (L i), c i l' * (U i l').indicator (fun _ ↦ (1 : ℝ)) x)) := by
-        intro x
-        rw [Finset.prod_insert ha, mul_left_comm, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun l _ ↦ by ring
-      simp_rw [hprod_eq]
-      have hgs_bdd : ∀ i, ∃ C : ℝ, ∀ x,
-          |∑ l : Fin (L i), c i l * (U i l).indicator (fun _ ↦ (1 : ℝ)) x| ≤ C := by
-        intro i
-        refine ⟨∑ l : Fin (L i), |c i l|, fun x ↦ ?_⟩
-        calc |∑ l : Fin (L i), c i l * (U i l).indicator (fun _ ↦ (1 : ℝ)) x|
-            ≤ ∑ l : Fin (L i), |c i l * (U i l).indicator (fun _ ↦ (1 : ℝ)) x| :=
-              Finset.abs_sum_le_sum_abs _ _
-          _ ≤ ∑ l : Fin (L i), |c i l| := by
-              refine Finset.sum_le_sum fun l _ ↦ ?_
-              by_cases hx : x ∈ U i l <;> simp [hx]
-      choose Cg hCg using hgs_bdd
-      have hprod_m : Measurable (fun x ↦
-          h x * ∏ i ∈ s, ∑ l' : Fin (L i), c i l' * (U i l').indicator (fun _ ↦ (1 : ℝ)) x) :=
-        hh_m.mul (Finset.measurable_prod s fun i _ ↦
-          Finset.measurable_sum _ fun l' _ ↦
-            measurable_const.mul (measurable_const.indicator (hU_m i l')))
-      have hprod_int : Integrable (fun x ↦
-          h x * ∏ i ∈ s, ∑ l' : Fin (L i), c i l' * (U i l').indicator (fun _ ↦ (1 : ℝ)) x) μ := by
-        refine Integrable.of_bound hprod_m.aestronglyMeasurable
-          ((2 * B) * ∏ i ∈ s, max 0 (Cg i)) (Eventually.of_forall fun x ↦ ?_)
-        rw [Real.norm_eq_abs, abs_mul, Finset.abs_prod]
-        refine mul_le_mul (hh_bdd x) ?_ (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _) (by positivity)
-        exact Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _)
-          (fun i _ ↦ (hCg i x).trans (le_max_right _ _))
-      rw [integral_finsetSum Finset.univ fun l _ ↦
-        (((hprod_int.indicator (hU_m a l)).congr (Eventually.of_forall fun x ↦ by
-          by_cases hx : x ∈ U a l <;> simp [hx])).const_mul (c a l)).integrableOn]
-      apply Finset.sum_eq_zero
-      intro l _
-      rw [integral_const_mul]
-      have hrewrite : ∫ x in ⋂ j, W j,
-          (U a l).indicator (fun _ ↦ (1 : ℝ)) x *
-            (h x * ∏ i ∈ s, ∑ l' : Fin (L i), c i l' * (U i l').indicator (fun _ ↦ (1 : ℝ)) x) ∂μ =
-          ∫ x in (⋂ j, W j) ∩ U a l,
-            h x * ∏ i ∈ s,
-              ∑ l' : Fin (L i), c i l' * (U i l').indicator (fun _ ↦ (1 : ℝ)) x ∂μ := by
-        rw [← setIntegral_indicator (hU_m a l)]
-        refine setIntegral_congr_fun hW_m fun x _ ↦ ?_
-        by_cases hx : x ∈ U a l <;> simp [hx]
-      rw [hrewrite]
-      let T' : Fin (m + 1) → Finset (Fin k) := Fin.cases (S a) T
-      let W' : Fin (m + 1) → Set (UltraSpace k N) := Fin.cases (U a l) W
-      have hT' : ∀ j, ¬ (e ⊆ T' j) := Fin.cases (hS a) hT
-      have hW' : ∀ j, W' j ∈ internalAlgebra (T' j) := Fin.cases (hU a l) hW
-      have hW'_eq : (⋂ j, W' j) = (⋂ j, W j) ∩ U a l := by
-        ext x
-        simp only [Set.mem_iInter, Set.mem_inter_iff, Fin.forall_fin_succ, W', Fin.cases_zero,
-          Fin.cases_succ]
-        tauto
-      rw [← hW'_eq, ih (m + 1) T' hT' W' hW', mul_zero]
-  -- Step 2: Approximate each `g i` in `L¹` by bounded internal `S i`-simple functions.
-  have hg_m : ∀ i, Measurable (g i) := fun i ↦ (hg_meas i).mono (coordSigma_le_ambient (S i)) le_rfl
-  have hprod_g_m : Measurable (fun x ↦ ∏ i : ι, g i x) :=
-    Finset.measurable_prod _ fun i _ ↦ hg_m i
-  have hprod_g_bdd : ∀ x, |∏ i : ι, g i x| ≤ 1 := fun x ↦ by
-    rw [Finset.abs_prod]
-    exact Finset.prod_le_one₀ (fun _ _ ↦ abs_nonneg _) (fun i _ ↦ hg_bdd i x)
-  have hhint_prod : Integrable (fun x ↦ h x * ∏ i : ι, g i x) μ :=
-    Integrable.of_bound (hh_m.mul hprod_g_m).aestronglyMeasurable (2 * B)
-      (Eventually.of_forall fun x ↦ by
-        rw [Real.norm_eq_abs, abs_mul]
-        calc |h x| * |∏ i : ι, g i x| ≤ (2 * B) * 1 :=
-              mul_le_mul (hh_bdd x) (hprod_g_bdd x) (abs_nonneg _) (by positivity)
-          _ = 2 * B := mul_one _)
-  have hzero : ∫ x, h x * ∏ i : ι, g i x ∂μ = 0 := by
-    have hle : ∀ δ > 0, |∫ x, h x * ∏ i : ι, g i x ∂μ| ≤ δ := by
-      intro δ hδ
-      let K : ℝ := (Fintype.card ι : ℝ) + 1
-      have hK : 0 < K := by positivity
-      have hex : ∀ i : ι, ∃ (L : ℕ) (c : Fin L → ℝ) (U : Fin L → Set (UltraSpace k N)),
-          (∀ l, U l ∈ internalAlgebra (S i)) ∧
-          (∀ x, |∑ l : Fin L, c l * (U l).indicator (fun _ ↦ (1 : ℝ)) x| ≤ 1) ∧
-          ∫ x, |g i x - ∑ l : Fin L, c l * (U l).indicator (fun _ ↦ (1 : ℝ)) x| ∂μ <
-            δ / (2 * B * K) := fun i ↦
-        exists_internalSimple_l1_lt hN zero_lt_one (hg_meas i) (hg_bdd i) (by positivity)
-      choose L c U hU_mem hU_bdd hU_lt using hex
-      let gA : ι → UltraSpace k N → ℝ :=
-        fun i x ↦ ∑ l : Fin (L i), c i l * (U i l).indicator (fun _ ↦ (1 : ℝ)) x
-      have hgA_m : ∀ i, Measurable (gA i) := fun i ↦
-        Finset.measurable_sum _ fun l _ ↦
-          measurable_const.mul
-            (measurable_const.indicator (measurableSet_of_mem_internalAlgebra (hU_mem i l)))
-      have hgA_int : ∀ i, Integrable (gA i) μ := fun i ↦
-        Integrable.of_bound (hgA_m i).aestronglyMeasurable 1 (Eventually.of_forall fun x ↦ by
-          rw [Real.norm_eq_abs]; exact hU_bdd i x)
-      have hg_int : ∀ i, Integrable (g i) μ := fun i ↦
-        Integrable.of_bound (hg_m i).aestronglyMeasurable 1 (Eventually.of_forall fun x ↦ by
-          rw [Real.norm_eq_abs]; exact hg_bdd i x)
-      have hdiff_int : ∀ i, Integrable (fun x ↦ |g i x - gA i x|) μ := fun i ↦
-        ((hg_int i).sub (hgA_int i)).abs
-      have hprod_gA_m : Measurable (fun x ↦ ∏ i : ι, gA i x) :=
-        Finset.measurable_prod _ fun i _ ↦ hgA_m i
-      have hprod_gA_int : Integrable (fun x ↦ h x * ∏ i : ι, gA i x) μ :=
-        Integrable.of_bound (hh_m.mul hprod_gA_m).aestronglyMeasurable (2 * B)
-          (Eventually.of_forall fun x ↦ by
-            rw [Real.norm_eq_abs, abs_mul, Finset.abs_prod]
-            calc |h x| * ∏ i : ι, |gA i x| ≤ (2 * B) * 1 :=
-                  mul_le_mul (hh_bdd x)
-                    (Finset.prod_le_one₀ (fun _ _ ↦ abs_nonneg _) (fun i _ ↦ hU_bdd i x))
-                    (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _) (by positivity)
-              _ = 2 * B := mul_one _)
-      have hzeroA : ∫ x, h x * ∏ i : ι, gA i x ∂μ = 0 := by
-        have h1 := hsimple_zero Finset.univ L c U hU_mem 0 Fin.elim0 (fun j ↦ Fin.elim0 j)
-          Fin.elim0 (fun j ↦ Fin.elim0 j)
-        simpa using h1
-      have hsub : ∫ x, h x * ∏ i : ι, g i x ∂μ =
-          ∫ x, (h x * ∏ i : ι, g i x - h x * ∏ i : ι, gA i x) ∂μ := by
-        rw [integral_sub hhint_prod hprod_gA_int, hzeroA, sub_zero]
-      rw [hsub]
-      calc |∫ x, (h x * ∏ i : ι, g i x - h x * ∏ i : ι, gA i x) ∂μ|
-          ≤ ∫ x, |h x * ∏ i : ι, g i x - h x * ∏ i : ι, gA i x| ∂μ := abs_integral_le_integral_abs
-        _ ≤ ∫ x, (2 * B) * ∑ i : ι, |g i x - gA i x| ∂μ := by
-          refine integral_mono (hhint_prod.sub hprod_gA_int).abs
-            ((integrable_finsetSum Finset.univ fun i _ ↦ hdiff_int i).const_mul (2 * B))
-            fun x ↦ ?_
-          rw [← mul_sub, abs_mul]
-          exact mul_le_mul (hh_bdd x)
-            (abs_prod_sub_prod_le Finset.univ (fun i ↦ g i x) (fun i ↦ gA i x)
-              (fun i _ ↦ hg_bdd i x) (fun i _ ↦ hU_bdd i x))
-            (abs_nonneg _) (by positivity)
-        _ = (2 * B) * ∑ i : ι, ∫ x, |g i x - gA i x| ∂μ := by
-          rw [integral_const_mul, integral_finsetSum Finset.univ fun i _ ↦ hdiff_int i]
-        _ ≤ (2 * B) * ∑ _i : ι, (δ / (2 * B * K)) := by
-          gcongr with i _
-          exact (hU_lt i).le
-        _ = (2 * B) * ((Fintype.card ι : ℝ) * (δ / (2 * B * K))) := by
-          simp [Finset.sum_const, nsmul_eq_mul]
-        _ ≤ (2 * B) * (K * (δ / (2 * B * K))) := by
-          have hleK : (Fintype.card ι : ℝ) ≤ K := by simp [K]
-          gcongr
-        _ = δ := by field_simp [hB.ne', hK.ne']
-    by_contra hne
-    have hpos : 0 < |∫ x, h x * ∏ i : ι, g i x ∂μ| := abs_pos.mpr hne
-    have h1 := hle (|∫ x, h x * ∏ i : ι, g i x ∂μ| / 2) (by positivity)
-    linarith
-  have hf_prod_int : Integrable (fun x ↦ f x * ∏ i : ι, g i x) μ :=
-    Integrable.of_bound (hf_m.mul hprod_g_m).aestronglyMeasurable B (Eventually.of_forall fun x ↦ by
-      rw [Real.norm_eq_abs, abs_mul]
-      calc |f x| * |∏ i : ι, g i x| ≤ B * 1 :=
-            mul_le_mul (hf_bdd x) (hprod_g_bdd x) (abs_nonneg _) hB.le
-        _ = B := mul_one _)
-  have hfCE_prod_int : Integrable (fun x ↦ fCE x * ∏ i : ι, g i x) μ :=
-    Integrable.of_bound
-      ((hfCE_lower.mono (lowerSigma_le_ambient e) le_rfl).mul hprod_g_m).aestronglyMeasurable B
-      (Eventually.of_forall fun x ↦ by
-        rw [Real.norm_eq_abs, abs_mul]
-        have hfce_bdd : |fCE x| ≤ B := by
-          rw [abs_le]
-          exact ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
-        calc |fCE x| * |∏ i : ι, g i x| ≤ B * 1 :=
-              mul_le_mul hfce_bdd (hprod_g_bdd x) (abs_nonneg _) hB.le
-          _ = B := mul_one _)
-  have hdiff_eq : ∫ x, f x * ∏ i : ι, g i x ∂μ - ∫ x, fCE x * ∏ i : ι, g i x ∂μ = 0 := by
-    rw [← integral_sub hf_prod_int hfCE_prod_int]
-    have hfun : (fun x ↦ f x * ∏ i : ι, g i x - fCE x * ∏ i : ι, g i x) =
-        fun x ↦ h x * ∏ i : ι, g i x := funext fun x ↦ by simp [h]; ring
-    rw [hfun, hzero]
-  have hce_congr : ∫ x, fCE x * ∏ i : ι, g i x ∂μ =
-      ∫ x, ((μ[f | lowerSigma e]) x) * ∏ i : ι, g i x ∂μ :=
-    integral_congr_ae (hfCE_ae.mono fun x hx ↦ by dsimp only; rw [hx])
-  linarith
+    by_cases hx : x ∈ ⋂ i, A i
+    · have hprod : ∏ i : ι, g i x = 1 :=
+        Finset.prod_eq_one fun i _ ↦ Set.indicator_of_mem (Set.mem_iInter.mp hx i) _
+      rw [Set.indicator_of_mem hx, hprod, mul_one]
+    · have hx' := hx
+      simp only [Set.mem_iInter, not_forall] at hx'
+      obtain ⟨i, hi⟩ := hx'
+      have hprod : ∏ i : ι, g i x = 0 :=
+        Finset.prod_eq_zero (Finset.mem_univ i) (Set.indicator_of_notMem hi _)
+      rw [Set.indicator_of_notMem hx, hprod, mul_zero]
+  have hce0 : μ[h | lowerSigma e] =ᵐ[μ] 0 := by
+    refine (ae_eq_condExp_of_forall_setIntegral_eq (lowerSigma_le_ambient e) hh_int
+      (fun _ _ _ ↦ integrableOn_zero) ?_ aestronglyMeasurable_zero).symm
+    intro U hU _
+    simp only [integral_zero]
+    exact (hh_ortho U hU).symm
+  rw [← integral_indicator hA_meas]
+  simp_rw [hpt]
+  rw [integral_mul_prod_eq_condExp hN hB hh_meas hh_bdd hS hg_meas hg_bdd]
+  have hint0 : ∫ _ : UltraSpace k N, (0 : ℝ) ∂μ = 0 := by simp
+  exact (integral_congr_ae (hce0.mono fun x hx ↦ by rw [hx, Pi.zero_apply, zero_mul])).trans hint0
 
 /-- Unit-clamped version of `integral_mul_prod_eq_condExp` for `[0, 1]`-valued functions. -/
 theorem integral_mul_prod_eq_unitCondExp {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n, 0 < N n)

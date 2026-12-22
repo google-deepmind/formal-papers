@@ -68,6 +68,12 @@ This module develops two general spatial interpolation families for semi-Lagrang
   `isPeriodicL2NonExpansive_periodicTrigInterpShift`,
   `periodicTrigInterpShift_two_mul_half_cell_alternating`,
   `not_isPeriodicL2Isometry_periodicTrigInterpShift_two_mul`.
+
+## References
+
+* Nils Schild, Mario Raeth, Klaus Hallatschek, Katharina Kormann, *Convergence of splitting
+  methods on rotating grids for the magnetized Vlasov equation*, arXiv:2406.09941 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -655,7 +661,7 @@ theorem sum_exp_two_pi_I_mul_div {N : ℕ} (hN : 1 ≤ N) (m : ℤ) :
   set z : ℂ := Complex.exp (2 * ↑Real.pi * Complex.I * (m : ℂ) / (N : ℂ))
   have hpow : ∀ r : ℕ,
       Complex.exp (2 * ↑Real.pi * Complex.I * (m : ℂ) * (r : ℂ) / (N : ℂ)) = z ^ r := fun r ↦ by
-    rw [← Complex.exp_nat_mul]; congr 1; ring
+    rw [← Complex.exp_natCast_mul]; congr 1; ring
   simp_rw [hpow]
   rw [Fin.sum_univ_eq_sum_range (fun r ↦ z ^ r) N]
   split_ifs with hdiv
@@ -679,7 +685,7 @@ theorem sum_exp_two_pi_I_mul_div {N : ℕ} (hN : 1 ≤ N) (m : ℤ) :
       exact hdiv ⟨q, Int.cast_injective hmC⟩
     rw [geom_sum_eq hz_ne N]
     have hzN : z ^ N = 1 := by
-      rw [← Complex.exp_nat_mul,
+      rw [← Complex.exp_natCast_mul,
         show (N : ℂ) * (2 * ↑Real.pi * Complex.I * (m : ℂ) / (N : ℂ)) =
           (m : ℂ) * (2 * ↑Real.pi * Complex.I) by field_simp]
       exact Complex.exp_int_mul_two_pi_mul_I m

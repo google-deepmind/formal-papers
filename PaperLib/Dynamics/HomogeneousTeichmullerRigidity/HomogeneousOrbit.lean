@@ -270,7 +270,7 @@ continuous. -/
 theorem continuous_homogeneousOrbitMap (L Γ : Subgroup G) (g : G) :
     Continuous (homogeneousOrbitMap L Γ g) :=
   (QuotientGroup.isQuotientMap_mk (orbitStabilizerSubgroup L Γ g)).continuous_iff.mpr <|
-    QuotientGroup.continuous_mk.comp ((continuous_mul_const g).comp continuous_subtype_val)
+    QuotientGroup.continuous_mk.comp ((continuous_mul_const g).comp continuous_subtypeVal)
 
 /-- **Baire orbit homeomorphism.** If `G` is a topological group, `G ⧸ Γ` is Hausdorff, `L ≤ G`
 is $\sigma$-compact, and `MulAction.orbit L (QuotientGroup.mk g : G ⧸ Γ)` is a Baire space, then
@@ -293,8 +293,8 @@ noncomputable def homogeneousOrbitHomeomorph (L Γ : Subgroup G) (g : G) [T2Spac
   let e := Equiv.ofBijective f hf_bij
   have hf_open : IsOpenMap f := by
     have : ContinuousSMul L (MulAction.orbit L (QuotientGroup.mk g : G ⧸ Γ)) :=
-      ⟨((continuous_subtype_val.comp continuous_fst).smul
-        (continuous_subtype_val.comp continuous_snd)).subtype_mk _⟩
+      ⟨((continuous_subtypeVal.comp continuous_fst).smul
+        (continuous_subtypeVal.comp continuous_snd)).subtype_mk _⟩
     have : MulAction.IsPretransitive L (MulAction.orbit L (QuotientGroup.mk g : G ⧸ Γ)) :=
       ⟨by
         rintro ⟨_, l₁, rfl⟩ ⟨_, l₂, rfl⟩
@@ -482,9 +482,9 @@ theorem discreteTopology_orbitStabilizerSubgroup (L Γ : Subgroup G) (g : G)
   rw [hS]
   refine isOpen_biUnion fun u _ ↦ ?_
   let φ : orbitStabilizerSubgroup L Γ g → Γ := fun v ↦
-    ⟨g⁻¹ * ((v : L) : G) * g, mem_orbitStabilizerSubgroup_iff.mp v.2⟩
+    ⟨g⁻¹ * ((v : L) : G) * g, mem_orbitStabilizerSubgroup_iff.mp v.property⟩
   have hφ_cont : Continuous φ :=
-    (((continuous_const.mul (continuous_subtype_val.comp continuous_subtype_val)).mul
+    (((continuous_const.mul (continuous_subtypeVal.comp continuous_subtypeVal)).mul
       continuous_const)).subtype_mk _
   have hpre : ({u} : Set (orbitStabilizerSubgroup L Γ g)) = φ ⁻¹' {φ u} := by
     ext v
@@ -675,12 +675,12 @@ theorem discreteTopology_intMulSubgroup : DiscreteTopology QuotientGroup.intMulS
           fun h ↦ by simpa using congrArg Multiplicative.ofAdd h⟩
   exact Homeomorph.discreteTopology (X := AddSubgroup.zmultiples (1 : ℝ))
     (Y := QuotientGroup.intMulSubgroup)
-    { toFun := fun x ↦ ⟨Multiplicative.ofAdd x.1, (hmem_iff _).mpr x.2⟩
-      invFun := fun y ↦ ⟨Multiplicative.toAdd y.1, (hmem_iff _).mp y.2⟩
+    { toFun := fun x ↦ ⟨Multiplicative.ofAdd x.val, (hmem_iff _).mpr x.property⟩
+      invFun := fun y ↦ ⟨Multiplicative.toAdd y.val, (hmem_iff _).mp y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := (hcont_ofAdd.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (hcont_toAdd.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (hcont_ofAdd.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (hcont_toAdd.comp continuous_subtypeVal).subtype_mk _ }
 
 end CircleSeparation
 
@@ -781,10 +781,10 @@ theorem not_isHomogeneousProbabilityMeasure_twoPoint_of_irrational {α : ℝ}
     have h1 : x₁ ∉ ({x₀, x₁} : Set _)ᶜ := fun h ↦ h (Or.inr rfl)
     simp [ν, Measure.dirac_apply' _ hpair_meas.compl, indicator_of_notMem, h0, h1]
   have hpre₀_ne : (ι ⁻¹' {x₀}).Nonempty :=
-    nonempty_iff_ne_empty.mpr fun hemp ↦ hhalf_ne <| by
+    ne_empty_iff_nonempty.mp fun hemp ↦ hhalf_ne <| by
       rw [← hν_x₀, ← hmap, Measure.map_apply hι_meas hx₀_meas, hemp, measure_empty]
   have hpre₁_ne : (ι ⁻¹' {x₁}).Nonempty :=
-    nonempty_iff_ne_empty.mpr fun hemp ↦ hhalf_ne <| by
+    ne_empty_iff_nonempty.mp fun hemp ↦ hhalf_ne <| by
       rw [← hν_x₁, ← hmap, Measure.map_apply hι_meas hx₁_meas, hemp, measure_empty]
   obtain ⟨y₀, hy₀⟩ := hpre₀_ne
   obtain ⟨y₁, hy₁⟩ := hpre₁_ne

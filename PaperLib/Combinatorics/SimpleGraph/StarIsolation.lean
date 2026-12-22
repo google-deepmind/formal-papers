@@ -61,6 +61,11 @@ nontrivial connected component.
 - `SimpleGraph.pathGraph_five_star_witness_one`,
   `SimpleGraph.pathGraph_five_star_witness_zero`,
   `SimpleGraph.not_exists_largeStar_top_fin_two`
+
+## References
+
+* Jiangxu Kong, *Linear bounds for rich-neighbor edge-colorings*, arXiv:2610.21036 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,7 +276,8 @@ private lemma compFinset_isCompSubset {V : Type*} [Fintype V] {G : SimpleGraph V
     obtain ⟨hvR, hKv⟩ := (mem_compFinset K).mp hv
     obtain ⟨p⟩ := K.connected_toSimpleGraph.preconnected ⟨⟨u, huR⟩, hKu⟩ ⟨⟨v, hvR⟩, hKv⟩
     exact ⟨p.map
-      { toFun := fun x ↦ (⟨x.1.1, (mem_compFinset K).mpr ⟨x.1.2, x.2⟩⟩ : (compFinset K : Set V))
+      { toFun := fun x ↦ (⟨x.val.val, (mem_compFinset K).mpr ⟨x.val.property,
+        x.property⟩⟩ : (compFinset K : Set V))
         map_rel' := fun h ↦ h }⟩
   have hS_closed : ∀ u ∈ compFinset K, ∀ v ∈ R, G.Adj u v → v ∈ compFinset K := by
     intro u hu v hv huv
@@ -292,14 +298,14 @@ private lemma exists_component_of_isCompSubset {V : Type*} {G : SimpleGraph V} {
   · intro hv
     refine ⟨hSR hv, ?_⟩
     obtain ⟨p⟩ := hpre ⟨v, hv⟩ ⟨u₀, hu₀⟩
-    exact ⟨p.map { toFun := fun x ↦ (⟨x.1, hSR x.2⟩ : R), map_rel' := fun h ↦ h }⟩
+    exact ⟨p.map { toFun := fun x ↦ (⟨x.val, hSR x.property⟩ : R), map_rel' := fun h ↦ h }⟩
   · rintro ⟨hvR, hreach⟩
     obtain ⟨p⟩ := hreach.symm
-    have hmem : ∀ {a b : R} (q : (G.induce R).Walk a b), a.1 ∈ S → b.1 ∈ S := by
+    have hmem : ∀ {a b : R} (q : (G.induce R).Walk a b), a.val ∈ S → b.val ∈ S := by
       intro a b q ha
       induction q with
       | nil => exact ha
-      | @cons x y z hxy q ih => exact ih (hclosed x.1 ha y.1 y.2 hxy)
+      | @cons x y z hxy q ih => exact ih (hclosed x.val ha y.val y.property hxy)
     exact hmem p hu₀
 
 private lemma isCompSubset_nontrivial_iff {V : Type*} {G : SimpleGraph V} {R : Set V}
@@ -316,7 +322,7 @@ private lemma exists_adj_of_isCompSubset_nontrivial {V : Type*} {G : SimpleGraph
   obtain ⟨p⟩ := hS.2.2.1 ⟨y, hy⟩ ⟨w, hw⟩
   have hne : (⟨y, hy⟩ : (S : Set V)) ≠ ⟨w, hw⟩ := fun h ↦ hwy (congrArg Subtype.val h).symm
   have hnotNil : ¬ p.Nil := p.not_nil_of_ne hne
-  exact ⟨(p.snd).1, (p.snd).2, p.adj_snd hnotNil⟩
+  exact ⟨(p.snd).val, (p.snd).property, p.adj_snd hnotNil⟩
 
 private lemma lex_score_lt_fst {a₁ a₂ b₁ b₂ d₁ d₂ N : ℕ}
     (ha : a₁ < a₂) (hb₁ : b₁ ≤ 1) (hd₁ : d₁ < N) :
@@ -490,7 +496,8 @@ private lemma exists_largeStar_delete_fintype {V : Type*} [Fintype V] {G : Simpl
       · refine ⟨hS_in_R' s hsS, ?_⟩
         obtain ⟨p⟩ := hS.2.2.1 ⟨u, huS⟩ ⟨s, hsS⟩
         have hus_reach : (G.induce R').Reachable ⟨u, hS_in_R' u huS⟩ ⟨s, hS_in_R' s hsS⟩ :=
-          ⟨p.map { toFun := fun q ↦ (⟨q.1, hS_in_R' q.1 q.2⟩ : R'), map_rel' := fun h ↦ h }⟩
+          ⟨p.map { toFun := fun q ↦ (⟨q.val, hS_in_R' q.val q.property⟩ : R'), map_rel' :=
+            fun h ↦ h }⟩
         exact ConnectedComponent.eq.mpr ((hcv_reach.trans hvu_reach).trans hus_reach).symm
     have hc_not_S : c ∉ S := fun hcS ↦ hS.2.1 hcS (Set.mem_insert c _)
     have hcard_lt : S.card < S'.card := by
@@ -592,8 +599,8 @@ theorem Connected.exists_largeStar_sdiff_at_most_one_nontrivial_component
     simp [Finset.mem_insert, Set.mem_insert_iff]
   intro C₁ C₂ hC₁ hC₂
   let e : G.induce {x : V | x ∉ insert c L} ≃g G.induce (insert c (L : Set V))ᶜ :=
-    { toFun := fun v ↦ ⟨v.1, hset ▸ v.2⟩
-      invFun := fun v ↦ ⟨v.1, hset.symm ▸ v.2⟩
+    { toFun := fun v ↦ ⟨v.val, hset ▸ v.property⟩
+      invFun := fun v ↦ ⟨v.val, hset.symm ▸ v.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -614,13 +621,13 @@ theorem Connected.exists_largeStar_deleteVerts_at_most_one_nontrivial_component
   refine ⟨c, L, hcL, hLcard, ?_⟩
   let e : ((⊤ : G.Subgraph).deleteVerts (insert c (L : Set V))).coe ≃g
       G.induce (insert c (L : Set V))ᶜ :=
-    { toFun := fun v ↦ ⟨v.1, v.2.2⟩
-      invFun := fun v ↦ ⟨v.1, ⟨Set.mem_univ v.1, v.2⟩⟩
+    { toFun := fun v ↦ ⟨v.val, v.property.2⟩
+      invFun := fun v ↦ ⟨v.val, ⟨Set.mem_univ v.val, v.property⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := by
         intro a b
-        exact ⟨fun h ↦ ⟨a.2, b.2, h⟩, fun h ↦ h.2.2⟩ }
+        exact ⟨fun h ↦ ⟨a.property, b.property, h⟩, fun h ↦ h.2.2⟩ }
   intro C₁ C₂ hC₁ hC₂
   have h1 : (e.connectedComponentEquiv C₁).IsNontrivial := (Iso.isNontrivial_iff e C₁).mpr hC₁
   have h2 : (e.connectedComponentEquiv C₂).IsNontrivial := (Iso.isNontrivial_iff e C₂).mpr hC₂

@@ -8,7 +8,8 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import Mathlib.Topology.UniformSpace.Ascoli
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
-import TauCeti.Analysis.Complex.Conformal.NormalFamilies
+import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.WeakConvergence
 
@@ -68,8 +69,8 @@ section HerglotzStarlike
 
 private lemma one_sub_conj_circle_mem_slitPlane (ζ : Circle) {z : ℂ}
     (hz : z ∈ Metric.ball (0 : ℂ) 1) : 1 - starRingEnd ℂ (ζ : ℂ) * z ∈ slitPlane := by
-  refine one_sub_mem_slitPlane_iff.mpr (ball_zero_one_subset_slitPlaneOne ?_)
-  rw [mem_ball_zero_iff, norm_mul, norm_conj, Circle.norm_coe, one_mul]
+  refine one_sub_mem_slitPlane_of_norm_lt_one ?_
+  rw [norm_mul, norm_conj, Circle.norm_coe, one_mul]
   exact mem_ball_zero_iff.mp hz
 
 private lemma continuous_log_one_sub_conj_circle {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) 1) :
@@ -97,7 +98,7 @@ private lemma hasDerivAt_integral_log_circle (μ : Measure Circle) [IsFiniteMeas
     rw [norm_one, norm_mul, norm_conj, Circle.norm_coe, one_mul] at htri; dsimp [m]; linarith
   have hcont_inv : Continuous (fun ζ : Circle ↦
       -(starRingEnd ℂ (ζ : ℂ) * (1 - starRingEnd ℂ (ζ : ℂ) * z)⁻¹)) :=
-    ((continuous_conj.comp continuous_subtype_val).mul <|
+    ((continuous_conj.comp continuous_subtypeVal).mul <|
       Continuous.inv₀ (by fun_prop : Continuous fun ξ : Circle ↦ 1 - starRingEnd ℂ (ξ : ℂ) * z)
         fun ζ ↦ slitPlane_ne_zero (one_sub_conj_circle_mem_slitPlane ζ hz)).neg
   simpa [integral_neg] using (hasDerivAt_integral_of_dominated_loc_of_deriv_le
@@ -408,7 +409,7 @@ private lemma tendstoLocallyUniformlyOn_exp_integral_log_circle
   rw [tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_ball]
   intro K hKU hK; have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   have hunif := (((equicontinuous_restrict_iff _).mpr (hequi.mono hKU)).tendsto_uniformFun_iff_pi
-    atTop _).mpr (tendsto_pi_nhds.mpr fun z ↦ hpt z.1 (hKU z.2))
+    atTop _).mpr (tendsto_pi_nhds.mpr fun z ↦ hpt z.val (hKU z.property))
   rw [UniformFun.tendsto_iff_tendstoUniformly] at hunif
   rwa [tendstoUniformlyOn_iff_tendstoUniformly_comp_coe]
 
@@ -537,9 +538,7 @@ private lemma tendstoLocallyUniformlyOn_pole_factor {c : ℝ} (hc : 0 < c)
       (((continuous_ofReal.comp ((continuous_snd.comp continuous_fst).add
         continuous_const))).neg).continuousOn
     refine hlin.mul (hbase.cpow hexp fun p hp ↦ ?_)
-    refine one_sub_mem_slitPlane_iff.mpr (ball_zero_one_subset_slitPlaneOne ?_)
-    rw [mem_ball_zero_iff]
-    change ‖((p.1.1 : ℂ) * x₀) * p.2‖ < 1
+    refine one_sub_mem_slitPlane_of_norm_lt_one ?_
     rw [norm_mul, norm_mul, norm_real, Real.norm_of_nonneg hp.1.1.1]
     have h1 : p.1.1 * ‖x₀‖ ≤ 1 := by
       nlinarith [hp.1.1.1, hp.1.1.2, norm_nonneg x₀, mem_closedBall_zero_iff.mp hx₀]
@@ -628,8 +627,7 @@ theorem IsPrestarlikeOfOrder.hadamardEval_one_sub_mul_dslope_ne_zero {α : ℝ} 
       rw [norm_mul, norm_mul, norm_real, Real.norm_of_nonneg (hr_pos n).le, norm_conj,
         Circle.norm_coe, mul_one]
       linarith [mul_le_of_le_one_left (norm_nonneg w) (hr_lt1 n).le, mem_ball_zero_iff.mp hw]
-    have hne := slitPlane_ne_zero (one_sub_mem_slitPlane_iff.mpr
-      (ball_zero_one_subset_slitPlaneOne (mem_ball_zero_iff.mpr hnorm)))
+    have hne := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one hnorm)
     rw [cpow_def_of_ne_zero hne, mul_comm (Complex.log _)]
   let Facn : ℕ → ℂ → ℂ := fun n w ↦
     (1 - w₀ * w) * (1 - ((rseq n : ℂ) * x₀) * w) ^ (-((c * pseq n + 1 : ℝ) : ℂ))
@@ -669,14 +667,16 @@ theorem IsPrestarlikeOfOrder.hadamardEval_one_sub_mul_dslope_ne_zero {α : ℝ} 
   have hFn_ne (n : ℕ) : ∀ u ∈ Metric.ball (0 : ℂ) 1, Fn n u ≠ 0 := fun u hu ↦ by
     let ev := (Fintype.equivFin ↥(S n)).symm; let a₀ : ℝ := c * pseq n
     have ha₀_pos : 0 < a₀ := mul_pos hc (hp_pos n)
-    let a : Fin (Fintype.card ↥(S n)) → ℝ := fun i ↦ c * (1 - pseq n) * wt n (ev i).1
+    let a : Fin (Fintype.card ↥(S n)) → ℝ := fun i ↦ c * (1 - pseq n) * wt n (ev i).val
     have ha_pos : ∀ i, 0 < a i := fun i ↦
-      mul_pos (mul_pos hc (sub_pos.mpr (hp_lt1 n))) (hwt_pos n (ev i).1 (ev i).2)
+      mul_pos (mul_pos hc (sub_pos.mpr (hp_lt1 n))) (hwt_pos n (ev i).val (ev i).property)
     have hsum_a : a₀ + ∑ i, a i = c := by
-      have hsum_wt : ∑ i, wt n (ev i).1 = 1 := (Equiv.sum_comp ev fun y : ↥(S n) ↦ wt n y.1).trans
+      have hsum_wt : ∑ i, wt n (ev i).val = 1 :=
+          (Equiv.sum_comp ev fun y : ↥(S n) ↦ wt n y.val).trans
         ((Finset.sum_coe_sort (S n) (wt n)).trans (hwt_sum n))
-      have hsum_eq : ∑ i, a i = (c * (1 - pseq n)) * ∑ i, wt n (ev i).1 := by
-        simpa [a] using (Finset.mul_sum Finset.univ (fun i ↦ wt n (ev i).1) (c * (1 - pseq n))).symm
+      have hsum_eq : ∑ i, a i = (c * (1 - pseq n)) * ∑ i, wt n (ev i).val := by
+        simpa [a] using (Finset.mul_sum Finset.univ (fun i ↦ wt n (ev i).val) (c * (1 -
+            pseq n))).symm
       rw [hsum_eq, hsum_wt, mul_one]; dsimp only [a₀]; ring
     let x₀' : ℂ := (rseq n : ℂ) * x₀
     have hx₀' : x₀' ∈ Metric.ball (0 : ℂ) 1 := by
@@ -684,7 +684,7 @@ theorem IsPrestarlikeOfOrder.hadamardEval_one_sub_mul_dslope_ne_zero {α : ℝ} 
       rw [norm_mul, norm_real, Real.norm_of_nonneg (hr_pos n).le]
       exact (mul_le_of_le_one_right (hr_pos n).le (mem_closedBall_zero_iff.mp hx₀)).trans_lt
         (hr_lt1 n)
-    let x : Fin (Fintype.card ↥(S n)) → ℂ := fun i ↦ (rseq n : ℂ) * starRingEnd ℂ ((ev i).1 : ℂ)
+    let x : Fin (Fintype.card ↥(S n)) → ℂ := fun i ↦ (rseq n : ℂ) * starRingEnd ℂ ((ev i).val : ℂ)
     have hx : ∀ i, x i ∈ Metric.ball (0 : ℂ) 1 := fun i ↦ by
       rw [mem_ball_zero_iff]; dsimp [x]
       rw [norm_mul, norm_real, Real.norm_of_nonneg (hr_pos n).le, norm_conj, Circle.norm_coe,
@@ -696,8 +696,8 @@ theorem IsPrestarlikeOfOrder.hadamardEval_one_sub_mul_dslope_ne_zero {α : ℝ} 
     let term : Circle → ℂ := fun ζ ↦
       (1 - (rseq n : ℂ) * starRingEnd ℂ (ζ : ℂ) * w) ^
         (-((c * (1 - pseq n) * wt n ζ : ℝ) : ℂ))
-    have hprod_eq : ∏ i, term (ev i).1 = ∏ ζ ∈ S n, term ζ :=
-      (Equiv.prod_comp ev fun y : ↥(S n) ↦ term y.1).trans (Finset.prod_coe_sort (S n) term)
+    have hprod_eq : ∏ i, term (ev i).val = ∏ ζ ∈ S n, term ζ :=
+      (Equiv.prod_comp ev fun y : ↥(S n) ↦ term y.val).trans (Finset.prod_coe_sort (S n) term)
     dsimp only [term] at hprod_eq; rw [hprod_eq]; ring
   have hF₀_at_0 : F₀ 0 = 1 := hadamardEval_apply_zero hf.1.1 hf.1.2.2
     (hK0_diff.mul hFac0_diff) (by simp [H₀, K0, Fac0])
@@ -875,7 +875,7 @@ theorem re_dslope_hadamardProd_mul_div_gt {α : ℝ} {f g h : ℂ → ℂ}
     have hsp_ball : ∀ u ∈ Metric.sphere (0 : ℂ) r, u ∈ Metric.ball (0 : ℂ) 1 := fun u hu ↦ by
       rw [mem_ball_zero_iff, mem_sphere_zero_iff_norm.mp hu]; exact hr1
     have hconj_cont : ContinuousOn (fun p : Circle × ℂ ↦ starRingEnd ℂ (p.1 : ℂ)) Sdom :=
-      ((continuous_conj.comp continuous_subtype_val).comp continuous_fst).continuousOn
+      ((continuous_conj.comp continuous_subtypeVal).comp continuous_fst).continuousOn
     have hd_comp : ContinuousOn (fun p : Circle × ℂ ↦ dslope g 0 p.2) Sdom :=
       hd_g.continuousOn.comp continuousOn_snd (fun p hp ↦ hsp_ball p.2 hp.2)
     refine hd_comp.mul <|
@@ -884,8 +884,8 @@ theorem re_dslope_hadamardProd_mul_div_gt {α : ℝ} {f g h : ℂ → ℂ}
         rw [mul_comm]
         exact slitPlane_ne_zero (one_sub_conj_circle_mem_slitPlane p.1 (hsp_ball p.2 hp.2))
   have hHζ_cont : Continuous (fun p : Circle × Metric.sphere (0 : ℂ) r ↦ Hζ p.1 p.2) :=
-    hHζ_contOn.comp_continuous (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
-      fun p ↦ ⟨Set.mem_univ p.1, p.2.2⟩
+    hHζ_contOn.comp_continuous (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
+      fun p ↦ ⟨Set.mem_univ p.1, p.2.property⟩
   have heval_h₀ : hadamardEval f z (fun w ↦ dslope g 0 w * h₀ w) =
       ∫ ζ : Circle, hadamardEval f z (Hζ ζ) ∂σ :=
     (hadamardEval_congr fun w hw ↦ (hint_eq w hw).symm).trans

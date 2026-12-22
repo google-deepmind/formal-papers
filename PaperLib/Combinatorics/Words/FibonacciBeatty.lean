@@ -34,6 +34,11 @@ complementary golden-ratio Beatty partition (`PaperLib.NumberTheory.Beatty.Basic
 - `List.fibonacciWord_eq_true_iff_exists_beattySq`
 - `Beatty.exists_beatty_add_one_and_sub_one_of_not_mem`
 - `Beatty.exists_int_floor_mul_goldenRatio_iff`
+
+## References
+
+* William J. Wesley, *Improved Ramsey-type theorems for Fibonacci numbers and other sequences*,
+  arXiv:2211.05167 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

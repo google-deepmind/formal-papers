@@ -4,6 +4,7 @@ public import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.RayClassAnalyt
 public import PaperLib.NumberTheory.GaussSum.HigherDedekindSum
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.NumberTheory.NumberField.ClassNumber
+public import TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta.ModulusOne
 public import TauCeti.NumberTheory.LFunctions.Hecke.Orthogonality
 public import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.ClassGroup
 
@@ -15,8 +16,9 @@ import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 /-!
 # Partial Dedekind Zeta Functions, Quadratic Ideal-Basis Matrices, and Weight-$4$ Dedekind Sums
 
-This module develops the meromorphic partial Dedekind zeta function $\zeta_K(s, A)$ of an ideal
-class $A \in \mathrm{Cl}(\mathcal{O}_K)$ of an arbitrary number field $K$, intrinsic quadratic
+This module develops Hecke-character orthogonality and ring-automorphism invariance for the
+meromorphic partial Dedekind zeta function `TauCeti.LFunctions.partialZeta` at trivial modulus
+`TauCeti.GlobalNumberFields.Modulus.one K` of an arbitrary number field $K$, intrinsic quadratic
 conjugation and Lang's trace formulas for the multiplication matrix $M_\varepsilon(r_1, r_2)$ on a
 $\mathbb{Z}$-basis of an ideal in a quadratic number field, and closed-form rational evaluations of
 the weight-$4$ Apostol–Carlitz generalized Dedekind sums $s_{1,3}(\pm 1, m)$ and
@@ -24,18 +26,12 @@ $s_{2,2}(\pm 1, m)$ under standard Lean axioms.
 
 ## Main declarations
 
-- `NumberField.partialDedekindZetaC`, `NumberField.partialDedekindZetaC_def`,
-  `NumberField.meromorphicNFOn_partialDedekindZetaC`,
-  `NumberField.meromorphic_partialDedekindZetaC`, `NumberField.rayClassCoeff_one_apply`,
-  `NumberField.partialDedekindZetaC_eq_sum_heckeLFunctionC`,
-  `NumberField.analyticOnNhd_partialDedekindZetaC_compl_one`,
-  `NumberField.analyticAt_partialDedekindZetaC`, `NumberField.partialDedekindZetaC_eq_LSeries`,
-  `NumberField.sum_partialDedekindZetaC_eq_dedekindZetaC`,
-  `NumberField.partialDedekindZetaC_of_subsingleton`,
-  `NumberField.partialDedekindZetaC_map_ringEquiv`,
-  `NumberField.partialDedekindZetaC_inv_of_finrank_eq_two`: meromorphic continuation, Hecke
-  character decomposition, holomorphicity on $\mathbb{C} \setminus \{1\}$, class summation, and
-  quadratic class-inversion symmetry $\zeta_K(s, A^{-1}) = \zeta_K(s, A)$.
+- `NumberField.rayClassCoeff_one_apply`, `NumberField.partialZeta_one_eq_sum_heckeLFunctionC`,
+  `NumberField.partialZeta_one_of_subsingleton`, `NumberField.partialZeta_one_map_ringEquiv`,
+  `NumberField.partialZeta_one_inv_of_finrank_eq_two`: class-group indicator formula, Hecke
+  character decomposition, class-number-one collapse, ring-automorphism invariance, and
+  quadratic class-inversion symmetry $\zeta_K(s, A^{-1}) = \zeta_K(s, A)$ for
+  `TauCeti.LFunctions.partialZeta`.
 - `NumberField.quadraticTraceConj`, `NumberField.quadraticTraceConj_eq_quadraticConj`,
   `NumberField.quadraticBasisDelta`, `NumberField.quadraticTraceConj_quadraticBasisDelta`,
   `NumberField.trace_quadraticBasisDelta`, `NumberField.quadraticBasisDelta_ne_zero`,
@@ -52,6 +48,11 @@ $s_{2,2}(\pm 1, m)$ under standard Lean axioms.
   `GaussSum.apostolCarlitzDedekindSum_two_two_neg_one`,
   `GaussSum.apostolDedekindSum_three_one`, `GaussSum.apostolDedekindSum_three_neg_one`:
   closed-form evaluations of $s_{1,3}(\pm 1, m)$, $s_{2,2}(\pm 1, m)$, and $s_3(\pm 1, m)$.
+
+## References
+
+* Kalyan Chakraborty, Azizul Hoque, *Fields with small class group in the family
+  $\mathbb{Q}(\sqrt{9m^2+2m})$*, arXiv:2504.02319 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,45 +63,20 @@ namespace NumberField
 
 attribute [local instance] Classical.propDecidable
 
-/-! ### 1. Canonical Partial Dedekind Zeta Function -/
+/-! ### 1. Partial Dedekind Zeta Function Identities -/
 
 section PartialDedekindZeta
 
 open TauCeti TauCeti.GlobalNumberFields TauCeti.LFunctions
 
-/-- The meromorphically continued partial Dedekind zeta function $\zeta_K(s, A)$ of an ideal class
-$A \in \mathrm{Cl}(\mathcal{O}_K)$ of a number field $K$, defined in meromorphic normal form on
-$\mathbb{C}$ via `TauCeti.meromorphicContinuation` from the half-plane $\mathrm{Re}(s) > 1$. -/
-noncomputable def partialDedekindZetaC (K : Type*) [Field K] [NumberField K]
-    (A : ClassGroup (𝓞 K)) : ℂ → ℂ :=
-  TauCeti.meromorphicContinuation 1 (LSeries (TauCeti.normCoeff K
-    (TauCeti.LFunctions.rayClassCoeff (TauCeti.GlobalNumberFields.Modulus.one K)
-      (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A))))
-
-/-- Definitional unfolding of `NumberField.partialDedekindZetaC`. -/
-theorem partialDedekindZetaC_def (K : Type*) [Field K] [NumberField K] (A : ClassGroup (𝓞 K)) :
-    partialDedekindZetaC K A = TauCeti.meromorphicContinuation 1 (LSeries (TauCeti.normCoeff K
-      (TauCeti.LFunctions.rayClassCoeff (TauCeti.GlobalNumberFields.Modulus.one K)
-        (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A)))) := by rfl
-
 variable {K : Type*} [Field K] [NumberField K]
-
-/-- `NumberField.partialDedekindZetaC K A` is in meromorphic normal form on all of $\mathbb{C}$. -/
-theorem meromorphicNFOn_partialDedekindZetaC (A : ClassGroup (𝓞 K)) :
-    MeromorphicNFOn (partialDedekindZetaC K A) Set.univ :=
-  meromorphicNFOn_meromorphicContinuation _ _
-
-/-- `NumberField.partialDedekindZetaC K A` is meromorphic on $\mathbb{C}$. -/
-theorem meromorphic_partialDedekindZetaC (A : ClassGroup (𝓞 K)) :
-    Meromorphic (partialDedekindZetaC K A) :=
-  meromorphicOn_univ.mp (meromorphicNFOn_partialDedekindZetaC A).meromorphicOn
 
 /-- At the trivial modulus `Modulus.one K`, the ray class indicator attached to
 `oneEquivClassGroup.symm A` is the indicator of nonzero integral ideals in class $A$. -/
 theorem rayClassCoeff_one_apply (A : ClassGroup (𝓞 K)) (I : (Ideal (𝓞 K))⁰) :
     rayClassCoeff (Modulus.one K) (oneEquivClassGroup.symm A) I =
       if ClassGroup.mk0 I = A then 1 else 0 := by
-  have hI_ne : (I : Ideal (𝓞 K)) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.2
+  have hI_ne : (I : Ideal (𝓞 K)) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.property
   have hcop : (Modulus.one K).IsCoprimeTo (I : Ideal (𝓞 K)) :=
     Modulus.isCoprimeTo_iff.mpr ⟨hI_ne, fun v hv ↦ by simp at hv⟩
   rw [rayClassCoeff_apply_of_isCoprimeTo _ hcop]; refine if_congr ?_ rfl rfl
@@ -115,7 +91,7 @@ theorem rayClassCoeff_one_apply (A : ClassGroup (𝓞 K)) (I : (Ideal (𝓞 K))�
 private theorem heckeLFunctionC_one_eq_dedekindZetaC :
     heckeLFunctionC (1 : RayClassCharacter (Modulus.one K)) = dedekindZetaC K := by
   rw [heckeLFunctionC_def, dedekindZetaC_def,
-    RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    RayClassCharacter.toUnitaryIdealWeight_one,
     UnitaryIdealWeight.toIdealArithmeticFunction_one]
   congr 1; funext s; exact (dedekindZeta_eq_LSeries_normCoeff_one K s).symm
 
@@ -127,22 +103,23 @@ private theorem analyticAt_finset_sum {ι : Type*} (S : Finset ι) (f : ι → �
     simp_rw [Finset.sum_cons]
     exact (hf a (Finset.mem_cons_self a t)).fun_add (ih fun i hi ↦ hf i (Finset.mem_cons_of_mem hi))
 
-private noncomputable def partialZetaHeckeSum (A : ClassGroup (𝓞 K)) (s : ℂ) : ℂ :=
+private noncomputable def partialZetaHeckeSum (c : RayClassGroup (Modulus.one K)) (s : ℂ) : ℂ :=
   (Nat.card (ClassGroup (𝓞 K)) : ℂ)⁻¹ * ∑ χ : RayClassCharacter (Modulus.one K),
-    (((χ (oneEquivClassGroup.symm A))⁻¹ : ℂˣ) : ℂ) * heckeLFunctionC χ s
+    (((χ c)⁻¹ : ℂˣ) : ℂ) * heckeLFunctionC χ s
 
-private theorem meromorphic_partialZetaHeckeSum (A : ClassGroup (𝓞 K)) :
-    Meromorphic (partialZetaHeckeSum A) := by
+private theorem meromorphic_partialZetaHeckeSum (c : RayClassGroup (Modulus.one K)) :
+    Meromorphic (partialZetaHeckeSum c) := by
   intro z; unfold partialZetaHeckeSum; refine analyticAt_const.meromorphicAt.mul ?_
   have hsum : ∀ χ ∈ (Finset.univ : Finset (RayClassCharacter (Modulus.one K))),
-      MeromorphicAt (fun w ↦ (((χ (oneEquivClassGroup.symm A))⁻¹ : ℂˣ) : ℂ) *
+      MeromorphicAt (fun w ↦ (((χ c)⁻¹ : ℂˣ) : ℂ) *
         heckeLFunctionC χ w) z := fun χ _ ↦
     analyticAt_const.meromorphicAt.mul
       ((meromorphicOn_univ.mp (meromorphicNFOn_heckeLFunctionC χ).meromorphicOn) z)
   simpa [Finset.sum_apply] using MeromorphicAt.fun_sum hsum
 
-private theorem analyticAt_partialZetaHeckeSum (A : ClassGroup (𝓞 K)) {s : ℂ} (hs : s ≠ 1) :
-    AnalyticAt ℂ (partialZetaHeckeSum A) s := by
+private theorem analyticAt_partialZetaHeckeSum (c : RayClassGroup (Modulus.one K)) {s : ℂ}
+    (hs : s ≠ 1) :
+    AnalyticAt ℂ (partialZetaHeckeSum c) s := by
   unfold partialZetaHeckeSum
   refine analyticAt_const.mul (analyticAt_finset_sum Finset.univ _ fun χ _ ↦ ?_)
   refine analyticAt_const.mul ?_
@@ -150,17 +127,18 @@ private theorem analyticAt_partialZetaHeckeSum (A : ClassGroup (𝓞 K)) {s : �
   · rw [hχ, heckeLFunctionC_one_eq_dedekindZetaC]; exact analyticOnNhd_dedekindZetaC_compl_one s hs
   · exact (differentiable_heckeLFunctionC hχ).analyticAt s
 
-private theorem partialZetaHeckeSum_eq_LSeries (A : ClassGroup (𝓞 K)) {s : ℂ} (hs : 1 < s.re) :
-    partialZetaHeckeSum A s =
-      LSeries (normCoeff K (rayClassCoeff (Modulus.one K) (oneEquivClassGroup.symm A))) s := by
+private theorem partialZetaHeckeSum_eq_LSeries (c : RayClassGroup (Modulus.one K)) {s : ℂ}
+    (hs : 1 < s.re) :
+    partialZetaHeckeSum c s =
+      LSeries (normCoeff K (rayClassCoeff (Modulus.one K) c)) s := by
   unfold partialZetaHeckeSum
   have hcongr : ∑ χ : RayClassCharacter (Modulus.one K),
-        (((χ (oneEquivClassGroup.symm A))⁻¹ : ℂˣ) : ℂ) * heckeLFunctionC χ s =
+        (((χ c)⁻¹ : ℂˣ) : ℂ) * heckeLFunctionC χ s =
       ∑ χ : RayClassCharacter (Modulus.one K),
-        (((χ (oneEquivClassGroup.symm A))⁻¹ : ℂˣ) : ℂ) *
+        (((χ c)⁻¹ : ℂˣ) : ℂ) *
           LSeries (normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction) s :=
     Finset.sum_congr rfl fun χ _ ↦ by rw [heckeLFunctionC_eq_LSeries χ hs]
-  rw [hcongr, sum_inv_mul_LSeries_toUnitaryIdealWeight (oneEquivClassGroup.symm A) hs]
+  rw [hcongr, sum_inv_mul_LSeries_toUnitaryIdealWeight c hs]
   have hcard : Nat.card (RayClassGroup (Modulus.one K)) = Nat.card (ClassGroup (𝓞 K)) :=
     Nat.card_congr oneEquivClassGroup.toEquiv
   have hne : (Nat.card (ClassGroup (𝓞 K)) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
@@ -168,121 +146,77 @@ private theorem partialZetaHeckeSum_eq_LSeries (A : ClassGroup (𝓞 K)) {s : �
 
 /-- Character-orthogonality decomposition of the continued partial Dedekind zeta function away from
 $s = 1$:
-$\zeta_K(s, A) = \frac{1}{|\mathrm{Cl}(\mathcal{O}_K)|} \sum_{\chi} \chi(A)^{-1} L(s, \chi)$
+$\zeta_K(s, c) = \frac{1}{|\mathrm{Cl}(\mathcal{O}_K)|} \sum_{\chi} \chi(c)^{-1} L(s, \chi)$
 over unramified Hecke characters $\chi$ of `Modulus.one K`. -/
-theorem partialDedekindZetaC_eq_sum_heckeLFunctionC (A : ClassGroup (𝓞 K)) {s : ℂ} (hs : s ≠ 1) :
-    partialDedekindZetaC K A s = (Nat.card (ClassGroup (𝓞 K)) : ℂ)⁻¹ *
+theorem partialZeta_one_eq_sum_heckeLFunctionC (c : RayClassGroup (Modulus.one K)) {s : ℂ}
+    (hs : s ≠ 1) :
+    partialZeta (Modulus.one K) c s = (Nat.card (ClassGroup (𝓞 K)) : ℂ)⁻¹ *
       ∑ χ : RayClassCharacter (Modulus.one K),
-        (((χ (oneEquivClassGroup.symm A))⁻¹ : ℂˣ) : ℂ) * heckeLFunctionC χ s := by
-  rw [partialDedekindZetaC_def]
-  exact meromorphicContinuation_apply (meromorphic_partialZetaHeckeSum A)
-    (fun z hz ↦ analyticAt_partialZetaHeckeSum A (by rintro rfl; norm_num at hz))
-    (fun z hz ↦ partialZetaHeckeSum_eq_LSeries A hz) (analyticAt_partialZetaHeckeSum A hs)
-
-/-- `NumberField.partialDedekindZetaC K A` is complex analytic at every $s \ne 1$. -/
-theorem analyticAt_partialDedekindZetaC (A : ClassGroup (𝓞 K)) {s : ℂ} (hs : s ≠ 1) :
-    AnalyticAt ℂ (partialDedekindZetaC K A) s := by
-  refine (analyticAt_partialZetaHeckeSum A hs).congr ?_
-  filter_upwards [isClosed_singleton.isOpen_compl.mem_nhds hs] with z hz
-  exact (partialDedekindZetaC_eq_sum_heckeLFunctionC A hz).symm
-
-/-- Global analyticity of `NumberField.partialDedekindZetaC K A` on $\mathbb{C} \setminus \{1\}$. -/
-theorem analyticOnNhd_partialDedekindZetaC_compl_one (A : ClassGroup (𝓞 K)) :
-    AnalyticOnNhd ℂ (partialDedekindZetaC K A) {(1 : ℂ)}ᶜ :=
-  fun _ hs ↦ analyticAt_partialDedekindZetaC A hs
-
-/-- On the half-plane $\mathrm{Re}(s) > 1$, `NumberField.partialDedekindZetaC K A` agrees with the
-norm-regrouped Dirichlet series of ideals in class $A$. -/
-theorem partialDedekindZetaC_eq_LSeries (A : ClassGroup (𝓞 K)) {s : ℂ} (hs : 1 < s.re) :
-    partialDedekindZetaC K A s =
-      LSeries (normCoeff K (rayClassCoeff (Modulus.one K) (oneEquivClassGroup.symm A))) s := by
-  rw [partialDedekindZetaC_eq_sum_heckeLFunctionC A (by rintro rfl; norm_num at hs)]
-  exact partialZetaHeckeSum_eq_LSeries A hs
-
-/-- Summing `NumberField.partialDedekindZetaC K A s` over all ideal classes
-$A \in \mathrm{Cl}(\mathcal{O}_K)$ recovers `TauCeti.LFunctions.dedekindZetaC K s` for every
-$s \ne 1$. -/
-theorem sum_partialDedekindZetaC_eq_dedekindZetaC {s : ℂ} (hs : s ≠ 1) :
-    ∑ A : ClassGroup (𝓞 K), partialDedekindZetaC K A s = dedekindZetaC K s := by
-  let _ : Fintype (RayClassGroup (Modulus.one K)) :=
-    Fintype.ofEquiv (ClassGroup (𝓞 K)) oneEquivClassGroup.symm.toEquiv
-  have hmer_lhs : Meromorphic (fun z ↦ ∑ A : ClassGroup (𝓞 K), partialDedekindZetaC K A z) := by
-    intro z
-    simpa [Finset.sum_apply] using
-      MeromorphicAt.fun_sum (fun A _ ↦ meromorphic_partialDedekindZetaC A z)
-  have hmer_rhs : Meromorphic (dedekindZetaC K) :=
-    meromorphicOn_univ.mp (meromorphicNFOn_dedekindZetaC K).meromorphicOn
-  have han_lhs : AnalyticAt ℂ (fun z ↦ ∑ A : ClassGroup (𝓞 K), partialDedekindZetaC K A z) s :=
-    analyticAt_finset_sum Finset.univ _ fun A _ ↦ analyticAt_partialDedekindZetaC A hs
-  refine eq_of_meromorphic_of_eqOn_halfPlane (σ := 1) hmer_lhs hmer_rhs (fun z hz ↦ ?_) han_lhs
-    (analyticOnNhd_dedekindZetaC_compl_one s hs)
-  dsimp only
-  have hL : ∑ A : ClassGroup (𝓞 K), partialDedekindZetaC K A z =
-      ∑ A : ClassGroup (𝓞 K),
-        LSeries (normCoeff K (rayClassCoeff (Modulus.one K) (oneEquivClassGroup.symm A))) z :=
-    Finset.sum_congr rfl fun A _ ↦ partialDedekindZetaC_eq_LSeries A hz
-  have heq : ∑ A : ClassGroup (𝓞 K),
-        LSeries (normCoeff K (rayClassCoeff (Modulus.one K) (oneEquivClassGroup.symm A))) z =
-      ∑ c : RayClassGroup (Modulus.one K),
-        LSeries (normCoeff K (rayClassCoeff (Modulus.one K) c)) z :=
-    Fintype.sum_equiv oneEquivClassGroup.symm.toEquiv _ _ fun _ ↦ rfl
-  rw [hL, heq, sum_LSeries_rayClassCoeff_one hz, ← dedekindZetaC_eq_dedekindZeta hz]
+        (((χ c)⁻¹ : ℂˣ) : ℂ) * heckeLFunctionC χ s := by
+  rw [partialZeta_def]
+  exact meromorphicContinuation_apply (meromorphic_partialZetaHeckeSum c)
+    (fun z hz ↦ analyticAt_partialZetaHeckeSum c (by rintro rfl; norm_num at hz))
+    (fun z hz ↦ partialZetaHeckeSum_eq_LSeries c hz) (analyticAt_partialZetaHeckeSum c hs)
 
 /-- When $\mathrm{Cl}(\mathcal{O}_K)$ is trivial (class number $1$), every partial Dedekind zeta
 function coincides with `TauCeti.LFunctions.dedekindZetaC K` on $\mathbb{C} \setminus \{1\}$. -/
-theorem partialDedekindZetaC_of_subsingleton [Subsingleton (ClassGroup (𝓞 K))]
-    (A : ClassGroup (𝓞 K)) {s : ℂ} (hs : s ≠ 1) :
-    partialDedekindZetaC K A s = dedekindZetaC K s :=
-  (Fintype.sum_subsingleton (fun B ↦ partialDedekindZetaC K B s) A).symm.trans
-    (sum_partialDedekindZetaC_eq_dedekindZetaC hs)
+theorem partialZeta_one_of_subsingleton [Subsingleton (ClassGroup (𝓞 K))]
+    (c : RayClassGroup (Modulus.one K)) {s : ℂ} (hs : s ≠ 1) :
+    partialZeta (Modulus.one K) c s = dedekindZetaC K s := by
+  let _ : Fintype (RayClassGroup (Modulus.one K)) :=
+    Fintype.ofEquiv (ClassGroup (𝓞 K)) oneEquivClassGroup.symm.toEquiv
+  have _ : Subsingleton (RayClassGroup (Modulus.one K)) :=
+    oneEquivClassGroup.injective.subsingleton
+  exact (Fintype.sum_subsingleton (fun d ↦ partialZeta (Modulus.one K) d s) c).symm.trans
+    (sum_partialZeta_of_modulus_one hs)
 
 private noncomputable def mapNonzeroIdeal (e : 𝓞 K ≃+* 𝓞 K) (I : (Ideal (𝓞 K))⁰) :
     (Ideal (𝓞 K))⁰ :=
   ⟨Ideal.map e (I : Ideal (𝓞 K)), mem_nonZeroDivisors_iff_ne_zero.mpr <|
     (Ideal.map_eq_bot_iff_of_injective e.injective).not.mpr
-      (mem_nonZeroDivisors_iff_ne_zero.mp I.2)⟩
+      (mem_nonZeroDivisors_iff_ne_zero.mp I.property)⟩
 
 private theorem normCoeff_rayClassCoeff_mulEquiv (e : 𝓞 K ≃+* 𝓞 K) (A : ClassGroup (𝓞 K)) :
     normCoeff K (rayClassCoeff (Modulus.one K)
         (oneEquivClassGroup.symm (ClassGroup.mulEquiv e A))) =
       normCoeff K (rayClassCoeff (Modulus.one K) (oneEquivClassGroup.symm A)) := by
-  ext n; rw [normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber]
+  ext n; rw [normCoeff_eq_sum_absNormFiber, normCoeff_eq_sum_absNormFiber]
   refine Finset.sum_nbij' (mapNonzeroIdeal e.symm) (mapNonzeroIdeal e)
     (fun J hJ ↦ ?_) (fun I hI ↦ ?_) (fun J _ ↦ ?_) (fun I _ ↦ ?_) (fun J _ ↦ ?_)
-  · rw [mem_normFiber] at hJ ⊢; simpa [mapNonzeroIdeal, Ideal.absNorm_map_of_ringEquiv] using hJ
-  · rw [mem_normFiber] at hI ⊢; simpa [mapNonzeroIdeal, Ideal.absNorm_map_of_ringEquiv] using hI
-  · apply Subtype.ext; ext x; dsimp only [mapNonzeroIdeal]
-    simp only [Ideal.mem_map_iff_of_surjective e e.surjective,
-      Ideal.mem_map_iff_of_surjective e.symm e.symm.surjective]
-    exact ⟨fun ⟨y, ⟨z, hz, hzy⟩, hyx⟩ ↦ by rwa [← hyx, ← hzy, e.apply_symm_apply],
-      fun hx ↦ ⟨e.symm x, ⟨x, hx, rfl⟩, e.apply_symm_apply x⟩⟩
-  · apply Subtype.ext; ext x; dsimp only [mapNonzeroIdeal]
-    simp only [Ideal.mem_map_iff_of_surjective e.symm e.symm.surjective,
-      Ideal.mem_map_iff_of_surjective e e.surjective]
-    exact ⟨fun ⟨y, ⟨z, hz, hzy⟩, hyx⟩ ↦ by rwa [← hyx, ← hzy, e.symm_apply_apply],
-      fun hx ↦ ⟨e x, ⟨x, hx, rfl⟩, e.symm_apply_apply x⟩⟩
+  · rw [Ideal.mem_absNormFiber] at hJ ⊢
+    simpa [mapNonzeroIdeal, Ideal.absNorm_map_of_ringEquiv] using hJ
+  · rw [Ideal.mem_absNormFiber] at hI ⊢
+    simpa [mapNonzeroIdeal, Ideal.absNorm_map_of_ringEquiv] using hI
+  · apply Subtype.ext; dsimp only [mapNonzeroIdeal]
+    rw [Ideal.map_map, show (e : 𝓞 K →+* 𝓞 K).comp (e.symm : 𝓞 K →+* 𝓞 K) = RingHom.id _ from
+      RingHom.ext fun x ↦ e.apply_symm_apply x, Ideal.map_id]
+  · apply Subtype.ext; dsimp only [mapNonzeroIdeal]
+    rw [Ideal.map_map, show (e.symm : 𝓞 K →+* 𝓞 K).comp (e : 𝓞 K →+* 𝓞 K) = RingHom.id _ from
+      RingHom.ext fun x ↦ e.symm_apply_apply x, Ideal.map_id]
   · rw [rayClassCoeff_one_apply, rayClassCoeff_one_apply]; refine if_congr ?_ rfl rfl
     have hmk : ClassGroup.mk0 (mapNonzeroIdeal e.symm J) =
         ClassGroup.mulEquiv e.symm (ClassGroup.mk0 J) :=
       (ClassGroup.mulEquiv_mk0 e.symm J).symm
     rw [hmk, ← ClassGroup.mulEquiv_symm_apply' e, MulEquiv.symm_apply_eq, eq_comm]
 
-/-- Functorial invariance of `NumberField.partialDedekindZetaC` under any ring automorphism
-$e \colon \mathcal{O}_K \simeq_{+\ast} \mathcal{O}_K$:
+/-- Functorial invariance of `TauCeti.LFunctions.partialZeta` at `Modulus.one K` under any ring
+automorphism $e \colon \mathcal{O}_K \simeq_{+\ast} \mathcal{O}_K$:
 $\zeta_K(s, e_* A) = \zeta_K(s, A)$ for all $s \in \mathbb{C}$. -/
-theorem partialDedekindZetaC_map_ringEquiv (e : 𝓞 K ≃+* 𝓞 K) (A : ClassGroup (𝓞 K)) (s : ℂ) :
-    partialDedekindZetaC K (ClassGroup.mulEquiv e A) s = partialDedekindZetaC K A s := by
-  rw [partialDedekindZetaC_def, partialDedekindZetaC_def, normCoeff_rayClassCoeff_mulEquiv e A]
+theorem partialZeta_one_map_ringEquiv (e : 𝓞 K ≃+* 𝓞 K) (A : ClassGroup (𝓞 K)) (s : ℂ) :
+    partialZeta (Modulus.one K) (oneEquivClassGroup.symm (ClassGroup.mulEquiv e A)) s =
+      partialZeta (Modulus.one K) (oneEquivClassGroup.symm A) s := by
+  rw [partialZeta_def, partialZeta_def, normCoeff_rayClassCoeff_mulEquiv e A]
 
 /-- **Quadratic class-inversion symmetry**: for any quadratic number field $K$
-($[K : \mathbb{Q}] = 2$), every ideal class $A \in \mathrm{Cl}(\mathcal{O}_K)$ satisfies
-$\zeta_K(s, A^{-1}) = \zeta_K(s, A)$ for all $s \in \mathbb{C}$. -/
-theorem partialDedekindZetaC_inv_of_finrank_eq_two (hK : Module.finrank ℚ K = 2)
-    (A : ClassGroup (𝓞 K)) (s : ℂ) :
-    partialDedekindZetaC K A⁻¹ s = partialDedekindZetaC K A s := by
+($[K : \mathbb{Q}] = 2$), every ideal class $c \in \mathrm{Cl}_{\mathbf{1}}(\mathcal{O}_K)$
+satisfies $\zeta_K(s, c^{-1}) = \zeta_K(s, c)$ for all $s \in \mathbb{C}$. -/
+theorem partialZeta_one_inv_of_finrank_eq_two (hK : Module.finrank ℚ K = 2)
+    (c : RayClassGroup (Modulus.one K)) (s : ℂ) :
+    partialZeta (Modulus.one K) c⁻¹ s = partialZeta (Modulus.one K) c s := by
   obtain ⟨θ, d, hmin, hgen, -⟩ := exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top hK
-  rw [← mulEquiv_ringOfIntegersQuadraticConj_apply_eq_inv hmin hgen A]
-  exact partialDedekindZetaC_map_ringEquiv (ringOfIntegersQuadraticConj hmin hgen) A s
+  obtain ⟨A, rfl⟩ := oneEquivClassGroup.symm.surjective c
+  rw [← map_inv, ← mulEquiv_ringOfIntegersQuadraticConj_apply_eq_inv hmin hgen A]
+  exact partialZeta_one_map_ringEquiv (ringOfIntegersQuadraticConj hmin hgen) A s
 
 end PartialDedekindZeta
 
@@ -411,7 +345,7 @@ private theorem finrank_eq_two_of_ideal_basis {𝔞 : Ideal (𝓞 K)} (b : Modul
     Module.finrank ℚ K = 2 := by
   have hb0 : ((b 0 : 𝔞) : 𝓞 K) ≠ 0 := Subtype.coe_ne_coe.mpr (b.ne_zero 0)
   let mulMap : 𝓞 K →ₗ[ℤ] 𝔞 :=
-    { toFun := fun y ↦ ⟨y * (b 0 : 𝓞 K), Ideal.mul_mem_left 𝔞 y (b 0).2⟩
+    { toFun := fun y ↦ ⟨y * (b 0 : 𝓞 K), Ideal.mul_mem_left 𝔞 y (b 0).property⟩
       map_add' := fun y₁ y₂ ↦ Subtype.ext (add_mul y₁ y₂ _)
       map_smul' := fun n y ↦ Subtype.ext (by simp [zsmul_eq_mul, mul_assoc]) }
   have hinj : Function.Injective mulMap := fun y₁ y₂ h ↦
@@ -532,23 +466,26 @@ variable {K : Type*} [Field K]
 $\varepsilon b_i = \sum_{j=0}^1 M_\varepsilon(b)_{i,j}\,b_j$ on an ideal basis $b$. -/
 noncomputable def unitBasisMatrix {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (Fin 2) ℤ 𝔞) (ε : 𝓞 K) :
     Matrix (Fin 2) (Fin 2) ℤ :=
-  Matrix.of fun i j ↦ b.repr ⟨ε * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 ε (b i).2⟩ j
+  Matrix.of fun i j ↦ b.repr ⟨ε * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 ε (b i).property⟩ j
 
 /-- Definitional unfolding of `NumberField.unitBasisMatrix`. -/
 theorem unitBasisMatrix_def {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (Fin 2) ℤ 𝔞) (ε : 𝓞 K) :
     unitBasisMatrix b ε =
-      Matrix.of fun i j ↦ b.repr ⟨ε * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 ε (b i).2⟩ j := by rfl
+      Matrix.of fun i j ↦ b.repr ⟨ε * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 ε (b i).property⟩ j := by
+          rfl
 
 @[simp, grind =]
 theorem unitBasisMatrix_apply {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (Fin 2) ℤ 𝔞) (ε : 𝓞 K)
     (i j : Fin 2) :
-    unitBasisMatrix b ε i j = b.repr ⟨ε * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 ε (b i).2⟩ j := by rfl
+    unitBasisMatrix b ε i j =
+        b.repr ⟨ε * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 ε (b i).property⟩ j := by rfl
 
 @[simp, grind =]
 theorem unitBasisMatrix_zero {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (Fin 2) ℤ 𝔞) :
     unitBasisMatrix b 0 = 0 := by
   ext i j
-  have h0 : (⟨0 * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 0 (b i).2⟩ : 𝔞) = 0 := Subtype.ext (zero_mul _)
+  have h0 : (⟨0 * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 0 (b i).property⟩ : 𝔞) = 0 :=
+      Subtype.ext (zero_mul _)
   rw [unitBasisMatrix_apply, h0, map_zero]; rfl
 
 /-- Multiplication by $-\varepsilon$ negates the matrix:
@@ -557,8 +494,8 @@ $M_{-\varepsilon}(b) = -M_\varepsilon(b)$. -/
 theorem unitBasisMatrix_neg {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (Fin 2) ℤ 𝔞) (ε : 𝓞 K) :
     unitBasisMatrix b (-ε) = -unitBasisMatrix b ε := by
   ext i j
-  have hneg : (⟨(-ε) * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 (-ε) (b i).2⟩ : 𝔞) =
-      -⟨ε * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 ε (b i).2⟩ := Subtype.ext (neg_mul ε _)
+  have hneg : (⟨(-ε) * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 (-ε) (b i).property⟩ : 𝔞) =
+      -⟨ε * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 ε (b i).property⟩ := Subtype.ext (neg_mul ε _)
   rw [unitBasisMatrix_apply, hneg, map_neg]; rfl
 
 /-- Multiplication by $1 \in \mathcal{O}_K$ gives the identity matrix: $M_1(b) = I_2$. -/
@@ -566,9 +503,10 @@ theorem unitBasisMatrix_neg {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (Fin 2) �
 theorem unitBasisMatrix_one {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (Fin 2) ℤ 𝔞) :
     unitBasisMatrix b 1 = 1 := by
   ext i j
-  have hone : (⟨1 * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 1 (b i).2⟩ : 𝔞) = b i :=
+  have hone : (⟨1 * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 1 (b i).property⟩ : 𝔞) = b i :=
     Subtype.ext (one_mul _)
   rw [unitBasisMatrix_apply, hone, b.repr_self, Matrix.one_apply, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- Row expansion of $\varepsilon b_i$ in $\mathcal{O}_K$ along `NumberField.unitBasisMatrix`. -/
 theorem mul_basis_eq_sum_unitBasisMatrix {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (Fin 2) ℤ 𝔞)
@@ -577,7 +515,7 @@ theorem mul_basis_eq_sum_unitBasisMatrix {𝔞 : Ideal (𝓞 K)} (b : Module.Bas
       unitBasisMatrix b ε i 0 • ((b 0 : 𝔞) : 𝓞 K) +
         unitBasisMatrix b ε i 1 • ((b 1 : 𝔞) : 𝓞 K) := by
   have h := congrArg (Subtype.val : 𝔞 → 𝓞 K)
-    (b.sum_repr ⟨ε * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 ε (b i).2⟩)
+    (b.sum_repr ⟨ε * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 ε (b i).property⟩)
   simpa only [Fin.sum_univ_two, Submodule.coe_add, Submodule.coe_smul_of_tower,
     unitBasisMatrix_apply] using h.symm
 
@@ -610,9 +548,9 @@ convention. -/
 theorem unitBasisMatrix_mul {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (Fin 2) ℤ 𝔞) (ε₁ ε₂ : 𝓞 K) :
     unitBasisMatrix b (ε₁ * ε₂) = unitBasisMatrix b ε₁ * unitBasisMatrix b ε₂ := by
   ext i j; rw [Matrix.mul_apply, Fin.sum_univ_two]
-  have hexp : (⟨(ε₁ * ε₂) * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 (ε₁ * ε₂) (b i).2⟩ : 𝔞) =
-      unitBasisMatrix b ε₁ i 0 • ⟨ε₂ * (b 0 : 𝓞 K), Ideal.mul_mem_left 𝔞 ε₂ (b 0).2⟩ +
-        unitBasisMatrix b ε₁ i 1 • ⟨ε₂ * (b 1 : 𝓞 K), Ideal.mul_mem_left 𝔞 ε₂ (b 1).2⟩ := by
+  have hexp : (⟨(ε₁ * ε₂) * (b i : 𝓞 K), Ideal.mul_mem_left 𝔞 (ε₁ * ε₂) (b i).property⟩ : 𝔞) =
+      unitBasisMatrix b ε₁ i 0 • ⟨ε₂ * (b 0 : 𝓞 K), Ideal.mul_mem_left 𝔞 ε₂ (b 0).property⟩ +
+        unitBasisMatrix b ε₁ i 1 • ⟨ε₂ * (b 1 : 𝓞 K), Ideal.mul_mem_left 𝔞 ε₂ (b 1).property⟩ := by
     apply Subtype.ext; simp only [Submodule.coe_add, Submodule.coe_smul_of_tower, zsmul_eq_mul]
     calc (ε₁ * ε₂) * (b i : 𝓞 K) = ε₂ * (ε₁ * (b i : 𝓞 K)) := by ring
       _ = ε₂ * (unitBasisMatrix b ε₁ i 0 • ((b 0 : 𝔞) : 𝓞 K) +

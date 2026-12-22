@@ -23,28 +23,32 @@ Foundational results on additive subset sequenceability in `ℤ` and product gro
    `AddCommGroup.grahamSubsetConjectureFor_int`), proved via reduction to positive sum and a
    two-pointer walk separating suffix sums of positive parts from prefix sums of negated negative
    parts.
-2. **Product-by-`ℤ` reduction hypothesis**: canonical hypothesis predicate
-   `AddCommGroup.KravitzProdIntSequencingHypothesis` (`arXiv:2407.01835`) asserting that
-   `GrahamSubsetConjectureFor H` implies `GrahamSubsetConjectureFor (ℤ × H)`.
-3. **Unconditional base cases and sharpness witnesses**: `GrahamSubsetConjectureFor (ℤ × PUnit)`,
-   one-sided-sign subsets of `ℤ × H` (`Finset.isAddSubsetSequenceable_int_prod_of_pos_fst`,
+2. **Unconditional base cases and sharpness in products with `ℤ`**:
+   `GrahamSubsetConjectureFor (ℤ × PUnit)`, one-sided-sign subsets of `ℤ × H`
+   (`Finset.isAddSubsetSequenceable_int_prod_of_pos_fst`,
    `Finset.isAddSubsetSequenceable_int_prod_of_neg_fst`), and explicit mixed-sign and
-   zero-exclusion witnesses in `ℤ × ZMod 2`.
+   zero-exclusion sharpness checks in `ℤ × ZMod 2`.
 
 ## Main declarations
 
 - `Finset.isAddSubsetSequenceable_int`, `AddCommGroup.grahamSubsetConjectureFor_int`: every
   finite subset of `ℤ \ {0}` is additively subset-sequenceable.
-- `AddCommGroup.KravitzProdIntSequencingHypothesis`,
-  `AddCommGroup.kravitzProdIntSequencingHypothesis_def`,
-  `AddCommGroup.kravitzProdIntSequencingHypothesis_iff`: canonical hypothesis predicate for
-  Kravitz's product-by-`ℤ` theorem (`arXiv:2407.01835`).
 - `AddCommGroup.grahamSubsetConjectureFor_int_prod_punit`,
   `Finset.isAddSubsetSequenceable_int_prod_of_pos_fst`,
   `Finset.isAddSubsetSequenceable_int_prod_of_neg_fst`,
-  `AddCommGroup.isAddSubsetSequenceable_int_prod_zmod_two_witness`,
   `AddCommGroup.not_isAddSubsetSequenceable_int_prod_zmod_two_zero`: unconditional base cases and
-  sharpness witnesses in products with `ℤ`.
+  sharpness results in products with `ℤ`.
+
+## References
+
+- B. Alspach and G. Liversidge, "On strongly sequenceable abelian groups", *The Art of Discrete
+  and Applied Mathematics* 3 (2020), no. 1, #P1.02.
+- P. Erdős and R. L. Graham, *Old and New Problems and Results in Combinatorial Number Theory*,
+  Monographies de L'Enseignement Mathématique, vol. 28, 1980.
+- A. B. Evans, *Orthogonal Latin Squares Based on Groups*, Springer, 2018.
+- A. D. Keedwell and J. Dénes, *Latin Squares and their Applications*, Elsevier, 2015.
+* Simone Costa, Stefano Della Fiore, *Weak Freiman isomorphisms and sequencings of small sets*,
+  arXiv:2407.15785 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,13 +117,13 @@ theorem isAddSubsetSequenceable_int_prod_of_pos_fst {H : Type*} [AddGroup H]
     (S : Finset (ℤ × H)) (hpos : ∀ x ∈ S, (0 : ℤ) < x.1) :
     IsAddSubsetSequenceable (S : Set (ℤ × H)) := by
   let e : Fin S.card ≃ S := S.equivFin.symm
-  let a : Fin S.card → ℤ × H := fun i ↦ (e i).1
+  let a : Fin S.card → ℤ × H := fun i ↦ (e i).val
   have ha_inj : Function.Injective a := Subtype.val_injective.comp e.injective
   have ha_rng : Set.range a = (S : Set (ℤ × H)) := by
     ext x
     simp only [Set.mem_range, SetLike.mem_coe, a]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
-  have hfst : ∀ i, 0 < (a i).1 := fun i ↦ hpos _ (e i).2
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+  have hfst : ∀ i, 0 < (a i).1 := fun i ↦ hpos _ (e i).property
   refine ⟨S.card, a, ha_inj, ha_rng, fun i j hij ↦ ?_, fun i _ h0 ↦ ?_⟩
   · have h1 : partialSum (fun k ↦ (a k).1) i = partialSum (fun k ↦ (a k).1) j := by
       rw [← fst_partialSum, ← fst_partialSum, hij]
@@ -134,13 +138,13 @@ theorem isAddSubsetSequenceable_int_prod_of_neg_fst {H : Type*} [AddGroup H]
     (S : Finset (ℤ × H)) (hneg : ∀ x ∈ S, x.1 < (0 : ℤ)) :
     IsAddSubsetSequenceable (S : Set (ℤ × H)) := by
   let e : Fin S.card ≃ S := S.equivFin.symm
-  let a : Fin S.card → ℤ × H := fun i ↦ (e i).1
+  let a : Fin S.card → ℤ × H := fun i ↦ (e i).val
   have ha_inj : Function.Injective a := Subtype.val_injective.comp e.injective
   have ha_rng : Set.range a = (S : Set (ℤ × H)) := by
     ext x
     simp only [Set.mem_range, SetLike.mem_coe, a]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
-  have hfst : ∀ i, (a i).1 < 0 := fun i ↦ hneg _ (e i).2
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+  have hfst : ∀ i, (a i).1 < 0 := fun i ↦ hneg _ (e i).property
   refine ⟨S.card, a, ha_inj, ha_rng, fun i j hij ↦ ?_, fun i _ h0 ↦ ?_⟩
   · have h1 : partialSum (fun k ↦ (a k).1) i = partialSum (fun k ↦ (a k).1) j := by
       rw [← fst_partialSum, ← fst_partialSum, hij]
@@ -211,7 +215,7 @@ private lemma list_take_succ_sum_pos {l : List ℕ} (hl : ∀ x ∈ l, 0 < x) {j
 
 private lemma list_sum_drop_eq_sum_filter (lp : List ℕ) (r : ℕ) :
     (lp.drop r).sum =
-      ∑ k ∈ (Finset.univ : Finset (Fin lp.length)).filter (r ≤ ·.1), lp[k] := by
+      ∑ k ∈ (Finset.univ : Finset (Fin lp.length)).filter (r ≤ ·.val), lp[k] := by
   induction lp generalizing r with
   | nil => simp
   | cons x xs ih =>
@@ -227,14 +231,14 @@ private lemma list_sum_drop_eq_sum_filter (lp : List ℕ) (r : ℕ) :
     | succ r =>
       simp only [List.drop_succ_cons, ih r]
       rw [Finset.sum_filter, Finset.sum_filter]
-      change (∑ k : Fin xs.length, if r ≤ k.1 then xs[k] else 0) =
-        ∑ k : Fin (xs.length + 1), if r + 1 ≤ k.1 then (x :: xs)[k] else 0
+      change (∑ k : Fin xs.length, if r ≤ k.val then xs[k] else 0) =
+        ∑ k : Fin (xs.length + 1), if r + 1 ≤ k.val then (x :: xs)[k] else 0
       rw [Fin.sum_univ_succ]
       simp
 
 private lemma list_sum_take_eq_sum_filter (lq : List ℕ) (s : ℕ) :
     (lq.take s).sum =
-      ∑ k ∈ (Finset.univ : Finset (Fin lq.length)).filter (·.1 < s), lq[k] := by
+      ∑ k ∈ (Finset.univ : Finset (Fin lq.length)).filter (·.val < s), lq[k] := by
   induction lq generalizing s with
   | nil => simp
   | cons y ys ih =>
@@ -249,8 +253,8 @@ private lemma list_sum_take_eq_sum_filter (lq : List ℕ) (s : ℕ) :
     | succ s =>
       simp only [List.take_succ_cons, List.sum_cons, ih s]
       rw [Finset.sum_filter, Finset.sum_filter]
-      change (y + ∑ k : Fin ys.length, if k.1 < s then ys[k] else 0) =
-        ∑ k : Fin (ys.length + 1), if k.1 < s + 1 then (y :: ys)[k] else 0
+      change (y + ∑ k : Fin ys.length, if k.val < s then ys[k] else 0) =
+        ∑ k : Fin (ys.length + 1), if k.val < s + 1 then (y :: ys)[k] else 0
       rw [Fin.sum_univ_succ]
       simp [List.getElem_cons_zero, List.getElem_cons_succ]
 
@@ -393,7 +397,7 @@ private lemma twoPointer_exists (B_sum d : ℕ) (hd : 0 < d) :
         omega
       have hBsum : B.toList.sum = ∑ b ∈ B, b := Finset.sum_toList B
       omega
-    have hA_ne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr hAne
+    have hA_ne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp hAne
     by_cases hBne : B = ∅
     · subst hBne
       simp only [sum_empty, add_zero] at hB
@@ -410,7 +414,7 @@ private lemma twoPointer_exists (B_sum d : ℕ) (hd : 0 < d) :
         omega
       · refine ⟨A.toList, [], List.Perm.refl _, by simp, fun _ _ _ hj ↦ by simp at hj,
           fun huv' ↦ by omega, fun _ j hj ↦ by simp at hj⟩
-    have hB_ne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr hBne
+    have hB_ne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp hBne
     rcases lt_or_gt_of_ne huv with huv_lt | hvu_lt
     · have hsumB_pos : 0 < ∑ b ∈ B, b :=
         Finset.sum_pos (fun b hb ↦ hBpos b hb) hB_ne
@@ -794,7 +798,7 @@ private lemma isAddSubsetSequenceable_int_of_pos_sum (S : Finset ℤ) (h0 : (0 :
       simp [hQe] at this
     · exact absurd rfl hx0
     · exact hgt
-  have hQne : Q.Nonempty := Finset.nonempty_iff_ne_empty.mpr hQe
+  have hQne : Q.Nonempty := Finset.ne_empty_iff_nonempty.mp hQe
   have hPne : P.Nonempty := by
     by_contra hemp
     rw [Finset.not_nonempty_iff_eq_empty.mp hemp, Finset.sum_empty] at hQP_lt
@@ -863,44 +867,44 @@ private lemma isAddSubsetSequenceable_int_of_pos_sum (S : Finset ℤ) (h0 : (0 :
   have hwp_len : wp.length = lp.length := List.length_map _
   have hw_len : w.length = lp.length + lq.length := by
     simp [w, wp, wq]
-  have hf_lt : ∀ {k : Fin w.length} (hk : k.1 < lp.length), f k = (lp[k.1] : ℤ) := by
+  have hf_lt : ∀ {k : Fin w.length} (hk : k.val < lp.length), f k = (lp[k.val] : ℤ) := by
     intro k hk
-    have hk_wp : k.1 < wp.length := hwp_len ▸ hk
+    have hk_wp : k.val < wp.length := hwp_len ▸ hk
     simp [f, w, List.getElem_append_left hk_wp, wp]
-  have hf_ge : ∀ {k : Fin w.length} (hk : lp.length ≤ k.1),
-      f k = -(lq[k.1 - lp.length]'(by omega) : ℤ) := by
+  have hf_ge : ∀ {k : Fin w.length} (hk : lp.length ≤ k.val),
+      f k = -(lq[k.val - lp.length]'(by omega) : ℤ) := by
     intro k hk
-    have hk_wp : wp.length ≤ k.1 := hwp_len ▸ hk
+    have hk_wp : wp.length ≤ k.val := hwp_len ▸ hk
     simp [f, w, List.getElem_append_right hk_wp, wq, hwp_len]
   refine ⟨w.length, f, hf_inj, hf_rng, ?_⟩
   refine (isAddSubsetSequencing_iff_forall_subinterval_sum_ne_zero f).mpr fun i j hij _ ↦ ?_
-  by_cases hj_lt : j.1 < lp.length
+  by_cases hj_lt : j.val < lp.length
   · have hpos_k : ∀ k ∈ Finset.Icc i j, 0 < f k := by
       intro k hk
-      have hk_le : k.1 ≤ j.1 := (Finset.mem_Icc.mp hk).2
+      have hk_le : k.val ≤ j.val := (Finset.mem_Icc.mp hk).2
       rw [hf_lt (by omega)]
-      exact_mod_cast hPpos lp[k.1]
+      exact_mod_cast hPpos lp[k.val]
         (Finset.mem_toList.mp (hlp_perm.mem_iff.mp (List.getElem_mem (by omega))))
     exact (Finset.sum_pos hpos_k ⟨i, Finset.mem_Icc.mpr ⟨le_rfl, hij⟩⟩).ne'
-  by_cases hi_ge : lp.length ≤ i.1
+  by_cases hi_ge : lp.length ≤ i.val
   · have hneg_k : ∀ k ∈ Finset.Icc i j, f k < 0 := by
       intro k hk
-      have hk_ge : i.1 ≤ k.1 := (Finset.mem_Icc.mp hk).1
+      have hk_ge : i.val ≤ k.val := (Finset.mem_Icc.mp hk).1
       rw [hf_ge (by omega)]
-      have hq_pos := hQpos lq[k.1 - lp.length]
+      have hq_pos := hQpos lq[k.val - lp.length]
         (Finset.mem_toList.mp (hlq_perm.mem_iff.mp (List.getElem_mem (by omega))))
       omega
     exact (Finset.sum_neg hneg_k ⟨i, Finset.mem_Icc.mpr ⟨le_rfl, hij⟩⟩).ne
-  have hi_lt : i.1 < lp.length := by omega
-  have hj_ge : lp.length ≤ j.1 := by omega
-  let I₁ := (Finset.Icc i j).filter (·.1 < lp.length)
-  let I₂ := (Finset.Icc i j).filter (fun k ↦ ¬ k.1 < lp.length)
+  have hi_lt : i.val < lp.length := by omega
+  have hj_ge : lp.length ≤ j.val := by omega
+  let I₁ := (Finset.Icc i j).filter (·.val < lp.length)
+  let I₂ := (Finset.Icc i j).filter (fun k ↦ ¬ k.val < lp.length)
   have hsplit : ∑ k ∈ Finset.Icc i j, f k = (∑ k ∈ I₁, f k) + (∑ k ∈ I₂, f k) := by
-    rw [← Finset.sum_filter_add_sum_filter_not (Finset.Icc i j) (·.1 < lp.length)]
-  have hsum1 : ∑ k ∈ I₁, f k = ((lp.drop i.1).sum : ℤ) := by
+    rw [← Finset.sum_filter_add_sum_filter_not (Finset.Icc i j) (·.val < lp.length)]
+  have hsum1 : ∑ k ∈ I₁, f k = ((lp.drop i.val).sum : ℤ) := by
     rw [list_sum_drop_eq_sum_filter, Nat.cast_sum]
-    refine Finset.sum_bij' (fun k hk ↦ ⟨k.1, (Finset.mem_filter.mp hk).2⟩)
-      (fun m _ ↦ ⟨m.1, by omega⟩) ?_ ?_ ?_ ?_ ?_
+    refine Finset.sum_bij' (fun k hk ↦ ⟨k.val, (Finset.mem_filter.mp hk).2⟩)
+      (fun m _ ↦ ⟨m.val, by omega⟩) ?_ ?_ ?_ ?_ ?_
     · intro k hk
       simp only [I₁, Finset.mem_filter, Finset.mem_Icc, Fin.le_def, Finset.mem_univ,
         true_and] at hk ⊢
@@ -908,19 +912,19 @@ private lemma isAddSubsetSequenceable_int_of_pos_sum (S : Finset ℤ) (h0 : (0 :
     · intro m hm
       simp only [I₁, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Icc,
         Fin.le_def] at hm ⊢
-      exact ⟨⟨hm, by omega⟩, m.2⟩
+      exact ⟨⟨hm, by omega⟩, m.isLt⟩
     · intro k _; exact Fin.ext rfl
     · intro m _; exact Fin.ext rfl
     · intro k hk
       exact hf_lt (Finset.mem_filter.mp hk).2
-  have hsum2 : ∑ k ∈ I₂, f k = -((lq.take (j.1 - lp.length + 1)).sum : ℤ) := by
+  have hsum2 : ∑ k ∈ I₂, f k = -((lq.take (j.val - lp.length + 1)).sum : ℤ) := by
     rw [list_sum_take_eq_sum_filter, Nat.cast_sum, ← Finset.sum_neg_distrib]
     refine Finset.sum_bij'
-      (fun k hk ↦ ⟨k.1 - lp.length, by
+      (fun k hk ↦ ⟨k.val - lp.length, by
         have hk1 := (Finset.mem_filter.mp hk).1
-        have hk_le : k.1 ≤ j.1 := (Finset.mem_Icc.mp hk1).2
+        have hk_le : k.val ≤ j.val := (Finset.mem_Icc.mp hk1).2
         omega⟩)
-      (fun m _ ↦ ⟨lp.length + m.1, by omega⟩) ?_ ?_ ?_ ?_ ?_
+      (fun m _ ↦ ⟨lp.length + m.val, by omega⟩) ?_ ?_ ?_ ?_ ?_
     · intro k hk
       simp only [I₂, Finset.mem_filter, Finset.mem_Icc, Fin.le_def, Finset.mem_univ,
         true_and] at hk ⊢
@@ -930,15 +934,15 @@ private lemma isAddSubsetSequenceable_int_of_pos_sum (S : Finset ℤ) (h0 : (0 :
         Fin.le_def] at hm ⊢
       exact ⟨⟨by omega, by omega⟩, by omega⟩
     · intro k hk
-      have hk2 : ¬ k.1 < lp.length := (Finset.mem_filter.mp hk).2
+      have hk2 : ¬ k.val < lp.length := (Finset.mem_filter.mp hk).2
       exact Fin.ext (by dsimp only; omega)
     · intro m _
       exact Fin.ext (by dsimp only; omega)
     · intro k hk
-      have hk2 : ¬ k.1 < lp.length := (Finset.mem_filter.mp hk).2
+      have hk2 : ¬ k.val < lp.length := (Finset.mem_filter.mp hk).2
       exact hf_ge (by omega)
   rw [hsplit, hsum1, hsum2]
-  have hne := hdisj i.1 hi_lt (j.1 - lp.length) (by omega)
+  have hne := hdisj i.val hi_lt (j.val - lp.length) (by omega)
   intro hzero
   apply hne
   omega
@@ -970,7 +974,7 @@ theorem isAddSubsetSequenceable_int (S : Finset ℤ) (h0 : (0 : ℤ) ∉ S) :
   · subst hS
     simp only [Finset.coe_empty]
     exact isAddSubsetSequenceable_empty
-  have hSne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hS
+  have hSne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hS
   by_cases hsum : ∑ x ∈ S, x = 0
   · obtain ⟨x₀, hx₀⟩ := hSne
     have hx₀_ne : x₀ ≠ 0 := fun h ↦ h0 (h ▸ hx₀)
@@ -1028,11 +1032,11 @@ theorem isAddSubsetSequenceable_int (S : Finset ℤ) (h0 : (0 : ℤ) ∉ S) :
     refine ⟨n + 1, b, hb_inj, hb_rng, ?_⟩
     refine (isAddSubsetSequencing_iff_forall_subinterval_sum_ne_zero b).mpr
       fun i j hij hnot ↦ ?_
-    by_cases hj_lt : j.1 < n
-    · let i' : Fin n := ⟨i.1, by omega⟩
-      let j' : Fin n := ⟨j.1, hj_lt⟩
+    by_cases hj_lt : j.val < n
+    · let i' : Fin n := ⟨i.val, by omega⟩
+      let j' : Fin n := ⟨j.val, hj_lt⟩
       have hsum_eq : ∑ k ∈ Finset.Icc i j, b k = ∑ k ∈ Finset.Icc i' j', a k := by
-        refine Finset.sum_bij' (fun k hk ↦ ⟨k.1, by
+        refine Finset.sum_bij' (fun k hk ↦ ⟨k.val, by
             have := (Finset.mem_Icc.mp hk).2; omega⟩)
           (fun m _ ↦ m.castSucc) ?_ ?_ ?_ ?_ ?_
         · intro k hk
@@ -1044,12 +1048,12 @@ theorem isAddSubsetSequenceable_int (S : Finset ℤ) (h0 : (0 : ℤ) ∉ S) :
         · intro k _; exact Fin.ext rfl
         · intro m _; exact Fin.ext rfl
         · intro k hk
-          have hk_lt : k.1 < n := by
+          have hk_lt : k.val < n := by
             have := (Finset.mem_Icc.mp hk).2; omega
-          change b (Fin.castSucc ⟨k.1, hk_lt⟩) = a ⟨k.1, hk_lt⟩
-          exact Fin.snoc_castSucc (α := fun _ ↦ ℤ) x₀ a ⟨k.1, hk_lt⟩
+          change b (Fin.castSucc ⟨k.val, hk_lt⟩) = a ⟨k.val, hk_lt⟩
+          exact Fin.snoc_castSucc (α := fun _ ↦ ℤ) x₀ a ⟨k.val, hk_lt⟩
       rw [hsum_eq]
-      by_cases hfull : i'.1 = 0 ∧ j'.1 + 1 = n
+      by_cases hfull : i'.val = 0 ∧ j'.val + 1 = n
       · have huniv : Finset.Icc i' j' = Finset.univ := by
           ext m
           simp only [Finset.mem_Icc, Fin.le_def, Finset.mem_univ, iff_true]
@@ -1057,22 +1061,22 @@ theorem isAddSubsetSequenceable_int (S : Finset ℤ) (h0 : (0 : ℤ) ∉ S) :
         rw [huniv, ha_sum_univ]
         exact hS'ne0
       · exact ha_sub i' j' hij hfull
-    · have hj_eq_n : j.1 = n := by
-        have := j.2
+    · have hj_eq_n : j.val = n := by
+        have := j.isLt
         omega
       have hj_last : j = Fin.last n := Fin.ext hj_eq_n
-      have hi_pos : 0 < i.1 := by
+      have hi_pos : 0 < i.val := by
         by_contra h0i
         exact hnot ⟨by omega, by omega⟩
-      by_cases hi_last : i.1 = n
+      by_cases hi_last : i.val = n
       · have hil : i = Fin.last n := Fin.ext hi_last
         subst hil hj_last
         simp [b, Fin.snoc_last, hx₀_ne]
-      · have hi_lt : i.1 < n := by omega
+      · have hi_lt : i.val < n := by omega
         let z₀ : Fin n := ⟨0, by omega⟩
         let z₀' : Fin (n + 1) := ⟨0, Nat.succ_pos n⟩
-        let p : Fin n := ⟨i.1 - 1, by omega⟩
-        let p' : Fin (n + 1) := ⟨i.1 - 1, by omega⟩
+        let p : Fin n := ⟨i.val - 1, by omega⟩
+        let p' : Fin (n + 1) := ⟨i.val - 1, by omega⟩
         have huniv_split : Finset.Icc z₀' p' ∪ Finset.Icc i j = Finset.univ := by
           ext m
           simp only [Finset.mem_union, Finset.mem_Icc, Fin.le_def, Fin.val_last,
@@ -1087,7 +1091,7 @@ theorem isAddSubsetSequenceable_int (S : Finset ℤ) (h0 : (0 : ℤ) ∉ S) :
           rw [← Finset.sum_union hdisj_split, huniv_split, hb_sum_univ]
         have hpref_eq : ∑ k ∈ Finset.Icc z₀' p', b k =
             ∑ k ∈ Finset.Icc z₀ p, a k := by
-          refine Finset.sum_bij' (fun k hk ↦ ⟨k.1, by
+          refine Finset.sum_bij' (fun k hk ↦ ⟨k.val, by
               have := (Finset.mem_Icc.mp hk).2; simp only [Fin.le_def, p'] at this; omega⟩)
             (fun m _ ↦ m.castSucc) ?_ ?_ ?_ ?_ ?_
           · intro k hk
@@ -1099,10 +1103,10 @@ theorem isAddSubsetSequenceable_int (S : Finset ℤ) (h0 : (0 : ℤ) ∉ S) :
           · intro k _; exact Fin.ext rfl
           · intro m _; exact Fin.ext rfl
           · intro k hk
-            have hk_lt : k.1 < n := by
+            have hk_lt : k.val < n := by
               have := (Finset.mem_Icc.mp hk).2; simp only [Fin.le_def, p'] at this; omega
-            change b (Fin.castSucc ⟨k.1, hk_lt⟩) = a ⟨k.1, hk_lt⟩
-            exact Fin.snoc_castSucc (α := fun _ ↦ ℤ) x₀ a ⟨k.1, hk_lt⟩
+            change b (Fin.castSucc ⟨k.val, hk_lt⟩) = a ⟨k.val, hk_lt⟩
+            exact Fin.snoc_castSucc (α := fun _ ↦ ℤ) x₀ a ⟨k.val, hk_lt⟩
         have hp_ne : ∑ k ∈ Finset.Icc z₀ p, a k ≠ 0 := by
           refine ha_sub z₀ p (by simp [Fin.le_def, z₀]) ?_
           simp [z₀, p]
@@ -1121,24 +1125,6 @@ namespace AddCommGroup
 /-- Graham's subset sequenceability conjecture holds unconditionally for `ℤ`. -/
 theorem grahamSubsetConjectureFor_int : GrahamSubsetConjectureFor ℤ :=
   fun A h0 ↦ Finset.isAddSubsetSequenceable_int A h0
-
-/-- Canonical hypothesis predicate for Kravitz's theorem (`arXiv:2407.01835`) on additive subset
-sequenceability of products with `ℤ`: whenever every finite subset of `H \ {0}` is additively
-sequenceable, every finite subset of `(ℤ × H) \ {(0, 0)}` is additively sequenceable. -/
-def KravitzProdIntSequencingHypothesis : Prop :=
-  ∀ (H : Type u) [AddCommGroup H], GrahamSubsetConjectureFor H →
-    GrahamSubsetConjectureFor (ℤ × H)
-
-lemma kravitzProdIntSequencingHypothesis_def :
-    KravitzProdIntSequencingHypothesis.{u} ↔
-      ∀ (H : Type u) [AddCommGroup H], GrahamSubsetConjectureFor H →
-        GrahamSubsetConjectureFor (ℤ × H) := Iff.rfl
-
-@[simp, grind =]
-lemma kravitzProdIntSequencingHypothesis_iff :
-    KravitzProdIntSequencingHypothesis.{u} ↔
-      ∀ (H : Type u) [AddCommGroup H], GrahamSubsetConjectureFor H →
-        GrahamSubsetConjectureFor (ℤ × H) := Iff.rfl
 
 /-- Graham's subset sequenceability conjecture holds unconditionally for `ℤ × PUnit.{u + 1}`. -/
 theorem grahamSubsetConjectureFor_int_prod_punit :
@@ -1163,10 +1149,9 @@ theorem grahamSubsetConjectureFor_int_prod_punit :
   rw [← e.isAddSubsetSequenceable_image, himg]
   exact Finset.isAddSubsetSequenceable_int S hS0
 
-/-- Concrete mixed-sign witness in `ℤ × ZMod 2` (containing an element with zero first
-coordinate as well as both positive and negative first coordinates) that is additively
-subset-sequenceable. -/
-theorem isAddSubsetSequenceable_int_prod_zmod_two_witness :
+-- Concrete mixed-sign example in `ℤ × ZMod 2` (containing an element with zero first coordinate
+-- as well as both positive and negative first coordinates) that is additively subset-sequenceable.
+example :
     IsAddSubsetSequenceable
       ({((0 : ℤ), (1 : ZMod 2)), ((1 : ℤ), (0 : ZMod 2)), ((-1 : ℤ), (1 : ZMod 2))} :
         Set (ℤ × ZMod 2)) := by

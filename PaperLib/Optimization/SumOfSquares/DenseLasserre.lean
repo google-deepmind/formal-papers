@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Optimization.SumOfSquares.FlatTruncation
+public import PaperLib.Optimization.SumOfSquares.LasserreDuality
 public import PaperLib.Optimization.Conic.VolumeLP
 
 import Mathlib.Topology.Algebra.MvPolynomial
@@ -19,8 +19,10 @@ constrained polynomial optimization problems (POPs) on basic closed semialgebrai
 2. **Dense Lasserre primal `(P_k)` and dual `(D_k)`**: moment-matrix and localizing-matrix
    feasibility `IsLasserreMomentFeasible k g L`, primal moment relaxation value
    `lasserreMomentVal k f g`, bounded-degree SOS dual feasibility `IsLasserreSOSFeasible k f g lam`,
-   the Gram-matrix PSD characterization `isLasserreSOSFeasible_iff_exists_posSemidef`, the bridge
-   to `MvPolynomial.MemTruncatedQuadraticModule`, and dual relaxation value `lasserreSOSVal k f g`.
+   canonical bridges `isLasserreMomentFeasible_iff_isMomentSDPRelaxFeasible` and
+   `isLasserreSOSFeasible_iff_isPutinarSOSLowerBound`, the Gram-matrix PSD characterization
+   `isLasserreSOSFeasible_iff_exists_posSemidef`, the bridge to
+   `MvPolynomial.MemTruncatedQuadraticModule`, and dual relaxation value `lasserreSOSVal k f g`.
 3. **Point evaluation, weak duality, and hierarchy monotonicity**: feasibility of point evaluations
    `(aeval x).toLinearMap`, weak duality `lasserreSOS_le_moment` and
    `lasserreSOSVal_le_lasserreMomentVal`, upper bounding `popOptVal`, and degree monotonicity
@@ -40,8 +42,10 @@ constrained polynomial optimization problems (POPs) on basic closed semialgebrai
   `Optimization.SumOfSquares.isGLB_popOptVal_of_isCompact`,
   `Optimization.SumOfSquares.exists_eval_eq_popOptVal_of_isCompact`.
 - `Optimization.SumOfSquares.IsLasserreMomentFeasible`,
+  `Optimization.SumOfSquares.isLasserreMomentFeasible_iff_isMomentSDPRelaxFeasible`,
   `Optimization.SumOfSquares.lasserreMomentVal`,
   `Optimization.SumOfSquares.IsLasserreSOSFeasible`,
+  `Optimization.SumOfSquares.isLasserreSOSFeasible_iff_isPutinarSOSLowerBound`,
   `Optimization.SumOfSquares.isLasserreSOSFeasible_iff_exists_posSemidef`,
   `Optimization.SumOfSquares.isLasserreSOSFeasible_of_memTruncatedQuadraticModule`,
   `Optimization.SumOfSquares.isLasserreSOSFeasible_iff_memTruncatedQuadraticModule`,
@@ -66,9 +70,14 @@ constrained polynomial optimization problems (POPs) on basic closed semialgebrai
   `Optimization.SumOfSquares.not_isLasserreSOSFeasible_unitBox_sumSq_fin2`,
   `Optimization.SumOfSquares.not_isLasserreMomentFeasible_neg_eval_zero_fin2`,
   `Optimization.SumOfSquares.not_isLasserreMomentFeasible_eval_two_zero_fin2`.
+
+## References
+
+* Llorenç Balada Gaggioli, Didier Henrion, Milan Korda, *Global optimization of low-rank
+  polynomials*, arXiv:2512.08394 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MvPolynomial Set Topology
 open scoped Matrix
@@ -83,7 +92,7 @@ variable {σ : Type*} {m : ℕ}
 
 /-- The feasible set `{x : σ → ℝ | ∀ j : Fin m, 0 ≤ eval x (g j)}` of a constrained polynomial
 optimization problem with constraint family `g : Fin m → MvPolynomial σ ℝ`. -/
-def popFeasible (g : Fin m → MvPolynomial σ ℝ) : Set (σ → ℝ) :=
+@[expose] def popFeasible (g : Fin m → MvPolynomial σ ℝ) : Set (σ → ℝ) :=
   basicClosedSet (Set.range g)
 
 /-- Definitional formula for `Optimization.SumOfSquares.popFeasible`. -/
@@ -110,7 +119,7 @@ theorem isCompact_popFeasible {g : Fin m → MvPolynomial σ ℝ}
 
 /-- Optimal value `sInf ((fun x ↦ eval x f) '' popFeasible g)` of minimizing `f` over
 `popFeasible g`. -/
-noncomputable def popOptVal (f : MvPolynomial σ ℝ) (g : Fin m → MvPolynomial σ ℝ) : ℝ :=
+@[expose] noncomputable def popOptVal (f : MvPolynomial σ ℝ) (g : Fin m → MvPolynomial σ ℝ) : ℝ :=
   sInf ((fun x ↦ eval x f) '' popFeasible g)
 
 /-- Definitional formula for `Optimization.SumOfSquares.popOptVal`. -/
@@ -169,7 +178,7 @@ variable {σ : Type*} {m : ℕ}
 `L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ` with respect to constraints `g : Fin m → MvPolynomial σ ℝ`:
 `L 1 = 1`, `(momentMatrix k L).PosSemidef`, and for every `j`, `polyHalfDegree (g j) ≤ k` and
 `(localizingMatrix (k - polyHalfDegree (g j)) (g j) L).PosSemidef`. -/
-def IsLasserreMomentFeasible (k : ℕ) (g : Fin m → MvPolynomial σ ℝ)
+@[expose] def IsLasserreMomentFeasible (k : ℕ) (g : Fin m → MvPolynomial σ ℝ)
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) : Prop :=
   L 1 = 1 ∧ (momentMatrix k L).PosSemidef ∧
     ∀ j : Fin m, polyHalfDegree (g j) ≤ k ∧
@@ -191,9 +200,20 @@ theorem isLasserreMomentFeasible_def (k : ℕ) (g : Fin m → MvPolynomial σ �
         ∀ j : Fin m, polyHalfDegree (g j) ≤ k ∧
           (localizingMatrix (k - polyHalfDegree (g j)) (g j) L).PosSemidef := Iff.rfl
 
+/-- Bridge identifying `IsLasserreMomentFeasible k g L` with
+`SemialgebraicPOP.IsMomentSDPRelaxFeasible` together with `∀ j, polyHalfDegree (g j) ≤ k`. -/
+theorem isLasserreMomentFeasible_iff_isMomentSDPRelaxFeasible {obj : MvPolynomial σ ℝ} {k : ℕ}
+    {g : Fin m → MvPolynomial σ ℝ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} :
+    IsLasserreMomentFeasible k g L ↔
+      (∀ j, polyHalfDegree (g j) ≤ k) ∧
+        (SemialgebraicPOP.mk obj Empty.elim g).IsMomentSDPRelaxFeasible k L := by
+  rw [isLasserreMomentFeasible_iff, SemialgebraicPOP.isMomentSDPRelaxFeasible_iff]
+  refine ⟨fun ⟨h1, hM, hj⟩ ↦ ⟨fun j ↦ (hj j).1, h1, hM, fun j ↦ (hj j).2, fun i ↦ i.elim⟩,
+    fun ⟨hdeg, h1, hM, hloc, _⟩ ↦ ⟨h1, hM, fun j ↦ ⟨hdeg j, hloc j⟩⟩⟩
+
 /-- Order-`k` dense Lasserre moment relaxation value
 `sInf {r | ∃ L, IsLasserreMomentFeasible k g L ∧ r = L f}`. -/
-noncomputable def lasserreMomentVal (k : ℕ) (f : MvPolynomial σ ℝ)
+@[expose] noncomputable def lasserreMomentVal (k : ℕ) (f : MvPolynomial σ ℝ)
     (g : Fin m → MvPolynomial σ ℝ) : ℝ :=
   sInf {r | ∃ L, IsLasserreMomentFeasible k g L ∧ r = L f}
 
@@ -205,7 +225,7 @@ theorem lasserreMomentVal_def (k : ℕ) (f : MvPolynomial σ ℝ)
 /-- Order-`k` dense Lasserre SOS (dual) feasibility for a scalar `lam : ℝ`: there exist
 bounded-degree SOS multipliers `s₀` and `s j` witnessing `f - C lam = s₀ + ∑ j, s j * g j` with
 `polyHalfDegree (g j) ≤ k` and `IsBoundedDegreeSOS (k - polyHalfDegree (g j)) (s j)`. -/
-def IsLasserreSOSFeasible (k : ℕ) (f : MvPolynomial σ ℝ)
+@[expose] def IsLasserreSOSFeasible (k : ℕ) (f : MvPolynomial σ ℝ)
     (g : Fin m → MvPolynomial σ ℝ) (lam : ℝ) : Prop :=
   ∃ (s₀ : MvPolynomial σ ℝ) (s : Fin m → MvPolynomial σ ℝ),
     IsBoundedDegreeSOS k s₀ ∧
@@ -231,6 +251,21 @@ theorem isLasserreSOSFeasible_def (k : ℕ) (f : MvPolynomial σ ℝ)
           (∀ j, polyHalfDegree (g j) ≤ k ∧
             IsBoundedDegreeSOS (k - polyHalfDegree (g j)) (s j)) ∧
           f - C lam = s₀ + ∑ j, s j * g j := Iff.rfl
+
+/-- Bridge identifying `IsLasserreSOSFeasible k f g lam` with
+`IsPutinarSOSLowerBound k g f lam` together with `∀ j, polyHalfDegree (g j) ≤ k`. -/
+theorem isLasserreSOSFeasible_iff_isPutinarSOSLowerBound {k : ℕ} {f : MvPolynomial σ ℝ}
+    {g : Fin m → MvPolynomial σ ℝ} {lam : ℝ} :
+    IsLasserreSOSFeasible k f g lam ↔
+      (∀ j, polyHalfDegree (g j) ≤ k) ∧ IsPutinarSOSLowerBound k g f lam := by
+  rw [isLasserreSOSFeasible_iff, isPutinarSOSLowerBound_iff]
+  constructor
+  · rintro ⟨s₀, s, hs₀, hs, heq⟩
+    refine ⟨fun j ↦ (hs j).1, s₀, s, hs₀, fun j ↦ (hs j).2, ?_⟩
+    simpa only [mul_comm] using heq
+  · rintro ⟨hdeg, s₀, s, hs₀, hs, heq⟩
+    refine ⟨s₀, s, hs₀, fun j ↦ ⟨hdeg j, hs j⟩, ?_⟩
+    simpa only [mul_comm] using heq
 
 /-- Gram-matrix PSD characterization of order-`k` dense Lasserre SOS feasibility over `[Fintype σ]`.
 -/
@@ -301,7 +336,7 @@ theorem isLasserreSOSFeasible_iff_memTruncatedQuadraticModule {k : ℕ}
 
 /-- Order-`k` dense Lasserre SOS relaxation value
 `sSup {lam : ℝ | IsLasserreSOSFeasible k f g lam}`. -/
-noncomputable def lasserreSOSVal (k : ℕ) (f : MvPolynomial σ ℝ)
+@[expose] noncomputable def lasserreSOSVal (k : ℕ) (f : MvPolynomial σ ℝ)
     (g : Fin m → MvPolynomial σ ℝ) : ℝ :=
   sSup {lam : ℝ | IsLasserreSOSFeasible k f g lam}
 
@@ -326,9 +361,10 @@ theorem isLasserreMomentFeasible_eval {σ : Type*} [Finite σ] {m k : ℕ}
     {g : Fin m → MvPolynomial σ ℝ} {x : σ → ℝ}
     (hx : x ∈ popFeasible g) (hdeg : ∀ j : Fin m, polyHalfDegree (g j) ≤ k) :
     IsLasserreMomentFeasible k g (aeval x).toLinearMap := by
-  refine ⟨map_one (aeval x), posSemidef_momentMatrix_eval k x, fun j ↦ ⟨hdeg j, ?_⟩⟩
-  exact posSemidef_localizingMatrix_eval_of_nonneg (k - polyHalfDegree (g j))
-    (mem_popFeasible_iff.mp hx j)
+  rw [isLasserreMomentFeasible_iff_isMomentSDPRelaxFeasible (obj := (0 : MvPolynomial σ ℝ))]
+  exact ⟨hdeg, SemialgebraicPOP.isMomentSDPRelaxFeasible_eval
+    (P := SemialgebraicPOP.mk 0 Empty.elim g)
+    (SemialgebraicPOP.mem_popFeasibleSet_iff.mpr ⟨fun i ↦ i.elim, mem_popFeasible_iff.mp hx⟩) k⟩
 
 /-- **Weak duality (pointwise)**: every order-`k` SOS lower bound `lam` is at most `L f` for
 every order-`k` moment-feasible functional `L`. -/
@@ -355,17 +391,8 @@ theorem lasserreSOS_le_moment {σ : Type*} [Finite σ] {m k : ℕ}
 theorem lasserreSOS_le_eval {σ : Type*} {m k : ℕ}
     {f : MvPolynomial σ ℝ} {g : Fin m → MvPolynomial σ ℝ} {lam : ℝ} {x : σ → ℝ}
     (hSOS : IsLasserreSOSFeasible k f g lam) (hx : x ∈ popFeasible g) :
-    lam ≤ eval x f := by
-  obtain ⟨s₀, s, hs₀, hs, heq⟩ := hSOS
-  have hdiff : eval x (f - C lam) = eval x f - lam := by simp
-  have hs₀_nonneg : 0 ≤ eval x s₀ := hs₀.eval_nonneg x
-  have hsum_nonneg : 0 ≤ ∑ j : Fin m, eval x (s j * g j) :=
-    Finset.sum_nonneg fun j _ ↦ by
-      rw [map_mul]
-      exact mul_nonneg ((hs j).2.eval_nonneg x) (mem_popFeasible_iff.mp hx j)
-  have hrhs : eval x (f - C lam) = eval x s₀ + ∑ j : Fin m, eval x (s j * g j) := by
-    rw [heq, map_add, map_sum]
-  linarith
+    lam ≤ eval x f :=
+  (isLasserreSOSFeasible_iff_isPutinarSOSLowerBound.mp hSOS).2.le_eval_of_mem hx
 
 /-- Existence of an order-`k` SOS certificate bounds the order-`k` moment objective set below. -/
 theorem bddBelow_lasserreMomentValueSet_of_exists_isLasserreSOSFeasible
@@ -433,27 +460,26 @@ theorem lasserreSOSVal_le_popOptVal {σ : Type*} {m k : ℕ}
 theorem posSemidef_momentMatrix_mono {σ : Type*} {d₁ d₂ : ℕ} (hd : d₁ ≤ d₂)
     {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} (hM : (momentMatrix d₂ L).PosSemidef) :
     (momentMatrix d₁ L).PosSemidef := by
-  have hsub :
-      (momentMatrix d₂ L).submatrix (fun α : BoundedDegreeIndex σ d₁ ↦ ⟨α.1, α.2.trans hd⟩)
-        (fun α : BoundedDegreeIndex σ d₁ ↦ ⟨α.1, α.2.trans hd⟩) = momentMatrix d₁ L := by
+  let ι : BoundedDegreeIndex σ d₁ → BoundedDegreeIndex σ d₂ :=
+    fun α ↦ ⟨α.val, α.property.trans hd⟩
+  have hsub : (momentMatrix d₂ L).submatrix ι ι = momentMatrix d₁ L := by
     ext α β
     rfl
   rw [← hsub]
-  exact hM.submatrix _
+  exact hM.submatrix ι
 
 /-- Principal-submatrix positive semidefiniteness monotonicity for `localizingMatrix`. -/
 theorem posSemidef_localizingMatrix_mono {σ : Type*} {d₁ d₂ : ℕ} (hd : d₁ ≤ d₂)
     {g : MvPolynomial σ ℝ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
     (hM : (localizingMatrix d₂ g L).PosSemidef) :
     (localizingMatrix d₁ g L).PosSemidef := by
-  have hsub :
-      (localizingMatrix d₂ g L).submatrix
-        (fun α : BoundedDegreeIndex σ d₁ ↦ ⟨α.1, α.2.trans hd⟩)
-        (fun α : BoundedDegreeIndex σ d₁ ↦ ⟨α.1, α.2.trans hd⟩) = localizingMatrix d₁ g L := by
+  let ι : BoundedDegreeIndex σ d₁ → BoundedDegreeIndex σ d₂ :=
+    fun α ↦ ⟨α.val, α.property.trans hd⟩
+  have hsub : (localizingMatrix d₂ g L).submatrix ι ι = localizingMatrix d₁ g L := by
     ext α β
     rfl
   rw [← hsub]
-  exact hM.submatrix _
+  exact hM.submatrix ι
 
 /-- Moment feasibility at order `k₂` restricts to order `k₁ ≤ k₂` provided `k₁` dominates every
 constraint half-degree `polyHalfDegree (g j)`. -/
@@ -470,9 +496,8 @@ theorem IsLasserreSOSFeasible.mono {σ : Type*} {m k₁ k₂ : ℕ}
     {f : MvPolynomial σ ℝ} {g : Fin m → MvPolynomial σ ℝ} {lam : ℝ}
     (hSOS : IsLasserreSOSFeasible k₁ f g lam) (hk : k₁ ≤ k₂) :
     IsLasserreSOSFeasible k₂ f g lam := by
-  obtain ⟨s₀, s, hs₀, hs, heq⟩ := hSOS
-  exact ⟨s₀, s, hs₀.mono hk,
-    fun j ↦ ⟨(hs j).1.trans hk, (hs j).2.mono (Nat.sub_le_sub_right hk _)⟩, heq⟩
+  rw [isLasserreSOSFeasible_iff_isPutinarSOSLowerBound] at hSOS ⊢
+  exact ⟨fun j ↦ (hSOS.1 j).trans hk, hSOS.2.mono hk⟩
 
 /-- Monotonicity of the dense Lasserre moment relaxation values `lasserreMomentVal k f g` in `k`.
 -/
@@ -509,19 +534,12 @@ theorem exists_isLasserreSOSFeasible_of_forall_eval_pos {σ : Type*} [Finite σ]
     (hArch : (AddSubmonoid.quadraticModuleClosure (Set.range g)).IsArchimedeanQuadraticModule)
     (hpos : ∀ x ∈ popFeasible g, lam < eval x f) :
     ∃ k₀ : ℕ, ∀ k ≥ k₀, IsLasserreSOSFeasible k f g lam := by
-  have hmem_pos : ∀ x ∈ basicClosedSet (Set.range g), 0 < eval x (f - C lam) := fun x hx ↦ by
-    rw [map_sub, eval_C, sub_pos]
-    exact hpos x hx
-  obtain ⟨d, hd⟩ := exists_memTruncatedQuadraticModule_of_forall_eval_pos hArch hmem_pos
-  let k₀ : ℕ := max ((d + 1) / 2) (Finset.univ.sup fun j : Fin m ↦ polyHalfDegree (g j))
-  refine ⟨k₀, fun k hk ↦ ?_⟩
-  have hk_d : d ≤ 2 * k := by
-    have : (d + 1) / 2 ≤ k := (le_max_left _ _).trans hk
-    omega
-  have hk_deg : ∀ j : Fin m, polyHalfDegree (g j) ≤ k := fun j ↦
-    (Finset.le_sup (f := fun j : Fin m ↦ polyHalfDegree (g j)) (Finset.mem_univ j)).trans
+  obtain ⟨d₀, hd₀⟩ := exists_isPutinarSOSLowerBound_of_forall_eval_pos hArch hpos
+  let k₀ : ℕ := max d₀ (Finset.univ.sup fun j : Fin m ↦ polyHalfDegree (g j))
+  refine ⟨k₀, fun k hk ↦ isLasserreSOSFeasible_iff_isPutinarSOSLowerBound.mpr ⟨fun j ↦ ?_, ?_⟩⟩
+  · exact (Finset.le_sup (f := fun j : Fin m ↦ polyHalfDegree (g j)) (Finset.mem_univ j)).trans
       ((le_max_right _ _).trans hk)
-  exact isLasserreSOSFeasible_of_memTruncatedQuadraticModule hk_d hk_deg hd
+  · exact hd₀ k ((le_max_left _ _).trans hk)
 
 /-- **Putinar Convergence for the Dense Lasserre SOS Hierarchy**: under `[Finite σ]`,
 Archimedeanness of `AddSubmonoid.quadraticModuleClosure (Set.range g)`, and nonemptiness of

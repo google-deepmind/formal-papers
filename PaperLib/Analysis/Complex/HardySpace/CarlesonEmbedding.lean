@@ -47,6 +47,11 @@ set-integral bounds, conjugate-disk variants via the Hardy conjugation involutio
 * `Complex.isDiskCarlesonWith_dirac_zero`,
   `TauCeti.HardySpace.setIntegral_mul_diskFunction_dirac_zero`: non-vacuity witness at the
   origin.
+
+## References
+
+* A. R. Mirotin, *$\mu$-Hankel Operators on Compact Abelian Groups*, arXiv:2208.06215 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +102,7 @@ theorem lintegral_sq_diskFunction_radial_eq_circleAverage (x : HardySpace) {r : 
   have hvol : (volume : Measure UnitAddCircle) = AddCircle.haarAddCircle := by
     simp [AddCircle.volume_eq_smul_haarAddCircle]
   have htoC : Continuous (fun s : UnitAddCircle ↦ (r : ℂ) * (AddCircle.toCircle s : ℂ)) :=
-    continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle)
+    continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)
   have hcont : Continuous (fun s : UnitAddCircle ↦
       ‖x.diskFunction ((r : ℂ) * (AddCircle.toCircle s : ℂ))‖ ^ 2) := by
     have hcomp : Continuous (fun s : UnitAddCircle ↦
@@ -128,37 +133,37 @@ theorem lintegral_sq_diskFunction_radial_eq_circleAverage (x : HardySpace) {r : 
 theorem circleAverage_norm_sq_diskFunction_le (x : HardySpace) {r : ℝ} (hr : |r| < 1) :
     Real.circleAverage (fun w ↦ ‖x.diskFunction w‖ ^ 2) 0 r ≤ ‖x‖ ^ 2 := by
   let c : ℕ → ℂ := fun n ↦
-    (r : ℂ) ^ n * fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (n : ℤ)
+    (r : ℂ) ^ n * AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (n : ℤ)
   have hc_norm : ∀ n : ℕ, ‖c n‖ ≤ ‖x‖ * |r| ^ n := fun n ↦ by
     dsimp only [c]
     rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, mul_comm]
     exact mul_le_mul_of_nonneg_right (x.norm_fourierCoeff_le n) (by positivity)
   have hgeom : Summable fun n : ℕ ↦ ‖x‖ * |r| ^ n :=
     (summable_geometric_of_lt_one (abs_nonneg r) hr).mul_left ‖x‖
-  let g : ℕ → C(UnitAddCircle, ℂ) := fun n ↦ c n • fourier (T := 1) (n : ℤ)
+  let g : ℕ → C(UnitAddCircle, ℂ) := fun n ↦ c n • AddCircle.fourier (T := 1) (n : ℤ)
   have hg : Summable g := by
     refine Summable.of_norm_bounded hgeom fun n ↦ ?_
-    rw [norm_smul, fourier_norm, mul_one]
+    rw [norm_smul, AddCircle.fourier_norm, mul_one]
     exact hc_norm n
-  have hfb : Summable fun n : ℕ ↦ c n • fourierBasis (T := 1) (n : ℤ) := by
+  have hfb : Summable fun n : ℕ ↦ c n • AddCircle.fourierBasis (T := 1) (n : ℤ) := by
     refine Summable.of_norm_bounded hgeom fun n ↦ ?_
-    rw [norm_smul, (fourierBasis (T := 1)).orthonormal.1 (n : ℤ), mul_one]
+    rw [norm_smul, (AddCircle.fourierBasis (T := 1)).orthonormal.1 (n : ℤ), mul_one]
     exact hc_norm n
   let f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)) :=
-    ∑' n : ℕ, c n • fourierBasis (T := 1) (n : ℤ)
+    ∑' n : ℕ, c n • AddCircle.fourierBasis (T := 1) (n : ℤ)
   have hf_coe : f = ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ (∑' n, g n) := by
     have hmap := ContinuousLinearMap.map_tsum (ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ) hg
     rw [hmap]
     refine tsum_congr fun n ↦ ?_
-    simp [g, coe_fourierBasis]
+    simp [g, AddCircle.coe_fourierBasis]
   have hf_ae : f =ᵐ[AddCircle.haarAddCircle]
       fun t : UnitAddCircle ↦ x.diskFunction ((r : ℂ) * (AddCircle.toCircle t : ℂ)) := by
     rw [hf_coe]
     filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) AddCircle.haarAddCircle
       (∑' n, g n)] with t ht
-    rw [ht, ← ContinuousMap.tsum_apply hg t, diskFunction_def]
+    rw [ht, tsum_apply hg t, diskFunction_def]
     refine tsum_congr fun n ↦ ?_
-    simp only [g, c, ContinuousMap.smul_apply, smul_eq_mul, fourier_apply, natCast_zsmul,
+    simp only [g, c, smul_apply, smul_eq_mul, AddCircle.fourier_apply, natCast_zsmul,
       AddCircle.toCircle_nsmul, Circle.coe_pow]
     ring
   have hsq_ae : (fun t : UnitAddCircle ↦ ‖f t‖ ^ 2) =ᵐ[AddCircle.haarAddCircle]
@@ -169,57 +174,61 @@ theorem circleAverage_norm_sq_diskFunction_le (x : HardySpace) {r : ℝ} (hr : |
     simpa only [add_zero] using (AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)
       (fun w ↦ ‖x.diskFunction w‖ ^ 2) 0 r).symm
   have hrepr : ∀ k : ℤ,
-      ‖(fourierBasis (T := 1)).repr f k‖ ^ 2 ≤
-        ‖(fourierBasis (T := 1)).repr (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) k‖ ^ 2 := by
+      ‖(AddCircle.fourierBasis (T := 1)).repr f k‖ ^ 2 ≤
+        ‖(AddCircle.fourierBasis (T := 1)).repr (x : Lp ℂ 2 (AddCircle.haarAddCircle (T :=
+            1))) k‖ ^ 2 := by
     intro k
-    have hinner : (fourierBasis (T := 1)).repr f k =
-        ∑' n : ℕ, c n * ⟪fourierBasis (T := 1) k, fourierBasis (T := 1) (n : ℤ)⟫_ℂ := by
+    have hinner : (AddCircle.fourierBasis (T := 1)).repr f k =
+        ∑' n : ℕ, c n * ⟪AddCircle.fourierBasis (T := 1) k, AddCircle.fourierBasis (T :=
+            1) (n : ℤ)⟫_ℂ := by
       rw [HilbertBasis.repr_apply_apply,
-        ← innerSL_apply_apply ℂ (fourierBasis (T := 1) k) f,
+        ← innerSL_apply_apply ℂ (AddCircle.fourierBasis (T := 1) k) f,
         ContinuousLinearMap.map_tsum _ hfb]
       refine tsum_congr fun n ↦ ?_
       rw [innerSL_apply_apply, inner_smul_right]
     by_cases hk : 0 ≤ k
     · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hk
-      have hfm : (fourierBasis (T := 1)).repr f (m : ℤ) = c m := by
+      have hfm : (AddCircle.fourierBasis (T := 1)).repr f (m : ℤ) = c m := by
         rw [hinner, tsum_eq_single m]
-        · rw [inner_self_eq_one_of_norm_eq_one ((fourierBasis (T := 1)).orthonormal.1 (m : ℤ)),
+        · rw [inner_self_eq_one_of_norm_eq_one ((AddCircle.fourierBasis (T :=
+            1)).orthonormal.1 (m : ℤ)),
             mul_one]
         · intro n hnm
           have hne : (m : ℤ) ≠ (n : ℤ) := by omega
-          rw [orthonormal_iff_ite.mp (fourierBasis (T := 1)).orthonormal (m : ℤ) (n : ℤ),
+          rw [orthonormal_iff_ite.mp (AddCircle.fourierBasis (T := 1)).orthonormal (m : ℤ) (n : ℤ),
             ite_eq_right_iff.mpr (fun h ↦ absurd h hne), mul_zero]
-      rw [hfm, fourierBasis_repr]
+      rw [hfm, AddCircle.fourierBasis_repr]
       have hpow : |r| ^ m ≤ 1 := pow_le_one₀ (abs_nonneg r) hr.le
       have hnorm_le :
-          ‖c m‖ ≤ ‖fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) m‖ := by
+          ‖c m‖ ≤ ‖AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) m‖ := by
         dsimp only [c]
         rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs]
         exact mul_le_of_le_one_left (norm_nonneg _) hpow
       exact pow_le_pow_left₀ (norm_nonneg _) hnorm_le 2
-    · have hfzero : (fourierBasis (T := 1)).repr f k = 0 := by
+    · have hfzero : (AddCircle.fourierBasis (T := 1)).repr f k = 0 := by
         rw [hinner, tsum_congr fun n ↦ ?_, tsum_zero]
         have hne : k ≠ (n : ℤ) := by omega
-        rw [orthonormal_iff_ite.mp (fourierBasis (T := 1)).orthonormal k (n : ℤ),
+        rw [orthonormal_iff_ite.mp (AddCircle.fourierBasis (T := 1)).orthonormal k (n : ℤ),
           ite_eq_right_iff.mpr (fun h ↦ absurd h hne), mul_zero]
       rw [hfzero, norm_zero, sq, mul_zero]
       positivity
-  have hsum_f : Summable fun k : ℤ ↦ ‖(fourierBasis (T := 1)).repr f k‖ ^ 2 := by
+  have hsum_f : Summable fun k : ℤ ↦ ‖(AddCircle.fourierBasis (T := 1)).repr f k‖ ^ 2 := by
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
-      (lp.memℓp ((fourierBasis (T := 1)).repr f)).summable (by norm_num)
+      (lp.memℓp ((AddCircle.fourierBasis (T := 1)).repr f)).summable (by norm_num)
   have hsum_x : Summable fun k : ℤ ↦
-      ‖(fourierBasis (T := 1)).repr (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) k‖ ^ 2 := by
+      ‖(AddCircle.fourierBasis (T := 1)).repr (x : Lp ℂ 2 (AddCircle.haarAddCircle (T :=
+          1))) k‖ ^ 2 := by
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
-      (lp.memℓp ((fourierBasis (T := 1)).repr
+      (lp.memℓp ((AddCircle.fourierBasis (T := 1)).repr
         (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))))).summable (by norm_num)
-  have hnorm_f : ‖f‖ ^ 2 = ∑' k : ℤ, ‖(fourierBasis (T := 1)).repr f k‖ ^ 2 := by
-    have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) ((fourierBasis (T := 1)).repr f)
+  have hnorm_f : ‖f‖ ^ 2 = ∑' k : ℤ, ‖(AddCircle.fourierBasis (T := 1)).repr f k‖ ^ 2 := by
+    have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) ((AddCircle.fourierBasis (T := 1)).repr f)
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map] using h
   have hnorm_x : ‖x‖ ^ 2 =
-      ∑' k : ℤ, ‖(fourierBasis (T := 1)).repr
+      ∑' k : ℤ, ‖(AddCircle.fourierBasis (T := 1)).repr
         (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) k‖ ^ 2 := by
     have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num)
-      ((fourierBasis (T := 1)).repr (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))))
+      ((AddCircle.fourierBasis (T := 1)).repr (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))))
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map,
       Submodule.norm_coe] using h
   rw [hca_eq, hnorm_f, hnorm_x]
@@ -313,7 +322,7 @@ theorem lintegral_sq_diskFunction_le_of_isDiskCarlesonWith
 theorem memLp_two_diskFunction_of_isDiskCarlesonWith
     {K : ℝ≥0} {ν : Measure ℂ} (hν : Complex.IsDiskCarlesonWith K ν) (x : HardySpace) :
     MemLp x.diskFunction 2 (ν.restrict (Metric.ball (0 : ℂ) 1)) := by
-  rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
     (x.aestronglyMeasurable_diskFunction_ball ν)]
   simp only [ENNReal.toReal_ofNat]
   have hle := x.lintegral_sq_diskFunction_le_of_isDiskCarlesonWith hν
@@ -509,7 +518,6 @@ def conj : HardySpace ≃ₗᵢ⋆[ℂ] HardySpace where
     apply lp.ext
     funext n
     simp [lpConjFun]
-    rfl
   map_smul' c x := by
     apply hardyBasis.repr.injective
     apply lp.ext
@@ -549,13 +557,17 @@ theorem diskFunction_conj (x : HardySpace) (z : ℂ) :
     (conj x).diskFunction z = star (x.diskFunction (star z)) := by
   rw [diskFunction_def, diskFunction_def]
   have hstar : star (∑' n : ℕ,
-      fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (n : ℤ) * (star z) ^ n) =
-      ∑' n : ℕ, star (fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (n : ℤ) *
+      AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T :=
+          1))) (n : ℤ) * (star z) ^ n) =
+      ∑' n : ℕ, star (AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T :=
+          1))) (n : ℤ) *
         (star z) ^ n) := by
     change Complex.conjCLE (∑' n : ℕ,
-        fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (n : ℤ) * (star z) ^ n) =
+        AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T :=
+            1))) (n : ℤ) * (star z) ^ n) =
       ∑' n : ℕ, Complex.conjCLE
-        (fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (n : ℤ) * (star z) ^ n)
+        (AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T :=
+            1))) (n : ℤ) * (star z) ^ n)
     exact Complex.conjCLE.map_tsum
   rw [hstar]
   refine tsum_congr fun n ↦ ?_

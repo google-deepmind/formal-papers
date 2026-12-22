@@ -617,14 +617,14 @@ instance instT2Space {X : Type u} [TopologicalSpace X] [T2Space X] :
     obtain ⟨U₀, V₀, hU₀, hV₀, hmU₀, hmV₀, hd₀⟩ := t2_separation hp_ne
     let Ioo01 : Set (I × X) := {p : I × X | 0 < (p.1 : ℝ) ∧ (p.1 : ℝ) < 1}
     have hIoo_open : IsOpen Ioo01 :=
-      (isOpen_lt continuous_const (continuous_subtype_val.comp continuous_fst)).inter
-        (isOpen_lt (continuous_subtype_val.comp continuous_fst) continuous_const)
+      (isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_fst)).inter
+        (isOpen_lt (continuous_subtypeVal.comp continuous_fst) continuous_const)
     have hm1 : (t₁, x₁) ∈ U₀ ∩ Ioo01 :=
-      ⟨hmU₀, lt_of_le_of_ne t₁.2.1 fun h ↦ ht₁0 (Subtype.ext h.symm),
-        lt_of_le_of_ne t₁.2.2 fun h ↦ ht₁1 (Subtype.ext h)⟩
+      ⟨hmU₀, lt_of_le_of_ne t₁.property.1 fun h ↦ ht₁0 (Subtype.ext h.symm),
+        lt_of_le_of_ne t₁.property.2 fun h ↦ ht₁1 (Subtype.ext h)⟩
     have hm2 : (t₂, x₂) ∈ V₀ ∩ Ioo01 :=
-      ⟨hmV₀, lt_of_le_of_ne t₂.2.1 fun h ↦ ht₂0 (Subtype.ext h.symm),
-        lt_of_le_of_ne t₂.2.2 fun h ↦ ht₂1 (Subtype.ext h)⟩
+      ⟨hmV₀, lt_of_le_of_ne t₂.property.1 fun h ↦ ht₂0 (Subtype.ext h.symm),
+        lt_of_le_of_ne t₂.property.2 fun h ↦ ht₂1 (Subtype.ext h)⟩
     have h0U : ∀ y, (0, y) ∉ U₀ ∩ Ioo01 := fun y hy ↦ by simp [Ioo01] at hy
     have h1U : ∀ y, (1, y) ∉ U₀ ∩ Ioo01 := fun y hy ↦ by simp [Ioo01] at hy
     have h0V : ∀ y, (0, y) ∉ V₀ ∩ Ioo01 := fun y hy ↦ by simp [Ioo01] at hy
@@ -645,10 +645,10 @@ instance instT2Space {X : Type u} [TopologicalSpace X] [T2Space X] :
 
 private def meridianPath {X : Type u} [TopologicalSpace X] (t : I) (x : X) :
     Path (north : UnreducedSuspension X) (mk (t, x)) where
-  toFun s := mk (⟨(s : ℝ) * (t : ℝ), mul_nonneg s.2.1 t.2.1,
-    (mul_le_of_le_one_left t.2.1 s.2.2).trans t.2.2⟩, x)
+  toFun s := mk (⟨(s : ℝ) * (t : ℝ), mul_nonneg s.property.1 t.property.1,
+    (mul_le_of_le_one_left t.property.1 s.property.2).trans t.property.2⟩, x)
   continuous_toFun := mk.continuous.comp
-    ((Continuous.subtype_mk (continuous_subtype_val.mul continuous_const) _).prodMk
+    ((Continuous.subtype_mk (continuous_subtypeVal.mul continuous_const) _).prodMk
       continuous_const)
   source' := by simp
   target' := by simp
@@ -697,7 +697,7 @@ theorem not_pathConnectedSpace_sphere_fin_zero :
   refine ⟨inferInstance, ?_⟩
   rw [pathConnectedSpace_iff, not_nonempty_iff]
   refine ⟨fun x ↦ ?_⟩
-  have hx : ‖(x : EuclideanSpace ℝ (Fin 0))‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+  have hx : ‖(x : EuclideanSpace ℝ (Fin 0))‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
   rw [Subsingleton.elim (x : EuclideanSpace ℝ (Fin 0)) 0, norm_zero] at hx
   norm_num at hx
 
@@ -858,32 +858,30 @@ variable {X : Type u} {Y : Type v} {Z : Type w}
 /-- A homeomorphism `X ≃ₜ Y` induces a homeomorphism between `UnreducedSuspension X` and
 `UnreducedSuspension Y`. -/
 def unreducedSuspensionCongr (e : X ≃ₜ Y) : UnreducedSuspension X ≃ₜ UnreducedSuspension Y where
-  toFun := UnreducedSuspension.map (e : C(X, Y))
-  invFun := UnreducedSuspension.map (e.symm : C(Y, X))
+  toFun := UnreducedSuspension.map e.toContinuousMap
+  invFun := UnreducedSuspension.map e.symm.toContinuousMap
   left_inv z := by
-    change ((UnreducedSuspension.map (e.symm : C(Y, X))).comp
-      (UnreducedSuspension.map (e : C(X, Y)))) z = z
-    rw [← UnreducedSuspension.map_comp]
-    have hcomp : (e.symm : C(Y, X)).comp (e : C(X, Y)) = ContinuousMap.id X := by ext x; simp
-    rw [hcomp, UnreducedSuspension.map_id, ContinuousMap.id_apply]
+    change ((UnreducedSuspension.map e.symm.toContinuousMap).comp
+      (UnreducedSuspension.map e.toContinuousMap)) z = z
+    rw [← UnreducedSuspension.map_comp, e.symm_comp_toContinuousMap, UnreducedSuspension.map_id,
+      ContinuousMap.id_apply]
   right_inv z := by
-    change ((UnreducedSuspension.map (e : C(X, Y))).comp
-      (UnreducedSuspension.map (e.symm : C(Y, X)))) z = z
-    rw [← UnreducedSuspension.map_comp]
-    have hcomp : (e : C(X, Y)).comp (e.symm : C(Y, X)) = ContinuousMap.id Y := by ext y; simp
-    rw [hcomp, UnreducedSuspension.map_id, ContinuousMap.id_apply]
-  continuous_toFun := (UnreducedSuspension.map (e : C(X, Y))).continuous
-  continuous_invFun := (UnreducedSuspension.map (e.symm : C(Y, X))).continuous
+    change ((UnreducedSuspension.map e.toContinuousMap).comp
+      (UnreducedSuspension.map e.symm.toContinuousMap)) z = z
+    rw [← UnreducedSuspension.map_comp, e.toContinuousMap_comp_symm, UnreducedSuspension.map_id,
+      ContinuousMap.id_apply]
+  continuous_toFun := (UnreducedSuspension.map e.toContinuousMap).continuous
+  continuous_invFun := (UnreducedSuspension.map e.symm.toContinuousMap).continuous
 
 /-- Underlying map formula for `Homeomorph.unreducedSuspensionCongr`. -/
 theorem unreducedSuspensionCongr_def (e : X ≃ₜ Y) :
     (e.unreducedSuspensionCongr : UnreducedSuspension X → UnreducedSuspension Y) =
-      UnreducedSuspension.map (e : C(X, Y)) := by rfl
+      UnreducedSuspension.map e.toContinuousMap := by rfl
 
 /-- Evaluation of `Homeomorph.unreducedSuspensionCongr` equals `UnreducedSuspension.map`. -/
 @[simp, grind =]
 theorem unreducedSuspensionCongr_apply (e : X ≃ₜ Y) (z : UnreducedSuspension X) :
-    e.unreducedSuspensionCongr z = UnreducedSuspension.map (e : C(X, Y)) z := by rfl
+    e.unreducedSuspensionCongr z = UnreducedSuspension.map e.toContinuousMap z := by rfl
 
 /-- `Homeomorph.unreducedSuspensionCongr` preserves `north`. -/
 theorem unreducedSuspensionCongr_north (e : X ≃ₜ Y) :
@@ -911,14 +909,14 @@ theorem unreducedSuspensionCongr_symm (e : X ≃ₜ Y) :
 theorem unreducedSuspensionCongr_refl :
     (Homeomorph.refl X).unreducedSuspensionCongr = Homeomorph.refl (UnreducedSuspension X) := by
   ext z
-  simp [Homeomorph.coe_refl]
+  simp
 
 /-- Functoriality of `Homeomorph.unreducedSuspensionCongr` under composition of homeomorphisms. -/
 theorem unreducedSuspensionCongr_trans (e₁ : X ≃ₜ Y) (e₂ : Y ≃ₜ Z) :
     (e₁.trans e₂).unreducedSuspensionCongr =
       e₁.unreducedSuspensionCongr.trans e₂.unreducedSuspensionCongr := by
   ext z
-  change UnreducedSuspension.map ((e₂ : C(Y, Z)).comp (e₁ : C(X, Y))) z = _
+  change UnreducedSuspension.map (e₂.toContinuousMap.comp e₁.toContinuousMap) z = _
   rw [UnreducedSuspension.map_comp]
   rfl
 

@@ -115,47 +115,47 @@ theorem mem_interior_image_of_li_submersion {m N k q n : ℕ} {V : Set (Fin m �
     (ha_cd : ∀ j, ContDiffOn ℝ 1 (a j) (U j)) (ha_nz : ∀ j, ∀ y ∈ U j, a j y ≠ 0)
     (hL : ∀ j, IsRolleLeaf (U j) (a j) (L j))
     (hg : ContDiffOn ℝ 1 g V) (hf : ContDiffOn ℝ 1 f V)
-    (hI_li : ∀ u ∈ V, LinearIndependent ℝ (fun r : Fin I.card ↦ pullbackForm Ψ (a (eI r).1) u))
+    (hI_li : ∀ u ∈ V, LinearIndependent ℝ (fun r : Fin I.card ↦ pullbackForm Ψ (a (eI r).val) u))
     (hI_span : ∀ u ∈ V, ∀ j : Fin k, pullbackForm Ψ (a j) u ∈
-      Submodule.span ℝ (Set.range fun r : Fin I.card ↦ pullbackForm Ψ (a (eI r).1) u))
+      Submodule.span ℝ (Set.range fun r : Fin I.card ↦ pullbackForm Ψ (a (eI r).val) u))
     {u₀ : Fin m → ℝ} (hu₀V : u₀ ∈ V) (hu₀L : ∀ j : Fin k, Ψ u₀ ∈ L j) (hu₀g : g u₀ = 0)
     (hsub : LinearIndependent ℝ (Fin.append
-      (fun r : Fin I.card ↦ pullbackForm Ψ (a (eI r).1) u₀)
+      (fun r : Fin I.card ↦ pullbackForm Ψ (a (eI r).val) u₀)
       (Fin.append
         (fun s : Fin q ↦ fun t ↦ fderiv ℝ (fun x ↦ g x s) u₀ (Pi.single t 1))
         (fun i : Fin n ↦ fun t ↦ fderiv ℝ (fun x ↦ f x i) u₀ (Pi.single t 1))))) :
     f u₀ ∈ interior (f '' {u ∈ V | (∀ j : Fin k, Ψ u ∈ L j) ∧ g u = 0}) := by
   -- Step 1: Locally near `u₀`, satisfying the `I`-indexed Rolle leaves implies ALL `k` leaves.
-  have hcc_sub : connectedComponentIn {u ∈ V | ∀ r : Fin I.card, Ψ u ∈ L (eI r).1} u₀ ⊆
+  have hcc_sub : connectedComponentIn {u ∈ V | ∀ r : Fin I.card, Ψ u ∈ L (eI r).val} u₀ ⊆
       {u ∈ V | ∀ j : Fin k, Ψ u ∈ L j} := by
     intro u hu
     refine ⟨(connectedComponentIn_subset _ u₀ hu).1, fun j ↦ ?_⟩
     have heq := connectedComponentIn_eq_of_mem_span_pullbackForm
-      (U := fun r : Fin I.card ↦ U (eI r).1)
-      (a := fun r : Fin I.card ↦ a (eI r).1)
-      (L := fun r : Fin I.card ↦ L (eI r).1)
+      (U := fun r : Fin I.card ↦ U (eI r).val)
+      (a := fun r : Fin I.card ↦ a (eI r).val)
+      (L := fun r : Fin I.card ↦ L (eI r).val)
       (Uk := U j) (ak := a j) (Lk := L j)
-      hV hΨ (fun r ↦ hL (eI r).1) (hU_open j) (hmaps j) (ha_cd j) (ha_nz j) (hL j)
-      hI_li (fun x hx ↦ hI_span x hx j) hu₀V (fun r ↦ hu₀L (eI r).1) (hu₀L j)
+      hV hΨ (fun r ↦ hL (eI r).val) (hU_open j) (hmaps j) (ha_cd j) (ha_nz j) (hL j)
+      hI_li (fun x hx ↦ hI_span x hx j) hu₀V (fun r ↦ hu₀L (eI r).val) (hu₀L j)
     rw [← heq] at hu
     exact (connectedComponentIn_subset _ u₀ hu).2.2
   obtain ⟨W₁, hW₁_open, hu₀W₁, hW₁_cc⟩ := exists_open_inter_subset_connectedComponentIn
-    (U := fun r : Fin I.card ↦ U (eI r).1)
-    (a := fun r : Fin I.card ↦ a (eI r).1)
-    (L := fun r : Fin I.card ↦ L (eI r).1)
-    hV hΨ (fun r ↦ hL (eI r).1)
-    (mem_connectedComponentIn ⟨hu₀V, fun r ↦ hu₀L (eI r).1⟩) (hI_li u₀ hu₀V)
+    (U := fun r : Fin I.card ↦ U (eI r).val)
+    (a := fun r : Fin I.card ↦ a (eI r).val)
+    (L := fun r : Fin I.card ↦ L (eI r).val)
+    hV hΨ (fun r ↦ hL (eI r).val)
+    (mem_connectedComponentIn ⟨hu₀V, fun r ↦ hu₀L (eI r).val⟩) (hI_li u₀ hu₀V)
   -- Step 2: Local `C¹` defining equations `Fj` for the `I`-indexed leaves near `Ψ u₀`.
-  have hloc : ∀ r : Fin I.card, ∃ Wr : Set (Fin N → ℝ), IsOpen Wr ∧ Wr ⊆ U (eI r).1 ∧
+  have hloc : ∀ r : Fin I.card, ∃ Wr : Set (Fin N → ℝ), IsOpen Wr ∧ Wr ⊆ U (eI r).val ∧
       Ψ u₀ ∈ Wr ∧ ∃ Fr : (Fin N → ℝ) → ℝ, ContDiffOn ℝ 1 Fr Wr ∧
-        L (eI r).1 ∩ Wr = {y ∈ Wr | Fr y = 0} ∧
-        ∀ y ∈ L (eI r).1 ∩ Wr, ∃ lam : ℝ, lam ≠ 0 ∧ HasFDerivAt Fr
-          (lam • (∑ l : Fin N, a (eI r).1 y l •
+        L (eI r).val ∩ Wr = {y ∈ Wr | Fr y = 0} ∧
+        ∀ y ∈ L (eI r).val ∩ Wr, ∃ lam : ℝ, lam ≠ 0 ∧ HasFDerivAt Fr
+          (lam • (∑ l : Fin N, a (eI r).val y l •
             ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) l)) y :=
-    fun r ↦ (hL (eI r).1).2.2.2.1 (Ψ u₀) (hu₀L (eI r).1)
+    fun r ↦ (hL (eI r).val).2.2.2.1 (Ψ u₀) (hu₀L (eI r).val)
   choose Wr hWr_open _ hu₀Wr Fr hFr_cd hLWr hFr_deriv using hloc
   choose lam hlam_ne hFr_p using fun r : Fin I.card ↦
-    hFr_deriv r (Ψ u₀) ⟨hu₀L (eI r).1, hu₀Wr r⟩
+    hFr_deriv r (Ψ u₀) ⟨hu₀L (eI r).val, hu₀Wr r⟩
   let W₂ : Set (Fin m → ℝ) := (V ∩ W₁) ∩ ⋂ r : Fin I.card, Ψ ⁻¹' (Wr r)
   have hW₂_open : IsOpen W₂ := by
     rw [isOpen_iff_mem_nhds]
@@ -171,7 +171,7 @@ theorem mem_interior_image_of_li_submersion {m N k q n : ℕ} {V : Set (Fin m �
     ext idx
     refine Fin.addCases (fun r ↦ ?_) (fun idx' ↦ ?_) idx
     · simp only [G, Fin.append_left, Pi.zero_apply]
-      exact (Set.ext_iff.mp (hLWr r) (Ψ u₀)).mp ⟨hu₀L (eI r).1, hu₀Wr r⟩ |>.2
+      exact (Set.ext_iff.mp (hLWr r) (Ψ u₀)).mp ⟨hu₀L (eI r).val, hu₀Wr r⟩ |>.2
     · refine Fin.addCases (fun s ↦ ?_) (fun i ↦ ?_) idx'
       · simp [G, Fin.append_right, Fin.append_left, hu₀g]
       · simp [G, Fin.append_right]
@@ -190,7 +190,7 @@ theorem mem_interior_image_of_li_submersion {m N k q n : ℕ} {V : Set (Fin m �
           (Eventually.of_forall fun x ↦ by simp [G, Fin.append_right])
   let rowP : Fin (I.card + (q + n)) → Fin m → ℝ :=
     Fin.append
-      (fun r ↦ lam r • pullbackForm Ψ (a (eI r).1) u₀)
+      (fun r ↦ lam r • pullbackForm Ψ (a (eI r).val) u₀)
       (Fin.append
         (fun s ↦ fun t ↦ fderiv ℝ (fun x ↦ g x s) u₀ (Pi.single t 1))
         (fun i ↦ fun t ↦ fderiv ℝ (fun x ↦ f x i) u₀ (Pi.single t 1)))
@@ -230,7 +230,7 @@ theorem mem_interior_image_of_li_submersion {m N k q n : ℕ} {V : Set (Fin m �
       (fun r ↦ coeff (Fin.castAdd (q + n) r) * lam r)
       (fun idx' ↦ coeff (Fin.natAdd I.card idx'))
     have hsum : ∑ idx : Fin (I.card + (q + n)), coeff' idx • Fin.append
-        (fun r : Fin I.card ↦ pullbackForm Ψ (a (eI r).1) u₀)
+        (fun r : Fin I.card ↦ pullbackForm Ψ (a (eI r).val) u₀)
         (Fin.append
           (fun s : Fin q ↦ fun t ↦ fderiv ℝ (fun x ↦ g x s) u₀ (Pi.single t 1))
           (fun i : Fin n ↦ fun t ↦ fderiv ℝ (fun x ↦ f x i) u₀ (Pi.single t 1))) idx = 0 := by
@@ -268,7 +268,7 @@ theorem mem_interior_image_of_li_submersion {m N k q n : ℕ} {V : Set (Fin m �
       · have hyi : dist (y i) (f u₀ i) < δ := (dist_pi_lt_iff hδ).mp (Metric.mem_ball.mp hy) i
         simpa [v] using hyi
   obtain ⟨u, huW₂, hGu⟩ := hball hv_ball
-  have huL_I : ∀ r : Fin I.card, Ψ u ∈ L (eI r).1 := fun r ↦ by
+  have huL_I : ∀ r : Fin I.card, Ψ u ∈ L (eI r).val := fun r ↦ by
     have hFr0 : Fr r (Ψ u) = 0 := by
       have h := congrFun hGu (Fin.castAdd (q + n) r)
       simpa [G, v, Fin.append_left] using h
@@ -541,48 +541,48 @@ structure RankStratifiedCell (D : OMinimalStructure) {p N k : ℕ}
     ∀ (v : Fin (τ.rightSuffix (p := p) (n := N)).dim → ℝ) (M : ℝ),
       IsCompact {u | Fin.append w u ∈ Vfam ∧ ρ (Fin.append w u) + ∑ i, v i * u i ≤ M}
   hI_li : ∀ w : Fin p → ℝ, ∀ u, Fin.append w u ∈ Vfam →
-    LinearIndependent ℝ (fun r : I ↦ pullbackForm (fun v ↦ Ψ (Fin.append w v)) (a r.1) u)
+    LinearIndependent ℝ (fun r : I ↦ pullbackForm (fun v ↦ Ψ (Fin.append w v)) (a r.val) u)
   hI_span : ∀ w : Fin p → ℝ, ∀ u, Fin.append w u ∈ Vfam → ∀ j : Fin k,
     pullbackForm (fun v ↦ Ψ (Fin.append w v)) (a j) u ∈
-      Submodule.span ℝ (Set.range fun r : I ↦ pullbackForm (fun v ↦ Ψ (Fin.append w v)) (a r.1) u)
+      Submodule.span ℝ (Set.range fun r : I ↦ pullbackForm (fun v ↦ Ψ (Fin.append w v)) (a r.val) u)
 
 private lemma exists_max_li_subset {m k : ℕ} (b : Fin k → Fin m → ℝ) :
     ∃ I : Finset (Fin k),
-      LinearIndependent ℝ (fun r : I ↦ b r.1) ∧
-      ∀ j : Fin k, b j ∈ Submodule.span ℝ (Set.range fun r : I ↦ b r.1) := by
+      LinearIndependent ℝ (fun r : I ↦ b r.val) ∧
+      ∀ j : Fin k, b j ∈ Submodule.span ℝ (Set.range fun r : I ↦ b r.val) := by
   classical
   let good : Finset (Finset (Fin k)) :=
-    Finset.univ.filter fun I ↦ LinearIndependent ℝ (fun r : I ↦ b r.1)
+    Finset.univ.filter fun I ↦ LinearIndependent ℝ (fun r : I ↦ b r.val)
   have hgood_ne : good.Nonempty :=
     ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, linearIndependent_empty_type⟩⟩
   obtain ⟨I, hI_mem, hI_max⟩ := Finset.exists_max_image good Finset.card hgood_ne
-  have hI_li : LinearIndependent ℝ (fun r : I ↦ b r.1) := (Finset.mem_filter.mp hI_mem).2
+  have hI_li : LinearIndependent ℝ (fun r : I ↦ b r.val) := (Finset.mem_filter.mp hI_mem).2
   refine ⟨I, hI_li, fun j ↦ ?_⟩
   by_cases hjI : j ∈ I
   · exact Submodule.subset_span ⟨⟨j, hjI⟩, rfl⟩
   · by_contra hnot
-    have hins_li : LinearIndependent ℝ (fun r : ↥(insert j I) ↦ b r.1) := by
+    have hins_li : LinearIndependent ℝ (fun r : ↥(insert j I) ↦ b r.val) := by
       rw [Fintype.linearIndependent_iff]
       intro c hc
       have hsum : c ⟨j, Finset.mem_insert_self j I⟩ • b j +
-          ∑ r : I, c ⟨r.1, Finset.mem_insert_of_mem r.2⟩ • b r.1 = 0 := by
+          ∑ r : I, c ⟨r.val, Finset.mem_insert_of_mem r.property⟩ • b r.val = 0 := by
         have hcard := Finset.sum_insert (s := I) (a := j) hjI
           (f := fun x ↦ if hx : x ∈ insert j I then c ⟨x, hx⟩ • b x else 0)
-        have hlhs : ∑ r : ↥(insert j I), c r • b r.1 =
+        have hlhs : ∑ r : ↥(insert j I), c r • b r.val =
             ∑ x ∈ insert j I, if hx : x ∈ insert j I then c ⟨x, hx⟩ • b x else 0 := by
           rw [← Finset.sum_attach (insert j I)]
-          exact Finset.sum_congr rfl fun r _ ↦ by simp [r.2]
-        have hrhs : ∑ r : I, c ⟨r.1, Finset.mem_insert_of_mem r.2⟩ • b r.1 =
+          exact Finset.sum_congr rfl fun r _ ↦ by simp [r.property]
+        have hrhs : ∑ r : I, c ⟨r.val, Finset.mem_insert_of_mem r.property⟩ • b r.val =
             ∑ x ∈ I, if hx : x ∈ insert j I then c ⟨x, hx⟩ • b x else 0 := by
           rw [← Finset.sum_attach I]
-          exact Finset.sum_congr rfl fun r _ ↦ by simp [Finset.mem_insert_of_mem r.2]
+          exact Finset.sum_congr rfl fun r _ ↦ by simp [Finset.mem_insert_of_mem r.property]
         rw [hlhs, hcard, ← hrhs] at hc
         simpa using hc
       have hcj0 : c ⟨j, Finset.mem_insert_self j I⟩ = 0 := by
         by_contra hne
         apply hnot
         have h1 : c ⟨j, Finset.mem_insert_self j I⟩ • b j =
-            -(∑ r : I, c ⟨r.1, Finset.mem_insert_of_mem r.2⟩ • b r.1) :=
+            -(∑ r : I, c ⟨r.val, Finset.mem_insert_of_mem r.property⟩ • b r.val) :=
           eq_neg_of_add_eq_zero_left hsum
         have h2 := congrArg ((c ⟨j, Finset.mem_insert_self j I⟩)⁻¹ • ·) h1
         rw [inv_smul_smul₀ hne] at h2
@@ -668,33 +668,33 @@ private lemma exists_rank_stratified_cells_aux {D : OMinimalStructure} {p N k : 
     -- Define the `D`-definable rank-`I` locus `V_I ⊆ Vfam` and pull it back to `S_I ⊆ C`.
     let V_I : Finset (Fin k) → Set (Fin (p + m) → ℝ) := fun I ↦
       let eI : Fin I.card ≃ I := finsetEquivFin I
-      {z ∈ Vfam | gramDet (fun r : Fin I.card ↦ b (eI r).1 z) ≠ 0 ∧
-        ∀ j : Fin k, gramDet (Fin.snoc (fun r : Fin I.card ↦ b (eI r).1 z) (b j z)) = 0}
+      {z ∈ Vfam | gramDet (fun r : Fin I.card ↦ b (eI r).val z) ≠ 0 ∧
+        ∀ j : Fin k, gramDet (Fin.snoc (fun r : Fin I.card ↦ b (eI r).val z) (b j z)) = 0}
     have hV_I_def : ∀ I : Finset (Fin k), D.IsDefinable (V_I I) := by
       intro I
       let eI : Fin I.card ≃ I := finsetEquivFin I
-      have h1 : D.IsDefinable {z ∈ Vfam | gramDet (fun r : Fin I.card ↦ b (eI r).1 z) ≠ 0} := by
-        have hg := isDefinableFun_gramDet hVfam_def (fun r t ↦ hb_def (eI r).1 t)
+      have h1 : D.IsDefinable {z ∈ Vfam | gramDet (fun r : Fin I.card ↦ b (eI r).val z) ≠ 0} := by
+        have hg := isDefinableFun_gramDet hVfam_def (fun r t ↦ hb_def (eI r).val t)
         have heq := OMinimalStructure.IsDefinable.eq_fun hg
           (OMinimalStructure.IsDefinableFun.const hVfam_def 0)
         exact (hVfam_def.sdiff heq).of_eq (by ext z; simp)
       have h2 : D.IsDefinable {z ∈ Vfam | ∀ j : Fin k,
-          gramDet (Fin.snoc (fun r : Fin I.card ↦ b (eI r).1 z) (b j z)) = 0} := by
+          gramDet (Fin.snoc (fun r : Fin I.card ↦ b (eI r).val z) (b j z)) = 0} := by
         have hi : ∀ j : Fin k, D.IsDefinable {z ∈ Vfam |
-            gramDet (Fin.snoc (fun r : Fin I.card ↦ b (eI r).1 z) (b j z)) = 0} := fun j ↦ by
+            gramDet (Fin.snoc (fun r : Fin I.card ↦ b (eI r).val z) (b j z)) = 0} := fun j ↦ by
           have hg := isDefinableFun_gramDet hVfam_def
             (v := Fin.snoc (α := fun _ ↦ (Fin (p + m) → ℝ) → Fin m → ℝ)
-              (fun r : Fin I.card ↦ b (eI r).1) (b j))
+              (fun r : Fin I.card ↦ b (eI r).val) (b j))
             (fun idx t ↦ Fin.lastCases (by simpa using hb_def j t)
-              (fun r ↦ by simpa using hb_def (eI r).1 t) idx)
+              (fun r ↦ by simpa using hb_def (eI r).val t) idx)
           exact (OMinimalStructure.IsDefinable.eq_fun hg
             (OMinimalStructure.IsDefinableFun.const hVfam_def 0)).of_eq (by
               ext z
               simp only [Set.mem_ofPred_eq, and_congr_right_iff]
               intro _
               have hfun : (fun a ↦ Fin.snoc (α := fun _ ↦ (Fin (p + m) → ℝ) → Fin m → ℝ)
-                  (fun r : Fin I.card ↦ b (eI r).1) (b j) a z) =
-                  Fin.snoc (fun r : Fin I.card ↦ b (eI r).1 z) (b j z) := by
+                  (fun r : Fin I.card ↦ b (eI r).val) (b j) a z) =
+                  Fin.snoc (fun r : Fin I.card ↦ b (eI r).val z) (b j z) := by
                 funext idx; refine Fin.lastCases (by simp) (fun r ↦ by simp) idx
               rw [hfun])
         exact (hVfam_def.inter (OMinimalStructure.IsDefinable.iInter_fin hi)).of_eq (by
@@ -711,11 +711,11 @@ private lemma exists_rank_stratified_cells_aux {D : OMinimalStructure} {p N k : 
         exact (linearIndependent_iff_gramDet_ne_zero _).mp (hI_li.comp eI eI.injective)
       · intro j
         let eI : Fin I.card ≃ I := finsetEquivFin I
-        have hli : LinearIndependent ℝ (fun r : Fin I.card ↦ b (eI r).1 z) :=
+        have hli : LinearIndependent ℝ (fun r : Fin I.card ↦ b (eI r).val z) :=
           hI_li.comp eI eI.injective
         rw [← mem_span_iff_gramDet_snoc_eq_zero hli]
-        have hrg : Set.range (fun r : I ↦ b r.1 z) =
-            Set.range (fun r : Fin I.card ↦ b (eI r).1 z) := by
+        have hrg : Set.range (fun r : I ↦ b r.val z) =
+            Set.range (fun r : Fin I.card ↦ b (eI r).val z) := by
           ext v; simp only [Set.mem_range]
           exact ⟨fun ⟨r, hr⟩ ↦ ⟨eI.symm r, by simpa using hr⟩, fun ⟨r, hr⟩ ↦ ⟨eI r, hr⟩⟩
         rw [← hrg]
@@ -808,7 +808,7 @@ private lemma exists_rank_stratified_cells_aux {D : OMinimalStructure} {p N k : 
           · -- Same fiber dimension `m' = m`: `dh` is invertible, so rank `I` transfers!
             have hI_li' : ∀ w : Fin p → ℝ, ∀ v, Fin.append w v ∈ Vfam' →
                 LinearIndependent ℝ
-                  (fun r : I ↦ pullbackForm (fun x ↦ Ψ' (Fin.append w x)) (a r.1) v) := by
+                  (fun r : I ↦ pullbackForm (fun x ↦ Ψ' (Fin.append w x)) (a r.val) v) := by
               intro w v hv
               let V'_w : Set (Fin m' → ℝ) := {x | Fin.append w x ∈ Vfam'}
               let V_w : Set (Fin m → ℝ) := {u | Fin.append w u ∈ Vfam}
@@ -860,7 +860,7 @@ private lemma exists_rank_stratified_cells_aux {D : OMinimalStructure} {p N k : 
                   OMinimalStructure.splitRight_append] using h1
               let eI : Fin I.card ≃ I := finsetEquivFin I
               have hli_u : LinearIndependent ℝ
-                  (fun r : I ↦ pullbackForm (fun u ↦ Ψ (Fin.append w u)) (a r.1) (hmap v)) := by
+                  (fun r : I ↦ pullbackForm (fun u ↦ Ψ (Fin.append w u)) (a r.val) (hmap v)) := by
                 have hli0 := (linearIndependent_iff_gramDet_ne_zero _).mpr hmemV_I.2.1
                 have hli1 := hli0.comp eI.symm eI.symm.injective
                 convert hli1 using 1
@@ -871,7 +871,7 @@ private lemma exists_rank_stratified_cells_aux {D : OMinimalStructure} {p N k : 
               rw [Fintype.linearIndependent_iff]
               intro coeff hcoeff
               have hzero_u : ∑ r : I, coeff r •
-                  pullbackForm (fun u ↦ Ψ (Fin.append w u)) (a r.1) (hmap v) = 0 := by
+                  pullbackForm (fun u ↦ Ψ (Fin.append w u)) (a r.val) (hmap v) = 0 := by
                 funext s₀
                 obtain ⟨η, hη⟩ := hsurj (Pi.single s₀ 1)
                 have hη_exp : fderiv ℝ hmap v η =
@@ -882,7 +882,7 @@ private lemma exists_rank_stratified_cells_aux {D : OMinimalStructure} {p N k : 
                   rw [map_sum]
                   exact Finset.sum_congr rfl fun t _ ↦ map_smul _ _ _
                 have hdot : ∑ s : Fin m, (∑ r : I, coeff r *
-                    pullbackForm (fun u ↦ Ψ (Fin.append w u)) (a r.1) (hmap v) s) *
+                    pullbackForm (fun u ↦ Ψ (Fin.append w u)) (a r.val) (hmap v) s) *
                     (fderiv ℝ hmap v η) s = 0 := by
                   rw [hη_exp]
                   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
@@ -891,10 +891,10 @@ private lemma exists_rank_stratified_cells_aux {D : OMinimalStructure} {p N k : 
                   have ht := congrFun hcoeff t
                   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at ht
                   have hrew : ∑ s : Fin m, (∑ r : I, coeff r *
-                      pullbackForm (fun u ↦ Ψ (Fin.append w u)) (a r.1) (hmap v) s) *
+                      pullbackForm (fun u ↦ Ψ (Fin.append w u)) (a r.val) (hmap v) s) *
                       (η t * fderiv ℝ hmap v (Pi.single t 1) s) =
                       η t * ∑ r : I, coeff r *
-                        pullbackForm (fun x ↦ Ψ' (Fin.append w x)) (a r.1) v t := by
+                        pullbackForm (fun x ↦ Ψ' (Fin.append w x)) (a r.val) v t := by
                     simp_rw [hpb_eq, Finset.mul_sum, Finset.sum_mul]
                     rw [Finset.sum_comm]
                     apply Finset.sum_congr rfl; intro r _
@@ -906,7 +906,7 @@ private lemma exists_rank_stratified_cells_aux {D : OMinimalStructure} {p N k : 
             have hI_span' : ∀ w : Fin p → ℝ, ∀ v, Fin.append w v ∈ Vfam' → ∀ j : Fin k,
                 pullbackForm (fun x ↦ Ψ' (Fin.append w x)) (a j) v ∈
                   Submodule.span ℝ (Set.range fun r : I ↦
-                    pullbackForm (fun x ↦ Ψ' (Fin.append w x)) (a r.1) v) := by
+                    pullbackForm (fun x ↦ Ψ' (Fin.append w x)) (a r.val) v) := by
               intro w v hv j
               let V'_w : Set (Fin m' → ℝ) := {x | Fin.append w x ∈ Vfam'}
               let V_w : Set (Fin m → ℝ) := {u | Fin.append w u ∈ Vfam}
@@ -950,8 +950,8 @@ private lemma exists_rank_stratified_cells_aux {D : OMinimalStructure} {p N k : 
               simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
               rw [hpb_eq j t]
               have hrew : ∑ r : I, α (eI.symm r) *
-                  pullbackForm (fun x ↦ Ψ' (Fin.append w x)) (a r.1) v t =
-                  ∑ s : Fin m, (∑ r : Fin I.card, α r * b (eI r).1 (Fin.append w (hmap v)) s) *
+                  pullbackForm (fun x ↦ Ψ' (Fin.append w x)) (a r.val) v t =
+                  ∑ s : Fin m, (∑ r : Fin I.card, α r * b (eI r).val (Fin.append w (hmap v)) s) *
                     fderiv ℝ hmap v (Pi.single t 1) s := by
                 simp_rw [hpb_eq, Finset.mul_sum, Finset.sum_mul]
                 rw [Finset.sum_comm]
@@ -974,7 +974,7 @@ private lemma exists_rank_stratified_cells_aux {D : OMinimalStructure} {p N k : 
         · have hdisj : Disjoint C' (S_I I) := hcompat.resolve_left hC'S
           refine ⟨[], fun z hz ↦ (Set.disjoint_left.mp hdisj hz.2 hz.1).elim⟩
       choose cellsC hcellsC using hperCell
-      refine ⟨(𝒟.attach.toList.map fun C' ↦ cellsC C'.1 C'.2).flatten, fun z hz ↦ ?_⟩
+      refine ⟨(𝒟.attach.toList.map fun C' ↦ cellsC C'.val C'.property).flatten, fun z hz ↦ ?_⟩
       have hzU : z ∈ ⋃ C' ∈ 𝒟, C' := by rw [h𝒟_univ]; trivial
       obtain ⟨C', hC'𝒟, hzC'⟩ := Set.mem_iUnion₂.mp hzU
       obtain ⟨c, hc_mem, hzc⟩ := Set.mem_iUnion₂.mp (hcellsC C' hC'𝒟 ⟨hz, hzC'⟩)
@@ -1010,7 +1010,7 @@ theorem exists_rank_stratified_cells {D : OMinimalStructure} {p N k : ℕ}
     · have hdisj : Disjoint C S := hcompat.resolve_left hCS
       exact ⟨[], fun z hz ↦ (Set.disjoint_left.mp hdisj hz.2 hz.1).elim⟩
   choose cellsC hcellsC using hperCell
-  refine ⟨(𝒟.attach.toList.map fun C ↦ cellsC C.1 C.2).flatten, fun z hz ↦ ?_⟩
+  refine ⟨(𝒟.attach.toList.map fun C ↦ cellsC C.val C.property).flatten, fun z hz ↦ ?_⟩
   have hzU : z ∈ ⋃ C ∈ 𝒟, C := by rw [h𝒟_univ]; trivial
   obtain ⟨C, hC𝒟, hzC⟩ := Set.mem_iUnion₂.mp hzU
   obtain ⟨c, hc_mem, hzc⟩ := Set.mem_iUnion₂.mp (hcellsC C hC𝒟 ⟨hz, hzC⟩)

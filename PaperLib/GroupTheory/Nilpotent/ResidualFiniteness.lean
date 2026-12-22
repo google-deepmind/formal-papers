@@ -40,6 +40,11 @@ with `[Nontrivial]` infinite separation witnesses on `DihedralGroup 0` and `Mult
   `Group.not_wellFoundedGT_subgroup_multiplicative_rat`,
   `Group.nilpotent_not_residuallyFinite_not_wellFoundedGT_multiplicative_rat`: `[Nontrivial]`
   infinite positive and negative separation witnesses.
+
+## References
+
+* Mohammad Shahryari, *Nullstellensatz for relative existentially closed groups*,
+  arXiv:2105.09520 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -196,7 +201,7 @@ private lemma exists_finiteIndex_disjoint_of_finite_normal_isCyclic_quotient
     exact Subgroup.finiteIndex_ker (MulAut.conjNormal (H := Nbar))
   let C : Subgroup Z := Nbar.subgroupOf Z
   have hC_fin : Finite C :=
-    Finite.of_injective (fun x : C ↦ (⟨x.1.1, x.2⟩ : Nbar)) fun _ _ h ↦
+    Finite.of_injective (fun x : C ↦ (⟨x.val.val, x.property⟩ : Nbar)) fun _ _ h ↦
       Subtype.ext (Subtype.ext (congrArg (Subtype.val : Nbar → Q) h))
   let φZ : Z →* Q ⧸ Nbar := (QuotientGroup.mk' Nbar).comp Z.subtype
   have hker_φZ : φZ.ker = C := by
@@ -231,7 +236,7 @@ private lemma exists_finiteIndex_disjoint_of_finite_normal_isCyclic_quotient
           (hqk.trans (map_one _).symm))
       simp [hk0]
     have hC_central : C ≤ Subgroup.center Z := fun c hc ↦
-      Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (y.2 c.1 hc).symm
+      Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (y.property c.val hc).symm
     have : IsMulCommutative Z :=
       (QuotientGroup.mk' C).isMulCommutative_of_isCyclic_of_ker_le_center
         ((QuotientGroup.ker_mk' C).trans_le hC_central)
@@ -277,16 +282,16 @@ theorem residuallyFinite_of_fg_normal_of_isCyclic_quotient {G : Type*} [Group G]
     have hm0 : K.index ≠ 0 := hK_fi.index_ne_zero
     have : Finite ↥(Group.subgroupsOfIndex N K.index) :=
       Group.HasFiniteSubgroupGrowth.finite_subgroupsOfIndex hm0
-    let M₀ : Subgroup N := ⨅ H : ↥(Group.subgroupsOfIndex N K.index), H.1
+    let M₀ : Subgroup N := ⨅ H : ↥(Group.subgroupsOfIndex N K.index), H.val
     have : M₀.FiniteIndex := Subgroup.finiteIndex_iInf fun H ↦
-      Group.finiteIndex_of_mem_subgroupsOfIndex hm0 H.2
+      Group.finiteIndex_of_mem_subgroupsOfIndex hm0 H.property
     have : M₀.Characteristic := Subgroup.characteristic_iff_le_comap.mpr fun φ x hx ↦ by
       rw [Subgroup.mem_comap, Subgroup.mem_iInf]
       intro H
-      have hmem : H.1.comap φ.toMonoidHom ∈ Group.subgroupsOfIndex N K.index := by
+      have hmem : H.val.comap φ.toMonoidHom ∈ Group.subgroupsOfIndex N K.index := by
         rw [Group.mem_subgroupsOfIndex_iff,
-          Subgroup.index_comap_of_surjective H.1 φ.surjective]
-        exact Group.mem_subgroupsOfIndex_iff.mp H.2
+          Subgroup.index_comap_of_surjective H.val φ.surjective]
+        exact Group.mem_subgroupsOfIndex_iff.mp H.property
       exact Subgroup.mem_iInf.mp hx ⟨_, hmem⟩
     have hgM₀ : (⟨g, hgN⟩ : N) ∉ M₀ := fun hmem ↦
       hgK (Subgroup.mem_iInf.mp hmem ⟨K, Group.mem_subgroupsOfIndex_iff.mpr rfl⟩)
@@ -299,10 +304,10 @@ theorem residuallyFinite_of_fg_normal_of_isCyclic_quotient {G : Type*} [Group G]
     let Nbar : Subgroup (G ⧸ M) := N.map πM
     have : Finite Nbar := by
       have : Finite (N ⧸ M₀) := Subgroup.finite_quotient_of_finiteIndex
-      let θ : N →* Nbar := (πM.comp N.subtype).codRestrict Nbar fun n ↦ ⟨n.1, n.2, rfl⟩
+      let θ : N →* Nbar := (πM.comp N.subtype).codRestrict Nbar fun n ↦ ⟨n.val, n.property, rfl⟩
       let ψ : N ⧸ M₀ →* Nbar := QuotientGroup.lift M₀ θ fun n hn ↦ Subtype.ext <| by
-        change πM n.1 = 1
-        exact (QuotientGroup.eq_one_iff n.1).mpr ⟨n, hn, rfl⟩
+        change πM n.val = 1
+        exact (QuotientGroup.eq_one_iff n.val).mpr ⟨n, hn, rfl⟩
       refine Finite.of_surjective ψ ?_
       rintro ⟨_, ⟨x, hxN, rfl⟩⟩
       exact ⟨QuotientGroup.mk ⟨x, hxN⟩, rfl⟩

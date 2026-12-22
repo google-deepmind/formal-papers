@@ -69,14 +69,16 @@ private lemma tensor_eq_zero_of_forall_coord_zero {H V : Type*} [CommRing H] [Al
           TensorProduct.smul_tmul', smul_eq_mul, mul_one]
       change bH.repr (h ⊗ₜ[K] v) i = _
       rw [hv, map_sum]
-      change (Finsupp.applyAddHom i)
+      change (FunLike.evalAddMonoidHom _ i)
           (∑ j ∈ (b.repr v).support, bH.repr ((b.repr v j • h) • bH j)) = _
       rw [map_sum]
       change ∑ j ∈ (b.repr v).support, bH.repr ((b.repr v j • h) • bH j) i = _
       have hterm : ∀ j, bH.repr ((b.repr v j • h) • bH j) i =
           if j = i then b.repr v j • h else 0 := fun j => by
-        rw [map_smul, bH.repr_self, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
-        split_ifs <;> simp
+        rw [map_smul, bH.repr_self, smul_apply, Finsupp.single_apply, smul_eq_mul]
+        by_cases hji : j = i
+        · simp [hji]
+        · simp [hji, Ne.symm hji]
       simp_rw [hterm]
       by_cases hi : i ∈ (b.repr v).support
       · rw [Finset.sum_eq_single i (fun j _ hji => by simp [hji]) (fun h => absurd hi h)]
@@ -84,15 +86,15 @@ private lemma tensor_eq_zero_of_forall_coord_zero {H V : Type*} [CommRing H] [Al
       · rw [Finset.sum_eq_zero (fun j hj => by simp [ne_of_mem_of_not_mem hj hi])]
         have h0i : b.repr v i = 0 := Finsupp.notMem_support_iff.mp hi
         simp [h0i]
-    | add x y hx hy => simp only [map_add, Finsupp.add_apply, hx, hy]
-  rw [hrep t, ht (b.coord i), Finsupp.zero_apply]
+    | add x y hx hy => simp only [map_add, add_apply, hx, hy]
+  rw [hrep t, ht (b.coord i), zero_apply]
 
 private noncomputable def restrictSubmoduleProj {V : Type*} [AddCommGroup V] [Module K V]
     (W : Submodule K V) : V →ₗ[K] W :=
   W.projectionOnto (Submodule.exists_isCompl W).choose (Submodule.exists_isCompl W).choose_spec
 
 private lemma restrictSubmoduleProj_apply_left {V : Type*} [AddCommGroup V] [Module K V]
-    (W : Submodule K V) (w : W) : restrictSubmoduleProj W w.1 = w :=
+    (W : Submodule K V) (w : W) : restrictSubmoduleProj W w.val = w :=
   Submodule.projectionOnto_apply_left (Submodule.exists_isCompl W).choose_spec w
 
 private lemma restrictSubmodule_coact_eq [IsAlgClosed K] {H V : Type*} [CommRing H]
@@ -101,15 +103,15 @@ private lemma restrictSubmodule_coact_eq [IsAlgClosed K] {H V : Type*} [CommRing
     (rep : AlgGroupRep hg V) (W : Submodule K V) (hW : IsGroupInv rep.toGroupHom W) (w : W) :
     LinearMap.rTensor H W.subtype
         ((LinearMap.rTensor H (restrictSubmoduleProj W)).comp (rep.coact.comp W.subtype) w) =
-      rep.coact w.1 := by
+      rep.coact w.val := by
   let π := restrictSubmoduleProj W
   let coactW : W →ₗ[K] W ⊗[K] H := (LinearMap.rTensor H π).comp (rep.coact.comp W.subtype)
-  let u : V ⊗[K] H := rep.coact w.1 - LinearMap.rTensor H W.subtype (coactW w)
+  let u : V ⊗[K] H := rep.coact w.val - LinearMap.rTensor H W.subtype (coactW w)
   suffices hu : u = 0 from (sub_eq_zero.mp hu).symm
   apply tensor_eq_zero_of_forall_coord_zero u
   intro β
   let α : V →ₗ[K] K := β.comp (LinearMap.id - W.subtype.comp π)
-  have hα_u : TensorProduct.lid K H (LinearMap.rTensor H β u) = rep.matCoeff α w.1 := by
+  have hα_u : TensorProduct.lid K H (LinearMap.rTensor H β u) = rep.matCoeff α w.val := by
     have h1 : ∀ t : V ⊗[K] H,
         LinearMap.rTensor H β (t - LinearMap.rTensor H (W.subtype.comp π) t) =
           LinearMap.rTensor H α t := fun t => by
@@ -119,19 +121,20 @@ private lemma restrictSubmodule_coact_eq [IsAlgClosed K] {H V : Type*} [CommRing
           LinearMap.id_apply, TensorProduct.sub_tmul, α]
       | add x y hx hy =>
         rw [map_add, map_add, ← sub_add_sub_comm, map_add, hx, hy]
-    have hu_eq : u = rep.coact w.1 - LinearMap.rTensor H (W.subtype.comp π) (rep.coact w.1) := by
+    have hu_eq : u =
+        rep.coact w.val - LinearMap.rTensor H (W.subtype.comp π) (rep.coact w.val) := by
       simp only [u, coactW, LinearMap.comp_apply, ← LinearMap.rTensor_comp_apply]; rfl
-    rw [hu_eq, h1 (rep.coact w.1)]; rfl
+    rw [hu_eq, h1 (rep.coact w.val)]; rfl
   rw [hα_u]
   by_contra hne
   obtain ⟨χ, hχ⟩ := exists_algHom_ne_zero_of_isReduced (K := K) hne
   apply hχ
   let g : AffineGroupPt hg := ⟨χ⟩
-  change g.toAlgHom (rep.matCoeff α w.1) = 0
+  change g.toAlgHom (rep.matCoeff α w.val) = 0
   rw [rep.eval_matCoeff]
-  have hmem : rep.actLin g w.1 ∈ W := hW g w.1 w.2
-  change β (rep.actLin g w.1 - (π (rep.actLin g w.1)).1) = 0
-  rw [restrictSubmoduleProj_apply_left W ⟨rep.actLin g w.1, hmem⟩, sub_self, map_zero]
+  have hmem : rep.actLin g w.val ∈ W := hW g w.val w.property
+  change β (rep.actLin g w.val - (π (rep.actLin g w.val)).val) = 0
+  rw [restrictSubmoduleProj_apply_left W ⟨rep.actLin g w.val, hmem⟩, sub_self, map_zero]
 
 /-- Restrict an algebraic representation of `Spec H` (for reduced finite-type `H` over an
 algebraically closed field `K`) to any `AffineGroupPt hg`-invariant subspace `W`. -/
@@ -144,7 +147,7 @@ noncomputable def AlgGroupRep.restrictSubmodule [IsAlgClosed K] {H V : Type*} [C
   counit_coact w := by
     apply Subtype.ext
     have h1 : ∀ t : W ⊗[K] H,
-        (TensorProduct.rid K W (LinearMap.lTensor W hg.counit.toLinearMap t)).1 =
+        (TensorProduct.rid K W (LinearMap.lTensor W hg.counit.toLinearMap t)).val =
           TensorProduct.rid K V
             (LinearMap.lTensor V hg.counit.toLinearMap (LinearMap.rTensor H W.subtype t)) :=
       fun t => by
@@ -180,7 +183,7 @@ noncomputable def AlgGroupRep.restrictSubmodule [IsAlgClosed K] {H V : Type*} [C
           restrictSubmodule_coact_eq rep W hW x]; rfl
       | add a b ha hb => simp only [map_add, ha, hb]
     have heq := (hL (coactW w)).trans
-      (by rw [restrictSubmodule_coact_eq rep W hW w, rep.coassoc_coact w.1,
+      (by rw [restrictSubmodule_coact_eq rep W hW w, rep.coassoc_coact w.val,
         ← restrictSubmodule_coact_eq rep W hW w, ← hR (coactW w)])
     have hleft : ∀ t : W ⊗[K] (H ⊗[K] H),
         LinearMap.rTensor (H ⊗[K] H) π (LinearMap.rTensor (H ⊗[K] H) W.subtype t) = t := fun t => by
@@ -196,9 +199,9 @@ lemma AlgGroupRep.restrictSubmodule_actLin [IsAlgClosed K] {H V : Type*} [CommRi
     [AddCommGroup V] [Module K V]
     (rep : AlgGroupRep hg V) (W : Submodule K V) (hW : IsGroupInv rep.toGroupHom W)
     (g : AffineGroupPt hg) (w : W) :
-    ((rep.restrictSubmodule W hW).actLin g w).1 = rep.actLin g w.1 := by
+    ((rep.restrictSubmodule W hW).actLin g w).val = rep.actLin g w.val := by
   have h1 : ∀ t : W ⊗[K] H,
-      (TensorProduct.rid K W (LinearMap.lTensor W g.toAlgHom.toLinearMap t)).1 =
+      (TensorProduct.rid K W (LinearMap.lTensor W g.toAlgHom.toLinearMap t)).val =
         TensorProduct.rid K V
           (LinearMap.lTensor V g.toAlgHom.toLinearMap (LinearMap.rTensor H W.subtype t)) :=
     fun t => by
@@ -206,10 +209,10 @@ lemma AlgGroupRep.restrictSubmodule_actLin [IsAlgClosed K] {H V : Type*} [CommRi
       | tmul x h => rfl
       | add a b ha hb => simp only [map_add, Submodule.coe_add, ha, hb]
   change (TensorProduct.rid K W
-      (LinearMap.lTensor W g.toAlgHom.toLinearMap ((rep.restrictSubmodule W hW).coact w))).1 = _
+      (LinearMap.lTensor W g.toAlgHom.toLinearMap ((rep.restrictSubmodule W hW).coact w))).val = _
   rw [h1]
   have hco : LinearMap.rTensor H W.subtype ((rep.restrictSubmodule W hW).coact w) =
-      rep.coact w.1 := restrictSubmodule_coact_eq rep W hW w
+      rep.coact w.val := restrictSubmodule_coact_eq rep W hW w
   rw [hco]; rfl
 
 /-- Canonical `K`-basis vectors of `pvSolSpace D A (DiffMod.ofMatrix D A)` given by the columns of
@@ -339,7 +342,7 @@ noncomputable def pvMatrixSolBasis [CharZero K] [IsAlgClosed K] {n : ℕ}
   let ι := algebraMap (PVRing D A) E
   let sol := pvMatrixSolCol D A
   let coordE := pvCoordMap (L := L) (E := E) n
-  have hcoord_sol : ∀ j i : Fin n, coordE (sol j).1 i = ι (pvFundMat D A i j) := fun j i => by
+  have hcoord_sol : ∀ j i : Fin n, coordE (sol j).val i = ι (pvFundMat D A i j) := fun j i => by
     change coordE (∑ r : Fin n, ι (pvFundMat D A r j) ⊗ₜ[L]
         (Pi.single r (1 : L) : Fin n → L)) i = _
     rw [map_sum, Finset.sum_apply]
@@ -356,13 +359,13 @@ noncomputable def pvMatrixSolBasis [CharZero K] [IsAlgClosed K] {n : ℕ}
     intro c hc j
     have h0 : ∀ i : Fin n, ∑ k : Fin n, ι (pvFundMat D A i k) * algebraMap K E (c k) = 0 :=
       fun i => by
-        have h1 := congrArg (fun x : pvSolSpace D A (DiffMod.ofMatrix D A) => coordE x.1 i) hc
+        have h1 := congrArg (fun x : pvSolSpace D A (DiffMod.ofMatrix D A) => coordE x.val i) hc
         simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ZeroMemClass.coe_zero, map_sum,
           map_zero, Finset.sum_apply, Pi.zero_apply] at h1
-        have hsm : ∀ k : Fin n, coordE (c k • (sol k).1) i =
+        have hsm : ∀ k : Fin n, coordE (c k • (sol k).val) i =
             ι (pvFundMat D A i k) * algebraMap K E (c k) := fun k => by
-          have : c k • (sol k).1 = (algebraMap K E (c k)) • (sol k).1 :=
-            (algebraMap_smul E (c k) (sol k).1).symm
+          have : c k • (sol k).val = (algebraMap K E (c k)) • (sol k).val :=
+            (algebraMap_smul E (c k) (sol k).val).symm
           rw [this, map_smul, Pi.smul_apply, smul_eq_mul, hcoord_sol, mul_comm]
         simpa [hsm] using h1
     exact RingHom.injective (algebraMap K E)
@@ -370,24 +373,24 @@ noncomputable def pvMatrixSolBasis [CharZero K] [IsAlgClosed K] {n : ℕ}
         (map_zero _).symm)
   have hsp : ⊤ ≤ Submodule.span K (Set.range sol) := by
     intro v _
-    let d : Fin n → E := fun k => ∑ i : Fin n, ι (pvFundMatInv D A k i) * coordE v.1 i
-    have hd_eq : v.1 = ∑ k : Fin n, d k • (sol k).1 := by
+    let d : Fin n → E := fun k => ∑ i : Fin n, ι (pvFundMatInv D A k i) * coordE v.val i
+    have hd_eq : v.val = ∑ k : Fin n, d k • (sol k).val := by
       apply pvCoordMap_injective n
       ext i
-      change coordE v.1 i = coordE (∑ k : Fin n, d k • (sol k).1) i
+      change coordE v.val i = coordE (∑ k : Fin n, d k • (sol k).val) i
       rw [map_sum, Finset.sum_apply]
-      have hterm : ∀ k : Fin n, coordE (d k • (sol k).1) i =
+      have hterm : ∀ k : Fin n, coordE (d k • (sol k).val) i =
           d k * ι (pvFundMat D A i k) := fun k => by
         rw [map_smul, Pi.smul_apply, smul_eq_mul, hcoord_sol]
       rw [Finset.sum_congr rfl fun k _ => hterm k]
       simp_rw [d, Finset.sum_mul]
       rw [Finset.sum_comm]
       have hinner : ∀ r : Fin n,
-          ∑ k : Fin n, ι (pvFundMatInv D A k r) * coordE v.1 r * ι (pvFundMat D A i k) =
-            ((1 : Matrix (Fin n) (Fin n) E) i r) * coordE v.1 r := fun r => by
+          ∑ k : Fin n, ι (pvFundMatInv D A k r) * coordE v.val r * ι (pvFundMat D A i k) =
+            ((1 : Matrix (Fin n) (Fin n) E) i r) * coordE v.val r := fun r => by
         have hre : ∀ k : Fin n,
-            ι (pvFundMatInv D A k r) * coordE v.1 r * ι (pvFundMat D A i k) =
-            (ι (pvFundMat D A i k) * ι (pvFundMatInv D A k r)) * coordE v.1 r := fun k => by ring
+            ι (pvFundMatInv D A k r) * coordE v.val r * ι (pvFundMat D A i k) =
+            (ι (pvFundMat D A i k) * ι (pvFundMatInv D A k r)) * coordE v.val r := fun k => by ring
         simp_rw [hre, ← Finset.sum_mul]
         congr 1
         have h := congrFun (congrFun (pvFundMat_mul_inv D A) i) r
@@ -405,18 +408,19 @@ noncomputable def pvMatrixSolBasis [CharZero K] [IsAlgClosed K] {n : ℕ}
         (fun h => absurd (Finset.mem_univ i) h), Matrix.one_apply_eq, one_mul]
     have hd_const : ∀ k : Fin n, d k ∈ Set.range (algebraMap K E) := fun k => by
       apply const_eq_K_pvFrac D hconst A
-      have hnab : pvExtNabla D A (DiffMod.ofMatrix D A) v.1 = 0 := (mem_pvSolSpace D A _).mp v.2
+      have hnab : pvExtNabla D A (DiffMod.ofMatrix D A) v.val = 0 :=
+          (mem_pvSolSpace D A _).mp v.property
       rw [hd_eq, map_sum] at hnab
       have hterm : ∀ r : Fin n,
-          pvExtNabla D A (DiffMod.ofMatrix D A) (d r • (sol r).1) =
-            pvFracDeriv D A (d r) • (sol r).1 := fun r => by
-        rw [pvExtNabla_smul, (mem_pvSolSpace D A _).mp (sol r).2, smul_zero, add_zero]
+          pvExtNabla D A (DiffMod.ofMatrix D A) (d r • (sol r).val) =
+            pvFracDeriv D A (d r) • (sol r).val := fun r => by
+        rw [pvExtNabla_smul, (mem_pvSolSpace D A _).mp (sol r).property, smul_zero, add_zero]
       simp_rw [hterm] at hnab
       have hcoord0 : ∀ i : Fin n,
           ∑ r : Fin n, ι (pvFundMat D A i r) * pvFracDeriv D A (d r) = 0 := fun i => by
         have hc := congrArg (fun z : E ⊗[L] (Fin n → L) => coordE z i) hnab
         rw [map_sum, map_zero, Finset.sum_apply, Pi.zero_apply] at hc
-        have hsm : ∀ r : Fin n, coordE (pvFracDeriv D A (d r) • (sol r).1) i =
+        have hsm : ∀ r : Fin n, coordE (pvFracDeriv D A (d r) • (sol r).val) i =
             ι (pvFundMat D A i r) * pvFracDeriv D A (d r) := fun r => by
           rw [map_smul, Pi.smul_apply, smul_eq_mul, hcoord_sol, mul_comm]
         rwa [Finset.sum_congr rfl fun r _ => hsm r] at hc
@@ -457,7 +461,7 @@ private noncomputable def matrixAlgRepOfBasis {H V : Type*} [CommRing H] [Algebr
       have hterm : ∀ k : Fin n, g (b k ⊗ₜ[K] Z k j) =
           ((1 : Matrix (Fin n) (Fin n) K) k j) • b k := fun k => by
         simp only [g, LinearMap.comp_apply, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply,
-          hcounit, LinearEquiv.coe_coe, TensorProduct.rid_tmul]
+          hcounit, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul]
       rw [Finset.sum_congr rfl fun k _ => hterm k,
         Finset.sum_eq_single j (fun k _ hkj => by rw [Matrix.one_apply_ne hkj, zero_smul])
           (fun h => absurd (Finset.mem_univ j) h), Matrix.one_apply_eq, one_smul]
@@ -476,7 +480,7 @@ private noncomputable def matrixAlgRepOfBasis {H V : Type*} [CommRing H] [Algebr
       have hR : ∀ m : Fin n, gR (b m ⊗ₜ[K] Z m j) =
           ∑ k : Fin n, b k ⊗ₜ[K] (Z k m ⊗ₜ[K] Z m j) := fun m => by
         simp only [gR, LinearMap.comp_apply, LinearMap.rTensor_tmul, coactM,
-          Module.Basis.constr_basis, TensorProduct.sum_tmul, LinearEquiv.coe_coe, map_sum]
+          Module.Basis.constr_basis, TensorProduct.sum_tmul, LinearEquiv.coe_toLinearMap, map_sum]
         rfl
       rw [Finset.sum_congr rfl fun k _ => hL k, Finset.sum_congr rfl fun m _ => hR m]
       exact Finset.sum_comm }
@@ -495,7 +499,7 @@ private lemma matrixAlgRepOfBasis_actLin_basis {H V : Type*} [CommRing H] [Algeb
   rw [Module.Basis.constr_basis, map_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
   simp only [f, LinearMap.comp_apply, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply,
-    LinearEquiv.coe_coe, TensorProduct.rid_tmul]
+    LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul]
 
 private lemma matrixAlgRepOfBasis_faithful_lie [IsAlgClosed K] {H V : Type*} [CommRing H]
     [Algebra K H] [Algebra.FiniteType K H]
@@ -522,14 +526,16 @@ private lemma matrixAlgRepOfBasis_faithful_lie [IsAlgClosed K] {H V : Type*} [Co
       rw [Module.Basis.constr_basis, map_sum]
       refine Finset.sum_congr rfl fun k _ => ?_
       simp only [f, LinearMap.comp_apply, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply,
-        LinearEquiv.coe_coe, TensorProduct.rid_tmul]
+        LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul]
     rw [hact] at hv
     have hc := congrArg (b.coord i) hv
     rw [map_sum, map_zero] at hc
     have hterm : ∀ k : Fin n, b.coord i (δ.toLinearMap (π (Z k j)) • b k) =
         if k = i then δ.toLinearMap (π (Z k j)) else 0 := fun k => by
       rw [map_smul, smul_eq_mul, Module.Basis.coord_apply, b.repr_self, Finsupp.single_apply]
-      split_ifs <;> simp
+      by_cases hki : k = i
+      · simp [hki]
+      · simp [hki, Ne.symm hki]
     rw [Finset.sum_congr rfl fun k _ => hterm k, Finset.sum_eq_single i
       (fun k _ hki => by simp [hki]) (fun h => absurd (Finset.mem_univ i) h)] at hc
     simpa using hc
@@ -573,17 +579,17 @@ lemma pvMatrixAlgRep_actLin [CharZero K] [IsAlgClosed K] {n : ℕ}
       (pvGalSolAct D A (DiffMod.ofMatrix D A) σ).toLinearMap from LinearMap.congr_fun h v
   apply b.ext; intro j
   have hL : (pvMatrixAlgRep D hconst A).actLin (pvGalEquivAffinePt D hconst A σ) (b j) =
-      ∑ k : Fin n, (pvGalToGL D hconst A σ).1 k j • b k := by
+      ∑ k : Fin n, (pvGalToGL D hconst A σ).val k j • b k := by
     rw [pvMatrixAlgRep, matrixAlgRepOfBasis_actLin_basis]
     refine Finset.sum_congr rfl fun k _ => by rw [pvGalEquivAffinePt_Z]
   rw [hL]
   apply Subtype.ext
   rw [Submodule.coe_sum, LinearEquiv.coe_toLinearMap, pvGalSolAct_coe]
   have hspec := pvGalToGL_spec D hconst A σ
-  have hR : pvGalExt D A σ (b j).1 =
+  have hR : pvGalExt D A σ (b j).val =
       ∑ i : Fin n, ∑ k : Fin n,
         (algebraMap (PVRing D A) (PVFrac D A) (pvFundMat D A i k) *
-          algebraMap K (PVFrac D A) ((pvGalToGL D hconst A σ).1 k j)) ⊗ₜ[L]
+          algebraMap K (PVFrac D A) ((pvGalToGL D hconst A σ).val k j)) ⊗ₜ[L]
           (Pi.single i (1 : L) : Fin n → L) := by
     rw [pvMatrixSolBasis_apply]
     change pvGalExt D A σ
@@ -597,7 +603,7 @@ lemma pvMatrixAlgRep_actLin [CharZero K] [IsAlgClosed K] {n : ℕ}
   rw [hR, Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [Submodule.coe_smul_of_tower, ← algebraMap_smul (PVFrac D A), pvMatrixSolBasis_apply]
-  change algebraMap K (PVFrac D A) ((pvGalToGL D hconst A σ).1 k j) •
+  change algebraMap K (PVFrac D A) ((pvGalToGL D hconst A σ).val k j) •
     (∑ i : Fin n, algebraMap (PVRing D A) (PVFrac D A) (pvFundMat D A i k) ⊗ₜ[L]
       (Pi.single i (1 : L) : Fin n → L)) = _
   rw [Finset.smul_sum]
@@ -626,15 +632,15 @@ noncomputable def pvGalSolHom [CharZero K] {n : ℕ}
   toFun := pvGalSolAct D A dM
   map_one' := LinearEquiv.ext fun v => Subtype.ext (by
     rw [pvGalSolAct_coe]
-    change pvGalExt D A 1 v.1 = v.1
-    generalize v.1 = z
+    change pvGalExt D A 1 v.val = v.val
+    generalize v.val = z
     induction z using TensorProduct.inductionOn with
     | tmul f m => rw [pvGalExt_tmul, pvGalFrac_one]
     | add x y hx hy => rw [map_add, hx, hy])
   map_mul' σ τ := LinearEquiv.ext fun v => Subtype.ext (by
-    change (pvGalSolAct D A dM (σ * τ) v).1 = (pvGalSolAct D A dM σ (pvGalSolAct D A dM τ v)).1
+    change (pvGalSolAct D A dM (σ * τ) v).val = (pvGalSolAct D A dM σ (pvGalSolAct D A dM τ v)).val
     rw [pvGalSolAct_coe, pvGalSolAct_coe, pvGalSolAct_coe]
-    generalize v.1 = z
+    generalize v.val = z
     induction z using TensorProduct.inductionOn with
     | tmul f m => rw [pvGalExt_tmul, pvGalExt_tmul, pvGalExt_tmul, pvGalFrac_mul]
     | add x y hx hy => rw [map_add, map_add, map_add, hx, hy])
@@ -662,7 +668,7 @@ lemma mem_pvDiffSubspace [CharZero K] {n : ℕ}
     {M : Type*} [AddCommGroup M] [Module L M] (dM : DiffMod K L D M)
     (N : DiffSubmodule dM) (v : pvSolSpace D A dM) :
     v ∈ pvDiffSubspace D A dM N ↔
-      v.1 ∈ Submodule.span (PVFrac D A)
+      v.val ∈ Submodule.span (PVFrac D A)
         ((fun m : M => (1 : PVFrac D A) ⊗ₜ[L] m) '' (N.toSubmodule : Set M)) := by rfl
 
 lemma pvDiffSubspace_inv [CharZero K] {n : ℕ}
@@ -705,9 +711,9 @@ private lemma mem_span_one_tmul_iff_local {E M : Type*} [Field E] [Algebra L E]
     obtain ⟨φ, hφ1⟩ := exists_linMap_one_eq_one (K := L) (A := E)
     have h0 := congrArg (fun z => TensorProduct.lid L M (LinearMap.rTensor M φ z)) hmap
     simp only [LinearMap.rTensor_tmul, hφ1, TensorProduct.lid_tmul, one_smul, map_zero] at h0
-    have heq : m = (N.projectionOnto N' hNN' m).1 := sub_eq_zero.mp h0
+    have heq : m = (N.projectionOnto N' hNN' m).val := sub_eq_zero.mp h0
     rw [heq]
-    exact (N.projectionOnto N' hNN' m).2
+    exact (N.projectionOnto N' hNN' m).property
   · intro hm; exact Submodule.subset_span ⟨m, hm, rfl⟩
 
 private lemma pvSolEval_surjective_of_isSplitByPV [CharZero K] [IsAlgClosed K] {n : ℕ}
@@ -746,10 +752,10 @@ lemma pvSolEvalLinearEquiv_apply [CharZero K] [IsAlgClosed K] {n : ℕ}
 private lemma mem_subspace_of_mem_span_eval {E M : Type*} [Field E] [Algebra K E]
     [AddCommGroup M] [Module E M] [Module K M]
     (V : Submodule K M) (ev : E ⊗[K] V →ₗ[E] M)
-    (hev_tmul : ∀ (f : E) (v : V), ev (f ⊗ₜ[K] v) = f • v.1)
+    (hev_tmul : ∀ (f : E) (v : V), ev (f ⊗ₜ[K] v) = f • v.val)
     (hev_inj : Function.Injective ev)
     (W : Submodule K V) (v : V)
-    (hv : v.1 ∈ Submodule.span E (V.subtype '' (W : Set V))) :
+    (hv : v.val ∈ Submodule.span E (V.subtype '' (W : Set V))) :
     v ∈ W := by
   classical
   obtain ⟨W', hWW'⟩ := Submodule.exists_isCompl W
@@ -770,21 +776,21 @@ private lemma mem_subspace_of_mem_span_eval {E M : Type*} [Field E] [Algebra K E
     exact ⟨(1 : E) ⊗ₜ[K] w, by rw [hev_tmul, one_smul]; rfl, by
       change (1 : E) ⊗ₜ[K] pr w = 0
       rw [hpr_zero w hw, TensorProduct.tmul_zero]⟩
-  obtain ⟨t, ht, hprt⟩ := hspan_mem v.1 hv
+  obtain ⟨t, ht, hprt⟩ := hspan_mem v.val hv
   have ht_eq : t = (1 : E) ⊗ₜ[K] v := hev_inj (ht.trans (by rw [hev_tmul, one_smul]))
   rw [ht_eq] at hprt
   change (1 : E) ⊗ₜ[K] pr v = 0 at hprt
   obtain ⟨φ, hφ1⟩ := exists_linMap_one_eq_one (K := K) (A := E)
   have h0 := congrArg (fun u => TensorProduct.lid K V (LinearMap.rTensor V φ u)) hprt
   simp only [LinearMap.rTensor_tmul, hφ1, TensorProduct.lid_tmul, one_smul, map_zero] at h0
-  have heq : v = (W.projectionOnto W' hWW' v).1 := sub_eq_zero.mp h0
-  rw [heq]; exact (W.projectionOnto W' hWW' v).2
+  have heq : v = (W.projectionOnto W' hWW' v).val := sub_eq_zero.mp h0
+  rw [heq]; exact (W.projectionOnto W' hWW' v).property
 
 private lemma mem_subspace_of_mem_span_sol [CharZero K] [IsAlgClosed K] {n : ℕ}
     (D : Derivation K L L) (hconst : IsConstField K L D) (A : Matrix (Fin n) (Fin n) L)
     {M : Type*} [AddCommGroup M] [Module L M] (dM : DiffMod K L D M)
     (W : Submodule K (pvSolSpace D A dM)) (v : pvSolSpace D A dM)
-    (hv : v.1 ∈ Submodule.span (PVFrac D A)
+    (hv : v.val ∈ Submodule.span (PVFrac D A)
       ((pvSolSpace D A dM).subtype '' (W : Set (pvSolSpace D A dM)))) :
     v ∈ W :=
   mem_subspace_of_mem_span_eval (pvSolSpace D A dM) (pvSolEval D A dM)
@@ -816,8 +822,8 @@ private lemma exists_diffSubmodule_of_groupInv [CharZero K] [IsAlgClosed K] {n :
         rw [pvExtNabla_smul]
         exact Submodule.add_mem _ (Submodule.smul_mem _ _ hxU) (Submodule.smul_mem _ _ hx)) hz
     rintro _ ⟨v, _, rfl⟩
-    change pvExtNabla D A dM v.1 ∈ U
-    rw [(mem_pvSolSpace D A dM).mp v.2]; exact Submodule.zero_mem _
+    change pvExtNabla D A dM v.val ∈ U
+    rw [(mem_pvSolSpace D A dM).mp v.property]; exact Submodule.zero_mem _
   let N : DiffSubmodule dM :=
     { toSubmodule := N₀
       nabla_mem' := fun {m} hm => by
@@ -859,28 +865,28 @@ private lemma span_pvDiffSubspace_eq [CharZero K] [IsAlgClosed K] {n : ℕ}
       | tmul f v =>
         rw [pvSolEval_tmul, map_smul]
         refine Submodule.smul_mem _ f ?_
-        have hsol : ιL v.1 ∈ V := by
+        have hsol : ιL v.val ∈ V := by
           rw [mem_pvSolSpace]
           have hc : ∀ z : E ⊗[L] N.toSubmodule,
               pvExtNabla D A dM (ιL z) = ιL (pvExtNabla D A N.restrict z) := fun z => by
             induction z using TensorProduct.inductionOn with
             | tmul g x =>
-              change pvExtNabla D A dM (g ⊗ₜ[L] x.1) =
+              change pvExtNabla D A dM (g ⊗ₜ[L] x.val) =
                 ιL (pvExtNabla D A N.restrict (g ⊗ₜ[L] x))
               rw [pvExtNabla_tmul, pvExtNabla_tmul, map_add]; rfl
             | add x y hx hy => simp only [map_add, hx, hy]
-          rw [hc, (mem_pvSolSpace D A N.restrict).mp v.2, map_zero]
+          rw [hc, (mem_pvSolSpace D A N.restrict).mp v.property, map_zero]
         have hmem_span : ∀ z : E ⊗[L] N.toSubmodule,
             ιL z ∈ Submodule.span E ((fun x : M => (1 : E) ⊗ₜ[L] x) '' (N.toSubmodule : Set M)) :=
           fun z => by
             induction z using TensorProduct.inductionOn with
             | tmul g x =>
-              change g ⊗ₜ[L] x.1 ∈ _
-              rw [show g ⊗ₜ[L] x.1 = g • ((1 : E) ⊗ₜ[L] x.1) by
+              change g ⊗ₜ[L] x.val ∈ _
+              rw [show g ⊗ₜ[L] x.val = g • ((1 : E) ⊗ₜ[L] x.val) by
                 rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]]
-              exact Submodule.smul_mem _ g (Submodule.subset_span ⟨x.1, x.2, rfl⟩)
+              exact Submodule.smul_mem _ g (Submodule.subset_span ⟨x.val, x.property, rfl⟩)
             | add x y hx hy => rw [map_add]; exact Submodule.add_mem _ hx hy
-        exact Submodule.subset_span ⟨⟨ιL v.1, hsol⟩, hmem_span v.1, rfl⟩
+        exact Submodule.subset_span ⟨⟨ιL v.val, hsol⟩, hmem_span v.val, rfl⟩
       | add x y hx hy => rw [map_add, map_add]; exact Submodule.add_mem _ hx hy
     have h1 : ιL (pvSolEval D A N.restrict t) = (1 : E) ⊗ₜ[L] m := by rw [ht]; rfl
     dsimp only; rw [← h1]
@@ -958,7 +964,7 @@ private lemma galoisRepSemisimple_of_diffSemisimple [CharZero K] [IsAlgClosed K]
       N.toSubmodule.subtype.comp (N.toSubmodule.projectionOnto Q.toSubmodule hNQ)
     let prE : E ⊗[L] M →ₗ[E] E ⊗[L] M :=
       TensorProduct.AlgebraTensorModule.map (LinearMap.id (R := E)) pr
-    have h1 : prE v.1 = v.1 := by
+    have h1 : prE v.val = v.val := by
       refine Submodule.span_induction ?_ (map_zero _)
         (fun _ _ _ _ hx hy => by rw [map_add, hx, hy])
         (fun f _ _ hx => by rw [map_smul, hx]) hvN
@@ -966,7 +972,7 @@ private lemma galoisRepSemisimple_of_diffSemisimple [CharZero K] [IsAlgClosed K]
       change (1 : E) ⊗ₜ[L] pr m = (1 : E) ⊗ₜ[L] m
       rw [show pr m = m from
         congrArg Subtype.val (Submodule.projectionOnto_apply_left hNQ ⟨m, hm⟩)]
-    have h2 : prE v.1 = 0 := by
+    have h2 : prE v.val = 0 := by
       refine Submodule.span_induction ?_ (map_zero _)
         (fun _ _ _ _ hx hy => by rw [map_add, hx, hy, add_zero])
         (fun f _ _ hx => by rw [map_smul, hx, smul_zero]) hvQ'
@@ -1021,20 +1027,20 @@ private lemma diffSemisimple_of_galoisRepSemisimple [CharZero K] [IsAlgClosed K]
         eEval.toLinearMap.comp
           ((TensorProduct.AlgebraTensorModule.map (LinearMap.id (R := E)) prV).comp
             eEval.symm.toLinearMap)
-      have hprE_v : ∀ v : V, prE v.1 = (prV v).1 := fun v => by
-        have hv : eEval ((1 : E) ⊗ₜ[K] v) = v.1 := by
+      have hprE_v : ∀ v : V, prE v.val = (prV v).val := fun v => by
+        have hv : eEval ((1 : E) ⊗ₜ[K] v) = v.val := by
           rw [pvSolEvalLinearEquiv_apply, pvSolEval_tmul, one_smul]
         change eEval ((TensorProduct.AlgebraTensorModule.map (LinearMap.id (R := E)) prV)
-          (eEval.symm v.1)) = (prV v).1
+          (eEval.symm v.val)) = (prV v).val
         rw [← hv, eEval.symm_apply_apply]
-        change eEval ((1 : E) ⊗ₜ[K] prV v) = (prV v).1
+        change eEval ((1 : E) ⊗ₜ[K] prV v) = (prV v).val
         rw [pvSolEvalLinearEquiv_apply, pvSolEval_tmul, one_smul]
       have h1 : prE ((1 : E) ⊗ₜ[L] m) = (1 : E) ⊗ₜ[L] m := by
         refine Submodule.span_induction ?_ (map_zero _)
           (fun _ _ _ _ hx hy => by rw [map_add, hx, hy])
           (fun f _ _ hx => by rw [map_smul, hx]) hm1
         rintro _ ⟨v, hv, rfl⟩
-        change prE v.1 = v.1
+        change prE v.val = v.val
         rw [hprE_v v]
         exact congrArg Subtype.val
           (congrArg Subtype.val (Submodule.projectionOnto_apply_left hcompl ⟨v, hv⟩))
@@ -1043,7 +1049,7 @@ private lemma diffSemisimple_of_galoisRepSemisimple [CharZero K] [IsAlgClosed K]
           (fun _ _ _ _ hx hy => by rw [map_add, hx, hy, add_zero])
           (fun f _ _ hx => by rw [map_smul, hx, smul_zero]) hm2
         rintro _ ⟨v, hv, rfl⟩
-        change prE v.1 = 0
+        change prE v.val = 0
         rw [hprE_v v]
         exact congrArg Subtype.val
           (congrArg Subtype.val (Submodule.projectionOnto_apply_right hcompl ⟨v, hv⟩))

@@ -7,7 +7,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
@@ -27,7 +26,9 @@ import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
 /-!
 # Ostrogradsky Hamiltonian Formulation and Instability Theorem
@@ -80,9 +81,14 @@ domain containing a non-static state.
   `Dynamics.quadraticSecondOrder_global_inverse`,
   `Dynamics.scalarOstrogradskyHamiltonian_quadraticSecondOrder`,
   `Dynamics.scalarOstrogradskyHamiltonian_quadraticSecondOrder_not_bddBelow`.
+
+## References
+
+* Eleonora Svanberg, *Theories with higher-order time derivatives and the Ostrogradsky ghost*,
+  arXiv:2211.14319 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Dynamics
 
@@ -166,9 +172,9 @@ section CanonicalEquivalence
 private def nextSlot {α : Type*} {m : ℕ} (Q : Fin (m + 1) → α) (v_top : α)
     (r : Fin (m + 1)) : α :=
   if h : r = Fin.last m then v_top
-  else Q ⟨r.1 + 1, by
-    have hr1 : r.1 ≠ m := fun heq ↦ h (Fin.ext (heq.trans (Fin.val_last m).symm))
-    have hr2 := r.2; omega⟩
+  else Q ⟨r.val + 1, by
+    have hr1 : r.val ≠ m := fun heq ↦ h (Fin.ext (heq.trans (Fin.val_last m).symm))
+    have hr2 := r.isLt; omega⟩
 
 private lemma nextSlot_last {α : Type*} {m : ℕ} (Q : Fin (m + 1) → α) (v_top : α) :
     nextSlot Q v_top (Fin.last m) = v_top :=
@@ -200,28 +206,6 @@ private noncomputable def snocCLM {m : ℕ} :
 private lemma snocCLM_apply {m : ℕ} (Q : Fin (m + 1) → E) (v : E) :
     snocCLM (Q, v) = Fin.snoc Q v := by
   ext i; cases i using Fin.lastCases with | last => simp [snocCLM] | cast r => simp [snocCLM]
-
-private lemma fderiv_jet_apply {n : ℕ} {L : (Fin (n + 1) → E) → ℝ}
-    {j : Fin (n + 1) → E} (hL : DifferentiableAt ℝ L j) (w : Fin (n + 1) → E) :
-    fderiv ℝ L j w = ∑ k : Fin (n + 1), jetSlotDeriv L j k (w k) := by
-  have hw : w = ∑ k : Fin (n + 1), Pi.single k (w k) := by
-    ext i; rw [Finset.sum_apply, Finset.sum_eq_single i]
-    · simp
-    · exact fun k _ hki ↦ Pi.single_eq_of_ne hki.symm _
-    · exact fun hi ↦ absurd (Finset.mem_univ i) hi
-  conv_lhs => rw [hw, map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hLj : HasFDerivAt L (fderiv ℝ L j) (Function.update j k (j k)) := by
-    rw [Function.update_eq_self]; exact hL.hasFDerivAt
-  have hfd : fderiv ℝ (fun u ↦ L (Function.update j k u)) (j k) =
-      (fderiv ℝ L j).comp (ContinuousLinearMap.pi (Pi.single k (ContinuousLinearMap.id ℝ E))) :=
-    (hLj.comp (j k) (hasFDerivAt_update j (j k))).fderiv
-  rw [jetSlotDeriv_apply, hfd, ContinuousLinearMap.comp_apply]
-  refine congrArg (fderiv ℝ L j) (funext fun i ↦ ?_)
-  simp only [ContinuousLinearMap.pi_apply]
-  rcases eq_or_ne i k with rfl | hik
-  · simp
-  · simp [hik]
 
 private lemma fderiv_snoc_apply {m : ℕ} {L : (Fin (m + 2) → E) → ℝ}
     {Q : Fin (m + 1) → E} {v₀ : E} (hL : DifferentiableAt ℝ L (Fin.snoc Q v₀))
@@ -361,7 +345,7 @@ theorem hasFDerivAt_ostrogradskyHamiltonian :
 $r$-th position coordinate $Q_r$ ($0 \le r \le m$). -/
 theorem hasFDerivAt_ostrogradskyHamiltonian_pos (r : Fin (m + 1)) :
     HasFDerivAt (fun v : E ↦ ostrogradskyHamiltonian L A (Function.update Q r v, P))
-      ((if h : 0 < r.1 then P ⟨r.1 - 1, by omega⟩ else 0) -
+      ((if h : 0 < r.val then P ⟨r.val - 1, by omega⟩ else 0) -
         jetSlotDeriv L (Fin.snoc Q (A Q (P (Fin.last m)))) r.castSucc) (Q r) := by
   have hH : HasFDerivAt (ostrogradskyHamiltonian L A)
       (ostrogradskyHamiltonianFDeriv L A Q P) (Function.update Q r (Q r), P) := by
@@ -379,7 +363,7 @@ theorem hasFDerivAt_ostrogradskyHamiltonian_pos (r : Fin (m + 1)) :
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply, zero_apply]
   rw [hsingle, ostrogradskyHamiltonianFDeriv_apply]
   have hsumP : (∑ k : Fin m, P k.castSucc (Pi.single (M := fun _ ↦ E) r δv k.succ)) =
-      (if h : 0 < r.1 then P ⟨r.1 - 1, by omega⟩ else 0) δv := by
+      (if h : 0 < r.val then P ⟨r.val - 1, by omega⟩ else 0) δv := by
     cases r using Fin.cases with
     | zero =>
       rw [dite_eq_right (by simp), zero_apply]
@@ -405,7 +389,7 @@ theorem hasFDerivAt_ostrogradskyHamiltonian_pos (r : Fin (m + 1)) :
 /-- `fderiv` evaluation of `Dynamics.hasFDerivAt_ostrogradskyHamiltonian_pos`. -/
 theorem fderiv_ostrogradskyHamiltonian_pos (r : Fin (m + 1)) :
     fderiv ℝ (fun v : E ↦ ostrogradskyHamiltonian L A (Function.update Q r v, P)) (Q r) =
-      (if h : 0 < r.1 then P ⟨r.1 - 1, by omega⟩ else 0) -
+      (if h : 0 < r.val then P ⟨r.val - 1, by omega⟩ else 0) -
         jetSlotDeriv L (Fin.snoc Q (A Q (P (Fin.last m)))) r.castSucc :=
   (hasFDerivAt_ostrogradskyHamiltonian_pos hL hA hinv r).fderiv
 
@@ -498,17 +482,6 @@ theorem fderiv_ostrogradskyHamiltonian_mom_last :
 
 end Pointwise
 
-private lemma hasDerivAt_iteratedDeriv_of_lt {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {k r : ℕ} {f : ℝ → F} {t : ℝ} (hf : ContDiffAt ℝ r f t) (hkr : k < r) :
-    HasDerivAt (iteratedDeriv k f) (iteratedDeriv (k + 1) f t) t := by
-  rw [iteratedDeriv_succ]
-  have hcd : ContDiffAt ℝ 1 (iteratedDeriv k f) t := by
-    rw [iteratedDeriv_eq_equiv_comp]
-    exact (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin k)
-      F).symm.toContinuousLinearEquiv.contDiff.contDiffAt.comp t
-        (hf.iteratedFDeriv_right (i := k) (m := 1) (by exact_mod_cast (by omega : 1 + k ≤ r)))
-  exact (hcd.differentiableAt one_ne_zero).hasDerivAt
-
 private lemma snoc_jetProlongation_eq {m : ℕ} (φ : ℝ → E) (t : ℝ) :
     Fin.snoc (jetProlongation m φ t) (iteratedDeriv (m + 1) φ t) =
       jetProlongation (m + 1) φ t := by
@@ -558,9 +531,9 @@ theorem higherEulerLagrange_eq_zero_iff_ostrogradsky_hamilton_eqs {m : ℕ}
   constructor
   · intro hEL
     refine ⟨fun r ↦ ?_, fun r ↦ ?_⟩
-    · refine ⟨iteratedDeriv (r.1 + 1) φ t, ?_, ?_⟩
+    · refine ⟨iteratedDeriv (r.val + 1) φ t, ?_, ?_⟩
       · simpa only [Q, jetProlongation_apply] using
-          hasDerivAt_iteratedDeriv_of_lt hφ_nat (k := r.1) (by omega)
+          hasDerivAt_iteratedDeriv_of_lt hφ_nat (k := r.val) (by omega)
       · rw [(hasFDerivAt_ostrogradskyHamiltonian_mom_aux hL_diff hA hinv r).fderiv]
         congr 1
         cases r using Fin.lastCases with
@@ -574,9 +547,9 @@ theorem higherEulerLagrange_eq_zero_iff_ostrogradsky_hamilton_eqs {m : ℕ}
           hasDerivAt_ostrogradskyMomentum_zero (n := m + 1) hL_cd hφ
       | succ k =>
         rw [dite_eq_left (by simp [Fin.val_succ]), neg_sub]
-        have hk : k.castSucc.1 + 1 < m + 1 := by simp [Fin.val_castSucc]
+        have hk : k.castSucc.val + 1 < m + 1 := by simp [Fin.val_castSucc]
         have hds := hasDerivAt_ostrogradskyMomentum_succ (n := m + 1) (k := k.castSucc) hk hL_cd hφ
-        rw [show (⟨k.castSucc.1 + 1, hk⟩ : Fin (m + 1)) = k.succ from
+        rw [show (⟨k.castSucc.val + 1, hk⟩ : Fin (m + 1)) = k.succ from
           Fin.ext (by simp [Fin.val_castSucc, Fin.val_succ])] at hds
         exact hds
   · rintro ⟨_, hP⟩
@@ -713,31 +686,6 @@ theorem ostrogradskyHamiltonian_not_bddBelow_of_translationInvariant {m' : ℕ}
   obtain ⟨z, hzU, hz_lt⟩ := hunbdd (B - 1)
   have hz_ge : B ≤ ostrogradskyHamiltonian L A z := hB (mem_image_of_mem _ hzU)
   linarith
-
-private lemma contDiffAt_jetSlotDeriv {m n : ℕ} {L : (Fin (n + 1) → E) → ℝ}
-    {j : Fin (n + 1) → E} (hL : ContDiffAt ℝ (m + 1) L j) (k : Fin (n + 1)) :
-    ContDiffAt ℝ m (fun j' ↦ jetSlotDeriv L j' k) j := by
-  have hupd : ContDiff ℝ (m + 1) (fun p : (Fin (n + 1) → E) × E ↦ Function.update p.1 k p.2) := by
-    rw [contDiff_pi]; intro i
-    by_cases hik : i = k
-    · subst hik
-      rw [show (fun p : (Fin (n + 1) → E) × E ↦ Function.update p.1 i p.2 i) = Prod.snd from
-        funext fun p ↦ Function.update_self i p.2 p.1]
-      exact contDiff_snd (𝕜 := ℝ) (E := Fin (n + 1) → E) (F := E)
-    · rw [show (fun p : (Fin (n + 1) → E) × E ↦ Function.update p.1 k p.2 i) =
-        (fun j' : Fin (n + 1) → E ↦ j' i) ∘ Prod.fst from
-        funext fun p ↦ Function.update_of_ne hik p.2 p.1]
-      exact (contDiff_apply ℝ (fun _ : Fin (n + 1) ↦ E) i).comp
-        (contDiff_fst (𝕜 := ℝ) (E := Fin (n + 1) → E) (F := E))
-  have hcomp : ContDiffAt ℝ (m + 1)
-      (Function.uncurry fun (j' : Fin (n + 1) → E) (v : E) ↦ L (Function.update j' k v))
-      (j, j k) := (Function.update_eq_self k j ▸ hL).comp (j, j k) hupd.contDiffAt
-  have hfun : (fun j' ↦ jetSlotDeriv L j' k) =
-      fun j' ↦ fderiv ℝ (fun v : E ↦ L (Function.update j' k v)) (j' k) :=
-    funext fun j' ↦ jetSlotDeriv_def L j' k
-  rw [hfun]
-  exact ContDiffAt.fderiv (f := fun (j' : Fin (n + 1) → E) (v : E) ↦ L (Function.update j' k v))
-    hcomp (contDiff_apply ℝ (fun _ : Fin (n + 1) ↦ E) k).contDiffAt le_rfl
 
 private lemma contDiff_snoc_const {m : ℕ} (Q₀ : Fin (m + 1) → E) :
     ContDiff ℝ ⊤ (fun v : E ↦ (Fin.snoc Q₀ v : Fin (m + 2) → E)) := by
@@ -1138,20 +1086,6 @@ theorem scalarOstrogradskyHamiltonian_apply {m : ℕ} (L : (Fin (m + 2) → ℝ)
         L (Fin.snoc z.1 (A z.1 (z.2 (Fin.last m)))) :=
   (rfl)
 
-private noncomputable def strongDualRealEquiv : StrongDual ℝ ℝ ≃L[ℝ] ℝ where
-  toFun f := f 1
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  invFun c := c • ContinuousLinearMap.id ℝ ℝ
-  left_inv f := ContinuousLinearMap.ext fun y ↦ by
-    change (f 1 • ContinuousLinearMap.id ℝ ℝ) y = f y
-    have hy : y = y • (1 : ℝ) := by simp
-    conv_rhs => rw [hy, map_smul, smul_eq_mul, mul_comm]
-    simp
-  right_inv c := by simp
-  continuous_toFun := continuous_eval_const 1
-  continuous_invFun := continuous_id.smul continuous_const
-
 /-- Identification of `Dynamics.ostrogradskyHamiltonian` over `E = ℝ` with
 `Dynamics.scalarOstrogradskyHamiltonian`. -/
 theorem ostrogradskyHamiltonian_real_eq_scalarOstrogradskyHamiltonian {m : ℕ}
@@ -1224,18 +1158,20 @@ theorem exists_local_scalarOstrogradskyInverse_of_deriv_ne_zero {m r : ℕ} (hr 
       (∀ p ∈ W, scalarJetPartial L (Fin.snoc p.1 (A p.1 p.2)) (Fin.last (m + 1)) = p.2) ∧
       A Q₀ (scalarJetPartial L (Fin.snoc Q₀ v₀) (Fin.last (m + 1))) = v₀ := by
   let c : ℝ := deriv (fun v : ℝ ↦ scalarJetPartial L (Fin.snoc Q₀ v) (Fin.last (m + 1))) v₀
+  let toDual : ℝ ≃L[ℝ] StrongDual ℝ ℝ :=
+    (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).toContinuousLinearEquiv
   have hjet_cd : ContDiffAt ℝ r
       (fun v : ℝ ↦ jetSlotDeriv L (Fin.snoc Q₀ v) (Fin.last (m + 1))) v₀ :=
     (contDiffAt_jetSlotDeriv (m := r) (n := m + 1) hL (Fin.last (m + 1))).comp v₀
       ((contDiff_snoc_const Q₀).of_le le_top).contDiffAt
   have hpart_eq : (fun v : ℝ ↦ scalarJetPartial L (Fin.snoc Q₀ v) (Fin.last (m + 1))) =
-      strongDualRealEquiv ∘
+      toDual.symm ∘
         fun v : ℝ ↦ jetSlotDeriv L (Fin.snoc Q₀ v) (Fin.last (m + 1)) :=
     funext fun v ↦ (jetSlotDeriv_real_apply_one L (Fin.snoc Q₀ v) (Fin.last (m + 1))).symm
   have hpart_diff : DifferentiableAt ℝ
       (fun v : ℝ ↦ scalarJetPartial L (Fin.snoc Q₀ v) (Fin.last (m + 1))) v₀ := by
     rw [hpart_eq]
-    exact strongDualRealEquiv.differentiableAt.comp v₀
+    exact toDual.symm.differentiableAt.comp v₀
       (hjet_cd.differentiableAt (by exact_mod_cast (by omega : r ≠ 0)))
   let scale : ℝ ≃L[ℝ] ℝ :=
     { toFun := (c * ·), invFun := (c⁻¹ * ·),
@@ -1244,37 +1180,33 @@ theorem exists_local_scalarOstrogradskyInverse_of_deriv_ne_zero {m r : ℕ} (hr 
       map_add' := mul_add c, map_smul' := fun a x ↦ by dsimp; ring,
       continuous_toFun := continuous_const.mul continuous_id,
       continuous_invFun := continuous_const.mul continuous_id }
-  let M : ℝ ≃L[ℝ] StrongDual ℝ ℝ := scale.trans strongDualRealEquiv.symm
-  have hsymm_eq : ∀ p : ℝ, strongDualRealEquiv.symm p = p • ContinuousLinearMap.id ℝ ℝ :=
-    fun _ ↦ rfl
+  let M : ℝ ≃L[ℝ] StrongDual ℝ ℝ := scale.trans toDual
+  have hsymm_eq : ∀ p : ℝ, toDual p = p • ContinuousLinearMap.id ℝ ℝ := fun p ↦
+    ContinuousLinearMap.ext fun y ↦ by simp [toDual, mul_comm]
   have hsymm_part : ∀ j : Fin (m + 2) → ℝ,
-      strongDualRealEquiv.symm (scalarJetPartial L j (Fin.last (m + 1))) =
+      toDual (scalarJetPartial L j (Fin.last (m + 1))) =
         jetSlotDeriv L j (Fin.last (m + 1)) := fun j ↦ by
     rw [← jetSlotDeriv_real_apply_one]
-    exact strongDualRealEquiv.symm_apply_apply (jetSlotDeriv L j (Fin.last (m + 1)))
+    exact toDual.apply_symm_apply (jetSlotDeriv L j (Fin.last (m + 1)))
   have hM : HasFDerivAt (fun v : ℝ ↦ jetSlotDeriv L (Fin.snoc Q₀ v) (Fin.last (m + 1)))
       (M : ℝ →L[ℝ] StrongDual ℝ ℝ) v₀ := by
-    have hcomp := (strongDualRealEquiv.symm.hasFDerivAt.comp_hasDerivAt v₀
-      hpart_diff.hasDerivAt).hasFDerivAt
-    have hfun_eq : (⇑strongDualRealEquiv.symm ∘
+    have hcomp := (toDual.hasFDerivAt.comp_hasDerivAt v₀ hpart_diff.hasDerivAt).hasFDerivAt
+    have hfun_eq : (⇑toDual ∘
         fun v : ℝ ↦ scalarJetPartial L (Fin.snoc Q₀ v) (Fin.last (m + 1))) =
         fun v : ℝ ↦ jetSlotDeriv L (Fin.snoc Q₀ v) (Fin.last (m + 1)) :=
       funext fun v ↦ hsymm_part (Fin.snoc Q₀ v)
     rw [hfun_eq] at hcomp
-    exact hcomp.congr_fderiv (ContinuousLinearMap.ext fun x ↦ ContinuousLinearMap.ext fun y ↦ by
-      change x • (strongDualRealEquiv.symm c) y = ((c * x) • ContinuousLinearMap.id ℝ ℝ) y
-      rw [hsymm_eq c]
-      simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
-      ring)
+    exact hcomp.congr_fderiv (ContinuousLinearMap.ext fun x ↦ by
+      change x • toDual c = toDual (c * x)
+      rw [← map_smul, smul_eq_mul, mul_comm])
   obtain ⟨W_d, A_d, hWd_open, hp₀_Wd, hAd_cd, hAd_inv, hAd_base⟩ :=
     exists_local_ostrogradskyInverse_of_isInvertible hr hL M hM
   let lift : (Fin (m + 1) → ℝ) × ℝ → (Fin (m + 1) → ℝ) × StrongDual ℝ ℝ :=
-    fun p ↦ (p.1, strongDualRealEquiv.symm p.2)
+    fun p ↦ (p.1, toDual p.2)
   have hlift_cd : ContDiff ℝ ⊤ lift :=
-    contDiff_fst.prodMk
-      (strongDualRealEquiv.symm.toContinuousLinearEquiv.contDiff.comp contDiff_snd)
+    contDiff_fst.prodMk (toDual.toContinuousLinearEquiv.contDiff.comp contDiff_snd)
   let W : Set ((Fin (m + 1) → ℝ) × ℝ) := lift ⁻¹' W_d
-  let A : (Fin (m + 1) → ℝ) → ℝ → ℝ := fun Q p ↦ A_d Q (strongDualRealEquiv.symm p)
+  let A : (Fin (m + 1) → ℝ) → ℝ → ℝ := fun Q p ↦ A_d Q (toDual p)
   have hp₀_eq : lift (Q₀, scalarJetPartial L (Fin.snoc Q₀ v₀) (Fin.last (m + 1))) =
       (Q₀, jetSlotDeriv L (Fin.snoc Q₀ v₀) (Fin.last (m + 1))) :=
     Prod.ext rfl (hsymm_part (Fin.snoc Q₀ v₀))
@@ -1285,8 +1217,7 @@ theorem exists_local_scalarOstrogradskyInverse_of_deriv_ne_zero {m r : ℕ} (hr 
   · rw [← jetSlotDeriv_real_apply_one]
     have hinv_p := congrArg (fun ℓ : StrongDual ℝ ℝ ↦ ℓ 1) (hAd_inv (lift p) hp)
     simpa [lift, A, hsymm_eq] using hinv_p
-  · change A_d Q₀ (strongDualRealEquiv.symm
-      (scalarJetPartial L (Fin.snoc Q₀ v₀) (Fin.last (m + 1)))) = v₀
+  · change A_d Q₀ (toDual (scalarJetPartial L (Fin.snoc Q₀ v₀) (Fin.last (m + 1)))) = v₀
     rw [hsymm_part]
     exact hAd_base
 

@@ -11,7 +11,10 @@ import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Generalized Opial Principle and Weak Convergence Under Bounded-Below Linear Maps
@@ -37,6 +40,12 @@ inner product spaces:
 - `PaperLib.MonotoneOperator.opial_tendsto_toWeakSpace_of_tendsto_norm_sub`
 - `PaperLib.MonotoneOperator.exists_continuousLinearMap_comp_eq_id`
 - `PaperLib.MonotoneOperator.tendsto_toWeakSpace_of_linear_isBoundedBelow`
+
+## References
+
+* Ba Khiet Le, Zakaria Mazgouri, Michel Théra, *Splitting Algorithms Using Pairs Monotonicity to
+  Solve the Sum of Two Non-monotone Operators Problem*, arXiv:2609.27974 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +195,7 @@ theorem exists_continuousLinearMap_comp_eq_id {v : H →ₗ[ℝ] H} {L_inv : ℝ
   have hproj : K.orthogonalProjectionOnto (v x) = e x := by
     apply Subtype.ext
     rw [Submodule.coe_orthogonalProjectionOnto_apply]
-    exact Submodule.starProjection_eq_self_iff.mpr (e x).2
+    exact Submodule.starProjection_eq_self_iff.mpr (e x).property
   rw [ContinuousLinearMap.comp_apply, hproj]
   exact LinearMap.extendOfNorm_eq h_dense h_norm x
 

@@ -204,28 +204,28 @@ variable {G : Type*} [CommGroup G]
 variable (G) in
 /-- Generating relation set in $\mathbb{Z}[G \times G]$ for the multiplicative second exterior
 power $\Lambda^2 G$. -/
-def wedge2RelSet : Set (FreeAbelianGroup (G × G)) :=
-  {x | (∃ u₁ u₂ v : G, x = FreeAbelianGroup.of (u₁ * u₂, v) -
-        FreeAbelianGroup.of (u₁, v) - FreeAbelianGroup.of (u₂, v)) ∨
-      (∃ u v₁ v₂ : G, x = FreeAbelianGroup.of (u, v₁ * v₂) -
-        FreeAbelianGroup.of (u, v₁) - FreeAbelianGroup.of (u, v₂)) ∨
-      (∃ u : G, x = FreeAbelianGroup.of (u, u))}
+def wedge2RelSet : Set (FreeAddCommGroup (G × G)) :=
+  {x | (∃ u₁ u₂ v : G, x = FreeAddCommGroup.of (u₁ * u₂, v) -
+        FreeAddCommGroup.of (u₁, v) - FreeAddCommGroup.of (u₂, v)) ∨
+      (∃ u v₁ v₂ : G, x = FreeAddCommGroup.of (u, v₁ * v₂) -
+        FreeAddCommGroup.of (u, v₁) - FreeAddCommGroup.of (u, v₂)) ∨
+      (∃ u : G, x = FreeAddCommGroup.of (u, u))}
 
 variable (G) in
 /-- Definitional equality for `wedge2RelSet`. -/
 lemma wedge2RelSet_def :
     wedge2RelSet G =
-      {x | (∃ u₁ u₂ v : G, x = FreeAbelianGroup.of (u₁ * u₂, v) -
-            FreeAbelianGroup.of (u₁, v) - FreeAbelianGroup.of (u₂, v)) ∨
-          (∃ u v₁ v₂ : G, x = FreeAbelianGroup.of (u, v₁ * v₂) -
-            FreeAbelianGroup.of (u, v₁) - FreeAbelianGroup.of (u, v₂)) ∨
-          (∃ u : G, x = FreeAbelianGroup.of (u, u))} :=
+      {x | (∃ u₁ u₂ v : G, x = FreeAddCommGroup.of (u₁ * u₂, v) -
+            FreeAddCommGroup.of (u₁, v) - FreeAddCommGroup.of (u₂, v)) ∨
+          (∃ u v₁ v₂ : G, x = FreeAddCommGroup.of (u, v₁ * v₂) -
+            FreeAddCommGroup.of (u, v₁) - FreeAddCommGroup.of (u, v₂)) ∨
+          (∃ u : G, x = FreeAddCommGroup.of (u, u))} :=
   rfl
 
 variable (G) in
 /-- Relation subgroup of $\mathbb{Z}[G \times G]$ defining the multiplicative second exterior
 power $\Lambda^2 G$. -/
-def wedge2RelSubgroup : AddSubgroup (FreeAbelianGroup (G × G)) :=
+def wedge2RelSubgroup : AddSubgroup (FreeAddCommGroup (G × G)) :=
   AddSubgroup.closure (wedge2RelSet G)
 
 variable (G) in
@@ -236,30 +236,30 @@ lemma wedge2RelSubgroup_def :
 
 variable (G) in
 /-- The multiplicative second exterior power $\Lambda^2 G$ of a commutative group $G$. -/
-def Wedge2 : Type _ := FreeAbelianGroup (G × G) ⧸ wedge2RelSubgroup G
+def Wedge2 : Type _ := FreeAddCommGroup (G × G) ⧸ wedge2RelSubgroup G
 deriving AddCommGroup
 
 /-- Canonical additive quotient projection $\mathbb{Z}[G \times G] \to+ \Lambda^2 G$. -/
-def Wedge2.mkHom : FreeAbelianGroup (G × G) →+ Wedge2 G where
+def Wedge2.mkHom : FreeAddCommGroup (G × G) →+ Wedge2 G where
   toFun := QuotientAddGroup.mk
   map_zero' := rfl
   map_add' _ _ := rfl
 
 /-- Definitional evaluation of `Wedge2.mkHom`. -/
-lemma Wedge2.mkHom_def (x : FreeAbelianGroup (G × G)) :
+lemma Wedge2.mkHom_def (x : FreeAddCommGroup (G × G)) :
     Wedge2.mkHom x = QuotientAddGroup.mk x :=
   rfl
 
 /-- A formal linear combination of pairs in $G \times G$ maps to zero in $\Lambda^2 G$ if and
 only if it belongs to `wedge2RelSubgroup G`. -/
-lemma Wedge2.mkHom_eq_zero_iff (x : FreeAbelianGroup (G × G)) :
+lemma Wedge2.mkHom_eq_zero_iff (x : FreeAddCommGroup (G × G)) :
     Wedge2.mkHom x = 0 ↔ x ∈ wedge2RelSubgroup G :=
   QuotientAddGroup.eq_zero_iff x
 
 namespace Wedge2
 
 /-- The pure exterior wedge product $u \wedge v \in \Lambda^2 G$ of two elements $u, v \in G$. -/
-def wedge2 (u v : G) : Wedge2 G := QuotientAddGroup.mk (FreeAbelianGroup.of (u, v))
+def wedge2 (u v : G) : Wedge2 G := QuotientAddGroup.mk (FreeAddCommGroup.of (u, v))
 
 end Wedge2
 
@@ -269,15 +269,15 @@ export Wedge2 (wedge2)
 generator $(u, v)$ to the pure wedge $u \wedge v$. -/
 @[simp, grind =]
 theorem Wedge2.mkHom_of (p : G × G) :
-    Wedge2.mkHom (FreeAbelianGroup.of p) = wedge2 p.1 p.2 :=
+    Wedge2.mkHom (FreeAddCommGroup.of p) = wedge2 p.1 p.2 :=
   rfl
 
 /-- Definitional equality for the pure exterior wedge product `wedge2 u v`. -/
-lemma wedge2_def (u v : G) : wedge2 u v = QuotientAddGroup.mk (FreeAbelianGroup.of (u, v)) := rfl
+lemma wedge2_def (u v : G) : wedge2 u v = QuotientAddGroup.mk (FreeAddCommGroup.of (u, v)) := rfl
 
 /-- The pure wedge product $u \wedge v$ equals the image of the generator $(u, v)$ under the
 canonical quotient homomorphism `Wedge2.mkHom`. -/
-lemma wedge2_eq_mkHom (u v : G) : wedge2 u v = Wedge2.mkHom (FreeAbelianGroup.of (u, v)) := rfl
+lemma wedge2_eq_mkHom (u v : G) : wedge2 u v = Wedge2.mkHom (FreeAddCommGroup.of (u, v)) := rfl
 
 /-- Left multiplicativity in $\Lambda^2 G$: $(u_1 u_2) \wedge v = u_1 \wedge v + u_2 \wedge v$. -/
 @[simp, grind =]
@@ -361,24 +361,24 @@ variable {G : Type*} [CommGroup G] {M : Type*} [AddCommGroup M]
 /-- Universal lifting property of $\Lambda^2 G$: an alternating multiplicatively bilinear map
 $f : G \to G \to M$ descends to an additive homomorphism $\Lambda^2 G \to+ M$. -/
 def Wedge2.lift (f : G → G → M) (hf : IsAlternatingMulBilinear f) : Wedge2 G →+ M :=
-  QuotientAddGroup.lift (wedge2RelSubgroup G) (FreeAbelianGroup.lift fun p : G × G ↦ f p.1 p.2)
+  QuotientAddGroup.lift (wedge2RelSubgroup G) (FreeAddCommGroup.lift fun p : G × G ↦ f p.1 p.2)
     ((AddSubgroup.closure_le _).2 (by
       rcases hf with ⟨hmul₁, hmul₂, hself⟩
       rintro y (⟨u₁, u₂, v, rfl⟩ | ⟨u, v₁, v₂, rfl⟩ | ⟨u, rfl⟩)
       · rw [SetLike.mem_coe, AddMonoidHom.mem_ker, map_sub, map_sub,
-          FreeAbelianGroup.lift_apply_of, FreeAbelianGroup.lift_apply_of,
-          FreeAbelianGroup.lift_apply_of, hmul₁ u₁ u₂ v, sub_sub, sub_self]
+          FreeAddCommGroup.lift_apply_of, FreeAddCommGroup.lift_apply_of,
+          FreeAddCommGroup.lift_apply_of, hmul₁ u₁ u₂ v, sub_sub, sub_self]
       · rw [SetLike.mem_coe, AddMonoidHom.mem_ker, map_sub, map_sub,
-          FreeAbelianGroup.lift_apply_of, FreeAbelianGroup.lift_apply_of,
-          FreeAbelianGroup.lift_apply_of, hmul₂ u v₁ v₂, sub_sub, sub_self]
-      · rw [SetLike.mem_coe, AddMonoidHom.mem_ker, FreeAbelianGroup.lift_apply_of, hself u]))
+          FreeAddCommGroup.lift_apply_of, FreeAddCommGroup.lift_apply_of,
+          FreeAddCommGroup.lift_apply_of, hmul₂ u v₁ v₂, sub_sub, sub_self]
+      · rw [SetLike.mem_coe, AddMonoidHom.mem_ker, FreeAddCommGroup.lift_apply_of, hself u]))
 
 /-- The universal lift $\tilde{f} : \Lambda^2 G \to+ M$ of an alternating multiplicatively
 bilinear map $f$ evaluates to $f(u, v)$ on a pure wedge $u \wedge v$. -/
 @[simp, grind =]
 theorem Wedge2.lift_wedge2 (f : G → G → M) (hf : IsAlternatingMulBilinear f) (u v : G) :
     Wedge2.lift f hf (wedge2 u v) = f u v :=
-  FreeAbelianGroup.lift_apply_of (fun p : G × G ↦ f p.1 p.2) (u, v)
+  FreeAddCommGroup.lift_apply_of (fun p : G × G ↦ f p.1 p.2) (u, v)
 
 /-- Two additive homomorphisms out of $\Lambda^2 G$ are equal if they agree on all pure wedges. -/
 @[ext]
@@ -408,9 +408,10 @@ def Wedge2.liftEquiv : (Wedge2 G →+ M) ≃ {f : G → G → M // IsAlternating
     ⟨fun u₁ u₂ v ↦ (congrArg φ (wedge2_mul_left u₁ u₂ v)).trans (map_add φ _ _),
       fun u v₁ v₂ ↦ (congrArg φ (wedge2_mul_right u v₁ v₂)).trans (map_add φ _ _),
       fun u ↦ (congrArg φ (wedge2_self u)).trans (map_zero φ)⟩⟩
-  invFun f := Wedge2.lift f.1 f.2
+  invFun f := Wedge2.lift f.val f.property
   left_inv _ := (Wedge2.lift_unique _ fun _ _ ↦ rfl).symm
-  right_inv f := Subtype.ext <| funext fun u ↦ funext fun v ↦ Wedge2.lift_wedge2 f.1 f.2 u v
+  right_inv f :=
+    Subtype.ext <| funext fun u ↦ funext fun v ↦ Wedge2.lift_wedge2 f.val f.property u v
 
 /-- Underlying binary map associated to $\varphi : \Lambda^2 G \to+ M$ under the universal
 equivalence of $\Lambda^2 G$. -/
@@ -429,7 +430,7 @@ theorem Wedge2.liftEquiv_apply (φ : Wedge2 G →+ M) (u v : G) :
 @[simp, grind =]
 theorem Wedge2.liftEquiv_symm_apply
     (f : {f : G → G → M // IsAlternatingMulBilinear f}) :
-    Wedge2.liftEquiv.symm f = Wedge2.lift f.1 f.2 :=
+    Wedge2.liftEquiv.symm f = Wedge2.lift f.val f.property :=
   rfl
 
 end UniversalProperty
@@ -473,7 +474,7 @@ theorem Wedge2.map_surjective {φ : G →* H} (hφ : Function.Surjective φ) :
   intro y
   change y ∈ (Wedge2.map φ).range
   refine QuotientAddGroup.induction_on y fun z ↦
-    FreeAbelianGroup.induction_on z (Wedge2.map φ).range.zero_mem ?_
+    FreeAddCommGroup.induction_on z (Wedge2.map φ).range.zero_mem ?_
       (fun _ ih ↦ (Wedge2.map φ).range.neg_mem ih)
       (fun _ _ ih₁ ih₂ ↦ (Wedge2.map φ).range.add_mem ih₁ ih₂)
   rintro ⟨u', v'⟩

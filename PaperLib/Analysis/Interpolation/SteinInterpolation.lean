@@ -62,7 +62,7 @@ variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
 /-- Every simple function in `L²(μ)` lies in `Lʳ(μ)` for every `r ∈ [0, ∞]`. -/
 private theorem simpleFunc_memLp_of_memLp_two {r : ℝ≥0∞} {s : SimpleFunc α ℂ} (hs : MemLp s 2 μ) :
     MemLp s r μ := by
-  have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp two_ne_zero ENNReal.ofNat_ne_top s hs
+  have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp ENNReal.ofNat_ne_top s hs
   exact SimpleFunc.memLp_of_finite_measure_preimage r hfib
 
 /-- Pointwise conjugation preserves `MemLp` for simple functions. -/
@@ -93,15 +93,16 @@ private noncomputable def clmToSimpleFunc (S : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 ν
       add_mem' := fun hf hg ↦ hf.add hg
       smul_mem' := fun c _ hf ↦ hf.const_smul c }
   let L₀ : W →ₗ[ℂ] (β →ₘ[ν] ℂ) :=
-    { toFun := fun f ↦ (S (f.2.toLp f.1) : β →ₘ[ν] ℂ)
+    { toFun := fun f ↦ (S (f.property.toLp f.val) : β →ₘ[ν] ℂ)
       map_add' := fun f g ↦ by
-        have hadd : (f + g).2.toLp (f + g).1 = f.2.toLp f.1 + g.2.toLp g.1 := by
+        have hadd : (f + g).property.toLp (f + g).val =
+            f.property.toLp f.val + g.property.toLp g.val := by
           rw [← MemLp.toLp_add]
           exact MemLp.toLp_congr _ _ (by rfl)
         rw [hadd, map_add]
         rfl
       map_smul' := fun c f ↦ by
-        have hsmul : (c • f).2.toLp (c • f).1 = c • f.2.toLp f.1 := by
+        have hsmul : (c • f).property.toLp (c • f).val = c • f.property.toLp f.val := by
           rw [← MemLp.toLp_const_smul]
           exact MemLp.toLp_congr _ _ (by rfl)
         simp only [RingHom.id_apply, hsmul, map_smul]
@@ -454,31 +455,14 @@ theorem steinInterpolation_clm_eLpNorm_le_of_expBoundary [SigmaFinite ν]
     eLpNorm (T θ f) q ν ≤
       ENNReal.ofReal ((B₀ * steinDampFactor θ c₀) ^ (1 - θ) *
         (B₁ * steinDampFactor (1 - θ) c₁) ^ θ) * eLpNorm f p μ := by
-  set M := (B₀ * steinDampFactor θ c₀) ^ (1 - θ) * (B₁ * steinDampFactor (1 - θ) c₁) ^ θ
-  by_cases hf : MemLp f p μ
-  swap
-  · rcases eq_or_ne (B₀ * B₁) 0 with hB | hB
-    · rw [clm_apply_eq_zero_of_mul_eq_zero T hq₀ hq₁ hθ hB hcont hdiff hgrow h₀ h₁ f,
-        eLpNorm_congr_ae (Lp.coeFn_zero ℂ 2 ν), eLpNorm_zero]
-      exact zero_le
-    · have hB₀_pos : 0 < B₀ := lt_of_le_of_ne hB₀ (Ne.symm (left_ne_zero_of_mul hB))
-      have hB₁_pos : 0 < B₁ := lt_of_le_of_ne hB₁ (Ne.symm (right_ne_zero_of_mul hB))
-      have hM_pos : 0 < M := mul_pos
-        (Real.rpow_pos_of_pos (mul_pos hB₀_pos (steinDampFactor_pos _ _)) _)
-        (Real.rpow_pos_of_pos (mul_pos hB₁_pos (steinDampFactor_pos _ _)) _)
-      have hf_top : eLpNorm f p μ = ∞ := by
-        by_contra hlt
-        exact hf (memLp_iff.2 (Ne.lt_top hlt))
-      rw [hf_top, ENNReal.mul_top (ENNReal.ofReal_pos.2 hM_pos).ne']
-      exact le_top
+  have _ := hptop; have _ := hqtop
   have hθ' := Set.Ioo_subset_Icc_self hθ
-  have hp1 : 1 ≤ p := one_le_of_inv_eq hp₀ hp₁ hθ' hp
   have hq1 : 1 ≤ q := one_le_of_inv_eq hq₀ hq₁ hθ' hq
   have hqq' := ENNReal.HolderConjugate.conjExponent hq1
-  refine ContinuousLinearMap.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top (T θ)
-    hp1 hptop (fun s hs2 ↦ ?_) f hf
+  refine (T θ).continuous.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top
+    (fun s hs2 ↦ ?_) f
   refine (Lp.aestronglyMeasurable (T θ (hs2.toLp s))).eLpNorm_le_of_forall_enorm_integral_inner_le
-    (𝕜 := ℂ) (q' := q.conjExponent) hqtop fun g E hνE hgE hgtop ↦
+    (𝕜 := ℂ) (q' := q.conjExponent) fun g E hνE hgE hgtop ↦
     enorm_integral_inner_le_of_forall_simpleFunc_two hqq'.symm.one_le (T θ (hs2.toLp s))
       (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
         (simpleFunc_memLp_of_memLp_two hs2).eLpNorm_lt_top.ne)

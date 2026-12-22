@@ -214,9 +214,9 @@ theorem AdmitsLocalHarmonicTwoJetsAt.exists_of_orthonormalBasis
   let _ := VectorBundle.finiteDimensional ℝ F (TangentSpace J) y
   have hstd : ∑ j, B (stdOrthonormalBasis ℝ (TangentSpace J y) j)
       (stdOrthonormalBasis ℝ (TangentSpace J y) j) = 0 := by
-    have h1 := TauCeti.bilinFormTrace_eq_sum B.toLinearMap₁₂
+    have h1 := LinearMap.BilinMap.metricTrace_eq_sum B.toLinearMap₁₂
       (stdOrthonormalBasis ℝ (TangentSpace J y))
-    have h2 := TauCeti.bilinFormTrace_eq_sum B.toLinearMap₁₂ b
+    have h2 := LinearMap.BilinMap.metricTrace_eq_sum B.toLinearMap₁₂ b
     simp only [ContinuousLinearMap.toLinearMap₁₂_apply] at h1 h2
     exact h1.symm.trans (h2.trans hBtr)
   exact (admitsLocalHarmonicTwoJetsAt_iff.mp h) α B hBsymm hstd
@@ -504,16 +504,11 @@ private lemma mapSecondFundamentalForm_apply_frameExpansion {φ : M → N} {x : 
   have hZY : Z (φ x) = mfderiv I J φ x (Y x) := hexp.self_of_nhds.symm
   have hcov_Z : leviCivitaConnection J N Z (φ x) (mfderiv I J φ x v) =
       ∑ i, c i x • leviCivitaConnection J N (s i) (φ x) (mfderiv I J φ x v) := by
-    have hsum := Manifold.covariantDerivative_sum (u := Set.univ)
-      (leviCivitaConnection J N).isCovariantDerivativeOnUniv (mem_univ (φ x))
-      (τ := fun i ↦ (fun _ : N ↦ c i x) • s i) (s := Finset.univ)
-      (fun i _ ↦ mdifferentiableAt_const.smul_section (hs i))
-    have hZeq : Z = ∑ i, (fun _ : N ↦ c i x) • s i := by ext y; simp [Z, Finset.sum_apply]
+    have hsum := (leviCivitaConnection J N).isCovariantDerivativeOnUniv.sum_smul_const
+      (s := Finset.univ) (fun i ↦ c i x) (fun i _ ↦ hs i) (mem_univ (φ x))
+    have hZeq : Z = ∑ i, c i x • s i := by ext y; simp [Z, Finset.sum_apply]
     rw [hZeq, hsum, sum_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [(leviCivitaConnection J N).isCovariantDerivativeOnUniv.leibniz (hs i)
-      (mdifferentiableAt_const (c := c i x)) (mem_univ (φ x))]
-    simp [mvfderiv_const]
+    simp
   apply (tangentSpaceCastModel J (φ x)).injective
   refine bF.ext_elem fun β ↦ ?_
   let u : N → ℝ := fun y ↦ (bF.coord β).toContinuousLinearMap (extChartAt J (φ x) y)

@@ -269,7 +269,7 @@ private lemma IsLaxRichtmyerConvergent.isLaxRichtmyerStable {E : StronglyContinu
     (h_conv : E.IsLaxRichtmyerConvergent E_h h₀ T) : IsLaxRichtmyerStable E_h h₀ T := by
   let Idx := { p : ℝ × ℕ // p.1 ∈ Set.Ioc 0 h₀ ∧ (p.2 : ℝ) * p.1 ≤ T }
   obtain ⟨ω, M, hb⟩ := E.existsGrowthBound; set M_T : ℝ := M * Real.exp (max ω 0 * max T 0)
-  have h_ptwise : ∀ u : X, ∃ C : ℝ, ∀ i : Idx, ‖((E_h i.1.1) ^ i.1.2) u‖ ≤ C := fun u ↦ by
+  have h_ptwise : ∀ u : X, ∃ C : ℝ, ∀ i : Idx, ‖((E_h i.val.1) ^ i.val.2) u‖ ≤ C := fun u ↦ by
     obtain ⟨δ, hδ_mem, hδ⟩ := h_conv u 1 zero_lt_one; obtain ⟨B, _, hB⟩ := h_bdd δ hδ_mem
     set N : ℕ := ⌊T / δ⌋₊
     refine ⟨max (1 + M_T * ‖u‖) ((max B 1) ^ N * ‖u‖), fun ⟨⟨h, n⟩, hh_mem, hnT⟩ ↦ ?_⟩
@@ -293,7 +293,7 @@ private lemma IsLaxRichtmyerConvergent.isLaxRichtmyerStable {E : StronglyContinu
             (pow_le_pow_right₀ (le_max_right B 1) hn_le_N))
       exact ((ContinuousLinearMap.le_opNorm _ _).trans
         (mul_le_mul_of_nonneg_right hpow_le (norm_nonneg u))).trans (le_max_right _ _)
-  obtain ⟨C', hC'⟩ := banach_steinhaus (g := fun i : Idx ↦ (E_h i.1.1) ^ i.1.2) h_ptwise
+  obtain ⟨C', hC'⟩ := banach_steinhaus (g := fun i : Idx ↦ (E_h i.val.1) ^ i.val.2) h_ptwise
   exact ⟨max C' 0, le_max_right _ _, fun h hh n hnT ↦
     (hC' ⟨(h, n), hh, hnT⟩).trans (le_max_left _ _)⟩
 
@@ -575,7 +575,7 @@ private lemma norm_pow_le_exp_of_step {Φ : X →L[ℝ] X} {r h : ℝ}
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simpa [ContinuousLinearMap.one_def] using ContinuousLinearMap.norm_id_le
   · exact (norm_pow_le' _ hn).trans ((pow_le_pow_left₀ (norm_nonneg _) hstep n).trans_eq
-      (by rw [← Real.exp_nat_mul]; congr 1; ring))
+      (by rw [← Real.exp_natCast_mul]; congr 1; ring))
 
 private lemma norm_pow_le_one_of_step {Φ : X →L[ℝ] X} (hstep : ‖Φ‖ ≤ 1) (n : ℕ) : ‖Φ ^ n‖ ≤ 1 := by
   simpa using norm_pow_le_exp_of_step (r := 0) (h := 0) (by simpa using hstep) n

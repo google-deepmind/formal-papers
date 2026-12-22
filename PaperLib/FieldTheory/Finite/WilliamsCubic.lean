@@ -58,6 +58,9 @@ characteristic $2$ and cardinality $2^n$ ($n \ge 1$) for depressed cubics $X^3 +
   J. Number Theory **7** (1975), no. 4, 361–365.
 * [S. Lang, *Algebra*][serge_lang_algebra] (2002), 3rd ed., Graduate Texts in Mathematics,
   Springer, Ch. V–VI, doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
+* Kirpa Garg, Sartaj Ul Hasan, Pantelimon Stanica, *The differential properties of certain
+  permutation polynomials over finite fields*, arXiv:2310.20205 (2023) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

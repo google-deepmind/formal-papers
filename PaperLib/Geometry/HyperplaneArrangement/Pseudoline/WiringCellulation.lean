@@ -18,6 +18,11 @@ polygonal surface model `PaperLib.LineArrangement.wiringSurfaceModel W`.
 - `PaperLib.LineArrangement.wiringSurfaceModel`,
   `PaperLib.LineArrangement.wiringSurfaceModel_toPolygonalComplex`: the connected surface model
   cellulating `W`.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,7 +57,7 @@ private lemma vertexLink_path_of_adj {n : ℕ} (W : WiringDiagram n)
     {P Q : List (WiringDart W)} {d₁ d₂ : WiringDart W}
     (hface : wiringFaceDarts W f = P ++ d₁ :: d₂ :: Q)
     {a b : ((wiringPolygonalComplex W).vertexLink x).V}
-    (ha : a.1 = wiringRev W d₁) (hb : b.1 = d₂) :
+    (ha : a.val = wiringRev W d₁) (hb : b.val = d₂) :
     Nonempty (((wiringPolygonalComplex W).vertexLink x).Path a b) := by
   let C := wiringPolygonalComplex W
   have hlen : P.length + 1 < C.sides f := by
@@ -84,7 +89,7 @@ private lemma vertexLink_path_of_rev_adj {n : ℕ} (W : WiringDiagram n)
     {A B P Q : List (WiringDart W)} {d₁ d₂ : WiringDart W}
     (hface : wiringFaceDarts W f = A ++ (P ++ d₁ :: d₂ :: Q).reverse.map (wiringRev W) ++ B)
     {a b : ((wiringPolygonalComplex W).vertexLink x).V}
-    (ha : a.1 = wiringRev W d₁) (hb : b.1 = d₂) :
+    (ha : a.val = wiringRev W d₁) (hb : b.val = d₂) :
     Nonempty (((wiringPolygonalComplex W).vertexLink x).Path a b) := by
   have hrev_list : (P ++ d₁ :: d₂ :: Q).reverse.map (wiringRev W) =
       Q.reverse.map (wiringRev W) ++ wiringRev W d₂ :: wiringRev W d₁ ::
@@ -106,7 +111,7 @@ private lemma vertexLink_path_of_wrap {n : ℕ} (W : WiringDiagram n)
     (hhead : (wiringFaceDarts W f).head hne = d₂)
     (hlast : (wiringFaceDarts W f).getLast hne = d₁)
     {a b : ((wiringPolygonalComplex W).vertexLink x).V}
-    (ha : a.1 = wiringRev W d₁) (hb : b.1 = d₂) :
+    (ha : a.val = wiringRev W d₁) (hb : b.val = d₂) :
     Nonempty (((wiringPolygonalComplex W).vertexLink x).Path a b) := by
   let C := wiringPolygonalComplex W
   let c : C.Corner := ⟨f, ⟨0, C.sides_pos f⟩⟩
@@ -326,8 +331,8 @@ private lemma vertexLink_inl_slotOut_adj {n : ℕ} (W : WiringDiagram n)
     {t : Fin W.numEvents} (j : Fin (n - 1))
     (hgap : t ∈ gapCloseEvents W j)
     {a b : ((wiringPolygonalComplex W).vertexLink (Sum.inl t)).V}
-    (ha : a.1 = slotOutDart W ⟨j.val + 1, by omega⟩ t)
-    (hb : b.1 = slotOutDart W ⟨j.val, by omega⟩ t) :
+    (ha : a.val = slotOutDart W ⟨j.val + 1, by omega⟩ t)
+    (hb : b.val = slotOutDart W ⟨j.val, by omega⟩ t) :
     Nonempty (((wiringPolygonalComplex W).vertexLink (Sum.inl t)).Path a b) := by
   let C := wiringPolygonalComplex W
   have ht_L := mem_slotEvents_of_mem_gapCloseEvents_left W j hgap
@@ -370,7 +375,7 @@ private lemma vertexLink_inl_slotOut_adj {n : ℕ} (W : WiringDiagram n)
       simp only [happ, List.getLast_append_of_ne_nil _ hrev_ne, List.getLast_map,
         List.getLast_reverse]
       exact congrArg (wiringRev W) hheadR
-    have ha' : a.1 = wiringRev W
+    have ha' : a.val = wiringRev W
         (wiringRev W (slotOutDart W ⟨j.val + 1, by omega⟩ (lastCloseEvent W j))) := by
       rw [wiringRev_invol W]; exact ha
     exact vertexLink_path_of_wrap W (.rightGap j) hneF hheadF hlastF ha' hb
@@ -410,7 +415,7 @@ private lemma vertexLink_inl_slotOut_adj {n : ℕ} (W : WiringDiagram n)
       dsimp only [k]
       rw [List.getLast_append_of_ne_nil _ hrev_ne, List.getLast_map, List.getLast_reverse]
       exact congrArg (wiringRev W) hheadR
-    have ha' : a.1 = wiringRev W
+    have ha' : a.val = wiringRev W
         (wiringRev W (slotOutDart W ⟨j.val + 1, by omega⟩ (gapCloseEvents W j)[idx])) := by
       rw [wiringRev_invol W]; exact ha
     exact vertexLink_path_of_wrap W (.innerGap j k) hneF hheadF hlastF ha' hb
@@ -419,8 +424,8 @@ private lemma vertexLink_inl_slotIn_adj {n : ℕ} (W : WiringDiagram n)
     {t : Fin W.numEvents} (j : Fin (n - 1))
     (hgap : t ∈ gapCloseEvents W j)
     {a b : ((wiringPolygonalComplex W).vertexLink (Sum.inl t)).V}
-    (ha : a.1 = wiringRev W (slotInDart W ⟨j.val, by omega⟩ t))
-    (hb : b.1 = wiringRev W (slotInDart W ⟨j.val + 1, by omega⟩ t)) :
+    (ha : a.val = wiringRev W (slotInDart W ⟨j.val, by omega⟩ t))
+    (hb : b.val = wiringRev W (slotInDart W ⟨j.val + 1, by omega⟩ t)) :
     Nonempty (((wiringPolygonalComplex W).vertexLink (Sum.inl t)).Path a b) := by
   have ht_L := mem_slotEvents_of_mem_gapCloseEvents_left W j hgap
   have ht_R := mem_slotEvents_of_mem_gapCloseEvents_right W j hgap
@@ -519,8 +524,9 @@ private lemma vertexLink_inl_slotIn_adj {n : ℕ} (W : WiringDiagram n)
 private lemma vertexLink_inl_left_bridge {n : ℕ} (W : WiringDiagram n)
     (t : Fin W.numEvents)
     {a b : ((wiringPolygonalComplex W).vertexLink (Sum.inl t)).V}
-    (ha : a.1 = wiringRev W (slotInDart W ⟨W.leftIdx t, lt_trans (W.lt_idx t) (W.rightIdx_lt t)⟩ t))
-    (hb : b.1 = slotOutDart W ⟨W.leftIdx t, lt_trans (W.lt_idx t) (W.rightIdx_lt t)⟩ t) :
+    (ha : a.val = wiringRev W (slotInDart W ⟨W.leftIdx t, lt_trans (W.lt_idx t)
+        (W.rightIdx_lt t)⟩ t))
+    (hb : b.val = slotOutDart W ⟨W.leftIdx t, lt_trans (W.lt_idx t) (W.rightIdx_lt t)⟩ t) :
     Nonempty (((wiringPolygonalComplex W).vertexLink (Sum.inl t)).Path a b) := by
   let l := W.leftIdx t
   have hl_lt : l < n := lt_trans (W.lt_idx t) (W.rightIdx_lt t)
@@ -841,11 +847,11 @@ private lemma vertexLink_inl_connected {n : ℕ} (W : WiringDiagram n) (t : Fin 
 
 private lemma vertexLink_inr_initSeg_step {n : ℕ} (W : WiringDiagram n)
     (p : ↥(Set.range W.slope)) (j : Fin (n - 1))
-    (hs1 : W.slope ⟨j.val, by omega⟩ = p.1)
-    (hs2 : W.slope ⟨j.val + 1, by omega⟩ = p.1)
+    (hs1 : W.slope ⟨j.val, by omega⟩ = p.val)
+    (hs2 : W.slope ⟨j.val + 1, by omega⟩ = p.val)
     {a b : ((wiringPolygonalComplex W).vertexLink (Sum.inr p)).V}
-    (ha : a.1 = (.initSeg ⟨j.val, by omega⟩, true))
-    (hb : b.1 = (.initSeg ⟨j.val + 1, by omega⟩, true)) :
+    (ha : a.val = (.initSeg ⟨j.val, by omega⟩, true))
+    (hb : b.val = (.initSeg ⟨j.val + 1, by omega⟩, true)) :
     Nonempty (((wiringPolygonalComplex W).vertexLink (Sum.inr p)).Path a b) := by
   let c₀ := firstCloseEvent W j
   let bot := (.initSeg ⟨j.val, by omega⟩, true) :: slotSlice W ⟨j.val, by omega⟩ 0 c₀.val
@@ -871,7 +877,7 @@ private lemma vertexLink_inr_initSeg_step {n : ℕ} (W : WiringDiagram n)
     rw [List.getLast_append_of_ne_nil _ htop_ne]
     simp only [top, List.getLast_map, List.getLast_reverse, List.head_cons, wiringRev_apply,
       Bool.not_true]
-  have hb' : b.1 = wiringRev W (.initSeg ⟨j.val + 1, by omega⟩, false) := by
+  have hb' : b.val = wiringRev W (.initSeg ⟨j.val + 1, by omega⟩, false) := by
     rw [wiringRev_apply, Bool.not_false]; exact hb
   exact (vertexLink_path_of_wrap W (.leftGap j) hneF hheadF hlastF hb' ha).map fun p ↦ p.reverse
 
@@ -879,28 +885,28 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
     (p : ↥(Set.range W.slope)) :
     ((wiringPolygonalComplex W).vertexLink (Sum.inr p)).Connected := by
   let C := wiringPolygonalComplex W
-  let k₀ : Fin (slopeFinset W).card := slopeIndex W p.1
-  have hk₀ : slopeFun W k₀ = p := slopeFun_slopeIndex W p.2
+  let k₀ : Fin (slopeFinset W).card := slopeIndex W p.val
+  have hk₀ : slopeFun W k₀ = p := slopeFun_slopeIndex W p.property
   let k₁ : Fin (slopeFinset W).card := (finRotate (slopeFinset W).card).symm k₀
   have hk₁ : slopeFun W (finRotate (slopeFinset W).card k₁) = p := by
     rw [Equiv.apply_symm_apply, hk₀]
   let a₀ : (C.vertexLink (Sum.inr p)).V := ⟨(.infSeg k₀, true), congrArg Sum.inr hk₀⟩
   refine (SerreGraph.connected_iff _).mpr
     ⟨⟨a₀⟩, SerreGraph.preconnected_of_forall_nonempty_path _ a₀ fun a ↦ ?_⟩
-  let SL : Finset (Fin n) := Finset.univ.filter (fun i ↦ W.slope i = p.1)
+  let SL : Finset (Fin n) := Finset.univ.filter (fun i ↦ W.slope i = p.val)
   have hSL_ne : SL.Nonempty := by
-    obtain ⟨i, hi⟩ := p.2; exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
+    obtain ⟨i, hi⟩ := p.property; exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
   let iMax := SL.max' hSL_ne
   let iMin := SL.min' hSL_ne
-  have hiMax_mem : W.slope iMax = p.1 := (Finset.mem_filter.mp (Finset.max'_mem SL hSL_ne)).2
-  have hiMin_mem : W.slope iMin = p.1 := (Finset.mem_filter.mp (Finset.min'_mem SL hSL_ne)).2
+  have hiMax_mem : W.slope iMax = p.val := (Finset.mem_filter.mp (Finset.max'_mem SL hSL_ne)).2
+  have hiMin_mem : W.slope iMin = p.val := (Finset.mem_filter.mp (Finset.min'_mem SL hSL_ne)).2
   have hiMax_path :
       let vMax : (C.vertexLink (Sum.inr p)).V :=
         ⟨(.initSeg iMax, true), congrArg Sum.inr (Subtype.ext hiMax_mem)⟩
       Nonempty ((C.vertexLink (Sum.inr p)).Path a₀ vMax) := by
     intro vMax
     by_cases him : iMax.val = n - 1
-    · have hp_last : p.1 = W.slope ⟨n - 1, by have := W.two_le; omega⟩ := by
+    · have hp_last : p.val = W.slope ⟨n - 1, by have := W.two_le; omega⟩ := by
         have h : iMax = ⟨n - 1, by have := W.two_le; omega⟩ := Fin.ext (by dsimp; omega)
         rw [← hiMax_mem, h]
       have hk_last : k₀ = ⟨(slopeFinset W).card - 1, by have := two_le_slopeCard W; omega⟩ := by
@@ -917,7 +923,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
           (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
           (wiringFaceDarts_topFace W)).trans ?_
         rw [List.getLast_append_singleton, infWrapDart_def, hk_last]
-      have ha₀ : a₀.1 = wiringRev W (.infSeg k₀, false) := by
+      have ha₀ : a₀.val = wiringRev W (.infSeg k₀, false) := by
         rw [wiringRev_apply, Bool.not_false]
       exact vertexLink_path_of_wrap W .topFace hneF hheadF hlastF ha₀ rfl
     · let j : Fin (n - 1) := ⟨iMax.val, by have := iMax.isLt; omega⟩
@@ -954,10 +960,10 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
         change (WiringGeomEdge.infSeg (slopeIndex W (W.slope ⟨j.val, by omega⟩)), false) = _
         have hj_eq : (⟨j.val, by omega⟩ : Fin n) = iMax := Fin.ext rfl
         rw [hj_eq, hiMax_mem]
-      have ha₀ : a₀.1 = wiringRev W (.infSeg k₀, false) := by
+      have ha₀ : a₀.val = wiringRev W (.infSeg k₀, false) := by
         rw [wiringRev_apply, Bool.not_false]
       exact vertexLink_path_of_wrap W (.leftGap j) hneF hheadF hlastF ha₀ rfl
-  have hinit_reach : ∀ (i : Fin n) (hi : W.slope i = p.1),
+  have hinit_reach : ∀ (i : Fin n) (hi : W.slope i = p.val),
       let v : (C.vertexLink (Sum.inr p)).V :=
         ⟨(.initSeg i, true), congrArg Sum.inr (Subtype.ext hi)⟩
       Nonempty ((C.vertexLink (Sum.inr p)).Path a₀ v) := by
@@ -967,7 +973,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hle
     have hwalk : ∀ (k : ℕ) (hk : i.val + k ≤ iMax.val),
         let u : Fin n := ⟨i.val + k, by omega⟩
-        have hu : W.slope u = p.1 := le_antisymm
+        have hu : W.slope u = p.val := le_antisymm
           (hi ▸ W.slope_antitone (Fin.le_def.mpr (Nat.le_add_right i.val k)))
           (hiMax_mem ▸ W.slope_antitone (Fin.le_def.mpr hk))
         let vu : (C.vertexLink (Sum.inr p)).V :=
@@ -980,7 +986,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
       | zero =>
         intro hk
         have hi0 : (⟨i.val + 0, by omega⟩ : Fin n) = i := Fin.ext rfl
-        have hu0 : W.slope ⟨i.val + 0, by omega⟩ = p.1 := le_antisymm
+        have hu0 : W.slope ⟨i.val + 0, by omega⟩ = p.val := le_antisymm
           (hi ▸ W.slope_antitone (Fin.le_def.mpr (Nat.le_add_right i.val 0)))
           (hiMax_mem ▸ W.slope_antitone (Fin.le_def.mpr hk))
         have hv : (⟨(.initSeg ⟨i.val + 0, by omega⟩, true),
@@ -993,25 +999,25 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
         intro hk
         have hk' : i.val + k ≤ iMax.val := by omega
         let uPrev : Fin n := ⟨i.val + k, by omega⟩
-        have huPrev : W.slope uPrev = p.1 := le_antisymm
+        have huPrev : W.slope uPrev = p.val := le_antisymm
           (hi ▸ W.slope_antitone (Fin.le_def.mpr (Nat.le_add_right i.val k)))
           (hiMax_mem ▸ W.slope_antitone (Fin.le_def.mpr hk'))
         let uNext : Fin n := ⟨i.val + (k + 1), by omega⟩
-        have huNext : W.slope uNext = p.1 := le_antisymm
+        have huNext : W.slope uNext = p.val := le_antisymm
           (hi ▸ W.slope_antitone (Fin.le_def.mpr (Nat.le_add_right i.val (k + 1))))
           (hiMax_mem ▸ W.slope_antitone (Fin.le_def.mpr hk))
         let j : Fin (n - 1) := ⟨i.val + k, by have := iMax.isLt; omega⟩
         obtain ⟨p1⟩ := ih hk'
         obtain ⟨p2⟩ := vertexLink_inr_initSeg_step W p j
-          (by change W.slope uPrev = p.1; exact huPrev)
-          (by change W.slope uNext = p.1; exact huNext)
+          (by change W.slope uPrev = p.val; exact huPrev)
+          (by change W.slope uNext = p.val; exact huNext)
           (a := ⟨(.initSeg uPrev, true), congrArg Sum.inr (Subtype.ext huPrev)⟩)
           (b := ⟨(.initSeg uNext, true), congrArg Sum.inr (Subtype.ext huNext)⟩) rfl rfl
         exact ⟨p1.comp p2⟩
     obtain ⟨p1⟩ := hiMax_path
     obtain ⟨p2⟩ := hwalk d hd.symm.le
     have hmax_eq : (⟨i.val + d, by omega⟩ : Fin n) = iMax := Fin.ext (by dsimp; omega)
-    have hud : W.slope ⟨i.val + d, by omega⟩ = p.1 := le_antisymm
+    have hud : W.slope ⟨i.val + d, by omega⟩ = p.val := le_antisymm
       (hi ▸ W.slope_antitone (Fin.le_def.mpr (Nat.le_add_right i.val d)))
       (hiMax_mem ▸ W.slope_antitone (Fin.le_def.mpr hd.symm.le))
     have hvi : (⟨(.initSeg iMax, true), congrArg Sum.inr (Subtype.ext hiMax_mem)⟩ :
@@ -1028,7 +1034,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
       ⟨(.initSeg iMin, true), congrArg Sum.inr (Subtype.ext hiMin_mem)⟩
     have hv_bridge : Nonempty ((C.vertexLink (Sum.inr p)).Path vMin v₁) := by
       by_cases him0 : iMin.val = 0
-      · have hp0 : p.1 = W.slope ⟨0, by have := W.two_le; omega⟩ := by
+      · have hp0 : p.val = W.slope ⟨0, by have := W.two_le; omega⟩ := by
           have h : iMin = ⟨0, by have := W.two_le; omega⟩ := Fin.ext (by dsimp; omega)
           rw [← hiMin_mem, h]
         have hk0_zero : k₀ = ⟨0, by have := two_le_slopeCard W; omega⟩ := by
@@ -1050,7 +1056,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
             List.reverse_cons, List.map_append, List.map_singleton, wiringRev_apply,
             Bool.not_true, List.append_assoc]
           rfl
-        have hvMin' : vMin.1 = wiringRev W (.initSeg iMin, false) := by
+        have hvMin' : vMin.val = wiringRev W (.initSeg iMin, false) := by
           rw [wiringRev_apply, Bool.not_false]
         exact vertexLink_path_of_adj W .bottomFace hface hvMin' rfl
       · let j : Fin (n - 1) := ⟨iMin.val - 1, by omega⟩
@@ -1066,25 +1072,25 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
           rw [Equiv.apply_symm_apply]
           change finRotate (slopeFinset W).card (slopeIndex W (W.slope ⟨j.val, by omega⟩)) = k₀
           let kL := slopeIndex W (W.slope ⟨j.val, by omega⟩)
-          have hp_succ : W.slope ⟨j.val + 1, by omega⟩ = p.1 := hj_succ ▸ hiMin_mem
-          have hlt_sl : p.1 < W.slope ⟨j.val, by omega⟩ :=
+          have hp_succ : W.slope ⟨j.val + 1, by omega⟩ = p.val := hj_succ ▸ hiMin_mem
+          have hlt_sl : p.val < W.slope ⟨j.val, by omega⟩ :=
             lt_of_le_of_ne (hp_succ ▸ W.slope_antitone (Fin.le_def.mpr (Nat.le_succ j.val)))
               (fun heq ↦ hne_s (heq.symm.trans hp_succ.symm))
-          have hlt_k : kL < k₀ := (slopeIndex_lt_iff W ⟨_, rfl⟩ p.2).mpr hlt_sl
+          have hlt_k : kL < k₀ := (slopeIndex_lt_iff W ⟨_, rfl⟩ p.property).mpr hlt_sl
           have hsucc : k₀.val = kL.val + 1 := by
             by_contra! hne
             have hgap : kL.val + 1 < k₀.val := by omega
             let km : Fin (slopeFinset W).card := ⟨kL.val + 1, by omega⟩
-            have hsm1 : (slopeFun W km).1 < W.slope ⟨j.val, by omega⟩ := by
-              have hs : (slopeFun W km).1 < (slopeFun W kL).1 :=
+            have hsm1 : (slopeFun W km).val < W.slope ⟨j.val, by omega⟩ := by
+              have hs : (slopeFun W km).val < (slopeFun W kL).val :=
                 slopeFun_strictAnti W (by dsimp [km]; exact Nat.lt_succ_self kL.val : kL < km)
               dsimp only [kL] at hs
               rwa [congrArg Subtype.val (slopeFun_slopeIndex W ⟨_, rfl⟩)] at hs
-            have hsm2 : p.1 < (slopeFun W km).1 := by
-              have hs : (slopeFun W k₀).1 < (slopeFun W km).1 :=
+            have hsm2 : p.val < (slopeFun W km).val := by
+              have hs : (slopeFun W k₀).val < (slopeFun W km).val :=
                 slopeFun_strictAnti W (Fin.lt_def.mpr hgap : km < k₀)
               rwa [congrArg Subtype.val hk₀] at hs
-            obtain ⟨u, hu⟩ := (slopeFun W km).2
+            obtain ⟨u, hu⟩ := (slopeFun W km).property
             rcases le_or_gt u.val j.val with huj | huj
             · have := W.slope_antitone (Fin.le_def.mpr huj : u ≤ ⟨j.val, by omega⟩)
               omega
@@ -1116,20 +1122,20 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
           rw [ite_eq_right_iff.mpr fun h ↦ absurd h hne_s, hk_rot, htop]
           simp only [List.append_assoc]
           rfl
-        have hvMin' : vMin.1 = wiringRev W (.initSeg iMin, false) := by
+        have hvMin' : vMin.val = wiringRev W (.initSeg iMin, false) := by
           rw [wiringRev_apply, Bool.not_false]
         exact vertexLink_path_of_adj W (.leftGap j) hface hvMin' rfl
     exact ⟨pInit.comp hv_bridge.some⟩
   let gSlope : Fin n → ℤ := fun q ↦ W.slope ((W.permAt W.numEvents).symm q)
-  let SR : Finset (Fin n) := Finset.univ.filter (fun q ↦ gSlope q = p.1)
+  let SR : Finset (Fin n) := Finset.univ.filter (fun q ↦ gSlope q = p.val)
   have hSR_ne : SR.Nonempty := by
-    obtain ⟨i, hi⟩ := p.2
+    obtain ⟨i, hi⟩ := p.property
     refine ⟨W.permAt W.numEvents i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
     dsimp [gSlope]; rw [Equiv.symm_apply_apply]; exact hi
   let qMin := SR.min' hSR_ne
   let qMax := SR.max' hSR_ne
-  have hqMin_mem : gSlope qMin = p.1 := (Finset.mem_filter.mp (Finset.min'_mem SR hSR_ne)).2
-  have hqMax_mem : gSlope qMax = p.1 := (Finset.mem_filter.mp (Finset.max'_mem SR hSR_ne)).2
+  have hqMin_mem : gSlope qMin = p.val := (Finset.mem_filter.mp (Finset.min'_mem SR hSR_ne)).2
+  have hqMax_mem : gSlope qMax = p.val := (Finset.mem_filter.mp (Finset.max'_mem SR hSR_ne)).2
   let lastOutRev : Fin n → WiringDart W := fun q ↦
     wiringRev W (slotOutDart W q (lastEvent W ((W.permAt W.numEvents).symm q)))
   have hperm_last : ∀ i : Fin n,
@@ -1154,7 +1160,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
       (Finset.le_max' T (lastEvent W i)
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, lastEvent_inEvent W i⟩)))
     rw [← htM_eq, hperm]
-  have hlast_src : ∀ q : Fin n, gSlope q = p.1 →
+  have hlast_src : ∀ q : Fin n, gSlope q = p.val →
       (wiringGraph W).src (lastOutRev q) = Sum.inr p := by
     intro q hq
     let i := (W.permAt W.numEvents).symm q
@@ -1174,7 +1180,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
     intro vMin
     by_cases hqm0 : qMin.val = 0
     · have hq0 : qMin = ⟨0, by have := W.two_le; omega⟩ := Fin.ext (by dsimp; omega)
-      have hp_last : p.1 = W.slope ⟨n - 1, by have := W.two_le; omega⟩ := by
+      have hp_last : p.val = W.slope ⟨n - 1, by have := W.two_le; omega⟩ := by
         rw [← hqMin_mem, hq0]
         exact slope_permAt_end_zero W
       have hk_last : k₀ = ⟨(slopeFinset W).card - 1, by have := two_le_slopeCard W; omega⟩ := by
@@ -1199,7 +1205,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
           (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
           (wiringFaceDarts_bottomFace W)).trans ?_
         rw [List.getLast_append_singleton, infWrapDart_def, hk_last]
-      have ha₀ : a₀.1 = wiringRev W (.infSeg k₀, false) := by
+      have ha₀ : a₀.val = wiringRev W (.infSeg k₀, false) := by
         rw [wiringRev_apply, Bool.not_false]
       exact vertexLink_path_of_wrap W .bottomFace hneF hheadF hlastF ha₀ rfl
     · let j : Fin (n - 1) := ⟨qMin.val - 1, by omega⟩
@@ -1230,7 +1236,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
         rw [hj_succ]
       have hk_bridge : slopeIndex W
           (W.slope ((W.permAt W.numEvents).symm ⟨j.val + 1, by omega⟩)) = k₀ := by
-        have hval : W.slope ((W.permAt W.numEvents).symm ⟨j.val + 1, by omega⟩) = p.1 :=
+        have hval : W.slope ((W.permAt W.numEvents).symm ⟨j.val + 1, by omega⟩) = p.val :=
           hj_succ ▸ hqMin_mem
         rw [hval]
       have hface : wiringFaceDarts W (.rightGap j) =
@@ -1244,13 +1250,13 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
           [(.infSeg k₀, false)] ++ slR.reverse.map (wiringRev W) = _
         rw [hslR, List.append_assoc]
         rfl
-      have ha₀ : a₀.1 = wiringRev W (.infSeg k₀, false) := by
+      have ha₀ : a₀.val = wiringRev W (.infSeg k₀, false) := by
         rw [wiringRev_apply, Bool.not_false]
       exact vertexLink_path_of_adj W (.rightGap j) hface ha₀ rfl
   have hlastOut_step : ∀ (j : Fin (n - 1)),
-      gSlope ⟨j.val, by omega⟩ = p.1 → gSlope ⟨j.val + 1, by omega⟩ = p.1 →
+      gSlope ⟨j.val, by omega⟩ = p.val → gSlope ⟨j.val + 1, by omega⟩ = p.val →
       ∀ {u v : (C.vertexLink (Sum.inr p)).V},
-        u.1 = lastOutRev ⟨j.val, by omega⟩ → v.1 = lastOutRev ⟨j.val + 1, by omega⟩ →
+        u.val = lastOutRev ⟨j.val, by omega⟩ → v.val = lastOutRev ⟨j.val + 1, by omega⟩ →
         Nonempty ((C.vertexLink (Sum.inr p)).Path u v) := by
     intro j hs1 hs2 u v hu hv
     have hsl : W.slope ((W.permAt W.numEvents).symm ⟨j.val, by omega⟩) =
@@ -1292,7 +1298,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
       conv_lhs => rw [hslL, hslR, List.append_assoc]
       rfl
     exact vertexLink_path_of_adj W (.rightGap j) hface hu hv
-  have hlastOut_reach : ∀ (q : Fin n) (hq : gSlope q = p.1),
+  have hlastOut_reach : ∀ (q : Fin n) (hq : gSlope q = p.val),
       let v : (C.vertexLink (Sum.inr p)).V := ⟨lastOutRev q, hlast_src q hq⟩
       Nonempty ((C.vertexLink (Sum.inr p)).Path a₀ v) := by
     intro q hq
@@ -1301,7 +1307,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hle
     have hwalk : ∀ (k : ℕ) (hk : qMin.val + k ≤ q.val),
         let u : Fin n := ⟨qMin.val + k, by omega⟩
-        have hu : gSlope u = p.1 := le_antisymm
+        have hu : gSlope u = p.val := le_antisymm
           (hq ▸ slope_permAt_end_mono W (Fin.le_def.mpr hk))
           (hqMin_mem ▸ slope_permAt_end_mono W (Fin.le_def.mpr (Nat.le_add_right _ _)))
         let vMin : (C.vertexLink (Sum.inr p)).V := ⟨lastOutRev qMin, hlast_src qMin hqMin_mem⟩
@@ -1312,7 +1318,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
       | zero =>
         intro hk
         have hq0 : (⟨qMin.val + 0, by omega⟩ : Fin n) = qMin := Fin.ext rfl
-        have hu0 : gSlope ⟨qMin.val + 0, by omega⟩ = p.1 := le_antisymm
+        have hu0 : gSlope ⟨qMin.val + 0, by omega⟩ = p.val := le_antisymm
           (hq ▸ slope_permAt_end_mono W (Fin.le_def.mpr hk))
           (hqMin_mem ▸ slope_permAt_end_mono W (Fin.le_def.mpr (Nat.le_add_right qMin.val 0)))
         have hv : (⟨lastOutRev ⟨qMin.val + 0, by omega⟩, hlast_src _ hu0⟩ :
@@ -1323,25 +1329,25 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
         intro hk
         have hk' : qMin.val + k ≤ q.val := by omega
         let uPrev : Fin n := ⟨qMin.val + k, by omega⟩
-        have huPrev : gSlope uPrev = p.1 := le_antisymm
+        have huPrev : gSlope uPrev = p.val := le_antisymm
           (hq ▸ slope_permAt_end_mono W (Fin.le_def.mpr hk'))
           (hqMin_mem ▸ slope_permAt_end_mono W (Fin.le_def.mpr (Nat.le_add_right _ _)))
         let uNext : Fin n := ⟨qMin.val + (k + 1), by omega⟩
-        have huNext : gSlope uNext = p.1 := le_antisymm
+        have huNext : gSlope uNext = p.val := le_antisymm
           (hq ▸ slope_permAt_end_mono W (Fin.le_def.mpr hk))
           (hqMin_mem ▸ slope_permAt_end_mono W (Fin.le_def.mpr (Nat.le_add_right _ _)))
         let j : Fin (n - 1) := ⟨qMin.val + k, by have := q.isLt; omega⟩
         obtain ⟨p1⟩ := ih hk'
         obtain ⟨p2⟩ := hlastOut_step j
-          (by change gSlope uPrev = p.1; exact huPrev)
-          (by change gSlope uNext = p.1; exact huNext)
+          (by change gSlope uPrev = p.val; exact huPrev)
+          (by change gSlope uNext = p.val; exact huNext)
           (u := ⟨lastOutRev uPrev, hlast_src uPrev huPrev⟩)
           (v := ⟨lastOutRev uNext, hlast_src uNext huNext⟩) rfl rfl
         exact ⟨p1.comp p2⟩
     obtain ⟨p1⟩ := hqMin_reach
     obtain ⟨p2⟩ := hwalk d hd.symm.le
     have hq_eq : (⟨qMin.val + d, by omega⟩ : Fin n) = q := Fin.ext (by dsimp; omega)
-    have hud : gSlope ⟨qMin.val + d, by omega⟩ = p.1 := le_antisymm
+    have hud : gSlope ⟨qMin.val + d, by omega⟩ = p.val := le_antisymm
       (hq ▸ slope_permAt_end_mono W (Fin.le_def.mpr hd.symm.le))
       (hqMin_mem ▸ slope_permAt_end_mono W (Fin.le_def.mpr (Nat.le_add_right qMin.val d)))
     have hvu : (⟨lastOutRev q, hlast_src q hq⟩ : (C.vertexLink (Sum.inr p)).V) =
@@ -1374,7 +1380,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
     · change wiringSegTgt W (.initSeg i) = Sum.inr p at hg'; cases hg'
     · change wiringSegSrc W (.initSeg i) = Sum.inr p at hg'
       rw [wiringSegSrc_initSeg] at hg'
-      have hi_sl : W.slope i = p.1 := congrArg Subtype.val (Sum.inr.inj hg')
+      have hi_sl : W.slope i = p.val := congrArg Subtype.val (Sum.inr.inj hg')
       exact hinit_reach i hi_sl
   | eventSeg t i hi =>
     cases b
@@ -1389,7 +1395,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
             rw [hnx]
           rw [this] at hg'; cases hg'
       have ht_last : t = lastEvent W i := (nextAfter_eq_none_iff_eq_lastEvent W hi).mp hnone
-      have hi_sl : W.slope i = p.1 := by
+      have hi_sl : W.slope i = p.val := by
         have h : wiringSegTgt W (.eventSeg t i hi) = Sum.inr ⟨W.slope i, ⟨i, rfl⟩⟩ := by
           change (match nextAfter W t (W.permAt (t.val + 1) i) with
             | some u => Sum.inl u | none => _) = _
@@ -1397,7 +1403,7 @@ private lemma vertexLink_inr_connected {n : ℕ} (W : WiringDiagram n)
         rw [h] at hg'
         exact congrArg Subtype.val (Sum.inr.inj hg')
       let q := W.permAt W.numEvents i
-      have hq_sl : gSlope q = p.1 := by
+      have hq_sl : gSlope q = p.val := by
         dsimp [gSlope, q]; rw [Equiv.symm_apply_apply]; exact hi_sl
       have hq_mem : lastEvent W i ∈ slotEvents W q := by
         dsimp [q]; exact lastEvent_mem_slotEvents W i

@@ -6,7 +6,8 @@ public import TauCeti.Topology.ComplexProjectiveSpace.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.AlgebraicTopology.Cellular.Comparison
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Basic
-import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology
+import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Basic
+import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Ring
 import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
@@ -51,16 +52,16 @@ local notation3 "ℤₘ" => ModuleCat.of ℤ ℤ
 private abbrev CP (n : ℕ) := TauCeti.ComplexProjectiveSpace n
 
 private lemma cp1_sphere_norm_sq (u : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    ‖u.1 0‖ ^ 2 + ‖u.1 1‖ ^ 2 = 1 := by
-  have hu : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
-  have hsq : ‖u.1‖ ^ 2 = 1 := by rw [hu]; norm_num
+    ‖u.val 0‖ ^ 2 + ‖u.val 1‖ ^ 2 = 1 := by
+  have hu : ‖u.val‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
+  have hsq : ‖u.val‖ ^ 2 = 1 := by rw [hu]; norm_num
   rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two] at hsq
   simpa using hsq
 
 private lemma cp3_sphere_norm_sq (z : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1) :
-    ‖z.1 0‖ ^ 2 + ‖z.1 1‖ ^ 2 + ‖z.1 2‖ ^ 2 + ‖z.1 3‖ ^ 2 = 1 := by
-  have hz : ‖z.1‖ = 1 := mem_sphere_zero_iff_norm.mp z.2
-  have hsq : ‖z.1‖ ^ 2 = 1 := by rw [hz]; norm_num
+    ‖z.val 0‖ ^ 2 + ‖z.val 1‖ ^ 2 + ‖z.val 2‖ ^ 2 + ‖z.val 3‖ ^ 2 = 1 := by
+  have hz : ‖z.val‖ = 1 := mem_sphere_zero_iff_norm.mp z.property
+  have hsq : ‖z.val‖ ^ 2 = 1 := by rw [hz]; norm_num
   rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_four] at hsq
   simpa [add_assoc] using hsq
 
@@ -68,10 +69,10 @@ private noncomputable def quadricSegreVec
     (u v : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) : EuclideanSpace ℂ (Fin 4) :=
   WithLp.toLp 2 fun j : Fin 4 ↦
     match j with
-    | 0 => u.1 0 * v.1 0
-    | 1 => u.1 0 * v.1 1
-    | 2 => u.1 1 * v.1 0
-    | 3 => u.1 1 * v.1 1
+    | 0 => u.val 0 * v.val 0
+    | 1 => u.val 0 * v.val 1
+    | 2 => u.val 1 * v.val 0
+    | 3 => u.val 1 * v.val 1
 
 private lemma norm_quadricSegreVec (u v : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
     ‖quadricSegreVec u v‖ = 1 := by
@@ -93,17 +94,17 @@ private lemma continuous_quadricSegreSphere :
         Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ quadricSegreSphere p.1 p.2) := by
   refine Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun j ↦ ?_)) _
   have hc0 : Continuous fun p : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ×
-      Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ p.1.1 0 :=
-    (PiLp.continuous_apply 2 _ 0).comp (continuous_subtype_val.comp continuous_fst)
+      Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ p.1.val 0 :=
+    (PiLp.continuous_apply 2 _ 0).comp (continuous_subtypeVal.comp continuous_fst)
   have hc1 : Continuous fun p : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ×
-      Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ p.1.1 1 :=
-    (PiLp.continuous_apply 2 _ 1).comp (continuous_subtype_val.comp continuous_fst)
+      Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ p.1.val 1 :=
+    (PiLp.continuous_apply 2 _ 1).comp (continuous_subtypeVal.comp continuous_fst)
   have hd0 : Continuous fun p : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ×
-      Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ p.2.1 0 :=
-    (PiLp.continuous_apply 2 _ 0).comp (continuous_subtype_val.comp continuous_snd)
+      Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ p.2.val 0 :=
+    (PiLp.continuous_apply 2 _ 0).comp (continuous_subtypeVal.comp continuous_snd)
   have hd1 : Continuous fun p : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ×
-      Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ p.2.1 1 :=
-    (PiLp.continuous_apply 2 _ 1).comp (continuous_subtype_val.comp continuous_snd)
+      Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ p.2.val 1 :=
+    (PiLp.continuous_apply 2 _ 1).comp (continuous_subtypeVal.comp continuous_snd)
   fin_cases j <;> dsimp [quadricSegreVec] <;> fun_prop
 
 private lemma quadricSegreSphere_smul_left (c : Metric.sphere (0 : ℂ) 1)
@@ -168,39 +169,39 @@ private lemma quadricSegreFun_injective : Function.Injective quadricSegreFun := 
   obtain ⟨v₂, rfl⟩ := ComplexProjectiveSpace.mk_surjective 1 q₂
   rw [quadricSegreFun_mk, quadricSegreFun_mk, ComplexProjectiveSpace.mk_eq_mk_iff 3] at heq
   obtain ⟨c, hc⟩ := heq
-  have h00 : c.1 * (u₂.1 0 * v₂.1 0) = u₁.1 0 * v₁.1 0 := by
+  have h00 : c.val * (u₂.val 0 * v₂.val 0) = u₁.val 0 * v₁.val 0 := by
     simpa [quadricSegreSphere, quadricSegreVec, Sphere.coe_sphere_smul] using
-      congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.1 0) hc
-  have h01 : c.1 * (u₂.1 0 * v₂.1 1) = u₁.1 0 * v₁.1 1 := by
+      congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.val 0) hc
+  have h01 : c.val * (u₂.val 0 * v₂.val 1) = u₁.val 0 * v₁.val 1 := by
     simpa [quadricSegreSphere, quadricSegreVec, Sphere.coe_sphere_smul] using
-      congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.1 1) hc
-  have h10 : c.1 * (u₂.1 1 * v₂.1 0) = u₁.1 1 * v₁.1 0 := by
+      congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.val 1) hc
+  have h10 : c.val * (u₂.val 1 * v₂.val 0) = u₁.val 1 * v₁.val 0 := by
     simpa [quadricSegreSphere, quadricSegreVec, Sphere.coe_sphere_smul] using
-      congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.1 2) hc
-  have h11 : c.1 * (u₂.1 1 * v₂.1 1) = u₁.1 1 * v₁.1 1 := by
+      congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.val 2) hc
+  have h11 : c.val * (u₂.val 1 * v₂.val 1) = u₁.val 1 * v₁.val 1 := by
     simpa [quadricSegreSphere, quadricSegreVec, Sphere.coe_sphere_smul] using
-      congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.1 3) hc
-  have hu₁ : u₁.1 0 ≠ 0 ∨ u₁.1 1 ≠ 0 := by
+      congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.val 3) hc
+  have hu₁ : u₁.val 0 ≠ 0 ∨ u₁.val 1 ≠ 0 := by
     by_contra h
     push Not at h
     have hsq := cp1_sphere_norm_sq u₁
     simp [h.1, h.2] at hsq
-  have hv₁ : v₁.1 0 ≠ 0 ∨ v₁.1 1 ≠ 0 := by
+  have hv₁ : v₁.val 0 ≠ 0 ∨ v₁.val 1 ≠ 0 := by
     by_contra h
     push Not at h
     have hsq := cp1_sphere_norm_sq v₁
     simp [h.1, h.2] at hsq
   have hmk_u : ComplexProjectiveSpace.mk 1 u₁ = ComplexProjectiveSpace.mk 1 u₂ := by
     rw [ComplexProjectiveSpace.mk_eq_mk_iff 1]
-    have hex : ∃ α : ℂ, α • u₂.1 = u₁.1 := by
+    have hex : ∃ α : ℂ, α • u₂.val = u₁.val := by
       rcases hv₁ with hv0 | hv1
-      · refine ⟨c.1 * v₂.1 0 / v₁.1 0, ?_⟩
+      · refine ⟨c.val * v₂.val 0 / v₁.val 0, ?_⟩
         ext i; fin_cases i
         · simp only [Fin.zero_eta, PiLp.smul_apply, smul_eq_mul]
           field_simp [hv0]; linear_combination h00
         · simp only [Fin.mk_one, PiLp.smul_apply, smul_eq_mul]
           field_simp [hv0]; linear_combination h10
-      · refine ⟨c.1 * v₂.1 1 / v₁.1 1, ?_⟩
+      · refine ⟨c.val * v₂.val 1 / v₁.val 1, ?_⟩
         ext i; fin_cases i
         · simp only [Fin.zero_eta, PiLp.smul_apply, smul_eq_mul]
           field_simp [hv1]; linear_combination h01
@@ -208,22 +209,23 @@ private lemma quadricSegreFun_injective : Function.Injective quadricSegreFun := 
           field_simp [hv1]; linear_combination h11
     obtain ⟨α, hα⟩ := hex
     have hnorm : ‖α‖ = 1 := by
-      have h1 : ‖α • u₂.1‖ = ‖u₁.1‖ := congrArg norm hα
-      rw [norm_smul, mem_sphere_zero_iff_norm.mp u₂.2, mem_sphere_zero_iff_norm.mp u₁.2,
+      have h1 : ‖α • u₂.val‖ = ‖u₁.val‖ := congrArg norm hα
+      rw [norm_smul, mem_sphere_zero_iff_norm.mp u₂.property,
+        mem_sphere_zero_iff_norm.mp u₁.property,
         mul_one] at h1
       exact h1
     exact ⟨⟨α, mem_sphere_zero_iff_norm.mpr hnorm⟩, Subtype.ext hα⟩
   have hmk_v : ComplexProjectiveSpace.mk 1 v₁ = ComplexProjectiveSpace.mk 1 v₂ := by
     rw [ComplexProjectiveSpace.mk_eq_mk_iff 1]
-    have hex : ∃ β : ℂ, β • v₂.1 = v₁.1 := by
+    have hex : ∃ β : ℂ, β • v₂.val = v₁.val := by
       rcases hu₁ with hu0 | hu1
-      · refine ⟨c.1 * u₂.1 0 / u₁.1 0, ?_⟩
+      · refine ⟨c.val * u₂.val 0 / u₁.val 0, ?_⟩
         ext j; fin_cases j
         · simp only [Fin.zero_eta, PiLp.smul_apply, smul_eq_mul]
           field_simp [hu0]; linear_combination h00
         · simp only [Fin.mk_one, PiLp.smul_apply, smul_eq_mul]
           field_simp [hu0]; linear_combination h01
-      · refine ⟨c.1 * u₂.1 1 / u₁.1 1, ?_⟩
+      · refine ⟨c.val * u₂.val 1 / u₁.val 1, ?_⟩
         ext j; fin_cases j
         · simp only [Fin.zero_eta, PiLp.smul_apply, smul_eq_mul]
           field_simp [hu1]; linear_combination h10
@@ -231,8 +233,9 @@ private lemma quadricSegreFun_injective : Function.Injective quadricSegreFun := 
           field_simp [hu1]; linear_combination h11
     obtain ⟨β, hβ⟩ := hex
     have hnorm : ‖β‖ = 1 := by
-      have h1 : ‖β • v₂.1‖ = ‖v₁.1‖ := congrArg norm hβ
-      rw [norm_smul, mem_sphere_zero_iff_norm.mp v₂.2, mem_sphere_zero_iff_norm.mp v₁.2,
+      have h1 : ‖β • v₂.val‖ = ‖v₁.val‖ := congrArg norm hβ
+      rw [norm_smul, mem_sphere_zero_iff_norm.mp v₂.property,
+        mem_sphere_zero_iff_norm.mp v₁.property,
         mul_one] at h1
       exact h1
     exact ⟨⟨β, mem_sphere_zero_iff_norm.mpr hnorm⟩, Subtype.ext hβ⟩
@@ -252,7 +255,7 @@ theorem isProperMap_quadricSegreEmbedding :
 `{[z₀ : z₁ : z₂ : z₃] ∈ ℂℙ³ | z₀ z₃ = z₁ z₂}`. -/
 theorem range_quadricSegreEmbedding (z : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1) :
     ComplexProjectiveSpace.mk 3 z ∈ Set.range quadricSegreEmbedding ↔
-      z.1 0 * z.1 3 = z.1 1 * z.1 2 := by
+      z.val 0 * z.val 3 = z.val 1 * z.val 2 := by
   constructor
   · rintro ⟨⟨p, q⟩, hpq⟩
     obtain ⟨u, rfl⟩ := ComplexProjectiveSpace.mk_surjective 1 p
@@ -260,32 +263,32 @@ theorem range_quadricSegreEmbedding (z : Metric.sphere (0 : EuclideanSpace ℂ (
     change quadricSegreFun _ = _ at hpq
     rw [quadricSegreFun_mk, ComplexProjectiveSpace.mk_eq_mk_iff 3] at hpq
     obtain ⟨c, hc⟩ := hpq
-    have hc0 : c.1 * z.1 0 = u.1 0 * v.1 0 := by
+    have hc0 : c.val * z.val 0 = u.val 0 * v.val 0 := by
       simpa [quadricSegreSphere, quadricSegreVec, Sphere.coe_sphere_smul] using
-        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.1 0) hc
-    have hc1 : c.1 * z.1 1 = u.1 0 * v.1 1 := by
+        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.val 0) hc
+    have hc1 : c.val * z.val 1 = u.val 0 * v.val 1 := by
       simpa [quadricSegreSphere, quadricSegreVec, Sphere.coe_sphere_smul] using
-        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.1 1) hc
-    have hc2 : c.1 * z.1 2 = u.1 1 * v.1 0 := by
+        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.val 1) hc
+    have hc2 : c.val * z.val 2 = u.val 1 * v.val 0 := by
       simpa [quadricSegreSphere, quadricSegreVec, Sphere.coe_sphere_smul] using
-        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.1 2) hc
-    have hc3 : c.1 * z.1 3 = u.1 1 * v.1 1 := by
+        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.val 2) hc
+    have hc3 : c.val * z.val 3 = u.val 1 * v.val 1 := by
       simpa [quadricSegreSphere, quadricSegreVec, Sphere.coe_sphere_smul] using
-        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.1 3) hc
-    have hcne : c.1 ≠ 0 := by
+        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.val 3) hc
+    have hcne : c.val ≠ 0 := by
       intro h0
-      have h1 : ‖c.1‖ = 1 := mem_sphere_zero_iff_norm.mp c.2
+      have h1 : ‖c.val‖ = 1 := mem_sphere_zero_iff_norm.mp c.property
       simp [h0] at h1
-    have hmul : c.1 * c.1 * (z.1 0 * z.1 3) = c.1 * c.1 * (z.1 1 * z.1 2) := by
-      calc c.1 * c.1 * (z.1 0 * z.1 3) = (c.1 * z.1 0) * (c.1 * z.1 3) := by ring
-        _ = (u.1 0 * v.1 0) * (u.1 1 * v.1 1) := by rw [hc0, hc3]
-        _ = (u.1 0 * v.1 1) * (u.1 1 * v.1 0) := by ring
-        _ = (c.1 * z.1 1) * (c.1 * z.1 2) := by rw [hc1, hc2]
-        _ = c.1 * c.1 * (z.1 1 * z.1 2) := by ring
+    have hmul : c.val * c.val * (z.val 0 * z.val 3) = c.val * c.val * (z.val 1 * z.val 2) := by
+      calc c.val * c.val * (z.val 0 * z.val 3) = (c.val * z.val 0) * (c.val * z.val 3) := by ring
+        _ = (u.val 0 * v.val 0) * (u.val 1 * v.val 1) := by rw [hc0, hc3]
+        _ = (u.val 0 * v.val 1) * (u.val 1 * v.val 0) := by ring
+        _ = (c.val * z.val 1) * (c.val * z.val 2) := by rw [hc1, hc2]
+        _ = c.val * c.val * (z.val 1 * z.val 2) := by ring
     exact mul_left_cancel₀ (mul_ne_zero hcne hcne) hmul
   · intro hquad
     have hsq := cp3_sphere_norm_sq z
-    by_cases h01 : z.1 0 = 0 ∧ z.1 1 = 0
+    by_cases h01 : z.val 0 = 0 ∧ z.val 1 = 0
     · let u : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 :=
         ⟨WithLp.toLp 2 ![0, 1], by
           rw [mem_sphere_zero_iff_norm]
@@ -293,33 +296,33 @@ theorem range_quadricSegreEmbedding (z : Metric.sphere (0 : EuclideanSpace ℂ (
             rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]; norm_num
           nlinarith [norm_nonneg (WithLp.toLp 2 ![0, 1] : EuclideanSpace ℂ (Fin 2))]⟩
       let v : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 :=
-        ⟨WithLp.toLp 2 ![z.1 2, z.1 3], by
+        ⟨WithLp.toLp 2 ![z.val 2, z.val 3], by
           rw [mem_sphere_zero_iff_norm]
-          have h : ‖(WithLp.toLp 2 ![z.1 2, z.1 3] : EuclideanSpace ℂ (Fin 2))‖ ^ 2 = 1 := by
+          have h : ‖(WithLp.toLp 2 ![z.val 2, z.val 3] : EuclideanSpace ℂ (Fin 2))‖ ^ 2 = 1 := by
             rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
             simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
             simp only [h01.1, h01.2, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
               zero_pow, add_zero, zero_add] at hsq
             exact hsq
-          nlinarith [norm_nonneg (WithLp.toLp 2 ![z.1 2, z.1 3] : EuclideanSpace ℂ (Fin 2))]⟩
+          nlinarith [norm_nonneg (WithLp.toLp 2 ![z.val 2, z.val 3] : EuclideanSpace ℂ (Fin 2))]⟩
       refine ⟨(ComplexProjectiveSpace.mk 1 u, ComplexProjectiveSpace.mk 1 v), ?_⟩
       change quadricSegreFun _ = _
       rw [quadricSegreFun_mk]
       congr 1
       ext j
       fin_cases j <;> simp [quadricSegreSphere, quadricSegreVec, u, v, h01.1, h01.2]
-    · set r : ℝ := Real.sqrt (‖z.1 0‖ ^ 2 + ‖z.1 1‖ ^ 2)
-      have hr2_pos : 0 < ‖z.1 0‖ ^ 2 + ‖z.1 1‖ ^ 2 := by
+    · set r : ℝ := Real.sqrt (‖z.val 0‖ ^ 2 + ‖z.val 1‖ ^ 2)
+      have hr2_pos : 0 < ‖z.val 0‖ ^ 2 + ‖z.val 1‖ ^ 2 := by
         by_contra hle
         push Not at hle
-        have h0 : ‖z.1 0‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖z.1 0‖, sq_nonneg ‖z.1 1‖]
-        have h1 : ‖z.1 1‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖z.1 0‖, sq_nonneg ‖z.1 1‖]
+        have h0 : ‖z.val 0‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖z.val 0‖, sq_nonneg ‖z.val 1‖]
+        have h1 : ‖z.val 1‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖z.val 0‖, sq_nonneg ‖z.val 1‖]
         exact h01 ⟨norm_eq_zero.mp (sq_eq_zero_iff.mp h0),
           norm_eq_zero.mp (sq_eq_zero_iff.mp h1)⟩
       have hr_pos : 0 < r := Real.sqrt_pos.mpr hr2_pos
-      have hr_sq : r ^ 2 = ‖z.1 0‖ ^ 2 + ‖z.1 1‖ ^ 2 := Real.sq_sqrt hr2_pos.le
+      have hr_sq : r ^ 2 = ‖z.val 0‖ ^ 2 + ‖z.val 1‖ ^ 2 := Real.sq_sqrt hr2_pos.le
       have hr_ne : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr_pos.ne'
-      let vVec : EuclideanSpace ℂ (Fin 2) := WithLp.toLp 2 ![z.1 0 / r, z.1 1 / r]
+      let vVec : EuclideanSpace ℂ (Fin 2) := WithLp.toLp 2 ![z.val 0 / r, z.val 1 / r]
       let v : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 :=
         ⟨vVec, by
           rw [mem_sphere_zero_iff_norm]
@@ -329,26 +332,26 @@ theorem range_quadricSegreEmbedding (z : Metric.sphere (0 : EuclideanSpace ℂ (
               Complex.norm_real, Real.norm_of_nonneg hr_pos.le, div_pow]
             rw [← add_div, ← hr_sq, div_self (pow_ne_zero 2 hr_pos.ne')]
           nlinarith [norm_nonneg vVec]⟩
-      have hlam : ∃ lam : ℂ, lam * (z.1 0 / r) = z.1 2 ∧ lam * (z.1 1 / r) = z.1 3 := by
-        by_cases hz0 : z.1 0 ≠ 0
-        · refine ⟨(r : ℂ) * z.1 2 / z.1 0, ?_, ?_⟩
+      have hlam : ∃ lam : ℂ, lam * (z.val 0 / r) = z.val 2 ∧ lam * (z.val 1 / r) = z.val 3 := by
+        by_cases hz0 : z.val 0 ≠ 0
+        · refine ⟨(r : ℂ) * z.val 2 / z.val 0, ?_, ?_⟩
           · field_simp [hz0, hr_ne]
           · field_simp [hz0, hr_ne]
             linear_combination -hquad
         · push Not at hz0
-          have hz1 : z.1 1 ≠ 0 := fun h ↦ h01 ⟨hz0, h⟩
-          have hz2 : z.1 2 = 0 := by
-            have : z.1 1 * z.1 2 = 0 := by simpa [hz0] using hquad.symm
+          have hz1 : z.val 1 ≠ 0 := fun h ↦ h01 ⟨hz0, h⟩
+          have hz2 : z.val 2 = 0 := by
+            have : z.val 1 * z.val 2 = 0 := by simpa [hz0] using hquad.symm
             exact (mul_eq_zero.mp this).resolve_left hz1
-          refine ⟨(r : ℂ) * z.1 3 / z.1 1, ?_, ?_⟩
+          refine ⟨(r : ℂ) * z.val 3 / z.val 1, ?_, ?_⟩
           · simp [hz0, hz2]
           · field_simp [hz1, hr_ne]
       obtain ⟨lam, hlam0, hlam1⟩ := hlam
-      have hlam_norm : ‖lam‖ ^ 2 = ‖z.1 2‖ ^ 2 + ‖z.1 3‖ ^ 2 := by
+      have hlam_norm : ‖lam‖ ^ 2 = ‖z.val 2‖ ^ 2 + ‖z.val 3‖ ^ 2 := by
         have hvsq := cp1_sphere_norm_sq v
-        have h0 : ‖z.1 2‖ ^ 2 = ‖lam‖ ^ 2 * ‖z.1 0 / r‖ ^ 2 := by
+        have h0 : ‖z.val 2‖ ^ 2 = ‖lam‖ ^ 2 * ‖z.val 0 / r‖ ^ 2 := by
           rw [← hlam0, norm_mul, mul_pow]
-        have h1 : ‖z.1 3‖ ^ 2 = ‖lam‖ ^ 2 * ‖z.1 1 / r‖ ^ 2 := by
+        have h1 : ‖z.val 3‖ ^ 2 = ‖lam‖ ^ 2 * ‖z.val 1 / r‖ ^ 2 := by
           rw [← hlam1, norm_mul, mul_pow]
         simp only [v, vVec, Matrix.cons_val_zero, Matrix.cons_val_one] at hvsq
         nlinarith
@@ -536,17 +539,18 @@ private lemma compactSupportCohomologyIsoOfCompactSpace_naturality {X Y : TopCat
           ℤₘ ℤ ℤₘ k ≫
         TopCat.singularCohomologyMap (R := ℤₘ) (k := ℤ) (M := ℤₘ) f k := by
     rw [TopCat.compactSupportCohomologyι_compactSupportCohomologyMap_assoc]
-    have hcomap : TopologicalSpace.Compacts.comap f hf ⊤ = ⊤ := by ext x; simp
+    have hcomap : TopologicalSpace.Compacts.properPreimage hf ⊤ = ⊤ := by ext x; simp
     have hX : TopCat.compactSupportCohomologyι (R := ℤₘ) (k := ℤ) (M := ℤₘ) k
-          (TopologicalSpace.Compacts.comap f hf ⊤) ≫
+          (TopologicalSpace.Compacts.properPreimage hf ⊤) ≫
           (X.compactSupportCohomologyIsoOfCompactSpace (R := ℤₘ) (k := ℤ) (M := ℤₘ) k).hom =
-        (TopPair.ofSubset ((TopologicalSpace.Compacts.comap f hf ⊤ : Set X)ᶜ)).singularCohomologyπ
+        (TopPair.ofSubset
+            ((TopologicalSpace.Compacts.properPreimage hf ⊤ : Set X)ᶜ)).singularCohomologyπ
           ℤₘ ℤ ℤₘ k := by
       rw [hcomap]
       exact TopCat.compactSupportCohomologyι_compactSupportCohomologyIsoOfCompactSpace_hom k
     rw [hX]
     have hnat := (TopPair.singularCohomologyπ_naturality (R := ℤₘ) (k := ℤ) (M := ℤₘ)
-      (TopPair.ofSubsetMap f (TopCat.mapsTo_compl_compacts_comap f hf ⊤)) k).symm
+      (TopPair.ofSubsetMap f (TopCat.mapsTo_compl_compacts_properPreimage f hf ⊤)) k).symm
     rw [TopPair.ofSubsetMap_fst] at hnat
     exact hnat
   have h2 :
@@ -560,7 +564,6 @@ private lemma compactSupportCohomologyIsoOfCompactSpace_naturality {X Y : TopCat
       ιY ≫ ((Y.compactSupportCohomologyIsoOfCompactSpace (R := ℤₘ) (k := ℤ) (M := ℤₘ) k).hom ≫
         TopCat.singularCohomologyMap (R := ℤₘ) (k := ℤ) (M := ℤₘ) f k) := by
     rw [h1, ← Category.assoc, h2]
-    rfl
   have h3 := (cancel_epi ιY).mp h1'
   rw [h3, Iso.inv_hom_id_assoc]
 
@@ -667,9 +670,9 @@ private noncomputable def rulingHomotopyVec (t : unitInterval)
     (u : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) : EuclideanSpace ℂ (Fin 4) :=
   WithLp.toLp 2 fun j : Fin 4 ↦
     match j with
-    | 0 => u.1 0
-    | 1 => (Real.sin (Real.pi / 2 * (t : ℝ)) : ℂ) * u.1 1
-    | 2 => (Real.cos (Real.pi / 2 * (t : ℝ)) : ℂ) * u.1 1
+    | 0 => u.val 0
+    | 1 => (Real.sin (Real.pi / 2 * (t : ℝ)) : ℂ) * u.val 1
+    | 2 => (Real.cos (Real.pi / 2 * (t : ℝ)) : ℂ) * u.val 1
     | 3 => 0
 
 private lemma norm_rulingHomotopyVec (t : unitInterval)
@@ -722,11 +725,11 @@ private lemma homotopic_quadricRuling₁_quadricRuling₂ :
     refine (ComplexProjectiveSpace.continuous_mk 3).comp
       (Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun j ↦ ?_)) _)
     have ht : Continuous fun p : unitInterval × Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦
-        (p.1 : ℝ) := continuous_subtype_val.comp continuous_fst
+        (p.1 : ℝ) := continuous_subtypeVal.comp continuous_fst
     have hu0 : Continuous fun p : unitInterval × Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦
-        p.2.1 0 := (PiLp.continuous_apply 2 _ 0).comp (continuous_subtype_val.comp continuous_snd)
+        p.2.val 0 := (PiLp.continuous_apply 2 _ 0).comp (continuous_subtypeVal.comp continuous_snd)
     have hu1 : Continuous fun p : unitInterval × Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦
-        p.2.1 1 := (PiLp.continuous_apply 2 _ 1).comp (continuous_subtype_val.comp continuous_snd)
+        p.2.val 1 := (PiLp.continuous_apply 2 _ 1).comp (continuous_subtypeVal.comp continuous_snd)
     fin_cases j <;> dsimp [rulingHomotopySphere, rulingHomotopyVec] <;> fun_prop
   refine ⟨⟨⟨Hfun, hHcont⟩, fun x ↦ ?_, fun x ↦ ?_⟩⟩
   · obtain ⟨u, rfl⟩ := ComplexProjectiveSpace.mk_surjective 1 x
@@ -757,7 +760,7 @@ private lemma range_ruling₂_segre_eq_skeleton :
   obtain ⟨z, rfl⟩ := ComplexProjectiveSpace.mk_surjective 3 y
   have hskel : ComplexProjectiveSpace.mk 3 z ∈
       (Topology.RelCWComplex.skeletonLT (Set.univ : Set (CP 3))
-        ((3 + 1 : ℕ) : ℕ∞) : Set (CP 3)) ↔ z.1 2 = 0 ∧ z.1 3 = 0 := by
+        ((3 + 1 : ℕ) : ℕ∞) : Set (CP 3)) ↔ z.val 2 = 0 ∧ z.val 3 = 0 := by
     rw [← Topology.CWComplex.iUnion_openCell_eq_skeletonLT]
     simp only [Set.mem_iUnion]
     constructor
@@ -785,8 +788,8 @@ private lemma range_ruling₂_segre_eq_skeleton :
           rw [ComplexProjectiveSpace.nat_card_cell_cwComplex]; decide
         exact ((Finite.card_eq_zero_iff.mp hcard).false c).elim
     · rintro ⟨hz2, hz3⟩
-      by_cases hz1 : z.1 1 = 0
-      · have hz0 : z.1 0 ≠ 0 := by
+      by_cases hz1 : z.val 1 = 0
+      · have hz0 : z.val 0 ≠ 0 := by
           intro h0
           have hsq := cp3_sphere_norm_sq z
           simp [h0, hz1, hz2, hz3] at hsq
@@ -824,29 +827,29 @@ private lemma range_ruling₂_segre_eq_skeleton :
       ComplexProjectiveSpace.mk 3 z at hx
     rw [cp1Base, quadricSegreFun_mk] at hx
     obtain ⟨c, hc⟩ := (ComplexProjectiveSpace.mk_eq_mk_iff 3 _ _).mp hx
-    have hcne : c.1 ≠ 0 := by
+    have hcne : c.val ≠ 0 := by
       intro h0
-      have h1 : ‖c.1‖ = 1 := mem_sphere_zero_iff_norm.mp c.2
+      have h1 : ‖c.val‖ = 1 := mem_sphere_zero_iff_norm.mp c.property
       simp [h0] at h1
-    have h2 : c.1 * z.1 2 = 0 := by
+    have h2 : c.val * z.val 2 = 0 := by
       simpa [quadricSegreSphere, quadricSegreVec, cp1BaseSphere, Sphere.coe_sphere_smul] using
-        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.1 2) hc
-    have h3 : c.1 * z.1 3 = 0 := by
+        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.val 2) hc
+    have h3 : c.val * z.val 3 = 0 := by
       simpa [quadricSegreSphere, quadricSegreVec, cp1BaseSphere, Sphere.coe_sphere_smul] using
-        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.1 3) hc
+        congrArg (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin 4)) 1 ↦ x.val 3) hc
     exact ⟨(mul_eq_zero.mp h2).resolve_left hcne, (mul_eq_zero.mp h3).resolve_left hcne⟩
   · rintro ⟨hz2, hz3⟩
     let u : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 :=
-      ⟨WithLp.toLp 2 ![z.1 0, z.1 1], by
+      ⟨WithLp.toLp 2 ![z.val 0, z.val 1], by
         rw [mem_sphere_zero_iff_norm]
-        have h : ‖(WithLp.toLp 2 ![z.1 0, z.1 1] : EuclideanSpace ℂ (Fin 2))‖ ^ 2 = 1 := by
+        have h : ‖(WithLp.toLp 2 ![z.val 0, z.val 1] : EuclideanSpace ℂ (Fin 2))‖ ^ 2 = 1 := by
           rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
           simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
           have hsq := cp3_sphere_norm_sq z
           simp only [hz2, hz3, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
             add_zero] at hsq
           exact hsq
-        nlinarith [norm_nonneg (WithLp.toLp 2 ![z.1 0, z.1 1] : EuclideanSpace ℂ (Fin 2))]⟩
+        nlinarith [norm_nonneg (WithLp.toLp 2 ![z.val 0, z.val 1] : EuclideanSpace ℂ (Fin 2))]⟩
     refine ⟨ComplexProjectiveSpace.mk 1 u, ?_⟩
     change quadricSegreFun (cp1Base, ComplexProjectiveSpace.mk 1 u) =
       ComplexProjectiveSpace.mk 3 z
@@ -977,7 +980,7 @@ theorem quadricSegre_middle_dimension_sharpness_core :
     let splitAdd : F.obj (TopCat.of (CP 1 × CP 1)) ≃+ LinearMap.ker Φ × (ℤ × ℤ) :=
       { toFun := fun x ↦ (⟨x - Ψ (Φ x), by
           rw [LinearMap.mem_ker, map_sub, hΦΨ, sub_self]⟩, Φ x)
-        invFun := fun y ↦ y.1.1 + Ψ y.2
+        invFun := fun y ↦ y.1.val + Ψ y.2
         left_inv := fun x ↦ by simp
         right_inv := fun ⟨⟨k, hk⟩, p⟩ ↦ by
           refine Prod.ext (Subtype.ext ?_) ?_
@@ -1000,10 +1003,10 @@ theorem quadricSegre_middle_dimension_sharpness_core :
       · exact Or.inl hr
       · right
         let b := Module.Free.chooseBasis ℤ (F.obj (TopCat.of (CP 1 × CP 1)))
-        have hx1 : r • x.1 = 0 := congrArg Subtype.val hrx
-        have hrepr : b.repr x.1 = 0 := by
+        have hx1 : r • x.val = 0 := congrArg Subtype.val hrx
+        have hrepr : b.repr x.val = 0 := by
           ext i
-          have hi : r * b.repr x.1 i = 0 := by
+          have hi : r * b.repr x.val i = 0 := by
             have := congrArg (fun v ↦ b.repr v i) hx1
             simpa [map_smul] using this
           exact (mul_eq_zero.mp hi).resolve_left hr

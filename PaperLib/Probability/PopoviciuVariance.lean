@@ -42,6 +42,11 @@ sharpness and boundary witnesses.
   `ProbabilityTheory.exists_finTwo_bhatia_davis_eq_witness`,
   `ProbabilityTheory.const_variance_eq_sq_and_measure_ne_half`: two-point symmetric and asymmetric
   extremal witnesses on `Fin 2` and degenerate `a = b` boundary counterexample.
+
+## References
+
+* Marc Stephan, *Sharpness characterizes Hill functions*, arXiv:2606.11426 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,14 +306,14 @@ section FinsetWeight
 summing to `1` over `s : Finset ι`, constructed via `ProbabilityTheory.IsProbDist.toPMF`. -/
 noncomputable def finsetWeightPMF {ι : Type*} (s : Finset ι) (p : ι → ℝ)
     (hp_nn : ∀ i ∈ s, 0 ≤ p i) (hp_sum : ∑ i ∈ s, p i = 1) : PMF s :=
-  (isProbDist_iff.mpr ⟨fun i ↦ hp_nn i.1 i.2,
+  (isProbDist_iff.mpr ⟨fun i ↦ hp_nn i.val i.property,
     (Finset.sum_coe_sort s p).trans hp_sum⟩).toPMF
 
 /-- Unfolding formula for `ProbabilityTheory.finsetWeightPMF`. -/
 lemma finsetWeightPMF_def {ι : Type*} (s : Finset ι) (p : ι → ℝ)
     (hp_nn : ∀ i ∈ s, 0 ≤ p i) (hp_sum : ∑ i ∈ s, p i = 1) :
     finsetWeightPMF s p hp_nn hp_sum =
-      (isProbDist_iff.mpr ⟨fun i ↦ hp_nn i.1 i.2,
+      (isProbDist_iff.mpr ⟨fun i ↦ hp_nn i.val i.property,
         (Finset.sum_coe_sort s p).trans hp_sum⟩).toPMF :=
   rfl
 
@@ -316,14 +321,14 @@ lemma finsetWeightPMF_def {ι : Type*} (s : Finset ι) (p : ι → ℝ)
 @[simp, grind =]
 lemma finsetWeightPMF_apply {ι : Type*} (s : Finset ι) (p : ι → ℝ)
     (hp_nn : ∀ i ∈ s, 0 ≤ p i) (hp_sum : ∑ i ∈ s, p i = 1) (i : s) :
-    finsetWeightPMF s p hp_nn hp_sum i = ENNReal.ofReal (p i.1) :=
+    finsetWeightPMF s p hp_nn hp_sum i = ENNReal.ofReal (p i.val) :=
   rfl
 
 /-- Converting `ProbabilityTheory.finsetWeightPMF` back to a real-valued probability distribution
 via `PMF.toProbDist` recovers the restricted weights `fun i : s ↦ p i.1`. -/
 lemma toProbDist_finsetWeightPMF {ι : Type*} (s : Finset ι) (p : ι → ℝ)
     (hp_nn : ∀ i ∈ s, 0 ≤ p i) (hp_sum : ∑ i ∈ s, p i = 1) :
-    (finsetWeightPMF s p hp_nn hp_sum).toProbDist = fun i : s ↦ p i.1 :=
+    (finsetWeightPMF s p hp_nn hp_sum).toProbDist = fun i : s ↦ p i.val :=
   IsProbDist.toProbDist_toPMF _
 
 /-- Discrete probability measure on `s` (equipped with the discrete `σ`-algebra `⊤`) induced by
@@ -349,27 +354,27 @@ instance instIsProbabilityMeasureFinsetWeightMeasure {ι : Type*} (s : Finset ι
 @[simp, grind =]
 lemma finsetWeightMeasure_apply_singleton {ι : Type*} (s : Finset ι) (p : ι → ℝ)
     (hp_nn : ∀ i ∈ s, 0 ≤ p i) (hp_sum : ∑ i ∈ s, p i = 1) (i : s) :
-    finsetWeightMeasure s p hp_nn hp_sum {i} = ENNReal.ofReal (p i.1) := by
+    finsetWeightMeasure s p hp_nn hp_sum {i} = ENNReal.ofReal (p i.val) := by
   rw [finsetWeightMeasure_def, @PMF.toMeasure_apply_singleton s ⊤ _ i trivial,
     finsetWeightPMF_apply]
 
 /-- Expectation of `fun i : s ↦ X i.1` with respect to `ProbabilityTheory.finsetWeightMeasure`. -/
 theorem integral_finsetWeightMeasure {ι : Type*} (s : Finset ι) (p : ι → ℝ)
     (hp_nn : ∀ i ∈ s, 0 ≤ p i) (hp_sum : ∑ i ∈ s, p i = 1) (X : ι → ℝ) :
-    ∫ i, X i.1 ∂(finsetWeightMeasure s p hp_nn hp_sum) = ∑ i ∈ s, p i * X i := by
+    ∫ i, X i.val ∂(finsetWeightMeasure s p hp_nn hp_sum) = ∑ i ∈ s, p i * X i := by
   rw [finsetWeightMeasure_def,
     @PMF.integral_eq_sum s (⊤ : MeasurableSpace s) _ ℝ _ _ _ _
-      (finsetWeightPMF s p hp_nn hp_sum) (fun i ↦ X i.1)]
+      (finsetWeightPMF s p hp_nn hp_sum) (fun i ↦ X i.val)]
   rw [← Finset.sum_coe_sort s (fun i ↦ p i * X i)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [finsetWeightPMF_apply, ENNReal.toReal_ofReal (hp_nn i.1 i.2), smul_eq_mul]
+  rw [finsetWeightPMF_apply, ENNReal.toReal_ofReal (hp_nn i.val i.property), smul_eq_mul]
 
 /-- Variance of `fun i : s ↦ X i.1` with respect to `ProbabilityTheory.finsetWeightMeasure`. -/
 theorem variance_finsetWeightMeasure {ι : Type*} (s : Finset ι) (p : ι → ℝ)
     (hp_nn : ∀ i ∈ s, 0 ≤ p i) (hp_sum : ∑ i ∈ s, p i = 1) (X : ι → ℝ) :
-    Var[fun i ↦ X i.1; finsetWeightMeasure s p hp_nn hp_sum] =
+    Var[fun i ↦ X i.val; finsetWeightMeasure s p hp_nn hp_sum] =
       ∑ i ∈ s, p i * (X i - ∑ j ∈ s, p j * X j) ^ 2 := by
-  have hmeas : AEMeasurable (fun i : s ↦ X i.1) (finsetWeightMeasure s p hp_nn hp_sum) :=
+  have hmeas : AEMeasurable (fun i : s ↦ X i.val) (finsetWeightMeasure s p hp_nn hp_sum) :=
     AEMeasurable.of_discrete (μ := finsetWeightMeasure s p hp_nn hp_sum)
   rw [variance_eq_integral hmeas, integral_finsetWeightMeasure]
   exact integral_finsetWeightMeasure s p hp_nn hp_sum (fun i ↦ (X i - ∑ j ∈ s, p j * X j) ^ 2)
@@ -379,38 +384,38 @@ for nonnegative weights `p : ι → ℝ` summing to `1` on `s : Finset ι`, equa
 indicator sum `∑ i ∈ s, Set.indicator {j | P j} p i`. -/
 theorem finsetWeightMeasure_real_setOf {ι : Type*} (s : Finset ι) (p : ι → ℝ)
     (hp_nn : ∀ i ∈ s, 0 ≤ p i) (hp_sum : ∑ i ∈ s, p i = 1) (P : ι → Prop) :
-    (finsetWeightMeasure s p hp_nn hp_sum).real {i : s | P i.1} =
+    (finsetWeightMeasure s p hp_nn hp_sum).real {i : s | P i.val} =
       ∑ i ∈ s, Set.indicator {j | P j} p i := by
-  let A : Set s := {i : s | P i.1}
+  let A : Set s := {i : s | P i.val}
   have hm : @MeasurableSet s (⊤ : MeasurableSpace s) A := trivial
   have hind : (finsetWeightMeasure s p hp_nn hp_sum).real A =
       ∫ i, A.indicator (fun _ ↦ (1 : ℝ)) i ∂(finsetWeightMeasure s p hp_nn hp_sum) := by
     rw [integral_indicator (μ := finsetWeightMeasure s p hp_nn hp_sum) hm,
       setIntegral_const (μ := finsetWeightMeasure s p hp_nn hp_sum), smul_eq_mul, mul_one]
   have hind_eq : (A.indicator fun _ ↦ (1 : ℝ)) =
-      fun i : s ↦ ({j : ι | P j}.indicator fun _ ↦ (1 : ℝ)) i.1 := by
+      fun i : s ↦ ({j : ι | P j}.indicator fun _ ↦ (1 : ℝ)) i.val := by
     ext i
-    by_cases hi : P i.1 <;> simp [A, hi]
+    by_cases hi : P i.val <;> simp [A, hi]
   rw [hind, hind_eq, integral_finsetWeightMeasure]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   by_cases hi : P i <;> simp [hi]
 
 private lemma ae_finsetWeightMeasure_iff {ι : Type*} (s : Finset ι) (p : ι → ℝ)
     (hp_nn : ∀ i ∈ s, 0 ≤ p i) (hp_sum : ∑ i ∈ s, p i = 1) (Q : ι → Prop) :
-    (∀ᵐ i : s ∂(finsetWeightMeasure s p hp_nn hp_sum), Q i.1) ↔
+    (∀ᵐ i : s ∂(finsetWeightMeasure s p hp_nn hp_sum), Q i.val) ↔
       ∀ i ∈ s, 0 < p i → Q i := by
-  have hae : (∀ᵐ i : s ∂(finsetWeightMeasure s p hp_nn hp_sum), Q i.1) ↔
-      finsetWeightMeasure s p hp_nn hp_sum {i : s | ¬ Q i.1} = 0 := by
+  have hae : (∀ᵐ i : s ∂(finsetWeightMeasure s p hp_nn hp_sum), Q i.val) ↔
+      finsetWeightMeasure s p hp_nn hp_sum {i : s | ¬ Q i.val} = 0 := by
     rw [ae_iff]
   rw [hae, finsetWeightMeasure_def,
     @PMF.toMeasure_apply_eq_zero_iff s (⊤ : MeasurableSpace s)
-      (finsetWeightPMF s p hp_nn hp_sum) {i : s | ¬ Q i.1} trivial,
+      (finsetWeightPMF s p hp_nn hp_sum) {i : s | ¬ Q i.val} trivial,
     Set.disjoint_iff]
   constructor
   · intro h i hi hpi
     by_contra hqi
     have hmem : (⟨i, hi⟩ : s) ∈
-        (finsetWeightPMF s p hp_nn hp_sum).support ∩ {j : s | ¬ Q j.1} := by
+        (finsetWeightPMF s p hp_nn hp_sum).support ∩ {j : s | ¬ Q j.val} := by
       refine ⟨?_, hqi⟩
       rw [PMF.mem_support_iff, finsetWeightPMF_apply, ne_eq, ENNReal.ofReal_eq_zero, not_le]
       exact hpi
@@ -418,14 +423,14 @@ private lemma ae_finsetWeightMeasure_iff {ι : Type*} (s : Finset ι) (p : ι �
   · intro h i hi
     rcases hi with ⟨hsupp, hnQ⟩
     rw [PMF.mem_support_iff, finsetWeightPMF_apply, ne_eq, ENNReal.ofReal_eq_zero, not_le] at hsupp
-    exact hnQ (h i.1 i.2 hsupp)
+    exact hnQ (h i.val i.property hsupp)
 
 private lemma finsetWeightMeasure_ae_mem_Icc {ι : Type*} {s : Finset ι} {p X : ι → ℝ}
     {a b : ℝ} (hp_nn : ∀ i ∈ s, 0 ≤ p i) (hp_sum : ∑ i ∈ s, p i = 1)
     (hX : ∀ i ∈ s, X i ∈ Set.Icc a b) :
-    (∀ᵐ i : s ∂(finsetWeightMeasure s p hp_nn hp_sum), X i.1 ∈ Set.Icc a b) ∧
-      AEMeasurable (fun i : s ↦ X i.1) (finsetWeightMeasure s p hp_nn hp_sum) :=
-  ⟨ae_of_all _ fun i ↦ hX i.1 i.2,
+    (∀ᵐ i : s ∂(finsetWeightMeasure s p hp_nn hp_sum), X i.val ∈ Set.Icc a b) ∧
+      AEMeasurable (fun i : s ↦ X i.val) (finsetWeightMeasure s p hp_nn hp_sum) :=
+  ⟨ae_of_all _ fun i ↦ hX i.val i.property,
     AEMeasurable.of_discrete (μ := finsetWeightMeasure s p hp_nn hp_sum)⟩
 
 /-- **Bhatia–Davis inequality for finite-set weighted averages**: for `p, X : ι → ℝ` and
@@ -441,7 +446,7 @@ theorem finset_variance_le_sub_mul_sub {ι : Type*} {s : Finset ι} {p X : ι �
   have hbd := @variance_le_sub_mul_sub s (⊤ : MeasurableSpace s)
     (finsetWeightMeasure s p hp_nn hp_sum)
     (instIsProbabilityMeasureFinsetWeightMeasure s p hp_nn hp_sum)
-    a b (fun i ↦ X i.1) hmem hmeas
+    a b (fun i ↦ X i.val) hmem hmeas
   rwa [variance_finsetWeightMeasure, integral_finsetWeightMeasure] at hbd
 
 /-- **Bhatia–Davis equality characterization for finite-set weighted averages**: equality holds in
@@ -457,7 +462,7 @@ theorem finset_variance_eq_sub_mul_sub_iff {ι : Type*} {s : Finset ι} {p X : �
   have hiff := @variance_eq_sub_mul_sub_iff s (⊤ : MeasurableSpace s)
     (finsetWeightMeasure s p hp_nn hp_sum)
     (instIsProbabilityMeasureFinsetWeightMeasure s p hp_nn hp_sum)
-    a b (fun i ↦ X i.1) hmem hmeas
+    a b (fun i ↦ X i.val) hmem hmeas
   rw [variance_finsetWeightMeasure, integral_finsetWeightMeasure] at hiff
   exact hiff.trans (ae_finsetWeightMeasure_iff s p hp_nn hp_sum fun i ↦ X i = a ∨ X i = b)
 
@@ -472,7 +477,7 @@ theorem finset_variance_le_sq_of_bounded {ι : Type*} {s : Finset ι} {p X : ι 
   have hbd := @variance_le_sq_of_bounded s (⊤ : MeasurableSpace s)
     (finsetWeightMeasure s p hp_nn hp_sum)
     (instIsProbabilityMeasureFinsetWeightMeasure s p hp_nn hp_sum)
-    a b (fun i ↦ X i.1) hmem hmeas
+    a b (fun i ↦ X i.val) hmem hmeas
   rwa [variance_finsetWeightMeasure] at hbd
 
 /-- **Popoviciu equality characterization for finite-set weighted averages**: for `a < b`,
@@ -488,7 +493,7 @@ theorem finset_variance_eq_sq_of_bounded_iff {ι : Type*} {s : Finset ι} {p X :
   have hiff := @variance_eq_sq_of_bounded_iff_measureReal s (⊤ : MeasurableSpace s)
     (finsetWeightMeasure s p hp_nn hp_sum)
     (instIsProbabilityMeasureFinsetWeightMeasure s p hp_nn hp_sum)
-    a b (fun i ↦ X i.1) hab hmem hmeas
+    a b (fun i ↦ X i.val) hab hmem hmeas
   rwa [variance_finsetWeightMeasure,
     finsetWeightMeasure_real_setOf s p hp_nn hp_sum (fun j ↦ X j = a),
     finsetWeightMeasure_real_setOf s p hp_nn hp_sum (fun j ↦ X j = b)] at hiff
@@ -504,11 +509,11 @@ theorem finset_mem_pair_of_variance_eq_sq {ι : Type*} {s : Finset ι} {p X : ι
   have hp_nn : ∀ i ∈ s, 0 ≤ p i := fun i hi ↦ (hp_pos i hi).le
   have h_half := (finset_variance_eq_sq_of_bounded_iff hab hp_nn hp_sum hX).mp hvar
   obtain ⟨hmem, hmeas⟩ := finsetWeightMeasure_ae_mem_Icc hp_nn hp_sum hX
-  have hae : ∀ᵐ i : s ∂(finsetWeightMeasure s p hp_nn hp_sum), X i.1 = a ∨ X i.1 = b := by
+  have hae : ∀ᵐ i : s ∂(finsetWeightMeasure s p hp_nn hp_sum), X i.val = a ∨ X i.val = b := by
     have h1 := (@variance_eq_sq_of_bounded_iff_ae_and_integral s (⊤ : MeasurableSpace s)
       (finsetWeightMeasure s p hp_nn hp_sum)
       (instIsProbabilityMeasureFinsetWeightMeasure s p hp_nn hp_sum)
-      a b (fun i ↦ X i.1) hmem hmeas).mp (by rwa [variance_finsetWeightMeasure])
+      a b (fun i ↦ X i.val) hmem hmeas).mp (by rwa [variance_finsetWeightMeasure])
     exact h1.1
   have hpair : ∀ i ∈ s, X i = a ∨ X i = b := fun i hi ↦
     ((ae_finsetWeightMeasure_iff s p hp_nn hp_sum fun j ↦ X j = a ∨ X j = b).mp hae)

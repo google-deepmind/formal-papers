@@ -59,6 +59,11 @@ $f$-differential privacy `PaperLib.InformationTheory.IsFDP`:
   `PaperLib.InformationTheory.IsFDP.bind_const`: post-processing and mixture preservation.
 - `PaperLib.InformationTheory.tradeoff_dirac_false_dirac_true`: concrete singular-Dirac
   tradeoff evaluation on `Bool`.
+
+## References
+
+* E Chen, Yang Cao, Yifei Ge, *Renyi Differential Privacy in the Shuffle Model: Enhanced
+  Amplification Bounds*, arXiv:2401.04306 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -594,29 +599,13 @@ theorem le_tradeoff_bind_of_convexOn {Z Y : Type*} [MeasurableSpace Z] [Measurab
   let p₀ : Z → ℝ := fun z ↦ testPower φ (κ₀ z)
   let p₁ : Z → ℝ := fun z ↦ testPower φ (κ₁ z)
   have hp₀_int : Integrable p₀ ν := by
-    let κ₀' := hκ₀.mk κ₀
-    have hae : κ₀ =ᵐ[ν] κ₀' := hκ₀.ae_eq_mk
-    have hbind_eq : ν.bind κ₀' = ν.bind κ₀ := Measure.bind_congr_right hae.symm
-    have hint_φ : Integrable φ (ν.bind κ₀') := by
-      rw [hbind_eq]
-      exact hφ.integrable (ν.bind κ₀)
-    have hint' := Measure.integrable_integral_bind hκ₀.measurable_mk hint_φ
-    refine hint'.congr ?_
-    filter_upwards [hae] with z hz
-    simp only [p₀, testPower_def]
-    rw [hz]
+    dsimp only [p₀]
+    simp_rw [testPower_def]
+    exact Measure.integrable_integral_bind hκ₀ (hφ.integrable (ν.bind κ₀))
   have hp₁_int : Integrable p₁ ν := by
-    let κ₁' := hκ₁.mk κ₁
-    have hae : κ₁ =ᵐ[ν] κ₁' := hκ₁.ae_eq_mk
-    have hbind_eq : ν.bind κ₁' = ν.bind κ₁ := Measure.bind_congr_right hae.symm
-    have hint_φ : Integrable φ (ν.bind κ₁') := by
-      rw [hbind_eq]
-      exact hφ.integrable (ν.bind κ₁)
-    have hint' := Measure.integrable_integral_bind hκ₁.measurable_mk hint_φ
-    refine hint'.congr ?_
-    filter_upwards [hae] with z hz
-    simp only [p₁, testPower_def]
-    rw [hz]
+    dsimp only [p₁]
+    simp_rw [testPower_def]
+    exact Measure.integrable_integral_bind hκ₁ (hφ.integrable (ν.bind κ₁))
   have hp₀_mem : ∀ᵐ z ∂ν, p₀ z ∈ Icc (0 : ℝ) 1 :=
     hProb₀.mono fun z hz ↦ by
       have _ := hz

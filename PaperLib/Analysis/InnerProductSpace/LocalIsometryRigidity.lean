@@ -47,6 +47,11 @@ All declarations in this module are proved strictly under standard Lean axioms.
 - `InnerProductSpace.exists_disconnected_contDiffOn_isometric_not_single_affine`,
   `InnerProductSpace.exists_circle_embedding_isometry_fderiv_not_affine`: sharpness of
   connectedness and of surjectivity of the isometric derivative.
+
+## References
+
+* Alex Massucco, Davide Murari, Carola-Bibiane Schönlieb, *Deep Network Trainability via
+  Persistent Subspace Orthogonality*, arXiv:2508.02882 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

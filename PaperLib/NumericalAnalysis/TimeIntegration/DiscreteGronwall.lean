@@ -337,7 +337,7 @@ theorem implicit_discrete_gronwall_exp {A R : ℕ → ℝ} {C₀ C₁ k : ℝ} {
     calc
       (1 + 2 * (C₁ * k)) ^ (m - 1) ≤ Real.exp (2 * (C₁ * k)) ^ (m - 1) :=
         pow_le_pow_left₀ (by positivity) hbase (m - 1)
-      _ = Real.exp ((m - 1 : ℕ) * (2 * (C₁ * k))) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((m - 1 : ℕ) * (2 * (C₁ * k))) := by rw [← Real.exp_natCast_mul]
       _ ≤ Real.exp (2 * C₁ * k * J) := by
         apply Real.exp_le_exp.mpr
         have hmle : ((m - 1 : ℕ) : ℝ) ≤ (J : ℝ) := by exact_mod_cast (Nat.sub_le m 1).trans hmJ

@@ -35,6 +35,11 @@ and develops its analytic properties, derivatives, and reflection discrepancy:
   `Complex.cothPotential_sub_cothPotential_neg_of_slit`
 * `Complex.cothPotential_three_deriv_one_ne_zero`,
   `Complex.cothPotential_sub_cothPotential_neg_pi_div_four_mul_I`
+
+## References
+
+* Misha Feigin, Leo Kaminski, Ian A.B. Strachan, *Legendre transforms for type $A_{n}$ and
+  $B_{n}$ $\vee$-systems*, arXiv:2407.20349 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ theorem hasDerivAt_cothPotential_deriv_deriv {z : ℂ} (hz : 1 - exp (-2 * z) �
     apply hne; rw [one_sub_exp_neg_two_eq, h, mul_zero]
   rw [one_add_div hne, show (1 - exp (-2 * z)) + -((-2 : ℂ) * exp (-2 * z)) =
       1 + exp (-2 * z) by ring,
-    one_add_exp_neg_two_eq, one_sub_exp_neg_two_eq, coth_def]
+    one_add_exp_neg_two_eq, one_sub_exp_neg_two_eq, coth_eq_cosh_div_sinh]
   field_simp [exp_ne_zero (-z), hsh]
 
 /-- Iterated third derivative of `Complex.cothPotential`:
@@ -331,7 +336,7 @@ theorem cothPotential_three_deriv_one_ne_zero : iteratedDeriv 3 cothPotential 1 
       rw [mul_one, show (-2 : ℂ) = ((-2 : ℝ) : ℂ) by norm_num, ← ofReal_exp]
       push_cast; rfl, ofReal_re]
     linarith
-  rw [iteratedDeriv_three_cothPotential hz, ← ofReal_one, coth_ofReal]
+  rw [iteratedDeriv_three_cothPotential hz, ← ofReal_one, ← ofReal_coth]
   exact ofReal_ne_zero.mpr (Real.coth_pos_of_pos zero_lt_one).ne'
 
 /-- Reflection discrepancy at $z = i\pi / 4$:

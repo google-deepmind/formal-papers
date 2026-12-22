@@ -4,6 +4,7 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Convergence
 
 import TauCeti.Analysis.BoundedVariation.Compactness
 import TauCeti.Analysis.BoundedVariation.SmoothApproximation
+import TauCeti.MeasureTheory.Integral.Lebesgue.Radial
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Ball
@@ -123,8 +124,9 @@ private lemma sum_lintegral_norm_sq_le_steinerSymmetrization_of_tendsto {m : ℕ
     dsimp only [MS]
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun i _ ↦ ?_
-    rw [symmDiff_comm]
-    exact lintegral_norm_sq_le_add_of_subset_closedBall _ ((hFR i).trans ball_subset_closedBall)
+    exact (lintegral_norm_pow_le_add_of_sdiff_subset_closedBall (t j i)
+      (sdiff_subset.trans ((hFR i).trans ball_subset_closedBall))).trans
+      (add_le_add_right (mul_le_mul_right (measure_mono subset_union_right) _) _)
   have h := hclim.const_add (MS fun i ↦ steinerSymmetrization e he (F i))
   rw [add_zero] at h
   refine hMF.trans (ge_of_tendsto' h fun j ↦ ?_)
@@ -132,13 +134,14 @@ private lemma sum_lintegral_norm_sq_le_steinerSymmetrization_of_tendsto {m : ℕ
       ≤ MS (fun i ↦ steinerSymmetrization e he (t j i)) :=
         sInf_le (mem_image_of_mem MS (hOS _ (htO j)))
     _ ≤ ∑ i, (M (steinerSymmetrization e he (F i)) + ENNReal.ofReal (R ^ 2) *
-          volume (steinerSymmetrization e he (t j i) ∆ steinerSymmetrization e he (F i))) :=
-        Finset.sum_le_sum fun i _ ↦ lintegral_norm_sq_le_add_of_subset_closedBall _
-          ((hOR _ (hOS _ (htO j)) i).trans ball_subset_closedBall)
+          volume (steinerSymmetrization e he (t j i) \ steinerSymmetrization e he (F i))) :=
+        Finset.sum_le_sum fun i _ ↦ lintegral_norm_pow_le_add_of_sdiff_subset_closedBall _
+          (sdiff_subset.trans ((hOR _ (hOS _ (htO j)) i).trans ball_subset_closedBall))
     _ ≤ ∑ i, (M (steinerSymmetrization e he (F i)) +
           ENNReal.ofReal (R ^ 2) * volume (t j i ∆ F i)) :=
         Finset.sum_le_sum fun i _ ↦ add_le_add_right (mul_le_mul_right
-          (volume_steinerSymmetrization_symmDiff_le e he (hOm _ (htO j) i) (hFm i)) _) _
+          ((volume_steinerSymmetrization_sdiff_le e he (hOm _ (htO j) i) (hFm i)).trans
+            (measure_mono subset_union_left)) _) _
     _ = MS (fun i ↦ steinerSymmetrization e he (F i)) +
           ∑ i, ENNReal.ofReal (R ^ 2) * volume (t j i ∆ F i) := Finset.sum_add_distrib
 
@@ -231,7 +234,7 @@ private lemma exists_volume_ball_eq_and_forall_exists_lt_fin {m : ℕ} {R : ℝ}
     ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono (hFR i))
   have hMfin (i : Fin m) : M (F i) ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hFfin i))
-      (lintegral_norm_sq_le_mul_of_subset_closedBall ((hFR i).trans ball_subset_closedBall))
+      (lintegral_norm_pow_le_mul_of_subset_closedBall ((hFR i).trans ball_subset_closedBall))
   have hfix (i : Fin m) (e : E) (he : ‖e‖ = 1) :
       steinerSymmetrization e he (F i) =ᵐ[volume] F i := by
     have hsum_le := sum_lintegral_norm_sq_le_steinerSymmetrization_of_tendsto
@@ -270,19 +273,20 @@ private lemma exists_tendsto_volume_iterateSteinerSymmetrization_fin_of_approx {
         atTop (𝓝 0) := by
   let D := {e : ℕ → E // ∀ k, ‖e k‖ = 1}
   let d : D → ℕ → Fin m → ℝ≥0∞ := fun e n i ↦
-    volume (iterateSteinerSymmetrization e.1 e.2 (s i) n ∆ ball (0 : E) (r i))
+    volume (iterateSteinerSymmetrization e.val e.property (s i) n ∆ ball (0 : E) (r i))
   have h' (e : D) (n j : ℕ) : ∃ (e' : D) (p : ℕ), ∀ i,
-      volume (iterateSteinerSymmetrization e'.1 e'.2
-        (iterateSteinerSymmetrization e.1 e.2 (s i) n) p ∆ ball 0 (r i)) <
+      volume (iterateSteinerSymmetrization e'.val e'.property
+        (iterateSteinerSymmetrization e.val e.property (s i) n) p ∆ ball 0 (r i)) <
         ((j : ℝ≥0∞) + 1)⁻¹ := by
-    obtain ⟨e', he', p, hp⟩ := h e.1 e.2 n ((j : ℝ≥0∞) + 1)⁻¹ (ENNReal.inv_pos.2 (by simp))
+    obtain ⟨e', he', p, hp⟩ := h e.val e.property n ((j : ℝ≥0∞) + 1)⁻¹ (ENNReal.inv_pos.2 (by simp))
     exact ⟨⟨e', he'⟩, p, hp⟩
   choose f p hf using h'
-  have h'' (e : D) (N : ℕ) (e' : D) : ∃ e'' : D, (∀ k < N, e''.1 k = e.1 k) ∧
-      ∀ (i : Fin m) (q : ℕ), iterateSteinerSymmetrization e''.1 e''.2 (s i) (N + q) =
-        iterateSteinerSymmetrization e'.1 e'.2
-          (iterateSteinerSymmetrization e.1 e.2 (s i) N) q := by
-    obtain ⟨e'', he'', h₁, h₂⟩ := exists_iterateSteinerSymmetrization_add_eq e.1 e.2 N e'.1 e'.2
+  have h'' (e : D) (N : ℕ) (e' : D) : ∃ e'' : D, (∀ k < N, e''.val k = e.val k) ∧
+      ∀ (i : Fin m) (q : ℕ), iterateSteinerSymmetrization e''.val e''.property (s i) (N + q) =
+        iterateSteinerSymmetrization e'.val e'.property
+          (iterateSteinerSymmetrization e.val e.property (s i) N) q := by
+    obtain ⟨e'', he'', h₁, h₂⟩ :=
+      exists_iterateSteinerSymmetrization_add_eq e.val e.property N e'.val e'.property
     exact ⟨⟨e'', he''⟩, h₁, fun i ↦ h₂ (s i)⟩
   choose splice hsplice_lt hsplice_add using h''
   obtain ⟨e₀, he₀⟩ := exists_norm_eq E zero_le_one
@@ -295,16 +299,17 @@ private lemma exists_tendsto_volume_iterateSteinerSymmetrization_fin_of_approx {
     rw [hσ]
     simp only [step]
     omega
-  obtain ⟨e', he_eq⟩ := exists_forall_lt_eq_of_strictMono (fun j ↦ (σ j).1.1) hN
+  obtain ⟨e', he_eq⟩ := exists_forall_lt_eq_of_strictMono (fun j ↦ (σ j).1.val) hN
     fun j k hk ↦ by rw [hσ]; exact hsplice_lt _ _ _ k hk
   let e : D := ⟨e', fun k ↦ by
     rw [he_eq (k + 1) k ((Nat.lt_succ_self k).trans_le (hN.id_le (k + 1)))]
-    exact (σ (k + 1)).1.2 k⟩
-  have hstep (j : ℕ) (q : D × ℕ) (q' : D) (hq : ∀ k < (step j q).2, q'.1 k = (step j q).1.1 k)
+    exact (σ (k + 1)).1.property k⟩
+  have hstep (j : ℕ) (q : D × ℕ) (q' : D) (hq : ∀ k < (step j q).2, q'.val k = (step j q).1.val k)
       (i : Fin m) : d q' (step j q).2 i < ((j : ℝ≥0∞) + 1)⁻¹ := by
     obtain ⟨e₁, N⟩ := q
     dsimp only [d, step] at hq ⊢
-    rw [iterateSteinerSymmetrization_congr q'.1 q'.2 (splice e₁ N (f e₁ N j)).2 (s i) hq,
+    rw [iterateSteinerSymmetrization_congr q'.val q'.property (splice e₁ N (f e₁ N j)).property
+      (s i) hq,
       add_assoc, hsplice_add]
     exact (antitone_volume_iterateSteinerSymmetrization_symmDiff_ball _ _
       (nullMeasurableSet_iterateSteinerSymmetrization _ _ (hs i) _) (r i) (Nat.le_succ _)).trans_lt
@@ -312,7 +317,7 @@ private lemma exists_tendsto_volume_iterateSteinerSymmetrization_fin_of_approx {
   have hd_stage (j : ℕ) (i : Fin m) : d e (σ (j + 1)).2 i < ((j : ℝ≥0∞) + 1)⁻¹ := by
     have := hstep j (σ j) e (fun k hk ↦ he_eq (j + 1) k (by rwa [hσ])) i
     rwa [← hσ] at this
-  refine ⟨e.1, e.2, fun i ↦ ENNReal.tendsto_atTop_zero.2 fun ε hε ↦ ?_⟩
+  refine ⟨e.val, e.property, fun i ↦ ENNReal.tendsto_atTop_zero.2 fun ε hε ↦ ?_⟩
   obtain ⟨j, hj⟩ := ENNReal.exists_inv_nat_lt hε.ne'
   refine ⟨(σ (j + 1)).2, fun n hn ↦ ?_⟩
   calc d e n i ≤ d e (σ (j + 1)).2 i :=

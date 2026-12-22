@@ -928,7 +928,7 @@ theorem IsCavitySolution.integrable_negMulLog {d : ℝ} (hd : 1 ≤ d) {f : ℝ 
       nlinarith
     have hsqrt : √(f x) ≤ exp (- (c / 2) * x) := by
       have heq : exp (- c * x) = (exp (- (c / 2) * x)) ^ 2 := by
-        rw [← exp_nat_mul]; congr 1; ring
+        rw [← exp_natCast_mul]; congr 1; ring
       rw [heq] at hfx
       exact (sqrt_le_sqrt hfx).trans_eq (sqrt_sq (exp_pos _).le)
     exact (negMulLog_le_two_mul_sqrt (hf.mem_Icc x).1).trans (by linarith)

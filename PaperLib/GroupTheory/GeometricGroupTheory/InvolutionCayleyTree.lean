@@ -60,6 +60,12 @@ its standard involutive generating set and Cayley graph $\Gamma_\alpha$:
   `Group.mul_involutionGen_mem_subsetParitySubgroup_iff`,
   `SimpleGraph.adj_involutionCayleyTree_wordLen_cases`,
   `SimpleGraph.existsUnique_adj_wordLen_lt_of_ne_one`.
+
+## References
+
+* M. M. Rahmatullaev, M. A. Rasulova, J. N Asqarov, *Ground states and Gibbs measures of Ising
+  model with competing interactions and an external field on a Cayley tree*, arXiv:2303.03045
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -716,7 +716,7 @@ lemma ccwAngle_pos_smul {s₁ s₂ : ℝ} (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) 
   have hdiv : ((s₂ : ℂ) * z₂) / ((s₁ : ℂ) * z₁) = ((s₂ / s₁ : ℝ) : ℂ) * (z₂ / z₁) := by
     push_cast; ring
   have harg : Complex.arg (((s₂ : ℂ) * z₂) / ((s₁ : ℂ) * z₁)) = Complex.arg (z₂ / z₁) := by
-    rw [hdiv, Complex.arg_real_mul _ (div_pos hs₂ hs₁)]
+    rw [hdiv, Complex.arg_ofReal_mul (div_pos hs₂ hs₁)]
   simp [ccwAngle, harg]
 
 /-- A circle packing `(c, r)` of `G` in `𝔻` **respects the counterclockwise orientation** of a

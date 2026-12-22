@@ -72,6 +72,11 @@ running maximum $\sup_{u \in [s, t]} |W_u - W_s|$:
   `ProbabilityTheory.IsPreBrownianReal.integrable_incrementRunningMaxAbs_pow`,
   `ProbabilityTheory.IsPreBrownianReal.integral_incrementRunningMaxAbs_pow_le`.
 * `ProbabilityTheory.exists_gluedWiener_incrementRunningMaxAbs_witness`.
+
+## References
+
+* Viktor Antipov, Yuri Kabanov, *Ruin probabilities with investments in random environment:
+  smoothness*, arXiv:2311.11023 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -516,12 +521,12 @@ private lemma map_neg_countable_eq_self {B : ℝ≥0 → Ω → ℝ} (hB : IsPre
     intro I
     dsimp [Q]
     have hrest_meas : Measurable (I.restrict : (ℚ ⊕ Unit → ℝ) → (I → ℝ)) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     rw [Measure.map_map hrest_meas hneg_meas,
       Measure.map_map (hrest_meas.comp hneg_meas) hΦ_meas,
       Measure.map_map hrest_meas hΦ_meas]
     let J : Finset ℝ≥0 := I.image idx
-    let pull : (J → ℝ) → (I → ℝ) := fun y i ↦ y ⟨idx i.1, Finset.mem_image_of_mem idx i.2⟩
+    let pull : (J → ℝ) → (I → ℝ) := fun y i ↦ y ⟨idx i.val, Finset.mem_image_of_mem idx i.property⟩
     have hpull_meas : Measurable pull :=
       measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
     have hcomp_neg : ((I.restrict ∘ (fun x : ℚ ⊕ Unit → ℝ ↦ -x)) ∘ Φ) =
@@ -532,9 +537,9 @@ private lemma map_neg_countable_eq_self {B : ℝ≥0 → Ω → ℝ} (hB : IsPre
       ext ω i
       rfl
     have hJ_meas : Measurable (fun ω ↦ J.restrict (B · ω)) :=
-      measurable_pi_iff.mpr fun j ↦ hmeas j.1
+      measurable_pi_iff.mpr fun j ↦ hmeas j.val
     have hJneg_meas : Measurable (fun ω ↦ J.restrict ((-B) · ω)) :=
-      measurable_pi_iff.mpr fun j ↦ (hmeas j.1).neg
+      measurable_pi_iff.mpr fun j ↦ (hmeas j.val).neg
     rw [hcomp_neg, hcomp_pos, ← Measure.map_map hpull_meas hJneg_meas,
       ← Measure.map_map hpull_meas hJ_meas, (hB.neg.hasLaw J).map_eq, (hB.hasLaw J).map_eq]
   have hlim₂ : IsProjectiveLimit (P.map Φ) Q := fun _ ↦ rfl

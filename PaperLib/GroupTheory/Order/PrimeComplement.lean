@@ -104,8 +104,8 @@ variable {M M₁ M₂ M₃ : Type*} [Monoid M] [Monoid M₁] [Monoid M₂] [Mono
 prime graph complements. -/
 def primeGraphComplIso (e : M₁ ≃* M₂) :
     Monoid.primeGraphCompl M₁ ≃g Monoid.primeGraphCompl M₂ where
-  toFun u := ⟨u.1, e.primeSpectrum_eq ▸ u.2⟩
-  invFun v := ⟨v.1, e.primeSpectrum_eq.symm ▸ v.2⟩
+  toFun u := ⟨u.val, e.primeSpectrum_eq ▸ u.property⟩
+  invFun v := ⟨v.val, e.primeSpectrum_eq.symm ▸ v.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := fun {u v} ↦ by
@@ -114,8 +114,8 @@ def primeGraphComplIso (e : M₁ ≃* M₂) :
 /-- Definitional expansion of `MulEquiv.primeGraphComplIso`. -/
 theorem primeGraphComplIso_def (e : M₁ ≃* M₂) :
     e.primeGraphComplIso =
-      { toFun := fun u ↦ ⟨u.1, e.primeSpectrum_eq ▸ u.2⟩
-        invFun := fun v ↦ ⟨v.1, e.primeSpectrum_eq.symm ▸ v.2⟩
+      { toFun := fun u ↦ ⟨u.val, e.primeSpectrum_eq ▸ u.property⟩
+        invFun := fun v ↦ ⟨v.val, e.primeSpectrum_eq.symm ▸ v.property⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl
         map_rel_iff' := fun {u v} ↦ by
@@ -167,8 +167,8 @@ $\overline{\Gamma}(M_2)$ between primes in $\pi(M_1)$ persist in $\overline{\Gam
 theorem primeGraphCompl_adj_of_injective (f : M₁ →* M₂) (hf : Function.Injective f)
     {u v : primeSpectrum M₁}
     (hadj : (primeGraphCompl M₂).Adj
-      ⟨u.1, primeSpectrum_subset_of_injective f hf u.2⟩
-      ⟨v.1, primeSpectrum_subset_of_injective f hf v.2⟩) :
+      ⟨u.val, primeSpectrum_subset_of_injective f hf u.property⟩
+      ⟨v.val, primeSpectrum_subset_of_injective f hf v.property⟩) :
     (primeGraphCompl M₁).Adj u v := by
   rw [primeGraphCompl_adj_iff] at hadj ⊢
   exact ⟨hadj.1, fun hmem ↦ hadj.2 (orderSpectrum_subset_of_injective f hf hmem)⟩
@@ -202,8 +202,8 @@ $\overline{\Gamma}(H)$. -/
 theorem primeGraphCompl_adj_subgroup {G : Type*} [Group G] (H : Subgroup G)
     {u v : Monoid.primeSpectrum H}
     (hadj : (Monoid.primeGraphCompl G).Adj
-      ⟨u.1, Monoid.primeSpectrum_subset_of_injective H.subtype H.subtype_injective u.2⟩
-      ⟨v.1, Monoid.primeSpectrum_subset_of_injective H.subtype H.subtype_injective v.2⟩) :
+      ⟨u.val, Monoid.primeSpectrum_subset_of_injective H.subtype H.subtype_injective u.property⟩
+      ⟨v.val, Monoid.primeSpectrum_subset_of_injective H.subtype H.subtype_injective v.property⟩) :
     (Monoid.primeGraphCompl H).Adj u v :=
   Monoid.primeGraphCompl_adj_of_injective H.subtype H.subtype_injective hadj
 
@@ -213,8 +213,8 @@ theorem primeGraphCompl_adj_of_surjective {G Q : Type*} [Group G] [Group Q]
     (f : G →* Q) (hf : Function.Surjective f) (hfin : ∀ g : G, IsOfFinOrder g)
     {u v : Monoid.primeSpectrum Q}
     (hadj : (Monoid.primeGraphCompl G).Adj
-      ⟨u.1, Monoid.primeSpectrum_subset_of_surjective f hf hfin u.2⟩
-      ⟨v.1, Monoid.primeSpectrum_subset_of_surjective f hf hfin v.2⟩) :
+      ⟨u.val, Monoid.primeSpectrum_subset_of_surjective f hf hfin u.property⟩
+      ⟨v.val, Monoid.primeSpectrum_subset_of_surjective f hf hfin v.property⟩) :
     (Monoid.primeGraphCompl Q).Adj u v := by
   rw [Monoid.primeGraphCompl_adj_iff] at hadj ⊢
   exact ⟨hadj.1, fun hmem ↦ hadj.2 (Monoid.orderSpectrum_subset_of_surjective f hf hfin hmem)⟩
@@ -232,8 +232,8 @@ $\overline{\Gamma}(G)$ between primes of $G / N$ persist in $\overline{\Gamma}(G
 theorem primeGraphCompl_adj_quotient {G : Type*} [Group G] [Finite G]
     (N : Subgroup G) [N.Normal] {u v : Monoid.primeSpectrum (G ⧸ N)}
     (hadj : (Monoid.primeGraphCompl G).Adj
-      ⟨u.1, primeSpectrum_quotient_subset N u.2⟩
-      ⟨v.1, primeSpectrum_quotient_subset N v.2⟩) :
+      ⟨u.val, primeSpectrum_quotient_subset N u.property⟩
+      ⟨v.val, primeSpectrum_quotient_subset N v.property⟩) :
     (Monoid.primeGraphCompl (G ⧸ N)).Adj u v :=
   primeGraphCompl_adj_of_surjective (QuotientGroup.mk' N)
     (QuotientGroup.mk'_surjective N) isOfFinOrder_of_finite hadj
@@ -255,12 +255,12 @@ theorem primeGraphCompl_adj_section {G H : Type*} [Group G] [Group H]
     (K : Subgroup G) [Finite K] (N : Subgroup K) [N.Normal] (e : H ≃* K ⧸ N)
     {u v : Monoid.primeSpectrum H}
     (hadj : (Monoid.primeGraphCompl G).Adj
-      ⟨u.1, primeSpectrum_section_subset K N e u.2⟩
-      ⟨v.1, primeSpectrum_section_subset K N e v.2⟩) :
+      ⟨u.val, primeSpectrum_section_subset K N e u.property⟩
+      ⟨v.val, primeSpectrum_section_subset K N e v.property⟩) :
     (Monoid.primeGraphCompl H).Adj u v := by
   have hadjK : (Monoid.primeGraphCompl K).Adj
-      ⟨u.1, primeSpectrum_quotient_subset N (e.primeSpectrum_eq ▸ u.2)⟩
-      ⟨v.1, primeSpectrum_quotient_subset N (e.primeSpectrum_eq ▸ v.2)⟩ :=
+      ⟨u.val, primeSpectrum_quotient_subset N (e.primeSpectrum_eq ▸ u.property)⟩
+      ⟨v.val, primeSpectrum_quotient_subset N (e.primeSpectrum_eq ▸ v.property)⟩ :=
     primeGraphCompl_adj_subgroup K hadj
   have hadjQ : (Monoid.primeGraphCompl (K ⧸ N)).Adj
       (e.primeGraphComplIso u) (e.primeGraphComplIso v) :=
@@ -295,10 +295,10 @@ belong to $\pi(M_1)$ coincides with adjacency in $\overline{\Gamma}(M_2)$. -/
 theorem primeGraphCompl_prod_adj_iff_of_notMem_left {u v : primeSpectrum M₂}
     (hu : (u : ℕ) ∉ primeSpectrum M₁) (hv : (v : ℕ) ∉ primeSpectrum M₁) :
     (primeGraphCompl (M₁ × M₂)).Adj
-      ⟨u.1, primeSpectrum_subset_of_injective (MonoidHom.inr M₁ M₂)
-        (Prod.mk_right_injective 1) u.2⟩
-      ⟨v.1, primeSpectrum_subset_of_injective (MonoidHom.inr M₁ M₂)
-        (Prod.mk_right_injective 1) v.2⟩ ↔
+      ⟨u.val, primeSpectrum_subset_of_injective (MonoidHom.inr M₁ M₂)
+        (Prod.mk_right_injective 1) u.property⟩
+      ⟨v.val, primeSpectrum_subset_of_injective (MonoidHom.inr M₁ M₂)
+        (Prod.mk_right_injective 1) v.property⟩ ↔
     (primeGraphCompl M₂).Adj u v := by
   constructor
   · exact primeGraphCompl_adj_of_injective (MonoidHom.inr M₁ M₂) (Prod.mk_right_injective 1)
@@ -315,9 +315,11 @@ theorem primeGraphCompl_prod_adj_iff_of_notMem_left {u v : primeSpectrum M₂}
       have hr_mul : r ∣ (u : ℕ) * (v : ℕ) :=
         hr_dvd.trans (hlcm ▸ Nat.dvd_lcm_left a b)
       rcases hr_prime.dvd_mul.mp hr_mul with hru | hrv
-      · have hreq : r = (u : ℕ) := ((Nat.dvd_prime u.2.2).mp hru).resolve_left hr_prime.ne_one
+      · have hreq : r = (u : ℕ) :=
+          ((Nat.dvd_prime u.property.2).mp hru).resolve_left hr_prime.ne_one
         exact hu (hreq ▸ hr_mem)
-      · have hreq : r = (v : ℕ) := ((Nat.dvd_prime v.2.2).mp hrv).resolve_left hr_prime.ne_one
+      · have hreq : r = (v : ℕ) :=
+          ((Nat.dvd_prime v.property.2).mp hrv).resolve_left hr_prime.ne_one
         exact hv (hreq ▸ hr_mem)
     subst ha1
     rw [Nat.lcm_one_left] at hlcm
@@ -333,7 +335,7 @@ theorem primeGraphCompl_prod_isolated_of_primeSpectrum_subset
     ¬ (primeGraphCompl (M₁ × M₂)).Adj u v := by
   have hv₂ : (v : ℕ) ∈ primeSpectrum M₂ := by
     have hv_mem : (v : ℕ) ∈ primeSpectrum M₁ ∪ primeSpectrum M₂ := by
-      simpa [primeSpectrum_prod] using v.2
+      simpa [primeSpectrum_prod] using v.property
     rcases hv_mem with hv₁ | hv₂
     · exact hsub hv₁
     · exact hv₂
@@ -573,7 +575,7 @@ theorem primeSpectrum_semidirectProduct_of_isPGroup {G N : Type*} [Group G] [Gro
 indexed by $R \subseteq \pi(G)$: $\pi\bigl((\prod_{r \in R} V_r) \rtimes G\bigr) = \pi(G)$. -/
 theorem primeSpectrum_semidirectProduct_pi {G : Type*} [Group G] {R : Set ℕ}
     (hR : R ⊆ Monoid.primeSpectrum G) {V : R → Type*} [∀ r : R, Group (V r)]
-    (hV : ∀ r : R, IsPGroup r.1 (V r)) (φ : ∀ r : R, G →* MulAut (V r)) :
+    (hV : ∀ r : R, IsPGroup r.val (V r)) (φ : ∀ r : R, G →* MulAut (V r)) :
     Monoid.primeSpectrum ((∀ r : R, V r) ⋊[MulAut.piHom φ] G) = Monoid.primeSpectrum G := by
   refine Set.Subset.antisymm ?_
     (Monoid.primeSpectrum_subset_of_injective SemidirectProduct.inr SemidirectProduct.inr_injective)
@@ -582,7 +584,7 @@ theorem primeSpectrum_semidirectProduct_pi {G : Type*} [Group G] {R : Set ℕ}
   · have hxl : orderOf x.left = p :=
       (orderOf_left_of_right_eq_one (orderOf_eq_one_iff.mp h1)).trans hx_ord
     obtain ⟨r, hr_ord⟩ := exists_coord_orderOf_eq_prime hp hxl
-    exact (orderOf_eq_prime_of_isPGroup_eq hp (hR r.2).2 (hV r) hr_ord) ▸ hR r.2
+    exact (orderOf_eq_prime_of_isPGroup_eq hp (hR r.property).2 (hV r) hr_ord) ▸ hR r.property
   · exact ⟨⟨SemidirectProduct.rightHom x, orderOf_pos_iff.mp (hp'.symm ▸ hp.pos), hp'⟩, hp⟩
 
 /-- Exact characterization of mixed prime products $p q$ in the order spectrum of
@@ -592,7 +594,7 @@ and only if $p q \in \omega(G)$, both $p$ and $q$ lie in $R$, or
 $p q \in \omega(V_r \rtimes_{\varphi_r} G)$ for some $r \in R$. -/
 theorem mul_mem_orderSpectrum_semidirectProduct_pi_iff {G : Type*} [Group G] {R : Set ℕ}
     (hR : R ⊆ Monoid.primeSpectrum G) {V : R → Type*} [∀ r : R, Group (V r)]
-    [∀ r : R, Nontrivial (V r)] (hV : ∀ r : R, IsPGroup r.1 (V r))
+    [∀ r : R, Nontrivial (V r)] (hV : ∀ r : R, IsPGroup r.val (V r))
     (φ : ∀ r : R, G →* MulAut (V r)) {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hne : p ≠ q) :
     p * q ∈ Monoid.orderSpectrum ((∀ r : R, V r) ⋊[MulAut.piHom φ] G) ↔
       p * q ∈ Monoid.orderSpectrum G ∨
@@ -614,8 +616,8 @@ theorem mul_mem_orderSpectrum_semidirectProduct_pi_iff {G : Type*} [Group G] {R 
         ((orderOf_left_of_right_eq_one (orderOf_eq_one_iff.mp ha1)).trans ha_ord)
       obtain ⟨r₂, hr₂⟩ := exists_coord_orderOf_eq_prime hq
         ((orderOf_left_of_right_eq_one (orderOf_eq_one_iff.mp hb1)).trans hb_ord)
-      exact ⟨(orderOf_eq_prime_of_isPGroup_eq hp (hR r₁.2).2 (hV r₁) hr₁) ▸ r₁.2,
-        (orderOf_eq_prime_of_isPGroup_eq hq (hR r₂.2).2 (hV r₂) hr₂) ▸ r₂.2⟩
+      exact ⟨(orderOf_eq_prime_of_isPGroup_eq hp (hR r₁.property).2 (hV r₁) hr₁) ▸ r₁.property,
+        (orderOf_eq_prime_of_isPGroup_eq hq (hR r₂.property).2 (hV r₂) hr₂) ▸ r₂.property⟩
     · exact Or.inr (Or.inr
         (exists_factor_mul_mem_of_right_one φ hp hq hne ha_ord hb_ord hcomm ha1 hbq))
     · obtain ⟨r, hr⟩ :=
@@ -658,25 +660,28 @@ $\overline{\Gamma}(G)$, not both in $R$, and adjacent in
 $\overline{\Gamma}(V_r \rtimes_{\varphi_r} G)$ for every $r \in R$. -/
 theorem primeGraphCompl_semidirectProduct_pi {G : Type*} [Group G] {R : Set ℕ}
     (hR : R ⊆ Monoid.primeSpectrum G) {V : R → Type*} [∀ r : R, Group (V r)]
-    [∀ r : R, Nontrivial (V r)] (hV : ∀ r : R, IsPGroup r.1 (V r))
+    [∀ r : R, Nontrivial (V r)] (hV : ∀ r : R, IsPGroup r.val (V r))
     (φ : ∀ r : R, G →* MulAut (V r)) (u v : Monoid.primeSpectrum G) :
     (Monoid.primeGraphCompl ((∀ r : R, V r) ⋊[MulAut.piHom φ] G)).Adj
-      ⟨u.1, (primeSpectrum_semidirectProduct_pi hR hV φ).symm ▸ u.2⟩
-      ⟨v.1, (primeSpectrum_semidirectProduct_pi hR hV φ).symm ▸ v.2⟩ ↔
+      ⟨u.val, (primeSpectrum_semidirectProduct_pi hR hV φ).symm ▸ u.property⟩
+      ⟨v.val, (primeSpectrum_semidirectProduct_pi hR hV φ).symm ▸ v.property⟩ ↔
     (Monoid.primeGraphCompl G).Adj u v ∧
       ¬ ((u : ℕ) ∈ R ∧ (v : ℕ) ∈ R) ∧
       ∀ r : R, (Monoid.primeGraphCompl (V r ⋊[φ r] G)).Adj
-        ⟨u.1, (primeSpectrum_semidirectProduct_of_isPGroup (hR r.2) (hV r) (φ r)).symm ▸ u.2⟩
-        ⟨v.1, (primeSpectrum_semidirectProduct_of_isPGroup (hR r.2) (hV r) (φ r)).symm ▸ v.2⟩ := by
+        ⟨u.val, (primeSpectrum_semidirectProduct_of_isPGroup (hR r.property) (hV r)
+            (φ r)).symm ▸ u.property⟩
+        ⟨v.val, (primeSpectrum_semidirectProduct_of_isPGroup (hR r.property) (hV r)
+            (φ r)).symm ▸ v.property⟩ := by
   simp only [Monoid.primeGraphCompl_adj_iff]
   constructor
   · rintro ⟨hne, hnot⟩
-    rw [mul_mem_orderSpectrum_semidirectProduct_pi_iff hR hV φ u.2.2 v.2.2 hne] at hnot
+    rw [mul_mem_orderSpectrum_semidirectProduct_pi_iff
+      hR hV φ u.property.2 v.property.2 hne] at hnot
     push Not at hnot
     exact ⟨⟨hne, hnot.1⟩, fun ⟨huR, hvR⟩ ↦ hnot.2.1 huR hvR, fun r ↦ ⟨hne, hnot.2.2 r⟩⟩
   · rintro ⟨⟨hne, hG⟩, hnotR, hall⟩
     refine ⟨hne, ?_⟩
-    rw [mul_mem_orderSpectrum_semidirectProduct_pi_iff hR hV φ u.2.2 v.2.2 hne]
+    rw [mul_mem_orderSpectrum_semidirectProduct_pi_iff hR hV φ u.property.2 v.property.2 hne]
     rintro (h | h | ⟨r, hr⟩)
     · exact hG h
     · exact hnotR h
@@ -689,15 +694,17 @@ $\neg(u \in R \wedge v \in R)$ and adjacency in $\overline{\Gamma}(V_r \rtimes_{
 for all $r \in R$. -/
 theorem primeGraphCompl_semidirectProduct_pi_of_nonempty {G : Type*} [Group G] {R : Set ℕ}
     (hR : R ⊆ Monoid.primeSpectrum G) (hRne : R.Nonempty) {V : R → Type*} [∀ r : R, Group (V r)]
-    [∀ r : R, Nontrivial (V r)] (hV : ∀ r : R, IsPGroup r.1 (V r))
+    [∀ r : R, Nontrivial (V r)] (hV : ∀ r : R, IsPGroup r.val (V r))
     (φ : ∀ r : R, G →* MulAut (V r)) (u v : Monoid.primeSpectrum G) :
     (Monoid.primeGraphCompl ((∀ r : R, V r) ⋊[MulAut.piHom φ] G)).Adj
-      ⟨u.1, (primeSpectrum_semidirectProduct_pi hR hV φ).symm ▸ u.2⟩
-      ⟨v.1, (primeSpectrum_semidirectProduct_pi hR hV φ).symm ▸ v.2⟩ ↔
+      ⟨u.val, (primeSpectrum_semidirectProduct_pi hR hV φ).symm ▸ u.property⟩
+      ⟨v.val, (primeSpectrum_semidirectProduct_pi hR hV φ).symm ▸ v.property⟩ ↔
     ¬ ((u : ℕ) ∈ R ∧ (v : ℕ) ∈ R) ∧
       ∀ r : R, (Monoid.primeGraphCompl (V r ⋊[φ r] G)).Adj
-        ⟨u.1, (primeSpectrum_semidirectProduct_of_isPGroup (hR r.2) (hV r) (φ r)).symm ▸ u.2⟩
-        ⟨v.1, (primeSpectrum_semidirectProduct_of_isPGroup (hR r.2) (hV r) (φ r)).symm ▸ v.2⟩ := by
+        ⟨u.val, (primeSpectrum_semidirectProduct_of_isPGroup (hR r.property) (hV r)
+            (φ r)).symm ▸ u.property⟩
+        ⟨v.val, (primeSpectrum_semidirectProduct_of_isPGroup (hR r.property) (hV r)
+            (φ r)).symm ▸ v.property⟩ := by
   rw [primeGraphCompl_semidirectProduct_pi hR hV φ u v]
   refine ⟨fun ⟨_, hnotR, hall⟩ ↦ ⟨hnotR, hall⟩, fun ⟨hnotR, hall⟩ ↦ ⟨?_, hnotR, hall⟩⟩
   obtain ⟨r₀, hr₀⟩ := hRne
@@ -712,14 +719,14 @@ section SemidirectProdRight
 
 private def restrictToPrimeSpectrum {ι : Type*} {p : ι → ℕ} {V : ι → Type*}
     [∀ i, Group (V i)] (S : Set ℕ) :
-    (∀ i, V i) →* ∀ i : {i : ι // p i ∈ S}, V i.1 where
-  toFun f i := f i.1
+    (∀ i, V i) →* ∀ i : {i : ι // p i ∈ S}, V i.val where
+  toFun f i := f i.val
   map_one' := rfl
   map_mul' _ _ := rfl
 
 private noncomputable def extendFromPrimeSpectrum {ι : Type*} {p : ι → ℕ} {V : ι → Type*}
     [∀ i, Group (V i)] (S : Set ℕ) :
-    (∀ i : {i : ι // p i ∈ S}, V i.1) →* ∀ i, V i where
+    (∀ i : {i : ι // p i ∈ S}, V i.val) →* ∀ i, V i where
   toFun f i :=
     let _ := Classical.propDecidable (p i ∈ S)
     if h : p i ∈ S then f ⟨i, h⟩ else 1
@@ -755,12 +762,12 @@ theorem mul_mem_orderSpectrum_semidirectProduct_prod_right_iff
     {u v : ℕ} (hu : u ∈ Monoid.primeSpectrum H) (hv : v ∈ Monoid.primeSpectrum H) :
     u * v ∈ Monoid.orderSpectrum ((∀ i, V i) ⋊[MulAut.piHom φ] (H × K)) ↔
       u * v ∈ Monoid.orderSpectrum
-        ((∀ i : {i : ι // p i ∈ Monoid.primeSpectrum H}, V i.1) ⋊[MulAut.piHom fun i ↦
-          (φ i.1).comp (MonoidHom.inl H K)] H) := by
+        ((∀ i : {i : ι // p i ∈ Monoid.primeSpectrum H}, V i.val) ⋊[MulAut.piHom fun i ↦
+          (φ i.val).comp (MonoidHom.inl H K)] H) := by
   classical
   let φB : (H × K) →* MulAut (∀ i, V i) := MulAut.piHom φ
-  let φBH : H →* MulAut (∀ i : {i : ι // p i ∈ Monoid.primeSpectrum H}, V i.1) :=
-    MulAut.piHom fun i ↦ (φ i.1).comp (MonoidHom.inl H K)
+  let φBH : H →* MulAut (∀ i : {i : ι // p i ∈ Monoid.primeSpectrum H}, V i.val) :=
+    MulAut.piHom fun i ↦ (φ i.val).comp (MonoidHom.inl H K)
   constructor
   · rintro ⟨x, _, hord⟩
     have huv_pos : 0 < u * v := mul_pos hu.2.pos hv.2.pos
@@ -789,7 +796,7 @@ theorem mul_mem_orderSpectrum_semidirectProduct_prod_right_iff
       have hy_emb : embH y = x := SemidirectProduct.ext rfl (Prod.ext rfl hkx.symm)
       rw [← orderOf_injective embH hembH_inj y, hy_emb, hord]
     let projBH : ((∀ i, V i) ⋊[φB_H] H) →*
-        ((∀ i : {i : ι // p i ∈ Monoid.primeSpectrum H}, V i.1) ⋊[φBH] H) :=
+        ((∀ i : {i : ι // p i ∈ Monoid.primeSpectrum H}, V i.val) ⋊[φBH] H) :=
       SemidirectProduct.map (restrictToPrimeSpectrum (p := p) (Monoid.primeSpectrum H))
         (MonoidHom.id H) fun _ ↦ by ext f i; rfl
     let z := projBH y
@@ -826,7 +833,7 @@ theorem mul_mem_orderSpectrum_semidirectProduct_prod_right_iff
       exact hr_prime.ne_one hi_ord.symm
     exact ⟨z, orderOf_pos_iff.mp (hz_eq.symm ▸ huv_pos), hz_eq⟩
   · intro hBH
-    let emb : ((∀ i : {i : ι // p i ∈ Monoid.primeSpectrum H}, V i.1) ⋊[φBH] H) →*
+    let emb : ((∀ i : {i : ι // p i ∈ Monoid.primeSpectrum H}, V i.val) ⋊[φBH] H) →*
         ((∀ i, V i) ⋊[φB] (H × K)) :=
       SemidirectProduct.map
         (extendFromPrimeSpectrum (p := p) (V := V) (Monoid.primeSpectrum H))
@@ -853,23 +860,23 @@ theorem primeGraphCompl_semidirectProduct_prod_right
     (hV : ∀ i, IsPGroup (p i) (V i)) (φ : ∀ i, (H × K) →* MulAut (V i))
     (u v : Monoid.primeSpectrum H) :
     (Monoid.primeGraphCompl ((∀ i, V i) ⋊[MulAut.piHom φ] (H × K))).Adj
-      ⟨u.1, Monoid.primeSpectrum_subset_of_injective
+      ⟨u.val, Monoid.primeSpectrum_subset_of_injective
         (SemidirectProduct.inr.comp (MonoidHom.inl H K))
-        (SemidirectProduct.inr_injective.comp (Prod.mk_left_injective 1)) u.2⟩
-      ⟨v.1, Monoid.primeSpectrum_subset_of_injective
+        (SemidirectProduct.inr_injective.comp (Prod.mk_left_injective 1)) u.property⟩
+      ⟨v.val, Monoid.primeSpectrum_subset_of_injective
         (SemidirectProduct.inr.comp (MonoidHom.inl H K))
-        (SemidirectProduct.inr_injective.comp (Prod.mk_left_injective 1)) v.2⟩ ↔
+        (SemidirectProduct.inr_injective.comp (Prod.mk_left_injective 1)) v.property⟩ ↔
     (Monoid.primeGraphCompl
-      ((∀ i : {i : ι // p i ∈ Monoid.primeSpectrum H}, V i.1) ⋊[MulAut.piHom fun i ↦
-        (φ i.1).comp (MonoidHom.inl H K)] H)).Adj
-      ⟨u.1, Monoid.primeSpectrum_subset_of_injective SemidirectProduct.inr
-        SemidirectProduct.inr_injective u.2⟩
-      ⟨v.1, Monoid.primeSpectrum_subset_of_injective SemidirectProduct.inr
-        SemidirectProduct.inr_injective v.2⟩ := by
+      ((∀ i : {i : ι // p i ∈ Monoid.primeSpectrum H}, V i.val) ⋊[MulAut.piHom fun i ↦
+        (φ i.val).comp (MonoidHom.inl H K)] H)).Adj
+      ⟨u.val, Monoid.primeSpectrum_subset_of_injective SemidirectProduct.inr
+        SemidirectProduct.inr_injective u.property⟩
+      ⟨v.val, Monoid.primeSpectrum_subset_of_injective SemidirectProduct.inr
+        SemidirectProduct.inr_injective v.property⟩ := by
   simp only [Monoid.primeGraphCompl_adj_iff]
   refine ⟨fun ⟨hne, hnot⟩ ↦ ⟨hne, ?_⟩, fun ⟨hne, hnot⟩ ↦ ⟨hne, ?_⟩⟩
-  · rwa [← mul_mem_orderSpectrum_semidirectProduct_prod_right_iff hHK hp hV φ u.2 v.2]
-  · rwa [mul_mem_orderSpectrum_semidirectProduct_prod_right_iff hHK hp hV φ u.2 v.2]
+  · rwa [← mul_mem_orderSpectrum_semidirectProduct_prod_right_iff hHK hp hV φ u.property v.property]
+  · rwa [mul_mem_orderSpectrum_semidirectProduct_prod_right_iff hHK hp hV φ u.property v.property]
 
 end SemidirectProdRight
 
@@ -939,8 +946,8 @@ theorem primeGraphCompl_prod_zmod_two_perm_fin_three_eq_bot :
     rw [Monoid.primeSpectrum_prod, hpi2, primeSpectrum_perm_fin_three]; ext p; simp
   ext u v
   simp only [SimpleGraph.bot_adj, iff_false]
-  have hu : (u : ℕ) = 2 ∨ (u : ℕ) = 3 := by simpa [hpi_prod] using u.2
-  have hv : (v : ℕ) = 2 ∨ (v : ℕ) = 3 := by simpa [hpi_prod] using v.2
+  have hu : (u : ℕ) = 2 ∨ (u : ℕ) = 3 := by simpa [hpi_prod] using u.property
+  have hv : (v : ℕ) = 2 ∨ (v : ℕ) = 3 := by simpa [hpi_prod] using v.property
   rcases hu with hu2 | hu3
   · exact Monoid.primeGraphCompl_prod_isolated_of_primeSpectrum_subset hsub
       (by rw [hpi2, Set.mem_singleton_iff]; exact hu2) v

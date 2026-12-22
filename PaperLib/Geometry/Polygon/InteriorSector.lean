@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
-public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Stability
 public import TauCeti.Geometry.Polygon.Simple
 public import TauCeti.Topology.FilledHull
 
@@ -28,6 +29,11 @@ lexicographically leftmost extreme-vertex orientation criterion.
   `Polygon.IsPositivelyOriented.inOpenCCWSector_of_openSegment_subset`,
   `Polygon.IsPositivelyOriented.eventually_add_smul_mem_interiorRegion`,
   `Polygon.IsSimple.isPositivelyOriented_iff_im_div_pos_at_lexMin`.
+
+## References
+
+* Ian Doust, Michael Leinert, Alan Stoneham, *Approximation in $AC(\sigma)$*, arXiv:1312.1806
+  (2013) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +82,7 @@ theorem ccwAngle_smul {r s : ℝ} (hr : 0 < r) (hs : 0 < s) (u v : ℂ) :
     ccwAngle (r • u) (s • v) = ccwAngle u v := by
   rw [ccwAngle_def, ccwAngle_def, show (s • v) / (r • u) = ((s / r : ℝ) : ℂ) * (v / u) by
       simp only [Complex.real_smul, Complex.ofReal_div]; ring,
-    Complex.arg_real_mul _ (div_pos hs hr)]
+    Complex.arg_ofReal_mul (div_pos hs hr) _]
 
 /-- `ccwAngle u v = 0` for nonzero `u, v` iff `v` is a positive real multiple of `u`. -/
 theorem ccwAngle_eq_zero_iff {u v : ℂ} (hu : u ≠ 0) (hv : v ≠ 0) :
@@ -156,7 +162,7 @@ theorem ccwAngle_smul_mul_exp {u : ℂ} (hu : u ≠ 0) {ρ θ : ℝ} (hρ : 0 < 
     ccwAngle u (ρ • (u * Complex.exp ((θ : ℂ) * I))) = θ := by
   rw [ccwAngle_def, show ρ • (u * Complex.exp ((θ : ℂ) * I)) / u =
       (ρ : ℂ) * Complex.exp ((θ : ℂ) * I) by rw [Complex.real_smul]; field_simp [hu],
-    Complex.arg_real_mul _ hρ]
+    Complex.arg_ofReal_mul hρ _]
   rcases le_or_gt θ π with hle | hgt
   · have harg : (Complex.exp ((θ : ℂ) * I)).arg = θ := by
       rw [Complex.exp_mul_I]; exact Complex.arg_cos_add_sin_mul_I ⟨by linarith [Real.pi_pos], hle⟩
@@ -417,7 +423,8 @@ structure IsPositivelyOriented (poly : Polygon ℂ n) : Prop where
       3 ≤ n ∧ poly.IsSimple ℝ ∧ ∀ (i : Fin n) (s : ℝ), s ∈ Ioo (0 : ℝ) 1 →
         ∀ᶠ h : ℝ in 𝓝[>] 0,
           poly.edgePath ℝ i s + h • (I * poly.outVec i) ∈ poly.interiorRegion :=
-  ⟨fun h => ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ => ⟨h1, h2, h3⟩⟩
+  ⟨fun h => ⟨h.three_le, h.isSimple, h.left_eventually_mem_interiorRegion⟩, fun ⟨h1, h2, h3⟩ => ⟨h1,
+    h2, h3⟩⟩
 
 private theorem eventually_normal_of_edge [NeZero n] {poly : Polygon ℂ n} (h : poly.IsSimple ℝ)
     (i : Fin n) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) :

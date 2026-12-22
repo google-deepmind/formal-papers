@@ -188,63 +188,7 @@ theorem isCompactOperator_birmanSchwingerOp {Ainv S : H →L[ℝ] H}
   rw [heq]
   exact hcomp.comp_clm S
 
-/-! ### Positive-operator Cauchy--Schwarz, complexification helpers, and shifted resolvents -/
-
-/-- Elementary Cauchy--Schwarz inequality `‖W y‖ ^ 2 ≤ ‖W‖ * ⟪y, W y⟫_ℝ` for any bounded
-self-adjoint nonnegative operator `W` on a real Hilbert space (proved directly without square
-roots). -/
-lemma norm_apply_sq_le_opNorm_mul_inner [CompleteSpace H] {W : H →L[ℝ] H}
-    (hW_sa : IsSelfAdjoint W) (hW_pos : ∀ z : H, 0 ≤ ⟪z, W z⟫_ℝ) (y : H) :
-    ‖W y‖ ^ 2 ≤ ‖W‖ * ⟪y, W y⟫_ℝ := by
-  have hsym : ∀ u v : H, ⟪W u, v⟫_ℝ = ⟪u, W v⟫_ℝ := fun u v ↦
-    (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp hW_sa) u v
-  have hexp_gen (t : ℝ) : ⟪y + t • W y, W (y + t • W y)⟫_ℝ =
-      ⟪y, W y⟫_ℝ + 2 * t * ‖W y‖ ^ 2 + t ^ 2 * ⟪W y, W (W y)⟫_ℝ := by
-    have h1 : ⟪y, W (W y)⟫_ℝ = ‖W y‖ ^ 2 := by
-      rw [real_inner_comm, hsym (W y) y, real_inner_self_eq_norm_sq]
-    rw [W.map_add, W.map_smul, inner_add_left, inner_add_right, inner_add_right,
-      real_inner_smul_left, real_inner_smul_right, real_inner_smul_right,
-      real_inner_smul_left, h1, real_inner_self_eq_norm_sq]
-    ring
-  have hWW : ⟪W y, W (W y)⟫_ℝ ≤ ‖W‖ * ‖W y‖ ^ 2 :=
-    (real_inner_le_norm _ _).trans (by
-      calc ‖W y‖ * ‖W (W y)‖ ≤ ‖W y‖ * (‖W‖ * ‖W y‖) := by gcongr; exact W.le_opNorm (W y)
-        _ = ‖W‖ * ‖W y‖ ^ 2 := by ring)
-  by_cases hWy : W y = 0
-  · rw [hWy, norm_zero, inner_zero_right]; norm_num
-  · have hW_norm_pos : 0 < ‖W‖ := by
-      by_contra hle
-      have hW0 : W = 0 := norm_le_zero_iff.mp (not_lt.mp hle)
-      exact hWy (by simp [hW0])
-    by_cases hyW : ⟪y, W y⟫_ℝ = 0
-    · exfalso
-      let t : ℝ := -‖W y‖ ^ 2 / (‖W‖ * ‖W y‖ ^ 2 + 1)
-      have hden : 0 < ‖W‖ * ‖W y‖ ^ 2 + 1 := by positivity
-      have hquad := hW_pos (y + t • W y)
-      have hexp := hexp_gen t
-      rw [hyW] at hexp
-      have h1 : 0 ≤ 2 * t * ‖W y‖ ^ 2 + t ^ 2 * (‖W‖ * ‖W y‖ ^ 2) := by
-        nlinarith [hquad, hexp, sq_nonneg t, hWW]
-      have hval : 2 * t * ‖W y‖ ^ 2 + t ^ 2 * (‖W‖ * ‖W y‖ ^ 2) =
-          -(‖W y‖ ^ 4 * (‖W‖ * ‖W y‖ ^ 2 + 2)) / (‖W‖ * ‖W y‖ ^ 2 + 1) ^ 2 := by
-        dsimp only [t]; field_simp [hden.ne']; ring
-      have hwy_pos : 0 < ‖W y‖ ^ 4 := pow_pos (norm_pos_iff.mpr hWy) 4
-      linarith [div_neg_of_neg_of_pos (by nlinarith : -(‖W y‖ ^ 4 * (‖W‖ * ‖W y‖ ^ 2 + 2)) < 0)
-        (sq_pos_of_pos hden)]
-    · let t : ℝ := -‖W y‖ ^ 2 / (‖W‖ * ‖W y‖ ^ 2)
-      have hden : 0 < ‖W‖ * ‖W y‖ ^ 2 := mul_pos hW_norm_pos (sq_pos_of_pos (norm_pos_iff.mpr hWy))
-      have hquad := hW_pos (y + t • W y)
-      have hexp := hexp_gen t
-      have h1 : 0 ≤ ⟪y, W y⟫_ℝ + (2 * t * ‖W y‖ ^ 2 + t ^ 2 * (‖W‖ * ‖W y‖ ^ 2)) := by
-        nlinarith [hquad, hexp, sq_nonneg t, hWW]
-      have hval : 2 * t * ‖W y‖ ^ 2 + t ^ 2 * (‖W‖ * ‖W y‖ ^ 2) =
-          -(‖W y‖ ^ 4 / (‖W‖ * ‖W y‖ ^ 2)) := by
-        dsimp only [t]; field_simp [hden.ne']; ring
-      rw [hval] at h1
-      have h2 : ‖W y‖ ^ 4 ≤ ⟪y, W y⟫_ℝ * (‖W‖ * ‖W y‖ ^ 2) :=
-        (div_le_iff₀ hden).mp (by linarith)
-      have hsq_pos : 0 < ‖W y‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hWy)
-      nlinarith
+/-! ### Complexification helpers and shifted resolvents -/
 
 /-- Complexification of a compact bounded real operator on `H` is compact on the `L²`
 complexification `WithLp 2 (Complexification H)`. -/
@@ -327,12 +271,12 @@ section ResolventAndEssentialSpectrum
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
 /-- If `δ * ‖x‖ ^ 2 ≤ c * ‖x‖ ^ 2 + ⟪x, P x⟫_ℝ` on `P.domain` (`0 < δ`) for self-adjoint `P`,
-then `-c ∈ P.resolventSet`, `-P.resolvent (-c)` is self-adjoint and nonnegative, and
+then `-c ∈ P.continuousResolventSet`, `-P.resolvent (-c)` is self-adjoint and nonnegative, and
 `‖-P.resolvent (-c)‖ ≤ δ⁻¹`. -/
 lemma mem_resolventSet_neg_of_shifted_gap {P : H →ₗ.[ℝ] H} (hP : IsSelfAdjoint P)
     {c δ : ℝ} (hδ : 0 < δ)
     (hgap : ∀ x : P.domain, δ * ‖(x : H)‖ ^ 2 ≤ c * ‖(x : H)‖ ^ 2 + ⟪(x : H), P x⟫_ℝ) :
-    -c ∈ P.resolventSet ∧ IsSelfAdjoint (-P.resolvent (-c)) ∧
+    -c ∈ P.continuousResolventSet ∧ IsSelfAdjoint (-P.resolvent (-c)) ∧
       (∀ y : H, 0 ≤ ⟪y, (-P.resolvent (-c)) y⟫_ℝ) ∧ ‖-P.resolvent (-c)‖ ≤ δ⁻¹ := by
   have hnorm : ∀ x : P.domain, δ * ‖(x : H)‖ ≤ ‖(-c) • (x : H) - P x‖ := fun x ↦ by
     by_cases hx : (x : H) = 0
@@ -347,7 +291,7 @@ lemma mem_resolventSet_neg_of_shifted_gap {P : H →ₗ.[ℝ] H} (hP : IsSelfAdj
         rw [← hinner]
         exact (real_inner_le_norm _ _).trans_eq (by rw [norm_neg])
       nlinarith [hgap x, hcs]
-  have hmem : -c ∈ P.resolventSet := hP.mem_resolventSet_of_norm_le hδ hnorm
+  have hmem : -c ∈ P.continuousResolventSet := hP.mem_continuousResolventSet_of_norm_le hδ hnorm
   have hsa : IsSelfAdjoint (-P.resolvent (-c)) :=
     (hP.isSelfAdjoint_resolvent hmem rfl).neg
   have hpos : ∀ y : H, 0 ≤ ⟪y, (-P.resolvent (-c)) y⟫_ℝ := fun y ↦ by
@@ -373,7 +317,7 @@ lemma neg_resolvent_zero_eq_inv {A : H →ₗ.[ℝ] H} {Ainv : H →L[ℝ] H}
     (hAinv_mem : ∀ y : H, Ainv y ∈ A.domain)
     (hAinv_right : ∀ y : H, A ⟨Ainv y, hAinv_mem y⟩ = y)
     (hAinv_left : ∀ x : A.domain, Ainv (A x) = (x : H)) :
-    0 ∈ A.resolventSet ∧ -A.resolvent 0 = Ainv := by
+    0 ∈ A.continuousResolventSet ∧ -A.resolvent 0 = Ainv := by
   have hres : IsResolventAt A 0 (-Ainv) :=
     { mem_domain := fun y ↦ by simpa only [_root_.neg_apply] using A.domain.neg_mem (hAinv_mem y)
       smul_sub_apply := fun y ↦ by
@@ -383,13 +327,13 @@ lemma neg_resolvent_zero_eq_inv {A : H →ₗ.[ℝ] H} {Ainv : H →L[ℝ] H}
       apply_smul_sub := fun x ↦ by
         rw [zero_smul, zero_sub, _root_.neg_apply, ContinuousLinearMap.map_neg, neg_neg,
           hAinv_left x] }
-  exact ⟨hres.mem_resolventSet, by rw [resolvent_eq_of_isResolventAt hres, neg_neg]⟩
+  exact ⟨hres.mem_continuousResolventSet, by rw [resolvent_eq_of_isResolventAt hres, neg_neg]⟩
 
 omit [CompleteSpace H] in
 /-- Independence of resolvent shift for Fredholmness of `((λ + c)⁻¹ • 1 - (-P.resolvent (-c)))_ℂ`.
 -/
 private lemma mem_realEssentialSpectrum_neg_resolvent_iff {P : H →ₗ.[ℝ] H} {c d lam : ℝ}
-    (hc : -c ∈ P.resolventSet) (hd : -d ∈ P.resolventSet)
+    (hc : -c ∈ P.continuousResolventSet) (hd : -d ∈ P.continuousResolventSet)
     (hlc : lam + c ≠ 0) (hld : lam + d ≠ 0) :
     (lam + c)⁻¹ ∈ ContinuousLinearMap.realEssentialSpectrum ((-P.resolvent (-c)).complexifyL2) ↔
       (lam + d)⁻¹ ∈ ContinuousLinearMap.realEssentialSpectrum ((-P.resolvent (-d)).complexifyL2) :=
@@ -404,7 +348,7 @@ private lemma mem_realEssentialSpectrum_neg_resolvent_iff {P : H →ₗ.[ℝ] H}
         = -(P.resolvent (-c) y - P.resolvent (-d) y) := by abel
       _ = -((-d - -c) • P.resolvent (-c) (P.resolvent (-d) y)) := by rw [h]
       _ = (d - c) • P.resolvent (-c) (P.resolvent (-d) y) := by
-        rw [← neg_smul]; congr 1; ring
+        rw [← _root_.neg_smul]; congr 1; ring
   have hsub' (y : H) : Wd y - Wc y = (c - d) • Wd (Wc y) := by
     have h := resolvent_sub_resolvent_apply hd hc y
     dsimp only [Wc, Wd]
@@ -413,7 +357,7 @@ private lemma mem_realEssentialSpectrum_neg_resolvent_iff {P : H →ₗ.[ℝ] H}
         = -(P.resolvent (-d) y - P.resolvent (-c) y) := by abel
       _ = -((-c - -d) • P.resolvent (-d) (P.resolvent (-c) y)) := by rw [h]
       _ = (c - d) • P.resolvent (-d) (P.resolvent (-c) y) := by
-        rw [← neg_smul]; congr 1; ring
+        rw [← _root_.neg_smul]; congr 1; ring
   let U_R : H →L[ℝ] H := ContinuousLinearMap.id ℝ H + (c - d) • Wd
   let V_R : H →L[ℝ] H := ContinuousLinearMap.id ℝ H + (d - c) • Wc
   have hUV : U_R.comp V_R = ContinuousLinearMap.id ℝ H := by
@@ -445,9 +389,7 @@ private lemma mem_realEssentialSpectrum_neg_resolvent_iff {P : H →ₗ.[ℝ] H}
   have hUV_C : U_R.complexifyL2.comp V_R.complexifyL2 = ContinuousLinearMap.id ℂ _ := by
     rw [← ContinuousLinearMap.complexifyL2_comp, hUV, ContinuousLinearMap.complexifyL2_id]
   let eC : WithLp 2 (Complexification H) ≃L[ℂ] WithLp 2 (Complexification H) :=
-    ContinuousLinearEquiv.equivOfInverse U_R.complexifyL2 V_R.complexifyL2
-      (fun z ↦ congrArg (fun T : _ →L[ℂ] _ ↦ T z) hVU_C)
-      (fun z ↦ congrArg (fun T : _ →L[ℂ] _ ↦ T z) hUV_C)
+    ContinuousLinearEquiv.ofContinuousLinearMap U_R.complexifyL2 V_R.complexifyL2 hUV_C hVU_C
   have hfac_R : (Wc - (lam + c)⁻¹ • ContinuousLinearMap.id ℝ H).comp U_R =
       ((lam + c)⁻¹ * (lam + d)) • (Wd - (lam + d)⁻¹ • ContinuousLinearMap.id ℝ H) := by
     ext y
@@ -457,7 +399,7 @@ private lemma mem_realEssentialSpectrum_neg_resolvent_iff {P : H →ₗ.[ℝ] H}
     have hWcWd : Wc y + (c - d) • Wc (Wd y) = Wd y := by
       have hs := hsub y
       have hcd : (c - d) • Wc (Wd y) = -((d - c) • Wc (Wd y)) := by
-        rw [← neg_smul]; congr 1; ring
+        rw [← _root_.neg_smul]; congr 1; ring
       rw [hcd, ← hs]; abel
     have hscal : 1 - (lam + c)⁻¹ * (c - d) = (lam + c)⁻¹ * (lam + d) := by
       field_simp [hlc]; ring
@@ -515,7 +457,7 @@ theorem isCompactOperator_sub_neg_resolvent_pencil {A : H →ₗ.[ℝ] H} (hA : 
     {Ainv S : H →L[ℝ] H} (hAinv_left : ∀ x : A.domain, Ainv (A x) = (x : H))
     (hS : IsSelfAdjoint S) (hcomp : IsCompactOperator (S.comp Ainv)) {γ c : ℝ} (hγ : 0 < γ)
     (hc : γ⁻¹ * ‖S.comp S‖ - ε < c) :
-    -c ∈ A.resolventSet ∧ -c ∈ (birmanSchwingerPencil A S γ).resolventSet ∧
+    -c ∈ A.continuousResolventSet ∧ -c ∈ (birmanSchwingerPencil A S γ).continuousResolventSet ∧
       IsCompactOperator ((- (birmanSchwingerPencil A S γ).resolvent (-c)) - (-A.resolvent (-c))) :=
   by
   have hδA : 0 < ε + c := by
@@ -527,7 +469,7 @@ theorem isCompactOperator_sub_neg_resolvent_pencil {A : H →ₗ.[ℝ] H} (hA : 
   have hgapL : ∀ x : (birmanSchwingerPencil A S γ).domain,
       (ε + c - γ⁻¹ * ‖S.comp S‖) * ‖(x : H)‖ ^ 2 ≤
         c * ‖(x : H)‖ ^ 2 + ⟪(x : H), birmanSchwingerPencil A S γ x⟫_ℝ := fun x ↦ by
-    let xA : A.domain := ⟨x, x.2⟩
+    let xA : A.domain := ⟨x, x.property⟩
     have hSS : ⟪(x : H), S (S x)⟫_ℝ ≤ ‖S.comp S‖ * ‖(x : H)‖ ^ 2 :=
       (real_inner_le_norm (x : H) ((S.comp S) x)).trans (by
         calc ‖(x : H)‖ * ‖(S.comp S) x‖ ≤ ‖(x : H)‖ * (‖S.comp S‖ * ‖(x : H)‖) := by
@@ -554,18 +496,18 @@ theorem isCompactOperator_sub_neg_resolvent_pencil {A : H →ₗ.[ℝ] H} (hA : 
         ext; simp [uA, W_inf]
       rw [hsub, A.map_neg, sub_neg_eq_add] at h1
       calc A uA = y - (-c) • A.resolvent (-c) y := eq_sub_of_add_eq' h1
-        _ = y - c • W_inf y := by simp [W_inf, neg_smul]
+        _ = y - c • W_inf y := by simp [W_inf, _root_.neg_smul]
     have hSW : S (W_inf y) = S (Ainv (y - c • W_inf y)) := by
       have h := hAinv_left uA
       change Ainv (A uA) = W_inf y at h
       rw [huA_eq] at h
       rw [h]
-    let uL : (birmanSchwingerPencil A S γ).domain := ⟨W_inf y, uA.2⟩
+    let uL : (birmanSchwingerPencil A S γ).domain := ⟨W_inf y, uA.property⟩
     have hLu : (-c) • (uL : H) - birmanSchwingerPencil A S γ uL =
         -(y - γ⁻¹ • S (S (W_inf y))) := by
       rw [birmanSchwingerPencil_apply]
       change (-c) • W_inf y - (A uA - γ⁻¹ • S (S (W_inf y))) = -(y - γ⁻¹ • S (S (W_inf y)))
-      rw [huA_eq, neg_smul]; abel
+      rw [huA_eq, _root_.neg_smul]; abel
     have hleft := resolvent_smul_sub_apply hresL uL
     rw [hLu, ContinuousLinearMap.map_neg] at hleft
     have hWgam : W_gam (y - γ⁻¹ • S (S (W_inf y))) = W_inf y := by
@@ -584,24 +526,24 @@ theorem isCompactOperator_sub_neg_resolvent_pencil {A : H →ₗ.[ℝ] H} (hA : 
 
 /-- The **essential spectrum** of a partial linear operator `P : H →ₗ.[ℝ] H`, defined via the
 shifted-resolvent correspondence `λ ↔ (λ + c)⁻¹` on the `L²` complexification: `λ ∈ ℝ` belongs to
-`pencilEssentialSpectrum P` if at some real resolvent point `-c ∈ P.resolventSet` with `λ + c ≠ 0`,
-`(λ + c)⁻¹` belongs to `realEssentialSpectrum ((-P.resolvent (-c)).complexifyL2)`. -/
+`pencilEssentialSpectrum P` if at some real resolvent point `-c ∈ P.continuousResolventSet` with
+`λ + c ≠ 0`, `(λ + c)⁻¹` belongs to `realEssentialSpectrum ((-P.resolvent (-c)).complexifyL2)`. -/
 def pencilEssentialSpectrum (P : H →ₗ.[ℝ] H) : Set ℝ :=
-  {lam : ℝ | ∃ c : ℝ, -c ∈ P.resolventSet ∧ lam + c ≠ 0 ∧
+  {lam : ℝ | ∃ c : ℝ, -c ∈ P.continuousResolventSet ∧ lam + c ≠ 0 ∧
     (lam + c)⁻¹ ∈ ContinuousLinearMap.realEssentialSpectrum ((-P.resolvent (-c)).complexifyL2)}
 
 omit [CompleteSpace H] in
 /-- Definitional unfolding of `LinearPMap.pencilEssentialSpectrum`. -/
 theorem pencilEssentialSpectrum_def (P : H →ₗ.[ℝ] H) :
-    pencilEssentialSpectrum P = {lam : ℝ | ∃ c : ℝ, -c ∈ P.resolventSet ∧ lam + c ≠ 0 ∧
+    pencilEssentialSpectrum P = {lam : ℝ | ∃ c : ℝ, -c ∈ P.continuousResolventSet ∧ lam + c ≠ 0 ∧
       (lam + c)⁻¹ ∈
         ContinuousLinearMap.realEssentialSpectrum ((-P.resolvent (-c)).complexifyL2)} := (rfl)
 
 omit [CompleteSpace H] in
 /-- Shift-independent characterization of membership in `pencilEssentialSpectrum P` at any real
-resolvent point `-c ∈ P.resolventSet` with `lam + c ≠ 0`. -/
+resolvent point `-c ∈ P.continuousResolventSet` with `lam + c ≠ 0`. -/
 theorem mem_pencilEssentialSpectrum_iff_of_mem_resolventSet {P : H →ₗ.[ℝ] H} {c lam : ℝ}
-    (hc : -c ∈ P.resolventSet) (hlc : lam + c ≠ 0) :
+    (hc : -c ∈ P.continuousResolventSet) (hlc : lam + c ≠ 0) :
     lam ∈ pencilEssentialSpectrum P ↔
       (lam + c)⁻¹ ∈ ContinuousLinearMap.realEssentialSpectrum ((-P.resolvent (-c)).complexifyL2) :=
   ⟨fun ⟨_, hd, hld, hmem⟩ ↦ (mem_realEssentialSpectrum_neg_resolvent_iff hd hc hld hlc).mp hmem,
@@ -732,7 +674,7 @@ theorem pencilEssentialSpectrum_nonempty_iff_essentialSup_pos {A : H →ₗ.[ℝ
       (0 < ContinuousLinearMap.essentialSup Ainv.complexifyL2 →
         pencilEssentialInf A = (ContinuousLinearMap.essentialSup Ainv.complexifyL2)⁻¹) := by
   obtain ⟨hres0, hR0⟩ := neg_resolvent_zero_eq_inv hAinv_mem hAinv_right hAinv_left
-  have hres0' : (-0 : ℝ) ∈ A.resolventSet := by simpa using hres0
+  have hres0' : (-0 : ℝ) ∈ A.continuousResolventSet := by simpa using hres0
   have hR0' : (-A.resolvent (-0 : ℝ)).complexifyL2 = Ainv.complexifyL2 := by
     rw [neg_zero, hR0]
   have hAinv_sa : IsSelfAdjoint Ainv.complexifyL2 :=

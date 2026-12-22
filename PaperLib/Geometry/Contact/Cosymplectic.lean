@@ -2,7 +2,11 @@ module
 
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Geometry.Contact.Basic
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechClass
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ShortExact
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Pow
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
@@ -11,7 +15,10 @@ import PaperLib.Geometry.Manifold.CartanCalculus
 import TauCeti.Geometry.Contact.Volume
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Symplectic.Manifold.Volume
 
 /-!
@@ -76,6 +83,8 @@ Darboux models:
   contact*, J. Geom. Phys. 6 (1989), 627–649.
 - F. Cantrijn, M. de León, E. A. Lacomba, *Gradient vector fields on cosymplectic manifolds*,
   J. Phys. A: Math. Gen. 25 (1992), 175–188.
+* Manuel de León, Jaime Bajo, *A geometric description of some thermodynamical systems*,
+  arXiv:2412.18478 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,19 +105,19 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 `1`-form `η`: the top-degree form `Ωⁿ ∧ η` vanishes nowhere on `M`. -/
 def IsAlmostCosymplectic (Ω : TauCeti.SmoothForm I M ℝ 2) (η : TauCeti.SmoothForm I M ℝ 1)
     (n : ℕ) : Prop :=
-  ∀ x : M, ((Ω.wedgePow n).wedge η).1 x ≠ 0
+  ∀ x : M, ((Ω.wedgePow n).wedge η).val x ≠ 0
 
 /-- Defining characterization of `IsAlmostCosymplectic`. -/
 theorem isAlmostCosymplectic_def (Ω : TauCeti.SmoothForm I M ℝ 2)
     (η : TauCeti.SmoothForm I M ℝ 1) (n : ℕ) :
-    IsAlmostCosymplectic Ω η n ↔ ∀ x : M, ((Ω.wedgePow n).wedge η).1 x ≠ 0 :=
+    IsAlmostCosymplectic Ω η n ↔ ∀ x : M, ((Ω.wedgePow n).wedge η).val x ≠ 0 :=
   Iff.rfl
 
 /-- At each point, `Ωⁿ ∧ η` and `η ∧ Ωⁿ` differ only by the coordinate permutation `Fin.cast`,
 so one vanishes iff the other does. -/
 theorem wedgePow_wedge_ne_zero_iff_wedge_wedgePow_ne_zero
     (Ω : TauCeti.SmoothForm I M ℝ 2) (η : TauCeti.SmoothForm I M ℝ 1) (n : ℕ) (x : M) :
-    ((Ω.wedgePow n).wedge η).1 x ≠ 0 ↔ (η.wedge (Ω.wedgePow n)).1 x ≠ 0 := by
+    ((Ω.wedgePow n).wedge η).val x ≠ 0 ↔ (η.wedge (Ω.wedgePow n)).val x ≠ 0 := by
   constructor
   · intro h h0
     apply h
@@ -127,14 +136,14 @@ theorem isAlmostCosymplectic_iff_ker [FiniteDimensional ℝ E] {n : ℕ}
     (hn : finrank ℝ E = 2 * n + 1)
     (Ω : TauCeti.SmoothForm I M ℝ 2) (η : TauCeti.SmoothForm I M ℝ 1) :
     IsAlmostCosymplectic Ω η n ↔
-      ∀ x : M, (∃ v : TangentSpace I x, η.1 x ![v] ≠ 0) ∧
-        ∀ v : TangentSpace I x, η.1 x ![v] = 0 →
-          (∀ w : TangentSpace I x, η.1 x ![w] = 0 → Ω.1 x ![v, w] = 0) → v = 0 := by
+      ∀ x : M, (∃ v : TangentSpace I x, η.val x ![v] ≠ 0) ∧
+        ∀ v : TangentSpace I x, η.val x ![v] = 0 →
+          (∀ w : TangentSpace I x, η.val x ![w] = 0 → Ω.val x ![v, w] = 0) → v = 0 := by
   refine forall_congr' fun x ↦ ?_
   rw [wedgePow_wedge_ne_zero_iff_wedge_wedgePow_ne_zero]
   simp only [TauCeti.SmoothForm.coe_wedge, TauCeti.RoughForm.wedge_def,
     TauCeti.RoughForm.wedgeWith_apply', TauCeti.SmoothForm.wedgePow_apply]
-  refine (ContinuousAlternatingMap.pairedWedge_wedgePow_ne_zero_iff hn (η.1 x) (Ω.1 x)).trans ?_
+  refine (ContinuousAlternatingMap.pairedWedge_wedgePow_ne_zero_iff hn (η.val x) (Ω.val x)).trans ?_
   refine and_congr ?_ Iff.rfl
   constructor
   · intro hη
@@ -195,7 +204,7 @@ include S
 /-! ### Musical isomorphism and Reeb vector field -/
 
 private def flatTwoAt (x : M) : TangentSpace I x →L[ℝ] (TangentSpace I x →L[ℝ] ℝ) :=
-  ContinuousAlternatingMap.flatL ℝ E ℝ (S.twoForm.1 x)
+  ContinuousAlternatingMap.flatL ℝ E ℝ (S.twoForm.val x)
 
 /-- The **musical flat map** `♭_x : T_x M → T_x^* M` of a cosymplectic structure at `x`, defined by
 `♭_x(v) = ι_v Ω_x + η_x(v) η_x`. -/
@@ -207,7 +216,7 @@ def flatAt (x : M) : TangentSpace I x →L[ℝ] (TangentSpace I x →L[ℝ] ℝ)
 omit S in
 private theorem degreeOneEquiv_apply (φ : TauCeti.SmoothForm I M ℝ 1) (x : M)
     (v : TangentSpace I x) :
-    TauCeti.SmoothForm.degreeOneEquiv φ x v = φ.1 x ![v] := by
+    TauCeti.SmoothForm.degreeOneEquiv φ x v = φ.val x ![v] := by
   rw [TauCeti.SmoothForm.degreeOneEquiv_apply_apply]
   congr 1
   ext i
@@ -215,7 +224,7 @@ private theorem degreeOneEquiv_apply (φ : TauCeti.SmoothForm I M ℝ 1) (x : M)
   rfl
 
 private theorem twoForm_add_left (x : M) (v₁ v₂ w : TangentSpace I x) :
-    S.twoForm.1 x ![v₁ + v₂, w] = S.twoForm.1 x ![v₁, w] + S.twoForm.1 x ![v₂, w] := by
+    S.twoForm.val x ![v₁ + v₂, w] = S.twoForm.val x ![v₁, w] + S.twoForm.val x ![v₂, w] := by
   have h0 : (![v₁ + v₂, w] : Fin 2 → TangentSpace I x) =
       Function.update ![v₁, w] 0 (v₁ + v₂) := by
     ext i
@@ -226,10 +235,10 @@ private theorem twoForm_add_left (x : M) (v₁ v₂ w : TangentSpace I x) :
   have h2 : Function.update (![v₁, w] : Fin 2 → TangentSpace I x) 0 v₂ = ![v₂, w] := by
     ext i
     fin_cases i <;> rfl
-  rw [h0, (S.twoForm.1 x).map_update_add, h1, h2]
+  rw [h0, (S.twoForm.val x).map_update_add, h1, h2]
 
 private theorem twoForm_sub_left (x : M) (v₁ v₂ w : TangentSpace I x) :
-    S.twoForm.1 x ![v₁ - v₂, w] = S.twoForm.1 x ![v₁, w] - S.twoForm.1 x ![v₂, w] := by
+    S.twoForm.val x ![v₁ - v₂, w] = S.twoForm.val x ![v₁, w] - S.twoForm.val x ![v₂, w] := by
   have h0 : (![v₁ - v₂, w] : Fin 2 → TangentSpace I x) =
       Function.update ![v₁, w] 0 (v₁ - v₂) := by
     ext i
@@ -240,10 +249,10 @@ private theorem twoForm_sub_left (x : M) (v₁ v₂ w : TangentSpace I x) :
   have h2 : Function.update (![v₁, w] : Fin 2 → TangentSpace I x) 0 v₂ = ![v₂, w] := by
     ext i
     fin_cases i <;> rfl
-  rw [h0, (S.twoForm.1 x).map_update_sub, h1, h2]
+  rw [h0, (S.twoForm.val x).map_update_sub, h1, h2]
 
 private theorem twoForm_smul_left (x : M) (c : ℝ) (v w : TangentSpace I x) :
-    S.twoForm.1 x ![c • v, w] = c * S.twoForm.1 x ![v, w] := by
+    S.twoForm.val x ![c • v, w] = c * S.twoForm.val x ![v, w] := by
   have h0 : (![c • v, w] : Fin 2 → TangentSpace I x) =
       Function.update ![v, w] 0 (c • v) := by
     ext i
@@ -251,16 +260,16 @@ private theorem twoForm_smul_left (x : M) (c : ℝ) (v w : TangentSpace I x) :
   have h1 : Function.update (![v, w] : Fin 2 → TangentSpace I x) 0 v = ![v, w] := by
     ext i
     fin_cases i <;> rfl
-  rw [h0, (S.twoForm.1 x).map_update_smul, h1, smul_eq_mul]
+  rw [h0, (S.twoForm.val x).map_update_smul, h1, smul_eq_mul]
 
 /-- Pointwise evaluation formula `♭_x(v)(w) = Ω_x(v, w) + η_x(v) η_x(w)`. -/
 @[simp, grind =]
 theorem flatAt_apply (x : M) (v w : TangentSpace I x) :
-    S.flatAt x v w = S.twoForm.1 x ![v, w] + S.oneForm.1 x ![v] * S.oneForm.1 x ![w] := by
+    S.flatAt x v w = S.twoForm.val x ![v, w] + S.oneForm.val x ![v] * S.oneForm.val x ![w] := by
   simp only [flatAt, add_apply, ContinuousLinearMap.smulRight_apply, smul_apply, smul_eq_mul,
     degreeOneEquiv_apply]
-  exact congrArg (· + S.oneForm.1 x ![v] * S.oneForm.1 x ![w])
-    (ContinuousAlternatingMap.flatL_apply_apply (E := E) (S.twoForm.1 x) v w)
+  exact congrArg (· + S.oneForm.val x ![v] * S.oneForm.val x ![w])
+    (ContinuousAlternatingMap.flatL_apply_apply (E := E) (S.twoForm.val x) v w)
 
 /-- The musical flat map `♭_x` is injective at every point of a `(2n + 1)`-dimensional
 cosymplectic manifold. -/
@@ -269,7 +278,7 @@ theorem injective_flatAt [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n +
   rw [injective_iff_map_eq_zero]
   intro v hv
   have hvv : S.flatAt x v v = 0 := by rw [hv, zero_apply]
-  rw [flatAt_apply, (S.twoForm.1 x).map_eq_zero_of_eq _ (by simp) Fin.zero_ne_one, zero_add,
+  rw [flatAt_apply, (S.twoForm.val x).map_eq_zero_of_eq _ (by simp) Fin.zero_ne_one, zero_add,
     mul_self_eq_zero] at hvv
   have hker := (isAlmostCosymplectic_iff_ker hn S.twoForm S.oneForm).1 S.nondegenerate x
   refine hker.2 v hvv fun w hw ↦ ?_
@@ -322,18 +331,18 @@ theorem flatAt_reebAt [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 1)
 /-- The Reeb vector field satisfies `η(R) = 1` at every point. -/
 @[simp]
 theorem oneForm_reebAt [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 1) (x : M) :
-    S.oneForm.1 x ![S.reebAt x] = 1 := by
-  have h1 : S.flatAt x (S.reebAt x) (S.reebAt x) = S.oneForm.1 x ![S.reebAt x] := by
+    S.oneForm.val x ![S.reebAt x] = 1 := by
+  have h1 : S.flatAt x (S.reebAt x) (S.reebAt x) = S.oneForm.val x ![S.reebAt x] := by
     rw [S.flatAt_reebAt hn x, degreeOneEquiv_apply]
-  rw [flatAt_apply, (S.twoForm.1 x).map_eq_zero_of_eq _ (by simp) Fin.zero_ne_one, zero_add] at h1
-  have hsq : S.oneForm.1 x ![S.reebAt x] * (S.oneForm.1 x ![S.reebAt x] - 1) = 0 := by
+  rw [flatAt_apply, (S.twoForm.val x).map_eq_zero_of_eq _ (by simp) Fin.zero_ne_one, zero_add] at h1
+  have hsq : S.oneForm.val x ![S.reebAt x] * (S.oneForm.val x ![S.reebAt x] - 1) = 0 := by
     linarith
   rcases mul_eq_zero.mp hsq with h0 | hsub
   · exfalso
     have hker := (isAlmostCosymplectic_iff_ker hn S.twoForm S.oneForm).1 S.nondegenerate x
-    have hΩw : ∀ w : TangentSpace I x, S.twoForm.1 x ![S.reebAt x, w] = S.oneForm.1 x ![w] := by
+    have hΩw : ∀ w : TangentSpace I x, S.twoForm.val x ![S.reebAt x, w] = S.oneForm.val x ![w] := by
       intro w
-      have h1w : S.flatAt x (S.reebAt x) w = S.oneForm.1 x ![w] := by
+      have h1w : S.flatAt x (S.reebAt x) w = S.oneForm.val x ![w] := by
         rw [S.flatAt_reebAt hn x, degreeOneEquiv_apply]
       rw [flatAt_apply, h0, zero_mul, add_zero] at h1w
       exact h1w
@@ -342,7 +351,7 @@ theorem oneForm_reebAt [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 1
     obtain ⟨v, hv⟩ := hker.1
     apply hv
     rw [← hΩw v, hR0]
-    have hzero : S.twoForm.1 x ![(0 : ℝ) • v, v] = 0 := by
+    have hzero : S.twoForm.val x ![(0 : ℝ) • v, v] = 0 := by
       rw [S.twoForm_smul_left, zero_mul]
     simpa using hzero
   · exact sub_eq_zero.mp hsub
@@ -351,8 +360,8 @@ theorem oneForm_reebAt [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 1
 @[simp]
 theorem twoForm_reebAt_left [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 1) (x : M) (w : TangentSpace I x) :
-    S.twoForm.1 x ![S.reebAt x, w] = 0 := by
-  have h1 : S.flatAt x (S.reebAt x) w = S.oneForm.1 x ![w] := by
+    S.twoForm.val x ![S.reebAt x, w] = 0 := by
+  have h1 : S.flatAt x (S.reebAt x) w = S.oneForm.val x ![w] := by
     rw [S.flatAt_reebAt hn x, degreeOneEquiv_apply]
   rw [flatAt_apply, S.oneForm_reebAt hn x, one_mul] at h1
   linarith
@@ -361,10 +370,10 @@ theorem twoForm_reebAt_left [FiniteDimensional ℝ E]
 @[simp]
 theorem twoForm_reebAt_right [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 1) (x : M) (w : TangentSpace I x) :
-    S.twoForm.1 x ![w, S.reebAt x] = 0 := by
-  have hswap : S.twoForm.1 x (![w, S.reebAt x] ∘ Equiv.swap (0 : Fin 2) 1) =
-      -S.twoForm.1 x ![w, S.reebAt x] :=
-    (S.twoForm.1 x).map_swap ![w, S.reebAt x] Fin.zero_ne_one
+    S.twoForm.val x ![w, S.reebAt x] = 0 := by
+  have hswap : S.twoForm.val x (![w, S.reebAt x] ∘ Equiv.swap (0 : Fin 2) 1) =
+      -S.twoForm.val x ![w, S.reebAt x] :=
+    (S.twoForm.val x).map_swap ![w, S.reebAt x] Fin.zero_ne_one
   have hvec : (![w, S.reebAt x] ∘ Equiv.swap (0 : Fin 2) 1) = ![S.reebAt x, w] := by
     ext i
     fin_cases i <;> rfl
@@ -376,7 +385,7 @@ theorem twoForm_reebAt_right [FiniteDimensional ℝ E]
 theorem eq_reebAt_iff [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 1) {x : M} {v : TangentSpace I x} :
     v = S.reebAt x ↔
-      (∀ w : TangentSpace I x, S.twoForm.1 x ![v, w] = 0) ∧ S.oneForm.1 x ![v] = 1 := by
+      (∀ w : TangentSpace I x, S.twoForm.val x ![v, w] = 0) ∧ S.oneForm.val x ![v] = 1 := by
   constructor
   · rintro rfl
     exact ⟨S.twoForm_reebAt_left hn x, S.oneForm_reebAt hn x⟩
@@ -411,7 +420,7 @@ theorem isCompl_ker_span_reebAt [FiniteDimensional ℝ E]
   · rw [eq_top_iff]
     intro v _
     rw [Submodule.mem_sup]
-    refine ⟨v - S.oneForm.1 x ![v] • S.reebAt x, ?_, S.oneForm.1 x ![v] • S.reebAt x,
+    refine ⟨v - S.oneForm.val x ![v] • S.reebAt x, ?_, S.oneForm.val x ![v] • S.reebAt x,
       Submodule.mem_span_singleton.mpr ⟨_, rfl⟩, sub_add_cancel _ _⟩
     rw [TauCeti.SmoothForm.mem_kerDistribution, ← degreeOneEquiv_apply, map_sub, map_smul,
       degreeOneEquiv_apply, degreeOneEquiv_apply, S.oneForm_reebAt hn x,
@@ -444,7 +453,7 @@ theorem flatAt_gradAt [FiniteDimensional ℝ E]
 @[simp]
 theorem oneForm_gradAt [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 1) (H : C^∞⟮I, M; ℝ⟯) (x : M) :
-    S.oneForm.1 x ![S.gradAt H x] = mvfderiv I H x (S.reebAt x) := by
+    S.oneForm.val x ![S.gradAt H x] = mvfderiv I H x (S.reebAt x) := by
   have h1 := congrArg (fun α : TangentSpace I x →L[ℝ] ℝ ↦ α (S.reebAt x))
     (S.flatAt_gradAt hn H x)
   rw [flatAt_apply, S.twoForm_reebAt_right hn x, S.oneForm_reebAt hn x, mul_one, zero_add] at h1
@@ -453,8 +462,8 @@ theorem oneForm_gradAt [FiniteDimensional ℝ E]
 /-- Contraction of `Ω` with `grad H`: `Ω(grad H, w) = dH(w) - dH(R) η(w)`. -/
 theorem twoForm_gradAt [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 1) (H : C^∞⟮I, M; ℝ⟯) (x : M) (w : TangentSpace I x) :
-    S.twoForm.1 x ![S.gradAt H x, w] =
-      mvfderiv I H x w - mvfderiv I H x (S.reebAt x) * S.oneForm.1 x ![w] := by
+    S.twoForm.val x ![S.gradAt H x, w] =
+      mvfderiv I H x w - mvfderiv I H x (S.reebAt x) * S.oneForm.val x ![w] := by
   have h1 := congrArg (fun α : TangentSpace I x →L[ℝ] ℝ ↦ α w) (S.flatAt_gradAt hn H x)
   rw [flatAt_apply, S.oneForm_gradAt hn H x] at h1
   linarith
@@ -463,7 +472,7 @@ theorem twoForm_gradAt [FiniteDimensional ℝ E]
 @[simp]
 theorem oneForm_hamiltonianVectorFieldAt [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 1) (H : C^∞⟮I, M; ℝ⟯) (x : M) :
-    S.oneForm.1 x ![S.hamiltonianVectorFieldAt H x] = 0 := by
+    S.oneForm.val x ![S.hamiltonianVectorFieldAt H x] = 0 := by
   rw [hamiltonianVectorFieldAt, ← degreeOneEquiv_apply, map_sub, map_smul,
     degreeOneEquiv_apply, degreeOneEquiv_apply,
     S.oneForm_gradAt hn H x, S.oneForm_reebAt hn x, smul_eq_mul, mul_one, sub_self]
@@ -471,8 +480,8 @@ theorem oneForm_hamiltonianVectorFieldAt [FiniteDimensional ℝ E]
 /-- Characteristic equations of `X_H`: `ι_{X_H} Ω = dH - dH(R) η`. -/
 theorem twoForm_hamiltonianVectorFieldAt [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 1) (H : C^∞⟮I, M; ℝ⟯) (x : M) (w : TangentSpace I x) :
-    S.twoForm.1 x ![S.hamiltonianVectorFieldAt H x, w] =
-      mvfderiv I H x w - mvfderiv I H x (S.reebAt x) * S.oneForm.1 x ![w] := by
+    S.twoForm.val x ![S.hamiltonianVectorFieldAt H x, w] =
+      mvfderiv I H x w - mvfderiv I H x (S.reebAt x) * S.oneForm.val x ![w] := by
   rw [hamiltonianVectorFieldAt, S.twoForm_sub_left, S.twoForm_smul_left,
     S.twoForm_gradAt hn H x w, S.twoForm_reebAt_left hn x w, mul_zero, sub_zero]
 
@@ -480,7 +489,7 @@ theorem twoForm_hamiltonianVectorFieldAt [FiniteDimensional ℝ E]
 @[simp]
 theorem oneForm_evolutionVectorFieldAt [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 1) (H : C^∞⟮I, M; ℝ⟯) (x : M) :
-    S.oneForm.1 x ![S.evolutionVectorFieldAt H x] = 1 := by
+    S.oneForm.val x ![S.evolutionVectorFieldAt H x] = 1 := by
   rw [evolutionVectorFieldAt, ← degreeOneEquiv_apply, map_add,
     degreeOneEquiv_apply, degreeOneEquiv_apply,
     S.oneForm_hamiltonianVectorFieldAt hn H x, S.oneForm_reebAt hn x, zero_add]
@@ -488,8 +497,8 @@ theorem oneForm_evolutionVectorFieldAt [FiniteDimensional ℝ E]
 /-- Characteristic equations of `E_H`: `ι_{E_H} Ω = dH - dH(R) η`. -/
 theorem twoForm_evolutionVectorFieldAt [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 1) (H : C^∞⟮I, M; ℝ⟯) (x : M) (w : TangentSpace I x) :
-    S.twoForm.1 x ![S.evolutionVectorFieldAt H x, w] =
-      mvfderiv I H x w - mvfderiv I H x (S.reebAt x) * S.oneForm.1 x ![w] := by
+    S.twoForm.val x ![S.evolutionVectorFieldAt H x, w] =
+      mvfderiv I H x w - mvfderiv I H x (S.reebAt x) * S.oneForm.val x ![w] := by
   rw [evolutionVectorFieldAt, S.twoForm_add_left,
     S.twoForm_hamiltonianVectorFieldAt hn H x w, S.twoForm_reebAt_left hn x w, add_zero]
 
@@ -502,7 +511,8 @@ theorem flatAt_evolutionVectorFieldAt [FiniteDimensional ℝ E]
   ext w
   rw [flatAt_apply, S.twoForm_evolutionVectorFieldAt hn H x w,
     S.oneForm_evolutionVectorFieldAt hn H x, one_mul]
-  change mvfderiv I H x w - mvfderiv I H x (S.reebAt x) * S.oneForm.1 x ![w] + S.oneForm.1 x ![w] =
+  change mvfderiv I H x w - mvfderiv I H x (S.reebAt x) * S.oneForm.val x ![w] +
+      S.oneForm.val x ![w] =
     mvfderiv I H x w +
       (1 - mvfderiv I H x (S.reebAt x)) * TauCeti.SmoothForm.degreeOneEquiv S.oneForm x w
   rw [degreeOneEquiv_apply]
@@ -529,7 +539,7 @@ def flatSection :
     let e₁ := trivializationAt E (TangentSpace I) x₀
     rw [contMDiffAt_hom_bundle]
     refine ⟨contMDiffAt_id, (hΩ₀.add
-      ((((ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ)).flip.contDiff).comp_contMDiffAt
+      ((((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E →L[ℝ] ℝ)).flip.contDiff).comp_contMDiffAt
         hη₀).clm_apply hη₀)).congr_of_eventuallyEq ?_⟩
     filter_upwards [e₁.open_baseSet.mem_nhds
       (mem_baseSet_trivializationAt E (TangentSpace I) x₀)] with x hx
@@ -557,14 +567,14 @@ def flat (X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯) : TauCeti.SmoothForm 
 @[simp]
 theorem flat_apply (X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯) (x : M)
     (w : Fin 1 → TangentSpace I x) :
-    (S.flat X).1 x w = S.flatAt x (X x) (w 0) := by
+    (S.flat X).val x w = S.flatAt x (X x) (w 0) := by
   have hw : w = ![w 0] := by
     ext i
     fin_cases i
     rfl
   rw [hw]
-  change (TauCeti.SmoothTwoForm.interiorₗ S.twoForm X).1 x ![w 0] +
-    ((TauCeti.SmoothForm.evalVectorField S.oneForm X) • S.oneForm).1 x ![w 0] =
+  change (TauCeti.SmoothTwoForm.interiorₗ S.twoForm X).val x ![w 0] +
+    ((TauCeti.SmoothForm.evalVectorField S.oneForm X) • S.oneForm).val x ![w 0] =
     S.flatAt x (X x) (w 0)
   simp only [TauCeti.SmoothTwoForm.coe_interiorₗ, TauCeti.RoughForm.interior_apply,
     TauCeti.SmoothForm.smul_contMDiffMap_apply, TauCeti.SmoothForm.evalVectorField_apply,
@@ -740,7 +750,7 @@ def extendedCotangentCosymplectic {n : ℕ} (hn : finrank ℝ E = n) :
             (I := I) (M := Q)).isNondegenerate) z v₁ fun w₁ ↦ ?_
         let w : TangentSpace ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod 𝓘(ℝ, ℝ)) (z, t) := (w₁, zeroT)
         have hw : (TauCeti.SmoothForm.mpullback Prod.snd contMDiff_snd
-            TauCeti.SmoothForm.realLineCoordForm).1 (z, t) ![w] = 0 := by
+            TauCeti.SmoothForm.realLineCoordForm).val (z, t) ![w] = 0 := by
           rw [TauCeti.SmoothForm.mpullback_apply]
           have hvec : (fun i : Fin 1 ↦
               mfderiv ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) Prod.snd (z, t)
@@ -804,17 +814,17 @@ def stdDarbouxOneForm (n : ℕ) :
 @[simp]
 theorem stdDarbouxTwoForm_apply (n : ℕ) (x : DarbouxSpace n)
     (v : Fin 2 → TangentSpace (modelWithCornersSelf ℝ (DarbouxSpace n)) x) :
-    (stdDarbouxTwoForm n).1 x v =
+    (stdDarbouxTwoForm n).val x v =
       ∑ i : Fin n, ((v 0).1 i * (v 1).2.1 i - (v 1).1 i * (v 0).2.1 i) := by
-  change (TauCeti.SmoothForm.const (stdDarbouxAltMap n)).1 x v = _
+  change (TauCeti.SmoothForm.const (stdDarbouxAltMap n)).val x v = _
   rw [TauCeti.SmoothForm.const_apply]
   rfl
 
 @[simp]
 theorem stdDarbouxOneForm_apply (n : ℕ) (x : DarbouxSpace n)
     (v : Fin 1 → TangentSpace (modelWithCornersSelf ℝ (DarbouxSpace n)) x) :
-    (stdDarbouxOneForm n).1 x v = (v 0).2.2 := by
-  change (TauCeti.SmoothForm.const _).1 x v = _
+    (stdDarbouxOneForm n).val x v = (v 0).2.2 := by
+  change (TauCeti.SmoothForm.const _).val x v = _
   rw [TauCeti.SmoothForm.const_apply]
   rfl
 
@@ -897,8 +907,8 @@ theorem stdCosymplectic_evolutionVectorFieldAt (n : ℕ)
   change mvfderiv 𝓘(ℝ, DarbouxSpace n) H x w +
     (1 - mvfderiv 𝓘(ℝ, DarbouxSpace n) H x ((stdCosymplectic n).reebAt x)) *
       TauCeti.SmoothForm.degreeOneEquiv (stdCosymplectic n).oneForm x w =
-    (stdCosymplectic n).twoForm.1 x ![vE, w] +
-      (stdCosymplectic n).oneForm.1 x ![vE] * (stdCosymplectic n).oneForm.1 x ![w]
+    (stdCosymplectic n).twoForm.val x ![vE, w] +
+      (stdCosymplectic n).oneForm.val x ![vE] * (stdCosymplectic n).oneForm.val x ![w]
   rw [TauCeti.SmoothForm.degreeOneEquiv_apply_apply, stdCosymplectic_reebAt]
   simp only [stdCosymplectic, stdDarbouxTwoForm_apply, stdDarbouxOneForm_apply]
   let w₀ : DarbouxSpace n := w

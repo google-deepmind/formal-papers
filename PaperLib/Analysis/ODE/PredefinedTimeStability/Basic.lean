@@ -85,7 +85,9 @@ comparison theorems, and active and sharpness witnesses.
   A. G. Loukianov, *A Lyapunov-Like Characterization of Predefined-Time Stability*,
   IEEE Transactions on Automatic Control, 2020.
   DOI: `10.1109/tac.2020.2967555`
--/
+* R. Aldana-López, D. Gómez-Gutiérrez, E. Jiménez-Rodríguez, J. D. Sánchez-Torres, A. G.
+  Loukianov, *On predefined-time consensus protocols for dynamic networks*, arXiv:1910.08450
+  (2019) (CC BY 4.0). -/
 
 public section
 
@@ -197,7 +199,8 @@ theorem settlingTime_eq_of_first_zero {E : Type*} [Zero E] {x : ℝ → E} {t₀
   have hle : ξ - t₀ ≤ (τ : ℝ) := by
     by_contra hlt
     have hlt' : (τ : ℝ) < ξ - t₀ := not_le.mp hlt
-    exact hne (t₀ + (τ : ℝ)) ⟨le_add_of_nonneg_right τ.2, by linarith⟩ (hτ (t₀ + (τ : ℝ)) le_rfl)
+    exact hne (t₀ + (τ : ℝ)) ⟨le_add_of_nonneg_right τ.val_nonneg, by linarith⟩ (hτ (t₀ +
+      (τ : ℝ)) le_rfl)
   exact (ENNReal.ofReal_le_ofReal hle).trans_eq ENNReal.ofReal_coe_nnreal
 
 /-- **Lyapunov stability at the origin** of a trajectory family `sols x₀ t₀ t`. -/
@@ -1492,5 +1495,4 @@ theorem isFiniteTimeStableAtZero_sqrt_and_not_fixedTime {T_c : ℝ} (hT : 0 < T_
   exact hgt.not_ge ((ENNReal.ofReal_le_ofReal_iff hfix.pos.le).mp hle)
 
 end Witnesses
-
 end PaperLib.ODE

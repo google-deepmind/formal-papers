@@ -694,7 +694,7 @@ theorem IsPerimeterMinimizerOn.zero_le_integral_cofactor_sub_one {Ω : Opens E} 
       μHE[finrank ℝ E - 1] (reducedBoundary volume Ω s ∩ (U : Set E)) := by
     have hmap := congrArg (fun ν : Measure E ↦ ν (U : Set E))
       (map_variationMeasure_eq_restrict_reducedBoundary Ω s)
-    rw [Measure.map_apply measurable_subtype_coe U.isOpen.measurableSet,
+    rw [Measure.map_apply measurable_subtypeVal U.isOpen.measurableSet,
       Measure.restrict_apply U.isOpen.measurableSet, inter_comm] at hmap
     rw [perimeter_def,
       ← variationMeasure_preimage_coe hs.1.locallyIntegrableOn
@@ -770,7 +770,7 @@ theorem continuous_tangentProj : Continuous (tangentProj : E → E →L[ℝ] E) 
   have h1 : Continuous (fun v : E ↦ (innerSL ℝ v : E →L[ℝ] ℝ)) :=
     (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).continuous
   have h2 : Continuous (fun p : (E →L[ℝ] ℝ) × E ↦ p.1.smulRight p.2) :=
-    (ContinuousLinearMap.smulRightL ℝ E E).continuous₂
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous₂
   exact continuous_const.sub (h2.comp (h1.prodMk continuous_id))
 
 /-- For a unit vector `v`, `‖(tangentProj v).orthCompl w‖ = |⟪v, w⟫|`. -/
@@ -876,7 +876,7 @@ theorem varifoldWeight_perimeterVarifold_open (hdim : 1 ≤ finrank ℝ E) {Ω U
   rw [varifoldWeight_perimeterVarifold hdim Ω s, Measure.restrict_apply U.isOpen.measurableSet]
   have hmap := congrArg (fun ν : Measure E ↦ ν (U : Set E))
     (map_variationMeasure_eq_restrict_reducedBoundary Ω s)
-  rw [Measure.map_apply measurable_subtype_coe U.isOpen.measurableSet,
+  rw [Measure.map_apply measurable_subtypeVal U.isOpen.measurableSet,
     Measure.restrict_apply U.isOpen.measurableSet] at hmap
   rw [← hmap, perimeter_def,
     variationMeasure_preimage_coe hs.locallyIntegrableOn
@@ -1009,8 +1009,8 @@ private lemma varifoldFirstVariation_perimeterVarifold_eq_zero_of_contDiff_infty
       have hopen : ∃ U : Set (ℝ × E), IsOpen U ∧ closedBall (0 : ℝ) ε ×ˢ K ⊆ U ∧
           ContDiffOn ℝ 1 T U := by
         choose r hr_pos hr_cd using fun p : (closedBall (0 : ℝ) ε ×ˢ K) ↦
-          Metric.eventually_nhds_iff.mp ((hT_cd p.1 p.2).eventually (by simp))
-        refine ⟨⋃ p : (closedBall (0 : ℝ) ε ×ˢ K), ball p.1 (r p),
+          Metric.eventually_nhds_iff.mp ((hT_cd p.val p.property).eventually (by simp))
+        refine ⟨⋃ p : (closedBall (0 : ℝ) ε ×ˢ K), ball p.val (r p),
           isOpen_iUnion fun _ ↦ isOpen_ball,
           fun p hp ↦ mem_iUnion.mpr ⟨⟨p, hp⟩, mem_ball_self (hr_pos ⟨p, hp⟩)⟩, ?_⟩
         intro q hq

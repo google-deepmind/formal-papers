@@ -63,6 +63,11 @@ and connected components on lower-dimensional real algebraic sets:
 - `MvPolynomial.ae_finset_card_polar_le_of_surjective_jacobiMatrix`: almost-everywhere Bézout bound
   on polar critical points along regular polynomial complete intersections.
 - `MvPolynomial.finset_card_polar_hypersurface_fin_one`: concrete one-dimensional specialization.
+
+## References
+
+* Conrad Crowley, Marco Vitturi, *A conditional bound on sphere tangencies in all dimensions*,
+  arXiv:2301.06414 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,18 +84,19 @@ section MultiDegreeBezout
 private lemma exists_submatrix_det_ne_zero_of_det_ne_zero {K : Type*} [Field K] {M s : ℕ}
     (hs : s ≤ M) (A : Matrix (Fin M) (Fin M) K) (hdet : A.det ≠ 0) :
     ∃ col : Fin s ↪ Fin M,
-      (Matrix.of fun (i j : Fin s) ↦ A ⟨j.1, by omega⟩ (col i)).det ≠ 0 := by
+      (Matrix.of fun (i j : Fin s) ↦ A ⟨j.val, by omega⟩ (col i)).det ≠ 0 := by
   classical
-  let emb : Fin s ↪ Fin M := ⟨fun j ↦ ⟨j.1, by omega⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
+  let emb : Fin s ↪ Fin M := ⟨fun j ↦ ⟨j.val, by omega⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
   let B : Matrix (Fin s) (Fin M) K := Matrix.of fun j c ↦ A (emb j) c
   have hB_row_li : LinearIndependent K (fun j : Fin s ↦ B j) :=
     (Matrix.linearIndependent_rows_of_det_ne_zero hdet).comp emb emb.injective
   have hB_surj : Function.Surjective B.mulVecLin := by
     rw [← LinearMap.range_eq_top]
     have hrank : B.rank = s := by
-      rw [B.rank_eq_finrank_span_row, show B.row = fun j : Fin s ↦ B j from rfl,
+      rw [← B.finrank_span_range_row, show B.row = fun j : Fin s ↦ B j from rfl,
         finrank_span_eq_card hB_row_li, Fintype.card_fin]
-    exact Submodule.eq_top_of_finrank_eq (hrank.trans (Module.finrank_fin_fun K).symm)
+    exact Submodule.eq_top_of_finrank_eq
+      (B.finrank_range_mulVecLin.trans (hrank.trans (Module.finrank_fin_fun K).symm))
   have hspan_cols : Submodule.span K (Set.range (fun c : Fin M ↦ B.col c)) = ⊤ := by
     rw [eq_top_iff]; intro y _
     obtain ⟨v, hv⟩ := hB_surj y
@@ -105,7 +111,7 @@ private lemma exists_submatrix_det_ne_zero_of_det_ne_zero {K : Type*} [Field K] 
   have hI_card : Nat.card I = s := by
     have := Module.finrank_eq_nat_card_basis b; rw [Module.finrank_fin_fun] at this; exact this.symm
   let eI : Fin s ≃ I := (Finite.equivFinOfCardEq hI_card).symm
-  choose f hf using fun i : Fin s ↦ hI_sub (eI i).2
+  choose f hf using fun i : Fin s ↦ hI_sub (eI i).property
   let col : Fin s ↪ Fin M :=
     ⟨f, fun i₁ i₂ hEq ↦ eI.injective (Subtype.ext (by rw [← hf i₁, ← hf i₂, hEq]))⟩
   refine ⟨col, ?_⟩
@@ -113,8 +119,9 @@ private lemma exists_submatrix_det_ne_zero_of_det_ne_zero {K : Type*} [Field K] 
   · simp
   have _ : Nonempty (Fin s) := ⟨⟨0, hs_pos⟩⟩
   have hli_cols : LinearIndependent K (Matrix.of fun (i j : Fin s) ↦ B j (col i)).row :=
-    (show (Matrix.of fun (i j : Fin s) ↦ B j (col i)).row = (fun i : Fin s ↦ (eI i).1) from
-      funext fun i ↦ funext fun j ↦ congrFun (hf i) j) ▸ hI_li.comp eI eI.injective
+    (show (Matrix.of fun (i j : Fin s) ↦ B j (col i)).row = (fun i : Fin s ↦ (eI i).val) from
+      _root_.funext fun i ↦ _root_.funext fun j ↦ congrFun (hf i) j) ▸
+      hI_li.comp eI eI.injective
   exact (Matrix.isUnit_iff_isUnit_det _ |>.mp
     (Matrix.linearIndependent_row_iff_isUnit.mp hli_cols)).ne_zero
 
@@ -122,18 +129,18 @@ private lemma ringKrullDim_localizationAway_quotient_le_of_jacobianDet {M : ℕ}
     (G : Fin M → MvPolynomial (Fin M) ℝ) :
     let u : MvPolynomial (Fin M) ℝ := (Matrix.of fun (i j : Fin M) ↦ pderiv j (G i)).det
     ∀ s : Fin (M + 1),
-      ringKrullDim (Localization.Away u ⧸ Ideal.span (Set.range fun i : Fin s.1 ↦
-        algebraMap (MvPolynomial (Fin M) ℝ) (Localization.Away u) (G ⟨i.1, by omega⟩))) ≤
-        ((M - s.1 : ℕ) : WithBot ℕ∞) := by
+      ringKrullDim (Localization.Away u ⧸ Ideal.span (Set.range fun i : Fin s.val ↦
+        algebraMap (MvPolynomial (Fin M) ℝ) (Localization.Away u) (G ⟨i.val, by omega⟩))) ≤
+        ((M - s.val : ℕ) : WithBot ℕ∞) := by
   classical
   intro u s
   let R := MvPolynomial (Fin M) ℝ
   let L := Localization.Away u
-  let gs : Fin s.1 → R := fun i ↦ G ⟨i.1, by omega⟩
+  let gs : Fin s.val → R := fun i ↦ G ⟨i.val, by omega⟩
   let I : Ideal R := Ideal.span (Set.range gs)
   let S := R ⧸ I
   let IL : Ideal L := I.map (algebraMap R L)
-  have hIL_eq : Ideal.span (Set.range fun i : Fin s.1 ↦ algebraMap R L (gs i)) = IL := by
+  have hIL_eq : Ideal.span (Set.range fun i : Fin s.val ↦ algebraMap R L (gs i)) = IL := by
     change Ideal.span (Set.range (algebraMap R L ∘ gs)) = (Ideal.span (Set.range gs)).map _
     rw [Ideal.map_span, Set.range_comp]
   rw [hIL_eq, ringKrullDim_le_iff_height_le]
@@ -159,10 +166,10 @@ private lemma ringKrullDim_localizationAway_quotient_le_of_jacobianDet {M : ℕ}
         φ (Matrix.of fun i j ↦ pderiv j (G i)).det
       rw [RingHom.map_det]; rfl) ▸ mt (hφ_ker u).mp huS_notMem
   obtain ⟨col, hcol_det⟩ :=
-    exists_submatrix_det_ne_zero_of_det_ne_zero (Nat.lt_succ_iff.mp s.2) A hA_det
+    exists_submatrix_det_ne_zero_of_det_ne_zero (Nat.lt_succ_iff.mp s.isLt) A hA_det
   have hminor_notMem : AlgebraicGeometry.Parahoric.jacobianMinor gs col ∉ q := fun hmem ↦ by
     have hmap : φ (AlgebraicGeometry.Parahoric.jacobianMinor gs col) =
-        (Matrix.of fun (i j : Fin s.1) ↦ A ⟨j.1, by omega⟩ (col i)).det := by
+        (Matrix.of fun (i j : Fin s.val) ↦ A ⟨j.val, by omega⟩ (col i)).det := by
       rw [AlgebraicGeometry.Parahoric.jacobianMinor_def, RingHom.map_det]; rfl
     exact hcol_det (hmap.symm.trans ((hφ_ker _).mpr hmem))
   let pres := Algebra.PreSubmersivePresentation.naive (R := ℝ) (v := gs) col col.injective
@@ -178,8 +185,8 @@ private lemma ringKrullDim_localizationAway_quotient_le_of_jacobianDet {M : ℕ}
     have haeval : aeval pres.val = Ideal.Quotient.mkₐ ℝ I := by
       ext j; simp only [aeval_X, Ideal.Quotient.mkₐ_eq_mk]; rfl
     exact AlgHom.congr_fun haeval (AlgebraicGeometry.Parahoric.jacobianMinor gs col)
-  have hdim_pres : pres.dimension = M - s.1 := by simp [Algebra.Presentation.dimension]
-  have _ : Algebra.IsStandardSmoothOfRelativeDimension (M - s.1) ℝ
+  have hdim_pres : pres.dimension = M - s.val := by simp [Algebra.Presentation.dimension]
+  have _ : Algebra.IsStandardSmoothOfRelativeDimension (M - s.val) ℝ
       (Localization.Away pres.jacobian) :=
     hdim_pres ▸ pres.isStandardSmoothOfRelativeDimension_localizationAway _
   have hdisj : Disjoint (Submonoid.powers pres.jacobian : Set S) (P₀ : Set S) := by
@@ -192,10 +199,10 @@ private lemma ringKrullDim_localizationAway_quotient_le_of_jacobianDet {M : ℕ}
     hP₁_prime.ne_top (Ideal.eq_top_of_isUnit_mem P₁ (h01 ▸ P₁.zero_mem) isUnit_one)⟩⟩
   have hht2 : P₁.height = P₀.height :=
     IsLocalization.height_map_of_disjoint (Submonoid.powers pres.jacobian) P₀ hdisj
-  have hht_le : (P.height : WithBot ℕ∞) ≤ ((M - s.1 : ℕ) : WithBot ℕ∞) := by
+  have hht_le : (P.height : WithBot ℕ∞) ≤ ((M - s.val : ℕ) : WithBot ℕ∞) := by
     rw [(IsLocalization.height_under (Submonoid.powers uS) P).symm, ← hht2]
     exact (Ideal.height_le_ringKrullDim_of_ne_top hP₁_prime.ne_top).trans_eq
-      (TauCeti.ringKrullDim_eq_of_isStandardSmoothOfRelativeDimension ℝ (M - s.1))
+      (TauCeti.ringKrullDim_eq_of_isStandardSmoothOfRelativeDimension ℝ (M - s.val))
   exact_mod_cast hht_le
 
 /-- **Multi-degree Bézout bound for finite nonsingular zero sets**: if
@@ -220,17 +227,17 @@ theorem finset_card_le_prod_of_jacobianDet_ne_zero {d : ℕ}
       le_rfl u G δ hdeg hdim_all
   have hdimA : ringKrullDim A ≤ (0 : WithBot ℕ∞) := by
     simpa only [Fin.val_last, Nat.sub_self, Nat.cast_zero] using hdim_all (Fin.last d)
-  have hu_ne : ∀ x : S, eval x.1 u ≠ 0 := fun x ↦ by
-    have hdet : eval x.1 u = (Matrix.of fun k l ↦ eval x.1 (pderiv l (G k))).det := by
-      change eval x.1 (Matrix.of fun k l ↦ pderiv l (G k)).det = _; rw [RingHom.map_det]; rfl
-    exact hdet ▸ (hS x.1 x.2).2
+  have hu_ne : ∀ x : S, eval x.val u ≠ 0 := fun x ↦ by
+    have hdet : eval x.val u = (Matrix.of fun k l ↦ eval x.val (pderiv l (G k))).det := by
+      change eval x.val (Matrix.of fun k l ↦ pderiv l (G k)).det = _; rw [RingHom.map_det]; rfl
+    exact hdet ▸ (hS x.val x.property).2
   let evL : S → (L →+* ℝ) := fun x ↦
-    IsLocalization.Away.lift u (g := eval x.1) (isUnit_iff_ne_zero.mpr (hu_ne x))
+    IsLocalization.Away.lift u (g := eval x.val) (isUnit_iff_ne_zero.mpr (hu_ne x))
   let evA : S → (A →+* ℝ) := fun x ↦
     Ideal.Quotient.lift IL (evL x) fun y hy ↦ (show IL ≤ RingHom.ker (evL x) from by
       rw [Ideal.span_le]; rintro _ ⟨k, rfl⟩
       change evL x (algebraMap R L (G k)) = 0
-      rw [IsLocalization.Away.lift_eq]; exact (hS x.1 x.2).1 k) hy
+      rw [IsLocalization.Away.lift_eq]; exact (hS x.val x.property).1 k) hy
   let φ : S → minimalPrimes A := fun x ↦
     ⟨RingHom.ker (evA x), by
       have hsurj : Function.Surjective (evA x) := fun r ↦
@@ -248,9 +255,9 @@ theorem finset_card_le_prod_of_jacobianDet_ne_zero {d : ℕ}
       have _ : (RingHom.ker (evA x)).IsPrime := hmax.isPrime
       have h1 := Ideal.height_strict_mono_of_isPrime hlt
       rw [hht0] at h1; exact not_lt_bot h1⟩
-  have hφ_inj : Function.Injective φ := fun x₁ x₂ hEq ↦ Subtype.ext (funext fun r ↦ by
+  have hφ_inj : Function.Injective φ := fun x₁ x₂ hEq ↦ Subtype.ext (_root_.funext fun r ↦ by
     have hker_eq : RingHom.ker (evA x₁) = RingHom.ker (evA x₂) := congrArg Subtype.val hEq
-    let p : R := X r - C (x₁.1 r)
+    let p : R := X r - C (x₁.val r)
     have hmem1 : Ideal.Quotient.mk IL (algebraMap R L p) ∈ RingHom.ker (evA x₁) := by
       change evL x₁ (algebraMap R L p) = 0; rw [IsLocalization.Away.lift_eq]; simp [p]
     have hmem2 : Ideal.Quotient.mk IL (algebraMap R L p) ∈ RingHom.ker (evA x₂) := hker_eq ▸ hmem1
@@ -334,7 +341,7 @@ private lemma exists_col_minor_det_ne_zero {d s : ℕ} (hs : s ≤ d)
     have := Module.finrank_eq_nat_card_basis bas
     rw [Module.finrank_fin_fun] at this; exact this.symm
   let eI : Fin s ≃ I := (Finite.equivFinOfCardEq hI_card).symm
-  choose f hf using fun b' : Fin s ↦ hI_sub (eI b').2
+  choose f hf using fun b' : Fin s ↦ hI_sub (eI b').property
   let σ : Fin s ↪ Fin d :=
     ⟨f, fun b₁ b₂ hEq ↦ eI.injective (Subtype.ext (by rw [← hf b₁, ← hf b₂, hEq]))⟩
   refine ⟨σ, ?_⟩
@@ -342,8 +349,9 @@ private lemma exists_col_minor_det_ne_zero {d s : ℕ} (hs : s ≤ d)
   · simp
   have _ : Nonempty (Fin s) := ⟨⟨0, hs_pos⟩⟩
   have hli : LinearIndependent ℝ (Matrix.of fun (b' b : Fin s) ↦ B b (σ b')).row :=
-    (show (Matrix.of fun (b' b : Fin s) ↦ B b (σ b')).row = fun b' ↦ (eI b').1 from
-      funext fun b' ↦ funext fun b ↦ congrFun (hf b') b) ▸ hI_li.comp eI eI.injective
+    (show (Matrix.of fun (b' b : Fin s) ↦ B b (σ b')).row = fun b' ↦ (eI b').val from
+      _root_.funext fun b' ↦ _root_.funext fun b ↦ congrFun (hf b') b) ▸
+      hI_li.comp eI eI.injective
   have hdet_tr : (Matrix.of fun (b' b : Fin s) ↦ B b (σ b')).det ≠ 0 :=
     (Matrix.isUnit_iff_isUnit_det _ |>.mp (Matrix.linearIndependent_row_iff_isUnit.mp hli)).ne_zero
   rwa [← Matrix.det_transpose]
@@ -642,7 +650,7 @@ private lemma exists_smooth_chart_at_minor {d s : ℕ} (hs : s ≤ d)
       hse.contDiffAt_toOpenPartialHomeomorph_symm hu.1 hF_cd.contDiffAt
     exact hsymm_cd.comp u hemb0_cd.contDiffAt
   · have hright : F_map (φ u) = emb0 u := hcoe ▸ oph.right_inv hu.1
-    refine ⟨⟨TauCeti.mem_affineZeroLocus.mpr fun b ↦ ?_, hu.2⟩, funext fun a ↦ ?_⟩
+    refine ⟨⟨TauCeti.mem_affineZeroLocus.mpr fun b ↦ ?_, hu.2⟩, _root_.funext fun a ↦ ?_⟩
     · exact congrFun hright (Sum.inl b)
     · exact congrFun hright (Sum.inr a)
   · let u : Fin (d - s) → ℝ := fun a ↦ x (τ a)
@@ -677,14 +685,14 @@ theorem ae_finset_card_polar_le_of_surjective_jacobiMatrix {d s : ℕ} (hs : s �
   have hchart_ex : ∀ (σ : Fin s ↪ Fin d) (x : Locus σ),
       ∃ (W_open : Set (Fin d → ℝ)) (V_chart : Set (Fin (d - s) → ℝ))
         (φ : (Fin (d - s) → ℝ) → (Fin d → ℝ)),
-        IsOpen W_open ∧ x.1 ∈ W_open ∧
+        IsOpen W_open ∧ x.val ∈ W_open ∧
         (∀ y ∈ W_open, eval y (JPolyOf σ).det ≠ 0) ∧
         IsOpen V_chart ∧
         (∀ u ∈ V_chart, ContDiffAt ℝ ∞ φ u) ∧
         (∀ u ∈ V_chart, φ u ∈ M_E ∩ W_open ∧
           (fun a ↦ φ u (complEmb σ a)) = u) ∧
         ∀ y ∈ M_E ∩ W_open, ∃ u ∈ V_chart, φ u = y :=
-    fun σ x ↦ exists_smooth_chart_at_minor hs E σ x.2.2
+    fun σ x ↦ exists_smooth_chart_at_minor hs E σ x.property.2
   choose W_of V_of φ_of hspec using hchart_ex
   have hsubcover : ∀ σ : Fin s ↪ Fin d,
       ∃ T : Set (Locus σ), T.Countable ∧ Locus σ ⊆ ⋃ x ∈ T, W_of σ x := fun σ ↦
@@ -731,15 +739,15 @@ theorem ae_finset_card_polar_le_of_surjective_jacobiMatrix {d s : ℕ} (hs : s �
         (∏ b : Fin s, δ b) * (∑ b : Fin s, δ b) ^ (d - s) := fun σ ↦ by
     let τ := complEmb σ
     let Sys : Fin d → MvPolynomial (Fin d) ℝ := fun i ↦
-      if hi : i.1 < s then E ⟨i.1, hi⟩
-      else borderedPoly E σ c ⟨i.1 - s, by omega⟩
+      if hi : i.val < s then E ⟨i.val, hi⟩
+      else borderedPoly E σ c ⟨i.val - s, by omega⟩
     let δ_Sys : Fin d → ℕ := fun i ↦
-      if hi : i.1 < s then δ ⟨i.1, hi⟩ else ∑ b : Fin s, δ b
+      if hi : i.val < s then δ ⟨i.val, hi⟩ else ∑ b : Fin s, δ b
     have hSys_deg : ∀ i : Fin d, (Sys i).totalDegree ≤ δ_Sys i := fun i ↦ by
       dsimp only [Sys, δ_Sys]
       split_ifs with hi
-      · exact hdeg ⟨i.1, hi⟩
-      · exact totalDegree_borderedPoly_le E hdeg σ c ⟨i.1 - s, by omega⟩
+      · exact hdeg ⟨i.val, hi⟩
+      · exact totalDegree_borderedPoly_le E hdeg σ c ⟨i.val - s, by omega⟩
     have hprod_δ : (∏ i : Fin d, δ_Sys i) =
         (∏ b : Fin s, δ b) * (∑ b : Fin s, δ b) ^ (d - s) := by
       let eSplit : Fin s ⊕ Fin (d - s) ≃ Fin d :=
@@ -747,11 +755,11 @@ theorem ae_finset_card_polar_le_of_surjective_jacobiMatrix {d s : ℕ} (hs : s �
       rw [← eSplit.prod_comp δ_Sys, Fintype.prod_sum_type]
       congr 1
       · refine Finset.prod_congr rfl fun b _ ↦ ?_
-        have hval : (eSplit (Sum.inl b)).1 = b.1 := by simp [eSplit]
-        simp [δ_Sys, hval, b.2]
+        have hval : (eSplit (Sum.inl b)).val = b.val := by simp [eSplit]
+        simp [δ_Sys, hval, b.isLt]
       · have hconst : ∀ a : Fin (d - s), δ_Sys (eSplit (Sum.inr a)) = ∑ b : Fin s, δ b := fun a ↦ by
-          have hval : (eSplit (Sum.inr a)).1 = s + a.1 := by simp [eSplit]
-          have hnlt : ¬ (eSplit (Sum.inr a)).1 < s := by omega
+          have hval : (eSplit (Sum.inr a)).val = s + a.val := by simp [eSplit]
+          have hnlt : ¬ (eSplit (Sum.inr a)).val < s := by omega
           simp [δ_Sys, hnlt]
         simp_rw [hconst, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     rw [← hprod_δ]
@@ -763,7 +771,7 @@ theorem ae_finset_card_polar_le_of_surjective_jacobiMatrix {d s : ℕ} (hs : s �
     refine ⟨fun i ↦ ?_, ?_⟩
     · dsimp only [Sys]
       split_ifs with hi
-      · exact hqE ⟨i.1, hi⟩
+      · exact hqE ⟨i.val, hi⟩
       · rw [eval_borderedPoly_eq E σ c _ hq_det, hpsi_q, sub_self, mul_zero]
     · -- Prove `det (jacobiMatrixAt Sys q) ≠ 0` via injectivity of `JSys.mulVecLin`
       have hq_loc : q ∈ Locus σ := ⟨hq_ME, hq_det⟩
@@ -835,9 +843,9 @@ theorem ae_finset_card_polar_le_of_surjective_jacobiMatrix {d s : ℕ} (hs : s �
           simpa [dx'] using hv
         have hE_diff : ∀ b : Fin s,
             ∑ j : Fin d, eval q (pderiv j (E b)) * (dx j - dx' j) = 0 := fun b ↦ by
-          have heq_b : Sys ⟨b.1, b.2.trans_le hs⟩ = E b := by simp [Sys, b.2]
+          have heq_b : Sys ⟨b.val, b.isLt.trans_le hs⟩ = E b := by simp [Sys, b.isLt]
           have hdx_Eb : fderiv ℝ (fun y : Fin d → ℝ ↦ eval y (E b)) q dx = 0 :=
-            heq_b ▸ hdx_k ⟨b.1, b.2.trans_le hs⟩
+            heq_b ▸ hdx_k ⟨b.val, b.isLt.trans_le hs⟩
           have hsub : fderiv ℝ (fun y : Fin d → ℝ ↦ eval y (E b)) q (dx - dx') = 0 := by
             rw [map_sub, hdx_Eb, hE_dx' b, sub_zero]
           rw [((E b).hasFDerivAt_eval q).fderiv] at hsub
@@ -901,9 +909,9 @@ theorem ae_finset_card_polar_le_of_surjective_jacobiMatrix {d s : ℕ} (hs : s �
           have hd2 := (hasFDerivAt_const (𝕜 := ℝ) (c_σ b) u₀).congr_of_eventuallyEq hloc_b
           have hv := ContinuousLinearMap.ext_iff.mp (hd1.unique hd2) du
           simpa [inlU] using hv
-        · let k_a : Fin d := ⟨s + a.1, by omega⟩
+        · let k_a : Fin d := ⟨s + a.val, by omega⟩
           have hSys_ka : Sys k_a = borderedPoly E σ c a := by
-            have hnlt : ¬ k_a.1 < s := by dsimp [k_a]; omega
+            have hnlt : ¬ k_a.val < s := by dsimp [k_a]; omega
             simp [Sys, k_a, hnlt]
           have hd_bord_dx' : fderiv ℝ (fun y : Fin d → ℝ ↦ eval y (borderedPoly E σ c a))
               q dx' = 0 := by

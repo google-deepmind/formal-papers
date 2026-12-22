@@ -409,9 +409,9 @@ theorem isGenericallyTransitiveOnFlag_mono_nat {K : Type*} [Field K]
     rw [D.flagTupleTopology_def K J m, D.multipleFlagTopology_def]
     exact continuous_coinduced_rng
   have hproj_surj : Function.Surjective proj := fun z ↦ by
-    refine ⟨fun k ↦ if hk : k.1 < m then z ⟨k.1, hk⟩ else
+    refine ⟨fun k ↦ if hk : k.val < m then z ⟨k.val, hk⟩ else
         ((1 : D.points K) : D.points K ⧸ D.standardParabolic K J), funext fun k ↦ ?_⟩
-    change (if hk : (Fin.castLE hmn k).1 < m then z ⟨(Fin.castLE hmn k).1, hk⟩ else _) = z k
+    change (if hk : (Fin.castLE hmn k).val < m then z ⟨(Fin.castLE hmn k).val, hk⟩ else _) = z k
     simp [k.isLt]
   refine ⟨proj x, ?_, ?_⟩
   · rw [horb]; exact D.isOpenMap_flagTupleCastLE K hmn J _ hx
@@ -601,7 +601,8 @@ theorem isGenericallyTransitiveOnFlag_three_of_hasOpenBorelDoubleFlagOrbit
           ((1 : D.points K) : D.points K ⧸ D.standardParabolic K J) =
           (g 0 : D.points K ⧸ D.standardParabolic K J)
       rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one, QuotientGroup.eq]
-      simpa using (D.standardParabolic K J).inv_mem (D.borelSubgroup_le_standardParabolic K J b.2)
+      simpa using (D.standardParabolic K J).inv_mem
+          (D.borelSubgroup_le_standardParabolic K J b.property)
     · change (g 0 * (b : D.points K)) • y₀ = (g 1 : D.points K ⧸ D.standardParabolic K J)
       rw [mul_smul, hb0, MulAction.Quotient.smul_mk, smul_eq_mul, mul_inv_cancel_left]
     · change (g 0 * (b : D.points K)) • y₁ = (g 2 : D.points K ⧸ D.standardParabolic K J)
@@ -622,9 +623,9 @@ theorem finite_flagProdOrbit_of_finite_borelOrbit {A : Type*} [CommRing A]
         change (b : D.points A) • ((1 : D.points A) : D.points A ⧸ D.standardParabolic A J) =
           ((1 : D.points A) : D.points A ⧸ D.standardParabolic A J)
         rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one, QuotientGroup.eq]
-        simpa using D.borelSubgroup_le_standardParabolic A J b.2) hb⟩)
+        simpa using D.borelSubgroup_le_standardParabolic A J b.property) hb⟩)
   refine Finite.of_surjective f fun q ↦ ?_
-  induction q using Quotient.inductionOn' with | h p =>
+  induction q using Quotient.inductionOn with | h p =>
   rcases p with ⟨c, x⟩
   induction c using QuotientGroup.induction_on with | H g =>
   refine ⟨Quotient.mk'' (g⁻¹ • x), Quotient.sound' ⟨g⁻¹, Prod.ext ?_ rfl⟩⟩
@@ -651,7 +652,7 @@ theorem finite_tripleFlagOrbit_of_isSphericalDoubleFlag {K : Type*} [Field K]
     Quotient.lift (fun p ↦ Quotient.mk'' (φ p)) fun _ q ⟨g, hg⟩ ↦
       Quotient.sound' ⟨g, (hφ g q).trans (congrArg φ hg)⟩
   refine Finite.of_surjective f fun q ↦ ?_
-  induction q using Quotient.inductionOn' with | h x =>
+  induction q using Quotient.inductionOn with | h x =>
   refine ⟨Quotient.mk'' (x 0, (x 1, x 2)), ?_⟩
   change Quotient.mk'' (φ (x 0, (x 1, x 2))) = Quotient.mk'' x
   congr 1; ext i; fin_cases i <;> rfl

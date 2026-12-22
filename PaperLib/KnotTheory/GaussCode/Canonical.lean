@@ -835,7 +835,7 @@ BasedOrientedGaussCode n`. -/
 noncomputable def canonicalOrbitEquiv (n : ℕ) :
     {D : BasedOrientedGaussCode n // D.IsCanonical} × Equiv.Perm (Fin n) ≃
       BasedOrientedGaussCode n where
-  toFun p := p.1.1.relabel p.2
+  toFun p := p.1.val.relabel p.2
   invFun D := (⟨D.canonicalize, D.isCanonical_canonicalize⟩, D.canonicalPerm.symm)
   left_inv := fun ⟨⟨C, hC⟩, e⟩ ↦ Prod.ext
     (Subtype.ext (by dsimp only; rw [canonicalize_relabel, hC.canonicalize_eq_self]))
@@ -847,7 +847,7 @@ noncomputable def canonicalOrbitEquiv (n : ℕ) :
 /-- Forward evaluation of `canonicalOrbitEquiv n` relabels `C.1` by `e`. -/
 @[simp] theorem canonicalOrbitEquiv_apply {n : ℕ}
     (C : {D : BasedOrientedGaussCode n // D.IsCanonical}) (e : Equiv.Perm (Fin n)) :
-    canonicalOrbitEquiv n (C, e) = C.1.relabel e := by rfl
+    canonicalOrbitEquiv n (C, e) = C.val.relabel e := by rfl
 
 /-- The canonical representative component of `(canonicalOrbitEquiv n).symm D` is
 `D.canonicalize`. -/

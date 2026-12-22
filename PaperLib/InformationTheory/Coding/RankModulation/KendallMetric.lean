@@ -844,17 +844,17 @@ otherwise. -/
 @[expose]
 def chadwickReedVec (σ : Perm (Fin n))
     (p : {p : Fin n × Fin n // p.1 < p.2}) : ZMod 2 :=
-  if σ p.1.2 < σ p.1.1 then 1 else 0
+  if σ p.val.2 < σ p.val.1 then 1 else 0
 
 /-- Unfolding equation for `chadwickReedVec`. -/
 theorem chadwickReedVec_def (σ : Perm (Fin n))
     (p : {p : Fin n × Fin n // p.1 < p.2}) :
-    chadwickReedVec σ p = if σ p.1.2 < σ p.1.1 then 1 else 0 := rfl
+    chadwickReedVec σ p = if σ p.val.2 < σ p.val.1 then 1 else 0 := rfl
 
 @[simp, grind =]
 theorem chadwickReedVec_apply (σ : Perm (Fin n))
     (p : {p : Fin n × Fin n // p.1 < p.2}) :
-    chadwickReedVec σ p = if σ p.1.2 < σ p.1.1 then 1 else 0 := rfl
+    chadwickReedVec σ p = if σ p.val.2 < σ p.val.1 then 1 else 0 := rfl
 
 @[simp, grind =]
 theorem chadwickReedVec_one :
@@ -867,7 +867,7 @@ theorem chadwickReedVec_one :
 theorem hammingNorm_chadwickReedVec (σ : Perm (Fin n)) :
     hammingNorm (chadwickReedVec σ) = (Finset.univ.inversions ⇑σ).card := by
   rw [hammingNorm, Finset.inversions_univ]
-  refine Finset.card_bij (fun p _ ↦ p.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun p _ ↦ p.val) ?_ ?_ ?_
   · intro ⟨⟨i, j⟩, hij⟩ hp
     have hne := (Finset.mem_filter.mp hp).2
     simp only [chadwickReedVec_apply, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false,
@@ -886,7 +886,7 @@ theorem hammingDist_chadwickReedVec (σ π : Perm (Fin n)) :
     hammingDist (chadwickReedVec σ) (chadwickReedVec π) = kendallDist σ π := by
   rw [hammingDist, kendallDist_eq_card_discordantPairs]
   refine Finset.card_bij
-    (fun p _ ↦ if σ p.1.1 < σ p.1.2 then (p.1.1, p.1.2) else (p.1.2, p.1.1)) ?_ ?_ ?_
+    (fun p _ ↦ if σ p.val.1 < σ p.val.2 then (p.val.1, p.val.2) else (p.val.2, p.val.1)) ?_ ?_ ?_
   · intro ⟨⟨i, j⟩, hij⟩ hp
     have hne := (Finset.mem_filter.mp hp).2
     simp only [chadwickReedVec_apply, ne_eq] at hne

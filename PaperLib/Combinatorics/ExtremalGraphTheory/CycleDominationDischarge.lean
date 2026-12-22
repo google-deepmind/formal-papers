@@ -125,15 +125,15 @@ theorem ExtCycle.IsLongest.mul_le_order_of_main_regime
         have hS'_disj : ∀ x ∈ S', x ∉ (ExtCycle.cycle c hc).verts := by
           intro x hx
           obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hx
-          rw [hverts_eq]; exact y.2
+          rw [hverts_eq]; exact y.property
         have hS'_card : lam ≤ S'.card := by
           rwa [Finset.card_image_of_injective _ Subtype.val_injective]
         let iso : H.induce (S : Set _) ≃g G.induce (S' : Set V) :=
-          { toFun := fun x ↦ ⟨x.1.1, Finset.mem_image.mpr ⟨x.1, x.2, rfl⟩⟩
+          { toFun := fun x ↦ ⟨x.val.val, Finset.mem_image.mpr ⟨x.val, x.property, rfl⟩⟩
             invFun := fun x ↦
-              ⟨⟨x.1, hverts_eq ▸ hS'_disj x.1 x.2⟩, by
-                obtain ⟨y, hyS, hyEq⟩ := Finset.mem_image.mp x.2
-                have : (⟨x.1, hverts_eq ▸ hS'_disj x.1 x.2⟩ :
+              ⟨⟨x.val, hverts_eq ▸ hS'_disj x.val x.property⟩, by
+                obtain ⟨y, hyS, hyEq⟩ := Finset.mem_image.mp x.property
+                have : (⟨x.val, hverts_eq ▸ hS'_disj x.val x.property⟩ :
                     ↥((c.support.toFinset : Set V)ᶜ : Set V)) = y := Subtype.ext hyEq.symm
                 exact this ▸ hyS⟩
             left_inv := fun x ↦ Subtype.ext (Subtype.ext rfl)
@@ -196,7 +196,7 @@ theorem ExtCycle.IsLongest.mul_le_order_of_main_regime
             exists_isPath_length_ge_of_small_M (B := B) hDB_cyc hq4 (by omega)
               a b P ha_WD hP_meet_D hP_disj hr_supp hR_eq_img hWD_nbr_sub har_adj h2M
           let liftV : ↥(VB : Set ↥((c.support.toFinset : Set V)ᶜ : Set V)) → V :=
-            fun x ↦ x.1.1
+            fun x ↦ x.val.val
           have hlift_inj : Function.Injective liftV :=
             fun _ _ h ↦ Subtype.ext (Subtype.ext h)
           let AD' : Finset V := AD.image liftV
@@ -227,7 +227,7 @@ theorem ExtCycle.IsLongest.mul_le_order_of_main_regime
           have hAD'_disj : ∀ x ∈ AD', x ∉ c.support := by
             intro x hx
             obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hx
-            exact fun hmem ↦ y.1.2 (Finset.mem_coe.mpr (List.mem_toFinset.mpr hmem))
+            exact fun hmem ↦ y.val.property (Finset.mem_coe.mpr (List.mem_toFinset.mpr hmem))
           refine hpath_block hc hc_max AD' hAD'_card hAD'_disj (fun x hx y hy hxy ↦ ?_)
           obtain ⟨xB, hxB, rfl⟩ := Finset.mem_image.mp hx
           obtain ⟨yB, hyB, rfl⟩ := Finset.mem_image.mp hy

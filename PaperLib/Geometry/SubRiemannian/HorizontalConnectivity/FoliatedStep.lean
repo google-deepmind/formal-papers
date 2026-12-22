@@ -32,6 +32,12 @@ inductive `k ↦ k + 1` dimension-raising step for `Manifold.FoliatedHorizontalC
   `stepSucc_of_not_isInvolutive`, `stepSucc_of_coordinateMap`,
   `exists_transversal_on_leaf_of_bracketGenerating`, `stepSucc_of_isBracketGenerating`,
   `exists_leafSlide_stepSucc`, `joined_of_finrank_eq`.
+
+## References
+
+* Der-Chen Chang, Ophir Frieder, Chi-Feng Hung, Hao-Ren Yao, *The Analysis from Nonlinear
+  Distance Metric to Kernel-based Drug Prescription Prediction System*, arXiv:2102.02446 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,7 +194,7 @@ private theorem exists_orthogonalBasisExtension {m : ℕ}
         rw [eq_neg_of_add_eq_zero_left hxy', ← neg_smul]
         exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
       have hAw0 : (A₁ w' : P) = 0 :=
-        (Submodule.mem_bot ℝ).mp (hSW₁.disjoint.le_bot ⟨hmemS₁, (A₁ w').2⟩)
+        (Submodule.mem_bot ℝ).mp (hSW₁.disjoint.le_bot ⟨hmemS₁, (A₁ w').property⟩)
       have hw'0 : w' = 0 := A₁.injective (Subtype.ext (by simpa using hAw0))
       rw [hw'0, map_zero, Submodule.coe_zero, zero_add] at hxy'
       exact sub_eq_zero.mp (hxy_d.trans (Prod.ext hw'0 ((smul_eq_zero.mp hxy').resolve_right hw₀)))
@@ -628,7 +634,7 @@ theorem stepSucc_of_not_isInvolutive
     rw [hφ_range ξ₀ hξ₀, hφξ₀, ← hDeq p hpT] at hmem
     exact hmem
   obtain ⟨p₀, hp₀, hnot_le⟩ := htrans_ex
-  obtain ⟨v, hvD, hv_not⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_le
+  obtain ⟨v, hvD, hv_not⟩ := not_le_iff_exists_mem_notMem.mp hnot_le
   obtain ⟨W₀, hW₀, hp₀W₀, Z, hZ, hZD, hZp₀⟩ :=
     hD.exists_contMDiffOn_apply_eq (x := p₀) ⟨v, hvD⟩
   let W := W₀ ∩ Φ.targetOpen

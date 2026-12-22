@@ -43,6 +43,11 @@ $m = 3$ and $m = 5$), and fixed-degree reciprocity duality under `Polynomial.IsR
   and Laurent duality between complementary residue classes $r$ and $m - r$.
 * Concrete positive and negative witnesses over `ℤ[X]` for trisection duality and non-reciprocal
   failure of reflection duality.
+
+## References
+
+* Alexander Berkovich, Aritram Dhar, *New Borwein-type conjectures*, arXiv:2407.13788 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +80,7 @@ theorem coeff_multisect (m r j : ℕ) (p : R[X]) :
   split_ifs with h
   · rw [finsetSum_coeff]
     simp_rw [coeff_monomial_apply]
-    rw [Finset.sum_ite_eq']
+    rw [Finset.sum_ite_eq]
     split_ifs with hmem
     · rfl
     · rw [Finset.mem_range, not_lt] at hmem
@@ -224,12 +229,12 @@ private lemma coeff_comp_X_pow {m : ℕ} (hm : 0 < m) (q : R[X]) (k : ℕ) :
     by_cases hdvd : m ∣ k
     · rw [ite_eq_left hdvd]
       have hkm : m * (k / m) = k := Nat.mul_div_cancel' hdvd
-      have heq : m * n = k ↔ n = k / m :=
-        ⟨fun h ↦ Nat.mul_left_cancel hm (h.trans hkm.symm), fun h ↦ h ▸ hkm⟩
+      have heq : k = m * n ↔ k / m = n :=
+        ⟨fun h ↦ Nat.mul_left_cancel hm (hkm.trans h), fun h ↦ h ▸ hkm.symm⟩
       simp [heq]
     · rw [ite_eq_right hdvd, ite_eq_right]
       intro h
-      exact absurd ⟨n, h.symm⟩ hdvd
+      exact absurd ⟨n, h⟩ hdvd
 
 /-- Multisection of a shifted power `X ^ s * q.comp (X ^ m)` for `s < m` and `r < m`. -/
 theorem multisect_X_pow_mul_comp_X_pow {m s r : ℕ} (hm : 0 < m) (hs : s < m) (hr : r < m)

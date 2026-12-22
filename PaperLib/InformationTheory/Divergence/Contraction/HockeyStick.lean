@@ -65,6 +65,12 @@ power functions, and a Bernoulli non-vacuity witness on `Bool`.
   `PaperLib.InformationTheory.sum_rpow_sub_one_eq_intervalIntegral`: integral representations for
   $C^2$ convex $f$-divergences and power divergences on finite alphabets.
 * `PaperLib.InformationTheory.exists_bool_hockeyStickDivReal_pos`: non-vacuity witness on `Bool`.
+
+## References
+
+* Leonhard Grosse, Sara Saeidian, Tobias J. Oechtering, Mikael Skoglund, *Bounds on the privacy
+  amplification of arbitrary channels via the contraction of $f_α$-divergence*, arXiv:2501.11473
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -560,26 +566,26 @@ private lemma fDivShifted_deriv_one_eq_ofReal {f : ℝ → ℝ}
     apply le_antisymm
     · rw [fDivShifted_of_nonpos f a le_rfl]
       refine iSup_le fun s ↦ ENNReal.ofReal_le_ofReal ?_
-      have hs0 : 0 < s.1 := s.2.1
-      have hs1 : s.1 < 1 := s.2.2
-      have hs_le : g s.1 ≤ (1 - s.1) * g 0 := by
-        have htend_lhs : Tendsto (fun _ : ℝ ↦ g s.1) (𝓝[>] 0) (𝓝 (g s.1)) := tendsto_const_nhds
-        have htend_rhs : Tendsto (fun ε : ℝ ↦ ((1 - s.1) / (1 - ε)) * g ε)
-            (𝓝[>] 0) (𝓝 ((1 - s.1) * g 0)) := by
-          have hrat : Tendsto (fun ε : ℝ ↦ (1 - s.1) / (1 - ε)) (𝓝[>] 0) (𝓝 (1 - s.1)) := by
-            have hcont : ContinuousAt (fun ε : ℝ ↦ (1 - s.1) / (1 - ε)) 0 :=
+      have hs0 : 0 < s.val := s.property.1
+      have hs1 : s.val < 1 := s.property.2
+      have hs_le : g s.val ≤ (1 - s.val) * g 0 := by
+        have htend_lhs : Tendsto (fun _ : ℝ ↦ g s.val) (𝓝[>] 0) (𝓝 (g s.val)) := tendsto_const_nhds
+        have htend_rhs : Tendsto (fun ε : ℝ ↦ ((1 - s.val) / (1 - ε)) * g ε)
+            (𝓝[>] 0) (𝓝 ((1 - s.val) * g 0)) := by
+          have hrat : Tendsto (fun ε : ℝ ↦ (1 - s.val) / (1 - ε)) (𝓝[>] 0) (𝓝 (1 - s.val)) := by
+            have hcont : ContinuousAt (fun ε : ℝ ↦ (1 - s.val) / (1 - ε)) 0 :=
               continuousAt_const.div (continuousAt_const.sub continuousAt_id) (by norm_num)
             simpa using hcont.tendsto.mono_left nhdsWithin_le_nhds
           exact hrat.mul (hg_cont0.tendsto.mono_left nhdsWithin_le_nhds)
         refine le_of_tendsto_of_tendsto htend_lhs htend_rhs ?_
         filter_upwards [Ioo_mem_nhdsGT hs0] with ε hε
         have hε1 : 0 < 1 - ε := sub_pos.mpr (hε.2.trans hs1)
-        set u : ℝ := (1 - s.1) / (1 - ε)
-        set v : ℝ := (s.1 - ε) / (1 - ε)
+        set u : ℝ := (1 - s.val) / (1 - ε)
+        set v : ℝ := (s.val - ε) / (1 - ε)
         have huv : u + v = 1 := by
           dsimp [u, v]
-          rw [← add_div, show 1 - s.1 + (s.1 - ε) = 1 - ε by ring, div_self hε1.ne']
-        have hcomb : u * ε + v * 1 = s.1 := by
+          rw [← add_div, show 1 - s.val + (s.val - ε) = 1 - ε by ring, div_self hε1.ne']
+        have hcomb : u * ε + v * 1 = s.val := by
           dsimp [u, v]
           field_simp [hε1.ne']
           ring
@@ -588,7 +594,7 @@ private lemma fDivShifted_deriv_one_eq_ofReal {f : ℝ → ℝ}
           (div_nonneg (sub_nonneg.mpr hε.2.le) hε1.le) huv
         simp only [smul_eq_mul] at hcvx_s
         rw [hcomb, hf1] at hcvx_s
-        have hlin : a * (s.1 - 1) = u * (a * (ε - 1)) := by
+        have hlin : a * (s.val - 1) = u * (a * (ε - 1)) := by
           dsimp [u]
           field_simp [hε1.ne']
           ring

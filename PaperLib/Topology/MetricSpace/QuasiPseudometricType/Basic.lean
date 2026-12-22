@@ -82,6 +82,8 @@ spaces, symmetrization bridges to $b$-metric spaces, and concrete separating wit
   `ISBN:978-0-8247-1839-8`.
 - W. Kirk and N. Shahzad, *Fixed Point Theory in Distance Spaces*, Springer International
   Publishing, 2014, `doi:10.1007/978-3-319-10927-5`, `ISBN:978-3-319-10926-8`.
+* Yaé Ulrich Gaba, *$(C_\alpha,C_\beta)$-admissible functions in quasi-pseudometric type
+  spaces*, arXiv:1505.04050 (2015) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -640,7 +642,7 @@ theorem isT0QuasiPseudometricType_one_asymmetricLinearWeakMetric :
 $(1,2) \mapsto 1$, $(0,2) \mapsto 3$, and $(1,0), (2,1), (2,0) \mapsto 2$. -/
 @[expose]
 def threePointAsymDist (x y : Fin 3) : ℝ :=
-  match x.1, y.1 with
+  match x.val, y.val with
   | 0, 1 => 1
   | 1, 2 => 1
   | 0, 2 => 3
@@ -652,7 +654,7 @@ def threePointAsymDist (x y : Fin 3) : ℝ :=
 /-- Definitional unfolding of `PaperLib.QuasiUniformity.threePointAsymDist`. -/
 lemma threePointAsymDist_def (x y : Fin 3) :
     threePointAsymDist x y =
-      match x.1, y.1 with
+      match x.val, y.val with
       | 0, 1 => 1
       | 1, 2 => 1
       | 0, 2 => 3
@@ -665,7 +667,7 @@ lemma threePointAsymDist_def (x y : Fin 3) :
 @[grind =]
 lemma threePointAsymDist_apply (x y : Fin 3) :
     threePointAsymDist x y =
-      match x.1, y.1 with
+      match x.val, y.val with
       | 0, 1 => 1
       | 1, 2 => 1
       | 0, 2 => 3

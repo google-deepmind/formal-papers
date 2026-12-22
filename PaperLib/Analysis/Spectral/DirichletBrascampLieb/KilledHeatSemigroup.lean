@@ -39,6 +39,11 @@ log-concavity of `⟪1_Ω, F_Ω(τ)^n 1_Ω⟫_ℝ` by induction on `n` under sta
   `Spectral.inner_oneLp_killedHeatOp_pow_oneLp_prekopaLeindler`,
   `Spectral.inner_oneLp_killedHeatOp_pow_oneLp_prekopaLeindler_smul_add`: Prékopa–Leindler
   log-concavity for `k_Ω^(n)` and `⟪1_Ω, F_Ω(τ)^n 1_Ω⟫_ℝ`.
+
+## References
+
+* Trí Minh Lê, Khai-Hoan Nguyen-Dang, *Impossibility of a nontrivial Brunn--Minkowski inequality
+  for higher Dirichlet eigenvalue*, arXiv:2607.04418 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

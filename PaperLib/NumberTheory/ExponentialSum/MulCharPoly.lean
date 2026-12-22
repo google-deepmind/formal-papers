@@ -6,11 +6,12 @@ public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 import PaperLib.NumberTheory.ExponentialSum.KummerCount
 import PaperLib.NumberTheory.ExponentialSum.MonicLSeries
-import PaperLib.NumberTheory.MulChar.DavenportHasse
+import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Radical
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Residue
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.FieldTheory.Kummer.Extension
+import TauCeti.NumberTheory.MulChar.LiftNorm
 
 /-!
 # Weil's Multiplicative Character Sum Bound for General Polynomials over Finite Fields
@@ -52,6 +53,11 @@ under standard Lean axioms:
   `FiniteField.abs_sum_quadraticChar_cubic_zmod_three`,
   `FiniteField.abs_sum_quadraticChar_X_sq_zmod_three`,
   `FiniteField.abs_sum_quadraticChar_two_mul_X_sq_zmod_three`
+
+## References
+
+* Zijie Gu, *A Generalization of Diophantine Tuples*, arXiv:2508.18550 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,9 +156,10 @@ private lemma coeff_lowPoly {r : ℕ} (c : Fin r → F) (k : ℕ) :
     (lowPoly r c).coeff k = if hk : k < r then c ⟨k, hk⟩ else 0 := by
   simp only [lowPoly, finsetSum_coeff, coeff_C_mul_X_pow]
   split_ifs with hk
-  · rw [sum_eq_single ⟨k, hk⟩ (fun j _ hj ↦ by simp [show k ≠ j.1 from fun e ↦ hj (Fin.ext e.symm)])
+  · rw [sum_eq_single ⟨k, hk⟩ (fun j _ hj ↦ by simp [show k ≠ j.val from fun e ↦ hj
+      (Fin.ext e.symm)])
       (fun h ↦ absurd (mem_univ _) h)]; simp
-  · exact sum_eq_zero fun j _ ↦ by simp [show k ≠ j.1 by omega]
+  · exact sum_eq_zero fun j _ ↦ by simp [show k ≠ j.val by omega]
 
 private lemma degree_lowPoly_lt {r : ℕ} (c : Fin r → F) {R : F[X]} (hRm : R.Monic)
     (hRdeg : R.natDegree = r) : (lowPoly r c).degree < R.degree := by
@@ -165,7 +172,7 @@ private lemma degree_lowPoly_lt {r : ℕ} (c : Fin r → F) {R : F[X]} (hRm : R.
 
 private lemma lowPoly_coeff_modByMonic {R : F[X]} {r : ℕ} (hRm : R.Monic)
     (hRdeg : R.natDegree = r) (h : F[X]) :
-    lowPoly r (fun i : Fin r ↦ (h %ₘ R).coeff i.1) = h %ₘ R := by
+    lowPoly r (fun i : Fin r ↦ (h %ₘ R).coeff i.val) = h %ₘ R := by
   have hlt : (h %ₘ R).degree < (r : WithBot ℕ) := by
     rw [← hRdeg, ← degree_eq_natDegree hRm.ne_zero]; exact degree_modByMonic_lt h hRm
   ext k; rw [coeff_lowPoly]; split_ifs with hk
@@ -182,7 +189,7 @@ private lemma sum_monicPolys_divMod {R : F[X]} (hRm : R.Monic) {n : ℕ} (hn : R
   classical
   set r := R.natDegree; rw [← sum_product']
   refine (sum_nbij' (fun p : F[X] × (Fin r → F) ↦ p.1 * R + lowPoly r p.2)
-    (fun h ↦ (h /ₘ R, fun i ↦ (h %ₘ R).coeff i.1)) ?_ ?_ ?_ ?_ (fun _ _ ↦ rfl)).symm
+    (fun h ↦ (h /ₘ R, fun i ↦ (h %ₘ R).coeff i.val)) ?_ ?_ ?_ ?_ (fun _ _ ↦ rfl)).symm
   · rintro ⟨q₀, c⟩ hp
     obtain ⟨hq₀m, hq₀d⟩ := mem_monicPolys.mp (mem_product.mp hp).1
     have hqR_m : (q₀ * R).Monic := hq₀m.mul hRm
@@ -232,13 +239,13 @@ theorem coeff_monicLSeries_polyCharWeight_eq_zero {S₁ : Finset F[X]}
   rw [coeff_monicLSeries, sum_monicPolys_divMod hRm hn]
   refine sum_eq_zero fun q₀ hq₀ ↦ ?_
   obtain ⟨hq₀m, hq₀d⟩ := mem_monicPolys.mp hq₀
-  let _ : ∀ π : S₁, Fact (Irreducible π.1) := fun π ↦ ⟨(hS₁ π.1 π.2).2⟩
-  let _ : ∀ π : S₁, FiniteDimensional F (AdjoinRoot π.1) :=
-    fun π ↦ (AdjoinRoot.powerBasis (hS₁ π.1 π.2).1.ne_zero).finite
-  let _ : ∀ π : S₁, Finite (AdjoinRoot π.1) := fun _ ↦ Module.finite_of_finite F
-  let _ : ∀ π : S₁, Fintype (AdjoinRoot π.1) := fun π ↦ Fintype.ofFinite (AdjoinRoot π.1)
-  let crtMap : (Fin r → F) → (∀ π : S₁, AdjoinRoot π.1) :=
-    fun c π ↦ AdjoinRoot.mk π.1 (lowPoly r c)
+  let _ : ∀ π : S₁, Fact (Irreducible π.val) := fun π ↦ ⟨(hS₁ π.val π.property).2⟩
+  let _ : ∀ π : S₁, FiniteDimensional F (AdjoinRoot π.val) :=
+    fun π ↦ (AdjoinRoot.powerBasis (hS₁ π.val π.property).1.ne_zero).finite
+  let _ : ∀ π : S₁, Finite (AdjoinRoot π.val) := fun _ ↦ Module.finite_of_finite F
+  let _ : ∀ π : S₁, Fintype (AdjoinRoot π.val) := fun π ↦ Fintype.ofFinite (AdjoinRoot π.val)
+  let crtMap : (Fin r → F) → (∀ π : S₁, AdjoinRoot π.val) :=
+    fun c π ↦ AdjoinRoot.mk π.val (lowPoly r c)
   have hcrt_inj : Function.Injective crtMap := fun c₁ c₂ heq ↦ by
     set P : F[X] := lowPoly r (c₁ - c₂)
     have hP_sub : P = lowPoly r c₁ - lowPoly r c₂ := by
@@ -255,24 +262,24 @@ theorem coeff_monicLSeries_polyCharWeight_eq_zero {S₁ : Finset F[X]}
       have hdeg_lt := degree_lowPoly_lt (c₁ - c₂) hRm rfl
       rw [degree_eq_natDegree hne, degree_eq_natDegree hRm.ne_zero, Nat.cast_lt] at hdeg_lt; omega
     ext i
-    have hi := congrArg (fun g : F[X] ↦ g.coeff i.1) hP0
+    have hi := congrArg (fun g : F[X] ↦ g.coeff i.val) hP0
     rw [coeff_lowPoly, dite_eq_left i.isLt, coeff_zero] at hi; exact sub_eq_zero.mp hi
-  have hcard_eq : Fintype.card (Fin r → F) = Fintype.card (∀ π : S₁, AdjoinRoot π.1) := by
+  have hcard_eq : Fintype.card (Fin r → F) = Fintype.card (∀ π : S₁, AdjoinRoot π.val) := by
     rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_pi]
-    have hcard_ar : ∀ π : S₁, Fintype.card (AdjoinRoot π.1) = Fintype.card F ^ π.1.natDegree :=
+    have hcard_ar : ∀ π : S₁, Fintype.card (AdjoinRoot π.val) = Fintype.card F ^ π.val.natDegree :=
       fun π ↦ by
-        rw [Module.card_eq_pow_finrank (K := F) (V := AdjoinRoot π.1),
-          (AdjoinRoot.powerBasis (hS₁ π.1 π.2).1.ne_zero).finrank,
-          AdjoinRoot.powerBasis_dim (hS₁ π.1 π.2).1.ne_zero]
+        rw [Module.card_eq_pow_finrank (K := F) (V := AdjoinRoot π.val),
+          (AdjoinRoot.powerBasis (hS₁ π.val π.property).1.ne_zero).finrank,
+          AdjoinRoot.powerBasis_dim (hS₁ π.val π.property).1.ne_zero]
     rw [Finset.prod_congr rfl fun π _ ↦ hcard_ar π,
       prod_coe_sort S₁ (fun π ↦ Fintype.card F ^ π.natDegree),
       Finset.prod_pow_eq_pow_sum, hr_sum]
-  let crtEquiv : (Fin r → F) ≃ (∀ π : S₁, AdjoinRoot π.1) :=
+  let crtEquiv : (Fin r → F) ≃ (∀ π : S₁, AdjoinRoot π.val) :=
     Equiv.ofBijective crtMap ((Fintype.bijective_iff_injective_and_card crtMap).mpr
       ⟨hcrt_inj, hcard_eq⟩)
   have hterm : ∀ c : Fin r → F, polyCharWeight S₁ ψ (q₀ * R + lowPoly r c) =
       (∏ π ∈ S₁, ψ π ((-1 : F) ^ (π.natDegree * n))) *
-        ∏ π : S₁, ((ψ π.1).normLift (AdjoinRoot π.1)) (crtEquiv c π) := fun c ↦ by
+        ∏ π : S₁, MulChar.liftNorm (AdjoinRoot π.val) (ψ π.val) (crtEquiv c π) := fun c ↦ by
     have hqR_m : (q₀ * R).Monic := hq₀m.mul hRm
     have hqR_d : (q₀ * R).natDegree = n := by rw [hq₀m.natDegree_mul hRm, hq₀d]; omega
     have hlt : (lowPoly r c).degree < (q₀ * R).degree :=
@@ -283,18 +290,19 @@ theorem coeff_monicLSeries_polyCharWeight_eq_zero {S₁ : Finset F[X]}
       (natDegree_add_eq_left_of_degree_lt hlt).trans hqR_d
     rw [polyCharWeight_def, ← prod_coe_sort S₁, ← prod_coe_sort S₁, ← prod_mul_distrib]
     refine prod_congr rfl fun π _ ↦ ?_
-    have hR0 : AdjoinRoot.mk π.1 R = 0 :=
-      AdjoinRoot.mk_eq_zero.mpr (dvd_prod_of_mem (fun x ↦ x) π.2)
-    have hmk_eq : AdjoinRoot.mk π.1 (q₀ * R + lowPoly r c) = crtEquiv c π := by
-      change AdjoinRoot.mk π.1 (q₀ * R + lowPoly r c) = AdjoinRoot.mk π.1 (lowPoly r c)
+    have hR0 : AdjoinRoot.mk π.val R = 0 :=
+      AdjoinRoot.mk_eq_zero.mpr (dvd_prod_of_mem (fun x ↦ x) π.property)
+    have hmk_eq : AdjoinRoot.mk π.val (q₀ * R + lowPoly r c) = crtEquiv c π := by
+      change AdjoinRoot.mk π.val (q₀ * R + lowPoly r c) = AdjoinRoot.mk π.val (lowPoly r c)
       rw [map_add, map_mul, hR0, mul_zero, zero_add]
-    rw [polyLocalVal_def, hdeg_c, hmk_eq, map_mul, MulChar.normLift_apply]
+    rw [polyLocalVal_def, hdeg_c, hmk_eq, map_mul, MulChar.liftNorm_apply]
   rw [sum_congr rfl fun c _ ↦ hterm c, ← mul_sum, Equiv.sum_comp crtEquiv
-      (fun z : ∀ π : S₁, AdjoinRoot π.1 ↦ ∏ π : S₁, ((ψ π.1).normLift (AdjoinRoot π.1)) (z π)),
+      (fun z : ∀ π : S₁, AdjoinRoot π.val ↦
+        ∏ π : S₁, MulChar.liftNorm (AdjoinRoot π.val) (ψ π.val) (z π)),
     ← Fintype.prod_sum]
   obtain ⟨π₀, hπ₀, hψ₀⟩ := hψ
   rw [prod_eq_zero (mem_univ (⟨π₀, hπ₀⟩ : S₁))
-    (MulChar.sum_eq_zero_of_ne_one (MulChar.normLift_ne_one_iff.mpr hψ₀)), mul_zero]
+    (MulChar.sum_eq_zero_of_ne_one (MulChar.liftNorm_eq_one_iff.not.mpr hψ₀)), mul_zero]
 
 end LocalValAndWeight
 
@@ -471,18 +479,18 @@ private lemma kummer_fibre_good_place {F : Type*} [Field F] [Finite F]
     obtain ⟨e, he⟩ := Place.exists_equiv_restrict_eq_of_prod_eq_map_residue (k := F) (k' := F)
       hF P hgen hφ_min (ι := Sfac) (γ := Subtype.val)
       (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-        (Multiset.mem_toFinset.mp i.2)).2.1)
+        (Multiset.mem_toFinset.mp i.property)).2.1)
       (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-        (Multiset.mem_toFinset.mp i.2)).1)
+        (Multiset.mem_toFinset.mp i.property)).1)
       Subtype.val_injective hprod_fac
     have hsum_fib : (∑ Q ∈ fib, if Place.relativeDegree F (RatFunc F) Q ∣ k then
         (Place.relativeDegree F (RatFunc F) Q : ℂ) else 0) =
         ∑ γ ∈ Sfac, if γ.natDegree ∣ k then (γ.natDegree : ℂ) else 0 :=
-      (Finset.sum_bij (fun γ hγ ↦ (e ⟨γ, hγ⟩).1)
-        (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (e ⟨γ, hγ⟩).2)
+      (Finset.sum_bij (fun γ hγ ↦ (e ⟨γ, hγ⟩).val)
+        (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (e ⟨γ, hγ⟩).property)
         (fun _ _ _ _ h ↦ congrArg Subtype.val (e.injective (Subtype.ext h)))
-        (fun Q hQ ↦ ⟨(e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).1,
-          (e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).2, by simp⟩)
+        (fun Q hQ ↦ ⟨(e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).val,
+          (e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).property, by simp⟩)
         fun γ hγ ↦ by rw [he ⟨γ, hγ⟩]).symm
     rw [hsum_fib, sum_natDegree_factors_X_pow_sub_C η hc₀_ne hk_pos, mul_add, mul_one, mul_sum]
     congr 1; refine sum_congr rfl fun j hj ↦ ?_
@@ -607,7 +615,7 @@ private lemma kummer_prod_pow_trace_eq {η : MulChar F ℂ} {S₁ : Finset F[X]}
         (RatFunc F)[X])))]
     (S_F : Finset (Place F (RatFunc F)))
     (hSF_eq : S_F = insert (Place.infty F)
-      (S₁.attach.image fun π ↦ Place.adicOfIrreducible (hS₁ π.1 π.2).2))
+      (S₁.attach.image fun π ↦ Place.adicOfIrreducible (hS₁ π.val π.property).2))
     {n : ℕ} (hn : 0 < n) :
     let d := orderOf η
     let uK := algebraMap F[X] (RatFunc F) (∏ π ∈ S₁, π ^ c π)
@@ -633,10 +641,10 @@ private lemma kummer_prod_pow_trace_eq {η : MulChar F ℂ} {S₁ : Finset F[X]}
         ((Place.adicOfIrreducible_eq_adicOfIrreducible_iff (hS₁ p hp).2 hqi).mp hpeq) ▸ hp
   set G := monicIrredsLe F n \ S₁
   let emb : {q // q ∈ G} → Place F (RatFunc F) := fun q ↦
-    Place.adicOfIrreducible (mem_monicIrredsLe.mp (mem_sdiff.mp q.2).1).2.1
+    Place.adicOfIrreducible (mem_monicIrredsLe.mp (mem_sdiff.mp q.property).1).2.1
   have hemb_inj : Function.Injective emb := fun q₁ q₂ h ↦ Subtype.ext <|
-    eq_of_monic_of_associated (mem_monicIrredsLe.mp (mem_sdiff.mp q₁.2).1).1
-      (mem_monicIrredsLe.mp (mem_sdiff.mp q₂.2).1).1
+    eq_of_monic_of_associated (mem_monicIrredsLe.mp (mem_sdiff.mp q₁.property).1).1
+      (mem_monicIrredsLe.mp (mem_sdiff.mp q₂.property).1).1
       ((Place.adicOfIrreducible_eq_adicOfIrreducible_iff _ _).mp h)
   set T_F := (Place.finite_setOf_degree_le hF n).toFinset.filter (· ∉ S_F)
   have hTF_img : T_F = univ.image emb := by
@@ -675,10 +683,8 @@ private lemma kummer_prod_pow_trace_eq {η : MulChar F ℂ} {S₁ : Finset F[X]}
       obtain ⟨hQT, hdvd⟩ := mem_filter.mp hQ; obtain ⟨hQdeg, hQnot⟩ := mem_filter.mp hQT
       have hPnot : Q.restrict F (RatFunc F) ∉ S_F := fun hP ↦
         hQnot (mem_biUnion.mpr ⟨_, hP, hmem_fib.mpr rfl⟩)
-      have hPdeg : (Q.restrict F (RatFunc F)).degree ≤ n := by
-        have := Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F) Q
-        have := Place.one_le_relativeDegree F (RatFunc F) Q
-        have : Q.degree ≤ n := (Set.Finite.mem_toFinset _).mp hQdeg; nlinarith
+      have hPdeg : (Q.restrict F (RatFunc F)).degree ≤ n :=
+        (Place.degree_restrict_le F (RatFunc F) Q).trans ((Set.Finite.mem_toFinset _).mp hQdeg)
       exact mem_filter.mpr ⟨mem_biUnion.mpr ⟨_, mem_filter.mpr
         ⟨(Set.Finite.mem_toFinset _).mpr hPdeg, hPnot⟩, hmem_fib.mpr rfl⟩, hdvd⟩
     have hsub₂ : (T_F.biUnion fib).filter (·.degree ∣ n) ⊆
@@ -700,14 +706,14 @@ private lemma kummer_prod_pow_trace_eq {η : MulChar F ℂ} {S₁ : Finset F[X]}
       (∑ q ∈ G, if q.natDegree ∣ n then (q.natDegree : ℂ) else 0) +
         ∑ j ∈ Ico 1 d, monicTraceSum (polyCharWeight S₁ (fun π ↦ (η ^ c π) ^ j)) n := by
     have h1 : (∑ P ∈ T_F, ∑ Q ∈ fib P, if Q.degree ∣ n then (Q.degree : ℂ) else 0) =
-        (∑ q : G, if q.1.natDegree ∣ n then (q.1.natDegree : ℂ) else 0) +
-          ∑ j ∈ Ico 1 d, ∑ q : G, if q.1.natDegree ∣ n then
-            (q.1.natDegree : ℂ) *
-              polyCharWeight S₁ (fun π ↦ (η ^ c π) ^ j) q.1 ^ (n / q.1.natDegree) else 0 := by
+        (∑ q : G, if q.val.natDegree ∣ n then (q.val.natDegree : ℂ) else 0) +
+          ∑ j ∈ Ico 1 d, ∑ q : G, if q.val.natDegree ∣ n then
+            (q.val.natDegree : ℂ) *
+              polyCharWeight S₁ (fun π ↦ (η ^ c π) ^ j) q.val ^ (n / q.val.natDegree) else 0 := by
       rw [hTF_img, sum_image fun _ _ _ _ h ↦ hemb_inj h, ← sum_comm, ← sum_add_distrib]
       exact sum_congr rfl fun q _ ↦ kummer_fibre_good_place hS₁ hc_pos
-        (mem_monicIrredsLe.mp (mem_sdiff.mp q.2).1).1
-        (mem_monicIrredsLe.mp (mem_sdiff.mp q.2).1).2.1 (mem_sdiff.mp q.2).2 hn
+        (mem_monicIrredsLe.mp (mem_sdiff.mp q.property).1).1
+        (mem_monicIrredsLe.mp (mem_sdiff.mp q.property).1).2.1 (mem_sdiff.mp q.property).2 hn
     rw [h1, sum_coe_sort G (fun q ↦ if q.natDegree ∣ n then (q.natDegree : ℂ) else 0)]
     congr 1; refine sum_congr rfl fun j _ ↦ ?_
     rw [sum_coe_sort G (fun q ↦ if q.natDegree ∣ n then
@@ -725,25 +731,11 @@ private lemma kummer_prod_pow_trace_eq {η : MulChar F ℂ} {S₁ : Finset F[X]}
   rw [placeDegreeDivSum_split hK S_K hn, placeDegreeDivSum_split hF S_F hn, hTK_sum, hTK_eval,
     hTF_sum]; ring
 
-private noncomputable def polyCharLPoly (S : Finset F[X]) (ψ : F[X] → MulChar F ℂ)
-    (degBound : ℕ) : ℂ[X] :=
-  ∑ i ∈ range (degBound + 1),
-    monomial i (PowerSeries.coeff i (monicLSeries (polyCharWeight S ψ)))
-
-private lemma coeff_polyCharLPoly (S : Finset F[X]) (ψ : F[X] → MulChar F ℂ) (degBound k : ℕ) :
-    (polyCharLPoly S ψ degBound).coeff k =
-      if k ≤ degBound then PowerSeries.coeff k (monicLSeries (polyCharWeight S ψ)) else 0 := by
-  simp only [polyCharLPoly, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq', mem_range,
-    Nat.lt_succ_iff]
-
-private lemma natDegree_polyCharLPoly_le (S : Finset F[X]) (ψ : F[X] → MulChar F ℂ)
-    (degBound : ℕ) : (polyCharLPoly S ψ degBound).natDegree ≤ degBound :=
-  natDegree_le_iff_coeff_eq_zero.mpr fun _ hk ↦ by rw [coeff_polyCharLPoly]; simp [not_le.mpr hk]
-
-private lemma coe_polyCharLPoly_eq {S₁ : Finset F[X]} (hS₁_ne : S₁.Nonempty)
+private lemma coe_trunc_monicLSeries_polyCharWeight_eq {S₁ : Finset F[X]} (hS₁_ne : S₁.Nonempty)
     (hS₁ : ∀ π ∈ S₁, π.Monic ∧ Irreducible π) {ψ : F[X] → MulChar F ℂ}
     (hψ : ∃ π ∈ S₁, ψ π ≠ 1) :
-    ((polyCharLPoly S₁ ψ ((∏ π ∈ S₁, π).natDegree - 1) : ℂ[X]) : PowerSeries ℂ) =
+    ((PowerSeries.trunc (((∏ π ∈ S₁, π).natDegree - 1) + 1)
+        (monicLSeries (polyCharWeight S₁ ψ)) : ℂ[X]) : PowerSeries ℂ) =
       monicLSeries (polyCharWeight S₁ ψ) := by
   obtain ⟨π₀, hπ₀⟩ := hS₁_ne
   have hr_pos : 0 < (∏ π ∈ S₁, π).natDegree := by
@@ -751,7 +743,7 @@ private lemma coe_polyCharLPoly_eq {S₁ : Finset F[X]} (hS₁_ne : S₁.Nonempt
     exact lt_of_lt_of_le
       (natDegree_pos_iff_degree_pos.mpr (degree_pos_of_irreducible (hS₁ π₀ hπ₀).2))
       (single_le_sum (fun _ _ ↦ Nat.zero_le _) hπ₀)
-  ext n; rw [coeff_coe, coeff_polyCharLPoly]; split_ifs with hle
+  ext n; rw [coeff_coe, PowerSeries.coeff_trunc]; split_ifs with hlt
   · rfl
   · exact (coeff_monicLSeries_polyCharWeight_eq_zero hS₁ hψ (by omega)).symm
 
@@ -778,7 +770,8 @@ theorem norm_sum_mulChar_prod_pow_le {η : MulChar F ℂ} (hd_ge2 : 2 ≤ orderO
   have hF : IsFunctionField F (RatFunc F) := IsFunctionField.ratFunc F
   have hK : IsFunctionField F K := hF.finite_extension
   set S_F : Finset (Place F (RatFunc F)) :=
-    insert (Place.infty F) (S₁.attach.image fun π ↦ Place.adicOfIrreducible (hS₁ π.1 π.2).2)
+    insert (Place.infty F) (S₁.attach.image fun π ↦ Place.adicOfIrreducible
+        (hS₁ π.val π.property).2)
   set S_K : Finset (Place F K) :=
     S_F.biUnion fun P ↦
       (Place.finite_setOf_restrict_eq F (RatFunc F) (k' := F) (F' := K) P).toFinset
@@ -833,10 +826,12 @@ theorem norm_sum_mulChar_prod_pow_le {η : MulChar F ℂ} (hd_ge2 : 2 ≤ orderO
       (((zetaPolynomial F K).map (Int.castRingHom ℂ) *
           ∏ Q ∈ S_K, (1 - (X : ℂ[X]) ^ Q.degree) : ℂ[X]) : PowerSeries ℂ) =
       (((∏ P ∈ S_F, (1 - (X : ℂ[X]) ^ P.degree)) *
-          ∏ j ∈ Ico 1 d, polyCharLPoly S₁ (ψFam j) D : ℂ[X]) : PowerSeries ℂ) := by
+          ∏ j ∈ Ico 1 d, PowerSeries.trunc (D + 1) (monicLSeries (polyCharWeight S₁ (ψFam j))) :
+            ℂ[X]) : PowerSeries ℂ) := by
     change coeToPowerSeries.ringHom _ = coeToPowerSeries.ringHom _
     simp only [map_mul, map_prod, map_sub, map_one, map_pow, coeToPowerSeries.ringHom_apply, coe_X]
-    rw [prod_congr rfl fun j hj ↦ coe_polyCharLPoly_eq hS₁_ne hS₁ (hψ_ne_one j hj), hLK_coe]
+    rw [prod_congr rfl fun j hj ↦
+      coe_trunc_monicLSeries_polyCharWeight_eq hS₁_ne hS₁ (hψ_ne_one j hj), hLK_coe]
     calc _ = (1 - PowerSeries.X) * (1 - PowerSeries.C (Nat.card F : ℂ) * PowerSeries.X) *
             (PowerSeries.map (Int.castRingHom ℂ) (zetaSeries F K) *
               (∏ P ∈ S_F, PowerSeries.eulerFactor ℂ P.degree)) *
@@ -860,13 +855,15 @@ theorem norm_sum_mulChar_prod_pow_le {η : MulChar F ℂ} (hd_ge2 : 2 ≤ orderO
       _ = _ := by
             rw [← hLF_coe, PowerSeries.prod_eulerFactor_mul_prod ℂ S_K Place.degree hSK_pos,
               one_mul, one_mul]
-  set P₁ := polyCharLPoly S₁ (ψFam 1) D
+  set P₁ := PowerSeries.trunc (D + 1) (monicLSeries (polyCharWeight S₁ (ψFam 1)))
   have hP₁_dvd : P₁ ∣ (zetaPolynomial F K).map (Int.castRingHom ℂ) *
       ∏ Q ∈ S_K, (1 - (X : ℂ[X]) ^ Q.degree) := by
     rw [coe_injective ℂ hpoly_ps]
-    exact (dvd_prod_of_mem (fun j ↦ polyCharLPoly S₁ (ψFam j) D)
+    exact (dvd_prod_of_mem
+      (fun j ↦ PowerSeries.trunc (D + 1) (monicLSeries (polyCharWeight S₁ (ψFam j))))
       (mem_Ico.mpr ⟨le_rfl, hd_ge2⟩)).mul_left _
-  have hcoe₁ := coe_polyCharLPoly_eq hS₁_ne hS₁ (hψ_ne_one 1 (mem_Ico.mpr ⟨le_rfl, hd_ge2⟩))
+  have hcoe₁ := coe_trunc_monicLSeries_polyCharWeight_eq hS₁_ne hS₁
+    (hψ_ne_one 1 (mem_Ico.mpr ⟨le_rfl, hd_ge2⟩))
   have hP₁_c0 : P₁.coeff 0 = 1 := by
     have h := congrArg (PowerSeries.coeff 0) hcoe₁
     rwa [coeff_coe, coeff_zero_monicLSeries, polyCharWeight_one] at h
@@ -882,7 +879,7 @@ theorem norm_sum_mulChar_prod_pow_le {η : MulChar F ℂ} (hd_ge2 : 2 ≤ orderO
     rw [pow_one, eval_pow, map_pow, MulChar.pow_apply' η hc_ne]
   rw [← hP₁_c1]
   refine norm_coeff_one_le_of_roots_bound (Real.sqrt_nonneg _) hP₁_c0
-    (natDegree_polyCharLPoly_le S₁ (ψFam 1) D) fun ω _ hω_eval ↦ ?_
+    (Nat.lt_succ_iff.mp (PowerSeries.natDegree_trunc_lt _ D)) fun ω _ hω_eval ↦ ?_
   obtain ⟨R_q, hR_q⟩ := hP₁_dvd
   have hev : ((zetaPolynomial F K).map (Int.castRingHom ℂ) *
       ∏ Q ∈ S_K, (1 - (X : ℂ[X]) ^ Q.degree)).eval ω⁻¹ = 0 := by

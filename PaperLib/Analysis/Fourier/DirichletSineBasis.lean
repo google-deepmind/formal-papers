@@ -16,7 +16,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 
 /-!
@@ -67,6 +67,12 @@ duality pairing, and regularity embeddings for $C^2$ Dirichlet functions.
   `MeasureTheory.memℓp_inv_nat_add_one`,
   `MeasureTheory.not_memℓp_weighted_one_inv_nat_add_one`:
   concrete positive and negative regularity witnesses.
+
+## References
+
+* B. L. S. Prakasa Rao, *Parametric estimation for stochastic wave equations driven by an
+  infinite dimensional fractional Brownian motion*, arXiv:2609.03286 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -690,22 +696,22 @@ instance instSMulInt (γ : ℝ) : SMul ℤ (DirichletSobolevPiSpace γ) := ⟨fu
 
 @[simp] theorem coeff_add {γ : ℝ} (u v : DirichletSobolevPiSpace γ) (k : ℕ) :
     (u + v).coeff k = u.coeff k + v.coeff k := by
-  simp only [coeff_def, weighted_add, lp.coeFn_add, Pi.add_apply]
+  simp only [coeff_def, weighted_add, FunLike.coe_add, Pi.add_apply]
   ring
 
 @[simp] theorem coeff_neg {γ : ℝ} (u : DirichletSobolevPiSpace γ) (k : ℕ) :
     (-u).coeff k = -u.coeff k := by
-  simp only [coeff_def, weighted_neg, lp.coeFn_neg, Pi.neg_apply]
+  simp only [coeff_def, weighted_neg, FunLike.coe_neg, Pi.neg_apply]
   ring
 
 @[simp] theorem coeff_sub {γ : ℝ} (u v : DirichletSobolevPiSpace γ) (k : ℕ) :
     (u - v).coeff k = u.coeff k - v.coeff k := by
-  simp only [coeff_def, weighted_sub, lp.coeFn_sub, Pi.sub_apply]
+  simp only [coeff_def, weighted_sub, FunLike.coe_sub, Pi.sub_apply]
   ring
 
 @[simp] theorem coeff_smul {γ : ℝ} (c : ℝ) (u : DirichletSobolevPiSpace γ) (k : ℕ) :
     (c • u).coeff k = c * u.coeff k := by
-  simp only [coeff_def, weighted_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+  simp only [coeff_def, weighted_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   ring
 
 theorem weighted_injective (γ : ℝ) :
@@ -802,12 +808,13 @@ def dirichletSobolevPiIncl {γ δ : ℝ} (hδγ : δ ≤ γ) :
     { toFun := fun u ↦ ⟨⟨fun k : ℕ ↦ ((k : ℝ) + 1) ^ (δ - γ) * u.weighted k, hmem u⟩⟩
       map_add' := fun u v ↦ by
         ext k
-        simp only [DirichletSobolevPiSpace.weighted_add, lp.coeFn_add, Pi.add_apply]
+        simp only [DirichletSobolevPiSpace.weighted_add, FunLike.coe_add, Pi.add_apply,
+          lp.coe_mk]
         ring
       map_smul' := fun c u ↦ by
         ext k
-        simp only [DirichletSobolevPiSpace.weighted_smul, lp.coeFn_smul, Pi.smul_apply,
-          smul_eq_mul, RingHom.id_apply]
+        simp only [DirichletSobolevPiSpace.weighted_smul, FunLike.coe_smul, Pi.smul_apply,
+          smul_eq_mul, RingHom.id_apply, lp.coe_mk]
         ring }
   LinearMap.mkContinuous f 1 fun u ↦ by
     rw [one_mul]

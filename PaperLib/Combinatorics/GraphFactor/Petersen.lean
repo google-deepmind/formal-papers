@@ -58,9 +58,13 @@ The proof works internally on finite loopless multigraphs represented by edge-mu
   `SimpleGraph.isRegularOfDegree_sylvesterCubicGraph`,
   `SimpleGraph.not_exists_isKFactor_two_sylvesterCubicGraph`,
   `SimpleGraph.hasGFFactor_one_two_sylvesterCubicGraph`: concrete positive and sharpness witnesses.
+
+## References
+
+* Noga Alon, *Connectivity Graph-Codes*, arXiv:2308.07653 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -816,7 +820,7 @@ private def sylvesterCubicEquiv : Option (Fin 3 × Fin 5) ≃ Fin 16 where
 joined by three bridges to vertices `1, 6, 11`, each serving as the attachment vertex (`% 5 = 0`
 after shifting by `-1`) of a `5`-vertex leaf gadget (`K₄ - e` plus a vertex joined to its two
 degree-`2` vertices) on `{1..5}`, `{6..10}`, and `{11..15}`. -/
-def sylvesterCubicGraph : SimpleGraph (Fin 16) where
+@[expose] def sylvesterCubicGraph : SimpleGraph (Fin 16) where
   Adj u v :=
     (u = 0 ∧ (v = 1 ∨ v = 6 ∨ v = 11)) ∨
     (v = 0 ∧ (u = 1 ∨ u = 6 ∨ u = 11)) ∨
@@ -954,10 +958,10 @@ private lemma iso_degree_eq {V W : Type*} [Fintype V] [Fintype W]
     (e : G ≃g H) (v : V) : H.degree (e v) = G.degree v := by
   rw [← H.ncard_neighborSet, ← G.ncard_neighborSet]
   have hbij : G.neighborSet v ≃ H.neighborSet (e v) :=
-    { toFun := fun u ↦ ⟨e u.1, e.map_adj_iff.mpr u.2⟩
-      invFun := fun w ↦ ⟨e.symm w.1, by simpa using e.symm.map_adj_iff.mpr w.2⟩
-      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.1)
-      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1) }
+    { toFun := fun u ↦ ⟨e u.val, e.map_adj_iff.mpr u.property⟩
+      invFun := fun w ↦ ⟨e.symm w.val, by simpa using e.symm.map_adj_iff.mpr w.property⟩
+      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.val)
+      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val) }
   rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   exact Nat.card_congr hbij.symm
 

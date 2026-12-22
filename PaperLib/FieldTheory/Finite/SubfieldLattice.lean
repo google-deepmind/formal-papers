@@ -76,6 +76,12 @@ extensions over finite fields, building directly on `Mathlib.FieldTheory.Finite.
   `FiniteField.units_norm_eq_one_iff_exists_pow_natCard_sub_one`,
   `FiniteField.natCard_norm_fiber_of_ne_zero`: Frobenius additive and multiplicative Hilbert's
   Theorem 90 and exact fiber counts.
+
+## References
+
+* Vito Napolitano, Olga Polverino, Paolo Santonastaso, Ferdinando Zullo, *Classifications and
+  constructions of minimum size linear sets*, arXiv:2201.02003 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -204,7 +210,7 @@ theorem mem_iff_pow_natCard_pow_finrank (E : IntermediateField K L) (x : L) :
   have hcard : Nat.card E = Nat.card K ^ Module.finrank K E :=
     Module.natCard_eq_pow_finrank (K := K) (V := E)
   rw [← hcard, TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := E) (L := L)]
-  exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.2⟩
+  exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
 
 /-- Every intermediate field `E` of a field extension `L / K` with `L` finite coincides with the
 Frobenius-power intermediate field of exponent `Module.finrank K E`. -/
@@ -327,7 +333,7 @@ noncomputable def intermediateFieldEquivDivisors :
   right_inv d := by
     let _ : Finite K := Finite.of_injective _ (algebraMap K L).injective
     ext
-    exact finrank_frobeniusPow_of_dvd (Nat.dvd_of_mem_divisors d.2)
+    exact finrank_frobeniusPow_of_dvd (Nat.dvd_of_mem_divisors d.property)
 
 /-- Definitional characterization of `IntermediateField.intermediateFieldEquivDivisors`. -/
 theorem intermediateFieldEquivDivisors_def (E : IntermediateField K L) :

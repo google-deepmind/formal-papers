@@ -329,14 +329,14 @@ private theorem eq_on_closure_of_eq_on_open_ell {m : ℕ} {U : Opens (Euc m)}
     (heq : ∀ x (hx : x ∈ (U : Set (Euc m))),
       g₁ ⟨x, subset_closure hx⟩ = g₂ ⟨x, subset_closure hx⟩) :
     ∀ y, g₁ y = g₂ y := by
-  have hdense : Dense {z : closure (U : Set (Euc m)) | z.1 ∈ (U : Set (Euc m))} := by
+  have hdense : Dense {z : closure (U : Set (Euc m)) | z.val ∈ (U : Set (Euc m))} := by
     rw [dense_iff_inter_open]
     rintro V hV ⟨⟨x, hx⟩, hxV⟩
     obtain ⟨W, hW_open, rfl⟩ := isOpen_induced_iff.1 hV
     obtain ⟨z, hzW, hzU⟩ := mem_closure_iff.1 hx W hW_open hxV
     exact ⟨⟨z, subset_closure hzU⟩, hzW, hzU⟩
-  have hsub : {z : closure (U : Set (Euc m)) | z.1 ∈ (U : Set (Euc m))} ⊆ {z | g₁ z = g₂ z} :=
-    fun z hz ↦ heq z.1 hz
+  have hsub : {z : closure (U : Set (Euc m)) | z.val ∈ (U : Set (Euc m))} ⊆ {z | g₁ z = g₂ z} :=
+    fun z hz ↦ heq z.val hz
   have hcl := closure_minimal hsub (isClosed_eq hg₁ hg₂)
   rw [hdense.closure_eq] at hcl
   exact fun y ↦ hcl (Set.mem_univ y)
@@ -348,8 +348,8 @@ private theorem curry0_iteratedFDeriv_zero_eq {m : ℕ} {k : ℕ} {α : ℝ≥0}
     (continuousMultilinearCurryFin0 ℝ (Euc m) ℝ).continuous.comp (f.iteratedFDeriv 0).continuous
   have h2 : Continuous fun z : closure (U : Set (Euc m)) ↦ f z :=
     (continuousOn_iff_continuous_domRestrict.1 f.continuousOn_closure).congr fun z ↦ by
-      change f.toAmbientFun z.1 = f z
-      rw [f.toAmbientFun_of_mem z.2, DomainCkHolderSpace.toFun_eq_coe]
+      change f.toAmbientFun z.val = f z
+      rw [f.toAmbientFun_of_mem z.property, DomainCkHolderSpace.toFun_eq_coe]
   refine eq_on_closure_of_eq_on_open_ell h1 h2 (fun x hx ↦ ?_) y
   rw [← f.iteratedFDeriv_toAmbientFun_eq (0 : Fin (k + 1)) hx]
   simp only [Fin.val_zero, ContinuousMultilinearMap.curry0_apply, iteratedFDeriv_zero_apply,
@@ -360,14 +360,14 @@ private theorem norm_le_of_forall_mem_open {m : ℕ} {G : Type*} [NormedAddCommG
     (hmem : ∀ x (hx : x ∈ (U : Set (Euc m))), ‖g ⟨x, subset_closure hx⟩‖ ≤ B) :
     ‖g‖ ≤ B := by
   refine (BoundedContinuousFunction.norm_le hB).2 fun y ↦ ?_
-  have hdense : Dense {z : closure (U : Set (Euc m)) | z.1 ∈ (U : Set (Euc m))} := by
+  have hdense : Dense {z : closure (U : Set (Euc m)) | z.val ∈ (U : Set (Euc m))} := by
     rw [dense_iff_inter_open]
     rintro V hV ⟨⟨x, hx⟩, hxV⟩
     obtain ⟨W, hW_open, rfl⟩ := isOpen_induced_iff.1 hV
     obtain ⟨z, hzW, hzU⟩ := mem_closure_iff.1 hx W hW_open hxV
     exact ⟨⟨z, subset_closure hzU⟩, hzW, hzU⟩
-  have hsub : {z : closure (U : Set (Euc m)) | z.1 ∈ (U : Set (Euc m))} ⊆ {z | ‖g z‖ ≤ B} :=
-    fun z hz ↦ hmem z.1 hz
+  have hsub : {z : closure (U : Set (Euc m)) | z.val ∈ (U : Set (Euc m))} ⊆ {z | ‖g z‖ ≤ B} :=
+    fun z hz ↦ hmem z.val hz
   have hcl := closure_minimal hsub (isClosed_le g.continuous.norm continuous_const)
   rw [hdense.closure_eq] at hcl
   exact hcl (Set.mem_univ y)
@@ -405,8 +405,8 @@ def nonDivOpPoint {m : ℕ} {α : ℝ≥0} {U : Opens (EuclideanSpace ℝ (Fin (
     (u : DomainCkHolderSpace 2 α U ℝ)
     (y : closure (U : Set (EuclideanSpace ℝ (Fin (m + 1))))) : ℝ :=
   -(∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-      E.a y.1 i j * u.iteratedFDeriv 2 y ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] +
-    u.iteratedFDeriv 1 y ![E.b y.1] - E.c y.1 * u y)
+      E.a y.val i j * u.iteratedFDeriv 2 y ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] +
+    u.iteratedFDeriv 1 y ![E.b y.val] - E.c y.val * u y)
 
 private theorem nonDivOpPoint_add {m : ℕ} {α : ℝ≥0} {U : Opens (Euc m)}
     (E : EllipticCoeffs m α (U : Set (Euc m)))
@@ -424,10 +424,10 @@ private theorem nonDivOpPoint_smul {m : ℕ} {α : ℝ≥0} {U : Opens (Euc m)}
     Pi.smul_apply, _root_.smul_apply, smul_eq_mul]
   have hsum :
       ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-        E.a y.1 i j * (r * u.iteratedFDeriv 2 y
+        E.a y.val i j * (r * u.iteratedFDeriv 2 y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) =
       r * ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-        E.a y.1 i j * u.iteratedFDeriv 2 y
+        E.a y.val i j * u.iteratedFDeriv 2 y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -464,53 +464,54 @@ private theorem nonDivOpPoint_bound {m : ℕ} {α : ℝ≥0} {U : Opens (Euc m)}
     simpa only [Real.norm_eq_abs] using u.norm_apply_le y
   have hsum :
       |∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-        E.a y.1 i j * u.iteratedFDeriv 2 y
+        E.a y.val i j * u.iteratedFDeriv 2 y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]| ≤
       ((m + 1 : ℕ) : ℝ) ^ 2 * (E.M : ℝ) * ‖u‖ := by
     calc |∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            E.a y.1 i j * u.iteratedFDeriv 2 y
+            E.a y.val i j * u.iteratedFDeriv 2 y
               ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]|
         ≤ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            |E.a y.1 i j * u.iteratedFDeriv 2 y
+            |E.a y.val i j * u.iteratedFDeriv 2 y
               ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]| :=
           (Finset.abs_sum_le_sum_abs _ _).trans
             (Finset.sum_le_sum fun i _ ↦ Finset.abs_sum_le_sum_abs _ _)
       _ ≤ ∑ _i : Fin (m + 1), ∑ _j : Fin (m + 1), (E.M : ℝ) * ‖u‖ := by
           refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
           rw [abs_mul]
-          exact mul_le_mul (E.a_bound y.1 y.2 i j)
+          exact mul_le_mul (E.a_bound y.val y.property i j)
             ((norm_eval_iteratedFDeriv_two _ i j).trans h2_le) (abs_nonneg _) E.M.coe_nonneg
       _ = ((m + 1 : ℕ) : ℝ) ^ 2 * (E.M : ℝ) * ‖u‖ := by
           simp [sq]; ring
-  have hdrift : |u.iteratedFDeriv 1 y ![E.b y.1]| ≤ (E.M : ℝ) * ‖u‖ := by
-    calc |u.iteratedFDeriv 1 y ![E.b y.1]|
-        ≤ ‖u.iteratedFDeriv 1 y‖ * ‖E.b y.1‖ := norm_eval_iteratedFDeriv_one _ _
-      _ ≤ ‖u‖ * (E.M : ℝ) := mul_le_mul h1_le (E.b_bound y.1 y.2) (norm_nonneg _) (norm_nonneg _)
+  have hdrift : |u.iteratedFDeriv 1 y ![E.b y.val]| ≤ (E.M : ℝ) * ‖u‖ := by
+    calc |u.iteratedFDeriv 1 y ![E.b y.val]|
+        ≤ ‖u.iteratedFDeriv 1 y‖ * ‖E.b y.val‖ := norm_eval_iteratedFDeriv_one _ _
+      _ ≤ ‖u‖ * (E.M : ℝ) :=
+          mul_le_mul h1_le (E.b_bound y.val y.property) (norm_nonneg _) (norm_nonneg _)
       _ = (E.M : ℝ) * ‖u‖ := mul_comm _ _
-  have hzero : |E.c y.1 * u y| ≤ (E.M : ℝ) * ‖u‖ := by
+  have hzero : |E.c y.val * u y| ≤ (E.M : ℝ) * ‖u‖ := by
     rw [abs_mul]
-    exact mul_le_mul (E.c_bound y.1 y.2) h0_le (abs_nonneg _) E.M.coe_nonneg
+    exact mul_le_mul (E.c_bound y.val y.property) h0_le (abs_nonneg _) E.M.coe_nonneg
   dsimp only [nonDivOpPoint]
   rw [abs_neg]
   have htri :
       |∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a y.1 i j * u.iteratedFDeriv 2 y
+          E.a y.val i j * u.iteratedFDeriv 2 y
             ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] +
-        u.iteratedFDeriv 1 y ![E.b y.1] - E.c y.1 * u y| ≤
+        u.iteratedFDeriv 1 y ![E.b y.val] - E.c y.val * u y| ≤
       |∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a y.1 i j * u.iteratedFDeriv 2 y
+          E.a y.val i j * u.iteratedFDeriv 2 y
             ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]| +
-        |u.iteratedFDeriv 1 y ![E.b y.1]| + |E.c y.1 * u y| := by
+        |u.iteratedFDeriv 1 y ![E.b y.val]| + |E.c y.val * u y| := by
     have h1 := abs_sub
       (∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-        E.a y.1 i j * u.iteratedFDeriv 2 y
+        E.a y.val i j * u.iteratedFDeriv 2 y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] +
-        u.iteratedFDeriv 1 y ![E.b y.1]) (E.c y.1 * u y)
+        u.iteratedFDeriv 1 y ![E.b y.val]) (E.c y.val * u y)
     have h2 := abs_add_le
       (∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-        E.a y.1 i j * u.iteratedFDeriv 2 y
+        E.a y.val i j * u.iteratedFDeriv 2 y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1])
-      (u.iteratedFDeriv 1 y ![E.b y.1])
+      (u.iteratedFDeriv 1 y ![E.b y.val])
     linarith
   linarith
 
@@ -518,19 +519,20 @@ private theorem continuous_nonDivOpPoint {m : ℕ} {α : ℝ≥0} {U : Opens (Eu
     (E : EllipticCoeffs m α (U : Set (Euc m))) (hα : 0 < α)
     (u : DomainCkHolderSpace 2 α U ℝ) :
     Continuous (nonDivOpPoint E u) := by
-  have ha_cont : ∀ i j : Fin (m + 1), Continuous fun y : closure (U : Set (Euc m)) ↦ E.a y.1 i j :=
+  have ha_cont : ∀ i j : Fin (m +
+      1), Continuous fun y : closure (U : Set (Euc m)) ↦ E.a y.val i j :=
     fun i j ↦ continuousOn_iff_continuous_domRestrict.1 (E.continuousOn_a hα i j)
-  have hb_cont : Continuous fun y : closure (U : Set (Euc m)) ↦ E.b y.1 :=
+  have hb_cont : Continuous fun y : closure (U : Set (Euc m)) ↦ E.b y.val :=
     continuousOn_iff_continuous_domRestrict.1 (E.continuousOn_b hα)
-  have hc_cont : Continuous fun y : closure (U : Set (Euc m)) ↦ E.c y.1 :=
+  have hc_cont : Continuous fun y : closure (U : Set (Euc m)) ↦ E.c y.val :=
     continuousOn_iff_continuous_domRestrict.1 (E.continuousOn_c hα)
   have hu_cont : Continuous fun y : closure (U : Set (Euc m)) ↦ u y :=
     (continuousOn_iff_continuous_domRestrict.1 u.continuousOn_closure).congr fun y ↦ by
-      change u.toAmbientFun y.1 = u y
-      rw [u.toAmbientFun_of_mem y.2, DomainCkHolderSpace.toFun_eq_coe]
+      change u.toAmbientFun y.val = u y
+      rw [u.toAmbientFun_of_mem y.property, DomainCkHolderSpace.toFun_eq_coe]
   have hsum_cont : Continuous fun y : closure (U : Set (Euc m)) ↦
       ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-        E.a y.1 i j * u.iteratedFDeriv 2 y
+        E.a y.val i j * u.iteratedFDeriv 2 y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] := by
     refine continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦ ?_
     refine (ha_cont i j).mul ?_
@@ -538,9 +540,10 @@ private theorem continuous_nonDivOpPoint {m : ℕ} {α : ℝ≥0} {U : Opens (Eu
       ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]).continuous.comp
       (u.iteratedFDeriv 2).continuous
   have hdrift_cont : Continuous fun y : closure (U : Set (Euc m)) ↦
-      u.iteratedFDeriv 1 y ![E.b y.1] := by
-    have hcur : (fun y : closure (U : Set (Euc m)) ↦ u.iteratedFDeriv 1 y ![E.b y.1]) =
-        fun y ↦ (continuousMultilinearCurryFin1 ℝ (Euc m) ℝ (u.iteratedFDeriv 1 y)) (E.b y.1) := by
+      u.iteratedFDeriv 1 y ![E.b y.val] := by
+    have hcur : (fun y : closure (U : Set (Euc m)) ↦ u.iteratedFDeriv 1 y ![E.b y.val]) =
+        fun y ↦ (continuousMultilinearCurryFin1 ℝ (Euc m) ℝ (u.iteratedFDeriv 1 y))
+            (E.b y.val) := by
       ext y
       simp [continuousMultilinearCurryFin1_apply]
     rw [hcur]
@@ -592,11 +595,11 @@ private theorem nonDivOpPoint_holder {m : ℕ} {α : ℝ≥0} {U : Opens (Euc m)
         have h' := (u.holderWith_one_iteratedFDeriv_of_lt hU_conv 1).dist_le ⟨a, ha⟩ ⟨b, hb⟩
         simpa only [dist_eq_norm, Subtype.dist_eq, NNReal.coe_one, Real.rpow_one, coe_nnNorm,
           Fin.castSucc_one] using h')
-      x.1 x.2 y.1 y.2
-    simp only [x.2, y.2, ↓reduceDIte, coe_nnNorm] at h
+      x.val x.property y.val y.property
+    simp only [x.property, y.property, ↓reduceDIte, coe_nnNorm] at h
     calc ‖u.iteratedFDeriv 1 x - u.iteratedFDeriv 1 y‖
         ≤ (‖u‖ * (Metric.diam (closure (U : Set (Euc m)))).toNNReal ^ ((1 : ℝ) - α)) *
-            dist x.1 y.1 ^ (α : ℝ) := h
+            dist x.val y.val ^ (α : ℝ) := h
       _ = ((D : ℝ) * ‖u‖) * dist x y ^ (α : ℝ) := by
           dsimp only [D]
           rw [Subtype.dist_eq]
@@ -610,8 +613,8 @@ private theorem nonDivOpPoint_holder {m : ℕ} {α : ℝ≥0} {U : Opens (Euc m)
         have h' := (u.holderWith_one_iteratedFDeriv_of_lt hU_conv 0).dist_le ⟨a, ha⟩ ⟨b, hb⟩
         simpa only [dist_eq_norm, Subtype.dist_eq, NNReal.coe_one, Real.rpow_one, coe_nnNorm,
           Fin.castSucc_zero] using h')
-      x.1 x.2 y.1 y.2
-    simp only [x.2, y.2, ↓reduceDIte, coe_nnNorm] at h
+      x.val x.property y.val y.property
+    simp only [x.property, y.property, ↓reduceDIte, coe_nnNorm] at h
     have hcur : |u x - u y| = ‖u.iteratedFDeriv 0 x - u.iteratedFDeriv 0 y‖ := by
       rw [← Real.norm_eq_abs, ← curry0_iteratedFDeriv_zero_eq u x,
         ← curry0_iteratedFDeriv_zero_eq u y,
@@ -621,7 +624,7 @@ private theorem nonDivOpPoint_holder {m : ℕ} {α : ℝ≥0} {U : Opens (Euc m)
     rw [hcur]
     calc ‖u.iteratedFDeriv 0 x - u.iteratedFDeriv 0 y‖
         ≤ (‖u‖ * (Metric.diam (closure (U : Set (Euc m)))).toNNReal ^ ((1 : ℝ) - α)) *
-            dist x.1 y.1 ^ (α : ℝ) := h
+            dist x.val y.val ^ (α : ℝ) := h
       _ = ((D : ℝ) * ‖u‖) * dist x y ^ (α : ℝ) := by
           dsimp only [D]
           rw [Subtype.dist_eq]
@@ -629,51 +632,52 @@ private theorem nonDivOpPoint_holder {m : ℕ} {α : ℝ≥0} {U : Opens (Euc m)
   refine holderOnWith_univ.1 (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_)
   rw [Real.dist_eq]
   have hterm2 : ∀ i j : Fin (m + 1),
-      |E.a x.1 i j * u.iteratedFDeriv 2 x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] -
-        E.a y.1 i j * u.iteratedFDeriv 2 y
+      |E.a x.val i j * u.iteratedFDeriv 2 x ![EuclideanSpace.single i 1, EuclideanSpace.single j
+          1] -
+        E.a y.val i j * u.iteratedFDeriv 2 y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]| ≤
       (2 * (E.M : ℝ) * ‖u‖) * dist x y ^ (α : ℝ) := fun i j ↦ by
     let e := ![EuclideanSpace.single i (1 : ℝ), EuclideanSpace.single j (1 : ℝ)]
     have hsplit :
-        E.a x.1 i j * u.iteratedFDeriv 2 x e - E.a y.1 i j * u.iteratedFDeriv 2 y e =
-        E.a x.1 i j * (u.iteratedFDeriv 2 x - u.iteratedFDeriv 2 y) e +
-        (E.a x.1 i j - E.a y.1 i j) * u.iteratedFDeriv 2 y e := by
+        E.a x.val i j * u.iteratedFDeriv 2 x e - E.a y.val i j * u.iteratedFDeriv 2 y e =
+        E.a x.val i j * (u.iteratedFDeriv 2 x - u.iteratedFDeriv 2 y) e +
+        (E.a x.val i j - E.a y.val i j) * u.iteratedFDeriv 2 y e := by
       simp only [_root_.sub_apply]; ring
     rw [hsplit]
-    have hA : |E.a x.1 i j * (u.iteratedFDeriv 2 x - u.iteratedFDeriv 2 y) e| ≤
+    have hA : |E.a x.val i j * (u.iteratedFDeriv 2 x - u.iteratedFDeriv 2 y) e| ≤
         (E.M : ℝ) * (‖u‖ * dist x y ^ (α : ℝ)) := by
       rw [abs_mul]
-      exact mul_le_mul (E.a_bound x.1 x.2 i j)
+      exact mul_le_mul (E.a_bound x.val x.property i j)
         ((norm_eval_iteratedFDeriv_two _ i j).trans (h2_hol x y)) (abs_nonneg _) E.M.coe_nonneg
-    have hB : |(E.a x.1 i j - E.a y.1 i j) * u.iteratedFDeriv 2 y e| ≤
+    have hB : |(E.a x.val i j - E.a y.val i j) * u.iteratedFDeriv 2 y e| ≤
         ((E.M : ℝ) * dist x y ^ (α : ℝ)) * ‖u‖ := by
       rw [abs_mul]
-      have haH := (E.a_holder i j).dist_le x.2 y.2
+      have haH := (E.a_holder i j).dist_le x.property y.property
       rw [Real.dist_eq, ← Subtype.dist_eq (x := x) (y := y)] at haH
       exact mul_le_mul haH ((norm_eval_iteratedFDeriv_two _ i j).trans (h2_le y))
         (abs_nonneg _) (by positivity)
     linarith [abs_add_le
-      (E.a x.1 i j * (u.iteratedFDeriv 2 x - u.iteratedFDeriv 2 y) e)
-      ((E.a x.1 i j - E.a y.1 i j) * u.iteratedFDeriv 2 y e)]
+      (E.a x.val i j * (u.iteratedFDeriv 2 x - u.iteratedFDeriv 2 y) e)
+      ((E.a x.val i j - E.a y.val i j) * u.iteratedFDeriv 2 y e)]
   have hsum2 :
       |(∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a x.1 i j * u.iteratedFDeriv 2 x
+          E.a x.val i j * u.iteratedFDeriv 2 x
             ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) -
         (∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a y.1 i j * u.iteratedFDeriv 2 y
+          E.a y.val i j * u.iteratedFDeriv 2 y
             ![EuclideanSpace.single i 1, EuclideanSpace.single j 1])| ≤
       (2 * ((m + 1 : ℕ) : ℝ) ^ 2 * (E.M : ℝ) * ‖u‖) * dist x y ^ (α : ℝ) := by
     rw [← Finset.sum_sub_distrib]
     calc |∑ i : Fin (m + 1), (∑ j : Fin (m + 1),
-            E.a x.1 i j * u.iteratedFDeriv 2 x
+            E.a x.val i j * u.iteratedFDeriv 2 x
               ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] -
           ∑ j : Fin (m + 1),
-            E.a y.1 i j * u.iteratedFDeriv 2 y
+            E.a y.val i j * u.iteratedFDeriv 2 y
               ![EuclideanSpace.single i 1, EuclideanSpace.single j 1])|
         ≤ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            |E.a x.1 i j * u.iteratedFDeriv 2 x
+            |E.a x.val i j * u.iteratedFDeriv 2 x
               ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] -
-            E.a y.1 i j * u.iteratedFDeriv 2 y
+            E.a y.val i j * u.iteratedFDeriv 2 y
               ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]| := by
           refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
           rw [← Finset.sum_sub_distrib]
@@ -684,99 +688,99 @@ private theorem nonDivOpPoint_holder {m : ℕ} {α : ℝ≥0} {U : Opens (Euc m)
       _ = (2 * ((m + 1 : ℕ) : ℝ) ^ 2 * (E.M : ℝ) * ‖u‖) * dist x y ^ (α : ℝ) := by
           simp [sq]; ring
   have hterm1 :
-      |u.iteratedFDeriv 1 x ![E.b x.1] - u.iteratedFDeriv 1 y ![E.b y.1]| ≤
+      |u.iteratedFDeriv 1 x ![E.b x.val] - u.iteratedFDeriv 1 y ![E.b y.val]| ≤
       ((1 + (D : ℝ)) * (E.M : ℝ) * ‖u‖) * dist x y ^ (α : ℝ) := by
     have hsplit :
-        u.iteratedFDeriv 1 x ![E.b x.1] - u.iteratedFDeriv 1 y ![E.b y.1] =
-        (u.iteratedFDeriv 1 x - u.iteratedFDeriv 1 y) ![E.b x.1] +
-        u.iteratedFDeriv 1 y ![E.b x.1 - E.b y.1] := by
-      have hlin : u.iteratedFDeriv 1 y ![E.b x.1 - E.b y.1] =
-          u.iteratedFDeriv 1 y ![E.b x.1] - u.iteratedFDeriv 1 y ![E.b y.1] := by
+        u.iteratedFDeriv 1 x ![E.b x.val] - u.iteratedFDeriv 1 y ![E.b y.val] =
+        (u.iteratedFDeriv 1 x - u.iteratedFDeriv 1 y) ![E.b x.val] +
+        u.iteratedFDeriv 1 y ![E.b x.val - E.b y.val] := by
+      have hlin : u.iteratedFDeriv 1 y ![E.b x.val - E.b y.val] =
+          u.iteratedFDeriv 1 y ![E.b x.val] - u.iteratedFDeriv 1 y ![E.b y.val] := by
         have heq := (continuousMultilinearCurryFin1 ℝ (Euc m) ℝ (u.iteratedFDeriv 1 y)).map_sub
-          (E.b x.1) (E.b y.1)
+          (E.b x.val) (E.b y.val)
         simpa [continuousMultilinearCurryFin1_apply, Matrix.cons_val_fin_one] using heq
       rw [hlin, _root_.sub_apply]
       ring
     rw [hsplit]
-    have hA : |(u.iteratedFDeriv 1 x - u.iteratedFDeriv 1 y) ![E.b x.1]| ≤
+    have hA : |(u.iteratedFDeriv 1 x - u.iteratedFDeriv 1 y) ![E.b x.val]| ≤
         ((D : ℝ) * ‖u‖ * dist x y ^ (α : ℝ)) * (E.M : ℝ) := by
-      calc |(u.iteratedFDeriv 1 x - u.iteratedFDeriv 1 y) ![E.b x.1]|
-          ≤ ‖u.iteratedFDeriv 1 x - u.iteratedFDeriv 1 y‖ * ‖E.b x.1‖ :=
+      calc |(u.iteratedFDeriv 1 x - u.iteratedFDeriv 1 y) ![E.b x.val]|
+          ≤ ‖u.iteratedFDeriv 1 x - u.iteratedFDeriv 1 y‖ * ‖E.b x.val‖ :=
             norm_eval_iteratedFDeriv_one _ _
         _ ≤ (((D : ℝ) * ‖u‖) * dist x y ^ (α : ℝ)) * (E.M : ℝ) :=
-            mul_le_mul (h1_hol x y) (E.b_bound x.1 x.2) (norm_nonneg _) (by positivity)
-    have hB : |u.iteratedFDeriv 1 y ![E.b x.1 - E.b y.1]| ≤
+            mul_le_mul (h1_hol x y) (E.b_bound x.val x.property) (norm_nonneg _) (by positivity)
+    have hB : |u.iteratedFDeriv 1 y ![E.b x.val - E.b y.val]| ≤
         ‖u‖ * ((E.M : ℝ) * dist x y ^ (α : ℝ)) := by
-      have hbH := E.b_holder.dist_le x.2 y.2
+      have hbH := E.b_holder.dist_le x.property y.property
       rw [dist_eq_norm, ← Subtype.dist_eq (x := x) (y := y)] at hbH
-      calc |u.iteratedFDeriv 1 y ![E.b x.1 - E.b y.1]|
-          ≤ ‖u.iteratedFDeriv 1 y‖ * ‖E.b x.1 - E.b y.1‖ := norm_eval_iteratedFDeriv_one _ _
+      calc |u.iteratedFDeriv 1 y ![E.b x.val - E.b y.val]|
+          ≤ ‖u.iteratedFDeriv 1 y‖ * ‖E.b x.val - E.b y.val‖ := norm_eval_iteratedFDeriv_one _ _
         _ ≤ ‖u‖ * ((E.M : ℝ) * dist x y ^ (α : ℝ)) :=
             mul_le_mul (h1_le y) hbH (norm_nonneg _) (norm_nonneg _)
     linarith [abs_add_le
-      ((u.iteratedFDeriv 1 x - u.iteratedFDeriv 1 y) ![E.b x.1])
-      (u.iteratedFDeriv 1 y ![E.b x.1 - E.b y.1])]
+      ((u.iteratedFDeriv 1 x - u.iteratedFDeriv 1 y) ![E.b x.val])
+      (u.iteratedFDeriv 1 y ![E.b x.val - E.b y.val])]
   have hterm0 :
-      |E.c x.1 * u x - E.c y.1 * u y| ≤
+      |E.c x.val * u x - E.c y.val * u y| ≤
       ((1 + (D : ℝ)) * (E.M : ℝ) * ‖u‖) * dist x y ^ (α : ℝ) := by
-    have hsplit : E.c x.1 * u x - E.c y.1 * u y =
-        E.c x.1 * (u x - u y) + (E.c x.1 - E.c y.1) * u y := by ring
+    have hsplit : E.c x.val * u x - E.c y.val * u y =
+        E.c x.val * (u x - u y) + (E.c x.val - E.c y.val) * u y := by ring
     rw [hsplit]
-    have hA : |E.c x.1 * (u x - u y)| ≤ (E.M : ℝ) * (((D : ℝ) * ‖u‖) * dist x y ^ (α : ℝ)) := by
+    have hA : |E.c x.val * (u x - u y)| ≤ (E.M : ℝ) * (((D : ℝ) * ‖u‖) * dist x y ^ (α : ℝ)) := by
       rw [abs_mul]
-      exact mul_le_mul (E.c_bound x.1 x.2) (h0_hol x y) (abs_nonneg _) E.M.coe_nonneg
-    have hB : |(E.c x.1 - E.c y.1) * u y| ≤ ((E.M : ℝ) * dist x y ^ (α : ℝ)) * ‖u‖ := by
+      exact mul_le_mul (E.c_bound x.val x.property) (h0_hol x y) (abs_nonneg _) E.M.coe_nonneg
+    have hB : |(E.c x.val - E.c y.val) * u y| ≤ ((E.M : ℝ) * dist x y ^ (α : ℝ)) * ‖u‖ := by
       rw [abs_mul]
-      have hcH := E.c_holder.dist_le x.2 y.2
+      have hcH := E.c_holder.dist_le x.property y.property
       rw [Real.dist_eq, ← Subtype.dist_eq (x := x) (y := y)] at hcH
       exact mul_le_mul hcH (h0_le y) (abs_nonneg _) (by positivity)
-    linarith [abs_add_le (E.c x.1 * (u x - u y)) ((E.c x.1 - E.c y.1) * u y)]
+    linarith [abs_add_le (E.c x.val * (u x - u y)) ((E.c x.val - E.c y.val) * u y)]
   have hdiff :
       |nonDivOpPoint E u x - nonDivOpPoint E u y| ≤
       |(∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a x.1 i j * u.iteratedFDeriv 2 x
+          E.a x.val i j * u.iteratedFDeriv 2 x
             ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) -
         (∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a y.1 i j * u.iteratedFDeriv 2 y
+          E.a y.val i j * u.iteratedFDeriv 2 y
             ![EuclideanSpace.single i 1, EuclideanSpace.single j 1])| +
-      |u.iteratedFDeriv 1 x ![E.b x.1] - u.iteratedFDeriv 1 y ![E.b y.1]| +
-      |E.c x.1 * u x - E.c y.1 * u y| := by
+      |u.iteratedFDeriv 1 x ![E.b x.val] - u.iteratedFDeriv 1 y ![E.b y.val]| +
+      |E.c x.val * u x - E.c y.val * u y| := by
     dsimp only [nonDivOpPoint]
     have heq :
         -(∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            E.a x.1 i j * u.iteratedFDeriv 2 x
+            E.a x.val i j * u.iteratedFDeriv 2 x
               ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] +
-          u.iteratedFDeriv 1 x ![E.b x.1] - E.c x.1 * u x) -
+          u.iteratedFDeriv 1 x ![E.b x.val] - E.c x.val * u x) -
         -(∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            E.a y.1 i j * u.iteratedFDeriv 2 y
+            E.a y.val i j * u.iteratedFDeriv 2 y
               ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] +
-          u.iteratedFDeriv 1 y ![E.b y.1] - E.c y.1 * u y) =
+          u.iteratedFDeriv 1 y ![E.b y.val] - E.c y.val * u y) =
         -((∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            E.a x.1 i j * u.iteratedFDeriv 2 x
+            E.a x.val i j * u.iteratedFDeriv 2 x
               ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] -
           ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            E.a y.1 i j * u.iteratedFDeriv 2 y
+            E.a y.val i j * u.iteratedFDeriv 2 y
               ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) +
-          (u.iteratedFDeriv 1 x ![E.b x.1] - u.iteratedFDeriv 1 y ![E.b y.1]) -
-          (E.c x.1 * u x - E.c y.1 * u y)) := by ring
+          (u.iteratedFDeriv 1 x ![E.b x.val] - u.iteratedFDeriv 1 y ![E.b y.val]) -
+          (E.c x.val * u x - E.c y.val * u y)) := by ring
     rw [heq, abs_neg]
     have h1 := abs_sub
       ((∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a x.1 i j * u.iteratedFDeriv 2 x
+          E.a x.val i j * u.iteratedFDeriv 2 x
             ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] -
         ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a y.1 i j * u.iteratedFDeriv 2 y
+          E.a y.val i j * u.iteratedFDeriv 2 y
             ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) +
-        (u.iteratedFDeriv 1 x ![E.b x.1] - u.iteratedFDeriv 1 y ![E.b y.1]))
-      (E.c x.1 * u x - E.c y.1 * u y)
+        (u.iteratedFDeriv 1 x ![E.b x.val] - u.iteratedFDeriv 1 y ![E.b y.val]))
+      (E.c x.val * u x - E.c y.val * u y)
     have h2 := abs_add_le
       (∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a x.1 i j * u.iteratedFDeriv 2 x
+          E.a x.val i j * u.iteratedFDeriv 2 x
             ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] -
         ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          E.a y.1 i j * u.iteratedFDeriv 2 y
+          E.a y.val i j * u.iteratedFDeriv 2 y
             ![EuclideanSpace.single i 1, EuclideanSpace.single j 1])
-      (u.iteratedFDeriv 1 x ![E.b x.1] - u.iteratedFDeriv 1 y ![E.b y.1])
+      (u.iteratedFDeriv 1 x ![E.b x.val] - u.iteratedFDeriv 1 y ![E.b y.val])
     linarith
   have hcomb : |nonDivOpPoint E u x - nonDivOpPoint E u y| ≤
       (((nonDivOpHolderConst m α U E.M * ‖u‖₊ : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ)) := by
@@ -812,7 +816,7 @@ private def nonDivOpRaw {m : ℕ} {α : ℝ≥0} {U : Opens (Euc m)}
       have hcont : ContinuousOn (nonDivOpFun E u) (closure (U : Set (Euc m))) :=
         continuousOn_iff_continuous_domRestrict.2
           ((continuous_nonDivOpPoint E hα u).congr fun y ↦
-            (nonDivOpFun_of_mem_closure E u y.2).symm)
+            (nonDivOpFun_of_mem_closure E u y.property).symm)
       simpa only [Nat.cast_zero] using contDiffOn_zero.2 (hcont.mono subset_closure))
     (fun i hi ↦ by
       obtain rfl : i = 0 := Nat.eq_zero_of_le_zero hi
@@ -844,10 +848,10 @@ private theorem nonDivOpRaw_apply {m : ℕ} {α : ℝ≥0} {U : Opens (Euc m)}
   have hcont : ContinuousOn (nonDivOpFun E u) (closure (U : Set (Euc m))) :=
     continuousOn_iff_continuous_domRestrict.2
       ((continuous_nonDivOpPoint E hα u).congr fun z ↦
-        (nonDivOpFun_of_mem_closure E u z.2).symm)
+        (nonDivOpFun_of_mem_closure E u z.property).symm)
   dsimp only [nonDivOpRaw]
   rw [DomainCkHolderSpace.ofContDiffOn_apply_closure (k := 0) hU_conv (nonDivOpFun E u) hcont,
-    nonDivOpFun_of_mem_closure E u y.2]
+    nonDivOpFun_of_mem_closure E u y.property]
 
 private theorem norm_nonDivOpRaw_le {m : ℕ} {α : ℝ≥0} {U : Opens (Euc m)}
     (hU_bdd : Bornology.IsBounded (U : Set (Euc m))) (hU_conv : Convex ℝ (U : Set (Euc m)))
@@ -1034,20 +1038,20 @@ theorem nonDivOpCLM_homotopy {m : ℕ} {α : ℝ≥0} {U : Opens (EuclideanSpace
     have hz := (continuousMultilinearCurryFin1 ℝ (Euc m) ℝ (u.iteratedFDeriv 1 y)).map_zero
     simp only [continuousMultilinearCurryFin1_apply, hvec] at hz
     exact hz
-  have h1 : u.iteratedFDeriv 1 y ![t • E.b y.1] = t * u.iteratedFDeriv 1 y ![E.b y.1] := by
+  have h1 : u.iteratedFDeriv 1 y ![t • E.b y.val] = t * u.iteratedFDeriv 1 y ![E.b y.val] := by
     have hsm := (continuousMultilinearCurryFin1 ℝ (Euc m) ℝ (u.iteratedFDeriv 1 y)).map_smul
-      t (E.b y.1)
+      t (E.b y.val)
     simp only [continuousMultilinearCurryFin1_apply, smul_eq_mul, hvec] at hsm
     exact hsm
   have h2 :
       ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-        ((1 - t) * (1 : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) i j + t * E.a y.1 i j) *
+        ((1 - t) * (1 : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) i j + t * E.a y.val i j) *
           u.iteratedFDeriv 2 y ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] =
       (1 - t) * ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
         (1 : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) i j *
           u.iteratedFDeriv 2 y ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] +
       t * ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-        E.a y.1 i j *
+        E.a y.val i j *
           u.iteratedFDeriv 2 y ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] := by
     simp only [add_mul, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
   rw [h0, h1, h2]
@@ -1072,7 +1076,7 @@ theorem nonDivZeroCLM_apply {m : ℕ} {α : ℝ≥0} {U : Opens (EuclideanSpace 
     (hα : 0 < α) (hα1 : α ≤ 1)
     (E : EllipticCoeffs m α (U : Set (EuclideanSpace ℝ (Fin (m + 1)))))
     (u : DomainCkHolderSpace.zeroBoundarySubmodule 2 α U ℝ) :
-    nonDivZeroCLM hU_bdd hU_conv hα hα1 E u = nonDivOpCLM hU_bdd hU_conv hα hα1 E u.1 := by
+    nonDivZeroCLM hU_bdd hU_conv hα hα1 E u = nonDivOpCLM hU_bdd hU_conv hα hα1 E u.val := by
   rfl
 
 theorem nonDivZeroCLM_homotopy {m : ℕ} {α : ℝ≥0} {U : Opens (EuclideanSpace ℝ (Fin (m + 1)))}
@@ -1370,7 +1374,7 @@ theorem norm_iteratedFDeriv_zero_le_of_nonDivZeroCLM {m : ℕ} {α : ℝ≥0}
     (hα : 0 < α) (hα1 : α ≤ 1)
     (E : EllipticCoeffs m α (U : Set (EuclideanSpace ℝ (Fin (m + 1)))))
     (u : DomainCkHolderSpace.zeroBoundarySubmodule 2 α U ℝ) :
-    ‖u.1.iteratedFDeriv 0‖ ≤
+    ‖u.val.iteratedFDeriv 0‖ ≤
       ((Real.exp (((E.M : ℝ) / E.lam + 1) *
           Metric.diam (closure (U : Set (EuclideanSpace ℝ (Fin (m + 1)))))) - 1) / E.lam) *
         ‖nonDivZeroCLM hU_bdd hU_conv hα hα1 E u‖ := by
@@ -1384,23 +1388,23 @@ theorem norm_iteratedFDeriv_zero_le_of_nonDivZeroCLM {m : ℕ} {α : ℝ≥0}
     rw [frontier, closure_closure, hint_K, frontier, U.isOpen.interior_eq]
   let F : ℝ := ‖nonDivZeroCLM hU_bdd hU_conv hα hα1 E u‖
   have hmp := abs_le_add_of_abs_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_abs_le_frontier
-    (K := K) hK_cpt (a := E.a) (b := E.b) (c := E.c) (f := u.1.toAmbientFun)
+    (K := K) hK_cpt (a := E.a) (b := E.b) (c := E.c) (f := u.val.toAmbientFun)
     (lam := E.lam) (β := (E.M : ℝ)) (M := 0) (F := F)
     E.lam_pos
     (fun x hx ξ ↦ E.elliptic_lower x (subset_closure (hint_K ▸ hx)) ξ)
     (fun x hx ↦ E.b_bound x (subset_closure (hint_K ▸ hx)))
     (fun x hx ↦ E.c_nonneg x (subset_closure (hint_K ▸ hx)))
     E.M.coe_nonneg (norm_nonneg _)
-    u.1.continuousOn_closure
-    (fun x hx ↦ u.1.contDiffOn.contDiffAt (U.isOpen.mem_nhds (hint_K ▸ hx)))
+    u.val.continuousOn_closure
+    (fun x hx ↦ u.val.contDiffOn.contDiffAt (U.isOpen.mem_nhds (hint_K ▸ hx)))
     (fun x hx ↦ by
       have hxU : x ∈ (U : Set (Euc m)) := hint_K ▸ hx
-      have heq := nonDivOpCLM_apply_mem hU_bdd hU_conv hα hα1 E u.1 hxU
+      have heq := nonDivOpCLM_apply_mem hU_bdd hU_conv hα hα1 E u.val hxU
       have hneg :
           ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            E.a x i j * fderiv ℝ (fderiv ℝ u.1.toAmbientFun) x
+            E.a x i j * fderiv ℝ (fderiv ℝ u.val.toAmbientFun) x
               (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
-          fderiv ℝ u.1.toAmbientFun x (E.b x) - E.c x * u.1.toAmbientFun x =
+          fderiv ℝ u.val.toAmbientFun x (E.b x) - E.c x * u.val.toAmbientFun x =
           -(nonDivZeroCLM hU_bdd hU_conv hα hα1 E u ⟨x, subset_closure hxU⟩) := by
         rw [nonDivZeroCLM_apply, heq, neg_neg]
       rw [hneg, abs_neg]
@@ -1408,9 +1412,9 @@ theorem norm_iteratedFDeriv_zero_le_of_nonDivZeroCLM {m : ℕ} {α : ℝ≥0}
         (nonDivZeroCLM hU_bdd hU_conv hα hα1 E u).norm_apply_le ⟨x, subset_closure hxU⟩)
     (fun x hx ↦ by
       have hxfr : x ∈ frontier (U : Set (Euc m)) := hfr_K ▸ hx
-      have h0 : u.1 ⟨x, frontier_subset_closure hxfr⟩ = 0 :=
-        (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.2) x hxfr
-      rw [u.1.toAmbientFun_of_mem (frontier_subset_closure hxfr),
+      have h0 : u.val ⟨x, frontier_subset_closure hxfr⟩ = 0 :=
+        (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.property) x hxfr
+      rw [u.val.toAmbientFun_of_mem (frontier_subset_closure hxfr),
         DomainCkHolderSpace.toFun_eq_coe, h0, abs_zero])
   have hcoeff_nn : 0 ≤ (Real.exp (((E.M : ℝ) / E.lam + 1) * Metric.diam K) - 1) / E.lam := by
     have h1 : 0 ≤ ((E.M : ℝ) / E.lam + 1) * Metric.diam K :=
@@ -1420,12 +1424,12 @@ theorem norm_iteratedFDeriv_zero_le_of_nonDivZeroCLM {m : ℕ} {α : ℝ≥0}
       Real.one_le_exp h1
     exact div_nonneg (sub_nonneg.2 hexp) E.lam_pos.le
   refine (BoundedContinuousFunction.norm_le (mul_nonneg hcoeff_nn (norm_nonneg _))).2 fun y ↦ ?_
-  have hcur : ‖u.1.iteratedFDeriv 0 y‖ = |u.1.toAmbientFun y.1| := by
-    rw [u.1.toAmbientFun_of_mem y.2, DomainCkHolderSpace.toFun_eq_coe, ← Real.norm_eq_abs,
-      ← curry0_iteratedFDeriv_zero_eq u.1 y]
+  have hcur : ‖u.val.iteratedFDeriv 0 y‖ = |u.val.toAmbientFun y.val| := by
+    rw [u.val.toAmbientFun_of_mem y.property, DomainCkHolderSpace.toFun_eq_coe, ← Real.norm_eq_abs,
+      ← curry0_iteratedFDeriv_zero_eq u.val y]
     exact ((continuousMultilinearCurryFin0 ℝ (Euc m) ℝ).norm_map _).symm
   rw [hcur]
-  have hy := hmp y.2
+  have hy := hmp y.property
   rw [zero_add, mul_div_right_comm] at hy
   exact hy
 
@@ -1444,9 +1448,9 @@ theorem injective_nonDivZeroCLM {m : ℕ} {α : ℝ≥0}
     rw [map_sub, huv, sub_self]
   have hbound := norm_iteratedFDeriv_zero_le_of_nonDivZeroCLM hU_ne hU_bdd hU_conv hα hα1 E (u - v)
   rw [hdiff, norm_zero, mul_zero] at hbound
-  have h0 : (u - v).1.iteratedFDeriv 0 = 0 := norm_le_zero_iff.1 hbound
-  have heq : (u - v).1 = 0 := DomainCkHolderSpace.ext fun y ↦ by
-    rw [DomainCkHolderSpace.coe_zero, Pi.zero_apply, ← curry0_iteratedFDeriv_zero_eq (u - v).1 y,
+  have h0 : (u - v).val.iteratedFDeriv 0 = 0 := norm_le_zero_iff.1 hbound
+  have heq : (u - v).val = 0 := DomainCkHolderSpace.ext fun y ↦ by
+    rw [DomainCkHolderSpace.coe_zero, Pi.zero_apply, ← curry0_iteratedFDeriv_zero_eq (u - v).val y,
       h0]
     simp
   exact sub_eq_zero.1 (Subtype.ext heq)

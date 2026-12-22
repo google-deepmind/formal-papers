@@ -30,6 +30,12 @@ Acyclic, Tournament, Boundary, RobustExpander}` and `Mathlib.Combinatorics.Simpl
 - `Digraph.IsDeletionHomogeneous`, `Digraph.IsVertexTransitive.isDeletionHomogeneous`,
   `Digraph.isDeletionHomogeneous_ofLinearOrder`, `Digraph.lexProd`,
   `Digraph.IsVertexTransitive.isDeletionHomogeneous_lexProd`
+
+## References
+
+* Diego Bravo, Florencia Cubría, Marcelo Fiori, Vilmar Trevisan, *Characterization of digraphs
+  with three complementarity eigenvalues*, arXiv:2112.04097 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -128,7 +134,7 @@ def toSimpleGraphInclusive {G : Digraph U} {H : Digraph V} (f : G.Copy H) :
 def induce (G : Digraph U) (S : Set U) : (G.induce S).Copy G where
   toHom := ⟨Subtype.val, fun huv ↦ induce_adj.mp huv⟩; injective' := Subtype.val_injective
 
-@[simp] theorem induce_apply (G : Digraph U) (S : Set U) (x : S) : induce G S x = x.1 := rfl
+@[simp] theorem induce_apply (G : Digraph U) (S : Set U) (x : S) : induce G S x = x.val := rfl
 
 /-- A digraph copy cannot decrease vertex outdegrees. -/
 theorem outDegree_le [Fintype U] [Fintype V] {G : Digraph U} {H : Digraph V}
@@ -707,7 +713,7 @@ theorem IsOriented.iso_addIsoEdge_of_isIsolatedArc {G : Digraph V} (hG : G.IsOri
   let toFun : V → S ⊕ Fin 2 := fun x ↦
     if hxu : x = u then .inr 0 else if hxv : x = v then .inr 1 else .inl ⟨x, by simp [S, hxu, hxv]⟩
   let invFun : S ⊕ Fin 2 → V := fun z ↦
-    match z with | .inl x => x.1 | .inr i => if i = 0 then u else v
+    match z with | .inl x => x.val | .inr i => if i = 0 then u else v
   refine ⟨⟨⟨toFun, invFun, fun x ↦ ?_, ?_⟩, fun {x y} ↦ ?_⟩⟩
   · dsimp only [toFun]; split_ifs with hxu hxv <;> simp_all [invFun]
   · rintro (⟨x, hx⟩ | i)
@@ -830,12 +836,12 @@ theorem isDeletionHomogeneous_ofLinearOrder [Finite V] (l : LinearOrder V) :
   have : Fintype V := Fintype.ofFinite V
   intro u v
   have hcard : Fintype.card ({u}ᶜ : Set V) = Fintype.card ({v}ᶜ : Set V) := Fintype.card_congr
-    { toFun := fun x ↦ ⟨Equiv.swap u v x.1, fun hx ↦ x.2
-        (by simpa using congrArg (Equiv.swap u v) (hx : Equiv.swap u v x.1 = v))⟩
-      invFun := fun y ↦ ⟨Equiv.swap u v y.1, fun hy ↦ y.2
-        (by simpa using congrArg (Equiv.swap u v) (hy : Equiv.swap u v y.1 = u))⟩
-      left_inv := fun x ↦ Subtype.ext (Equiv.swap_apply_self u v x.1)
-      right_inv := fun y ↦ Subtype.ext (Equiv.swap_apply_self u v y.1) }
+    { toFun := fun x ↦ ⟨Equiv.swap u v x.val, fun hx ↦ x.property
+        (by simpa using congrArg (Equiv.swap u v) (hx : Equiv.swap u v x.val = v))⟩
+      invFun := fun y ↦ ⟨Equiv.swap u v y.val, fun hy ↦ y.property
+        (by simpa using congrArg (Equiv.swap u v) (hy : Equiv.swap u v y.val = u))⟩
+      left_inv := fun x ↦ Subtype.ext (Equiv.swap_apply_self u v x.val)
+      right_inv := fun y ↦ Subtype.ext (Equiv.swap_apply_self u v y.val) }
   let lU : LinearOrder ({u}ᶜ : Set V) := @Subtype.instLinearOrder V l _
   let lV : LinearOrder ({v}ᶜ : Set V) := @Subtype.instLinearOrder V l _
   let e : ({u}ᶜ : Set V) ≃o ({v}ᶜ : Set V) :=
@@ -901,17 +907,18 @@ theorem IsVertexTransitive.isDeletionHomogeneous_lexProd {G₁ : Digraph U} {G�
   obtain ⟨φ, hφ⟩ := h₁ u₁ u₂; obtain ⟨ψ⟩ := h₂ w₁ w₂
   have hφ_symm : φ.symm u₂ = u₁ := by rw [← hφ, φ.symm_apply_apply]
   let toFun : ({(u₁, w₁)}ᶜ : Set (U × W)) → ({(u₂, w₂)}ᶜ : Set (U × W)) := fun p ↦
-    if hp : p.1.1 = u₁ then
-      have hw : p.1.2 ≠ w₁ := fun h ↦ p.2 (Prod.ext hp h)
-      ⟨(u₂, (ψ ⟨p.1.2, hw⟩).1), fun hEq ↦ (ψ ⟨p.1.2, hw⟩).2 (congrArg Prod.snd hEq)⟩
-    else ⟨(φ p.1.1, p.1.2), fun hEq ↦ hp (φ.injective ((congrArg Prod.fst hEq).trans hφ.symm))⟩
+    if hp : p.val.1 = u₁ then
+      have hw : p.val.2 ≠ w₁ := fun h ↦ p.property (Prod.ext hp h)
+      ⟨(u₂, (ψ ⟨p.val.2, hw⟩).val), fun hEq ↦ (ψ ⟨p.val.2, hw⟩).property (congrArg Prod.snd hEq)⟩
+    else ⟨(φ p.val.1, p.val.2), fun hEq ↦ hp (φ.injective ((congrArg Prod.fst hEq).trans hφ.symm))⟩
   let invFun : ({(u₂, w₂)}ᶜ : Set (U × W)) → ({(u₁, w₁)}ᶜ : Set (U × W)) := fun q ↦
-    if hq : q.1.1 = u₂ then
-      have hw : q.1.2 ≠ w₂ := fun h ↦ q.2 (Prod.ext hq h)
-      ⟨(u₁, (ψ.symm ⟨q.1.2, hw⟩).1), fun hEq ↦ (ψ.symm ⟨q.1.2, hw⟩).2 (congrArg Prod.snd hEq)⟩
-    else ⟨(φ.symm q.1.1, q.1.2), fun hEq ↦
+    if hq : q.val.1 = u₂ then
+      have hw : q.val.2 ≠ w₂ := fun h ↦ q.property (Prod.ext hq h)
+      ⟨(u₁, (ψ.symm ⟨q.val.2, hw⟩).val), fun hEq ↦ (ψ.symm ⟨q.val.2, hw⟩).property
+          (congrArg Prod.snd hEq)⟩
+    else ⟨(φ.symm q.val.1, q.val.2), fun hEq ↦
       hq (φ.symm.injective ((congrArg Prod.fst hEq).trans hφ_symm.symm))⟩
-  have hfst_to : ∀ p : ({(u₁, w₁)}ᶜ : Set (U × W)), (toFun p).1.1 = φ p.1.1 := fun p ↦ by
+  have hfst_to : ∀ p : ({(u₁, w₁)}ᶜ : Set (U × W)), (toFun p).val.1 = φ p.val.1 := fun p ↦ by
     dsimp only [toFun]; split_ifs with hp
     · rw [hp, hφ]
     · rfl
@@ -919,18 +926,18 @@ theorem IsVertexTransitive.isDeletionHomogeneous_lexProd {G₁ : Digraph U} {G�
   · dsimp only [toFun, invFun]; split_ifs with hp h1 h2
     exacts [Subtype.ext (Prod.ext hp.symm (congrArg Subtype.val (ψ.symm_apply_apply _))),
       (h1 rfl).elim, (hp (φ.injective (h2.trans hφ.symm))).elim,
-      Subtype.ext (Prod.ext (φ.symm_apply_apply p.1.1) rfl)]
+      Subtype.ext (Prod.ext (φ.symm_apply_apply p.val.1) rfl)]
   · dsimp only [toFun, invFun]; split_ifs with hq h1 h2
     exacts [Subtype.ext (Prod.ext hq.symm (congrArg Subtype.val (ψ.apply_symm_apply _))),
       (h1 rfl).elim, (hq (φ.symm.injective (h2.trans hφ_symm.symm))).elim,
-      Subtype.ext (Prod.ext (φ.apply_symm_apply q.1.1) rfl)]
+      Subtype.ext (Prod.ext (φ.apply_symm_apply q.val.1) rfl)]
   · simp only [induce_adj, lexProd_adj, Equiv.coe_fn_mk, hfst_to, φ.map_rel_iff, φ.injective.eq_iff]
     refine or_congr_right (and_congr_right fun hab ↦ ?_)
     dsimp only [toFun]
-    by_cases ha : a.1.1 = u₁
+    by_cases ha : a.val.1 = u₁
     · simp only [ha, hab.symm.trans ha, ↓reduceDIte]
-      simpa [induce_adj] using ψ.map_rel_iff (a := ⟨a.1.2, _⟩) (b := ⟨b.1.2, _⟩)
-    · simp only [ha, show b.1.1 ≠ u₁ from fun h ↦ ha (hab.trans h), ↓reduceDIte]
+      simpa [induce_adj] using ψ.map_rel_iff (a := ⟨a.val.2, _⟩) (b := ⟨b.val.2, _⟩)
+    · simp only [ha, show b.val.1 ≠ u₁ from fun h ↦ ha (hab.trans h), ↓reduceDIte]
 
 end DeletionHomogeneity
 
@@ -972,7 +979,7 @@ theorem exists_fin_three_isDeletionHomogeneous_and_not :
   have harc := φ.arcCount_eq
   have h0_arcs : (({Adj := fun u v : Fin 3 ↦ u = 0 ∧ v = 1} : Digraph (Fin 3)).induce
       ({0}ᶜ : Set (Fin 3))).arcCount = 0 := by
-    rw [arcCount_eq_zero_iff]; ext a b; simp [induce_adj, show a.1 ≠ 0 from a.2]
+    rw [arcCount_eq_zero_iff]; ext a b; simp [induce_adj, show a.val ≠ 0 from a.property]
   have h2_arcs : 0 < (({Adj := fun u v : Fin 3 ↦ u = 0 ∧ v = 1} : Digraph (Fin 3)).induce
       ({2}ᶜ : Set (Fin 3))).arcCount :=
     arcCount_pos_iff.mpr ⟨⟨0, by decide⟩, ⟨1, by decide⟩, induce_adj.mpr ⟨rfl, rfl⟩⟩

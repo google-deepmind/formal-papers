@@ -43,6 +43,11 @@ one-dimensional endpoint `q = ∞`).
 * `TauCeti.exists_euclideanSpace_parabolic_embedding_and_deGiorgi_pos`,
   `TauCeti.exists_not_eLpNorm_top_le_parabolicDeGiorgiBound_of_upper_truncation`: Euclidean
   non-vacuity witness and one-sided upper-truncation sharpness counterexample.
+
+## References
+
+* Emilia Anna Alfano, Luisa Fattorusso, Lubomira Softova, *Boundedness of the solutions of a
+  kind of nonlinear parabolic systems*, arXiv:2201.13166 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -211,9 +216,9 @@ theorem HasParabolicW1p0Slices.zero :
     HasParabolicW1p0Slices (0 : E × β → ℝ) (0 : E × β → E) mu Omega ν := by
   refine ⟨aestronglyMeasurable_zero, aestronglyMeasurable_zero, fun _ ↦ 0,
     Eventually.of_forall fun _ ↦ ⟨Submodule.zero_mem _, ?_, ?_⟩⟩
-  · rw [← W1p.valueL_apply (0 : W1p mu Omega 2), map_zero]
+  · rw [map_zero]
     exact (Lp.coeFn_zero ℝ 2 (mu.restrict Omega)).symm
-  · rw [← W1p.gradientL_apply (0 : W1p mu Omega 2), map_zero]
+  · rw [map_zero]
     exact (Lp.coeFn_zero E 2 (mu.restrict Omega)).symm
 
 /-- Almost-everywhere invariance of `HasParabolicW1p0Slices` on `(mu.restrict Omega).prod ν`. -/
@@ -328,9 +333,9 @@ theorem eMixedLpNorm_le_dirichletGN_interp [SFinite ν] {u : E × β → ℝ} {D
   rw [eMixedLpNorm_def, eLpNorm_congr_ae (hU_ae q), eMixedLpNorm_def, eLpNorm_congr_ae (hU_ae 2),
     eMixedLpNorm_def, eLpNorm_congr_ae hDU_ae]
   exact eLpNorm_slice_le_dirichletGN_interp (hU.mono fun _ ht ↦ ht.1) hq r hαr
-    ((hu_m.eLpNorm_prod_left (q := q)).congr (hU_ae q))
-    ((hu_m.eLpNorm_prod_left (q := 2)).congr (hU_ae 2))
-    ((hDu_m.eLpNorm_prod_left (q := 2)).congr hDU_ae)
+    ((hu_m.eLpNorm_prod_left (p := q)).congr (hU_ae q))
+    ((hu_m.eLpNorm_prod_left (p := 2)).congr (hU_ae 2))
+    ((hDu_m.eLpNorm_prod_left (p := 2)).congr hDU_ae)
 
 /-- **Multiplicative parabolic Sobolev embedding in `ℝ≥0∞`** across all dimensions
 `n = finrank ℝ E ≥ 1` and all admissible parabolic exponent pairs `(q, r)` (including `r = 2`,
@@ -1359,7 +1364,7 @@ theorem exists_euclideanSpace_parabolic_embedding_and_deGiorgi_pos {n : ℕ}
   have hu_mem : MemMixedLp u 2 ∞ μ_Ω ν_T := ⟨hu_m, by
     rw [eMixedLpNorm_prod_mul aestronglyMeasurable_const 2 ∞]
     exact ENNReal.mul_lt_top hg_mem2.eLpNorm_lt_top (memLp_const (1 : ℝ)).eLpNorm_lt_top⟩
-  have hDu_mem : MemLp Du 2 (μ_Ω.prod ν_T) := memMixedLp_same_iff.mp ⟨hDu_m, by
+  have hDu_mem : MemLp Du 2 (μ_Ω.prod ν_T) := (memMixedLp_same_iff (by norm_num)).mp ⟨hDu_m, by
     rw [show Du = fun z : E × ℝ ↦ (1 : ℝ) • _root_.gradient g z.1 from rfl,
       eMixedLpNorm_prod_smul aestronglyMeasurable_const 2 2]
     exact ENNReal.mul_lt_top hdg_mem2.eLpNorm_lt_top (memLp_const (1 : ℝ)).eLpNorm_lt_top⟩

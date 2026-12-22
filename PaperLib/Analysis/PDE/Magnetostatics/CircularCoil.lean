@@ -74,6 +74,12 @@ carrying total azimuthal current $I$ with inverse-radius current density $J_\var
   `PaperLib.Magnetostatics.MassiveCircularTurn.tendsto_gaussLegendreAxialFluxDensity`:
   $(M + 1)$-point Gauss--Legendre angular quadrature on $[0, 2\pi]$, exactness on the symmetry
   axis, order-$O((2\pi)^{2M+3} / (2M+2)!)$ error bounds, and convergence as $M \to \infty$.
+
+## References
+
+* Pavel Karban, David Pánek, Tamás Orosz, Ivo Doležel, *Semi-Analytical Solution for a
+  Multi-Objective TEAM Benchmark Problem*, arXiv:2008.06954 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1119,7 +1125,7 @@ theorem axialFluxDensity_zero_obs_pos (T : MassiveCircularTurn) {μ₀ : ℝ}
   exact mul_pos (T.coilConstant_pos hμI)
     (cornerAlternatingSum_axialLogKernel_zero_pos T.hR₁ T.hR T.hZ Z)
 
-/-! ### 6. Gauss–Legendre Angular Quadrature on `[0, 2π]` (`\label{thm:mag-turn-gauss-legendre}`) -/
+/-! ### 6. Gauss–Legendre Angular Quadrature on `[0, 2π]` -/
 
 /-- One-dimensional radial corner angular integrand over $[0, 2\pi]$. -/
 @[expose] noncomputable def radialCornerAngularIntegrand (T : MassiveCircularTurn)

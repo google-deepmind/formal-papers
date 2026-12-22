@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorAlgebra.IntegerGrading
 import Mathlib.LinearAlgebra.Dimension.RankNullity
 import TauCeti.Algebra.CharP.Invertible
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Graded Transposed Poisson Algebras and the Unital Parity Dichotomy
@@ -49,7 +50,7 @@ commutative ring `R`, following `TauCeti.IsGradedCommutative`, `TauCeti.IsGraded
 - `TauCeti.IsGradedTransposedLeibniz.unital_reconstruction`,
   `TauCeti.IsGradedTransposedLeibniz.unital_parity_split`,
   `TauCeti.evenDerivationBracket`, `TauCeti.isGradedTransposedPoisson_evenDerivationBracket`,
-  `TauCeti.gradeSignEnd`, `TauCeti.oddElementBracket`,
+  `TauCeti.oddElementBracket`,
   `TauCeti.isGradedTransposedPoisson_oddElementBracket`,
   `TauCeti.gradedTransposedPoissonSubmodule`, `TauCeti.gradedEvenTransposedEquiv`,
   `TauCeti.gradedOddTransposedEquiv`,
@@ -431,7 +432,7 @@ private lemma mul_eq_zero_of_mem_of_ne_zero {𝒜 : ℤ → Submodule K A} [Dire
     push Not at hall
     apply hu0
     rw [← DirectSum.sum_support_decompose 𝒜 u]
-    exact Finset.sum_eq_zero fun s _ ↦ hall s _ (DirectSum.decompose 𝒜 u s).2
+    exact Finset.sum_eq_zero fun s _ ↦ hall s _ (DirectSum.decompose 𝒜 u s).property
   obtain ⟨s, w, hw, hw0⟩ := hex
   have hzw : z * w = κ • w := by
     simpa only [LinearMap.mulLeft_apply, LinearMap.smul_apply, LinearMap.id_apply] using
@@ -488,11 +489,11 @@ theorem mul_eq_zero_of_isGradedHalfDerivation_isScalar
               rw [← DirectSum.sum_support_decompose 𝒜 v]
               refine Submodule.sum_mem _ fun s _ ↦ ?_
               by_cases hs : s = 0
-              · subst hs; exact (DirectSum.decompose 𝒜 v 0).2
+              · subst hs; exact (DirectSum.decompose 𝒜 v 0).property
               · rw [hall s hs]; exact zero_mem _
             obtain ⟨s, hs0, hvs0⟩ := hex
             set u := (DirectSum.decompose 𝒜 v s : A)
-            have hu : u ∈ 𝒜 s := (DirectSum.decompose 𝒜 v s).2
+            have hu : u ∈ 𝒜 s := (DirectSum.decompose 𝒜 v s).property
             have hzu : z * u = 0 := by
               rw [IsNonUnitalGradedCommutative.mul_comm_koszul hz hu,
                 mul_eq_zero_of_mem_of_ne_zero (k := k) (B := B) hdim hscal hs0 hu z, smul_zero]
@@ -503,7 +504,7 @@ theorem mul_eq_zero_of_isGradedHalfDerivation_isScalar
   induction x using DirectSum.Decomposition.inductionOn 𝒜 with
   | zero => simp
   | add a b ha hb => rw [add_mul, ha, hb, add_zero]
-  | @homogeneous p a => exact hmul_zero_of_hom p a a.2 y
+  | @homogeneous p a => exact hmul_zero_of_hom p a a.property y
 
 /-- Finite-rank corollary of `mul_eq_zero_of_isGradedHalfDerivation_isScalar`:
 `1 < Module.finrank K A` suffices to force zero multiplication. -/
@@ -562,7 +563,7 @@ theorem IsGradedTransposedLeibniz.unital_parity_split [IsGradedCommutative 𝒜]
     simpa only [mul_comm q p] using IsGradedCommutative.mul_comm_koszul hy hz
   rw [hcomm, LinearMap.map_smul_of_tower] at hyz
   have hsum : B z y + ((p + k) * (q + k)).negOnePow • B y z = 0 := by
-    rw [hskew hz hy, smul_neg, negOnePow_smul_negOnePow_smul, add_neg_cancel]
+    rw [hskew hz hy, smul_neg, Int.negOnePow_smul_negOnePow_smul, add_neg_cancel]
   rw [hzy, hyz, smul_sub, units_smul_nsmul_comm, smul_smul, smul_smul, mul_assoc] at hsum
   have hexp : ((p + k) * (q + k)).negOnePow * ((k * q).negOnePow * (p * q).negOnePow) =
       k.negOnePow * (k * p).negOnePow := by
@@ -634,7 +635,8 @@ theorem IsGradedDerivation.mul_of_even {k : ℤ} (hk : Even k) {D : A →ₗ[R] 
   induction x using DirectSum.Decomposition.inductionOn 𝒜 with
   | zero => simp
   | add u v hu hv => rw [add_mul, map_add, hu, hv, map_add, add_mul, add_mul]; abel
-  | @homogeneous p x => rw [hD.leibniz x.2 y, Int.negOnePow_even _ (hk.mul_right p), one_smul]
+  | @homogeneous p x => rw [hD.leibniz x.property y, Int.negOnePow_even _
+      (hk.mul_right p), one_smul]
 
 /-- **Even-derivation bracket is graded transposed Poisson** (characteristic-free): for any even
 `k` and `IsGradedDerivation 𝒜 k D` on a unital Koszul graded-commutative `ℤ`-graded algebra,
@@ -692,7 +694,7 @@ theorem isGradedTransposedPoisson_evenDerivationBracket [IsGradedCommutative �
     have s4 : D y * (D x * z) = (p * q).negOnePow • (D x * (D y * z)) := by
       rw [← mul_assoc, hDyDx, units_smul_mul_left', mul_assoc]
     rw [s1, s2, s3, s4]
-    simp only [smul_sub, negOnePow_smul_negOnePow_smul]
+    simp only [smul_sub, Int.negOnePow_smul_negOnePow_smul]
     abel
   · intro p q r x y z hx hy hz
     have hxz : x * z = (r * p).negOnePow • (z * x) := by
@@ -714,7 +716,7 @@ theorem isGradedTransposedPoisson_evenDerivationBracket [IsGradedCommutative �
     have t3 : D x * (z * y) = (r * p).negOnePow • (z * (D x * y)) := by
       rw [← mul_assoc, hDxz, units_smul_mul_left', mul_assoc]
     rw [t1, t2, t3]
-    simp only [negOnePow_smul_negOnePow_smul, two_nsmul]
+    simp only [Int.negOnePow_smul_negOnePow_smul, two_nsmul]
     abel
 
 /-- Under `[Invertible (2 : R)]` and `Even k`, any degree-`k` graded skew-symmetric bilinear map `B`
@@ -733,12 +735,12 @@ theorem isGradedDerivation_bracket_one_of_even [Invertible (2 : R)] [IsGradedCom
     | zero => simp
     | add u v hu hv => rw [mul_add, map_add, hu, hv, map_add, mul_add, mul_add]; abel
     | @homogeneous q b =>
-      have hps := hB.unital_parity_split hskew ha b.2
+      have hps := hB.unital_parity_split hskew ha b.property
       rw [Int.negOnePow_even _ hk, Int.negOnePow_even _ (hk.mul_right p), Units.val_one, one_smul,
         show (1 : ℤ) + 1 = (2 : ℕ) by rfl, natCast_zsmul] at hps
-      have hba : ((p + k) * (q + k)).negOnePow • (b.1 * B 1 a) = B 1 a * b.1 := by
+      have hba : ((p + k) * (q + k)).negOnePow • (b.val * B 1 a) = B 1 a * b.val := by
         rw [IsGradedCommutative.mul_comm_koszul
-          (IsGradedTransposedLeibniz.unital_bracket_one_mem hdeg ha) b.2]
+          (IsGradedTransposedLeibniz.unital_bracket_one_mem hdeg ha) b.property]
         congr 1; obtain ⟨m, rfl⟩ := hk
         exact (Int.negOnePow_eq_iff _ _).mpr ⟨(p + (m + m)) * m, by ring⟩
       rw [hba, ← nsmul_add, add_comm] at hps
@@ -783,39 +785,12 @@ section OddBijection
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
 
-/-- The **grade parity endomorphism** `y ↦ (-1)^q • y` for `y ∈ 𝒜 q` on `(A, 𝒜)`, built via
-`DirectSum.decomposeLinearEquiv`. -/
-noncomputable def gradeSignEnd (𝒜 : ℤ → Submodule R A) [DirectSum.Decomposition 𝒜] :
-    A →ₗ[R] A :=
-  (DirectSum.toModule R ℤ A fun q ↦ (q.negOnePow : ℤ) • (𝒜 q).subtype) ∘ₗ
-    (DirectSum.decomposeLinearEquiv (ℳ := 𝒜)).toLinearMap
-
-/-- Definitional formula for `gradeSignEnd`. -/
-theorem gradeSignEnd_def (𝒜 : ℤ → Submodule R A) [DirectSum.Decomposition 𝒜] :
-    gradeSignEnd 𝒜 =
-      (DirectSum.toModule R ℤ A fun q ↦ (q.negOnePow : ℤ) • (𝒜 q).subtype) ∘ₗ
-        (DirectSum.decomposeLinearEquiv (ℳ := 𝒜)).toLinearMap := rfl
-
-/-- On a homogeneous element `y ∈ 𝒜 q`, `gradeSignEnd 𝒜 y = q.negOnePow • y`. -/
-theorem gradeSignEnd_of_mem {𝒜 : ℤ → Submodule R A} [DirectSum.Decomposition 𝒜]
-    {q : ℤ} {y : A} (hy : y ∈ 𝒜 q) :
-    gradeSignEnd 𝒜 y = q.negOnePow • y := by
-  rw [gradeSignEnd_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    DirectSum.decomposeLinearEquiv_apply, DirectSum.decompose_of_mem (ℳ := 𝒜) hy,
-    ← DirectSum.lof_eq_of R ℤ (fun i : ℤ ↦ 𝒜 i), DirectSum.toModule_lof]
-  simp [Units.smul_def]
-
-/-- `gradeSignEnd 𝒜` fixes `1` when `1 ∈ 𝒜 0`. -/
-@[simp, grind =]
-theorem gradeSignEnd_one (𝒜 : ℤ → Submodule R A) [DirectSum.Decomposition 𝒜] [SetLike.GradedOne 𝒜] :
-    gradeSignEnd 𝒜 (1 : A) = 1 := by
-  rw [gradeSignEnd_of_mem (SetLike.one_mem_graded 𝒜), Int.negOnePow_zero, one_smul]
-
-/-- The **odd-element bracket** `[x, y]_θ = (x * gradeSignEnd 𝒜 y) * θ`, evaluating on
+/-- The **odd-element bracket**
+`[x, y]_θ = (x * (InternalGrading.ofDecomposition 𝒜).koszulTwist 1 y) * θ`, evaluating on
 homogeneous `y ∈ 𝒜 q` as `(-1)^q • ((x * y) * θ)`. -/
 noncomputable def oddElementBracket (𝒜 : ℤ → Submodule R A) [DirectSum.Decomposition 𝒜] (θ : A) :
     A →ₗ[R] A →ₗ[R] A :=
-  LinearMap.mk₂ R (fun x y ↦ (x * gradeSignEnd 𝒜 y) * θ)
+  LinearMap.mk₂ R (fun x y ↦ (x * (InternalGrading.ofDecomposition 𝒜).koszulTwist 1 y) * θ)
     (fun _ _ _ ↦ by simp only [add_mul])
     (fun _ _ _ ↦ by simp only [smul_mul_assoc])
     (fun _ _ _ ↦ by simp only [map_add, mul_add, add_mul])
@@ -824,7 +799,7 @@ noncomputable def oddElementBracket (𝒜 : ℤ → Submodule R A) [DirectSum.De
 /-- Definitional formula for `oddElementBracket`. -/
 theorem oddElementBracket_def (𝒜 : ℤ → Submodule R A) [DirectSum.Decomposition 𝒜] (θ : A) :
     oddElementBracket 𝒜 θ =
-      LinearMap.mk₂ R (fun x y ↦ (x * gradeSignEnd 𝒜 y) * θ)
+      LinearMap.mk₂ R (fun x y ↦ (x * (InternalGrading.ofDecomposition 𝒜).koszulTwist 1 y) * θ)
         (fun _ _ _ ↦ by simp only [add_mul])
         (fun _ _ _ ↦ by simp only [smul_mul_assoc])
         (fun _ _ _ ↦ by simp only [map_add, mul_add, add_mul])
@@ -834,20 +809,24 @@ theorem oddElementBracket_def (𝒜 : ℤ → Submodule R A) [DirectSum.Decompos
 @[simp, grind =]
 theorem oddElementBracket_apply (𝒜 : ℤ → Submodule R A) [DirectSum.Decomposition 𝒜]
     (θ x y : A) :
-    oddElementBracket 𝒜 θ x y = (x * gradeSignEnd 𝒜 y) * θ := rfl
+    oddElementBracket 𝒜 θ x y =
+      (x * (InternalGrading.ofDecomposition 𝒜).koszulTwist 1 y) * θ := rfl
 
 /-- On homogeneous `y ∈ 𝒜 q`, `oddElementBracket 𝒜 θ x y = q.negOnePow • ((x * y) * θ)`. -/
 theorem oddElementBracket_of_mem {𝒜 : ℤ → Submodule R A} [DirectSum.Decomposition 𝒜]
     (θ : A) (x : A) {q : ℤ} {y : A} (hy : y ∈ 𝒜 q) :
     oddElementBracket 𝒜 θ x y = q.negOnePow • ((x * y) * θ) := by
-  rw [oddElementBracket_apply, gradeSignEnd_of_mem hy, mul_units_smul_right', units_smul_mul_left']
+  have hmem : y ∈ (InternalGrading.ofDecomposition 𝒜).piece q := by
+    rw [InternalGrading.ofDecomposition_piece]; exact hy
+  rw [oddElementBracket_apply, InternalGrading.koszulTwist_one_eq_negOnePow_smul _ hmem,
+    mul_units_smul_right', units_smul_mul_left']
 
 /-- Evaluating `oddElementBracket 𝒜 θ` at `(1, 1)` recovers `θ`. -/
 @[grind =]
 theorem oddElementBracket_one_one (𝒜 : ℤ → Submodule R A) [DirectSum.Decomposition 𝒜]
     [SetLike.GradedOne 𝒜] (θ : A) :
     oddElementBracket 𝒜 θ 1 1 = θ := by
-  rw [oddElementBracket_apply, gradeSignEnd_one, one_mul, one_mul]
+  rw [oddElementBracket_apply, InternalGrading.koszulTwist_ofDecomposition_one, one_mul, one_mul]
 
 variable {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜]
 
@@ -862,10 +841,12 @@ theorem oddElementBracket_oddElementBracket [Invertible (2 : R)] [IsGradedCommut
   | zero => simp
   | add u v hu hv => rw [map_add, hu, hv, add_zero]
   | @homogeneous r z =>
-    rw [oddElementBracket_of_mem θ _ z.2, oddElementBracket_apply,
-      mul_assoc (x * gradeSignEnd 𝒜 y) θ z.1, IsGradedCommutative.mul_comm_koszul hθ z.2,
-      mul_units_smul_right', units_smul_mul_left', mul_assoc (x * gradeSignEnd 𝒜 y) (z.1 * θ) θ,
-      mul_assoc z.1 θ θ, hθ2, mul_zero, mul_zero, smul_zero, smul_zero]
+    rw [oddElementBracket_of_mem θ _ z.property, oddElementBracket_apply,
+      mul_assoc (x * (InternalGrading.ofDecomposition 𝒜).koszulTwist 1 y) θ z.val,
+      IsGradedCommutative.mul_comm_koszul hθ z.property, mul_units_smul_right',
+      units_smul_mul_left',
+      mul_assoc (x * (InternalGrading.ofDecomposition 𝒜).koszulTwist 1 y) (z.val * θ) θ,
+      mul_assoc z.val θ θ, hθ2, mul_zero, mul_zero, smul_zero, smul_zero]
 
 /-- **Odd-element bracket is graded transposed Poisson**: under `[Invertible (2 : R)]`, `Odd k`,
 and `θ ∈ 𝒜 k`, `oddElementBracket 𝒜 θ` satisfies `IsGradedTransposedPoisson 𝒜 k`. -/
@@ -897,11 +878,12 @@ theorem isGradedTransposedPoisson_oddElementBracket [Invertible (2 : R)] [IsGrad
         | add u v hu hv => rw [map_add, LinearMap.add_apply, map_add, hu, hv, add_zero]
         | @homogeneous t b =>
           have hbc : oddElementBracket 𝒜 θ b c ∈ 𝒜 (t + s + k) := by
-            rw [oddElementBracket_of_mem θ b c.2, Units.smul_def]
-            exact zsmul_mem (SetLike.mul_mem_graded (SetLike.mul_mem_graded b.2 c.2) hθ) _
+            rw [oddElementBracket_of_mem θ b c.property, Units.smul_def]
+            exact zsmul_mem (SetLike.mul_mem_graded
+                (SetLike.mul_mem_graded b.property c.property) hθ) _
           have hθ2 : θ * θ = 0 := by
             simpa only [sq] using sq_eq_zero_of_odd_of_invertible_two (R := R) hk hθ
-          rw [oddElementBracket_of_mem θ a hbc, oddElementBracket_of_mem θ b c.2,
+          rw [oddElementBracket_of_mem θ a hbc, oddElementBracket_of_mem θ b c.property,
             mul_units_smul_right', units_smul_mul_left', mul_assoc, mul_assoc, hθ2, mul_zero,
             mul_zero, smul_zero, smul_zero]
     rw [hzero x y z, oddElementBracket_oddElementBracket hk hθ x y z, hzero y x z, smul_zero,
@@ -1033,7 +1015,8 @@ variable (𝒜) in
 `gradedDerivationSubmodule 𝒜 k` and `gradedTransposedPoissonSubmodule 𝒜 k`. -/
 def gradedEvenTransposedEquiv {k : ℤ} (hk : Even k) :
     gradedDerivationSubmodule 𝒜 k ≃ₗ[R] gradedTransposedPoissonSubmodule 𝒜 k where
-  toFun D := ⟨evenDerivationBracket D.1, isGradedTransposedPoisson_evenDerivationBracket hk D.2⟩
+  toFun D := ⟨evenDerivationBracket D.val, isGradedTransposedPoisson_evenDerivationBracket hk
+      D.property⟩
   map_add' D₁ D₂ := by
     apply Subtype.ext; ext x y
     simp only [Submodule.coe_add, LinearMap.add_apply, evenDerivationBracket_apply, mul_add,
@@ -1043,13 +1026,15 @@ def gradedEvenTransposedEquiv {k : ℤ} (hk : Even k) :
     apply Subtype.ext; ext x y
     simp only [SetLike.val_smul, LinearMap.smul_apply, evenDerivationBracket_apply, mul_smul_comm,
       smul_mul_assoc, smul_sub, RingHom.id_apply]
-  invFun B := ⟨B.1 1, isGradedDerivation_bracket_one_of_even hk B.2.bracket_mem B.2.skew
-    B.2.toIsGradedTransposedLeibniz⟩
+  invFun B := ⟨B.val 1, isGradedDerivation_bracket_one_of_even hk B.property.bracket_mem
+      B.property.skew
+    B.property.toIsGradedTransposedLeibniz⟩
   left_inv D := by
     apply Subtype.ext; ext y
-    simp only [evenDerivationBracket_apply, one_mul, D.2.map_one, zero_mul, sub_zero]
-  right_inv B := Subtype.ext (eq_evenDerivationBracket_of_even hk B.2.bracket_mem B.2.skew
-    B.2.toIsGradedTransposedLeibniz).symm
+    simp only [evenDerivationBracket_apply, one_mul, D.property.map_one, zero_mul, sub_zero]
+  right_inv B := Subtype.ext
+      (eq_evenDerivationBracket_of_even hk B.property.bracket_mem B.property.skew
+    B.property.toIsGradedTransposedLeibniz).symm
 
 /-- Coercion of `gradedEvenTransposedEquiv 𝒜 hk D` equals `evenDerivationBracket D`. -/
 @[simp, grind =]
@@ -1071,7 +1056,7 @@ variable (𝒜) in
 `𝒜 k` and `gradedTransposedPoissonSubmodule 𝒜 k`. -/
 noncomputable def gradedOddTransposedEquiv {k : ℤ} (hk : Odd k) :
     𝒜 k ≃ₗ[R] gradedTransposedPoissonSubmodule 𝒜 k where
-  toFun θ := ⟨oddElementBracket 𝒜 θ.1, isGradedTransposedPoisson_oddElementBracket hk θ.2⟩
+  toFun θ := ⟨oddElementBracket 𝒜 θ.val, isGradedTransposedPoisson_oddElementBracket hk θ.property⟩
   map_add' θ₁ θ₂ := by
     apply Subtype.ext; ext x y
     simp only [Submodule.coe_add, LinearMap.add_apply, oddElementBracket_apply, mul_add]
@@ -1079,12 +1064,12 @@ noncomputable def gradedOddTransposedEquiv {k : ℤ} (hk : Odd k) :
     apply Subtype.ext; ext x y
     simp only [SetLike.val_smul, LinearMap.smul_apply, oddElementBracket_apply, mul_smul_comm,
       RingHom.id_apply]
-  invFun B := ⟨B.1 1 1, by
+  invFun B := ⟨B.val 1 1, by
     simpa only [zero_add] using
-      B.2.bracket_mem (SetLike.one_mem_graded 𝒜) (SetLike.one_mem_graded 𝒜)⟩
-  left_inv θ := Subtype.ext (oddElementBracket_one_one 𝒜 θ.1)
-  right_inv B := Subtype.ext (eq_oddElementBracket_of_odd hk B.2.skew
-    B.2.toIsGradedTransposedLeibniz).symm
+      B.property.bracket_mem (SetLike.one_mem_graded 𝒜) (SetLike.one_mem_graded 𝒜)⟩
+  left_inv θ := Subtype.ext (oddElementBracket_one_one 𝒜 θ.val)
+  right_inv B := Subtype.ext (eq_oddElementBracket_of_odd hk B.property.skew
+    B.property.toIsGradedTransposedLeibniz).symm
 
 /-- Coercion of `gradedOddTransposedEquiv 𝒜 hk θ` equals `oddElementBracket 𝒜 θ`. -/
 @[simp, grind =]
@@ -1141,7 +1126,7 @@ instance instIsGradedCommutativeExteriorIntegerGrading (R M : Type*) [CommRing R
     obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hp
     obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hq
     rw [TauCeti.ExteriorAlgebra.integerGrading_natCast] at ha hb
-    rw [ExteriorAlgebra.mul_comm_of_mem_exteriorPower ha hb]
+    rw [TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem ha hb, mul_comm n m]
     have hpow : (-1 : R) ^ (m * n) = (((((m : ℤ) * (n : ℤ)).negOnePow : ℤ)) : R) := by
       rw [← Nat.cast_mul, Int.negOnePow_def, zpow_natCast, Units.val_pow_eq_pow_val, Units.val_neg,
         Units.val_one]

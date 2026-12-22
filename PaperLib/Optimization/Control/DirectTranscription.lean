@@ -2,16 +2,15 @@ module
 
 public import PaperLib.NumericalAnalysis.TimeIntegration.RungeKutta
 public import PaperLib.Optimization.Control.MaximumPrinciple.Basic
-public import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 /-!
 # Direct Transcription, Epigraph Minimax, and Monotone Cost Transformations
 
 This module develops foundational mathematical infrastructure for direct transcription of
 continuous-time optimal control problems, exact Riemann-sum integration of piecewise-constant
-controls, epigraph minimax and $\varepsilon$-constraint reductions, monotone objective
-transformations, and decibel-weighted equivalent continuous noise levels (`L_eq`) on canonical
-`Mathlib`, `TauCeti`, and `PaperLib` carriers, without synthetic bundled system structures.
+controls, epigraph minimax and $\varepsilon$-constraint reductions, and monotone objective
+transformations on canonical `Mathlib`, `TauCeti`, and `PaperLib` carriers, proved under standard
+Lean axioms without synthetic bundled system structures.
 
 ## Main declarations
 
@@ -23,23 +22,15 @@ transformations, and decibel-weighted equivalent continuous noise levels (`L_eq`
 - `isMinOn_finset_sup'_iff_epigraph`, `isMinOn_epigraph_iff_finset_sup'`,
   `isMinOn_sSup_image_iff_epigraph`, `isMinOn_sublevel_ge_of_isMinOn`,
   `lt_of_isMinOn_sublevel_lt`, `isMinOn_le_of_mem_sublevel`, `nonempty_sublevel_iff_of_isMinOn`,
-  `epsilonConstraintValue`, `epsilonConstraintValue_antitone_on`, `relativeExcessPercent`:
-  epigraph minimax reductions, $\varepsilon$-constraint monotonicity, and relative excess.
-- `Real.decibelEnergyWeight`, `intervalIntegral.equivalentContinuousLevel`,
-  `intervalIntegral.integratedDecibelLevel`, `intervalIntegral.integral_decibelEnergyWeight_pos`,
-  `intervalIntegral.equivalentContinuousLevel_const`,
-  `intervalIntegral.equivalentContinuousLevel_add_const`,
-  `intervalIntegral.isMinOn_equivalentContinuousLevel_iff`,
-  `intervalIntegral.isMinOn_integratedDecibelLevel_iff`: decibel energy weights and equivalent
-  continuous sound level optimization.
+  `epsilonConstraintValue`, `epsilonConstraintValue_antitone_on`,
+  `epsilonConstraintValue_eq_of_isMinOn`, `sInf_image_le_epsilonConstraintValue`:
+  epigraph minimax reductions and $\varepsilon$-constraint trade-off monotonicity.
 - `Dynamics.timeGridStep`, `Dynamics.timeGridNode`, `Dynamics.gridNodesFinset`,
   `Dynamics.piecewiseConstFun`, `Dynamics.clampedPiecewiseConstFun`,
   `Dynamics.intervalIntegrable_comp_piecewiseConstFun`,
   `Dynamics.intervalIntegrable_comp_clampedPiecewiseConstFun`,
-  `Dynamics.integral_comp_piecewiseConstFun`, `Dynamics.integral_comp_clampedPiecewiseConstFun`,
-  `Dynamics.equivalentContinuousLevel_comp_clampedPiecewiseConstFun`,
-  `Dynamics.isMinOn_equivalentContinuousLevel_clampedPiecewiseConstFun_iff`: uniform grids,
-  piecewise-constant controls, and exact Riemann-sum integrals.
+  `Dynamics.integral_comp_piecewiseConstFun`, `Dynamics.integral_comp_clampedPiecewiseConstFun`:
+  uniform grids, piecewise-constant controls, and exact Riemann-sum integrals.
 - `Dynamics.IsRKControlledSeq`, `Dynamics.IsNonautonomousRKControlledSeq`,
   `Dynamics.discreteControlledRollout`, `Dynamics.discreteRKSum`, `Dynamics.piecewiseLinearCurve`,
   `Dynamics.isPiecewiseC1On_piecewiseLinearCurve`,
@@ -48,9 +39,24 @@ transformations, and decibel-weighted equivalent continuous noise levels (`L_eq`
   `Dynamics.isPiecewiseAdmissibleProcess_piecewiseLinearCurve_controlOnly`,
   `Dynamics.isPiecewiseAdmissibleProcess_piecewiseLinearCurve_perturbed`: Runge–Kutta rollouts
   and continuous piecewise-linear Euler direct-transcription bridges.
+
+## References
+
+- J. T. Betts, *Practical Methods for Optimal Control and Estimation Using Nonlinear Programming*,
+  2nd ed., SIAM, 2010, DOI `10.1137/1.9780898718577`.
+- S. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
+  DOI `10.1017/cbo9780511804441`.
+- S. Kameswaran and L. T. Biegler, "Convergence rates for direct transcription of optimal control
+  problems using collocation at Radau points", *Computational Optimization and Applications* 41
+  (2008), 81–126, DOI `10.1007/s10589-007-9098-9`.
+- J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006,
+  DOI `10.1007/978-0-387-40065-5`.
+- T. H. Tsang, D. M. Himmelblau, and T. F. Edgar, "Optimal control via collocation and non-linear
+  programming", *International Journal of Control* 21 (1975), 763–768,
+  DOI `10.1080/00207177508922030`.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set
 
@@ -120,7 +126,7 @@ theorem isMaxOn_comp_iff_of_strictAnti {α β γ : Type*} [LinearOrder β] [Preo
 
 end MonotoneCostTransformations
 
-/-! ### Epigraph minimax reduction, ε-constraint monotonicity, and relative excess -/
+/-! ### Epigraph minimax reduction and ε-constraint monotonicity -/
 
 section EpigraphAndEpsilonConstraint
 
@@ -130,7 +136,8 @@ section EpigraphAndEpsilonConstraint
 theorem isMinOn_finset_sup'_iff_epigraph {α β ι : Type*} [SemilatticeSup β]
     {f : α → ι → β} {F : Finset ι} (hF : F.Nonempty) {s : Set α} {x₀ : α} :
     IsMinOn (fun x ↦ F.sup' hF (f x)) s x₀ ↔
-      IsMinOn Prod.snd {p : α × β | p.1 ∈ s ∧ ∀ i ∈ F, f p.1 i ≤ p.2} (x₀, F.sup' hF (f x₀)) := by
+      IsMinOn Prod.snd {p : α × β | p.1 ∈ s ∧ ∀ i ∈ F, f p.1 i ≤ p.2}
+        (x₀, F.sup' hF (f x₀)) := by
   refine ⟨fun h p hp ↦ (h hp.1).trans (Finset.sup'_le hF _ hp.2), fun h x hx ↦ ?_⟩
   have hp : (x, F.sup' hF (f x)) ∈ {p : α × β | p.1 ∈ s ∧ ∀ i ∈ F, f p.1 i ≤ p.2} :=
     ⟨hx, fun _ hi ↦ Finset.le_sup' (f x) hi⟩
@@ -138,18 +145,20 @@ theorem isMinOn_finset_sup'_iff_epigraph {α β ι : Type*} [SemilatticeSup β]
 
 /-- **Full `(x₀, y₀)` feasibility-and-optimality epigraph characterization.** A feasible pair
 `(x₀, y₀)` with `x₀ ∈ s` minimizes `Prod.snd` on
-`{p : α × β | p.1 ∈ s ∧ ∀ i ∈ F, f p.1 i ≤ p.2}` iff `y₀ = F.sup' hF (f x₀)` and `x₀`
-minimizes `fun x ↦ F.sup' hF (f x)` on `s`. -/
+`{p : α × β | p.1 ∈ s ∧ ∀ i ∈ F, f p.1 i ≤ p.2}` iff `y₀ = F.sup' hF (f x₀)` and
+`x₀` minimizes `fun x ↦ F.sup' hF (f x)` on `s`. -/
 theorem isMinOn_epigraph_iff_finset_sup' {α β ι : Type*} [SemilatticeSup β]
-    {f : α → ι → β} {F : Finset ι} (hF : F.Nonempty) {s : Set α} {x₀ : α} (hx₀ : x₀ ∈ s)
-    {y₀ : β} :
+    {f : α → ι → β} {F : Finset ι} (hF : F.Nonempty) {s : Set α} {x₀ : α}
+    (hx₀ : x₀ ∈ s) {y₀ : β} :
     ((x₀, y₀) ∈ {p : α × β | p.1 ∈ s ∧ ∀ i ∈ F, f p.1 i ≤ p.2} ∧
       IsMinOn Prod.snd {p : α × β | p.1 ∈ s ∧ ∀ i ∈ F, f p.1 i ≤ p.2} (x₀, y₀)) ↔
       (y₀ = F.sup' hF (f x₀) ∧ IsMinOn (fun x ↦ F.sup' hF (f x)) s x₀) := by
   let E : Set (α × β) := {p : α × β | p.1 ∈ s ∧ ∀ i ∈ F, f p.1 i ≤ p.2}
   refine ⟨fun ⟨hmem, hmin⟩ ↦ ?_, fun ⟨hy₀, hmin⟩ ↦ ?_⟩
-  · have hmem₀ : (x₀, F.sup' hF (f x₀)) ∈ E := ⟨hx₀, fun _ hi ↦ Finset.le_sup' (f x₀) hi⟩
-    have hy_eq : y₀ = F.sup' hF (f x₀) := le_antisymm (hmin hmem₀) (Finset.sup'_le hF _ hmem.2)
+  · have hmem₀ : (x₀, F.sup' hF (f x₀)) ∈ E :=
+      ⟨hx₀, fun _ hi ↦ Finset.le_sup' (f x₀) hi⟩
+    have hy_eq : y₀ = F.sup' hF (f x₀) :=
+      le_antisymm (hmin hmem₀) (Finset.sup'_le hF _ hmem.2)
     refine ⟨hy_eq, (isMinOn_finset_sup'_iff_epigraph hF).mpr ?_⟩; rwa [← hy_eq]
   · subst hy₀
     exact ⟨⟨hx₀, fun _ hi ↦ Finset.le_sup' (f x₀) hi⟩,
@@ -165,24 +174,28 @@ theorem isMinOn_sSup_image_iff_epigraph {α β ι : Type*} [ConditionallyComplet
         (x₀, sSup ((f x₀) '' I)) := by
   refine ⟨fun h p hp ↦ (h hp.1).trans (csSup_le (hI.image (f p.1))
     (forall_mem_image.mpr hp.2)), fun h x hx ↦ ?_⟩
-  have hp : (x, sSup ((f x) '' I)) ∈ {p : α × β | p.1 ∈ s ∧ ∀ i ∈ I, f p.1 i ≤ p.2} :=
+  have hp :
+      (x, sSup ((f x) '' I)) ∈ {p : α × β | p.1 ∈ s ∧ ∀ i ∈ I, f p.1 i ≤ p.2} :=
     ⟨hx, fun _ hi ↦ le_csSup (hbdd x hx) (mem_image_of_mem (f x) hi)⟩
   exact h hp
 
-/-- **$\varepsilon$-constraint monotonicity (witness form).** If `ε₁ ≤ ε₂`, `x₁` is feasible at
-level `ε₁`, and `x₂` minimizes `J` on `{x ∈ s | g x ≤ ε₂}`, then `J x₂ ≤ J x₁`. -/
+/-- **$\varepsilon$-constraint monotonicity (witness form).** If `ε₁ ≤ ε₂`, `x₁` is
+feasible at level `ε₁`, and `x₂` minimizes `J` on `{x ∈ s | g x ≤ ε₂}`,
+then `J x₂ ≤ J x₁`. -/
 theorem isMinOn_sublevel_ge_of_isMinOn {α β γ : Type*} [Preorder β] [Preorder γ]
-    {J : α → β} {g : α → γ} {s : Set α} {ε₁ ε₂ : γ} (hε : ε₁ ≤ ε₂) {x₁ x₂ : α}
-    (hx₁ : x₁ ∈ {x ∈ s | g x ≤ ε₁}) (hmin₂ : IsMinOn J {x ∈ s | g x ≤ ε₂} x₂) :
+    {J : α → β} {g : α → γ} {s : Set α} {ε₁ ε₂ : γ} (hε : ε₁ ≤ ε₂)
+    {x₁ x₂ : α} (hx₁ : x₁ ∈ {x ∈ s | g x ≤ ε₁})
+    (hmin₂ : IsMinOn J {x ∈ s | g x ≤ ε₂} x₂) :
     J x₂ ≤ J x₁ :=
   hmin₂ ⟨hx₁.1, hx₁.2.trans hε⟩
 
 /-- **Strict Pareto trade-off under $\varepsilon$-constraints.** If `x₁` minimizes `J` at
-constraint level `ε₁`, and `x₂ ∈ s` with `g x₂ ≤ ε₂` achieves `J x₂ < J x₁`, then `ε₁ < g x₂`. -/
+constraint level `ε₁`, and `x₂ ∈ s` with `g x₂ ≤ ε₂` achieves `J x₂ < J x₁`, then
+`ε₁ < g x₂`. -/
 theorem lt_of_isMinOn_sublevel_lt {α β γ : Type*} [Preorder β] [LinearOrder γ]
     {J : α → β} {g : α → γ} {s : Set α} {ε₁ ε₂ : γ} {x₁ x₂ : α}
-    (hmin₁ : IsMinOn J {x ∈ s | g x ≤ ε₁} x₁) (hx₂ : x₂ ∈ {x ∈ s | g x ≤ ε₂})
-    (hJ : J x₂ < J x₁) : ε₁ < g x₂ := by
+    (hmin₁ : IsMinOn J {x ∈ s | g x ≤ ε₁} x₁)
+    (hx₂ : x₂ ∈ {x ∈ s | g x ≤ ε₂}) (hJ : J x₂ < J x₁) : ε₁ < g x₂ := by
   by_contra hle; push Not at hle; exact hJ.not_ge (hmin₁ ⟨hx₂.1, hle⟩)
 
 /-- Every unconstrained minimizer `x₀` of `J` on `s` bounds any $\varepsilon$-constrained feasible
@@ -200,14 +213,16 @@ theorem nonempty_sublevel_iff_of_isMinOn {α γ : Type*} [Preorder γ]
   ⟨fun ⟨_, hxs, hgx⟩ ↦ (hmin hxs).trans hgx, fun h ↦ ⟨x_g, hx_g, h⟩⟩
 
 /-- The **$\varepsilon$-constraint optimal value function** `sInf (J '' {x ∈ s | g x ≤ ε})`. -/
-noncomputable def epsilonConstraintValue {α γ : Type*} (J : α → ℝ) (g : α → γ) [LE γ]
-    (s : Set α) (ε : γ) : ℝ := sInf (J '' {x ∈ s | g x ≤ ε})
+@[expose] noncomputable def epsilonConstraintValue {α γ : Type*} (J : α → ℝ) (g : α → γ)
+    [LE γ] (s : Set α) (ε : γ) : ℝ := sInf (J '' {x ∈ s | g x ≤ ε})
 
 lemma epsilonConstraintValue_def {α γ : Type*} (J : α → ℝ) (g : α → γ) [LE γ]
-    (s : Set α) (ε : γ) : epsilonConstraintValue J g s ε = sInf (J '' {x ∈ s | g x ≤ ε}) := rfl
+    (s : Set α) (ε : γ) :
+    epsilonConstraintValue J g s ε = sInf (J '' {x ∈ s | g x ≤ ε}) := rfl
 
-@[simp, grind =] lemma epsilonConstraintValue_apply {α γ : Type*} (J : α → ℝ) (g : α → γ) [LE γ]
-    (s : Set α) (ε : γ) : epsilonConstraintValue J g s ε = sInf (J '' {x ∈ s | g x ≤ ε}) := rfl
+@[simp, grind =] lemma epsilonConstraintValue_apply {α γ : Type*} (J : α → ℝ) (g : α → γ)
+    [LE γ] (s : Set α) (ε : γ) :
+    epsilonConstraintValue J g s ε = sInf (J '' {x ∈ s | g x ≤ ε}) := rfl
 
 /-- **Monotonicity of the $\varepsilon$-constraint trade-off curve** on bounded-below feasible
 regimes: if `BddBelow (J '' s)`, `{x ∈ s | g x ≤ ε₁}.Nonempty`, and `ε₁ ≤ ε₂`, then
@@ -219,13 +234,13 @@ theorem epsilonConstraintValue_antitone_on {α γ : Type*} [Preorder γ]
   csInf_le_csInf (hbdd.mono (image_mono fun _ hx ↦ hx.1)) (hne.image J)
     (image_mono fun _ hx ↦ ⟨hx.1, hx.2.trans hε⟩)
 
-/-- When `x₀ ∈ {x ∈ s | g x ≤ ε}` minimizes `J` on `{x ∈ s | g x ≤ ε}`, `epsilonConstraintValue`
-equals `J x₀`. -/
+/-- When `x₀ ∈ {x ∈ s | g x ≤ ε}` minimizes `J` on `{x ∈ s | g x ≤ ε}`,
+`epsilonConstraintValue` equals `J x₀`. -/
 theorem epsilonConstraintValue_eq_of_isMinOn {α γ : Type*} [LE γ]
     {J : α → ℝ} {g : α → γ} {s : Set α} {ε : γ} {x₀ : α}
     (hx₀ : x₀ ∈ {x ∈ s | g x ≤ ε}) (hmin : IsMinOn J {x ∈ s | g x ≤ ε} x₀) :
     epsilonConstraintValue J g s ε = J x₀ :=
-  (hmin.isGLB hx₀).csInf_eq ⟨J x₀, mem_image_of_mem J hx₀⟩
+  (hmin.isGLB hx₀).sInf_eq
 
 /-- Comparison with unconstrained infimum: `sInf (J '' s) ≤ epsilonConstraintValue J g s ε` when
 `BddBelow (J '' s)` and `{x ∈ s | g x ≤ ε}.Nonempty`. -/
@@ -235,227 +250,7 @@ theorem sInf_image_le_epsilonConstraintValue {α γ : Type*} [LE γ]
     sInf (J '' s) ≤ epsilonConstraintValue J g s ε :=
   csInf_le_csInf hbdd (hne.image J) (image_mono fun _ hx ↦ hx.1)
 
-/-- The **relative excess percentage** `100 * (c - c_ref) / c_ref` of `c` over `c_ref`. -/
-noncomputable def relativeExcessPercent (c c_ref : ℝ) : ℝ := 100 * (c - c_ref) / c_ref
-
-lemma relativeExcessPercent_def (c c_ref : ℝ) :
-    relativeExcessPercent c c_ref = 100 * (c - c_ref) / c_ref := rfl
-
-@[simp, grind =] lemma relativeExcessPercent_apply (c c_ref : ℝ) :
-    relativeExcessPercent c c_ref = 100 * (c - c_ref) / c_ref := rfl
-
-/-- Comparing a cost against itself yields `0` relative excess percentage. -/
-theorem relativeExcessPercent_self (c_ref : ℝ) : relativeExcessPercent c_ref c_ref = 0 := by
-  simp [relativeExcessPercent]
-
-/-- Guarded upper-bound equivalence for `relativeExcessPercent` (`0 < c_ref`). -/
-theorem relativeExcessPercent_le_iff {c c_ref p : ℝ} (hc_ref : 0 < c_ref) :
-    relativeExcessPercent c c_ref ≤ p ↔ c ≤ (1 + p / 100) * c_ref := by
-  rw [relativeExcessPercent_apply, div_le_iff₀ hc_ref]
-  exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
-
-/-- Guarded strict upper-bound equivalence for `relativeExcessPercent` (`0 < c_ref`). -/
-theorem relativeExcessPercent_lt_iff {c c_ref p : ℝ} (hc_ref : 0 < c_ref) :
-    relativeExcessPercent c c_ref < p ↔ c < (1 + p / 100) * c_ref := by
-  rw [relativeExcessPercent_apply, div_lt_iff₀ hc_ref]
-  exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
-
-/-- Guarded lower-bound equivalence for `relativeExcessPercent` (`0 < c_ref`). -/
-theorem le_relativeExcessPercent_iff {c c_ref p : ℝ} (hc_ref : 0 < c_ref) :
-    p ≤ relativeExcessPercent c c_ref ↔ (1 + p / 100) * c_ref ≤ c := by
-  rw [relativeExcessPercent_apply, le_div_iff₀ hc_ref]
-  exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
-
-/-- Guarded strict lower-bound equivalence for `relativeExcessPercent` (`0 < c_ref`). -/
-theorem lt_relativeExcessPercent_iff {c c_ref p : ℝ} (hc_ref : 0 < c_ref) :
-    p < relativeExcessPercent c c_ref ↔ (1 + p / 100) * c_ref < c := by
-  rw [relativeExcessPercent_apply, lt_div_iff₀ hc_ref]
-  exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
-
-/-- Guarded equality characterization for `relativeExcessPercent` (`c_ref ≠ 0`). -/
-theorem relativeExcessPercent_eq_iff {c c_ref p : ℝ} (hc_ref : c_ref ≠ 0) :
-    relativeExcessPercent c c_ref = p ↔ c = (1 + p / 100) * c_ref := by
-  rw [relativeExcessPercent_apply, div_eq_iff hc_ref]
-  exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
-
-/-- Nonnegativity of `relativeExcessPercent c c_ref` (`0 < c_ref`) holds iff `c_ref ≤ c`. -/
-theorem relativeExcessPercent_nonneg_iff {c c_ref : ℝ} (hc_ref : 0 < c_ref) :
-    0 ≤ relativeExcessPercent c c_ref ↔ c_ref ≤ c := by
-  simpa using le_relativeExcessPercent_iff (p := 0) hc_ref
-
-/-- Positivity of `relativeExcessPercent c c_ref` (`0 < c_ref`) holds iff `c_ref < c`. -/
-theorem relativeExcessPercent_pos_iff {c c_ref : ℝ} (hc_ref : 0 < c_ref) :
-    0 < relativeExcessPercent c c_ref ↔ c_ref < c := by
-  simpa using lt_relativeExcessPercent_iff (p := 0) hc_ref
-
 end EpigraphAndEpsilonConstraint
-
-/-! ### Decibel energy weight and equivalent continuous sound level -/
-
-namespace Real
-
-/-- The **decibel energy weight** `10 ^ (L / 10)` converting a logarithmic decibel level `L` to
-linear energy scale. -/
-noncomputable def decibelEnergyWeight (L : ℝ) : ℝ := (10 : ℝ) ^ (L / 10)
-
-lemma decibelEnergyWeight_def (L : ℝ) : decibelEnergyWeight L = (10 : ℝ) ^ (L / 10) := rfl
-
-@[simp, grind =] lemma decibelEnergyWeight_apply (L : ℝ) :
-    decibelEnergyWeight L = (10 : ℝ) ^ (L / 10) := rfl
-
-/-- Decimal-exponent equivalent form `decibelEnergyWeight L = 10 ^ ((0.1 : ℝ) * L)`. -/
-theorem decibelEnergyWeight_eq_rpow_zero_point_one (L : ℝ) :
-    decibelEnergyWeight L = (10 : ℝ) ^ ((0.1 : ℝ) * L) := by
-  rw [decibelEnergyWeight_apply, show L / 10 = (0.1 : ℝ) * L by norm_num; ring]
-
-/-- The decibel energy weight `10 ^ (L / 10)` is strictly positive for every `L : ℝ`. -/
-theorem decibelEnergyWeight_pos (L : ℝ) : 0 < decibelEnergyWeight L :=
-  rpow_pos_of_pos (by norm_num) _
-
-/-- `Real.decibelEnergyWeight` is strictly increasing on `ℝ`. -/
-theorem strictMono_decibelEnergyWeight : StrictMono decibelEnergyWeight :=
-  fun _ _ h ↦ rpow_lt_rpow_of_exponent_lt (by norm_num) (by linarith)
-
-/-- At `L = 0`, `Real.decibelEnergyWeight 0 = 1`. -/
-theorem decibelEnergyWeight_zero : decibelEnergyWeight 0 = 1 := by
-  rw [decibelEnergyWeight_apply]; norm_num
-
-/-- At `L = 10`, `Real.decibelEnergyWeight 10 = 10`. -/
-theorem decibelEnergyWeight_ten : decibelEnergyWeight 10 = 10 := by
-  rw [decibelEnergyWeight_apply]; norm_num
-
-/-- Multiplicativity of `Real.decibelEnergyWeight` under level shifts `L₁ + L₂`. -/
-theorem decibelEnergyWeight_add (L₁ L₂ : ℝ) :
-    decibelEnergyWeight (L₁ + L₂) = decibelEnergyWeight L₁ * decibelEnergyWeight L₂ := by
-  simp only [decibelEnergyWeight_apply, add_div]
-  exact rpow_add (by norm_num) (L₁ / 10) (L₂ / 10)
-
-/-- Evaluating `Real.decibelEnergyWeight` at `10 * x` recovers `10 ^ x`. -/
-theorem decibelEnergyWeight_mul_ten (x : ℝ) : decibelEnergyWeight (10 * x) = (10 : ℝ) ^ x := by
-  rw [decibelEnergyWeight_apply, mul_div_cancel_left₀ _ (by norm_num)]
-
-/-- Logarithm base 10 of `Real.decibelEnergyWeight L` equals `L / 10`. -/
-theorem logb_decibelEnergyWeight (L : ℝ) : logb 10 (decibelEnergyWeight L) = L / 10 := by
-  rw [decibelEnergyWeight_apply, logb_rpow (by norm_num) (by norm_num)]
-
-end Real
-
-namespace intervalIntegral
-
-/-- The **equivalent continuous decibel level**
-`L_eq(L; a, b) = 10 * log₁₀ ((b - a)⁻¹ * ∫ t in a..b, 10 ^ (L t / 10))`. -/
-noncomputable def equivalentContinuousLevel (L : ℝ → ℝ) (a b : ℝ) : ℝ :=
-  10 * Real.logb 10 ((b - a)⁻¹ * ∫ t in a..b, Real.decibelEnergyWeight (L t))
-
-lemma equivalentContinuousLevel_def (L : ℝ → ℝ) (a b : ℝ) :
-    equivalentContinuousLevel L a b =
-      10 * Real.logb 10 ((b - a)⁻¹ * ∫ t in a..b, Real.decibelEnergyWeight (L t)) := rfl
-
-@[simp, grind =] lemma equivalentContinuousLevel_apply (L : ℝ → ℝ) (a b : ℝ) :
-    equivalentContinuousLevel L a b =
-      10 * Real.logb 10 ((b - a)⁻¹ * ∫ t in a..b, Real.decibelEnergyWeight (L t)) := rfl
-
-/-- The **unnormalized integrated decibel level** `10 * log₁₀ (∫ t in a..b, 10 ^ (L t / 10))`. -/
-noncomputable def integratedDecibelLevel (L : ℝ → ℝ) (a b : ℝ) : ℝ :=
-  10 * Real.logb 10 (∫ t in a..b, Real.decibelEnergyWeight (L t))
-
-lemma integratedDecibelLevel_def (L : ℝ → ℝ) (a b : ℝ) :
-    integratedDecibelLevel L a b =
-      10 * Real.logb 10 (∫ t in a..b, Real.decibelEnergyWeight (L t)) := rfl
-
-@[simp, grind =] lemma integratedDecibelLevel_apply (L : ℝ → ℝ) (a b : ℝ) :
-    integratedDecibelLevel L a b =
-      10 * Real.logb 10 (∫ t in a..b, Real.decibelEnergyWeight (L t)) := rfl
-
-/-- **Unconditional positivity of integrated decibel energy.** Whenever `a < b` and
-`t ↦ 10 ^ (L t / 10)` is interval-integrable on `a..b`, its interval integral is strictly
-positive. -/
-theorem integral_decibelEnergyWeight_pos {L : ℝ → ℝ} {a b : ℝ} (hab : a < b)
-    (hInt : IntervalIntegrable (fun t ↦ Real.decibelEnergyWeight (L t)) volume a b) :
-    0 < ∫ t in a..b, Real.decibelEnergyWeight (L t) :=
-  intervalIntegral_pos_of_pos hInt (fun t ↦ Real.decibelEnergyWeight_pos (L t)) hab
-
-/-- Relation between normalized `equivalentContinuousLevel` and `integratedDecibelLevel`. -/
-theorem equivalentContinuousLevel_eq_integratedDecibelLevel_sub {L : ℝ → ℝ} {a b : ℝ}
-    (hab : a < b) (hInt : IntervalIntegrable (fun t ↦ Real.decibelEnergyWeight (L t)) volume a b) :
-    equivalentContinuousLevel L a b =
-      integratedDecibelLevel L a b - 10 * Real.logb 10 (b - a) := by
-  have hba : 0 < b - a := sub_pos.mpr hab
-  have hI := integral_decibelEnergyWeight_pos hab hInt
-  rw [equivalentContinuousLevel_apply, integratedDecibelLevel_apply,
-    Real.logb_mul (inv_ne_zero hba.ne') hI.ne', Real.logb_inv]
-  ring
-
-/-- For a constant level `L t = c` on `a..b` (`a < b`), `equivalentContinuousLevel` equals `c`. -/
-theorem equivalentContinuousLevel_const (c : ℝ) {a b : ℝ} (hab : a < b) :
-    equivalentContinuousLevel (fun _ ↦ c) a b = c := by
-  rw [equivalentContinuousLevel_apply, integral_const, smul_eq_mul, ← mul_assoc,
-    inv_mul_cancel₀ (sub_pos.mpr hab).ne', one_mul, Real.logb_decibelEnergyWeight]
-  ring
-
-private lemma integral_decibelEnergyWeight_add_const (L : ℝ → ℝ) (a b c : ℝ) :
-    ∫ t in a..b, Real.decibelEnergyWeight (L t + c) =
-      Real.decibelEnergyWeight c * ∫ t in a..b, Real.decibelEnergyWeight (L t) := by
-  have heq : (fun t ↦ Real.decibelEnergyWeight (L t + c)) =
-      fun t ↦ Real.decibelEnergyWeight c * Real.decibelEnergyWeight (L t) := by
-    ext t; rw [Real.decibelEnergyWeight_add, mul_comm]
-  rw [heq, integral_const_mul]
-
-/-- **Shift invariance of `equivalentContinuousLevel`.** Adding a constant `c` to `L` shifts
-`equivalentContinuousLevel` by `c` when `a < b` and `Real.decibelEnergyWeight ∘ L` is
-interval-integrable on `a..b`. -/
-theorem equivalentContinuousLevel_add_const {L : ℝ → ℝ} {a b : ℝ} (c : ℝ) (hab : a < b)
-    (hInt : IntervalIntegrable (fun t ↦ Real.decibelEnergyWeight (L t)) volume a b) :
-    equivalentContinuousLevel (fun t ↦ L t + c) a b = equivalentContinuousLevel L a b + c := by
-  have hba : 0 < b - a := sub_pos.mpr hab
-  have hI := integral_decibelEnergyWeight_pos hab hInt
-  have hc := Real.decibelEnergyWeight_pos c
-  rw [equivalentContinuousLevel_apply, integral_decibelEnergyWeight_add_const, mul_left_comm,
-    Real.logb_mul hc.ne' (mul_pos (inv_pos.mpr hba) hI).ne',
-    Real.logb_decibelEnergyWeight, equivalentContinuousLevel_apply]
-  ring
-
-/-- **Shift invariance of `integratedDecibelLevel`.** -/
-theorem integratedDecibelLevel_add_const {L : ℝ → ℝ} {a b : ℝ} (c : ℝ) (hab : a < b)
-    (hInt : IntervalIntegrable (fun t ↦ Real.decibelEnergyWeight (L t)) volume a b) :
-    integratedDecibelLevel (fun t ↦ L t + c) a b = integratedDecibelLevel L a b + c := by
-  have hI := integral_decibelEnergyWeight_pos hab hInt
-  have hc := Real.decibelEnergyWeight_pos c
-  rw [integratedDecibelLevel_apply, integral_decibelEnergyWeight_add_const,
-    Real.logb_mul hc.ne' hI.ne', Real.logb_decibelEnergyWeight, integratedDecibelLevel_apply]
-  ring
-
-/-- **Equivalence between minimizing `equivalentContinuousLevel` and minimizing linear energy
-integral.** -/
-theorem isMinOn_equivalentContinuousLevel_iff {U : Type*} {S : Set U} {L : U → ℝ → ℝ}
-    {a b : ℝ} {u₀ : U} (hab : a < b)
-    (hInt : ∀ u ∈ S, IntervalIntegrable (fun t ↦ Real.decibelEnergyWeight (L u t)) volume a b)
-    (hInt₀ : IntervalIntegrable (fun t ↦ Real.decibelEnergyWeight (L u₀ t)) volume a b) :
-    IsMinOn (fun u ↦ equivalentContinuousLevel (L u) a b) S u₀ ↔
-      IsMinOn (fun u ↦ ∫ t in a..b, Real.decibelEnergyWeight (L u t)) S u₀ := by
-  have hba_inv : 0 < (b - a)⁻¹ := inv_pos.mpr (sub_pos.mpr hab)
-  have hφ : StrictMonoOn (fun E : ℝ ↦ 10 * Real.logb 10 ((b - a)⁻¹ * E)) (Ioi 0) :=
-    fun _ hx _ hy hxy ↦ mul_lt_mul_of_pos_left (Real.strictMonoOn_logb (by norm_num)
-      (mul_pos hba_inv hx) (mul_pos hba_inv hy) (mul_lt_mul_of_pos_left hxy hba_inv)) (by norm_num)
-  exact isMinOn_comp_iff_of_strictMonoOn hφ
-    (fun u hu ↦ integral_decibelEnergyWeight_pos hab (hInt u hu))
-    (integral_decibelEnergyWeight_pos hab hInt₀)
-
-/-- **Equivalence between minimizing `integratedDecibelLevel` and minimizing linear energy
-integral.** -/
-theorem isMinOn_integratedDecibelLevel_iff {U : Type*} {S : Set U} {L : U → ℝ → ℝ}
-    {a b : ℝ} {u₀ : U} (hab : a < b)
-    (hInt : ∀ u ∈ S, IntervalIntegrable (fun t ↦ Real.decibelEnergyWeight (L u t)) volume a b)
-    (hInt₀ : IntervalIntegrable (fun t ↦ Real.decibelEnergyWeight (L u₀ t)) volume a b) :
-    IsMinOn (fun u ↦ integratedDecibelLevel (L u) a b) S u₀ ↔
-      IsMinOn (fun u ↦ ∫ t in a..b, Real.decibelEnergyWeight (L u t)) S u₀ := by
-  have hφ : StrictMonoOn (fun E : ℝ ↦ 10 * Real.logb 10 E) (Ioi 0) := fun _ hx _ hy hxy ↦
-    mul_lt_mul_of_pos_left (Real.strictMonoOn_logb (by norm_num) hx hy hxy) (by norm_num)
-  exact isMinOn_comp_iff_of_strictMonoOn hφ
-    (fun u hu ↦ integral_decibelEnergyWeight_pos hab (hInt u hu))
-    (integral_decibelEnergyWeight_pos hab hInt₀)
-
-end intervalIntegral
 
 /-! ### Uniform time grids, piecewise-constant controls, and exact Riemann sums -/
 
@@ -464,7 +259,7 @@ namespace Dynamics
 section UniformTimeGrid
 
 /-- The uniform time-grid step size `(b - a) / N` partitioning `[a, b]` into `N` steps. -/
-noncomputable def timeGridStep (a b : ℝ) (N : ℕ) : ℝ := (b - a) / (N : ℝ)
+@[expose] noncomputable def timeGridStep (a b : ℝ) (N : ℕ) : ℝ := (b - a) / (N : ℝ)
 
 lemma timeGridStep_def (a b : ℝ) (N : ℕ) : timeGridStep a b N = (b - a) / (N : ℝ) := rfl
 
@@ -472,20 +267,23 @@ lemma timeGridStep_def (a b : ℝ) (N : ℕ) : timeGridStep a b N = (b - a) / (N
     timeGridStep a b N = (b - a) / (N : ℝ) := rfl
 
 /-- When `a < b` and `0 < N`, `timeGridStep a b N` is strictly positive. -/
-theorem timeGridStep_pos {a b : ℝ} {N : ℕ} (hab : a < b) (hN : 0 < N) : 0 < timeGridStep a b N :=
+theorem timeGridStep_pos {a b : ℝ} {N : ℕ} (hab : a < b) (hN : 0 < N) :
+    0 < timeGridStep a b N :=
   div_pos (sub_pos.mpr hab) (Nat.cast_pos.mpr hN)
 
 /-- When `a ≤ b`, `timeGridStep a b N` is nonnegative for every `N : ℕ`. -/
 theorem timeGridStep_nonneg {a b : ℝ} (hab : a ≤ b) (N : ℕ) : 0 ≤ timeGridStep a b N :=
   div_nonneg (sub_nonneg.mpr hab) (Nat.cast_nonneg N)
 
-/-- For `N ≠ 0`, `N` grid steps span the total horizon `(N : ℝ) * timeGridStep a b N = b - a`. -/
+/-- For `N ≠ 0`, `N` grid steps span the total horizon
+`(N : ℝ) * timeGridStep a b N = b - a`. -/
 theorem nat_mul_timeGridStep (a b : ℝ) {N : ℕ} (hN : N ≠ 0) :
     (N : ℝ) * timeGridStep a b N = b - a :=
   mul_div_cancel₀ (b - a) (Nat.cast_ne_zero.mpr hN)
 
 /-- The `k`-th uniform grid node `a + k * timeGridStep a b N`. -/
-noncomputable def timeGridNode (a b : ℝ) (N k : ℕ) : ℝ := a + (k : ℝ) * timeGridStep a b N
+@[expose] noncomputable def timeGridNode (a b : ℝ) (N k : ℕ) : ℝ :=
+  a + (k : ℝ) * timeGridStep a b N
 
 lemma timeGridNode_def (a b : ℝ) (N k : ℕ) :
     timeGridNode a b N k = a + (k : ℝ) * timeGridStep a b N := rfl
@@ -535,19 +333,21 @@ theorem monotone_timeGridNode {a b : ℝ} (hab : a ≤ b) (N : ℕ) :
   exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hij) (timeGridStep_nonneg hab N)
 
 /-- The finite set of all `N + 1` grid nodes `{timeGridNode a b N k | k ≤ N}`. -/
-noncomputable def gridNodesFinset (a b : ℝ) (N : ℕ) : Finset ℝ :=
+@[expose] noncomputable def gridNodesFinset (a b : ℝ) (N : ℕ) : Finset ℝ :=
   (Finset.range (N + 1)).image (timeGridNode a b N)
 
 lemma gridNodesFinset_def (a b : ℝ) (N : ℕ) :
     gridNodesFinset a b N = (Finset.range (N + 1)).image (timeGridNode a b N) := rfl
 
 @[simp, grind =] lemma mem_gridNodesFinset_iff {a b : ℝ} {N : ℕ} {t : ℝ} :
-    t ∈ gridNodesFinset a b N ↔ ∃ k ≤ N, timeGridNode a b N k = t := by simp [gridNodesFinset]
+    t ∈ gridNodesFinset a b N ↔ ∃ k ≤ N, timeGridNode a b N k = t := by
+  simp [gridNodesFinset]
 
-/-- **Unclamped half-open piecewise-constant function** `t ↦ u ⌊(t - a) / timeGridStep a b N⌋₊`.
-At `t = b` (`a ≠ b`, `N ≠ 0`) this evaluates `u N`; use `clampedPiecewiseConstFun` when `u` is
-only constrained on `k < N`. -/
-noncomputable def piecewiseConstFun {U : Type*} (a b : ℝ) (N : ℕ) (u : ℕ → U) (t : ℝ) : U :=
+/-- **Unclamped half-open piecewise-constant function**
+`t ↦ u ⌊(t - a) / timeGridStep a b N⌋₊`. At `t = b` (`a ≠ b`, `N ≠ 0`) this evaluates
+`u N`; use `clampedPiecewiseConstFun` when `u` is only constrained on `k < N`. -/
+@[expose] noncomputable def piecewiseConstFun {U : Type*} (a b : ℝ) (N : ℕ) (u : ℕ → U)
+    (t : ℝ) : U :=
   u ⌊(t - a) / timeGridStep a b N⌋₊
 
 lemma piecewiseConstFun_def {U : Type*} (a b : ℝ) (N : ℕ) (u : ℕ → U) :
@@ -559,16 +359,18 @@ lemma piecewiseConstFun_def {U : Type*} (a b : ℝ) (N : ℕ) (u : ℕ → U) :
 /-- **Clamped piecewise-constant function** on `[a, b]`:
 `t ↦ u (min ⌊(t - a) / timeGridStep a b N⌋₊ (N - 1))`, keeping indices in `{0, ..., N - 1}`
 for `0 < N`. -/
-noncomputable def clampedPiecewiseConstFun {U : Type*} (a b : ℝ) (N : ℕ) (u : ℕ → U) (t : ℝ) :
-    U := u (min ⌊(t - a) / timeGridStep a b N⌋₊ (N - 1))
+@[expose] noncomputable def clampedPiecewiseConstFun {U : Type*} (a b : ℝ) (N : ℕ)
+    (u : ℕ → U) (t : ℝ) : U :=
+  u (min ⌊(t - a) / timeGridStep a b N⌋₊ (N - 1))
 
 lemma clampedPiecewiseConstFun_def {U : Type*} (a b : ℝ) (N : ℕ) (u : ℕ → U) :
     clampedPiecewiseConstFun a b N u =
       fun t ↦ u (min ⌊(t - a) / timeGridStep a b N⌋₊ (N - 1)) := rfl
 
-@[simp, grind =] lemma clampedPiecewiseConstFun_apply {U : Type*} (a b : ℝ) (N : ℕ) (u : ℕ → U)
-    (t : ℝ) :
-    clampedPiecewiseConstFun a b N u t = u (min ⌊(t - a) / timeGridStep a b N⌋₊ (N - 1)) := rfl
+@[simp, grind =] lemma clampedPiecewiseConstFun_apply {U : Type*} (a b : ℝ) (N : ℕ)
+    (u : ℕ → U) (t : ℝ) :
+    clampedPiecewiseConstFun a b N u t =
+      u (min ⌊(t - a) / timeGridStep a b N⌋₊ (N - 1)) := rfl
 
 private lemma floor_timeGrid_lt_and_mem_Ico {a b t : ℝ} {N : ℕ}
     (hab : a < b) (hN : 0 < N) (ht : t ∈ Ico a b) :
@@ -580,11 +382,12 @@ private lemma floor_timeGrid_lt_and_mem_Ico {a b t : ℝ} {N : ℕ}
   refine ⟨?_, ?_, ?_⟩
   · rw [Nat.floor_lt hnn, div_lt_iff₀ hh, nat_mul_timeGridStep a b hN.ne']; linarith [ht.2]
   · rw [timeGridNode_apply, ← le_sub_iff_add_le', ← le_div_iff₀ hh]; exact Nat.floor_le hnn
-  · rw [timeGridNode_apply, ← sub_lt_iff_lt_add', ← div_lt_iff₀ hh, Nat.cast_add, Nat.cast_one]
+  · rw [timeGridNode_apply, ← sub_lt_iff_lt_add', ← div_lt_iff₀ hh, Nat.cast_add,
+      Nat.cast_one]
     exact Nat.lt_floor_add_one _
 
-private lemma floor_timeGrid_eq_of_mem_Ico {a b t : ℝ} {N k : ℕ}
-    (hab : a < b) (hN : 0 < N) (ht : t ∈ Ico (timeGridNode a b N k) (timeGridNode a b N (k + 1))) :
+private lemma floor_timeGrid_eq_of_mem_Ico {a b t : ℝ} {N k : ℕ} (hab : a < b) (hN : 0 < N)
+    (ht : t ∈ Ico (timeGridNode a b N k) (timeGridNode a b N (k + 1))) :
     ⌊(t - a) / timeGridStep a b N⌋₊ = k := by
   have hh := timeGridStep_pos hab hN
   have hlo : (k : ℝ) ≤ (t - a) / timeGridStep a b N := by
@@ -594,8 +397,8 @@ private lemma floor_timeGrid_eq_of_mem_Ico {a b t : ℝ} {N k : ℕ}
     rw [timeGridNode_apply, Nat.cast_add, Nat.cast_one] at ht2; linarith
   exact (Nat.floor_eq_iff (le_trans (Nat.cast_nonneg k) hlo)).mpr ⟨hlo, hhi⟩
 
-private lemma floor_timeGrid_eq_of_mem_uIoo {a b t : ℝ} {N k : ℕ}
-    (hab : a ≠ b) (hN : 0 < N) (ht : t ∈ uIoo (timeGridNode a b N k) (timeGridNode a b N (k + 1))) :
+private lemma floor_timeGrid_eq_of_mem_uIoo {a b t : ℝ} {N k : ℕ} (hab : a ≠ b) (hN : 0 < N)
+    (ht : t ∈ uIoo (timeGridNode a b N k) (timeGridNode a b N (k + 1))) :
     ⌊(t - a) / timeGridStep a b N⌋₊ = k := by
   rcases lt_or_gt_of_ne hab with hlt | hgt
   · rw [uIoo_of_le (monotone_timeGridNode hlt.le N (Nat.le_succ k))] at ht
@@ -655,7 +458,8 @@ theorem clampedPiecewiseConstFun_apply_of_mem_uIoo {U : Type*} {a b t : ℝ} {N 
 
 /-- At `t = b` (`a ≠ b`, `0 < N`), `clampedPiecewiseConstFun` clamps cleanly to `u (N - 1)`. -/
 theorem clampedPiecewiseConstFun_apply_right {U : Type*} {a b : ℝ} {N : ℕ}
-    (hab : a ≠ b) (hN : 0 < N) (u : ℕ → U) : clampedPiecewiseConstFun a b N u b = u (N - 1) := by
+    (hab : a ≠ b) (hN : 0 < N) (u : ℕ → U) :
+    clampedPiecewiseConstFun a b N u b = u (N - 1) := by
   have hstep : timeGridStep a b N ≠ 0 :=
     div_ne_zero (sub_ne_zero.mpr hab.symm) (Nat.cast_ne_zero.mpr hN.ne')
   have hdiv : (b - a) / timeGridStep a b N = (N : ℝ) := by
@@ -678,8 +482,9 @@ theorem clampedPiecewiseConstFun_mem_image {U : Type*} {a b : ℝ} {N : ℕ} (hN
 
 /-- If `u k ∈ Ω` for all `k < N` (`0 < N`), then `clampedPiecewiseConstFun a b N u t ∈ Ω` for
 every `t : ℝ` (and in particular for all `t ∈ Icc a b`). -/
-theorem clampedPiecewiseConstFun_mem_set {U : Type*} {Ω : Set U} {a b : ℝ} {N : ℕ} (hN : 0 < N)
-    {u : ℕ → U} (hu : ∀ k < N, u k ∈ Ω) (t : ℝ) : clampedPiecewiseConstFun a b N u t ∈ Ω := by
+theorem clampedPiecewiseConstFun_mem_set {U : Type*} {Ω : Set U} {a b : ℝ} {N : ℕ}
+    (hN : 0 < N) {u : ℕ → U} (hu : ∀ k < N, u k ∈ Ω) (t : ℝ) :
+    clampedPiecewiseConstFun a b N u t ∈ Ω := by
   obtain ⟨k, hk, heq⟩ := clampedPiecewiseConstFun_mem_image hN u t; rw [heq]; exact hu k hk
 
 end UniformTimeGrid
@@ -721,7 +526,8 @@ theorem intervalIntegrable_comp_clampedPiecewiseConstFun {U F : Type*} [NormedAd
 private theorem integral_comp_gridStep_of_eqOn {U F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {a b : ℝ} {N : ℕ} (hN : 0 < N) (u : ℕ → U) (g : U → F) (ψ : ℝ → U)
-    (heq : ∀ k < N, ∀ t ∈ uIoo (timeGridNode a b N k) (timeGridNode a b N (k + 1)), ψ t = u k) :
+    (heq :
+      ∀ k < N, ∀ t ∈ uIoo (timeGridNode a b N k) (timeGridNode a b N (k + 1)), ψ t = u k) :
     ∫ t in a..b, g (ψ t) = timeGridStep a b N • ∑ k ∈ Finset.range N, g (u k) := by
   have hsum := intervalIntegral.sum_integral_adjacent_intervals
     (f := fun t ↦ g (ψ t)) (μ := volume) (a := timeGridNode a b N) (n := N) fun k hk ↦
@@ -736,7 +542,8 @@ private theorem integral_comp_gridStep_of_eqOn {U F : Type*}
 
 /-- **Exact Riemann-sum interval integral for `piecewiseConstFun`.** For `0 < N` and any
 `g : U → F` into a real Banach space,
-`∫ t in a..b, g (piecewiseConstFun a b N u t) = timeGridStep a b N • ∑ k ∈ range N, g (u k)`. -/
+`∫ t in a..b, g (piecewiseConstFun a b N u t) =`
+`timeGridStep a b N • ∑ k ∈ range N, g (u k)`. -/
 theorem integral_comp_piecewiseConstFun {U F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     (a b : ℝ) {N : ℕ} (hN : 0 < N) (u : ℕ → U) (g : U → F) :
@@ -749,8 +556,8 @@ theorem integral_comp_piecewiseConstFun {U F : Type*}
 
 /-- **Exact Riemann-sum interval integral for `clampedPiecewiseConstFun`.** For `0 < N` and any
 `g : U → F` into a real Banach space,
-`∫ t in a..b, g (clampedPiecewiseConstFun a b N u t) = timeGridStep a b N • ∑ k ∈ range N, g (u k)`.
--/
+`∫ t in a..b, g (clampedPiecewiseConstFun a b N u t) =`
+`timeGridStep a b N • ∑ k ∈ range N, g (u k)`. -/
 theorem integral_comp_clampedPiecewiseConstFun {U F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     (a b : ℝ) {N : ℕ} (hN : 0 < N) (u : ℕ → U) (g : U → F) :
@@ -760,46 +567,6 @@ theorem integral_comp_clampedPiecewiseConstFun {U F : Type*}
   · simp
   · exact integral_comp_gridStep_of_eqOn hN u g (clampedPiecewiseConstFun a b N u)
       fun k hk t ht ↦ clampedPiecewiseConstFun_apply_of_mem_uIoo hab hN hk u ht
-
-/-- **Exact discrete decibel equivalent continuous level (`L_eq`) for piecewise-constant levels.**
-For `a < b` and `0 < N`, `equivalentContinuousLevel` of `t ↦ ℓ (clampedPiecewiseConstFun a b N u t)`
-equals `10 * Real.logb 10 ((N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, Real.decibelEnergyWeight (ℓ (u k)))`.
--/
-theorem equivalentContinuousLevel_comp_clampedPiecewiseConstFun {U : Type*}
-    {a b : ℝ} {N : ℕ} (hab : a < b) (hN : 0 < N) (ℓ : U → ℝ) (u : ℕ → U) :
-    intervalIntegral.equivalentContinuousLevel (fun t ↦ ℓ (clampedPiecewiseConstFun a b N u t))
-        a b =
-      10 * Real.logb 10 ((N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, Real.decibelEnergyWeight (ℓ (u k))) := by
-  have hba : b - a ≠ 0 := (sub_pos.mpr hab).ne'
-  rw [intervalIntegral.equivalentContinuousLevel_apply,
-    integral_comp_clampedPiecewiseConstFun a b hN u (fun y ↦ Real.decibelEnergyWeight (ℓ y)),
-    smul_eq_mul, timeGridStep_apply]
-  congr 2; field_simp [hba, hN.ne']
-
-/-- **Direct-transcription equivalence for piecewise-constant `L_eq` minimization.** Over any
-control constraint set `S : Set (ℕ → U)` (`a < b`, `0 < N`), minimizing
-`equivalentContinuousLevel (fun t ↦ ℓ (clampedPiecewiseConstFun a b N u t)) a b` is equivalent to
-minimizing the discrete finite sum `∑ k ∈ range N, Real.decibelEnergyWeight (ℓ (u k))` — with zero
-integrability hypotheses needed. -/
-theorem isMinOn_equivalentContinuousLevel_clampedPiecewiseConstFun_iff {U : Type*}
-    {S : Set (ℕ → U)} {a b : ℝ} {N : ℕ} (hab : a < b) (hN : 0 < N) (ℓ : U → ℝ) {u₀ : ℕ → U} :
-    IsMinOn (fun u ↦ intervalIntegral.equivalentContinuousLevel
-        (fun t ↦ ℓ (clampedPiecewiseConstFun a b N u t)) a b) S u₀ ↔
-      IsMinOn (fun u ↦ ∑ k ∈ Finset.range N, Real.decibelEnergyWeight (ℓ (u k))) S u₀ := by
-  have h_eq : (fun u ↦ intervalIntegral.equivalentContinuousLevel
-      (fun t ↦ ℓ (clampedPiecewiseConstFun a b N u t)) a b) =
-      (fun s ↦ 10 * Real.logb 10 ((N : ℝ)⁻¹ * s)) ∘
-        (fun u ↦ ∑ k ∈ Finset.range N, Real.decibelEnergyWeight (ℓ (u k))) := by
-    ext u; exact equivalentContinuousLevel_comp_clampedPiecewiseConstFun hab hN ℓ u
-  have hN_inv : 0 < (N : ℝ)⁻¹ := inv_pos.mpr (Nat.cast_pos.mpr hN)
-  have hφ : StrictMonoOn (fun s : ℝ ↦ 10 * Real.logb 10 ((N : ℝ)⁻¹ * s)) (Ioi 0) :=
-    fun _ hx _ hy hxy ↦ mul_lt_mul_of_pos_left (Real.strictMonoOn_logb (by norm_num)
-      (mul_pos hN_inv hx) (mul_pos hN_inv hy) (mul_lt_mul_of_pos_left hxy hN_inv)) (by norm_num)
-  have hpos_sum : ∀ u : ℕ → U,
-      0 < ∑ k ∈ Finset.range N, Real.decibelEnergyWeight (ℓ (u k)) := fun u ↦
-    Finset.sum_pos (fun k _ ↦ Real.decibelEnergyWeight_pos (ℓ (u k)))
-      (Finset.nonempty_range_iff.mpr hN.ne')
-  rw [h_eq]; exact isMinOn_comp_iff_of_strictMonoOn hφ (fun u _ ↦ hpos_sum u) (hpos_sum u₀)
 
 end ExactRiemannSums
 
@@ -811,7 +578,7 @@ section DiscreteRungeKuttaRollout
 for `T : ButcherTableau s` and `f : E → U → E` on `[a, b]` with `N` steps if at every step
 `k < N`, `Y k` is a `T.IsStageSolution` for `fun x ↦ f x (u k)` at step `timeGridStep a b N` from
 `z k`, and `z (k + 1) = T.stageOut (fun x ↦ f x (u k)) (timeGridStep a b N) (z k) (Y k)`. -/
-def IsRKControlledSeq {E U : Type*} [AddCommMonoid E] [Module ℝ E] {s : ℕ}
+@[expose] def IsRKControlledSeq {E U : Type*} [AddCommMonoid E] [Module ℝ E] {s : ℕ}
     (T : ButcherTableau s) (f : E → U → E) (a b : ℝ) (N : ℕ)
     (z : ℕ → E) (Y : ℕ → Fin s → E) (u : ℕ → U) : Prop :=
   ∀ k < N,
@@ -835,7 +602,8 @@ lemma isRKControlledSeq_def {E U : Type*} [AddCommMonoid E] [Module ℝ E] {s : 
 /-- Specialization of `IsRKControlledSeq` to `forwardEulerTableau`: stage `0` equals `z k` and
 `z (k + 1) = z k + timeGridStep a b N • f (z k) (u k)` for every `k < N`. -/
 theorem isRKControlledSeq_forwardEulerTableau_iff {E U : Type*} [AddCommMonoid E] [Module ℝ E]
-    {f : E → U → E} {a b : ℝ} {N : ℕ} {z : ℕ → E} {Y : ℕ → Fin 1 → E} {u : ℕ → U} :
+    {f : E → U → E} {a b : ℝ} {N : ℕ} {z : ℕ → E} {Y : ℕ → Fin 1 → E}
+    {u : ℕ → U} :
     IsRKControlledSeq forwardEulerTableau f a b N z Y u ↔
       ∀ k < N, Y k 0 = z k ∧ z (k + 1) = z k + timeGridStep a b N • f (z k) (u k) := by
   refine ⟨fun h k hk ↦ ?_, fun h k hk ↦ ?_⟩
@@ -854,15 +622,16 @@ theorem isRKControlledSeq_forwardEulerTableau_iff {E U : Type*} [AddCommMonoid E
 /-- **Non-autonomous controlled Runge–Kutta transcription** for `T : ButcherTableau s` and
 time-dependent dynamics `f : ℝ → E → U → E`, evaluating stage `j` at abscissa
 `timeGridNode a b N k + T.nodes j * timeGridStep a b N`. -/
-def IsNonautonomousRKControlledSeq {E U : Type*} [AddCommMonoid E] [Module ℝ E] {s : ℕ}
-    (T : ButcherTableau s) (f : ℝ → E → U → E) (a b : ℝ) (N : ℕ)
+@[expose] def IsNonautonomousRKControlledSeq {E U : Type*} [AddCommMonoid E] [Module ℝ E]
+    {s : ℕ} (T : ButcherTableau s) (f : ℝ → E → U → E) (a b : ℝ) (N : ℕ)
     (z : ℕ → E) (Y : ℕ → Fin s → E) (u : ℕ → U) : Prop :=
   ∀ k < N, let h := timeGridStep a b N; let t_k := timeGridNode a b N k
-    (∀ i : Fin s, z k + h • ∑ j, T.matrix i j • f (t_k + T.nodes j * h) (Y k j) (u k) = Y k i) ∧
+    (∀ i : Fin s,
+      z k + h • ∑ j, T.matrix i j • f (t_k + T.nodes j * h) (Y k j) (u k) = Y k i) ∧
       z (k + 1) = z k + h • ∑ i, T.weights i • f (t_k + T.nodes i * h) (Y k i) (u k)
 
-lemma isNonautonomousRKControlledSeq_def {E U : Type*} [AddCommMonoid E] [Module ℝ E] {s : ℕ}
-    (T : ButcherTableau s) (f : ℝ → E → U → E) (a b : ℝ) (N : ℕ)
+lemma isNonautonomousRKControlledSeq_def {E U : Type*} [AddCommMonoid E] [Module ℝ E]
+    {s : ℕ} (T : ButcherTableau s) (f : ℝ → E → U → E) (a b : ℝ) (N : ℕ)
     (z : ℕ → E) (Y : ℕ → Fin s → E) (u : ℕ → U) :
     IsNonautonomousRKControlledSeq T f a b N z Y u =
       (∀ k < N, let h := timeGridStep a b N; let t_k := timeGridNode a b N k
@@ -877,7 +646,8 @@ lemma isNonautonomousRKControlledSeq_def {E U : Type*} [AddCommMonoid E] [Module
       ∀ k < N, let h := timeGridStep a b N; let t_k := timeGridNode a b N k
         (∀ i : Fin s,
           z k + h • ∑ j, T.matrix i j • f (t_k + T.nodes j * h) (Y k j) (u k) = Y k i) ∧
-        z (k + 1) = z k + h • ∑ i, T.weights i • f (t_k + T.nodes i * h) (Y k i) (u k) := Iff.rfl
+        z (k + 1) = z k + h • ∑ i, T.weights i • f (t_k + T.nodes i * h) (Y k i) (u k) :=
+  Iff.rfl
 
 /-- For time-independent dynamics `fun _ x v ↦ f x v`, `IsNonautonomousRKControlledSeq`
 reduces identically to `IsRKControlledSeq`. -/
@@ -889,10 +659,10 @@ theorem isNonautonomousRKControlledSeq_const_time_iff {E U : Type*} [AddCommMono
   simp only [isNonautonomousRKControlledSeq_iff, isRKControlledSeq_iff,
     ButcherTableau.isStageSolution_iff_forall, ButcherTableau.stageOut_apply]
 
-/-- Recursive **discrete controlled rollout** advancing `z 0 = x₀` via `z (k + 1) = Φ h (u k) (z k)`
-for a controlled one-step update map `Φ : ℝ → U → E → E`. -/
-def discreteControlledRollout {E U : Type*} (Φ : ℝ → U → E → E) (h : ℝ) (x₀ : E) (u : ℕ → U) :
-    ℕ → E
+/-- Recursive **discrete controlled rollout** advancing `z 0 = x₀` via
+`z (k + 1) = Φ h (u k) (z k)` for a controlled one-step update map `Φ : ℝ → U → E → E`. -/
+@[expose] def discreteControlledRollout {E U : Type*} (Φ : ℝ → U → E → E) (h : ℝ)
+    (x₀ : E) (u : ℕ → U) : ℕ → E
   | 0 => x₀
   | k + 1 => Φ h (u k) (discreteControlledRollout Φ h x₀ u k)
 
@@ -902,11 +672,11 @@ lemma discreteControlledRollout_def {E U : Type*} (Φ : ℝ → U → E → E) (
       fun k ↦ Nat.rec x₀ (fun j acc ↦ Φ h (u j) acc) k := by
   ext k; induction k <;> simp [discreteControlledRollout, *]
 
-@[simp, grind =] lemma discreteControlledRollout_zero {E U : Type*} (Φ : ℝ → U → E → E) (h : ℝ)
-    (x₀ : E) (u : ℕ → U) : discreteControlledRollout Φ h x₀ u 0 = x₀ := rfl
+@[simp, grind =] lemma discreteControlledRollout_zero {E U : Type*} (Φ : ℝ → U → E → E)
+    (h : ℝ) (x₀ : E) (u : ℕ → U) : discreteControlledRollout Φ h x₀ u 0 = x₀ := rfl
 
-@[simp, grind =] lemma discreteControlledRollout_succ {E U : Type*} (Φ : ℝ → U → E → E) (h : ℝ)
-    (x₀ : E) (u : ℕ → U) (k : ℕ) :
+@[simp, grind =] lemma discreteControlledRollout_succ {E U : Type*} (Φ : ℝ → U → E → E)
+    (h : ℝ) (x₀ : E) (u : ℕ → U) (k : ℕ) :
     discreteControlledRollout Φ h x₀ u (k + 1) =
       Φ h (u k) (discreteControlledRollout Φ h x₀ u k) := rfl
 
@@ -918,22 +688,24 @@ theorem isRKControlledSeq_discreteControlledRollout_of_stageOut {E U : Type*}
     (hsol : ∀ k < N, ∀ z : E, T.IsStageSolution (fun x ↦ f x (u k)) (timeGridStep a b N) z
       (Y_sol (timeGridStep a b N) (u k) z)) :
     let h := timeGridStep a b N
-    let Φ : ℝ → U → E → E := fun τ v y₀ ↦ T.stageOut (fun x ↦ f x v) τ y₀ (Y_sol τ v y₀)
+    let Φ : ℝ → U → E → E :=
+      fun τ v y₀ ↦ T.stageOut (fun x ↦ f x v) τ y₀ (Y_sol τ v y₀)
     let z := discreteControlledRollout Φ h x₀ u
     IsRKControlledSeq T f a b N z (fun k ↦ Y_sol h (u k) (z k)) u :=
   fun k hk ↦ ⟨hsol k hk _, rfl⟩
 
 /-- Explicit Forward Euler rollout satisfies `IsRKControlledSeq forwardEulerTableau`. -/
 theorem isRKControlledSeq_discreteControlledRollout_forwardEuler {E U : Type*}
-    [AddCommMonoid E] [Module ℝ E] (f : E → U → E) (a b : ℝ) (N : ℕ) (x₀ : E) (u : ℕ → U) :
+    [AddCommMonoid E] [Module ℝ E] (f : E → U → E) (a b : ℝ) (N : ℕ) (x₀ : E)
+    (u : ℕ → U) :
     let z := discreteControlledRollout (fun h v y ↦ y + h • f y v) (timeGridStep a b N) x₀ u
     IsRKControlledSeq forwardEulerTableau f a b N z (fun k _ ↦ z k) u :=
   isRKControlledSeq_forwardEulerTableau_iff.mpr fun _ _ ↦ ⟨rfl, rfl⟩
 
 /-- The **discrete Runge–Kutta running cost sum**
 `timeGridStep a b N * ∑ k ∈ Finset.range N, ℓ (timeGridNode a b N k) (z k) (u k)`. -/
-noncomputable def discreteRKSum {E U : Type*} (ℓ : ℝ → E → U → ℝ) (a b : ℝ) (N : ℕ)
-    (z : ℕ → E) (u : ℕ → U) : ℝ :=
+@[expose] noncomputable def discreteRKSum {E U : Type*} (ℓ : ℝ → E → U → ℝ) (a b : ℝ)
+    (N : ℕ) (z : ℕ → E) (u : ℕ → U) : ℝ :=
   timeGridStep a b N * ∑ k ∈ Finset.range N, ℓ (timeGridNode a b N k) (z k) (u k)
 
 lemma discreteRKSum_def {E U : Type*} (ℓ : ℝ → E → U → ℝ) (a b : ℝ) (N : ℕ)
@@ -941,36 +713,39 @@ lemma discreteRKSum_def {E U : Type*} (ℓ : ℝ → E → U → ℝ) (a b : ℝ
     discreteRKSum ℓ a b N z u =
       timeGridStep a b N * ∑ k ∈ Finset.range N, ℓ (timeGridNode a b N k) (z k) (u k) := rfl
 
-@[simp, grind =] lemma discreteRKSum_apply {E U : Type*} (ℓ : ℝ → E → U → ℝ) (a b : ℝ) (N : ℕ)
-    (z : ℕ → E) (u : ℕ → U) :
+@[simp, grind =] lemma discreteRKSum_apply {E U : Type*} (ℓ : ℝ → E → U → ℝ) (a b : ℝ)
+    (N : ℕ) (z : ℕ → E) (u : ℕ → U) :
     discreteRKSum ℓ a b N z u =
       timeGridStep a b N * ∑ k ∈ Finset.range N, ℓ (timeGridNode a b N k) (z k) (u k) := rfl
 
 /-- On `N = 0` steps, `discreteRKSum` vanishes. -/
-theorem discreteRKSum_zero {E U : Type*} (ℓ : ℝ → E → U → ℝ) (a b : ℝ) (z : ℕ → E) (u : ℕ → U) :
-    discreteRKSum ℓ a b 0 z u = 0 := by simp [discreteRKSum_apply]
+theorem discreteRKSum_zero {E U : Type*} (ℓ : ℝ → E → U → ℝ) (a b : ℝ) (z : ℕ → E)
+    (u : ℕ → U) : discreteRKSum ℓ a b 0 z u = 0 := by simp [discreteRKSum_apply]
 
 /-- On a degenerate horizon `a..a`, `discreteRKSum` vanishes. -/
 theorem discreteRKSum_same {E U : Type*} (ℓ : ℝ → E → U → ℝ) (a : ℝ) (N : ℕ)
-    (z : ℕ → E) (u : ℕ → U) : discreteRKSum ℓ a a N z u = 0 := by simp [discreteRKSum_apply]
+    (z : ℕ → E) (u : ℕ → U) : discreteRKSum ℓ a a N z u = 0 := by
+  simp [discreteRKSum_apply]
 
 /-- Monotonicity of `discreteRKSum` when `a ≤ b` under pointwise inequality on `k < N`. -/
-theorem discreteRKSum_mono {E U : Type*} {ℓ₁ ℓ₂ : ℝ → E → U → ℝ} {a b : ℝ} (hab : a ≤ b)
-    (N : ℕ) {z₁ z₂ : ℕ → E} {u₁ u₂ : ℕ → U}
+theorem discreteRKSum_mono {E U : Type*} {ℓ₁ ℓ₂ : ℝ → E → U → ℝ} {a b : ℝ}
+    (hab : a ≤ b) (N : ℕ) {z₁ z₂ : ℕ → E} {u₁ u₂ : ℕ → U}
     (hle : ∀ k < N, ℓ₁ (timeGridNode a b N k) (z₁ k) (u₁ k) ≤
       ℓ₂ (timeGridNode a b N k) (z₂ k) (u₂ k)) :
     discreteRKSum ℓ₁ a b N z₁ u₁ ≤ discreteRKSum ℓ₂ a b N z₂ u₂ :=
   mul_le_mul_of_nonneg_left
     (Finset.sum_le_sum fun k hk ↦ hle k (Finset.mem_range.mp hk)) (timeGridStep_nonneg hab N)
 
-/-- For autonomous `L : E → U → ℝ` and `0 < N`, `discreteRKSum (fun _ ↦ L)` equals the interval
-integral of `L` along `clampedPiecewiseConstFun` trajectories and controls. -/
-theorem discreteRKSum_const_time_eq_integral {E U : Type*} (L : E → U → ℝ) (a b : ℝ) {N : ℕ}
-    (hN : 0 < N) (z : ℕ → E) (u : ℕ → U) :
+/-- For autonomous `L : E → U → ℝ` and `0 < N`, `discreteRKSum (fun _ ↦ L)` equals the
+interval integral of `L` along `clampedPiecewiseConstFun` trajectories and controls. -/
+theorem discreteRKSum_const_time_eq_integral {E U : Type*} (L : E → U → ℝ) (a b : ℝ)
+    {N : ℕ} (hN : 0 < N) (z : ℕ → E) (u : ℕ → U) :
     discreteRKSum (fun _ ↦ L) a b N z u =
-      ∫ t in a..b, L (clampedPiecewiseConstFun a b N z t) (clampedPiecewiseConstFun a b N u t) := by
+      ∫ t in a..b,
+        L (clampedPiecewiseConstFun a b N z t) (clampedPiecewiseConstFun a b N u t) := by
   simpa [discreteRKSum_apply, smul_eq_mul] using
-    (integral_comp_clampedPiecewiseConstFun a b hN (fun k ↦ (z k, u k)) (fun p ↦ L p.1 p.2)).symm
+    (integral_comp_clampedPiecewiseConstFun a b hN (fun k ↦ (z k, u k))
+      (fun p ↦ L p.1 p.2)).symm
 
 end DiscreteRungeKuttaRollout
 
@@ -979,7 +754,7 @@ section PiecewiseLinearEulerBridge
 /-- **Piecewise-linear interpolated curve** connecting discrete nodes `z 0, z 1, ..., z N` on
 `[a, b]`: on each subinterval `[t_k, t_{k+1}]` (`k < N`), affinely interpolates from `z k` to
 `z (k + 1)`. -/
-noncomputable def piecewiseLinearCurve {E : Type*} [AddCommGroup E] [Module ℝ E]
+@[expose] noncomputable def piecewiseLinearCurve {E : Type*} [AddCommGroup E] [Module ℝ E]
     (a b : ℝ) (N : ℕ) (z : ℕ → E) (t : ℝ) : E :=
   let k := min ⌊(t - a) / timeGridStep a b N⌋₊ (N - 1)
   z k + ((t - timeGridNode a b N k) / timeGridStep a b N) • (z (k + 1) - z k)
@@ -1008,19 +783,22 @@ theorem piecewiseLinearCurve_eqOn_Icc {E : Type*} [AddCommGroup E] [Module ℝ E
   have hh : 0 < timeGridStep a b N := timeGridStep_pos hab hN
   rcases ht.2.eq_or_lt with h_right | h_lt
   · rw [h_right, piecewiseLinearCurve_apply]
-    have hdiv_fl : (timeGridNode a b N (k + 1) - a) / timeGridStep a b N = ((k + 1 : ℕ) : ℝ) := by
+    have hdiv_fl :
+        (timeGridNode a b N (k + 1) - a) / timeGridStep a b N = ((k + 1 : ℕ) : ℝ) := by
       rw [timeGridNode_sub_left, mul_div_cancel_right₀ _ hh.ne', Nat.cast_add, Nat.cast_one]
     rcases Nat.lt_or_eq_of_le hk with hk1 | hk_eq
     · have hmin : min ⌊(timeGridNode a b N (k + 1) - a) / timeGridStep a b N⌋₊ (N - 1) =
           k + 1 := by rw [hdiv_fl, Nat.floor_natCast, min_eq_left (Nat.le_sub_one_of_lt hk1)]
       simp only [hmin, sub_self, zero_div, zero_smul, add_zero, timeGridNode_succ_sub,
         div_self hh.ne', one_smul, add_sub_cancel]
-    · have hmin : min ⌊(timeGridNode a b N (k + 1) - a) / timeGridStep a b N⌋₊ (N - 1) = k := by
+    · have hmin :
+          min ⌊(timeGridNode a b N (k + 1) - a) / timeGridStep a b N⌋₊ (N - 1) = k := by
         rw [hdiv_fl, Nat.floor_natCast]; omega
       simp only [hmin]
   · rw [piecewiseLinearCurve_apply]
     have hmin : min ⌊(t - a) / timeGridStep a b N⌋₊ (N - 1) = k := by
-      rw [floor_timeGrid_eq_of_mem_Ico hab hN ⟨ht.1, h_lt⟩, min_eq_left (Nat.le_sub_one_of_lt hk)]
+      rw [floor_timeGrid_eq_of_mem_Ico hab hN ⟨ht.1, h_lt⟩,
+        min_eq_left (Nat.le_sub_one_of_lt hk)]
     simp only [hmin]
 
 /-- At every grid node `timeGridNode a b N k` (`k ≤ N`, `a < b`, `0 < N`), `piecewiseLinearCurve`
@@ -1119,8 +897,9 @@ private lemma floor_mem_range_and_Ioo_of_notMem_gridNodes {a b t : ℝ} {N : ℕ
     ht.2 (Finset.mem_coe.mpr (mem_gridNodesFinset_iff.mpr ⟨_, hk_lt.le, h_eq⟩))
   exact ⟨hk_lt, lt_of_le_of_ne ht_Ico.1 hne, ht_Ico.2⟩
 
-/-- Off the finite breakpoint set `gridNodesFinset a b N`, `piecewiseLinearCurve` has derivative
-`(timeGridStep a b N)⁻¹ • (z_{k+1} - z_k)` where `k = ⌊(t - a) / timeGridStep a b N⌋₊`. -/
+/-- Off the finite breakpoint set `gridNodesFinset a b N`, `piecewiseLinearCurve` has
+derivative `(timeGridStep a b N)⁻¹ • (z_{k+1} - z_k)` where
+`k = ⌊(t - a) / timeGridStep a b N⌋₊`. -/
 theorem hasDerivAt_piecewiseLinearCurve_off_gridNodesFinset {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {a b t : ℝ} {N : ℕ}
     (hab : a < b) (hN : 0 < N) (z : ℕ → E)
@@ -1134,8 +913,10 @@ theorem hasDerivAt_piecewiseLinearCurve_off_gridNodesFinset {E : Type*}
   exact hasDerivAt_piecewiseLinearCurve_of_mem_Ioo hab hN hk_lt z ht_Ioo
 
 /-- On `[a, b]` (`a < b`, `0 < N`), the linear interpolation deviation
-`‖piecewiseLinearCurve a b N z t - clampedPiecewiseConstFun a b N z t‖` is bounded by the step jump
-`‖clampedPiecewiseConstFun a b N (fun k ↦ z (k + 1)) t - clampedPiecewiseConstFun a b N z t‖`. -/
+`‖piecewiseLinearCurve a b N z t - clampedPiecewiseConstFun a b N z t‖` is bounded by the
+step jump
+`‖clampedPiecewiseConstFun a b N (fun k ↦ z (k + 1)) t - clampedPiecewiseConstFun a b N z t‖`.
+-/
 theorem norm_piecewiseLinearCurve_sub_clampedPiecewiseConstFun_le {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {a b t : ℝ} {N : ℕ}
     (hab : a < b) (hN : 0 < N) (z : ℕ → E) (ht : t ∈ Icc a b) :
@@ -1189,8 +970,9 @@ Given `a < b`, `0 < N`, `z 0 = x₀`, `∀ k < N, u k ∈ Ω`, and Euler step up
 `Dynamics.IsPiecewiseAdmissibleProcess` for the step-frozen dynamics and running cost with zero
 extra integrability assumptions. -/
 theorem isPiecewiseAdmissibleProcess_piecewiseLinearCurve_zoh
-    {f : H → U → H} {L : H → U → ℝ} {Ω : Set U} {a b : ℝ} (hab : a < b) {N : ℕ} (hN : 0 < N)
-    {x₀ : H} {z : ℕ → H} {u : ℕ → U} (hz₀ : z 0 = x₀) (hu_mem : ∀ k < N, u k ∈ Ω)
+    {f : H → U → H} {L : H → U → ℝ} {Ω : Set U} {a b : ℝ} (hab : a < b) {N : ℕ}
+    (hN : 0 < N) {x₀ : H} {z : ℕ → H} {u : ℕ → U} (hz₀ : z 0 = x₀)
+    (hu_mem : ∀ k < N, u k ∈ Ω)
     (heuler : ∀ k < N, z (k + 1) = z k + timeGridStep a b N • f (z k) (u k)) :
     IsPiecewiseAdmissibleProcess (fun t _ v ↦ f (clampedPiecewiseConstFun a b N z t) v)
       (fun t _ v ↦ L (clampedPiecewiseConstFun a b N z t) v) Ω a b x₀
@@ -1210,8 +992,9 @@ dynamics `x' = f u`.** When `f : U → H` and `L : U → ℝ` do not depend on s
 piecewise-linear curve and clamped piecewise-constant control form an exact
 `IsPiecewiseAdmissibleProcess` for `(fun _ _ v ↦ f v, fun _ _ v ↦ L v)`. -/
 theorem isPiecewiseAdmissibleProcess_piecewiseLinearCurve_controlOnly
-    {f : U → H} {L : U → ℝ} {Φ : H → ℝ} {Ω : Set U} {a b : ℝ} (hab : a < b) {N : ℕ} (hN : 0 < N)
-    {x₀ : H} {z : ℕ → H} {u : ℕ → U} (hz₀ : z 0 = x₀) (hu_mem : ∀ k < N, u k ∈ Ω)
+    {f : U → H} {L : U → ℝ} {Φ : H → ℝ} {Ω : Set U} {a b : ℝ} (hab : a < b) {N : ℕ}
+    (hN : 0 < N) {x₀ : H} {z : ℕ → H} {u : ℕ → U} (hz₀ : z 0 = x₀)
+    (hu_mem : ∀ k < N, u k ∈ Ω)
     (heuler : ∀ k < N, z (k + 1) = z k + timeGridStep a b N • f (u k)) :
     IsPiecewiseAdmissibleProcess (fun _ _ v ↦ f v) (fun _ _ v ↦ L v) Ω a b x₀
         (piecewiseLinearCurve a b N z) (clampedPiecewiseConstFun a b N u) ∧
@@ -1227,8 +1010,9 @@ With explicit trajectory discretization defect, the piecewise-linear Euler inter
 `IsPiecewiseAdmissibleProcess` for the perturbed dynamics
 `fun t y v ↦ f y v + (f (z_pc t) (u_pc t) - f (x t) v)`. -/
 theorem isPiecewiseAdmissibleProcess_piecewiseLinearCurve_perturbed
-    {f : H → U → H} {L : H → U → ℝ} {Ω : Set U} {a b : ℝ} (hab : a < b) {N : ℕ} (hN : 0 < N)
-    {x₀ : H} {z : ℕ → H} {u : ℕ → U} (hz₀ : z 0 = x₀) (hu_mem : ∀ k < N, u k ∈ Ω)
+    {f : H → U → H} {L : H → U → ℝ} {Ω : Set U} {a b : ℝ} (hab : a < b) {N : ℕ}
+    (hN : 0 < N) {x₀ : H} {z : ℕ → H} {u : ℕ → U} (hz₀ : z 0 = x₀)
+    (hu_mem : ∀ k < N, u k ∈ Ω)
     (heuler : ∀ k < N, z (k + 1) = z k + timeGridStep a b N • f (z k) (u k))
     (hL_int : IntervalIntegrable (fun t ↦
       L (piecewiseLinearCurve a b N z t) (clampedPiecewiseConstFun a b N u t)) volume a b) :
@@ -1238,7 +1022,8 @@ theorem isPiecewiseAdmissibleProcess_piecewiseLinearCurve_perturbed
           f (piecewiseLinearCurve a b N z t) v))
       (fun _ y v ↦ L y v) Ω a b x₀
       (piecewiseLinearCurve a b N z) (clampedPiecewiseConstFun a b N u) := by
-  refine isPiecewiseAdmissibleProcess_iff.mpr ⟨?_, ?_, ?_, ?_, hL_int, gridNodesFinset a b N, ?_⟩
+  refine isPiecewiseAdmissibleProcess_iff.mpr
+    ⟨?_, ?_, ?_, ?_, hL_int, gridNodesFinset a b N, ?_⟩
   · rw [piecewiseLinearCurve_left hab hN z, hz₀]
   · exact continuousOn_piecewiseLinearCurve hab hN z
   · exact fun t _ ↦ clampedPiecewiseConstFun_mem_set hN hu_mem t
@@ -1302,71 +1087,5 @@ theorem Dynamics.witness_euler_tent_bridge :
     rw [Dynamics.piecewiseLinearCurve_right (by norm_num) (by norm_num)]
     simp [z, Dynamics.timeGridStep_apply, u]
   exact ⟨hroll, hadm, hmid, hright⟩
-
-/-- Positive and negative witnesses for `intervalIntegral.equivalentContinuousLevel` and
-`isMinOn_comp_iff_of_strictMonoOn`: minimizing `L_eq` over `{const 60, const 70}` selects
-`const 60` and rejects `const 70`, while constant `φ x = 0` breaks minimization equivalence
-(`IsMinOn (φ ∘ id) {0, 1} 1` holds while `¬ IsMinOn id {0, 1} 1`). -/
-theorem witness_decibel_and_monotone_transform :
-    IsMinOn (fun L : ℝ → ℝ ↦ intervalIntegral.equivalentContinuousLevel L 0 2)
-      {(fun _ ↦ 60), (fun _ ↦ 70)} (fun _ ↦ 60) ∧
-    ¬ IsMinOn (fun L : ℝ → ℝ ↦ intervalIntegral.equivalentContinuousLevel L 0 2)
-      {(fun _ ↦ 60), (fun _ ↦ 70)} (fun _ ↦ 70) ∧
-    (IsMinOn ((fun _ : ℝ ↦ (0 : ℝ)) ∘ id) {(0 : ℝ), 1} 1 ∧ ¬ IsMinOn id {(0 : ℝ), 1} 1) := by
-  have h60 : intervalIntegral.equivalentContinuousLevel (fun _ ↦ 60) 0 2 = 60 :=
-    intervalIntegral.equivalentContinuousLevel_const 60 (by norm_num)
-  have h70 : intervalIntegral.equivalentContinuousLevel (fun _ ↦ 70) 0 2 = 70 :=
-    intervalIntegral.equivalentContinuousLevel_const 70 (by norm_num)
-  refine ⟨?_, ?_, ⟨fun _ _ ↦ le_rfl, fun hmin ↦ ?_⟩⟩
-  · rw [isMinOn_iff]; intro f hf; rcases hf with rfl | rfl
-    · exact le_rfl
-    · linarith [h60, h70]
-  · intro hmin; rw [isMinOn_iff] at hmin
-    have hle := hmin (fun _ ↦ (60 : ℝ)) (mem_insert _ _); linarith [h60, h70]
-  · rw [isMinOn_iff] at hmin; have hle := hmin (0 : ℝ) (mem_insert _ _); norm_num at hle
-
-/-- Positive and negative witnesses for epigraph minimax (`Fin 2`, `f x = (x, -x)` on `[-1, 1]`),
-$\varepsilon$-constraint strict monotonicity (`J x = -x`, `g x = x`), and guarded
-`relativeExcessPercent` (`0 < c_ref` vs `c_ref = 0`). -/
-theorem witness_minimax_epsilon_and_relativeExcess :
-    let F : Finset (Fin 2) := Finset.univ
-    let hF : F.Nonempty := Finset.univ_nonempty
-    let f : ℝ → Fin 2 → ℝ := fun x i ↦ if i = 0 then x else -x
-    (IsMinOn (fun x ↦ F.sup' hF (f x)) (Icc (-1 : ℝ) 1) 0 ∧
-      ¬ IsMinOn (fun x ↦ F.sup' hF (f x)) (Icc (-1 : ℝ) 1) 1) ∧
-    (epsilonConstraintValue (fun x : ℝ ↦ -x) id (Icc 0 1) (1 : ℝ) <
-      epsilonConstraintValue (fun x : ℝ ↦ -x) id (Icc 0 1) (1 / 2 : ℝ)) ∧
-    (relativeExcessPercent 110 100 = 10 ∧ relativeExcessPercent 50 0 = 0) := by
-  intro F hF f
-  have h0 : F.sup' hF (f 0) = 0 := by
-    refine le_antisymm (Finset.sup'_le hF _ fun i _ ↦ ?_) ?_
-    · fin_cases i <;> simp [f]
-    · exact calc (0 : ℝ) = f 0 0 := by simp [f]
-        _ ≤ F.sup' hF (f 0) := Finset.le_sup' (f 0) (Finset.mem_univ (0 : Fin 2))
-  have hmin0 : IsMinOn (fun x ↦ F.sup' hF (f x)) (Icc (-1 : ℝ) 1) 0 := by
-    rw [isMinOn_iff]; intro x _; rw [h0]
-    rcases le_total 0 x with hx | hx
-    · exact hx.trans (calc x = f x 0 := by simp [f]
-        _ ≤ F.sup' hF (f x) := Finset.le_sup' (f x) (Finset.mem_univ (0 : Fin 2)))
-    · exact (neg_nonneg.mpr hx).trans (calc -x = f x 1 := by simp [f]
-        _ ≤ F.sup' hF (f x) := Finset.le_sup' (f x) (Finset.mem_univ (1 : Fin 2)))
-  have hnot1 : ¬ IsMinOn (fun x ↦ F.sup' hF (f x)) (Icc (-1 : ℝ) 1) 1 := by
-    intro hmin; rw [isMinOn_iff] at hmin
-    have hle := hmin (0 : ℝ) ⟨by norm_num, by norm_num⟩
-    have h1 : (1 : ℝ) ≤ F.sup' hF (f 1) :=
-      calc (1 : ℝ) = f 1 0 := by simp [f]
-        _ ≤ F.sup' hF (f 1) := Finset.le_sup' (f 1) (Finset.mem_univ (0 : Fin 2))
-    linarith [h0]
-  have hx1 : (1 : ℝ) ∈ {x ∈ Icc (0 : ℝ) 1 | id x ≤ (1 : ℝ)} := ⟨⟨by norm_num, le_rfl⟩, le_rfl⟩
-  have heps1 : epsilonConstraintValue (fun x : ℝ ↦ -x) id (Icc 0 1) (1 : ℝ) = -1 :=
-    epsilonConstraintValue_eq_of_isMinOn (J := fun x : ℝ ↦ -x) hx1
-      (by rw [isMinOn_iff]; intro x hx; linarith [hx.1.2])
-  have hx_half : (1 / 2 : ℝ) ∈ {x ∈ Icc (0 : ℝ) 1 | id x ≤ (1 / 2 : ℝ)} :=
-    ⟨⟨by norm_num, by norm_num⟩, le_rfl⟩
-  have heps_half :
-      epsilonConstraintValue (fun x : ℝ ↦ -x) id (Icc 0 1) (1 / 2 : ℝ) = -(1 / 2 : ℝ) :=
-    epsilonConstraintValue_eq_of_isMinOn (J := fun x : ℝ ↦ -x) hx_half
-      (by rw [isMinOn_iff]; intro x hx; linarith [show x ≤ 1 / 2 from hx.2])
-  refine ⟨⟨hmin0, hnot1⟩, by linarith, ?_⟩; norm_num [relativeExcessPercent]
 
 end Witnesses

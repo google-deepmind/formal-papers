@@ -1,8 +1,10 @@
 module
 
 public import PaperLib.InformationTheory.Coding.CyclicCode
+public import PaperLib.InformationTheory.Coding.HermitianDual
 public import PaperLib.InformationTheory.Coding.LCD
 public import Mathlib.FieldTheory.Finite.GaloisField
+public import TauCeti.InformationTheory.Coding.Equivalence
 public import TauCeti.InformationTheory.Coding.GaloisDual.Basic
 
 import PaperLib.InformationTheory.Coding.CyclicIdempotent
@@ -16,9 +18,11 @@ and canonical generator-polynomial duality for cyclic codes on `Fin n`:
 1. Galois complementary dual (`Submodule.IsGaloisLCD`) and Galois self-dual
    (`Submodule.IsGaloisSelfDual`) linear codes with respect to a ring automorphism `σ : R ≃+* R` via
    `RingEquiv.galoisDual`, specialization at `RingEquiv.refl R` to `Submodule.IsLCD` and
-   `Submodule.IsSelfDual`, lattice complementarity (`IsCompl C (σ.galoisDual C)`), half-dimension
-   and even-length consequences over a field, and the left–right sesquilinear pairing bridge
-   `Submodule.mem_galoisDual_symm_iff_sesquilinearForm`.
+   `Submodule.IsSelfDual`, specialization at `FiniteField.qFrobeniusEquiv` to
+   `Submodule.IsHermitianLCD`, lattice complementarity (`IsCompl C (σ.galoisDual C)`),
+   half-dimension and even-length consequences over a field, twisted Gram-matrix determinant
+   criteria `(G * (G.map σ)ᵀ).det ≠ 0`, permutation and constant-norm monomial invariance, and
+   the left–right sesquilinear pairing bridge `Submodule.mem_galoisDual_symm_iff_sesquilinearForm`.
 2. Twisted (Galois) reciprocal polynomials `Polynomial.galoisReciprocal` and `θ`-self-reciprocal
    polynomials `Polynomial.IsGaloisSelfReciprocal` over a field `F`, coefficient formula, monicity,
    degree preservation, multiplicativity on binary products, `Finset` products, and powers, and
@@ -38,9 +42,21 @@ and canonical generator-polynomial duality for cyclic codes on `Fin n`:
 ## Main declarations
 
 * `Submodule.IsGaloisLCD`, `Submodule.isGaloisLCD_def`, `Submodule.isGaloisLCD_iff_inf_eq_bot`,
-  `Submodule.isGaloisLCD_bot`, `Submodule.isGaloisLCD_top`, `Submodule.isGaloisLCD_refl_iff`,
-  `Submodule.isGaloisLCD_iff_sup_galoisDual_eq_top`, `Submodule.isGaloisLCD_iff_isCompl`,
-  `Submodule.isGaloisLCD_galoisDual_iff`.
+  `Submodule.isGaloisLCD_iff`, `Submodule.isGaloisLCD_bot`, `Submodule.isGaloisLCD_top`,
+  `Submodule.isGaloisLCD_refl_iff`, `Submodule.isGaloisLCD_iff_sup_galoisDual_eq_top`,
+  `Submodule.isGaloisLCD_iff_isCompl`, `Submodule.isGaloisLCD_galoisDual_iff`,
+  `Submodule.isGaloisLCD_iff_galoisDual_of_involutive`,
+  `Submodule.isGaloisLCD_iff_det_mul_transpose_map_ne_zero`,
+  `Submodule.linearIndependent_and_isGaloisLCD_of_det_mul_transpose_map_ne_zero`,
+  `Submodule.isGaloisLCD_of_det_mul_transpose_map_ne_zero`,
+  `Submodule.isHermitianLCD_iff_isGaloisLCD`,
+  `Submodule.isHermitianLCD_iff_det_mul_transpose_map_ne_zero`,
+  `Submodule.isHermitianLCD_iff_det_mul_transpose_pow_ne_zero`,
+  `Submodule.linearIndependent_and_isHermitianLCD_of_det_mul_transpose_pow_ne_zero`,
+  `Submodule.isHermitianLCD_of_det_mul_transpose_pow_ne_zero`,
+  `TauCeti.IsPermutationEquivalent.isGaloisLCD_iff`,
+  `TauCeti.IsPermutationEquivalent.isHermitianLCD_iff`,
+  `CodingTheory.isGaloisLCD_map_monomialEquiv_iff_of_const`.
 * `Submodule.IsGaloisSelfDual`, `Submodule.isGaloisSelfDual_def`,
   `Submodule.isGaloisSelfDual_refl_iff`, `Submodule.IsGaloisSelfDual.two_mul_finrank`,
   `Submodule.IsGaloisSelfDual.even_card`, `Submodule.isGaloisSelfDual_galoisDual_iff`,
@@ -75,11 +91,18 @@ and canonical generator-polynomial duality for cyclic codes on `Fin n`:
   `InformationTheory.not_isGaloisSelfReciprocal_X_zmod_two`,
   `InformationTheory.isGaloisLCD_frobenius_not_isLCD_of_sq_add_self_add_one`,
   `InformationTheory.exists_isGaloisLCD_frobenius_not_isLCD_galoisField`.
+
+## References
+
+* Somphong Jitman, Panthakan Boonsuriyatham, *Good Integers: (T,k)-Subclasses and Applications
+  to Galois Duality in Coding Theory*, arXiv:2605.27933 (2026) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset Polynomial TauCeti
+open scoped Matrix
 
 /-! ### Galois LCD codes, Galois self-dual codes, and sesquilinear pairing orientation -/
 
@@ -97,6 +120,7 @@ private lemma galoisDual_refl_eq_euclideanDual (C : Submodule R (ι → R)) :
 
 /-- A submodule `C ≤ (ι → R)` is *`σ`-Galois linear complementary dual* (*`σ`-Galois LCD*) when it
 is disjoint from its `σ`-Galois dual `σ.galoisDual C`. -/
+@[expose]
 def IsGaloisLCD (σ : R ≃+* R) (C : Submodule R (ι → R)) : Prop :=
   Disjoint C (σ.galoisDual C)
 
@@ -110,6 +134,12 @@ theorem isGaloisLCD_def {σ : R ≃+* R} {C : Submodule R (ι → R)} :
 theorem isGaloisLCD_iff_inf_eq_bot {σ : R ≃+* R} {C : Submodule R (ι → R)} :
     IsGaloisLCD σ C ↔ C ⊓ σ.galoisDual C = ⊥ :=
   disjoint_iff
+
+/-- Unfolded membership criterion for `Submodule.IsGaloisLCD`. -/
+theorem isGaloisLCD_iff {σ : R ≃+* R} {C : Submodule R (ι → R)} :
+    IsGaloisLCD σ C ↔ ∀ x ∈ C, x ∈ σ.galoisDual C → x = 0 := by
+  rw [isGaloisLCD_iff_inf_eq_bot, Submodule.eq_bot_iff]
+  exact ⟨fun h x hx1 hx2 ↦ h x ⟨hx1, hx2⟩, fun h x ⟨hx1, hx2⟩ ↦ h x hx1 hx2⟩
 
 /-- The zero code `⊥` is `σ`-Galois LCD for every ring automorphism `σ`. -/
 @[simp]
@@ -131,6 +161,7 @@ theorem isGaloisLCD_refl_iff {C : Submodule R (ι → R)} :
 
 /-- A submodule `C ≤ (ι → R)` is *`σ`-Galois self-dual* when it equals its `σ`-Galois dual
 `σ.galoisDual C`. -/
+@[expose]
 def IsGaloisSelfDual (σ : R ≃+* R) (C : Submodule R (ι → R)) : Prop :=
   C = σ.galoisDual C
 
@@ -216,9 +247,291 @@ theorem isGaloisSelfDual_galoisDual_iff :
     IsGaloisSelfDual σ.symm (σ.galoisDual C) ↔ IsGaloisSelfDual σ C := by
   rw [isGaloisSelfDual_def, isGaloisSelfDual_def, RingEquiv.galoisDual_symm_galoisDual, eq_comm]
 
+/-- For an involutive automorphism `σ`, `C` is `σ`-Galois LCD if and only if its dual
+`σ.galoisDual C` is `σ`-Galois LCD. -/
+theorem isGaloisLCD_iff_galoisDual_of_involutive (hσ : Function.Involutive σ) :
+    IsGaloisLCD σ C ↔ IsGaloisLCD σ (σ.galoisDual C) := by
+  have hsymm : σ.symm = σ := DFunLike.coe_injective (hσ.leftInverse_iff.mp σ.left_inv)
+  simpa only [hsymm] using (isGaloisLCD_galoisDual_iff (σ := σ) (C := C)).symm
+
+private lemma mulVec_mul_transpose_map_apply {κ : Type*} [Fintype κ]
+    (σ : K ≃+* K) (G : _root_.Matrix κ ι K) (b : κ → K) (r : κ) :
+    ((G * (G.map σ)ᵀ) *ᵥ (σ ∘ b)) r = ∑ i, G r i * σ ((b ᵥ* G) i) := by
+  simp only [Matrix.mulVec_apply, dotProduct, Matrix.row_apply, Matrix.mul_apply,
+    Matrix.transpose_apply, Matrix.map_apply, Matrix.vecMul_apply, Matrix.col_apply,
+    Function.comp_apply, map_sum, map_mul, Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun s _ ↦ ?_
+  ring
+
+private lemma det_ne_zero_iff_forall_mulVec_eq_zero {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (M : _root_.Matrix κ κ K) : M.det ≠ 0 ↔ ∀ v : κ → K, M *ᵥ v = 0 → v = 0 := by
+  rw [ne_eq, ← Matrix.exists_mulVec_eq_zero_iff]
+  exact ⟨fun h v hv ↦ by by_contra hv0; exact h ⟨v, hv0, hv⟩,
+    fun h ⟨v, hv0, hv⟩ ↦ hv0 (h v hv)⟩
+
+private lemma vecMul_mem_galoisDual_iff {κ : Type*} [Fintype κ]
+    (σ : K ≃+* K) (G : _root_.Matrix κ ι K) (b : κ → K) :
+    b ᵥ* G ∈ σ.galoisDual G.generatedBy ↔ (G * (G.map σ)ᵀ) *ᵥ (σ ∘ b) = 0 := by
+  rw [RingEquiv.mem_galoisDual]
+  constructor
+  · intro h
+    ext r
+    have hrow := h (G.row r) (G.row_mem_generatedBy r)
+    simpa only [mulVec_mul_transpose_map_apply, Pi.zero_apply, Matrix.row_apply] using hrow
+  · intro h x hx
+    obtain ⟨a, rfl⟩ := Matrix.mem_generatedBy_iff.mp hx
+    have hcol : ∀ r, ∑ i, G r i * σ ((b ᵥ* G) i) = 0 := fun r ↦ by
+      rw [← mulVec_mul_transpose_map_apply σ G b r]
+      exact congrFun h r
+    calc ∑ i, (a ᵥ* G) i * σ ((b ᵥ* G) i)
+        = ∑ i, ∑ r, a r * (G r i * σ ((b ᵥ* G) i)) := by
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
+          simp only [Matrix.vecMul_apply, dotProduct, Matrix.col_apply, Finset.sum_mul]
+          refine Finset.sum_congr rfl fun r _ ↦ by ring
+      _ = ∑ r, a r * ∑ i, G r i * σ ((b ᵥ* G) i) := by
+        rw [Finset.sum_comm]
+        simp_rw [Finset.mul_sum]
+      _ = 0 := by simp [hcol]
+
+/-- **Matrix criterion for Galois LCD codes**: if `G` is a full-row-rank generator matrix of `C`,
+then `C` is `σ`-Galois LCD if and only if the `κ × κ` twisted Gram matrix `G * (G.map σ)ᵀ` has
+nonzero determinant. -/
+theorem isGaloisLCD_iff_det_mul_transpose_map_ne_zero {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (σ : K ≃+* K) {C : LinearCode K ι} {G : _root_.Matrix κ ι K}
+    (hG : C.IsGeneratorMatrix G) (hli : LinearIndependent K G.row) :
+    IsGaloisLCD σ C ↔ (G * (G.map σ)ᵀ).det ≠ 0 := by
+  rw [LinearCode.isGeneratorMatrix_def] at hG
+  subst hG
+  rw [isGaloisLCD_iff, det_ne_zero_iff_forall_mulVec_eq_zero]
+  constructor
+  · intro h v hv
+    let b : κ → K := σ.symm ∘ v
+    have hσb : σ ∘ b = v := by ext r; simp [b]
+    rw [← hσb] at hv
+    have hmem : b ᵥ* G ∈ σ.galoisDual G.generatedBy :=
+      (vecMul_mem_galoisDual_iff σ G b).mpr hv
+    have hb0 : b ᵥ* G = 0 := h (b ᵥ* G) (Matrix.mem_generatedBy_iff.mpr ⟨b, rfl⟩) hmem
+    have hinv : b = 0 := (Matrix.vecMul_injective_iff.mpr hli) (by simpa using hb0)
+    rw [← hσb, hinv]
+    ext r
+    simp
+  · intro h x hx hxdual
+    obtain ⟨b, rfl⟩ := Matrix.mem_generatedBy_iff.mp hx
+    have hmul : (G * (G.map σ)ᵀ) *ᵥ (σ ∘ b) = 0 :=
+      (vecMul_mem_galoisDual_iff σ G b).mp hxdual
+    have hσb0 : σ ∘ b = 0 := h (σ ∘ b) hmul
+    have hb0 : b = 0 := by
+      ext r
+      exact σ.injective (by simpa using congrFun hσb0 r)
+    simp [hb0]
+
+/-- Sufficient Gram determinant criterion without a separate row-independence assumption: if `G`
+generates `C` and `(G * (G.map σ)ᵀ).det ≠ 0`, then the rows of `G` are linearly independent and `C`
+is `σ`-Galois LCD. -/
+theorem linearIndependent_and_isGaloisLCD_of_det_mul_transpose_map_ne_zero
+    {κ : Type*} [Fintype κ] [DecidableEq κ] (σ : K ≃+* K) {C : LinearCode K ι}
+    {G : _root_.Matrix κ ι K} (hG : C.IsGeneratorMatrix G)
+    (hdet : (G * (G.map σ)ᵀ).det ≠ 0) :
+    LinearIndependent K G.row ∧ IsGaloisLCD σ C := by
+  have hmul : ∀ v : κ → K, (G * (G.map σ)ᵀ) *ᵥ v = 0 → v = 0 :=
+    (det_ne_zero_iff_forall_mulVec_eq_zero _).mp hdet
+  have hli : LinearIndependent K G.row := by
+    rw [← Matrix.vecMul_injective_iff, Function.Injective]
+    intro b₁ b₂ hb
+    have hsub : (b₁ - b₂) ᵥ* G = 0 := by
+      rw [Matrix.sub_vecMul, hb, sub_self]
+    have h0 : (G * (G.map σ)ᵀ) *ᵥ (σ ∘ (b₁ - b₂)) = 0 := by
+      ext r
+      rw [mulVec_mul_transpose_map_apply, hsub]
+      simp
+    have hσb := hmul (σ ∘ (b₁ - b₂)) h0
+    ext r
+    exact sub_eq_zero.mp (σ.injective (by simpa using congrFun hσb r))
+  exact ⟨hli, (isGaloisLCD_iff_det_mul_transpose_map_ne_zero σ hG hli).mpr hdet⟩
+
+/-- Sufficient Gram determinant criterion: if `G` generates `C` and `(G * (G.map σ)ᵀ).det ≠ 0`,
+then `C` is `σ`-Galois LCD. -/
+theorem isGaloisLCD_of_det_mul_transpose_map_ne_zero
+    {κ : Type*} [Fintype κ] [DecidableEq κ] (σ : K ≃+* K) {C : LinearCode K ι}
+    {G : _root_.Matrix κ ι K} (hG : C.IsGeneratorMatrix G)
+    (hdet : (G * (G.map σ)ᵀ).det ≠ 0) :
+    IsGaloisLCD σ C :=
+  (linearIndependent_and_isGaloisLCD_of_det_mul_transpose_map_ne_zero σ hG hdet).2
+
 end Field
 
+section HermitianBridge
+
+variable {K ι : Type*} [Field K] [Finite K] [Fintype ι] {q : ℕ}
+
+/-- Over a finite field of cardinality `q ^ 2`, `IsHermitianLCD q hK C` coincides with
+`IsGaloisLCD (FiniteField.qFrobeniusEquiv K q hK) C`. -/
+theorem isHermitianLCD_iff_isGaloisLCD (hK : Nat.card K = q ^ 2) (C : Submodule K (ι → K)) :
+    IsHermitianLCD q hK C ↔ IsGaloisLCD (FiniteField.qFrobeniusEquiv K q hK) C := by
+  rw [isHermitianLCD_def, hermitianDual_def, isGaloisLCD_def]
+
+/-- **Hermitian LCD criterion (generator matrix)**: for a full-row-rank generator matrix `G` of `C`,
+`C` is Hermitian LCD if and only if `(G * (G.map (FiniteField.qFrobeniusEquiv K q hK))ᵀ).det ≠ 0`.
+-/
+theorem isHermitianLCD_iff_det_mul_transpose_map_ne_zero (hK : Nat.card K = q ^ 2)
+    {κ : Type*} [Fintype κ] [DecidableEq κ] {C : LinearCode K ι} {G : _root_.Matrix κ ι K}
+    (hG : C.IsGeneratorMatrix G) (hli : LinearIndependent K G.row) :
+    IsHermitianLCD q hK C ↔ (G * (G.map (FiniteField.qFrobeniusEquiv K q hK))ᵀ).det ≠ 0 := by
+  rw [isHermitianLCD_iff_isGaloisLCD]
+  exact isGaloisLCD_iff_det_mul_transpose_map_ne_zero _ hG hli
+
+omit [Fintype ι] in
+private lemma map_qFrobeniusEquiv {κ : Type*} (hK : Nat.card K = q ^ 2)
+    (G : _root_.Matrix κ ι K) :
+    G.map (FiniteField.qFrobeniusEquiv K q hK) = G.map (· ^ q) := by
+  ext r i
+  simp
+
+/-- Entrywise power spelling of `Submodule.isHermitianLCD_iff_det_mul_transpose_map_ne_zero`. -/
+theorem isHermitianLCD_iff_det_mul_transpose_pow_ne_zero (hK : Nat.card K = q ^ 2)
+    {κ : Type*} [Fintype κ] [DecidableEq κ] {C : LinearCode K ι} {G : _root_.Matrix κ ι K}
+    (hG : C.IsGeneratorMatrix G) (hli : LinearIndependent K G.row) :
+    IsHermitianLCD q hK C ↔ (G * (G.map (· ^ q))ᵀ).det ≠ 0 := by
+  rw [isHermitianLCD_iff_det_mul_transpose_map_ne_zero hK hG hli, map_qFrobeniusEquiv]
+
+/-- Sufficient Hermitian Gram determinant criterion: if `G` generates `C` and
+`(G * (G.map (· ^ q))ᵀ).det ≠ 0`, then `G` has linearly independent rows and `C` is Hermitian
+LCD. -/
+theorem linearIndependent_and_isHermitianLCD_of_det_mul_transpose_pow_ne_zero
+    (hK : Nat.card K = q ^ 2) {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {C : LinearCode K ι} {G : _root_.Matrix κ ι K} (hG : C.IsGeneratorMatrix G)
+    (hdet : (G * (G.map (· ^ q))ᵀ).det ≠ 0) :
+    LinearIndependent K G.row ∧ IsHermitianLCD q hK C := by
+  rw [← map_qFrobeniusEquiv hK G] at hdet
+  simpa only [isHermitianLCD_iff_isGaloisLCD] using
+    linearIndependent_and_isGaloisLCD_of_det_mul_transpose_map_ne_zero _ hG hdet
+
+/-- Sufficient Hermitian Gram determinant criterion: if `G` generates `C` and
+`(G * (G.map (· ^ q))ᵀ).det ≠ 0`, then `C` is Hermitian LCD. -/
+theorem isHermitianLCD_of_det_mul_transpose_pow_ne_zero (hK : Nat.card K = q ^ 2)
+    {κ : Type*} [Fintype κ] [DecidableEq κ] {C : LinearCode K ι} {G : _root_.Matrix κ ι K}
+    (hG : C.IsGeneratorMatrix G) (hdet : (G * (G.map (· ^ q))ᵀ).det ≠ 0) :
+    IsHermitianLCD q hK C :=
+  (linearIndependent_and_isHermitianLCD_of_det_mul_transpose_pow_ne_zero hK hG hdet).2
+
+end HermitianBridge
+
 end Submodule
+
+/-! ### Permutation and isometric monomial invariance of Galois and Hermitian LCD codes -/
+
+namespace TauCeti.IsPermutationEquivalent
+
+section PermutationInvariance
+
+variable {R ι κ : Type*} [CommSemiring R] [Fintype ι] [Fintype κ]
+
+private lemma galoisDual_map_funCongrLeft (σ : R ≃+* R) (C : Submodule R (ι → R)) (e : ι ≃ κ) :
+    σ.galoisDual (C.map (LinearEquiv.funCongrLeft R R e.symm : (ι → R) →ₗ[R] (κ → R))) =
+      (σ.galoisDual C).map (LinearEquiv.funCongrLeft R R e.symm : (ι → R) →ₗ[R] (κ → R)) := by
+  ext y
+  rw [RingEquiv.mem_galoisDual, Submodule.mem_map]
+  refine ⟨fun hy ↦ ⟨y ∘ e, (σ.mem_galoisDual C _).mpr fun x hx ↦ ?_, by ext j; simp⟩, ?_⟩
+  · have hsum := hy (x ∘ e.symm) (Submodule.mem_map.mpr ⟨x, hx, rfl⟩)
+    rw [← e.sum_comp] at hsum
+    simpa only [Function.comp_apply, Equiv.symm_apply_apply] using hsum
+  · rintro ⟨z, hz, rfl⟩ _ ⟨x, hx, rfl⟩
+    change ∑ j : κ, x (e.symm j) * σ (z (e.symm j)) = 0
+    rw [e.symm.sum_comp (fun i ↦ x i * σ (z i))]
+    exact (σ.mem_galoisDual C z).mp hz x hx
+
+/-- Permutation equivalence preserves the `σ`-Galois LCD property for every ring automorphism
+`σ`. -/
+theorem isGaloisLCD_iff (σ : R ≃+* R)
+    {C : Submodule R (ι → R)} {D : Submodule R (κ → R)}
+    (h : TauCeti.IsPermutationEquivalent C D) :
+    Submodule.IsGaloisLCD σ C ↔ Submodule.IsGaloisLCD σ D := by
+  rw [TauCeti.isPermutationEquivalent_iff] at h
+  obtain ⟨e, rfl⟩ := h
+  rw [Submodule.isGaloisLCD_iff_inf_eq_bot, Submodule.isGaloisLCD_iff_inf_eq_bot,
+    galoisDual_map_funCongrLeft,
+    ← Submodule.map_inf (LinearEquiv.funCongrLeft R R e.symm : (ι → R) →ₗ[R] (κ → R))
+      (LinearEquiv.funCongrLeft R R e.symm).injective]
+  exact (Submodule.map_eq_bot_iff (e := LinearEquiv.funCongrLeft R R e.symm)).symm
+
+/-- Permutation equivalence preserves the Hermitian LCD property over `𝔽_{q²}`. -/
+theorem isHermitianLCD_iff {K : Type*} [Field K] [Finite K] {q : ℕ}
+    (hK : Nat.card K = q ^ 2) {C : Submodule K (ι → K)} {D : Submodule K (κ → K)}
+    (h : TauCeti.IsPermutationEquivalent C D) :
+    Submodule.IsHermitianLCD q hK C ↔ Submodule.IsHermitianLCD q hK D := by
+  rw [Submodule.isHermitianLCD_iff_isGaloisLCD, Submodule.isHermitianLCD_iff_isGaloisLCD]
+  exact h.isGaloisLCD_iff (FiniteField.qFrobeniusEquiv K q hK)
+
+end PermutationInvariance
+
+end TauCeti.IsPermutationEquivalent
+
+namespace CodingTheory
+
+section MonomialInvariance
+
+variable {K ι κ : Type*} [Field K] [Fintype ι] [Fintype κ]
+
+private theorem galoisDual_map_monomialEquiv_of_const
+    (σ : K ≃+* K) (C : Submodule K (ι → K)) (u : ι → Kˣ) (e : ι ≃ κ) {c : K} (hc : c ≠ 0)
+    (hu : ∀ i, (u i : K) * σ (u i : K) = c) :
+    σ.galoisDual (C.map (monomialEquiv u e : (ι → K) →ₗ[K] (κ → K))) =
+      (σ.galoisDual C).map (monomialEquiv u e : (ι → K) →ₗ[K] (κ → K)) := by
+  ext y
+  rw [RingEquiv.mem_galoisDual, Submodule.mem_map_equiv, RingEquiv.mem_galoisDual]
+  constructor
+  · intro hy x hx
+    have h0 := hy (monomialEquiv u e x) (Submodule.mem_map_of_mem hx)
+    have hsum : c * ∑ i, x i * σ ((monomialEquiv u e).symm y i) =
+        ∑ j, (monomialEquiv u e x) j * σ (y j) := by
+      rw [← Equiv.sum_comp e, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      simp only [monomialEquiv_apply, monomialEquiv_symm_apply, Equiv.symm_apply_apply]
+      calc c * (x i * σ (↑(u i)⁻¹ * y (e i)))
+          = ((u i : K) * σ (u i : K)) * (x i * (σ ↑(u i)⁻¹ * σ (y (e i)))) := by
+            rw [hu i, map_mul]
+        _ = (u i : K) * x i * (σ (u i : K) * σ ↑(u i)⁻¹) * σ (y (e i)) := by ring
+        _ = (u i : K) * x i * σ ((u i : K) * ↑(u i)⁻¹) * σ (y (e i)) := by rw [← map_mul]
+        _ = (u i : K) * x i * σ (y (e i)) := by simp
+    exact mul_left_cancel₀ hc (hsum.trans h0 |>.trans (mul_zero c).symm)
+  · intro hy x' hx'
+    obtain ⟨x, hx, rfl⟩ := hx'
+    have h0 := hy x hx
+    rw [← Equiv.sum_comp e]
+    calc ∑ i, (monomialEquiv u e x) (e i) * σ (y (e i))
+        = ∑ i, ((u i : K) * σ (u i : K)) * (x i * σ ((monomialEquiv u e).symm y i)) := by
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
+          simp only [monomialEquiv_apply, monomialEquiv_symm_apply, Equiv.symm_apply_apply, map_mul]
+          have hmul : σ (u i : K) * σ ↑(u i)⁻¹ = 1 := by
+            rw [← map_mul, Units.mul_inv, map_one]
+          calc (u i : K) * x i * σ (y (e i))
+              = (u i : K) * (σ (u i : K) * σ ↑(u i)⁻¹) * x i * σ (y (e i)) := by
+                rw [hmul, mul_one]
+            _ = ((u i : K) * σ (u i : K)) * (x i * (σ ↑(u i)⁻¹ * σ (y (e i)))) := by ring
+      _ = c * ∑ i, x i * σ ((monomialEquiv u e).symm y i) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun i _ ↦ by rw [hu i]
+      _ = 0 := by rw [h0, mul_zero]
+
+/-- **Isometric monomial scaling preserves Galois LCD**: a monomial transformation `monomialEquiv
+u e` satisfying `(u i : K) * σ (u i : K) = c` for a nonzero constant `c` preserves
+`Submodule.IsGaloisLCD σ`. In particular, signed coordinate changes (`u i = ±1`) preserve Euclidean
+LCD. -/
+theorem isGaloisLCD_map_monomialEquiv_iff_of_const (σ : K ≃+* K)
+    {C : Submodule K (ι → K)} (u : ι → Kˣ) (e : ι ≃ κ) {c : K} (hc : c ≠ 0)
+    (hu : ∀ i, (u i : K) * σ (u i : K) = c) :
+    Submodule.IsGaloisLCD σ (C.map (monomialEquiv u e : (ι → K) →ₗ[K] (κ → K))) ↔
+      Submodule.IsGaloisLCD σ C := by
+  rw [Submodule.isGaloisLCD_iff_inf_eq_bot, Submodule.isGaloisLCD_iff_inf_eq_bot,
+    galoisDual_map_monomialEquiv_of_const σ C u e hc hu,
+    ← Submodule.map_inf (monomialEquiv u e : (ι → K) →ₗ[K] (κ → K))
+      (monomialEquiv u e).injective]
+  exact Submodule.map_eq_bot_iff (e := monomialEquiv u e)
+
+end MonomialInvariance
+
+end CodingTheory
 
 /-! ### Twisted (Galois) reciprocal polynomials and `θ`-self-reciprocity -/
 
@@ -232,6 +545,7 @@ variable {F : Type*} [Field F]
 with respect to a field automorphism `θ : F ≃+* F`, defined by
 `C (θ (f.coeff 0))⁻¹ * (f.map θ.toRingHom).reverse`. When `f.coeff 0 ≠ 0`, this is the unique monic
 scalar multiple of `(f.map θ.toRingHom).reverse`. -/
+@[expose]
 noncomputable def galoisReciprocal (θ : F ≃+* F) (f : F[X]) : F[X] :=
   C (θ (f.coeff 0))⁻¹ * (f.map θ.toRingHom).reverse
 
@@ -367,6 +681,7 @@ theorem galoisReciprocal_dvd_X_pow_sub_one (θ : F ≃+* F) {n : ℕ} [NeZero n]
 
 /-- A polynomial `f : F[X]` is *`θ`-self-reciprocal* if it is monic, has nonzero constant term
 `f.coeff 0 ≠ 0`, and equals its `θ`-Galois reciprocal `f.galoisReciprocal θ`. -/
+@[expose]
 def IsGaloisSelfReciprocal (θ : F ≃+* F) (f : F[X]) : Prop :=
   f.Monic ∧ f.coeff 0 ≠ 0 ∧ f.galoisReciprocal θ = f
 
@@ -538,22 +853,24 @@ section GeneratorPolyEquiv
 
 /-- Canonical equivalence between monic divisors of `X ^ n - 1` in `F[X]` (`n ≠ 0`) and cyclic
 linear codes in `Fin n → F`. -/
+@[expose]
 noncomputable def cyclicCodeGenPolyEquiv (F : Type*) [Field F] (n : ℕ) [NeZero n] :
     { g : F[X] // g.Monic ∧ g ∣ X ^ n - 1 } ≃ { C : LinearCode F (Fin n) // IsCyclicCode C } :=
   Equiv.ofBijective
-    (fun g ↦ ⟨cyclicCodeOfGenPoly n g.1, isCyclicCode_cyclicCodeOfGenPoly g.2.2⟩)
+    (fun g ↦ ⟨cyclicCodeOfGenPoly n g.val, isCyclicCode_cyclicCodeOfGenPoly g.property.2⟩)
     ⟨fun g₁ g₂ h ↦ Subtype.ext <|
-        (cyclicCodeOfGenPoly_eq_iff_eq_of_monic_dvd g₁.2.1 g₁.2.2 g₂.2.1 g₂.2.2).mp
+        (cyclicCodeOfGenPoly_eq_iff_eq_of_monic_dvd g₁.property.1 g₁.property.2 g₂.property.1
+            g₂.property.2).mp
           (congrArg Subtype.val h),
       fun C ↦ by
-        obtain ⟨g, ⟨hgm, hgd, hCeq⟩, -⟩ := existsUnique_monic_dvd_cyclicCodeOfGenPoly C.2
+        obtain ⟨g, ⟨hgm, hgd, hCeq⟩, -⟩ := existsUnique_monic_dvd_cyclicCodeOfGenPoly C.property
         exact ⟨⟨g, hgm, hgd⟩, Subtype.ext hCeq.symm⟩⟩
 
 /-- Forward evaluation of `cyclicCodeGenPolyEquiv` on underlying linear codes. -/
 @[simp, grind =]
 theorem cyclicCodeGenPolyEquiv_apply_coe {F : Type*} [Field F] {n : ℕ} [NeZero n]
     (g : { g : F[X] // g.Monic ∧ g ∣ X ^ n - 1 }) :
-    ((cyclicCodeGenPolyEquiv F n g) : LinearCode F (Fin n)) = cyclicCodeOfGenPoly n g.1 :=
+    ((cyclicCodeGenPolyEquiv F n g) : LinearCode F (Fin n)) = cyclicCodeOfGenPoly n g.val :=
   rfl
 
 /-- Inverse evaluation of `cyclicCodeGenPolyEquiv`: the monic divisor assigned to a cyclic code `C`
@@ -561,7 +878,7 @@ generates `C`. -/
 @[simp, grind =]
 theorem cyclicCodeOfGenPoly_coe_cyclicCodeGenPolyEquiv_symm {F : Type*} [Field F] {n : ℕ}
     [NeZero n] (C : { C : LinearCode F (Fin n) // IsCyclicCode C }) :
-    cyclicCodeOfGenPoly n ((cyclicCodeGenPolyEquiv F n).symm C).1 = C.1 := by
+    cyclicCodeOfGenPoly n ((cyclicCodeGenPolyEquiv F n).symm C).val = C.val := by
   simpa only [cyclicCodeGenPolyEquiv_apply_coe] using
     congrArg Subtype.val ((cyclicCodeGenPolyEquiv F n).apply_symm_apply C)
 

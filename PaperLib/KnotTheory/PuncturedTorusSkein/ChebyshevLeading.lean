@@ -32,6 +32,11 @@ PBW monomial `pbwMonomial A (mtIndexEquiv idx)` modulo the lower PBW filtration 
   `KnotTheory.PuncturedTorusSkein.mtBasisElem_sub_leading_mem_pbwSpan`:
   the Chebyshev--peripheral family $\mathcal{M}_T$, its coordinate-span bounds, and its
   unit-diagonal PBW leading-term triangularity.
+
+## References
+
+* Siki Wang, Helen Wong, *Fast Algorithm for Multiplication on the Skein Algebra of One-hole
+  Torus*, arXiv:2405.20159 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

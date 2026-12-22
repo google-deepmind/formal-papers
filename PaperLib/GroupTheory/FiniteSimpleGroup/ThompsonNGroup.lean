@@ -5,7 +5,11 @@ public import PaperLib.GroupTheory.FiniteSimpleGroup.OddOrder
 
 import PaperLib.Meta.Megatheorem
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Mathieu.Eleven
 
 /-!
@@ -51,6 +55,11 @@ nonabelian simple $N$-groups on the canonical classification carrier `TauCeti.CF
   `alternatingGroup.not_isNGroup_and_expectedOrder_ne_fin_eight`.
 - `Group.not_isThompsonNGroupLiteralSixFamily_sporadic_M11`,
   `alternatingGroup.not_isThompsonNGroupFamily_fin_eight`.
+
+## References
+
+* Marius Tărnăuceanu, *Finite groups with many normalizers*, arXiv:2503.22966 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -606,7 +615,8 @@ private lemma natCard_center_SL_fin_two_galoisField (p e : ℕ) [Fact p.Prime] (
       calc (-1 : F) = -1 + 2 := by rw [hchar, add_zero]
         _ = 1 := by ring
     have hsub : Subsingleton (rootsOfUnity 2 F) := ⟨fun a b ↦ Subtype.ext <| by
-      rcases (hmem a.1).mp a.2 with ha | ha <;> rcases (hmem b.1).mp b.2 with hb | hb <;>
+      rcases (hmem a.val).mp a.property with ha | ha <;> rcases
+          (hmem b.val).mp b.property with hb | hb <;>
         simp [ha, hb, hneg]⟩
     have hgcd : Nat.gcd 2 (2 ^ e - 1) = 1 := by
       have h2dvd : 2 ∣ 2 ^ e := dvd_pow_self 2 he.ne'
@@ -624,10 +634,10 @@ private lemma natCard_center_SL_fin_two_galoisField (p e : ℕ) [Fact p.Prime] (
     let f : Bool ≃ rootsOfUnity 2 F :=
       { toFun := fun b ↦ if b then ⟨1, (hmem 1).mpr (Or.inl rfl)⟩
           else ⟨-1, (hmem (-1)).mpr (Or.inr rfl)⟩
-        invFun := fun u ↦ decide (u.1 = 1)
+        invFun := fun u ↦ decide (u.val = 1)
         left_inv := fun b ↦ by cases b <;> simp [hneg_ne]
         right_inv := fun u ↦ by
-          rcases (hmem u.1).mp u.2 with hu | hu
+          rcases (hmem u.val).mp u.property with hu | hu
           · exact Subtype.ext (by simp [hu])
           · exact Subtype.ext (by simp [hu, hneg_ne]) }
     rw [← Nat.card_congr f, Nat.card_eq_fintype_card, Fintype.card_bool, hgcd]
@@ -650,11 +660,12 @@ private lemma natCard_validLieTypeIndex_A_one {q : TauCeti.PrimePower}
       q.card * (q.card ^ 2 - 1) / Nat.gcd 2 (q.card - 1) := by
   let d := TauCeti.TypeALieIndex.ofA 1 q hv
   have eG := TauCeti.ValidLieTypeIndex.projectiveSpecialLinearEquivGroupA 1 q hv
-  have hrank : d.1.rank + 1 = 2 := by
+  have hrank : d.val.rank + 1 = 2 := by
     simp [d, TauCeti.ValidLieTypeIndex.rank, TauCeti.ValidLieTypeIndex.dynkinType]
-  have hchar : d.1.characteristic = q.p := by simp [d, TauCeti.ValidLieTypeIndex.characteristic]
-  have hexp : d.1.fieldExponent = q.exponent := by simp [d, TauCeti.ValidLieTypeIndex.fieldExponent]
-  have : Fact d.1.characteristic.Prime := ⟨d.1.characteristic_prime⟩
+  have hchar : d.val.characteristic = q.p := by simp [d, TauCeti.ValidLieTypeIndex.characteristic]
+  have hexp : d.val.fieldExponent = q.exponent := by
+      simp [d, TauCeti.ValidLieTypeIndex.fieldExponent]
+  have : Fact d.val.characteristic.Prime := ⟨d.val.characteristic_prime⟩
   have : Fact q.p.Prime := ⟨q.prime_p⟩
   rw [← Nat.card_congr eG.toEquiv, natCard_psl_congr hrank hchar hexp,
     natCard_projectiveSpecialLinearGroup_fin_two q.p q.exponent q.exponent_pos,
@@ -677,13 +688,13 @@ private lemma natCard_projectiveSpecialLinearGroup_fin_three_three :
     have hcard_units : Fintype.card Fˣ = 2 := by
       rw [← Nat.card_eq_fintype_card, Nat.card_units, Nat.card_eq_fintype_card, hF]
     have hsub : Subsingleton (rootsOfUnity 3 F) := ⟨fun a b ↦ Subtype.ext <| by
-      have ha3 : a.1 ^ 3 = 1 := (mem_rootsOfUnity 3 a.1).mp a.2
-      have hb3 : b.1 ^ 3 = 1 := (mem_rootsOfUnity 3 b.1).mp b.2
-      have ha2 : a.1 ^ 2 = 1 := hcard_units ▸ pow_card_eq_one (x := a.1)
-      have hb2 : b.1 ^ 2 = 1 := hcard_units ▸ pow_card_eq_one (x := b.1)
-      calc a.1 = a.1 ^ 3 * (a.1 ^ 2)⁻¹ := by group
-        _ = b.1 ^ 3 * (b.1 ^ 2)⁻¹ := by rw [ha3, ha2, hb3, hb2]
-        _ = b.1 := by group⟩
+      have ha3 : a.val ^ 3 = 1 := (mem_rootsOfUnity 3 a.val).mp a.property
+      have hb3 : b.val ^ 3 = 1 := (mem_rootsOfUnity 3 b.val).mp b.property
+      have ha2 : a.val ^ 2 = 1 := hcard_units ▸ pow_card_eq_one (x := a.val)
+      have hb2 : b.val ^ 2 = 1 := hcard_units ▸ pow_card_eq_one (x := b.val)
+      calc a.val = a.val ^ 3 * (a.val ^ 2)⁻¹ := by group
+        _ = b.val ^ 3 * (b.val ^ 2)⁻¹ := by rw [ha3, ha2, hb3, hb2]
+        _ = b.val := by group⟩
     exact Nat.card_eq_one_iff_unique.mpr ⟨hsub, ⟨1⟩⟩
   have hmul : Nat.card (Matrix.ProjectiveSpecialLinearGroup (Fin 3) F) *
       Nat.card (Subgroup.center S) = Nat.card S :=
@@ -700,14 +711,14 @@ private lemma natCard_validLieTypeIndex_A_two_three {q : TauCeti.PrimePower}
       (by simpa [hp3, TauCeti.PrimePower.card_def] using hq)
   let d := TauCeti.TypeALieIndex.ofA 2 q hv
   have eG := TauCeti.ValidLieTypeIndex.projectiveSpecialLinearEquivGroupA 2 q hv
-  have hrank : d.1.rank + 1 = 3 := by
+  have hrank : d.val.rank + 1 = 3 := by
     simp [d, TauCeti.ValidLieTypeIndex.rank, TauCeti.ValidLieTypeIndex.dynkinType]
-  have hchar : d.1.characteristic = 3 := by
-    rw [show d.1.characteristic = q.p by simp [d, TauCeti.ValidLieTypeIndex.characteristic], hp3]
-  have hexp : d.1.fieldExponent = 1 := by
-    rw [show d.1.fieldExponent = q.exponent by
+  have hchar : d.val.characteristic = 3 := by
+    rw [show d.val.characteristic = q.p by simp [d, TauCeti.ValidLieTypeIndex.characteristic], hp3]
+  have hexp : d.val.fieldExponent = 1 := by
+    rw [show d.val.fieldExponent = q.exponent by
       simp [d, TauCeti.ValidLieTypeIndex.fieldExponent], he1]
-  have : Fact d.1.characteristic.Prime := ⟨d.1.characteristic_prime⟩
+  have : Fact d.val.characteristic.Prime := ⟨d.val.characteristic_prime⟩
   rw [← Nat.card_congr eG.toEquiv, natCard_psl_congr hrank hchar hexp]
   exact natCard_projectiveSpecialLinearGroup_fin_three_three
 
@@ -725,7 +736,7 @@ private lemma sixty_four_dvd_natCard_validLieTypeIndex_suzuki {m : ℕ}
           TauCeti.Suzuki.unipotent_mem_suzukiGroup ab.1 ab.2⟩,
         TauCeti.Suzuki.mem_unipotentSubgroup.mpr ⟨ab.1, ab.2, rfl⟩⟩ : ↥U)) := by
     refine ⟨fun x y h ↦ ?_, fun ⟨⟨g, hg⟩, hgU⟩ ↦ ?_⟩
-    · have ⟨h1, h2⟩ := (TauCeti.Suzuki.unipotent_inj m).mp (congrArg (fun z : ↥U ↦ z.1.1) h)
+    · have ⟨h1, h2⟩ := (TauCeti.Suzuki.unipotent_inj m).mp (congrArg (fun z : ↥U ↦ z.val.val) h)
       exact Prod.ext h1 h2
     · obtain ⟨a, b, hab⟩ := TauCeti.Suzuki.mem_unipotentSubgroup.mp hgU
       exact ⟨(a, b), Subtype.ext (Subtype.ext hab)⟩
@@ -866,7 +877,7 @@ theorem Group.isSolvable_of_natCard_eq_twenty_four {G : Type*} [Group G] [Finite
   obtain ⟨P⟩ := (inferInstance : Nonempty (Sylow 2 G))
   have hfact : (Nat.card G).factorization 2 = 3 := by
     rw [hcard, show (24 : ℕ) = 2 ^ 3 * 3 by decide,
-      Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+      Nat.factorization_mul (by decide) (by decide), add_apply,
       Nat.prime_two.factorization_pow, Nat.prime_three.factorization]; simp
   have hPcard : Nat.card ↥(P : Subgroup G) = 8 := by simpa [hfact] using P.card_eq_multiplicity
   have hidx : (P : Subgroup G).index = 3 := by
@@ -942,21 +953,21 @@ theorem Group.isMinimalSimple_and_isThompsonMinimalSimpleFamily_A_one_seven :
 private noncomputable def embedAltFiveIntoFin {n : ℕ} (hn : 5 ≤ n) :
     alternatingGroup (Fin 5) →* alternatingGroup (Fin n) :=
   { toFun := fun g ↦
-      ⟨Equiv.Perm.extendDomain g.1
+      ⟨Equiv.Perm.extendDomain g.val
           (Equiv.ofInjective (Fin.castLE hn) (Fin.castLE_injective hn)), by
         rw [Equiv.Perm.mem_alternatingGroup, Equiv.Perm.sign_extendDomain]
-        exact Equiv.Perm.mem_alternatingGroup.mp g.2⟩
+        exact Equiv.Perm.mem_alternatingGroup.mp g.property⟩
     map_one' := Subtype.ext (by simp)
     map_mul' := fun a b ↦ Subtype.ext (by ext x; simp [Equiv.Perm.extendDomain_mul]) }
 
 private lemma embedAltFiveIntoFin_injective {n : ℕ} (hn : 5 ≤ n) :
     Function.Injective (embedAltFiveIntoFin hn) := fun a b hab ↦
   Subtype.ext <| Equiv.ext fun i ↦ by
-    have hi := congrArg (fun g : alternatingGroup (Fin n) ↦ g.1 (Fin.castLE hn i)) hab
+    have hi := congrArg (fun g : alternatingGroup (Fin n) ↦ g.val (Fin.castLE hn i)) hab
     simp only [embedAltFiveIntoFin, MonoidHom.coe_mk, OneHom.coe_mk] at hi
-    have h1 := Equiv.Perm.extendDomain_apply_image a.1
+    have h1 := Equiv.Perm.extendDomain_apply_image a.val
       (Equiv.ofInjective (Fin.castLE hn) (Fin.castLE_injective hn)) i
-    have h2 := Equiv.Perm.extendDomain_apply_image b.1
+    have h2 := Equiv.Perm.extendDomain_apply_image b.val
       (Equiv.ofInjective (Fin.castLE hn) (Fin.castLE_injective hn)) i
     exact Fin.castLE_injective hn (h1.symm.trans (hi.trans h2))
 
@@ -1101,32 +1112,32 @@ theorem alternatingGroup.not_isNGroup_and_expectedOrder_ne_fin_eight :
     let S : Subgroup (alternatingGroup (Fin 8)) := Subgroup.zpowers c
     have hS_ne : S ≠ ⊥ := fun hbot ↦ by
       have hc1 : c = 1 := Subgroup.mem_bot.mp (hbot ▸ Subgroup.mem_zpowers c)
-      exact absurd (congrArg (fun g : alternatingGroup (Fin 8) ↦ g.1 5) hc1) (by decide)
+      exact absurd (congrArg (fun g : alternatingGroup (Fin 8) ↦ g.val 5) hc1) (by decide)
     have hnorm_solv := hN.isSolvable_normalizer hS_ne inferInstance
     let f := embedAltFiveIntoFin (n := 8) (by decide)
     have hcomm : ∀ a : alternatingGroup (Fin 5), f a * c = c * f a := fun a ↦
       Subtype.ext <| Equiv.ext fun x ↦ by
-        have hf_fix : ∀ y : Fin 8, 5 ≤ y.1 → (f a).1 y = y := fun y hy ↦
-          Equiv.Perm.extendDomain_apply_not_subtype a.1
+        have hf_fix : ∀ y : Fin 8, 5 ≤ y.val → (f a).val y = y := fun y hy ↦
+          Equiv.Perm.extendDomain_apply_not_subtype a.val
             (Equiv.ofInjective (Fin.castLE (by decide : 5 ≤ 8))
               (Fin.castLE_injective (by decide : 5 ≤ 8))) fun ⟨k, hk⟩ ↦ by
-            have hklt : k.1 < 5 := k.2; have hxeq : k.1 = y.1 := congrArg Fin.val hk; omega
-        have hc_fix : ∀ y : Fin 8, y.1 < 5 → c.1 y = y := fun y ↦ by fin_cases y <;> decide
-        by_cases hx : x.1 < 5
-        · have hfx : ((f a).1 x).1 < 5 := by
-            have hx' : x = Fin.castLE (by decide : 5 ≤ 8) ⟨x.1, hx⟩ := rfl
-            have happ : (f a).1 (Fin.castLE (by decide : 5 ≤ 8) ⟨x.1, hx⟩) =
-                Fin.castLE (by decide : 5 ≤ 8) (a.1 ⟨x.1, hx⟩) :=
-              Equiv.Perm.extendDomain_apply_image a.1
+            have hklt : k.val < 5 := k.isLt; have hxeq : k.val = y.val := congrArg Fin.val hk; omega
+        have hc_fix : ∀ y : Fin 8, y.val < 5 → c.val y = y := fun y ↦ by fin_cases y <;> decide
+        by_cases hx : x.val < 5
+        · have hfx : ((f a).val x).val < 5 := by
+            have hx' : x = Fin.castLE (by decide : 5 ≤ 8) ⟨x.val, hx⟩ := rfl
+            have happ : (f a).val (Fin.castLE (by decide : 5 ≤ 8) ⟨x.val, hx⟩) =
+                Fin.castLE (by decide : 5 ≤ 8) (a.val ⟨x.val, hx⟩) :=
+              Equiv.Perm.extendDomain_apply_image a.val
                 (Equiv.ofInjective (Fin.castLE (by decide : 5 ≤ 8))
-                  (Fin.castLE_injective (by decide : 5 ≤ 8))) ⟨x.1, hx⟩
-            rw [hx', happ]; exact (a.1 ⟨x.1, hx⟩).2
+                  (Fin.castLE_injective (by decide : 5 ≤ 8))) ⟨x.val, hx⟩
+            rw [hx', happ]; exact (a.val ⟨x.val, hx⟩).isLt
           simp only [Subgroup.coe_mul, Equiv.Perm.coe_mul, Function.comp_apply, hc_fix x hx,
-            hc_fix ((f a).1 x) hfx]
-        · have hx5 : 5 ≤ x.1 := by omega
-          have hcx : 5 ≤ (c.1 x).1 := by revert hx5; fin_cases x <;> decide
+            hc_fix ((f a).val x) hfx]
+        · have hx5 : 5 ≤ x.val := by omega
+          have hcx : 5 ≤ (c.val x).val := by revert hx5; fin_cases x <;> decide
           simp only [Subgroup.coe_mul, Equiv.Perm.coe_mul, Function.comp_apply,
-            hf_fix x hx5, hf_fix (c.1 x) hcx]
+            hf_fix x hx5, hf_fix (c.val x) hcx]
     have hf_norm : ∀ a : alternatingGroup (Fin 5),
         f a ∈ Subgroup.normalizer (S : Set (alternatingGroup (Fin 8))) := fun a ↦ by
       refine Subgroup.mem_normalizer_iff.mpr fun g ↦ ?_

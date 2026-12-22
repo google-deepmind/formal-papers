@@ -3,20 +3,17 @@ module
 public import TauCeti.GroupTheory.Amenable.LocallyCompact
 public import TauCeti.MeasureTheory.Function.Lp.Duality
 
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 
 /-!
-# σ-Finite `L¹`–`L∞` Duality and the Compact Reiter Condition
+# The Compact Reiter Condition
 
 Reiter's $L^1$-invariance condition for locally compact Hausdorff amenable topological groups
-together with the σ-finite `L¹`–`L∞` duality and convolution-duality preliminaries needed for
-Emerson–Greenleaf Følner existence.
+together with the convolution-duality preliminaries needed for Emerson–Greenleaf Følner existence.
 
 ## Main declarations
 
-- `MeasureTheory.Lp.exists_toDual_eq_of_sigmaFinite`: surjectivity of `Lp.toDual` from `L∞(μ)` onto
-  `StrongDual ℝ (Lp ℝ 1 μ)` for any σ-finite measure `μ`.
 - `MeasureTheory.exists_compact_reiter_of_amenable`: on a locally compact Hausdorff amenable group
   with regular left Haar measure `μ`, every compact `K` admits a nonnegative compactly supported
   continuous unit-integral function that is `ε`-almost invariant in `L¹(μ)` under left shifts from
@@ -32,283 +29,7 @@ open Filter MeasureTheory Set TauCeti
 
 namespace MeasureTheory
 
-/-! ### 1. Dual of `L¹` on σ-finite spaces and convolution duality -/
-
-section SigmaFiniteDual
-
-private noncomputable def restrictToFullL1 {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    {s : Set α} (hs : MeasurableSet s) : Lp ℝ 1 (μ.restrict s) →ₗᵢ[ℝ] Lp ℝ 1 μ where
-  toFun f :=
-    ((memLp_indicator_iff_restrict hs.nullMeasurableSet).2 (Lp.memLp f)).toLp (s.indicator f)
-  map_add' f g := Lp.ext <| by
-    filter_upwards [MemLp.coeFn_toLp ((memLp_indicator_iff_restrict hs.nullMeasurableSet).2
-        (Lp.memLp (f + g))),
-      Lp.coeFn_add
-        (((memLp_indicator_iff_restrict hs.nullMeasurableSet).2 (Lp.memLp f)).toLp
-          (s.indicator f))
-        (((memLp_indicator_iff_restrict hs.nullMeasurableSet).2 (Lp.memLp g)).toLp
-          (s.indicator g)),
-      MemLp.coeFn_toLp ((memLp_indicator_iff_restrict hs.nullMeasurableSet).2 (Lp.memLp f)),
-      MemLp.coeFn_toLp ((memLp_indicator_iff_restrict hs.nullMeasurableSet).2 (Lp.memLp g)),
-      (ae_restrict_iff' hs).mp (Lp.coeFn_add f g)] with x h1 h2 h3 h4 hx
-    rw [h1, h2, Pi.add_apply, h3, h4]
-    by_cases hxs : x ∈ s
-    · rw [indicator_of_mem hxs, indicator_of_mem hxs, indicator_of_mem hxs, hx hxs, Pi.add_apply]
-    · simp [hxs]
-  map_smul' c f := Lp.ext <| by
-    filter_upwards [MemLp.coeFn_toLp ((memLp_indicator_iff_restrict hs.nullMeasurableSet).2
-        (Lp.memLp (c • f))),
-      Lp.coeFn_smul c
-        (((memLp_indicator_iff_restrict hs.nullMeasurableSet).2 (Lp.memLp f)).toLp
-          (s.indicator f)),
-      MemLp.coeFn_toLp ((memLp_indicator_iff_restrict hs.nullMeasurableSet).2 (Lp.memLp f)),
-      (ae_restrict_iff' hs).mp (Lp.coeFn_smul c f)] with x h1 h2 h3 hx
-    rw [RingHom.id_apply, h1, h2, Pi.smul_apply, h3]
-    by_cases hxs : x ∈ s
-    · rw [indicator_of_mem hxs, indicator_of_mem hxs, hx hxs, Pi.smul_apply]
-    · simp [hxs]
-  norm_map' f := by
-    change ‖MemLp.toLp (s.indicator f)
-      ((memLp_indicator_iff_restrict hs.nullMeasurableSet).2 (Lp.memLp f))‖ = ‖f‖
-    rw [Lp.norm_toLp, eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet, ← Lp.norm_def]
-
-private lemma coeFn_restrictToFullL1 {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {s : Set α} (hs : MeasurableSet s) (f : Lp ℝ 1 (μ.restrict s)) :
-    (restrictToFullL1 μ hs f : α → ℝ) =ᵐ[μ] s.indicator f :=
-  MemLp.coeFn_toLp ((memLp_indicator_iff_restrict hs.nullMeasurableSet).2 (Lp.memLp f))
-
-/-- Surjectivity of `Lp.toDual` from `L∞(μ)` onto the strong dual of `L¹(μ)` on a
-σ-finite measure space. -/
-theorem Lp.exists_toDual_eq_of_sigmaFinite {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [SigmaFinite μ] (φ : StrongDual ℝ (Lp ℝ 1 μ)) :
-    ∃ g : Lp ℝ ∞ μ, Lp.toDual ℝ μ ∞ 1 g = φ := by
-  let D : ℕ → Set α := disjointed (spanningSets μ)
-  have hDm : ∀ n, MeasurableSet (D n) :=
-    MeasurableSet.disjointed fun n ↦ measurableSet_spanningSets μ n
-  have hDdisj : Pairwise (Function.onFun Disjoint D) := disjoint_disjointed (spanningSets μ)
-  have hDuniv : (⋃ n, D n) = univ :=
-    iUnion_disjointed.trans (iUnion_spanningSets μ)
-  have hDfin : ∀ n, IsFiniteMeasure (μ.restrict (D n)) := fun n ↦
-    ⟨by
-      rw [Measure.restrict_apply_univ]
-      exact (measure_mono (disjointed_subset _ _)).trans_lt (measure_spanningSets_lt_top μ n)⟩
-  let g_loc : ∀ n, Lp ℝ ∞ (μ.restrict (D n)) := fun n ↦
-    let := hDfin n
-    (Lp.dualOneEquiv ℝ (μ.restrict (D n))).symm
-      (φ.comp (restrictToFullL1 μ (hDm n)).toContinuousLinearMap)
-  let h_loc : ∀ n, α → ℝ := fun n ↦ (Lp.aestronglyMeasurable (g_loc n)).mk (g_loc n)
-  have hh_sm : ∀ n, StronglyMeasurable (h_loc n) := fun n ↦
-    (Lp.aestronglyMeasurable (g_loc n)).stronglyMeasurable_mk
-  have hh_ae : ∀ n, (g_loc n : α → ℝ) =ᵐ[μ.restrict (D n)] h_loc n := fun n ↦
-    (Lp.aestronglyMeasurable (g_loc n)).ae_eq_mk
-  let ψ : α → ℝ := fun x ↦ ∑' n, (D n).indicator (h_loc n) x
-  have hψ_part : ∀ x : α, Tendsto
-      (fun N : ℕ ↦ ∑ k ∈ Finset.range N, (D k).indicator (h_loc k) x) atTop (𝓝 (ψ x)) := by
-    intro x
-    obtain ⟨m, hxm⟩ : ∃ m, x ∈ D m := mem_iUnion.mp (hDuniv ▸ mem_univ x)
-    refine tendsto_atTop_of_eventually_const (i₀ := m + 1) fun N hN ↦ ?_
-    have hsum_m : ∀ n, n ≠ m → (D n).indicator (h_loc n) x = 0 := fun n hnm ↦
-      indicator_of_notMem (Set.disjoint_left.mp (hDdisj hnm.symm) hxm) _
-    rw [Finset.sum_eq_single m (fun k _ hkm ↦ hsum_m k hkm)
-      (fun hm ↦ (hm (Finset.mem_range.mpr hN)).elim)]
-    dsimp only [ψ]
-    rw [tsum_eq_single m hsum_m]
-  have hψ_sm : StronglyMeasurable ψ :=
-    stronglyMeasurable_of_tendsto atTop
-      (fun N ↦ Finset.stronglyMeasurable_sum _ fun k _ ↦ (hh_sm k).indicator (hDm k))
-      (tendsto_pi_nhds.mpr fun x ↦ by simpa only [Finset.sum_apply] using hψ_part x)
-  have hψ_eq_on : ∀ n x, x ∈ D n → ψ x = h_loc n x := fun n x hxn ↦
-    (tsum_eq_single n fun m hmn ↦ indicator_of_notMem
-      (Set.disjoint_left.mp (hDdisj hmn.symm) hxn) _).trans (indicator_of_mem hxn _)
-  have hψ_bound : ∀ᵐ x ∂μ, |ψ x| ≤ ‖φ‖ := by
-    have hD_ae : ∀ n, ∀ᵐ x ∂μ.restrict (D n), |ψ x| ≤ ‖φ‖ := fun n ↦ by
-      have := hDfin n
-      have hnorm : ‖g_loc n‖ ≤ ‖φ‖ := by
-        dsimp only [g_loc]
-        rw [LinearIsometryEquiv.norm_map]
-        exact (ContinuousLinearMap.opNorm_comp_le φ _).trans
-          (mul_le_of_le_one_right (norm_nonneg _)
-            ((restrictToFullL1 μ (hDm n)).toContinuousLinearMap.opNorm_le_bound zero_le_one
-              fun f ↦ by simp))
-      have hbound_g : ∀ᵐ x ∂μ.restrict (D n), |g_loc n x| ≤ ‖φ‖ := by
-        filter_upwards [Lp.ae_norm_le_norm_top (g_loc n)] with x hx
-        exact (Real.norm_eq_abs (g_loc n x) ▸ hx).trans hnorm
-      filter_upwards [ae_restrict_mem (hDm n), hh_ae n, hbound_g] with x hxn h1 h2
-      rwa [hψ_eq_on n x hxn, ← h1]
-    rw [ae_iff]
-    have hsub : {x | ¬ |ψ x| ≤ ‖φ‖} ⊆ ⋃ n, ({x | ¬ |ψ x| ≤ ‖φ‖} ∩ D n) := fun x hx ↦ by
-      obtain ⟨n, hxn⟩ := mem_iUnion.mp (hDuniv ▸ mem_univ x)
-      exact mem_iUnion.mpr ⟨n, hx, hxn⟩
-    refine measure_mono_null hsub (measure_iUnion_null fun n ↦ ?_)
-    rw [← Measure.restrict_apply' (hDm n)]
-    exact ae_iff.mp (hD_ae n)
-  have hψ_mem : MemLp ψ ∞ μ := memLp_top_of_bound hψ_sm.aestronglyMeasurable ‖φ‖ hψ_bound
-  let g : Lp ℝ ∞ μ := hψ_mem.toLp ψ
-  refine ⟨g, ContinuousLinearMap.ext fun f ↦ ?_⟩
-  induction f using Lp.induction ENNReal.one_ne_top with
-  | @indicatorConst c s hs hμs =>
-    have hμs_ne : μ s ≠ ⊤ := hμs.ne
-    have hD_fin : ∀ k, μ (s ∩ D k) ≠ ∞ := fun k ↦
-      ne_top_of_le_ne_top hμs_ne (measure_mono inter_subset_left)
-    have hD_fin' : ∀ k, (μ.restrict (D k)) (s ∩ D k) ≠ ∞ := fun k ↦ by
-      rw [Measure.restrict_apply' (hDm k), inter_assoc, inter_self]; exact hD_fin k
-    have hrhs_eq : ∀ k : ℕ,
-        restrictToFullL1 μ (hDm k) (indicatorConstLp 1 (hs.inter (hDm k)) (hD_fin' k) c) =
-          indicatorConstLp 1 (hs.inter (hDm k)) (hD_fin k) c := fun k ↦ Lp.ext <| by
-      filter_upwards [coeFn_restrictToFullL1 (hDm k) _,
-        (ae_restrict_iff' (hDm k)).mp
-          (indicatorConstLp_coeFn (μ := μ.restrict (D k)) (p := 1)
-            (hs := hs.inter (hDm k)) (hμs := hD_fin' k) (c := c)),
-        indicatorConstLp_coeFn (μ := μ) (p := 1) (hs := hs.inter (hDm k))
-          (hμs := hD_fin k) (c := c)] with x h1 h2 h3
-      rw [h1, h3]
-      by_cases hxk : x ∈ D k
-      · rw [indicator_of_mem hxk, h2 hxk]
-      · simp [hxk]
-    let part (N : ℕ) : Lp ℝ 1 μ :=
-      ∑ k ∈ Finset.range N, restrictToFullL1 μ (hDm k)
-        (indicatorConstLp 1 (hs.inter (hDm k)) (hD_fin' k) c)
-    let U : ℕ → Set α := fun N ↦ s \ ⋃ k ∈ Finset.range N, D k
-    have hU_meas : ∀ N, MeasurableSet (U N) := fun N ↦
-      hs.diff (Finset.measurableSet_biUnion _ fun k _ ↦ hDm k)
-    have hU_fin : ∀ N, μ (U N) ≠ ⊤ := fun N ↦
-      ne_top_of_le_ne_top hμs_ne (measure_mono sdiff_subset)
-    have hU_anti : Antitone U := fun m n hmn ↦
-      sdiff_subset_sdiff_right (biUnion_subset_biUnion_left (Finset.range_mono hmn))
-    have hU_inter : (⋂ N, U N) = ∅ := by
-      ext x
-      simp only [mem_iInter, Set.mem_sdiff, mem_iUnion, Finset.mem_range, not_exists, not_and,
-        mem_empty_iff_false, iff_false, not_forall, not_not, U]
-      obtain ⟨k, hxk⟩ := mem_iUnion.mp (hDuniv ▸ mem_univ x)
-      exact ⟨k + 1, fun _ ↦ ⟨k, Nat.lt_succ_self k, hxk⟩⟩
-    have hU_tendsto : Tendsto (fun N ↦ μ (U N)) atTop (𝓝 0) := by
-      simpa only [Function.comp_def, hU_inter, measure_empty] using
-        tendsto_measure_iInter_atTop (fun N ↦ (hU_meas N).nullMeasurableSet)
-          hU_anti ⟨0, hU_fin 0⟩
-    have hpart_diff : ∀ N,
-        indicatorConstLp 1 hs hμs_ne c - part N = indicatorConstLp 1 (hU_meas N) (hU_fin N) c := by
-      intro N
-      refine Lp.ext ?_
-      have hsum_ae : (part N : α → ℝ) =ᵐ[μ]
-          fun x ↦ ∑ k ∈ Finset.range N, (s ∩ D k).indicator (fun _ ↦ c) x := by
-        have hfin_ae : ∀ k ∈ Finset.range N,
-            (restrictToFullL1 μ (hDm k) (indicatorConstLp 1 (hs.inter (hDm k)) (hD_fin' k) c) :
-              α → ℝ) =ᵐ[μ] (s ∩ D k).indicator (fun _ ↦ c) := fun k _ ↦ by
-          rw [hrhs_eq k]; exact indicatorConstLp_coeFn
-        exact (Lp.coeFn_finsetSum (Finset.range N) _).trans
-          (ae_iff.mpr <| by
-            have := (ae_ball_iff (Finset.range N).countable_toSet).mpr hfin_ae
-            exact ae_iff.mp (this.mono fun x hx ↦ by
-              simp only [Finset.sum_apply]
-              exact Finset.sum_congr rfl fun k hk ↦ hx k hk))
-      filter_upwards [Lp.coeFn_sub (indicatorConstLp 1 hs hμs_ne c) (part N),
-        indicatorConstLp_coeFn (μ := μ) (p := 1) (hs := hs) (hμs := hμs_ne) (c := c),
-        hsum_ae,
-        indicatorConstLp_coeFn (μ := μ) (p := 1) (hs := hU_meas N) (hμs := hU_fin N) (c := c)]
-        with x hsub h1 h2 h3
-      rw [hsub, Pi.sub_apply, h1, h2, h3]
-      by_cases hxs : x ∈ s
-      · by_cases hxU : ∃ k ∈ Finset.range N, x ∈ D k
-        · obtain ⟨k₀, hk₀, hxk₀⟩ := hxU
-          have hxnotU : x ∉ U N := fun ⟨_, h⟩ ↦ h (mem_iUnion₂.mpr ⟨k₀, hk₀, hxk₀⟩)
-          rw [indicator_of_mem hxs, indicator_of_notMem hxnotU, sub_eq_zero,
-            Finset.sum_eq_single k₀
-              (fun k _ hne ↦ by simp [Set.disjoint_left.mp (hDdisj hne.symm) hxk₀])
-              (fun h ↦ (h hk₀).elim),
-            indicator_of_mem (s := s ∩ D k₀) ⟨hxs, hxk₀⟩]
-        · have hxU' : x ∈ U N :=
-            ⟨hxs, by simpa only [mem_iUnion, Finset.mem_range, not_exists, not_and] using hxU⟩
-          rw [indicator_of_mem hxs, indicator_of_mem hxU',
-            Finset.sum_eq_zero fun k hk ↦ by
-              simp [show ¬(x ∈ s ∧ x ∈ D k) from fun h ↦ hxU ⟨k, hk, h.2⟩],
-            sub_zero]
-      · simp [hxs, U]
-    have hpart_lim : Tendsto part atTop (𝓝 (indicatorConstLp 1 hs hμs_ne c)) := by
-      rw [tendsto_iff_norm_sub_tendsto_zero]
-      have hreal : Tendsto (fun N ↦ (μ (U N)).toReal * ‖c‖) atTop (𝓝 0) := by
-        simpa using ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hU_tendsto).mul_const ‖c‖
-      refine hreal.congr' (Eventually.of_forall fun N ↦ ?_)
-      dsimp only
-      rw [norm_sub_rev, hpart_diff N, norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top,
-        ENNReal.toReal_one, div_one, Real.rpow_one, Measure.real_def, mul_comm]
-    have hφ_lim :
-        Tendsto (fun N ↦ φ (part N)) atTop (𝓝 (φ (indicatorConstLp 1 hs hμs_ne c))) :=
-      φ.continuous.continuousAt.tendsto.comp hpart_lim
-    have hφ_part_eq : ∀ N, φ (part N) = (∫ x in s ∩ ⋃ k ∈ Finset.range N, D k, ψ x ∂μ) * c := by
-      intro N
-      have heq_k : ∀ k : ℕ,
-          φ (restrictToFullL1 μ (hDm k) (indicatorConstLp 1 (hs.inter (hDm k)) (hD_fin' k) c)) =
-            (∫ x in s ∩ D k, ψ x ∂μ) * c := fun k ↦ by
-        have := hDfin k
-        have hdual : φ (restrictToFullL1 μ (hDm k)
-            (indicatorConstLp 1 (hs.inter (hDm k)) (hD_fin' k) c)) =
-            (∫ x in s ∩ D k, g_loc k x ∂μ.restrict (D k)) * c := by
-          change (φ.comp (restrictToFullL1 μ (hDm k)).toContinuousLinearMap) _ = _
-          rw [← Lp.toDual_dualOneEquiv_symm
-            (φ.comp (restrictToFullL1 μ (hDm k)).toContinuousLinearMap),
-            Lp.toDual_indicatorConstLp]
-        rw [hdual]; congr 1
-        rw [Measure.restrict_restrict (hs.inter (hDm k)), inter_assoc, inter_self]
-        refine setIntegral_congr_ae (hs.inter (hDm k)) ?_
-        filter_upwards [(ae_restrict_iff' (hDm k)).mp (hh_ae k)] with x hgx hx
-        rw [hψ_eq_on k x hx.2, ← hgx hx.2]
-      simp_rw [part, map_sum, heq_k, ← Finset.sum_mul]
-      congr 1
-      have hdisj : (Finset.range N : Set ℕ).PairwiseDisjoint (fun k ↦ s ∩ D k) :=
-        fun _ _ _ _ hne ↦ (hDdisj hne).mono inter_subset_right inter_subset_right
-      rw [← integral_biUnion_finset (Finset.range N) (fun k _ ↦ hs.inter (hDm k)) hdisj,
-        inter_iUnion₂]
-      intro k _
-      have : IsFiniteMeasure (μ.restrict (s ∩ D k)) := ⟨by
-        rw [Measure.restrict_apply_univ]
-        exact (hD_fin k).lt_top⟩
-      exact (hψ_mem.mono_measure Measure.restrict_le_self).integrable le_top
-    have hint_s : IntegrableOn ψ s μ := by
-      have : IsFiniteMeasure (μ.restrict s) := ⟨by rw [Measure.restrict_apply_univ]; exact hμs⟩
-      exact (hψ_mem.mono_measure Measure.restrict_le_self).integrable le_top
-    have hψ_lim : Tendsto (fun N ↦ (∫ x in s ∩ ⋃ k ∈ Finset.range N, D k, ψ x ∂μ) * c)
-        atTop (𝓝 ((∫ x in s, ψ x ∂μ) * c)) := by
-      refine Tendsto.mul_const c ?_
-      rw [tendsto_iff_norm_sub_tendsto_zero]
-      have hbound : ∀ N,
-          ‖∫ x in s ∩ ⋃ k ∈ Finset.range N, D k, ψ x ∂μ - ∫ x in s, ψ x ∂μ‖ ≤
-            (μ (U N)).toReal * ‖φ‖ := fun N ↦ by
-        have hU_sub : U N ⊆ s := sdiff_subset
-        have hinter_sub : (s ∩ ⋃ k ∈ Finset.range N, D k) ⊆ s := inter_subset_left
-        have hdisj_union : (s ∩ ⋃ k ∈ Finset.range N, D k) ∪ U N = s := by
-          ext x
-          simp only [mem_union, mem_inter_iff, Set.mem_sdiff, mem_iUnion, Finset.mem_range,
-            exists_prop, U]
-          by_cases h1 : x ∈ s <;> by_cases h2 : ∃ i < N, x ∈ D i <;> simp [h1, h2]
-        have hdisj_s : Disjoint (s ∩ ⋃ k ∈ Finset.range N, D k) (U N) :=
-          disjoint_left.mpr fun _ ⟨_, hx1⟩ ⟨_, hx2⟩ ↦ hx2 hx1
-        have hsplit := setIntegral_union hdisj_s (hU_meas N)
-          (hint_s.mono_set hinter_sub) (hint_s.mono_set hU_sub)
-        rw [hdisj_union] at hsplit
-        rw [hsplit, sub_add_cancel_left, Real.norm_eq_abs, abs_neg, ← Real.norm_eq_abs]
-        refine (norm_setIntegral_le_of_norm_le_const_ae (C := ‖φ‖) (hU_fin N).lt_top ?_).trans_eq
-          (by simp [Measure.real_def, mul_comm])
-        filter_upwards [ae_restrict_of_ae hψ_bound] with x hx
-        simpa [Real.norm_eq_abs] using hx
-      refine squeeze_zero (fun _ ↦ norm_nonneg _) hbound ?_
-      simpa using ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hU_tendsto).mul_const ‖φ‖
-    have hdual_eq :
-        Lp.toDual ℝ μ ∞ 1 g (indicatorConstLp 1 hs hμs_ne c) = (∫ x in s, ψ x ∂μ) * c := by
-      rw [Lp.toDual_indicatorConstLp]
-      congr 1
-      refine setIntegral_congr_ae hs ?_
-      filter_upwards [hψ_mem.coeFn_toLp] with x hx _
-      exact hx
-    have hφ_lim' : Tendsto (fun N ↦ (∫ x in s ∩ ⋃ k ∈ Finset.range N, D k, ψ x ∂μ) * c)
-        atTop (𝓝 (φ (indicatorConstLp 1 hs hμs_ne c))) :=
-      hφ_lim.congr hφ_part_eq
-    simp_rw [Lp.simpleFunc.coe_indicatorConst]
-    rw [hdual_eq]
-    exact tendsto_nhds_unique hψ_lim hφ_lim'
-  | add _ _ _ hf hg => rw [map_add, map_add, hf, hg]
-  | isClosed => exact isClosed_eq (ContinuousLinearMap.continuous _) φ.continuous
-
-end SigmaFiniteDual
+/-! ### 1. Convolution duality -/
 
 section ConvolutionDuality
 
@@ -738,9 +459,11 @@ theorem exists_compact_reiter_of_amenable {K : Set G} (hK : IsCompact K) {ε : �
         ext s; simp [inc, Finset.sum_apply, Pi.single_apply]
       conv_lhs => rw [hξ, map_sum]
     let ψ : S → Lp ℝ ∞ μ := fun s ↦
-      Classical.choose (Lp.exists_toDual_eq_of_sigmaFinite (Λ.comp (inc s)))
+      Classical.choose (Lp.toDual_surjective (𝕜 := ℝ) (μ := μ) (p := ∞) (q := 1)
+        ENNReal.one_ne_top (Λ.comp (inc s)))
     have hψ_spec : ∀ s : S, Lp.toDual ℝ μ ∞ 1 (ψ s) = Λ.comp (inc s) := fun s ↦
-      Classical.choose_spec (Lp.exists_toDual_eq_of_sigmaFinite (Λ.comp (inc s)))
+      Classical.choose_spec (Lp.toDual_surjective (𝕜 := ℝ) (μ := μ) (p := ∞) (q := 1)
+        ENNReal.one_ne_top (Λ.comp (inc s)))
     let J := Lp.modularInversion (E := ℝ) μ 1 ℝ
     let Ψ : UCB G := ∑ s : S,
       (Lp.convolutionUCB (J (Lp.leftTranslation μ 1 ℝ (s : G) u)) (ψ s) -

@@ -54,6 +54,12 @@ axioms:
   `Dynamics.dimH_meromorphicEventuallyLargeSet_eq_two_of_differentiable`
 * `Dynamics.dimH_meromorphicEscapingSet_exp`,
   `Dynamics.dimH_meromorphicEventuallyLargeSet_exp`
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

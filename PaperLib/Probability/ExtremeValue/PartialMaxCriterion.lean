@@ -55,6 +55,11 @@ variables (`ProbabilityTheory.IsIIDSample`):
 - `ProbabilityTheory.measure_limsup_prefixSupMax_le_log_expMeasure_eq_one`,
   `ProbabilityTheory.measure_limsup_prefixSupMax_le_half_log_expMeasure_eq_zero`,
   `ProbabilityTheory.measureReal_limsup_prefixSupMax_comonotonic_expMeasure_eq`.
+
+## References
+
+* Kateryna Akbash, Ivan Matsak, *On asymptotic behavior of almost surely extreme values of
+  independent random variables*, arXiv:2503.20487 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -423,7 +428,7 @@ theorem measure_limsup_prefixSupMax_le_eq_one_of_frequently_mul_le {Ω : Type*}
     calc Real.exp (-2 * K)
         ≤ Real.exp (-2 * ((n : ℝ) * ν.real (Set.Ioi (u n)))) := Real.exp_le_exp.mpr (by linarith)
       _ = (Real.exp (-2 * ν.real (Set.Ioi (u n)))) ^ n := by
-          rw [← Real.exp_nat_mul]; exact congrArg Real.exp (by ring)
+          rw [← Real.exp_natCast_mul]; exact congrArg Real.exp (by ring)
       _ ≤ (1 - ν.real (Set.Ioi (u n))) ^ n :=
           pow_le_pow_left₀ (Real.exp_nonneg _)
             (exp_neg_two_mul_le_one_sub measureReal_nonneg hp_half) n
@@ -551,7 +556,7 @@ theorem tendsto_measureReal_Ioi_zero_of_monotoneOn_of_not_summable {ν : Measure
     measureReal_mono (Set.subset_univ _) (measure_ne_top ν _)
   have hexp_le :
       Real.exp (-((n + 1 : ℝ) * ν.real (Set.Ioi (u (n + 1))))) ≤ (Real.exp (-ε)) ^ (n + 1) := by
-    rw [← Real.exp_nat_mul]; refine Real.exp_le_exp.mpr ?_
+    rw [← Real.exp_natCast_mul]; refine Real.exp_le_exp.mpr ?_
     have hmul : ((n + 1 : ℕ) : ℝ) * ε ≤ (n + 1 : ℝ) * ν.real (Set.Ioi (u (n + 1))) := by
       push_cast; exact mul_le_mul_of_nonneg_left hε_le (by positivity)
     push_cast at hmul ⊢; linarith
@@ -813,7 +818,7 @@ private lemma sum_dyadic_shells_le {p : ℕ → ℝ} {k : ℕ → ℕ}
         _ = Real.exp (-(sh r₀ : ℝ)) * Real.exp (-(((r - r₁ : ℕ) : ℝ) / 4)) := by
             rw [← Real.exp_add]; exact congrArg Real.exp (by ring)
         _ = (Real.exp (-1)) ^ (sh r₀) * (Real.exp (-1 / 4)) ^ (r - r₁) := by
-            rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]
+            rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
             exact congrArg₂ (· * ·) (congrArg Real.exp (by ring)) (congrArg Real.exp (by ring))
     calc ∑ r ∈ F, Real.exp (-((k r : ℝ) * (p (k r) - p (k s))))
         ≤ ∑ r ∈ F, (Real.exp (-1)) ^ (sh r₀) * (Real.exp (-1 / 4)) ^ (r - r₁) :=
@@ -943,7 +948,7 @@ theorem measure_limsup_prefixSupMax_le_eq_one_of_tendsto_of_not_summable {Ω : T
               _ ≤ Real.exp (-((k (r + 1) : ℝ) * p (k (r + 1))) -
                     2 * (k (r + 1) : ℝ) * p (k (r + 1)) ^ 2) := Real.exp_le_exp.mpr (by linarith)
               _ = (Real.exp (-p (k (r + 1)) - 2 * p (k (r + 1)) ^ 2)) ^ (k (r + 1)) := by
-                    rw [← Real.exp_nat_mul]; exact congrArg Real.exp (by ring)
+                    rw [← Real.exp_natCast_mul]; exact congrArg Real.exp (by ring)
               _ ≤ (1 - p (k (r + 1))) ^ (k (r + 1)) :=
                     pow_le_pow_left₀ (Real.exp_nonneg _)
                       (exp_neg_sub_two_mul_sq_le_one_sub hp_half) (k (r + 1))
@@ -1060,7 +1065,7 @@ theorem measure_limsup_prefixSupMax_le_eq_one_of_tendsto_of_not_summable {Ω : T
             calc Real.exp (-2)
                 ≤ Real.exp (-2 * ((k r : ℝ) * p (k s))) := Real.exp_le_exp.mpr (by linarith)
               _ = (Real.exp (-2 * p (k s))) ^ (k r) := by
-                    rw [← Real.exp_nat_mul]; exact congrArg Real.exp (by ring)
+                    rw [← Real.exp_natCast_mul]; exact congrArg Real.exp (by ring)
               _ ≤ (1 - p (k s)) ^ (k r) := pow_le_pow_left₀ (Real.exp_nonneg _)
                     (exp_neg_two_mul_le_one_sub (hp_nn _) hps_half) (k r)
           have hprod_As : (1 - p (k s)) ^ (k r) * (1 - p (k s)) ^ (k s - k r) = μ.real (A s) := by
@@ -1097,7 +1102,7 @@ theorem measure_limsup_prefixSupMax_le_eq_one_of_tendsto_of_not_summable {Ω : T
                     pow_le_pow_left₀ (sub_nonneg.mpr (hp_le1 _))
                       (Real.one_sub_le_exp_neg (p (k s))) (k s - k r)
                 _ = Real.exp (-(((k s - k r : ℕ) : ℝ) * p (k s))) := by
-                    rw [← Real.exp_nat_mul]; exact congrArg Real.exp (by ring)
+                    rw [← Real.exp_natCast_mul]; exact congrArg Real.exp (by ring)
                 _ ≤ Real.exp (-(((s - r : ℕ) : ℝ) / 2)) :=
                     Real.exp_le_exp.mpr (by linarith [hsum_lo.trans hsum_hi])
             simp only [hc2, ↓reduceIte]; linarith
@@ -1115,7 +1120,7 @@ theorem measure_limsup_prefixSupMax_le_eq_one_of_tendsto_of_not_summable {Ω : T
                 _ = ((1 - p (k s)) ^ (k r) * (1 - p (k s)) ^ (k s - k r)) *
                       (Real.exp (-(p (k r) - p (k s)))) ^ (k r) := by rw [mul_pow]; ring
                 _ = (1 - p (k s)) ^ (k s) * Real.exp (-((k r : ℝ) * (p (k r) - p (k s)))) := by
-                    rw [← pow_add, Nat.add_sub_of_le hkr_le_ks, ← Real.exp_nat_mul]
+                    rw [← pow_add, Nat.add_sub_of_le hkr_le_ks, ← Real.exp_natCast_mul]
                     exact congrArg₂ (· * ·) rfl (congrArg Real.exp (by ring))
             simp only [hc1, hc2', and_self, ↓reduceIte]; linarith
     have hsum1 : ∑ s ∈ Finset.range R, ∑ r ∈ Finset.range s,
@@ -1141,7 +1146,7 @@ theorem measure_limsup_prefixSupMax_le_eq_one_of_tendsto_of_not_summable {Ω : T
             refine Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun r _ ↦ ?_
             split_ifs
             · refine le_of_eq (congrArg (μ.real (A r) * ·) ?_)
-              rw [← Real.exp_nat_mul]; exact congrArg Real.exp (by ring)
+              rw [← Real.exp_natCast_mul]; exact congrArg Real.exp (by ring)
             · positivity
         _ ≤ ∑ r ∈ Finset.range R, μ.real (A r) * C₂ := Finset.sum_le_sum fun r _ ↦ by
             rw [← Finset.mul_sum]; refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
@@ -1387,7 +1392,7 @@ theorem measure_limsup_prefixSupMax_le_half_log_expMeasure_eq_zero :
       have h3 : (1 + t / 4) ^ 4 ≤ (Real.exp (t / 4)) ^ 4 :=
         pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (t / 4)]) 4
       have h4 : (Real.exp (t / 4)) ^ 4 = Real.exp t := by
-        rw [← Real.exp_nat_mul]; exact congrArg Real.exp (by ring)
+        rw [← Real.exp_natCast_mul]; exact congrArg Real.exp (by ring)
       linarith
     have hexp_neg : Real.exp (-t) ≤ 256 * (1 / ((n + 1 : ℕ) : ℝ) ^ 2) := by
       rw [Real.exp_neg]

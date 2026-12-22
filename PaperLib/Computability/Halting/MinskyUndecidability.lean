@@ -29,6 +29,11 @@ decidable nontrivial examples for deterministic two-register Minsky machines
   `Minsky.Machine.exists_decidable_reachable_nontrivial`, `Minsky.loopMachine_halts_iff`,
   `Minsky.computablePred_loopMachine_halts`, `Minsky.Machine.exists_decidable_halts_nontrivial`:
   decidable nontrivial examples on `Fin 2`.
+
+## References
+
+* Qian Chen, Tenyo Takahashi, *Most Properties are Undecidable for Transitive Tense Logics*,
+  arXiv:2606.31863 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -40,10 +45,10 @@ namespace Minsky
 /-- Prime-power encoding of a register vector supported only at counter `0` with value `e`
 equals `2 ^ e`. -/
 theorem encodeRegs_single_zero {k : ℕ} (hk : 1 ≤ k) (e : ℕ) :
-    encodeRegs (fun i : Fin k ↦ if i.1 = 0 then e else 0) = 2 ^ e := by
+    encodeRegs (fun i : Fin k ↦ if i.val = 0 then e else 0) = 2 ^ e := by
   rw [encodeRegs_def, Finset.prod_eq_single ⟨0, hk⟩
     (fun i _ hi ↦ by
-      have hi0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h)
+      have hi0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h)
       simp [hi0])
     (fun h ↦ absurd (Finset.mem_univ _) h)]
   simp [Nat.nth_prime_zero_eq_two]
@@ -232,8 +237,8 @@ private theorem natPrimrec_diagHit : Nat.Primrec diagHit := by
 private abbrev progStates {k m : ℕ} (_ : CounterProgram k (Fin m)) : ℕ := m
 
 private abbrev DiagSpec {kf mf : ℕ} (P_diag : CounterProgram kf (Fin mf)) : Prop :=
-  ∀ x, P_diag.toMachine.Reachable ⟨P_diag.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-    ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then diagHit x else 0⟩
+  ∀ x, P_diag.toMachine.Reachable ⟨P_diag.entry, fun i ↦ if i.val = 0 then x else 0⟩
+    ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then diagHit x else 0⟩
 
 private theorem reach_of_regs_eq {k : ℕ} {S : Type*} {M : CounterMachine k S}
     {s₀ s₁ : S} {r₀ r₁ r₂ : Fin k → ℕ}
@@ -280,73 +285,73 @@ private theorem castLE_injective {m n : ℕ} (h : m ≤ n) : Function.Injective 
   fun _ _ hab ↦ Fin.ext (by simpa using congrArg Fin.val hab)
 
 private def callRegMap {K kf : ℕ} (hK : 12 + kf ≤ K) (arg dst : Fin 12) (i : Fin kf) : Fin K :=
-  if _ : i.1 = 0 then ⟨arg.1, by omega⟩
-  else if _ : i.1 = 1 then ⟨dst.1, by omega⟩
-  else ⟨12 + (i.1 - 2), by omega⟩
+  if _ : i.val = 0 then ⟨arg.val, by omega⟩
+  else if _ : i.val = 1 then ⟨dst.val, by omega⟩
+  else ⟨12 + (i.val - 2), by omega⟩
 
 private theorem callRegMap_val {K kf : ℕ} (hK : 12 + kf ≤ K) (arg dst : Fin 12) (i : Fin kf) :
-    (callRegMap hK arg dst i).1 =
-      if i.1 = 0 then arg.1 else if i.1 = 1 then dst.1 else 12 + (i.1 - 2) := by
+    (callRegMap hK arg dst i).val =
+      if i.val = 0 then arg.val else if i.val = 1 then dst.val else 12 + (i.val - 2) := by
   dsimp only [callRegMap]; split_ifs <;> rfl
 
 private theorem callRegMap_ge {K kf : ℕ} (hK : 12 + kf ≤ K) (arg dst : Fin 12) (i : Fin kf)
-    (hi : 2 ≤ i.1) : (callRegMap hK arg dst i).1 = 12 + (i.1 - 2) := by
+    (hi : 2 ≤ i.val) : (callRegMap hK arg dst i).val = 12 + (i.val - 2) := by
   rw [callRegMap_val, ite_eq_right_iff.mpr (by omega), ite_eq_right_iff.mpr (by omega)]
 
 private theorem callRegMap_inj {K kf : ℕ} (hK : 12 + kf ≤ K) {arg dst : Fin 12}
     (hne : arg ≠ dst) : Function.Injective (callRegMap hK arg dst) := fun i j h ↦ by
-  have ha := arg.2; have hd := dst.2
-  have hne' : arg.1 ≠ dst.1 := fun heq ↦ hne (Fin.ext heq)
+  have ha := arg.isLt; have hd := dst.isLt
+  have hne' : arg.val ≠ dst.val := fun heq ↦ hne (Fin.ext heq)
   have hv := congrArg Fin.val h; rw [callRegMap_val, callRegMap_val] at hv
   split_ifs at hv <;> exact Fin.ext (by omega)
 
 private theorem callRegMap_reachable {K kf mf : ℕ} (hK : 12 + kf ≤ K) (hk2 : 2 ≤ kf)
     {arg dst : Fin 12} (hne : arg ≠ dst) {P : CounterProgram kf (Fin mf)} {f : ℕ → ℕ}
-    (hP : ∀ x, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.1 = 0 then x else 0⟩
-      ⟨none, fun i ↦ if i.1 = 0 then x else if i.1 = 1 then f x else 0⟩)
-    {R : Fin K → ℕ} (hd0 : R ⟨dst.1, by omega⟩ = 0)
-    (hhi : ∀ j : Fin K, 12 ≤ j.1 → R j = 0) :
+    (hP : ∀ x, P.toMachine.Reachable ⟨P.entry, fun i ↦ if i.val = 0 then x else 0⟩
+      ⟨none, fun i ↦ if i.val = 0 then x else if i.val = 1 then f x else 0⟩)
+    {R : Fin K → ℕ} (hd0 : R ⟨dst.val, by omega⟩ = 0)
+    (hhi : ∀ j : Fin K, 12 ≤ j.val → R j = 0) :
     (P.mapRegs (callRegMap hK arg dst)).toMachine.Reachable
       ⟨(P.mapRegs (callRegMap hK arg dst)).entry, R⟩
-      ⟨none, Function.update R ⟨dst.1, by omega⟩ (f (R ⟨arg.1, by omega⟩))⟩ := by
+      ⟨none, Function.update R ⟨dst.val, by omega⟩ (f (R ⟨arg.val, by omega⟩))⟩ := by
   have hcomp : R ∘ callRegMap hK arg dst =
-      fun i ↦ if i.1 = 0 then R ⟨arg.1, by omega⟩ else 0 := by
+      fun i ↦ if i.val = 0 then R ⟨arg.val, by omega⟩ else 0 := by
     ext i; dsimp only [Function.comp_apply, callRegMap]
-    split_ifs <;> [rfl; exact hd0; exact hhi ⟨12 + (i.1 - 2), by omega⟩ (by dsimp; omega)]
+    split_ifs <;> [rfl; exact hd0; exact hhi ⟨12 + (i.val - 2), by omega⟩ (by dsimp; omega)]
   obtain ⟨out', ho1, ho2, hr⟩ := CounterProgram.mapRegs_reachable (callRegMap_inj hK hne)
-    (R := R) (hcomp ▸ hP (R ⟨arg.1, by omega⟩))
-  rwa [show out' = Function.update R ⟨dst.1, by omega⟩ (f (R ⟨arg.1, by omega⟩)) by
+    (R := R) (hcomp ▸ hP (R ⟨arg.val, by omega⟩))
+  rwa [show out' = Function.update R ⟨dst.val, by omega⟩ (f (R ⟨arg.val, by omega⟩)) by
     ext j
-    by_cases hj0 : j.1 = arg.1
+    by_cases hj0 : j.val = arg.val
     · have hjc : j = callRegMap hK arg dst ⟨0, by omega⟩ := Fin.ext (by simp [callRegMap, hj0])
       rw [hjc, ho1]
-      have hneq : callRegMap hK arg dst ⟨0, by omega⟩ ≠ ⟨dst.1, by omega⟩ := fun heq ↦
+      have hneq : callRegMap hK arg dst ⟨0, by omega⟩ ≠ ⟨dst.val, by omega⟩ := fun heq ↦
         hne (Fin.ext (by simpa [callRegMap] using congrArg Fin.val heq))
       rw [Function.update_of_ne hneq]; simp [callRegMap]
-    · by_cases hj1 : j.1 = dst.1
+    · by_cases hj1 : j.val = dst.val
       · have hjc : j = callRegMap hK arg dst ⟨1, by omega⟩ := Fin.ext (by simp [callRegMap, hj1])
-        have heq : callRegMap hK arg dst ⟨1, by omega⟩ = ⟨dst.1, by omega⟩ :=
+        have heq : callRegMap hK arg dst ⟨1, by omega⟩ = ⟨dst.val, by omega⟩ :=
           Fin.ext (by simp [callRegMap])
         rw [hjc, ho1, heq, Function.update_self]; simp
-      · by_cases hj12 : j.1 < 12
+      · by_cases hj12 : j.val < 12
         · have hnot : ∀ i : Fin kf, callRegMap hK arg dst i ≠ j := fun i hi ↦ by
             have hv := congrArg Fin.val hi; rw [callRegMap_val] at hv
             split_ifs at hv <;> omega
           rw [ho2 j hnot, Function.update_of_ne (fun heq ↦ hj1 (congrArg Fin.val heq))]
-        · have hneq : j ≠ ⟨dst.1, by omega⟩ := fun heq ↦ by
-            have hv := congrArg Fin.val heq; have hd := dst.2; dsimp at hv; omega
+        · have hneq : j ≠ ⟨dst.val, by omega⟩ := fun heq ↦ by
+            have hv := congrArg Fin.val heq; have hd := dst.isLt; dsimp at hv; omega
           rw [Function.update_of_ne hneq, hhi j (by omega)]
-          by_cases hlt : j.1 - 12 + 2 < kf
-          · have hjc : j = callRegMap hK arg dst ⟨j.1 - 12 + 2, hlt⟩ :=
+          by_cases hlt : j.val - 12 + 2 < kf
+          · have hjc : j = callRegMap hK arg dst ⟨j.val - 12 + 2, hlt⟩ :=
               Fin.ext (by rw [callRegMap_ge hK arg dst _ (by dsimp; omega)]; dsimp; omega)
             rw [hjc, ho1]; simp
           · refine (ho2 j fun i hi ↦ ?_).trans (hhi j (by omega))
             have hv := congrArg Fin.val hi; rw [callRegMap_val] at hv
-            have ha := arg.2; have hd := dst.2; split_ifs at hv <;> omega] at hr
+            have ha := arg.isLt; have hd := dst.isLt; split_ifs at hv <;> omega] at hr
 
 private theorem mapRegs_pair_reachable {K : ℕ} (h12 : 12 ≤ K) {σ : Fin 8 → Fin 12}
     (hσ : Function.Injective σ) {R : Fin K → ℕ}
-    (hz : ∀ i : Fin 8, 2 ≤ i.1 → R (Fin.castLE h12 (σ i)) = 0) :
+    (hz : ∀ i : Fin 8, 2 ≤ i.val → R (Fin.castLE h12 (σ i)) = 0) :
     (CounterProgram.pairProg.mapRegs (Fin.castLE h12 ∘ σ)).toMachine.Reachable
       ⟨(CounterProgram.pairProg.mapRegs (Fin.castLE h12 ∘ σ)).entry, R⟩
       ⟨none, Function.update R (Fin.castLE h12 (σ 2))
@@ -369,7 +374,7 @@ private theorem mapRegs_pair_reachable {K : ℕ} (h12 : 12 ≤ K) {σ : Fin 8 �
 
 private theorem mapRegs_unpair_reachable {K : ℕ} (h12 : 12 ≤ K) {σ : Fin 11 → Fin 12}
     (hσ : Function.Injective σ) {R : Fin K → ℕ}
-    (hz : ∀ i : Fin 11, i.1 ≠ 0 → R (Fin.castLE h12 (σ i)) = 0) :
+    (hz : ∀ i : Fin 11, i.val ≠ 0 → R (Fin.castLE h12 (σ i)) = 0) :
     (CounterProgram.unpairProg.mapRegs (Fin.castLE h12 ∘ σ)).toMachine.Reachable
       ⟨(CounterProgram.unpairProg.mapRegs (Fin.castLE h12 ∘ σ)).entry, R⟩
       ⟨none, Function.update
@@ -520,23 +525,23 @@ private def dovetailMachine {kf mf : ℕ} (P_diag : CounterProgram kf (Fin mf)) 
     | .recoverSucc q =>
       some (((dtRecSucc kf).next q).map (resolveExit .recoverSucc .loopHead))
 
-private def rLoop (K z : ℕ) : Fin K → ℕ := fun i ↦ if i.1 = 4 then z else 0
+private def rLoop (K z : ℕ) : Fin K → ℕ := fun i ↦ if i.val = 4 then z else 0
 
 private def rLoopBranch (K z : ℕ) : Fin K → ℕ :=
-  fun i ↦ if i.1 = 4 then z else if i.1 = 8 then diagHit z else 0
+  fun i ↦ if i.val = 4 then z else if i.val = 8 then diagHit z else 0
 
-private def rVisit (K e : ℕ) : Fin K → ℕ := fun i ↦ if i.1 = 0 then e else 0
+private def rVisit (K e : ℕ) : Fin K → ℕ := fun i ↦ if i.val = 0 then e else 0
 
 private def rRecover (K e w' : ℕ) : Fin K → ℕ :=
-  fun i ↦ if i.1 = 5 then e else if i.1 = 6 then w' else 0
+  fun i ↦ if i.val = 5 then e else if i.val = 6 then w' else 0
 
 private def rRecBranch (K e w' : ℕ) : Fin K → ℕ :=
-  fun i ↦ if i.1 = 5 then e else if i.1 = 6 then w'
-    else if i.1 = 7 then Nat.pair e w' else if i.1 = 8 then diagHit (Nat.pair e w') else 0
+  fun i ↦ if i.val = 5 then e else if i.val = 6 then w'
+    else if i.val = 7 then Nat.pair e w' else if i.val = 8 then diagHit (Nat.pair e w') else 0
 
 private def rRecBranch0 (K e w' : ℕ) : Fin K → ℕ :=
-  fun i ↦ if i.1 = 5 then e else if i.1 = 6 then w'
-    else if i.1 = 7 then Nat.pair e w' else 0
+  fun i ↦ if i.val = 5 then e else if i.val = 6 then w'
+    else if i.val = 7 then Nat.pair e w' else 0
 
 private def cfgLoop (kf mf z : ℕ) : CounterConfig (12 + kf) (DtState kf mf) :=
   ⟨.loopHead, rLoop (12 + kf) z⟩
@@ -607,7 +612,7 @@ private theorem dtRecPre_reachable {kf mf : ℕ} (hkf : 2 ≤ kf)
     (fun j hj ↦ by
       dsimp only [rMid]
       rw [Function.update_of_ne (fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega)]
-      simp [rRecover, show j.1 ≠ 5 by omega, show j.1 ≠ 6 by omega])
+      simp [rRecover, show j.val ≠ 5 by omega, show j.val ≠ 6 by omega])
   refine CounterProgram.seq_reachable (reach_of_regs_eq h1 hrMid) (reach_of_regs_eq h2 ?_)
   have hr7 : rMid ⟨7, by omega⟩ = Nat.pair e w' := by simp [rMid]
   rw [hr7]
@@ -915,7 +920,7 @@ theorem Machine.exists_oneOneComplete_reachable :
       CounterMachine.embedConfig (12 + kf) n ((cfgVisit kf mf e).map eState) = f e := by
     rw [CounterMachine.embedConfig_def]
     simp only [CounterConfig.map_state, CounterConfig.map_regs, cfgVisit]
-    rw [show rVisit (12 + kf) e = fun i : Fin (12 + kf) ↦ if i.1 = 0 then e else 0 from rfl,
+    rw [show rVisit (12 + kf) e = fun i : Fin (12 + kf) ↦ if i.val = 0 then e else 0 from rfl,
       encodeRegs_single_zero (by omega) e]
   have hred :
       (· ∈ Nat.Partrec.diagonalHaltingSet) ≤₁ (fun c : Config (Fin q) ↦ M.Reachable c₀ c) :=
@@ -952,34 +957,34 @@ end ReachabilityReduction
 section HaltingReduction
 
 private noncomputable def compileHaltMulEmb {k n : ℕ} (s : Fin n) (r : Fin k) :
-    MulState (Nat.nth Nat.Prime r.1) → CompiledState k n
+    MulState (Nat.nth Nat.Prime r.val) → CompiledState k n
   | .loop => .entry s | .addRight j => .mulAdd s r j
   | .restoreLoop => .mulRestore s | .restoreInc => .mulRestoreInc s
 
 private noncomputable def compileHaltDivEmb {k n : ℕ} (s : Fin n) (r : Fin k) :
-    DivState (Nat.nth Nat.Prime r.1) → CompiledState k n
-  | .sub j => if j.1 = 0 then .entry s else .divSub s r j
+    DivState (Nat.nth Nat.Prime r.val) → CompiledState k n
+  | .sub j => if j.val = 0 then .entry s else .divSub s r j
   | .incQuo => .divIncQuo s | .movePos => .divMovePos s | .movePosInc => .divMovePosInc s
   | .addBack j => .divAddBack s r j | .restoreMul => .divRestoreMul s
   | .restoreAdd j => .divRestoreAdd s r j
 
 private noncomputable def haltMulFor {k n : ℕ} (s next : Fin n) (r : Fin k)
-    (q : MulState (Nat.nth Nat.Prime r.1)) : Option (Instruction (CompiledState k n)) :=
-  some (mulConst (Nat.nth Nat.Prime r.1) ((Nat.nth_mem_of_infinite
-    Nat.infinite_setOfPred_prime r.1).pos) (compileHaltMulEmb s r) (.entry next) q)
+    (q : MulState (Nat.nth Nat.Prime r.val)) : Option (Instruction (CompiledState k n)) :=
+  some (mulConst (Nat.nth Nat.Prime r.val) ((Nat.nth_mem_of_infinite
+    Nat.infinite_setOfPred_prime r.val).pos) (compileHaltMulEmb s r) (.entry next) q)
 
 private noncomputable def haltDivFor {k n : ℕ} (s p z : Fin n) (r : Fin k)
-    (q : DivState (Nat.nth Nat.Prime r.1)) : Option (Instruction (CompiledState k n)) :=
-  some (divBranchConst (Nat.nth Nat.Prime r.1) ((Nat.nth_mem_of_infinite
-    Nat.infinite_setOfPred_prime r.1).pos) (compileHaltDivEmb s r) (.entry p) (.entry z) q)
+    (q : DivState (Nat.nth Nat.Prime r.val)) : Option (Instruction (CompiledState k n)) :=
+  some (divBranchConst (Nat.nth Nat.Prime r.val) ((Nat.nth_mem_of_infinite
+    Nat.infinite_setOfPred_prime r.val).pos) (compileHaltDivEmb s r) (.entry p) (.entry z) q)
 
 private noncomputable def haltOnInc {k n : ℕ} (M : CounterMachine k (Fin n)) (s : Fin n)
-    (f : (r : Fin k) → Option (MulState (Nat.nth Nat.Prime r.1))) :
+    (f : (r : Fin k) → Option (MulState (Nat.nth Nat.Prime r.val))) :
     Option (Instruction (CompiledState k n)) :=
   match M.trans s with | some (.inc r next) => (f r).bind (haltMulFor s next r) | _ => none
 
 private noncomputable def haltOnDec {k n : ℕ} (M : CounterMachine k (Fin n)) (s : Fin n)
-    (f : (r : Fin k) → Option (DivState (Nat.nth Nat.Prime r.1))) :
+    (f : (r : Fin k) → Option (DivState (Nat.nth Nat.Prime r.val))) :
     Option (Instruction (CompiledState k n)) :=
   match M.trans s with | some (.dec r p z) => (f r).bind (haltDivFor s p z r) | _ => none
 
@@ -990,7 +995,7 @@ private noncomputable def compileHaltBase {k n : ℕ} (M : CounterMachine k (Fin
       | none => none
       | some (.inc r next) => haltMulFor s next r .loop
       | some (.dec r p z) => haltDivFor s p z r
-          (.sub ⟨0, (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime r.1).pos⟩)
+          (.sub ⟨0, (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime r.val).pos⟩)
     | .mulAdd s r j =>
       haltOnInc M s fun r' ↦ if h : r = r' then some (.addRight (h ▸ j)) else none
     | .mulRestore s => haltOnInc M s fun _ ↦ some .restoreLoop
@@ -1011,23 +1016,23 @@ private theorem compileHaltBase_trans_entry_none {k n : ℕ} {M : CounterMachine
 
 private theorem compileHaltBase_trans_mulEmb {k n : ℕ} {M : CounterMachine k (Fin n)}
     {s next : Fin n} {r : Fin k} (h : M.trans s = some (.inc r next))
-    (q : MulState (Nat.nth Nat.Prime r.1)) :
+    (q : MulState (Nat.nth Nat.Prime r.val)) :
     (compileHaltBase M).trans (compileHaltMulEmb s r q) = some
-      (mulConst (Nat.nth Nat.Prime r.1) ((Nat.nth_mem_of_infinite
-        Nat.infinite_setOfPred_prime r.1).pos) (compileHaltMulEmb s r) (.entry next) q) := by
+      (mulConst (Nat.nth Nat.Prime r.val) ((Nat.nth_mem_of_infinite
+        Nat.infinite_setOfPred_prime r.val).pos) (compileHaltMulEmb s r) (.entry next) q) := by
   cases q <;> simp [compileHaltBase, compileHaltMulEmb, haltOnInc, haltMulFor, h]
 
 private theorem compileHaltBase_trans_divEmb {k n : ℕ} {M : CounterMachine k (Fin n)}
     {s posNext zeroNext : Fin n} {r : Fin k} (h : M.trans s = some (.dec r posNext zeroNext))
-    (q : DivState (Nat.nth Nat.Prime r.1)) :
+    (q : DivState (Nat.nth Nat.Prime r.val)) :
     (compileHaltBase M).trans (compileHaltDivEmb s r q) = some
-      (divBranchConst (Nat.nth Nat.Prime r.1) ((Nat.nth_mem_of_infinite
-        Nat.infinite_setOfPred_prime r.1).pos) (compileHaltDivEmb s r)
+      (divBranchConst (Nat.nth Nat.Prime r.val) ((Nat.nth_mem_of_infinite
+        Nat.infinite_setOfPred_prime r.val).pos) (compileHaltDivEmb s r)
         (.entry posNext) (.entry zeroNext) q) := by
   cases q <;> first
     | (dsimp [compileHaltDivEmb]; split_ifs with hj
        · obtain rfl : _ = ⟨0, (Nat.nth_mem_of_infinite
-             Nat.infinite_setOfPred_prime r.1).pos⟩ := Fin.ext hj
+             Nat.infinite_setOfPred_prime r.val).pos⟩ := Fin.ext hj
          simp [compileHaltBase, haltDivFor, h]
        · simp [compileHaltBase, haltOnDec, haltDivFor, h])
     | simp [compileHaltBase, compileHaltDivEmb, haltOnDec, haltDivFor, h]
@@ -1063,8 +1068,8 @@ private theorem compileHaltBase_macro_step {k n : ℕ} (M : CounterMachine k (Fi
     obtain ⟨T, hT, hfin, hmid⟩ :=
       divBranchConst_exec (compileHaltBase_trans_divEmb (M := M) h) (encodeRegs c₀.regs)
     have hfin' : (compileHaltBase M).evalSteps T (embedHaltBase c₀) =
-        some (if Nat.nth Nat.Prime r.1 ∣ encodeRegs c₀.regs then
-          ⟨.entry posNext, encodeRegs c₀.regs / Nat.nth Nat.Prime r.1, 0⟩
+        some (if Nat.nth Nat.Prime r.val ∣ encodeRegs c₀.regs then
+          ⟨.entry posNext, encodeRegs c₀.regs / Nat.nth Nat.Prime r.val, 0⟩
         else ⟨.entry zeroNext, encodeRegs c₀.regs, 0⟩) := by
       simpa [embedHaltBase, compileHaltDivEmb] using hfin
     have hmid' : ∀ t < T, ∃ c, (compileHaltBase M).evalSteps t (embedHaltBase c₀) = some c ∧
@@ -1072,7 +1077,7 @@ private theorem compileHaltBase_macro_step {k n : ℕ} (M : CounterMachine k (Fi
       cases t with
       | zero =>
         exact ⟨embedHaltBase c₀, by simp, by
-          have hp0 := (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime r.1).pos
+          have hp0 := (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime r.val).pos
           have heq : compileHaltDivEmb c₀.state r (.sub ⟨0, hp0⟩) = .entry c₀.state := by
             simp [compileHaltDivEmb]
           rw [embedHaltBase, ← heq, compileHaltBase_trans_divEmb h (.sub ⟨0, hp0⟩)]; simp⟩
@@ -1158,7 +1163,7 @@ private def haltEquivFin (m1 m2 : ℕ) : HaltState m1 m2 ≃ Fin (3 + (m1 + m2))
         · rfl }
   eSum.trans (((Equiv.refl (Fin 3)).sumCongr finSumFinEquiv).trans finSumFinEquiv)
 
-private def σidMap : Fin 8 → Fin 12 := fun i ↦ ⟨i.1, by omega⟩
+private def σidMap : Fin 8 → Fin 12 := fun i ↦ ⟨i.val, by omega⟩
 
 private theorem σidMap_inj : Function.Injective σidMap := fun _ _ h ↦
   Fin.ext (by simpa [σidMap] using congrArg Fin.val h)
@@ -1189,15 +1194,15 @@ private def haltMachine {kf mf : ℕ} (P_diag : CounterProgram kf (Fin mf)) :
     | .haltState => none
 
 private def rSearch (K e w' : ℕ) : Fin K → ℕ :=
-  fun i ↦ if i.1 = 0 then e else if i.1 = 1 then w' else 0
+  fun i ↦ if i.val = 0 then e else if i.val = 1 then w' else 0
 
 private def rSearchBranch (K e w' : ℕ) : Fin K → ℕ :=
-  fun i ↦ if i.1 = 0 then e else if i.1 = 1 then w'
-    else if i.1 = 2 then Nat.pair e w' else if i.1 = 8 then diagHit (Nat.pair e w') else 0
+  fun i ↦ if i.val = 0 then e else if i.val = 1 then w'
+    else if i.val = 2 then Nat.pair e w' else if i.val = 8 then diagHit (Nat.pair e w') else 0
 
 private def rSearchBranch0 (K e w' : ℕ) : Fin K → ℕ :=
-  fun i ↦ if i.1 = 0 then e else if i.1 = 1 then w'
-    else if i.1 = 2 then Nat.pair e w' else 0
+  fun i ↦ if i.val = 0 then e else if i.val = 1 then w'
+    else if i.val = 2 then Nat.pair e w' else 0
 
 private def cfgSearch (kf mf e w' : ℕ) : CounterConfig (12 + kf) (HtState kf mf) :=
   ⟨.searchHead, rSearch (12 + kf) e w'⟩
@@ -1222,7 +1227,7 @@ private theorem htPre_reachable {kf mf : ℕ} (hkf : 2 ≤ kf)
     (fun j hj ↦ by
       dsimp only [rMid]
       rw [Function.update_of_ne (fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega)]
-      simp [rSearch, show j.1 ≠ 0 by omega, show j.1 ≠ 1 by omega])
+      simp [rSearch, show j.val ≠ 0 by omega, show j.val ≠ 1 by omega])
   refine CounterProgram.seq_reachable (reach_of_regs_eq h1 hrMid) (reach_of_regs_eq h2 ?_)
   have hr2 : rMid ⟨2, by omega⟩ = Nat.pair e w' := by simp [rMid]
   rw [hr2]
@@ -1353,7 +1358,7 @@ theorem Machine.exists_oneOneComplete_halts :
       CounterMachine.embedConfig (12 + kf) n ((cfgSearch kf mf e 0).map eH) = f e := by
     rw [CounterMachine.embedConfig_def]
     simp only [CounterConfig.map_state, CounterConfig.map_regs, cfgSearch]
-    rw [show rSearch (12 + kf) e 0 = fun i : Fin (12 + kf) ↦ if i.1 = 0 then e else 0 by
+    rw [show rSearch (12 + kf) e 0 = fun i : Fin (12 + kf) ↦ if i.val = 0 then e else 0 by
       ext i; simp only [rSearch]; split_ifs <;> rfl]
     rw [encodeRegs_single_zero (by omega) e]
   have hred : (· ∈ Nat.Partrec.diagonalHaltingSet) ≤₁ (fun c : Config (Fin q) ↦ M.Halts c) :=

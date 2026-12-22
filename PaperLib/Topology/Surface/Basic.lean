@@ -64,7 +64,6 @@ and real projective models, and connected sums along two-dimensional Euclidean c
   projective surface models.
 * `TauCeti.ConnectedSum.secondCountableTopology`, `TauCeti.ConnectedSum.isTopologicalSurface`,
   `TauCeti.ConnectedSum.compactSpace_of_isTopologicalSurface`,
-  `TauCeti.ConnectedSum.pathConnectedSpace`,
   `TauCeti.ConnectedSum.connectedSpace_and_pathConnectedSpace`: surface structure, compactness,
   connectedness, and path-connectedness of `TauCeti.ConnectedSum e₁ e₂`.
 -/
@@ -267,10 +266,10 @@ instance instSum {X Y : Type*}
   exists_openPartialHomeomorph
     | .inl x => by
       obtain ⟨φ, hx⟩ := IsTopologicalSurface.exists_openPartialHomeomorph x
-      exact ⟨φ.lift_openEmbedding IsOpenEmbedding.inl, mem_image_of_mem Sum.inl hx⟩
+      exact ⟨φ.liftOpenEmbedding IsOpenEmbedding.inl, mem_image_of_mem Sum.inl hx⟩
     | .inr y => by
       obtain ⟨φ, hy⟩ := IsTopologicalSurface.exists_openPartialHomeomorph y
-      exact ⟨φ.lift_openEmbedding IsOpenEmbedding.inr, mem_image_of_mem Sum.inr hy⟩
+      exact ⟨φ.liftOpenEmbedding IsOpenEmbedding.inr, mem_image_of_mem Sum.inr hy⟩
 
 /-- A countable coproduct `Σ i, X i` of topological surfaces is a topological surface. -/
 instance instSigma {ι : Type*} [Countable ι] {X : ι → Type*}
@@ -278,7 +277,7 @@ instance instSigma {ι : Type*} [Countable ι] {X : ι → Type*}
     IsTopologicalSurface (Σ i, X i) where
   exists_openPartialHomeomorph p := by
     obtain ⟨φ, hp⟩ := IsTopologicalSurface.exists_openPartialHomeomorph p.2
-    exact ⟨φ.lift_openEmbedding IsOpenEmbedding.sigmaMk, mem_image_of_mem (Sigma.mk p.1) hp⟩
+    exact ⟨φ.liftOpenEmbedding IsOpenEmbedding.sigmaMk, mem_image_of_mem (Sigma.mk p.1) hp⟩
 
 end IsTopologicalSurface
 
@@ -403,7 +402,7 @@ theorem IsTopologicalSurface.infinite (X : Type*) [TopologicalSpace X]
     Infinite X := by
   have : Infinite (univ : Set X) :=
     IsTopologicalSurface.infinite_of_isOpen_nonempty isOpen_univ univ_nonempty
-  exact Infinite.of_injective (fun x : (univ : Set X) ↦ x.1) Subtype.val_injective
+  exact Infinite.of_injective (fun x : (univ : Set X) ↦ x.val) Subtype.val_injective
 
 /-- No nonempty discrete topological space is a topological surface. -/
 theorem not_isTopologicalSurface_of_discreteTopology (X : Type*)
@@ -438,10 +437,10 @@ theorem not_isTopologicalSurface_upperHalfPlane :
   intro hS
   let p₀ : ℝ × Set.Ici (0 : ℝ) := ((0 : ℝ), ⟨0, le_rfl⟩)
   obtain ⟨ψ, hp₀⟩ := hS.exists_openPartialHomeomorph p₀
-  let g : ℝ × ℝ → ℝ × ℝ := fun q ↦ ((ψ.symm q).1, (ψ.symm q).2.1)
+  let g : ℝ × ℝ → ℝ × ℝ := fun q ↦ ((ψ.symm q).1, (ψ.symm q).2.val)
   have hg_cont : ContinuousOn g ψ.target := by
-    have hsub : Continuous (fun p : ℝ × Set.Ici (0 : ℝ) ↦ (p.1, p.2.1)) :=
-      continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)
+    have hsub : Continuous (fun p : ℝ × Set.Ici (0 : ℝ) ↦ (p.1, p.2.val)) :=
+      continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)
     exact hsub.comp_continuousOn ψ.continuousOn_invFun
   have hg_inj : InjOn g ψ.target := by
     intro q₁ hq₁ q₂ hq₂ heq
@@ -460,8 +459,8 @@ theorem not_isTopologicalSurface_upperHalfPlane :
       max_eq_right (by linarith)]
     linarith
   obtain ⟨q, -, hq⟩ := hball (mem_ball.mpr hdist)
-  have hnonneg : 0 ≤ (ψ.symm q).2.1 := (ψ.symm q).2.2
-  have hneg : (ψ.symm q).2.1 = -ε / 2 := congrArg Prod.snd hq
+  have hnonneg : 0 ≤ (ψ.symm q).2.val := (ψ.symm q).2.property
+  have hneg : (ψ.symm q).2.val = -ε / 2 := congrArg Prod.snd hq
   linarith
 
 end Obstructions
@@ -573,25 +572,15 @@ theorem isTopologicalSurface (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbeddi
   exact (isLocalHomeomorph_mk h₁ h₂).isTopologicalSurface_codomain (mk_surjective e₁ e₂)
 
 /-- If `E` is a two-dimensional real inner product space and `M`, `N` are connected topological
-surfaces, then `TauCeti.ConnectedSum e₁ e₂` is path-connected. -/
-theorem pathConnectedSpace [ConnectedSpace M] [ConnectedSpace N]
-    (he : Module.finrank ℝ E = 2) (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
-    PathConnectedSpace (TauCeti.ConnectedSum e₁ e₂) := by
-  have hrank : 1 < Module.rank ℝ E := by
-    rw [← Module.finrank_eq_rank, he]
-    exact Nat.one_lt_ofNat
-  have : ConnectedSpace (TauCeti.ConnectedSum e₁ e₂) := connectedSpace hrank h₁ h₂
-  have : IsTopologicalSurface (TauCeti.ConnectedSum e₁ e₂) := isTopologicalSurface h₁ h₂
-  exact (IsTopologicalSurface.connectedSpace_iff_pathConnectedSpace _).mp inferInstance
-
-/-- If `E` is a two-dimensional real inner product space and `M`, `N` are connected topological
 surfaces, then `TauCeti.ConnectedSum e₁ e₂` is both connected and path-connected. -/
 theorem connectedSpace_and_pathConnectedSpace [ConnectedSpace M] [ConnectedSpace N]
     (he : Module.finrank ℝ E = 2) (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
     ConnectedSpace (TauCeti.ConnectedSum e₁ e₂) ∧
       PathConnectedSpace (TauCeti.ConnectedSum e₁ e₂) := by
-  have hpc : PathConnectedSpace (TauCeti.ConnectedSum e₁ e₂) := pathConnectedSpace he h₁ h₂
-  exact ⟨inferInstance, hpc⟩
+  have hrank : 1 < Module.rank ℝ E := by
+    rw [← Module.finrank_eq_rank, he]
+    exact Nat.one_lt_ofNat
+  exact ⟨connectedSpace hrank h₁ h₂, pathConnectedSpace hrank h₁ h₂⟩
 
 end ConnectedSumFiniteDim
 

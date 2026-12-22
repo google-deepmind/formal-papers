@@ -6,8 +6,11 @@ public import TauCeti.RingTheory.Idempotents.Matrix
 
 import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Ideal
 import Mathlib.LinearAlgebra.Matrix.Unique
+import Mathlib.RingTheory.Jacobson.Semiprimary
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.Jacobson.Quotient
 
 /-!
 # Products, Corners, Matrix Rigidity, and Quasinilpotent Separation for $\Delta(R)$
@@ -52,6 +55,11 @@ polynomial rings over `NoZeroDivisors` rings, and separating/sharpness witnesses
   `PaperLib.Ring.compress_two_mem_deltaRadical_corner_matrix_fin_two`,
   `PaperLib.Ring.deltaRadical_corner_matrix_fin_two_ne_bot`,
   `PaperLib.Ring.deltaRadical_matrix_fin_one_ne_jacobson_polynomial_localizationAtPrime_two`.
+
+## References
+
+* Tugce Pekacar Calci, Serhat Emirhan Soycan, *Rings with $Δ$-quasipolarity Property*,
+  arXiv:2509.13885 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,14 +94,8 @@ theorem map_deltaRadical : (Ring.deltaRadical R).map (e : R →ₙ+* S) = Ring.d
     fun hy ↦ ⟨e.symm y, (RingEquiv.mem_deltaRadical_iff e.symm).mpr hy, e.apply_symm_apply y⟩⟩
 
 /-- A ring equivalence `e : R ≃+* S` preserves and reflects membership in `Ring.jacobson`. -/
-theorem mem_jacobson_iff {x : R} : e x ∈ Ring.jacobson S ↔ x ∈ Ring.jacobson R := by
-  rw [TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left,
-    TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left]
-  refine ⟨fun hx y ↦ ?_, fun hx z ↦ ?_⟩
-  · have h := (hx (e y)).map e.symm
-    rwa [map_add, map_one, map_mul, e.symm_apply_apply, e.symm_apply_apply] at h
-  · have h := (hx (e.symm z)).map e
-    rwa [map_add, map_one, map_mul, e.apply_symm_apply] at h
+theorem mem_jacobson_iff {x : R} : e x ∈ Ring.jacobson S ↔ x ∈ Ring.jacobson R :=
+  e.apply_mem_jacobson_iff
 
 /-- A ring equivalence `e : R ≃+* S` preserves and reflects membership in `Ring.commutant`. -/
 @[grind =]
@@ -199,46 +201,47 @@ variable {R : Type*} [Ring R]
 `x : he.Corner` whose underlying element `x.1 : R` lies in `deltaRadical R`, one has
 `x ∈ deltaRadical he.Corner`. -/
 theorem mem_deltaRadical_corner_of_mem_deltaRadical {e : R} (he : IsIdempotentElem e)
-    {x : he.Corner} (hx : x.1 ∈ deltaRadical R) :
+    {x : he.Corner} (hx : x.val ∈ deltaRadical R) :
     x ∈ deltaRadical he.Corner := by
   refine mem_deltaRadical_iff.mpr fun u hu ↦ ?_
   obtain ⟨u₀, rfl⟩ := hu
   let v : he.Corner := ↑u₀⁻¹
-  let U : R := (u₀ : he.Corner).1 + (1 - e)
-  let V : R := v.1 + (1 - e)
-  have hprod (a b : he.Corner) (hab : a * b = 1) : (a.1 + (1 - e)) * (b.1 + (1 - e)) = 1 := by
-    have hab' : a.1 * b.1 = e := by
+  let U : R := (u₀ : he.Corner).val + (1 - e)
+  let V : R := v.val + (1 - e)
+  have hprod (a b : he.Corner) (hab : a * b = 1) : (a.val + (1 - e)) * (b.val + (1 - e)) = 1 := by
+    have hab' : a.val * b.val = e := by
       rw [← IsIdempotentElem.Corner.val_mul, hab, IsIdempotentElem.Corner.val_one]
-    have key : (a.1 + (1 - e)) * (b.1 + (1 - e)) =
-        a.1 * b.1 + (a.1 - a.1 * e) + (b.1 - e * b.1) + (1 - e - (e - e * e)) := by noncomm_ring
+    have key : (a.val + (1 - e)) * (b.val + (1 - e)) =
+        a.val * b.val + (a.val - a.val * e) + (b.val - e * b.val) + (1 - e - (e - e * e)) := by
+            noncomm_ring
     rw [key, hab', he.corner_val_mul a, he.mul_corner_val b, he.eq]; abel
   have hU_unit : IsUnit U :=
     isUnit_iff_exists.mpr ⟨V, hprod ↑u₀ v u₀.mul_inv, hprod v ↑u₀ u₀.inv_mul⟩
   obtain ⟨W, hW_right, hW_left⟩ := isUnit_iff_exists.mp (hx U hU_unit)
-  have he_left : e * (x.1 + U) = x.1 + (u₀ : he.Corner).1 := by
-    have key : e * (x.1 + ((u₀ : he.Corner).1 + (1 - e))) =
-        e * x.1 + e * (u₀ : he.Corner).1 + (e - e * e) := by noncomm_ring
+  have he_left : e * (x.val + U) = x.val + (u₀ : he.Corner).val := by
+    have key : e * (x.val + ((u₀ : he.Corner).val + (1 - e))) =
+        e * x.val + e * (u₀ : he.Corner).val + (e - e * e) := by noncomm_ring
     dsimp [U]; rw [key, he.mul_corner_val x, he.mul_corner_val ↑u₀, he.eq, sub_self, add_zero]
-  have he_right : (x.1 + U) * e = x.1 + (u₀ : he.Corner).1 := by
-    have key : (x.1 + ((u₀ : he.Corner).1 + (1 - e))) * e =
-        x.1 * e + (u₀ : he.Corner).1 * e + (e - e * e) := by noncomm_ring
+  have he_right : (x.val + U) * e = x.val + (u₀ : he.Corner).val := by
+    have key : (x.val + ((u₀ : he.Corner).val + (1 - e))) * e =
+        x.val * e + (u₀ : he.Corner).val * e + (e - e * e) := by noncomm_ring
     dsimp [U]; rw [key, he.corner_val_mul x, he.corner_val_mul ↑u₀, he.eq, sub_self, add_zero]
   refine isUnit_iff_exists.mpr ⟨he.compress W, Subtype.ext ?_, Subtype.ext ?_⟩
   · rw [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_add,
       IsIdempotentElem.val_compress, IsIdempotentElem.Corner.val_one]
-    calc (x.1 + (u₀ : he.Corner).1) * (e * W * e)
-      _ = ((x.1 + (u₀ : he.Corner).1) * e) * W * e := by noncomm_ring
-      _ = (e * (x.1 + U)) * W * e := by
+    calc (x.val + (u₀ : he.Corner).val) * (e * W * e)
+      _ = ((x.val + (u₀ : he.Corner).val) * e) * W * e := by noncomm_ring
+      _ = (e * (x.val + U)) * W * e := by
           rw [add_mul, he.corner_val_mul x, he.corner_val_mul ↑u₀, he_left]
-      _ = e * ((x.1 + U) * W) * e := by noncomm_ring
+      _ = e * ((x.val + U) * W) * e := by noncomm_ring
       _ = e := by rw [hW_right, mul_one, he.eq]
   · rw [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_add,
       IsIdempotentElem.val_compress, IsIdempotentElem.Corner.val_one]
-    calc (e * W * e) * (x.1 + (u₀ : he.Corner).1)
-      _ = e * W * (e * (x.1 + (u₀ : he.Corner).1)) := by noncomm_ring
-      _ = e * W * ((x.1 + U) * e) := by
+    calc (e * W * e) * (x.val + (u₀ : he.Corner).val)
+      _ = e * W * (e * (x.val + (u₀ : he.Corner).val)) := by noncomm_ring
+      _ = e * W * ((x.val + U) * e) := by
           rw [mul_add, he.mul_corner_val x, he.mul_corner_val ↑u₀, he_right]
-      _ = e * (W * (x.1 + U)) * e := by noncomm_ring
+      _ = e * (W * (x.val + U)) * e := by noncomm_ring
       _ = e := by rw [hW_left, mul_one, he.eq]
 
 /-- **Corner compression closure for `Ring.deltaRadical`**: for any idempotent `e : R` and
@@ -274,87 +277,20 @@ private lemma isUnit_one_add_of_isUnit_one_add_single {n R : Type*} [Fintype n] 
         Matrix.single_apply_of_row_ne (Ne.symm hkp) p p]
     · exact fun hp ↦ False.elim (hp (Finset.mem_univ p))
 
-private lemma single_mem_jacobson_matrix {n R : Type*} [Fintype n] [DecidableEq n] [Ring R]
-    (i j : n) {a : R} (ha : a ∈ Ring.jacobson R) :
-    Matrix.single i j a ∈ Ring.jacobson (Matrix n n R) := by
-  refine TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mpr fun B ↦ ?_
-  let C : Matrix n n R := B * Matrix.single i j a
-  let d : R := B j i * a
-  have hd : d ∈ Ring.jacobson R := (Ring.jacobson R).mul_mem_left (B j i) ha
-  obtain ⟨u, hu⟩ := TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mp hd 1
-  rw [one_mul] at hu
-  let v : R := ↑u⁻¹
-  let D : Matrix n n R := 1 + Matrix.single j j d
-  let D' : Matrix n n R := 1 + Matrix.single j j (v - 1)
-  have hsingle_mul (x y : R) (hxy : x + y + x * y = 0) :
-      (1 + Matrix.single j j x) * (1 + Matrix.single j j y) = 1 := by
-    calc (1 + Matrix.single j j x) * (1 + Matrix.single j j y)
-      _ = 1 + Matrix.single j j x + Matrix.single j j y +
-          Matrix.single j j x * Matrix.single j j y := by noncomm_ring
-      _ = 1 + Matrix.single j j (x + y + x * y) := by
-          rw [Matrix.single_mul_single_same, add_assoc 1, add_assoc 1, ← Matrix.single_add,
-            ← Matrix.single_add]
-      _ = 1 := by rw [hxy, Matrix.single_zero, add_zero]
-  have hD_unit : IsUnit D := by
-    refine isUnit_iff_exists.mpr ⟨D', hsingle_mul d (v - 1) ?_, hsingle_mul (v - 1) d ?_⟩
-    · calc d + (v - 1) + d * (v - 1) = (1 + d) * v - 1 := by noncomm_ring
-        _ = ↑u * ↑u⁻¹ - 1 := by rw [← hu]
-        _ = 0 := by rw [u.mul_inv, sub_self]
-    · calc (v - 1) + d + (v - 1) * d = v * (1 + d) - 1 := by noncomm_ring
-        _ = ↑u⁻¹ * ↑u - 1 := by rw [← hu]
-        _ = 0 := by rw [u.inv_mul, sub_self]
-  let N : Matrix n n R := C - Matrix.single j j d
-  have hC_apply (k l : n) : C k l = if l = j then B k i * a else 0 := by
-    dsimp [C]; rw [Matrix.mul_apply, Finset.sum_eq_single i]
-    · by_cases hlj : l = j
-      · subst hlj; simp
-      · rw [Matrix.single_apply_of_col_ne i i (Ne.symm hlj), mul_zero, ite_eq_right hlj]
-    · intro m _ hmi; rw [Matrix.single_apply_of_row_ne (Ne.symm hmi), mul_zero]
-    · exact fun hi ↦ False.elim (hi (Finset.mem_univ i))
-  have hN_col (k l : n) (hlj : l ≠ j) : N k l = 0 := by
-    dsimp [N]
-    rw [hC_apply, ite_eq_right hlj, Matrix.single_apply_of_col_ne j k (Ne.symm hlj), sub_zero]
-  have hN_row (l : n) : N j l = 0 := by
-    by_cases hlj : l = j
-    · subst hlj; dsimp [N, d]; rw [hC_apply, ite_eq_left rfl, Matrix.single_apply_same, sub_self]
-    · exact hN_col j l hlj
-  have hN_sq : N ^ 2 = 0 := by
-    rw [sq]; ext r s; rw [Matrix.mul_apply, Matrix.zero_apply]
-    refine Finset.sum_eq_zero fun m _ ↦ ?_
-    by_cases hmj : m = j
-    · subst hmj; rw [hN_row s, mul_zero]
-    · rw [hN_col r m hmj, zero_mul]
-  have hdN : Matrix.single j j d * N = 0 := by
-    ext r s; rw [Matrix.mul_apply, Matrix.zero_apply]
-    refine Finset.sum_eq_zero fun m _ ↦ ?_
-    by_cases hmj : m = j
-    · subst hmj; rw [hN_row s, mul_zero]
-    · rw [Matrix.single_apply_of_col_ne j r (Ne.symm hmj), zero_mul]
-  have hN_nil : IsNilpotent N := ⟨2, hN_sq⟩
-  have hprod : D * (1 + N) = 1 + C := by
-    calc D * (1 + N)
-      _ = 1 + (Matrix.single j j d + N) + Matrix.single j j d * N := by dsimp [D]; noncomm_ring
-      _ = 1 + C := by dsimp [N]; rw [hdN, add_zero, add_sub_cancel]
-  exact hprod ▸ hD_unit.mul hN_nil.isUnit_one_add
-
 /-- Entrywise characterization of the Jacobson radical of a matrix ring `Matrix n n R` over any
 finite index type `n`: `A ∈ Ring.jacobson (Matrix n n R) ↔ ∀ i j, A i j ∈ Ring.jacobson R`. -/
 theorem mem_jacobson_matrix_iff {n R : Type*} [Fintype n] [DecidableEq n] [Ring R]
     {A : Matrix n n R} :
     A ∈ Ring.jacobson (Matrix n n R) ↔ ∀ i j, A i j ∈ Ring.jacobson R := by
-  refine ⟨fun hA i j ↦ ?_, fun hA ↦ ?_⟩
-  · refine TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_right.mpr fun r ↦ ?_
-    have hmem : Matrix.single i i 1 * A * Matrix.single j i r ∈
-        Ring.jacobson (Matrix n n R) :=
-      Ideal.mul_mem_right (Matrix.single j i r) _
-        ((Ring.jacobson (Matrix n n R)).mul_mem_left (Matrix.single i i 1) hA)
-    rw [Matrix.single_mul_mul_single, one_mul] at hmem
-    exact isUnit_one_add_of_isUnit_one_add_single
-      (by simpa only [mul_one] using
-        TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_right.mp hmem 1)
-  · rw [Matrix.matrix_eq_sum_single A]
-    exact Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
-      single_mem_jacobson_matrix i j (hA i j)
+  have hM : A ∈ Ring.jacobson (Matrix n n R) ↔
+      A ∈ (⊥ : TwoSidedIdeal (Matrix n n R)).jacobson := by
+    rw [← TwoSidedIdeal.mem_asIdeal, TwoSidedIdeal.asIdeal_jacobson,
+      TwoSidedIdeal.asIdeal_eq_bot.mpr rfl, Ideal.jacobson_bot]
+  have hR (a : R) : a ∈ Ring.jacobson R ↔ a ∈ (⊥ : TwoSidedIdeal R).jacobson := by
+    rw [← TwoSidedIdeal.mem_asIdeal, TwoSidedIdeal.asIdeal_jacobson,
+      TwoSidedIdeal.asIdeal_eq_bot.mpr rfl, Ideal.jacobson_bot]
+  rw [hM, ← TwoSidedIdeal.matrix_jacobson_bot, TwoSidedIdeal.mem_matrix]
+  simp only [hR]
 
 private lemma isNilpotent_single_of_ne {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R]
     {p q : n} (hpq : p ≠ q) (s : R) :
@@ -428,10 +364,10 @@ theorem isUnit_upperTriangularSubring_iff_forall_diag
     {A : _root_.Matrix.upperTriangularSubring n R} :
     IsUnit A ↔ ∀ i : n, IsUnit ((A : _root_.Matrix n n R) i i) := by
   have hAtri : (A : _root_.Matrix n n R).IsUpperTriangular :=
-    _root_.Matrix.mem_upperTriangularSubring.mp A.2
+    _root_.Matrix.mem_upperTriangularSubring.mp A.property
   rw [isUnit_iff_exists, ← hAtri.exists_blockTriangular_inv_iff_forall_diag]
   exact ⟨fun ⟨B, hAB, hBA⟩ ↦
-      ⟨B.1, _root_.Matrix.mem_upperTriangularSubring.mp B.2,
+      ⟨B.val, _root_.Matrix.mem_upperTriangularSubring.mp B.property,
         congrArg Subtype.val hAB, congrArg Subtype.val hBA⟩,
     fun ⟨V, hV, hAV, hVA⟩ ↦
       ⟨⟨V, _root_.Matrix.mem_upperTriangularSubring.mpr hV⟩,
@@ -473,20 +409,23 @@ theorem mem_jacobson_upperTriangularSubring_iff_forall_diag
     {A : Matrix.upperTriangularSubring n R} :
     A ∈ Ring.jacobson (Matrix.upperTriangularSubring n R) ↔
       ∀ i : n, (A : Matrix n n R) i i ∈ Ring.jacobson R := by
-  have hAtri : (A : Matrix n n R).IsUpperTriangular := Matrix.mem_upperTriangularSubring.mp A.2
+  have hAtri : (A : Matrix n n R).IsUpperTriangular :=
+      Matrix.mem_upperTriangularSubring.mp A.property
   rw [TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_right]
   simp only [Matrix.isUnit_upperTriangularSubring_iff_forall_diag,
     TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_right]
   refine ⟨fun hA i r ↦ ?_, fun hA B i ↦ ?_⟩
   · let B : Matrix.upperTriangularSubring n R :=
       ⟨Matrix.single i i r, Matrix.single_mem_upperTriangularSubring le_rfl r⟩
-    have hBtri : (B : Matrix n n R).IsUpperTriangular := Matrix.mem_upperTriangularSubring.mp B.2
+    have hBtri : (B : Matrix n n R).IsUpperTriangular :=
+        Matrix.mem_upperTriangularSubring.mp B.property
     have hdiag := hA B i
     change IsUnit
       ((1 : Matrix n n R) i i + ((A : Matrix n n R) * (B : Matrix n n R)) i i) at hdiag
     rw [Matrix.one_apply_eq, Matrix.mul_apply_diag_of_isUpperTriangular hAtri hBtri i] at hdiag
     dsimp [B] at hdiag; rwa [Matrix.single_apply_same] at hdiag
-  · have hBtri : (B : Matrix n n R).IsUpperTriangular := Matrix.mem_upperTriangularSubring.mp B.2
+  · have hBtri : (B : Matrix n n R).IsUpperTriangular :=
+      Matrix.mem_upperTriangularSubring.mp B.property
     change IsUnit ((1 : Matrix n n R) i i + ((A : Matrix n n R) * (B : Matrix n n R)) i i)
     rw [Matrix.one_apply_eq, Matrix.mul_apply_diag_of_isUpperTriangular hAtri hBtri i]
     exact hA i ((B : Matrix n n R) i i)
@@ -498,7 +437,7 @@ theorem mem_jacobson_upperTriangularSubring_of_isStrictlyUpperTriangular
     (hA : (A : Matrix n n R).IsStrictlyUpperTriangular) :
     A ∈ Ring.jacobson (Matrix.upperTriangularSubring n R) :=
   mem_jacobson_upperTriangularSubring_iff_forall_diag.mpr fun i ↦ by
-    rw [hA.diag_eq_zero i]; exact (Ring.jacobson R).zero_mem
+    rw [hA le_rfl]; exact (Ring.jacobson R).zero_mem
 
 end UpperTriangularRadicals
 
@@ -558,7 +497,9 @@ theorem pow_card_eq_zero_of_isQuasinilpotent {A : Matrix n n K} (hA : Ring.IsQua
   · have hemp : IsEmpty n := Fintype.card_eq_zero_iff.mp hd
     ext i; exact hemp.elim i
   · have hd_pos : 1 ≤ d := Nat.one_le_iff_ne_zero.mpr hd
-    let f : Module.End K (n → K) := Matrix.toLin' A
+    let ψ : Matrix n n K ≃+* Module.End K (n → K) :=
+      (Matrix.toLinAlgEquiv' : Matrix n n K ≃ₐ[K] Module.End K (n → K)).toRingEquiv
+    let f : Module.End K (n → K) := ψ A
     obtain ⟨k₀, hk₀, hstab⟩ := exists_range_pow_stabilize_le_finrank f
     rw [Module.finrank_pi K] at hk₀
     have hrd_succ : LinearMap.range (f ^ d) = LinearMap.range (f ^ (d + 1)) :=
@@ -598,51 +539,49 @@ theorem pow_card_eq_zero_of_isQuasinilpotent {A : Matrix n n K} (hA : Ring.IsQua
       exact ⟨f u, by rw [← mul_apply_eq_comp, ← pow_succ, pow_succ', mul_apply_eq_comp]⟩
     let fW : W →ₗ[K] W := f.restrict hW_inv
     have hfW_inj : Function.Injective fW := fun w₁ w₂ hw ↦ by
-      have hsub : f (w₁ - w₂).1 = 0 := by
-        have hval : f w₁.1 = f w₂.1 := congrArg Subtype.val hw
+      have hsub : f (w₁ - w₂).val = 0 := by
+        have hval : f w₁.val = f w₂.val := congrArg Subtype.val hw
         rw [Submodule.coe_sub, map_sub, hval, sub_self]
-      have hmemK : (w₁ - w₂).1 ∈ K₀ := by
+      have hmemK : (w₁ - w₂).val ∈ K₀ := by
         obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' hd_pos
         rw [LinearMap.mem_ker, hm, pow_succ, mul_apply_eq_comp, hsub, map_zero]
-      exact sub_eq_zero.mp (Subtype.ext (Submodule.disjoint_def.mp hdisj _ hmemK (w₁ - w₂).2))
+      exact sub_eq_zero.mp (Subtype.ext (Submodule.disjoint_def.mp hdisj _ hmemK (w₁ -
+          w₂).property))
     have hfW_surj : Function.Surjective fW := fun w ↦ by
-      obtain ⟨u, hu⟩ : w.1 ∈ LinearMap.range (f ^ (d + 1)) := hrd_succ ▸ w.2
+      obtain ⟨u, hu⟩ : w.val ∈ LinearMap.range (f ^ (d + 1)) := hrd_succ ▸ w.property
       refine ⟨⟨(f ^ d) u, LinearMap.mem_range_self (f ^ d) u⟩, Subtype.ext ?_⟩
-      change f ((f ^ d) u) = w.1; rwa [← mul_apply_eq_comp, ← pow_succ']
+      change f ((f ^ d) u) = w.val; rwa [← mul_apply_eq_comp, ← pow_succ']
     let eW : W ≃ₗ[K] W := LinearEquiv.ofBijective fW ⟨hfW_inj, hfW_surj⟩
     let g : Module.End K (n → K) :=
       LinearMap.ofIsCompl hcompl 0 (-(W.subtype ∘ₗ eW.symm.toLinearMap))
-    have hg_ker (u : K₀) : g u.1 = 0 := LinearMap.ofIsCompl_apply_left hcompl u
-    have hg_W (w : W) : g w.1 = -(eW.symm w).1 := LinearMap.ofIsCompl_apply_right hcompl w
+    have hg_ker (u : K₀) : g u.val = 0 := LinearMap.ofIsCompl_apply_left hcompl u
+    have hg_W (w : W) : g w.val = -(eW.symm w).val := LinearMap.ofIsCompl_apply_right hcompl w
     have hfg_comm : f * g = g * f := LinearMap.ext fun v ↦ by
       obtain ⟨u, w, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl hcompl v
       simp only [mul_apply_eq_comp, map_add]
-      have h1 : f (g u.1) = 0 := by rw [hg_ker u, map_zero]
-      have h2 : g (f u.1) = 0 := hg_ker ⟨f u.1, hK₀_inv u.1 u.2⟩
-      have h3 : f (g w.1) = -w.1 := by
+      have h1 : f (g u.val) = 0 := by rw [hg_ker u, map_zero]
+      have h2 : g (f u.val) = 0 := hg_ker ⟨f u.val, hK₀_inv u.val u.property⟩
+      have h3 : f (g w.val) = -w.val := by
         rw [hg_W w, map_neg, neg_inj]; exact congrArg Subtype.val (eW.apply_symm_apply w)
-      have h4 : g (f w.1) = -w.1 := by
-        change g (eW w).1 = -w.1; rw [hg_W (eW w), eW.symm_apply_apply]
+      have h4 : g (f w.val) = -w.val := by
+        change g (eW w).val = -w.val; rw [hg_W (eW w), eW.symm_apply_apply]
       rw [h1, h2, h3, h4]
-    let B : Matrix n n K := LinearMap.toMatrix' g
-    have htoLinB : Matrix.toLin' B = g := Matrix.toLin'_toMatrix' g
+    let B : Matrix n n K := ψ.symm g
+    have hψB : ψ B = g := ψ.apply_symm_apply g
     have hAB_comm : B ∈ Ring.commutant A := Ring.mem_commutant_iff.mpr <|
-      Matrix.toLin'.injective
-        (by rw [Matrix.toLin'_mul, Matrix.toLin'_mul, htoLinB]; exact hfg_comm)
-    let ψ : Matrix n n K ≃+* Module.End K (n → K) :=
-      (Matrix.toLinAlgEquiv' : Matrix n n K ≃ₐ[K] Module.End K (n → K)).toRingEquiv
+      ψ.injective (by rw [map_mul, map_mul, hψB]; exact hfg_comm)
     have hunit_end : IsUnit (1 + f * g) := by
       have hm := (Ring.isQuasinilpotent_iff.mp hA B hAB_comm).map ψ
-      rwa [map_add, map_one, map_mul, show ψ A = f from rfl, show ψ B = g from htoLinB] at hm
+      rwa [map_add, map_one, map_mul, hψB] at hm
     obtain ⟨U, hU⟩ := hunit_end
     let Uinv : Module.End K (n → K) := ↑U⁻¹
-    have hW_bot : ∀ w : W, w.1 = 0 := fun w ↦ by
-      have happ : (1 + f * g) w.1 = 0 := by
+    have hW_bot : ∀ w : W, w.val = 0 := fun w ↦ by
+      have happ : (1 + f * g) w.val = 0 := by
         rw [LinearMap.add_apply, one_apply_eq_self, mul_apply_eq_comp, hg_W w, map_neg,
-          show f (eW.symm w).1 = w.1 from congrArg Subtype.val (eW.apply_symm_apply w),
+          show f (eW.symm w).val = w.val from congrArg Subtype.val (eW.apply_symm_apply w),
           add_neg_cancel]
-      calc w.1 = (Uinv * (U : Module.End K (n → K))) w.1 := by rw [U.inv_mul, one_apply_eq_self]
-        _ = Uinv ((1 + f * g) w.1) := by rw [hU, mul_apply_eq_comp]
+      calc w.val = (Uinv * (U : Module.End K (n → K))) w.val := by rw [U.inv_mul, one_apply_eq_self]
+        _ = Uinv ((1 + f * g) w.val) := by rw [hU, mul_apply_eq_comp]
         _ = 0 := by rw [happ, map_zero]
     exact ψ.injective (by
       rw [map_pow, map_zero]
@@ -843,27 +782,12 @@ theorem deltaRadical_ne_jacobson_polynomial_localizationAtPrime_two :
     (Ideal.mem_asNonUnitalSubring.mp
       (heq ▸ two_mem_deltaRadical_polynomial_localizationAtPrime_two))
 
-/-- Over any division ring `K`, the Jacobson radical `Ring.jacobson K` is `⊥`. -/
-theorem jacobson_eq_bot_of_divisionRing (K : Type*) [DivisionRing K] :
-    Ring.jacobson K = ⊥ := by
-  rw [eq_bot_iff]; intro x hx; rw [Ideal.mem_bot]
-  by_contra hx0
-  have hu := TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mp hx (-x⁻¹)
-  rw [neg_mul, inv_mul_cancel₀ hx0, add_neg_cancel] at hu
-  exact not_isUnit_zero hu
-
-/-- Over any division ring `K` and finite index type `n`, `Ring.jacobson (Matrix n n K) = ⊥`. -/
-theorem jacobson_matrix_eq_bot_of_divisionRing (n K : Type*) [Fintype n] [DecidableEq n]
-    [DivisionRing K] : Ring.jacobson (Matrix n n K) = ⊥ := by
-  ext A; simp only [mem_jacobson_matrix_iff, jacobson_eq_bot_of_divisionRing, Ideal.mem_bot,
-    ← Matrix.ext_iff, Matrix.zero_apply]
-
 /-- Over any division ring `K` and finite index type `n` with `[Nontrivial n]`,
 `deltaRadical (Matrix n n K) = ⊥`. -/
 @[simp]
 theorem deltaRadical_matrix_eq_bot_of_divisionRing (n K : Type*) [Fintype n] [DecidableEq n]
     [Nontrivial n] [DivisionRing K] : deltaRadical (Matrix n n K) = ⊥ := by
-  ext A; simp only [mem_deltaRadical_matrix_iff, jacobson_eq_bot_of_divisionRing, Ideal.mem_bot,
+  ext A; simp only [mem_deltaRadical_matrix_iff, IsSemisimpleRing.jacobson_eq_bot K, Ideal.mem_bot,
     NonUnitalSubring.mem_bot, ← Matrix.ext_iff, Matrix.zero_apply]
 
 /-- For every `2 ≤ n`, `deltaRadical (Matrix (Fin n) (Fin n) ℚ) = ⊥`. -/
@@ -916,7 +840,7 @@ theorem compress_two_mem_deltaRadical_corner_matrix_fin_two :
       (α := (Localization.AtPrime (Ideal.span {(2 : ℤ)}))[X]) (0 : Fin 2)
     let x : he.Corner := he.compress (Matrix.single 0 0 2)
     x ∈ deltaRadical he.Corner ∧ x ≠ 0 ∧
-      x.1 ∉ deltaRadical (Matrix (Fin 2) (Fin 2)
+      x.val ∉ deltaRadical (Matrix (Fin 2) (Fin 2)
         (Localization.AtPrime (Ideal.span {(2 : ℤ)}))[X]) := by
   intro he x
   let φ := Matrix.cornerSingleOneEquiv
@@ -956,7 +880,7 @@ theorem deltaRadical_matrix_fin_one_ne_jacobson_polynomial_localizationAtPrime_t
     (RingEquiv.mem_deltaRadical_iff e).mp
       ((e.apply_symm_apply 2).symm ▸ two_mem_deltaRadical_polynomial_localizationAtPrime_two)
   have hjac : e.symm 2 ∈ Ring.jacobson _ := Ideal.mem_asNonUnitalSubring.mp (heq ▸ hmem)
-  rw [← RingEquiv.mem_jacobson_iff e, e.apply_symm_apply] at hjac
+  rw [← e.apply_mem_jacobson_iff, e.apply_symm_apply] at hjac
   exact two_notMem_jacobson_polynomial_localizationAtPrime_two hjac
 
 end Ring

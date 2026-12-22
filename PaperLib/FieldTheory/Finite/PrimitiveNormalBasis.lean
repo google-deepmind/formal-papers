@@ -68,6 +68,12 @@ sharpness counterexamples:
   `PaperLib.FiniteField.not_exists_isPrimitiveRoot_zmod_four`,
   `PaperLib.FiniteField.not_exists_isPrimitiveRoot_zmod_two_prod`: unconditional separation and
   field-hypothesis sharpness counterexamples.
+
+## References
+
+* Shikhamoni Nath, Arpan Chandra Mazumder, Dhiren Kumar Basnet, *Primitive normal pairs with
+  prescribed traces over finite fields*, arXiv:2405.19068 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

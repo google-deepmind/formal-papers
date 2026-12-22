@@ -176,13 +176,13 @@ instance instIsOplaxMonoidalProd' {F G : C ⥤ D} {H K : C ⥤ E} (α : F ⟶ G)
     IsOplaxMonoidal (NatTrans.prod' α β) where
   counit := by
     ext
-    · rw [prod_comp_fst, prod'_app_fst, prod'_η_fst, prod'_η_fst, IsOplaxMonoidal.counit]
-    · rw [prod_comp_snd, prod'_app_snd, prod'_η_snd, prod'_η_snd, IsOplaxMonoidal.counit]
+    · simp only [prod_comp, prod'_app_fst, prod'_η_fst, IsOplaxMonoidal.counit]
+    · simp only [prod_comp, prod'_app_snd, prod'_η_snd, IsOplaxMonoidal.counit]
   comul X Y := by
     ext
-    · simp only [prod_comp_fst, prod'_app_fst, prod'_δ_fst, prodMonoidal_tensorHom,
+    · simp only [prod_comp, prod'_app_fst, prod'_δ_fst, prodMonoidal_tensorHom,
         IsOplaxMonoidal.comul]
-    · simp only [prod_comp_snd, prod'_app_snd, prod'_δ_snd, prodMonoidal_tensorHom,
+    · simp only [prod_comp, prod'_app_snd, prod'_δ_snd, prodMonoidal_tensorHom,
         IsOplaxMonoidal.comul]
 
 end Oplax

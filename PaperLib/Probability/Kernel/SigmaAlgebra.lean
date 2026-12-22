@@ -76,6 +76,8 @@ transition kernel $R : \mathrm{Kernel}\,\alpha\,\beta$.
   DOI: `10.1007/978-1-4471-3267-7`.
 - V. I. Bogachev, *Measure Theory*, Springer, 2007.
   DOI: `10.1007/978-3-540-34514-5`.
+* Hristo Sariev, *On some properties of probability kernels*, arXiv:2503.20489 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,19 +99,19 @@ along the evaluation maps $x \mapsto R(x, B)$ over all measurable sets $B \subse
 @[expose, instance_reducible]
 def sigmaAlgebra (R : Kernel α β) : MeasurableSpace α :=
   ⨆ B : { B : Set β // MeasurableSet B },
-    MeasurableSpace.comap (fun x ↦ R x B.1) inferInstance
+    MeasurableSpace.comap (fun x ↦ R x B.val) inferInstance
 
 /-- Definitional unfolding of `ProbabilityTheory.Kernel.sigmaAlgebra`. -/
 theorem sigmaAlgebra_def (R : Kernel α β) :
     R.sigmaAlgebra =
       ⨆ B : { B : Set β // MeasurableSet B },
-        MeasurableSpace.comap (fun x ↦ R x B.1) inferInstance :=
+        MeasurableSpace.comap (fun x ↦ R x B.val) inferInstance :=
   rfl
 
 /-- The kernel-generated $\sigma$-algebra `R.sigmaAlgebra` is coarser than the ambient
 $\sigma$-algebra on $\alpha$. -/
 theorem sigmaAlgebra_le (R : Kernel α β) : R.sigmaAlgebra ≤ mα :=
-  iSup_le fun B ↦ (R.measurable_coe B.2).comap_le
+  iSup_le fun B ↦ (R.measurable_coe B.property).comap_le
 
 /-- For every measurable set $B \subseteq \beta$, the evaluation map $x \mapsto R(x, B)$ is
 measurable with respect to `R.sigmaAlgebra`. -/
@@ -304,7 +306,7 @@ theorem sigmaAlgebra_eq_iSup_of_isPiSystem (R : Kernel α β) [∀ x, IsFiniteMe
     {C : Set (Set β)} (hC_pi : IsPiSystem C) (hC_univ : Set.univ ∈ C)
     (hC_gen : mβ = generateFrom C) :
     R.sigmaAlgebra =
-      ⨆ B : C, MeasurableSpace.comap (fun x ↦ R x B.1) inferInstance := by
+      ⨆ B : C, MeasurableSpace.comap (fun x ↦ R x B.val) inferInstance := by
   refine le_antisymm ?_ ?_
   · rw [sigmaAlgebra_le_iff]
     intro B hB
@@ -318,7 +320,7 @@ theorem sigmaAlgebra_eq_iSup_of_isPiSystem (R : Kernel α β) [∀ x, IsFiniteMe
         ext x
         exact measure_compl htm (measure_ne_top (R x) t)
       rw [h_eq]
-      have huniv : Measurable[⨆ B : C, MeasurableSpace.comap (fun x ↦ R x B.1) inferInstance]
+      have huniv : Measurable[⨆ B : C, MeasurableSpace.comap (fun x ↦ R x B.val) inferInstance]
           (fun x ↦ R x Set.univ) :=
         Measurable.iSup' ⟨Set.univ, hC_univ⟩ (comap_measurable (fun x ↦ R x Set.univ))
       exact huniv.sub iht
@@ -329,8 +331,8 @@ theorem sigmaAlgebra_eq_iSup_of_isPiSystem (R : Kernel α β) [∀ x, IsFiniteMe
       rw [h_eq]
       exact measurable_tsum_with _ hf
   · refine iSup_le fun B ↦ ?_
-    rw [← @measurable_iff_comap_le α ℝ≥0∞ R.sigmaAlgebra inferInstance (fun x ↦ R x B.1)]
-    have hB_meas : MeasurableSet B.1 := hC_gen ▸ measurableSet_generateFrom B.2
+    rw [← @measurable_iff_comap_le α ℝ≥0∞ R.sigmaAlgebra inferInstance (fun x ↦ R x B.val)]
+    have hB_meas : MeasurableSet B.val := hC_gen ▸ measurableSet_generateFrom B.property
     exact R.measurable_apply_sigmaAlgebra hB_meas
 
 /-- When the target space $\beta$ is countably generated and $R : \mathrm{Kernel}\,\alpha\,\beta$
@@ -342,7 +344,7 @@ theorem countablyGenerated_sigmaAlgebra (R : Kernel α β) [CountablyGenerated �
     MeasurableSpace.exists_countable_isPiSystem_generateFrom (α := β)
   rw [R.sigmaAlgebra_eq_iSup_of_isPiSystem hCpi hCuniv hCgen]
   have hCount : Countable C := hCc.to_subtype
-  exact countablyGenerated_iSup _ fun B ↦ CountablyGenerated.comap (fun x ↦ R x B.1)
+  exact countablyGenerated_iSup _ fun B ↦ CountablyGenerated.comap (fun x ↦ R x B.val)
 
 end PiSystemAndCountablyGenerated
 

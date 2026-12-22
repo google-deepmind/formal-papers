@@ -36,6 +36,11 @@ fixes `H` on `B`. Applying this inductively over `Λ` to points (`K = Unit`), pa
   `TauCeti.hypographComplement_diagonalPair_eq_empty`,
   `TauCeti.not_isSimplyConnected_diagonalPair`,
   `TauCeti.not_isSimplyConnected_slabComplement`
+
+## References
+
+* Xu Xu, *Deformation of discrete conformal structures on surfaces*, arXiv:2312.02484 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

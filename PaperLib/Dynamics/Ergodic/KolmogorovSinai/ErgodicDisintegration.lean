@@ -60,10 +60,10 @@ private lemma iUnion_disjointifyFin {m : ℕ} (f : Fin m → Set Ω) :
   classical
   refine Set.Subset.antisymm (Set.iUnion_mono (disjointifyFin_subset f)) fun x hx ↦ ?_
   have hex : ∃ n : ℕ, ∃ hn : n < m, x ∈ f ⟨n, hn⟩ :=
-    let ⟨r, hr⟩ := Set.mem_iUnion.mp hx; ⟨r.1, r.2, hr⟩
+    let ⟨r, hr⟩ := Set.mem_iUnion.mp hx; ⟨r.val, r.isLt, hr⟩
   refine Set.mem_iUnion.mpr ⟨⟨Nat.find hex, (Nat.find_spec hex).1⟩, (Nat.find_spec hex).2, ?_⟩
   simp only [Set.mem_iUnion, not_exists]
-  exact fun s hs hxs ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨s.2, hxs⟩) hs
+  exact fun s hs hxs ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨s.isLt, hxs⟩) hs
 
 private lemma disjointifyFin_mem_algebra {m : ℕ} {𝒜 : Set (Set Ω)} (h𝒜 : IsSetAlgebra 𝒜)
     {f : Fin m → Set Ω} (hf : ∀ r, f r ∈ 𝒜) (r : Fin m) : disjointifyFin f r ∈ 𝒜 := by
@@ -114,7 +114,7 @@ private noncomputable def binUnit (N : ℕ) (x : ℝ) : Fin (N + 1) :=
   ⟨min N ⌊(N : ℝ) * x⌋₊, Nat.lt_succ_of_le (min_le_left _ _)⟩
 
 private lemma binUnit_bounds {N : ℕ} (hN : 0 < N) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    ((binUnit N x).1 : ℝ) / N ≤ x ∧ x ≤ (((binUnit N x).1 : ℝ) + 1) / N := by
+    ((binUnit N x).val : ℝ) / N ≤ x ∧ x ≤ (((binUnit N x).val : ℝ) + 1) / N := by
   have hNr : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   dsimp only [binUnit]; rcases le_or_gt N ⌊(N : ℝ) * x⌋₊ with hge | hlt
   · rw [min_eq_left hge]
@@ -128,14 +128,14 @@ private lemma measurable_binUnit {m : MeasurableSpace Ω} (N : ℕ) {f : Ω → 
     (hf : Measurable[m] f) : @Measurable Ω (Fin (N + 1)) m ⊤ (fun ω ↦ binUnit N (f ω)) := by
   intro s _
   have hpre : (fun ω ↦ binUnit N (f ω)) ⁻¹' s =
-      ⋃ c ∈ s, (fun ω ↦ min N ⌊(N : ℝ) * f ω⌋₊) ⁻¹' {c.1} := by
+      ⋃ c ∈ s, (fun ω ↦ min N ⌊(N : ℝ) * f ω⌋₊) ⁻¹' {c.val} := by
     ext ω; simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_singleton_iff]
     exact ⟨fun h ↦ ⟨binUnit N (f ω), h, rfl⟩,
       fun ⟨c, hc, hval⟩ ↦ by convert hc; exact Fin.ext hval⟩
   rw [hpre]
   exact MeasurableSet.biUnion (Set.to_countable s) fun c _ ↦
     ((measurable_from_top (f := fun k : ℕ ↦ min N k)).comp
-      (Nat.measurable_floor.comp (measurable_const.mul hf))) (measurableSet_singleton c.1)
+      (Nat.measurable_floor.comp (measurable_const.mul hf))) (measurableSet_singleton c.val)
 
 private lemma measurable_range_inf' {m : MeasurableSpace Ω} {f : ℕ → Ω → ℝ}
     (hf : ∀ k, Measurable[m] (f k)) (K : ℕ) :
@@ -564,15 +564,15 @@ theorem MeasurePreserving.dynamicalPartitionEntropy_eq_integral_ergodicComponent
     rw [div_lt_iff₀ (Nat.cast_pos.mpr hN_pos)]
     exact ((div_lt_iff₀ hη_pos).mp hN).trans_eq (mul_comm _ _)
   let bin : Ω → (R.parts → Fin (N + 1)) := fun ω B ↦
-    binUnit N ((ergodicComponentKernel μ T ω).real B.1)
+    binUnit N ((ergodicComponentKernel μ T ω).real B.val)
   let Q : Finpartition (Set.univ : Set Ω) := Finpartition.ofFibers bin
   have hQ_inv : ∀ E ∈ Q.parts, MeasurableSet[MeasurableSpace.invariants T] E := fun E hE ↦ by
     obtain ⟨ω₀, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hE
     rw [show bin ⁻¹' {bin ω₀} = ⋂ B : R.parts,
-      (fun ω ↦ binUnit N ((ergodicComponentKernel μ T ω).real B.1)) ⁻¹' {bin ω₀ B} by
+      (fun ω ↦ binUnit N ((ergodicComponentKernel μ T ω).real B.val)) ⁻¹' {bin ω₀ B} by
         ext ω; simp [bin, funext_iff]]
     exact MeasurableSet.iInter fun B ↦ measurable_binUnit N (ENNReal.measurable_toReal.comp
-      (measurable_invariants_ergodicComponentKernel_apply μ T (hR B.1 B.2)))
+      (measurable_invariants_ergodicComponentKernel_apply μ T (hR B.val B.property)))
       MeasurableSpace.measurableSet_top
   have hQ_meas : ∀ E ∈ Q.parts, MeasurableSet E := fun E hE ↦ (hQ_inv E hE).1
   rw [hT.dynamicalPartitionEntropy_eq_sum_cond_of_invariants hP hQ_inv]
@@ -597,11 +597,11 @@ theorem MeasurePreserving.dynamicalPartitionEntropy_eq_integral_ergodicComponent
         have hsum_le : ∑ B ∈ R.parts, Real.negMulLog ((ProbabilityTheory.cond μ E).real B) ≤
             ∑ B ∈ R.parts, (Real.negMulLog ((ergodicComponentKernel μ T ω).real B) +
               1 / (R.parts.card : ℝ)) := Finset.sum_le_sum fun B hB ↦ by
-          let c : ℕ := (bin ω₀ ⟨B, hB⟩).1
+          let c : ℕ := (bin ω₀ ⟨B, hB⟩).val
           have hbounds (x : Ω) (hx : x ∈ E) : (c : ℝ) / N ≤ (ergodicComponentKernel μ T x).real B ∧
               (ergodicComponentKernel μ T x).real B ≤ ((c : ℝ) + 1) / N := by
             have hx' : bin x = bin ω₀ := by simpa [← hE_eq] using hx
-            have hc_eq : (binUnit N ((ergodicComponentKernel μ T x).real B)).1 = c :=
+            have hc_eq : (binUnit N ((ergodicComponentKernel μ T x).real B)).val = c :=
               congrArg Fin.val (congrFun hx' ⟨B, hB⟩)
             rw [← hc_eq]
             exact binUnit_bounds hN_pos measureReal_nonneg
@@ -748,7 +748,7 @@ private lemma exists_finpartition_refining_cover {𝒰 : Set (Set Ω)} (h𝒰_fi
   classical
   let s := h𝒰_fin.toFinset
   let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  let D : Fin s.card → Set Ω := disjointifyFin (fun r ↦ (e r).1)
+  let D : Fin s.card → Set Ω := disjointifyFin (fun r ↦ (e r).val)
   have hD_univ : (⋃ r : Fin s.card, D r) = Set.univ := by
     rw [iUnion_disjointifyFin]
     exact Set.eq_univ_of_forall fun x ↦
@@ -756,10 +756,11 @@ private lemma exists_finpartition_refining_cover {𝒰 : Set (Set Ω)} (h𝒰_fi
       Set.mem_iUnion.mpr ⟨e.symm ⟨U, h𝒰_fin.mem_toFinset.mpr hU⟩, by simpa using hxU⟩
   refine ⟨finpartitionOfDisjoint D (disjointifyFin_pairwiseDisjoint _) hD_univ,
     fun C hC ↦ let ⟨r, hr⟩ := mem_parts_finpartitionOfDisjoint hC; hr ▸
-      (h𝒰_meas _ (h𝒰_fin.mem_toFinset.mp (e r).2)).diff (MeasurableSet.biUnion (Set.to_countable _)
-        fun j _ ↦ h𝒰_meas _ (h𝒰_fin.mem_toFinset.mp (e j).2)),
+      (h𝒰_meas _ (h𝒰_fin.mem_toFinset.mp (e r).property)).diff (MeasurableSet.biUnion
+          (Set.to_countable _)
+        fun j _ ↦ h𝒰_meas _ (h𝒰_fin.mem_toFinset.mp (e j).property)),
     fun C hC ↦ let ⟨r, hr⟩ := mem_parts_finpartitionOfDisjoint hC; hr ▸
-      ⟨(e r).1, h𝒰_fin.mem_toFinset.mp (e r).2, disjointifyFin_subset _ r⟩,
+      ⟨(e r).val, h𝒰_fin.mem_toFinset.mp (e r).property, disjointifyFin_subset _ r⟩,
     (Finset.card_le_card (Finset.erase_subset _ _)).trans
       (Finset.card_image_le.trans (by simp [s]))⟩
 
@@ -862,10 +863,10 @@ private lemma exists_algebra_partition_approx {𝒰 : Set (Set Ω)} (h𝒰_fin :
   let eξ : Fin k ≃ ξ.parts := (Fintype.equivFinOfCardEq (Fintype.card_coe ξ.parts)).symm
   let s𝒰 := h𝒰_fin.toFinset; let m := s𝒰.card
   let e𝒰 : Fin m ≃ s𝒰 := (Fintype.equivFinOfCardEq (Fintype.card_coe s𝒰)).symm
-  choose Uξ hUξ_mem hUξ_sub using fun i : Fin k ↦ href (eξ i).1 (eξ i).2
-  let D : Fin m → Set Ω := disjointifyFin (fun r ↦ (e𝒰 r).1)
+  choose Uξ hUξ_mem hUξ_sub using fun i : Fin k ↦ href (eξ i).val (eξ i).property
+  let D : Fin m → Set Ω := disjointifyFin (fun r ↦ (e𝒰 r).val)
   have hD_mem (r : Fin m) : D r ∈ 𝒜 :=
-    disjointifyFin_mem_algebra h𝒜 (fun s ↦ h𝒰_sub (h𝒰_fin.mem_toFinset.mp (e𝒰 s).2)) r
+    disjointifyFin_mem_algebra h𝒜 (fun s ↦ h𝒰_sub (h𝒰_fin.mem_toFinset.mp (e𝒰 s).property)) r
   have hD_union : (⋃ r : Fin m, D r) = Set.univ := by
     rw [iUnion_disjointifyFin]
     exact Set.eq_univ_of_forall fun x ↦
@@ -885,10 +886,10 @@ private lemma exists_algebra_partition_approx {𝒰 : Set (Set Ω)} (h𝒰_fin :
     ⟨{Set.univ}, Set.countable_singleton _, Set.singleton_subset_iff.mpr h𝒜.univ_mem, by simp⟩
   choose A₀ hA₀_mem hA₀_lt using fun i : Fin k ↦
     exists_measure_symmDiff_lt_of_generateFrom_isSetRing h𝒜.isSetRing hcov h𝒜_gen.symm
-      (hξ (eξ i).1 (eξ i).2) (ENNReal.ofReal_pos.mpr (div_pos hδ₀ hk_rpos))
+      (hξ (eξ i).val (eξ i).property) (ENNReal.ofReal_pos.mpr (div_pos hδ₀ hk_rpos))
   let A : Fin k → Set Ω := fun i ↦ A₀ i ∩ Uξ i
   have hA_mem (i : Fin k) : A i ∈ 𝒜 := h𝒜.inter_mem (hA₀_mem i) (h𝒰_sub (hUξ_mem i))
-  have hA_lt (i : Fin k) : ν.real ((eξ i).1 ∆ A i) < δ :=
+  have hA_lt (i : Fin k) : ν.real ((eξ i).val ∆ A i) < δ :=
     ENNReal.toReal_lt_of_lt_ofReal ((measure_mono (fun x hx ↦ by
       simp only [Set.mem_symmDiff, Set.mem_inter_iff, A] at hx ⊢
       rcases hx with ⟨hxC, hnot⟩ | ⟨⟨hxA0, _⟩, hnotC⟩
@@ -924,18 +925,18 @@ private lemma exists_algebra_partition_approx {𝒰 : Set (Set Ω)} (h𝒰_fin :
     obtain ⟨z, rfl⟩ := mem_parts_finpartitionOfDisjoint hE
     cases z with
     | inl i => exact ⟨Uξ i, hUξ_mem i, (disjointifyFin_subset A i).trans Set.inter_subset_right⟩
-    | inr r => exact ⟨(e𝒰 r).1, h𝒰_fin.mem_toFinset.mp (e𝒰 r).2,
+    | inr r => exact ⟨(e𝒰 r).val, h𝒰_fin.mem_toFinset.mp (e𝒰 r).property,
         Set.inter_subset_right.trans (disjointifyFin_subset _ r)⟩
-  have hsum_symm_lt : ∑ j : Fin k, ν.real ((eξ j).1 ∆ A j) < δ₀ :=
+  have hsum_symm_lt : ∑ j : Fin k, ν.real ((eξ j).val ∆ A j) < δ₀ :=
     ((Finset.sum_lt_sum_of_nonempty ⟨⟨0, hk_pos⟩, Finset.mem_univ _⟩ fun j _ ↦ hA_lt j).trans_eq
       (by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul])).trans_eq
       (mul_div_cancel₀ _ hk_rpos.ne')
-  have hbiUnion_lt {S : Set Ω} (hS : S ⊆ ⋃ j : Fin k, ((eξ j).1 ∆ A j)) : ν.real S < δ₀ := by
-    have h1 : (⋃ j : Fin k, ((eξ j).1 ∆ A j)) =
-        ⋃ j ∈ (Finset.univ : Finset (Fin k)), ((eξ j).1 ∆ A j) := by ext x; simp
+  have hbiUnion_lt {S : Set Ω} (hS : S ⊆ ⋃ j : Fin k, ((eξ j).val ∆ A j)) : ν.real S < δ₀ := by
+    have h1 : (⋃ j : Fin k, ((eξ j).val ∆ A j)) =
+        ⋃ j ∈ (Finset.univ : Finset (Fin k)), ((eξ j).val ∆ A j) := by ext x; simp
     exact ((measureReal_mono hS).trans
       (h1 ▸ measureReal_biUnion_finset_le _ _)).trans_lt hsum_symm_lt
-  have hB_symm (i : Fin k) : ν.real (B i ∆ (eξ i).1) < δ₀ := hbiUnion_lt fun x hx ↦ by
+  have hB_symm (i : Fin k) : ν.real (B i ∆ (eξ i).val) < δ₀ := hbiUnion_lt fun x hx ↦ by
     simp only [Set.mem_symmDiff, Set.mem_sdiff, Set.mem_iUnion, B, disjointifyFin] at hx ⊢
     rcases hx with ⟨⟨hxAi, _⟩, hnotCi⟩ | ⟨hxCi, hnotBi⟩
     · exact ⟨i, Or.inr ⟨hxAi, hnotCi⟩⟩
@@ -943,7 +944,7 @@ private lemma exists_algebra_partition_approx {𝒰 : Set (Set Ω)} (h𝒰_fin :
       · have hex : ∃ j : Fin k, j < i ∧ x ∈ A j := by
           by_contra hnone; push Not at hnone; exact hnotBi ⟨hxAi, by simpa using hnone⟩
         obtain ⟨j, hji, hxAj⟩ := hex
-        exact ⟨j, Or.inr ⟨hxAj, Set.disjoint_left.mp (ξ.disjoint (eξ i).2 (eξ j).2
+        exact ⟨j, Or.inr ⟨hxAj, Set.disjoint_left.mp (ξ.disjoint (eξ i).property (eξ j).property
           fun h ↦ (ne_of_lt hji).symm (eξ.injective (Subtype.ext h))) hxCi⟩⟩
       · exact ⟨i, Or.inl ⟨hxCi, hxAi⟩⟩
   have hR_lt : ν.real Rrem < δ₀ := hbiUnion_lt fun x hx ↦ by
@@ -963,8 +964,8 @@ private lemma exists_algebra_partition_approx {𝒰 : Set (Set Ω)} (h𝒰_fin :
     cases z with
     | inl i =>
       dsimp only [F, Sum.elim_inl]
-      have h1 := sum_cond_term_le_symmDiff_add (ν := ν) hξ (h𝒜_meas (hB_mem i)) (eξ i).2
-      have hsub : B i \ (eξ i).1 ⊆ B i ∆ (eξ i).1 := fun _ hx ↦ Or.inl hx
+      have h1 := sum_cond_term_le_symmDiff_add (ν := ν) hξ (h𝒜_meas (hB_mem i)) (eξ i).property
+      have hsub : B i \ (eξ i).val ⊆ B i ∆ (eξ i).val := fun _ hx ↦ Or.inl hx
       have h2 := hnml_small ((measureReal_mono hsub).trans_lt (hB_symm i))
       linarith [(hB_symm i).trans_le (min_le_left (ε' / 2) δ₁)]
     | inr r =>
@@ -1009,7 +1010,7 @@ private lemma exists_countable_dense_partitions {𝒰 : Set (Set Ω)} (h𝒰_fin
       let f : Finset 𝒜 → Finset (Set Ω) := fun s ↦ s.map ⟨Subtype.val, Subtype.val_injective⟩
       refine (Set.countable_range f).mono fun s (hs : (s : Set (Set Ω)) ⊆ 𝒜) ↦ ?_
       classical
-      refine ⟨s.attach.image fun x ↦ ⟨x.1, hs x.2⟩, ?_⟩
+      refine ⟨s.attach.image fun x ↦ ⟨x.val, hs x.property⟩, ?_⟩
       ext A; simp only [f, Finset.mem_map, Finset.mem_image, Finset.mem_attach, true_and,
         Function.Embedding.coeFn_mk, Subtype.exists]
       exact ⟨fun ⟨_, _, ⟨a, ha, h⟩, h2⟩ ↦ by subst h2; cases h; exact ha,
@@ -1020,7 +1021,7 @@ private lemma exists_countable_dense_partitions {𝒰 : Set (Set Ω)} (h𝒰_fin
     classical
     let s𝒰 := h𝒰_fin.toFinset
     let e𝒰 : Fin s𝒰.card ≃ s𝒰 := (Fintype.equivFinOfCardEq (Fintype.card_coe s𝒰)).symm
-    let D : Fin s𝒰.card → Set Ω := disjointifyFin (fun r ↦ (e𝒰 r).1)
+    let D : Fin s𝒰.card → Set Ω := disjointifyFin (fun r ↦ (e𝒰 r).val)
     have hD_univ : (⋃ r : Fin s𝒰.card, D r) = Set.univ := by
       rw [iUnion_disjointifyFin]
       exact Set.eq_univ_of_forall fun x ↦
@@ -1030,9 +1031,9 @@ private lemma exists_countable_dense_partitions {𝒰 : Set (Set Ω)} (h𝒰_fin
       fun E hE ↦ ?_, fun E hE ↦ ?_⟩
     · obtain ⟨r, rfl⟩ := mem_parts_finpartitionOfDisjoint hE
       exact disjointifyFin_mem_algebra h𝒜
-        (fun s ↦ self_subset_generateSetAlgebra (Or.inr (h𝒰_fin.mem_toFinset.mp (e𝒰 s).2))) r
+        (fun s ↦ self_subset_generateSetAlgebra (Or.inr (h𝒰_fin.mem_toFinset.mp (e𝒰 s).property))) r
     · obtain ⟨r, rfl⟩ := mem_parts_finpartitionOfDisjoint hE
-      exact ⟨(e𝒰 r).1, h𝒰_fin.mem_toFinset.mp (e𝒰 r).2, disjointifyFin_subset _ r⟩
+      exact ⟨(e𝒰 r).val, h𝒰_fin.mem_toFinset.mp (e𝒰 r).property, disjointifyFin_subset _ r⟩
   obtain ⟨η, hη_surj⟩ := h𝒫₀_count.exists_eq_range h𝒫₀_nonempty
   have hη_mem (k : ℕ) : η k ∈ 𝒫₀ := hη_surj ▸ Set.mem_range_self k
   refine ⟨η, fun k C hC ↦ h𝒜_meas ((hη_mem k).1 hC), fun k ↦ (hη_mem k).2,
@@ -1137,13 +1138,13 @@ theorem MeasurePreserving.openCoverMeasureEntropy_eq_integral_ergodicComponent
     have hd := hK K le_rfl; rw [Real.dist_eq] at hd; linarith [(le_abs_self _).trans hd.le]
   classical
   let A : Fin (K + 1) → Set Ω := fun j ↦
-    {ω : Ω | dynamicalPartitionEntropy T (ergodicComponentKernel μ T ω) (η j.1) = g K ω}
+    {ω : Ω | dynamicalPartitionEntropy T (ergodicComponentKernel μ T ω) (η j.val) = g K ω}
   let E : Fin (K + 1) → Set Ω := disjointifyFin A
   have hA_inv (j : Fin (K + 1)) : MeasurableSet[MeasurableSpace.invariants T] (A j) := by
-    rw [show A j = (fun ω ↦ dynamicalPartitionEntropy T (ergodicComponentKernel μ T ω) (η j.1) -
+    rw [show A j = (fun ω ↦ dynamicalPartitionEntropy T (ergodicComponentKernel μ T ω) (η j.val) -
       g K ω) ⁻¹' {0} by ext ω; simp [A, sub_eq_zero]]
     exact ((measurable_invariants_dynamicalPartitionEntropy_ergodicComponent hT.measurable
-      (hη_meas j.1)).sub (hg_meas_inv K)) (measurableSet_singleton 0)
+      (hη_meas j.val)).sub (hg_meas_inv K)) (measurableSet_singleton 0)
   have hE_inv (k : Fin (K + 1)) : MeasurableSet[MeasurableSpace.invariants T] (E k) :=
     (hA_inv k).diff (MeasurableSet.biUnion (Set.to_countable _) fun j _ ↦ hA_inv j)
   have hE_disj : Pairwise (Disjoint on E) := disjointifyFin_pairwiseDisjoint A
@@ -1157,7 +1158,7 @@ theorem MeasurePreserving.openCoverMeasureEntropy_eq_integral_ergodicComponent
   have hQ_inv : ∀ C ∈ Q.parts, MeasurableSet[MeasurableSpace.invariants T] C := fun C hC ↦
     let ⟨k, hk⟩ := mem_parts_finpartitionOfDisjoint hC; hk ▸ hE_inv k
   let S_glue : Finset (Set Ω) :=
-    Finset.univ.biUnion fun k : Fin (K + 1) ↦ (η k.1).parts.image fun C ↦ E k ∩ C
+    Finset.univ.biUnion fun k : Fin (K + 1) ↦ (η k.val).parts.image fun C ↦ E k ∩ C
   have hS_indep : S_glue.SupIndep id :=
     Finset.supIndep_iff_pairwiseDisjoint.mpr fun s hs t ht hst ↦ by
       obtain ⟨k₁, -, hmem₁⟩ := Finset.mem_biUnion.mp (Finset.mem_coe.mp hs)
@@ -1165,24 +1166,24 @@ theorem MeasurePreserving.openCoverMeasureEntropy_eq_integral_ergodicComponent
       obtain ⟨k₂, -, hmem₂⟩ := Finset.mem_biUnion.mp (Finset.mem_coe.mp ht)
       obtain ⟨C₂, hC₂, rfl⟩ := Finset.mem_image.mp hmem₂
       rcases eq_or_ne k₁ k₂ with rfl | hkne
-      · exact ((η k₁.1).disjoint hC₁ hC₂ fun h ↦ hst (by rw [h])).mono
+      · exact ((η k₁.val).disjoint hC₁ hC₂ fun h ↦ hst (by rw [h])).mono
           Set.inter_subset_right Set.inter_subset_right
       · exact (hE_disj hkne).mono Set.inter_subset_left Set.inter_subset_left
   have hS_sup : S_glue.sup id = Set.univ := by
     rw [Finset.sup_id_set_eq_sUnion]; refine Set.eq_univ_of_forall fun x ↦ ?_
     obtain ⟨k, hxk⟩ := Set.mem_iUnion.mp (hE_univ.symm ▸ Set.mem_univ x)
-    have hsup : (⋃ C ∈ (η k.1).parts, C) = Set.univ := by
-      simpa [Finset.sup_id_set_eq_sUnion] using (η k.1).sup_parts
+    have hsup : (⋃ C ∈ (η k.val).parts, C) = Set.univ := by
+      simpa [Finset.sup_id_set_eq_sUnion] using (η k.val).sup_parts
     obtain ⟨C, hC, hxC⟩ := Set.mem_iUnion₂.mp (hsup.symm ▸ Set.mem_univ x)
     exact Set.mem_sUnion.mpr ⟨E k ∩ C,
       Finset.mem_biUnion.mpr ⟨k, Finset.mem_univ _, Finset.mem_image.mpr ⟨C, hC, rfl⟩⟩, hxk, hxC⟩
   let ξ_glue : Finpartition (Set.univ : Set Ω) := Finpartition.ofErase S_glue hS_indep hS_sup
   have hξ_meas : ∀ B ∈ ξ_glue.parts, MeasurableSet B := fun B hB ↦ by
     obtain ⟨k, -, hmem⟩ := Finset.mem_biUnion.mp (Finset.mem_erase.mp hB).2
-    obtain ⟨C, hC, rfl⟩ := Finset.mem_image.mp hmem; exact (hE_inv k).1.inter (hη_meas k.1 C hC)
+    obtain ⟨C, hC, rfl⟩ := Finset.mem_image.mp hmem; exact (hE_inv k).1.inter (hη_meas k.val C hC)
   have hξ_ref : Dynamics.IsCoverRefinement (ξ_glue.parts : Set (Set Ω)) 𝒰 := fun B hB ↦ by
     obtain ⟨k, -, hmem⟩ := Finset.mem_biUnion.mp (Finset.mem_erase.mp hB).2
-    obtain ⟨C, hC, rfl⟩ := Finset.mem_image.mp hmem; obtain ⟨U, hU, hCU⟩ := hη_ref k.1 C hC
+    obtain ⟨C, hC, rfl⟩ := Finset.mem_image.mp hmem; obtain ⟨U, hU, hCU⟩ := hη_ref k.val C hC
     exact ⟨U, hU, Set.inter_subset_right.trans hCU⟩
   have hglue_cell (k : Fin (K + 1)) :
       μ.real (E k) * dynamicalPartitionEntropy T (ProbabilityTheory.cond μ (E k)) ξ_glue ≤
@@ -1193,8 +1194,8 @@ theorem MeasurePreserving.openCoverMeasureEntropy_eq_integral_ergodicComponent
     · have : IsProbabilityMeasure (ProbabilityTheory.cond μ (E k)) :=
         isProbabilityMeasure_cond_of_ne_zero hE0
       have hmpE := measurePreserving_cond_of_invariants hT (hE_inv k)
-      have hcond0 : condPartitionEntropy (ProbabilityTheory.cond μ (E k)) ξ_glue (η k.1) = 0 := by
-        rw [condPartitionEntropy_eq_double_sum hξ_meas (hη_meas k.1)]
+      have hcond0 : condPartitionEntropy (ProbabilityTheory.cond μ (E k)) ξ_glue (η k.val) = 0 := by
+        rw [condPartitionEntropy_eq_double_sum hξ_meas (hη_meas k.val)]
         refine Finset.sum_eq_zero fun B hB ↦ Finset.sum_eq_zero fun C hC ↦ ?_
         obtain ⟨j, -, hmem⟩ := Finset.mem_biUnion.mp (Finset.mem_erase.mp hB).2
         obtain ⟨C', hC', rfl⟩ := Finset.mem_image.mp hmem
@@ -1210,7 +1211,7 @@ theorem MeasurePreserving.openCoverMeasureEntropy_eq_integral_ergodicComponent
           · rw [show (E j ∩ C') ∩ C = ∅ by
                 ext x; simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
                 exact fun ⟨_, hxC'⟩ hxC ↦
-                  Set.disjoint_left.mp ((η j.1).disjoint hC' hC hCC) hxC' hxC,
+                  Set.disjoint_left.mp ((η j.val).disjoint hC' hC hCC) hxC' hxC,
               measureReal_empty, zero_div, Real.negMulLog_zero, mul_zero]
         · rw [show (ProbabilityTheory.cond μ (E k)).real ((E j ∩ C') ∩ C) = 0 by
               rw [cond_real_apply (hE_inv k).1, show ((E j ∩ C') ∩ C) ∩ E k = ∅ by
@@ -1218,10 +1219,10 @@ theorem MeasurePreserving.openCoverMeasureEntropy_eq_integral_ergodicComponent
                 exact fun ⟨⟨hxj, _⟩, _⟩ hxk ↦ Set.disjoint_left.mp (hE_disj hjk) hxj hxk,
                 measureReal_empty, zero_div], zero_div, Real.negMulLog_zero, mul_zero]
       have hle_k : dynamicalPartitionEntropy T (ProbabilityTheory.cond μ (E k)) ξ_glue ≤
-          dynamicalPartitionEntropy T (ProbabilityTheory.cond μ (E k)) (η k.1) := by
-        linarith [hmpE.dynamicalPartitionEntropy_le_add (hη_meas k.1) hξ_meas]
+          dynamicalPartitionEntropy T (ProbabilityTheory.cond μ (E k)) (η k.val) := by
+        linarith [hmpE.dynamicalPartitionEntropy_le_add (hη_meas k.val) hξ_meas]
       exact (mul_le_mul_of_nonneg_left hle_k measureReal_nonneg).trans_eq
-        ((hT.setIntegral_dynamicalPartitionEntropy_ergodicComponent (hη_meas k.1)
+        ((hT.setIntegral_dynamicalPartitionEntropy_ergodicComponent (hη_meas k.val)
           (hE_inv k)).symm.trans (setIntegral_congr_fun (hE_inv k).1 fun ω hω ↦
             disjointifyFin_subset A k hω))
   have hgK_int : Integrable (g K) μ :=
@@ -1341,7 +1342,7 @@ theorem MeasurePreserving.exists_finset_convex_comb_ergodic_openCoverMeasureEntr
     ext ω; simp [C]
   let S : Finset (Fin (N + 1)) := Finset.univ.filter fun r ↦ 0 < μ.real (C r)
   have hint_pos_cells (u : Ω → ℝ) (hu : Integrable u μ) :
-      ∫ ω, u ω ∂μ = ∑ r : S, ∫ ω in C r.1, u ω ∂μ := by
+      ∫ ω, u ω ∂μ = ∑ r : S, ∫ ω in C r.val, u ω ∂μ := by
     conv_lhs => rw [← Measure.restrict_univ (μ := μ), ← hC_union]
     rw [integral_biUnion_finset Finset.univ (fun r _ ↦ hC_meas r) (fun _ _ _ _ hne ↦ hC_disj hne)
         (fun _ _ ↦ hu.integrableOn),
@@ -1378,37 +1379,37 @@ theorem MeasurePreserving.exists_finset_convex_comb_ergodic_openCoverMeasureEntr
     rw [integral_sub (integrable_const avg).integrableOn hh_int.integrableOn,
       setIntegral_const, smul_eq_mul, mul_div_cancel₀ _ hr_pos.ne', sub_self] at hint_pos
     exact lt_irrefl 0 hint_pos
-  choose ωr hωr_mem hωr_erg hωr_f hωr_h using fun r : S ↦ hpick r.1 r.2
+  choose ωr hωr_mem hωr_erg hωr_f hωr_h using fun r : S ↦ hpick r.val r.property
   let j := S.card; let e : Fin j ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  let w : Fin j → ℝ := fun i ↦ μ.real (C (e i).1)
+  let w : Fin j → ℝ := fun i ↦ μ.real (C (e i).val)
   let ν : Fin j → ProbabilityMeasure Ω := fun i ↦ ergodicComponentProbMeasure μ T (ωr (e i))
-  have hw_pos (i : Fin j) : 0 < w i := (Finset.mem_filter.mp (e i).2).2
-  have hsum_S : ∑ r : S, μ.real (C r.1) = 1 := by
+  have hw_pos (i : Fin j) : 0 < w i := (Finset.mem_filter.mp (e i).property).2
+  have hsum_S : ∑ r : S, μ.real (C r.val) = 1 := by
     simpa [setIntegral_const, integral_const, probReal_univ] using
       (hint_pos_cells (fun _ ↦ (1 : ℝ)) (integrable_const 1)).symm
   have hw_sum : ∑ i : Fin j, w i = 1 := by
-    change ∑ i : Fin j, μ.real (C (e i).1) = 1
-    rw [Equiv.sum_comp e (fun r : S ↦ μ.real (C r.1)), hsum_S]
+    change ∑ i : Fin j, μ.real (C (e i).val) = 1
+    rw [Equiv.sum_comp e (fun r : S ↦ μ.real (C r.val)), hsum_S]
   have hν_erg (i : Fin j) : Ergodic T (ν i : Measure Ω) := by
     dsimp only [ν]; rw [coe_ergodicComponentProbMeasure]; exact hωr_erg (e i)
   have hent_le : openCoverMeasureEntropy T μ 𝒰 ≤
       (∑ i : Fin j, w i * openCoverMeasureEntropy T (ν i : Measure Ω) 𝒰) + δ := by
     have hrew : ∑ i : Fin j, w i * openCoverMeasureEntropy T (ν i : Measure Ω) 𝒰 =
-        ∑ r : S, μ.real (C r.1) * h (ωr r) := by
+        ∑ r : S, μ.real (C r.val) * h (ωr r) := by
       simp_rw [show ∀ i : Fin j, w i * openCoverMeasureEntropy T (ν i : Measure Ω) 𝒰 =
-        μ.real (C (e i).1) * h (ωr (e i)) from fun i ↦ by
+        μ.real (C (e i).val) * h (ωr (e i)) from fun i ↦ by
           dsimp only [w, ν, h]; rw [coe_ergodicComponentProbMeasure]]
-      exact Equiv.sum_comp e (fun r : S ↦ μ.real (C r.1) * h (ωr r))
+      exact Equiv.sum_comp e (fun r : S ↦ μ.real (C r.val) * h (ωr r))
     have hle0 : ∫ ω, h ω ∂μ ≤ ∑ i : Fin j, w i * openCoverMeasureEntropy T (ν i : Measure Ω) 𝒰 := by
       rw [hint_pos_cells h hh_int, hrew]
       exact Finset.sum_le_sum fun r _ ↦
-        ((div_le_iff₀ (Finset.mem_filter.mp r.2).2).mp (hωr_h r)).trans_eq (mul_comm _ _)
+        ((div_le_iff₀ (Finset.mem_filter.mp r.property).2).mp (hωr_h r)).trans_eq (mul_comm _ _)
     rw [hT.openCoverMeasureEntropy_eq_integral_ergodicComponent h𝒰_fin h𝒰_meas h𝒰_open.isSetCover]
     exact hle0.trans (by linarith)
-  have hbin_diff (r : S) : ∀ ω ∈ C r.1, |f₀ (ωr r) - f₀ ω| ≤ 2 * M / N := fun ω hω ↦ by
-    have hbounds (x : Ω) (hx : x ∈ C r.1) : (r.1.1 : ℝ) / N ≤ (f₀ x + M) / (2 * M) ∧
-        (f₀ x + M) / (2 * M) ≤ ((r.1.1 : ℝ) + 1) / N := by
-      have hmin_eq : (binUnit N ((f₀ x + M) / (2 * M))).1 = r.1.1 := congrArg Fin.val hx
+  have hbin_diff (r : S) : ∀ ω ∈ C r.val, |f₀ (ωr r) - f₀ ω| ≤ 2 * M / N := fun ω hω ↦ by
+    have hbounds (x : Ω) (hx : x ∈ C r.val) : (r.val.val : ℝ) / N ≤ (f₀ x + M) / (2 * M) ∧
+        (f₀ x + M) / (2 * M) ≤ ((r.val.val : ℝ) + 1) / N := by
+      have hmin_eq : (binUnit N ((f₀ x + M) / (2 * M))).val = r.val.val := congrArg Fin.val hx
       have hf₀_lo : -M ≤ f₀ x := le_max_left _ _
       have hf₀_hi : f₀ x ≤ M := max_le (by linarith) (min_le_left _ _)
       rw [← hmin_eq]
@@ -1418,7 +1419,7 @@ theorem MeasurePreserving.exists_finset_convex_comb_ergodic_openCoverMeasureEntr
     have hq_diff : |(f₀ (ωr r) - f₀ ω) / (2 * M)| ≤ 1 / (N : ℝ) := by
       rw [show (f₀ (ωr r) - f₀ ω) / (2 * M) =
         (f₀ (ωr r) + M) / (2 * M) - (f₀ ω + M) / (2 * M) by ring, abs_le]
-      have hsub : ((r.1.1 : ℝ) + 1) / N - (r.1.1 : ℝ) / N = 1 / (N : ℝ) := by ring
+      have hsub : ((r.val.val : ℝ) + 1) / N - (r.val.val : ℝ) / N = 1 / (N : ℝ) := by ring
       constructor <;> linarith
     rw [abs_div, abs_of_pos (mul_pos two_pos hM_pos), div_le_iff₀ (mul_pos two_pos hM_pos)]
       at hq_diff
@@ -1428,22 +1429,22 @@ theorem MeasurePreserving.exists_finset_convex_comb_ergodic_openCoverMeasureEntr
     rw [integral_finset_sum_smul_measure Finset.univ w (fun i _ ↦ (hw_pos i).le)
       (fun i ↦ (ν i : Measure Ω)) φ (fun i _ ↦ hφ_int_any _)]
     have hsum_lhs : ∑ i : Fin j, w i * ∫ x, φ x ∂(ν i : Measure Ω) =
-        ∑ r : S, ∫ _ω in C r.1, f₀ (ωr r) ∂μ := by
+        ∑ r : S, ∫ _ω in C r.val, f₀ (ωr r) ∂μ := by
       simp_rw [show ∀ i : Fin j, w i * ∫ x, φ x ∂(ν i : Measure Ω) =
-        μ.real (C (e i).1) * f (ωr (e i)) from fun i ↦ by
+        μ.real (C (e i).val) * f (ωr (e i)) from fun i ↦ by
           dsimp only [w, ν, f]; rw [coe_ergodicComponentProbMeasure]]
-      rw [Equiv.sum_comp e (fun r : S ↦ μ.real (C r.1) * f (ωr r))]
+      rw [Equiv.sum_comp e (fun r : S ↦ μ.real (C r.val) * f (ωr r))]
       exact Finset.sum_congr rfl fun r _ ↦ by rw [setIntegral_const, smul_eq_mul, hωr_f r]
     rw [hsum_lhs, ← hf_integral, ← integral_congr_ae hf₀_ae, hint_pos_cells f₀ hf₀_int,
       ← Finset.sum_sub_distrib]
-    calc |∑ r : S, ((∫ _ω in C r.1, f₀ (ωr r) ∂μ) - ∫ ω in C r.1, f₀ ω ∂μ)|
-        ≤ ∑ r : S, |(∫ _ω in C r.1, f₀ (ωr r) ∂μ) - ∫ ω in C r.1, f₀ ω ∂μ| :=
+    calc |∑ r : S, ((∫ _ω in C r.val, f₀ (ωr r) ∂μ) - ∫ ω in C r.val, f₀ ω ∂μ)|
+        ≤ ∑ r : S, |(∫ _ω in C r.val, f₀ (ωr r) ∂μ) - ∫ ω in C r.val, f₀ ω ∂μ| :=
           Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ r : S, μ.real (C r.1) * (2 * M / N) := Finset.sum_le_sum fun r _ ↦ by
+      _ ≤ ∑ r : S, μ.real (C r.val) * (2 * M / N) := Finset.sum_le_sum fun r _ ↦ by
           rw [← integral_sub (integrable_const _).integrableOn hf₀_int.integrableOn]
           exact abs_integral_le_integral_abs.trans
             ((setIntegral_mono_on ((integrable_const _).sub hf₀_int).abs.integrableOn
-              (integrable_const _).integrableOn (hC_meas r.1) (hbin_diff r)).trans_eq
+              (integrable_const _).integrableOn (hC_meas r.val) (hbin_diff r)).trans_eq
               (by rw [setIntegral_const, smul_eq_mul]))
       _ = 2 * M / N := by rw [← Finset.sum_mul, hsum_S, one_mul]
       _ < δ := hwidth

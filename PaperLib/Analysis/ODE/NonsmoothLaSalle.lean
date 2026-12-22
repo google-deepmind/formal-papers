@@ -245,12 +245,13 @@ theorem existsUnique_globalAutoODESol_of_lyapunov_locallyLipschitz_off
       dsimp only [Function.comp_apply] at hle
       rw [hα0] at hle; exact hle.trans hz
     let step : ℕ → {z : H // z ∈ S₀} := Nat.rec ⟨x₀, hx₀_mem⟩ fun _ p ↦
-      ⟨(mkSeg p.1 p.2).choose δ, (mkSeg p.1 p.2).choose_spec.2.2.1 δ ⟨hδ_pos.le, le_rfl⟩⟩
+      ⟨(mkSeg p.val p.property).choose δ,
+          (mkSeg p.val p.property).choose_spec.2.2.1 δ ⟨hδ_pos.le, le_rfl⟩⟩
     obtain ⟨x, hx, hx0⟩ := glue_globalAutoODESol_steps hδ_pos
-      (fun n ↦ (mkSeg (step n).1 (step n).2).choose)
-      (fun n ↦ (mkSeg (step (n + 1)).1 (step (n + 1)).2).choose_spec.2.1)
-      (fun n ↦ (mkSeg (step n).1 (step n).2).choose_spec.2.2.2)
-    exact ⟨x, hx, hx0.trans (mkSeg (step 0).1 (step 0).2).choose_spec.2.1⟩
+      (fun n ↦ (mkSeg (step n).val (step n).property).choose)
+      (fun n ↦ (mkSeg (step (n + 1)).val (step (n + 1)).property).choose_spec.2.1)
+      (fun n ↦ (mkSeg (step n).val (step n).property).choose_spec.2.2.2)
+    exact ⟨x, hx, hx0.trans (mkSeg (step 0).val (step 0).property).choose_spec.2.1⟩
   · by_contra hne
     rw [EqOn] at hne; push Not at hne; obtain ⟨t₁, ht₁_nn, ht₁_ne⟩ := hne
     let S : Set ℝ := Icc 0 t₁ ∩ (fun s ↦ ‖x₁ s - x₂ s‖) ⁻¹' {0}
@@ -611,19 +612,19 @@ private lemma isStronglyInvariant_seqOmegaLimit
   have hM_nn : 0 ≤ M := le_max_right M₀ 0
   let Mnn : ℝ≥0 := ⟨M, hM_nn⟩
   let γ_seq : ℕ → C(Icc (0 : ℝ) T, H) := fun k ↦
-    { toFun := fun s ↦ x (t_seq k + s.1)
+    { toFun := fun s ↦ x (t_seq k + s.val)
       continuous_toFun := hx.continuousOn.comp_continuous
-        (continuous_const.add continuous_subtype_val)
-        fun s ↦ mem_Ici.mpr (add_nonneg (ht_nn k) (mem_Icc.mp s.2).1) }
+        (continuous_const.add continuous_subtypeVal)
+        fun s ↦ mem_Ici.mpr (add_nonneg (ht_nn k) (mem_Icc.mp s.property).1) }
   have hγ_mem : ∀ k (s : Icc (0 : ℝ) T), γ_seq k s ∈ S :=
-    fun k s ↦ hxS (t_seq k + s.1) (add_nonneg (ht_nn k) (mem_Icc.mp s.2).1)
+    fun k s ↦ hxS (t_seq k + s.val) (add_nonneg (ht_nn k) (mem_Icc.mp s.property).1)
   have hγ_lip : ∀ k, LipschitzWith Mnn (γ_seq k) := fun k ↦ by
     have hx_shift : IsGlobalAutoODESol f (fun u ↦ x (u + t_seq k)) := hx.shift (ht_nn k)
     have hdist : ∀ s₁ s₂ : Icc (0 : ℝ) T, s₁ ≤ s₂ →
         dist (γ_seq k s₁) (γ_seq k s₂) ≤ (Mnn : ℝ) * dist s₁ s₂ := fun s₁ s₂ hs₁₂ ↦ by
       have hs_le : (s₁ : ℝ) ≤ (s₂ : ℝ) := Subtype.coe_le_coe.mpr hs₁₂
-      have hs₁_mem := mem_Icc.mp s₁.2
-      have hint : IntervalIntegrable (fun u ↦ f (x (u + t_seq k))) volume s₁.1 s₂.1 :=
+      have hs₁_mem := mem_Icc.mp s₁.property
+      have hint : IntervalIntegrable (fun u ↦ f (x (u + t_seq k))) volume s₁.val s₂.val :=
         (hf.comp_continuousOn (hx_shift.continuousOn.mono fun _ hu ↦
           mem_Ici.mpr (hs₁_mem.1.trans (mem_Icc.mp (uIcc_of_le hs_le ▸ hu)).1))).intervalIntegrable
       have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hs_le

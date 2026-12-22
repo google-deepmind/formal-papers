@@ -569,7 +569,7 @@ private theorem hasFDerivAt_integral_chart_bump [T2Space G] [MeasurableSpace G] 
       hDψ_contOn.comp (continuousOn_const.prodMk
         ((φ.continuousOn.mono hKG_src).sub continuousOn_const)) hmap
     have hf_cont : ContinuousOn (fun y : G ↦ (Dψ (0, φ y - x₀)).smulRight (h y)) K_G :=
-      (ContinuousLinearMap.smulRightL ℝ E F).continuous₂.comp_continuousOn
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F).continuous₂.comp_continuousOn
         (hDψ_0.prodMk h.continuous.continuousOn)
     exact hf_cont.aestronglyMeasurable_of_subset_isCompact
       ((isCompact_closedBall x₀ r₁).image_of_continuousOn (φ.continuousOn_symm.mono hr₁_tgt))

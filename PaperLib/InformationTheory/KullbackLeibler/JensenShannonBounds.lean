@@ -55,6 +55,11 @@ finite probability simplices `Convexity.StdSimplex ℝ ι`:
   `InformationTheory.finiteJSD_le_log_two_div_two_mul_simplexTriangularDiscrim`,
   `InformationTheory.one_eighth_mul_l1_sq_le_finiteJSD`,
   `InformationTheory.finiteJSD_le_log_two_div_two_mul_l1`.
+
+## References
+
+* Brian Keith-Norambuena, *An Information-Geometric Justification for Composite Coherence in
+  Event-Based Narrative Extraction*, arXiv:2606.29118 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

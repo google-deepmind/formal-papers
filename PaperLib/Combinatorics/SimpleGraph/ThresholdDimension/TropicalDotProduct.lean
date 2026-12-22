@@ -45,6 +45,11 @@ representations and their associated dimension invariants on canonical `SimpleGr
   `SimpleGraph.hasDotProductRep_card_edgeSet`, `SimpleGraph.exists_hasDotProductRep_of_finite`
 - `SimpleGraph.minTropicalDotProductDim`, `SimpleGraph.maxTropicalDotProductDim`,
   `SimpleGraph.dotProductDim`
+
+## References
+
+* Sean Bailey, David Brown, Michael Snyder, Nicole Turner, *Dot Product Representations of
+  Graphs Using Tropical Arithmetic*, arXiv:2402.14953 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -553,10 +558,10 @@ theorem hasDotProductRep_card_edgeSet [Finite V] (G : SimpleGraph V) :
   classical
   let e : G.edgeSet ≃ Fin (Nat.card G.edgeSet) :=
     Fintype.equivFinOfCardEq (Nat.card_eq_fintype_card (α := G.edgeSet)).symm
-  let f : V → Fin (Nat.card G.edgeSet) → ℝ := fun v r ↦ if v ∈ (e.symm r).1 then 1 else 0
+  let f : V → Fin (Nat.card G.edgeSet) → ℝ := fun v r ↦ if v ∈ (e.symm r).val then 1 else 0
   refine ⟨f, 1, zero_lt_one, fun u v huv ↦ ?_⟩
   have hterm : ∀ r : Fin (Nat.card G.edgeSet),
-      f u r * f v r = if (e.symm r).1 = s(u, v) then 1 else 0 := fun r ↦ by
+      f u r * f v r = if (e.symm r).val = s(u, v) then 1 else 0 := fun r ↦ by
     simp only [← Sym2.mem_and_mem_iff huv]
     dsimp only [f]
     split_ifs <;> simp_all
@@ -565,8 +570,8 @@ theorem hasDotProductRep_card_edgeSet [Finite V] (G : SimpleGraph V) :
   by_cases hadj : G.Adj u v
   · let r₀ : Fin (Nat.card G.edgeSet) := e ⟨s(u, v), hadj⟩
     have huniq : ∀ r : Fin (Nat.card G.edgeSet),
-        (if (e.symm r).1 = s(u, v) then (1 : ℝ) else 0) = if r = r₀ then 1 else 0 := fun r ↦ by
-      have heq : (e.symm r).1 = s(u, v) ↔ r = r₀ := by rw [← e.symm_apply_eq, Subtype.ext_iff]
+        (if (e.symm r).val = s(u, v) then (1 : ℝ) else 0) = if r = r₀ then 1 else 0 := fun r ↦ by
+      have heq : (e.symm r).val = s(u, v) ↔ r = r₀ := by rw [← e.symm_apply_eq, Subtype.ext_iff]
       simp only [heq]
     simp_rw [huniq]
     have hsum : (∑ r : Fin (Nat.card G.edgeSet), if r = r₀ then (1 : ℝ) else 0) = 1 := by
@@ -583,9 +588,9 @@ theorem hasDotProductRep_card_edgeSet [Finite V] (G : SimpleGraph V) :
     rw [hsum]
     exact iff_of_true hadj le_rfl
   · have hzero : ∀ r : Fin (Nat.card G.edgeSet),
-        (if (e.symm r).1 = s(u, v) then (1 : ℝ) else 0) = 0 := fun r ↦ by
-      have hne : (e.symm r).1 ≠ s(u, v) := fun heq ↦ by
-        have hmem := (e.symm r).2
+        (if (e.symm r).val = s(u, v) then (1 : ℝ) else 0) = 0 := fun r ↦ by
+      have hne : (e.symm r).val ≠ s(u, v) := fun heq ↦ by
+        have hmem := (e.symm r).property
         rw [heq] at hmem
         exact hadj hmem
       simp only [hne, ↓reduceIte]

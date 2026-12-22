@@ -2,24 +2,26 @@ module
 
 public import PaperLib.Topology.Algebra.Group.CompactDiscreteDuality
 public import PaperLib.Topology.Algebra.Group.VectorSplitting
+public import TauCeti.Topology.Algebra.PontryaginDual
 
-import PaperLib.Topology.Algebra.Group.BohrTopology
 import Mathlib.NumberTheory.Real.Irrational
+import PaperLib.Topology.Algebra.Group.BohrTopology
 import TauCeti.Topology.Circle.AddCircle
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # The Pontryagin–van Kampen Duality Theorem for Locally Compact Abelian Groups
 
 Combining compact-discrete Pontryagin reflexivity and finite-product duality
 (`CompactDiscreteDuality`), the Pontryagin–van Kampen vector splitting theorem (`VectorSplitting`),
-topological self-duality of $\mathbb{R}$ and $\mathbb{R}^n$, and open-annihilator duality for
-locally compact abelian groups possessing a compact open subgroup, this file proves the full
-**Pontryagin–van Kampen Duality Theorem** for arbitrary locally compact Hausdorff abelian
+topological self-duality of $\mathbb{R}$ and $\mathbb{R}^n$, Pontryagin annihilators and
+quotient-annihilator duality (`TauCeti.Topology.Algebra.PontryaginDual`), and open-annihilator
+duality for locally compact abelian groups possessing a compact open subgroup, this file proves the
+full **Pontryagin–van Kampen Duality Theorem** for arbitrary locally compact Hausdorff abelian
 topological groups $G$: the canonical bidual evaluation homomorphism
 $\mathrm{ev}_G : G \to \widehat{\widehat{G}}$ is a topological group isomorphism. From biduality we
-deduce character separation on all locally compact Hausdorff abelian groups, quotient-annihilator
-duality $\widehat{G / S} \simeq S^\perp$, the double annihilator theorem $S^{\perp\perp} = S$,
-closed-subgroup character extension, and subgroup-quotient duality
+deduce character separation on all locally compact Hausdorff abelian groups, the double annihilator
+theorem $S^{\perp\perp} = S$, closed-subgroup character extension, and subgroup-quotient duality
 $\widehat{S} \simeq \widehat{G} / S^\perp$.
 
 ## Main declarations
@@ -30,11 +32,10 @@ $\widehat{S} \simeq \widehat{G} / S^\perp$.
   `PontryaginDual.isHomeomorph_bidualEvalHom_multiplicative_pi_real`: self-duality
   $\mathbb{R} \simeq \widehat{\mathbb{R}}$ and $\mathbb{R}^n \simeq \widehat{\mathbb{R}^n}$ via
   $(\xi, x) \mapsto e^{2\pi i \langle \xi, x \rangle}$.
-* `Subgroup.pontryaginAnnihilator`, `Subgroup.isClosed_pontryaginAnnihilator`,
-  `Subgroup.isOpen_pontryaginAnnihilator_of_isCompact`,
-  `Subgroup.compactSpace_pontryaginAnnihilator_of_openSubgroup`,
-  `PontryaginDual.quotientDualEquivAnnihilator`: Pontryagin annihilators $S^\perp \le \widehat{G}$
-  and quotient-annihilator topological group isomorphism $\widehat{G / S} \simeq S^\perp$.
+* `Subgroup.pontryaginAnnihilator_bot`, `Subgroup.pontryaginAnnihilator_top`,
+  `Subgroup.pontryaginAnnihilator_antitone`,
+  `Subgroup.compactSpace_pontryaginAnnihilator_of_openSubgroup`: lattice and compactness properties
+  of `Subgroup.pontryaginAnnihilator`.
 * `PontryaginDual.surjective_map_subtype_of_openSubgroup`,
   `PontryaginDual.isHomeomorph_bidualEvalHom_of_compact_openSubgroup`: Pontryagin reflexivity for
   locally compact Hausdorff abelian groups possessing a compact open subgroup.
@@ -429,40 +430,9 @@ theorem isHomeomorph_bidualEvalHom_multiplicative_pi_real (n : ℕ) :
 
 end PontryaginDual
 
-/-! ### Section 2: Pontryagin Annihilators and Quotient-Annihilator Duality -/
+/-! ### Section 2: Lattice and Compactness Properties of Pontryagin Annihilators -/
 
 namespace Subgroup
-
-/-- The **Pontryagin annihilator** $S^\perp \le \widehat{G}$ of a subgroup $S \le G$: the subgroup
-of continuous characters $\chi \in \widehat{G}$ satisfying $\chi(s) = 1$ for all $s \in S$. -/
-def pontryaginAnnihilator {G : Type*} [Group G] [TopologicalSpace G] (S : Subgroup G) :
-    Subgroup (PontryaginDual G) where
-  carrier := {χ : PontryaginDual G | ∀ s ∈ S, χ s = 1}
-  one_mem' _ _ := rfl
-  mul_mem' {χ₁ χ₂} h₁ h₂ s hs := by
-    change χ₁ s * χ₂ s = 1; rw [h₁ s hs, h₂ s hs, mul_one]
-  inv_mem' {χ} h s hs := by
-    change (χ s)⁻¹ = 1; rw [h s hs, inv_one]
-
-/-- Definitional characterization of `Subgroup.pontryaginAnnihilator`. -/
-lemma pontryaginAnnihilator_def {G : Type*} [Group G] [TopologicalSpace G] (S : Subgroup G) :
-    (S.pontryaginAnnihilator : Set (PontryaginDual G)) =
-      {χ : PontryaginDual G | ∀ s ∈ S, χ s = 1} := rfl
-
-@[simp, grind =]
-theorem mem_pontryaginAnnihilator {G : Type*} [Group G] [TopologicalSpace G]
-    {S : Subgroup G} {χ : PontryaginDual G} :
-    χ ∈ S.pontryaginAnnihilator ↔ ∀ s ∈ S, χ s = 1 := Iff.rfl
-
-/-- Every Pontryagin annihilator `S.pontryaginAnnihilator` is a closed subgroup of
-`PontryaginDual G`. -/
-theorem isClosed_pontryaginAnnihilator {G : Type*} [Group G] [TopologicalSpace G]
-    (S : Subgroup G) : IsClosed (S.pontryaginAnnihilator : Set (PontryaginDual G)) := by
-  have heq : (S.pontryaginAnnihilator : Set (PontryaginDual G)) =
-      ⋂ s ∈ S, {χ : PontryaginDual G | χ s = 1} := by ext χ; simp
-  rw [heq]
-  exact isClosed_biInter fun s _ ↦
-    isClosed_singleton.preimage (continuous_eval_const (F := G →ₜ* Circle) s)
 
 @[simp]
 theorem pontryaginAnnihilator_bot (G : Type*) [Group G] [TopologicalSpace G] :
@@ -479,111 +449,19 @@ theorem pontryaginAnnihilator_top (G : Type*) [Group G] [TopologicalSpace G] :
 /-- Inclusion of subgroups reverses inclusion of Pontryagin annihilators. -/
 theorem pontryaginAnnihilator_antitone {G : Type*} [Group G] [TopologicalSpace G] :
     Antitone (pontryaginAnnihilator (G := G)) :=
-  fun _ _ hle _ hχ s hs ↦ hχ s (hle hs)
+  fun _ _ hle _ hχ ↦ mem_pontryaginAnnihilator.mpr fun s hs ↦
+    mem_pontryaginAnnihilator.mp hχ s (hle hs)
 
-/-- If a subgroup `S ≤ G` is compact as a subset of `G`, then its Pontryagin annihilator
-`S.pontryaginAnnihilator` is open in `PontryaginDual G`. -/
-theorem isOpen_pontryaginAnnihilator_of_isCompact {G : Type*} [Group G] [TopologicalSpace G]
-    {S : Subgroup G} (hS : IsCompact (S : Set G)) :
-    IsOpen (S.pontryaginAnnihilator : Set (PontryaginDual G)) := by
-  let V : Set (PontryaginDual G) :=
-    {χ | Set.MapsTo χ (S : Set G) (Circle.centeredArc (Real.pi / 2))}
-  have hV_open : IsOpen V :=
-    isOpen_induced (ContinuousMap.isOpen_setOfPred_mapsTo hS
-      (Circle.isOpen_centeredArc (Real.pi / 2)))
-  have hV_eq : V = (S.pontryaginAnnihilator : Set (PontryaginDual G)) := by
-    ext χ
-    refine ⟨fun hχ s hs ↦ ?_, fun hχ s hs ↦ ?_⟩
-    · refine Circle.eq_one_of_forall_pow_mem_centeredArc_pi_div_two fun n hn ↦ ?_
-      rw [← map_pow]
-      exact hχ (S.pow_mem hs n)
-    · rw [hχ s hs, Circle.mem_centeredArc (by linarith [Real.pi_pos])]
-      simp [Real.pi_pos]
-  exact hV_eq ▸ hV_open
-
-end Subgroup
-
-namespace PontryaginDual
-
-/-- **Quotient-annihilator Pontryagin duality**: for any weakly locally compact topological group
-`G` and closed normal subgroup `S ≤ G`, pullback along `G → G ⧸ S` is a topological group
-isomorphism `PontryaginDual (G ⧸ S) ≃ₜ* S.pontryaginAnnihilator`. -/
-def quotientDualEquivAnnihilator {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [WeaklyLocallyCompactSpace G] (S : Subgroup G) [S.Normal] (hS : IsClosed (S : Set G)) :
-    PontryaginDual (G ⧸ S) ≃ₜ* S.pontryaginAnnihilator :=
-  let π : G →ₜ* G ⧸ S := ⟨QuotientGroup.mk' S, QuotientGroup.continuous_mk⟩
-  let inv : S.pontryaginAnnihilator → PontryaginDual (G ⧸ S) := fun χ ↦
-    ⟨QuotientGroup.lift S χ.1.toMonoidHom χ.2,
-      (QuotientGroup.isQuotientMap_mk S).continuous_iff.mpr χ.1.continuous⟩
-  have hinv_cont : Continuous inv := by
-    have _ : T1Space (G ⧸ S) := QuotientGroup.t1Space_iff.mpr hS
-    refine continuous_induced_rng.mpr
-      (ContinuousMap.continuous_compactOpen.mpr fun CQ hCQ U hU ↦ ?_)
-    choose Kg hKg_comp hKg_nhds using fun g : G ↦ exists_compact_mem_nhds g
-    have hcov : CQ ⊆ ⋃ g : G, (QuotientGroup.mk : G → G ⧸ S) '' interior (Kg g) := by
-      intro q _
-      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-      exact Set.mem_iUnion.mpr ⟨g, g, mem_interior_iff_mem_nhds.mpr (hKg_nhds g), rfl⟩
-    obtain ⟨F, hF⟩ := hCQ.elim_finite_subcover
-      (fun g : G ↦ (QuotientGroup.mk : G → G ⧸ S) '' interior (Kg g))
-      (fun g ↦ QuotientGroup.isOpenMap_coe (N := S) _ isOpen_interior) hcov
-    let CG : Set G := (⋃ g ∈ F, Kg g) ∩ (QuotientGroup.mk : G → G ⧸ S) ⁻¹' CQ
-    have hCG_comp : IsCompact CG :=
-      (F.finite_toSet.isCompact_biUnion fun g _ ↦ hKg_comp g).inter_right
-        (hCQ.isClosed.preimage QuotientGroup.continuous_mk)
-    have himg : (QuotientGroup.mk : G → G ⧸ S) '' CG = CQ := by
-      refine Subset.antisymm ?_ fun q hq ↦ ?_
-      · rintro _ ⟨x, hx, rfl⟩; exact hx.2
-      · rcases Set.mem_iUnion₂.mp (hF hq) with ⟨g, hgF, x, hx_int, rfl⟩
-        exact ⟨x, ⟨Set.mem_biUnion hgF (interior_subset hx_int), hq⟩, rfl⟩
-    let toC : S.pontryaginAnnihilator → C(G, Circle) :=
-      fun χ ↦ (χ.1 : G →ₜ* Circle).toContinuousMap
-    have htoC : Continuous toC :=
-      (continuous_induced_dom (f := fun ψ : PontryaginDual G ↦
-        (ψ : G →ₜ* Circle).toContinuousMap)).comp continuous_subtype_val
-    have hset : {χ : S.pontryaginAnnihilator |
-        Set.MapsTo (((inv χ : (G ⧸ S) →ₜ* Circle).toContinuousMap)) CQ U} =
-        toC ⁻¹' {f : C(G, Circle) | Set.MapsTo f CG U} := by
-      ext χ
-      change (∀ q ∈ CQ, inv χ q ∈ U) ↔ ∀ g ∈ CG, χ.1 g ∈ U
-      rw [← himg]
-      refine ⟨fun h g hg ↦ h (QuotientGroup.mk g) ⟨g, hg, rfl⟩, ?_⟩
-      rintro h _ ⟨g, hg, rfl⟩; exact h g hg
-    exact hset ▸ (ContinuousMap.isOpen_setOfPred_mapsTo hCG_comp hU).preimage htoC
-  { toFun := fun ψ ↦ ⟨map π ψ, fun s hs ↦ by
-      change ψ (QuotientGroup.mk s) = 1
-      rw [(QuotientGroup.eq_one_iff s).mpr hs, _root_.map_one]⟩
-    invFun := inv
-    left_inv := fun ψ ↦ PontryaginDual.ext fun q ↦ by
-      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q; rfl
-    right_inv := fun χ ↦ Subtype.ext (PontryaginDual.ext fun g ↦ rfl)
-    map_mul' := fun _ _ ↦ Subtype.ext rfl
-    continuous_toFun := (map π).continuous.subtype_mk _
-    continuous_invFun := hinv_cont }
-
-/-- Definitional characterization of `PontryaginDual.quotientDualEquivAnnihilator`. -/
-lemma quotientDualEquivAnnihilator_def {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] (S : Subgroup G) [S.Normal]
-    (hS : IsClosed (S : Set G)) (ψ : PontryaginDual (G ⧸ S)) (g : G) :
-    (quotientDualEquivAnnihilator S hS ψ).1 g = ψ (QuotientGroup.mk g) := rfl
-
-@[simp, grind =]
-theorem quotientDualEquivAnnihilator_apply {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] {S : Subgroup G} [S.Normal]
-    (hS : IsClosed (S : Set G)) (ψ : PontryaginDual (G ⧸ S)) (g : G) :
-    (quotientDualEquivAnnihilator S hS ψ).1 g = ψ (QuotientGroup.mk g) := rfl
-
-@[simp, grind =]
-theorem quotientDualEquivAnnihilator_symm_apply_mk {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] {S : Subgroup G} [S.Normal]
-    (hS : IsClosed (S : Set G)) (χ : S.pontryaginAnnihilator) (g : G) :
-    (quotientDualEquivAnnihilator S hS).symm χ (QuotientGroup.mk g) = χ.1 g := rfl
-
-end PontryaginDual
+/-- Every compact subset of the quotient of a weakly locally compact topological group by a
+subgroup is covered by the image of a compact subset of the group. -/
+theorem exists_isCompact_subset_image_quotientMk {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] (S : Subgroup G)
+    (K : Set (G ⧸ S)) (hK : IsCompact K) :
+    ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L :=
+  (QuotientGroup.isOpenMap_coe (N := S)).exists_isCompact_subset_image hK
+    (fun q _ ↦ QuotientGroup.mk_surjective q)
 
 /-! ### Section 3: Duality for LCA Groups Possessing a Compact Open Subgroup -/
-
-namespace Subgroup
 
 /-- For any open subgroup `K` of a weakly locally compact topological group `H`, the Pontryagin
 annihilator `K.toSubgroup.pontryaginAnnihilator` is compact. -/
@@ -592,8 +470,8 @@ theorem compactSpace_pontryaginAnnihilator_of_openSubgroup {H : Type*} [Group H]
     (K : OpenSubgroup H) [K.toSubgroup.Normal] :
     CompactSpace K.toSubgroup.pontryaginAnnihilator := by
   have _ : DiscreteTopology (H ⧸ K.toSubgroup) := QuotientGroup.discreteTopology K.isOpen
-  exact (PontryaginDual.quotientDualEquivAnnihilator K.toSubgroup
-    K.isClosed).toHomeomorph.compactSpace
+  exact (K.toSubgroup.pontryaginDualQuotientEquivAnnihilator
+    (exists_isCompact_subset_image_quotientMk K.toSubgroup)).toHomeomorph.compactSpace
 
 end Subgroup
 
@@ -603,7 +481,7 @@ namespace PontryaginDual
 to a continuous character on `H`. -/
 theorem surjective_map_subtype_of_openSubgroup {H : Type*} [CommGroup H] [TopologicalSpace H]
     [IsTopologicalGroup H] (K : OpenSubgroup H) :
-    Surjective (map (⟨K.toSubgroup.subtype, continuous_subtype_val⟩ : K →ₜ* H)) := by
+    Surjective (map (⟨K.toSubgroup.subtype, continuous_subtypeVal⟩ : K →ₜ* H)) := by
   intro ψ
   let eCircle := TopologicalAddGroup.unitAddCircleEquivAdditiveCircle
   let ψAdd : Additive K →+ AddCircle (1 : ℝ) :=
@@ -611,7 +489,7 @@ theorem surjective_map_subtype_of_openSubgroup {H : Type*} [CommGroup H] [Topolo
       map_zero' := by simp
       map_add' := fun k₁ k₂ ↦ by rw [toMul_add, _root_.map_mul, ofMul_mul, map_add] }
   let ιAdd : Additive K →+ Additive H :=
-    { toFun := fun k ↦ Additive.ofMul (Additive.toMul k).1
+    { toFun := fun k ↦ Additive.ofMul (Additive.toMul k).val
       map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
   have hι_inj : Injective ιAdd := fun _ _ hab ↦
     Additive.toMul.injective (Subtype.ext (Additive.ofMul.injective hab))
@@ -620,7 +498,7 @@ theorem surjective_map_subtype_of_openSubgroup {H : Type*} [CommGroup H] [Topolo
     { toFun := fun h ↦ Additive.toMul (eCircle (χAdd (Additive.ofMul h)))
       map_one' := by simp
       map_mul' := fun h₁ h₂ ↦ by rw [ofMul_mul, map_add, map_add, toMul_add] }
-  have hχ_K : ∀ k : K, χMon k.1 = ψ k := fun k ↦ by
+  have hχ_K : ∀ k : K, χMon k.val = ψ k := fun k ↦ by
     have hk := congrArg (fun u ↦ Additive.toMul (eCircle u))
       (DFunLike.congr_fun hχAdd (Additive.ofMul k))
     simpa [χMon, ψAdd, ιAdd] using hk
@@ -630,9 +508,9 @@ theorem surjective_map_subtype_of_openSubgroup {H : Type*} [CommGroup H] [Topolo
     obtain ⟨V, hV_sub, hV_open, h1V⟩ :=
       mem_nhds_iff.mp (ψ.continuous.continuousAt (by rwa [_root_.map_one] : W ∈ 𝓝 (ψ 1)))
     refine mem_map.mpr (Filter.mem_of_superset
-      ((K.isOpen.isOpenMap_subtype_val V hV_open).mem_nhds ⟨1, h1V, rfl⟩) ?_)
+      ((K.isOpen.isOpenMap_subtypeVal V hV_open).mem_nhds ⟨1, h1V, rfl⟩) ?_)
     rintro _ ⟨k, hkV, rfl⟩
-    change χMon k.1 ∈ W; rw [hχ_K k]; exact hV_sub hkV
+    change χMon k.val ∈ W; rw [hχ_K k]; exact hV_sub hkV
   exact ⟨⟨χMon, continuous_of_continuousAt_one χMon hχ_cont_one⟩, PontryaginDual.ext hχ_K⟩
 
 private lemma injective_bidualEvalHom_of_compact_openSubgroup {H : Type*} [CommGroup H]
@@ -661,12 +539,13 @@ private lemma mem_bidual_annihilator_iff_of_compact_openSubgroup {H : Type*} [Co
     [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
     (K : OpenSubgroup H) [CompactSpace K] (Φ : PontryaginDual (PontryaginDual H)) :
     Φ ∈ K.toSubgroup.pontryaginAnnihilator.pontryaginAnnihilator ↔
-      ∃ k : K, bidualEvalHom H k.1 = Φ := by
+      ∃ k : K, bidualEvalHom H k.val = Φ := by
   let res : PontryaginDual H →ₜ* PontryaginDual K :=
-    map ⟨K.toSubgroup.subtype, continuous_subtype_val⟩
+    map ⟨K.toSubgroup.subtype, continuous_subtypeVal⟩
   refine ⟨fun hΦ ↦ ?_, ?_⟩
   · have hker : res.toMonoidHom.ker ≤ Φ.toMonoidHom.ker := fun χ hχ ↦
-      hΦ χ fun h hh ↦ DFunLike.congr_fun hχ ⟨h, hh⟩
+      Subgroup.mem_pontryaginAnnihilator.mp hΦ χ
+        (Subgroup.mem_pontryaginAnnihilator.mpr fun h hh ↦ DFunLike.congr_fun hχ ⟨h, hh⟩)
     let eRes : (PontryaginDual H ⧸ res.toMonoidHom.ker) ≃* PontryaginDual K :=
       QuotientGroup.quotientKerEquivOfSurjective res.toMonoidHom
         (surjective_map_subtype_of_openSubgroup K)
@@ -678,13 +557,14 @@ private lemma mem_bidual_annihilator_iff_of_compact_openSubgroup {H : Type*} [Co
     have hkχ : (res χ) k = Ψ (res χ) := DFunLike.congr_fun hk (res χ)
     have hsymm : eRes.symm (res χ) = QuotientGroup.mk χ :=
       eRes.injective (eRes.apply_symm_apply (res χ))
-    change χ k.1 = Φ χ
+    change χ k.val = Φ χ
     have hΨχ : Ψ (res χ) = Φ χ := by
       change (QuotientGroup.lift _ Φ.toMonoidHom hker) (eRes.symm (res χ)) = Φ χ
       rw [hsymm]; rfl
     exact hkχ.trans hΨχ
-  · rintro ⟨k, rfl⟩ χ hχ
-    exact hχ k.1 k.2
+  · rintro ⟨k, rfl⟩
+    exact Subgroup.mem_pontryaginAnnihilator.mpr fun χ hχ ↦
+      Subgroup.mem_pontryaginAnnihilator.mp hχ k.val k.property
 
 /-- **Pontryagin reflexivity for LCA groups with a compact open subgroup**: if `H` is a locally
 compact Hausdorff abelian topological group possessing a compact open subgroup `K`, then canonical
@@ -697,34 +577,38 @@ theorem isHomeomorph_bidualEvalHom_of_compact_openSubgroup {H : Type*} [CommGrou
   have _ : CompactSpace Kperp := Subgroup.compactSpace_pontryaginAnnihilator_of_openSubgroup K
   have hKperp_comp : IsCompact (Kperp : Set (PontryaginDual H)) :=
     Subtype.range_coe (s := (Kperp : Set (PontryaginDual H))) ▸
-      isCompact_range continuous_subtype_val
+      isCompact_range continuous_subtypeVal
   let Kbidual : OpenSubgroup (PontryaginDual (PontryaginDual H)) :=
     { Kperp.pontryaginAnnihilator with
-      isOpen' := Subgroup.isOpen_pontryaginAnnihilator_of_isCompact hKperp_comp }
+      isOpen' := Subgroup.isOpen_pontryaginAnnihilator hKperp_comp }
   have hsurj : Surjective (bidualEvalHom H) := fun Φ ↦ by
     have _ : DiscreteTopology (H ⧸ K.toSubgroup) := QuotientGroup.discreteTopology K.isOpen
-    let eQ := quotientDualEquivAnnihilator K.toSubgroup K.isClosed
-    let ιKperp : Kperp →ₜ* PontryaginDual H := ⟨Kperp.subtype, continuous_subtype_val⟩
+    let eQ := K.toSubgroup.pontryaginDualQuotientEquivAnnihilator
+      (Subgroup.exists_isCompact_subset_image_quotientMk K.toSubgroup)
+    let ιKperp : Kperp →ₜ* PontryaginDual H := ⟨Kperp.subtype, continuous_subtypeVal⟩
     let Θ : PontryaginDual (PontryaginDual (H ⧸ K.toSubgroup)) :=
-      Φ.comp (ιKperp.comp (eQ : PontryaginDual (H ⧸ K.toSubgroup) →ₜ* Kperp))
+      Φ.comp (ιKperp.comp eQ.toContinuousMonoidHom)
     obtain ⟨q, hq⟩ := surjective_bidualEvalHom_of_discreteTopology (H ⧸ K.toSubgroup) Θ
     obtain ⟨h₀, rfl⟩ := QuotientGroup.mk_surjective q
-    have hmem : Φ * (bidualEvalHom H h₀)⁻¹ ∈ Kperp.pontryaginAnnihilator := fun χ hχ ↦ by
-      let ψ := eQ.symm ⟨χ, hχ⟩
-      have hχ_eq : (eQ ψ).1 = χ := congrArg Subtype.val (eQ.apply_symm_apply ⟨χ, hχ⟩)
-      have hΘψ : ψ (QuotientGroup.mk h₀) = Φ (eQ ψ).1 := DFunLike.congr_fun hq ψ
-      have hψ_mk : ψ (QuotientGroup.mk h₀) = χ h₀ :=
-        quotientDualEquivAnnihilator_symm_apply_mk K.isClosed ⟨χ, hχ⟩ h₀
-      change Φ χ * (χ h₀)⁻¹ = 1
-      rw [← hχ_eq, ← hΘψ, hψ_mk, hχ_eq, mul_inv_cancel]
+    have hmem : Φ * (bidualEvalHom H h₀)⁻¹ ∈ Kperp.pontryaginAnnihilator :=
+      Subgroup.mem_pontryaginAnnihilator.mpr fun χ hχ ↦ by
+        let ψ := eQ.symm ⟨χ, hχ⟩
+        have hχ_eq : (eQ ψ).val = χ := congrArg Subtype.val (eQ.apply_symm_apply ⟨χ, hχ⟩)
+        have hΘψ : ψ (QuotientGroup.mk h₀) = Φ (eQ ψ).val := DFunLike.congr_fun hq ψ
+        have hψ_mk : ψ (QuotientGroup.mk h₀) = χ h₀ :=
+          K.toSubgroup.pontryaginDualQuotientEquivAnnihilator_symm_apply_mk _ ⟨χ, hχ⟩ h₀
+        change Φ χ * (χ h₀)⁻¹ = 1
+        rw [← hχ_eq, ← hΘψ, hψ_mk, hχ_eq, mul_inv_cancel]
     obtain ⟨k, hk⟩ := (mem_bidual_annihilator_iff_of_compact_openSubgroup K _).mp hmem
-    refine ⟨k.1 * h₀, ?_⟩
+    refine ⟨k.val * h₀, ?_⟩
     rw [_root_.map_mul, hk, inv_mul_cancel_right]
   let e := MulEquiv.ofBijective (bidualEvalHom H) ⟨hinj, hsurj⟩
   let evK : K → Kbidual := fun k ↦
-    ⟨bidualEvalHom H k.1, fun χ hχ ↦ hχ k.1 k.2⟩
+    ⟨bidualEvalHom H k.val,
+      Subgroup.mem_pontryaginAnnihilator.mpr fun χ hχ ↦
+        Subgroup.mem_pontryaginAnnihilator.mp hχ k.val k.property⟩
   have hevK_cont : Continuous evK :=
-    ((bidualEvalHom H).continuous.comp continuous_subtype_val).subtype_mk _
+    ((bidualEvalHom H).continuous.comp continuous_subtypeVal).subtype_mk _
   have hevK_bij : Bijective evK :=
     ⟨fun k₁ k₂ h ↦ Subtype.ext (hinj (congrArg Subtype.val h)),
       fun ⟨Ψ, hΨ⟩ ↦ let ⟨k, hk⟩ :=
@@ -736,17 +620,17 @@ theorem isHomeomorph_bidualEvalHom_of_compact_openSubgroup {H : Type*} [CommGrou
     rw [ContinuousAt, _root_.map_one]
     intro U hU
     have hUK : (Subtype.val : K → H) ⁻¹' U ∈ 𝓝 (1 : K) :=
-      continuous_subtype_val.continuousAt.preimage_mem_nhds hU
+      continuous_subtypeVal.continuousAt.preimage_mem_nhds hU
     have h1_eq : hHomeoK 1 = (1 : Kbidual) := Subtype.ext (_root_.map_one (bidualEvalHom H))
     have hVKb : hHomeoK '' ((Subtype.val : K → H) ⁻¹' U) ∈ 𝓝 (1 : Kbidual) := by
       rw [← h1_eq]; exact hHomeoK.isOpenMap.image_mem_nhds hUK
     obtain ⟨W₀, hW₀_sub, hW₀_open, h1W₀⟩ := mem_nhds_iff.mp hVKb
     refine mem_map.mpr (Filter.mem_of_superset
-      ((Kbidual.isOpen.isOpenMap_subtype_val W₀ hW₀_open).mem_nhds ⟨1, h1W₀, rfl⟩) ?_)
+      ((Kbidual.isOpen.isOpenMap_subtypeVal W₀ hW₀_open).mem_nhds ⟨1, h1W₀, rfl⟩) ?_)
     rintro _ ⟨w, hw, rfl⟩
     obtain ⟨k, hkU, hkw⟩ := hW₀_sub hw
-    have hek : e k.1 = w.1 := congrArg Subtype.val hkw
-    change e.symm w.1 ∈ U
+    have hek : e k.val = w.val := congrArg Subtype.val hkw
+    change e.symm w.val ∈ U
     rw [← hek, e.symm_apply_apply]; exact hkU
   let eTop : H ≃ₜ* PontryaginDual (PontryaginDual H) :=
     { e with
@@ -824,13 +708,18 @@ theorem forall_apply_eq_one_iff_mem_of_isClosed {G : Type u} [CommGroup G] [Topo
     [IsTopologicalGroup G] [LocallyCompactSpace G] {S : Subgroup G}
     (hS : IsClosed (S : Set G)) (g : G) :
     (∀ χ ∈ S.pontryaginAnnihilator, χ g = 1) ↔ g ∈ S := by
-  refine ⟨fun hall ↦ ?_, fun hg χ hχ ↦ hχ g hg⟩
+  refine ⟨fun hall ↦ ?_, fun hg χ hχ ↦ Subgroup.mem_pontryaginAnnihilator.mp hχ g hg⟩
   by_contra hnot
   have _ : T1Space (G ⧸ S) := QuotientGroup.t1Space_iff.mpr hS
   have hmk_ne : (QuotientGroup.mk g : G ⧸ S) ≠ 1 := fun h1 ↦
     hnot ((QuotientGroup.eq_one_iff g).mp h1)
   obtain ⟨ψ, hψ⟩ := exists_apply_ne_one_of_ne_one hmk_ne
-  exact hψ (hall (quotientDualEquivAnnihilator S hS ψ).1 (quotientDualEquivAnnihilator S hS ψ).2)
+  let eQ := S.pontryaginDualQuotientEquivAnnihilator
+    (Subgroup.exists_isCompact_subset_image_quotientMk S)
+  have hval := hall (eQ ψ).val (eQ ψ).property
+  rw [Subgroup.coe_pontryaginDualQuotientEquivAnnihilator_apply, map_apply,
+    Subgroup.quotientMkContinuousMonoidHom_apply] at hval
+  exact hψ hval
 
 /-- **Double Annihilator Theorem** (unpacked character form): for a closed subgroup `S ≤ G` of a
 locally compact abelian group `G`,
@@ -838,8 +727,9 @@ locally compact abelian group `G`,
 theorem forall_apply_eq_one_of_forall_mem_iff_mem_of_isClosed {G : Type u} [CommGroup G]
     [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
     {S : Subgroup G} (hS : IsClosed (S : Set G)) (g : G) :
-    (∀ χ : PontryaginDual G, (∀ s ∈ S, χ s = 1) → χ g = 1) ↔ g ∈ S :=
-  forall_apply_eq_one_iff_mem_of_isClosed hS g
+    (∀ χ : PontryaginDual G, (∀ s ∈ S, χ s = 1) → χ g = 1) ↔ g ∈ S := by
+  simpa only [← Subgroup.mem_pontryaginAnnihilator] using
+    forall_apply_eq_one_iff_mem_of_isClosed hS g
 
 end PontryaginDual
 
@@ -854,7 +744,8 @@ theorem comap_bidualEvalHom_pontryaginAnnihilator_pontryaginAnnihilator {G : Typ
     S.pontryaginAnnihilator.pontryaginAnnihilator.comap
       (PontryaginDual.bidualEvalHom G).toMonoidHom = S := by
   ext g
-  exact PontryaginDual.forall_apply_eq_one_iff_mem_of_isClosed hS g
+  simp only [Subgroup.mem_comap, Subgroup.mem_pontryaginAnnihilator]
+  exact PontryaginDual.forall_apply_eq_one_of_forall_mem_iff_mem_of_isClosed hS g
 
 end Subgroup
 
@@ -865,34 +756,38 @@ restricting `evalEquiv G` to a closed subgroup `S ≤ G`. -/
 def doubleAnnihilatorEquiv {G : Type u} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
     [LocallyCompactSpace G] [T2Space G] (S : Subgroup G) (hS : IsClosed (S : Set G)) :
     S ≃ₜ* S.pontryaginAnnihilator.pontryaginAnnihilator where
-  toFun s := ⟨evalEquiv G s.1, fun χ hχ ↦ hχ s.1 s.2⟩
+  toFun s :=
+    ⟨evalEquiv G s.val,
+      Subgroup.mem_pontryaginAnnihilator.mpr fun χ hχ ↦
+        Subgroup.mem_pontryaginAnnihilator.mp hχ s.val s.property⟩
   invFun Φ :=
-    ⟨(evalEquiv G).symm Φ.1,
+    ⟨(evalEquiv G).symm Φ.val,
       (forall_apply_eq_one_iff_mem_of_isClosed hS _).mp fun χ hχ ↦ by
-        rw [apply_evalEquiv_symm]; exact Φ.2 χ hχ⟩
-  left_inv s := Subtype.ext ((evalEquiv G).symm_apply_apply s.1)
-  right_inv Φ := Subtype.ext ((evalEquiv G).apply_symm_apply Φ.1)
-  map_mul' s₁ s₂ := Subtype.ext (_root_.map_mul (evalEquiv G) s₁.1 s₂.1)
-  continuous_toFun := ((evalEquiv G).continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((evalEquiv G).symm.continuous.comp continuous_subtype_val).subtype_mk _
+        rw [apply_evalEquiv_symm]
+        exact Subgroup.mem_pontryaginAnnihilator.mp Φ.property χ hχ⟩
+  left_inv s := Subtype.ext ((evalEquiv G).symm_apply_apply s.val)
+  right_inv Φ := Subtype.ext ((evalEquiv G).apply_symm_apply Φ.val)
+  map_mul' s₁ s₂ := Subtype.ext (_root_.map_mul (evalEquiv G) s₁.val s₂.val)
+  continuous_toFun := ((evalEquiv G).continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((evalEquiv G).symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- Definitional characterization of `PontryaginDual.doubleAnnihilatorEquiv`. -/
 lemma doubleAnnihilatorEquiv_def {G : Type u} [CommGroup G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] (S : Subgroup G)
     (hS : IsClosed (S : Set G)) (s : S) :
-    (doubleAnnihilatorEquiv S hS s).1 = evalEquiv G s.1 := rfl
+    (doubleAnnihilatorEquiv S hS s).val = evalEquiv G s.val := rfl
 
 @[simp, grind =]
 theorem doubleAnnihilatorEquiv_apply {G : Type u} [CommGroup G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] {S : Subgroup G}
     (hS : IsClosed (S : Set G)) (s : S) (χ : PontryaginDual G) :
-    (doubleAnnihilatorEquiv S hS s).1 χ = χ s.1 := rfl
+    (doubleAnnihilatorEquiv S hS s).val χ = χ s.val := rfl
 
 @[simp]
 theorem coe_doubleAnnihilatorEquiv_symm {G : Type u} [CommGroup G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] {S : Subgroup G}
     (hS : IsClosed (S : Set G)) (Φ : S.pontryaginAnnihilator.pontryaginAnnihilator) :
-    ((doubleAnnihilatorEquiv S hS).symm Φ : G) = (evalEquiv G).symm Φ.1 := rfl
+    ((doubleAnnihilatorEquiv S hS).symm Φ : G) = (evalEquiv G).symm Φ.val := rfl
 
 /-- **Subgroup-quotient Pontryagin duality**: for any closed subgroup `S` of a locally compact
 Hausdorff abelian group `G`, `PontryaginDual S` is canonically isomorphic as a topological group to
@@ -908,14 +803,15 @@ def subgroupDualEquivQuotientAnnihilator {G : Type u} [CommGroup G] [Topological
     QuotientGroup.t1Space_iff.mpr hA
   let eSDual : S ≃ₜ* PontryaginDual (PontryaginDual G ⧸ S.pontryaginAnnihilator) :=
     (doubleAnnihilatorEquiv S hS).trans
-      (quotientDualEquivAnnihilator S.pontryaginAnnihilator hA).symm
+      (S.pontryaginAnnihilator.pontryaginDualQuotientEquivAnnihilator
+        (Subgroup.exists_isCompact_subset_image_quotientMk S.pontryaginAnnihilator)).symm
   exact (congr eSDual).trans (evalEquiv (PontryaginDual G ⧸ S.pontryaginAnnihilator)).symm
 
 @[simp, grind =]
 theorem subgroupDualEquivQuotientAnnihilator_symm_apply_mk {G : Type u} [CommGroup G]
     [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G]
     {S : Subgroup G} (hS : IsClosed (S : Set G)) (χ : PontryaginDual G) (s : S) :
-    (subgroupDualEquivQuotientAnnihilator S hS).symm (QuotientGroup.mk χ) s = χ s.1 := by
+    (subgroupDualEquivQuotientAnnihilator S hS).symm (QuotientGroup.mk χ) s = χ s.val := by
   simp [subgroupDualEquivQuotientAnnihilator, ContinuousMulEquiv.symm_symm]
 
 /-- Definitional characterization of `(subgroupDualEquivQuotientAnnihilator S hS).symm`. -/
@@ -923,7 +819,7 @@ lemma subgroupDualEquivQuotientAnnihilator_def {G : Type u} [CommGroup G] [Topol
     [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] {S : Subgroup G}
     (hS : IsClosed (S : Set G)) (χ : PontryaginDual G) :
     (subgroupDualEquivQuotientAnnihilator S hS).symm (QuotientGroup.mk χ) =
-      map ⟨S.subtype, continuous_subtype_val⟩ χ :=
+      map ⟨S.subtype, continuous_subtypeVal⟩ χ :=
   PontryaginDual.ext fun s ↦ subgroupDualEquivQuotientAnnihilator_symm_apply_mk hS χ s
 
 /-- Restriction `PontryaginDual G →ₜ* PontryaginDual S` to any closed subgroup `S` of a locally
@@ -931,11 +827,11 @@ compact Hausdorff abelian group `G` is surjective. -/
 theorem surjective_map_subtype_of_isClosed {G : Type u} [CommGroup G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] {S : Subgroup G}
     (hS : IsClosed (S : Set G)) :
-    Surjective (map (⟨S.subtype, continuous_subtype_val⟩ : S →ₜ* G)) := by
+    Surjective (map (⟨S.subtype, continuous_subtypeVal⟩ : S →ₜ* G)) := by
   intro ψ
   obtain ⟨χ, hχ⟩ := QuotientGroup.mk_surjective (subgroupDualEquivQuotientAnnihilator S hS ψ)
   refine ⟨χ, ?_⟩
-  calc map ⟨S.subtype, continuous_subtype_val⟩ χ
+  calc map ⟨S.subtype, continuous_subtypeVal⟩ χ
       = (subgroupDualEquivQuotientAnnihilator S hS).symm (QuotientGroup.mk χ) :=
         (subgroupDualEquivQuotientAnnihilator_def hS χ).symm
     _ = (subgroupDualEquivQuotientAnnihilator S hS).symm
@@ -948,7 +844,7 @@ character `χ : PontryaginDual G`. -/
 theorem exists_extension_of_isClosed {G : Type u} [CommGroup G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] {S : Subgroup G}
     (hS : IsClosed (S : Set G)) (ψ : PontryaginDual S) :
-    ∃ χ : PontryaginDual G, χ.comp ⟨S.subtype, continuous_subtype_val⟩ = ψ :=
+    ∃ χ : PontryaginDual G, χ.comp ⟨S.subtype, continuous_subtypeVal⟩ = ψ :=
   surjective_map_subtype_of_isClosed hS ψ
 
 /-- Restriction `PontryaginDual G →ₜ* PontryaginDual S` to a closed subgroup `S ≤ G` is an open
@@ -956,8 +852,8 @@ map. -/
 theorem isOpenMap_map_subtype_of_isClosed {G : Type u} [CommGroup G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] {S : Subgroup G}
     (hS : IsClosed (S : Set G)) :
-    IsOpenMap (map (⟨S.subtype, continuous_subtype_val⟩ : S →ₜ* G)) := by
-  have hcomp : (map (⟨S.subtype, continuous_subtype_val⟩ : S →ₜ* G) :
+    IsOpenMap (map (⟨S.subtype, continuous_subtypeVal⟩ : S →ₜ* G)) := by
+  have hcomp : (map (⟨S.subtype, continuous_subtypeVal⟩ : S →ₜ* G) :
       PontryaginDual G → PontryaginDual S) =
       (subgroupDualEquivQuotientAnnihilator S hS).symm ∘ QuotientGroup.mk :=
     funext fun χ ↦ (subgroupDualEquivQuotientAnnihilator_def hS χ).symm
@@ -1101,7 +997,8 @@ theorem exists_notMem_and_forall_pontryaginAnnihilator_eq_one_rat_range :
       isClosed_singleton.preimage χ.continuous
     have hdense : Dense (S : Set (Multiplicative ℝ)) :=
       Multiplicative.ofAdd.surjective.denseRange.dense_image continuous_ofAdd Rat.denseRange_cast
-    exact (hclosed.closure_subset_iff.mpr fun s hs ↦ hχ s hs) (hdense _)
+    exact (hclosed.closure_subset_iff.mpr fun s hs ↦
+      Subgroup.mem_pontryaginAnnihilator.mp hχ s hs) (hdense _)
 
 end PontryaginDual
 

@@ -46,6 +46,11 @@ Weyl--van der Corput $A$-process step for finite-order Graham--Kolesnik exponent
   `IsGKExponentPair (1 / 6) (2 / 3)`.
 - `CircleMethod.isGKExponentPair_one_fourteenth_eleven_fourteenths`: witness for
   `IsGKExponentPair (1 / 14) (11 / 14)`.
+
+## References
+
+* Joshua Stucky, *Certain floor function sums over powers*, arXiv:2208.05589 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

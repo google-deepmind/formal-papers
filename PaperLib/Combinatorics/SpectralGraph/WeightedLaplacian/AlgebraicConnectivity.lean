@@ -55,6 +55,12 @@ span-energy inequalities, and $K_2$, $P_3$, $\overline{K_2}$ witnesses.
   `WeightedGraph.algebraicConnectivity_ofSimpleGraph_pathGraph_three`,
   `WeightedGraph.algebraicConnectivity_ofSimpleGraph_bot_fin_two`,
   `WeightedGraph.finrank_ker_toLin'_laplacian_ofSimpleGraph_bot_fin_two`.
+
+## References
+
+* R. Aldana-López, D. Gómez-Gutiérrez, E. Jiménez-Rodríguez, J. D. Sánchez-Torres, A. G.
+  Loukianov, *On predefined-time consensus protocols for dynamic networks*, arXiv:1910.08450
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,18 +267,18 @@ section IncidenceMatrix
 /-- Canonical orientation endpoints `(u, v)` of an edge `e : G.edgeSet` obtained via
 `Classical.choose` on `e.2 : e.1 ∈ G.edgeSet`, satisfying `s(u, v) = e.1` and `G.Adj u v`. -/
 noncomputable def edgeEndpoints {V : Type*} {G : SimpleGraph V} (e : G.edgeSet) : V × V :=
-  Classical.choose (show ∃ p : V × V, s(p.1, p.2) = e.1 ∧ G.Adj p.1 p.2 from by
+  Classical.choose (show ∃ p : V × V, s(p.1, p.2) = e.val ∧ G.Adj p.1 p.2 from by
     rcases e with ⟨e, he⟩; induction e using Sym2.ind with | _ u v => exact ⟨(u, v), rfl, he⟩)
 
 lemma edgeEndpoints_mk {V : Type*} {G : SimpleGraph V} (e : G.edgeSet) :
-    s((edgeEndpoints e).1, (edgeEndpoints e).2) = e.1 :=
-  (Classical.choose_spec (show ∃ p : V × V, s(p.1, p.2) = e.1 ∧ G.Adj p.1 p.2 from by
+    s((edgeEndpoints e).1, (edgeEndpoints e).2) = e.val :=
+  (Classical.choose_spec (show ∃ p : V × V, s(p.1, p.2) = e.val ∧ G.Adj p.1 p.2 from by
     rcases e with ⟨e, he⟩; induction e using Sym2.ind with | _ u v => exact ⟨(u, v), rfl, he⟩)).1
 
 /-- The chosen orientation endpoints of an edge `e : G.edgeSet` are adjacent in `G`. -/
 theorem edgeEndpoints_adj {V : Type*} {G : SimpleGraph V} (e : G.edgeSet) :
     G.Adj (edgeEndpoints e).1 (edgeEndpoints e).2 :=
-  (Classical.choose_spec (show ∃ p : V × V, s(p.1, p.2) = e.1 ∧ G.Adj p.1 p.2 from by
+  (Classical.choose_spec (show ∃ p : V × V, s(p.1, p.2) = e.val ∧ G.Adj p.1 p.2 from by
     rcases e with ⟨e, he⟩; induction e using Sym2.ind with | _ u v => exact ⟨(u, v), rfl, he⟩)).2
 
 /-- The chosen orientation endpoints of an edge `e : G.edgeSet` are distinct. -/
@@ -407,7 +413,7 @@ private lemma sum_edgeSet_eq_sum_neighborFinset [Fintype X.graph.edgeSet] [Decid
       have hi : i ∈ (e : Sym2 V) := (Finset.mem_filter.mp he).2
       have hspec : s(i, Sym2.Mem.other hi) = (e : Sym2 V) := Sym2.other_spec hi
       exact ⟨Sym2.Mem.other hi,
-        (X.graph.mem_neighborFinset i _).mpr (X.graph.mem_edgeSet.mp (hspec.symm ▸ e.2)),
+        (X.graph.mem_neighborFinset i _).mpr (X.graph.mem_edgeSet.mp (hspec.symm ▸ e.property)),
         Subtype.ext hspec⟩)
     (fun j hj ↦ (hfg j ((X.graph.mem_neighborFinset i j).mp hj)).symm)
 
@@ -455,7 +461,7 @@ private lemma sum_edgeSet_eq_sum_neighborFinset [Fintype X.graph.edgeSet] [Decid
       refine Finset.sum_eq_zero fun e _ ↦ ?_
       by_cases hi : i ∈ (e : Sym2 V)
       · have hj : j ∉ (e : Sym2 V) := fun hj ↦
-          hadj (X.graph.mem_edgeSet.mp (((Sym2.mem_and_mem_iff hij).mp ⟨hi, hj⟩) ▸ e.2))
+          hadj (X.graph.mem_edgeSet.mp (((Sym2.mem_and_mem_iff hij).mp ⟨hi, hj⟩) ▸ e.property))
         rw [X.incidenceMatrix_apply_of_notMem hj, mul_zero]
       · rw [X.incidenceMatrix_apply_of_notMem hi, zero_mul]
 
@@ -478,17 +484,17 @@ theorem neg_incidenceMatrix_mulVec_odd_eq_neighbor_sum [Fintype X.graph.edgeSet]
     [DecidableRel X.graph.Adj] {ψ : ℝ → ℝ} (hψ : ∀ r, ψ (-r) = -ψ r)
     {κ : V → V → ℝ} (hκ : ∀ u v, κ u v = κ v u) (x : V → ℝ) (i : V) :
     -(X.incidenceMatrix *ᵥ
-        (fun e : X.graph.edgeSet ↦ Sym2.lift ⟨κ, hκ⟩ e.1 * ψ ((X.incidenceMatrixᵀ *ᵥ x) e))) i =
+        (fun e : X.graph.edgeSet ↦ Sym2.lift ⟨κ, hκ⟩ e.val * ψ ((X.incidenceMatrixᵀ *ᵥ x) e))) i =
       ∑ j ∈ X.graph.neighborFinset i,
         κ i j * Real.sqrt (X.weight i j) * ψ (Real.sqrt (X.weight i j) * (x j - x i)) := by
   change -(∑ e : X.graph.edgeSet,
-      X.incidenceMatrix i e * (Sym2.lift ⟨κ, hκ⟩ e.1 * ψ ((X.incidenceMatrixᵀ *ᵥ x) e))) = _
+      X.incidenceMatrix i e * (Sym2.lift ⟨κ, hκ⟩ e.val * ψ ((X.incidenceMatrixᵀ *ᵥ x) e))) = _
   rw [← Finset.sum_neg_distrib]
   refine X.sum_edgeSet_eq_sum_neighborFinset i _ _
     (fun e hi ↦ by rw [X.incidenceMatrix_apply_of_notMem hi, zero_mul, neg_zero]) (fun j hj ↦ ?_)
   let e : X.graph.edgeSet := ⟨s(i, j), X.graph.mem_edgeSet.mpr hj⟩
   set p := edgeEndpoints e
-  have hlift : Sym2.lift ⟨κ, hκ⟩ e.1 = κ i j := rfl
+  have hlift : Sym2.lift ⟨κ, hκ⟩ e.val = κ i j := rfl
   rw [hlift, transpose_incidenceMatrix_mulVec_apply]
   change -(X.incidenceMatrix i e * (κ i j * ψ (Real.sqrt (X.weight p.1 p.2) * (x p.1 - x p.2)))) =
     κ i j * Real.sqrt (X.weight i j) * ψ (Real.sqrt (X.weight i j) * (x j - x i))
@@ -509,9 +515,9 @@ theorem neg_incidenceMatrix_mulVec_odd_const_eq_neighbor_sum [Fintype X.graph.ed
       ∑ j ∈ X.graph.neighborFinset i,
         κ * Real.sqrt (X.weight i j) * ψ (Real.sqrt (X.weight i j) * (x j - x i)) := by
   have hconst : (fun e : X.graph.edgeSet ↦
-      Sym2.lift ⟨fun _ _ : V ↦ κ, fun _ _ ↦ rfl⟩ e.1 * ψ ((X.incidenceMatrixᵀ *ᵥ x) e)) =
+      Sym2.lift ⟨fun _ _ : V ↦ κ, fun _ _ ↦ rfl⟩ e.val * ψ ((X.incidenceMatrixᵀ *ᵥ x) e)) =
       fun e : X.graph.edgeSet ↦ κ * ψ ((X.incidenceMatrixᵀ *ᵥ x) e) :=
-    funext fun e ↦ by induction e.1 using Sym2.ind with | _ a b => rfl
+    funext fun e ↦ by induction e.val using Sym2.ind with | _ a b => rfl
   rw [← hconst]
   exact X.neg_incidenceMatrix_mulVec_odd_eq_neighbor_sum hψ (fun _ _ ↦ rfl) x i
 end IncidenceCalculus
@@ -714,7 +720,7 @@ private lemma exists_unit_eigenvector_algebraicConnectivity [Nontrivial V] (X : 
   have hu₀_sq : ∑ i, u₀ i ^ 2 = 1 := by
     rw [← norm_sq_euclideanSpace_eq_sum_sq (bW kmin : EuclideanSpace ℝ V)]
     change ‖(bW kmin : W)‖ ^ 2 = 1; rw [bW.orthonormal.1 kmin, one_pow]
-  have hu₀_sum : ∑ i, u₀ i = 0 := (hmem_W (bW kmin : EuclideanSpace ℝ V)).mp (bW kmin).2
+  have hu₀_sum : ∑ i, u₀ i = 0 := (hmem_W (bW kmin : EuclideanSpace ℝ V)).mp (bW kmin).property
   have hu₀_eig : X.laplacian *ᵥ u₀ = lamW kmin • u₀ :=
     congrArg WithLp.ofLp (congrArg Subtype.val (hLW_symm.apply_eigenvectorBasis rfl kmin))
   have hle : X.algebraicConnectivity ≤ lamW kmin := by
@@ -787,9 +793,9 @@ theorem algebraicConnectivity_mem_range_eigenvalues [DecidableEq V] (X : Weighte
     X.algebraicConnectivity ∈ Set.range X.isHermitian_laplacian.eigenvalues := by
   have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
   obtain ⟨x, hx1, _, heig⟩ := exists_unit_eigenvector_algebraicConnectivity X
-  rw [← X.isHermitian_laplacian.spectrum_real_eq_range_eigenvalues, ← Matrix.spectrum_toLin']
+  rw [← X.isHermitian_laplacian.spectrum_real_eq_range_eigenvalues, ← Matrix.spectrum_mulVecLin]
   exact (Module.End.hasEigenvalue_of_hasEigenvector
-    ⟨Module.End.mem_genEigenspace_one.mpr (by simpa [Matrix.toLin'_apply] using heig),
+    ⟨Module.End.mem_genEigenspace_one.mpr (by simpa [Matrix.mulVecLin_apply] using heig),
       fun h0 ↦ by simp [h0] at hx1⟩).mem_spectrum
 
 /-- Every nonzero eigenvalue of `X.laplacian` is at least `X.algebraicConnectivity`. -/

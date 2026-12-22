@@ -49,6 +49,11 @@ unit-ball witnesses.
   `TauCeti.PDE.isC2AlphaDomain_normalGraphDomain_unitBall`,
   `TauCeti.PDE.frontier_normalGraphDomain_unitBall_neg_one_ne`: positive and negative unit-ball
   witnesses.
+
+## References
+
+* Albert Chau, Ben Weinkove, *Instantaneous convexity breaking for the quasi-static droplet
+  model*, arXiv:2210.12281 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -517,17 +522,17 @@ private def normalGraphHomeomorph {n : ℕ} (hn : 2 ≤ n)
     · rw [show e x = x from normalGraphMap_of_notMem_halfCollar hn hΩ₀ ρ hxK]
   let eB : closedBall (0 : EuclideanSpace ℝ (Fin n)) R ≃
       closedBall (0 : EuclideanSpace ℝ (Fin n)) R :=
-    { toFun := fun x ↦ ⟨e x.1, (hmap_ball x.1).mpr x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, (hmap_ball (e.symm y.1)).mp (by simp)⟩
-      left_inv := fun x ↦ Subtype.ext (e.left_inv x.1)
-      right_inv := fun y ↦ Subtype.ext (e.right_inv y.1) }
+    { toFun := fun x ↦ ⟨e x.val, (hmap_ball x.val).mpr x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val, (hmap_ball (e.symm y.val)).mp (by simp)⟩
+      left_inv := fun x ↦ Subtype.ext (e.left_inv x.val)
+      right_inv := fun y ↦ Subtype.ext (e.right_inv y.val) }
   let _ : CompactSpace (closedBall (0 : EuclideanSpace ℝ (Fin n)) R) :=
     isCompact_iff_compactSpace.mp (isCompact_closedBall 0 R)
   have heB_cont : Continuous (⇑eB) :=
-    ((continuous_normalGraphMap hn hΩ₀ ρ).comp continuous_subtype_val).subtype_mk _
+    ((continuous_normalGraphMap hn hΩ₀ ρ).comp continuous_subtypeVal).subtype_mk _
   have hsymm_ball : ContinuousOn e.symm (closedBall 0 R) := by
     rw [continuousOn_iff_continuous_domRestrict]
-    exact continuous_subtype_val.comp heB_cont.continuous_symm_of_equiv_compact_to_t2
+    exact continuous_subtypeVal.comp heB_cont.continuous_symm_of_equiv_compact_to_t2
   { toEquiv := e
     continuous_toFun := continuous_normalGraphMap hn hΩ₀ ρ
     continuous_invFun := continuous_iff_continuousAt.mpr fun y ↦ by
@@ -921,7 +926,8 @@ theorem isC2AlphaDomain_normalGraphDomain {n : ℕ} (hn : 2 ≤ n)
         ((hd_at.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero), Pi.sub_apply]
     have hsub := hfP_hol.sub hd_hol
     intro x hx y hy; rw [hD2h_eq hx, hD2h_eq hy]; exact hsub x hx y hy
-  let S_lin : (E →L[ℝ] ℝ) →L[ℝ] (E →L[ℝ] E) := (ContinuousLinearMap.smulRightL ℝ E E).flip u₀
+  let S_lin : (E →L[ℝ] ℝ) →L[ℝ] (E →L[ℝ] E) :=
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).flip u₀
   have hD2Φ_hol : HolderOnWith (‖S_lin‖₊ * (K_fP + Kd)) α (fderiv ℝ (fderiv ℝ Φ)) (ball y₀ r₀) := by
     refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
     rw [dist_eq_norm, hD2_Φ x hx, hD2_Φ y hy, show S_lin.comp (fderiv ℝ (fderiv ℝ h) x) -

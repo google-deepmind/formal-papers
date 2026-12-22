@@ -29,7 +29,13 @@ and concrete two-dimensional smooth periodic and non-periodic witnesses on `[0, 
   `PeriodicBoxGreen.IsBoxPeriodic.add`, `PeriodicBoxGreen.IsBoxPeriodic.neg`,
   `PeriodicBoxGreen.IsBoxPeriodic.sub`, `PeriodicBoxGreen.IsBoxPeriodic.smul`,
   `PeriodicBoxGreen.IsBoxPeriodic.smul_field`, `PeriodicBoxGreen.IsBoxPeriodic.mul`,
-  `PeriodicBoxGreen.IsBoxPeriodic.comp`, `PeriodicBoxGreen.IsBoxPeriodic.fderiv`,
+  `PeriodicBoxGreen.IsBoxPeriodic.inv`, `PeriodicBoxGreen.IsBoxPeriodic.div`,
+  `PeriodicBoxGreen.IsBoxPeriodic.inner`, `PeriodicBoxGreen.IsBoxPeriodic.norm`,
+  `PeriodicBoxGreen.IsBoxPeriodic.comp`, `PeriodicBoxGreen.IsBoxPeriodic.comp₂`,
+  `PeriodicBoxGreen.IsBoxPeriodic.add_single`, `PeriodicBoxGreen.IsBoxPeriodic.add_zsmul_single`,
+  `PeriodicBoxGreen.IsBoxPeriodic.add_sum_zsmul_single`,
+  `PeriodicBoxGreen.IsBoxPeriodic.exists_mem_euclideanBox_eq`,
+  `PeriodicBoxGreen.IsBoxPeriodic.fderiv`,
   `PeriodicBoxGreen.IsBoxPeriodic.partialDeriv`, `PeriodicBoxGreen.IsBoxPeriodic.spatialGrad`,
   `PeriodicBoxGreen.IsBoxPeriodic.spatialDiv`, `PeriodicBoxGreen.IsBoxPeriodic.laplacian`,
   `PeriodicBoxGreen.IsBoxPeriodic.biharmonic`, `PeriodicBoxGreen.isBoxPeriodic_deriv_time`:
@@ -63,9 +69,14 @@ and concrete two-dimensional smooth periodic and non-periodic witnesses on `[0, 
   `PeriodicBoxGreen.integral_norm_spatialGrad_sinCosMode2D_sq_pos`,
   `PeriodicBoxGreen.exists_contDiff_not_integral_laplacian_euclideanBox_eq_zero`: planar smooth
   mode witness on `[0, 2π]²` and non-periodic polynomial sharpness counterexample.
+
+## References
+
+* Yukun Yue, *Two novel numerical methods for gradient flows: generalizations of the Invariant
+  Energy Quadratization method*, arXiv:2306.06586 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -82,6 +93,7 @@ section BoxPeriodic
 /-- Coordinatewise periodicity of `u : EuclideanSpace ℝ (Fin d) → F` relative to the rectangular
 box `euclideanBox a b`: shifting the `i`-th coordinate by `b i - a i` leaves `u` invariant at every
 point `x`. -/
+@[expose]
 def IsBoxPeriodic {d : ℕ} {F : Type*} (a b : EuclideanSpace ℝ (Fin d))
     (u : EuclideanSpace ℝ (Fin d) → F) : Prop :=
   ∀ (i : Fin d) (x : EuclideanSpace ℝ (Fin d)),
@@ -97,6 +109,64 @@ theorem isBoxPeriodic_iff {d : ℕ} {F : Type*} {a b : EuclideanSpace ℝ (Fin d
     {u : EuclideanSpace ℝ (Fin d) → F} :
     IsBoxPeriodic a b u ↔ ∀ (i : Fin d) (x : EuclideanSpace ℝ (Fin d)),
       u (x + (b i - a i) • EuclideanSpace.single i 1) = u x := Iff.rfl
+
+/-- Translation invariance along one rectangular coordinate period `(b i - a i) e_i`. -/
+theorem IsBoxPeriodic.add_single {d : ℕ} {F : Type*} {a b : EuclideanSpace ℝ (Fin d)}
+    {u : EuclideanSpace ℝ (Fin d) → F} (hu : IsBoxPeriodic a b u) (i : Fin d)
+    (x : EuclideanSpace ℝ (Fin d)) :
+    u (x + (b i - a i) • EuclideanSpace.single i 1) = u x :=
+  hu i x
+
+/-- Translation invariance along an integer multiple of one coordinate period. -/
+theorem IsBoxPeriodic.add_zsmul_single {d : ℕ} {F : Type*} {a b : EuclideanSpace ℝ (Fin d)}
+    {u : EuclideanSpace ℝ (Fin d) → F} (hu : IsBoxPeriodic a b u) (i : Fin d) (k : ℤ)
+    (x : EuclideanSpace ℝ (Fin d)) :
+    u (x + k • ((b i - a i) • EuclideanSpace.single i 1)) = u x :=
+  Function.Periodic.zsmul (hu i) k x
+
+/-- Translation invariance along a rectangular coordinate integer lattice shift. -/
+theorem IsBoxPeriodic.add_sum_zsmul_single {d : ℕ} {F : Type*} {a b : EuclideanSpace ℝ (Fin d)}
+    {u : EuclideanSpace ℝ (Fin d) → F} (hu : IsBoxPeriodic a b u) (k : Fin d → ℤ)
+    (x : EuclideanSpace ℝ (Fin d)) :
+    u (x + ∑ i : Fin d, k i • ((b i - a i) • EuclideanSpace.single i 1)) = u x := by
+  have hS : ∀ s : Finset (Fin d),
+      u (x + ∑ i ∈ s, k i • ((b i - a i) • EuclideanSpace.single i 1)) = u x := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty => simp
+    | @insert c s hc ih =>
+      rw [Finset.sum_insert hc, ← add_assoc, add_right_comm, hu.add_zsmul_single, ih]
+  exact hS Finset.univ
+
+/-- Every point of `EuclideanSpace ℝ (Fin d)` has a box-periodic representative inside
+`euclideanBox a b` whenever `∀ i, a i < b i`. -/
+theorem IsBoxPeriodic.exists_mem_euclideanBox_eq {d : ℕ} {F : Type*}
+    {a b : EuclideanSpace ℝ (Fin d)} (hab : ∀ i, a i < b i)
+    {u : EuclideanSpace ℝ (Fin d) → F} (hu : IsBoxPeriodic a b u)
+    (x : EuclideanSpace ℝ (Fin d)) :
+    ∃ y ∈ euclideanBox a b, u y = u x := by
+  let k : Fin d → ℤ := fun i ↦ ⌊(x i - a i) / (b i - a i)⌋
+  let y : EuclideanSpace ℝ (Fin d) :=
+    WithLp.toLp 2 fun i ↦ x i - (k i : ℝ) * (b i - a i)
+  refine ⟨y, ?_, ?_⟩
+  · rw [mem_euclideanBox_iff]
+    intro i
+    have hi : 0 < b i - a i := sub_pos.mpr (hab i)
+    have hfl : (k i : ℝ) ≤ (x i - a i) / (b i - a i) := Int.floor_le _
+    have hlt : (x i - a i) / (b i - a i) < (k i : ℝ) + 1 := Int.lt_floor_add_one _
+    have h1 : (k i : ℝ) * (b i - a i) ≤ x i - a i := (le_div_iff₀ hi).mp hfl
+    have h2 : x i - a i < ((k i : ℝ) + 1) * (b i - a i) := (div_lt_iff₀ hi).mp hlt
+    exact ⟨by linarith, by linarith⟩
+  · have hx : x = y + ∑ i : Fin d, k i • ((b i - a i) • EuclideanSpace.single i 1) := by
+      ext j
+      simp only [y, PiLp.add_apply, WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply,
+        zsmul_eq_mul, smul_eq_mul]
+      rw [Finset.sum_eq_single j]
+      · simp
+      · intro i _ hij; simp [hij]
+      · intro hj; exact (hj (Finset.mem_univ j)).elim
+    conv_rhs => rw [hx]
+    exact (hu.add_sum_zsmul_single k y).symm
 
 /-- Every constant function on `EuclideanSpace ℝ (Fin d)` is box-periodic relative to `(a, b)`. -/
 theorem IsBoxPeriodic.const {d : ℕ} {F : Type*} (a b : EuclideanSpace ℝ (Fin d)) (c : F) :
@@ -144,11 +214,44 @@ theorem IsBoxPeriodic.mul {d : ℕ} {F : Type*} [Mul F] {a b : EuclideanSpace �
     IsBoxPeriodic a b (fun x ↦ u x * v x) :=
   fun i x ↦ congrArg₂ (· * ·) (hu i x) (hv i x)
 
+/-- Pointwise inversion of a box-periodic function is box-periodic. -/
+theorem IsBoxPeriodic.inv {d : ℕ} {F : Type*} [Inv F] {a b : EuclideanSpace ℝ (Fin d)}
+    {u : EuclideanSpace ℝ (Fin d) → F} (hu : IsBoxPeriodic a b u) :
+    IsBoxPeriodic a b (fun x ↦ (u x)⁻¹) :=
+  fun i x ↦ congrArg Inv.inv (hu i x)
+
+/-- Pointwise division of two box-periodic functions is box-periodic. -/
+theorem IsBoxPeriodic.div {d : ℕ} {F : Type*} [Div F] {a b : EuclideanSpace ℝ (Fin d)}
+    {u v : EuclideanSpace ℝ (Fin d) → F} (hu : IsBoxPeriodic a b u) (hv : IsBoxPeriodic a b v) :
+    IsBoxPeriodic a b (fun x ↦ u x / v x) :=
+  fun i x ↦ congrArg₂ (· / ·) (hu i x) (hv i x)
+
 /-- Post-composition of a box-periodic function with an arbitrary map is box-periodic. -/
 theorem IsBoxPeriodic.comp {d : ℕ} {F G : Type*} {a b : EuclideanSpace ℝ (Fin d)}
     {u : EuclideanSpace ℝ (Fin d) → F} (hu : IsBoxPeriodic a b u) (g : F → G) :
     IsBoxPeriodic a b (g ∘ u) :=
   fun i x ↦ congrArg g (hu i x)
+
+/-- Binary pointwise composition of two box-periodic functions is box-periodic. -/
+theorem IsBoxPeriodic.comp₂ {d : ℕ} {F G H : Type*} {a b : EuclideanSpace ℝ (Fin d)}
+    {u : EuclideanSpace ℝ (Fin d) → F} {v : EuclideanSpace ℝ (Fin d) → G}
+    (hu : IsBoxPeriodic a b u) (hv : IsBoxPeriodic a b v) (op : F → G → H) :
+    IsBoxPeriodic a b (fun x ↦ op (u x) (v x)) :=
+  fun i x ↦ congrArg₂ op (hu i x) (hv i x)
+
+/-- Pointwise real inner product of two box-periodic functions is box-periodic. -/
+theorem IsBoxPeriodic.inner {d : ℕ} {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {a b : EuclideanSpace ℝ (Fin d)}
+    {u v : EuclideanSpace ℝ (Fin d) → F} (hu : IsBoxPeriodic a b u) (hv : IsBoxPeriodic a b v) :
+    IsBoxPeriodic a b (fun x ↦ ⟪u x, v x⟫_ℝ) :=
+  hu.comp₂ hv (fun p q ↦ ⟪p, q⟫_ℝ)
+
+/-- Pointwise norm of a box-periodic function is box-periodic. -/
+theorem IsBoxPeriodic.norm {d : ℕ} {F : Type*} [NormedAddCommGroup F]
+    {a b : EuclideanSpace ℝ (Fin d)} {u : EuclideanSpace ℝ (Fin d) → F}
+    (hu : IsBoxPeriodic a b u) :
+    IsBoxPeriodic a b (fun x ↦ ‖u x‖) :=
+  hu.comp (fun v ↦ ‖v‖)
 
 /-- The Fréchet derivative `fderiv ℝ u` of a box-periodic function is box-periodic. -/
 theorem IsBoxPeriodic.fderiv {d : ℕ} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -243,6 +346,7 @@ theorem isBoxPeriodic_cos_mode {d : ℕ} {a b : EuclideanSpace ℝ (Fin d)} {i :
 
 /-- The upper corner vector `(2π, …, 2π)` of the canonical periodic cube `[0, 2π]ᵈ` in
 `EuclideanSpace ℝ (Fin d)`. -/
+@[expose]
 def twoPiVec (d : ℕ) : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 (fun _ ↦ 2 * Real.pi)
 
 theorem twoPiVec_def (d : ℕ) : twoPiVec d = WithLp.toLp 2 (fun _ ↦ 2 * Real.pi) := rfl
@@ -793,6 +897,7 @@ section PlanarWitnesses
 
 /-- The smooth planar trigonometric mode `sinCosMode2D x = sin (x 0) * cos (x 1)` on
 `EuclideanSpace ℝ (Fin 2)`. -/
+@[expose]
 def sinCosMode2D (x : EuclideanSpace ℝ (Fin 2)) : ℝ := Real.sin (x 0) * Real.cos (x 1)
 
 theorem sinCosMode2D_def :

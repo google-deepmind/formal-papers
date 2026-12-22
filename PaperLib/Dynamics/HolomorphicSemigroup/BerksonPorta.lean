@@ -4,6 +4,7 @@ public import PaperLib.Dynamics.HolomorphicSemigroup.Generator
 
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
@@ -33,6 +34,11 @@ at `f ≡ 0`.
   `Complex.HasBerksonPortaRepr.isInfinitesimalGenerator`,
   `Complex.isInfinitesimalGenerator_iff_exists_hasBerksonPortaRepr`: full bidirectional
   Berkson–Porta characterization of infinitesimal generators on `Metric.ball (0 : ℂ) 1`.
+
+## References
+
+* Fiana Jacobzon, *On one filtration of holomorphic functions*, arXiv:2512.21405 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -521,9 +527,9 @@ private lemma re_conj_mul_nonneg_of_map_zero {f : ℂ → ℂ} {φ : ℝ → ℂ
     IsSchwarzMap.norm_le_norm (isSchwarzMap_iff.mpr
       ⟨hφ.isHolomorphicSemigroup.differentiableOn ht, hφ.isHolomorphicSemigroup.mapsTo ht,
         hφ.apply_eq_of_map_eq_zero (mem_ball_self one_pos) hf0 ht⟩) hz
-  have hnsq := hasDerivWithinAt_norm_sq (by
-    simpa [hφ.isHolomorphicSemigroup.zero_apply hz] using hφ.hasDerivWithinAt hz le_rfl)
-  rw [hφ.isHolomorphicSemigroup.zero_apply hz] at hnsq
+  have hnsq := (show HasDerivWithinAt (fun s : ℝ ↦ φ s z) (-f z) (Ici 0) 0 by
+    simpa [hφ.isHolomorphicSemigroup.zero_apply hz] using hφ.hasDerivWithinAt hz le_rfl).norm_sq
+  rw [hφ.isHolomorphicSemigroup.zero_apply hz, Complex.inner, mul_comm (-f z)] at hnsq
   have hd_nonpos : 2 * (starRingEnd ℂ z * -f z).re ≤ 0 :=
     le_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope.mp hnsq).mono_left
       (nhdsWithin_mono (0 : ℝ) (s := Ioi 0) (t := Ici 0 \ {0}) fun _ ht ↦ ⟨ht.le, ht.ne'⟩))
@@ -767,9 +773,10 @@ private lemma globalSolution_interior_ode_spec {p : ℂ → ℂ} (hp : IsCarathe
   let hv_cut := hv_lip.comp_radialRetraction hR0
   have hγ0 : γ 0 = z := ODE.globalSolution_zero v_cut hv_cut z
   have hN_anti : Antitone (fun s ↦ ‖γ s‖ ^ 2) := antitone_of_deriv_nonpos
-    (fun t ↦ (hasDerivAt_norm_sq (ODE.hasDerivAt_globalSolution v_cut hv_cut z t)).differentiableAt)
+    (fun t ↦ (ODE.hasDerivAt_globalSolution v_cut hv_cut z t).norm_sq.differentiableAt)
     fun t ↦ by
-      rw [(hasDerivAt_norm_sq (ODE.hasDerivAt_globalSolution v_cut hv_cut z t)).deriv]
+      rw [(ODE.hasDerivAt_globalSolution v_cut hv_cut z t).norm_sq.deriv, Complex.inner,
+        mul_comm (v_cut _)]
       let u := γ t; let uR := TauCeti.radialRetraction R u; let c : ℝ := min 1 (R / ‖u‖)
       have hmul : starRingEnd ℂ u * v_cut u = -(((c * ‖u‖ ^ 2 : ℝ) : ℂ) * p uR) := by
         have hret : uR = (c : ℂ) * u := by
@@ -880,11 +887,12 @@ private lemma isInfinitesimalGenerator_mul_of_re_pos {p : ℂ → ℂ} (hp : IsC
           (Real.exp (2 * c * s) * (2 * c * ‖γ s‖ ^ 2 - 2 * ‖γ s‖ ^ 2 * (p (γ s)).re)) s :=
         fun s hs ↦ by
           have hd2 : HasDerivAt (fun r ↦ ‖γ r‖ ^ 2) (-(2 * ‖γ s‖ ^ 2 * (p (γ s)).re)) s :=
-            (hasDerivAt_norm_sq (hd s hs)).congr_deriv (by
+            (hd s hs).norm_sq.congr_deriv (by
               have huu : starRingEnd ℂ (γ s) * γ s = ((‖γ s‖ ^ 2 : ℝ) : ℂ) := by
                 rw [conj_mul']; push_cast; rfl
-              rw [show starRingEnd ℂ (γ s) * -(γ s * p (γ s)) =
-                -(((‖γ s‖ ^ 2 : ℝ) : ℂ) * p (γ s)) by linear_combination -p (γ s) * huu,
+              rw [Complex.inner, mul_comm (-(γ s * p (γ s))),
+                show starRingEnd ℂ (γ s) * -(γ s * p (γ s)) =
+                  -(((‖γ s‖ ^ 2 : ℝ) : ℂ) * p (γ s)) by linear_combination -p (γ s) * huu,
                 neg_re, re_ofReal_mul]; ring)
           exact ((by simpa using ((hasDerivAt_id s).const_mul (2 * c)).exp :
             HasDerivAt (fun r : ℝ ↦ Real.exp (2 * c * r))
@@ -1126,7 +1134,7 @@ private lemma re_conj_mul_one_sub_sq_mul_le {q : ℂ → ℂ} (hq : IsCaratheodo
   have hmass : μ.real univ = (q 0).re := by
     simpa [Measure.herglotzTransform_zero] using (congrArg re (hrep 0 (mem_ball_self one_pos))).symm
   have hcont : Continuous fun ζ : Circle ↦ ((ζ : ℂ) + z) / ((ζ : ℂ) - z) :=
-    (continuous_subtype_val.add continuous_const).div (continuous_subtype_val.sub continuous_const)
+    (continuous_subtypeVal.add continuous_const).div (continuous_subtypeVal.sub continuous_const)
       fun (ζ : Circle) h0 ↦ by
         have h2 := mem_ball_zero_iff.mp hz
         rw [← sub_eq_zero.mp h0, Circle.norm_coe] at h2; linarith
@@ -1208,8 +1216,10 @@ private lemma exists_boundary_ode_on_Icc {q : ℂ → ℂ} (hq : IsCaratheodoryO
           rw [TauCeti.radialRetraction_of_norm_le (hlt_before s ⟨hs.1.le, hs.2⟩).le])
       refine (((by simpa using ((hasDerivAt_id s).const_mul Cq).exp :
         HasDerivAt (fun r : ℝ ↦ Real.exp (Cq * r)) (Real.exp (Cq * s) * Cq) s).mul
-        ((hasDerivAt_norm_sq hdγ).const_sub 1)).congr_deriv ?_)
-      rw [← mul_assoc (starRingEnd ℂ (γ s))]; ring
+        (hdγ.norm_sq.const_sub 1)).congr_deriv ?_)
+      rw [Complex.inner, mul_comm ((1 - γ s) ^ 2 * q (γ s)),
+        ← mul_assoc (starRingEnd ℂ (γ s))]
+      ring
     have hle := monotoneOn_of_deriv_nonneg (f := E) (convex_Icc 0 t₀)
       (((Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul
         (continuous_const.sub (hγ_cont.norm.pow 2))).continuousOn)

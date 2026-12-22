@@ -69,6 +69,11 @@ $S_p^{m+1} = ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph (m + 1))$.
 
 All results in this module rely only on standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Qingcheng Zeng, Yumei Xue, Cheng Zeng, Dehui Wang, *Secure Domination in Odd-order Sierpinski
+  Graphs*, arXiv:2610.28222 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

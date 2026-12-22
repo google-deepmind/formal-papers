@@ -45,6 +45,11 @@ scalar quasi-normed spaces):
   `NormedSpace.IsQuasiNormedGroup.exists_quasiTendsto_partialSum_of_summable_rpow`
 * `NormedSpace.isQuasiNormedGroupFun_discrete`,
   `NormedSpace.not_isQuasiNormedGroupFun_zero`
+
+## References
+
+* Oleh Lopushansky, *Some exact constants for bilateral approximations in quasi-normed groups*,
+  arXiv:2405.09775 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section

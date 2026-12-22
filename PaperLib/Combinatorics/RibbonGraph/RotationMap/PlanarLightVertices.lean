@@ -45,6 +45,11 @@ Balogh, Kochol, Pluhár, and Yu):
   `SimpleGraph.not_exists_degree_le_five_completeGraph_fin7`,
   `SimpleGraph.sharp_two_high_completeBipartiteGraph_fin_two_eleven`: concrete base and sharpness
   witnesses under standard Lean axioms.
+
+## References
+
+* Daniel W. Cranston, Hudson LaFayette, *The $t$-Tone Chromatic Number of Classes of Sparse
+  Graphs*, arXiv:2212.00610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -796,9 +801,9 @@ private lemma dischargedVertexCharge_nonneg_of_high {G : SimpleGraph V} [Decidab
     (by rw [G.card_neighborFinset_eq_degree (v := u)]; exact hd_pos)
   let d₀ : G.Dart := ⟨(u, w₀), (mem_neighborFinset G u w₀).mp hw₀⟩
   let e : Fin d ≃ {x : G.Dart // x.fst = u} := vertexCycleEquiv hρ d₀ rfl
-  let dart : Fin d → G.Dart := fun i ↦ (e i).1
+  let dart : Fin d → G.Dart := fun i ↦ (e i).val
   let nbr : Fin d → V := fun i ↦ (dart i).snd
-  have hdart_fst : ∀ i : Fin d, (dart i).fst = u := fun i ↦ (e i).2
+  have hdart_fst : ∀ i : Fin d, (dart i).fst = u := fun i ↦ (e i).property
   have hdart_succ : ∀ i : Fin d, dart (i + 1) = ρ (dart i) := fun i ↦
     vertexCycleEquiv_add_one hρ d₀ rfl i
   have hnbr_succ : ∀ i : Fin d, (ρ (dart i)).snd = nbr (i + 1) := fun i ↦ by
@@ -815,14 +820,14 @@ private lemma dischargedVertexCharge_nonneg_of_high {G : SimpleGraph V} [Decidab
       exact ⟨e.symm ⟨x, hxf⟩, Finset.mem_univ _, congrArg Subtype.val (e.apply_symm_apply ⟨x, hxf⟩)⟩
     · intro _ _; rfl
   let e_nbr : Fin d ≃ G.neighborFinset u := e.trans
-    { toFun := fun x ↦ ⟨x.1.snd, (mem_neighborFinset G u x.1.snd).mpr (by
-        have ha := x.1.adj; rw [x.2] at ha; exact ha)⟩
-      invFun := fun y ↦ ⟨⟨(u, y.1), (mem_neighborFinset G u y.1).mp y.2⟩, rfl⟩
-      left_inv := fun x ↦ Subtype.ext (Dart.ext _ _ (Prod.ext x.2.symm rfl))
+    { toFun := fun x ↦ ⟨x.val.snd, (mem_neighborFinset G u x.val.snd).mpr (by
+        have ha := x.val.adj; rw [x.property] at ha; exact ha)⟩
+      invFun := fun y ↦ ⟨⟨(u, y.val), (mem_neighborFinset G u y.val).mp y.property⟩, rfl⟩
+      left_inv := fun x ↦ Subtype.ext (Dart.ext _ _ (Prod.ext x.property.symm rfl))
       right_inv := fun _ ↦ rfl }
   have hsum_vv : ∑ w ∈ G.neighborFinset u, vvCost G w = ∑ i : Fin d, vvCost G (nbr i) := by
     rw [← Finset.sum_coe_sort (G.neighborFinset u)]
-    exact (Fintype.sum_equiv e_nbr _ (fun y : G.neighborFinset u ↦ vvCost G y.1)
+    exact (Fintype.sum_equiv e_nbr _ (fun y : G.neighborFinset u ↦ vvCost G y.val)
       (fun _ ↦ rfl)).symm
   have hsum_vv_avg : ∑ i : Fin d, vvCost G (nbr i) =
       ∑ i : Fin d, (vvCost G (nbr i) + vvCost G (nbr (i + 1))) / 2 := by
@@ -1016,9 +1021,9 @@ private lemma adj_mem_connectedComponent_supp {V : Type*} {G : SimpleGraph V}
 private lemma degree_induce_connectedComponent {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (C : G.ConnectedComponent) [DecidablePred (· ∈ C.supp)]
     (x : C.supp) :
-    (G.induce C.supp).degree x = G.degree x.1 := by
+    (G.induce C.supp).degree x = G.degree x.val := by
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun y _ ↦ y.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun y _ ↦ y.val) ?_ ?_ ?_
   · intro y hy
     rw [mem_neighborFinset] at hy ⊢
     exact hy
@@ -1026,7 +1031,7 @@ private lemma degree_induce_connectedComponent {V : Type*} [Fintype V] {G : Simp
     exact Subtype.ext heq
   · intro w hw
     rw [mem_neighborFinset] at hw
-    have hw_mem : w ∈ C.supp := adj_mem_connectedComponent_supp C x.2 hw
+    have hw_mem : w ∈ C.supp := adj_mem_connectedComponent_supp C x.property hw
     refine ⟨⟨w, hw_mem⟩, ?_, rfl⟩
     rw [mem_neighborFinset]
     exact hw
@@ -1036,19 +1041,19 @@ private lemma card_filter_induce_connectedComponent {V : Type*} [Fintype V] {G :
     (x : C.supp) :
     (((G.induce C.supp).neighborFinset x).filter
         (fun w : C.supp ↦ 11 ≤ (G.induce C.supp).degree w)).card =
-      ((G.neighborFinset x.1).filter (fun w : V ↦ 11 ≤ G.degree w)).card := by
-  refine Finset.card_bij (fun y _ ↦ y.1) ?_ ?_ ?_
+      ((G.neighborFinset x.val).filter (fun w : V ↦ 11 ≤ G.degree w)).card := by
+  refine Finset.card_bij (fun y _ ↦ y.val) ?_ ?_ ?_
   · intro y hy
     obtain ⟨hy_adj, hy_deg⟩ := Finset.mem_filter.mp hy
     rw [mem_neighborFinset] at hy_adj
     rw [degree_induce_connectedComponent C y] at hy_deg
-    exact Finset.mem_filter.mpr ⟨(mem_neighborFinset G x.1 y.1).mpr hy_adj, hy_deg⟩
+    exact Finset.mem_filter.mpr ⟨(mem_neighborFinset G x.val y.val).mpr hy_adj, hy_deg⟩
   · intro y₁ _ y₂ _ heq
     exact Subtype.ext heq
   · intro w hw
     obtain ⟨hw_adj, hw_deg⟩ := Finset.mem_filter.mp hw
     rw [mem_neighborFinset] at hw_adj
-    have hw_mem : w ∈ C.supp := adj_mem_connectedComponent_supp C x.2 hw_adj
+    have hw_mem : w ∈ C.supp := adj_mem_connectedComponent_supp C x.property hw_adj
     refine ⟨⟨w, hw_mem⟩, Finset.mem_filter.mpr ⟨?_, ?_⟩, rfl⟩
     · rw [mem_neighborFinset]
       exact hw_adj
@@ -1064,11 +1069,11 @@ theorem IsTopologicallyPlanar.exists_degree_le_five_at_most_two_high
   classical
   let v₀ : V := Classical.arbitrary V
   let C : G.ConnectedComponent := G.connectedComponentMk v₀
-  by_cases hlow : ∃ x : C.supp, G.degree x.1 ≤ 2
+  by_cases hlow : ∃ x : C.supp, G.degree x.val ≤ 2
   · obtain ⟨x, hx⟩ := hlow
-    refine ⟨x.1, by omega, ?_⟩
-    have hsub : (G.neighborFinset x.1).filter (fun w : V ↦ 11 ≤ G.degree w) ⊆
-        G.neighborFinset x.1 := Finset.filter_subset _ _
+    refine ⟨x.val, by omega, ?_⟩
+    have hsub : (G.neighborFinset x.val).filter (fun w : V ↦ 11 ≤ G.degree w) ⊆
+        G.neighborFinset x.val := Finset.filter_subset _ _
     have hle := Finset.card_le_card hsub
     rw [card_neighborFinset_eq_degree] at hle
     omega
@@ -1086,7 +1091,7 @@ theorem IsTopologicallyPlanar.exists_degree_le_five_at_most_two_high
       exists_degree_le_five_at_most_two_high_of_rotationGenus_eq_zero hconn hmin hrot
     rw [degree_induce_connectedComponent C x] at hx_deg
     rw [card_filter_induce_connectedComponent C x] at hx_high
-    exact ⟨x.1, hx_deg, hx_high⟩
+    exact ⟨x.val, hx_deg, hx_high⟩
 
 end MainTheorems
 

@@ -60,6 +60,11 @@ and identically distributed real random variables, together with positive regres
   nonnegativity, measurability, and support properties.
 - `ProbabilityTheory.orderStatVec`, `ProbabilityTheory.map_orderStatVec_eq_withDensity`: full
   order-statistic vector and its exact pushforward Lebesgue density.
+
+## References
+
+* Enrique de Amo, José Juan Quesada-Molina, Manuel Úbeda-Flores, *Total positivity and
+  dependence of order statistics*, arXiv:2501.08939 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

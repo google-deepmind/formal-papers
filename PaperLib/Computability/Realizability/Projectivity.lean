@@ -35,6 +35,11 @@ standard Lean axioms.
   `Realizability.Assembly.IsPartitioned.exists_prod_lift_of_isCover`,
   `Realizability.Assembly.IsPartitioned.exists_local_prod_lift_of_isCover`: preservation of covers
   by $(-)^{\iota(P)}$ and internal projectivity.
+
+## References
+
+* Andrej Bauer, *Instance reducibility and Weihrauch degrees*, arXiv:2106.01734 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -321,7 +326,7 @@ variable {P : Assembly.{u, v} A}
   carrier := {f : P.carrier → X.carrier //
     ∃ r : A, ∀ a : P.carrier, ∃ q ∈ papp r (hP.realizerOf a), q ∈ X.extent (f a)}
   eqRel f f' := {r : A | ∀ a : P.carrier,
-    ∃ q ∈ papp r (hP.realizerOf a), q ∈ X.eqRel (f.1 a) (f'.1 a)}
+    ∃ q ∈ papp r (hP.realizerOf a), q ∈ X.eqRel (f.val a) (f'.val a)}
   exists_symm := by
     let t : PCATerm A 2 := .app (.const X.symmComb) (.app (.var 0) (.var 1))
     refine ⟨abst₂ t, abst₂_mem ⟨X.symmComb_mem, trivial, trivial⟩, fun _ _ r hr ↦
@@ -343,13 +348,13 @@ variable {P : Assembly.{u, v} A}
 @[simp, grind =] lemma mem_eqRel_expPartitioned_iff (hP : P.IsPartitioned) {X : RTObj.{u, w} A'}
     {f f' : (expPartitioned hP X).carrier} {r : A} :
     r ∈ (expPartitioned hP X).eqRel f f' ↔
-      ∀ a : P.carrier, ∃ q ∈ papp r (hP.realizerOf a), q ∈ X.eqRel (f.1 a) (f'.1 a) := Iff.rfl
+      ∀ a : P.carrier, ∃ q ∈ papp r (hP.realizerOf a), q ∈ X.eqRel (f.val a) (f'.val a) := Iff.rfl
 
 private def evalPartitionedFuncRel (hP : P.IsPartitioned) (X : RTObj.{u, w} A') :
     RTFuncRel ((expPartitioned hP X).prodObj (P.toRTObj A')) X where
   rel fa x := {d : A |
     (∃ e ∈ papp fstComb d, e ∈ ((expPartitioned hP X).prodObj (P.toRTObj A')).extent fa) ∧
-    (∃ q ∈ papp sndComb d, q ∈ X.eqRel (fa.1.1 fa.2) x)}
+    (∃ q ∈ papp sndComb d, q ∈ X.eqRel (fa.1.val fa.2) x)}
   exists_strict_left := ⟨fstComb, fstComb_mem A', fun _ _ _ ⟨he, _⟩ ↦ he⟩
   exists_strict_right := ⟨bCombApp₂ X.extentRightComb sndComb,
     bCombApp₂_mem X.extentRightComb_mem (sndComb_mem A'),
@@ -398,7 +403,7 @@ private def evalPartitionedFuncRel (hP : P.IsPartitioned) (X : RTObj.{u, w} A') 
       fun ⟨f, a⟩ e ⟨⟨rf, hrf, hf_ext⟩, ⟨pa, hpa, _, hpP⟩⟩ ↦ ?_⟩
     obtain ⟨q, hq, hq_mem⟩ := hf_ext a
     have hq' : q ∈ papp rf pa := hP.eq_realizerOf hpP ▸ hq
-    exact ⟨f.1 a, pair e q, mem_papp_abst₁ (mem_eval_pair_term (mem_ev₁_0 e)
+    exact ⟨f.val a, pair e q, mem_papp_abst₁ (mem_eval_pair_term (mem_ev₁_0 e)
       (mem_eval_app (mem_eval_capp _ (mem_ev₁_0 e) hrf)
         (mem_eval_capp _ (mem_ev₁_0 e) hpa) hq')),
       ⟨e, by simp, ⟨rf, hrf, hf_ext⟩, ⟨pa, hpa, rfl, hpP⟩⟩, ⟨q, by simp, hq_mem⟩⟩
@@ -417,7 +422,7 @@ private def curryPartitionedFuncRel (hP : P.IsPartitioned) {Z : RTObj.{u, z} A'}
     RTFuncRel Z (expPartitioned hP X) where
   rel z₀ f := {d : A | (∃ p₀ ∈ papp fstComb d, p₀ ∈ Z.extent z₀) ∧
     (∃ r ∈ papp sndComb d, ∀ a : P.carrier,
-      ∃ u ∈ papp r (hP.realizerOf a), u ∈ G.rel (z₀, a) (f.1 a))}
+      ∃ u ∈ papp r (hP.realizerOf a), u ∈ G.rel (z₀, a) (f.val a))}
   exists_strict_left := ⟨fstComb, fstComb_mem A', fun _ _ _ ⟨hp₀, _⟩ ↦ hp₀⟩
   exists_strict_right := ⟨bCombApp₂ (postCompComb G.strictRightComb) sndComb,
     bCombApp₂_mem (postCompComb_mem G.strictRightComb_mem) (sndComb_mem A'),
@@ -510,7 +515,7 @@ def curryPartitionedHom (hP : P.IsPartitioned) {Z : RTObj.{u, z} A'}
       refine ⟨pair p₀ (postCompApp r₁₂ r),
         mem_papp_pairMapComb hp₀ hr (by simp) (mem_papp_postCompComb _ _),
         ⟨p₀, by simp, hp₀_mem⟩, ⟨postCompApp r₁₂ r, by simp, fun a ↦ ?_⟩⟩
-      obtain ⟨u₁, hu₁, hGu₁⟩ := hGr a; obtain ⟨u₂, hu₂, hGu₂⟩ := hG (z₀, a) (f.1 a) u₁ hGu₁
+      obtain ⟨u₁, hu₁, hGu₁⟩ := hGr a; obtain ⟨u₂, hu₂, hGu₂⟩ := hG (z₀, a) (f.val a) u₁ hGu₁
       exact ⟨u₂, mem_papp_postCompApp hu₁ hu₂, hGu₂⟩) g
 
 @[simp, grind =] private lemma curryPartitionedHom_mk (hP : P.IsPartitioned)
@@ -552,8 +557,8 @@ private lemma mem_eval_uncurryWitness {hP : P.IsPartitioned} {Z : RTObj.{u, z} A
     {tL tEv : PCATerm A 2} {env : Fin 2 → A}
     {z₀ : Z.carrier} {a : P.carrier} {f : (expPartitioned hP X).carrier} {x : X.carrier}
     {p₀ pa d rf q : A} (hp₀ : p₀ ∈ Z.extent z₀) (hpa : pa = hP.realizerOf a)
-    (hd : d ∈ K.rel z₀ f) (hf_ext : ∀ b, ∃ q ∈ papp rf (hP.realizerOf b), q ∈ X.extent (f.1 b))
-    (hqx : q ∈ X.eqRel (f.1 a) x)
+    (hd : d ∈ K.rel z₀ f) (hf_ext : ∀ b, ∃ q ∈ papp rf (hP.realizerOf b), q ∈ X.extent (f.val b))
+    (hqx : q ∈ X.eqRel (f.val a) x)
     (eL : pair (pair (pair p₀ pa) d) (pair p₀ pa) ∈ tL.eval env)
     (eEv : pair (pair rf pa) q ∈ tEv.eval env) :
     pair (pair (pair (pair p₀ pa) d) (pair p₀ pa)) (pair (pair rf pa) q) ∈
@@ -694,7 +699,7 @@ private def expPartitionedFuncRel (hP : P.IsPartitioned) {X : RTObj.{u, w} A'}
     {Y : RTObj.{u, z} A'} (E : RTFuncRel X Y) :
     RTFuncRel (expPartitioned hP X) (expPartitioned hP Y) where
   rel f g := {r : A | ∀ a : P.carrier,
-    ∃ u ∈ papp r (hP.realizerOf a), u ∈ E.rel (f.1 a) (g.1 a)}
+    ∃ u ∈ papp r (hP.realizerOf a), u ∈ E.rel (f.val a) (g.val a)}
   exists_strict_left := ⟨postCompComb E.strictLeftComb,
     postCompComb_mem E.strictLeftComb_mem,
     fun _ _ r hr ↦ ⟨postCompApp E.strictLeftComb r, mem_papp_postCompComb _ _, fun a ↦ by
@@ -737,7 +742,8 @@ private def expPartitionedFuncRel (hP : P.IsPartitioned) {X : RTObj.{u, w} A'}
   exists_total := by
     refine ⟨postCompComb E.totalComb, postCompComb_mem E.totalComb_mem, fun f r hr ↦ ?_⟩
     have hChoice : ∀ a : P.carrier, ∃ y : Y.carrier,
-        ∃ u ∈ papp (postCompApp E.totalComb r) (hP.realizerOf a), u ∈ E.rel (f.1 a) y := fun a ↦ by
+        ∃ u ∈ papp (postCompApp E.totalComb r) (hP.realizerOf a), u ∈ E.rel (f.val a) y :=
+            fun a ↦ by
       obtain ⟨q, hq, hqx⟩ := hr a; obtain ⟨y, u, hu, hEu⟩ := E.total hqx
       exact ⟨y, u, mem_papp_postCompApp hq hu, hEu⟩
     let g₀ : (expPartitioned hP Y).carrier := ⟨fun a ↦ (hChoice a).choose,
@@ -760,7 +766,7 @@ def expPartitionedMap (hP : P.IsPartitioned) {X : RTObj.{u, w} A'}
       rcases h₁₂ with ⟨r₁₂, hr₁₂, hE⟩
       refine ⟨postCompComb r₁₂, postCompComb_mem hr₁₂, fun f g r hr ↦
         ⟨postCompApp r₁₂ r, mem_papp_postCompComb _ _, fun a ↦ ?_⟩⟩
-      obtain ⟨u₁, hu₁, hEu₁⟩ := hr a; obtain ⟨u₂, hu₂, hEu₂⟩ := hE (f.1 a) (g.1 a) u₁ hEu₁
+      obtain ⟨u₁, hu₁, hEu₁⟩ := hr a; obtain ⟨u₂, hu₂, hEu₂⟩ := hE (f.val a) (g.val a) u₁ hEu₁
       exact ⟨u₂, mem_papp_postCompApp hu₁ hu₂, hEu₂⟩) e
 
 @[simp, grind =] private lemma expPartitionedMap_mk (hP : P.IsPartitioned)
@@ -779,8 +785,8 @@ theorem isCover_expPartitionedMap (hP : P.IsPartitioned) {X : RTObj.{u, w} A'}
     rcases hE with ⟨rCov, hrCov, hCov⟩
     refine ⟨postCompComb rCov, postCompComb_mem hrCov, fun g q hq ↦ ?_⟩
     have hChoice : ∀ a : P.carrier, ∃ x : X.carrier,
-        ∃ u ∈ papp (postCompApp rCov q) (hP.realizerOf a), u ∈ E.rel x (g.1 a) := fun a ↦ by
-      obtain ⟨qy, hqy, hqy_mem⟩ := hq a; obtain ⟨x, u, hu, hEu⟩ := hCov (g.1 a) qy hqy_mem
+        ∃ u ∈ papp (postCompApp rCov q) (hP.realizerOf a), u ∈ E.rel x (g.val a) := fun a ↦ by
+      obtain ⟨qy, hqy, hqy_mem⟩ := hq a; obtain ⟨x, u, hu, hEu⟩ := hCov (g.val a) qy hqy_mem
       exact ⟨x, u, mem_papp_postCompApp hqy hu, hEu⟩
     let f₀ : (expPartitioned hP X).carrier := ⟨fun a ↦ (hChoice a).choose,
       ⟨bCombApp₂ E.strictLeftComb (postCompApp rCov q), fun a ↦ by
@@ -847,7 +853,7 @@ theorem comp_uncurryPartitionedHom (hP : P.IsPartitioned) {Z : RTObj.{u, z} A'}
     (mem_eval_pair_term (mem_eval_pair_term eRf envp) (mem_eval_app eRf envp hq))
   exact ⟨pair _ uE, mem_papp_abst₂App₁ (mem_eval_pair_term hev
     (mem_eval_app (mem_eval_capp _ env0 hrE) envp huE)),
-    RTFuncRel.mem_rel_comp_iff.mpr ⟨f.1 a, ⟨_, by simp, hrel⟩, ⟨uE, by simp, hEuE⟩⟩⟩
+    RTFuncRel.mem_rel_comp_iff.mpr ⟨f.val a, ⟨_, by simp, hrel⟩, ⟨uE, by simp, hEuE⟩⟩⟩
 
 end InternalProjectivity
 

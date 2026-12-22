@@ -366,7 +366,7 @@ private lemma ker_localization_le_self {R : Type*} [CommRing R] (p : Ideal R) [p
   rw [RingHom.mem_ker, IsLocalization.map_eq_zero_iff p.primeCompl] at hx
   obtain ⟨⟨s, hs⟩, hsx⟩ := hx
   have hmem : s * x ∈ p := by
-    change (⟨s, hs⟩ : p.primeCompl).1 * x ∈ p
+    change (⟨s, hs⟩ : p.primeCompl).val * x ∈ p
     rw [hsx]
     exact p.zero_mem
   exact (Ideal.IsPrime.mem_or_mem ‹_› hmem).resolve_left hs
@@ -436,7 +436,7 @@ private lemma exists_mem_minimalPrimes_ker_le_ker_atMaximal {R : Type*} [CommRin
       exact hs0
     have hmul0 : algebraMap R Rₘ s * algebraMap R Rₘ x = 0 := by
       rw [← map_mul]
-      change algebraMap R Rₘ ((⟨s, hs⟩ : q.primeCompl).1 * x) = 0
+      change algebraMap R Rₘ ((⟨s, hs⟩ : q.primeCompl).val * x) = 0
       rw [hsx, map_zero]
     exact RingHom.mem_ker.mpr ((mul_eq_zero.mp hmul0).resolve_left hs_ne)
 
@@ -577,7 +577,7 @@ theorem isMultiplicationRing_iff_exists_pi_dedekind_or_artinian_local_pir {R : T
       let eFin : Fin n ≃ s := s.equivFin.symm
       let p : Fin n → Ideal R := fun i ↦ (eFin i : Ideal R)
       have hp_mem : ∀ i : Fin n, p i ∈ minimalPrimes R := fun i ↦
-        hmin.mem_toFinset.mp (eFin i).2
+        hmin.mem_toFinset.mp (eFin i).property
       have hp_prime : ∀ i : Fin n, (p i).IsPrime := fun i ↦ (hp_mem i).isPrime
       have hp_inj : Function.Injective p := Subtype.val_injective.comp eFin.injective
       have hp_surj : ∀ q ∈ minimalPrimes R, ∃ i : Fin n, p i = q := fun q hq ↦
@@ -728,12 +728,12 @@ private def piCoordCarrier {n : ℕ} (S : Fin n → Type*) [∀ i, CommRing (S i
 private instance {n : ℕ} (S : Fin n → Type*) [∀ i, CommRing (S i)] (N : Type*)
     [AddCommGroup N] [Module (∀ j, S j) N] (i : Fin n) :
     AddCommGroup (piCoordCarrier S N i) where
-  add x y := ⟨x.1 + y.1, by rw [smul_add, x.2, y.2]⟩
+  add x y := ⟨x.val + y.val, by rw [smul_add, x.property, y.property]⟩
   zero := ⟨0, smul_zero _⟩
-  neg x := ⟨-x.1, by rw [smul_neg, x.2]⟩
-  sub x y := ⟨x.1 - y.1, by rw [smul_sub, x.2, y.2]⟩
-  nsmul k x := ⟨k • x.1, by rw [smul_comm, x.2]⟩
-  zsmul k x := ⟨k • x.1, by rw [smul_comm, x.2]⟩
+  neg x := ⟨-x.val, by rw [smul_neg, x.property]⟩
+  sub x y := ⟨x.val - y.val, by rw [smul_sub, x.property, y.property]⟩
+  nsmul k x := ⟨k • x.val, by rw [smul_comm, x.property]⟩
+  zsmul k x := ⟨k • x.val, by rw [smul_comm, x.property]⟩
   add_assoc _ _ _ := Subtype.ext (add_assoc _ _ _)
   zero_add _ := Subtype.ext (zero_add _)
   add_zero _ := Subtype.ext (add_zero _)
@@ -749,28 +749,28 @@ private instance {n : ℕ} (S : Fin n → Type*) [∀ i, CommRing (S i)] (N : Ty
 private instance {n : ℕ} (S : Fin n → Type*) [∀ i, CommRing (S i)] (N : Type*)
     [AddCommGroup N] [Module (∀ j, S j) N] (i : Fin n) :
     Module (S i) (piCoordCarrier S N i) where
-  smul c x := ⟨Pi.single (M := S) i c • x.1, by
+  smul c x := ⟨Pi.single (M := S) i c • x.val, by
     rw [← mul_smul, piIdem_mul_eq_single, Pi.single_eq_same]⟩
-  one_smul x := Subtype.ext x.2
+  one_smul x := Subtype.ext x.property
   mul_smul c₁ c₂ x := Subtype.ext <| by
-    change Pi.single (M := S) i (c₁ * c₂) • x.1 =
-      Pi.single (M := S) i c₁ • (Pi.single (M := S) i c₂ • x.1)
+    change Pi.single (M := S) i (c₁ * c₂) • x.val =
+      Pi.single (M := S) i c₁ • (Pi.single (M := S) i c₂ • x.val)
     rw [← mul_smul, Pi.single_mul]
   smul_zero _ := Subtype.ext (smul_zero _)
   smul_add _ _ _ := Subtype.ext (smul_add _ _ _)
   add_smul c₁ c₂ x := Subtype.ext <| by
-    change Pi.single (M := S) i (c₁ + c₂) • x.1 =
-      Pi.single (M := S) i c₁ • x.1 + Pi.single (M := S) i c₂ • x.1
+    change Pi.single (M := S) i (c₁ + c₂) • x.val =
+      Pi.single (M := S) i c₁ • x.val + Pi.single (M := S) i c₂ • x.val
     rw [Pi.single_add, add_smul]
   zero_smul x := Subtype.ext <| by
-    change Pi.single (M := S) i (0 : S i) • x.1 = 0
+    change Pi.single (M := S) i (0 : S i) • x.val = 0
     rw [Pi.single_zero, zero_smul]
 
 private def piModuleDecompEquiv {n : ℕ} (S : Fin n → Type*) [∀ i, CommRing (S i)] (N : Type*)
     [AddCommGroup N] [Module (∀ j, S j) N] :
     N ≃ₗ[∀ j, S j] ∀ i, piCoordCarrier S N i where
   toFun x i := ⟨piIdem S i • x, by rw [← mul_smul, piIdem_mul_self]⟩
-  invFun g := ∑ i : Fin n, (g i).1
+  invFun g := ∑ i : Fin n, (g i).val
   left_inv x := by
     dsimp only
     rw [← Finset.sum_smul, sum_piIdem, one_smul]
@@ -779,9 +779,9 @@ private def piModuleDecompEquiv {n : ℕ} (S : Fin n → Type*) [∀ i, CommRing
     apply Subtype.ext
     dsimp only
     rw [Finset.smul_sum, Fintype.sum_eq_single i]
-    · exact (g i).2
+    · exact (g i).property
     · intro j hij
-      rw [← (g j).2, ← mul_smul, piIdem_mul_of_ne S hij.symm, zero_smul]
+      rw [← (g j).property, ← mul_smul, piIdem_mul_of_ne S hij.symm, zero_smul]
   map_add' x y := by
     ext i : 1
     exact Subtype.ext (smul_add (piIdem S i) x y)
@@ -849,7 +849,7 @@ theorem faithfulSMul_and_isMultiplicationModule_iff_of_isDedekindDomain :
           ⟨d, hd0, by rw [smul_comm d r x, hx, smul_zero]⟩ }
     obtain ⟨sT, hsT⟩ := IsNoetherian.noetherian T
     have hex_d : ∀ x : sT, ∃ d : D, d ≠ 0 ∧ d • (x : M) = 0 := fun x ↦ by
-      have hxT : (x : M) ∈ T := hsT ▸ Submodule.subset_span x.2
+      have hxT : (x : M) ∈ T := hsT ▸ Submodule.subset_span x.property
       exact hxT
     choose d hd0 hdx using hex_d
     let d₀ : D := ∏ x ∈ sT.attach, d x
@@ -901,7 +901,7 @@ theorem faithfulSMul_and_isMultiplicationModule_iff_of_isDedekindDomain :
       obtain ⟨u, hu⟩ := (IsLocalizedModule.mk'_eq_mk'_iff f₀ x 0 1 1).mp hmk_eq
       have hu_smul : (u : D) • x = 0 := by
         simpa only [Submonoid.smul_def, one_smul, smul_zero] using hu.symm
-      have hxT : x ∈ T := ⟨(u : D), mem_nonZeroDivisors_iff_ne_zero.mp u.2, hu_smul⟩
+      have hxT : x ∈ T := ⟨(u : D), mem_nonZeroDivisors_iff_ne_zero.mp u.property, hu_smul⟩
       rwa [hT_bot] at hxT
     obtain ⟨sM, hsM⟩ := hfin
     have hex_frac : ∀ x : sM, ∃ (num : D) (den : D⁰),
@@ -910,7 +910,7 @@ theorem faithfulSMul_and_isMultiplicationModule_iff_of_isDedekindDomain :
       exact ⟨num, den, hnd⟩
     choose num den hnd using hex_frac
     let u₀ : D⁰ := ∏ x ∈ sM.attach, den x
-    have hu₀_ne : (u₀ : D) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp u₀.2
+    have hu₀_ne : (u₀ : D) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp u₀.property
     let φ : M →ₗ[D] K := (u₀ : D) • ψ
     have hφ_inj : Function.Injective φ := fun x₁ x₂ hx ↦ by
       have huK_ne : algebraMap D K (u₀ : D) ≠ 0 :=
@@ -966,7 +966,7 @@ theorem faithfulSMul_and_isMultiplicationModule_iff_of_isDedekindDomain :
         congrArg e (h (e.symm 1))
     · refine ⟨⟨fun {r₁ r₂} h ↦ ?_⟩, LinearEquiv.isMultiplicationModule e.symm⟩
       obtain ⟨b, hbJ, hb0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hJ_ne
-      have heq : (r₁ • (⟨b, hbJ⟩ : J)).1 = (r₂ • (⟨b, hbJ⟩ : J)).1 := by
+      have heq : (r₁ • (⟨b, hbJ⟩ : J)).val = (r₂ • (⟨b, hbJ⟩ : J)).val := by
         have h_app := congrArg e (h (e.symm ⟨b, hbJ⟩))
         rw [map_smul, map_smul, LinearEquiv.apply_symm_apply] at h_app
         exact congrArg Subtype.val h_app

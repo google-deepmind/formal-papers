@@ -289,13 +289,13 @@ theorem empiricalCorrelationSum_two {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (
   rw [empiricalCorrelationSum_def]
   let e : (Fin 2 ↪ Fin N) ≃ {pq : Fin N × Fin N // pq.1 ≠ pq.2} :=
     ⟨fun f ↦ ⟨(f 0, f 1), f.injective.ne (by decide)⟩,
-      fun pq ↦ ⟨![pq.1.1, pq.1.2], fun a b hab ↦ by
-        fin_cases a <;> fin_cases b <;> simp_all [pq.2, pq.2.symm]⟩,
+      fun pq ↦ ⟨![pq.val.1, pq.val.2], fun a b hab ↦ by
+        fin_cases a <;> fin_cases b <;> simp_all [pq.property, pq.property.symm]⟩,
       fun f ↦ by ext r; fin_cases r <;> rfl, fun pq ↦ by ext <;> rfl⟩
   let F : Fin N × Fin N → ℝ := fun pq ↦
     O ![(N : ℝ) * ρ * (hA.eigenvalues₀ (pq.1.cast (Fintype.card_fin N).symm) - E),
         (N : ℝ) * ρ * (hA.eigenvalues₀ (pq.2.cast (Fintype.card_fin N).symm) - E)]
-  rw [Fintype.sum_equiv e _ (fun pq ↦ F pq.1) fun f ↦ by
+  rw [Fintype.sum_equiv e _ (fun pq ↦ F pq.val) fun f ↦ by
       dsimp only [F, e]; congr 1; ext r; fin_cases r <;> rfl,
     ← Finset.sum_subtype (Finset.univ.filter fun pq : Fin N × Fin N ↦ pq.1 ≠ pq.2)
       (fun _ ↦ by simp), Finset.sum_filter, Fintype.sum_prod_type]
@@ -339,7 +339,8 @@ theorem integrable_empiricalCorrelationSum {Ω : Type*} [MeasurableSpace Ω] {P 
   have h2 : Measurable (fun ω ↦ (⟨H ω, hH ω⟩ : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian})) :=
     (Matrix.measurable_iff.mpr hmeas).subtype_mk
   have hcont : Continuous (fun A : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} ↦
-      empiricalCorrelationSum A.1 A.2 k E ρ O) := by simp_rw [empiricalCorrelationSum_def]; fun_prop
+      empiricalCorrelationSum A.val A.property k E ρ O) := by
+          simp_rw [empiricalCorrelationSum_def]; fun_prop
   refine Integrable.of_bound (hcont.measurable.comp h2).aestronglyMeasurable
     ((Fintype.card (Fin k ↪ Fin N) : ℝ) * M) (ae_of_all P fun ω ↦ ?_)
   simpa [Real.norm_eq_abs] using abs_empiricalCorrelationSum_le (H ω) (hH ω) k E ρ

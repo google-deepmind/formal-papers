@@ -381,7 +381,7 @@ private lemma exists_nonpos_trigPoly_majorant {φ : UnitAddCircle → ℝ}
   have hq_eval : ∀ u : UnitAddCircle,
       q u = ∑ r ∈ Finset.Icc (-(M : ℤ)) M, c r * fourier r u := fun u ↦ by
     have heq := DFunLike.congr_fun hc_sum.symm u
-    rw [Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply] at heq
+    rw [Finsupp.sum, FunLike.coe_sum, Finset.sum_apply] at heq
     rw [heq]
     refine Finset.sum_subset hsupp_sub fun r _ hr ↦ ?_
     have hc0 : c r = 0 := Finsupp.notMem_support_iff.mp hr
@@ -521,12 +521,12 @@ private lemma fourierCoeff_mul_nonpos_eq_zero {f : UnitAddCircle → ℂ} (hf : 
     ext u
     rw [Finset.sum_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun r _ ↦ by ring
-  rw [hfn, fourierCoeff.sum S (fun r u ↦ a r * (fourier r u * f u))
+  rw [hfn, fourierCoeff_sum S (fun r u ↦ a r * (fourier r u * f u))
     (fun r _ ↦ integrable_haar_of_continuous
       (continuous_const.mul ((fourier r).continuous.mul hf)))]
   rw [Finset.sum_apply]
   refine Finset.sum_eq_zero fun r hr ↦ ?_
-  rw [fourierCoeff.const_mul, fourierCoeff_mul_fourier, hf0 (q - r) (by linarith [hS r hr]),
+  rw [fourierCoeff_const_mul, fourierCoeff_mul_fourier, hf0 (q - r) (by linarith [hS r hr]),
     mul_zero]
 
 private lemma fourierCoeff_pow_nonpos_eq_zero {S : Finset ℤ} (hS : ∀ r ∈ S, r ≤ 0) (a : ℤ → ℂ)
@@ -636,10 +636,10 @@ theorem mcGeheePignoSmith_l1_lower_bound_const (N : ℕ) (n : Fin N → ℤ) (c 
       simp only [f, term, Finset.sum_apply, Finset.mul_sum, mul_assoc]
     have hterm_int : ∀ j ∈ blockSet N k, Integrable (term j) haarAddCircle := fun j _ ↦
       integrable_haar_of_continuous (continuous_const.mul (fourier (n j)).continuous)
-    rw [hrew, fourierCoeff.sum (blockSet N k) term hterm_int, Finset.sum_apply]
+    rw [hrew, fourierCoeff_sum (blockSet N k) term hterm_int, Finset.sum_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     dsimp only [term]
-    rw [fourierCoeff.const_mul, fourierCoeff_fourier, Pi.single_apply]
+    rw [fourierCoeff_const_mul, fourierCoeff_fourier, Pi.single_apply]
     split_ifs <;> simp
   have hf_coeff_mem : ∀ (k : ℕ) {j : Fin N}, j ∈ blockSet N k →
       fourierCoeff (T := 1) (f k) (n j) = (((4 : ℝ)⁻¹ ^ k : ℝ) : ℂ) * unitSign (c j) := by
@@ -895,10 +895,10 @@ theorem mcGeheePignoSmith_l1_lower_bound_const (N : ℕ) (n : Fin N → ℤ) (c 
       have hterm_int : ∀ i ∈ blockSet N ℓ, Integrable (term i) haarAddCircle := fun i _ ↦
         integrable_haar_of_continuous (continuous_const.mul ((fourier (n i)).continuous.mul
           (hE_cont ℓ)))
-      rw [hfn, fourierCoeff.sum (blockSet N ℓ) term hterm_int, Finset.sum_apply]
+      rw [hfn, fourierCoeff_sum (blockSet N ℓ) term hterm_int, Finset.sum_apply]
       refine Finset.sum_eq_zero fun i hi ↦ ?_
       dsimp only [term]
-      rw [fourierCoeff.const_mul, fourierCoeff_mul_fourier]
+      rw [fourierCoeff_const_mul, fourierCoeff_mul_fourier]
       simp only [blockSet, Finset.mem_filter, Finset.mem_univ, true_and] at hi
       have hi_lt_j : i < j := by
         have hstep : blockStart (ℓ + 1) ≤ blockStart k := blockStart_mono (by omega)
@@ -912,13 +912,13 @@ theorem mcGeheePignoSmith_l1_lower_bound_const (N : ℕ) (n : Fin N → ℤ) (c 
       let prod : ℕ → UnitAddCircle → ℂ := fun ℓ u ↦ f ℓ u * E ℓ u
       have hF_eq : F N = fun u ↦ (β : ℂ) * ∑ ℓ ∈ Finset.range N, prod ℓ u :=
         funext fun u ↦ hF_closed N u
-      rw [hF_eq, fourierCoeff.const_mul]
+      rw [hF_eq, fourierCoeff_const_mul]
       have hsum_fn : (fun u : UnitAddCircle ↦ ∑ ℓ ∈ Finset.range N, prod ℓ u) =
           ∑ ℓ ∈ Finset.range N, prod ℓ := by
         ext u; simp
       have hprod_int : ∀ ℓ ∈ Finset.range N, Integrable (prod ℓ) haarAddCircle := fun ℓ _ ↦
         integrable_haar_of_continuous ((hf_cont ℓ).mul (hE_cont ℓ))
-      rw [hsum_fn, fourierCoeff.sum (Finset.range N) prod hprod_int, Finset.sum_apply]
+      rw [hsum_fn, fourierCoeff_sum (Finset.range N) prod hprod_int, Finset.sum_apply]
       have hsplit : Finset.range N = Finset.range k ∪ Finset.Ico k N := by
         ext ℓ; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]; omega
       have hdisj : Disjoint (Finset.range k) (Finset.Ico k N) :=
@@ -934,7 +934,7 @@ theorem mcGeheePignoSmith_l1_lower_bound_const (N : ℕ) (n : Fin N → ℤ) (c 
           integrable_haar_of_continuous ((hf_cont ℓ).mul ((hE_cont ℓ).sub continuous_const))
         have hadd : prod ℓ = f ℓ + err := by
           ext u; simp only [prod, err, Pi.add_apply]; ring
-        rw [hadd, fourierCoeff.add (integrable_haar_of_continuous (hf_cont ℓ)) herr_int,
+        rw [hadd, fourierCoeff_add (integrable_haar_of_continuous (hf_cont ℓ)) herr_int,
           Pi.add_apply]
       rw [Finset.sum_congr rfl hdecomp, Finset.sum_add_distrib]
       have hmain : (∑ ℓ ∈ Finset.Ico k N, fourierCoeff (T := 1) (f ℓ) (n j)) =

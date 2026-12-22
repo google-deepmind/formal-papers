@@ -47,6 +47,12 @@ consistency with polynomial exactness and sharp leading-error witnesses:
   `NumericalAnalysis.truncatedArsinhLaplacian1D_sub_deriv2_isBigO`,
   `NumericalAnalysis.truncatedArsinhLaplacian1D_pow_eq_iteratedDeriv`,
   `NumericalAnalysis.truncatedArsinhLaplacian1D_pow_leading_error`.
+
+## References
+
+* Elena Celledoni, James Jackaman, Davide Murari, Brynjulf Owren, *Predictions Based on Pixel
+  Data: Insights from PDEs and Finite Differences*, arXiv:2305.00723 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -170,8 +176,8 @@ private theorem two_mul_sinh_half_pow_two_mul (k : ℕ) (t : ℝ) :
   have hle : j ≤ 2 * k := by rw [Finset.mem_range] at hj; omega
   rw [show (-Real.exp (-(t / 2))) ^ (2 * k - j) =
       (-1 : ℝ) ^ (2 * k - j) * Real.exp (-(2 * k - j : ℕ) * (t / 2)) by
-      rw [neg_eq_neg_one_mul, mul_pow, ← Real.exp_nat_mul]; congr 2; ring,
-    ← Real.exp_nat_mul, neg_one_pow_two_mul_sub hle]
+      rw [neg_eq_neg_one_mul, mul_pow, ← Real.exp_natCast_mul]; congr 2; ring,
+    ← Real.exp_natCast_mul, neg_one_pow_two_mul_sub hle]
   have hexp : Real.exp ((j : ℝ) * (t / 2)) * Real.exp (-(2 * k - j : ℕ) * (t / 2)) =
       Real.exp (((j : ℝ) - k) * t) := by
     rw [← Real.exp_add]; congr 1; rw [Nat.cast_sub hle]; push_cast; ring

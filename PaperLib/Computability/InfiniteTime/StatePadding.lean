@@ -186,8 +186,8 @@ def castLE (h : m ≤ n) (M : ITTM1 m) : ITTM1 n where
     match q with
     | .limit => ((M.trans .limit b).1.castLE h, (M.trans .limit b).2.1, (M.trans .limit b).2.2)
     | .work i =>
-      if hi : i.1 < m then
-        let res := M.trans (.work ⟨i.1, hi⟩) b
+      if hi : i.val < m then
+        let res := M.trans (.work ⟨i.val, hi⟩) b
         (res.1.castLE h, res.2.1, res.2.2)
       else (.halt, false, .stay)
 
@@ -200,8 +200,8 @@ lemma castLE_def (h : m ≤ n) (M : ITTM1 m) :
           | .limit =>
             ((M.trans .limit b).1.castLE h, (M.trans .limit b).2.1, (M.trans .limit b).2.2)
           | .work i =>
-            if hi : i.1 < m then
-              let res := M.trans (.work ⟨i.1, hi⟩) b
+            if hi : i.val < m then
+              let res := M.trans (.work ⟨i.val, hi⟩) b
               (res.1.castLE h, res.2.1, res.2.2)
             else (.halt, false, .stay) } := rfl
 
@@ -219,15 +219,15 @@ lifted by `ITTMState.castLE h`. -/
 `(.halt, false, .stay)` when $i \ge m$. -/
 @[simp, grind =] lemma castLE_trans_work (h : m ≤ n) (M : ITTM1 m) (i : Fin n) (b : Bool) :
     (M.castLE h).trans (.work i) b =
-      if hi : i.1 < m then
-        let res := M.trans (.work ⟨i.1, hi⟩) b
+      if hi : i.val < m then
+        let res := M.trans (.work ⟨i.val, hi⟩) b
         (res.1.castLE h, res.2.1, res.2.2)
       else (.halt, false, .stay) := rfl
 
 /-- Reflexivity of `ITTM1.castLE`: padding along $n \le n$ is the identity on `ITTM1 n`. -/
 @[simp, grind =] lemma castLE_rfl (h : n ≤ n) (M : ITTM1 n) : M.castLE h = M := by
   refine ITTM1.ext (ITTMState.castLE_rfl h M.initState) (funext fun q ↦ funext fun b ↦ ?_)
-  cases q with | limit => simp | work i => simp [i.2]
+  cases q with | limit => simp | work i => simp [i.isLt]
 
 /-- Functorial composition of `ITTM1.castLE` along $m \le n \le p$. -/
 @[simp, grind =] lemma castLE_castLE (hmn : m ≤ n) (hnp : n ≤ p) (M : ITTM1 m) :
@@ -237,9 +237,9 @@ lifted by `ITTMState.castLE h`. -/
   | limit => simp
   | work i =>
     simp only [castLE_trans_work]
-    by_cases him : i.1 < m
+    by_cases him : i.val < m
     · simp [him, lt_of_lt_of_le him hmn]
-    · by_cases hin : i.1 < n <;> simp [him, hin]
+    · by_cases hin : i.val < n <;> simp [him, hin]
 
 /-- Machine state padding `ITTM1.castLE` is injective for every $m \le n$. -/
 theorem castLE_injective (h : m ≤ n) : Function.Injective (@castLE m n h) := by
@@ -252,7 +252,7 @@ theorem castLE_injective (h : m ≤ n) : Function.Injective (@castLE m n h) := b
     simp only [ITTMActiveState.castLE_limit, castLE_trans_limit] at ht
     exact prod_castLE_ext h ht
   | work i =>
-    simp only [ITTMActiveState.castLE_work, castLE_trans_work, Fin.val_castLE, i.2,
+    simp only [ITTMActiveState.castLE_work, castLE_trans_work, Fin.val_castLE, i.isLt,
       ↓reduceDIte] at ht
     exact prod_castLE_ext h ht
 
@@ -268,7 +268,7 @@ equal. -/
   rcases c with ⟨_ | _ | i, head, tape⟩
   · simp only [ITTMState.castLE_halt, step_halt]
   · simp only [ITTMState.castLE_limit, step_limit, castLE_trans_limit]
-  · simp only [ITTMState.castLE_work, step_work, castLE_trans_work, Fin.val_castLE, i.2,
+  · simp only [ITTMState.castLE_work, step_work, castLE_trans_work, Fin.val_castLE, i.isLt,
       ↓reduceDIte]
 
 /-- Transfinite trajectory invariance for `ITTM1.castLE`: at every ordinal stage $\alpha$, the
@@ -292,7 +292,7 @@ theorem evalConfig_castLE (h : m ≤ n) (M : ITTM1 m) (input : ℕ → Bool) (α
     · rw [OneTapeTMConfig.limSupConfig_head, OneTapeTMConfig.limSupConfig_head]
     · dsimp only
       rw [OneTapeTMConfig.limSupConfig_tape_apply, OneTapeTMConfig.limSupConfig_tape_apply]
-      congr 1; ext β; rw [ih β.1 β.2]
+      congr 1; ext β; rw [ih β.val β.property]
 
 /-- `M.castLE h` first halts on `input` at ordinal stage $\alpha$ if and only if $M$ does. -/
 @[grind =]
@@ -327,8 +327,8 @@ def castLE (h : m ≤ n) (M : ITTM3 m) : ITTM3 n where
       let res := M.trans .limit b₁ b₂ b₃
       (res.1.castLE h, res.2.1, res.2.2)
     | .work i =>
-      if hi : i.1 < m then
-        let res := M.trans (.work ⟨i.1, hi⟩) b₁ b₂ b₃
+      if hi : i.val < m then
+        let res := M.trans (.work ⟨i.val, hi⟩) b₁ b₂ b₃
         (res.1.castLE h, res.2.1, res.2.2)
       else (.halt, (false, false, false), .stay)
 
@@ -342,8 +342,8 @@ lemma castLE_def (h : m ≤ n) (M : ITTM3 m) :
             let res := M.trans .limit b₁ b₂ b₃
             (res.1.castLE h, res.2.1, res.2.2)
           | .work i =>
-            if hi : i.1 < m then
-              let res := M.trans (.work ⟨i.1, hi⟩) b₁ b₂ b₃
+            if hi : i.val < m then
+              let res := M.trans (.work ⟨i.val, hi⟩) b₁ b₂ b₃
               (res.1.castLE h, res.2.1, res.2.2)
             else (.halt, (false, false, false), .stay) } := rfl
 
@@ -362,8 +362,8 @@ state lifted by `ITTMState.castLE h`. -/
 `(.halt, (false, false, false), .stay)` when $i \ge m$. -/
 @[simp, grind =] lemma castLE_trans_work (h : m ≤ n) (M : ITTM3 m) (i : Fin n) (b₁ b₂ b₃ : Bool) :
     (M.castLE h).trans (.work i) b₁ b₂ b₃ =
-      if hi : i.1 < m then
-        let res := M.trans (.work ⟨i.1, hi⟩) b₁ b₂ b₃
+      if hi : i.val < m then
+        let res := M.trans (.work ⟨i.val, hi⟩) b₁ b₂ b₃
         (res.1.castLE h, res.2.1, res.2.2)
       else (.halt, (false, false, false), .stay) := rfl
 
@@ -371,7 +371,7 @@ state lifted by `ITTMState.castLE h`. -/
 @[simp, grind =] lemma castLE_rfl (h : n ≤ n) (M : ITTM3 n) : M.castLE h = M := by
   refine ITTM3.ext (ITTMState.castLE_rfl h M.initState)
     (funext fun q ↦ funext fun b₁ ↦ funext fun b₂ ↦ funext fun b₃ ↦ ?_)
-  cases q with | limit => simp | work i => simp [i.2]
+  cases q with | limit => simp | work i => simp [i.isLt]
 
 /-- Functorial composition of `ITTM3.castLE` along $m \le n \le p$. -/
 @[simp, grind =] lemma castLE_castLE (hmn : m ≤ n) (hnp : n ≤ p) (M : ITTM3 m) :
@@ -382,9 +382,9 @@ state lifted by `ITTMState.castLE h`. -/
   | limit => simp
   | work i =>
     simp only [castLE_trans_work]
-    by_cases him : i.1 < m
+    by_cases him : i.val < m
     · simp [him, lt_of_lt_of_le him hmn]
-    · by_cases hin : i.1 < n <;> simp [him, hin]
+    · by_cases hin : i.val < n <;> simp [him, hin]
 
 /-- Machine state padding `ITTM3.castLE` is injective for every $m \le n$. -/
 theorem castLE_injective (h : m ≤ n) : Function.Injective (@castLE m n h) := by
@@ -397,7 +397,7 @@ theorem castLE_injective (h : m ≤ n) : Function.Injective (@castLE m n h) := b
     simp only [ITTMActiveState.castLE_limit, castLE_trans_limit] at ht
     exact prod_castLE_ext h ht
   | work i =>
-    simp only [ITTMActiveState.castLE_work, castLE_trans_work, Fin.val_castLE, i.2,
+    simp only [ITTMActiveState.castLE_work, castLE_trans_work, Fin.val_castLE, i.isLt,
       ↓reduceDIte] at ht
     exact prod_castLE_ext h ht
 
@@ -414,7 +414,7 @@ equal. -/
   rcases c with ⟨_ | _ | i, head, inT, scrT, outT⟩
   · simp only [ITTMState.castLE_halt, step_halt]
   · simp only [ITTMState.castLE_limit, step_limit, castLE_trans_limit]
-  · simp only [ITTMState.castLE_work, step_work, castLE_trans_work, Fin.val_castLE, i.2,
+  · simp only [ITTMState.castLE_work, step_work, castLE_trans_work, Fin.val_castLE, i.isLt,
       ↓reduceDIte]
 
 /-- Transfinite trajectory invariance for `ITTM3.castLE` from arbitrary initial input, scratch, and
@@ -442,13 +442,13 @@ theorem evalConfigTapes_castLE (h : m ≤ n) (M : ITTM3 m) (inT scrT outT : ℕ 
     · rw [ITTM3Config.limSupConfig_head, ITTM3Config.limSupConfig_head]
     · dsimp only
       rw [ITTM3Config.limSupConfig_inputTape_apply, ITTM3Config.limSupConfig_inputTape_apply]
-      congr 1; ext β; rw [ih β.1 β.2]
+      congr 1; ext β; rw [ih β.val β.property]
     · dsimp only
       rw [ITTM3Config.limSupConfig_scratchTape_apply, ITTM3Config.limSupConfig_scratchTape_apply]
-      congr 1; ext β; rw [ih β.1 β.2]
+      congr 1; ext β; rw [ih β.val β.property]
     · dsimp only
       rw [ITTM3Config.limSupConfig_outputTape_apply, ITTM3Config.limSupConfig_outputTape_apply]
-      congr 1; ext β; rw [ih β.1 β.2]
+      congr 1; ext β; rw [ih β.val β.property]
 
 /-- Standard transfinite trajectory invariance for `ITTM3.castLE` on `input`: at every ordinal
 stage $\alpha$, the shared head and all three tapes coincide with those of $M$, while the control

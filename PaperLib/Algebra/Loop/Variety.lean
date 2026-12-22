@@ -33,6 +33,11 @@ separating witnesses on `CommLoop6`, `LeftBolLoop8`, and `OctonionUnitLoop`.
   `Loop.isLeftSUF_iff_eq`, `Loop.isLeftSUF_iff_commute`, `Loop.isRightSUF_iff_eq`,
   `Loop.isRightSUF_iff_commute`, `Loop.IsMoufang.isUniversallyFlexible`: universal and
   semi-universal flexibility.
+
+## References
+
+* Riley Britten, Michael Kinyon, Kenneth Kunen, J. D. Phillips, *Loops with universal and
+  semi-universal flexibility*, arXiv:2312.06061 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -703,10 +708,10 @@ theorem isMiddleBol_iff_isUniversal_hasAAIP :
     have h2 := haaip.hasTwoSidedInverses
     have hinv_eq : ∀ w : L, Quasigroup.rdiv v (Quasigroup.ldiv v w) = v * Quasigroup.ldiv w v :=
       fun w ↦ by
-        have hw := congrArg PrincipalIsotope.val (h2 ⟨w⟩)
+        have hw := congrArg Quasigroup.Isotope.val (h2 ⟨w⟩)
         simpa only [PrincipalIsotope.leftInv_val, PrincipalIsotope.rightInv_val, rdiv_one,
           mul_one] using hw
-    have haa := congrArg PrincipalIsotope.val (haaip ⟨x⟩ ⟨v * z⟩)
+    have haa := congrArg Quasigroup.Isotope.val (haaip ⟨x⟩ ⟨v * z⟩)
     simp only [PrincipalIsotope.mul_val, PrincipalIsotope.leftInv_val, rdiv_one, mul_one,
       Quasigroup.ldiv_mul_cancel] at haa
     rw [hinv_eq (x * z), hinv_eq x, Quasigroup.ldiv_mul_cancel] at haa
@@ -833,7 +838,7 @@ theorem isUniversallyFlexible_iff_eq :
         Quasigroup.rdiv (Quasigroup.rdiv x u * Quasigroup.ldiv v y) u * Quasigroup.ldiv v x := by
   refine ⟨fun h u v x y ↦ ?_, fun h u v x y ↦ ?_⟩
   · simpa only [PrincipalIsotope.mul_val] using
-      (congrArg PrincipalIsotope.val (h u v ⟨x⟩ ⟨y⟩)).symm
+      (congrArg Quasigroup.Isotope.val (h u v ⟨x⟩ ⟨y⟩)).symm
   · exact PrincipalIsotope.ext
       (by simpa only [PrincipalIsotope.mul_val] using (h u v x.val y.val).symm)
 
@@ -860,7 +865,7 @@ theorem isLeftSUF_iff_eq :
         Quasigroup.rdiv (Quasigroup.rdiv x u * y) u * x := by
   refine ⟨fun h u x y ↦ ?_, fun h u x y ↦ ?_⟩
   · simpa only [PrincipalIsotope.mul_val, one_ldiv] using
-      (congrArg PrincipalIsotope.val (h u ⟨x⟩ ⟨y⟩)).symm
+      (congrArg Quasigroup.Isotope.val (h u ⟨x⟩ ⟨y⟩)).symm
   · exact PrincipalIsotope.ext
       (by simpa only [PrincipalIsotope.mul_val, one_ldiv] using (h u x.val y.val).symm)
 
@@ -886,7 +891,7 @@ theorem isRightSUF_iff_eq :
         (x * Quasigroup.ldiv v y) * Quasigroup.ldiv v x := by
   refine ⟨fun h v x y ↦ ?_, fun h v x y ↦ ?_⟩
   · simpa only [PrincipalIsotope.mul_val, rdiv_one] using
-      (congrArg PrincipalIsotope.val (h v ⟨x⟩ ⟨y⟩)).symm
+      (congrArg Quasigroup.Isotope.val (h v ⟨x⟩ ⟨y⟩)).symm
   · exact PrincipalIsotope.ext
       (by simpa only [PrincipalIsotope.mul_val, rdiv_one] using (h v x.val y.val).symm)
 
@@ -1028,7 +1033,7 @@ theorem IsMiddleBol.isUniversal (h : IsMiddleBol L) :
       change a * b = Quasigroup.rdiv (a * p) p * Quasigroup.ldiv q (q * b)
       rw [Quasigroup.mul_rdiv_cancel, Quasigroup.ldiv_mul_cancel]
   exact hU (PrincipalIsotope p q) (f₁.trans f₂) (g₁.trans g₂) (k₁.trans k₂)
-    fun x y ↦ by simp only [Equiv.trans_apply, h1, h2]
+    (isIsotopism_iff.mpr fun x y ↦ by simp only [Equiv.trans_apply, h1, h2])
 
 private theorem isMoufang_leftIsotope (h : IsMoufang L) (u : L) :
     IsMoufang (PrincipalIsotope u (1 : L)) := by

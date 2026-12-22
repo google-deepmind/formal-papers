@@ -35,6 +35,12 @@ built on `Measure.convolutionPower` and `TauCeti.exists_probabilityMeasure_of_te
   `ProbabilityTheory.IsInfinitelyDivisible.logCharFun`,
   `ProbabilityTheory.IsInfinitelyDivisible.root_unique`.
 * `ProbabilityTheory.isInfinitelyDivisible_of_tendsto_charFun`.
+
+## References
+
+* David Berger, Alexander Lindner, *A Cram\'er--Wold device for infinite divisibility of
+  $\mathbb{Z}^d$-valued distributions*, arXiv:2011.08530 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -152,7 +158,7 @@ private lemma eq_zero_of_exp_eq_one {φ : Euc d → ℂ} (hφc : Continuous φ) 
       nlinarith [Real.pi_gt_three]
   have hT_univ : {v | φ v = 0} = Set.univ :=
     (isClopen_iff.mp ⟨isClosed_eq hφc continuous_const, hTeq ▸ isOpen_lt hφc.norm continuous_const⟩
-      ).resolve_left (Set.nonempty_iff_ne_empty.mp ⟨0, hφ0⟩)
+      ).resolve_left (Set.ne_empty_iff_nonempty.mpr ⟨0, hφ0⟩)
   change u ∈ {v | φ v = 0}; rw [hT_univ]; trivial
 
 end Helpers
@@ -240,7 +246,7 @@ theorem IsInfinitelyDivisible.charFun_ne_zero {μ : Measure (EuclideanSpace ℝ 
       (show {v | g v = 1} = {v | g v ≠ 0} by
         ext v; simp only [g, Set.mem_ofPred_eq]; split_ifs <;> simp) ▸
         isOpen_ne_fun hg_cont continuous_const⟩).resolve_left
-      (Set.nonempty_iff_ne_empty.mp ⟨0, by simp [g]⟩)
+      (Set.ne_empty_iff_nonempty.mpr ⟨0, by simp [g]⟩)
   have hu : g u = 1 := by change u ∈ {v | g v = 1}; rw [hS_univ]; trivial
   intro h0; simp [g, h0] at hu
 
@@ -301,7 +307,7 @@ theorem IsInfinitelyDivisible.charFun_root_eq_exp_div {μ ν : Measure (Euclidea
   obtain ⟨φ, ⟨hφc, hφ0, hφexp⟩, _⟩ := existsUnique_continuous_log continuous_charFun (by simp) hνne
   have hmul : (fun v ↦ (n : ℂ) * φ v) = hμ.logCharFun :=
     hμ.logCharFun_eq (continuous_const.mul hφc) (by simp [hφ0]) fun v ↦ by
-      rw [Complex.exp_nat_mul, ← hφexp v, ← Measure.charFun_convolutionPower, hpow]
+      rw [Complex.exp_natCast_mul, ← hφexp v, ← Measure.charFun_convolutionPower, hpow]
   rw [hφexp u, ← congrFun hmul u, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr hn.ne')]
 
 /-- Uniqueness of the probability $n$-th convolution root of an infinitely divisible measure. -/

@@ -1434,10 +1434,10 @@ theorem coord_malcev_dichotomy_uniform (s d : ℕ) (hs : 1 ≤ s) (hd : 1 ≤ d)
     ∃ C : ℕ, 1 ≤ C ∧
       ∀ (deg : Fin d → ℕ), (∀ r : Fin d, 1 ≤ deg r ∧ deg r ≤ s) → Monotone deg →
         CoordDichotomyForDeg s d deg C := by
-  let degOf : (Fin d → Fin s) → Fin d → ℕ := fun f r ↦ (f r).1 + 1
+  let degOf : (Fin d → Fin s) → Fin d → ℕ := fun f r ↦ (f r).val + 1
   have hdegOf_bd (f : Fin d → Fin s) (r : Fin d) :
       1 ≤ degOf f r ∧ degOf f r ≤ s :=
-    ⟨Nat.succ_le_succ (Nat.zero_le _), (f r).2⟩
+    ⟨Nat.succ_le_succ (Nat.zero_le _), (f r).isLt⟩
   have hall (f : Fin d → Fin s) :
       ∃ C : ℕ, 1 ≤ C ∧ (Monotone (degOf f) → CoordDichotomyForDeg s d (degOf f) C) := by
     by_cases hmono : Monotone (degOf f)

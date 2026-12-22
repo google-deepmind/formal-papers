@@ -80,7 +80,7 @@ def orientFrom [DecidableEq S] (G : EmbeddedSurfaceGraph S) (v : S) (e : Fin G.n
     C(I, S) :=
   if G.edge e 0 = v then G.edge e
   else (G.edge e).comp
-    ⟨unitInterval.symm, (continuous_const.sub continuous_subtype_val).subtype_mk _⟩
+    ⟨unitInterval.symm, (continuous_const.sub continuous_subtypeVal).subtype_mk _⟩
 
 @[simp]
 theorem orientFrom_zero [DecidableEq S] (G : EmbeddedSurfaceGraph S) {v : S} {e : Fin G.numEdges}
@@ -218,9 +218,10 @@ theorem range_edge_subset_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S] 
       · exact (hnot (Or.inl hv)).elim
       · by_cases hee : e' = e
         · subst hee
-          exact ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm fun h0 ↦
+          exact ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm fun h0 ↦
               hnot (Or.inl (h0 ▸ (G.edge_endpoints e').1))),
-            lt_of_le_of_ne t.2.2 (fun h1 ↦ hnot (Or.inl (h1 ▸ (G.edge_endpoints e').2)))⟩, rfl⟩
+            lt_of_le_of_ne t.property.2 (fun h1 ↦ hnot (Or.inl (h1 ▸
+                (G.edge_endpoints e').2)))⟩, rfl⟩
         · exact (hnot (Or.inr ⟨e', hee, t, rfl⟩)).elim
     · rintro ⟨t, ht, rfl⟩
       refine ⟨Or.inr ⟨e, t, rfl⟩, ?_⟩
@@ -234,24 +235,24 @@ theorem range_edge_subset_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S] 
         fun ⟨_, t, ht⟩ ↦ ⟨t, Subtype.ext ht⟩⟩)
       ((G.edge e).continuous.subtype_mk _)
   obtain ⟨hCirc⟩ := isJordanCurve_iff.mp hC
-  let A : Set (Ioo (0 : I) 1) := {t | G.edge e t.1 ∈ C}
+  let A : Set (Ioo (0 : I) 1) := {t | G.edge e t.val ∈ C}
   have hA_closed : IsClosed A :=
-    (hC.isClosed.preimage (G.edge e).continuous).preimage continuous_subtype_val
+    (hC.isClosed.preimage (G.edge e).continuous).preimage continuous_subtypeVal
   have hA_open : IsOpen A := by
     rw [isOpen_iff_forall_mem_open]
     intro t ht
-    let c₀ : Circle := hCirc ⟨G.edge e t.1, ht⟩
+    let c₀ : Circle := hCirc ⟨G.edge e t.val, ht⟩
     let θ₀ : ℝ := Complex.arg (c₀ : ℂ)
     have hθ₀ : Circle.exp θ₀ = c₀ := Circle.exp_arg c₀
     let W_R : Set ℝ := {θ : ℝ | (hCirc.symm (Circle.exp θ) : S) ∈ Kᶜ}
     have hW_open : IsOpen W_R :=
       hK_closed.isOpen_compl.preimage
-        (continuous_subtype_val.comp (hCirc.symm.continuous.comp Circle.exp.continuous))
+        (continuous_subtypeVal.comp (hCirc.symm.continuous.comp Circle.exp.continuous))
     have hθ₀_mem : θ₀ ∈ W_R := by
-      have h1 : (hCirc.symm (Circle.exp θ₀) : S) = G.edge e t.1 := by
-        rw [hθ₀]; exact congrArg Subtype.val (hCirc.symm_apply_apply ⟨G.edge e t.1, ht⟩)
+      have h1 : (hCirc.symm (Circle.exp θ₀) : S) = G.edge e t.val := by
+        rw [hθ₀]; exact congrArg Subtype.val (hCirc.symm_apply_apply ⟨G.edge e t.val, ht⟩)
       change (hCirc.symm (Circle.exp θ₀) : S) ∈ Kᶜ
-      rw [h1]; exact (hGK ▸ ⟨t.1, t.2, rfl⟩ : G.edge e t.1 ∈ G.carrier ∩ Kᶜ).2
+      rw [h1]; exact (hGK ▸ ⟨t.val, t.property, rfl⟩ : G.edge e t.val ∈ G.carrier ∩ Kᶜ).2
     obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.isOpen_iff.mp hW_open θ₀ hθ₀_mem
     let ε : ℝ := min (δ / 2) (π / 2)
     have hε_pos : 0 < ε := lt_min (half_pos hδ_pos) (half_pos Real.pi_pos)
@@ -261,7 +262,7 @@ theorem range_edge_subset_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S] 
         rw [Metric.mem_ball, Real.dist_eq, abs_lt]
         have hle : ε ≤ δ / 2 := min_le_left _ _
         constructor <;> linarith [hθ.1, hθ.2])
-      obtain ⟨s, -, hs⟩ := (hGK ▸ ⟨hCG (hCirc.symm (Circle.exp θ)).2, hW⟩ :
+      obtain ⟨s, -, hs⟩ := (hGK ▸ ⟨hCG (hCirc.symm (Circle.exp θ)).property, hW⟩ :
         (hCirc.symm (Circle.exp θ) : S) ∈ U)
       exact ⟨s, hs⟩
     let g : ℝ → ℝ := fun θ ↦
@@ -277,16 +278,16 @@ theorem range_edge_subset_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S] 
       · exact (h (hmem_rng θ hθ)).elim
     have hg_cont : ContinuousOn g (Icc (θ₀ - ε) (θ₀ + ε)) := by
       have hsub : Continuous (fun θ : Icc (θ₀ - ε) (θ₀ + ε) ↦
-          (eHomeo.symm ⟨(hCirc.symm (Circle.exp θ.1) : S), hmem_rng θ.1 θ.2⟩ : ℝ)) :=
-        continuous_subtype_val.comp (eHomeo.symm.continuous.comp
-          ((continuous_subtype_val.comp (hCirc.symm.continuous.comp
-            (Circle.exp.continuous.comp continuous_subtype_val))).subtype_mk
-            (fun θ ↦ hmem_rng θ.1 θ.2)))
+          (eHomeo.symm ⟨(hCirc.symm (Circle.exp θ.val) : S), hmem_rng θ.val θ.property⟩ : ℝ)) :=
+        continuous_subtypeVal.comp (eHomeo.symm.continuous.comp
+          ((continuous_subtypeVal.comp (hCirc.symm.continuous.comp
+            (Circle.exp.continuous.comp continuous_subtypeVal))).subtype_mk
+            (fun θ ↦ hmem_rng θ.val θ.property)))
       rw [continuousOn_iff_continuous_domRestrict]
       exact hsub.congr fun θ ↦ by
-        change _ = g θ.1; dsimp only [g]; split_ifs with h
+        change _ = g θ.val; dsimp only [g]; split_ifs with h
         · rfl
-        · exact (h (hmem_rng θ.1 θ.2)).elim
+        · exact (h (hmem_rng θ.val θ.property)).elim
     have hg_inj : InjOn g (Icc (θ₀ - ε) (θ₀ + ε)) := by
       intro θ₁ hθ₁ θ₂ hθ₂ h
       obtain ⟨u₁, hu₁, he₁⟩ := hg_eq θ₁ hθ₁
@@ -298,27 +299,27 @@ theorem range_edge_subset_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S] 
         have hle : ε ≤ π / 2 := min_le_right _ _
         rw [abs_lt]; constructor <;> linarith [hθ₁.1, hθ₁.2, hθ₂.1, hθ₂.2, Real.pi_pos]
       exact circle_exp_inj_of_abs_sub_lt habs hexp
-    have hgM : g θ₀ = (t.1 : ℝ) := by
+    have hgM : g θ₀ = (t.val : ℝ) := by
       obtain ⟨u, hu, heu⟩ := hg_eq θ₀ ⟨by linarith, by linarith⟩
       rw [hθ₀] at heu
-      have h1 : G.edge e u = G.edge e t.1 :=
-        heu.trans (congrArg Subtype.val (hCirc.symm_apply_apply ⟨G.edge e t.1, ht⟩))
+      have h1 : G.edge e u = G.edge e t.val :=
+        heu.trans (congrArg Subtype.val (hCirc.symm_apply_apply ⟨G.edge e t.val, ht⟩))
       exact hu.symm.trans (congrArg Subtype.val (G.edge_injective e h1))
     obtain ⟨hlo, hhi⟩ := injOn_Icc_strict_between (a := θ₀ - ε) (m := θ₀) (b := θ₀ + ε)
       (by linarith) (by linarith) hg_cont hg_inj
     rw [hgM] at hlo hhi
     let V : Set (Ioo (0 : I) 1) :=
-      {s | min (g (θ₀ - ε)) (g (θ₀ + ε)) < (s.1 : ℝ) ∧
-        (s.1 : ℝ) < max (g (θ₀ - ε)) (g (θ₀ + ε))}
+      {s | min (g (θ₀ - ε)) (g (θ₀ + ε)) < (s.val : ℝ) ∧
+        (s.val : ℝ) < max (g (θ₀ - ε)) (g (θ₀ + ε))}
     refine ⟨V, fun s hs ↦ ?_,
-      (isOpen_lt continuous_const (continuous_subtype_val.comp continuous_subtype_val)).inter
-        (isOpen_lt (continuous_subtype_val.comp continuous_subtype_val) continuous_const),
+      (isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_subtypeVal)).inter
+        (isOpen_lt (continuous_subtypeVal.comp continuous_subtypeVal) continuous_const),
       ⟨hlo, hhi⟩⟩
-    have hs' : min (g (θ₀ - ε)) (g (θ₀ + ε)) < (s.1 : ℝ) ∧
-        (s.1 : ℝ) < max (g (θ₀ - ε)) (g (θ₀ + ε)) := hs
+    have hs' : min (g (θ₀ - ε)) (g (θ₀ + ε)) < (s.val : ℝ) ∧
+        (s.val : ℝ) < max (g (θ₀ - ε)) (g (θ₀ + ε)) := hs
     have hconn : IsConnected (g '' Icc (θ₀ - ε) (θ₀ + ε)) :=
       (isConnected_Icc (by linarith)).image _ hg_cont
-    have hs_mem : (s.1 : ℝ) ∈ g '' Icc (θ₀ - ε) (θ₀ + ε) := by
+    have hs_mem : (s.val : ℝ) ∈ g '' Icc (θ₀ - ε) (θ₀ + ε) := by
       rcases le_total (g (θ₀ - ε)) (g (θ₀ + ε)) with hle | hle
       · rw [min_eq_left hle, max_eq_right hle] at hs'
         exact hconn.Icc_subset (mem_image_of_mem g (left_mem_Icc.mpr (by linarith)))
@@ -328,10 +329,10 @@ theorem range_edge_subset_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S] 
           (mem_image_of_mem g (left_mem_Icc.mpr (by linarith))) ⟨hs'.1.le, hs'.2.le⟩
     obtain ⟨θ, hθ, hgθ⟩ := hs_mem
     obtain ⟨u, hu, heu⟩ := hg_eq θ hθ
-    have hus : u = s.1 := Subtype.ext (hu.trans hgθ)
-    change G.edge e s.1 ∈ C
+    have hus : u = s.val := Subtype.ext (hu.trans hgθ)
+    change G.edge e s.val ∈ C
     rw [← hus, heu]
-    exact (hCirc.symm (Circle.exp θ)).2
+    exact (hCirc.symm (Circle.exp θ)).property
   have hA_eq : A = univ := by
     have _ : ConnectedSpace (Ioo (0 : I) 1) :=
       Subtype.connectedSpace ⟨⟨t₀, ht₀⟩, isPreconnected_Ioo⟩
@@ -377,7 +378,7 @@ theorem range_edge_subset_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S] 
         (div_lt_one hn).mpr (by linarith [Nat.cast_nonneg (α := ℝ) n])
       exact ⟨show (0 : ℝ) < 1 - 1 / ((n : ℝ) + 2) by linarith,
         show 1 - 1 / ((n : ℝ) + 2) < 1 by linarith [div_pos zero_lt_one hn]⟩
-    · exact hmem_Ioo s ⟨lt_of_le_of_ne s.2.1 (Ne.symm hs0), lt_of_le_of_ne s.2.2 hs1⟩
+    · exact hmem_Ioo s ⟨lt_of_le_of_ne s.property.1 (Ne.symm hs0), lt_of_le_of_ne s.property.2 hs1⟩
 
 /-- If a Jordan curve `C ⊆ G.carrier` passes through a vertex `v ∈ G.verts`, then there exist
 two distinct incident edges `e₁, e₂ ∈ G.incEdges v` such that `C` contains both `range (G.edge e₁)`
@@ -408,14 +409,14 @@ theorem exists_two_incEdges_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S
       · by_cases ht1 : t = 1
         · exact he ((G.mem_incEdges_iff v e).mpr (Or.inr (ht1 ▸ ht)))
         · exact G.edge_open_disjoint_verts e t
-            ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩ (ht ▸ hv)
+            ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩ (ht ▸ hv)
   let c₀ : Circle := hCirc ⟨v, hvC⟩
   let θ₀ : ℝ := Complex.arg (c₀ : ℂ)
   have hθ₀ : Circle.exp θ₀ = c₀ := Circle.exp_arg c₀
   let W : Set ℝ := {θ : ℝ | (hCirc.symm (Circle.exp θ) : S) ∈ K_outᶜ}
   have hW_open : IsOpen W :=
     hK_closed.isOpen_compl.preimage
-      (continuous_subtype_val.comp (hCirc.symm.continuous.comp Circle.exp.continuous))
+      (continuous_subtypeVal.comp (hCirc.symm.continuous.comp Circle.exp.continuous))
   have hθ₀_mem : θ₀ ∈ W := by
     have : (hCirc.symm (Circle.exp θ₀) : S) = v := by
       rw [hθ₀]; exact congrArg Subtype.val (hCirc.symm_apply_apply ⟨v, hvC⟩)
@@ -436,14 +437,14 @@ theorem exists_two_incEdges_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S
       have habs : |θ - θ₀| < 2 * π :=
         (hle.trans (min_le_right _ _)).trans_lt (by linarith [Real.pi_pos])
       exact hne (circle_exp_inj_of_abs_sub_lt habs hexp)
-    rcases (G.mem_carrier_iff _).mp (hCG (hCirc.symm (Circle.exp θ)).2) with hV | ⟨e, t, ht⟩
+    rcases (G.mem_carrier_iff _).mp (hCG (hCirc.symm (Circle.exp θ)).property) with hV | ⟨e, t, ht⟩
     · exact (hnotK (Or.inl (Finset.mem_erase.mpr ⟨hnev, hV⟩))).elim
     · have he_inc : e ∈ G.incEdges v := by
         by_contra hnot
         exact hnotK (Or.inr (mem_iUnion.mpr ⟨e, mem_iUnion.mpr ⟨hnot, ⟨t, ht⟩⟩⟩))
-      refine ⟨e, he_inc, t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm fun ht0 ↦
+      refine ⟨e, he_inc, t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm fun ht0 ↦
           hnotK (Or.inl (Finset.mem_erase.mpr ⟨hnev, ht ▸ ht0 ▸ (G.edge_endpoints e).1⟩))),
-        lt_of_le_of_ne t.2.2 (fun ht1 ↦
+        lt_of_le_of_ne t.property.2 (fun ht1 ↦
           hnotK (Or.inl (Finset.mem_erase.mpr ⟨hnev, ht ▸ ht1 ▸ (G.edge_endpoints e).2⟩)))⟩, ht⟩
   have hside : ∀ (a b : ℝ) (hab : a < b),
       (∀ θ ∈ Ioo a b, |θ - θ₀| ≤ ε ∧ θ ≠ θ₀) →
@@ -453,17 +454,18 @@ theorem exists_two_incEdges_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S
     have hm_mem : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
     obtain ⟨e, he_inc, hm_e⟩ := hmem_inc ((a + b) / 2) (hIoo _ hm_mem).1 (hIoo _ hm_mem).2
     refine ⟨e, he_inc, ?_⟩
-    let B : Set (Ioo a b) := {θ | (hCirc.symm (Circle.exp θ.1) : S) ∈ range (G.edge e)}
+    let B : Set (Ioo a b) := {θ | (hCirc.symm (Circle.exp θ.val) : S) ∈ range (G.edge e)}
     have hB_cl : IsClosed B :=
       ((isCompact_range (G.edge e).continuous).isClosed.preimage
-        (continuous_subtype_val.comp (hCirc.symm.continuous.comp Circle.exp.continuous))).preimage
-        continuous_subtype_val
+        (continuous_subtypeVal.comp (hCirc.symm.continuous.comp Circle.exp.continuous))).preimage
+        continuous_subtypeVal
     have hB_op : IsOpen B := by
-      have heq : B = {θ : Ioo a b | (hCirc.symm (Circle.exp θ.1) : S) ∈
+      have heq : B = {θ : Ioo a b | (hCirc.symm (Circle.exp θ.val) : S) ∈
           (⋃ (e' : Fin G.numEdges) (_ : e' ≠ e), range (G.edge e'))ᶜ} := by
         ext θ
         simp only [B, mem_ofPred_eq, mem_compl_iff, mem_iUnion]
-        obtain ⟨e', _, t', ht', hte'⟩ := hmem_inc θ.1 (hIoo θ.1 θ.2).1 (hIoo θ.1 θ.2).2
+        obtain ⟨e', _, t', ht', hte'⟩ :=
+            hmem_inc θ.val (hIoo θ.val θ.property).1 (hIoo θ.val θ.property).2
         constructor
         · rintro ⟨t, ht⟩ ⟨e'', hee'', t'', ht''⟩
           have he'e : e' = e := by
@@ -478,8 +480,8 @@ theorem exists_two_incEdges_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S
       rw [heq]
       exact (isClosed_iUnion_of_finite fun e' ↦ isClosed_iUnion_of_finite fun _ ↦
         (isCompact_range (G.edge e').continuous).isClosed).isOpen_compl.preimage
-        (continuous_subtype_val.comp (hCirc.symm.continuous.comp
-          (Circle.exp.continuous.comp continuous_subtype_val)))
+        (continuous_subtypeVal.comp (hCirc.symm.continuous.comp
+          (Circle.exp.continuous.comp continuous_subtypeVal)))
     have hB_eq : B = univ := by
       have _ : ConnectedSpace (Ioo a b) :=
         Subtype.connectedSpace ⟨⟨(a + b) / 2, hm_mem⟩, isPreconnected_Ioo⟩
@@ -529,16 +531,16 @@ theorem exists_two_incEdges_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S
       · exact (h (hmem_γ θ hθ)).elim
     have hp_cont : ContinuousOn p (Icc (θ₀ - ε / 2) (θ₀ + ε / 2)) := by
       have hsub : Continuous (fun θ : Icc (θ₀ - ε / 2) (θ₀ + ε / 2) ↦
-          (γHomeo.symm ⟨(hCirc.symm (Circle.exp θ.1) : S), hmem_γ θ.1 θ.2⟩ : ℝ)) :=
-        continuous_subtype_val.comp (γHomeo.symm.continuous.comp
-          ((continuous_subtype_val.comp (hCirc.symm.continuous.comp
-            (Circle.exp.continuous.comp continuous_subtype_val))).subtype_mk
-            (fun θ ↦ hmem_γ θ.1 θ.2)))
+          (γHomeo.symm ⟨(hCirc.symm (Circle.exp θ.val) : S), hmem_γ θ.val θ.property⟩ : ℝ)) :=
+        continuous_subtypeVal.comp (γHomeo.symm.continuous.comp
+          ((continuous_subtypeVal.comp (hCirc.symm.continuous.comp
+            (Circle.exp.continuous.comp continuous_subtypeVal))).subtype_mk
+            (fun θ ↦ hmem_γ θ.val θ.property)))
       rw [continuousOn_iff_continuous_domRestrict]
       exact hsub.congr fun θ ↦ by
-        change _ = p θ.1; dsimp only [p]; split_ifs with h
+        change _ = p θ.val; dsimp only [p]; split_ifs with h
         · rfl
-        · exact (h (hmem_γ θ.1 θ.2)).elim
+        · exact (h (hmem_γ θ.val θ.property)).elim
     have hp_inj : InjOn p (Icc (θ₀ - ε / 2) (θ₀ + ε / 2)) := by
       intro θ₁ hθ₁ θ₂ hθ₂ h
       obtain ⟨u₁, hu₁, he₁'⟩ := hp_eq θ₁ hθ₁
@@ -561,16 +563,16 @@ theorem exists_two_incEdges_of_mem_isJordanCurve {S : Type*} [TopologicalSpace S
     obtain ⟨uL, huL, -⟩ := hp_eq (θ₀ - ε / 2) ⟨le_rfl, by linarith⟩
     obtain ⟨uR, huR, -⟩ := hp_eq (θ₀ + ε / 2) ⟨by linarith, le_rfl⟩
     have hnn : 0 ≤ min (p (θ₀ - ε / 2)) (p (θ₀ + ε / 2)) :=
-      le_min (huL ▸ uL.2.1) (huR ▸ uR.2.1)
+      le_min (huL ▸ uL.property.1) (huR ▸ uR.property.1)
     linarith
   have hsub₁ : range (G.edge e₁) ⊆ C := by
     obtain ⟨t, ht, hte⟩ := hL (θ₀ - ε / 2) ⟨by linarith, by linarith⟩
     exact range_edge_subset_of_mem_isJordanCurve G hCG hC e₁ ht
-      (hte ▸ (hCirc.symm (Circle.exp (θ₀ - ε / 2))).2)
+      (hte ▸ (hCirc.symm (Circle.exp (θ₀ - ε / 2))).property)
   have hsub₂ : range (G.edge e₂) ⊆ C := by
     obtain ⟨t, ht, hte⟩ := hR (θ₀ + ε / 2) ⟨by linarith, by linarith⟩
     exact range_edge_subset_of_mem_isJordanCurve G hCG hC e₂ ht
-      (hte ▸ (hCirc.symm (Circle.exp (θ₀ + ε / 2))).2)
+      (hte ▸ (hCirc.symm (Circle.exp (θ₀ + ε / 2))).property)
   refine ⟨e₁, he₁, e₂, he₂, hne₁₂, hsub₁, hsub₂, fun e he hne1 hne2 ↦ ?_⟩
   rw [Set.disjoint_left]
   rintro x hxC ⟨t, ht, rfl⟩
@@ -932,9 +934,9 @@ theorem exists_vertex_crossing_curve
       (∀ e : Fin G.numEdges, e ∉ G.incEdges v →
         Disjoint (range (G.edge e)) (ψ' '' closedBall (0 : ℂ) 1)) ∧
       (∀ e : G.incEdges v, m e ∈ Ioo (0 : I) 1 ∧
-        G.orientFrom v e.1 (m e) ∈ ψ' '' Γ ∧
-        (∀ t : I, t < m e → G.orientFrom v e.1 t ∈ ψ' '' jordanInside Γ) ∧
-        (∀ t : I, m e < t → G.orientFrom v e.1 t ∉ ψ' '' filledHull Γ)) := by
+        G.orientFrom v e.val (m e) ∈ ψ' '' Γ ∧
+        (∀ t : I, t < m e → G.orientFrom v e.val t ∈ ψ' '' jordanInside Γ) ∧
+        (∀ t : I, m e < t → G.orientFrom v e.val t ∉ ψ' '' filledHull Γ)) := by
   classical
   let K_out : Set S := (G.verts.erase v : Set S) ∪
     ⋃ (e : Fin G.numEdges) (_ : e ∉ G.incEdges v), range (G.edge e)
@@ -953,7 +955,7 @@ theorem exists_vertex_crossing_curve
       · by_cases ht1 : t = 1
         · exact he ((G.mem_incEdges_iff v e).mpr (Or.inr (ht1 ▸ ht)))
         · exact G.edge_open_disjoint_verts e t
-            ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩ (ht ▸ hv)
+            ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩ (ht ▸ hv)
   have hopen_pre : IsOpen (ψ ⁻¹' K_outᶜ) := hK_closed.isOpen_compl.preimage hψ.continuous
   obtain ⟨δ₀, hδ₀_pos, hδ₀_sub⟩ := Metric.isOpen_iff.mp hopen_pre 0 (by simpa [hψ0] using hv_notK)
   let δ : ℝ := min (δ₀ / 2) 1
@@ -983,19 +985,19 @@ theorem exists_vertex_crossing_curve
   -- Enumerate incident edges `G.incEdges v ≃ Fin p`.
   let p : ℕ := (G.incEdges v).card
   let eEquiv : Fin p ≃ G.incEdges v := (Fintype.equivFinOfCardEq (Fintype.card_coe _)).symm
-  let γ : Fin p → C(I, S) := fun k ↦ G.orientFrom v (eEquiv k).1
-  have hγ0 : ∀ k, γ k 0 = v := fun k ↦ G.orientFrom_zero (eEquiv k).2
+  let γ : Fin p → C(I, S) := fun k ↦ G.orientFrom v (eEquiv k).val
+  have hγ0 : ∀ k, γ k 0 = v := fun k ↦ G.orientFrom_zero (eEquiv k).property
   have hγ1_out : ∀ k, γ k 1 ∉ ψ' '' closedBall (0 : ℂ) 1 :=
-    fun k ↦ hv_avoid _ (G.orientFrom_one_mem_erase (eEquiv k).2)
-  have hγ_inj : ∀ k, Function.Injective (γ k) := fun k ↦ G.orientFrom_injective v (eEquiv k).1
+    fun k ↦ hv_avoid _ (G.orientFrom_one_mem_erase (eEquiv k).property)
+  have hγ_inj : ∀ k, Function.Injective (γ k) := fun k ↦ G.orientFrom_injective v (eEquiv k).val
   have hγ_disj_open : ∀ k l : Fin p, k ≠ l → ∀ t₁ ∈ Ioo (0 : I) 1, ∀ t₂ : I,
       γ k t₁ ≠ γ l t₂ := by
     intro k l hkl t₁ ht₁ t₂ heq
-    obtain ⟨s₁, hs₁, hse₁⟩ := G.orientFrom_mem_Ioo_iff v (eEquiv k).1 ht₁
-    have hmem₂ : γ l t₂ ∈ range (G.edge (eEquiv l).1) := by
-      rw [← G.range_orientFrom v (eEquiv l).1]; exact mem_range_self t₂
+    obtain ⟨s₁, hs₁, hse₁⟩ := G.orientFrom_mem_Ioo_iff v (eEquiv k).val ht₁
+    have hmem₂ : γ l t₂ ∈ range (G.edge (eEquiv l).val) := by
+      rw [← G.range_orientFrom v (eEquiv l).val]; exact mem_range_self t₂
     obtain ⟨s₂, hs₂⟩ := hmem₂
-    have hne_e : (eEquiv k).1 ≠ (eEquiv l).1 := fun h ↦ hkl (eEquiv.injective (Subtype.ext h))
+    have hne_e : (eEquiv k).val ≠ (eEquiv l).val := fun h ↦ hkl (eEquiv.injective (Subtype.ext h))
     exact G.edge_open_disjoint_edge _ _ hne_e s₁ hs₁ s₂ (hse₁.symm.trans (heq.trans hs₂.symm))
   -- Step A: For each `k`, let `b k` be the first exit time of `γ k` from `ψ' '' ball 0 (1 / 2)`.
   have hball_open : IsOpen (ψ' '' ball (0 : ℂ) (1 / 2)) := hψ'.isOpenMap _ isOpen_ball
@@ -1008,7 +1010,7 @@ theorem exists_vertex_crossing_curve
   let b : Fin p → I := fun k ↦ sInf (exitSet k)
   have hb_mem : ∀ k, b k ∈ exitSet k := fun k ↦
     (hexit_closed k).csInf_mem (hexit_ne k) (OrderBot.bddBelow _)
-  have hb_pos : ∀ k, (0 : I) < b k := fun k ↦ lt_of_le_of_ne (b k).2.1 (Ne.symm fun h0 ↦
+  have hb_pos : ∀ k, (0 : I) < b k := fun k ↦ lt_of_le_of_ne (b k).property.1 (Ne.symm fun h0 ↦
     hb_mem k (by rw [h0, hγ0 k]; exact ⟨0, mem_ball_self (by norm_num), hψ'0⟩))
   have hb_lt1 : ∀ k, b k < 1 := fun k ↦ by
     -- `b k < 1` since `γ k 1 ∉ ψ' '' closedBall 0 1`, so `γ k t ∉ ψ' '' ball 0 (1/2)` near `1`.
@@ -1025,7 +1027,7 @@ theorem exists_vertex_crossing_curve
     have ht₀_mem : t₀ ∈ exitSet k := by
       have hdist : dist t₀ (1 : I) < ε := by
         rw [Subtype.dist_eq, Real.dist_eq, abs_lt]
-        have h1 : (t₀ : ℝ) ≤ 1 := t₀.2.2
+        have h1 : (t₀ : ℝ) ≤ 1 := t₀.property.2
         have h2 : 1 - ε / 2 ≤ (t₀ : ℝ) := le_max_right _ _
         change -ε < (t₀ : ℝ) - 1 ∧ (t₀ : ℝ) - 1 < ε
         constructor <;> linarith
@@ -1044,8 +1046,8 @@ theorem exists_vertex_crossing_curve
           have hn : (0 : ℝ) < (n : ℝ) + 2 := by positivity
           have h1 : 1 / ((n : ℝ) + 2) ≤ 1 :=
             (div_le_one hn).mpr (by linarith [Nat.cast_nonneg (α := ℝ) n])
-          exact ⟨mul_nonneg (b k).2.1 (by linarith),
-            by nlinarith [(b k).2.1, (b k).2.2, div_pos zero_lt_one hn]⟩⟩
+          exact ⟨mul_nonneg (b k).property.1 (by linarith),
+            by nlinarith [(b k).property.1, (b k).property.2, div_pos zero_lt_one hn]⟩⟩
       have htend : Filter.Tendsto (fun n ↦ γ k (seq n)) Filter.atTop (𝓝 (γ k (b k))) := by
         have hdiv : Filter.Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 2)) Filter.atTop (𝓝 (0 : ℝ)) :=
           tendsto_const_nhds.div_atTop
@@ -1095,7 +1097,7 @@ theorem exists_vertex_crossing_curve
   have henter_closed : ∀ k, IsClosed (enterSet k) :=
     fun k ↦ isClosed_Icc.inter (hcb_r₁_cl.preimage (γ k).continuous)
   have henter_ne : ∀ k, (enterSet k).Nonempty := fun k ↦
-    ⟨0, ⟨le_rfl, (b k).2.1⟩,
+    ⟨0, ⟨le_rfl, (b k).property.1⟩,
       mem_preimage.mpr (by rw [hγ0 k]; exact ⟨0, mem_closedBall_self hr₁_pos.le, hψ'0⟩)⟩
   let a : Fin p → I := fun k ↦ sSup (enterSet k)
   have ha_mem : ∀ k, a k ∈ enterSet k := fun k ↦
@@ -1108,17 +1110,17 @@ theorem exists_vertex_crossing_curve
     obtain ⟨ε, hε_pos, hε_sub⟩ := Metric.mem_nhds_iff.mp hnhds
     let t₀ : I :=
       ⟨min (b k : ℝ) (min (ε / 2) 1),
-        le_min (b k).2.1 (le_min (half_pos hε_pos).le zero_le_one),
+        le_min (b k).property.1 (le_min (half_pos hε_pos).le zero_le_one),
       (min_le_right _ _).trans (min_le_right _ _)⟩
     have ht₀_pos : (0 : I) < t₀ := by
       change (0 : ℝ) < min (b k : ℝ) (min (ε / 2) 1)
       exact lt_min (hb_pos k) (lt_min (half_pos hε_pos) zero_lt_one)
     have ht₀_mem : t₀ ∈ enterSet k := by
-      refine ⟨⟨t₀.2.1, show (t₀ : ℝ) ≤ (b k : ℝ) from min_le_left _ _⟩,
+      refine ⟨⟨t₀.property.1, show (t₀ : ℝ) ≤ (b k : ℝ) from min_le_left _ _⟩,
         image_mono ball_subset_closedBall (hε_sub ?_)⟩
       rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq]
       change |(t₀ : ℝ) - 0| < ε
-      rw [sub_zero, abs_of_nonneg t₀.2.1]
+      rw [sub_zero, abs_of_nonneg t₀.property.1]
       exact lt_of_le_of_lt ((min_le_right _ _).trans (min_le_left _ _)) (half_lt_self hε_pos)
     exact lt_of_lt_of_le ht₀_pos (le_csSup (OrderTop.bddAbove _) ht₀_mem)
   have ha_lt_b : ∀ k, a k < b k := fun k ↦ lt_of_le_of_ne (ha_mem k).1.2 (fun heq ↦ by
@@ -1130,7 +1132,7 @@ theorem exists_vertex_crossing_curve
     linarith)
   have hgt_a_out : ∀ k (t : I), a k < t → t ≤ b k → γ k t ∉ ψ' '' closedBall (0 : ℂ) r₁ := by
     intro k t hgt hle hmem
-    exact not_le_of_gt hgt (le_csSup (OrderTop.bddAbove _) ⟨⟨t.2.1, hle⟩, hmem⟩)
+    exact not_le_of_gt hgt (le_csSup (OrderTop.bddAbove _) ⟨⟨t.property.1, hle⟩, hmem⟩)
   have ha_sph : ∀ k, γ k (a k) ∈ ψ' '' sphere (0 : ℂ) r₁ := fun k ↦ by
     obtain ⟨w, hw_cb, hweq⟩ := (ha_mem k).2
     refine ⟨w, ?_, hweq⟩
@@ -1143,7 +1145,8 @@ theorem exists_vertex_crossing_curve
         (hopen_b.preimage (γ k).continuous).mem_nhds ⟨w, mem_ball_zero_iff.mpr hlt, hweq⟩
       obtain ⟨ε, hε_pos, hε_sub⟩ := Metric.mem_nhds_iff.mp hnhds
       let t₀ : I := ⟨min (b k : ℝ) ((a k : ℝ) + ε / 2),
-        le_min (b k).2.1 (by linarith [(a k).2.1]), (min_le_left _ _).trans (b k).2.2⟩
+        le_min (b k).property.1 (by linarith [(a k).property.1]), (min_le_left _ _).trans
+            (b k).property.2⟩
       have ha_lt_t₀ : a k < t₀ := by
         change (a k : ℝ) < min (b k : ℝ) ((a k : ℝ) + ε / 2)
         exact lt_min (ha_lt_b k) (by linarith)
@@ -1160,41 +1163,41 @@ theorem exists_vertex_crossing_curve
     rcases eq_or_lt_of_le hle with rfl | hlt
     · obtain ⟨w, -, hw⟩ := hb_sph k; exact ⟨w, hw⟩
     · obtain ⟨w, -, hw⟩ := hlt_b_ball k t hlt; exact ⟨w, hw⟩
-  let lift : (k : Fin p) → Icc (0 : I) (b k) → ℂ := fun k t ↦ Function.invFun ψ' (γ k t.1)
-  have hlift_spec : ∀ k (t : Icc (0 : I) (b k)), ψ' (lift k t) = γ k t.1 := fun k t ↦
-    Function.invFun_eq (hmem_range_ab k t.1 t.2.2)
+  let lift : (k : Fin p) → Icc (0 : I) (b k) → ℂ := fun k t ↦ Function.invFun ψ' (γ k t.val)
+  have hlift_spec : ∀ k (t : Icc (0 : I) (b k)), ψ' (lift k t) = γ k t.val := fun k t ↦
+    Function.invFun_eq (hmem_range_ab k t.val t.property.2)
   have hlift_cont : ∀ k, Continuous (lift k) := fun k ↦
     hψ'.isInducing.continuous_iff.mpr (by
-      have heq : ψ' ∘ lift k = fun t : Icc (0 : I) (b k) ↦ γ k t.1 := funext (hlift_spec k)
-      rw [heq]; exact (γ k).continuous.comp continuous_subtype_val)
+      have heq : ψ' ∘ lift k = fun t : Icc (0 : I) (b k) ↦ γ k t.val := funext (hlift_spec k)
+      rw [heq]; exact (γ k).continuous.comp continuous_subtypeVal)
   let segMap : (k : Fin p) → C(I, Icc (0 : I) (b k)) := fun k ↦
     ⟨fun s ↦ ⟨⟨(1 - (s : ℝ)) * (a k : ℝ) + (s : ℝ) * (b k : ℝ),
-        ⟨by have h1 : (0 : ℝ) ≤ (s : ℝ) := s.2.1; have h2 : (s : ℝ) ≤ 1 := s.2.2
-            nlinarith [(a k).2.1, (b k).2.1],
-         by have h1 : (0 : ℝ) ≤ (s : ℝ) := s.2.1; have h2 : (s : ℝ) ≤ 1 := s.2.2
-            nlinarith [(a k).2.2, (b k).2.2]⟩⟩,
+        ⟨by have h1 : (0 : ℝ) ≤ (s : ℝ) := s.property.1; have h2 : (s : ℝ) ≤ 1 := s.property.2
+            nlinarith [(a k).property.1, (b k).property.1],
+         by have h1 : (0 : ℝ) ≤ (s : ℝ) := s.property.1; have h2 : (s : ℝ) ≤ 1 := s.property.2
+            nlinarith [(a k).property.2, (b k).property.2]⟩⟩,
         ⟨by change (0 : ℝ) ≤ (1 - (s : ℝ)) * (a k : ℝ) + (s : ℝ) * (b k : ℝ)
-            have h1 : (0 : ℝ) ≤ (s : ℝ) := s.2.1; have h2 : (s : ℝ) ≤ 1 := s.2.2
-            nlinarith [(a k).2.1, (b k).2.1],
+            have h1 : (0 : ℝ) ≤ (s : ℝ) := s.property.1; have h2 : (s : ℝ) ≤ 1 := s.property.2
+            nlinarith [(a k).property.1, (b k).property.1],
          by change (1 - (s : ℝ)) * (a k : ℝ) + (s : ℝ) * (b k : ℝ) ≤ (b k : ℝ)
-            have h1 : (0 : ℝ) ≤ (s : ℝ) := s.2.1; have h2 : (s : ℝ) ≤ 1 := s.2.2
+            have h1 : (0 : ℝ) ≤ (s : ℝ) := s.property.1; have h2 : (s : ℝ) ≤ 1 := s.property.2
             have hab : (a k : ℝ) ≤ (b k : ℝ) := (ha_lt_b k).le
             nlinarith⟩⟩,
-      (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-        (continuous_subtype_val.mul continuous_const)).subtype_mk _ |>.subtype_mk _⟩
+      (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+        (continuous_subtypeVal.mul continuous_const)).subtype_mk _ |>.subtype_mk _⟩
   let α : Fin p → C(I, ℂ) := fun k ↦
     ⟨fun s ↦ lift k (segMap k s), (hlift_cont k).comp (segMap k).continuous⟩
-  have hα_ψ' : ∀ k s, ψ' (α k s) = γ k (segMap k s).1 := fun k s ↦ hlift_spec k (segMap k s)
+  have hα_ψ' : ∀ k s, ψ' (α k s) = γ k (segMap k s).val := fun k s ↦ hlift_spec k (segMap k s)
   have hseg_val : ∀ k (s : I),
-      ((segMap k s).1 : ℝ) = (1 - (s : ℝ)) * (a k : ℝ) + (s : ℝ) * (b k : ℝ) :=
+      ((segMap k s).val : ℝ) = (1 - (s : ℝ)) * (a k : ℝ) + (s : ℝ) * (b k : ℝ) :=
     fun _ _ ↦ rfl
-  have hseg_inj : ∀ k, Function.Injective (fun s : I ↦ (segMap k s).1) := fun k s₁ s₂ h ↦ by
+  have hseg_inj : ∀ k, Function.Injective (fun s : I ↦ (segMap k s).val) := fun k s₁ s₂ h ↦ by
     have hv' := congrArg Subtype.val h
     rw [hseg_val, hseg_val] at hv'
     have hab : (0 : ℝ) < (b k : ℝ) - (a k : ℝ) := sub_pos.mpr (ha_lt_b k)
     exact Subtype.ext (by nlinarith)
   have hseg_open : ∀ k {s : I},
-      s ∈ Ioo (0 : I) 1 → a k < (segMap k s).1 ∧ (segMap k s).1 < b k := by
+      s ∈ Ioo (0 : I) 1 → a k < (segMap k s).val ∧ (segMap k s).val < b k := by
     intro k s hs
     have h0 : (0 : ℝ) < (s : ℝ) := hs.1; have h1 : (s : ℝ) < 1 := hs.2
     have hab : (a k : ℝ) < (b k : ℝ) := ha_lt_b k
@@ -1203,12 +1206,12 @@ theorem exists_vertex_crossing_curve
   have hα_inj : ∀ k, Function.Injective (α k) := fun k s₁ s₂ h ↦
     hseg_inj k (hγ_inj k ((hα_ψ' k s₁).symm.trans (congrArg ψ' h |>.trans (hα_ψ' k s₂))))
   have hα_0 : ∀ k, α k 0 ∈ sphere (0 : ℂ) r₁ := fun k ↦ by
-    have hseg0 : (segMap k 0).1 = a k := Subtype.ext (by rw [hseg_val]; simp)
+    have hseg0 : (segMap k 0).val = a k := Subtype.ext (by rw [hseg_val]; simp)
     obtain ⟨w, hw_sph, hweq⟩ := ha_sph k
     have : α k 0 = w := hψ'.injective ((hα_ψ' k 0).trans ((congrArg (γ k) hseg0).trans hweq.symm))
     exact this ▸ hw_sph
   have hα_1 : ∀ k, α k 1 ∈ sphere (0 : ℂ) (1 / 2) := fun k ↦ by
-    have hseg1 : (segMap k 1).1 = b k := Subtype.ext (by rw [hseg_val]; simp)
+    have hseg1 : (segMap k 1).val = b k := Subtype.ext (by rw [hseg_val]; simp)
     obtain ⟨w, hw_sph, hweq⟩ := hb_sph k
     have : α k 1 = w := hψ'.injective ((hα_ψ' k 1).trans ((congrArg (γ k) hseg1).trans hweq.symm))
     exact this ▸ hw_sph
@@ -1217,33 +1220,33 @@ theorem exists_vertex_crossing_curve
     rw [mem_openAnnulus_iff]
     constructor
     · by_contra hle; push Not at hle
-      exact hgt_a_out k (segMap k s).1 hgt hlt.le
+      exact hgt_a_out k (segMap k s).val hgt hlt.le
         ⟨α k s, mem_closedBall_zero_iff.mpr hle, hα_ψ' k s⟩
-    · obtain ⟨w, hw_ball, hweq⟩ := hlt_b_ball k (segMap k s).1 hlt
+    · obtain ⟨w, hw_ball, hweq⟩ := hlt_b_ball k (segMap k s).val hlt
       have : α k s = w := hψ'.injective ((hα_ψ' k s).trans hweq.symm)
       exact this ▸ mem_ball_zero_iff.mp hw_ball
   have hα_disj : ∀ k l, k ≠ l → Disjoint (range (α k)) (range (α l)) := by
     intro k l hkl
     rw [Set.disjoint_left]
     rintro _ ⟨s₁, rfl⟩ ⟨s₂, hs₂⟩
-    have hseg_Ioo : (segMap k s₁).1 ∈ Ioo (0 : I) 1 := by
+    have hseg_Ioo : (segMap k s₁).val ∈ Ioo (0 : I) 1 := by
       have hab : (a k : ℝ) ≤ (b k : ℝ) := (ha_lt_b k).le
-      have h1 : (a k : ℝ) ≤ ((segMap k s₁).1 : ℝ) := by
-        rw [hseg_val]; nlinarith [s₁.2.1, s₁.2.2]
-      have h2 : ((segMap k s₁).1 : ℝ) ≤ (b k : ℝ) := by
-        rw [hseg_val]; nlinarith [s₁.2.1, s₁.2.2]
+      have h1 : (a k : ℝ) ≤ ((segMap k s₁).val : ℝ) := by
+        rw [hseg_val]; nlinarith [s₁.property.1, s₁.property.2]
+      have h2 : ((segMap k s₁).val : ℝ) ≤ (b k : ℝ) := by
+        rw [hseg_val]; nlinarith [s₁.property.1, s₁.property.2]
       exact ⟨lt_of_lt_of_le (ha_pos k) h1, lt_of_le_of_lt h2 (hb_lt1 k)⟩
     exact hγ_disj_open k l hkl _ hseg_Ioo _
       ((hα_ψ' k s₁).symm.trans ((congrArg ψ' hs₂.symm).trans (hα_ψ' l s₂)))
   -- Define `B` and `T` for `exists_jordanCurve_annulus_crossing_spanning`.
-  let B : Set ℂ := sphere (0 : ℂ) r₁ ∪ ⋃ k : Fin p, lift k '' {t : Icc (0 : I) (b k) | t.1 ≤ a k}
+  let B : Set ℂ := sphere (0 : ℂ) r₁ ∪ ⋃ k : Fin p, lift k '' {t : Icc (0 : I) (b k) | t.val ≤ a k}
   let T : Set ℂ := sphere (0 : ℂ) (1 / 2) ∪ (ψ' ⁻¹' K_tail ∩ closedBall (0 : ℂ) (1 / 2))
   have hB_comp : IsCompact B :=
     (isCompact_sphere (0 : ℂ) r₁).union
       (isCompact_iUnion fun k ↦ by
         have _ : CompactSpace (Icc (0 : I) (b k)) := isCompact_iff_compactSpace.mp isCompact_Icc
         exact (isCompact_univ.of_isClosed_subset
-          (isClosed_le continuous_subtype_val continuous_const)
+          (isClosed_le continuous_subtypeVal continuous_const)
             (subset_univ _)).image (hlift_cont k))
   have hT_comp : IsCompact T :=
     (isCompact_sphere (0 : ℂ) (1 / 2)).union
@@ -1261,9 +1264,9 @@ theorem exists_vertex_crossing_curve
           ⟨z, mem_closedBall_zero_iff.mpr (mem_sphere_zero_iff_norm.mp hzs).le, rfl⟩ hzK
     · simp only [mem_iUnion, mem_image, mem_ofPred_eq] at hzu
       obtain ⟨k, t, hta, rfl⟩ := hzu
-      have ht_lt_b : t.1 < b k := lt_of_le_of_lt hta (ha_lt_b k)
+      have ht_lt_b : t.val < b k := lt_of_le_of_lt hta (ha_lt_b k)
       rcases hzT with hzs2 | ⟨hzK, _⟩
-      · obtain ⟨w, hw_ball, hweq⟩ := hlt_b_ball k t.1 ht_lt_b
+      · obtain ⟨w, hw_ball, hweq⟩ := hlt_b_ball k t.val ht_lt_b
         have hw : lift k t = w := hψ'.injective ((hlift_spec k t).trans hweq.symm)
         have h1 : ‖lift k t‖ < 1 / 2 := hw ▸ mem_ball_zero_iff.mp hw_ball
         have h2 : ‖lift k t‖ = 1 / 2 := mem_sphere_zero_iff_norm.mp hzs2
@@ -1274,16 +1277,16 @@ theorem exists_vertex_crossing_curve
         obtain ⟨l, s, hs, hseq⟩ := hzK
         by_cases hkl : k = l
         · subst hkl
-          have hts : t.1 = s := hγ_inj k hseq.symm
-          have : b k ≤ t.1 := hts ▸ hs.1
+          have hts : t.val = s := hγ_inj k hseq.symm
+          have : b k ≤ t.val := hts ▸ hs.1
           exact not_le_of_gt ht_lt_b this
-        · by_cases ht0 : t.1 = 0
+        · by_cases ht0 : t.val = 0
           · exact hv_not_tail (by
               rw [← hγ0 k, ← ht0, ← hseq]
               exact mem_iUnion.mpr ⟨l, s, hs, rfl⟩)
-          · have ht_Ioo : t.1 ∈ Ioo (0 : I) 1 :=
-              ⟨lt_of_le_of_ne t.1.2.1 (Ne.symm ht0), lt_trans ht_lt_b (hb_lt1 k)⟩
-            exact hγ_disj_open k l hkl t.1 ht_Ioo s hseq.symm
+          · have ht_Ioo : t.val ∈ Ioo (0 : I) 1 :=
+              ⟨lt_of_le_of_ne t.val.property.1 (Ne.symm ht0), lt_trans ht_lt_b (hb_lt1 k)⟩
+            exact hγ_disj_open k l hkl t.val ht_Ioo s hseq.symm
   have hα_B : ∀ k, ∀ s ∈ Ioo (0 : I) 1, α k s ∉ B := by
     intro k s hs hmem
     obtain ⟨hgt, hlt⟩ := hseg_open k hs
@@ -1291,13 +1294,13 @@ theorem exists_vertex_crossing_curve
     · exact (ne_of_gt (mem_openAnnulus_iff.mp (hα_open k s hs)).1) (mem_sphere_zero_iff_norm.mp hzs)
     · simp only [mem_iUnion, mem_image, mem_ofPred_eq] at hzu
       obtain ⟨l, t, hta, hteq⟩ := hzu
-      have hS : γ k (segMap k s).1 = γ l t.1 :=
+      have hS : γ k (segMap k s).val = γ l t.val :=
         (hα_ψ' k s).symm.trans ((congrArg ψ' hteq.symm).trans (hlift_spec l t))
       by_cases hkl : k = l
       · subst hkl
         have := hγ_inj k hS
         exact not_le_of_gt hgt (this ▸ hta)
-      · exact hγ_disj_open k l hkl _ ⟨lt_trans (ha_pos k) hgt, lt_trans hlt (hb_lt1 k)⟩ t.1 hS
+      · exact hγ_disj_open k l hkl _ ⟨lt_trans (ha_pos k) hgt, lt_trans hlt (hb_lt1 k)⟩ t.val hS
   have hα_T : ∀ k, ∀ s ∈ Ioo (0 : I) 1, α k s ∉ T := by
     intro k s hs hmem
     obtain ⟨hgt, hlt⟩ := hseg_open k hs
@@ -1321,7 +1324,7 @@ theorem exists_vertex_crossing_curve
   have hΓ_fill_ball : filledHull Γ ⊆ ball (0 : ℂ) (1 / 2) :=
     filledHull_subset_ball_of_sub hΓ_J (by norm_num) hΓ_ball
   let midS : I := ⟨1 / 2, by norm_num, by norm_num⟩
-  let mFun : Fin p → I := fun k ↦ (segMap k midS).1
+  let mFun : Fin p → I := fun k ↦ (segMap k midS).val
   have hm_Ioo : ∀ k, mFun k ∈ Ioo (0 : I) 1 := fun k ↦ by
     have hm_mid : midS ∈ Ioo (0 : I) 1 :=
       ⟨show (0 : ℝ) < 1 / 2 by norm_num, show (1 / 2 : ℝ) < 1 by norm_num⟩
@@ -1339,7 +1342,7 @@ theorem exists_vertex_crossing_curve
       have htb' : (t : ℝ) ≤ (b k : ℝ) := htb.le
       let s : I := ⟨((t : ℝ) - (a k : ℝ)) / ((b k : ℝ) - (a k : ℝ)),
         div_nonneg (by linarith) hab.le, (div_le_one hab).mpr (by linarith)⟩
-      have hseg_s : (segMap k s).1 = t := Subtype.ext (by
+      have hseg_s : (segMap k s).val = t := Subtype.ext (by
         rw [hseg_val]; dsimp [s]
         have hab_ne : (b k : ℝ) - (a k : ℝ) ≠ 0 := hab.ne'
         field_simp; ring)
@@ -1354,14 +1357,16 @@ theorem exists_vertex_crossing_curve
         exact Set.disjoint_left.mp (hα_disj l k hne) ⟨midS, rfl⟩ ⟨s, hz_eq.symm.trans hleq'.symm⟩
       rw [hkl] at hleq'
       have hs_mid : s = midS := hα_inj k (hz_eq.symm.trans hleq'.symm)
-      exact hseg_s.symm.trans (congrArg (fun u ↦ (segMap k u).1) hs_mid)
+      exact hseg_s.symm.trans (congrArg (fun u ↦ (segMap k u).val) hs_mid)
     have hdisj_lt : Disjoint (γ k '' Iio (mFun k)) (ψ' '' Γ) := by
       rw [Set.disjoint_left]
       rintro _ ⟨t, ht, rfl⟩ ⟨z, hzΓ, hzeq⟩
       by_cases hta : t ≤ a k
-      · have hz_eq : z = lift k ⟨t, ⟨t.2.1, hta.trans (ha_lt_b k).le⟩⟩ :=
-          hψ'.injective (hzeq.trans (hlift_spec k ⟨t, ⟨t.2.1, hta.trans (ha_lt_b k).le⟩⟩).symm)
-        have hzB : z ∈ B := Or.inr (mem_iUnion.mpr ⟨k, ⟨t, ⟨t.2.1, hta.trans (ha_lt_b k).le⟩⟩,
+      · have hz_eq : z = lift k ⟨t, ⟨t.property.1, hta.trans (ha_lt_b k).le⟩⟩ :=
+          hψ'.injective (hzeq.trans (hlift_spec k ⟨t, ⟨t.property.1, hta.trans
+              (ha_lt_b k).le⟩⟩).symm)
+        have hzB : z ∈ B :=
+            Or.inr (mem_iUnion.mpr ⟨k, ⟨t, ⟨t.property.1, hta.trans (ha_lt_b k).le⟩⟩,
           hta, hz_eq.symm⟩)
         exact Set.disjoint_left.mp hΓ_disj hzΓ (Or.inl hzB)
       · push Not at hta
@@ -1374,7 +1379,7 @@ theorem exists_vertex_crossing_curve
       by_cases htb : b k ≤ t
       · have hzT : z ∈ T := Or.inr ⟨by
           change ψ' z ∈ K_tail; rw [hzeq]
-          exact mem_iUnion.mpr ⟨k, t, ⟨htb, t.2.2⟩, rfl⟩,
+          exact mem_iUnion.mpr ⟨k, t, ⟨htb, t.property.2⟩, rfl⟩,
           ball_subset_closedBall (hΓ_ball hzΓ)⟩
         exact Set.disjoint_left.mp hΓ_disj hzΓ (Or.inr hzT)
       · push Not at htb
@@ -1415,7 +1420,7 @@ theorem exists_vertex_crossing_curve
       (image_mono (jordanInside_subset_filledHull Γ) (hsub (mem_range_self 1)))
   refine ⟨δ, hδ_pos, hδ_le1, Γ, fun e ↦ mFun (eEquiv.symm e),
     hΓ_J, hΓ_ball, hΓ_in (mem_closedBall_self hr₁_pos.le), hv_avoid, he_avoid, fun e ↦ ?_⟩
-  have hγe : γ (eEquiv.symm e) = G.orientFrom v e.1 := by
+  have hγe : γ (eEquiv.symm e) = G.orientFrom v e.val := by
     simp only [γ, Equiv.apply_symm_apply]
   have ⟨hcross_m, hlt_m, hgt_m⟩ := hγ_cross (eEquiv.symm e)
   rw [hγe] at hcross_m hlt_m hgt_m

@@ -34,6 +34,12 @@ Reusable Layer 3 multiple testing theory for expectation-based error metrics (`f
 - `Statistics.bhThreshold`, `Statistics.bhCount`, `Statistics.bhRejectionSet`,
   `Statistics.card_bhRejectionSet`.
 - `Statistics.stepUpWitness_bhRejectionSet`.
+
+## References
+
+* Angshuman Roy, Anil K. Ghosh, Alok Goswami, C. A. Murthy, *Some New Copula Based
+  Distribution-free Tests of Independence among Several Random Variables*, arXiv:1903.08987
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -625,17 +631,18 @@ private noncomputable def leaveOneOutFun [Fintype ι] [DecidableEq ι]
 
 private theorem stepUpLeaveOneOutCount_eq_leaveOneOutFun [Fintype ι] [DecidableEq ι]
     (τ : ℕ → ℝ) (p : ι → ℝ) (i : ι) :
-    stepUpLeaveOneOutCount τ p i = leaveOneOutFun τ i (fun j ↦ p j.1) := by
+    stepUpLeaveOneOutCount τ p i = leaveOneOutFun τ i (fun j ↦ p j.val) := by
   classical
   unfold stepUpLeaveOneOutCount leaveOneOutFun
   refine Finset.sup_congr rfl fun k _ ↦ ?_
   have hcard : #((Finset.univ.erase i).filter fun j ↦ p j ≤ τ k) =
-      ∑ j : {j : ι // j ≠ i}, (if p j.1 ≤ τ k then (1 : ℕ) else 0) := by
+      ∑ j : {j : ι // j ≠ i}, (if p j.val ≤ τ k then (1 : ℕ) else 0) := by
     rw [← Finset.card_filter]
     refine Finset.card_bij (fun j hj ↦ ⟨j, (Finset.mem_erase.mp (Finset.mem_filter.mp hj).1).1⟩)
       (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2⟩)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun j hj ↦ ⟨j.1, Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩,
+      (fun j hj ↦ ⟨j.val, Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ
+          _⟩,
         (Finset.mem_filter.mp hj).2⟩, rfl⟩)
   simp only [hcard]
 
@@ -658,10 +665,10 @@ theorem measurable_stepUpLeaveOneOutCount {𝒳 : Type*} [MeasurableSpace 𝒳]
     (i : ι) :
     Measurable fun x ↦ stepUpLeaveOneOutCount τ (fun j ↦ P j x) i := by
   have h_eq : (fun x ↦ stepUpLeaveOneOutCount τ (fun j ↦ P j x) i) =
-      leaveOneOutFun τ i ∘ (fun x (j : {j : ι // j ≠ i}) ↦ P j.1 x) :=
+      leaveOneOutFun τ i ∘ (fun x (j : {j : ι // j ≠ i}) ↦ P j.val x) :=
     funext fun x ↦ stepUpLeaveOneOutCount_eq_leaveOneOutFun τ (fun j ↦ P j x) i
   rw [h_eq]
-  exact (measurable_leaveOneOutFun τ i).comp (Measurable.of_eval fun j ↦ hP j.1)
+  exact (measurable_leaveOneOutFun τ i).comp (Measurable.of_eval fun j ↦ hP j.val)
 
 /-- The Benjamini--Hochberg critical threshold `α * k / #ι`. -/
 noncomputable def bhThreshold (ι : Type*) [Fintype ι] (α : ℝ) (k : ℕ) : ℝ :=

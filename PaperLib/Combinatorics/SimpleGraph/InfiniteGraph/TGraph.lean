@@ -142,8 +142,8 @@ theorem IsOrderTree.isChain_Iio (t : T) : IsChain (· ≤ ·) (Set.Iio t) :=
 theorem IsOrderTree.wellFounded_lt : WellFounded ((· < ·) : T → T → Prop) :=
   WellFounded.wellFounded_iff_has_min.mpr fun S ⟨t, ht⟩ ↦
     let ⟨m, hmS, hmin⟩ :=
-      (IsOrderTree.isWF_Iic t).has_min {x : Set.Iic t | x.1 ∈ S} ⟨⟨t, le_rfl⟩, ht⟩
-    ⟨m.1, hmS, fun x hxS hxm ↦ hmin ⟨x, hxm.le.trans m.2⟩ hxS hxm⟩
+      (IsOrderTree.isWF_Iic t).has_min {x : Set.Iic t | x.val ∈ S} ⟨⟨t, le_rfl⟩, ht⟩
+    ⟨m.val, hmS, fun x hxS hxm ↦ hmin ⟨x, hxm.le.trans m.property⟩ hxS hxm⟩
 
 scoped instance IsOrderTree.instWellFoundedLT : WellFoundedLT T :=
   ⟨IsOrderTree.wellFounded_lt.apply⟩
@@ -160,11 +160,11 @@ theorem isChild_iff_covBy {v s : T} : IsChild v s ↔ v ⋖ s :=
 /-- If $v < y$ in an order tree, there is a unique child $s$ of $v$ with $s \le y$. -/
 theorem existsUnique_child_le_of_lt {v y : T} (h : v < y) : ∃! s : T, IsChild v s ∧ s ≤ y := by
   obtain ⟨s, hvs, hmin⟩ :=
-    (IsOrderTree.isWF_Iic y).has_min {z : Set.Iic y | v < z.1} ⟨⟨y, le_rfl⟩, h⟩
-  have hcov : v ⋖ s.1 := ⟨hvs, fun c hvc hcs ↦ hmin ⟨c, hcs.le.trans s.2⟩ hvc hcs⟩
-  refine ⟨s.1, ⟨isChild_iff_covBy.mpr hcov, s.2⟩, fun s' ⟨hs', hs'y⟩ ↦ ?_⟩
+    (IsOrderTree.isWF_Iic y).has_min {z : Set.Iic y | v < z.val} ⟨⟨y, le_rfl⟩, h⟩
+  have hcov : v ⋖ s.val := ⟨hvs, fun c hvc hcs ↦ hmin ⟨c, hcs.le.trans s.property⟩ hvc hcs⟩
+  refine ⟨s.val, ⟨isChild_iff_covBy.mpr hcov, s.property⟩, fun s' ⟨hs', hs'y⟩ ↦ ?_⟩
   have hcov' : v ⋖ s' := isChild_iff_covBy.mp hs'
-  exact (IsOrderTree.le_or_le_of_le s.2 hs'y).elim
+  exact (IsOrderTree.le_or_le_of_le s.property hs'y).elim
     (fun hle ↦ hle.eq_or_lt.elim Eq.symm fun hlt ↦ (hcov'.2 hvs hlt).elim)
     (fun hle ↦ hle.eq_or_lt.elim id fun hlt ↦ (hcov.2 hcov'.lt hlt).elim)
 
@@ -191,10 +191,12 @@ theorem IsHighRay.exists_isSucc_gt {ρ : Set T} (hρ : IsHighRay ρ) {x : T} (hx
 theorem exists_isTop_le_of_subset_Iio {ρ : Set T} (hρ : IsHighRay ρ) {v : T} (hv : v ∉ ρ)
     (hsub : ρ ⊆ Set.Iic v) : ∃ t : T, IsTop ρ t ∧ t ≤ v :=
   let ⟨t, htρ, hmin⟩ :=
-    (IsOrderTree.isWF_Iic v).has_min {x : Set.Iic v | x.1 ∉ ρ} ⟨⟨v, le_rfl⟩, hv⟩
-  ⟨t.1, ⟨htρ, Set.ext fun x ↦ ⟨fun hxt ↦ by_contra fun hxρ ↦
-    hmin ⟨x, hxt.le.trans t.2⟩ hxρ hxt, fun hxρ ↦ (IsOrderTree.le_or_le_of_le (hsub hxρ) t.2).elim
-      (fun hle ↦ hle.lt_of_ne fun h ↦ htρ (h ▸ hxρ)) fun hle ↦ (htρ (hρ.2.1 hle hxρ)).elim⟩⟩, t.2⟩
+    (IsOrderTree.isWF_Iic v).has_min {x : Set.Iic v | x.val ∉ ρ} ⟨⟨v, le_rfl⟩, hv⟩
+  ⟨t.val, ⟨htρ, Set.ext fun x ↦ ⟨fun hxt ↦ by_contra fun hxρ ↦
+    hmin ⟨x, hxt.le.trans t.property⟩ hxρ hxt, fun hxρ ↦ (IsOrderTree.le_or_le_of_le
+        (hsub hxρ) t.property).elim
+      (fun hle ↦ hle.lt_of_ne fun h ↦ htρ (h ▸ hxρ)) fun hle ↦ (htρ
+          (hρ.2.1 hle hxρ)).elim⟩⟩, t.property⟩
 end Props
 
 /-! #### Down-Closed Subtype Transfer -/
@@ -207,46 +209,49 @@ def lowerSetOrderBot {P : Set T} (hbot : (⊥ : T) ∈ P) : OrderBot P where
 
 /-- Any subset of an order tree carrying `OrderBot` is itself an order tree. -/
 theorem isOrderTree_subtype [IsOrderTree T] {P : Set T} [OrderBot P] : IsOrderTree P where
-  isChain_Iic t _ ha _ hb hne := IsOrderTree.isChain_Iic t.1 ha hb (fun h ↦ hne (Subtype.ext h))
+  isChain_Iic t _ ha _ hb hne := IsOrderTree.isChain_Iic t.val ha hb (fun h ↦ hne (Subtype.ext h))
   isWF_Iic t := Set.isWF_iff_no_descending_seq.mpr fun f hf hmem ↦
-    Set.isWF_iff_no_descending_seq.mp (IsOrderTree.isWF_Iic t.1)
-      (fun n ↦ (f n).1) (fun _ _ h ↦ hf h) hmem
+    Set.isWF_iff_no_descending_seq.mp (IsOrderTree.isWF_Iic t.val)
+      (fun n ↦ (f n).val) (fun _ _ h ↦ hf h) hmem
 
 section SubtypeNoBot
 omit [OrderBot T]
 variable {P : Set T}
-theorem isSucc_subtype_iff (hP : IsLowerSet P) {x : P} : IsSucc x ↔ IsSucc x.1 :=
-  ⟨fun ⟨p, hp1, hp2⟩ ↦ ⟨p.1, hp1, fun y hy ↦ hp2 (show (⟨y, hP hy.le x.2⟩ : P) < x from hy)⟩,
-   fun ⟨p, hp1, hp2⟩ ↦ ⟨⟨p, hP hp1.le x.2⟩, hp1, fun _ hy ↦ hp2 hy⟩⟩
+theorem isSucc_subtype_iff (hP : IsLowerSet P) {x : P} : IsSucc x ↔ IsSucc x.val :=
+  ⟨fun ⟨p, hp1, hp2⟩ ↦ ⟨p.val, hp1, fun y hy ↦ hp2 (show
+      (⟨y, hP hy.le x.property⟩ : P) < x from hy)⟩,
+   fun ⟨p, hp1, hp2⟩ ↦ ⟨⟨p, hP hp1.le x.property⟩, hp1, fun _ hy ↦ hp2 hy⟩⟩
 
-theorem isLimit_subtype_iff (hP : IsLowerSet P) {x : P} : IsLimit x ↔ IsLimit x.1 :=
+theorem isLimit_subtype_iff (hP : IsLowerSet P) {x : P} : IsLimit x ↔ IsLimit x.val :=
   not_congr (isSucc_subtype_iff hP)
 
 theorem pred_subtype_val (hP : IsLowerSet P) {x : P} (hx : IsSucc x) :
-    (pred hx).1 = pred ((isSucc_subtype_iff hP).mp hx) :=
+    (pred hx).val = pred ((isSucc_subtype_iff hP).mp hx) :=
   let hx' := (isSucc_subtype_iff hP).mp hx
   le_antisymm ((le_pred_iff_lt hx').mpr (pred_lt hx))
-    ((le_pred_iff_lt hx).mpr (show (⟨pred hx', hP (pred_le hx') x.2⟩ : P) < x from pred_lt hx'))
+    ((le_pred_iff_lt hx).mpr (show (⟨pred hx', hP
+        (pred_le hx') x.property⟩ : P) < x from pred_lt hx'))
 
 theorem isHighRay_subtype_iff (hP : IsLowerSet P) {ρ : Set P} :
     IsHighRay ρ ↔ IsHighRay (Subtype.val '' ρ) :=
-  ⟨fun ⟨⟨x, hx⟩, hlow, hch, hnm⟩ ↦ ⟨⟨x.1, x, hx, rfl⟩,
-      fun _ _ hle ⟨y, hy, hy'⟩ ↦ by subst hy'; exact ⟨⟨_, hP hle y.2⟩, hlow hle hy, rfl⟩,
+  ⟨fun ⟨⟨x, hx⟩, hlow, hch, hnm⟩ ↦ ⟨⟨x.val, x, hx, rfl⟩,
+      fun _ _ hle ⟨y, hy, hy'⟩ ↦ by subst hy'; exact ⟨⟨_, hP hle y.property⟩, hlow hle hy, rfl⟩,
       fun _ ⟨_, ha, ha'⟩ _ ⟨_, hb, hb'⟩ hne ↦
         ha' ▸ hb' ▸ hch ha hb (fun h ↦ hne (ha' ▸ hb' ▸ congrArg Subtype.val h)),
-      fun _ ⟨a, ha, ha'⟩ ↦ let ⟨b, hb, hab⟩ := hnm a ha; ⟨b.1, ⟨b, hb, rfl⟩, ha' ▸ hab⟩⟩,
+      fun _ ⟨a, ha, ha'⟩ ↦ let ⟨b, hb, hab⟩ := hnm a ha; ⟨b.val, ⟨b, hb, rfl⟩, ha' ▸ hab⟩⟩,
     fun ⟨⟨_, x, hx, _⟩, hlow, hch, hnm⟩ ↦ ⟨⟨x, hx⟩,
       fun b _ hab hb ↦ let ⟨_, hc, hce⟩ := hlow hab ⟨b, hb, rfl⟩; Subtype.ext hce ▸ hc,
       fun a ha b hb hne ↦ hch ⟨a, ha, rfl⟩ ⟨b, hb, rfl⟩ (fun h ↦ hne (Subtype.ext h)),
-      fun a ha ↦ let ⟨_, ⟨b, hb, rfl⟩, hab⟩ := hnm a.1 ⟨a, ha, rfl⟩; ⟨b, hb, hab⟩⟩⟩
+      fun a ha ↦ let ⟨_, ⟨b, hb, rfl⟩, hab⟩ := hnm a.val ⟨a, ha, rfl⟩; ⟨b, hb, hab⟩⟩⟩
 
 theorem isTop_subtype_iff (hP : IsLowerSet P) {ρ : Set P} {t : P} :
-    IsTop ρ t ↔ IsTop (Subtype.val '' ρ) t.1 :=
+    IsTop ρ t ↔ IsTop (Subtype.val '' ρ) t.val :=
   ⟨fun ⟨htρ, hIio⟩ ↦ ⟨fun ⟨_, hx, hxt⟩ ↦ htρ (Subtype.ext hxt ▸ hx), Set.ext fun y ↦
-    ⟨fun hyt ↦ ⟨⟨y, hP hyt.le t.2⟩, hIio.subset (show (⟨y, hP hyt.le t.2⟩ : P) < t from hyt), rfl⟩,
+    ⟨fun hyt ↦ ⟨⟨y, hP hyt.le t.property⟩, hIio.subset (show
+        (⟨y, hP hyt.le t.property⟩ : P) < t from hyt), rfl⟩,
      fun ⟨_, hx, hxy⟩ ↦ hxy ▸ (hIio.symm.subset hx : _ < t)⟩⟩,
    fun ⟨htρ, hIio⟩ ↦ ⟨fun h ↦ htρ ⟨t, h, rfl⟩, Set.ext fun x ↦
-    ⟨fun hxt ↦ let ⟨_, hy, hyx⟩ := hIio.subset (show x.1 < t.1 from hxt); Subtype.ext hyx ▸ hy,
+    ⟨fun hxt ↦ let ⟨_, hy, hyx⟩ := hIio.subset (show x.val < t.val from hxt); Subtype.ext hyx ▸ hy,
      fun hx ↦ hIio.symm.subset ⟨x, hx, rfl⟩⟩⟩⟩
 
 /-- Every down-closed subset of a Hausdorff poset is Hausdorff. -/
@@ -285,13 +290,13 @@ theorem componentComplMk_eq_set_of_connected {X : Set V} (hconn : (G.induce X).C
   let K : Set V := setVertexBoundary G X
   refine Set.ext fun w ↦ ⟨fun ⟨_, hcomp⟩ ↦ ?_, fun hwX ↦ ⟨fun h ↦ h.1 hwX, ?_⟩⟩
   · obtain ⟨p⟩ := ConnectedComponent.exact hcomp
-    suffices ∀ {a b : ↥Kᶜ}, (G.induce Kᶜ).Walk a b → b.1 ∈ X → a.1 ∈ X from this p hu
+    suffices ∀ {a b : ↥Kᶜ}, (G.induce Kᶜ).Walk a b → b.val ∈ X → a.val ∈ X from this p hu
     intro a b q; induction q with
     | nil => exact id
-    | @cons x y _ hxy _ ih => exact fun hz ↦ by_contra fun hx ↦ x.2 ⟨hx, y.1, ih hz, hxy⟩
+    | @cons x y _ hxy _ ih => exact fun hz ↦ by_contra fun hx ↦ x.property ⟨hx, y.val, ih hz, hxy⟩
   · obtain ⟨p⟩ := hconn ⟨w, hwX⟩ ⟨u, hu⟩
     exact ConnectedComponent.sound
-      (p.map (⟨fun x ↦ ⟨x.1, fun h ↦ h.1 x.2⟩, id⟩ : _ →g G.induce Kᶜ)).reachable
+      (p.map (⟨fun x ↦ ⟨x.val, fun h ↦ h.1 x.property⟩, id⟩ : _ →g G.induce Kᶜ)).reachable
 end VertexBoundary
 
 section TGraphDefs
@@ -341,14 +346,16 @@ theorem IsTGraph.connected_induce_Icc (hG : IsTGraph G) {s t : T} (hst : s ≤ t
       fun z ih hz ↦ hz.1.eq_or_lt.elim (fun h ↦ by cases h; exact .refl _) fun hsz ↦
         let ⟨y, hsy, hyz, hadj⟩ := hG.2 z s hsz
         (ih y hyz ⟨hsy, hyz.le.trans hz.2⟩).trans (Adj.reachable hadj)
-  (connected_iff _).mpr ⟨fun u v ↦ (hreach u.1 u.2).symm.trans (hreach v.1 v.2), ⟨⟨s, le_rfl, hst⟩⟩⟩
+  (connected_iff _).mpr ⟨fun u v ↦ (hreach u.val u.property).symm.trans
+      (hreach v.val v.property), ⟨⟨s, le_rfl, hst⟩⟩⟩
 
 /-- **(K1)** Every up-closure `Set.Ici s` in a $T$-graph induces a connected subgraph. -/
 theorem IsTGraph.connected_induce_Ici (hG : IsTGraph G) (s : T) :
     (G.induce (Set.Ici s)).Connected :=
   let f (x : Set.Ici s) : (G.induce (Set.Ici s)).Reachable ⟨s, le_rfl⟩ x :=
-    let ⟨p⟩ := (hG.connected_induce_Icc x.2) ⟨s, le_rfl, x.2⟩ ⟨x.1, x.2, le_rfl⟩
-    (p.map (⟨fun z ↦ ⟨z.1, z.2.1⟩, id⟩ : _ →g G.induce (Set.Ici s))).reachable
+    let ⟨p⟩ := (hG.connected_induce_Icc x.property) ⟨s, le_rfl, x.property⟩ ⟨x.val, x.property,
+        le_rfl⟩
+    (p.map (⟨fun z ↦ ⟨z.val, z.property.1⟩, id⟩ : _ →g G.induce (Set.Ici s))).reachable
   (connected_iff _).mpr ⟨fun u v ↦ (f u).symm.trans (f v), ⟨⟨s, le_rfl⟩⟩⟩
 
 /-- Every $T$-graph is connected. -/
@@ -365,13 +372,13 @@ theorem IsTGraph.existsUnique_isLeast_of_connected (hG : IsTGraph G) {U : Set T}
     IsOrderTree.wellFounded_lt.has_min U (let ⟨⟨x, hx⟩⟩ := hU.nonempty; ⟨x, hx⟩)
   have hle : ∀ u ∈ U, m ≤ u := fun u hu ↦ by
     obtain ⟨p⟩ := hU ⟨m, hmU⟩ ⟨u, hu⟩
-    suffices ∀ {a b : U}, (G.induce U).Walk a b → m ≤ a.1 → m ≤ b.1 from this p le_rfl
+    suffices ∀ {a b : U}, (G.induce U).Walk a b → m ≤ a.val → m ≤ b.val from this p le_rfl
     intro a b q; induction q with
     | nil => exact id
     | @cons _ y _ hxy _ ih =>
       exact fun hmx ↦ ih <| (hG.adj_comparable hxy).elim hmx.trans fun hle' ↦
         (IsOrderTree.le_or_le_of_le hmx hle').elim id fun hym ↦
-          hym.eq_or_lt.elim (fun h ↦ h.symm.le) fun hlt ↦ (hmin y.1 y.2 hlt).elim
+          hym.eq_or_lt.elim (fun h ↦ h.symm.le) fun hlt ↦ (hmin y.val y.property hlt).elim
   exact ⟨m, ⟨hmU, hle⟩, fun _ hm' ↦ hm'.unique ⟨hmU, hle⟩⟩
 
 /-- **(K3)** The external boundary of an up-closure `Set.Ici t` lies strictly below $t$. -/
@@ -396,7 +403,7 @@ theorem IsTGraph.countable_of_isChain (hG : IsTGraph G) (hfa : HasFiniteAdhesion
   let _ : LinearOrder L :=
     { (inferInstance : PartialOrder L) with
       le_total := fun a b ↦ (eq_or_ne a b).elim (fun h ↦ .inl h.le)
-        fun h ↦ hLch a.2 b.2 (fun h' ↦ h (Subtype.ext h'))
+        fun h ↦ hLch a.property b.property (fun h' ↦ h (Subtype.ext h'))
       toDecidableLE := Classical.decRel _ }
   let _ : IsWellOrder L (· < ·) := { wf := InvImage.wf Subtype.val IsOrderTree.wellFounded_lt }
   let ω₁ : Ordinal.{u} := (Cardinal.aleph 1).ord
@@ -404,10 +411,10 @@ theorem IsTGraph.countable_of_isChain (hG : IsTGraph G) (hfa : HasFiniteAdhesion
     (Cardinal.ord_le_ord.mpr (Cardinal.aleph_one_le_iff.mpr
       (lt_of_not_ge fun h ↦ hunc (Cardinal.le_aleph0_iff_set_countable.mp h)))).trans
       (Cardinal.ord_le_type _)
-  let emb : Set.Iio ω₁ → L := fun α ↦ Ordinal.enum (· < ·) ⟨α.1, lt_of_lt_of_le α.2 htype⟩
-  let e : Ordinal.{u} → T := fun α ↦ if h : α < ω₁ then (emb ⟨α, h⟩).1 else ⊥
+  let emb : Set.Iio ω₁ → L := fun α ↦ Ordinal.enum (· < ·) ⟨α.val, lt_of_lt_of_le α.property htype⟩
+  let e : Ordinal.{u} → T := fun α ↦ if h : α < ω₁ then (emb ⟨α, h⟩).val else ⊥
   have he_lt : ∀ {α β : Ordinal.{u}}, α < ω₁ → β < ω₁ → (e α < e β ↔ α < β) := fun hα hβ ↦ by
-    rw [show e _ = (emb ⟨_, hα⟩).1 by simp [e, hα], show e _ = (emb ⟨_, hβ⟩).1 by simp [e, hβ]]
+    rw [show e _ = (emb ⟨_, hα⟩).val by simp [e, hα], show e _ = (emb ⟨_, hβ⟩).val by simp [e, hβ]]
     exact Ordinal.enum_lt_enum (r := ((· < ·) : L → L → Prop))
   have he_le : ∀ {α β : Ordinal.{u}}, α < ω₁ → β < ω₁ → (e α ≤ e β ↔ α ≤ β) := fun hα hβ ↦
     ⟨fun h ↦ not_lt.mp fun hlt ↦ h.not_gt ((he_lt hβ hα).mpr hlt),
@@ -415,14 +422,14 @@ theorem IsTGraph.countable_of_isChain (hG : IsTGraph G) (hfa : HasFiniteAdhesion
   have he_inj : Set.InjOn e (Set.Iio ω₁) := fun _ hα _ hβ heq ↦
     le_antisymm ((he_le hα hβ).mp heq.le) ((he_le hβ hα).mp heq.ge)
   have he_init : ∀ {α : Ordinal.{u}}, α < ω₁ → ∀ {x : T}, x < e α → ∃ β < α, e β = x := by
-    intro α hα x hx; have hx' : x < (emb ⟨α, hα⟩).1 := by simpa [e, hα] using hx
-    let β := Ordinal.typein ((· < ·) : L → L → Prop) ⟨x, hLlow hx'.le (emb ⟨α, hα⟩).2⟩
+    intro α hα x hx; have hx' : x < (emb ⟨α, hα⟩).val := by simpa [e, hα] using hx
+    let β := Ordinal.typein ((· < ·) : L → L → Prop) ⟨x, hLlow hx'.le (emb ⟨α, hα⟩).property⟩
     have hβα : β < α := (Ordinal.enum_lt_enum (r := ((· < ·) : L → L → Prop))).mp <|
       show Ordinal.enum ((· < ·) : L → L → Prop) ⟨β, Ordinal.typein_lt_type _ _⟩ <
         Ordinal.enum ((· < ·) : L → L → Prop) ⟨α, lt_of_lt_of_le hα htype⟩ by
         rw [Ordinal.enum_typein]; exact hx'
     refine ⟨β, hβα, ?_⟩
-    rw [show e β = (emb ⟨β, hβα.trans hα⟩).1 by simp [e, hβα.trans hα]]
+    rw [show e β = (emb ⟨β, hβα.trans hα⟩).val by simp [e, hβα.trans hα]]
     exact congrArg Subtype.val (Ordinal.enum_typein ((· < ·) : L → L → Prop) _)
   have hsucc_lt : ∀ {α : Ordinal.{u}}, α < ω₁ → Order.succ α < ω₁ := fun hα ↦ by
     rw [Order.succ_eq_add_one, Cardinal.lt_ord, Ordinal.card_add_one]
@@ -444,14 +451,14 @@ theorem IsTGraph.countable_of_isChain (hG : IsTGraph G) (hfa : HasFiniteAdhesion
         e μ, (he_le (hsucc_lt hα) hμω).mpr hαμ.le, hadj⟩).of_finite_image
       (he_inj.mono fun _ hγ ↦ hγ.1.1)
   have hD_cnt : D.Countable :=
-    have hlt_ncard : ∀ γ₁ γ₂ : D, γ₁.1 < γ₂.1 →
-        ({ξ ∈ D | ξ < γ₁.1}).ncard < ({ξ ∈ D | ξ < γ₂.1}).ncard := fun γ₁ γ₂ hlt ↦
+    have hlt_ncard : ∀ γ₁ γ₂ : D, γ₁.val < γ₂.val →
+        ({ξ ∈ D | ξ < γ₁.val}).ncard < ({ξ ∈ D | ξ < γ₂.val}).ncard := fun γ₁ γ₂ hlt ↦
       Set.ncard_lt_ncard ⟨fun _ ⟨hD, h1⟩ ↦ ⟨hD, h1.trans hlt⟩,
-        fun hsub ↦ (lt_irrefl γ₁.1) (hsub ⟨γ₁.2, hlt⟩).2⟩
-        ((hD_fin γ₂.2.1).subset fun _ ⟨hD, h2⟩ ↦ ⟨hD, h2.le⟩)
+        fun hsub ↦ (lt_irrefl γ₁.val) (hsub ⟨γ₁.property, hlt⟩).2⟩
+        ((hD_fin γ₂.property.1).subset fun _ ⟨hD, h2⟩ ↦ ⟨hD, h2.le⟩)
     Set.countable_coe_iff.mp (Function.Injective.countable
-      (f := fun γ : D ↦ ({ξ ∈ D | ξ < γ.1}).ncard) fun γ₁ γ₂ h ↦ Subtype.ext <|
-        (lt_trichotomy γ₁.1 γ₂.1).elim (fun hlt ↦ absurd h (hlt_ncard γ₁ γ₂ hlt).ne)
+      (f := fun γ : D ↦ ({ξ ∈ D | ξ < γ.val}).ncard) fun γ₁ γ₂ h ↦ Subtype.ext <|
+        (lt_trichotomy γ₁.val γ₂.val).elim (fun hlt ↦ absurd h (hlt_ncard γ₁ γ₂ hlt).ne)
           fun h' ↦ h'.elim id fun hgt ↦ absurd h.symm (hlt_ncard γ₂ γ₁ hgt).ne)
   obtain ⟨δ₀, hδ₀, hD_lt⟩ : ∃ δ₀ < ω₁, ∀ γ ∈ D, γ < δ₀ := by
     by_cases hDe : D.Nonempty
@@ -520,10 +527,10 @@ noncomputable def IsTGraph.rayMinStep (hG : IsTGraph G) (r : G.Ray) (k : ℕ) : 
     (Ray.drop r k).connected_induce_range).choose_spec.1.1.choose
 
 private lemma rayMinStep_isLeast (hG : IsTGraph G) (r : G.Ray) (k : ℕ) :
-    IsLeast (Set.range (Ray.drop r k).1) (r.1 (hG.rayMinStep r k)) := by
+    IsLeast (Set.range (Ray.drop r k).val) (r.val (hG.rayMinStep r k)) := by
   have hm :=
     (hG.existsUnique_isLeast_of_connected (Ray.drop r k).connected_induce_range).choose_spec.1
-  rw [show r.1 (hG.rayMinStep r k) = (Ray.drop r k).1 hm.1.choose by
+  rw [show r.val (hG.rayMinStep r k) = (Ray.drop r k).val hm.1.choose by
     simp [IsTGraph.rayMinStep, Nat.add_comm], hm.1.choose_spec]; exact hm
 
 /-- Strictly increasing indices of the $T$-minimal tail vertices of a ray $r$. -/
@@ -536,13 +543,13 @@ theorem IsTGraph.rayMinIdx_strictMono (hG : IsTGraph G) (r : G.Ray) : StrictMono
 
 /-- Strictly increasing sequence of $T$-minimal tail vertices $t_0 < t_1 < \cdots$ of $r$. -/
 noncomputable def IsTGraph.rayMinSeq (hG : IsTGraph G) (r : G.Ray) (n : ℕ) : T :=
-  r.1 (hG.rayMinIdx r n)
+  r.val (hG.rayMinIdx r n)
 
 theorem IsTGraph.rayMinSeq_mem_range (hG : IsTGraph G) (r : G.Ray) (n : ℕ) :
-    hG.rayMinSeq r n ∈ Set.range r.1 := ⟨hG.rayMinIdx r n, rfl⟩
+    hG.rayMinSeq r n ∈ Set.range r.val := ⟨hG.rayMinIdx r n, rfl⟩
 
 theorem IsTGraph.rayMinSeq_le_of_gt (hG : IsTGraph G) (r : G.Ray) (n : ℕ) {k : ℕ}
-    (hk : hG.rayMinIdx r n < k) : hG.rayMinSeq r (n + 1) ≤ r.1 k :=
+    (hk : hG.rayMinIdx r n < k) : hG.rayMinSeq r (n + 1) ≤ r.val k :=
   let ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt hk)
   (rayMinStep_isLeast hG r (hG.rayMinIdx r n + 1)).2
     ⟨d, by simp only [Ray.drop_apply]; rw [Nat.add_comm, ← hd]⟩
@@ -582,13 +589,13 @@ theorem IsTGraph.isHighRay_rayHighRay (hG : IsTGraph G) (r : G.Ray) :
         hn.trans_lt (hG.rayMinSeq_strictMono r (Nat.lt_succ_self n))⟩⟩
 
 theorem IsTGraph.rayHighRay_cofinal_inter_range (hG : IsTGraph G) (r : G.Ray) :
-    ∀ x ∈ hG.rayHighRay r, ∃ n : ℕ, x ≤ r.1 n ∧ r.1 n ∈ hG.rayHighRay r := fun _ hx ↦
+    ∀ x ∈ hG.rayHighRay r, ∃ n : ℕ, x ≤ r.val n ∧ r.val n ∈ hG.rayHighRay r := fun _ hx ↦
   let ⟨k, hk⟩ := (hG.mem_rayHighRay_iff r).mp hx
   ⟨hG.rayMinIdx r k, hk, (hG.mem_rayHighRay_iff r).mpr ⟨k, le_rfl⟩⟩
 
 /-- **Tail-cone equivalence**: a ray $r$ has a tail in `Set.Ici t` iff $t \in \varrho(r)$. -/
 theorem IsTGraph.eventually_mem_Ici_iff_mem_rayHighRay (hG : IsTGraph G) (r : G.Ray) (t : T) :
-    (∃ N : ℕ, ∀ n ≥ N, r.1 n ∈ Set.Ici t) ↔ t ∈ hG.rayHighRay r :=
+    (∃ N : ℕ, ∀ n ≥ N, r.val n ∈ Set.Ici t) ↔ t ∈ hG.rayHighRay r :=
   ⟨fun ⟨N, hN⟩ ↦ (hG.mem_rayHighRay_iff r).mpr ⟨N, hN _ ((hG.rayMinIdx_strictMono r).id_le N)⟩,
    fun ht ↦ let ⟨n, hn⟩ := (hG.mem_rayHighRay_iff r).mp ht
      ⟨hG.rayMinIdx r n + 1, fun _ hk ↦
@@ -600,7 +607,7 @@ theorem IsTGraph.eventually_mem_Ici_iff_mem_rayHighRay (hG : IsTGraph G) (r : G.
 theorem IsTGraph.eventually_notMem_Ici_union_boundary_of_notMem_rayHighRay (hG : IsTGraph G)
     (hfa : HasFiniteAdhesion G) {r : G.Ray} {s : T} (hs : IsSucc s)
     (hns : s ∉ IsTGraph.rayHighRay hG r) :
-    ∃ N : ℕ, ∀ n ≥ N, r.1 n ∉ Set.Ici s ∪ setVertexBoundary G (Set.Ici s) := by
+    ∃ N : ℕ, ∀ n ≥ N, r.val n ∉ Set.Ici s ∪ setVertexBoundary G (Set.Ici s) := by
   obtain ⟨N, hN⟩ := r.eventually_mem_endComponent (hfa s hs)
   refine ⟨N, fun n hn hmem ↦ hmem.elim (fun hIci ↦ ?_) (hN n hn).1⟩
   have hset := Ici_eq_comp hG s
@@ -640,7 +647,7 @@ theorem IsTGraph.rayEquiv_iff_rayHighRay_eq (hG : IsTGraph G) (hfa : HasFiniteAd
       have h2 := hab (hfa s hsucc) ▸ hM₂ m ((le_max_right _ _).trans (le_max_right _ _))
       have h3 := hM₁ m ((le_max_right _ _).trans (le_max_left _ _))
       exact hN₂ m ((le_max_left _ _).trans (le_max_right _ _)) (.inl (hset.subset
-        (show b.1 m ∈ (G.componentComplMk (K := setVertexBoundary G (Set.Ici s))
+        (show b.val m ∈ (G.componentComplMk (K := setVertexBoundary G (Set.Ici s))
           (fun h ↦ h.1 le_rfl) : Set T) from ⟨h2.1, h2.2.trans (h3.2.symm.trans h1.2)⟩)))
     exact Set.Subset.antisymm (hsub heq) (hsub heq.symm)
   · intro hρ K hK; let ρ := hG.rayHighRay r₁; have hhr := hG.isHighRay_rayHighRay r₁
@@ -649,27 +656,30 @@ theorem IsTGraph.rayEquiv_iff_rayHighRay_eq (hG : IsTGraph G) (hfa : HasFiniteAd
     have hUdisj : ∀ u ∈ U, u ∉ K := fun u ⟨huρ, htu⟩ huK ↦ (hKt u ⟨huK, huρ⟩).not_ge htu
     have hUconn : (G.induce U).Connected :=
       let hreach : ∀ u : U, (G.induce U).Reachable ⟨t, htρ, le_rfl⟩ u := fun u ↦
-        let ⟨p⟩ := (hG.connected_induce_Icc u.2.2) ⟨t, le_rfl, u.2.2⟩ ⟨u.1, u.2.2, le_rfl⟩
-        (p.map (⟨fun z ↦ ⟨z.1, hhr.2.1 z.2.2 u.2.1, z.2.1⟩, id⟩ :
-          G.induce (Set.Icc t u.1) →g G.induce U)).reachable
+        let ⟨p⟩ := (hG.connected_induce_Icc u.property.2) ⟨t, le_rfl, u.property.2⟩ ⟨u.val,
+            u.property.2, le_rfl⟩
+        (p.map (⟨fun z ↦ ⟨z.val, hhr.2.1 z.property.2 u.property.1, z.property.1⟩, id⟩ :
+          G.induce (Set.Icc t u.val) →g G.induce U)).reachable
       (connected_iff _).mpr ⟨fun a b ↦ (hreach a).symm.trans (hreach b), ⟨⟨t, htρ, le_rfl⟩⟩⟩
     have hhit : ∀ (r : G.Ray), hG.rayHighRay r = ρ →
         r.endComponent hK = G.componentComplMk (hUdisj t ⟨htρ, le_rfl⟩) := fun r hr ↦ by
       obtain ⟨N, hN⟩ := r.eventually_mem_endComponent hK
       obtain ⟨M, hM⟩ := (hG.eventually_mem_Ici_iff_mem_rayHighRay r t).mpr (hr.symm ▸ htρ)
       let n := max N M; have hidx : n ≤ hG.rayMinIdx r n := (hG.rayMinIdx_strictMono r).id_le n
-      obtain ⟨p⟩ := hUconn ⟨r.1 (hG.rayMinIdx r n), hr ▸ (hG.mem_rayHighRay_iff r).mpr ⟨n, le_rfl⟩,
+      obtain ⟨p⟩ := hUconn ⟨r.val (hG.rayMinIdx r n), hr ▸
+          (hG.mem_rayHighRay_iff r).mpr ⟨n, le_rfl⟩,
         hM _ ((le_max_right N M).trans hidx)⟩ ⟨t, htρ, le_rfl⟩
       exact (hN _ ((le_max_left N M).trans hidx)).2.symm.trans (ConnectedComponent.sound
-        (p.map (⟨fun z ↦ ⟨z.1, hUdisj z.1 z.2⟩, id⟩ : G.induce U →g G.induce Kᶜ)).reachable)
+        (p.map (⟨fun z ↦ ⟨z.val, hUdisj z.val z.property⟩, id⟩ : G.induce U →g G.induce
+            Kᶜ)).reachable)
     exact (hhit r₁ rfl).trans (hhit r₂ hρ.symm).symm
 
 /-- A ray $r$ has high-ray $\rho$ iff its range meets $\rho$ cofinally. -/
 theorem IsTGraph.rayHighRay_eq_iff_cofinal (hG : IsTGraph G) (hfa : HasFiniteAdhesion G)
     {r : G.Ray} {ρ : Set T} (hρ : IsHighRay ρ) :
-    hG.rayHighRay r = ρ ↔ ∀ x ∈ ρ, ∃ n : ℕ, x ≤ r.1 n ∧ r.1 n ∈ ρ := by
-  have hfin_bd : ∀ N : ℕ, ∃ u ∈ ρ, ∀ k < N, r.1 k ∈ ρ → r.1 k < u := fun N ↦
-    let ⟨u, hu, hlt⟩ := exists_gt_of_finite_inter_highRay hρ ((Set.finite_Iio N).image r.1)
+    hG.rayHighRay r = ρ ↔ ∀ x ∈ ρ, ∃ n : ℕ, x ≤ r.val n ∧ r.val n ∈ ρ := by
+  have hfin_bd : ∀ N : ℕ, ∃ u ∈ ρ, ∀ k < N, r.val k ∈ ρ → r.val k < u := fun N ↦
+    let ⟨u, hu, hlt⟩ := exists_gt_of_finite_inter_highRay hρ ((Set.finite_Iio N).image r.val)
     ⟨u, hu, fun k hk hkρ ↦ hlt _ ⟨⟨k, hk, rfl⟩, hkρ⟩⟩
   refine ⟨fun h ↦ h ▸ hG.rayHighRay_cofinal_inter_range r, fun hcof ↦ Set.Subset.antisymm ?_ ?_⟩
   · intro y hy; by_contra hyρ
@@ -692,7 +702,7 @@ theorem IsTGraph.rayHighRay_eq_iff_cofinal (hG : IsTGraph G) (hfa : HasFiniteAdh
 /-- Every high-ray $\rho$ of a $T$-graph of finite adhesion is realized by a ray in $\rho$. -/
 theorem IsTGraph.exists_ray_rayHighRay_eq (hG : IsTGraph G) (hfa : HasFiniteAdhesion G)
     {ρ : Set T} (hρ : IsHighRay ρ) :
-    ∃ r : G.Ray, Set.range r.1 ⊆ ρ ∧ hG.rayHighRay r = ρ := by
+    ∃ r : G.Ray, Set.range r.val ⊆ ρ ∧ hG.rayHighRay r = ρ := by
   classical
   obtain ⟨enum, henum⟩ := (hG.countable_of_isChain hfa hρ.2.2.1).exists_eq_range hρ.1
   have henum_mem : ∀ n : ℕ, enum n ∈ ρ := fun n ↦ henum ▸ Set.mem_range_self n
@@ -702,23 +712,23 @@ theorem IsTGraph.exists_ray_rayHighRay_eq (hG : IsTGraph G) (hfa : HasFiniteAdhe
         (fun h ↦ let ⟨z, hz, hyz⟩ := hρ.2.2.2 y hy; ⟨z, hz, h.trans_lt hyz, hyz⟩)
         (fun h ↦ let ⟨z, hz, hxz⟩ := hρ.2.2.2 x hx; ⟨z, hz, hxz, h.trans_lt hxz⟩)
   let u : ℕ → {x : T // x ∈ ρ} := Nat.rec ⟨enum 0, henum_mem 0⟩ fun n a ↦
-    ⟨(hstep a.1 a.2 (enum (n + 1)) (henum_mem (n + 1))).choose,
-      (hstep a.1 a.2 (enum (n + 1)) (henum_mem (n + 1))).choose_spec.1⟩
-  have hu_lt : ∀ n : ℕ, (u n).1 < (u (n + 1)).1 := fun n ↦
-    (hstep (u n).1 (u n).2 (enum (n + 1)) (henum_mem (n + 1))).choose_spec.2.1
-  have hu_cof : ∀ x ∈ ρ, ∃ n : ℕ, x ≤ (u n).1 := fun _ hx ↦
+    ⟨(hstep a.val a.property (enum (n + 1)) (henum_mem (n + 1))).choose,
+      (hstep a.val a.property (enum (n + 1)) (henum_mem (n + 1))).choose_spec.1⟩
+  have hu_lt : ∀ n : ℕ, (u n).val < (u (n + 1)).val := fun n ↦
+    (hstep (u n).val (u n).property (enum (n + 1)) (henum_mem (n + 1))).choose_spec.2.1
+  have hu_cof : ∀ x ∈ ρ, ∃ n : ℕ, x ≤ (u n).val := fun _ hx ↦
     let ⟨k, hk⟩ := henum ▸ hx; match k, hk with
     | 0, h => ⟨0, h ▸ le_rfl⟩
     | m + 1, h => ⟨m + 1, h ▸
-        (hstep (u m).1 (u m).2 (enum (m + 1)) (henum_mem (m + 1))).choose_spec.2.2.le⟩
-  have hu_strict : StrictMono (fun n ↦ (u n).1) := strictMono_nat_of_lt_succ hu_lt
-  have hpath : ∀ n : ℕ, ∃ p : (G.induce (Set.Icc (u n).1 (u (n + 1)).1)).Walk
-      ⟨(u n).1, le_rfl, (hu_lt n).le⟩ ⟨(u (n + 1)).1, (hu_lt n).le, le_rfl⟩, p.IsPath := fun n ↦
+        (hstep (u m).val (u m).property (enum (m + 1)) (henum_mem (m + 1))).choose_spec.2.2.le⟩
+  have hu_strict : StrictMono (fun n ↦ (u n).val) := strictMono_nat_of_lt_succ hu_lt
+  have hpath : ∀ n : ℕ, ∃ p : (G.induce (Set.Icc (u n).val (u (n + 1)).val)).Walk
+      ⟨(u n).val, le_rfl, (hu_lt n).le⟩ ⟨(u (n + 1)).val, (hu_lt n).le, le_rfl⟩, p.IsPath := fun n ↦
     (hG.connected_induce_Icc (hu_lt n).le _ _).exists_isPath
   let p := fun n ↦ (hpath n).choose
   have hp_pos : ∀ n, 0 < (p n).length := fun n ↦ by_contra fun h0 ↦ (hu_lt n).ne <|
     (congrArg Subtype.val (Walk.getVert_zero (p n))).symm.trans <|
-      (show ((p n).getVert 0).1 = ((p n).getVert (p n).length).1 by
+      (show ((p n).getVert 0).val = ((p n).getVert (p n).length).val by
         rw [Nat.eq_zero_of_not_pos h0]).trans (congrArg Subtype.val (Walk.getVert_length (p n)))
   let L : ℕ → ℕ := Nat.rec 0 fun n acc ↦ acc + (p n).length
   have hL_strict : StrictMono L :=
@@ -729,27 +739,28 @@ theorem IsTGraph.exists_ray_rayHighRay_eq (hG : IsTGraph G) (hfa : HasFiniteAdhe
     generalize hn : Nat.find hex = n; cases n with
     | zero => exact Nat.zero_le k
     | succ m => exact Nat.le_of_not_lt (Nat.find_min hex (hn ▸ Nat.lt_succ_self m))
-  let f : ℕ → T := fun k ↦ ((p (hfind k).choose).getVert (k - L (hfind k).choose)).1
-  have hf_eq : ∀ {k n : ℕ}, L n ≤ k → k < L (n + 1) → f k = ((p n).getVert (k - L n)).1 :=
+  let f : ℕ → T := fun k ↦ ((p (hfind k).choose).getVert (k - L (hfind k).choose)).val
+  have hf_eq : ∀ {k n : ℕ}, L n ≤ k → k < L (n + 1) → f k = ((p n).getVert (k - L n)).val :=
     fun {k n} h1 h2 ↦ by
       have huniq : (hfind k).choose = n := (lt_trichotomy _ n).elim
         (fun hlt ↦ absurd ((hfind k).choose_spec.2.trans_le (hL_strict.monotone hlt)) h1.not_gt)
         fun h ↦ h.elim id fun hgt ↦
           absurd (h2.trans_le (hL_strict.monotone hgt)) (hfind k).choose_spec.1.not_gt
-      change ((p (hfind k).choose).getVert (k - L (hfind k).choose)).1 = _; rw [huniq]
-  have hf_at_L : ∀ n : ℕ, f (L n) = (u n).1 := fun n ↦ by
+      change ((p (hfind k).choose).getVert (k - L (hfind k).choose)).val = _; rw [huniq]
+  have hf_at_L : ∀ n : ℕ, f (L n) = (u n).val := fun n ↦ by
     rw [hf_eq le_rfl (hL_strict (Nat.lt_succ_self n)), Nat.sub_self, Walk.getVert_zero]
   have hp_inj : ∀ n {i j : ℕ}, i ≤ (p n).length → j ≤ (p n).length →
-      ((p n).getVert i).1 = ((p n).getVert j).1 → i = j := fun n {i j} hi hj heq ↦
+      ((p n).getVert i).val = ((p n).getVert j).val → i = j := fun n {i j} hi hj heq ↦
     (List.Nodup.getElem_inj_iff (hpath n).choose_spec.support_nodup).mp <|
       show (p n).support[i]'(by rw [Walk.length_support]; omega) =
         (p n).support[j]'(by rw [Walk.length_support]; omega) by
         rw [← Walk.getVert_eq_support_getElem (p n) hi,
           ← Walk.getVert_eq_support_getElem (p n) hj]; exact Subtype.ext heq
   have hf_bounds : ∀ {k n : ℕ}, L n ≤ k → k < L (n + 1) →
-      (u n).1 ≤ f k ∧ f k < (u (n + 1)).1 := fun {k n} h1 h2 ↦ by
+      (u n).val ≤ f k ∧ f k < (u (n + 1)).val := fun {k n} h1 h2 ↦ by
     rw [hf_eq h1 h2]; have h2' : k < L n + (p n).length := h2
-    refine ⟨((p n).getVert (k - L n)).2.1, ((p n).getVert (k - L n)).2.2.lt_of_ne fun heq ↦ ?_⟩
+    refine ⟨((p n).getVert (k - L n)).property.1, ((p n).getVert (k -
+        L n)).property.2.lt_of_ne fun heq ↦ ?_⟩
     have := hp_inj n (i := k - L n) (j := (p n).length) (by omega) le_rfl
       (by simpa [Walk.getVert_length] using heq); omega
   have hfinj : Function.Injective f := fun k₁ k₂ heq ↦ by
@@ -773,7 +784,7 @@ theorem IsTGraph.exists_ray_rayHighRay_eq (hG : IsTGraph G) (hfa : HasFiniteAdhe
       simpa [show k - L n + 1 = (p n).length by omega, Walk.getVert_length] using
         (p n).adj_getVert_succ (i := k - L n) (by omega)
   refine ⟨⟨f, hfinj, hfadj⟩, fun _ ⟨k, hk⟩ ↦
-      let ⟨n, h1, h2⟩ := hfind k; hk ▸ hρ.2.1 (hf_bounds h1 h2).2.le (u (n + 1)).2,
+      let ⟨n, h1, h2⟩ := hfind k; hk ▸ hρ.2.1 (hf_bounds h1 h2).2.le (u (n + 1)).property,
     (hG.rayHighRay_eq_iff_cofinal hfa hρ).mpr fun x hx ↦
       let ⟨n, hxn⟩ := hu_cof x hx; ⟨L n, by simpa [hf_at_L] using hxn, by simp [hf_at_L]⟩⟩
 
@@ -832,12 +843,12 @@ theorem IsTGraph.degree_le_aleph0 (hG : IsTGraph G) (hfa : HasFiniteAdhesion G)
   have _ : Countable (hG.endHighRay hfa ω) := Set.countable_coe_iff.mpr
     (hG.countable_of_isChain hfa (hG.isHighRay_endHighRay hfa ω).2.2.1)
   refine Set.countable_coe_iff.mp (Function.Injective.countable
-    (f := fun r : R ↦ (⟨hG.rayMinSeq r.1 0, by
-      rw [← hmem r.1 r.2, IsTGraph.endHighRay_toEnd, IsTGraph.mem_rayHighRay_iff]
+    (f := fun r : R ↦ (⟨hG.rayMinSeq r.val 0, by
+      rw [← hmem r.val r.property, IsTGraph.endHighRay_toEnd, IsTGraph.mem_rayHighRay_iff]
       exact ⟨0, le_rfl⟩⟩ : hG.endHighRay hfa ω)) fun r₁ r₂ h ↦ Subtype.ext <| by_contra fun hne ↦ by
-    have heq : hG.rayMinSeq r₁.1 0 = hG.rayMinSeq r₂.1 0 := congrArg Subtype.val h
-    exact Set.disjoint_left.mp (hdisj r₁.2 r₂.2 hne) (hG.rayMinSeq_mem_range r₁.1 0)
-      (heq ▸ hG.rayMinSeq_mem_range r₂.1 0))
+    have heq : hG.rayMinSeq r₁.val 0 = hG.rayMinSeq r₂.val 0 := congrArg Subtype.val h
+    exact Set.disjoint_left.mp (hdisj r₁.property r₂.property hne) (hG.rayMinSeq_mem_range r₁.val 0)
+      (heq ▸ hG.rayMinSeq_mem_range r₂.val 0))
 end TGraphEnds
 
 /-! ### 5. Nontrivial Witnesses -/

@@ -5,9 +5,11 @@ public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Geometry.Lie.Exponential.Matrix.SpecialOrthogonal
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
 
 /-!
 # Rodrigues' Exponential Formula on `so(3) → SO(3)`, Duhamel Bounds, and `SO(2)` Rotations
@@ -46,20 +48,25 @@ planar $\mathrm{SO}(2)$ theory on $\mathbb{S}^1$.
   `Metric.coe_riemannianExp_sphere_eq_rodriguesMatrix`,
   `Metric.norm_riemannianExp_sphere_sub_le`,
   `Metric.norm_riemannianExp_sphere_same_base_sub_le`: geodesic bridge on $\mathbb{S}^2$.
-* `Matrix.rotMatrix2D`, `Matrix.so2Generator`, `Matrix.rotMatrix2D_zero`, `Matrix.rotMatrix2D_add`,
-  `Matrix.rotMatrix2D_neg`, `Matrix.rotMatrix2D_mem_specialOrthogonalGroup`,
-  `Matrix.norm_rotMatrix2D_mulVec`, `Matrix.exp_so2_eq_rotMatrix2D`,
-  `Matrix.exp_mem_so_fin_two_eq_rotMatrix2D`, `Metric.sphereSignedAngle2D`,
-  `Metric.coe_riemannianExp_circle_eq_rotMatrix2D`, `Metric.coe_riemannianExp_circle_eq_exp_so2`,
-  `Metric.norm_riemannianExp_circle_sub_le`: planar $\mathrm{SO}(2)$ theory and $\mathbb{S}^1$
-  bridge.
+* `Matrix.rotMatrix2D`, `Matrix.JFin_one_mem_so`, `Matrix.rotMatrix2D_zero`,
+  `Matrix.rotMatrix2D_add`, `Matrix.rotMatrix2D_neg`,
+  `Matrix.rotMatrix2D_mem_specialOrthogonalGroup`, `Matrix.norm_rotMatrix2D_mulVec`,
+  `Matrix.exp_so2_eq_rotMatrix2D`, `Matrix.exp_mem_so_fin_two_eq_rotMatrix2D`,
+  `Metric.sphereSignedAngle2D`, `Metric.coe_riemannianExp_circle_eq_rotMatrix2D`,
+  `Metric.coe_riemannianExp_circle_eq_exp_so2`, `Metric.norm_riemannianExp_circle_sub_le`:
+  planar $\mathrm{SO}(2)$ theory and $\mathbb{S}^1$ bridge over `TauCeti.JFin 1 ℝ`.
 * `Matrix.rodriguesMatrix_pi_div_two_e2_mulVec_e0`,
   `Matrix.exp_crossProductMatrix_pi_div_two_e2_mulVec_e0`,
   `Matrix.rotMatrix2D_pi_div_two_mulVec_e0`, `Matrix.exp_crossProductMatrix_add_ne_mul`:
   quarter-turn and non-commutativity witnesses.
+
+## References
+
+* Veronika Chronholm, Tristan Pryer, *Geometry, Energy and Sensitivity in Stochastic Proton
+  Dynamics*, arXiv:2509.13223 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Bundle Manifold Metric Module
 open scoped ContDiff EuclideanSpace Manifold Matrix RealInnerProductSpace
@@ -114,8 +121,8 @@ theorem crossProductMatrix_mul_self_mulVec (u v : Fin 3 → R) :
 /-- Cubic minimal polynomial identity for the hat map: `(û) ^ 3 = -(u ⬝ᵥ u) • û`. -/
 private theorem crossProductMatrix_pow_three (u : Fin 3 → R) :
     (crossProductMatrix R u) ^ 3 = -(u ⬝ᵥ u) • crossProductMatrix R u := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun v ↦ ?_)
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, pow_three, ← Matrix.mulVec_mulVec,
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun v ↦ ?_)
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, pow_three, ← Matrix.mulVec_mulVec,
     ← Matrix.mulVec_mulVec, crossProductMatrix_mulVec, crossProductMatrix_mulVec,
     crossProductMatrix_mulVec, cross_cross_eq_smul_sub_smul', dot_self_cross, zero_smul,
     zero_sub, Matrix.smul_mulVec, crossProductMatrix_mulVec, neg_smul]
@@ -148,7 +155,7 @@ end CrossProductPowers
 
 /-- Singularity-free Rodrigues rotation matrix associated to `u : Fin 3 → ℝ`, written globally
 via `Real.sinc` with no coordinate division or branching at `u = 0`. -/
-noncomputable def rodriguesMatrix (u : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+@[expose] noncomputable def rodriguesMatrix (u : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   1 + Real.sinc (Real.sqrt (u ⬝ᵥ u)) • TauCeti.crossProductMatrix ℝ u +
     ((1 / 2 : ℝ) * (Real.sinc (Real.sqrt (u ⬝ᵥ u) / 2)) ^ 2) •
       (TauCeti.crossProductMatrix ℝ u * TauCeti.crossProductMatrix ℝ u)
@@ -738,7 +745,7 @@ open TauCeti
 /-- The rotation axis vector `p ⨯₃ dι_p(v) : Fin 3 → ℝ` associated to a tangent vector
 `v : TangentSpace (𝓡 2) p` on the unit $2$-sphere `Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1`.
 -/
-noncomputable def sphereCrossTangent
+@[expose] noncomputable def sphereCrossTangent
     (p : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (v : TangentSpace (𝓡 2) p) : Fin 3 → ℝ :=
   (p : EuclideanSpace ℝ (Fin 3)).ofLp ⨯₃
     (mvfderiv (𝓡 2) ((↑) : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → EuclideanSpace ℝ (Fin 3))
@@ -980,7 +987,7 @@ end Metric
 namespace Matrix
 
 /-- Planar counter-clockwise rotation matrix `rotMatrix2D θ ∈ SO(2)` by angle `θ : ℝ`. -/
-noncomputable def rotMatrix2D (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] noncomputable def rotMatrix2D (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of ![![Real.cos θ, -Real.sin θ], ![Real.sin θ, Real.cos θ]]
 
 /-- Definitional unfolding of `Matrix.rotMatrix2D`. -/
@@ -996,34 +1003,9 @@ theorem rotMatrix2D_def (θ : ℝ) :
 
 @[simp, grind =] theorem rotMatrix2D_one_one (θ : ℝ) : rotMatrix2D θ 1 1 = Real.cos θ := (rfl)
 
-/-- Canonical Lie-algebra generator `J₂ = [[0, -1], [1, 0]]` of `so (Fin 2) ℝ`. -/
-def so2Generator : Matrix (Fin 2) (Fin 2) ℝ :=
-  Matrix.of ![![0, -1], ![1, 0]]
-
-/-- Definitional unfolding of `Matrix.so2Generator`. -/
-theorem so2Generator_def :
-    so2Generator = Matrix.of ![![0, -1], ![1, 0]] :=
-  (rfl)
-
-@[simp, grind =] theorem so2Generator_zero_zero : so2Generator 0 0 = 0 := (rfl)
-
-@[simp, grind =] theorem so2Generator_zero_one : so2Generator 0 1 = -1 := (rfl)
-
-@[simp, grind =] theorem so2Generator_one_zero : so2Generator 1 0 = 1 := (rfl)
-
-@[simp, grind =] theorem so2Generator_one_one : so2Generator 1 1 = 0 := (rfl)
-
-/-- `Matrix.so2Generator` belongs to `LieAlgebra.Orthogonal.so (Fin 2) ℝ`. -/
-theorem so2Generator_mem_so : so2Generator ∈ LieAlgebra.Orthogonal.so (Fin 2) ℝ := by
-  rw [LieAlgebra.Orthogonal.mem_so]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-/-- `so2Generator * so2Generator = -1`. -/
-@[simp, grind =]
-theorem so2Generator_sq : so2Generator * so2Generator = -1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+/-- `TauCeti.JFin 1 ℝ` belongs to `LieAlgebra.Orthogonal.so (Fin 2) ℝ`. -/
+theorem JFin_one_mem_so : TauCeti.JFin 1 ℝ ∈ LieAlgebra.Orthogonal.so (Fin 2) ℝ :=
+  (LieAlgebra.Orthogonal.mem_so (Fin 2) ℝ (TauCeti.JFin 1 ℝ)).mpr (TauCeti.JFin_transpose 1 ℝ)
 
 /-- At angle `0`, `Matrix.rotMatrix2D 0 = 1`. -/
 @[simp, grind =]
@@ -1066,7 +1048,7 @@ section ExpSO2Aux
 open scoped Matrix.Norms.Operator
 
 private lemma exp_so2_eq_rotMatrix2D_aux (θ : ℝ) :
-    NormedSpace.exp (θ • so2Generator) = rotMatrix2D θ := by
+    NormedSpace.exp (θ • TauCeti.JFin 1 ℝ) = rotMatrix2D θ := by
   let f : ℝ → Matrix (Fin 2) (Fin 2) ℝ := fun t ↦ rotMatrix2D (t * θ)
   let f' : ℝ → Matrix (Fin 2) (Fin 2) ℝ :=
     fun t ↦ Matrix.of ![![-θ * Real.sin (t * θ), -θ * Real.cos (t * θ)],
@@ -1080,21 +1062,21 @@ private lemma exp_so2_eq_rotMatrix2D_aux (θ : ℝ) :
     · exact (ht.sin.fun_neg).congr_deriv (by simp [f']; ring)
     · exact (ht.sin).congr_deriv (by simp [f']; ring)
     · exact (ht.cos).congr_deriv (by simp [f']; ring)
-  have hode : ∀ t : ℝ, f' t = (θ • so2Generator) * f t := fun t ↦ by
+  have hode : ∀ t : ℝ, f' t = (θ • TauCeti.JFin 1 ℝ) * f t := fun t ↦ by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [f, f', Matrix.mul_apply, Fin.sum_univ_two]
+      simp [f, f', TauCeti.JFin_one_eq, Matrix.mul_apply, Fin.sum_univ_two]
   calc
-    NormedSpace.exp (θ • so2Generator) = f 1 :=
-      exp_matrix_eq_of_ode (θ • so2Generator) f f' (by simp [f]) hf hode
+    NormedSpace.exp (θ • TauCeti.JFin 1 ℝ) = f 1 :=
+      exp_matrix_eq_of_ode (θ • TauCeti.JFin 1 ℝ) f f' (by simp [f]) hf hode
     _ = rotMatrix2D θ := by simp [f]
 
 end ExpSO2Aux
 
 /-- Planar matrix exponential identity on `so(2)`:
-`NormedSpace.exp (θ • so2Generator) = rotMatrix2D θ`. -/
+`NormedSpace.exp (θ • TauCeti.JFin 1 ℝ) = rotMatrix2D θ`. -/
 theorem exp_so2_eq_rotMatrix2D (θ : ℝ) :
-    NormedSpace.exp (θ • so2Generator) = rotMatrix2D θ :=
+    NormedSpace.exp (θ • TauCeti.JFin 1 ℝ) = rotMatrix2D θ :=
   exp_so2_eq_rotMatrix2D_aux θ
 
 /-- Every matrix exponential of `A ∈ LieAlgebra.Orthogonal.so (Fin 2) ℝ` equals
@@ -1107,9 +1089,9 @@ theorem exp_mem_so_fin_two_eq_rotMatrix2D {A : Matrix (Fin 2) (Fin 2) ℝ}
   have h00 : A 0 0 = 0 := by linarith [hT 0 0]
   have h11 : A 1 1 = 0 := by linarith [hT 1 1]
   have h01 : A 0 1 = -A 1 0 := hT 1 0
-  have hAeq : A = A 1 0 • so2Generator := by
+  have hAeq : A = A 1 0 • TauCeti.JFin 1 ℝ := by
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [h00, h11, h01]
+    fin_cases i <;> fin_cases j <;> simp [TauCeti.JFin_one_eq, h00, h11, h01]
   conv_lhs => rw [hAeq]
   exact exp_so2_eq_rotMatrix2D (A 1 0)
 
@@ -1169,11 +1151,11 @@ section CircleExpBridge
 
 open TauCeti
 
-/-- Signed rotation angle `(so2Generator *ᵥ p) ⬝ᵥ dι_p(v)` associated to a tangent vector
+/-- Signed rotation angle `(TauCeti.JFin 1 ℝ *ᵥ p) ⬝ᵥ dι_p(v)` associated to a tangent vector
 `v : TangentSpace (𝓡 1) p` on the unit circle `S¹`. -/
-noncomputable def sphereSignedAngle2D
+@[expose] noncomputable def sphereSignedAngle2D
     (p : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (v : TangentSpace (𝓡 1) p) : ℝ :=
-  (Matrix.so2Generator *ᵥ (p : EuclideanSpace ℝ (Fin 2)).ofLp) ⬝ᵥ
+  (TauCeti.JFin 1 ℝ *ᵥ (p : EuclideanSpace ℝ (Fin 2)).ofLp) ⬝ᵥ
     (mvfderiv (𝓡 1) ((↑) : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → EuclideanSpace ℝ (Fin 2))
       p v).ofLp
 
@@ -1181,7 +1163,7 @@ noncomputable def sphereSignedAngle2D
 theorem sphereSignedAngle2D_def
     (p : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (v : TangentSpace (𝓡 1) p) :
     sphereSignedAngle2D p v =
-      (Matrix.so2Generator *ᵥ (p : EuclideanSpace ℝ (Fin 2)).ofLp) ⬝ᵥ
+      (TauCeti.JFin 1 ℝ *ᵥ (p : EuclideanSpace ℝ (Fin 2)).ofLp) ⬝ᵥ
         (mvfderiv (𝓡 1) ((↑) : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → EuclideanSpace ℝ (Fin 2))
           p v).ofLp :=
   (rfl)
@@ -1213,10 +1195,9 @@ theorem abs_sphereSignedAngle2D_eq_norm
     ((↑) : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → EuclideanSpace ℝ (Fin 2)) p v
   have hsq_eq : sphereSignedAngle2D p v ^ 2 = ‖v‖ ^ 2 := by
     rw [norm_tangentSpace_sphere, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two,
-      sphereSignedAngle2D_def]
-    simp only [dotProduct, Fin.sum_univ_two, Matrix.mulVec, Matrix.so2Generator_zero_zero,
-      Matrix.so2Generator_zero_one, Matrix.so2Generator_one_zero, Matrix.so2Generator_one_one,
-      zero_mul, neg_mul, one_mul, zero_add, add_zero]
+      sphereSignedAngle2D_def, TauCeti.JFin_one_eq]
+    simp only [Nat.reduceAdd, Matrix.cons_mulVec, Matrix.cons_dotProduct, zero_mul, neg_mul,
+      one_mul, Matrix.dotProduct_of_isEmpty, add_zero, zero_add, Matrix.empty_mulVec, Fin.isValue]
     change (-((p : EuclideanSpace ℝ (Fin 2)).ofLp 1 * dv.ofLp 0) +
         (p : EuclideanSpace ℝ (Fin 2)).ofLp 0 * dv.ofLp 1) ^ 2 =
       dv.ofLp 0 ^ 2 + dv.ofLp 1 ^ 2
@@ -1237,12 +1218,13 @@ theorem coe_riemannianExp_circle_eq_rotMatrix2D
   let dv := mvfderiv (𝓡 1)
     ((↑) : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → EuclideanSpace ℝ (Fin 2)) p v
   set α := sphereSignedAngle2D p v
-  have hdv : dv.ofLp = α • (Matrix.so2Generator *ᵥ (p : EuclideanSpace ℝ (Fin 2)).ofLp) := by
+  have hdv : dv.ofLp = α • (TauCeti.JFin 1 ℝ *ᵥ (p : EuclideanSpace ℝ (Fin 2)).ofLp) := by
     have hα : α = -((p : EuclideanSpace ℝ (Fin 2)).ofLp 1) * dv.ofLp 0 +
         (p : EuclideanSpace ℝ (Fin 2)).ofLp 0 * dv.ofLp 1 := by
-      simp [α, sphereSignedAngle2D_def, dotProduct, Fin.sum_univ_two, Matrix.mulVec, dv]
+      simp [α, sphereSignedAngle2D_def, TauCeti.JFin_one_eq, dotProduct, Fin.sum_univ_two,
+        Matrix.mulVec, dv]
     ext i
-    fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, hα]
+    fin_cases i <;> simp [TauCeti.JFin_one_eq, dotProduct, Fin.sum_univ_two, hα]
     · linear_combination -dv.ofLp 0 * hp + (p : EuclideanSpace ℝ (Fin 2)).ofLp 0 * hpw
     · linear_combination -dv.ofLp 1 * hp + (p : EuclideanSpace ℝ (Fin 2)).ofLp 1 * hpw
   have hnorm_v : ‖v‖ = |α| := (abs_sphereSignedAngle2D_eq_norm p v).symm
@@ -1263,16 +1245,17 @@ theorem coe_riemannianExp_circle_eq_rotMatrix2D
       (Real.sin ‖v‖ / ‖v‖) * dv.ofLp i =
     (Matrix.rotMatrix2D α *ᵥ (p : EuclideanSpace ℝ (Fin 2)).ofLp) i
   rw [hdv, Pi.smul_apply, smul_eq_mul, ← mul_assoc, hsinc_mul, hcos]
-  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  fin_cases i <;>
+    simp [TauCeti.JFin_one_eq, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
   ring
 
 /-- Exponential form of the geodesic bridge on `S¹`: `TauCeti.Manifold.riemannianExp` equals
-`NormedSpace.exp (sphereSignedAngle2D p v • Matrix.so2Generator) *ᵥ p`. -/
+`NormedSpace.exp (sphereSignedAngle2D p v • TauCeti.JFin 1 ℝ) *ᵥ p`. -/
 theorem coe_riemannianExp_circle_eq_exp_so2
     (p : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (v : TangentSpace (𝓡 1) p) :
     ((TauCeti.Manifold.riemannianExp (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) p v :
         EuclideanSpace ℝ (Fin 2))).ofLp =
-      NormedSpace.exp (sphereSignedAngle2D p v • Matrix.so2Generator) *ᵥ
+      NormedSpace.exp (sphereSignedAngle2D p v • TauCeti.JFin 1 ℝ) *ᵥ
         (p : EuclideanSpace ℝ (Fin 2)).ofLp := by
   rw [coe_riemannianExp_circle_eq_rotMatrix2D, Matrix.exp_so2_eq_rotMatrix2D]
 

@@ -50,6 +50,12 @@ preservation for isolated zeros.
   `not_exists_zero_sq_add_one_closedBall`,
   `exists_equivariant_unique_zero_not_fixed_of_center_not_fixed`: concrete positive, negative, and
   center-invariance sharpness witnesses on $\mathbb{R}$.
+
+## References
+
+* Renato Calleja, Carlos García-Azpeitia, Olivier Hénot, Jean-Philippe Lessard, Jason D. Mireles
+  James, *From the Lagrange Triangle to the Figure Eight Choreography: Proof of Marchal's
+  Conjecture*, arXiv:2406.17564 (2024) (source licensed under CC BY 4.0).
 -/
 
 section RadiiPolynomialDef
@@ -257,9 +263,9 @@ public theorem contractingWith_restrict_closedBall_of_radiiPoly {T : E → E}
       ⟨Z₁ + Z₂ * r, add_nonneg ((norm_nonneg _).trans hZ1) (mul_nonneg hZ2_nonneg hr)⟩
       (hMaps.restrict T _ _) := by
   refine ⟨by exact_mod_cast hKappa, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
-  change dist (T x.1) (T y.1) ≤ (Z₁ + Z₂ * r) * dist x.1 y.1
+  change dist (T x.val) (T y.val) ≤ (Z₁ + Z₂ * r) * dist x.val y.val
   rw [dist_eq_norm, dist_eq_norm]
-  exact norm_sub_le_of_hasFDerivWithinAt_closedBall hZ2_nonneg hZ1 hDeriv hZ2 x.2 y.2
+  exact norm_sub_le_of_hasFDerivWithinAt_closedBall hZ2_nonneg hZ1 hDeriv hZ2 x.property y.property
 
 /-- **Radii-Polynomial Contraction Theorem**: in a real Banach space $E$, if $T$ is Fréchet
 differentiable within $\overline{B}(\bar{x}, r)$ ($r \ge 0$) with $\|T(\bar{x}) - \bar{x}\| \le Y$,
@@ -417,13 +423,13 @@ public theorem injective_of_surjective_of_block_proj {P Q A : E →L[ℝ] E}
       _ = Q (P (A (P x))) + A (Q x) := by rw [hInvP, hInvQ]
       _ = A (Q x) := by rw [hQP, zero_add]
   let AP : LinearMap.range P.toLinearMap →ₗ[ℝ] LinearMap.range P.toLinearMap :=
-    { toFun := fun v ↦ ⟨A v.1, ⟨A v.1, by
-        rcases v.2 with ⟨u, hu⟩
-        change P (A v.1) = A v.1
+    { toFun := fun v ↦ ⟨A v.val, ⟨A v.val, by
+        rcases v.property with ⟨u, hu⟩
+        change P (A v.val) = A v.val
         rw [← hu]
         exact hInvP u⟩⟩
-      map_add' := fun u v ↦ Subtype.ext (map_add A u.1 v.1)
-      map_smul' := fun c v ↦ Subtype.ext (map_smul A c v.1) }
+      map_add' := fun u v ↦ Subtype.ext (map_add A u.val v.val)
+      map_smul' := fun c v ↦ Subtype.ext (map_smul A c v.val) }
   have hAP_surj : Function.Surjective AP := fun ⟨y, u, hu⟩ ↦ by
     rcases hSurj y with ⟨x, hx⟩
     refine ⟨⟨P x, ⟨x, rfl⟩⟩, Subtype.ext ?_⟩

@@ -17,7 +17,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Convex.Deriv
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Difference-of-Convex Half-Quadratic Legendre–Fenchel Regularizers
@@ -66,6 +66,12 @@ Literature references:
 - R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer, 1998, §1.G and §11.A.
 - M. Nikolova and M. K. Ng, "Analysis of half-quadratic minimization methods for signal and
   image recovery," *SIAM J. Sci. Comput.* 27(3):937–966, 2005.
+
+## References
+
+* Zhi-Yong Wang, Hing Cheung So, *A framework to generate sparsity-inducing regularizers for
+  enhanced low-rank matrix completion*, arXiv:2310.04954 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -152,9 +158,9 @@ private lemma coe_mul_iSup_of_pos {ι : Type*} {c : ℝ} (hc : 0 < c)
     _ = ⨆ i, (c : EReal) * f i := coe_mul_coe_inv_mul hc _
 
 private lemma iSup_add_coe {ι : Type*} (f : ι → EReal) (r : ℝ) :
-    (⨆ i, f i) + (r : EReal) = ⨆ i, (f i + (r : EReal)) := by
-  have h := EReal.iSup_sub_coe f (-r)
-  simpa only [sub_eq_add_neg, EReal.coe_neg, neg_neg] using h.symm
+    (⨆ i, f i) + (r : EReal) = ⨆ i, (f i + (r : EReal)) :=
+  GaloisConnection.l_iSup (l := (· + (r : EReal))) (u := (· - (r : EReal))) fun _ _ ↦
+    (EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot r)) (.inl (EReal.coe_ne_top r))).symm
 
 /-- For $\lambda > 0$, $\lambda R_\lambda(y) + \frac{1}{2} y^2$ equals the Legendre–Fenchel
 conjugate of the half-quadratic residual $x \mapsto \frac{1}{2} x^2 - \varphi(x)$ with respect to

@@ -44,6 +44,11 @@ empirical risk estimators on `X : κ × Fin m → α` under the product sample l
   `ProbabilityTheory.measureReal_abs_empiricalStratifiedPairwise_sub_ge_le`,
   `ProbabilityTheory.measureReal_abs_empiricalStratifiedPairwise_sub_ge_le_of_mem_Icc`,
   `ProbabilityTheory.measureReal_abs_empiricalStratifiedPairwise_sub_le_ge_of_mem_Icc`
+
+## References
+
+* Jesse Friedbaum, Sudarshan Adiga, Ravi Tandon, *Fine-Grained Uncertainty Quantification via
+  Collisions*, arXiv:2411.12127 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

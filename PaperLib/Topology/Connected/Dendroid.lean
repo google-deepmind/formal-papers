@@ -40,6 +40,11 @@ dendroids (`TopologicalSpace.IsDendroid`), fans (`TopologicalSpace.IsFan`), Bors
 - `TopologicalSpace.isDendroid_unitInterval`, `TopologicalSpace.not_isBroom_unitInterval`,
   `TopologicalSpace.not_isFan_circle`, `TopologicalSpace.not_isCarolynPan_circle`: benchmark
   examples on `[0, 1]` and `Circle`.
+
+## References
+
+* Benjamin Vejnar, *The converse to Borsuk's result on fans fails*, arXiv:2604.12517 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -289,9 +294,9 @@ theorem IsHereditarilyUnicoherent.subtype (hX : IsHereditarilyUnicoherent X) (S 
     IsHereditarilyUnicoherent S := by
   intro A B hA hB
   have hA' : IsContinuum ((Subtype.val : S → X) '' A) :=
-    hA.image continuous_subtype_val.continuousOn
+    hA.image continuous_subtypeVal.continuousOn
   have hB' : IsContinuum ((Subtype.val : S → X) '' B) :=
-    hB.image continuous_subtype_val.continuousOn
+    hB.image continuous_subtypeVal.continuousOn
   rcases hX _ _ hA' hB' with hemp | hconn
   · left
     ext x
@@ -478,21 +483,24 @@ private lemma subEndPoints_Icc_unitInterval {a b : unitInterval} (hab : a < b) :
   let ψ : unitInterval ≃ₜ Icc a b :=
     { toFun := fun u ↦
         ⟨⟨(φ.symm u : ℝ),
-          le_trans a.2.1 (φ.symm u).2.1, le_trans (φ.symm u).2.2 b.2.2⟩,
-          (φ.symm u).2.1, (φ.symm u).2.2⟩
-      invFun := fun x ↦ φ ⟨(x.1 : ℝ), x.2.1, x.2.2⟩
+          le_trans a.property.1 (φ.symm u).property.1,
+          le_trans (φ.symm u).property.2 b.property.2⟩,
+          (φ.symm u).property.1, (φ.symm u).property.2⟩
+      invFun := fun x ↦ φ ⟨(x.val : ℝ), x.property.1, x.property.2⟩
       left_inv := fun u ↦ by
-        have h : (⟨(φ.symm u : ℝ), (φ.symm u).2.1, (φ.symm u).2.2⟩ : Icc (a : ℝ) (b : ℝ)) =
+        have h :
+            (⟨(φ.symm u : ℝ), (φ.symm u).property.1, (φ.symm u).property.2⟩ :
+              Icc (a : ℝ) (b : ℝ)) =
             φ.symm u := Subtype.ext rfl
         simp [h]
       right_inv := fun x ↦ by
         ext; simp
       continuous_toFun := by
         refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-        exact continuous_subtype_val.comp φ.symm.continuous
+        exact continuous_subtypeVal.comp φ.symm.continuous
       continuous_invFun :=
         φ.continuous.comp
-          (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _) }
+          (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _) }
   have harc : IsArcBetween (Icc a b) a b := by
     refine ⟨Subtype.val ∘ ψ, Topology.IsEmbedding.subtypeVal.comp ψ.isEmbedding, ?_, ?_, ?_⟩
     · rw [range_comp, ψ.surjective.range_eq, image_univ, Subtype.range_coe]
@@ -655,7 +663,7 @@ theorem not_isCarolynPan_of_contains_circle (hX : IsMetricContinuum X) {S : Set 
       linarith [ha_pos n, hθ.1]
     let C : ℕ → Set X := fun n ↦ Subtype.val '' (φ '' K n)
     have hC_cont : ∀ n : ℕ, IsContinuum (C n) := fun n ↦
-      ((hK_cont n).image φ.continuous.continuousOn).image continuous_subtype_val.continuousOn
+      ((hK_cont n).image φ.continuous.continuousOn).image continuous_subtypeVal.continuousOn
     have hC_compl : ∀ n : ℕ, C n ⊆ ({t₀} : Set X)ᶜ := by
       rintro n _ ⟨_, ⟨z, hz, rfl⟩, rfl⟩ ht_eq
       rw [mem_singleton_iff] at ht_eq
@@ -733,7 +741,7 @@ theorem not_isCarolynPan_of_contains_circle (hX : IsMetricContinuum X) {S : Set 
       have htend_seq : Tendsto (fun n ↦ (φ (Circle.exp (a n)) : X)) atTop (𝓝 t₀) := by
         rw [← hφ1]
         have hcont : Continuous (fun r : ℝ ↦ (φ (Circle.exp r) : X)) :=
-          continuous_subtype_val.comp (φ.continuous.comp Circle.exp.continuous)
+          continuous_subtypeVal.comp (φ.continuous.comp Circle.exp.continuous)
         have hcomp : Tendsto ((fun r : ℝ ↦ (φ (Circle.exp r) : X)) ∘ a) atTop (𝓝 (φ 1 : X)) := by
           simpa [Circle.exp_zero] using (hcont.tendsto 0).comp htend_a
         exact hcomp
@@ -750,26 +758,26 @@ theorem not_isCarolynPan_of_contains_circle (hX : IsMetricContinuum X) {S : Set 
       isHereditarilyUnicoherent_of_homeomorph f.symm isHereditarilyUnicoherent_unitInterval
     let S' : Set L₀ := (Subtype.val : L₀ → X) ⁻¹' S
     let e' : Circle ≃ₜ S' :=
-      { toFun := fun z ↦ ⟨⟨(e z : X), hS_sub_L₀ (e z).2⟩, (e z).2⟩
-        invFun := fun w ↦ e.symm ⟨(w.1 : X), w.2⟩
+      { toFun := fun z ↦ ⟨⟨(e z : X), hS_sub_L₀ (e z).property⟩, (e z).property⟩
+        invFun := fun w ↦ e.symm ⟨(w.val : X), w.property⟩
         left_inv := fun z ↦ by simp
         right_inv := fun w ↦ by ext; simp
         continuous_toFun := by
           refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-          exact continuous_subtype_val.comp e.continuous
+          exact continuous_subtypeVal.comp e.continuous
         continuous_invFun :=
           e.symm.continuous.comp
-            (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _) }
+            (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _) }
     exact not_isHereditarilyUnicoherent_of_contains_circle e' hL₀_hu
   · have hS_cont : IsContinuum S := by
       have himg : Subtype.val '' (range e) = S := by
         ext x
         simp only [mem_image, mem_range]
-        exact ⟨fun ⟨y, _, hyx⟩ ↦ hyx ▸ y.2,
+        exact ⟨fun ⟨y, _, hyx⟩ ↦ hyx ▸ y.property,
           fun hx ↦ ⟨⟨x, hx⟩, ⟨e.symm ⟨x, hx⟩, e.apply_symm_apply _⟩, rfl⟩⟩
       rw [← himg, ← image_univ]
       exact (isContinuum_univ.image e.continuous.continuousOn).image
-        continuous_subtype_val.continuousOn
+        continuous_subtypeVal.continuousOn
     have hS_compl : S ⊆ ({t₀} : Set X)ᶜ := fun x hxS hxt ↦ ht₀S (mem_singleton_iff.mp hxt ▸ hxS)
     obtain ⟨L₀, hL₀, hS_L₀⟩ := hpan S hS_cont hS_compl
     obtain ⟨f⟩ := harc L₀ hL₀
@@ -777,16 +785,16 @@ theorem not_isCarolynPan_of_contains_circle (hX : IsMetricContinuum X) {S : Set 
       isHereditarilyUnicoherent_of_homeomorph f.symm isHereditarilyUnicoherent_unitInterval
     let S' : Set L₀ := (Subtype.val : L₀ → X) ⁻¹' S
     let e' : Circle ≃ₜ S' :=
-      { toFun := fun z ↦ ⟨⟨(e z : X), hS_L₀ (e z).2⟩, (e z).2⟩
-        invFun := fun w ↦ e.symm ⟨(w.1 : X), w.2⟩
+      { toFun := fun z ↦ ⟨⟨(e z : X), hS_L₀ (e z).property⟩, (e z).property⟩
+        invFun := fun w ↦ e.symm ⟨(w.val : X), w.property⟩
         left_inv := fun z ↦ by simp
         right_inv := fun w ↦ by ext; simp
         continuous_toFun := by
           refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-          exact continuous_subtype_val.comp e.continuous
+          exact continuous_subtypeVal.comp e.continuous
         continuous_invFun :=
           e.symm.continuous.comp
-            (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _) }
+            (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _) }
     exact not_isHereditarilyUnicoherent_of_contains_circle e' hL₀_hu
 
 /-- `Circle` is not a Carolyn pan. -/

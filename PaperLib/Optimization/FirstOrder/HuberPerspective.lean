@@ -37,6 +37,12 @@ inversion.
   `Optimization.huberPerspective_le_sub_sq_div_add`, `Optimization.isLeast_sub_sq_div_add`,
   `Optimization.huberPerspective_le_iff`: degenerate-safe subadditivity, quadratic envelope on
   `[0, +∞)`, sublevel inversion, and strictness/tightness witnesses.
+
+## References
+
+* Gábor Braun, Jannis Halbey, Sebastian Pokutta, Zev Woodstock, *Flexible block-iterative
+  analysis for the Frank-Wolfe algorithm*, arXiv:2409.06931 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

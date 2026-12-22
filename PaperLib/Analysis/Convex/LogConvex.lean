@@ -71,6 +71,11 @@ sums of logarithmically convex functions remain logarithmically convex:
   `Convex.logConvexOn_of_tendsto`.
 * Benchmarks & sharpness witnesses: `Convex.logConvexOn_exp`, `Convex.logConvexOn_rpow_const_mul`,
   `Convex.not_logConvexOn_id_Icc`, `Convex.logConvexOn_ite_lt_one_Icc`.
+
+## References
+
+* Mohammad Sababheh, *Means refinements via convexity*, arXiv:1606.06845 (2016) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section

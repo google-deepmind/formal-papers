@@ -6,6 +6,9 @@ public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
 public import PaperLib.Combinatorics.SimpleGraph.SmallInducedCycle
 public import PaperLib.Combinatorics.SimpleGraph.TransitiveOrientation
 
+import Mathlib.Combinatorics.SimpleGraph.Trails
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+
 /-!
 # $k$-Chordal Graphs, Connected-Quotient Preservation, and Transitively Closed Reduction
 
@@ -119,24 +122,10 @@ theorem IsAcyclic.isKChordal {G : SimpleGraph V} (hG : G.IsAcyclic) (k : ℕ) :
 @[simp] theorem isKChordal_top {k : ℕ} (hk : 3 ≤ k) : IsKChordal (⊤ : SimpleGraph V) k :=
   IsChordal.isKChordal isChordal_top hk
 
-private lemma embedding_isChordless_map_iff (f : G ↪g H) {u v : V} {p : G.Walk u v} :
-    (p.map f.toHom).IsChordless ↔ p.IsChordless := by
-  simp only [Walk.isChordless_iff_forall_mem_edges, Walk.support_map, Walk.edges_map,
-    List.mem_map]
-  constructor
-  · intro h x y hx hy hadj
-    have hmem := h ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ (f.map_adj_iff.2 hadj)
-    rcases hmem with ⟨e, he, heq⟩
-    induction e with | h a b =>
-    have hab : s(a, b) = s(x, y) := Sym2.map.injective f.injective heq
-    exact hab ▸ he
-  · rintro h _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ hadj
-    exact ⟨s(x, y), h hx hy (f.map_adj_iff.1 hadj), rfl⟩
-
 /-- Pulling back along an induced graph embedding preserves `$k$-chordality`. -/
 theorem Embedding.isKChordal {k : ℕ} (f : G ↪g H) (hH : IsKChordal H k) : IsKChordal G k := by
   intro u c hc hlen hcl
-  exact hH (hc.map f.injective) (by simpa using hlen) ((embedding_isChordless_map_iff f).2 hcl)
+  exact hH (hc.map f.injective) (by simpa using hlen) (hcl.map f)
 
 /-- Every induced subgraph of a `$k$-chordal` graph is `$k$-chordal`. -/
 theorem IsKChordal.induce {k : ℕ} (hG : IsKChordal G k) (S : Set V) :
@@ -147,90 +136,37 @@ theorem IsKChordal.induce {k : ℕ} (hG : IsKChordal G k) (S : Set V) :
 theorem Iso.isKChordal_iff {k : ℕ} (e : G ≃g H) : IsKChordal G k ↔ IsKChordal H k :=
   ⟨Embedding.isKChordal e.symm.toEmbedding, Embedding.isKChordal e.toEmbedding⟩
 
-private lemma eq_add_one_or_eq_add_one_of_cycleGraph_adj {n : ℕ} [NeZero n] (hn : 2 ≤ n)
-    {u v : Fin n} (hadj : (cycleGraph n).Adj u v) : v = u + 1 ∨ u = v + 1 := by
-  have key {a b : Fin n} (h : (a - b).val = 1) : a = b + 1 := by
-    apply Fin.ext
-    have h1 : (1 : Fin n).val = 1 := by
-      rw [Fin.coe_ofNat_eq_mod, Nat.mod_eq_of_lt (by omega)]
-    rw [Fin.val_add, h1]
-    rcases Nat.lt_or_ge a.val b.val with hlt | hge
-    · rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr hlt)] at h
-      have ha : a.val = 0 := by omega
-      have hb : b.val + 1 = n := by omega
-      rw [ha, hb, Nat.mod_self]
-    · rw [Fin.sub_val_of_le (Fin.le_def.mpr hge)] at h
-      have hab : b.val + 1 = a.val := by omega
-      rw [hab, Nat.mod_eq_of_lt a.isLt]
-  rcases cycleGraph_adj'.mp hadj with h | h
-  · exact .inr (key h)
-  · exact .inl (key h)
-
-private lemma cycleGraph_adj_add_one {n : ℕ} [NeZero n] (hn : 3 ≤ n) (i : Fin n) :
-    (cycleGraph n).Adj i (i + 1) := by
-  refine cycleGraph_adj'.mpr (.inr ?_)
-  have h1 : (1 : Fin n).val = 1 := by
-    rw [Fin.coe_ofNat_eq_mod, Nat.mod_eq_of_lt (by omega)]
-  rw [Fin.val_sub, Fin.val_add, h1]
-  by_cases hi : i.val + 1 < n
-  · rw [Nat.mod_eq_of_lt hi, show n - i.val + (i.val + 1) = n + 1 by omega,
-      Nat.add_mod_left, Nat.mod_eq_of_lt (show 1 < n by omega)]
-  · have hieq : i.val + 1 = n := by omega
-    rw [hieq, Nat.mod_self, add_zero, Nat.mod_eq_of_lt (show n - i.val < n by omega)]
-    omega
-
-private lemma cycleGraph_mem_edges_add_one' (n : ℕ) (x : Fin (n + 3)) :
-    s(x, x + 1) ∈ (cycleGraph.cycle n).edges := by
-  rw [Walk.mk_mem_edges_iff_exists]
-  have hget (k : ℕ) (hk : k ≤ n + 3) :
-      ((cycleGraph.cycle n).getVert k).val = (n + 3 - k) % (n + 3) := by
-    rw [cycleGraph.getVert_cycle hk]
-  have h1 : (1 : Fin (n + 3)).val = 1 := by simp
-  by_cases hxlast : x.val = n + 2
-  · refine ⟨0, by simp, Sym2.eq_iff.2 (.inr ⟨?_, ?_⟩)⟩ <;> apply Fin.ext
-    · rw [hget 0 (by omega), Fin.val_add, hxlast, h1, show n + 2 + 1 = n + 3 by omega]; rfl
-    · rw [hget 1 (by omega), hxlast, show n + 3 - 1 = n + 2 by omega, Nat.mod_eq_of_lt (by omega)]
-  · refine ⟨n + 2 - x.val, by simp; omega, Sym2.eq_iff.2 (.inr ⟨?_, ?_⟩)⟩ <;> apply Fin.ext
-    · rw [hget _ (by omega), Fin.val_add, h1, show n + 3 - (n + 2 - x.val) = x.val + 1 by omega]
-    · rw [hget _ (by omega), show n + 3 - (n + 2 - x.val + 1) = x.val by omega,
-        Nat.mod_eq_of_lt x.isLt]
-
-private lemma cycleGraph_cycle_isChordless' (n : ℕ) : (cycleGraph.cycle n).IsChordless := by
-  rw [Walk.isChordless_iff_forall_mem_edges]
-  intro u v _ _ hadj
-  rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj (by omega) hadj with rfl | rfl
-  · exact cycleGraph_mem_edges_add_one' n u
-  · rw [Sym2.eq_swap]; exact cycleGraph_mem_edges_add_one' n v
-
 private def embeddingCycleGraphOfIsChordless' {u : V} {c : G.Walk u u}
-    (hc : c.IsCycle) (hcl : c.IsChordless) : cycleGraph c.length ↪g G where
-  toFun i := c.getVert i.val
-  inj' _ _ hij := Fin.ext <| hc.getVert_injOn' (by simp; omega) (by simp; omega) hij
-  map_rel_iff' {i j} := by
-    have h3 : 3 ≤ c.length := hc.three_le_length
-    have key {a b : Fin c.length} (hab : (b - a).val = 1) : G.Adj (c.getVert a) (c.getVert b) := by
-      rcases Nat.lt_or_ge b.val a.val with hlt | hge
-      · rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr hlt)] at hab
-        rw [show a.val = c.length - 1 by omega, show b.val = 0 by omega, Walk.getVert_zero]
-        exact c.adj_penultimate hc.not_nil
-      · rw [Fin.sub_val_of_le (Fin.le_def.mpr hge)] at hab
-        exact (show b.val = a.val + 1 by omega) ▸ c.adj_getVert_succ a.isLt
-    refine ⟨fun hadj ↦ ?_, fun hcg ↦ (cycleGraph_adj'.mp hcg).elim (fun h ↦ (key h).symm) key⟩
-    obtain ⟨k, hk, heq⟩ := c.mk_mem_edges_iff_exists.mp
-      (hcl.mem_edges (c.getVert_mem_support i.val) (c.getVert_mem_support j.val) hadj)
-    have step {a b : Fin c.length} (ha : c.getVert k = c.getVert a.val)
-        (hb : c.getVert (k + 1) = c.getVert b.val) : (b - a).val = 1 := by
-      have hka : k = a.val := hc.getVert_injOn' (by simp; omega) (by simp; omega) ha
-      rw [hka] at hb
-      by_cases hlast : a.val + 1 = c.length
-      · rw [hlast, c.getVert_length] at hb
-        have hb0 : 0 = b.val := hc.getVert_injOn' (by simp) (by simp; omega)
-          (c.getVert_zero.trans hb)
-        rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr (by omega))]; omega
-      · have hb1 : a.val + 1 = b.val := hc.getVert_injOn' (by simp; omega) (by simp; omega) hb
-        rw [Fin.sub_val_of_le (Fin.le_def.mpr (by omega))]; omega
-    exact cycleGraph_adj'.mpr ((Sym2.eq_iff.mp heq).elim
-      (fun ⟨hi, hj⟩ ↦ .inr (step hi hj)) (fun ⟨hj, hi⟩ ↦ .inl (step hj hi)))
+    (hc : c.IsCycle) (hcl : c.IsChordless) : cycleGraph c.length ↪g G :=
+  have hinj : Function.Injective (fun i : Fin c.length ↦ c.getVert i.val) :=
+    fun i j hij ↦ Fin.ext (hc.getVert_injOn' i.isLt j.isLt hij)
+  have hmap : ∀ i j : Fin c.length,
+      G.Adj (c.getVert i.val) (c.getVert j.val) ↔ (cycleGraph c.length).Adj i j := by
+    intro i j
+    have hlen := hc.three_le_length
+    have hi := i.isLt
+    have hj := j.isLt
+    have h0 : c.getVert 0 = c.getVert c.length := by simp
+    rw [TauCeti.cycleGraph_adj_iff_val (by omega)]
+    refine ⟨fun hadj ↦ ?_, fun hcg ↦ ?_⟩
+    · obtain ⟨k, hk, hkij⟩ := c.mk_mem_edges_iff_exists.mp
+        (hcl.mem_edges (c.getVert_mem_support _) (c.getVert_mem_support _) hadj)
+      obtain ⟨l, hl, hkl, hl'⟩ : ∃ l < c.length,
+          c.getVert (k + 1) = c.getVert l ∧ (l = k + 1 ∨ l = 0 ∧ k + 1 = c.length) := by
+        rcases Nat.lt_or_ge (k + 1) c.length with h1 | h1
+        · exact ⟨k + 1, h1, rfl, .inl rfl⟩
+        · exact ⟨0, by omega, by rw [h0, show k + 1 = c.length by omega], .inr ⟨rfl, by omega⟩⟩
+      rw [hkl, Sym2.eq_iff] at hkij
+      have : k = i ∧ l = j ∨ k = j ∧ l = i :=
+        hkij.imp (fun h ↦ ⟨hc.getVert_injOn' hk hi h.1, hc.getVert_injOn' hl hj h.2⟩)
+          (fun h ↦ ⟨hc.getVert_injOn' hk hj h.1, hc.getVert_injOn' hl hi h.2⟩)
+      omega
+    · rcases hcg with h | h | ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · rw [h]; exact c.adj_getVert_succ (by omega)
+      · rw [h]; exact (c.adj_getVert_succ (by omega)).symm
+      · simpa [h1, h2] using (c.adj_getVert_succ (i := j.val) (by omega)).symm
+      · simpa [h1, h2] using c.adj_getVert_succ (i := i.val) (by omega)
+  ⟨⟨fun i ↦ c.getVert i.val, hinj⟩, hmap _ _⟩
 
 /-- A simple graph `G` is `$k$-chordal` if and only if it has no induced `cycleGraph m` for any
 `m > k` (with `3 ≤ m`). -/
@@ -241,7 +177,7 @@ theorem isKChordal_iff_forall_isEmpty_cycleGraph_embedding {G : SimpleGraph V} {
     have hc : ((cycleGraph.cycle d).map f.toHom).IsCycle :=
       cycleGraph.isCycle_cycle.map f.injective
     have hlen : k < ((cycleGraph.cycle d).map f.toHom).length := by simpa using hkm
-    exact hG hc hlen ((embedding_isChordless_map_iff f).2 (cycleGraph_cycle_isChordless' d))
+    exact hG hc hlen (cycleGraph.isEulerian_cycle.isChordless.map f)
   · exact (h c.length hlen hc.three_le_length).false (embeddingCycleGraphOfIsChordless' hc hcl)
 
 /-- Equivalent formulation using `SimpleGraph.HasInducedCycle`: `IsKChordal G k` iff no `m > k`
@@ -281,7 +217,7 @@ private lemma not_isChordless_sum_inl' {k : ℕ} (hG : IsKChordal G k) {u : V}
     have h1 : (cS.map (Embedding.induce S).toHom).length = c.length := congrArg Walk.length hmap
     rw [Walk.length_map] at h1; omega
   have hcl' : (cS.map (Embedding.induce S).toHom).IsChordless := by rwa [hmap]
-  have hclS : cS.IsChordless := (embedding_isChordless_map_iff (Embedding.induce S)).1 hcl'
+  have hclS : cS.IsChordless := Walk.isChordless_map_iff.mp hcl'
   have hS : IsKChordal ((G ⊕g H).induce S) k :=
     (Iso.isKChordal_iff Embedding.sumInl.isoInduceRange).1 hG
   exact hS hcS hlenS hclS
@@ -293,8 +229,7 @@ theorem IsKChordal.sum {k : ℕ} (hG : IsKChordal G k) (hH : IsKChordal H k) :
   · exact not_isChordless_sum_inl' hG hc hlen hcl
   · have hc' : (c.map Iso.sumComm.toHom).IsCycle := hc.map Iso.sumComm.injective
     have hlen' : k < (c.map Iso.sumComm.toHom).length := by simpa using hlen
-    have hcl' : (c.map Iso.sumComm.toHom).IsChordless :=
-      (embedding_isChordless_map_iff Iso.sumComm.toEmbedding).2 hcl
+    have hcl' : (c.map Iso.sumComm.toHom).IsChordless := hcl.map Iso.sumComm.toEmbedding
     exact not_isChordless_sum_inl' hH hc' hlen' hcl'
 
 end DefinitionsAndHereditary
@@ -316,14 +251,14 @@ private lemma exists_walk_in_fiber_union {G : SimpleGraph V} {s : Setoid V}
     obtain ⟨q⟩ := (hs x).preconnected ⟨u, hsux⟩ ⟨x, hsxx⟩
     refine ⟨q.map (Embedding.induce {w | s.r w x}).toHom, fun z hz ↦ ?_⟩
     obtain ⟨w, -, rfl⟩ := List.mem_map.mp (Walk.support_map _ q ▸ hz)
-    exact (Quotient.sound w.2).trans hx
+    exact (Quotient.sound w.property).trans hx
   have hyy' : ∃ p₂ : G.Walk y v, ∀ z ∈ p₂.support, Quotient.mk s z = b := by
     have hsy : y ∈ {w | s.r w y} := s.refl y
     have hsv : v ∈ {w | s.r w y} := Quotient.eq.mp (hv.trans hy.symm)
     obtain ⟨q⟩ := (hs y).preconnected ⟨y, hsy⟩ ⟨v, hsv⟩
     refine ⟨q.map (Embedding.induce {w | s.r w y}).toHom, fun z hz ↦ ?_⟩
     obtain ⟨w, -, rfl⟩ := List.mem_map.mp (Walk.support_map _ q ▸ hz)
-    exact (Quotient.sound w.2).trans hy
+    exact (Quotient.sound w.property).trans hy
   obtain ⟨p₁, hp₁⟩ := hux'
   obtain ⟨p₂, hp₂⟩ := hyy'
   refine ⟨p₁.append (.cons hxy p₂), fun z hz ↦ ?_⟩
@@ -471,7 +406,7 @@ private lemma fin_add_two_ne_add_one {m : ℕ} [NeZero m] (hm : 3 ≤ m) (i : Fi
 private lemma cycleGraph_not_adj_add_two {m : ℕ} [NeZero m] (hm : 4 ≤ m) (i : Fin m) :
     ¬ (cycleGraph m).Adj i (i + 2) := by
   intro hadj
-  rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj (by omega) hadj with h1 | h2
+  rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with h1 | h2
   · exact fin_add_two_ne_add_one (by omega) i h1
   · have h3 : Fin.ofNat m (i.val + 3) = Fin.ofNat m i.val := by
       rw [← fin_add_ofNat, fin_ofNat_val_eq]
@@ -481,7 +416,7 @@ private lemma cycleGraph_not_adj_add_two {m : ℕ} [NeZero m] (hm : 4 ≤ m) (i 
 private lemma cycleGraph_not_adj_add_three_of_five_le {m : ℕ} [NeZero m] (hm : 5 ≤ m) (i : Fin m) :
     ¬ (cycleGraph m).Adj i (i + 3) := by
   intro hadj
-  rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj (by omega) hadj with h1 | h2
+  rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with h1 | h2
   · have h2' : (i + 1) + 2 = i + 1 := (fin_add_one_add_two i).trans h1
     exact fin_add_two_ne_self (by omega) (i + 1) h2'
   · have h4 : Fin.ofNat m (i.val + 4) = Fin.ofNat m i.val := by
@@ -520,7 +455,7 @@ theorem IsConnectedSetoid.isKChordal_quotientGraph {G : SimpleGraph V} {s : Seto
   have hm4 : 4 ≤ m := by omega
   let _ : NeZero m := ⟨by omega⟩
   have hAdj : ∀ i : Fin m, (G.quotientGraph s).Adj (f i) (f (i + 1)) := fun i ↦
-    f.map_adj_iff.mpr (cycleGraph_adj_add_one (by omega) i)
+    f.map_adj_iff.mpr (TauCeti.cycleGraph_adj_add_one (by omega) i)
   have hex0 : ∃ n, ∃ sc : QuotientCycleModel G s f, sc.totalLen = n := by
     let u₀ : Fin m → V := fun i ↦ (f i).out
     have hu₀ : ∀ i, Quotient.mk s (u₀ i) = f i := fun i ↦ Quotient.out_eq (f i)
@@ -1134,7 +1069,7 @@ theorem IsConnectedSetoid.isKChordal_quotientGraph {G : SimpleGraph V} {s : Seto
   have hnot_adj : ∀ x y : Fin m, (x = i ∨ x = i + 1) → (y = j ∨ y = j + 1) →
       ¬ (cycleGraph m).Adj x y := by
     intro x y hx hy hcg
-    rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj (by omega) hcg with h1 | h2
+    rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hcg with h1 | h2
     · rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
       · exact hji1 h1
       · exact hij (add_right_cancel h1)
@@ -1269,10 +1204,10 @@ theorem IsTransitive.not_hasInducedCycle_odd_of_isOriented {D : Digraph V}
       (D.Adj (f (i + 1)) (f (i + 2)) ↔ ¬ D.Adj (f i) (f (i + 1))) := by
     intro i
     have h01 : D.toSimpleGraphInclusive.Adj (f i) (f (i + 1)) :=
-      f.map_adj_iff.mpr (PaperLib.SimpleGraph.cycleGraph_adj_add_one (by omega) i)
+      f.map_adj_iff.mpr (TauCeti.cycleGraph_adj_add_one (by omega) i)
     have h12 : D.toSimpleGraphInclusive.Adj (f (i + 1)) (f (i + 2)) := by
       rw [← PaperLib.SimpleGraph.fin_add_one_add_one]
-      exact f.map_adj_iff.mpr (PaperLib.SimpleGraph.cycleGraph_adj_add_one (by omega) (i + 1))
+      exact f.map_adj_iff.mpr (TauCeti.cycleGraph_adj_add_one (by omega) (i + 1))
     have hn02 : ¬ D.toSimpleGraphInclusive.Adj (f i) (f (i + 2)) :=
       mt f.map_adj_iff.mp (PaperLib.SimpleGraph.cycleGraph_not_adj_add_two (by omega) i)
     have hp3 := hD.adj_iff_of_p3 h01 h12 hn02

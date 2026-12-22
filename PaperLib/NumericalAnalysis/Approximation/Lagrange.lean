@@ -34,6 +34,11 @@ Lagrange interpolation in the uniform norm on compact real intervals `Set.Icc a 
   nodes in `Set.Icc a b`.
 * `Lagrange.norm_sub_nodalProjector_le`: Lebesgue quasi-optimality estimate
   `‖f - L_n f‖ ≤ (1 + Λ_n) E_n(f)`.
+
+## References
+
+* Lloyd N. Trefethen, *Spectacularly large expansion coefficients in M\"untz's theorem*,
+  arXiv:2208.04176 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,14 +50,14 @@ namespace Polynomial
 /-- The degree-`n` best uniform polynomial approximation error of `f : C(Set.Icc a b, ℝ)`,
 defined as the infimum of `‖f - p|_{[a,b]}‖` over `p ∈ Polynomial.degreeLE ℝ n`. -/
 noncomputable def bestUniformError (a b : ℝ) (n : ℕ) (f : C(Set.Icc a b, ℝ)) : ℝ :=
-  sInf (Set.range fun p : Polynomial.degreeLE ℝ n ↦ ‖f - p.1.toContinuousMapOn (Set.Icc a b)‖)
+  sInf (Set.range fun p : Polynomial.degreeLE ℝ n ↦ ‖f - p.val.toContinuousMapOn (Set.Icc a b)‖)
 
 /-- Definitional unfolding of `Polynomial.bestUniformError` as an infimum over
 `Polynomial.degreeLE ℝ n`. -/
 theorem bestUniformError_def (a b : ℝ) (n : ℕ) (f : C(Set.Icc a b, ℝ)) :
     bestUniformError a b n f =
       sInf (Set.range fun p : Polynomial.degreeLE ℝ n ↦
-        ‖f - p.1.toContinuousMapOn (Set.Icc a b)‖) := by
+        ‖f - p.val.toContinuousMapOn (Set.Icc a b)‖) := by
   rfl
 
 /-- The best uniform polynomial approximation error is nonnegative. -/
@@ -99,27 +104,27 @@ theorem exists_bestUniformApproximant (a b : ℝ) (n : ℕ) (f : C(Set.Icc a b, 
   let K : Set V := Metric.closedBall 0 (2 * ‖f‖)
   have hK_compact : IsCompact K := isCompact_closedBall 0 (2 * ‖f‖)
   have hK_ne : K.Nonempty := ⟨0, Metric.mem_closedBall_self (by positivity)⟩
-  have hcont : ContinuousOn (fun v : V ↦ ‖f - v.1‖) K := by fun_prop
+  have hcont : ContinuousOn (fun v : V ↦ ‖f - v.val‖) K := by fun_prop
   obtain ⟨v₀, -, hv₀_min⟩ := hK_compact.exists_isMinOn hK_ne hcont
-  have hv₀_le_norm : ‖f - v₀.1‖ ≤ ‖f‖ := by
+  have hv₀_le_norm : ‖f - v₀.val‖ ≤ ‖f‖ := by
     have h0K : (0 : V) ∈ K := Metric.mem_closedBall_self (by positivity)
     simpa using hv₀_min h0K
-  have hv₀_all : ∀ v : V, ‖f - v₀.1‖ ≤ ‖f - v.1‖ := by
+  have hv₀_all : ∀ v : V, ‖f - v₀.val‖ ≤ ‖f - v.val‖ := by
     intro v
     by_cases hv : v ∈ K
     · exact hv₀_min hv
-    · have hv_gt : 2 * ‖f‖ < ‖v.1‖ := by
+    · have hv_gt : 2 * ‖f‖ < ‖v.val‖ := by
         simpa [K, Metric.mem_closedBall, dist_zero_right] using hv
-      have htri : ‖v.1‖ - ‖f‖ ≤ ‖f - v.1‖ := by
+      have htri : ‖v.val‖ - ‖f‖ ≤ ‖f - v.val‖ := by
         rw [norm_sub_rev]
-        exact norm_sub_norm_le v.1 f
+        exact norm_sub_norm_le v.val f
       linarith
-  obtain ⟨p, hp, hpv⟩ := Submodule.mem_map.mp v₀.2
+  obtain ⟨p, hp, hpv⟩ := Submodule.mem_map.mp v₀.property
   refine ⟨p, hp, le_antisymm ?_ (bestUniformError_le_of_mem_degreeLE f hp)⟩
   refine le_csInf (Set.range_nonempty _) ?_
   rintro _ ⟨q, rfl⟩
-  have hqV : φ q.1 ∈ V := Submodule.mem_map_of_mem q.2
-  have hle := hv₀_all ⟨φ q.1, hqV⟩
+  have hqV : φ q.val ∈ V := Submodule.mem_map_of_mem q.property
+  have hle := hv₀_all ⟨φ q.val, hqV⟩
   simpa [φ, ← hpv] using hle
 
 /-- Subadditivity of the best uniform polynomial approximation error. -/
@@ -145,7 +150,7 @@ theorem bestUniformError_anti (a b : ℝ) {m n : ℕ} (hmn : m ≤ n) (f : C(Set
   refine le_csInf (Set.range_nonempty _) ?_
   rintro _ ⟨p, rfl⟩
   exact bestUniformError_le_of_mem_degreeLE f
-    (Polynomial.degreeLE_mono (Nat.cast_le.mpr hmn) p.2)
+    (Polynomial.degreeLE_mono (Nat.cast_le.mpr hmn) p.property)
 
 /-- The degree-`n` best uniform error of `f` vanishes if and only if `f` agrees on `Set.Icc a b`
 with a polynomial of degree at most `n`. -/
@@ -168,9 +173,9 @@ theorem bestUniformError_Icc_X_zero :
   refine le_antisymm ?_ ?_
   · refine (bestUniformError_le_norm (-1) 1 0 f).trans ?_
     refine (ContinuousMap.norm_le f zero_le_one).mpr fun t ↦ ?_
-    have hft : f t = t.1 := by simp [f]
+    have hft : f t = t.val := by simp [f]
     rw [hft, Real.norm_eq_abs]
-    exact abs_le.mpr t.2
+    exact abs_le.mpr t.property
   · obtain ⟨p, hp, hp_err⟩ := exists_bestUniformApproximant (-1) 1 0 f
     let c : ℝ := p.coeff 0
     have hp_eq : p = Polynomial.C c :=
@@ -234,7 +239,7 @@ polynomials. -/
 theorem nodalProjector_apply (a b : ℝ) {n : ℕ} (x : Fin (n + 1) → ℝ)
     (hx : ∀ j, x j ∈ Set.Icc a b) (f : C(Set.Icc a b, ℝ)) (t : Set.Icc a b) :
     nodalProjector a b x hx f t =
-      ∑ j : Fin (n + 1), f ⟨x j, hx j⟩ * (Lagrange.basis Finset.univ x j).eval t.1 := by
+      ∑ j : Fin (n + 1), f ⟨x j, hx j⟩ * (Lagrange.basis Finset.univ x j).eval t.val := by
   simp [nodalProjector_def, Lagrange.interpolate_apply, Polynomial.eval_finsetSum]
 
 /-- For pairwise distinct nodes `x`, `Lagrange.nodalProjector` interpolates `f` at every node
@@ -277,19 +282,19 @@ theorem nodalProjector_comp_self {a b : ℝ} {n : ℕ} {x : Fin (n + 1) → ℝ}
 `x : Fin (n + 1) → ℝ`. -/
 noncomputable def lebesgueFunction (a b : ℝ) {n : ℕ} (x : Fin (n + 1) → ℝ) :
     C(Set.Icc a b, ℝ) :=
-  ⟨fun t ↦ ∑ j : Fin (n + 1), |(Lagrange.basis Finset.univ x j).eval t.1|, by fun_prop⟩
+  ⟨fun t ↦ ∑ j : Fin (n + 1), |(Lagrange.basis Finset.univ x j).eval t.val|, by fun_prop⟩
 
 /-- Definitional unfolding of `Lagrange.lebesgueFunction`. -/
 theorem lebesgueFunction_def (a b : ℝ) {n : ℕ} (x : Fin (n + 1) → ℝ) :
     lebesgueFunction a b x =
-      ⟨fun t ↦ ∑ j : Fin (n + 1), |(Lagrange.basis Finset.univ x j).eval t.1|, by fun_prop⟩ := by
+      ⟨fun t ↦ ∑ j : Fin (n + 1), |(Lagrange.basis Finset.univ x j).eval t.val|, by fun_prop⟩ := by
   rfl
 
 /-- Pointwise evaluation of `Lagrange.lebesgueFunction`. -/
 @[simp, grind =]
 theorem lebesgueFunction_apply (a b : ℝ) {n : ℕ} (x : Fin (n + 1) → ℝ) (t : Set.Icc a b) :
     lebesgueFunction a b x t =
-      ∑ j : Fin (n + 1), |(Lagrange.basis Finset.univ x j).eval t.1| := by
+      ∑ j : Fin (n + 1), |(Lagrange.basis Finset.univ x j).eval t.val| := by
   rfl
 
 /-- The Lebesgue constant `Λ_n = ‖Lagrange.lebesgueFunction a b x‖` of nodes `x` on
@@ -313,12 +318,12 @@ theorem one_le_lebesgueConstant {a b : ℝ} {n : ℕ} {x : Fin (n + 1) → ℝ}
     (hx : ∀ j, x j ∈ Set.Icc a b) (hinj : Function.Injective x) :
     1 ≤ lebesgueConstant a b x := by
   let t₀ : Set.Icc a b := ⟨x 0, hx 0⟩
-  have hsum : ∑ j : Fin (n + 1), (Lagrange.basis Finset.univ x j).eval t₀.1 = 1 := by
+  have hsum : ∑ j : Fin (n + 1), (Lagrange.basis Finset.univ x j).eval t₀.val = 1 := by
     rw [← Polynomial.eval_finsetSum, Lagrange.sum_basis hinj.injOn Finset.univ_nonempty,
       Polynomial.eval_one]
   calc (1 : ℝ)
-      = |∑ j : Fin (n + 1), (Lagrange.basis Finset.univ x j).eval t₀.1| := by simp [hsum]
-    _ ≤ ∑ j : Fin (n + 1), |(Lagrange.basis Finset.univ x j).eval t₀.1| :=
+      = |∑ j : Fin (n + 1), (Lagrange.basis Finset.univ x j).eval t₀.val| := by simp [hsum]
+    _ ≤ ∑ j : Fin (n + 1), |(Lagrange.basis Finset.univ x j).eval t₀.val| :=
         Finset.abs_sum_le_sum_abs _ _
     _ = lebesgueFunction a b x t₀ := (lebesgueFunction_apply a b x t₀).symm
     _ ≤ |lebesgueFunction a b x t₀| := le_abs_self _
@@ -337,13 +342,13 @@ theorem norm_nodalProjector_eq_lebesgueConstant {a b : ℝ} {n : ℕ} {x : Fin (
     refine (ContinuousMap.norm_le _
       (mul_nonneg (lebesgueConstant_nonneg a b x) (norm_nonneg f))).mpr fun t ↦ ?_
     calc ‖nodalProjector a b x hx f t‖
-        = |∑ j : Fin (n + 1), f ⟨x j, hx j⟩ * (Lagrange.basis Finset.univ x j).eval t.1| := by
+        = |∑ j : Fin (n + 1), f ⟨x j, hx j⟩ * (Lagrange.basis Finset.univ x j).eval t.val| := by
             rw [nodalProjector_apply, Real.norm_eq_abs]
-      _ ≤ ∑ j : Fin (n + 1), |f ⟨x j, hx j⟩ * (Lagrange.basis Finset.univ x j).eval t.1| :=
+      _ ≤ ∑ j : Fin (n + 1), |f ⟨x j, hx j⟩ * (Lagrange.basis Finset.univ x j).eval t.val| :=
           Finset.abs_sum_le_sum_abs _ _
-      _ = ∑ j : Fin (n + 1), |f ⟨x j, hx j⟩| * |(Lagrange.basis Finset.univ x j).eval t.1| := by
+      _ = ∑ j : Fin (n + 1), |f ⟨x j, hx j⟩| * |(Lagrange.basis Finset.univ x j).eval t.val| := by
           simp_rw [abs_mul]
-      _ ≤ ∑ j : Fin (n + 1), ‖f‖ * |(Lagrange.basis Finset.univ x j).eval t.1| := by
+      _ ≤ ∑ j : Fin (n + 1), ‖f‖ * |(Lagrange.basis Finset.univ x j).eval t.val| := by
           gcongr with j
           simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm f ⟨x j, hx j⟩
       _ = ‖f‖ * lebesgueFunction a b x t := by
@@ -373,7 +378,7 @@ theorem norm_nodalProjector_eq_lebesgueConstant {a b : ℝ} {n : ℕ} {x : Fin (
     have he : Topology.IsClosedEmbedding e :=
       continuous_of_discreteTopology.isClosedEmbedding he_inj
     let f₀ : C(Fin (n + 1), ℝ) :=
-      ⟨fun j ↦ if 0 ≤ (Lagrange.basis Finset.univ x j).eval tStar.1 then 1 else -1,
+      ⟨fun j ↦ if 0 ≤ (Lagrange.basis Finset.univ x j).eval tStar.val then 1 else -1,
         continuous_of_discreteTopology⟩
     have hf₀ : ∀ j, f₀ j ∈ Set.Icc (-1 : ℝ) 1 := by
       intro j
@@ -387,9 +392,9 @@ theorem norm_nodalProjector_eq_lebesgueConstant {a b : ℝ} {n : ℕ} {x : Fin (
       exact hg_mem y
     calc lebesgueConstant a b x
         = lebesgueFunction a b x tStar := htStar
-      _ = ∑ j : Fin (n + 1), |(Lagrange.basis Finset.univ x j).eval tStar.1| :=
+      _ = ∑ j : Fin (n + 1), |(Lagrange.basis Finset.univ x j).eval tStar.val| :=
           lebesgueFunction_apply a b x tStar
-      _ = ∑ j : Fin (n + 1), g ⟨x j, hx j⟩ * (Lagrange.basis Finset.univ x j).eval tStar.1 := by
+      _ = ∑ j : Fin (n + 1), g ⟨x j, hx j⟩ * (Lagrange.basis Finset.univ x j).eval tStar.val := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           have hgj : g ⟨x j, hx j⟩ = f₀ j := congr_fun hg_ext j
           rw [hgj]
@@ -440,27 +445,27 @@ theorem lebesgueConstant_Icc_endpoints :
   rw [lebesgueConstant_def]
   refine (ContinuousMap.norm_le _ zero_le_one).mpr fun t ↦ ?_
   have huniv : (Finset.univ : Finset (Fin 2)) = {0, 1} := by decide
-  have hnonneg : ∀ j : Fin 2, 0 ≤ (Lagrange.basis Finset.univ x j).eval t.1 := fun j ↦ by
+  have hnonneg : ∀ j : Fin 2, 0 ≤ (Lagrange.basis Finset.univ x j).eval t.val := fun j ↦ by
     fin_cases j
-    · change 0 ≤ (Lagrange.basis Finset.univ x 0).eval t.1
+    · change 0 ≤ (Lagrange.basis Finset.univ x 0).eval t.val
       rw [huniv, Lagrange.basis_pair_left (by decide : (0 : Fin 2) ≠ 1), Lagrange.basisDivisor]
       simp only [x, Matrix.cons_val_zero, Matrix.cons_val_one, Polynomial.eval_mul,
         Polynomial.eval_C, Polynomial.eval_sub, Polynomial.eval_X]
-      have ht2 : t.1 ≤ 1 := t.2.2
+      have ht2 : t.val ≤ 1 := t.property.2
       nlinarith
-    · change 0 ≤ (Lagrange.basis Finset.univ x 1).eval t.1
+    · change 0 ≤ (Lagrange.basis Finset.univ x 1).eval t.val
       rw [huniv, Lagrange.basis_pair_right (by decide : (0 : Fin 2) ≠ 1), Lagrange.basisDivisor]
       simp only [x, Matrix.cons_val_zero, Matrix.cons_val_one, Polynomial.eval_mul,
         Polynomial.eval_C, Polynomial.eval_sub, Polynomial.eval_X]
-      have ht1 : -1 ≤ t.1 := t.2.1
+      have ht1 : -1 ≤ t.val := t.property.1
       nlinarith
-  have hsum : ∑ j : Fin 2, (Lagrange.basis Finset.univ x j).eval t.1 = 1 := by
+  have hsum : ∑ j : Fin 2, (Lagrange.basis Finset.univ x j).eval t.val = 1 := by
     rw [← Polynomial.eval_finsetSum, Lagrange.sum_basis hinj.injOn Finset.univ_nonempty,
       Polynomial.eval_one]
   rw [lebesgueFunction_apply, Real.norm_eq_abs]
-  have habs_eq : ∑ j : Fin 2, |(Lagrange.basis Finset.univ x j).eval t.1| = 1 := by
-    calc ∑ j : Fin 2, |(Lagrange.basis Finset.univ x j).eval t.1|
-        = ∑ j : Fin 2, (Lagrange.basis Finset.univ x j).eval t.1 :=
+  have habs_eq : ∑ j : Fin 2, |(Lagrange.basis Finset.univ x j).eval t.val| = 1 := by
+    calc ∑ j : Fin 2, |(Lagrange.basis Finset.univ x j).eval t.val|
+        = ∑ j : Fin 2, (Lagrange.basis Finset.univ x j).eval t.val :=
             Finset.sum_congr rfl fun j _ ↦ abs_of_nonneg (hnonneg j)
       _ = 1 := hsum
   rw [habs_eq, abs_one]

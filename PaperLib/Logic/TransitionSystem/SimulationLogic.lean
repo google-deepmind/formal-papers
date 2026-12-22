@@ -169,9 +169,10 @@ theorem isSimulation_simPreorder (T₁ : A → SetRel P₁ P₁) (T₂ : A → S
   by_contra hnone
   push Not at hnone
   have hsep : ∀ q' : {q' : P₂ // (p₂, q') ∈ T₂ a},
-      ∃ φ : SimFormula.{max w₁ w₂, v} A, φ.Satisfies T₁ p₁' ∧ ¬ φ.Satisfies T₂ q'.1 := by
+      ∃ φ : SimFormula.{max w₁ w₂, v} A, φ.Satisfies T₁ p₁' ∧ ¬ φ.Satisfies T₂ q'.val := by
     intro q'
-    have hnot : ¬ SimPreorder.{max w₁ w₂, v} T₁ p₁' T₂ q'.1 := fun hq ↦ hnone q'.1 q'.2 hq
+    have hnot : ¬ SimPreorder.{max w₁ w₂, v} T₁ p₁' T₂ q'.val :=
+      fun hq ↦ hnone q'.val q'.property hq
     simp only [simPreorder_iff] at hnot
     push Not at hnot
     exact hnot
@@ -499,9 +500,9 @@ theorem _root_.SetRel.IsFinitary.isSimulation_finSimPreorder {T₁ : A → SetRe
   by_contra hnone
   push Not at hnone
   have hsep : ∀ q' : (T₂ a).succ p₂,
-      ∃ φ : FinSimFormula A, φ.Satisfies T₁ p₁' ∧ ¬ φ.Satisfies T₂ q'.1 := by
+      ∃ φ : FinSimFormula A, φ.Satisfies T₁ p₁' ∧ ¬ φ.Satisfies T₂ q'.val := by
     intro q'
-    have hnot : ¬ FinSimPreorder T₁ p₁' T₂ q'.1 := fun hq ↦ hnone q'.1 q'.2 hq
+    have hnot : ¬ FinSimPreorder T₁ p₁' T₂ q'.val := fun hq ↦ hnone q'.val q'.property hq
     simp only [finSimPreorder_iff] at hnot
     push Not at hnot
     exact hnot

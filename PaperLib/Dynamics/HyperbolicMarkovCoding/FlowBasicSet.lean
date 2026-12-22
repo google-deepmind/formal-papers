@@ -130,7 +130,7 @@ private lemma partitionEntropy_dynamicalRefinement_of_ae_eq_id {X : Type*} [Meas
   classical
   let S : Set X := {x : X | ∀ j < n, f^[j] x = x}
   have hS : ∀ᵐ x ∂μ, x ∈ S :=
-    (eventually_all.mpr fun j : Fin n ↦ iterate_ae_eq_id hae j.1).mono fun _ hx j hj ↦
+    (eventually_all.mpr fun j : Fin n ↦ iterate_ae_eq_id hae j.val).mono fun _ hx j hj ↦
       hx ⟨j, hj⟩
   have hmeas_zero : ∀ E : Set X, E ∩ S = ∅ → Real.negMulLog (μ.real E) = 0 :=
     fun E hE ↦ by
@@ -144,7 +144,7 @@ private lemma partitionEntropy_dynamicalRefinement_of_ae_eq_id {X : Type*} [Meas
     rintro A hAP ⟨x, hxA, hxS⟩
     obtain ⟨B, hBQ, hxB⟩ := Set.mem_iUnion₂.mp (hsupQ.symm ▸ Set.mem_univ x)
     obtain ⟨A', hA'P, hEq⟩ :=
-      (hQ_class B hBQ).resolve_left (Set.nonempty_iff_ne_empty.mp ⟨x, hxB, hxS⟩)
+      (hQ_class B hBQ).resolve_left (Set.ne_empty_iff_nonempty.mpr ⟨x, hxB, hxS⟩)
     have hA'eq : A' = A := by
       by_contra hne
       exact Set.disjoint_left.mp (P.disjoint hA'P hAP hne)
@@ -163,7 +163,7 @@ private lemma partitionEntropy_dynamicalRefinement_of_ae_eq_id {X : Type*} [Meas
     ?_ ?_ ?_ ?_ ?_
   · intro B hB; rcases Finset.mem_filter.mp hB with ⟨hBQ, hBne⟩
     have hex : ∃ A ∈ P.parts, B ∩ S = A ∩ S :=
-      (hQ_class B hBQ).resolve_left (Set.nonempty_iff_ne_empty.mp hBne)
+      (hQ_class B hBQ).resolve_left (Set.ne_empty_iff_nonempty.mpr hBne)
     simp only [hex, ↓reduceDIte]
     rcases Classical.choose_spec hex with ⟨hAP, hEq⟩
     exact Finset.mem_filter.mpr ⟨hAP, hEq ▸ hBne⟩
@@ -174,7 +174,7 @@ private lemma partitionEntropy_dynamicalRefinement_of_ae_eq_id {X : Type*} [Meas
     exact Finset.mem_filter.mpr ⟨hBQ, hEq.symm ▸ hAne⟩
   · intro B hB; rcases Finset.mem_filter.mp hB with ⟨hBQ, ⟨x, hxB, hxS⟩⟩
     have hex₁ : ∃ A ∈ P.parts, B ∩ S = A ∩ S :=
-      (hQ_class B hBQ).resolve_left (Set.nonempty_iff_ne_empty.mp ⟨x, hxB, hxS⟩)
+      (hQ_class B hBQ).resolve_left (Set.ne_empty_iff_nonempty.mpr ⟨x, hxB, hxS⟩)
     rw [dite_eq_left_of_eq_true (eq_true hex₁)]
     set A := Classical.choose hex₁; rcases Classical.choose_spec hex₁ with ⟨_, hEq₁⟩
     have hex₂ : ∃ B' ∈ Q.parts, B' ∩ S = A ∩ S := ⟨B, hBQ, hEq₁⟩
@@ -195,7 +195,7 @@ private lemma partitionEntropy_dynamicalRefinement_of_ae_eq_id {X : Type*} [Meas
     by_contra hne; exact Set.disjoint_left.mp (P.disjoint hA''P hAP hne) hxA'' hxA
   · intro B hB; rcases Finset.mem_filter.mp hB with ⟨hBQ, hBne⟩
     have hex : ∃ A ∈ P.parts, B ∩ S = A ∩ S :=
-      (hQ_class B hBQ).resolve_left (Set.nonempty_iff_ne_empty.mp hBne)
+      (hQ_class B hBQ).resolve_left (Set.ne_empty_iff_nonempty.mpr hBne)
     simp only [hex, ↓reduceDIte]
     set A := Classical.choose hex; rcases Classical.choose_spec hex with ⟨_, hEq⟩
     rw [← measureReal_inter_of_ae_mem hS B, hEq, measureReal_inter_of_ae_mem hS A]

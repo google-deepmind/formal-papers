@@ -55,6 +55,11 @@ counterexamples:
   `Finset.exists_infinite_isUniformMono_zero`,
   `Finset.not_exists_infinite_subset_of_finite`: palette-finiteness and ground-set-infinitude
   sharpness witnesses.
+
+## References
+
+* Melvyn B. Nathanson, *Multiplicative representations of integers and Ramsey's theorem*,
+  arXiv:2011.13513 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -212,30 +217,30 @@ theorem exists_infinite_isUniformMono {V κ : Type*} [Finite κ] [Nonempty κ] (
   | succ k ih =>
     classical
     obtain ⟨i₀⟩ := ‹Nonempty κ›
-    let vOf : {Z : Set V // Z ⊆ X ∧ Z.Infinite} → V := fun U ↦ U.2.2.nonempty.some
-    have hvOf_mem : ∀ U : {Z : Set V // Z ⊆ X ∧ Z.Infinite}, vOf U ∈ U.1 :=
-      fun U ↦ U.2.2.nonempty.some_mem
+    let vOf : {Z : Set V // Z ⊆ X ∧ Z.Infinite} → V := fun U ↦ U.property.2.nonempty.some
+    have hvOf_mem : ∀ U : {Z : Set V // Z ⊆ X ∧ Z.Infinite}, vOf U ∈ U.val :=
+      fun U ↦ U.property.2.nonempty.some_mem
     let cOf : ∀ U : {Z : Set V // Z ⊆ X ∧ Z.Infinite}, {d : Finset V // d.card = k} → κ :=
       fun U d ↦
-        if hd : vOf U ∈ d.1 then i₀
-        else c ⟨insert (vOf U) d.1, by rw [card_insert_of_notMem hd, d.2]⟩
+        if hd : vOf U ∈ d.val then i₀
+        else c ⟨insert (vOf U) d.val, by rw [card_insert_of_notMem hd, d.property]⟩
     have hStep : ∀ U : {Z : Set V // Z ⊆ X ∧ Z.Infinite},
-        ∃ (W : Set V) (j : κ), W ⊆ U.1 \ {vOf U} ∧ W.Infinite ∧
+        ∃ (W : Set V) (j : κ), W ⊆ U.val \ {vOf U} ∧ W.Infinite ∧
           ∀ S : Finset V, (S : Set V) ⊆ W → IsUniformMono k (cOf U) j S :=
-      fun U ↦ ih (U.2.2.sdiff (Set.finite_singleton (vOf U))) (cOf U)
+      fun U ↦ ih (U.property.2.sdiff (Set.finite_singleton (vOf U))) (cOf U)
     let nextU : {Z : Set V // Z ⊆ X ∧ Z.Infinite} → {Z : Set V // Z ⊆ X ∧ Z.Infinite} :=
       fun U ↦ ⟨(hStep U).choose,
-        ((hStep U).choose_spec.choose_spec.1.trans Set.sdiff_subset).trans U.2.1,
+        ((hStep U).choose_spec.choose_spec.1.trans Set.sdiff_subset).trans U.property.1,
         (hStep U).choose_spec.choose_spec.2.1⟩
     let seq : ℕ → {Z : Set V // Z ⊆ X ∧ Z.Infinite} :=
       Nat.rec ⟨X, Set.Subset.rfl, hX⟩ (fun _ U ↦ nextU U)
     let x : ℕ → V := fun m ↦ vOf (seq m)
     let col : ℕ → κ := fun m ↦ (hStep (seq m)).choose_spec.choose
-    have hseq_succ_sub : ∀ m : ℕ, (seq (m + 1)).1 ⊆ (seq m).1 \ {x m} :=
+    have hseq_succ_sub : ∀ m : ℕ, (seq (m + 1)).val ⊆ (seq m).val \ {x m} :=
       fun m ↦ (hStep (seq m)).choose_spec.choose_spec.1
-    have hseq_anti : Antitone (fun m ↦ (seq m).1) :=
+    have hseq_anti : Antitone (fun m ↦ (seq m).val) :=
       antitone_nat_of_succ_le fun m ↦ (hseq_succ_sub m).trans Set.sdiff_subset
-    have hx_mem_succ : ∀ {m n : ℕ}, m < n → x n ∈ (seq (m + 1)).1 :=
+    have hx_mem_succ : ∀ {m n : ℕ}, m < n → x n ∈ (seq (m + 1)).val :=
       fun hmn ↦ hseq_anti (Nat.succ_le_of_lt hmn) (hvOf_mem (seq _))
     have hx_ne : ∀ {m n : ℕ}, m < n → x m ≠ x n := by
       intro m n hmn h_eq
@@ -248,7 +253,7 @@ theorem exists_infinite_isUniformMono {V κ : Type*} [Finite κ] [Nonempty κ] (
       · rfl
       · exact (hx_ne hgt h_eq.symm).elim
     have hcol_insert : ∀ (m : ℕ) (d : Finset V) (hd : d.card = k),
-        (d : Set V) ⊆ (seq (m + 1)).1 → (hxm : x m ∉ d) →
+        (d : Set V) ⊆ (seq (m + 1)).val → (hxm : x m ∉ d) →
         c ⟨insert (x m) d, by rw [card_insert_of_notMem hxm, hd]⟩ = col m := by
       intro m d hd hd_sub hxm
       have hmono :=
@@ -258,10 +263,10 @@ theorem exists_infinite_isUniformMono {V κ : Type*} [Finite κ] [Nonempty κ] (
     have hM_inf : (col ⁻¹' {i_star}).Infinite := Set.infinite_coe_iff.mp hi_inf
     refine ⟨x '' (col ⁻¹' {i_star}), i_star, ?_, hM_inf.image hx_inj.injOn, ?_⟩
     · rintro _ ⟨m, -, rfl⟩
-      exact (seq m).2.1 (hvOf_mem (seq m))
+      exact (seq m).property.1 (hvOf_mem (seq m))
     · rw [forall_subset_isUniformMono_iff]
       intro e he heY
-      have hex_idx : ∀ v : e, ∃ m ∈ col ⁻¹' {i_star}, x m = v.1 := fun v ↦ heY.1 v.2
+      have hex_idx : ∀ v : e, ∃ m ∈ col ⁻¹' {i_star}, x m = v.val := fun v ↦ heY.1 v.property
       choose g hgM hgx using hex_idx
       let F : Finset ℕ := univ.image g
       have hF_img : F.image x = e := by
@@ -287,7 +292,7 @@ theorem exists_infinite_isUniformMono {V κ : Type*} [Finite κ] [Nonempty κ] (
         have h1 := card_erase_add_one hm₀_mem
         omega
       have hd_card : d.card = k := (card_image_of_injective F' hx_inj).trans hF'_card
-      have hd_sub : (d : Set V) ⊆ (seq (m₀ + 1)).1 := by
+      have hd_sub : (d : Set V) ⊆ (seq (m₀ + 1)).val := by
         intro u hu
         obtain ⟨n, hnF', rfl⟩ := mem_image.mp hu
         obtain ⟨hne, hnF⟩ := mem_erase.mp hnF'
@@ -322,7 +327,7 @@ theorem exists_infinite_kSubsets_subset {V κ : Type*} [Finite κ] {X : Set V}
   obtain ⟨e₀, he₀⟩ := nonempty_kSubsets hX k
   obtain ⟨j₀, -⟩ := Set.mem_iUnion.mp (hC he₀)
   let c : {e : Finset V // e.card = k} → κ := fun e ↦
-    if he : e.1 ∈ kSubsets X k then (Set.mem_iUnion.mp (hC he)).choose else j₀
+    if he : e.val ∈ kSubsets X k then (Set.mem_iUnion.mp (hC he)).choose else j₀
   obtain ⟨Y, j, hYX, hYinf, hmono⟩ := @exists_infinite_isUniformMono V κ ‹_› ⟨j₀⟩ k X hX c
   refine ⟨Y, hYX, hYinf, j, fun e heY ↦ ?_⟩
   have heX : e ∈ kSubsets X k := kSubsets_mono hYX heY
@@ -361,14 +366,15 @@ theorem exists_antitone_infinite_kSubsets_subset {V : Type*} {κ : ℕ → Type*
   have h0 := exists_infinite_kSubsets_subset hX (C 0) (hC 0)
   let st0 : State 0 := ⟨h0.choose, h0.choose_spec⟩
   have hStep : ∀ (k : ℕ) (st : State k),
-      ∃ Y : Set V, Y ⊆ st.1 ∧ Y.Infinite ∧ ∃ j : κ (k + 1), kSubsets Y (k + 1) ⊆ C (k + 1) j :=
-    fun k st ↦ exists_infinite_kSubsets_subset st.2.2.1 (C (k + 1))
-      ((kSubsets_mono st.2.1).trans (hC (k + 1)))
+      ∃ Y : Set V, Y ⊆ st.val ∧ Y.Infinite ∧ ∃ j : κ (k + 1), kSubsets Y (k + 1) ⊆ C (k + 1) j :=
+    fun k st ↦ exists_infinite_kSubsets_subset st.property.2.1 (C (k + 1))
+      ((kSubsets_mono st.property.1).trans (hC (k + 1)))
   let nextSt : ∀ (k : ℕ), State k → State (k + 1) := fun k st ↦
-    ⟨(hStep k st).choose, (hStep k st).choose_spec.1.trans st.2.1, (hStep k st).choose_spec.2⟩
+    ⟨(hStep k st).choose, (hStep k st).choose_spec.1.trans st.property.1,
+        (hStep k st).choose_spec.2⟩
   let stSeq : ∀ k : ℕ, State k := Nat.rec st0 nextSt
-  refine ⟨fun k ↦ (stSeq k).1, fun k ↦ (stSeq k).2.2.2.choose, (stSeq 0).2.1, ?_,
-    fun k ↦ (stSeq k).2.2.1, fun k ↦ (stSeq k).2.2.2.choose_spec⟩
+  refine ⟨fun k ↦ (stSeq k).val, fun k ↦ (stSeq k).property.2.2.choose, (stSeq 0).property.1, ?_,
+    fun k ↦ (stSeq k).property.2.1, fun k ↦ (stSeq k).property.2.2.choose_spec⟩
   exact antitone_nat_of_succ_le fun k ↦ (hStep k (stSeq k)).choose_spec.1
 
 /-- Persistence of `kSubsets (Xseq n) k ⊆ C k` along an antitone sequence `Xseq` for `k ≤ n`. -/
@@ -416,7 +422,7 @@ coloring every `k`-element subset `e` of `ℕ` by its minimum `e.min'` into the 
 theorem not_exists_infinite_isUniformMono_minNat {k : ℕ} (hk : 1 ≤ k) :
     ¬ ∃ (Y : Set ℕ) (i : ℕ), Y.Infinite ∧
       ∀ S : Finset ℕ, (S : Set ℕ) ⊆ Y →
-        IsUniformMono k (fun e ↦ e.1.min' (Finset.card_pos.mp (by omega))) i S := by
+        IsUniformMono k (fun e ↦ e.val.min' (Finset.card_pos.mp (by omega))) i S := by
   rintro ⟨Y, i, hYinf, hmono⟩
   have hdiff : (Y \ (range (i + 1) : Set ℕ)).Infinite := hYinf.sdiff (finite_toSet _)
   obtain ⟨S, hSdiff, hScard⟩ := nonempty_kSubsets hdiff k

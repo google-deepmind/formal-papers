@@ -110,7 +110,7 @@ theorem planeCuspCube_notMem_span_sq (p : ℕ) [Fact p.Prime] :
   have h3_lhs : ((X : (ZMod p)[X]) ^ 3).coeff 3 = 1 := by simp [coeff_X_pow]
   have h3_rhs : (X ^ 2 * (g : (ZMod p)[X])).coeff 3 = (g : (ZMod p)[X]).coeff 1 := by
     simpa [mul_comm] using coeff_mul_X_pow (g : (ZMod p)[X]) 2 1
-  rw [h3_lhs, h3_rhs, coeff_one_eq_zero_of_mem_planeCusp g.2] at hc3
+  rw [h3_lhs, h3_rhs, coeff_one_eq_zero_of_mem_planeCusp g.property] at hc3
   exact one_ne_zero hc3
 
 /-- On `(ZMod p)[X^2, X^3]` for prime `p`, `X^3 ∈ (Ideal.span {X^2}).frobeniusClosure p`. -/

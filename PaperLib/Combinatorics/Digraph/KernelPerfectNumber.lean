@@ -32,15 +32,15 @@ exponential growth bounds on iterated $C_3$-blowups:
    `Digraph.weightedBlowup` with kernel-perfect pullback, `Digraph.cycThreeBlowup`,
    `Digraph.blowupIntoCycThree` with its fiber-avoidance characterization and exact recurrence
    `Digraph.kernelPerfectNumber_blowupIntoCycThree`, and `Digraph.iterCycThreeBlowup` satisfying
-   `(3 / 2 : ℝ) ^ k ≤ kp ≤ 2 * (3 / 2 : ℝ) ^ k`.
+   `(3 / 2: ℝ) ^ k ≤ kp ≤ 2 * (3 / 2: ℝ) ^ k`.
 5. **Domain-authentic witnesses and boundary sharpness**:
    directed `4`-cycle on `Fin 4` (`kp = 1`, `dchi = 2`, `chi = 2`), `cycTournamentFinThree`
    (`kp = 2`, `dchi = 2`, `chi = 3`), `iterCycThreeBlowup 2` (`kp = 3`), and looped
-   `⊤ : Digraph (Fin 1)` (`ekernelPerfectNumber = ⊤`, `kernelPerfectNumber = 0`).
+   `⊤: Digraph (Fin 1)` (`ekernelPerfectNumber = ⊤`, `kernelPerfectNumber = 0`).
 
-### Boundary regimes (`\label{rem:digraph_kernel_perfect_number_boundaries}`)
+### Boundary regimes
 All coloring definitions, `ℕ∞`-valued invariants, and blowup / `KernelPerfectColorable`
-characterizations hold on arbitrary `V : Type*`. Any self-loop forces `eindepChromaticNumber = ⊤`
+characterizations hold on arbitrary `V: Type*`. Any self-loop forces `eindepChromaticNumber = ⊤`
 and `ekernelPerfectNumber = ⊤` (whose `.toNat` projections default to `0`). Finite `ℕ`-valued
 threshold, monotonicity, and hierarchy bounds therefore carry explicit `[Finite V]` and `IsLoopless`
 guards. On `IsEmpty V`, every digraph has `0` for all extended and finite coloring invariants.
@@ -80,6 +80,11 @@ guards. On `IsEmpty V`, every digraph has `0` for all extended and finite colori
   `Digraph.indepChromaticNumber_cycTournamentFinThree`,
   `Digraph.kernelPerfectNumber_iterCycThreeBlowup_two`,
   `Digraph.ekernelPerfectNumber_fin_one_top`, `Digraph.kernelPerfectNumber_fin_one_top`
+
+## References
+
+* Jiangdong Ai, Xiangzhou Liu, Fei Peng, *A variable version of the quasi-kernel conjecture*,
+  arXiv:2406.04887 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -125,7 +130,7 @@ theorem IsIndepColoring.comp_injective {D : Digraph V} {α β : Type*} {c : V �
 /-- Restricting an independent coloring to an induced subdigraph yields an independent coloring.
 -/
 theorem IsIndepColoring.induce {D : Digraph V} {α : Type*} {c : V → α}
-    (hc : D.IsIndepColoring c) (S : Set V) : (D.induce S).IsIndepColoring (fun x : S ↦ c x.1) :=
+    (hc : D.IsIndepColoring c) (S : Set V) : (D.induce S).IsIndepColoring (fun x : S ↦ c x.val) :=
   isIndepColoring_iff_forall_adj_ne.mpr fun _ _ huv ↦
     isIndepColoring_iff_forall_adj_ne.mp hc (induce_adj.mp huv)
 
@@ -195,7 +200,7 @@ theorem IndepColorable.of_isEmpty [IsEmpty V] (D : Digraph V) (n : ℕ) : D.Inde
 
 /-- `IndepColorable` is hereditary under induced subdigraphs. -/
 theorem IndepColorable.induce {D : Digraph V} {n : ℕ} (h : D.IndepColorable n) (S : Set V) :
-    (D.induce S).IndepColorable n := let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.1, hc.induce S⟩
+    (D.induce S).IndepColorable n := let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.val, hc.induce S⟩
 
 /-- Digraph isomorphisms preserve and reflect `n`-independent colorability. -/
 theorem Iso.indepColorable_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {n : ℕ} :
@@ -444,7 +449,7 @@ theorem IsKernelPerfectColoring.comp_injective {D : Digraph V} {α β : Type*} {
 coloring. -/
 theorem IsKernelPerfectColoring.induce {D : Digraph V} {α : Type*} {c : V → α}
     (hc : D.IsKernelPerfectColoring c) (S : Set V) :
-    (D.induce S).IsKernelPerfectColoring (fun x : S ↦ c x.1) := fun a ↦ by
+    (D.induce S).IsKernelPerfectColoring (fun x : S ↦ c x.val) := fun a ↦ by
   rw [IsKernelPerfectSet.induce_iff]
   exact (hc a).mono (by rintro _ ⟨x, hx, rfl⟩; exact hx)
 
@@ -501,7 +506,7 @@ theorem KernelPerfectColorable.of_isEmpty [IsEmpty V] (D : Digraph V) (n : ℕ) 
 /-- `KernelPerfectColorable` is hereditary under induced subdigraphs. -/
 theorem KernelPerfectColorable.induce {D : Digraph V} {n : ℕ} (h : D.KernelPerfectColorable n)
     (S : Set V) : (D.induce S).KernelPerfectColorable n :=
-  let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.1, hc.induce S⟩
+  let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.val, hc.induce S⟩
 
 /-- Digraph isomorphisms preserve and reflect `n`-kernel-perfect colorability. -/
 theorem Iso.kernelPerfectColorable_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {n : ℕ} :
@@ -879,20 +884,21 @@ theorem isKernelPerfectSet_preimage_fst {D : Digraph V} (w : V → ℕ) {P : Set
     let S₀ : Set V := Sigma.fst '' S
     have hS₀ : S₀ ⊆ P := by rintro v ⟨x, hx, rfl⟩; exact hS hx
     obtain ⟨K₀, hK₀⟩ := (hP.mono hS₀).exists_isKernelSet
-    let K : Set S := {x : S | ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩ ∈ K₀}
+    let K : Set S := {x : S | ⟨x.val.1, ⟨x.val, x.property, rfl⟩⟩ ∈ K₀}
     refine ⟨K, isKernelSet_iff_forall.mpr ⟨fun x hx y hy hxy ↦ ?_, fun u ↦ ?_⟩⟩
-    · exact hK₀.isIndepSet hx hy (induce_adj.mpr ((weightedBlowup_adj D w x.1 y.1).mp
+    · exact hK₀.isIndepSet hx hy (induce_adj.mpr ((weightedBlowup_adj D w x.val y.val).mp
         (induce_adj.mp hxy)))
-    · rcases (isKernelSet_iff_forall.mp hK₀).2 ⟨u.1.1, ⟨u.1, u.2, rfl⟩⟩ with hu | ⟨v₀, hv₀, huv₀⟩
+    · rcases (isKernelSet_iff_forall.mp hK₀).2 ⟨u.val.1, ⟨u.val, u.property, rfl⟩⟩ with hu | ⟨v₀,
+        hv₀, huv₀⟩
       · exact .inl hu
-      · obtain ⟨y, hyS, hy_eq⟩ := v₀.2
+      · obtain ⟨y, hyS, hy_eq⟩ := v₀.property
         have hv_eq : (⟨y.1, ⟨y, hyS, rfl⟩⟩ : S₀) = v₀ := Subtype.ext hy_eq
         have hmem : (⟨y.1, ⟨y, hyS, rfl⟩⟩ : S₀) ∈ K₀ := hv_eq ▸ hv₀
         refine .inr ⟨⟨y, hyS⟩, hmem, induce_adj.mpr ?_⟩
         rw [weightedBlowup_adj, hy_eq]
         exact induce_adj.mp huv₀
   intro T
-  obtain ⟨K, hK⟩ := hsub_kp (Subtype.val '' T) (by rintro _ ⟨x, -, rfl⟩; exact x.2)
+  obtain ⟨K, hK⟩ := hsub_kp (Subtype.val '' T) (by rintro _ ⟨x, -, rfl⟩; exact x.property)
   let ψ := (D.weightedBlowup w).isoInduceInduce (Sigma.fst ⁻¹' P) T
   exact ⟨ψ.symm '' K, (Iso.isKernelSet_image_iff (φ := ψ.symm)).mpr hK⟩
 
@@ -979,23 +985,24 @@ private theorem lift_kernel_in_fiber_blowupIntoCycThree {D : Digraph V} {S : Set
     (hdom : ∀ x ∈ S, x.1 = a ∨ (cycTournamentFinThree.Adj x.1 a ∧ (Prod.mk a ⁻¹' S).Nonempty)) :
     ∃ K : Set S, (D.blowupIntoCycThree.induce S).IsKernelSet K := by
   obtain ⟨Ka, hKa⟩ := hKa_kp.exists_isKernelSet
-  let K : Set S := {x : S | ∃ y ∈ Ka, (a, y.1) = x.1}
+  let K : Set S := {x : S | ∃ y ∈ Ka, (a, y.val) = x.val}
   refine ⟨K, isKernelSet_iff_forall.mpr ⟨fun x hx y hy hxy ↦ ?_, fun u ↦ ?_⟩⟩
   · obtain ⟨x', hx', hxeq⟩ := hx; obtain ⟨y', hy', hyeq⟩ := hy
-    have hxy' : D.blowupIntoCycThree.Adj (a, x'.1) (a, y'.1) := hxeq ▸ hyeq ▸ induce_adj.mp hxy
+    have hxy' : D.blowupIntoCycThree.Adj (a, x'.val) (a, y'.val) := hxeq ▸ hyeq ▸ induce_adj.mp hxy
     rw [blowupIntoCycThree_adj] at hxy'
     rcases hxy' with ⟨-, hxyD⟩ | haa
     · exact hKa.isIndepSet hx' hy' (induce_adj.mpr hxyD)
     · exact isTournament_cycTournamentFinThree.isLoopless a haa
-  · rcases hdom u.1 u.2 with hua | ⟨hcyc, hne⟩
-    · have huS : u.1.2 ∈ Prod.mk a ⁻¹' S := by change (a, u.1.2) ∈ S; rw [← hua]; exact u.2
-      rcases (isKernelSet_iff_forall.mp hKa).2 ⟨u.1.2, huS⟩ with huKa | ⟨y', hy', huy'⟩
-      · exact .inl ⟨⟨u.1.2, huS⟩, huKa, Prod.ext hua.symm rfl⟩
-      · refine .inr ⟨⟨(a, y'.1), y'.2⟩, ⟨y', hy', rfl⟩, induce_adj.mpr ?_⟩
+  · rcases hdom u.val u.property with hua | ⟨hcyc, hne⟩
+    · have huS : u.val.2 ∈ Prod.mk a ⁻¹' S := by
+        change (a, u.val.2) ∈ S; rw [← hua]; exact u.property
+      rcases (isKernelSet_iff_forall.mp hKa).2 ⟨u.val.2, huS⟩ with huKa | ⟨y', hy', huy'⟩
+      · exact .inl ⟨⟨u.val.2, huS⟩, huKa, Prod.ext hua.symm rfl⟩
+      · refine .inr ⟨⟨(a, y'.val), y'.property⟩, ⟨y', hy', rfl⟩, induce_adj.mpr ?_⟩
         rw [blowupIntoCycThree_adj, hua]; exact .inl ⟨rfl, induce_adj.mp huy'⟩
     · have : Nonempty (Prod.mk a ⁻¹' S) := hne.to_subtype
       obtain ⟨ka₀, hka₀⟩ := hKa.nonempty
-      refine .inr ⟨⟨(a, ka₀.1), ka₀.2⟩, ⟨ka₀, hka₀, rfl⟩, induce_adj.mpr ?_⟩
+      refine .inr ⟨⟨(a, ka₀.val), ka₀.property⟩, ⟨ka₀, hka₀, rfl⟩, induce_adj.mpr ?_⟩
       rw [blowupIntoCycThree_adj]; exact .inr hcyc
 
 /-- **Fiber-avoidance characterization for `blowupIntoCycThree`**: a subset `P : Set (Fin 3 × V)`
@@ -1008,14 +1015,14 @@ theorem isKernelPerfectSet_blowupIntoCycThree_iff {D : Digraph V} {P : Set (Fin 
   · intro hP
     have hfib : ∀ i : Fin 3, D.IsKernelPerfectSet (Prod.mk i ⁻¹' P) := fun i ↦ by
       let e : (Prod.mk i ⁻¹' P : Set V) ≃ (Prod.mk i '' (Prod.mk i ⁻¹' P) : Set (Fin 3 × V)) :=
-        { toFun := fun v ↦ ⟨(i, v.1), ⟨v.1, v.2, rfl⟩⟩
-          invFun := fun x ↦ ⟨x.1.2, by
-            obtain ⟨v, hv, hvx⟩ := x.2; exact (congrArg Prod.snd hvx) ▸ hv⟩
+        { toFun := fun v ↦ ⟨(i, v.val), ⟨v.val, v.property, rfl⟩⟩
+          invFun := fun x ↦ ⟨x.val.2, by
+            obtain ⟨v, hv, hvx⟩ := x.property; exact (congrArg Prod.snd hvx) ▸ hv⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun x ↦ by
             dsimp
-            obtain ⟨_, -, hvx⟩ := x.2
-            have hfst : i = x.1.1 := congrArg Prod.fst hvx
+            obtain ⟨_, -, hvx⟩ := x.property
+            have hfst : i = x.val.1 := congrArg Prod.fst hvx
             exact Subtype.ext (Prod.ext hfst rfl) }
       let φ : (D.induce (Prod.mk i ⁻¹' P)).Iso
           (D.blowupIntoCycThree.induce (Prod.mk i '' (Prod.mk i ⁻¹' P))) :=
@@ -1031,12 +1038,12 @@ theorem isKernelPerfectSet_blowupIntoCycThree_iff {D : Digraph V} {P : Set (Fin 
     let S : Set (Fin 3 × V) := Set.range fun i ↦ (i, f i)
     let eS : Fin 3 ≃ S :=
       { toFun := fun i ↦ ⟨(i, f i), ⟨i, rfl⟩⟩
-        invFun := fun x ↦ x.1.1
+        invFun := fun x ↦ x.val.1
         left_inv := fun _ ↦ rfl
         right_inv := fun x ↦ by
           dsimp
-          obtain ⟨i, hi⟩ := x.2
-          have hfst : i = x.1.1 := congrArg Prod.fst hi
+          obtain ⟨i, hi⟩ := x.property
+          have hfst : i = x.val.1 := congrArg Prod.fst hi
           exact Subtype.ext (hfst ▸ hi) }
     let φ : cycTournamentFinThree.Iso (D.blowupIntoCycThree.induce S) :=
       ⟨eS, by
@@ -1051,7 +1058,7 @@ theorem isKernelPerfectSet_blowupIntoCycThree_iff {D : Digraph V} {P : Set (Fin 
       (φ.isKernelPerfect_iff.mpr (hP.mono (by rintro _ ⟨i, rfl⟩; exact hf i)))
   · rintro ⟨⟨i₀, hi₀⟩, hfib⟩ T
     let S : Set (Fin 3 × V) := Subtype.val '' T
-    have hSP : S ⊆ P := by rintro _ ⟨x, -, rfl⟩; exact x.2
+    have hSP : S ⊆ P := by rintro _ ⟨x, -, rfl⟩; exact x.property
     have hfibS : ∀ i : Fin 3, D.IsKernelPerfectSet (Prod.mk i ⁻¹' S) :=
       fun i ↦ (hfib i).mono fun _ hv ↦ hSP hv
     have hfin : ∀ a b : Fin 3, b ≠ a → b = a + 1 ∨ b = a + 2 := by decide
@@ -1141,8 +1148,8 @@ theorem kernelPerfectColorable_blowupIntoCycThree_iff {D : Digraph V} {n : ℕ} 
   let e : Fin (S i₀).card ≃ S i₀ :=
     ((Fintype.equivFin (S i₀)).trans (finCongr (Fintype.card_coe (S i₀)))).symm
   have hcov : D.KernelPerfectColorable (S i₀).card := by
-    refine kernelPerfectColorable_iff_exists_cover.mpr ⟨fun j ↦ Prod.mk i₀ ⁻¹' (c ⁻¹' {(e j).1}),
-      ?_, fun j ↦ (isKernelPerfectSet_blowupIntoCycThree_iff.mp (hc (e j).1)).2 i₀⟩
+    refine kernelPerfectColorable_iff_exists_cover.mpr ⟨fun j ↦ Prod.mk i₀ ⁻¹' (c ⁻¹' {(e j).val}),
+      ?_, fun j ↦ (isKernelPerfectSet_blowupIntoCycThree_iff.mp (hc (e j).val)).2 i₀⟩
     ext v
     simp only [Set.mem_iUnion, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_univ, iff_true]
     have hmem : c (i₀, v) ∈ S i₀ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun hEq ↦ by
@@ -1330,12 +1337,12 @@ theorem kernelPerfectNumber_dirCycleFinFour : dirCycleFinFour.kernelPerfectNumbe
 -/
 theorem chromaticNumber_dirCycleFinFour : dirCycleFinFour.chromaticNumber = 2 := by
   have hcol2 : dirCycleFinFour.AcyclicColorable 2 := by
-    let c : Fin 4 → Fin 2 := fun i ↦ if i.1 < 3 then 0 else 1
+    let c : Fin 4 → Fin 2 := fun i ↦ if i.val < 3 then 0 else 1
     refine ⟨c, fun a ↦ ?_⟩
     rw [isAcyclic_iff_exists_linearOrder]
     refine ⟨inferInstance, fun u v huv ↦ ?_⟩
     rw [induce_adj] at huv
-    have hu := u.2; have hv := v.2
+    have hu := u.property; have hv := v.property
     simp only [Set.mem_preimage, Set.mem_singleton_iff, c] at hu hv
     fin_cases a
     · rcases u with ⟨u, _⟩; rcases v with ⟨v, _⟩

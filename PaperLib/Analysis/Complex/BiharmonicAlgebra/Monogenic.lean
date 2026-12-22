@@ -80,6 +80,9 @@ monogenic primitives on open discs and biholomorphic images of `Metric.ball 0 1`
 
 * L. Sobrero, *Theorie der ebenen Elastizität unter Benutzung eines Systems hyperkomplexer
   Zahlen*, Hamburger Math. Einzelschriften **17** (1934).
+* S. V. Gryshchuk, S. A. Plaksa, *A hypercomplex method for solving piecewise continuous
+  biharmonic problem in domains with corner points*, arXiv:2504.17351 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

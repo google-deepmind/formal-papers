@@ -24,14 +24,17 @@ module are proved under standard Lean axioms (`propext`, `Classical.choice`, `Qu
   `FixedPoint.IsSinghContraction.of_contractingWith`: Singh iterated Kannan contractions,
   equivalences with Kannan contractions on $T^{[p]}$ and at $p = 1$, and bridges from Lipschitz
   and Banach contractions.
-- `FixedPoint.IsSinghContraction.eq_of_isFixedPt`,
+- `FixedPoint.IsSinghContraction.isUniqueAlmostContraction`,
+  `FixedPoint.IsSinghContraction.eq_of_isFixedPt`,
   `FixedPoint.IsSinghContraction.cauchySeq_iterate_pow`,
   `FixedPoint.IsSinghContraction.fixedPoint`,
   `FixedPoint.IsSinghContraction.existsUnique_fixedPt`,
   `FixedPoint.IsSinghContraction.tendsto_iterate_pow`,
   `FixedPoint.IsSinghContraction.tendsto_iterate`,
-  `FixedPoint.IsSinghContraction.apriori_dist_iterate_pow_le`: uniqueness, Cauchy sub-orbits,
-  Singh's fixed-point theorem, global Picard orbit convergence, and a priori block error bounds.
+  `FixedPoint.IsSinghContraction.apriori_dist_iterate_pow_le`,
+  `FixedPoint.IsSinghContraction.dist_iterate_mul_le_pow_mul`: almost-contraction embedding,
+  uniqueness, Cauchy sub-orbits, Singh's fixed-point theorem, global Picard orbit convergence,
+  and geometric/a priori block error bounds.
 - `FixedPoint.IsSinghContraction.not_isExpansiveWith`,
   `FixedPoint.IsSinghContraction.of_isExpansiveWith_rightInverse`,
   `FixedPoint.IsSinghContraction.fixedPoint_eq_isExpansiveWith_fixedPoint`,
@@ -50,6 +53,11 @@ module are proved under standard Lean axioms (`propext`, `Classical.choice`, `Qu
   `FixedPoint.not_isSinghContraction_id`, `FixedPoint.exists_not_isSinghContraction`,
   `FixedPoint.exists_nontrivial_complete_singh_half_fixedPt_free`: discontinuous non-Kannan
   witnesses on $\mathbb{R}$, non-contraction witnesses, and threshold sharpness at $a = 1/2$.
+
+## References
+
+* Nicola Fabiano, Zouaoui Bekri, *A Restatement of Fixed Point Existence: From Banach to Singh
+  Contractions*, arXiv:2607.01261 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,6 +138,13 @@ parameter $a$. -/
 theorem isKannanContraction_iterate {X : Type*} [PseudoMetricSpace X] {p : ℕ} {a : ℝ}
     {T : X → X} (h : IsSinghContraction p a T) : IsKannanContraction a (T^[p]) :=
   (isSinghContraction_iff_isKannanContraction.mp h).2
+
+/-- Every Singh contraction satisfies `IsUniqueAlmostContraction` for $T^{[p]}$. -/
+theorem isUniqueAlmostContraction {X : Type*} [PseudoMetricSpace X] {p : ℕ} {a : ℝ} {T : X → X}
+    (h : IsSinghContraction p a T) :
+    IsUniqueAlmostContraction (a / (1 - a)) (2 * a / (1 - a)) (a / (1 - a)) (2 * a / (1 - a))
+      (T^[p]) :=
+  h.isKannanContraction_iterate.isUniqueAlmostContraction
 
 /-- Monotonicity of `IsSinghContraction` in the contraction parameter $a \le b < 1/2$. -/
 theorem mono {X : Type*} [PseudoMetricSpace X] {p : ℕ} {a b : ℝ} {T : X → X}
@@ -281,6 +296,13 @@ theorem apriori_dist_iterate_pow_le (h : IsSinghContraction p a T) (x₀ : X) (n
       (a / (1 - a)) ^ n / (1 - a / (1 - a)) * dist x₀ (T^[p] x₀) :=
   h.isKannanContraction_iterate.apriori_dist_iterate_le x₀ n
 
+/-- Block geometric rate $d(T^{[p n]}(x_0), x^\ast) \le \bigl(\frac{a}{1 - a}\bigr)^n
+d(x_0, x^\ast)$ for a Singh contraction. -/
+theorem dist_iterate_mul_le_pow_mul (h : IsSinghContraction p a T) (x₀ : X) (n : ℕ) :
+    dist (T^[p * n] x₀) h.fixedPoint ≤ (a / (1 - a)) ^ n * dist x₀ h.fixedPoint := by
+  simpa only [iterate_mul, fixedPoint_def] using
+    h.isKannanContraction_iterate.dist_iterate_le_pow_mul x₀ n
+
 end MetricSpace
 
 section ExpansiveBridge
@@ -431,7 +453,7 @@ theorem isSinghContraction_restrict {X : Type*} [PseudoMetricSpace X] {s : Set X
   rw [isSinghContractionOn_iff] at h
   refine isSinghContraction_iff.mpr ⟨h.1, h.2.1, h.2.2.1, fun x y ↦ ?_⟩
   simpa only [Subtype.dist_eq, MapsTo.val_restrict_apply, MapsTo.iterate_restrict] using
-    h.2.2.2 x.1 x.2 y.1 y.2
+    h.2.2.2 x.val x.property y.val y.property
 
 /-- At most one fixed point of $T$ belongs to $s$ when $T$ is a Singh contraction on $s$. -/
 theorem eq_of_isFixedPt {X : Type*} [MetricSpace X] {s : Set X} {p : ℕ} {a : ℝ} {T : X → X}
@@ -476,7 +498,7 @@ theorem existsUnique_fixedPt {X : Type*} [MetricSpace X] {s : Set X} {p : ℕ} {
   have : CompleteSpace s := hsc.completeSpace_coe
   have : Nonempty s := hsne.to_subtype
   have hsub := h.isSinghContraction_restrict hs
-  refine ⟨hsub.fixedPoint.1, ⟨hsub.fixedPoint.2, ?_⟩, fun y ⟨hys, hy_fp⟩ ↦ ?_⟩
+  refine ⟨hsub.fixedPoint.val, ⟨hsub.fixedPoint.property, ?_⟩, fun y ⟨hys, hy_fp⟩ ↦ ?_⟩
   · simpa only [IsFixedPt, MapsTo.val_restrict_apply] using
       congrArg Subtype.val hsub.isFixedPt_fixedPoint.eq
   · have hy_sub : IsFixedPt (hs.restrict T s s) ⟨y, hys⟩ := Subtype.ext hy_fp.eq
@@ -500,7 +522,7 @@ theorem tendsto_iterate {X : Type*} [MetricSpace X] {s : Set X} {p : ℕ} {a : �
   have hsub := h.isSinghContraction_restrict hs
   have hq_sub : (⟨q, hq⟩ : s) = hsub.fixedPoint :=
     hsub.eq_fixedPoint_of_isFixedPt (Subtype.ext hq_fp.eq)
-  have ht := (continuous_subtype_val.tendsto hsub.fixedPoint).comp
+  have ht := (continuous_subtypeVal.tendsto hsub.fixedPoint).comp
     (hsub.tendsto_iterate ⟨x₀, hx₀⟩)
   rw [← hq_sub] at ht
   refine ht.congr fun n ↦ ?_

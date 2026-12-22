@@ -56,6 +56,12 @@ stacking, and entrywise Frobenius box projection over `𝕜 ∈ {ℝ, ℂ}` (`[R
 - `Matrix.complexBoxClamp`, `Matrix.complexBoxClamp_mem`,
   `Matrix.isMinOn_frobenius_complexBoxClamp_iff`: unique Frobenius projection onto complex
   entrywise boxes.
+
+## References
+
+* Swati Bhattacharya, K. V. S. Hari, Yonina C. Eldar, *Unfolding for Joint Channel Estimation
+  and Symbol Detection in MIMO Communication Systems*, arXiv:2308.08917 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

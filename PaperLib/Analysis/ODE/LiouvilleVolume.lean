@@ -91,6 +91,13 @@ measure-preserving flows, and concrete planar examples.
   oscillator on `Fin 2 → ℝ`.
 - `ODE.not_measurePreserving_scalingFlow_volume`: failure of volume preservation for radial
   dilation on `Fin 2 → ℝ`.
+
+## References
+
+* Aleksandr Semenov, Alexander Fradkov, *A Priori Integral Persistent Excitation in Conservative
+  Polynomial ODEs with Higher-Order Interactions*, arXiv:2607.00091 (2026) (source licensed
+  under CC BY 4.0).
+* Related companion mechanization (arXiv:2607.00091): https://github.com/Sashkasem/IPE_proof_lean.
 -/
 
 public section

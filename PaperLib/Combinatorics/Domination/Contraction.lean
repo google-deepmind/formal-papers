@@ -13,8 +13,8 @@ simplifications, and vertex appending ($G + e$).
 
 ## Main declarations
 
-- **Vertex deletion and contraction**: `SimpleGraph.deleteVertex`,
-  `SimpleGraph.deleteVertex_def`, `SimpleGraph.deleteVertex_adj`,
+- **Vertex deletion and contraction**: `SimpleGraph.deleteVertices`,
+  `SimpleGraph.deleteVertex`, `SimpleGraph.deleteVertex_def`, `SimpleGraph.deleteVertex_adj`,
   `SimpleGraph.deleteClosedNeighborhood`, `SimpleGraph.deleteClosedNeighborhood_def`,
   `SimpleGraph.deleteClosedNeighborhood_adj`, `SimpleGraph.contractVertex`,
   `SimpleGraph.contractVertex_adj`, `SimpleGraph.deleteVertex_le_contractVertex`,
@@ -45,7 +45,7 @@ simplifications, and vertex appending ($G + e$).
   `SimpleGraph.appendVertexContractSomeIsoOfIsClique`.
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -55,7 +55,13 @@ section VertexOperations
 
 variable {V W : Type*}
 
+/-- Deleting a vertex set `S` from `G` yields the induced subgraph $G - S = G[V \setminus S]$
+on `{x : V // x ∈ Sᶜ}`. -/
+abbrev deleteVertices (G : SimpleGraph V) (S : Set V) : SimpleGraph ({x : V // x ∈ Sᶜ}) :=
+  G.induce Sᶜ
+
 /-- Deleting vertex `u` from `G` yields the induced subgraph $G - u$ on `{v : V // v ≠ u}`. -/
+@[expose]
 def deleteVertex (G : SimpleGraph V) (u : V) : SimpleGraph {v : V // v ≠ u} :=
   G.induce {v : V | v ≠ u}
 
@@ -64,18 +70,19 @@ lemma deleteVertex_def (G : SimpleGraph V) (u : V) :
 
 @[simp]
 lemma deleteVertex_adj (G : SimpleGraph V) (u : V) (x y : {v : V // v ≠ u}) :
-    (G.deleteVertex u).Adj x y ↔ G.Adj x.1 y.1 := Iff.rfl
+    (G.deleteVertex u).Adj x y ↔ G.Adj x.val y.val := Iff.rfl
 
 /-- Decidability of adjacency in `G.deleteVertex u`. -/
 instance instDecidableRelDeleteVertexAdj (G : SimpleGraph V) [DecidableRel G.Adj] (u : V) :
     DecidableRel (G.deleteVertex u).Adj :=
-  fun x y ↦ inferInstanceAs (Decidable (G.Adj x.1 y.1))
+  fun x y ↦ inferInstanceAs (Decidable (G.Adj x.val y.val))
 
 /-- Deleting the closed neighborhood $N[u]$ from `G` yields the induced subgraph $G - N[u]$ on
 `{v : V // v ∉ G.closedNeighborSet u}`. -/
+@[expose]
 def deleteClosedNeighborhood (G : SimpleGraph V) (u : V) :
     SimpleGraph {v : V // v ∉ G.closedNeighborSet u} :=
-  G.induce (G.closedNeighborSet u)ᶜ
+  G.deleteVertices (G.closedNeighborSet u)
 
 lemma deleteClosedNeighborhood_def (G : SimpleGraph V) (u : V) :
     G.deleteClosedNeighborhood u = G.induce (G.closedNeighborSet u)ᶜ := rfl
@@ -83,31 +90,32 @@ lemma deleteClosedNeighborhood_def (G : SimpleGraph V) (u : V) :
 @[simp]
 lemma deleteClosedNeighborhood_adj (G : SimpleGraph V) (u : V)
     (x y : {v : V // v ∉ G.closedNeighborSet u}) :
-    (G.deleteClosedNeighborhood u).Adj x y ↔ G.Adj x.1 y.1 := Iff.rfl
+    (G.deleteClosedNeighborhood u).Adj x y ↔ G.Adj x.val y.val := Iff.rfl
 
 /-- Decidability of adjacency in `G.deleteClosedNeighborhood u`. -/
 instance instDecidableRelDeleteClosedNeighborhoodAdj (G : SimpleGraph V) [DecidableRel G.Adj]
     (u : V) : DecidableRel (G.deleteClosedNeighborhood u).Adj :=
-  fun x y ↦ inferInstanceAs (Decidable (G.Adj x.1 y.1))
+  fun x y ↦ inferInstanceAs (Decidable (G.Adj x.val y.val))
 
 /-- Walsh vertex contraction $G / u$: deletes `u` and joins all pairs of distinct neighbors of `u`
 into a clique. -/
+@[expose]
 def contractVertex (G : SimpleGraph V) (u : V) : SimpleGraph {v : V // v ≠ u} where
-  Adj x y := x ≠ y ∧ (G.Adj x.1 y.1 ∨ (G.Adj u x.1 ∧ G.Adj u y.1))
+  Adj x y := x ≠ y ∧ (G.Adj x.val y.val ∨ (G.Adj u x.val ∧ G.Adj u y.val))
   symm.symm _ _ h :=
     ⟨h.1.symm, h.2.elim (fun hadj ↦ Or.inl hadj.symm) fun ⟨hx, hy⟩ ↦ Or.inr ⟨hy, hx⟩⟩
   loopless.irrefl _ h := h.1 rfl
 
 @[simp]
 lemma contractVertex_adj (G : SimpleGraph V) (u : V) (x y : {v : V // v ≠ u}) :
-    (G.contractVertex u).Adj x y ↔ x ≠ y ∧ (G.Adj x.1 y.1 ∨ (G.Adj u x.1 ∧ G.Adj u y.1)) :=
+    (G.contractVertex u).Adj x y ↔ x ≠ y ∧ (G.Adj x.val y.val ∨ (G.Adj u x.val ∧ G.Adj u y.val)) :=
   Iff.rfl
 
 /-- Decidability of adjacency in `G.contractVertex u`. -/
 instance instDecidableRelContractVertexAdj (G : SimpleGraph V) [DecidableEq V]
     [DecidableRel G.Adj] (u : V) : DecidableRel (G.contractVertex u).Adj :=
   fun x y ↦ inferInstanceAs
-    (Decidable (x ≠ y ∧ (G.Adj x.1 y.1 ∨ (G.Adj u x.1 ∧ G.Adj u y.1))))
+    (Decidable (x ≠ y ∧ (G.Adj x.val y.val ∨ (G.Adj u x.val ∧ G.Adj u y.val))))
 
 /-- Vertex deletion $G - u$ is a spanning subgraph of the vertex contraction $G / u$. -/
 theorem deleteVertex_le_contractVertex (G : SimpleGraph V) (u : V) :
@@ -115,41 +123,41 @@ theorem deleteVertex_le_contractVertex (G : SimpleGraph V) (u : V) :
   ⟨Subtype.ext_iff.not.mpr (G.ne_of_adj h), Or.inl h⟩
 
 /-- A graph isomorphism restricts to an isomorphism between vertex-deleted graphs. -/
-@[simps!]
+@[expose, simps!]
 def Iso.deleteVertex {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (u : V) :
     G.deleteVertex u ≃g H.deleteVertex (e u) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, fun h ↦ x.2 (e.injective h)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (e.symm_apply_eq.mp h)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, fun h ↦ x.property (e.injective h)⟩
+      invFun := fun y ↦ ⟨e.symm y.val, fun h ↦ y.property (e.symm_apply_eq.mp h)⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   map_rel_iff' := by simp [e.map_adj_iff]
 
 /-- A graph isomorphism restricts to an isomorphism between closed-neighborhood-deleted graphs. -/
-@[simps!]
+@[expose, simps!]
 def Iso.deleteClosedNeighborhood {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (u : V) :
     G.deleteClosedNeighborhood u ≃g H.deleteClosedNeighborhood (e u) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, fun h ↦ x.2 <| by
+    { toFun := fun x ↦ ⟨e x.val, fun h ↦ x.property <| by
         rw [mem_closedNeighborSet] at h ⊢
         exact h.elim (fun heq ↦ Or.inl (e.injective heq)) fun hadj ↦ Or.inr (e.map_adj_iff.mp hadj)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 <| by
+      invFun := fun y ↦ ⟨e.symm y.val, fun h ↦ y.property <| by
         rw [mem_closedNeighborSet] at h ⊢
         exact h.elim (fun heq ↦ Or.inl (e.symm_apply_eq.mp heq))
           fun hadj ↦ Or.inr (by simpa using e.map_adj_iff.mpr hadj)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   map_rel_iff' := by simp [e.map_adj_iff]
 
 /-- A graph isomorphism induces an isomorphism between vertex-contracted graphs. -/
-@[simps!]
+@[expose, simps!]
 def Iso.contractVertex {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (u : V) :
     G.contractVertex u ≃g H.contractVertex (e u) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, fun h ↦ x.2 (e.injective h)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (e.symm_apply_eq.mp h)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, fun h ↦ x.property (e.injective h)⟩
+      invFun := fun y ↦ ⟨e.symm y.val, fun h ↦ y.property (e.symm_apply_eq.mp h)⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   map_rel_iff' {x y} := by
     simp [Subtype.ext_iff, e.injective.eq_iff, e.map_adj_iff]
 
@@ -185,12 +193,14 @@ variable {V W : Type*}
 
 /-- A vertex set `S` in $G - u$ is a **$p_u$-dominating set** of `G` if `S` dominates $G - u$
 and contains no neighbor of `u` in `G`. -/
+@[expose]
 def IsPVertexDominatingSet (G : SimpleGraph V) (u : V) (S : Set {v : V // v ≠ u}) : Prop :=
-  (G.deleteVertex u).IsDominatingSet S ∧ ∀ x ∈ S, ¬ G.Adj u x.1
+  (G.deleteVertex u).IsDominatingSet S ∧ ∀ x ∈ S, ¬ G.Adj u x.val
 
 @[simp, grind =]
 lemma isPVertexDominatingSet_iff (G : SimpleGraph V) (u : V) (S : Set {v : V // v ≠ u}) :
-    G.IsPVertexDominatingSet u S ↔ (G.deleteVertex u).IsDominatingSet S ∧ ∀ x ∈ S, ¬ G.Adj u x.1 :=
+    G.IsPVertexDominatingSet u S ↔
+        (G.deleteVertex u).IsDominatingSet S ∧ ∀ x ∈ S, ¬ G.Adj u x.val :=
   Iff.rfl
 
 /-- Decidability of the $p_u$-dominating set predicate for a finset. -/
@@ -198,7 +208,7 @@ instance decidableIsPVertexDominatingSet [Fintype V] [DecidableEq V] (G : Simple
     [DecidableRel G.Adj] (u : V) (S : Finset {v : V // v ≠ u}) :
     Decidable (G.IsPVertexDominatingSet u (S : Set {v : V // v ≠ u})) :=
   decidable_of_iff'
-    ((G.deleteVertex u).IsDominatingSet (S : Set {v : V // v ≠ u}) ∧ ∀ x ∈ S, ¬ G.Adj u x.1)
+    ((G.deleteVertex u).IsDominatingSet (S : Set {v : V // v ≠ u}) ∧ ∀ x ∈ S, ¬ G.Adj u x.val)
     (G.isPVertexDominatingSet_iff u (S : Set {v : V // v ≠ u}))
 
 /-- Graph isomorphism preserves $p_u$-dominating sets. -/
@@ -228,6 +238,7 @@ theorem exists_not_isPVertexDominatingSet_nontrivial [Nontrivial V] (G : SimpleG
   exact ⟨∅, by simp [not_isEmpty_of_nonempty]⟩
 
 /-- The finset of all $p_u$-dominating subsets of `G`. -/
+@[expose]
 noncomputable def pVertexDominatingFinsets [Fintype V] (G : SimpleGraph V) (u : V) :
     Finset (Finset {v : V // v ≠ u}) := by
   classical
@@ -242,6 +253,7 @@ lemma mem_pVertexDominatingFinsets [Fintype V] (G : SimpleGraph V) (u : V)
 
 /-- The auxiliary polynomial $p_u(G, x) = \sum_S x^{|S|}$ over all $p_u$-dominating sets `S`
 of `G`. -/
+@[expose]
 noncomputable def pVertexPolynomial [Fintype V] (G : SimpleGraph V) (u : V) : Polynomial ℤ :=
   ∑ S ∈ G.pVertexDominatingFinsets u, Polynomial.X ^ S.card
 
@@ -249,19 +261,19 @@ lemma pVertexPolynomial_def [Fintype V] (G : SimpleGraph V) (u : V) :
     G.pVertexPolynomial u = ∑ S ∈ G.pVertexDominatingFinsets u, Polynomial.X ^ S.card := rfl
 
 /-- Graph isomorphism induces an equivalence of $p_u$-dominating finsets. -/
-@[simps!]
+@[expose, simps!]
 def Iso.pVertexDominatingFinsetsEquiv [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) (u : V) :
     G.pVertexDominatingFinsets u ≃ H.pVertexDominatingFinsets (e u) where
-  toFun S := ⟨S.1.map (e.deleteVertex u).toEquiv.toEmbedding, by
+  toFun S := ⟨S.val.map (e.deleteVertex u).toEquiv.toEmbedding, by
     simpa [Finset.coe_map] using
-      (e.isPVertexDominatingSet_image_iff u (S.1 : Set {v : V // v ≠ u})).mpr
-        ((G.mem_pVertexDominatingFinsets u S.1).mp S.2)⟩
-  invFun T := ⟨T.1.map (e.deleteVertex u).symm.toEquiv.toEmbedding, by
+      (e.isPVertexDominatingSet_image_iff u (S.val : Set {v : V // v ≠ u})).mpr
+        ((G.mem_pVertexDominatingFinsets u S.val).mp S.property)⟩
+  invFun T := ⟨T.val.map (e.deleteVertex u).symm.toEquiv.toEmbedding, by
     rw [mem_pVertexDominatingFinsets, ← e.isPVertexDominatingSet_image_iff u]
     have himg : (e.deleteVertex u) ''
-        ((T.1.map (e.deleteVertex u).symm.toEquiv.toEmbedding : Finset {v : V // v ≠ u}) :
-          Set {v : V // v ≠ u}) = (T.1 : Set {w : W // w ≠ e u}) := by
+        ((T.val.map (e.deleteVertex u).symm.toEquiv.toEmbedding : Finset {v : V // v ≠ u}) :
+          Set {v : V // v ≠ u}) = (T.val : Set {w : W // w ≠ e u}) := by
       ext w
       simp only [Finset.coe_map, Set.mem_image, Finset.mem_coe, Equiv.coe_toEmbedding,
         RelIso.coe_fn_toEquiv]
@@ -270,7 +282,7 @@ def Iso.pVertexDominatingFinsetsEquiv [Fintype V] [Fintype W] {G : SimpleGraph V
           exact this ▸ hy,
         fun hw ↦ ⟨(e.deleteVertex u).symm w, ⟨w, hw, rfl⟩, by simp⟩⟩
     rw [himg]
-    exact (H.mem_pVertexDominatingFinsets (e u) T.1).mp T.2⟩
+    exact (H.mem_pVertexDominatingFinsets (e u) T.val).mp T.property⟩
   left_inv S := Subtype.ext <| by
     dsimp only; rw [Finset.map_map]; ext x; simp
   right_inv T := Subtype.ext <| by
@@ -319,9 +331,9 @@ theorem not_isPVertexDominatingSet_of_closedNeighborSet_subset {G : SimpleGraph 
   let w' : {v : V // v ≠ u} := ⟨w, (G.ne_of_adj hw).symm⟩
   have hw_notMem : w' ∉ S := fun hmem ↦ hno w' hmem hw
   obtain ⟨x, hxS, hadj⟩ := (isDominatingSet_iff.mp hdom w').resolve_left hw_notMem
-  have hx_mem : x.1 ∈ G.closedNeighborSet u := hsub (Or.inr hadj)
+  have hx_mem : x.val ∈ G.closedNeighborSet u := hsub (Or.inr hadj)
   rw [mem_closedNeighborSet] at hx_mem
-  exact hx_mem.elim (fun heq ↦ x.2 heq) (hno x hxS)
+  exact hx_mem.elim (fun heq ↦ x.property heq) (hno x hxS)
 
 /-- If `u` has a neighbor `w` with $N[w] \subseteq N[u]$, the finset of $p_u$-dominating sets is
 empty. -/
@@ -352,14 +364,14 @@ private lemma notMem_closedNeighborSet_of_ne_of_not_adj {G : SimpleGraph V} {u x
 neighbor of `u` dominates $G - u$ iff its restriction to $V \setminus N[u]$ dominates $G - N[u]$. -/
 theorem isDominatingSet_deleteVertex_iff_of_neighborSet_eq {G : SimpleGraph V} {u w : V}
     (hwu : w ≠ u) (hN : G.neighborSet w = G.neighborSet u)
-    {S : Set {v : V // v ≠ u}} (hS : ∀ x ∈ S, ¬ G.Adj u x.1) :
+    {S : Set {v : V // v ≠ u}} (hS : ∀ x ∈ S, ¬ G.Adj u x.val) :
     (G.deleteVertex u).IsDominatingSet S ↔
       (G.deleteClosedNeighborhood u).IsDominatingSet
         {y : {v : V // v ∉ G.closedNeighborSet u} |
-          (⟨y.1, fun h ↦ y.2 ((G.mem_closedNeighborSet u y.1).mpr (Or.inl h))⟩ :
+          (⟨y.val, fun h ↦ y.property ((G.mem_closedNeighborSet u y.val).mpr (Or.inl h))⟩ :
             {v : V // v ≠ u}) ∈ S} := by
   let ι : {v : V // v ∉ G.closedNeighborSet u} → {v : V // v ≠ u} :=
-    fun y ↦ ⟨y.1, fun h ↦ y.2 ((G.mem_closedNeighborSet u y.1).mpr (Or.inl h))⟩
+    fun y ↦ ⟨y.val, fun h ↦ y.property ((G.mem_closedNeighborSet u y.val).mpr (Or.inl h))⟩
   have hnotadj_uw : ¬ G.Adj u w := fun hadj ↦
     G.loopless.irrefl w ((Set.ext_iff.mp hN w).mpr hadj)
   let w₀ : {v : V // v ∉ G.closedNeighborSet u} :=
@@ -367,20 +379,20 @@ theorem isDominatingSet_deleteVertex_iff_of_neighborSet_eq {G : SimpleGraph V} {
   simp only [isDominatingSet_iff]
   refine ⟨fun hdom y ↦ ?_, fun hdom x ↦ ?_⟩
   · exact (hdom (ι y)).imp id fun ⟨x, hxS, hadj⟩ ↦
-      ⟨⟨x.1, notMem_closedNeighborSet_of_ne_of_not_adj x.2 (hS x hxS)⟩, hxS, hadj⟩
+      ⟨⟨x.val, notMem_closedNeighborSet_of_ne_of_not_adj x.property (hS x hxS)⟩, hxS, hadj⟩
   · by_cases hx : x ∈ S
     · exact Or.inl hx
     · refine Or.inr ?_
-      by_cases hxClosed : x.1 ∈ G.closedNeighborSet u
+      by_cases hxClosed : x.val ∈ G.closedNeighborSet u
       · rw [mem_closedNeighborSet] at hxClosed
-        have hwx : G.Adj w x.1 := (Set.ext_iff.mp hN x.1).mpr (hxClosed.resolve_left x.2)
+        have hwx : G.Adj w x.val := (Set.ext_iff.mp hN x.val).mpr (hxClosed.resolve_left x.property)
         have hw₀_mem : ι w₀ ∈ S := by
           rcases hdom w₀ with hw₀ | ⟨y, _, hadj⟩
           · exact hw₀
-          · have hy_adj_u : G.Adj u y.1 := (Set.ext_iff.mp hN y.1).mp hadj
-            exact False.elim (y.2 ((G.mem_closedNeighborSet u y.1).mpr (Or.inr hy_adj_u)))
+          · have hy_adj_u : G.Adj u y.val := (Set.ext_iff.mp hN y.val).mp hadj
+            exact False.elim (y.property ((G.mem_closedNeighborSet u y.val).mpr (Or.inr hy_adj_u)))
         exact ⟨ι w₀, hw₀_mem, hwx.symm⟩
-      · let x₀ : {v : V // v ∉ G.closedNeighborSet u} := ⟨x.1, hxClosed⟩
+      · let x₀ : {v : V // v ∉ G.closedNeighborSet u} := ⟨x.val, hxClosed⟩
         have hx₀_notMem : x₀ ∉ {y : {v : V // v ∉ G.closedNeighborSet u} | ι y ∈ S} :=
           fun hmem ↦ hx (by simpa [x₀, ι] using hmem)
         obtain ⟨y, hyS, hadj⟩ := (hdom x₀).resolve_left hx₀_notMem
@@ -394,7 +406,7 @@ theorem pVertexPolynomial_eq_deleteClosedNeighborhood_of_neighborSet_eq [Fintype
   classical
   rw [pVertexPolynomial_def, dominationPolynomial_eq_sum_dominatingFinsets]
   let ι : {v : V // v ∉ G.closedNeighborSet u} → {v : V // v ≠ u} :=
-    fun y ↦ ⟨y.1, fun h ↦ y.2 ((G.mem_closedNeighborSet u y.1).mpr (Or.inl h))⟩
+    fun y ↦ ⟨y.val, fun h ↦ y.property ((G.mem_closedNeighborSet u y.val).mpr (Or.inl h))⟩
   let f : {v : V // v ∉ G.closedNeighborSet u} ↪ {v : V // v ≠ u} :=
     ⟨ι, fun y₁ y₂ h ↦ by cases y₁; cases y₂; simp_all [ι]⟩
   refine Finset.sum_bij
@@ -414,22 +426,22 @@ theorem pVertexPolynomial_eq_deleteClosedNeighborhood_of_neighborSet_eq [Fintype
     obtain ⟨_, hno₂⟩ := (G.mem_pVertexDominatingFinsets u S₂).mp hS₂
     ext x
     constructor <;> intro hx
-    · have hmem : (⟨x.1, notMem_closedNeighborSet_of_ne_of_not_adj x.2 (hno₁ x hx)⟩ :
+    · have hmem : (⟨x.val, notMem_closedNeighborSet_of_ne_of_not_adj x.property (hno₁ x hx)⟩ :
           {v : V // v ∉ G.closedNeighborSet u}) ∈ S₁.preimage f f.injective.injOn :=
         Finset.mem_preimage.mpr hx
       rw [hpre, Finset.mem_preimage] at hmem
       exact hmem
-    · have hmem : (⟨x.1, notMem_closedNeighborSet_of_ne_of_not_adj x.2 (hno₂ x hx)⟩ :
+    · have hmem : (⟨x.val, notMem_closedNeighborSet_of_ne_of_not_adj x.property (hno₂ x hx)⟩ :
           {v : V // v ∉ G.closedNeighborSet u}) ∈ S₂.preimage f f.injective.injOn :=
         Finset.mem_preimage.mpr hx
       rw [← hpre, Finset.mem_preimage] at hmem
       exact hmem
   · refine ⟨T.map f, ?_, ?_⟩
     · rw [mem_pVertexDominatingFinsets, isPVertexDominatingSet_iff]
-      have hno : ∀ x ∈ (T.map f : Set {v : V // v ≠ u}), ¬ G.Adj u x.1 := by
+      have hno : ∀ x ∈ (T.map f : Set {v : V // v ≠ u}), ¬ G.Adj u x.val := by
         rintro x hx hadj
         obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hx)
-        exact y.2 ((G.mem_closedNeighborSet u y.1).mpr (Or.inr hadj))
+        exact y.property ((G.mem_closedNeighborSet u y.val).mpr (Or.inr hadj))
       refine ⟨(isDominatingSet_deleteVertex_iff_of_neighborSet_eq hwu hN hno).mpr ?_, hno⟩
       have hdomT : (G.deleteClosedNeighborhood u).IsDominatingSet
           (T : Set {v : V // v ∉ G.closedNeighborSet u}) := (mem_dominatingFinsets _ T).mp hT
@@ -446,7 +458,8 @@ theorem pVertexPolynomial_eq_deleteClosedNeighborhood_of_neighborSet_eq [Fintype
     refine congrArg (fun (A : Finset {v : V // v ≠ u}) ↦ (Polynomial.X : Polynomial ℤ) ^ A.card) ?_
     ext x
     simp only [Finset.mem_map, Finset.mem_preimage]
-    refine ⟨fun hx ↦ ⟨⟨x.1, notMem_closedNeighborSet_of_ne_of_not_adj x.2 (hno x hx)⟩, hx, rfl⟩,
+    refine ⟨fun hx ↦ ⟨⟨x.val, notMem_closedNeighborSet_of_ne_of_not_adj x.property
+        (hno x hx)⟩, hx, rfl⟩,
       fun ⟨_, hy, hxy⟩ ↦ hxy ▸ hy⟩
 
 end Simplifications
@@ -459,6 +472,7 @@ variable {V W : Type*}
 
 /-- Vertex appending $G + e$: adjoins a pendant vertex `none : Option V` adjacent solely to
 `some v`. -/
+@[expose]
 def appendVertex (G : SimpleGraph V) (v : V) : SimpleGraph (Option V) where
   Adj
     | some a, some b => G.Adj a b
@@ -498,7 +512,7 @@ instance instDecidableRelAppendVertexAdj (G : SimpleGraph V) [DecidableEq V] [De
   | none, none => isFalse id
 
 /-- A graph isomorphism extends to an isomorphism between vertex-appended graphs. -/
-@[simps!]
+@[expose, simps!]
 def Iso.appendVertex {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (v : V) :
     G.appendVertex v ≃g H.appendVertex (e v) where
   toEquiv := e.toEquiv.optionCongr
@@ -518,11 +532,11 @@ theorem pVertexPolynomial_appendVertex_some_eq_zero [Fintype V] (G : SimpleGraph
     exact Or.inl rfl
 
 /-- Deleting the pendant vertex `none` from `G.appendVertex v` recovers `G`. -/
-@[simps!]
+@[expose, simps!]
 def appendVertexDeleteNoneIso (G : SimpleGraph V) (v : V) :
     (G.appendVertex v).deleteVertex none ≃g G where
   toEquiv :=
-    { toFun := fun x ↦ x.1.get (Option.isSome_iff_ne_none.mpr x.2)
+    { toFun := fun x ↦ x.val.get (Option.isSome_iff_ne_none.mpr x.property)
       invFun := fun a ↦ ⟨some a, Option.some_ne_none a⟩
       left_inv := fun ⟨x, hx⟩ ↦ by rcases x with _ | a <;> simp at hx ⊢
       right_inv := fun _ ↦ rfl }
@@ -534,25 +548,25 @@ def appendVertexDeleteNoneIso (G : SimpleGraph V) (v : V) :
       · simp
 
 /-- Deleting $N[\text{none}]$ from `G.appendVertex v` recovers `G.deleteVertex v`. -/
-@[simps!]
+@[expose, simps!]
 def appendVertexDeleteClosedNeighborhoodNoneIso (G : SimpleGraph V) (v : V) :
     (G.appendVertex v).deleteClosedNeighborhood none ≃g G.deleteVertex v where
   toEquiv :=
     { toFun := fun x ↦
-        ⟨x.1.get (Option.isSome_iff_ne_none.mpr fun h ↦
-            x.2 (((G.appendVertex v).mem_closedNeighborSet none x.1).mpr (Or.inl h))),
-          fun heq ↦ x.2 <| by
-            have hne : x.1 ≠ none := fun h ↦
-              x.2 (((G.appendVertex v).mem_closedNeighborSet none x.1).mpr (Or.inl h))
-            have hget : some (x.1.get (Option.isSome_iff_ne_none.mpr hne)) = x.1 :=
+        ⟨x.val.get (Option.isSome_iff_ne_none.mpr fun h ↦
+            x.property (((G.appendVertex v).mem_closedNeighborSet none x.val).mpr (Or.inl h))),
+          fun heq ↦ x.property <| by
+            have hne : x.val ≠ none := fun h ↦
+              x.property (((G.appendVertex v).mem_closedNeighborSet none x.val).mpr (Or.inl h))
+            have hget : some (x.val.get (Option.isSome_iff_ne_none.mpr hne)) = x.val :=
               Option.some_get _
             rw [← hget, heq]
             exact ((G.appendVertex v).mem_closedNeighborSet none (some v)).mpr (Or.inr rfl)⟩
-      invFun := fun a ↦ ⟨some a.1, fun h ↦ by
+      invFun := fun a ↦ ⟨some a.val, fun h ↦ by
         rw [mem_closedNeighborSet] at h
         rcases h with h | h
         · cases h
-        · exact a.2 (by simpa using h)⟩
+        · exact a.property (by simpa using h)⟩
       left_inv := fun ⟨x, hx⟩ ↦ by
         rcases x with _ | a
         · exact absurd (Or.inl rfl) hx
@@ -566,23 +580,23 @@ def appendVertexDeleteClosedNeighborhoodNoneIso (G : SimpleGraph V) (v : V) :
       · simp
 
 /-- Deleting $N[\text{some } v]$ from `G.appendVertex v` recovers `G.deleteClosedNeighborhood v`. -/
-@[simps!]
+@[expose, simps!]
 def appendVertexDeleteClosedNeighborhoodSomeIso (G : SimpleGraph V) (v : V) :
     (G.appendVertex v).deleteClosedNeighborhood (some v) ≃g G.deleteClosedNeighborhood v where
   toEquiv :=
     { toFun := fun x ↦
-        ⟨x.1.get (Option.isSome_iff_ne_none.mpr fun h ↦
-            x.2 (Or.inr (by simp [h]))),
-          fun h ↦ x.2 <| by
-            have hne : x.1 ≠ none := fun hn ↦ x.2 (Or.inr (by simp [hn]))
-            have hget : some (x.1.get (Option.isSome_iff_ne_none.mpr hne)) = x.1 :=
+        ⟨x.val.get (Option.isSome_iff_ne_none.mpr fun h ↦
+            x.property (Or.inr (by simp [h]))),
+          fun h ↦ x.property <| by
+            have hne : x.val ≠ none := fun hn ↦ x.property (Or.inr (by simp [hn]))
+            have hget : some (x.val.get (Option.isSome_iff_ne_none.mpr hne)) = x.val :=
               Option.some_get _
             rw [← hget]
             rw [mem_closedNeighborSet] at h ⊢
             exact h.elim (fun heq ↦ Or.inl (congrArg some heq)) fun hadj ↦ Or.inr hadj⟩
-      invFun := fun a ↦ ⟨some a.1, fun h ↦ by
+      invFun := fun a ↦ ⟨some a.val, fun h ↦ by
         rw [mem_closedNeighborSet] at h
-        exact a.2 <| h.elim (fun heq ↦ Or.inl (Option.some.inj heq)) fun hadj ↦ Or.inr hadj⟩
+        exact a.property <| h.elim (fun heq ↦ Or.inl (Option.some.inj heq)) fun hadj ↦ Or.inr hadj⟩
       left_inv := fun ⟨x, hx⟩ ↦ by
         rcases x with _ | a
         · exact absurd (Or.inr (by simp)) hx
@@ -597,16 +611,16 @@ def appendVertexDeleteClosedNeighborhoodSomeIso (G : SimpleGraph V) (v : V) :
 
 /-- Deleting `some v` from `G.appendVertex v` splits into an isolated vertex and
 `G.deleteVertex v`. -/
-@[simps!]
+@[expose, simps!]
 def appendVertexDeleteSomeIso (G : SimpleGraph V) (v : V) :
     (G.appendVertex v).deleteVertex (some v) ≃g (⊥ : SimpleGraph Unit) ⊕g G.deleteVertex v where
   toEquiv :=
-    { toFun := fun x ↦ match h : x.1 with
+    { toFun := fun x ↦ match h : x.val with
         | none => Sum.inl ()
-        | some a => Sum.inr ⟨a, fun ha ↦ x.2 (h.trans (congrArg some ha))⟩
+        | some a => Sum.inr ⟨a, fun ha ↦ x.property (h.trans (congrArg some ha))⟩
       invFun
         | Sum.inl () => ⟨none, by simp⟩
-        | Sum.inr a => ⟨some a.1, fun h ↦ a.2 (Option.some.inj h)⟩
+        | Sum.inr a => ⟨some a.val, fun h ↦ a.property (Option.some.inj h)⟩
       left_inv := fun ⟨x, hx⟩ ↦ by rcases x with _ | a <;> rfl
       right_inv
         | Sum.inl () => rfl
@@ -619,14 +633,14 @@ def appendVertexDeleteSomeIso (G : SimpleGraph V) (v : V) :
     · simp
 
 /-- When $N_G(v)$ is a clique, contracting `some v` in `G.appendVertex v` recovers `G`. -/
-@[simps!]
+@[expose, simps!]
 noncomputable def appendVertexContractSomeIsoOfIsClique (G : SimpleGraph V) {v : V}
     (h : G.IsClique (G.neighborSet v)) :
     (G.appendVertex v).contractVertex (some v) ≃g G where
   toEquiv := by
     classical
     exact
-      { toFun := fun x ↦ x.1.getD v
+      { toFun := fun x ↦ x.val.getD v
         invFun := fun a ↦ if ha : a = v then ⟨none, by simp⟩ else ⟨some a, by simpa using ha⟩
         left_inv := fun ⟨x, hx⟩ ↦ by
           rcases x with _ | a

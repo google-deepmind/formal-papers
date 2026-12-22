@@ -59,6 +59,11 @@ Kankaanrinta's conformal rescaling method.
 * `Riemannian.realIntTranslationMulAction`,
   `Riemannian.exists_complete_invariant_contMDiffRiemannianMetric_real_int`: non-trivial
   intended-domain witness for integer translations on `ℝ`.
+
+## References
+
+* Suyoung Choi, Tao Gong, *On Sections of Quotient maps by Isometries*, arXiv:2609.26452 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

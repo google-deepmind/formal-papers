@@ -50,6 +50,11 @@ import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Diagonal
   `ContinuousLinearMap.gauge_hilbertSchmidt_le_mul_summingENorm_of_le_two_mul`,
   `ContinuousLinearMap.exists_pelczynski_pietsch_constants`,
   `TauCeti.exists_diagonalCLM_separating_schatten_summing`
+
+## References
+
+* Longfa Sun, Zhendong Xu, Hao Zhang, *Hypercontractivity for a family of quantum
+  Ornstein-Uhlenbeck semigroups*, arXiv:2602.16329 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,7 +361,7 @@ theorem prod_singularValue_comp_le (S : F →L[𝕜] G) (T : E →L[𝕜] F) (k 
         rw [← show ‖y₀‖ = ‖x‖ from by change ‖(y₀ : E)‖ = ‖(x : E)‖; rw [hyx]]
         exact (A₀.singularValues_mul_norm_le_norm_apply hy₀).trans (by
           change ‖W₀.orthogonalProjectionOnto (ST (y₀ : E))‖ ≤ ‖ST (x : E)‖
-          have hmemW₀ : ST (y₀ : E) ∈ W₀ := Submodule.mem_map_of_mem y₀.2
+          have hmemW₀ : ST (y₀ : E) ∈ W₀ := Submodule.mem_map_of_mem y₀.property
           rw [W₀.norm_orthogonalProjectionOnto_apply hmemW₀, hyx])
     have hlow : ∀ j ∈ Finset.range k, 0 < (ST.singularValue j : ℝ) - δ := fun j hj ↦ by
       have hj' := Finset.mem_range.1 hj
@@ -530,16 +535,16 @@ private lemma norm_toLp_rademacher_eq {V α : Type*} [NormedAddCommGroup V] [Fin
 private lemma weakLpNorm_orthonormal_rademacher_le {ι : Type*} [DecidableEq ι]
     (b : HilbertBasis ι 𝕜 E) (s : Finset ι) {m : ℕ} (hm : 1 ≤ m) {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : q.toReal = 2 * (m : ℝ)) :
-    TauCeti.weakLpNorm (𝕜 := 𝕜) q (fun ε : s → ℤˣ ↦ ∑ i : s, ε i • b i.1) ≤
+    TauCeti.weakLpNorm (𝕜 := 𝕜) q (fun ε : s → ℤˣ ↦ ∑ i : s, ε i • b i.val) ≤
       (Fintype.card (s → ℤˣ) : ℝ) ^ (1 / (2 * (m : ℝ))) * √(2 * (m : ℝ) - 1) := by
-  have hmR : (1 : ℝ) ≤ m := Nat.one_le_cast.2 hm; set y : s → E := fun i ↦ b i.1
+  have hmR : (1 : ℝ) ≤ m := Nat.one_le_cast.2 hm; set y : s → E := fun i ↦ b i.val
   refine (TauCeti.weakLpNorm_le_iff_unitBall q _).2 fun f hf ↦ ?_
   set z := (InnerProductSpace.toDual 𝕜 E).symm f
   have ha_norm : ‖WithLp.toLp 2 (fun i : s ↦ f (y i))‖ ≤ 1 := by
     have hsq : ‖WithLp.toLp 2 (fun i : s ↦ f (y i))‖ ^ 2 ≤ 1 := by
       rw [PiLp.norm_sq_eq_of_L2, show ∑ i : s, ‖f (y i)‖ ^ 2 = ∑ i ∈ s, ‖⟪b i, z⟫_𝕜‖ ^ 2 from by
         rw [← Finset.sum_coe_sort s (fun i ↦ ‖⟪b i, z⟫_𝕜‖ ^ 2)]
-        exact sum_congr rfl fun i _ ↦ by rw [show f (y i) = ⟪z, b i.1⟫_𝕜 by simp [z, y],
+        exact sum_congr rfl fun i _ ↦ by rw [show f (y i) = ⟪z, b i.val⟫_𝕜 by simp [z, y],
           norm_inner_symm]]
       exact (b.orthonormal.sum_inner_products_le z).trans
         (by nlinarith [norm_nonneg z, show ‖z‖ ≤ 1 by simpa [z] using hf])
@@ -565,9 +570,9 @@ private lemma summingENorm_two_le_hilbertSchmidt_gauge (T : E →L[𝕜] F) :
   rw [← ENNReal.ofReal_toReal hfin, summingENorm_le_ofReal_iff ENNReal.toReal_nonneg]; intro n x
   have hsq : ‖WithLp.toLp 2 (fun k ↦ T (x k))‖ ^ 2 ≤
       C ^ 2 * TauCeti.weakLpNorm (𝕜 := 𝕜) 2 x ^ 2 := by
-    rw [PiLp.norm_sq_eq_of_L2]; simp_rw [fun k : Fin n ↦ (u.tsum_norm_sq_inner (T (x k))).symm]
+    rw [PiLp.norm_sq_eq_of_L2]; simp_rw [← u.tsum_norm_inner_sq]
     have hsumm : ∀ k : Fin n, Summable (fun j ↦ ‖⟪u j, T (x k)⟫_𝕜‖ ^ 2) :=
-      fun k ↦ u.summable_norm_sq_inner (T (x k))
+      fun k ↦ u.summable_norm_inner_sq (T (x k))
     rw [← Summable.tsum_finsetSum fun k _ ↦ hsumm k]
     have hterm : ∀ j, (∑ k : Fin n, ‖⟪u j, T (x k)⟫_𝕜‖ ^ 2) ≤
         ‖adjoint T (u j)‖ ^ 2 * TauCeti.weakLpNorm (𝕜 := 𝕜) 2 x ^ 2 := fun j ↦ by
@@ -617,7 +622,7 @@ theorem gauge_hilbertSchmidt_le_mul_summingENorm_of_le_two_mul {p : ℝ≥0∞} 
   have hE_le : T.hilbertSchmidtEnergy b ≤
       ENNReal.ofReal ((√(2 * (m : ℝ) - 1) * (T.summingENorm q).toReal) ^ 2) := by
     rw [hilbertSchmidtEnergy_def, tsum_eq_iSup_sum]; refine iSup_le fun s ↦ ?_
-    set y : s → E := fun i ↦ b i.1; set x : (s → ℤˣ) → E := fun ε ↦ ∑ i : s, ε i • y i
+    set y : s → E := fun i ↦ b i.val; set x : (s → ℤˣ) → E := fun ε ↦ ∑ i : s, ε i • y i
     set cardΩ : ℝ := (Fintype.card (s → ℤˣ) : ℝ)
     have hcard_pos : 0 < cardΩ := Nat.cast_pos.2 Fintype.card_pos
     have hweak := weakLpNorm_orthonormal_rademacher_le b s hm hq_toReal
@@ -691,16 +696,16 @@ private lemma sum_sqrt_inner_sq_le_sqrt_two_mul {𝕜 E F ι : Type*} [RCLike �
         (sq_nonneg _))
     rw [sum_eq_zero fun k _ ↦ by rw [sum_eq_zero fun i hi ↦ by simp [hTb0 i hi], Real.sqrt_zero]]
     positivity
-  · let a : Fin n → S → 𝕜 := fun k i ↦ ((‖T (b i.1)‖ : ℝ) : 𝕜) * ⟪b i.1, x k⟫_𝕜
+  · let a : Fin n → S → 𝕜 := fun k i ↦ ((‖T (b i.val)‖ : ℝ) : 𝕜) * ⟪b i.val, x k⟫_𝕜
     simp_rw [show ∀ k : Fin n,
         √(∑ i ∈ S, ‖⟪b i, x k⟫_𝕜‖ ^ 2 * ‖T (b i)‖ ^ 2) = ‖WithLp.toLp 2 (a k)‖ from fun k ↦ by
       rw [← Real.sqrt_sq (norm_nonneg (WithLp.toLp 2 (a k))), PiLp.norm_sq_eq_of_L2,
         ← Finset.sum_coe_sort S (fun i ↦ ‖⟪b i, x k⟫_𝕜‖ ^ 2 * ‖T (b i)‖ ^ 2)]
       congr 1; refine sum_congr rfl fun i _ ↦ ?_
       rw [PiLp.toLp_apply]; dsimp [a]; rw [norm_mul, RCLike.norm_ofReal, abs_norm]; ring]
-    have horth_S : Orthonormal 𝕜 (fun i : S ↦ b i.1) := b.orthonormal.comp _ Subtype.val_injective
+    have horth_S : Orthonormal 𝕜 (fun i : S ↦ b i.val) := b.orthonormal.comp _ Subtype.val_injective
     let coef : (S → ℤˣ) → EuclideanSpace 𝕜 S := fun ε ↦
-      WithLp.toLp 2 (fun i : S ↦ ((ε i : ℤ) : 𝕜) * ((‖T (b i.1)‖ : ℝ) : 𝕜))
+      WithLp.toLp 2 (fun i : S ↦ ((ε i : ℤ) : 𝕜) * ((‖T (b i.val)‖ : ℝ) : 𝕜))
     let w : (S → ℤˣ) → E := fun ε ↦ ((Ms⁻¹ : ℝ) : 𝕜) • horth_S.synthesisMapIsometry (coef ε)
     let f : (S → ℤˣ) → StrongDual 𝕜 E := fun ε ↦ innerSL 𝕜 (w ε)
     have hf_norm : ∀ ε : S → ℤˣ, ‖f ε‖ ≤ 1 := fun ε ↦ by

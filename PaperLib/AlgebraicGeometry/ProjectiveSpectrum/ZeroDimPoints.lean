@@ -13,7 +13,12 @@ import PaperLib.RingTheory.GradedAlgebra.CompleteIntersectionHilbert
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Dehomogenization
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Finite Projective Point Sets and Zero-Dimensional Homogeneous Ideals
@@ -40,6 +45,11 @@ $\mathbb{P}^n_K = \mathrm{Proj}\,K[X_0, \dots, X_n]$:
 * `MvPolynomial.exists_points_of_isRadical_isSaturated_hilbertFun_eventually_eq`
 * `MvPolynomial.hilbertFun_twoPoints_projLine_rat`,
   `MvPolynomial.colon_twoPoints_projLine_rat_eq_self`
+
+## References
+
+* Meghana Bhat, Ronnie Sebastian, *On the variety of sum of powers of certain complete
+  intersection forms*, arXiv:2610.21544 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,38 +64,6 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 section HomogEvalIdeal
 
-private lemma sum_homogeneousComponent_of_ge {σ K : Type*} [CommSemiring K]
-    (p : MvPolynomial σ K) {N : ℕ} (hN : p.totalDegree < N) :
-    ∑ i ∈ Finset.range N, homogeneousComponent i p = p := by
-  conv_rhs => rw [← sum_homogeneousComponent p]
-  refine (Finset.sum_subset (Finset.range_subset_range.mpr hN) fun i _ hi ↦ ?_).symm
-  exact homogeneousComponent_eq_zero i p
-    (Nat.lt_of_succ_le (not_lt.mp (Finset.mem_range.not.mp hi)))
-
-private lemma homogeneousComponent_mul_eq_sum {σ K : Type*} [CommSemiring K]
-    (p q : MvPolynomial σ K) (d : ℕ) :
-    homogeneousComponent d (p * q) =
-      ∑ ij ∈ Finset.antidiagonal d, homogeneousComponent ij.1 p * homogeneousComponent ij.2 q := by
-  classical
-  let N : ℕ := max (p.totalDegree + 1) (max (q.totalDegree + 1) (d + 1))
-  have hmul : p * q = ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
-      homogeneousComponent i p * homogeneousComponent j q := by
-    conv_lhs =>
-      rw [← sum_homogeneousComponent_of_ge p (by omega : p.totalDegree < N),
-        ← sum_homogeneousComponent_of_ge q (by omega : q.totalDegree < N)]
-    rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ Finset.mul_sum _ _ _
-  conv_lhs => rw [hmul]
-  rw [map_sum]; simp_rw [map_sum]
-  have hcomp : ∀ i j : ℕ,
-      homogeneousComponent d (homogeneousComponent i p * homogeneousComponent j q) =
-        if i + j = d then homogeneousComponent i p * homogeneousComponent j q else 0 := fun i j ↦ by
-    rw [homogeneousComponent_of_mem
-      ((homogeneousComponent_isHomogeneous i p).mul (homogeneousComponent_isHomogeneous j q))]
-    simp only [eq_comm]
-  simp_rw [hcomp]
-  rw [← Finset.sum_product', ← Finset.sum_filter]
-  refine Finset.sum_congr (by ext ⟨i, j⟩; simp; omega) fun _ _ ↦ rfl
-
 /-- The homogeneous vanishing ideal of a coordinate vector `v : σ → K`, consisting of all
 polynomials every homogeneous component of which vanishes at `v`. -/
 noncomputable def homogEvalIdeal {σ K : Type*} [CommSemiring K] (v : σ → K) :
@@ -95,7 +73,7 @@ noncomputable def homogEvalIdeal {σ K : Type*} [CommSemiring K] (v : σ → K) 
   zero_mem' d := by simp
   smul_mem' c x hx d := by
     change eval v (homogeneousComponent d (c * x)) = 0
-    rw [homogeneousComponent_mul_eq_sum, map_sum]
+    rw [homogeneousComponent_mul, map_sum]
     exact Finset.sum_eq_zero fun ij _ ↦ by simp [hx ij.2]
   is_homogeneous' d p hp d' := by
     change eval v (homogeneousComponent d'
@@ -143,7 +121,7 @@ theorem isPrime_homogEvalIdeal {σ K : Type*} [CommRing K] [IsDomain K] (v : σ 
     let d₁ := Nat.find ha'; let d₂ := Nat.find hb'
     have hab_d : eval v (homogeneousComponent (d₁ + d₂) (a * b)) = 0 :=
       (mem_homogEvalIdeal_iff v).mp hab (d₁ + d₂)
-    rw [homogeneousComponent_mul_eq_sum, map_sum, Finset.sum_eq_single (d₁, d₂)] at hab_d
+    rw [homogeneousComponent_mul, map_sum, Finset.sum_eq_single (d₁, d₂)] at hab_d
     · rw [map_mul] at hab_d; exact mul_ne_zero (Nat.find_spec ha') (Nat.find_spec hb') hab_d
     · rintro ⟨i, j⟩ hij hne
       rw [Finset.mem_antidiagonal] at hij; rw [map_mul]
@@ -207,14 +185,15 @@ private lemma exists_lagrange_form {v : Fin r → (Fin (n + 1) → K)}
     exists_linearForm_sep (hv i) (hv j) (hsep i j hji.symm)
   obtain ⟨a₀, ha₀⟩ := Function.ne_iff.mp (hv i)
   let Q : MvPolynomial (Fin (n + 1)) K :=
-    X a₀ ^ (m - (r - 1)) * ∏ j ∈ (Finset.univ.erase i).attach, L j.1 (Finset.ne_of_mem_erase j.2)
+    X a₀ ^ (m - (r -
+        1)) * ∏ j ∈ (Finset.univ.erase i).attach, L j.val (Finset.ne_of_mem_erase j.property)
   have hprod_hom : (∏ j ∈ (Finset.univ.erase i).attach,
-      L j.1 (Finset.ne_of_mem_erase j.2)).IsHomogeneous (r - 1) := by
+      L j.val (Finset.ne_of_mem_erase j.property)).IsHomogeneous (r - 1) := by
     have hcard : #(Finset.univ.erase i).attach = r - 1 := by
       rw [Finset.card_attach, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_fin]
     simpa [hcard] using IsHomogeneous.prod ((Finset.univ.erase i).attach)
-      (fun j ↦ L j.1 (Finset.ne_of_mem_erase j.2)) (fun _ ↦ 1)
-      (fun j _ ↦ hL_hom j.1 (Finset.ne_of_mem_erase j.2))
+      (fun j ↦ L j.val (Finset.ne_of_mem_erase j.property)) (fun _ ↦ 1)
+      (fun j _ ↦ hL_hom j.val (Finset.ne_of_mem_erase j.property))
   have hQ_hom : Q.IsHomogeneous m := by
     have hr1 : 1 ≤ r := Nat.pos_of_ne_zero (Fin.pos i).ne'
     simpa [Q, show (m - (r - 1)) + (r - 1) = m by omega] using
@@ -222,7 +201,7 @@ private lemma exists_lagrange_form {v : Fin r → (Fin (n + 1) → K)}
   have hQ_i : eval (v i) Q ≠ 0 := by
     simp only [Q, map_mul, map_pow, eval_X, map_prod]
     exact mul_ne_zero (pow_ne_zero _ ha₀)
-      (Finset.prod_ne_zero_iff.mpr fun j _ ↦ hL_i j.1 (Finset.ne_of_mem_erase j.2))
+      (Finset.prod_ne_zero_iff.mpr fun j _ ↦ hL_i j.val (Finset.ne_of_mem_erase j.property))
   refine ⟨C (eval (v i) Q)⁻¹ * Q, hQ_hom.C_mul _, by simp [inv_mul_cancel₀ hQ_i], fun j hji ↦ ?_⟩
   have hQj : eval (v j) Q = 0 := by
     simp only [Q, map_mul, map_pow, eval_X, map_prod]
@@ -233,7 +212,7 @@ private lemma exists_lagrange_form {v : Fin r → (Fin (n + 1) → K)}
 
 private noncomputable def evalHomogLinearMap (v : Fin r → (Fin (n + 1) → K)) (m : ℕ) :
     homogeneousSubmodule (Fin (n + 1)) K m →ₗ[K] (Fin r → K) where
-  toFun p i := eval (v i) p.1
+  toFun p i := eval (v i) p.val
   map_add' p q := by ext i; simp
   map_smul' c p := by ext i; simp [Algebra.smul_def]
 
@@ -356,7 +335,7 @@ ideal of `J`, then `X_k ^ N * q ∈ J` for some `N`. -/
 protected lemma exists_X_pow_mul_mem_of_dehomogenize_mem {K : Type*} [Field K] {n : ℕ}
     (J : HomogeneousIdeal (homogeneousSubmodule (Fin (n + 1)) K)) (k : Fin (n + 1))
     {d : ℕ} {q : MvPolynomial (Fin (n + 1)) K} (hq : q.IsHomogeneous d)
-    (hmem : TauCeti.dehomogenize k q ∈ J.toIdeal.map (TauCeti.dehomogenize k)) :
+    (hmem : TauCeti.dehomogenize k q ∈ J.toIdeal.map (TauCeti.dehomogenize (R := K) k)) :
     ∃ N : ℕ, X k ^ N * q ∈ J.toIdeal := by
   have hq_piece : Ideal.Quotient.mk J.toIdeal q ∈ J.quotientGrading (d • 1) := by
     simpa using TauCeti.GradedAlgebra.mk_mem_quotientPiece
@@ -384,7 +363,7 @@ private lemma exists_homogEvalIdeal_eq_of_isPrime_relevant {K : Type*} [Field K]
     exact hP_rel (MvPolynomial.irrelevant_le_span_X.trans
       (Ideal.span_le.mpr fun _ ⟨k, hk⟩ ↦ hk ▸ hall k))
   obtain ⟨k, hk⟩ := hex_k
-  let Pk : Ideal (MvPolynomial (Fin n) K) := P.toIdeal.map (TauCeti.dehomogenize k)
+  let Pk : Ideal (MvPolynomial (Fin n) K) := P.toIdeal.map (TauCeti.dehomogenize (R := K) k)
   let Qk := MvPolynomial (Fin n) K ⧸ Pk
   have hdom_P : IsDomain (MvPolynomial (Fin (n + 1)) K ⧸ P.toIdeal) :=
     (Ideal.Quotient.isDomain_iff_prime P.toIdeal).mpr hP_prime
@@ -427,7 +406,9 @@ private lemma exists_homogEvalIdeal_eq_of_isPrime_relevant {K : Type*} [Field K]
           exact Finset.sum_congr rfl fun j _ ↦ by rw [map_smul]; rfl
         exact (Submodule.Quotient.mk_eq_zero Pm).mp hmk
       have hdeh : ∑ j : Fin (B + 1), C (c j) * g j ∈ Pk := by
-        simpa [map_sum, map_mul, hh_deh] using Ideal.mem_map_of_mem (TauCeti.dehomogenize k) hmem
+        have h1 : TauCeti.dehomogenize (R := K) k (∑ j : Fin (B + 1), C (c j) * h j) ∈ Pk :=
+          Ideal.mem_map_of_mem _ hmem
+        simpa [map_sum, map_mul, hh_deh] using h1
       refine Fintype.linearIndependent_iff.mp hf c ?_
       have hmk := Ideal.Quotient.eq_zero_iff_mem.mpr hdeh
       rw [map_sum] at hmk; convert hmk using 1
@@ -509,7 +490,7 @@ theorem exists_points_of_isRadical_isSaturated_hilbertFun_eventually_eq
       (fun m hm ↦ (hilbertFun_anti hPmin.1.2 m).trans_eq (hM m hm))
     exact ⟨v, hv0, congrArg HomogeneousIdeal.toIdeal hv_eq⟩
   let r := S.card; let e : Fin r ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  choose v_fn hv_ne hv_eq using fun i : Fin r ↦ hP_data (e i).1 (e i).2
+  choose v_fn hv_ne hv_eq using fun i : Fin r ↦ hP_data (e i).val (e i).property
   have hv_sep : ∀ i j : Fin r, i ≠ j → ¬ ∃ c : K, v_fn i = c • v_fn j := by
     rintro i j hij ⟨c, hc⟩
     have hc0 : c ≠ 0 := fun h0 ↦ hv_ne i (by rw [hc, h0, zero_smul])
@@ -518,7 +499,7 @@ theorem exists_points_of_isRadical_isSaturated_hilbertFun_eventually_eq
     exact hij (e.injective heq_sub)
   have hI_iInf : I.toIdeal = ⨅ i : Fin r, (homogEvalIdeal (v_fn i)).toIdeal := by
     rw [hI_eq_inf]
-    refine le_antisymm (le_iInf fun i ↦ hv_eq i ▸ iInf₂_le (e i).1 (e i).2)
+    refine le_antisymm (le_iInf fun i ↦ hv_eq i ▸ iInf₂_le (e i).val (e i).property)
       (le_iInf₂ fun P hPS ↦ ?_)
     have := iInf_le (fun i : Fin r ↦ (homogEvalIdeal (v_fn i)).toIdeal) (e.symm ⟨P, hPS⟩)
     rwa [← hv_eq (e.symm ⟨P, hPS⟩), e.apply_symm_apply] at this

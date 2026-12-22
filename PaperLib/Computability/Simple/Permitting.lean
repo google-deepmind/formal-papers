@@ -5,6 +5,7 @@ public import PaperLib.Computability.TuringDegree.SingleOracle.Use.Compactness
 public import Mathlib.Data.Nat.Nth
 
 import TauCeti.Computability.Enumeration.Code
+import TauCeti.Computability.Partrec.FiniteSet
 import TauCeti.Computability.Primrec.FiniteSet
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
@@ -85,7 +86,7 @@ theorem Infinite.exists_injective_computable_range_eq {B : Set ℕ} (hBinf : B.I
   let P : ℕ → ℕ → Prop := fun seen s ↦
     s.unpair.1 ∈ A s.unpair.2 ∧ seen.testBit s.unpair.1 = false
   have hmemA : ComputablePred fun q : ℕ × ℕ ↦ q.2 ∈ A q.1 :=
-    computablePred_mem_of_computable_equivBitIndices hAcomp
+    TauCeti.computablePred_mem_of_computable_equivBitIndices hAcomp
   have hunp : Computable fun p : ℕ × ℕ ↦ p.2.unpair :=
     Computable.unpair.comp Computable.snd
   have hP₁ : ComputablePred fun p : ℕ × ℕ ↦ p.2.unpair.1 ∈ A p.2.unpair.2 :=
@@ -185,11 +186,7 @@ theorem infinite_and_rePred_iff_exists_injective_computable_range_eq {B : Set �
   · rintro ⟨hBinf, hB⟩
     exact hBinf.exists_injective_computable_range_eq hB
   · rintro ⟨f, hf, hinj, rfl⟩
-    refine ⟨Set.infinite_range_of_injective hinj, ?_⟩
-    have heq : ComputablePred fun p : ℕ × ℕ ↦ f p.2 = p.1 :=
-      (Primrec.eq.decide.to_comp.comp
-        (hf.comp Computable.snd) Computable.fst).computablePred
-    exact (ComputablePred.rePred_exists (p := fun x m ↦ f m = x) heq).of_eq fun _ ↦ Iff.rfl
+    exact ⟨Set.infinite_range_of_injective hinj, hf.rePred_mem_range⟩
 
 end Set
 

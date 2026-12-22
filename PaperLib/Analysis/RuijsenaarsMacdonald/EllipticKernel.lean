@@ -36,6 +36,12 @@ results proved in `KajiharaExtension.lean`, and reducing empty index sets via
 * `RuijsenaarsMacdonald.kajiharaNoumi_duality_elliptic_witness`: domain-authentic elliptic witness
   at
   $\tau = i$, $m = n = 2$, $r = 1$ with explicit nonvanishing denominators.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -54,6 +54,11 @@ and finite-dimensional complex Euclidean spaces `EuclideanSpace ℂ (Fin n)`:
   `Complex.isHyperconvex_ball`, `Complex.isLogHyperconvexExponent_punctured_ball_iff`,
   `Complex.logHyperconvexityIndex_punctured_ball_eq_zero`:
   exact evaluations on Euclidean balls (`⊤`) and punctured Euclidean balls (`0`).
+
+## References
+
+* Tianlong Yu, *On the log-hyperconvexity index of pseudoconvex H$\ddot{o}$lder domains in
+  $\mathbb{C}^n$*, arXiv:2402.05047 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -637,7 +642,7 @@ private lemma le_pow_mul_neg_log_rpow_neg {d α : ℝ} (hd0 : 0 < d) (hd1 : d < 
     have h2 : (t / k) ^ k ≤ Real.exp t := by
       calc
         (t / k) ^ k ≤ (Real.exp (t / k)) ^ k := pow_le_pow_left₀ (by positivity) h1 k
-        _ = Real.exp (k * (t / k)) := (Real.exp_nat_mul (t / k) k).symm
+        _ = Real.exp (k * (t / k)) := (Real.exp_natCast_mul k (t / k)).symm
         _ = Real.exp t := by rw [mul_div_cancel₀ t hk_pos.ne']
     rwa [div_pow, div_le_iff₀ (pow_pos hk_pos k), mul_comm] at h2
   have ht_rpow : t ^ α ≤ (k : ℝ) ^ k * d⁻¹ := by

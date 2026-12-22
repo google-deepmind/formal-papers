@@ -4,8 +4,9 @@ public import PaperLib.Probability.Kernel.BivariateDensity
 public import PaperLib.Statistics.Dependence.Copula.Sklar
 public import PaperLib.Statistics.Survival.Defs
 
-import TauCeti.MeasureTheory.Measure.Atom
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Survival Sklar's Theorem, Density Factorization, and Copula Convolutions
@@ -53,7 +54,7 @@ namespace MeasureTheory.Measure
 /-- Pushforward of an atomless real measure along a strictly antitone map has null singletons. -/
 theorem nullSingletonClass_map_of_strictAnti (μ : Measure ℝ) [NullSingletonClass μ] {φ : ℝ → ℝ}
     (hφ : StrictAnti φ) : NullSingletonClass (μ.map φ) :=
-  nullSingletonClass_map_of_injective hφ.antitone.measurable hφ.injective
+  nullSingletonClass_map_of_injective hφ.antitone.measurable.aemeasurable hφ.injective
 
 end MeasureTheory.Measure
 
@@ -106,7 +107,7 @@ theorem dense_range_survivalUnit (ν : Measure ℝ) [IsProbabilityMeasure ν]
   have hsurj : Function.Surjective unitInterval.symm :=
     Function.LeftInverse.surjective unitInterval.symm_symm
   have hcont : Continuous unitInterval.symm :=
-    Continuous.subtype_mk (continuous_const.sub continuous_subtype_val) _
+    Continuous.subtype_mk (continuous_const.sub continuous_subtypeVal) _
   rw [hcomp]
   exact hsurj.denseRange.comp (dense_range_cdfUnit ν) hcont
 
@@ -680,7 +681,7 @@ private lemma survivalFun_eq_setIntegral_Ioi_of_withDensity {μ : Measure ℝ}
     (hμ : μ = volume.withDensity (fun y ↦ ENNReal.ofReal (g y))) (t : ℝ) :
     survivalFun μ t = ∫ y in Set.Ioi t, g y := by
   have hg_int : Integrable g volume :=
-    TauCeti.Probability.integrable_of_eq_withDensity hμ hg_meas.aemeasurable (ae_of_all _ hg_nn)
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity hμ hg_meas.aemeasurable (ae_of_all _ hg_nn)
   rw [survivalFun_eq_measureReal_Ioi, measureReal_def, hμ, withDensity_apply _ measurableSet_Ioi,
     ← ofReal_integral_eq_lintegral_ofReal hg_int.integrableOn (ae_of_all _ hg_nn),
     ENNReal.toReal_ofReal (setIntegral_nonneg measurableSet_Ioi fun y _ ↦ hg_nn y)]

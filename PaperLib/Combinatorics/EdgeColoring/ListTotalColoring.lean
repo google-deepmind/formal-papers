@@ -47,6 +47,11 @@ of connected cubic graphs with an induced cycle to three-total-choosability of t
   `SimpleGraph.chromaticNumber_totalGraph_completeBipartiteGraph_fin2_fin3`,
   `SimpleGraph.exists_coloring_five_completeBipartiteGraph_totalGraph_inl_ne`,
   `SimpleGraph.isChoosable_five_totalGraph_of_inducedCycle`.
+
+## References
+
+* Jonathan A. Noel, *The List Total Colouring Conjecture is False*, arXiv:2609.38417 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -85,8 +90,8 @@ def Embedding.totalGraph {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H) 
     G.totalGraph ↪g H.totalGraph where
   toFun
     | Sum.inl v => Sum.inl (f v)
-    | Sum.inr e => Sum.inr ⟨e.1.map f,
-        Sym2.ind (fun _ _ huv ↦ f.map_adj_iff.mpr huv) e.1 e.2⟩
+    | Sum.inr e => Sum.inr ⟨e.val.map f,
+        Sym2.ind (fun _ _ huv ↦ f.map_adj_iff.mpr huv) e.val e.property⟩
   inj' := by
     rintro (u | e₁) (v | e₂) h
     · exact congrArg Sum.inl (f.injective (Sum.inl.inj h))
@@ -97,12 +102,12 @@ def Embedding.totalGraph {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H) 
   map_rel_iff' := by
     rintro (u | e₁) (v | e₂)
     · exact f.map_rel_iff
-    · change f u ∈ (e₂.1.map f : Sym2 W) ↔ u ∈ (e₂ : Sym2 V)
+    · change f u ∈ (e₂.val.map f : Sym2 W) ↔ u ∈ (e₂ : Sym2 V)
       simp [Sym2.mem_map, f.injective.eq_iff]
-    · change f v ∈ (e₁.1.map f : Sym2 W) ↔ v ∈ (e₁ : Sym2 V)
+    · change f v ∈ (e₁.val.map f : Sym2 W) ↔ v ∈ (e₁ : Sym2 V)
       simp [Sym2.mem_map, f.injective.eq_iff]
-    · change (⟨e₁.1.map f, _⟩ : H.edgeSet) ≠ ⟨e₂.1.map f, _⟩ ∧
-          (∃ w, w ∈ (e₁.1.map f : Sym2 W) ∧ w ∈ (e₂.1.map f : Sym2 W)) ↔
+    · change (⟨e₁.val.map f, _⟩ : H.edgeSet) ≠ ⟨e₂.val.map f, _⟩ ∧
+          (∃ w, w ∈ (e₁.val.map f : Sym2 W) ∧ w ∈ (e₂.val.map f : Sym2 W)) ↔
           e₁ ≠ e₂ ∧ ∃ u, u ∈ (e₁ : Sym2 V) ∧ u ∈ (e₂ : Sym2 V)
       simp only [ne_eq, Subtype.ext_iff, (Sym2.map.injective f.injective).eq_iff, Sym2.mem_map]
       refine and_congr_right fun _ ↦ ⟨?_, fun ⟨u, h₁, h₂⟩ ↦ ⟨f u, ⟨u, h₁, rfl⟩, ⟨u, h₂, rfl⟩⟩⟩
@@ -113,7 +118,7 @@ def Embedding.totalGraph {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H) 
 
 @[simp, grind =] theorem Embedding.totalGraph_apply_inr_coe {G : SimpleGraph V} {H : SimpleGraph W}
     (f : G ↪g H) (e : G.edgeSet) : ((f.totalGraph (Sum.inr e)) : W ⊕ H.edgeSet) =
-      Sum.inr ⟨e.1.map f, Sym2.ind (fun _ _ huv ↦ f.map_adj_iff.mpr huv) e.1 e.2⟩ := rfl
+      Sum.inr ⟨e.val.map f, Sym2.ind (fun _ _ huv ↦ f.map_adj_iff.mpr huv) e.val e.property⟩ := rfl
 
 private def IsPartialListColoring (H : SimpleGraph V) (S : Finset V) (L : V → Finset ℕ)
     (c : V → ℕ) : Prop :=
@@ -125,7 +130,7 @@ private lemma IsPartialListColoring.insert_of_card_lt {H : SimpleGraph V} [Decid
     (hlt : (S.filter (H.Adj z)).card < (L z).card) :
     ∃ c' : V → ℕ, IsPartialListColoring H (insert z S) L c' := by
   let used : Finset ℕ := (S.filter (H.Adj z)).image c
-  obtain ⟨col, hcol⟩ : (L z \ used).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦
+  obtain ⟨col, hcol⟩ : (L z \ used).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦
     not_le_of_gt hlt ((Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)).trans
       Finset.card_image_le)
   obtain ⟨hcolL, hcolU⟩ := Finset.mem_sdiff.mp hcol
@@ -172,7 +177,7 @@ private lemma card_filter_edgeSet_mem_eq_degree [Fintype V] (G : SimpleGraph V)
   rw [← G.card_neighborFinset_eq_degree v]
   refine Finset.card_bij (fun e he ↦ Sym2.Mem.other ((Finset.mem_filter.mp he).2))
     (fun e he ↦ (G.mem_neighborFinset v _).mpr
-      (by rw [← G.mem_edgeSet, Sym2.other_spec (Finset.mem_filter.mp he).2]; exact e.2))
+      (by rw [← G.mem_edgeSet, Sym2.other_spec (Finset.mem_filter.mp he).2]; exact e.property))
     (fun e₁ he₁ e₂ he₂ h ↦ Subtype.ext (by
       rw [← Sym2.other_spec (Finset.mem_filter.mp he₁).2,
         ← Sym2.other_spec (Finset.mem_filter.mp he₂).2, h])) fun w hw ↦ ?_
@@ -248,9 +253,9 @@ two distinct actual vertices are adjacent iff adjacent in `G`; an actual vertex 
 adjacent iff incident in `G`; and two actual edges are adjacent iff adjacent in `G.lineGraph`. -/
 def totalGraph (G : Graph α β) : SimpleGraph (V(G) ⊕ E(G)) where
   Adj
-    | Sum.inl u, Sum.inl v => u ≠ v ∧ G.Adj u.1 v.1
-    | Sum.inl v, Sum.inr e => G.Inc e.1 v.1
-    | Sum.inr e, Sum.inl v => G.Inc e.1 v.1
+    | Sum.inl u, Sum.inl v => u ≠ v ∧ G.Adj u.val v.val
+    | Sum.inl v, Sum.inr e => G.Inc e.val v.val
+    | Sum.inr e, Sum.inl v => G.Inc e.val v.val
     | Sum.inr e₁, Sum.inr e₂ => G.lineGraph.Adj e₁ e₂
   symm := ⟨by rintro (u | e₁) (v | e₂) h; exacts [⟨h.1.symm, h.2.symm⟩, h, h, h.symm]⟩
   loopless := ⟨by rintro (v | e) h; exacts [h.1 rfl, G.lineGraph.loopless.irrefl e h]⟩
@@ -259,23 +264,23 @@ def totalGraph (G : Graph α β) : SimpleGraph (V(G) ⊕ E(G)) where
 theorem totalGraph_adj_def (G : Graph α β) (x y : V(G) ⊕ E(G)) :
     G.totalGraph.Adj x y ↔
       match x, y with
-      | Sum.inl u, Sum.inl v => u ≠ v ∧ G.Adj u.1 v.1
-      | Sum.inl v, Sum.inr e => G.Inc e.1 v.1
-      | Sum.inr e, Sum.inl v => G.Inc e.1 v.1
+      | Sum.inl u, Sum.inl v => u ≠ v ∧ G.Adj u.val v.val
+      | Sum.inl v, Sum.inr e => G.Inc e.val v.val
+      | Sum.inr e, Sum.inl v => G.Inc e.val v.val
       | Sum.inr e₁, Sum.inr e₂ => G.lineGraph.Adj e₁ e₂ := Iff.rfl
 
 @[simp, grind =] theorem totalGraph_adj_inl_inl {G : Graph α β} {u v : V(G)} :
-    G.totalGraph.Adj (Sum.inl u) (Sum.inl v) ↔ u ≠ v ∧ G.Adj u.1 v.1 := Iff.rfl
+    G.totalGraph.Adj (Sum.inl u) (Sum.inl v) ↔ u ≠ v ∧ G.Adj u.val v.val := Iff.rfl
 
 /-- On a loopless multigraph, vertex elements of `G.totalGraph` are adjacent iff adjacent in `G`. -/
 theorem totalGraph_adj_inl_inl_of_loopless {G : Graph α β} [G.Loopless] {u v : V(G)} :
-    G.totalGraph.Adj (Sum.inl u) (Sum.inl v) ↔ G.Adj u.1 v.1 := G.toSimpleGraph_adj_iff u v
+    G.totalGraph.Adj (Sum.inl u) (Sum.inl v) ↔ G.Adj u.val v.val := G.toSimpleGraph_adj_iff u v
 
 @[simp, grind =] theorem totalGraph_adj_inl_inr {G : Graph α β} {v : V(G)} {e : E(G)} :
-    G.totalGraph.Adj (Sum.inl v) (Sum.inr e) ↔ G.Inc e.1 v.1 := Iff.rfl
+    G.totalGraph.Adj (Sum.inl v) (Sum.inr e) ↔ G.Inc e.val v.val := Iff.rfl
 
 @[simp, grind =] theorem totalGraph_adj_inr_inl {G : Graph α β} {e : E(G)} {v : V(G)} :
-    G.totalGraph.Adj (Sum.inr e) (Sum.inl v) ↔ G.Inc e.1 v.1 := Iff.rfl
+    G.totalGraph.Adj (Sum.inr e) (Sum.inl v) ↔ G.Inc e.val v.val := Iff.rfl
 
 @[simp, grind =] theorem totalGraph_adj_inr_inr {G : Graph α β} {e₁ e₂ : E(G)} :
     G.totalGraph.Adj (Sum.inr e₁) (Sum.inr e₂) ↔ G.lineGraph.Adj e₁ e₂ := Iff.rfl
@@ -302,9 +307,9 @@ def Iso.totalGraph {G : Graph α β} {G' : Graph α' β'} (f : G.Iso G') :
     rintro (u | e₁) (v | e₂)
     · simp only [Equiv.sumCongr_apply, Sum.map_inl, totalGraph_adj_inl_inl, ne_eq,
         EmbeddingLike.apply_eq_iff_eq]
-      refine and_congr_right fun _ ↦ ⟨fun ⟨e', he'⟩ ↦ ⟨(f.edgeEquiv.symm ⟨e', he'.edge_mem⟩).1,
+      refine and_congr_right fun _ ↦ ⟨fun ⟨e', he'⟩ ↦ ⟨(f.edgeEquiv.symm ⟨e', he'.edge_mem⟩).val,
         (f.map_isLink_iff (f.edgeEquiv.symm ⟨e', he'.edge_mem⟩) u v).mp (by simpa using he')⟩,
-        fun ⟨e, he⟩ ↦ ⟨(f.edgeEquiv ⟨e, he.edge_mem⟩).1,
+        fun ⟨e, he⟩ ↦ ⟨(f.edgeEquiv ⟨e, he.edge_mem⟩).val,
           (f.map_isLink_iff ⟨e, he.edge_mem⟩ u v).mpr he⟩⟩
     · exact f.map_inc_iff e₂ u
     · exact f.map_inc_iff e₁ v
@@ -326,15 +331,15 @@ def Iso.totalGraph {G : Graph α β} {G' : Graph α' β'} (f : G.Iso G') :
     f.totalGraph.symm (Sum.inr e) = Sum.inr (f.edgeEquiv.symm e) := rfl
 
 private lemma ofSimpleGraph_inc_iff {H : SimpleGraph α} {e : E(ofSimpleGraph H)} {x : α} :
-    (ofSimpleGraph H).Inc e.1 x ↔ x ∈ e.1 := by
+    (ofSimpleGraph H).Inc e.val x ↔ x ∈ e.val := by
   refine ⟨fun h ↦ ?_, fun hx ↦ ?_⟩
-  · obtain ⟨u, v, huv⟩ := (ofSimpleGraph H).exists_isLink_of_mem_edgeSet e.2
+  · obtain ⟨u, v, huv⟩ := (ofSimpleGraph H).exists_isLink_of_mem_edgeSet e.property
     rw [(ofSimpleGraph_isLink _ _ _ _).mp huv |>.1]
     rcases h.eq_or_eq_of_isLink huv with rfl | rfl
     exacts [Sym2.mem_mk_left _ _, Sym2.mem_mk_right _ _]
   · obtain ⟨y, heq⟩ := Sym2.mem_iff_exists.mp hx
-    exact ((ofSimpleGraph_isLink H e.1 x y).mpr
-      ⟨heq, by simpa only [edgeSet_ofSimpleGraph] using e.2⟩).inc_left
+    exact ((ofSimpleGraph_isLink H e.val x y).mpr
+      ⟨heq, by simpa only [edgeSet_ofSimpleGraph] using e.property⟩).inc_left
 
 /-- Canonical isomorphism `(Graph.ofSimpleGraph H).totalGraph ≃g H.totalGraph`. -/
 def totalGraphOfSimpleGraphIso (H : SimpleGraph α) :
@@ -345,12 +350,14 @@ def totalGraphOfSimpleGraphIso (H : SimpleGraph α) :
     (lineGraphOfSimpleGraphIso H).toEquiv
   map_rel_iff' := by
     rintro (u | e₁) (v | e₂)
-    · change H.Adj u.1 v.1 ↔ u ≠ v ∧ (ofSimpleGraph H).Adj u.1 v.1
+    · change H.Adj u.val v.val ↔ u ≠ v ∧ (ofSimpleGraph H).Adj u.val v.val
       rw [ofSimpleGraph_adj_iff]
       exact ⟨fun h ↦ ⟨fun heq ↦ h.ne (congrArg Subtype.val heq), h⟩, fun h ↦ h.2⟩
-    · change u.1 ∈ ((lineGraphOfSimpleGraphIso H e₂) : Sym2 α) ↔ (ofSimpleGraph H).Inc e₂.1 u.1
+    · change u.val ∈ ((lineGraphOfSimpleGraphIso H e₂) : Sym2 α) ↔
+        (ofSimpleGraph H).Inc e₂.val u.val
       rw [coe_lineGraphOfSimpleGraphIso_apply, ofSimpleGraph_inc_iff]
-    · change v.1 ∈ ((lineGraphOfSimpleGraphIso H e₁) : Sym2 α) ↔ (ofSimpleGraph H).Inc e₁.1 v.1
+    · change v.val ∈ ((lineGraphOfSimpleGraphIso H e₁) : Sym2 α) ↔
+        (ofSimpleGraph H).Inc e₁.val v.val
       rw [coe_lineGraphOfSimpleGraphIso_apply, ofSimpleGraph_inc_iff]
     · change H.totalGraph.Adj (Sum.inr (lineGraphOfSimpleGraphIso H e₁))
           (Sum.inr (lineGraphOfSimpleGraphIso H e₂)) ↔ (ofSimpleGraph H).lineGraph.Adj e₁ e₂
@@ -358,7 +365,7 @@ def totalGraphOfSimpleGraphIso (H : SimpleGraph α) :
       exact (lineGraphOfSimpleGraphIso H).map_rel_iff
 
 @[simp, grind =] theorem totalGraphOfSimpleGraphIso_apply_inl (H : SimpleGraph α)
-    (v : V(ofSimpleGraph H)) : totalGraphOfSimpleGraphIso H (Sum.inl v) = Sum.inl v.1 := rfl
+    (v : V(ofSimpleGraph H)) : totalGraphOfSimpleGraphIso H (Sum.inl v) = Sum.inl v.val := rfl
 
 @[simp, grind =] theorem totalGraphOfSimpleGraphIso_apply_inr (H : SimpleGraph α)
     (e : E(ofSimpleGraph H)) :
@@ -473,7 +480,7 @@ variable {α β : Type*}
 /-- The line graph of any multigraph `G` is claw-free: every edge's neighborhood in `G.lineGraph`
 is covered by the two incidence cliques of its endpoints. -/
 theorem isClawFree_lineGraph (G : Graph α β) : G.lineGraph.IsClawFree := fun e ↦ by
-  obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.2
+  obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.property
   let C : Bool → Set E(G) := fun b ↦
     if b then Subtype.val ⁻¹' G.incidenceSet x else Subtype.val ⁻¹' G.incidenceSet y
   have hC : ∀ b : Bool, G.lineGraph.IsClique (C b) := by
@@ -492,24 +499,28 @@ theorem incidenceCount_le_listChromaticNumber_lineGraph (G : Graph α β) [Finit
 
 private lemma toSimpleGraph_degree_le_incidenceCount (G : Graph α β) [Fintype V(G)] [Finite E(G)]
     [DecidableRel G.toSimpleGraph.Adj] (v : V(G)) :
-    G.toSimpleGraph.degree v ≤ G.incidenceCount v.1 := by
+    G.toSimpleGraph.degree v ≤ G.incidenceCount v.val := by
   classical
   have : Fintype E(G) := Fintype.ofFinite E(G)
-  rw [← G.toSimpleGraph.card_neighborFinset_eq_degree v, ← G.card_filter_inc_eq_incidenceCount v.1]
-  have hex : ∀ u ∈ G.toSimpleGraph.neighborFinset v, ∃ e : E(G), G.IsLink e.1 v.1 u.1 := by
+  rw [← G.toSimpleGraph.card_neighborFinset_eq_degree v, ← G.card_filter_inc_eq_incidenceCount
+      v.val]
+  have hex : ∀ u ∈ G.toSimpleGraph.neighborFinset v, ∃ e : E(G), G.IsLink e.val v.val u.val := by
     intro u hu; obtain ⟨-, e, he⟩ := (G.toSimpleGraph.mem_neighborFinset v u).mp hu
     exact ⟨⟨e, he.edge_mem⟩, he⟩
-  let g : {u // u ∈ G.toSimpleGraph.neighborFinset v} → E(G) := fun u ↦ (hex u.1 u.2).choose
+  let g : {u // u ∈ G.toSimpleGraph.neighborFinset v} → E(G) :=
+      fun u ↦ (hex u.val u.property).choose
   have hg_inj : Function.Injective g := fun u₁ u₂ hge ↦ by
-    have h1 := (hex u₁.1 u₁.2).choose_spec
-    have h2 : G.IsLink (g u₁).1 v.1 u₂.1.1 := hge ▸ (hex u₂.1 u₂.2).choose_spec
+    have h1 := (hex u₁.val u₁.property).choose_spec
+    have h2 : G.IsLink (g u₁).val v.val u₂.val.val := hge ▸ (hex u₂.val u₂.property).choose_spec
     exact Subtype.ext (Subtype.ext (h1.isLink_iff_eq.mp h2).symm)
   calc (G.toSimpleGraph.neighborFinset v).card
       = ((G.toSimpleGraph.neighborFinset v).attach.image g).card := by
           rw [Finset.card_image_of_injective _ hg_inj, Finset.card_attach]
-    _ ≤ (Finset.univ.filter fun e : E(G) ↦ G.Inc e.1 v.1).card := Finset.card_le_card fun _ hx ↦ by
+    _ ≤ (Finset.univ.filter fun e : E(G) ↦ G.Inc e.val v.val).card :=
+        Finset.card_le_card fun _ hx ↦ by
           obtain ⟨u, -, rfl⟩ := Finset.mem_image.mp hx
-          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hex u.1 u.2).choose_spec.inc_left⟩
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+              (hex u.val u.property).choose_spec.inc_left⟩
 
 /-- **Tuza's inequality (multigraph choosability form)**: if `G` has finite vertex and edge sets
 and `G.lineGraph` is `k`-choosable, then `G.totalGraph` is `(k + 2)`-choosable. -/
@@ -518,14 +529,15 @@ theorem isChoosable_totalGraph_add_two_of_lineGraph {G : Graph α β} [Finite V(
   cases nonempty_fintype V(G); cases nonempty_fintype E(G); classical
   have hV_choos : G.toSimpleGraph.IsChoosable (k + 2) :=
     SimpleGraph.isChoosable_of_forall_degree_le fun v ↦ by
-      have h1 : G.incidenceCount v.1 ≤ k := Nat.cast_le.mp
-        ((G.incidenceCount_le_chromaticNumber_lineGraph v.1).trans hL.colorable.chromaticNumber_le)
+      have h1 : G.incidenceCount v.val ≤ k := Nat.cast_le.mp
+        ((G.incidenceCount_le_chromaticNumber_lineGraph v.val).trans
+            hL.colorable.chromaticNumber_le)
       exact (toSimpleGraph_degree_le_incidenceCount G v).trans (by omega)
   intro L hLcard
   obtain ⟨cV, hcVL, hcVA⟩ := hV_choos (fun v ↦ L (Sum.inl v)) fun v ↦ hLcard (Sum.inl v)
-  let ends : E(G) → Finset V(G) := fun e ↦ Finset.univ.filter fun v : V(G) ↦ G.Inc e.1 v.1
+  let ends : E(G) → Finset V(G) := fun e ↦ Finset.univ.filter fun v : V(G) ↦ G.Inc e.val v.val
   have hends_card : ∀ e : E(G), (ends e).card ≤ 2 := fun e ↦ by
-    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.2
+    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.property
     refine (Finset.card_le_card (t := {⟨x, hxy.left_mem⟩, ⟨y, hxy.right_mem⟩}) fun v hv ↦ ?_).trans
       (Finset.card_insert_le _ _)
     rcases ((Finset.mem_filter.mp hv).2).eq_or_eq_of_isLink hxy with hvx | hvy
@@ -736,13 +748,13 @@ private def reindexUnivGraph {α β α' β' : Type*} (G : Graph α β) (ev : V(G
     (ee : E(G) ≃ β') : Graph α' β' where
   vertexSet := Set.univ
   edgeSet := Set.univ
-  IsLink e x y := G.IsLink (ee.symm e).1 (ev.symm x).1 (ev.symm y).1
+  IsLink e x y := G.IsLink (ee.symm e).val (ev.symm x).val (ev.symm y).val
   isLink_symm _ _ := ⟨fun _ _ h ↦ h.symm⟩
   eq_or_eq_of_isLink_of_isLink _ _ _ _ _ h1 h2 :=
     (G.eq_or_eq_of_isLink_of_isLink h1 h2).imp
       (fun h ↦ ev.symm.injective (Subtype.ext h)) (fun h ↦ ev.symm.injective (Subtype.ext h))
   edge_mem_iff_exists_isLink e := ⟨fun _ ↦ by
-    obtain ⟨u, w, huw⟩ := G.exists_isLink_of_mem_edgeSet (ee.symm e).2
+    obtain ⟨u, w, huw⟩ := G.exists_isLink_of_mem_edgeSet (ee.symm e).property
     exact ⟨ev ⟨u, huw.left_mem⟩, ev ⟨w, huw.right_mem⟩, by simpa using huw⟩,
     fun _ ↦ Set.mem_univ e⟩
 
@@ -751,11 +763,12 @@ private def reindexUnivGraphIso {α β α' β' : Type*} (G : Graph α β) (ev : 
   vertexEquiv := ev.trans (Equiv.Set.univ α').symm
   edgeEquiv := ee.trans (Equiv.Set.univ β').symm
   map_isLink_iff e x y := by
-    change G.IsLink (ee.symm (ee e)) (ev.symm (ev x)) (ev.symm (ev y)) ↔ G.IsLink e.1 x.1 y.1; simp
+    change G.IsLink (ee.symm (ee e)) (ev.symm (ev x)) (ev.symm (ev y)) ↔
+        G.IsLink e.val x.val y.val; simp
 
 private lemma loopless_reindexUnivGraph {α β α' β' : Type*} {G : Graph α β} (hL : G.Loopless)
     (ev : V(G) ≃ α') (ee : E(G) ≃ β') : (reindexUnivGraph G ev ee).Loopless :=
-  ⟨fun e x h ↦ hL.not_isLoopAt (ee.symm e).1 (ev.symm x).1 h⟩
+  ⟨fun e x h ↦ hL.not_isLoopAt (ee.symm e).val (ev.symm x).val h⟩
 
 /-- Universe-polymorphic characterization of `Graph.ListEdgeColoringConjecture`. -/
 theorem listEdgeColoringConjecture_iff_finite.{u, v} :
@@ -1178,7 +1191,7 @@ private lemma exists_complement_partialListColoring_inducedCycle {V : Type*} [Fi
     rcases x with w | g
     · exact Finset.mem_compl.mpr ((hTC_inl w).not.mpr
         (Finset.mem_compl.mp (mem_totalSubFinset_inl.mp hx)))
-    · obtain ⟨a, ha⟩ := exists_mem_sym2 g.1
+    · obtain ⟨a, ha⟩ := exists_mem_sym2 g.val
       exact Finset.mem_compl.mpr ((hTC_inr g).not.mpr fun hall ↦
         (Finset.mem_compl.mp (mem_totalSubFinset_inr.mp hx a ha)) (hall a ha))
   have hStageA : ∀ (k : ℕ) (R : Finset V), C ⊆ R → (Finset.univ \ R).card = k →
@@ -1193,7 +1206,7 @@ private lemma exists_complement_partialListColoring_inducedCycle {V : Type*} [Fi
       have hemp : totalSubFinset G Rᶜ = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun z hz ↦ by
         rw [hRc] at hz; rcases z with v | g
         · exact Finset.notMem_empty v (mem_totalSubFinset_inl.mp hz)
-        · obtain ⟨a, ha⟩ := exists_mem_sym2 g.1
+        · obtain ⟨a, ha⟩ := exists_mem_sym2 g.val
           exact Finset.notMem_empty a (mem_totalSubFinset_inr.mp hz a ha)
       exact ⟨fun _ ↦ 0, by simp [IsPartialListColoring, hemp]⟩
     | succ k ih =>

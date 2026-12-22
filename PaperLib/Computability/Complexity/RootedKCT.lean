@@ -6,9 +6,13 @@ public import PaperLib.Computability.Complexity.KarpReduction.Basic
 import PaperLib.Computability.Complexity.CookLevin.Reduction
 public import PaperLib.Computability.Complexity.ExactThreeCover.Defs
 import PaperLib.Computability.Complexity.ExactThreeCover.PolyTime
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryArithmetic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNat
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNatList
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 import PaperLib.Computability.Complexity.PolynomialTime.CslibBridge
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-import CslibFrontier.Tactic.PolyTime
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FinCases
 
@@ -83,16 +87,16 @@ structure RootedKCTInstance where
 /-- Directed edge validity for a Rooted KCT instance `R`: non-self-loop, target is not the root
 `0`, and `(e.1.1, e.2.1)` belongs to `R.edges`. -/
 def ValidKCTEdge (R : RootedKCTInstance) (e : Fin R.numNodes × Fin R.numNodes) : Prop :=
-  e.1 ≠ e.2 ∧ e.2.1 ≠ 0 ∧ (e.1.1, e.2.1) ∈ R.edges
+  e.1 ≠ e.2 ∧ e.2.val ≠ 0 ∧ (e.1.val, e.2.val) ∈ R.edges
 
 /-- Definitional unfolding of `Computability.ValidKCTEdge`. -/
 lemma validKCTEdge_def (R : RootedKCTInstance) (e : Fin R.numNodes × Fin R.numNodes) :
-    ValidKCTEdge R e = (e.1 ≠ e.2 ∧ e.2.1 ≠ 0 ∧ (e.1.1, e.2.1) ∈ R.edges) := by rfl
+    ValidKCTEdge R e = (e.1 ≠ e.2 ∧ e.2.val ≠ 0 ∧ (e.1.val, e.2.val) ∈ R.edges) := by rfl
 
 /-- Membership characterization for `Computability.ValidKCTEdge`. -/
 @[simp, grind =]
 lemma validKCTEdge_iff {R : RootedKCTInstance} {e : Fin R.numNodes × Fin R.numNodes} :
-    ValidKCTEdge R e ↔ e.1 ≠ e.2 ∧ e.2.1 ≠ 0 ∧ (e.1.1, e.2.1) ∈ R.edges := Iff.rfl
+    ValidKCTEdge R e ↔ e.1 ≠ e.2 ∧ e.2.val ≠ 0 ∧ (e.1.val, e.2.val) ∈ R.edges := Iff.rfl
 
 /-- Canonical decision language for the Rooted $k$-Cardinality Tree (KCT) problem: instances with
 `1 ≤ R.numNodes`, `R.weights.length = R.numNodes`, and a rooted `R.cardK`-edge out-arborescence
@@ -105,9 +109,9 @@ def rootedKCTLanguage : Set RootedKCTInstance :=
       (∀ e ∈ T, ValidKCTEdge R e) ∧
       depth ⟨0, hN⟩ = 0 ∧
       (∀ e ∈ T, depth e.1 + 1 = depth e.2) ∧
-      (∀ e ∈ T, e.1.1 = 0 ∨ ∃ e' ∈ T, e'.2 = e.1) ∧
-      (∀ v : Fin R.numNodes, v.1 ≠ 0 → (T.filter (fun e ↦ e.2 = v)).card ≤ 1) ∧
-      (∑ v ∈ T.image Prod.snd, R.weights.getD v.1 0) ≤ R.maxWeight}
+      (∀ e ∈ T, e.1.val = 0 ∨ ∃ e' ∈ T, e'.2 = e.1) ∧
+      (∀ v : Fin R.numNodes, v.val ≠ 0 → (T.filter (fun e ↦ e.2 = v)).card ≤ 1) ∧
+      (∑ v ∈ T.image Prod.snd, R.weights.getD v.val 0) ≤ R.maxWeight}
 
 /-- Definitional unfolding of `Computability.rootedKCTLanguage`. -/
 lemma rootedKCTLanguage_def :
@@ -118,9 +122,9 @@ lemma rootedKCTLanguage_def :
           (∀ e ∈ T, ValidKCTEdge R e) ∧
           depth ⟨0, hN⟩ = 0 ∧
           (∀ e ∈ T, depth e.1 + 1 = depth e.2) ∧
-          (∀ e ∈ T, e.1.1 = 0 ∨ ∃ e' ∈ T, e'.2 = e.1) ∧
-          (∀ v : Fin R.numNodes, v.1 ≠ 0 → (T.filter (fun e ↦ e.2 = v)).card ≤ 1) ∧
-          (∑ v ∈ T.image Prod.snd, R.weights.getD v.1 0) ≤ R.maxWeight} := by rfl
+          (∀ e ∈ T, e.1.val = 0 ∨ ∃ e' ∈ T, e'.2 = e.1) ∧
+          (∀ v : Fin R.numNodes, v.val ≠ 0 → (T.filter (fun e ↦ e.2 = v)).card ≤ 1) ∧
+          (∑ v ∈ T.image Prod.snd, R.weights.getD v.val 0) ≤ R.maxWeight} := by rfl
 
 /-- Membership characterization for `Computability.rootedKCTLanguage`. -/
 @[simp, grind =]
@@ -132,9 +136,9 @@ lemma mem_rootedKCTLanguage_iff (R : RootedKCTInstance) :
           (∀ e ∈ T, ValidKCTEdge R e) ∧
           depth ⟨0, hN⟩ = 0 ∧
           (∀ e ∈ T, depth e.1 + 1 = depth e.2) ∧
-          (∀ e ∈ T, e.1.1 = 0 ∨ ∃ e' ∈ T, e'.2 = e.1) ∧
-          (∀ v : Fin R.numNodes, v.1 ≠ 0 → (T.filter (fun e ↦ e.2 = v)).card ≤ 1) ∧
-          (∑ v ∈ T.image Prod.snd, R.weights.getD v.1 0) ≤ R.maxWeight := Iff.rfl
+          (∀ e ∈ T, e.1.val = 0 ∨ ∃ e' ∈ T, e'.2 = e.1) ∧
+          (∀ v : Fin R.numNodes, v.val ≠ 0 → (T.filter (fun e ↦ e.2 = v)).card ≤ 1) ∧
+          (∑ v ∈ T.image Prod.snd, R.weights.getD v.val 0) ≤ R.maxWeight := Iff.rfl
 
 /-- Canonical flattened natural-number list encoding `[numNodes, cardK, maxWeight, weights.length,
 edges.length]` followed by `weights` and the interleaved edge endpoints of `R`. -/
@@ -341,7 +345,7 @@ theorem yesWitnessRootedKCT_mem : yesWitnessRootedKCT ∈ rootedKCTLanguage := b
   let e01 : Fin 3 × Fin 3 := (⟨0, by decide⟩, ⟨1, by decide⟩)
   let e02 : Fin 3 × Fin 3 := (⟨0, by decide⟩, ⟨2, by decide⟩)
   let T : Finset (Fin 3 × Fin 3) := {e01, e02}
-  let depth : Fin 3 → ℕ := fun v ↦ if v.1 = 0 then 0 else 1
+  let depth : Fin 3 → ℕ := fun v ↦ if v.val = 0 then 0 else 1
   refine ⟨by decide, rfl, T, depth, by decide, ?_, rfl, ?_, ?_, ?_, by decide⟩
   · intro e he
     simp only [T, Finset.mem_insert, Finset.mem_singleton] at he
@@ -381,113 +385,85 @@ theorem exists_mem_and_not_mem_rootedKCTLanguage :
 
 /-! ### Section 2: Polynomial-Time Field Extractors -/
 
-open PaperLib.Computability
-open Turing.MultiTapeTM (encBits encBool encUnary encNat encList encPair)
-
-private local instance instHasCslibEncodingBinaryNat :
-    HasCslibEncoding encodeBinaryNat encNat :=
-  HasCslibEncoding.of_eq fun n ↦ by rw [encodeBinaryNat_def]; rfl
-
-private local instance instHasCslibEncodingBinaryNatList :
-    HasCslibEncoding encodeBinaryNatList (encList encNat) :=
-  HasCslibEncoding.of_framedList fun ds ↦ by
-    simp only [encodeBinaryNatList_def, encodeBinaryNat_def]; rfl
-
-private def encRootedKCT : RootedKCTInstance ↪ List Bool :=
-  ⟨fun R ↦ encList encNat (rootedKCTFlatList R), fun _ _ h ↦
-    rootedKCTFlatList_injective ((encList encNat).injective h)⟩
-
-private local instance instHasCslibEncodingRootedKCT :
-    HasCslibEncoding encodeRootedKCT encRootedKCT where
-  to_cslib := computableInPolyTime_reencode_along
-    instHasCslibEncodingBinaryNatList.to_cslib rootedKCTFlatList (fun _ ↦ rfl) (fun _ ↦ rfl)
-  of_cslib := computableInPolyTime_reencode_along
-    instHasCslibEncodingBinaryNatList.of_cslib rootedKCTFlatList (fun _ ↦ rfl) (fun _ ↦ rfl)
-
-@[local fun_prop]
-private theorem rootedKCT_flatList_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → RootedKCTInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encRootedKCT) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ rootedKCTFlatList (f x))
-      enc (encList encNat) :=
-  hf.of_enc_eq fun _ ↦ rfl
-
-@[local fun_prop]
-private theorem rootedKCT_numWeights_unary_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → RootedKCTInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encRootedKCT) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ (f x).weights.length) enc encUnary := by
-  have hbin : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun x ↦ (f x).weights.length) enc encNat :=
-    (Turing.MultiTapeTM.ComputableInPolyTime.listGetDWithInput
-      (rootedKCT_flatList_mt hf) (.const 3) 0).of_enc_eq fun _ ↦ rfl
-  exact Turing.MultiTapeTM.ComputableInPolyTime.binary_to_unary_bounded hbin
-    ((Turing.MultiTapeTM.ComputableInPolyTime.length_list encNat).comp (rootedKCT_flatList_mt hf))
-    fun x ↦ by dsimp only [Function.comp_apply]; rw [length_rootedKCTFlatList]; omega
+open PaperLib.Computability PaperLib.Computability.PolyCombinators
 
 /-- Reinterpreting an encoded `RootedKCTInstance` as its underlying `rootedKCTFlatList` under
 `encodeBinaryNatList` is computable in polynomial time. -/
 theorem computableInPolyTime_rootedKCTFlatList :
     ComputableInPolyTime encodeRootedKCT encodeBinaryNatList rootedKCTFlatList :=
-  computableInPolyTime_of_cslib (by polytime)
+  computableInPolyTime_reencode_along (computableInPolyTime_id encodeBinaryNatList)
+    rootedKCTFlatList (fun _ ↦ rfl) (fun _ ↦ rfl)
 
-private theorem rootedKCT_hdr_mt (k : ℕ) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun R : RootedKCTInstance ↦
-      (rootedKCTFlatList R).getD k 0) encRootedKCT encNat :=
-  Turing.MultiTapeTM.ComputableInPolyTime.listGetDWithInput (rootedKCT_flatList_mt .id')
-    (.const k) 0
+private theorem rootedKCT_hdr (k : ℕ) :
+    ComputableInPolyTime encodeRootedKCT encodeBinaryNat
+      (fun R : RootedKCTInstance ↦ (rootedKCTFlatList R).getD k 0) :=
+  (computableInPolyTime_rootedKCTFlatList.prodMk (pconst k)).comp
+    computableInPolyTime_getD_binNatList
 
 /-- Extracting `R.numNodes` in binary (`encodeBinaryNat`) from `encodeRootedKCT R` is computable
 in polynomial time. -/
 theorem computableInPolyTime_numNodes_rootedKCT :
     ComputableInPolyTime encodeRootedKCT encodeBinaryNat RootedKCTInstance.numNodes :=
-  computableInPolyTime_of_cslib ((rootedKCT_hdr_mt 0).of_enc_eq fun _ ↦ rfl)
+  (rootedKCT_hdr 0).of_eq fun _ ↦ rfl
 
 /-- Extracting `R.cardK` in binary (`encodeBinaryNat`) from `encodeRootedKCT R` is computable
 in polynomial time. -/
 theorem computableInPolyTime_cardK_rootedKCT :
     ComputableInPolyTime encodeRootedKCT encodeBinaryNat RootedKCTInstance.cardK :=
-  computableInPolyTime_of_cslib ((rootedKCT_hdr_mt 1).of_enc_eq fun _ ↦ rfl)
+  (rootedKCT_hdr 1).of_eq fun _ ↦ rfl
 
 /-- Extracting `R.maxWeight` in binary (`encodeBinaryNat`) from `encodeRootedKCT R` is computable
 in polynomial time. -/
 theorem computableInPolyTime_maxWeight_rootedKCT :
     ComputableInPolyTime encodeRootedKCT encodeBinaryNat RootedKCTInstance.maxWeight :=
-  computableInPolyTime_of_cslib ((rootedKCT_hdr_mt 2).of_enc_eq fun _ ↦ rfl)
+  (rootedKCT_hdr 2).of_eq fun _ ↦ rfl
 
 /-- Extracting `R.weights.length` in binary (`encodeBinaryNat`) from `encodeRootedKCT R` is
 computable in polynomial time. -/
 theorem computableInPolyTime_numWeights_rootedKCT :
     ComputableInPolyTime encodeRootedKCT encodeBinaryNat (fun R ↦ R.weights.length) :=
-  computableInPolyTime_of_cslib ((rootedKCT_hdr_mt 3).of_enc_eq fun _ ↦ rfl)
+  (rootedKCT_hdr 3).of_eq fun _ ↦ rfl
 
 /-- Extracting `R.edges.length` in binary (`encodeBinaryNat`) from `encodeRootedKCT R` is
 computable in polynomial time. -/
 theorem computableInPolyTime_numEdges_rootedKCT :
     ComputableInPolyTime encodeRootedKCT encodeBinaryNat (fun R ↦ R.edges.length) :=
-  computableInPolyTime_of_cslib ((rootedKCT_hdr_mt 4).of_enc_eq fun _ ↦ rfl)
+  (rootedKCT_hdr 4).of_eq fun _ ↦ rfl
 
-private theorem rootedKCT_weights_mt :
-    Turing.MultiTapeTM.ComputableInPolyTime RootedKCTInstance.weights
-      encRootedKCT (encList encNat) := by
-  have h : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun R : RootedKCTInstance ↦ ((rootedKCTFlatList R).drop 5).take R.weights.length)
-      encRootedKCT (encList encNat) := by polytime
-  refine h.of_enc_eq fun R ↦ congrArg (encList encNat) ?_
-  rw [rootedKCTFlatList_def, List.append_assoc, List.drop_left' (by rfl), List.take_left]
+private theorem rootedKCT_numWeights_unary :
+    ComputableInPolyTime encodeRootedKCT unaryUnit (fun R ↦ R.weights.length) := by
+  have hlen : ComputableInPolyTime encodeRootedKCT unaryUnit
+      (fun R ↦ (rootedKCTFlatList R).length) :=
+    computableInPolyTime_rootedKCTFlatList.comp computableInPolyTime_length_binNatList
+  have hlt : ComputableInPolyTime (encodeProdList encodeRootedKCT unaryUnit) encodeBool
+      (fun p ↦ decide (p.2 < p.1.weights.length)) :=
+    ((psnd.comp computableInPolyTime_unary_to_bin).prodMk
+      (pfst.comp computableInPolyTime_numWeights_rootedKCT)).comp computableInPolyTime_lt_binNat
+  exact (hlen.count_lt hlt).of_eq fun R ↦
+    PaperLib.Computability.length_filter_range_lt (rootedKCTFlatList R).length R.weights.length
+      (by rw [length_rootedKCTFlatList]; omega)
 
 /-- Extracting `R.weights` under `encodeBinaryNatList` from `encodeRootedKCT R` is computable in
 polynomial time. -/
 theorem computableInPolyTime_weights_rootedKCT :
-    ComputableInPolyTime encodeRootedKCT encodeBinaryNatList RootedKCTInstance.weights :=
-  computableInPolyTime_of_cslib rootedKCT_weights_mt
+    ComputableInPolyTime encodeRootedKCT encodeBinaryNatList RootedKCTInstance.weights := by
+  have hget : ComputableInPolyTime (encodeProdList encodeRootedKCT unaryUnit) encodeBinaryNat
+      (fun p : RootedKCTInstance × ℕ ↦ (rootedKCTFlatList p.1).getD (5 + p.2) 0) :=
+    ((pfst.comp computableInPolyTime_rootedKCTFlatList).prodMk (padd (pconst 5) psnd)).comp
+      computableInPolyTime_getD_binNatList
+  refine (computableInPolyTime_build_binNatList rootedKCT_numWeights_unary hget).of_eq fun R ↦ ?_
+  refine List.ext_getElem (by simp) fun i hi _ ↦ ?_
+  simp only [List.length_map, List.length_range] at hi
+  rw [List.getElem_map, List.getElem_range, rootedKCTFlatList_def, List.append_assoc,
+    List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp),
+    List.getElem?_append_left (by simp; omega)]
+  simp [hi]
 
 /-- Extracting the sum of vertex weights `R.weights.sum` in binary (`encodeBinaryNat`) from
 `encodeRootedKCT R` is computable in polynomial time. -/
 theorem computableInPolyTime_sum_weights_rootedKCT :
     ComputableInPolyTime encodeRootedKCT encodeBinaryNat (fun R ↦ R.weights.sum) :=
-  computableInPolyTime_of_cslib
-    (Turing.MultiTapeTM.ComputableInPolyTime.binary_sum.comp rootedKCT_weights_mt)
+  computableInPolyTime_weights_rootedKCT.comp computableInPolyTime_sum_binNatList
 
 /-- Extracting the `p.2`-th edge source `(p.1.edges.map Prod.fst).getD p.2 0` in binary
 (`encodeBinaryNat`) from `(encodeRootedKCT p.1, unaryUnit p.2)` is computable in polynomial
@@ -495,12 +471,10 @@ time. -/
 theorem computableInPolyTime_edgeFst_rootedKCT :
     ComputableInPolyTime (encodeProdList encodeRootedKCT unaryUnit) encodeBinaryNat
       (fun p ↦ (p.1.edges.map Prod.fst).getD p.2 0) :=
-  computableInPolyTime_of_cslib <|
-    (by polytime : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun p : RootedKCTInstance × ℕ ↦
-        (rootedKCTFlatList p.fst).getD (5 + p.fst.weights.length + 2 * p.snd) 0)
-      (encPair encRootedKCT encUnary) encNat).of_enc_eq fun p ↦
-        congrArg encNat (rootedKCTFlatList_getD_edgeFst p.fst p.snd).symm
+  (((pfst.comp computableInPolyTime_rootedKCTFlatList).prodMk
+    (padd (padd (pconst 5) (pfst.comp rootedKCT_numWeights_unary))
+      (pmul (pconst 2) psnd))).comp computableInPolyTime_getD_binNatList).of_eq
+    fun p ↦ rootedKCTFlatList_getD_edgeFst p.1 p.2
 
 /-- Extracting the `p.2`-th edge target `(p.1.edges.map Prod.snd).getD p.2 0` in binary
 (`encodeBinaryNat`) from `(encodeRootedKCT p.1, unaryUnit p.2)` is computable in polynomial
@@ -508,12 +482,10 @@ time. -/
 theorem computableInPolyTime_edgeSnd_rootedKCT :
     ComputableInPolyTime (encodeProdList encodeRootedKCT unaryUnit) encodeBinaryNat
       (fun p ↦ (p.1.edges.map Prod.snd).getD p.2 0) :=
-  computableInPolyTime_of_cslib <|
-    (by polytime : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun p : RootedKCTInstance × ℕ ↦
-        (rootedKCTFlatList p.fst).getD (5 + p.fst.weights.length + 2 * p.snd + 1) 0)
-      (encPair encRootedKCT encUnary) encNat).of_enc_eq fun p ↦
-        congrArg encNat (rootedKCTFlatList_getD_edgeSnd p.fst p.snd).symm
+  (((pfst.comp computableInPolyTime_rootedKCTFlatList).prodMk
+    (padd (padd (padd (pconst 5) (pfst.comp rootedKCT_numWeights_unary))
+      (pmul (pconst 2) psnd)) (pconst 1))).comp computableInPolyTime_getD_binNatList).of_eq
+    fun p ↦ rootedKCTFlatList_getD_edgeSnd p.1 p.2
 
 /-! ### Section 3: Karp Reduction from X3C and Unconditional $\mathrm{NP}$-Hardness -/
 
@@ -667,10 +639,10 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
       rintro ⟨_, _, T, _, hcard, hvalid, _, _, hroot, hindeg, hwt⟩
       dsimp only [x3cReducedKCT] at hcard hwt
       change T.card = n / 3 + n at hcard
-      change (∑ v ∈ T.image Prod.snd, (x3cReducedKCT E).weights.getD v.1 0) ≤ n / 3 at hwt
+      change (∑ v ∈ T.image Prod.snd, (x3cReducedKCT E).weights.getD v.val 0) ≤ n / 3 at hwt
       have hinj : Set.InjOn Prod.snd (T : Set (Fin N × Fin N)) := by
         intro e₁ he₁ e₂ he₂ heq
-        have hv0 : e₁.2.1 ≠ 0 := (validKCTEdge_iff.mp (hvalid e₁ he₁)).2.1
+        have hv0 : e₁.2.val ≠ 0 := (validKCTEdge_iff.mp (hvalid e₁ he₁)).2.1
         have hle1 : (T.filter (fun e ↦ e.2 = e₁.2)).card ≤ 1 := hindeg e₁.2 hv0
         exact Finset.card_le_one.mp hle1 e₁
           (Finset.mem_filter.mpr ⟨he₁, rfl⟩) e₂ (Finset.mem_filter.mpr ⟨he₂, heq.symm⟩)
@@ -678,8 +650,8 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
       have hVcard : V.card = n / 3 + n := by
         dsimp only [V]
         rw [Finset.card_image_of_injOn hinj, hcard]
-      let V_T : Finset (Fin N) := V.filter (fun v ↦ 1 ≤ v.1 ∧ v.1 < 1 + m)
-      let V_E : Finset (Fin N) := V.filter (fun v ↦ 1 + m ≤ v.1)
+      let V_T : Finset (Fin N) := V.filter (fun v ↦ 1 ≤ v.val ∧ v.val < 1 + m)
+      let V_E : Finset (Fin N) := V.filter (fun v ↦ 1 + m ≤ v.val)
       have hV_split : V_T.card + V_E.card = V.card := by
         rw [← Finset.card_union_of_disjoint]
         · congr 1
@@ -689,8 +661,8 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
           · rintro (⟨hv, _⟩ | ⟨hv, _⟩) <;> exact hv
           · intro hv
             rcases Finset.mem_image.mp hv with ⟨e, he, rfl⟩
-            have hv0 : e.2.1 ≠ 0 := (validKCTEdge_iff.mp (hvalid e he)).2.1
-            by_cases hlt : e.2.1 < 1 + m
+            have hv0 : e.2.val ≠ 0 := (validKCTEdge_iff.mp (hvalid e he)).2.1
+            by_cases hlt : e.2.val < 1 + m
             · exact Or.inl ⟨hv, by omega, hlt⟩
             · exact Or.inr ⟨hv, by omega⟩
         · rw [Finset.disjoint_left]
@@ -699,25 +671,25 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
           simp only [V_E, Finset.mem_filter] at hv2
           omega
       have hV_T_le : V_T.card ≤ n / 3 := by
-        have hsum : ∑ v ∈ V, (x3cReducedKCT E).weights.getD v.1 0 = V_T.card := by
-          trans ∑ v ∈ V, (if 1 ≤ v.1 ∧ v.1 < 1 + m then 1 else 0)
-          · exact Finset.sum_congr rfl fun v _ ↦ x3cReducedKCT_weights_getD E v.1
+        have hsum : ∑ v ∈ V, (x3cReducedKCT E).weights.getD v.val 0 = V_T.card := by
+          trans ∑ v ∈ V, (if 1 ≤ v.val ∧ v.val < 1 + m then 1 else 0)
+          · exact Finset.sum_congr rfl fun v _ ↦ x3cReducedKCT_weights_getD E v.val
           · rw [Finset.sum_ite, Finset.sum_const, smul_eq_mul, mul_one,
               Finset.sum_const_zero, add_zero]
         rw [← hsum]
         exact hwt
-      have hVE_inj : Set.InjOn (fun v : Fin N ↦ v.1 - (1 + m)) (V_E : Set (Fin N)) := by
+      have hVE_inj : Set.InjOn (fun v : Fin N ↦ v.val - (1 + m)) (V_E : Set (Fin N)) := by
         intro v₁ hv₁ v₂ hv₂ heq
         simp only [Finset.mem_coe, V_E, Finset.mem_filter] at hv₁ hv₂
         dsimp only at heq
         exact Fin.ext (by omega)
-      have hVE_sub : V_E.image (fun v : Fin N ↦ v.1 - (1 + m)) ⊆ Finset.range n := by
+      have hVE_sub : V_E.image (fun v : Fin N ↦ v.val - (1 + m)) ⊆ Finset.range n := by
         intro x hx
         rcases Finset.mem_image.mp hx with ⟨v, hv, rfl⟩
         simp only [V_E, Finset.mem_filter] at hv
         rw [Finset.mem_range]
-        have hvN := v.2
-        change v.1 < 1 + m + n at hvN
+        have hvN := v.isLt
+        change v.val < 1 + m + n at hvN
         omega
       have hVE_le : V_E.card ≤ n := by
         have h1 := Finset.card_le_card hVE_sub
@@ -725,12 +697,12 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
         exact h1
       have hVT_eq : V_T.card = n / 3 := by omega
       have hVE_eq : V_E.card = n := by omega
-      have hVE_range : V_E.image (fun v : Fin N ↦ v.1 - (1 + m)) = Finset.range n := by
+      have hVE_range : V_E.image (fun v : Fin N ↦ v.val - (1 + m)) = Finset.range n := by
         apply Finset.eq_of_subset_of_card_le hVE_sub
         rw [Finset.card_image_of_injOn hVE_inj, Finset.card_range, hVE_eq]
       let tripleOfNode : Fin N → Finset (Fin n) := fun v ↦
-        if hv : 1 ≤ v.1 ∧ v.1 < 1 + m then
-          (E.triples[v.1 - 1]'(by omega)).toFinset n
+        if hv : 1 ≤ v.val ∧ v.val < 1 + m then
+          (E.triples[v.val - 1]'(by omega)).toFinset n
         else ∅
       let C : Finset (Finset (Fin n)) := V_T.image tripleOfNode
       have hC_sub : C ⊆ E.collection := by
@@ -740,35 +712,35 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
         dsimp only [tripleOfNode]
         split_ifs with h
         · exact ExactThreeCoverInstance.mem_collection_iff.mpr
-            ⟨E.triples[v.1 - 1]'(by omega), List.getElem_mem _, rfl⟩
+            ⟨E.triples[v.val - 1]'(by omega), List.getElem_mem _, rfl⟩
         · exact absurd hv.2 h
       have hC_biUnion : C.biUnion id = Finset.univ := by
         ext x
         simp only [Finset.mem_biUnion, id_eq, Finset.mem_univ, iff_true]
-        have hx_img : x.1 ∈ V_E.image (fun v : Fin N ↦ v.1 - (1 + m)) := by
+        have hx_img : x.val ∈ V_E.image (fun v : Fin N ↦ v.val - (1 + m)) := by
           rw [hVE_range, Finset.mem_range]
-          exact x.2
+          exact x.isLt
         rcases Finset.mem_image.mp hx_img with ⟨v, hvE, hvx⟩
         simp only [V_E, Finset.mem_filter] at hvE
         rcases Finset.mem_image.mp hvE.1 with ⟨e, heT, rfl⟩
-        have hv1 : e.2.1 = 1 + m + x.1 := by omega
+        have hv1 : e.2.val = 1 + m + x.val := by omega
         have he_mem :=
-          (x3cReducedKCT_mem_edges_iff E e.1.1 e.2.1).mp
+          (x3cReducedKCT_mem_edges_iff E e.1.val e.2.val).mp
             (validKCTEdge_iff.mp (hvalid e heT)).2.2
         rcases he_mem with ⟨_, j, hj, hveq⟩ | ⟨j, hj, hueq, hveq⟩
         · exfalso; omega
         · have hj_node : (⟨1 + j, by omega⟩ : Fin N) = e.1 := Fin.ext hueq.symm
-          have he1_nz : e.1.1 ≠ 0 := by omega
+          have he1_nz : e.1.val ≠ 0 := by omega
           rcases hroot e heT with h0 | ⟨e', he'T, he'eq⟩
           · exact absurd h0 he1_nz
           · have he1_V : e.1 ∈ V := Finset.mem_image.mpr ⟨e', he'T, he'eq⟩
             have he1_VT : e.1 ∈ V_T := Finset.mem_filter.mpr ⟨he1_V, by omega, by omega⟩
             refine ⟨tripleOfNode e.1, Finset.mem_image.mpr ⟨e.1, he1_VT, rfl⟩, ?_⟩
-            have he1_bd : 1 ≤ e.1.1 ∧ e.1.1 < 1 + m := by omega
+            have he1_bd : 1 ≤ e.1.val ∧ e.1.val < 1 + m := by omega
             dsimp only [tripleOfNode]
             split_ifs with h
             · rw [ExactThreeCoverTriple.mem_toFinset_iff]
-              have hidx : e.1.1 - 1 = j := by omega
+              have hidx : e.1.val - 1 = j := by omega
               simp only [hidx]
               rw [tripleA1_of_lt hj, tripleA2_of_lt hj, tripleA3_of_lt hj] at hveq
               rcases hveq with h | h | h
@@ -780,7 +752,7 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
       have hC_sum : ∑ S ∈ C, S.card = C.card * 3 := by
         trans ∑ _ ∈ C, 3
         · exact Finset.sum_congr rfl fun S hS ↦ hWF.card_eq_three (hC_sub hS)
-        · simp [Finset.sum_const, smul_eq_mul]
+        · simp [Finset.sum_const]
       have hC_eq : (C.biUnion id).card = ∑ S ∈ C, (id S).card := by
         have hle := Finset.card_biUnion_le (s := C) (t := id)
         have hge : n ≤ (C.biUnion id).card := by
@@ -799,13 +771,14 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
         (ExactThreeCoverInstance.isExactCover_iff_pairwiseDisjoint_biUnion E C).mp hC
       have hC_card : C.card * 3 = n := hWF.card_cover_mul_three hC
       have hj_ex : ∀ p : {S : Finset (Fin n) // S ∈ C},
-          ∃ j : Fin m, (E.triples[j.1]'j.2).toFinset n = p.1 := by
+          ∃ j : Fin m, (E.triples[j.val]'j.isLt).toFinset n = p.val := by
         intro p
-        rcases ExactThreeCoverInstance.mem_collection_iff.mp (hC_char.1 p.2) with ⟨t, ht, htp⟩
+        rcases ExactThreeCoverInstance.mem_collection_iff.mp (hC_char.1 p.property) with ⟨t, ht,
+          htp⟩
         obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem ht
         exact ⟨⟨j, hj⟩, htp⟩
       let jOf : {S : Finset (Fin n) // S ∈ C} → Fin m := fun p ↦ Classical.choose (hj_ex p)
-      have hjOf : ∀ p, (E.triples[(jOf p).1]'(jOf p).2).toFinset n = p.1 :=
+      have hjOf : ∀ p, (E.triples[(jOf p).val]'(jOf p).isLt).toFinset n = p.val :=
         fun p ↦ Classical.choose_spec (hj_ex p)
       have hjOf_inj : Function.Injective jOf := by
         intro p₁ p₂ h
@@ -817,24 +790,24 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
         rw [Finset.card_image_of_injective _ hjOf_inj, Finset.card_univ, Fintype.card_coe]
         omega
       let root : Fin N := ⟨0, hN⟩
-      let vTriple : Fin m → Fin N := fun j ↦ ⟨1 + j.1, by omega⟩
-      let vElt : Fin n → Fin N := fun x ↦ ⟨1 + m + x.1, by omega⟩
+      let vTriple : Fin m → Fin N := fun j ↦ ⟨1 + j.val, by omega⟩
+      let vElt : Fin n → Fin N := fun x ↦ ⟨1 + m + x.val, by omega⟩
       have hvTriple_inj : Function.Injective vTriple := fun j₁ j₂ h ↦
         Fin.ext (by have := congrArg Fin.val h; dsimp only [vTriple] at this; omega)
       have hvElt_inj : Function.Injective vElt := fun x₁ x₂ h ↦
         Fin.ext (by have := congrArg Fin.val h; dsimp only [vElt] at this; omega)
-      have hp_ex : ∀ x : Fin n, ∃ p : {S : Finset (Fin n) // S ∈ C}, x ∈ p.1 := by
+      have hp_ex : ∀ x : Fin n, ∃ p : {S : Finset (Fin n) // S ∈ C}, x ∈ p.val := by
         intro x
         have hx : x ∈ C.biUnion id := hC_char.2.2.symm ▸ Finset.mem_univ x
         rcases Finset.mem_biUnion.mp hx with ⟨S, hSC, hxS⟩
         exact ⟨⟨S, hSC⟩, hxS⟩
       let pOf : Fin n → {S : Finset (Fin n) // S ∈ C} := fun x ↦ Classical.choose (hp_ex x)
-      have hpOf : ∀ x : Fin n, x ∈ (pOf x).1 := fun x ↦ Classical.choose_spec (hp_ex x)
+      have hpOf : ∀ x : Fin n, x ∈ (pOf x).val := fun x ↦ Classical.choose_spec (hp_ex x)
       let coverJ : Fin n → Fin m := fun x ↦ jOf (pOf x)
       have hcoverJ_mem : ∀ x : Fin n, coverJ x ∈ J :=
         fun x ↦ Finset.mem_image.mpr ⟨pOf x, Finset.mem_univ _, rfl⟩
       have hcoverJ_elt : ∀ x : Fin n,
-          x ∈ (E.triples[(coverJ x).1]'(coverJ x).2).toFinset n := by
+          x ∈ (E.triples[(coverJ x).val]'(coverJ x).isLt).toFinset n := by
         intro x
         rw [hjOf (pOf x)]
         exact hpOf x
@@ -847,7 +820,7 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
         intro e he₁ he₂
         rcases Finset.mem_image.mp he₁ with ⟨j, _, rfl⟩
         rcases Finset.mem_image.mp he₂ with ⟨x, _, heq⟩
-        have h0 := congrArg (fun p : Fin N × Fin N ↦ p.1.1) heq
+        have h0 := congrArg (fun p : Fin N × Fin N ↦ p.1.val) heq
         dsimp only [root, vTriple] at h0
         omega
       have hT₁_card : T₁.card = n / 3 := by
@@ -860,7 +833,7 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
           hvElt_inj (congrArg Prod.snd h), Finset.card_univ, Fintype.card_fin]
       have hT_card : T.card = n / 3 + n := by
         rw [Finset.card_union_of_disjoint hT_disj, hT₁_card, hT₂_card]
-      let depth : Fin N → ℕ := fun v ↦ if v.1 = 0 then 0 else if v.1 < 1 + m then 1 else 2
+      let depth : Fin N → ℕ := fun v ↦ if v.val = 0 then 0 else if v.val < 1 + m then 1 else 2
       rw [mem_rootedKCTLanguage_iff]
       refine ⟨hN, hwlen, T, depth, hT_card, ?_, rfl, ?_, ?_, ?_, ?_⟩
       · intro e he
@@ -870,16 +843,16 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
           refine ⟨fun h ↦ by
               have := congrArg Fin.val h; dsimp only [root, vTriple] at this; omega,
             by dsimp only [vTriple]; omega, ?_⟩
-          exact (x3cReducedKCT_mem_edges_iff E 0 (1 + j.1)).mpr (Or.inl ⟨rfl, j.1, j.2, rfl⟩)
+          exact (x3cReducedKCT_mem_edges_iff E 0 (1 + j.val)).mpr (Or.inl ⟨rfl, j.val, j.isLt, rfl⟩)
         · rcases Finset.mem_image.mp he₂ with ⟨x, _, rfl⟩
           refine ⟨fun h ↦ by
               have := congrArg Fin.val h; dsimp only [vTriple, vElt] at this; omega,
             by dsimp only [vElt]; omega, ?_⟩
           have hx_mem := ExactThreeCoverTriple.mem_toFinset_iff.mp (hcoverJ_elt x)
-          refine (x3cReducedKCT_mem_edges_iff E (1 + (coverJ x).1) (1 + m + x.1)).mpr
-            (Or.inr ⟨(coverJ x).1, (coverJ x).2, rfl, ?_⟩)
-          rw [tripleA1_of_lt (coverJ x).2, tripleA2_of_lt (coverJ x).2,
-            tripleA3_of_lt (coverJ x).2]
+          refine (x3cReducedKCT_mem_edges_iff E (1 + (coverJ x).val) (1 + m + x.val)).mpr
+            (Or.inr ⟨(coverJ x).val, (coverJ x).isLt, rfl, ?_⟩)
+          rw [tripleA1_of_lt (coverJ x).isLt, tripleA2_of_lt (coverJ x).isLt,
+            tripleA3_of_lt (coverJ x).isLt]
           rcases hx_mem with h | h | h
           · exact Or.inl (by omega)
           · exact Or.inr (Or.inl (by omega))
@@ -914,19 +887,19 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
           rfl
         · rcases Finset.mem_image.mp h₁ with ⟨j₁, _, rfl⟩
           rcases Finset.mem_image.mp h₂ with ⟨x₂, _, rfl⟩
-          have hval : (vTriple j₁).1 = (vElt x₂).1 := congrArg Fin.val heq_snd
+          have hval : (vTriple j₁).val = (vElt x₂).val := congrArg Fin.val heq_snd
           dsimp only [vTriple, vElt] at hval
           omega
         · rcases Finset.mem_image.mp h₁ with ⟨x₁, _, rfl⟩
           rcases Finset.mem_image.mp h₂ with ⟨j₂, _, rfl⟩
-          have hval : (vElt x₁).1 = (vTriple j₂).1 := congrArg Fin.val heq_snd
+          have hval : (vElt x₁).val = (vTriple j₂).val := congrArg Fin.val heq_snd
           dsimp only [vTriple, vElt] at hval
           omega
         · rcases Finset.mem_image.mp h₁ with ⟨x₁, _, rfl⟩
           rcases Finset.mem_image.mp h₂ with ⟨x₂, _, rfl⟩
           obtain rfl : x₁ = x₂ := hvElt_inj heq_snd
           rfl
-      · change (∑ v ∈ T.image Prod.snd, (x3cReducedKCT E).weights.getD v.1 0) ≤ n / 3
+      · change (∑ v ∈ T.image Prod.snd, (x3cReducedKCT E).weights.getD v.val 0) ≤ n / 3
         have himg_eq : T.image Prod.snd = J.image vTriple ∪ Finset.univ.image vElt := by
           ext v
           simp only [T, T₁, T₂, Finset.image_union, Finset.mem_union, Finset.mem_image,
@@ -947,21 +920,21 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
           dsimp only [vTriple, vElt] at hval
           omega
         rw [himg_eq, Finset.sum_union himg_disj]
-        have hsum₁ : ∑ v ∈ J.image vTriple, (x3cReducedKCT E).weights.getD v.1 0 = n / 3 := by
+        have hsum₁ : ∑ v ∈ J.image vTriple, (x3cReducedKCT E).weights.getD v.val 0 = n / 3 := by
           trans ∑ _ ∈ J.image vTriple, 1
           · refine Finset.sum_congr rfl fun v hv ↦ ?_
             rcases Finset.mem_image.mp hv with ⟨j, _, rfl⟩
-            rw [x3cReducedKCT_weights_getD E (vTriple j).1]
-            have hb : 1 ≤ (vTriple j).1 ∧ (vTriple j).1 < 1 + m := by
+            rw [x3cReducedKCT_weights_getD E (vTriple j).val]
+            have hb : 1 ≤ (vTriple j).val ∧ (vTriple j).val < 1 + m := by
               dsimp only [vTriple]; omega
             exact ite_eq_left_iff.mpr fun h ↦ absurd hb h
           · rw [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_image_of_injective _
               hvTriple_inj, hJ_card]
-        have hsum₂ : ∑ v ∈ Finset.univ.image vElt, (x3cReducedKCT E).weights.getD v.1 0 = 0 := by
+        have hsum₂ : ∑ v ∈ Finset.univ.image vElt, (x3cReducedKCT E).weights.getD v.val 0 = 0 := by
           refine Finset.sum_eq_zero fun v hv ↦ ?_
           rcases Finset.mem_image.mp hv with ⟨x, _, rfl⟩
-          rw [x3cReducedKCT_weights_getD E (vElt x).1]
-          have hnb : ¬ (1 ≤ (vElt x).1 ∧ (vElt x).1 < 1 + m) := by
+          rw [x3cReducedKCT_weights_getD E (vElt x).val]
+          have hnb : ¬ (1 ≤ (vElt x).val ∧ (vElt x).val < 1 + m) := by
             dsimp only [vElt]; omega
           exact ite_eq_right_iff.mpr fun h ↦ absurd h hnb
         rw [hsum₁, hsum₂, add_zero]
@@ -970,124 +943,86 @@ theorem exactThreeCoverToRootedKCT_mem_iff (E : ExactThreeCoverInstance) :
     rintro ⟨_, _, T, _, hcard, hvalid, _⟩
     have hT1 : T.card = 1 := hcard
     obtain ⟨e, he⟩ := Finset.card_pos.mp (by omega : 0 < T.card)
-    exact (validKCTEdge_iff.mp (hvalid e he)).2.1 (Nat.lt_one_iff.mp e.2.2)
+    exact (validKCTEdge_iff.mp (hvalid e he)).2.1 (Nat.lt_one_iff.mp e.2.isLt)
 
-private def x3cTokList (E : ExactThreeCoverInstance) : List ℕ :=
-  E.numElts :: E.triples.flatMap fun t ↦ [t.a₁, t.a₂, t.a₃]
+private lemma pcons_binNatList {α αΓ : Type} {ea : α → List αΓ}
+    {f : α → ℕ} {g : α → List ℕ}
+    (hf : ComputableInPolyTime ea unaryUnit f)
+    (hg : ComputableInPolyTime ea encodeBinaryNatList g) :
+    ComputableInPolyTime ea encodeBinaryNatList (fun x ↦ f x :: g x) :=
+  ((hf.comp computableInPolyTime_unary_to_bin).prodMk hg).comp
+    computableInPolyTime_cons_binNatList
 
-private lemma encodeExactThreeCover_eq_tokList (E : ExactThreeCoverInstance) :
-    encodeExactThreeCover E = (x3cTokList E).flatMap encodeUnaryNat := by
-  rw [encodeExactThreeCover_def, x3cTokList, List.flatMap_cons, List.flatMap_assoc]
-  congr 1; exact List.flatMap_congr fun _ _ ↦ by simp [List.append_assoc]
-
-private def encX3C : ExactThreeCoverInstance ↪ List Bool :=
-  ⟨fun E ↦ encList encUnary (x3cTokList E), fun _ _ h ↦
-    encodeExactThreeCover_injective <| by
-      rw [encodeExactThreeCover_eq_tokList, encodeExactThreeCover_eq_tokList,
-        (encList encUnary).injective h]⟩
-
-private local instance instHasCslibEncodingX3C :
-    HasCslibEncoding encodeExactThreeCover encX3C where
-  to_cslib := computableInPolyTime_reencode_along
-    (HasCslibEncoding.of_unaryTokenList (eList := fun ts ↦ ts.flatMap encodeUnaryNat)
-      fun _ ↦ rfl).to_cslib
-    x3cTokList encodeExactThreeCover_eq_tokList (fun _ ↦ rfl)
-  of_cslib := computableInPolyTime_reencode_along
-    (HasCslibEncoding.of_unaryTokenList (eList := fun ts ↦ ts.flatMap encodeUnaryNat)
-      fun _ ↦ rfl).of_cslib
-    x3cTokList (fun _ ↦ rfl) encodeExactThreeCover_eq_tokList
-
-@[local fun_prop]
-private theorem x3c_tokens_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → ExactThreeCoverInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encX3C) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ x3cTokList (f x)) enc (encList encUnary) :=
-  hf.of_enc_eq fun _ ↦ rfl
-
-@[local fun_prop]
-private theorem x3c_numElts_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → ExactThreeCoverInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encX3C) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ (f x).numElts) enc encUnary :=
-  (Turing.MultiTapeTM.ComputableInPolyTime.listGetDWithInput
-    (x3c_tokens_mt hf) (.const 0) 0).of_enc_eq fun _ ↦ rfl
-
-@[local fun_prop]
-private theorem x3c_numTriples_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → ExactThreeCoverInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encX3C) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ (f x).triples.length) enc encUnary := by
-  have h : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun x ↦ ((x3cTokList (f x)).length - 1) / 3) enc encUnary := by polytime
-  refine h.of_enc_eq fun x ↦ congrArg encUnary ?_
-  have hlen : (x3cTokList (f x)).length = 1 + (f x).triples.length * 3 := by
-    rw [x3cTokList, List.length_cons,
-      PaperLib.Computability.length_flatMap_const (m := 3) (fun _ ↦ rfl)]; omega
-  rw [hlen]; omega
-
-private lemma getD_x3cTokList (E : ExactThreeCoverInstance) {j r : ℕ}
-    (hj : j < E.triples.length) (hr : r < 3) :
-    (x3cTokList E).getD ((r + 1) + 3 * j) 0 =
-      ([(E.triples[j]'hj).a₁, (E.triples[j]'hj).a₂, (E.triples[j]'hj).a₃]).getD r 0 := by
-  rw [x3cTokList, show (r + 1) + 3 * j = (j * 3 + r) + 1 by omega, List.getD_cons_succ,
-    PaperLib.Computability.getD_flatMap_const (m := 3) (fun _ ↦ rfl) _ 0 hj hr]
+private lemma papp_binNatList {α αΓ : Type} {ea : α → List αΓ}
+    {f g : α → List ℕ}
+    (hf : ComputableInPolyTime ea encodeBinaryNatList f)
+    (hg : ComputableInPolyTime ea encodeBinaryNatList g) :
+    ComputableInPolyTime ea encodeBinaryNatList (fun x ↦ f x ++ g x) :=
+  (hf.prodMk hg).comp computableInPolyTime_append_binNatList
 
 /-- `exactThreeCoverToRootedKCT` is computable in polynomial time under
 `(encodeExactThreeCover, encodeRootedKCT)`. -/
 theorem computableInPolyTime_exactThreeCoverToRootedKCT :
     ComputableInPolyTime encodeExactThreeCover encodeRootedKCT exactThreeCoverToRootedKCT := by
-  refine computableInPolyTime_of_cslib ?_
-  let wf : ExactThreeCoverInstance → Bool := fun E ↦
-    (E.numElts % 3 == 0) && (List.range E.triples.length).all fun j ↦
-      decide ((x3cTokList E).getD (1 + 3 * j) 0 < (x3cTokList E).getD (2 + 3 * j) 0) &&
-      decide ((x3cTokList E).getD (2 + 3 * j) 0 < (x3cTokList E).getD (3 + 3 * j) 0) &&
-      decide ((x3cTokList E).getD (3 + 3 * j) 0 < E.numElts)
   let mkThen : ExactThreeCoverInstance → List ℕ := fun E ↦
     let m := E.triples.length
     let n := E.numElts
-    let tok := x3cTokList E
     [1 + m + n, n / 3 + n, n / 3, 1 + m + n, 4 * m, 0] ++
     List.replicate m 1 ++ List.replicate n 0 ++
     (List.range m).flatMap (fun j ↦ [0, 1 + j]) ++
     (List.range m).flatMap (fun j ↦
-      [1 + j, 1 + m + tok.getD (1 + 3 * j) 0,
-       1 + j, 1 + m + tok.getD (2 + 3 * j) 0,
-       1 + j, 1 + m + tok.getD (3 + 3 * j) 0])
-  have hwf : Turing.MultiTapeTM.ComputableInPolyTime wf encX3C encBool := by polytime [wf]
-  have hThen : Turing.MultiTapeTM.ComputableInPolyTime mkThen encX3C (encList encUnary) := by
-    polytime [mkThen]
-  have hU : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun E ↦ if wf E then mkThen E else [1, 1, 0, 1, 0, 0]) encX3C (encList encUnary) :=
-    Turing.MultiTapeTM.ComputableInPolyTime.ite hwf hThen (.const _)
-  have hBin : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun E ↦ if wf E then mkThen E else [1, 1, 0, 1, 0, 0]) encX3C (encList encNat) := by
-    simpa only [Function.comp_def, List.map_id_fun', id_eq] using
-      (Turing.MultiTapeTM.ComputableInPolyTime.map
-        Turing.MultiTapeTM.ComputableInPolyTime.unary_to_binary).comp hU
-  refine hBin.of_enc_eq fun E ↦ congrArg (encList encNat) ?_
-  have hwf_iff : wf E = true ↔ E.IsWellFormed := by
-    simp only [wf, ExactThreeCoverInstance.isWellFormed_iff, Bool.and_eq_true, beq_iff_eq,
-      List.all_eq_true, List.mem_range, decide_eq_true_eq, Nat.dvd_iff_mod_eq_zero]
-    constructor
-    · rintro ⟨hdiv, hall⟩
-      refine ⟨hdiv, fun t ht ↦ ?_⟩
-      obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem ht
-      have h := hall j hj
-      rw [getD_x3cTokList E hj (r := 0) (by omega), getD_x3cTokList E hj (r := 1) (by omega),
-        getD_x3cTokList E hj (r := 2) (by omega)] at h
-      exact ⟨h.left.left, h.left.right, h.right⟩
-    · rintro ⟨hdiv, hall⟩
-      refine ⟨hdiv, fun j hj ↦ ?_⟩
-      rw [getD_x3cTokList E hj (r := 0) (by omega), getD_x3cTokList E hj (r := 1) (by omega),
-        getD_x3cTokList E hj (r := 2) (by omega)]
-      have h := hall _ (List.getElem_mem hj)
-      exact ⟨⟨h.left, h.right.left⟩, h.right.right⟩
-  rw [exactThreeCoverToRootedKCT_def]
+      [1 + j, 1 + m + tripleA1 E j,
+       1 + j, 1 + m + tripleA2 E j,
+       1 + j, 1 + m + tripleA3 E j])
+  have hm := computableInPolyTime_numTriples_exactThreeCover
+  have hn := computableInPolyTime_numElts_exactThreeCover
+  have h1mn := padd (padd (pconst 1) hm) hn
+  have hdiv3 := pdiv hn (pconst 3)
+  have hHdr : ComputableInPolyTime encodeExactThreeCover encodeBinaryNatList
+      (fun E ↦ [1 + E.triples.length + E.numElts, E.numElts / 3 + E.numElts, E.numElts / 3,
+        1 + E.triples.length + E.numElts, 4 * E.triples.length, 0]) :=
+    pcons_binNatList h1mn <| pcons_binNatList (padd hdiv3 hn) <|
+      pcons_binNatList hdiv3 <| pcons_binNatList h1mn <|
+        pcons_binNatList (pmul (pconst 4) hm) <|
+          pcons_binNatList (pconst 0) (pconst [])
+  have hRepM : ComputableInPolyTime encodeExactThreeCover encodeBinaryNatList
+      (fun E ↦ List.replicate E.triples.length 1) :=
+    (computableInPolyTime_build_binNatList hm (pconst 1)).of_eq fun E ↦ by
+      simp [List.map_const']
+  have hRepN : ComputableInPolyTime encodeExactThreeCover encodeBinaryNatList
+      (fun E ↦ List.replicate E.numElts 0) :=
+    (computableInPolyTime_build_binNatList hn (pconst 0)).of_eq fun E ↦ by
+      simp [List.map_const']
+  have hEdge1 : ComputableInPolyTime encodeExactThreeCover encodeBinaryNatList
+      (fun E ↦ (List.range E.triples.length).flatMap (fun j ↦ [0, 1 + j])) :=
+    computableInPolyTime_build_flatMap_binNatList hm
+      (pcons_binNatList (pconst 0) (pcons_binNatList (padd (pconst 1) psnd) (pconst [])))
+  have h1j : ComputableInPolyTime (encodeProdList encodeExactThreeCover unaryUnit) unaryUnit
+      (fun p ↦ 1 + p.2) := padd (pconst 1) psnd
+  have h1m : ComputableInPolyTime (encodeProdList encodeExactThreeCover unaryUnit) unaryUnit
+      (fun p ↦ 1 + p.1.triples.length) := padd (pconst 1) (pfst.comp hm)
+  have hEdge2 : ComputableInPolyTime encodeExactThreeCover encodeBinaryNatList
+      (fun E ↦ (List.range E.triples.length).flatMap (fun j ↦
+        [1 + j, 1 + E.triples.length + tripleA1 E j,
+         1 + j, 1 + E.triples.length + tripleA2 E j,
+         1 + j, 1 + E.triples.length + tripleA3 E j])) :=
+    computableInPolyTime_build_flatMap_binNatList hm <|
+      pcons_binNatList h1j <| pcons_binNatList (padd h1m computableInPolyTime_tripleA1) <|
+        pcons_binNatList h1j <| pcons_binNatList (padd h1m computableInPolyTime_tripleA2) <|
+          pcons_binNatList h1j <|
+            pcons_binNatList (padd h1m computableInPolyTime_tripleA3) (pconst [])
+  have hThen : ComputableInPolyTime encodeExactThreeCover encodeBinaryNatList mkThen :=
+    papp_binNatList (papp_binNatList (papp_binNatList (papp_binNatList hHdr hRepM) hRepN) hEdge1)
+      hEdge2
+  have hAll : ComputableInPolyTime encodeExactThreeCover encodeBinaryNatList
+      (fun E ↦ if decide E.IsWellFormed then mkThen E else [1, 1, 0, 1, 0, 0]) :=
+    ComputableInPolyTime.ite computableInPolyTime_isWellFormed_exactThreeCover hThen
+      (pconst [1, 1, 0, 1, 0, 0])
+  refine computableInPolyTime_of_encode_eq hAll (fun E ↦ ?_)
+  rw [encodeRootedKCT_def, exactThreeCoverToRootedKCT_def]
+  congr 1
   by_cases hWF : E.IsWellFormed
-  · have hwfT : wf E = true := hwf_iff.mpr hWF
-    rw [ite_eq_left hWF, ite_eq_left hwfT]
-    dsimp only [mkThen]
-    rw [rootedKCTFlatList_def]
+  · simp only [hWF, decide_true, ↓reduceIte, mkThen, rootedKCTFlatList_def]
     have hlenW : ([0] ++ List.replicate E.triples.length 1 ++
         List.replicate E.numElts 0 : List ℕ).length = 1 + E.triples.length + E.numElts := by
       simp only [List.length_append, List.length_cons, List.length_nil, List.length_replicate]
@@ -1101,16 +1036,8 @@ theorem computableInPolyTime_exactThreeCoverToRootedKCT :
       omega
     rw [hlenW, hlenE, List.flatMap_append, List.flatMap_map, List.flatMap_assoc]
     simp only [List.append_assoc, List.cons_append, List.nil_append, List.flatMap_cons,
-      List.flatMap_nil, List.append_nil, List.cons.injEq, true_and]
-    congr 1; congr 1; congr 1
-    refine List.flatMap_congr fun j hj ↦ ?_
-    have hj' : j < E.triples.length := List.mem_range.mp hj
-    rw [tripleA1_of_lt hj', tripleA2_of_lt hj', tripleA3_of_lt hj',
-      getD_x3cTokList E hj' (r := 0) (by omega), getD_x3cTokList E hj' (r := 1) (by omega),
-      getD_x3cTokList E hj' (r := 2) (by omega)]
-    rfl
-  · have hwfF : wf E = false := Bool.eq_false_iff.mpr fun h ↦ hWF (hwf_iff.mp h)
-    rw [ite_eq_right hWF, hwfF]
+      List.flatMap_nil, List.append_nil]
+  · simp only [hWF, decide_false, Bool.false_eq_true, ↓reduceIte, rootedKCTFlatList_def]
     rfl
 
 /-- Polynomial-time many-one (Karp) reduction from `exactThreeCoverLanguage` to

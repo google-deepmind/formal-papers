@@ -147,7 +147,7 @@ theorem isGδ_uniquelyErgodicSubsystems (f : X ≃ₜ X) : IsGδ (uniquelyErgodi
     simp only [mem_uniquelyErgodicSubsystems_iff, mem_iInter, mem_iUnion, Set.mem_ofPred_eq]
     constructor
     · intro hue k m
-      let gY : C(Y, ℝ) := (D k).comp ⟨Subtype.val, continuous_subtype_val⟩
+      let gY : C(Y, ℝ) := (D k).comp ⟨Subtype.val, continuous_subtypeVal⟩
       have hunif := hue.tendstoUniformly_birkhoffAverage_integral Y.restrictHomeomorph.continuous gY
       have hε : (0 : ℝ) < 1 / (2 * ((m : ℝ) + 1)) := by positivity
       obtain ⟨N, hN⟩ := eventually_atTop.mp ((Metric.tendstoUniformly_iff.mp hunif) _ hε)
@@ -177,20 +177,20 @@ theorem isGδ_uniquelyErgodicSubsystems (f : X ≃ₜ X) : IsGδ (uniquelyErgodi
       have hmap_eq : μ.map Subtype.val = μ₀.map Subtype.val := by
         have : IsProbabilityMeasure (μ.map Subtype.val) :=
           (Measure.isProbabilityMeasure_map_iff
-            continuous_subtype_val.measurable.aemeasurable).mpr hμ_prob
+            continuous_subtypeVal.measurable.aemeasurable).mpr hμ_prob
         have : IsProbabilityMeasure (μ₀.map Subtype.val) :=
           (Measure.isProbabilityMeasure_map_iff
-            continuous_subtype_val.measurable.aemeasurable).mpr hμ₀_prob
+            continuous_subtypeVal.measurable.aemeasurable).mpr hμ₀_prob
         refine eq_of_regular_forall_integral_continuousMap_eq
           (integral_continuousMap_eq_of_dense_range hD fun k ↦ ?_)
         refine eq_of_forall_dist_le fun ε hε ↦ ?_
         obtain ⟨m, hm⟩ := exists_nat_one_div_lt (half_pos hε)
         obtain ⟨n, hn⟩ := h k m
         rcases Y.nonempty with ⟨y₀, hy₀⟩
-        let gY : C(Y, ℝ) := (D k).comp ⟨Subtype.val, continuous_subtype_val⟩
+        let gY : C(Y, ℝ) := (D k).comp ⟨Subtype.val, continuous_subtypeVal⟩
         have hba : ∀ z : Y,
             birkhoffAverage ℝ (⇑Y.restrictHomeomorph) gY (n + 1) z =
-              birkhoffAverage ℝ (⇑f) (D k) (n + 1) z.1 := fun z ↦ by
+              birkhoffAverage ℝ (⇑f) (D k) (n + 1) z.val := fun z ↦ by
           simp only [birkhoffAverage, birkhoffSum, gY, ContinuousMap.comp_apply,
             ContinuousMap.coe_mk, Y.coe_restrictHomeomorph_iterate]
         have hbd : ∀ (ρ : Measure Y) [IsProbabilityMeasure ρ],
@@ -219,20 +219,20 @@ theorem isGδ_uniquelyErgodicSubsystems (f : X ≃ₜ X) : IsGδ (uniquelyErgodi
                 ≤ ∫ _, (1 / ((m : ℝ) + 1)) ∂ρ :=
               integral_mono (hint.sub (integrable_const _)).norm (integrable_const _) fun z ↦ by
                 rw [Real.norm_eq_abs, hba z]
-                exact (hn z.1 z.2 y₀ hy₀).le
+                exact (hn z.val z.property y₀ hy₀).le
             _ = 1 / ((m : ℝ) + 1) := by simp
         have h1 : ∫ x, D k x ∂(μ.map Subtype.val) = ∫ z, gY z ∂μ :=
-          integral_map continuous_subtype_val.measurable.aemeasurable
+          integral_map continuous_subtypeVal.measurable.aemeasurable
             (D k).continuous.aestronglyMeasurable
         have h2 : ∫ x, D k x ∂(μ₀.map Subtype.val) = ∫ z, gY z ∂μ₀ :=
-          integral_map continuous_subtype_val.measurable.aemeasurable
+          integral_map continuous_subtypeVal.measurable.aemeasurable
             (D k).continuous.aestronglyMeasurable
         rw [Real.dist_eq, h1, h2]
         have htri := abs_sub_le (∫ z, gY z ∂μ) (birkhoffAverage ℝ (⇑f) (D k) (n + 1) y₀)
           (∫ z, gY z ∂μ₀)
         rw [abs_sub_comm (birkhoffAverage ℝ (⇑f) (D k) (n + 1) y₀)] at htri
         linarith [hbd μ hμ_mp, hbd μ₀ hμ₀_mp]
-      exact (MeasurableEmbedding.subtype_coe Y.isClosed.measurableSet).map_injective hmap_eq
+      exact (MeasurableEmbedding.subtypeVal Y.isClosed.measurableSet).map_injective hmap_eq
   rw [heq]
   refine .iInter fun k ↦ .iInter fun m ↦ (isOpen_iUnion fun n ↦ ?_).isGδ
   let U : Set (X × X) := {p : X × X |
@@ -269,7 +269,7 @@ noncomputable def SubsystemSpace.uniqueInvariantMeasure {f : X ≃ₜ X} {Y : Su
     have : IsProbabilityMeasure hY.uniqueErgodicMeasure :=
       hY.isProbabilityMeasure_uniqueErgodicMeasure
     exact (Measure.isProbabilityMeasure_map_iff
-      continuous_subtype_val.measurable.aemeasurable).mpr this⟩
+      continuous_subtypeVal.measurable.aemeasurable).mpr this⟩
 
 omit [CompactSpace X] in
 /-- Underlying measure of `SubsystemSpace.uniqueInvariantMeasure`. -/
@@ -289,9 +289,9 @@ theorem SubsystemSpace.measurePreserving_uniqueInvariantMeasure {f : X ≃ₜ X}
       ((Y.uniqueInvariantMeasure hY : ProbabilityMeasure X) : Measure X) := by
   refine ⟨f.continuous.measurable, ?_⟩
   rw [coe_uniqueInvariantMeasure, Measure.map_map f.continuous.measurable
-    continuous_subtype_val.measurable]
+    continuous_subtypeVal.measurable]
   have hcomp : (⇑f) ∘ (Subtype.val : Y → X) = Subtype.val ∘ (⇑Y.restrictHomeomorph) := rfl
-  rw [hcomp, ← Measure.map_map continuous_subtype_val.measurable
+  rw [hcomp, ← Measure.map_map continuous_subtypeVal.measurable
     Y.restrictHomeomorph.continuous.measurable, hY.measurePreserving_uniqueErgodicMeasure.map_eq]
 
 omit [CompactSpace X] in
@@ -301,20 +301,21 @@ theorem SubsystemSpace.uniqueInvariantMeasure_apply_self {f : X ≃ₜ X}
     ((Y.uniqueInvariantMeasure hY : ProbabilityMeasure X) : Measure X) (Y : Set X) = 1 := by
   have : IsProbabilityMeasure hY.uniqueErgodicMeasure :=
     hY.isProbabilityMeasure_uniqueErgodicMeasure
-  rw [coe_uniqueInvariantMeasure, Measure.map_apply continuous_subtype_val.measurable
+  rw [coe_uniqueInvariantMeasure, Measure.map_apply continuous_subtypeVal.measurable
     Y.isClosed.measurableSet]
   have hpre : (Subtype.val : Y → X) ⁻¹' (Y : Set X) = Set.univ := by
-    ext y; exact ⟨fun _ ↦ trivial, fun _ ↦ y.2⟩
+    ext y; exact ⟨fun _ ↦ trivial, fun _ ↦ y.property⟩
   rw [hpre, measure_univ]
 
 /-- The map `Y ↦ Y.uniqueInvariantMeasure` from `uniquelyErgodicSubsystems f` to
 `ProbabilityMeasure X` is continuous. -/
 theorem continuous_uniqueInvariantMeasure (f : X ≃ₜ X) :
-    Continuous (fun Y : uniquelyErgodicSubsystems f ↦ Y.1.uniqueInvariantMeasure Y.2) := by
+    Continuous (fun Y : uniquelyErgodicSubsystems f ↦ Y.val.uniqueInvariantMeasure Y.property) := by
   rw [continuous_iff_continuousAt]
   intro Y₀
-  change Filter.map (fun Y : uniquelyErgodicSubsystems f ↦ Y.1.uniqueInvariantMeasure Y.2) (𝓝 Y₀) ≤
-    𝓝 (Y₀.1.uniqueInvariantMeasure Y₀.2)
+  change Filter.map (fun Y : uniquelyErgodicSubsystems f ↦ Y.val.uniqueInvariantMeasure
+      Y.property) (𝓝 Y₀) ≤
+    𝓝 (Y₀.val.uniqueInvariantMeasure Y₀.property)
   refine le_nhds_of_unique_clusterPt fun ν hcl ↦ ?_
   have hmp_ν : MeasurePreserving (⇑f) (ν : Measure X) (ν : Measure X) := by
     refine ⟨f.continuous.measurable, ?_⟩
@@ -325,65 +326,76 @@ theorem continuous_uniqueInvariantMeasure (f : X ≃ₜ X) :
     let φ : ProbabilityMeasure X → ℝ := fun ρ ↦
       ∫ x, g (f x) ∂(ρ : Measure X) - ∫ x, g x ∂(ρ : Measure X)
     have hφ_cont : Continuous φ :=
-      (ProbabilityMeasure.continuous_integral_continuousMap
-        (g.comp ⟨⇑f, f.continuous⟩)).sub (ProbabilityMeasure.continuous_integral_continuousMap g)
-    have hφ_zero : ∀ Y : uniquelyErgodicSubsystems f, φ (Y.1.uniqueInvariantMeasure Y.2) = 0 :=
+      (ProbabilityMeasure.continuous_integral_of_compactSpace
+        (g.comp ⟨⇑f, f.continuous⟩)).sub
+        (ProbabilityMeasure.continuous_integral_of_compactSpace g)
+    have hφ_zero : ∀ Y : uniquelyErgodicSubsystems f, φ
+        (Y.val.uniqueInvariantMeasure Y.property) = 0 :=
       fun Y ↦ by
-        change ∫ x, g (f x) ∂((Y.1.uniqueInvariantMeasure Y.2 : ProbabilityMeasure X) : Measure X) -
-          ∫ x, g x ∂((Y.1.uniqueInvariantMeasure Y.2 : ProbabilityMeasure X) : Measure X) = 0
-        rw [integral_comp_measurePreserving (Y.1.measurePreserving_uniqueInvariantMeasure Y.2)
+        change ∫ x, g (f x) ∂((Y.val.uniqueInvariantMeasure Y.property : ProbabilityMeasure X) :
+            Measure X) -
+          ∫ x, g x ∂((Y.val.uniqueInvariantMeasure Y.property : ProbabilityMeasure X) : Measure X)
+              = 0
+        rw [integral_comp_measurePreserving
+            (Y.val.measurePreserving_uniqueInvariantMeasure Y.property)
           g.continuous.aestronglyMeasurable, sub_self]
     have hcl_φ : ClusterPt (φ ν)
-        (Filter.map (fun Y : uniquelyErgodicSubsystems f ↦ φ (Y.1.uniqueInvariantMeasure Y.2))
+        (Filter.map (fun Y : uniquelyErgodicSubsystems f ↦ φ
+            (Y.val.uniqueInvariantMeasure Y.property))
           (𝓝 Y₀)) := by
       have hmap := hcl.map hφ_cont.continuousAt tendsto_map
       rwa [Filter.map_map] at hmap
     have hmem0 : ({0} : Set ℝ) ∈
-        Filter.map (fun Y : uniquelyErgodicSubsystems f ↦ φ (Y.1.uniqueInvariantMeasure Y.2))
+        Filter.map (fun Y : uniquelyErgodicSubsystems f ↦ φ
+            (Y.val.uniqueInvariantMeasure Y.property))
           (𝓝 Y₀) :=
       Filter.mem_map.mpr (Filter.Eventually.of_forall fun Y ↦ mem_singleton_iff.mpr (hφ_zero Y))
     have hφ0 : φ ν ∈ ({0} : Set ℝ) :=
       (isClosed_singleton (x := (0 : ℝ))).closure_eq ▸
         mem_closure_iff_clusterPt.mpr (hcl_φ.mono (Filter.le_principal_iff.mpr hmem0))
     exact sub_eq_zero.mp (mem_singleton_iff.mp hφ0)
-  have hcompl_zero : (ν : Measure X) ((Y₀.1 : Set X)ᶜ) = 0 := by
-    let g : C(X, ℝ) := ⟨fun x ↦ Metric.infDist x (Y₀.1 : Set X), Metric.continuous_infDist_pt _⟩
+  have hcompl_zero : (ν : Measure X) ((Y₀.val : Set X)ᶜ) = 0 := by
+    let g : C(X, ℝ) := ⟨fun x ↦ Metric.infDist x (Y₀.val : Set X), Metric.continuous_infDist_pt _⟩
     have hg_nonneg : ∀ x : X, 0 ≤ g x := fun _ ↦ Metric.infDist_nonneg
     have hint_le : ∀ ε : ℝ, 0 < ε → ∫ x, g x ∂(ν : Measure X) ≤ ε := fun ε hε ↦ by
       let U : Set X := {x : X | g x < ε}
       have hUo : IsOpen U := isOpen_lt g.continuous continuous_const
-      have hY₀U : (Y₀.1 : Set X) ⊆ U := fun x hx ↦ by
-        change Metric.infDist x (Y₀.1 : Set X) < ε
+      have hY₀U : (Y₀.val : Set X) ⊆ U := fun x hx ↦ by
+        change Metric.infDist x (Y₀.val : Set X) < ε
         rwa [Metric.infDist_zero_of_mem hx]
       let W : Set (uniquelyErgodicSubsystems f) :=
         Subtype.val ⁻¹' {Z : SubsystemSpace f | (Z : Set X) ⊆ U}
       have hW_nhds : W ∈ 𝓝 Y₀ :=
         ((SubsystemSpace.isOpen_subsets_of_isOpen hUo).preimage
-          continuous_subtype_val).mem_nhds hY₀U
-      have hle_on : ∀ Y ∈ W, ∫ x, g x ∂((Y.1.uniqueInvariantMeasure Y.2 : ProbabilityMeasure X) :
+          continuous_subtypeVal).mem_nhds hY₀U
+      have hle_on : ∀ Y ∈ W, ∫ x, g x ∂((Y.val.uniqueInvariantMeasure Y.property :
+          ProbabilityMeasure X) :
           Measure X) ≤ ε := fun Y hYW ↦ by
         rw [SubsystemSpace.coe_uniqueInvariantMeasure,
-          integral_map continuous_subtype_val.measurable.aemeasurable
+          integral_map continuous_subtypeVal.measurable.aemeasurable
             g.continuous.aestronglyMeasurable]
-        have : IsProbabilityMeasure Y.2.uniqueErgodicMeasure :=
-          Y.2.isProbabilityMeasure_uniqueErgodicMeasure
+        have : IsProbabilityMeasure Y.property.uniqueErgodicMeasure :=
+          Y.property.isProbabilityMeasure_uniqueErgodicMeasure
         calc
-          ∫ y : Y.1, g y.1 ∂Y.2.uniqueErgodicMeasure ≤ ∫ _ : Y.1, ε ∂Y.2.uniqueErgodicMeasure :=
+          ∫ y : Y.val, g y.val ∂Y.property.uniqueErgodicMeasure ≤
+              ∫ _ : Y.val, ε ∂Y.property.uniqueErgodicMeasure :=
             integral_mono
-              ((g.continuous.comp continuous_subtype_val).integrable_of_hasCompactSupport
+              ((g.continuous.comp continuous_subtypeVal).integrable_of_hasCompactSupport
                 (HasCompactSupport.of_compactSpace _))
-              (integrable_const _) fun y ↦ (hYW y.2).le
+              (integrable_const _) fun y ↦ (hYW y.property).le
           _ = ε := by simp
       have hcl_int : ClusterPt (∫ x, g x ∂(ν : Measure X))
           (Filter.map (fun Y : uniquelyErgodicSubsystems f ↦
-            ∫ x, g x ∂((Y.1.uniqueInvariantMeasure Y.2 : ProbabilityMeasure X) : Measure X))
+            ∫ x, g x ∂((Y.val.uniqueInvariantMeasure Y.property : ProbabilityMeasure X) : Measure
+                X))
             (𝓝 Y₀)) := by
-        have hmap := hcl.map (ProbabilityMeasure.continuous_integral_continuousMap g).continuousAt
-          tendsto_map
+        have hmap := hcl.map
+          (ProbabilityMeasure.continuous_integral_of_compactSpace g).continuousAt tendsto_map
         rwa [Filter.map_map] at hmap
       have hmem_Iic : Set.Iic ε ∈
           Filter.map (fun Y : uniquelyErgodicSubsystems f ↦
-            ∫ x, g x ∂((Y.1.uniqueInvariantMeasure Y.2 : ProbabilityMeasure X) : Measure X))
+            ∫ x, g x ∂((Y.val.uniqueInvariantMeasure Y.property : ProbabilityMeasure X) : Measure
+                X))
             (𝓝 Y₀) :=
         Filter.mem_map.mpr (Filter.mem_of_superset hW_nhds hle_on)
       have hmem : ∫ x, g x ∂(ν : Measure X) ∈ Set.Iic ε :=
@@ -397,33 +409,35 @@ theorem continuous_uniqueInvariantMeasure (f : X ≃ₜ X) :
       (integral_eq_zero_iff_of_nonneg hg_nonneg
         (g.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).mp
         hint_zero
-    have hsub : (Y₀.1 : Set X)ᶜ ⊆ {x : X | g x ≠ 0} := fun x hx hgx ↦
-      hx ((Y₀.1.isClosed.mem_iff_infDist_zero Y₀.1.nonempty).mpr hgx)
+    have hsub : (Y₀.val : Set X)ᶜ ⊆ {x : X | g x ≠ 0} := fun x hx hgx ↦
+      hx ((Y₀.val.isClosed.mem_iff_infDist_zero Y₀.val.nonempty).mpr hgx)
     exact measure_mono_null hsub hae
-  have hY₀_meas : MeasurableEmbedding (Subtype.val : Y₀.1 → X) :=
-    MeasurableEmbedding.subtype_coe Y₀.1.isClosed.measurableSet
-  let ν₀ : Measure Y₀.1 := (ν : Measure X).comap Subtype.val
+  have hY₀_meas : MeasurableEmbedding (Subtype.val : Y₀.val → X) :=
+    MeasurableEmbedding.subtypeVal Y₀.val.isClosed.measurableSet
+  let ν₀ : Measure Y₀.val := (ν : Measure X).comap Subtype.val
   have hmap_ν₀ : ν₀.map Subtype.val = (ν : Measure X) :=
-    (map_comap_subtype_coe Y₀.1.isClosed.measurableSet (ν : Measure X)).trans
+    (map_comap_subtypeVal Y₀.val.isClosed.measurableSet (ν : Measure X)).trans
       (Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.mpr hcompl_zero))
   have hν₀_prob : IsProbabilityMeasure ν₀ := by
     refine ⟨?_⟩
-    have h1 : ν₀ Set.univ = (ν : Measure X) (Y₀.1 : Set X) := by
+    have h1 : ν₀ Set.univ = (ν : Measure X) (Y₀.val : Set X) := by
       rw [Measure.comap_apply _ Subtype.val_injective
         (fun s hs ↦ hY₀_meas.measurableSet_image.mpr hs) _ MeasurableSet.univ,
         Subtype.coe_image_univ]
-    have hadd := measure_add_measure_compl Y₀.1.isClosed.measurableSet (μ := (ν : Measure X))
+    have hadd := measure_add_measure_compl Y₀.val.isClosed.measurableSet (μ := (ν : Measure X))
     rw [hcompl_zero, add_zero] at hadd
     exact h1.trans (hadd.trans measure_univ)
-  have hν₀_mp : MeasurePreserving (⇑Y₀.1.restrictHomeomorph) ν₀ ν₀ := by
-    refine ⟨Y₀.1.restrictHomeomorph.continuous.measurable, ?_⟩
+  have hν₀_mp : MeasurePreserving (⇑Y₀.val.restrictHomeomorph) ν₀ ν₀ := by
+    refine ⟨Y₀.val.restrictHomeomorph.continuous.measurable, ?_⟩
     refine hY₀_meas.map_injective ?_
-    rw [Measure.map_map continuous_subtype_val.measurable
-      Y₀.1.restrictHomeomorph.continuous.measurable]
-    have hcomp : (Subtype.val : Y₀.1 → X) ∘ (⇑Y₀.1.restrictHomeomorph) = (⇑f) ∘ Subtype.val := rfl
-    rw [hcomp, ← Measure.map_map f.continuous.measurable continuous_subtype_val.measurable,
+    rw [Measure.map_map continuous_subtypeVal.measurable
+      Y₀.val.restrictHomeomorph.continuous.measurable]
+    have hcomp : (Subtype.val : Y₀.val →
+        X) ∘ (⇑Y₀.val.restrictHomeomorph) = (⇑f) ∘ Subtype.val := rfl
+    rw [hcomp, ← Measure.map_map f.continuous.measurable continuous_subtypeVal.measurable,
       hmap_ν₀, hmp_ν.map_eq]
-  have hν₀_eq : ν₀ = Y₀.2.uniqueErgodicMeasure := Y₀.2.eq_uniqueErgodicMeasure hν₀_mp hν₀_prob
+  have hν₀_eq : ν₀ = Y₀.property.uniqueErgodicMeasure :=
+      Y₀.property.eq_uniqueErgodicMeasure hν₀_mp hν₀_prob
   exact Subtype.ext (hmap_ν₀.symm.trans (congrArg (Measure.map Subtype.val) hν₀_eq))
 
 /-- Continuity on `uniquelyErgodicSubsystems f` of any ambient map sending each uniquely ergodic
@@ -435,8 +449,8 @@ theorem continuousOn_uniqueInvariantMeasure_uniquelyErgodicSubsystems (f : X ≃
     ContinuousOn μ (uniquelyErgodicSubsystems f) := by
   rw [continuousOn_iff_continuous_domRestrict]
   have heq : (uniquelyErgodicSubsystems f).domRestrict μ =
-      fun Y : uniquelyErgodicSubsystems f ↦ Y.1.uniqueInvariantMeasure Y.2 :=
-    funext fun Y ↦ hμ Y.1 Y.2
+      fun Y : uniquelyErgodicSubsystems f ↦ Y.val.uniqueInvariantMeasure Y.property :=
+    funext fun Y ↦ hμ Y.val Y.property
   rw [heq]
   exact continuous_uniqueInvariantMeasure f
 
@@ -456,7 +470,7 @@ private lemma continuous_integral_abs_birkhoffAverage_sub_integral {T : X × X �
   let A : C(X × X, ℝ) := ⟨fun p ↦ birkhoffAverage ℝ T g n p, by
     simp only [birkhoffAverage, birkhoffSum]; fun_prop⟩
   let c : ProbabilityMeasure (X × X) → ℝ := fun ρ ↦ ∫ q, g q ∂(ρ : Measure (X × X))
-  have hc_cont : Continuous c := ProbabilityMeasure.continuous_integral_continuousMap g
+  have hc_cont : Continuous c := ProbabilityMeasure.continuous_integral_of_compactSpace g
   rw [continuous_iff_continuousAt]
   intro ρ₀
   rw [ContinuousAt, Metric.tendsto_nhds]
@@ -464,7 +478,7 @@ private lemma continuous_integral_abs_birkhoffAverage_sub_integral {T : X × X �
   let h₀ : C(X × X, ℝ) := ⟨fun p ↦ |A p - c ρ₀|, (A.continuous.sub continuous_const).abs⟩
   have hh₀_cont : Continuous fun ρ : ProbabilityMeasure (X × X) ↦
       ∫ p, h₀ p ∂(ρ : Measure (X × X)) :=
-    ProbabilityMeasure.continuous_integral_continuousMap h₀
+    ProbabilityMeasure.continuous_integral_of_compactSpace h₀
   have h1 : ∀ᶠ ρ : ProbabilityMeasure (X × X) in 𝓝 ρ₀, dist (c ρ) (c ρ₀) < ε / 2 :=
     Metric.tendsto_nhds.mp hc_cont.continuousAt (ε / 2) (half_pos hε)
   have h2 : ∀ᶠ ρ : ProbabilityMeasure (X × X) in 𝓝 ρ₀,
@@ -668,16 +682,16 @@ measures form a $G_\delta$ subset of the space of `f`-invariant Borel probabilit
 theorem isGδ_isWeaklyMixing_invariantProbabilityMeasure {f : X → X} (hf : Continuous f) :
     IsGδ {μ : {μ : ProbabilityMeasure X //
         MeasurePreserving f (μ : Measure X) (μ : Measure X)} |
-      IsWeaklyMixing f ((μ.1 : ProbabilityMeasure X) : Measure X)} := by
+      IsWeaklyMixing f ((μ.val : ProbabilityMeasure X) : Measure X)} := by
   have : Nonempty C(X × X, ℝ) := ⟨ContinuousMap.const (X × X) 0⟩
   obtain ⟨D, hD⟩ := TopologicalSpace.exists_dense_seq C(X × X, ℝ)
   let Φ : {μ : ProbabilityMeasure X // MeasurePreserving f (μ : Measure X) (μ : Measure X)} →
-      ProbabilityMeasure (X × X) := fun μ ↦ μ.1.prod μ.1
+      ProbabilityMeasure (X × X) := fun μ ↦ μ.val.prod μ.val
   have hΦ_cont : Continuous Φ :=
-    ProbabilityMeasure.continuous_prod.comp (continuous_subtype_val.prodMk continuous_subtype_val)
+    ProbabilityMeasure.continuous_prod.comp (continuous_subtypeVal.prodMk continuous_subtypeVal)
   have heq : {μ : {μ : ProbabilityMeasure X //
         MeasurePreserving f (μ : Measure X) (μ : Measure X)} |
-      IsWeaklyMixing f ((μ.1 : ProbabilityMeasure X) : Measure X)} =
+      IsWeaklyMixing f ((μ.val : ProbabilityMeasure X) : Measure X)} =
       ⋂ k : ℕ, ⋂ m : ℕ, ⋃ n : ℕ,
         Φ ⁻¹' {ρ : ProbabilityMeasure (X × X) |
           ∫ p, |birkhoffAverage ℝ (Prod.map f f) (D k) (n + 1) p -
@@ -685,12 +699,12 @@ theorem isGδ_isWeaklyMixing_invariantProbabilityMeasure {f : X → X} (hf : Con
             1 / ((m : ℝ) + 1)} := by
     ext μ
     simp only [Set.mem_ofPred_eq, mem_iInter, mem_iUnion, mem_preimage, Φ]
-    have hprod_coe : ((μ.1.prod μ.1 : ProbabilityMeasure (X × X)) : Measure (X × X)) =
-        (μ.1 : Measure X).prod (μ.1 : Measure X) := rfl
-    rw [μ.2.isWeaklyMixing_iff_ergodic_prod_self]
+    have hprod_coe : ((μ.val.prod μ.val : ProbabilityMeasure (X × X)) : Measure (X × X)) =
+        (μ.val : Measure X).prod (μ.val : Measure X) := rfl
+    rw [μ.property.isWeaklyMixing_iff_ergodic_prod_self]
     simpa only [hprod_coe] using
       ergodic_iff_forall_exists_integral_abs_birkhoffAverage_lt (hf.prodMap hf)
-        (μ.2.prod μ.2) hD
+        (μ.property.prod μ.property) hD
   rw [heq]
   refine .iInter fun k ↦ .iInter fun m ↦ (isOpen_iUnion fun n ↦ ?_).isGδ
   exact (isOpen_lt (continuous_integral_abs_birkhoffAverage_sub_integral (hf.prodMap hf) (D k)
@@ -701,10 +715,10 @@ private lemma isWeaklyMixing_iff_map_subtype_val {f : X ≃ₜ X} {Y : Subsystem
     {μ : Measure Y} [IsProbabilityMeasure μ] (hmp : MeasurePreserving (⇑Y.restrictHomeomorph) μ μ) :
     IsWeaklyMixing (⇑Y.restrictHomeomorph) μ ↔ IsWeaklyMixing (⇑f) (μ.map Subtype.val) := by
   have : IsProbabilityMeasure (μ.map Subtype.val) :=
-    (Measure.isProbabilityMeasure_map_iff continuous_subtype_val.measurable.aemeasurable).mpr
+    (Measure.isProbabilityMeasure_map_iff continuous_subtypeVal.measurable.aemeasurable).mpr
       inferInstance
   have hmap_mp : MeasurePreserving (Subtype.val : Y → X) μ (μ.map Subtype.val) :=
-    ⟨continuous_subtype_val.measurable, rfl⟩
+    ⟨continuous_subtypeVal.measurable, rfl⟩
   constructor
   · intro hwm
     exact hmap_mp.isWeaklyMixing_of_semiconj hwm f.continuous.measurable
@@ -712,7 +726,7 @@ private lemma isWeaklyMixing_iff_map_subtype_val {f : X ≃ₜ X} {Y : Subsystem
   · intro hwm
     rw [isWeaklyMixing_prob_iff] at hwm ⊢
     refine ⟨hmp, fun A B hA hB ↦ ?_⟩
-    have hEmb := MeasurableEmbedding.subtype_coe Y.isClosed.measurableSet
+    have hEmb := MeasurableEmbedding.subtypeVal Y.isClosed.measurableSet
     have hA' : MeasurableSet (Subtype.val '' A) := hEmb.measurableSet_image.mpr hA
     have hB' : MeasurableSet (Subtype.val '' B) := hEmb.measurableSet_image.mpr hB
     have hmeas_eq : ∀ S : Set Y, MeasurableSet S →
@@ -741,12 +755,13 @@ theorem isGδ_weaklyMixingMeasureSubsystems (f : X ≃ₜ X) :
     IsGδ (weaklyMixingMeasureSubsystems f) := by
   let ψ : uniquelyErgodicSubsystems f →
       {μ : ProbabilityMeasure X // MeasurePreserving (⇑f) (μ : Measure X) (μ : Measure X)} :=
-    fun Y ↦ ⟨Y.1.uniqueInvariantMeasure Y.2, Y.1.measurePreserving_uniqueInvariantMeasure Y.2⟩
+    fun Y ↦ ⟨Y.val.uniqueInvariantMeasure Y.property,
+        Y.val.measurePreserving_uniqueInvariantMeasure Y.property⟩
   have hψ_cont : Continuous ψ :=
     (continuous_uniqueInvariantMeasure f).subtype_mk _
   let WM : Set {μ : ProbabilityMeasure X //
       MeasurePreserving (⇑f) (μ : Measure X) (μ : Measure X)} :=
-    {μ | IsWeaklyMixing (⇑f) ((μ.1 : ProbabilityMeasure X) : Measure X)}
+    {μ | IsWeaklyMixing (⇑f) ((μ.val : ProbabilityMeasure X) : Measure X)}
   have hpre_gδ : IsGδ (ψ ⁻¹' WM) :=
     (isGδ_isWeaklyMixing_invariantProbabilityMeasure f.continuous).preimage hψ_cont
   obtain ⟨S, hS_open, hS_count, hS_eq⟩ := hpre_gδ

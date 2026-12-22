@@ -19,6 +19,11 @@ positive left and right eigenvectors for the same real eigenvalue is block-diago
   `Matrix.isBlockDiagonal_iff_exists_equiv_fromBlocks`.
 * `Matrix.IsMetzler.isBlockDiagonal_of_pos_eigenvectors`,
   `Matrix.IsBlockReducible.isBlockDiagonal_of_pos_eigenvectors`.
+
+## References
+
+* Amartya Goswami, *Multidimensional population modeling with transition structures*,
+  arXiv:2209.12514 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,8 +96,8 @@ theorem isBlockDiagonal_iff_exists_equiv_fromBlocks.{u, v} {ι : Type u} {R : Ty
       A.submatrix Subtype.val Subtype.val, A.submatrix Subtype.val Subtype.val, ?_⟩
     ext (r | r) (c | c)
     · rfl
-    · exact h12 r.1 r.2 c.1 c.2
-    · exact h21 r.1 r.2 c.1 c.2
+    · exact h12 r.val r.property c.val c.property
+    · exact h21 r.val r.property c.val c.property
     · rfl
   · rintro ⟨κ₁, κ₂, ⟨k₁⟩, ⟨k₂⟩, e, A₁, A₂, heq⟩
     let s : Finset ι := Finset.univ.filter fun x ↦ (e.symm x).isLeft

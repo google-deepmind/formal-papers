@@ -47,6 +47,8 @@ hypothesis-sharpness counterexamples.
   `doi:10.1007/978-3-642-59101-3`.
 * Henning Bruhn and Oliver Schaudt, *The Journey of the Union-Closed Sets Conjecture*, Graphs and
   Combinatorics 31 (2015), 2043–2074, `doi:10.1007/s00373-014-1515-0`.
+* Stijn Cambie, *Progress on the union-closed conjecture and offsprings in winter 2022-2023*,
+  arXiv:2306.12351 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -285,7 +287,7 @@ theorem CuiHuConjecture.franklUnionClosedConjecture
   have h𝒢_card : ∀ S ∈ 𝒢, 2 ≤ #S := by
     intro S hS
     obtain ⟨A, hA, rfl⟩ := mem_image.mp hS
-    have hAne : A.Nonempty := nonempty_iff_ne_empty.mpr fun h0 ↦ hemp (h0 ▸ hA)
+    have hAne : A.Nonempty := ne_empty_iff_nonempty.mp fun h0 ↦ hemp (h0 ▸ hA)
     have hA1 : 1 ≤ #A := card_pos.mpr hAne
     rw [card_dupSet]
     omega

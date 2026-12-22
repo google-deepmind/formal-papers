@@ -17,6 +17,11 @@ obstruction `IsAnnihilatingPrincipalVMinus`. It proves basis-independence, Loren
 evaluations, and invariance of `IsAnnihilatingPrincipalVMinus` under orientation reversal,
 conformal rescaling (`conformalScaleNeZero`), local isometries (both orientation-preserving and
 orientation-reversing), and restriction to open submanifolds.
+
+## References
+
+* A. García-Parrado, *An ideal conformally covariant characterization of the Kerr conformal
+  structure*, arXiv:2308.04783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -524,9 +529,9 @@ theorem selfDualMetricG_contract_mem_selfDual
     (he : ∀ i j : Fin 4, g x (e i) (e j) = if i = j then lorentzSign4 i else 0)
     (Φ : SelfDualBivector g o x) (a b : Fin 4) :
     (1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4, (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-        selfDualMetricG g o x (e a) (e b) (e p) (e q) * Φ.1 (e p) (e q) = Φ.1 (e a) (e b) := by
-  obtain ⟨hΦ0, hΦs⟩ := (mem_selfDualBivector_iff g o x Φ.1).mp Φ.2
-  have hanti (p q : Fin 4) : Φ.1 (e p) (e q) = -Φ.1 (e q) (e p) :=
+        selfDualMetricG g o x (e a) (e b) (e p) (e q) * Φ.val (e p) (e q) = Φ.val (e a) (e b) := by
+  obtain ⟨hΦ0, hΦs⟩ := (mem_selfDualBivector_iff g o x Φ.val).mp Φ.property
+  have hanti (p q : Fin 4) : Φ.val (e p) (e q) = -Φ.val (e q) (e p) :=
     eq_neg_of_add_eq_zero_left (by simpa [hΦ0] using hΦ0 (e p + e q))
   have hstar := congrArg (fun Ψ : _ →ₗ[ℝ] _ →ₗ[ℝ] ℂ ↦ Ψ (e a) (e b)) hΦs
   rw [bivectorHodgeStar_eq_sum_lorentzBasis g o x e he] at hstar
@@ -534,32 +539,32 @@ theorem selfDualMetricG_contract_mem_selfDual
   have hε2 (i : Fin 4) : (lorentzSign4 i : ℂ) ^ 2 = 1 := by
     rw [← Complex.ofReal_pow, lorentzSign4_sq, Complex.ofReal_one]
   have hG : ∑ p : Fin 4, ∑ q : Fin 4, (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-      (bivectorMetricG g x (e a) (e b) (e p) (e q) : ℂ) * Φ.1 (e p) (e q) =
-        2 * Φ.1 (e a) (e b) := by
+      (bivectorMetricG g x (e a) (e b) (e p) (e q) : ℂ) * Φ.val (e p) (e q) =
+        2 * Φ.val (e a) (e b) := by
     simp only [bivectorMetricG_apply, he, Complex.ofReal_sub, Complex.ofReal_mul, mul_sub, sub_mul,
       Finset.sum_sub_distrib, apply_ite ((↑) : ℝ → ℂ), Complex.ofReal_zero]
     rw [show ∑ p : Fin 4, ∑ q : Fin 4, (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
           ((if a = p then (lorentzSign4 a : ℂ) else 0) *
-            (if b = q then (lorentzSign4 b : ℂ) else 0)) * Φ.1 (e p) (e q) = Φ.1 (e a) (e b) by
+            (if b = q then (lorentzSign4 b : ℂ) else 0)) * Φ.val (e p) (e q) = Φ.val (e a) (e b) by
           simp
-          linear_combination (lorentzSign4 b : ℂ) ^ 2 * Φ.1 (e a) (e b) * hε2 a +
-            Φ.1 (e a) (e b) * hε2 b,
+          linear_combination (lorentzSign4 b : ℂ) ^ 2 * Φ.val (e a) (e b) * hε2 a +
+            Φ.val (e a) (e b) * hε2 b,
       show ∑ p : Fin 4, ∑ q : Fin 4, (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
           ((if a = q then (lorentzSign4 a : ℂ) else 0) *
-            (if b = p then (lorentzSign4 b : ℂ) else 0)) * Φ.1 (e p) (e q) = -Φ.1 (e a) (e b) by
+            (if b = p then (lorentzSign4 b : ℂ) else 0)) * Φ.val (e p) (e q) = -Φ.val (e a) (e b) by
           simp [hanti b a]
-          linear_combination (lorentzSign4 b : ℂ) ^ 2 * Φ.1 (e a) (e b) * hε2 a +
-            Φ.1 (e a) (e b) * hε2 b]; ring
+          linear_combination (lorentzSign4 b : ℂ) ^ 2 * Φ.val (e a) (e b) * hε2 a +
+            Φ.val (e a) (e b) * hε2 b]; ring
   rw [show (1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4, (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-        selfDualMetricG g o x (e a) (e b) (e p) (e q) * Φ.1 (e p) (e q) =
+        selfDualMetricG g o x (e a) (e b) (e p) (e q) * Φ.val (e p) (e q) =
       (-Complex.I / 2) * ((1 / 2 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4,
         (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-        (lorentzianVolumeForm g o x ![e a, e b, e p, e q] : ℂ) * Φ.1 (e p) (e q)) +
+        (lorentzianVolumeForm g o x ![e a, e b, e p, e q] : ℂ) * Φ.val (e p) (e q)) +
       (1 / 4 : ℂ) * ∑ p : Fin 4, ∑ q : Fin 4, (lorentzSign4 p : ℂ) * (lorentzSign4 q : ℂ) *
-        (bivectorMetricG g x (e a) (e b) (e p) (e q) : ℂ) * Φ.1 (e p) (e q) by
+        (bivectorMetricG g x (e a) (e b) (e p) (e q) : ℂ) * Φ.val (e p) (e q) by
     simp only [selfDualMetricG_apply, Finset.mul_sum, ← Finset.sum_add_distrib]
     exact sum2_congr fun _ _ ↦ by ring, hstar, hG]
-  linear_combination -Φ.1 (e a) (e b) * Complex.I_sq / 2
+  linear_combination -Φ.val (e a) (e b) * Complex.I_sq / 2
 
 /-- Closed-form Lorentz-basis evaluation of `selfDualMetricG g o x (e 0) (e 1)` on `(e p, e q)`. -/
 theorem selfDualMetricG_lorentz01_eval
@@ -630,14 +635,14 @@ theorem isPrincipalSelfDualBivectorAt_def [T2Space M]
 def IsAnnihilatingPrincipalVMinus [T2Space M]
     (o : TauCeti.Manifold.Orientation I M (Fin 4)) (x : M) (α : TangentSpace I x →L[ℝ] ℂ) : Prop :=
   ∀ Φ : SelfDualBivector g o x, IsPrincipalSelfDualBivectorAt g o x Φ →
-    ∀ u : TangentSpace I x, principalVMinusContraction g x Φ.1 α u = 0
+    ∀ u : TangentSpace I x, principalVMinusContraction g x Φ.val α u = 0
 
 theorem isAnnihilatingPrincipalVMinus_def [T2Space M]
     (o : TauCeti.Manifold.Orientation I M (Fin 4)) (x : M) (α : TangentSpace I x →L[ℝ] ℂ) :
     IsAnnihilatingPrincipalVMinus g o x α ↔
       ∀ Φ ∈ LinearMap.ker (selfDualWeylEndo g o x +
           (2 * weylScalarW g o x) • (1 : Module.End ℂ (SelfDualBivector g o x))),
-        ∀ u : TangentSpace I x, principalVMinusContraction g x Φ.1 α u = 0 := Iff.rfl
+        ∀ u : TangentSpace I x, principalVMinusContraction g x Φ.val α u = 0 := Iff.rfl
 
 /-- Nonzero complex scaling of `α` preserves `IsAnnihilatingPrincipalVMinus`. -/
 theorem isAnnihilatingPrincipalVMinus_smul_iff [T2Space M]
@@ -679,12 +684,13 @@ private lemma conjBilin_mem_selfDualBivector_neg {x : M}
 private lemma conjBilin_mem_ker_neg {x : M} {Φ : SelfDualBivector g o x}
     (hΦ : Φ ∈ LinearMap.ker (selfDualWeylEndo g o x +
       (2 * weylScalarW g o x) • (1 : Module.End ℂ (SelfDualBivector g o x)))) :
-    (⟨conjBilin Φ.1, conjBilin_mem_selfDualBivector_neg g o Φ.2⟩ : SelfDualBivector g (-o) x) ∈
+    (⟨conjBilin Φ.val, conjBilin_mem_selfDualBivector_neg g o Φ.property⟩ : SelfDualBivector g
+        (-o) x) ∈
       LinearMap.ker (selfDualWeylEndo g (-o) x +
         (2 * weylScalarW g (-o) x) • (1 : Module.End ℂ (SelfDualBivector g (-o) x))) := by
   have hendo : (selfDualWeylEndo g (-o) x
-      ⟨conjBilin Φ.1, conjBilin_mem_selfDualBivector_neg g o Φ.2⟩).1 =
-      conjBilin (selfDualWeylEndo g o x Φ).1 := by
+      ⟨conjBilin Φ.val, conjBilin_mem_selfDualBivector_neg g o Φ.property⟩).val =
+      conjBilin (selfDualWeylEndo g o x Φ).val := by
     by_cases hgx : g.signature x = (3, 1)
     · ext a u
       simp only [conjBilin, LinearMap.mk₂_apply]
@@ -694,12 +700,12 @@ private lemma conjBilin_mem_ker_neg {x : M} {Φ : SelfDualBivector g o x}
     · ext a u; simp [selfDualWeylEndo_eq_zero_of_signature_ne g (-o) hgx,
         selfDualWeylEndo_eq_zero_of_signature_ne g o hgx, conjBilin]
   rw [LinearMap.mem_ker] at hΦ ⊢; refine Subtype.ext ?_
-  change (selfDualWeylEndo g (-o) x _).1 + (2 * weylScalarW g (-o) x) • conjBilin Φ.1 = 0
+  change (selfDualWeylEndo g (-o) x _).val + (2 * weylScalarW g (-o) x) • conjBilin Φ.val = 0
   rw [hendo, weylScalarW_neg]; ext a b
   simpa only [LinearMap.add_apply, LinearMap.smul_apply, Submodule.coe_add, SetLike.val_smul,
     one_apply_eq_self, Submodule.coe_zero, LinearMap.zero_apply, conjBilin, LinearMap.mk₂_apply,
     smul_eq_mul, Complex.star_def, map_add, map_mul, map_ofNat, map_zero] using
-    congrArg (fun Ψ : SelfDualBivector g o x ↦ star (Ψ.1 a b)) hΦ
+    congrArg (fun Ψ : SelfDualBivector g o x ↦ star (Ψ.val a b)) hΦ
 
 omit [T2Space M] in
 private lemma principalBivectorHermitian_real_of_mem_selfDualBivector (x : M)
@@ -742,12 +748,12 @@ private lemma principalBivectorHermitian_real_of_mem_selfDualBivector (x : M)
   have himp (o₁ : TauCeti.Manifold.Orientation I M (Fin 4)) :
       IsAnnihilatingPrincipalVMinus g (-o₁) x α → IsAnnihilatingPrincipalVMinus g o₁ x α := by
     intro h Φ hΦ u
-    have hu := h ⟨conjBilin Φ.1, conjBilin_mem_selfDualBivector_neg g o₁ Φ.2⟩
+    have hu := h ⟨conjBilin Φ.val, conjBilin_mem_selfDualBivector_neg g o₁ Φ.property⟩
       (conjBilin_mem_ker_neg g o₁ hΦ) u
     have hherm (a b : TangentSpace I x) :
-        principalBivectorHermitian g x (conjBilin Φ.1) a b =
-          principalBivectorHermitian g x Φ.1 a b := by
-      have hr := principalBivectorHermitian_real_of_mem_selfDualBivector g o₁ x Φ.2 a b
+        principalBivectorHermitian g x (conjBilin Φ.val) a b =
+          principalBivectorHermitian g x Φ.val a b := by
+      have hr := principalBivectorHermitian_real_of_mem_selfDualBivector g o₁ x Φ.property a b
       simp only [principalBivectorHermitian_def, conjBilin, LinearMap.mk₂_apply] at hr ⊢
       simpa only [Complex.star_def, map_sum, map_mul, starRingEnd_self_apply] using hr
     simpa only [principalVMinusContraction_def, principalVMinusForm_def,
@@ -762,10 +768,10 @@ theorem isAnnihilatingPrincipalVMinus_conformalWeylOneForm_neg_iff (x : M) :
       IsAnnihilatingPrincipalVMinus g (-o₁) x (conformalWeylOneForm g (-o₁) x) →
         IsAnnihilatingPrincipalVMinus g o₁ x (conformalWeylOneForm g o₁ x) := by
     intro h Φ hΦ u
-    have hu := h ⟨conjBilin Φ.1, conjBilin_mem_selfDualBivector_neg g o₁ Φ.2⟩
+    have hu := h ⟨conjBilin Φ.val, conjBilin_mem_selfDualBivector_neg g o₁ Φ.property⟩
       (conjBilin_mem_ker_neg g o₁ hΦ) u
-    have hst : principalVMinusContraction g x (conjBilin Φ.1) (conformalWeylOneForm g (-o₁) x) u =
-        star (principalVMinusContraction g x Φ.1 (conformalWeylOneForm g o₁ x) u) := by
+    have hst : principalVMinusContraction g x (conjBilin Φ.val) (conformalWeylOneForm g (-o₁) x) u =
+        star (principalVMinusContraction g x Φ.val (conformalWeylOneForm g o₁ x) u) := by
       rw [principalVMinusContraction_def, principalVMinusContraction_def]
       simp only [principalVMinusForm_def, principalBivectorNormSq_conjBilin]
       simp only [principalBivectorHermitian_def, conjBilin, LinearMap.mk₂_apply,
@@ -848,8 +854,8 @@ theorem isAnnihilatingPrincipalVMinus_conformalScaleNeZero_iff (x : M)
     selfDualBivector_conformalScaleNeZero g Θ hΘ hΘ_ne o x
   have hsig : g₁.signature x = g.signature x :=
     signature_scale_pointwise (hΘ_ne x) (g.conformalScaleNeZero_apply Θ hΘ hΘ_ne x)
-  have hendo (Φ : SelfDualBivector g o x) : (selfDualWeylEndo g o x Φ).1 =
-      (Θ x : ℂ) ^ 2 • (selfDualWeylEndo g₁ o x ⟨Φ.1, hSD.symm ▸ Φ.2⟩).1 := by
+  have hendo (Φ : SelfDualBivector g o x) : (selfDualWeylEndo g o x Φ).val =
+      (Θ x : ℂ) ^ 2 • (selfDualWeylEndo g₁ o x ⟨Φ.val, hSD.symm ▸ Φ.property⟩).val := by
     by_cases hgx : g.signature x = (3, 1)
     · ext a u
       rw [selfDualWeylEndo_apply g o hgx, LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul,
@@ -866,21 +872,22 @@ theorem isAnnihilatingPrincipalVMinus_conformalScaleNeZero_iff (x : M)
   have hker (Φ : SelfDualBivector g o x) :
       Φ ∈ LinearMap.ker (selfDualWeylEndo g o x +
           (2 * weylScalarW g o x) • (1 : Module.End ℂ (SelfDualBivector g o x))) ↔
-        (⟨Φ.1, hSD.symm ▸ Φ.2⟩ : SelfDualBivector g₁ o x) ∈
+        (⟨Φ.val, hSD.symm ▸ Φ.property⟩ : SelfDualBivector g₁ o x) ∈
           LinearMap.ker (selfDualWeylEndo g₁ o x +
             (2 * weylScalarW g₁ o x) • (1 : Module.End ℂ (SelfDualBivector g₁ o x))) := by
     simp only [LinearMap.mem_ker, Subtype.ext_iff, LinearMap.add_apply, LinearMap.smul_apply,
       Submodule.coe_add, SetLike.val_smul, one_apply_eq_self, Submodule.coe_zero]
     rw [hendo Φ, weylScalarW_conformalScaleNeZero g Θ hΘ hΘ_ne o x,
-      show (2 * ((Θ x : ℂ) ^ 2 * weylScalarW g₁ o x)) • Φ.1 =
-        (Θ x : ℂ) ^ 2 • ((2 * weylScalarW g₁ o x) • Φ.1) by rw [smul_smul]; congr 1; ring,
+      show (2 * ((Θ x : ℂ) ^ 2 * weylScalarW g₁ o x)) • Φ.val =
+        (Θ x : ℂ) ^ 2 • ((2 * weylScalarW g₁ o x) • Φ.val) by rw [smul_smul]; congr 1; ring,
       ← smul_add, smul_eq_zero, or_iff_right (pow_ne_zero 2 hΘC)]
   refine ⟨fun h Φ₁ hΦ₁ u ↦ ?_, fun h Φ hΦ u ↦ ?_⟩
-  · have hu := h ⟨Φ₁.1, hSD ▸ Φ₁.2⟩ ((hker ⟨Φ₁.1, hSD ▸ Φ₁.2⟩).mpr hΦ₁) u
-    rw [principalVMinusContraction_conformalScaleNeZero g Θ hΘ hΘ_ne x Φ₁.1 α u, mul_eq_zero] at hu
+  · have hu := h ⟨Φ₁.val, hSD ▸ Φ₁.property⟩ ((hker ⟨Φ₁.val, hSD ▸ Φ₁.property⟩).mpr hΦ₁) u
+    rw [principalVMinusContraction_conformalScaleNeZero g Θ hΘ hΘ_ne x Φ₁.val α u,
+      mul_eq_zero] at hu
     exact hu.resolve_left (pow_ne_zero 4 hΘC)
-  · rw [principalVMinusContraction_conformalScaleNeZero g Θ hΘ hΘ_ne x Φ.1 α u,
-      h ⟨Φ.1, hSD.symm ▸ Φ.2⟩ ((hker Φ).mp hΦ) u, mul_zero]
+  · rw [principalVMinusContraction_conformalScaleNeZero g Θ hΘ hΘ_ne x Φ.val α u,
+      h ⟨Φ.val, hSD.symm ▸ Φ.property⟩ ((hker Φ).mp hΦ) u, mul_zero]
 
 /-- Conformal invariance of `IsAnnihilatingPrincipalVMinus` on `conformalWeylOneForm`. -/
 theorem isAnnihilatingPrincipalVMinus_conformalWeylOneForm_conformalScaleNeZero_iff {x : M}
@@ -988,10 +995,10 @@ private lemma isAnnihilatingPrincipalVMinus_isLocalIsometry_of_orientationPreser
   have hbm (k) : (b.map e.toLinearEquiv) k = mfderiv I J f x (b k) := by simp [← he]
   have hsig : g.signature x = g'.signature (f x) := signature_isLocalIsometry hf x
   have hmem (Ψ : SelfDualBivector g' o' (f x)) :=
-    (pullbackBilin_mem_selfDualBivector_iff hf o o' ho Ψ.1).mpr Ψ.2
+    (pullbackBilin_mem_selfDualBivector_iff hf o o' ho Ψ.val).mpr Ψ.property
   have hendo (Ψ : SelfDualBivector g' o' (f x)) :
-      (selfDualWeylEndo g o x ⟨pullbackBilin (mfderiv I J f x).toLinearMap Ψ.1, hmem Ψ⟩).1 =
-        pullbackBilin (mfderiv I J f x).toLinearMap (selfDualWeylEndo g' o' (f x) Ψ).1 := by
+      (selfDualWeylEndo g o x ⟨pullbackBilin (mfderiv I J f x).toLinearMap Ψ.val, hmem Ψ⟩).val =
+        pullbackBilin (mfderiv I J f x).toLinearMap (selfDualWeylEndo g' o' (f x) Ψ).val := by
     by_cases hgx : g.signature x = (3, 1)
     · ext a u
       simp only [pullbackBilin, LinearMap.mk₂_apply, ContinuousLinearMap.coe_coe]
@@ -1003,7 +1010,7 @@ private lemma isAnnihilatingPrincipalVMinus_isLocalIsometry_of_orientationPreser
     · ext a u; simp [selfDualWeylEndo_eq_zero_of_signature_ne g o hgx,
         selfDualWeylEndo_eq_zero_of_signature_ne g' o' (by rwa [← hsig]), pullbackBilin]
   have hker (Ψ : SelfDualBivector g' o' (f x)) :
-      (⟨pullbackBilin (mfderiv I J f x).toLinearMap Ψ.1, hmem Ψ⟩ : SelfDualBivector g o x) ∈
+      (⟨pullbackBilin (mfderiv I J f x).toLinearMap Ψ.val, hmem Ψ⟩ : SelfDualBivector g o x) ∈
         LinearMap.ker (selfDualWeylEndo g o x +
           (2 * weylScalarW g o x) • (1 : Module.End ℂ (SelfDualBivector g o x))) ↔
         Ψ ∈ LinearMap.ker (selfDualWeylEndo g' o' (f x) +
@@ -1022,18 +1029,18 @@ private lemma isAnnihilatingPrincipalVMinus_isLocalIsometry_of_orientationPreser
         LinearMap.mk₂_apply, ContinuousLinearMap.coe_coe] using
         congrArg (fun T : _ →ₗ[ℝ] _ →ₗ[ℝ] ℂ ↦ T (mfderiv I J f x a) (mfderiv I J f x u)) h0
   refine ⟨fun h Ψ hΨ u' ↦ ?_, fun h Φ hΦ u ↦ ?_⟩
-  · have hu := h ⟨pullbackBilin (mfderiv I J f x).toLinearMap Ψ.1, hmem Ψ⟩ ((hker Ψ).mpr hΨ)
+  · have hu := h ⟨pullbackBilin (mfderiv I J f x).toLinearMap Ψ.val, hmem Ψ⟩ ((hker Ψ).mpr hΨ)
       (e.symm u')
-    rwa [principalVMinusContraction_isLocalIsometry hf Ψ.1 hα (e.symm u'),
+    rwa [principalVMinusContraction_isLocalIsometry hf Ψ.val hα (e.symm u'),
       show mfderiv I J f x (e.symm u') = u' by rw [← he]; simp] at hu
-  · let Ψ₀ := pullbackBilin e.symm.toLinearEquiv.toLinearMap Φ.1
-    have hpb : Φ.1 = pullbackBilin (mfderiv I J f x).toLinearMap Ψ₀ := by
-      ext a c; change Φ.1 a c = Φ.1 (e.symm (mfderiv I J f x a)) (e.symm (mfderiv I J f x c))
+  · let Ψ₀ := pullbackBilin e.symm.toLinearEquiv.toLinearMap Φ.val
+    have hpb : Φ.val = pullbackBilin (mfderiv I J f x).toLinearMap Ψ₀ := by
+      ext a c; change Φ.val a c = Φ.val (e.symm (mfderiv I J f x a)) (e.symm (mfderiv I J f x c))
       rw [← he]; simp
     let Ψ : SelfDualBivector g' o' (f x) :=
-      ⟨Ψ₀, (pullbackBilin_mem_selfDualBivector_iff hf o o' ho Ψ₀).mp (hpb ▸ Φ.2)⟩
-    have hΦeq : Φ = ⟨pullbackBilin (mfderiv I J f x).toLinearMap Ψ.1, hmem Ψ⟩ := Subtype.ext hpb
-    rw [hΦeq] at hΦ ⊢; rw [principalVMinusContraction_isLocalIsometry hf Ψ.1 hα u]
+      ⟨Ψ₀, (pullbackBilin_mem_selfDualBivector_iff hf o o' ho Ψ₀).mp (hpb ▸ Φ.property)⟩
+    have hΦeq : Φ = ⟨pullbackBilin (mfderiv I J f x).toLinearMap Ψ.val, hmem Ψ⟩ := Subtype.ext hpb
+    rw [hΦeq] at hΦ ⊢; rw [principalVMinusContraction_isLocalIsometry hf Ψ.val hα u]
     exact h Ψ ((hker Ψ).mp hΦ) (mfderiv I J f x u)
 
 /-- Local-isometry invariance of `IsAnnihilatingPrincipalVMinus` (both orientations). -/

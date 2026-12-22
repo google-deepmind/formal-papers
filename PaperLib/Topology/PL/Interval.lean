@@ -34,6 +34,12 @@ secant affine interpolation along strictly monotone node sequences.
   `TauCeti.isPiecewiseAffineOn_polygonalInterp`, `TauCeti.isPLOn_polygonalInterp`,
   `TauCeti.continuous_polygonalInterp`
 - `TauCeti.exists_polygonalInterp_tent_not_affine`
+
+## References
+
+* Zhiqiang Cai, Brooke Hejnal, *Evolving Neural Network (ENN) Method for One-Dimensional Scalar
+  Hyperbolic Conservation Laws: I Linear and Quadratic Fluxes*, arXiv:2312.06919 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,11 @@ The construction combines:
   `Fourier.hasSum_sincTelescopingWeight`, `Fourier.differentiable_sincDecayProduct`,
   `Fourier.one_le_norm_sincDecayProduct_I_mul`, `Fourier.norm_sincDecayProduct_le`
 - `Fourier.exists_biorthogonal_heatExponential`, `Fourier.exists_biorthogonal_heatExponentialLp`
+
+## References
+
+* B. Shklyar, *On Zero Controllability of Evolution Equations*, arXiv:0906.3303 (2009) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -898,7 +903,7 @@ theorem norm_sincDecayProduct_le {c : ℝ} (hc : 0 < c) (ζ : ℂ) :
         omega
     have hpow_neg1 : Real.exp (-1) ^ Ssmall.card ≤
         Real.exp 3 * Real.exp (-(a * ‖ζ‖ ^ ((2 : ℝ) / 3))) := by
-      rw [← Real.exp_nat_mul, mul_neg, mul_one, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, mul_neg, mul_one, ← Real.exp_add]
       refine Real.exp_le_exp.mpr ?_
       have hfloor_lt : a * ‖ζ‖ ^ ((2 : ℝ) / 3) < (K : ℝ) + 1 := Nat.lt_floor_add_one _
       have hcard_r : (K : ℝ) ≤ (Ssmall.card : ℝ) + 2 := by exact_mod_cast hcard
@@ -1246,7 +1251,7 @@ theorem exists_biorthogonal_heatExponential {t₂ ε : ℝ} (ht₂ : 0 < t₂) (
         simp [F, F₀, heatSlope_node_ne hmn]
       simp [hFmn, hmn]
   · intro n
-    have hg_memLp : MemLp (g n) 2 volume := (𝓕⁻ (hSch n)).memLp 2
+    have hg_memLp : MemLp (g n) 2 volume := (𝓕⁻ (hSch n)).memLp 2 two_ne_zero
     have hnorm_sq : ∫ t in Icc 0 t₂, ‖w n t‖ ^ 2 ≤
         Real.exp (-2 * (((n + 1 : ℕ) : ℝ) * π) ^ 2 * R) * ∫ x : ℝ, ‖g n x‖ ^ 2 := by
       have heq_w : ∫ t in Icc 0 t₂, ‖w n t‖ ^ 2 =
@@ -1260,7 +1265,7 @@ theorem exists_biorthogonal_heatExponential {t₂ ε : ℝ} (ht₂ : 0 < t₂) (
           rw [show (-((((n + 1 : ℕ) : ℝ) * π) ^ 2 : ℂ) * (R : ℂ)) =
               ((-((((n + 1 : ℕ) : ℝ) * π) ^ 2 * R) : ℝ) : ℂ) from by push_cast; ring,
             Complex.ofReal_re]
-        rw [hre, mul_pow, ← Real.exp_nat_mul _ 2]
+        rw [hre, mul_pow, ← Real.exp_natCast_mul 2]
         congr 2; ring
       rw [heq_w]
       refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
@@ -1278,7 +1283,7 @@ theorem exists_biorthogonal_heatExponential {t₂ ε : ℝ} (ht₂ : 0 < t₂) (
       have h1 := SchwartzMap.integral_norm_sq_fourier (𝓕⁻ (hSch n))
       have h2 : 𝓕 (𝓕⁻ (hSch n)) = hSch n := FourierInvPair.fourier_fourierInv_eq (hSch n)
       rw [h2] at h1
-      simpa [g, hSch, PaleyWiener.schwartzOfRapidPaleyWiener_apply] using h1.symm
+      simp [g, hSch, PaleyWiener.schwartzOfRapidPaleyWiener_apply]
     have hpt_F : ∀ ξ : ℝ, ‖F n (ξ : ℂ)‖ ^ 2 ≤
         ((((n + 1 : ℕ) : ℝ) ^ 2 * π) ^ 2 * Real.exp 6) *
           Real.exp (2 * Real.sqrt (2 * π * |ξ|) - 2 * a * |ξ| ^ ((2 : ℝ) / 3)) := fun ξ ↦ by
@@ -1307,7 +1312,7 @@ theorem exists_biorthogonal_heatExponential {t₂ ε : ℝ} (ht₂ : 0 < t₂) (
             pow_le_pow_left₀ (norm_nonneg _) hnorm_F 2
         _ = (((n + 1 : ℕ) : ℝ) ^ 2 * π) ^ 2 * Real.exp 6 *
               Real.exp (2 * Real.sqrt (2 * π * |ξ|) - 2 * a * |ξ| ^ ((2 : ℝ) / 3)) := by
-            rw [mul_pow, mul_pow, ← Real.exp_nat_mul 3 2, ← Real.exp_nat_mul _ 2,
+            rw [mul_pow, mul_pow, ← Real.exp_natCast_mul 2 3, ← Real.exp_natCast_mul 2,
               show ((2 : ℕ) : ℝ) * 3 = 6 by norm_num,
               show ((2 : ℕ) : ℝ) * (Real.sqrt (2 * π * |ξ|) - a * |ξ| ^ ((2 : ℝ) / 3)) =
                 2 * Real.sqrt (2 * π * |ξ|) - 2 * a * |ξ| ^ ((2 : ℝ) / 3) by push_cast; ring]
@@ -1338,7 +1343,7 @@ theorem exists_biorthogonal_heatExponential {t₂ ε : ℝ} (ht₂ : 0 < t₂) (
         _ = ((((n + 1 : ℕ) : ℝ) ^ 2 * π) * C₀) ^ 2 := by
           dsimp [C₀]
           rw [mul_pow (((n + 1 : ℕ) : ℝ) ^ 2 * π), mul_pow (Real.exp 3),
-            ← Real.exp_nat_mul 3 2, Real.sq_sqrt hI₀, show ((2 : ℕ) : ℝ) * 3 = 6 by norm_num]
+            ← Real.exp_natCast_mul 2 3, Real.sq_sqrt hI₀, show ((2 : ℕ) : ℝ) * 3 = 6 by norm_num]
           ring
     have hsqrt_le : Real.sqrt (∫ t in Icc 0 t₂, ‖w n t‖ ^ 2) ≤
         ((n + 1 : ℕ) : ℝ) ^ 2 * π * C₀ :=

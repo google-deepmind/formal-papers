@@ -57,6 +57,12 @@ Concrete examples on `ℝ` realize and separate all three regimes.
   on pseudometric spaces.
 * `MeasureTheory.eventually_mass_closedBall_ge_of_compactness`: eventual `L - γ` lower bound under
   compactness.
+
+## References
+
+* Roberto de A. Capistrano-Filho, Juan Carlos Muñoz, José R. Quintero, *Traveling-wave solutions
+  for a higher-order Boussinesq system: existence and numerical analysis*, arXiv:2502.15106
+  (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -319,10 +325,10 @@ private lemma exists_compactness_centers_and_radii {E : Type*} [PseudoMetricSpac
     have hmass_hi : (μ k univ).toReal < L + γ / 2 := hK_hi k ((le_max_right _ _).trans hk)
     linarith
   have hfinitely : ∀ k : Fin K₁, ∃ R > 0,
-      (μ k.1 univ).toReal - γ ≤ (μ k.1 (closedBall (x k.1) R)).toReal := by
+      (μ k.val univ).toReal - γ ≤ (μ k.val (closedBall (x k.val) R)).toReal := by
     intro k
-    obtain ⟨R, hRp, hRm⟩ := exists_radius_of_tendsto_measure_univ (μ k.1) (x k.1)
-      (sub_lt_self (μ k.1 univ).toReal hγ)
+    obtain ⟨R, hRp, hRm⟩ := exists_radius_of_tendsto_measure_univ (μ k.val) (x k.val)
+      (sub_lt_self (μ k.val univ).toReal hγ)
     exact ⟨R, hRp, hRm.le⟩
   choose R_fin hR_fin_pos hR_fin using hfinitely
   let S : Finset ℝ := Finset.image R_fin Finset.univ ∪ ({R₁} : Finset ℝ)

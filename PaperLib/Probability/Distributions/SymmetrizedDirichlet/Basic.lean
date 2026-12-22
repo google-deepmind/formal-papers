@@ -442,7 +442,8 @@ theorem genSymmDirichletMeasure_withDensity_radial [Nonempty ι] {α : ι → �
     simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum, hu,
       mul_one, Real.sqrt_sq hr]
   rw [genSymmDirichletMeasure_def, hprod, withDensity_congr_ae hae,
-    Measure.map_withDensity_comp measurable_smul_pi hnorm_meas, ← genSymmDirichletMeasure_def]
+    Measure.map_withDensity_comp measurable_smul_pi.aemeasurable hnorm_meas.aemeasurable,
+    ← genSymmDirichletMeasure_def]
 
 end GenSymmDirichlet
 
@@ -545,7 +546,7 @@ theorem symmRootGammaMeasure_eq_withDensity {a : ℝ} (ha : 0 < a) :
         (volume.restrict (Ioi (0 : ℝ))).withDensity fun t ↦ ENNReal.ofReal
           (2 * (1 / 2 : ℝ) ^ a / Real.Gamma a * t ^ (2 * a - 1) *
             Real.exp (-((1 / 2 : ℝ) * t ^ 2))) := by
-      rw [map_abs_withDensity (measurable_symmRootGammaPDFReal a).ennreal_ofReal,
+      rw [map_abs_withDensity (measurable_symmRootGammaPDFReal a).ennreal_ofReal.aemeasurable,
         withDensity_indicator measurableSet_Ioi]
       refine withDensity_congr_ae ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
@@ -790,7 +791,7 @@ theorem symmDirichletMeasure_half_eq_map_uniformSphereMeasure :
   have hdir_meas : Measurable dir :=
     measurable_pi_iff.mpr fun i ↦
       ((EuclideanSpace.proj (𝕜 := ℝ) i).continuous.measurable).comp
-        (continuous_subtype_val.measurable.comp
+        (continuous_subtypeVal.measurable.comp
           ((TauCeti.measurable_sphereDirection e).comp htoLp_meas))
   -- Push `stdKotzGSDMeasure (fun _ ↦ 1 / 2) = Measure.pi (fun _ ↦ gaussianReal 0 1)` by `dir`.
   have hG : (Measure.pi fun _ : ι ↦ gaussianReal 0 1).map dir =
@@ -801,7 +802,7 @@ theorem symmDirichletMeasure_half_eq_map_uniformSphereMeasure :
         fun i ↦ (u : EuclideanSpace ℝ ι) i) :=
       measurable_pi_iff.mpr fun i ↦
         ((EuclideanSpace.proj (𝕜 := ℝ) i).continuous.measurable).comp
-          continuous_subtype_val.measurable
+          continuous_subtypeVal.measurable
     calc
       (Measure.pi fun _ : ι ↦ gaussianReal 0 1).map dir
           = (((Measure.pi fun _ : ι ↦ gaussianReal 0 1).map (WithLp.toLp 2)).map

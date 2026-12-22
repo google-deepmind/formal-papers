@@ -262,7 +262,7 @@ private lemma list_conj_prod_mem_normalClosure {H : Subgroup G} (L : List (G × 
   | cons p L ih =>
     refine mul_mem ?_ ih
     exact (Subgroup.normalClosure_normal (s := (H : Set G))).conj_mem _
-      (Subgroup.subset_normalClosure p.2.2) p.1
+      (Subgroup.subset_normalClosure p.2.property) p.1
 
 /-- An element `f : G` lies in `Subgroup.normalClosure (H : Set G)` if and only if it is an
 `H`-fragmentation product of some finite length `k : ℕ`. -/

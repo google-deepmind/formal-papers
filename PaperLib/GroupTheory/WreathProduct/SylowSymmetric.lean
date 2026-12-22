@@ -292,18 +292,18 @@ section DigitsAndLegendre
 
 /-- Positional sum identity over `Fin (Nat.digits b d).length` for any base `b` and `d : ℕ`. -/
 theorem sum_digits_mul_pow_eq (b d : ℕ) :
-    ∑ r : Fin (Nat.digits b d).length, (Nat.digits b d)[r.1] * b ^ r.1 = d := by
+    ∑ r : Fin (Nat.digits b d).length, (Nat.digits b d)[r.val] * b ^ r.val = d := by
   have hmap : (List.mapIdx (fun i a ↦ a * b ^ i) (Nat.digits b d)).sum = d :=
     Nat.eq_mapIdx_digits_sum b d
   have hlen : (List.mapIdx (fun i a ↦ a * b ^ i) (Nat.digits b d)).length =
       (Nat.digits b d).length := List.length_mapIdx
   rw [← Fin.sum_univ_getElem (List.mapIdx (fun i a ↦ a * b ^ i) (Nat.digits b d))] at hmap
   rw [← Fin.sum_congr' (fun r : Fin (List.mapIdx (fun i a ↦ a * b ^ i) (Nat.digits b d)).length ↦
-    (List.mapIdx (fun i a ↦ a * b ^ i) (Nat.digits b d))[r.1]) hlen.symm] at hmap
+    (List.mapIdx (fun i a ↦ a * b ^ i) (Nat.digits b d))[r.val]) hlen.symm] at hmap
   simpa only [Fin.val_cast, List.getElem_mapIdx] using hmap
 
 private lemma sum_digits_eq (b d : ℕ) :
-    ∑ r : Fin (Nat.digits b d).length, (Nat.digits b d)[r.1] = (Nat.digits b d).sum :=
+    ∑ r : Fin (Nat.digits b d).length, (Nat.digits b d)[r.val] = (Nat.digits b d).sum :=
   Fin.sum_univ_getElem (Nat.digits b d)
 
 /-- Legendre's digit-sum identity for `padicValNat ℓ d.factorial` when `ℓ` is prime:
@@ -317,24 +317,24 @@ theorem sub_one_mul_padicValNat_factorial_eq (ℓ : ℕ) [hℓ : Fact ℓ.Prime]
 padicValNat ℓ d.factorial`. -/
 theorem sum_digits_mul_geom_eq_padicValNat_factorial (ℓ : ℕ) [hℓ : Fact ℓ.Prime] (d : ℕ) :
     ∑ r : Fin (Nat.digits ℓ d).length,
-      (Nat.digits ℓ d)[r.1] * ((ℓ ^ r.1 - 1) / (ℓ - 1)) =
+      (Nat.digits ℓ d)[r.val] * ((ℓ ^ r.val - 1) / (ℓ - 1)) =
       padicValNat ℓ d.factorial := by
   have hℓ2 : 2 ≤ ℓ := hℓ.out.two_le
   have hpos : 0 < ℓ - 1 := Nat.sub_pos_of_lt hℓ2
   apply Nat.eq_of_mul_eq_mul_left hpos
   rw [sub_one_mul_padicValNat_factorial_eq ℓ d, Finset.mul_sum]
   have hterm (r : Fin (Nat.digits ℓ d).length) :
-      (ℓ - 1) * ((Nat.digits ℓ d)[r.1] * ((ℓ ^ r.1 - 1) / (ℓ - 1))) =
-        (Nat.digits ℓ d)[r.1] * ℓ ^ r.1 - (Nat.digits ℓ d)[r.1] := by
-    rw [← geom_sum_eq_pow_sub_one_div hℓ2 r.1, ← mul_assoc,
-      mul_comm (ℓ - 1) (Nat.digits ℓ d)[r.1], mul_assoc,
-      sub_one_mul_geom_sum_eq (by omega) r.1, mul_tsub, mul_one]
+      (ℓ - 1) * ((Nat.digits ℓ d)[r.val] * ((ℓ ^ r.val - 1) / (ℓ - 1))) =
+        (Nat.digits ℓ d)[r.val] * ℓ ^ r.val - (Nat.digits ℓ d)[r.val] := by
+    rw [← geom_sum_eq_pow_sub_one_div hℓ2 r.val, ← mul_assoc,
+      mul_comm (ℓ - 1) (Nat.digits ℓ d)[r.val], mul_assoc,
+      sub_one_mul_geom_sum_eq (by omega) r.val, mul_tsub, mul_one]
   simp_rw [hterm]
   have hsum :
       (∑ r : Fin (Nat.digits ℓ d).length,
-        ((Nat.digits ℓ d)[r.1] * ℓ ^ r.1 - (Nat.digits ℓ d)[r.1])) +
-      ∑ r : Fin (Nat.digits ℓ d).length, (Nat.digits ℓ d)[r.1] =
-      ∑ r : Fin (Nat.digits ℓ d).length, (Nat.digits ℓ d)[r.1] * ℓ ^ r.1 := by
+        ((Nat.digits ℓ d)[r.val] * ℓ ^ r.val - (Nat.digits ℓ d)[r.val])) +
+      ∑ r : Fin (Nat.digits ℓ d).length, (Nat.digits ℓ d)[r.val] =
+      ∑ r : Fin (Nat.digits ℓ d).length, (Nat.digits ℓ d)[r.val] * ℓ ^ r.val := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun r _ ↦ Nat.sub_add_cancel ?_
     exact Nat.le_mul_of_pos_right _ (Nat.pow_pos hℓ.out.pos)
@@ -349,11 +349,11 @@ section SylowSymmetric
 `d`: `∏_{r} W_{ℓ, r}^{a_r}`. -/
 abbrev SylowWreathCarrier (ℓ : ℕ) [NeZero ℓ] (d : ℕ) : Type :=
   ∀ r : Fin (Nat.digits ℓ d).length,
-    Fin (Nat.digits ℓ d)[r.1] → iteratedCyclicWreath ℓ r.1
+    Fin (Nat.digits ℓ d)[r.val] → iteratedCyclicWreath ℓ r.val
 
 /-- Canonical bijection from the disjoint union of `a_r` blocks of size `ℓ ^ r` onto `Fin d`. -/
 @[expose] def digitsBlockEquiv (ℓ d : ℕ) :
-    (Σ r : Fin (Nat.digits ℓ d).length, Fin (Nat.digits ℓ d)[r.1] × Fin (ℓ ^ r.1)) ≃ Fin d :=
+    (Σ r : Fin (Nat.digits ℓ d).length, Fin (Nat.digits ℓ d)[r.val] × Fin (ℓ ^ r.val)) ≃ Fin d :=
   (Equiv.sigmaCongrRight fun _ ↦ finProdFinEquiv).trans
     (finSigmaFinEquiv.trans (finCongr (sum_digits_mul_pow_eq ℓ d)))
 
@@ -361,10 +361,10 @@ abbrev SylowWreathCarrier (ℓ : ℕ) [NeZero ℓ] (d : ℕ) : Type :=
 @[expose] def sylowWreathSigmaHom (ℓ : ℕ) [NeZero ℓ] (d : ℕ) :
     SylowWreathCarrier ℓ d →*
       Equiv.Perm (Σ r : Fin (Nat.digits ℓ d).length,
-        Fin (Nat.digits ℓ d)[r.1] × Fin (ℓ ^ r.1)) where
+        Fin (Nat.digits ℓ d)[r.val] × Fin (ℓ ^ r.val)) where
   toFun g :=
     Equiv.Perm.sigmaCongrRight fun r ↦
-      Equiv.prodCongrRight fun i ↦ iteratedCyclicWreathToPerm ℓ r.1 (g r i)
+      Equiv.prodCongrRight fun i ↦ iteratedCyclicWreathToPerm ℓ r.val (g r i)
   map_one' := by
     apply Equiv.ext
     rintro ⟨r, i, x⟩
@@ -377,16 +377,16 @@ abbrev SylowWreathCarrier (ℓ : ℕ) [NeZero ℓ] (d : ℕ) : Type :=
 @[simp]
 theorem sylowWreathSigmaHom_apply (ℓ : ℕ) [NeZero ℓ] (d : ℕ)
     (g : SylowWreathCarrier ℓ d) (r : Fin (Nat.digits ℓ d).length)
-    (i : Fin (Nat.digits ℓ d)[r.1]) (x : Fin (ℓ ^ r.1)) :
+    (i : Fin (Nat.digits ℓ d)[r.val]) (x : Fin (ℓ ^ r.val)) :
     sylowWreathSigmaHom ℓ d g ⟨r, i, x⟩ =
-      ⟨r, i, iteratedCyclicWreathToPerm ℓ r.1 (g r i) x⟩ := rfl
+      ⟨r, i, iteratedCyclicWreathToPerm ℓ r.val (g r i) x⟩ := rfl
 
 /-- `sylowWreathSigmaHom ℓ d` is injective for every `ℓ ≥ 1` and `d : ℕ`. -/
 theorem sylowWreathSigmaHom_injective (ℓ : ℕ) [NeZero ℓ] (d : ℕ) :
     Function.Injective (sylowWreathSigmaHom ℓ d) := by
   intro a b h
   funext r i
-  refine iteratedCyclicWreathToPerm_injective ℓ r.1 (Equiv.ext fun x ↦ ?_)
+  refine iteratedCyclicWreathToPerm_injective ℓ r.val (Equiv.ext fun x ↦ ?_)
   have hx := Equiv.congr_fun h ⟨r, i, x⟩
   simp only [sylowWreathSigmaHom_apply, Sigma.mk.inj_iff, heq_eq_eq, true_and, Prod.mk.injEq] at hx
   exact hx
@@ -400,9 +400,9 @@ theorem sylowWreathSigmaHom_injective (ℓ : ℕ) [NeZero ℓ] (d : ℕ) :
 @[simp]
 theorem sylowWreathToPerm_apply_digitsBlockEquiv (ℓ : ℕ) [NeZero ℓ] (d : ℕ)
     (g : SylowWreathCarrier ℓ d) (r : Fin (Nat.digits ℓ d).length)
-    (i : Fin (Nat.digits ℓ d)[r.1]) (x : Fin (ℓ ^ r.1)) :
+    (i : Fin (Nat.digits ℓ d)[r.val]) (x : Fin (ℓ ^ r.val)) :
     sylowWreathToPerm ℓ d g (digitsBlockEquiv ℓ d ⟨r, i, x⟩) =
-      digitsBlockEquiv ℓ d ⟨r, i, iteratedCyclicWreathToPerm ℓ r.1 (g r i) x⟩ := by
+      digitsBlockEquiv ℓ d ⟨r, i, iteratedCyclicWreathToPerm ℓ r.val (g r i) x⟩ := by
   simp [sylowWreathToPerm]
 
 /-- `sylowWreathToPerm ℓ d` is injective for every `ℓ ≥ 1` and `d : ℕ`. -/
@@ -450,11 +450,11 @@ theorem card_sylowWreathSubgroup (ℓ : ℕ) [hℓ : Fact ℓ.Prime] (d : ℕ) :
     Fintype.card_pi]
   have hprod :
       (∏ r : Fin (Nat.digits ℓ d).length,
-        Fintype.card (Fin (Nat.digits ℓ d)[r.1] → iteratedCyclicWreath ℓ r.1)) =
+        Fintype.card (Fin (Nat.digits ℓ d)[r.val] → iteratedCyclicWreath ℓ r.val)) =
       ∏ r : Fin (Nat.digits ℓ d).length,
-        ℓ ^ ((Nat.digits ℓ d)[r.1] * ((ℓ ^ r.1 - 1) / (ℓ - 1))) := by
+        ℓ ^ ((Nat.digits ℓ d)[r.val] * ((ℓ ^ r.val - 1) / (ℓ - 1))) := by
     refine Finset.prod_congr rfl fun r _ ↦ ?_
-    rw [Fintype.card_fun, Fintype.card_fin, (card_iteratedCyclicWreath ℓ hℓ2 r.1).2.2,
+    rw [Fintype.card_fun, Fintype.card_fin, (card_iteratedCyclicWreath ℓ hℓ2 r.val).2.2,
       ← pow_mul, mul_comm]
   rw [hprod, Finset.prod_pow_eq_pow_sum, sum_digits_mul_geom_eq_padicValNat_factorial ℓ d]
 
@@ -536,9 +536,9 @@ divisor of the Sylow indices `[G : P_ℓ]` equals `1`. -/
 theorem gcd_sylow_index_eq_one (hG : 1 < Fintype.card G)
     (P : ∀ ℓ, ℓ ∈ (Fintype.card G).primeFactors → Sylow ℓ G) :
     ((Fintype.card G).primeFactors.attach.gcd
-      (fun ℓ ↦ (P ℓ.1 ℓ.2).toSubgroup.index) : ℕ) = 1 := by
+      (fun ℓ ↦ (P ℓ.val ℓ.property).toSubgroup.index) : ℕ) = 1 := by
   suffices ∀ {d : ℕ},
-      (∀ ℓ : {x // x ∈ (Fintype.card G).primeFactors}, d ∣ (P ℓ.1 ℓ.2).toSubgroup.index) →
+      (∀ ℓ : {x // x ∈ (Fintype.card G).primeFactors}, d ∣ (P ℓ.val ℓ.property).toSubgroup.index) →
         d = 1 from
     this fun ℓ ↦ Finset.gcd_dvd (Finset.mem_attach _ ℓ)
   intro d hd
@@ -568,14 +568,14 @@ theorem exists_int_linear_comb_sylow_index (hG : 1 < Fintype.card G)
     (P : ∀ ℓ, ℓ ∈ (Fintype.card G).primeFactors → Sylow ℓ G) :
     ∃ b : ℕ → ℤ,
       ∑ ℓ ∈ (Fintype.card G).primeFactors.attach,
-        b ℓ.1 * ((P ℓ.1 ℓ.2).toSubgroup.index : ℤ) = 1 := by
+        b ℓ.val * ((P ℓ.val ℓ.property).toSubgroup.index : ℤ) = 1 := by
   obtain ⟨c, hc⟩ :=
     PaperLib.Finset.exists_int_linear_comb_gcd (Fintype.card G).primeFactors.attach
-      (fun ℓ ↦ (P ℓ.1 ℓ.2).toSubgroup.index)
+      (fun ℓ ↦ (P ℓ.val ℓ.property).toSubgroup.index)
   rw [gcd_sylow_index_eq_one hG P, Nat.cast_one] at hc
   refine ⟨fun n ↦ if hn : n ∈ (Fintype.card G).primeFactors then c ⟨n, hn⟩ else 0, ?_⟩
   refine (Finset.sum_congr rfl fun ℓ _ ↦ ?_).trans hc
-  simp [ℓ.2]
+  simp [ℓ.property]
 
 end SylowIndexCoprime
 
@@ -587,7 +587,7 @@ private lemma factorization_720_of_pow_mul {p k m : ℕ} (hp : p.Prime)
     (heq : 720 = p ^ k * m) (hm : m ≠ 0) (hndvd : ¬ p ∣ m) :
     (720 : ℕ).factorization p = k := by
   have hp0 : p ^ k ≠ 0 := pow_ne_zero k hp.ne_zero
-  rw [heq, Nat.factorization_mul hp0 hm, hp.factorization_pow, Finsupp.coe_add, Pi.add_apply,
+  rw [heq, Nat.factorization_mul hp0 hm, hp.factorization_pow, FunLike.coe_add, Pi.add_apply,
     Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd hndvd, add_zero]
 
 /-- Concrete Sylow index computation and integral Bézout witness for $\mathfrak{S}_6$:
@@ -665,7 +665,7 @@ private theorem sylow_index_coprime_sharpness :
         ∀ (P : ∀ ℓ, ℓ ∈ (Fintype.card (Equiv.Perm (Fin 1))).primeFactors →
             Sylow ℓ (Equiv.Perm (Fin 1))) (b : ℕ → ℤ),
           ∑ ℓ ∈ (Fintype.card (Equiv.Perm (Fin 1))).primeFactors.attach,
-            b ℓ.1 * ((P ℓ.1 ℓ.2).toSubgroup.index : ℤ) ≠ 1) := by
+            b ℓ.val * ((P ℓ.val ℓ.property).toSubgroup.index : ℤ) ≠ 1) := by
   obtain ⟨h2, h3, _, _⟩ := sylow_index_perm_fin_six
   refine ⟨fun P₂ P₃ ↦ ?_, ?_⟩
   · rw [h2 P₂, h3 P₃]
@@ -679,10 +679,10 @@ private theorem sylow_index_coprime_sharpness :
     refine ⟨hemp, fun P b ↦ ?_⟩
     have hzero :
         ∑ ℓ ∈ (Fintype.card (Equiv.Perm (Fin 1))).primeFactors.attach,
-          b ℓ.1 * ((P ℓ.1 ℓ.2).toSubgroup.index : ℤ) = 0 := by
+          b ℓ.val * ((P ℓ.val ℓ.property).toSubgroup.index : ℤ) = 0 := by
       refine Finset.sum_eq_zero fun ℓ _ ↦ ?_
       exfalso
-      exact Finset.notMem_empty ℓ.1 (hemp ▸ ℓ.2)
+      exact Finset.notMem_empty ℓ.val (hemp ▸ ℓ.property)
     rw [hzero]
     decide
 

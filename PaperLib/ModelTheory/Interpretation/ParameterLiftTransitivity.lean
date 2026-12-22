@@ -31,6 +31,11 @@ and negative non-vacuity witnesses on nontrivial ring and ordered structures.
   interpretability.
 - `FirstOrder.Language.Interpretation.finite_of_finite`: finiteness preservation along
   first-order interpretations.
+
+## References
+
+* J K Truss, *Interpreting the weak monadic second order theory of the ordered rationals*,
+  arXiv:2108.09790 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,7 +61,7 @@ theorem exists_formula_realize_iff_of_withConstants {A : Set M} {β : Type*}
     | ⟨Sum.inl a, ha⟩ =>
       Sum.inr (eP ⟨a, Finset.mem_biUnion.mpr ⟨Sum.inl a, ha, Finset.mem_singleton_self a⟩⟩)
     | ⟨Sum.inr b, _⟩ => Sum.inl b
-  refine ⟨P.card, fun s ↦ (eP.symm s).1, ψ₀.restrictFreeVar f, fun v ↦ ?_⟩
+  refine ⟨P.card, fun s ↦ (eP.symm s).val, ψ₀.restrictFreeVar f, fun v ↦ ?_⟩
   refine (BoundedFormula.realize_restrictFreeVar
     (Sum.elim (fun a : A ↦ (L.con a : M)) v) ?_).trans BoundedFormula.realize_constantsVarsEquiv
   rintro ⟨a | b, h⟩ <;> simp [f]
@@ -117,9 +122,9 @@ private lemma refl_realize_translateFormula_iff (A : Set M₁) {m k : ℕ}
     (y : Fin k → {v : Fin 1 → M₁ // (⊤ : L₁[[A]].Formula (Fin 1)).Realize v}) :
     (((L₁.lhomWithConstants A).onFormula φ).relabel
       (Sum.map (fun i : Fin m ↦ (i, (0 : Fin 1))) (fun j : Fin k ↦ (j, (0 : Fin 1))))).Realize
-      (Sum.elim (fun p : Fin m × Fin 1 ↦ (x p.1).1 p.2)
-        (fun q : Fin k × Fin 1 ↦ (y q.1).1 q.2)) ↔
-      φ.Realize (Sum.elim (fun i ↦ (x i).1 0) (fun j ↦ (y j).1 0)) := by
+      (Sum.elim (fun p : Fin m × Fin 1 ↦ (x p.1).val p.2)
+        (fun q : Fin k × Fin 1 ↦ (y q.1).val q.2)) ↔
+      φ.Realize (Sum.elim (fun i ↦ (x i).val 0) (fun j ↦ (y j).val 0)) := by
   simp only [Formula.realize_relabel, LHom.realize_onFormula]
   rw [Formula.Realize, iff_iff_eq]; congr 1; ext (i | j) <;> rfl
 
@@ -130,7 +135,7 @@ def Interpretation.refl (A : Set M₁) : Interpretation L₁ M₁ L₁ M₁ A wh
   dim := 1
   domainFormula := ⊤
   equivFormula := Term.equal (Term.var (Sum.inl (0 : Fin 1))) (Term.var (Sum.inr (0 : Fin 1)))
-  coord x := x.1 0
+  coord x := x.val 0
   surjective_coord z := ⟨⟨fun _ ↦ z, Formula.realize_top.mpr trivial⟩, rfl⟩
   realize_equivFormula_iff _ _ := by simp [Formula.realize_equal]
   translateFormula φ :=
@@ -153,7 +158,7 @@ def Interpretation.refl (A : Set M₁) : Interpretation L₁ M₁ L₁ M₁ A wh
 /-- The coordinate map of `Interpretation.refl` extracts coordinate `0`. -/
 @[simp, grind =] lemma Interpretation.refl_coord (A : Set M₁)
     (x : {v : Fin 1 → M₁ // (⊤ : L₁[[A]].Formula (Fin 1)).Realize v}) :
-    (Interpretation.refl L₁ M₁ A).coord x = x.1 0 := rfl
+    (Interpretation.refl L₁ M₁ A).coord x = x.val 0 := rfl
 
 variable (L₁ M₁) in
 /-- Parameter-free $1$-dimensional identity interpretation of `(L₁, M₁)` in itself over
@@ -180,7 +185,7 @@ theorem Interpretation.id_def :
 /-- The coordinate map of `Interpretation.id` extracts coordinate `0`. -/
 @[simp, grind =] lemma Interpretation.id_coord
     (x : {v : Fin 1 → M₁ // (⊤ : L₁[[(∅ : Set M₁)]].Formula (Fin 1)).Realize v}) :
-    (Interpretation.id L₁ M₁).coord x = x.1 0 := rfl
+    (Interpretation.id L₁ M₁).coord x = x.val 0 := rfl
 
 variable (L₁ M₁) in
 /-- Every structure is interpretable in itself over any parameter set `A`. -/
@@ -211,19 +216,19 @@ def Interpretation.mapTargetLHom {A B : Set M₂} (I : Interpretation L₁ M₁ 
   dim := I.dim
   domainFormula := g.onFormula I.domainFormula
   equivFormula := g.onFormula I.equivFormula
-  coord x := I.coord ⟨x.1, (LHom.realize_onFormula g I.domainFormula).mp x.2⟩
+  coord x := I.coord ⟨x.val, (LHom.realize_onFormula g I.domainFormula).mp x.property⟩
   surjective_coord z :=
     let ⟨u, hu⟩ := I.surjective_coord z
-    ⟨⟨u.1, (LHom.realize_onFormula g I.domainFormula).mpr u.2⟩, hu⟩
+    ⟨⟨u.val, (LHom.realize_onFormula g I.domainFormula).mpr u.property⟩, hu⟩
   realize_equivFormula_iff x y :=
     (LHom.realize_onFormula g I.equivFormula).trans (I.realize_equivFormula_iff
-      ⟨x.1, (LHom.realize_onFormula g I.domainFormula).mp x.2⟩
-      ⟨y.1, (LHom.realize_onFormula g I.domainFormula).mp y.2⟩)
+      ⟨x.val, (LHom.realize_onFormula g I.domainFormula).mp x.property⟩
+      ⟨y.val, (LHom.realize_onFormula g I.domainFormula).mp y.property⟩)
   translateFormula φ := g.onFormula (I.translateFormula φ)
   realize_translateFormula_iff φ x y :=
     (LHom.realize_onFormula g (I.translateFormula φ)).trans (I.realize_translateFormula_iff φ
-      (fun i ↦ ⟨(x i).1, (LHom.realize_onFormula g I.domainFormula).mp (x i).2⟩)
-      (fun j ↦ ⟨(y j).1, (LHom.realize_onFormula g I.domainFormula).mp (y j).2⟩))
+      (fun i ↦ ⟨(x i).val, (LHom.realize_onFormula g I.domainFormula).mp (x i).property⟩)
+      (fun j ↦ ⟨(y j).val, (LHom.realize_onFormula g I.domainFormula).mp (y j).property⟩))
 
 /-- The tuple dimension of `I.mapTargetLHom g` equals `I.dim`. -/
 @[simp, grind =] lemma Interpretation.mapTargetLHom_dim {A B : Set M₂}
@@ -245,7 +250,7 @@ def Interpretation.mapTargetLHom {A B : Set M₂} (I : Interpretation L₁ M₁ 
     (I : Interpretation L₁ M₁ L₂ M₂ A) (g : L₂[[A]] →ᴸ L₃[[B]]) [g.IsExpansionOn M₂]
     (x : {v : Fin I.dim → M₂ // (g.onFormula I.domainFormula).Realize v}) :
     (I.mapTargetLHom g).coord x =
-      I.coord ⟨x.1, (LHom.realize_onFormula g I.domainFormula).mp x.2⟩ := rfl
+      I.coord ⟨x.val, (LHom.realize_onFormula g I.domainFormula).mp x.property⟩ := rfl
 
 end MapTargetLHom
 section Monotonicity
@@ -283,7 +288,8 @@ theorem Interpretation.mono_def {A₁ A₂ : Set M₂} (I : Interpretation L₁ 
     (I : Interpretation L₁ M₁ L₂ M₂ A₁) (h : A₁ ⊆ A₂)
     (x : {v : Fin I.dim → M₂ //
       ((L₂.lhomWithConstantsMap (Set.inclusion h)).onFormula I.domainFormula).Realize v}) :
-    (I.mono h).coord x = I.coord ⟨x.1, (LHom.realize_onFormula _ I.domainFormula).mp x.2⟩ := rfl
+    (I.mono h).coord x =
+        I.coord ⟨x.val, (LHom.realize_onFormula _ I.domainFormula).mp x.property⟩ := rfl
 
 /-- Interpretability over a parameter set is monotone in the parameter set `A₁ ⊆ A₂`. -/
 theorem IsInterpretableIn.mono {A₁ A₂ : Set M₂}
@@ -403,8 +409,9 @@ def compEmptyCoord {A₂ : Set M₃}
     (I₁ : Interpretation L₁ M₁ L₂ M₂ (∅ : Set M₂)) (I₂ : Interpretation L₂ M₂ L₃ M₃ A₂)
     (x : {v : Fin (I₁.dim * I₂.dim) → M₃ // (compEmptyDomainFormula I₁ I₂).Realize v}) : M₁ :=
   I₁.coord
-    ⟨fun r ↦ I₂.coord ⟨fun s ↦ x.1 (finProdFinEquiv (r, s)), compEmpty_realize_block I₁ I₂ x.2 r⟩,
-      compEmpty_realize_domain I₁ I₂ x.2⟩
+    ⟨fun r ↦ I₂.coord ⟨fun s ↦ x.val (finProdFinEquiv
+        (r, s)), compEmpty_realize_block I₁ I₂ x.property r⟩,
+      compEmpty_realize_domain I₁ I₂ x.property⟩
 
 /-- Definitional unfolding of `compEmptyCoord`. -/
 theorem compEmptyCoord_def {A₂ : Set M₃}
@@ -413,8 +420,9 @@ theorem compEmptyCoord_def {A₂ : Set M₃}
     compEmptyCoord I₁ I₂ x =
       I₁.coord
         ⟨fun r ↦
-          I₂.coord ⟨fun s ↦ x.1 (finProdFinEquiv (r, s)), compEmpty_realize_block I₁ I₂ x.2 r⟩,
-          compEmpty_realize_domain I₁ I₂ x.2⟩ := rfl
+          I₂.coord ⟨fun s ↦ x.val (finProdFinEquiv
+              (r, s)), compEmpty_realize_block I₁ I₂ x.property r⟩,
+          compEmpty_realize_domain I₁ I₂ x.property⟩ := rfl
 
 /-- Composite formula translation for `I₁.compEmpty I₂`. -/
 def compEmptyTranslateFormula {A₂ : Set M₃}
@@ -449,36 +457,36 @@ private lemma compEmpty_surjective_coord {A₂ : Set M₃}
     (I₁ : Interpretation L₁ M₁ L₂ M₂ (∅ : Set M₂)) (I₂ : Interpretation L₂ M₂ L₃ M₃ A₂) :
     Function.Surjective (compEmptyCoord I₁ I₂) := by
   intro z; obtain ⟨w, rfl⟩ := I₁.surjective_coord z
-  choose v hv using fun r : Fin I₁.dim ↦ I₂.surjective_coord (w.1 r)
+  choose v hv using fun r : Fin I₁.dim ↦ I₂.surjective_coord (w.val r)
   let u : Fin (I₁.dim * I₂.dim) → M₃ := fun idx ↦
-    (v (finProdFinEquiv.symm idx).1).1 (finProdFinEquiv.symm idx).2
-  have hu_pair (r : Fin I₁.dim) (s : Fin I₂.dim) : u (finProdFinEquiv (r, s)) = (v r).1 s := by
+    (v (finProdFinEquiv.symm idx).1).val (finProdFinEquiv.symm idx).2
+  have hu_pair (r : Fin I₁.dim) (s : Fin I₂.dim) : u (finProdFinEquiv (r, s)) = (v r).val s := by
     dsimp only [u]; rw [_root_.Equiv.symm_apply_apply]
   have hu₁ (r : Fin I₁.dim) : I₂.domainFormula.Realize (fun s ↦ u (finProdFinEquiv (r, s))) := by
-    simpa only [hu_pair] using (v r).2
-  have hu₂ (r : Fin I₁.dim) : I₂.coord ⟨fun s ↦ u (finProdFinEquiv (r, s)), hu₁ r⟩ = w.1 r :=
+    simpa only [hu_pair] using (v r).property
+  have hu₂ (r : Fin I₁.dim) : I₂.coord ⟨fun s ↦ u (finProdFinEquiv (r, s)), hu₁ r⟩ = w.val r :=
     (congrArg I₂.coord (Subtype.ext (funext (hu_pair r)))).trans (hv r)
   refine ⟨⟨u, (realize_compEmptyDomainFormula_iff I₁ I₂ u).mpr
-    ⟨hu₁, by simpa only [hu₂] using w.2⟩⟩, ?_⟩
+    ⟨hu₁, by simpa only [hu₂] using w.property⟩⟩, ?_⟩
   dsimp only [compEmptyCoord]; congr 1; exact Subtype.ext (funext hu₂)
 
 private lemma compEmpty_realize_equivFormula_iff {A₂ : Set M₃}
     (I₁ : Interpretation L₁ M₁ L₂ M₂ (∅ : Set M₂)) (I₂ : Interpretation L₂ M₂ L₃ M₃ A₂)
     (x y : {v : Fin (I₁.dim * I₂.dim) → M₃ // (compEmptyDomainFormula I₁ I₂).Realize v}) :
-    (compEmptyEquivFormula I₁ I₂).Realize (Sum.elim x.1 y.1) ↔
+    (compEmptyEquivFormula I₁ I₂).Realize (Sum.elim x.val y.val) ↔
       compEmptyCoord I₁ I₂ x = compEmptyCoord I₁ I₂ y := by
   let x₂ : Fin I₁.dim → {v : Fin I₂.dim → M₃ // I₂.domainFormula.Realize v} :=
-    fun r ↦ ⟨fun s ↦ x.1 (finProdFinEquiv (r, s)), compEmpty_realize_block I₁ I₂ x.2 r⟩
+    fun r ↦ ⟨fun s ↦ x.val (finProdFinEquiv (r, s)), compEmpty_realize_block I₁ I₂ x.property r⟩
   let y₂ : Fin I₁.dim → {v : Fin I₂.dim → M₃ // I₂.domainFormula.Realize v} :=
-    fun r ↦ ⟨fun s ↦ y.1 (finProdFinEquiv (r, s)), compEmpty_realize_block I₁ I₂ y.2 r⟩
+    fun r ↦ ⟨fun s ↦ y.val (finProdFinEquiv (r, s)), compEmpty_realize_block I₁ I₂ y.property r⟩
   rw [compEmptyEquivFormula, Formula.realize_relabel]
-  have hcomp : Sum.elim x.1 y.1 ∘ Sum.map finProdFinEquiv finProdFinEquiv =
-      Sum.elim (fun p : Fin I₁.dim × Fin I₂.dim ↦ (x₂ p.1).1 p.2)
-        (fun q : Fin I₁.dim × Fin I₂.dim ↦ (y₂ q.1).1 q.2) := by ext (p | q) <;> rfl
+  have hcomp : Sum.elim x.val y.val ∘ Sum.map finProdFinEquiv finProdFinEquiv =
+      Sum.elim (fun p : Fin I₁.dim × Fin I₂.dim ↦ (x₂ p.1).val p.2)
+        (fun q : Fin I₁.dim × Fin I₂.dim ↦ (y₂ q.1).val q.2) := by ext (p | q) <;> rfl
   rw [hcomp, I₂.realize_translateFormula_iff, LHom.realize_onFormula]
   exact I₁.realize_equivFormula_iff
-    ⟨fun r ↦ I₂.coord (x₂ r), compEmpty_realize_domain I₁ I₂ x.2⟩
-    ⟨fun r ↦ I₂.coord (y₂ r), compEmpty_realize_domain I₁ I₂ y.2⟩
+    ⟨fun r ↦ I₂.coord (x₂ r), compEmpty_realize_domain I₁ I₂ x.property⟩
+    ⟨fun r ↦ I₂.coord (y₂ r), compEmpty_realize_domain I₁ I₂ y.property⟩
 
 private lemma compEmpty_realize_translateFormula_iff {A₂ : Set M₃}
     (I₁ : Interpretation L₁ M₁ L₂ M₂ (∅ : Set M₂)) (I₂ : Interpretation L₂ M₂ L₃ M₃ A₂)
@@ -486,46 +494,50 @@ private lemma compEmpty_realize_translateFormula_iff {A₂ : Set M₃}
     (x : Fin m → {v : Fin (I₁.dim * I₂.dim) → M₃ // (compEmptyDomainFormula I₁ I₂).Realize v})
     (y : Fin k → {v : Fin (I₁.dim * I₂.dim) → M₃ // (compEmptyDomainFormula I₁ I₂).Realize v}) :
     (compEmptyTranslateFormula I₁ I₂ φ).Realize
-      (Sum.elim (fun p : Fin m × Fin (I₁.dim * I₂.dim) ↦ (x p.1).1 p.2)
-        (fun q : Fin k × Fin (I₁.dim * I₂.dim) ↦ (y q.1).1 q.2)) ↔
+      (Sum.elim (fun p : Fin m × Fin (I₁.dim * I₂.dim) ↦ (x p.1).val p.2)
+        (fun q : Fin k × Fin (I₁.dim * I₂.dim) ↦ (y q.1).val q.2)) ↔
       φ.Realize
         (Sum.elim (fun i ↦ compEmptyCoord I₁ I₂ (x i)) (fun j ↦ compEmptyCoord I₁ I₂ (y j))) := by
   let φ₀ := (LEquiv.addEmptyConstants L₂ (∅ : Set M₂)).symm.toLHom
   let ψ₁ : L₂.Formula (Fin (m * I₁.dim) ⊕ Fin (k * I₁.dim)) :=
     φ₀.onFormula ((I₁.translateFormula φ).relabel (Sum.map finProdFinEquiv finProdFinEquiv))
   let x₂ : Fin (m * I₁.dim) → {v : Fin I₂.dim → M₃ // I₂.domainFormula.Realize v} :=
-    fun a ↦ ⟨fun s ↦ (x (finProdFinEquiv.symm a).1).1
+    fun a ↦ ⟨fun s ↦ (x (finProdFinEquiv.symm a).1).val
       (finProdFinEquiv ((finProdFinEquiv.symm a).2, s)),
-      compEmpty_realize_block I₁ I₂ (x (finProdFinEquiv.symm a).1).2 (finProdFinEquiv.symm a).2⟩
+      compEmpty_realize_block I₁ I₂ (x (finProdFinEquiv.symm a).1).property
+          (finProdFinEquiv.symm a).2⟩
   let y₂ : Fin (k * I₁.dim) → {v : Fin I₂.dim → M₃ // I₂.domainFormula.Realize v} :=
-    fun b ↦ ⟨fun s ↦ (y (finProdFinEquiv.symm b).1).1
+    fun b ↦ ⟨fun s ↦ (y (finProdFinEquiv.symm b).1).val
       (finProdFinEquiv ((finProdFinEquiv.symm b).2, s)),
-      compEmpty_realize_block I₁ I₂ (y (finProdFinEquiv.symm b).1).2 (finProdFinEquiv.symm b).2⟩
+      compEmpty_realize_block I₁ I₂ (y (finProdFinEquiv.symm b).1).property
+          (finProdFinEquiv.symm b).2⟩
   rw [compEmptyTranslateFormula, Formula.realize_relabel]
   have hcomp₁ :
-      (Sum.elim (fun p : Fin m × Fin (I₁.dim * I₂.dim) ↦ (x p.1).1 p.2)
-        (fun q : Fin k × Fin (I₁.dim * I₂.dim) ↦ (y q.1).1 q.2)) ∘
+      (Sum.elim (fun p : Fin m × Fin (I₁.dim * I₂.dim) ↦ (x p.1).val p.2)
+        (fun q : Fin k × Fin (I₁.dim * I₂.dim) ↦ (y q.1).val q.2)) ∘
         Sum.map
           (fun p : Fin (m * I₁.dim) × Fin I₂.dim ↦
             ((finProdFinEquiv.symm p.1).1, finProdFinEquiv ((finProdFinEquiv.symm p.1).2, p.2)))
           (fun q : Fin (k * I₁.dim) × Fin I₂.dim ↦
             ((finProdFinEquiv.symm q.1).1, finProdFinEquiv ((finProdFinEquiv.symm q.1).2, q.2))) =
-      Sum.elim (fun p : Fin (m * I₁.dim) × Fin I₂.dim ↦ (x₂ p.1).1 p.2)
-        (fun q : Fin (k * I₁.dim) × Fin I₂.dim ↦ (y₂ q.1).1 q.2) := by ext (p | q) <;> rfl
+      Sum.elim (fun p : Fin (m * I₁.dim) × Fin I₂.dim ↦ (x₂ p.1).val p.2)
+        (fun q : Fin (k * I₁.dim) × Fin I₂.dim ↦ (y₂ q.1).val q.2) := by ext (p | q) <;> rfl
   rw [hcomp₁, I₂.realize_translateFormula_iff ψ₁ x₂ y₂]
   simp only [ψ₁, LHom.realize_onFormula, Formula.realize_relabel]
   let x₁ : Fin m → {w : Fin I₁.dim → M₂ // I₁.domainFormula.Realize w} := fun i ↦
-    ⟨fun r ↦ I₂.coord ⟨fun s ↦ (x i).1 (finProdFinEquiv (r, s)),
-      compEmpty_realize_block I₁ I₂ (x i).2 r⟩, compEmpty_realize_domain I₁ I₂ (x i).2⟩
+    ⟨fun r ↦ I₂.coord ⟨fun s ↦ (x i).val (finProdFinEquiv (r, s)),
+      compEmpty_realize_block I₁ I₂ (x i).property r⟩, compEmpty_realize_domain I₁ I₂
+          (x i).property⟩
   let y₁ : Fin k → {w : Fin I₁.dim → M₂ // I₁.domainFormula.Realize w} := fun j ↦
-    ⟨fun r ↦ I₂.coord ⟨fun s ↦ (y j).1 (finProdFinEquiv (r, s)),
-      compEmpty_realize_block I₁ I₂ (y j).2 r⟩, compEmpty_realize_domain I₁ I₂ (y j).2⟩
+    ⟨fun r ↦ I₂.coord ⟨fun s ↦ (y j).val (finProdFinEquiv (r, s)),
+      compEmpty_realize_block I₁ I₂ (y j).property r⟩, compEmpty_realize_domain I₁ I₂
+          (y j).property⟩
   have hcomp₂ :
       Sum.elim (fun a : Fin (m * I₁.dim) ↦ I₂.coord (x₂ a))
         (fun b : Fin (k * I₁.dim) ↦ I₂.coord (y₂ b)) ∘
         Sum.map finProdFinEquiv finProdFinEquiv =
-      Sum.elim (fun p : Fin m × Fin I₁.dim ↦ (x₁ p.1).1 p.2)
-        (fun q : Fin k × Fin I₁.dim ↦ (y₁ q.1).1 q.2) := by
+      Sum.elim (fun p : Fin m × Fin I₁.dim ↦ (x₁ p.1).val p.2)
+        (fun q : Fin k × Fin I₁.dim ↦ (y₁ q.1).val q.2) := by
     ext (⟨i, r⟩ | ⟨j, r⟩) <;>
     · dsimp only [x₂, y₂, x₁, y₁, Sum.elim_inl, Sum.elim_inr, Function.comp_apply,
         Sum.map_inl, Sum.map_inr]
@@ -623,7 +635,7 @@ theorem Interpretation.toEmptyOnWithConstants_def {A₁ : Set M₂}
     (x : {v : Fin I.dim → M₂ //
       (((L₂[[A₁]]).lhomWithConstants (∅ : Set M₂)).onFormula I.domainFormula).Realize v}) :
     I.toEmptyOnWithConstants.coord x =
-      I.coord ⟨x.1, (LHom.realize_onFormula _ I.domainFormula).mp x.2⟩ := rfl
+      I.coord ⟨x.val, (LHom.realize_onFormula _ I.domainFormula).mp x.property⟩ := rfl
 
 /-- Formula translation for `I₂.liftParams A₁`, obtained by eliminating finitely many `A₁`-constants
 and substituting chosen coordinate representatives in `M₃`. -/
@@ -634,7 +646,7 @@ noncomputable def liftParamsTranslateFormula (A₁ : Set M₂) {A₂ : Set M₃}
         (Fin k × Fin (I₂.mono (Set.subset_univ A₂)).dim)) :=
   let I₂' := I₂.mono (Set.subset_univ A₂)
   let rep : A₁ → {v : Fin I₂'.dim → M₃ // I₂'.domainFormula.Realize v} :=
-    fun a ↦ (I₂'.surjective_coord a.1).choose
+    fun a ↦ (I₂'.surjective_coord a.val).choose
   let r := elimConstantsArity ψ
   let p := elimConstantsParam ψ
   let eVar : (Fin m ⊕ Fin k) ⊕ Fin r ≃ Fin m ⊕ Fin (k + r) :=
@@ -647,7 +659,7 @@ noncomputable def liftParamsTranslateFormula (A₁ : Set M₂) {A₂ : Set M₃}
         match finSumFinEquiv.symm q with
         | Sum.inl j => Term.var (Sum.inr (j, s))
         | Sum.inr c =>
-          Constants.term (L₃.con (⟨(rep (p c)).1 s, Set.mem_univ _⟩ : (Set.univ : Set M₃))))
+          Constants.term (L₃.con (⟨(rep (p c)).val s, Set.mem_univ _⟩ : (Set.univ : Set M₃))))
 
 /-- Definitional unfolding of `liftParamsTranslateFormula`. -/
 theorem liftParamsTranslateFormula_def (A₁ : Set M₂) {A₂ : Set M₃}
@@ -655,7 +667,7 @@ theorem liftParamsTranslateFormula_def (A₁ : Set M₂) {A₂ : Set M₃}
     liftParamsTranslateFormula A₁ I₂ ψ =
       let I₂' := I₂.mono (Set.subset_univ A₂)
       let rep : A₁ → {v : Fin I₂'.dim → M₃ // I₂'.domainFormula.Realize v} :=
-        fun a ↦ (I₂'.surjective_coord a.1).choose
+        fun a ↦ (I₂'.surjective_coord a.val).choose
       let r := elimConstantsArity ψ
       let p := elimConstantsParam ψ
       let eVar : (Fin m ⊕ Fin k) ⊕ Fin r ≃ Fin m ⊕ Fin (k + r) :=
@@ -668,7 +680,8 @@ theorem liftParamsTranslateFormula_def (A₁ : Set M₂) {A₂ : Set M₃}
             match finSumFinEquiv.symm q with
             | Sum.inl j => Term.var (Sum.inr (j, s))
             | Sum.inr c =>
-              Constants.term (L₃.con (⟨(rep (p c)).1 s, Set.mem_univ _⟩ : (Set.univ : Set M₃)))) :=
+              Constants.term (L₃.con (⟨(rep (p c)).val s, Set.mem_univ _⟩ :
+                  (Set.univ : Set M₃)))) :=
   rfl
 
 private lemma liftParams_realize_translateFormula_iff (A₁ : Set M₂) {A₂ : Set M₃}
@@ -678,15 +691,16 @@ private lemma liftParams_realize_translateFormula_iff (A₁ : Set M₂) {A₂ : 
     (y : Fin k → {v : Fin (I₂.mono (Set.subset_univ A₂)).dim → M₃ //
       (I₂.mono (Set.subset_univ A₂)).domainFormula.Realize v}) :
     (liftParamsTranslateFormula A₁ I₂ ψ).Realize
-      (Sum.elim (fun p : Fin m × Fin (I₂.mono (Set.subset_univ A₂)).dim ↦ (x p.1).1 p.2)
-        (fun q : Fin k × Fin (I₂.mono (Set.subset_univ A₂)).dim ↦ (y q.1).1 q.2)) ↔
+      (Sum.elim (fun p : Fin m × Fin (I₂.mono (Set.subset_univ A₂)).dim ↦ (x p.1).val p.2)
+        (fun q : Fin k × Fin (I₂.mono (Set.subset_univ A₂)).dim ↦ (y q.1).val q.2)) ↔
       ψ.Realize
         (Sum.elim (fun i ↦ (I₂.mono (Set.subset_univ A₂)).coord (x i))
           (fun j ↦ (I₂.mono (Set.subset_univ A₂)).coord (y j))) := by
   let I₂' := I₂.mono (Set.subset_univ A₂)
   let rep : A₁ → {v : Fin I₂'.dim → M₃ // I₂'.domainFormula.Realize v} :=
-    fun a ↦ (I₂'.surjective_coord a.1).choose
-  have hrep : ∀ a : A₁, I₂'.coord (rep a) = a.1 := fun a ↦ (I₂'.surjective_coord a.1).choose_spec
+    fun a ↦ (I₂'.surjective_coord a.val).choose
+  have hrep : ∀ a : A₁, I₂'.coord (rep a) = a.val :=
+      fun a ↦ (I₂'.surjective_coord a.val).choose_spec
   let r := elimConstantsArity ψ
   let p := elimConstantsParam ψ
   let eVar : (Fin m ⊕ Fin k) ⊕ Fin r ≃ Fin m ⊕ Fin (k + r) :=
@@ -705,11 +719,11 @@ private lemma liftParams_realize_translateFormula_iff (A₁ : Set M₂) {A₂ : 
           | Sum.inl j => Term.var (Sum.inr (j, s))
           | Sum.inr c =>
             Constants.term
-              (L₃.con (⟨(rep (p c)).1 s, Set.mem_univ _⟩ : (Set.univ : Set M₃)))).realize
-          (Sum.elim (fun p : Fin m × Fin I₂'.dim ↦ (x p.1).1 p.2)
-            (fun q : Fin k × Fin I₂'.dim ↦ (y q.1).1 q.2))) =
-      Sum.elim (fun p : Fin m × Fin I₂'.dim ↦ (x p.1).1 p.2)
-        (fun q : Fin (k + r) × Fin I₂'.dim ↦ (yExt q.1).1 q.2) := by
+              (L₃.con (⟨(rep (p c)).val s, Set.mem_univ _⟩ : (Set.univ : Set M₃)))).realize
+          (Sum.elim (fun p : Fin m × Fin I₂'.dim ↦ (x p.1).val p.2)
+            (fun q : Fin k × Fin I₂'.dim ↦ (y q.1).val q.2))) =
+      Sum.elim (fun p : Fin m × Fin I₂'.dim ↦ (x p.1).val p.2)
+        (fun q : Fin (k + r) × Fin I₂'.dim ↦ (yExt q.1).val q.2) := by
     ext (⟨i, s⟩ | ⟨q, s⟩)
     · rfl
     · simp only [yExt, Sum.elim_inr]; rcases hq : finSumFinEquiv.symm q with j | c <;> simp
@@ -766,7 +780,7 @@ noncomputable def Interpretation.liftParams (A₁ : Set M₂) {A₂ : Set M₃}
       ((L₃.lhomWithConstantsMap (Set.inclusion (Set.subset_univ A₂))).onFormula
         I₂.domainFormula).Realize v}) :
     (I₂.liftParams A₁).coord x =
-      I₂.coord ⟨x.1, (LHom.realize_onFormula _ I₂.domainFormula).mp x.2⟩ := rfl
+      I₂.coord ⟨x.val, (LHom.realize_onFormula _ I₂.domainFormula).mp x.property⟩ := rfl
 
 /-- Composes two interpretations with parameters `I₁ : Interpretation L₁ M₁ L₂ M₂ A₁` and
 `I₂ : Interpretation L₂ M₂ L₃ M₃ A₂` into an interpretation of `(L₁, M₁)` in `(L₃, M₃)` over
@@ -861,21 +875,21 @@ theorem Interpretation.not_injective_comp_id_coord
   refine fun hinj ↦ hI fun u₁ u₂ heq ↦ ?_
   have hblk (u : {v : Fin I.dim → M // I.domainFormula.Realize v}) (r : Fin I.dim) :
       ((Interpretation.id L₂ M).liftParams (∅ : Set M)).domainFormula.Realize
-        (fun s ↦ u.1 (finProdFinEquiv.symm (finProdFinEquiv (r, s))).1) :=
+        (fun s ↦ u.val (finProdFinEquiv.symm (finProdFinEquiv (r, s))).1) :=
     (LHom.realize_onFormula _ _).mpr (Formula.realize_top.mpr trivial)
   have hcoord (u : {v : Fin I.dim → M // I.domainFormula.Realize v}) (r : Fin I.dim) :
-      ((Interpretation.id L₂ M).liftParams (∅ : Set M)).coord ⟨_, hblk u r⟩ = u.1 r :=
+      ((Interpretation.id L₂ M).liftParams (∅ : Set M)).coord ⟨_, hblk u r⟩ = u.val r :=
     (Interpretation.liftParams_coord (∅ : Set M) (Interpretation.id L₂ M) _).trans <|
       (Interpretation.id_coord _).trans <|
-        congrArg u.1
+        congrArg u.val
           (congrArg Prod.fst (_root_.Equiv.symm_apply_apply finProdFinEquiv (r, (0 : Fin 1))))
   have hdom (u : {v : Fin I.dim → M // I.domainFormula.Realize v}) :
       (I.comp (Interpretation.id L₂ M)).domainFormula.Realize
-        (fun idx ↦ u.1 (finProdFinEquiv.symm idx).1) :=
+        (fun idx ↦ u.val (finProdFinEquiv.symm idx).1) :=
     (realize_compEmptyDomainFormula_iff I.toEmptyOnWithConstants
       ((Interpretation.id L₂ M).liftParams (∅ : Set M)) _).mpr
       ⟨hblk u, (LHom.realize_onFormula _ I.domainFormula).mpr
-        (Eq.mpr (congrArg I.domainFormula.Realize (funext (hcoord u))) u.2)⟩
+        (Eq.mpr (congrArg I.domainFormula.Realize (funext (hcoord u))) u.property)⟩
   have hval (u : {v : Fin I.dim → M // I.domainFormula.Realize v}) :
       (I.comp (Interpretation.id L₂ M)).coord ⟨_, hdom u⟩ = I.coord u :=
     (Interpretation.comp_coord I (Interpretation.id L₂ M) ⟨_, hdom u⟩).trans <|
@@ -886,7 +900,7 @@ theorem Interpretation.not_injective_comp_id_coord
   have hr := congrFun hfun (finProdFinEquiv (r, (0 : Fin 1)))
   have hl : (finProdFinEquiv.symm (finProdFinEquiv (r, (0 : Fin 1)))).1 = r :=
     congrArg Prod.fst (_root_.Equiv.symm_apply_apply finProdFinEquiv (r, (0 : Fin 1)))
-  exact (congrArg u₁.1 hl).symm.trans (hr.trans (congrArg u₂.1 hl))
+  exact (congrArg u₁.val hl).symm.trans (hr.trans (congrArg u₂.val hl))
 
 end FirstOrder.Language
 end CardinalityBounds
@@ -912,13 +926,13 @@ noncomputable def zmodThreeNineInterpretation :
     ((Language.ring.lhomWithConstants (∅ : Set (ZMod 9))).onFormula
       (Term.equal (t3 (Fin 1 ⊕ Fin 1) * Term.var (Sum.inl 0))
         (t3 (Fin 1 ⊕ Fin 1) * Term.var (Sum.inr 0))))
-    (fun x ↦ φ (x.1 0))
+    (fun x ↦ φ (x.val 0))
     (fun b ↦ let ⟨a, ha⟩ := ZMod.castHom_surjective (⟨3, rfl⟩ : 3 ∣ 9) b
       ⟨⟨fun _ ↦ a, Formula.realize_top.mpr trivial⟩, ha⟩)
     (fun x y ↦ by
       simp only [LHom.realize_onFormula, Formula.realize_equal, _root_.FirstOrder.Ring.realize_mul,
         ht3, Term.realize_var, Sum.elim_inl, Sum.elim_inr]
-      exact hker (x.1 0) (y.1 0))
+      exact hker (x.val 0) (y.val 0))
     (fun {l} f ↦ (Language.ring.lhomWithConstants (∅ : Set (ZMod 9))).onFormula
       (Term.equal (t3 ((Fin l × Fin 1) ⊕ Fin 1) * Term.func f (fun i ↦ Term.var (Sum.inl (i, 0))))
         (t3 ((Fin l × Fin 1) ⊕ Fin 1) * Term.var (Sum.inr 0))))
@@ -940,7 +954,7 @@ noncomputable def zmodThreeNineInterpretation :
 @[simp, grind =] theorem zmodThreeNineInterpretation_coord
     (x : {v : Fin 1 → ZMod 9 //
       (⊤ : Language.ring[[(∅ : Set (ZMod 9))]].Formula (Fin 1)).Realize v}) :
-    zmodThreeNineInterpretation.coord x = ZMod.castHom (⟨3, rfl⟩ : 3 ∣ 9) (ZMod 3) (x.1 0) := rfl
+    zmodThreeNineInterpretation.coord x = ZMod.castHom (⟨3, rfl⟩ : 3 ∣ 9) (ZMod 3) (x.val 0) := rfl
 
 /-- The coordinate map of `zmodThreeNineInterpretation` is not injective (`0` and `3` in `ZMod 9`
 have the same image in `ZMod 3`). -/

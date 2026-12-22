@@ -9,7 +9,8 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
@@ -61,6 +62,9 @@ spheres:
   Ser. B* 56 (1994), 285–299.
 * A. Kume and A. T. A. Wood, "Saddlepoint approximations for the Bingham and Fisher–Bingham
   normalising constants", *Biometrika* 92 (2005), 465–476.
+* Alfred Kume, Tomonari Sei, Andrew T. A. Wood, *A branch cut approach to the probability
+  density and distribution functions of a linear combination of central and non-central
+  Chi-square random variables*, arXiv:2305.07434 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,7 +244,7 @@ theorem fisherBinghamConst_eq_surfaceArea_mul_uniform (A : Matrix ι ι ℝ)
     have hzero₁ : (volume : Measure (EuclideanSpace ℝ ι)).toSphere = 0 := Subsingleton.elim _ _
     have hzero₂ : TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ ι) = 0 :=
       Subsingleton.elim _ _
-    simp [fisherBinghamConst_def, hzero₁, hzero₂]
+    simp [fisherBinghamConst_def, hzero₁]
   · rw [fisherBinghamConst_def, TauCeti.Probability.uniformSphereMeasure_def, integral_smul_measure,
       smul_eq_mul, ENNReal.toReal_inv]
     have hpos : 0 < ((volume : Measure (EuclideanSpace ℝ ι)).toSphere Set.univ).toReal :=
@@ -255,7 +259,7 @@ theorem fisherBinghamConst_add_smul_one (A : Matrix ι ι ℝ) (γ : EuclideanSp
       Real.exp (-c) * fisherBinghamConst A γ := by
   rw [fisherBinghamConst_def, fisherBinghamConst_def, ← integral_const_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-  have hx : ‖(x : EuclideanSpace ℝ ι)‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+  have hx : ‖(x : EuclideanSpace ℝ ι)‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
   have hxx : ⟪(x : EuclideanSpace ℝ ι), (x : EuclideanSpace ℝ ι)⟫_ℝ = 1 := by
     rw [real_inner_self_eq_norm_sq, hx, one_pow]
   have hwt : fisherBinghamWeight (A + c • (1 : Matrix ι ι ℝ)) γ (x : EuclideanSpace ℝ ι) =
@@ -281,7 +285,7 @@ theorem fisherBinghamMeasure_add_smul_one (A : Matrix ι ι ℝ)
       fun x : sphere (0 : EuclideanSpace ℝ ι) 1 ↦
         (-c) + fisherBinghamWeight A γ (x : EuclideanSpace ℝ ι) := by
     funext x
-    have hx : ‖(x : EuclideanSpace ℝ ι)‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+    have hx : ‖(x : EuclideanSpace ℝ ι)‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
     have hxx : ⟪(x : EuclideanSpace ℝ ι), (x : EuclideanSpace ℝ ι)⟫_ℝ = 1 := by
       rw [real_inner_self_eq_norm_sq, hx, one_pow]
     simp only [fisherBinghamWeight, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
@@ -649,7 +653,7 @@ theorem multivariateGaussian_map_norm_sq_eq_withDensity [Nonempty ι] {A : Matri
               φ (r • (u : EuclideanSpace ℝ ι))) := by
         refine Measurable.mul ?_ (hφ.comp ?_)
         · fun_prop
-        · exact measurable_snd.smul (measurable_subtype_coe.comp measurable_fst)
+        · exact measurable_snd.smul (measurable_subtypeVal.comp measurable_fst)
       exact hmeas_unc.aemeasurable
   rw [hswap]
   have hsqrt_img : Real.sqrt '' Ioi (0 : ℝ) = Ioi (0 : ℝ) := by
@@ -714,7 +718,7 @@ theorem multivariateGaussian_map_norm_sq_eq_withDensity [Nonempty ι] {A : Matri
             ENNReal.ofReal (Real.exp (fisherBinghamWeight (s • A)
               ((2 * Real.sqrt s) • A.toEuclideanLin m) (u : EuclideanSpace ℝ ι))) := by
       funext u
-      have hu_norm : ‖(u : EuclideanSpace ℝ ι)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+      have hu_norm : ‖(u : EuclideanSpace ℝ ι)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
       have hmem : (Real.sqrt s) • (u : EuclideanSpace ℝ ι) ∈
           (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) ⁻¹' B := by
         simp only [Set.mem_preimage, norm_smul, Real.norm_eq_abs,
@@ -757,7 +761,7 @@ theorem multivariateGaussian_map_norm_sq_eq_withDensity [Nonempty ι] {A : Matri
       gaussianNormSqPDFReal_of_pos hA m hs0]
   · simp only [Set.indicator_of_notMem hsB]
     refine lintegral_eq_zero_of_ae_eq_zero (Filter.Eventually.of_forall fun u ↦ ?_)
-    have hu_norm : ‖(u : EuclideanSpace ℝ ι)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+    have hu_norm : ‖(u : EuclideanSpace ℝ ι)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
     have hnmem : (Real.sqrt s) • (u : EuclideanSpace ℝ ι) ∉
         (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) ⁻¹' B := by
       simp only [Set.mem_preimage, norm_smul, Real.norm_eq_abs,
@@ -771,8 +775,7 @@ theorem hasPDF_norm_sq_multivariateGaussian [Nonempty ι] {A : Matrix ι ι ℝ}
     {Y : Ω → EuclideanSpace ℝ ι}
     (hY : HasLaw Y (multivariateGaussian m ((2 : ℝ)⁻¹ • A⁻¹)) P) :
     HasPDF (fun ω ↦ ‖Y ω‖ ^ 2) P volume := by
-  refine TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_gaussianNormSqPDFReal A m).ennreal_ofReal.aemeasurable ?_
+  refine HasLaw.hasPDF ?_ (measurable_gaussianNormSqPDFReal A m).ennreal_ofReal.aemeasurable
   rw [← multivariateGaussian_map_norm_sq_eq_withDensity hA m]
   have hm : Measurable (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) := by fun_prop
   exact (HasLaw.mk hm.aemeasurable rfl).fun_comp hY

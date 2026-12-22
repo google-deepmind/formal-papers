@@ -7,7 +7,11 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.AbsolutelyContinuous
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.IntervalIndicator
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -28,6 +32,11 @@ quantitative modular-to-Luxemburg bounds, `orliczIntervalModulus`, bundled inter
 * `MemW1PhiLoc`, `memW1PhiLoc_iff_forall_Ioo`, `MemW1PhiLoc.toW1PhiInterval`,
   `MemW1PhiLoc.integral_eq_sub`, `MemW1PhiLoc.translate`, `MemW1PhiLoc.neg_comp`,
   `MemW1PhiLoc.piecewise`, `MemW1PhiLoc.clampLeft`, `MemW1PhiLoc.clampRight`.
+
+## References
+
+* Renan J. S. Isneri, Piero Montecchiari, *Prescribed--Energy Connecting Orbits for Quasilinear
+  Conservative Systems*, arXiv:2606.22031 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -359,10 +368,10 @@ instance W1PhiInterval.instCompleteSpace : CompleteSpace (W1PhiInterval E Φ a b
 namespace W1PhiInterval
 
 /-- Function component in `OrliczSpace E Φ (volume.restrict (Ioo a b))` of `w`. -/
-def value (w : W1PhiInterval E Φ a b) : OrliczSpace E Φ (volume.restrict (Ioo a b)) := w.1.1
+def value (w : W1PhiInterval E Φ a b) : OrliczSpace E Φ (volume.restrict (Ioo a b)) := w.val.1
 
 /-- Weak derivative component in `OrliczSpace E Φ (volume.restrict (Ioo a b))` of `w`. -/
-def deriv (w : W1PhiInterval E Φ a b) : OrliczSpace E Φ (volume.restrict (Ioo a b)) := w.1.2
+def deriv (w : W1PhiInterval E Φ a b) : OrliczSpace E Φ (volume.restrict (Ioo a b)) := w.val.2
 
 /-- Continuous linear projection onto the function component of `W1PhiInterval`. -/
 def valueCLM : W1PhiInterval E Φ a b →L[ℝ] OrliczSpace E Φ (volume.restrict (Ioo a b)) :=
@@ -376,9 +385,9 @@ def derivCLM : W1PhiInterval E Φ a b →L[ℝ] OrliczSpace E Φ (volume.restric
 
 @[simp] theorem derivCLM_apply (w : W1PhiInterval E Φ a b) : derivCLM w = deriv w := rfl
 
-theorem value_def (w : W1PhiInterval E Φ a b) : value w = w.1.1 := rfl
+theorem value_def (w : W1PhiInterval E Φ a b) : value w = w.val.1 := rfl
 
-theorem deriv_def (w : W1PhiInterval E Φ a b) : deriv w = w.1.2 := rfl
+theorem deriv_def (w : W1PhiInterval E Φ a b) : deriv w = w.val.2 := rfl
 
 @[simp] theorem value_zero : value (0 : W1PhiInterval E Φ a b) = 0 := rfl
 
@@ -422,7 +431,7 @@ def mk (u u' : OrliczSpace E Φ (volume.restrict (Ioo a b)))
 /-- Weak derivative relation between `value w` and `deriv w` on `(a, b)`. -/
 theorem hasWeakLineDerivOn (w : W1PhiInterval E Φ a b) :
     TauCeti.HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (value w) (deriv w) 1 :=
-  (mem_w1PhiIntervalSubmodule_iff _).1 w.2
+  (mem_w1PhiIntervalSubmodule_iff _).1 w.property
 
 /-- Product-max formula for the norm of `w : W1PhiInterval E Φ a b`. -/
 theorem norm_eq_max_norm_value_norm_deriv (w : W1PhiInterval E Φ a b) :

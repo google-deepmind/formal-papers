@@ -50,6 +50,11 @@ correspondence and normalizer–centralizer cocycle laws:
   `Subgroup.fixedConjOrbitQuotientEquivCentralizerTwistedClasses`
 - `Subgroup.normalizerCentralizerCocycle_perm_fin_three_witness`,
   `Subgroup.not_exists_conj_le_fixedSubgroup_zmod_three_witness`
+
+## References
+
+* Jianbei An, Heiko Dietrich, Alastair J. Litterick, *Elementary abelian subgroups: from
+  algebraic groups to finite groups*, arXiv:2303.02364 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,29 +208,29 @@ instance instInhabited (A : Subgroup G) : Inhabited (ConjOrbit A) :=
 /-- Left conjugation action of `G` on `Subgroup.ConjOrbit A`. -/
 instance instMulAction (A : Subgroup G) : MulAction G (ConjOrbit A) where
   smul g B :=
-    ⟨B.1.map (MulAut.conj g).toMonoidHom, by
-      rcases B.2 with ⟨h, hh⟩
+    ⟨B.val.map (MulAut.conj g).toMonoidHom, by
+      rcases B.property with ⟨h, hh⟩
       exact ⟨g * h, by rw [hh, map_conj_comp]⟩⟩
-  one_smul B := Subtype.ext (map_conj_one B.1)
-  mul_smul g₁ g₂ B := Subtype.ext (map_conj_comp B.1 g₁ g₂).symm
+  one_smul B := Subtype.ext (map_conj_one B.val)
+  mul_smul g₁ g₂ B := Subtype.ext (map_conj_comp B.val g₁ g₂).symm
 
 /-- Underlying subgroup of `g • B` in `Subgroup.ConjOrbit A`. -/
 @[simp, grind =]
 theorem val_smul (A : Subgroup G) (g : G) (B : ConjOrbit A) :
-    (g • B).1 = B.1.map (MulAut.conj g).toMonoidHom :=
+    (g • B).val = B.val.map (MulAut.conj g).toMonoidHom :=
   rfl
 
 /-- Underlying subgroup of `Subgroup.ConjOrbit.self A`. -/
 @[simp, grind =]
 theorem val_self (A : Subgroup G) :
-    (self A).1 = A :=
+    (self A).val = A :=
   rfl
 
 /-- The conjugation action of `G` on `Subgroup.ConjOrbit A` is pretransitive. -/
 instance instIsPretransitive (A : Subgroup G) : MulAction.IsPretransitive G (ConjOrbit A) where
   exists_smul_eq B₁ B₂ := by
-    rcases B₁.2 with ⟨g₁, h₁⟩
-    rcases B₂.2 with ⟨g₂, h₂⟩
+    rcases B₁.property with ⟨g₁, h₁⟩
+    rcases B₂.property with ⟨g₂, h₂⟩
     refine ⟨g₂ * g₁⁻¹, Subtype.ext ?_⟩
     rw [val_smul, h₁, h₂, map_conj_comp, mul_assoc, inv_mul_cancel, mul_one]
 
@@ -249,23 +254,23 @@ namespace FixedConjOrbit
 instance instMulAction (F : G →* G) (A : Subgroup G) :
     MulAction ↥(fixedSubgroup F) (FixedConjOrbit F A) where
   smul x B :=
-    ⟨B.1.map (MulAut.conj (x : G)).toMonoidHom,
+    ⟨B.val.map (MulAut.conj (x : G)).toMonoidHom,
       ⟨by
-        rcases B.2.1 with ⟨h, hh⟩
+        rcases B.property.1 with ⟨h, hh⟩
         exact ⟨(x : G) * h, by rw [hh, map_conj_comp]⟩,
       fun y hy ↦ by
         rcases Subgroup.mem_map.mp hy with ⟨b, hb, rfl⟩
         rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-        exact (fixedSubgroup F).mul_mem ((fixedSubgroup F).mul_mem x.2 (B.2.2 hb))
-          ((fixedSubgroup F).inv_mem x.2)⟩⟩
-  one_smul B := Subtype.ext (map_conj_one B.1)
-  mul_smul x₁ x₂ B := Subtype.ext (map_conj_comp B.1 (x₁ : G) (x₂ : G)).symm
+        exact (fixedSubgroup F).mul_mem ((fixedSubgroup F).mul_mem x.property (B.property.2 hb))
+          ((fixedSubgroup F).inv_mem x.property)⟩⟩
+  one_smul B := Subtype.ext (map_conj_one B.val)
+  mul_smul x₁ x₂ B := Subtype.ext (map_conj_comp B.val (x₁ : G) (x₂ : G)).symm
 
 /-- Underlying subgroup of `x • B` in `Subgroup.FixedConjOrbit F A`. -/
 @[simp, grind =]
 theorem val_smul (F : G →* G) (A : Subgroup G) (x : ↥(fixedSubgroup F))
     (B : FixedConjOrbit F A) :
-    (x • B).1 = B.1.map (MulAut.conj (x : G)).toMonoidHom :=
+    (x • B).val = B.val.map (MulAut.conj (x : G)).toMonoidHom :=
   rfl
 
 end FixedConjOrbit
@@ -282,9 +287,9 @@ instance instMulDistribMulActionNormalizerCentralizer (A : Subgroup G) :
     MulDistribMulAction ↥(normalizer (A : Set G)) ↥(centralizer (A : Set G)) where
   smul n c :=
     ⟨(n : G) * (c : G) * (n : G)⁻¹, by
-      have hmem : (⟨(c : G), centralizer_le_normalizer (A : Set G) c.2⟩ :
+      have hmem : (⟨(c : G), centralizer_le_normalizer (A : Set G) c.property⟩ :
           ↥(normalizer (A : Set G))) ∈ (centralizer (A : Set G)).subgroupOf
-          (normalizer (A : Set G)) := c.2
+          (normalizer (A : Set G)) := c.property
       exact (normal_subgroupOf_centralizer_normalizer (A : Set G)).conj_mem _ hmem n⟩
   one_smul c := Subtype.ext (by change (1 : G) * (c : G) * (1 : G)⁻¹ = (c : G); group)
   mul_smul n₁ n₂ c := Subtype.ext (by
@@ -339,14 +344,14 @@ to `Subgroup.centralizer (A : Set G)` (under left conjugation) attached to a sub
 def normalizerCentralizerCocycle (F : G →* G) (A : Subgroup G) (hA : A ≤ fixedSubgroup F) :
     MulDistribMulAction.NonabelianOneCocycle ↥(normalizer (A : Set G))
       ↥(centralizer (A : Set G)) where
-  toFun n := ⟨F (n : G) * (n : G)⁻¹, map_mul_inv_mem_centralizer_of_le_fixedSubgroup hA n.2⟩
+  toFun n := ⟨F (n : G) * (n : G)⁻¹, map_mul_inv_mem_centralizer_of_le_fixedSubgroup hA n.property⟩
   map_mul' n₁ n₂ := Subtype.ext (by simp [map_mul, mul_assoc])
 
 /-- Structural unfolding equation for `Subgroup.normalizerCentralizerCocycle`. -/
 theorem normalizerCentralizerCocycle_def (F : G →* G) (A : Subgroup G) (hA : A ≤ fixedSubgroup F) :
     normalizerCentralizerCocycle F A hA =
       { toFun := fun n ↦
-          ⟨F (n : G) * (n : G)⁻¹, map_mul_inv_mem_centralizer_of_le_fixedSubgroup hA n.2⟩
+          ⟨F (n : G) * (n : G)⁻¹, map_mul_inv_mem_centralizer_of_le_fixedSubgroup hA n.property⟩
         map_mul' := fun _ _ ↦ Subtype.ext (by simp [map_mul, mul_assoc]) } :=
   rfl
 
@@ -376,7 +381,7 @@ theorem descendEnd_normalizer_quotient_centralizer_eq_id (F : G →* G) (A : Sub
     rw [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv,
       Subgroup.coe_restrictEnd_apply]
     have hmem : (n : G)⁻¹ * F (n : G) ∈ centralizer (A : Set G) :=
-      inv_mul_map_mem_centralizer_of_le_fixedSubgroup hA n.2
+      inv_mul_map_mem_centralizer_of_le_fixedSubgroup hA n.property
     simpa [mul_inv_rev] using (centralizer (A : Set G)).inv_mem hmem
 
 end NormalizerCocycle
@@ -393,12 +398,12 @@ theorem exists_conj_map_eq_self_of_isConj_map (F : G →* G) (A : Subgroup G)
     (hlang : Function.Surjective (MonoidHom.commutatorMap F)) :
     ∃ g : G, (A.map (MulAut.conj g).toMonoidHom).map F = A.map (MulAut.conj g).toMonoidHom := by
   let F_M : ConjOrbit A → ConjOrbit A := fun B ↦
-    ⟨B.1.map F, by
-      rcases B.2 with ⟨h, hh⟩
+    ⟨B.val.map F, by
+      rcases B.property with ⟨h, hh⟩
       rcases hconj with ⟨k, hk⟩
       exact ⟨F h * k, by rw [hh, map_end_map_conj, hk, map_conj_comp]⟩⟩
   have hF_M : ∀ (g : G) (B : ConjOrbit A), F_M (g • B) = F g • F_M B := fun g B ↦
-    Subtype.ext (map_end_map_conj F B.1 g)
+    Subtype.ext (map_end_map_conj F B.val g)
   obtain ⟨⟨B, g, hBg⟩, hfix⟩ :=
     MulAction.exists_fixed_of_surjective_commutatorMap F F_M hF_M hlang
   have hfix' : B.map F = B := congrArg Subtype.val hfix
@@ -467,7 +472,7 @@ private theorem surjective_normalizerMonoidHom_map_conj (A : Subgroup G) (h : G)
   let B := A.map (MulAut.conj h).toMonoidHom
   let e : ↥A ≃* ↥B :=
     { toFun := fun a ↦ ⟨h * a * h⁻¹, (mem_map_conj_iff A h _).mpr (by simp [mul_assoc])⟩
-      invFun := fun b ↦ ⟨h⁻¹ * b * h, (mem_map_conj_iff A h _).mp b.2⟩
+      invFun := fun b ↦ ⟨h⁻¹ * b * h, (mem_map_conj_iff A h _).mp b.property⟩
       left_inv := fun a ↦ Subtype.ext (by simp [mul_assoc])
       right_inv := fun b ↦ Subtype.ext (by simp [mul_assoc])
       map_mul' := fun a₁ a₂ ↦ Subtype.ext (by simp [mul_assoc]) }
@@ -509,12 +514,12 @@ theorem exists_conj_le_fixedSubgroup_iff_of_surjective_normalizerMonoidHom (F : 
     refine ⟨fun x y hxy ↦ Subtype.ext (hinj ?_), fun y ↦ ?_⟩
     · have hval := congrArg Subtype.val hxy
       simpa [fB, Subgroup.coe_restrictEnd_apply] using hval
-    · have hy : (y : G) ∈ B.map F := hBh.symm ▸ y.2
+    · have hy : (y : G) ∈ B.map F := hBh.symm ▸ y.property
       rcases Subgroup.mem_map.mp hy with ⟨x, hx, hFx⟩
       exact ⟨⟨x, hx⟩, Subtype.ext (by simpa [fB, Subgroup.coe_restrictEnd_apply] using hFx)⟩
   obtain ⟨n, hn⟩ := surjective_normalizerMonoidHom_map_conj A h hsurj
     (MulEquiv.ofBijective fB hfB_bij)
-  refine ⟨h, hBh, (n : G), n.2, fun b hb ↦ ?_⟩
+  refine ⟨h, hBh, (n : G), n.property, fun b hb ↦ ?_⟩
   have hstep := congrArg Subtype.val (MulEquiv.congr_fun hn ⟨b, hb⟩)
   change F b = (n : G) * b * (n : G)⁻¹
   have hlhs : ((B.normalizerMonoidHom n ⟨b, hb⟩ : ↥B) : G) = (n : G) * b * (n : G)⁻¹ := rfl
@@ -567,20 +572,20 @@ theorem exists_conj_le_fixedSubgroup_iff_of_natCard_quotient_eq_natCard_mulAut
   have hfinB : Finite B :=
     Finite.of_surjective (fun a : ↥A ↦ (⟨h * a * h⁻¹,
       (mem_map_conj_iff A h _).mpr (by simp [mul_assoc])⟩ : ↥B)) fun b ↦
-      ⟨⟨h⁻¹ * b * h, (mem_map_conj_iff A h _).mp b.2⟩, Subtype.ext (by simp [mul_assoc])⟩
+      ⟨⟨h⁻¹ * b * h, (mem_map_conj_iff A h _).mp b.property⟩, Subtype.ext (by simp [mul_assoc])⟩
   have hB_inv : ∀ b ∈ B, F b ∈ B := fun b hb ↦ by
     rw [← hBh]
     exact Subgroup.mem_map_of_mem F hb
   let fB : B →* B := B.restrictEnd F hB_inv
   have hfB_surj : Function.Surjective fB := fun y ↦ by
-    have hy : (y : G) ∈ B.map F := hBh.symm ▸ y.2
+    have hy : (y : G) ∈ B.map F := hBh.symm ▸ y.property
     rcases Subgroup.mem_map.mp hy with ⟨x, hx, hFx⟩
     exact ⟨⟨x, hx⟩, Subtype.ext (by simpa [fB, Subgroup.coe_restrictEnd_apply] using hFx)⟩
   have hfB_bij : Function.Bijective fB :=
     ⟨Finite.injective_iff_surjective.mpr hfB_surj, hfB_surj⟩
   obtain ⟨n, hn⟩ := surjective_normalizerMonoidHom_map_conj A h hsurj
     (MulEquiv.ofBijective fB hfB_bij)
-  refine ⟨h, hBh, (n : G), n.2, fun b hb ↦ ?_⟩
+  refine ⟨h, hBh, (n : G), n.property, fun b hb ↦ ?_⟩
   have hstep := congrArg Subtype.val (MulEquiv.congr_fun hn ⟨b, hb⟩)
   change F b = (n : G) * b * (n : G)⁻¹
   have hlhs : ((B.normalizerMonoidHom n ⟨b, hb⟩ : ↥B) : G) = (n : G) * b * (n : G)⁻¹ := rfl
@@ -617,15 +622,15 @@ noncomputable def fixedConjOrbitQuotientEquivCentralizerTwistedClasses (F : G �
         ∃ c : ↥(centralizer (A : Set G)),
           q = MonoidHom.TwistedConjClasses.mk _
             (QuotientGroup.mk
-              (⟨(c : G), centralizer_le_normalizer (A : Set G) c.2⟩ :
+              (⟨(c : G), centralizer_le_normalizer (A : Set G) c.property⟩ :
                 ↥(normalizer (A : Set G)))) } :=
   let hA_map : A.map F = A := map_eq_self_of_le_fixedSubgroup hA
   let F_M : ConjOrbit A → ConjOrbit A := fun B ↦
-    ⟨B.1.map F, by
-      rcases B.2 with ⟨g, hg⟩
+    ⟨B.val.map F, by
+      rcases B.property with ⟨g, hg⟩
       exact ⟨F g, by rw [hg, map_end_map_conj, hA_map]⟩⟩
   have hF_M : ∀ (g : G) (B : ConjOrbit A), F_M (g • B) = F g • F_M B := fun g B ↦
-    Subtype.ext (map_end_map_conj F B.1 g)
+    Subtype.ext (map_end_map_conj F B.val g)
   have hm₀ : F_M (ConjOrbit.self A) = ConjOrbit.self A := Subtype.ext hA_map
   let hN := fun _ hn ↦ mem_normalizer_map_of_map_eq hA_map hn
   let F_N := (normalizer (A : Set G)).restrictEnd F hN
@@ -666,11 +671,13 @@ noncomputable def fixedConjOrbitQuotientEquivCentralizerTwistedClasses (F : G �
   have hmem_iff : ∀ (q : MulAction.orbitRel.Quotient ↥(fixedSubgroup F)
         ↥(MulAction.fixedPointsSubMulAction F F_M hF_M)),
       (∃ B : FixedConjOrbit F A,
-        q = Quotient.mk _ ⟨⟨B.1, B.2.1⟩, Subtype.ext (map_eq_self_of_le_fixedSubgroup B.2.2)⟩) ↔
+        q = Quotient.mk _ ⟨⟨B.val, B.property.1⟩, Subtype.ext
+            (map_eq_self_of_le_fixedSubgroup B.property.2)⟩) ↔
       (∃ c : ↥(centralizer (A : Set G)),
         eOrbit q = MonoidHom.TwistedConjClasses.mk F_bar
-          (QuotientGroup.mk ⟨(c : G), centralizer_le_normalizer (A : Set G) c.2⟩)) := fun q ↦ by
-    induction q using Quotient.inductionOn' with
+          (QuotientGroup.mk ⟨(c : G), centralizer_le_normalizer (A : Set G) c.property⟩)) :=
+              fun q ↦ by
+    induction q using Quotient.inductionOn with
     | h m =>
       rcases m with ⟨⟨B, g, hBg⟩, hm⟩
       have hgm : g • ConjOrbit.self A = ⟨B, g, hBg⟩ := Subtype.ext hBg.symm
@@ -693,13 +700,13 @@ noncomputable def fixedConjOrbitQuotientEquivCentralizerTwistedClasses (F : G �
         have hrel := Quotient.exact hq
         rcases hrel with ⟨x, hx⟩
         have hBeq : B = B'.map (MulAut.conj (x : G)).toMonoidHom :=
-          (congrArg (fun z : ↥(MulAction.fixedPointsSubMulAction F F_M hF_M) ↦ z.1.1) hx).symm
+          (congrArg (fun z : ↥(MulAction.fixedPointsSubMulAction F F_M hF_M) ↦ z.val.val) hx).symm
         have hle : A.map (MulAut.conj g).toMonoidHom ≤ fixedSubgroup F := by
           rw [← hBg, hBeq]
           intro y hy
           rcases Subgroup.mem_map.mp hy with ⟨b, hb, rfl⟩
-          exact (fixedSubgroup F).mul_mem ((fixedSubgroup F).mul_mem x.2 (hB'2 hb))
-            ((fixedSubgroup F).inv_mem x.2)
+          exact (fixedSubgroup F).mul_mem ((fixedSubgroup F).mul_mem x.property (hB'2 hb))
+            ((fixedSubgroup F).inv_mem x.property)
         exact ⟨⟨g⁻¹ * F g, (map_conj_le_fixedSubgroup_iff hA g).mp hle⟩, rfl⟩
       · rintro ⟨c, hc⟩
         rw [MonoidHom.TwistedConjClasses.mk_eq_mk_iff, MonoidHom.isTwistedConj_iff] at hc
@@ -708,9 +715,9 @@ noncomputable def fixedConjOrbitQuotientEquivCentralizerTwistedClasses (F : G �
         | H u =>
           have hcoset : (QuotientGroup.mk
               (u * ⟨g⁻¹ * F g, hgw⟩ * (F_N u)⁻¹) : ↥(normalizer (A : Set G)) ⧸ C₀) =
-              QuotientGroup.mk ⟨(c : G), centralizer_le_normalizer (A : Set G) c.2⟩ := by
+              QuotientGroup.mk ⟨(c : G), centralizer_le_normalizer (A : Set G) c.property⟩ := by
             simpa [F_bar, MonoidHom.twistedConj_def] using hqu
-          have hdiff : (⟨(c : G), centralizer_le_normalizer (A : Set G) c.2⟩ :
+          have hdiff : (⟨(c : G), centralizer_le_normalizer (A : Set G) c.property⟩ :
               ↥(normalizer (A : Set G)))⁻¹ * (u * ⟨g⁻¹ * F g, hgw⟩ * (F_N u)⁻¹) ∈ C₀ :=
             QuotientGroup.eq.mp hcoset.symm
           have hdiffC : (c : G)⁻¹ * ((u : G) * (g⁻¹ * F g) * (F (u : G))⁻¹) ∈
@@ -718,10 +725,10 @@ noncomputable def fixedConjOrbitQuotientEquivCentralizerTwistedClasses (F : G �
             have h1 := hC₀_le ⟨_, hdiff, rfl⟩
             simpa [F_N, Subgroup.coe_restrictEnd_apply] using h1
           have hprodC : (u : G) * (g⁻¹ * F g) * (F (u : G))⁻¹ ∈ centralizer (A : Set G) := by
-            have h1 := (centralizer (A : Set G)).mul_mem c.2 hdiffC
+            have h1 := (centralizer (A : Set G)).mul_mem c.property hdiffC
             simpa [mul_assoc] using h1
           have huFu : (u : G) * (F (u : G))⁻¹ ∈ centralizer (A : Set G) := by
-            have h1 := map_mul_inv_mem_centralizer_of_le_fixedSubgroup hA u.2
+            have h1 := map_mul_inv_mem_centralizer_of_le_fixedSubgroup hA u.property
             simpa [mul_inv_rev] using (centralizer (A : Set G)).inv_mem h1
           have huwg : (u : G) * (g⁻¹ * F g) * (u : G)⁻¹ ∈ centralizer (A : Set G) := by
             have h1 := (centralizer (A : Set G)).mul_mem hprodC
@@ -737,28 +744,30 @@ noncomputable def fixedConjOrbitQuotientEquivCentralizerTwistedClasses (F : G �
       { q : MulAction.orbitRel.Quotient ↥(fixedSubgroup F)
           ↥(MulAction.fixedPointsSubMulAction F F_M hF_M) //
         ∃ B : FixedConjOrbit F A,
-          q = Quotient.mk _ ⟨⟨B.1, B.2.1⟩, Subtype.ext (map_eq_self_of_le_fixedSubgroup B.2.2)⟩ } :=
+          q = Quotient.mk _ ⟨⟨B.val, B.property.1⟩, Subtype.ext
+              (map_eq_self_of_le_fixedSubgroup B.property.2)⟩ } :=
     Quotient.lift (s := MulAction.orbitRel ↥(fixedSubgroup F) (FixedConjOrbit F A))
-      (fun B ↦ ⟨Quotient.mk _ ⟨⟨B.1, B.2.1⟩, Subtype.ext (map_eq_self_of_le_fixedSubgroup B.2.2)⟩,
+      (fun B ↦ ⟨Quotient.mk _ ⟨⟨B.val, B.property.1⟩, Subtype.ext
+          (map_eq_self_of_le_fixedSubgroup B.property.2)⟩,
         B, rfl⟩)
       fun B₁ B₂ hrel ↦ by
         rcases hrel with ⟨x, hx⟩
         apply Subtype.ext
-        have hval : (x • (⟨⟨B₂.1, B₂.2.1⟩,
-            Subtype.ext (map_eq_self_of_le_fixedSubgroup B₂.2.2)⟩ :
-            ↥(MulAction.fixedPointsSubMulAction F F_M hF_M))).1.1 = B₁.1 :=
+        have hval : (x • (⟨⟨B₂.val, B₂.property.1⟩,
+            Subtype.ext (map_eq_self_of_le_fixedSubgroup B₂.property.2)⟩ :
+            ↥(MulAction.fixedPointsSubMulAction F F_M hF_M))).val.val = B₁.val :=
           congrArg Subtype.val hx
         exact Quotient.sound ⟨x, Subtype.ext (Subtype.ext hval)⟩
   have hincl_bij : Function.Bijective incl := by
     refine ⟨fun q₁ q₂ hq ↦ ?_, fun ⟨q, B, hB⟩ ↦ ⟨Quotient.mk _ B, Subtype.ext hB.symm⟩⟩
-    induction q₁ using Quotient.inductionOn' with
+    induction q₁ using Quotient.inductionOn with
     | h B₁ =>
-      induction q₂ using Quotient.inductionOn' with
+      induction q₂ using Quotient.inductionOn with
       | h B₂ =>
         have hrel := Quotient.exact (congrArg Subtype.val hq)
         rcases hrel with ⟨x, hx⟩
         exact Quotient.sound ⟨x, Subtype.ext
-          (congrArg (fun z : ↥(MulAction.fixedPointsSubMulAction F F_M hF_M) ↦ z.1.1) hx)⟩
+          (congrArg (fun z : ↥(MulAction.fixedPointsSubMulAction F F_M hF_M) ↦ z.val.val) hx)⟩
   (Equiv.ofBijective incl hincl_bij).trans
     (Equiv.subtypeEquiv eOrbit hmem_iff)
 
@@ -782,7 +791,7 @@ theorem coe_fixedConjOrbitQuotientEquivCentralizerTwistedClasses_mk (F : G →* 
     (g : G) (hg : A.map (MulAut.conj g : G →* G) ≤ fixedSubgroup F) :
     (fixedConjOrbitQuotientEquivCentralizerTwistedClasses F A hA hlang C₀ hC₀_le hC₀_F hlangC₀
       (Quotient.mk (MulAction.orbitRel ↥(fixedSubgroup F) (FixedConjOrbit F A))
-        ⟨A.map (MulAut.conj g : G →* G), ⟨g, rfl⟩, hg⟩)).1 =
+        ⟨A.map (MulAut.conj g : G →* G), ⟨g, rfl⟩, hg⟩)).val =
       MonoidHom.TwistedConjClasses.mk
         (QuotientGroup.descendEnd C₀
           ((normalizer (A : Set G)).restrictEnd F
@@ -794,9 +803,10 @@ theorem coe_fixedConjOrbitQuotientEquivCentralizerTwistedClasses_mk (F : G →* 
             ↥(normalizer (A : Set G)))) := by
   let hA_map : A.map F = A := map_eq_self_of_le_fixedSubgroup hA
   let F_M : ConjOrbit A → ConjOrbit A := fun B ↦
-    ⟨B.1.map F, by rcases B.2 with ⟨h, hh⟩; exact ⟨F h, by rw [hh, map_end_map_conj, hA_map]⟩⟩
+    ⟨B.val.map F, by rcases B.property with ⟨h, hh⟩; exact ⟨F h, by rw [hh, map_end_map_conj,
+        hA_map]⟩⟩
   have hF_M : ∀ (x : G) (B : ConjOrbit A), F_M (x • B) = F x • F_M B := fun x B ↦
-    Subtype.ext (map_end_map_conj F B.1 x)
+    Subtype.ext (map_end_map_conj F B.val x)
   have hm₀ : F_M (ConjOrbit.self A) = ConjOrbit.self A := Subtype.ext hA_map
   let hN : ∀ n ∈ normalizer (A : Set G), F n ∈ normalizer (A : Set G) :=
     fun _ hn ↦ mem_normalizer_map_of_map_eq hA_map hn
@@ -877,7 +887,7 @@ theorem normalizerCentralizerCocycle_perm_fin_three_witness :
   · refine DFunLike.ext _ _ fun n ↦ Subtype.ext ?_
     have hn_eq : (n : Equiv.Perm (Fin 3)) = 1 ∨ (n : Equiv.Perm (Fin 3)) = τ := by
       have hmem : (n : Equiv.Perm (Fin 3)) * τ * (n : Equiv.Perm (Fin 3))⁻¹ ∈ A :=
-        (mem_normalizer_iff.mp n.2 τ).mp (Subgroup.mem_zpowers τ)
+        (mem_normalizer_iff.mp n.property τ).mp (Subgroup.mem_zpowers τ)
       rcases Subgroup.mem_zpowers_iff.mp hmem with ⟨k, hk⟩
       have hpow := zpow_eq_one_or_self_of_sq_eq_one hτ2 k
       rw [hk] at hpow
@@ -891,7 +901,7 @@ theorem normalizerCentralizerCocycle_perm_fin_three_witness :
           have := congrArg (fun z ↦ z * (n : Equiv.Perm (Fin 3))) h2
           simpa [mul_assoc] using this
         have hcheck : ∀ σ : Equiv.Perm (Fin 3), σ * τ = τ * σ → σ = 1 ∨ σ = τ := by decide
-        exact hcheck n.1 hcomm
+        exact hcheck n.val hcomm
     rw [coe_normalizerCentralizerCocycle_apply,
       MulDistribMulAction.NonabelianOneCocycle.one_apply, Subgroup.coe_one]
     rcases hn_eq with h1 | h2

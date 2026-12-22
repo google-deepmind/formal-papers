@@ -58,6 +58,12 @@ under standard Lean axioms:
 - `ChanceConstrained.shortfallProb_hasLaw_beta_of_subsingleton`,
   `ChanceConstrained.not_shortfallProb_hasLaw_beta_of_dirac`,
   `ChanceConstrained.not_shortfallProb_hasLaw_beta_of_const`.
+
+## References
+
+* Sribalaji C. Anand, André M. H. Teixeira, *Risk-averse controller design against data
+  injection attacks on actuators for uncertain control systems*, arXiv:2203.00055 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,13 +260,13 @@ theorem empiricalTopSum_eq_sup'_powersetCard {N m : ℕ} (hmN : m ≤ N) (v : Fi
     Finset.powersetCard_nonempty.mpr (by simpa using hmN)
   refine le_antisymm ?_ ?_
   · obtain ⟨σ, hσ⟩ := TauCeti.exists_perm_decSort v
-    let F : Finset (Fin N) := Finset.univ.filter fun i : Fin N ↦ i.1 < m
+    let F : Finset (Fin N) := Finset.univ.filter fun i : Fin N ↦ i.val < m
     have hF_card : F.card = m := by
       have hbij : F = (Finset.univ : Finset (Fin m)).map (Fin.castLEOrderEmb hmN).toEmbedding := by
         ext i
         simp only [F, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
           RelEmbedding.coe_toEmbedding, Fin.castLEOrderEmb_apply]
-        exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+        exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
       rw [hbij, Finset.card_map, Finset.card_univ, Fintype.card_fin]
     let S : Finset (Fin N) := F.image σ
     have hS_mem : S ∈ (Finset.univ : Finset (Fin N)).powersetCard m := by

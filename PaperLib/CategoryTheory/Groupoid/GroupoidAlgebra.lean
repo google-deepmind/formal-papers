@@ -68,6 +68,8 @@ otherwise. When the identity set `𝒢.identities` is finite, the sum of basis e
   1998, Chapter 3, doi:10.1142/3645, ISBN 978-981-02-3316-7.
 * Fernando Abadie, *On partial actions and groupoids*, Proc. Amer. Math. Soc. 132 (2004),
   1037--1047, doi:10.1090/s0002-9939-03-07300-3.
+* Wesley G. Lautenschlaeger, Thaísa Tamusiunas, *Partial groupoid representations and a relation
+  with the Birget-Rhodes expansion*, arXiv:2304.00191 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -407,11 +409,11 @@ variable {G : Type u} {𝒢 : PartialGroupoid G} {R : Type v} [CommSemiring R]
 /-- When `𝒢.identities` is finite, the multiplicative unit of `GroupoidAlgebra R 𝒢` is the sum of
 the basis elements `[e]` over all identities `e ∈ 𝒢₀`. -/
 noncomputable instance instOne [Fintype 𝒢.identities] : One (GroupoidAlgebra R 𝒢) :=
-  ⟨∑ e : 𝒢.identities, of 𝒢 R e.1⟩
+  ⟨∑ e : 𝒢.identities, of 𝒢 R e.val⟩
 
 /-- Definitional formula for `1` as the sum of basis elements over `𝒢.identities`. -/
 lemma one_def [Fintype 𝒢.identities] :
-    (1 : GroupoidAlgebra R 𝒢) = ∑ e : 𝒢.identities, of 𝒢 R e.1 := rfl
+    (1 : GroupoidAlgebra R 𝒢) = ∑ e : 𝒢.identities, of 𝒢 R e.val := rfl
 
 private lemma one_mul_of [Fintype 𝒢.identities] (g : G) :
     (1 : GroupoidAlgebra R 𝒢) * of 𝒢 R g = of 𝒢 R g := by
@@ -421,7 +423,7 @@ private lemma one_mul_of [Fintype 𝒢.identities] (g : G) :
   · intro e _ hne
     apply of_mul_of_not_comp
     intro hc
-    exact hne (Subtype.ext (𝒢.ran_unique e.2 hc))
+    exact hne (Subtype.ext (𝒢.ran_unique e.property hc))
   · intro hnr
     exact False.elim (hnr (Finset.mem_univ _))
 
@@ -433,7 +435,7 @@ private lemma of_mul_one [Fintype 𝒢.identities] (g : G) :
   · intro e _ hne
     apply of_mul_of_not_comp
     intro hc
-    exact hne (Subtype.ext (𝒢.dom_unique e.2 hc))
+    exact hne (Subtype.ext (𝒢.dom_unique e.property hc))
   · intro hnd
     exact False.elim (hnd (Finset.mem_univ _))
 
@@ -541,7 +543,7 @@ uniquely to an `R`-algebra homomorphism `GroupoidAlgebra R 𝒢 →ₐ[R] A`. -/
     [Fintype 𝒢.identities] {A : Type w} [Semiring A] [Algebra R A] (f : G → A)
     (hmul_comp : ∀ ⦃g h : G⦄ (hgh : 𝒢.Comp g h), f g * f h = f (𝒢.mul g h hgh))
     (hmul_not_comp : ∀ ⦃g h : G⦄, ¬ 𝒢.Comp g h → f g * f h = 0)
-    (hone : ∑ e : 𝒢.identities, f e.1 = 1) :
+    (hone : ∑ e : 𝒢.identities, f e.val = 1) :
     GroupoidAlgebra R 𝒢 →ₐ[R] A where
   toFun a := a.coeff.sum fun g r ↦ r • f g
   map_one' := by
@@ -577,7 +579,7 @@ lemma lift_of (𝒢 : PartialGroupoid G) (R : Type v) [CommSemiring R] [Fintype 
     {A : Type w} [Semiring A] [Algebra R A] (f : G → A)
     (hmul_comp : ∀ ⦃g h : G⦄ (hgh : 𝒢.Comp g h), f g * f h = f (𝒢.mul g h hgh))
     (hmul_not_comp : ∀ ⦃g h : G⦄, ¬ 𝒢.Comp g h → f g * f h = 0)
-    (hone : ∑ e : 𝒢.identities, f e.1 = 1) (g : G) :
+    (hone : ∑ e : 𝒢.identities, f e.val = 1) (g : G) :
     lift 𝒢 R f hmul_comp hmul_not_comp hone (of 𝒢 R g) = f g := by
   simp [lift, of, Finsupp.sum_single_index]
 

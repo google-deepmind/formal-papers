@@ -17,6 +17,11 @@ and Weierstrass's three-term theta identity in `R⸨X⸩` and `K⸨X⸩` on top 
   `LaurentSeries.schroter_laurent`: Schröter's parity-splitting formula in `R⸨X⸩`.
 * `LaurentSeries.weierstrass_three_term_unit`, `LaurentSeries.weierstrass_three_term`:
   Weierstrass's three-term theta identity over commutative rings and fields.
+
+## References
+
+* Renrong Mao, Ernest X. W. Xia, *A proof of a conjecture of Mao on Beck's partition statistics
+  modulo 8*, arXiv:2307.09853 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

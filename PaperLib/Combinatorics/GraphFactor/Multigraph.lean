@@ -3,7 +3,7 @@ module
 public import PaperLib.Combinatorics.Graph.Biadjacency
 public import PaperLib.Combinatorics.GraphFactor.ParityFactor
 
-import TauCeti.Combinatorics.Graph.Matching.Regular
+import Mathlib.Combinatorics.Hall.Basic
 import TauCeti.Combinatorics.Graph.Orientation.Hakimi
 import TauCeti.Combinatorics.Graph.Orientation.Subgraph
 
@@ -23,14 +23,16 @@ vertex-deletion degree identities.
 ## Main declarations
 
 * `Graph.IsGFFactor`, `Graph.HasGFFactor`, `Graph.IsFFactor`, `Graph.HasFFactor`,
-  `Graph.IsKFactor`, `Graph.IsKFactorable`: guarded `ℕ∞`-degree spanning factor predicates on
-  `Graph α β`, finite-edge `Graph.degree` and loopless `Graph.incidenceCount` characterizations,
-  edge-restriction normal form (`Graph.hasGFFactor_iff_exists_restrict`), capacity and
-  spanning-supergraph monotonicity (`Graph.IsGFFactor.of_isSpanningSubgraph`,
-  `Graph.HasGFFactor.of_isSpanningSubgraph`), multigraph isomorphism invariance
-  (`Graph.Iso.isGFFactor_restrict_image_iff`, `Graph.Iso.isFFactor_restrict_image_iff`,
-  `Graph.Iso.isKFactor_restrict_image_iff`, `Graph.Iso.hasGFFactor_iff`,
-  `Graph.Iso.hasFFactor_iff`, `Graph.Iso.exists_isKFactor_iff`, `Graph.Iso.isKFactorable_iff`),
+  `Graph.IsKFactor`, `Graph.IsKFactorable`, `Graph.IsTwoFactor`, `Graph.IsTwoFactorization`:
+  guarded `ℕ∞`-degree spanning factor predicates on `Graph α β`, finite-edge `Graph.degree`
+  and loopless `Graph.incidenceCount` characterizations, edge-restriction normal form
+  (`Graph.hasGFFactor_iff_exists_restrict`), capacity and spanning-supergraph monotonicity
+  (`Graph.IsGFFactor.of_isSpanningSubgraph`, `Graph.HasGFFactor.of_isSpanningSubgraph`), multigraph
+  isomorphism invariance (`Graph.Iso.isGFFactor_restrict_image_iff`,
+  `Graph.Iso.isFFactor_restrict_image_iff`, `Graph.Iso.isKFactor_restrict_image_iff`,
+  `Graph.Iso.hasGFFactor_iff`, `Graph.Iso.hasFFactor_iff`, `Graph.Iso.exists_isKFactor_iff`,
+  `Graph.Iso.isKFactorable_iff`), loopless `2`-factor bridges
+  (`Graph.isKFactor_two_iff_isTwoFactor`, `Graph.isKFactorable_two_iff_exists_isTwoFactorization`),
   and bridges to `SimpleGraph.HasGFFactor` (`SimpleGraph.hasGFFactor_iff_ofSimpleGraph`,
   `SimpleGraph.hasGFFactor_iff_ofSimpleGraph_of_locallyFinite`).
 * `Graph.isKFactorable_two_of_degree_eq_two_mul`,
@@ -53,6 +55,11 @@ vertex-deletion degree identities.
   `Graph.IsBipartition.sum_degree_of_le_left_eq_ncard_edgeSet`,
   `Graph.IsBipartition.sum_degree_of_le_right_eq_ncard_edgeSet`,
   `Graph.IsBipartition.sum_degree_of_le_left_eq_sum_degree_right`).
+
+## References
+
+* Amin Bahmanian, *On Factors with Prescribed Degrees in Bipartite Graphs*, arXiv:2203.12470
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,26 +110,26 @@ variable {α : Type u} {β : Type v} {α' : Type u'} {β' : Type v'}
 vertex `v : V(G)` satisfies `(g v : ℕ∞) ≤ F.eDegree v.1 ∧ F.eDegree v.1 ≤ (f v : ℕ∞)` (counting
 nonloop incident edges once and loops twice, and guarding infinite vertex valencies via `ℕ∞`). -/
 def IsGFFactor (G : Graph α β) (g f : V(G) → ℕ) (F : Graph α β) : Prop :=
-  F ≤s G ∧ ∀ v : V(G), (g v : ℕ∞) ≤ F.eDegree v.1 ∧ F.eDegree v.1 ≤ (f v : ℕ∞)
+  F ≤s G ∧ ∀ v : V(G), (g v : ℕ∞) ≤ F.eDegree v.val ∧ F.eDegree v.val ≤ (f v : ℕ∞)
 
 /-- Unfolding characterization of `Graph.IsGFFactor`. -/
 theorem isGFFactor_def (G : Graph α β) (g f : V(G) → ℕ) (F : Graph α β) :
     G.IsGFFactor g f F =
-      (F ≤s G ∧ ∀ v : V(G), (g v : ℕ∞) ≤ F.eDegree v.1 ∧ F.eDegree v.1 ≤ (f v : ℕ∞)) := (rfl)
+      (F ≤s G ∧ ∀ v : V(G), (g v : ℕ∞) ≤ F.eDegree v.val ∧ F.eDegree v.val ≤ (f v : ℕ∞)) := (rfl)
 
 /-- Logical characterization of `Graph.IsGFFactor`. -/
 @[simp, grind =]
 theorem isGFFactor_iff {G : Graph α β} {g f : V(G) → ℕ} {F : Graph α β} :
     G.IsGFFactor g f F ↔
-      F ≤s G ∧ ∀ v : V(G), (g v : ℕ∞) ≤ F.eDegree v.1 ∧ F.eDegree v.1 ≤ (f v : ℕ∞) := Iff.rfl
+      F ≤s G ∧ ∀ v : V(G), (g v : ℕ∞) ≤ F.eDegree v.val ∧ F.eDegree v.val ≤ (f v : ℕ∞) := Iff.rfl
 
 /-- Natural-number `Graph.degree` characterization of `Graph.IsGFFactor` when `E(G)` is finite. -/
 theorem isGFFactor_iff_degree {G : Graph α β} [Finite E(G)] {g f : V(G) → ℕ} {F : Graph α β} :
-    G.IsGFFactor g f F ↔ F ≤s G ∧ ∀ v : V(G), g v ≤ F.degree v.1 ∧ F.degree v.1 ≤ f v := by
+    G.IsGFFactor g f F ↔ F ≤s G ∧ ∀ v : V(G), g v ≤ F.degree v.val ∧ F.degree v.val ≤ f v := by
   rw [isGFFactor_iff]
   refine and_congr_right fun hFG ↦ forall_congr' fun v ↦ ?_
-  have hfin : (F.incidenceSet v.1).Finite :=
-    (Set.toFinite E(G)).subset ((F.incidenceSet_subset_edgeSet v.1).trans hFG.le.edgeSet_mono)
+  have hfin : (F.incidenceSet v.val).Finite :=
+    (Set.toFinite E(G)).subset ((F.incidenceSet_subset_edgeSet v.val).trans hFG.le.edgeSet_mono)
   rw [← F.cast_degree_eq hfin, Nat.cast_le, Nat.cast_le]
 
 /-- Loopless `Graph.incidenceCount` characterization of `Graph.IsGFFactor` when `G` is loopless and
@@ -130,7 +137,7 @@ theorem isGFFactor_iff_degree {G : Graph α β} [Finite E(G)] {g f : V(G) → �
 theorem isGFFactor_iff_incidenceCount {G : Graph α β} [G.Loopless] [Finite E(G)]
     {g f : V(G) → ℕ} {F : Graph α β} :
     G.IsGFFactor g f F ↔
-      F ≤s G ∧ ∀ v : V(G), g v ≤ F.incidenceCount v.1 ∧ F.incidenceCount v.1 ≤ f v := by
+      F ≤s G ∧ ∀ v : V(G), g v ≤ F.incidenceCount v.val ∧ F.incidenceCount v.val ≤ f v := by
   rw [isGFFactor_iff_degree]
   refine and_congr_right fun hFG ↦ forall_congr' fun v ↦ ?_
   have : F.Loopless := Loopless.anti hFG.le
@@ -146,12 +153,12 @@ theorem IsGFFactor.le {G : Graph α β} {g f : V(G) → ℕ} {F : Graph α β}
 
 /-- Lower `Graph.degree` bound for a `(g, f)`-factor when `E(G)` is finite. -/
 theorem IsGFFactor.degree_ge {G : Graph α β} [Finite E(G)] {g f : V(G) → ℕ} {F : Graph α β}
-    (h : G.IsGFFactor g f F) (v : V(G)) : g v ≤ F.degree v.1 :=
+    (h : G.IsGFFactor g f F) (v : V(G)) : g v ≤ F.degree v.val :=
   ((isGFFactor_iff_degree.mp h).2 v).1
 
 /-- Upper `Graph.degree` bound for a `(g, f)`-factor when `E(G)` is finite. -/
 theorem IsGFFactor.degree_le {G : Graph α β} [Finite E(G)] {g f : V(G) → ℕ} {F : Graph α β}
-    (h : G.IsGFFactor g f F) (v : V(G)) : F.degree v.1 ≤ f v :=
+    (h : G.IsGFFactor g f F) (v : V(G)) : F.degree v.val ≤ f v :=
   ((isGFFactor_iff_degree.mp h).2 v).2
 
 /-- Existence of a `(g, f)`-factor forces `g v ≤ f v` at every actual vertex `v : V(G)`. -/
@@ -170,11 +177,11 @@ theorem IsGFFactor.mono_bounds {G : Graph α β} {g f g' f' : V(G) → ℕ} {F :
 spanning supergraph `G'` for the same vertex capacities. -/
 theorem IsGFFactor.of_isSpanningSubgraph {G G' F : Graph α β} {g' f' : V(G') → ℕ}
     (hGG' : G ≤s G')
-    (hF : G.IsGFFactor (fun v ↦ g' ⟨v.1, hGG'.vertexSet_eq ▸ v.2⟩)
-      (fun v ↦ f' ⟨v.1, hGG'.vertexSet_eq ▸ v.2⟩) F) :
+    (hF : G.IsGFFactor (fun v ↦ g' ⟨v.val, hGG'.vertexSet_eq ▸ v.property⟩)
+      (fun v ↦ f' ⟨v.val, hGG'.vertexSet_eq ▸ v.property⟩) F) :
     G'.IsGFFactor g' f' F :=
   ⟨⟨hF.1.le.trans hGG'.le, hF.1.vertexSet_eq.trans hGG'.vertexSet_eq⟩, fun w ↦ by
-    simpa only [Subtype.coe_eta] using hF.2 ⟨w.1, hGG'.vertexSet_eq.symm ▸ w.2⟩⟩
+    simpa only [Subtype.coe_eta] using hF.2 ⟨w.val, hGG'.vertexSet_eq.symm ▸ w.property⟩⟩
 
 /-- The edgeless spanning subgraph `Graph.noEdge V(G) β` is a `(0, 0)`-factor of `G`. -/
 theorem isGFFactor_noEdge_zero (G : Graph α β) :
@@ -215,8 +222,8 @@ theorem HasGFFactor.mono_bounds {G : Graph α β} {g f g' f' : V(G) → ℕ}
 /-- Existence of a `(g, f)`-factor is monotone along a spanning-subgraph inclusion `G ≤s G'`. -/
 theorem HasGFFactor.of_isSpanningSubgraph {G G' : Graph α β} {g' f' : V(G') → ℕ}
     (hGG' : G ≤s G')
-    (hG : G.HasGFFactor (fun v ↦ g' ⟨v.1, hGG'.vertexSet_eq ▸ v.2⟩)
-      (fun v ↦ f' ⟨v.1, hGG'.vertexSet_eq ▸ v.2⟩)) :
+    (hG : G.HasGFFactor (fun v ↦ g' ⟨v.val, hGG'.vertexSet_eq ▸ v.property⟩)
+      (fun v ↦ f' ⟨v.val, hGG'.vertexSet_eq ▸ v.property⟩)) :
     G'.HasGFFactor g' f' :=
   let ⟨F, hF⟩ := hG; ⟨F, hF.of_isSpanningSubgraph hGG'⟩
 
@@ -232,25 +239,26 @@ private def Iso.restrictIso {G : Graph α β} {H : Graph α' β'} (Φ : G.Iso H)
   vertexEquiv := Φ.vertexEquiv
   edgeEquiv :=
     { toFun e :=
-        ⟨Φ.edgeEquiv ⟨e.1, e.2.1⟩, (Φ.edgeEquiv ⟨e.1, e.2.1⟩).2, by
+        ⟨Φ.edgeEquiv ⟨e.val, e.property.1⟩, (Φ.edgeEquiv ⟨e.val, e.property.1⟩).property, by
           rw [Φ.mem_mapEdgeSet_iff]
-          simpa only [Equiv.symm_apply_apply] using e.2.2⟩
+          simpa only [Equiv.symm_apply_apply] using e.property.2⟩
       invFun e' :=
-        ⟨Φ.edgeEquiv.symm ⟨e'.1, e'.2.1⟩, (Φ.edgeEquiv.symm ⟨e'.1, e'.2.1⟩).2,
-          (Φ.mem_mapEdgeSet_iff E₀ ⟨e'.1, e'.2.1⟩).mp e'.2.2⟩
+        ⟨Φ.edgeEquiv.symm ⟨e'.val, e'.property.1⟩,
+            (Φ.edgeEquiv.symm ⟨e'.val, e'.property.1⟩).property,
+          (Φ.mem_mapEdgeSet_iff E₀ ⟨e'.val, e'.property.1⟩).mp e'.property.2⟩
       left_inv e := by ext; simp
       right_inv e' := by ext; simp }
   map_isLink_iff e x y := by
     simp only [restrict_isLink]
-    refine ⟨fun hl ↦ ⟨e.2.2, (Φ.map_isLink_iff ⟨e.1, e.2.1⟩ x y).mp hl.2⟩,
-      fun hl ↦ ⟨(Φ.mem_mapEdgeSet_iff E₀ (Φ.edgeEquiv ⟨e.1, e.2.1⟩)).mpr
+    refine ⟨fun hl ↦ ⟨e.property.2, (Φ.map_isLink_iff ⟨e.val, e.property.1⟩ x y).mp hl.2⟩,
+      fun hl ↦ ⟨(Φ.mem_mapEdgeSet_iff E₀ (Φ.edgeEquiv ⟨e.val, e.property.1⟩)).mpr
         (by simpa only [Equiv.symm_apply_apply] using hl.1),
-        (Φ.map_isLink_iff ⟨e.1, e.2.1⟩ x y).mpr hl.2⟩⟩
+        (Φ.map_isLink_iff ⟨e.val, e.property.1⟩ x y).mpr hl.2⟩⟩
 
 /-- Transporting an ambient edge subset `E₀ : Set β` along `Φ : G.Iso H` via `Φ.mapEdgeSet E₀`
 equals the image of `{e : E(G) | e.1 ∈ E₀}` under `Subtype.val ∘ Φ.edgeEquiv`. -/
 theorem Iso.mapEdgeSet_eq_image {G : Graph α β} {H : Graph α' β'} (Φ : G.Iso H) (E₀ : Set β) :
-    Φ.mapEdgeSet E₀ = Subtype.val '' (Φ.edgeEquiv '' {e : E(G) | e.1 ∈ E₀}) := by
+    Φ.mapEdgeSet E₀ = Subtype.val '' (Φ.edgeEquiv '' {e : E(G) | e.val ∈ E₀}) := by
   ext e'
   constructor
   · intro he'
@@ -259,7 +267,7 @@ theorem Iso.mapEdgeSet_eq_image {G : Graph α β} {H : Graph α' β'} (Φ : G.Is
       ⟨Φ.edgeEquiv.symm d, (Φ.mem_mapEdgeSet_iff E₀ d).mp he', rfl⟩,
       congrArg Subtype.val (Equiv.apply_symm_apply Φ.edgeEquiv d)⟩
   · rintro ⟨_, ⟨e, he, rfl⟩, rfl⟩
-    have he₀ : e.1 ∈ E₀ := he
+    have he₀ : e.val ∈ E₀ := he
     exact (Φ.mem_mapEdgeSet_iff E₀ (Φ.edgeEquiv e)).mpr
       (by simpa only [Equiv.symm_apply_apply] using he₀)
 
@@ -280,7 +288,7 @@ theorem Iso.isGFFactor_restrict_image_iff {G : Graph α β} {H : Graph α' β'} 
     {g f : V(G) → ℕ} {E₀ : Set β} :
     G.IsGFFactor g f (G.restrict E₀) ↔
       H.IsGFFactor (g ∘ Φ.symm.vertexEquiv) (f ∘ Φ.symm.vertexEquiv)
-        (H.restrict (Subtype.val '' (Φ.edgeEquiv '' {e : E(G) | e.1 ∈ E₀}))) := by
+        (H.restrict (Subtype.val '' (Φ.edgeEquiv '' {e : E(G) | e.val ∈ E₀}))) := by
   rw [← Φ.mapEdgeSet_eq_image]
   refine ⟨Φ.isGFFactor_restrict_mapEdgeSet_imp, fun h ↦ ?_⟩
   have h' := Φ.symm.isGFFactor_restrict_mapEdgeSet_imp h
@@ -325,14 +333,14 @@ theorem isFFactor_def (G : Graph α β) (f : V(G) → ℕ) (F : Graph α β) :
 /-- Logical characterization of `Graph.IsFFactor` via extended vertex valency. -/
 @[simp, grind =]
 theorem isFFactor_iff {G : Graph α β} {f : V(G) → ℕ} {F : Graph α β} :
-    G.IsFFactor f F ↔ F ≤s G ∧ ∀ v : V(G), F.eDegree v.1 = (f v : ℕ∞) := by
+    G.IsFFactor f F ↔ F ≤s G ∧ ∀ v : V(G), F.eDegree v.val = (f v : ℕ∞) := by
   rw [isFFactor_def, isGFFactor_iff]
   refine and_congr_right fun _ ↦ forall_congr' fun v ↦ ?_
   exact ⟨fun ⟨h1, h2⟩ ↦ le_antisymm h2 h1, fun h ↦ ⟨h.ge, h.le⟩⟩
 
 /-- Natural-number `Graph.degree` characterization of `Graph.IsFFactor` when `E(G)` is finite. -/
 theorem isFFactor_iff_degree {G : Graph α β} [Finite E(G)] {f : V(G) → ℕ} {F : Graph α β} :
-    G.IsFFactor f F ↔ F ≤s G ∧ ∀ v : V(G), F.degree v.1 = f v := by
+    G.IsFFactor f F ↔ F ≤s G ∧ ∀ v : V(G), F.degree v.val = f v := by
   rw [isFFactor_def, isGFFactor_iff_degree]
   refine and_congr_right fun _ ↦ forall_congr' fun v ↦ ?_
   exact ⟨fun ⟨h1, h2⟩ ↦ le_antisymm h2 h1, fun h ↦ ⟨h.ge, h.le⟩⟩
@@ -343,7 +351,7 @@ theorem Iso.isFFactor_restrict_image_iff {G : Graph α β} {H : Graph α' β'} (
     {f : V(G) → ℕ} {E₀ : Set β} :
     G.IsFFactor f (G.restrict E₀) ↔
       H.IsFFactor (f ∘ Φ.symm.vertexEquiv)
-        (H.restrict (Subtype.val '' (Φ.edgeEquiv '' {e : E(G) | e.1 ∈ E₀}))) :=
+        (H.restrict (Subtype.val '' (Φ.edgeEquiv '' {e : E(G) | e.val ∈ E₀}))) :=
   Φ.isGFFactor_restrict_image_iff
 
 /-- A multigraph `G` **has an `f`-factor** if `G.HasGFFactor f f`. -/
@@ -375,12 +383,12 @@ theorem isKFactor_def (G : Graph α β) (k : ℕ) (F : Graph α β) :
 /-- Logical characterization of `Graph.IsKFactor` via extended vertex valency. -/
 @[simp, grind =]
 theorem isKFactor_iff {G : Graph α β} {k : ℕ} {F : Graph α β} :
-    G.IsKFactor k F ↔ F ≤s G ∧ ∀ v : V(G), F.eDegree v.1 = (k : ℕ∞) := by
+    G.IsKFactor k F ↔ F ≤s G ∧ ∀ v : V(G), F.eDegree v.val = (k : ℕ∞) := by
   rw [isKFactor_def, isFFactor_iff]
 
 /-- Natural-number `Graph.degree` characterization of `Graph.IsKFactor` when `E(G)` is finite. -/
 theorem isKFactor_iff_degree {G : Graph α β} [Finite E(G)] {k : ℕ} {F : Graph α β} :
-    G.IsKFactor k F ↔ F ≤s G ∧ ∀ v : V(G), F.degree v.1 = k := by
+    G.IsKFactor k F ↔ F ≤s G ∧ ∀ v : V(G), F.degree v.val = k := by
   rw [isKFactor_def, isFFactor_iff_degree]
 
 /-- Multigraph isomorphisms preserve and reflect `k`-factors on edge restrictions via the edge-set
@@ -388,7 +396,7 @@ image `Subtype.val '' (Φ.edgeEquiv '' {e : E(G) | e.1 ∈ E₀})`. -/
 theorem Iso.isKFactor_restrict_image_iff {G : Graph α β} {H : Graph α' β'} (Φ : G.Iso H)
     {k : ℕ} {E₀ : Set β} :
     G.IsKFactor k (G.restrict E₀) ↔
-      H.IsKFactor k (H.restrict (Subtype.val '' (Φ.edgeEquiv '' {e : E(G) | e.1 ∈ E₀}))) :=
+      H.IsKFactor k (H.restrict (Subtype.val '' (Φ.edgeEquiv '' {e : E(G) | e.val ∈ E₀}))) :=
   Φ.isFFactor_restrict_image_iff (f := fun _ ↦ k)
 
 /-- Multigraph isomorphisms preserve and reflect existence of a `k`-factor. -/
@@ -431,7 +439,7 @@ private theorem Iso.isKFactorable_imp {G : Graph α β} {H : Graph α' β'} (Φ 
     rw [mem_iUnion]
     refine ⟨fun ⟨i, hi⟩ ↦ Φ.mapEdgeSet_subset_edgeSet (E i) hi, fun he' ↦ ?_⟩
     have hmem : (Φ.edgeEquiv.symm ⟨e', he'⟩ : β) ∈ ⋃ i, E i := by
-      rw [hunion]; exact (Φ.edgeEquiv.symm ⟨e', he'⟩).2
+      rw [hunion]; exact (Φ.edgeEquiv.symm ⟨e', he'⟩).property
     obtain ⟨i, hi⟩ := mem_iUnion.mp hmem
     exact ⟨i, (Φ.mem_mapEdgeSet_iff (E i) ⟨e', he'⟩).mpr hi⟩
   · dsimp only
@@ -443,6 +451,48 @@ theorem Iso.isKFactorable_iff {G : Graph α β} {H : Graph α' β'} (Φ : G.Iso 
     G.IsKFactorable m k ↔ H.IsKFactorable m k :=
   ⟨Φ.isKFactorable_imp, Φ.symm.isKFactorable_imp⟩
 
+/-- A spanning subgraph `H` of a multigraph `G` is a **`2`-factor** of `G` when `H ≤s G` and
+every actual vertex has degree `2` in `H` (measured by `Graph.IsRegularOfDegree`). -/
+def IsTwoFactor (G H : Graph α β) : Prop :=
+  H ≤s G ∧ H.IsRegularOfDegree 2
+
+/-- Definitional expansion of `Graph.IsTwoFactor`. -/
+theorem isTwoFactor_def (G H : Graph α β) :
+    G.IsTwoFactor H = (H ≤s G ∧ H.IsRegularOfDegree 2) := (rfl)
+
+/-- Characterization of `Graph.IsTwoFactor`. -/
+@[simp, grind =]
+theorem isTwoFactor_iff {G H : Graph α β} :
+    G.IsTwoFactor H ↔ H ≤s G ∧ H.IsRegularOfDegree 2 := Iff.rfl
+
+/-- On a loopless multigraph `G`, `G.IsKFactor 2 H` coincides with `G.IsTwoFactor H`. -/
+theorem isKFactor_two_iff_isTwoFactor {G H : Graph α β} [G.Loopless] :
+    G.IsKFactor 2 H ↔ G.IsTwoFactor H := by
+  rw [isKFactor_iff, isTwoFactor_iff]
+  refine and_congr_right fun hspan ↦ ?_
+  have : H.Loopless := Loopless.anti hspan.le
+  rw [isRegularOfDegree_def, hspan.vertexSet_eq, Subtype.forall]
+  simp only [Nat.cast_ofNat, H.eDegree_eq_encard_incidenceSet]
+
+/-- A family `F : ι → Graph α β` is a **`2`-factorization** of `G` when each `F i` is a
+`2`-factor of `G`, distinct members have disjoint edge sets, and their edge sets cover `E(G)`. -/
+def IsTwoFactorization (G : Graph α β) {ι : Type*} (F : ι → Graph α β) : Prop :=
+  (∀ i, G.IsTwoFactor (F i)) ∧ Pairwise (Disjoint on (fun i ↦ E(F i))) ∧
+    ⋃ i, E(F i) = E(G)
+
+/-- Definitional expansion of `Graph.IsTwoFactorization`. -/
+theorem isTwoFactorization_def (G : Graph α β) {ι : Type*} (F : ι → Graph α β) :
+    G.IsTwoFactorization F =
+      ((∀ i, G.IsTwoFactor (F i)) ∧ Pairwise (Disjoint on (fun i ↦ E(F i))) ∧
+        ⋃ i, E(F i) = E(G)) := (rfl)
+
+/-- Characterization of `Graph.IsTwoFactorization`. -/
+@[grind =]
+theorem isTwoFactorization_iff {G : Graph α β} {ι : Type*} {F : ι → Graph α β} :
+    G.IsTwoFactorization F ↔
+      (∀ i, G.IsTwoFactor (F i)) ∧ Pairwise (Disjoint on (fun i ↦ E(F i))) ∧
+        ⋃ i, E(F i) = E(G) := Iff.rfl
+
 end Factors
 
 /-! ### Petersen's $2$-Factorability Theorem on Finite Multigraphs -/
@@ -453,10 +503,10 @@ variable {α : Type u} {β : Type v}
 
 /-- Every actual vertex of a finite-edge `(m, k)`-factorable multigraph has degree `m * k`. -/
 theorem IsKFactorable.degree_eq {G : Graph α β} [Finite E(G)] {m k : ℕ}
-    (h : G.IsKFactorable m k) (v : V(G)) : G.degree v.1 = m * k := by
+    (h : G.IsKFactorable m k) (v : V(G)) : G.degree v.val = m * k := by
   obtain ⟨E, _, hdisj, hunion, hfac⟩ := h
-  have hinc : G.incidenceSet v.1 =
-      ⋃ i ∈ (Finset.univ : Finset (Fin m)), (G.restrict (E i)).incidenceSet v.1 := by
+  have hinc : G.incidenceSet v.val =
+      ⋃ i ∈ (Finset.univ : Finset (Fin m)), (G.restrict (E i)).incidenceSet v.val := by
     ext e
     constructor
     · intro he
@@ -465,8 +515,8 @@ theorem IsKFactorable.degree_eq {G : Graph α β} [Finite E(G)] {m k : ℕ}
     · intro he
       obtain ⟨i, -, hi⟩ := mem_iUnion₂.mp he
       exact (restrict_inc.mp hi).1
-  have hloop : G.loopSet v.1 =
-      ⋃ i ∈ (Finset.univ : Finset (Fin m)), (G.restrict (E i)).loopSet v.1 := by
+  have hloop : G.loopSet v.val =
+      ⋃ i ∈ (Finset.univ : Finset (Fin m)), (G.restrict (E i)).loopSet v.val := by
     ext e
     constructor
     · intro he
@@ -476,64 +526,107 @@ theorem IsKFactorable.degree_eq {G : Graph α β} [Finite E(G)] {m k : ℕ}
       obtain ⟨i, -, hi⟩ := mem_iUnion₂.mp he
       exact (restrict_isLoopAt.mp hi).1
   have hd_inc : ((Finset.univ : Finset (Fin m)) : Set (Fin m)).PairwiseDisjoint
-      fun i ↦ (G.restrict (E i)).incidenceSet v.1 :=
+      fun i ↦ (G.restrict (E i)).incidenceSet v.val :=
     fun i _ j _ hij ↦ Set.disjoint_left.mpr fun e hi hj ↦
       Set.disjoint_left.mp (hdisj hij) ((restrict_inc.mp hi).2) ((restrict_inc.mp hj).2)
   have hd_loop : ((Finset.univ : Finset (Fin m)) : Set (Fin m)).PairwiseDisjoint
-      fun i ↦ (G.restrict (E i)).loopSet v.1 :=
+      fun i ↦ (G.restrict (E i)).loopSet v.val :=
     fun i _ j _ hij ↦ Set.disjoint_left.mpr fun e hi hj ↦
       Set.disjoint_left.mp (hdisj hij) ((restrict_isLoopAt.mp hi).2) ((restrict_isLoopAt.mp hj).2)
-  have hfin_i (i : Fin m) : ((G.restrict (E i)).incidenceSet v.1).Finite :=
-    (G.finite_incidenceSet v.1).subset fun _ he ↦ (restrict_inc.mp he).1
-  have hloop_i (i : Fin m) : ((G.restrict (E i)).loopSet v.1).Finite :=
-    (hfin_i i).subset ((G.restrict (E i)).loopSet_subset_incidenceSet v.1)
-  rw [G.degree_eq_ncard_add_ncard_of_finite v.1, hinc, hloop,
+  have hfin_i (i : Fin m) : ((G.restrict (E i)).incidenceSet v.val).Finite :=
+    (G.finite_incidenceSet v.val).subset fun _ he ↦ (restrict_inc.mp he).1
+  have hloop_i (i : Fin m) : ((G.restrict (E i)).loopSet v.val).Finite :=
+    (hfin_i i).subset ((G.restrict (E i)).loopSet_subset_incidenceSet v.val)
+  rw [G.degree_eq_ncard_add_ncard_of_finite v.val, hinc, hloop,
     ncard_biUnion_finset _ _ hd_inc (fun i _ ↦ hfin_i i),
     ncard_biUnion_finset _ _ hd_loop (fun i _ ↦ hloop_i i), ← Finset.sum_add_distrib]
   have hsum : ∀ i ∈ (Finset.univ : Finset (Fin m)),
-      ((G.restrict (E i)).incidenceSet v.1).ncard +
-        ((G.restrict (E i)).loopSet v.1).ncard = k := by
+      ((G.restrict (E i)).incidenceSet v.val).ncard +
+        ((G.restrict (E i)).loopSet v.val).ncard = k := by
     intro i _
     rw [← (G.restrict (E i)).degree_eq_ncard_add_ncard (hfin_i i)]
     exact (isKFactor_iff_degree.mp (hfac i)).2 v
   rw [Finset.sum_congr rfl hsum, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
 
-/-- The split bipartite multigraph on `V(G) × Bool` associated to an orientation `o` of `G`,
-directing each actual edge `e : E(G)` between `(o.tail e, false)` and `(o.head e, true)`. -/
-private def splitBipartiteGraph {G : Graph α β} (o : G.Orientation) :
-    Graph (V(G) × Bool) E(G) where
-  vertexSet := Set.univ
-  edgeSet := Set.univ
-  IsLink e u w :=
-    (u = (o.tail e, false) ∧ w = (o.head e, true)) ∨
-      (u = (o.head e, true) ∧ w = (o.tail e, false))
-  isLink_symm _ _ := ⟨fun _ _ h ↦ h.symm.imp And.symm And.symm⟩
-  eq_or_eq_of_isLink_of_isLink _ _ _ _ _ h₁ h₂ := by
-    rcases h₁ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases h₂ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact .inl rfl
-    · exact .inr rfl
-    · exact .inr rfl
-    · exact .inl rfl
-  edge_mem_iff_exists_isLink e :=
-    ⟨fun _ ↦ ⟨(o.tail e, false), (o.head e, true), .inl ⟨rfl, rfl⟩⟩, fun _ ↦ Set.mem_univ e⟩
-  left_mem_of_isLink _ _ _ _ := Set.mem_univ _
-
-private theorem splitBipartiteGraph_inc_false {G : Graph α β} (o : G.Orientation)
-    (e : E(G)) (v : V(G)) :
-    (splitBipartiteGraph o).Inc e (v, false) ↔ o.tail e = v := by
-  simp only [Inc, splitBipartiteGraph, Prod.mk.injEq, and_true, reduceCtorEq, and_false,
-    false_and, or_false]
-  exact ⟨fun ⟨_, hv, _⟩ ↦ hv.symm, fun hv ↦ ⟨(o.head e, true), hv.symm, rfl⟩⟩
-
-private theorem splitBipartiteGraph_inc_true {G : Graph α β} (o : G.Orientation)
-    (e : E(G)) (v : V(G)) :
-    (splitBipartiteGraph o).Inc e (v, true) ↔ o.head e = v := by
-  simp only [Inc, splitBipartiteGraph, Prod.mk.injEq, and_true, reduceCtorEq, and_false,
-    false_and, false_or]
-  exact ⟨fun ⟨_, hv, _⟩ ↦ hv.symm, fun hv ↦ ⟨(o.tail e, false), hv.symm, rfl⟩⟩
+private theorem exists_balanced_partition {V E : Type*} [Finite V] [DecidableEq V]
+    [DecidableEq E] (tail head : E → V) :
+    ∀ {k : ℕ} (S : Finset E),
+      (∀ v, (S.filter fun e ↦ tail e = v).card = k) →
+      (∀ v, (S.filter fun e ↦ head e = v).card = k) →
+      ∃ M : Fin k → Finset E,
+        (∀ i, M i ⊆ S) ∧ Pairwise (Disjoint on M) ∧ (Finset.univ.biUnion M = S) ∧
+          (∀ i v, ((M i).filter fun e ↦ tail e = v).card = 1) ∧
+          (∀ i v, ((M i).filter fun e ↦ head e = v).card = 1)
+  | 0, S, htail, _ => by
+    have hS : S = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun e he ↦
+      (Finset.eq_empty_iff_forall_notMem.mp (Finset.card_eq_zero.mp (htail (tail e)))) e
+        (Finset.mem_filter.mpr ⟨he, rfl⟩)
+    exact ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, by simp [hS],
+      fun i ↦ i.elim0, fun i ↦ i.elim0⟩
+  | k + 1, S, htail, hhead => by
+    have : Fintype V := Fintype.ofFinite V
+    let t : V → Finset V := fun u ↦ (S.filter fun e ↦ tail e = u).image head
+    have hhall : ∀ A : Finset V, A.card ≤ (A.biUnion t).card := fun A ↦ by
+      have hfib (g : E → V) (hg : ∀ v, (S.filter fun e ↦ g e = v).card = k + 1) (B : Finset V) :
+          (S.filter fun e ↦ g e ∈ B).card = B.card * (k + 1) := by
+        have hEq : S.filter (fun e ↦ g e ∈ B) = B.biUnion fun v ↦ S.filter fun e ↦ g e = v := by
+          ext e; simp [and_comm]
+        rw [hEq, Finset.card_biUnion fun u _ v _ huv ↦ Finset.disjoint_left.mpr fun e hu hv ↦
+          huv ((Finset.mem_filter.mp hu).2.symm.trans (Finset.mem_filter.mp hv).2)]
+        simp [hg]
+      have hsub : S.filter (fun e ↦ tail e ∈ A) ⊆ S.filter (fun e ↦ head e ∈ A.biUnion t) :=
+        fun e he ↦ let ⟨heS, hte⟩ := Finset.mem_filter.mp he; Finset.mem_filter.mpr ⟨heS,
+          Finset.mem_biUnion.mpr ⟨tail e, hte,
+            Finset.mem_image.mpr ⟨e, Finset.mem_filter.mpr ⟨heS, rfl⟩, rfl⟩⟩⟩
+      have hle := Finset.card_le_card hsub
+      rw [hfib tail htail A, hfib head hhead (A.biUnion t)] at hle
+      exact Nat.le_of_mul_le_mul_right hle (Nat.succ_pos k)
+    obtain ⟨f, hf_inj, hf_mem⟩ := (Finset.all_card_le_biUnion_card_iff_exists_injective t).mp hhall
+    have hf_bij : Function.Bijective f := Finite.injective_iff_bijective.mp hf_inj
+    have hpick : ∀ u, ∃ e ∈ S, tail e = u ∧ head e = f u := fun u ↦ by
+      obtain ⟨e, he, hfe⟩ := Finset.mem_image.mp (hf_mem u)
+      exact ⟨e, (Finset.mem_filter.mp he).1, (Finset.mem_filter.mp he).2, hfe⟩
+    choose ε hεS hεt hεh using hpick
+    let M₀ : Finset E := Finset.univ.image ε
+    have hM₀_sub : M₀ ⊆ S := fun e he ↦ by
+      obtain ⟨u, -, rfl⟩ := Finset.mem_image.mp he; exact hεS u
+    have hM₀_tail (v : V) : (M₀.filter fun e ↦ tail e = v).card = 1 := by
+      have hEq : M₀.filter (fun e ↦ tail e = v) = {ε v} := by
+        ext e; simp only [M₀, Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and,
+          Finset.mem_singleton]
+        exact ⟨fun ⟨⟨u, hu⟩, htu⟩ ↦ by rw [← hu, hεt u] at htu; rw [← hu, htu],
+          fun h ↦ ⟨⟨v, h.symm⟩, h ▸ hεt v⟩⟩
+      rw [hEq, Finset.card_singleton]
+    have hM₀_head (v : V) : (M₀.filter fun e ↦ head e = v).card = 1 := by
+      obtain ⟨u, rfl⟩ := hf_bij.2 v
+      have hEq : M₀.filter (fun e ↦ head e = f u) = {ε u} := by
+        ext e; simp only [M₀, Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and,
+          Finset.mem_singleton]
+        exact ⟨fun ⟨⟨u', hu'⟩, hhu⟩ ↦ by rw [← hu', hεh u'] at hhu; rw [← hu', hf_inj hhu],
+          fun h ↦ ⟨⟨u, h.symm⟩, h ▸ hεh u⟩⟩
+      rw [hEq, Finset.card_singleton]
+    have hrem (g : E → V) (hgS : ∀ v, (S.filter fun e ↦ g e = v).card = k + 1)
+        (hgM : ∀ v, (M₀.filter fun e ↦ g e = v).card = 1) (v : V) :
+        ((S \ M₀).filter fun e ↦ g e = v).card = k := by
+      have hEq : (S \ M₀).filter (fun e ↦ g e = v) =
+          (S.filter fun e ↦ g e = v) \ (M₀.filter fun e ↦ g e = v) := by
+        ext e; simp only [Finset.mem_filter, Finset.mem_sdiff]; tauto
+      rw [hEq, Finset.card_sdiff,
+        Finset.inter_eq_left.mpr (Finset.filter_subset_filter _ hM₀_sub), hgS v, hgM v]; omega
+    obtain ⟨M', hM'_sub, hM'_disj, hM'_union, hM'_tail, hM'_head⟩ :=
+      exists_balanced_partition tail head (S \ M₀) (hrem tail htail hM₀_tail)
+        (hrem head hhead hM₀_head)
+    refine ⟨Fin.cons M₀ M', Fin.cases hM₀_sub fun j ↦ (hM'_sub j).trans Finset.sdiff_subset,
+      fun i j hij ↦ ?_, ?_, Fin.cases hM₀_tail hM'_tail, Fin.cases hM₀_head hM'_head⟩
+    · refine Fin.cases (Fin.cases (fun h ↦ absurd rfl h) (fun j' _ ↦
+        disjoint_sdiff_self_right.mono_right (hM'_sub j')) j) (fun i' ↦ Fin.cases
+        (fun _ ↦ (disjoint_sdiff_self_right.mono_right (hM'_sub i')).symm)
+        (fun j' h ↦ hM'_disj ((Fin.succ_injective _).ne_iff.mp h)) j) i hij
+    · rw [← Finset.union_sdiff_of_subset hM₀_sub, ← hM'_union]
+      ext e; simp [Fin.exists_fin_succ]
 
 private theorem exists_balanced_orientation {G : Graph α β} [Finite V(G)] [Fintype E(G)] {k : ℕ}
-    (hdeg : ∀ v : V(G), G.degree v.1 = 2 * k) :
+    (hdeg : ∀ v : V(G), G.degree v.val = 2 * k) :
     ∃ o : G.Orientation, (∀ v : V(G), o.indegree v = k) ∧ (∀ v : V(G), o.outdegree v = k) := by
   classical
   have : Fintype V(G) := Fintype.ofFinite V(G)
@@ -547,7 +640,7 @@ private theorem exists_balanced_orientation {G : Graph α β} [Finite V(G)] [Fin
     have hS₀ : (S₀ : Set α) ⊆ V(G) := by
       rintro x hx
       obtain ⟨v, -, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hx)
-      exact v.2
+      exact v.property
     have hsub : S₀.subtype (· ∈ V(G)) = S := by
       ext v
       simp only [Finset.mem_subtype, S₀, Finset.mem_map, Function.Embedding.coeFn_mk,
@@ -571,113 +664,87 @@ private theorem exists_balanced_orientation {G : Graph α β} [Finite V(G)] [Fin
 edges) in which every actual vertex has degree `2 * k` is `(k, 2)`-factorable into `k` pairwise
 edge-disjoint `2`-factors. -/
 theorem isKFactorable_two_of_degree_eq_two_mul {G : Graph α β} [Finite V(G)] [Finite E(G)] {k : ℕ}
-    (hdeg : ∀ v : V(G), G.degree v.1 = 2 * k) : G.IsKFactorable k 2 := by
+    (hdeg : ∀ v : V(G), G.degree v.val = 2 * k) : G.IsKFactorable k 2 := by
   classical
   have : Fintype V(G) := Fintype.ofFinite V(G)
   have : Fintype E(G) := Fintype.ofFinite E(G)
   obtain ⟨o, hindeg, houtdeg⟩ := exists_balanced_orientation hdeg
-  let B := splitBipartiteGraph o
-  have : Fintype V(B) := Fintype.ofFinite V(B)
-  have : Finite E(B) := inferInstanceAs (Finite (Set.univ : Set E(G)))
-  let L : Finset V(B) := Finset.univ.filter fun u ↦ u.1.2 = false
-  let R : Finset V(B) := Finset.univ.filter fun u ↦ u.1.2 = true
-  have hLR : B.IsBipartition L R :=
-    { disjoint := Finset.disjoint_left.mpr fun u huL huR ↦ by
-        simp only [L, R, Finset.mem_filter, Finset.mem_univ, true_and] at huL huR
-        exact Bool.false_ne_true (huL.symm.trans huR)
-      mem_or_mem u := by
-        simp only [L, R, Finset.mem_filter, Finset.mem_univ, true_and]
-        exact (Bool.eq_false_or_eq_true u.1.2).symm
-      isLink {e u w} he := by
-        simp only [L, R, Finset.mem_filter, Finset.mem_univ, true_and]
-        rcases he with ⟨hu, hw⟩ | ⟨hu, hw⟩
-        · exact .inl ⟨congrArg Prod.snd hu, congrArg Prod.snd hw⟩
-        · exact .inr ⟨congrArg Prod.snd hu, congrArg Prod.snd hw⟩ }
-  have hBreg : B.IsRegularOfDegree k := by
-    rw [B.isRegularOfDegree_iff_incidenceCount_eq (fun u _ ↦ B.finite_incidenceSet u)]
-    rintro ⟨v, b⟩ _
-    rw [incidenceCount_def]
-    cases b with
-    | false =>
-      have hset : B.incidenceSet (v, false) =
-          ((Finset.univ.filter fun e : E(G) ↦ o.tail e = v) : Set E(G)) := by
-        ext e
-        simp only [B, mem_incidenceSet, splitBipartiteGraph_inc_false, Finset.mem_coe,
-          Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [hset, Set.ncard_coe_finset, ← o.outdegree_def v, houtdeg v]
-    | true =>
-      have hset : B.incidenceSet (v, true) =
-          ((Finset.univ.filter fun e : E(G) ↦ o.head e = v) : Set E(G)) := by
-        ext e
-        simp only [B, mem_incidenceSet, splitBipartiteGraph_inc_true, Finset.mem_coe,
-          Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [hset, Set.ncard_coe_finset, ← o.indegree_def v, hindeg v]
-  obtain ⟨M, hM, hMdisj, hMunion⟩ := hLR.exists_perfectMatching_decomposition hBreg
-  let φ : E(B) → β := fun e ↦ e.1.1
-  have hφ_inj : Function.Injective φ := Subtype.val_injective.comp Subtype.val_injective
-  refine ⟨fun i ↦ φ '' M i, fun i _ ⟨e, _, he⟩ ↦ he ▸ e.1.2,
-    fun i j hij ↦ (Set.disjoint_image_iff hφ_inj).mpr (hMdisj hij), ?_, fun i ↦ ?_⟩
-  · rw [← Set.image_iUnion, hMunion]
-    ext b
-    exact ⟨fun ⟨e, _, he⟩ ↦ he ▸ e.1.2,
-      fun hb ↦ ⟨⟨⟨b, hb⟩, Set.mem_univ _⟩, Set.mem_univ _, rfl⟩⟩
+  obtain ⟨M, -, hMdisj, hMunion, hMtail, hMhead⟩ :=
+    exists_balanced_partition o.tail o.head (Finset.univ : Finset E(G))
+      (fun v ↦ by rw [← o.outdegree_def v]; exact houtdeg v)
+      (fun v ↦ by rw [← o.indegree_def v]; exact hindeg v)
+  refine ⟨fun i ↦ Subtype.val '' (M i : Set E(G)), fun i _ ⟨e, _, he⟩ ↦ he ▸ e.property,
+    fun i j hij ↦ (Set.disjoint_image_iff Subtype.val_injective).mpr
+      (Finset.disjoint_coe.mpr (hMdisj hij)), ?_, fun i ↦ ?_⟩
+  · ext b
+    simp only [mem_iUnion, mem_image, Finset.mem_coe]
+    refine ⟨fun ⟨_, e, _, he⟩ ↦ he ▸ e.property, fun hb ↦ ?_⟩
+    have hmem : (⟨b, hb⟩ : E(G)) ∈ Finset.univ.biUnion M := by rw [hMunion]; exact Finset.mem_univ _
+    obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.mp hmem
+    exact ⟨i, ⟨b, hb⟩, hi, rfl⟩
   · rw [isKFactor_iff_degree]
     refine ⟨⟨restrict_le, rfl⟩, fun v ↦ ?_⟩
-    let F_i := G.restrict (φ '' M i)
+    let F_i := G.restrict (Subtype.val '' (M i : Set E(G)))
     have hfinFi : E(F_i).Finite := (Set.toFinite E(G)).subset restrict_le.edgeSet_mono
     have : Fintype E(F_i) := hfinFi.fintype
-    let v' : V(F_i) := ⟨v.1, v.2⟩
+    let v' : V(F_i) := ⟨v.val, v.property⟩
     let o_i : F_i.Orientation := o.restrict restrict_le
-    have hdeg_split : o_i.indegree v' + o_i.outdegree v' = F_i.degree v.1 :=
+    have hdeg_split : o_i.indegree v' + o_i.outdegree v' = F_i.degree v.val :=
       o_i.indegree_add_outdegree_eq_degree v'
-    have hmem_iff (e : E(G)) : e.1 ∈ E(F_i) ↔ (⟨e, Set.mem_univ e⟩ : E(B)) ∈ M i := by
-      change e.1 ∈ E(G.restrict (φ '' M i)) ↔ _
+    have hmem_iff (e : E(G)) : e.val ∈ E(F_i) ↔ e ∈ M i := by
+      change e.val ∈ E(G.restrict (Subtype.val '' (M i : Set E(G)))) ↔ _
       rw [edgeSet_restrict, mem_inter_iff]
-      constructor
-      · rintro ⟨-, e', he', hφ⟩
-        have heq : e' = ⟨e, Set.mem_univ e⟩ := hφ_inj hφ
-        exact heq ▸ he'
-      · intro he
-        exact ⟨e.2, ⟨e, Set.mem_univ e⟩, he, rfl⟩
+      exact ⟨fun ⟨_, e', he', hval⟩ ↦ (Subtype.ext hval) ▸ he',
+        fun he ↦ ⟨e.property, e, he, rfl⟩⟩
     have hin_one : o_i.indegree v' = 1 := by
       rw [o.indegree_restrict restrict_le v']
-      obtain ⟨eB, ⟨heM, heInc⟩, huniq⟩ :=
-        (hM i).existsUnique_inc ⟨(v, true), Set.mem_univ _⟩
-      rw [Finset.card_eq_one]
-      refine ⟨eB.1, Finset.eq_singleton_iff_unique_mem.mpr ⟨?_, fun e he ↦ ?_⟩⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        exact ⟨(hmem_iff eB.1).mpr heM, (splitBipartiteGraph_inc_true o eB.1 v).mp heInc⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he
-        exact congrArg Subtype.val (huniq ⟨e, Set.mem_univ e⟩
-          ⟨(hmem_iff e).mp he.1, (splitBipartiteGraph_inc_true o e v).mpr he.2⟩)
+      have hfilt : (Finset.univ.filter fun e : E(G) ↦ e.val ∈ E(F_i) ∧ o.head e = v) =
+          (M i).filter fun e ↦ o.head e = v := by ext e; simp [hmem_iff]
+      rw [hfilt, hMhead i v]
     have hout_one : o_i.outdegree v' = 1 := by
       rw [← o_i.indegree_reverse, Orientation.reverse_restrict,
         o.reverse.indegree_restrict restrict_le v']
-      obtain ⟨eB, ⟨heM, heInc⟩, huniq⟩ :=
-        (hM i).existsUnique_inc ⟨(v, false), Set.mem_univ _⟩
-      rw [Finset.card_eq_one]
-      refine ⟨eB.1, Finset.eq_singleton_iff_unique_mem.mpr ⟨?_, fun e he ↦ ?_⟩⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Orientation.reverse_head]
-        exact ⟨(hmem_iff eB.1).mpr heM, (splitBipartiteGraph_inc_false o eB.1 v).mp heInc⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Orientation.reverse_head] at he
-        exact congrArg Subtype.val (huniq ⟨e, Set.mem_univ e⟩
-          ⟨(hmem_iff e).mp he.1, (splitBipartiteGraph_inc_false o e v).mpr he.2⟩)
-    change F_i.degree v.1 = 2
+      have hfilt : (Finset.univ.filter fun e : E(G) ↦ e.val ∈ E(F_i) ∧ o.reverse.head e = v) =
+          (M i).filter fun e ↦ o.tail e = v := by ext e; simp [hmem_iff]
+      rw [hfilt, hMtail i v]
+    change F_i.degree v.val = 2
     omega
 
 /-- A finite multigraph is `(k, 2)`-factorable if and only if every actual vertex has degree
 `2 * k`. -/
 theorem isKFactorable_two_iff_degree_eq_two_mul {G : Graph α β} [Finite V(G)] [Finite E(G)]
     {k : ℕ} :
-    G.IsKFactorable k 2 ↔ ∀ v : V(G), G.degree v.1 = 2 * k :=
+    G.IsKFactorable k 2 ↔ ∀ v : V(G), G.degree v.val = 2 * k :=
   ⟨fun h v ↦ by rw [h.degree_eq v, mul_comm], isKFactorable_two_of_degree_eq_two_mul⟩
 
 /-- Every finite `(2 * k)`-regular multigraph with `1 ≤ k` admits a `2`-factor. -/
 theorem exists_isKFactor_two_of_degree_eq_two_mul {G : Graph α β} [Finite V(G)] [Finite E(G)]
-    {k : ℕ} (hk : 1 ≤ k) (hdeg : ∀ v : V(G), G.degree v.1 = 2 * k) :
+    {k : ℕ} (hk : 1 ≤ k) (hdeg : ∀ v : V(G), G.degree v.val = 2 * k) :
     ∃ F : Graph α β, G.IsKFactor 2 F := by
   obtain ⟨E, -, -, -, hF⟩ := isKFactorable_two_of_degree_eq_two_mul hdeg
   exact ⟨G.restrict (E ⟨0, hk⟩), hF ⟨0, hk⟩⟩
+
+/-- On a loopless multigraph `G`, `(m, 2)`-factorability coincides with admitting a
+`Fin m`-indexed `2`-factorization. -/
+theorem isKFactorable_two_iff_exists_isTwoFactorization {G : Graph α β} [G.Loopless] {m : ℕ} :
+    G.IsKFactorable m 2 ↔ ∃ F : Fin m → Graph α β, G.IsTwoFactorization F := by
+  constructor
+  · rintro ⟨E, hsub, hdisj, hunion, hfac⟩
+    refine ⟨fun i ↦ G.restrict (E i), isTwoFactorization_iff.mpr ⟨?_, ?_, ?_⟩⟩
+    · exact fun i ↦ isKFactor_two_iff_isTwoFactor.mp (hfac i)
+    · intro i j hij
+      dsimp only [Function.onFun]
+      rw [edgeSet_restrict, inter_eq_right.mpr (hsub i),
+        edgeSet_restrict, inter_eq_right.mpr (hsub j)]
+      exact hdisj hij
+    · simp_rw [edgeSet_restrict, fun i ↦ inter_eq_right.mpr (hsub i)]
+      exact hunion
+  · rintro ⟨F, hF⟩
+    rw [isTwoFactorization_iff] at hF
+    refine ⟨fun i ↦ E(F i), fun i ↦ (hF.1 i).1.le.edgeSet_mono,
+      hF.2.1, hF.2.2, fun i ↦ ?_⟩
+    rw [eq_restrict_edgeSet_of_isSpanningSubgraph (hF.1 i).1]
+    exact isKFactor_two_iff_isTwoFactor.mpr (hF.1 i)
 
 end Petersen
 
@@ -818,9 +885,9 @@ private theorem betweenEdgeCount_coe_eq_sum_left {G : Graph α β} [Finite E(G)]
 containing `u`, `G.betweenEdgeCount {u} (Subtype.val '' B)` sums the edge multiplicities
 `G.edgeMultiplicity u b.1` over `b ∈ B`. -/
 theorem betweenEdgeCount_singleton_left_eq_sum_edgeMultiplicity {G : Graph α β} [Finite E(G)]
-    {u : α} {B : Finset V(G)} (hu : ∀ b ∈ B, u ≠ b.1) :
+    {u : α} {B : Finset V(G)} (hu : ∀ b ∈ B, u ≠ b.val) :
     G.betweenEdgeCount {u} (Subtype.val '' (B : Set V(G))) =
-      ∑ b ∈ B, G.edgeMultiplicity u b.1 := by
+      ∑ b ∈ B, G.edgeMultiplicity u b.val := by
   let T : Finset α := B.map ⟨Subtype.val, Subtype.val_injective⟩
   have hcoe : (T : Set α) = Subtype.val '' (B : Set V(G)) := Finset.coe_map _ B
   rw [← hcoe, betweenEdgeCount_coe_eq_sum_right]
@@ -833,19 +900,19 @@ theorem betweenEdgeCount_singleton_left_eq_sum_edgeMultiplicity {G : Graph α β
 /-- For `[Finite E(G)]`, a finite actual vertex set `A : Finset V(G)`, and a vertex `v : α` outside
 `A`, `G.betweenEdgeCount (Subtype.val '' A) {v}` sums `G.edgeMultiplicity a.1 v` over `a ∈ A`. -/
 theorem betweenEdgeCount_singleton_right_eq_sum_edgeMultiplicity {G : Graph α β} [Finite E(G)]
-    {A : Finset V(G)} {v : α} (hv : ∀ a ∈ A, a.1 ≠ v) :
+    {A : Finset V(G)} {v : α} (hv : ∀ a ∈ A, a.val ≠ v) :
     G.betweenEdgeCount (Subtype.val '' (A : Set V(G))) {v} =
-      ∑ a ∈ A, G.edgeMultiplicity a.1 v := by
+      ∑ a ∈ A, G.edgeMultiplicity a.val v := by
   rw [G.betweenEdgeCount_symm,
     G.betweenEdgeCount_singleton_left_eq_sum_edgeMultiplicity fun a ha ↦ (hv a ha).symm]
-  exact Finset.sum_congr rfl fun a _ ↦ G.edgeMultiplicity_symm v a.1
+  exact Finset.sum_congr rfl fun a _ ↦ G.edgeMultiplicity_symm v a.val
 
 /-- For disjoint finite actual vertex sets `A, B : Finset V(G)` in a finite-edge multigraph `G`,
 the cross-set edge count splits additively over `a ∈ A`. -/
 theorem betweenEdgeCount_eq_sum_left {G : Graph α β} [Finite E(G)] {A B : Finset V(G)}
     (hdisj : Disjoint A B) :
     G.betweenEdgeCount (Subtype.val '' (A : Set V(G))) (Subtype.val '' (B : Set V(G))) =
-      ∑ a ∈ A, G.betweenEdgeCount {a.1} (Subtype.val '' (B : Set V(G))) := by
+      ∑ a ∈ A, G.betweenEdgeCount {a.val} (Subtype.val '' (B : Set V(G))) := by
   let S : Finset α := A.map ⟨Subtype.val, Subtype.val_injective⟩
   have hcoe : (S : Set α) = Subtype.val '' (A : Set V(G)) := Finset.coe_map _ A
   rw [← hcoe, betweenEdgeCount_coe_eq_sum_left]
@@ -860,16 +927,16 @@ the cross-set edge count splits additively over `b ∈ B`. -/
 theorem betweenEdgeCount_eq_sum_right {G : Graph α β} [Finite E(G)] {A B : Finset V(G)}
     (hdisj : Disjoint A B) :
     G.betweenEdgeCount (Subtype.val '' (A : Set V(G))) (Subtype.val '' (B : Set V(G))) =
-      ∑ b ∈ B, G.betweenEdgeCount (Subtype.val '' (A : Set V(G))) {b.1} := by
+      ∑ b ∈ B, G.betweenEdgeCount (Subtype.val '' (A : Set V(G))) {b.val} := by
   rw [G.betweenEdgeCount_symm, G.betweenEdgeCount_eq_sum_left hdisj.symm]
-  exact Finset.sum_congr rfl fun b _ ↦ G.betweenEdgeCount_symm {b.1} _
+  exact Finset.sum_congr rfl fun b _ ↦ G.betweenEdgeCount_symm {b.val} _
 
 /-- For disjoint finite actual vertex sets `A, B : Finset V(G)` in a finite-edge multigraph `G`,
 the cross-set edge count equals the double sum of edge multiplicities across `A × B`. -/
 theorem betweenEdgeCount_eq_sum_sum_edgeMultiplicity {G : Graph α β} [Finite E(G)]
     {A B : Finset V(G)} (hdisj : Disjoint A B) :
     G.betweenEdgeCount (Subtype.val '' (A : Set V(G))) (Subtype.val '' (B : Set V(G))) =
-      ∑ a ∈ A, ∑ b ∈ B, G.edgeMultiplicity a.1 b.1 := by
+      ∑ a ∈ A, ∑ b ∈ B, G.edgeMultiplicity a.val b.val := by
   rw [G.betweenEdgeCount_eq_sum_left hdisj]
   refine Finset.sum_congr rfl fun a ha ↦
     G.betweenEdgeCount_singleton_left_eq_sum_edgeMultiplicity fun b hb h ↦
@@ -881,11 +948,11 @@ namespace IsBipartition
 of a left vertex `x ∈ X` equals `H.betweenEdgeCount {x.1} (Subtype.val '' Y)`. -/
 theorem degree_of_le_left_eq_betweenEdgeCount {G : Graph α β} [Finite E(G)] {X Y : Finset V(G)}
     (hXY : G.IsBipartition X Y) {H : Graph α β} (hHG : H ≤ G) {x : V(G)} (hx : x ∈ X) :
-    H.degree x.1 = H.betweenEdgeCount {x.1} (Subtype.val '' (Y : Set V(G))) := by
+    H.degree x.val = H.betweenEdgeCount {x.val} (Subtype.val '' (Y : Set V(G))) := by
   have : G.Loopless := hXY.loopless
   have : H.Loopless := Loopless.anti hHG
-  have hfinH : (H.incidenceSet x.1).Finite :=
-    (G.finite_incidenceSet x.1).subset fun _ he ↦ he.mono hHG
+  have hfinH : (H.incidenceSet x.val).Finite :=
+    (G.finite_incidenceSet x.val).subset fun _ he ↦ he.mono hHG
   rw [H.degree_eq_ncard_add_ncard hfinH, H.loopSet_eq_empty, ncard_empty, add_zero,
     betweenEdgeCount_def]
   refine congrArg Set.ncard ?_
@@ -893,14 +960,14 @@ theorem degree_of_le_left_eq_betweenEdgeCount {G : Graph α β} [Finite E(G)] {X
   simp only [mem_incidenceSet, Inc, mem_betweenEdgeSet_iff, mem_singleton_iff, exists_eq_left,
     mem_image, Finset.mem_coe]
   refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun ⟨w, _, hw⟩ ↦ ⟨w, hw⟩⟩
-  have hwG : G.IsLink e x.1 w := hw.mono hHG
+  have hwG : G.IsLink e x.val w := hw.mono hHG
   exact ⟨w, ⟨⟨w, hwG.right_mem⟩, hXY.mem_right_of_isLink hwG hx, rfl⟩, hw⟩
 
 /-- In any subgraph `H ≤ G` of a finite-edge multigraph `G` with bipartition `(X, Y)`, the degree
 of a right vertex `y ∈ Y` equals `H.betweenEdgeCount (Subtype.val '' X) {y.1}`. -/
 theorem degree_of_le_right_eq_betweenEdgeCount {G : Graph α β} [Finite E(G)] {X Y : Finset V(G)}
     (hXY : G.IsBipartition X Y) {H : Graph α β} (hHG : H ≤ G) {y : V(G)} (hy : y ∈ Y) :
-    H.degree y.1 = H.betweenEdgeCount (Subtype.val '' (X : Set V(G))) {y.1} := by
+    H.degree y.val = H.betweenEdgeCount (Subtype.val '' (X : Set V(G))) {y.val} := by
   rw [hXY.symm.degree_of_le_left_eq_betweenEdgeCount hHG hy, H.betweenEdgeCount_symm]
 
 /-- Splitting `Y` into `B ⊆ Y` and `Y \ B` decomposes `H.degree x.1` for `x ∈ X` and `H ≤ G` into
@@ -908,11 +975,11 @@ the sum of cross-set edge counts to `B` and to `Y \ B`. -/
 theorem degree_of_le_left_eq_add_betweenEdgeCount {G : Graph α β} [Finite E(G)] [DecidableEq V(G)]
     {X Y B : Finset V(G)} (hXY : G.IsBipartition X Y) {H : Graph α β} (hHG : H ≤ G) (hB : B ⊆ Y)
     {x : V(G)} (hx : x ∈ X) :
-    H.degree x.1 =
-      H.betweenEdgeCount {x.1} (Subtype.val '' (B : Set V(G))) +
-        H.betweenEdgeCount {x.1} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G))) := by
+    H.degree x.val =
+      H.betweenEdgeCount {x.val} (Subtype.val '' (B : Set V(G))) +
+        H.betweenEdgeCount {x.val} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G))) := by
   have : Finite E(H) := ((Set.toFinite E(G)).subset hHG.edgeSet_mono).to_subtype
-  have hne : ∀ y ∈ Y, x.1 ≠ y.1 :=
+  have hne : ∀ y ∈ Y, x.val ≠ y.val :=
     fun y hy h ↦ Finset.disjoint_left.mp hXY.disjoint hx (Subtype.ext h ▸ hy)
   let TB : Finset α := B.map ⟨Subtype.val, Subtype.val_injective⟩
   let TD : Finset α := (Y \ B).map ⟨Subtype.val, Subtype.val_injective⟩
@@ -939,22 +1006,22 @@ the sum of cross-set edge counts from `A` and from `X \ A`. -/
 theorem degree_of_le_right_eq_add_betweenEdgeCount {G : Graph α β} [Finite E(G)] [DecidableEq V(G)]
     {X Y A : Finset V(G)} (hXY : G.IsBipartition X Y) {H : Graph α β} (hHG : H ≤ G) (hA : A ⊆ X)
     {y : V(G)} (hy : y ∈ Y) :
-    H.degree y.1 =
-      H.betweenEdgeCount (Subtype.val '' (A : Set V(G))) {y.1} +
-        H.betweenEdgeCount (Subtype.val '' ((X \ A : Finset V(G)) : Set V(G))) {y.1} := by
-  rw [hXY.symm.degree_of_le_left_eq_add_betweenEdgeCount hHG hA hy, H.betweenEdgeCount_symm {y.1},
-    H.betweenEdgeCount_symm {y.1}]
+    H.degree y.val =
+      H.betweenEdgeCount (Subtype.val '' (A : Set V(G))) {y.val} +
+        H.betweenEdgeCount (Subtype.val '' ((X \ A : Finset V(G)) : Set V(G))) {y.val} := by
+  rw [hXY.symm.degree_of_le_left_eq_add_betweenEdgeCount hHG hA hy, H.betweenEdgeCount_symm {y.val},
+    H.betweenEdgeCount_symm {y.val}]
 
 /-- Deleting `B ⊆ Y` from a finite-edge multigraph `G` with bipartition `(X, Y)` leaves every left
 vertex `x ∈ X` with degree `G.betweenEdgeCount {x.1} (Subtype.val '' (Y \ B))`. -/
 theorem degree_deleteVerts_left_eq_betweenEdgeCount {G : Graph α β} [Finite E(G)]
     [DecidableEq V(G)] {X Y B : Finset V(G)} (hXY : G.IsBipartition X Y) (hB : B ⊆ Y)
     {x : V(G)} (hx : x ∈ X) :
-    (G.deleteVerts (Subtype.val '' (B : Set V(G)))).degree x.1 =
-      G.betweenEdgeCount {x.1} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G))) := by
+    (G.deleteVerts (Subtype.val '' (B : Set V(G)))).degree x.val =
+      G.betweenEdgeCount {x.val} (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G))) := by
   rw [hXY.degree_of_le_left_eq_betweenEdgeCount deleteVerts_le hx, betweenEdgeCount_def,
     betweenEdgeCount_def]
-  have hxB : x.1 ∉ Subtype.val '' (B : Set V(G)) := by
+  have hxB : x.val ∉ Subtype.val '' (B : Set V(G)) := by
     rintro ⟨b, hb, hbx⟩
     exact Finset.disjoint_left.mp hXY.disjoint hx (Subtype.ext hbx.symm ▸ hB hb)
   refine congrArg Set.ncard ?_
@@ -963,9 +1030,9 @@ theorem degree_deleteVerts_left_eq_betweenEdgeCount {G : Graph α β} [Finite E(
     mem_image, Finset.mem_coe, Finset.mem_sdiff]
   constructor
   · rintro ⟨w, ⟨y, hy, rfl⟩, hl, -, hyB⟩
-    exact ⟨y.1, ⟨y, ⟨hy, fun hb ↦ hyB ⟨y, hb, rfl⟩⟩, rfl⟩, hl⟩
+    exact ⟨y.val, ⟨y, ⟨hy, fun hb ↦ hyB ⟨y, hb, rfl⟩⟩, rfl⟩, hl⟩
   · rintro ⟨w, ⟨y, ⟨hyY, hyB⟩, rfl⟩, hl⟩
-    refine ⟨y.1, ⟨y, hyY, rfl⟩, hl, hxB, ?_⟩
+    refine ⟨y.val, ⟨y, hyY, rfl⟩, hl, hxB, ?_⟩
     rintro ⟨b, hb, hby⟩
     exact hyB (Subtype.ext hby ▸ hb)
 
@@ -974,15 +1041,15 @@ vertex `y ∈ Y` with degree `G.betweenEdgeCount (Subtype.val '' (X \ A)) {y.1}`
 theorem degree_deleteVerts_right_eq_betweenEdgeCount {G : Graph α β} [Finite E(G)]
     [DecidableEq V(G)] {X Y A : Finset V(G)} (hXY : G.IsBipartition X Y) (hA : A ⊆ X)
     {y : V(G)} (hy : y ∈ Y) :
-    (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree y.1 =
-      G.betweenEdgeCount (Subtype.val '' ((X \ A : Finset V(G)) : Set V(G))) {y.1} := by
+    (G.deleteVerts (Subtype.val '' (A : Set V(G)))).degree y.val =
+      G.betweenEdgeCount (Subtype.val '' ((X \ A : Finset V(G)) : Set V(G))) {y.val} := by
   rw [hXY.symm.degree_deleteVerts_left_eq_betweenEdgeCount hA hy, G.betweenEdgeCount_symm]
 
 /-- In any subgraph `H ≤ G` of a finite-edge multigraph `G` with bipartition `(X, Y)`, the sum of
 degrees over the left part `X` equals `E(H).ncard`. -/
 theorem sum_degree_of_le_left_eq_ncard_edgeSet {G : Graph α β} [Finite E(G)] {X Y : Finset V(G)}
     (hXY : G.IsBipartition X Y) {H : Graph α β} (hHG : H ≤ G) :
-    ∑ x ∈ X, H.degree x.1 = E(H).ncard := by
+    ∑ x ∈ X, H.degree x.val = E(H).ncard := by
   have : Finite E(H) := ((Set.toFinite E(G)).subset hHG.edgeSet_mono).to_subtype
   let SX : Finset α := X.map ⟨Subtype.val, Subtype.val_injective⟩
   let SY : Finset α := Y.map ⟨Subtype.val, Subtype.val_injective⟩
@@ -1004,7 +1071,7 @@ theorem sum_degree_of_le_left_eq_ncard_edgeSet {G : Graph α β} [Finite E(G)] {
     · exact ⟨w, hcX.symm ▸ ⟨⟨w, huwG.right_mem⟩, hwX, rfl⟩,
         u, hcY.symm ▸ ⟨⟨u, huwG.left_mem⟩, huY, rfl⟩, huw.symm⟩
   calc
-    ∑ x ∈ X, H.degree x.1 = ∑ x ∈ X, H.betweenEdgeCount {x.1} (SY : Set α) :=
+    ∑ x ∈ X, H.degree x.val = ∑ x ∈ X, H.betweenEdgeCount {x.val} (SY : Set α) :=
       Finset.sum_congr rfl fun x hx ↦ by rw [hcY, hXY.degree_of_le_left_eq_betweenEdgeCount hHG hx]
     _ = ∑ s ∈ SX, H.betweenEdgeCount {s} (SY : Set α) :=
       (Finset.sum_map X ⟨Subtype.val, Subtype.val_injective⟩
@@ -1017,14 +1084,14 @@ theorem sum_degree_of_le_left_eq_ncard_edgeSet {G : Graph α β} [Finite E(G)] {
 degrees over the right part `Y` equals `E(H).ncard`. -/
 theorem sum_degree_of_le_right_eq_ncard_edgeSet {G : Graph α β} [Finite E(G)] {X Y : Finset V(G)}
     (hXY : G.IsBipartition X Y) {H : Graph α β} (hHG : H ≤ G) :
-    ∑ y ∈ Y, H.degree y.1 = E(H).ncard :=
+    ∑ y ∈ Y, H.degree y.val = E(H).ncard :=
   hXY.symm.sum_degree_of_le_left_eq_ncard_edgeSet hHG
 
 /-- In any subgraph `H ≤ G` of a finite-edge multigraph `G` with bipartition `(X, Y)`, the sum of
 degrees over `X` equals the sum of degrees over `Y`. -/
 theorem sum_degree_of_le_left_eq_sum_degree_right {G : Graph α β} [Finite E(G)] {X Y : Finset V(G)}
     (hXY : G.IsBipartition X Y) {H : Graph α β} (hHG : H ≤ G) :
-    ∑ x ∈ X, H.degree x.1 = ∑ y ∈ Y, H.degree y.1 :=
+    ∑ x ∈ X, H.degree x.val = ∑ y ∈ Y, H.degree y.val :=
   (hXY.sum_degree_of_le_left_eq_ncard_edgeSet hHG).trans
     (hXY.sum_degree_of_le_right_eq_ncard_edgeSet hHG).symm
 
@@ -1096,12 +1163,12 @@ private theorem degree_eq_card_filter {m n : ℕ} (G : Graph (Fin m) (Fin n))
 loopless, and decomposes into the parallel-edge `2`-factor `restrict {0, 1}` and the double-loop
 `2`-factor `restrict {2, 3}`. -/
 theorem isKFactorable_loopedBananaFour :
-    (∀ v : V(loopedBananaFour), loopedBananaFour.degree v.1 = 4) ∧
+    (∀ v : V(loopedBananaFour), loopedBananaFour.degree v.val = 4) ∧
       ¬ loopedBananaFour.Loopless ∧
       loopedBananaFour.IsKFactor 2 (loopedBananaFour.restrict {0, 1}) ∧
       loopedBananaFour.IsKFactor 2 (loopedBananaFour.restrict {2, 3}) ∧
       loopedBananaFour.IsKFactorable 2 2 := by
-  have hdeg : ∀ v : V(loopedBananaFour), loopedBananaFour.degree v.1 = 4 := by
+  have hdeg : ∀ v : V(loopedBananaFour), loopedBananaFour.degree v.val = 4 := by
     rintro ⟨v, hv⟩; dsimp only; clear hv
     rw [degree_eq_card_filter loopedBananaFour v]; revert v; decide
   have hF₁ : loopedBananaFour.IsKFactor 2 (loopedBananaFour.restrict {0, 1}) := by
@@ -1215,7 +1282,7 @@ theorem exists_hamiltonian_five_cycle_two_factorization_complete_fin5 :
 theorem isKFactorable_banana_bool_four :
     (Graph.banana false true (Set.univ : Set (Fin 4))).IsKFactorable 2 2 := by
   refine isKFactorable_two_of_degree_eq_two_mul fun v ↦ ?_
-  have hv := v.2
+  have hv := v.property
   simp only [vertexSet_banana, mem_insert_iff, mem_singleton_iff] at hv
   rcases hv with hv | hv <;> rw [hv]
   · rw [degree_banana_left Bool.false_ne_true Set.finite_univ]; simp
@@ -1292,7 +1359,7 @@ vertices, `6` edges) that admits **no** `2`-factor at all. -/
 theorem exists_three_regular_not_exists_isKFactor_two :
     ∃ G : Graph (Fin 4) (Fin 6),
       V(G) = Set.univ ∧ E(G) = Set.univ ∧
-        (∀ v : V(G), G.degree v.1 = 3) ∧ ¬ ∃ F : Graph (Fin 4) (Fin 6), G.IsKFactor 2 F := by
+        (∀ v : V(G), G.degree v.val = 3) ∧ ¬ ∃ F : Graph (Fin 4) (Fin 6), G.IsKFactor 2 F := by
   refine ⟨clawWithLoops, rfl, rfl, ?_, ?_⟩
   · rintro ⟨v, hv⟩; dsimp only; clear hv
     rw [degree_eq_card_filter clawWithLoops v]; revert v; decide
@@ -1351,14 +1418,14 @@ only if `Graph.ofSimpleGraph F` is a multigraph `(g, f)`-factor of `Graph.ofSimp
 theorem isGFFactor_iff_ofSimpleGraph_of_locallyFinite (H : SimpleGraph V) [H.LocallyFinite]
     (g f : V → ℕ) (F : SimpleGraph V) :
     F.IsGFFactor g f H ↔
-      (Graph.ofSimpleGraph H).IsGFFactor (fun v ↦ g v.1) (fun v ↦ f v.1)
+      (Graph.ofSimpleGraph H).IsGFFactor (fun v ↦ g v.val) (fun v ↦ f v.val)
         (Graph.ofSimpleGraph F) := by
   rw [SimpleGraph.isGFFactor_iff, Graph.isGFFactor_iff, ofSimpleGraph_isSpanningSubgraph_iff]
   refine and_congr_right fun hFH ↦ ?_
   constructor
   · intro h v
-    rw [eDegree_ofSimpleGraph_of_le H hFH v.1, Nat.cast_le, Nat.cast_le]
-    exact h v.1
+    rw [eDegree_ofSimpleGraph_of_le H hFH v.val, Nat.cast_le, Nat.cast_le]
+    exact h v.val
   · intro h v
     have hv := h ⟨v, Set.mem_univ v⟩
     rwa [eDegree_ofSimpleGraph_of_le H hFH v, Nat.cast_le, Nat.cast_le] at hv
@@ -1368,7 +1435,7 @@ theorem isGFFactor_iff_ofSimpleGraph_of_locallyFinite (H : SimpleGraph V) [H.Loc
 theorem isGFFactor_iff_ofSimpleGraph [Finite V] (H : SimpleGraph V) (g f : V → ℕ)
     (F : SimpleGraph V) :
     F.IsGFFactor g f H ↔
-      (Graph.ofSimpleGraph H).IsGFFactor (fun v ↦ g v.1) (fun v ↦ f v.1)
+      (Graph.ofSimpleGraph H).IsGFFactor (fun v ↦ g v.val) (fun v ↦ f v.val)
         (Graph.ofSimpleGraph F) := by
   classical
   have : H.LocallyFinite := fun _ ↦ Fintype.ofFinite _
@@ -1378,7 +1445,8 @@ theorem isGFFactor_iff_ofSimpleGraph [Finite V] (H : SimpleGraph V) (g f : V →
 `Graph.ofSimpleGraph H` has a multigraph `(g, f)`-factor. -/
 theorem hasGFFactor_iff_ofSimpleGraph_of_locallyFinite (H : SimpleGraph V) [H.LocallyFinite]
     (g f : V → ℕ) :
-    H.HasGFFactor g f ↔ (Graph.ofSimpleGraph H).HasGFFactor (fun v ↦ g v.1) (fun v ↦ f v.1) := by
+    H.HasGFFactor g f ↔
+        (Graph.ofSimpleGraph H).HasGFFactor (fun v ↦ g v.val) (fun v ↦ f v.val) := by
   rw [SimpleGraph.hasGFFactor_iff, Graph.hasGFFactor_iff]
   constructor
   · rintro ⟨F, hF⟩
@@ -1399,7 +1467,8 @@ theorem hasGFFactor_iff_ofSimpleGraph_of_locallyFinite (H : SimpleGraph V) [H.Lo
 /-- On a finite vertex type `V`, `H.HasGFFactor g f` holds if and only if `Graph.ofSimpleGraph H`
 has a multigraph `(g, f)`-factor. -/
 theorem hasGFFactor_iff_ofSimpleGraph [Finite V] (H : SimpleGraph V) (g f : V → ℕ) :
-    H.HasGFFactor g f ↔ (Graph.ofSimpleGraph H).HasGFFactor (fun v ↦ g v.1) (fun v ↦ f v.1) := by
+    H.HasGFFactor g f ↔
+        (Graph.ofSimpleGraph H).HasGFFactor (fun v ↦ g v.val) (fun v ↦ f v.val) := by
   classical
   have : H.LocallyFinite := fun _ ↦ Fintype.ofFinite _
   exact H.hasGFFactor_iff_ofSimpleGraph_of_locallyFinite g f

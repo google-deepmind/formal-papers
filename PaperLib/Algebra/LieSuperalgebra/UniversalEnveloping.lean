@@ -122,8 +122,8 @@ theorem IsLieSuperHom.map_mem (hf : IsLieSuperHom ℒ 𝒜 f) {i : ZMod 2} {x : 
 
 /-- Every `IsLieSuperHom` is a homogeneous `R`-linear map of even degree `0`. -/
 theorem IsLieSuperHom.isHomogeneous_zero (hf : IsLieSuperHom ℒ 𝒜 f) :
-    TauCeti.LinearMap.IsHomogeneous f ℒ 𝒜 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by rw [add_zero]; exact hf.map_mem hx
+    LinearMap.IsHomogeneous f ℒ 𝒜 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by rw [add_zero]; exact hf.map_mem hx
 
 /-- Superbracket-to-supercommutator intertwining of a Lie superalgebra morphism on homogeneous
 elements. -/
@@ -150,13 +150,13 @@ theorem isLieSuperHom_id {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
   ⟨fun _ _ hx ↦ hx, fun _ _ _ _ hx hy ↦ ofGradedAlgebra_bracket_apply_of_mem 𝒜 hx hy⟩
 
 /-- The adjoint representation `x ↦ bracket ℒ x` of any Lie superalgebra `(L, ℒ)` is a Lie
-superalgebra morphism into `(Module.End R L, TauCeti.LinearMap.homogeneousSubmodule ℒ ℒ)`. -/
+superalgebra morphism into `(Module.End R L, LinearMap.homogeneousSubmodule ℒ ℒ)`. -/
 theorem isLieSuperHom_bracket {R L : Type*} [CommRing R] [AddCommGroup L] [Module R L]
     (ℒ : ZMod 2 → Submodule R L) [DirectSum.Decomposition ℒ] [LieSuperalgebra R ℒ] :
-    IsLieSuperHom ℒ (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℒ ℒ)
+    IsLieSuperHom ℒ (LinearMap.homogeneousSubmodule (R := R) (S := R) ℒ ℒ)
       (bracket ℒ) := by
-  refine ⟨fun i x hx ↦ TauCeti.LinearMap.mem_homogeneousSubmodule.mpr ?_, fun i j x y hx hy ↦ ?_⟩
-  · exact TauCeti.LinearMap.isHomogeneous_def.mpr fun k z hz ↦ by
+  refine ⟨fun i x hx ↦ LinearMap.mem_homogeneousSubmodule.mpr ?_, fun i j x y hx hy ↦ ?_⟩
+  · exact LinearMap.isHomogeneous_def.mpr fun k z hz ↦ by
       rw [add_comm k i]; exact bracket_mem_grading hx hz
   · refine LinearMap.ext fun z ↦ ?_
     rw [supercommutator_linearMap_apply, bracket_bracket_left ℒ z hx hy]
@@ -656,11 +656,11 @@ commutative ring `R`. -/
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have hy := (mem_envelopingGrading_zero_iff_double R ℒ).mp y.2
+      · have hy := (mem_envelopingGrading_zero_iff_double R ℒ).mp y.property
         have h0 : p₀ (y : UniversalEnveloping R ℒ) = y := Subtype.ext (congrArg SuperDouble.fst hy)
         have h1 : p₁ (y : UniversalEnveloping R ℒ) = 0 := Subtype.ext (congrArg SuperDouble.snd hy)
         rw [h0, h1, map_zero, add_zero]
-      · have hy := (mem_envelopingGrading_one_iff_double R ℒ).mp y.2
+      · have hy := (mem_envelopingGrading_one_iff_double R ℒ).mp y.property
         have h0 : p₀ (y : UniversalEnveloping R ℒ) = 0 := Subtype.ext (congrArg SuperDouble.fst hy)
         have h1 : p₁ (y : UniversalEnveloping R ℒ) = y := Subtype.ext (congrArg SuperDouble.snd hy)
         rw [h0, h1, map_zero, zero_add])
@@ -778,8 +778,8 @@ theorem lift_mem_grading {A : Type*} [Ring A] [Algebra R A] (𝒜 : ZMod 2 → S
 even degree `0`. -/
 theorem isHomogeneous_zero_lift {A : Type*} [Ring A] [Algebra R A] (𝒜 : ZMod 2 → Submodule R A)
     [GradedAlgebra 𝒜] (f : L →ₗ[R] A) (hf : IsLieSuperHom ℒ 𝒜 f) :
-    TauCeti.LinearMap.IsHomogeneous (lift ℒ 𝒜 f hf).toLinearMap (envelopingGrading R ℒ) 𝒜 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦ by
+    LinearMap.IsHomogeneous (lift ℒ 𝒜 f hf).toLinearMap (envelopingGrading R ℒ) 𝒜 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦ by
     rw [add_zero]; exact lift_mem_grading 𝒜 f hf hu
 
 end EnvelopingGradingAPI
@@ -894,7 +894,7 @@ section SupertraceBilin
 
 private lemma supertrace_eq_zero_of_isHomogeneous_one_unconditional {R V : Type*} [CommRing R]
     [AddCommGroup V] [Module R V] (𝒱 : ZMod 2 → Submodule R V) [DirectSum.Decomposition 𝒱]
-    {f : V →ₗ[R] V} (hf : TauCeti.LinearMap.IsHomogeneous f 𝒱 𝒱 1) :
+    {f : V →ₗ[R] V} (hf : LinearMap.IsHomogeneous f 𝒱 𝒱 1) :
     Superalgebra.supertrace 𝒱 f = 0 := by
   let p₀ : Module.End R V := proj 𝒱 0
   let p₁ : Module.End R V := proj 𝒱 1
@@ -955,10 +955,10 @@ theorem isInvariantSuperBilin_supertraceBilin {R L V : Type*} [CommRing R] [AddC
     (𝒱 : ZMod 2 → Submodule R V) [DirectSum.Decomposition 𝒱]
     {ℒ : ZMod 2 → Submodule R L} [DirectSum.Decomposition ℒ] [LieSuperalgebra R ℒ]
     {ρ : L →ₗ[R] Module.End R V}
-    (hρ : IsLieSuperHom ℒ (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) 𝒱 𝒱) ρ) :
+    (hρ : IsLieSuperHom ℒ (LinearMap.homogeneousSubmodule (R := R) (S := R) 𝒱 𝒱) ρ) :
     IsInvariantSuperBilin ℒ (supertraceBilin 𝒱 ρ) := by
-  have hhom : ∀ {i : ZMod 2} {x : L}, x ∈ ℒ i → TauCeti.LinearMap.IsHomogeneous (ρ x) 𝒱 𝒱 i :=
-    fun hx ↦ TauCeti.LinearMap.mem_homogeneousSubmodule.mp (hρ.map_mem hx)
+  have hhom : ∀ {i : ZMod 2} {x : L}, x ∈ ℒ i → LinearMap.IsHomogeneous (ρ x) 𝒱 𝒱 i :=
+    fun hx ↦ LinearMap.mem_homogeneousSubmodule.mp (hρ.map_mem hx)
   refine ⟨fun i j x y hx hy hij ↦ ?_, fun i j x y hx hy ↦ ?_, fun x y z ↦ ?_⟩
   · rw [supertraceBilin_apply]
     exact supertrace_eq_zero_of_isHomogeneous_one_unconditional 𝒱
@@ -970,7 +970,7 @@ theorem isInvariantSuperBilin_supertraceBilin {R L V : Type*} [CommRing R] [AddC
       intro i j k a b c ha hb hc
       have hmul : ∀ f g : Module.End R V, f.comp g = f * g := fun _ _ ↦ rfl
       simp only [supertraceBilin_apply, hmul, hρ.map_bracket ha hb, hρ.map_bracket hb hc,
-        supercommutator_def]
+        supercommutator]
       have hsmul_l : (koszulSign i j • (ρ b * ρ a)) * ρ c =
           koszulSign i j • ((ρ b * ρ a) * ρ c) := by
         rcases Int.units_eq_one_or (koszulSign i j) with h | h <;> simp [h]
@@ -1169,24 +1169,24 @@ section Gl11Witnesses
 
 /-- The `ZMod 2`-grading on `gl(1|1) = Module.End ℚ (ℚ × ℚ)` induced by `prodGrading ℚ ℚ ℚ`. -/
 def gl11Grading : ZMod 2 → Submodule ℚ (Module.End ℚ (ℚ × ℚ)) :=
-  TauCeti.LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ)
+  LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ)
     (prodGrading ℚ ℚ ℚ) (prodGrading ℚ ℚ ℚ)
 
 theorem gl11Grading_def :
     gl11Grading =
-      TauCeti.LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ)
+      LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ)
         (prodGrading ℚ ℚ ℚ) (prodGrading ℚ ℚ ℚ) := rfl
 
 /-- Computable `ℚ`-superspace decomposition on `Module.End ℚ (ℚ × ℚ)` via `gl11Grading`. -/
 instance instDecompositionGl11Grading : DirectSum.Decomposition gl11Grading :=
   inferInstanceAs (DirectSum.Decomposition
-    (TauCeti.LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ)
+    (LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ)
       (prodGrading ℚ ℚ ℚ) (prodGrading ℚ ℚ ℚ)))
 
 /-- Computable `ℚ`-superalgebra structure on `Module.End ℚ (ℚ × ℚ)` via `gl11Grading`. -/
 instance instGradedAlgebraGl11Grading : GradedAlgebra gl11Grading :=
   inferInstanceAs (GradedAlgebra
-    (TauCeti.LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ)
+    (LinearMap.homogeneousSubmodule (R := ℚ) (S := ℚ)
       (prodGrading ℚ ℚ ℚ) (prodGrading ℚ ℚ ℚ)))
 
 /-- Canonical Lie superalgebra structure on `gl(1|1) = Module.End ℚ (ℚ × ℚ)`. -/
@@ -1264,8 +1264,8 @@ private lemma supertrace_prodGrading_rat_apply (f : Module.End ℚ (ℚ × ℚ))
 
 /-- Every element of `gl11Basis` is homogeneous of parity `gl11Deg a`. -/
 theorem gl11Basis_mem_grading (a : Fin 4) : gl11Basis a ∈ gl11Grading (gl11Deg a) := by
-  rw [gl11Grading_def, TauCeti.LinearMap.mem_homogeneousSubmodule,
-    TauCeti.LinearMap.isHomogeneous_def]
+  rw [gl11Grading_def, LinearMap.mem_homogeneousSubmodule,
+    LinearMap.isHomogeneous_def]
   intro i ⟨x, y⟩ hp
   fin_cases a <;> rcases eq_zero_or_eq_one i with rfl | rfl
   all_goals
@@ -1275,8 +1275,8 @@ theorem gl11Basis_mem_grading (a : Fin 4) : gl11Basis a ∈ gl11Grading (gl11Deg
 
 /-- Every element of `gl11DualBasis` is homogeneous of parity `gl11Deg a`. -/
 theorem gl11DualBasis_mem_grading (a : Fin 4) : gl11DualBasis a ∈ gl11Grading (gl11Deg a) := by
-  rw [gl11Grading_def, TauCeti.LinearMap.mem_homogeneousSubmodule,
-    TauCeti.LinearMap.isHomogeneous_def]
+  rw [gl11Grading_def, LinearMap.mem_homogeneousSubmodule,
+    LinearMap.isHomogeneous_def]
   intro i ⟨x, y⟩ hp
   fin_cases a <;> rcases eq_zero_or_eq_one i with rfl | rfl
   all_goals
@@ -1359,10 +1359,10 @@ private lemma isLieSuperHom_gl11ShiftedRep :
     · rw [gl11ShiftedRep_apply]
       exact add_mem hX (Submodule.smul_mem _ _ (SetLike.one_mem_graded gl11Grading))
     · have hstr := supertrace_eq_zero_of_isHomogeneous_one (prodGrading ℚ ℚ ℚ)
-        (TauCeti.LinearMap.mem_homogeneousSubmodule.mp hX)
+        (LinearMap.mem_homogeneousSubmodule.mp hX)
       simpa [gl11ShiftedRep_apply, hstr] using hX
-  · have hX' := TauCeti.LinearMap.mem_homogeneousSubmodule.mp hX
-    have hY' := TauCeti.LinearMap.mem_homogeneousSubmodule.mp hY
+  · have hX' := LinearMap.mem_homogeneousSubmodule.mp hX
+    have hY' := LinearMap.mem_homogeneousSubmodule.mp hY
     have hbr := ofGradedAlgebra_bracket_apply_of_mem gl11Grading hX hY
     have hstr_br : Superalgebra.supertrace (prodGrading ℚ ℚ ℚ) (bracket gl11Grading X Y) = 0 := by
       rw [hbr]; exact supertrace_supercommutator (prodGrading ℚ ℚ ℚ) hX' hY'

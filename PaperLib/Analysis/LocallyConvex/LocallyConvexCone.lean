@@ -41,6 +41,12 @@ Lecture Notes in Mathematics 1517, Springer, 1992).
   `ConvexCone.ExtendedRealCone`, `ConvexCone.FullLocallyConvexCone.extendedReal`: canonical
   separated, sequentially symmetrically complete full locally convex cone structures on `ℝ`,
   `ℝ≥0∞`, and `ℝ ∪ {+∞}`.
+
+## References
+
+* Jafar Mohammadpour, Abbas Najati, Iz-iddine EL-Fassi, *Hyers-Ulam Type Stability of the
+  Pexiderized Cauchy Functional Equation in Locally Convex Cones*, arXiv:2504.07546 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

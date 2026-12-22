@@ -715,16 +715,16 @@ private theorem coeff_sum_single_mul_cyclicNorm {n : ℕ}
   classical
   rw [cyclicNorm_eq_sum_fin, Finset.sum_mul]
   simp_rw [Finset.mul_sum, single_mul_single, mul_one]
-  rw [coeff_sum, Finset.sum_apply']
-  simp_rw [coeff_sum, Finset.sum_apply', coeff_single, Finsupp.single_apply]
+  rw [coeff_sum, sum_apply]
+  simp_rw [coeff_sum, sum_apply, coeff_single, Finsupp.single_apply]
   rw [Finset.sum_comm]
   have hinner : ∀ i : Fin (n + 1),
-      (∑ π ∈ S, if π * Equiv.Perm.cyclePerm (n + 1) ^ i.val = σ then (1 : R) else 0) =
+      (∑ π ∈ S, if σ = π * Equiv.Perm.cyclePerm (n + 1) ^ i.val then (1 : R) else 0) =
       if σ * Equiv.Perm.cyclePerm (n + 1) ^ (-i).val ∈ S then (1 : R) else 0 := fun i ↦ by
-    have heq : ∀ π, (π * Equiv.Perm.cyclePerm (n + 1) ^ i.val = σ) ↔
-        (π = σ * Equiv.Perm.cyclePerm (n + 1) ^ (-i).val) := fun π ↦ by
-      rw [← Equiv.Perm.cyclePerm_pow_inv, eq_mul_inv_iff_mul_eq]
-    simp_rw [heq, Finset.sum_ite_eq']
+    have heq : ∀ π, (σ = π * Equiv.Perm.cyclePerm (n + 1) ^ i.val) ↔
+        (σ * Equiv.Perm.cyclePerm (n + 1) ^ (-i).val = π) := fun π ↦ by
+      rw [← Equiv.Perm.cyclePerm_pow_inv, mul_inv_eq_iff_eq_mul]
+    simp_rw [heq, Finset.sum_ite_eq]
   simp_rw [hinner]
   rw [← Equiv.sum_comp (Equiv.neg (Fin (n + 1)))]
   simp only [Equiv.neg_apply, neg_neg, Finset.sum_boole]
@@ -739,7 +739,7 @@ theorem descentSum_mul_cyclicNorm {n k : ℕ} (hn : 1 ≤ n) (hk1 : 1 ≤ k) :
   rw [embedPermSuccAlgHom_descentSum_mul_cyclicNorm R hn k,
     embedPermSuccAlgHom_descentSum_mul_cyclicNorm R hn (k - 1)]
   ext σ
-  rw [descentSum_def, coeff_sum_single_mul_cyclicNorm, coeff_add, Finsupp.add_apply,
+  rw [descentSum_def, coeff_sum_single_mul_cyclicNorm, coeff_add, add_apply,
     coeff_smul_apply, coeff_smul_apply, coeff_circDescentSum, coeff_circDescentSum]
   simp only [Equiv.Perm.mem_permDescentSlice_iff, smul_eq_mul]
   have hbd := Equiv.Perm.one_le_circDescentCount_and_le hn σ
@@ -1394,23 +1394,24 @@ theorem eulerianIdempotent_three_two_mul_cyclicNorm_ne_zero :
     map_one, embedPermSuccAlgHom_single, smul_mul_assoc, sub_mul, one_mul]
   intro h
   have hc := congrArg (fun x : MonoidAlgebra ℚ (Equiv.Perm (Fin 3)) ↦ x.coeff 1) h
-  rw [coeff_smul_apply, coeff_sub, Finsupp.sub_apply, coeff_zero, Finsupp.zero_apply,
+  rw [coeff_smul_apply, coeff_sub, sub_apply, coeff_zero, zero_apply,
     smul_eq_mul] at hc
   have h1 : (cyclicNorm ℚ 3).coeff 1 = 1 := by
-    rw [cyclicNorm_eq_sum_fin, coeff_sum, Finset.sum_apply']
+    rw [cyclicNorm_eq_sum_fin, coeff_sum, sum_apply]
     have hval : (∑ i : Fin 3, (single (Equiv.Perm.cyclePerm 3 ^ i.val) (1 : ℚ)).coeff 1) =
         ∑ i : Fin 3, if Equiv.Perm.cyclePerm 3 ^ i.val = 1 then (1 : ℚ) else 0 :=
-      Finset.sum_congr rfl fun i _ ↦ by rw [coeff_single, Finsupp.single_apply]
+      Finset.sum_congr rfl fun i _ ↦ by
+        rw [coeff_single, Finsupp.single_apply]
+        exact if_congr eq_comm rfl rfl
     rw [hval, Fin.sum_univ_three]
     simp [show Equiv.Perm.cyclePerm 3 ≠ 1 by decide,
       show Equiv.Perm.cyclePerm 3 ^ (2 : ℕ) ≠ 1 by decide]
   have h2 : (single (Equiv.Perm.embedPermSucc 2 (Equiv.swap (0 : Fin 2) 1)) (1 : ℚ) *
       cyclicNorm ℚ 3).coeff 1 = 0 := by
-    rw [cyclicNorm_eq_sum_fin, Finset.mul_sum, coeff_sum, Finset.sum_apply']
+    rw [cyclicNorm_eq_sum_fin, Finset.mul_sum, coeff_sum, sum_apply]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [single_mul_single, mul_one, coeff_single, Finsupp.single_apply]
-    simp [show Equiv.Perm.embedPermSucc 2 (Equiv.swap (0 : Fin 2) 1) *
-      Equiv.Perm.cyclePerm 3 ^ i.val ≠ 1 by fin_cases i <;> decide]
+    rw [single_mul_single, mul_one, coeff_single, Finsupp.single_apply, ite_eq_right]
+    fin_cases i <;> decide
   rw [h1, h2] at hc; norm_num at hc
 
 end SmallComputations

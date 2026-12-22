@@ -34,6 +34,8 @@ with locally finite translates and an associated continuous global quotient sect
 - D. V. Alekseevsky, A. Kriegl, M. Losik, and P. W. Michor, *Reflection groups on Riemannian
   manifolds*, Ann. Mat. Pura Appl. 186 (2007), 25–58, §2–3.
 - N. Bourbaki, *Lie Groups and Lie Algebras*, Chapters 4–6, Springer, Chapter V, §3.
+* Suyoung Choi, Tao Gong, *On Sections of Quotient maps by Isometries*, arXiv:2609.26452 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +183,7 @@ private lemma wordLen_le_length {x₀ : M} {g : G} {L : List G}
   Nat.sInf_le ⟨L, rfl, hL, hp⟩
 
 private def wallAt (L : List G) (i : Fin L.length) : G :=
-  (L.take i.1).prod * L[i.1] * ((L.take i.1).prod)⁻¹
+  (L.take i.val).prod * L[i.val] * ((L.take i.val).prod)⁻¹
 
 end WordDefs
 
@@ -923,7 +925,7 @@ private lemma simpleSubgroup_eq_top
   have hv₀_ball : (v₀ : TangentSpace I x) ∈ Metric.ball (0 : TangentSpace I x) ε := by
     simpa only [Metric.mem_ball, Subtype.dist_eq, ZeroMemClass.coe_zero] using hv₀B
   have hz_r : z ∈ MulAction.fixedBy M r :=
-    (riemannianExp_mem_fixedBy_iff hiso hx hnorm hv₀_ball).2 v₀.2
+    (riemannianExp_mem_fixedBy_iff hiso hx hnorm hv₀_ball).2 v₀.property
   have hz_uniq : ∀ t ∈ reflSet I G M, t ≠ r → z ∉ MulAction.fixedBy M t := fun t htR htr hzt ↦ by
     have hzU : z ∈ TauCeti.Manifold.riemannianExp I M x '' Metric.ball 0 ε := ⟨v₀, hv₀_ball, rfl⟩
     have htx := hslice t z hzU ((MulAction.mem_fixedBy.1 hzt).symm ▸ hzU)
@@ -997,7 +999,7 @@ private lemma sepSet_take_subset_wallAt
     (hiso : ∀ g : G, ∃ Φ : TauCeti.RiemannianIsometry I I M M, ∀ y : M, Φ y = g • y)
     {x₀ : M} (hx₀ : x₀ ∈ regLocus I G M) {L : List G} (hL : ∀ s ∈ L, s ∈ simpleReflections I G x₀) :
     ∀ {m : ℕ}, m ≤ L.length → sepSet I x₀ (L.take m).prod ⊆
-      {t : G | ∃ i : Fin L.length, i.1 < m ∧ wallAt L i = t} := by
+      {t : G | ∃ i : Fin L.length, i.val < m ∧ wallAt L i = t} := by
   intro m; induction m with
   | zero =>
     intro _ t ht; exfalso
@@ -1018,38 +1020,39 @@ private lemma wallAt_injective_of_minWord {x₀ : M} {g : G} {L : List G}
     (hiso : ∀ g : G, ∃ Φ : TauCeti.RiemannianIsometry I I M M, ∀ y : M, Φ y = g • y)
     (hL : ∀ s ∈ L, s ∈ simpleReflections I G x₀) (hp : L.prod = g)
     (hlen : L.length = wordLen I G x₀ g) : Function.Injective (wallAt L) := by
-  suffices hlt : ∀ i j : Fin L.length, i.1 < j.1 → wallAt L i ≠ wallAt L j from fun i j heq ↦
-    (lt_trichotomy i.1 j.1).elim (fun h ↦ (hlt i j h heq).elim)
-      fun h ↦ h.elim Fin.ext fun h ↦ (hlt j i h heq.symm).elim
+  suffices hlt : ∀ i j : Fin L.length, i.val < j.val → wallAt L i ≠ wallAt L j from
+    fun i j heq ↦
+      (lt_trichotomy i.val j.val).elim (fun h ↦ (hlt i j h heq).elim)
+        fun h ↦ h.elim Fin.ext fun h ↦ (hlt j i h heq.symm).elim
   intro i j hij heq
-  let A := L.take i.1; let B := (L.take j.1).drop (i.1 + 1); let C := L.drop (j.1 + 1)
-  have hL_split : L = L.take j.1 ++ L[j.1] :: C := by
-    rw [← List.drop_eq_getElem_cons j.2, List.take_append_drop]
-  have hij_len : i.1 < (L.take j.1).length := by
-    rw [List.length_take, Nat.min_eq_left j.2.le]; exact hij
-  have htake_j : L.take j.1 = A ++ L[i.1] :: B := by
-    have h1 := (List.take_append_drop (i.1 + 1) (L.take j.1)).symm
+  let A := L.take i.val; let B := (L.take j.val).drop (i.val + 1); let C := L.drop (j.val + 1)
+  have hL_split : L = L.take j.val ++ L[j.val] :: C := by
+    rw [← List.drop_eq_getElem_cons j.isLt, List.take_append_drop]
+  have hij_len : i.val < (L.take j.val).length := by
+    rw [List.length_take, Nat.min_eq_left j.isLt.le]; exact hij
+  have htake_j : L.take j.val = A ++ L[i.val] :: B := by
+    have h1 := (List.take_append_drop (i.val + 1) (L.take j.val)).symm
     rwa [List.take_succ_eq_append_getElem hij_len, List.take_take, Nat.min_eq_left hij.le,
       List.getElem_take, List.append_assoc, List.singleton_append] at h1
-  have hsi_sq : L[i.1] * L[i.1] = 1 :=
-    (reflSet_inv hiso (hL L[i.1] (List.getElem_mem i.2)).1).2.1
-  have hpref_j : (L.take j.1).prod = A.prod * L[i.1] * B.prod := by
+  have hsi_sq : L[i.val] * L[i.val] = 1 :=
+    (reflSet_inv hiso (hL L[i.val] (List.getElem_mem i.isLt)).1).2.1
+  have hpref_j : (L.take j.val).prod = A.prod * L[i.val] * B.prod := by
     rw [htake_j, List.prod_append, List.prod_cons, mul_assoc]
-  have hwall_eq : A.prod * L[i.1] * A.prod⁻¹ =
-      (A.prod * L[i.1] * B.prod) * L[j.1] * (A.prod * L[i.1] * B.prod)⁻¹ := by
+  have hwall_eq : A.prod * L[i.val] * A.prod⁻¹ =
+      (A.prod * L[i.val] * B.prod) * L[j.val] * (A.prod * L[i.val] * B.prod)⁻¹ := by
     simpa only [wallAt, A, hpref_j] using heq
-  have hprod_mid : A.prod * L[i.1] * B.prod * L[j.1] = A.prod * B.prod := by
-    have hmul := congrArg (· * (A.prod * L[i.1] * B.prod)) hwall_eq
+  have hprod_mid : A.prod * L[i.val] * B.prod * L[j.val] = A.prod * B.prod := by
+    have hmul := congrArg (· * (A.prod * L[i.val] * B.prod)) hwall_eq
     rw [inv_mul_cancel_right] at hmul
-    exact hmul.symm.trans <| by calc A.prod * L[i.1] * A.prod⁻¹ * (A.prod * L[i.1] * B.prod)
-        = A.prod * (L[i.1] * L[i.1]) * B.prod := by group
+    exact hmul.symm.trans <| by calc A.prod * L[i.val] * A.prod⁻¹ * (A.prod * L[i.val] * B.prod)
+        = A.prod * (L[i.val] * L[i.val]) * B.prod := by group
       _ = A.prod * B.prod := by rw [hsi_sq, mul_one]
   let L' : List G := A ++ B ++ C
   have hL'_prod : L'.prod = g := by
     rw [← hp, hL_split, htake_j]; simp only [L', List.prod_append, List.prod_cons]
     calc A.prod * B.prod * C.prod
-        = (A.prod * L[i.1] * B.prod * L[j.1]) * C.prod := by rw [hprod_mid]
-      _ = A.prod * (L[i.1] * B.prod) * (L[j.1] * C.prod) := by group
+        = (A.prod * L[i.val] * B.prod * L[j.val]) * C.prod := by rw [hprod_mid]
+      _ = A.prod * (L[i.val] * B.prod) * (L[j.val] * C.prod) := by group
   have hL'_mem : ∀ s ∈ L', s ∈ simpleReflections I G x₀ := fun s hs ↦ by
     rcases List.mem_append.1 hs with hsAB | hsC
     · rcases List.mem_append.1 hsAB with hsA | hsB
@@ -1079,7 +1082,7 @@ private lemma exists_lastWall_step
   have hs_mem := hL L[k - 1] (List.getElem_mem hk_lt)
   have ht_not : t ∉ sepSet I x₀ g' := fun ht_in ↦ by
     obtain ⟨i, hi_lt, hi_eq⟩ := sepSet_take_subset_wallAt hiso hx₀ hL (Nat.le_of_lt hk_lt) ht_in
-    have : i.1 = k - 1 := congrArg Fin.val (wallAt_injective_of_minWord hiso hL hp hlen hi_eq)
+    have : i.val = k - 1 := congrArg Fin.val (wallAt_injective_of_minWord hiso hL hp hlen hi_eq)
     omega
   have ht_sep : t ∈ sepSet I x₀ g := by
     rw [hg_prod, sepSet_mul_simple hiso hx₀ g' hs_mem]
@@ -1181,10 +1184,10 @@ private lemma exists_normal_of_codim_one {V : Type*} [NormedAddCommGroup V]
   have : Nontrivial Kᗮ := Module.nontrivial_of_finrank_pos (horth ▸ zero_lt_one)
   obtain ⟨u, hu⟩ := exists_ne (0 : Kᗮ)
   have hspan : (ℝ ∙ (u : V)) = Kᗮ := Submodule.eq_of_le_of_finrank_eq
-    ((Submodule.span_singleton_le_iff_mem _ _).2 u.2)
+    ((Submodule.span_singleton_le_iff_mem _ _).2 u.property)
     (by rw [finrank_span_singleton (Subtype.coe_ne_coe.mpr hu), horth])
-  refine ⟨u.1, fun v ↦ ?_⟩
-  have h0 : v ∈ (ℝ ∙ (u : V))ᗮ ↔ inner ℝ u.1 v = 0 := by
+  refine ⟨u.val, fun v ↦ ?_⟩
+  have h0 : v ∈ (ℝ ∙ (u : V))ᗮ ↔ inner ℝ u.val v = 0 := by
     rw [Submodule.mem_orthogonal_singleton_iff_inner_left, real_inner_comm]
   rwa [hspan, K.orthogonal_orthogonal] at h0
 
@@ -1200,14 +1203,14 @@ private lemma locallyFinite_smul_closure_chamber
   refine ⟨U_z, hU_open.mem_nhds hzU, ?_⟩
   have : FiniteDimensional ℝ (TangentSpace I z) := VectorBundle.finiteDimensional ℝ E _ z
   have hex_n : ∀ r : R_fin, ∃ n : TangentSpace I z,
-      ∀ v : TangentSpace I z, v ∈ fixedTangentSubspace I ({r.1} : Set G) z ↔ inner ℝ n v = 0 :=
+      ∀ v : TangentSpace I z, v ∈ fixedTangentSubspace I ({r.val} : Set G) z ↔ inner ℝ n v = 0 :=
     fun r ↦ exists_normal_of_codim_one <| by
       rw [VectorBundle.finrank_eq ℝ E _ z]
-      exact (dissecting_pure_codim_one hiso ((hR_fin r.1).1 r.2).1).2.1 z
-        (mem_fixedBy_of_mem_stab ((hR_fin r.1).1 r.2).2)
+      exact (dissecting_pure_codim_one hiso ((hR_fin r.val).1 r.property).1).2.1 z
+        (mem_fixedBy_of_mem_stab ((hR_fin r.val).1 r.property).2)
   let nOf : R_fin → TangentSpace I z := fun r ↦ (hex_n r).choose
   have hn_spec : ∀ (r : R_fin) (v : TangentSpace I z),
-      v ∈ fixedTangentSubspace I ({r.1} : Set G) z ↔ inner ℝ (nOf r) v = 0 :=
+      v ∈ fixedTangentSubspace I ({r.val} : Set G) z ↔ inner ℝ (nOf r) v = 0 :=
     fun r ↦ (hex_n r).choose_spec
   let B_cone : (R_fin → Bool) → Set (TangentSpace I z) := fun σ ↦
     Metric.ball 0 ε ∩ ⋂ r : R_fin,
@@ -1250,7 +1253,8 @@ private lemma locallyFinite_smul_closure_chamber
     let σ : R_fin → Bool := fun r ↦ decide (0 < inner ℝ (nOf r) v)
     have hv_cone : v ∈ B_cone σ := ⟨hvB, mem_iInter.2 fun r ↦ by
       have hne0 : inner ℝ (nOf r) v ≠ 0 := fun h0 ↦
-        hv_av r.1 ((hR_fin r.1).1 r.2).1 ((hR_fin r.1).1 r.2).2 ((hn_spec r v).2 h0)
+        hv_av r.val ((hR_fin r.val).1 r.property).1 ((hR_fin r.val).1 r.property).2
+          ((hn_spec r v).2 h0)
       dsimp only [σ]; by_cases hpos : 0 < inner ℝ (nOf r) v
       · simp [hpos]
       · simp [hpos, lt_of_le_of_ne (not_lt.1 hpos) hne0]⟩
@@ -1274,7 +1278,7 @@ theorem closure_freeLocus_component_homeomorph_quotient
     IsClosed D ∧ IsConnected D ∧ LocallyFinite (fun g : G ↦ (fun y ↦ g • y) '' D) ∧
       (⋃ g : G, (fun y ↦ g • y) '' D) = univ ∧ (∀ g : G, ∀ x ∈ D, g • x ∈ D → g • x = x) ∧
       ∃ e : D ≃ₜ MulAction.orbitRel.Quotient G M,
-        ∀ d : D, e d = Quotient.mk (MulAction.orbitRel G M) d.1 := by
+        ∀ d : D, e d = Quotient.mk (MulAction.orbitRel G M) d.val := by
   intro D; have _ : ContinuousConstSMul G M := continuousConstSMul_of_isometries hiso
   have hfree_eq := freeLocus_eq_compl_biUnion_dissectingReflections hiso hgen
   have hx₀_reg := freeLocus_subset_regLocus hiso hx₀
@@ -1296,21 +1300,22 @@ theorem closure_freeLocus_component_homeomorph_quotient
       exact mem_iUnion.2 ⟨w, hD_eq ▸ image_mono subset_closure hy_wC₀⟩
     have hcl := closure_mono hreg
     rw [(isOpen_and_dense_regLocus hiso).2.closure_eq, hK.closure_eq] at hcl; exact top_unique hcl
-  let q_D : D → MulAction.orbitRel.Quotient G M := fun d ↦ Quotient.mk (MulAction.orbitRel G M) d.1
+  let q_D : D → MulAction.orbitRel.Quotient G M :=
+    fun d ↦ Quotient.mk (MulAction.orbitRel G M) d.val
   have hq_inj : Function.Injective q_D := fun d₁ d₂ heq ↦ by
     obtain ⟨g, hg⟩ := Quotient.exact heq
-    have hg_d₁ : g⁻¹ • d₁.1 = d₂.1 := by rw [← (hg : g • d₂.1 = d₁.1), inv_smul_smul]
-    exact Subtype.ext (hg_d₁.symm.trans (hrig g⁻¹ d₁.1 d₁.2 (hg_d₁ ▸ d₂.2))).symm
+    have hg_d₁ : g⁻¹ • d₁.val = d₂.val := by rw [← (hg : g • d₂.val = d₁.val), inv_smul_smul]
+    exact Subtype.ext (hg_d₁.symm.trans (hrig g⁻¹ d₁.val d₁.property (hg_d₁ ▸ d₂.property))).symm
   have hq_surj : Function.Surjective q_D := fun q ↦ by
     obtain ⟨z, rfl⟩ := Quotient.exists_rep q
     obtain ⟨g, ⟨x, hxD, hgx⟩⟩ := mem_iUnion.1 (hcov ▸ mem_univ z)
     exact ⟨⟨x, hxD⟩, Quotient.sound ⟨g⁻¹, by change g⁻¹ • z = x; rw [← hgx, inv_smul_smul]⟩⟩
   have hq_closed : IsClosedMap q_D := fun S hS ↦ by
     let A := Subtype.val '' S
-    have hA_closed := hclosed.isClosedMap_subtype_val S hS
+    have hA_closed := hclosed.isClosedMap_subtypeVal S hS
     have hq_img : q_D '' S = Quotient.mk (MulAction.orbitRel G M) '' A := by
       ext q; simp only [mem_image, q_D, A]
-      exact ⟨fun ⟨d, hdS, hdq⟩ ↦ ⟨d.1, ⟨d, hdS, rfl⟩, hdq⟩,
+      exact ⟨fun ⟨d, hdS, hdq⟩ ↦ ⟨d.val, ⟨d, hdS, rfl⟩, hdq⟩,
         fun ⟨x, ⟨d, hdS, hdx⟩, hxq⟩ ↦ ⟨d, hdS, hdx ▸ hxq⟩⟩
     rw [hq_img, ← MulAction.isOpenQuotientMap_quotientMk.isQuotientMap.isClosed_preimage]
     have hpre : Quotient.mk (MulAction.orbitRel G M) ⁻¹'
@@ -1322,7 +1327,7 @@ theorem closure_freeLocus_component_homeomorph_quotient
       exact ⟨g⁻¹, a, haA, by rw [← (hg : g • z = a), inv_smul_smul]⟩
     rw [hpre]
     have hsub_D : ∀ g : G, (fun y ↦ g • y) '' A ⊆ (fun y ↦ g • y) '' D := fun g ↦
-      image_mono fun _ ⟨d, _, h⟩ ↦ h ▸ d.2
+      image_mono fun _ ⟨d, _, h⟩ ↦ h ▸ d.property
     exact (hlf.subset hsub_D).isClosed_iUnion fun g ↦
       (smulHomeomorph hiso g).isClosed_image.2 hA_closed
   let eqv := Equiv.ofBijective q_D ⟨hq_inj, hq_surj⟩
@@ -1335,7 +1340,7 @@ theorem closure_freeLocus_component_homeomorph_quotient
   refine ⟨hclosed, hconn, hlf, hcov, hrig,
     { toEquiv := eqv
       continuous_toFun :=
-        MulAction.isOpenQuotientMap_quotientMk.continuous.comp continuous_subtype_val
+        MulAction.isOpenQuotientMap_quotientMk.continuous.comp continuous_subtypeVal
       continuous_invFun := hsymm_cont },
     fun _ ↦ rfl⟩
 
@@ -1349,14 +1354,14 @@ theorem exists_isStrictFundamentalDomain_of_dissectingReflections
     (hgen : Subgroup.closure {r : G | IsDissectingReflection I G M r} = ⊤) :
     ∃ D : Set M, IsClosed D ∧ IsConnected D ∧ LocallyFinite (fun g : G ↦ (fun y ↦ g • y) '' D) ∧
       (∃ e : D ≃ₜ MulAction.orbitRel.Quotient G M,
-        ∀ d : D, e d = Quotient.mk (MulAction.orbitRel G M) d.1) ∧
+        ∀ d : D, e d = Quotient.mk (MulAction.orbitRel G M) d.val) ∧
       ∃ s : MulAction.orbitRel.Quotient G M → M, Continuous s ∧ (∀ q, s q ∈ D) ∧
         ∀ q, Quotient.mk (MulAction.orbitRel G M) (s q) = q := by
   obtain ⟨x₀, hx₀⟩ := (isOpen_and_dense_freeLocus hiso).2.2
   obtain ⟨hclosed, hconn, hlf, _, _, ⟨e, he⟩⟩ :=
     closure_freeLocus_component_homeomorph_quotient hiso hgen hx₀
-  refine ⟨_, hclosed, hconn, hlf, ⟨e, he⟩, fun q ↦ (e.symm q).1,
-    continuous_subtype_val.comp e.symm.continuous, fun q ↦ (e.symm q).2,
+  refine ⟨_, hclosed, hconn, hlf, ⟨e, he⟩, fun q ↦ (e.symm q).val,
+    continuous_subtypeVal.comp e.symm.continuous, fun q ↦ (e.symm q).property,
     fun q ↦ by rw [← he (e.symm q), e.apply_symm_apply]⟩
 
 end ReflectionChambers

@@ -22,9 +22,11 @@ normalization.
 - `PaperLib.ProbabilityTheory.pitmanYorEPPF`: reduced two-parameter Pitman--Yor EPPF on cluster-size
   multisets.
 - `PaperLib.ProbabilityTheory.crpOccupiedTables`, `PaperLib.ProbabilityTheory.crpTableCount`,
-  `PaperLib.ProbabilityTheory.crpNextTable`, `PaperLib.ProbabilityTheory.crpTableWeights`,
-  `PaperLib.ProbabilityTheory.crpTablePMF`, `PaperLib.ProbabilityTheory.crpTableKernel`:
-  sequential Chinese restaurant predictive transition weights and Markov kernel.
+  `PaperLib.ProbabilityTheory.crpNextTable`, `PaperLib.ProbabilityTheory.IsCrpValidPrefix`,
+  `PaperLib.ProbabilityTheory.crpTableWeights`, `PaperLib.ProbabilityTheory.crpTablePMF`,
+  `PaperLib.ProbabilityTheory.crpTableKernel`:
+  sequential Chinese restaurant seating statistics, prefix validity, predictive transition weights,
+  PMF, and Markov kernel.
 - `PaperLib.ProbabilityTheory.crpPathMeasure`,
   `PaperLib.ProbabilityTheory.chineseRestaurantMeasure`: Ionescu--Tulcea path measure and induced
   random partition measure on `Setoid ℕ`.
@@ -35,6 +37,11 @@ normalization.
   `PaperLib.ProbabilityTheory.pitmanYorEPPF_eq_zero_of_lt`,
   `PaperLib.ProbabilityTheory.pitmanYorEPPF_consistency`: nonnegativity, vanishing above $m$ blocks
   in the negative-discount regime, and one-step projective EPPF consistency.
+- `PaperLib.ProbabilityTheory.sum_crpTableCount`,
+  `PaperLib.ProbabilityTheory.toReal_crpTableWeights_of_valid`,
+  `PaperLib.ProbabilityTheory.toReal_crpTablePMF_of_valid`,
+  `PaperLib.ProbabilityTheory.crpTableKernel_real_apply_singleton_of_valid`:
+  total-customer occupancy sum and piecewise predictive weight, PMF, and singleton kernel formulas.
 - `PaperLib.ProbabilityTheory.map_chineseRestaurantMeasure_eq_finPartitionMeasureOfEPPF`,
   `PaperLib.ProbabilityTheory.sum_setPartitionCount_mul_pitmanYorEPPF_eq_one`: exact identification
   of all finite restrictions with `PaperLib.ProbabilityTheory.finPartitionMeasureOfEPPF` and
@@ -53,6 +60,8 @@ normalization.
   Applications, Springer, New York, 2005. DOI: 10.1007/0-387-28861-9.
 - J. Pitman, *Combinatorial Stochastic Processes*, Lecture Notes in Mathematics 1875, Springer,
   Berlin, 2006. DOI: 10.1007/b11601500.
+* Theodore Zhu, *The distribution of the number of distinct values in a finite exchangeable
+  sequence*, arXiv:2103.07518 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,14 +93,18 @@ theorem isPitmanYorParams_iff {α θ : ℝ} :
       (0 ≤ α ∧ α < 1 ∧ -α < θ) ∨ (α < 0 ∧ ∃ m : ℕ, 1 ≤ m ∧ θ = -(m : ℝ) * α) :=
   Iff.rfl
 
-private lemma isPitmanYorParams_lt_one {α θ : ℝ} (h : IsPitmanYorParams α θ) : α < 1 := by
+/-- Under `PaperLib.ProbabilityTheory.IsPitmanYorParams α θ`, the discount parameter satisfies
+$\alpha < 1$. -/
+theorem isPitmanYorParams_lt_one {α θ : ℝ} (h : IsPitmanYorParams α θ) : α < 1 := by
   rcases h with ⟨_, hα, _⟩ | ⟨hα, _⟩ <;> linarith
 
 private lemma isPitmanYorParams_one_sub_add_pos {α θ : ℝ} (h : IsPitmanYorParams α θ) (r : ℕ) :
     0 < 1 - α + (r : ℝ) := by
   linarith [isPitmanYorParams_lt_one h, (Nat.cast_nonneg r : (0 : ℝ) ≤ r)]
 
-private lemma isPitmanYorParams_add_nat_pos {α θ : ℝ} (h : IsPitmanYorParams α θ) {t : ℕ}
+/-- Under `PaperLib.ProbabilityTheory.IsPitmanYorParams α θ`, $\theta + t > 0$ for every positive
+natural number $t \ge 1$. -/
+theorem isPitmanYorParams_add_nat_pos {α θ : ℝ} (h : IsPitmanYorParams α θ) {t : ℕ}
     (ht : 1 ≤ t) : 0 < θ + (t : ℝ) := by
   have ht1 : (1 : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
   rcases h with ⟨_, hα, hθ⟩ | ⟨hα, m, hm, rfl⟩
@@ -268,27 +281,201 @@ theorem pitmanYorEPPF_consistency {α θ : ℝ} (h : IsPitmanYorParams α θ) {n
 /-- Set of occupied table labels appearing in prefix assignment `x : (Finset.Iic n) → ℕ`. -/
 def crpOccupiedTables {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) : Finset ℕ := Finset.univ.image x
 
+/-- Definitional unfolding of `PaperLib.ProbabilityTheory.crpOccupiedTables`. -/
+theorem crpOccupiedTables_def {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    crpOccupiedTables x = Finset.univ.image x := by rfl
+
+/-- Membership characterization for `PaperLib.ProbabilityTheory.crpOccupiedTables`:
+$t \in T_n(x)$ if and only if some customer $i \le n$ sits at table $t$. -/
+theorem mem_crpOccupiedTables_iff {n : ℕ} {x : Π _ : Finset.Iic n, ℕ} {t : ℕ} :
+    t ∈ crpOccupiedTables x ↔ ∃ i : Finset.Iic n, x i = t := by
+  simp [crpOccupiedTables_def]
+
+/-- Every customer's table label belongs to `PaperLib.ProbabilityTheory.crpOccupiedTables`. -/
+theorem apply_mem_crpOccupiedTables {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) (i : Finset.Iic n) :
+    x i ∈ crpOccupiedTables x :=
+  Finset.mem_image_of_mem x (Finset.mem_univ i)
+
+/-- The occupied table set `PaperLib.ProbabilityTheory.crpOccupiedTables x` is always nonempty. -/
+theorem crpOccupiedTables_nonempty {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    (crpOccupiedTables x).Nonempty :=
+  ⟨x ⟨0, Finset.mem_Iic.mpr (Nat.zero_le n)⟩, apply_mem_crpOccupiedTables x _⟩
+
+/-- At least one table is occupied after $n + 1$ customers. -/
+theorem card_crpOccupiedTables_pos {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    1 ≤ (crpOccupiedTables x).card :=
+  Finset.card_pos.mpr (crpOccupiedTables_nonempty x)
+
+/-- At most $n + 1$ tables are occupied after $n + 1$ customers. -/
+theorem card_crpOccupiedTables_le {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    (crpOccupiedTables x).card ≤ n + 1 := by
+  simpa [crpOccupiedTables_def, Fintype.card_coe, Nat.card_Iic] using
+    (Finset.card_image_le (f := x) (s := (Finset.univ : Finset (Finset.Iic n))))
+
 /-- Number of customers in `Finset.Iic n` seated at table `t` under assignment `x`. -/
 def crpTableCount {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) (t : ℕ) : ℕ :=
   #{i : Finset.Iic n | x i = t}
+
+/-- Definitional unfolding of `PaperLib.ProbabilityTheory.crpTableCount`. -/
+theorem crpTableCount_def {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) (t : ℕ) :
+    crpTableCount x t = #{i : Finset.Iic n | x i = t} := by rfl
+
+/-- A table has positive occupancy count if and only if it belongs to
+`PaperLib.ProbabilityTheory.crpOccupiedTables`. -/
+theorem crpTableCount_pos_iff {n : ℕ} {x : Π _ : Finset.Iic n, ℕ} {t : ℕ} :
+    1 ≤ crpTableCount x t ↔ t ∈ crpOccupiedTables x := by
+  simp [crpTableCount_def, crpOccupiedTables_def, Finset.Nonempty]
+
+/-- A table has occupancy count zero if and only if it is not occupied. -/
+theorem crpTableCount_eq_zero_iff {n : ℕ} {x : Π _ : Finset.Iic n, ℕ} {t : ℕ} :
+    crpTableCount x t = 0 ↔ t ∉ crpOccupiedTables x := by
+  rw [← crpTableCount_pos_iff, not_le, Nat.lt_one_iff]
+
+/-- Every table occupancy count is bounded by $n + 1$. -/
+theorem crpTableCount_le {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) (t : ℕ) :
+    crpTableCount x t ≤ n + 1 := by
+  simpa [crpTableCount_def, Fintype.card_coe, Nat.card_Iic] using
+    (Finset.card_filter_le (Finset.univ : Finset (Finset.Iic n)) fun i ↦ x i = t)
 
 /-- Fresh table index chosen when opening a new table after prefix `x`. -/
 def crpNextTable {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) : ℕ :=
   (crpOccupiedTables x).max'
     ⟨x ⟨0, Finset.mem_Iic.mpr (Nat.zero_le n)⟩, Finset.mem_image_of_mem x (Finset.mem_univ _)⟩ + 1
 
-private lemma crpNextTable_notMem {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
-    crpNextTable x ∉ crpOccupiedTables x := fun hmem ↦ by
-  have hle := Finset.le_max' _ _ hmem
-  dsimp only [crpNextTable] at hle; omega
+/-- Definitional unfolding of `PaperLib.ProbabilityTheory.crpNextTable`. -/
+theorem crpNextTable_def {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    crpNextTable x = (crpOccupiedTables x).max' (crpOccupiedTables_nonempty x) + 1 := by rfl
 
-private lemma sum_crpTableCount {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+/-- Every occupied table label is strictly less than `PaperLib.ProbabilityTheory.crpNextTable x`. -/
+theorem lt_crpNextTable_of_mem {n : ℕ} {x : Π _ : Finset.Iic n, ℕ} {t : ℕ}
+    (ht : t ∈ crpOccupiedTables x) : t < crpNextTable x := by
+  have hle := Finset.le_max' (crpOccupiedTables x) t ht
+  rw [crpNextTable_def]; omega
+
+/-- Every customer's table label in prefix `x` is strictly less than
+`PaperLib.ProbabilityTheory.crpNextTable x`. -/
+theorem apply_lt_crpNextTable {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) (i : Finset.Iic n) :
+    x i < crpNextTable x :=
+  lt_crpNextTable_of_mem (apply_mem_crpOccupiedTables x i)
+
+/-- The fresh table label `PaperLib.ProbabilityTheory.crpNextTable x` is never already occupied. -/
+theorem crpNextTable_notMem {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    crpNextTable x ∉ crpOccupiedTables x := fun hmem ↦
+  (lt_crpNextTable_of_mem hmem).false
+
+/-- The fresh table label `PaperLib.ProbabilityTheory.crpNextTable x` has occupancy count `0`. -/
+theorem crpTableCount_crpNextTable {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    crpTableCount x (crpNextTable x) = 0 :=
+  crpTableCount_eq_zero_iff.mpr (crpNextTable_notMem x)
+
+/-- The fresh table label `PaperLib.ProbabilityTheory.crpNextTable x` is at least `1`. -/
+theorem crpNextTable_pos {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) : 1 ≤ crpNextTable x := by
+  rw [crpNextTable_def]; omega
+
+/-- Adjoining `PaperLib.ProbabilityTheory.crpNextTable x` increases occupied table count by `1`. -/
+theorem card_insert_crpNextTable {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    (insert (crpNextTable x) (crpOccupiedTables x)).card = (crpOccupiedTables x).card + 1 :=
+  Finset.card_insert_of_notMem (crpNextTable_notMem x)
+
+/-- Total-customer identity: the occupancy counts over all occupied tables sum to $n + 1$. -/
+theorem sum_crpTableCount {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
     ∑ t ∈ crpOccupiedTables x, crpTableCount x t = n + 1 := by
   have hfib := Finset.sum_fiberwise_of_maps_to (s := (Finset.univ : Finset (Finset.Iic n)))
     (t := crpOccupiedTables x) (g := x) (fun i _ ↦ Finset.mem_image_of_mem x (Finset.mem_univ i))
     (fun _ ↦ (1 : ℕ))
   simpa only [crpTableCount, Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ,
     Fintype.card_coe, Nat.card_Iic] using hfib
+
+/-- Base case $n = 0$ for `PaperLib.ProbabilityTheory.crpOccupiedTables`. -/
+theorem crpOccupiedTables_zero (x : Π _ : Finset.Iic 0, ℕ) :
+    crpOccupiedTables x = {x ⟨0, Finset.mem_Iic.mpr le_rfl⟩} := by
+  ext t
+  simp only [mem_crpOccupiedTables_iff, Finset.mem_singleton]
+  refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun ht ↦ ⟨⟨0, Finset.mem_Iic.mpr le_rfl⟩, ht.symm⟩⟩
+  have hi0 : i = ⟨0, Finset.mem_Iic.mpr le_rfl⟩ :=
+    Subtype.ext (Nat.le_zero.mp (Finset.mem_Iic.mp i.property))
+  exact hi ▸ congrArg x hi0
+
+/-- Base case $n = 0$ for the cardinality of `PaperLib.ProbabilityTheory.crpOccupiedTables`. -/
+theorem card_crpOccupiedTables_zero (x : Π _ : Finset.Iic 0, ℕ) :
+    (crpOccupiedTables x).card = 1 := by
+  rw [crpOccupiedTables_zero, Finset.card_singleton]
+
+/-- Base case $n = 0$ for `PaperLib.ProbabilityTheory.crpTableCount`. -/
+theorem crpTableCount_zero (x : Π _ : Finset.Iic 0, ℕ) (t : ℕ) :
+    crpTableCount x t = if x ⟨0, Finset.mem_Iic.mpr le_rfl⟩ = t then 1 else 0 := by
+  by_cases ht : x ⟨0, Finset.mem_Iic.mpr le_rfl⟩ = t
+  · simp only [ht, ite_true]
+    have hsum := sum_crpTableCount x
+    rw [crpOccupiedTables_zero, Finset.sum_singleton, ht] at hsum
+    exact hsum
+  · simp only [ht, ite_false, crpTableCount_eq_zero_iff, crpOccupiedTables_zero,
+      Finset.mem_singleton]
+    exact Ne.symm ht
+
+/-- Base case $n = 0$ for `PaperLib.ProbabilityTheory.crpNextTable`. -/
+theorem crpNextTable_zero (x : Π _ : Finset.Iic 0, ℕ) :
+    crpNextTable x = x ⟨0, Finset.mem_Iic.mpr le_rfl⟩ + 1 := by
+  simp [crpNextTable_def, crpOccupiedTables_zero]
+
+/-- Prefix validity predicate for the Pitman--Yor predictive transition rule at step `n`:
+the denominator `(n + 1 : ℝ) + θ` is strictly positive, `α ≤ 1`, and the new-table numerator
+`θ + |T_n(x)| * α` is nonnegative. -/
+def IsCrpValidPrefix (α θ : ℝ) {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) : Prop :=
+  0 < (n + 1 : ℝ) + θ ∧ α ≤ 1 ∧ 0 ≤ θ + ((crpOccupiedTables x).card : ℝ) * α
+
+/-- Unfolding formula for `PaperLib.ProbabilityTheory.IsCrpValidPrefix`. -/
+theorem isCrpValidPrefix_def (α θ : ℝ) {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    IsCrpValidPrefix α θ x =
+      (0 < (n + 1 : ℝ) + θ ∧ α ≤ 1 ∧ 0 ≤ θ + ((crpOccupiedTables x).card : ℝ) * α) := by
+  rfl
+
+/-- Characterization of `PaperLib.ProbabilityTheory.IsCrpValidPrefix`. -/
+theorem isCrpValidPrefix_iff {α θ : ℝ} {n : ℕ} {x : Π _ : Finset.Iic n, ℕ} :
+    IsCrpValidPrefix α θ x ↔
+      0 < (n + 1 : ℝ) + θ ∧ α ≤ 1 ∧ 0 ≤ θ + ((crpOccupiedTables x).card : ℝ) * α := by
+  rfl
+
+/-- Under the positive-discount Pitman--Yor regime ($0 \le \alpha < 1$, $\theta > -\alpha$), every
+prefix `x` is valid with strictly positive new-table weight numerator
+$\theta + \lvert T_n(x) \rvert \alpha \ge \theta + \alpha > 0$. -/
+theorem theta_add_card_mul_pos_of_nonneg {α θ : ℝ} (hα0 : 0 ≤ α) (hθ : -α < θ)
+    {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    0 < θ + ((crpOccupiedTables x).card : ℝ) * α :=
+  isPitmanYorParams_add_mul_pos_of_nonneg hα0 hθ (card_crpOccupiedTables_pos x)
+
+/-- Under the positive-discount Pitman--Yor regime ($0 \le \alpha < 1$, $\theta > -\alpha$), every
+prefix `x` satisfies `PaperLib.ProbabilityTheory.IsCrpValidPrefix`. -/
+theorem isCrpValidPrefix_of_nonneg {α θ : ℝ} (hα0 : 0 ≤ α) (hα1 : α < 1) (hθ : -α < θ)
+    {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    IsCrpValidPrefix α θ x :=
+  ⟨by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)], hα1.le,
+    (theta_add_card_mul_pos_of_nonneg hα0 hθ x).le⟩
+
+/-- In the negative-discount Pitman--Yor regime ($\alpha < 0$, $\theta = -m\alpha$ with $m \ge 1$),
+`θ + |T_n(x)| * α = (m - |T_n(x)|) * (-α)`. -/
+theorem theta_add_card_mul_eq_of_neg {α θ : ℝ} {m : ℕ} (hθ : θ = -(m : ℝ) * α)
+    {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    θ + ((crpOccupiedTables x).card : ℝ) * α =
+      ((m : ℝ) - ((crpOccupiedTables x).card : ℝ)) * (-α) := by
+  rw [hθ]; ring
+
+/-- In the negative-discount Pitman--Yor regime ($\alpha < 0$, $\theta = -m\alpha$ with $m \ge 1$),
+a prefix `x` is valid if and only if at most $m$ tables are occupied. -/
+theorem isCrpValidPrefix_iff_of_neg {α θ : ℝ} {m : ℕ} (hα : α < 0) (hm : 1 ≤ m)
+    (hθ : θ = -(m : ℝ) * α) {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    IsCrpValidPrefix α θ x ↔ (crpOccupiedTables x).card ≤ m := by
+  have hm1 : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
+  have hden : 0 < (n + 1 : ℝ) + θ := by
+    have hpos := isPitmanYorParams_add_nat_pos (Or.inr ⟨hα, m, hm, hθ⟩) (t := n + 1) (by omega)
+    push_cast at hpos ⊢; linarith
+  rw [isCrpValidPrefix_iff, theta_add_card_mul_eq_of_neg hθ]
+  refine ⟨fun ⟨_, _, hnn⟩ ↦ ?_, fun hle ↦ ⟨hden, by linarith, ?_⟩⟩
+  · have hsub : 0 ≤ (m : ℝ) - ((crpOccupiedTables x).card : ℝ) :=
+      nonneg_of_mul_nonneg_left hnn (by linarith)
+    exact_mod_cast (by linarith : ((crpOccupiedTables x).card : ℝ) ≤ (m : ℝ))
+  · have hleR : ((crpOccupiedTables x).card : ℝ) ≤ (m : ℝ) := by exact_mod_cast hle
+    exact mul_nonneg (by linarith) (by linarith)
 
 /-- Unnormalized extended-real transition weights for the Pitman--Yor Chinese restaurant process
 at prefix `x : (Finset.Iic n) → ℕ`. -/
@@ -300,6 +487,75 @@ noncomputable def crpTableWeights (α θ : ℝ) {n : ℕ} (x : Π _ : Finset.Iic
     ENNReal.ofReal ((θ + ((crpOccupiedTables x).card : ℝ) * α) / ((n + 1 : ℝ) + θ))
   else 0
 
+/-- Definitional unfolding of `PaperLib.ProbabilityTheory.crpTableWeights`. -/
+theorem crpTableWeights_def (α θ : ℝ) {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) (t : ℕ) :
+    crpTableWeights α θ x t =
+      if t ∈ crpOccupiedTables x then
+        ENNReal.ofReal (((crpTableCount x t : ℝ) - α) / ((n + 1 : ℝ) + θ))
+      else if t = crpNextTable x then
+        ENNReal.ofReal ((θ + ((crpOccupiedTables x).card : ℝ) * α) / ((n + 1 : ℝ) + θ))
+      else 0 := by rfl
+
+/-- Evaluation of `PaperLib.ProbabilityTheory.crpTableWeights` at occupied $t \in T_n(x)$. -/
+theorem crpTableWeights_of_mem (α θ : ℝ) {n : ℕ} {x : Π _ : Finset.Iic n, ℕ} {t : ℕ}
+    (ht : t ∈ crpOccupiedTables x) :
+    crpTableWeights α θ x t =
+      ENNReal.ofReal (((crpTableCount x t : ℝ) - α) / ((n + 1 : ℝ) + θ)) := by
+  simp [crpTableWeights_def, ht]
+
+/-- Evaluation of `PaperLib.ProbabilityTheory.crpTableWeights` at the fresh table
+`PaperLib.ProbabilityTheory.crpNextTable x`. -/
+theorem crpTableWeights_next (α θ : ℝ) {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    crpTableWeights α θ x (crpNextTable x) =
+      ENNReal.ofReal ((θ + ((crpOccupiedTables x).card : ℝ) * α) / ((n + 1 : ℝ) + θ)) := by
+  simp [crpTableWeights_def, crpNextTable_notMem x]
+
+/-- Vanishing of `PaperLib.ProbabilityTheory.crpTableWeights` outside
+$T_n(x) \cup \{m_n(x)\}$. -/
+theorem crpTableWeights_of_notMem (α θ : ℝ) {n : ℕ} {x : Π _ : Finset.Iic n, ℕ} {t : ℕ}
+    (ht : t ∉ crpOccupiedTables x) (ht_next : t ≠ crpNextTable x) :
+    crpTableWeights α θ x t = 0 := by
+  simp [crpTableWeights_def, ht, ht_next]
+
+/-- Under `PaperLib.ProbabilityTheory.IsCrpValidPrefix α θ x`, the real-valued transition weight at
+every occupied table $t \in T_n(x)$ is nonnegative. -/
+theorem crpTableWeight_real_nonneg_of_mem {α θ : ℝ} {n : ℕ} {x : Π _ : Finset.Iic n, ℕ}
+    (hx : IsCrpValidPrefix α θ x) {t : ℕ} (ht : t ∈ crpOccupiedTables x) :
+    0 ≤ ((crpTableCount x t : ℝ) - α) / ((n + 1 : ℝ) + θ) := by
+  have h1 : (1 : ℝ) ≤ (crpTableCount x t : ℝ) := by
+    exact_mod_cast crpTableCount_pos_iff.mpr ht
+  exact div_nonneg (by linarith [hx.2.1]) hx.1.le
+
+/-- Real-valued piecewise evaluation of `PaperLib.ProbabilityTheory.crpTableWeights` under
+`PaperLib.ProbabilityTheory.IsCrpValidPrefix`. -/
+theorem toReal_crpTableWeights_of_valid {α θ : ℝ} {n : ℕ} {x : Π _ : Finset.Iic n, ℕ}
+    (hx : IsCrpValidPrefix α θ x) (t : ℕ) :
+    (crpTableWeights α θ x t).toReal =
+      if t ∈ crpOccupiedTables x then ((crpTableCount x t : ℝ) - α) / ((n + 1 : ℝ) + θ)
+      else if t = crpNextTable x then
+        (θ + ((crpOccupiedTables x).card : ℝ) * α) / ((n + 1 : ℝ) + θ)
+      else 0 := by
+  by_cases ht : t ∈ crpOccupiedTables x
+  · simp only [ht, ite_true]
+    rw [crpTableWeights_of_mem α θ ht,
+      ENNReal.toReal_ofReal (crpTableWeight_real_nonneg_of_mem hx ht)]
+  · by_cases hnext : t = crpNextTable x
+    · subst hnext
+      simp only [ht, ite_false, ite_true]
+      rw [crpTableWeights_next, ENNReal.toReal_ofReal (div_nonneg hx.2.2 hx.1.le)]
+    · simp only [ht, hnext, ite_false]
+      rw [crpTableWeights_of_notMem α θ ht hnext, ENNReal.toReal_zero]
+
+/-- The real-valued Pitman--Yor predictive transition weights sum to `1` over
+$T_n(x) \cup \{m_n(x)\}$ whenever $n + 1 + \theta \ne 0$. -/
+theorem sum_crpTableWeights_real_eq_one {α θ : ℝ} {n : ℕ} (x : Π _ : Finset.Iic n, ℕ)
+    (hden : (n + 1 : ℝ) + θ ≠ 0) :
+    (∑ t ∈ crpOccupiedTables x, ((crpTableCount x t : ℝ) - α) / ((n + 1 : ℝ) + θ)) +
+      (θ + ((crpOccupiedTables x).card : ℝ) * α) / ((n + 1 : ℝ) + θ) = 1 := by
+  rw [← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, ← Nat.cast_sum,
+    sum_crpTableCount x, Nat.cast_add, Nat.cast_one]
+  field_simp [hden]; ring
+
 /-- The transition weights `PaperLib.ProbabilityTheory.crpTableWeights` sum to `1` over the
 occupied tables plus `crpNextTable x` whenever the denominator and parameter signs are valid. -/
 lemma crpTableWeights_sum_eq_one {α θ : ℝ} {n : ℕ} (x : Π _ : Finset.Iic n, ℕ)
@@ -308,26 +564,15 @@ lemma crpTableWeights_sum_eq_one {α θ : ℝ} {n : ℕ} (x : Π _ : Finset.Iic 
     ∑ t ∈ insert (crpNextTable x) (crpOccupiedTables x), crpTableWeights α θ x t = 1 := by
   have hnot := crpNextTable_notMem x
   have hnn : ∀ t ∈ crpOccupiedTables x,
-      0 ≤ ((crpTableCount x t : ℝ) - α) / ((n + 1 : ℝ) + θ) := fun t ht ↦ by
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp ht
-    have h1 : 1 ≤ crpTableCount x (x i) :=
-      Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩
-    have : (1 : ℝ) ≤ (crpTableCount x (x i) : ℝ) := by exact_mod_cast h1
-    exact div_nonneg (by linarith) hden.le
+      0 ≤ ((crpTableCount x t : ℝ) - α) / ((n + 1 : ℝ) + θ) := fun t ht ↦
+    crpTableWeight_real_nonneg_of_mem ⟨hden, hα, hnew⟩ ht
   have hold : ∑ t ∈ crpOccupiedTables x, crpTableWeights α θ x t =
       ∑ t ∈ crpOccupiedTables x,
         ENNReal.ofReal (((crpTableCount x t : ℝ) - α) / ((n + 1 : ℝ) + θ)) :=
-    Finset.sum_congr rfl fun t ht ↦ by simp only [crpTableWeights, ht, ite_true]
-  rw [Finset.sum_insert hnot, show crpTableWeights α θ x (crpNextTable x) =
-      ENNReal.ofReal ((θ + ((crpOccupiedTables x).card : ℝ) * α) / ((n + 1 : ℝ) + θ)) by
-        simp [crpTableWeights, hnot],
-    hold, ← ENNReal.ofReal_sum_of_nonneg hnn,
+    Finset.sum_congr rfl fun t ht ↦ crpTableWeights_of_mem α θ ht
+  rw [Finset.sum_insert hnot, crpTableWeights_next, hold, ← ENNReal.ofReal_sum_of_nonneg hnn,
     ← ENNReal.ofReal_add (div_nonneg hnew hden.le) (Finset.sum_nonneg hnn),
-    ← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul,
-    ← Nat.cast_sum, sum_crpTableCount x, Nat.cast_add, Nat.cast_one,
-    show (θ + ((crpOccupiedTables x).card : ℝ) * α) / ((n + 1 : ℝ) + θ) +
-      ((n : ℝ) + 1 - ((crpOccupiedTables x).card : ℝ) * α) / ((n + 1 : ℝ) + θ) = 1 by
-        field_simp [hden.ne']; ring, ENNReal.ofReal_one]
+    add_comm, sum_crpTableWeights_real_eq_one x hden.ne', ENNReal.ofReal_one]
 
 /-- One-step predictive probability mass function on `ℕ` for customer `n + 1` given prefix `x`,
 falling back to `PMF.pure 0` outside the nonnegative-weight domain. -/
@@ -337,6 +582,45 @@ noncomputable def crpTablePMF (α θ : ℝ) {n : ℕ} (x : Π _ : Finset.Iic n, 
       (crpTableWeights_sum_eq_one x h.1 h.2.1 h.2.2) fun t ht ↦ by
         simp only [Finset.mem_insert, not_or] at ht; simp [crpTableWeights, ht.1, ht.2]
   else PMF.pure 0
+
+/-- Definitional unfolding of `PaperLib.ProbabilityTheory.crpTablePMF`. -/
+theorem crpTablePMF_def (α θ : ℝ) {n : ℕ} (x : Π _ : Finset.Iic n, ℕ) :
+    crpTablePMF α θ x =
+      if h : 0 < (n + 1 : ℝ) + θ ∧ α ≤ 1 ∧ 0 ≤ θ + ((crpOccupiedTables x).card : ℝ) * α then
+        PMF.ofFinset (crpTableWeights α θ x) (insert (crpNextTable x) (crpOccupiedTables x))
+          (crpTableWeights_sum_eq_one x h.1 h.2.1 h.2.2) fun t ht ↦ by
+            simp only [Finset.mem_insert, not_or] at ht; simp [crpTableWeights, ht.1, ht.2]
+      else PMF.pure 0 := by rfl
+
+/-- Evaluation of `PaperLib.ProbabilityTheory.crpTablePMF` under
+`PaperLib.ProbabilityTheory.IsCrpValidPrefix`. -/
+theorem crpTablePMF_apply_of_valid {α θ : ℝ} {n : ℕ} {x : Π _ : Finset.Iic n, ℕ}
+    (hx : IsCrpValidPrefix α θ x) (t : ℕ) :
+    crpTablePMF α θ x t = crpTableWeights α θ x t := by
+  have hx' : 0 < (n + 1 : ℝ) + θ ∧ α ≤ 1 ∧ 0 ≤ θ + ((crpOccupiedTables x).card : ℝ) * α :=
+    isCrpValidPrefix_iff.mp hx
+  simp [crpTablePMF_def, hx']
+
+/-- Fallback evaluation of `PaperLib.ProbabilityTheory.crpTablePMF` when
+`PaperLib.ProbabilityTheory.IsCrpValidPrefix` fails. -/
+theorem crpTablePMF_eq_pure_of_not_valid {α θ : ℝ} {n : ℕ} {x : Π _ : Finset.Iic n, ℕ}
+    (hx : ¬ IsCrpValidPrefix α θ x) :
+    crpTablePMF α θ x = PMF.pure 0 := by
+  have hx' : ¬ (0 < (n + 1 : ℝ) + θ ∧ α ≤ 1 ∧
+      0 ≤ θ + ((crpOccupiedTables x).card : ℝ) * α) := fun h ↦
+    hx (isCrpValidPrefix_iff.mpr h)
+  simp [crpTablePMF_def, hx']
+
+/-- Real-valued piecewise evaluation of `PaperLib.ProbabilityTheory.crpTablePMF` under
+`PaperLib.ProbabilityTheory.IsCrpValidPrefix`. -/
+theorem toReal_crpTablePMF_of_valid {α θ : ℝ} {n : ℕ} {x : Π _ : Finset.Iic n, ℕ}
+    (hx : IsCrpValidPrefix α θ x) (t : ℕ) :
+    (crpTablePMF α θ x t).toReal =
+      if t ∈ crpOccupiedTables x then ((crpTableCount x t : ℝ) - α) / ((n + 1 : ℝ) + θ)
+      else if t = crpNextTable x then
+        (θ + ((crpOccupiedTables x).card : ℝ) * α) / ((n + 1 : ℝ) + θ)
+      else 0 := by
+  rw [crpTablePMF_apply_of_valid hx, toReal_crpTableWeights_of_valid hx]
 
 /-- Sequential table-assignment Markov kernel for the Pitman--Yor Chinese restaurant process:
 given table assignments on `Finset.Iic n` (customers `0, ..., n`), customer `n + 1` joins an
@@ -356,6 +640,45 @@ kernel. -/
 instance isMarkovKernel_crpTableKernel (α θ : ℝ) (n : ℕ) :
     IsMarkovKernel (crpTableKernel α θ n) :=
   ⟨fun x ↦ by rw [crpTableKernel_apply]; infer_instance⟩
+
+/-- Singleton evaluation of `PaperLib.ProbabilityTheory.crpTableKernel` under
+`PaperLib.ProbabilityTheory.IsCrpValidPrefix`. -/
+theorem crpTableKernel_apply_singleton_of_valid {α θ : ℝ} {n : ℕ}
+    {y : Π _ : Finset.Iic n, ℕ} (hden : 0 < (n + 1 : ℝ) + θ) (hα : α ≤ 1)
+    (hnew : 0 ≤ θ + ((crpOccupiedTables y).card : ℝ) * α) (t : ℕ) :
+    crpTableKernel α θ n y {t} = crpTableWeights α θ y t := by
+  rw [crpTableKernel_apply, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton t),
+    crpTablePMF_apply_of_valid ⟨hden, hα, hnew⟩]
+
+/-- Real-valued singleton evaluation of `PaperLib.ProbabilityTheory.crpTableKernel` under
+`PaperLib.ProbabilityTheory.IsCrpValidPrefix`. -/
+theorem crpTableKernel_real_apply_singleton_of_valid {α θ : ℝ} {n : ℕ}
+    {x : Π _ : Finset.Iic n, ℕ} (hx : IsCrpValidPrefix α θ x) (t : ℕ) :
+    (crpTableKernel α θ n x).real {t} =
+      if t ∈ crpOccupiedTables x then ((crpTableCount x t : ℝ) - α) / ((n + 1 : ℝ) + θ)
+      else if t = crpNextTable x then
+        (θ + ((crpOccupiedTables x).card : ℝ) * α) / ((n + 1 : ℝ) + θ)
+      else 0 := by
+  rw [Measure.real_def, crpTableKernel_apply_singleton_of_valid hx.1 hx.2.1 hx.2.2,
+    toReal_crpTableWeights_of_valid hx]
+
+/-- Probability of opening a fresh table under `PaperLib.ProbabilityTheory.crpTableKernel` when
+`PaperLib.ProbabilityTheory.IsCrpValidPrefix` holds. -/
+theorem crpTableKernel_apply_compl_occupied_of_valid {α θ : ℝ} {n : ℕ}
+    {y : Π _ : Finset.Iic n, ℕ} (hden : 0 < (n + 1 : ℝ) + θ) (hα : α ≤ 1)
+    (hnew : 0 ≤ θ + ((crpOccupiedTables y).card : ℝ) * α) :
+    crpTableKernel α θ n y {t : ℕ | t ∉ crpOccupiedTables y} =
+      ENNReal.ofReal ((θ + ((crpOccupiedTables y).card : ℝ) * α) / ((n + 1 : ℝ) + θ)) := by
+  have hmeas : MeasurableSet {t : ℕ | t ∉ crpOccupiedTables y} :=
+    (Set.to_countable _).measurableSet
+  rw [crpTableKernel_apply, (crpTablePMF α θ y).toMeasure_apply hmeas]
+  refine (tsum_eq_single (crpNextTable y) fun t ht ↦ ?_).trans ?_
+  · by_cases hmem : t ∈ crpOccupiedTables y
+    · exact Set.indicator_of_notMem (by simp [hmem]) _
+    · rw [Set.indicator_of_mem (by simp [hmem])]
+      simp [crpTablePMF_apply_of_valid ⟨hden, hα, hnew⟩, crpTableWeights_of_notMem _ _ hmem ht]
+  · simp [crpTablePMF_apply_of_valid ⟨hden, hα, hnew⟩, crpTableWeights_next,
+      crpNextTable_notMem y]
 
 /-- Path measure of the Chinese restaurant process on `ℕ → ℕ`, generated from customer `0` seated
 at table `0` by iterating `PaperLib.ProbabilityTheory.crpTableKernel` via Ionescu--Tulcea. -/
@@ -463,7 +786,7 @@ private lemma card_parts_iicToFinpartition {n : ℕ} (y : Π _ : Finset.Iic n, �
 
 private def snocIic {n : ℕ} (y : Π _ : Finset.Iic n, ℕ) (t : ℕ) :
     Π _ : Finset.Iic (n + 1), ℕ :=
-  fun i ↦ if hi : i.1 ≤ n then y ⟨i.1, Finset.mem_Iic.mpr hi⟩ else t
+  fun i ↦ if hi : i.val ≤ n then y ⟨i.val, Finset.mem_Iic.mpr hi⟩ else t
 
 private lemma measurable_snocIic {n : ℕ} (y : Π _ : Finset.Iic n, ℕ) :
     Measurable (snocIic y) := fun _ _ ↦ (Set.to_countable _).measurableSet
@@ -478,12 +801,12 @@ private lemma partialTraj_succ_apply_eq_map {α θ : ℝ} (n : ℕ) (y : Π _ : 
   simp only [Function.comp_apply, IicProdIoc, MeasurableEquiv.piSingleton, snocIic]
   split_ifs with hi
   · rfl
-  · have := Finset.mem_Iic.mp i.2; simp [show i.1 = n + 1 by omega]
+  · have := Finset.mem_Iic.mp i.property; simp [show i.val = n + 1 by omega]
 
 private lemma crpTableCount_eq_card_part {n : ℕ} (y : Π _ : Finset.Iic n, ℕ) (i : Fin (n + 1)) :
     crpTableCount y (y ⟨i.val, Finset.mem_Iic.mpr (Nat.lt_succ_iff.mp i.isLt)⟩) =
       #((iicToFinpartition n y).part i) :=
-  Finset.card_bij (fun j _ ↦ ⟨j.1, Nat.lt_succ_of_le (Finset.mem_Iic.mp j.2)⟩)
+  Finset.card_bij (fun j _ ↦ ⟨j.val, Nat.lt_succ_of_le (Finset.mem_Iic.mp j.property)⟩)
     (fun _ hj ↦ (iicToFinpartition_part_iff n y i _).mpr (Finset.mem_filter.mp hj).2.symm)
     (fun _ _ _ _ h ↦ Subtype.ext (congrArg Fin.val h))
     (fun j hj ↦ ⟨⟨j.val, Finset.mem_Iic.mpr (Nat.lt_succ_iff.mp j.isLt)⟩,
@@ -600,7 +923,7 @@ private lemma resCastSucc_parts_val {n : ℕ}
   refine Finset.image_val_of_injOn fun C₁ h₁ C₂ h₂ hEq ↦ ?_
   have h1CQ := (Finset.mem_erase.mp (Finset.mem_coe.mp h₁)).2
   have h2CQ := (Finset.mem_erase.mp (Finset.mem_coe.mp h₂)).2
-  obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.mpr
+  obtain ⟨j, hj⟩ := Finset.ne_empty_iff_nonempty.mp
     (mt (hres_ne C₁ h1CQ).mp (Finset.mem_erase.mp (Finset.mem_coe.mp h₁)).1)
   have hj₂ : j ∈ resCastSucc C₂ := hEq ▸ hj
   exact Q.eq_of_mem_parts h1CQ h2CQ (Finset.mem_filter.mp hj).2
@@ -682,28 +1005,6 @@ private lemma toNatPartition_eq_succPart_of_mem_last {n : ℕ}
     show (Finpartition.toNatPartition P).parts.erase #(P.part i₀) =
       ((Q.parts.erase L).val.map resCastSucc).map Finset.card by
         simpa [Multiset.erase_cons_head] using congrArg (Multiset.erase · #(P.part i₀)) hP_cons]
-
-private lemma crpTableKernel_apply_singleton_of_valid {α θ : ℝ} {n : ℕ}
-    {y : Π _ : Finset.Iic n, ℕ} (hden : 0 < (n + 1 : ℝ) + θ) (hα : α ≤ 1)
-    (hnew : 0 ≤ θ + ((crpOccupiedTables y).card : ℝ) * α) (t : ℕ) :
-    crpTableKernel α θ n y {t} = crpTableWeights α θ y t := by
-  rw [crpTableKernel_apply, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton t)]
-  simp [crpTablePMF, hden, hα, hnew]
-
-private lemma crpTableKernel_apply_compl_occupied_of_valid {α θ : ℝ} {n : ℕ}
-    {y : Π _ : Finset.Iic n, ℕ} (hden : 0 < (n + 1 : ℝ) + θ) (hα : α ≤ 1)
-    (hnew : 0 ≤ θ + ((crpOccupiedTables y).card : ℝ) * α) :
-    crpTableKernel α θ n y {t : ℕ | t ∉ crpOccupiedTables y} =
-      ENNReal.ofReal ((θ + ((crpOccupiedTables y).card : ℝ) * α) / ((n + 1 : ℝ) + θ)) := by
-  have hmeas : MeasurableSet {t : ℕ | t ∉ crpOccupiedTables y} :=
-    (Set.to_countable _).measurableSet
-  rw [crpTableKernel_apply, (crpTablePMF α θ y).toMeasure_apply hmeas]
-  refine (tsum_eq_single (crpNextTable y) fun t ht ↦ ?_).trans ?_
-  · by_cases hmem : t ∈ crpOccupiedTables y
-    · exact Set.indicator_of_notMem (by simp [hmem]) _
-    · rw [Set.indicator_of_mem (by simp [hmem])]
-      simp [crpTablePMF, hden, hα, hnew, crpTableWeights, hmem, ht]
-  · simp [crpTablePMF, hden, hα, hnew, crpTableWeights, crpNextTable_notMem y]
 
 private lemma lintegral_crpStep {α θ : ℝ} {n : ℕ} (ν : Measure (Π _ : Finset.Iic n, ℕ))
     (Q : Finpartition (Finset.univ : Finset (Fin (n + 2)))) (c : ℝ≥0∞)
@@ -982,7 +1283,8 @@ theorem isExchangeablePartition_chineseRestaurantMeasure {α θ : ℝ}
     let proj : Setoid ℕ → Finpartition (Finset.univ : Finset (Fin n)) :=
       (finpartitionUnivEquivSetoid n).symm ∘ (fun r : Setoid ℕ ↦ r.comap Fin.val)
     let SA : Set (Finpartition (Finset.univ : Finset (Fin n))) :=
-      {P | ∀ p : F, P.part ⟨p.1.1, (hF_lt p.1 p.2).1⟩ = P.part ⟨p.1.2, (hF_lt p.1 p.2).2⟩}
+      {P | ∀ p : F, P.part ⟨p.val.1, (hF_lt p.val p.property).1⟩ =
+        P.part ⟨p.val.2, (hF_lt p.val p.property).2⟩}
     have hpreA : (⋂ p ∈ F, {π : Setoid ℕ | π.r p.1 p.2}) = proj ⁻¹' SA := by
       ext r; simp only [Set.mem_iInter, Set.mem_ofPred_eq, Set.mem_preimage, SA, Subtype.forall]
       refine forall₂_congr fun p hp ↦ ?_

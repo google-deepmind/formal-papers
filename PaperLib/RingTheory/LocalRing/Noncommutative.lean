@@ -548,7 +548,7 @@ instance instIsLocalHomCenterSubtype : IsLocalHom (Subring.center R).subtype whe
   map_nonunit := by
     rintro z ⟨u, hu⟩
     simp only [Subring.coe_subtype] at hu
-    exact ⟨⟨z, ⟨↑u⁻¹, Set.units_inv_mem_center (hu.symm ▸ z.2)⟩,
+    exact ⟨⟨z, ⟨↑u⁻¹, Set.units_inv_mem_center (hu.symm ▸ z.property)⟩,
       Subtype.ext (by simp [← hu]), Subtype.ext (by simp [← hu])⟩, rfl⟩
 
 /-- The center `Subring.center R` of an associative local ring `R` is a commutative local ring. -/
@@ -587,7 +587,7 @@ def centerToQuotientCenter :
     Subring.center R →+* Subring.center (R ⧸ Ring.jacobson R) :=
   ((Ideal.Quotient.mk (Ring.jacobson R)).comp (Subring.center R).subtype).codRestrict
     (Subring.center (R ⧸ Ring.jacobson R)) fun z ↦
-      Subring.map_center_le_center Ideal.Quotient.mk_surjective ⟨z, z.2, rfl⟩
+      Subring.map_center_le_center Ideal.Quotient.mk_surjective ⟨z, z.property, rfl⟩
 
 /-- Definitional characterization of `IsLocalRing.centerToQuotientCenter` via
 `RingHom.codRestrict`. -/
@@ -595,7 +595,7 @@ theorem centerToQuotientCenter_def :
     centerToQuotientCenter R =
       ((Ideal.Quotient.mk (Ring.jacobson R)).comp (Subring.center R).subtype).codRestrict
         (Subring.center (R ⧸ Ring.jacobson R)) fun z ↦
-          Subring.map_center_le_center Ideal.Quotient.mk_surjective ⟨z, z.2, rfl⟩ :=
+          Subring.map_center_le_center Ideal.Quotient.mk_surjective ⟨z, z.property, rfl⟩ :=
   rfl
 
 /-- Evaluation of `IsLocalRing.centerToQuotientCenter` in `Subring.center (R ⧸ Ring.jacobson R)`. -/
@@ -603,7 +603,7 @@ theorem centerToQuotientCenter_def :
 theorem centerToQuotientCenter_apply (z : Subring.center R) :
     centerToQuotientCenter R z =
       ⟨Ideal.Quotient.mk (Ring.jacobson R) z,
-        Subring.map_center_le_center Ideal.Quotient.mk_surjective ⟨z, z.2, rfl⟩⟩ :=
+        Subring.map_center_le_center Ideal.Quotient.mk_surjective ⟨z, z.property, rfl⟩⟩ :=
   rfl
 
 /-- Underlying class of `IsLocalRing.centerToQuotientCenter R z` in `R ⧸ Ring.jacobson R`. -/
@@ -639,7 +639,7 @@ theorem centerResidueToQuotientCenter_def :
 theorem centerResidueToQuotientCenter_residue (z : Subring.center R) :
     centerResidueToQuotientCenter R (residue (Subring.center R) z) =
       ⟨Ideal.Quotient.mk (Ring.jacobson R) z,
-        Subring.map_center_le_center Ideal.Quotient.mk_surjective ⟨z, z.2, rfl⟩⟩ := by
+        Subring.map_center_le_center Ideal.Quotient.mk_surjective ⟨z, z.property, rfl⟩⟩ := by
   rw [centerResidueToQuotientCenter_def, ResidueField.lift_residue_apply,
     centerToQuotientCenter_apply]
 
@@ -700,21 +700,21 @@ variable (R) in
 /-- Over a characteristic-zero commutative domain `R`, the center `Subring.center (Quaternion R)`
 is canonically ring-isomorphic to `R` via the real-part projection. -/
 def centerRingEquiv : Subring.center (Quaternion R) ≃+* R where
-  toFun z := z.1.re
+  toFun z := z.val.re
   invFun r := ⟨(r : Quaternion R), mem_center_iff_eq_re.mpr (by simp)⟩
-  left_inv z := Subtype.ext (mem_center_iff_eq_re.mp z.2).symm
+  left_inv z := Subtype.ext (mem_center_iff_eq_re.mp z.property).symm
   right_inv _ := rfl
   map_mul' a b := by
-    have ha := mem_center_iff_eq_re.mp a.2
-    have hb := mem_center_iff_eq_re.mp b.2
-    conv_lhs => rw [show (a * b).1 = a.1 * b.1 from rfl, ha, hb, ← Quaternion.coe_mul,
+    have ha := mem_center_iff_eq_re.mp a.property
+    have hb := mem_center_iff_eq_re.mp b.property
+    conv_lhs => rw [show (a * b).val = a.val * b.val from rfl, ha, hb, ← Quaternion.coe_mul,
       Quaternion.re_coe]
   map_add' _ _ := rfl
 
 /-- `Quaternion.centerRingEquiv R` sends a central quaternion `z` to its real part `z.1.re`. -/
 @[simp, grind =]
 theorem centerRingEquiv_apply (z : Subring.center (Quaternion R)) :
-    centerRingEquiv R z = z.1.re :=
+    centerRingEquiv R z = z.val.re :=
   rfl
 
 /-- Coercing `(Quaternion.centerRingEquiv R).symm r` to `Quaternion R` yields the scalar `r`. -/

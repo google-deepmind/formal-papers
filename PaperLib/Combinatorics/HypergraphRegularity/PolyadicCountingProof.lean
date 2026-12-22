@@ -132,35 +132,35 @@ private def restrictComplex {k : ℕ} {V : Type*} [DecidableEq V]
 private lemma isPartiteComplex_restrictComplex {k m : ℕ} {V : Type*} [DecidableEq V]
     {J : HypergraphComplex (k + 1) V} {P : Fin m → Finset V} (hpart : J.IsPartiteComplex P)
     {e : Finset (Fin m)} (σ : Fin (k + 1) ≃ {i : Fin m // i ∈ e}) :
-    (restrictComplex J (fun a ↦ P (σ a).1)).IsPartiteComplex (fun a ↦ P (σ a).1) := by
+    (restrictComplex J (fun a ↦ P (σ a).val)).IsPartiteComplex (fun a ↦ P (σ a).val) := by
   rcases isPartiteComplex_iff.mp hpart with ⟨hdisj, hfaces, h1⟩
-  set P_e : Fin (k + 1) → Finset V := fun a ↦ P (σ a).1
-  have hinj : Function.Injective (fun a ↦ (σ a).1) :=
+  set P_e : Fin (k + 1) → Finset V := fun a ↦ P (σ a).val
+  have hinj : Function.Injective (fun a ↦ (σ a).val) :=
     Subtype.val_injective.comp σ.injective
   refine isPartiteComplex_iff.mpr ⟨fun a b hab ↦ hdisj (hinj.ne hab), fun j hj f hf ↦ ?_,
     fun _ ↦ ?_⟩
   · rcases mem_filter.mp hf with ⟨hfJ, hfU⟩
-    exact ⟨hfU, fun a ↦ (hfaces j (hj.trans (Nat.le_succ k)) f hfJ).2 (σ a).1⟩
+    exact ⟨hfU, fun a ↦ (hfaces j (hj.trans (Nat.le_succ k)) f hfJ).2 (σ a).val⟩
   · ext f
     simp only [restrictComplex, mem_filter, h1 (by omega : 1 ≤ k + 1), mem_powersetCard]
     have hUsub : univ.biUnion P_e ⊆ univ.biUnion P :=
-      biUnion_subset.mpr fun a _ ↦ subset_biUnion_of_mem P (mem_univ (σ a).1)
+      biUnion_subset.mpr fun a _ ↦ subset_biUnion_of_mem P (mem_univ (σ a).val)
     exact ⟨fun ⟨⟨_, hc⟩, hsub⟩ ↦ ⟨hsub, hc⟩, fun ⟨hsub, hc⟩ ↦ ⟨⟨hsub.trans hUsub, hc⟩, hsub⟩⟩
 
 private lemma isPartitePolyadicRegular_restrictComplex {k m : ℕ} {V : Type*} [DecidableEq V]
     {J : HypergraphComplex (k + 1) V} {P : Fin m → Finset V}
     {e : Finset (Fin m)} (σ : Fin (k + 1) ≃ {i : Fin m // i ∈ e})
     {S : Finset (Fin (k + 1))} {hS : #S ≤ k} {δ d : ℝ} {r : ℕ}
-    (hreg : J.IsPartitePolyadicRegular P (S.image fun a ↦ (σ a).1)
+    (hreg : J.IsPartitePolyadicRegular P (S.image fun a ↦ (σ a).val)
       (by
-        have hinj : Function.Injective (fun a ↦ (σ a).1) := Subtype.val_injective.comp σ.injective
+        have hinj : Function.Injective (fun a ↦ (σ a).val) := Subtype.val_injective.comp σ.injective
         rw [card_image_of_injective S hinj]
         exact hS.trans (Nat.le_succ k)) δ d r) :
-    (restrictComplex J (fun a ↦ P (σ a).1)).IsPartitePolyadicRegular (fun a ↦ P (σ a).1)
+    (restrictComplex J (fun a ↦ P (σ a).val)).IsPartitePolyadicRegular (fun a ↦ P (σ a).val)
       S hS δ d r := by
-  set P_e : Fin (k + 1) → Finset V := fun a ↦ P (σ a).1
-  set S' : Finset (Fin m) := S.image fun a ↦ (σ a).1
-  have hinj : Function.Injective (fun a ↦ (σ a).1) := Subtype.val_injective.comp σ.injective
+  set P_e : Fin (k + 1) → Finset V := fun a ↦ P (σ a).val
+  set S' : Finset (Fin m) := S.image fun a ↦ (σ a).val
+  have hinj : Function.Injective (fun a ↦ (σ a).val) := Subtype.val_injective.comp σ.injective
   have hScard : #S' = #S := card_image_of_injective S hinj
   have hbiU_eq : S.biUnion P_e = S'.biUnion P := by
     ext v; simp [P_e, S']
@@ -169,7 +169,7 @@ private lemma isPartitePolyadicRegular_restrictComplex {k m : ℕ} {V : Type*} [
     ext M
     simp only [mem_partiteCliques, hbiU_eq, hScard, S', mem_image]
     refine and_congr_right fun _ ↦ and_congr_left fun _ ↦ ?_
-    exact ⟨fun h i ⟨a, ha, hEq⟩ ↦ hEq ▸ h a ha, fun h a ha ↦ h (σ a).1 ⟨a, ha, rfl⟩⟩
+    exact ⟨fun h i ⟨a, ha, hEq⟩ ↦ hEq ▸ h a ha, fun h a ha ↦ h (σ a).val ⟨a, ha, rfl⟩⟩
   have hS'le : #S' ≤ k + 1 := hScard ▸ hS.trans (Nat.le_succ k)
   have hK_eq : (restrictComplex J P_e).partiteSupportedCliques P_e S hS =
       J.partiteSupportedCliques P S' hS'le := by
@@ -180,7 +180,7 @@ private lemma isPartitePolyadicRegular_restrictComplex {k m : ℕ} {V : Type*} [
     · rcases mem_image.mp hi with ⟨a, ha, rfl⟩; exact h2 a ha
     · have hg' : g ∈ (restrictComplex J P_e).faces (#S - 1) ((Nat.sub_le #S 1).trans hS) := h3 hg
       exact (mem_filter.mp hg').1
-    · exact h2 (σ a).1 (mem_image_of_mem _ ha)
+    · exact h2 (σ a).val (mem_image_of_mem _ ha)
     · have hgJ : g ∈ J.faces (#S - 1) ((Nat.sub_le #S 1).trans (hS.trans (Nat.le_succ k))) := h3 hg
       have hgsub : g ⊆ univ.biUnion P_e :=
         (mem_powersetCard.mp hg).1.trans
@@ -214,11 +214,11 @@ private lemma isPartitePolyadicRegular_restrictComplex {k m : ℕ} {V : Type*} [
 private lemma card_canonicalPartiteCopies_restrictComplex {k m : ℕ} {V : Type*} [DecidableEq V]
     (J : HypergraphComplex (k + 1) V) (P : Fin m → Finset V) (hpart : J.IsPartiteComplex P)
     {e : Finset (Fin m)} (he : #e = k + 1) (σ : Fin (k + 1) ≃ {i : Fin m // i ∈ e}) :
-    #((restrictComplex J (fun a ↦ P (σ a).1)).canonicalPartiteCopies (fun a ↦ P (σ a).1)
+    #((restrictComplex J (fun a ↦ P (σ a).val)).canonicalPartiteCopies (fun a ↦ P (σ a).val)
         (UniformHypergraph.complete k (Fin (k + 1)))) =
       #(J.partiteSupportedCliques P e he.le) := by
   have hdisj := (isPartiteComplex_iff.mp hpart).1
-  set P_e : Fin (k + 1) → Finset V := fun a ↦ P (σ a).1
+  set P_e : Fin (k + 1) → Finset V := fun a ↦ P (σ a).val
   have hdisj_e : Pairwise fun a b ↦ Disjoint (P_e a) (P_e b) :=
     fun a b hab ↦ hdisj ((Subtype.val_injective.comp σ.injective).ne hab)
   have hEq : J.partiteSupportedCliques P e he.le =
@@ -347,9 +347,9 @@ private noncomputable def dblEquiv {m : ℕ} (e : Finset (Fin m)) : Fin (dblN e)
   (Fintype.equivFin (DblIdx e)).symm
 
 private def dblProj {m : ℕ} {e : Finset (Fin m)} : DblIdx e → Fin m
-  | Sum.inl x => x.1
-  | Sum.inr (Sum.inl x) => x.1
-  | Sum.inr (Sum.inr x) => x.1
+  | Sum.inl x => x.val
+  | Sum.inr (Sum.inl x) => x.val
+  | Sum.inr (Sum.inr x) => x.val
 
 private def dblTag {m : ℕ} {e : Finset (Fin m)} : DblIdx e → Bool
   | Sum.inl _ => false
@@ -364,8 +364,8 @@ private lemma dblProj_tag_injective {m : ℕ} (e : Finset (Fin m)) :
   rcases h1 : dblEquiv e a with x | (x | x) <;> rcases h2 : dblEquiv e b with y | (y | y) <;>
     simp only [h1, h2, dblProj, dblTag, Bool.false_eq_true, Bool.true_eq_false, and_false] at h
   · exact congrArg Sum.inl (Subtype.ext h.1)
-  · exact absurd (h.1 ▸ x.2) y.2
-  · exact absurd (h.1.symm ▸ y.2) x.2
+  · exact absurd (h.1 ▸ x.property) y.property
+  · exact absurd (h.1.symm ▸ y.property) x.property
   · exact congrArg (fun z ↦ Sum.inr (Sum.inl z)) (Subtype.ext h.1)
   · exact congrArg (fun z ↦ Sum.inr (Sum.inr z)) (Subtype.ext h.1)
 
@@ -1162,7 +1162,7 @@ private lemma dense_hypergraph_counting_succ.{u} {k : ℕ} (hk : 2 ≤ k)
     simp only [notMem_empty, false_and, exists_false, filter_false, card_empty, pow_zero,
       prod_const_one, mul_one, prod_empty, Nat.cast_pow, sub_self, abs_zero]
     positivity
-  · have hFne : F.edges.Nonempty := nonempty_iff_ne_empty.mpr hFe
+  · have hFne : F.edges.Nonempty := ne_empty_iff_nonempty.mp hFe
     have hqpos : 0 < #F.edges := card_pos.mpr hFne
     let ε₀ : ℝ := min ε 1
     have hε₀ : 0 < ε₀ := lt_min hε zero_lt_one
@@ -1284,28 +1284,28 @@ private lemma dense_hypergraph_counting_succ.{u} {k : ℕ} (hk : 2 ≤ k)
       have hcl_res : |(#(J.partiteSupportedCliques P e hcarde.le) : ℝ) - K_exp| ≤
           (1 / 2) * K_exp := by
         rw [← card_canonicalPartiteCopies_restrictComplex J P hpart hcarde σ]
-        refine hcl_main V n (fun a ↦ P (σ a).1) (restrictComplex J (fun a ↦ P (σ a).1))
+        refine hcl_main V n (fun a ↦ P (σ a).val) (restrictComplex J (fun a ↦ P (σ a).val))
           (fun _ ↦ d k) (((le_max_right _ _).trans (le_max_left _ _)).trans hn)
-          (fun a ↦ hP (σ a).1) (isPartiteComplex_restrictComplex hpart σ) ?_ ?_
+          (fun a ↦ hP (σ a).val) (isPartiteComplex_restrictComplex hpart σ) ?_ ?_
         · intro j hj S hSj _
-          have hinj : Function.Injective (fun a ↦ (σ a).1) :=
+          have hinj : Function.Injective (fun a ↦ (σ a).val) :=
             Subtype.val_injective.comp σ.injective
-          have hS'card : #(S.image fun a ↦ (σ a).1) = j := by
+          have hS'card : #(S.image fun a ↦ (σ a).val) = j := by
             rw [card_image_of_injective S hinj, hSj]
-          have hS'sub : (S.image fun a ↦ (σ a).1) ⊆ e := fun i hi ↦ by
-            rcases mem_image.mp hi with ⟨a, _, rfl⟩; exact (σ a).2
+          have hS'sub : (S.image fun a ↦ (σ a).val) ⊆ e := fun i hi ↦ by
+            rcases mem_image.mp hi with ⟨a, _, rfl⟩; exact (σ a).property
           have hreg := hlow j (mem_Icc.mpr ⟨(mem_Icc.mp hj).1,
             (mem_Icc.mp hj).2.trans (by omega)⟩) _ hS'card ⟨e, heF, hS'sub⟩
           exact isPartitePolyadicRegular_restrictComplex σ
             (isPartitePolyadicRegular_mono_delta (hδ_le_cl.trans (min_le_left _ _)) hreg)
         · intro T hT
           refine ⟨le_rfl, hd_k.2, ?_⟩
-          have hinj : Function.Injective (fun a ↦ (σ a).1) :=
+          have hinj : Function.Injective (fun a ↦ (σ a).val) :=
             Subtype.val_injective.comp σ.injective
-          have hT'card : #(T.image fun a ↦ (σ a).1) = k := by
+          have hT'card : #(T.image fun a ↦ (σ a).val) = k := by
             rw [card_image_of_injective T hinj, UniformHypergraph.mem_edges_complete.mp hT]
-          have hT'sub : (T.image fun a ↦ (σ a).1) ⊆ e := fun i hi ↦ by
-            rcases mem_image.mp hi with ⟨a, _, rfl⟩; exact (σ a).2
+          have hT'sub : (T.image fun a ↦ (σ a).val) ⊆ e := fun i hi ↦ by
+            rcases mem_image.mp hi with ⟨a, _, rfl⟩; exact (σ a).property
           have hreg := hlow k (mem_Icc.mpr ⟨hk, by omega⟩) _ hT'card ⟨e, heF, hT'sub⟩
           have hbound : ((2 ^ r_cl : ℕ) : ℝ) * δ ≤ δk_cl * δk_cl := by
             have h1 : δ ≤ δk_cl ^ 2 / ((2 ^ r_cl : ℕ) : ℝ) := hδ_le_cl.trans (min_le_right _ _)

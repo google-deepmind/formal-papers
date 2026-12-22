@@ -54,6 +54,9 @@ positivity (`[RiemannianBundle]`) assumptions.
 - B. O'Neill, *Semi-Riemannian Geometry*, Academic Press, 1983, Chapters 3 and 9.
 - W. Kühnel and H.-B. Rademacher, *Conformal vector fields on pseudo-Riemannian spaces*,
   Differential Geom. Appl. 7 (1997), 237–250.
+* Soumendu Roy, Santu Dey, Arindam Bhattacharyya, *Geometrical structure in a perfect fluid
+  spacetime with conformal Ricci-Yamabe soliton*, arXiv:2105.11142 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -312,8 +315,8 @@ private theorem mdifferentiableAt_lieDerivMetric_apply {V Y Z : Π x : M, Tangen
   rw [show (fun y ↦ (g.lieDerivMetric cov V y).toContinuousBilinearMap (Y y) (Z y)) =
         (fun y ↦ g y (cov V y (Y y)) (Z y)) + fun y ↦ g y (Y y) (cov V y (Z y)) from
       funext fun y ↦ g.lieDerivMetric_apply cov V y (Y y) (Z y)]
-  exact (g.mdifferentiableAt_apply (hc.clm_bundle_apply hY) hZ).add
-    (g.mdifferentiableAt_apply hY (hc.clm_bundle_apply hZ))
+  exact (g.mdifferentiableAt_apply (by simp) (hc.clm_bundle_apply hY) hZ).add
+    (g.mdifferentiableAt_apply (by simp) hY (hc.clm_bundle_apply hZ))
 
 private theorem derivBilinearTensor_lieDerivMetric_cov (hcov : g.IsLeviCivitaConnection cov)
     {V : Π x : M, TangentSpace I x} (hV : CMDiff ∞ (T% V)) (x : M) (u v w : TangentSpace I x) :
@@ -331,7 +334,8 @@ private theorem derivBilinearTensor_lieDerivMetric_cov (hcov : g.IsLeviCivitaCon
     show (fun y ↦ (g.lieDerivMetric cov V y).toContinuousBilinearMap (U y) (W y)) =
         (fun y ↦ g y (cov V y (U y)) (W y)) + fun y ↦ g y (U y) (cov V y (W y)) from
       funext fun y ↦ g.lieDerivMetric_apply cov V y (U y) (W y),
-    mvfderiv_add (g.mdifferentiableAt_apply hVUd hWd) (g.mdifferentiableAt_apply hUd hVWd),
+    mvfderiv_add (g.mdifferentiableAt_apply (by simp) hVUd hWd)
+      (g.mdifferentiableAt_apply (by simp) hUd hVWd),
     add_apply, hcov.isMetricCompatible.mvfderiv_eq hVUd hWd w,
     hcov.isMetricCompatible.mvfderiv_eq hUd hVWd w]
   simp only [LinearMap.toContinuousBilinearMap_apply, g.lieDerivMetric_apply,
@@ -368,7 +372,7 @@ private theorem derivBilinearTensor_lieDerivMetric_cov_conformal
   have hUd := hU.mdifferentiableAt (x := x) (by simp)
   have hWd := hW.mdifferentiableAt (x := x) (by simp)
   have hmul := congrArg (fun L : TangentSpace I x →L[ℝ] ℝ ↦ L a)
-    (mvfderiv_mul (hΦd.const_smul (2 : ℝ)) (g.mdifferentiableAt_apply hUd hWd))
+    (mvfderiv_mul (hΦd.const_smul (2 : ℝ)) (g.mdifferentiableAt_apply (by simp) hUd hWd))
   rw [add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
     TauCeti.mvfderiv_const_smul_field, smul_apply, smul_eq_mul,
     hcov.isMetricCompatible.mvfderiv_eq hUd hWd a] at hmul
@@ -476,9 +480,9 @@ private theorem eventuallyEq_sum_localFrameCoeff
     (e : Trivialization E (π E (TangentSpace I : M → Type _))) [MemTrivializationAtlas e]
     (b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ E) {x : M} (hx : x ∈ e.baseSet)
     {F : Fin (Module.finrank ℝ E) → Π y : M, TangentSpace I y}
-    (hFeq : ∀ k, ∀ᶠ y in 𝓝 x, F k y = e.localFrame b k y) (S : Π y : M, TangentSpace I y) :
+    (hFeq : ∀ᶠ y in 𝓝 x, ∀ k, F k y = e.localFrame b k y) (S : Π y : M, TangentSpace I y) :
     S =ᶠ[𝓝 x] fun y ↦ ∑ k, e.localFrameCoeff I b k y (S y) • F k y := by
-  filter_upwards [e.open_baseSet.mem_nhds hx, Filter.eventually_all.2 hFeq] with y hy hFy
+  filter_upwards [e.open_baseSet.mem_nhds hx, hFeq] with y hy hFy
   refine ((e.basisAt b hy).sum_repr (S y)).symm.trans (Finset.sum_congr rfl fun k _ ↦ ?_)
   rw [hFy k, e.localFrame_apply_of_mem_baseSet b hy,
     e.localFrameCoeff_apply_of_mem_baseSet b hy S k]
@@ -519,7 +523,8 @@ private theorem covDerivLieDerivConn_second_tensorial (ht : cov.torsion = 0)
   classical
   let e := trivializationAt E (TangentSpace I : M → Type _) x; let b := Module.finBasis ℝ E
   have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b hx
+  obtain ⟨F, hF, hFeq⟩ :=
+    e.exists_contMDiff_eventuallyEq_localFrame (I := I) (n := ∞) b le_rfl hx
   refine ⟨∑ k, (e.localFrameCoeff I b k x).smulRight (covDerivLieDerivConn cov V U (F k) W x),
     fun {X} hX ↦ ?_⟩
   let f (k : Fin (Module.finrank ℝ E)) (y : M) : ℝ := e.localFrameCoeff I b k y (X y)
@@ -541,11 +546,10 @@ private theorem covDerivLieDerivConn_second_tensorial (ht : cov.torsion = 0)
       (hS : ∀ k, MDiffAt (T% (S k)) x) : cov (fun y ↦ ∑ k, f k y • S k y) x (U x) =
         ∑ k, (mvfderiv I (f k) x (U x) • S k x + f k x • cov (S k) x (U x)) := by
     have hsum : cov (∑ k, f k • S k) x = ∑ k, cov (f k • S k) x :=
-      TauCeti.Manifold.covariantDerivative_sum cov.isCovariantDerivativeOnUniv (Set.mem_univ x)
-        fun k _ ↦ (hf_d k).smul_section (hS k)
+      cov.isCovariantDerivativeOnUniv.sum fun k _ ↦ (hf_d k).smul_section (hS k)
     rw [show (fun y ↦ ∑ k, f k y • S k y) = ∑ k, f k • S k from by ext y; simp, hsum, sum_apply]
     exact Finset.sum_congr rfl fun k _ ↦ by
-      rw [cov.covariantDerivative_smul_section_apply (hf_d k) (hS k) (U x), add_comm]
+      rw [cov.isCovariantDerivativeOnUniv.leibniz_apply (hS k) (hf_d k) (U x), add_comm]
   rw [covDerivLieDerivConn_def, cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq
       ((contMDiff_lieDerivAffineConn_apply ht hV hX hW).mdifferentiableAt (by simp))
       (mdifferentiableAt_sum_smul_section Finset.univ f
@@ -590,9 +594,10 @@ theorem lieDerivRicci_eq_sum_lieDerivCurvature {ι : Type*} [Fintype ι] [Decida
     simp [T, covDerivLieDerivConn_def]
   let e := trivializationAt E (TangentSpace I : M → Type _) x; let fb := Module.finBasis ℝ E
   have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) fb hx
+  obtain ⟨F, hF, hFeq⟩ :=
+    e.exists_contMDiff_eventuallyEq_localFrame (I := I) (n := ∞) fb le_rfl hx
   let c (k : Fin (Module.finrank ℝ E)) : TangentSpace I x →ₗ[ℝ] ℝ := e.localFrameCoeff I fb k x
-  have hFx (k) : F k x = e.localFrame fb k x := (hFeq k).self_of_nhds
+  have hFx (k) : F k x = e.localFrame fb k x := hFeq.self_of_nhds k
   have hS_cmd (k) : CMDiff ∞ (T% (fun y ↦ cov.curvatureTensor y (F k y) (U y) (W y))) :=
     (cov.contMDiff_curvatureOperator (hF k) hU hW).congr fun y ↦
       TotalSpace.ext rfl (heq_of_eq (cov.curvatureTensor_apply y (hF k) hU hW))
@@ -606,7 +611,7 @@ theorem lieDerivRicci_eq_sum_lieDerivCurvature {ι : Type*} [Fintype ι] [Decida
     change (e.basisAt fb hx).repr (cov.curvatureTensor x (e.basisAt fb hx k) u w) k = _
     rw [← e.localFrame_apply_of_mem_baseSet fb hx, ← hFx k]; exact hk.symm
   have hRic_ev : (fun y ↦ cov.ricciTensor y (U y) (W y)) =ᶠ[𝓝 x] fun y ↦ ∑ k, α k y := by
-    filter_upwards [e.open_baseSet.mem_nhds hx, Filter.eventually_all.2 hFeq] with y hy hFy
+    filter_upwards [e.open_baseSet.mem_nhds hx, hFeq] with y hy hFy
     rw [cov.ricciTensor_eq_sum y (e.basisAt fb hy)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hk := e.localFrameCoeff_apply_of_mem_baseSet (I := I) fb hy
@@ -695,11 +700,11 @@ private theorem covDerivLieDerivConn_conformal (hcov : g.IsLeviCivitaConnection 
       funext fun y ↦ hV.lieDerivAffineConn_eq hcov y (B y) (C y),
     cov.isCovariantDerivativeOnUniv.sub (mdifferentiableAt_add_section
       (hfB.smul_section hCd) (hfC.smul_section hBd))
-      ((g.mdifferentiableAt_apply hBd hCd).smul_section hgΦ),
+      ((g.mdifferentiableAt_apply (by simp) hBd hCd).smul_section hgΦ),
     sub_apply, cov.isCovariantDerivativeOnUniv.add (hfB.smul_section hCd) (hfC.smul_section hBd),
     add_apply, cov.isCovariantDerivativeOnUniv.leibniz hCd hfB,
     cov.isCovariantDerivativeOnUniv.leibniz hBd hfC,
-    cov.isCovariantDerivativeOnUniv.leibniz hgΦ (g.mdifferentiableAt_apply hBd hCd)]
+    cov.isCovariantDerivativeOnUniv.leibniz hgΦ (g.mdifferentiableAt_apply (by simp) hBd hCd)]
   simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply]
   rw [eq_add_of_sub_eq (hessian_eq_mvfderiv_sub hcov.isMetricCompatible hΦ2 hBd (A x)).symm,
     eq_add_of_sub_eq (hessian_eq_mvfderiv_sub hcov.isMetricCompatible hΦ2 hCd (A x)).symm,

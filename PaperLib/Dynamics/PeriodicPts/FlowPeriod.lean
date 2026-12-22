@@ -29,10 +29,10 @@ of periodic flow orbits, and translation-flow witnesses on additive circles and 
   trajectories, compactness of periodic orbits, and concrete circle/line translation flows.
 
 ## Source correspondence
-- Section `\label{sec:periodic_flow_circle_orbit}`: `Dynamics.IsPeriod`,
+- Section: `Dynamics.IsPeriod`,
   `Dynamics.IsMinimalPeriod`, `Dynamics.flowOrbit`, `Dynamics.mem_periods_iff_isPeriod`,
   `Dynamics.isMinimalPeriod_minimalPeriod_of_pos`, `Dynamics.IsMinimalPeriod.eq_flow_minimalPeriod`
-- Definition `\label{def:flow_periods_and_minimal_periods}`: `Dynamics.IsPeriod`,
+- Definition: `Dynamics.IsPeriod`,
   `Dynamics.isPeriod_def`, `Dynamics.isPeriod_iff`, `Dynamics.IsFlowPeriod`,
   `Dynamics.isFlowPeriod_def`, `Dynamics.isFlowPeriod_iff`, `Dynamics.IsFlowPeriod.isPeriod`,
   `Dynamics.IsMinimalPeriod`, `Dynamics.isMinimalPeriod_def`, `Dynamics.isMinimalPeriod_iff`,
@@ -43,7 +43,7 @@ of periodic flow orbits, and translation-flow witnesses on additive circles and 
   `Dynamics.hasCommonMinimalPeriod_def`, `Dynamics.hasCommonMinimalPeriod_iff`,
   `Dynamics.HasCommonMinimalPeriod.hasPeriodicOrbits`, `Dynamics.mem_periods_iff_isPeriod`,
   `Dynamics.isMinimalPeriod_minimalPeriod_of_pos`, `Dynamics.IsMinimalPeriod.eq_flow_minimalPeriod`
-- Proposition `\label{prop:period_additive_subgroup_and_invariance}`: `Dynamics.flow_sub_eq_iff`,
+- Proposition: `Dynamics.flow_sub_eq_iff`,
   `Dynamics.IsPeriod.zero`, `Dynamics.IsPeriod.flow_add_eq`, `Dynamics.IsPeriod.periodic`,
   `Dynamics.IsPeriod.add`, `Dynamics.IsPeriod.neg`, `Dynamics.IsPeriod.sub`,
   `Dynamics.IsPeriod.nsmul`, `Dynamics.IsPeriod.zsmul`, `Dynamics.IsPeriod.flow_add_int_mul`,
@@ -52,18 +52,18 @@ of periodic flow orbits, and translation-flow witnesses on additive circles and 
   `Dynamics.IsMinimalPeriod.le_of_isFlowPeriod`, `Dynamics.IsMinimalPeriod.flow`,
   `Dynamics.isMinimalPeriod_flow_iff`, `Dynamics.IsMinimalPeriod.eq_of_flow_eq_on_Ico`,
   `Dynamics.IsMinimalPeriod.injOn_Ico`, `Dynamics.isMinimalPeriod_congr_conjugate`
-- Theorem `\label{thm:euclidean_division_period_multiplicity}`:
+- Theorem:
   `Dynamics.IsMinimalPeriod.exists_int_mul_eq_of_isPeriod`,
   `Dynamics.IsMinimalPeriod.flow_eq_self_iff`, `Dynamics.IsMinimalPeriod.flow_eq_flow_iff`,
   `Dynamics.IsMinimalPeriod.exists_nat_mul_eq_of_isFlowPeriod`,
   `Dynamics.IsMinimalPeriod.eq_of_isFlowPeriod_of_forall_div_ne`,
   `Dynamics.IsMinimalPeriod.isMinimalPeriod_of_isFlowPeriod_of_forall_div_ne`,
   `Dynamics.hasMinimalPeriod_iff_exists_isFlowPeriod_and_not_fixed`
-- Theorem `\label{thm:circle_orbit_homeomorphism}`: `Dynamics.flowOrbit`, `Dynamics.flowOrbit_def`,
+- Theorem: `Dynamics.flowOrbit`, `Dynamics.flowOrbit_def`,
   `Dynamics.mem_flowOrbit_iff`, `Dynamics.flowOrbitTrajectory`, `Dynamics.flowOrbitTrajectory_def`,
   `Dynamics.flowOrbitTrajectory_apply`, `Dynamics.IsPeriod.periodic_flowOrbitTrajectory`,
   `Dynamics.compact_orbit_of_isMinimalPeriod`
-- Theorem `\label{thm:bochner_orbit_averaging_and_epstein_circle_action}`:
+- Theorem:
   `Dynamics.coe_addCircle_ne_zero_of_pos_of_lt`, `Dynamics.nontrivial_addCircle_of_pos`,
   `Dynamics.addCircleTranslationFlow`, `Dynamics.addCircleTranslationFlow_def`,
   `Dynamics.addCircleTranslationFlow_apply`, `Dynamics.isMinimalPeriod_addCircleTranslationFlow`,

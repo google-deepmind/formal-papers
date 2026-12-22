@@ -12,7 +12,10 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 
 /-!
@@ -25,6 +28,12 @@ supersolution (in particular, any smooth strictly positive solution) `q : M × (
 heat equation `∂_t q ≥ Δ q` and any `f ∈ DomainSmoothCompact I Ω` with `f ≤ q(·, ε)` (`ε > 0`),
 one has `P_t^Ω f ≤ q(·, t + ε)` almost everywhere on `Ω` for all `t > 0`, under standard Lean
 axioms.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,7 +146,7 @@ private lemma exists_quadRampDeriv2_le :
       exact le_max_right M₀ 0
     · push Not at hr0
       by_cases hrδ : δ < r
-      · rw [Real.smoothTransition.deriv_of_one_lt ((one_lt_div hδ).mpr hrδ), zero_div, mul_zero]
+      · rw [Real.smoothTransition.deriv_of_one_le ((one_lt_div hδ).mpr hrδ).le, zero_div, mul_zero]
         exact le_max_right M₀ 0
       · push Not at hrδ
         have hsr : smoothRamp δ r ≤ δ :=

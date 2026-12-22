@@ -49,6 +49,11 @@ characterization for nonempty finite intersections of open half-spaces.
   `HyperplaneArrangement.subsetLevel_openStrip_two`,
   `HyperplaneArrangement.subsetLevel_openQuadrant_two`,
   `HyperplaneArrangement.subsetLevel_emptyOpenPolyhedron_ne_finrank_recCone`.
+
+## References
+
+* Ningxin Zhang, *Characteristic Polynomials of Deformations of Coxeter Arrangements via levels
+  of regions*, arXiv:2411.03756 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -612,7 +617,7 @@ theorem subsetLevel_openPolyhedron_le [FiniteDimensional ℝ E] [Finite ι]
   · push Not at hU0
     obtain ⟨u₀, hu₀⟩ := hU0
     have hnotW : ∀ u : U, u ≠ 0 → (u : E) ∉ W := fun u hu hmem ↦ hu <| Subtype.ext <| by
-      have hbot : (u : E) ∈ W ⊓ U := ⟨hmem, u.2⟩
+      have hbot : (u : E) ∈ W ⊓ U := ⟨hmem, u.property⟩
       rwa [hWU.disjoint.eq_bot, Submodule.mem_bot] at hbot
     have hI₀_ne : I₀.Nonempty := by
       by_contra hI₀_empty

@@ -58,6 +58,11 @@ $$\Phi(t) = \sum_{\ell = 0}^{\infty} \zeta(\{3\}_{\ell})\,t^{\ell}
 - `MultipleZeta.eight_pow_mul_ascEulerSum_one_neg_two`: coefficient identity
   $8^{\ell}\,\zeta(\{1, \overline{2}\}_{\ell}) = \zeta(\{3\}_{\ell})$ for all
   $\ell \in \mathbb{N}$
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *On Some Unramified Families of Motivic Euler Sums*, arXiv:2309.06925
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -753,7 +758,7 @@ private lemma prod_threeHalves_factor_le_exp {M k : ℕ} (hM : 1 ≤ M) {r : ℝ
       have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
       calc
         (2 : ℝ) ^ M ≤ (Real.exp 1) ^ M := pow_le_pow_left₀ (by norm_num) h2e M
-        _ = Real.exp (M : ℝ) := by rw [← Real.exp_nat_mul, mul_one]
+        _ = Real.exp (M : ℝ) := by rw [← Real.exp_natCast_mul, mul_one]
     have hfac_exp : (M : ℝ) ^ M / (M.factorial : ℝ) ≤ Real.exp (M : ℝ) :=
       pow_div_factorial_le_exp hM_pos.le M
     have hsqrt_exp : Real.sqrt ((M : ℝ) ^ M / (M.factorial : ℝ)) ≤ Real.exp (M : ℝ) := by

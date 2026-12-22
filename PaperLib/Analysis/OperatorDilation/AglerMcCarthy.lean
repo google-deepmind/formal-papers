@@ -39,6 +39,11 @@ matrix-supremum corollary (`aglerGammaNorm_le_of_generic`):
 - `OperatorDilation.aglerMcCarthy_exists_polydisc_extension`
 - `OperatorDilation.aglerGammaNorm_le_of_generic`,
   `OperatorDilation.aglerGammaNorm_eq_aglerGenericNorm`
+
+## References
+
+* Jim Agler, Zinaida A. Lykova, N. J. Young, *On the Operators with Numerical Range in an
+  Ellipse*, arXiv:2311.00680 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,11 +157,11 @@ private lemma exists_unitary_colligation {m n : ℕ} {w : Fin m → Fin n → �
     ∃ V : unitaryGroup (Option (Fin m × Fin n)) ℂ,
       let B := fun j ↦ CFC.sqrt (Γ j)
       ∀ a : Fin n,
-        (V.1 none none +
-            ∑ p : Fin m × Fin n, V.1 none (some p) * (w p.1 a * B p.1 p.2 a) = v a) ∧
+        (V.val none none +
+            ∑ p : Fin m × Fin n, V.val none (some p) * (w p.1 a * B p.1 p.2 a) = v a) ∧
           ∀ q : Fin m × Fin n,
-            V.1 (some q) none +
-              ∑ p : Fin m × Fin n, V.1 (some q) (some p) * (w p.1 a * B p.1 p.2 a) =
+            V.val (some q) none +
+              ∑ p : Fin m × Fin n, V.val (some q) (some p) * (w p.1 a * B p.1 p.2 a) =
                 B q.1 q.2 a := by
   classical
   let B : Fin m → Matrix (Fin n) (Fin n) ℂ := fun j ↦ CFC.sqrt (Γ j)
@@ -214,16 +219,16 @@ private lemma exists_unitary_colligation {m n : ℕ} {w : Fin m → Fin n → �
   have hg_mem : ∀ c : Fin n → ℂ, g c ∈ Sη := fun c ↦
     show (∑ a, c a • η a) ∈ Sη from
       Submodule.sum_mem Sη fun a _ ↦ Submodule.smul_mem Sη _ (Submodule.subset_span ⟨a, rfl⟩)
-  have hch : ∀ y : Sξ, f (hmem_Sξ y.1 y.2).choose = y.1 :=
-    fun y ↦ (hmem_Sξ y.1 y.2).choose_spec
+  have hch : ∀ y : Sξ, f (hmem_Sξ y.val y.property).choose = y.val :=
+    fun y ↦ (hmem_Sξ y.val y.property).choose_spec
   let U₀_isom : Sξ →ₗᵢ[ℂ] Sη :=
-    { toFun := fun y ↦ ⟨g (hmem_Sξ y.1 y.2).choose, hg_mem _⟩
+    { toFun := fun y ↦ ⟨g (hmem_Sξ y.val y.property).choose, hg_mem _⟩
       map_add' := fun y₁ y₂ ↦ Subtype.ext <| by
         dsimp; rw [← map_add]; exact hfg_eq (by rw [hch (y₁ + y₂), map_add, hch y₁, hch y₂]; rfl)
       map_smul' := fun r y ↦ Subtype.ext <| by
         dsimp; rw [← map_smul]; exact hfg_eq (by rw [hch (r • y), map_smul, hch y]; rfl)
       norm_map' := fun y ↦ by
-        change ‖g _‖ = ‖y.1‖; conv_rhs => rw [← hch y]
+        change ‖g _‖ = ‖y.val‖; conv_rhs => rw [← hch y]
         exact (hnorm_sum _).symm }
   let U₀ : Sξ ≃ₗᵢ[ℂ] Sη := LinearIsometryEquiv.ofSurjective U₀_isom fun ⟨z, hz⟩ ↦ by
     obtain ⟨c, rfl⟩ := hspan η z hz
@@ -246,7 +251,7 @@ private lemma exists_unitary_colligation {m n : ℕ} {w : Fin m → Fin n → �
       map_smul' := fun _ _ ↦ by simp only [map_smul, Submodule.coe_smul, RingHom.id_apply, smul_add]
       norm_map' := fun x ↦ (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
         have horth_η : ⟪(U₀ (Pξ x) : E), (U₁ (Qξ x) : E)⟫_ℂ = 0 :=
-          ((U₁ (Qξ x)).2 _ (U₀ (Pξ x)).2).symm ▸ by simp
+          ((U₁ (Qξ x)).property _ (U₀ (Pξ x)).property).symm ▸ by simp
         have horth_ξ : ⟪Sξ.starProjection x, x - Sξ.starProjection x⟫_ℂ = 0 :=
           (Sξ.sub_starProjection_mem_orthogonal x _ (Sξ.starProjection_apply_mem x)).symm ▸ by simp
         change ‖(U₀ (Pξ x) : E) + (U₁ (Qξ x) : E)‖ ^ 2 = ‖x‖ ^ 2; simp only [sq]
@@ -257,7 +262,7 @@ private lemma exists_unitary_colligation {m n : ℕ} {w : Fin m → Fin n → �
         rw [norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth_ξ]; rfl }
   let U : E ≃ₗᵢ[ℂ] E :=
     LinearIsometryEquiv.ofSurjective U_isom (LinearMap.surjective_of_injective U_isom.injective)
-  obtain ⟨V, hV⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective U
+  obtain ⟨V, hV⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective U
   refine ⟨V, fun a ↦ ?_⟩
   have hξa : ξ a ∈ Sξ := Submodule.subset_span ⟨a, rfl⟩
   have hUξ : U (ξ a) = η a := by
@@ -269,7 +274,7 @@ private lemma exists_unitary_colligation {m n : ℕ} {w : Fin m → Fin n → �
     have hc := hfg_eq (c₁ := (hmem_Sξ (ξ a) hξa).choose) (c₂ := Pi.single a 1) (by
       rw [hch ⟨ξ a, hξa⟩]; simp [f, mkLin, Pi.single_apply])
     exact hc.trans (by simp [g, mkLin, Pi.single_apply])
-  have hVξ : V.1 *ᵥ (ξ a).ofLp = (η a).ofLp := by
+  have hVξ : V.val *ᵥ (ξ a).ofLp = (η a).ofLp := by
     simpa [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply] using
       congrArg WithLp.ofLp ((congrArg (· (ξ a)) hV).trans hUξ)
   exact ⟨by simpa [ι, Matrix.mulVec, dotProduct, Fintype.sum_option, ξ, η] using congrFun hVξ none,
@@ -324,16 +329,16 @@ private lemma matBlockCLM_unitary_norm_sq {κ : Type*} [Fintype κ] [DecidableEq
 
 private def colligationA {m n : ℕ} (V : unitaryGroup (Option (Fin m × Fin n)) ℂ)
     (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H] : H →L[ℂ] H :=
-  V.1 none none • (1 : H →L[ℂ] H)
+  V.val none none • (1 : H →L[ℂ] H)
 
 private def colligationB {m n : ℕ} (V : unitaryGroup (Option (Fin m × Fin n)) ℂ)
     (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H] :
     PiLp 2 (fun _ : Fin m × Fin n ↦ H) →L[ℂ] H :=
   LinearMap.mkContinuous
-    { toFun := fun x ↦ ∑ p, V.1 none (some p) • x p
+    { toFun := fun x ↦ ∑ p, V.val none (some p) • x p
       map_add' := fun _ _ ↦ by simp [smul_add, Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by simp [smul_smul, Finset.smul_sum, mul_comm] }
-    (∑ p : Fin m × Fin n, ‖V.1 none (some p)‖) fun x ↦ (norm_sum_le _ _).trans <| by
+    (∑ p : Fin m × Fin n, ‖V.val none (some p)‖) fun x ↦ (norm_sum_le _ _).trans <| by
       rw [Finset.sum_mul]; refine Finset.sum_le_sum fun p _ ↦ ?_
       rw [norm_smul]; exact mul_le_mul_of_nonneg_left (PiLp.norm_apply_le x p) (norm_nonneg _)
 
@@ -341,16 +346,16 @@ private def colligationC {m n : ℕ} (V : unitaryGroup (Option (Fin m × Fin n))
     (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H] :
     H →L[ℂ] PiLp 2 (fun _ : Fin m × Fin n ↦ H) :=
   LinearMap.mkContinuous
-    { toFun := fun h ↦ WithLp.toLp 2 fun p ↦ V.1 (some p) none • h
+    { toFun := fun h ↦ WithLp.toLp 2 fun p ↦ V.val (some p) none • h
       map_add' := fun _ _ ↦ by ext p; simp [smul_add]
       map_smul' := fun _ _ ↦ by ext p; simp [smul_smul, mul_comm] }
-    (∑ p : Fin m × Fin n, ‖V.1 (some p) none‖) fun h ↦ (norm_toLp_two_le _).trans <| by
+    (∑ p : Fin m × Fin n, ‖V.val (some p) none‖) fun h ↦ (norm_toLp_two_le _).trans <| by
       rw [Finset.sum_mul]; exact Finset.sum_le_sum fun p _ ↦ by rw [norm_smul]
 
 private def colligationD {m n : ℕ} (V : unitaryGroup (Option (Fin m × Fin n)) ℂ)
     (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H] :
     PiLp 2 (fun _ : Fin m × Fin n ↦ H) →L[ℂ] PiLp 2 (fun _ : Fin m × Fin n ↦ H) :=
-  matBlockCLM (Matrix.of fun p q ↦ V.1 (some p) (some q)) H
+  matBlockCLM (Matrix.of fun p q ↦ V.val (some p) (some q)) H
 
 private def colligationZ {m n : ℕ} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     (X : Fin m → (H →L[ℂ] H)) :
@@ -373,13 +378,13 @@ private lemma colligation_norm_sq {m n : ℕ} (V : unitaryGroup (Option (Fin m �
   let u : PiLp 2 (fun _ : Option (Fin m × Fin n) ↦ H) := WithLp.toLp 2 fun o ↦ Option.elim o h x
   have hu : ‖u‖ ^ 2 = ‖h‖ ^ 2 + ‖x‖ ^ 2 := by
     rw [PiLp.norm_sq_eq_of_L2, Fintype.sum_option, PiLp.norm_sq_eq_of_L2]; rfl
-  have hVu : ‖matBlockCLM V.1 H u‖ ^ 2 =
+  have hVu : ‖matBlockCLM V.val H u‖ ^ 2 =
       ‖colligationA V H h + colligationB V H x‖ ^ 2 +
         ‖colligationC V H h + colligationD V H x‖ ^ 2 := by
     rw [PiLp.norm_sq_eq_of_L2, Fintype.sum_option, PiLp.norm_sq_eq_of_L2]; congr 1
     · exact congrArg (‖·‖ ^ 2) (Fintype.sum_option _)
     · exact Finset.sum_congr rfl fun p _ ↦ congrArg (‖·‖ ^ 2) (Fintype.sum_option _)
-  rw [← hVu, ← hu]; exact matBlockCLM_unitary_norm_sq V.2 u
+  rw [← hVu, ← hu]; exact matBlockCLM_unitary_norm_sq V.property u
 
 private lemma norm_colligationB_le_one {m n : ℕ} (V : unitaryGroup (Option (Fin m × Fin n)) ℂ)
     (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H] : ‖colligationB V H‖ ≤ 1 :=
@@ -497,11 +502,11 @@ private lemma transferFun_interp {m n : ℕ} (V : unitaryGroup (Option (Fin m ×
     {w₀ : Fin m → Fin n → ℂ} (hw₀ : ∀ j a, ‖w₀ j a‖ < 1) {v : Fin n → ℂ}
     {B : Fin m → Matrix (Fin n) (Fin n) ℂ}
     (hV : ∀ a : Fin n,
-      (V.1 none none +
-          ∑ p : Fin m × Fin n, V.1 none (some p) * (w₀ p.1 a * B p.1 p.2 a) = v a) ∧
+      (V.val none none +
+          ∑ p : Fin m × Fin n, V.val none (some p) * (w₀ p.1 a * B p.1 p.2 a) = v a) ∧
         ∀ q : Fin m × Fin n,
-          V.1 (some q) none +
-            ∑ p : Fin m × Fin n, V.1 (some q) (some p) * (w₀ p.1 a * B p.1 p.2 a) =
+          V.val (some q) none +
+            ∑ p : Fin m × Fin n, V.val (some q) (some p) * (w₀ p.1 a * B p.1 p.2 a) =
               B q.1 q.2 a)
     (a : Fin n) : transferFun V (fun j ↦ w₀ j a) = v a := by
   let X : Fin m → (ℂ →L[ℂ] ℂ) := fun j ↦ w₀ j a • (1 : ℂ →L[ℂ] ℂ)
@@ -512,8 +517,8 @@ private lemma transferFun_interp {m n : ℕ} (V : unitaryGroup (Option (Fin m ×
   let y : PiLp 2 (fun _ : Fin m × Fin n ↦ ℂ) := WithLp.toLp 2 fun p ↦ B p.1 p.2 a
   have h_bot : (1 - colligationD V ℂ ∘L colligationZ (n := n) X) y = colligationC V ℂ 1 := by
     ext q; have hq := (hV a).2 q
-    change y q - ∑ p : Fin m × Fin n, V.1 (some q) (some p) * (w₀ p.1 a * y p) =
-      V.1 (some q) none * 1
+    change y q - ∑ p : Fin m × Fin n, V.val (some q) (some p) * (w₀ p.1 a * y p) =
+      V.val (some q) none * 1
     dsimp [y]; linear_combination -hq
   have hy_eq : y =
       Ring.inverse (1 - colligationD V ℂ ∘L colligationZ (n := n) X) (colligationC V ℂ 1) := by
@@ -646,12 +651,12 @@ private def polyTransferOp {m n : ℕ} (V : unitaryGroup (Option (Fin m × Fin n
 
 private def midPathCoeff {m n : ℕ} (V : unitaryGroup (Option (Fin m × Fin n)) ℂ) :
     ∀ k : ℕ, (Fin m × Fin n) → (Fin k → Fin m × Fin n) → ℂ
-  | 0, p, _ => V.1 (some p) none
-  | k + 1, p, s => V.1 (some p) (some (s 0)) * midPathCoeff V k (s 0) (Fin.tail s)
+  | 0, p, _ => V.val (some p) none
+  | k + 1, p, s => V.val (some p) (some (s 0)) * midPathCoeff V k (s 0) (Fin.tail s)
 
 private def rootPathCoeff {m n : ℕ} (V : unitaryGroup (Option (Fin m × Fin n)) ℂ) {k : ℕ}
     (s : Fin (k + 1) → Fin m × Fin n) : ℂ :=
-  V.1 none (some (s 0)) * midPathCoeff V k (s 0) (Fin.tail s)
+  V.val none (some (s 0)) * midPathCoeff V k (s 0) (Fin.tail s)
 
 private def pathDeg {m n l : ℕ} (s : Fin l → Fin m × Fin n) (j : Fin m) : ℕ :=
   (Finset.univ.filter fun i : Fin l ↦ (s i).1 = j).card
@@ -678,7 +683,7 @@ private lemma colligation_pow_apply {m n : ℕ} (V : unitaryGroup (Option (Fin m
     rw [pow_succ', ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
     have hD : ∀ (x : PiLp 2 (fun _ : Fin m × Fin n ↦ H)) (q : Fin m × Fin n),
         ((colligationD V H ∘L colligationZ (n := n) Y) x) q =
-          ∑ r : Fin m × Fin n, V.1 (some q) (some r) • Y r.1 (x r) := fun _ _ ↦ rfl
+          ∑ r : Fin m × Fin n, V.val (some q) (some r) • Y r.1 (x r) := fun _ _ ↦ rfl
     rw [hD]; simp_rw [ih, map_sum, map_smul, Finset.smul_sum, smul_smul]
     have hsum := (finConsEquiv (Fin m × Fin n) k).sum_comp fun s : Fin (k + 1) → Fin m × Fin n ↦
       midPathCoeff V (k + 1) p s • (List.ofFn fun i : Fin (k + 1) ↦ Y (s i).1).prod h
@@ -698,7 +703,7 @@ private lemma polyTransferOp_comm_decomp {m n : ℕ}
   simp only [ContinuousLinearMap.comp_apply, sum_apply, smul_apply]
   have hB : ∀ x : PiLp 2 (fun _ : Fin m × Fin n ↦ H),
       colligationB V H (colligationZ (n := n) (fun j ↦ z j • X j) x) =
-        ∑ p : Fin m × Fin n, V.1 none (some p) • ((z p.1 • X p.1) (x p)) := fun _ ↦ rfl
+        ∑ p : Fin m × Fin n, V.val none (some p) • ((z p.1 • X p.1) (x p)) := fun _ ↦ rfl
   rw [hB]; simp_rw [colligation_pow_apply, map_sum, map_smul, Finset.smul_sum, smul_smul]
   have hsum := (finConsEquiv (Fin m × Fin n) k).sum_comp fun s : Fin (k + 1) → Fin m × Fin n ↦
     (rootPathCoeff V s * ∏ j, z j ^ pathDeg s j) • opMonomial X (pathDeg s) h
@@ -785,7 +790,7 @@ private lemma polyTransferOp_tendstoUniformlyOn {m n : ℕ}
 
 private def polyTransferCoeff {m n : ℕ} (V : unitaryGroup (Option (Fin m × Fin n)) ℂ)
     (K : ℕ) (α : Fin m → ℕ) : ℂ :=
-  (if α = 0 then V.1 none none else 0) +
+  (if α = 0 then V.val none none else 0) +
     ∑ k ∈ Finset.range K, ∑ s : Fin (k + 1) → Fin m × Fin n,
       if pathDeg s = α then rootPathCoeff V s else 0
 
@@ -816,7 +821,7 @@ private lemma torusIntegral_polyTransferOp_eq {m n : ℕ}
   have hdecomp : (fun z : Fin m → ℂ ↦ (∏ j, z j ^ (α j + 1))⁻¹ •
         polyTransferOp V K (fun j ↦ z j • X j)) =
       fun z ↦ (∏ j, z j ^ (α j + 1))⁻¹ • ((∏ j, z j ^ (0 : Fin m → ℕ) j) •
-          (V.1 none none • (1 : H →L[ℂ] H))) +
+          (V.val none none • (1 : H →L[ℂ] H))) +
         ∑ k ∈ Finset.range K, ∑ s : Fin (k + 1) → Fin m × Fin n,
           (∏ j, z j ^ (α j + 1))⁻¹ • ((∏ j, z j ^ pathDeg s j) •
             (rootPathCoeff V s • opMonomial X (pathDeg s))) := by
@@ -851,9 +856,9 @@ private lemma torusIntegral_polyTransferOp_eq {m n : ℕ}
     rw [heq, torusIntegral_smul_right hint_c (c • A), ← smul_assoc,
       torusIntegral_prod_pow_mul_inv hR α β]
     by_cases h : β = α <;> simp [h]
-  rw [hcoeff_smul 0 (V.1 none none) 1]
-  have h0 : (if (0 : Fin m → ℕ) = α then V.1 none none else 0) • (1 : H →L[ℂ] H) =
-      (if α = 0 then V.1 none none else 0) • opMonomial X α := by
+  rw [hcoeff_smul 0 (V.val none none) 1]
+  have h0 : (if (0 : Fin m → ℕ) = α then V.val none none else 0) • (1 : H →L[ℂ] H) =
+      (if α = 0 then V.val none none else 0) • opMonomial X α := by
     by_cases hα : α = 0 <;> simp [hα, eq_comm, opMonomial_zero_exp]
   rw [h0]; simp_rw [hcoeff_smul, polyTransferCoeff, add_smul, Finset.sum_smul]
   congr 1; refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun s _ ↦ ?_
@@ -1288,8 +1293,8 @@ theorem aglerMcCarthy_exists_polydisc_extension {U : Set ℂ} {m : ℕ} (hU : Is
       let e := S.equivFin
       let z : Fin S.card ↪ ℂ := e.symm.toEmbedding.trans (Function.Embedding.subtype _)
       have hz : ∀ a, z a ∈ Ω := fun a ↦ by
-        obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (e.symm a).2
-        change (e.symm a : ℂ) ∈ Ω; rw [← hi]; exact (seq i).2
+        obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (e.symm a).property
+        change (e.symm a : ℂ) ∈ Ω; rw [← hi]; exact (seq i).property
       obtain ⟨Γ, hΓ_psd, hdecomp⟩ := exists_posSemidef_agler_decomposition hU hm hγ hφ z hz
         fun _ hT ↦ hle _ hT
       obtain ⟨V, hV⟩ := exists_unitary_colligation hΓ_psd hdecomp
@@ -1324,7 +1329,7 @@ theorem aglerMcCarthy_exists_polydisc_extension {U : Set ℂ} {m : ℕ} (hU : Is
           (continuousOn_pi.mpr fun j ↦ (hγ j).continuousOn.mono (aglerPolyhedron_subset U γ))
           fun _ hz ↦ hz.2).domRestrict
         hφ.continuousOn.domRestrict
-        (funext fun i ↦ tendsto_nhds_unique (hc_poly_lim _ (seq i).2.2)
+        (funext fun i ↦ tendsto_nhds_unique (hc_poly_lim _ (seq i).property.2)
           (tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨i, fun k hk ↦
             (hck_interp (σ k) i (hk.trans (hσ_mono.id_le k))).symm⟩)))) ⟨z, hz⟩
     have hc_op : ∀ {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]

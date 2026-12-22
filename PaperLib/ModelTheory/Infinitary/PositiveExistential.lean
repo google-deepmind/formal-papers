@@ -44,6 +44,11 @@ exact bridges to finitary positive existential formulas and conjunctions of atom
   `FirstOrder.Language.BoundedFormula.isBasic_toOmega_iff`: exact `iff` bridges identifying
   finitary positive existential formulas and finitary conjunctions of atoms with their infinitary
   counterparts along `BoundedFormula.toInf` and `BoundedFormula.toOmega`.
+
+## References
+
+* Matthew Harrison-Trainor, Miles Kretschmer, *Infinitary Logic Has No Expressive Efficiency
+  Over Finitary Logic*, arXiv:2209.05615 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -775,25 +780,6 @@ private theorem toInf_sup_eq {n : ℕ} (φ ψ : L.BoundedFormula α n) :
     ((φ ⊔ ψ).toInf : L.BoundedFormulaInf ι α n) = φ.toInf ⊔ ψ.toInf := by
   change (φ.not.imp ψ : L.BoundedFormula α n).toInf = _
   rw [toInf_imp, toInf_not, BoundedFormulaInf.sup_def]
-
-private theorem toInf_injective {n : ℕ} {φ ψ : L.BoundedFormula α n}
-    (h : (φ.toInf : L.BoundedFormulaInf ι α n) = ψ.toInf) : φ = ψ := by
-  induction φ with
-  | falsum => cases ψ <;> simp_all
-  | equal t₁ t₂ => cases ψ <;> simp_all
-  | rel R ts => cases ψ <;> simp_all
-  | imp φ₁ φ₂ ih₁ ih₂ =>
-    cases ψ with
-    | imp ψ₁ ψ₂ =>
-      simp only [toInf_imp, BoundedFormulaInf.imp.injEq] at h
-      exact congrArg₂ _ (ih₁ h.1) (ih₂ h.2)
-    | _ => simp at h
-  | all φ ih =>
-    cases ψ with
-    | all ψ =>
-      simp only [toInf_all, BoundedFormulaInf.all.injEq] at h
-      exact congrArg _ (ih h)
-    | _ => simp at h
 
 private theorem exists_of_toInf_eq_imp {n : ℕ} {χ : L.BoundedFormula α n}
     {φ ψ : L.BoundedFormulaInf ι α n} (h : χ.toInf = φ.imp ψ) :

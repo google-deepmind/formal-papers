@@ -62,13 +62,15 @@ private noncomputable def unravelCovering (T : PrunedTree) (S : Descriptive.tree
   pushTwo_lipschitz _ _ _ h _ ht := unravelPushTwo_lipschitz h ht
 
 private lemma isOpenIn_congr {T : PrunedTree} {A B : Set (ℕ → T.Alpha)}
-    (h : ∀ x ∈ Tree.body T.tree, x ∈ A ↔ x ∈ B) (hA : IsOpenIn T A) : IsOpenIn T B := by
+    (h : ∀ x ∈ PaperLib.SetTheory.Descriptive.body T.tree, x ∈ A ↔ x ∈ B)
+      (hA : IsOpenIn T A) : IsOpenIn T B := by
   intro x hxT hxB
   obtain ⟨n, hn⟩ := hA x hxT ((h x hxT).mpr hxB)
   exact ⟨n, fun y hyT hpref ↦ (h y hyT).mp (hn y hyT hpref)⟩
 
 private lemma isClopenIn_congr {T : PrunedTree} {A B : Set (ℕ → T.Alpha)}
-    (h : ∀ x ∈ Tree.body T.tree, x ∈ A ↔ x ∈ B) (hA : IsClopenIn T A) : IsClopenIn T B :=
+    (h : ∀ x ∈ PaperLib.SetTheory.Descriptive.body T.tree, x ∈ A ↔ x ∈ B)
+      (hA : IsClopenIn T A) : IsClopenIn T B :=
   ⟨isOpenIn_congr h hA.1, isOpenIn_congr (fun x hxT ↦ (h x hxT).not) hA.2⟩
 
 /-- **Martin's Closed Unraveling Lemma** (Martin 1985; Kechris Lemma 20.7): for every pruned tree
@@ -77,11 +79,13 @@ private lemma isClopenIn_congr {T : PrunedTree} {A B : Set (ℕ → T.Alpha)}
 theorem exists_closedUnraveling (T : PrunedTree) {A : Set (ℕ → T.Alpha)} (hA : IsClosedIn T A)
     (k : ℕ) :
     ∃ (T₁ : PrunedTree) (c : Covering T₁ T k), IsClopenIn T₁ ((fun x ↦ c.proj ∘ x) ⁻¹' A) := by
-  let S : Descriptive.tree T.Alpha := Tree.prefixTree (Tree.body T.tree ∩ A)
+  let S : Descriptive.tree T.Alpha := Tree.prefixTree (PaperLib.SetTheory.Descriptive.body T.tree ∩
+    A)
   refine ⟨unravelTree T S k, unravelCovering T S k, ?_⟩
   refine isClopenIn_congr (fun x hx ↦ ?_) (isClopenIn_unravelTree T S k)
-  have hproj : unravelProj ∘ x ∈ Tree.body T.tree := (unravelCovering T S k).map_body hx
-  change unravelProj ∘ x ∈ Tree.body S ↔ unravelProj ∘ x ∈ A
+  have hproj : unravelProj ∘ x ∈ PaperLib.SetTheory.Descriptive.body T.tree :=
+    (unravelCovering T S k).map_body hx
+  change unravelProj ∘ x ∈ PaperLib.SetTheory.Descriptive.body S ↔ unravelProj ∘ x ∈ A
   rw [← hA.eq_body_prefixTree]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨hproj, h⟩⟩
 

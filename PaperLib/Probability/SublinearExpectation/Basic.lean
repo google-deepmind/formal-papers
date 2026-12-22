@@ -27,6 +27,12 @@ signed-cubic power certainty equivalent).
 * `ProbabilityTheory.entropicExpFin2`, `ProbabilityTheory.signedCubeRoot`,
   `ProbabilityTheory.cubicPowerExpFin2`, `ProbabilityTheory.meanCertainSubmodule_max_fin2`:
   two-state mean-certainty computation and separating nonlinear expectation witnesses.
+
+## References
+
+* Mingshang Hu, Xiaojuan Li, Xinpeng Li, *A note on the convergence rate of Peng's law of large
+  numbers under sublinear expectations*, arXiv:2107.02465 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -615,36 +621,36 @@ theorem smul_unit_mem_meanCertainSubmodule {u : E} {ε : E → ℝ}
 /-- On `meanCertainSubmodule hε`, symmetric negation `ε (-x.1) = -ε x.1` holds. -/
 theorem map_neg_coe_meanCertainSubmodule {u : E} {ε : E → ℝ}
     (hε : IsSublinearExpectation u ε) (x : meanCertainSubmodule hε) :
-    ε (-x.1) = -ε x.1 := x.2
+    ε (-x.val) = -ε x.val := x.property
 
 /-- On `meanCertainSubmodule hε`, `lowerExpectation ε` coincides with `ε`. -/
 @[grind =] theorem lowerExpectation_coe_meanCertainSubmodule {u : E} {ε : E → ℝ}
     (hε : IsSublinearExpectation u ε) (x : meanCertainSubmodule hε) :
-    lowerExpectation ε x.1 = ε x.1 :=
-  (map_neg_eq_neg_iff_lowerExpectation_eq ε x.1).mp x.2
+    lowerExpectation ε x.val = ε x.val :=
+  (map_neg_eq_neg_iff_lowerExpectation_eq ε x.val).mp x.property
 
 /-- Linear functional `meanCertainSubmodule hε →ₗ[ℝ] ℝ` obtained by restricting `ε`. -/
 def meanCertainLinearMap {u : E} {ε : E → ℝ} (hε : IsSublinearExpectation u ε) :
     meanCertainSubmodule hε →ₗ[ℝ] ℝ where
-  toFun x := ε x.1
-  map_add' x y := hε.map_add_of_map_neg y.2 x.1
+  toFun x := ε x.val
+  map_add' x y := hε.map_add_of_map_neg y.property x.val
   map_smul' c x := by
     simp only [SetLike.val_smul, RingHom.id_apply, smul_eq_mul]
-    exact hε.map_smul_of_map_neg x.2 c
+    exact hε.map_smul_of_map_neg x.property c
 
 /-- Underlying function unfolding of `meanCertainLinearMap hε`. -/
 theorem meanCertainLinearMap_def {u : E} {ε : E → ℝ} (hε : IsSublinearExpectation u ε) :
-    (meanCertainLinearMap hε : meanCertainSubmodule hε → ℝ) = fun x ↦ ε x.1 := by rfl
+    (meanCertainLinearMap hε : meanCertainSubmodule hε → ℝ) = fun x ↦ ε x.val := by rfl
 
 /-- Pointwise evaluation `meanCertainLinearMap hε x = ε x.1` on `meanCertainSubmodule hε`. -/
 @[simp, grind =] theorem meanCertainLinearMap_apply {u : E} {ε : E → ℝ}
     (hε : IsSublinearExpectation u ε) (x : meanCertainSubmodule hε) :
-    meanCertainLinearMap hε x = ε x.1 := by rfl
+    meanCertainLinearMap hε x = ε x.val := by rfl
 
 /-- `meanCertainLinearMap hε` coincides with `lowerExpectation ε` on `meanCertainSubmodule hε`. -/
 theorem meanCertainLinearMap_eq_lowerExpectation {u : E} {ε : E → ℝ}
     (hε : IsSublinearExpectation u ε) (x : meanCertainSubmodule hε) :
-    meanCertainLinearMap hε x = lowerExpectation ε x.1 :=
+    meanCertainLinearMap hε x = lowerExpectation ε x.val :=
   (lowerExpectation_coe_meanCertainSubmodule hε x).symm
 
 /-- Global linearity criterion: `(∃ ℓ : E →ₗ[ℝ] ℝ, ∀ x, ε x = ℓ x) ↔ ∀ x, ε (-x) = -ε x`. -/
@@ -667,17 +673,17 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [PartialOrder E] [IsOrdered
 def meanCertainPositiveLinearMap {u : E} {ε : E → ℝ} (hε : IsSublinearExpectation u ε) :
     meanCertainSubmodule hε →ₚ[ℝ] ℝ :=
   PositiveLinearMap.mk₀ (meanCertainLinearMap hε) fun x hx ↦ by
-    have hx' : (0 : E) ≤ x.1 := hx
+    have hx' : (0 : E) ≤ x.val := hx
     simpa only [meanCertainLinearMap_apply, hε.map_zero] using hε.monotone hx'
 
 /-- Underlying function unfolding of `meanCertainPositiveLinearMap hε`. -/
 theorem meanCertainPositiveLinearMap_def {u : E} {ε : E → ℝ} (hε : IsSublinearExpectation u ε) :
-    (meanCertainPositiveLinearMap hε : meanCertainSubmodule hε → ℝ) = fun x ↦ ε x.1 := by rfl
+    (meanCertainPositiveLinearMap hε : meanCertainSubmodule hε → ℝ) = fun x ↦ ε x.val := by rfl
 
 /-- Pointwise evaluation `meanCertainPositiveLinearMap hε x = ε x.1`. -/
 @[simp, grind =] theorem meanCertainPositiveLinearMap_apply {u : E} {ε : E → ℝ}
     (hε : IsSublinearExpectation u ε) (x : meanCertainSubmodule hε) :
-    meanCertainPositiveLinearMap hε x = ε x.1 := by rfl
+    meanCertainPositiveLinearMap hε x = ε x.val := by rfl
 
 /-- Global positive-linearity criterion: `(∃ φ : E →ₚ[ℝ] ℝ, φ u = 1 ∧ ∀ x, ε x = φ x) ↔ ...`. -/
 theorem IsSublinearExpectation.exists_positiveLinearMap_eq_iff_forall_map_neg {u : E} {ε : E → ℝ}

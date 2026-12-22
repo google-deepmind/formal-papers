@@ -98,26 +98,26 @@ private theorem auto_rightSmooth_of_finset_cosets (U : OpenSubgroup G)
     (hf : ∀ (u : U.toSubgroup) (g : G), f ((u : G) * g) = σ u (f g))
     (s : Finset G) (hsupp : Function.support f ⊆ ⋃ g ∈ s, (fun u : G ↦ u * g) '' (U : Set G)) :
     ∃ W₀ : OpenSubgroup G, ∀ x ∈ W₀, ∀ g : G, f (g * x) = f g := by
-  classical
-  choose V₀ hV₀ using fun g : s ↦ isSmooth_iff.mp hσ (f g.1)
+  let V₀ : s → OpenSubgroup U.toSubgroup := fun g ↦
+    ⟨σ.stabilizer (f g.val), (isSmooth_iff σ).mp hσ (f g.val)⟩
   let V' : s → OpenSubgroup G := fun g ↦
-    ⟨(V₀ g).toSubgroup.map U.toSubgroup.subtype, U.isOpen.isOpenMap_subtype_val _ (V₀ g).isOpen⟩
+    ⟨(V₀ g).toSubgroup.map U.toSubgroup.subtype, U.isOpen.isOpenMap_subtypeVal _ (V₀ g).isOpen⟩
   let W_i : s → OpenSubgroup G := fun g ↦
-    (V' g).comap (MulAut.conj g.1) (IsTopologicalGroup.continuous_conj g.1)
+    (V' g).comap (MulAut.conj g.val) (IsTopologicalGroup.continuous_conj g.val)
   let W₀ : OpenSubgroup G := OpenSubgroup.iInfOfFinite W_i
   have hstep : ∀ {x : G}, x ∈ W₀ → ∀ {g : G}, ∀ i : s,
-      g ∈ (fun u : G ↦ u * i.1) '' (U : Set G) →
-      g * x ∈ (fun u : G ↦ u * i.1) '' (U : Set G) ∧ f (g * x) = f g := by
+      g ∈ (fun u : G ↦ u * i.val) '' (U : Set G) →
+      g * x ∈ (fun u : G ↦ u * i.val) '' (U : Set G) ∧ f (g * x) = f g := by
     rintro x hx _ i ⟨u, huU, rfl⟩
     have hx_i : x ∈ W_i i := OpenSubgroup.iInfOfFinite_le W_i i hx
-    have hconj : i.1 * x * i.1⁻¹ ∈ V' i := by
-      change (MulAut.conj i.1) x ∈ V' i at hx_i; rwa [MulAut.conj_apply] at hx_i
+    have hconj : i.val * x * i.val⁻¹ ∈ V' i := by
+      change (MulAut.conj i.val) x ∈ V' i at hx_i; rwa [MulAut.conj_apply] at hx_i
     rcases hconj with ⟨v, hvV, hv_eq⟩
-    have hgx : u * i.1 * x = (u * (v : G)) * i.1 := by rw [show (v : G) = _ from hv_eq]; group
-    refine ⟨⟨u * (v : G), U.mul_mem huU v.2, hgx.symm⟩, ?_⟩
+    have hgx : u * i.val * x = (u * (v : G)) * i.val := by rw [show (v : G) = _ from hv_eq]; group
+    refine ⟨⟨u * (v : G), U.mul_mem huU v.property, hgx.symm⟩, ?_⟩
     let u' : U.toSubgroup := ⟨u, huU⟩
     rw [hgx, show (u * (v : G) : G) = ((u' * v : U.toSubgroup) : G) from rfl,
-      hf (u' * v) i.1, map_mul, mul_apply_eq_comp, hV₀ i v hvV, ← hf u' i.1]
+      hf (u' * v) i.val, map_mul, mul_apply_eq_comp, mem_stabilizer.mp hvV, ← hf u' i.val]
   refine ⟨W₀, fun x hx g ↦ ?_⟩
   by_cases hg : g ∈ ⋃ b ∈ s, (fun u : G ↦ u * b) '' (U : Set G)
   · rcases Set.mem_iUnion₂.mp hg with ⟨b, hbs, hgb⟩; exact (hstep hx ⟨b, hbs⟩ hgb).2
@@ -153,7 +153,7 @@ right cosets in `U \ G`. -/
 theorem finite_image_rightCoset_support (U : OpenSubgroup G)
     {σ : Representation k U.toSubgroup W} (f : compactSmoothIndSubmodule U.toSubgroup σ) :
     (Quotient.mk (QuotientGroup.rightRel U.toSubgroup) '' Function.support (f : G → W)).Finite := by
-  obtain ⟨_, C, hC, hsupp⟩ := mem_compactSmoothIndSubmodule_iff.mp f.2
+  obtain ⟨_, C, hC, hsupp⟩ := mem_compactSmoothIndSubmodule_iff.mp f.property
   obtain ⟨s, hs⟩ := exists_finset_rightCoset_cover_of_compact U hC
   refine (s.finite_toSet.image (Quotient.mk (QuotientGroup.rightRel U.toSubgroup))).subset ?_
   rintro _ ⟨g, hg, rfl⟩
@@ -193,10 +193,11 @@ private theorem compactSmoothIndSingleFun_mem (U : OpenSubgroup G)
       compactSmoothIndSingleFun U σ w ((u : G) * g) = σ u (compactSmoothIndSingleFun U σ w g) := by
     intro u g; dsimp only [compactSmoothIndSingleFun]
     by_cases hg : g ∈ U
-    · have hug : (u : G) * g ∈ U := U.mul_mem u.2 hg
+    · have hug : (u : G) * g ∈ U := U.mul_mem u.property hg
       rw [dite_eq_left hug, dite_eq_left hg,
         show (⟨(u : G) * g, hug⟩ : U.toSubgroup) = u * ⟨g, hg⟩ from rfl, map_mul, mul_apply_eq_comp]
-    · have hug : (u : G) * g ∉ U := fun hm ↦ hg ((U.toSubgroup.mul_mem_cancel_left u.2).mp hm)
+    · have hug : (u : G) * g ∉ U :=
+        fun hm ↦ hg ((U.toSubgroup.mul_mem_cancel_left u.property).mp hm)
       rw [dite_eq_right hug, dite_eq_right hg, map_zero]
   refine (mem_compactSmoothIndSubmodule_open_iff_exists_finset U hσ hL).mpr ⟨{1}, fun g hg ↦ ?_⟩
   have hgU : g ∈ U := by
@@ -231,11 +232,12 @@ noncomputable def compactSmoothIndSingle (U : OpenSubgroup G)
     change compactSmoothIndSingleFun U σ (σ u₀ w) g = compactSmoothIndSingleFun U σ w (g * (u₀ : G))
     dsimp only [compactSmoothIndSingleFun]
     by_cases hg : g ∈ U
-    · have hgu : g * (u₀ : G) ∈ U := U.mul_mem hg u₀.2
+    · have hgu : g * (u₀ : G) ∈ U := U.mul_mem hg u₀.property
       rw [dite_eq_left hg, dite_eq_left hgu,
         show (⟨g * (u₀ : G), hgu⟩ : U.toSubgroup) = ⟨g, hg⟩ * u₀ from rfl,
         map_mul, mul_apply_eq_comp]
-    · have hgu : g * (u₀ : G) ∉ U := fun hm ↦ hg ((U.toSubgroup.mul_mem_cancel_right u₀.2).mp hm)
+    · have hgu : g * (u₀ : G) ∉ U :=
+        fun hm ↦ hg ((U.toSubgroup.mul_mem_cancel_right u₀.property).mp hm)
       rw [dite_eq_right hg, dite_eq_right hgu]
 
 /-- Pointwise formula for extension by zero `compactSmoothIndSingle U hσ`. -/

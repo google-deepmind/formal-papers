@@ -12,7 +12,7 @@ This module develops visual metrics on the sequential Gromov boundary $\partial_
 Gromov hyperbolic pseudometric space $(X, d)$ with basepoint $o \in X$, reusing
 `Metric.GromovBoundary`, `Metric.boundaryGromovProduct`, and `Metric.expNegMulENNReal`.
 
-For a nonnegative premetric $\rho : \alpha \to \alpha \to \mathbb{R}$, the chain-infimum distance
+For a nonnegative premetric $\rho: \alpha \to \alpha \to \mathbb{R}$, the chain-infimum distance
 `Metric.chainInfDist` satisfies:
 1. **Ultrametric equality ($K = 1$)**: `chainInfDist ρ x y = ρ x y` when
    $\rho(x, z) \le \max(\rho(x, y), \rho(y, z))$.
@@ -21,7 +21,7 @@ For a nonnegative premetric $\rho : \alpha \to \alpha \to \mathbb{R}$, the chain
    proved via the sharp telescoping weighted-sum inequality
    $\rho(c_0, c_k) \le 2 e_0 + 4 \sum_{i=1}^{k-2} e_i + 2 e_{k-1}$.
 
-Specializing to `Metric.visualPremetric o a ξ η := expNegMulENNReal a (boundaryGromovProduct o ξ η)`
+Specializing to `Metric.visualPremetric o a ξ η:= expNegMulENNReal a (boundaryGromovProduct o ξ η)`
 yields `Metric.visualDist o a`. Whenever $X$ is $\delta$-hyperbolic and $a > 0$ satisfies
 $2 a \delta \le \log 2$, `visualDist o a` is a $(1/4, 1)$ $a$-visual metric (and an exact $(1, 1)$
 metric when $\delta = 0$). Every $a$-visual metric induces the exact topology
@@ -58,13 +58,13 @@ whenever $X$ is proper and roughly star-geodesic from $o$.
 
 ## Source correspondence
 
-- `\label{sec:gromov-boundary-visual-metric}`: `Metric.chainLength`, `Metric.chainSet`,
+- `Metric.chainLength`, `Metric.chainSet`,
   `Metric.chainInfDist`, `Metric.visualPremetric`, `Metric.visualDist`,
   `Metric.IsVisualMetricWith`, `Metric.IsVisualMetric`, `Metric.gromovBoundaryChangeBasepoint`,
   `Metric.instIsCompletelyMetrizableSpaceGromovBoundary`,
   `Metric.instMetrizableSpaceGromovBoundary`, `Metric.compactSpace_gromovBoundary`,
   `Metric.instCompactSpaceGromovBoundary`.
-- `\label{def:visual-metric}`: `Metric.visualPremetric`, `Metric.visualPremetric_def`,
+- `Metric.visualPremetric`, `Metric.visualPremetric_def`,
   `Metric.IsVisualMetricWith`, `Metric.isVisualMetricWith_def`, `Metric.isVisualMetricWith_iff`,
   `Metric.IsVisualMetric`, `Metric.isVisualMetric_def`, `Metric.isVisualMetric_iff`,
   `Metric.isVisualMetric_iff_exists_ge_one`, `Metric.isVisualMetric_iff_exists_gt_one`,
@@ -74,7 +74,7 @@ whenever $X$ is proper and roughly star-geodesic from $o$.
   `Metric.IsVisualMetricWith.biLipschitz_le`, `Metric.IsVisualMetric.exists_biLipschitz`,
   `Metric.IsVisualMetricWith.snowflake_le`, `Metric.IsVisualMetric.exists_snowflake`,
   `Metric.IsVisualMetricWith.changeBasepoint`, `Metric.isVisualMetric_changeBasepoint_iff`.
-- `\label{thm:frink-visual-metric}`: `Metric.chainInfDist_eq_of_ultrametric`,
+- `Metric.chainInfDist_eq_of_ultrametric`,
   `Metric.quarter_mul_le_chainLength`, `Metric.quarter_mul_le_chainInfDist`,
   `Metric.visualPremetric_quasi_ultrametric`, `Metric.quarter_mul_visualPremetric_le_visualDist`,
   `Metric.visualDist_eq_visualPremetric_of_zero`, `Metric.isVisualMetricWith_visualDist`,
@@ -1079,7 +1079,7 @@ theorem IsVisualMetricWith.dist_toMetricSpaceOfHomeomorph {Y : Type*} [Topologic
 /-- Basepoint-change map on `Metric.GromovBoundary` sending each Gromov-convergent sequence to its
 own equivalence class at basepoint $o'$. -/
 def gromovBoundaryChangeBasepointMap (o o' : X) : GromovBoundary o → GromovBoundary o' :=
-  Quotient.lift (fun a ↦ GromovBoundary.mk a.1 (a.2.changeBasepoint o')) fun _ _ hab ↦
+  Quotient.lift (fun a ↦ GromovBoundary.mk a.val (a.property.changeBasepoint o')) fun _ _ hab ↦
     (GromovBoundary.mk_eq_mk_iff _ _).mpr (hab.changeBasepoint o')
 
 private lemma boundaryGromovProduct_changeBasepointMap_le (o o' : X) (ξ η : GromovBoundary o) :

@@ -663,7 +663,7 @@ theorem exists_gleasonNorm_commutator_le [TopologicalSpace G] [IsTopologicalGrou
     -- Compact lower bound `c_Ψ > 0` on `S_ring = (U₀ * U₀) \ interior U₀`.
     have hring_comp : IsCompact S_ring :=
       (hU₀c.mul hU₀c).inter_right isOpen_interior.isClosed_compl
-    have hring_ne : S_ring.Nonempty := Set.nonempty_iff_ne_empty.mpr hring_empty
+    have hring_ne : S_ring.Nonempty := Set.ne_empty_iff_nonempty.mp hring_empty
     obtain ⟨z_min, hzmin_mem, hzmin_le⟩ :=
       hring_comp.exists_isMinOn hring_ne hΨ_norm_cont.continuousOn
     let c_Ψ : ℝ := leftTransNorm Ψ z_min

@@ -48,6 +48,10 @@ and **commutative / cyclic group-ring stably free theorem** over `MonoidAlgebra 
   `Module.free_of_isStablyFree_monoidAlgebra_int_of_card_lt_finrank`,
   `Module.free_of_isStablyFree_monoidAlgebra_int_of_commGroup`,
   `Module.free_of_isStablyFree_monoidAlgebra_int_of_isCyclic`.
+
+## References
+
+* Wajid Mannan, *Periodic cohomology*, arXiv:2401.03355 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,11 +259,11 @@ private theorem hasStableRangeOne_of_isSemisimpleRing {R : Type u} [Ring R] [IsS
       · have hu' : f (u₁ : R) = f (u₂ : R) := hu
         have hker : ((u₁ - u₂ : L) : R) ∈ LinearMap.ker f :=
           LinearMap.mem_ker.mpr (by rw [Submodule.coe_sub, map_sub, hu', sub_self])
-        exact sub_eq_zero.mp (Subtype.ext (Disjoint.le_bot hL.disjoint ⟨hker, (u₁ - u₂).2⟩))
+        exact sub_eq_zero.mp (Subtype.ext (Disjoint.le_bot hL.disjoint ⟨hker, (u₁ - u₂).property⟩))
       · obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp hz
         let kl := splitL.symm r
         have hkl : (kl.1 : R) + (kl.2 : R) = r := splitL.apply_symm_apply r
-        have hk0 : f (kl.1 : R) = 0 := LinearMap.mem_ker.mp kl.1.2
+        have hk0 : f (kl.1 : R) = 0 := LinearMap.mem_ker.mp kl.1.property
         refine ⟨kl.2, ?_⟩; change f (kl.2 : R) = f r
         rw [← zero_add (f (kl.2 : R)), ← hk0, ← map_add, hkl]
     let e₁ : (LinearMap.ker f × Ia) ≃ₗ[R] R :=
@@ -271,14 +275,14 @@ private theorem hasStableRangeOne_of_isSemisimpleRing {R : Type u} [Ring R] [IsS
     let p : R →ₗ[R] LinearMap.ker f :=
       LinearMap.fst R (LinearMap.ker f) L ∘ₗ splitL.symm.toLinearMap
     let g : R →ₗ[R] R := K.subtype ∘ₗ φ.toLinearMap ∘ₗ p
-    obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp (Ib.map_subtype_le C (φ (p 1)).2)
+    obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp (Ib.map_subtype_le C (φ (p 1)).property)
     have hy_eq : g 1 = y * b := hy.symm
     have hspan_top : Ideal.span ({a + y * b} : Set R) = ⊤ := by
       rw [eq_top_iff, ← hIaK.sup_eq_top]; refine sup_le ?_ ?_
       · rw [Ideal.span_singleton_le_iff_mem]
         let kl := splitL.symm 1
         have hkl : (kl.1 : R) + (kl.2 : R) = 1 := splitL.apply_symm_apply 1
-        have hk0 : (kl.1 : R) * a = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp kl.1.2)
+        have hk0 : (kl.1 : R) * a = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp kl.1.property)
         have hs : splitL.symm (kl.2 : R) = (0, kl.2) := splitL.symm_apply_eq.mpr (by simp [splitL])
         have hl_p : p (kl.2 : R) = 0 := congrArg Prod.fst hs
         have hlg : (kl.2 : R) * (y * b) = 0 := by
@@ -287,7 +291,7 @@ private theorem hasStableRangeOne_of_isSemisimpleRing {R : Type u} [Ring R] [IsS
           rw [mul_add, hlg, add_zero, ← zero_add ((kl.2 : R) * a), ← hk0, ← add_mul, hkl, one_mul]⟩
       · intro z hzK
         let u : LinearMap.ker f := φ.symm ⟨z, hzK⟩
-        have hua : (u : R) * a = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp u.2)
+        have hua : (u : R) * a = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp u.property)
         have hs : splitL.symm (u : R) = (u, 0) := splitL.symm_apply_eq.mpr (by simp [splitL])
         have hu_p : p (u : R) = u := congrArg Prod.fst hs
         have hug : (u : R) * (y * b) = z := by
@@ -700,11 +704,11 @@ theorem nonempty_ker_linearEquiv_fin_of_hasStableRangeTwo
       restMap (Function.update w i₂ (w i₂ - restMap w)) = w i₂
     rw [Function.update_self, hrest_i₂, sub_add_cancel]
   refine ⟨{
-    toFun := fun x ↦ i₂.removeNth (E.symm x.1)
+    toFun := fun x ↦ i₂.removeNth (E.symm x.val)
     invFun := fun u ↦ ⟨E (i₂.insertNth 0 u), LinearMap.mem_ker.mpr (by simp [hπ_E])⟩
     left_inv := fun x ↦ Subtype.ext <| by
-      have hx0 : E.symm x.1 i₂ = 0 := by
-        rw [← hπ_E (E.symm x.1), E.apply_symm_apply]; exact LinearMap.mem_ker.mp x.2
+      have hx0 : E.symm x.val i₂ = 0 := by
+        rw [← hπ_E (E.symm x.val), E.apply_symm_apply]; exact LinearMap.mem_ker.mp x.property
       simp [← hx0]
     right_inv := fun u ↦ by simp [Fin.removeNth_insertNth]
     map_add' := fun x y ↦ by ext j; simp [Fin.removeNth]
@@ -721,12 +725,12 @@ private theorem nonempty_linearEquiv_fin_of_prod_self_equiv
     (LinearMap.ext fun x ↦ by simp [π, σ])
   let eMKer : M ≃ₗ[R] LinearMap.ker π :=
     { toFun := fun m ↦ ⟨e (m, 0), LinearMap.mem_ker.mpr (by simp [π])⟩
-      invFun := fun z ↦ (e.symm z.1).1
+      invFun := fun z ↦ (e.symm z.val).1
       left_inv := fun m ↦ by simp
       right_inv := fun z ↦ Subtype.ext <| by
-        have hz2 : (e.symm z.1).2 = 0 := LinearMap.mem_ker.mp z.2
-        calc e ((e.symm z.1).1, 0) = e ((e.symm z.1).1, (e.symm z.1).2) := by rw [hz2]
-          _ = z.1 := e.apply_symm_apply z.1
+        have hz2 : (e.symm z.val).2 = 0 := LinearMap.mem_ker.mp z.property
+        calc e ((e.symm z.val).1, 0) = e ((e.symm z.val).1, (e.symm z.val).2) := by rw [hz2]
+          _ = z.val := e.apply_symm_apply z.val
       map_add' := fun m₁ m₂ ↦ Subtype.ext (by simp [← map_add])
       map_smul' := fun r m ↦ Subtype.ext (by simp [← map_smul]) }
   exact ⟨eMKer.trans eKer⟩
@@ -832,7 +836,7 @@ theorem nonempty_linearEquiv_self_of_prod_fin_equiv_succ {R : Type u} [CommRing 
     obtain ⟨σ, hφσ⟩ := Module.projective_lifting_property φ LinearMap.id hφ_surj
     let eSplit : (LinearMap.ker φ × M) ≃ₗ[R] R :=
       ((LinearMap.exact_subtype_ker_map φ).splitSurjectiveEquiv Subtype.val_injective
-        ⟨σ, hφσ⟩).1.symm
+        ⟨σ, hφσ⟩).val.symm
     let eR_snoc : (R × (Fin m → R)) ≃ₗ[R] (Fin (m + 1) → R) :=
       (LinearEquiv.prodComm R R (Fin m → R)).trans (LinearEquiv.piFinSnoc R (fun _ ↦ R)).symm
     let eKerProd : (LinearMap.ker φ × (Fin (m + 1) → R)) ≃ₗ[R] (Fin (m + 1) → R) :=

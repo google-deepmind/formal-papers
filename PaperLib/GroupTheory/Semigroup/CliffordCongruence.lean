@@ -39,6 +39,11 @@ arbitrary meet-semilattice $Y$, under standard Lean axioms.
   bijection (Clifford 1941; Scheiblich 1974; Green 1975; Petrich 1978; Howie 1995, §§4.2, 5.3).
 - `Semigroup.exists_nontrivial_cliffordCongruencePair_and_incompat`: non-degenerate concrete
   witness on `Bool` with fibers `Multiplicative (ZMod 2)` and `Unit`.
+
+## References
+
+* Callum Barber, Nik Ruškuc, *Comparing Numbers of Diagonal Subsemigroups and Congruences for
+  Semigroups*, arXiv:2602.17286 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

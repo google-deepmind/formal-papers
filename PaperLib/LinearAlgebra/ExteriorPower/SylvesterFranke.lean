@@ -1,7 +1,7 @@
 module
 
-public import PaperLib.LinearAlgebra.Matrix.Adjugate
 public import TauCeti.Algebra.Lie.ExteriorPower
+public import TauCeti.LinearAlgebra.Matrix.Compound
 
 import PaperLib.LinearAlgebra.Determinant.Compound
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
@@ -13,7 +13,7 @@ Let `R` be a commutative ring and `M` an `R`-module. An endomorphism `f : M →�
 `d`-th exterior power `⋀[R]^d M` in two complementary ways: infinitesimally as the Lie derivation
 representation `exteriorPower.lieMap d f`, and multiplicatively as the functorial exterior map
 `exteriorPower.map d f` (represented in standard coordinates by the compound matrix
-`Matrix.compound d A`).
+`Matrix.compound A d`).
 
 This file establishes three characteristic-free results over arbitrary commutative rings:
 1. **Infinitesimal trace formula**: for a module `M` equipped with a finite basis `b` indexed by
@@ -23,7 +23,7 @@ This file establishes three characteristic-free results over arbitrary commutati
    basis cardinality (`Fintype.card I < d`) the trace vanishes.
 2. **Sylvester–Franke theorem**: for `1 ≤ k ≤ n`, `A : Matrix (Fin n) (Fin n) R`, and any
    endomorphism `f : M →ₗ[R] M` on a module with a finite basis `b` (`1 ≤ k ≤ Fintype.card I`),
-   `(Matrix.compound k A).det = A.det ^ ((n - 1).choose (k - 1))` and
+   `(Matrix.compound A k).det = A.det ^ ((n - 1).choose (k - 1))` and
    `LinearMap.det (exteriorPower.map k f) =
    LinearMap.det f ^ ((Fintype.card I - 1).choose (k - 1))`, alongside degree-zero determinant `1`
    and above-rank vanishing-power determinant `1` for `n < k` / `Fintype.card I < k`.
@@ -40,13 +40,13 @@ This file establishes three characteristic-free results over arbitrary commutati
 * `Module.Basis.trace_exteriorPower_lieMap_succ`, `Module.Basis.trace_exteriorPower_lieMap`,
   `Module.Basis.trace_exteriorPower_lieMap_of_lt`: trace of `exteriorPower.lieMap` on a module with
   a finite basis `b` and above-rank vanishing when `Fintype.card I < d`.
-* `Matrix.det_compound_eq_det_exteriorPower_map`: equality between `(Matrix.compound k A).det` and
+* `Matrix.det_compound_eq_det_exteriorPower_map`: equality between `(A.compound k).det` and
   `LinearMap.det (exteriorPower.map k A.toLin')`.
 * `exteriorPower.det_map_zero`, `Matrix.det_compound_of_lt`,
   `Module.Basis.det_exteriorPower_map_of_lt`: boundary determinant formulas at `k = 0` and above
-  the basis cardinality (`n < k`), complementing `Matrix.map_compound`, `Matrix.det_compound_zero`,
-  `Matrix.det_compound`, and `Module.Basis.det_exteriorPower_map` from
-  `PaperLib.LinearAlgebra.Determinant.Compound`.
+  the basis cardinality (`n < k`), complementing `Matrix.compound_map` from
+  `TauCeti.LinearAlgebra.Matrix.Compound` and `Matrix.det_compound_zero`, `Matrix.det_compound`,
+  and `Module.Basis.det_exteriorPower_map` from `PaperLib.LinearAlgebra.Determinant.Compound`.
 * `Module.Basis.exteriorPower_map_linearMap_eq_id_iff_of_lt`,
   `Module.Basis.exteriorPower_map_eq_id_iff_of_lt`: characterization of the kernel of
   `exteriorPower.map k` for arbitrary `k ≥ 1` when `(k + 1 : ℕ) ≤ ENat.card ι`.
@@ -98,7 +98,7 @@ private lemma sum_powersetCard_sum_mem {I α : Type*} [Fintype I]
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs
     rw [Finset.mem_powersetCard]
     refine ⟨Finset.erase_subset_erase i (Finset.subset_univ _), ?_⟩
-    rw [Finset.card_erase_of_mem hs, s.2]
+    rw [Finset.card_erase_of_mem hs, s.property]
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs₁ hs₂
     apply Subtype.ext
     rw [← Finset.insert_erase hs₁, ← Finset.insert_erase hs₂, h]
@@ -231,8 +231,8 @@ theorem Module.Basis.trace_exteriorPower_lieMap_of_lt {I : Type*} [Fintype I]
   classical
   let : LinearOrder I := linearOrderOfSTO WellOrderingRel
   have hemp : IsEmpty (Set.powersetCard I d) := by
-    rw [← not_nonempty_iff, Set.powersetCard.nonempty_iff]
-    omega
+    rw [← not_nonempty_iff, Set.powersetCard.nonempty_iff, ENat.card_eq_coe_fintype_card]
+    exact_mod_cast hd.not_ge
   rw [LinearMap.trace_eq_matrix_trace R (b.exteriorPower d), Matrix.trace]
   simp
 
@@ -242,22 +242,12 @@ end TraceLieMap
 
 section SylvesterFranke
 
-/-- The determinant of the order-`k` compound matrix `Matrix.compound k A` equals the determinant
+/-- The determinant of the order-`k` compound matrix `A.compound k` equals the determinant
 of the induced `k`-th exterior power endomorphism `exteriorPower.map k A.toLin'`. -/
-theorem Matrix.det_compound_eq_det_exteriorPower_map {R : Type*} [CommRing R] (k : ℕ) {n : ℕ}
-    (A : Matrix (Fin n) (Fin n) R) :
-    (Matrix.compound k A).det = LinearMap.det (exteriorPower.map k A.toLin') := by
-  rw [Matrix.compound_def, LinearMap.det_toMatrix']
-  have hconj :
-      A.mulVecLin.exteriorPowerCoords k =
-        (exteriorPower.piEquiv R n k).toLinearMap ∘ₗ exteriorPower.map k A.toLin' ∘ₗ
-          (exteriorPower.piEquiv R n k).symm.toLinearMap := by
-    refine LinearMap.ext fun v ↦ ?_
-    have hv := LinearMap.exteriorPowerCoords_piEquiv k A.mulVecLin
-      ((exteriorPower.piEquiv R n k).symm v)
-    rw [LinearEquiv.apply_symm_apply] at hv
-    exact hv
-  rw [hconj, LinearMap.det_conj]
+theorem Matrix.det_compound_eq_det_exteriorPower_map {R : Type*} [CommRing R] {ι : Type*}
+    [LinearOrder ι] [Fintype ι] (A : Matrix ι ι R) (k : ℕ) :
+    (A.compound k).det = LinearMap.det (exteriorPower.map k A.toLin') := by
+  rw [← Matrix.toMatrix_exteriorPower_map_toLin', LinearMap.det_toMatrix]
 
 /-- In degree zero, the determinant of `exteriorPower.map 0 f` is `1`. -/
 @[simp]
@@ -273,8 +263,8 @@ theorem exteriorPower.det_map_zero {R M : Type*} [CommRing R] [AddCommGroup M] [
 and therefore has determinant `1`. -/
 theorem Matrix.det_compound_of_lt {R : Type*} [CommRing R] {n k : ℕ} (hnk : n < k)
     (A : Matrix (Fin n) (Fin n) R) :
-    (Matrix.compound k A).det = 1 :=
-  Matrix.det_compound_of_gt hnk A
+    (A.compound k).det = 1 :=
+  Matrix.det_compound_of_gt (by simpa using hnk) A
 
 /-- When `Fintype.card I < k`, the exterior power `⋀[R]^k M` of a module with basis `b` indexed
 by `I` has an empty basis, so `LinearMap.det (exteriorPower.map k f) = 1`. -/
@@ -525,17 +515,17 @@ theorem exteriorPower.exists_map_two_eq_id_not_smul_id_fin_two :
     ext i j
     fin_cases i <;> fin_cases j <;> simp [A, B, Matrix.mul_apply, Fin.sum_univ_two]
   let shear : (Fin 2 → ℤ) ≃ₗ[ℤ] (Fin 2 → ℤ) :=
-    LinearEquiv.ofLinearMap A.toLin' B.toLin'
-      (by rw [← Matrix.toLin'_mul, hAB, Matrix.toLin'_one])
-      (by rw [← Matrix.toLin'_mul, hBA, Matrix.toLin'_one])
+    LinearEquiv.ofLinearMap A.mulVecLin B.mulVecLin
+      (by rw [← Matrix.mulVecLin_mul, hAB, Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, hBA, Matrix.mulVecLin_one])
   refine ⟨shear, ?_, ?_⟩
   · apply (Pi.basisFun ℤ (Fin 2)).exteriorPower_map_top_eq_id_of_det_eq_one
-    change LinearMap.det A.toLin' = 1
-    rw [LinearMap.det_toLin', Matrix.det_fin_two_of]
+    change LinearMap.det A.mulVecLin = 1
+    rw [Matrix.det_mulVecLin, Matrix.det_fin_two_of]
     norm_num
   · rintro ⟨c, hc⟩
     have h01 := congrArg (fun g : (Fin 2 → ℤ) →ₗ[ℤ] (Fin 2 → ℤ) ↦ g ![0, 1] 0) hc
-    simp [shear, A, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two] at h01
+    simp [shear, A, Matrix.mulVec, dotProduct, Fin.sum_univ_two] at h01
 
 /-- **Nontrivial non-`±1` witness at `k = 3`.** Over `ZMod 7` on `Fin 4 → ZMod 7`, scalar
 multiplication by `2` is a linear automorphism acting as the identity on

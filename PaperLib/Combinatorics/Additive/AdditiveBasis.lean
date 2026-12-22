@@ -6,6 +6,7 @@ public import Mathlib.Data.ZMod.Basic
 
 import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
 # Additive Bases of Vector Spaces over Prime Fields (Alon–Linial–Meshulam Theorem)
@@ -27,11 +28,11 @@ finite-difference degree drop:
    exact evaluation `additiveBasisNum 2 d = 1`, and the sharp lower bound
    `p - 1 ≤ additiveBasisNum p d` for `1 ≤ d`.
 3. **Polynomial reduction, finite differences, and degree drop (`Additive.reducePoly`,
-   `Additive.polyDiff`, `Additive.substLinear`, `Additive.almStep`,
-   `Additive.exists_poly_degree_drop`)**: monomial-exponent reduction modulo $X_i^p - X_i$,
-   multivariate forward-difference operators $\Delta_I$, degree-preserving linear substitutions,
-   and the key degree-drop step showing that removing one basis reduces the total degree of a
-   vanishing polynomial from $k$ to at most `almStep p k = k - (k + p - 2) / (p - 1)`.
+   `Additive.polyDiff`, `Additive.almStep`, `Additive.exists_poly_degree_drop`)**:
+   monomial-exponent reduction modulo $X_i^p - X_i$, multivariate forward-difference operators
+   $\Delta_I$, degree-preserving linear substitutions (via `MvPolynomial.linearSubst`), and the
+   key degree-drop step showing that removing one basis reduces the total degree of a vanishing
+   polynomial from $k$ to at most `almStep p k = k - (k + p - 2) / (p - 1)`.
 4. **Alon–Linial–Meshulam theorem and concrete witnesses (`Additive.additiveBasisNum_le_alm_nat`,
    `Additive.additiveBasisNum_le_alm_real`, `Additive.additiveBasisNum_three_one`,
    `Additive.additiveBasisNum_two_three`)**: iterating `almStep p` from `(p - 1) * d` to `0` yields
@@ -51,14 +52,20 @@ finite-difference degree drop:
   `Additive.isAdditiveBasis_of_basis_family`, `Additive.additiveBasisNum_mono`,
   `Additive.additiveBasisNum_two`, `Additive.pred_le_additiveBasisNum`: the additive basis number
   $f(p, d)$ and its basic properties.
-* `Additive.reduceExp`, `Additive.reducePoly`, `Additive.polyDiff`, `Additive.substLinear`,
-  `Additive.almStep`, `Additive.exists_poly_degree_drop`: polynomial reduction, finite differences,
-  linear change of variables, and the ALM degree-drop lemma.
+* `Additive.reduceExp`, `Additive.reducePoly`, `Additive.polyDiff`, `Additive.almStep`,
+  `Additive.exists_poly_degree_drop`: polynomial reduction, finite differences, and the ALM
+  degree-drop lemma.
 * `Additive.additiveBasisNum_le_alm_nat`, `Additive.additiveBasisNum_le_alm_real`: the
   Alon–Linial–Meshulam (1991) theorem.
 * `Additive.additiveBasisNum_three_one`, `Additive.additiveBasisNum_two_three`,
   `Additive.not_hasAdditiveBasisProperty_three_one_one`: concrete exact values and sharpness
   witnesses.
+
+## References
+
+* Micha Christoph, Charlotte Knierim, Anders Martinsson, Raphael Steiner, *Improved bounds for
+  zero-sum cycles in $\mathbb{Z}_p^d$*, arXiv:2407.07644 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -462,7 +469,7 @@ lemma totalDegree_reducePoly_le {σ : Type*} (p : ℕ) (P : MvPolynomial σ (ZMo
 /-- Single-variable forward-difference operator `Δ_i P = P(X + e_i) - P(X)`. -/
 private noncomputable def polyDiffVar {σ R : Type*} [CommRing R] [DecidableEq σ] (i : σ)
     (P : MvPolynomial σ R) : MvPolynomial σ R :=
-  bind₁ (fun j ↦ if j = i then X i + 1 else X j) P - P
+  aeval (fun j ↦ if j = i then X i + 1 else X j) P - P
 
 /-- Multivariate forward-difference operator $\Delta_I P = \sum_{J \subseteq I}
 (-1)^{|I \setminus J|} P(X + \mathbf{1}_J)$ on `MvPolynomial σ R`. -/
@@ -470,14 +477,14 @@ noncomputable def polyDiff {σ R : Type*} [CommRing R] (I : Finset σ) (P : MvPo
     MvPolynomial σ R :=
   by classical
   exact ∑ J ∈ I.powerset,
-    C ((-1 : R) ^ #(I \ J)) * bind₁ (fun j ↦ if j ∈ J then X j + 1 else X j) P
+    C ((-1 : R) ^ #(I \ J)) * aeval (fun j ↦ if j ∈ J then X j + 1 else X j) P
 
 /-- Definitional unfolding of `Additive.polyDiff`. -/
 lemma polyDiff_def {σ R : Type*} [CommRing R] [DecidableEq σ] (I : Finset σ)
     (P : MvPolynomial σ R) :
     polyDiff I P =
       ∑ J ∈ I.powerset,
-        C ((-1 : R) ^ #(I \ J)) * bind₁ (fun j ↦ if j ∈ J then X j + 1 else X j) P := by
+        C ((-1 : R) ^ #(I \ J)) * aeval (fun j ↦ if j ∈ J then X j + 1 else X j) P := by
   unfold polyDiff
   convert rfl
 
@@ -492,18 +499,18 @@ lemma eval_polyDiff {σ R : Type*} [CommRing R] [DecidableEq σ] (I : Finset σ)
   refine Finset.sum_congr rfl fun J _ ↦ ?_
   rw [map_mul, eval_C]
   congr 1
-  change eval₂Hom (RingHom.id R) x (bind₁ _ P) = eval₂Hom (RingHom.id R) _ P
-  rw [eval₂Hom_bind₁]
+  change eval₂Hom (RingHom.id R) x (aeval _ P) = eval₂Hom (RingHom.id R) _ P
+  rw [map_aeval]
   congr 2
-  funext j
-  split_ifs <;> simp
+  · ext r; simp
+  · funext j; split_ifs <;> simp
 
 @[simp]
 lemma polyDiff_empty {σ R : Type*} [CommRing R] (P : MvPolynomial σ R) :
     polyDiff (∅ : Finset σ) P = P := by
   classical
   rw [polyDiff_def]
-  simp [bind₁_X_left]
+  simp [aeval_X_left]
 
 lemma polyDiff_sum {σ R ι : Type*} [CommRing R] (I : Finset σ) (s : Finset ι)
     (f : ι → MvPolynomial σ R) :
@@ -537,15 +544,15 @@ private lemma polyDiff_insert {σ R : Type*} [CommRing R] [DecidableEq σ] {i : 
           exact ⟨Or.inr hkI, fun h ↦ h.elim (fun h' ↦ hi (h' ▸ hkI)) hkJ⟩
       rw [hsdiff]
       congr 1
-      rw [bind₁_bind₁]
+      rw [comp_aeval_apply]
       congr 2
       funext j
       by_cases hji : j = i
       · subst hji
-        simp [bind₁_X_right, hiJ]
+        simp [aeval_X, hiJ]
       · by_cases hjJ : j ∈ J
-        · simp [hji, hjJ, bind₁_X_right]
-        · simp [hji, hjJ, bind₁_X_right]
+        · simp [hji, hjJ, aeval_X]
+        · simp [hji, hjJ, aeval_X]
     · rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun J hJ ↦ ?_
       have hiJ : i ∉ J := fun h ↦ hi (Finset.mem_powerset.mp hJ h)
@@ -575,14 +582,14 @@ private lemma polyDiffVar_monomial {σ R : Type*} [CommRing R] [DecidableEq σ] 
   have hmon : monomial t c = monomial (t.erase i) c * X i ^ (t i) := by
     rw [X_pow_eq_monomial, monomial_mul_monomial, mul_one, Finsupp.erase_add_single]
   have hshift_erase :
-      bind₁ (fun j ↦ if j = i then X i + 1 else X j) (monomial (t.erase i) c) =
+      aeval (fun j ↦ if j = i then X i + 1 else X j) (monomial (t.erase i) c) =
         monomial (t.erase i) c := by
-    rw [monomial_eq, map_mul, bind₁_C_right, map_finsuppProd]
+    rw [monomial_eq, map_mul, aeval_C, algebraMap_eq, map_finsuppProd]
     congr 1
     refine Finsupp.prod_congr fun j hj ↦ ?_
     have hji : j ≠ i := fun h ↦ by
       rw [h, Finsupp.mem_support_iff, Finsupp.erase_same] at hj; exact hj rfl
-    simp [bind₁_X_right, hji]
+    simp [aeval_X, hji]
   have hpow_sub : (X i + 1 : MvPolynomial σ R) ^ (t i) - X i ^ (t i) =
       ∑ r ∈ Finset.range (t i), C (((t i).choose r : R)) * X i ^ r := by
     rw [add_pow, Finset.sum_range_succ, Nat.choose_self, Nat.cast_one, one_pow, mul_one, mul_one,
@@ -590,10 +597,10 @@ private lemma polyDiffVar_monomial {σ R : Type*} [CommRing R] [DecidableEq σ] 
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     simp [one_pow, mul_comm]
   unfold polyDiffVar
-  have hbind : bind₁ (fun j ↦ if j = i then X i + 1 else X j) (monomial t c) =
+  have hbind : aeval (fun j ↦ if j = i then X i + 1 else X j) (monomial t c) =
       monomial (t.erase i) c * (X i + 1) ^ (t i) := by
     conv_lhs => rw [hmon]
-    rw [map_mul, hshift_erase, map_pow, bind₁_X_right, ite_eq_left rfl]
+    rw [map_mul, hshift_erase, map_pow, aeval_X, ite_eq_left rfl]
   rw [hbind]
   conv_lhs => rw [hmon]
   rw [← mul_sub, hpow_sub, Finset.mul_sum]
@@ -619,10 +626,10 @@ private lemma coeff_polyDiff_monomial_aux {σ R : Type*} [CommRing R]
   | empty =>
     rw [polyDiff_empty, coeff_monomial]
     have heq :
-        (t = u) ↔ ((∀ i ∈ (∅ : Finset σ), u i < t i) ∧ (∀ j ∉ (∅ : Finset σ), u j = t j)) := by
+        (u = t) ↔ ((∀ i ∈ (∅ : Finset σ), u i < t i) ∧ (∀ j ∉ (∅ : Finset σ), u j = t j)) := by
       constructor
       · rintro rfl; exact ⟨fun _ h ↦ absurd h (notMem_empty _), fun _ _ ↦ rfl⟩
-      · rintro ⟨_, h⟩; ext j; exact (h j (notMem_empty _)).symm
+      · rintro ⟨_, h⟩; ext j; exact h j (notMem_empty _)
     constructor
     · intro hcond
       rw [ite_eq_left (heq.mpr hcond), Finset.prod_empty, mul_one]
@@ -814,70 +821,6 @@ lemma coeff_polyDiff_max_monomial {σ R : Type*} [CommRing R] {P : MvPolynomial 
     exact hts (Finsupp.ext fun j ↦ (heq_all j).symm)
   · intro hnot; exact absurd hs hnot
 
-/-- Linear change-of-variables algebra endomorphism on `MvPolynomial (Fin d) R` induced by a
-linear map `L : (Fin d → R) →ₗ[R] (Fin d → R)`. -/
-noncomputable def substLinear {d : ℕ} {R : Type*} [CommRing R]
-    (L : (Fin d → R) →ₗ[R] (Fin d → R)) :
-    MvPolynomial (Fin d) R →ₐ[R] MvPolynomial (Fin d) R :=
-  bind₁ fun i ↦ ∑ j : Fin d, C (L (Pi.single j 1) i) * X j
-
-/-- Definitional unfolding of `Additive.substLinear`. -/
-lemma substLinear_def {d : ℕ} {R : Type*} [CommRing R] (L : (Fin d → R) →ₗ[R] (Fin d → R)) :
-    substLinear L = bind₁ fun i ↦ ∑ j : Fin d, C (L (Pi.single j 1) i) * X j := rfl
-
-/-- Evaluation compatibility for `Additive.substLinear`: `(substLinear L P)(y) = P(L y)`. -/
-@[simp, grind =]
-lemma eval_substLinear {d : ℕ} {R : Type*} [CommRing R] (L : (Fin d → R) →ₗ[R] (Fin d → R))
-    (P : MvPolynomial (Fin d) R) (y : Fin d → R) :
-    eval y (substLinear L P) = eval (L y) P := by
-  rw [substLinear_def]
-  change eval₂Hom (RingHom.id R) y (bind₁ _ P) = eval₂Hom (RingHom.id R) (L y) P
-  rw [eval₂Hom_bind₁]
-  congr 2
-  funext i
-  simp only [map_sum, map_mul, eval₂Hom_C, RingHom.id_apply, eval₂Hom_X']
-  have hy : y = ∑ j : Fin d, y j • Pi.single j (1 : R) := by
-    ext k
-    simp [Finset.sum_apply, Pi.single_apply]
-  conv_rhs => rw [hy, map_sum]
-  simp only [Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
-
-/-- Every indeterminate `X j` has `totalDegree` at most `1`. -/
-private lemma totalDegree_X_le_one {σ R : Type*} [CommSemiring R] (j : σ) :
-    (X j : MvPolynomial σ R).totalDegree ≤ 1 := by
-  rw [X]
-  exact (totalDegree_monomial_le (Finsupp.single j 1) 1).trans (by simp)
-
-/-- Linear substitution never increases `MvPolynomial.totalDegree`. -/
-lemma totalDegree_substLinear_le {d : ℕ} {R : Type*} [CommRing R]
-    (L : (Fin d → R) →ₗ[R] (Fin d → R)) (P : MvPolynomial (Fin d) R) :
-    (substLinear L P).totalDegree ≤ P.totalDegree := by
-  have hlin : ∀ i : Fin d, (∑ j : Fin d, C (L (Pi.single j 1) i) * X j).totalDegree ≤ 1 := by
-    intro i
-    refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun j _ ↦ ?_)
-    refine (totalDegree_mul _ _).trans ?_
-    rw [totalDegree_C, zero_add]
-    exact totalDegree_X_le_one j
-  rw [substLinear_def]
-  have hexp : P = ∑ s ∈ P.support, monomial s (P.coeff s) := P.as_sum
-  conv_lhs => rw [hexp, map_sum]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun s hs ↦ ?_)
-  rw [monomial_eq, map_mul, bind₁_C_right, map_finsuppProd]
-  refine (totalDegree_mul _ _).trans ?_
-  rw [totalDegree_C, zero_add]
-  refine (totalDegree_finsetProd _ _).trans ?_
-  have hpow : ∑ i ∈ s.support,
-      ((bind₁ fun k ↦ ∑ j : Fin d, C (L (Pi.single j 1) k) * X j) (X i ^ s i)).totalDegree ≤
-        s.sum (fun _ e ↦ e) := by
-    rw [Finsupp.sum]
-    refine Finset.sum_le_sum fun i _ ↦ ?_
-    rw [map_pow, bind₁_X_right]
-    calc ((∑ j : Fin d, C (L (Pi.single j 1) i) * X j) ^ s i).totalDegree
-        ≤ s i * (∑ j : Fin d, C (L (Pi.single j 1) i) * X j).totalDegree := totalDegree_pow _ _
-      _ ≤ s i * 1 := Nat.mul_le_mul_left _ (hlin i)
-      _ = s i := mul_one _
-  exact hpow.trans (le_totalDegree hs)
-
 /-- The Alon–Linial–Meshulam degree-drop recurrence
 `k ↦ k - ⌈k / (p - 1)⌉ = k - (k + p - 2) / (p - 1)`. -/
 def almStep (p k : ℕ) : ℕ :=
@@ -938,12 +881,12 @@ theorem exists_poly_degree_drop {p d : ℕ} [Fact p.Prime]
   classical
   have hp : 2 ≤ p := (Fact.out : p.Prime).two_le
   let L : (Fin d → ZMod p) ≃ₗ[ZMod p] (Fin d → ZMod p) := b.equivFun.symm
-  let F : MvPolynomial (Fin d) (ZMod p) := substLinear L.toLinearMap P
+  let F : MvPolynomial (Fin d) (ZMod p) := linearSubst (LinearMap.toMatrix' L.toLinearMap) P
   let R : MvPolynomial (Fin d) (ZMod p) := reducePoly p F
   have hR_deg : R.totalDegree ≤ P.totalDegree :=
-    (totalDegree_reducePoly_le p F).trans (totalDegree_substLinear_le L.toLinearMap P)
+    (totalDegree_reducePoly_le p F).trans (totalDegree_linearSubst_le _ P)
   have hR_eval : ∀ y : Fin d → ZMod p, eval y R = eval (L y) P := fun y ↦ by
-    simp [R, F]
+    simp [R, F, eval_linearSubst, LinearMap.toMatrix'_mulVec]
   have hR_ne_zero : R ≠ 0 := by
     intro h0
     obtain ⟨x, hx⟩ := hne
@@ -962,7 +905,7 @@ theorem exists_poly_degree_drop {p d : ℕ} [Fact p.Prime]
     have hcoeff := coeff_polyDiff_max_monomial hs hs_deg
     have h0' : (polyDiff s.support R).coeff (s.mapRange (· - 1) rfl) = 0 := by
       rw [show polyDiff s.support R = D from rfl, h0]
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
     rw [h0'] at hcoeff
     have hRs : R.coeff s ≠ 0 := mem_support_iff.mp hs
     have hprod : ∏ i ∈ s.support, (s i : ZMod p) ≠ 0 := by
@@ -1007,9 +950,9 @@ theorem exists_poly_degree_drop {p d : ℕ} [Fact p.Prime]
       _ ≤ R.totalDegree - (R.totalDegree + p - 2) / (p - 1) := Nat.sub_le_sub_left hcard_bound _
       _ = almStep p R.totalDegree := rfl
       _ ≤ almStep p P.totalDegree := almStep_mono hp hR_deg
-  refine ⟨substLinear L.symm.toLinearMap D, ?_, ?_, ?_⟩
+  refine ⟨linearSubst (LinearMap.toMatrix' L.symm.toLinearMap) D, ?_, ?_, ?_⟩
   · intro u hu
-    rw [eval_substLinear, eval_polyDiff]
+    rw [eval_linearSubst, LinearMap.toMatrix'_mulVec, eval_polyDiff]
     refine Finset.sum_eq_zero fun J _ ↦ ?_
     rw [hR_eval]
     have hvec :
@@ -1029,9 +972,9 @@ theorem exists_poly_degree_drop {p d : ℕ} [Fact p.Prime]
     rw [hLχ, hvan u hu J, mul_zero]
   · obtain ⟨y, hy⟩ := hD_eval_ne
     refine ⟨L y, ?_⟩
-    rw [eval_substLinear]
+    rw [eval_linearSubst, LinearMap.toMatrix'_mulVec]
     simpa using hy
-  · exact (totalDegree_substLinear_le L.symm.toLinearMap D).trans hD_tot
+  · exact (totalDegree_linearSubst_le _ D).trans hD_tot
 
 end PolynomialMethod
 
@@ -1287,7 +1230,7 @@ theorem hasAdditiveBasisProperty_of_almStep_iterate_eq_zero {p d m : ℕ} [Fact 
           · calc ((X i - C (x₀ i)) ^ (p - 1)).totalDegree
                 ≤ (p - 1) * (X i - C (x₀ i)).totalDegree := totalDegree_pow _ _
               _ ≤ (p - 1) * 1 := Nat.mul_le_mul_left _
-                  ((totalDegree_sub_C_le _ _).trans (totalDegree_X_le_one i))
+                  ((totalDegree_sub_C_le _ _).trans (totalDegree_X i).le)
               _ = p - 1 := mul_one _
       _ = (p - 1) * d := by simp [mul_comm]
   have hne_zero : (almStep p)^[m] P.totalDegree ≠ 0 :=

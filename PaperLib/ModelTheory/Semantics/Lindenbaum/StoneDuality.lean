@@ -133,24 +133,24 @@ theorem isClopen_iff_exists_sentence {U : Set (T.CompleteType α)} :
     IsClopen U ↔ ∃ σ : L[[α]].Sentence, U = T.typesWith σ := by
   refine ⟨fun hU ↦ ?_, fun ⟨σ, hσ⟩ ↦ hσ ▸ _root_.CompleteType.isClopen_typesWith σ⟩
   let S : Set L[[α]].Sentence := {σ | T.typesWith σ ⊆ U}
-  have hcov : U ⊆ ⋃ σ : S, T.typesWith σ.1 := by
+  have hcov : U ⊆ ⋃ σ : S, T.typesWith σ.val := by
     intro p hp
     obtain ⟨_, ⟨⟨σ, rfl⟩, hpV, hVU⟩⟩ :=
       (_root_.CompleteType.isTopologicalBasis_range_typesWith (T := T) (α := α)).mem_nhds_iff.1
         (hU.isOpen.mem_nhds hp)
     exact mem_iUnion.2 ⟨⟨σ, hVU⟩, hpV⟩
   obtain ⟨s, hs⟩ := hU.isClosed.isCompact.elim_finite_subcover
-    (fun σ : S ↦ T.typesWith σ.1) (fun σ ↦ _root_.CompleteType.isOpen_typesWith σ.1) hcov
+    (fun σ : S ↦ T.typesWith σ.val) (fun σ ↦ _root_.CompleteType.isOpen_typesWith σ.val) hcov
   refine ⟨(s.toList.map Subtype.val).foldr (· ⊔ ·) ⊥, ?_⟩
   rw [typesWith_foldr_sup]
   apply Subset.antisymm
   · refine hs.trans fun p hp ↦ ?_
     rcases mem_iUnion₂.1 hp with ⟨σ, hσs, hpσ⟩
-    exact mem_iUnion₂.2 ⟨σ.1, List.mem_map.2 ⟨σ, Finset.mem_toList.2 hσs, rfl⟩, hpσ⟩
+    exact mem_iUnion₂.2 ⟨σ.val, List.mem_map.2 ⟨σ, Finset.mem_toList.2 hσs, rfl⟩, hpσ⟩
   · intro p hp
     rcases mem_iUnion₂.1 hp with ⟨_, hτ, hpτ⟩
     rcases List.mem_map.1 hτ with ⟨σ, _, rfl⟩
-    exact σ.2 hpτ
+    exact σ.property hpτ
 
 /-- Stone's clopen definability theorem for complete types: a subset $U \subseteq S_{\alpha}(T)$
 is clopen if and only if $U = V_{\widehat{\varphi}}$ for some $\mathcal{L}$-formula $\varphi$ in

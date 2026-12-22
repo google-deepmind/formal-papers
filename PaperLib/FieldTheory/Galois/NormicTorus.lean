@@ -76,6 +76,8 @@ All results are proved unconditionally under standard Lean axioms
 - R. Elman, N. Karpenko, and A. Merkurjev, *The Algebraic and Geometric Theory of Quadratic Forms*,
   Colloquium Publications **56**, American Mathematical Society, 2008, doi:10.1090/coll/056,
   MR2427530.
+* Ján Mináč, Tung T. Nguyen, Nguyen Duy Tân, *Sums of units in finite rings and applications to
+  Cayley graphs*, arXiv:2607.00404 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -213,7 +215,7 @@ lemma normUnits_mem_normOneSubgroup_of_tower {u : Lˣ} (hu : u ∈ normOneSubgro
 /-- Canonical restriction homomorphism `normOneSubgroup K L →* normOneSubgroup K M` in a tower. -/
 @[expose]
 noncomputable def towerNormOneHom : normOneSubgroup K L →* normOneSubgroup K M where
-  toFun u := ⟨TauCeti.Algebra.normUnits M u.1, normUnits_mem_normOneSubgroup_of_tower u.2⟩
+  toFun u := ⟨TauCeti.Algebra.normUnits M u.val, normUnits_mem_normOneSubgroup_of_tower u.property⟩
   map_one' := by ext; simp
   map_mul' u v := by ext; simp
 
@@ -221,13 +223,13 @@ variable {K M L} in
 /-- Underlying unit of `PaperLib.Algebra.towerNormOneHom K M L u` in `Mˣ`. -/
 @[simp, grind =]
 lemma val_towerNormOneHom (u : normOneSubgroup K L) :
-    (towerNormOneHom K M L u : Mˣ) = TauCeti.Algebra.normUnits M u.1 := rfl
+    (towerNormOneHom K M L u : Mˣ) = TauCeti.Algebra.normUnits M u.val := rfl
 
 variable {K M L} in
 /-- Kernel characterization `u ∈ (towerNormOneHom K M L).ker ↔ u.1 ∈ normOneSubgroup M L`. -/
 @[grind =]
 theorem mem_ker_towerNormOneHom_iff {u : normOneSubgroup K L} :
-    u ∈ (towerNormOneHom K M L).ker ↔ u.1 ∈ normOneSubgroup M L := by
+    u ∈ (towerNormOneHom K M L).ker ↔ u.val ∈ normOneSubgroup M L := by
   simp [Subtype.ext_iff, Units.ext_iff]
 
 /-- Subgroup equality `(towerNormOneHom K M L).ker = (Subgroup.inclusion ...).range`. -/
@@ -236,7 +238,7 @@ theorem ker_towerNormOneHom :
       (Subgroup.inclusion (normOneSubgroup_le_of_tower K M L)).range := by
   ext u
   rw [mem_ker_towerNormOneHom_iff, MonoidHom.mem_range]
-  exact ⟨fun hu ↦ ⟨⟨u.1, hu⟩, rfl⟩, fun ⟨v, hv⟩ ↦ hv ▸ v.2⟩
+  exact ⟨fun hu ↦ ⟨⟨u.val, hu⟩, rfl⟩, fun ⟨v, hv⟩ ↦ hv ▸ v.property⟩
 
 /-- Multiplicative exactness (`Function.MulExact`) of the normic torus sequence
 `normOneSubgroup M L →* normOneSubgroup K L →* normOneSubgroup K M`. -/
@@ -274,17 +276,18 @@ variable (K L) in
 /-- Multiplicative group action of `L ≃ₐ[K] L` on `PaperLib.Algebra.normOneSubgroup K L`. -/
 noncomputable instance instMulDistribMulActionAlgEquivNormOneSubgroup :
     MulDistribMulAction (L ≃ₐ[K] L) (normOneSubgroup K L) where
-  smul σ u := ⟨Units.map σ.toAlgHom.toMonoidHom u.1, unitsMap_algEquiv_mem_normOneSubgroup σ u.2⟩
+  smul σ u := ⟨Units.map σ.toAlgHom.toMonoidHom u.val,
+    unitsMap_algEquiv_mem_normOneSubgroup σ u.property⟩
   one_smul _ := Subtype.ext rfl
   mul_smul _ _ _ := Subtype.ext rfl
-  smul_mul σ u v := Subtype.ext (map_mul (Units.map σ.toAlgHom.toMonoidHom) u.1 v.1)
+  smul_mul σ u v := Subtype.ext (map_mul (Units.map σ.toAlgHom.toMonoidHom) u.val v.val)
   smul_one σ := Subtype.ext (map_one (Units.map σ.toAlgHom.toMonoidHom))
 
 /-- Underlying element of `L` for the action of `σ : L ≃ₐ[K] L` on
 `PaperLib.Algebra.normOneSubgroup K L`. -/
 @[simp, grind =]
 lemma val_algEquiv_smul_normOneSubgroup (σ : L ≃ₐ[K] L) (u : normOneSubgroup K L) :
-    (((σ • u : normOneSubgroup K L) : Lˣ) : L) = σ (u.1 : L) := rfl
+    (((σ • u : normOneSubgroup K L) : Lˣ) : L) = σ (u.val : L) := rfl
 
 /-- Hilbert-90 coboundary property: `u * (Units.map σ.toAlgHom.toMonoidHom u)⁻¹` lies in
 `PaperLib.Algebra.normOneSubgroup K L` for all `u : Lˣ` and `σ : L ≃ₐ[K] L`. -/
@@ -316,34 +319,36 @@ theorem nonempty_normUnitFiber_iff (K L : Type*) [CommRing K] [CommRing L] [Alge
 noncomputable instance instMulActionNormOneSubgroupNormUnitFiber
     (K L : Type*) [CommRing K] [CommRing L] [Algebra K L] (c : Kˣ) :
     MulAction (normOneSubgroup K L) (NormUnitFiber K L c) where
-  smul g x := ⟨g.1 * x.1, by
-    have hg : TauCeti.Algebra.normUnits K g.1 = 1 := g.2
-    rw [map_mul, hg, one_mul, x.2]⟩
-  one_smul x := Subtype.ext (one_mul x.1)
-  mul_smul g₁ g₂ x := Subtype.ext (mul_assoc g₁.1 g₂.1 x.1)
+  smul g x := ⟨g.val * x.val, by
+    have hg : TauCeti.Algebra.normUnits K g.val = 1 := g.property
+    rw [map_mul, hg, one_mul, x.property]⟩
+  one_smul x := Subtype.ext (one_mul x.val)
+  mul_smul g₁ g₂ x := Subtype.ext (mul_assoc g₁.val g₂.val x.val)
 
 /-- Underlying unit of `g • x` for the action of `PaperLib.Algebra.normOneSubgroup K L` on
 `PaperLib.Algebra.NormUnitFiber K L c`. -/
 @[simp, grind =]
 lemma val_smul_normUnitFiber {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] {c : Kˣ}
-    (g : normOneSubgroup K L) (x : NormUnitFiber K L c) : (g • x).1 = g.1 * x.1 := rfl
+    (g : normOneSubgroup K L) (x : NormUnitFiber K L c) : (g • x).val = g.val * x.val := rfl
 
 /-- Pretransitivity of `normOneSubgroup K L` acting on `NormUnitFiber K L c`. -/
 instance instIsPretransitiveNormOneSubgroupNormUnitFiber
     (K L : Type*) [CommRing K] [CommRing L] [Algebra K L] (c : Kˣ) :
     MulAction.IsPretransitive (normOneSubgroup K L) (NormUnitFiber K L c) where
   exists_smul_eq x y :=
-    ⟨⟨y.1 * x.1⁻¹, by
-      rw [normOneSubgroup_eq_ker, MonoidHom.mem_ker, map_mul, map_inv, y.2, x.2, mul_inv_cancel]⟩,
-      Subtype.ext (inv_mul_cancel_right y.1 x.1)⟩
+    ⟨⟨y.val * x.val⁻¹, by
+      rw [normOneSubgroup_eq_ker, MonoidHom.mem_ker, map_mul, map_inv, y.property, x.property,
+        mul_inv_cancel]⟩,
+      Subtype.ext (inv_mul_cancel_right y.val x.val)⟩
 
 /-- Simply transitive torsor property: for any `x, y : NormUnitFiber K L c`, there exists a unique
 `g : normOneSubgroup K L` such that `g • x = y`. -/
 theorem existsUnique_smul_eq_normUnitFiber {K L : Type*} [CommRing K] [CommRing L] [Algebra K L]
     {c : Kˣ} (x y : NormUnitFiber K L c) :
     ∃! g : normOneSubgroup K L, g • x = y := by
-  refine ⟨⟨y.1 * x.1⁻¹, ?_⟩, Subtype.ext (inv_mul_cancel_right y.1 x.1), fun g hg ↦ ?_⟩
-  · rw [normOneSubgroup_eq_ker, MonoidHom.mem_ker, map_mul, map_inv, y.2, x.2, mul_inv_cancel]
+  refine ⟨⟨y.val * x.val⁻¹, ?_⟩, Subtype.ext (inv_mul_cancel_right y.val x.val), fun g hg ↦ ?_⟩
+  · rw [normOneSubgroup_eq_ker, MonoidHom.mem_ker, map_mul, map_inv, y.property, x.property,
+    mul_inv_cancel]
   · exact Subtype.ext (eq_mul_inv_of_mul_eq (congr_arg Subtype.val hg))
 
 /-- Over a finite field extension `L / K`, `N_{L/K}(x) = a * t ^ [L : K] ∧ (x, t) ≠ 0` iff
@@ -409,7 +414,7 @@ theorem complexUnitI_mem_normOneSubgroup : complexUnitI ∈ normOneSubgroup ℝ 
 /-- Nontriviality of the circle torus `normOneSubgroup ℝ ℂ`, witnessed by `1 ≠ i`. -/
 instance nontrivial_normOneSubgroup_real_complex : Nontrivial (normOneSubgroup ℝ ℂ) :=
   ⟨(1 : normOneSubgroup ℝ ℂ), ⟨complexUnitI, complexUnitI_mem_normOneSubgroup⟩, fun h ↦ by
-    have h1 : (1 : ℂ) = Complex.I := congr_arg (fun u : normOneSubgroup ℝ ℂ ↦ (u.1 : ℂ)) h
+    have h1 : (1 : ℂ) = Complex.I := congr_arg (fun u : normOneSubgroup ℝ ℂ ↦ (u.val : ℂ)) h
     have him := congr_arg Complex.im h1
     simp at him⟩
 

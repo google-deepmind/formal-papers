@@ -41,6 +41,11 @@ spaces.
   `Convex.antitoneOn_volume_real_minkowskiSub_smul_segment`,
   `Convex.convexOn_volume_real_minkowskiSub_smul_segment`,
   `Convex.convexOn_volume_real_minkowskiSub_segment_smul`.
+
+## References
+
+* Victor Reis, Thomas Rothvoss, *Linear-size $\ell_1$ sparsifiers*, arXiv:2606.28147 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

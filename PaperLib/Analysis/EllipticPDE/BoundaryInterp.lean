@@ -279,7 +279,7 @@ private lemma halfSpace_cutoff_grad_interp {E : Type*}
       refine W1p.ext_value (Lp.ext ?_)
       rw [Wkp.value_firstOrder]
       exact hw_val.trans hw₁.symm
-    exact hfo ▸ w₁.2
+    exact hfo ▸ w₁.property
   have hHK : (normalHalfSpace (E := E) 0 : Set _) ∩ tsupport ζ ⊆ (H_z : Set _) :=
     fun z hz ↦ (hHz_eq.symm ▸ ⟨hz.1, hζ_Vz hz.2⟩ : z ∈ (H_z : Set _) ∩ (V_z : Set _)).1
   rcases Wkp.exists_value_ae_eq_indicator_of_isClosed (V := normalHalfSpace 0)

@@ -55,6 +55,11 @@ measurable reflections and shifts, and the trace-conditioned probability space
   `ProbabilityTheory.finThreeBench_witness`: concrete three-point benchmark distribution
   verifying `integral_condVar_mono`, `condVar_eq_condVar_of_add_stronglyMeasurable`, and
   `condExp_condSubtypeMeasure_ae_eq`, together with exact conditional variance values.
+
+## References
+
+* Christina Pawlowitsch, Stefan Schrott, Daniel Toneian, *Delta-Epsilon-Common Knowledge and
+  Quantitative Agreement Theorems*, arXiv:2606.11902 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -308,7 +313,7 @@ theorem condSubtypeMeasure_def {Ω : Type*} [MeasurableSpace Ω] (μ : Measure �
 theorem condSubtypeMeasure_apply {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {B : Set Ω} (hB : MeasurableSet B) (s : Set B) :
     condSubtypeMeasure μ B s = (μ B)⁻¹ * μ (Subtype.val '' s) := by
-  rw [condSubtypeMeasure_def, comap_subtype_coe_apply hB, cond_apply hB μ (Subtype.val '' s),
+  rw [condSubtypeMeasure_def, comap_subtypeVal_apply hB, cond_apply hB μ (Subtype.val '' s),
     inter_eq_self_of_subset_right (Subtype.coe_image_subset B s)]
 
 /-- Evaluation of `(condSubtypeMeasure μ B).real` on a subset of `B`. -/
@@ -351,8 +356,8 @@ theorem memLp_comp_coe_condSubtypeMeasure {Ω : Type*} [MeasurableSpace Ω] {μ 
     {p : ℝ≥0∞} {X : Ω → ℝ} (hX : MemLp X p μ) :
     MemLp (fun x : B ↦ X x) p (condSubtypeMeasure μ B) := by
   change MemLp (X ∘ Subtype.val) p (condSubtypeMeasure μ B)
-  rw [← (MeasurableEmbedding.subtype_coe hB).memLp_map_measure_iff, condSubtypeMeasure_def,
-    map_comap_subtype_coe hB]
+  rw [← (MeasurableEmbedding.subtypeVal hB).memLp_map_measure_iff, condSubtypeMeasure_def,
+    map_comap_subtypeVal hB]
   have hres : (μ[|B]).restrict B = (μ B)⁻¹ • μ.restrict B := by
     rw [cond, Measure.restrict_smul, Measure.restrict_restrict hB, inter_self]
   rw [hres]
@@ -413,7 +418,7 @@ theorem condExp_condSubtypeMeasure_ae_eq {Ω : Type*} {m₀ m : MeasurableSpace 
         (μ.real B)⁻¹ * ∫ ω in A ∩ B, g ω ∂μ := by
     intro g hg
     have hs_meas : @MeasurableSet B (m₀.comap Subtype.val) ((Subtype.val : B → Ω) ⁻¹' A) :=
-      (@measurable_subtype_coe Ω m₀ (fun x ↦ x ∈ B)) (hm A hA)
+      (@measurable_subtypeVal Ω m₀ (fun x ↦ x ∈ B)) (hm A hA)
     have hind_eq : ((Subtype.val : B → Ω) ⁻¹' A).indicator (fun x : B ↦ g x) =
         fun x : B ↦ (A.indicator g) x :=
       rfl

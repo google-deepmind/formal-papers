@@ -87,7 +87,7 @@ instance instSMulNat : SMul ℕ (StarPositiveFunctional A) where
 instance instSMulNNReal : SMul ℝ≥0 (StarPositiveFunctional A) where
   smul c φ := ⟨c • φ.toLinearMap, fun a ↦ by
     simpa [NNReal.smul_def, Complex.real_smul] using
-      mul_nonneg (Complex.zero_le_real.mpr c.2) (φ.square_nonneg a)⟩
+      mul_nonneg (Complex.zero_le_real.mpr c.val_nonneg) (φ.square_nonneg a)⟩
 
 /-- Pointwise evaluation of nonnegative real scaling on a positive linear functional. -/
 @[simp, grind =] theorem nnreal_smul_apply (c : ℝ≥0) (φ : StarPositiveFunctional A) (a : A) :
@@ -373,7 +373,7 @@ theorem IsAdmissible.nnreal_smul {φ : StarPositiveFunctional A} (hφ : φ.IsAdm
   intro a; obtain ⟨R, hR, hb⟩ := hφ a; refine ⟨R, hR, fun b ↦ ?_⟩
   simp only [nnreal_smul_apply, NNReal.smul_def, Complex.real_smul]
   rw [mul_left_comm ((R : ℂ) ^ 2)]
-  exact mul_le_mul_of_nonneg_left (hb b) (Complex.zero_le_real.mpr c.2)
+  exact mul_le_mul_of_nonneg_left (hb b) (Complex.zero_le_real.mpr c.val_nonneg)
 
 /-- Pulling back along a non-unital $*$-homomorphism preserves Hilbert admissibility. -/
 theorem IsAdmissible.comp {B : Type*} [NonUnitalRing B] [Module ℂ B] [StarRing B]

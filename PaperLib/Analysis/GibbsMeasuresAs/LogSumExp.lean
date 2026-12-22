@@ -1,8 +1,9 @@
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.KLFun
+public import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 
-import TauCeti.Analysis.SpecialFunctions.Log.SumExp
+import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Convexity
 
 /-!
 # Finite Log-Sum-Exp Duality, Softmax Weights, and Zero-Temperature Ground-State Limits
@@ -27,7 +28,7 @@ softmax (Gibbs–Boltzmann), and softmin (free-energy) functionals on `Finset ι
 ## Main declarations
 
 - `Finset.logSumExp`, `Finset.logSumExp_def`, `Finset.logSumExp_empty`,
-  `Finset.logSumExp_singleton`, `Finset.sum_exp_pos`, `Finset.exp_logSumExp`,
+  `Finset.logSumExp_singleton`, `Finset.exp_logSumExp`,
   `Finset.logSumExp_const`, `Finset.logSumExp_add_const`, `Finset.le_logSumExp`,
   `Finset.sup'_le_logSumExp`, `Finset.logSumExp_le_sup'_add_log_card`, `Finset.logSumExp_mono`,
   `Finset.convexOn_univ_logSumExp`: finite log-sum-exp functional, exponential recovery, shift
@@ -63,6 +64,12 @@ softmax (Gibbs–Boltzmann), and softmin (free-energy) functionals on `Finset ι
   `Finset.tendsto_softmax_neg_mul_atTop_of_eq_inf'`,
   `Finset.tendsto_softmax_neg_mul_nhds_zero`: softmin free-energy bounds and zero- and
   high-temperature asymptotics of Boltzmann weights.
+
+## References
+
+* Marie Siew, Kun Guo, Desmond Cai, Lingxiang Li, Tony Q. S. Quek, *Let's Share VMs: Optimal
+  Placement and Pricing across Base Stations in MEC Systems*, arXiv:2101.06129 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,17 +120,11 @@ lemma logSumExp_empty (f : ι → ℝ) : (∅ : Finset ι).logSumExp f = 0 := by
 lemma logSumExp_singleton (a : ι) (f : ι → ℝ) : ({a} : Finset ι).logSumExp f = f a := by
   simp [logSumExp_def]
 
-/-- On a nonempty finite set `s`, the sum of exponentials `∑ i ∈ s, Real.exp (f i)` is strictly
-positive. -/
-theorem sum_exp_pos {s : Finset ι} (hs : s.Nonempty) (f : ι → ℝ) :
-    0 < ∑ i ∈ s, Real.exp (f i) :=
-  sum_pos (fun i _ ↦ Real.exp_pos (f i)) hs
-
 /-- Exponential recovery for `Finset.logSumExp`: on a nonempty finite set `s`,
 `Real.exp (s.logSumExp f) = ∑ i ∈ s, Real.exp (f i)`. -/
 theorem exp_logSumExp {s : Finset ι} (hs : s.Nonempty) (f : ι → ℝ) :
     Real.exp (s.logSumExp f) = ∑ i ∈ s, Real.exp (f i) :=
-  Real.exp_log (sum_exp_pos hs f)
+  Real.exp_log (s.sum_exp_pos hs f)
 
 /-- On a nonempty finite set `s`, `logSumExp` of the constant function `c` equals
 `c + Real.log s.card`. -/
@@ -167,7 +168,7 @@ theorem logSumExp_le_sup'_add_log_card {s : Finset ι} (hs : s.Nonempty) (f : ι
 theorem logSumExp_mono {s : Finset ι} (hs : s.Nonempty) {f g : ι → ℝ}
     (hfg : ∀ i ∈ s, f i ≤ g i) :
     s.logSumExp f ≤ s.logSumExp g :=
-  Real.log_le_log (sum_exp_pos hs f) (sum_le_sum fun i hi ↦ Real.exp_le_exp.mpr (hfg i hi))
+  Real.log_le_log (s.sum_exp_pos hs f) (sum_le_sum fun i hi ↦ Real.exp_le_exp.mpr (hfg i hi))
 
 /-- Function-level definitional expansion of `Finset.softmax`. -/
 lemma softmax_def (s : Finset ι) (f : ι → ℝ) :
@@ -199,7 +200,7 @@ theorem softmax_nonneg (s : Finset ι) (f : ι → ℝ) (i : ι) :
 /-- On a nonempty finite set `s`, every softmax value `s.softmax f i` is strictly positive. -/
 theorem softmax_pos {s : Finset ι} (hs : s.Nonempty) (f : ι → ℝ) (i : ι) :
     0 < s.softmax f i :=
-  div_pos (Real.exp_pos (f i)) (sum_exp_pos hs f)
+  div_pos (Real.exp_pos (f i)) (s.sum_exp_pos hs f)
 
 /-- At every member `i ∈ s`, the softmax weight `s.softmax f i` is at most `1`. -/
 theorem softmax_le_one {s : Finset ι} (f : ι → ℝ) {i : ι} (hi : i ∈ s) :
@@ -212,13 +213,13 @@ theorem softmax_le_one {s : Finset ι} (f : ι → ℝ) {i : ι} (hi : i ∈ s) 
 theorem sum_softmax {s : Finset ι} (hs : s.Nonempty) (f : ι → ℝ) :
     ∑ i ∈ s, s.softmax f i = 1 := by
   simp_rw [softmax_apply, ← sum_div]
-  exact div_self (sum_exp_pos hs f).ne'
+  exact div_self (s.sum_exp_pos hs f).ne'
 
 /-- On a nonempty finite set `s`, `Real.log (s.softmax f i)` equals `f i - s.logSumExp f`. -/
 theorem log_softmax {s : Finset ι} (hs : s.Nonempty) (f : ι → ℝ) (i : ι) :
     Real.log (s.softmax f i) = f i - s.logSumExp f := by
   rw [softmax_apply, logSumExp_def,
-    Real.log_div (Real.exp_ne_zero (f i)) (sum_exp_pos hs f).ne', Real.log_exp]
+    Real.log_div (Real.exp_ne_zero (f i)) (s.sum_exp_pos hs f).ne', Real.log_exp]
 
 /-- `Finset.softmax` is invariant under adding a constant shift `c` to every value of `f`. -/
 @[simp]
@@ -255,7 +256,7 @@ lemma isSimplexWeightOn_iff {s : Finset ι} {p : ι → ℝ} :
 /-- Any finite set supporting a probability simplex weight is nonempty. -/
 theorem IsSimplexWeightOn.nonempty {s : Finset ι} {p : ι → ℝ} (hp : s.IsSimplexWeightOn p) :
     s.Nonempty := by
-  refine nonempty_iff_ne_empty.mpr ?_
+  refine ne_empty_iff_nonempty.mp ?_
   rintro rfl
   have h01 : (0 : ℝ) = 1 := by simpa using hp.2
   exact one_ne_zero h01.symm
@@ -365,7 +366,7 @@ theorem convexOn_univ_logSumExp {s : Finset ι} (hs : s.Nonempty) :
       _ = a * (∑ i ∈ s, s.softmax f i) + b * (∑ i ∈ s, s.softmax g i) := by
           rw [sum_add_distrib, ← mul_sum, ← mul_sum]
       _ = 1 := by rw [sum_softmax hs f, sum_softmax hs g, mul_one, mul_one, hab]
-  have hlog := Real.log_le_log (sum_exp_pos hs _) hsum
+  have hlog := Real.log_le_log (s.sum_exp_pos hs _) hsum
   rw [Real.log_one, ← logSumExp_def] at hlog
   have hshift :=
     logSumExp_add_const hs (a • f + b • g) (-(a * s.logSumExp f + b * s.logSumExp g))
@@ -768,7 +769,7 @@ theorem tendsto_softmax_neg_mul_nhds_zero {s : Finset ι} (hs : s.Nonempty) (H :
       (nhds 0) (nhds ((s.card : ℝ)⁻¹)) := by
   have hcont : ContinuousAt (fun β : ℝ ↦ s.softmax (fun j ↦ -(β * H j)) i) 0 := by
     simp only [softmax_apply]
-    exact ContinuousAt.div (by fun_prop) (by fun_prop) (sum_exp_pos hs _).ne'
+    exact ContinuousAt.div (by fun_prop) (by fun_prop) (s.sum_exp_pos hs _).ne'
   simpa only [zero_mul, neg_zero, softmax_const hs 0 i] using hcont.tendsto
 
 end General

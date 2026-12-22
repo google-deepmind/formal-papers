@@ -4,9 +4,10 @@ public import PaperLib.RingTheory.WittVector.ArtinSchreierWitt
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import TauCeti.RingTheory.WittVector.TeichmullerCoeff
+public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Galois Rings: Local Ideal Structure, Teichmüller Expansions, and Principal Unit Filtration
@@ -23,7 +24,7 @@ specialization `PaperLib.GaloisRing p n s := TruncatedWittVector p n (GaloisFiel
 * `PaperLib.TruncatedWittVector.isLocalRing`,
   `PaperLib.TruncatedWittVector.maximalIdeal_eq_span_p`: local ring structure on
   `TruncatedWittVector p n k` (`n ≠ 0`) with maximal ideal `(p)`.
-* `PaperLib.TruncatedWittVector.card_eq`, `PaperLib.TruncatedWittVector.card_units`,
+* `PaperLib.TruncatedWittVector.natCard_eq`, `PaperLib.TruncatedWittVector.card_units`,
   `PaperLib.TruncatedWittVector.card_ideal_pow_p`: cardinalities of `W_n(k)`, its unit group
   `W_n(k)ˣ`, and the principal ideal powers `((p : W_n(k)) ^ j)` for `j ≤ n`.
 * `PaperLib.TruncatedWittVector.teichmullerDigit`,
@@ -46,6 +47,12 @@ specialization `PaperLib.GaloisRing p n s := TruncatedWittVector p n (GaloisFiel
   `PaperLib.TruncatedWittVector.principalUnitLastMulEquiv`: the principal unit filtration `U_j`,
   the direct product splitting `W_n(k)ˣ ≃* kˣ × U_1`, and the top quotient isomorphism
   `U_{n - 1} ≃* Multiplicative k` (`2 ≤ n`).
+
+## References
+
+* Deng-Ming Xu, Chen Meng, Gang Wang, Fang-Wei Fu, *The Jacobi sums over Galois rings of
+  arbitrary characters and their applications in constructing asymptotically optimal codebooks*,
+  arXiv:2105.14177 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,34 +104,27 @@ theorem maximalIdeal_eq_span_p [Field k] [CharP k p] [PerfectRing k p] [NeZero n
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_isUnit_coeff_zero,
     isUnit_iff_ne_zero, not_not, Ideal.mem_span_singleton]
   refine ⟨fun hx0 ↦ ?_, ?_⟩
-  · obtain ⟨u, hu⟩ := WittVector.exists_eq_teichmuller_add_verschiebung x.out
-    have hu0 : x.out.coeff 0 = 0 := by
-      rw [← WittVector.coeff_truncate x.out ⟨0, NeZero.pos n⟩, wittVector_truncate_out]; exact hx0
-    rw [hu0, WittVector.teichmuller_zero, zero_add] at hu
-    obtain ⟨v, rfl⟩ := (WittVector.frobenius_bijective p k).surjective u
-    rw [WittVector.verschiebung_frobenius] at hu
-    refine ⟨WittVector.truncate n v, ?_⟩
-    have htr := congrArg (WittVector.truncate n) hu
-    rwa [wittVector_truncate_out, map_mul, map_natCast, mul_comm] at htr
+  · obtain ⟨s, hs, _⟩ := WittVector.exists_eq_teichmuller_add_natCast_mul x.out
+    have hs0 : x.out.teichmullerCoeff 0 = 0 := by
+      rw [WittVector.teichmullerCoeff_zero, ← WittVector.coeff_truncate x.out ⟨0, NeZero.pos n⟩,
+        wittVector_truncate_out]
+      exact hx0
+    rw [hs0, WittVector.teichmuller_zero, zero_add] at hs
+    refine ⟨WittVector.truncate n s, ?_⟩
+    have htr := congrArg (WittVector.truncate n) hs
+    rwa [wittVector_truncate_out, map_mul, map_natCast] at htr
   · rintro ⟨y, rfl⟩
     rw [← constantCoeff_apply, map_mul, map_natCast, CharP.cast_eq_zero, zero_mul]
 
-omit hp in
 /-- The cardinality of `TruncatedWittVector p n k` equals `(Nat.card k) ^ n`. -/
-theorem natCard_eq : Nat.card (TruncatedWittVector p n k) = (Nat.card k) ^ n := by
+theorem natCard_eq [CommRing k] : Nat.card (TruncatedWittVector p n k) = (Nat.card k) ^ n := by
   change Nat.card (Fin n → k) = (Nat.card k) ^ n
   rw [Nat.card_fun, Nat.card_fin]
-
-omit hp in
-/-- The `Fintype.card` of `TruncatedWittVector p n k` equals `(Fintype.card k) ^ n`. -/
-theorem card_eq [Fintype k] :
-    Fintype.card (TruncatedWittVector p n k) = (Fintype.card k) ^ n :=
-  _root_.TruncatedWittVector.card p n
 
 private theorem mem_ideal_pow_p_iff_forall_coeff_zero [CommRing k] [CharP k p] [PerfectRing k p]
     {j : ℕ} (hj : j ≤ n) (x : TruncatedWittVector p n k) :
     x ∈ Ideal.span {(p : TruncatedWittVector p n k) ^ j} ↔
-      ∀ i : Fin n, i.1 < j → x.coeff i = 0 := by
+      ∀ i : Fin n, i.val < j → x.coeff i = 0 := by
   rw [Ideal.mem_span_singleton]
   refine ⟨?_, fun hzero ↦ ?_⟩
   · rintro ⟨y, rfl⟩ i hi
@@ -148,18 +148,18 @@ theorem natCard_ideal_pow_p [CommRing k] [CharP k p] [PerfectRing k p] (j : ℕ)
     Nat.card (Ideal.span {(p : TruncatedWittVector p n k) ^ j}) = (Nat.card k) ^ (n - j) := by
   classical
   let φ : (Fin (n - j) → k) → Ideal.span {(p : TruncatedWittVector p n k) ^ j} := fun y ↦
-    ⟨mk p fun i : Fin n ↦ if hi : j ≤ i.1 then y ⟨i.1 - j, by omega⟩ else 0,
+    ⟨mk p fun i : Fin n ↦ if hi : j ≤ i.val then y ⟨i.val - j, by omega⟩ else 0,
       (mem_ideal_pow_p_iff_forall_coeff_zero hj _).mpr fun i hi ↦ by
         rw [coeff_mk, dite_eq_right (not_le.mpr hi)]⟩
   have hbij : Function.Bijective φ := by
     refine ⟨fun y₁ y₂ hy ↦ funext fun m ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
     · have hc := congrArg (fun z : Ideal.span {(p : TruncatedWittVector p n k) ^ j} ↦
-        z.1.coeff ⟨j + m.1, by omega⟩) hy
+        z.val.coeff ⟨j + m.val, by omega⟩) hy
       dsimp only [φ] at hc
-      rw [coeff_mk, coeff_mk, dite_eq_left (Nat.le_add_right j m.1),
-        dite_eq_left (Nat.le_add_right j m.1)] at hc
+      rw [coeff_mk, coeff_mk, dite_eq_left (Nat.le_add_right j m.val),
+        dite_eq_left (Nat.le_add_right j m.val)] at hc
       simpa only [Nat.add_sub_cancel_left] using hc
-    · refine ⟨fun m : Fin (n - j) ↦ x.coeff ⟨j + m.1, by omega⟩, Subtype.ext (ext fun i ↦ ?_)⟩
+    · refine ⟨fun m : Fin (n - j) ↦ x.coeff ⟨j + m.val, by omega⟩, Subtype.ext (ext fun i ↦ ?_)⟩
       dsimp only [φ]
       rw [coeff_mk]
       split_ifs with hi
@@ -183,20 +183,20 @@ theorem card_units [Field k] [Fintype k] [CharP k p] [NeZero n] :
       Fintype.card {x : TruncatedWittVector p n k // IsUnit x} := by
     rw [Nat.card_eq_fintype_card]
     exact Fintype.card_congr (Equiv.ofBijective
-      (fun u : (TruncatedWittVector p n k)ˣ ↦ (⟨u.1, u.isUnit⟩ : {x // IsUnit x}))
+      (fun u : (TruncatedWittVector p n k)ˣ ↦ (⟨u.val, u.isUnit⟩ : {x // IsUnit x}))
       ⟨fun u₁ u₂ h ↦ Units.ext (congrArg Subtype.val h), fun ⟨_, u, rfl⟩ ↦ ⟨u, rfl⟩⟩)
   have hnu_eq : Fintype.card {x : TruncatedWittVector p n k // ¬ IsUnit x} =
       (Fintype.card k) ^ (n - 1) := by
     have hmax_equiv : (IsLocalRing.maximalIdeal (TruncatedWittVector p n k) : Type _) ≃
         {x : TruncatedWittVector p n k // ¬ IsUnit x} :=
-      ⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.val, x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [← Nat.card_eq_fintype_card, ← Nat.card_congr hmax_equiv,
       maximalIdeal_eq_span_p, ← pow_one (p : TruncatedWittVector p n k),
       card_ideal_pow_p 1 NeZero.one_le]
   have hcomp := Fintype.card_subtype_compl (IsUnit : TruncatedWittVector p n k → Prop)
   have hle := Fintype.card_subtype_le (IsUnit : TruncatedWittVector p n k → Prop)
-  rw [card_eq (p := p) (n := n) (k := k), hnu_eq] at hcomp
-  rw [card_eq (p := p) (n := n) (k := k)] at hle
+  rw [_root_.TruncatedWittVector.card p n, hnu_eq] at hcomp
+  rw [_root_.TruncatedWittVector.card p n] at hle
   set A := (Fintype.card k) ^ n
   set B := (Fintype.card k) ^ (n - 1)
   rw [hu_eq]
@@ -214,12 +214,12 @@ variable {p n : ℕ} [hp : Fact p.Prime] {k : Type*}
 over a perfect ring `k` of characteristic `p`. -/
 @[expose] noncomputable def teichmullerDigit [CommRing k] [CharP k p] [PerfectRing k p]
     (x : TruncatedWittVector p n k) (i : Fin n) : k :=
-  x.out.teichmullerCoeff i.1
+  x.out.teichmullerCoeff i.val
 
 /-- Unfolding equation for `PaperLib.TruncatedWittVector.teichmullerDigit`. -/
 theorem teichmullerDigit_def [CommRing k] [CharP k p] [PerfectRing k p]
     (x : TruncatedWittVector p n k) (i : Fin n) :
-    teichmullerDigit x i = x.out.teichmullerCoeff i.1 := rfl
+    teichmullerDigit x i = x.out.teichmullerCoeff i.val := rfl
 
 /-- The truncated `p`-adic Teichmüller expansion `∑ i : Fin n, [c_i] * p ^ i` attached to a digit
 tuple `c : Fin n → k`. -/
@@ -260,7 +260,7 @@ tuple. -/
     have hw_trunc : WittVector.truncate (m + 1) w = teichmullerExpand c := by
       rw [map_sum, ← Fin.sum_univ_eq_sum_range, teichmullerExpand_def]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hc' : c' i.1 = c i := dite_eq_left i.is_lt
+      have hc' : c' i.val = c i := dite_eq_left i.is_lt
       rw [hc', map_mul, map_pow, map_natCast]
       rfl
     have hdvd : (p : WittVector p k) ^ (m + 1) ∣ w - (teichmullerExpand c).out := by
@@ -272,8 +272,8 @@ tuple. -/
         hw_trunc, wittVector_truncate_out]
     have hcoeff := WittVector.pow_dvd_sub_iff_forall_teichmullerCoeff_eq.mp hdvd
     ext i
-    have hi_eq := (hcoeff i.1 (Nat.lt_succ_iff.mp i.is_lt)).symm
-    have hc' : c' i.1 = c i := dite_eq_left i.is_lt
+    have hi_eq := (hcoeff i.val (Nat.lt_succ_iff.mp i.is_lt)).symm
+    have hc' : c' i.val = c i := dite_eq_left i.is_lt
     rw [teichmullerDigit_def, hi_eq, WittVector.teichmullerCoeff_sum_teichmuller_mul_pow,
       ite_eq_left (Finset.mem_range.mpr i.is_lt), hc']
 
@@ -331,7 +331,7 @@ theorem teichmullerPartSet_def [CommRing k] (j : ℕ) :
 
 private theorem sum_fin_teichmuller_eq_expand [CommRing k] [CharP k p] (j : ℕ) (c : Fin j → k) :
     (∑ i : Fin j, teichmuller (c i) * (p : TruncatedWittVector p n k) ^ (i : ℕ)) =
-      teichmullerExpand (fun m : Fin n ↦ if hm : m.1 < j then c ⟨m.1, hm⟩ else 0) := by
+      teichmullerExpand (fun m : Fin n ↦ if hm : m.val < j then c ⟨m.val, hm⟩ else 0) := by
   classical
   let f : ℕ → TruncatedWittVector p n k := fun m ↦
     if hm : m < j then teichmuller (c ⟨m, hm⟩) * (p : TruncatedWittVector p n k) ^ m else 0
@@ -342,7 +342,7 @@ private theorem sum_fin_teichmuller_eq_expand [CommRing k] [CharP k p] (j : ℕ)
     rw [← Fin.sum_univ_eq_sum_range f j]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     dsimp only [f]; rw [dite_eq_left i.is_lt]
-  have hexp_sum : teichmullerExpand (fun m : Fin n ↦ if hm : m.1 < j then c ⟨m.1, hm⟩ else 0) =
+  have hexp_sum : teichmullerExpand (fun m : Fin n ↦ if hm : m.val < j then c ⟨m.val, hm⟩ else 0) =
       ∑ m ∈ Finset.range n, g m := by
     rw [teichmullerExpand_def, ← Fin.sum_univ_eq_sum_range g n]
   rw [hf_sum, hexp_sum]
@@ -374,16 +374,16 @@ private theorem sum_fin_teichmuller_eq_expand [CommRing k] [CharP k p] (j : ℕ)
 all Teichmüller digits of `x` in positions `≥ j` vanish. -/
 @[grind =] theorem mem_teichmullerPartSet_iff [CommRing k] [CharP k p] [PerfectRing k p]
     {j : ℕ} {x : TruncatedWittVector p n k} :
-    x ∈ teichmullerPartSet p n k j ↔ ∀ i : Fin n, j ≤ i.1 → teichmullerDigit x i = 0 := by
+    x ∈ teichmullerPartSet p n k j ↔ ∀ i : Fin n, j ≤ i.val → teichmullerDigit x i = 0 := by
   refine ⟨?_, fun hzero ↦ ?_⟩
   · rintro ⟨c, rfl⟩ i hi
     rw [sum_fin_teichmuller_eq_expand, teichmullerDigit_teichmullerExpand,
       dite_eq_right (not_lt.mpr hi)]
-  · refine ⟨fun m : Fin j ↦ if hm : m.1 < n then teichmullerDigit x ⟨m.1, hm⟩ else 0, ?_⟩
+  · refine ⟨fun m : Fin j ↦ if hm : m.val < n then teichmullerDigit x ⟨m.val, hm⟩ else 0, ?_⟩
     rw [sum_fin_teichmuller_eq_expand]
     conv_lhs => rw [← teichmullerExpand_teichmullerDigit x]
     congr 1; ext i
-    by_cases hij : i.1 < j
+    by_cases hij : i.val < j
     · rw [dite_eq_left hij, dite_eq_left i.is_lt]
     · rw [dite_eq_right hij, hzero i (not_lt.mp hij)]
 
@@ -415,11 +415,11 @@ theorem natCard_teichmullerPartSet [Field k] [Fintype k] [CharP k p] {j : ℕ} (
   have hbij : Function.Bijective φ := by
     refine ⟨fun c₁ c₂ hc ↦ funext fun m ↦ ?_, fun ⟨x, c, hx⟩ ↦ ⟨c, Subtype.ext hx.symm⟩⟩
     have hd := congrArg (fun z : teichmullerPartSet p n k j ↦
-      teichmullerDigit z.1 ⟨m.1, lt_of_lt_of_le m.2 hj⟩) hc
+      teichmullerDigit z.val ⟨m.val, lt_of_lt_of_le m.isLt hj⟩) hc
     dsimp only [φ] at hd
     rw [sum_fin_teichmuller_eq_expand, sum_fin_teichmuller_eq_expand,
       teichmullerDigit_teichmullerExpand, teichmullerDigit_teichmullerExpand,
-      dite_eq_left m.2, dite_eq_left m.2] at hd
+      dite_eq_left m.isLt, dite_eq_left m.isLt] at hd
     exact hd
   rw [← Nat.card_congr (Equiv.ofBijective φ hbij), Nat.card_fun, Nat.card_fin,
     Nat.card_eq_fintype_card]
@@ -434,20 +434,20 @@ theorem natCard_teichmullerPartUnits [Field k] [Fintype k] [CharP k p] {j : ℕ}
   have : NeZero n := ⟨by omega⟩
   have hjpos : 0 < j := by omega
   let φ : {c : Fin j → k // c ⟨0, hjpos⟩ ≠ 0} → teichmullerPartUnits p n k j := fun c ↦
-    let x := ∑ i : Fin j, teichmuller (c.1 i) * (p : TruncatedWittVector p n k) ^ (i : ℕ)
-    have hx0 : teichmullerDigit x 0 = c.1 ⟨0, hjpos⟩ := by
+    let x := ∑ i : Fin j, teichmuller (c.val i) * (p : TruncatedWittVector p n k) ^ (i : ℕ)
+    have hx0 : teichmullerDigit x 0 = c.val ⟨0, hjpos⟩ := by
       dsimp only [x]
       rw [sum_fin_teichmuller_eq_expand, teichmullerDigit_teichmullerExpand]
       exact dite_eq_left hjpos
-    ⟨x, ⟨c.1, rfl⟩, isUnit_iff_teichmullerDigit_zero_ne_zero.mpr (hx0 ▸ c.2)⟩
+    ⟨x, ⟨c.val, rfl⟩, isUnit_iff_teichmullerDigit_zero_ne_zero.mpr (hx0 ▸ c.property)⟩
   have hbij : Function.Bijective φ := by
     refine ⟨fun c₁ c₂ hc ↦ Subtype.ext (funext fun m ↦ ?_), fun ⟨x, hx_part, hx_unit⟩ ↦ ?_⟩
     · have hd := congrArg (fun z : teichmullerPartUnits p n k j ↦
-        teichmullerDigit z.1 ⟨m.1, lt_of_lt_of_le m.2 hjn⟩) hc
+        teichmullerDigit z.val ⟨m.val, lt_of_lt_of_le m.isLt hjn⟩) hc
       dsimp only [φ] at hd
       rw [sum_fin_teichmuller_eq_expand, sum_fin_teichmuller_eq_expand,
         teichmullerDigit_teichmullerExpand, teichmullerDigit_teichmullerExpand,
-        dite_eq_left m.2, dite_eq_left m.2] at hd
+        dite_eq_left m.isLt, dite_eq_left m.isLt] at hd
       exact hd
     · obtain ⟨c, rfl⟩ := hx_part
       have hc0 : c ⟨0, hjpos⟩ ≠ 0 := by
@@ -459,16 +459,16 @@ theorem natCard_teichmullerPartUnits [Field k] [Fintype k] [CharP k p] {j : ℕ}
   have hzero_card : Fintype.card {c : Fin j → k // ¬ (c ⟨0, hjpos⟩ ≠ 0)} =
       (Fintype.card k) ^ (j - 1) := by
     let ψ : (Fin (j - 1) → k) → {c : Fin j → k // ¬ (c ⟨0, hjpos⟩ ≠ 0)} := fun d ↦
-      ⟨fun i : Fin j ↦ if hi : i.1 = 0 then 0 else d ⟨i.1 - 1, by omega⟩, by
+      ⟨fun i : Fin j ↦ if hi : i.val = 0 then 0 else d ⟨i.val - 1, by omega⟩, by
         simp only [ne_eq, not_not, dite_true]⟩
     have hψ_bij : Function.Bijective ψ := by
       refine ⟨fun d₁ d₂ hd ↦ funext fun m ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
       · have hm := congrArg (fun z : {c : Fin j → k // ¬ (c ⟨0, hjpos⟩ ≠ 0)} ↦
-          z.1 ⟨m.1 + 1, by omega⟩) hd
+          z.val ⟨m.val + 1, by omega⟩) hd
         dsimp only [ψ] at hm
-        rw [dite_eq_right (Nat.succ_ne_zero m.1), dite_eq_right (Nat.succ_ne_zero m.1)] at hm
+        rw [dite_eq_right (Nat.succ_ne_zero m.val), dite_eq_right (Nat.succ_ne_zero m.val)] at hm
         simpa only [Nat.add_sub_cancel] using hm
-      · refine ⟨fun m : Fin (j - 1) ↦ c ⟨m.1 + 1, by omega⟩, Subtype.ext (funext fun i ↦ ?_)⟩
+      · refine ⟨fun m : Fin (j - 1) ↦ c ⟨m.val + 1, by omega⟩, Subtype.ext (funext fun i ↦ ?_)⟩
         dsimp only [ψ]
         split_ifs with hi
         · rw [show i = ⟨0, hjpos⟩ from Fin.ext hi, not_not.mp hc]
@@ -493,9 +493,9 @@ theorem existsUnique_teichmuller_split [Field k] [CharP k p] [PerfectRing k p] {
   classical
   have hj_le : j ≤ n := by omega
   have : NeZero n := ⟨by omega⟩
-  let d : Fin n → k := teichmullerDigit c.1
-  let ca : Fin j → k := fun i ↦ d ⟨i.1, lt_of_lt_of_le i.2 hj_le⟩
-  let cb : Fin (n - j) → k := fun m ↦ d ⟨j + m.1, by omega⟩
+  let d : Fin n → k := teichmullerDigit c.val
+  let ca : Fin j → k := fun i ↦ d ⟨i.val, lt_of_lt_of_le i.isLt hj_le⟩
+  let cb : Fin (n - j) → k := fun m ↦ d ⟨j + m.val, by omega⟩
   let a : TruncatedWittVector p n k :=
     ∑ i : Fin j, teichmuller (ca i) * (p : TruncatedWittVector p n k) ^ (i : ℕ)
   let b : TruncatedWittVector p n k :=
@@ -505,7 +505,7 @@ theorem existsUnique_teichmuller_split [Field k] [CharP k p] [PerfectRing k p] {
         (p : TruncatedWittVector p n k) ^ j *
           (∑ m : Fin (n - j), teichmuller (β m) * (p : TruncatedWittVector p n k) ^ (m : ℕ)) =
       teichmullerExpand (fun i : Fin n ↦
-        if hi : i.1 < j then α ⟨i.1, hi⟩ else β ⟨i.1 - j, by omega⟩) := by
+        if hi : i.val < j then α ⟨i.val, hi⟩ else β ⟨i.val - j, by omega⟩) := by
     intro α β
     let fα : ℕ → TruncatedWittVector p n k := fun r ↦
       if hr : r < j then teichmuller (α ⟨r, hr⟩) * (p : TruncatedWittVector p n k) ^ r else 0
@@ -526,7 +526,7 @@ theorem existsUnique_teichmuller_split [Field k] [CharP k p] [PerfectRing k p] {
       rw [← Fin.sum_univ_eq_sum_range fβ (n - j)]
       exact Finset.sum_congr rfl fun m _ ↦ by dsimp only [fβ]; rw [dite_eq_left m.is_lt]
     have hexp_sum : teichmullerExpand (fun i : Fin n ↦
-          if hi : i.1 < j then α ⟨i.1, hi⟩ else β ⟨i.1 - j, by omega⟩) =
+          if hi : i.val < j then α ⟨i.val, hi⟩ else β ⟨i.val - j, by omega⟩) =
         ∑ r ∈ Finset.range n, fexp r := by
       rw [teichmullerExpand_def, ← Fin.sum_univ_eq_sum_range fexp n]
       exact Finset.sum_congr rfl fun i _ ↦ by dsimp only [fexp]; rw [dite_eq_left i.is_lt]
@@ -552,9 +552,9 @@ theorem existsUnique_teichmuller_split [Field k] [CharP k p] [PerfectRing k p] {
   have hab_eq : (c : TruncatedWittVector p n k) = a + (p : TruncatedWittVector p n k) ^ j * b := by
     dsimp only [a, b]
     rw [hcomb ca cb]
-    conv_lhs => rw [← teichmullerExpand_teichmullerDigit c.1]
+    conv_lhs => rw [← teichmullerExpand_teichmullerDigit c.val]
     congr 1; ext i
-    by_cases hi : i.1 < j
+    by_cases hi : i.val < j
     · rw [dite_eq_left hi]
     · rw [dite_eq_right hi]; congr 1; ext; exact (Nat.add_sub_of_le (not_lt.mp hi)).symm
   have ha0 : teichmullerDigit a 0 = d 0 := by
@@ -568,16 +568,16 @@ theorem existsUnique_teichmuller_split [Field k] [CharP k p] [PerfectRing k p] {
   rintro ⟨a', b'⟩ ⟨⟨⟨α, rfl⟩, _⟩, ⟨β, rfl⟩, heq⟩
   dsimp only at heq
   have hdig : (fun i : Fin n ↦
-      if hi : i.1 < j then α ⟨i.1, hi⟩ else β ⟨i.1 - j, by omega⟩) = d := by
+      if hi : i.val < j then α ⟨i.val, hi⟩ else β ⟨i.val - j, by omega⟩) = d := by
     have h1 := congrArg teichmullerDigit heq
     rw [hcomb α β, teichmullerDigit_teichmullerExpand] at h1
     exact h1.symm
   have hα : α = ca := funext fun i ↦ by
-    have hi := congrFun hdig ⟨i.1, lt_of_lt_of_le i.2 hj_le⟩
+    have hi := congrFun hdig ⟨i.val, lt_of_lt_of_le i.isLt hj_le⟩
     dsimp only at hi
-    rwa [dite_eq_left i.2] at hi
+    rwa [dite_eq_left i.isLt] at hi
   have hβ : β = cb := funext fun m ↦ by
-    have hm := congrFun hdig ⟨j + m.1, by omega⟩
+    have hm := congrFun hdig ⟨j + m.val, by omega⟩
     dsimp only at hm
     rw [dite_eq_right (by omega)] at hm
     simpa only [Nat.add_sub_cancel_left] using hm
@@ -618,14 +618,14 @@ truncation. -/
 theorem mem_principalUnitSubgroup_iff_forall_coeff [CommRing k] {j : ℕ}
     {u : (TruncatedWittVector p n k)ˣ} :
     u ∈ principalUnitSubgroup p n k j ↔
-      ∀ i : Fin n, i.1 < j →
+      ∀ i : Fin n, i.val < j →
         (u : TruncatedWittVector p n k).coeff i = (1 : TruncatedWittVector p n k).coeff i := by
   rw [mem_principalUnitSubgroup_iff]
   refine ⟨fun h i hi ↦ ?_, fun h ↦ ext fun i ↦ ?_⟩
-  · have hc := congrArg (coeff ⟨i.1, lt_min hi i.2⟩) h
+  · have hc := congrArg (coeff ⟨i.val, lt_min hi i.isLt⟩) h
     rwa [coeff_truncate, ← map_one (truncate (min_le_right j n)), coeff_truncate] at hc
   · rw [coeff_truncate, ← map_one (truncate (min_le_right j n)), coeff_truncate]
-    exact h _ (lt_of_lt_of_le i.2 (min_le_left j n))
+    exact h _ (lt_of_lt_of_le i.isLt (min_le_left j n))
 
 /-- For `j ≤ n`, `u ∈ principalUnitSubgroup p n k j` if and only if `truncate hj u = 1`. -/
 theorem mem_principalUnitSubgroup_iff_of_le [CommRing k] {j : ℕ} (hj : j ≤ n)
@@ -636,7 +636,7 @@ theorem mem_principalUnitSubgroup_iff_of_le [CommRing k] {j : ℕ} (hj : j ≤ n
   refine ⟨fun h ↦ ext fun i ↦ ?_, fun h i hi ↦ ?_⟩
   · rw [coeff_truncate, ← map_one (truncate hj), coeff_truncate]
     exact h _ i.isLt
-  · have hc := congrArg (coeff ⟨i.1, hi⟩) h
+  · have hc := congrArg (coeff ⟨i.val, hi⟩) h
     rwa [coeff_truncate, ← map_one (truncate hj), coeff_truncate] at hc
 
 /-- At `j = 0`, `principalUnitSubgroup p n k 0` is the full unit group `⊤`. -/
@@ -651,7 +651,7 @@ theorem principalUnitSubgroup_of_ge [CommRing k] {j : ℕ} (hj : n ≤ j) :
     principalUnitSubgroup p n k j = ⊥ := by
   ext u
   rw [mem_principalUnitSubgroup_iff_forall_coeff, Subgroup.mem_bot, Units.ext_iff, Units.val_one]
-  exact ⟨fun h ↦ ext fun i ↦ h i (lt_of_lt_of_le i.2 hj), fun h i _ ↦ by rw [h]⟩
+  exact ⟨fun h ↦ ext fun i ↦ h i (lt_of_lt_of_le i.isLt hj), fun h i _ ↦ by rw [h]⟩
 
 /-- At `j = n`, `principalUnitSubgroup p n k n` is the trivial subgroup `⊥`. -/
 @[simp, grind =] theorem principalUnitSubgroup_self [CommRing k] :
@@ -673,7 +673,7 @@ theorem natCard_principalUnitSubgroup [Field k] [Fintype k] [CharP k p] {j : ℕ
   have : NeZero n := ⟨by omega⟩
   let φ : (Fin (n - j) → k) → principalUnitSubgroup p n k j := fun y ↦
     let x : TruncatedWittVector p n k := mk p fun i : Fin n ↦
-      if hi : j ≤ i.1 then y ⟨i.1 - j, by omega⟩ else (1 : TruncatedWittVector p n k).coeff i
+      if hi : j ≤ i.val then y ⟨i.val - j, by omega⟩ else (1 : TruncatedWittVector p n k).coeff i
     have hx0 : x.coeff 0 = 1 := by
       dsimp only [x]
       rw [coeff_mk, dite_eq_right (by rw [Fin.val_zero]; omega), coeff_one_zero]
@@ -684,12 +684,12 @@ theorem natCard_principalUnitSubgroup [Field k] [Fintype k] [CharP k p] {j : ℕ
   have hbij : Function.Bijective φ := by
     refine ⟨fun y₁ y₂ hy ↦ funext fun m ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
     · have hc := congrArg (fun z : principalUnitSubgroup p n k j ↦
-        (z.1 : TruncatedWittVector p n k).coeff ⟨j + m.1, by omega⟩) hy
+        (z.val : TruncatedWittVector p n k).coeff ⟨j + m.val, by omega⟩) hy
       dsimp only [φ] at hc
       rw [IsUnit.unit_spec, IsUnit.unit_spec, coeff_mk, coeff_mk,
-        dite_eq_left (Nat.le_add_right j m.1), dite_eq_left (Nat.le_add_right j m.1)] at hc
+        dite_eq_left (Nat.le_add_right j m.val), dite_eq_left (Nat.le_add_right j m.val)] at hc
       simpa only [Nat.add_sub_cancel_left] using hc
-    · refine ⟨fun m : Fin (n - j) ↦ (u : TruncatedWittVector p n k).coeff ⟨j + m.1, by omega⟩,
+    · refine ⟨fun m : Fin (n - j) ↦ (u : TruncatedWittVector p n k).coeff ⟨j + m.val, by omega⟩,
         Subtype.ext (Units.ext (ext fun i ↦ ?_))⟩
       dsimp only [φ]
       rw [IsUnit.unit_spec, coeff_mk]
@@ -713,43 +713,44 @@ via `u ↦ (u_0, u * [u_0]⁻¹)`. -/
 @[expose] noncomputable def unitsMulEquivTeichmullerProdPrincipal [CommRing k] [NeZero n] :
     (TruncatedWittVector p n k)ˣ ≃* kˣ × principalUnitSubgroup p n k 1 :=
   let proj0 : (TruncatedWittVector p n k)ˣ →* kˣ :=
-    Units.map (constantCoeff p n k).toMonoidHom
+    Units.map constantCoeff.toMonoidHom
   let liftTeich : kˣ →* (TruncatedWittVector p n k)ˣ :=
     Units.map (teichmuller (p := p) (n := n) (R := k))
   have hproj_lift : ∀ a : kˣ, proj0 (liftTeich a) = a := fun a ↦ by
     apply Units.ext
     dsimp only [proj0, liftTeich]
     rw [Units.coe_map, Units.coe_map]
-    change constantCoeff p n k (teichmuller (a : k)) = (a : k)
+    change constantCoeff (teichmuller (a : k)) = (a : k)
     rw [constantCoeff_apply, coeff_teichmuller_zero]
   let toPrincipal (u : (TruncatedWittVector p n k)ˣ) : principalUnitSubgroup p n k 1 :=
     ⟨u * (liftTeich (proj0 u))⁻¹, (mem_principalUnitSubgroup_iff_forall_coeff).mpr fun i hi ↦ by
       have hi0 : i = 0 := Fin.ext (Nat.lt_one_iff.mp hi)
       subst hi0
       rw [← constantCoeff_apply, ← constantCoeff_apply, map_one]
-      change ((constantCoeff p n k).toMonoidHom) ↑(u * (liftTeich (proj0 u))⁻¹) = 1
-      rw [← Units.coe_map (constantCoeff p n k).toMonoidHom]
+      change ((constantCoeff (p := p) (n := n) (A := k)).toMonoidHom)
+        ↑(u * (liftTeich (proj0 u))⁻¹) = 1
+      rw [← Units.coe_map (constantCoeff (p := p) (n := n) (A := k)).toMonoidHom]
       change ((proj0 (u * (liftTeich (proj0 u))⁻¹) : kˣ) : k) = 1
       rw [map_mul, map_inv, hproj_lift, mul_inv_cancel, Units.val_one]⟩
   { toFun := fun u ↦ (proj0 u, toPrincipal u)
-    invFun := fun aw ↦ liftTeich aw.1 * aw.2.1
+    invFun := fun aw ↦ liftTeich aw.1 * aw.2.val
     left_inv := fun u ↦ by
       dsimp only [toPrincipal]
       rw [mul_left_comm, mul_inv_cancel, mul_one]
     right_inv := fun ⟨a, w⟩ ↦ by
-      have hw0 : proj0 w.1 = 1 := by
+      have hw0 : proj0 w.val = 1 := by
         apply Units.ext
         dsimp only [proj0]
         rw [Units.coe_map]
-        change constantCoeff p n k (w.1 : TruncatedWittVector p n k) = 1
+        change constantCoeff (w.val : TruncatedWittVector p n k) = 1
         rw [constantCoeff_apply,
-          (mem_principalUnitSubgroup_iff_forall_coeff.mp w.2) 0 Nat.zero_lt_one,
+          (mem_principalUnitSubgroup_iff_forall_coeff.mp w.property) 0 Nat.zero_lt_one,
           ← constantCoeff_apply, map_one]
-      have hproj : proj0 (liftTeich a * w.1) = a := by
+      have hproj : proj0 (liftTeich a * w.val) = a := by
         rw [map_mul, hproj_lift, hw0, mul_one]
       refine Prod.ext hproj (Subtype.ext ?_)
       dsimp only [toPrincipal]
-      rw [hproj, mul_comm (liftTeich a) w.1, mul_inv_cancel_right]
+      rw [hproj, mul_comm (liftTeich a) w.val, mul_inv_cancel_right]
     map_mul' := fun u v ↦ by
       refine Prod.ext (map_mul proj0 u v) (Subtype.ext (Units.ext ?_))
       dsimp only [toPrincipal]
@@ -760,7 +761,7 @@ via `u ↦ (u_0, u * [u_0]⁻¹)`. -/
 @[simp, grind =] theorem unitsMulEquivTeichmullerProdPrincipal_apply_fst [CommRing k] [NeZero n]
     (u : (TruncatedWittVector p n k)ˣ) :
     ((unitsMulEquivTeichmullerProdPrincipal u).1 : k) = u.val.coeff 0 := by
-  change constantCoeff p n k u.val = u.val.coeff 0
+  change constantCoeff u.val = u.val.coeff 0
   exact constantCoeff_apply u.val
 
 /-- Second projection of `unitsMulEquivTeichmullerProdPrincipal` is `u * [u.val.coeff 0]⁻¹`. -/
@@ -768,17 +769,17 @@ via `u ↦ (u_0, u * [u_0]⁻¹)`. -/
     (u : (TruncatedWittVector p n k)ˣ) :
     ((unitsMulEquivTeichmullerProdPrincipal u).2 : (TruncatedWittVector p n k)ˣ) =
       u * (Units.map (teichmuller (p := p) (n := n) (R := k))
-        (Units.map (constantCoeff p n k).toMonoidHom u))⁻¹ := by
+        (Units.map constantCoeff.toMonoidHom u))⁻¹ := by
   change u * (Units.map (teichmuller (p := p) (n := n) (R := k))
-    (Units.map (constantCoeff p n k).toMonoidHom u))⁻¹ = _
+    (Units.map constantCoeff.toMonoidHom u))⁻¹ = _
   rfl
 
 /-- Inverse of `unitsMulEquivTeichmullerProdPrincipal` multiplies `[a]` and `w`. -/
 @[simp, grind =] theorem unitsMulEquivTeichmullerProdPrincipal_symm_apply [CommRing k] [NeZero n]
     (a : kˣ) (w : principalUnitSubgroup p n k 1) :
     (unitsMulEquivTeichmullerProdPrincipal.symm (a, w) : TruncatedWittVector p n k) =
-      teichmuller (a : k) * w.1.1 := by
-  change ((Units.map (teichmuller (p := p) (n := n) (R := k)) a * w.1 :
+      teichmuller (a : k) * w.val.val := by
+  change ((Units.map (teichmuller (p := p) (n := n) (R := k)) a * w.val :
     (TruncatedWittVector p n k)ˣ) : TruncatedWittVector p n k) = _
   rw [Units.val_mul, Units.coe_map]
 
@@ -799,7 +800,7 @@ theorem pow_p_pred_mul_teichmuller_add [CommRing k] [CharP k p] (y₁ y₂ : k) 
     rw [hd_ver]
     ext i
     rw [WittVector.coeff_truncate, coeff_zero]
-    have hi_le : i.1 ≤ n - 1 := by omega
+    have hi_le : i.val ≤ n - 1 := by omega
     rcases lt_or_eq_of_le hi_le with hilt | hieq
     · exact WittVector.mul_pow_charP_coeff_zero _ hilt
     · have hidx : (i : ℕ) = 0 + (n - 1) := by omega
@@ -812,7 +813,7 @@ theorem pow_p_pred_mul_teichmuller_add [CommRing k] [CharP k p] (y₁ y₂ : k) 
   exact sub_eq_zero.mp (by linear_combination hmul_zero)
 
 theorem coeff_one_add_pow_p_pred_mul_teichmuller_of_lt [CommRing k] [CharP k p]
-    (y : k) {i : Fin n} (hi : i.1 < n - 1) :
+    (y : k) {i : Fin n} (hi : i.val < n - 1) :
     (1 + (p : TruncatedWittVector p n k) ^ (n - 1) * teichmuller y).coeff i =
       (1 : TruncatedWittVector p n k).coeff i := by
   let v : WittVector p k := WittVector.teichmuller p y * (p : WittVector p k) ^ (n - 1)
@@ -873,20 +874,20 @@ theorem frobeniusEquiv_symm_iterate_of_pow [CommRing k] [CharP k p] [PerfectRing
         coeff_one_add_pow_p_pred_mul_teichmuller_of_lt y hi⟩
   have heq_mk : ∀ u : principalUnitSubgroup p n k (n - 1),
       u = mkElem (((_root_.frobeniusEquiv k p).symm^[n - 1])
-        ((u.1 : TruncatedWittVector p n k).coeff ⟨n - 1, hlast⟩)) := fun u ↦ by
+        ((u.val : TruncatedWittVector p n k).coeff ⟨n - 1, hlast⟩)) := fun u ↦ by
     apply Subtype.ext; apply Units.ext; apply ext; intro i
-    change (u.1 : TruncatedWittVector p n k).coeff i =
+    change (u.val : TruncatedWittVector p n k).coeff i =
       (1 + (p : TruncatedWittVector p n k) ^ (n - 1) * teichmuller _).coeff i
-    have hi_le : i.1 ≤ n - 1 := by omega
+    have hi_le : i.val ≤ n - 1 := by omega
     rcases lt_or_eq_of_le hi_le with hilt | hieq
     · rw [coeff_one_add_pow_p_pred_mul_teichmuller_of_lt _ hilt]
-      exact (mem_principalUnitSubgroup_iff_forall_coeff.mp u.2) i hilt
+      exact (mem_principalUnitSubgroup_iff_forall_coeff.mp u.property) i hilt
     · have hi_eq : i = ⟨n - 1, hlast⟩ := Fin.ext hieq
       rw [hi_eq, coeff_one_add_pow_p_pred_mul_teichmuller_last hn,
         iterate_frobeniusEquiv_symm_pow_p_pow]
   { toFun := fun u ↦
       Multiplicative.ofAdd (((_root_.frobeniusEquiv k p).symm^[n - 1])
-        ((u.1 : TruncatedWittVector p n k).coeff ⟨n - 1, hlast⟩))
+        ((u.val : TruncatedWittVector p n k).coeff ⟨n - 1, hlast⟩))
     invFun := fun m ↦ mkElem (Multiplicative.toAdd m)
     left_inv := fun u ↦ by
       dsimp only
@@ -900,9 +901,9 @@ theorem frobeniusEquiv_symm_iterate_of_pow [CommRing k] [CharP k p] [PerfectRing
       rw [coeff_one_add_pow_p_pred_mul_teichmuller_last hn, frobeniusEquiv_symm_iterate_of_pow]
     map_mul' := fun u v ↦ by
       let y₁ := ((_root_.frobeniusEquiv k p).symm^[n - 1])
-        ((u.1 : TruncatedWittVector p n k).coeff ⟨n - 1, hlast⟩)
+        ((u.val : TruncatedWittVector p n k).coeff ⟨n - 1, hlast⟩)
       let y₂ := ((_root_.frobeniusEquiv k p).symm^[n - 1])
-        ((v.1 : TruncatedWittVector p n k).coeff ⟨n - 1, hlast⟩)
+        ((v.val : TruncatedWittVector p n k).coeff ⟨n - 1, hlast⟩)
       have huv_eq : u * v = mkElem (y₁ + y₂) := by
         apply Subtype.ext; apply Units.ext
         rw [Subgroup.coe_mul, Units.val_mul, heq_mk u, heq_mk v]
@@ -931,7 +932,7 @@ theorem frobeniusEquiv_symm_iterate_of_pow [CommRing k] [CharP k p] [PerfectRing
 @[simp, grind =] theorem principalUnitLastMulEquiv_symm_ofAdd [CommRing k] [CharP k p]
     [PerfectRing k p] (hn : 2 ≤ n) (y : k) :
     (((principalUnitLastMulEquiv (p := p) (n := n) (k := k) hn).symm
-      (Multiplicative.ofAdd y)).1 : TruncatedWittVector p n k) =
+      (Multiplicative.ofAdd y)).val : TruncatedWittVector p n k) =
       1 + (p : TruncatedWittVector p n k) ^ (n - 1) * teichmuller y := rfl
 
 /-- Applying `principalUnitLastMulEquiv hn` extracts the `(n - 1)`-st Witt coordinate under
@@ -940,7 +941,7 @@ theorem frobeniusEquiv_symm_iterate_of_pow [CommRing k] [CharP k p] [PerfectRing
     [PerfectRing k p] (hn : 2 ≤ n) (u : principalUnitSubgroup p n k (n - 1)) :
     Multiplicative.toAdd (principalUnitLastMulEquiv (p := p) (n := n) (k := k) hn u) =
       ((_root_.frobeniusEquiv k p).symm^[n - 1])
-        ((u.1 : TruncatedWittVector p n k).coeff ⟨n - 1, Nat.sub_lt (by omega) zero_lt_one⟩) :=
+        ((u.val : TruncatedWittVector p n k).coeff ⟨n - 1, Nat.sub_lt (by omega) zero_lt_one⟩) :=
   rfl
 
 end PrincipalUnits

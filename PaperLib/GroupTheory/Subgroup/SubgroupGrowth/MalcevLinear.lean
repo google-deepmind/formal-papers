@@ -95,7 +95,7 @@ private theorem isTriangularizable_of_submodule_quotient {V : Type*} [AddCommGro
   obtain ⟨m₁, W₁, h10, h1top, h1mono, h1inv, h1sc⟩ := hU_tri
   obtain ⟨m₂, W₂, h20, h2top, h2mono, h2inv, h2sc⟩ := hQ_tri
   let W : Fin (m₁ + m₂ + 1) → Submodule ℂ V := fun j ↦
-    if h : j.1 ≤ m₁ then W₁ ⟨j.1, by omega⟩ else W₂ ⟨j.1 - m₁, by omega⟩
+    if h : j.val ≤ m₁ then W₁ ⟨j.val, by omega⟩ else W₂ ⟨j.val - m₁, by omega⟩
   refine ⟨m₁ + m₂, W, ?_, ?_, ?_, ?_, ?_⟩
   · simp [W, h10]
   · simp only [W, Fin.val_last]
@@ -109,63 +109,63 @@ private theorem isTriangularizable_of_submodule_quotient {V : Type*} [AddCommGro
     · convert h2top using 2; ext; simp
   · intro j
     simp only [W, Fin.val_castSucc, Fin.val_succ]
-    by_cases h1 : j.1 + 1 ≤ m₁
-    · have h2 : j.1 ≤ m₁ := by omega
+    by_cases h1 : j.val + 1 ≤ m₁
+    · have h2 : j.val ≤ m₁ := by omega
       simp only [h1, h2, ↓reduceDIte]
-      exact h1mono ⟨j.1, by omega⟩
-    · by_cases h2 : j.1 ≤ m₁
+      exact h1mono ⟨j.val, by omega⟩
+    · by_cases h2 : j.val ≤ m₁
       · simp only [h1, h2, ↓reduceDIte]
-        have hjeq : j.1 = m₁ := by omega
-        have h1' : W₁ ⟨j.1, by omega⟩ = W₂ 0 := by
+        have hjeq : j.val = m₁ := by omega
+        have h1' : W₁ ⟨j.val, by omega⟩ = W₂ 0 := by
           convert h1top.trans h20.symm using 2; ext; exact hjeq
         rw [h1']
-        have h2' : W₂ ⟨j.1 + 1 - m₁, by omega⟩ = W₂ (⟨0, by omega⟩ : Fin m₂).succ := by
+        have h2' : W₂ ⟨j.val + 1 - m₁, by omega⟩ = W₂ (⟨0, by omega⟩ : Fin m₂).succ := by
           congr 1; ext; simp; omega
         rw [h2']
         exact h2mono ⟨0, by omega⟩
       · simp only [h1, h2, ↓reduceDIte]
-        have h2' : W₂ ⟨j.1 + 1 - m₁, by omega⟩ = W₂ (⟨j.1 - m₁, by omega⟩ : Fin m₂).succ := by
+        have h2' : W₂ ⟨j.val + 1 - m₁, by omega⟩ = W₂ (⟨j.val - m₁, by omega⟩ : Fin m₂).succ := by
           congr 1; ext; simp; omega
         rw [h2']
-        exact h2mono ⟨j.1 - m₁, by omega⟩
+        exact h2mono ⟨j.val - m₁, by omega⟩
   · intro g hg j v hv
     simp only [W] at hv ⊢
     split_ifs at hv ⊢ with h
-    · exact h1inv g hg ⟨j.1, by omega⟩ v hv
-    · exact h2inv g hg ⟨j.1 - m₁, by omega⟩ v hv
+    · exact h1inv g hg ⟨j.val, by omega⟩ v hv
+    · exact h2inv g hg ⟨j.val - m₁, by omega⟩ v hv
   · intro g hg j
     simp only [W, Fin.val_castSucc, Fin.val_succ]
-    by_cases h1 : j.1 + 1 ≤ m₁
-    · have h2 : j.1 ≤ m₁ := by omega
+    by_cases h1 : j.val + 1 ≤ m₁
+    · have h2 : j.val ≤ m₁ := by omega
       simp only [h1, h2, ↓reduceDIte]
-      exact h1sc g hg ⟨j.1, by omega⟩
-    · by_cases h2 : j.1 ≤ m₁
+      exact h1sc g hg ⟨j.val, by omega⟩
+    · by_cases h2 : j.val ≤ m₁
       · simp only [h1, h2, ↓reduceDIte]
-        have hjeq : j.1 = m₁ := by omega
-        have h1' : W₁ ⟨j.1, by omega⟩ = W₂ 0 := by
+        have hjeq : j.val = m₁ := by omega
+        have h1' : W₁ ⟨j.val, by omega⟩ = W₂ 0 := by
           convert h1top.trans h20.symm using 2; ext; exact hjeq
         rw [h1']
-        have h2' : W₂ ⟨j.1 + 1 - m₁, by omega⟩ = W₂ (⟨0, by omega⟩ : Fin m₂).succ := by
+        have h2' : W₂ ⟨j.val + 1 - m₁, by omega⟩ = W₂ (⟨0, by omega⟩ : Fin m₂).succ := by
           congr 1; ext; simp; omega
         rw [h2']
         exact h2sc g hg ⟨0, by omega⟩
       · simp only [h1, h2, ↓reduceDIte]
-        have h2' : W₂ ⟨j.1 + 1 - m₁, by omega⟩ = W₂ (⟨j.1 - m₁, by omega⟩ : Fin m₂).succ := by
+        have h2' : W₂ ⟨j.val + 1 - m₁, by omega⟩ = W₂ (⟨j.val - m₁, by omega⟩ : Fin m₂).succ := by
           congr 1; ext; simp; omega
         rw [h2']
-        exact h2sc g hg ⟨j.1 - m₁, by omega⟩
+        exact h2sc g hg ⟨j.val - m₁, by omega⟩
 
 /-- Restrict a subgroup `Γ` preserving a subspace `U` to `U ≃ₗ[ℂ] U`. -/
 private def restrictToSubmodule {V : Type*} [AddCommGroup V] [Module ℂ V]
     (Γ : Subgroup (V ≃ₗ[ℂ] V)) (U : Submodule ℂ V)
     (hU : ∀ g ∈ Γ, ∀ u ∈ U, g u ∈ U) : Γ →* (U ≃ₗ[ℂ] U) where
   toFun g :=
-    { toFun := fun u ↦ ⟨g.1 u.1, hU g.1 g.2 u.1 u.2⟩
-      invFun := fun u ↦ ⟨g.1⁻¹ u.1, hU g.1⁻¹ (Γ.inv_mem g.2) u.1 u.2⟩
-      left_inv := fun u ↦ by ext; exact g.1.symm_apply_apply u.1
-      right_inv := fun u ↦ by ext; exact g.1.apply_symm_apply u.1
-      map_add' := fun a b ↦ by ext; exact map_add g.1 a.1 b.1
-      map_smul' := fun c a ↦ by ext; exact map_smul g.1 c a.1 }
+    { toFun := fun u ↦ ⟨g.val u.val, hU g.val g.property u.val u.property⟩
+      invFun := fun u ↦ ⟨g.val⁻¹ u.val, hU g.val⁻¹ (Γ.inv_mem g.property) u.val u.property⟩
+      left_inv := fun u ↦ by ext; exact g.val.symm_apply_apply u.val
+      right_inv := fun u ↦ by ext; exact g.val.apply_symm_apply u.val
+      map_add' := fun a b ↦ by ext; exact map_add g.val a.val b.val
+      map_smul' := fun c a ↦ by ext; exact map_smul g.val c a.val }
   map_one' := by ext u; rfl
   map_mul' := fun a b ↦ by ext u; rfl
 
@@ -173,15 +173,16 @@ private def mapToQuotient {V : Type*} [AddCommGroup V] [Module ℂ V]
     (Γ : Subgroup (V ≃ₗ[ℂ] V)) (U : Submodule ℂ V)
     (hU : ∀ g ∈ Γ, ∀ u ∈ U, g u ∈ U) : Γ →* ((V ⧸ U) ≃ₗ[ℂ] (V ⧸ U)) where
   toFun g :=
-    { toFun := Submodule.mapQ U U g.1.toLinearMap (fun u hu ↦ hU g.1 g.2 u hu)
-      invFun := Submodule.mapQ U U g.1⁻¹.toLinearMap (fun u hu ↦ hU g.1⁻¹ (Γ.inv_mem g.2) u hu)
+    { toFun := Submodule.mapQ U U g.val.toLinearMap (fun u hu ↦ hU g.val g.property u hu)
+      invFun :=
+        Submodule.mapQ U U g.val⁻¹.toLinearMap (fun u hu ↦ hU g.val⁻¹ (Γ.inv_mem g.property) u hu)
       left_inv := fun q ↦ by
         obtain ⟨v, rfl⟩ := Submodule.mkQ_surjective U q
-        change Submodule.mkQ U (g.1⁻¹ (g.1 v)) = Submodule.mkQ U v
+        change Submodule.mkQ U (g.val⁻¹ (g.val v)) = Submodule.mkQ U v
         simp
       right_inv := fun q ↦ by
         obtain ⟨v, rfl⟩ := Submodule.mkQ_surjective U q
-        change Submodule.mkQ U (g.1 (g.1⁻¹ v)) = Submodule.mkQ U v
+        change Submodule.mkQ U (g.val (g.val⁻¹ v)) = Submodule.mkQ U v
         simp
       map_add' := fun a b ↦ map_add _ a b
       map_smul' := fun c a ↦ map_smul _ c a }
@@ -224,7 +225,7 @@ private theorem exists_scalar_of_commute_irreducible {V : Type*} [AddCommGroup V
 `A ≤ GL(V)` over `ℂ`. -/
 private theorem weightSpace_linearIndependent {V : Type*} [AddCommGroup V] [Module ℂ V]
     (A : Subgroup (V ≃ₗ[ℂ] V)) {ι : Type*} (χ : ι → A → ℂ) (hχ_inj : Function.Injective χ)
-    (v : ι → V) (hv_wt : ∀ i, ∀ a : A, a.1 (v i) = χ i a • v i) (hv_ne : ∀ i, v i ≠ 0) :
+    (v : ι → V) (hv_wt : ∀ i, ∀ a : A, a.val (v i) = χ i a • v i) (hv_ne : ∀ i, v i ≠ 0) :
     LinearIndependent ℂ v := by
   classical
   rw [linearIndependent_iff']
@@ -242,10 +243,10 @@ private theorem weightSpace_linearIndependent {V : Type*} [AddCommGroup V] [Modu
       let s' : Finset ι := s.erase j
       let c' : ι → ℂ := fun t ↦ (χ t a - χ j a) * c t
       have hsum' : ∑ t ∈ s', c' t • v t = 0 := by
-        have happly : a.1 (∑ t ∈ s, c t • v t) - χ j a • (∑ t ∈ s, c t • v t) = 0 := by
+        have happly : a.val (∑ t ∈ s, c t • v t) - χ j a • (∑ t ∈ s, c t • v t) = 0 := by
           rw [hsum, map_zero, smul_zero, sub_self]
         rw [map_sum, Finset.smul_sum, ← Finset.sum_sub_distrib] at happly
-        have hterm : ∀ t ∈ s, a.1 (c t • v t) - χ j a • (c t • v t) = c' t • v t := by
+        have hterm : ∀ t ∈ s, a.val (c t • v t) - χ j a • (c t • v t) = c' t • v t := by
           intro t _
           rw [map_smul, hv_wt t a, smul_smul, smul_smul, ← sub_smul]
           congr 1; simp [c']; ring
@@ -283,23 +284,23 @@ theorem exists_normal_finiteIndex_le {Γ : Type*} [Group Γ] {K : Subgroup Γ}
 private def conjQuotAut {G : Type*} [Group G] (B : Subgroup G) [hB : B.Normal] :
     G →* MulAut (B ⧸ Subgroup.center B) :=
   let conjB : G → B →* B := fun g ↦
-    { toFun := fun b ↦ ⟨g * b.1 * g⁻¹, hB.conj_mem b.1 b.2 g⟩
+    { toFun := fun b ↦ ⟨g * b.val * g⁻¹, hB.conj_mem b.val b.property g⟩
       map_one' := Subtype.ext (by change g * 1 * g⁻¹ = 1; group)
       map_mul' := fun a b ↦ Subtype.ext (by
-        change g * (a.1 * b.1) * g⁻¹ = (g * a.1 * g⁻¹) * (g * b.1 * g⁻¹); group) }
+        change g * (a.val * b.val) * g⁻¹ = (g * a.val * g⁻¹) * (g * b.val * g⁻¹); group) }
   have hker : ∀ g : G, Subgroup.center B ≤
       ((QuotientGroup.mk' (Subgroup.center B)).comp (conjB g)).ker := fun g z hz ↦ by
     change QuotientGroup.mk' (Subgroup.center B) (conjB g z) = 1
     rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff, Subgroup.mem_center_iff]
     intro b
     apply Subtype.ext
-    have hb' : g⁻¹ * b.1 * g ∈ B := by simpa using hB.conj_mem b.1 b.2 g⁻¹
-    have hcomm := congrArg Subtype.val (Subgroup.mem_center_iff.mp hz ⟨g⁻¹ * b.1 * g, hb'⟩)
-    change (g⁻¹ * b.1 * g) * z.1 = z.1 * (g⁻¹ * b.1 * g) at hcomm
-    change b.1 * (g * z.1 * g⁻¹) = (g * z.1 * g⁻¹) * b.1
-    calc b.1 * (g * z.1 * g⁻¹) = g * ((g⁻¹ * b.1 * g) * z.1) * g⁻¹ := by group
-      _ = g * (z.1 * (g⁻¹ * b.1 * g)) * g⁻¹ := by rw [hcomm]
-      _ = (g * z.1 * g⁻¹) * b.1 := by group
+    have hb' : g⁻¹ * b.val * g ∈ B := by simpa using hB.conj_mem b.val b.property g⁻¹
+    have hcomm := congrArg Subtype.val (Subgroup.mem_center_iff.mp hz ⟨g⁻¹ * b.val * g, hb'⟩)
+    change (g⁻¹ * b.val * g) * z.val = z.val * (g⁻¹ * b.val * g) at hcomm
+    change b.val * (g * z.val * g⁻¹) = (g * z.val * g⁻¹) * b.val
+    calc b.val * (g * z.val * g⁻¹) = g * ((g⁻¹ * b.val * g) * z.val) * g⁻¹ := by group
+      _ = g * (z.val * (g⁻¹ * b.val * g)) * g⁻¹ := by rw [hcomm]
+      _ = (g * z.val * g⁻¹) * b.val := by group
   { toFun := fun g ↦
       { toFun := QuotientGroup.lift (Subgroup.center B)
           ((QuotientGroup.mk' (Subgroup.center B)).comp (conjB g)) (hker g)
@@ -309,23 +310,23 @@ private def conjQuotAut {G : Type*} [Group G] (B : Subgroup G) [hB : B.Normal] :
           obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective q
           change QuotientGroup.mk (conjB g⁻¹ (conjB g b)) = QuotientGroup.mk b
           refine congrArg QuotientGroup.mk (Subtype.ext ?_)
-          change g⁻¹ * (g * b.1 * g⁻¹) * (g⁻¹)⁻¹ = b.1; group
+          change g⁻¹ * (g * b.val * g⁻¹) * (g⁻¹)⁻¹ = b.val; group
         right_inv := fun q ↦ by
           obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective q
           change QuotientGroup.mk (conjB g (conjB g⁻¹ b)) = QuotientGroup.mk b
           refine congrArg QuotientGroup.mk (Subtype.ext ?_)
-          change g * (g⁻¹ * b.1 * (g⁻¹)⁻¹) * g⁻¹ = b.1; group
+          change g * (g⁻¹ * b.val * (g⁻¹)⁻¹) * g⁻¹ = b.val; group
         map_mul' := fun a b ↦ map_mul _ a b }
     map_one' := MulEquiv.ext fun q ↦ by
       obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective q
       change QuotientGroup.mk (conjB 1 b) = QuotientGroup.mk b
       refine congrArg QuotientGroup.mk (Subtype.ext ?_)
-      change 1 * b.1 * 1⁻¹ = b.1; group
+      change 1 * b.val * 1⁻¹ = b.val; group
     map_mul' := fun g₁ g₂ ↦ MulEquiv.ext fun q ↦ by
       obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective q
       change QuotientGroup.mk (conjB (g₁ * g₂) b) = QuotientGroup.mk (conjB g₁ (conjB g₂ b))
       refine congrArg QuotientGroup.mk (Subtype.ext ?_)
-      change (g₁ * g₂) * b.1 * (g₁ * g₂)⁻¹ = g₁ * (g₂ * b.1 * g₂⁻¹) * g₁⁻¹; group }
+      change (g₁ * g₂) * b.val * (g₁ * g₂)⁻¹ = g₁ * (g₂ * b.val * g₂⁻¹) * g₁⁻¹; group }
 
 /-- Finite set of `d`-th roots of unity in `ℂ` for `0 < d`. -/
 private theorem finite_rootsOfUnity_complex {d : ℕ} (hd : 0 < d) :
@@ -412,18 +413,18 @@ theorem malcev_linear_solvable_exists_triangularizable :
       let K₁₂ : Subgroup K := K₁ ⊓ K₂
       have hK₁₂fi : K₁₂.FiniteIndex := inferInstance
       let embK : K →* Γ :=
-        { toFun := fun x ↦ ⟨x.1, hKle x.2⟩
+        { toFun := fun x ↦ ⟨x.val, hKle x.property⟩
           map_one' := rfl
           map_mul' := fun _ _ ↦ rfl }
       let M : Subgroup Γ := K₁₂.map embK
       have hMfi : M.FiniteIndex := by
         have : (K.subgroupOf Γ).FiniteIndex := hKfi
         have hM_le : M ≤ K.subgroupOf Γ := by
-          rintro _ ⟨x, _, rfl⟩; exact x.2
+          rintro _ ⟨x, _, rfl⟩; exact x.property
         have hrel : (M.subgroupOf (K.subgroupOf Γ)).FiniteIndex := by
           let eK : K ≃* K.subgroupOf Γ :=
-            { toFun := fun x ↦ ⟨⟨x.1, hKle x.2⟩, x.2⟩
-              invFun := fun y ↦ ⟨y.1.1, y.2⟩
+            { toFun := fun x ↦ ⟨⟨x.val, hKle x.property⟩, x.property⟩
+              invFun := fun y ↦ ⟨y.val.val, y.property⟩
               left_inv := fun _ ↦ rfl
               right_inv := fun _ ↦ rfl
               map_mul' := fun _ _ ↦ rfl }
@@ -447,7 +448,7 @@ theorem malcev_linear_solvable_exists_triangularizable :
         exact ⟨hidx_ne⟩
       obtain ⟨ΔΓ, hΔΓn, hΔΓfi, hΔΓle⟩ := exists_normal_finiteIndex_le hMfi
       let Δ : Subgroup (V ≃ₗ[ℂ] V) := ΔΓ.map Γ.subtype
-      have hΔle : Δ ≤ Γ := by rintro _ ⟨x, _, rfl⟩; exact x.2
+      have hΔle : Δ ≤ Γ := by rintro _ ⟨x, _, rfl⟩; exact x.property
       have hΔsub : Δ.subgroupOf Γ = ΔΓ := by
         ext ⟨g, hg⟩
         simp only [Subgroup.mem_subgroupOf, Δ, Subgroup.mem_map, Subgroup.coe_subtype]
@@ -459,12 +460,12 @@ theorem malcev_linear_solvable_exists_triangularizable :
       have hΔleK : Δ ≤ K := by
         rintro _ ⟨x, hx, rfl⟩
         obtain ⟨y, _, hy⟩ := hΔΓle hx
-        have hxy : Γ.subtype x = y.1 := (congrArg Subtype.val hy).symm
-        exact hxy ▸ y.2
+        have hxy : Γ.subtype x = y.val := (congrArg Subtype.val hy).symm
+        exact hxy ▸ y.property
       have hΔ_in_K₁₂ : ∀ g (hg : g ∈ Δ), (⟨g, hΔleK hg⟩ : K) ∈ K₁₂ := by
         rintro _ ⟨x, hx, rfl⟩
         obtain ⟨y, hy, hye⟩ := hΔΓle hx
-        have : (⟨x.1, hΔleK ⟨x, hx, rfl⟩⟩ : K) = y :=
+        have : (⟨x.val, hΔleK ⟨x, hx, rfl⟩⟩ : K) = y :=
           Subtype.ext (congrArg Subtype.val hye).symm
         exact this ▸ hy
       -- Lift flags from U and V ⧸ U to V.
@@ -536,16 +537,16 @@ theorem malcev_linear_solvable_exists_triangularizable :
       have hU₀_nontriv : Nontrivial U₀ := by
         obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hU₀_ne
         exact ⟨⟨⟨v, hv⟩, 0, fun h ↦ hv0 (congrArg Subtype.val h)⟩⟩
-      have hA_sc_U₀ : ∀ a : A, ∃ c : ℂ, ∀ u : U₀, a.1 u.1 = c • u.1 := by
+      have hA_sc_U₀ : ∀ a : A, ∃ c : ℂ, ∀ u : U₀, a.val u.val = c • u.val := by
         intro a
         let Ta : U₀ →ₗ[ℂ] U₀ := (restrictToSubmodule A U₀ hU₀_inv a).toLinearMap
         obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue Ta
         obtain ⟨u₀, hu₀⟩ := hc.exists_hasEigenvector
         let E : Submodule ℂ V := (LinearMap.ker (Ta - c • LinearMap.id)).map U₀.subtype
-        have hEle : E ≤ U₀ := by rintro _ ⟨u, _, rfl⟩; exact u.2
+        have hEle : E ≤ U₀ := by rintro _ ⟨u, _, rfl⟩; exact u.property
         have hEne : E ≠ ⊥ := by
           intro hbot
-          have huE : u₀.1 ∈ E := ⟨u₀, by
+          have huE : u₀.val ∈ E := ⟨u₀, by
             rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply,
               LinearMap.id_apply, sub_eq_zero]
             exact hu₀.apply_eq_smul, rfl⟩
@@ -556,19 +557,19 @@ theorem malcev_linear_solvable_exists_triangularizable :
           obtain ⟨u, hu, rfl⟩ := hv
           rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply,
             LinearMap.id_apply, sub_eq_zero] at hu
-          refine ⟨⟨b u.1, hU₀_inv b hb u.1 u.2⟩, ?_, rfl⟩
+          refine ⟨⟨b u.val, hU₀_inv b hb u.val u.property⟩, ?_, rfl⟩
           rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply,
             LinearMap.id_apply, sub_eq_zero]
           ext
-          change a.1 (b u.1) = c • (b u.1)
-          have hcomm_ab : a.1 (b u.1) = b (a.1 u.1) := by
-            have := hAcomm a.1 a.2 b hb
-            exact LinearEquiv.congr_fun this u.1
-          have hau : a.1 u.1 = c • u.1 := congrArg Subtype.val hu
+          change a.val (b u.val) = c • (b u.val)
+          have hcomm_ab : a.val (b u.val) = b (a.val u.val) := by
+            have := hAcomm a.val a.property b hb
+            exact LinearEquiv.congr_fun this u.val
+          have hau : a.val u.val = c • u.val := congrArg Subtype.val hu
           rw [hcomm_ab, hau, map_smul]
         have hEeq : E = U₀ := hU₀_min E hEle hEne hEinv
         refine ⟨c, fun u ↦ ?_⟩
-        have huE : u.1 ∈ E := hEeq.symm ▸ u.2
+        have huE : u.val ∈ E := hEeq.symm ▸ u.property
         obtain ⟨u', hu', hu'eq⟩ := huE
         have heq : u' = u := Subtype.ext hu'eq
         subst heq
@@ -578,7 +579,7 @@ theorem malcev_linear_solvable_exists_triangularizable :
       choose χ hχ using hA_sc_U₀
       -- Weight space W ψ := {v ∈ V | ∀ a : A, a v = ψ a • v}
       let W : (A → ℂ) → Submodule ℂ V := fun ψ ↦
-        { carrier := {v : V | ∀ a : A, a.1 v = ψ a • v}
+        { carrier := {v : V | ∀ a : A, a.val v = ψ a • v}
           add_mem' := fun {x y} hx hy a ↦ by simp [hx a, hy a, smul_add]
           zero_mem' := fun a ↦ by simp
           smul_mem' := fun c x hx a ↦ by rw [map_smul, hx a, smul_comm] }
@@ -587,37 +588,37 @@ theorem malcev_linear_solvable_exists_triangularizable :
         have hle : U₀ ≤ W χ := fun v hv a ↦ hχ a ⟨v, hv⟩
         exact hU₀_ne (eq_bot_iff.mpr (hle.trans hbot.le))
       -- Γ-action on weights: conjWt g ψ a := ψ (g⁻¹ * a * g)
-      have hAconj : ∀ (g : Γ) (a : A), g.1⁻¹ * a.1 * g.1 ∈ A := fun g a ↦ by
-        have h1 : g⁻¹ * ⟨a.1, hAle a.2⟩ * g ∈ A.subgroupOf Γ := by
-          have := hAnorm.conj_mem ⟨a.1, hAle a.2⟩ a.2 g⁻¹
+      have hAconj : ∀ (g : Γ) (a : A), g.val⁻¹ * a.val * g.val ∈ A := fun g a ↦ by
+        have h1 : g⁻¹ * ⟨a.val, hAle a.property⟩ * g ∈ A.subgroupOf Γ := by
+          have := hAnorm.conj_mem ⟨a.val, hAle a.property⟩ a.property g⁻¹
           simpa using this
         exact h1
       let conjWt : Γ → (A → ℂ) → (A → ℂ) := fun g ψ a ↦
-        ψ ⟨g.1⁻¹ * a.1 * g.1, hAconj g a⟩
-      have hW_map : ∀ (g : Γ) (ψ : A → ℂ) (v : V), v ∈ W ψ → g.1 v ∈ W (conjWt g ψ) := by
+        ψ ⟨g.val⁻¹ * a.val * g.val, hAconj g a⟩
+      have hW_map : ∀ (g : Γ) (ψ : A → ℂ) (v : V), v ∈ W ψ → g.val v ∈ W (conjWt g ψ) := by
         intro g ψ v hv a
-        have h1 : a.1 (g.1 v) = g.1 ((g.1⁻¹ * a.1 * g.1) v) := by
-          change a.1 (g.1 v) = g.1 (g.1⁻¹ (a.1 (g.1 v)))
+        have h1 : a.val (g.val v) = g.val ((g.val⁻¹ * a.val * g.val) v) := by
+          change a.val (g.val v) = g.val (g.val⁻¹ (a.val (g.val v)))
           simp
-        rw [h1, hv ⟨g.1⁻¹ * a.1 * g.1, hAconj g a⟩, map_smul]
+        rw [h1, hv ⟨g.val⁻¹ * a.val * g.val, hAconj g a⟩, map_smul]
       have hW_ne_orb : ∀ g : Γ, W (conjWt g χ) ≠ ⊥ := by
         intro g hbot
         apply hWχ_ne
         rw [eq_bot_iff]
         intro v hv
-        have hgv : g.1 v ∈ W (conjWt g χ) := hW_map g χ v hv
+        have hgv : g.val v ∈ W (conjWt g χ) := hW_map g χ v hv
         rw [hbot, Submodule.mem_bot] at hgv
-        exact g.1.injective (hgv.trans (map_zero g.1).symm)
+        exact g.val.injective (hgv.trans (map_zero g.val).symm)
       -- The orbit Ω := {ψ : A → ℂ | ∃ g : Γ, ψ = conjWt g χ} is FINITE (size ≤ d)!
       let Ω : Set (A → ℂ) := Set.range fun g : Γ ↦ conjWt g χ
       have hΩ_fin : Ω.Finite := by
-        have hv_ex : ∀ ψ : Ω, ∃ v : V, v ∈ W ψ.1 ∧ v ≠ 0 := by
+        have hv_ex : ∀ ψ : Ω, ∃ v : V, v ∈ W ψ.val ∧ v ≠ 0 := by
           rintro ⟨_, g, rfl⟩
           obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (hW_ne_orb g)
           exact ⟨v, hv, hv0⟩
         choose vec hvec_mem hvec_ne using hv_ex
         have hli : LinearIndependent ℂ vec :=
-          weightSpace_linearIndependent A (fun ψ : Ω ↦ ψ.1) Subtype.val_injective vec
+          weightSpace_linearIndependent A (fun ψ : Ω ↦ ψ.val) Subtype.val_injective vec
             hvec_mem hvec_ne
         have hfin : Finite Ω := hli.finite
         exact Set.finite_coe_iff.mp hfin
@@ -641,12 +642,12 @@ theorem malcev_linear_solvable_exists_triangularizable :
         exact congrArg ψ (Subtype.ext (by simp))
       let act : Γ →* Equiv.Perm Ω :=
         { toFun := fun g ↦
-            { toFun := fun ψ ↦ ⟨conjWt g ψ.1, by
-                obtain ⟨h, hh⟩ := ψ.2
+            { toFun := fun ψ ↦ ⟨conjWt g ψ.val, by
+                obtain ⟨h, hh⟩ := ψ.property
                 dsimp only at hh
                 exact ⟨g * h, by dsimp only; rw [hconjWt_mul, hh]⟩⟩
-              invFun := fun ψ ↦ ⟨conjWt g⁻¹ ψ.1, by
-                obtain ⟨h, hh⟩ := ψ.2
+              invFun := fun ψ ↦ ⟨conjWt g⁻¹ ψ.val, by
+                obtain ⟨h, hh⟩ := ψ.property
                 dsimp only at hh
                 exact ⟨g⁻¹ * h, by dsimp only; rw [hconjWt_mul, hh]⟩⟩
               left_inv := fun ψ ↦ Subtype.ext (by
@@ -656,16 +657,16 @@ theorem malcev_linear_solvable_exists_triangularizable :
                 dsimp only
                 rw [← hconjWt_mul, mul_inv_cancel, hconjWt_one]) }
           map_one' := by
-            ext ψ; exact congrFun (hconjWt_one ψ.1) _
+            ext ψ; exact congrFun (hconjWt_one ψ.val) _
           map_mul' := fun g₁ g₂ ↦ by
-            ext ψ; exact congrFun (hconjWt_mul g₁ g₂ ψ.1) _ }
+            ext ψ; exact congrFun (hconjWt_mul g₁ g₂ ψ.val) _ }
       have hker_fi : act.ker.FiniteIndex := by
         have hfin_perm : Finite (Equiv.Perm Ω) := inferInstance
         have hfinQ : Finite (Γ ⧸ act.ker) :=
           Finite.of_injective (QuotientGroup.kerLift act) (QuotientGroup.kerLift_injective act)
         exact Subgroup.finiteIndex_of_finite_quotient
       let K : Subgroup (V ≃ₗ[ℂ] V) := act.ker.map Γ.subtype
-      have hKle : K ≤ Γ := by rintro _ ⟨g, _, rfl⟩; exact g.2
+      have hKle : K ≤ Γ := by rintro _ ⟨g, _, rfl⟩; exact g.property
       have hKsub : K.subgroupOf Γ = act.ker := by
         ext ⟨g, hg⟩
         simp only [Subgroup.mem_subgroupOf, K, Subgroup.mem_map, Subgroup.coe_subtype]
@@ -678,7 +679,7 @@ theorem malcev_linear_solvable_exists_triangularizable :
         rintro _ ⟨g, hg, rfl⟩ v hv
         have hχ_mem : χ ∈ Ω := ⟨1, hconjWt_one χ⟩
         have hfix : conjWt g χ = χ := by
-          have := congrArg (fun (e : Equiv.Perm Ω) ↦ (e ⟨χ, hχ_mem⟩).1) hg
+          have := congrArg (fun (e : Equiv.Perm Ω) ↦ (e ⟨χ, hχ_mem⟩).val) hg
           simpa [act] using this
         rw [← hfix]
         exact hW_map g χ v hv
@@ -725,7 +726,7 @@ theorem malcev_linear_solvable_exists_triangularizable :
       omega
     let AΓ : Subgroup Γ := Subgroup.derivedSeries Γ k
     let A : Subgroup (V ≃ₗ[ℂ] V) := AΓ.map Γ.subtype
-    have hAle : A ≤ Γ := by rintro _ ⟨x, _, rfl⟩; exact x.2
+    have hAle : A ≤ Γ := by rintro _ ⟨x, _, rfl⟩; exact x.property
     have hAsub : A.subgroupOf Γ = AΓ := by
       ext ⟨g, hg⟩
       simp only [Subgroup.mem_subgroupOf, A, Subgroup.mem_map, Subgroup.coe_subtype]
@@ -749,7 +750,7 @@ theorem malcev_linear_solvable_exists_triangularizable :
     let BΓ : Subgroup Γ := Subgroup.derivedSeries Γ (k - 1)
     let ZBΓ : Subgroup Γ := (Subgroup.center BΓ).map BΓ.subtype
     let ZB : Subgroup (V ≃ₗ[ℂ] V) := ZBΓ.map Γ.subtype
-    have hZBle : ZB ≤ Γ := by rintro _ ⟨x, _, rfl⟩; exact x.2
+    have hZBle : ZB ≤ Γ := by rintro _ ⟨x, _, rfl⟩; exact x.property
     have hZBsub : ZB.subgroupOf Γ = ZBΓ := by
       ext ⟨g, hg⟩
       simp only [Subgroup.mem_subgroupOf, ZB, Subgroup.mem_map, Subgroup.coe_subtype]
@@ -762,18 +763,18 @@ theorem malcev_linear_solvable_exists_triangularizable :
     have hZBΓ_norm : ZBΓ.Normal := by
       refine ⟨fun x hx g ↦ ?_⟩
       obtain ⟨z, hz, rfl⟩ := hx
-      refine ⟨⟨g * z.1 * g⁻¹, hBΓ_norm.conj_mem z.1 z.2 g⟩, ?_, rfl⟩
+      refine ⟨⟨g * z.val * g⁻¹, hBΓ_norm.conj_mem z.val z.property g⟩, ?_, rfl⟩
       rw [SetLike.mem_coe, Subgroup.mem_center_iff]
       intro b
       apply Subtype.ext
-      have hb' : g⁻¹ * b.1 * g ∈ BΓ := by
-        have := hBΓ_norm.conj_mem b.1 b.2 g⁻¹; simpa using this
-      have hcomm := congrArg Subtype.val (Subgroup.mem_center_iff.mp hz ⟨g⁻¹ * b.1 * g, hb'⟩)
-      change (g⁻¹ * b.1 * g) * z.1 = z.1 * (g⁻¹ * b.1 * g) at hcomm
-      change b.1 * (g * z.1 * g⁻¹) = (g * z.1 * g⁻¹) * b.1
-      calc b.1 * (g * z.1 * g⁻¹) = g * ((g⁻¹ * b.1 * g) * z.1) * g⁻¹ := by group
-        _ = g * (z.1 * (g⁻¹ * b.1 * g)) * g⁻¹ := by rw [hcomm]
-        _ = (g * z.1 * g⁻¹) * b.1 := by group
+      have hb' : g⁻¹ * b.val * g ∈ BΓ := by
+        have := hBΓ_norm.conj_mem b.val b.property g⁻¹; simpa using this
+      have hcomm := congrArg Subtype.val (Subgroup.mem_center_iff.mp hz ⟨g⁻¹ * b.val * g, hb'⟩)
+      change (g⁻¹ * b.val * g) * z.val = z.val * (g⁻¹ * b.val * g) at hcomm
+      change b.val * (g * z.val * g⁻¹) = (g * z.val * g⁻¹) * b.val
+      calc b.val * (g * z.val * g⁻¹) = g * ((g⁻¹ * b.val * g) * z.val) * g⁻¹ := by group
+        _ = g * (z.val * (g⁻¹ * b.val * g)) * g⁻¹ := by rw [hcomm]
+        _ = (g * z.val * g⁻¹) * b.val := by group
     have hZBcomm : ∀ a ∈ ZB, ∀ b ∈ ZB, a * b = b * a := by
       rintro _ ⟨_, ⟨a, ha, rfl⟩, rfl⟩ _ ⟨_, ⟨b, hb, rfl⟩, rfl⟩
       have := congrArg Subtype.val (Subgroup.mem_center_iff.mp ha b)
@@ -782,24 +783,25 @@ theorem malcev_linear_solvable_exists_triangularizable :
     · exact handle_nonscalar_normal_abelian ZB hZBle (hZBsub ▸ hZBΓ_norm) hZBcomm hZB_nsc
     -- Now ZB ALSO consists of scalars! Show BΓ / center BΓ is finite, then C_K(B) has finite index!
     push Not at hZB_nsc
-    have hZB_sc : ∀ z ∈ ZBΓ, ∃ c : ℂ, ∀ v : V, z.1 v = c • v := fun z hz ↦
-      hZB_nsc z.1 ⟨z, hz, rfl⟩
+    have hZB_sc : ∀ z ∈ ZBΓ, ∃ c : ℂ, ∀ v : V, z.val v = c • v := fun z hz ↦
+      hZB_nsc z.val ⟨z, hz, rfl⟩
     -- Take a finite subset S of BΓ whose linear maps span the ℂ-span of BΓ in End_ℂ(V).
     let spanB : Submodule ℂ (V →ₗ[ℂ] V) :=
-      Submodule.span ℂ ((fun b : BΓ ↦ b.1.1.toLinearMap) '' Set.univ)
+      Submodule.span ℂ ((fun b : BΓ ↦ b.val.val.toLinearMap) '' Set.univ)
     have hspanB_fg : spanB.FG := IsNoetherian.noetherian spanB
     -- Extract a finite subset T : Finset BΓ spanning spanB.
     obtain ⟨T, hT_span⟩ :
         ∃ T : Finset BΓ,
-          Submodule.span ℂ ((T.image fun b : BΓ ↦ b.1.1.toLinearMap : Finset (V →ₗ[ℂ] V)) :
+          Submodule.span ℂ ((T.image fun b : BΓ ↦ b.val.val.toLinearMap : Finset (V →ₗ[ℂ] V)) :
             Set (V →ₗ[ℂ] V)) = spanB := by
       obtain ⟨F, hF⟩ := hspanB_fg
       have hF_mem : ∀ f ∈ F, f ∈ spanB := fun f hf ↦ hF ▸ Submodule.subset_span hf
       have hex_f : ∀ f : F, ∃ t : Finset BΓ,
-          f.1 ∈ Submodule.span ℂ ((t.image fun b : BΓ ↦ b.1.1.toLinearMap : Finset (V →ₗ[ℂ] V)) :
+          f.val ∈ Submodule.span ℂ ((t.image fun b : BΓ ↦
+            b.val.val.toLinearMap : Finset (V →ₗ[ℂ] V)) :
             Set (V →ₗ[ℂ] V)) := by
         intro f
-        have hmem := hF_mem f.1 f.2
+        have hmem := hF_mem f.val f.property
         rw [Finsupp.mem_span_image_iff_linearCombination] at hmem
         obtain ⟨c, _, hc⟩ := hmem
         refine ⟨c.support, ?_⟩
@@ -827,40 +829,43 @@ theorem malcev_linear_solvable_exists_triangularizable :
     -- Every commutator [g, b] lying in ZBΓ is a d-th root of unity times id!
     let μd := {z : ℂ | z ^ d = 1}
     have hμd_fin : Finite μd := finite_rootsOfUnity_complex hd_pos
-    have hcomm_root : ∀ (g : Γ) (b : BΓ), ⁅g, b.1⁆ ∈ ZBΓ →
-        ∃ z : μd, ∀ v : V, (⁅g, b.1⁆ : Γ).1 v = z.1 • v := by
+    have hcomm_root : ∀ (g : Γ) (b : BΓ), ⁅g, b.val⁆ ∈ ZBΓ →
+        ∃ z : μd, ∀ v : V, (⁅g, b.val⁆ : Γ).val v = z.val • v := by
       intro g b hmem
-      obtain ⟨c, hc⟩ := hZB_sc ⁅g, b.1⁆ hmem
-      have hdet1 : LinearMap.det (⁅g, b.1⁆ : Γ).1.toLinearMap = 1 := by
-        have h1 : (⁅g, b.1⁆ : Γ).1.toLinearMap =
-            g.1.toLinearMap * b.1.1.toLinearMap * g.1⁻¹.toLinearMap * b.1.1⁻¹.toLinearMap := rfl
+      obtain ⟨c, hc⟩ := hZB_sc ⁅g, b.val⁆ hmem
+      have hdet1 : LinearMap.det (⁅g, b.val⁆ : Γ).val.toLinearMap = 1 := by
+        have h1 : (⁅g, b.val⁆ : Γ).val.toLinearMap =
+            g.val.toLinearMap * b.val.val.toLinearMap * g.val⁻¹.toLinearMap *
+              b.val.val⁻¹.toLinearMap := rfl
         rw [h1, map_mul, map_mul, map_mul]
-        have hg_inv : LinearMap.det g.1.toLinearMap * LinearMap.det g.1⁻¹.toLinearMap = 1 := by
-          rw [← map_mul]; change LinearMap.det (g.1 * g.1⁻¹).toLinearMap = 1; simp
-        have hb_inv : LinearMap.det b.1.1.toLinearMap * LinearMap.det b.1.1⁻¹.toLinearMap = 1 := by
-          rw [← map_mul]; change LinearMap.det (b.1.1 * b.1.1⁻¹).toLinearMap = 1; simp
-        calc LinearMap.det g.1.toLinearMap * LinearMap.det b.1.1.toLinearMap *
-              LinearMap.det g.1⁻¹.toLinearMap * LinearMap.det b.1.1⁻¹.toLinearMap
-            = (LinearMap.det g.1.toLinearMap * LinearMap.det g.1⁻¹.toLinearMap) *
-              (LinearMap.det b.1.1.toLinearMap * LinearMap.det b.1.1⁻¹.toLinearMap) := by ring
+        have hg_inv : LinearMap.det g.val.toLinearMap * LinearMap.det g.val⁻¹.toLinearMap = 1 := by
+          rw [← map_mul]; change LinearMap.det (g.val * g.val⁻¹).toLinearMap = 1; simp
+        have hb_inv : LinearMap.det b.val.val.toLinearMap * LinearMap.det b.val.val⁻¹.toLinearMap =
+          1 := by
+          rw [← map_mul]; change LinearMap.det (b.val.val * b.val.val⁻¹).toLinearMap = 1; simp
+        calc LinearMap.det g.val.toLinearMap * LinearMap.det b.val.val.toLinearMap *
+              LinearMap.det g.val⁻¹.toLinearMap * LinearMap.det b.val.val⁻¹.toLinearMap
+            = (LinearMap.det g.val.toLinearMap * LinearMap.det g.val⁻¹.toLinearMap) *
+              (LinearMap.det b.val.val.toLinearMap * LinearMap.det b.val.val⁻¹.toLinearMap) := by
+                ring
           _ = 1 * 1 := by rw [hg_inv, hb_inv]
           _ = 1 := one_mul 1
-      have hdet_c : LinearMap.det (⁅g, b.1⁆ : Γ).1.toLinearMap = c ^ d := by
-        have heq : (⁅g, b.1⁆ : Γ).1.toLinearMap = c • LinearMap.id := LinearMap.ext hc
+      have hdet_c : LinearMap.det (⁅g, b.val⁆ : Γ).val.toLinearMap = c ^ d := by
+        have heq : (⁅g, b.val⁆ : Γ).val.toLinearMap = c • LinearMap.id := LinearMap.ext hc
         rw [heq, LinearMap.det_smul, hdim, LinearMap.det_id, mul_one]
       exact ⟨⟨c, hdet_c.symm.trans hdet1⟩, hc⟩
     -- Helper: if g ∈ Γ commutes with every b ∈ T, then g commutes with every b ∈ BΓ!
-    have comm_of_comm_T : ∀ (g : Γ), (∀ b ∈ T, g * b.1 = b.1 * g) →
-        ∀ b : BΓ, g * b.1 = b.1 * g := by
+    have comm_of_comm_T : ∀ (g : Γ), (∀ b ∈ T, g * b.val = b.val * g) →
+        ∀ b : BΓ, g * b.val = b.val * g := by
       intro g hgT b
       let CommG : Submodule ℂ (V →ₗ[ℂ] V) :=
-        { carrier := {L : V →ₗ[ℂ] V | g.1.toLinearMap ∘ₗ L = L ∘ₗ g.1.toLinearMap}
+        { carrier := {L : V →ₗ[ℂ] V | g.val.toLinearMap ∘ₗ L = L ∘ₗ g.val.toLinearMap}
           add_mem' := fun {L₁ L₂} h₁ h₂ ↦ by
-            change g.1.toLinearMap ∘ₗ (L₁ + L₂) = (L₁ + L₂) ∘ₗ g.1.toLinearMap
+            change g.val.toLinearMap ∘ₗ (L₁ + L₂) = (L₁ + L₂) ∘ₗ g.val.toLinearMap
             rw [LinearMap.comp_add, LinearMap.add_comp, h₁, h₂]
           zero_mem' := by simp
           smul_mem' := fun c L hL ↦ by
-            change g.1.toLinearMap ∘ₗ (c • L) = (c • L) ∘ₗ g.1.toLinearMap
+            change g.val.toLinearMap ∘ₗ (c • L) = (c • L) ∘ₗ g.val.toLinearMap
             rw [LinearMap.comp_smul, LinearMap.smul_comp, hL] }
       have hle : spanB ≤ CommG := by
         rw [← hT_span, Submodule.span_le]
@@ -869,79 +874,81 @@ theorem malcev_linear_solvable_exists_triangularizable :
         obtain ⟨t, ht, rfl⟩ := hx
         ext v
         exact LinearEquiv.congr_fun (congrArg Subtype.val (hgT t ht)) v
-      have hb_mem : b.1.1.toLinearMap ∈ CommG :=
+      have hb_mem : b.val.val.toLinearMap ∈ CommG :=
         hle (Submodule.subset_span ⟨b, trivial, rfl⟩)
       ext v
       exact LinearMap.congr_fun hb_mem v
     -- Step 1: BΓ / center BΓ is FINITE!
-    have hB_comm_ZB : ∀ b₁ b₂ : BΓ, ⁅b₁.1, b₂.1⁆ ∈ ZBΓ := by
+    have hB_comm_ZB : ∀ b₁ b₂ : BΓ, ⁅b₁.val, b₂.val⁆ ∈ ZBΓ := by
       intro b₁ b₂
-      have h1 : ⁅b₁.1, b₂.1⁆ ∈ AΓ := by
+      have h1 : ⁅b₁.val, b₂.val⁆ ∈ AΓ := by
         have hk_eq : k - 1 + 1 = k := by omega
-        change ⁅b₁.1, b₂.1⁆ ∈ Subgroup.derivedSeries Γ k
+        change ⁅b₁.val, b₂.val⁆ ∈ Subgroup.derivedSeries Γ k
         rw [← hk_eq, Subgroup.derivedSeries_succ]
-        exact Subgroup.commutator_mem_commutator b₁.2 b₂.2
-      have h2 : ⁅b₁.1, b₂.1⁆ ∈ BΓ :=
+        exact Subgroup.commutator_mem_commutator b₁.property b₂.property
+      have h2 : ⁅b₁.val, b₂.val⁆ ∈ BΓ :=
         Subgroup.derivedSeries_antitone Γ (by omega) h1
-      refine ⟨⟨⁅b₁.1, b₂.1⁆, h2⟩, ?_, rfl⟩
+      refine ⟨⟨⁅b₁.val, b₂.val⁆, h2⟩, ?_, rfl⟩
       rw [SetLike.mem_coe, Subgroup.mem_center_iff]
       intro c
       apply Subtype.ext
       apply Subtype.ext
-      obtain ⟨lam, hlam⟩ := hA_nsc (⁅b₁.1, b₂.1⁆ : Γ).1 ⟨⁅b₁.1, b₂.1⁆, h1, rfl⟩
+      obtain ⟨lam, hlam⟩ := hA_nsc (⁅b₁.val, b₂.val⁆ : Γ).val ⟨⁅b₁.val, b₂.val⁆, h1, rfl⟩
       ext v
-      change c.1.1 ((⁅b₁.1, b₂.1⁆ : Γ).1 v) = (⁅b₁.1, b₂.1⁆ : Γ).1 (c.1.1 v)
-      rw [hlam v, hlam (c.1.1 v), map_smul]
-    let Φ_map : BΓ → (T → μd) := fun b t ↦ (hcomm_root b.1 t.1 (hB_comm_ZB b t.1)).choose
+      change c.val.val ((⁅b₁.val, b₂.val⁆ : Γ).val v) = (⁅b₁.val, b₂.val⁆ : Γ).val (c.val.val v)
+      rw [hlam v, hlam (c.val.val v), map_smul]
+    let Φ_map : BΓ → (T → μd) := fun b t ↦ (hcomm_root b.val t.val (hB_comm_ZB b t.val)).choose
     have hΦ_spec : ∀ (b : BΓ) (t : T) (v : V),
-        (⁅b.1, t.1.1⁆ : Γ).1 v = (Φ_map b t).1 • v :=
-      fun b t ↦ (hcomm_root b.1 t.1 (hB_comm_ZB b t.1)).choose_spec
+        (⁅b.val, t.val.val⁆ : Γ).val v = (Φ_map b t).val • v :=
+      fun b t ↦ (hcomm_root b.val t.val (hB_comm_ZB b t.val)).choose_spec
     have hΦ_eq_iff : ∀ (b₁ b₂ : BΓ), Φ_map b₁ = Φ_map b₂ ↔ b₁⁻¹ * b₂ ∈ Subgroup.center BΓ := by
       intro b₁ b₂
       have hmul_comm : ∀ (x y : BΓ) (t : T),
-          (Φ_map (x * y) t).1 = (Φ_map x t).1 * (Φ_map y t).1 := by
+          (Φ_map (x * y) t).val = (Φ_map x t).val * (Φ_map y t).val := by
         intro x y t
         refine scalar_unique fun v ↦ ?_
-        have h1 : (⁅(x * y).1, t.1.1⁆ : Γ) = x.1 * ⁅y.1, t.1.1⁆ * x.1⁻¹ * ⁅x.1, t.1.1⁆ :=
-          commutatorElement_mul_left_eq_conj_mul x.1 y.1 t.1.1
-        have h2 : (⁅(x * y).1, t.1.1⁆ : Γ).1 v =
-            x.1.1 ((⁅y.1, t.1.1⁆ : Γ).1 (x.1⁻¹.1 ((⁅x.1, t.1.1⁆ : Γ).1 v))) := by
+        have h1 : (⁅(x * y).val, t.val.val⁆ : Γ) =
+          x.val * ⁅y.val, t.val.val⁆ * x.val⁻¹ * ⁅x.val, t.val.val⁆ :=
+          commutatorElement_mul_left_eq_conj_mul x.val y.val t.val.val
+        have h2 : (⁅(x * y).val, t.val.val⁆ : Γ).val v =
+            x.val.val ((⁅y.val, t.val.val⁆ : Γ).val (x.val⁻¹.val ((⁅x.val,
+              t.val.val⁆ : Γ).val v))) := by
           rw [h1]; rfl
         rw [← hΦ_spec (x * y) t v, h2, hΦ_spec x t v, map_smul, map_smul, map_smul, hΦ_spec y t,
           map_smul]
-        have hxx : x.1.1 (x.1⁻¹.1 v) = v := x.1.1.apply_symm_apply v
+        have hxx : x.val.val (x.val⁻¹.val v) = v := x.val.val.apply_symm_apply v
         rw [hxx, smul_smul]
       constructor
       · intro heq
         rw [Subgroup.mem_center_iff]
         intro c
-        have hcomm_c := comm_of_comm_T (b₁⁻¹ * b₂).1 (fun t ht ↦ by
-          have h1 : (Φ_map (b₁ * (b₁⁻¹ * b₂)) ⟨t, ht⟩).1 =
-              (Φ_map b₁ ⟨t, ht⟩).1 * (Φ_map (b₁⁻¹ * b₂) ⟨t, ht⟩).1 :=
+        have hcomm_c := comm_of_comm_T (b₁⁻¹ * b₂).val (fun t ht ↦ by
+          have h1 : (Φ_map (b₁ * (b₁⁻¹ * b₂)) ⟨t, ht⟩).val =
+              (Φ_map b₁ ⟨t, ht⟩).val * (Φ_map (b₁⁻¹ * b₂) ⟨t, ht⟩).val :=
             hmul_comm b₁ (b₁⁻¹ * b₂) ⟨t, ht⟩
           rw [mul_inv_cancel_left] at h1
-          have h2 : (Φ_map b₂ ⟨t, ht⟩).1 = (Φ_map b₁ ⟨t, ht⟩).1 :=
-            congrArg (fun f : T → μd ↦ (f ⟨t, ht⟩).1) heq.symm
+          have h2 : (Φ_map b₂ ⟨t, ht⟩).val = (Φ_map b₁ ⟨t, ht⟩).val :=
+            congrArg (fun f : T → μd ↦ (f ⟨t, ht⟩).val) heq.symm
           rw [h2] at h1
-          have hne0 : (Φ_map b₁ ⟨t, ht⟩).1 ≠ 0 := by
+          have hne0 : (Φ_map b₁ ⟨t, ht⟩).val ≠ 0 := by
             intro hz
-            have hpow : (Φ_map b₁ ⟨t, ht⟩).1 ^ d = 1 := (Φ_map b₁ ⟨t, ht⟩).2
+            have hpow : (Φ_map b₁ ⟨t, ht⟩).val ^ d = 1 := (Φ_map b₁ ⟨t, ht⟩).property
             rw [hz, zero_pow hd_pos.ne'] at hpow
             exact zero_ne_one hpow
-          have hone : (Φ_map (b₁⁻¹ * b₂) ⟨t, ht⟩).1 = 1 :=
+          have hone : (Φ_map (b₁⁻¹ * b₂) ⟨t, ht⟩).val = 1 :=
             mul_left_cancel₀ hne0 (h1.symm.trans (mul_one _).symm)
-          have htriv : (⁅(b₁⁻¹ * b₂).1, t.1⁆ : Γ) = 1 := by
+          have htriv : (⁅(b₁⁻¹ * b₂).val, t.val⁆ : Γ) = 1 := by
             ext v
             rw [hΦ_spec (b₁⁻¹ * b₂) ⟨t, ht⟩ v, hone, one_smul]; rfl
           exact commutatorElement_eq_one_iff_mul_comm.mp htriv) c
         exact Subtype.ext hcomm_c.symm
       · intro hmem
         ext t
-        have hcomm : (b₁⁻¹ * b₂).1 * t.1.1 = t.1.1 * (b₁⁻¹ * b₂).1 :=
-          congrArg Subtype.val (Subgroup.mem_center_iff.mp hmem t.1).symm
-        have htriv : (⁅(b₁⁻¹ * b₂).1, t.1.1⁆ : Γ) = 1 :=
+        have hcomm : (b₁⁻¹ * b₂).val * t.val.val = t.val.val * (b₁⁻¹ * b₂).val :=
+          congrArg Subtype.val (Subgroup.mem_center_iff.mp hmem t.val).symm
+        have htriv : (⁅(b₁⁻¹ * b₂).val, t.val.val⁆ : Γ) = 1 :=
           commutatorElement_eq_one_iff_mul_comm.mpr hcomm
-        have hone : (Φ_map (b₁⁻¹ * b₂) t).1 = 1 := scalar_unique fun v ↦ by
+        have hone : (Φ_map (b₁⁻¹ * b₂) t).val = 1 := scalar_unique fun v ↦ by
           rw [← hΦ_spec (b₁⁻¹ * b₂) t v, htriv]; simp
         have h1 := hmul_comm b₁ (b₁⁻¹ * b₂) t
         rw [mul_inv_cancel_left, hone, mul_one] at h1
@@ -969,47 +976,49 @@ theorem malcev_linear_solvable_exists_triangularizable :
       exact Subgroup.finiteIndex_of_finite_quotient
     -- Step 3: For g ∈ KΓ and b ∈ BΓ, ⁅g, b⁆ ∈ ZBΓ, so g ↦ (t ↦ scalar([g, t])) gives finite-index
     -- LΓ ≤ KΓ centralizing ALL of BΓ!
-    have hKΓ_comm_ZB : ∀ (g : KΓ) (b : BΓ), ⁅g.1, b.1⁆ ∈ ZBΓ := by
+    have hKΓ_comm_ZB : ∀ (g : KΓ) (b : BΓ), ⁅g.val, b.val⁆ ∈ ZBΓ := by
       intro g b
-      have hfix : conjBQ g.1 (QuotientGroup.mk b) = QuotientGroup.mk b :=
-        MulEquiv.congr_fun g.2 (QuotientGroup.mk b)
-      change QuotientGroup.mk (⟨g.1 * b.1 * g.1⁻¹, hBΓ_norm.conj_mem b.1 b.2 g.1⟩ : BΓ) =
+      have hfix : conjBQ g.val (QuotientGroup.mk b) = QuotientGroup.mk b :=
+        MulEquiv.congr_fun g.property (QuotientGroup.mk b)
+      change QuotientGroup.mk (⟨g.val * b.val * g.val⁻¹,
+        hBΓ_norm.conj_mem b.val b.property g.val⟩ : BΓ) =
         QuotientGroup.mk b at hfix
       rw [QuotientGroup.eq] at hfix
       have hinv := (Subgroup.center BΓ).inv_mem hfix
-      let x : BΓ := ⟨g.1 * b.1 * g.1⁻¹, hBΓ_norm.conj_mem b.1 b.2 g.1⟩
+      let x : BΓ := ⟨g.val * b.val * g.val⁻¹, hBΓ_norm.conj_mem b.val b.property g.val⟩
       have hx : x * b⁻¹ ∈ Subgroup.center BΓ := by
         have hconj : b * (x⁻¹ * b)⁻¹ * b⁻¹ ∈ Subgroup.center BΓ :=
           (inferInstance : (Subgroup.center BΓ).Normal).conj_mem _ hinv b
         have heq : x * b⁻¹ = b * (x⁻¹ * b)⁻¹ * b⁻¹ := by group
         rw [heq]; exact hconj
       exact ⟨x * b⁻¹, hx, rfl⟩
-    let Ψ_map : KΓ → (T → μd) := fun g t ↦ (hcomm_root g.1 t.1 (hKΓ_comm_ZB g t.1)).choose
+    let Ψ_map : KΓ → (T → μd) := fun g t ↦ (hcomm_root g.val t.val (hKΓ_comm_ZB g t.val)).choose
     have hΨ_spec : ∀ (g : KΓ) (t : T) (v : V),
-        (⁅g.1, t.1.1⁆ : Γ).1 v = (Ψ_map g t).1 • v :=
-      fun g t ↦ (hcomm_root g.1 t.1 (hKΓ_comm_ZB g t.1)).choose_spec
+        (⁅g.val, t.val.val⁆ : Γ).val v = (Ψ_map g t).val • v :=
+      fun g t ↦ (hcomm_root g.val t.val (hKΓ_comm_ZB g t.val)).choose_spec
     have hΨ_mul : ∀ (g₁ g₂ : KΓ) (t : T),
-        (Ψ_map (g₁ * g₂) t).1 = (Ψ_map g₁ t).1 * (Ψ_map g₂ t).1 := by
+        (Ψ_map (g₁ * g₂) t).val = (Ψ_map g₁ t).val * (Ψ_map g₂ t).val := by
       intro g₁ g₂ t
       refine scalar_unique fun v ↦ ?_
-      have h1 : (⁅(g₁ * g₂).1, t.1.1⁆ : Γ) =
-          g₁.1 * ⁅g₂.1, t.1.1⁆ * g₁.1⁻¹ * ⁅g₁.1, t.1.1⁆ :=
-        commutatorElement_mul_left_eq_conj_mul g₁.1 g₂.1 t.1.1
-      have h2 : (⁅(g₁ * g₂).1, t.1.1⁆ : Γ).1 v =
-          g₁.1.1 ((⁅g₂.1, t.1.1⁆ : Γ).1 (g₁.1⁻¹.1 ((⁅g₁.1, t.1.1⁆ : Γ).1 v))) := by
+      have h1 : (⁅(g₁ * g₂).val, t.val.val⁆ : Γ) =
+          g₁.val * ⁅g₂.val, t.val.val⁆ * g₁.val⁻¹ * ⁅g₁.val, t.val.val⁆ :=
+        commutatorElement_mul_left_eq_conj_mul g₁.val g₂.val t.val.val
+      have h2 : (⁅(g₁ * g₂).val, t.val.val⁆ : Γ).val v =
+          g₁.val.val ((⁅g₂.val, t.val.val⁆ : Γ).val (g₁.val⁻¹.val ((⁅g₁.val,
+            t.val.val⁆ : Γ).val v))) := by
         rw [h1]; rfl
       rw [← hΨ_spec (g₁ * g₂) t v, h2, hΨ_spec g₁ t v, map_smul, map_smul, map_smul, hΨ_spec g₂ t,
         map_smul]
-      have hgg : g₁.1.1 (g₁.1⁻¹.1 v) = v := g₁.1.1.apply_symm_apply v
+      have hgg : g₁.val.val (g₁.val⁻¹.val v) = v := g₁.val.val.apply_symm_apply v
       rw [hgg, smul_smul]
     let L_in_K : Subgroup KΓ :=
-      { carrier := {g : KΓ | ∀ t : T, (Ψ_map g t).1 = 1}
+      { carrier := {g : KΓ | ∀ t : T, (Ψ_map g t).val = 1}
         one_mem' := fun t ↦ scalar_unique fun v ↦ by rw [← hΨ_spec 1 t v]; simp
         mul_mem' := fun {a b} ha hb t ↦ by rw [hΨ_mul, ha t, hb t, mul_one]
         inv_mem' := fun {a} ha t ↦ by
           have h1 := hΨ_mul a a⁻¹ t
           rw [mul_inv_cancel, ha t, one_mul] at h1
-          have h2 : (Ψ_map 1 t).1 = 1 := scalar_unique fun v ↦ by rw [← hΨ_spec 1 t v]; simp
+          have h2 : (Ψ_map 1 t).val = 1 := scalar_unique fun v ↦ by rw [← hΨ_spec 1 t v]; simp
           exact h1.symm.trans h2 }
     have hL_in_K_fi : L_in_K.FiniteIndex := by
       let ψL : KΓ ⧸ L_in_K → (T → μd) :=
@@ -1027,12 +1036,12 @@ theorem malcev_linear_solvable_exists_triangularizable :
         intro t
         have h1 := hΨ_mul g₁ (g₁⁻¹ * g₂) t
         rw [mul_inv_cancel_left] at h1
-        have h2 : (Ψ_map g₂ t).1 = (Ψ_map g₁ t).1 :=
-          congrArg (fun f : T → μd ↦ (f t).1) h.symm
+        have h2 : (Ψ_map g₂ t).val = (Ψ_map g₁ t).val :=
+          congrArg (fun f : T → μd ↦ (f t).val) h.symm
         rw [h2] at h1
-        have hne0 : (Ψ_map g₁ t).1 ≠ 0 := by
+        have hne0 : (Ψ_map g₁ t).val ≠ 0 := by
           intro hz
-          have hpow : (Ψ_map g₁ t).1 ^ d = 1 := (Ψ_map g₁ t).2
+          have hpow : (Ψ_map g₁ t).val ^ d = 1 := (Ψ_map g₁ t).property
           rw [hz, zero_pow hd_pos.ne'] at hpow
           exact zero_ne_one hpow
         exact mul_left_cancel₀ hne0 (h1.symm.trans (mul_one _).symm)
@@ -1040,7 +1049,7 @@ theorem malcev_linear_solvable_exists_triangularizable :
       exact Subgroup.finiteIndex_of_finite_quotient
     let LΓ : Subgroup Γ := L_in_K.map KΓ.subtype
     have hLΓ_fi : LΓ.FiniteIndex := by
-      have hLle : LΓ ≤ KΓ := by rintro _ ⟨x, _, rfl⟩; exact x.2
+      have hLle : LΓ ≤ KΓ := by rintro _ ⟨x, _, rfl⟩; exact x.property
       have hrel : LΓ.relIndex KΓ ≠ 0 := by
         change (LΓ.subgroupOf KΓ).index ≠ 0
         have heq : LΓ.subgroupOf KΓ = L_in_K := by
@@ -1057,7 +1066,7 @@ theorem malcev_linear_solvable_exists_triangularizable :
         exact mul_ne_zero hrel Subgroup.index_ne_zero
       exact ⟨hidx⟩
     let L : Subgroup (V ≃ₗ[ℂ] V) := LΓ.map Γ.subtype
-    have hLle : L ≤ Γ := by rintro _ ⟨x, _, rfl⟩; exact x.2
+    have hLle : L ≤ Γ := by rintro _ ⟨x, _, rfl⟩; exact x.property
     have hLsub : L.subgroupOf Γ = LΓ := by
       ext ⟨g, hg⟩
       simp only [Subgroup.mem_subgroupOf, L, Subgroup.mem_map, Subgroup.coe_subtype]
@@ -1067,10 +1076,10 @@ theorem malcev_linear_solvable_exists_triangularizable :
         exact hxeq ▸ hx
       · intro h; exact ⟨⟨g, hg⟩, h, rfl⟩
     -- L commutes with every b ∈ BΓ!
-    have hL_comm_B : ∀ g ∈ L, ∀ b : BΓ, g * b.1.1 = b.1.1 * g := by
+    have hL_comm_B : ∀ g ∈ L, ∀ b : BΓ, g * b.val.val = b.val.val * g := by
       rintro _ ⟨_, ⟨g, hgL, rfl⟩, rfl⟩ b
-      have hcomm := comm_of_comm_T g.1 (fun t ht ↦ by
-        have htriv : (⁅g.1, t.1⁆ : Γ) = 1 := by
+      have hcomm := comm_of_comm_T g.val (fun t ht ↦ by
+        have htriv : (⁅g.val, t.val⁆ : Γ) = 1 := by
           ext v; rw [hΨ_spec g ⟨t, ht⟩ v, hgL ⟨t, ht⟩, one_smul]; rfl
         exact commutatorElement_eq_one_iff_mul_comm.mp htriv) b
       exact congrArg Subtype.val hcomm
@@ -1082,8 +1091,8 @@ theorem malcev_linear_solvable_exists_triangularizable :
       have hLirr : ∀ W : Submodule ℂ V, (∀ g ∈ L, ∀ v ∈ W, g v ∈ W) → W = ⊥ ∨ W = ⊤ := by
         intro W hW
         by_contra h; push Not at h; exact hLred ⟨W, h.1, h.2, hW⟩
-      have hB_sc : ∀ b : BΓ, ∃ c : ℂ, ∀ v : V, b.1.1 v = c • v := fun b ↦
-        exists_scalar_of_commute_irreducible L hLirr b.1.1.toLinearMap fun g hg v ↦
+      have hB_sc : ∀ b : BΓ, ∃ c : ℂ, ∀ v : V, b.val.val v = c • v := fun b ↦
+        exists_scalar_of_commute_irreducible L hLirr b.val.val.toLinearMap fun g hg v ↦
           LinearEquiv.congr_fun (hL_comm_B g hg b) v
       have hA_bot : AΓ = ⊥ := by
         have hk_eq : k - 1 + 1 = k := by omega
@@ -1094,7 +1103,7 @@ theorem malcev_linear_solvable_exists_triangularizable :
         obtain ⟨cy, hcy⟩ := hB_sc ⟨y, hy⟩
         rw [Subgroup.mem_bot, commutatorElement_eq_one_iff_mul_comm]
         ext v
-        change x.1 (y.1 v) = y.1 (x.1 v)
+        change x.val (y.val v) = y.val (x.val v)
         rw [hcx, hcy, hcx, hcy, smul_smul, smul_smul, mul_comm]
       exact hk_ne hA_bot
 

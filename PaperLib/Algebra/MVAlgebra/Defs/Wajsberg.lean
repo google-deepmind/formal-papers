@@ -21,6 +21,11 @@ bijection `MVHom.equivWajsbergHom`, and exhibits a nontrivial witness on `Bool`.
 - `WajsbergHom`, `MVHom.equivWajsbergHom`: bundled Wajsberg homomorphisms and canonical bijection
   with `MVHom`.
 - `WajsbergAlgebra.exists_nontrivial`: nontrivial non-vacuity witness on `Bool`.
+
+## References
+
+* Lavinia Corina Ciungu, *Quantum-Wajsberg algebras*, arXiv:2303.16481 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section

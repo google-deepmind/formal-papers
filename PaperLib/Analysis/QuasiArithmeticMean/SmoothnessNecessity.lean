@@ -10,7 +10,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
-import TauCeti.Analysis.Convex.Midpoint
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.Convex.Midpoint.Continuity
 
 /-!
 # Smoothness Necessity for Concave Midpoint Compositions
@@ -51,6 +52,11 @@ On an open convex set `I ⊆ ℝ`:
   `Real.avg_mem_of_ordConnected`, `Real.midpointInvComp_extendFromSubtype_apply_mem`,
   `Real.concaveOn_midpointInvComp_extendFromSubtype_iff`,
   `Real.concaveOn_pi_fin_two_midpoint_extendFromSubtype_iff`.
+
+## References
+
+* Zsolt Páles, Paweł Pasteczka, *Hölder- and Minkowski-type inequalities for generalized
+  quasi-arithmetic means*, arXiv:2511.05411 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Metric Set Topology
@@ -836,7 +842,7 @@ private lemma exists_tendsto_steklovAvg_everywhere {I : Set ℝ} {F : ℝ → �
       calc dist (steklovAvg ρ d z) (steklovAvg ρ d w)
           ≤ K_lip * dist z w := hlip.dist_le_mul z ⟨by linarith, by linarith⟩
               w ⟨by linarith [hw_mem.1], by linarith [hw_mem.2]⟩
-        _ ≤ K_lip * η := mul_le_mul_of_nonneg_left hzw_dist.le K_lip.2
+        _ ≤ K_lip * η := mul_le_mul_of_nonneg_left hzw_dist.le K_lip.val_nonneg
         _ < ((K_lip : ℝ) + 1) * η := by nlinarith
         _ ≤ ((K_lip : ℝ) + 1) * (ε / (4 * ((K_lip : ℝ) + 1))) :=
             mul_le_mul_of_nonneg_left (min_le_right _ _) hK1_pos.le
@@ -1065,11 +1071,11 @@ theorem extendFromSubtype_apply_mem {I : Set ℝ} (f : I → ℝ) {x : ℝ} (hx 
     extendFromSubtype f '' I = Set.range f := by
   ext y; simp only [mem_image, mem_range]
   exact ⟨fun ⟨x, hx, h⟩ ↦ ⟨⟨x, hx⟩, (extendFromSubtype_apply_mem f hx).symm.trans h⟩,
-    fun ⟨x, h⟩ ↦ ⟨x.1, x.2, (extendFromSubtype_coe f x).trans h⟩⟩
+    fun ⟨x, h⟩ ↦ ⟨x.val, x.property, (extendFromSubtype_coe f x).trans h⟩⟩
 
 @[simp, grind =] theorem strictMonoOn_extendFromSubtype_iff {I : Set ℝ} {f : I → ℝ} :
     StrictMonoOn (extendFromSubtype f) I ↔ StrictMono f :=
-  ⟨fun h a b hab ↦ by simpa only [extendFromSubtype_coe] using h a.2 b.2 hab,
+  ⟨fun h a b hab ↦ by simpa only [extendFromSubtype_coe] using h a.property b.property hab,
    fun h a ha b hb hab ↦ by
      simpa only [extendFromSubtype_apply_mem f ha, extendFromSubtype_apply_mem f hb] using
        h (show (⟨a, ha⟩ : I) < ⟨b, hb⟩ from hab)⟩
@@ -1108,7 +1114,7 @@ theorem invFunOn_extendFromSubtype_eq_coe_invFun {I : Set ℝ} [Nonempty I] {f :
     Function.invFunOn (extendFromSubtype f) I u = ((Function.invFun f u : I) : ℝ) := by
   obtain ⟨x, rfl⟩ := hu
   have hmono : StrictMonoOn (extendFromSubtype f) I := strictMonoOn_extendFromSubtype_iff.mpr hf
-  rw [← extendFromSubtype_coe f x, hmono.injOn.leftInvOn_invFunOn x.2, extendFromSubtype_coe,
+  rw [← extendFromSubtype_coe f x, hmono.injOn.leftInvOn_invFunOn x.property, extendFromSubtype_coe,
     Function.leftInverse_invFun hf.injective x]
 
 /-- On `Set.range f`, `Function.invFunOn (extendFromSubtype f) I` agrees with `(genInv f · : ℝ)`
@@ -1118,7 +1124,7 @@ theorem invFunOn_extendFromSubtype_eq_coe_genInv {I : Set ℝ} [Nonempty I] [I.O
     Function.invFunOn (extendFromSubtype f) I u = (genInv f u : ℝ) := by
   obtain ⟨x, rfl⟩ := hu
   have hmono : StrictMonoOn (extendFromSubtype f) I := strictMonoOn_extendFromSubtype_iff.mpr hf
-  rw [← extendFromSubtype_coe f x, hmono.injOn.leftInvOn_invFunOn x.2, extendFromSubtype_coe,
+  rw [← extendFromSubtype_coe f x, hmono.injOn.leftInvOn_invFunOn x.property, extendFromSubtype_coe,
     genInv_apply hf x]
 
 /-- Midpoint of two elements of an order-connected set `I ⊆ ℝ` belongs to `I`. -/
@@ -1132,12 +1138,12 @@ theorem midpointInvComp_extendFromSubtype_apply_mem {I : Set ℝ} [Nonempty I] [
     {f : I → ℝ} (hf : StrictMono f) {u v : ℝ} (hu : u ∈ Set.range f) (hv : v ∈ Set.range f) :
     midpointInvComp (extendFromSubtype f) I (u, v) =
       f ⟨(((Function.invFun f u : I) : ℝ) + ((Function.invFun f v : I) : ℝ)) / 2,
-        avg_mem_of_ordConnected (Function.invFun f u).2 (Function.invFun f v).2⟩ := by
+        avg_mem_of_ordConnected (Function.invFun f u).property (Function.invFun f v).property⟩ := by
   obtain ⟨xu, rfl⟩ := hu; obtain ⟨xv, rfl⟩ := hv
   have hmono : StrictMonoOn (extendFromSubtype f) I := strictMonoOn_extendFromSubtype_iff.mpr hf
-  have hmem : ((xu : ℝ) + (xv : ℝ)) / 2 ∈ I := avg_mem_of_ordConnected xu.2 xv.2
+  have hmem : ((xu : ℝ) + (xv : ℝ)) / 2 ∈ I := avg_mem_of_ordConnected xu.property xv.property
   rw [← extendFromSubtype_coe f xu, ← extendFromSubtype_coe f xv,
-    midpointInvComp_apply_image hmono xu.2 xv.2, extendFromSubtype_apply_mem f hmem]
+    midpointInvComp_apply_image hmono xu.property xv.property, extendFromSubtype_apply_mem f hmem]
   congr 1; ext
   simp [extendFromSubtype_coe, Function.leftInverse_invFun hf.injective xu,
     Function.leftInverse_invFun hf.injective xv]

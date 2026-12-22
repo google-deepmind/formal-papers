@@ -77,6 +77,8 @@ coordinate spaces $\mathbb{R}^\iota$ and its Bregman projection onto open positi
   J. Optim. Theory Appl. 34 (1981), 321–353, `doi:10.1007/bf00934676`.
 - H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer (2017), `doi:10.1007/978-3-319-48311-5`.
+* Martin Corless, Anthony Quinn, Sarah Boufelja, Robert Shorten, *Algorithms for constrained
+  optimal transport*, arXiv:2404.00003 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -635,7 +637,7 @@ private lemma mem_range_transpose_mulVecLin_iff {A : Matrix μ ι ℝ} {w : ι �
       dotProductEquiv ℝ ι w ∈
         Submodule.map (dotProductEquiv ℝ ι : (ι → ℝ) →ₗ[ℝ] Module.Dual ℝ (ι → ℝ))
           (LinearMap.range Aᵀ.mulVecLin) := by
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe, EmbeddingLike.apply_eq_iff_eq,
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, EmbeddingLike.apply_eq_iff_eq,
       exists_eq_right]
   rw [hmem, hmap, LinearMap.range_dualMap_eq_dualAnnihilator_ker, Submodule.mem_dualAnnihilator]
   refine forall_congr' fun v ↦ ?_

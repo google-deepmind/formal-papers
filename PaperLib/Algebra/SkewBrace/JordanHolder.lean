@@ -47,6 +47,11 @@ Jordan–Hölder theorem for chief series of skew left braces.
   `SkewLeftBrace.Ideal.exists_nontrivial_chiefStep_isSFactor_not_isCFactor`:
   domain-authentic `[Nontrivial]` witnesses on $\mathbb{Z}/6\mathbb{Z}$ and
   $\mathbb{Z}/3\mathbb{Z} \rtimes \mathbb{Z}/2\mathbb{Z}$.
+
+## References
+
+* L. Gong, M. Damele, V. Pérez-Calabuig, A. Rodríguez-DurÃ, *On $π$-nilpotencies of finite skew
+  braces*, arXiv:2610.37042 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -266,14 +271,14 @@ noncomputable def factorQuotientEquivMapQuotient (I J : Ideal A) :
     SkewLeftBraceEquiv (I ⧸ (J.comap I.subtype).toAddSubgroup)
       (I.map (Ideal.Quotient.mk_surjective J)) :=
   quotientEquivOfKerSurj (J.comap I.subtype)
-    { toFun := fun x ↦ ⟨Ideal.Quotient.mk J x.1, ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨Ideal.Quotient.mk J x.val, ⟨x.val, x.property, rfl⟩⟩
       map_zero' := Subtype.ext (Ideal.Quotient.mk J).map_zero
-      map_add' := fun x y ↦ Subtype.ext ((Ideal.Quotient.mk J).map_add x.1 y.1)
+      map_add' := fun x y ↦ Subtype.ext ((Ideal.Quotient.mk J).map_add x.val y.val)
       map_one' := Subtype.ext (Ideal.Quotient.mk J).map_one
-      map_mul' := fun x y ↦ Subtype.ext ((Ideal.Quotient.mk J).map_mul x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext ((Ideal.Quotient.mk J).map_mul x.val y.val) }
     (fun x ↦ by
       rw [Subtype.ext_iff]
-      change Ideal.Quotient.mk J x.1 = 0 ↔ x.1 ∈ J
+      change Ideal.Quotient.mk J x.val = 0 ↔ x.val ∈ J
       exact Ideal.Quotient.mk_eq_zero_iff J)
     (fun ⟨_, u, hu, hEq⟩ ↦ ⟨⟨u, hu⟩, Subtype.ext hEq⟩)
 
@@ -282,7 +287,7 @@ noncomputable def factorQuotientEquivMapQuotient (I J : Ideal A) :
 theorem factorQuotientEquivMapQuotient_mk (I J : Ideal A) (x : I) :
     (factorQuotientEquivMapQuotient I J (Ideal.Quotient.mk (J.comap I.subtype) x) :
         A ⧸ J.toAddSubgroup) =
-      Ideal.Quotient.mk J x.1 :=
+      Ideal.Quotient.mk J x.val :=
   rfl
 
 /-- On a finite skew left brace $A$, the ideal lattice `Ideal A` is finite. -/
@@ -452,7 +457,7 @@ private lemma comap_sup_left_eq_comap {V U I : Ideal A} (hVU : V ≤ U) (hinf : 
   ext x
   simp only [mem_comap, subtype_apply]
   refine ⟨fun hx ↦ ?_, fun hx ↦ (le_sup_left : V ≤ V ⊔ I) hx⟩
-  have hx' : x.1 ∈ U ⊓ (V ⊔ I) := ⟨x.2, hx⟩
+  have hx' : x.val ∈ U ⊓ (V ⊔ I) := ⟨x.property, hx⟩
   have hmod : U ⊓ (V ⊔ I) = V ⊔ (U ⊓ I) := by
     rw [inf_comm, sup_inf_assoc_of_le I hVU, inf_comm]
   rw [hmod, hinf, sup_of_le_left inf_le_left] at hx'
@@ -480,13 +485,13 @@ theorem sup_equiv {V U : Ideal A} (hVU : IsChiefStep V U) {I : Ideal A}
   refine ⟨e1.trans ?_⟩
   refine quotientEquivOfKerSurj ((V ⊔ I : Ideal A).comap (U ⊔ (V ⊔ I) : Ideal A).subtype)
     ((Ideal.Quotient.mk ((V ⊔ I : Ideal A).comap (U ⊔ I : Ideal A).subtype)).comp
-      { toFun := fun x ↦ ⟨x.1, hsup_eq ▸ x.2⟩
+      { toFun := fun x ↦ ⟨x.val, hsup_eq ▸ x.property⟩
         map_zero' := rfl
         map_add' := fun _ _ ↦ rfl
         map_one' := rfl
         map_mul' := fun _ _ ↦ rfl })
     (fun x ↦ Ideal.Quotient.mk_eq_zero_iff _)
-    (fun q ↦ Quotient.inductionOn' q fun x ↦ ⟨⟨x.1, hsup_eq.symm ▸ x.2⟩, rfl⟩)
+    (fun q ↦ Quotient.inductionOn q fun x ↦ ⟨⟨x.val, hsup_eq.symm ▸ x.property⟩, rfl⟩)
 
 /-- **Butterfly Branch 1 (centralizer invariance)**: if $V \lessdot U$ is a chief step and
 $U \sqcup I \ne V \sqcup I$, then $C_A((U \sqcup I) / (V \sqcup I)) = C_A(U / V)$. -/
@@ -623,7 +628,7 @@ theorem inf_equiv {V U : Ideal A} (hVU : IsChiefStep V U) {I : Ideal A}
       V.comap (U ⊓ I : Ideal A).subtype := by
     ext x
     simp only [mem_comap, subtype_apply, mem_inf]
-    exact ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, x.2.2⟩⟩
+    exact ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, x.property.2⟩⟩
   rw [hcomap_eq]
   let e1 : SkewLeftBraceEquiv
       ((U ⊓ I : Ideal A) ⧸ (V.comap (U ⊓ I : Ideal A).subtype).toAddSubgroup)
@@ -633,13 +638,13 @@ theorem inf_equiv {V U : Ideal A} (hVU : IsChiefStep V U) {I : Ideal A}
   refine ⟨e1.trans ?_⟩
   refine quotientEquivOfKerSurj (V.comap ((U ⊓ I) ⊔ V : Ideal A).subtype)
     ((Ideal.Quotient.mk (V.comap U.subtype)).comp
-      { toFun := fun x ↦ ⟨x.1, hV_sup_UI.le x.2⟩
+      { toFun := fun x ↦ ⟨x.val, hV_sup_UI.le x.property⟩
         map_zero' := rfl
         map_add' := fun _ _ ↦ rfl
         map_one' := rfl
         map_mul' := fun _ _ ↦ rfl })
     (fun x ↦ Ideal.Quotient.mk_eq_zero_iff _)
-    (fun q ↦ Quotient.inductionOn' q fun x ↦ ⟨⟨x.1, hV_sup_UI.ge x.2⟩, rfl⟩)
+    (fun q ↦ Quotient.inductionOn q fun x ↦ ⟨⟨x.val, hV_sup_UI.ge x.property⟩, rfl⟩)
 
 /-- **Butterfly Branch 2 (centralizer invariance)**: if $V \lessdot U$ is a chief step and
 $U \sqcap I \ne V \sqcap I$, then $C_A((U \sqcap I) / (V \sqcap I)) = C_A(U / V)$. -/
@@ -841,11 +846,11 @@ private def splitPerm {n a : ℕ} (ha : a ≤ n)
 
 private lemma splitPerm_lt {n a : ℕ} (ha : a ≤ n)
     (σ_lo : Fin a ≃ Fin a) (σ_hi : Fin (n - a) ≃ Fin (n - a))
-    (l : Fin n) (hl : l.1 < a) :
-    (splitPerm ha σ_lo σ_hi l).1 = (σ_lo ⟨l.1, hl⟩).1 := by
+    (l : Fin n) (hl : l.val < a) :
+    (splitPerm ha σ_lo σ_hi l).val = (σ_lo ⟨l.val, hl⟩).val := by
   dsimp [splitPerm]
   have h1 : finSumFinEquiv.symm (finCongr (Nat.add_sub_of_le ha).symm l) =
-      Sum.inl ⟨l.1, hl⟩ := by
+      Sum.inl ⟨l.val, hl⟩ := by
     apply finSumFinEquiv.injective
     simp only [Equiv.apply_symm_apply, finSumFinEquiv_apply_left]
     ext
@@ -855,11 +860,11 @@ private lemma splitPerm_lt {n a : ℕ} (ha : a ≤ n)
 
 private lemma splitPerm_ge {n a : ℕ} (ha : a ≤ n)
     (σ_lo : Fin a ≃ Fin a) (σ_hi : Fin (n - a) ≃ Fin (n - a))
-    (l : Fin n) (hl : ¬ l.1 < a) :
-    (splitPerm ha σ_lo σ_hi l).1 = a + (σ_hi ⟨l.1 - a, by omega⟩).1 := by
+    (l : Fin n) (hl : ¬ l.val < a) :
+    (splitPerm ha σ_lo σ_hi l).val = a + (σ_hi ⟨l.val - a, by omega⟩).val := by
   dsimp [splitPerm]
   have h1 : finSumFinEquiv.symm (finCongr (Nat.add_sub_of_le ha).symm l) =
-      Sum.inr ⟨l.1 - a, by omega⟩ := by
+      Sum.inr ⟨l.val - a, by omega⟩ := by
     apply finSumFinEquiv.injective
     simp only [Equiv.apply_symm_apply, finSumFinEquiv_apply_right]
     ext
@@ -879,9 +884,9 @@ theorem jordanHolder_chiefSeries_mem (S : Ideal A)
     (hℐ : IsChiefSeries ℐ) (h𝒥 : IsChiefSeries 𝒥)
     (j : Fin (ℐ.length + 1)) (i : Fin (𝒥.length + 1))
     (hj : ℐ j = S) (hi : 𝒥 i = S) :
-    i.1 = j.1 ∧ ℐ.length = 𝒥.length ∧
+    i.val = j.val ∧ ℐ.length = 𝒥.length ∧
       ∃ (hlen : ℐ.length = 𝒥.length) (σ : Equiv.Perm (Fin ℐ.length)),
-        (∀ l : Fin ℐ.length, l.1 < j.1 ↔ (σ l).1 < j.1) ∧
+        (∀ l : Fin ℐ.length, l.val < j.val ↔ (σ l).val < j.val) ∧
         ∀ l : Fin ℐ.length,
           let Iₗ := ℐ l.succ
           let Iₗ' := ℐ l.castSucc
@@ -901,52 +906,52 @@ theorem jordanHolder_chiefSeries_mem (S : Ideal A)
   have hlast_hi : (ℐ.drop j).last = (𝒥.drop i).last := by simp [hℐ.2, h𝒥.2]
   obtain ⟨hlen_hi, σ_hi, hσ_hi⟩ :=
     jordanHolder_interval (ℐ.drop j) (𝒥.drop i) hhead_hi hlast_hi
-  have htake_I : (ℐ.take j).length = j.1 := RelSeries.take_length ℐ j
-  have htake_J : (𝒥.take i).length = i.1 := RelSeries.take_length 𝒥 i
-  have hdrop_I : (ℐ.drop j).length = ℐ.length - j.1 := RelSeries.drop_length ℐ j
-  have hdrop_J : (𝒥.drop i).length = 𝒥.length - i.1 := RelSeries.drop_length 𝒥 i
-  have hij : i.1 = j.1 := by rw [← htake_I, ← htake_J, hlen_lo]
-  have hlen_hi' : ℐ.length - j.1 = 𝒥.length - i.1 := by rw [← hdrop_I, ← hdrop_J, hlen_hi]
-  have hjle : j.1 ≤ ℐ.length := Nat.le_of_lt_succ j.2
-  have hile : i.1 ≤ 𝒥.length := Nat.le_of_lt_succ i.2
+  have htake_I : (ℐ.take j).length = j.val := RelSeries.take_length ℐ j
+  have htake_J : (𝒥.take i).length = i.val := RelSeries.take_length 𝒥 i
+  have hdrop_I : (ℐ.drop j).length = ℐ.length - j.val := RelSeries.drop_length ℐ j
+  have hdrop_J : (𝒥.drop i).length = 𝒥.length - i.val := RelSeries.drop_length 𝒥 i
+  have hij : i.val = j.val := by rw [← htake_I, ← htake_J, hlen_lo]
+  have hlen_hi' : ℐ.length - j.val = 𝒥.length - i.val := by rw [← hdrop_I, ← hdrop_J, hlen_hi]
+  have hjle : j.val ≤ ℐ.length := Nat.le_of_lt_succ j.isLt
+  have hile : i.val ≤ 𝒥.length := Nat.le_of_lt_succ i.isLt
   have hlen : ℐ.length = 𝒥.length := by omega
-  let σ_lo' : Fin j.1 ≃ Fin j.1 :=
+  let σ_lo' : Fin j.val ≃ Fin j.val :=
     (finCongr htake_I.symm).trans (σ_lo.trans (finCongr (htake_J.trans hij)))
-  let σ_hi' : Fin (ℐ.length - j.1) ≃ Fin (ℐ.length - j.1) :=
+  let σ_hi' : Fin (ℐ.length - j.val) ≃ Fin (ℐ.length - j.val) :=
     (finCongr hdrop_I.symm).trans (σ_hi.trans (finCongr (hdrop_J.trans hlen_hi'.symm)))
   let σ : Equiv.Perm (Fin ℐ.length) := splitPerm hjle σ_lo' σ_hi'
   refine ⟨hij, hlen, hlen, σ, fun l ↦ ?_, fun l ↦ ?_⟩
-  · by_cases hl : l.1 < j.1
-    · have hval : (σ l).1 = (σ_lo' ⟨l.1, hl⟩).1 := splitPerm_lt hjle σ_lo' σ_hi' l hl
-      exact ⟨fun _ ↦ hval ▸ (σ_lo' ⟨l.1, hl⟩).2, fun _ ↦ hl⟩
-    · have hval : (σ l).1 = j.1 + (σ_hi' ⟨l.1 - j.1, by omega⟩).1 :=
+  · by_cases hl : l.val < j.val
+    · have hval : (σ l).val = (σ_lo' ⟨l.val, hl⟩).val := splitPerm_lt hjle σ_lo' σ_hi' l hl
+      exact ⟨fun _ ↦ hval ▸ (σ_lo' ⟨l.val, hl⟩).isLt, fun _ ↦ hl⟩
+    · have hval : (σ l).val = j.val + (σ_hi' ⟨l.val - j.val, by omega⟩).val :=
         splitPerm_ge hjle σ_lo' σ_hi' l hl
       exact ⟨fun h ↦ (hl h).elim, fun h ↦ by omega⟩
-  · by_cases hl : l.1 < j.1
-    · have hval : (σ l).1 = (σ_lo ⟨l.1, by rw [htake_I]; exact hl⟩).1 := by
+  · by_cases hl : l.val < j.val
+    · have hval : (σ l).val = (σ_lo ⟨l.val, by rw [htake_I]; exact hl⟩).val := by
         rw [splitPerm_lt hjle σ_lo' σ_hi' l hl]
         rfl
-      have hrel := hσ_lo ⟨l.1, by rw [htake_I]; exact hl⟩
+      have hrel := hσ_lo ⟨l.val, by rw [htake_I]; exact hl⟩
       have hI1 :
-          (ℐ.take j) (⟨l.1, by rw [htake_I]; exact hl⟩ : Fin (ℐ.take j).length).succ =
+          (ℐ.take j) (⟨l.val, by rw [htake_I]; exact hl⟩ : Fin (ℐ.take j).length).succ =
             ℐ l.succ := by
-        change ℐ ⟨l.1 + 1, _⟩ = ℐ l.succ
+        change ℐ ⟨l.val + 1, _⟩ = ℐ l.succ
         congr 1
       have hI0 :
-          (ℐ.take j) (⟨l.1, by rw [htake_I]; exact hl⟩ : Fin (ℐ.take j).length).castSucc =
+          (ℐ.take j) (⟨l.val, by rw [htake_I]; exact hl⟩ : Fin (ℐ.take j).length).castSucc =
             ℐ l.castSucc := by
-        change ℐ ⟨l.1, _⟩ = ℐ l.castSucc
+        change ℐ ⟨l.val, _⟩ = ℐ l.castSucc
         congr 1
-      have hJ1 : (𝒥.take i) (σ_lo ⟨l.1, by rw [htake_I]; exact hl⟩).succ =
+      have hJ1 : (𝒥.take i) (σ_lo ⟨l.val, by rw [htake_I]; exact hl⟩).succ =
           𝒥 ((σ l).cast hlen).succ := by
-        change 𝒥 ⟨(σ_lo ⟨l.1, by rw [htake_I]; exact hl⟩).1 + 1, _⟩ =
+        change 𝒥 ⟨(σ_lo ⟨l.val, by rw [htake_I]; exact hl⟩).val + 1, _⟩ =
           𝒥 ((σ l).cast hlen).succ
         congr 1
         ext
         simp [hval]
-      have hJ0 : (𝒥.take i) (σ_lo ⟨l.1, by rw [htake_I]; exact hl⟩).castSucc =
+      have hJ0 : (𝒥.take i) (σ_lo ⟨l.val, by rw [htake_I]; exact hl⟩).castSucc =
           𝒥 ((σ l).cast hlen).castSucc := by
-        change 𝒥 ⟨(σ_lo ⟨l.1, by rw [htake_I]; exact hl⟩).1, _⟩ =
+        change 𝒥 ⟨(σ_lo ⟨l.val, by rw [htake_I]; exact hl⟩).val, _⟩ =
           𝒥 ((σ l).cast hlen).castSucc
         congr 1
         ext
@@ -954,38 +959,38 @@ theorem jordanHolder_chiefSeries_mem (S : Ideal A)
       dsimp only at hrel ⊢
       rw [hI1, hI0, hJ1, hJ0] at hrel
       exact hrel
-    · have hval : (σ l).1 = j.1 + (σ_hi ⟨l.1 - j.1, by rw [hdrop_I]; omega⟩).1 := by
+    · have hval : (σ l).val = j.val + (σ_hi ⟨l.val - j.val, by rw [hdrop_I]; omega⟩).val := by
         rw [splitPerm_ge hjle σ_lo' σ_hi' l hl]
         rfl
-      have hrel := hσ_hi ⟨l.1 - j.1, by rw [hdrop_I]; omega⟩
+      have hrel := hσ_hi ⟨l.val - j.val, by rw [hdrop_I]; omega⟩
       have hI1 :
-          (ℐ.drop j) (⟨l.1 - j.1, by rw [hdrop_I]; omega⟩ : Fin (ℐ.drop j).length).succ =
+          (ℐ.drop j) (⟨l.val - j.val, by rw [hdrop_I]; omega⟩ : Fin (ℐ.drop j).length).succ =
             ℐ l.succ := by
-        change ℐ ⟨l.1 - j.1 + 1 + j.1, _⟩ = ℐ l.succ
+        change ℐ ⟨l.val - j.val + 1 + j.val, _⟩ = ℐ l.succ
         congr 1
         ext
         dsimp
         omega
       have hI0 :
           (ℐ.drop j)
-              (⟨l.1 - j.1, by rw [hdrop_I]; omega⟩ : Fin (ℐ.drop j).length).castSucc =
+              (⟨l.val - j.val, by rw [hdrop_I]; omega⟩ : Fin (ℐ.drop j).length).castSucc =
             ℐ l.castSucc := by
-        change ℐ ⟨l.1 - j.1 + j.1, _⟩ = ℐ l.castSucc
+        change ℐ ⟨l.val - j.val + j.val, _⟩ = ℐ l.castSucc
         congr 1
         ext
         dsimp
         omega
-      have hJ1 : (𝒥.drop i) (σ_hi ⟨l.1 - j.1, by rw [hdrop_I]; omega⟩).succ =
+      have hJ1 : (𝒥.drop i) (σ_hi ⟨l.val - j.val, by rw [hdrop_I]; omega⟩).succ =
           𝒥 ((σ l).cast hlen).succ := by
-        change 𝒥 ⟨(σ_hi ⟨l.1 - j.1, by rw [hdrop_I]; omega⟩).1 + 1 + i.1, _⟩ =
+        change 𝒥 ⟨(σ_hi ⟨l.val - j.val, by rw [hdrop_I]; omega⟩).val + 1 + i.val, _⟩ =
           𝒥 ((σ l).cast hlen).succ
         congr 1
         ext
         dsimp
         omega
-      have hJ0 : (𝒥.drop i) (σ_hi ⟨l.1 - j.1, by rw [hdrop_I]; omega⟩).castSucc =
+      have hJ0 : (𝒥.drop i) (σ_hi ⟨l.val - j.val, by rw [hdrop_I]; omega⟩).castSucc =
           𝒥 ((σ l).cast hlen).castSucc := by
-        change 𝒥 ⟨(σ_hi ⟨l.1 - j.1, by rw [hdrop_I]; omega⟩).1 + i.1, _⟩ =
+        change 𝒥 ⟨(σ_hi ⟨l.val - j.val, by rw [hdrop_I]; omega⟩).val + i.val, _⟩ =
           𝒥 ((σ l).cast hlen).castSucc
         congr 1
         ext
@@ -1050,7 +1055,7 @@ theorem exists_nontrivial_chiefSeries_length_two_zmod6 :
     ∃ (A : Type) (_ : SkewLeftBrace A) (S : Ideal A)
       (ℐ : CompositionSeries (Ideal A)) (j : Fin (ℐ.length + 1)),
       Nontrivial A ∧ S ≠ ⊥ ∧ S ≠ ⊤ ∧ IsChiefSeries ℐ ∧ ℐ j = S ∧
-        ℐ.length = 2 ∧ j.1 = 1 ∧
+        ℐ.length = 2 ∧ j.val = 1 ∧
         (∀ l : Fin ℐ.length, IsCFactor (ℐ l.succ) (ℐ l.castSucc)) := by
   let S_add : AddSubgroup (TrivialSkewLeftBrace (ZMod 6)) :=
     AddSubgroup.zmultiples (TrivialSkewLeftBrace.ofAdd (2 : ZMod 6))
@@ -1294,7 +1299,7 @@ theorem exists_nontrivial_chiefStep_isSFactor_not_isCFactor :
     revert hmem; decide
   have hcardM : Nat.card M = 3 := by
     let e : M ≃ ZMod 3 :=
-      { toFun := fun x ↦ x.1.val.1
+      { toFun := fun x ↦ x.val.val.1
         invFun := fun z ↦ ⟨⟨(z, 0)⟩, rfl⟩
         left_inv := fun ⟨⟨⟨a, b⟩⟩, hb⟩ ↦ by
           have hb0 : b = 0 := hb

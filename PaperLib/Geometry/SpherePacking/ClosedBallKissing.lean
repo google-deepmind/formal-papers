@@ -23,6 +23,11 @@ Develops `Fintype`/`Finset` unit-sphere upper and lower bound interfaces for
   `exists_closedBalls_eq_kissingNumber_add_one`,
   `exists_closedBalls_gt_kissingNumber_add_one_of_not_injective`,
   `exists_closedBalls_gt_kissingNumber_add_one_of_ball_mem`.
+
+## References
+
+* Andrew Mendelsohn, *Sum-Product Bounds & an Inequality for the Kissing Number in Dimension
+  16*, arXiv:2303.03515 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,9 +154,9 @@ theorem card_closedBalls_le_kissingNumber_add_one {d : ℕ} {ι : Type*} [Fintyp
     hQ ((Finset.mem_filter.mp hi).2.trans (Finset.mem_filter.mp hj).2.symm)
   have hs1 : s₁.card ≤ kissingNumber d := by
     rw [← Fintype.card_coe s₁]
-    exact card_closedBalls_le_kissingNumber_of_ne P (fun i : s₁ ↦ Q i.1) (fun i : s₁ ↦ r i.1)
-      (fun i ↦ (Finset.mem_filter.mp i.2).2) (fun i ↦ hP i.1)
-      (fun i j hij ↦ hball i.1 j.1 (fun h ↦ hij (Subtype.ext h)))
+    exact card_closedBalls_le_kissingNumber_of_ne P (fun i : s₁ ↦ Q i.val) (fun i : s₁ ↦ r i.val)
+      (fun i ↦ (Finset.mem_filter.mp i.property).2) (fun i ↦ hP i.val)
+      (fun i j hij ↦ hball i.val j.val (fun h ↦ hij (Subtype.ext h)))
   rw [← Finset.card_univ, hpart, Finset.card_union_of_disjoint hdisj]; omega
 
 /-- Closed-ball kissing bound replacing `Function.Injective Q` by pairwise distinct closed balls

@@ -435,9 +435,9 @@ private lemma fibered_parseval_one {h : ℝ → ℂ} (hg : MemWienerShiftSpace h
         (hP_ae.mono fun _ hξ ↦ tendsto_sum_Icc_of_hasSum' hξ.2.1.hasSum))
       (hP_ae.mono fun _ hξ ↦ by
         rw [Real.norm_of_nonneg (tsum_nonneg fun _ ↦ sq_nonneg _)]; exact hξ.2.2)
-  have hcoeff : ∀ j m : ℤ, fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) (P j) m =
+  have hcoeff : ∀ j m : ℤ, AddCircle.fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) (P j) m =
       ⟪gaborSystemLp (hg.memLp_two.toLp h) a 1 (j, m), f⟫_ℂ := fun j m ↦ by
-    rw [fourierCoeffOn_eq_integral, sub_zero, one_div_one, one_smul,
+    rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, one_div_one, one_smul,
       intervalIntegral.integral_of_le zero_le_one, ← Measure.restrict_congr_set Ico_ae_eq_Ioc,
       gaborSystemLp_apply, one_mul, L2.inner_def]
     have hint_hf : Integrable (fun x : ℝ ↦ star (h (x - a * j)) * (f : ℝ → ℂ) x) volume :=
@@ -446,10 +446,10 @@ private lemma fibered_parseval_one {h : ℝ → ℂ} (hg : MemWienerShiftSpace h
           (hg.aestronglyMeasurable.comp_quasiMeasurePreserving
             (measurePreserving_sub_right volume (a * j)).quasiMeasurePreserving))
         (.of_forall fun _ ↦ by simp)).integrable_mul (Lp.memLp f)
-    simp_rw [show ∀ ξ : ℝ, fourier (-m) (ξ : AddCircle (1 : ℝ)) • P j ξ =
+    simp_rw [show ∀ ξ : ℝ, AddCircle.fourier (-m) (ξ : AddCircle (1 : ℝ)) • P j ξ =
         ∑' n : ℤ, Complex.exp (-(2 * Real.pi * Complex.I * (m : ℂ) * ((ξ + n : ℝ) : ℂ))) *
           (star (h (ξ + n - a * j)) * (f : ℝ → ℂ) (ξ + n)) from fun ξ ↦ by
-      simp only [fourier_coe_apply, smul_eq_mul, P, ← tsum_mul_left]
+      simp only [AddCircle.fourier_coe_apply, smul_eq_mul, P, ← tsum_mul_left]
       refine tsum_congr fun n ↦ ?_; congr 1
       rw [show -(2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * ((ξ + (n : ℝ) : ℝ) : ℂ)) =
           -(2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * (ξ : ℂ)) +
@@ -503,10 +503,11 @@ private lemma fibered_parseval_one {h : ℝ → ℂ} (hg : MemWienerShiftSpace h
   have hrow : ∀ j : ℤ, HasSum
       (fun m : ℤ ↦ ‖⟪gaborSystemLp (hg.memLp_two.toLp h) a 1 (j, m), f⟫_ℂ‖ ^ 2)
       (∫ ξ in Set.Ico (0 : ℝ) 1, ‖P j ξ‖ ^ 2 ∂volume) := fun j ↦ by
-    have hP' := hasSum_sq_fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1)
+    have hP' := AddCircle.hasSum_sq_fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1)
       (by rw [← Measure.restrict_congr_set Ico_ae_eq_Ioc]; exact hP_memLp j :
         MemLp (P j) 2 (volume.restrict (Set.Ioc (0 : ℝ) 1)))
-    simp only [sub_zero, inv_one, one_smul, hcoeff] at hP'
+    simp only [sub_zero, inv_one, one_smul] at hP'
+    simp_rw [hcoeff j] at hP'
     rwa [intervalIntegral.integral_of_le zero_le_one,
       ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at hP'
   have hlint_fin : ∑' j : ℤ, ∫⁻ ξ in Set.Ico (0 : ℝ) 1, ‖‖P j ξ‖ ^ 2‖ₑ ∂volume < ⊤ := by

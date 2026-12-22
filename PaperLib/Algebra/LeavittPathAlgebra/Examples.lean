@@ -41,6 +41,12 @@ shift-projection representation, and (for `n ≥ 2` over nontrivial `R`) failure
   `TauCeti.LeavittPathAlgebra.not_invariantBasisNumber_roseQuiver`,
   `TauCeti.LeavittPathAlgebra.not_isNoetherianRing_roseQuiver`: Leavitt's algebra `L_R(1, n)`,
   free-module isomorphisms, `ℕ →₀ R` representation, and failure of IBN and Noetherianity.
+
+## References
+
+* Roozbeh Hazrat, Zachary Mesyan, Benjamin Steinberg, *Zhang twists for semigroups and
+  groupoids, with applications to Steinberg algebras*, arXiv:2610.21005 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -378,45 +384,46 @@ theorem map_grade_oneLoopLaurentAlgEquiv (d : ℤ) :
 noncomputable def gradeOneLoopLaurentEquiv (d : ℤ) :
     grade R Quiver.OneLoop d ≃ₗ[R]
       Submodule.span R {(LaurentPolynomial.T d : LaurentPolynomial R)} where
-  toFun x := ⟨oneLoopLaurentAlgEquiv R x.1, map_grade_oneLoopLaurentAlgEquiv R d ▸ ⟨x.1, x.2, rfl⟩⟩
-  map_add' x y := Subtype.ext (map_add (oneLoopLaurentAlgEquiv R) x.1 y.1)
-  map_smul' r x := Subtype.ext (map_smul (oneLoopLaurentAlgEquiv R) r x.1)
-  invFun p := ⟨(oneLoopLaurentAlgEquiv R).symm p.1, by
-    have hp : p.1 ∈ (grade R Quiver.OneLoop d).map (oneLoopLaurentAlgEquiv R).toLinearMap := by
-      rw [map_grade_oneLoopLaurentAlgEquiv]; exact p.2
+  toFun x := ⟨oneLoopLaurentAlgEquiv R x.val,
+    map_grade_oneLoopLaurentAlgEquiv R d ▸ ⟨x.val, x.property, rfl⟩⟩
+  map_add' x y := Subtype.ext (map_add (oneLoopLaurentAlgEquiv R) x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul (oneLoopLaurentAlgEquiv R) r x.val)
+  invFun p := ⟨(oneLoopLaurentAlgEquiv R).symm p.val, by
+    have hp : p.val ∈ (grade R Quiver.OneLoop d).map (oneLoopLaurentAlgEquiv R).toLinearMap := by
+      rw [map_grade_oneLoopLaurentAlgEquiv]; exact p.property
     obtain ⟨z, hz, hzp⟩ := hp
-    have heq : (oneLoopLaurentAlgEquiv R).symm p.1 = z := by
+    have heq : (oneLoopLaurentAlgEquiv R).symm p.val = z := by
       rw [← hzp]; exact (oneLoopLaurentAlgEquiv R).symm_apply_apply z
     exact heq ▸ hz⟩
-  left_inv x := Subtype.ext ((oneLoopLaurentAlgEquiv R).symm_apply_apply x.1)
-  right_inv p := Subtype.ext ((oneLoopLaurentAlgEquiv R).apply_symm_apply p.1)
+  left_inv x := Subtype.ext ((oneLoopLaurentAlgEquiv R).symm_apply_apply x.val)
+  right_inv p := Subtype.ext ((oneLoopLaurentAlgEquiv R).apply_symm_apply p.val)
 
 /-- `gradeOneLoopLaurentEquiv` agrees with `oneLoopLaurentAlgEquiv` on ambient elements. -/
 @[simp] theorem coe_gradeOneLoopLaurentEquiv_apply (d : ℤ) (x : grade R Quiver.OneLoop d) :
-    (gradeOneLoopLaurentEquiv R d x : LaurentPolynomial R) = oneLoopLaurentAlgEquiv R x.1 := by
+    (gradeOneLoopLaurentEquiv R d x : LaurentPolynomial R) = oneLoopLaurentAlgEquiv R x.val := by
   rw [gradeOneLoopLaurentEquiv]; rfl
 
 /-- `(gradeOneLoopLaurentEquiv R d).symm` agrees with `(oneLoopLaurentAlgEquiv R).symm`. -/
 @[simp] theorem coe_gradeOneLoopLaurentEquiv_symm_apply (d : ℤ)
     (p : Submodule.span R {(LaurentPolynomial.T d : LaurentPolynomial R)}) :
     ((gradeOneLoopLaurentEquiv R d).symm p : leavittPathAlgebra R Quiver.OneLoop) =
-      (oneLoopLaurentAlgEquiv R).symm p.1 := by
+      (oneLoopLaurentAlgEquiv R).symm p.val := by
   rw [gradeOneLoopLaurentEquiv]; rfl
 
 /-- Canonical `R`-linear equivalence `grade R Quiver.OneLoop d ≃ₗ[R] R` identifying each
 homogeneous component `L_R(E_1)_d` with `R` via the degree-`d` Laurent coefficient. -/
 noncomputable def gradeOneLoopScalarEquiv (d : ℤ) :
     grade R Quiver.OneLoop d ≃ₗ[R] R where
-  toFun x := (oneLoopLaurentAlgEquiv R x.1).coeff d
+  toFun x := (oneLoopLaurentAlgEquiv R x.val).coeff d
   map_add' _ _ := by simp
   map_smul' _ _ := by simp
   invFun r := ⟨r • (oneLoopGhostUnit R ^ d : (leavittPathAlgebra R Quiver.OneLoop)ˣ).val,
     Submodule.smul_mem _ r (val_zpow_oneLoopGhostUnit_mem_grade R d)⟩
   left_inv x := by
     apply Subtype.ext
-    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp ((grade_oneLoop_eq_span R d).le x.2)
-    change ((oneLoopLaurentAlgEquiv R x.1).coeff d) •
-      (oneLoopGhostUnit R ^ d : (leavittPathAlgebra R Quiver.OneLoop)ˣ).val = x.1
+    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp ((grade_oneLoop_eq_span R d).le x.property)
+    change ((oneLoopLaurentAlgEquiv R x.val).coeff d) •
+      (oneLoopGhostUnit R ^ d : (leavittPathAlgebra R Quiver.OneLoop)ˣ).val = x.val
     rw [← hr, map_smul, oneLoopLaurentAlgEquiv_val_zpow_oneLoopGhostUnit]; simp
   right_inv r := by
     change (oneLoopLaurentAlgEquiv R (r • _)).coeff d = r
@@ -424,7 +431,7 @@ noncomputable def gradeOneLoopScalarEquiv (d : ℤ) :
 
 /-- `gradeOneLoopScalarEquiv` extracts the `d`-th Laurent coefficient. -/
 @[simp] theorem gradeOneLoopScalarEquiv_apply (d : ℤ) (x : grade R Quiver.OneLoop d) :
-    gradeOneLoopScalarEquiv R d x = (oneLoopLaurentAlgEquiv R x.1).coeff d := by
+    gradeOneLoopScalarEquiv R d x = (oneLoopLaurentAlgEquiv R x.val).coeff d := by
   rw [gradeOneLoopScalarEquiv]; rfl
 
 /-- `(gradeOneLoopScalarEquiv R d).symm` scales `(oneLoopGhostUnit R ^ d).val`. -/

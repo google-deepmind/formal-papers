@@ -243,19 +243,22 @@ reduced coprime integer `abc` triples `(u, v, w) ∈ ratSUnitAbcTripleSet S`, se
 `(num x, num y, den x)` and `(u, v, w)` to `(u / w, v / w)` without invoking choice. -/
 def ratSUnitSolutionEquivAbcTriple (S : Finset ℕ) :
     ratSUnitSolutionSet S ≃ ratSUnitAbcTripleSet S where
-  toFun p := ⟨((p.1.1 : ℚ).num, (p.1.2 : ℚ).num, ((p.1.1 : ℚ).den : ℤ)),
-    bijOn_num_num_den_of_add_eq_one.mapsTo p.2⟩
-  invFun t := ⟨(Units.mk0 ((t.1.1 : ℚ) / t.1.2.2)
-      (fst_div_thd_ne_zero_of_mem_ratSUnitAbcTripleSet t.2),
-    Units.mk0 ((t.1.2.1 : ℚ) / t.1.2.2)
-      (snd_div_thd_ne_zero_of_mem_ratSUnitAbcTripleSet t.2)),
-    mk0_div_mem_ratSUnitSolutionSet_of_mem_ratSUnitAbcTripleSet t.2⟩
+  toFun p := ⟨((p.val.1 : ℚ).num, (p.val.2 : ℚ).num, ((p.val.1 : ℚ).den : ℤ)),
+    bijOn_num_num_den_of_add_eq_one.mapsTo p.property⟩
+  invFun t := ⟨(Units.mk0 ((t.val.1 : ℚ) / t.val.2.2)
+      (fst_div_thd_ne_zero_of_mem_ratSUnitAbcTripleSet t.property),
+    Units.mk0 ((t.val.2.1 : ℚ) / t.val.2.2)
+      (snd_div_thd_ne_zero_of_mem_ratSUnitAbcTripleSet t.property)),
+    mk0_div_mem_ratSUnitSolutionSet_of_mem_ratSUnitAbcTripleSet t.property⟩
   left_inv p := Subtype.ext (Prod.ext (Units.ext (by simp [Rat.num_div_den]))
-    (Units.ext (by simp [← den_snd_eq_den_fst_of_mem_ratSUnitSolutionSet p.2, Rat.num_div_den])))
+    (Units.ext (by simp [← den_snd_eq_den_fst_of_mem_ratSUnitSolutionSet p.property,
+      Rat.num_div_den])))
   right_inv t := by
-    have hw : 0 < t.1.2.2 := t.2.2.1
-    have huw := Int.isCoprime_iff_nat_coprime.mp (isCoprime_fst_thd_of_mem_ratSUnitAbcTripleSet t.2)
-    have hvw := Int.isCoprime_iff_nat_coprime.mp (isCoprime_snd_thd_of_mem_ratSUnitAbcTripleSet t.2)
+    have hw : 0 < t.val.2.2 := t.property.2.1
+    have huw :=
+      Int.isCoprime_iff_nat_coprime.mp (isCoprime_fst_thd_of_mem_ratSUnitAbcTripleSet t.property)
+    have hvw :=
+      Int.isCoprime_iff_nat_coprime.mp (isCoprime_snd_thd_of_mem_ratSUnitAbcTripleSet t.property)
     refine Subtype.ext ?_
     simp only [Units.val_mk0, Rat.num_div_eq_of_coprime hw huw, Rat.num_div_eq_of_coprime hw hvw,
       Rat.den_div_eq_of_coprime hw huw]
@@ -265,24 +268,24 @@ solution. -/
 @[simp]
 theorem ratSUnitSolutionEquivAbcTriple_apply (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
     (ratSUnitSolutionEquivAbcTriple S p : ℤ × ℤ × ℤ) =
-      ((p.1.1 : ℚ).num, (p.1.2 : ℚ).num, ((p.1.1 : ℚ).den : ℤ)) := rfl
+      ((p.val.1 : ℚ).num, (p.val.2 : ℚ).num, ((p.val.1 : ℚ).den : ℤ)) := rfl
 
 /-- Inverse evaluation of `TauCeti.ratSUnitSolutionEquivAbcTriple` on a coprime `abc` triple. -/
 @[simp]
 theorem ratSUnitSolutionEquivAbcTriple_symm_apply (S : Finset ℕ) (t : ratSUnitAbcTripleSet S) :
     ((ratSUnitSolutionEquivAbcTriple S).symm t : ℚˣ × ℚˣ) =
-      (Units.mk0 ((t.1.1 : ℚ) / t.1.2.2)
-          (fst_div_thd_ne_zero_of_mem_ratSUnitAbcTripleSet t.2),
-        Units.mk0 ((t.1.2.1 : ℚ) / t.1.2.2)
-          (snd_div_thd_ne_zero_of_mem_ratSUnitAbcTripleSet t.2)) := rfl
+      (Units.mk0 ((t.val.1 : ℚ) / t.val.2.2)
+          (fst_div_thd_ne_zero_of_mem_ratSUnitAbcTripleSet t.property),
+        Units.mk0 ((t.val.2.1 : ℚ) / t.val.2.2)
+          (snd_div_thd_ne_zero_of_mem_ratSUnitAbcTripleSet t.property)) := rfl
 
 /-- Rational evaluation of the first coordinate of `(ratSUnitSolutionEquivAbcTriple S).symm t`. -/
 theorem coe_fst_ratSUnitSolutionEquivAbcTriple_symm (S : Finset ℕ) (t : ratSUnitAbcTripleSet S) :
-    (((ratSUnitSolutionEquivAbcTriple S).symm t).1.1 : ℚ) = (t.1.1 : ℚ) / t.1.2.2 := rfl
+    (((ratSUnitSolutionEquivAbcTriple S).symm t).val.1 : ℚ) = (t.val.1 : ℚ) / t.val.2.2 := rfl
 
 /-- Rational evaluation of the second coordinate of `(ratSUnitSolutionEquivAbcTriple S).symm t`. -/
 theorem coe_snd_ratSUnitSolutionEquivAbcTriple_symm (S : Finset ℕ) (t : ratSUnitAbcTripleSet S) :
-    (((ratSUnitSolutionEquivAbcTriple S).symm t).1.2 : ℚ) = (t.1.2.1 : ℚ) / t.1.2.2 := rfl
+    (((ratSUnitSolutionEquivAbcTriple S).symm t).val.2 : ℚ) = (t.val.2.1 : ℚ) / t.val.2.2 := rfl
 
 /-- The cardinality of `ratSUnitSolutionSet S` agrees with that of `ratSUnitAbcTripleSet S`. -/
 theorem card_ratSUnitSolutionSet (S : Finset ℕ) :
@@ -323,19 +326,19 @@ theorem inv_mem_ratSUnitSolutionSet {S : Finset ℕ} {p : ℚˣ × ℚˣ}
 /-- The anharmonic coordinate-swap involution `τ(x, y) = (y, x)` on `ratSUnitSolutionSet S`. -/
 def ratSUnitSwapEquiv (S : Finset ℕ) :
     ratSUnitSolutionSet S ≃ ratSUnitSolutionSet S where
-  toFun p := ⟨(p.1.2, p.1.1), swap_mem_ratSUnitSolutionSet p.2⟩
-  invFun p := ⟨(p.1.2, p.1.1), swap_mem_ratSUnitSolutionSet p.2⟩
+  toFun p := ⟨(p.val.2, p.val.1), swap_mem_ratSUnitSolutionSet p.property⟩
+  invFun p := ⟨(p.val.2, p.val.1), swap_mem_ratSUnitSolutionSet p.property⟩
   left_inv _ := Subtype.ext (Prod.ext rfl rfl)
   right_inv _ := Subtype.ext (Prod.ext rfl rfl)
 
 /-- Explicit definition of `TauCeti.ratSUnitSwapEquiv`. -/
 theorem ratSUnitSwapEquiv_def (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
-    ratSUnitSwapEquiv S p = ⟨(p.1.2, p.1.1), swap_mem_ratSUnitSolutionSet p.2⟩ := rfl
+    ratSUnitSwapEquiv S p = ⟨(p.val.2, p.val.1), swap_mem_ratSUnitSolutionSet p.property⟩ := rfl
 
 /-- Underlying pair formula for `TauCeti.ratSUnitSwapEquiv`. -/
 @[simp]
 theorem ratSUnitSwapEquiv_apply (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
-    (ratSUnitSwapEquiv S p : ℚˣ × ℚˣ) = (p.1.2, p.1.1) := rfl
+    (ratSUnitSwapEquiv S p : ℚˣ × ℚˣ) = (p.val.2, p.val.1) := rfl
 
 /-- `TauCeti.ratSUnitSwapEquiv S` is its own inverse equivalence. -/
 @[simp]
@@ -356,29 +359,30 @@ theorem ratSUnitSwapEquiv_involutive (S : Finset ℕ) :
 `(v, u, w)`. -/
 theorem ratSUnitSolutionEquivAbcTriple_swap (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
     (ratSUnitSolutionEquivAbcTriple S (ratSUnitSwapEquiv S p) : ℤ × ℤ × ℤ) =
-      ((ratSUnitSolutionEquivAbcTriple S p).1.2.1,
-        (ratSUnitSolutionEquivAbcTriple S p).1.1,
-        (ratSUnitSolutionEquivAbcTriple S p).1.2.2) := by
-  simp [den_snd_eq_den_fst_of_mem_ratSUnitSolutionSet p.2]
+      ((ratSUnitSolutionEquivAbcTriple S p).val.2.1,
+        (ratSUnitSolutionEquivAbcTriple S p).val.1,
+        (ratSUnitSolutionEquivAbcTriple S p).val.2.2) := by
+  simp [den_snd_eq_den_fst_of_mem_ratSUnitSolutionSet p.property]
 
 /-- The anharmonic inversion involution `ι(x, y) = (x⁻¹, -y * x⁻¹)` on `ratSUnitSolutionSet S`. -/
 def ratSUnitInvEquiv (S : Finset ℕ) :
     ratSUnitSolutionSet S ≃ ratSUnitSolutionSet S where
-  toFun p := ⟨(p.1.1⁻¹, -p.1.2 * p.1.1⁻¹), inv_mem_ratSUnitSolutionSet p.2⟩
-  invFun p := ⟨(p.1.1⁻¹, -p.1.2 * p.1.1⁻¹), inv_mem_ratSUnitSolutionSet p.2⟩
-  left_inv p := Subtype.ext (Prod.ext (inv_inv p.1.1)
-    (Units.ext (by have := p.1.1.ne_zero; push_cast; field_simp)))
-  right_inv p := Subtype.ext (Prod.ext (inv_inv p.1.1)
-    (Units.ext (by have := p.1.1.ne_zero; push_cast; field_simp)))
+  toFun p := ⟨(p.val.1⁻¹, -p.val.2 * p.val.1⁻¹), inv_mem_ratSUnitSolutionSet p.property⟩
+  invFun p := ⟨(p.val.1⁻¹, -p.val.2 * p.val.1⁻¹), inv_mem_ratSUnitSolutionSet p.property⟩
+  left_inv p := Subtype.ext (Prod.ext (inv_inv p.val.1)
+    (Units.ext (by have := p.val.1.ne_zero; push_cast; field_simp)))
+  right_inv p := Subtype.ext (Prod.ext (inv_inv p.val.1)
+    (Units.ext (by have := p.val.1.ne_zero; push_cast; field_simp)))
 
 /-- Explicit definition of `TauCeti.ratSUnitInvEquiv`. -/
 theorem ratSUnitInvEquiv_def (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
-    ratSUnitInvEquiv S p = ⟨(p.1.1⁻¹, -p.1.2 * p.1.1⁻¹), inv_mem_ratSUnitSolutionSet p.2⟩ := rfl
+    ratSUnitInvEquiv S p =
+      ⟨(p.val.1⁻¹, -p.val.2 * p.val.1⁻¹), inv_mem_ratSUnitSolutionSet p.property⟩ := rfl
 
 /-- Underlying pair formula for `TauCeti.ratSUnitInvEquiv`. -/
 @[simp]
 theorem ratSUnitInvEquiv_apply (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
-    (ratSUnitInvEquiv S p : ℚˣ × ℚˣ) = (p.1.1⁻¹, -p.1.2 * p.1.1⁻¹) := rfl
+    (ratSUnitInvEquiv S p : ℚˣ × ℚˣ) = (p.val.1⁻¹, -p.val.2 * p.val.1⁻¹) := rfl
 
 /-- `TauCeti.ratSUnitInvEquiv S` is its own inverse equivalence. -/
 @[simp]
@@ -398,12 +402,12 @@ theorem ratSUnitInvEquiv_involutive (S : Finset ℕ) :
 /-- Under `ratSUnitInvEquiv S`, the absolute-value triple `(|u|, |v|, w)` of a solution transforms
 as `(|u'|, |v'|, w') = (w, |v|, |u|)`. -/
 theorem abs_ratSUnitSolutionEquivAbcTriple_inv (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
-    (|(ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).1.1|,
-      |(ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).1.2.1|,
-      (ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).1.2.2) =
-      ((ratSUnitSolutionEquivAbcTriple S p).1.2.2,
-        |(ratSUnitSolutionEquivAbcTriple S p).1.2.1|,
-        |(ratSUnitSolutionEquivAbcTriple S p).1.1|) := by
+    (|(ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).val.1|,
+      |(ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).val.2.1|,
+      (ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).val.2.2) =
+      ((ratSUnitSolutionEquivAbcTriple S p).val.2.2,
+        |(ratSUnitSolutionEquivAbcTriple S p).val.2.1|,
+        |(ratSUnitSolutionEquivAbcTriple S p).val.1|) := by
   rcases p with ⟨⟨x, y⟩, hp⟩
   have hx0 : (x : ℚ) ≠ 0 := x.ne_zero
   have hxnum0 : ((x : ℚ).num : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (Rat.num_ne_zero.mpr hx0)
@@ -436,16 +440,16 @@ theorem abs_ratSUnitSolutionEquivAbcTriple_inv (S : Finset ℕ) (p : ratSUnitSol
 /-- Natural-number `natAbs` form of `abs_ratSUnitSolutionEquivAbcTriple_inv`: `ratSUnitInvEquiv S`
 sends `(|u|, |v|, |w|)` to `(|w|, |v|, |u|)`. -/
 theorem natAbs_ratSUnitSolutionEquivAbcTriple_inv (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
-    ((ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).1.1.natAbs,
-      (ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).1.2.1.natAbs,
-      (ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).1.2.2.natAbs) =
-      ((ratSUnitSolutionEquivAbcTriple S p).1.2.2.natAbs,
-        (ratSUnitSolutionEquivAbcTriple S p).1.2.1.natAbs,
-        (ratSUnitSolutionEquivAbcTriple S p).1.1.natAbs) := by
+    ((ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).val.1.natAbs,
+      (ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).val.2.1.natAbs,
+      (ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).val.2.2.natAbs) =
+      ((ratSUnitSolutionEquivAbcTriple S p).val.2.2.natAbs,
+        (ratSUnitSolutionEquivAbcTriple S p).val.2.1.natAbs,
+        (ratSUnitSolutionEquivAbcTriple S p).val.1.natAbs) := by
   have h := abs_ratSUnitSolutionEquivAbcTriple_inv S p
   simp only [Prod.mk.injEq] at h ⊢
-  have hw := (ratSUnitSolutionEquivAbcTriple S p).2.2.1.le
-  have hw' := (ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).2.2.1.le
+  have hw := (ratSUnitSolutionEquivAbcTriple S p).property.2.1.le
+  have hw' := (ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).property.2.1.le
   exact ⟨by rw [← Int.ofNat_inj, Int.natCast_natAbs, h.1, Int.natAbs_of_nonneg hw],
     by rw [← Int.ofNat_inj, Int.natCast_natAbs, h.2.1, Int.natCast_natAbs],
     by rw [← Int.ofNat_inj, Int.natAbs_of_nonneg hw', h.2.2, Int.natCast_natAbs]⟩
@@ -462,27 +466,27 @@ theorem ratSUnitCycleEquiv_def (S : Finset ℕ) :
 /-- Forward evaluation of `TauCeti.ratSUnitCycleEquiv` on underlying pairs. -/
 @[simp]
 theorem ratSUnitCycleEquiv_apply (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
-    (ratSUnitCycleEquiv S p : ℚˣ × ℚˣ) = (-p.1.2 * p.1.1⁻¹, p.1.1⁻¹) := rfl
+    (ratSUnitCycleEquiv S p : ℚˣ × ℚˣ) = (-p.val.2 * p.val.1⁻¹, p.val.1⁻¹) := rfl
 
 /-- Inverse evaluation of `TauCeti.ratSUnitCycleEquiv` on underlying pairs. -/
 @[simp]
 theorem ratSUnitCycleEquiv_symm_apply (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
-    ((ratSUnitCycleEquiv S).symm p : ℚˣ × ℚˣ) = (p.1.2⁻¹, -p.1.1 * p.1.2⁻¹) := rfl
+    ((ratSUnitCycleEquiv S).symm p : ℚˣ × ℚˣ) = (p.val.2⁻¹, -p.val.1 * p.val.2⁻¹) := rfl
 
 /-- Applying `ratSUnitCycleEquiv S` twice sends `(x, y)` to `(y⁻¹, -x * y⁻¹)`. -/
 theorem ratSUnitCycleEquiv_apply_apply (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
     (ratSUnitCycleEquiv S (ratSUnitCycleEquiv S p) : ℚˣ × ℚˣ) =
-      (p.1.2⁻¹, -p.1.1 * p.1.2⁻¹) := by
-  have hx0 : (p.1.1 : ℚ) ≠ 0 := p.1.1.ne_zero
-  have hy0 : (p.1.2 : ℚ) ≠ 0 := p.1.2.ne_zero
+      (p.val.2⁻¹, -p.val.1 * p.val.2⁻¹) := by
+  have hx0 : (p.val.1 : ℚ) ≠ 0 := p.val.1.ne_zero
+  have hy0 : (p.val.2 : ℚ) ≠ 0 := p.val.2.ne_zero
   refine Prod.ext (Units.ext ?_) (Units.ext ?_) <;>
     · simp only [ratSUnitCycleEquiv_apply]; push_cast; field_simp
 
 /-- Applying `ratSUnitCycleEquiv S` three times is the identity on `ratSUnitSolutionSet S`. -/
 theorem ratSUnitCycleEquiv_apply_apply_apply (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
     ratSUnitCycleEquiv S (ratSUnitCycleEquiv S (ratSUnitCycleEquiv S p)) = p := by
-  have hx0 : (p.1.1 : ℚ) ≠ 0 := p.1.1.ne_zero
-  have hy0 : (p.1.2 : ℚ) ≠ 0 := p.1.2.ne_zero
+  have hx0 : (p.val.1 : ℚ) ≠ 0 := p.val.1.ne_zero
+  have hy0 : (p.val.2 : ℚ) ≠ 0 := p.val.2.ne_zero
   refine Subtype.ext (Prod.ext (Units.ext ?_) (Units.ext ?_)) <;>
     · simp only [ratSUnitCycleEquiv_apply]; push_cast; field_simp
 
@@ -497,8 +501,8 @@ theorem ratSUnitCycleEquiv_iterate_three (S : Finset ℕ) (p : ratSUnitSolutionS
 theorem ratSUnitSwapEquiv_inv_swap (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
     ratSUnitSwapEquiv S (ratSUnitInvEquiv S (ratSUnitSwapEquiv S p)) =
       ratSUnitInvEquiv S (ratSUnitSwapEquiv S (ratSUnitInvEquiv S p)) := by
-  have hx0 : (p.1.1 : ℚ) ≠ 0 := p.1.1.ne_zero
-  have hy0 : (p.1.2 : ℚ) ≠ 0 := p.1.2.ne_zero
+  have hx0 : (p.val.1 : ℚ) ≠ 0 := p.val.1.ne_zero
+  have hy0 : (p.val.2 : ℚ) ≠ 0 := p.val.2.ne_zero
   refine Subtype.ext (Prod.ext (Units.ext ?_) (Units.ext ?_)) <;>
     · simp only [ratSUnitSwapEquiv_apply, ratSUnitInvEquiv_apply]; push_cast; field_simp
 
@@ -529,18 +533,18 @@ theorem mulHeight₁_fst_and_snd_of_mem_ratSUnitSolutionSet {S : Finset ℕ} {p 
 /-- For `p : ratSUnitSolutionSet S` with `(u, v, w) = ratSUnitSolutionEquivAbcTriple S p`,
 `Height.mulHeight₁ p.1.1 = max |u| w`. -/
 theorem mulHeight₁_fst_ratSUnitSolutionSet {S : Finset ℕ} (p : ratSUnitSolutionSet S) :
-    Height.mulHeight₁ (p.1.1 : ℚ) =
-      max |((ratSUnitSolutionEquivAbcTriple S p).1.1 : ℝ)|
-        ((ratSUnitSolutionEquivAbcTriple S p).1.2.2 : ℝ) :=
-  mulHeight₁_rat_eq_max_abs_num_den (p.1.1 : ℚ)
+    Height.mulHeight₁ (p.val.1 : ℚ) =
+      max |((ratSUnitSolutionEquivAbcTriple S p).val.1 : ℝ)|
+        ((ratSUnitSolutionEquivAbcTriple S p).val.2.2 : ℝ) :=
+  mulHeight₁_rat_eq_max_abs_num_den (p.val.1 : ℚ)
 
 /-- For `p : ratSUnitSolutionSet S` with `(u, v, w) = ratSUnitSolutionEquivAbcTriple S p`,
 `Height.mulHeight₁ p.1.2 = max |v| w`. -/
 theorem mulHeight₁_snd_ratSUnitSolutionSet {S : Finset ℕ} (p : ratSUnitSolutionSet S) :
-    Height.mulHeight₁ (p.1.2 : ℚ) =
-      max |((ratSUnitSolutionEquivAbcTriple S p).1.2.1 : ℝ)|
-        ((ratSUnitSolutionEquivAbcTriple S p).1.2.2 : ℝ) :=
-  mulHeight₁_snd_of_mem_ratSUnitSolutionSet p.2
+    Height.mulHeight₁ (p.val.2 : ℚ) =
+      max |((ratSUnitSolutionEquivAbcTriple S p).val.2.1 : ℝ)|
+        ((ratSUnitSolutionEquivAbcTriple S p).val.2.2 : ℝ) :=
+  mulHeight₁_snd_of_mem_ratSUnitSolutionSet p.property
 
 /-- For any `p = (x, y) ∈ ratSUnitSolutionSet S`, `max (H x) (H y) = max (max |u| |v|) w`. -/
 theorem max_mulHeight₁_of_mem_ratSUnitSolutionSet {S : Finset ℕ} {p : ℚˣ × ℚˣ}
@@ -552,43 +556,43 @@ theorem max_mulHeight₁_of_mem_ratSUnitSolutionSet {S : Finset ℕ} {p : ℚˣ 
 
 /-- Subtype form of `max_mulHeight₁_of_mem_ratSUnitSolutionSet`. -/
 theorem max_mulHeight₁_ratSUnitSolutionSet {S : Finset ℕ} (p : ratSUnitSolutionSet S) :
-    max (Height.mulHeight₁ (p.1.1 : ℚ)) (Height.mulHeight₁ (p.1.2 : ℚ)) =
-      max (max |((ratSUnitSolutionEquivAbcTriple S p).1.1 : ℝ)|
-        |((ratSUnitSolutionEquivAbcTriple S p).1.2.1 : ℝ)|)
-        ((ratSUnitSolutionEquivAbcTriple S p).1.2.2 : ℝ) :=
-  max_mulHeight₁_of_mem_ratSUnitSolutionSet p.2
+    max (Height.mulHeight₁ (p.val.1 : ℚ)) (Height.mulHeight₁ (p.val.2 : ℚ)) =
+      max (max |((ratSUnitSolutionEquivAbcTriple S p).val.1 : ℝ)|
+        |((ratSUnitSolutionEquivAbcTriple S p).val.2.1 : ℝ)|)
+        ((ratSUnitSolutionEquivAbcTriple S p).val.2.2 : ℝ) :=
+  max_mulHeight₁_of_mem_ratSUnitSolutionSet p.property
 
 /-- The maximum coordinate height `max (H x) (H y)` is invariant under `ratSUnitSwapEquiv S`. -/
 theorem max_mulHeight₁_ratSUnitSwapEquiv (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
-    max (Height.mulHeight₁ ((ratSUnitSwapEquiv S p).1.1 : ℚ))
-        (Height.mulHeight₁ ((ratSUnitSwapEquiv S p).1.2 : ℚ)) =
-      max (Height.mulHeight₁ (p.1.1 : ℚ)) (Height.mulHeight₁ (p.1.2 : ℚ)) := by simp [max_comm]
+    max (Height.mulHeight₁ ((ratSUnitSwapEquiv S p).val.1 : ℚ))
+        (Height.mulHeight₁ ((ratSUnitSwapEquiv S p).val.2 : ℚ)) =
+      max (Height.mulHeight₁ (p.val.1 : ℚ)) (Height.mulHeight₁ (p.val.2 : ℚ)) := by simp [max_comm]
 
 /-- The maximum coordinate height `max (H x) (H y)` is invariant under `ratSUnitInvEquiv S`. -/
 theorem max_mulHeight₁_ratSUnitInvEquiv (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
-    max (Height.mulHeight₁ ((ratSUnitInvEquiv S p).1.1 : ℚ))
-        (Height.mulHeight₁ ((ratSUnitInvEquiv S p).1.2 : ℚ)) =
-      max (Height.mulHeight₁ (p.1.1 : ℚ)) (Height.mulHeight₁ (p.1.2 : ℚ)) := by
+    max (Height.mulHeight₁ ((ratSUnitInvEquiv S p).val.1 : ℚ))
+        (Height.mulHeight₁ ((ratSUnitInvEquiv S p).val.2 : ℚ)) =
+      max (Height.mulHeight₁ (p.val.1 : ℚ)) (Height.mulHeight₁ (p.val.2 : ℚ)) := by
   rw [max_mulHeight₁_ratSUnitSolutionSet (ratSUnitInvEquiv S p),
     max_mulHeight₁_ratSUnitSolutionSet p]
   have habs := abs_ratSUnitSolutionEquivAbcTriple_inv S p
   simp only [Prod.mk.injEq] at habs
-  rw [show |((ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).1.1 : ℝ)| =
-      ((ratSUnitSolutionEquivAbcTriple S p).1.2.2 : ℝ) by rw [← Int.cast_abs, habs.1],
-    show |((ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).1.2.1 : ℝ)| =
-      |((ratSUnitSolutionEquivAbcTriple S p).1.2.1 : ℝ)| by
+  rw [show |((ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).val.1 : ℝ)| =
+      ((ratSUnitSolutionEquivAbcTriple S p).val.2.2 : ℝ) by rw [← Int.cast_abs, habs.1],
+    show |((ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).val.2.1 : ℝ)| =
+      |((ratSUnitSolutionEquivAbcTriple S p).val.2.1 : ℝ)| by
       rw [← Int.cast_abs, habs.2.1, Int.cast_abs],
-    show ((ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).1.2.2 : ℝ) =
-      |((ratSUnitSolutionEquivAbcTriple S p).1.1 : ℝ)| by rw [habs.2.2, Int.cast_abs]]
+    show ((ratSUnitSolutionEquivAbcTriple S (ratSUnitInvEquiv S p)).val.2.2 : ℝ) =
+      |((ratSUnitSolutionEquivAbcTriple S p).val.1 : ℝ)| by rw [habs.2.2, Int.cast_abs]]
   ac_rfl
 
 /-- The maximum coordinate height `max (H x) (H y)` is invariant under `ratSUnitCycleEquiv S`. -/
 theorem max_mulHeight₁_ratSUnitCycleEquiv (S : Finset ℕ) (p : ratSUnitSolutionSet S) :
-    max (Height.mulHeight₁ ((ratSUnitCycleEquiv S p).1.1 : ℚ))
-        (Height.mulHeight₁ ((ratSUnitCycleEquiv S p).1.2 : ℚ)) =
-      max (Height.mulHeight₁ (p.1.1 : ℚ)) (Height.mulHeight₁ (p.1.2 : ℚ)) := by
-  change max (Height.mulHeight₁ ((ratSUnitSwapEquiv S (ratSUnitInvEquiv S p)).1.1 : ℚ))
-      (Height.mulHeight₁ ((ratSUnitSwapEquiv S (ratSUnitInvEquiv S p)).1.2 : ℚ)) = _
+    max (Height.mulHeight₁ ((ratSUnitCycleEquiv S p).val.1 : ℚ))
+        (Height.mulHeight₁ ((ratSUnitCycleEquiv S p).val.2 : ℚ)) =
+      max (Height.mulHeight₁ (p.val.1 : ℚ)) (Height.mulHeight₁ (p.val.2 : ℚ)) := by
+  change max (Height.mulHeight₁ ((ratSUnitSwapEquiv S (ratSUnitInvEquiv S p)).val.1 : ℚ))
+      (Height.mulHeight₁ ((ratSUnitSwapEquiv S (ratSUnitInvEquiv S p)).val.2 : ℚ)) = _
   rw [max_mulHeight₁_ratSUnitSwapEquiv, max_mulHeight₁_ratSUnitInvEquiv]
 
 /-- Two-sided Weil height comparison for rational `S`-unit solutions: for any
@@ -615,9 +619,9 @@ theorem max_mulHeight₁_le_two_mul_min_of_mem_ratSUnitSolutionSet {S : Finset �
 /-- Subtype form of `max_mulHeight₁_le_two_mul_min_of_mem_ratSUnitSolutionSet`. -/
 theorem max_mulHeight₁_le_two_mul_min_ratSUnitSolutionSet {S : Finset ℕ}
     (p : ratSUnitSolutionSet S) :
-    max (Height.mulHeight₁ (p.1.1 : ℚ)) (Height.mulHeight₁ (p.1.2 : ℚ)) ≤
-      2 * min (Height.mulHeight₁ (p.1.1 : ℚ)) (Height.mulHeight₁ (p.1.2 : ℚ)) :=
-  max_mulHeight₁_le_two_mul_min_of_mem_ratSUnitSolutionSet p.2
+    max (Height.mulHeight₁ (p.val.1 : ℚ)) (Height.mulHeight₁ (p.val.2 : ℚ)) ≤
+      2 * min (Height.mulHeight₁ (p.val.1 : ℚ)) (Height.mulHeight₁ (p.val.2 : ℚ)) :=
+  max_mulHeight₁_le_two_mul_min_of_mem_ratSUnitSolutionSet p.property
 
 end WeilHeights
 
@@ -626,14 +630,14 @@ end WeilHeights
 section SimplexNormalization
 
 private theorem exists_self_or_swap_simplex {S : Finset ℕ} (r : ratSUnitSolutionSet S)
-    (h0 : 0 < (r.1.1 : ℚ)) (h1 : (r.1.1 : ℚ) < 1) :
-    (0 < (r.1.1 : ℚ) ∧ (r.1.1 : ℚ) ≤ 1 / 2 ∧ 1 / 2 ≤ (r.1.2 : ℚ) ∧ (r.1.2 : ℚ) < 1) ∨
-      (0 < ((ratSUnitSwapEquiv S r).1.1 : ℚ) ∧
-        ((ratSUnitSwapEquiv S r).1.1 : ℚ) ≤ 1 / 2 ∧
-        1 / 2 ≤ ((ratSUnitSwapEquiv S r).1.2 : ℚ) ∧
-        ((ratSUnitSwapEquiv S r).1.2 : ℚ) < 1) := by
-  have hsum : (r.1.1 : ℚ) + (r.1.2 : ℚ) = 1 := r.2.2.2
-  rcases le_total (r.1.1 : ℚ) (r.1.2 : ℚ) with hle | hge
+    (h0 : 0 < (r.val.1 : ℚ)) (h1 : (r.val.1 : ℚ) < 1) :
+    (0 < (r.val.1 : ℚ) ∧ (r.val.1 : ℚ) ≤ 1 / 2 ∧ 1 / 2 ≤ (r.val.2 : ℚ) ∧ (r.val.2 : ℚ) < 1) ∨
+      (0 < ((ratSUnitSwapEquiv S r).val.1 : ℚ) ∧
+        ((ratSUnitSwapEquiv S r).val.1 : ℚ) ≤ 1 / 2 ∧
+        1 / 2 ≤ ((ratSUnitSwapEquiv S r).val.2 : ℚ) ∧
+        ((ratSUnitSwapEquiv S r).val.2 : ℚ) < 1) := by
+  have hsum : (r.val.1 : ℚ) + (r.val.2 : ℚ) = 1 := r.property.2.2
+  rcases le_total (r.val.1 : ℚ) (r.val.2 : ℚ) with hle | hge
   · exact Or.inl ⟨h0, by linarith, by linarith, by linarith⟩
   · simp only [ratSUnitSwapEquiv_apply]
     exact Or.inr ⟨by linarith, by linarith, by linarith, h1⟩
@@ -648,16 +652,16 @@ theorem exists_mem_orbit_simplex_of_ratSUnitSolutionSet (S : Finset ℕ)
         ratSUnitInvEquiv S (ratSUnitSwapEquiv S p),
         ratSUnitSwapEquiv S (ratSUnitInvEquiv S (ratSUnitSwapEquiv S p))} :
           Set (ratSUnitSolutionSet S)),
-      0 < (q.1.1 : ℚ) ∧ (q.1.1 : ℚ) ≤ 1 / 2 ∧ 1 / 2 ≤ (q.1.2 : ℚ) ∧ (q.1.2 : ℚ) < 1 := by
-  have hx0 : (p.1.1 : ℚ) ≠ 0 := p.1.1.ne_zero
-  have hx1 : (p.1.1 : ℚ) ≠ 1 := fst_ne_one_of_mem_ratSUnitSolutionSet p.2
-  have hsum : (p.1.1 : ℚ) + (p.1.2 : ℚ) = 1 := p.2.2.2
+      0 < (q.val.1 : ℚ) ∧ (q.val.1 : ℚ) ≤ 1 / 2 ∧ 1 / 2 ≤ (q.val.2 : ℚ) ∧ (q.val.2 : ℚ) < 1 := by
+  have hx0 : (p.val.1 : ℚ) ≠ 0 := p.val.1.ne_zero
+  have hx1 : (p.val.1 : ℚ) ≠ 1 := fst_ne_one_of_mem_ratSUnitSolutionSet p.property
+  have hsum : (p.val.1 : ℚ) + (p.val.2 : ℚ) = 1 := p.property.2.2
   rcases lt_or_gt_of_ne hx0 with hx_neg | hx_pos
-  · have hy_gt_one : 1 < (p.1.2 : ℚ) := by linarith
-    have hr0 : 0 < ((ratSUnitInvEquiv S (ratSUnitSwapEquiv S p)).1.1 : ℚ) := by
+  · have hy_gt_one : 1 < (p.val.2 : ℚ) := by linarith
+    have hr0 : 0 < ((ratSUnitInvEquiv S (ratSUnitSwapEquiv S p)).val.1 : ℚ) := by
       simp only [ratSUnitInvEquiv_apply, ratSUnitSwapEquiv_apply, Units.val_inv_eq_inv_val]
       positivity
-    have hr1 : ((ratSUnitInvEquiv S (ratSUnitSwapEquiv S p)).1.1 : ℚ) < 1 := by
+    have hr1 : ((ratSUnitInvEquiv S (ratSUnitSwapEquiv S p)).val.1 : ℚ) < 1 := by
       simp only [ratSUnitInvEquiv_apply, ratSUnitSwapEquiv_apply, Units.val_inv_eq_inv_val]
       exact inv_lt_one_of_one_lt₀ hy_gt_one
     rcases exists_self_or_swap_simplex (ratSUnitInvEquiv S (ratSUnitSwapEquiv S p)) hr0 hr1 with
@@ -668,9 +672,9 @@ theorem exists_mem_orbit_simplex_of_ratSUnitSolutionSet (S : Finset ℕ)
     · rcases exists_self_or_swap_simplex p hx_pos hx_lt_one with h | h
       · exact ⟨p, by simp, h⟩
       · exact ⟨ratSUnitSwapEquiv S p, by simp, h⟩
-    · have hr0 : 0 < ((ratSUnitInvEquiv S p).1.1 : ℚ) := by
+    · have hr0 : 0 < ((ratSUnitInvEquiv S p).val.1 : ℚ) := by
         simp only [ratSUnitInvEquiv_apply, Units.val_inv_eq_inv_val]; positivity
-      have hr1 : ((ratSUnitInvEquiv S p).1.1 : ℚ) < 1 := by
+      have hr1 : ((ratSUnitInvEquiv S p).val.1 : ℚ) < 1 := by
         simp only [ratSUnitInvEquiv_apply, Units.val_inv_eq_inv_val]
         exact inv_lt_one_of_one_lt₀ hx_gt_one
       rcases exists_self_or_swap_simplex (ratSUnitInvEquiv S p) hr0 hr1 with h | h
@@ -801,7 +805,7 @@ theorem ratSUnitSolutionSet_singleton_two :
   refine ⟨fun hp ↦ ?_, ?_⟩
   · rcases p with ⟨x, y⟩
     have ht : ((x : ℚ).num, (y : ℚ).num, ((x : ℚ).den : ℤ)) ∈ ratSUnitAbcTripleSet {2} :=
-      (ratSUnitSolutionEquivAbcTriple {2} ⟨(x, y), hp⟩).2
+      (ratSUnitSolutionEquivAbcTriple {2} ⟨(x, y), hp⟩).property
     have hy_den : ((y : ℚ).den : ℤ) = ((x : ℚ).den : ℤ) :=
       congrArg Nat.cast (den_snd_eq_den_fst_of_mem_ratSUnitSolutionSet hp)
     rw [mem_ratSUnitAbcTripleSet_singleton_two_iff] at ht

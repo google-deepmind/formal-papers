@@ -2,7 +2,8 @@ module
 
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import TauCeti.FieldTheory.Finite.MinpolyOrbit
+public import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+public import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
 # Cyclotomic Cosets Modulo $n$, Orbit Partitions, and Group-Ring Coset Sums
@@ -53,6 +54,11 @@ cyclic quotient algebra $R[X]/\langle X^n - 1 \rangle$, establishing:
   `ZMod.card_vadd_inter_cyclotomicCoset_const`,
   `ZMod.card_cyclotomicCoset_mul_card_filter_add_eq`, `ZMod.cosetQuot_mul_eq_sum_partition`:
   coset-equivariant constancy and double-counting identities.
+
+## References
+
+* Ronald Orozco López, *Schur ring and Codes for $S$-subgroups over $\Z_{2}^{n}$*,
+  arXiv:1906.04250 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

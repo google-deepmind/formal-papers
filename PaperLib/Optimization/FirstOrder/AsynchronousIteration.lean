@@ -32,6 +32,12 @@ standard Lean axioms:
   `exists_delayed_isPartiallyAsynchronous_contraction_tendsto`,
   `exists_nonexpansive_synchronous_not_tendsto`, and
   `exists_causal_not_isTotallyAsynchronous_not_tendsto`.
+
+## References
+
+* Xuyang Wu, Changxin Liu, Sindri Magnusson, Mikael Johansson, *Asynchronous Distributed
+  Optimization with Delay-free Parameters*, arXiv:2312.06508 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -792,10 +798,10 @@ private lemma exists_limit_block_trajectory {ι : Type*} [Fintype ι] {E : ι �
   let x := asyncIter T K t x₀
   let Pat := Fin N → (ι → Bool) × (ι → ι → Fin (D + 1))
   let pat : ℕ → Pat := fun k s ↦
-    (fun i ↦ decide (k + s.1 ∈ K i),
+    (fun i ↦ decide (k + s.val ∈ K i),
       fun i j ↦
-        if hk : k + s.1 ∈ K i then
-          ⟨(k + s.1) - t i j (k + s.1), by have := hPA.2 i j (k + s.1) hk; omega⟩
+        if hk : k + s.val ∈ K i then
+          ⟨(k + s.val) - t i j (k + s.val), by have := hPA.2 i j (k + s.val) hk; omega⟩
         else ⟨0, Nat.zero_lt_succ D⟩)
   obtain ⟨P₀, hP₀_inf⟩ := Finite.exists_infinite_fiber pat
   have hP₀_set : (Set.ofPred fun n ↦ pat n = P₀).Infinite := Set.infinite_coe_iff.mp hP₀_inf
@@ -810,7 +816,7 @@ private lemma exists_limit_block_trajectory {ι : Type*} [Fintype ι] {E : ι �
   let Kpi : Set (Fin (N + 1) → ∀ i, E i) :=
     Set.pi Set.univ fun _ ↦ Metric.closedBall y₀ ‖x 0 - y₀‖
   have hKpi : IsCompact Kpi := isCompact_univ_pi fun _ ↦ isCompact_closedBall y₀ _
-  let seq : ℕ → Fin (N + 1) → ∀ i, E i := fun r s ↦ x (φ₁ r + s.1)
+  let seq : ℕ → Fin (N + 1) → ∀ i, E i := fun r s ↦ x (φ₁ r + s.val)
   obtain ⟨wFin, _, φ₂, hφ₂_mono, hφ₂_lim⟩ :=
     hKpi.tendsto_subseq (x := seq) fun r _ _ ↦ hx_ball _
   let ψ : ℕ → ℕ := φ₁ ∘ φ₂
@@ -823,7 +829,7 @@ private lemma exists_limit_block_trajectory {ι : Type*} [Fintype ι] {E : ι �
     have hpt := (tendsto_pi_nhds.mp hφ₂_lim) ⟨s, Nat.lt_succ_of_le hs⟩
     simpa [Function.comp_def, seq, ψ] using hpt
   let act₀ : ℕ → ι → Bool := fun s i ↦ if hs : s < N then (P₀ ⟨s, hs⟩).1 i else false
-  let del₀ : ℕ → ι → ι → ℕ := fun s i j ↦ if hs : s < N then ((P₀ ⟨s, hs⟩).2 i j).1 else 0
+  let del₀ : ℕ → ι → ι → ℕ := fun s i j ↦ if hs : s < N then ((P₀ ⟨s, hs⟩).2 i j).val else 0
   refine ⟨w, act₀, del₀, ?_, ?_, ?_⟩
   · intro s hsD hsN i
     have hs1N : s + 1 ≤ N := hsN
@@ -860,7 +866,7 @@ private lemma exists_limit_block_trajectory {ι : Type*} [Fintype ι] {E : ι �
         simp only [del₀, hsN, ↓reduceDIte, ← hp]
       have hdel_le : ∀ j, del₀ s i j ≤ D := fun j ↦ by
         simp only [del₀, hsN, ↓reduceDIte]
-        exact Nat.le_of_lt_succ ((P₀ ⟨s, hsN⟩).2 i j).2
+        exact Nat.le_of_lt_succ ((P₀ ⟨s, hsN⟩).2 i j).isLt
       have hself0 : del₀ s i i = 0 := by
         rw [← hdel_eq 0 i, hSelf i (ψ 0 + s) (hMem 0), Nat.sub_self]
       refine ⟨hself0, hdel_le, ?_⟩
@@ -1171,7 +1177,7 @@ theorem exists_delayed_isPartiallyAsynchronous_contraction_tendsto :
       IsBlockPseudoContractive (1 / 2) T ∧
       Function.IsFixedPt T xStar ∧
       ∀ x₀, Filter.Tendsto (asyncIter T K t x₀) Filter.atTop (nhds xStar) := by
-  let K : Fin 2 → Set ℕ := fun i ↦ {k | k % 2 = i.1}
+  let K : Fin 2 → Set ℕ := fun i ↦ {k | k % 2 = i.val}
   let t : Fin 2 → Fin 2 → ℕ → ℕ := fun i j k ↦ if i = j then k else k - 1
   let T : (Fin 2 → ℝ) → (Fin 2 → ℝ) := fun x i ↦ if i = 0 then x 1 / 2 + 1 else x 0 / 2 + 1
   let xStar : Fin 2 → ℝ := fun _ ↦ 2

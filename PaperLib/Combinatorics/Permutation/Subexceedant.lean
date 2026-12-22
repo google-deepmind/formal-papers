@@ -101,6 +101,8 @@ $(n - 1 \;\; \sigma(n - 1)) \circ \sigma$ to restrict to $[n - 1]_0$.
   DOI `10.1017/cbo9780511805967`.
 * L. Lovász, *Combinatorial Problems and Exercises*, Elsevier (1993),
   DOI `10.1016/c2009-0-09109-0`.
+* Hasan Arslan, Alnour Altoum, Mariam Zaarour, *Integer Representations of Classical Weyl
+  Groups*, arXiv:2211.00427 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

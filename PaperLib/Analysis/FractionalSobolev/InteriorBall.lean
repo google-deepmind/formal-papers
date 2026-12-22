@@ -71,6 +71,9 @@ and fractional Orlicz–Sobolev boundary regularity:
   the boundary*, J. Math. Pures Appl. (2013), DOI `10.1016/j.matpur.2013.06.003`.
 * J. Fernández Bonder and A. M. Salort, *Fractional order Orlicz-Sobolev spaces*, J. Funct. Anal.
   277 (2019), 333–367, DOI `10.1016/j.jfa.2019.04.003`.
+* Pablo Ochoa, Ariel Salort, *Hopf's lemmas and boundary behaviour of solutions to the
+  fractional Laplacian in Orlicz-Sobolev spaces*, arXiv:2411.13498 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public noncomputable section

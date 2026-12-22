@@ -29,7 +29,7 @@ obtained by mollifying the Minkowski gauge of `Ω`.
   in `Ω`, exhausting every compact subset of `Ω`, with uniform `C^{1,1}` and `C^3` charts.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -721,14 +721,14 @@ theorem exists_smooth_convex_levelSet_charts {φ : Euclid3 → ℝ}
   refine ⟨hfr, hgrad_ne, ?_⟩
   choose C_loc r_loc M_loc hrloc hMloc hcent hprof0 hcd hbd hmatch hnorm using
     fun z : frontier Ω ↦
-      exists_local_c3_chart_of_levelSet hφ_cd hφ_conv hφ0 ((Set.ext_iff.1 hfr z.1).1 z.2)
+      exists_local_c3_chart_of_levelSet hφ_cd hφ_conv hφ0 ((Set.ext_iff.1 hfr z.val).1 z.property)
   let δ : frontier Ω → ℝ := fun z ↦ min (r_loc z / 4) (r_loc z / (4 * (1 + M_loc z)))
   have hδ_pos : ∀ z : frontier Ω, 0 < δ z := fun z ↦ by
     have := hrloc z; have := hMloc z; positivity
   have hfr_cpt : IsCompact (frontier Ω) :=
     hbdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
   obtain ⟨s, hs_cov⟩ := hfr_cpt.elim_finite_subcover
-    (fun z : frontier Ω ↦ ball z.1 (δ z))
+    (fun z : frontier Ω ↦ ball z.val (δ z))
     (fun z ↦ isOpen_ball)
     (fun w hw ↦ mem_iUnion.2 ⟨⟨w, hw⟩, mem_ball_self (hδ_pos ⟨w, hw⟩)⟩)
   let M : ℝ := 1 + ∑ z ∈ s, (2 * M_loc z)

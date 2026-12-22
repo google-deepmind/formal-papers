@@ -47,6 +47,12 @@ non-explosive benchmark laws.
 - `PaperLib.ProbabilityTheory.IsExplosiveCMJ`, `PaperLib.ProbabilityTheory.IsNonExplosiveCMJ`,
   `PaperLib.ProbabilityTheory.isNonExplosiveCMJ_dirac_zero`,
   `PaperLib.ProbabilityTheory.isExplosiveCMJ_dirac_two_smul_dirac_zero`
+
+## References
+
+* Oleksii Galganov, Andrii Ilienko, *Explosion and non-explosion in pure birth
+  Crump--Mode--Jagers branching processes*, arXiv:2601.06850 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -33,6 +33,12 @@ classification.
   `Convex.inradius_euclideanLens`, `Convex.isLambdaLens_iff_exists_euclideanLens`,
   `Convex.exists_euclideanLens_of_isLambdaLens`,
   `Convex.exists_isometryEquiv_euclideanLens_of_isLambdaLens`.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *Stability of reverse isoperimetric inequalities in the
+  plane: Area, Cheeger, and inradius*, arXiv:2410.06096 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

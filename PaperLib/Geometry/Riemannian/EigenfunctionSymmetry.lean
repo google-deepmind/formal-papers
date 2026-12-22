@@ -67,6 +67,12 @@ positive and negative parts of real-valued Laplace–Beltrami eigenfunctions acr
 * `UnitAddTorus.witness_laplaceEigenfunction_circle`,
   `UnitAddTorus.witness_const_one_eigenvalue_zero`: non-vacuity and sharpness witnesses on the
   flat unit circle `UnitAddTorus (Fin 1)`.
+
+## References
+
+* Gabriel Beiner, Nancy Mae Eagles, William Verreault, Runyue Wang, *A counterexample to
+  symmetry of $L^p$ norms of eigenfunctions*, arXiv:2208.14880 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -1177,14 +1183,14 @@ theorem witness_laplaceEigenfunction_circle :
       (EuclideanSpace.equiv (Fin 1) ℝ).toContinuousLinearMap
   have hu_comp : u ∘ ofEuclidean 1 = fun x ↦ Real.cos (2 * π * L x) := by
     ext x
-    have hprod : ∏ i : Fin 1, fourier (k₀ i) (ofEuclidean 1 x i) =
-        fourier (1 : ℤ) (ofEuclidean 1 x 0) := by
+    have hprod : ∏ i : Fin 1, AddCircle.fourier (k₀ i) (ofEuclidean 1 x i) =
+        AddCircle.fourier (1 : ℤ) (ofEuclidean 1 x 0) := by
       rw [Fin.prod_univ_one]
       rfl
     change (UnitAddTorus.mFourier k₀ (ofEuclidean 1 x)).re = Real.cos (2 * π * L x)
     simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk]
     rw [hprod]
-    simp only [ofEuclidean_apply, fourier_coe_apply, Int.cast_one]
+    simp only [ofEuclidean_apply, AddCircle.fourier_coe_apply, Int.cast_one]
     rw [show (2 * ↑π * Complex.I * 1 * ↑(x.ofLp 0) / ↑(1 : ℝ) : ℂ) =
         ↑(2 * π * x.ofLp 0) * Complex.I by push_cast; ring,
       Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]

@@ -41,6 +41,19 @@ triangular fuzzy numbers on `ℝ`, and worst-case interval arithmetic on $\alpha
   `FuzzySet.div_mem_fuzzyDivAlphaCut`, `FuzzySet.fuzzySubAlphaCut_self_ne_singleton_zero`,
   `FuzzySet.exists_neg_mem_fuzzyMulAlphaCut_self`,
   `FuzzySet.fuzzyDivAlphaCut_self_ne_singleton_one`.
+
+## References
+
+* Zadeh, L. A. (1965), Fuzzy sets, Information and Control 8(3), 338-353 (foundational fuzzy set
+  theory and extension principle)
+* Nguyen, H. T. (1978), A note on the extension principle for fuzzy sets, J. Math. Anal. Appl.
+  64(2), 369-380 (alpha-cut commutation theorem mentioned in annotations and docstring)
+* Dubois, D. & Prade, H. (1980), Fuzzy Sets and Systems: Theory and Applications, Academic Press
+  (triangular fuzzy numbers and fuzzy interval arithmetic)
+* Klir, G. J. & Yuan, B. (1995), Fuzzy Sets and Fuzzy Logic: Theory and Applications, Prentice
+  Hall (standard textbook reference for fuzzy numbers and alpha-cuts)
+* Huidrom Malemnganbi, M. Kuber Singh, *Leakage Inventory Model without shortages under fuzzy
+  parameters*, arXiv:2202.09286 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

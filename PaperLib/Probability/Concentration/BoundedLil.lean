@@ -16,7 +16,7 @@ import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.Chebyshev
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Upper Law of the Iterated Logarithm for Bounded Independent Sequences (under standard Lean axioms)
@@ -104,8 +104,8 @@ private lemma exp_exp_one_lt_sixteen : Real.exp (Real.exp 1) < (16 : ℝ) := by
     calc
       (Real.exp (Real.exp 1)) ^ 18 < (Real.exp (49 / 18 : ℝ)) ^ 18 :=
         pow_lt_pow_left₀ (Real.exp_lt_exp.mpr hexp_lt) (Real.exp_pos _).le (by norm_num)
-      _ = Real.exp 49 := by rw [← Real.exp_nat_mul]; norm_num
-      _ = (Real.exp 1) ^ 49 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 49 := by rw [← Real.exp_natCast_mul]; norm_num
+      _ = (Real.exp 1) ^ 49 := by rw [← Real.exp_natCast_mul]; norm_num
       _ < (27183 / 10000 : ℝ) ^ 49 :=
         pow_lt_pow_left₀ (lt_trans Real.exp_one_lt_d9 (by norm_num)) (Real.exp_pos _).le
           (by norm_num)
@@ -308,7 +308,7 @@ private lemma measureReal_abs_sum_Ico_ge_le_quarter {Ω : Type*} [MeasurableSpac
     dsimp only [α]
     rw [mul_pow, mul_pow, Real.sq_sqrt hN_pos.le]
     ring
-  have h_meas := TauCeti.meas_ge_le_integral_norm_sq_div_sq hY_sq hα
+  have h_meas := TauCeti.meas_ge_le_integral_sq_div_sq (Y := fun ω ↦ ‖Y ω‖) hY_sq hα
   have h_real : μ.real {ω | α ≤ ‖Y ω‖} ≤ (∫ ω, ‖Y ω‖ ^ 2 ∂μ) / α ^ 2 := by
     simpa only [measureReal_def, ENNReal.toReal_ofReal (div_nonneg (integral_nonneg fun _ ↦
       sq_nonneg _) (sq_pos_of_pos hα).le)] using ENNReal.toReal_mono ENNReal.ofReal_ne_top h_meas
@@ -331,8 +331,10 @@ private lemma measureReal_abs_sum_range_ge_le_bernstein {Ω : Type*} [Measurable
   let v : ℝ := ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ
   have hv_nn : 0 ≤ v := Finset.sum_nonneg fun i _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
   rcases hv_nn.eq_or_lt with hv0 | hv_pos
-  · have hzero := TauCeti.ae_sum_eq_zero_of_sum_integral_sq_eq_zero
-      (fun i _ ↦ memLp_of_aemeasurable_abs_le (hX i) (hb i)) hv0.symm
+  · have hzero : ∀ᵐ ω ∂μ, ∑ i ∈ s, X i ω = 0 :=
+      ((TauCeti.sum_integral_sq_eq_zero_iff
+        (fun i _ ↦ (memLp_of_aemeasurable_abs_le (hX i) (hb i)).integrable_sq)).mp
+          hv0.symm).mono fun _ hω ↦ Finset.sum_eq_zero hω
     have hnull : μ.real {ω | β ≤ |∑ i ∈ s, X i ω|} = 0 := by
       rw [measureReal_eq_zero_iff]
       refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hzero)

@@ -24,6 +24,12 @@ bound on $W_r([0, 1])$ for $1 \le r \le 2\ell$:
 - `Approximation.bernsteinRemainder_inDitzianTotikSobolev_step`,
   `Approximation.iterate_bernsteinRemainder_inDitzianTotikSobolev`,
   `Approximation.intervalSupNorm_iteratedBernsteinRemainder_le`.
+
+## References
+
+* Luisa Fermo, Domenico Mezzanotte, Donatella Occorsio, *A product integration rule on
+  equispaced nodes for highly oscillating integrals*, arXiv:2207.08881 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

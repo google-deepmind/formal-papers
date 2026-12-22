@@ -6,6 +6,7 @@ public import TauCeti.Analysis.GradientFlow.UpperGradient
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 
 import TauCeti.MeasureTheory.Covering.DensityTheorem
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Metric Poincaré Inequalities, Maximal Oscillation, and Sobolev–Morrey–BMO Embeddings
@@ -32,6 +33,11 @@ embeddings.
   `MeasureTheory.memBMO_of_satisfiesBallPoincareWith`, `MeasureTheory.morreyHolderConst`,
   `MeasureTheory.IsDoublingMeasureWith.norm_sub_le_of_satisfiesBallPoincareWith`,
   `MeasureTheory.IsDoublingMeasureWith.holderWith_of_continuous`.
+
+## References
+
+* Sylvester Eriksson-Bique, Khanh Nguyen, Pekka Koskela, *On Limits at Infinity of Weighted
+  Sobolev Functions*, arXiv:2201.10876 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -248,7 +254,7 @@ theorem not_supportsPoincareInequalityWith_count_zero_one {q p τ : ℝ} (hq : 0
   intro hP
   let p₀ : ({0, 1} : Set ℝ) := ⟨0, Or.inl rfl⟩; let p₁ : ({0, 1} : Set ℝ) := ⟨1, Or.inr rfl⟩
   have hp01 : p₀ ≠ p₁ := fun h ↦ zero_ne_one (congrArg Subtype.val h)
-  have hval : ∀ z : ({0, 1} : Set ℝ), z.1 = 0 ∨ z.1 = 1 := fun z ↦ z.2
+  have hval : ∀ z : ({0, 1} : Set ℝ), z.val = 0 ∨ z.val = 1 := fun z ↦ z.property
   have hball : ball p₀ (2 : ℝ) = {p₀} ∪ {p₁} := by
     ext z; simp only [mem_ball, Subtype.dist_eq, Real.dist_eq, mem_union, mem_singleton_iff]
     rcases hval z with hz0 | hz1
@@ -262,20 +268,20 @@ theorem not_supportsPoincareInequalityWith_count_zero_one {q p τ : ℝ} (hq : 0
   have : Finite ({0, 1} : Set ℝ) := Set.Finite.to_subtype ((finite_singleton 1).insert 0)
   let u : ({0, 1} : Set ℝ) → ℝ := Subtype.val
   have hu_int : ∀ (x : ({0, 1} : Set ℝ)) {r : ℝ}, 0 < r → IntegrableOn u (ball x r) Measure.count :=
-    fun _ _ _ ↦ (Integrable.of_bound continuous_subtype_val.aestronglyMeasurable 1
+    fun _ _ _ ↦ (Integrable.of_bound continuous_subtypeVal.aestronglyMeasurable 1
       (.of_forall fun z ↦ by rcases hval z with h | h <;> simp [h])).integrableOn
   have hg_sug : TauCeti.IsStrongUpperGradient (fun z : ({0, 1} : Set ℝ) ↦ (u z : EReal)) 0 := by
     rw [TauCeti.isStrongUpperGradient_iff]; intro γ a b hγ
-    have heq : (γ a).1 = (γ b).1 := by
+    have heq : (γ a).val = (γ b).val := by
       by_contra hne
-      have hmem : (1 / 2 : ℝ) ∈ uIcc ((γ a).1) ((γ b).1) := by
+      have hmem : (1 / 2 : ℝ) ∈ uIcc ((γ a).val) ((γ b).val) := by
         rcases hval (γ a) with ha | ha <;> rcases hval (γ b) with hb | hb
         · exact (hne (ha.trans hb.symm)).elim
         · rw [ha, hb, uIcc_of_le zero_le_one]; norm_num
         · rw [ha, hb, uIcc_of_ge zero_le_one]; norm_num
         · exact (hne (ha.trans hb.symm)).elim
       obtain ⟨t, _, ht⟩ :=
-        intermediate_value_uIcc (continuous_subtype_val.comp_continuousOn hγ.continuousOn') hmem
+        intermediate_value_uIcc (continuous_subtypeVal.comp_continuousOn hγ.continuousOn') hmem
       rcases hval (γ t) with ht0 | ht1 <;> rw [Function.comp_apply] at ht <;> linarith
     simp [u, heq]
   have hball_ineq := (hP hu_int measurable_const hg_sug).setLAverage_rpow_le p₀ zero_lt_two

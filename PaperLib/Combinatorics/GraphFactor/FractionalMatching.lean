@@ -33,9 +33,12 @@ double cover, and concrete `[Nontrivial]` witnesses on `Fin 3` and `Fin 4`.
 - `SimpleGraph.isolatedVerts`, `SimpleGraph.isolatedVerts_def`, `SimpleGraph.mem_isolatedVerts_iff`,
   `SimpleGraph.isolatedVertsCard`, `SimpleGraph.isolatedVertsCard_def`,
   `SimpleGraph.isolatedVertsCard_eq_card_filter_degree_eq_zero`,
+  `SimpleGraph.isolatedVertsCard_induce_empty_compl`,
+  `SimpleGraph.isolatedVertsCard_induce_compl_eq_card_toFinset`,
+  `SimpleGraph.isolatedVertsCard_induce_compl_eq_card_filter`,
   `SimpleGraph.Iso.isolatedVertsCard_preimage`:
-  isolated vertices and their cardinality, including deleted-vertex invariance under graph
-  isomorphism.
+  isolated vertices and their cardinality, including deleted-vertex characterizations and
+  invariance under graph isomorphism.
 - `SimpleGraph.HasFractionalPerfectMatching.of_isPerfectMatching`,
   `SimpleGraph.HasFractionalPerfectMatching.mono`,
   `SimpleGraph.Iso.hasFractionalPerfectMatching_iff`:
@@ -46,9 +49,15 @@ double cover, and concrete `[Nontrivial]` witnesses on `Fin 3` and `Fin 4`.
   \forall S \subseteq V,\ i(G - S) \le |S|$.
 - Concrete `[Nontrivial]` witnesses on `Fin 3` ($K_3$ admits a half-integral fractional perfect
   matching without an integral perfect matching) and `Fin 4` ($K_{1,3}$ fails the criterion).
+
+## References
+
+* Jiaxu Zhong, Yong Lu, *Sufficient conditions for fractional $k$-factor-critical graphs with
+  minimum degree to be $k$-factor-critical*, arXiv:2605.27173 (2026) (source licensed under CC0
+  1.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -59,7 +68,7 @@ variable {V : Type*}
 /-- A weighting `h : G.edgeSet → ℝ` of the edges of a finite simple graph `G` is a **fractional
 perfect matching** if `0 ≤ h e ≤ 1` for every edge `e` and the weights of the edges incident to
 each vertex `v` sum to `1`. -/
-def IsFractionalPerfectMatching (G : SimpleGraph V) [Fintype G.edgeSet]
+@[expose] def IsFractionalPerfectMatching (G : SimpleGraph V) [Fintype G.edgeSet]
     (h : G.edgeSet → ℝ) : Prop :=
   (∀ e : G.edgeSet, 0 ≤ h e ∧ h e ≤ 1) ∧
   ∀ v : V,
@@ -99,7 +108,7 @@ theorem IsFractionalPerfectMatching.sum_incident_eq_one {G : SimpleGraph V} [Fin
 
 /-- A finite simple graph `G` **has a fractional perfect matching** if there exists a weighting
 `h : G.edgeSet → ℝ` satisfying `SimpleGraph.IsFractionalPerfectMatching`. -/
-def HasFractionalPerfectMatching [Fintype V] (G : SimpleGraph V) : Prop :=
+@[expose] def HasFractionalPerfectMatching [Fintype V] (G : SimpleGraph V) : Prop :=
   by classical exact ∃ h : G.edgeSet → ℝ, G.IsFractionalPerfectMatching h
 
 /-- Definitional unfolding of `SimpleGraph.HasFractionalPerfectMatching`. -/
@@ -116,7 +125,7 @@ theorem hasFractionalPerfectMatching_iff [Fintype V] {G : SimpleGraph V} :
   Iff.rfl
 
 /-- The set of isolated vertices of `G`, i.e., vertices with empty neighborhood. -/
-def isolatedVerts (G : SimpleGraph V) : Set V :=
+@[expose] def isolatedVerts (G : SimpleGraph V) : Set V :=
   {v : V | G.neighborSet v = ∅}
 
 /-- Definitional unfolding of `SimpleGraph.isolatedVerts`. -/
@@ -130,7 +139,7 @@ theorem mem_isolatedVerts_iff {G : SimpleGraph V} {v : V} :
   simp [isolatedVerts, Set.ext_iff]
 
 /-- The number `i(G)` of isolated vertices of a simple graph `G` (measured via `Set.ncard`). -/
-noncomputable def isolatedVertsCard (G : SimpleGraph V) : ℕ :=
+@[expose] noncomputable def isolatedVertsCard (G : SimpleGraph V) : ℕ :=
   G.isolatedVerts.ncard
 
 /-- Definitional unfolding of `SimpleGraph.isolatedVertsCard`. -/
@@ -148,6 +157,49 @@ theorem isolatedVertsCard_eq_card_filter_degree_eq_zero [Fintype V] (G : SimpleG
   simp only [mem_isolatedVerts_iff, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and,
     ← G.card_neighborFinset_eq_degree, Finset.card_eq_zero, Finset.ext_iff, mem_neighborFinset,
     Finset.notMem_empty, iff_false]
+
+/-- Deleting no vertices preserves `SimpleGraph.isolatedVertsCard`. -/
+@[simp]
+theorem isolatedVertsCard_induce_empty_compl (G : SimpleGraph V) :
+    (G.induce ((∅ : Set V)ᶜ)).isolatedVertsCard = G.isolatedVertsCard := by
+  rw [isolatedVertsCard_def, isolatedVertsCard_def,
+    ← Set.ncard_image_of_injective _ Subtype.val_injective]
+  congr 1
+  ext v
+  simp [mem_isolatedVerts_iff]
+
+/-- Explicit cardinality representation for the number of isolated vertices of `G - S`
+(`G.induce ((S : Set V)ᶜ)`): vertices outside `S` having all `G`-neighbors inside `S`. -/
+theorem isolatedVertsCard_induce_compl_eq_card_toFinset [Finite V]
+    (G : SimpleGraph V) (S : Finset V) :
+    (G.induce ((S : Set V)ᶜ)).isolatedVertsCard =
+      (Set.toFinite {v : V | v ∉ S ∧ ∀ w, w ∉ S → ¬ G.Adj v w}).toFinset.card := by
+  classical
+  rw [isolatedVertsCard_def, ← Set.ncard_coe_finset
+    (Set.toFinite {v : V | v ∉ S ∧ ∀ w, w ∉ S → ¬ G.Adj v w}).toFinset]
+  have himg : Subtype.val '' (G.induce ((S : Set V)ᶜ)).isolatedVerts =
+      ((Set.toFinite {v : V | v ∉ S ∧ ∀ w, w ∉ S → ¬ G.Adj v w}).toFinset : Set V) := by
+    ext v
+    simp only [Set.mem_image, mem_isolatedVerts_iff, comap_adj, Function.Embedding.coe_subtype,
+      Subtype.exists, Subtype.forall, Set.mem_compl_iff, Finset.mem_coe, Set.Finite.mem_toFinset,
+      Set.mem_ofPred_eq]
+    exact ⟨fun ⟨x, hx, hiso, hxv⟩ ↦ hxv ▸ ⟨hx, fun w hw hadj ↦ hiso w hw hadj⟩,
+      fun ⟨hv, h⟩ ↦ ⟨v, hv, fun w hw hadj ↦ h w hw hadj, rfl⟩⟩
+  rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]
+
+/-- On a finite decidable graph, `i(G - S)` equals the number of vertices outside `S` whose
+`G`-neighborhood is contained in `S`. -/
+theorem isolatedVertsCard_induce_compl_eq_card_filter [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) :
+    (G.induce (Sᶜ : Set V)).isolatedVertsCard =
+      (Finset.univ.filter fun v ↦ v ∉ S ∧ G.neighborFinset v \ S = ∅).card := by
+  rw [isolatedVertsCard_induce_compl_eq_card_toFinset]
+  congr 1
+  ext v
+  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_filter, Finset.mem_univ,
+    true_and, Finset.sdiff_eq_empty_iff_subset, Finset.subset_iff, mem_neighborFinset]
+  exact and_congr_right fun _ ↦
+    ⟨fun h _ ha ↦ by_contra fun hn ↦ h _ hn ha, fun h _ hn ha ↦ hn (h ha)⟩
 
 end Definitions
 
@@ -212,7 +264,7 @@ private lemma sum_incident_eq_sum_univ_edgeVal [Fintype V] {G : SimpleGraph V} [
     have hother : s(v, Sym2.Mem.other hv) = (e : Sym2 V) := Sym2.other_spec hv
     have hadj : G.Adj v (Sym2.Mem.other hv) := by
       rw [← G.mem_edgeSet, hother]
-      exact e.2
+      exact e.property
     simp only [edgeVal, hadj, ↓reduceDIte]
     congr 1
     exact Subtype.ext hother.symm
@@ -246,11 +298,11 @@ theorem HasFractionalPerfectMatching.mono [Fintype V] {G' G : SimpleGraph V} (hl
   classical
   obtain ⟨h', hh'1, hh'2⟩ := h
   let h : G.edgeSet → ℝ := fun e ↦
-    if he : (e : Sym2 V) ∈ G'.edgeSet then h' ⟨e.1, he⟩ else 0
+    if he : (e : Sym2 V) ∈ G'.edgeSet then h' ⟨e.val, he⟩ else 0
   refine ⟨h, fun e ↦ ?_, fun v ↦ ?_⟩
   · dsimp only [h]
     split_ifs with he
-    · exact hh'1 ⟨e.1, he⟩
+    · exact hh'1 ⟨e.val, he⟩
     · norm_num
   · rw [sum_incident_eq_sum_univ_edgeVal, ← hh'2 v, sum_incident_eq_sum_univ_edgeVal]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
@@ -262,12 +314,12 @@ theorem HasFractionalPerfectMatching.mono [Fintype V] {G' G : SimpleGraph V} (hl
 
 private def edgeSetEquivOfIso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     G.edgeSet ≃ H.edgeSet where
-  toFun x := ⟨Sym2.map e x.1, by
+  toFun x := ⟨Sym2.map e x.val, by
     rcases x with ⟨u, hu⟩
     induction u using Sym2.ind with
     | _ a b =>
       simpa using e.map_adj_iff.mpr hu⟩
-  invFun y := ⟨Sym2.map e.symm y.1, by
+  invFun y := ⟨Sym2.map e.symm y.val, by
     rcases y with ⟨u, hu⟩
     induction u using Sym2.ind with
     | _ a b =>
@@ -313,8 +365,8 @@ theorem Iso.isolatedVertsCard_preimage
     (G.induce (e ⁻¹' S)ᶜ).isolatedVertsCard = (H.induce Sᶜ).isolatedVertsCard := by
   let e' : G.induce (e ⁻¹' S)ᶜ ≃g H.induce Sᶜ :=
     { toEquiv :=
-        { toFun := fun x ↦ ⟨e x.1, x.2⟩
-          invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (by simpa using h)⟩
+        { toFun := fun x ↦ ⟨e x.val, x.property⟩
+          invFun := fun y ↦ ⟨e.symm y.val, fun h ↦ y.property (by simpa using h)⟩
           left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (e.symm_apply_apply x)
           right_inv := fun ⟨y, _⟩ ↦ Subtype.ext (e.apply_symm_apply y) }
       map_rel_iff' := e.map_rel_iff }
@@ -349,20 +401,13 @@ theorem HasFractionalPerfectMatching.isolatedVertsCard_le [Fintype V]
     (G.induce (Sᶜ : Set V)).isolatedVertsCard ≤ S.card := by
   classical
   obtain ⟨h, hh_bounds, hh_sum⟩ := hG
-  let I : Finset V := Finset.univ.filter fun v : V ↦ v ∉ S ∧ ∀ w : V, w ∉ S → ¬ G.Adj v w
-  have hI_card : (G.induce (Sᶜ : Set V)).isolatedVertsCard = I.card := by
-    have hset : Subtype.val '' (G.induce (Sᶜ : Set V)).isolatedVerts = (I : Set V) := by
-      ext v
-      simp only [Set.mem_image, mem_isolatedVerts_iff, comap_adj, Function.Embedding.coe_subtype,
-        Subtype.forall, Set.mem_compl_iff, Subtype.exists, exists_and_right, exists_eq_right,
-        Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, I]
-      exact ⟨fun ⟨hvS, hw⟩ ↦ ⟨hvS, fun w hwS ↦ hw w hwS⟩,
-        fun ⟨hvS, hw⟩ ↦ ⟨hvS, fun w hwS ↦ hw w hwS⟩⟩
-    rw [isolatedVertsCard_def, ← Set.ncard_image_of_injective _ Subtype.val_injective, hset,
-      Set.ncard_coe_finset]
+  let I : Finset V :=
+    (Set.toFinite {v : V | v ∉ S ∧ ∀ w : V, w ∉ S → ¬ G.Adj v w}).toFinset
+  have hI_card : (G.induce (Sᶜ : Set V)).isolatedVertsCard = I.card :=
+    G.isolatedVertsCard_induce_compl_eq_card_toFinset S
   have hI_edgeVal_zero : ∀ v ∈ I, ∀ w ∉ S, edgeVal h v w = 0 := by
     intro v hvI w hwS
-    have hnadj : ¬ G.Adj v w := (Finset.mem_filter.mp hvI).2.2 w hwS
+    have hnadj : ¬ G.Adj v w := ((Set.Finite.mem_toFinset _).mp hvI).2 w hwS
     simp [edgeVal, hnadj]
   have hsum_I : (I.card : ℝ) = ∑ v ∈ I, ∑ u ∈ S, edgeVal h v u := by
     rw [Finset.card_eq_sum_ones, Nat.cast_sum]
@@ -444,7 +489,7 @@ theorem hasFractionalPerfectMatching_iff_forall_isolatedVertsCard_le [Fintype V]
   let h : G.edgeSet → ℝ := fun e ↦
     Sym2.lift ⟨fun u v ↦
       ((if ePerm u = v then (1 : ℝ) else 0) + (if ePerm v = u then (1 : ℝ) else 0)) / 2,
-      fun u v ↦ by simp only [add_comm]⟩ e.1
+      fun u v ↦ by simp only [add_comm]⟩ e.val
   refine ⟨h, fun e ↦ ?_, fun v ↦ ?_⟩
   · rcases e with ⟨u, _⟩
     induction u using Sym2.ind with

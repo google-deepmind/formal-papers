@@ -40,6 +40,11 @@ variable sets.
 - `MvPolynomial.exists_isIntervalPartition_idealFactor_and_not`,
   `MvPolynomial.stanleyDepth_pathIdealFactor_fin_three`: concrete positive and negative interval
   partition witnesses and exact Stanley depth evaluation on `Fin 3` over `ℚ`.
+
+## References
+
+* Dorin Popescu, *Upper bounds of depth of monomial ideals*, arXiv:1206.3977 (2012) (source
+  licensed under CC-PDDC).
 -/
 
 public section
@@ -134,7 +139,7 @@ noncomputable def idealFactorDecomposition [DecidableEq (σ →₀ ℤ)]
 theorem nontrivial_idealFactor_iff {I J : Ideal (MvPolynomial σ K)} :
     Nontrivial (idealFactor I J) ↔ ¬ I ≤ J := by
   rw [Submodule.Quotient.nontrivial_iff, ne_eq, eq_top_iff]
-  refine not_congr ⟨fun h x hx ↦ ?_, fun h x _ ↦ h x.2⟩
+  refine not_congr ⟨fun h x hx ↦ ?_, fun h x _ ↦ h x.property⟩
   exact h (Submodule.mem_top : (⟨x, hx⟩ : ↥I) ∈ ⊤)
 
 /-- Whenever `¬ I ≤ J`, the ideal factor module `idealFactor I J` is nontrivial. -/
@@ -157,7 +162,7 @@ theorem squarefreeMonomial_ne_zero [Nontrivial R] (A : Finset σ) :
   intro h0
   have hsupp := congrArg MvPolynomial.support h0
   rw [support_squarefreeMonomial, support_zero] at hsupp
-  exact Finset.singleton_ne_empty _ hsupp
+  exact (Finset.singleton_nonempty _).ne_empty hsupp
 
 /-- Over a nontrivial commutative semiring `R`, no squarefree monomial lies in `⊥`. -/
 theorem squarefreeMonomial_notMem_bot [Nontrivial R] (A : Finset σ) :
@@ -214,7 +219,7 @@ theorem isGeneratedInDegreeGe_bot [Nontrivial R] (d : ℕ) :
   rw [Ideal.mem_bot] at hα
   have hc := congrArg (fun p : MvPolynomial σ R ↦ p.coeff α) hα
   classical
-  rw [coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+  rw [coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
   exact absurd hc one_ne_zero
 
 /-- Over `[Nontrivial R]`, the sum of two monomial ideals generated in degrees `≥ d` is generated

@@ -35,6 +35,11 @@ and ω-independent families in Banach and Hilbert spaces over `𝕜` (`[RCLike �
 - Non-vacuity and sharpness witnesses (`InnerProductSpace`):
   `exists_summable_inner_not_isBesselFamily_incomplete`,
   `exists_linearIndependent_not_omegaIndependent_l2`.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *On foundational discretization barriers in STFT phase retrieval*,
+  arXiv:2111.02227 (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -386,19 +391,19 @@ theorem exists_summable_inner_not_isBesselFamily_incomplete :
     ∃ (S : Type) (_ : NormedAddCommGroup S) (_ : InnerProductSpace ℂ S) (v : ℕ → S),
       (∀ x : S, Summable fun n ↦ ‖⟪v n, x⟫_ℂ‖ ^ 2) ∧ ∀ B : ℝ, ¬ IsBesselFamily ℂ v B := by
   refine ⟨finSuppSpan, inferInstance, inferInstance, scaledUnitFinSupp, fun x ↦ ?_, fun B hB ↦ ?_⟩
-  · obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp x.2
+  · obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp x.property
     refine summable_of_ne_finset_zero (s := c.support) fun n hn ↦ ?_
-    have hxn : (x.1 : ℕ → ℂ) n = 0 := by
+    have hxn : (x.val : ℕ → ℂ) n = 0 := by
       have hval := congrArg (fun u : lp (fun _ : ℕ ↦ ℂ) 2 ↦ (u : ℕ → ℂ) n) hc.symm
       rw [hval, Finsupp.sum]
-      simp only [lp.coeFn_sum, lp.coeFn_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+      simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
         lp.single_apply, Pi.single_apply]
       exact Finset.sum_eq_zero fun k hk ↦ by
         have hkn : n ≠ k := fun h ↦ hn (h ▸ hk)
         simp [hkn]
     have hinner : ⟪scaledUnitFinSupp n, x⟫_ℂ = 0 := by
       rw [Submodule.coe_inner]
-      change ⟪((n : ℂ) + 1) • lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (1 : ℂ), x.1⟫_ℂ = 0
+      change ⟪((n : ℂ) + 1) • lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (1 : ℂ), x.val⟫_ℂ = 0
       rw [inner_smul_left, lp.inner_single_left]
       simp [hxn]
     simp [hinner]
@@ -478,8 +483,8 @@ theorem exists_linearIndependent_not_omegaIndependent_l2 :
       have hN : ∀ k ∈ c.support, k < N := fun k hk ↦
         Nat.lt_succ_of_le (Finset.le_sup (f := id) hk)
       have hcoord := congrArg (fun u : lp (fun _ : ℕ ↦ ℂ) 2 ↦ (u : ℕ → ℂ) N) hc
-      simp only [lp.coeFn_sum, lp.coeFn_smul, lp.coeFn_zero, Finset.sum_apply, Pi.smul_apply,
-        smul_eq_mul, Pi.zero_apply] at hcoord
+      simp only [FunLike.coe_sum, FunLike.coe_smul, FunLike.coe_zero, Finset.sum_apply,
+        Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hcoord
       have hzero : ∑ i ∈ c.support, c i * (linIndepNotOmegaSeq i : ℕ → ℂ) N =
           c 0 * (geomL2Vec : ℕ → ℂ) N := by
         by_cases h0 : (0 : ℕ) ∈ c.support
@@ -507,8 +512,8 @@ theorem exists_linearIndependent_not_omegaIndependent_l2 :
     rcases k with _ | m
     · exact hc0
     · have hcoord := congrArg (fun u : lp (fun _ : ℕ ↦ ℂ) 2 ↦ (u : ℕ → ℂ) m) hc
-      simp only [lp.coeFn_sum, lp.coeFn_smul, lp.coeFn_zero, Finset.sum_apply, Pi.smul_apply,
-        smul_eq_mul, Pi.zero_apply] at hcoord
+      simp only [FunLike.coe_sum, FunLike.coe_smul, FunLike.coe_zero, Finset.sum_apply,
+        Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hcoord
       by_cases hm : (m + 1) ∈ c.support
       · rw [← Finset.add_sum_erase _ _ hm] at hcoord
         have hrest : ∑ i ∈ c.support.erase (m + 1), c i * (linIndepNotOmegaSeq i : ℕ → ℂ) m = 0 :=

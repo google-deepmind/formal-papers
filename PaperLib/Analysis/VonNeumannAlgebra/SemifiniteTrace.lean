@@ -59,7 +59,7 @@ positive element by some nonzero finite-trace positive element. -/
   (∀ x : M, τ (star x * x) = τ (x * star x)) ∧
   (∀ {x : M}, 0 ≤ x → τ x = 0 → x = 0) ∧
   (∀ (S : Set M) (x : M), S.Nonempty → (∀ s ∈ S, 0 ≤ s) → DirectedOn (· ≤ ·) S → IsLUB S x →
-    τ x = ⨆ s : S, τ s.1) ∧
+    τ x = ⨆ s : S, τ s.val) ∧
   (∀ {x : M}, 0 ≤ x → x ≠ 0 → ∃ y : M, 0 ≤ y ∧ y ≤ x ∧ y ≠ 0 ∧ τ y < ⊤)
 
 lemma isNormalFaithfulSemifiniteTrace_def (M : VonNeumannAlgebra H) (τ : M → ℝ≥0∞) :
@@ -68,7 +68,7 @@ lemma isNormalFaithfulSemifiniteTrace_def (M : VonNeumannAlgebra H) (τ : M → 
       (∀ (r : ℝ≥0) {x : M}, 0 ≤ x → τ ((r : ℂ) • x) = (r : ℝ≥0∞) * τ x) ∧
       (∀ x : M, τ (star x * x) = τ (x * star x)) ∧ (∀ {x : M}, 0 ≤ x → τ x = 0 → x = 0) ∧
       (∀ (S : Set M) (x : M), S.Nonempty → (∀ s ∈ S, 0 ≤ s) → DirectedOn (· ≤ ·) S →
-        IsLUB S x → τ x = ⨆ s : S, τ s.1) ∧
+        IsLUB S x → τ x = ⨆ s : S, τ s.val) ∧
       (∀ {x : M}, 0 ≤ x → x ≠ 0 → ∃ y : M, 0 ≤ y ∧ y ≤ x ∧ y ≠ 0 ∧ τ y < ⊤)) := rfl
 
 @[grind =]
@@ -78,7 +78,7 @@ lemma isNormalFaithfulSemifiniteTrace_iff {M : VonNeumannAlgebra H} {τ : M → 
       (∀ (r : ℝ≥0) {x : M}, 0 ≤ x → τ ((r : ℂ) • x) = (r : ℝ≥0∞) * τ x) ∧
       (∀ x : M, τ (star x * x) = τ (x * star x)) ∧ (∀ {x : M}, 0 ≤ x → τ x = 0 → x = 0) ∧
       (∀ (S : Set M) (x : M), S.Nonempty → (∀ s ∈ S, 0 ≤ s) → DirectedOn (· ≤ ·) S →
-        IsLUB S x → τ x = ⨆ s : S, τ s.1) ∧
+        IsLUB S x → τ x = ⨆ s : S, τ s.val) ∧
       (∀ {x : M}, 0 ≤ x → x ≠ 0 → ∃ y : M, 0 ≤ y ∧ y ≤ x ∧ y ≠ 0 ∧ τ y < ⊤) := Iff.rfl
 
 private lemma coe_isStarProjection_iff {M : VonNeumannAlgebra H} {p : M} :
@@ -132,7 +132,7 @@ lemma faithful (hτ : IsNormalFaithfulSemifiniteTrace M τ) {x : M} (hx : 0 ≤ 
 
 lemma normal (hτ : IsNormalFaithfulSemifiniteTrace M τ) (S : Set M) (x : M)
     (hne : S.Nonempty) (hpos : ∀ s ∈ S, 0 ≤ s) (hdir : DirectedOn (· ≤ ·) S) (hlub : IsLUB S x) :
-    τ x = ⨆ s : S, τ s.1 := hτ.2.2.2.2.2.1 S x hne hpos hdir hlub
+    τ x = ⨆ s : S, τ s.val := hτ.2.2.2.2.2.1 S x hne hpos hdir hlub
 
 lemma semifinite (hτ : IsNormalFaithfulSemifiniteTrace M τ) {x : M} (hx : 0 ≤ x) (hne : x ≠ 0) :
     ∃ y : M, 0 ≤ y ∧ y ≤ x ∧ y ≠ 0 ∧ τ y < ⊤ := hτ.2.2.2.2.2.2 hx hne
@@ -244,7 +244,7 @@ theorem map_projSupFamily_eq_tsum (hτ : IsNormalFaithfulSemifiniteTrace M τ) {
     exact le_iSup (fun F : Finset ι ↦ ∑ i ∈ F, τ (p i)) F
   · intro F
     rw [← hτ.map_finset_sum F p fun i _ ↦ (hp i).nonneg]
-    exact le_iSup (fun s : S ↦ τ s.1) ⟨f F, F, rfl⟩
+    exact le_iSup (fun s : S ↦ τ s.val) ⟨f F, F, rfl⟩
 
 /-- Kaplansky modularity: `τ (projJoin p q) + τ (projMeet p q) = τ p + τ q`. -/
 theorem map_projJoin_add_projMeet (hτ : IsNormalFaithfulSemifiniteTrace M τ) {p q : M}
@@ -300,7 +300,8 @@ private lemma exists_finite_nonzero_proj_aux (hτ : IsNormalFaithfulSemifiniteTr
         (hτ.map_proj_mul_le hq hy)
     by_contra htop
     have hqtop : τ q = ⊤ := top_le_iff.mp (le_of_not_gt htop)
-    rw [hqtop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr (Subtype.coe_ne_coe.mp hlam.ne'))] at hle
+    have hr0 : (r : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr (NNReal.coe_ne_zero.mp hlam.ne')
+    rw [hqtop, ENNReal.mul_top hr0] at hle
     exact (not_le_of_gt hy_fin) hle
   exact ⟨q, hq, hq0, hq_fin⟩
 
@@ -359,41 +360,41 @@ theorem lt_top_of_isFiniteProjection (hτ : IsNormalFaithfulSemifiniteTrace M τ
   let build : (n : ℕ) → { f : Fin n → M // Inv n f } := Nat.rec
     ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0⟩
     fun n prev ↦
-      let next := hstep prev.2
-      ⟨fun i ↦ if h : i.1 < n then prev.1 ⟨i.1, h⟩ else next.choose, by
+      let next := hstep prev.property
+      ⟨fun i ↦ if h : i.val < n then prev.val ⟨i.val, h⟩ else next.choose, by
         obtain ⟨he, hep, horth, heq⟩ := next.choose_spec
-        obtain ⟨hf_p, hf_le, hf_orth, hf_eq⟩ := prev.2
+        obtain ⟨hf_p, hf_le, hf_orth, hf_eq⟩ := prev.property
         refine ⟨fun i ↦ ?_, fun i ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_⟩
-        · by_cases hi : i.1 < n <;> simp only [hi, ↓reduceDIte]; exacts [hf_p _, he]
-        · by_cases hi : i.1 < n <;> simp only [hi, ↓reduceDIte]; exacts [hf_le _, hep]
-        · by_cases hi : i.1 < n <;> by_cases hj : j.1 < n <;> simp only [hi, hj, ↓reduceDIte]
+        · by_cases hi : i.val < n <;> simp only [hi, ↓reduceDIte]; exacts [hf_p _, he]
+        · by_cases hi : i.val < n <;> simp only [hi, ↓reduceDIte]; exacts [hf_le _, hep]
+        · by_cases hi : i.val < n <;> by_cases hj : j.val < n <;> simp only [hi, hj, ↓reduceDIte]
           · exact hf_orth _ _ fun h ↦ hij (Fin.ext (Fin.mk.inj h))
           · exact horth _
           · exact StarProjection.mul_eq_zero_symm_of_isStarProjection (hf_p _) he (horth _)
           · exact absurd (Fin.ext (by omega)) hij
-        · by_cases hi : i.1 < n <;> simp only [hi, ↓reduceDIte]; exacts [hf_eq _, heq]⟩
+        · by_cases hi : i.val < n <;> simp only [hi, ↓reduceDIte]; exacts [hf_eq _, heq]⟩
   have hbuild_eq : ∀ {n m : ℕ} (h : n < m),
-      (build m).1 ⟨n, h⟩ = (build (n + 1)).1 (Fin.last n) := by
+      (build m).val ⟨n, h⟩ = (build (n + 1)).val (Fin.last n) := by
     intro n m; induction m with
     | zero => intro h; omega
     | succ m ih =>
       intro h; by_cases hnm : n = m
       · subst hnm; rfl
       · have hlt : n < m := by omega
-        change (if h' : n < m then (build m).1 ⟨n, h'⟩ else _) = _
+        change (if h' : n < m then (build m).val ⟨n, h'⟩ else _) = _
         simp only [hlt, ↓reduceDIte, ih hlt]
-  let e : ℕ → M := fun n ↦ (build (n + 1)).1 (Fin.last n)
-  have he_p (n : ℕ) : IsStarProjection (e n) := (build (n + 1)).2.1 (Fin.last n)
-  have he_le (n : ℕ) : StarProjection.ProjLe (e n) p := (build (n + 1)).2.2.1 (Fin.last n)
+  let e : ℕ → M := fun n ↦ (build (n + 1)).val (Fin.last n)
+  have he_p (n : ℕ) : IsStarProjection (e n) := (build (n + 1)).property.1 (Fin.last n)
+  have he_le (n : ℕ) : StarProjection.ProjLe (e n) p := (build (n + 1)).property.2.1 (Fin.last n)
   have he_eq (n : ℕ) : StarProjection.MurrayVonNeumannEquiv (e n) q₀ :=
-    (build (n + 1)).2.2.2.2 (Fin.last n)
+    (build (n + 1)).property.2.2.2 (Fin.last n)
   have he_orth : ∀ i j : ℕ, i ≠ j → e i * e j = 0 := fun i j hij ↦ by
     dsimp only [e]; rcases lt_or_gt_of_ne hij with hlt | hgt
     · rw [← hbuild_eq (Nat.lt_succ_of_lt hlt)]
-      exact (build (j + 1)).2.2.2.1 ⟨i, Nat.lt_succ_of_lt hlt⟩ (Fin.last j)
+      exact (build (j + 1)).property.2.2.1 ⟨i, Nat.lt_succ_of_lt hlt⟩ (Fin.last j)
         (Fin.ne_of_val_ne hlt.ne)
     · rw [← hbuild_eq (Nat.lt_succ_of_lt hgt)]
-      exact (build (i + 1)).2.2.2.1 (Fin.last i) ⟨j, Nat.lt_succ_of_lt hgt⟩
+      exact (build (i + 1)).property.2.2.1 (Fin.last i) ⟨j, Nat.lt_succ_of_lt hgt⟩
         (Fin.ne_of_val_ne hgt.ne')
   have he_step (n : ℕ) : StarProjection.MurrayVonNeumannEquiv (e n) (e (n + 1)) :=
     (he_eq n).trans (he_p n) hq₀ (he_p (n + 1)) (he_eq (n + 1)).symm
@@ -419,24 +420,26 @@ theorem lt_top_of_isFiniteProjection (hτ : IsNormalFaithfulSemifiniteTrace M τ
     (fun i j hij ↦ he_orth (i + 1) (j + 1) (Nat.succ_ne_succ_iff.mpr hij)) x
   have hPQ_eq : P = e 0 + Q := by
     apply Subtype.ext; ext x; rw [AddMemClass.coe_add, add_apply]
-    have hsumP' : HasSum (fun n ↦ (e (n + 1)).1 x) (P.1 x - (e 0).1 x) := by
-      simpa [Finset.sum_range_one] using (hasSum_nat_add_iff' 1 (f := fun n ↦ (e n).1 x)).mpr
+    have hsumP' : HasSum (fun n ↦ (e (n + 1)).val x) (P.val x - (e 0).val x) := by
+      simpa [Finset.sum_range_one] using (hasSum_nat_add_iff' 1 (f := fun n ↦ (e n).val x)).mpr
         (hsumP x)
     exact eq_add_of_sub_eq' (hsumP'.unique (hsumQ x))
   have hPp : StarProjection.ProjLe P p := by
     rw [StarProjection.projLe_iff_mul_eq_right hP hp.isStarProjection]; apply Subtype.ext; ext x
     rw [MulMemClass.coe_mul, mul_apply_eq_comp]
-    have hsum_pP := (hsumP x).map p.1.toLinearMap p.1.continuous
-    have hterm : (⇑p.1.toLinearMap ∘ fun n ↦ (e n).1 x) = fun n ↦ (e n).1 x := funext fun n ↦ by
-      have h := congrArg (fun a : M ↦ a.1 x) ((he_le n).mul_eq_right (he_p n) hp.isStarProjection)
+    have hsum_pP := (hsumP x).map p.val.toLinearMap p.val.continuous
+    have hterm : (⇑p.val.toLinearMap ∘ fun n ↦ (e n).val x) = fun n ↦ (e n).val x :=
+        funext fun n ↦ by
+      have h := congrArg (fun a : M ↦ a.val x) ((he_le n).mul_eq_right (he_p n) hp.isStarProjection)
       simpa [MulMemClass.coe_mul, mul_apply_eq_comp] using h
     exact (hterm ▸ hsum_pP).unique (hsumP x)
   have he0_Q : e 0 * Q = 0 := by
     apply Subtype.ext; ext x; rw [MulMemClass.coe_mul, mul_apply_eq_comp, ZeroMemClass.coe_zero,
       zero_apply]
-    have hsum_eQ := (hsumQ x).map (e 0).1.toLinearMap (e 0).1.continuous
-    have hterm : (⇑(e 0).1.toLinearMap ∘ fun n ↦ (e (n + 1)).1 x) = fun _ ↦ 0 := funext fun n ↦ by
-      have h := congrArg (fun a : M ↦ a.1 x) (he_orth 0 (n + 1) (Nat.succ_ne_zero n).symm)
+    have hsum_eQ := (hsumQ x).map (e 0).val.toLinearMap (e 0).val.continuous
+    have hterm : (⇑(e 0).val.toLinearMap ∘ fun n ↦ (e (n + 1)).val x) = fun _ ↦ 0 :=
+        funext fun n ↦ by
+      have h := congrArg (fun a : M ↦ a.val x) (he_orth 0 (n + 1) (Nat.succ_ne_zero n).symm)
       simpa [MulMemClass.coe_mul, mul_apply_eq_comp] using h
     exact (hterm ▸ hsum_eQ).unique hasSum_zero
   have hQ_eq : Q = P - e 0 := eq_sub_of_add_eq' hPQ_eq.symm
@@ -660,7 +663,7 @@ private lemma selfAdjoint_decomp_unique {a₁ b₁ a₂ b₂ : M}
 
 private noncomputable def traceLinFun (hτ : IsNormalFaithfulSemifiniteTrace M τ)
     (z : traceIdeal M τ) : ℂ :=
-  let h := traceIdeal_eq_decomp hτ z.2
+  let h := traceIdeal_eq_decomp hτ z.property
   (((τ h.choose).toReal - (τ h.choose_spec.choose).toReal : ℝ) : ℂ) +
     Complex.I * (((τ h.choose_spec.choose_spec.choose).toReal -
       (τ h.choose_spec.choose_spec.choose_spec.choose).toReal : ℝ) : ℂ)
@@ -668,11 +671,11 @@ private noncomputable def traceLinFun (hτ : IsNormalFaithfulSemifiniteTrace M �
 private lemma traceLinFun_eq (hτ : IsNormalFaithfulSemifiniteTrace M τ) (z : traceIdeal M τ)
     {x₁ y₁ x₂ y₂ : M} (hx₁ : 0 ≤ x₁) (hfx₁ : τ x₁ < ⊤) (hy₁ : 0 ≤ y₁) (hfy₁ : τ y₁ < ⊤)
     (hx₂ : 0 ≤ x₂) (hfx₂ : τ x₂ < ⊤) (hy₂ : 0 ≤ y₂) (hfy₂ : τ y₂ < ⊤)
-    (hz : z.1 = (x₁ - y₁) + Complex.I • (x₂ - y₂)) :
+    (hz : z.val = (x₁ - y₁) + Complex.I • (x₂ - y₂)) :
     traceLinFun hτ z = (((τ x₁).toReal - (τ y₁).toReal : ℝ) : ℂ) +
       Complex.I * (((τ x₂).toReal - (τ y₂).toReal : ℝ) : ℂ) := by
   dsimp only [traceLinFun]
-  set h := traceIdeal_eq_decomp hτ z.2
+  set h := traceIdeal_eq_decomp hτ z.property
   have hs := h.choose_spec.choose_spec.choose_spec.choose_spec
   obtain ⟨heq1, heq2⟩ := selfAdjoint_decomp_unique
     (hs.1.isSelfAdjoint.sub hs.2.2.1.isSelfAdjoint)
@@ -689,11 +692,11 @@ noncomputable def traceLin (hτ : IsNormalFaithfulSemifiniteTrace M τ) : traceI
   toFun := traceLinFun hτ
   map_add' z w := by
     obtain ⟨x₁, y₁, x₂, y₂, hx₁, hfx₁, hy₁, hfy₁, hx₂, hfx₂, hy₂, hfy₂, hz⟩ :=
-      traceIdeal_eq_decomp hτ z.2
+      traceIdeal_eq_decomp hτ z.property
     obtain ⟨u₁, v₁, u₂, v₂, hu₁, hfu₁, hv₁, hfv₁, hu₂, hfu₂, hv₂, hfv₂, hw⟩ :=
-      traceIdeal_eq_decomp hτ w.2
-    have hzw : (z + w).1 = ((x₁ + u₁) - (y₁ + v₁)) + Complex.I • ((x₂ + u₂) - (y₂ + v₂)) := by
-      change z.1 + w.1 = _
+      traceIdeal_eq_decomp hτ w.property
+    have hzw : (z + w).val = ((x₁ + u₁) - (y₁ + v₁)) + Complex.I • ((x₂ + u₂) - (y₂ + v₂)) := by
+      change z.val + w.val = _
       rw [hz, hw, smul_sub, smul_sub, smul_sub, smul_add, smul_add]; abel
     rw [traceLinFun_eq hτ z hx₁ hfx₁ hy₁ hfy₁ hx₂ hfx₂ hy₂ hfy₂ hz,
       traceLinFun_eq hτ w hu₁ hfu₁ hv₁ hfv₁ hu₂ hfu₂ hv₂ hfv₂ hw,
@@ -707,7 +710,7 @@ noncomputable def traceLin (hτ : IsNormalFaithfulSemifiniteTrace M τ) : traceI
     push_cast; ring
   map_smul' c z := by
     obtain ⟨x₁, y₁, x₂, y₂, hx₁, hfx₁, hy₁, hfy₁, hx₂, hfx₂, hy₂, hfy₂, hz⟩ :=
-      traceIdeal_eq_decomp hτ z.2
+      traceIdeal_eq_decomp hτ z.property
     obtain ⟨p₁, q₁, hp₁, hfp₁, hq₁, hfq₁, heq₁, htr₁⟩ :=
       realTracePart_smul hτ c.re hx₁ hfx₁ hy₁ hfy₁
     obtain ⟨p₂, q₂, hp₂, hfp₂, hq₂, hfq₂, heq₂, htr₂⟩ :=
@@ -716,8 +719,8 @@ noncomputable def traceLin (hτ : IsNormalFaithfulSemifiniteTrace M τ) : traceI
       realTracePart_smul hτ c.im hx₁ hfx₁ hy₁ hfy₁
     obtain ⟨p₄, q₄, hp₄, hfp₄, hq₄, hfq₄, heq₄, htr₄⟩ :=
       realTracePart_smul hτ c.re hx₂ hfx₂ hy₂ hfy₂
-    have hcz : (c • z).1 = ((p₁ + p₂) - (q₁ + q₂)) + Complex.I • ((p₃ + p₄) - (q₃ + q₄)) := by
-      change c • z.1 = _; rw [hz, complex_smul_decomp, heq₁, heq₂, heq₃, heq₄]
+    have hcz : (c • z).val = ((p₁ + p₂) - (q₁ + q₂)) + Complex.I • ((p₃ + p₄) - (q₃ + q₄)) := by
+      change c • z.val = _; rw [hz, complex_smul_decomp, heq₁, heq₂, heq₃, heq₄]
       congr 1; · abel
       · congr 1; abel
     rw [traceLinFun_eq hτ z hx₁ hfx₁ hy₁ hfy₁ hx₂ hfx₂ hy₂ hfy₂ hz, RingHom.id_apply,
@@ -1004,7 +1007,7 @@ variable {M : VonNeumannAlgebra H} {τ : M → ℝ≥0∞}
 /-- The canonical range projection `rangeProj M x ∈ P(M)` onto the closed range of `x : M`. -/
 @[expose] noncomputable def rangeProj (M : VonNeumannAlgebra H) (x : M) : M :=
   ⟨(x : H →L[ℂ] H).range.topologicalClosure.starProjection,
-    M.starProjection_topologicalClosure_range_mem x.2⟩
+    M.starProjection_topologicalClosure_range_mem x.property⟩
 
 lemma rangeProj_def (M : VonNeumannAlgebra H) (x : M) :
     ((rangeProj M x : M) : H →L[ℂ] H) =
@@ -1247,7 +1250,7 @@ theorem isNormalFaithfulSemifiniteTrace_topTraceEuclidean (n : ℕ) :
       simp [Complex.mul_re]
     rw [hre, ENNReal.ofReal_mul r.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   · intro x
-    let T : EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n) := x.1
+    let T : EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n) := x.val
     have hnorm : ∀ S : EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n),
         ∑ i : Fin n, ENNReal.ofReal
           (⟪(star S * S) (EuclideanSpace.single i (1 : ℂ)),
@@ -1317,7 +1320,7 @@ theorem isNormalFaithfulSemifiniteTrace_topTraceEuclidean (n : ℕ) :
           ⟪(x : EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n))
             (EuclideanSpace.single i (1 : ℂ)), EuclideanSpace.single i (1 : ℂ)⟫_ℂ := by
         have hx' : (x : EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)) =
-            star (s : EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)) * s.1 := by
+            star (s : EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)) * s.val := by
           rw [← StarMemClass.coe_star, hsa.star_eq, ← MulMemClass.coe_mul, hs]
         rw [hx', mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
           ContinuousLinearMap.adjoint_inner_left]
@@ -1355,16 +1358,16 @@ theorem isNormalFaithfulSemifiniteTrace_topTraceEuclidean (n : ℕ) :
       simp only [ContinuousLinearMap.reApplyInnerSelf, AddSubgroupClass.coe_sub, sub_apply,
         inner_sub_left] at hba
       exact sub_nonneg.mp hba
-    have hle_sup : ⨆ s : S, topTraceEuclidean n s.1 ≤ topTraceEuclidean n x :=
+    have hle_sup : ⨆ s : S, topTraceEuclidean n s.val ≤ topTraceEuclidean n x :=
       iSup_le fun s ↦ Finset.sum_le_sum fun i _ ↦
-        ENNReal.ofReal_le_ofReal (hdiag_mono (hlub.1 s.2) i)
+        ENNReal.ofReal_le_ofReal (hdiag_mono (hlub.1 s.property) i)
     refine le_antisymm ?_ hle_sup
     by_contra hlt
-    have hstrict : ⨆ s : S, topTraceEuclidean n s.1 < topTraceEuclidean n x := lt_of_not_ge hlt
+    have hstrict : ⨆ s : S, topTraceEuclidean n s.val < topTraceEuclidean n x := lt_of_not_ge hlt
     have hge0_closed :
         IsClosed {a : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) | 0 ≤ a} := by
       have heq : {a : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) | 0 ≤ a} =
-          {a | IsSelfAdjoint a} ∩ ⋂ v, {a | 0 ≤ (⟪a.1 v, v⟫_ℂ).re} := by
+          {a | IsSelfAdjoint a} ∩ ⋂ v, {a | 0 ≤ (⟪a.val v, v⟫_ℂ).re} := by
         ext a
         simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter]
         rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero,
@@ -1379,7 +1382,7 @@ theorem isNormalFaithfulSemifiniteTrace_topTraceEuclidean (n : ℕ) :
       exact (isClosed_eq continuous_star continuous_id).inter (isClosed_iInter fun v ↦
         isClosed_le continuous_const
           (Complex.continuous_re.comp
-            (((ContinuousLinearMap.apply ℂ _ v).continuous.comp continuous_subtype_val).inner
+            (((ContinuousLinearMap.apply ℂ _ v).continuous.comp continuous_subtypeVal).inner
               continuous_const)))
     have hclosed_ivl : IsClosed {a : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) |
         0 ≤ a ∧ a ≤ x} := by
@@ -1407,24 +1410,24 @@ theorem isNormalFaithfulSemifiniteTrace_topTraceEuclidean (n : ℕ) :
           Metric.closedBall (0 : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n)))) ‖x‖ := by
         ext a; constructor
         · rintro ⟨T, hT, rfl⟩; simpa [Metric.mem_closedBall, dist_zero_right] using hT
-        · intro ha; exact ⟨a.1, by simpa [Metric.mem_closedBall, dist_zero_right] using ha, rfl⟩
+        · intro ha; exact ⟨a.val, by simpa [Metric.mem_closedBall, dist_zero_right] using ha, rfl⟩
       rw [← himg]
       exact (isCompact_closedBall 0 ‖x‖).image hφ_cont
     have hcompact : IsCompact {a : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) |
         0 ≤ a ∧ a ≤ x} :=
       hball_compact.of_isClosed_subset hclosed_ivl hsub_ball
     let tails : S → Set (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) :=
-      fun s ↦ closure (S ∩ {a | s.1 ≤ a})
+      fun s ↦ closure (S ∩ {a | s.val ≤ a})
     have ht_closed : ∀ s : S, IsClosed (tails s) := fun _ ↦ isClosed_closure
     have ht_fin : ∀ F : Finset S,
         ({a | 0 ≤ a ∧ a ≤ x} ∩ ⋂ s ∈ F, tails s).Nonempty := fun F ↦ by
-      have hbound : ∃ t ∈ S, ∀ s ∈ F, s.1 ≤ t := by
+      have hbound : ∃ t ∈ S, ∀ s ∈ F, s.val ≤ t := by
         classical
         induction F using Finset.induction_on with
         | empty => exact ⟨hne.some, hne.some_mem, fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
         | @insert a G _ ih =>
           obtain ⟨t, htS, hGt⟩ := ih
-          obtain ⟨u, huS, hau, htu⟩ := hdir a.1 a.2 t htS
+          obtain ⟨u, huS, hau, htu⟩ := hdir a.val a.property t htS
           exact ⟨u, huS, fun s hs ↦ (Finset.mem_insert.mp hs).elim (fun h ↦ h ▸ hau)
             fun hsG ↦ (hGt s hsG).trans htu⟩
       obtain ⟨t, htS, hFt⟩ := hbound
@@ -1452,14 +1455,14 @@ theorem isNormalFaithfulSemifiniteTrace_topTraceEuclidean (n : ℕ) :
         (fun a : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) ↦ topTraceEuclidean n a) := by
       have hterm : ∀ i : Fin n, Continuous
           (fun a : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) ↦ ENNReal.ofReal
-            (⟪a.1 (EuclideanSpace.single i (1 : ℂ)),
+            (⟪a.val (EuclideanSpace.single i (1 : ℂ)),
               EuclideanSpace.single i (1 : ℂ)⟫_ℂ).re) := fun i ↦
         ENNReal.continuous_ofReal.comp <| Complex.continuous_re.comp <|
           ((ContinuousLinearMap.apply ℂ _ (EuclideanSpace.single i (1 : ℂ))).continuous.comp
-            continuous_subtype_val).inner continuous_const
+            continuous_subtypeVal).inner continuous_const
       have hsum : ∀ F : Finset (Fin n), Continuous
           (fun a : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) ↦ ∑ i ∈ F, ENNReal.ofReal
-            (⟪a.1 (EuclideanSpace.single i (1 : ℂ)),
+            (⟪a.val (EuclideanSpace.single i (1 : ℂ)),
               EuclideanSpace.single i (1 : ℂ)⟫_ℂ).re) := fun F ↦ by
         classical
         induction F using Finset.induction_on with
@@ -1469,10 +1472,10 @@ theorem isNormalFaithfulSemifiniteTrace_topTraceEuclidean (n : ℕ) :
           exact Continuous.add (hterm i) ih
       exact hsum Finset.univ
     have hclosed_le : IsClosed {a : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) |
-        topTraceEuclidean n a ≤ ⨆ s : S, topTraceEuclidean n s.1} :=
+        topTraceEuclidean n a ≤ ⨆ s : S, topTraceEuclidean n s.val} :=
       isClosed_le hcont continuous_const
-    have hx_le : topTraceEuclidean n x ≤ ⨆ s : S, topTraceEuclidean n s.1 :=
-      hclosed_le.closure_subset_iff.mpr (fun a ha ↦ le_iSup (fun s : S ↦ topTraceEuclidean n s.1)
+    have hx_le : topTraceEuclidean n x ≤ ⨆ s : S, topTraceEuclidean n s.val :=
+      hclosed_le.closure_subset_iff.mpr (fun a ha ↦ le_iSup (fun s : S ↦ topTraceEuclidean n s.val)
         ⟨a, ha⟩) hx_mem_cl
     exact (not_le_of_gt hstrict) hx_le
   · intro x hx hx0

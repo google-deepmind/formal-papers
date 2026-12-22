@@ -36,6 +36,12 @@ unit-sphere Helmholtz surface kernel, cuboid, and equal-volume cylinder).
   `slepianFreqKernel_cuboid_fin_three`, `volume_real_cylinder_eq_closedBall_fin_three`,
   `slepianFreqKernel_cylinder_fin_three_eq_mul`,
   `integral_slepianFreqKernel_cylinder_eq_closedBall_fin_three`.
+
+## References
+
+* Zhongzhichao Wan, Jieao Zhu, Yongli Yan, Linglong Dai, *A General DoF and Pattern Analyzing
+  Scheme for Electromagnetic Information Theory*, arXiv:2504.08262 (2025) (source licensed under
+  CC0 1.0).
 -/
 
 public section

@@ -37,6 +37,11 @@ prime-interval regimes:
   `404 ≤ n`.
 - `Nat.le_card_filter_coprimeIntervalLB_of_prime_interval`: threshold bound in the prime-interval
   regimes.
+
+## References
+
+* Holly Carter, N. Bradley Fox, *Odd Prime Graph Labelings*, arXiv:2208.08488 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +94,7 @@ private lemma chebNum_dvd_chebDen_mul_lcmUpto (n : ℕ) :
     (Nat.log_mono_right (Nat.div_le_self n a)).trans_lt (Nat.lt_succ_self _)
   have hmul : ∀ u v : ℕ, u ≠ 0 → v ≠ 0 → (u * v).factorization p =
       u.factorization p + v.factorization p := fun u v hu hv ↦ by
-    rw [Nat.factorization_mul hu hv, Finsupp.add_apply]
+    rw [Nat.factorization_mul hu hv, add_apply]
   have hf_ne := Nat.factorial_ne_zero
   unfold chebNum chebDen
   rw [hmul _ _ (hf_ne _) (hf_ne _), hmul _ _ (by positivity) (Nat.lcmUpto_ne_zero n),
@@ -124,7 +129,7 @@ private lemma chebDen_mul_shell_dvd_chebNum (n : ℕ) (_hn : 30 ≤ n) :
     (Nat.log_mono_right (Nat.div_le_self n a)).trans_lt (Nat.lt_succ_self _)
   have hmul : ∀ u v : ℕ, u ≠ 0 → v ≠ 0 → (u * v).factorization p =
       u.factorization p + v.factorization p := fun u v hu hv ↦ by
-    rw [Nat.factorization_mul hu hv, Finsupp.add_apply]
+    rw [Nat.factorization_mul hu hv, add_apply]
   have hP_fac : (∏ q ∈ S, q).factorization p = if p ∈ S then 1 else 0 := by
     have hsf : Squarefree (∏ q ∈ S, q) :=
       Finset.squarefree_prod_of_pairwise_isCoprime
@@ -528,7 +533,7 @@ namespace Nat
 
 private lemma exp_six_lt_404 : Real.exp 6 < (404 : ℝ) := by
   have he : Real.exp 1 < (27183 / 10000 : ℝ) := by linarith [Real.exp_one_lt_d9]
-  rw [show (6 : ℝ) = ((6 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+  rw [show (6 : ℝ) = ((6 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
   calc
     (Real.exp 1) ^ 6 < (27183 / 10000 : ℝ) ^ 6 :=
       pow_lt_pow_left₀ he (Real.exp_pos 1).le (by norm_num)
@@ -1031,7 +1036,7 @@ private lemma primeCounting_two_mul_sub_one_ge_low {n : ℕ} (hn : 6000 ≤ n) :
 
 private lemma exp_fifteen_gt_3269000 : (3269000 : ℝ) < Real.exp 15 := by
   have he : (27182818 / 10000000 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-  rw [show (15 : ℝ) = ((15 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+  rw [show (15 : ℝ) = ((15 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
   calc
     (3269000 : ℝ) < (27182818 / 10000000 : ℝ) ^ 15 := by norm_num
     _ < (Real.exp 1) ^ 15 := pow_lt_pow_left₀ he (by norm_num) (by norm_num)
@@ -1100,7 +1105,7 @@ private lemma primeCounting_half_add_low_le {n : ℕ} (hn : 6000 ≤ n) :
   have hlog2999_gt : (8 : ℝ) < Real.log 2999 := by
     have he8 : Real.exp 8 < (2985 : ℝ) := by
       have he : Real.exp 1 < (27183 / 10000 : ℝ) := by linarith [Real.exp_one_lt_d9]
-      rw [show (8 : ℝ) = ((8 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [show (8 : ℝ) = ((8 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
       calc
         (Real.exp 1) ^ 8 < (27183 / 10000 : ℝ) ^ 8 :=
           pow_lt_pow_left₀ he (Real.exp_pos 1).le (by norm_num)

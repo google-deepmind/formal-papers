@@ -50,6 +50,11 @@ measurable slowly varying functions on top of `PaperLib.Analysis.Asymptotics.Reg
   `Asymptotics.not_tendsto_sSup_div_pow_two_exp`,
   `Asymptotics.not_dyadic_ratio_bounds_exp`,
   `Asymptotics.not_summable_pow_two_rpow_mul_exp`.
+
+## References
+
+* Yi Wu, Xuejun Wang, *The von Bahr-Esseen type inequality under sub-linear expectations and
+  applications*, arXiv:2312.08781 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -668,7 +673,7 @@ theorem tsum_subtype_Ici_pow_two_rpow_mul (l : ℝ → ℝ) (r : ℝ) (k : ℕ) 
     { toFun := fun j ↦ ⟨k + j, Nat.le_add_right k j⟩
       invFun := fun j ↦ (j : ℕ) - k
       left_inv := fun j ↦ Nat.add_sub_cancel_left k j
-      right_inv := fun j ↦ Subtype.ext (Nat.add_sub_of_le j.2) }
+      right_inv := fun j ↦ Subtype.ext (Nat.add_sub_of_le j.property) }
   exact (Equiv.tsum_eq e fun j : {j : ℕ | k ≤ j} ↦
     (2 : ℝ) ^ (((j : ℕ) : ℝ) * r) * l ((2 : ℝ) ^ (j : ℕ))).symm
 

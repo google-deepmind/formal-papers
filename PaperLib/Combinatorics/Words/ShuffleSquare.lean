@@ -48,6 +48,11 @@ cutting-distance conjectures from the combinatorics-on-words literature.
   conjectures on asymptotic shuffle-square density, extremal deletion distance, and binary/$k$-ary
   cutting distance, together with the unconditional specialization from $k$-ary to binary cutting
   distance.
+
+## References
+
+* Jarosław Grytczuk, Bartłomiej Pawlik, Andrzej Ruciński, *Shuffle squares and ordered nest-free
+  graphs*, arXiv:2503.22043 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,10 +64,10 @@ namespace Combinatorics
 /-- Scattered subword of a finite word $w$ supported on an index finset
 $I \subseteq \mathrm{Fin}\,|w|$, enumerated in strictly increasing order of positions. -/
 def subword {α : Type*} (w : List α) (I : Finset (Fin w.length)) : List α :=
-  List.ofFn (fun k : Fin I.card ↦ w[(I.orderEmbOfFin rfl k).1])
+  List.ofFn (fun k : Fin I.card ↦ w[(I.orderEmbOfFin rfl k).val])
 
 theorem subword_def {α : Type*} (w : List α) (I : Finset (Fin w.length)) :
-    subword w I = List.ofFn (fun k : Fin I.card ↦ w[(I.orderEmbOfFin rfl k).1]) := by rfl
+    subword w I = List.ofFn (fun k : Fin I.card ↦ w[(I.orderEmbOfFin rfl k).val]) := by rfl
 
 @[simp, grind =]
 theorem length_subword {α : Type*} (w : List α) (I : Finset (Fin w.length)) :
@@ -72,7 +77,7 @@ theorem length_subword {α : Type*} (w : List α) (I : Finset (Fin w.length)) :
 @[simp, grind =]
 theorem getElem_subword {α : Type*} (w : List α) (I : Finset (Fin w.length)) (k : ℕ)
     (hk : k < (subword w I).length) :
-    (subword w I)[k] = w[(I.orderEmbOfFin rfl ⟨k, by simpa using hk⟩).1] := by
+    (subword w I)[k] = w[(I.orderEmbOfFin rfl ⟨k, by simpa using hk⟩).val] := by
   simp [subword]
 
 @[simp, grind =]
@@ -82,7 +87,7 @@ theorem subword_empty {α : Type*} (w : List α) : subword w ∅ = [] := by
 /-- Filtering `List.finRange w.length` by membership in $I$ and reading off letters of $w$ yields
 `subword w I`. -/
 theorem subword_eq_map_filter_finRange {α : Type*} (w : List α) (I : Finset (Fin w.length)) :
-    subword w I = ((List.finRange w.length).filter (· ∈ I)).map (fun j ↦ w[j.1]) := by
+    subword w I = ((List.finRange w.length).filter (· ∈ I)).map (fun j ↦ w[j.val]) := by
   have hp : List.Pairwise (· < ·) (List.finRange w.length) :=
     List.pairwise_iff_getElem.mpr fun _ _ _ _ hij ↦ by simpa using hij
   have hsort : I.sort (· ≤ ·) = (List.finRange w.length).filter (· ∈ I) := by
@@ -104,7 +109,7 @@ theorem subword_univ {α : Type*} (w : List α) : subword w Finset.univ = w := b
 theorem subword_sublist {α : Type*} (w : List α) (I : Finset (Fin w.length)) :
     (subword w I).Sublist w := by
   rw [subword_eq_map_filter_finRange]
-  have hw : w = (List.finRange w.length).map (fun j ↦ w[j.1]) := by
+  have hw : w = (List.finRange w.length).map (fun j ↦ w[j.val]) := by
     refine List.ext_getElem (by simp) fun i hi₁ hi₂ ↦ ?_
     simp
   conv_rhs => rw [hw]
@@ -120,7 +125,7 @@ theorem exists_finset_subword_eq_of_sublist {α : Type*} {u w : List α} (h : u.
     let J : Finset (Fin (a :: l₂).length) := I.map ⟨Fin.succ, Fin.succ_injective _⟩
     refine ⟨J, ?_⟩
     rw [subword_eq_map_filter_finRange, subword_eq_map_filter_finRange]
-    change ((List.finRange (l₂.length + 1)).filter (· ∈ J)).map (fun j ↦ (a :: l₂)[j.1]) = _
+    change ((List.finRange (l₂.length + 1)).filter (· ∈ J)).map (fun j ↦ (a :: l₂)[j.val]) = _
     rw [List.finRange_succ]
     have h0 : (0 : Fin (a :: l₂).length) ∉ J := by simp [J]
     have hsucc : ∀ k : Fin l₂.length, k.succ ∈ J ↔ k ∈ I := fun k ↦ by simp [J]
@@ -130,7 +135,7 @@ theorem exists_finset_subword_eq_of_sublist {α : Type*} {u w : List α} (h : u.
     let J : Finset (Fin (a :: l₂).length) := insert 0 (I.map ⟨Fin.succ, Fin.succ_injective _⟩)
     refine ⟨J, ?_⟩
     rw [subword_eq_map_filter_finRange, subword_eq_map_filter_finRange]
-    change ((List.finRange (l₂.length + 1)).filter (· ∈ J)).map (fun j ↦ (a :: l₂)[j.1]) = _
+    change ((List.finRange (l₂.length + 1)).filter (· ∈ J)).map (fun j ↦ (a :: l₂)[j.val]) = _
     rw [List.finRange_succ]
     have h0 : (0 : Fin (a :: l₂).length) ∈ J := Finset.mem_insert_self _ _
     have hsucc : ∀ k : Fin l₂.length, k.succ ∈ J ↔ k ∈ I := fun k ↦ by simp [J, Fin.succ_ne_zero]
@@ -138,7 +143,7 @@ theorem exists_finset_subword_eq_of_sublist {α : Type*} {u w : List α} (h : u.
 
 private theorem subword_map_orderEmb {α β : Type*} (w : List α) (w' : List β)
     (I : Finset (Fin w.length)) (e : Fin w.length ↪o Fin w'.length) (f : α → β)
-    (hget : ∀ i : Fin w.length, w'[(e i).1] = f w[i.1]) :
+    (hget : ∀ i : Fin w.length, w'[(e i).val] = f w[i.val]) :
     subword w' (I.map e.toEmbedding) = (subword w I).map f := by
   let J := I.map e.toEmbedding
   change subword w' J = (subword w I).map f
@@ -154,20 +159,20 @@ private theorem subword_map_orderEmb {α β : Type*} (w : List α) (w' : List β
 private theorem subword_append_left {α : Type*} (u v : List α) (I : Finset (Fin u.length)) :
     subword (u ++ v) (I.map ⟨Fin.castLE (by simp), Fin.castLE_injective _⟩) = subword u I := by
   have h := subword_map_orderEmb u (u ++ v) I (Fin.castLEOrderEmb (by simp)) id
-    fun i ↦ List.getElem_append_left i.2
+    fun i ↦ List.getElem_append_left i.isLt
   rw [List.map_id] at h
   exact h
 
 private theorem subword_append_right {α : Type*} (u v : List α) (I : Finset (Fin v.length)) :
     subword (u ++ v)
-      (I.map ⟨fun i ↦ ⟨u.length + i.1, by rw [List.length_append]; omega⟩,
+      (I.map ⟨fun i ↦ ⟨u.length + i.val, by rw [List.length_append]; omega⟩,
         fun i j h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)⟩) =
       subword v I := by
   let e : Fin v.length ↪o Fin (u ++ v).length :=
-    OrderEmbedding.ofStrictMono (fun i ↦ ⟨u.length + i.1, by rw [List.length_append]; omega⟩)
-      (fun i j hij ↦ by change u.length + i.1 < u.length + j.1; omega)
+    OrderEmbedding.ofStrictMono (fun i ↦ ⟨u.length + i.val, by rw [List.length_append]; omega⟩)
+      (fun i j hij ↦ by change u.length + i.val < u.length + j.val; omega)
   have h := subword_map_orderEmb v (u ++ v) I e id fun i ↦ by
-    change (u ++ v)[u.length + i.1] = v[i.1]
+    change (u ++ v)[u.length + i.val] = v[i.val]
     rw [List.getElem_append_right (by omega)]; congr 1; omega
   rw [List.map_id] at h
   exact h
@@ -180,41 +185,41 @@ private theorem subword_map {α β : Type*} (f : α → β) (w : List α) (I : F
 
 private theorem subword_reverse {α : Type*} (w : List α) (I : Finset (Fin w.length)) :
     subword w.reverse
-      (I.map ⟨fun i ↦ ⟨w.length - 1 - i.1, by rw [List.length_reverse]; omega⟩,
+      (I.map ⟨fun i ↦ ⟨w.length - 1 - i.val, by rw [List.length_reverse]; omega⟩,
         fun i j h ↦ Fin.ext (by
-          have hv : w.length - 1 - i.1 = w.length - 1 - j.1 := congrArg Fin.val h
-          have := i.2; have := j.2; omega)⟩) = (subword w I).reverse := by
+          have hv : w.length - 1 - i.val = w.length - 1 - j.val := congrArg Fin.val h
+          have := i.isLt; have := j.isLt; omega)⟩) = (subword w I).reverse := by
   let f : Fin w.length ↪ Fin w.reverse.length :=
-    ⟨fun i ↦ ⟨w.length - 1 - i.1, by rw [List.length_reverse]; omega⟩,
+    ⟨fun i ↦ ⟨w.length - 1 - i.val, by rw [List.length_reverse]; omega⟩,
       fun i j h ↦ Fin.ext (by
-        have hv : w.length - 1 - i.1 = w.length - 1 - j.1 := congrArg Fin.val h
-        have := i.2; have := j.2; omega)⟩
+        have hv : w.length - 1 - i.val = w.length - 1 - j.val := congrArg Fin.val h
+        have := i.isLt; have := j.isLt; omega)⟩
   let J : Finset (Fin w.reverse.length) := I.map f
   change subword w.reverse J = (subword w I).reverse
   have hcard : J.card = I.card := Finset.card_map _
   let g : Fin I.card → Fin w.reverse.length := fun k ↦
-    f (I.orderEmbOfFin rfl ⟨I.card - 1 - k.1, by omega⟩)
+    f (I.orderEmbOfFin rfl ⟨I.card - 1 - k.val, by omega⟩)
   have hJord : g = J.orderEmbOfFin hcard := Finset.orderEmbOfFin_unique hcard
     (fun k ↦ Finset.mem_map.mpr ⟨_, Finset.orderEmbOfFin_mem I rfl _, rfl⟩) fun a b hab ↦ by
       have hord := (I.orderEmbOfFin rfl).strictMono
-        (show (⟨I.card - 1 - b.1, by omega⟩ : Fin I.card) < ⟨I.card - 1 - a.1, by omega⟩ by
-          change I.card - 1 - b.1 < I.card - 1 - a.1; omega)
-      have := (I.orderEmbOfFin rfl ⟨I.card - 1 - a.1, by omega⟩).2
-      change w.length - 1 - (I.orderEmbOfFin rfl ⟨I.card - 1 - a.1, _⟩).1 <
-        w.length - 1 - (I.orderEmbOfFin rfl ⟨I.card - 1 - b.1, _⟩).1
-      change (I.orderEmbOfFin rfl ⟨I.card - 1 - b.1, _⟩).1 <
-        (I.orderEmbOfFin rfl ⟨I.card - 1 - a.1, _⟩).1 at hord
+        (show (⟨I.card - 1 - b.val, by omega⟩ : Fin I.card) < ⟨I.card - 1 - a.val, by omega⟩ by
+          change I.card - 1 - b.val < I.card - 1 - a.val; omega)
+      have := (I.orderEmbOfFin rfl ⟨I.card - 1 - a.val, by omega⟩).isLt
+      change w.length - 1 - (I.orderEmbOfFin rfl ⟨I.card - 1 - a.val, _⟩).val <
+        w.length - 1 - (I.orderEmbOfFin rfl ⟨I.card - 1 - b.val, _⟩).val
+      change (I.orderEmbOfFin rfl ⟨I.card - 1 - b.val, _⟩).val <
+        (I.orderEmbOfFin rfl ⟨I.card - 1 - a.val, _⟩).val at hord
       omega
   refine List.ext_getElem (by simp [hcard]) fun k hk₁ hk₂ ↦ ?_
   have hkI : k < I.card := by simpa using hk₂
-  have hval : (J.orderEmbOfFin rfl ⟨k, by simpa using hk₁⟩).1 = (g ⟨k, hkI⟩).1 := by
+  have hval : (J.orderEmbOfFin rfl ⟨k, by simpa using hk₁⟩).val = (g ⟨k, hkI⟩).val := by
     rw [(Finset.orderEmbOfFin_eq_orderEmbOfFin_iff (s := J) (h := rfl) (h' := hcard)
       (i := ⟨k, by simpa using hk₁⟩) (j := ⟨k, hkI⟩)).mpr rfl, ← hJord]
   simp only [getElem_subword, List.getElem_reverse, length_subword, hval]
-  have hb := (I.orderEmbOfFin rfl ⟨I.card - 1 - k, by omega⟩).2
-  change w[w.length - 1 - (w.length - 1 - (I.orderEmbOfFin rfl ⟨I.card - 1 - k, _⟩).1)] = _
-  have hsub : w.length - 1 - (w.length - 1 - (I.orderEmbOfFin rfl ⟨I.card - 1 - k, by omega⟩).1) =
-      (I.orderEmbOfFin rfl ⟨I.card - 1 - k, by omega⟩).1 := by omega
+  have hb := (I.orderEmbOfFin rfl ⟨I.card - 1 - k, by omega⟩).isLt
+  change w[w.length - 1 - (w.length - 1 - (I.orderEmbOfFin rfl ⟨I.card - 1 - k, _⟩).val)] = _
+  have hsub : w.length - 1 - (w.length - 1 - (I.orderEmbOfFin rfl ⟨I.card - 1 - k, by omega⟩).val) =
+      (I.orderEmbOfFin rfl ⟨I.card - 1 - k, by omega⟩).val := by omega
   simp [hsub]
 
 /-- A finite word $w$ is a nonempty square if $w = xx$ for some nonempty word $x$. -/
@@ -230,25 +235,25 @@ theorem isSquareWord_iff {α : Type*} (w : List α) :
 
 /-- A word $w$ is even (also called a tangram) if every letter occurs an even number of times. -/
 def IsEvenWord {α : Type*} (w : List α) : Prop :=
-  ∀ a : α, Even {i : Fin w.length | w[i.1] = a}.ncard
+  ∀ a : α, Even {i : Fin w.length | w[i.val] = a}.ncard
 
 theorem isEvenWord_def {α : Type*} (w : List α) :
-    IsEvenWord w ↔ ∀ a : α, Even {i : Fin w.length | w[i.1] = a}.ncard := by rfl
+    IsEvenWord w ↔ ∀ a : α, Even {i : Fin w.length | w[i.val] = a}.ncard := by rfl
 
 private theorem ncard_indices_eq_count {α : Type*} [DecidableEq α] (w : List α) (a : α) :
-    {i : Fin w.length | w[i.1] = a}.ncard = w.count a := by
-  have hset : {i : Fin w.length | w[i.1] = a} =
-      ((Finset.univ.filter fun i : Fin w.length ↦ w[i.1] = a) : Set (Fin w.length)) := by
+    {i : Fin w.length | w[i.val] = a}.ncard = w.count a := by
+  have hset : {i : Fin w.length | w[i.val] = a} =
+      ((Finset.univ.filter fun i : Fin w.length ↦ w[i.val] = a) : Set (Fin w.length)) := by
     ext i; simp
   rw [hset, Set.ncard_coe_finset]; clear hset
   induction w with
   | nil =>
-    have hempty : (Finset.univ.filter fun i : Fin ([] : List α).length ↦ ([] : List α)[i.1] = a) =
+    have hempty : (Finset.univ.filter fun i : Fin ([] : List α).length ↦ ([] : List α)[i.val] = a) =
         ∅ := by ext i; exact Fin.elim0 i
-    simp [hempty]
+    simp
   | cons b l ih =>
-    let S := Finset.univ.filter fun i : Fin (b :: l).length ↦ (b :: l)[i.1] = a
-    let T := (Finset.univ.filter fun i : Fin l.length ↦ l[i.1] = a).map
+    let S := Finset.univ.filter fun i : Fin (b :: l).length ↦ (b :: l)[i.val] = a
+    let T := (Finset.univ.filter fun i : Fin l.length ↦ l[i.val] = a).map
       ⟨Fin.succ, Fin.succ_injective _⟩
     have hTcard : T.card = l.count a := by rw [Finset.card_map, ih]
     by_cases hba : b = a
@@ -440,14 +445,14 @@ theorem IsSquareWord.isShuffleSquare {α : Type*} {w : List α} (h : IsSquareWor
   obtain ⟨x, _, rfl⟩ := h
   let eL : Fin x.length ↪ Fin (x ++ x).length := ⟨Fin.castLE (by simp), Fin.castLE_injective _⟩
   let eR : Fin x.length ↪ Fin (x ++ x).length :=
-    ⟨fun i ↦ ⟨x.length + i.1, by rw [List.length_append]; omega⟩,
+    ⟨fun i ↦ ⟨x.length + i.val, by rw [List.length_append]; omega⟩,
       fun i j h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)⟩
   refine ⟨Finset.univ.map eL, Finset.univ.map eR, ⟨Finset.disjoint_left.mpr fun k hkI hkJ ↦ ?_,
     by rw [subword_append_left, subword_append_right]⟩, by simp [List.length_append]; omega⟩
   obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hkI
   obtain ⟨j, _, hjeq⟩ := Finset.mem_map.mp hkJ
-  have hv : x.length + j.1 = i.1 := congrArg Fin.val hjeq
-  have := i.2; omega
+  have hv : x.length + j.val = i.val := congrArg Fin.val hjeq
+  have := i.isLt; omega
 
 /-- Shuffle squares are closed under concatenation. -/
 theorem IsShuffleSquare.append {α : Type*} {u v : List α} (hu : IsShuffleSquare u)
@@ -456,14 +461,14 @@ theorem IsShuffleSquare.append {α : Type*} {u v : List α} (hu : IsShuffleSquar
   obtain ⟨Iv, Jv, ⟨hdisjv, hsubv⟩, hlenv⟩ := hv
   let eL : Fin u.length ↪o Fin (u ++ v).length := Fin.castLEOrderEmb (by simp)
   let eR : Fin v.length ↪o Fin (u ++ v).length :=
-    OrderEmbedding.ofStrictMono (fun i ↦ ⟨u.length + i.1, by rw [List.length_append]; omega⟩)
-      (fun i j hij ↦ by change u.length + i.1 < u.length + j.1; omega)
+    OrderEmbedding.ofStrictMono (fun i ↦ ⟨u.length + i.val, by rw [List.length_append]; omega⟩)
+      (fun i j hij ↦ by change u.length + i.val < u.length + j.val; omega)
   have hsep : ∀ {A : Finset (Fin u.length)} {B : Finset (Fin v.length)},
       Disjoint (A.map eL.toEmbedding) (B.map eR.toEmbedding) := fun {A B} ↦
     Finset.disjoint_left.mpr fun k hkA hkB ↦ by
       obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hkA
       obtain ⟨b, _, hbeq⟩ := Finset.mem_map.mp hkB
-      have hv' : u.length + b.1 = a.1 := congrArg Fin.val hbeq; have := a.2; omega
+      have hv' : u.length + b.val = a.val := congrArg Fin.val hbeq; have := a.isLt; omega
   have hsplit : ∀ (A : Finset (Fin u.length)) (B : Finset (Fin v.length)),
       subword (u ++ v) (A.map eL.toEmbedding ∪ B.map eR.toEmbedding) =
         subword u A ++ subword v B := by
@@ -482,21 +487,21 @@ theorem IsShuffleSquare.append {α : Type*} {u v : List α} (hu : IsShuffleSquar
     rw [hfr, List.filter_append, List.map_append, List.filter_map, List.filter_map]
     congr 1
     · rw [List.map_map, List.filter_congr fun a _ ↦ ?_]
-      · exact List.map_congr_left fun a _ ↦ List.getElem_append_left a.2
+      · exact List.map_congr_left fun a _ ↦ List.getElem_append_left a.isLt
       · simp only [Function.comp_apply, decide_eq_decide, Finset.mem_union]
         refine ⟨fun h ↦ h.elim (fun h1 ↦ by simpa using h1) fun h2 ↦ ?_,
           fun ha ↦ Or.inl (Finset.mem_map_of_mem _ ha)⟩
         obtain ⟨b, _, hb⟩ := Finset.mem_map.mp h2
-        have hv' : u.length + b.1 = a.1 := congrArg Fin.val hb; have := a.2; omega
+        have hv' : u.length + b.val = a.val := congrArg Fin.val hb; have := a.isLt; omega
     · rw [List.map_map, List.filter_congr fun b _ ↦ ?_]
       · refine List.map_congr_left fun b _ ↦ ?_
-        change (u ++ v)[u.length + b.1] = v[b.1]
+        change (u ++ v)[u.length + b.val] = v[b.val]
         rw [List.getElem_append_right (by omega)]; congr 1; omega
       · simp only [Function.comp_apply, decide_eq_decide, Finset.mem_union]
         refine ⟨fun h ↦ h.elim (fun h1 ↦ ?_) fun h2 ↦ by simpa using h2,
           fun hb ↦ Or.inr (Finset.mem_map_of_mem _ hb)⟩
         obtain ⟨a, _, ha⟩ := Finset.mem_map.mp h1
-        have hv' : a.1 = u.length + b.1 := congrArg Fin.val ha; have := a.2; omega
+        have hv' : a.val = u.length + b.val := congrArg Fin.val ha; have := a.isLt; omega
   refine ⟨Iu.map eL.toEmbedding ∪ Iv.map eR.toEmbedding,
     Ju.map eL.toEmbedding ∪ Jv.map eR.toEmbedding, ⟨?_, ?_⟩, ?_⟩
   · exact Finset.disjoint_union_left.mpr
@@ -533,23 +538,23 @@ theorem IsShuffleSquare.reverse {α : Type*} {w : List α} (h : IsShuffleSquare 
     IsShuffleSquare w.reverse := by
   obtain ⟨I, J, ⟨hdisj, hsub⟩, hlen⟩ := h
   let f : Fin w.length ↪ Fin w.reverse.length :=
-    ⟨fun i ↦ ⟨w.length - 1 - i.1, by rw [List.length_reverse]; omega⟩,
+    ⟨fun i ↦ ⟨w.length - 1 - i.val, by rw [List.length_reverse]; omega⟩,
       fun i j h ↦ Fin.ext (by
-        have hv : w.length - 1 - i.1 = w.length - 1 - j.1 := congrArg Fin.val h
-        have := i.2; have := j.2; omega)⟩
+        have hv : w.length - 1 - i.val = w.length - 1 - j.val := congrArg Fin.val h
+        have := i.isLt; have := j.isLt; omega)⟩
   exact ⟨I.map f, J.map f, ⟨disjoint_map_emb f hdisj,
     by rw [subword_reverse, subword_reverse, hsub]⟩, by simp [hlen]⟩
 
 private theorem count_subword_eq_card_filter {α : Type*} [DecidableEq α] (w : List α)
     (I : Finset (Fin w.length)) (a : α) :
-    (subword w I).count a = (I.filter fun i ↦ w[i.1] = a).card := by
+    (subword w I).count a = (I.filter fun i ↦ w[i.val] = a).card := by
   rw [← ncard_indices_eq_count]
-  have hset : {k : Fin (subword w I).length | (subword w I)[k.1] = a} =
-      ((Finset.univ.filter fun k : Fin (subword w I).length ↦ (subword w I)[k.1] = a) :
+  have hset : {k : Fin (subword w I).length | (subword w I)[k.val] = a} =
+      ((Finset.univ.filter fun k : Fin (subword w I).length ↦ (subword w I)[k.val] = a) :
         Set (Fin (subword w I).length)) := by ext k; simp
   rw [hset, Set.ncard_coe_finset]
   let φ : Fin (subword w I).length → Fin w.length := fun k ↦
-    I.orderEmbOfFin rfl ⟨k.1, by simpa using k.2⟩
+    I.orderEmbOfFin rfl ⟨k.val, by simpa using k.isLt⟩
   refine Finset.card_bij (fun k _ ↦ φ k) (fun k hk ↦ ?_) (fun k₁ _ k₂ _ heq ↦ ?_) (fun i hi ↦ ?_)
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
     exact ⟨Finset.orderEmbOfFin_mem I rfl _, by simpa [φ] using hk⟩
@@ -560,7 +565,7 @@ private theorem count_subword_eq_card_filter {α : Type*} [DecidableEq α] (w : 
       rw [Finset.range_orderEmbOfFin]
       exact hi.1
     obtain ⟨k, rfl⟩ := hmem
-    refine ⟨⟨k.1, by simp⟩, ?_, by simp [φ]⟩
+    refine ⟨⟨k.val, by simp⟩, ?_, by simp [φ]⟩
     simp [hi.2]
 
 /-- Every shuffle square is an even word. -/
@@ -571,15 +576,15 @@ theorem IsShuffleSquare.isEvenWord {α : Type*} {w : List α} (h : IsShuffleSqua
   obtain ⟨⟨hdisj, hsub⟩, huniv⟩ := isPerfectTwins_iff_union_eq_univ.mp hperf
   rw [isEvenWord_iff_forall_even_count]
   intro a
-  have hcnt : w.count a = (Finset.univ.filter fun i : Fin w.length ↦ w[i.1] = a).card := by
+  have hcnt : w.count a = (Finset.univ.filter fun i : Fin w.length ↦ w[i.val] = a).card := by
     rw [← ncard_indices_eq_count, ← Set.ncard_coe_finset]
     congr 1; ext i; simp
   rw [hcnt, ← huniv, Finset.filter_union,
     Finset.card_union_of_disjoint
       (hdisj.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _))]
-  have hI : (I.filter fun i ↦ w[i.1] = a).card = (subword w I).count a :=
+  have hI : (I.filter fun i ↦ w[i.val] = a).card = (subword w I).count a :=
     (count_subword_eq_card_filter w I a).symm
-  have hJ : (J.filter fun i ↦ w[i.1] = a).card = (subword w J).count a :=
+  have hJ : (J.filter fun i ↦ w[i.val] = a).card = (subword w J).count a :=
     (count_subword_eq_card_filter w J a).symm
   rw [hI, hJ, hsub]
   exact ⟨(subword w J).count a, rfl⟩
@@ -601,9 +606,9 @@ theorem not_isShuffleSquare_false_true_true_false :
   rw [subword_eq_map_filter_finRange, subword_eq_map_filter_finRange] at hsub
   have hfin : ∀ A B : Finset (Fin 4), ¬ (Disjoint A B ∧
       ((List.finRange 4).filter (· ∈ A)).map
-        (fun j ↦ ([false, true, true, false] : List Bool)[j.1]) =
+        (fun j ↦ ([false, true, true, false] : List Bool)[j.val]) =
       ((List.finRange 4).filter (· ∈ B)).map
-        (fun j ↦ ([false, true, true, false] : List Bool)[j.1]) ∧ 2 * A.card = 4) := by
+        (fun j ↦ ([false, true, true, false] : List Bool)[j.val]) ∧ 2 * A.card = 4) := by
     decide
   exact hfin I J ⟨hdisj, hsub, hcard⟩
 
@@ -719,7 +724,7 @@ theorem maxShuffleDeletionDist_def (n : ℕ) :
 theorem shuffleDeletionDist_le_maxShuffleDeletionDist {n : ℕ} {w : List Bool} (hw : w.length = n) :
     shuffleDeletionDist w ≤ maxShuffleDeletionDist n := by
   subst hw
-  let f : Fin w.length → Bool := fun i ↦ w[i.1]
+  let f : Fin w.length → Bool := fun i ↦ w[i.val]
   have hf : List.ofFn f = w := by simp [f]
   rw [maxShuffleDeletionDist_def]
   simpa [hf] using Finset.le_sup
@@ -783,13 +788,13 @@ those blocks into a shuffle square. -/
 def CanCutToShuffleSquare {α : Type*} (w : List α) (c : ℕ) : Prop :=
   ∃ (B : List (List α)) (σ : Equiv.Perm (Fin B.length)),
     B.length = c + 1 ∧ B.flatten = w ∧
-      IsShuffleSquare ((List.ofFn fun i : Fin B.length ↦ B[(σ i).1]).flatten)
+      IsShuffleSquare ((List.ofFn fun i : Fin B.length ↦ B[(σ i).val]).flatten)
 
 theorem canCutToShuffleSquare_def {α : Type*} (w : List α) (c : ℕ) :
     CanCutToShuffleSquare w c ↔
       ∃ (B : List (List α)) (σ : Equiv.Perm (Fin B.length)),
         B.length = c + 1 ∧ B.flatten = w ∧
-          IsShuffleSquare ((List.ofFn fun i : Fin B.length ↦ B[(σ i).1]).flatten) := by rfl
+          IsShuffleSquare ((List.ofFn fun i : Fin B.length ↦ B[(σ i).val]).flatten) := by rfl
 
 /-- Every shuffle square can be reassembled into a shuffle square with $0$ cuts. -/
 theorem canCutToShuffleSquare_zero_of_isShuffleSquare {α : Type*} {w : List α}
@@ -809,32 +814,32 @@ theorem canCutToShuffleSquare_succ {α : Type*} {w : List α} {c : ℕ}
       right_inv := Fin.lastCases (by simp) (fun i ↦ by simp) }
   let σ' : Equiv.Perm (Fin B'.length) := Equiv.permCongr (finCongr hB') σ₀
   refine ⟨B', σ', by simp [B', hlen], by simp [B', hflat], ?_⟩
-  have hreidx : (List.ofFn fun i : Fin B'.length ↦ B'[(σ' i).1]) =
-      List.ofFn fun i : Fin (B.length + 1) ↦ B'[(σ₀ i).1] :=
+  have hreidx : (List.ofFn fun i : Fin B'.length ↦ B'[(σ' i).val]) =
+      List.ofFn fun i : Fin (B.length + 1) ↦ B'[(σ₀ i).val] :=
     List.ext_getElem (by simp [hB']) fun j hj₁ _ ↦ by
       rw [List.getElem_ofFn, List.getElem_ofFn]
       have hj : j < B.length + 1 := by simp [B'] at hj₁; omega
       congr 1
   rw [hreidx, List.ofFn_succ', List.concat_eq_append]
-  have hfront : (List.ofFn fun i : Fin B.length ↦ B'[(σ₀ i.castSucc).1]) =
-      List.ofFn fun i : Fin B.length ↦ B[(σ i).1] :=
+  have hfront : (List.ofFn fun i : Fin B.length ↦ B'[(σ₀ i.castSucc).val]) =
+      List.ofFn fun i : Fin B.length ↦ B[(σ i).val] :=
     List.ext_getElem (by simp) fun j hj₁ _ ↦ by
       rw [List.getElem_ofFn, List.getElem_ofFn]
       have hj : j < B.length := by simpa using hj₁
-      have h0 : (σ₀ (Fin.castSucc ⟨j, hj⟩)).1 = (σ ⟨j, hj⟩).1 :=
+      have h0 : (σ₀ (Fin.castSucc ⟨j, hj⟩)).val = (σ ⟨j, hj⟩).val :=
         (congrArg Fin.val (Fin.lastCases_castSucc (motive := fun _ ↦ Fin (B.length + 1))
           ⟨j, hj⟩ : σ₀ (Fin.castSucc ⟨j, hj⟩) = (σ ⟨j, hj⟩).castSucc)).trans
           (Fin.val_castSucc (σ ⟨j, hj⟩))
-      have hltB : (σ₀ (Fin.castSucc ⟨j, hj⟩)).1 < B.length := by rw [h0]; exact (σ ⟨j, hj⟩).2
+      have hltB : (σ₀ (Fin.castSucc ⟨j, hj⟩)).val < B.length := by rw [h0]; exact (σ ⟨j, hj⟩).isLt
       dsimp only [B']; rw [List.getElem_append_left hltB]; simp only [h0]
-  have hback : B'[(σ₀ (Fin.last B.length)).1]'(by simp [B', σ₀]) = [] := by
-    have h0 : (σ₀ (Fin.last B.length)).1 = B.length := by simp [σ₀]
+  have hback : B'[(σ₀ (Fin.last B.length)).val]'(by simp [B', σ₀]) = [] := by
+    have h0 : (σ₀ (Fin.last B.length)).val = B.length := by simp [σ₀]
     simp only [B', h0, List.getElem_append_right (le_refl _), Nat.sub_self, List.getElem_singleton]
   rw [hfront, hback, List.flatten_append, List.flatten_singleton, List.append_nil]; exact hss
 
 private theorem exists_perm_equiv_of_perm {α : Type*} :
     ∀ {u w : List α}, u.Perm w →
-      ∃ e : Fin u.length ≃ Fin w.length, ∀ i : Fin u.length, u[i.1] = w[(e i).1]
+      ∃ e : Fin u.length ≃ Fin w.length, ∀ i : Fin u.length, u[i.val] = w[(e i).val]
   | _, _, List.Perm.nil => ⟨Equiv.refl _, fun i ↦ Fin.elim0 i⟩
   | _, _, List.Perm.cons x h => by
     obtain ⟨e, he⟩ := exists_perm_equiv_of_perm h
@@ -893,7 +898,7 @@ private theorem flatten_map_singleton {α : Type*} :
   | [] => rfl | x :: xs => congrArg (x :: ·) (flatten_map_singleton xs)
 
 private theorem flatten_ofFn_singleton {α : Type*} (l : List α) :
-    (List.ofFn fun i : Fin l.length ↦ [l[i.1]]).flatten = l := by
+    (List.ofFn fun i : Fin l.length ↦ [l[i.val]]).flatten = l := by
   induction l with | nil => rfl | cons a t ih => simp [List.ofFn_succ, ih]
 
 /-- Every even word can be cut into finitely many blocks and reassembled into a shuffle square. -/
@@ -908,19 +913,20 @@ theorem exists_canCutToShuffleSquare_of_isEvenWord {α : Type*} {w : List α}
     have hB_len : B.length = w.length := List.length_map _
     have hlen_u : B.length = u.length := by rw [hB_len, hu_perm.length_eq]
     let σ : Equiv.Perm (Fin B.length) :=
-      { toFun := fun i ↦ ⟨(e ⟨i.1, by have := i.2; omega⟩).1,
-          by have := (e ⟨i.1, by have := i.2; omega⟩).2; omega⟩
-        invFun := fun i ↦ ⟨(e.symm ⟨i.1, by have := i.2; omega⟩).1,
-          by have := (e.symm ⟨i.1, by have := i.2; omega⟩).2; omega⟩
+      { toFun := fun i ↦ ⟨(e ⟨i.val, by have := i.isLt; omega⟩).val,
+          by have := (e ⟨i.val, by have := i.isLt; omega⟩).isLt; omega⟩
+        invFun := fun i ↦ ⟨(e.symm ⟨i.val, by have := i.isLt; omega⟩).val,
+          by have := (e.symm ⟨i.val, by have := i.isLt; omega⟩).isLt; omega⟩
         left_inv := fun i ↦ by ext; simp
         right_inv := fun i ↦ by ext; simp }
     refine ⟨w.length - 1, B, σ, by rw [hB_len, hw]; simp, flatten_map_singleton w, ?_⟩
-    have hof : (List.ofFn fun i : Fin B.length ↦ B[(σ i).1]) =
-        List.ofFn fun i : Fin u.length ↦ [u[i.1]] := by
+    have hof : (List.ofFn fun i : Fin B.length ↦ B[(σ i).val]) =
+        List.ofFn fun i : Fin u.length ↦ [u[i.val]] := by
       refine List.ext_getElem (by simp [hlen_u]) fun k hk₁ _ ↦ ?_
       rw [List.getElem_ofFn, List.getElem_ofFn]
       have hk_u : k < u.length := by simpa [hlen_u] using hk₁
-      have hb : B[(σ ⟨k, by omega⟩).1] = [w[(e ⟨k, hk_u⟩).1]'(e ⟨k, hk_u⟩).2] := by simp [B, σ]
+      have hb : B[(σ ⟨k, by omega⟩).val] = [w[(e ⟨k, hk_u⟩).val]'(e ⟨k, hk_u⟩).isLt] := by
+        simp [B, σ]
       rw [hb, ← he ⟨k, hk_u⟩]
     rw [hof, flatten_ofFn_singleton]; exact hu_ss
 
@@ -968,7 +974,7 @@ theorem shuffleCuttingDist_eq_zero_iff {α : Type*} {w : List α} (hev : IsEvenW
     omega
   obtain ⟨B, σ, hlen, rfl, hss⟩ := hcut0
   rcases B with _ | ⟨B₀, _ | _⟩ <;> simp at hlen
-  have hσ0 : (σ 0).1 = 0 := by have hlt : (σ 0).1 < 1 := (σ 0).2; omega
+  have hσ0 : (σ 0).val = 0 := by have hlt : (σ 0).val < 1 := (σ 0).isLt; omega
   simpa [List.ofFn_succ, hσ0] using hss
 
 /-- **Binary Cutting Distance Conjecture** (J. Grytczuk, B. Pawlik, and A. Ruciński, *Shuffle
@@ -1009,7 +1015,7 @@ theorem KaryCuttingDistanceConjecture.cuttingDistanceConjecture
   let g : Fin 2 → Bool := fun i ↦ decide (i = 1)
   have hgf : ∀ b : Bool, g (f b) = b := fun b ↦ by cases b <;> rfl
   have hev' : IsEvenWord (w.map f) := (isEvenWord_iff_forall_even_count _).mpr fun a ↦ by
-    rcases (by have := a.2; omega : a = 0 ∨ a = 1) with rfl | rfl
+    rcases (by have := a.isLt; omega : a = 0 ∨ a = 1) with rfl | rfl
     · have hcnt : (w.map f).count 0 = w.count false := by
         clear hw; induction w with | nil => rfl | cons b t ih => cases b <;> simp [f, ih]
       rw [hcnt]; exact (isEvenWord_iff_forall_even_count w).mp hw false
@@ -1033,8 +1039,8 @@ theorem KaryCuttingDistanceConjecture.cuttingDistanceConjecture
       simpa [B', show g ∘ f = id from funext hgf] using hm
     · have hss_map := hss.map g
       rw [List.map_flatten] at hss_map
-      have hof : ((List.ofFn fun i : Fin B.length ↦ B[(σ i).1]).map (List.map g)) =
-          List.ofFn fun i : Fin B'.length ↦ B'[(σ' i).1] :=
+      have hof : ((List.ofFn fun i : Fin B.length ↦ B[(σ i).val]).map (List.map g)) =
+          List.ofFn fun i : Fin B'.length ↦ B'[(σ' i).val] :=
         List.ext_getElem (by simp [hB'_len]) fun j hj₁ _ ↦ by
           simp [B', σ']
       rwa [hof] at hss_map

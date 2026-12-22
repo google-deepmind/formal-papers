@@ -91,7 +91,7 @@ theorem IsSeparation.componentCompl_subset_diff_left {A B : Set V} (h : G.IsSepa
       h.exists_mem_inter_of_walk hx.1 hyB ((p.reverse.map ι).copy rfl rfl)
     rw [Walk.support_copy, Walk.support_map] at hz_supp
     obtain ⟨z', -, rfl⟩ := List.mem_map.mp hz_supp
-    exact (z'.2 hz_S).elim
+    exact (z'.property hz_S).elim
   · have hyA : y ∈ A := (show y ∈ A ∪ B from h.1.symm ▸ Set.mem_univ y).resolve_right hyB
     exact ⟨hyA, hyB⟩
 
@@ -167,7 +167,7 @@ theorem IsVertexConnected.isTightSeparation_of_isProperTwoSep (h2 : G.IsVertexCo
   refine ⟨h.1, C₁, C₂, h.1.componentCompl_subset_diff_left ha, ?_, ?_, ?_⟩
   · have hsub := h.1.symm.componentCompl_subset_diff_left hb
     let φ : G.induce (A ∩ B)ᶜ →g G.induce (B ∩ A)ᶜ :=
-      { toFun := fun z ↦ ⟨z.1, Set.inter_comm A B ▸ z.2⟩, map_rel' := id }
+      { toFun := fun z ↦ ⟨z.val, Set.inter_comm A B ▸ z.property⟩, map_rel' := id }
     intro x hx
     have hx' : x ∈ (G.componentComplMk (show b ∉ B ∩ A from Set.inter_comm A B ▸ hbS)).supp := by
       have hm := ComponentCompl.mem_supp_iff.mp hx
@@ -352,7 +352,7 @@ theorem IsVertexConnected.sepLE_of_corner_empty (h2 : G.IsVertexConnected 2)
   by_contra hne
   have hQ : ((A ∩ D) \ (B ∪ C)).Nonempty := by
     rw [corner_diff_left_eq]
-    exact Set.nonempty_iff_ne_empty.mpr hne
+    exact Set.ne_empty_iff_nonempty.mp hne
   have hR : ((B ∪ C) \ (A ∩ D)).Nonempty := by
     obtain ⟨b, hbB, hbA⟩ := hBA
     exact ⟨b, Or.inl hbB, fun h ↦ hbA h.1⟩
@@ -527,8 +527,8 @@ theorem IsVertexConnected.crossing_disjoint_sep_structure (h2 : G.IsVertexConnec
       · exact hcr' (Or.inr (Or.inr (Or.inl
           (h2.sepLE_of_corner_empty h1'.1.symm h2'.1 h1'.2.2.1
             (Set.inter_comm A' B' ▸ hSD) hTB (Set.inter_comm A' B' ▸ hST0)))))
-      · obtain ⟨t₁, ht₁T, ht₁A⟩ := Set.nonempty_iff_ne_empty.mpr hTA
-        obtain ⟨t₂, ht₂T, ht₂B⟩ := Set.nonempty_iff_ne_empty.mpr hTB
+      · obtain ⟨t₁, ht₁T, ht₁A⟩ := Set.ne_empty_iff_nonempty.mp hTA
+        obtain ⟨t₂, ht₂T, ht₂B⟩ := Set.ne_empty_iff_nonempty.mp hTB
         have ht₁₂ : t₁ ≠ t₂ := fun h ↦ ht₂B.2 (h ▸ ht₁A.1)
         have hT_eq : C' ∩ D' = {t₁, t₂} := by
           have hsub : ({t₁, t₂} : Set V) ⊆ C' ∩ D' := Set.pair_subset ht₁T ht₂T
@@ -554,7 +554,7 @@ theorem IsVertexConnected.crossing_disjoint_sep_structure (h2 : G.IsVertexConnec
         have hQ1 : (A' \ B') ∩ (D' \ C') = ∅ := by
           by_contra hne1
           have hL : ((A' ∩ D') \ (B' ∪ C')).Nonempty := by
-            rw [corner_diff_left_eq]; exact Set.nonempty_iff_ne_empty.mpr hne1
+            rw [corner_diff_left_eq]; exact Set.ne_empty_iff_nonempty.mp hne1
           have hR : ((B' ∪ C') \ (A' ∩ D')).Nonempty := by
             obtain ⟨b, hbB, hbA⟩ := h1'.2.2.2; exact ⟨b, Or.inl hbB, fun h ↦ hbA h.1⟩
           have hinter : (A' ∩ D') ∩ (B' ∪ C') = (C' ∩ D') ∩ (A' \ B') := by
@@ -565,7 +565,7 @@ theorem IsVertexConnected.crossing_disjoint_sep_structure (h2 : G.IsVertexConnec
         have hQ2 : (B' \ A') ∩ (D' \ C') = ∅ := by
           by_contra hne2
           have hL : ((B' ∩ D') \ (A' ∪ C')).Nonempty := by
-            rw [corner_diff_left_eq]; exact Set.nonempty_iff_ne_empty.mpr hne2
+            rw [corner_diff_left_eq]; exact Set.ne_empty_iff_nonempty.mp hne2
           have hR : ((A' ∪ C') \ (B' ∩ D')).Nonempty := by
             obtain ⟨a, haA, haB⟩ := h1'.2.2.1; exact ⟨a, Or.inl haA, fun h ↦ haB h.1⟩
           have hinter : (B' ∩ D') ∩ (A' ∪ C') = (C' ∩ D') ∩ (B' \ A') := by
@@ -605,9 +605,9 @@ theorem IsVertexConnected.crossing_disjoint_sep_structure (h2 : G.IsVertexConnec
     intro A' B' C' D' u' v' w' y' h1' h2' hS' hT' hu' hv' hw' hy'
     have hreach_w : ∀ a : (A' \ B' : Set V), (G.induce (A' \ B')).Reachable a ⟨w', hw'⟩ := by
       intro a
-      have haS : a.1 ∉ A' ∩ B' := fun hm ↦ a.2.2 hm.2
+      have haS : a.val ∉ A' ∩ B' := fun hm ↦ a.property.2 hm.2
       let K : G.ComponentCompl (A' ∩ B') := G.componentComplMk haS
-      have hKsub : K.supp ⊆ A' \ B' := h1'.1.componentCompl_subset_diff_left a.2
+      have hKsub : K.supp ⊆ A' \ B' := h1'.1.componentCompl_subset_diff_left a.property
       obtain ⟨xu, hxuK, huxu⟩ := h2.componentCompl_has_adj_of_encard_eq_two h1'.2.1 K
         (hS' ▸ Set.mem_insert u' {v'})
       obtain ⟨xv, hxvK, hvxv⟩ := h2.componentCompl_has_adj_of_encard_eq_two h1'.2.1 K
@@ -629,36 +629,36 @@ theorem IsVertexConnected.crossing_disjoint_sep_structure (h2 : G.IsVertexConnec
         h2'.1.exists_mem_inter_of_walk hxuC hxvD ((p.map ι).copy rfl rfl)
       rw [Walk.support_copy, Walk.support_map] at hz_supp
       obtain ⟨z', hz'p, rfl⟩ := List.mem_map.mp hz_supp
-      have hz'K : z'.1 ∈ K.supp := ComponentCompl.mem_supp_iff.mpr
-        ⟨z'.2, (ConnectedComponent.sound (p.takeUntil z' hz'p).reachable.symm).trans
+      have hz'K : z'.val ∈ K.supp := ComponentCompl.mem_supp_iff.mpr
+        ⟨z'.property, (ConnectedComponent.sound (p.takeUntil z' hz'p).reachable.symm).trans
           (ComponentCompl.mem_supp_iff.mp hxuK).2⟩
-      have hz'AB : z'.1 ∈ A' \ B' := hKsub hz'K
-      have hzw : z'.1 = w' := by
-        have : z'.1 = w' ∨ z'.1 = y' := by
-          have hz'T : z'.1 ∈ C' ∩ D' := hz_T
+      have hz'AB : z'.val ∈ A' \ B' := hKsub hz'K
+      have hzw : z'.val = w' := by
+        have : z'.val = w' ∨ z'.val = y' := by
+          have hz'T : z'.val ∈ C' ∩ D' := hz_T
           simpa [hT'] using hz'T
         exact this.resolve_right (fun h ↦ hy'.2 (h ▸ hz'AB.1))
       have hwK : w' ∈ K.supp := hzw ▸ hz'K
       obtain ⟨q⟩ := ConnectedComponent.exact
         ((ComponentCompl.mem_supp_iff.mp (G.componentComplMk_mem haS)).2.trans
           (ComponentCompl.mem_supp_iff.mp hwK).2.symm)
-      have hq_mem : ∀ x ∈ q.support, x.1 ∈ A' \ B' := fun x hx ↦
+      have hq_mem : ∀ x ∈ q.support, x.val ∈ A' \ B' := fun x hx ↦
         hKsub (ComponentCompl.mem_supp_iff.mpr
-          ⟨x.2, (ConnectedComponent.sound (q.takeUntil x hx).reachable.symm).trans
+          ⟨x.property, (ConnectedComponent.sound (q.takeUntil x hx).reachable.symm).trans
             (ComponentCompl.mem_supp_iff.mp (G.componentComplMk_mem haS)).2⟩)
       have hlift : ∀ {c d : ((A' ∩ B')ᶜ : Set V)} (r : (G.induce (A' ∩ B')ᶜ).Walk c d),
-          (∀ x ∈ r.support, x.1 ∈ A' \ B') →
-          ∀ (hc : c.1 ∈ A' \ B') (hd : d.1 ∈ A' \ B'),
-          (G.induce (A' \ B')).Reachable ⟨c.1, hc⟩ ⟨d.1, hd⟩ := by
+          (∀ x ∈ r.support, x.val ∈ A' \ B') →
+          ∀ (hc : c.val ∈ A' \ B') (hd : d.val ∈ A' \ B'),
+          (G.induce (A' \ B')).Reachable ⟨c.val, hc⟩ ⟨d.val, hd⟩ := by
         intro c d r
         induction r with
         | nil => intro _ hc hd; exact .refl _
         | @cons c e d hce r' ih =>
           intro hr hc hd
-          have he : e.1 ∈ A' \ B' := hr e (by simp)
-          have hadj : (G.induce (A' \ B')).Adj ⟨c.1, hc⟩ ⟨e.1, he⟩ := hce
+          have he : e.val ∈ A' \ B' := hr e (by simp)
+          have hadj : (G.induce (A' \ B')).Adj ⟨c.val, hc⟩ ⟨e.val, he⟩ := hce
           exact hadj.reachable.trans (ih (fun x hx ↦ hr x (List.mem_cons_of_mem _ hx)) he hd)
-      exact hlift q hq_mem a.2 hw'
+      exact hlift q hq_mem a.property hw'
     exact (connected_iff _).mpr
       ⟨fun a b ↦ (hreach_w a).trans (hreach_w b).symm, ⟨⟨w', hw'⟩⟩⟩
   refine ⟨⟨u, v, w, y, hSeq, hTeq, huCD, hvDC, hwAB, hyBA,
@@ -727,10 +727,10 @@ theorem IsVertexConnected.component_sep_totally_nested (h2 : G.IsVertexConnected
     have hx₁R : x₁ ∈ R := by dsimp only [R]; rw [hdiffR]; exact hLsub hL₁K hx₁
     have hx₂R : x₂ ∈ R := by dsimp only [R]; rw [hdiffR]; exact hLsub hL₂K hx₂
     obtain ⟨p⟩ := hconnR.preconnected ⟨x₁, hx₁R⟩ ⟨x₂, hx₂R⟩
-    have hp_notS : ∀ z : R, z.1 ∉ S := fun z hzS ↦
-      (show z.1 ∈ (K.supp ∪ S)ᶜ from hdiffR ▸ z.2) (Or.inr hzS)
+    have hp_notS : ∀ z : R, z.val ∉ S := fun z hzS ↦
+      (show z.val ∈ (K.supp ∪ S)ᶜ from hdiffR ▸ z.property) (Or.inr hzS)
     let φ : G.induce R →g G.induce Sᶜ :=
-      { toFun := fun z ↦ ⟨z.1, hp_notS z⟩, map_rel' := id }
+      { toFun := fun z ↦ ⟨z.val, hp_notS z⟩, map_rel' := id }
     have hreach : (G.induce Sᶜ).Reachable ⟨x₁, hp_notS ⟨x₁, hx₁R⟩⟩ ⟨x₂, hp_notS ⟨x₂, hx₂R⟩⟩ :=
       (p.map φ).reachable
     exact hL₁₂ ((ComponentCompl.mem_supp_iff.mp hx₁).2.symm.trans
@@ -746,8 +746,8 @@ theorem IsVertexConnected.component_sep_totally_nested (h2 : G.IsVertexConnected
       hCD.1.exists_mem_inter_of_walk haCD.1 hbDC.1 ((p.map ι).copy rfl rfl)
     rw [Walk.support_copy, Walk.support_map] at hz_supp
     obtain ⟨z', -, rfl⟩ := List.mem_map.mp hz_supp
-    have hzS : z'.1 ∈ S := (hinter.symm.trans heq).symm ▸ (show z'.1 ∈ C ∩ D from hz_T)
-    exact z'.2 hzS
+    have hzS : z'.val ∈ S := (hinter.symm.trans heq).symm ▸ (show z'.val ∈ C ∩ D from hz_T)
+    exact z'.property hzS
 
 end CrossingCriterion
 
@@ -800,8 +800,8 @@ private theorem crossing_disjoint_of_forall_crossed (h2 : H.IsVertexConnected 2)
       obtain ⟨z, hz, hzT⟩ := hCD.1.exists_mem_inter_of_walk hx₁C.1 hx₂D.1 ((p.map ι).copy rfl rfl)
       rw [Walk.support_copy, Walk.support_map] at hz
       obtain ⟨z', -, rfl⟩ := List.mem_map.mp hz
-      have hzS : z'.1 ∈ A ∩ B := heq.symm.subset hzT
-      exact z'.2 hzS
+      have hzS : z'.val ∈ A ∩ B := heq.symm.subset hzT
+      exact z'.property hzS
     have hK₁₃ : K₁ ≠ K₃ := by
       intro h
       have hx₃K₁ : x₃ ∈ K₁.supp := by rw [h]; exact H.componentComplMk_mem hx₃S
@@ -866,60 +866,60 @@ private theorem unique_neighbor_in_side_of_forall_crossed (h2 : H.IsVertexConnec
   have havAB : av ∈ A \ B := hAB.1.componentCompl_subset_diff_left hb₁ havK
   obtain ⟨q₀⟩ := hconnAB.preconnected ⟨b₁, hb₁⟩ ⟨av, havAB⟩
   let q := q₀.toPath
-  let ps : List W := q.1.support.map Subtype.val ++ [v]
+  let ps : List W := q.val.support.map Subtype.val ++ [v]
   have hps_len : 1 ≤ ps.length := by simp [ps]
   have hps_nodup : ps.Nodup := by
     rw [List.nodup_append]
-    refine ⟨q.2.support_nodup.map Subtype.val_injective, List.nodup_singleton v, ?_⟩
+    refine ⟨q.property.support_nodup.map Subtype.val_injective, List.nodup_singleton v, ?_⟩
     intro x hx y hy hxy
     rw [List.mem_singleton] at hy
     subst hy; subst hxy
     obtain ⟨z, -, hz⟩ := List.mem_map.mp hx
-    exact z.2.2 (hz ▸ hvS.2)
+    exact z.property.2 (hz ▸ hvS.2)
   have hps_last : ps[ps.length - 1]'(by omega) = v := by
     simp only [ps, List.length_append, List.length_singleton, Nat.add_sub_cancel]
     rw [List.getElem_append_right (by omega)]
     simp
   have hps_zero : ps[0]'(by omega) = b₁ := by
-    have hqne : 0 < (q.1.support.map Subtype.val).length := by simp
+    have hqne : 0 < (q.val.support.map Subtype.val).length := by simp
     simp only [ps]
     rw [List.getElem_append_left hqne, List.getElem_map]
-    have h0 : q.1.support[0]'(by simp) = ⟨b₁, hb₁⟩ := by
-      rw [← List.head_eq_getElem_zero q.1.support_ne_nil, Walk.head_support]
+    have h0 : q.val.support[0]'(by simp) = ⟨b₁, hb₁⟩ := by
+      rw [← List.head_eq_getElem_zero q.val.support_ne_nil, Walk.head_support]
     rw [h0]
   have hps_mem_AB : ∀ k (hk : k < ps.length - 1), ps[k]'(by omega) ∈ A \ B := by
     intro k hk
-    have hlt : k < (q.1.support.map Subtype.val).length := by
+    have hlt : k < (q.val.support.map Subtype.val).length := by
       simp only [ps, List.length_append, List.length_singleton] at hk; omega
     simp only [ps]
     rw [List.getElem_append_left hlt, List.getElem_map]
-    exact (q.1.support[k]'(by simpa using hlt)).2
+    exact (q.val.support[k]'(by simpa using hlt)).property
   have hps_adj : ∀ k (hk : k + 1 < ps.length),
       H.Adj (ps[k]'(by omega)) (ps[k + 1]'hk) := by
     intro k hk
-    have hlen : ps.length = q.1.support.length + 1 := by simp [ps]
-    have hmlen : (q.1.support.map Subtype.val).length = q.1.support.length := List.length_map _
-    by_cases hlt : k + 1 < q.1.support.length
-    · have hk1 : k < (q.1.support.map Subtype.val).length := by omega
-      have hk2 : k + 1 < (q.1.support.map Subtype.val).length := by omega
+    have hlen : ps.length = q.val.support.length + 1 := by simp [ps]
+    have hmlen : (q.val.support.map Subtype.val).length = q.val.support.length := List.length_map _
+    by_cases hlt : k + 1 < q.val.support.length
+    · have hk1 : k < (q.val.support.map Subtype.val).length := by omega
+      have hk2 : k + 1 < (q.val.support.map Subtype.val).length := by omega
       simp only [ps]
       rw [List.getElem_append_left hk1, List.getElem_append_left hk2,
         List.getElem_map, List.getElem_map]
-      exact walk_adj_getElem_support_succ q.1 k hlt
-    · have hkeq : k = q.1.support.length - 1 := by omega
-      have hqpos : 0 < q.1.support.length := List.length_pos_of_ne_nil q.1.support_ne_nil
-      have hk1 : k < (q.1.support.map Subtype.val).length := by omega
+      exact walk_adj_getElem_support_succ q.val k hlt
+    · have hkeq : k = q.val.support.length - 1 := by omega
+      have hqpos : 0 < q.val.support.length := List.length_pos_of_ne_nil q.val.support_ne_nil
+      have hk1 : k < (q.val.support.map Subtype.val).length := by omega
       simp only [ps]
       rw [List.getElem_append_left hk1,
         List.getElem_append_right (by omega)]
-      have hidx : k + 1 - (q.1.support.map Subtype.val).length = 0 := by omega
+      have hidx : k + 1 - (q.val.support.map Subtype.val).length = 0 := by omega
       simp only [hidx, List.getElem_singleton, List.getElem_map]
-      have hlast : q.1.support[k]'(by omega) = ⟨av, havAB⟩ := by
-        calc q.1.support[k]'(by omega)
-            = q.1.support[q.1.support.length - 1]'(by omega) := by congr 1
-          _ = q.1.support.getLast q.1.support_ne_nil :=
-              (List.getLast_eq_getElem q.1.support_ne_nil).symm
-          _ = ⟨av, havAB⟩ := Walk.getLast_support q.1
+      have hlast : q.val.support[k]'(by omega) = ⟨av, havAB⟩ := by
+        calc q.val.support[k]'(by omega)
+            = q.val.support[q.val.support.length - 1]'(by omega) := by congr 1
+          _ = q.val.support.getLast q.val.support_ne_nil :=
+              (List.getLast_eq_getElem q.val.support_ne_nil).symm
+          _ = ⟨av, havAB⟩ := Walk.getLast_support q.val
       rw [hlast]
       exact hvav.symm
   let m : ℕ := ps.length - 1
@@ -1201,10 +1201,10 @@ theorem finite_of_forall_properTwoSep_crossed (h2 : H.IsVertexConnected 2)
     hlt1 (fun h ↦ hua₀.ne' (Set.mem_singleton_iff.mp h))
     (fun h ↦ hub₀.ne' (Set.mem_singleton_iff.mp h))
   let p := p₀.toPath
-  have hp_notu₀ : u₀ ∉ p.1.support := fun hm ↦
+  have hp_notu₀ : u₀ ∉ p.val.support := fun hm ↦
     hp₀ u₀ (Walk.support_toPath_subset_support p₀ hm) (Set.mem_singleton u₀)
-  let S : Set W := insert u₀ {z | z ∈ p.1.support}
-  have hSfin : S.Finite := (List.finite_toSet p.1.support).insert u₀
+  let S : Set W := insert u₀ {z | z ∈ p.val.support}
+  have hSfin : S.Finite := (List.finite_toSet p.val.support).insert u₀
   have hSclosed : ∀ x ∈ S, ∀ y, H.Adj x y → y ∈ S := by
     intro x hx y hxy
     have htwo : ∀ {n₁ n₂ : W}, n₁ ≠ n₂ → H.Adj x n₁ → H.Adj x n₂ →
@@ -1221,29 +1221,29 @@ theorem finite_of_forall_properTwoSep_crossed (h2 : H.IsVertexConnected 2)
     rcases hx with rfl | hxp
     · have hym : y ∈ ({a₀, b₀} : Set W) := by rw [← hNu₀]; exact hxy
       rcases Set.mem_insert_iff.mp hym with rfl | h2'
-      · exact Or.inr (Walk.start_mem_support p.1)
-      · exact Or.inr ((Set.mem_singleton_iff.mp h2') ▸ Walk.end_mem_support p.1)
+      · exact Or.inr (Walk.start_mem_support p.val)
+      · exact Or.inr ((Set.mem_singleton_iff.mp h2') ▸ Walk.end_mem_support p.val)
     · by_cases hxa₀ : x = a₀
       · subst hxa₀
-        cases hpeq : p.1 with
+        cases hpeq : p.val with
         | nil => exact (ha₀b₀ rfl).elim
         | @cons _ w _ ha₀w q' =>
-          have hwmem : w ∈ p.1.support := by
+          have hwmem : w ∈ p.val.support := by
             rw [hpeq]; exact List.mem_cons_of_mem _ (Walk.start_mem_support q')
           have hwu₀ : u₀ ≠ w := fun h ↦ hp_notu₀ (h ▸ hwmem)
           exact htwo hwu₀ hua₀.symm ha₀w (Or.inl rfl) (Or.inr hwmem)
       · by_cases hxb₀ : x = b₀
         · subst hxb₀
-          cases hpeq : p.1.reverse with
+          cases hpeq : p.val.reverse with
           | nil => exact (ha₀b₀ rfl).elim
           | @cons _ w _ hb₀w q' =>
-            have hwmem : w ∈ p.1.support := by
+            have hwmem : w ∈ p.val.support := by
               rw [← List.mem_reverse, ← Walk.support_reverse, hpeq]
               exact List.mem_cons_of_mem _ (Walk.start_mem_support q')
             have hwu₀ : u₀ ≠ w := fun h ↦ hp_notu₀ (h ▸ hwmem)
             exact htwo hwu₀ hub₀.symm hb₀w (Or.inl rfl) (Or.inr hwmem)
-        · let p₁ := p.1.takeUntil x hxp
-          let p₂ := p.1.dropUntil x hxp
+        · let p₁ := p.val.takeUntil x hxp
+          let p₂ := p.val.dropUntil x hxp
           cases hp1eq : p₁.reverse with
           | nil => exact (hxa₀ rfl).elim
           | @cons _ w₁ _ hxw₁ q₁ =>
@@ -1256,16 +1256,19 @@ theorem finite_of_forall_properTwoSep_crossed (h2 : H.IsVertexConnected 2)
               have hw₂_mem : w₂ ∈ p₂.support := by
                 rw [hp2eq]
                 exact List.mem_cons_of_mem _ (Walk.start_mem_support q₂)
-              have hw₁p : w₁ ∈ p.1.support := Walk.support_takeUntil_subset_support p.1 hxp hw₁_mem
-              have hw₂p : w₂ ∈ p.1.support := Walk.support_dropUntil_subset_support p.1 hxp hw₂_mem
+              have hw₁p : w₁ ∈ p.val.support :=
+                  Walk.support_takeUntil_subset_support p.val hxp hw₁_mem
+              have hw₂p : w₂ ∈ p.val.support :=
+                  Walk.support_dropUntil_subset_support p.val hxp hw₂_mem
               have hw₁₂ : w₁ ≠ w₂ := by
                 intro hEq
                 subst hEq
-                have hsplit : p.1.support = p₁.support ++ p₂.support.tail := by
-                  have := congrArg Walk.support (Walk.take_spec p.1 hxp)
+                have hsplit : p.val.support = p₁.support ++ p₂.support.tail := by
+                  have := congrArg Walk.support (Walk.take_spec p.val hxp)
                   rw [Walk.support_append] at this
                   exact this.symm
-                have hnd : (p₁.support ++ p₂.support.tail).Nodup := hsplit ▸ p.2.support_nodup
+                have hnd : (p₁.support ++ p₂.support.tail).Nodup :=
+                    hsplit ▸ p.property.support_nodup
                 have hdisj_nd := (List.nodup_append.mp hnd).2.2
                 have hw₁_tail : w₁ ∈ p₂.support.tail := by
                   rw [hp2eq, Walk.support_cons, List.tail_cons]

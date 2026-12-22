@@ -51,6 +51,11 @@ standard Lean axioms.
 * R. J. Lemke Oliver, J. Thorner, and A. Zaman, *An approximate form of Artin's holomorphy
   conjecture and non-vanishing of Artin L-functions*, *Invent. Math.* 235 (2024), 893-971,
   proof of Theorem 2.4.
+
+## References
+
+* Peter Koymans, Jesse Thorner, *Bounds for moments of $\ell$-torsion in class groups*,
+  arXiv:2309.07204 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,9 +93,9 @@ megatheorem lemkeOliverThornerZaman_primeCount
           (E.ncard : ℝ) ≤ C * Q ^ eps ∧
           ∀ K ∈ dyadicDiscrWindow (galoisGroupFamily k L d G) Q \ E,
             ∀ (x : ℝ),
-              (Real.log |(NumberField.discr K.1 : ℝ)|) ^
+              (Real.log |(NumberField.discr K.val : ℝ)|) ^
                 ((42 * (d.factorial : ℝ) ^ 2) / eps) ≤ x →
-              2 * c * x / Real.log x ≤ TauCeti.primeCount K.1 Set.univ x)
+              2 * c * x / Real.log x ≤ TauCeti.primeCount K.val Set.univ x)
 
 /-! ### Symmetric-group and prime-degree consequences -/
 
@@ -106,9 +111,9 @@ theorem lemkeOliverThornerZaman_primeCount_symmetric
           (E.ncard : ℝ) ≤ C * Q ^ ε ∧
           ∀ K ∈ dyadicDiscrWindow (galoisGroupFamily k Ω n ⊤) Q \ E,
             ∀ (x : ℝ),
-              (Real.log |(NumberField.discr K.1 : ℝ)|) ^
+              (Real.log |(NumberField.discr K.val : ℝ)|) ^
                 ((42 * (n.factorial : ℝ) ^ 2) / ε) ≤ x →
-              2 * c * x / Real.log x ≤ TauCeti.primeCount K.1 Set.univ x :=
+              2 * c * x / Real.log x ≤ TauCeti.primeCount K.val Set.univ x :=
   lemkeOliverThornerZaman_primeCount k Ω n hn ⊤ (Or.inl rfl)
 
 /-- **Transitive prime-degree subgroup specialization** (`p.Prime`, `G` pretransitive on `Fin p`)
@@ -124,9 +129,9 @@ theorem lemkeOliverThornerZaman_primeCount_prime_degree_group
           (E.ncard : ℝ) ≤ C * Q ^ ε ∧
           ∀ K ∈ dyadicDiscrWindow (galoisGroupFamily k Ω p G) Q \ E,
             ∀ (x : ℝ),
-              (Real.log |(NumberField.discr K.1 : ℝ)|) ^
+              (Real.log |(NumberField.discr K.val : ℝ)|) ^
                 ((42 * (p.factorial : ℝ) ^ 2) / ε) ≤ x →
-              2 * c * x / Real.log x ≤ TauCeti.primeCount K.1 Set.univ x :=
+              2 * c * x / Real.log x ≤ TauCeti.primeCount K.val Set.univ x :=
   lemkeOliverThornerZaman_primeCount k Ω p hp.two_le G (Or.inr ⟨hp, hG⟩)
 
 /-- **Prime-degree full-family prime-counting lower bound** (`extFamily k Ω p` for prime `p`).
@@ -144,9 +149,9 @@ theorem lemkeOliverThornerZaman_primeCount_prime_degree
           (E.ncard : ℝ) ≤ C * Q ^ ε ∧
           ∀ K ∈ dyadicDiscrWindow (extFamily k Ω p) Q \ E,
             ∀ (x : ℝ),
-              (Real.log |(NumberField.discr K.1 : ℝ)|) ^
+              (Real.log |(NumberField.discr K.val : ℝ)|) ^
                 ((42 * (p.factorial : ℝ) ^ 2) / ε) ≤ x →
-              2 * c * x / Real.log x ≤ TauCeti.primeCount K.1 Set.univ x := by
+              2 * c * x / Real.log x ≤ TauCeti.primeCount K.val Set.univ x := by
   classical
   let Ωbar : Type v := AlgebraicClosure Ω
   let ι : Ω →ₐ[k] Ωbar := IsScalarTower.toAlgHom k Ω Ωbar
@@ -159,15 +164,15 @@ theorem lemkeOliverThornerZaman_primeCount_prime_degree
   have hT_ne : T.Nonempty := ⟨⊤, htop_mem⟩
   have hLOTZ_grp : ∀ G : T, ∃ c : ℝ, 0 < c ∧ ∀ (ε : ℝ), 0 < ε → ε ≤ 1 / 2 →
       ∃ C : ℝ, 0 < C ∧ ∀ (Q : ℝ), 1 ≤ Q →
-        ∃ E ⊆ dyadicDiscrWindow (galoisGroupFamily k Ωbar p G.1) Q,
+        ∃ E ⊆ dyadicDiscrWindow (galoisGroupFamily k Ωbar p G.val) Q,
           (E.ncard : ℝ) ≤ C * Q ^ ε ∧
-          ∀ K ∈ dyadicDiscrWindow (galoisGroupFamily k Ωbar p G.1) Q \ E,
+          ∀ K ∈ dyadicDiscrWindow (galoisGroupFamily k Ωbar p G.val) Q \ E,
             ∀ (x : ℝ),
-              (Real.log |(NumberField.discr K.1 : ℝ)|) ^
+              (Real.log |(NumberField.discr K.val : ℝ)|) ^
                 ((42 * (p.factorial : ℝ) ^ 2) / ε) ≤ x →
-              2 * c * x / Real.log x ≤ TauCeti.primeCount K.1 Set.univ x := fun G ↦
-    lemkeOliverThornerZaman_primeCount_prime_degree_group k Ωbar p hp G.1
-      (Finset.mem_filter.mp G.2).2
+              2 * c * x / Real.log x ≤ TauCeti.primeCount K.val Set.univ x := fun G ↦
+    lemkeOliverThornerZaman_primeCount_prime_degree_group k Ωbar p hp G.val
+      (Finset.mem_filter.mp G.property).2
   choose cG hcG_pos hCG_ex using hLOTZ_grp
   let c : ℝ := T.attach.inf' (Finset.attach_nonempty_iff.mpr hT_ne) cG
   have hc_pos : 0 < c := (Finset.lt_inf'_iff _).mpr fun G _ ↦ hcG_pos G
@@ -211,16 +216,16 @@ theorem lemkeOliverThornerZaman_primeCount_prime_degree
   simp only [Set.mem_iUnion, exists_prop] at hK'_ext
   obtain ⟨G₀, hG₀_tr, hK'_G₀⟩ := hK'_ext
   let G : T := ⟨G₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hG₀_tr⟩⟩
-  have hK'_win : K' ∈ dyadicDiscrWindow (galoisGroupFamily k Ωbar p G.1) Q := by
+  have hK'_win : K' ∈ dyadicDiscrWindow (galoisGroupFamily k Ωbar p G.val) Q := by
     rw [mem_dyadicDiscrWindow_iff, discr_mapFiniteIntermediateField]
     exact ⟨hK'_G₀, hQ_lt, hQ_le⟩
   have hK'_not_EG : K' ∉ EG G := fun hmem ↦
     hK'_not_Ebar (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr
       ⟨G, Finset.mem_attach _ G, (hEG_fin G).mem_toFinset.mpr hmem⟩))
-  have hx' : (Real.log |(NumberField.discr K'.1 : ℝ)|) ^
+  have hx' : (Real.log |(NumberField.discr K'.val : ℝ)|) ^
       ((42 * (p.factorial : ℝ) ^ 2) / ε) ≤ x := by
     rwa [discr_mapFiniteIntermediateField]
-  have hlog_gt1 : 1 < Real.log |(NumberField.discr K.1 : ℝ)| :=
+  have hlog_gt1 : 1 < Real.log |(NumberField.discr K.val : ℝ)| :=
     one_lt_log_abs_discr_of_mem_extFamily hp.two_le hK_ext
   have hexp_pos : 0 < (42 * (p.factorial : ℝ) ^ 2) / ε := by
     have : 0 < p.factorial := Nat.factorial_pos p
@@ -232,8 +237,8 @@ theorem lemkeOliverThornerZaman_primeCount_prime_degree
       ≤ 2 * cG G * x / Real.log x := by
         refine div_le_div_of_nonneg_right ?_ hlogx_pos.le
         nlinarith
-    _ ≤ TauCeti.primeCount K'.1 Set.univ x := hEG_bound G K' ⟨hK'_win, hK'_not_EG⟩ x hx'
-    _ = TauCeti.primeCount K.1 Set.univ x := primeCount_univ_mapFiniteIntermediateField ι K x
+    _ ≤ TauCeti.primeCount K'.val Set.univ x := hEG_bound G K' ⟨hK'_win, hK'_not_EG⟩ x hx'
+    _ = TauCeti.primeCount K.val Set.univ x := primeCount_univ_mapFiniteIntermediateField ι K x
 
 /-! ### Relative degree-one prime-counting lower bounds (`π_{K/k}^{(1)}`) -/
 
@@ -260,9 +265,9 @@ theorem lemkeOliverThornerZaman_relDegOnePrimeCount
               (E.ncard : ℝ) ≤ C * Q ^ ε ∧
               ∀ K ∈ dyadicDiscrWindow S Q \ E,
                 ∀ (x : ℝ),
-                  (Real.log |(NumberField.discr K.1 : ℝ)|) ^
+                  (Real.log |(NumberField.discr K.val : ℝ)|) ^
                     ((42 * (d.factorial : ℝ) ^ 2) / ε) ≤ x →
-                  c * x / Real.log x ≤ relDegOnePrimeCount k K.1 x := by
+                  c * x / Real.log x ≤ relDegOnePrimeCount k K.val x := by
   have hF_ext : F ⊆ extFamily k Ω d := by
     rcases hF with ⟨G, _, rfl⟩ | ⟨_, rfl⟩
     · exact galoisGroupFamily_subset_extFamily k Ω d G
@@ -273,9 +278,9 @@ theorem lemkeOliverThornerZaman_relDegOnePrimeCount
           (E.ncard : ℝ) ≤ C * Q ^ ε ∧
           ∀ K ∈ dyadicDiscrWindow F Q \ E,
             ∀ (x : ℝ),
-              (Real.log |(NumberField.discr K.1 : ℝ)|) ^
+              (Real.log |(NumberField.discr K.val : ℝ)|) ^
                 ((42 * (d.factorial : ℝ) ^ 2) / ε) ≤ x →
-              2 * c * x / Real.log x ≤ TauCeti.primeCount K.1 Set.univ x := by
+              2 * c * x / Real.log x ≤ TauCeti.primeCount K.val Set.univ x := by
     rcases hF with ⟨G, hG, rfl⟩ | ⟨hp, rfl⟩
     · exact lemkeOliverThornerZaman_primeCount k Ω d hd G hG
     · exact lemkeOliverThornerZaman_primeCount_prime_degree k Ω d hp
@@ -317,7 +322,7 @@ theorem lemkeOliverThornerZaman_relDegOnePrimeCount
       have h2c := hE₀_bound K hKF x hx
       obtain ⟨hKS, hQ_lt_d, _⟩ := mem_dyadicDiscrWindow_iff.mp hK.1
       have hK_ext : K ∈ extFamily k Ω d := hF_ext (hSF hKS)
-      set L := Real.log |(NumberField.discr K.1 : ℝ)|
+      set L := Real.log |(NumberField.discr K.val : ℝ)|
       set M := (42 * (d.factorial : ℝ) ^ 2) / ε
       have hL_gt_logQ₀ : Real.log Q₀ < L :=
         Real.log_lt_log hQ₀_pos (lt_of_le_of_lt hQ_ge hQ_lt_d)
@@ -376,12 +381,12 @@ theorem lemkeOliverThornerZaman_relDegOnePrimeCount
               mul_le_mul_of_nonneg_right hAlog_le (Real.sqrt_nonneg x)
           _ = c * (Real.sqrt x * Real.sqrt x) := by ring
           _ = c * x := by rw [Real.mul_self_sqrt hx_pos.le]
-      have _ : IsScalarTower ℚ k K.1 := IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
-      have hdegQ : Module.finrank ℚ K.1 = D := by
-        rw [← Module.finrank_mul_finrank ℚ k K.1, mem_extFamily_iff.mp hK_ext, mul_comm]
-      have hdiff := primeCount_univ_sub_relDegOnePrimeCount_le k K.1 x
+      have _ : IsScalarTower ℚ k K.val := IsScalarTower.of_algebraMap_eq' (Subsingleton.elim _ _)
+      have hdegQ : Module.finrank ℚ K.val = D := by
+        rw [← Module.finrank_mul_finrank ℚ k K.val, mem_extFamily_iff.mp hK_ext, mul_comm]
+      have hdiff := primeCount_univ_sub_relDegOnePrimeCount_le k K.val x
       rw [hdegQ] at hdiff
-      change TauCeti.primeCount K.1 Set.univ x - relDegOnePrimeCount k K.1 x ≤
+      change TauCeti.primeCount K.val Set.univ x - relDegOnePrimeCount k K.val x ≤
         (D : ℝ) * Real.sqrt x + L / Real.log 2 at hdiff
       have herr_le : (D : ℝ) * Real.sqrt x + L / Real.log 2 ≤ A * Real.sqrt x := by
         have hdiv_le : L / Real.log 2 ≤ Real.sqrt x / Real.log 2 :=
@@ -406,9 +411,9 @@ theorem lemkeOliverThornerZaman_relDegOnePrimeCount_symmetric
               (E.ncard : ℝ) ≤ C * Q ^ ε ∧
               ∀ K ∈ dyadicDiscrWindow S Q \ E,
                 ∀ (x : ℝ),
-                  (Real.log |(NumberField.discr K.1 : ℝ)|) ^
+                  (Real.log |(NumberField.discr K.val : ℝ)|) ^
                     ((42 * (n.factorial : ℝ) ^ 2) / ε) ≤ x →
-                  c * x / Real.log x ≤ relDegOnePrimeCount k K.1 x :=
+                  c * x / Real.log x ≤ relDegOnePrimeCount k K.val x :=
   lemkeOliverThornerZaman_relDegOnePrimeCount k Ω n hn (galoisGroupFamily k Ω n ⊤)
     (Or.inl ⟨⊤, Or.inl rfl, rfl⟩)
 
@@ -426,9 +431,9 @@ theorem lemkeOliverThornerZaman_relDegOnePrimeCount_prime_degree
               (E.ncard : ℝ) ≤ C * Q ^ ε ∧
               ∀ K ∈ dyadicDiscrWindow S Q \ E,
                 ∀ (x : ℝ),
-                  (Real.log |(NumberField.discr K.1 : ℝ)|) ^
+                  (Real.log |(NumberField.discr K.val : ℝ)|) ^
                     ((42 * (p.factorial : ℝ) ^ 2) / ε) ≤ x →
-                  c * x / Real.log x ≤ relDegOnePrimeCount k K.1 x :=
+                  c * x / Real.log x ≤ relDegOnePrimeCount k K.val x :=
   lemkeOliverThornerZaman_relDegOnePrimeCount k Ω p hp.two_le (extFamily k Ω p)
     (Or.inr ⟨hp, rfl⟩)
 
@@ -478,9 +483,9 @@ theorem primeCount_dyadicDiscrWindow_rat_one (Ω : Type*) [Field Ω] [Algebra �
           (E.ncard : ℝ) ≤ C * Q ^ ε ∧
           ∀ K ∈ dyadicDiscrWindow (galoisGroupFamily ℚ Ω 1 ⊤) Q \ E,
             ∀ (x : ℝ),
-              (Real.log |(NumberField.discr K.1 : ℝ)|) ^
+              (Real.log |(NumberField.discr K.val : ℝ)|) ^
                 ((42 * ((1 : ℕ).factorial : ℝ) ^ 2) / ε) ≤ x →
-              2 * c * x / Real.log x ≤ TauCeti.primeCount K.1 Set.univ x := by
+              2 * c * x / Real.log x ≤ TauCeti.primeCount K.val Set.univ x := by
   refine ⟨1, one_pos, fun ε hε ↦ ⟨1, one_pos, fun Q hQ ↦ ?_⟩⟩
   rw [(dyadicDiscrWindow_extFamily_rat_one_eq_empty Ω hQ).2]
   refine ⟨∅, Set.Subset.rfl, ?_, fun _ hK _ _ ↦ False.elim hK.1⟩
@@ -496,19 +501,19 @@ theorem not_primeCount_lower_bound_bot_rat (Ω : Type*) [Field Ω] [Algebra ℚ 
     {c ε : ℝ} (hc : 0 < c) (hε : 0 < ε) :
     let K : {F : IntermediateField ℚ Ω // FiniteDimensional ℚ F} := ⟨⊥, inferInstance⟩
     K ∈ dyadicDiscrWindow (extFamily ℚ Ω 1) (3 / 4) ∧
-      (Real.log |(NumberField.discr K.1 : ℝ)|) ^ ((42 * ((1 : ℕ).factorial : ℝ) ^ 2) / ε) ≤
+      (Real.log |(NumberField.discr K.val : ℝ)|) ^ ((42 * ((1 : ℕ).factorial : ℝ) ^ 2) / ε) ≤
         (3 / 2 : ℝ) ∧
-      ¬ (2 * c * (3 / 2 : ℝ) / Real.log (3 / 2) ≤ TauCeti.primeCount K.1 Set.univ (3 / 2)) := by
+      ¬ (2 * c * (3 / 2 : ℝ) / Real.log (3 / 2) ≤ TauCeti.primeCount K.val Set.univ (3 / 2)) := by
   intro K
-  have hdiscr : NumberField.discr K.1 = 1 :=
+  have hdiscr : NumberField.discr K.val = 1 :=
     (discr_bot_intermediateField ℚ Ω).trans NumberField.discr_rat
   refine ⟨?_, ?_, ?_⟩
   · rw [mem_dyadicDiscrWindow_iff, extFamily_one_eq_singleton, Set.mem_singleton_iff, hdiscr]
     exact ⟨rfl, by norm_num, by norm_num⟩
   · rw [hdiscr, Int.cast_one, abs_one, Real.log_one, Real.zero_rpow (by positivity)]
     norm_num
-  · have hzero : TauCeti.primeCount K.1 Set.univ (3 / 2) = 0 :=
-      TauCeti.primeCount_eq_zero_of_lt_two (K := K.1) Set.univ (by norm_num : (3 / 2 : ℝ) < 2)
+  · have hzero : TauCeti.primeCount K.val Set.univ (3 / 2) = 0 :=
+      TauCeti.primeCount_eq_zero_of_lt_two (K := K.val) Set.univ (by norm_num : (3 / 2 : ℝ) < 2)
     rw [hzero, not_le]
     have hlog_pos : 0 < Real.log (3 / 2) := Real.log_pos (by norm_num)
     positivity

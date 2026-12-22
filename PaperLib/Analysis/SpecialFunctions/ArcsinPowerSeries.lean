@@ -36,6 +36,12 @@ $x = 1/2$ and $x = 1$.
 * `Real.hasSum_inv_sq_mul_centralBinom`, `Real.hasSum_four_pow_div_sq_mul_centralBinom`:
   Euler's series evaluations $\sum_{n=0}^{\infty} \frac{1}{(n+1)^2 \binom{2n+2}{n+1}} = \pi^2/18$
   and $\sum_{n=0}^{\infty} \frac{4^{n+1}}{(n+1)^2 \binom{2n+2}{n+1}} = \pi^2/2$.
+
+## References
+
+* Daniel Appelo, Jeffrey W. Banks, William D. Henshaw, Donald W. Schwendeman, *An Optimal O(N)
+  Helmholtz Solver for Complex Geometry using WaveHoltz and Overset Grids*, arXiv:2504.03074
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -27,6 +27,11 @@ single-erasure LRCs (`TauCeti.IsOptimalLRC`).
   `InformationTheory.cai_schwartz_field_size_bound`,
   `InformationTheory.cai_schwartz_field_size_bound_isOptimalLRC`: the Cai--Schwartz minimal
   field-size lower bound for optimal $(r, \delta)_a$ codes and its $\delta = 2$ specialization.
+
+## References
+
+* Yuan Gao, Siman Yang, *Some results on locally repairable codes with minimum distance $7$ and
+  locality $2$*, arXiv:2207.02994 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +126,7 @@ private noncomputable def vanishingSubcode {F ι : Type*} [Field F]
 private def dualEvalMap {F ι : Type*} [Field F] [Fintype ι]
     (U : Submodule F (ι → F)) : (ι → F) →ₗ[F] Module.Dual F U where
   toFun z :=
-    { toFun := fun v ↦ z ⬝ᵥ v.1
+    { toFun := fun v ↦ z ⬝ᵥ v.val
       map_add' := fun _ _ ↦ by simp [dotProduct_add]
       map_smul' := fun _ _ ↦ by simp [dotProduct_smul] }
   map_add' _ _ := by ext v; simp [add_dotProduct]
@@ -273,9 +278,10 @@ private lemma inj_dualEvalMap_blockSubcode {C : LinearCode F ι} {m u : ℕ}
     Function.Injective ((dualEvalMap U).comp (blockSubcode C G t).subtype) := by
   intro a b hab
   rw [← sub_eq_zero]
-  have hsub : a.1 - b.1 ∈ blockSubcode C G t := (blockSubcode C G t).sub_mem a.2 b.2
-  have h0 : dualEvalMap U (a.1 - b.1) = 0 := by rw [map_sub, sub_eq_zero]; exact hab
-  have hz := hindep T hT (fun t' ↦ if t' = t then a.1 - b.1 else 0)
+  have hsub : a.val - b.val ∈ blockSubcode C G t :=
+      (blockSubcode C G t).sub_mem a.property b.property
+  have h0 : dualEvalMap U (a.val - b.val) = 0 := by rw [map_sub, sub_eq_zero]; exact hab
+  have hz := hindep T hT (fun t' ↦ if t' = t then a.val - b.val else 0)
     (fun t' _ ↦ by
       split_ifs with h
       · subst h; exact hsub
@@ -440,12 +446,12 @@ theorem cai_schwartz_field_size_bound_even [Fintype F] {C : LinearCode F ι} {r 
     let eU : Fin N × Fin s ≃ Usub :=
       Fintype.equivOfCardEq (by simp [hUsub_card])
     refine ⟨fun ℓ ↦ (Finset.univ : Finset (Fin s)).map
-      ⟨fun a ↦ (eU (ℓ, a)).1, fun a b h ↦ by
+      ⟨fun a ↦ (eU (ℓ, a)).val, fun a b h ↦ by
         have hp : (ℓ, a) = (ℓ, b) := (Equiv.injective eU) (Subtype.ext h)
         exact (Prod.ext_iff.mp hp).2⟩,
       fun ℓ ↦ ⟨fun i hi ↦ ?_, by simp⟩, fun ℓ₁ _ ℓ₂ _ hne ↦ ?_⟩
     · rcases Finset.mem_map.mp hi with ⟨a, _, rfl⟩
-      exact hUsub_G (eU (ℓ, a)).2
+      exact hUsub_G (eU (ℓ, a)).property
     · dsimp only [Function.onFun]
       rw [Finset.disjoint_left]
       intro i hi₁ hi₂
@@ -470,14 +476,14 @@ theorem cai_schwartz_field_size_bound_even [Fintype F] {C : LinearCode F ι} {r 
       intro z hz_ker
       rw [Submodule.mem_bot]
       apply Subtype.ext
-      have hzK : z.1 ∈ K t := z.2.1
-      have hmem_WQ : πU z.1 ∈ WQ :=
+      have hzK : z.val ∈ K t := z.property.1
+      have hmem_WQ : πU z.val ∈ WQ :=
         (Submodule.Quotient.mk_eq_zero WQ).mp (LinearMap.mem_ker.mp hz_ker)
       have hQT_card : (insert t Q).card ≤ m - u := by
         rw [Finset.card_insert_of_notMem htQ, hQ_card]
         omega
       rcases exists_piU_sum_eq_of_mem_sup K πU Q hmem_WQ with ⟨y, hyK, hysum⟩
-      let y' : Fin m → (ι → F) := fun t' ↦ if t' = t then z.1 else -y t'
+      let y' : Fin m → (ι → F) := fun t' ↦ if t' = t then z.val else -y t'
       have hy'K : ∀ t' ∈ insert t Q, y' t' ∈ K t' := by
         intro t' ht'
         rcases Finset.mem_insert.mp ht' with rfl | ht'
@@ -588,7 +594,7 @@ theorem cai_schwartz_field_size_bound_even [Fintype F] {C : LinearCode F ι} {r 
         rcases hz₁.1 with ⟨y₁, hy₁P, rfl⟩
         have hy₁_zero : y₁ = 0 := by
           by_contra hy₁_ne
-          have hy₁_on : ∀ j : ↥(G t₁ : Set ι), j.1 ∈ Cchunk t₁ ℓ₁ ∪ Cchunk t₁ ℓ₂ → y₁ j = 0 := by
+          have hy₁_on : ∀ j : ↥(G t₁ : Set ι), j.val ∈ Cchunk t₁ ℓ₁ ∪ Cchunk t₁ ℓ₂ → y₁ j = 0 := by
             rintro ⟨jval, hjmem⟩ hj
             rcases Finset.mem_union.mp hj with hj1 | hj2
             · have h1 := hz₁.2 jval hj1
@@ -597,7 +603,7 @@ theorem cai_schwartz_field_size_bound_even [Fintype F] {C : LinearCode F ι} {r 
               rw [← hz12, extendZero_apply_of_mem y₁ hjmem] at h2
               exact h2
           have hy₁_supp : wordSupport y₁ ⊆ Finset.univ.filter fun j : ↥(G t₁ : Set ι) ↦
-              j.1 ∉ Cchunk t₁ ℓ₁ ∪ Cchunk t₁ ℓ₂ := by
+              j.val ∉ Cchunk t₁ ℓ₁ ∪ Cchunk t₁ ℓ₂ := by
             intro j hj
             rw [Finset.mem_filter]
             exact ⟨Finset.mem_univ _, fun hmem ↦ (mem_wordSupport.mp hj) (hy₁_on j hmem)⟩
@@ -612,10 +618,10 @@ theorem cai_schwartz_field_size_bound_even [Fintype F] {C : LinearCode F ι} {r 
                 (hCchunk_sub t₁ ℓ₂).2]
               ring
             have hbij : (Finset.univ.filter fun j : ↥(G t₁ : Set ι) ↦
-                j.1 ∉ Cchunk t₁ ℓ₁ ∪ Cchunk t₁ ℓ₂).card =
+                j.val ∉ Cchunk t₁ ℓ₁ ∪ Cchunk t₁ ℓ₂).card =
                 (G t₁ \ (Cchunk t₁ ℓ₁ ∪ Cchunk t₁ ℓ₂)).card := by
-              refine Finset.card_bij (fun j _ ↦ j.1)
-                (fun j hj ↦ Finset.mem_sdiff.mpr ⟨j.2, (Finset.mem_filter.mp hj).2⟩)
+              refine Finset.card_bij (fun j _ ↦ j.val)
+                (fun j hj ↦ Finset.mem_sdiff.mpr ⟨j.property, (Finset.mem_filter.mp hj).2⟩)
                 (fun _ _ _ _ h ↦ Subtype.ext h)
                 (fun i hi ↦ ⟨⟨i, (Finset.mem_sdiff.mp hi).1⟩,
                   Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_sdiff.mp hi).2⟩, rfl⟩)
@@ -718,7 +724,7 @@ theorem cai_schwartz_field_size_bound_even [Fintype F] {C : LinearCode F ι} {r 
     have hnt : Nontrivial (Ssub p₁.1 p₁.2) :=
       Module.finrank_pos_iff.mp (by omega : 0 < Module.finrank F (Ssub p₁.1 p₁.2))
     obtain ⟨w, hw0⟩ := exists_ne (0 : Ssub p₁.1 p₁.2)
-    exact hw0 (Subtype.ext ((Submodule.eq_bot_iff _).mp hbot w.1 w.2))
+    exact hw0 (Subtype.ext ((Submodule.eq_bot_iff _).mp hbot w.val w.property))
   let 𝒮 : Set (Submodule F V) :=
     (fun p : Fin m × Fin N ↦ Ssub p.1 p.2) '' (idxFin : Set (Fin m × Fin N))
   have h𝒮_ps : Projectivization.IsPartialSpread s 𝒮 := by
@@ -845,7 +851,7 @@ theorem cai_schwartz_field_size_bound_odd [Fintype F] {C : LinearCode F ι} {r �
       intro a b hab
       exact Subtype.ext
         (congrArg (Subtype.val : ↥(K t₀) → (ι → F))
-          (@hinj_t₀ ⟨a.1, a.2.1⟩ ⟨b.1, b.2.1⟩ hab))
+          (@hinj_t₀ ⟨a.val, a.property.1⟩ ⟨b.val, b.property.1⟩ hab))
     have hW0_eq : W0 = LinearMap.range (πU.comp K₀.subtype) := by
       ext v; simp [W0]
     rw [hW0_eq, LinearMap.finrank_range_of_inj hinj0, hK₀_dim]
@@ -908,13 +914,14 @@ theorem cai_schwartz_field_size_bound_odd [Fintype F] {C : LinearCode F ι} {r �
       intro z hz_ker
       rw [Submodule.mem_bot]
       apply Subtype.ext
-      have hmem_M : πU z.1 ∈ M := (Submodule.Quotient.mk_eq_zero M).mp (LinearMap.mem_ker.mp hz_ker)
-      have hmem_W : πU z.1 ∈ W t := ⟨z.1, z.2.1, rfl⟩
-      have hpi0 : πU z.1 = 0 := Submodule.disjoint_def.mp hdisj_M (πU z.1) hmem_M hmem_W
+      have hmem_M : πU z.val ∈ M :=
+          (Submodule.Quotient.mk_eq_zero M).mp (LinearMap.mem_ker.mp hz_ker)
+      have hmem_W : πU z.val ∈ W t := ⟨z.val, z.property.1, rfl⟩
+      have hpi0 : πU z.val = 0 := Submodule.disjoint_def.mp hdisj_M (πU z.val) hmem_M hmem_W
       have hinj_t := inj_dualEvalMap_blockSubcode hindep (by simp; omega)
         (Finset.mem_singleton_self t)
       exact congrArg (Subtype.val : ↥(K t) → (ι → F))
-        (@hinj_t ⟨z.1, z.2.1⟩ 0 (by simpa using hpi0))
+        (@hinj_t ⟨z.val, z.property.1⟩ 0 (by simpa using hpi0))
     have hS'_eq : S' t = LinearMap.range ((qM.comp πU).comp (K' t).subtype) := by
       ext v; simp [S']
     rw [hS'_eq, LinearMap.finrank_range_of_inj hinj_qπ, hK'_dim]
@@ -1074,7 +1081,7 @@ theorem cai_schwartz_field_size_bound_odd [Fintype F] {C : LinearCode F ι} {r �
     have hnt : Nontrivial (S' t₁) :=
       Module.finrank_pos_iff.mp (by omega : 0 < Module.finrank F (S' t₁))
     obtain ⟨w, hw0⟩ := exists_ne (0 : S' t₁)
-    exact hw0 (Subtype.ext ((Submodule.eq_bot_iff _).mp hbot w.1 w.2))
+    exact hw0 (Subtype.ext ((Submodule.eq_bot_iff _).mp hbot w.val w.property))
   let 𝒮' : Set (Submodule F V') := S' '' (R : Set (Fin m))
   have h𝒮'_ps : Projectivization.IsPartialSpread s 𝒮' := by
     refine ⟨?_, ?_⟩
@@ -1189,7 +1196,7 @@ theorem exists_optimalAllSymbolLocalCode_cai_schwartz_witness :
     intro i
     fin_cases i <;> assumption
   have hdim : Module.finrank (ZMod 3) C = 2 := by
-    rw [Matrix.finrank_generatedBy, Matrix.rank_eq_finrank_span_row, finrank_span_eq_card hG_li,
+    rw [Matrix.finrank_generatedBy, ← Matrix.finrank_span_range_row, finrank_span_eq_card hG_li,
       Fintype.card_fin]
   have hne : C ≠ ⊥ := by
     intro hbot

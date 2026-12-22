@@ -379,9 +379,9 @@ private lemma exists_spectral_diag_of_eig_bounds {k : ℕ} {H : Matrix (Fin k) (
         map_add' := fun u v ↦ by ext j; simp [mul_add]
         map_smul' := fun r v ↦ by ext j; simp [mul_left_comm] }
   let D_cle : EuclideanSpace ℝ (Fin k) ≃L[ℝ] EuclideanSpace ℝ (Fin k) :=
-    ContinuousLinearEquiv.equivOfInverse D_fwd D_bwd
-      (fun v ↦ by ext j; change dinv j * (d j * v j) = v j; rw [← mul_assoc, hdinv_mul, one_mul])
-      (fun v ↦ by ext j; change d j * (dinv j * v j) = v j; rw [← mul_assoc, hd_mul, one_mul])
+    ContinuousLinearEquiv.ofContinuousLinearMap D_fwd D_bwd
+      (by ext v j; change d j * (dinv j * v j) = v j; rw [← mul_assoc, hd_mul, one_mul])
+      (by ext v j; change dinv j * (d j * v j) = v j; rw [← mul_assoc, hdinv_mul, one_mul])
   let T : EuclideanSpace ℝ (Fin k) ≃L[ℝ] EuclideanSpace ℝ (Fin k) :=
     D_cle.trans e.repr.symm.toContinuousLinearEquiv
   have hT_eq : ∀ v, T v = ∑ j : Fin k, (d j * v j) • e j := fun v ↦ by
@@ -612,17 +612,8 @@ noncomputable def sepRescaleHorizCLE {k : ℕ}
           ext i; refine Fin.cases ?_ ?_ i
           · simp [mul_left_comm]
           · intro j; simp [map_smul, mul_left_comm] }
-  ContinuousLinearEquiv.equivOfInverse fwd bwd
-    (fun x ↦ by
-      have htail : hypersurfaceTailProj (fwd x) = ρ • T (hypersurfaceTailProj x) := by
-        ext l; rfl
-      ext i; refine Fin.cases ?_ ?_ i
-      · change ρ⁻¹ * (ρ * x 0) = x 0; rw [← mul_assoc, inv_mul_cancel₀ hρ, one_mul]
-      · intro j
-        change ρ⁻¹ * T.symm (hypersurfaceTailProj (fwd x)) j = x j.succ
-        rw [htail, map_smul, ContinuousLinearEquiv.symm_apply_apply]
-        simp [← mul_assoc, inv_mul_cancel₀ hρ])
-    (fun x ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd bwd
+    (ContinuousLinearMap.ext fun x ↦ by
       have htail : hypersurfaceTailProj (bwd x) = ρ⁻¹ • T.symm (hypersurfaceTailProj x) := by
         ext l; rfl
       ext i; refine Fin.cases ?_ ?_ i
@@ -631,6 +622,15 @@ noncomputable def sepRescaleHorizCLE {k : ℕ}
         change ρ * T (hypersurfaceTailProj (bwd x)) j = x j.succ
         rw [htail, map_smul, ContinuousLinearEquiv.apply_symm_apply]
         simp [← mul_assoc, mul_inv_cancel₀ hρ])
+    (ContinuousLinearMap.ext fun x ↦ by
+      have htail : hypersurfaceTailProj (fwd x) = ρ • T (hypersurfaceTailProj x) := by
+        ext l; rfl
+      ext i; refine Fin.cases ?_ ?_ i
+      · change ρ⁻¹ * (ρ * x 0) = x 0; rw [← mul_assoc, inv_mul_cancel₀ hρ, one_mul]
+      · intro j
+        change ρ⁻¹ * T.symm (hypersurfaceTailProj (fwd x)) j = x j.succ
+        rw [htail, map_smul, ContinuousLinearEquiv.symm_apply_apply]
+        simp [← mul_assoc, inv_mul_cancel₀ hρ])
 
 /-- First coordinate of `sepRescaleHorizCLE T hρ x` scales `x 0` by `ρ`. -/
 @[simp]
@@ -710,30 +710,8 @@ noncomputable def sepRescaleCLE {k : ℕ}
           · intro j
             simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, Fin.snoc_castSucc, map_smul,
               RingHom.id_apply] }
-  ContinuousLinearEquiv.equivOfInverse fwd bwd
-    (fun ζ ↦ by
-      have hρ2 : ρ ^ 2 ≠ 0 := pow_ne_zero 2 hρ
-      have hhor : hypersurfaceHorizProj (fwd ζ) =
-          sepRescaleHorizCLE T hρ (hypersurfaceHorizProj ζ) := by
-        ext l; simp [fwd, hypersurfaceHorizProj_apply]
-      have h0 : (fwd ζ) 0 = ρ * ζ 0 := by
-        have h := congr_arg (fun w : EuclideanSpace ℝ (Fin (k + 1)) ↦ w 0) hhor
-        simpa [hypersurfaceHorizProj_apply, Fin.castSucc_zero] using h
-      have hlast : (fwd ζ) (Fin.last (k + 1)) =
-          d₀ * (ρ * ζ 0) + g₀ (ρ • T (hypersurfaceTailProj (hypersurfaceHorizProj ζ))) +
-            ρ ^ 2 * ζ (Fin.last (k + 1)) := by
-        simp [fwd]
-      ext i; refine Fin.lastCases ?_ ?_ i
-      · simp only [bwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
-          Fin.snoc_last]
-        rw [hhor, h0, hlast, sepRescaleHorizCLE_tail]
-        field_simp [hρ2]
-        ring
-      · intro j
-        simp only [bwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
-          Fin.snoc_castSucc]
-        rw [hhor, ContinuousLinearEquiv.symm_apply_apply]; rfl)
-    (fun ξ ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd bwd
+    (ContinuousLinearMap.ext fun ξ ↦ by
       have hρ2 : ρ ^ 2 ≠ 0 := pow_ne_zero 2 hρ
       have hhor : hypersurfaceHorizProj (bwd ξ) =
           (sepRescaleHorizCLE T hρ).symm (hypersurfaceHorizProj ξ) := by
@@ -746,16 +724,42 @@ noncomputable def sepRescaleCLE {k : ℕ}
             g₀ (hypersurfaceTailProj (hypersurfaceHorizProj ξ))) := by
         simp [bwd]
       ext i; refine Fin.lastCases ?_ ?_ i
-      · simp only [fwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
+      · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          fwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
           Fin.snoc_last]
         rw [hhor, h0, hlast, sepRescaleHorizCLE_symm_tail]
         simp only [map_smul, ContinuousLinearEquiv.apply_symm_apply, smul_eq_mul]
         field_simp [hρ, hρ2]
         ring
       · intro j
-        simp only [fwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          fwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
           Fin.snoc_castSucc]
         rw [hhor, ContinuousLinearEquiv.apply_symm_apply]; rfl)
+    (ContinuousLinearMap.ext fun ζ ↦ by
+      have hρ2 : ρ ^ 2 ≠ 0 := pow_ne_zero 2 hρ
+      have hhor : hypersurfaceHorizProj (fwd ζ) =
+          sepRescaleHorizCLE T hρ (hypersurfaceHorizProj ζ) := by
+        ext l; simp [fwd, hypersurfaceHorizProj_apply]
+      have h0 : (fwd ζ) 0 = ρ * ζ 0 := by
+        have h := congr_arg (fun w : EuclideanSpace ℝ (Fin (k + 1)) ↦ w 0) hhor
+        simpa [hypersurfaceHorizProj_apply, Fin.castSucc_zero] using h
+      have hlast : (fwd ζ) (Fin.last (k + 1)) =
+          d₀ * (ρ * ζ 0) + g₀ (ρ • T (hypersurfaceTailProj (hypersurfaceHorizProj ζ))) +
+            ρ ^ 2 * ζ (Fin.last (k + 1)) := by
+        simp [fwd]
+      ext i; refine Fin.lastCases ?_ ?_ i
+      · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          bwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
+          Fin.snoc_last]
+        rw [hhor, h0, hlast, sepRescaleHorizCLE_tail]
+        field_simp [hρ2]
+        ring
+      · intro j
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          bwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
+          Fin.snoc_castSucc]
+        rw [hhor, ContinuousLinearEquiv.symm_apply_apply]; rfl)
 
 /-- Horizontal projection of `sepRescaleCLE T d₀ g₀ hρ ζ` agrees with
 `sepRescaleHorizCLE T hρ (hypersurfaceHorizProj ζ)`. -/
@@ -870,16 +874,6 @@ private lemma iteratedFDeriv_const_add_clm_eq_zero {E : Type*} [NormedAddCommGro
     rw [h0]; simp
   exact ⟨congr_fun h2 u, h3⟩
 
-/-- Scaling a `ContinuousLinearEquiv` by a nonzero scalar `r`. -/
-private noncomputable def smulCLE {k : ℕ} (r : ℝ) (hr : r ≠ 0)
-    (T : EuclideanSpace ℝ (Fin k) ≃L[ℝ] EuclideanSpace ℝ (Fin k)) :
-    EuclideanSpace ℝ (Fin k) ≃L[ℝ] EuclideanSpace ℝ (Fin k) :=
-  ContinuousLinearEquiv.equivOfInverse
-    (r • (T : EuclideanSpace ℝ (Fin k) →L[ℝ] EuclideanSpace ℝ (Fin k)))
-    (r⁻¹ • (T.symm : EuclideanSpace ℝ (Fin k) →L[ℝ] EuclideanSpace ℝ (Fin k)))
-    (fun v ↦ by simp [map_smul, smul_smul, mul_inv_cancel₀ hr])
-    (fun v ↦ by simp [map_smul, smul_smul, inv_mul_cancel₀ hr])
-
 /-- One-time curvature normalization: given a `C^3([-1, 1]^k)` phase `ψ` with norm `≤ M`,
 a basepoint `x₀ ∈ [-1, 1]^k`, a spectral CLE `T` diagonalizing `hypersurfaceHessianMatrix ψ x₀`
 into `Matrix.diagonal σ` with `‖T‖ ≤ C_T`, and `r_s > 0` satisfying `r_s * M * C_T ^ 3 ≤ 1 / 16`,
@@ -908,7 +902,7 @@ theorem rescaledPhase_props {k : ℕ} {ψ : EuclideanSpace ℝ (Fin k) → ℝ} 
         ‖WithLp.toLp 2 ((domainHessianMatrix Ω ψ₀ u - Matrix.diagonal σ) *ᵥ v.ofLp)‖ ≤
           (1 / 8 : ℝ) * ‖v‖) := by
   intro E g₀ Ω ψ₀
-  let T_r : E ≃L[ℝ] E := smulCLE r_s hr.ne' T
+  let T_r : E ≃L[ℝ] E := T.trans (ContinuousLinearEquiv.smulLeft (Units.mk0 r_s hr.ne'))
   have hTr_apply : ∀ u : E, T_r u = r_s • T u := fun _ ↦ rfl
   let s₁ : Set E := {w : E | x₀ + w ∈ unitFreqCube k}
   have hs₁_vadd : x₀ +ᵥ s₁ = unitFreqCube k := by

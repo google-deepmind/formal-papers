@@ -67,6 +67,12 @@ preservation, and explicit real-diagonalizability of the multi-dimensional Euler
   `CompressibleEuler.isRealDiagonalizable_smul_one_add_smul_eulerFluxJacMatrix`
 - `CompressibleEuler.sampleSupersonicState2D`, `CompressibleEuler.gql_vacuum_boundary_witness_2D`,
   `CompressibleEuler.rusanov_sub_cfl_failure_witness_2D`
+
+## References
+
+* Gauthier Wissocq, Yongle Liu, Rémi Abgrall, *A positive- and bound-preserving vectorial
+  lattice Boltzmann method in two dimensions*, arXiv:2411.15001 (2024) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -1065,7 +1071,7 @@ theorem eulerFluxJacLeftEigMatrix_mul_eigvec {d : ℕ} {γ : ℝ} (hγ : 1 < γ)
   congr 1
   apply LinearMap.ext
   intro w
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.id_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply]
   rw [finToCons_consToFin, eulerFluxJacLeftEigLin_comp_eigvecLin hγ j hU, consToFin_finToCons]
 
 /-- Nonsingularity ($\det P \in \mathbb{R}^\times$) of `eulerFluxJacEigvecMatrix γ j U` whenever
@@ -1100,10 +1106,10 @@ theorem eulerFluxJacMatrix_conj_eigvec {d : ℕ} {γ : ℝ} (hγ : 1 < γ) (j : 
         eulerFluxJacEigvecMatrix γ j U =
       Matrix.diagonal (eulerFluxJacEigvals γ j U) := by
   refine (Matrix.inv_mul_mul_eq_diagonal_iff (isUnit_eulerFluxJacEigvecMatrix_det hγ j hU)).mpr ?_
-  apply LinearMap.toMatrix'.symm.injective
+  apply Matrix.mulVecLin_injective
   apply LinearMap.ext
   intro w
-  simp only [LinearMap.toMatrix'_symm, Matrix.toLin'_apply]
+  simp only [Matrix.mulVecLin_apply]
   have hdiag :
       Matrix.diagonal (eulerFluxJacEigvals γ j U) *ᵥ w =
         consToFin

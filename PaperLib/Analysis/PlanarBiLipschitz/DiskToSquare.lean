@@ -39,6 +39,11 @@ unit squares:
   `EuclideanSpace.unitSquareToUnitDisk`.
 - `EuclideanSpace.eq_image_interior_unitSquare_of_frontier_eq`: Jordan enclosure uniqueness for
   bounded open sets sharing the boundary of a deformed unit square.
+
+## References
+
+* Michael Dymond, Vojtěch Kaluža, *Planar bilipschitz extension from separated nets*,
+  arXiv:2410.22294 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -358,7 +363,7 @@ theorem interior_image_unitSquare (hT_cont : ContinuousOn T unitSquare)
   let e : unitSquare ≃ₜ T '' unitSquare :=
     Continuous.homeoOfEquivCompactToT2 (f := hT_inj.bijOn_image.equiv T)
       (hT_cont.mapsToRestrict hT_inj.bijOn_image.mapsTo)
-  have he_val : ∀ p : unitSquare, (e p : EuclideanSpace ℝ (Fin 2)) = T p.1 := fun _ ↦ rfl
+  have he_val : ∀ p : unitSquare, (e p : EuclideanSpace ℝ (Fin 2)) = T p.val := fun _ ↦ rfl
   refine Subset.antisymm ?_ ?_
   · intro y hy
     obtain ⟨x, hx, rfl⟩ := interior_subset hy

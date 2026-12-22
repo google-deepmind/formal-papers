@@ -49,6 +49,11 @@ corresponding central kernel bounds and equalities for complemented pair multipl
   bounds and epicenter equalities for complemented pair multipliers.
 * `LieAlgebra.not_center_le_epicenter_heisenberg`,
   `LieAlgebra.finrank_secondHomology_heisenberg_sharp`: Heisenberg sharpness witness.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *Estimations of the low dimensional homology of Lie
+  algebras with large abelian ideals*, arXiv:1302.6728 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -104,25 +109,26 @@ private lemma bracket_top_central_eq_bot : ⁅(⊤ : LieIdeal R L), Z⁆ = ⊥ :
   exact (LieModule.mem_maxTrivSubmodule R L L _).mp (hZ hz) x
 
 private lemma garlandCover_pair_central_mem (z : Z) (x : L) :
-    GarlandCover.pair R L ![z.1, x] ∈ SecondHomology R L := by
-  change GarlandCover.pair R L ![z.1, x] ∈ (GarlandCover.proj R L).ker
+    GarlandCover.pair R L ![z.val, x] ∈ SecondHomology R L := by
+  change GarlandCover.pair R L ![z.val, x] ∈ (GarlandCover.proj R L).ker
   rw [LieHom.mem_ker, GarlandCover.proj_pair]
-  change ⁅z.1, x⁆ = 0
-  rw [← lie_skew, (LieModule.mem_maxTrivSubmodule R L L _).mp (hZ z.2) x, neg_zero]
+  change ⁅z.val, x⁆ = 0
+  rw [← lie_skew, (LieModule.mem_maxTrivSubmodule R L L _).mp (hZ z.property) x, neg_zero]
 
 private lemma garlandCover_pair_central_lie_eq_zero (z : Z) (a b : L) :
-    GarlandCover.pair R L ![z.1, ⁅a, b⁆] = 0 := by
-  have hjac := GarlandCover.pair_jacobi R L a b z.1
-  have hbz : ⁅b, z.1⁆ = 0 := (LieModule.mem_maxTrivSubmodule R L L _).mp (hZ z.2) b
-  have hza : ⁅z.1, a⁆ = 0 := by
-    rw [← lie_skew, (LieModule.mem_maxTrivSubmodule R L L _).mp (hZ z.2) a, neg_zero]
+    GarlandCover.pair R L ![z.val, ⁅a, b⁆] = 0 := by
+  have hjac := GarlandCover.pair_jacobi R L a b z.val
+  have hbz : ⁅b, z.val⁆ = 0 := (LieModule.mem_maxTrivSubmodule R L L _).mp (hZ z.property) b
+  have hza : ⁅z.val, a⁆ = 0 := by
+    rw [← lie_skew, (LieModule.mem_maxTrivSubmodule R L L _).mp (hZ z.property) a, neg_zero]
   have hz1 : GarlandCover.pair R L ![0, a] = 0 :=
     (GarlandCover.pair R L).map_coord_zero 0 rfl
   have hz2 : GarlandCover.pair R L ![0, b] = 0 :=
     (GarlandCover.pair R L).map_coord_zero 0 rfl
   rw [hbz, hza, hz1, hz2, add_zero, add_zero] at hjac
-  have hskew : GarlandCover.pair R L ![z.1, ⁅a, b⁆] = -GarlandCover.pair R L ![⁅a, b⁆, z.1] := by
-    have hp : ![z.1, ⁅a, b⁆] = ![⁅a, b⁆, z.1] ∘ Equiv.swap 0 1 := by
+  have hskew : GarlandCover.pair R L ![z.val, ⁅a, b⁆] =
+      -GarlandCover.pair R L ![⁅a, b⁆, z.val] := by
+    have hp : ![z.val, ⁅a, b⁆] = ![⁅a, b⁆, z.val] ∘ Equiv.swap 0 1 := by
       ext i; fin_cases i <;> rfl
     rw [hp, (GarlandCover.pair R L).map_swap _ (by decide)]
   rw [hskew, hjac, neg_zero]
@@ -130,14 +136,14 @@ private lemma garlandCover_pair_central_lie_eq_zero (z : Z) (a b : L) :
 private noncomputable def centralPairBilin :
     Z →ₗ[R] L →ₗ[R] SecondHomology R L where
   toFun z :=
-    { toFun := fun x ↦ ⟨GarlandCover.pair R L ![z.1, x],
+    { toFun := fun x ↦ ⟨GarlandCover.pair R L ![z.val, x],
         garlandCover_pair_central_mem R L Z hZ z x⟩
-      map_add' := fun x₁ x₂ ↦ Subtype.ext (garlandCover_pair_add_right R L z.1 x₁ x₂)
-      map_smul' := fun r x ↦ Subtype.ext (garlandCover_pair_smul_right R L r z.1 x) }
+      map_add' := fun x₁ x₂ ↦ Subtype.ext (garlandCover_pair_add_right R L z.val x₁ x₂)
+      map_smul' := fun r x ↦ Subtype.ext (garlandCover_pair_smul_right R L r z.val x) }
   map_add' z₁ z₂ := LinearMap.ext fun x ↦ Subtype.ext
-    (garlandCover_pair_add_left R L z₁.1 z₂.1 x)
+    (garlandCover_pair_add_left R L z₁.val z₂.val x)
   map_smul' r z := LinearMap.ext fun x ↦ Subtype.ext
-    (garlandCover_pair_smul_left R L r z.1 x)
+    (garlandCover_pair_smul_left R L r z.val x)
 
 private noncomputable def centralPairBilinAbelian :
     Z →ₗ[R] Abelianization R L →ₗ[R] SecondHomology R L where
@@ -165,7 +171,7 @@ tensors `z ⊗ₜ Abelianization.mk R L x`. -/
 theorem coe_centralPairTensorToSecondHomology_tmul (z : Z) (x : L) :
     (centralPairTensorToSecondHomology R L Z hZ (z ⊗ₜ[R] Abelianization.mk R L x) :
         GarlandCover R L) =
-      GarlandCover.pair R L ![z.1, x] := by
+      GarlandCover.pair R L ![z.val, x] := by
   rw [centralPairTensorToSecondHomology, TensorProduct.lift.tmul]
   change (((derivedSeries R L 1).toSubmodule.liftQ (centralPairBilin R L Z hZ z) _)
     (Abelianization.mk R L x) : GarlandCover R L) = _
@@ -178,10 +184,10 @@ private theorem ker_secondHomologyMap_eq_range_centralPairTensor :
   refine le_antisymm ?_ ?_
   · rintro u hu
     rw [LinearMap.mem_ker] at hu
-    obtain ⟨w, hw_eq⟩ := GarlandCover.mkQ_surjective R L u.1
+    obtain ⟨w, hw_eq⟩ := GarlandCover.mkQ_surjective R L u.val
     have hmap0 : GarlandCover.mkQ R (L ⧸ Z)
         (exteriorPower.map 2 Z.mkQ.toLinearMap w) = 0 := by
-      have h1 : garlandCoverMap Z.mkQ u.1 = 0 := by
+      have h1 : garlandCoverMap Z.mkQ u.val = 0 := by
         simpa [coe_secondHomologyMap] using congrArg Subtype.val hu
       rw [← hw_eq, garlandCoverMap_mkQ] at h1
       exact h1
@@ -203,10 +209,10 @@ private theorem ker_secondHomologyMap_eq_range_centralPairTensor :
       rw [mem_pairChainSubmodule_iff, map_sub, hj_eq, sub_self]
     have hj0 : GarlandCover.mkQ R L j = 0 :=
       LinearMap.mem_ker.mp ((GarlandCover.ker_mkQ R L).symm ▸ hj)
-    have hw'_eq : GarlandCover.mkQ R L w' = u.1 := by
+    have hw'_eq : GarlandCover.mkQ R L w' = u.val := by
       rw [map_sub, hj0, sub_zero, hw_eq]
     rw [pairChainSubmodule_two_eq_span] at hw'_mem
-    have hgen : ∀ t ∈ ({v | ∃ (z : Z) (x : L), v = exteriorPower.ιMulti R 2 ![z.1, x]} :
+    have hgen : ∀ t ∈ ({v | ∃ (z : Z) (x : L), v = exteriorPower.ιMulti R 2 ![z.val, x]} :
         Set (⋀[R]^2 L)),
         t ∈ Submodule.comap (GarlandCover.mkQ R L)
           (Submodule.map (SecondHomology R L).toSubmodule.subtype
@@ -217,7 +223,7 @@ private theorem ker_secondHomologyMap_eq_range_centralPairTensor :
         LinearMap.mem_range_self _ _, ?_⟩
       change (centralPairTensorToSecondHomology R L Z hZ
         (z ⊗ₜ[R] Abelianization.mk R L x) : GarlandCover R L) =
-        GarlandCover.mkQ R L (exteriorPower.ιMulti R 2 ![z.1, x])
+        GarlandCover.mkQ R L (exteriorPower.ιMulti R 2 ![z.val, x])
       rw [coe_centralPairTensorToSecondHomology_tmul, GarlandCover.mkQ_ιMulti]
     have hw'_comap := (Submodule.span_le.mpr hgen) hw'_mem
     rw [Submodule.mem_comap, Submodule.mem_map] at hw'_comap
@@ -232,8 +238,8 @@ private theorem ker_secondHomologyMap_eq_range_centralPairTensor :
       apply Subtype.ext
       rw [coe_secondHomologyMap, coe_centralPairTensorToSecondHomology_tmul,
         garlandCoverMap_pair, ZeroMemClass.coe_zero]
-      have hfun : Z.mkQ ∘ ![z.1, x] = ![0, Z.mkQ x] := by
-        ext i; fin_cases i <;> simp [Z.mkQ_eq_zero.mpr z.2]
+      have hfun : Z.mkQ ∘ ![z.val, x] = ![0, Z.mkQ x] := by
+        ext i; fin_cases i <;> simp [Z.mkQ_eq_zero.mpr z.property]
       rw [hfun]
       exact (GarlandCover.pair R (L ⧸ Z)).map_coord_zero 0 rfl
     | add _ _ hx hy => rw [map_add, map_add, hx, hy, add_zero]
@@ -277,7 +283,7 @@ noncomputable def secondHomologyQuotMapToDerivedInfCenter :
     have hzero : pairBracketQuotToAbelianization R L Z
         (secondHomologyToPairBracketQuot R L Z q) = 0 :=
       hex.mpr ⟨q, rfl⟩
-    have hmk : Abelianization.mk R L (secondHomologyToCenter R L Z hZ q).1 = 0 := by
+    have hmk : Abelianization.mk R L (secondHomologyToCenter R L Z hZ q).val = 0 := by
       let z := secondHomologyToCenter R L Z hZ q
       have hz_eq : centralToPairBracketEquiv R L Z hZ z =
           secondHomologyToPairBracketQuot R L Z q :=
@@ -285,7 +291,7 @@ noncomputable def secondHomologyQuotMapToDerivedInfCenter :
       have hz_mk : (centralToPairBracketEquiv R L Z hZ z) = Submodule.Quotient.mk z := rfl
       rw [← hz_eq, hz_mk, pairBracketQuotToAbelianization_mk] at hzero
       exact hzero
-    exact ⟨Abelianization.mk_eq_zero_iff.mp hmk, (secondHomologyToCenter R L Z hZ q).2⟩
+    exact ⟨Abelianization.mk_eq_zero_iff.mp hmk, (secondHomologyToCenter R L Z hZ q).property⟩
 
 /-- Exactness at `SecondHomology R (L ⧸ Z)` for `secondHomologyQuotMapToDerivedInfCenter`:
 `SecondHomology R L ⟶ SecondHomology R (L ⧸ Z) ⟶ ↥(derivedSeries R L 1 ⊓ Z)`. -/
@@ -304,7 +310,7 @@ theorem exact_secondHomologyMap_secondHomologyQuotMapToDerivedInfCenter :
   · rintro ⟨u, hu⟩
     have hp : secondHomologyToPairBracketQuot R L Z q = 0 := (hex q).mpr ⟨u, hu⟩
     exact Subtype.ext <| by
-      change (secondHomologyToCenter R L Z hZ q).1 = 0
+      change (secondHomologyToCenter R L Z hZ q).val = 0
       simp [secondHomologyToCenter, hp]
 
 /-- Surjectivity of `secondHomologyQuotMapToDerivedInfCenter` onto `↥(derivedSeries R L 1 ⊓ Z)`. -/
@@ -319,7 +325,7 @@ theorem secondHomologyQuotMapToDerivedInfCenter_surjective :
     exact hz_der
   obtain ⟨q, hq⟩ := hex.mp hzero
   refine ⟨q, Subtype.ext ?_⟩
-  change (secondHomologyToCenter R L Z hZ q).1 = z
+  change (secondHomologyToCenter R L Z hZ q).val = z
   have hz_eq : (centralToPairBracketEquiv R L Z hZ).symm
       (Submodule.Quotient.mk ⟨z, hz_Z⟩) = ⟨z, hz_Z⟩ := rfl
   have hq' := congrArg (centralToPairBracketEquiv R L Z hZ).symm hq
@@ -373,11 +379,11 @@ theorem exact_centerToAbelianization_abelianizationMap :
   · rintro ⟨u, hu⟩
     obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ u
     refine ⟨z, ?_⟩
-    change Abelianization.mk R L z.1 = q
+    change Abelianization.mk R L z.val = q
     simpa [pairBracketQuotToAbelianization_mk] using hu
   · rintro ⟨z, hz⟩
     refine ⟨Submodule.Quotient.mk z, ?_⟩
-    change Abelianization.mk R L z.1 = q at hz
+    change Abelianization.mk R L z.val = q at hz
     simpa [pairBracketQuotToAbelianization_mk] using hz
 
 omit hZ in
@@ -409,7 +415,7 @@ private lemma garlandCover_pair_eq_zero_of_mem_epicenter {z : L} (hz : z ∈ epi
   have hzero := congrArg (TrivialLieModule.equiv k L k)
     (((mem_epicenter_iff k L).mp hz).2 α y)
   have happ : twoCocycleEquivGarlandHom k L (TrivialLieModule k L k) α
-      (GarlandCover.pair k L ![z, y]) = α.1 z y :=
+      (GarlandCover.pair k L ![z, y]) = α.val z y :=
     twoCocycleEquivGarlandHom_apply_pair k L (TrivialLieModule k L k) α z y
   have hid : twoCocycleEquivGarlandHom k L (TrivialLieModule k L k) α =
       (TrivialLieModule.equiv k L k).symm.toLinearMap.comp φ :=
@@ -451,7 +457,7 @@ theorem secondHomologyMap_injective_iff_le_epicenter :
     obtain ⟨x, rfl⟩ := Abelianization.mk_surjective k L q
     apply Subtype.ext
     rw [coe_centralPairTensorToSecondHomology_tmul, LinearMap.zero_apply, ZeroMemClass.coe_zero]
-    exact garlandCover_pair_eq_zero_of_mem_epicenter k L (hepi z.2) x
+    exact garlandCover_pair_eq_zero_of_mem_epicenter k L (hepi z.property) x
 
 private lemma finrank_range_secondHomologyMap_add_inf [FiniteDimensional k L] :
     Module.finrank k (LinearMap.range (secondHomologyMap Z.mkQ)) +
@@ -577,10 +583,10 @@ theorem finrank_ker_secondHomologyMap_le_of_le_center (Z : LieIdeal k L)
     TensorProduct.lift
       { toFun := fun z ↦ (centralPairBilin k L Z hZ z).comp W.subtype
         map_add' := fun z₁ z₂ ↦ LinearMap.ext fun w ↦
-          congrArg (fun φ : L →ₗ[k] SecondHomology k L ↦ φ w.1)
+          congrArg (fun φ : L →ₗ[k] SecondHomology k L ↦ φ w.val)
             (map_add (centralPairBilin k L Z hZ) z₁ z₂)
         map_smul' := fun r z ↦ LinearMap.ext fun w ↦
-          congrArg (fun φ : L →ₗ[k] SecondHomology k L ↦ φ w.1)
+          congrArg (fun φ : L →ₗ[k] SecondHomology k L ↦ φ w.val)
             (map_smul (centralPairBilin k L Z hZ) r z) }
   let Ψ : SecondHomology k Z × (Z ⊗[k] W) →ₗ[k] SecondHomology k L :=
     (secondHomologyMap Z.toLieSubalgebra.incl).coprod ψZ
@@ -604,14 +610,15 @@ theorem finrank_ker_secondHomologyMap_le_of_le_center (Z : LieIdeal k L)
       rw [hx_ab, tmul_add, map_add]
       refine Submodule.add_mem _ ?_ ?_
       · let uz : SecondHomology k Z.toLieSubalgebra :=
-          ⟨GarlandCover.pair k Z.toLieSubalgebra ![⟨z.1, z.2⟩, ⟨z', hz'⟩], by
-            change GarlandCover.pair k Z.toLieSubalgebra ![⟨z.1, z.2⟩, ⟨z', hz'⟩] ∈
+          ⟨GarlandCover.pair k Z.toLieSubalgebra ![⟨z.val, z.property⟩, ⟨z', hz'⟩], by
+            change GarlandCover.pair k Z.toLieSubalgebra ![⟨z.val, z.property⟩, ⟨z', hz'⟩] ∈
               (GarlandCover.proj k Z.toLieSubalgebra).ker
             rw [LieHom.mem_ker, GarlandCover.proj_pair]
             apply Subtype.ext
             rw [LieSubalgebra.coe_bracket]
-            change ⁅z.1, z'⁆ = 0
-            rw [← lie_skew, (LieModule.mem_maxTrivSubmodule k L L _).mp (hZ z.2) z', neg_zero]⟩
+            change ⁅z.val, z'⁆ = 0
+            rw [← lie_skew, (LieModule.mem_maxTrivSubmodule k L L _).mp
+                (hZ z.property) z', neg_zero]⟩
         refine ⟨(uz, 0), Subtype.ext ?_⟩
         change ((secondHomologyMap Z.toLieSubalgebra.incl uz + ψZ 0 : SecondHomology k L) :
             GarlandCover k L) =

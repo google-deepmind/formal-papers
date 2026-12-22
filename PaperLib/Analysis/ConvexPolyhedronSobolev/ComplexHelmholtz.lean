@@ -27,6 +27,12 @@ Hilbert spaces.
   `Helmholtz.helmholtzImpedanceForm_eq_of_pde`,
   `Helmholtz.helmholtz_residual_eq_neg_helmholtzImpedanceForm`,
   `Helmholtz.exists_planeWave_helmholtzImpedanceForm_unitSquare`.
+
+## References
+
+* Shihua Gong, Martin J. Gander, Ivan G. Graham, Euan A. Spence, *A variational interpretation
+  of Restricted Additive Schwarz with impedance transmission condition for the Helmholtz
+  problem*, arXiv:2103.11379 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -347,7 +353,7 @@ private lemma measurableSet_openPolyhedronFacet [Finite ι] (ν : ι → F) (c :
     MeasurableSet (openPolyhedronFacet ν c i) := by
   have : Countable {j : ι // j ≠ i} := Subtype.countable
   have heq : openPolyhedronFacet ν c i =
-      polyhedronFacet ν c i ∩ ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.1⟫ < c j.1} := by
+      polyhedronFacet ν c i ∩ ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.val⟫ < c j.val} := by
     ext z; simp only [mem_openPolyhedronFacet_iff, mem_inter_iff, mem_polyhedronFacet_iff,
       mem_iInter, mem_ofPred_eq, Subtype.forall, and_assoc]
   rw [heq]; exact (isClosed_frontier.inter (isClosed_eq (continuous_id.inner continuous_const)
@@ -662,19 +668,19 @@ open TauCeti Helmholtz in
 def gradComplexL {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {Omega : Opens F} :
     W12Complex mu Omega →L[ℂ] WithLp 2 (Complexification (Lp F 2 (mu.restrict Omega))) :=
-  (W1p.gradientL (mu := mu) (Omega := Omega) (p := 2)).complexifyL2
+  (W1p.gradient (mu := mu) (Omega := Omega) (p := 2)).complexifyL2
 open TauCeti in
 theorem re_gradComplexL {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {Omega : Opens F}
     (u : W12Complex mu Omega) : (gradComplexL u).ofLp.re = gradRe u := by
   rw [gradComplexL, ContinuousLinearMap.ofLp_complexifyL2_apply,
-    ContinuousLinearMap.complexify_apply_re, W1p.gradientL_apply, gradRe_def, re_def]
+    ContinuousLinearMap.complexify_apply_re, gradRe_def, re_def]
 open TauCeti in
 theorem im_gradComplexL {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {Omega : Opens F}
     (u : W12Complex mu Omega) : (gradComplexL u).ofLp.im = gradIm u := by
   rw [gradComplexL, ContinuousLinearMap.ofLp_complexifyL2_apply,
-    ContinuousLinearMap.complexify_apply_im, W1p.gradientL_apply, gradIm_def, im_def]
+    ContinuousLinearMap.complexify_apply_im, gradIm_def, im_def]
 end TauCeti.W12Complex
 namespace Helmholtz
 open TauCeti
@@ -764,15 +770,16 @@ theorem helmholtzWeightedH1Inner_ofReal {mu : Measure F} [mu.IsAddHaarMeasure] {
       ((∫ x in (Omega : Set F), (⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ +
         k ^ 2 * W1p.value u x * W1p.value v x) ∂mu : ℝ) : ℂ) := by
   rw [helmholtzWeightedH1Inner_apply]
-  have hg0 : W1p.gradient (0 : W1p mu Omega 2) = 0 := by rw [← W1p.gradientL_apply, map_zero]
-  have hv0 : W1p.value (0 : W1p mu Omega 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+  have hg0 : W1p.gradient (0 : W1p mu Omega 2) = 0 := map_zero _
+  have hv0 : W1p.value (0 : W1p mu Omega 2) = 0 := map_zero _
+  have hmul_val : Integrable (fun x ↦ W1p.value u x * W1p.value v x) (mu.restrict Omega) :=
+    (L2.integrable_inner (𝕜 := ℝ) (W1p.value v) (W1p.value u)).congr
+      (Eventually.of_forall fun _ ↦ by dsimp only; rw [RCLike.inner_apply, RCLike.conj_to_real])
   have hint_real : Integrable (fun x ↦ ⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ +
         k ^ 2 * W1p.value u x * W1p.value v x) (mu.restrict Omega) :=
     ((L2.integrable_inner (W1p.gradient u) (W1p.gradient v)).add
-      ((by simpa only [RCLike.inner_apply, RCLike.conj_to_real, mul_comm] using
-        L2.integrable_inner (𝕜 := ℝ) (W1p.value v) (W1p.value u) :
-        Integrable (fun x ↦ W1p.value u x * W1p.value v x) (mu.restrict Omega)).const_mul
-          (k ^ 2))).congr (Eventually.of_forall fun _ ↦ by simp [mul_assoc])
+      (hmul_val.const_mul (k ^ 2))).congr
+      (Eventually.of_forall fun _ ↦ by rw [Pi.add_apply]; dsimp only; rw [mul_assoc])
   rw [show ((∫ x in (Omega : Set F), (⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ +
         k ^ 2 * W1p.value u x * W1p.value v x) ∂mu : ℝ) : ℂ) =
       ∫ x in (Omega : Set F), ((⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ +

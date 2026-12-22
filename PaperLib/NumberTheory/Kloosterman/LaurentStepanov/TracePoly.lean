@@ -3,8 +3,9 @@ module
 public import PaperLib.Algebra.CharP.ArtinSchreier
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 
+import Mathlib.FieldTheory.Finite.Basic
 import PaperLib.Algebra.Polynomial.HasseDeriv
-import PaperLib.NumberTheory.LegendreSymbol.Stepanov
+import TauCeti.Algebra.Polynomial.Expand
 
 /-!
 # Kloosterman Frobenius Trace Polynomials and Pole-Cleared Hasse Derivatives
@@ -243,13 +244,16 @@ theorem exists_X_pow_mul_hasseDeriv_shiftedKloostermanTracePoly_eq {E : Type*} [
     set Q := Fintype.card E; set H_tilde := shiftedKloostermanTracePoly p d a b
     set g : E[X] := C a * X ^ 2 + C b
     have hid := shiftedKloostermanTracePoly_pow_sub p hd a b; rw [← hcard] at hid
-    have hcomp2 : (X : E[X]) ^ ((p - 1) * Q) = (X ^ (p - 1)).comp (X ^ Q) := by
-      rw [X_pow_comp, ← pow_mul, mul_comm]
+    have hkp : k < p ^ d := hcard ▸ hkQ
+    have hpow0 : hasseDeriv k ((X ^ (p - 1) * g) ^ Q) = 0 := by
+      rw [hcard]
+      exact hasseDeriv_pow_expChar_pow_eq_zero (Nat.not_dvd_of_pos_of_lt hk1 hkp) _
+    have hexpX : (X : E[X]) ^ ((p - 1) * Q) = expand E (p ^ d) (X ^ (p - 1)) := by
+      rw [hcard, map_pow, expand_X, ← pow_mul, mul_comm]
     have hderiv := congrArg (hasseDeriv k) hid
-    rw [map_sub, map_sub, pow_card_eq_comp_X_pow_card (X ^ (p - 1) * g),
-      hasseDeriv_comp_X_pow_card _ hk1 hkQ, zero_sub, hcomp2,
-      hasseDeriv_comp_X_pow_card_mul (X ^ (p - 1)) H_tilde hkQ,
-      hasseDeriv_comp_X_pow_card_mul (X ^ (p - 1)) (X ^ (Q - 1) * g) hkQ, ← hcomp2] at hderiv
+    rw [map_sub, map_sub, hpow0, zero_sub, hexpX,
+      hasseDeriv_expand_mul hkp (X ^ (p - 1)) H_tilde,
+      hasseDeriv_expand_mul hkp (X ^ (p - 1)) (X ^ (Q - 1) * g), ← hexpX] at hderiv
     obtain ⟨E_k, hE_deg, hE_eq⟩ := exists_X_pow_mul_hasseDeriv_rhs_eq a b hk1 hkQ
     have hrel : X ^ ((p - 1) * Q) * (X ^ (2 * k) * hasseDeriv k H_tilde) =
         X ^ (2 * k) * hasseDeriv k (H_tilde ^ p) + X ^ ((p - 1) * Q) * (X ^ Q * E_k) := by
@@ -270,7 +274,7 @@ theorem exists_X_pow_mul_hasseDeriv_shiftedKloostermanTracePoly_eq {E : Type*} [
               Nat.sub_add_cancel (Nat.le_mul_of_pos_left Q (by omega))], pow_add, mul_assoc]]
       ring
     · refine ⟨E_k, hE_deg, mul_left_cancel₀ hX_ne ?_⟩
-      rw [hrel, hasseDeriv_pow_char_eq_zero_of_not_dvd H_tilde hdvd, mul_zero, zero_add]
+      rw [hrel, hasseDeriv_pow_expChar_eq_zero hdvd, mul_zero, zero_add]
 
 /-- Over a finite field $E$ of characteristic $p$ and cardinality $Q = |E| = p^d$, for every
 $c \in E$, $j \in \mathbb{N}$, and $r < Q$, there exists $B \in E[X]$ of natural degree at most

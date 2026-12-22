@@ -517,7 +517,7 @@ theorem exists_rademacher_hoffmannJorgensen_moment_witness :
     have hae : (fun _ : Fin 2 → ℝ ↦ (1 : ℝ)) ≤ᵐ[μ] fun ω ↦ (maxPartialNorm X ω) ^ (2 : ℝ) := by
       filter_upwards [hsupp] with ω hω
       have h1 : (1 : ℝ) ≤ maxPartialNorm X ω := le_maxPartialNorm_iff.mpr ⟨1, by decide, by
-        have hf : Finset.univ.filter (fun i : Fin 2 ↦ i.1 < 1) = {0} := by decide
+        have hf : Finset.univ.filter (fun i : Fin 2 ↦ i.val < 1) = {0} := by decide
         have h0 : ‖X 0 ω‖ = 1 := by rcases hω 0 with h | h <;> simp [X, h]
         rw [hf, Finset.sum_singleton]; exact h0.ge⟩
       simpa only [Real.one_rpow] using Real.rpow_le_rpow zero_le_one h1 (by norm_num : (0 : ℝ) ≤ 2)

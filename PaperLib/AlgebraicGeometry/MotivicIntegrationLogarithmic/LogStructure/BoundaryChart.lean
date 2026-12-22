@@ -102,7 +102,7 @@ Cartier generator `c.generator` of the boundary ideal `I`. -/
 theorem boundaryPreLog_ones_eq_generator (c : AlgebraicChart K σ I) :
     c.boundaryPreLog (Multiplicative.ofAdd fun _ ↦ 1) = c.generator := by
   rw [boundaryPreLog_ofAdd, c.generator_eq_prod]
-  simp only [pow_one]
+  simp only [pow_one, boundaryCoord_def]
 
 /-- **Regularity of the all-ones boundary monomial**: `c.boundaryPreLog` evaluated at `(1, …, 1)` is
 always a non-zero-divisor of `R` (`∈ nonZeroDivisors R`). -/
@@ -229,7 +229,7 @@ theorem isUnit_boundaryPreLog_localize_generator (c : AlgebraicChart K σ I)
   refine IsUnit.prod_univ_iff.mpr fun i ↦ ?_
   rw [map_pow]
   refine IsUnit.pow _ (IsLocalization.Away.isUnit_of_dvd c.generator ?_)
-  rw [c.generator_eq_prod]
+  rw [c.generator_eq_prod, ← c.boundaryCoord_def i]
   exact Finset.dvd_prod_of_mem _ (Finset.mem_univ i)
 
 /-- **Non-neatness witness on the open interior `R[g_c⁻¹]`**: whenever `0 < c.r`, the localized

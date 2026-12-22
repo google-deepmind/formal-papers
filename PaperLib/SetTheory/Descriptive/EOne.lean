@@ -76,6 +76,11 @@ carriers and `ℕ → X`, building directly on `PaperLib.SetTheory.Descriptive.B
 - `Descriptive.eventualEqSetoid`, `Descriptive.eventualEqSetoid_bool_eq_eZero`,
   `Descriptive.isBorel_eventualEqSetoid`, `Descriptive.borelEmbeddable_eZero_eventualEqSetoid`,
   `Descriptive.not_isSmooth_eventualEqSetoid`
+
+## References
+
+* Su Gao, Ming Xiao, *The Borel Ramsey properties for countable Borel equivalence relations*,
+  arXiv:2401.14605 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,7 +171,7 @@ theorem borelEmbeddable_comap {F : Setoid Y} {f : X → Y}
 /-- Subtype inclusion embeds the restriction `E.comap Subtype.val` into `E`. -/
 theorem borelEmbeddable_subtype (E : Setoid X) (s : Set X) :
     (E.comap (Subtype.val : s → X)).BorelEmbeddable E :=
-  borelEmbeddable_comap measurable_subtype_coe Subtype.coe_injective
+  borelEmbeddable_comap measurable_subtypeVal Subtype.coe_injective
 
 /-- Positive `[Nontrivial]` witness: `(⊥ : Setoid Bool)` Borel-embeds into `(⊥ : Setoid ℤ)`. -/
 lemma borelEmbeddable_bot_bool_int : (⊥ : Setoid Bool).BorelEmbeddable (⊥ : Setoid ℤ) := by
@@ -844,14 +849,14 @@ theorem measurable_borelPairIndex {g : ℕ → X → X} (hg : ∀ n : ℕ, Measu
       ext p; simp
     exact heq ▸ MeasurableSet.iUnion hhit
   have hfind_eq : ∀ k : ℕ, {p : X × X | (∃ m : ℕ, g m p.1 = p.2) ∧ borelPairIndex g p.1 p.2 = k} =
-      {p : X × X | g k p.1 = p.2} ∩ ⋂ j : Fin k, {p : X × X | g j.1 p.1 = p.2}ᶜ := fun k ↦ by
+      {p : X × X | g k p.1 = p.2} ∩ ⋂ j : Fin k, {p : X × X | g j.val p.1 = p.2}ᶜ := fun k ↦ by
     ext p
     simp only [mem_ofPred_eq, mem_inter_iff, mem_iInter, mem_compl_iff]
     constructor
     · rintro ⟨hex, hidx⟩
       have hk : g k p.1 = p.2 := hidx ▸ apply_borelPairIndex_eq hex
       refine ⟨hk, fun j hj ↦ ?_⟩
-      have hle : borelPairIndex g p.1 p.2 ≤ j.1 := borelPairIndex_le hj
+      have hle : borelPairIndex g p.1 p.2 ≤ j.val := borelPairIndex_le hj
       omega
     · rintro ⟨hk, hlt⟩
       have hex : ∃ m : ℕ, g m p.1 = p.2 := ⟨k, hk⟩
@@ -861,7 +866,7 @@ theorem measurable_borelPairIndex {g : ℕ → X → X} (hg : ∀ n : ℕ, Measu
       exact hlt ⟨borelPairIndex g p.1 p.2, hj_lt⟩ (apply_borelPairIndex_eq hex)
   have hfind_meas : ∀ k : ℕ,
       MeasurableSet {p : X × X | (∃ m : ℕ, g m p.1 = p.2) ∧ borelPairIndex g p.1 p.2 = k} :=
-    fun k ↦ (hfind_eq k) ▸ (hhit k).inter (MeasurableSet.iInter fun j ↦ (hhit j.1).compl)
+    fun k ↦ (hfind_eq k) ▸ (hhit k).inter (MeasurableSet.iInter fun j ↦ (hhit j.val).compl)
   have hpre_sing : ∀ n : ℕ,
       MeasurableSet ((fun p : X × X ↦ borelPairIndex g p.1 p.2) ⁻¹' {n}) := fun n ↦ by
     cases n with
@@ -1016,7 +1021,7 @@ theorem isCountableBorel_eventualEqSetoid (X : Type*) [Countable X] [MeasurableS
   have hcov : {y : ℕ → X | eventualEqSetoid X x y} ⊆
       ⋃ N : ℕ, Set.range (patch N) := fun y hy ↦ by
     obtain ⟨N, hN⟩ := eventualEqSetoid_iff_exists.mp hy
-    refine mem_iUnion.mpr ⟨N, ⟨fun i ↦ y i.1, funext fun m ↦ ?_⟩⟩
+    refine mem_iUnion.mpr ⟨N, ⟨fun i ↦ y i.val, funext fun m ↦ ?_⟩⟩
     dsimp only [patch]
     split_ifs with h
     · rfl

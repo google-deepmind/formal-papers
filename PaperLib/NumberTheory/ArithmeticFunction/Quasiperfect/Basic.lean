@@ -77,6 +77,8 @@ Euler-product infrastructure of `AbundancyEulerProduct`:
   University Press, 2008, `doi:10.1093/oso/9780199219858.001.0001`.
 - G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*, 3rd ed., Graduate
   Studies in Mathematics 163, AMS, 2015, `doi:10.1090/gsm/163`.
+* Akira Toyohara, Ye Tao, Siqiong Yao, *Every quasiperfect number has at least eight distinct
+  prime factors*, arXiv:2608.02066 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -697,7 +699,7 @@ theorem IsQuasiperfect.not_eq_pow_four {n : ℕ} (hq : IsQuasiperfect n) :
     ¬ ∃ m : ℕ, n = m ^ 4 := by
   rintro ⟨m, rfl⟩
   obtain ⟨p, _, _, hp4⟩ := hq.exists_prime_mod_four_eq_one_and_mod_four_eq_two
-  rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hp4
+  rw [Nat.factorization_pow, smul_apply, smul_eq_mul] at hp4
   omega
 
 end BaseStructureAndModEight

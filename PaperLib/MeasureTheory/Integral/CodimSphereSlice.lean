@@ -8,6 +8,7 @@ public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 
 import PaperLib.MeasureTheory.Integral.SphereSlice
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
@@ -49,6 +50,12 @@ polar-coordinate marginals.
   `MeasureTheory.uniformSphereMeasure_coord01_polar_sq_fin_three`,
   `MeasureTheory.toSphere_fin_add_ne_zero_right`: explicit `n = 3` (`k = 1`) moment evaluations
   and the `k = 0` boundary case.
+
+## References
+
+* Adel Khalfallah, Fathi Haggui, Miodrag Mateljević, *Khavinson conjecture for hyperbolic
+  harmonic functions on the unit ball*, arXiv:2103.00638 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -153,9 +160,8 @@ theorem roundSphereVolume_sub_two_div_sub_one_eq_gamma {n : ℕ} (hn : 2 ≤ n) 
 /-- In ambient dimension `n = 2`, `|S^0| / |S^1| = 1 / π`. -/
 theorem roundSphereVolume_zero_div_one :
     TauCeti.roundSphereVolume 0 / TauCeti.roundSphereVolume 1 = 1 / Real.pi := by
-  have h := roundSphereVolume_sub_two_div_sub_one_eq_gamma (n := 2) (by omega)
-  norm_num [Real.Gamma_one, Real.Gamma_one_half_eq] at h
-  rw [h, ← mul_inv, Real.mul_self_sqrt Real.pi_pos.le, one_div]
+  rw [TauCeti.roundSphereVolume_zero, TauCeti.roundSphereVolume_one, div_mul_eq_div_div,
+    div_self two_ne_zero]
 
 /-- In ambient dimension `n = 3`, `|S^1| / |S^2| = 1 / 2`. -/
 theorem roundSphereVolume_one_div_two :
@@ -333,7 +339,7 @@ theorem continuous_euclideanCodimSlice (m k : ℕ) :
     ((WithLp.prod_continuous_toLp 2 _ _).comp (continuous_fst.prodMk ?_))
   exact (Real.continuous_sqrt.comp (continuous_const.sub
     ((continuous_norm.pow 2).comp continuous_fst))).smul
-    (continuous_subtype_val.comp continuous_snd)
+    (continuous_subtypeVal.comp continuous_snd)
 
 /-- Joint Borel measurability of `euclideanCodimSlice m k`. -/
 @[fun_prop]
@@ -498,11 +504,11 @@ private lemma lintegral_toSphere_one_add {k : ℕ} (hk : 1 ≤ k)
     rw [LinearIsometryEquiv.map_toSphere, swap1.measurePreserving.map_eq]
   rw [← hmap_sph,
     lintegral_map (f := fun ω : sphere (0 : EuclideanSpace ℝ (Fin (1 + k))) 1 ↦ G ω)
-      (hG.comp measurable_subtype_coe) (swap1.continuous.measurable.subtype_map _)]
+      (hG.comp measurable_subtypeVal) (swap1.continuous.measurable.subtype_map _)]
   change ∫⁻ ω : sphere (0 : WithLp 2 (EuclideanSpace ℝ (Fin k) × ℝ)) 1,
       (G ∘ swap1 ∘ Subtype.val) ω ∂(volume : Measure _).toSphere = _
   rw [lintegral_toSphere_withLp_prod (E' := EuclideanSpace ℝ (Fin k))
-      (hG.comp (swap1.continuous.measurable.comp measurable_subtype_coe)),
+      (hG.comp (swap1.continuous.measurable.comp measurable_subtypeVal)),
     finrank_euclideanSpace_fin]
   let Φ : ℝ → ℝ≥0∞ := fun t ↦ ENNReal.ofReal ((1 - t ^ 2) ^ (((k : ℝ) - 2) / 2)) *
     ∫⁻ ζ : sphere (0 : EuclideanSpace ℝ (Fin k)) 1,
@@ -683,7 +689,7 @@ theorem lintegral_toSphere_fin_add {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k)
       rw [LinearIsometryEquiv.map_toSphere, assocEquiv.measurePreserving.map_eq]
     rw [← hmap_assoc,
       lintegral_map (f := fun ω : sphere (0 : EuclideanSpace ℝ (Fin ((m + 1) + k))) 1 ↦ G ω)
-        (hG.comp measurable_subtype_coe) (assocEquiv.continuous.measurable.subtype_map _)]
+        (hG.comp measurable_subtypeVal) (assocEquiv.continuous.measurable.subtype_map _)]
     change ∫⁻ ω : sphere (0 : EuclideanSpace ℝ (Fin (m + (1 + k)))) 1,
         (G ∘ assocEquiv) ω ∂(volume : Measure _).toSphere = _
     rw [ih (by omega : 1 ≤ 1 + k) (hG.comp assocEquiv.continuous.measurable),
@@ -776,7 +782,7 @@ private lemma toSphere_fin_add_eq_map {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k) 
         (volume : Measure (EuclideanSpace ℝ (Fin k))).toSphere).map
         (fun p ↦ sliceSphere m k p.1 p.2) := by
   have := isFiniteMeasure_codimBallMeasure hm hk
-  have hemb := MeasurableEmbedding.subtype_coe
+  have hemb := MeasurableEmbedding.subtypeVal
     (isClosed_sphere (x := (0 : EuclideanSpace ℝ (Fin (m + k)))) (ε := 1)).measurableSet
   ext S hS; rw [Measure.map_apply (measurable_sliceSphere m k) hS]
   let G : EuclideanSpace ℝ (Fin (m + k)) → ℝ≥0∞ := (Subtype.val '' S).indicator (fun _ ↦ 1)
@@ -1048,7 +1054,7 @@ theorem integral_uniformSphereMeasure_coord0_of_continuousOn {n : ℕ} [NeZero n
         ∫ t in (-1 : ℝ)..1, (1 - t ^ 2) ^ (((n : ℝ) - 3) / 2) * f t := by
   have hcont : Continuous
       (fun η : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ f ((η : EuclideanSpace ℝ (Fin n)) 0)) := by
-    refine hf.comp_continuous ((PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val) fun η ↦ ?_
+    refine hf.comp_continuous ((PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal) fun η ↦ ?_
     have h1 := congrArg (· ^ 2) (norm_eq_of_mem_sphere η)
     rw [EuclideanSpace.norm_sq_eq, one_pow] at h1
     have hsq : ((η : EuclideanSpace ℝ (Fin n)) 0) ^ 2 ≤ 1 := by
@@ -1238,8 +1244,8 @@ private lemma integrable_coord01_of_continuousOn {n : ℕ} [NeZero n] (hn : 3 �
       (WithLp.toLp 2 ![(η : EuclideanSpace ℝ (Fin n)) 0,
         (η : EuclideanSpace ℝ (Fin n)) 1] : EuclideanSpace ℝ (Fin 2))) := by
     refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_); fin_cases i
-    · exact (PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val
-    · exact (PiLp.continuous_apply 2 _ 1).comp continuous_subtype_val
+    · exact (PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal
+    · exact (PiLp.continuous_apply 2 _ 1).comp continuous_subtypeVal
   have hcont : Continuous (fun η : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       f (WithLp.toLp 2 ![(η : EuclideanSpace ℝ (Fin n)) 0, (η : EuclideanSpace ℝ (Fin n)) 1])) := by
     refine hf.comp_continuous hproj_cont fun η ↦ ?_
@@ -1390,7 +1396,8 @@ theorem uniformSphereMeasure_coord0_sq_fin_three :
   simp only [Nat.cast_ofNat] at h0
   have hrhs : (TauCeti.roundSphereVolume (3 - 2) / TauCeti.roundSphereVolume (3 - 1)) *
       ∫ t in (-1 : ℝ)..1, (1 - t ^ 2) ^ (((3 : ℝ) - 3) / 2) * t ^ 2 = 1 / 3 := by
-    norm_num [roundSphereVolume_one_div_two, integral_pow]
+    rw [show 3 - 2 = 1 from rfl, show 3 - 1 = 2 from rfl, roundSphereVolume_one_div_two]
+    norm_num [integral_pow]
   exact ⟨h0.trans hrhs, hrhs⟩
 
 /-- **Non-vacuity witness (`n = 3, m = 2, k = 1`, `η₀ ^ 2` via planar polar slice)**:

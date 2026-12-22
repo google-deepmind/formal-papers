@@ -8,6 +8,8 @@ import PaperLib.NumberTheory.ClassFieldHecke.BrauerSiegel
 import PaperLib.NumberTheory.QuadraticOrder.ConductorLattice.Lattice
 import PaperLib.NumberTheory.QuadraticOrder.ConductorLattice.OverorderPicard
 import Mathlib.Algebra.QuadraticAlgebra.IsQuadraticExtension
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
+import TauCeti.Algebra.Order.Ring.Square
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.Units
 
@@ -282,7 +284,7 @@ theorem card_primitiveReducedForms_mul_totient_le_three_mul {Δ n f : ℕ}
   have : NeZero f := ⟨hf.ne'⟩
   let D : ℤ := -(n : ℤ)
   have hD_fund : D.IsFundamentalDiscr := hfund
-  have : Fact (¬ IsSquare D) := Int.instFactNotIsSquareNegNatCast n
+  have : Fact (¬ IsSquare D) := TauCeti.instFactNotIsSquareNegNatCast n
   let K := QuadraticAlgebra ℚ (D : ℚ) 0
   have hK : Module.finrank ℚ K = 2 := QuadraticAlgebra.finrank_eq_two _ _
   have hD_neg : (D : ℚ) < 0 := by exact_mod_cast (by omega : D < 0)
@@ -312,7 +314,7 @@ theorem card_primitiveReducedForms_mul_totient_le_three_mul {Δ n f : ℕ}
   have htot_le : (f.totient : ℤ) ≤ ∏ p ∈ f.primeFactors,
       (p : ℤ) ^ (f.factorization p - 1) *
         ((p : ℤ) - Multiquadratic.fundamentalDiscriminantChar (NumberField.discr K)
-          (Multiquadratic.isFundamentalDiscr_discr hK) p) := by
+          (@NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p) := by
     have htot_eq : (f.totient : ℤ) = ∏ p ∈ f.primeFactors,
         (p : ℤ) ^ (f.factorization p - 1) * ((p : ℤ) - 1) := by
       rw [Nat.totient_eq_prod_factorization hf.ne', Finsupp.prod, Nat.support_factorization]
@@ -324,7 +326,7 @@ theorem card_primitiveReducedForms_mul_totient_le_three_mul {Δ n f : ℕ}
     · have hp2 : (2 : ℤ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).two_le
       exact mul_nonneg (by positivity) (by linarith)
     · have hχ := Multiquadratic.fundamentalDiscriminantChar_le_one
-        (Multiquadratic.isFundamentalDiscr_discr hK) p
+        (@NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p
       have hp0 : (0 : ℤ) ≤ (p : ℤ) ^ (f.factorization p - 1) := by positivity
       exact mul_le_mul_of_nonneg_left (by linarith) hp0
   have hZ : (#(primitiveReducedForms n) : ℤ) * (f.totient : ℤ) ≤
@@ -333,7 +335,7 @@ theorem card_primitiveReducedForms_mul_totient_le_three_mul {Δ n f : ℕ}
         (#(primitiveReducedForms n) : ℤ) * ∏ p ∈ f.primeFactors,
           (p : ℤ) ^ (f.factorization p - 1) *
             ((p : ℤ) - Multiquadratic.fundamentalDiscriminantChar (NumberField.discr K)
-              (Multiquadratic.isFundamentalDiscr_discr hK) p) :=
+              (@NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p) :=
       mul_le_mul_of_nonneg_left htot_le (Nat.cast_nonneg _)
     have h2 : (#(primitiveReducedForms Δ) : ℤ) *
         ((GlobalNumberFields.intAddMulOrder K f).orderUnitRange.relIndex
@@ -533,7 +535,7 @@ private lemma bakerHeegnerStark_order_iff_aux
   have hn_pos : 0 < n := by have := hfund.ne_zero; omega
   have : NeZero n := ⟨hn_pos.ne'⟩; have : NeZero f := ⟨hf_pos.ne'⟩
   let D : ℤ := -(n : ℤ); have hD_fund : D.IsFundamentalDiscr := hfund
-  have : Fact (¬ IsSquare D) := Int.instFactNotIsSquareNegNatCast n
+  have : Fact (¬ IsSquare D) := TauCeti.instFactNotIsSquareNegNatCast n
   let K := QuadraticAlgebra ℚ (D : ℚ) 0
   have hK : Module.finrank ℚ K = 2 := QuadraticAlgebra.finrank_eq_two _ _
   have hdiscr : NumberField.discr K = -(n : ℤ) := by
@@ -574,7 +576,7 @@ private lemma siegel_order_bound_of_brauerSiegel_aux {ε δ D₀ : ℝ} (hε : 0
       Nat.one_le_cast.mpr (one_le_card_primitiveReducedForms hfund.emod_four_eq_zero_or_one)
     by_cases hlarge : M ≤ (n : ℝ)
     · let D : ℤ := -(n : ℤ); have hD_fund : D.IsFundamentalDiscr := hfund
-      have : Fact (¬ IsSquare D) := Int.instFactNotIsSquareNegNatCast n
+      have : Fact (¬ IsSquare D) := TauCeti.instFactNotIsSquareNegNatCast n
       let K := QuadraticAlgebra ℚ (D : ℚ) 0
       have hK : Module.finrank ℚ K = 2 := QuadraticAlgebra.finrank_eq_two _ _
       have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
@@ -774,7 +776,7 @@ theorem classNumberBounds_corollaries.{u} :
       have := Int.abs_eq_natAbs (NumberField.discr K)
       have habs : |NumberField.discr K| = -NumberField.discr K := abs_of_neg hneg; omega
     have hfund : Int.IsFundamentalDiscr (-((NumberField.discr K).natAbs : ℤ)) :=
-      hdiscr ▸ Multiquadratic.isFundamentalDiscr_discr hK
+      hdiscr ▸ @NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩
     rw [BinaryQuadraticForm.classNumber_eq_card_primitiveReducedForms_of_discr_eq hK hdiscr,
       h_fund_iff hfund]
   · intro ε hε; obtain ⟨c, hc, hbound⟩ := h_siegel_unif hε

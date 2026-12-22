@@ -4,9 +4,14 @@ public import PaperLib.GroupTheory.ArithmeticLattice.Arithmetic
 public import PaperLib.GroupTheory.SubgroupGrowth.PolynomialGrowth
 
 import TauCeti.GroupTheory.Amenable.Abelian
+import TauCeti.GroupTheory.Amenable.DirectedUnion
 import TauCeti.GroupTheory.Amenable.Extension
 import TauCeti.GroupTheory.Amenable.FreeGroup
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 
 /-!
 # Solvable and Finite-Index Permanence, Elementary Amenable Groups, and Chou's Theorem
@@ -72,6 +77,11 @@ are reused from `PaperLib.GroupTheory.SubgroupGrowth.PolynomialGrowth`.
   `Group.isElementaryAmenable_multiplicative_int`,
   `Group.exists_nontrivial_isElementaryAmenable`,
   `Group.exists_nontrivial_not_isElementaryAmenable`.
+
+## References
+
+* Tullio Ceccherini-Silberstein, Michel Coornaert, Xuan Kien Phung, *On linear shifts of finite
+  type and their endomorphisms*, arXiv:2011.14191 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -186,15 +196,8 @@ theorem Amenable.of_isNilpotent {G : Type*} [Group G] [Group.IsNilpotent G]
 amenable if and only if `H` is amenable. -/
 theorem amenable_iff_of_finiteIndex {G : Type*} [Group G] [TopologicalSpace G]
     [DiscreteTopology G] (H : Subgroup G) [H.FiniteIndex] :
-    Amenable G ↔ Amenable H := by
-  refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
-  let N : Subgroup G := H.normalCore
-  have hNH : N ≤ H := H.normalCore_le
-  have : DiscreteTopology (G ⧸ N) := QuotientGroup.discreteTopology (isOpen_discrete _)
-  have : Finite (G ⧸ N) := Subgroup.finite_quotient_of_finiteIndex
-  have : Amenable N := Amenable.of_injective (Subgroup.inclusion hNH)
-    (Subgroup.inclusion_injective hNH)
-  exact Amenable.of_subgroup_quotient N
+    Amenable G ↔ Amenable H :=
+  ⟨fun _ ↦ inferInstance, fun _ ↦ Amenable.of_finiteIndex H⟩
 
 /-- For any subgroup `H ≤ G` of finite index (not assumed normal), `G` admits Følner sets if and
 only if `H` admits Følner sets. -/
@@ -399,7 +402,7 @@ private lemma isChouElementaryAmenable_subgroup_and_surjective {G : Type u} [Gro
     exact .of_finite Q
   | of_comm G =>
     refine ⟨fun K ↦ ?_, fun {Q} _ f hf ↦ ?_⟩
-    · have : IsMulCommutative K := ⟨⟨fun a b ↦ Subtype.ext (mul_comm' a.1 b.1)⟩⟩
+    · have : IsMulCommutative K := ⟨⟨fun a b ↦ Subtype.ext (mul_comm' a.val b.val)⟩⟩
       exact .of_comm K
     · have : IsMulCommutative Q := ⟨⟨fun x y ↦ by
         obtain ⟨a, rfl⟩ := hf x; obtain ⟨b, rfl⟩ := hf y
@@ -626,7 +629,7 @@ private lemma isElementaryAmenable_of_derivedSeries_eq_bot :
     have : N.Normal := Subgroup.derivedSeries_normal G n
     have : IsMulCommutative N := ⟨⟨fun x y ↦ Subtype.ext (by
       have hmem : (x : G) * y * (x : G)⁻¹ * (y : G)⁻¹ ∈ Subgroup.derivedSeries G (n + 1) :=
-        Subgroup.commutator_mem_commutator x.2 y.2
+        Subgroup.commutator_mem_commutator x.property y.property
       exact commutatorElement_eq_one_iff_mul_comm.mp (Subgroup.mem_bot.mp (hn ▸ hmem)))⟩⟩
     have hQ : Subgroup.derivedSeries (G ⧸ N) n = ⊥ := by
       rw [← Subgroup.map_derivedSeries_eq (QuotientGroup.mk'_surjective N) n, eq_bot_iff]
@@ -712,8 +715,8 @@ theorem IsChouElementaryAmenable.hasFoelnerSets {G : Type u} [Group G]
     let : TopologicalSpace G := ⊥
     have : DiscreteTopology G := discreteTopology_bot G
     have : Nonempty ↥D := hne.to_subtype
-    have : ∀ H : ↥D, TauCeti.Amenable ↥H.1 := fun H ↦
-      TauCeti.amenable_iff_hasFoelnerSets.mpr (ih H.1 H.2)
+    have : ∀ H : ↥D, TauCeti.Amenable ↥H.val := fun H ↦
+      TauCeti.amenable_iff_hasFoelnerSets.mpr (ih H.val H.property)
     have : TauCeti.Amenable G :=
       TauCeti.Amenable.of_directed_of_iSup_eq_top hdir.directed_val
         ((sSup_eq_iSup' D).symm.trans htop)

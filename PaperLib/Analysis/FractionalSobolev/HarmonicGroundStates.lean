@@ -4,7 +4,10 @@ public import PaperLib.Analysis.FractionalSobolev.HarmonicTrapping
 
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Harmonic Ground States: Attainment, Unconditional Pohožaev Identity, Morse Index `1`, & Sharpness
@@ -41,6 +44,12 @@ purely under standard Lean axioms (`[propext, Classical.choice, Quot.sound]`):
 * `TauCeti.RealFracSobolev.pohozaev_of_isHarmonicGroundState`,
   `TauCeti.RealFracSobolev.hasHarmonicMorseIndexOne_of_isHarmonicGroundState`,
   `TauCeti.RealFracSobolev.exists_harmonicNehari_not_pohozaev`.
+
+## References
+
+* Hichem Hajaiej, Linjie Song, *Comment on the Uniqueness of the Ground State Solutions of a
+  Fractional NLS with a Harmonic Potential*, arXiv:2209.05389 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

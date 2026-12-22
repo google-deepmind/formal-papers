@@ -52,6 +52,11 @@ and `Fin d`.
   `TauCeti.UniformHypergraph.matchingPoly_complete_two_fin_three`,
   `TauCeti.UniformHypergraph.complete_matchingEval_neg_one_eq_zero`: concrete witnesses on
   `Fin 2` and `Fin 3` and general `d ≥ 2` threshold sharpness.
+
+## References
+
+* Alexander Barvinok, *Approximating permanents and hafnians*, arXiv:1601.07518 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -347,7 +352,7 @@ lemma matchingEval_of_edges_eq_singleton [DecidableEq V] {R : Type*} [CommSemiri
     {H : UniformHypergraph d V} {e : Finset V} (w : Finset V → R) (hH : H.edges = {e}) :
     H.matchingEval w = 1 + w e := by
   rw [matchingEval_def, matchings_of_edges_eq_singleton hH,
-    sum_pair (singleton_ne_empty e).symm, prod_empty, prod_singleton]
+    sum_pair (singleton_nonempty e).ne_empty.symm, prod_empty, prod_singleton]
 
 /-- Ring homomorphisms commute with `matchingEval`. -/
 lemma map_matchingEval [DecidableEq V] {R S : Type*} [CommSemiring R] [CommSemiring S]
@@ -411,7 +416,7 @@ lemma coeff_matchingPoly [DecidableEq V] {R : Type*} [CommSemiring R]
     (H : UniformHypergraph d V) (w : Finset V → R) (k : ℕ) :
     (H.matchingPoly w).coeff k = ∑ M ∈ H.matchings with #M = k, ∏ e ∈ M, w e := by
   rw [matchingPoly_def, Polynomial.finsetSum_coeff, sum_filter]
-  simp_rw [Polynomial.coeff_monomial_apply]
+  exact sum_congr rfl fun _ _ ↦ Polynomial.coeff_monomial_apply.trans (if_congr eq_comm rfl rfl)
 
 /-- The constant term of `H.matchingPoly w` is `1`. -/
 @[simp] lemma coeff_zero_matchingPoly [DecidableEq V] {R : Type*} [CommSemiring R]
@@ -431,7 +436,7 @@ lemma coeff_matchingPoly [DecidableEq V] {R : Type*} [CommSemiring R]
   rw [matchingPoly_def, Polynomial.eval_finsetSum, sum_eq_single ∅]
   · simp
   · intro M _ hM
-    rw [Polynomial.eval_monomial, zero_pow (card_ne_zero.mpr (nonempty_iff_ne_empty.mpr hM)),
+    rw [Polynomial.eval_monomial, zero_pow (card_ne_zero.mpr (ne_empty_iff_nonempty.mp hM)),
       mul_zero]
   · intro h
     exact absurd H.empty_mem_matchings h
@@ -880,8 +885,9 @@ private lemma edges_complete_diag (d : ℕ) : (complete d (Fin d)).edges = {univ
 theorem matchingPoly_complete_two_fin_two :
     (complete 2 (Fin 2)).matchingPoly (fun _ ↦ (1 : ℂ)) = 1 + Polynomial.X := by
   rw [matchingPoly_def, matchings_of_edges_eq_singleton (edges_complete_diag 2),
-    sum_pair (singleton_ne_empty _).symm, card_empty, prod_empty, Polynomial.monomial_zero_left,
-    map_one, card_singleton, prod_singleton, Polynomial.monomial_one_right_eq_X_pow, pow_one]
+    sum_pair (singleton_nonempty _).ne_empty.symm, card_empty, prod_empty,
+    Polynomial.monomial_zero_left, map_one, card_singleton, prod_singleton,
+    Polynomial.monomial_one_right_eq_X_pow, pow_one]
 
 /-- Positive Barvinok witness on `complete 2 (Fin 2)` at weight `-1 / 4` (exactly on the `1 / 4`
 threshold): evaluation is `3 / 4 ≠ 0` and the deletion ratio is `‖1 - 1 / (3 / 4)‖ = 1 / 3 ≤ 1`.

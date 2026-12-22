@@ -64,6 +64,10 @@ sharpness counterexamples when a jump factor `1 + c x` vanishes.
   Cambridge University Press, 1990, DOI `10.1017/cbo9780511662805`.
 - J. S. Mac Nerney, *Integral equations and semigroups*, Illinois J. Math. 7 (1963), no. 1,
   DOI `10.1215/ijm/1255637489`.
+* Robert L. Strawderman, Benjamin R. Baer, *On the Role of Volterra Integral Equations in
+  Self-Consistent, Product-Limit, Inverse Probability of Censoring Weighted, and
+  Redistribution-to-the-Right Estimators for the Survival Function*, arXiv:2301.09020 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

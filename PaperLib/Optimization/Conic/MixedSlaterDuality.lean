@@ -44,6 +44,12 @@ This module extends the Hilbert-space conic optimization library with three reus
   `ProperCone.HasMixedPrimalSlater.exists_isDualOptimal_of_dualFeasible_nonempty`.
 - `ProperCone.fstNonnegCone`, `ProperCone.unitSlice_secondOrderCone`,
   `ProperCone.hasTrivialZeroSlice_secondOrderCone`.
+
+## References
+
+* Immanuel Bomze, Markus Gabl, *Uncertainty Preferences in Robust Mixed-Integer Linear
+  Optimization with Endogenous Uncertainty*, arXiv:2011.14875 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 namespace ProperCone
@@ -668,7 +674,7 @@ private lemma exists_active_face_certificate {K₁ : ProperCone ℝ E₁}
       inner ℝ b w = 0 ∧ 0 < (A₂.adjoint w).ofLp i }
   have hw_ex : ∀ i : {i : m // i ∈ J_pos}, ∃ w : F,
       A₁.adjoint w = 0 ∧ (∀ j : m, 0 ≤ (A₂.adjoint w).ofLp j) ∧
-      inner ℝ b w = 0 ∧ 0 < (A₂.adjoint w).ofLp i.1 := fun i ↦ i.2.2
+      inner ℝ b w = 0 ∧ 0 < (A₂.adjoint w).ofLp i.val := fun i ↦ i.property.2
   choose w_of hw_A₁ hw_A₂ hw_b hw_pos using hw_ex
   let w_sum : F := ∑ i : {i : m // i ∈ J_pos}, w_of i
   have hwsum_A₁ : A₁.adjoint w_sum = 0 := by
@@ -876,7 +882,7 @@ private lemma exists_active_face_certificate {K₁ : ProperCone ℝ E₁}
       by_cases hj : j ∈ J_pos
       · rw [hx₂_L₂ j hj, mul_zero]
       · rw [hu_A₂_zero j hj, zero_mul]
-    have hsq : inner ℝ u u = 0 := (Submodule.mem_orthogonal' F₀ u).mp hu_orth u v₀.2
+    have hsq : inner ℝ u u = 0 := (Submodule.mem_orthogonal' F₀ u).mp hu_orth u v₀.property
     exact hu_ne (real_inner_self_nonpos.mp hsq.le)
   obtain ⟨i₁, hi₁_rem, hi₁_pos⟩ := hex_rem
   let fM : m → ℝ := fun j ↦ max 0 (-(A₂.adjoint u).ofLp j / (A₂.adjoint w_sum).ofLp j)
@@ -933,11 +939,11 @@ theorem HasMixedPrimalSlater.exists_isDualOptimal_of_bot_lt_primalOptVal
   obtain ⟨xbar₁, hxbar₁_int, xbar₂, hxbar₂_mem, hAbar⟩ := hM
   let J₀ : Set m := { i : m | ∀ z ∈ K.primalFeasible A b, z.snd.ofLp i = 0 }
   let m' := { i : m // i ∉ J₀ }
-  have hex_pos : ∀ i : m', ∃ z ∈ K.primalFeasible A b, 0 < z.snd.ofLp i.1 := fun i ↦ by
-    have hnot : ¬ ∀ z ∈ K.primalFeasible A b, z.snd.ofLp i.1 = 0 := i.2
+  have hex_pos : ∀ i : m', ∃ z ∈ K.primalFeasible A b, 0 < z.snd.ofLp i.val := fun i ↦ by
+    have hnot : ¬ ∀ z ∈ K.primalFeasible A b, z.snd.ofLp i.val = 0 := i.property
     push Not at hnot
     obtain ⟨z, hz, hne⟩ := hnot
-    exact ⟨z, hz, lt_of_le_of_ne' (hz.1.2 i.1) hne⟩
+    exact ⟨z, hz, lt_of_le_of_ne' (hz.1.2 i.val) hne⟩
   choose z_pos hz_feas hz_pos using hex_pos
   let N : ℝ := (Fintype.card m' : ℝ) + 1
   have hN : 0 < N := by positivity
@@ -996,7 +1002,7 @@ theorem HasMixedPrimalSlater.exists_isDualOptimal_of_bot_lt_primalOptVal
         map_smul' r v := by ext i; dsimp; split_ifs <;> simp }
   let res_m : EuclideanSpace ℝ m →L[ℝ] EuclideanSpace ℝ m' :=
     LinearMap.toContinuousLinearMap
-      { toFun v := WithLp.toLp 2 fun i : m' ↦ v.ofLp i.1
+      { toFun v := WithLp.toLp 2 fun i : m' ↦ v.ofLp i.val
         map_add' v₁ v₂ := by ext i; simp
         map_smul' r v := by ext i; simp }
   have hι_adj_m : ι_m.adjoint = res_m := by
@@ -1004,7 +1010,7 @@ theorem HasMixedPrimalSlater.exists_isDualOptimal_of_bot_lt_primalOptVal
     apply ext_inner_left ℝ; intro v
     rw [ContinuousLinearMap.adjoint_inner_right, PiLp.inner_apply, PiLp.inner_apply]
     have hsum : ∑ i : m, (if h : i ∉ J₀ then v.ofLp ⟨i, h⟩ else 0) * y.ofLp i =
-        ∑ i : m', v.ofLp i * y.ofLp i.1 := by
+        ∑ i : m', v.ofLp i * y.ofLp i.val := by
       rw [← Finset.sum_filter_add_sum_filter_not (s := Finset.univ) (p := fun i : m ↦ i ∉ J₀)]
       have hzero : ∑ i ∈ Finset.univ.filter (fun i : m ↦ ¬ i ∉ J₀),
           (if h : i ∉ J₀ then v.ofLp ⟨i, h⟩ else 0) * y.ofLp i = 0 :=
@@ -1013,7 +1019,7 @@ theorem HasMixedPrimalSlater.exists_isDualOptimal_of_bot_lt_primalOptVal
           simp [hnot]
       rw [hzero, add_zero, ← Finset.sum_coe_sort (Finset.univ.filter (fun i : m ↦ i ∉ J₀))]
       refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun i ↦ by simp) _ _ fun i ↦ ?_
-      have hi : i.1 ∉ J₀ := (Finset.mem_filter.mp i.2).2
+      have hi : i.val ∉ J₀ := (Finset.mem_filter.mp i.property).2
       simp only [dite_eq_left hi]
       rfl
     simpa [ι_m, res_m, mul_comm] using hsum
@@ -1075,7 +1081,7 @@ theorem HasMixedPrimalSlater.exists_isDualOptimal_of_bot_lt_primalOptVal
             exact (hj' z hz).symm
         refine ⟨res z, ⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
         · rw [hres_apply]; exact hz.1.1
-        · rw [hres_apply]; intro j; exact hz.1.2 j.1
+        · rw [hres_apply]; intro j; exact hz.1.2 j.val
         · change A (ι (res z)) = b; rw [hιres, hz.2]
         · congr 1
           change inner ℝ (res c) (res z) = inner ℝ c z
@@ -1085,7 +1091,7 @@ theorem HasMixedPrimalSlater.exists_isDualOptimal_of_bot_lt_primalOptVal
     refine ⟨res ztilde, ?_, ?_⟩
     · rw [mem_interior_prodLp_iff, hres_apply, WithLp.toLp_fst, WithLp.toLp_snd,
         mem_interior_nonnegOrthant_iff]
-      exact ⟨hxtilde₁_int, fun i ↦ hxtilde₂_pos i.1 i.2⟩
+      exact ⟨hxtilde₁_int, fun i ↦ hxtilde₂_pos i.val i.property⟩
     · have hιres : ι (res ztilde) = ztilde := by
         rw [hι_apply, hres_apply]
         refine prodLp_ext rfl ?_
@@ -1216,8 +1222,8 @@ def fstNonnegCone (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
   zero_mem' := by simp
   smul_mem' c {a} ha := by
     simp only [Set.mem_ofPred_eq] at ha ⊢
-    change 0 ≤ c.1 * a.fst
-    exact mul_nonneg c.2 ha
+    change 0 ≤ c.val * a.fst
+    exact mul_nonneg c.val_nonneg ha
   isClosed' := isClosed_Ici.preimage (WithLp.fstL 2 ℝ ℝ E).continuous
 
 /-- Definitional carrier equality for `ProperCone.fstNonnegCone E`. -/

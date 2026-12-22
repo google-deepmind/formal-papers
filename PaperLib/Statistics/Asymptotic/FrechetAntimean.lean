@@ -67,6 +67,12 @@ spaces:
   `ProbabilityTheory.continuousOn_farthestProj`: extrinsic Hilbert-space projection theory.
 * `ProbabilityTheory.exists_frechetAntimean_circle_witnesses`: active non-vacuity witnesses on the
   unit circle in `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Aaid Algahtani, Vic Patrangenaru, *Two Sample Test for Extrinsic Antimeans on Planar Kendall
+  Shape Spaces with an Application to Medical Imaging*, arXiv:2107.04230 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -842,47 +848,47 @@ theorem continuousOn_farthestProj {M E : Type*} [TopologicalSpace M] [CompactSpa
   set S : Set E := Set.range j
   have hS_comp : IsCompact S := isCompact_range hj
   have hS_ne : S.Nonempty := Set.range_nonempty j
-  have hy_spec : farthestProj S y.1 ∈ farthestProjSet S y.1 :=
-    farthestProj_spec (nonempty_farthestProjSet_of_isCompact hS_comp hS_ne y.1)
+  have hy_spec : farthestProj S y.val ∈ farthestProjSet S y.val :=
+    farthestProj_spec (nonempty_farthestProjSet_of_isCompact hS_comp hS_ne y.val)
   rw [Metric.tendsto_atTop]
   intro ε hε
   by_contra hnot
   push Not at hnot
-  have hfreq : ∃ᶠ n in atTop, ε ≤ dist (farthestProj S (u n).1) (farthestProj S y.1) :=
+  have hfreq : ∃ᶠ n in atTop, ε ≤ dist (farthestProj S (u n).val) (farthestProj S y.val) :=
     Filter.frequently_atTop.mpr hnot
   obtain ⟨ψ, hψ_mono, hψ_dist⟩ := extraction_of_frequently_atTop hfreq
-  have hmemS : ∀ k, farthestProj S (u (ψ k)).1 ∈ S := fun k ↦
-    (farthestProj_spec (nonempty_farthestProjSet_of_isCompact hS_comp hS_ne (u (ψ k)).1)).1
+  have hmemS : ∀ k, farthestProj S (u (ψ k)).val ∈ S := fun k ↦
+    (farthestProj_spec (nonempty_farthestProjSet_of_isCompact hS_comp hS_ne (u (ψ k)).val)).1
   obtain ⟨z₁, hz₁S, χ, hχ_mono, hχ_lim⟩ := hS_comp.tendsto_subseq hmemS
   let φ : ℕ → ℕ := ψ ∘ χ
   have hφ_mono : StrictMono φ := hψ_mono.comp hχ_mono
-  have hdist_ge : ε ≤ dist z₁ (farthestProj S y.1) := by
-    have hcont : Tendsto (fun k ↦ dist (farthestProj S (u (φ k)).1) (farthestProj S y.1))
-        atTop (𝓝 (dist z₁ (farthestProj S y.1))) :=
+  have hdist_ge : ε ≤ dist z₁ (farthestProj S y.val) := by
+    have hcont : Tendsto (fun k ↦ dist (farthestProj S (u (φ k)).val) (farthestProj S y.val))
+        atTop (𝓝 (dist z₁ (farthestProj S y.val))) :=
       hχ_lim.dist tendsto_const_nhds
     exact ge_of_tendsto' hcont fun k ↦ hψ_dist (χ k)
-  have hne : z₁ ≠ farthestProj S y.1 := fun heq ↦ by
+  have hne : z₁ ≠ farthestProj S y.val := fun heq ↦ by
     rw [heq, dist_self] at hdist_ge
     linarith
   have h_le_k : ∀ k,
-      ‖(u (φ k)).1 - farthestProj S y.1‖ ≤ ‖(u (φ k)).1 - farthestProj S (u (φ k)).1‖ :=
+      ‖(u (φ k)).val - farthestProj S y.val‖ ≤ ‖(u (φ k)).val - farthestProj S (u (φ k)).val‖ :=
     fun k ↦
-      (farthestProj_spec (nonempty_farthestProjSet_of_isCompact hS_comp hS_ne (u (φ k)).1)).2
-        (farthestProj S y.1) hy_spec.1
-  have hlim_val : Tendsto (fun n ↦ (u n).1) atTop (𝓝 y.1) :=
-    continuous_subtype_val.tendsto y |>.comp hlim
-  have h_lim_lhs : Tendsto (fun k ↦ ‖(u (φ k)).1 - farthestProj S y.1‖) atTop
-      (𝓝 ‖y.1 - farthestProj S y.1‖) :=
+      (farthestProj_spec (nonempty_farthestProjSet_of_isCompact hS_comp hS_ne (u (φ k)).val)).2
+        (farthestProj S y.val) hy_spec.1
+  have hlim_val : Tendsto (fun n ↦ (u n).val) atTop (𝓝 y.val) :=
+    continuous_subtypeVal.tendsto y |>.comp hlim
+  have h_lim_lhs : Tendsto (fun k ↦ ‖(u (φ k)).val - farthestProj S y.val‖) atTop
+      (𝓝 ‖y.val - farthestProj S y.val‖) :=
     ((hlim_val.comp hφ_mono.tendsto_atTop).sub tendsto_const_nhds).norm
-  have h_lim_rhs : Tendsto (fun k ↦ ‖(u (φ k)).1 - farthestProj S (u (φ k)).1‖) atTop
-      (𝓝 ‖y.1 - z₁‖) :=
+  have h_lim_rhs : Tendsto (fun k ↦ ‖(u (φ k)).val - farthestProj S (u (φ k)).val‖) atTop
+      (𝓝 ‖y.val - z₁‖) :=
     ((hlim_val.comp hφ_mono.tendsto_atTop).sub hχ_lim).norm
-  have hnorm_ge : ‖y.1 - farthestProj S y.1‖ ≤ ‖y.1 - z₁‖ :=
+  have hnorm_ge : ‖y.val - farthestProj S y.val‖ ≤ ‖y.val - z₁‖ :=
     le_of_tendsto_of_tendsto' h_lim_lhs h_lim_rhs h_le_k
-  have hz₁_far : z₁ ∈ farthestProjSet S y.1 :=
+  have hz₁_far : z₁ ∈ farthestProjSet S y.val :=
     ⟨hz₁S, fun w hw ↦ (hy_spec.2 w hw).trans hnorm_ge⟩
-  obtain ⟨_, _, huniq⟩ := y.2
-  exact hne ((huniq z₁ hz₁_far).trans (huniq (farthestProj S y.1) hy_spec).symm)
+  obtain ⟨_, _, huniq⟩ := y.property
+  exact hne ((huniq z₁ hz₁_far).trans (huniq (farthestProj S y.val) hy_spec).symm)
 
 end ExtrinsicHilbert
 
@@ -901,8 +907,8 @@ private lemma norm_circleUnitVec : ‖circleUnitVec‖ = 1 := by
 
 private lemma norm_sub_circle_sq (y : EuclideanSpace ℝ (Fin 2))
     (z : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
-    ‖y - z.1‖ ^ 2 = ‖y‖ ^ 2 - 2 * inner ℝ y z.1 + 1 := by
-  have hz1 : ‖z.1‖ = 1 := mem_sphere_zero_iff_norm.mp z.2
+    ‖y - z.val‖ ^ 2 = ‖y‖ ^ 2 - 2 * inner ℝ y z.val + 1 := by
+  have hz1 : ‖z.val‖ = 1 := mem_sphere_zero_iff_norm.mp z.property
   rw [norm_sub_sq_real, hz1, one_pow]
 
 /-- **Active non-vacuity witnesses on the unit circle in `EuclideanSpace ℝ (Fin 2)`**:
@@ -918,11 +924,11 @@ theorem exists_frechetAntimean_circle_witnesses :
       IsProbabilityMeasure Q₂ ∧
       IsAlphaNonfocal (Subtype.val :
         Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → EuclideanSpace ℝ (Fin 2))
-        (∫ x, x.1 ∂Q₁) ∧
+        (∫ x, x.val ∂Q₁) ∧
       frechetAntimeanSet Q₁ = {p₂} ∧
       ¬ IsAlphaNonfocal (Subtype.val :
         Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → EuclideanSpace ℝ (Fin 2))
-        (∫ x, x.1 ∂Q₂) ∧
+        (∫ x, x.val ∂Q₂) ∧
       p₁ ∈ frechetAntimeanSet Q₂ ∧
       p₂ ∈ frechetAntimeanSet Q₂ ∧
       p₁ ≠ p₂ := by
@@ -933,7 +939,7 @@ theorem exists_frechetAntimean_circle_witnesses :
   let p₂ : S1 := ⟨-e₀, by rw [mem_sphere_zero_iff_norm, norm_neg]; exact norm_circleUnitVec⟩
   have hp_ne : p₁ ≠ p₂ := by
     intro h
-    have h0 := congr_arg (fun p : S1 ↦ p.1.ofLp 0) h
+    have h0 := congr_arg (fun p : S1 ↦ p.val.ofLp 0) h
     simp only [p₁, p₂, e₀, circleUnitVec, PiLp.neg_apply, Matrix.cons_val_zero] at h0
     linarith
   have hm_chord : ∀ x y : S1, dist x y = ‖j y - j x‖ := fun x y ↦ by
@@ -956,7 +962,7 @@ theorem exists_frechetAntimean_circle_witnesses :
       measure_univ, smul_eq_mul, mul_one,
       ← ENNReal.ofReal_add (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)]
     norm_num
-  have hj_cont : Continuous j := continuous_subtype_val
+  have hj_cont : Continuous j := continuous_subtypeVal
   have hj_int₁ : Integrable j Q₁ :=
     ((integrable_dirac' hj_cont.stronglyMeasurable (by simp)).smul_measure
       ENNReal.ofReal_ne_top).add_measure
@@ -994,19 +1000,19 @@ theorem exists_frechetAntimean_circle_witnesses :
     rw [EuclideanSpace.inner_eq_star_dotProduct]
     simp only [e₀, circleUnitVec, Fin.sum_univ_two, dotProduct]
     norm_num
-  have hfar₁ : ∀ z : S1, ‖(1 / 2 : ℝ) • e₀ - z.1‖ ≤ ‖(1 / 2 : ℝ) • e₀ - p₂.1‖ := by
+  have hfar₁ : ∀ z : S1, ‖(1 / 2 : ℝ) • e₀ - z.val‖ ≤ ‖(1 / 2 : ℝ) • e₀ - p₂.val‖ := by
     intro z
     refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
     rw [norm_sub_circle_sq _ z, norm_sub_circle_sq _ p₂]
-    have h1 : inner ℝ ((1 / 2 : ℝ) • e₀) z.1 = (1 / 2 : ℝ) * z.1.ofLp 0 := by
+    have h1 : inner ℝ ((1 / 2 : ℝ) • e₀) z.val = (1 / 2 : ℝ) * z.val.ofLp 0 := by
       rw [real_inner_smul_left, h_inner_e₀]
-    have h2 : inner ℝ ((1 / 2 : ℝ) • e₀) p₂.1 = -(1 / 2 : ℝ) := by
+    have h2 : inner ℝ ((1 / 2 : ℝ) • e₀) p₂.val = -(1 / 2 : ℝ) := by
       rw [real_inner_smul_left, h_inner_e₀]
       simp only [p₂, e₀, circleUnitVec, PiLp.neg_apply, Matrix.cons_val_zero]
       norm_num
-    have hz_coord : -(1 : ℝ) ≤ z.1.ofLp 0 := by
-      have ha : |z.1.ofLp 0| ≤ ‖z.1‖ := PiLp.norm_apply_le z.1 0
-      have hz1 : ‖z.1‖ = 1 := mem_sphere_zero_iff_norm.mp z.2
+    have hz_coord : -(1 : ℝ) ≤ z.val.ofLp 0 := by
+      have ha : |z.val.ofLp 0| ≤ ‖z.val‖ := PiLp.norm_apply_le z.val 0
+      have hz1 : ‖z.val‖ = 1 := mem_sphere_zero_iff_norm.mp z.property
       rw [hz1, abs_le] at ha
       exact ha.1
     linarith
@@ -1016,28 +1022,28 @@ theorem exists_frechetAntimean_circle_witnesses :
     simp only [Set.mem_preimage, mem_farthestProjSet_iff, Set.mem_range, forall_exists_index,
       forall_apply_eq_imp_iff, Set.mem_singleton_iff]
     refine ⟨fun ⟨_, hle⟩ ↦ ?_, fun heq ↦ ?_⟩
-    · have heq_norm : ‖(1 / 2 : ℝ) • e₀ - z.1‖ = ‖(1 / 2 : ℝ) • e₀ - p₂.1‖ :=
+    · have heq_norm : ‖(1 / 2 : ℝ) • e₀ - z.val‖ = ‖(1 / 2 : ℝ) • e₀ - p₂.val‖ :=
         le_antisymm (hfar₁ z) (hle p₂)
-      have heq_sq : ‖(1 / 2 : ℝ) • e₀ - z.1‖ ^ 2 = ‖(1 / 2 : ℝ) • e₀ - p₂.1‖ ^ 2 := by
+      have heq_sq : ‖(1 / 2 : ℝ) • e₀ - z.val‖ ^ 2 = ‖(1 / 2 : ℝ) • e₀ - p₂.val‖ ^ 2 := by
         rw [heq_norm]
       rw [norm_sub_circle_sq _ z, norm_sub_circle_sq _ p₂] at heq_sq
-      have h1 : inner ℝ ((1 / 2 : ℝ) • e₀) z.1 = (1 / 2 : ℝ) * z.1.ofLp 0 := by
+      have h1 : inner ℝ ((1 / 2 : ℝ) • e₀) z.val = (1 / 2 : ℝ) * z.val.ofLp 0 := by
         rw [real_inner_smul_left, h_inner_e₀]
-      have h2 : inner ℝ ((1 / 2 : ℝ) • e₀) p₂.1 = -(1 / 2 : ℝ) := by
+      have h2 : inner ℝ ((1 / 2 : ℝ) • e₀) p₂.val = -(1 / 2 : ℝ) := by
         rw [real_inner_smul_left, h_inner_e₀]
         simp only [p₂, e₀, circleUnitVec, PiLp.neg_apply, Matrix.cons_val_zero]
         norm_num
-      have hz0 : z.1.ofLp 0 = -1 := by linarith
-      have hdiff_norm : ‖z.1 - p₂.1‖ ^ 2 = 0 := by
+      have hz0 : z.val.ofLp 0 = -1 := by linarith
+      have hdiff_norm : ‖z.val - p₂.val‖ ^ 2 = 0 := by
         rw [norm_sub_sq_real]
-        have hz1 : ‖z.1‖ = 1 := mem_sphere_zero_iff_norm.mp z.2
-        have hp2_1 : ‖p₂.1‖ = 1 := mem_sphere_zero_iff_norm.mp p₂.2
-        have hzp2 : inner ℝ z.1 p₂.1 = -z.1.ofLp 0 := by
+        have hz1 : ‖z.val‖ = 1 := mem_sphere_zero_iff_norm.mp z.property
+        have hp2_1 : ‖p₂.val‖ = 1 := mem_sphere_zero_iff_norm.mp p₂.property
+        have hzp2 : inner ℝ z.val p₂.val = -z.val.ofLp 0 := by
           rw [real_inner_comm]
           simp only [p₂, inner_neg_left, h_inner_e₀]
         rw [hz1, hp2_1, hzp2, hz0]
         ring
-      have hdiff_zero : z.1 = p₂.1 :=
+      have hdiff_zero : z.val = p₂.val :=
         sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hdiff_norm))
       exact Subtype.ext hdiff_zero
     · subst heq
@@ -1052,7 +1058,7 @@ theorem exists_frechetAntimean_circle_witnesses :
     simp only [Set.mem_preimage, mem_farthestProjSet_iff, Set.mem_range, forall_exists_index,
       forall_apply_eq_imp_iff, zero_sub, norm_neg, Set.mem_univ, iff_true]
     refine ⟨⟨z, rfl⟩, fun w ↦ ?_⟩
-    rw [mem_sphere_zero_iff_norm.mp w.2, mem_sphere_zero_iff_norm.mp z.2]
+    rw [mem_sphere_zero_iff_norm.mp w.property, mem_sphere_zero_iff_norm.mp z.property]
   have hnot_nonfocal₂ : ¬ IsAlphaNonfocal j (∫ x, j x ∂Q₂) := by
     rw [isAlphaNonfocal_mean_iff_unique_frechetAntimean Subtype.val_injective hm_chord
       hj_int₂ hj_sq₂, hset₂]

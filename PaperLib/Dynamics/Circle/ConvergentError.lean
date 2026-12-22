@@ -50,6 +50,11 @@ fractional-part helpers.
   `PaperLib.Dynamics.convDen_lt_add_of_two_le`,
   `PaperLib.Dynamics.convDen_add_mul_strictMono`, `PaperLib.Dynamics.fract_intCast_mul_ne_of_ne`:
   denominator growth estimates and irrational fractional-part helpers.
+
+## References
+
+* J. Beck, W. W. L. Chen, *Generalization of a density theorem of Khinchin and diophantine
+  approximation*, arXiv:2104.09089 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

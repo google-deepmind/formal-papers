@@ -66,6 +66,11 @@ Integral second-order Taylor calculus for $C^2$ functions on real normed spaces 
   `Optimization.exists_not_fderiv_sub_fderiv_eq_integral_of_abs`,
   `Optimization.exists_not_dotProduct_mulVec_self_sq_le_without_isSymm`,
   `Optimization.exists_not_dotProduct_mulVec_self_sq_le_without_nonneg`.
+
+## References
+
+* Yaguang Yang, *An arc-search BFGS algorithm for unconstrained nonlinear optimization
+  problems*, arXiv:2606.01506 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

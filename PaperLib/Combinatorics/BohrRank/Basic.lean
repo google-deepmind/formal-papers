@@ -57,6 +57,11 @@ topological (including discrete and compact) additive abelian groups.
   `TopologicalAddGroup.not_isBohrSet_empty`,
   `TopologicalAddGroup.not_containsBohrSet_singleton_one_int`:
   concrete positive and negative witnesses.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,7 +118,7 @@ theorem isOpen_bohrSet (Λ : Finset (PontryaginDual (Multiplicative G))) (η : �
   rw [heq]
   refine Λ.finite_toSet.isOpen_biInter fun γ _ ↦ ?_
   exact isOpen_lt
-    ((continuous_subtype_val.comp (γ.continuous.comp continuous_ofAdd)).sub continuous_const).norm
+    ((continuous_subtypeVal.comp (γ.continuous.comp continuous_ofAdd)).sub continuous_const).norm
     continuous_const
 
 /-- Bohr sets are monotonic in the radius `η`. -/
@@ -356,18 +361,18 @@ theorem isBohrSetOfRank_iff_exists_fin {k : ℕ} {η : ℝ} {B : Set G} :
   · rintro ⟨hη, Λ, hcard, rfl⟩
     let e := Λ.equivFin
     let γ : Fin k → PontryaginDual (Multiplicative G) := fun i ↦
-      if hi : i.1 < Λ.card then (e.symm ⟨i.1, hi⟩).1 else 1
+      if hi : i.val < Λ.card then (e.symm ⟨i.val, hi⟩).val else 1
     refine ⟨hη, γ, ?_⟩
     ext x
     simp only [mem_bohrSet, Set.mem_ofPred]
     constructor
     · intro hx i
-      by_cases hi : i.1 < Λ.card
-      · simpa [γ, hi] using hx (e.symm ⟨i.1, hi⟩).1 (e.symm ⟨i.1, hi⟩).2
+      by_cases hi : i.val < Λ.card
+      · simpa [γ, hi] using hx (e.symm ⟨i.val, hi⟩).val (e.symm ⟨i.val, hi⟩).property
       · simpa [γ, hi] using hη
     · intro hx χ hχ
-      let j : Fin k := ⟨(e ⟨χ, hχ⟩).1, (e ⟨χ, hχ⟩).2.trans_le hcard⟩
-      have hj : j.1 < Λ.card := (e ⟨χ, hχ⟩).2
+      let j : Fin k := ⟨(e ⟨χ, hχ⟩).val, (e ⟨χ, hχ⟩).isLt.trans_le hcard⟩
+      have hj : j.val < Λ.card := (e ⟨χ, hχ⟩).isLt
       have hγj : γ j = χ := by
         simp only [γ, hj, ↓reduceDIte, j]
         exact congrArg Subtype.val (e.symm_apply_apply ⟨χ, hχ⟩)
@@ -497,11 +502,11 @@ theorem exists_finset_translates_cover_bohrSet
     rw [abs_mul, abs_of_pos hN_pos] at hdiff
     exact ((lt_div_iff₀ hN_pos).mpr hdiff).trans hinv_lt
   let cell : G → (Λ → Fin (2 * N + 1) × Fin (2 * N + 1)) := fun x γ ↦
-    (quantize (γ.1 (Multiplicative.ofAdd x) : ℂ).re,
-     quantize (γ.1 (Multiplicative.ofAdd x) : ℂ).im)
+    (quantize (γ.val (Multiplicative.ofAdd x) : ℂ).re,
+     quantize (γ.val (Multiplicative.ofAdd x) : ℂ).im)
   let usedCells : Finset (Λ → Fin (2 * N + 1) × Fin (2 * N + 1)) :=
     Finset.univ.filter fun c ↦ ∃ x : G, cell x = c
-  choose rep hrep using fun c : usedCells ↦ (Finset.mem_filter.mp c.2).2
+  choose rep hrep using fun c : usedCells ↦ (Finset.mem_filter.mp c.property).2
   let F : Finset G := Finset.univ.image rep
   refine ⟨F, ?_, ?_⟩
   · have hcard1 : F.card ≤ usedCells.card :=

@@ -48,6 +48,12 @@ one-dimensional discrete variation bounds.
   `Combinatorics.Grid.rpow_tsum_abs_rpow_twelve_fifths_le`: $\ell^2$–$\ell^6$ Hölder
   interpolation and discrete Gagliardo–Nirenberg inequalities at exponents $8/3$, $10/3$, and
   $12/5$.
+
+## References
+
+* Yong Liu, Jun Wang, Kun Wang, Wen Yang, *Existence and nonexistence of minimizer for
+  Thomas-Fermi-Dirac-Von Weizs\"{a}cker model on lattice graph*, arXiv:2304.12850 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section

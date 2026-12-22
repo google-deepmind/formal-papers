@@ -69,6 +69,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - H. W. Block, T. H. Savits, and H. Singh, *The Reversed Hazard Rate Function*, Probability in the
   Engineering and Informational Sciences **12** (1998), no. 1, 69–90,
   `doi:10.1017/s0269964800005064`.
+* Idir Arab, Milto Hadjikyriakou, Paulo Eduardo Oliveira, *Stochastic orders and shape
+  properties for a new distorted proportional odds model*, arXiv:2411.03828 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

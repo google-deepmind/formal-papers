@@ -822,7 +822,7 @@ private theorem laplacian_norm_pow_four_fin2 :
     rw [hd1]
     funext t
     simp
-  rw [hfun, hρ.laplacian_comp_norm_sq, hd2, hd1]
+  rw [hfun, hρ.contDiffAt.laplacian_comp_norm_sq, hd2, hd1]
   norm_num
   ring
 

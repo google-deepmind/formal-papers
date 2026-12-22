@@ -9,13 +9,16 @@ public import PaperLib.Analysis.EllipticBoundarySystems.DomainRegularity
 public import PaperLib.Analysis.EllipticBoundarySystems.BoundaryTrace
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 public import TauCeti.Analysis.Sobolev.Trace.Epigraph.Basic
+import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
+import Mathlib.Analysis.Calculus.FDeriv.Affine
 import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
 import TauCeti.Analysis.Sobolev.Trace.Continuous
-import TauCeti.Analysis.Sobolev.Trace.Multiplication
 import TauCeti.Analysis.Sobolev.Wkp.Extension
+import TauCeti.Analysis.Sobolev.Wkp.Extension.Estimate
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -55,21 +58,13 @@ variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- Every affine isometry equivalence is `C^∞`. -/
-theorem contDiff_affineIsometryEquiv (g : G ≃ᵃⁱ[ℝ] F) : ContDiff ℝ ∞ (⇑g) := by
-  let L : G →L[ℝ] F := g.linearIsometryEquiv.toLinearIsometry.toContinuousLinearMap
-  have hgv : ⇑g = fun y => L y + g 0 := funext fun y => by
-    simpa [L] using g.map_vadd 0 y
-  rw [hgv]
-  exact L.contDiff.add contDiff_const
+theorem contDiff_affineIsometryEquiv (g : G ≃ᵃⁱ[ℝ] F) : ContDiff ℝ ∞ (⇑g) :=
+  g.toAffineIsometry.toContinuousAffineMap.contDiff
 
 /-- The Fréchet derivative of an affine isometry equivalence is its linear part. -/
 theorem hasFDerivAt_affineIsometryEquiv (g : G ≃ᵃⁱ[ℝ] F) (x : G) :
-    HasFDerivAt (⇑g) g.linearIsometryEquiv.toLinearIsometry.toContinuousLinearMap x := by
-  let L : G →L[ℝ] F := g.linearIsometryEquiv.toLinearIsometry.toContinuousLinearMap
-  have hgv : ⇑g = fun y => L y + g 0 := funext fun y => by
-    simpa [L] using g.map_vadd 0 y
-  rw [hgv]
-  exact L.hasFDerivAt.add_const _
+    HasFDerivAt (⇑g) g.linearIsometryEquiv.toLinearIsometry.toContinuousLinearMap x :=
+  g.toAffineIsometry.toContinuousAffineMap.hasFDerivAt
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The surface Jacobian `√(1 + ‖a x.snd‖²)` inherits `IsBoundedContDiff m` from `a`. -/
@@ -406,21 +401,6 @@ theorem wkpCompAffineIsometryEquivL_restrictL {U U' : Opens F} {V V' : Opens F'}
     hmp.quasiMeasurePreserving.ae (Wkp.value_restrictL_ae hV k u)] with x h1 h2 h3 h4
   rw [h1, h2, h3, h4]
 
-private theorem norm_lp_le_of_ae_eq_indicator {Ω V : Opens F}
-    {E' : Type*} [NormedAddCommGroup E']
-    {u : Lp E' 2 (volume.restrict (Ω : Set F))}
-    {w : Lp E' 2 (volume.restrict (V : Set F))}
-    (hw : (w : F → E') =ᵐ[volume.restrict (V : Set F)] (Ω : Set F).indicator u) :
-    ‖w‖ ≤ ‖u‖ := by
-  rw [Lp.norm_def, Lp.norm_def]
-  apply ENNReal.toReal_mono (Lp.eLpNorm_ne_top u)
-  rw [eLpNorm_congr_ae hw]
-  calc eLpNorm ((Ω : Set F).indicator u) 2 (volume.restrict (V : Set F))
-      ≤ eLpNorm ((Ω : Set F).indicator u) 2 volume :=
-        eLpNorm_mono_measure _ Measure.restrict_le_self
-    _ = eLpNorm (u : F → E') 2 (volume.restrict (Ω : Set F)) :=
-        eLpNorm_indicator_eq_eLpNorm_restrict Ω.isOpen.measurableSet.nullMeasurableSet
-
 /-- Norm-nonincreasing extension by zero across an artificial boundary on `W^{k,2}`. -/
 theorem exists_wkp_extendByZero_of_isClosed_norm_le {Ω V : Opens F} {K : Set F}
     (hK : IsClosed K) (hKV : (V : Set F) ∩ K ⊆ Ω) :
@@ -428,33 +408,9 @@ theorem exists_wkp_extendByZero_of_isClosed_norm_le {Ω V : Opens F} {K : Set F}
       (∀ᵐ x ∂volume.restrict (Ω : Set F), x ∉ K → Wkp.value k u x = 0) →
       ∃ w : Wkp volume V 2 k,
         Wkp.value k w =ᵐ[volume.restrict (V : Set F)]
-          (Ω : Set F).indicator (Wkp.value k u) ∧ ‖w‖ ≤ ‖u‖ := by
-  intro k
-  induction k with
-  | zero =>
-    intro u hu
-    obtain ⟨w, hw⟩ := Wkp.exists_value_ae_eq_indicator_of_isClosed hK hKV 0 u hu
-    refine ⟨w, hw, ?_⟩
-    rw [Wkp.value_zero, Wkp.value_zero] at hw
-    exact norm_lp_le_of_ae_eq_indicator hw
-  | succ k ih =>
-    intro u hu
-    obtain ⟨w, hw⟩ := Wkp.exists_value_ae_eq_indicator_of_isClosed hK hKV (k + 1) u hu
-    have hu_lo : ∀ᵐ x ∂volume.restrict (Ω : Set F),
-        x ∉ K → Wkp.value k (Wkp.lowerOrder k u) x = 0 := by
-      simpa only [← Wkp.value_succ] using hu
-    obtain ⟨w_lo, hw_lo, hnorm_lo⟩ := ih (Wkp.lowerOrder k u) hu_lo
-    have hlo_eq : Wkp.lowerOrder k w = w_lo := by
-      refine Wkp.ext k (Lp.ext ?_)
-      rw [← Wkp.value_succ]
-      exact hw.trans (by simpa only [Wkp.value_succ] using hw_lo.symm)
-    have hgrad_ae := Wkp.iteratedGradient_ae_eq_indicator_of_isClosed hK hKV k hu hw
-    have hnorm_grad : ‖Wkp.iteratedGradient k w‖ ≤ ‖Wkp.iteratedGradient k u‖ :=
-      norm_lp_le_of_ae_eq_indicator hgrad_ae
-    refine ⟨w, hw, le_of_sq_le_sq ?_ (norm_nonneg u)⟩
-    rw [Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq k w,
-      Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq k u, hlo_eq]
-    gcongr
+          (Ω : Set F).indicator (Wkp.value k u) ∧ ‖w‖ ≤ ‖u‖ := fun k u hu => by
+  obtain ⟨w, hw⟩ := Wkp.exists_value_ae_eq_indicator_of_isClosed hK hKV k u hu
+  exact ⟨w, hw, Wkp.norm_le_of_value_ae_eq_indicator_of_isClosed hK hKV k hu hw⟩
 
 end AffineIsometryWkp
 
@@ -662,137 +618,34 @@ section GraphFlatteningChangeOfVars
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-omit [FiniteDimensional ℝ E] in
-private theorem norm_iteratedFDeriv_graphFlattening_le {m : ℕ} {ψ : E → ℝ} {L : ℝ}
-    (hL : 0 ≤ L) (hcd : ContDiff ℝ (m : WithTop ℕ∞) ψ)
-    (hbd : ∀ i, 1 ≤ i → i ≤ m → ∀ y : E, ‖iteratedFDeriv ℝ i ψ y‖ ≤ L)
-    {i : ℕ} (hi1 : 1 ≤ i) (him : i ≤ m) (x : WithLp 2 (ℝ × E)) :
-    ‖iteratedFDeriv ℝ i (graphFlattening ψ hcd.continuous) x‖ ≤ 1 + L := by
-  rcases Nat.eq_or_lt_of_le hi1 with rfl | hi2
-  · have hdm : DifferentiableAt ℝ ψ x.snd :=
-      (hcd.differentiable (by exact_mod_cast (by omega : m ≠ 0))).differentiableAt
-    rw [norm_iteratedFDeriv_one, fderiv_graphFlattening hcd.continuous hdm]
-    refine (norm_graphFlatteningL_le _).trans ?_
-    rw [← norm_iteratedFDeriv_one]
-    linarith [hbd 1 le_rfl him x.snd]
-  · obtain ⟨j, rfl⟩ : ∃ j, i = j + 2 := ⟨i - 2, by omega⟩
-    let inlL : ℝ →L[ℝ] WithLp 2 (ℝ × E) :=
-      (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm.toContinuousLinearMap.comp
-        (ContinuousLinearMap.inl ℝ ℝ E)
-    have hinl_norm : ‖inlL‖ ≤ 1 :=
-      ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun r => by
-        simp [inlL, WithLp.norm_toLp_fst]
-    let sndL : WithLp 2 (ℝ × E) →L[ℝ] E := WithLp.sndL 2 ℝ ℝ E
-    have hsnd_norm : ‖sndL‖ ≤ 1 :=
-      ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z => by
-        simpa [sndL] using WithLp.norm_snd_le (x := z)
-    have hΦ_eq : (⇑(graphFlattening ψ hcd.continuous)) =
-        (ContinuousLinearMap.id ℝ (WithLp 2 (ℝ × E)) :
-            WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)) +
-          (inlL ∘ ((-ψ) ∘ sndL)) := by
-      funext z
-      apply WithLp.ofLp_injective 2
-      ext <;> simp [inlL, sndL, sub_eq_add_neg]
-    have hneg_cd : ContDiff ℝ (m : WithTop ℕ∞) ((-ψ) ∘ sndL) := hcd.neg.comp sndL.contDiff
-    have hadd := iteratedFDeriv_add_apply (i := j + 2) (x := x)
-      ((ContinuousLinearMap.id ℝ (WithLp 2 (ℝ × E))).contDiff (n := (j + 2 : ℕ))).contDiffAt
-      ((inlL.contDiff.comp hneg_cd).of_le (by exact_mod_cast him)).contDiffAt
-    rw [hΦ_eq, hadd, (ContinuousLinearMap.id ℝ (WithLp 2 (ℝ × E))).iteratedFDeriv_add_two,
-      zero_add, inlL.iteratedFDeriv_comp_left hneg_cd.contDiffAt (by exact_mod_cast him)]
-    have hstep1 : ‖inlL.compContinuousMultilinearMap
-          (iteratedFDeriv ℝ (j + 2) ((-ψ) ∘ sndL) x)‖ ≤
-        ‖inlL‖ * ‖iteratedFDeriv ℝ (j + 2) ((-ψ) ∘ sndL) x‖ :=
-      inlL.norm_compContinuousMultilinearMap_le _
-    have hstep2 : ‖iteratedFDeriv ℝ (j + 2) ((-ψ) ∘ sndL) x‖ ≤
-        ‖iteratedFDeriv ℝ (j + 2) (-ψ) (sndL x)‖ * ‖sndL‖ ^ (j + 2) :=
-      sndL.norm_iteratedFDeriv_comp_right_le hcd.neg x (by exact_mod_cast him)
-    have hpow : ‖sndL‖ ^ (j + 2) ≤ 1 := pow_le_one₀ (norm_nonneg _) hsnd_norm
-    have hneg_norm : ‖iteratedFDeriv ℝ (j + 2) (-ψ) (sndL x)‖ ≤ L := by
-      have hneg_eq : iteratedFDeriv ℝ (j + 2) (-ψ) (sndL x) =
-          -iteratedFDeriv ℝ (j + 2) ψ (sndL x) := iteratedFDeriv_neg_apply
-      rw [hneg_eq, norm_neg]
-      exact hbd (j + 2) (by omega) him x.snd
-    calc ‖inlL.compContinuousMultilinearMap (iteratedFDeriv ℝ (j + 2) ((-ψ) ∘ sndL) x)‖
-        ≤ ‖inlL‖ * ‖iteratedFDeriv ℝ (j + 2) ((-ψ) ∘ sndL) x‖ := hstep1
-      _ ≤ 1 * (‖iteratedFDeriv ℝ (j + 2) (-ψ) (sndL x)‖ * ‖sndL‖ ^ (j + 2)) :=
-          mul_le_mul hinl_norm hstep2 (norm_nonneg _) zero_le_one
-      _ ≤ 1 * (L * 1) := by
-          gcongr
-      _ = L := by ring
-      _ ≤ 1 + L := by linarith
-
 theorem isChangeOfVariables_graphFlattening {m : ℕ} (hm : 1 ≤ m) {ψ : E → ℝ} {L : ℝ}
-    (hL : 0 ≤ L) (hcd : ContDiff ℝ (m : WithTop ℕ∞) ψ)
+    (_hL : 0 ≤ L) (hcd : ContDiff ℝ (m : WithTop ℕ∞) ψ)
     (hbd : ∀ i, 1 ≤ i → i ≤ m → ∀ y : E, ‖iteratedFDeriv ℝ i ψ y‖ ≤ L) :
     Wkp.IsChangeOfVariables m (normalEpigraph ⟨ψ, hcd.continuous⟩)
-      (normalHalfSpace (E := E) 0) (graphFlattening ψ hcd.continuous) (1 + L) 1 where
-  contDiffOn := (contDiff_graphFlattening hcd).contDiffOn
-  differentiableOn :=
-    ((contDiff_graphFlattening hcd).differentiable
-      (by exact_mod_cast (by omega : m ≠ 0))).differentiableOn
-  injOn := (graphFlattening ψ hcd.continuous).injective.injOn
-  mapsTo x hx := by
-    rw [SetLike.mem_coe, mem_normalHalfSpace]
-    rw [SetLike.mem_coe, mem_normalEpigraph] at hx
-    simp only [graphFlattening_apply, WithLp.toLp_fst, sub_pos]
-    exact hx
-  norm_iteratedFDeriv_le i hi1 him x _ :=
-    norm_iteratedFDeriv_graphFlattening_le hL hcd hbd hi1 him x
-  pos := one_pos
-  le_abs_det x _ := by
-    have hd : DifferentiableAt ℝ ψ x.snd :=
-      (hcd.differentiable (by exact_mod_cast (by omega : m ≠ 0))).differentiableAt
-    rw [fderiv_graphFlattening hcd.continuous hd]
-    change (1 : ℝ) ≤
-      |LinearMap.det (graphFlatteningL (fderiv ℝ ψ x.snd)).toLinearEquiv.toLinearMap|
-    rw [det_graphFlatteningL, abs_one]
+      (normalHalfSpace (E := E) 0) (graphFlattening ψ hcd.continuous) (1 + L) 1 := by
+  refine Wkp.isChangeOfVariables_graphFlattening hm hcd ?_ fun i hi1 him x _ => hbd i hi1 him x.snd
+  intro x hx
+  rw [SetLike.mem_coe, mem_normalHalfSpace]
+  rw [SetLike.mem_coe, mem_normalEpigraph] at hx
+  simp only [graphFlattening_apply, WithLp.toLp_fst, sub_pos]
+  exact hx
 
 theorem isChangeOfVariables_graphFlattening_symm {m : ℕ} (hm : 1 ≤ m) {ψ : E → ℝ} {L : ℝ}
-    (hL : 0 ≤ L) (hcd : ContDiff ℝ (m : WithTop ℕ∞) ψ)
+    (_hL : 0 ≤ L) (hcd : ContDiff ℝ (m : WithTop ℕ∞) ψ)
     (hbd : ∀ i, 1 ≤ i → i ≤ m → ∀ y : E, ‖iteratedFDeriv ℝ i ψ y‖ ≤ L) :
     Wkp.IsChangeOfVariables m (normalHalfSpace (E := E) 0)
       (normalEpigraph ⟨ψ, hcd.continuous⟩)
       (graphFlattening ψ hcd.continuous).symm (1 + L) 1 := by
-  have hbd_neg :
-      ∀ i, 1 ≤ i → i ≤ m → ∀ y : E, ‖iteratedFDeriv ℝ i (-ψ) y‖ ≤ L :=
-    fun i hi1 him y => by
-      have hneg : iteratedFDeriv ℝ i (-ψ) y = -iteratedFDeriv ℝ i ψ y :=
-        iteratedFDeriv_neg_apply
-      rw [hneg, norm_neg]
-      exact hbd i hi1 him y
-  have hcd_neg : ContDiff ℝ (m : WithTop ℕ∞) (-ψ) := hcd.neg
-  have hsymm_eq : ⇑(graphFlattening ψ hcd.continuous).symm =
-      ⇑(graphFlattening (-ψ) hcd_neg.continuous) := by
-    funext x
-    simp [graphFlattening_symm]
-  refine
-    { contDiffOn := by
-        rw [hsymm_eq]; exact (contDiff_graphFlattening hcd_neg).contDiffOn
-      differentiableOn := by
-        rw [hsymm_eq]
-        exact ((contDiff_graphFlattening hcd_neg).differentiable
-          (by exact_mod_cast (by omega : m ≠ 0))).differentiableOn
-      injOn := (graphFlattening ψ hcd.continuous).symm.injective.injOn
-      mapsTo := fun x hx => by
-        rw [SetLike.mem_coe, mem_normalEpigraph]
-        rw [SetLike.mem_coe, mem_normalHalfSpace] at hx
-        rw [graphFlattening_symm_apply]
-        simp only [ContinuousMap.coe_mk]
-        change ψ x.snd < x.fst + ψ x.snd
-        have hx' : 0 < x.fst := hx
-        linarith
-      norm_iteratedFDeriv_le := fun i hi1 him x _ => by
-        rw [hsymm_eq]
-        exact norm_iteratedFDeriv_graphFlattening_le hL hcd_neg hbd_neg hi1 him x
-      pos := one_pos
-      le_abs_det := fun x _ => by
-        rw [hsymm_eq]
-        have hd : DifferentiableAt ℝ (-ψ) x.snd :=
-          (hcd_neg.differentiable (by exact_mod_cast (by omega : m ≠ 0))).differentiableAt
-        rw [fderiv_graphFlattening hcd_neg.continuous hd]
-        change (1 : ℝ) ≤
-          |LinearMap.det (graphFlatteningL (fderiv ℝ (-ψ) x.snd)).toLinearEquiv.toLinearMap|
-        rw [det_graphFlatteningL, abs_one] }
+  refine Wkp.isChangeOfVariables_graphFlattening_symm hm hcd ?_
+    fun i hi1 him x _ => hbd i hi1 him x.snd
+  intro x hx
+  rw [SetLike.mem_coe, mem_normalEpigraph]
+  rw [SetLike.mem_coe, mem_normalHalfSpace] at hx
+  rw [graphFlattening_symm_apply]
+  simp only [ContinuousMap.coe_mk]
+  change ψ x.snd < x.fst + ψ x.snd
+  have hx' : 0 < x.fst := hx
+  linarith
 
 theorem adjoint_fderiv_graphFlattening_eq_shearGrad {ψ : E → ℝ} (hcont : Continuous ψ)
     {x : WithLp 2 (ℝ × E)} (hd : DifferentiableAt ℝ ψ x.snd) (g : WithLp 2 (ℝ × E)) :
@@ -1032,7 +885,7 @@ theorem inner_sobolevGradL_eq_rot {Ω : Opens (EuclideanSpace ℝ (Fin d))}
   have hlin : ∀ (w : SobolevH1Vec Ω) (α : Option (Fin (d - 1))),
       W1p.gradient (rotCompL g α w) =
         ∑ i : Fin d, chartFrame g α i • W1p.gradient (w i) := fun w α => by
-    simp only [rotCompL_apply, ← W1p.gradientL_apply, map_sum, map_smul]
+    simp only [rotCompL_apply, map_sum, map_smul]
   rw [h1, ← Fintype.sum_option (fun α : Option (Fin (d - 1)) =>
     ⟪W1p.gradient (rotCompL g α u), W1p.gradient (rotCompL g α v)⟫_ℝ)]
   simp_rw [hlin, sum_inner, inner_sum, inner_smul_left, inner_smul_right, RCLike.conj_to_real]
@@ -1073,7 +926,7 @@ theorem sobolevDivL_eq_rot_ae {Ω : Opens (EuclideanSpace ℝ (Fin d))}
         fun x => ∑ i : Fin d, (chartFrame g α i) • W1p.gradient (u i) x := fun α => by
     have hlin : W1p.gradient (rotCompL g α u) =
         ∑ i : Fin d, (chartFrame g α i) • W1p.gradient (u i) := by
-      simp only [rotCompL_apply, ← W1p.gradientL_apply, map_sum, map_smul]
+      simp only [rotCompL_apply, map_sum, map_smul]
     rw [hlin]
     filter_upwards [Lp.coeFn_finsetSum Finset.univ
         (fun i : Fin d => (chartFrame g α i) • W1p.gradient (u i)),

@@ -43,6 +43,11 @@ reductions to `Ficnn`.
   `exists_picnnAdditive_not_isNonnegWeights_fin2`, `exists_picnnAdditive_isSkipFree_and_not_fin2`,
   `exists_picnnAdditive_isNonnegFirstSkip_and_not_fin2`,
   `exists_picnn_convex_in_x_not_convex_in_y_fin2`, `exists_picnnGated_neg_gate_not_convex_fin2`.
+
+## References
+
+* Amirhossein Taghvaei, Bamdad Hosseini, *An Optimal Transport Formulation of Bayes' Law for
+  Nonlinear Filtering Algorithms*, arXiv:2203.11869 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -23,12 +23,19 @@ directly as a file. Allows `local macro`.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+import multiprocessing
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import threading
 
 DEFAULT_MAX_AUTO_FILES = 200
+DEFAULT_MAX_WORKERS = 32
+MAX_WORKERS_CAP = 128
+PARALLEL_MIN_FILES = 64
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -110,6 +117,10 @@ _LOGICAL_SHADOW_NOTATION_RE = re.compile(
     r'(?:True|False|Eq|Ne|Not|And|Or|Iff|Exists|Prop|Type|Sort|=|≠|¬|∧|∨|↔|∀|∃)\s*"'
 )
 _MODULE_HEADER_RE = re.compile(r"^\s*module\b")
+_PAPERLIB_CSLIB_IMPORT_RE = re.compile(
+    r"^\s*(?:public\s+)?(?:private\s+)?(?:meta\s+)?import\s+(?:all\s+)?(?:Cslib|CslibTests|CslibFrontier|CslibFrontierResults|CslibFrontierTests)(?:\.|\s|$)",
+    re.MULTILINE,
+)
 _DIRECT_COMPILER_IMPORT_RE = re.compile(
     r"^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?(?:Lean|Lake|Mathlib\.Lean)(?:\.|\s|$)",
     re.MULTILINE,
@@ -177,12 +188,27 @@ def _find_matching_bracket(source: str, start: int) -> int:
   return n
 
 
+def _private_import_all_statements(source: str) -> frozenset[str]:
+  """Return whitespace-normalized private `import all` lines in `source` (excluding comments/strings)."""
+  if "import" not in source or "all" not in source:
+    return frozenset()
+  b = strip_comments_and_strings(source)
+  stmts: set[str] = set()
+  for m in _IMPORT_ALL_RE.finditer(b):
+    nl = b.find("\n", m.start())
+    line = b[m.start() : (len(b) if nl < 0 else nl)]
+    if not _PUBLIC_IMPORT_ALL_RE.match(line):
+      stmts.add(" ".join(line.split()))
+  return frozenset(stmts)
+
+
 def forbidden_tokens(
     source: str,
     *,
     check_headers: bool = False,
     in_papers: bool = False,
     forbid_import_all: bool = True,
+    allowed_private_import_all: frozenset[str] = frozenset(),
 ) -> dict[int, set[str]]:
   positions: list[tuple[int, str]] = []
   blank: str | None = None
@@ -251,8 +277,17 @@ def forbidden_tokens(
   if any(k in source for k in _SOUNDNESS_KEYWORDS):
     positions.extend((m.start(), m.group(0)) for m in _SOUNDNESS_BYPASS_RE.finditer(_blank()))
   if "import" in source and "all" in source:
-    imp_re = _IMPORT_ALL_RE if (forbid_import_all or in_papers) else _PUBLIC_IMPORT_ALL_RE
-    positions.extend((m.start(), "import_all") for m in imp_re.finditer(_blank()))
+    b = _blank()
+    if forbid_import_all or in_papers:
+      for m in _IMPORT_ALL_RE.finditer(b):
+        if not in_papers and allowed_private_import_all:
+          nl = b.find("\n", m.start())
+          line = b[m.start() : (len(b) if nl < 0 else nl)]
+          if not _PUBLIC_IMPORT_ALL_RE.match(line) and " ".join(line.split()) in allowed_private_import_all:
+            continue
+        positions.append((m.start(), "import_all"))
+    else:
+      positions.extend((m.start(), "import_all") for m in _PUBLIC_IMPORT_ALL_RE.finditer(b))
   if any(k in source for k in ("notation", "infix", "prefix", "postfix")):
     positions.extend(
         (m.start(), f"{m.group(0).split()[0]}_logical_shadow")
@@ -263,6 +298,8 @@ def forbidden_tokens(
     if not _MODULE_HEADER_RE.match(b):
       positions.append((0, "missing_module_header"))
     positions.extend((m.start(), "direct_compiler_import") for m in _DIRECT_COMPILER_IMPORT_RE.finditer(b))
+    if not in_papers:
+      positions.extend((m.start(), "cslib_import_in_paperlib") for m in _PAPERLIB_CSLIB_IMPORT_RE.finditer(b))
   if in_papers and "megatheorem" in source:
     positions.extend((m.start(), "megatheorem_in_papers") for m in _PAPERS_MEGATHEOREM_RE.finditer(_blank()))
   if in_papers and check_headers:
@@ -362,6 +399,17 @@ def discover_changed_lean_paths(
   return [repo_root / r for r in ordered]
 
 
+def _baseline_private_import_all(repo_root: Path, path: Path, base_sha: str) -> frozenset[str]:
+  try:
+    rel = path.resolve().relative_to(repo_root).as_posix()
+  except ValueError:
+    return frozenset()
+  res = _git_run(repo_root, ["show", f"{base_sha}:{rel}"])
+  if res.returncode != 0:
+    return frozenset()
+  return _private_import_all_statements(res.stdout)
+
+
 def _collect_non_git_auto_paths(repo_root: Path) -> list[Path]:
   out: list[Path] = []
   for sub in ("PaperLib", "Papers"):
@@ -376,15 +424,127 @@ def _collect_non_git_auto_paths(repo_root: Path) -> list[Path]:
   return out
 
 
+def _effective_cpu_count() -> int:
+  if hasattr(os, "process_cpu_count"):
+    return os.process_cpu_count() or os.cpu_count() or 1
+  return os.cpu_count() or 1
+
+
+def _positive_int(value: str) -> int:
+  try:
+    parsed = int(value)
+  except ValueError as exc:
+    raise argparse.ArgumentTypeError(f"invalid positive integer: {value!r}") from exc
+  if parsed < 1:
+    raise argparse.ArgumentTypeError(f"--jobs must be >= 1, got {parsed}")
+  return parsed
+
+
+def _collect_dir_lean_files(root: Path) -> list[Path]:
+  found: list[Path] = []
+  for dirpath, _, filenames in os.walk(root):
+    for fn in filenames:
+      if fn.endswith(".lean"):
+        p = Path(dirpath) / fn
+        if not _is_meta_infra(p) and p.is_file():
+          found.append(p)
+  found.sort()
+  return found
+
+
+def _check_one_file(
+    path: Path,
+    *,
+    repo_root: Path,
+    baseline_sha: str,
+    forbid_import_all: bool,
+) -> list[str]:
+  text = path.read_text(encoding="utf-8")
+  in_papers = "Papers" in path.resolve().parts
+  allowed_import_all = (
+      _baseline_private_import_all(repo_root, path, baseline_sha)
+      if (
+          baseline_sha
+          and forbid_import_all
+          and not in_papers
+          and "import" in text
+          and "all" in text
+      )
+      else frozenset()
+  )
+  probs = forbidden_tokens(
+      text,
+      check_headers=True,
+      in_papers=in_papers,
+      forbid_import_all=forbid_import_all,
+      allowed_private_import_all=allowed_import_all,
+  )
+  return [
+      f"{path}:{line}: forbidden library source token(s): {', '.join(sorted(tokens))}; "
+      "move tooling to PaperLib/Meta/ or scripts/ (only local macros are allowed)."
+      for line, tokens in probs.items()
+  ]
+
+
+def _cleanup_failed_pool(pool: ProcessPoolExecutor) -> None:
+  mgr = getattr(pool, "_executor_manager_thread", None)
+  if mgr is None or getattr(mgr, "ident", None) is None:
+    procs = list((getattr(pool, "_processes", None) or {}).values())
+    for proc in procs:
+      try:
+        proc.terminate()
+      except (AttributeError, OSError, ValueError):
+        pass
+    for proc in procs:
+      if getattr(proc, "pid", None) is not None:
+        proc.join(timeout=2.0)
+        if proc.is_alive():
+          try:
+            proc.kill()
+          except (AttributeError, OSError, ValueError):
+            pass
+          proc.join(timeout=1.0)
+    pool.shutdown(wait=False, cancel_futures=True)
+  else:
+    pool.shutdown(wait=True, cancel_futures=True)
+
+
+def _scan_file_batch(batch_args: tuple[list[Path], Path, str, bool]) -> list[str]:
+  paths, repo_root, baseline_sha, forbid_import_all = batch_args
+  messages: list[str] = []
+  for path in paths:
+    messages.extend(
+        _check_one_file(
+            path,
+            repo_root=repo_root,
+            baseline_sha=baseline_sha,
+            forbid_import_all=forbid_import_all,
+        )
+    )
+  return messages
+
+
 def main(argv: list[str] | None = None) -> int:
   parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument("paths", nargs="*", type=Path, help="Paths to scan (default: git-changed `.lean` files under `PaperLib/` & `Papers/`).")
   parser.add_argument("--all", action="store_true", help="Scan every `.lean` file under `PaperLib/` and `Papers/` (CI mode).")
   parser.add_argument("--diff-base", nargs="?", const="", default=None, metavar="REV", help="Scan `.lean` files changed since `git merge-base REV HEAD` (default: `origin/main`).")
   parser.add_argument("--repo-root", type=Path, default=SCRIPT_DIR.parent, help="Repository root for 0-arg / `--all` / `--diff-base` discovery.")
+  parser.add_argument(
+      "-j",
+      "--jobs",
+      type=_positive_int,
+      default=None,
+      help=(
+          "Worker processes for scanning many files "
+          "(default: min(cpu_count, 32); 1 disables multiprocessing)."
+      ),
+  )
   args = parser.parse_args(argv)
 
   repo_root = args.repo_root.resolve()
+  if not args.paths and not repo_root.is_dir():
+    parser.error(f"--repo-root is not a directory: {repo_root}")
   if args.paths:
     roots = list(args.paths)
   elif args.all:
@@ -408,26 +568,90 @@ def main(argv: list[str] | None = None) -> int:
       )
       return 2
 
-  failed = False
+  baseline_sha = ""
+  if not args.all and args.diff_base is not None and any((d / ".git").exists() for d in (repo_root, *repo_root.parents)):
+    try:
+      baseline_sha = _resolve_default_diff_base(repo_root, args.diff_base)
+    except ValueError as exc:
+      print(f"check_source_options.py: error: {exc}", file=sys.stderr)
+      return 2
+    except OSError:
+      baseline_sha = ""
+
+  files: list[Path] = []
   for root in roots:
     if not root.exists():
       parser.error(f"source path does not exist: {root}")
-    is_dir = root.is_dir()
-    for path in (sorted(root.rglob("*.lean")) if is_dir else [root]):
-      if (is_dir and _is_meta_infra(path)) or not path.is_file():
-        continue
-      probs = forbidden_tokens(
-          path.read_text(encoding="utf-8"),
-          check_headers=True,
-          in_papers=("Papers" in path.resolve().parts),
-          forbid_import_all=not args.all,
+    if root.is_dir():
+      files.extend(_collect_dir_lean_files(root))
+    elif root.is_file():
+      files.append(root)
+
+  forbid_import_all = not args.all
+  cpu_count = _effective_cpu_count()
+  max_workers_limit = min(max(1, cpu_count) * 4, MAX_WORKERS_CAP)
+  if args.jobs is not None:
+    workers = min(args.jobs, max_workers_limit)
+  else:
+    workers = min(cpu_count, DEFAULT_MAX_WORKERS)
+
+  def _emit(messages: list[str]) -> bool:
+    for msg in messages:
+      print(msg)
+    return bool(messages)
+
+  pool: ProcessPoolExecutor | None = None
+  batch_iter = None
+  worker_count = min(workers, len(files)) if files else 1
+  if worker_count > 1 and len(files) > PARALLEL_MIN_FILES:
+    chunk_size = max(
+        1, min(128, (len(files) + worker_count * 4 - 1) // (worker_count * 4))
+    )
+    batches = [
+        (files[i : i + chunk_size], repo_root, baseline_sha, forbid_import_all)
+        for i in range(0, len(files), chunk_size)
+    ]
+    try:
+      pool_kwargs: dict[str, object] = {"max_workers": worker_count}
+      start_methods = multiprocessing.get_all_start_methods()
+      start_method = multiprocessing.get_start_method(allow_none=True) or (
+          start_methods[0] if start_methods else None
       )
-      for line, tokens in probs.items():
-        print(
-            f"{path}:{line}: forbidden library source token(s): {', '.join(sorted(tokens))}; "
-            "move tooling to PaperLib/Meta/ or scripts/ (only local macros are allowed)."
-        )
+      if (
+          threading.active_count() > 1
+          and start_method == "fork"
+          and "forkserver" in start_methods
+      ):
+        pool_kwargs["mp_context"] = multiprocessing.get_context("forkserver")
+      pool = ProcessPoolExecutor(**pool_kwargs)
+      batch_iter = pool.map(_scan_file_batch, batches)
+    except OSError:
+      if pool is not None:
+        _cleanup_failed_pool(pool)
+      pool = None
+      batch_iter = None
+    except BaseException:
+      if pool is not None:
+        _cleanup_failed_pool(pool)
+      raise
+
+  failed = False
+  if pool is None or batch_iter is None:
+    for path in files:
+      if _emit(
+          _check_one_file(
+              path,
+              repo_root=repo_root,
+              baseline_sha=baseline_sha,
+              forbid_import_all=forbid_import_all,
+          )
+      ):
         failed = True
+  else:
+    with pool:
+      for batch_msgs in batch_iter:
+        if _emit(batch_msgs):
+          failed = True
   return int(failed)
 
 

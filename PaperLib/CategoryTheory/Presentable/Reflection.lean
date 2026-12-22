@@ -56,6 +56,11 @@ All declarations below lie in `namespace CategoryTheory`:
   `not_isClosedUnderEqualizers_nonemptyObjectProperty`,
   `not_isClosedUnderLimits_nonemptyObjectProperty`,
   `not_isRightAdjoint_nonemptyObjectProperty_ι`.
+
+## References
+
+* Chase Ford, Stefan Milius, Lutz Schröder, *Monads on Categories of Relational Structures*,
+  arXiv:2107.03880 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -342,9 +347,9 @@ private lemma essentiallySmall_inverseImage_ι {C : Type u} [Category.{v} C]
     (P S : ObjectProperty C) [ObjectProperty.EssentiallySmall.{w} S] :
     ObjectProperty.EssentiallySmall.{w} (S.inverseImage P.ι) := by
   obtain ⟨S₀, _, _, hS⟩ := ObjectProperty.EssentiallySmall.exists_small_le.{w} S
-  let T₀ : Set (Subtype S₀) := { s | ∃ X : P.FullSubcategory, Nonempty (X.obj ≅ s.1) }
+  let T₀ : Set (Subtype S₀) := { s | ∃ X : P.FullSubcategory, Nonempty (X.obj ≅ s.val) }
   have _ : _root_.Small.{w} T₀ := small_of_injective Subtype.val_injective
-  choose rep hrep using fun t : T₀ ↦ t.2
+  choose rep hrep using fun t : T₀ ↦ t.property
   refine ⟨ObjectProperty.ofObj rep, inferInstance, fun X hX ↦ ?_⟩
   obtain ⟨s, hs, ⟨e⟩⟩ := hS X.obj hX
   let t : T₀ := ⟨⟨s, hs⟩, ⟨X, ⟨e⟩⟩⟩
@@ -391,14 +396,14 @@ theorem isAccessibleCategory_of_isClosedUnderCardinalPure {C : Type u} [Category
   have _ := Functor.preservesColimitsOfShape_of_isCardinalAccessible (cardinalPureInclusion C ν) τ J
   have hc_C := isColimitOfPreserves (cardinalPureInclusion C ν) p.isColimit
   have hPj (j : J) : P (p.diag.obj j).obj :=
-    have _ : IsCardinalPure ν (p.ι.app j).1 := (p.ι.app j).2
-    P.prop_of_isCardinalPure ν (p.ι.app j).1 W.property
+    have _ : IsCardinalPure ν (p.ι.app j).hom := (p.ι.app j).property
+    P.prop_of_isCardinalPure ν (p.ι.app j).hom W.property
   let diagP : J ⥤ P.FullSubcategory := P.lift (p.diag ⋙ cardinalPureInclusion C ν) hPj
   let coconeP : Cocone diagP :=
     { pt := W
-      ι := { app j := P.homMk (p.ι.app j).1
+      ι := { app j := P.homMk (p.ι.app j).hom
              naturality _ _ u := P.hom_ext (by
-               dsimp [diagP]; rw [Category.comp_id]; exact congrArg (·.1) (p.w u)) } }
+               dsimp [diagP]; rw [Category.comp_id]; exact congrArg (·.hom) (p.w u)) } }
   exact ⟨J, inferInstance, inferInstance,
     ⟨{ diag := diagP, ι := coconeP.ι, isColimit := isColimitOfReflects P.ι hc_C
        prop_diag_obj j := by
@@ -532,8 +537,8 @@ private def strictOrderQuiverFunctor (α : Ordinal.{w}) :
     | .zero => { pq : α.ToType × α.ToType // pq.1 < pq.2 } | .one => α.ToType
   map {x y} f := match ULift.down x, ULift.down y, ULift.down f with
     | .zero, .zero, .id _ => 𝟙 _ | .one, .one, .id _ => 𝟙 _
-    | .zero, .one, .left => TypeCat.ofHom fun pq ↦ pq.1.1
-    | .zero, .one, .right => TypeCat.ofHom fun pq ↦ pq.1.2
+    | .zero, .one, .left => TypeCat.ofHom fun pq ↦ pq.val.1
+    | .zero, .one, .right => TypeCat.ofHom fun pq ↦ pq.val.2
   map_id x := by rcases x with ⟨_ | _⟩ <;> rfl
   map_comp {x y z} f g := by
     rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> rcases z with ⟨_ | _⟩ <;>
@@ -550,8 +555,9 @@ private lemma le_of_strictOrderQuiverFunctor_hom {α β : Ordinal.{w}}
     have hL := ConcreteCategory.congr_hom (η.naturality (AsSmall.up.map .left)) ⟨(x, y), hxy⟩
     have hR := ConcreteCategory.congr_hom (η.naturality (AsSmall.up.map .right)) ⟨(x, y), hxy⟩
     dsimp [strictOrderQuiverFunctor, vZ, vO] at hL hR
-    change vMap x = (eMap ⟨(x, y), hxy⟩).1.1 at hL; change vMap y = (eMap ⟨(x, y), hxy⟩).1.2 at hR
-    rw [hL, hR]; exact (eMap ⟨(x, y), hxy⟩).2
+    change vMap x = (eMap ⟨(x, y), hxy⟩).val.1 at hL; change vMap y =
+        (eMap ⟨(x, y), hxy⟩).val.2 at hR
+    rw [hL, hR]; exact (eMap ⟨(x, y), hxy⟩).property
   simpa using (RelEmbedding.ofMonotone vMap hstrict).ordinal_type_le
 
 /-- **Vopěnka's Principle implies Weak Vopěnka's Principle** (`VP → WVP`). -/
@@ -588,7 +594,7 @@ private instance instHasLimitsOfShapeOrdIioOp (α : Ordinal.{w}) :
   hasLimitsOfShape_of_equivalence (equivSmallModel.{w} (OrdIio α)ᵒᵖ).symm
 
 private abbrev iioIncl {β α : Ordinal.{w}} (h : β ≤ α) : (OrdIio β)ᵒᵖ ⥤ (OrdIio α)ᵒᵖ where
-  obj x := op ⟨x.unop.1, x.unop.2.trans_le h⟩; map f := (homOfLE (leOfHom f.unop)).op
+  obj x := op ⟨x.unop.val, x.unop.property.trans_le h⟩; map f := (homOfLE (leOfHom f.unop)).op
 
 private noncomputable abbrev stepObj (kill : E → E) (α : Ordinal.{w}) (F : (OrdIio α)ᵒᵖ ⥤ E) : E :=
   limit F ⨯ kill (limit F)
@@ -621,29 +627,30 @@ private noncomputable abbrev mkOpLinearFunctor {P : Type*} [LinearOrder P] (fObj
         · have h₃ : ξ < ζ := h₂.trans h₁; simp [h₁, h₂, h₃, hcomp h₂ h₁] }
 
 private structure IsGoodPrefix (kill : E → E) (α : Ordinal.{w}) (F : (OrdIio α)ᵒᵖ ⥤ E) : Prop where
-  obj_eq (β : OrdIio α) : F.obj (op β) = stepObj kill β.1 (iioIncl β.2.le ⋙ F)
-  map_eq {ξ η : OrdIio α} (h : ξ.1 < η.1) :
+  obj_eq (β : OrdIio α) : F.obj (op β) = stepObj kill β.val (iioIncl β.property.le ⋙ F)
+  map_eq {ξ η : OrdIio α} (h : ξ.val < η.val) :
     F.map (homOfLE h.le).op =
-      eqToHom (obj_eq η) ≫ stepLeg kill η.1 (iioIncl η.2.le ⋙ F) ⟨ξ.1, h⟩
+      eqToHom (obj_eq η) ≫ stepLeg kill η.val (iioIncl η.property.le ⋙ F) ⟨ξ.val, h⟩
 
 private lemma IsGoodPrefix.restrict {kill : E → E} {α β : Ordinal.{w}} (hβα : β ≤ α)
     {F : (OrdIio α)ᵒᵖ ⥤ E} (hF : IsGoodPrefix kill α F) : IsGoodPrefix kill β (iioIncl hβα ⋙ F) :=
-  ⟨fun γ ↦ hF.obj_eq ⟨γ.1, γ.2.trans_le hβα⟩,
-    fun {ξ η} h ↦ hF.map_eq (ξ := ⟨ξ.1, ξ.2.trans_le hβα⟩) (η := ⟨η.1, η.2.trans_le hβα⟩) h⟩
+  ⟨fun γ ↦ hF.obj_eq ⟨γ.val, γ.property.trans_le hβα⟩,
+    fun {ξ η} h ↦ hF.map_eq (ξ := ⟨ξ.val, ξ.property.trans_le hβα⟩) (η :=
+        ⟨η.val, η.property.trans_le hβα⟩) h⟩
 
 private lemma isGoodPrefix_unique (kill : E → E) (α : Ordinal.{w}) :
     ∀ {F₁ F₂ : (OrdIio α)ᵒᵖ ⥤ E}, IsGoodPrefix kill α F₁ → IsGoodPrefix kill α F₂ → F₁ = F₂ := by
   refine (wellFounded_lt (α := Ordinal.{w})).induction
     (C := fun α ↦ ∀ {F₁ F₂ : (OrdIio α)ᵒᵖ ⥤ E},
       IsGoodPrefix kill α F₁ → IsGoodPrefix kill α F₂ → F₁ = F₂) α fun α ih {F₁ F₂} h₁ h₂ ↦ ?_
-  have hres (β : OrdIio α) : iioIncl β.2.le ⋙ F₁ = iioIncl β.2.le ⋙ F₂ :=
-    ih β.1 β.2 (h₁.restrict β.2.le) (h₂.restrict β.2.le)
+  have hres (β : OrdIio α) : iioIncl β.property.le ⋙ F₁ = iioIncl β.property.le ⋙ F₂ :=
+    ih β.val β.property (h₁.restrict β.property.le) (h₂.restrict β.property.le)
   refine Functor.ext (fun ⟨β⟩ ↦ by rw [h₁.obj_eq β, h₂.obj_eq β, hres β]) fun {x y} f ↦ ?_
   rcases x with ⟨η⟩; rcases y with ⟨ξ⟩
-  rcases eq_or_lt_of_le (leOfHom f.unop : ξ.1 ≤ η.1) with heq | hlt
+  rcases eq_or_lt_of_le (leOfHom f.unop : ξ.val ≤ η.val) with heq | hlt
   · cases Subtype.ext heq.symm; rw [Subsingleton.elim f (𝟙 _)]; simp
   · rw [Subsingleton.elim f (homOfLE hlt.le).op, h₁.map_eq hlt, h₂.map_eq hlt,
-      stepLeg_congr kill (hres η) ⟨ξ.1, hlt⟩]; simp [Category.assoc]
+      stepLeg_congr kill (hres η) ⟨ξ.val, hlt⟩]; simp [Category.assoc]
 
 private lemma stepLeg_comp_eq {kill : E → E} {ζ η ξ : Ordinal.{w}}
     {Gζ : (OrdIio ζ)ᵒᵖ ⥤ E} {Gη : (OrdIio η)ᵒᵖ ⥤ E} {Gξ : (OrdIio ξ)ᵒᵖ ⥤ E}
@@ -665,34 +672,38 @@ private lemma exists_isGoodPrefix (kill : E → E) (α : Ordinal.{w}) :
     ∃ F : (OrdIio α)ᵒᵖ ⥤ E, IsGoodPrefix kill α F := by
   refine (wellFounded_lt (α := Ordinal.{w})).induction
     (C := fun α ↦ ∃ F : (OrdIio α)ᵒᵖ ⥤ E, IsGoodPrefix kill α F) α fun α ih ↦ ?_
-  let G (β : OrdIio α) : (OrdIio β.1)ᵒᵖ ⥤ E := (ih β.1 β.2).choose
-  have hG (β : OrdIio α) : IsGoodPrefix kill β.1 (G β) := (ih β.1 β.2).choose_spec
-  have hG_obj {ξ η : OrdIio α} (h : ξ.1 < η.1) :
-      (G η).obj (op ⟨ξ.1, h⟩) = stepObj kill ξ.1 (G ξ) := by
-    have hu := isGoodPrefix_unique kill ξ.1 ((hG η).restrict h.le) (hG ξ)
-    simpa [hu] using (hG η).obj_eq ⟨ξ.1, h⟩
-  let F : (OrdIio α)ᵒᵖ ⥤ E := mkOpLinearFunctor (fun β ↦ stepObj kill β.1 (G β))
-    (fun {ξ η} (h : ξ < η) ↦ stepLeg kill η.1 (G η) ⟨ξ.1, h⟩ ≫ eqToHom (hG_obj h))
+  let G (β : OrdIio α) : (OrdIio β.val)ᵒᵖ ⥤ E := (ih β.val β.property).choose
+  have hG (β : OrdIio α) : IsGoodPrefix kill β.val (G β) := (ih β.val β.property).choose_spec
+  have hG_obj {ξ η : OrdIio α} (h : ξ.val < η.val) :
+      (G η).obj (op ⟨ξ.val, h⟩) = stepObj kill ξ.val (G ξ) := by
+    have hu := isGoodPrefix_unique kill ξ.val ((hG η).restrict h.le) (hG ξ)
+    simpa [hu] using (hG η).obj_eq ⟨ξ.val, h⟩
+  let F : (OrdIio α)ᵒᵖ ⥤ E := mkOpLinearFunctor (fun β ↦ stepObj kill β.val (G β))
+    (fun {ξ η} (h : ξ < η) ↦ stepLeg kill η.val (G η) ⟨ξ.val, h⟩ ≫ eqToHom (hG_obj h))
     (fun {ξ η ζ} h₂ h₁ ↦ stepLeg_comp_eq (hG ζ) (hG η) h₂ h₁
       (hG_obj h₁) (hG_obj h₂) (hG_obj (h₂.trans h₁)))
-  have hF_res (β : OrdIio α) : iioIncl β.2.le ⋙ F = G β := by
+  have hF_res (β : OrdIio α) : iioIncl β.property.le ⋙ F = G β := by
     refine Functor.ext
-      (fun ⟨ξ⟩ ↦ (hG_obj (ξ := ⟨ξ.1, ξ.2.trans β.2⟩) (η := β) ξ.2).symm) fun {x y} f ↦ ?_
+      (fun ⟨ξ⟩ ↦ (hG_obj (ξ := ⟨ξ.val, ξ.property.trans β.property⟩) (η :=
+          β) ξ.property).symm) fun {x y} f ↦ ?_
     rcases x with ⟨η⟩; rcases y with ⟨ξ⟩
-    rcases eq_or_lt_of_le (leOfHom f.unop : ξ.1 ≤ η.1) with heq | hlt
+    rcases eq_or_lt_of_le (leOfHom f.unop : ξ.val ≤ η.val) with heq | hlt
     · cases Subtype.ext heq.symm; rw [Subsingleton.elim f (𝟙 _)]; dsimp [F]; simp
     · rw [Subsingleton.elim f (homOfLE hlt.le).op]
-      have hu := isGoodPrefix_unique kill η.1 ((hG β).restrict η.2.le) (hG ⟨η.1, η.2.trans β.2⟩)
-      change F.map (homOfLE (show (⟨ξ.1, ξ.2.trans β.2⟩ : OrdIio α) ≤ ⟨η.1, η.2.trans β.2⟩
+      have hu := isGoodPrefix_unique kill η.val ((hG β).restrict η.property.le)
+          (hG ⟨η.val, η.property.trans β.property⟩)
+      change F.map (homOfLE (show (⟨ξ.val, ξ.property.trans β.property⟩ : OrdIio α) ≤
+          ⟨η.val, η.property.trans β.property⟩
         from hlt.le)).op = _
       dsimp only [F]
-      simp only [show (⟨ξ.1, ξ.2.trans β.2⟩ : OrdIio α) < ⟨η.1, η.2.trans β.2⟩ from hlt,
+      simp only [show (⟨ξ.val, ξ.property.trans β.property⟩ : OrdIio α) < ⟨η.val, η.property.trans
+          β.property⟩ from hlt,
         ↓reduceDIte]
-      rw [(hG β).map_eq hlt, stepLeg_congr kill hu ⟨ξ.1, hlt⟩]; simp [Category.assoc]
+      rw [(hG β).map_eq hlt, stepLeg_congr kill hu ⟨ξ.val, hlt⟩]; simp [Category.assoc]
   refine ⟨F, fun β ↦ by change stepObj _ _ (G β) = _; rw [hF_res β], fun {ξ η} h ↦ ?_⟩
   have hEq := (hF_res η).symm
   dsimp only [F]; simp only [show ξ < η from h, ↓reduceDIte]
-  rw [stepLeg_congr kill hEq ⟨ξ.1, h⟩]; simp [Category.assoc]; rfl
+  rw [stepLeg_congr kill hEq ⟨ξ.val, h⟩]; simp [Category.assoc]; rfl
 
 private noncomputable def semiRigidChain (kill : E → E) : (Ordinal.{w})ᵒᵖ ⥤ E :=
   let pref (α : Ordinal.{w}) : (OrdIio α)ᵒᵖ ⥤ E := (exists_isGoodPrefix kill α).choose

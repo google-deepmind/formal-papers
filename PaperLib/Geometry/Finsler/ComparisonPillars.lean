@@ -70,6 +70,8 @@ Gaussian space `(ℝ¹, ‖·‖, γ₁)`.
   *Laplacian comparison theorem and its applications on Finsler manifolds with weighted Ricci
   curvature bounded below*, J. Geom. Anal. 34 (2024), Article 127, Propositions 3.2 and 3.3,
   DOI `10.1007/s12220-023-01557-7`.
+* Xinyue Cheng, Yalu Feng, *Concentration and relevant properties of Finsler metric measure
+  manifolds*, arXiv:2512.00703 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

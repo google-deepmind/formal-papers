@@ -63,7 +63,7 @@ theorem annulusQuotMap_apply (p : I × I) :
 /-- `TauCeti.annulusQuotMap` is continuous. -/
 theorem continuous_annulusQuotMap : Continuous annulusQuotMap :=
   (Circle.exp.continuous.comp (continuous_const.mul
-    (continuous_subtype_val.comp continuous_fst))).prodMk continuous_snd
+    (continuous_subtypeVal.comp continuous_fst))).prodMk continuous_snd
 
 private noncomputable def circleAngleUnit (z : Circle) : ℝ :=
   if 0 ≤ (z : ℂ).im then Real.arccos (z : ℂ).re / (2 * Real.pi)
@@ -145,9 +145,9 @@ private lemma circle_exp_two_pi_eq_one_iff (u : I) :
   · intro h
     by_cases h1 : (u : ℝ) = 1
     · exact Or.inr (Subtype.ext h1)
-    · have hlt : (u : ℝ) < 1 := lt_of_le_of_ne u.2.2 h1
+    · have hlt : (u : ℝ) < 1 := lt_of_le_of_ne u.property.2 h1
       have h0 : circleAngleUnit (Circle.exp (2 * Real.pi * (u : ℝ))) = (u : ℝ) :=
-        circleAngleUnit_exp_two_pi u.2.1 hlt
+        circleAngleUnit_exp_two_pi u.property.1 hlt
       rw [h] at h0
       have hone : circleAngleUnit 1 = 0 := by simp [circleAngleUnit]
       exact Or.inl (Subtype.ext (h0.symm.trans hone))
@@ -190,9 +190,9 @@ theorem exists_ambientIsotopy_annulus_of_crosscut {s₀ : I} {α β : I → I ×
   let eSq : (I × I) ≃ₜ closedBall (0 : ℂ) 1 := unitSquareHomeomorphClosedBall
   let αD : I → ℂ := fun t ↦ (eSq (α t) : ℂ)
   let βD : I → ℂ := fun t ↦ (eSq (β t) : ℂ)
-  have hαDc : Continuous αD := continuous_subtype_val.comp (eSq.continuous.comp hαc)
+  have hαDc : Continuous αD := continuous_subtypeVal.comp (eSq.continuous.comp hαc)
   have hαDi : Injective αD := Subtype.val_injective.comp (eSq.injective.comp hαi)
-  have hβDc : Continuous βD := continuous_subtype_val.comp (eSq.continuous.comp hβc)
+  have hβDc : Continuous βD := continuous_subtypeVal.comp (eSq.continuous.comp hβc)
   have hβDi : Injective βD := Subtype.val_injective.comp (eSq.injective.comp hβi)
   obtain ⟨ΨD, hΨD_fix, hΨD_fin⟩ :=
     exists_ambientIsotopy_closedBall_crosscut_rel_boundary hαDc hαDi hβDc hβDi
@@ -216,7 +216,7 @@ theorem exists_ambientIsotopy_annulus_of_crosscut {s₀ : I} {α β : I → I ×
       eSq.symm_apply_apply]
   have hΨ_fin : ∀ t : I, Ψ.finalHomeomorph (α t) = β t := by
     intro t
-    have hD := hΨD_fin t (eSq (α t)).2
+    have hD := hΨD_fin t (eSq (α t)).property
     have hfin : ΨD.finalHomeomorph (eSq (α t)) = eSq (β t) := Subtype.ext hD
     rw [show Ψ.finalHomeomorph (α t) = eSq.symm (ΨD.finalHomeomorph (eSq (α t))) by
       simp [Ψ, AmbientIsotopy.finalHomeomorph_transport]]
@@ -242,9 +242,9 @@ theorem exists_ambientIsotopy_annulus_of_crosscut {s₀ : I} {α β : I → I ×
       rw [hlift, hΨ_fix s (0, v) hbd0, hΨ_fix s (u, v) hbd]
       simp [annulusQuotMap, hexp, Circle.exp_zero]
     · have hu1 : u ≠ 1 := fun h ↦ hu (Or.inr h)
-      have hult : (u : ℝ) < 1 := lt_of_le_of_ne u.2.2 (fun h ↦ hu1 (Subtype.ext h))
+      have hult : (u : ℝ) < 1 := lt_of_le_of_ne u.property.2 (fun h ↦ hu1 (Subtype.ext h))
       have hlift : liftPt (annulusQuotMap (u, v)) = (u, v) := Prod.ext
-        (Subtype.ext (circleAngleUnit_exp_two_pi u.2.1 hult)) rfl
+        (Subtype.ext (circleAngleUnit_exp_two_pi u.property.1 hult)) rfl
       change annulusQuotMap (Ψ.toContinuousMap (s, liftPt (annulusQuotMap (u, v)))) = _
       rw [hlift]
   let qProd : I × (I × I) → I × (Circle × I) := Prod.map id annulusQuotMap
@@ -309,13 +309,15 @@ theorem exists_ambientIsotopy_annulus_of_crosscut {s₀ : I} {α β : I → I ×
         have h2 : ¬ ((Ψ.toContinuousMap (s₁, x₂)).1 = 0 ∨ (Ψ.toContinuousMap (s₁, x₂)).1 = 1) :=
           fun hc ↦ hq2 ((circle_exp_two_pi_eq_one_iff _).mpr hc)
         have hlt1 : ((Ψ.toContinuousMap (s₁, x₁)).1 : ℝ) < 1 :=
-          lt_of_le_of_ne (Ψ.toContinuousMap (s₁, x₁)).1.2.2 (fun h ↦ h1 (Or.inr (Subtype.ext h)))
+          lt_of_le_of_ne (Ψ.toContinuousMap (s₁, x₁)).1.property.2 (fun h ↦ h1 (Or.inr
+              (Subtype.ext h)))
         have hlt2 : ((Ψ.toContinuousMap (s₁, x₂)).1 : ℝ) < 1 :=
-          lt_of_le_of_ne (Ψ.toContinuousMap (s₁, x₂)).1.2.2 (fun h ↦ h2 (Or.inr (Subtype.ext h)))
+          lt_of_le_of_ne (Ψ.toContinuousMap (s₁, x₂)).1.property.2 (fun h ↦ h2 (Or.inr
+              (Subtype.ext h)))
         have hfst : (Ψ.toContinuousMap (s₁, x₁)).1 = (Ψ.toContinuousMap (s₁, x₂)).1 :=
           Subtype.ext <| by
-            rw [← circleAngleUnit_exp_two_pi (Ψ.toContinuousMap (s₁, x₁)).1.2.1 hlt1,
-              ← circleAngleUnit_exp_two_pi (Ψ.toContinuousMap (s₁, x₂)).1.2.1 hlt2]
+            rw [← circleAngleUnit_exp_two_pi (Ψ.toContinuousMap (s₁, x₁)).1.property.1 hlt1,
+              ← circleAngleUnit_exp_two_pi (Ψ.toContinuousMap (s₁, x₂)).1.property.1 hlt2]
             exact congrArg circleAngleUnit (congrArg Prod.fst hF)
         have hsnd : (Ψ.toContinuousMap (s₁, x₁)).2 = (Ψ.toContinuousMap (s₁, x₂)).2 := by
           simpa [annulusQuotMap_apply] using congrArg Prod.snd hF
@@ -363,13 +365,13 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
     change (φ₀ (φ₀.symm ⟨(1, s₀), hs₀_memJ⟩ * 1) : Circle × I) = (1, s₀)
     rw [mul_one, φ₀.apply_symm_apply]
   let c : I → Circle × I := fun t ↦ (φ (Circle.exp (2 * Real.pi * (t : ℝ))) : Circle × I)
-  have hc_cont : Continuous c := continuous_subtype_val.comp
-    (φ.continuous.comp (Circle.exp.continuous.comp (continuous_const.mul continuous_subtype_val)))
+  have hc_cont : Continuous c := continuous_subtypeVal.comp
+    (φ.continuous.comp (Circle.exp.continuous.comp (continuous_const.mul continuous_subtypeVal)))
   have hc0 : c 0 = (1, s₀) := by simp [c, Circle.exp_zero, hφ1]
   have hc1 : c 1 = (1, s₀) := by simp [c, hφ1]
   have hc_ne_seam : ∀ t : I, t ∈ Ioo (0 : I) 1 → (c t).1 ≠ 1 := by
     intro t ht h1
-    have hmem : c t ∈ J ∩ ({(1 : Circle)} ×ˢ univ) := ⟨(φ _).2, h1, trivial⟩
+    have hmem : c t ∈ J ∩ ({(1 : Circle)} ×ˢ univ) := ⟨(φ _).property, h1, trivial⟩
     rw [hJseam, mem_singleton_iff] at hmem
     have hφeq : φ (Circle.exp (2 * Real.pi * (t : ℝ))) = φ 1 := Subtype.ext (hmem.trans hφ1.symm)
     have hexp1 : Circle.exp (2 * Real.pi * (t : ℝ)) = 1 := φ.injective hφeq
@@ -380,20 +382,20 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
     intro s hs t ht hst
     have hφeq : Circle.exp (2 * Real.pi * (s : ℝ)) = Circle.exp (2 * Real.pi * (t : ℝ)) :=
       φ.injective (Subtype.ext hst)
-    have h1 := circleAngleUnit_exp_two_pi s.2.1 hs.2
-    have h2 := circleAngleUnit_exp_two_pi t.2.1 ht.2
+    have h1 := circleAngleUnit_exp_two_pi s.property.1 hs.2
+    have h2 := circleAngleUnit_exp_two_pi t.property.1 ht.2
     exact Subtype.ext (h1.symm.trans ((congrArg circleAngleUnit hφeq).trans h2))
   have hangle_cont : ContinuousOn circleAngleUnit ({(1 : Circle)}ᶜ) := by
     intro z hz
     let g : I → Circle := fun u ↦ Circle.exp (2 * Real.pi * (u : ℝ))
     have hg_cl : IsClosedMap g :=
-      (Circle.exp.continuous.comp (continuous_const.mul continuous_subtype_val)).isClosedMap
+      (Circle.exp.continuous.comp (continuous_const.mul continuous_subtypeVal)).isClosedMap
     rw [ContinuousWithinAt, Metric.tendsto_nhds]
     intro ε hε
     let u₀ : ℝ := circleAngleUnit z
     let K : Set I := {u : I | ε ≤ |(u : ℝ) - u₀|}
     have hK_cl : IsClosed K :=
-      isClosed_le continuous_const ((continuous_subtype_val.sub continuous_const).abs)
+      isClosed_le continuous_const ((continuous_subtypeVal.sub continuous_const).abs)
     let U : Set Circle := (g '' K)ᶜ
     have hU_open : IsOpen U := (hg_cl K hK_cl).isOpen_compl
     have hzU : z ∈ U := by
@@ -401,9 +403,9 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
       by_cases hu1 : u = 1
       · subst hu1
         exact hz (hgu.symm.trans ((circle_exp_two_pi_eq_one_iff 1).mpr (Or.inr rfl)))
-      · have hult : (u : ℝ) < 1 := lt_of_le_of_ne u.2.2 fun h ↦ hu1 (Subtype.ext h)
+      · have hult : (u : ℝ) < 1 := lt_of_le_of_ne u.property.2 fun h ↦ hu1 (Subtype.ext h)
         have hueq : (u : ℝ) = u₀ := by
-          dsimp only [u₀]; rw [← hgu]; exact (circleAngleUnit_exp_two_pi u.2.1 hult).symm
+          dsimp only [u₀]; rw [← hgu]; exact (circleAngleUnit_exp_two_pi u.property.1 hult).symm
         have : ε ≤ |(u : ℝ) - u₀| := huK
         rw [hueq, sub_self, abs_zero] at this; linarith
     refine Filter.mem_of_superset (nhdsWithin_le_nhds (hU_open.mem_nhds hzU)) fun w hwU ↦ ?_
@@ -423,11 +425,11 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
     intro δ hδ hδ2
     let g : I → Circle := fun r ↦ Circle.exp (2 * Real.pi * (r : ℝ))
     have hg_cl : IsClosedMap g :=
-      (Circle.exp.continuous.comp (continuous_const.mul continuous_subtype_val)).isClosedMap
+      (Circle.exp.continuous.comp (continuous_const.mul continuous_subtypeVal)).isClosedMap
     let K : Set I := {r : I | δ ≤ (r : ℝ) ∧ (r : ℝ) ≤ 1 - δ}
     have hK_cl : IsClosed K :=
-      (isClosed_le continuous_const continuous_subtype_val).inter
-        (isClosed_le continuous_subtype_val continuous_const)
+      (isClosed_le continuous_const continuous_subtypeVal).inter
+        (isClosed_le continuous_subtypeVal continuous_const)
     have h1_notK : (1 : Circle) ∉ g '' K := by
       rintro ⟨r, ⟨hr1, hr2⟩, hgr⟩
       rcases (circle_exp_two_pi_eq_one_iff r).mp hgr with rfl | rfl
@@ -455,7 +457,7 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
       have htIoo : t ∈ Ioo (0 : I) 1 := ⟨ht.1, ht.2.trans hη₁_lt⟩
       have hdist : dist t (0 : I) < η₀ := by
         rw [Subtype.dist_eq, Real.dist_eq, show ((0 : I) : ℝ) = 0 from rfl, sub_zero,
-          abs_of_nonneg t.2.1]
+          abs_of_nonneg t.property.1]
         exact lt_of_lt_of_le ht.2 (le_trans (min_le_left _ _) (by linarith))
       exact (hV₀_prop (c t).1 (hη₀_sub hdist) (hc_ne_seam t htIoo)).imp id
         (by intro h; change 3 / 4 < u t; linarith)
@@ -474,10 +476,10 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
         (nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : I) (lt_min hη_pos hη₁_pos)))
         self_mem_nhdsWithin] with t ⟨htball, htIoo⟩
       have ht_lt : (t : ℝ) < min η (η₁ : ℝ) := by
-        simpa [mem_ball, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg t.2.1] using htball
+        simpa [mem_ball, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg t.property.1] using htball
       have htη : dist t (0 : I) < η := by
         rw [Subtype.dist_eq, Real.dist_eq, show ((0 : I) : ℝ) = 0 from rfl, sub_zero,
-          abs_of_nonneg t.2.1]
+          abs_of_nonneg t.property.1]
         exact lt_of_lt_of_le ht_lt (min_le_left _ _)
       have hu_lt4 : u t < 1 / 4 :=
         hleft ⟨t, ⟨htIoo.1, show (t : ℝ) < η₁ from lt_of_lt_of_le ht_lt (min_le_right _ _)⟩, rfl⟩
@@ -495,10 +497,10 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
         (nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : I) (lt_min hη_pos hη₁_pos)))
         self_mem_nhdsWithin] with t ⟨htball, htIoo⟩
       have ht_lt : (t : ℝ) < min η (η₁ : ℝ) := by
-        simpa [mem_ball, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg t.2.1] using htball
+        simpa [mem_ball, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg t.property.1] using htball
       have htη : dist t (0 : I) < η := by
         rw [Subtype.dist_eq, Real.dist_eq, show ((0 : I) : ℝ) = 0 from rfl, sub_zero,
-          abs_of_nonneg t.2.1]
+          abs_of_nonneg t.property.1]
         exact lt_of_lt_of_le ht_lt (min_le_left _ _)
       have hu_gt34 : 3 / 4 < u t :=
         hright ⟨t, ⟨htIoo.1, show (t : ℝ) < η₁ from lt_of_lt_of_le ht_lt (min_le_right _ _)⟩, rfl⟩
@@ -607,10 +609,10 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
       · subst hs0; simpa [uFull] using hε
       · have hs_lt1 : s < 1 := by
           have hs_lt : (s : ℝ) < min δ (1 / 2) := by
-            simpa [mem_ball, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg s.2.1] using hs
+            simpa [mem_ball, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg s.property.1] using hs
           have : (s : ℝ) < 1 / 2 := lt_of_lt_of_le hs_lt (min_le_right δ (1 / 2))
           change (s : ℝ) < 1; linarith
-        have hsIoo : s ∈ Ioo (0 : I) 1 := ⟨lt_of_le_of_ne s.2.1 (Ne.symm hs0), hs_lt1⟩
+        have hsIoo : s ∈ Ioo (0 : I) 1 := ⟨lt_of_le_of_ne s.property.1 (Ne.symm hs0), hs_lt1⟩
         change dist (uFull s : ℝ) (a₀ : ℝ) < ε
         rw [show (uFull s : ℝ) = u s by simp [uFull, hs0, hs_lt1.ne]]
         exact hδ ⟨Metric.ball_subset_ball (min_le_left _ _) hs, hsIoo⟩
@@ -626,14 +628,14 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
         · have hs_gt0 : (0 : I) < s := by
             have hlt' : |(s : ℝ) - 1| < 1 / 2 := lt_of_lt_of_le (by
               simpa [mem_ball, Subtype.dist_eq, Real.dist_eq] using hs) (min_le_right δ (1 / 2))
-            rw [abs_of_nonpos (sub_nonpos.mpr s.2.2)] at hlt'
+            rw [abs_of_nonpos (sub_nonpos.mpr s.property.2)] at hlt'
             change (0 : ℝ) < s; linarith
-          have hsIoo : s ∈ Ioo (0 : I) 1 := ⟨hs_gt0, lt_of_le_of_ne s.2.2 hs1⟩
+          have hsIoo : s ∈ Ioo (0 : I) 1 := ⟨hs_gt0, lt_of_le_of_ne s.property.2 hs1⟩
           change dist (uFull s : ℝ) (a₁ : ℝ) < ε
           rw [show (uFull s : ℝ) = u s by simp [uFull, hs_gt0.ne', hs1]]
           exact hδ ⟨Metric.ball_subset_ball (min_le_left _ _) hs, hsIoo⟩
       · have htIoo : t ∈ Ioo (0 : I) 1 :=
-          ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+          ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
         rw [ContinuousAt, tendsto_subtype_rng]
         have heq_nhds : (fun s ↦ (uFull s : ℝ)) =ᶠ[𝓝 t] u := by
           filter_upwards [isOpen_Ioo.mem_nhds htIoo] with s hs
@@ -663,7 +665,7 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
     have hγ01 : γ 0 = γ 1 := Prod.ext (by simp [γ, uFull, heq]) (by simp [γ, hc0, hc1])
     let expI : I → Circle := fun t ↦ Circle.exp (2 * Real.pi * (t : ℝ))
     have hexpI_cont : Continuous expI :=
-      Circle.exp.continuous.comp (continuous_const.mul continuous_subtype_val)
+      Circle.exp.continuous.comp (continuous_const.mul continuous_subtypeVal)
     have hexpI_quot : Topology.IsQuotientMap expI :=
       hexpI_cont.isClosedMap.isQuotientMap hexpI_cont
         fun z ↦ ⟨⟨circleAngleUnit z, circleAngleUnit_mem_I z⟩,
@@ -677,10 +679,10 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
         dsimp only [Function.comp_apply, γCirc]
         rw [h1, show (⟨circleAngleUnit 1, circleAngleUnit_mem_I 1⟩ : I) = 0 from
           Subtype.ext (by simp [circleAngleUnit]), hγ01]
-      · have hlt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 fun h ↦ ht1 (Subtype.ext h)
+      · have hlt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 fun h ↦ ht1 (Subtype.ext h)
         dsimp only [Function.comp_apply, γCirc]
         rw [show (⟨circleAngleUnit (expI t), circleAngleUnit_mem_I (expI t)⟩ : I) = t from
-          Subtype.ext (circleAngleUnit_exp_two_pi t.2.1 hlt)]
+          Subtype.ext (circleAngleUnit_exp_two_pi t.property.1 hlt)]
     have hγCirc_cont : Continuous γCirc :=
       hexpI_quot.continuous_iff.mpr (hγCirc_comp.symm ▸ hγ_cont)
     have hγCirc_quot : ∀ z : Circle, annulusQuotMap (γCirc z) = (φ z : Circle × I) := by
@@ -689,20 +691,20 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
     let Hfun : I × J → Circle × I := fun ⟨s, x⟩ ↦
       let p := γCirc (φ.symm x)
       annulusQuotMap (⟨(1 - (s : ℝ)) * (p.1 : ℝ),
-          ⟨mul_nonneg (sub_nonneg.mpr s.2.2) p.1.2.1,
-            by nlinarith [s.2.1, s.2.2, p.1.2.1, p.1.2.2]⟩⟩,
+          ⟨mul_nonneg (sub_nonneg.mpr s.property.2) p.1.property.1,
+            by nlinarith [s.property.1, s.property.2, p.1.property.1, p.1.property.2]⟩⟩,
         ⟨(1 - (s : ℝ)) * (p.2 : ℝ),
-          ⟨mul_nonneg (sub_nonneg.mpr s.2.2) p.2.2.1,
-            by nlinarith [s.2.1, s.2.2, p.2.2.1, p.2.2.2]⟩⟩)
+          ⟨mul_nonneg (sub_nonneg.mpr s.property.2) p.2.property.1,
+            by nlinarith [s.property.1, s.property.2, p.2.property.1, p.2.property.2]⟩⟩)
     have hH_cont : Continuous Hfun := by
       refine continuous_annulusQuotMap.comp (Continuous.prodMk ?_ ?_)
       · refine Continuous.subtype_mk ?_ _
-        exact (continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-          (continuous_subtype_val.comp (continuous_fst.comp
+        exact (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+          (continuous_subtypeVal.comp (continuous_fst.comp
             (hγCirc_cont.comp (φ.symm.continuous.comp continuous_snd))))
       · refine Continuous.subtype_mk ?_ _
-        exact (continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-          (continuous_subtype_val.comp (continuous_snd.comp
+        exact (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+          (continuous_subtypeVal.comp (continuous_snd.comp
             (hγCirc_cont.comp (φ.symm.continuous.comp continuous_snd))))
     refine hJess.2 ⟨annulusQuotMap (0, 0), ⟨{
       toFun := Hfun
@@ -710,13 +712,14 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
       map_zero_left := fun x ↦ by
         dsimp only [Hfun]
         have hp : (⟨(1 - ((0 : I) : ℝ)) * ((γCirc (φ.symm x)).1 : ℝ),
-              ⟨mul_nonneg (sub_nonneg.mpr (0 : I).2.2) (γCirc (φ.symm x)).1.2.1,
-                by nlinarith [(0 : I).2.1, (0 : I).2.2,
-                  (γCirc (φ.symm x)).1.2.1, (γCirc (φ.symm x)).1.2.2]⟩⟩,
+              ⟨mul_nonneg (sub_nonneg.mpr (0 : I).property.2) (γCirc (φ.symm x)).1.property.1,
+                by nlinarith [(0 : I).property.1, (0 : I).property.2,
+                  (γCirc (φ.symm x)).1.property.1, (γCirc (φ.symm x)).1.property.2]⟩⟩,
             ⟨(1 - ((0 : I) : ℝ)) * ((γCirc (φ.symm x)).2 : ℝ),
-              ⟨mul_nonneg (sub_nonneg.mpr (0 : I).2.2) (γCirc (φ.symm x)).2.2.1,
-                by nlinarith [(0 : I).2.1, (0 : I).2.2,
-                  (γCirc (φ.symm x)).2.2.1, (γCirc (φ.symm x)).2.2.2]⟩⟩) = γCirc (φ.symm x) :=
+              ⟨mul_nonneg (sub_nonneg.mpr (0 : I).property.2) (γCirc (φ.symm x)).2.property.1,
+                by nlinarith [(0 : I).property.1, (0 : I).property.2,
+                  (γCirc (φ.symm x)).2.property.1, (γCirc (φ.symm x)).2.property.2]⟩⟩) =
+                      γCirc (φ.symm x) :=
           Prod.ext (Subtype.ext (by simp)) (Subtype.ext (by simp))
         rw [hp, hγCirc_quot, φ.apply_symm_apply]; rfl
       map_one_left := fun x ↦ by
@@ -735,8 +738,8 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
         · by_cases ht1 : t = 1
           · subst ht1
             exact (ha₀_ne_a₁ (by simpa [γ, uFull] using congrArg Prod.fst hst)).elim
-          · have htIoo : t ∈ Ioo (0 : I) 1 := ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-              lt_of_le_of_ne t.2.2 ht1⟩
+          · have htIoo : t ∈ Ioo (0 : I) 1 := ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+              lt_of_le_of_ne t.property.2 ht1⟩
             have hq : annulusQuotMap (γ 0) = annulusQuotMap (γ t) := congrArg annulusQuotMap hst
             rw [hγ_quot, hγ_quot, hc0] at hq
             exact (hc_ne_seam t htIoo (congrArg Prod.fst hq).symm).elim
@@ -747,13 +750,13 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
             exact (ha₀_ne_a₁.symm (by simpa [γ, uFull] using congrArg Prod.fst hst)).elim
           · by_cases ht1 : t = 1
             · exact ht1.symm
-            · have htIoo : t ∈ Ioo (0 : I) 1 := ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-                lt_of_le_of_ne t.2.2 ht1⟩
+            · have htIoo : t ∈ Ioo (0 : I) 1 := ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+                lt_of_le_of_ne t.property.2 ht1⟩
               have hq : annulusQuotMap (γ 1) = annulusQuotMap (γ t) := congrArg annulusQuotMap hst
               rw [hγ_quot, hγ_quot, hc1] at hq
               exact (hc_ne_seam t htIoo (congrArg Prod.fst hq).symm).elim
-        · have hsIoo : s ∈ Ioo (0 : I) 1 := ⟨lt_of_le_of_ne s.2.1 (Ne.symm hs0),
-            lt_of_le_of_ne s.2.2 hs1⟩
+        · have hsIoo : s ∈ Ioo (0 : I) 1 := ⟨lt_of_le_of_ne s.property.1 (Ne.symm hs0),
+            lt_of_le_of_ne s.property.2 hs1⟩
           by_cases ht0 : t = 0
           · subst ht0
             have hq : annulusQuotMap (γ s) = annulusQuotMap (γ 0) := congrArg annulusQuotMap hst
@@ -764,19 +767,19 @@ theorem exists_ambientIsotopy_annulus_of_single_seam_crossing {J : Set (Circle �
               have hq : annulusQuotMap (γ s) = annulusQuotMap (γ 1) := congrArg annulusQuotMap hst
               rw [hγ_quot, hγ_quot, hc1] at hq
               exact (hc_ne_seam s hsIoo (congrArg Prod.fst hq)).elim
-            · have htIoo : t ∈ Ioo (0 : I) 1 := ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-                lt_of_le_of_ne t.2.2 ht1⟩
+            · have htIoo : t ∈ Ioo (0 : I) 1 := ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+                lt_of_le_of_ne t.property.2 ht1⟩
               exact hc_inj_Ioo hsIoo htIoo (by rw [← hγ_quot, ← hγ_quot, hst])
     have hγ_int : γ '' Ioo (0 : I) 1 ⊆ Ioo (0 : I) 1 ×ˢ Ioo (0 : I) 1 := by
       rintro _ ⟨t, ht, rfl⟩
       have h1 : (uFull t : ℝ) = u t := by simp [uFull, ht.1.ne', ht.2.ne]
       have h2 := hu_Ioo t ht
       exact ⟨⟨by change (0 : ℝ) < uFull t; rw [h1]; exact h2.1,
-        by change (uFull t : ℝ) < 1; rw [h1]; exact h2.2⟩, (hJint (φ _).2).2⟩
+        by change (uFull t : ℝ) < 1; rw [h1]; exact h2.2⟩, (hJint (φ _).property).2⟩
     have hγ_img : annulusQuotMap '' range γ = J := by
       rw [← range_comp, show annulusQuotMap ∘ γ = c from funext hγ_quot]
       ext p; simp only [mem_range, c]
-      refine ⟨by rintro ⟨t, rfl⟩; exact (φ _).2, fun hp ↦ ?_⟩
+      refine ⟨by rintro ⟨t, rfl⟩; exact (φ _).property, fun hp ↦ ?_⟩
       let z := φ.symm ⟨p, hp⟩
       refine ⟨⟨circleAngleUnit z, circleAngleUnit_mem_I z⟩, ?_⟩
       rw [circle_exp_two_pi_mul_circleAngleUnit z]

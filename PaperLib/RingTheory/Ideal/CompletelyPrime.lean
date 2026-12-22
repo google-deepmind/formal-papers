@@ -52,6 +52,11 @@ noncommutative associative semirings and rings, together with the left radical c
   `Ideal.single_zero_one_sq_eq_zero_and_notMem_leftRadical`,
   `Ideal.not_isCompletelyPrimeLeft_span_four_int`, `Ideal.leftRadical_span_four_int`:
   noncommutative matrix and arithmetic separating witnesses.
+
+## References
+
+* Masood Aryapoor, *Hilbert's Nullstellensatz over quaternions*, arXiv:2312.10799 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,7 +83,7 @@ class IsCompletelyPrimeLeft (P : Ideal R) : Prop where
 theorem isCompletelyPrimeLeft_iff {P : Ideal R} :
     P.IsCompletelyPrimeLeft ↔
       P ≠ ⊤ ∧ ∀ ⦃a b : R⦄, (∀ p ∈ P, p * b ∈ P) → a * b ∈ P → a ∈ P ∨ b ∈ P :=
-  ⟨fun h ↦ ⟨h.1, @h.2⟩, fun h ↦ ⟨h.1, @h.2⟩⟩
+  ⟨fun h ↦ ⟨h.ne_top', @h.mem_or_mem_of_rightMul'⟩, fun h ↦ ⟨h.1, @h.2⟩⟩
 
 /-- A completely prime left ideal is proper (`P ≠ ⊤`). -/
 theorem IsCompletelyPrimeLeft.ne_top {P : Ideal R} (hP : P.IsCompletelyPrimeLeft) : P ≠ ⊤ :=

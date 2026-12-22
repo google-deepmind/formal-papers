@@ -482,17 +482,17 @@ private def posDefAffineEquiv (m : ι → ℝ) {C : Matrix ι ι ℝ} (hC : C.Po
 private lemma map_posDefAffineEquiv_volume (m : ι → ℝ) {C : Matrix ι ι ℝ} (hC : C.PosDef) :
     Measure.map (posDefAffineEquiv m hC) (volume : Measure (ι → ℝ)) =
       ENNReal.ofReal |(posDefFactor hC).det⁻¹| • (volume : Measure (ι → ℝ)) := by
-  let L : (ι → ℝ) →ₗ[ℝ] (ι → ℝ) := Matrix.toLin' (posDefFactor hC)
+  let L : (ι → ℝ) →ₗ[ℝ] (ι → ℝ) := Matrix.mulVecLin (posDefFactor hC)
   have hdet : LinearMap.det L ≠ 0 := by
-    rw [LinearMap.det_toLin']; exact posDefFactor_det_ne_zero hC
+    rw [Matrix.det_mulVecLin]; exact posDefFactor_det_ne_zero hC
   have hL_meas : Measurable (fun z : ι → ℝ ↦ L z) :=
     (LinearMap.continuous_of_finiteDimensional L).measurable
   have hcomp : (posDefAffineEquiv m hC : (ι → ℝ) → (ι → ℝ)) = (m + ·) ∘ (fun z ↦ L z) := by
-    ext z i; simp [posDefAffineEquiv, L, Matrix.toLin'_apply]
+    ext z i; simp [posDefAffineEquiv, L]
   rw [hcomp, ← Measure.map_map (measurable_const_add m) hL_meas,
     Measure.map_linearMap_addHaar_pi_eq_smul_addHaar hdet volume,
     Measure.map_smul _ (measurable_const_add m).aemeasurable,
-    map_add_left_eq_self volume m, LinearMap.det_toLin']
+    map_add_left_eq_self volume m, Matrix.det_mulVecLin]
 
 private lemma volume_eq_smul_map_posDefAffineEquiv (m : ι → ℝ) {C : Matrix ι ι ℝ}
     (hC : C.PosDef) :
@@ -872,10 +872,10 @@ private lemma exists_norm_iteratedFDeriv_exp_neg_halfSumSq_le (n : ℕ) :
       have hB_cd : ContDiff ℝ ∞ (negDotBilin (ι := ι)) :=
         ContinuousLinearMap.contDiff (negDotBilin (ι := ι))
       have hC_ex : ∀ i : Fin (m + 1), ∃ C : ℝ, 0 ≤ C ∧ ∀ u : ι → ℝ,
-          ‖iteratedFDeriv ℝ i.1 f u‖ ≤ C * (1 + ‖u‖) ^ i.1 * f u :=
-        fun i ↦ ih i.1 (Nat.lt_succ_of_le (Nat.le_of_lt_succ i.2))
+          ‖iteratedFDeriv ℝ i.val f u‖ ≤ C * (1 + ‖u‖) ^ i.val * f u :=
+        fun i ↦ ih i.val (Nat.lt_succ_of_le (Nat.le_of_lt_succ i.isLt))
       choose Cs hCs_nn hCs_bd using hC_ex
-      refine ⟨∑ i : Fin (m + 1), (m.choose i.1 : ℝ) * Cs i * ‖negDotBilin (ι := ι)‖,
+      refine ⟨∑ i : Fin (m + 1), (m.choose i.val : ℝ) * Cs i * ‖negDotBilin (ι := ι)‖,
         Finset.sum_nonneg fun i _ ↦ by have := hCs_nn i; positivity, fun u ↦ ?_⟩
       have hstep : ‖iteratedFDeriv ℝ (m + 1) f u‖ = ‖iteratedFDeriv ℝ m (fderiv ℝ f) u‖ := by
         rw [iteratedFDeriv_succ_eq_comp_right, Function.comp_apply, LinearIsometryEquiv.norm_map]
@@ -889,24 +889,24 @@ private lemma exists_norm_iteratedFDeriv_exp_neg_halfSumSq_le (n : ℕ) :
         (fun i ↦ (m.choose i : ℝ) * ‖iteratedFDeriv ℝ i f u‖ *
           ‖iteratedFDeriv ℝ (m - i) (negDotBilin (ι := ι)) u‖)]
       refine Finset.sum_le_sum fun i _ ↦ ?_
-      have hi_le : i.1 + 1 ≤ m + 1 := Nat.succ_le_succ (Nat.le_of_lt_succ i.2)
+      have hi_le : i.val + 1 ≤ m + 1 := Nat.succ_le_succ (Nat.le_of_lt_succ i.isLt)
       have h1u : 1 ≤ 1 + ‖u‖ := by linarith [norm_nonneg u]
-      have hpow_le : (1 + ‖u‖) ^ i.1 * (1 + ‖u‖) ≤ (1 + ‖u‖) ^ (m + 1) := by
+      have hpow_le : (1 + ‖u‖) ^ i.val * (1 + ‖u‖) ≤ (1 + ‖u‖) ^ (m + 1) := by
         rw [← pow_succ]; exact pow_le_pow_right₀ h1u hi_le
-      calc (m.choose i.1 : ℝ) * ‖iteratedFDeriv ℝ i.1 f u‖ *
-              ‖iteratedFDeriv ℝ (m - i.1) (negDotBilin (ι := ι)) u‖
-          ≤ (m.choose i.1 : ℝ) * (Cs i * (1 + ‖u‖) ^ i.1 * f u) *
+      calc (m.choose i.val : ℝ) * ‖iteratedFDeriv ℝ i.val f u‖ *
+              ‖iteratedFDeriv ℝ (m - i.val) (negDotBilin (ι := ι)) u‖
+          ≤ (m.choose i.val : ℝ) * (Cs i * (1 + ‖u‖) ^ i.val * f u) *
               (‖negDotBilin (ι := ι)‖ * (1 + ‖u‖)) := by
             have h1 := hCs_bd i u
-            have h2 := norm_iteratedFDeriv_negDotBilin_le (m - i.1) u
-            have h3 : (0 : ℝ) ≤ m.choose i.1 := Nat.cast_nonneg _
-            have h4 : 0 ≤ Cs i * (1 + ‖u‖) ^ i.1 * f u := by
+            have h2 := norm_iteratedFDeriv_negDotBilin_le (m - i.val) u
+            have h3 : (0 : ℝ) ≤ m.choose i.val := Nat.cast_nonneg _
+            have h4 : 0 ≤ Cs i * (1 + ‖u‖) ^ i.val * f u := by
               have := hCs_nn i; have := Real.exp_pos (-halfSumSq u); positivity
             exact mul_le_mul (mul_le_mul_of_nonneg_left h1 h3) h2 (norm_nonneg _)
               (mul_nonneg h3 h4)
-        _ = (m.choose i.1 : ℝ) * Cs i * ‖negDotBilin (ι := ι)‖ *
-              ((1 + ‖u‖) ^ i.1 * (1 + ‖u‖)) * f u := by ring
-        _ ≤ (m.choose i.1 : ℝ) * Cs i * ‖negDotBilin (ι := ι)‖ *
+        _ = (m.choose i.val : ℝ) * Cs i * ‖negDotBilin (ι := ι)‖ *
+              ((1 + ‖u‖) ^ i.val * (1 + ‖u‖)) * f u := by ring
+        _ ≤ (m.choose i.val : ℝ) * Cs i * ‖negDotBilin (ι := ι)‖ *
               (1 + ‖u‖) ^ (m + 1) * f u := by
             have h3 := hCs_nn i
             have hf_pos : 0 ≤ f u := (Real.exp_pos _).le

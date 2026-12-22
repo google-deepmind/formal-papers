@@ -123,6 +123,11 @@ $1 - \alpha^{-1}.\mathrm{toReal}$:
   `ProbabilityTheory.marginAlphaLossDeriv3_one_zero`,
   `ProbabilityTheory.marginAlphaLossDeriv3_top_zero`,
   `ProbabilityTheory.abs_marginAlphaLossDeriv3_one_zero_lt_top`.
+
+## References
+
+* Tyler Sypherd, Nathan Stromberg, Richard Nock, Visar Berisha, Lalitha Sankar, *Smoothly Giving
+  up: Robustness for Simple Models*, arXiv:2302.09114 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

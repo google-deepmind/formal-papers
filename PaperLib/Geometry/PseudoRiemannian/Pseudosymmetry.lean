@@ -35,6 +35,11 @@ nondegenerate metrics of arbitrary signature without `[RiemannianBundle]`.
   `IsGeneralizedRoterType`, `IsMQuasiEinstein`, `IsQuasiEinstein`,
   `IsChakiGeneralizedQuasiEinstein`, `IsOrthogonalGeneralizedQuasiEinstein`,
   `IsCompatibleBilin04`, `IsFirstPairCompatibleBilin04`, and 3D Minkowski witnesses.
+
+## References
+
+* Absos Ali Shaikh, Faizuddin Ahmed, Biswa Ranjan Datta, *Geometrical Properties of a Point-like
+  Global Monopole Spacetime*, arXiv:2301.04897 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -435,15 +440,15 @@ theorem mdifferentiableAt_concircularTensor_apply {σ τ ρ ζ : Π x : M, Tange
     (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x)
     (hρ : MDiffAt (T% ρ) x) (hζ : MDiffAt (T% ζ) x) :
     MDiffAt (fun y ↦ g.concircularTensor cov y (σ y) (τ y) (ρ y) (ζ y)) x := by
+  have hg {A B : Π y : M, TangentSpace I y} (hA : MDiffAt (T% A) x) (hB : MDiffAt (T% B) x) :=
+    g.mdifferentiableAt_apply (by simp) hA hB
   have hS := (g.contMDiff_scalarCurvature cov).mdifferentiableAt (by simp) (x := x)
   simp only [concircularTensor_apply, kulkarniNomizu_apply, ContinuousLinearMap.toBilinForm_apply,
     TauCeti.finrank_tangentSpace, div_eq_mul_inv]
   exact (g.mdifferentiableAt_riemannTensor_apply cov hσ hτ hρ hζ).sub
     ((hS.mul mdifferentiableAt_const).mul
-      (((((g.mdifferentiableAt_apply hσ hζ).mul (g.mdifferentiableAt_apply hτ hρ)).add
-        ((g.mdifferentiableAt_apply hτ hρ).mul (g.mdifferentiableAt_apply hσ hζ))).sub
-        ((g.mdifferentiableAt_apply hσ hρ).mul (g.mdifferentiableAt_apply hτ hζ))).sub
-        ((g.mdifferentiableAt_apply hτ hζ).mul (g.mdifferentiableAt_apply hσ hρ))))
+      (((((hg hσ hζ).mul (hg hτ hρ)).add ((hg hτ hρ).mul (hg hσ hζ))).sub
+        ((hg hσ hρ).mul (hg hτ hζ))).sub ((hg hτ hζ).mul (hg hσ hρ))))
 
 /-- **Ishii's lowered `(0, 4)` conharmonic curvature tensor**
 `K = Rm - (n - 2)⁻¹ (Ric ⊙ g)` of `(g, cov)`. -/
@@ -497,16 +502,16 @@ theorem mdifferentiableAt_conharmonicTensor_apply {σ τ ρ ζ : Π x : M, Tange
     (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x)
     (hρ : MDiffAt (T% ρ) x) (hζ : MDiffAt (T% ζ) x) :
     MDiffAt (fun y ↦ g.conharmonicTensor cov y (σ y) (τ y) (ρ y) (ζ y)) x := by
+  have hg {A B : Π y : M, TangentSpace I y} (hA : MDiffAt (T% A) x) (hB : MDiffAt (T% B) x) :=
+    g.mdifferentiableAt_apply (by simp) hA hB
   have hR {A B : Π y : M, TangentSpace I y} (hA : MDiffAt (T% A) x) (hB : MDiffAt (T% B) x) :=
     cov.mdifferentiableAt_ricciTensor_apply hA hB
   simp only [conharmonicTensor_apply, kulkarniNomizu_apply, ContinuousLinearMap.toBilinForm_apply,
     TauCeti.finrank_tangentSpace]
   exact (g.mdifferentiableAt_riemannTensor_apply cov hσ hτ hρ hζ).sub
     (mdifferentiableAt_const.mul
-      (((((hR hσ hζ).mul (g.mdifferentiableAt_apply hτ hρ)).add
-        ((hR hτ hρ).mul (g.mdifferentiableAt_apply hσ hζ))).sub
-        ((hR hσ hρ).mul (g.mdifferentiableAt_apply hτ hζ))).sub
-        ((hR hτ hζ).mul (g.mdifferentiableAt_apply hσ hρ))))
+      (((((hR hσ hζ).mul (hg hτ hρ)).add ((hR hτ hρ).mul (hg hσ hζ))).sub
+        ((hR hσ hρ).mul (hg hτ hζ))).sub ((hR hτ hζ).mul (hg hσ hρ))))
 
 /-- **Ishii's `(1, 3)` conharmonic curvature endomorphism**, raising the fourth slot of
 `conharmonicTensor` via `metricSharp`. -/
@@ -624,12 +629,13 @@ theorem mdifferentiableAt_projectiveTensor_apply {σ τ ρ ζ : Π x : M, Tangen
     (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x)
     (hρ : MDiffAt (T% ρ) x) (hζ : MDiffAt (T% ζ) x) :
     MDiffAt (fun y ↦ g.projectiveTensor cov y (σ y) (τ y) (ρ y) (ζ y)) x := by
+  have hg {A B : Π y : M, TangentSpace I y} (hA : MDiffAt (T% A) x) (hB : MDiffAt (T% B) x) :=
+    g.mdifferentiableAt_apply (by simp) hA hB
   have hR {A B : Π y : M, TangentSpace I y} (hA : MDiffAt (T% A) x) (hB : MDiffAt (T% B) x) :=
     cov.mdifferentiableAt_ricciTensor_apply hA hB
   simp only [projectiveTensor_apply]
   exact (g.mdifferentiableAt_riemannTensor_apply cov hσ hτ hρ hζ).sub
-    (mdifferentiableAt_const.mul (((hR hτ hρ).mul (g.mdifferentiableAt_apply hσ hζ)).sub
-      ((hR hσ hρ).mul (g.mdifferentiableAt_apply hτ hζ))))
+    (mdifferentiableAt_const.mul (((hR hτ hρ).mul (hg hσ hζ)).sub ((hR hσ hρ).mul (hg hτ hζ))))
 
 end DefinitionsAndBasicAPI
 

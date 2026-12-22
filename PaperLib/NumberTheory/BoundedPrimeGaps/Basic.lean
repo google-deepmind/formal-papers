@@ -50,6 +50,11 @@ axioms:
   `Nat.not_prime_clusters_card_of_not_isPrimeAdmissible`, `Nat.not_prime_clusters_range_of_two_le`,
   `Nat.not_forall_prime_clusters_without_admissible`, `Nat.not_prime_clusters_of_card_lt`:
   unconditional `m = 0, 1` base cases and hypothesis-sharpness counterexamples.
+
+## References
+
+* Sayan Goswami, *Product of difference sets of set of primes*, arXiv:2211.08994 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -69,6 +69,8 @@ All theorems in this module are proved under standard Lean axioms.
   (1966), `doi:10.1214/aoms/1177699450`.
 * A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press (1998),
   `doi:10.1017/cbo9780511802256`.
+* Michele Lambardi di San Miniato, *Bias-reduced estimation of mean absolute deviation around
+  the median*, arXiv:2210.03622 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory ProbabilityTheory Topology

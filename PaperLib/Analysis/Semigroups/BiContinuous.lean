@@ -39,6 +39,11 @@ All results are proved under standard Lean axioms.
   `LocallyConvex.BiContinuousSemigroup.IsLocallyEquitight`,
   `LocallyConvex.BiContinuousSemigroup.IsQuasiEquitight`,
   `LocallyConvex.BiContinuousSemigroup.isQuasiEquitight_of_isCSequential`.
+
+## References
+
+* Karsten Kruse, Christian Seifert, *A note on the Lumer--Phillips theorem for bi-continuous
+  semigroups*, arXiv:2206.00887 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,9 +93,9 @@ theorem IsNormDissipative.of_le {A B : X →ₗ.[𝕜] X} (hB : B.IsNormDissipat
   exact hB hlam y
 
 private lemma withSeminorms_singleton_normSeminorm :
-    WithSeminorms (fun p : ({normSeminorm 𝕜 X} : Set (Seminorm 𝕜 X)) ↦ p.1) :=
+    WithSeminorms (fun p : ({normSeminorm 𝕜 X} : Set (Seminorm 𝕜 X)) ↦ p.val) :=
   (norm_withSeminorms 𝕜 X).congr
-    (fun p ↦ ⟨{()}, 1, fun x ↦ by rw [p.2]; simp⟩)
+    (fun p ↦ ⟨{()}, 1, fun x ↦ by rw [p.property]; simp⟩)
     (fun _ ↦ ⟨{⟨normSeminorm 𝕜 X, mem_singleton _⟩}, 1, fun x ↦ by simp⟩)
 
 /-- A priori resolvent-range norm bound `‖x‖ ≤ λ⁻¹ * ‖λ • x - A x‖` for `λ > 0`. -/
@@ -107,35 +112,35 @@ theorem IsNormDissipative.smul_sub_injective {A : X →ₗ.[𝕜] X} (hA : A.IsN
   ((isNormDissipative_iff_isSeminormDissipative_singleton A).mp hA).smul_sub_injective
     withSeminorms_singleton_normSeminorm hlam
 
-/-- Surjectivity of `λ • I - A` (`λ > 0`) for norm-dissipative `A` places `λ` in `A.resolventSet`.
--/
+/-- Surjectivity of `λ • I - A` (`λ > 0`) for norm-dissipative `A` places `λ` in
+`A.continuousResolventSet`. -/
 theorem IsNormDissipative.mem_resolventSet_of_surjective {A : X →ₗ.[𝕜] X}
     (hA : A.IsNormDissipative) {lam : ℝ} (hlam : 0 < lam)
     (hsurj : Function.Surjective (fun x : A.domain ↦ algebraMap ℝ 𝕜 lam • (x : X) - A x)) :
-    algebraMap ℝ 𝕜 lam ∈ A.resolventSet :=
+    algebraMap ℝ 𝕜 lam ∈ A.continuousResolventSet :=
   ((isNormDissipative_iff_isSeminormDissipative_singleton A).mp hA).mem_resolventSet_of_surjective
     withSeminorms_singleton_normSeminorm hlam hsurj
 
 /-- Resolvent norm contraction bound `‖A.resolvent (λ : 𝕜)‖ ≤ λ⁻¹` for norm-dissipative `A`. -/
 theorem IsNormDissipative.resolvent_norm_le {A : X →ₗ.[𝕜] X} (hA : A.IsNormDissipative)
-    {lam : ℝ} (hlam : 0 < lam) (hres : algebraMap ℝ 𝕜 lam ∈ A.resolventSet) :
+    {lam : ℝ} (hlam : 0 < lam) (hres : algebraMap ℝ 𝕜 lam ∈ A.continuousResolventSet) :
     ‖A.resolvent (algebraMap ℝ 𝕜 lam)‖ ≤ lam⁻¹ :=
   (A.isResolventAt_resolvent hres).norm_le_inv hlam (hA hlam)
 
 /-- On a Banach space `X`, surjectivity of `λ₀ • I - A` for one `λ₀ > 0` puts `(0, ∞)` in
-`A.resolventSet` with `‖R(λ, A)‖ ≤ λ⁻¹`. -/
+`A.continuousResolventSet` with `‖R(λ, A)‖ ≤ λ⁻¹`. -/
 theorem IsNormDissipative.mem_resolventSet_of_exists_surjective [CompleteSpace X]
     {A : X →ₗ.[𝕜] X} (hA : A.IsNormDissipative) {lam₀ : ℝ} (hlam₀ : 0 < lam₀)
     (hsurj₀ : Function.Surjective (fun x : A.domain ↦ algebraMap ℝ 𝕜 lam₀ • (x : X) - A x))
     {lam : ℝ} (hlam : 0 < lam) :
-    algebraMap ℝ 𝕜 lam ∈ A.resolventSet :=
+    algebraMap ℝ 𝕜 lam ∈ A.continuousResolventSet :=
   ((isNormDissipative_iff_isSeminormDissipative_singleton A).mp
     hA).mem_resolventSet_of_exists_surjective (fun _ hc ↦ cauchySeq_tendsto_of_complete hc)
       withSeminorms_singleton_normSeminorm hlam₀ hsurj₀ hlam
 
 /-- Characterization of norm-dissipativity by positive real resolvent bounds `‖R(λ, A)‖ ≤ λ⁻¹`. -/
 theorem isNormDissipative_of_forall_mem_resolventSet_norm_le {A : X →ₗ.[𝕜] X}
-    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ A.resolventSet)
+    (hres : ∀ lam : ℝ, 0 < lam → algebraMap ℝ 𝕜 lam ∈ A.continuousResolventSet)
     (hnorm : ∀ lam : ℝ, 0 < lam → ‖A.resolvent (algebraMap ℝ 𝕜 lam)‖ ≤ lam⁻¹) :
     A.IsNormDissipative := fun lam hlam ↦
   ((A.isResolventAt_resolvent (hres lam hlam)).norm_le_inv_iff hlam).mp (hnorm lam hlam)
@@ -227,7 +232,7 @@ theorem isBiClosed_iff_isSeqClosedGraph_mixed (A : X →ₗ.[𝕜] X) :
   constructor
   · intro hbi u x y hx hy
     let v : ℕ → A.domain :=
-      fun n ↦ ⟨e.symm (u n : S.Mixed), PaperLib.LinearPMap.mem_conj_domain.mp (u n).2⟩
+      fun n ↦ ⟨e.symm (u n : S.Mixed), PaperLib.LinearPMap.mem_conj_domain.mp (u n).property⟩
     have hvx : Bornology.IsBounded (Set.range fun n ↦ (v n : X)) ∧
         Tendsto (fun n ↦ (v n : X)) atTop (@nhds X S.coarseTopology (e.symm x)) :=
       S.tendsto_mixedTopology_iff.mp hx
@@ -265,7 +270,7 @@ theorem isBiDenseDomain_iff_isSeqDenseDomain_mixed (A : X →ₗ.[𝕜] X) :
       S.tendsto_mixedTopology_iff.mpr ⟨hbdd, hu⟩⟩
   · intro hseq x; obtain ⟨u, hu⟩ := hseq (e x)
     obtain ⟨hbdd, htau⟩ := S.tendsto_mixedTopology_iff.mp hu
-    exact ⟨fun n ↦ ⟨e.symm (u n : S.Mixed), PaperLib.LinearPMap.mem_conj_domain.mp (u n).2⟩,
+    exact ⟨fun n ↦ ⟨e.symm (u n : S.Mixed), PaperLib.LinearPMap.mem_conj_domain.mp (u n).property⟩,
       hbdd, htau⟩
 
 /-- For any topology `υ` on `X` sharing its convergent sequences with `S.mixedTopology`, `A` is
@@ -283,7 +288,8 @@ theorem isBiClosed_iff_isSeqClosedGraph_of_seqEq (υ : TopologicalSpace X)
   · intro hm u x y hx hy
     let v : ℕ → (PaperLib.LinearPMap.conj em A).domain := fun n ↦
       ⟨em (ev.symm (u n : WithLinTop υ)),
-        PaperLib.LinearPMap.mem_conj_domain.mpr (PaperLib.LinearPMap.mem_conj_domain.mp (u n).2)⟩
+        PaperLib.LinearPMap.mem_conj_domain.mpr (PaperLib.LinearPMap.mem_conj_domain.mp
+            (u n).property)⟩
     have hvx : Tendsto (fun n ↦ (v n : S.Mixed)) atTop (𝓝 (em (ev.symm x))) := (h_seq _ _).mp hx
     have hvy : Tendsto (fun n ↦ PaperLib.LinearPMap.conj em A (v n)) atTop (𝓝 (em (ev.symm y))) :=
       ((h_seq _ _).mp hy).congr fun n ↦ by
@@ -299,7 +305,8 @@ theorem isBiClosed_iff_isSeqClosedGraph_of_seqEq (υ : TopologicalSpace X)
   · intro hv u x y hx hy
     let v : ℕ → (PaperLib.LinearPMap.conj ev A).domain := fun n ↦
       ⟨ev (em.symm (u n : S.Mixed)),
-        PaperLib.LinearPMap.mem_conj_domain.mpr (PaperLib.LinearPMap.mem_conj_domain.mp (u n).2)⟩
+        PaperLib.LinearPMap.mem_conj_domain.mpr (PaperLib.LinearPMap.mem_conj_domain.mp
+            (u n).property)⟩
     have hvx : Tendsto (fun n ↦ (v n : WithLinTop υ)) atTop (𝓝 (ev (em.symm x))) :=
       (h_seq _ _).mpr hx
     have hvy :
@@ -328,11 +335,13 @@ theorem isBiDenseDomain_iff_isSeqDenseDomain_of_seqEq (υ : TopologicalSpace X)
   constructor
   · intro hm x; obtain ⟨u, hu⟩ := hm (em (ev.symm x))
     exact ⟨fun n ↦ ⟨ev (em.symm (u n : S.Mixed)),
-      PaperLib.LinearPMap.mem_conj_domain.mpr (PaperLib.LinearPMap.mem_conj_domain.mp (u n).2)⟩,
+      PaperLib.LinearPMap.mem_conj_domain.mpr (PaperLib.LinearPMap.mem_conj_domain.mp
+          (u n).property)⟩,
       (h_seq _ _).mpr hu⟩
   · intro hv x; obtain ⟨u, hu⟩ := hv (ev (em.symm x))
     exact ⟨fun n ↦ ⟨em (ev.symm (u n : WithLinTop υ)),
-      PaperLib.LinearPMap.mem_conj_domain.mpr (PaperLib.LinearPMap.mem_conj_domain.mp (u n).2)⟩,
+      PaperLib.LinearPMap.mem_conj_domain.mpr (PaperLib.LinearPMap.mem_conj_domain.mp
+          (u n).property)⟩,
       (h_seq _ _).mp hu⟩
 
 omit [CompleteSpace X] in
@@ -367,7 +376,7 @@ theorem IsBiClosed.subScalar {A : X →ₗ.[𝕜] X} (hA : S.IsBiClosed A) (ω :
   have _ : ContinuousAdd S.Coarse := S.isHausdorffLCS_coarse.toIsTopologicalAddGroup.toContinuousAdd
   have _ : ContinuousSMul 𝕜 S.Coarse := S.isHausdorffLCS_coarse.toContinuousSMul
   intro u x y hbx hby hx hy
-  let u' : ℕ → A.domain := fun n ↦ ⟨(u n : X), (LinearPMap.subScalar_domain A ω) ▸ (u n).2⟩
+  let u' : ℕ → A.domain := fun n ↦ ⟨(u n : X), (LinearPMap.subScalar_domain A ω) ▸ (u n).property⟩
   have hAu' : Bornology.IsBounded (Set.range fun n ↦ A (u' n)) := by
     obtain ⟨C₁, hC₁⟩ := hbx.exists_norm_le; obtain ⟨C₂, hC₂⟩ := hby.exists_norm_le
     refine isBounded_iff_forall_norm_le.mpr ⟨C₂ + ‖ω‖ * C₁, ?_⟩
@@ -396,7 +405,7 @@ theorem IsBiClosed.subScalar {A : X →ₗ.[𝕜] X} (hA : S.IsBiClosed A) (ω :
 theorem IsBiDenseDomain.subScalar {A : X →ₗ.[𝕜] X} (hA : S.IsBiDenseDomain A) (ω : 𝕜) :
     S.IsBiDenseDomain (A.subScalar ω) := by
   intro x; obtain ⟨u, hb, ht⟩ := hA x
-  exact ⟨fun n ↦ ⟨(u n : X), (LinearPMap.subScalar_domain A ω).symm ▸ (u n).2⟩, hb, ht⟩
+  exact ⟨fun n ↦ ⟨(u n : X), (LinearPMap.subScalar_domain A ω).symm ▸ (u n).property⟩, hb, ht⟩
 
 end BiClosedAndBiDense
 end SaksSpace
@@ -477,7 +486,7 @@ theorem HasType.mono {T : BiContinuousSemigroup S} {ω₁ ω₂ : ℝ} (h : T.Ha
     (hle : ω₁ ≤ ω₂) : T.HasType ω₂ := by
   obtain ⟨M, hM, hbd⟩ := h
   exact ⟨M, hM, fun t ↦ (hbd t).trans (mul_le_mul_of_nonneg_left
-    (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hle t.2)) (by positivity))⟩
+    (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hle t.val_nonneg)) (by positivity))⟩
 
 /-- A bi-continuous semigroup `T` is a **contraction** semigroup if `‖T t‖ ≤ 1` for all `t ≥ 0`.
 -/
@@ -547,7 +556,8 @@ theorem tendstoUniformlyOn_mixed_of_tendsto_mixed (T : BiContinuousSemigroup S) 
   rw [tendstoUniformlyOn_iff_tendsto, uniformity_eq_comap_nhds_zero S.Mixed, tendsto_comap_iff]
   have hws := (isSeminormSystem_mixedSeminorms 𝕜 S.coarseTopology).withSeminorms
   refine (hws.tendsto_nhds _ 0).mpr fun q ε hε ↦ ?_
-  obtain ⟨p, hp_cont, hp_le⟩ := (mem_mixedSeminorms_iff.mp q.2) (ε / (2 * R_T)) (by positivity)
+  obtain ⟨p, hp_cont, hp_le⟩ :=
+      (mem_mixedSeminorms_iff.mp q.property) (ε / (2 * R_T)) (by positivity)
   have htau_p := T.tendsto_seminorm_of_biEquicontinuous T₀ hbdd htau hp_cont (half_pos hε)
   obtain ⟨N, hN⟩ := eventually_atTop.mp htau_p
   refine mem_prod_iff.mpr ⟨Ici N, eventually_ge_atTop N, Icc 0 T₀, mem_principal_self _, ?_⟩
@@ -558,18 +568,18 @@ theorem tendstoUniformlyOn_mixed_of_tendsto_mixed (T : BiContinuousSemigroup S) 
   have hnorm_T : ‖T t (u n - x)‖ ≤ R_T := by
     have ht_le : ‖T t‖ ≤ M * Real.exp (max ω 0 * (T₀ : ℝ)) :=
       (hexp t).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
-        (mul_le_mul (le_max_left ω 0) ht.2 t.2 (le_max_right ω 0))) (by positivity))
+        (mul_le_mul (le_max_left ω 0) ht.2 t.val_nonneg (le_max_right ω 0))) (by positivity))
     calc ‖T t (u n - x)‖ ≤ ‖T t‖ * ‖u n - x‖ := (T t).le_opNorm _
       _ ≤ (M * Real.exp (max ω 0 * (T₀ : ℝ))) * (C₀ + ‖x‖ + 1) :=
         mul_le_mul ht_le hnorm_u (norm_nonneg _) (by positivity)
-  have hq_val : q.1 (T t (u n - x)) ≤ p (T t (u n - x)) + (ε / (2 * R_T)) * ‖T t (u n - x)‖ :=
+  have hq_val : q.val (T t (u n - x)) ≤ p (T t (u n - x)) + (ε / (2 * R_T)) * ‖T t (u n - x)‖ :=
     hp_le _
   have h1 : p (T t (u n - x)) < ε / 2 := hN n hn t ht
   have h2 : (ε / (2 * R_T)) * ‖T t (u n - x)‖ ≤ ε / 2 :=
     (mul_le_mul_of_nonneg_left hnorm_T (by positivity)).trans_eq (by field_simp [hRT_pos.ne'])
-  have hlt : q.1 (T t (u n - x)) < ε := by linarith
+  have hlt : q.val (T t (u n - x)) < ε := by linarith
   dsimp only [Set.mem_ofPred_eq, Function.comp_apply, Pi.zero_apply, Seminorm.coe_comp,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   rw [sub_zero, sub_zero, ← S.mixedTopology_def, toWithLinTop_symm_apply]
   exact hlt
 
@@ -586,7 +596,7 @@ def rescale (T : BiContinuousSemigroup S) (α : ℝ) : BiContinuousSemigroup S w
     let _ : ContinuousSMul ℝ S.Coarse := S.isHausdorffLCS_coarse.toReal.toContinuousSMul
     let φ : ℝ≥0 → 𝕜 := fun t ↦ algebraMap ℝ 𝕜 (Real.exp (-α * (t : ℝ)))
     have hφ : Continuous φ := RCLike.continuous_ofReal.comp
-      (Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val))
+      (Real.continuous_exp.comp (continuous_const.mul NNReal.continuous_coe))
     refine (hφ.smul (T.continuous_coarse_orbit x)).congr fun t ↦ ?_
     change φ t • toWithLinTop 𝕜 S.coarseTopology (T t x) =
       toWithLinTop 𝕜 S.coarseTopology ((φ t • T t) x)
@@ -606,20 +616,20 @@ def rescale (T : BiContinuousSemigroup S) (α : ℝ) : BiContinuousSemigroup S w
     let K : ℝ := Real.exp (max (-α) 0 * (T₀ : ℝ))
     have hK_pos : 0 < K := Real.exp_pos _
     have hp_cont : @Continuous X ℝ S.coarseTopology _
-        (p.1.comp (toWithLinTop 𝕜 S.coarseTopology).toLinearMap) := p.2
+        (p.val.comp (toWithLinTop 𝕜 S.coarseTopology).toLinearMap) := p.property
     obtain ⟨N, hN⟩ := eventually_atTop.mp
       (T.tendsto_seminorm_of_biEquicontinuous T₀ hbdd hu hp_cont (div_pos hε hK_pos))
     refine mem_prod_iff.mpr ⟨Ici N, eventually_ge_atTop N, Icc 0 T₀, mem_principal_self _, ?_⟩
     rintro ⟨n, t⟩ ⟨hn, ht⟩
     have hexp_le : Real.exp (-α * (t : ℝ)) ≤ K :=
-      Real.exp_le_exp.mpr (mul_le_mul (le_max_left (-α) 0) ht.2 t.2 (le_max_right (-α) 0))
-    have hlt : p.1 (toWithLinTop 𝕜 S.coarseTopology
+      Real.exp_le_exp.mpr (mul_le_mul (le_max_left (-α) 0) ht.2 t.val_nonneg (le_max_right (-α) 0))
+    have hlt : p.val (toWithLinTop 𝕜 S.coarseTopology
         ((algebraMap ℝ 𝕜 (Real.exp (-α * (t : ℝ))) • T t) (u n - x))) < ε := by
       rw [smul_apply, map_smul, map_smul_eq_mul, norm_algebraMap',
         Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-      calc Real.exp (-α * (t : ℝ)) * p.1 (toWithLinTop 𝕜 S.coarseTopology (T t (u n - x)))
-          ≤ K * p.1 (toWithLinTop 𝕜 S.coarseTopology (T t (u n - x))) :=
-            mul_le_mul_of_nonneg_right hexp_le (apply_nonneg p.1 _)
+      calc Real.exp (-α * (t : ℝ)) * p.val (toWithLinTop 𝕜 S.coarseTopology (T t (u n - x)))
+          ≤ K * p.val (toWithLinTop 𝕜 S.coarseTopology (T t (u n - x))) :=
+            mul_le_mul_of_nonneg_right hexp_le (apply_nonneg p.val _)
         _ < K * (ε / K) := mul_lt_mul_of_pos_left (hN n hn t ht) hK_pos
         _ = ε := mul_div_cancel₀ _ hK_pos.ne'
     simpa [Function.comp_apply, sub_zero] using hlt
@@ -752,7 +762,8 @@ theorem continuous_and_seqEquicontinuous_of_seqEq (T : BiContinuousSemigroup S)
       rintro _ ⟨n, rfl⟩
       have hTt : ‖T (tn n)‖ ≤ M * Real.exp (max ω 0 * R) :=
         (hexp (tn n)).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
-          (mul_le_mul (le_max_left ω 0) (htn_le n) (tn n).2 (le_max_right ω 0))) (by positivity))
+          (mul_le_mul (le_max_left ω 0) (htn_le n) (tn n).val_nonneg (le_max_right ω 0)))
+              (by positivity))
       exact ((T (tn n)).le_opNorm x).trans (mul_le_mul_of_nonneg_right hTt (norm_nonneg x))
     exact (h_seq _ _).mpr hm
   · intro T₀ u hu
@@ -806,7 +817,7 @@ private def ofSeqEquicontinuousAux (w : TopBox X) (hυ : @IsTopologicalAddGroup 
           (𝓝 (toWithLinTop 𝕜 S.mixedTopology x)) := (h_seq u x).mp hu
       have hsub := hm.sub_const (toWithLinTop 𝕜 S.mixedTopology x)
       rwa [sub_self] at hsub
-    have h0_t := (heq t (fun n ↦ u n - x) ((h_seq _ _).mpr hm_sub)).tendsto_at ⟨t.2, le_rfl⟩
+    have h0_t := (heq t (fun n ↦ u n - x) ((h_seq _ _).mpr hm_sub)).tendsto_at ⟨zero_le, le_rfl⟩
     have h0_m : Tendsto (fun n ↦ toWithLinTop 𝕜 S.mixedTopology (T t (u n)) -
         toWithLinTop 𝕜 S.mixedTopology (T t x)) atTop (𝓝 0) := by
       refine ((h_seq (fun n ↦ T t (u n - x)) 0).mp h0_t).congr fun n ↦ ?_
@@ -819,21 +830,23 @@ private def ofSeqEquicontinuousAux (w : TopBox X) (hυ : @IsTopologicalAddGroup 
   let Tclm (t : ℝ≥0) : X →L[𝕜] X :=
     continuousLinearMapOfSeqContinuousMixed w h_seq (T t) (hT_seq t)
   have hTclm_exp : ∃ M ω : ℝ, 1 ≤ M ∧ ∀ t : ℝ≥0, ‖Tclm t‖ ≤ M * Real.exp (ω * (t : ℝ)) := by
-    have hpt : ∀ x : X, ∃ C : ℝ, ∀ s : Icc (0 : ℝ≥0) 1, ‖Tclm s.1 x‖ ≤ C := by
+    have hpt : ∀ x : X, ∃ C : ℝ, ∀ s : Icc (0 : ℝ≥0) 1, ‖Tclm s.val x‖ ≤ C := by
       intro x; by_contra hnot; push Not at hnot; choose s hs_gt using hnot
-      obtain ⟨s₀, _, φ, hφ_mono, hφ_lim⟩ := isCompact_Icc.tendsto_subseq (fun n : ℕ ↦ (s n).2)
-      have hconv_υ : Tendsto (fun k ↦ T (s (φ k)).1 x) atTop (@nhds X w.top (T s₀ x)) :=
+      obtain ⟨s₀, _, φ, hφ_mono, hφ_lim⟩ :=
+          isCompact_Icc.tendsto_subseq (fun n : ℕ ↦ (s n).property)
+      have hconv_υ : Tendsto (fun k ↦ T (s (φ k)).val x) atTop (@nhds X w.top (T s₀ x)) :=
         ((hcont x).tendsto s₀).comp hφ_lim
       obtain ⟨B, hB⟩ := (S.tendsto_mixedTopology_iff.mp ((h_seq _ _).mp hconv_υ)).1.exists_norm_le
       obtain ⟨k, hk⟩ := exists_nat_gt B
-      have hgt : B < ‖T (s (φ k)).1 x‖ := by
+      have hgt : B < ‖T (s (φ k)).val x‖ := by
         have hk' : B < ((φ k : ℕ) : ℝ) := hk.trans_le (Nat.cast_le.mpr (hφ_mono.id_le k))
         exact hk'.trans (by simpa [Tclm] using hs_gt (φ k))
       linarith [hB _ (mem_range_self k)]
-    obtain ⟨C, hC⟩ := banach_steinhaus (g := fun s : Icc (0 : ℝ≥0) 1 ↦ Tclm s.1) hpt
+    obtain ⟨C, hC⟩ := banach_steinhaus (g := fun s : Icc (0 : ℝ≥0) 1 ↦ Tclm s.val) hpt
     let M : ℝ := max C 1; have hM : 1 ≤ M := le_max_right C 1
     have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one hM
-    have hunit (s : ℝ≥0) (hs : s ≤ 1) : ‖Tclm s‖ ≤ M := (hC ⟨s, s.2, hs⟩).trans (le_max_left C 1)
+    have hunit (s : ℝ≥0) (hs : s ≤ 1) : ‖Tclm s‖ ≤ M :=
+        (hC ⟨s, zero_le, hs⟩).trans (le_max_left C 1)
     have hpow : ∀ n : ℕ, ‖Tclm 1 ^ n‖ ≤ M ^ n := fun n ↦ by
       induction n with
       | zero => change ‖(1 : X →L[𝕜] X)‖ ≤ 1; exact ContinuousLinearMap.norm_id_le
@@ -843,7 +856,7 @@ private def ofSeqEquicontinuousAux (w : TopBox X) (hυ : @IsTopologicalAddGroup 
           (mul_le_mul ih (hunit 1 le_rfl) (norm_nonneg _) (pow_nonneg hM_pos.le n))
     refine ⟨M, Real.log M, hM, fun t ↦ ?_⟩
     let n : ℕ := Nat.floor (t : ℝ)
-    let r : ℝ≥0 := ⟨(t : ℝ) - (n : ℝ), sub_nonneg.mpr (Nat.floor_le t.2)⟩
+    let r : ℝ≥0 := ⟨(t : ℝ) - (n : ℝ), sub_nonneg.mpr (Nat.floor_le t.val_nonneg)⟩
     have hr_le : r ≤ 1 := by
       change (t : ℝ) - (n : ℝ) ≤ 1; linarith [Nat.lt_floor_add_one (t : ℝ)]
     have hsplit : t = (n : ℝ≥0) + r := by
@@ -873,10 +886,10 @@ private def ofSeqEquicontinuousAux (w : TopBox X) (hυ : @IsTopologicalAddGroup 
         (mul_le_mul (hpow n) (hunit r hr_le) (norm_nonneg _) (pow_nonneg hM_pos.le n))
     have hexp_n : M ^ n ≤ Real.exp (Real.log M * (t : ℝ)) := by
       calc M ^ n = (Real.exp (Real.log M)) ^ n := by rw [Real.exp_log hM_pos]
-        _ = Real.exp ((n : ℝ) * Real.log M) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((n : ℝ) * Real.log M) := by rw [← Real.exp_natCast_mul]
         _ = Real.exp (Real.log M * (n : ℝ)) := by rw [mul_comm]
         _ ≤ Real.exp (Real.log M * (t : ℝ)) := Real.exp_le_exp.mpr
-            (mul_le_mul_of_nonneg_left (Nat.floor_le t.2) (Real.log_nonneg hM))
+            (mul_le_mul_of_nonneg_left (Nat.floor_le t.val_nonneg) (Real.log_nonneg hM))
     calc ‖Tclm t‖ ≤ M ^ (n + 1) := hnorm_t
       _ = M * M ^ n := by rw [pow_succ']
       _ ≤ M * Real.exp (Real.log M * (t : ℝ)) := mul_le_mul_of_nonneg_left hexp_n hM_pos.le
@@ -983,7 +996,7 @@ def toLCSemigroupMixed [Module ℝ X] [IsScalarTower ℝ 𝕜 X] [IsCSequential 
       cont := by
         have hws := PolynormableSpace.withSeminorms 𝕜 S.Mixed
         refine hws.continuous_of_continuous_comp _ fun q ↦ ?_
-        let q' : Seminorm 𝕜 S.Mixed := q.1.comp (toWithLinTop 𝕜 S.mixedTopology).toLinearMap
+        let q' : Seminorm 𝕜 S.Mixed := q.val.comp (toWithLinTop 𝕜 S.mixedTopology).toLinearMap
           |>.comp (T t).toLinearMap |>.comp (toWithLinTop 𝕜 S.mixedTopology).symm.toLinearMap
         have hq'_seq : IsSeqContinuous q' := by
           rw [isSeqContinuous_def]
@@ -991,39 +1004,39 @@ def toLCSemigroupMixed [Module ℝ X] [IsScalarTower ℝ 𝕜 X] [IsCSequential 
           have htu : Tendsto (fun n ↦ toWithLinTop 𝕜 S.mixedTopology
               (T t ((toWithLinTop 𝕜 S.mixedTopology).symm (u n) -
                 (toWithLinTop 𝕜 S.mixedTopology).symm x))) atTop (𝓝 0) :=
-            (T.tendstoUniformlyOn_mixed_of_tendsto_mixed t hu).tendsto_at ⟨t.2, le_rfl⟩
+            (T.tendstoUniformlyOn_mixed_of_tendsto_mixed t hu).tendsto_at ⟨zero_le, le_rfl⟩
           refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
-          have hq_lim : Tendsto (fun n ↦ q.1 (toWithLinTop 𝕜 S.mixedTopology
+          have hq_lim : Tendsto (fun n ↦ q.val (toWithLinTop 𝕜 S.mixedTopology
               (T t ((toWithLinTop 𝕜 S.mixedTopology).symm (u n) -
                 (toWithLinTop 𝕜 S.mixedTopology).symm x)))) atTop (𝓝 0) := by
-            have h1 := (q.2.tendsto 0).comp htu
-            change Tendsto (fun n ↦ q.1 (toWithLinTop 𝕜 S.mixedTopology
+            have h1 := (q.property.tendsto 0).comp htu
+            change Tendsto (fun n ↦ q.val (toWithLinTop 𝕜 S.mixedTopology
               (T t ((toWithLinTop 𝕜 S.mixedTopology).symm (u n) -
-                (toWithLinTop 𝕜 S.mixedTopology).symm x)))) atTop (𝓝 (q.1 0)) at h1
-            rwa [_root_.map_zero q.1] at h1
+                (toWithLinTop 𝕜 S.mixedTopology).symm x)))) atTop (𝓝 (q.val 0)) at h1
+            rwa [_root_.map_zero q.val] at h1
           filter_upwards [(tendsto_order.mp hq_lim).2 ε hε] with n hn
           rw [Real.dist_eq]
-          have hsub1 : q' (u n) - q' x ≤ q.1 (toWithLinTop 𝕜 S.mixedTopology
+          have hsub1 : q' (u n) - q' x ≤ q.val (toWithLinTop 𝕜 S.mixedTopology
               (T t ((toWithLinTop 𝕜 S.mixedTopology).symm (u n) -
                 (toWithLinTop 𝕜 S.mixedTopology).symm x))) := sub_le_iff_le_add.mpr (by
-            have h := map_add_le_add q.1 (toWithLinTop 𝕜 S.mixedTopology (T t
+            have h := map_add_le_add q.val (toWithLinTop 𝕜 S.mixedTopology (T t
               ((toWithLinTop 𝕜 S.mixedTopology).symm (u n) -
                 (toWithLinTop 𝕜 S.mixedTopology).symm x)))
               (toWithLinTop 𝕜 S.mixedTopology (T t ((toWithLinTop 𝕜 S.mixedTopology).symm x)))
             simpa [q', map_sub, _root_.map_sub, sub_add_cancel] using h)
-          have hsub2 : q' x - q' (u n) ≤ q.1 (toWithLinTop 𝕜 S.mixedTopology
+          have hsub2 : q' x - q' (u n) ≤ q.val (toWithLinTop 𝕜 S.mixedTopology
               (T t ((toWithLinTop 𝕜 S.mixedTopology).symm (u n) -
                 (toWithLinTop 𝕜 S.mixedTopology).symm x))) := by
-            have h := map_add_le_add q.1 (toWithLinTop 𝕜 S.mixedTopology (T t
+            have h := map_add_le_add q.val (toWithLinTop 𝕜 S.mixedTopology (T t
               ((toWithLinTop 𝕜 S.mixedTopology).symm x -
                 (toWithLinTop 𝕜 S.mixedTopology).symm (u n))))
               (toWithLinTop 𝕜 S.mixedTopology (T t ((toWithLinTop 𝕜 S.mixedTopology).symm (u n))))
-            have h' : q.1 (toWithLinTop 𝕜 S.mixedTopology
+            have h' : q.val (toWithLinTop 𝕜 S.mixedTopology
                 (T t ((toWithLinTop 𝕜 S.mixedTopology).symm x))) ≤
-                q.1 (toWithLinTop 𝕜 S.mixedTopology (T t
+                q.val (toWithLinTop 𝕜 S.mixedTopology (T t
                   ((toWithLinTop 𝕜 S.mixedTopology).symm x -
                     (toWithLinTop 𝕜 S.mixedTopology).symm (u n)))) +
-                q.1 (toWithLinTop 𝕜 S.mixedTopology
+                q.val (toWithLinTop 𝕜 S.mixedTopology
                   (T t ((toWithLinTop 𝕜 S.mixedTopology).symm (u n)))) := by
               simpa [map_sub, _root_.map_sub, sub_add_cancel] using h
             rw [← neg_sub ((toWithLinTop 𝕜 S.mixedTopology).symm (u n)), map_neg, _root_.map_neg,
@@ -1074,7 +1087,7 @@ theorem isQuasiEquicontinuous_toLCSemigroupMixed [Module ℝ X] [IsScalarTower �
       _ = C₀ * (M * ‖x‖) * Real.exp ((ω - α) * (t : ℝ)) := by
           rw [show (ω - α) * (t : ℝ) = -α * (t : ℝ) + ω * (t : ℝ) by ring, Real.exp_add]; ring
       _ ≤ C₀ * (M * ‖x‖) * 1 := by
-          gcongr; exact Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg hωα t.2)
+          gcongr; exact Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg hωα t.val_nonneg)
       _ = C₀ * (M * ‖x‖) := mul_one _⟩
   let q_star : Seminorm 𝕜 S.Mixed := Seminorm.ofSMulLE (𝕜 := 𝕜)
     (fun y ↦ sSup (Set.range fun t : ℝ≥0 ↦
@@ -1146,11 +1159,11 @@ theorem isQuasiEquicontinuous_toLCSemigroupMixed [Module ℝ X] [IsScalarTower �
         (hR _ (mem_range_self n)).trans (by linarith)
       by_cases ht : t ≤ t₀
       · have hp_lt : p (T t ((toWithLinTop 𝕜 S.mixedTopology).symm (u n - y))) < ε / 4 := by
-          simpa using hn t ⟨t.2, ht⟩
+          simpa using hn t ⟨zero_le, ht⟩
         have hnorm_T : ‖T t ((toWithLinTop 𝕜 S.mixedTopology).symm (u n - y))‖ ≤ R_T := by
           have ht_le : ‖T t‖ ≤ M * Real.exp (max ω 0 * (t₀ : ℝ)) :=
             (hexp t).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
-              (mul_le_mul (le_max_left ω 0) ht t.2 (le_max_right ω 0))) (by positivity))
+              (mul_le_mul (le_max_left ω 0) ht t.val_nonneg (le_max_right ω 0))) (by positivity))
           exact ((T t).le_opNorm _).trans
             ((mul_le_mul ht_le hnorm_u (norm_nonneg _) (by positivity)).trans
               (le_add_of_nonneg_right zero_le_one))
@@ -1161,11 +1174,11 @@ theorem isQuasiEquicontinuous_toLCSemigroupMixed [Module ℝ X] [IsScalarTower �
           linarith [hp_le (T t ((toWithLinTop 𝕜 S.mixedTopology).symm (u n - y)))]
         have hα_nn : -α ≤ 0 := by dsimp [α]; linarith [le_max_right ω 0]
         exact (mul_le_of_le_one_left (apply_nonneg q₀ _) (Real.exp_le_one_iff.mpr
-          (mul_nonpos_of_nonpos_of_nonneg hα_nn t.2))).trans hq₀_lt
+          (mul_nonpos_of_nonpos_of_nonneg hα_nn t.val_nonneg))).trans hq₀_lt
       · push Not at ht
         have hωα_le : ω - α ≤ -1 := by dsimp [α]; linarith [le_max_left ω 0]
         have hexp_tail : Real.exp ((ω - α) * (t : ℝ)) ≤ Real.exp (-(1 : ℝ) * (t₀ : ℝ)) :=
-          Real.exp_le_exp.mpr ((mul_le_mul_of_nonneg_right hωα_le t.2).trans
+          Real.exp_le_exp.mpr ((mul_le_mul_of_nonneg_right hωα_le t.val_nonneg).trans
             (mul_le_mul_of_nonpos_left ht.le (by norm_num)))
         have hT_bd : Real.exp (-α * (t : ℝ)) *
             q₀ (T t ((toWithLinTop 𝕜 S.mixedTopology).symm (u n - y))) ≤
@@ -1252,7 +1265,7 @@ private lemma isEquitight_transfer {τ : TopologicalSpace X} {I : Type*} {F : I 
       _ = ε := one_mul ε
   calc p (F i x) ≤ (C₁ : ℝ) * p₁ (F i x) := hp_le (F i x)
     _ ≤ (C₁ : ℝ) * (C₂ * p₁' x + (ε / ((C₁ : ℝ) + 1)) * ‖x‖) :=
-        mul_le_mul_of_nonneg_left (hF i x) C₁.2
+        mul_le_mul_of_nonneg_left (hF i x) C₁.val_nonneg
     _ ≤ (C₁ : ℝ) * (C₂ * ((C₃ : ℝ) * p' x) + (ε / ((C₁ : ℝ) + 1)) * ‖x‖) := by
         have hp1_le : p₁' x ≤ (C₃ : ℝ) * p' x := hp₁'_le x; gcongr
     _ = (C₁ : ℝ) * C₂ * (C₃ : ℝ) * p' x + ((C₁ : ℝ) * (ε / ((C₁ : ℝ) + 1))) * ‖x‖ := by ring
@@ -1337,12 +1350,12 @@ theorem SaksSpace.IsEquitightFamily.isEquicontinuousFamily_mixed {S : SaksSpace 
         _ = ε / 2 := one_mul _
     have hcoef_eq : ((((C : ℝ) * C').toNNReal • p') : Seminorm 𝕜 X) x = (C : ℝ) * C' * p' x := by
       have hcoe : ((((C : ℝ) * C').toNNReal : ℝ≥0) : ℝ) = (C : ℝ) * C' :=
-        Real.coe_toNNReal _ (mul_nonneg C.2 hC'_nn)
+        Real.coe_toNNReal _ (mul_nonneg C.val_nonneg hC'_nn)
       change ((((C : ℝ) * C').toNNReal : ℝ≥0) : ℝ) * p' x = (C : ℝ) * C' * p' x
       rw [hcoe]
     have h1 : q₀ (F i x) ≤ (C : ℝ) * p (F i x) + (ε / (2 * M)) * ‖F i x‖ := hp_le (F i x)
     have h2 : (C : ℝ) * p (F i x) ≤ (C : ℝ) * (C' * p' x + (ε / (2 * ((C : ℝ) + 1))) * ‖x‖) :=
-      mul_le_mul_of_nonneg_left (hF_eq i x) C.2
+      mul_le_mul_of_nonneg_left (hF_eq i x) C.val_nonneg
     have h3 : (C : ℝ) * (C' * p' x + (ε / (2 * ((C : ℝ) + 1))) * ‖x‖) ≤
         (C : ℝ) * C' * p' x + (ε / 2) * ‖x‖ := by
       rw [mul_add, ← mul_assoc (C : ℝ) C' (p' x), ← mul_assoc (C : ℝ) (ε / _) ‖x‖]
@@ -1371,7 +1384,8 @@ theorem SaksSpace.isEquitightFamily_of_isEquicontinuousFamily_mixed {S : SaksSpa
     (S.continuous_seminorm_mixedTopology_iff_forall_le
       S.isNormingSeminormSystem_canonicalSeminorms.isSeminormSystem).mp
       (show @Continuous X ℝ S.mixedTopology _ q₀ from hq_cont) ε hε
-  exact ⟨p', hp', C, C.2, fun i x ↦ (hq_le i (toWithLinTop 𝕜 S.mixedTopology x)).trans (hC x)⟩
+  exact ⟨p', hp', C, C.val_nonneg, fun i x ↦ (hq_le i (toWithLinTop 𝕜 S.mixedTopology x)).trans
+      (hC x)⟩
 
 /-- Characterization of equitightness for uniformly norm-bounded families in `X →L[𝕜] X` via
 equicontinuity in `S.Mixed`. -/
@@ -1390,15 +1404,15 @@ variable {S : SaksSpace 𝕜 X}
 
 /-- Local equitightness of a bi-continuous semigroup on every compact interval `[0, T₀]`. -/
 def IsLocallyEquitight (T : BiContinuousSemigroup S) : Prop :=
-  ∀ T₀ : ℝ≥0, S.IsEquitightFamily (Icc (0 : ℝ≥0) T₀) (fun t ↦ (T t.1).toLinearMap)
+  ∀ T₀ : ℝ≥0, S.IsEquitightFamily (Icc (0 : ℝ≥0) T₀) (fun t ↦ (T t.val).toLinearMap)
 
 theorem isLocallyEquitight_def (T : BiContinuousSemigroup S) :
     T.IsLocallyEquitight =
-      ∀ T₀ : ℝ≥0, S.IsEquitightFamily (Icc (0 : ℝ≥0) T₀) (fun t ↦ (T t.1).toLinearMap) := by rfl
+      ∀ T₀ : ℝ≥0, S.IsEquitightFamily (Icc (0 : ℝ≥0) T₀) (fun t ↦ (T t.val).toLinearMap) := by rfl
 
 @[simp] theorem isLocallyEquitight_iff (T : BiContinuousSemigroup S) :
     T.IsLocallyEquitight ↔
-      ∀ T₀ : ℝ≥0, S.IsEquitightFamily (Icc (0 : ℝ≥0) T₀) (fun t ↦ (T t.1).toLinearMap) := by rfl
+      ∀ T₀ : ℝ≥0, S.IsEquitightFamily (Icc (0 : ℝ≥0) T₀) (fun t ↦ (T t.val).toLinearMap) := by rfl
 
 /-- Quasi-equitightness of a bi-continuous semigroup: `{e^{-α t} T(t)}_{t ≥ 0}` is equitight
 for some `α ∈ ℝ`. -/
@@ -1422,17 +1436,18 @@ theorem IsQuasiEquitight.isLocallyEquitight {T : BiContinuousSemigroup S}
   have hK_pos : 0 < K := Real.exp_pos _
   obtain ⟨p', hp', C, hC, hbd⟩ := hα (ε / K) (div_pos hε hK_pos) p hp
   refine ⟨p', hp', (K * C), mul_nonneg hK_pos.le hC, fun t x ↦ ?_⟩
-  have h1 := hbd t.1 x
-  have h_pos : 0 < Real.exp (-α * (t.1 : ℝ)) := Real.exp_pos _
-  have h_eq : p ((T.rescale α t.1) x) = Real.exp (-α * (t.1 : ℝ)) * p (T t.1 x) := by
+  have h1 := hbd t.val x
+  have h_pos : 0 < Real.exp (-α * (t.val : ℝ)) := Real.exp_pos _
+  have h_eq : p ((T.rescale α t.val) x) = Real.exp (-α * (t.val : ℝ)) * p (T t.val x) := by
     rw [rescale_apply, map_smul_eq_mul, norm_algebraMap', Real.norm_eq_abs, abs_of_pos h_pos]
-  have h_exp : Real.exp (α * (t.1 : ℝ)) ≤ K :=
-    Real.exp_le_exp.mpr (mul_le_mul (le_max_left α 0) t.2.2 t.1.2 (le_max_right α 0))
-  have h2 : p (T t.1 x) ≤ Real.exp (α * (t.1 : ℝ)) * (C * p' x + (ε / K) * ‖x‖) := by
-    have hmul := mul_le_mul_of_nonneg_left (h_eq ▸ h1) (Real.exp_pos (α * (t.1 : ℝ))).le
-    rwa [← mul_assoc, ← Real.exp_add, show α * (t.1 : ℝ) + -α * (t.1 : ℝ) = 0 by ring,
+  have h_exp : Real.exp (α * (t.val : ℝ)) ≤ K :=
+    Real.exp_le_exp.mpr (mul_le_mul (le_max_left α 0) t.property.2 t.val.val_nonneg
+        (le_max_right α 0))
+  have h2 : p (T t.val x) ≤ Real.exp (α * (t.val : ℝ)) * (C * p' x + (ε / K) * ‖x‖) := by
+    have hmul := mul_le_mul_of_nonneg_left (h_eq ▸ h1) (Real.exp_pos (α * (t.val : ℝ))).le
+    rwa [← mul_assoc, ← Real.exp_add, show α * (t.val : ℝ) + -α * (t.val : ℝ) = 0 by ring,
       Real.exp_zero, one_mul] at hmul
-  calc p (T t.1 x) ≤ K * (C * p' x + (ε / K) * ‖x‖) :=
+  calc p (T t.val x) ≤ K * (C * p' x + (ε / K) * ‖x‖) :=
         h2.trans (mul_le_mul_of_nonneg_right h_exp (add_nonneg (mul_nonneg hC (apply_nonneg p' x))
           (mul_nonneg (div_nonneg hε.le hK_pos.le) (norm_nonneg x))))
     _ = (K * C) * p' x + ε * ‖x‖ := by

@@ -42,6 +42,11 @@ witnesses on the fair-coin probability space over `Bool`.
   `MeasureTheory.exists_not_isMartingaleDifference_harmonic_diverge_bool`,
   `MeasureTheory.exists_isMartingaleDifference_and_not_isMartingaleDifference`: non-vacuity and
   sharpness witnesses on `Bool`.
+
+## References
+
+* Gugan Thoppe, Vivek S. Borkar, *A Concentration Bound for Stochastic Approximation via
+  Alekseev's Formula*, arXiv:1506.08657 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,7 +271,7 @@ theorem IsMartingaleDifference.martingale_martingaleSum [SigmaFiniteFiltration �
       (hd.stronglyMeasurable_succ k).mono (ℱ.mono (Nat.succ_le_of_lt (Finset.mem_range.mp hk)))
   have hint : ∀ n, Integrable (martingaleSum d n) μ := fun n ↦ by
     rw [martingaleSum_eq_sum_fn]; exact integrable_finsetSum' _ fun k _ ↦ hd.integrable k
-  refine ⟨hadp, fun s t hst ↦ ?_⟩
+  refine ⟨hadp, fun {s t} hst ↦ ?_⟩
   induction t, hst using Nat.le_induction with
   | base => exact (condExp_of_stronglyMeasurable (ℱ.le s) (hadp s) (hint s)).eventuallyEq
   | succ k hsk ih =>

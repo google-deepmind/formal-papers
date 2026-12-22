@@ -45,6 +45,12 @@ iterated derivatives in terms of `Polynomial.gegenbauerPoly`, the Jacobi normali
   `Polynomial.Chebyshev.iterate_derivative_T_two_three`,
   `Polynomial.Chebyshev.iterate_derivative_T_zero_ne_gegenbauerPoly`,
   `Polynomial.Chebyshev.chebyshev_T_rodrigues_zero_at_zero`.
+
+## References
+
+* Yiğit Can Acar, Lorena Acevedo, Şengül Kuru, *Unusual isospectral factorizations of shape
+  invariant Hamiltonians with Scarf II potential*, arXiv:2309.06044 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

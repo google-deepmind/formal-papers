@@ -62,6 +62,11 @@ applicable and over commutative rings and Jacobson/polynomial rings:
   `MvPolynomial.quotientEvalRingHom`, `MvPolynomial.quotientRowEvaluationSubmodule`,
   `MvPolynomial.isCoatom_quotient_iff`.
 - `Submodule.exists_isPrime_fin_two_int`, `Submodule.exists_primeSaturation_eq_top_int`.
+
+## References
+
+* Jaka Cimprič, *Prime and semiprime submodules of $R^n$ and a related Nullstellensatz for
+  $M_n(R)$*, arXiv:2102.04786 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -356,7 +361,7 @@ private lemma quotientFractionRing_exists_clear_denom (p : Ideal R) [p.IsPrime]
   obtain ⟨c, hc⟩ := Ideal.Quotient.mk_surjective (b : R ⧸ p)
   have hcp : c ∉ p := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, hc]
-    exact nonZeroDivisors.ne_zero b.2
+    exact nonZeroDivisors.ne_zero b.property
   refine ⟨c, hcp, fun k hk ↦ ?_⟩
   obtain ⟨q, hq⟩ := hb k hk
   obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective q
@@ -385,10 +390,10 @@ theorem comap_span_image_piPrimeFractionMap {ι : Type*} (N : Submodule R (ι �
     have hfin : ∀ y ∈ f.support, ∃ n ∈ N, Φ n = y := fun y hy ↦ by
       have hy' : y ∈ Φ '' (N : Set (ι → R)) := hsupp hy
       simpa only [Set.mem_image, SetLike.mem_coe] using hy'
-    choose n hnN hnΦ using fun y : f.support ↦ hfin y.1 y.2
+    choose n hnN hnΦ using fun y : f.support ↦ hfin y.val y.property
     obtain ⟨c, hc, hclear⟩ :=
       quotientFractionRing_exists_clear_denom p f.support (fun y ↦ f y)
-    choose a ha using fun y : f.support ↦ hclear y.1 y.2
+    choose a ha using fun y : f.support ↦ hclear y.val y.property
     let m : ι → R := ∑ y ∈ f.support.attach, a y • n y
     have hmN : m ∈ N := N.sum_mem fun y _ ↦ N.smul_mem (a y) (hnN y)
     have hΦ : Φ (c • r - m) = 0 := by
@@ -550,32 +555,33 @@ noncomputable def primeSubmoduleOrderIsoSubspace (p : Ideal R) [hp : p.IsPrime]
       {W : Submodule (FractionRing (R ⧸ p)) (ι → FractionRing (R ⧸ p)) // W ≠ ⊤} where
   toFun P :=
     ⟨Submodule.span (FractionRing (R ⧸ p))
-      (piPrimeFractionMap p ι '' (P.1 : Set (ι → R))), by
+      (piPrimeFractionMap p ι '' (P.val : Set (ι → R))), by
       intro htop
-      have hcomap := comap_span_image_piPrimeFractionMap P.1 p
-      rw [htop, comap_top, primeSaturation_eq_self_of_isPrime P.2.1 hp P.2.2] at hcomap
-      exact P.2.1.ne_top hcomap.symm⟩
+      have hcomap := comap_span_image_piPrimeFractionMap P.val p
+      rw [htop, comap_top,
+        primeSaturation_eq_self_of_isPrime P.property.1 hp P.property.2] at hcomap
+      exact P.property.1.ne_top hcomap.symm⟩
   invFun W :=
-    ⟨W.1.comap (piPrimeFractionMap p ι),
-      isPrime_comap_piPrimeFractionMap p W.2⟩
+    ⟨W.val.comap (piPrimeFractionMap p ι),
+      isPrime_comap_piPrimeFractionMap p W.property⟩
   left_inv P := Subtype.ext <| by
     change (Submodule.span (FractionRing (R ⧸ p))
-      (piPrimeFractionMap p ι '' (P.1 : Set (ι → R)))).comap (piPrimeFractionMap p ι) = P.1
-    rw [comap_span_image_piPrimeFractionMap P.1 p,
-      primeSaturation_eq_self_of_isPrime P.2.1 hp P.2.2]
+      (piPrimeFractionMap p ι '' (P.val : Set (ι → R)))).comap (piPrimeFractionMap p ι) = P.val
+    rw [comap_span_image_piPrimeFractionMap P.val p,
+      primeSaturation_eq_self_of_isPrime P.property.1 hp P.property.2]
   right_inv W := Subtype.ext <|
-    span_image_comap_piPrimeFractionMap p W.1
+    span_image_comap_piPrimeFractionMap p W.val
   map_rel_iff' {P Q} := by
     refine ⟨fun h ↦ ?_, fun h ↦ span_mono (Set.image_mono h)⟩
     have hcomap := comap_mono (f := piPrimeFractionMap p ι) h
     change (Submodule.span (FractionRing (R ⧸ p))
-      (piPrimeFractionMap p ι '' (P.1 : Set (ι → R)))).comap (piPrimeFractionMap p ι) ≤
+      (piPrimeFractionMap p ι '' (P.val : Set (ι → R)))).comap (piPrimeFractionMap p ι) ≤
       (Submodule.span (FractionRing (R ⧸ p))
-        (piPrimeFractionMap p ι '' (Q.1 : Set (ι → R)))).comap (piPrimeFractionMap p ι) at hcomap
-    rwa [comap_span_image_piPrimeFractionMap P.1 p,
-      comap_span_image_piPrimeFractionMap Q.1 p,
-      primeSaturation_eq_self_of_isPrime P.2.1 hp P.2.2,
-      primeSaturation_eq_self_of_isPrime Q.2.1 hp Q.2.2] at hcomap
+        (piPrimeFractionMap p ι '' (Q.val : Set (ι → R)))).comap (piPrimeFractionMap p ι) at hcomap
+    rwa [comap_span_image_piPrimeFractionMap P.val p,
+      comap_span_image_piPrimeFractionMap Q.val p,
+      primeSaturation_eq_self_of_isPrime P.property.1 hp P.property.2,
+      primeSaturation_eq_self_of_isPrime Q.property.1 hp Q.property.2] at hcomap
 
 /-- Definitional forward formula for `Submodule.primeSubmoduleOrderIsoSubspace`. -/
 theorem primeSubmoduleOrderIsoSubspace_def (p : Ideal R) [p.IsPrime] (ι : Type*) [Finite ι]
@@ -583,7 +589,7 @@ theorem primeSubmoduleOrderIsoSubspace_def (p : Ideal R) [p.IsPrime] (ι : Type*
     (primeSubmoduleOrderIsoSubspace p ι P :
       Submodule (FractionRing (R ⧸ p)) (ι → FractionRing (R ⧸ p))) =
       Submodule.span (FractionRing (R ⧸ p))
-        (piPrimeFractionMap p ι '' (P.1 : Set (ι → R))) :=
+        (piPrimeFractionMap p ι '' (P.val : Set (ι → R))) :=
   rfl
 
 @[simp, grind =]
@@ -592,7 +598,7 @@ theorem primeSubmoduleOrderIsoSubspace_apply (p : Ideal R) [p.IsPrime] (ι : Typ
     (primeSubmoduleOrderIsoSubspace p ι P :
       Submodule (FractionRing (R ⧸ p)) (ι → FractionRing (R ⧸ p))) =
       Submodule.span (FractionRing (R ⧸ p))
-        (piPrimeFractionMap p ι '' (P.1 : Set (ι → R))) :=
+        (piPrimeFractionMap p ι '' (P.val : Set (ι → R))) :=
   rfl
 
 @[simp, grind =]
@@ -600,7 +606,7 @@ theorem primeSubmoduleOrderIsoSubspace_symm_apply (p : Ideal R) [p.IsPrime] (ι 
     [Finite ι]
     (W : {W : Submodule (FractionRing (R ⧸ p)) (ι → FractionRing (R ⧸ p)) // W ≠ ⊤}) :
     ((primeSubmoduleOrderIsoSubspace p ι).symm W : Submodule R (ι → R)) =
-      W.1.comap (piPrimeFractionMap p ι) :=
+      W.val.comap (piPrimeFractionMap p ι) :=
   rfl
 
 section SaturationOrder
@@ -857,7 +863,7 @@ theorem maximal_isPrime_colon_univ_iff_eq_rowHyperplane [Fintype ι] {p : Ideal 
       rw [← hspan_row]
       exact span_mono (Set.image_mono hle)
     have hQ_ne : W ≠ ⊤ :=
-      (primeSubmoduleOrderIsoSubspace p ι ⟨Q, hQ, hQcol⟩).2
+      (primeSubmoduleOrderIsoSubspace p ι ⟨Q, hQ, hQcol⟩).property
     have hW_eq_ker : W = LinearMap.ker ψ := by
       by_contra hne
       exact hQ_ne (hker_coatom.2 W (lt_of_le_of_ne hW_le (Ne.symm hne)))

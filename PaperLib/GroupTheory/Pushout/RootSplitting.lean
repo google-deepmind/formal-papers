@@ -37,6 +37,11 @@ product splittings (`Group.IsAmalgamatedSplitting`), nontrivial abelian splittin
   `Group.NoQuotientAdmitsEssentialRootSplitting`, `Group.NoQuotientAdmitsAbelianSplitting`:
   existence and quotient-avoidance predicates, with isomorphism invariance and concrete positive
   and negative witnesses under standard Lean axioms.
+
+## References
+
+* Shrinit Singh, *Subgroup measures and profinite rigidity in free groups*, arXiv:2602.12815
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -565,7 +570,7 @@ theorem RootSplitting.isFreelyDecomposable_of_isFreeFactor {G : Type u} [Group G
   let fB : S.B →* Monoid.Coprod K S.B := Monoid.Coprod.inr
   have heA_inl : ∀ c : S.C, eA.symm (S.iA c) = Monoid.Coprod.inl (eC c) := fun c ↦ by
     apply eA.injective; rw [eA.apply_symm_apply]; rfl
-  have heA_inr : ∀ k : K, eA.symm k.1 = Monoid.Coprod.inr k := fun k ↦ by
+  have heA_inr : ∀ k : K, eA.symm k.val = Monoid.Coprod.inr k := fun k ↦ by
     apply eA.injective; rw [eA.apply_symm_apply]; rfl
   have hcomm : S.iA.IsCommutingSquare S.iB fA fB := by
     rw [MonoidHom.isCommutingSquare_iff_forall]
@@ -577,8 +582,8 @@ theorem RootSplitting.isFreelyDecomposable_of_isFreeFactor {G : Type u} [Group G
   have hφψ : φ.comp ψ = MonoidHom.id (Monoid.Coprod K S.B) := by
     apply Monoid.Coprod.hom_ext
     · apply MonoidHom.ext; intro k
-      change φ (S.jA k.1) = Monoid.Coprod.inl k
-      rw [hpush.desc_apply_left]; change gA (eA.symm k.1) = Monoid.Coprod.inl k
+      change φ (S.jA k.val) = Monoid.Coprod.inl k
+      rw [hpush.desc_apply_left]; change gA (eA.symm k.val) = Monoid.Coprod.inl k
       rw [heA_inr k]; simp [gA]
     · apply MonoidHom.ext; intro b
       change φ (S.jB b) = Monoid.Coprod.inr b
@@ -600,10 +605,10 @@ theorem RootSplitting.isFreelyDecomposable_of_isFreeFactor {G : Type u} [Group G
         change S.jB (S.iB c) = S.jA (S.iA c)
         exact (DFunLike.congr_fun hpush.w c).symm
       · apply MonoidHom.ext; intro k
-        have heAk : eA (Monoid.Coprod.inr k) = k.1 := rfl
+        have heAk : eA (Monoid.Coprod.inr k) = k.val := rfl
         change ψ (φ (S.jA (eA (Monoid.Coprod.inr k)))) = S.jA (eA (Monoid.Coprod.inr k))
         rw [heAk, hpush.desc_apply_left]
-        change ψ (gA (eA.symm k.1)) = S.jA k.1
+        change ψ (gA (eA.symm k.val)) = S.jA k.val
         rw [heA_inr k]; simp [gA, ψ]
     · apply MonoidHom.ext; intro b
       change ψ (φ (S.jB b)) = S.jB b

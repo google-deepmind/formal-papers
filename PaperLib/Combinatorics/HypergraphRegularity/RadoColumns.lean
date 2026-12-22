@@ -82,10 +82,10 @@ theorem satisfiesColumnsCondition_of_isPartitionRegular
     ⟨mP y % p, by have := Nat.mod_lt (mP y) hp.pos; have := hp.pos; omega⟩
   let e j := (x j : ℕ).factorization p
   let iso := (univ.image e).orderIsoOfFin rfl
-  let Bp s := univ.filter fun j ↦ e j = (iso s).1
+  let Bp s := univ.filter fun j ↦ e j = (iso s).val
   rw [satisfiesColumnsCondition_iff]
   refine ⟨#(univ.image e), Bp, ?_, ?_, ?_, ?_⟩
-  · intro s; rcases mem_image.mp (iso s).2 with ⟨j, -, hj⟩
+  · intro s; rcases mem_image.mp (iso s).property with ⟨j, -, hj⟩
     exact ⟨j, mem_filter.mpr ⟨mem_univ _, hj⟩⟩
   · intro _ _ hne j h1 h2
     exact hne (iso.injective (Subtype.ext ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2)))
@@ -101,11 +101,11 @@ theorem satisfiesColumnsCondition_of_isPartitionRegular
     rw [hsp]; by_contra hnm
     have hspec := (hw (Sp, Bp s)).choose_spec hnm
     let c j := ∑ i, (hw (Sp, Bp s)).choose i * A i j
-    have hc0 j (hj : e j < (iso s).1) : c j = 0 := hspec.1 j <| mem_biUnion.mpr
+    have hc0 j (hj : e j < (iso s).val) : c j = 0 := hspec.1 j <| mem_biUnion.mpr
       ⟨iso.symm ⟨e j, mem_image_of_mem _ (mem_univ j)⟩,
         mem_filter.mpr ⟨mem_univ _, iso.lt_iff_lt.mp (by rw [iso.apply_symm_apply]; exact hj)⟩,
         mem_filter.mpr ⟨mem_univ _, by simp⟩⟩
-    let vs := (iso s).1
+    let vs := (iso s).val
     let G := univ.filter fun j ↦ vs ≤ e j
     let f j := c j * ((p : ℤ) ^ (e j - vs) * (mP (x j) : ℤ))
     have hdiv : ∑ j ∈ G, f j = 0 := by
@@ -124,11 +124,11 @@ theorem satisfiesColumnsCondition_of_isPartitionRegular
       rw [h1]; simp_rw [c, sum_mul, mul_assoc]; rw [sum_comm]
       exact sum_eq_zero fun i _ ↦ by
         rw [← mul_sum, show ∑ j, A i j * (x j : ℤ) = 0 from congrFun hsol i, mul_zero]
-    have hdvd : (p : ℤ) ∣ (u.1 : ℤ) * ∑ j ∈ Bp s, c j := by
-      have htot : (u.1 : ℤ) * ∑ j ∈ Bp s, c j =
-          (∑ j ∈ Bp s, c j * ((u.1 : ℤ) - (mP (x j) : ℤ))) - ∑ j ∈ G \ Bp s, f j := by
-        have h1 : (u.1 : ℤ) * ∑ j ∈ Bp s, c j -
-            ∑ j ∈ Bp s, c j * ((u.1 : ℤ) - (mP (x j) : ℤ)) = ∑ j ∈ Bp s, f j := by
+    have hdvd : (p : ℤ) ∣ (u.val : ℤ) * ∑ j ∈ Bp s, c j := by
+      have htot : (u.val : ℤ) * ∑ j ∈ Bp s, c j =
+          (∑ j ∈ Bp s, c j * ((u.val : ℤ) - (mP (x j) : ℤ))) - ∑ j ∈ G \ Bp s, f j := by
+        have h1 : (u.val : ℤ) * ∑ j ∈ Bp s, c j -
+            ∑ j ∈ Bp s, c j * ((u.val : ℤ) - (mP (x j) : ℤ)) = ∑ j ∈ Bp s, f j := by
           rw [mul_sum, ← sum_sub_distrib]
           exact sum_congr rfl fun j hj ↦ by
             rw [show f j = c j * (mP (x j) : ℤ) by simp [f, vs, (mem_filter.mp hj).2]]; ring
@@ -137,13 +137,13 @@ theorem satisfiesColumnsCondition_of_isPartitionRegular
       rw [htot]
       refine dvd_sub (dvd_sum fun j _ ↦ dvd_mul_of_dvd_right (Int.dvd_iff_emod_eq_zero.mpr <| by
         rw [Int.sub_emod, ← Int.natCast_emod, ← Int.natCast_emod,
-          show mP (x j) % p = u.1 from congrArg Fin.val (hmono j),
+          show mP (x j) % p = u.val from congrArg Fin.val (hmono j),
           Nat.mod_eq_of_lt (by omega), sub_self, Int.zero_emod]) _) (dvd_sum fun j hj ↦ by
         simp only [mem_sdiff, G, Bp, mem_filter, mem_univ, true_and] at hj
         exact dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_pow_self _ (by omega)) _) _)
     have hds : p ∣ (∑ j ∈ Bp s, c j).natAbs := (hp.dvd_mul.mp <| Int.ofNat_dvd.mp <| by
       simpa [Int.natAbs_mul] using Int.dvd_natAbs.mpr hdvd).resolve_left fun hd ↦ by
-        rcases mem_image.mp (iso s).2 with ⟨j₀, -, -⟩
+        rcases mem_image.mp (iso s).property with ⟨j₀, -, -⟩
         exact Nat.not_dvd_ordCompl hp (x j₀).ne_zero <| Nat.dvd_of_mod_eq_zero <|
           (congrArg Fin.val (hmono j₀)).trans (Nat.eq_zero_of_dvd_of_lt hd (by omega))
     have h1 : p ≤ (∑ j ∈ Bp s, c j).natAbs := Nat.le_of_dvd (Int.natAbs_pos.mpr hspec.2) hds
@@ -152,16 +152,16 @@ theorem satisfiesColumnsCondition_of_isPartitionRegular
 
 private lemma finrank_ker_mulVecLin {m₀ n₀ : ℕ} (AQ : Matrix (Fin m₀) (Fin n₀) ℚ) :
     Module.finrank ℚ (LinearMap.ker AQ.mulVecLin) + AQ.rank = n₀ := by
-  rw [Matrix.rank, add_comm]
+  rw [← Matrix.finrank_range_mulVecLin, add_comm]
   simpa using LinearMap.finrank_range_add_finrank_ker AQ.mulVecLin
 
 /-- Rank-nullity identity for coordinate projection on `ker(A ⊗ ℚ)`. -/
 theorem finrank_range_coordProj {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin n₀) ℤ)
     (hrank : (A.map (Int.cast : ℤ → ℚ)).rank = m₀) (W : Finset (Fin n₀)) :
     let AQ := A.map (Int.cast : ℤ → ℚ)
-    let rWc := (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.1).rank
+    let rWc := (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.val).rank
     let πW : LinearMap.ker AQ.mulVecLin →ₗ[ℚ] (W → ℚ) :=
-      { toFun := fun x j ↦ x.1 j.1
+      { toFun := fun x j ↦ x.val j.val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     rWc ≤ m₀ ∧ m₀ ≤ #W + rWc ∧
@@ -169,36 +169,38 @@ theorem finrank_range_coordProj {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin n�
   classical
   intro AQ rWc πW
   let Wc := {j : Fin n₀ // j ∉ W}
-  let A_Wc : Matrix (Fin m₀) Wc ℚ := AQ.submatrix id fun j : Wc ↦ j.1
+  let A_Wc : Matrix (Fin m₀) Wc ℚ := AQ.submatrix id fun j : Wc ↦ j.val
   have hsum (f : Fin n₀ → ℚ) (hf : ∀ j ∈ W, f j = 0) :
-      ∑ j : Wc, f j.1 = ∑ j, f j := by
+      ∑ j : Wc, f j.val = ∑ j, f j := by
     rw [← sum_subtype (univ \ W) (by simp) f]
     exact sum_subset (subset_univ _) fun j _ hj ↦ hf j (by simpa using hj)
   let e : LinearMap.ker πW ≃ₗ[ℚ] LinearMap.ker A_Wc.mulVecLin :=
-    { toFun := fun x ↦ ⟨fun j ↦ x.1.1 j.1, LinearMap.mem_ker.mpr <| funext fun i ↦ by
-        change ∑ j : Wc, AQ i j.1 * x.1.1 j.1 = 0
-        rw [← show ∑ j, AQ i j * x.1.1 j = 0 from congrFun (LinearMap.mem_ker.mp x.1.2) i]
-        exact hsum (fun j ↦ AQ i j * x.1.1 j) fun j hj ↦ by
-          rw [show x.1.1 j = 0 from congrFun (LinearMap.mem_ker.mp x.2) ⟨j, hj⟩, mul_zero]⟩
-      invFun := fun y ↦ ⟨⟨fun j ↦ if hj : j ∉ W then y.1 ⟨j, hj⟩ else 0,
+    { toFun := fun x ↦ ⟨fun j ↦ x.val.val j.val, LinearMap.mem_ker.mpr <| funext fun i ↦ by
+        change ∑ j : Wc, AQ i j.val * x.val.val j.val = 0
+        rw [← show ∑ j, AQ i j * x.val.val j =
+            0 from congrFun (LinearMap.mem_ker.mp x.val.property) i]
+        exact hsum (fun j ↦ AQ i j * x.val.val j) fun j hj ↦ by
+          rw [show x.val.val j =
+              0 from congrFun (LinearMap.mem_ker.mp x.property) ⟨j, hj⟩, mul_zero]⟩
+      invFun := fun y ↦ ⟨⟨fun j ↦ if hj : j ∉ W then y.val ⟨j, hj⟩ else 0,
         LinearMap.mem_ker.mpr <| funext fun i ↦ by
-          change ∑ j, AQ i j * (if hj : j ∉ W then y.1 ⟨j, hj⟩ else 0) = 0
+          change ∑ j, AQ i j * (if hj : j ∉ W then y.val ⟨j, hj⟩ else 0) = 0
           rw [← hsum _ fun j hj ↦ by simp [hj]]
-          exact (sum_congr rfl fun j _ ↦ by simp [A_Wc, j.2]).trans
-            (congrFun (LinearMap.mem_ker.mp y.2) i)⟩,
-        LinearMap.mem_ker.mpr <| funext fun j ↦ by simp [πW, j.2]⟩
+          exact (sum_congr rfl fun j _ ↦ by simp [A_Wc, j.property]).trans
+            (congrFun (LinearMap.mem_ker.mp y.property) i)⟩,
+        LinearMap.mem_ker.mpr <| funext fun j ↦ by simp [πW, j.property]⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun x ↦ by
         ext j; by_cases hj : j ∉ W
         · simp [hj]
-        · simp [hj, show x.1.1 j = 0 from
-            congrFun (LinearMap.mem_ker.mp x.2) ⟨j, not_not.mp hj⟩]
-      right_inv := fun y ↦ by ext j; simp [j.2] }
+        · simp [hj, show x.val.val j = 0 from
+            congrFun (LinearMap.mem_ker.mp x.property) ⟨j, not_not.mp hj⟩]
+      right_inv := fun y ↦ by ext j; simp [j.property] }
   have h1 : rWc ≤ m₀ := by simpa using Matrix.rank_le_card_height A_Wc
   have h2 := finrank_ker_mulVecLin AQ; rw [hrank] at h2
   have h3 : Module.finrank ℚ (LinearMap.ker πW) + rWc = n₀ - #W := by
-    rw [e.finrank_eq]; change _ + A_Wc.rank = _; rw [Matrix.rank, add_comm]
+    rw [e.finrank_eq]; change _ + A_Wc.rank = _; rw [← Matrix.finrank_range_mulVecLin, add_comm]
     simpa [Wc, Fintype.card_subtype_compl] using
       LinearMap.finrank_range_add_finrank_ker A_Wc.mulVecLin
   have h4 := LinearMap.finrank_range_add_finrank_ker πW
@@ -213,10 +215,10 @@ theorem two_le_projDim_of_irredundant {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (
       ∃ x : Fin n₀ → ℚ, (A.map (Int.cast : ℤ → ℚ)).mulVec x = 0 ∧ x i ≠ x j)
     {W : Finset (Fin n₀)} (hW : 2 ≤ #W) :
     m₀ + 1 < #W + ((A.map (Int.cast : ℤ → ℚ)).submatrix id
-      fun j : {j : Fin n₀ // j ∉ W} ↦ j.1).rank := by
+      fun j : {j : Fin n₀ // j ∉ W} ↦ j.val).rank := by
   let AQ := A.map (Int.cast : ℤ → ℚ)
   let πW : LinearMap.ker AQ.mulVecLin →ₗ[ℚ] (W → ℚ) :=
-    { toFun := fun x j ↦ x.1 j.1
+    { toFun := fun x j ↦ x.val j.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   obtain ⟨_, hmle, hfinW⟩ := finrank_range_coordProj A hrank W
@@ -271,16 +273,16 @@ theorem oneDensity_properties_of_irredundant
     let m1 : ℝ := sSup ((fun W : Finset (Fin n₀) ↦
       ((#W : ℝ) - 1) / ((#W : ℝ) - 1 -
         ((AQ.rank : ℝ) -
-          ((AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.1).rank : ℝ)))) ''
+          ((AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.val).rank : ℝ)))) ''
       {W : Finset (Fin n₀) | 2 ≤ #W ∧ AQ.rank + 1 <
-        #W + (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.1).rank})
+        #W + (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.val).rank})
     2 ≤ n₀ - m₀ ∧ 3 ≤ n₀ ∧ 1 < m1 ∧
       ∀ W : Finset (Fin n₀), 2 ≤ #W →
         ((#W : ℝ) - 1) / m1 ≤
           ((#W + (AQ.submatrix id
-            fun j : {j : Fin n₀ // j ∉ W} ↦ j.1).rank - m₀ : ℕ) : ℝ) - 1 := by
+            fun j : {j : Fin n₀ // j ∉ W} ↦ j.val).rank - m₀ : ℕ) : ℝ) - 1 := by
   intro AQ m1
-  let rW (W : Finset (Fin n₀)) := (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.1).rank
+  let rW (W : Finset (Fin n₀)) := (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.val).rank
   have h2W W (hW : 2 ≤ #W) : m₀ + 1 < #W + rW W :=
     two_le_projDim_of_irredundant A hrank hpr hirred hW
   have hr0 : rW univ = 0 :=
@@ -313,24 +315,24 @@ theorem coord_fiber_card_le {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin n₀) 
     (hrank : (A.map (Int.cast : ℤ → ℚ)).rank = m₀)
     (W : Finset (Fin n₀)) (N : ℕ) (val : W → ℕ) :
     let AQ := A.map (Int.cast : ℤ → ℚ)
-    let rWc := (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.1).rank
+    let rWc := (AQ.submatrix id fun j : {j : Fin n₀ // j ∉ W} ↦ j.val).rank
     #((Fintype.piFinset fun _ : Fin n₀ ↦ Icc 1 N).filter fun x ↦
-        A.mulVec (fun j ↦ (x j : ℤ)) = 0 ∧ ∀ j : W, x j.1 = val j) ≤
+        A.mulVec (fun j ↦ (x j : ℤ)) = 0 ∧ ∀ j : W, x j.val = val j) ≤
       N ^ ((n₀ - m₀) - (#W + rWc - m₀)) := by
   classical
   intro AQ rWc
   let Wc := {j : Fin n₀ // j ∉ W}
-  let A_Wc : Matrix (Fin m₀) Wc ℚ := AQ.submatrix id fun j : Wc ↦ j.1
+  let A_Wc : Matrix (Fin m₀) Wc ℚ := AQ.submatrix id fun j : Wc ↦ j.val
   obtain ⟨b, hbv, hbsp, hbli⟩ := exists_linearIndependent ℚ (Set.range A_Wc.col)
   have hb_fin : Finite b := ((Set.finite_range _).subset hbv).to_subtype
   cases nonempty_fintype b
-  let g (y : b) := (hbv y.2).choose
-  have hg y : A_Wc.col (g y) = y.1 := (hbv y.2).choose_spec
+  let g (y : b) := (hbv y.property).choose
+  have hg y : A_Wc.col (g y) = y.val := (hbv y.property).choose_spec
   have hginj : Function.Injective g := fun _ _ h ↦ Subtype.ext (by rw [← hg, ← hg, h])
   let B := univ.image g
   have hBcard : #B = rWc := by
     rw [card_image_of_injective _ hginj, card_univ, ← finrank_span_eq_card hbli,
-      Subtype.range_coe, hbsp, ← Matrix.rank_eq_finrank_span_cols]
+      Subtype.range_coe, hbsp, finrank_span_range_col]
   let F := univ \ B
   have hFcard : #F = (n₀ - m₀) - (#W + rWc - m₀) := by
     have ⟨_, hmle, _⟩ := finrank_range_coordProj A hrank W
@@ -340,8 +342,8 @@ theorem coord_fiber_card_le {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin n₀) 
     have h4 : #W ≤ n₀ := by simpa using card_le_univ W
     rw [card_sdiff_of_subset (subset_univ _), card_univ]; omega
   let Sols := (Fintype.piFinset fun _ : Fin n₀ ↦ Icc 1 N).filter fun x ↦
-    A.mulVec (fun j ↦ (x j : ℤ)) = 0 ∧ ∀ j : W, x j.1 = val j
-  let projF (x : Fin n₀ → ℕ) (j : F) := x j.1.1
+    A.mulVec (fun j ↦ (x j : ℤ)) = 0 ∧ ∀ j : W, x j.val = val j
+  let projF (x : Fin n₀ → ℕ) (j : F) := x j.val.val
   have hinj : Set.InjOn projF Sols := by
     intro x₁ hx₁ x₂ hx₂ heq
     rcases mem_filter.mp hx₁ with ⟨_, hs₁, hv₁⟩
@@ -351,30 +353,31 @@ theorem coord_fiber_card_le {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin n₀) 
       simpa [AQ, d] using cast_mulVec_zero A
         (x := (fun j ↦ (x₁ j : ℤ)) - fun j ↦ (x₂ j : ℤ))
         (by rw [mulVec_sub, hs₁, hs₂, sub_self])
-    have hdn j (hj : j ∉ univ.image fun y : b ↦ (g y).1) : d j = 0 := by
+    have hdn j (hj : j ∉ univ.image fun y : b ↦ (g y).val) : d j = 0 := by
       by_cases hjW : j ∈ W
       · simp [d, hv₁ ⟨j, hjW⟩, hv₂ ⟨j, hjW⟩]
       · have hjF : (⟨j, hjW⟩ : Wc) ∈ F := mem_sdiff.mpr ⟨mem_univ _, fun hB ↦ by
           rcases mem_image.mp hB with ⟨y, -, hy⟩
           exact hj (mem_image.mpr ⟨y, mem_univ _, congrArg Subtype.val hy⟩)⟩
         simp [d, show x₁ j = x₂ j from congrFun heq ⟨⟨j, hjW⟩, hjF⟩]
-    have hsumB : ∑ y : b, d (g y).1 • y.1 = 0 := by
+    have hsumB : ∑ y : b, d (g y).val • y.val = 0 := by
       ext i; rw [← congrFun hds i]
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, ← hg, col_apply,
         A_Wc, submatrix_apply, id_eq, mulVec, dotProduct]
-      rw [← sum_subset (subset_univ (univ.image fun y : b ↦ (g y).1))
+      rw [← sum_subset (subset_univ (univ.image fun y : b ↦ (g y).val))
           fun j _ hj ↦ by rw [hdn j hj, mul_zero],
         sum_image fun _ _ _ _ h ↦ hginj (Subtype.ext h)]
       exact sum_congr rfl fun _ _ ↦ mul_comm _ _
-    have hdB := Fintype.linearIndependent_iff.mp hbli (fun y ↦ d (g y).1) hsumB
+    have hdB := Fintype.linearIndependent_iff.mp hbli (fun y ↦ d (g y).val) hsumB
     ext j; exact_mod_cast sub_eq_zero.mp (show d j = 0 by
-      by_cases hj : j ∈ univ.image fun y : b ↦ (g y).1
+      by_cases hj : j ∈ univ.image fun y : b ↦ (g y).val
       · rcases mem_image.mp hj with ⟨y, -, rfl⟩; exact hdB y
       · exact hdn j hj)
   calc #Sols = #(Sols.image projF) := (card_image_of_injOn hinj).symm
     _ ≤ #(Fintype.piFinset fun _ : F ↦ Icc 1 N) := card_le_card fun y hy ↦ by
         rcases mem_image.mp hy with ⟨x, hx, rfl⟩
-        exact Fintype.mem_piFinset.mpr fun j ↦ Fintype.mem_piFinset.mp (mem_filter.mp hx).1 j.1.1
+        exact Fintype.mem_piFinset.mpr fun j ↦ Fintype.mem_piFinset.mp
+            (mem_filter.mp hx).1 j.val.val
     _ = N ^ ((n₀ - m₀) - (#W + rWc - m₀)) := by
         simp [Fintype.card_piFinset, Nat.card_Icc, hFcard]
 
@@ -383,7 +386,7 @@ theorem one_le_projDim_singleton {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin n
     (hrank : (A.map (Int.cast : ℤ → ℚ)).rank = m₀)
     (hpr : A.IsPartitionRegular) (i : Fin n₀) :
     1 ≤ 1 + ((A.map (Int.cast : ℤ → ℚ)).submatrix id
-      fun j : {j : Fin n₀ // j ∉ ({i} : Finset (Fin n₀))} ↦ j.1).rank - m₀ := by
+      fun j : {j : Fin n₀ // j ∉ ({i} : Finset (Fin n₀))} ↦ j.val).rank - m₀ := by
   obtain ⟨_, _, hfin⟩ := finrank_range_coordProj A hrank {i}
   rw [card_singleton] at hfin
   obtain ⟨x₀, hx₀⟩ := existsPosKer hpr
@@ -396,7 +399,7 @@ theorem one_le_projDim_singleton {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin n
 private lemma extendLI {V : Type*} [AddCommGroup V] [Module ℚ V] [Module.Finite ℚ V]
     {t d : ℕ} (hd : Module.finrank ℚ V = d) {w : Fin t → V} (hw : LinearIndependent ℚ w) :
     ∃ (ht : t ≤ d) (u : Fin d → V),
-      LinearIndependent ℚ u ∧ ∀ s : Fin t, u ⟨s.1, lt_of_lt_of_le s.2 ht⟩ = w s := by
+      LinearIndependent ℚ u ∧ ∀ s : Fin t, u ⟨s.val, lt_of_lt_of_le s.isLt ht⟩ = w s := by
   have htd : t ≤ d := by simpa [hd] using hw.fintype_card_le_finrank
   obtain ⟨T, hT⟩ := Submodule.exists_isCompl (Submodule.span ℚ (Set.range w))
   have hTfin : Module.finrank ℚ T = d - t := by
@@ -407,7 +410,7 @@ private lemma extendLI {V : Type*} [AddCommGroup V] [Module ℚ V] [Module.Finit
   refine ⟨htd, Sum.elim w (fun k ↦ (bT k : V)) ∘ e, (hw.sum_type
     (bT.linearIndependent.map' T.subtype (LinearMap.ker_eq_bot.mpr Subtype.val_injective))
     (hT.disjoint.mono_right <| Submodule.span_le.mpr <|
-      by rintro _ ⟨k, rfl⟩; exact (bT k).2)).comp e e.injective, fun s ↦ by
+      by rintro _ ⟨k, rfl⟩; exact (bT k).property)).comp e e.injective, fun s ↦ by
     change Sum.elim w _ (finSumFinEquiv.symm (Fin.castAdd (d - t) s)) = w s
     rw [finSumFinEquiv_symm_apply_castAdd]; rfl⟩
 
@@ -436,7 +439,7 @@ theorem exists_deuber_kernel_basis {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin
     let prev := (univ.filter (· < s)).biUnion B
     obtain ⟨β, hβ⟩ := (Submodule.mem_span_range_iff_exists_fun ℚ).mp
       (show ∑ j ∈ B s, AQ.col j ∈
-          Submodule.span ℚ (Set.range fun j : prev ↦ AQ.col j.1) by
+          Submodule.span ℚ (Set.range fun j : prev ↦ AQ.col j.val) by
         convert hBspan s using 2; ext v
         simp only [Set.mem_range, Subtype.exists, prev, mem_biUnion, mem_filter, mem_univ,
           true_and, Set.mem_ofPred_eq]; grind)
@@ -446,7 +449,7 @@ theorem exists_deuber_kernel_basis {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin
       · simp [h] at hj
     · rw [← hβ, ← sum_subset (subset_univ prev) (fun j _ hj ↦ by simp [hj]),
         ← sum_coe_sort prev]
-      exact sum_congr rfl fun j _ ↦ by simp [j.2]
+      exact sum_congr rfl fun j _ ↦ by simp [j.property]
   let α s := (hα s).choose
   let wQ s j : ℚ := (if j ∈ B s then 1 else 0) - α s j
   have hwK (s : Fin t) : wQ s ∈ LinearMap.ker AQ.mulVecLin := by
@@ -466,7 +469,7 @@ theorem exists_deuber_kernel_basis {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin
   let wK s : LinearMap.ker AQ.mulVecLin := ⟨wQ s, hwK s⟩
   have hwLI : LinearIndependent ℚ wK := by
     rw [Fintype.linearIndependent_iff]; intro g hg
-    suffices ∀ k (s : Fin t), t - 1 - s.1 = k → g s = 0 from fun s ↦ this _ s rfl
+    suffices ∀ k (s : Fin t), t - 1 - s.val = k → g s = 0 from fun s ↦ this _ s rfl
     intro k; induction k using Nat.strong_induction_on with | ind k ih =>
     intro s hk; obtain ⟨j, hj⟩ := hBne s
     have hv : ∑ u, g u * wQ u j = 0 := by
@@ -481,18 +484,18 @@ theorem exists_deuber_kernel_basis {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin
     have h := finrank_ker_mulVecLin AQ; rw [hrank] at h; omega
   obtain ⟨htd, uKer, huLI, huEq⟩ := extendLI hdim hwLI
   obtain ⟨c₀, rAll, hc₀, hrAll⟩ :=
-    clearDenoms fun p : Fin d × Fin n₀ ↦ (uKer p.1).1 p.2
+    clearDenoms fun p : Fin d × Fin n₀ ↦ (uKer p.1).val p.2
   have hc0ne : (c₀ : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hc₀.ne'
   let u r j := rAll (r, j)
-  have huEq' r : (fun j ↦ (u r j : ℚ)) = (c₀ : ℚ) • (uKer r).1 :=
+  have huEq' r : (fun j ↦ (u r j : ℚ)) = (c₀ : ℚ) • (uKer r).val :=
     funext fun j ↦ hrAll (r, j)
-  let blk (j : Fin n₀) : Fin d := ⟨(hBcov j).choose.1, lt_of_lt_of_le (hBcov j).choose.2 htd⟩
+  let blk (j : Fin n₀) : Fin d := ⟨(hBcov j).choose.val, lt_of_lt_of_le (hBcov j).choose.isLt htd⟩
   let p₀ := max 1 ((univ : Finset (Fin d × Fin n₀)).sup fun p ↦ (u p.1 p.2).natAbs)
   refine ⟨c₀, p₀, u, blk, hc₀, le_max_left _ _, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro r; ext i
     have h1 : AQ.mulVec (fun j ↦ (u r j : ℚ)) = 0 := by
-      rw [huEq' r, mulVec_smul, show AQ.mulVec (uKer r).1 = 0 from
-        LinearMap.mem_ker.mp (uKer r).2, smul_zero]
+      rw [huEq' r, mulVec_smul, show AQ.mulVec (uKer r).val = 0 from
+        LinearMap.mem_ker.mp (uKer r).property, smul_zero]
     simpa [AQ, cast_mulVec] using congrFun h1 i
   · convert (huLI.map' (LinearMap.ker AQ.mulVecLin).subtype
       (LinearMap.ker_eq_bot.mpr Subtype.val_injective)).units_smul
@@ -500,11 +503,11 @@ theorem exists_deuber_kernel_basis {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin
     exact funext huEq'
   · intro j; exact_mod_cast (by
       rw [hrAll (blk j, j),
-        show (uKer (blk j)).1 = wQ (hBcov j).choose from congrArg Subtype.val (huEq _),
+        show (uKer (blk j)).val = wQ (hBcov j).choose from congrArg Subtype.val (huEq _),
         hwD _ (hBcov j).choose_spec, mul_one] : (u (blk j) j : ℚ) = c₀)
   · intro j r hr; exact Int.cast_eq_zero (α := ℚ).mp <| by
-      rw [hrAll (r, j), show (uKer r).1 = wQ ⟨r.1, lt_trans hr (hBcov j).choose.2⟩ from
-        congrArg Subtype.val (huEq ⟨r.1, lt_trans hr (hBcov j).choose.2⟩),
+      rw [hrAll (r, j), show (uKer r).val = wQ ⟨r.val, lt_trans hr (hBcov j).choose.isLt⟩ from
+        congrArg Subtype.val (huEq ⟨r.val, lt_trans hr (hBcov j).choose.isLt⟩),
         hwL hr (hBcov j).choose_spec, mul_zero]
   · exact fun j r _ ↦ le_max_of_le_right
       (le_sup (f := fun p : _ × _ ↦ (u p.1 p.2).natAbs) (mem_univ (r, j)))
@@ -514,9 +517,9 @@ theorem exists_deuber_kernel_basis {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin
         (by rw [finrank_span_eq_card huLI, Fintype.card_fin, hdim])).symm ▸
         (Submodule.mem_top : (⟨x, hx⟩ : LinearMap.ker AQ.mulVecLin) ∈ ⊤)
     by_contra hall; push Not at hall
-    have hq r : (uKer r).1 i = (uKer r).1 j := mul_left_cancel₀ hc0ne <| by
+    have hq r : (uKer r).val i = (uKer r).val j := mul_left_cancel₀ hc0ne <| by
       rw [← hrAll (r, i), ← hrAll (r, j)]; exact_mod_cast hall r
-    have he k : (∑ r, g r • uKer r).1 k = x k := congrFun (congrArg Subtype.val hg) k
+    have he k : (∑ r, g r • uKer r).val k = x k := congrFun (congrArg Subtype.val hg) k
     exact hne (by rw [← he i, ← he j]; simp [hq])
 
 end

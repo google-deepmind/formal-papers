@@ -48,6 +48,13 @@ Padé–Cayley reduction identity.
   Padé–Cayley identity $g_\ell(X) = \phi(\beta(\ell, c) X)$ whenever $X^2 = -c I$.
 * `Matrix.witness_padeSymplecticSchemeStep_fin1`, `Matrix.witness_cayleyEuler_unhatted_ne`:
   non-degenerate positive and negative witnesses in dimension $2$.
+
+## References
+
+* Hong-Yan Zhang, Fei Liu, Yu Zhou, Man Liang, *Even Order Explicit Symplectic Geometric
+  Algorithms for Solving Quaternions in Guidance Navigation and Control via Diagonal Pad\'{e}
+  Approximation and Cayley Transform*, arXiv:2212.06414 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

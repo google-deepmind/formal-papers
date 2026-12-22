@@ -76,6 +76,8 @@ Every declaration in this module is proved under standard Lean axioms (zero `meg
   doi:10.1007/978-0-387-26677-0.
 - C. Elsholtz and T. Tao, *Counting the number of solutions to the Erdős–Straus equation on unit
   fractions*, J. Aust. Math. Soc. **94** (2013), 50–105, doi:10.1017/S1446788712000468.
+* Kyle Bradford, *A solution to the Straus-Erdős conjecture*, arXiv:2602.11774 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

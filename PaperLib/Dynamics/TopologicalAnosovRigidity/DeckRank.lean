@@ -228,14 +228,14 @@ theorem AdmitsCodimensionOneGlobalProductCover.ulift_of_homeomorph {n : ℕ}
     hglob₀.of_isometryEquiv eX (fun _ ↦ rfl)
   have hdeck_iso : deck P ≃* deck P₀ :=
     { toFun := fun g ↦
-        ⟨eX.toHomeomorph.trans (g.1.trans eX.toHomeomorph.symm), by
+        ⟨eX.toHomeomorph.trans (g.val.trans eX.toHomeomorph.symm), by
           ext x
           have hg := congrFun (deck.comp_eq g) (ULift.up x)
           exact e.injective hg⟩
       invFun := fun g ↦
-        ⟨eX.toHomeomorph.symm.trans (g.1.trans eX.toHomeomorph), by
+        ⟨eX.toHomeomorph.symm.trans (g.val.trans eX.toHomeomorph), by
           ext x
-          change e (P₀ (g.1 x.down)) = e (P₀ x.down)
+          change e (P₀ (g.val x.down)) = e (P₀ x.down)
           exact congrArg e (congrFun (deck.comp_eq g) x.down)⟩
       left_inv := fun g ↦ by ext x; rfl
       right_inv := fun g ↦ by ext x; rfl
@@ -545,14 +545,14 @@ private lemma path_reparam_homotopic {X : Type*} [TopologicalSpace X] {a b : X}
     Path.Homotopic p q := by
   let H : ContinuousMap.HomotopyRel p.toContinuousMap q.toContinuousMap {0, 1} :=
     { toFun := fun x ↦ p ⟨(1 - (x.1 : ℝ)) * (x.2 : ℝ) + (x.1 : ℝ) * (f x.2 : ℝ),
-        add_nonneg (mul_nonneg (sub_nonneg.mpr x.1.2.2) x.2.2.1)
-          (mul_nonneg x.1.2.1 (f x.2).2.1),
-        by nlinarith [x.1.2.1, x.1.2.2, x.2.2.2, (f x.2).2.2]⟩
+        add_nonneg (mul_nonneg (sub_nonneg.mpr x.1.property.2) x.2.property.1)
+          (mul_nonneg x.1.property.1 (f x.2).property.1),
+        by nlinarith [x.1.property.1, x.1.property.2, x.2.property.2, (f x.2).property.2]⟩
       continuous_toFun := p.continuous.comp <| Continuous.subtype_mk
-        (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-          (continuous_subtype_val.comp continuous_snd)).add
-          ((continuous_subtype_val.comp continuous_fst).mul
-            (continuous_subtype_val.comp (hf.comp continuous_snd)))) _
+        (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+          (continuous_subtypeVal.comp continuous_snd)).add
+          ((continuous_subtypeVal.comp continuous_fst).mul
+            (continuous_subtypeVal.comp (hf.comp continuous_snd)))) _
       map_zero_left := fun s ↦ by
         dsimp
         congr 1; exact Subtype.ext (by simp)
@@ -633,15 +633,15 @@ theorem group_fg_fundamentalGroup_of_compactManifold {n : ℕ} {M : Type*} [Metr
       e.continuousOn.isOpen_inter_preimage e.open_source Metric.isOpen_ball
     have hW_mem : x ∈ W := ⟨hx, Metric.mem_ball_self hρ⟩
     have hW_homeo : W ≃ₜ Metric.ball (e x) ρ :=
-      { toFun := fun y ↦ ⟨e y.1, y.2.2⟩
-        invFun := fun z ↦ ⟨e.symm z.1, e.map_target (hρsub z.2), by
-          simp only [Set.mem_preimage, e.right_inv (hρsub z.2)]; exact z.2⟩
-        left_inv := fun y ↦ Subtype.ext (e.left_inv y.2.1)
-        right_inv := fun z ↦ Subtype.ext (e.right_inv (hρsub z.2))
+      { toFun := fun y ↦ ⟨e y.val, y.property.2⟩
+        invFun := fun z ↦ ⟨e.symm z.val, e.map_target (hρsub z.property), by
+          simp only [Set.mem_preimage, e.right_inv (hρsub z.property)]; exact z.property⟩
+        left_inv := fun y ↦ Subtype.ext (e.left_inv y.property.1)
+        right_inv := fun z ↦ Subtype.ext (e.right_inv (hρsub z.property))
         continuous_toFun := Continuous.subtype_mk
-          ((e.continuousOn.comp_continuous continuous_subtype_val fun y ↦ y.2.1)) _
+          ((e.continuousOn.comp_continuous continuous_subtypeVal fun y ↦ y.property.1)) _
         continuous_invFun := Continuous.subtype_mk
-          (e.continuousOn_symm.comp_continuous continuous_subtype_val fun z ↦ hρsub z.2) _ }
+          (e.continuousOn_symm.comp_continuous continuous_subtypeVal fun z ↦ hρsub z.property) _ }
     have hconv : Convex ℝ (Metric.ball (e x) ρ) := convex_ball (e x) ρ
     have _ : ContractibleSpace (Metric.ball (e x) ρ) :=
       hconv.contractibleSpace (Metric.nonempty_ball.mpr hρ)
@@ -697,7 +697,7 @@ theorem group_fg_fundamentalGroup_of_compactManifold {n : ℕ} {M : Type*} [Metr
     have hpcW : PathConnectedSpace (W (wIdx a)) :=
       (simply_connected_iff_paths_homotopic.mp (hW_sc (wIdx a))).1
     let p := PathConnectedSpace.somePath (⟨a, haW⟩ : W (wIdx a)) ⟨b, hbW⟩
-    exact ⟨p.map continuous_subtype_val, fun t ↦ (p t).2⟩
+    exact ⟨p.map continuous_subtypeVal, fun t ↦ (p t).property⟩
   -- Define a canonical path `edge a b` inside `W (wIdx a)` when `dist a b < 2 * r`.
   let edge : ∀ a b : M, dist a b < 2 * r → Path a b :=
     fun a b h ↦ (hpair_joined a b h).choose
@@ -739,7 +739,7 @@ theorem group_fg_fundamentalGroup_of_compactManifold {n : ℕ} {M : Type*} [Metr
       (⟨u, p₁.source ▸ hp₁ 0⟩ : W y) ⟨v, p₁.target ▸ hp₁ 1⟩
     have hq : Path.Homotopic q₁ q₂ :=
       Quotient.exact (@Subsingleton.elim _ hsub ⟦q₁⟧ ⟦q₂⟧)
-    let inc : C(W y, M) := ⟨Subtype.val, continuous_subtype_val⟩
+    let inc : C(W y, M) := ⟨Subtype.val, continuous_subtypeVal⟩
     have hm1 : q₁.map inc.continuous = p₁ := by ext t; rfl
     have hm2 : q₂.map inc.continuous = p₂ := by ext t; rfl
     have hmap := hq.map inc
@@ -752,19 +752,19 @@ theorem group_fg_fundamentalGroup_of_compactManifold {n : ℕ} {M : Type*} [Metr
     exact ⟨m + 1, Nat.succ_pos m, by simpa using hm⟩
   -- Grid points `t k = k / N ∈ I` for `k = 0, ..., N`.
   let tPt : Fin (N + 1) → unitInterval := fun k ↦
-    ⟨(k.1 : ℝ) / N, div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),
-      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ k.2) (Nat.cast_nonneg _)⟩
+    ⟨(k.val : ℝ) / N, div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),
+      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ k.isLt) (Nat.cast_nonneg _)⟩
   -- For each grid index `k`, pick `c k ∈ F` with `γ (tPt k) ∈ V (c k)`, using `c0` at `0, N`.
   have hc_exists : ∀ k : Fin (N + 1), ∃ c, c ∈ F ∧ γ (tPt k) ∈ V c := fun k ↦ by
     obtain ⟨c, hcF, hcx⟩ := Set.mem_iUnion₂.mp (hF_cov (Set.mem_univ (γ (tPt k))))
     exact ⟨c, hcF, hcx⟩
   let c : Fin (N + 1) → M := fun k ↦
-    if k.1 = 0 ∨ k.1 = N then c0 else (hc_exists k).choose
-  have hc_eq0 : ∀ k : Fin (N + 1), k.1 = 0 → c k = c0 := fun k hk ↦ by
+    if k.val = 0 ∨ k.val = N then c0 else (hc_exists k).choose
+  have hc_eq0 : ∀ k : Fin (N + 1), k.val = 0 → c k = c0 := fun k hk ↦ by
     dsimp only [c]; split_ifs with h
     · rfl
     · exact absurd (.inl hk) h
-  have hc_eqN : ∀ k : Fin (N + 1), k.1 = N → c k = c0 := fun k hk ↦ by
+  have hc_eqN : ∀ k : Fin (N + 1), k.val = N → c k = c0 := fun k hk ↦ by
     dsimp only [c]; split_ifs with h
     · rfl
     · exact absurd (.inr hk) h
@@ -788,10 +788,10 @@ theorem group_fg_fundamentalGroup_of_compactManifold {n : ℕ} {M : Type*} [Metr
       obtain ⟨q, hq⟩ := (hV_pc (c k)).joinedIn _ (hc_V k) _ (hV_mem (c k))
       exact ⟨q, hq⟩
   let q : ∀ k : Fin (N + 1), Path (γ (tPt k)) (c k) := fun k ↦
-    if hk0 : k.1 = 0 then
+    if hk0 : k.val = 0 then
       q0.cast (by rw [show tPt k = 0 from Subtype.ext (by simp [tPt, hk0])]; exact γ.source)
         (hc_eq0 k hk0)
-    else if hkN : k.1 = N then
+    else if hkN : k.val = N then
       q0.cast (by
         have h1 : tPt k = 1 := Subtype.ext (by
           simp only [tPt, hkN, Set.Icc.coe_one]
@@ -807,13 +807,13 @@ theorem group_fg_fundamentalGroup_of_compactManifold {n : ℕ} {M : Type*} [Metr
     · exact (hq_exists k).choose_spec t
   -- Subpath of `γ` on `[k/N, (k+1)/N]`.
   let seg (k : Fin N) : Path (γ (tPt k.castSucc)) (γ (tPt k.succ)) :=
-    { toFun := fun s ↦ γ ⟨((k.1 : ℝ) + (s : ℝ)) / N,
-        div_nonneg (add_nonneg (Nat.cast_nonneg _) s.2.1) (Nat.cast_nonneg _),
+    { toFun := fun s ↦ γ ⟨((k.val : ℝ) + (s : ℝ)) / N,
+        div_nonneg (add_nonneg (Nat.cast_nonneg _) s.property.1) (Nat.cast_nonneg _),
         div_le_one_of_le₀ (by
-          have hk : (k.1 : ℝ) + 1 ≤ N := by exact_mod_cast k.2
-          linarith [s.2.2]) (Nat.cast_nonneg _)⟩
+          have hk : (k.val : ℝ) + 1 ≤ N := by exact_mod_cast k.isLt
+          linarith [s.property.2]) (Nat.cast_nonneg _)⟩
       continuous_toFun := γ.continuous.comp (Continuous.subtype_mk
-        ((continuous_const.add continuous_subtype_val).div_const _) _)
+        ((continuous_const.add continuous_subtypeVal).div_const _) _)
       source' := by congr 1; exact Subtype.ext (by simp [tPt])
       target' := by congr 1; exact Subtype.ext (by simp [tPt, Fin.succ]) }
   -- Key step bound: `dist (c k.castSucc) (c k.succ) < 2 * r`, and `seg k` is homotopic to
@@ -827,8 +827,8 @@ theorem group_fg_fundamentalGroup_of_compactManifold {n : ℕ} {M : Type*} [Metr
     have h12 : dist (γ (tPt k.castSucc)) (γ (tPt k.succ)) < r / 2 := by
       apply hδ (tPt k.castSucc) (Set.mem_univ _) (tPt k.succ) (Set.mem_univ _)
       rw [Subtype.dist_eq, Real.dist_eq]
-      have hsub : ((k.1 : ℝ) / N) - (((k.1 : ℝ) + 1) / N) = -(1 / N) := by ring
-      change |(k.1 : ℝ) / N - ((k.1 + 1 : ℕ) : ℝ) / N| < δ
+      have hsub : ((k.val : ℝ) / N) - (((k.val : ℝ) + 1) / N) = -(1 / N) := by ring
+      change |(k.val : ℝ) / N - ((k.val + 1 : ℕ) : ℝ) / N| < δ
       rw [Nat.cast_add, Nat.cast_one, hsub, abs_neg, abs_of_pos (by positivity)]
       exact hN_lt
     calc dist (c k.castSucc) (c k.succ)
@@ -850,10 +850,10 @@ theorem group_fg_fundamentalGroup_of_compactManifold {n : ℕ} {M : Type*} [Metr
       have h2 : dist (seg k s) (γ (tPt k.castSucc)) < r / 2 := by
         apply hδ _ (Set.mem_univ _) (tPt k.castSucc) (Set.mem_univ _)
         rw [Subtype.dist_eq, Real.dist_eq]
-        have hsub : ((k.1 : ℝ) + (s : ℝ)) / N - (k.1 : ℝ) / N = (s : ℝ) / N := by ring
-        change |((k.1 : ℝ) + (s : ℝ)) / N - (k.1 : ℝ) / N| < δ
-        rw [hsub, abs_of_nonneg (div_nonneg s.2.1 (Nat.cast_nonneg _))]
-        exact (div_le_div_of_nonneg_right s.2.2 (Nat.cast_nonneg _)).trans_lt hN_lt
+        have hsub : ((k.val : ℝ) + (s : ℝ)) / N - (k.val : ℝ) / N = (s : ℝ) / N := by ring
+        change |((k.val : ℝ) + (s : ℝ)) / N - (k.val : ℝ) / N| < δ
+        rw [hsub, abs_of_nonneg (div_nonneg s.property.1 (Nat.cast_nonneg _))]
+        exact (div_le_div_of_nonneg_right s.property.2 (Nat.cast_nonneg _)).trans_lt hN_lt
       calc dist (seg k s) (c k.castSucc)
           ≤ dist (seg k s) (γ (tPt k.castSucc)) + dist (γ (tPt k.castSucc)) (c k.castSucc) :=
             dist_triangle _ _ _
@@ -880,15 +880,15 @@ theorem group_fg_fundamentalGroup_of_compactManifold {n : ℕ} {M : Type*} [Metr
       exact htrans_mem _ _ (htrans_mem _ _ hq1_W (hedge_mem _ _ (hstep_dist k))) hq2_W s
   -- Prefix path `γ` on `[0, m / N]` for `m ≤ N`.
   let pref (m : Fin (N + 1)) : Path x₀ (γ (tPt m)) :=
-    { toFun := fun s ↦ γ ⟨(m.1 : ℝ) * (s : ℝ) / N,
-        div_nonneg (mul_nonneg (Nat.cast_nonneg _) s.2.1) (Nat.cast_nonneg _),
+    { toFun := fun s ↦ γ ⟨(m.val : ℝ) * (s : ℝ) / N,
+        div_nonneg (mul_nonneg (Nat.cast_nonneg _) s.property.1) (Nat.cast_nonneg _),
         div_le_one_of_le₀ (by
-          have hm : (m.1 : ℝ) ≤ N := by exact_mod_cast Nat.le_of_lt_succ m.2
-          have : (m.1 : ℝ) * (s : ℝ) ≤ (m.1 : ℝ) * 1 :=
-            mul_le_mul_of_nonneg_left s.2.2 (Nat.cast_nonneg _)
+          have hm : (m.val : ℝ) ≤ N := by exact_mod_cast Nat.le_of_lt_succ m.isLt
+          have : (m.val : ℝ) * (s : ℝ) ≤ (m.val : ℝ) * 1 :=
+            mul_le_mul_of_nonneg_left s.property.2 (Nat.cast_nonneg _)
           linarith) (Nat.cast_nonneg _)⟩
       continuous_toFun := γ.continuous.comp (Continuous.subtype_mk
-        ((continuous_const.mul continuous_subtype_val).div_const _) _)
+        ((continuous_const.mul continuous_subtypeVal).div_const _) _)
       source' := (congrArg γ (Subtype.ext (by simp))).trans γ.source
       target' := by
         congr 1; exact Subtype.ext (by simp [tPt]) }
@@ -936,20 +936,21 @@ theorem group_fg_fundamentalGroup_of_compactManifold {n : ℕ} {M : Type*} [Metr
           else ((k : ℝ) + (2 * (s : ℝ) - 1)) / ((k : ℝ) + 1)
         have hf_mem : ∀ s : unitInterval, f_val s ∈ unitInterval := fun s ↦ by
           dsimp only [f_val]; split_ifs with hs
-          · exact ⟨div_nonneg (mul_nonneg (mul_nonneg (by norm_num) s.2.1) (Nat.cast_nonneg k))
+          · exact ⟨div_nonneg (mul_nonneg (mul_nonneg (by norm_num) s.property.1)
+              (Nat.cast_nonneg k))
               (by positivity),
               div_le_one_of_le₀ (by
                 have h2s : 2 * (s : ℝ) ≤ 1 := by linarith
                 nlinarith [Nat.cast_nonneg (α := ℝ) k]) (by positivity)⟩
           · exact ⟨div_nonneg (by linarith [Nat.cast_nonneg (α := ℝ) k]) (by positivity),
-              div_le_one_of_le₀ (by linarith [s.2.2]) (by positivity)⟩
+              div_le_one_of_le₀ (by linarith [s.property.2]) (by positivity)⟩
         let f_reparam : unitInterval → unitInterval := fun s ↦ ⟨f_val s, hf_mem s⟩
         have hf_cont : Continuous f_reparam := by
           refine Continuous.subtype_mk (Continuous.if_le
-            (((continuous_const.mul continuous_subtype_val).mul continuous_const).div_const _)
+            (((continuous_const.mul continuous_subtypeVal).mul continuous_const).div_const _)
             ((continuous_const.add
-              ((continuous_const.mul continuous_subtype_val).sub continuous_const)).div_const _)
-            continuous_subtype_val continuous_const ?_) _
+              ((continuous_const.mul continuous_subtypeVal).sub continuous_const)).div_const _)
+            continuous_subtypeVal continuous_const ?_) _
           intro s hs; dsimp; rw [hs]; ring
         have hcomp : ∀ s : unitInterval, pref kFin.succ (f_reparam s) =
             ((pref kFin.castSucc).trans (seg kFin)) s := by
@@ -998,7 +999,7 @@ theorem group_fg_fundamentalGroup_of_compactManifold {n : ℕ} {M : Type*} [Metr
       congr 1; ext
       exact mul_div_cancel_left₀ (s : ℝ) (Nat.cast_ne_zero.mpr hN_pos.ne')
     have hqN_eq : q ⟨N, Nat.lt_succ_self N⟩ = q0.cast htN hcN_eq := by
-      have hne : (⟨N, Nat.lt_succ_self N⟩ : Fin (N + 1)).1 ≠ 0 := hN_pos.ne'
+      have hne : (⟨N, Nat.lt_succ_self N⟩ : Fin (N + 1)).val ≠ 0 := hN_pos.ne'
       simp only [q, hne, ↓reduceDIte]
     have hbN_eq : baseP (c ⟨N, Nat.lt_succ_self N⟩) = q0.cast rfl hcN_eq := by
       simp only [baseP, hcN_eq, ↓reduceDIte]

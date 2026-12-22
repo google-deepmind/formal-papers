@@ -50,6 +50,12 @@ nonlinearities (in particular globally Lipschitz `ODE.IsAlleeBistableNonlinearit
 * **Witnesses**: `ODE.isUnstableSaddleBranch_huxleyWave`, `ODE.isStableSaddleBranch_huxleyWave`,
   `ODE.saddleRisingDomain_huxleyWave`, `ODE.phaseVelocityProfile_huxleyWave`,
   `ODE.exists_saddleBranch_witness_and_counterexamples`.
+
+## References
+
+* Daria Bolbot, Dimitrios Mitsotakis, Athanasios E. Tzavaras, *Dispersive shocks in
+  diffusive-dispersive approximations of elasticity and quantum-hydrodynamics*, arXiv:2301.00197
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -437,11 +443,11 @@ private lemma exists_saddleUnstableChart {f : ℝ → ℝ} (hf : ContDiff ℝ 1 
       (by have : (α : ℝ) ≤ r₁ := min_le_left r₁ (-r₂); nlinarith)
   have hcdV : ContDiffAt ℝ 1 (dampedPlanarField f c) (0, 0) := dampedPlanarField_def f c ▸
     (contDiff_snd.prodMk ((contDiff_const.mul contDiff_snd).sub (hf.comp contDiff_fst))).contDiffAt
-  obtain ⟨r, hr, ρ, hρ, g, _, _, hg0, hg', _, hQg, _, hset, htend⟩ :=
+  obtain ⟨r, hr, _, ρ, hρ, g, _, _, hg0, hg', _, hQg, _, hset, htend⟩ :=
     ContinuousLinearMap.exists_localUnstableGraph_of_contDiffAt A P hs hu
       (NNReal.coe_pos.mp (lt_min hr₁ (neg_pos.mpr hr₂))) (saddleStableProj_idempotent hd0)
       (saddleLin_commute_stableProj hd0) le_rfl hcdV (by simp [dampedPlanarField_apply, hf0])
-      (hasFDerivAt_dampedPlanarField_zero (hf.differentiable one_ne_zero 0) c)
+      (hasFDerivAt_dampedPlanarField_zero (hf.differentiable one_ne_zero 0) c) zero_lt_one
   have hshift : (fun (_ : ℝ) (w : ℝ × ℝ) ↦ dampedPlanarField f c ((0, 0) + w)) =
       fun (_ : ℝ) w ↦ dampedPlanarField f c w := by ext _ w <;> simp
   rw [hshift] at hset htend; exact ⟨⟨r, hr, ρ, hρ, g, hg0, hg', hQg, hset, htend⟩⟩

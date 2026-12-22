@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
@@ -15,7 +20,9 @@ import Mathlib.Tactic.Ring
 This module defines centered base-$b$ division and remainder for integers (`Int.centeredMod`,
 `Int.centeredDiv`) with centered digits in $(-b/2, b/2]$ for $b \ge 1$, together with the
 integer centered digit weight $d_b(x)$ (`Int.centeredDigitWeight`) and the finite digit-sum
-evaluation formula (`Int.centeredDigitWeight_sum_fin`).
+evaluation formula (`Int.centeredDigitWeight_sum_fin`). All definitions and theorems in this
+module are proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`,
+`Quot.sound`).
 
 ## Main declarations
 
@@ -24,18 +31,22 @@ evaluation formula (`Int.centeredDigitWeight_sum_fin`).
 - `Int.centeredDigitWeight_sum_fin`: exact digit-weight formula for $\sum_j d_j b^j$.
 - `Int.centeredDigitWeight_three_one`: non-vacuity witness $d_3(1) = 1$.
 
--:
-  Green `arXiv:2309.09383` Sections 5 & 7.
+## References
+
+- G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, 6th ed.,
+  Oxford University Press, 2008, `doi:10.1093/oso/9780199219858.001.0001`.
+- J. Maynard, *Primes with restricted digits*, Invent. Math. **217** (2019), 127--218,
+  `doi:10.1007/s00222-019-00865-6`.
 -/
 
-@[expose] public section
+public section
 
 namespace Int
 
 /-! ### Integer centered base-$b$ digits and digit weight -/
 
 /-- Centered remainder of `x : ℤ` modulo `b : ℕ`, lying in `(-b / 2, b / 2]` when `1 ≤ b`. -/
-def centeredMod (b : ℕ) (x : ℤ) : ℤ :=
+@[expose] def centeredMod (b : ℕ) (x : ℤ) : ℤ :=
   let r := x % (b : ℤ); if 2 * r ≤ (b : ℤ) then r else r - (b : ℤ)
 
 /-- Definitional equality for `Int.centeredMod`. -/
@@ -93,7 +104,7 @@ theorem centeredMod_eq_self {b : ℕ} {r : ℤ} (hlo : -(b : ℤ) < 2 * r) (hhi 
     centeredMod b r = r := centeredMod_eq_of_modeq Int.ModEq.rfl hlo hhi
 
 /-- Centered quotient `(x - Int.centeredMod b x) / b` for base `b : ℕ`. -/
-def centeredDiv (b : ℕ) (x : ℤ) : ℤ := (x - centeredMod b x) / (b : ℤ)
+@[expose] def centeredDiv (b : ℕ) (x : ℤ) : ℤ := (x - centeredMod b x) / (b : ℤ)
 
 /-- Definitional equality for `Int.centeredDiv`. -/
 theorem centeredDiv_def (b : ℕ) (x : ℤ) :
@@ -133,7 +144,7 @@ theorem natAbs_centeredDiv_lt {b : ℕ} (hb : 3 ≤ b) {x : ℤ} (hx : x ≠ 0) 
 
 /-- Number of nonzero digits in the centered base-`b` expansion of `x : ℤ` (defined for `3 ≤ b`,
 and `0` otherwise). -/
-def centeredDigitWeight (b : ℕ) (x : ℤ) : ℕ :=
+@[expose] def centeredDigitWeight (b : ℕ) (x : ℤ) : ℕ :=
   if hb : 3 ≤ b then
     if hx : x = 0 then 0
     else (if centeredMod b x = 0 then 0 else 1) + centeredDigitWeight b (centeredDiv b x)

@@ -41,6 +41,12 @@ with constant `2 * Fintype.card V` on `Group.WithWordDist (Set.range Γ.racgSimp
   Moussong's theorem.
 * `SimpleGraph.isWordHyperbolicGroup_racg_cycleGraph_five`,
   `SimpleGraph.not_isWordHyperbolicGroup_racg_cycleGraph_four`: `C₅` and `C₄` witnesses.
+
+## References
+
+* Jean-Francois Lafont, Barry Minemyer, Gangotryi Sorcar, Matthew Stover, Joseph Wells, *High
+  dimensional hyperbolic Coxeter groups that virtually fiber*, arXiv:2502.12906 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,16 +165,16 @@ section DihedralAndNesting
 private lemma subLeftInversions_eq_image_leftInversions {B W : Type*} [Group W]
     {M : CoxeterMatrix B} (cs : CoxeterSystem M W) {H : Subgroup W}
     (hH : cs.IsReflectionSubgroup H) (w : H) :
-    cs.subLeftInversions H w.1 =
+    cs.subLeftInversions H w.val =
       Subtype.val '' ((cs.reflectionSubgroupSystem hH).leftInversions w) := by
   set csH := cs.reflectionSubgroupSystem hH; obtain ⟨ω, -, rfl⟩ := csH.exists_isReduced w
   induction ω using List.reverseRecOn with | nil => simp | append_singleton ω s ih =>
     rw [csH.wordProd_append, csH.wordProd_singleton, Subgroup.coe_mul,
       cs.reflectionSubgroupSystem_simple,
-      cs.subLeftInversions_mul_mem_canonicalGenerators (csH.wordProd ω).2 s.2,
+      cs.subLeftInversions_mul_mem_canonicalGenerators (csH.wordProd ω).property s.property,
       csH.leftInversions_mul, csH.leftInversions_simple, Set.image_singleton]
     have hconj : ((csH.wordProd ω * csH.simple s * (csH.wordProd ω)⁻¹ : H) : W) =
-        (csH.wordProd ω).1 * s.1 * (csH.wordProd ω).1⁻¹ := by
+        (csH.wordProd ω).val * s.val * (csH.wordProd ω).val⁻¹ := by
       dsimp only [csH]
       rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, cs.reflectionSubgroupSystem_simple]
     ext x; simp only [Set.mem_symmDiff, Set.mem_image, Set.mem_singleton_iff, ih]
@@ -182,21 +188,22 @@ private lemma subLeftInversions_eq_image_leftInversions {B W : Type*} [Group W]
 
 private lemma exists_leftInversions_inter_eq_reflectionSubgroup {B W : Type*} [Group W]
     {M : CoxeterMatrix B} (cs : CoxeterSystem M W) (H : Subgroup W) (y : W) :
-    ∃ h : H, cs.subLeftInversions H y = cs.subLeftInversions H h.1 := by
+    ∃ h : H, cs.subLeftInversions H y = cs.subLeftInversions H h.val := by
   classical
-  set P : ℕ → Prop := fun n ↦ ∃ w : H, cs.length (w.1⁻¹ * y) = n
+  set P : ℕ → Prop := fun n ↦ ∃ w : H, cs.length (w.val⁻¹ * y) = n
   have hexP : ∃ n, P n := ⟨cs.length y, 1, by simp⟩
   obtain ⟨w₀, hw₀⟩ := Nat.find_spec hexP
-  have hv_empty : cs.subLeftInversions H (w₀.1⁻¹ * y) = ∅ :=
+  have hv_empty : cs.subLeftInversions H (w₀.val⁻¹ * y) = ∅ :=
     Set.eq_empty_iff_forall_notMem.mpr fun t ht ↦ by
       obtain ⟨htL, htH⟩ := cs.mem_subLeftInversions.mp ht
-      have hmin : cs.length (w₀.1⁻¹ * y) ≤ cs.length ((w₀ * ⟨t, htH⟩).1⁻¹ * y) := by
+      have hmin : cs.length (w₀.val⁻¹ * y) ≤ cs.length ((w₀ * ⟨t, htH⟩).val⁻¹ * y) := by
         rw [hw₀]; exact Nat.find_min' hexP ⟨w₀ * ⟨t, htH⟩, rfl⟩
       exact Nat.not_lt_of_ge hmin (by
         simpa [mul_inv_rev, (cs.isReflection_of_mem_leftInversions htL).inv, mul_assoc] using
           (cs.mem_leftInversions.mp htL).2)
-  refine ⟨w₀, ?_⟩; nth_rw 1 [show y = w₀.1 * (w₀.1⁻¹ * y) by simp]
-  rw [cs.subLeftInversions_mul w₀.2, hv_empty, Set.image_empty, ← Set.bot_eq_empty, symmDiff_bot]
+  refine ⟨w₀, ?_⟩; nth_rw 1 [show y = w₀.val * (w₀.val⁻¹ * y) by simp]
+  rw [cs.subLeftInversions_mul w₀.property, hv_empty, Set.image_empty, ← Set.bot_eq_empty,
+      symmDiff_bot]
 
 private lemma geometricForm_intCast_of_mem_geometricRoots {V : Type*} (Γ : SimpleGraph V)
     {α β : V →₀ ℝ} (hα : α ∈ Γ.rightAngledCoxeterSystem.geometricRoots)
@@ -244,8 +251,8 @@ private lemma commute_or_orderOf_mul_eq_zero_of_isReflection {V : Type*} {Γ : S
     (ha : Γ.rightAngledCoxeterSystem.IsReflection a)
     (hb : Γ.rightAngledCoxeterSystem.IsReflection b) (hne : a ≠ b) :
     (Γ.rightAngledCoxeterMatrix.geometricForm
-      (Γ.rightAngledCoxeterSystem.reflectionOfPosRoot.symm ⟨a, ha⟩).1
-      (Γ.rightAngledCoxeterSystem.reflectionOfPosRoot.symm ⟨b, hb⟩).1 = 0 ∧ Commute a b) ∨
+      (Γ.rightAngledCoxeterSystem.reflectionOfPosRoot.symm ⟨a, ha⟩).val
+      (Γ.rightAngledCoxeterSystem.reflectionOfPosRoot.symm ⟨b, hb⟩).val = 0 ∧ Commute a b) ∨
       orderOf (a * b) = 0 := by
   set cs := Γ.rightAngledCoxeterSystem; set M := Γ.rightAngledCoxeterMatrix
   let α := cs.reflectionOfPosRoot.symm ⟨a, ha⟩; let β := cs.reflectionOfPosRoot.symm ⟨b, hb⟩
@@ -254,45 +261,46 @@ private lemma commute_or_orderOf_mul_eq_zero_of_isReflection {V : Type*} {Γ : S
   have hβ_coe : (cs.reflectionOfPosRoot β : Γ.RightAngledCoxeterGroup) = b :=
     congrArg Subtype.val (cs.reflectionOfPosRoot.apply_symm_apply ⟨b, hb⟩)
   obtain ⟨k, hk⟩ := geometricForm_intCast_of_mem_geometricRoots Γ
-    (cs.mem_posGeometricRoots.mp α.2).1 (cs.mem_posGeometricRoots.mp β.2).1
+    (cs.mem_posGeometricRoots.mp α.property).1 (cs.mem_posGeometricRoots.mp β.property).1
   rcases eq_or_ne k 0 with rfl | hk0
   · left; refine ⟨by simpa using hk, cs.geometricRepresentation_injective (LinearMap.ext fun x ↦
       ?_)⟩
     simp only [map_mul, mul_apply_eq_comp, ← hα_coe, ← hβ_coe,
       cs.geometricRepresentation_reflectionOfPosRoot_apply, map_sub, map_smul, hk, Int.cast_zero]
-    rw [M.geometricForm_comm β.1 α.1, hk, Int.cast_zero]; module
+    rw [M.geometricForm_comm β.val α.val, hk, Int.cast_zero]; module
   · right; rw [orderOf_eq_zero_iff']; intro n hn hpow
     let sgn : ℝ := if 0 < k then -1 else 1
-    let β' : V →₀ ℝ := sgn • β.1; set d : ℝ := -M.geometricForm α.1 β'
+    let β' : V →₀ ℝ := sgn • β.val; set d : ℝ := -M.geometricForm α.val β'
     have hd : 1 ≤ d := by
       dsimp only [d, β', sgn]; rw [map_smul, smul_eq_mul]; split_ifs with hpos
-      · have : (1 : ℝ) ≤ M.geometricForm α.1 β.1 := by rw [hk]; exact_mod_cast hpos
+      · have : (1 : ℝ) ≤ M.geometricForm α.val β.val := by rw [hk]; exact_mod_cast hpos
         linarith
-      · have : M.geometricForm α.1 β.1 ≤ -1 := by
+      · have : M.geometricForm α.val β.val ≤ -1 := by
           rw [hk]; exact_mod_cast Int.le_sub_one_of_lt (lt_of_le_of_ne (not_lt.mp hpos) hk0)
         linarith
-    have ha_act (x) : cs.geometricRepresentation a x = x - (2 * M.geometricForm α.1 x) • α.1 := by
+    have ha_act (x) : cs.geometricRepresentation a x =
+        x - (2 * M.geometricForm α.val x) • α.val := by
       rw [← hα_coe, cs.geometricRepresentation_reflectionOfPosRoot_apply]
     have hb_act (x) : cs.geometricRepresentation b x = x - (2 * M.geometricForm β' x) • β' := by
       rw [← hβ_coe, cs.geometricRepresentation_reflectionOfPosRoot_apply]
       dsimp only [β', sgn]; split_ifs <;> simp [M]
-    have hαα : M.geometricForm α.1 α.1 = 1 :=
-      cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp α.2).1
-    have hββ : M.geometricForm β.1 β.1 = 1 :=
-      cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp β.2).1
+    have hαα : M.geometricForm α.val α.val = 1 :=
+      cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp α.property).1
+    have hββ : M.geometricForm β.val β.val = 1 :=
+      cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp β.property).1
     have hβ'β' : M.geometricForm β' β' = 1 := by
       simp only [β', map_smul, LinearMap.smul_apply, smul_eq_mul, sgn]; rw [hββ]
       split_ifs <;> norm_num
-    have hab_step (x y : ℝ) : cs.geometricRepresentation (a * b) (x • α.1 + y • β') =
-        (2 * d * (2 * d * x - y) - x) • α.1 + (2 * d * x - y) • β' := by
-      have hd_eq : M.geometricForm α.1 β' = -d := by simp [d]
+    have hab_step (x y : ℝ) : cs.geometricRepresentation (a * b) (x • α.val + y • β') =
+        (2 * d * (2 * d * x - y) - x) • α.val + (2 * d * x - y) • β' := by
+      have hd_eq : M.geometricForm α.val β' = -d := by simp [d]
       rw [map_mul, mul_apply_eq_comp, hb_act]
-      simp only [map_add, map_smul, smul_eq_mul, M.geometricForm_comm β' α.1, hd_eq, hβ'β']
-      rw [show (x • α.1 + y • β') - (2 * (x * -d + y * 1)) • β' =
-        x • α.1 + (2 * d * x - y) • β' by module, ha_act]
+      simp only [map_add, map_smul, smul_eq_mul, M.geometricForm_comm β' α.val, hd_eq, hβ'β']
+      rw [show (x • α.val + y • β') - (2 * (x * -d + y * 1)) • β' =
+        x • α.val + (2 * d * x - y) • β' by module, ha_act]
       simp only [map_add, map_smul, smul_eq_mul, hαα, hd_eq]; module
     have hact (m : ℕ) : ∃ x y : ℝ, 1 ≤ x ∧ 1 ≤ x - y ∧ 0 ≤ y ∧ (0 < m → 1 < x ∧ 2 ≤ y) ∧
-        cs.geometricRepresentation ((a * b) ^ m) α.1 = x • α.1 + y • β' := by
+        cs.geometricRepresentation ((a * b) ^ m) α.val = x • α.val + y • β' := by
       induction m with
       | zero => exact ⟨1, 0, le_rfl, by norm_num, le_rfl, fun h ↦ absurd h (by omega), by simp⟩
       | succ m ih =>
@@ -303,11 +311,11 @@ private lemma commute_or_orderOf_mul_eq_zero_of_isReflection {V : Type*} {Γ : S
         exact ⟨v, u, by linarith, by linarith, by linarith, fun _ ↦ ⟨by nlinarith, by linarith⟩,
           by rw [pow_succ', map_mul, mul_apply_eq_comp, hrep, hab_step]⟩
     obtain ⟨x, y, _, _, _, hpos, hrep⟩ := hact n; obtain ⟨hx1, hy2⟩ := hpos hn
-    have heval := congrArg (fun g ↦ cs.geometricRepresentation g α.1) hpow
+    have heval := congrArg (fun g ↦ cs.geometricRepresentation g α.val) hpow
     rw [hrep, map_one, one_apply_eq_self] at heval
-    have hβ'_eq : β' = (-((x - 1) / y)) • α.1 := by
+    have hβ'_eq : β' = (-((x - 1) / y)) • α.val := by
       have hdiv := congrArg (fun v : V →₀ ℝ ↦ y⁻¹ • v)
-        (show (x - 1) • α.1 + y • β' = 0 by linear_combination (norm := module) heval)
+        (show (x - 1) • α.val + y • β' = 0 by linear_combination (norm := module) heval)
       simp only [smul_add, smul_smul, smul_zero, inv_mul_cancel₀ (by linarith : y ≠ 0),
         one_smul] at hdiv
       linear_combination (norm := module) hdiv
@@ -316,7 +324,7 @@ private lemma commute_or_orderOf_mul_eq_zero_of_isReflection {V : Type*} {Γ : S
       simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hαα] at h1
       linarith [sq (-((x - 1) / y))]
     have hrat_pos : 0 < (x - 1) / y := div_pos (by linarith) (by linarith)
-    have hβ'_neg_α : β' = -α.1 := by simpa [show (x - 1) / y = 1 by nlinarith] using hβ'_eq
+    have hβ'_neg_α : β' = -α.val := by simpa [show (x - 1) / y = 1 by nlinarith] using hβ'_eq
     exact hne (cs.geometricRepresentation_injective (LinearMap.ext fun z ↦ by
       rw [ha_act, hb_act, hβ'_neg_α]; simp))
 
@@ -376,8 +384,8 @@ private lemma infiniteDihedralEquiv_of_not_commute {V : Type*} {Γ : SimpleGraph
       ∀ (g : CoxeterMatrix.infiniteDihedral.Group) (u : Γ.RightAngledCoxeterGroup),
         g ∈ CoxeterMatrix.infiniteDihedral.toCoxeterSystem.leftInversions
           (eGroup.symm ⟨_, (exists_leftInversions_inter_eq_reflectionSubgroup
-            Γ.rightAngledCoxeterSystem _ u).choose.2⟩) ↔
-          (eGroup g).1 ∈ Γ.rightAngledCoxeterSystem.leftInversions u := by
+            Γ.rightAngledCoxeterSystem _ u).choose.property⟩) ↔
+          (eGroup g).val ∈ Γ.rightAngledCoxeterSystem.leftInversions u := by
   classical
   set cs := Γ.rightAngledCoxeterSystem; set H := Subgroup.closure ({a, b} : Set _)
   have hH : cs.IsReflectionSubgroup H := cs.isReflectionSubgroup_iff_exists_subset.mpr
@@ -406,21 +414,23 @@ private lemma infiniteDihedralEquiv_of_not_commute {V : Type*} {Γ : SimpleGraph
   let eFin := Fintype.equivFinOfCardEq (show Fintype.card hfinS.toFinset = 2 by
     rwa [Fintype.card_coe, ← Set.ncard_eq_toFinset_card (cs.canonicalGenerators H) hfinS])
   let e : cs.canonicalGenerators H ≃ Fin 2 :=
-    { toFun := fun x ↦ eFin ⟨x.1, hfinS.mem_toFinset.mpr x.2⟩
-      invFun := fun i ↦ ⟨(eFin.symm i).1, hfinS.mem_toFinset.mp (eFin.symm i).2⟩
+    { toFun := fun x ↦ eFin ⟨x.val, hfinS.mem_toFinset.mpr x.property⟩
+      invFun := fun i ↦ ⟨(eFin.symm i).val, hfinS.mem_toFinset.mp (eFin.symm i).property⟩
       left_inv := fun x ↦ Subtype.ext (by dsimp; rw [eFin.symm_apply_apply])
       right_inv := fun i ↦ eFin.apply_symm_apply i }
   let s₀ := e.symm 0; let s₁ := e.symm 1
-  have hs_ne : s₀.1 ≠ s₁.1 := fun h ↦ by
+  have hs_ne : s₀.val ≠ s₁.val := fun h ↦ by
     have : (0 : Fin 2) = 1 := e.symm.injective (Subtype.ext h); omega
-  have hord_inf : orderOf (s₀.1 * s₁.1) = 0 := by
+  have hord_inf : orderOf (s₀.val * s₁.val) = 0 := by
     rcases commute_or_orderOf_mul_eq_zero_of_isReflection
-        (cs.mem_canonicalGenerators.mp s₀.2).1 (cs.mem_canonicalGenerators.mp s₁.2).1 hs_ne with
+        (cs.mem_canonicalGenerators.mp s₀.property).1
+            (cs.mem_canonicalGenerators.mp s₁.property).1 hs_ne with
       ⟨_, hcomm⟩ | hinf
-    · exfalso; have hcl : H = Subgroup.closure {s₀.1, s₁.1} := by
+    · exfalso; have hcl : H = Subgroup.closure {s₀.val, s₁.val} := by
         conv_lhs => rw [← cs.closure_canonicalGenerators_eq hH]
         congr 1; ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-        refine ⟨fun hx ↦ ?_, fun h ↦ by rcases h with rfl | rfl <;> [exact s₀.2; exact s₁.2]⟩
+        refine ⟨fun hx ↦ ?_, fun h ↦ by rcases h with rfl | rfl <;> [exact s₀.property; exact
+            s₁.property]⟩
         rcases (by omega : (e ⟨x, hx⟩).val = 0 ∨ (e ⟨x, hx⟩).val = 1) with he | he <;>
           [left; right] <;> exact congrArg Subtype.val ((congrArg e.symm (Fin.ext he)).symm.trans
             (e.symm_apply_apply ⟨x, hx⟩)).symm
@@ -435,10 +445,10 @@ private lemma infiniteDihedralEquiv_of_not_commute {V : Type*} {Γ : SimpleGraph
       Fin.forall_fin_two.mpr ⟨by
         rw [CoxeterMatrix.symmetric, CoxeterMatrix.infiniteDihedral_zero_one,
           cs.reflectionSubgroupMatrix_apply]
-        change 0 = orderOf (s₁.1 * s₀.1)
-        rw [show s₁.1 * s₀.1 = (s₀.1 * s₁.1)⁻¹ by
-          rw [mul_inv_rev, (cs.mem_canonicalGenerators.mp s₀.2).1.inv,
-            (cs.mem_canonicalGenerators.mp s₁.2).1.inv], orderOf_inv, hord_inf], by simp⟩⟩
+        change 0 = orderOf (s₁.val * s₀.val)
+        rw [show s₁.val * s₀.val = (s₀.val * s₁.val)⁻¹ by
+          rw [mul_inv_rev, (cs.mem_canonicalGenerators.mp s₀.property).1.inv,
+            (cs.mem_canonicalGenerators.mp s₁.property).1.inv], orderOf_inv, hord_inf], by simp⟩⟩
   let eGroup := MulEquiv.ofBijective (csI.parabolicHom csH hf)
     ⟨csI.parabolicHom_injective hf, fun g ↦ by
       rw [← MonoidHom.mem_range, csI.range_parabolicHom hf, e.symm.surjective.range_eq,
@@ -456,11 +466,11 @@ private lemma infiniteDihedralEquiv_of_not_commute {V : Type*} {Γ : SimpleGraph
     eGroup.apply_symm_apply]
   change csH.IsLeftInversion hu (eGroup g) ↔ _
   rw [← csH.mem_leftInversions, show eGroup g ∈ csH.leftInversions hu ↔
-    (eGroup g).1 ∈ cs.subLeftInversions H hu.1 from by
+    (eGroup g).val ∈ cs.subLeftInversions H hu.val from by
       rw [subLeftInversions_eq_image_leftInversions cs hH hu]
       exact ⟨fun hg ↦ ⟨eGroup g, hg, rfl⟩,
         fun ⟨_, hy', hy'eq⟩ ↦ (Subtype.ext hy'eq) ▸ hy'⟩,
-    ← hu_eq, cs.mem_subLeftInversions, and_iff_left (eGroup g).2]
+    ← hu_eq, cs.mem_subLeftInversions, and_iff_left (eGroup g).property]
 
 private lemma not_mem_leftInversions_conj_of_notMem {V : Type*} {Γ : SimpleGraph V}
     {u s t : Γ.RightAngledCoxeterGroup}
@@ -877,18 +887,22 @@ theorem ncard_le_card_of_pairwise_commute_isReflection {V : Type*} [Fintype V]
   set cs := Γ.rightAngledCoxeterSystem; set M := Γ.rightAngledCoxeterMatrix
   have hfinset : ∀ T : Finset Γ.RightAngledCoxeterGroup,
       (T : Set Γ.RightAngledCoxeterGroup) ⊆ R → T.card ≤ Fintype.card V := fun T hT ↦ by
-    let β : T → V →₀ ℝ := fun x ↦ (cs.reflectionOfPosRoot.symm ⟨x.1, hR x.1 (hT x.2)⟩).1
+    let β : T → V →₀ ℝ :=
+        fun x ↦ (cs.reflectionOfPosRoot.symm ⟨x.val, hR x.val (hT x.property)⟩).val
     have hself (x : T) : M.geometricForm (β x) (β x) = 1 :=
       cs.geometricForm_self_of_mem_geometricRoots
-        (cs.mem_posGeometricRoots.mp (cs.reflectionOfPosRoot.symm ⟨x.1, hR x.1 (hT x.2)⟩).2).1
+        (cs.mem_posGeometricRoots.mp (cs.reflectionOfPosRoot.symm ⟨x.val, hR x.val
+            (hT x.property)⟩).property).1
     have horth {x y : T} (hxy : x ≠ y) : M.geometricForm (β x) (β y) = 0 := by
-      have hne : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
+      have hne : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
       rcases commute_or_orderOf_mul_eq_zero_of_isReflection
-          (hR x.1 (hT x.2)) (hR y.1 (hT y.2)) hne with ⟨hz, _⟩ | hinf
+          (hR x.val (hT x.property)) (hR y.val (hT y.property)) hne with ⟨hz, _⟩ | hinf
       · exact hz
-      · have hsq : (x.1 * y.1) ^ 2 = 1 := by
-          rw [pow_two, mul_assoc, ← mul_assoc y.1, (hcomm (hT x.2) (hT y.2) hne).symm.eq,
-            mul_assoc, (hR y.1 (hT y.2)).mul_self, mul_one, (hR x.1 (hT x.2)).mul_self]
+      · have hsq : (x.val * y.val) ^ 2 = 1 := by
+          rw [pow_two, mul_assoc, ← mul_assoc y.val, (hcomm (hT x.property)
+              (hT y.property) hne).symm.eq,
+            mul_assoc, (hR y.val (hT y.property)).mul_self, mul_one, (hR x.val
+                (hT x.property)).mul_self]
         have := orderOf_dvd_of_pow_eq_one hsq; rw [hinf, zero_dvd_iff] at this; omega
     have hli : LinearIndependent ℝ β := Fintype.linearIndependent_iff.mpr fun g hg x ↦ by
       have hev := congrArg (M.geometricForm (β x)) hg

@@ -54,6 +54,11 @@ and Haar orthogonal tree demands with geometric ancestor-sum bounds.
   `Finset.exists_nontrivial_binaryPartitionTree`,
   `Finset.exists_nontrivial_not_binaryPartitionTree_isPartition`,
   `Finset.exists_nontrivial_not_isRootBalanced`, `Finset.exists_nontrivial_not_isTwoStepBalanced`.
+
+## References
+
+* Nikhil Bansal, Ohad Feldheim, *The Power of Two Choices in Graphical Allocation*,
+  arXiv:2106.06051 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,9 +76,9 @@ inductive RootedPartitionTree (V : Type u) : Type u
 namespace RootedPartitionTree
 /-- Support of a rooted partition tree (the finite set of leaf labels appearing in it). -/
 def support [DecidableEq V] : RootedPartitionTree V → Finset V
-  | .leaf v => {v} | .branch cs => cs.attach.foldr (fun c acc ↦ c.1.support ∪ acc) ∅
+  | .leaf v => {v} | .branch cs => cs.attach.foldr (fun c acc ↦ c.val.support ∪ acc) ∅
 termination_by R => sizeOf R
-decreasing_by have := List.sizeOf_lt_of_mem c.2; simp_wf; omega
+decreasing_by have := List.sizeOf_lt_of_mem c.property; simp_wf; omega
 @[simp] theorem support_leaf [DecidableEq V] (v : V) : (leaf v).support = {v} := by simp [support]
 /-- Explicit fold formula for the support of a branch node. -/
 theorem support_branch [DecidableEq V] (cs : List (RootedPartitionTree V)) :
@@ -84,9 +89,9 @@ theorem mem_support_branch_iff [DecidableEq V] {cs : List (RootedPartitionTree V
   rw [support_branch]; induction cs with | nil => simp | cons _ _ ih => simp [ih]
 /-- Height of a rooted partition tree (`0` on leaves, `1 + max` child height on branches). -/
 def height : RootedPartitionTree V → ℕ
-  | .leaf _ => 0 | .branch cs => cs.attach.foldr (fun c acc ↦ max (c.1.height + 1) acc) 0
+  | .leaf _ => 0 | .branch cs => cs.attach.foldr (fun c acc ↦ max (c.val.height + 1) acc) 0
 termination_by R => sizeOf R
-decreasing_by have := List.sizeOf_lt_of_mem c.2; simp_wf; omega
+decreasing_by have := List.sizeOf_lt_of_mem c.property; simp_wf; omega
 @[simp] theorem height_leaf (v : V) : (leaf v).height = 0 := by simp [height]
 /-- Explicit fold formula for the height of a branch node. -/
 theorem height_branch (cs : List (RootedPartitionTree V)) :
@@ -95,9 +100,9 @@ theorem height_branch (cs : List (RootedPartitionTree V)) :
 /-- Finite collection of vertex subsets (`support`) appearing at all nodes of the tree. -/
 def clusters [DecidableEq V] : RootedPartitionTree V → Finset (Finset V)
   | .leaf v => {{v}}
-  | .branch cs => insert (branch cs).support (cs.attach.foldr (fun c acc ↦ c.1.clusters ∪ acc) ∅)
+  | .branch cs => insert (branch cs).support (cs.attach.foldr (fun c acc ↦ c.val.clusters ∪ acc) ∅)
 termination_by R => sizeOf R
-decreasing_by have := List.sizeOf_lt_of_mem c.2; simp_wf; omega
+decreasing_by have := List.sizeOf_lt_of_mem c.property; simp_wf; omega
 @[simp] theorem clusters_leaf [DecidableEq V] (v : V) : (leaf v).clusters = {{v}} := by
   simp [clusters]
 /-- Explicit fold formula for the cluster family of a branch node. -/
@@ -114,16 +119,16 @@ theorem mem_clusters_branch_iff [DecidableEq V] {cs : List (RootedPartitionTree 
 def IsPartition [DecidableEq V] : RootedPartitionTree V → Prop
   | .leaf _ => True
   | .branch cs => cs ≠ [] ∧ cs.Pairwise (fun a b ↦ Disjoint a.support b.support) ∧
-      ∀ c : {x // x ∈ cs}, c.1.IsPartition
+      ∀ c : {x // x ∈ cs}, c.val.IsPartition
 termination_by R => sizeOf R
-decreasing_by have := List.sizeOf_lt_of_mem c.2; simp_wf; omega
+decreasing_by have := List.sizeOf_lt_of_mem c.property; simp_wf; omega
 @[simp] theorem isPartition_leaf [DecidableEq V] (v : V) : (leaf v).IsPartition := by
   simp [IsPartition]
 theorem isPartition_branch_iff [DecidableEq V] {cs : List (RootedPartitionTree V)} :
     (branch cs).IsPartition ↔ cs ≠ [] ∧ cs.Pairwise (fun a b ↦ Disjoint a.support b.support) ∧
       ∀ c ∈ cs, c.IsPartition := by
   rw [IsPartition]; exact ⟨fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, fun c hc ↦ h3 ⟨c, hc⟩⟩,
-    fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, fun c ↦ h3 c.1 c.2⟩⟩
+    fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, fun c ↦ h3 c.val c.property⟩⟩
 /-- Every hierarchical rooted partition tree has nonempty support. -/
 theorem IsPartition.support_nonempty [DecidableEq V] {R : RootedPartitionTree V}
     (hR : R.IsPartition) : R.support.Nonempty := by
@@ -139,16 +144,16 @@ termination_by sizeOf R
 def IsWellBalanced [DecidableEq V] : RootedPartitionTree V → Prop
   | .leaf _ => True
   | .branch cs => (∀ c ∈ cs, 4 * #c.support ≤ 3 * #(branch cs).support) ∧
-      ∀ c : {x // x ∈ cs}, c.1.IsWellBalanced
+      ∀ c : {x // x ∈ cs}, c.val.IsWellBalanced
 termination_by R => sizeOf R
-decreasing_by have := List.sizeOf_lt_of_mem c.2; simp_wf; omega
+decreasing_by have := List.sizeOf_lt_of_mem c.property; simp_wf; omega
 @[simp] theorem isWellBalanced_leaf [DecidableEq V] (v : V) : (leaf v).IsWellBalanced := by
   simp [IsWellBalanced]
 theorem isWellBalanced_branch_iff [DecidableEq V] {cs : List (RootedPartitionTree V)} :
     (branch cs).IsWellBalanced ↔ (∀ c ∈ cs, 4 * #c.support ≤ 3 * #(branch cs).support) ∧
       ∀ c ∈ cs, c.IsWellBalanced := by
   rw [IsWellBalanced]; exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, fun c hc ↦ h2 ⟨c, hc⟩⟩,
-    fun ⟨h1, h2⟩ ↦ ⟨h1, fun c ↦ h2 c.1 c.2⟩⟩
+    fun ⟨h1, h2⟩ ↦ ⟨h1, fun c ↦ h2 c.val c.property⟩⟩
 end RootedPartitionTree
 
 /-! ### Binary Partition Trees -/
@@ -531,7 +536,7 @@ private theorem sum_strictAncestors_subtreeDist {T s : BinaryPartitionTree V}
           have his := (node l r).internals_subset_subtrees hi'
           hne (hT.eq_of_support_eq (node l r).self_mem_subtrees his
             (Subset.antisymm (mem_subtrees_support_subset hm) (mem_subtrees_support_subset his)))
-      simp [hself]
+      rw [hself]; simp
     · have hanc := (filter_internals_node (P := fun i : BinaryPartitionTree V ↦
           s ∈ i.subtrees ∧ s ≠ i) ⟨by simp [hs], fun e ↦ hnc.1 (e ▸ hs)⟩).1
         fun i hi ⟨hsi, _⟩ ↦ Finset.disjoint_left.mp (disjoint_subtrees_of_node hT) hs
@@ -881,11 +886,11 @@ def binarize (R : RootedPartitionTree V) (hR : R.IsPartition) : BinaryPartitionT
   match R with
   | .leaf v => .leaf v
   | .branch cs => BinaryPartitionTree.mergeBalanced
-      (cs.attach.map fun c ↦ c.1.binarize ((isPartition_branch_iff.mp hR).2.2 c.1 c.2))
+      (cs.attach.map fun c ↦ c.val.binarize ((isPartition_branch_iff.mp hR).2.2 c.val c.property))
       (fun hnil ↦ (isPartition_branch_iff.mp hR).1
         (List.attach_eq_nil_iff.mp (List.map_eq_nil_iff.mp hnil)))
 termination_by sizeOf R
-decreasing_by have := List.sizeOf_lt_of_mem c.2; simp_wf; omega
+decreasing_by have := List.sizeOf_lt_of_mem c.property; simp_wf; omega
 
 private theorem binarize_spec (R : RootedPartitionTree V) (hR : R.IsPartition) :
     (R.binarize hR).support = R.support ∧ (R.binarize hR).IsPartition ∧
@@ -897,17 +902,17 @@ private theorem binarize_spec (R : RootedPartitionTree V) (hR : R.IsPartition) :
   | .branch cs =>
     have hbr := isPartition_branch_iff.mp hR
     have hrec : ∀ c : {x // x ∈ cs},
-        let T := c.1.binarize (hbr.2.2 c.1 c.2)
-        T.support = c.1.support ∧ T.IsPartition ∧ c.1.clusters ⊆ T.clusters ∧
-        (c.1.IsWellBalanced → T.IsTwoStepBalanced ∧ T.IsRootBalanced) := fun c ↦ by
-      have := List.sizeOf_lt_of_mem c.2; exact binarize_spec c.1 (hbr.2.2 c.1 c.2)
-    let ts := cs.attach.map fun c ↦ c.1.binarize (hbr.2.2 c.1 c.2)
+        let T := c.val.binarize (hbr.2.2 c.val c.property)
+        T.support = c.val.support ∧ T.IsPartition ∧ c.val.clusters ⊆ T.clusters ∧
+        (c.val.IsWellBalanced → T.IsTwoStepBalanced ∧ T.IsRootBalanced) := fun c ↦ by
+      have := List.sizeOf_lt_of_mem c.property; exact binarize_spec c.val (hbr.2.2 c.val c.property)
+    let ts := cs.attach.map fun c ↦ c.val.binarize (hbr.2.2 c.val c.property)
     have hts : ts ≠ [] := fun h ↦ hbr.1 (List.attach_eq_nil_iff.mp (List.map_eq_nil_iff.mp h))
     have hms := BinaryPartitionTree.mergeBalanced_spec ts hts
     have hsup : (BinaryPartitionTree.mergeBalanced ts hts).support = (branch cs).support := by
       rw [hms.1]; ext v; rw [BinaryPartitionTree.mem_forestSupport, mem_support_branch_iff]
       exact ⟨fun ⟨_, ht, hv⟩ ↦ by
-          rcases List.mem_map.mp ht with ⟨c, _, rfl⟩; exact ⟨c.1, c.2, (hrec c).1 ▸ hv⟩,
+          rcases List.mem_map.mp ht with ⟨c, _, rfl⟩; exact ⟨c.val, c.property, (hrec c).1 ▸ hv⟩,
         fun ⟨c, hc, hv⟩ ↦ ⟨_, List.mem_map.mpr ⟨⟨c, hc⟩, List.mem_attach _ _, rfl⟩,
           (hrec ⟨c, hc⟩).1.symm ▸ hv⟩⟩
     have hpw : ts.Pairwise fun a b ↦ Disjoint a.support b.support := by
@@ -929,12 +934,12 @@ private theorem binarize_spec (R : RootedPartitionTree V) (hR : R.IsPartition) :
         rw [← hsup, hms.1]; exact BinaryPartitionTree.card_forestSupport_of_pairwise hpw
       exact ⟨(hms.2.2 hpw).2.1
           (fun _ ht ↦ by rcases List.mem_map.mp ht with ⟨c, _, rfl⟩
-                         exact ((hrec c).2.2.2 (hwb.2 c.1 c.2)).1)
+                         exact ((hrec c).2.2.2 (hwb.2 c.val c.property)).1)
           (fun _ ht ↦ by rcases List.mem_map.mp ht with ⟨c, _, rfl⟩
-                         exact ((hrec c).2.2.2 (hwb.2 c.1 c.2)).2),
+                         exact ((hrec c).2.2.2 (hwb.2 c.val c.property)).2),
         (hms.2.2 hpw).2.2 fun _ ht ↦ by
           rcases List.mem_map.mp ht with ⟨c, _, rfl⟩
-          rw [(hrec c).1, ← hcard]; exact hwb.1 c.1 c.2⟩
+          rw [(hrec c).1, ← hcard]; exact hwb.1 c.val c.property⟩
 termination_by sizeOf R
 
 /-- Binarization preserves the root support of `R`. -/

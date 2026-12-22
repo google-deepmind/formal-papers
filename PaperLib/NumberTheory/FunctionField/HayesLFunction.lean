@@ -12,7 +12,9 @@ import PaperLib.NumberTheory.FunctionField.HayesIdelic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.RatFunc
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 /-!
 # Hayes Character $L$-Functions and the Weil–Rhin Riemann Hypothesis
@@ -68,6 +70,9 @@ inverse-root factorization and prime-power sum bound.
   Oxford Mathematical Monographs, Oxford Univ. Press, 1991, Thm. 5.6.
 * D. R. Hayes, *The distribution of irreducibles in GF[q, x]*, Trans. Amer. Math. Soc. 117
   (1965), 101–127.
+* Ofir Gorodetsky, *Mean values of arithmetic functions in short intervals and in arithmetic
+  progressions in the large-degree limit*, arXiv:1810.00483 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -673,36 +678,38 @@ constant term `f.eval 0`. -/
 noncomputable def gaussHayesCharacter {F : Type*} [Field F]
     (ψ : AddChar F ℂ) (θ : MulChar F ℂ) : HayesCharacter F ℂ 1 X :=
   let φ₀ : monics F →* ℂ :=
-    { toFun := fun f ↦ ψ (nextToLeadingCoeff f.1 1) * θ (f.1.eval 0)
+    { toFun := fun f ↦ ψ (nextToLeadingCoeff f.val 1) * θ (f.val.eval 0)
       map_one' := by
         change ψ (nextToLeadingCoeff (1 : F[X]) 1) * θ ((1 : F[X]).eval 0) = 1
         rw [nextToLeadingCoeff_of_natDegree_lt (by simp), AddChar.map_zero_eq_one, eval_one,
           MulChar.map_one, mul_one]
       map_mul' := fun f g ↦ by
-        change ψ (nextToLeadingCoeff (f.1 * g.1) 1) * θ ((f.1 * g.1).eval 0) = _
+        change ψ (nextToLeadingCoeff (f.val * g.val) 1) * θ ((f.val * g.val).eval 0) = _
         have hant : Finset.antidiagonal 1 = {(0, 1), (1, 0)} := by decide
-        have hconv : nextToLeadingCoeff (f.1 * g.1) 1 =
-            nextToLeadingCoeff f.1 1 + nextToLeadingCoeff g.1 1 := by
-          rw [nextToLeadingCoeff_mul_of_monic f.2 g.2 1, hant, Finset.sum_pair (by decide)]
-          simp [nextToLeadingCoeff_zero_right f.2, nextToLeadingCoeff_zero_right g.2, add_comm]
+        have hconv : nextToLeadingCoeff (f.val * g.val) 1 =
+            nextToLeadingCoeff f.val 1 + nextToLeadingCoeff g.val 1 := by
+          rw [nextToLeadingCoeff_mul_of_monic f.property g.property 1, hant, Finset.sum_pair
+              (by decide)]
+          simp [nextToLeadingCoeff_zero_right f.property, nextToLeadingCoeff_zero_right
+              g.property, add_comm]
         rw [hconv, AddChar.map_add_eq_mul, eval_mul, map_mul, mul_mul_mul_comm] }
   have hcongr : ∀ f g : monics F, hayesCongr F 1 X f g → φ₀ f = φ₀ g := fun f g h ↦ by
     have hmk : hayesQuotMk 1 X f = hayesQuotMk 1 X g := by
       rw [hayesQuotMk_def]; exact (Con.eq (c := hayesCongr F 1 X)).mpr h
     obtain ⟨⟨q, hq⟩, hc⟩ := hayesRel_iff.mp (hayesQuotMk_eq_iff.mp hmk)
-    have hev : f.1.eval 0 = g.1.eval 0 := by
+    have hev : f.val.eval 0 = g.val.eval 0 := by
       have hsub := congrArg (eval 0) hq
       rwa [eval_sub, eval_mul, eval_X, zero_mul, sub_eq_zero] at hsub
     dsimp [φ₀]; rw [hc 1 (le_refl 1) (le_refl 1), hev]
   { toMonoidHom := (hayesCongr F 1 X).lift φ₀ hcongr
     map_nonunit' := fun c hnu ↦ by
       obtain ⟨f, rfl⟩ := hayesQuotMk_surjective 1 X c
-      have hnc : ¬ IsCoprime f.1 X := mt (isUnit_hayesQuotMk_iff 1 X_ne_zero f).mpr hnu
-      obtain ⟨q, hq⟩ : (X : F[X]) ∣ f.1 := by
+      have hnc : ¬ IsCoprime f.val X := mt (isUnit_hayesQuotMk_iff 1 X_ne_zero f).mpr hnu
+      obtain ⟨q, hq⟩ : (X : F[X]) ∣ f.val := by
         by_contra hnd; exact hnc (irreducible_X.coprime_iff_not_dvd.mpr hnd).symm
       change ((hayesCongr F 1 X).lift φ₀ hcongr) (hayesQuotMk 1 X f) = 0
       rw [hayesQuotMk_def]
-      change ψ (nextToLeadingCoeff f.1 1) * θ (f.1.eval 0) = 0
+      change ψ (nextToLeadingCoeff f.val 1) * θ (f.val.eval 0) = 0
       rw [hq, eval_mul, eval_X, zero_mul, MulChar.map_zero, mul_zero] }
 
 /-- Evaluation of `gaussHayesCharacter ψ θ` on a monic polynomial `f : F[X]`. -/
@@ -834,7 +841,7 @@ private theorem normModXSqAddOne_mul (f g : (ZMod 3)[X]) :
 quadratic norm character on `(ZMod 3)[X] ⧸ (X ^ 2 + 1)`. -/
 noncomputable def quadHayesCharacterZModThree : HayesCharacter (ZMod 3) ℂ 0 (X ^ 2 + 1) :=
   let φ₀ : monics (ZMod 3) →* ℂ :=
-    { toFun := fun f ↦ (zmodThreeQuadInt (normModXSqAddOne f.1) : ℂ)
+    { toFun := fun f ↦ (zmodThreeQuadInt (normModXSqAddOne f.val) : ℂ)
       map_one' := by
         have h1 : (1 : (ZMod 3)[X]) %ₘ (X ^ 2 + 1) = 1 :=
           (modByMonic_eq_self_iff monic_X_sq_add_one_zmod_three).mpr (by
@@ -846,7 +853,7 @@ noncomputable def quadHayesCharacterZModThree : HayesCharacter (ZMod 3) ℂ 0 (X
           show (1 : (ZMod 3)[X]).coeff 1 = 0 by rw [coeff_one]; decide]
         exact_mod_cast (by decide : zmodThreeQuadInt (1 ^ 2 + 0 ^ 2) = 1)
       map_mul' := fun f g ↦ by
-        change (zmodThreeQuadInt (normModXSqAddOne (f.1 * g.1)) : ℂ) = _
+        change (zmodThreeQuadInt (normModXSqAddOne (f.val * g.val)) : ℂ) = _
         simp only [normModXSqAddOne_mul, zmodThreeQuadInt_mul, Int.cast_mul] }
   have hcongr : ∀ f g : monics (ZMod 3), hayesCongr (ZMod 3) 0 (X ^ 2 + 1) f g → φ₀ f = φ₀ g :=
     fun f g h ↦ by
@@ -854,38 +861,38 @@ noncomputable def quadHayesCharacterZModThree : HayesCharacter (ZMod 3) ℂ 0 (X
         rw [hayesQuotMk_def]; exact (Con.eq (c := hayesCongr (ZMod 3) 0 (X ^ 2 + 1))).mpr h
       have h0 := (modByMonic_eq_zero_iff_dvd monic_X_sq_add_one_zmod_three).mpr
         (hayesRel_iff.mp (hayesQuotMk_eq_iff.mp hmk)).1
-      have hmod : f.1 %ₘ (X ^ 2 + 1) = g.1 %ₘ (X ^ 2 + 1) :=
-        sub_eq_zero.mp ((sub_modByMonic f.1 g.1 (X ^ 2 + 1)).symm.trans h0)
-      change (zmodThreeQuadInt (normModXSqAddOne f.1) : ℂ) =
-        (zmodThreeQuadInt (normModXSqAddOne g.1) : ℂ)
+      have hmod : f.val %ₘ (X ^ 2 + 1) = g.val %ₘ (X ^ 2 + 1) :=
+        sub_eq_zero.mp ((sub_modByMonic f.val g.val (X ^ 2 + 1)).symm.trans h0)
+      change (zmodThreeQuadInt (normModXSqAddOne f.val) : ℂ) =
+        (zmodThreeQuadInt (normModXSqAddOne g.val) : ℂ)
       dsimp only [normModXSqAddOne]; rw [hmod]
   { toMonoidHom := (hayesCongr (ZMod 3) 0 (X ^ 2 + 1)).lift φ₀ hcongr
     map_nonunit' := fun c hnu ↦ by
       obtain ⟨f, rfl⟩ := hayesQuotMk_surjective 0 (X ^ 2 + 1) c
-      have hnc : ¬ IsCoprime f.1 (X ^ 2 + 1) :=
+      have hnc : ¬ IsCoprime f.val (X ^ 2 + 1) :=
         mt (isUnit_hayesQuotMk_iff 0 monic_X_sq_add_one_zmod_three.ne_zero f).mpr hnu
-      have hnorm0 : normModXSqAddOne f.1 = 0 := by
+      have hnorm0 : normModXSqAddOne f.val = 0 := by
         by_contra hne
-        set r := f.1 %ₘ (X ^ 2 + 1); set a := r.coeff 0; set b := r.coeff 1
+        set r := f.val %ₘ (X ^ 2 + 1); set a := r.coeff 0; set b := r.coeff 1
         have hd : a ^ 2 + b ^ 2 ≠ 0 := hne
-        have hr_eq : r = C a + C b * X := eq_C_add_C_mul_X_of_mod_X_sq_add_one f.1
-        have hsub_r : f.1 - (X ^ 2 + 1) * (f.1 /ₘ (X ^ 2 + 1)) = r :=
-          (eq_sub_of_add_eq (modByMonic_add_div f.1 (X ^ 2 + 1))).symm
+        have hr_eq : r = C a + C b * X := eq_C_add_C_mul_X_of_mod_X_sq_add_one f.val
+        have hsub_r : f.val - (X ^ 2 + 1) * (f.val /ₘ (X ^ 2 + 1)) = r :=
+          (eq_sub_of_add_eq (modByMonic_add_div f.val (X ^ 2 + 1))).symm
         refine hnc ⟨C (a ^ 2 + b ^ 2)⁻¹ * (C a - C b * X),
-          C (a ^ 2 + b ^ 2)⁻¹ * (C (b ^ 2) - (C a - C b * X) * (f.1 /ₘ (X ^ 2 + 1))), ?_⟩
+          C (a ^ 2 + b ^ 2)⁻¹ * (C (b ^ 2) - (C a - C b * X) * (f.val /ₘ (X ^ 2 + 1))), ?_⟩
         have hid : (C a - C b * X) * r + C (b ^ 2) * (X ^ 2 + 1) = C (a ^ 2 + b ^ 2) := by
           rw [hr_eq, C_add, C_pow, C_pow]; ring
-        calc C (a ^ 2 + b ^ 2)⁻¹ * (C a - C b * X) * f.1 +
-              C (a ^ 2 + b ^ 2)⁻¹ * (C (b ^ 2) - (C a - C b * X) * (f.1 /ₘ (X ^ 2 + 1))) *
+        calc C (a ^ 2 + b ^ 2)⁻¹ * (C a - C b * X) * f.val +
+              C (a ^ 2 + b ^ 2)⁻¹ * (C (b ^ 2) - (C a - C b * X) * (f.val /ₘ (X ^ 2 + 1))) *
                 (X ^ 2 + 1)
             = C (a ^ 2 + b ^ 2)⁻¹ * ((C a - C b * X) *
-                (f.1 - (X ^ 2 + 1) * (f.1 /ₘ (X ^ 2 + 1))) + C (b ^ 2) * (X ^ 2 + 1)) := by ring
+                (f.val - (X ^ 2 + 1) * (f.val /ₘ (X ^ 2 + 1))) + C (b ^ 2) * (X ^ 2 + 1)) := by ring
           _ = C (a ^ 2 + b ^ 2)⁻¹ * C (a ^ 2 + b ^ 2) := by rw [hsub_r, hid]
           _ = 1 := by rw [← C_mul, inv_mul_cancel₀ hd, C_1]
       change ((hayesCongr (ZMod 3) 0 (X ^ 2 + 1)).lift φ₀ hcongr)
         (hayesQuotMk 0 (X ^ 2 + 1) f) = 0
       rw [hayesQuotMk_def]
-      change (zmodThreeQuadInt (normModXSqAddOne f.1) : ℂ) = 0
+      change (zmodThreeQuadInt (normModXSqAddOne f.val) : ℂ) = 0
       rw [hnorm0]; dsimp [zmodThreeQuadInt]; norm_num }
 
 private theorem quadHayesCharacterZModThree_evalPoly_linear (a : ZMod 3) :
@@ -1112,10 +1119,10 @@ private lemma heckeWeightedPlaceSum_sub_hayesWeightedPrimeSum {F : Type*} [Field
         | none =>
           exact absurd (by simpa using congrArg (Place.ratFuncEquivMonicIrreducible F) hq) hv_ne
         | some q =>
-          have hqv : Place.adicOfIrreducible q.2.2 = v := by
+          have hqv : Place.adicOfIrreducible q.property.2 = v := by
             rw [← Place.ratFuncEquivMonicIrreducible_some F q, ← hq, Equiv.apply_symm_apply]
-          refine ⟨q.1, mem_monicIrreduciblesFinset.mpr ⟨q.2.1, q.2.2, ?_⟩, hqv⟩
-          rw [← Place.degree_adicOfIrreducible q.2.2, hqv,
+          refine ⟨q.val, mem_monicIrreduciblesFinset.mpr ⟨q.property.1, q.property.2, ?_⟩, hqv⟩
+          rw [← Place.degree_adicOfIrreducible q.property.2, hqv,
             (mem_placesOfDegreeFinset_iff hK).mp hv_d]
       · intro P hP
         rw [heckeValAtPoly_of_irreducible ξ (mem_monicIrreduciblesFinset.mp hP).2.1]

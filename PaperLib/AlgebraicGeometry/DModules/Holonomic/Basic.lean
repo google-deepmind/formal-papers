@@ -187,9 +187,9 @@ module `M` along a finite family of generators `y : ι_idx → M`. -/
 noncomputable def stdGenEval {ι_idx : Type*} [Fintype ι_idx] [DecidableEq ι_idx]
     (y : ι_idx → M) (k : ℕ) : (ι_idx → bernsteinFiltration K σ k) →ₗ[K] M :=
   LinearMap.lsum K (fun _ ↦ bernsteinFiltration K σ k) K fun j ↦
-    { toFun := fun P ↦ P.1 • y j
-      map_add' := fun P₁ P₂ ↦ add_smul P₁.1 P₂.1 (y j)
-      map_smul' := fun r P ↦ smul_assoc r P.1 (y j) }
+    { toFun := fun P ↦ P.val • y j
+      map_add' := fun P₁ P₂ ↦ add_smul P₁.val P₂.val (y j)
+      map_smul' := fun r P ↦ smul_assoc r P.val (y j) }
 
 variable (σ) in
 omit [CharZero K] [Fintype σ] in
@@ -197,7 +197,7 @@ omit [CharZero K] [Fintype σ] in
 @[simp, grind =]
 theorem stdGenEval_apply {ι_idx : Type*} [Fintype ι_idx] [DecidableEq ι_idx]
     (y : ι_idx → M) (k : ℕ) (P : ι_idx → bernsteinFiltration K σ k) :
-    stdGenEval σ y k P = ∑ j : ι_idx, (P j).1 • y j := by
+    stdGenEval σ y k P = ∑ j : ι_idx, (P j).val • y j := by
   simp [stdGenEval]
 
 variable (σ) in
@@ -220,7 +220,7 @@ theorem range_stdGenEval {ι_idx : Type*} [Fintype ι_idx] [DecidableEq ι_idx]
     · exact fun hnot ↦ absurd (Finset.mem_univ j) hnot
   · rintro _ ⟨f, rfl⟩
     rw [stdGenEval_apply]
-    exact Submodule.sum_mem _ fun j _ ↦ Submodule.mem_iSup_of_mem j ⟨(f j).1, (f j).2, rfl⟩
+    exact Submodule.sum_mem _ fun j _ ↦ Submodule.mem_iSup_of_mem j ⟨(f j).val, (f j).property, rfl⟩
 
 /-- **Bernstein's inequality for Hilbert–Bernstein polynomials**: if `Γ` is a
 `bernsteinFiltration K σ`-module filtration with `Γ 0 ≠ ⊥` and Hilbert–Bernstein polynomial `χ`,

@@ -1307,7 +1307,20 @@ theorem semijetCalculus_product_witness_fin2 :
     (2, (2 : ℝ) • e₀, (0 : Matrix (Fin 2) (Fin 2) ℝ)) ∈
       parabolicSubjet1 Set.univ Set.univ (fun x t ↦ 2 * u x t) 0 0 := by
   intro e₀ u
-  obtain ⟨hsup, hsub, _, _, _, _⟩ := exists_mem_and_not_mem_parabolicSemijets1_fin2
+  have hsup : (1, e₀, (0 : Matrix (Fin 2) (Fin 2) ℝ)) ∈
+      parabolicSuperjet1 Set.univ Set.univ u 0 0 := by
+    rw [mem_parabolicSuperjet1_iff]
+    refine ⟨Matrix.isSymm_zero, fun ε hε ↦ ⟨1, one_pos, fun x _ t _ ht _ _ ↦ ?_⟩⟩
+    have h0 : 0 ≤ ε * ((0 - t) + ‖x - (0 : EuclideanSpace ℝ (Fin 2))‖ ^ 2) :=
+      mul_nonneg hε.le (add_nonneg (sub_nonneg.mpr ht) (sq_nonneg _))
+    simpa [u] using add_le_add_left h0 (t + ⟪e₀, x⟫)
+  have hsub : (1, e₀, (0 : Matrix (Fin 2) (Fin 2) ℝ)) ∈
+      parabolicSubjet1 Set.univ Set.univ u 0 0 := by
+    rw [mem_parabolicSubjet1_iff_neg, mem_parabolicSuperjet1_iff]
+    refine ⟨by simp [Matrix.IsSymm], fun ε hε ↦ ⟨1, one_pos, fun x _ t _ ht _ _ ↦ ?_⟩⟩
+    have h0 : 0 ≤ ε * ((0 - t) + ‖x - (0 : EuclideanSpace ℝ (Fin 2))‖ ^ 2) :=
+      mul_nonneg hε.le (add_nonneg (sub_nonneg.mpr ht) (sq_nonneg _))
+    simpa [u, neg_add_rev, add_comm, add_left_comm] using add_le_add_left h0 (-(t + ⟪e₀, x⟫))
   have hg : HasDerivAt (fun t : ℝ ↦ 1 + t) 1 0 := by
     simpa using (hasDerivAt_id (0 : ℝ)).const_add 1
   have hprod := (mem_parabolicSuperjet1_mul_time_iff (g := fun t ↦ 1 + t) (by norm_num) hg).mp hsup
@@ -1324,7 +1337,13 @@ theorem semijetCalculus_closure_vanishing_weight_witness_fin2 :
     ((-1 : ℝ), (0 : EuclideanSpace ℝ (Fin 2)), (0 : Matrix (Fin 2) (Fin 2) ℝ)) ∈
       parabolicSuperjet1Closure Set.univ (Set.Iic 0) (fun x t ↦ (-t) * u x t) 0 0 := by
   intro e₀ u
-  obtain ⟨hsup, _, _, _, _, _⟩ := exists_mem_and_not_mem_parabolicSemijets1_fin2
+  have hsup : (1, e₀, (0 : Matrix (Fin 2) (Fin 2) ℝ)) ∈
+      parabolicSuperjet1 Set.univ Set.univ (fun x t ↦ t + ⟪e₀, x⟫) 0 0 := by
+    rw [mem_parabolicSuperjet1_iff]
+    refine ⟨Matrix.isSymm_zero, fun ε hε ↦ ⟨1, one_pos, fun x _ t _ ht _ _ ↦ ?_⟩⟩
+    have h0 : 0 ≤ ε * ((0 - t) + ‖x - (0 : EuclideanSpace ℝ (Fin 2))‖ ^ 2) :=
+      mul_nonneg hε.le (add_nonneg (sub_nonneg.mpr ht) (sq_nonneg _))
+    simpa using add_le_add_left h0 (t + ⟪e₀, x⟫)
   have hsup_u : (1, e₀, (0 : Matrix (Fin 2) (Fin 2) ℝ)) ∈
       parabolicSuperjet1 Set.univ (Set.Iic 0) u 0 0 := by
     have hshift : (1, e₀, (0 : Matrix (Fin 2) (Fin 2) ℝ)) ∈

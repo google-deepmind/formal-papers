@@ -214,7 +214,7 @@ private lemma patch_isApproximateTangentPlaneAt_and_unique {U : Type*} [NormedAd
         not_lt_of_ge (hcone z hzA ((mem_closedBall.mp hzB).trans_lt hr)) hlt
     change μHE[k] _ / _ = 0; rw [hempty, measure_empty, ENNReal.zero_div]
   · rw [isApproximateTangentPlaneAt_iff] at hP; by_contra hne
-    obtain ⟨w, ⟨v, hv : D v = w⟩, hwP⟩ := IsConcreteLE.not_le_iff_exists.mp fun hle ↦
+    obtain ⟨w, ⟨v, hv : D v = w⟩, hwP⟩ := not_le_iff_exists_mem_notMem.mp fun hle ↦
       hne (Submodule.eq_of_le_of_finrank_eq hle (hdim₀.trans hP.1.symm)).symm
     have hv_ne : v ≠ 0 := by rintro rfl; rw [map_zero] at hv; exact hwP (hv ▸ P.zero_mem)
     let vhat : U := ‖v‖⁻¹ • v; have hvhat : ‖vhat‖ = 1 := norm_smul_inv_norm hv_ne
@@ -348,7 +348,7 @@ theorem ae_unique_isApproximateTangentPlaneAt {k : ℕ} {M : Set E}
   obtain ⟨A, f, _, hbi, hcover⟩ := hM.exists_bilipschitz_cover; choose K L hLip hAnti using hbi
   let B (n : ℕ) : Set (EuclideanSpace ℝ (Fin k)) := A n ∩ f n ⁻¹' M
   have hAntiB (n : ℕ) : AntilipschitzWith (L n) ((B n).domRestrict (f n)) := fun x y ↦
-    hAnti n ⟨x.1, x.2.1⟩ ⟨y.1, y.2.1⟩
+    hAnti n ⟨x.val, x.property.1⟩ ⟨y.val, y.property.1⟩
   have hfBM (n : ℕ) : f n '' B n ⊆ M := by rintro _ ⟨_, hu, rfl⟩; exact hu.2
   have hcovB : μHE[k] (M \ ⋃ n, f n '' B n) = 0 := by
     refine measure_mono_null ?_ hcover; rintro y ⟨hyM, hy⟩; refine ⟨hyM, fun h ↦ hy ?_⟩
@@ -512,7 +512,7 @@ theorem ae_approxTangentPlane_lipschitzGraph {Φ Φ' : E → F} {s : Set E} {K K
   let γ : E → WithLp 2 (E × F) := fun y ↦ WithLp.toLp 2 (y, Φ y)
   let e := (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.toContinuousLinearMap
   have hbi := biLipschitzOnWith_iff.mp (biLipschitzOnWith_lipschitzGraph hΦ)
-  have hanti : AntilipschitzWith 1 (s.domRestrict γ) := fun u v ↦ hbi.1 u.2 v.2
+  have hanti : AntilipschitzWith 1 (s.domRestrict γ) := fun u v ↦ hbi.1 u.property v.property
   filter_upwards [ae_offCenter_density_one s, hΦ'.ae_differentiableAt] with x hdens hdiff hxs
   let G : E →L[ℝ] WithLp 2 (E × F) := e.comp ((ContinuousLinearMap.id ℝ E).prod (fderiv ℝ Φ' x))
   have hinjG : Function.Injective G := fun _ _ h ↦ congrArg (fun p : WithLp 2 (E × F) ↦ p.ofLp.1) h

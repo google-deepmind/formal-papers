@@ -1,19 +1,23 @@
 module
 
 public import Mathlib.RingTheory.Perfection
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
+public import TauCeti.RingTheory.Perfection.MapEquiv
 public import TauCeti.RingTheory.WittVector.Primitive.Basic
 
+import TauCeti.RingTheory.AdicCompletion.Perfection
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Pretilt Completeness and Distinguished Regularity
 
-Fix a prime `p`. This module develops the pretilt functoriality, completeness, and distinguished
-Witt regularity foundations for integral perfectoid rings:
+Fix a prime `p`. This module develops companion lemmas for mod-`p` and perfection maps, together
+with completeness and distinguished Witt regularity foundations for integral perfectoid rings:
 
-1. **Mod-`p` and perfection maps**: induced ring homomorphisms `ModP.map` on `A ⧸ (p)` and
-   coordinatewise ring equivalences `Perfection.mapEquiv` on perfections in characteristic `p`.
+1. **Mod-`p` and perfection map companions**: unfolding characterization `ModP.map_def` for
+   upstream `ModP.map` and companion lemmas `Perfection.mapEquiv_toRingHom`,
+   `Perfection.coeff_mapEquiv_symm` for upstream `Perfection.mapEquiv`.
 2. **Unit detection, Jacobson membership, and automatic completeness on pretilts**:
    for any commutative ring `O` with `¬IsUnit (p : O)`,
    units of `PreTilt O p` are detected on the zeroth coordinate (`PreTilt.isUnit_iff_coeff_zero`),
@@ -30,10 +34,9 @@ Witt regularity foundations for integral perfectoid rings:
 
 ## Main declarations
 
-* `ModP.map`, `ModP.map_def`, `ModP.map_mk`
-* `Perfection.mapEquiv`, `Perfection.mapEquiv_toRingHom`, `Perfection.coeff_mapEquiv`,
-  `Perfection.coeff_mapEquiv_symm`
-* `PreTilt.ext`, `PreTilt.isUnit_iff_coeff_zero`, `PreTilt.mem_jacobson_of_coeff_zero_mem`,
+* `ModP.map_def`
+* `Perfection.mapEquiv_toRingHom`, `Perfection.coeff_mapEquiv_symm`
+* `PreTilt.isUnit_iff_coeff_zero`, `PreTilt.mem_jacobson_of_coeff_zero_mem`,
   `PreTilt.mem_jacobson_of_coeff_zero_eq_zero`, `PreTilt.coeff_zero_surjective`,
   `PreTilt.isAdicComplete_of_coeff_zero_eq_zero`,
   `PreTilt.isAdicComplete_of_coeff_zero_pow_eq_zero`
@@ -47,25 +50,13 @@ open scoped nonZeroDivisors
 
 namespace ModP
 
-/-- The ring homomorphism `ModP A p →+* ModP B p` induced by `f : A →+* B`. -/
-def map (p : ℕ) {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B) :
-    ModP A p →+* ModP B p :=
-  Ideal.quotientMap (span {(p : B)}) f <| by
-    rw [span_singleton_le_iff_mem, Ideal.mem_comap, map_natCast]
-    exact mem_span_singleton_self (p : B)
-
 /-- Unfolding characterization of `ModP.map` via `Ideal.quotientMap`. -/
 theorem map_def (p : ℕ) {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B) :
     ∃ h : span {(p : A)} ≤ (span {(p : B)}).comap f,
-      map p f = Ideal.quotientMap (span {(p : B)}) f h :=
-  ⟨_, rfl⟩
-
-/-- Applying `ModP.map p f` to the quotient class of `a : A` gives the quotient class of `f a`. -/
-@[simp, grind =]
-theorem map_mk (p : ℕ) {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B) (a : A) :
-    map p f (Ideal.Quotient.mk (span {(p : A)}) a) =
-      Ideal.Quotient.mk (span {(p : B)}) (f a) :=
-  Ideal.quotientMap_mk
+      map p f = Ideal.quotientMap (span {(p : B)}) f h := by
+  refine ⟨?_, Ideal.Quotient.ringHom_ext <| RingHom.ext fun a ↦ by simp⟩
+  rw [span_singleton_le_iff_mem, Ideal.mem_comap, map_natCast]
+  exact mem_span_singleton_self (p : B)
 
 end ModP
 
@@ -76,35 +67,21 @@ section MapEquiv
 variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommSemiring R] [CommSemiring S]
   [CharP R p] [CharP S p]
 
-/-- Ring isomorphism `Perfection R p ≃+* Perfection S p` induced coordinatewise by a ring
-isomorphism `e : R ≃+* S` between commutative semirings of characteristic `p`. -/
-def mapEquiv (e : R ≃+* S) : Perfection R p ≃+* Perfection S p :=
-  RingEquiv.ofRingHom (map p e.toRingHom) (map p e.symm.toRingHom)
-    (RingHom.ext fun x ↦ ext fun n ↦ e.apply_symm_apply (coeff S p n x))
-    (RingHom.ext fun x ↦ ext fun n ↦ e.symm_apply_apply (coeff R p n x))
-
 /-- The underlying ring homomorphism of `Perfection.mapEquiv p e` is
 `Perfection.map p (e : R →+* S)`. -/
 @[simp, grind =]
 theorem mapEquiv_toRingHom (e : R ≃+* S) :
-    (mapEquiv p e : Perfection R p →+* Perfection S p) = map p (e : R →+* S) := by
-  rfl
+    (mapEquiv p e : Perfection R p →+* Perfection S p) = map p (e : R →+* S) :=
+  RingHom.ext (mapEquiv_apply e)
 
 variable {p}
 
-/-- The `n`-th coordinate of `Perfection.mapEquiv p e x` is `e` applied to the `n`-th coordinate
-of `x`. -/
-@[simp, grind =]
-theorem coeff_mapEquiv (e : R ≃+* S) (x : Perfection R p) (n : ℕ) :
-    coeff S p n (mapEquiv p e x) = e (coeff R p n x) := by
-  rfl
-
 /-- The `n`-th coordinate of `(Perfection.mapEquiv p e).symm y` is `e.symm` applied to the `n`-th
 coordinate of `y`. -/
-@[simp, grind =]
+@[grind =]
 theorem coeff_mapEquiv_symm (e : R ≃+* S) (y : Perfection S p) (n : ℕ) :
     coeff R p n ((mapEquiv p e).symm y) = e.symm (coeff S p n y) := by
-  rfl
+  rw [mapEquiv_symm, coeff_mapEquiv]
 
 end MapEquiv
 
@@ -115,19 +92,9 @@ namespace PreTilt
 variable {O : Type*} [CommRing O] {p : ℕ} [Fact p.Prime] [Fact ¬IsUnit (p : O)]
 
 /-- An element of `PreTilt O p` is a unit iff its zeroth coordinate in `ModP O p` is a unit. -/
-@[simp, grind =]
-theorem isUnit_iff_coeff_zero {x : PreTilt O p} : IsUnit x ↔ IsUnit (PreTilt.coeff 0 x) := by
-  refine ⟨fun hx ↦ hx.map (PreTilt.coeff 0), fun hx ↦ ?_⟩
-  have hunit (n : ℕ) : IsUnit (PreTilt.coeff n x) :=
-    (isUnit_pow_iff (pow_ne_zero n (Fact.out : p.Prime).ne_zero)).mp
-      (Perfection.coeffMonoidHom_pow_p_pow_self x n ▸ hx)
-  let y : PreTilt O p :=
-    ⟨fun n ↦ ↑(hunit n).unit⁻¹, fun n ↦ (hunit n).mul_right_inj.mp <| by
-      rw [← coeff_pow_p x n, ← mul_pow, (hunit (n + 1)).mul_val_inv, one_pow, coeff_pow_p,
-        (hunit n).mul_val_inv]⟩
-  have hy (n : ℕ) : PreTilt.coeff n y = ↑(hunit n).unit⁻¹ := rfl
-  exact isUnit_iff_exists_inv.mpr ⟨y, ext fun n ↦ by
-    rw [map_mul, map_one, hy, (hunit n).mul_val_inv]⟩
+@[grind =]
+theorem isUnit_iff_coeff_zero {x : PreTilt O p} : IsUnit x ↔ IsUnit (PreTilt.coeff 0 x) :=
+  ⟨fun hx ↦ hx.map (PreTilt.coeff 0), isUnit_of_map_unit (PreTilt.coeff 0) x⟩
 
 /-- Any `w ∈ PreTilt O p` whose zeroth coordinate reduces `π ∈ Ideal.jacobson ⊥` lies in
 `Ideal.jacobson ⊥`. -/
@@ -153,79 +120,11 @@ theorem coeff_zero_surjective (hF : Function.Surjective (fun x : ModP O p ↦ x 
     Function.Surjective (PreTilt.coeff (O := O) (p := p) 0) :=
   Perfection.coeffMonoidHom_surjective hF 0
 
-private theorem coeff_pow_eq_zero_of_ge {t : PreTilt O p} (ht : PreTilt.coeff 0 t = 0)
-    {k j : ℕ} (hkj : p ^ k ≤ j) : PreTilt.coeff k (t ^ j) = 0 := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkj
-  have hk : PreTilt.coeff k t ^ p ^ k = PreTilt.coeff 0 t :=
-    Perfection.coeffMonoidHom_pow_p_pow_self t k
-  rw [pow_add, map_mul, map_pow, hk, ht, zero_mul]
-
-private def tsumAux {t : PreTilt O p} (ht : PreTilt.coeff 0 t = 0) (c : ℕ → PreTilt O p) :
-    PreTilt O p :=
-  ⟨fun k ↦ ∑ j ∈ range (p ^ k), PreTilt.coeff k (t ^ j * c j), fun k ↦ by
-    have h1 : (∑ j ∈ range (p ^ (k + 1)), PreTilt.coeff (k + 1) (t ^ j * c j)) ^ p =
-        ∑ j ∈ range (p ^ (k + 1)), PreTilt.coeff k (t ^ j * c j) := by
-      rw [← frobenius_def, map_sum]
-      exact sum_congr rfl fun j _ ↦ by rw [frobenius_def, coeff_pow_p]
-    obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le
-      (Nat.pow_le_pow_right (Fact.out : p.Prime).pos (Nat.le_succ k))
-    have hzero : ∑ x ∈ range m, PreTilt.coeff k (t ^ (p ^ k + x) * c (p ^ k + x)) = 0 :=
-      sum_eq_zero fun x _ ↦ by
-        rw [map_mul, coeff_pow_eq_zero_of_ge ht (Nat.le_add_right _ _), zero_mul]
-    rw [h1, hm, sum_range_add, hzero, add_zero]⟩
-
-private theorem coeff_tsumAux {t : PreTilt O p} (ht : PreTilt.coeff 0 t = 0)
-    (c : ℕ → PreTilt O p) (k : ℕ) :
-    PreTilt.coeff k (tsumAux ht c) = ∑ j ∈ range (p ^ k), PreTilt.coeff k (t ^ j * c j) := rfl
-
-private theorem tsumAux_split {t : PreTilt O p} (ht : PreTilt.coeff 0 t = 0)
-    (c : ℕ → PreTilt O p) (n : ℕ) :
-    tsumAux ht c = ∑ j ∈ range n, t ^ j * c j + t ^ n * tsumAux ht (fun j ↦ c (n + j)) := by
-  ext k
-  rw [map_add, map_sum, map_mul, coeff_tsumAux, coeff_tsumAux]
-  rcases le_or_gt (p ^ k) n with hkn | hnk
-  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkn
-    have h1 : ∑ x ∈ range d, PreTilt.coeff k (t ^ (p ^ k + x) * c (p ^ k + x)) = 0 :=
-      sum_eq_zero fun x _ ↦ by
-        rw [map_mul, coeff_pow_eq_zero_of_ge ht (Nat.le_add_right _ _), zero_mul]
-    have h2 : PreTilt.coeff k (t ^ (p ^ k + d)) = 0 :=
-      coeff_pow_eq_zero_of_ge ht (Nat.le_add_right _ _)
-    rw [sum_range_add, h1, h2, add_zero, zero_mul, add_zero]
-  · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hnk.le
-    have hp : p ^ k = d + n := by omega
-    conv_lhs => rw [hd, sum_range_add]
-    congr 1
-    have hzero : ∑ x ∈ range n,
-        PreTilt.coeff k (t ^ n) * PreTilt.coeff k (t ^ (d + x) * c (n + (d + x))) = 0 :=
-      sum_eq_zero fun x _ ↦ by
-        rw [← map_mul, ← mul_assoc, ← pow_add, map_mul,
-          coeff_pow_eq_zero_of_ge ht (by omega : p ^ k ≤ n + (d + x)), zero_mul]
-    rw [mul_sum, hp, sum_range_add, hzero, add_zero]
-    exact sum_congr rfl fun j _ ↦ by rw [← map_mul, ← mul_assoc, ← pow_add]
-
 /-- For every `t ∈ PreTilt O p` with `PreTilt.coeff 0 t = 0`, `PreTilt O p` is `(t)`-adically
 complete and separated, with no completeness assumption on `O`. -/
 theorem isAdicComplete_of_coeff_zero_eq_zero {t : PreTilt O p} (ht : PreTilt.coeff 0 t = 0) :
-    IsAdicComplete (Ideal.span {t}) (PreTilt O p) where
-  haus' x hx := ext fun k ↦ by
-    have hk := hx (p ^ k)
-    rw [smul_eq_mul, Ideal.mul_top, SModEq.zero, Ideal.span_singleton_pow,
-      Ideal.mem_span_singleton] at hk
-    obtain ⟨c, rfl⟩ := hk
-    rw [map_zero, map_mul, coeff_pow_eq_zero_of_ge ht le_rfl, zero_mul]
-  prec' f hf := by
-    classical
-    have hd (n : ℕ) : ∃ c : PreTilt O p, t ^ n * c = f (n + 1) - f n := by
-      have h := SModEq.sub_mem.mp (hf (Nat.le_succ n)).symm
-      rw [smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
-      exact h.imp fun _ hc ↦ hc.symm
-    choose c hc using hd
-    refine ⟨f 0 + tsumAux ht c, fun n ↦ ?_⟩
-    rw [smul_eq_mul, Ideal.mul_top, SModEq.sub_mem, Ideal.span_singleton_pow,
-      Ideal.mem_span_singleton, tsumAux_split ht c n]
-    have htel : ∑ j ∈ range n, t ^ j * c j = f n - f 0 := by
-      simp only [hc]; exact sum_range_sub f n
-    exact ⟨-(tsumAux ht fun j ↦ c (n + j)), by linear_combination -htel⟩
+    IsAdicComplete (Ideal.span {t}) (PreTilt O p) :=
+  Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero (R := ModP O p) ht
 
 /-- For every `w ∈ PreTilt O p` with `(PreTilt.coeff 0 w) ^ m = 0` (`m ≠ 0`), `PreTilt O p` is
 `(w)`-adically complete and separated. -/

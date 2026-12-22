@@ -26,6 +26,12 @@ Lebesgue covering dimension on normal, metacompact (weakly paracompact), and tot
   `hasCoveringDimLT_of_isOpen_cover_of_metacompact`.
 - `IsOpenMap.sheetHomeomorph`, `IsOpenMap.coveringDim_eq_of_finite_preimage`, `TotallyNormalSpace`,
   `totallyNormalSpace_iff_cozero`, `coveringDim_subtype_le`, `coveringDim_eq_max_of_isClosed`.
+
+## References
+
+* Dmitry Kerner, Rodrigo Mendes, *Fast vanishing cycles on perturbations of complex
+  weighted-homogeneous complete intersection germs*, arXiv:2311.13423 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -222,12 +228,12 @@ private lemma isClosed_step_hasCoveringDimLT {A B : Set X} (hA : IsClosed A) (hB
   let _ := hA.isClosedEmbedding_subtypeVal.normalSpace; let B' : Set A := Subtype.val ⁻¹' B
   have hB'eq : (Subtype.val : A → X) '' B' = B := by
     rw [Subtype.image_preimage_coe, inter_eq_self_of_subset_right hBA]
-  refine hasCoveringDimLT_of_isClosed_of_forall_isClosed_compl (hB.preimage continuous_subtype_val)
+  refine hasCoveringDimLT_of_isClosed_of_forall_isClosed_compl (hB.preimage continuous_subtypeVal)
     (((Set.subtypeImageHomeomorph B').trans
       (Homeomorph.setCongr hB'eq)).hasCoveringDimLT m |>.2 hBdim)
     fun K' hK'c hK'sub ↦ (Set.subtypeImageHomeomorph K').hasCoveringDimLT m |>.2 <|
       hsdiff _ (hA.isClosedEmbedding_subtypeVal.isClosedMap K' hK'c)
-        (by rintro _ ⟨x, hxK', rfl⟩; exact ⟨x.2, hK'sub hxK'⟩)
+        (by rintro _ ⟨x, hxK', rfl⟩; exact ⟨x.property, hK'sub hxK'⟩)
 
 /-- **Countable closed sum theorem** (`HasCoveringDimLT` form). -/
 theorem hasCoveringDimLT_of_countable_isClosed_cover {ι : Type*} [Countable ι] {F : ι → Set X}
@@ -241,10 +247,10 @@ theorem hasCoveringDimLT_of_countable_isClosed_cover {ι : Type*} [Countable ι]
   rw [hasCoveringDimLT_iff]; intro k U hUo hUc
   let State := {WM : (Fin k → Set X) × Set X // (∀ i, IsOpen (WM.1 i)) ∧ (⋃ i, WM.1 i) = univ ∧
     IsOpen WM.2 ∧ ∀ x ∈ closure WM.2, {i : Fin k | x ∈ closure (WM.1 i)}.ncard ≤ m}
-  have hex_step (r : ℕ) (st : State) : ∃ st' : State, (∀ i, st'.1.1 i ⊆ st.1.1 i) ∧
-      (∀ x ∈ st.1.2, ∀ i, x ∈ st'.1.1 i ↔ x ∈ st.1.1 i) ∧
-      closure st.1.2 ∪ F (g r) ⊆ st'.1.2 := by
-    let W := st.1.1; let M := st.1.2; obtain ⟨hWo, hWc, hMo, hWM_card⟩ := st.2
+  have hex_step (r : ℕ) (st : State) : ∃ st' : State, (∀ i, st'.val.1 i ⊆ st.val.1 i) ∧
+      (∀ x ∈ st.val.2, ∀ i, x ∈ st'.val.1 i ↔ x ∈ st.val.1 i) ∧
+      closure st.val.2 ∪ F (g r) ⊆ st'.val.2 := by
+    let W := st.val.1; let M := st.val.2; obtain ⟨hWo, hWc, hMo, hWM_card⟩ := st.property
     obtain ⟨N, hNo, hMN, hNΩ⟩ := normal_exists_closure_subset isClosed_closure
       (isOpen_setOf_ncard_le_of_isClosed (F := fun i : Fin k ↦ closure (W i))
         (fun _ ↦ isClosed_closure) m) hWM_card
@@ -276,28 +282,28 @@ theorem hasCoveringDimLT_of_countable_isClosed_cover {ι : Type*} [Countable ι]
       fun x hxM i ↦ ⟨fun h ↦ hW'W i h, fun hxW ↦ Or.inl ⟨hxW, hxM⟩⟩, hMCM'⟩
   choose step hstep using hex_step
   let seq : ℕ → State := Nat.rec ⟨(U, ∅), hUo, hUc, isOpen_empty, by simp⟩ step
-  have hW_sub {r s : ℕ} (hrs : r ≤ s) (i : Fin k) : (seq s).1.1 i ⊆ (seq r).1.1 i := by
+  have hW_sub {r s : ℕ} (hrs : r ≤ s) (i : Fin k) : (seq s).val.1 i ⊆ (seq r).val.1 i := by
     induction hrs with | refl => exact Subset.rfl | @step s _ ih => exact ((hstep s _).1 i).trans ih
-  have hM_mono {r s : ℕ} (hrs : r ≤ s) : (seq r).1.2 ⊆ (seq s).1.2 := by
+  have hM_mono {r s : ℕ} (hrs : r ≤ s) : (seq r).val.2 ⊆ (seq s).val.2 := by
     induction hrs with
     | refl => exact Subset.rfl
     | @step s _ ih =>
       exact ih.trans (subset_closure.trans (subset_union_left.trans (hstep s _).2.2))
-  have hW_stab {r s : ℕ} (hrs : r ≤ s) (x : X) (hx : x ∈ (seq r).1.2) (i : Fin k) :
-      x ∈ (seq s).1.1 i ↔ x ∈ (seq r).1.1 i := by
+  have hW_stab {r s : ℕ} (hrs : r ≤ s) (x : X) (hx : x ∈ (seq r).val.2) (i : Fin k) :
+      x ∈ (seq s).val.1 i ↔ x ∈ (seq r).val.1 i := by
     induction hrs with
     | refl => rfl | @step s hrs ih => rw [(hstep s _).2.1 x (hM_mono hrs hx) i, ih]
-  have hM_cov (x : X) : ∃ r, x ∈ (seq r).1.2 := let ⟨a, hxa⟩ := mem_iUnion.1 (hF_cov ▸ mem_univ x)
+  have hM_cov (x : X) : ∃ r, x ∈ (seq r).val.2 := let ⟨a, hxa⟩ := mem_iUnion.1 (hF_cov ▸ mem_univ x)
     let ⟨r, hr⟩ := hg a; ⟨r + 1, (hstep r _).2.2 (Or.inr (hr ▸ hxa))⟩
-  let V : Fin k → Set X := fun i ↦ ⋃ r : ℕ, (seq r).1.1 i ∩ (seq r).1.2
-  refine ⟨V, fun i ↦ isOpen_iUnion fun r ↦ ((seq r).2.1 i).inter (seq r).2.2.2.1,
+  let V : Fin k → Set X := fun i ↦ ⋃ r : ℕ, (seq r).val.1 i ∩ (seq r).val.2
+  refine ⟨V, fun i ↦ isOpen_iUnion fun r ↦ ((seq r).property.1 i).inter (seq r).property.2.2.1,
     fun i x hx ↦ let ⟨r, hxW, _⟩ := mem_iUnion.1 hx; hW_sub (Nat.zero_le r) i hxW,
     eq_univ_of_forall fun x ↦ ?_, fun x ↦ ?_⟩
-  · obtain ⟨r, hxM⟩ := hM_cov x; obtain ⟨i, hxW⟩ := mem_iUnion.1 ((seq r).2.2.1 ▸ mem_univ x)
+  · obtain ⟨r, hxM⟩ := hM_cov x; obtain ⟨i, hxW⟩ := mem_iUnion.1 ((seq r).property.2.1 ▸ mem_univ x)
     exact mem_iUnion.2 ⟨i, mem_iUnion.2 ⟨r, hxW, hxM⟩⟩
   · obtain ⟨r₀, hxM₀⟩ := hM_cov x
-    refine (Set.ncard_le_ncard (s := {i | x ∈ V i}) (t := {i | x ∈ closure ((seq r₀).1.1 i)})
-      fun i hi ↦ subset_closure ?_).trans ((seq r₀).2.2.2.2 x (subset_closure hxM₀))
+    refine (Set.ncard_le_ncard (s := {i | x ∈ V i}) (t := {i | x ∈ closure ((seq r₀).val.1 i)})
+      fun i hi ↦ subset_closure ?_).trans ((seq r₀).property.2.2.2 x (subset_closure hxM₀))
     obtain ⟨r, hxW, hxM⟩ := mem_iUnion.1 hi
     exact (le_total r r₀).elim (fun hle ↦ (hW_stab hle x hxM i).2 hxW) (fun hge ↦ hW_sub hge i hxW)
 
@@ -367,19 +373,21 @@ theorem PointFinite.hasCoveringDimLT_of_isOpen_cover {ι : Type*} {O : ι → Se
     (eq_univ_of_forall fun x ↦
       mem_iUnion.2 ⟨((hO_pf x).toFinset).card, fun hx ↦ by have := (hM_iff _ x).1 hx; omega⟩)
     fun r K hKc hKsub ↦ ?_
-  let D : {S : Finset ι // S.card = r + 1} → Set K := fun S ↦ Subtype.val ⁻¹' (⋂ i ∈ S.1, O i)
+  let D : {S : Finset ι // S.card = r + 1} → Set K := fun S ↦ Subtype.val ⁻¹' (⋂ i ∈ S.val, O i)
   have hDo (S : {S : Finset ι // S.card = r + 1}) : IsOpen (D S) :=
-    (isOpen_biInter_finset fun i _ ↦ hO_open i).preimage continuous_subtype_val
+    (isOpen_biInter_finset fun i _ ↦ hO_open i).preimage continuous_subtypeVal
   have hDdisj : Pairwise (Disjoint on D) := fun S₁ S₂ hne ↦ Set.disjoint_left.2 fun x hx₁ hx₂ ↦ by
-    have hss : S₁.1 ⊂ S₁.1 ∪ S₂.1 := Finset.ssubset_iff_subset_ne.2
+    have hss : S₁.val ⊂ S₁.val ∪ S₂.val := Finset.ssubset_iff_subset_ne.2
       ⟨Finset.subset_union_left, fun heq ↦ hne <| Subtype.ext <| (Finset.eq_of_subset_of_card_le
-        (show S₂.1 ⊆ S₁.1 by rw [heq]; exact Finset.subset_union_right) (by rw [S₁.2, S₂.2])).symm⟩
+        (show S₂.val ⊆ S₁.val by rw [heq]; exact Finset.subset_union_right)
+            (by rw [S₁.property, S₂.property])).symm⟩
     obtain ⟨T, hTsub, hTc⟩ := Finset.exists_subset_card_eq
-      (Nat.succ_le_of_lt (S₁.2.symm.trans_lt (Finset.card_lt_card hss)))
-    exact (hKsub x.2).1 <| mem_iUnion₂.2 ⟨T, hTc, mem_iInter₂.2 fun i hi ↦
+      (Nat.succ_le_of_lt (S₁.property.symm.trans_lt (Finset.card_lt_card hss)))
+    exact (hKsub x.property).1 <| mem_iUnion₂.2 ⟨T, hTc, mem_iInter₂.2 fun i hi ↦
       (Finset.mem_union.1 (hTsub hi)).elim (mem_iInter₂.1 hx₁ i) (mem_iInter₂.1 hx₂ i)⟩
   have hDcov : ⋃ S, D S = univ := eq_univ_of_forall fun x ↦
-    let ⟨S, hSc, hxS⟩ := mem_iUnion₂.1 (not_not.1 (hKsub x.2).2); mem_iUnion.2 ⟨⟨S, hSc⟩, hxS⟩
+    let ⟨S, hSc, hxS⟩ :=
+        mem_iUnion₂.1 (not_not.1 (hKsub x.property).2); mem_iUnion.2 ⟨⟨S, hSc⟩, hxS⟩
   refine hasCoveringDimLT_of_disjoint_isOpen_cover hDo hDdisj hDcov fun S ↦ ?_
   have hDc : IsClosed (D S) := isOpen_compl_iff.1 <| by
     have heq : (D S)ᶜ = ⋃ (T : _) (_ : T ≠ S), D T := Set.ext fun x ↦
@@ -388,7 +396,7 @@ theorem PointFinite.hasCoveringDimLT_of_isOpen_cover {ι : Type*} {O : ι → Se
         rcases mem_iUnion₂.1 hx with ⟨T, hne, hxT⟩
         exact Set.disjoint_left.1 (hDdisj hne) hxT hxS⟩
     exact heq ▸ isOpen_iUnion fun T ↦ isOpen_iUnion fun _ ↦ hDo T
-  obtain ⟨i₀, hi₀⟩ := Finset.card_pos.1 (by rw [S.2]; exact Nat.succ_pos r)
+  obtain ⟨i₀, hi₀⟩ := Finset.card_pos.1 (by rw [S.property]; exact Nat.succ_pos r)
   exact (Set.subtypeImageHomeomorph (D S)).hasCoveringDimLT m |>.2 <|
     hO_dim i₀ _ (hKc.isClosedEmbedding_subtypeVal.isClosedMap _ hDc)
       (by rintro _ ⟨x, hxD, rfl⟩; exact mem_iInter₂.1 hxD i₀ hi₀)
@@ -444,20 +452,21 @@ private lemma preimage_eq_of_sheet {X Y : Type*} {f : X → Y} (hf_fin : ∀ z :
     (hW_disj : (f ⁻¹' {y}).PairwiseDisjoint W) {y' : Y}
     (hy'V : y' ∈ ⋂ x ∈ f ⁻¹' {y}, f '' W x) (hy'k : (f ⁻¹' {y'}).ncard ≤ k) :
     (f ⁻¹' {y'} ⊆ ⋃ x ∈ f ⁻¹' {y}, W x) ∧ ∀ x₀ ∈ f ⁻¹' {y}, ∃! z : X, z ∈ W x₀ ∧ f z = y' := by
-  choose g hgW hgf using fun (x : f ⁻¹' {y}) ↦ (mem_image _ _ _).1 (mem_iInter₂.1 hy'V x.1 x.2)
+  choose g hgW hgf using fun (x : f ⁻¹' {y}) ↦ (mem_image _ _ _).1
+      (mem_iInter₂.1 hy'V x.val x.property)
   have hg_inj : Injective g := fun x₁ x₂ heq ↦ Subtype.ext <| by
     by_contra hne; have hge : g x₁ = g x₂ := heq
-    exact Set.disjoint_left.1 (hW_disj x₁.2 x₂.2 hne) (hgW x₁) (hge ▸ hgW x₂)
+    exact Set.disjoint_left.1 (hW_disj x₁.property x₂.property hne) (hgW x₁) (hge ▸ hgW x₂)
   have hrcard : (range g).ncard = k := by
     have : Finite (f ⁻¹' {y}) := hf_fin y
     rwa [← image_univ, Set.ncard_image_of_injective univ hg_inj, Set.ncard_univ]
   have heq : range g = f ⁻¹' {y'} :=
     Set.eq_of_subset_of_ncard_le (by rintro _ ⟨x, rfl⟩; exact hgf x) (hrcard ▸ hy'k) (hf_fin y')
   refine ⟨fun z hz ↦ ?_, fun x₀ hx₀ ↦ ⟨g ⟨x₀, hx₀⟩, ⟨hgW ⟨x₀, hx₀⟩, hgf ⟨x₀, hx₀⟩⟩, ?_⟩⟩
-  · obtain ⟨x, rfl⟩ : z ∈ range g := heq.symm ▸ hz; exact mem_iUnion₂.2 ⟨x.1, x.2, hgW x⟩
+  · obtain ⟨x, rfl⟩ : z ∈ range g := heq.symm ▸ hz; exact mem_iUnion₂.2 ⟨x.val, x.property, hgW x⟩
   · rintro z ⟨hzW, hzf⟩; obtain ⟨x, rfl⟩ : z ∈ range g := by rw [heq]; exact hzf
     exact congrArg g (Subtype.ext (by
-      by_contra hne; exact Set.disjoint_left.1 (hW_disj x.2 hx₀ hne) (hgW x) hzW))
+      by_contra hne; exact Set.disjoint_left.1 (hW_disj x.property hx₀ hne) (hgW x) hzW))
 
 section LocalSheets
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
@@ -474,15 +483,16 @@ theorem IsOpenMap.isOpen_setOf_le_ncard_preimage [T2Space X] (hf_open : IsOpenMa
   refine mem_of_superset (hVo.mem_nhds (mem_iInter₂.2 fun x hx ↦
     ⟨x, (hW_mem x hx).2, (hf_fin y).mem_toFinset.1 (hS_sub hx)⟩)) fun y' hy' ↦ ?_
   choose g hgW hgf using fun x (hx : x ∈ S) ↦ (mem_image _ _ _).1 (mem_iInter₂.1 hy' x hx)
-  let φ : S → X := fun x ↦ g x.1 x.2
+  let φ : S → X := fun x ↦ g x.val x.property
   have hφ_inj : Injective φ := fun x₁ x₂ heq ↦ Subtype.ext <| by
-    by_contra hne; have hge : g x₁.1 x₁.2 = g x₂.1 x₂.2 := heq
-    exact Set.disjoint_left.1 (hW_disj x₁.2 x₂.2 hne) (hgW x₁.1 x₁.2) (hge ▸ hgW x₂.1 x₂.2)
+    by_contra hne; have hge : g x₁.val x₁.property = g x₂.val x₂.property := heq
+    exact Set.disjoint_left.1 (hW_disj x₁.property x₂.property hne) (hgW x₁.val x₁.property)
+        (hge ▸ hgW x₂.val x₂.property)
   calc k = S.card := hSc.symm
     _ = (range φ).ncard := by rw [← image_univ, Set.ncard_image_of_injective univ hφ_inj,
         Set.ncard_univ, Nat.card_eq_fintype_card, Fintype.card_coe]
     _ ≤ (f ⁻¹' {y'}).ncard :=
-      Set.ncard_le_ncard (by rintro _ ⟨x, rfl⟩; exact hgf x.1 x.2) (hf_fin y')
+      Set.ncard_le_ncard (by rintro _ ⟨x, rfl⟩; exact hgf x.val x.property) (hf_fin y')
 
 /-- For open finite-to-one $f : X \to Y$ ($X$ $T_2$), $\{y \mid |f^{-1}(y)| \le k\}$ is closed. -/
 theorem IsOpenMap.isClosed_setOf_ncard_preimage_le [T2Space X] (hf_open : IsOpenMap f)
@@ -498,37 +508,38 @@ variable {y : Y} {k : ℕ} {W : X → Set X} {x₀ : X} {C : Set Y}
   (hC : C ⊆ (⋂ x ∈ f ⁻¹' {y}, f '' W x) ∩ {z : Y | (f ⁻¹' {z}).ncard ≤ k})
 /-- Local sheet homeomorphism $(W_{x_0} \cap f^{-1}(C)) \simeq C$ over $C \subseteq V \cap F_k$. -/
 noncomputable def IsOpenMap.sheetHomeomorph : (W x₀ ∩ f ⁻¹' C : Set X) ≃ₜ C := by
-  let F : (W x₀ ∩ f ⁻¹' C : Set X) → C := fun z ↦ ⟨f z.1, z.2.2⟩
+  let F : (W x₀ ∩ f ⁻¹' C : Set X) → C := fun z ↦ ⟨f z.val, z.property.2⟩
   have hbij : Bijective F := ⟨fun z₁ z₂ heq ↦ Subtype.ext <|
-      ((preimage_eq_of_sheet hf_fin hy hW_disj (hC z₁.2.2).1 (hC z₁.2.2).2).2 x₀ hx₀).unique
-        ⟨z₁.2.1, rfl⟩ ⟨z₂.2.1, (congrArg Subtype.val heq).symm⟩, fun c ↦ by
+      ((preimage_eq_of_sheet hf_fin hy hW_disj (hC z₁.property.2).1
+          (hC z₁.property.2).2).2 x₀ hx₀).unique
+        ⟨z₁.property.1, rfl⟩ ⟨z₂.property.1, (congrArg Subtype.val heq).symm⟩, fun c ↦ by
       obtain ⟨z, ⟨hzW, hzf⟩, -⟩ :=
-        (preimage_eq_of_sheet hf_fin hy hW_disj (hC c.2).1 (hC c.2).2).2 x₀ hx₀
-      exact ⟨⟨z, hzW, show f z ∈ C by rw [hzf]; exact c.2⟩, Subtype.ext hzf⟩⟩
+        (preimage_eq_of_sheet hf_fin hy hW_disj (hC c.property).1 (hC c.property).2).2 x₀ hx₀
+      exact ⟨⟨z, hzW, show f z ∈ C by rw [hzf]; exact c.property⟩, Subtype.ext hzf⟩⟩
   have hopen : IsOpenMap F := fun U' hU' ↦ by
     obtain ⟨U, hUo, rfl⟩ := isOpen_induced_iff.1 hU'
     have himg : F '' ((Subtype.val : (W x₀ ∩ f ⁻¹' C : Set X) → X) ⁻¹' U) =
         (Subtype.val : C → Y) ⁻¹' (f '' (U ∩ W x₀)) := Set.ext fun c ↦
       ⟨by rintro ⟨⟨z, hzW, _⟩, hzU, rfl⟩; exact ⟨z, ⟨hzU, hzW⟩, rfl⟩, fun ⟨z, ⟨hzU, hzW⟩, hzf⟩ ↦
-        ⟨⟨z, hzW, show f z ∈ C by rw [hzf]; exact c.2⟩, hzU, Subtype.ext hzf⟩⟩
-    rw [himg]; exact (hf_open _ (hUo.inter hWx₀)).preimage continuous_subtype_val
+        ⟨⟨z, hzW, show f z ∈ C by rw [hzf]; exact c.property⟩, hzU, Subtype.ext hzf⟩⟩
+    rw [himg]; exact (hf_open _ (hUo.inter hWx₀)).preimage continuous_subtypeVal
   exact (Equiv.ofBijective F hbij).toHomeomorphOfContinuousOpen
-    ((hf_cont.comp continuous_subtype_val).subtype_mk _) hopen
+    ((hf_cont.comp continuous_subtypeVal).subtype_mk _) hopen
 
 /-- Forward evaluation of `IsOpenMap.sheetHomeomorph` applies $f$. -/
 @[simp, grind =] theorem IsOpenMap.sheetHomeomorph_coe_apply (z : (W x₀ ∩ f ⁻¹' C : Set X)) :
-    ((hf_open.sheetHomeomorph hf_cont hf_fin hy hx₀ hWx₀ hW_disj hC z : C) : Y) = f z.1 := by rfl
+    ((hf_open.sheetHomeomorph hf_cont hf_fin hy hx₀ hWx₀ hW_disj hC z : C) : Y) = f z.val := by rfl
 
 /-- The inverse of `IsOpenMap.sheetHomeomorph` lands inside $W_{x_0}$. -/
 @[simp] theorem IsOpenMap.sheetHomeomorph_symm_mem_left (c : C) :
     ((hf_open.sheetHomeomorph hf_cont hf_fin hy hx₀ hWx₀ hW_disj hC).symm c : X) ∈ W x₀ :=
-  ((hf_open.sheetHomeomorph hf_cont hf_fin hy hx₀ hWx₀ hW_disj hC).symm c).2.1
+  ((hf_open.sheetHomeomorph hf_cont hf_fin hy hx₀ hWx₀ hW_disj hC).symm c).property.1
 
 /-- The inverse of `IsOpenMap.sheetHomeomorph` is a section of $f$ over $C$. -/
 theorem IsOpenMap.sheetHomeomorph_apply_symm_coe (c : C) :
-    f ((hf_open.sheetHomeomorph hf_cont hf_fin hy hx₀ hWx₀ hW_disj hC).symm c : X) = c.1 := by
+    f ((hf_open.sheetHomeomorph hf_cont hf_fin hy hx₀ hWx₀ hW_disj hC).symm c : X) = c.val := by
   let e := hf_open.sheetHomeomorph hf_cont hf_fin hy hx₀ hWx₀ hW_disj hC
-  change ((e (e.symm c) : C) : Y) = c.1; rw [e.apply_symm_apply]
+  change ((e (e.symm c) : C) : Y) = c.val; rw [e.apply_symm_apply]
 end SheetHomeomorph
 /-- When $C \subseteq V \cap F_k$ is closed in $Y$, $W_{x_0} \cap f^{-1}(C)$ is closed in $X$. -/
 theorem IsOpenMap.isClosed_sheet_inter_preimage (hf_cont : Continuous f)
@@ -570,11 +581,12 @@ private lemma isClosed_hasCoveringDimLT_of_isOpen_cover {Z ι : Type*} [Topologi
     HasCoveringDimLT P m := by
   let _ := hP.isClosedEmbedding_subtypeVal.normalSpace; let _ := hP.metacompactSpace
   refine hasCoveringDimLT_of_isOpen_cover_of_metacompact
-    (O := fun i ↦ (Subtype.val : P → Z) ⁻¹' U i) (fun i ↦ (hUo i).preimage continuous_subtype_val)
-    (eq_univ_of_forall fun x ↦ let ⟨i, hxi⟩ := mem_iUnion.1 (hPcov x.2); mem_iUnion.2 ⟨i, hxi⟩)
+    (O := fun i ↦ (Subtype.val : P → Z) ⁻¹' U i) (fun i ↦ (hUo i).preimage continuous_subtypeVal)
+    (eq_univ_of_forall fun x ↦
+      let ⟨i, hxi⟩ := mem_iUnion.1 (hPcov x.property); mem_iUnion.2 ⟨i, hxi⟩)
     fun i K' hK'c hK'sub ↦ (Set.subtypeImageHomeomorph K').hasCoveringDimLT m |>.2 <|
       hdim i _ (hP.isClosedEmbedding_subtypeVal.isClosedMap K' hK'c)
-        (by rintro _ ⟨x, hx, rfl⟩; exact ⟨x.2, hK'sub hx⟩)
+        (by rintro _ ⟨x, hx, rfl⟩; exact ⟨x.property, hK'sub hx⟩)
 
 section DimensionInvariance
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
@@ -591,10 +603,10 @@ theorem IsOpenMap.hasCoveringDimLT_of_finite_preimage [T2Space X] [MetacompactSp
     (fun _ _ hy ↦ Nat.le_succ_of_le hy) (eq_univ_of_forall fun y ↦
       mem_iUnion.2 ⟨(f ⁻¹' {y}).ncard, show (f ⁻¹' {y}).ncard ≤ (f ⁻¹' {y}).ncard from le_rfl⟩)
     fun k P hPc hPsub ↦ ?_
-  have hp_eq (p : P) : (f ⁻¹' {p.1}).ncard = k + 1 :=
-    le_antisymm (hPsub p.2).1 (Nat.succ_le_of_lt (not_le.1 (hPsub p.2).2))
-  have hp_ne (p : P) : (f ⁻¹' {p.1}).Nonempty :=
-    (Set.ncard_pos (hf_fin p.1)).1 (by rw [hp_eq p]; exact Nat.succ_pos k)
+  have hp_eq (p : P) : (f ⁻¹' {p.val}).ncard = k + 1 :=
+    le_antisymm (hPsub p.property).1 (Nat.succ_le_of_lt (not_le.1 (hPsub p.property).2))
+  have hp_ne (p : P) : (f ⁻¹' {p.val}).Nonempty :=
+    (Set.ncard_pos (hf_fin p.val)).1 (by rw [hp_eq p]; exact Nat.succ_pos k)
   choose _ V _ _ hVo hpV hsheet using fun p : P ↦
     hf_open.exists_sheet_nhds_of_ncard_preimage_eq hf_cont hf_fin (hp_eq p)
   refine isClosed_hasCoveringDimLT_of_isOpen_cover hPc hVo
@@ -616,20 +628,20 @@ theorem IsOpenMap.hasCoveringDimLT_domain_of_finite_preimage [MetacompactSpace X
     (fun _ _ hx ↦ Nat.le_succ_of_le hx) (eq_univ_of_forall fun x ↦ mem_iUnion.2
       ⟨(f ⁻¹' {f x}).ncard, show (f ⁻¹' {f x}).ncard ≤ (f ⁻¹' {f x}).ncard from le_rfl⟩)
     fun k Q hQc hQsub ↦ ?_
-  have hq_eq (q : Q) : (f ⁻¹' {f q.1}).ncard = k + 1 :=
-    le_antisymm (hQsub q.2).1 (Nat.succ_le_of_lt (not_le.1 (hQsub q.2).2))
+  have hq_eq (q : Q) : (f ⁻¹' {f q.val}).ncard = k + 1 :=
+    le_antisymm (hQsub q.property).1 (Nat.succ_le_of_lt (not_le.1 (hQsub q.property).2))
   choose W V hW_mem _ hVo hfqV hsheet using fun q : Q ↦
     hf_open.exists_sheet_nhds_of_ncard_preimage_eq hf_cont hf_fin (hq_eq q)
   choose D hD_nhds hDc hDV using fun q : Q ↦
     exists_mem_nhds_isClosed_subset ((hVo q).mem_nhds (hfqV q))
   refine isClosed_hasCoveringDimLT_of_isOpen_cover hQc
-    (U := fun q : Q ↦ W q q.1 ∩ f ⁻¹' interior (D q))
-    (fun q ↦ (hW_mem q q.1 rfl).1.inter (isOpen_interior.preimage hf_cont))
+    (U := fun q : Q ↦ W q q.val ∩ f ⁻¹' interior (D q))
+    (fun q ↦ (hW_mem q q.val rfl).1.inter (isOpen_interior.preimage hf_cont))
     (fun x hx ↦ mem_iUnion.2
       ⟨⟨x, hx⟩, (hW_mem ⟨x, hx⟩ x rfl).2, mem_interior_iff_mem_nhds.2 (hD_nhds ⟨x, hx⟩)⟩)
     fun q K hKc hKsub ↦ ?_
-  obtain ⟨⟨e⟩, -⟩ := hsheet q (inter_subset_inter_left _ (hDV q)) q.1 rfl
-  exact hKc.hasCoveringDimLT_of_subset (M := W q q.1 ∩ f ⁻¹' (D q ∩ F (k + 1)))
+  obtain ⟨⟨e⟩, -⟩ := hsheet q (inter_subset_inter_left _ (hDV q)) q.val rfl
+  exact hKc.hasCoveringDimLT_of_subset (M := W q q.val ∩ f ⁻¹' (D q ∩ F (k + 1)))
     (fun z hz ↦ ⟨(hKsub hz).2.1, interior_subset (hKsub hz).2.2, (hQsub (hKsub hz).1).1⟩)
     (e.hasCoveringDimLT m |>.2 (((hDc q).inter (hFc (k + 1))).hasCoveringDimLT hY))
 
@@ -723,15 +735,15 @@ instance (priority := 100) toCompletelyNormalSpace {X : Type u}
     choose U hUo hSU hUcl using fun (a : ι) (n : ℕ) ↦
       normal_exists_closure_subset (hCS.inter (hFc a n)) ((hHo a).sdiff hCT) (hsub a n)
     refine ⟨fun n ↦ ⋃ a : ι, (Subtype.val : G → X) ⁻¹' U a n, fun y hyS ↦ ?_,
-      fun n ↦ ⟨isOpen_iUnion fun a ↦ (hUo a n).preimage continuous_subtype_val, ?_⟩⟩
-    · have hyG : y.1 ∈ ⋃ a, H a := by rw [hHG]; exact y.2
+      fun n ↦ ⟨isOpen_iUnion fun a ↦ (hUo a n).preimage continuous_subtypeVal, ?_⟩⟩
+    · have hyG : y.val ∈ ⋃ a, H a := by rw [hHG]; exact y.property
       obtain ⟨a, hyH⟩ := mem_iUnion.1 hyG; rw [← hFH a] at hyH; obtain ⟨n, hyF⟩ := mem_iUnion.1 hyH
       exact mem_iUnion.2 ⟨n, mem_iUnion.2 ⟨a, hSU a n ⟨hyS, hyF⟩⟩⟩
     · rw [(hLF.subset fun a ↦ preimage_mono
         (subset_closure.trans ((hUcl a n).trans sdiff_subset))).closure_iUnion]
       refine Set.disjoint_left.2 fun y hycl hyT ↦ ?_; obtain ⟨a, hya⟩ := mem_iUnion.1 hycl
       exact (hUcl a n (closure_mono (image_preimage_subset _ _)
-        (image_closure_subset_closure_image continuous_subtype_val ⟨y, hya, rfl⟩))).2 hyT
+        (image_closure_subset_closure_image continuous_subtypeVal ⟨y, hya, rfl⟩))).2 hyT
   exact hasSeparatingCovers_iff_separatedNhds.1 ⟨hsep hA hB hAB, hsep hB hA hAB.symm⟩
 
 end TotallyNormalSpace
@@ -751,8 +763,8 @@ theorem Topology.IsInducing.totallyNormalSpace {X : Type u} {Y : Type v} [Topolo
       rw [Subtype.image_preimage_coe, inter_eq_self_of_subset_right
         (preimage_mono (by rw [← hHG']; exact subset_iUnion H a))]
     have hLF' : LocallyFinite tr := hLF.preimage_continuous
-      ((he.continuous.comp continuous_subtype_val).subtype_mk (fun x ↦ x.2))
-    refine ⟨range tr, fun r ↦ (Subtype.val : (e ⁻¹' G' : Set X) → X) '' r.1,
+      ((he.continuous.comp continuous_subtypeVal).subtype_mk (fun x ↦ x.property))
+    refine ⟨range tr, fun r ↦ (Subtype.val : (e ⁻¹' G' : Set X) → X) '' r.val,
       forall_subtype_range_iff.2 fun a ↦ by
         dsimp only; rw [htr_img a]; exact (hHo a).preimage he.continuous,
       forall_subtype_range_iff.2 fun a ↦ ⟨fun n ↦ e ⁻¹' F a n,
@@ -803,27 +815,27 @@ private lemma hasCoveringDimLT_isOpen_of_totallyNormalSpace {G : Set X} (hG : Is
   obtain ⟨ι, H, hHo, hHF, hHG, hLF⟩ :=
     TotallyNormalSpace.exists_isOpen_fsigma_locallyFinite G hG; choose F hFc hFH using hHF
   have hUGc : ⋃ a, (Subtype.val : G → X) ⁻¹' H a = univ := eq_univ_of_forall fun y ↦ by
-    have hyG : y.1 ∈ ⋃ a, H a := by rw [hHG]; exact y.2
+    have hyG : y.val ∈ ⋃ a, H a := by rw [hHG]; exact y.property
     obtain ⟨a, ha⟩ := mem_iUnion.1 hyG; exact mem_iUnion.2 ⟨a, ha⟩
   obtain ⟨VG, -, -, hVGc, -, hVGcl⟩ := exists_pointFinite_open_closure_subset
-    (fun a ↦ (hHo a).preimage continuous_subtype_val) hLF.pointFinite hUGc
+    (fun a ↦ (hHo a).preimage continuous_subtypeVal) hLF.pointFinite hUGc
   let D : ι → Set G := fun a ↦ closure (VG a)
   have hDc : ∀ a, IsClosed (D a) := fun _ ↦ isClosed_closure
   have hDcov : ⋃ a, D a = univ := eq_univ_of_forall fun y ↦
     let ⟨a, ha⟩ := mem_iUnion.1 (hVGc ▸ mem_univ y); mem_iUnion.2 ⟨a, subset_closure ha⟩
   refine (hLF.subset hVGcl).hasCoveringDimLT_of_isClosed_cover hDc hDcov fun a ↦ ?_
   obtain ⟨Ca, hCac, hCa_eq⟩ := isClosed_induced_iff.1 (hDc a)
-  let eDa : D a → X := fun z ↦ z.1.1; let K : ℕ → Set (D a) := fun n ↦ eDa ⁻¹' (Ca ∩ F a n)
+  let eDa : D a → X := fun z ↦ z.val.val; let K : ℕ → Set (D a) := fun n ↦ eDa ⁻¹' (Ca ∩ F a n)
   have heDa : IsEmbedding eDa := IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal
   have hKcov : ⋃ n, K n = univ := eq_univ_of_forall fun z ↦ by
-    have hzDa : z.1 ∈ (Subtype.val : G → X) ⁻¹' Ca := by rw [hCa_eq]; exact z.2
-    have hzHa : z.1.1 ∈ ⋃ n, F a n := by rw [hFH a]; exact hVGcl a z.2
+    have hzDa : z.val ∈ (Subtype.val : G → X) ⁻¹' Ca := by rw [hCa_eq]; exact z.property
+    have hzHa : z.val.val ∈ ⋃ n, F a n := by rw [hFH a]; exact hVGcl a z.property
     obtain ⟨n, hzF⟩ := mem_iUnion.1 hzHa; exact mem_iUnion.2 ⟨n, hzDa, hzF⟩
   refine hasCoveringDimLT_of_countable_isClosed_cover
     (fun n ↦ (hCac.inter (hFc a n)).preimage heDa.continuous) hKcov fun n ↦ ?_
   have heK : IsEmbedding (eDa ∘ (Subtype.val : K n → D a)) := heDa.comp IsEmbedding.subtypeVal
   have hrng : range (eDa ∘ (Subtype.val : K n → D a)) = Ca ∩ F a n := Set.ext fun x ↦
-    ⟨by rintro ⟨w, rfl⟩; exact w.2, fun ⟨hxCa, hxF⟩ ↦ by
+    ⟨by rintro ⟨w, rfl⟩; exact w.property, fun ⟨hxCa, hxF⟩ ↦ by
       have hxH : x ∈ H a := by rw [← hFH a]; exact mem_iUnion.2 ⟨n, hxF⟩
       have hxG : x ∈ G := by rw [← hHG]; exact mem_iUnion.2 ⟨a, hxH⟩
       have hxDa : (⟨x, hxG⟩ : G) ∈ D a := by rw [← hCa_eq]; exact hxCa
@@ -834,7 +846,7 @@ private lemma hasCoveringDimLT_isOpen_of_totallyNormalSpace {G : Set X} (hG : Is
 /-- **Dowker's subspace monotonicity theorem** (`coveringDim` form): $\dim M \le \dim X$. -/
 theorem coveringDim_subtype_le (M : Set X) : coveringDim M ≤ coveringDim X :=
   (forall_set_coveringDim_le_iff_forall_isOpen.2 fun _ hG ↦ coveringDim_le_of_isEmpty_of_forall_nat
-    (fun hb ↦ ⟨fun x ↦ (coveringDim_eq_bot_iff.1 hb).false x.1⟩) fun _ hn ↦
+    (fun hb ↦ ⟨fun x ↦ (coveringDim_eq_bot_iff.1 hb).false x.val⟩) fun _ hn ↦
     hasCoveringDimLT_isOpen_of_totallyNormalSpace hG (coveringDim_le_iff.1 hn.le)) M
 
 /-- **Dowker's subspace monotonicity theorem** (`HasCoveringDimLT` form). -/

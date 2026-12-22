@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.NumberTheory.LSeries.RiemannZeta
 import TauCeti.Analysis.Complex.Rectangle
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Exact Smoothed Approximate Functional Equation Contour Shift
@@ -56,12 +57,12 @@ theorem norm_Gammaℝ_strip_le {u : ℂ} {B : ℝ} (hB : 1 ≤ B)
   have hw_norm_ge : 1 ≤ ‖w‖ := by
     have := Complex.abs_im_le_norm w
     linarith [hw_im]
-  have harg : |w.arg| ≤ π - π / 2 := by
-    have := Complex.abs_arg_le_pi_div_two_iff.mpr hw_re.le; linarith
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2)
-    (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg hw0
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have hst_ub := (abs_le.mp hst).2
+  have hst_ub : Real.log ‖Complex.Gamma w‖ -
+      ((w.re - 1 / 2) * Real.log ‖w‖ - w.im * w.arg - w.re + Real.log (2 * π) / 2) ≤
+      1 / (6 * ‖w‖) := by
+    rw [← TauCeti.stirlingRemainder_re (Complex.mem_slitPlane_iff.mpr (Or.inl hw_re))]
+    exact ((Complex.re_le_norm _).trans_lt
+      (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hw_re.le hw0)).le
   have hang : w.im * w.arg ≥ (π / 2) * |w.im| - (π / 2) * w.re := by
     have h1 := abs_im_mul_pi_div_two_sub_abs_arg_le hw_re
     have h2 : w.im * w.arg = |w.im| * |w.arg| := by
@@ -95,7 +96,9 @@ theorem norm_Gammaℝ_strip_le {u : ℂ} {B : ℝ} (hB : 1 ≤ B)
       nlinarith [Real.pi_lt_four, Real.exp_pos 2]
     have := Real.log_le_log (by positivity) h1
     rw [Real.log_exp] at this; linarith
-  have h2w : 2 / ‖w‖ ≤ 2 := div_le_self (by norm_num) hw_norm_ge
+  have h2w : 1 / (6 * ‖w‖) ≤ 2 := by
+    rw [div_le_iff₀ (by positivity)]
+    linarith [hw_norm_ge]
   have hconst_le : π * (B + 1) / 4 + B * (B + 1) / 2 + 4 ≤ B ^ 2 + 2 * B + 5 := by
     have hpi4 : π < 4 := Real.pi_lt_four
     nlinarith

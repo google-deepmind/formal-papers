@@ -35,6 +35,11 @@ for numerical semigroups `S : AddSubmonoid ℕ`.
   `AddSubmonoid.irredDecompNumber_closure_three_four_five`,
   `AddSubmonoid.irredDecompNumber_closure_four_six_seven_nine`: concrete decomposition-number
   witnesses.
+
+## References
+
+* Tristram Bogart, Seyed Amin Seyed Fakhari, *Unboundedness of irreducible decompositions of
+  numerical semigroups*, arXiv:2405.11080 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -340,33 +345,33 @@ theorem numericalFrobenius_toNat_mem_irredFrobeniusCandidates {S I : AddSubmonoi
 /-- The *Rosales–Branco lower-bound invariant* `h(S)`. -/
 noncomputable def rosalesBrancoLowerBound : ℕ :=
   sInf {r : ℕ | ∃ f : S.bigPseudoFrobenius → ℕ,
-    (∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.1) ∧
+    (∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.val) ∧
       (Set.range f).ncard = r}
 
 /-- Exact defining formula for `AddSubmonoid.rosalesBrancoLowerBound`. -/
 theorem rosalesBrancoLowerBound_def :
     S.rosalesBrancoLowerBound =
       sInf {r : ℕ | ∃ f : S.bigPseudoFrobenius → ℕ,
-        (∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.1) ∧
+        (∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.val) ∧
           (Set.range f).ncard = r} := by rfl
 
 /-- `rosalesBrancoLowerBound` is bounded above by `|(Set.range f)|` for any candidate choice `f`. -/
 theorem rosalesBrancoLowerBound_le_ncard {S : AddSubmonoid ℕ} (f : S.bigPseudoFrobenius → ℕ)
-    (hf : ∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.1) :
+    (hf : ∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.val) :
     S.rosalesBrancoLowerBound ≤ (Set.range f).ncard := Nat.sInf_le ⟨f, hf, rfl⟩
 
 /-- Lower-bound characterization for `AddSubmonoid.rosalesBrancoLowerBound`. -/
 theorem le_rosalesBrancoLowerBound_iff {S : AddSubmonoid ℕ} {k : ℕ} :
     k ≤ S.rosalesBrancoLowerBound ↔
       ∀ f : S.bigPseudoFrobenius → ℕ,
-        (∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.1) →
+        (∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.val) →
           k ≤ (Set.range f).ncard := by
   refine ⟨fun hk f hf ↦ hk.trans (rosalesBrancoLowerBound_le_ncard f hf), fun hle ↦ ?_⟩
   have hne : {r : ℕ | ∃ f : S.bigPseudoFrobenius → ℕ,
-      (∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.1) ∧
+      (∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.val) ∧
         (Set.range f).ncard = r}.Nonempty :=
-    ⟨_, fun a ↦ a.1, fun a ↦ self_mem_irredFrobeniusCandidates
-      ((mem_numericalGaps S).mp (bigPseudoFrobenius_subset_numericalGaps S a.2)), rfl⟩
+    ⟨_, fun a ↦ a.val, fun a ↦ self_mem_irredFrobeniusCandidates
+      ((mem_numericalGaps S).mp (bigPseudoFrobenius_subset_numericalGaps S a.property)), rfl⟩
   obtain ⟨f, hf, hcard⟩ := Nat.sInf_mem hne
   rw [rosalesBrancoLowerBound_def, ← hcard]; exact hle f hf
 
@@ -498,15 +503,17 @@ theorem rosalesBrancoLowerBound_le_card_of_isIrreducibleDecomp {S : AddSubmonoid
     (hS : S.IsNumericalSemigroup) {ℱ : Finset (AddSubmonoid ℕ)} (hℱ : S.IsIrreducibleDecomp ℱ) :
     S.rosalesBrancoLowerBound ≤ ℱ.card := by
   classical
-  have hex : ∀ a : S.bigPseudoFrobenius, ∃ I ∈ ℱ, a.1 ∉ I := fun a ↦
-    hℱ.exists_notMem ((mem_numericalGaps S).mp (bigPseudoFrobenius_subset_numericalGaps S a.2))
+  have hex : ∀ a : S.bigPseudoFrobenius, ∃ I ∈ ℱ, a.val ∉ I := fun a ↦
+    hℱ.exists_notMem ((mem_numericalGaps S).mp
+      (bigPseudoFrobenius_subset_numericalGaps S a.property))
   let g : S.bigPseudoFrobenius → AddSubmonoid ℕ := fun a ↦ (hex a).choose
   let f : S.bigPseudoFrobenius → ℕ := fun a ↦ (g a).numericalFrobenius.toNat
-  have hf_cand : ∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.1 := fun a ↦ by
+  have hf_cand : ∀ a : S.bigPseudoFrobenius, f a ∈ S.irredFrobeniusCandidates a.val := fun a ↦ by
     have hmem : g a ∈ ℱ := (hex a).choose_spec.1
     have hanti : (g a).numericalFrobenius ≤ S.numericalFrobenius :=
       numericalFrobenius_anti hS (hℱ.le_of_mem hmem)
-    have h2a : S.numericalFrobenius < 2 * (a.1 : ℤ) := (mem_bigPseudoFrobenius_iff.mp a.2).2
+    have h2a : S.numericalFrobenius < 2 * (a.val : ℤ) :=
+      (mem_bigPseudoFrobenius_iff.mp a.property).2
     exact numericalFrobenius_toNat_mem_irredFrobeniusCandidates
       (hℱ.isIrreducibleNumerical hmem) (hℱ.le_of_mem hmem) (hex a).choose_spec.2 (by omega)
   have hsub : Set.range f ⊆ (fun I : AddSubmonoid ℕ ↦ I.numericalFrobenius.toNat) '' (ℱ : Set _) :=

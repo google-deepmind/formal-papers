@@ -63,6 +63,12 @@ zero row-sums and submatrix left-inverse identities:
   `Polynomial.Chebyshev.cglNode_three_root_sharpness_witness`,
   `Lagrange.radau_two_collocationDiffMatrix_witness`,
   `Lagrange.cgl_three_collocationDiffMatrix_witness`.
+
+## References
+
+* Danylo Malyuta, Yue Yu, Purnanand Elango, Behçet Açıkmeşe, *Advances in Trajectory
+  Optimization for Space Vehicle Control*, arXiv:2108.02335 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -391,7 +397,7 @@ theorem collocationDiffMatrix_mulVec_one {N M : ℕ} {τ : Fin N → ℝ}
 column `0`, one has `D₂ *ᵥ (fun _ ↦ 1) + d₀ = 0`. -/
 theorem submatrix_mulVec_one_add_col_zero {N M : ℕ} (hN : 2 ≤ N) {τ : Fin N → ℝ}
     (hτ : Function.Injective τ) (c : Fin M → ℝ) :
-    (collocationDiffMatrix τ c).submatrix id (fun k : Fin (N - 1) ↦ (⟨k.1 + 1, by omega⟩ : Fin N))
+    (collocationDiffMatrix τ c).submatrix id (fun k : Fin (N - 1) ↦ (⟨k.val + 1, by omega⟩ : Fin N))
         *ᵥ (fun _ ↦ 1) +
       (fun j ↦ collocationDiffMatrix τ c j ⟨0, by omega⟩) = 0 := by
   have hrow := collocationDiffMatrix_mulVec_one hτ c
@@ -400,10 +406,10 @@ theorem submatrix_mulVec_one_add_col_zero {N M : ℕ} (hN : 2 ≤ N) {τ : Fin N
   simp only [Matrix.mulVec, dotProduct, mul_one, Pi.zero_apply] at hj
   let e : Fin ((N - 1) + 1) ≃ Fin N := finCongr (by omega)
   have he0 : e 0 = ⟨0, by omega⟩ := Fin.ext rfl
-  have hesucc : ∀ k : Fin (N - 1), e k.succ = ⟨k.1 + 1, by omega⟩ := fun k ↦ Fin.ext rfl
+  have hesucc : ∀ k : Fin (N - 1), e k.succ = ⟨k.val + 1, by omega⟩ := fun k ↦ Fin.ext rfl
   have hsplit : ∑ i : Fin N, collocationDiffMatrix τ c j i =
       collocationDiffMatrix τ c j ⟨0, by omega⟩ +
-        ∑ k : Fin (N - 1), collocationDiffMatrix τ c j ⟨k.1 + 1, by omega⟩ := by
+        ∑ k : Fin (N - 1), collocationDiffMatrix τ c j ⟨k.val + 1, by omega⟩ := by
     rw [← Equiv.sum_comp e, Fin.sum_univ_succ, he0]
     simp_rw [hesucc]
   simp only [Pi.add_apply, Matrix.mulVec, dotProduct, Matrix.submatrix_apply, id_eq, mul_one,
@@ -416,7 +422,7 @@ remaining-columns submatrix `D₂`, then `L *ᵥ d₀ = fun _ ↦ -1`. -/
 theorem left_inv_mulVec_col_zero_eq_neg_one {N M : ℕ} (hN : 2 ≤ N) {τ : Fin N → ℝ}
     (hτ : Function.Injective τ) (c : Fin M → ℝ) (L : Matrix (Fin (N - 1)) (Fin M) ℝ)
     (hL : L * (collocationDiffMatrix τ c).submatrix id
-      (fun k : Fin (N - 1) ↦ (⟨k.1 + 1, by omega⟩ : Fin N)) = 1) :
+      (fun k : Fin (N - 1) ↦ (⟨k.val + 1, by omega⟩ : Fin N)) = 1) :
     L *ᵥ (fun j ↦ collocationDiffMatrix τ c j ⟨0, by omega⟩) = fun _ ↦ -1 := by
   have hsum := congrArg (L *ᵥ ·) (submatrix_mulVec_one_add_col_zero hN hτ c)
   rw [Matrix.mulVec_add, Matrix.mulVec_mulVec, hL, Matrix.one_mulVec, Matrix.mulVec_zero] at hsum
@@ -428,9 +434,9 @@ remaining-columns submatrix `D₂` is a unit (`IsUnit D₂`), then `D₂⁻¹ *�
 theorem submatrix_inv_mulVec_col_zero_eq_neg_one {N : ℕ} (hN : 2 ≤ N) {τ : Fin N → ℝ}
     (hτ : Function.Injective τ) (c : Fin (N - 1) → ℝ)
     (hUnit : IsUnit ((collocationDiffMatrix τ c).submatrix id
-      (fun k : Fin (N - 1) ↦ (⟨k.1 + 1, by omega⟩ : Fin N)))) :
+      (fun k : Fin (N - 1) ↦ (⟨k.val + 1, by omega⟩ : Fin N)))) :
     ((collocationDiffMatrix τ c).submatrix id
-      (fun k : Fin (N - 1) ↦ (⟨k.1 + 1, by omega⟩ : Fin N)))⁻¹ *ᵥ
+      (fun k : Fin (N - 1) ↦ (⟨k.val + 1, by omega⟩ : Fin N)))⁻¹ *ᵥ
       (fun j ↦ collocationDiffMatrix τ c j ⟨0, by omega⟩) = fun _ ↦ -1 :=
   left_inv_mulVec_col_zero_eq_neg_one hN hτ c _
     (Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp hUnit))
@@ -515,7 +521,8 @@ theorem radau_two_collocationDiffMatrix_witness :
     let τ : Fin 2 → ℝ := ![-1, 1 / 3]
     let c : Fin 1 → ℝ := ![1 / 3]
     let D2 : Matrix (Fin 1) (Fin 1) ℝ :=
-      (collocationDiffMatrix τ c).submatrix id (fun k : Fin (2 - 1) ↦ (⟨k.1 + 1, by omega⟩ : Fin 2))
+      (collocationDiffMatrix τ c).submatrix id (fun k : Fin (2 - 1) ↦ (⟨k.val +
+          1, by omega⟩ : Fin 2))
     collocationDiffMatrix τ c 0 0 = -3 / 4 ∧
       collocationDiffMatrix τ c 0 1 = 3 / 4 ∧
       IsUnit D2 ∧
@@ -548,7 +555,8 @@ theorem cgl_three_collocationDiffMatrix_witness :
     let τ : Fin 3 → ℝ := Polynomial.Chebyshev.cglNode 3
     let c : Fin 2 → ℝ := ![0, 1]
     let D2 : Matrix (Fin 2) (Fin 2) ℝ :=
-      (collocationDiffMatrix τ c).submatrix id (fun k : Fin (3 - 1) ↦ (⟨k.1 + 1, by omega⟩ : Fin 3))
+      (collocationDiffMatrix τ c).submatrix id (fun k : Fin (3 - 1) ↦ (⟨k.val +
+          1, by omega⟩ : Fin 3))
     D2 0 0 = 0 ∧ D2 0 1 = 1 / 2 ∧ D2 1 0 = -2 ∧ D2 1 1 = 3 / 2 ∧
       D2.det = 1 ∧ IsUnit D2 ∧
       D2⁻¹ *ᵥ (fun j ↦ collocationDiffMatrix τ c j ⟨0, by omega⟩) = fun _ ↦ -1 := by

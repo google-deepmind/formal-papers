@@ -46,6 +46,11 @@ extending `PaperLib.NumericalAnalysis.LinearAlgebra.Splitting`:
 - `Matrix.spectralRadius_map_ofReal_lt_one_of_submultiplicative_norm`,
   `Matrix.spectralRadius_map_ofReal_lt_one_of_compatible_vector_norm`,
   `Matrix.spectralRadius_weighted_linfty_norm_witness`.
+
+## References
+
+* Yingxi Miao, Changjian Xie, *Improved Energy Stable Symmetric Gauss-Seidel Projection Method
+  for Micromagnetics Simulations*, arXiv:2606.28113 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,7 +86,7 @@ open scoped Matrix.Norms.Operator
 theorem spectralRadius_lt_one_of_linfty_opNorm_lt_one {T : Matrix I I ℂ} (hT : ‖T‖ < 1) :
     spectralRadius ℂ T < 1 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · rw [spectralRadius_eq_of_unital]
     refine (iSup₂_le fun μ hμ ↦ ?_).trans_lt (ENNReal.coe_lt_one_iff.mpr (show ‖T‖₊ < 1 from hT))
     obtain ⟨v, hv_ne, hTv⟩ := exists_eigenvector_of_mem_spectrum' hμ
@@ -181,7 +186,7 @@ open scoped Matrix.Norms.L2Operator in
 theorem spectralRadius_lt_one_of_l2_opNorm_lt_one {T : Matrix I I ℂ} (hT : ‖T‖ < 1) :
     spectralRadius ℂ T < 1 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · rw [spectralRadius_eq_of_unital]
     refine (iSup₂_le fun μ hμ ↦ ?_).trans_lt (ENNReal.coe_lt_one_iff.mpr (show ‖T‖₊ < 1 from hT))
     obtain ⟨v, hv_ne, hTv⟩ := exists_eigenvector_of_mem_spectrum' hμ
@@ -199,7 +204,7 @@ open scoped Matrix.Norms.Frobenius in
 theorem spectralRadius_lt_one_of_frobenius_norm_lt_one {T : Matrix I I ℂ} (hT : ‖T‖ < 1) :
     spectralRadius ℂ T < 1 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · rw [spectralRadius_eq_of_unital]
     refine (iSup₂_le fun μ hμ ↦ ?_).trans_lt (ENNReal.coe_lt_one_iff.mpr (show ‖T‖₊ < 1 from hT))
     obtain ⟨v, hv_ne, hTv⟩ := exists_eigenvector_of_mem_spectrum' hμ
@@ -228,7 +233,7 @@ theorem spectralRadius_lt_one_of_frobenius_norm_lt_one {T : Matrix I I ℂ} (hT 
 theorem spectralRadius_eq_zero_of_pow_eq_zero {T : Matrix I I ℂ} {k : ℕ} (hk : 0 < k)
     (hT : T ^ k = 0) : spectralRadius ℂ T = 0 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · rw [spectralRadius_eq_of_unital]
     refine le_antisymm (iSup₂_le fun μ hμ ↦ ?_) bot_le
     obtain ⟨v, hv_ne, hTv⟩ := exists_eigenvector_of_mem_spectrum' hμ

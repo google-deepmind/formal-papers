@@ -58,10 +58,10 @@ private lemma ncard_neighborSet_inter_eq_card [Fintype V] [DecidableEq V] (G : S
 
 private lemma ncard_neighborSet_inter_eq_induce_degree (G : SimpleGraph V) [DecidableRel G.Adj]
     (S : Finset V) (v : (S : Set V)) :
-    (G.neighborSet v.1 ∩ (S : Set V)).ncard = (G.induce (S : Set V)).degree v := by
+    (G.neighborSet v.val ∩ (S : Set V)).ncard = (G.induce (S : Set V)).degree v := by
   rw [← ncard_neighborSet]
   have himg : Subtype.val '' (G.induce (S : Set V)).neighborSet v =
-      G.neighborSet v.1 ∩ (S : Set V) := by
+      G.neighborSet v.val ∩ (S : Set V) := by
     ext w
     exact ⟨fun ⟨⟨_, hw⟩, hadj, rfl⟩ ↦ ⟨hadj, hw⟩, fun ⟨hadj, hw⟩ ↦ ⟨⟨w, hw⟩, hadj, rfl⟩⟩
   rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]
@@ -115,7 +115,7 @@ theorem isCohesive_iff_induce_minDegree {G : SimpleGraph V} [DecidableRel G.Adj]
   · intro hdeg
     obtain ⟨v, hv⟩ := (G.induce (S : Set V)).exists_minimal_degree_vertex
     rw [hv, ← ncard_neighborSet_inter_eq_induce_degree G S v]
-    exact hdeg v.1 v.2
+    exact hdeg v.val v.property
   · intro hmin v hv
     rw [ncard_neighborSet_inter_eq_induce_degree G S ⟨v, hv⟩]
     exact hmin.trans ((G.induce (S : Set V)).minDegree_le_degree ⟨v, hv⟩)

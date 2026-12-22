@@ -46,6 +46,11 @@ subgroup inclusion (Schmidt, *Subgroups of Finite Groups*, Section 1.2; Antonov,
 - `CentralizerLattice.subsingleton_iff_isMulCommutative`,
   `CentralizerLattice.nontrivial_iff_not_isMulCommutative`,
   `CentralizerLattice.exists_toSubgroup_sup_ne_sup_dihedralGroup_eight`.
+
+## References
+
+* William Cocke, Mark L. Lewis, Ryan McCulloch, *The category of centralizer lattices of
+  groups*, arXiv:2605.14095 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -42,6 +42,11 @@ probability-measure representation of Expected Shortfall under standard Lean axi
 * `ProbabilityTheory.cvarDualMeasureSet`, `ProbabilityTheory.cvarWorstCaseDensity`,
   `ProbabilityTheory.isGreatest_cvarDualMeasureSet`: dual Radon–Nikodym risk envelope and
   explicit atom-splitting worst-case density attaining Expected Shortfall.
+
+## References
+
+* Anton Malandii, Stan Uryasev, *Support Vector Regression: Risk Quadrangle Framework*,
+  arXiv:2212.09178 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -319,7 +324,7 @@ theorem essSup_eq_sSup_lt_one_cdf (μ : Measure ℝ) [IsProbabilityMeasure μ] :
       (le_antisymm (cdf_le_one μ x) (h1 ▸ monotone_cdf μ hzx.le)))
   · rw [← StieltjesFunction.iInf_Ioi_eq (cdf μ) z]
     refine le_ciInf fun r ↦ le_of_not_gt fun hlt ↦ ?_
-    exact r.2.not_ge (EReal.coe_le_coe_iff.mp (hz (r.1 : EReal) ⟨r.1, hlt, rfl⟩))
+    exact r.property.not_ge (EReal.coe_le_coe_iff.mp (hz (r.val : EReal) ⟨r.val, hlt, rfl⟩))
 
 /-- For `α ∈ (0, 1)`, `erealQuantileInterval μ α` collapses to `{μ.quantile α}` whenever
 `μ.quantile α = μ.upperQuantile α`. -/
@@ -473,7 +478,7 @@ theorem continuousOn_tailExpectedShortfall {μ : Measure ℝ} [IsProbabilityMeas
   refine continuousOn_iff_continuous_domRestrict.mpr (continuous_iff_continuousAt.mpr fun α ↦ ?_)
   have hcongr : (Icc (0 : ℝ) 1).domRestrict (tailExpectedShortfall μ) =
       fun β : Icc (0 : ℝ) 1 ↦ ∫ u in Ioo 0 1, (Ioo (β : ℝ) 1).indicator μ.quantile u := by
-    ext β; exact h_eq β.1 β.2
+    ext β; exact h_eq β.val β.property
   rw [hcongr]
   refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence
     (fun u ↦ ‖μ.quantile u‖) ?_ ?_ hq.norm ?_
@@ -485,13 +490,13 @@ theorem continuousOn_tailExpectedShortfall {μ : Measure ℝ} [IsProbabilityMeas
     filter_upwards [ae_restrict_mem measurableSet_Ioo, hne] with u hu hne_u
     rcases hne_u.lt_or_gt with hlt | hgt
     · have hmem : {β : Icc (0 : ℝ) 1 | u < (β : ℝ)} ∈ 𝓝 α :=
-        isOpen_lt continuous_const continuous_subtype_val |>.mem_nhds hlt
+        isOpen_lt continuous_const continuous_subtypeVal |>.mem_nhds hlt
       refine tendsto_nhds_of_eventually_eq ?_
       filter_upwards [hmem] with β hβ
       rw [indicator_of_notMem (fun h : u ∈ Ioo (β : ℝ) 1 ↦ h.1.not_gt hβ),
         indicator_of_notMem (fun h : u ∈ Ioo (α : ℝ) 1 ↦ h.1.not_gt hlt)]
     · have hmem : {β : Icc (0 : ℝ) 1 | (β : ℝ) < u} ∈ 𝓝 α :=
-        isOpen_lt continuous_subtype_val continuous_const |>.mem_nhds hgt
+        isOpen_lt continuous_subtypeVal continuous_const |>.mem_nhds hgt
       refine tendsto_nhds_of_eventually_eq ?_
       filter_upwards [hmem] with β hβ
       rw [indicator_of_mem (s := Ioo (β : ℝ) 1) ⟨hβ, hu.2⟩,

@@ -110,7 +110,7 @@ noncomputable def restackBucket {n : ℕ} (hn2 : 2 ≤ n) (α : Fin (2 * n) → 
   let p := foldedCreasePos α
   let k := crimpKeepIdx hn2 u
   exact
-    if u.1 = 0 then 1
+    if u.val = 0 then 1
     else if σ k < σ ⟨0, h2n⟩ then 0
     else if σ ⟨2, by omega⟩ < σ k then 2
     else if σ k < σ ⟨1, by omega⟩ then
@@ -126,7 +126,7 @@ noncomputable def restackBucket {n : ℕ} (hn2 : 2 ≤ n) (α : Fin (2 * n) → 
 /-- Original sector corresponding to endpoint `x` of kept crease `e`: sector `0` of crease `1` maps
 to original sector `2`, and all other pairs map to `crimpKeepIdx hn2 x`. -/
 def restackSecOf {n : ℕ} (hn2 : 2 ≤ n) (e x : Fin (2 * (n - 1))) : Fin (2 * n) :=
-  if e.1 = 1 ∧ x.1 = 0 then ⟨2, by omega⟩ else crimpKeepIdx hn2 x
+  if e.val = 1 ∧ x.val = 0 then ⟨2, by omega⟩ else crimpKeepIdx hn2 x
 
 @[simp] lemma restackBucket_zero {n : ℕ} (hn2 : 2 ≤ n) (α : Fin (2 * n) → R)
     (σ : Equiv.Perm (Fin (2 * n))) :
@@ -134,7 +134,7 @@ def restackSecOf {n : ℕ} (hn2 : 2 ≤ n) (e x : Fin (2 * (n - 1))) : Fin (2 * 
   simp [restackBucket]
 
 lemma restackBucket_ne_one {n : ℕ} (hn2 : 2 ≤ n) (α : Fin (2 * n) → R)
-    (σ : Equiv.Perm (Fin (2 * n))) {u : Fin (2 * (n - 1))} (hu0 : u.1 ≠ 0) :
+    (σ : Equiv.Perm (Fin (2 * n))) {u : Fin (2 * (n - 1))} (hu0 : u.val ≠ 0) :
     restackBucket hn2 α σ u = 0 ∨ restackBucket hn2 α σ u = 2 := by
   classical
   simp only [restackBucket, hu0, ↓reduceIte]; split_ifs <;> simp
@@ -168,7 +168,7 @@ lemma restackKey_lt_iff {n : ℕ} (hn2 : 2 ≤ n) (α : Fin (2 * n) → R)
     restackSecOf hn2 e (cyclicPred (by omega) e) =
       cyclicPred (by omega) (crimpKeepIdx hn2 e) := by
   dsimp only [restackSecOf]
-  by_cases he1 : e.1 = 1
+  by_cases he1 : e.val = 1
   · have he : e = ⟨1, by omega⟩ := Fin.ext he1
     have hpred1' : cyclicPred (by omega : 0 < 2 * (n - 1)) ⟨1, by omega⟩ = ⟨0, by omega⟩ := by
       ext; simp [cyclicPred_val, show 1 + 2 * (n - 1) - 1 = 2 * (n - 1) by omega]
@@ -183,13 +183,13 @@ lemma restackKey_lt_iff {n : ℕ} (hn2 : 2 ≤ n) (α : Fin (2 * n) → R)
   dsimp only [restackSecOf]; split_ifs with h; · omega
   · rfl
 
-lemma restackSecOf_of_ne_one {n : ℕ} (hn2 : 2 ≤ n) {e : Fin (2 * (n - 1))} (he1 : e.1 ≠ 1)
+lemma restackSecOf_of_ne_one {n : ℕ} (hn2 : 2 ≤ n) {e : Fin (2 * (n - 1))} (he1 : e.val ≠ 1)
     (x : Fin (2 * (n - 1))) :
     restackSecOf hn2 e x = crimpKeepIdx hn2 x := by
   simp [restackSecOf, he1]
 
 lemma restackSecOf_of_x_ne_zero {n : ℕ} (hn2 : 2 ≤ n) (e : Fin (2 * (n - 1)))
-    {x : Fin (2 * (n - 1))} (hx0 : x.1 ≠ 0) :
+    {x : Fin (2 * (n - 1))} (hx0 : x.val ≠ 0) :
     restackSecOf hn2 e x = crimpKeepIdx hn2 x := by
   simp [restackSecOf, hx0]
 
@@ -198,7 +198,7 @@ lemma restackSecOf_of_x_ne_zero {n : ℕ} (hn2 : 2 ≤ n) (e : Fin (2 * (n - 1))
   simp [restackSecOf]
 
 lemma restack_kept_ne_012 {n : ℕ} (hn2 : 2 ≤ n) (σ : Equiv.Perm (Fin (2 * n)))
-    {u : Fin (2 * (n - 1))} (hu0 : u.1 ≠ 0) :
+    {u : Fin (2 * (n - 1))} (hu0 : u.val ≠ 0) :
     σ (crimpKeepIdx hn2 u) ≠ σ ⟨0, by omega⟩ ∧
       σ (crimpKeepIdx hn2 u) ≠ σ ⟨1, by omega⟩ ∧
       σ (crimpKeepIdx hn2 u) ≠ σ ⟨2, by omega⟩ :=
@@ -220,7 +220,7 @@ lemma restack_e_of_u0 {n : ℕ} (hn2 : 2 ≤ n) (e : Fin (2 * (n - 1)))
 
 lemma restack_ne_zero_of_pair {n : ℕ} (hn2 : 2 ≤ n) {e z : Fin (2 * (n - 1))}
     (he0 : e ≠ ⟨0, by omega⟩) (he1 : e ≠ ⟨1, by omega⟩)
-    (hz : z = cyclicPred (by omega) e ∨ z = e) : z.1 ≠ 0 := fun h ↦ by
+    (hz : z = cyclicPred (by omega) e ∨ z = e) : z.val ≠ 0 := fun h ↦ by
   have hu : ⟨0, by omega⟩ = cyclicPred (by omega) e ∨ ⟨0, by omega⟩ = e := by
     rcases hz with rfl | rfl
     · exact Or.inl (Fin.ext h).symm
@@ -283,7 +283,7 @@ lemma restackBucket_eq_zero_elim {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) →
     {f : MVAssignment (Fin (2 * n))} {σ : Equiv.Perm (Fin (2 * n))}
     (hf1 : f ⟨1, by omega⟩ = .valley) (hf2 : f ⟨2, by omega⟩ = .mountain)
     (hσ : IsFlatVertexLayering (by omega) α f σ) {u : Fin (2 * (n - 1))}
-    (hu0 : u.1 ≠ 0) (hbu : restackBucket hn2 α σ u = 0) :
+    (hu0 : u.val ≠ 0) (hbu : restackBucket hn2 α σ u = 0) :
     let h2n : 0 < 2 * n := by omega
     let p := foldedCreasePos α
     let k := crimpKeepIdx hn2 u
@@ -322,7 +322,7 @@ lemma restackBucket_eq_zero_elim {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) →
 /-- Geometric case split for a nonzero kept sector assigned to bucket `2`. -/
 lemma restackBucket_eq_two_elim {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) → R}
     {σ : Equiv.Perm (Fin (2 * n))} {u : Fin (2 * (n - 1))}
-    (hu0 : u.1 ≠ 0) (hbu : restackBucket hn2 α σ u = 2) :
+    (hu0 : u.val ≠ 0) (hbu : restackBucket hn2 α σ u = 2) :
     let h2n : 0 < 2 * n := by omega
     let p := foldedCreasePos α
     let k := crimpKeepIdx hn2 u
@@ -383,7 +383,7 @@ the closed span `[min, max]` of sector `keep x`, strictly below `max` for even `
 above `min` for odd `keep e`. -/
 lemma restack_endpoint_props {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) → R}
     (hpos : IsPositiveAngleSeq α) (hK : SatisfiesKawasaki α)
-    (e x : Fin (2 * (n - 1))) (hxe : x = cyclicPred (by omega) e ∨ x = e) (hx0 : x.1 ≠ 0) :
+    (e x : Fin (2 * (n - 1))) (hxe : x = cyclicPred (by omega) e ∨ x = e) (hx0 : x.val ≠ 0) :
     let h2n : 0 < 2 * n := by omega
     let p := foldedCreasePos α
     let ke := crimpKeepIdx hn2 e
@@ -433,7 +433,7 @@ lemma restack_pair_two_zero {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) → R}
     (hσ : IsFlatVertexLayering (by omega) α f σ)
     {ex x ey y : Fin (2 * (n - 1))}
     (hx : x = cyclicPred (by omega) ex ∨ x = ex) (hy : y = cyclicPred (by omega) ey ∨ y = ey)
-    (hx0 : x.1 ≠ 0) (hy0 : y.1 ≠ 0)
+    (hx0 : x.val ≠ 0) (hy0 : y.val ≠ 0)
     (hevxy : Even ((crimpKeepIdx hn2 ex : ℕ) + (crimpKeepIdx hn2 ey : ℕ)))
     (hpxy : foldedCreasePos α (crimpKeepIdx hn2 ex) = foldedCreasePos α (crimpKeepIdx hn2 ey))
     (hbx : restackBucket hn2 α σ x = 2) (hby : restackBucket hn2 α σ y = 0)
@@ -508,7 +508,7 @@ lemma restack_G1L_lock {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) → R}
     ext; simp [i0, i1, Nat.mod_eq_of_lt (show 1 < 2 * n by omega)]
   have hsucc1 : cyclicSucc h2n i1 = i2 := by
     ext; simp [i1, i2, cyclicSucc_val, Nat.mod_eq_of_lt (show 2 < 2 * n by omega)]
-  have he1' : e.1 ≠ 1 := fun h ↦ he1 (Fin.ext h)
+  have he1' : e.val ≠ 1 := fun h ↦ he1 (Fin.ext h)
   have hx_mem : x = cyclicPred (by omega) e ∨ x = e := by
     rcases hxx' with ⟨h, _⟩ | ⟨h, _⟩; · exact Or.inl h
     · exact Or.inr h
@@ -619,7 +619,7 @@ lemma restack_G2R_lock {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) → R}
     ext; simp [i1, i2, cyclicSucc_val, Nat.mod_eq_of_lt (show 2 < 2 * n by omega)]
   have hsucc2 : cyclicSucc h2n i2 = i3 := by
     ext; simp [i2, i3, cyclicSucc_val, Nat.mod_eq_of_lt (show 3 < 2 * n by omega)]
-  have he1' : e.1 ≠ 1 := fun h ↦ he1 (Fin.ext h)
+  have he1' : e.val ≠ 1 := fun h ↦ he1 (Fin.ext h)
   have hy_mem : y = cyclicPred (by omega) e ∨ y = e := by
     rcases hyy' with ⟨h, _⟩ | ⟨h, _⟩; · exact Or.inl h
     · exact Or.inr h
@@ -751,7 +751,7 @@ lemma restackBucket_ulast_iff {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) → R}
   have hpred2 : cyclicPred h2n i2 = i1 := by
     ext; simp only [i2, i1, cyclicPred_val]
     rw [show 2 + 2 * n - 1 = 1 + 2 * n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-  have hul0 : ulast.1 ≠ 0 := by dsimp [ulast]; omega
+  have hul0 : ulast.val ≠ 0 := by dsimp [ulast]; omega
   have hkl : crimpKeepIdx hn2 ulast = ⟨2 * n - 1, by omega⟩ := by
     ext; simp [crimpKeepIdx_val, hul0, ulast]; omega
   have hsucc_kl : cyclicSucc h2n (crimpKeepIdx hn2 ulast) = i0 := by
@@ -805,7 +805,7 @@ lemma restackBucket_u1_iff {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) → R}
     ext; simp only [i3, i2, cyclicPred_val]
     rw [show 3 + 2 * n - 1 = 2 + 2 * n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
   have hkeep1 : crimpKeepIdx hn2 u1 = i3 := by ext; simp [u1, i3]
-  have hu1_ne0 : u1.1 ≠ 0 := by simp [u1]
+  have hu1_ne0 : u1.val ≠ 0 := by simp [u1]
   have hmax_ge : p i3 ≤ max (p (crimpKeepIdx hn2 u1)) (p (cyclicSucc h2n (crimpKeepIdx hn2 u1))) :=
     by rw [hkeep1]; exact le_max_left _ _
   change restackBucket hn2 α σ u1 = 2 ↔ σ i2 < σ i3
@@ -854,19 +854,19 @@ lemma restackKey_crease_lt_iff {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) → R
   have hb_last := restackBucket_ulast_iff hn2 hpos hmin hf1 hf2 hσ
   have hb_u1 := restackBucket_u1_iff hn2 hpos hmin hf1 hf2 hσ
   rw [restackKey_lt_iff]
-  by_cases he0 : e.1 = 0
+  by_cases he0 : e.val = 0
   · have he : e = u0 := Fin.ext he0
     have hpred_i0 : cyclicPred h2n ⟨0, h2n⟩ = crimpKeepIdx hn2 ulast := by
       ext; simp [crimpKeepIdx_val, ulast, show 2 * (n - 1) - 1 ≠ 0 by omega]; omega
     rw [he, hpred0', hkeep0, hpred_i0, hb_u0, ← hb_last]
-    rcases restackBucket_ne_one hn2 α σ (by dsimp [ulast]; omega : ulast.1 ≠ 0) with h0 | h2
+    rcases restackBucket_ne_one hn2 α σ (by dsimp [ulast]; omega : ulast.val ≠ 0) with h0 | h2
     · simp only [h0, show (0 : Fin 3) < 1 by decide, true_or, true_iff]; exact h0
     · simp only [h2, show ¬ (2 : Fin 3) < 1 by decide, show (2 : Fin 3) ≠ 1 by decide, false_and,
         or_self, false_iff]; change ¬ restackBucket hn2 α σ ulast = 0; simp [h2]
-  · by_cases he1 : e.1 = 1
+  · by_cases he1 : e.val = 1
     · have he : e = u1 := Fin.ext he1
       rw [he, hpred1', hkeep1, hpred3, hb_u0, ← hb_u1]
-      rcases restackBucket_ne_one hn2 α σ (by simp [u1] : u1.1 ≠ 0) with h0 | h2
+      rcases restackBucket_ne_one hn2 α σ (by simp [u1] : u1.val ≠ 0) with h0 | h2
       · simp only [h0, show ¬ (1 : Fin 3) < 0 by decide, show (1 : Fin 3) ≠ 0 by decide, false_and,
           or_self, false_iff]; change ¬ restackBucket hn2 α σ u1 = 2; simp [h0]
       · simp only [h2, show (1 : Fin 3) < 2 by decide, true_or, true_iff]; exact h2

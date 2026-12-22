@@ -12,7 +12,10 @@ public import TauCeti.Analysis.LocallyConvex.FinalTopology
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Analysis.LocallyConvex.ContinuousOfBounded
 import Mathlib.Analysis.LocallyConvex.WeakSpace
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.LocallyConvex.Bipolar
+import TauCeti.Analysis.LocallyConvex.IsWeak
+import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 
@@ -26,16 +29,14 @@ convex spaces.
 
 ## Main declarations
 
-- `LocallyConvexSpace.of_real`: transfer of local convexity from $\mathbb{R}$ to
-  $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$.
 - `IsBarrel`, `IsBarrel.setOfPred_gauge_le_one`, `IsBarrel.lowerSemicontinuous_gaugeSeminorm`,
   `Seminorm.isBarrel_closedBall`, `barrelledSpace_iff_forall_isBarrel_mem_nhds`: barrels, Minkowski
   gauge duality with lower semicontinuous seminorms, and Bourbaki's barrel criterion.
 - `barrelledSpace_iff_polar_of_pointwise_bddAbove`,
   `barrelledSpace_iff_polar_of_weakDual_isVonNBounded`,
   `barrelledSpace_iff_equicontinuous_of_pointwise_bddAbove`,
-  `TauCeti.FinalLocallyConvexTopology.barrelledSpace`, `BarrelledSpace.of_isOpenMap_surjective`:
-  weak-$*$ polar/equicontinuity characterizations and inductive/quotient permanence.
+  `BarrelledSpace.of_isOpenMap_surjective`:
+  weak-$*$ polar/equicontinuity characterizations and quotient permanence.
 - `Bornology.isVonNBounded_mackey_tfae`, `Bornology.isVonNBounded_iff_isVonNBounded_toWeakSpace`,
   `Bornology.isVonNBounded_iff_forall_strongDual_isBounded`: Mackey's dual boundedness theorem.
 - `Bornology.IsBornivorous`, `Seminorm.IsBornivorous`, `BornologicalSpace`,
@@ -46,6 +47,11 @@ convex spaces.
 - `separation_euclideanSpace_fin_two`, `not_barrelledSpace_weakSpace_lp_two`,
   `not_bornologicalSpace_weakSpace_lp_two`: nontrivial separation witnesses on $\mathbb{R}^2$ and
   $\sigma(\ell^2, (\ell^2)')$.
+
+## References
+
+* Thomas E. Gilsdorf, *Valdivia's lifting theorem for non-metrizable spaces. Preprint*,
+  arXiv:2205.15497 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,16 +60,6 @@ open Bornology Filter Function Set Topology
 open scoped ComplexOrder Pointwise
 
 universe u
-
-/-- A real locally convex space equipped with a compatible module structure over
-$\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$ is also locally convex over $\mathbb{K}$. -/
-theorem LocallyConvexSpace.of_real {𝕜 E : Type*} [RCLike 𝕜] [AddCommMonoid E]
-    [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [TopologicalSpace E]
-    [LocallyConvexSpace ℝ E] : LocallyConvexSpace 𝕜 E :=
-  (locallyConvexSpace_iff_exists_convex_subset 𝕜 E).mpr fun x U hU ↦
-    let ⟨S, hS, hSc, hSU⟩ :=
-      (locallyConvexSpace_iff_exists_convex_subset ℝ E).mp inferInstance x U hU
-    ⟨S, hS, convex_RCLike_iff_convex_real.mpr hSc, hSU⟩
 
 section InternalHelpers
 
@@ -132,7 +128,7 @@ private lemma rclike_polynormableSpace {𝕜 E : Type*} [RCLike 𝕜] [AddCommGr
     [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
     [ContinuousSMul 𝕜 E] [LocallyConvexSpace ℝ E] : PolynormableSpace 𝕜 E := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   infer_instance
 
 private lemma continuous_toSeminormCopy_of_isBornivorous {𝕜 E : Type*}
@@ -416,10 +412,7 @@ theorem StrongDual.isVonNBounded_toWeakDual_image_iff {𝕜 E : Type*} [RCLike �
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] {H : Set (StrongDual 𝕜 E)} :
     IsVonNBounded 𝕜 (StrongDual.toWeakDual '' H) ↔
       ∀ x : E, BddAbove ((fun φ : StrongDual 𝕜 E ↦ ‖φ x‖) '' H) := by
-  let q : E → Seminorm 𝕜 (WeakDual 𝕜 E) :=
-    LinearMap.toSeminormFamily (E := WeakDual 𝕜 E) (topDualPairing 𝕜 E)
-  have hw : WithSeminorms q := LinearMap.weakBilin_withSeminorms (topDualPairing 𝕜 E)
-  rw [hw.isVonNBounded_iff_seminorm_bddAbove]
+  rw [LinearMap.IsWeak.isVonNBounded_iff (WeakDual.pairing 𝕜 E)]
   exact forall_congr' fun x ↦ by rw [← image_comp]; rfl
 
 /-- A subset $H \subseteq E'$ of continuous linear functionals on a topological vector space $E$ is
@@ -447,7 +440,7 @@ theorem StrongDual.equicontinuous_iff_exists_mem_nhds_polar {𝕜 E : Type*} [RC
     filter_upwards [hV] with x hx φ
     rcases hx with ⟨_, ⟨u, hu, rfl⟩, rfl⟩
     rw [map_add, dist_eq_norm, sub_add_cancel_left, norm_neg, map_smul, norm_smul]
-    exact (mul_le_of_le_one_right hc0.le (hHU φ.2 u hu)).trans_lt hcε
+    exact (mul_le_of_le_one_right hc0.le (hHU φ.property u hu)).trans_lt hcε
 
 section LocallyConvexDual
 
@@ -468,7 +461,7 @@ theorem barrelledSpace_iff_polar_of_pointwise_bddAbove :
   constructor
   · intro hbar H hH
     have hT_barrel : IsBarrel 𝕜 ((topDualPairing 𝕜 E).polar H) := by
-      refine ⟨?_, ?_, (topDualPairing 𝕜 E).polar_AbsConvex H⟩
+      refine ⟨?_, ?_, (topDualPairing 𝕜 E).absConvex_polar H⟩
       · rw [LinearMap.polar_eq_iInter]
         exact isClosed_biInter fun φ _ ↦ isClosed_le φ.continuous.norm continuous_const
       · intro x
@@ -530,21 +523,6 @@ end DualEquicontinuity
 
 section PermanenceBarrelled
 
-/-- Every final locally convex inductive limit of barrelled real topological vector spaces is
-barrelled. -/
-theorem TauCeti.FinalLocallyConvexTopology.barrelledSpace {ι : Type*} {E : ι → Type*} {F : Type*}
-    [∀ i, AddCommGroup (E i)] [∀ i, Module ℝ (E i)] [∀ i, TopologicalSpace (E i)]
-    [∀ i, IsTopologicalAddGroup (E i)] [∀ i, BarrelledSpace ℝ (E i)]
-    [AddCommGroup F] [Module ℝ F] (f : ∀ i, E i →ₗ[ℝ] F) :
-    @BarrelledSpace ℝ F _ _ _ (TauCeti.finalLocallyConvexTopology f) := by
-  let _ : TopologicalSpace F := TauCeti.finalLocallyConvexTopology f
-  refine ⟨fun p hp ↦ continuous_norm.comp (f := toSeminormCopy p) ?_⟩
-  rw [TauCeti.FinalLocallyConvexTopology.continuous_iff_continuous_comp f (toSeminormCopy p)]
-  intro i
-  exact continuous_toSeminormCopy_comp
-    (Seminorm.continuous_of_lowerSemicontinuous (p.comp (f i))
-      (hp.comp (TauCeti.FinalLocallyConvexTopology.continuous f i)))
-
 /-- If $E$ is barrelled over $\mathbb{K}$ and $q \colon E \to F$ is a continuous, open, surjective
 $\mathbb{K}$-linear map, then $F$ is barrelled over $\mathbb{K}$. -/
 theorem BarrelledSpace.of_isOpenMap_surjective {𝕜 E F : Type*} [SeminormedRing 𝕜]
@@ -589,11 +567,8 @@ $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, a subset $S \subseteq E$ is von Neu
 original topology if and only if its image in $(E, \sigma(E, E'))$ is von Neumann bounded. -/
 theorem Bornology.isVonNBounded_iff_isVonNBounded_toWeakSpace {S : Set E} :
     IsVonNBounded 𝕜 S ↔ IsVonNBounded 𝕜 (toWeakSpace 𝕜 E '' S) := by
-  let q : StrongDual 𝕜 E → Seminorm 𝕜 (WeakSpace 𝕜 E) :=
-    LinearMap.toSeminormFamily (E := WeakSpace 𝕜 E) (topDualPairing 𝕜 E).flip
-  have hw : WithSeminorms q := LinearMap.weakBilin_withSeminorms (topDualPairing 𝕜 E).flip
   rw [Bornology.isVonNBounded_iff_forall_strongDual_isBounded,
-    hw.isVonNBounded_iff_seminorm_bddAbove]
+    LinearMap.IsWeak.isVonNBounded_iff (WeakSpace.pairing 𝕜 E)]
   refine forall_congr' fun φ ↦ ?_
   rw [isBounded_iff_forall_norm_le, bddAbove_def]
   simp only [forall_mem_image]
@@ -871,7 +846,7 @@ theorem nontrivial_t2_locallyConvexSpace_weakSpace_lp_two :
   let e0 : lp (fun _ : ℕ ↦ ℝ) 2 := lp.single (E := fun _ : ℕ ↦ ℝ) 2 0 1
   refine ⟨toWeakSpace ℝ _ 0, toWeakSpace ℝ _ e0, fun h ↦ ?_⟩
   have h0 : e0 0 = (0 : lp (fun _ : ℕ ↦ ℝ) 2) 0 :=
-    congr_fun (congr_arg Subtype.val ((toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).injective h.symm)) 0
+    DFunLike.congr_fun ((toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).injective h.symm) 0
   simp [e0] at h0
 
 private lemma weakSpace_lp_two_closedBall_not_mem_nhds :
@@ -882,13 +857,13 @@ private lemma weakSpace_lp_two_closedBall_not_mem_nhds :
   let q : StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) 2) →
       Seminorm ℝ (WeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2)) :=
     LinearMap.toSeminormFamily (E := WeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2))
-      (topDualPairing ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).flip
+      (WeakSpace.pairing ℝ (lp (fun _ : ℕ ↦ ℝ) 2))
   have hw : WithSeminorms q :=
-    LinearMap.weakBilin_withSeminorms (topDualPairing ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).flip
+    LinearMap.IsWeak.withSeminorms (WeakSpace.pairing ℝ (lp (fun _ : ℕ ↦ ℝ) 2))
   rw [hw.mem_nhds_iff] at hmem
   obtain ⟨s, r, hr, hsub⟩ := hmem
   let f : lp (fun _ : ℕ ↦ ℝ) 2 →ₗ[ℝ] (s → ℝ) :=
-    { toFun x φ := φ.1 x, map_add' _ _ := by ext; simp, map_smul' _ _ := by ext; simp }
+    { toFun x φ := φ.val x, map_add' _ _ := by ext; simp, map_smul' _ _ := by ext; simp }
   have hker : LinearMap.ker f ≠ ⊥ := fun hbot ↦ by
     have hli := (lp.linearIndependent_single_one (ι := ℕ) (𝕜 := ℝ) (p := 2)).comp
       (Fin.val : Fin (s.card + 1) → ℕ) Fin.val_injective

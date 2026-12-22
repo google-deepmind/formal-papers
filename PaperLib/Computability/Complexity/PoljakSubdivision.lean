@@ -5,13 +5,19 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import CslibFrontier.Computability.Complexity.Problems.VertexCover
 public import Mathlib.Combinatorics.SimpleGraph.Clique
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+public import PaperLib.Computability.Complexity.PolynomialTime.BinaryNat
 
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Plain
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Basic.Finite.Sum
 import Mathlib.Tactic.Linarith
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryArithmetic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNatList
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 
 /-!
 # Poljak `2`-Subdivision and Linear-Edge Padding for Triangle-Free Vertex Cover
@@ -62,7 +68,80 @@ namespace PaperLib
 
 namespace Complexity
 
-open Cslib.Complexity Turing.MultiTapeTM ComputableInPolyTime
+open _root_.Computability _root_.PaperLib.Computability
+
+/-! ### Finite encoded graphs and vertex cover number -/
+
+/-- A finite encoded graph specified by a vertex list and an undirected edge list over `ℕ`. -/
+@[ext]
+structure Graph where
+  /-- Declared vertex list. -/
+  vertices : List ℕ
+  /-- Undirected edge list as vertex pairs. -/
+  edges : List (ℕ × ℕ)
+  deriving DecidableEq, Repr
+
+/-- Underlying simple graph on `ℕ` induced by the edge list of `G` (dropping self-loops). -/
+@[expose] def Graph.toSimpleGraph (G : Graph) : SimpleGraph ℕ where
+  Adj u v := u ≠ v ∧ ((u, v) ∈ G.edges ∨ (v, u) ∈ G.edges)
+  symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
+  loopless := ⟨fun _ h => h.1 rfl⟩
+
+/-- Adjacency characterization for `Graph.toSimpleGraph`. -/
+theorem Graph.toSimpleGraph_adj (G : Graph) (u v : ℕ) :
+    G.toSimpleGraph.Adj u v ↔ u ≠ v ∧ ((u, v) ∈ G.edges ∨ (v, u) ∈ G.edges) :=
+  Iff.rfl
+
+/-- Decidable adjacency on `G.toSimpleGraph`. -/
+instance Graph.decidableRel_toSimpleGraph (G : Graph) : DecidableRel G.toSimpleGraph.Adj :=
+  fun u v => inferInstanceAs (Decidable (u ≠ v ∧ ((u, v) ∈ G.edges ∨ (v, u) ∈ G.edges)))
+
+/-- Simple graph induced by `G` on its declared vertex set `{v // v ∈ G.vertices}`. -/
+@[expose] def Graph.induced (G : Graph) : SimpleGraph {v // v ∈ G.vertices} :=
+  G.toSimpleGraph.induce {v | v ∈ G.vertices}
+
+/-- Adjacency characterization for `Graph.induced`. -/
+theorem Graph.induced_adj (G : Graph) (u v : {v // v ∈ G.vertices}) :
+    G.induced.Adj u v ↔ G.toSimpleGraph.Adj u.val v.val :=
+  Iff.rfl
+
+/-- Decidable adjacency on `G.induced`. -/
+instance Graph.decidableRel_induced (G : Graph) : DecidableRel G.induced.Adj :=
+  fun u v => G.decidableRel_toSimpleGraph u.val v.val
+
+private lemma Graph.exists_vertexCover (G : Graph) :
+    ∃ k : ℕ, ∃ C : Finset ℕ,
+      (∀ v ∈ C, v ∈ G.vertices) ∧
+      (∀ u ∈ G.vertices, ∀ v ∈ G.vertices, G.toSimpleGraph.Adj u v → u ∈ C ∨ v ∈ C) ∧
+      C.card = k :=
+  ⟨G.vertices.toFinset.card, G.vertices.toFinset,
+    fun _ hv => List.mem_toFinset.1 hv,
+    fun _ hu _ _ _ => Or.inl (List.mem_toFinset.2 hu), rfl⟩
+
+/-- Minimum size of a vertex cover of `G` contained in `G.vertices`. -/
+noncomputable def Graph.vertexCoverNum (G : Graph) : ℕ := by
+  classical exact Nat.find (Graph.exists_vertexCover G)
+
+private lemma Graph.vertexCoverNum_le {G : Graph} {C : Finset ℕ}
+    (hsub : ∀ v ∈ C, v ∈ G.vertices)
+    (hcov : ∀ u ∈ G.vertices, ∀ v ∈ G.vertices, G.toSimpleGraph.Adj u v → u ∈ C ∨ v ∈ C) :
+    G.vertexCoverNum ≤ C.card := by
+  classical exact Nat.find_min' (Graph.exists_vertexCover G) ⟨C, hsub, hcov, rfl⟩
+
+private lemma Graph.exists_vertexCover_eq_vertexCoverNum (G : Graph) :
+    ∃ C : Finset ℕ,
+      (∀ v ∈ C, v ∈ G.vertices) ∧
+      (∀ u ∈ G.vertices, ∀ v ∈ G.vertices, G.toSimpleGraph.Adj u v → u ∈ C ∨ v ∈ C) ∧
+      C.card = G.vertexCoverNum := by
+  classical exact Nat.find_spec (Graph.exists_vertexCover G)
+
+/-- Binary encoding of an edge list `List (ℕ × ℕ)` as the flattened binary list of endpoints. -/
+@[expose] def encodeEdgeList (es : List (ℕ × ℕ)) : List Bool :=
+  encodeBinaryNatList (es.flatMap fun p => [p.1, p.2])
+
+/-- Binary encoding of `Graph` pairing the binary vertex list with `encodeEdgeList`. -/
+@[expose] def encodeGraph (G : Graph) : List (Bool ⊕ Bool) :=
+  encodeProdList encodeBinaryNatList encodeEdgeList (G.vertices, G.edges)
 
 private def subEdges (N₀ : ℕ) (U₀ : List (ℕ × ℕ)) : List (ℕ × ℕ) :=
   U₀.zipIdx.flatMap fun p =>
@@ -78,7 +157,7 @@ private def p3Edges (baseP3 b : ℕ) : List (ℕ × ℕ) :=
 /-- Poljak `2`-subdivision of an ordered edge list `U₀` on `[0, N₀)`, padded with `|U₀|` copies of
 `K₂` and `2 * (E_max - |U₀|)` copies of `P₃` to produce a triangle-free graph with `4 * E_max`
 edges. -/
-def poljakPaddedGraph (N₀ E_max : ℕ) (U₀ : List (ℕ × ℕ)) : Cslib.Complexity.Graph :=
+def poljakPaddedGraph (N₀ E_max : ℕ) (U₀ : List (ℕ × ℕ)) : Graph :=
   let e₀ := U₀.length
   let a := e₀
   let b := 2 * (E_max - e₀)
@@ -88,91 +167,156 @@ def poljakPaddedGraph (N₀ E_max : ℕ) (U₀ : List (ℕ × ℕ)) : Cslib.Comp
   ⟨(List.range V_tot).map fun v => v,
     (subEdges N₀ U₀ ++ k2Edges baseK2 a) ++ p3Edges baseP3 b⟩
 
+private lemma flatMap_edgePair_subEdges (N₀ : ℕ) (U₀ : List (ℕ × ℕ)) :
+    (subEdges N₀ U₀).flatMap (fun p => [p.1, p.2]) =
+      (List.range U₀.length).flatMap fun k =>
+        let flat := U₀.flatMap fun p => [p.1, p.2]
+        [flat.getD (2 * k) 0, N₀ + 2 * k, flat.getD (2 * k + 1) 0,
+          N₀ + 2 * k + 1, N₀ + 2 * k, N₀ + 2 * k + 1] := by
+  have hget : ∀ (L : List (ℕ × ℕ)) (k : ℕ) (hk : k < L.length),
+      (L.flatMap fun p => [p.1, p.2]).getD (2 * k) 0 = L[k].1 ∧
+      (L.flatMap fun p => [p.1, p.2]).getD (2 * k + 1) 0 = L[k].2 := by
+    intro L
+    induction L with
+    | nil => intro k hk; cases hk
+    | cons p ps ih =>
+      intro k hk
+      cases k with
+      | zero => simp
+      | succ k =>
+        have hk' : k < ps.length := by simpa using hk
+        have h := ih k hk'
+        simpa [List.flatMap_cons, List.getD_cons_succ, show 2 * (k + 1) = (2 * k) + 2 by omega,
+          show 2 * (k + 1) + 1 = (2 * k + 1) + 2 by omega] using h
+  have hzip : U₀.zipIdx = (List.range U₀.length).map fun k => (U₀.getD k (0, 0), k) := by
+    refine List.ext_getElem (by simp) fun i hi _ => ?_
+    have hi' : i < U₀.length := by simpa using hi
+    simp [List.getElem_zipIdx, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi']
+  rw [subEdges, hzip, List.flatMap_map, List.flatMap_assoc]
+  refine List.flatMap_congr fun k hk => ?_
+  have hk' : k < U₀.length := List.mem_range.1 hk
+  have hg := hget U₀ k hk'
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk', Option.getD_some,
+    List.flatMap_cons, List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append]
+  rw [← List.getD_eq_getElem?_getD, ← List.getD_eq_getElem?_getD, hg.1, hg.2]
+
 /-- Polynomial-time computability of `poljakPaddedGraph` under unary size bounds `fN, fE` and
 binary-encoded edge list `fU`. -/
-theorem isPolyTime_poljakPaddedGraph {α : Type} {encIn : α ↪ List Bool}
+theorem isPolyTime_poljakPaddedGraph {α αΓ : Type} [Finite αΓ] {encIn : α → List αΓ}
     {fN fE : α → ℕ} {fU : α → List (ℕ × ℕ)}
-    (hfN : ComputableInPolyTime fN encIn encUnary)
-    (hfE : ComputableInPolyTime fE encIn encUnary)
-    (hfU : ComputableInPolyTime fU encIn (encList (encPair encNat encNat))) :
-    ComputableInPolyTime (fun x => poljakPaddedGraph (fN x) (fE x) (fU x)) encIn encGraph := by
-  have he₀ : ComputableInPolyTime (fun x => (fU x).length) encIn encUnary :=
-    (length_list (encPair encNat encNat)).comp hfU
-  have hb : ComputableInPolyTime (fun x => 2 * (fE x - (fU x).length)) encIn encUnary := by
-    fun_prop
-  have hbaseK2 : ComputableInPolyTime (fun x => fN x + 2 * (fU x).length) encIn encUnary := by
-    fun_prop
-  have hbaseP3 : ComputableInPolyTime
-      (fun x => (fN x + 2 * (fU x).length) + 2 * (fU x).length) encIn encUnary := by
-    fun_prop
-  have hVtot : ComputableInPolyTime
+    (hfN : ComputableInPolyTime encIn unaryUnit fN)
+    (hfE : ComputableInPolyTime encIn unaryUnit fE)
+    (hfU : ComputableInPolyTime encIn encodeEdgeList fU) :
+    ComputableInPolyTime encIn encodeGraph
+      (fun x => poljakPaddedGraph (fN x) (fE x) (fU x)) := by
+  have hfU_flat : ComputableInPolyTime encIn encodeBinaryNatList
+      (fun x => (fU x).flatMap fun p => [p.1, p.2]) :=
+    computableInPolyTime_of_raw (hfU.comp (computableInPolyTime_encode_raw encodeEdgeList))
+      fun _ => rfl
+  have he₀ : ComputableInPolyTime encIn unaryUnit (fun x => (fU x).length) :=
+    (polyTime_div (hfU_flat.comp computableInPolyTime_length_binNatList)
+      (computableInPolyTime_const encIn unaryUnit 2)).of_eq fun x => by
+      simp [List.length_flatMap]
+  have hc2 : ComputableInPolyTime encIn unaryUnit (fun _ => 2) :=
+    computableInPolyTime_const encIn unaryUnit 2
+  have hc3 : ComputableInPolyTime encIn unaryUnit (fun _ => 3) :=
+    computableInPolyTime_const encIn unaryUnit 3
+  have hb : ComputableInPolyTime encIn unaryUnit (fun x => 2 * (fE x - (fU x).length)) :=
+    polyTime_mul hc2 (polyTime_sub hfE he₀)
+  have hbaseK2 : ComputableInPolyTime encIn unaryUnit (fun x => fN x + 2 * (fU x).length) :=
+    polyTime_add hfN (polyTime_mul hc2 he₀)
+  have hbaseP3 : ComputableInPolyTime encIn unaryUnit
+      (fun x => (fN x + 2 * (fU x).length) + 2 * (fU x).length) :=
+    polyTime_add hbaseK2 (polyTime_mul hc2 he₀)
+  have hVtot : ComputableInPolyTime encIn unaryUnit
       (fun x => ((fN x + 2 * (fU x).length) + 2 * (fU x).length) +
-        3 * (2 * (fE x - (fU x).length))) encIn encUnary := by
-    fun_prop
-  have hverts : ComputableInPolyTime
-      (fun x => (poljakPaddedGraph (fN x) (fE x) (fU x)).vertices) encIn (encList encNat) := by
-    change ComputableInPolyTime (fun x => (List.range _).map fun v => v) encIn (encList encNat)
-    refine mapWithInput (range.comp hVtot) ?_
-    exact unary_to_binary.comp (snd encIn encUnary)
-  have hsub : ComputableInPolyTime (fun x => subEdges (fN x) (fU x))
-      encIn (encList (encPair encNat encNat)) := by
-    unfold subEdges
-    refine flatMapWithInput ((zipIdx (encPair encNat encNat)).comp hfU) ?_
-    let encQ := encPair encIn (encPair (encPair encNat encNat) encUnary)
-    have hN : ComputableInPolyTime (fun q : α × ((ℕ × ℕ) × ℕ) => fN q.1) encQ encUnary :=
-      hfN.comp (fst _ _)
-    have hu : ComputableInPolyTime (fun q : α × ((ℕ × ℕ) × ℕ) => q.2.1.1) encQ encNat :=
-      (snd _ _).fst'.fst'
-    have hv : ComputableInPolyTime (fun q : α × ((ℕ × ℕ) × ℕ) => q.2.1.2) encQ encNat :=
-      (snd _ _).fst'.snd'
-    have hk : ComputableInPolyTime (fun q : α × ((ℕ × ℕ) × ℕ) => q.2.2) encQ encUnary :=
-      (snd _ _).snd'
-    have hsL : ComputableInPolyTime (fun q : α × ((ℕ × ℕ) × ℕ) => fN q.1 + 2 * q.2.2)
-        encQ encNat := unary_to_binary.comp (by fun_prop)
-    have hsR : ComputableInPolyTime (fun q : α × ((ℕ × ℕ) × ℕ) => fN q.1 + 2 * q.2.2 + 1)
-        encQ encNat := unary_to_binary.comp (by fun_prop)
-    exact (hu.prod hsL).cons' ((hv.prod hsR).cons' ((hsL.prod hsR).cons' (const [])))
-  have hk2 : ComputableInPolyTime
-      (fun x => k2Edges (fN x + 2 * (fU x).length) (fU x).length)
-      encIn (encList (encPair encNat encNat)) := by
-    unfold k2Edges
-    refine mapWithInput (range.comp he₀) ?_
-    let encQ := encPair encIn encUnary
-    have hbK : ComputableInPolyTime (fun q : α × ℕ => fN q.1 + 2 * (fU q.1).length)
-        encQ encUnary := hbaseK2.comp (fst _ _)
-    have hi : ComputableInPolyTime (fun q : α × ℕ => q.2) encQ encUnary := snd _ _
-    have hL : ComputableInPolyTime (fun q : α × ℕ => (fN q.1 + 2 * (fU q.1).length) + 2 * q.2)
-        encQ encNat := unary_to_binary.comp (by fun_prop)
-    have hR : ComputableInPolyTime (fun q : α × ℕ => (fN q.1 + 2 * (fU q.1).length) + 2 * q.2 + 1)
-        encQ encNat := unary_to_binary.comp (by fun_prop)
-    exact hL.prod hR
-  have hp3 : ComputableInPolyTime
-      (fun x => p3Edges ((fN x + 2 * (fU x).length) + 2 * (fU x).length)
-        (2 * (fE x - (fU x).length)))
-      encIn (encList (encPair encNat encNat)) := by
-    unfold p3Edges
-    refine flatMapWithInput (range.comp hb) ?_
-    let encQ := encPair encIn encUnary
-    have hbP : ComputableInPolyTime
-        (fun q : α × ℕ => (fN q.1 + 2 * (fU q.1).length) + 2 * (fU q.1).length)
-        encQ encUnary := hbaseP3.comp (fst _ _)
-    have hj : ComputableInPolyTime (fun q : α × ℕ => q.2) encQ encUnary := snd _ _
-    have h0 : ComputableInPolyTime
-        (fun q : α × ℕ => ((fN q.1 + 2 * (fU q.1).length) + 2 * (fU q.1).length) + 3 * q.2)
-        encQ encNat := unary_to_binary.comp (by fun_prop)
-    have h1 : ComputableInPolyTime
-        (fun q : α × ℕ => ((fN q.1 + 2 * (fU q.1).length) + 2 * (fU q.1).length) + 3 * q.2 + 1)
-        encQ encNat := unary_to_binary.comp (by fun_prop)
-    have h2 : ComputableInPolyTime
-        (fun q : α × ℕ => ((fN q.1 + 2 * (fU q.1).length) + 2 * (fU q.1).length) + 3 * q.2 + 2)
-        encQ encNat := unary_to_binary.comp (by fun_prop)
-    exact (h0.prod h1).cons' ((h1.prod h2).cons' (const []))
-  have hedges : ComputableInPolyTime
-      (fun x => (poljakPaddedGraph (fN x) (fE x) (fU x)).edges)
-      encIn (encList (encPair encNat encNat)) :=
-    (listAppend (encPair encNat encNat)).comp
-      (((listAppend (encPair encNat encNat)).comp (hsub.prod hk2)).prod hp3)
-  convert encGraph_mk_polyTime hverts hedges using 1
+        3 * (2 * (fE x - (fU x).length))) :=
+    polyTime_add hbaseP3 (polyTime_mul hc3 hb)
+  let encQ := encodeProdList encIn unaryUnit
+  have hfst : ComputableInPolyTime encQ encIn Prod.fst := computableInPolyTime_fst encIn unaryUnit
+  have hsnd : ComputableInPolyTime encQ unaryUnit Prod.snd :=
+    computableInPolyTime_snd encIn unaryUnit
+  have hcons := fun {g : α × ℕ → ℕ} {gs : α × ℕ → List ℕ}
+      (hg : ComputableInPolyTime encQ encodeBinaryNat g)
+      (hgs : ComputableInPolyTime encQ encodeBinaryNatList gs) =>
+    (hg.prodMk hgs).comp computableInPolyTime_cons_binNatList
+  have hnil : ComputableInPolyTime encQ encodeBinaryNatList (fun _ => []) :=
+    computableInPolyTime_const encQ encodeBinaryNatList []
+  have hverts : ComputableInPolyTime encIn encodeBinaryNatList
+      (fun x => (poljakPaddedGraph (fN x) (fE x) (fU x)).vertices) :=
+    (computableInPolyTime_build_binNatList hVtot
+      (hsnd.comp computableInPolyTime_unary_to_bin)).of_eq fun _ => rfl
+  have hsub : ComputableInPolyTime encIn encodeBinaryNatList
+      (fun x => (subEdges (fN x) (fU x)).flatMap fun p => [p.1, p.2]) := by
+    have hqN : ComputableInPolyTime encQ unaryUnit (fun q => fN q.1) := hfst.comp hfN
+    have hqF : ComputableInPolyTime encQ encodeBinaryNatList
+        (fun q => (fU q.1).flatMap fun p => [p.1, p.2]) := hfst.comp hfU_flat
+    have h2k : ComputableInPolyTime encQ unaryUnit (fun q => 2 * q.2) :=
+      polyTime_mul (computableInPolyTime_const encQ unaryUnit 2) hsnd
+    have h2k1 : ComputableInPolyTime encQ unaryUnit (fun q => 2 * q.2 + 1) :=
+      polyTime_add h2k (computableInPolyTime_const encQ unaryUnit 1)
+    have hu : ComputableInPolyTime encQ encodeBinaryNat
+        (fun q => ((fU q.1).flatMap fun p => [p.1, p.2]).getD (2 * q.2) 0) :=
+      (hqF.prodMk h2k).comp computableInPolyTime_getD_binNatList
+    have hv : ComputableInPolyTime encQ encodeBinaryNat
+        (fun q => ((fU q.1).flatMap fun p => [p.1, p.2]).getD (2 * q.2 + 1) 0) :=
+      (hqF.prodMk h2k1).comp computableInPolyTime_getD_binNatList
+    have hsL : ComputableInPolyTime encQ encodeBinaryNat (fun q => fN q.1 + 2 * q.2) :=
+      (polyTime_add hqN h2k).comp computableInPolyTime_unary_to_bin
+    have hsR : ComputableInPolyTime encQ encodeBinaryNat (fun q => fN q.1 + 2 * q.2 + 1) :=
+      (polyTime_add (polyTime_add hqN h2k)
+        (computableInPolyTime_const encQ unaryUnit 1)).comp computableInPolyTime_unary_to_bin
+    exact (computableInPolyTime_build_flatMap_binNatList he₀
+      (hcons hu (hcons hsL (hcons hv (hcons hsR (hcons hsL (hcons hsR hnil))))))).of_eq
+      fun x => (flatMap_edgePair_subEdges (fN x) (fU x)).symm
+  have hk2 : ComputableInPolyTime encIn encodeBinaryNatList
+      (fun x => (k2Edges (fN x +
+        2 * (fU x).length) (fU x).length).flatMap fun p => [p.1, p.2]) := by
+    have hqB : ComputableInPolyTime encQ unaryUnit (fun q => fN q.1 + 2 * (fU q.1).length) :=
+      hfst.comp hbaseK2
+    have h2i : ComputableInPolyTime encQ unaryUnit (fun q => 2 * q.2) :=
+      polyTime_mul (computableInPolyTime_const encQ unaryUnit 2) hsnd
+    have hL : ComputableInPolyTime encQ encodeBinaryNat
+        (fun q => (fN q.1 + 2 * (fU q.1).length) + 2 * q.2) :=
+      (polyTime_add hqB h2i).comp computableInPolyTime_unary_to_bin
+    have hR : ComputableInPolyTime encQ encodeBinaryNat
+        (fun q => (fN q.1 + 2 * (fU q.1).length) + 2 * q.2 + 1) :=
+      (polyTime_add (polyTime_add hqB h2i)
+        (computableInPolyTime_const encQ unaryUnit 1)).comp computableInPolyTime_unary_to_bin
+    exact (computableInPolyTime_build_flatMap_binNatList he₀
+      (hcons hL (hcons hR hnil))).of_eq fun x => by
+      simp [k2Edges, List.flatMap_map]
+  have hp3 : ComputableInPolyTime encIn encodeBinaryNatList
+      (fun x => (p3Edges ((fN x + 2 * (fU x).length) + 2 * (fU x).length)
+        (2 * (fE x - (fU x).length))).flatMap fun p => [p.1, p.2]) := by
+    have hqP : ComputableInPolyTime encQ unaryUnit
+        (fun q => (fN q.1 + 2 * (fU q.1).length) + 2 * (fU q.1).length) := hfst.comp hbaseP3
+    have h3j : ComputableInPolyTime encQ unaryUnit (fun q => 3 * q.2) :=
+      polyTime_mul (computableInPolyTime_const encQ unaryUnit 3) hsnd
+    have h0 : ComputableInPolyTime encQ encodeBinaryNat
+        (fun q => ((fN q.1 + 2 * (fU q.1).length) + 2 * (fU q.1).length) + 3 * q.2) :=
+      (polyTime_add hqP h3j).comp computableInPolyTime_unary_to_bin
+    have h1 : ComputableInPolyTime encQ encodeBinaryNat
+        (fun q => ((fN q.1 + 2 * (fU q.1).length) + 2 * (fU q.1).length) + 3 * q.2 + 1) :=
+      (polyTime_add (polyTime_add hqP h3j)
+        (computableInPolyTime_const encQ unaryUnit 1)).comp computableInPolyTime_unary_to_bin
+    have h2 : ComputableInPolyTime encQ encodeBinaryNat
+        (fun q => ((fN q.1 + 2 * (fU q.1).length) + 2 * (fU q.1).length) + 3 * q.2 + 2) :=
+      (polyTime_add (polyTime_add hqP h3j)
+        (computableInPolyTime_const encQ unaryUnit 2)).comp computableInPolyTime_unary_to_bin
+    exact (computableInPolyTime_build_flatMap_binNatList hb
+      (hcons h0 (hcons h1 (hcons h1 (hcons h2 hnil))))).of_eq fun x => by
+      simp [p3Edges, List.flatMap_assoc]
+  have hedges : ComputableInPolyTime encIn encodeEdgeList
+      (fun x => (poljakPaddedGraph (fN x) (fE x) (fU x)).edges) :=
+    computableInPolyTime_of_raw
+      ((((((hsub.prodMk hk2).comp computableInPolyTime_append_binNatList).prodMk hp3).comp
+        computableInPolyTime_append_binNatList).comp computableInPolyTime_encodeBinaryNatList_raw))
+      fun x => by simp [poljakPaddedGraph, encodeEdgeList, List.flatMap_append]
+  exact computableInPolyTime_of_raw
+    ((hverts.prodMk hedges).comp
+      (computableInPolyTime_encode_raw (encodeProdList encodeBinaryNatList encodeEdgeList)))
+    fun _ => rfl
 
 private lemma mem_subEdges_iff {N₀ : ℕ} {U₀ : List (ℕ × ℕ)} {q : ℕ × ℕ} :
     q ∈ subEdges N₀ U₀ ↔
@@ -254,7 +398,7 @@ private lemma nodup_p3Edges (baseP3 b : ℕ) : (p3Edges baseP3 b).Nodup := by
   rcases hqi with rfl | rfl <;> rcases hqj with h | h <;>
     simp only [Prod.mk.injEq] at h <;> omega
 
-private lemma card_edgeFinset_of_ordered_nodup {G : Cslib.Complexity.Graph} {N : ℕ}
+private lemma card_edgeFinset_of_ordered_nodup {G : Graph} {N : ℕ}
     (hV : G.vertices = List.range N)
     (hE : ∀ p ∈ G.edges, p.1 < p.2 ∧ p.2 < N)
     (hnd : G.edges.Nodup) :
@@ -284,8 +428,8 @@ private lemma card_edgeFinset_of_ordered_nodup {G : Cslib.Complexity.Graph} {N :
     rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet, Graph.induced_adj,
       Graph.toSimpleGraph_adj] at he'
     rcases he'.2 with h | h
-    · exact ⟨(u.1, w.1), List.mem_toFinset.2 h, rfl⟩
-    · exact ⟨(w.1, u.1), List.mem_toFinset.2 h, Sym2.eq_swap⟩
+    · exact ⟨(u.val, w.val), List.mem_toFinset.2 h, rfl⟩
+    · exact ⟨(w.val, u.val), List.mem_toFinset.2 h, Sym2.eq_swap⟩
 
 private lemma vertices_poljakPaddedGraph (N₀ E_max : ℕ) (U₀ : List (ℕ × ℕ)) :
     (poljakPaddedGraph N₀ E_max U₀).vertices =
@@ -373,11 +517,11 @@ theorem cliqueFree_poljakPaddedGraph {N₀ E_max : ℕ} {U₀ : List (ℕ × ℕ
   rw [SimpleGraph.isNClique_iff] at ht
   obtain ⟨hclq, hcard⟩ := ht
   obtain ⟨u, v, w, huv, huw, hvw, rfl⟩ := Finset.card_eq_three.1 hcard
-  have hadj_uv : (poljakPaddedGraph N₀ E_max U₀).toSimpleGraph.Adj u.1 v.1 :=
+  have hadj_uv : (poljakPaddedGraph N₀ E_max U₀).toSimpleGraph.Adj u.val v.val :=
     hclq (by simp) (by simp) huv
-  have hadj_uw : (poljakPaddedGraph N₀ E_max U₀).toSimpleGraph.Adj u.1 w.1 :=
+  have hadj_uw : (poljakPaddedGraph N₀ E_max U₀).toSimpleGraph.Adj u.val w.val :=
     hclq (by simp) (by simp) huw
-  have hadj_vw : (poljakPaddedGraph N₀ E_max U₀).toSimpleGraph.Adj v.1 w.1 :=
+  have hadj_vw : (poljakPaddedGraph N₀ E_max U₀).toSimpleGraph.Adj v.val w.val :=
     hclq (by simp) (by simp) hvw
   set e₀ := U₀.length
   set baseK2 := N₀ + 2 * e₀
@@ -398,9 +542,9 @@ theorem cliqueFree_poljakPaddedGraph {N₀ E_max : ℕ} {U₀ : List (ℕ × ℕ
       exact Or.inr (Or.inl (by omega))
     · obtain ⟨j, hj, hq | hq⟩ := mem_p3Edges_iff.1 hp <;>
         simp only [Prod.mk.injEq] at hq <;> refine Or.inr (Or.inr ?_) <;> omega
-  rcases hblock u.1 v.1 hadj_uv with huv1 | huv2 | huv3
-  · rcases hblock u.1 w.1 hadj_uw with huw1 | huw2 | huw3
-    · rcases hblock v.1 w.1 hadj_vw with hvw1 | hvw2 | hvw3
+  rcases hblock u.val v.val hadj_uv with huv1 | huv2 | huv3
+  · rcases hblock u.val w.val hadj_uw with huw1 | huw2 | huw3
+    · rcases hblock v.val w.val hadj_vw with hvw1 | hvw2 | hvw3
       · have hsub_pair (a b : ℕ) (ha : a < baseK2) (hb : b < baseK2)
             (h : (poljakPaddedGraph N₀ E_max U₀).toSimpleGraph.Adj a b) :
             (min a b, max a b) ∈ subEdges N₀ U₀ := by
@@ -410,9 +554,12 @@ theorem cliqueFree_poljakPaddedGraph {N₀ E_max : ℕ} {U₀ : List (ℕ × ℕ
             simp only [Prod.mk.injEq] at hq; omega
           · obtain ⟨j, hj, hq | hq⟩ := mem_p3Edges_iff.1 hp <;>
               simp only [Prod.mk.injEq] at hq <;> omega
-        obtain ⟨k1, hk1, hq1⟩ := mem_subEdges_iff.1 (hsub_pair u.1 v.1 huv1.1 huv1.2.1 hadj_uv)
-        obtain ⟨k2, hk2, hq2⟩ := mem_subEdges_iff.1 (hsub_pair u.1 w.1 huw1.1 huw1.2.1 hadj_uw)
-        obtain ⟨k3, hk3, hq3⟩ := mem_subEdges_iff.1 (hsub_pair v.1 w.1 hvw1.1 hvw1.2.1 hadj_vw)
+        obtain ⟨k1, hk1, hq1⟩ :=
+          mem_subEdges_iff.1 (hsub_pair u.val v.val huv1.1 huv1.2.1 hadj_uv)
+        obtain ⟨k2, hk2, hq2⟩ :=
+          mem_subEdges_iff.1 (hsub_pair u.val w.val huw1.1 huw1.2.1 hadj_uw)
+        obtain ⟨k3, hk3, hq3⟩ :=
+          mem_subEdges_iff.1 (hsub_pair v.val w.val hvw1.1 hvw1.2.1 hadj_vw)
         have hlt1 := hU U₀[k1] (List.getElem_mem hk1)
         have hlt2 := hU U₀[k2] (List.getElem_mem hk2)
         have hlt3 := hU U₀[k3] (List.getElem_mem hk3)
@@ -428,17 +575,17 @@ theorem cliqueFree_poljakPaddedGraph {N₀ E_max : ℕ} {U₀ : List (ℕ × ℕ
       · omega
     · omega
     · omega
-  · rcases hblock u.1 w.1 hadj_uw with huw1 | huw2 | huw3
+  · rcases hblock u.val w.val hadj_uw with huw1 | huw2 | huw3
     · omega
-    · rcases hblock v.1 w.1 hadj_vw with hvw1 | hvw2 | hvw3
+    · rcases hblock v.val w.val hadj_vw with hvw1 | hvw2 | hvw3
       · omega
       · omega
       · omega
     · omega
-  · rcases hblock u.1 w.1 hadj_uw with huw1 | huw2 | huw3
+  · rcases hblock u.val w.val hadj_uw with huw1 | huw2 | huw3
     · omega
     · omega
-    · rcases hblock v.1 w.1 hadj_vw with hvw1 | hvw2 | hvw3
+    · rcases hblock v.val w.val hadj_vw with hvw1 | hvw2 | hvw3
       · omega
       · omega
       · tauto
@@ -620,11 +767,7 @@ theorem vertexCoverNum_poljakPaddedGraph_le {N₀ E_max : ℕ} {U₀ : List (ℕ
         (Nat.add_le_add_right ((Finset.card_union_le _ _).trans
           (Nat.add_le_add_right (Finset.card_union_le _ _) _)) _)
     omega
-  have hk_le : C.card ≤ (poljakPaddedGraph N₀ E_max U₀).vertices.toFinset.card :=
-    Finset.card_le_card fun v hv => List.mem_toFinset.2 (hC_sub v hv)
-  have hmem : (⟨poljakPaddedGraph N₀ E_max U₀, C.card⟩ : VertexCoverInstance) ∈ VertexCover :=
-    mem_VertexCover_iff_exists_card_le.2 ⟨hk_le, C, hC_sub, hC_cov, le_rfl⟩
-  exact (Graph.vertexCoverNum_le_of_mem_VertexCover hmem).trans hcard_le
+  exact (Graph.vertexCoverNum_le hC_sub hC_cov).trans hcard_le
 
 /-- **Soundness of Poljak `2`-subdivision with `K₂` / `P₃` padding**: from a minimum vertex cover of
 `poljakPaddedGraph N₀ E_max U₀`, one can extract a vertex cover `C₀' ⊆ Finset.range N₀` of `U₀`
@@ -642,8 +785,7 @@ theorem exists_cover_le_vertexCoverNum_poljakPaddedGraph {N₀ E_max : ℕ} {U�
   set baseK2 := N₀ + 2 * e₀
   set baseP3 := baseK2 + 2 * a
   set H := poljakPaddedGraph N₀ E_max U₀
-  obtain ⟨C, _, hC_cov, hC_card⟩ :=
-    mem_VertexCover_iff_mk.1 (Graph.vertexCoverNum_mem_VertexCover H)
+  obtain ⟨C, _, hC_cov, hC_card⟩ := Graph.exists_vertexCover_eq_vertexCoverNum H
   have hmem_H (x : ℕ) (hx : x < baseP3 + 3 * b) : x ∈ H.vertices := by
     rw [vertices_poljakPaddedGraph, List.mem_range]; exact hx
   have hadj_subL (k : ℕ) (hk : k < e₀) : H.toSimpleGraph.Adj U₀[k].1 (N₀ + 2 * k) := by

@@ -56,21 +56,21 @@ variable {R A ι α : Type*} [CommRing R] [Semiring A] [Algebra R A] [LinearOrde
   {φ ψ : A →ₗ[R] R} {B : ι → Subalgebra R A} {s : Finset α} {ℓ : α → ι}
 
 private lemma exists_adjacent_or_inner_singleton {π : NoncrossingPartition s} (hπ : π ≠ ⊥) :
-    (∃ X ∈ π.1.parts, ∃ u ∈ X, ∃ v ∈ X, u < v ∧ ∀ z ∈ s, z ≤ u ∨ v ≤ z) ∨
-      ∃ r ∈ s, {r} ∈ π.1.innerBlocks := by
+    (∃ X ∈ π.val.parts, ∃ u ∈ X, ∃ v ∈ X, u < v ∧ ∀ z ∈ s, z ≤ u ∨ v ≤ z) ∨
+      ∃ r ∈ s, {r} ∈ π.val.innerBlocks := by
   classical
-  have hne_flt : {X ∈ π.1.parts | 1 < #X}.Nonempty := by
+  have hne_flt : {X ∈ π.val.parts | 1 < #X}.Nonempty := by
     by_contra h
     rw [not_nonempty_iff_eq_empty] at h
     refine hπ (Subtype.ext ((Finpartition.eq_bot_iff_forall_card_eq_one.2 fun X hX ↦ ?_).trans
       NoncrossingPartition.coe_bot.symm))
     have hle : #X ≤ 1 := not_lt.1 fun hlt ↦ notMem_empty X (h ▸ mem_filter.2 ⟨hX, hlt⟩)
-    have hpos : 0 < #X := card_pos.2 (π.1.nonempty_of_mem_parts hX)
+    have hpos : 0 < #X := card_pos.2 (π.val.nonempty_of_mem_parts hX)
     omega
-  obtain ⟨X, hXflt, hmin⟩ := {X ∈ π.1.parts | 1 < #X}.exists_min_image
+  obtain ⟨X, hXflt, hmin⟩ := {X ∈ π.val.parts | 1 < #X}.exists_min_image
     (fun X ↦ #{z ∈ s | ∃ x ∈ X, ∃ y ∈ X, x < z ∧ z < y}) hne_flt
   obtain ⟨hXp, hX1⟩ := mem_filter.1 hXflt
-  have hXne : X.Nonempty := π.1.nonempty_of_mem_parts hXp
+  have hXne : X.Nonempty := π.val.nonempty_of_mem_parts hXp
   set p := X.min' hXne
   have hpX : p ∈ X := X.min'_mem hXne
   have herase : (X.erase p).Nonempty := card_pos.1 (by rw [card_erase_of_mem hpX]; omega)
@@ -82,29 +82,30 @@ private lemma exists_adjacent_or_inner_singleton {π : NoncrossingPartition s} (
   push Not at hadj
   obtain ⟨r, hrs, hpr, hrq⟩ := hadj
   have hrX : r ∉ X := fun hr ↦ hrq.not_ge ((X.erase p).min'_le r (mem_erase.2 ⟨hpr.ne', hr⟩))
-  set C := π.1.part r
-  have hCp : C ∈ π.1.parts := π.1.part_mem.2 hrs
-  have hrC : r ∈ C := π.1.mem_part hrs
+  set C := π.val.part r
+  have hCp : C ∈ π.val.parts := π.val.part_mem.2 hrs
+  have hrC : r ∈ C := π.val.mem_part hrs
   have hCX : X ≠ C := fun h ↦ hrX (h ▸ hrC)
-  have hnot_qr : ¬ π.1.SameBlock q r := fun h ↦ by
-    obtain ⟨E, hE, hqE, hrE⟩ := (π.1.sameBlock_iff q r).1 h
-    exact hCX ((π.1.eq_of_mem_parts hXp hE hqX hqE).trans (π.1.eq_of_mem_parts hE hCp hrE hrC))
-  have hCinn : π.1.IsInnerBlock C := (π.1.isInnerBlock_iff C).2
-    ⟨hCp, r, hrC, p, π.1.le hXp hpX, q, π.1.le hXp hqX, hpr, hrq,
-      (π.1.sameBlock_iff p q).2 ⟨X, hXp, hpX, hqX⟩, hnot_qr⟩
+  have hnot_qr : ¬ π.val.SameBlock q r := fun h ↦ by
+    obtain ⟨E, hE, hqE, hrE⟩ := (π.val.sameBlock_iff q r).1 h
+    exact hCX ((π.val.eq_of_mem_parts hXp hE hqX hqE).trans (π.val.eq_of_mem_parts hE hCp hrE hrC))
+  have hCinn : π.val.IsInnerBlock C := (π.val.isInnerBlock_iff C).2
+    ⟨hCp, r, hrC, p, π.val.le hXp hpX, q, π.val.le hXp hqX, hpr, hrq,
+      (π.val.sameBlock_iff p q).2 ⟨X, hXp, hpX, hqX⟩, hnot_qr⟩
   have hfor : ∀ w ∈ C, p < w ∧ w < q := fun w hwC ↦ by
-    have hws : w ∈ s := π.1.le hCp hwC
-    have hwr : π.1.part w = π.1.part r := π.1.part_eq_of_mem hCp hwC
-    have hpx : π.1.part p = π.1.part q :=
-      (π.1.part_eq_of_mem hXp hpX).trans (π.1.part_eq_of_mem hXp hqX).symm
-    have hzp : π.1.part r ≠ π.1.part p := fun h ↦ hrX (π.1.part_eq_of_mem hXp hpX ▸ h ▸ hrC)
+    have hws : w ∈ s := π.val.le hCp hwC
+    have hwr : π.val.part w = π.val.part r := π.val.part_eq_of_mem hCp hwC
+    have hpx : π.val.part p = π.val.part q :=
+      (π.val.part_eq_of_mem hXp hpX).trans (π.val.part_eq_of_mem hXp hqX).symm
+    have hzp : π.val.part r ≠ π.val.part p := fun h ↦ hrX (π.val.part_eq_of_mem hXp hpX ▸ h ▸ hrC)
     refine ⟨lt_of_not_ge fun hwp ↦ ?_, lt_of_not_ge fun hqw ↦ ?_⟩
     · rcases hwp.eq_or_lt with rfl | hlt
       · exact hzp hwr.symm
-      · exact hzp (hwr.symm.trans (π.2.part_eq_part hws (π.1.le hXp hpX) hwr hpx hlt hpr hrq))
+      · exact hzp (hwr.symm.trans (π.property.part_eq_part hws
+          (π.val.le hXp hpX) hwr hpx hlt hpr hrq))
     · rcases hqw.eq_or_lt with rfl | hlt
       · exact hzp (hwr.symm.trans hpx.symm)
-      · exact hzp (π.2.part_eq_part (π.1.le hXp hpX) hrs hpx hwr.symm hpr hrq hlt).symm
+      · exact hzp (π.property.part_eq_part (π.val.le hXp hpX) hrs hpx hwr.symm hpr hrq hlt).symm
   have hC1 : #C = 1 := by
     by_contra hne1
     have hpos : 0 < #C := card_pos.2 ⟨r, hrC⟩
@@ -113,26 +114,26 @@ private lemma exists_adjacent_or_inner_singleton {π : NoncrossingPartition s} (
     · obtain ⟨hws, x, hx, y, hy, hxw, hwy⟩ := mem_filter.1 hw
       exact mem_filter.2 ⟨hws, p, hpX, q, hqX, (hfor x hx).1.trans hxw, hwy.trans (hfor y hy).2⟩
     · have hm := C.min'_mem ⟨r, hrC⟩
-      exact mem_filter.2 ⟨π.1.le hCp hm, p, hpX, q, hqX, hfor _ hm⟩
+      exact mem_filter.2 ⟨π.val.le hCp hm, p, hpX, q, hqX, hfor _ hm⟩
     · simp only [mem_filter, not_and, not_exists]
       exact fun _ u hu _ _ hum _ ↦ (hum.not_ge (C.min'_le u hu)).elim
   obtain ⟨z, hz⟩ := card_eq_one.1 hC1
   obtain rfl : z = r := (mem_singleton.1 (hz ▸ hrC)).symm
-  exact Or.inr ⟨z, hrs, (π.1.mem_innerBlocks_iff {z}).2 (hz ▸ hCinn)⟩
+  exact Or.inr ⟨z, hrs, (π.val.mem_innerBlocks_iff {z}).2 (hz ▸ hCinn)⟩
 
 private lemma partitionCFreeCumulant_eq_zero_of_mixed {b : α → A}
     (hsub : ∀ t ⊂ s, ∀ x ∈ t, ∀ y ∈ t, ℓ x ≠ ℓ y → cFreeCumulant φ ψ b t = 0)
     (hψsub : ∀ t ⊆ s, ∀ x ∈ t, ∀ y ∈ t, ℓ x ≠ ℓ y → freeCumulant ψ b t = 0)
-    {π : NoncrossingPartition s} (hπ : π ≠ ⊤) {X : Finset α} (hX : X ∈ π.1.parts)
+    {π : NoncrossingPartition s} (hπ : π ≠ ⊤) {X : Finset α} (hX : X ∈ π.val.parts)
     {u v : α} (hu : u ∈ X) (hv : v ∈ X) (huv : ℓ u ≠ ℓ v) :
-    partitionCFreeCumulant φ ψ b π.1 = 0 := by
+    partitionCFreeCumulant φ ψ b π.val = 0 := by
   rw [partitionCFreeCumulant_eq_prod_parts]
   refine prod_eq_zero hX ?_
   split_ifs
-  · refine hsub X (ssubset_of_subset_of_ne (π.1.le hX) fun hXs ↦ hπ ?_) u hu v hv huv
+  · refine hsub X (ssubset_of_subset_of_ne (π.val.le hX) fun hXs ↦ hπ ?_) u hu v hv huv
     exact Subtype.ext ((Finpartition.eq_top_of_mem_parts (hXs ▸ hX)).trans
       NoncrossingPartition.coe_top.symm)
-  · exact hψsub X (π.1.le hX) u hu v hv huv
+  · exact hψsub X (π.val.le hX) u hu v hv huv
 
 private lemma cFreeCumulant_fiberProd_collapse_eq {a : α → A}
     (hsub : ∀ t ⊂ s, ∀ x ∈ t, ∀ y ∈ t, ℓ x ≠ ℓ y → cFreeCumulant φ ψ a t = 0)
@@ -148,12 +149,13 @@ private lemma cFreeCumulant_fiberProd_collapse_eq {a : α → A}
   intro π hπ hπtop
   obtain ⟨z, hz, hzi⟩ : ∃ z ∈ s, ℓ z ≠ ℓ i := by
     by_contra! hall; exact hxy ((hall x hx).trans (hall y hy).symm)
-  rcases mem_union.1 (NoncrossingPartition.mem_part_union_part_of_sup_comap_bot_eq_top hf hi hj
-    hij.le hadj (fun _ _ ↦ hfeq) (mem_filter.1 hπ).2 hz) with hz' | hz'
-  · exact partitionCFreeCumulant_eq_zero_of_mixed hsub hψsub hπtop (π.1.part_mem.2 hi) hz'
-      (π.1.mem_part hi) hzi
-  · exact partitionCFreeCumulant_eq_zero_of_mixed hsub hψsub hπtop (π.1.part_mem.2 hj) hz'
-      (π.1.mem_part hj) (hℓ ▸ hzi)
+  have hunion := (NoncrossingPartition.eq_top_or_part_union_eq_of_sup_comap_bot_eq_top hf
+    (fun _ _ ↦ hfeq) (mem_filter.1 hπ).2).resolve_left hπtop
+  rcases mem_union.1 (hunion ▸ hz) with hz' | hz'
+  · exact partitionCFreeCumulant_eq_zero_of_mixed hsub hψsub hπtop (π.val.part_mem.2 hi) hz'
+      (π.val.mem_part hi) hzi
+  · exact partitionCFreeCumulant_eq_zero_of_mixed hsub hψsub hπtop (π.val.part_mem.2 hj) hz'
+      (π.val.mem_part hj) (hℓ ▸ hzi)
 
 /-- *Vanishing of mixed conditionally free cumulants*: if `B : ι → Subalgebra R A` is conditionally
 free with respect to normalized functionals `(φ, ψ)` (`φ 1 = 1`, `ψ 1 = 1`), then every mixed
@@ -209,7 +211,7 @@ theorem IsConditionallyFree.cFreeCumulant_eq_zero (h : IsConditionallyFree φ ψ
       NoncrossingPartition.coe_top, partitionCFreeCumulant_top,
       NoncrossingPartition.coe_bot, partitionCFreeCumulant_bot] at hexp
     have hrest : (∑ π ∈ ((univ : Finset (NoncrossingPartition s)).erase ⊤).erase ⊥,
-        partitionCFreeCumulant φ ψ b π.1) = 0 :=
+        partitionCFreeCumulant φ ψ b π.val) = 0 :=
       sum_eq_zero fun π hπ ↦ by
         obtain ⟨hπbot, hπtop, _⟩ := by simpa only [mem_erase, mem_univ] using hπ
         rcases exists_adjacent_or_inner_singleton hπbot with
@@ -219,7 +221,7 @@ theorem IsConditionallyFree.cFreeCumulant_eq_zero (h : IsConditionallyFree φ ψ
               (fun z hz ↦ hbB z (ht.subset hz)) hu' hv' huv' rfl)
             (fun t ht u' hu' v' hv' huv' ↦ h.isFreelyIndependent.freeCumulant_eq_zero hψ1
               (fun z hz ↦ hbB z (ht hz)) hu' hv' huv')
-            hπtop hX hu hv (hA u (π.1.le hX hu) v (π.1.le hX hv) huv hadj)
+            hπtop hX hu hv (hA u (π.val.le hX hu) v (π.val.le hX hv) huv hadj)
         · rw [partitionCFreeCumulant_def,
             prod_eq_zero hrinn (by rw [freeCumulant_singleton]; exact hbc r), mul_zero]
     rw [hrest, zero_add] at hexp

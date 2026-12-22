@@ -51,6 +51,11 @@ locally compact metric spaces:
 - `Dynamics.hasTopologicalShadowing_symm_iff`,
   `Dynamics.hasTopologicalShadowing_conj_iff_of_isLipeomorphism`: inverse symmetry and
   Lipeomorphism conjugacy invariance of topological shadowing.
+
+## References
+
+* Y. Yang, C. A. Morales, *Topological shadowing for linear operators*, arXiv:2608.12862 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +161,7 @@ theorem comp_apply {Y : Type*} [TopologicalSpace Y] (f : PositiveContinuousMap Y
 
 /-- Restriction of `f : PositiveContinuousMap X` to a subset `s : Set X`. -/
 def restrict (s : Set X) (f : PositiveContinuousMap X) : PositiveContinuousMap s :=
-  f.comp ⟨Subtype.val, continuous_subtype_val⟩
+  f.comp ⟨Subtype.val, continuous_subtypeVal⟩
 
 @[simp, grind =]
 theorem restrict_apply (s : Set X) (f : PositiveContinuousMap X) (x : s) :

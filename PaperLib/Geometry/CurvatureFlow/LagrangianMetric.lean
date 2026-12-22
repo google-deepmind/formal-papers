@@ -48,6 +48,11 @@ operator $\Theta(M) = \sum_i \arctan \lambda_i\bigl(\frac{1}{2}(M + M^{\mathsf{T
   `CurvatureFlow.abs_lagrangianHessianAngle_lt`,
   `CurvatureFlow.lagrangianHessianAngle_nonneg_of_posSemidef`,
   `CurvatureFlow.graphicalLagrangianMetric_fin2_witness`.
+
+## References
+
+* Arunima Bhattacharya, Micah Warren, Daniel Weser, *A Liouville type theorem for ancient
+  Lagrangian mean curvature flows*, arXiv:2407.12733 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

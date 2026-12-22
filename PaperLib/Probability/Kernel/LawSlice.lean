@@ -45,6 +45,11 @@ time-randomization integration on $[0, 1]$:
   `ProbabilityTheory.mul_condExp_unif_time_ae_eq_intervalIntegral_lawSliceExpectation`:
   pushforward characterization of `MeasureTheory.pdf.IsUniform` on $[0, 1]$ and
   time-randomization integration and conditional disintegration identities.
+
+## References
+
+* Dimitrios Los, Thomas Sauerwald, *An Improved Drift Theorem for Balanced Allocations*,
+  arXiv:2308.11083 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

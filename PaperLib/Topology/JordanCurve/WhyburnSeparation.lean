@@ -12,6 +12,7 @@ import PaperLib.Topology.JordanCurve.GridSeparation
 import TauCeti.Analysis.Complex.Conformal.ArcConstancy
 import TauCeti.Analysis.Complex.Conformal.Caratheodory
 import TauCeti.Analysis.Complex.PlaneSeparation.Basic
+import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.JordanCurve.Path
 
 /-!
@@ -44,6 +45,8 @@ boundary arc non-constancy—that `∂Ω` is a planar Jordan curve.
 - C. Carathéodory, *Über die gegenseitige Beziehung der Ränder bei der konformen Abbildung des
   Inneren einer Jordanschen Kurve auf einen Kreis*, Math. Ann. **73** (1913), 305–320,
   `doi:10.1007/bf01456698`.
+* Subhash Chandra, *Some topological properties and bi-Lipschitz equivalence of graph-directed
+  attractors*, arXiv:2605.19097 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -61,22 +64,6 @@ private lemma isClosed_segment_complex (u v : ℂ) : IsClosed (segment ℝ u v) 
   rw [segment_eq_image']
   exact (isCompact_Icc.image (by fun_prop)).isClosed
 
-private lemma exists_isClopen_subset_of_connectedComponent_subset {X : Type*} [TopologicalSpace X]
-    [CompactSpace X] [T2Space X] {U : Set X} {y : X} (hU_open : IsOpen U)
-    (hsub : connectedComponent y ⊆ U) :
-    ∃ C : Set X, IsClopen C ∧ y ∈ C ∧ C ⊆ U := by
-  have hnot_all : ¬ ∀ si : Finset {s : Set X // IsClopen s ∧ y ∈ s},
-      (Uᶜ ∩ ⋂ s ∈ si, s.1).Nonempty := fun hall ↦ by
-    obtain ⟨z, hzU, hzI⟩ := hU_open.isClosed_compl.isCompact.inter_iInter_nonempty
-      (fun s : {s : Set X // IsClopen s ∧ y ∈ s} ↦ s.1) (fun s ↦ s.2.1.isClosed) hall
-    rw [← connectedComponent_eq_iInter_isClopen y] at hzI
-    exact hzU (hsub hzI)
-  push Not at hnot_all
-  obtain ⟨si, hsi_emp⟩ := hnot_all
-  refine ⟨⋂ s ∈ si, s.1, isClopen_biInter_finset fun s _ ↦ s.2.1,
-    mem_iInter₂.mpr fun s _ ↦ s.2.2, fun z hz ↦
-      by_contra fun hzU ↦ eq_empty_iff_forall_notMem.mp hsi_emp z ⟨hzU, hz⟩⟩
-
 /-- **Continuum boundary bumping**: in a Hausdorff space `X`, if `F ⊆ X` is compact and connected,
 `U ⊆ X` is open with `(F \ closure U).Nonempty`, and `y ∈ F ∩ closure U`, then the connected
 component of `y` in `F ∩ closure U` meets `frontier U`. -/
@@ -91,20 +78,24 @@ theorem nonempty_connectedComponentIn_inter_frontier {X : Type*} [TopologicalSpa
   let y₀ : K := ⟨y, hy⟩
   have hcomp_sub_U : connectedComponent y₀ ⊆ Subtype.val ⁻¹' U := fun z hz ↦ by
     have hzK := connectedComponentIn_eq_image hy ▸ mem_image_of_mem Subtype.val hz
-    exact by_contra fun hz_not_U ↦ hemp ⟨(z : X), hzK, hU_open.frontier_eq ▸ ⟨z.2.2, hz_not_U⟩⟩
-  obtain ⟨CK, hCK_clo, hy₀_CK, hCK_U⟩ := exists_isClopen_subset_of_connectedComponent_subset
-    (hU_open.preimage continuous_subtype_val) hcomp_sub_U
+    exact by_contra fun hz_not_U ↦
+      hemp ⟨(z : X), hzK, hU_open.frontier_eq ▸ ⟨z.property.2, hz_not_U⟩⟩
+  obtain ⟨CK, hCK_clo, hcomp_CK, hCK_U⟩ := exists_isClopen_between_connectedComponent y₀
+    (hU_open.preimage continuous_subtypeVal) hcomp_sub_U
   let C : Set X := Subtype.val '' CK
   obtain ⟨V, hV_open, hV_eq⟩ := isOpen_induced_iff.mp hCK_clo.isOpen
   have hC_eq : C = F ∩ (V ∩ U) := Subset.antisymm
-    (by rintro _ ⟨z, hzCK, rfl⟩; exact ⟨z.2.1, mem_preimage.mp (hV_eq.symm ▸ hzCK), hCK_U hzCK⟩)
+    (by
+      rintro _ ⟨z, hzCK, rfl⟩
+      exact ⟨z.property.1, mem_preimage.mp (hV_eq.symm ▸ hzCK), hCK_U hzCK⟩)
     fun x ⟨hxF, hxV, hxU⟩ ↦ ⟨⟨x, hxF, subset_closure hxU⟩, hV_eq ▸ hxV, rfl⟩
   obtain ⟨p₀, hp₀F, hp₀_not_cl⟩ := hF_out
   obtain ⟨x, _, hxC, hxnot⟩ := isPreconnected_closed_iff.mp hF_conn.isPreconnected C (V ∩ U)ᶜ
-    (hCK_clo.isClosed.isCompact.image continuous_subtype_val).isClosed
+    (hCK_clo.isClosed.isCompact.image continuous_subtypeVal).isClosed
     (hV_open.inter hU_open).isClosed_compl
     (fun x hxF ↦ if hxVU : x ∈ V ∩ U then Or.inl (hC_eq ▸ ⟨hxF, hxVU⟩) else Or.inr hxVU)
-    ⟨y, hy.1, ⟨y₀, hy₀_CK, rfl⟩⟩ ⟨p₀, hp₀F, fun h ↦ hp₀_not_cl (subset_closure h.2)⟩
+    ⟨y, hy.1, ⟨y₀, hcomp_CK mem_connectedComponent, rfl⟩⟩
+    ⟨p₀, hp₀F, fun h ↦ hp₀_not_cl (subset_closure h.2)⟩
   exact hxnot (hC_eq ▸ hxC).2
 
 private lemma dyadic_ne_third_shifted (a i : ℤ) (m M : ℕ) :
@@ -380,8 +371,8 @@ private lemma exists_conn_nhd_on_inter {F K : Set ℂ} {m : ℕ → ℕ} {G : �
   have : TotallyDisconnectedSpace K :=
     totallyDisconnectedSpace_subtype_iff.mpr fun t ht hpre ↦ hK_td t ht hpre
   let x₀ : K := ⟨x, hxK⟩
-  obtain ⟨QK, hQK_clo, hx₀_QK, hQK_sub⟩ := exists_isClopen_subset_of_connectedComponent_subset
-    (isOpen_ball.preimage continuous_subtype_val)
+  obtain ⟨QK, hQK_clo, hcomp_QK, hQK_sub⟩ := exists_isClopen_between_connectedComponent x₀
+    (isOpen_ball.preimage continuous_subtypeVal)
     (by rw [connectedComponent_eq_singleton x₀]; exact singleton_subset_iff.mpr (mem_ball_self hr₄))
   have hQK_ball : Subtype.val '' QK ⊆ ball x (r₀ / 4) := by
     rintro _ ⟨z, hzQ, rfl⟩; exact hQK_sub hzQ
@@ -389,11 +380,11 @@ private lemma exists_conn_nhd_on_inter {F K : Set ℂ} {m : ℕ → ℕ} {G : �
   let K₂ : Set ℂ := Subtype.val '' QKᶜ
   obtain ⟨Γ, M, Ix, Iy, hΓ_jord, hΓ_sep, hΓ_sub, hΓ_coords⟩ :=
     exists_isJordanCurve_separating_compact_of_open_nondyadic
-      (hQK_clo.isClosed.isCompact.image continuous_subtype_val)
-      (isOpen_ball.sdiff (hQK_clo.compl.isClosed.isCompact.image continuous_subtype_val).isClosed)
+      (hQK_clo.isClosed.isCompact.image continuous_subtypeVal)
+      (isOpen_ball.sdiff (hQK_clo.compl.isClosed.isCompact.image continuous_subtypeVal).isClosed)
       (subset_sdiff.mpr ⟨hQK_ball,
         disjoint_image_of_injective Subtype.val_injective disjoint_compl_right⟩)
-      ⟨x₀, hx₀_QK, rfl⟩ (fun h ↦ hp₀_out (ball_subset_closedBall h.1))
+      ⟨x₀, hcomp_QK mem_connectedComponent, rfl⟩ (fun h ↦ hp₀_out (ball_subset_closedBall h.1))
   have hΓ_disj_K : Disjoint Γ K := by
     have hK₁₂ : K₁ ∪ K₂ = K := by
       rw [← image_union, union_compl_self, image_univ, Subtype.range_coe]
@@ -421,7 +412,7 @@ private lemma exists_conn_nhd_on_inter {F K : Set ℂ} {m : ℕ → ℕ} {G : �
     if hw : w ∈ KΓ then by
       rw [connectedComponentIn_eq_image hw]
       have : CompactSpace KΓ := isCompact_iff_compactSpace.mp hKΓ_cpt
-      exact (isClosed_connectedComponent.isCompact.image continuous_subtype_val).isClosed
+      exact (isClosed_connectedComponent.isCompact.image continuous_subtypeVal).isClosed
     else connectedComponentIn_eq_empty hw ▸ isClosed_empty
   have hx_not_B : x ∉ B_other := fun hxB ↦ by
     obtain ⟨w, hw_diff, hxw⟩ := mem_iUnion₂.mp hxB
@@ -465,10 +456,10 @@ theorem locallyConnectedSpace_of_dyadicStratification {F K : Set ℂ} {m : ℕ �
         IsOpen O ∧ (x₀ : ℂ) ∈ O ∧ F ∩ O ⊆ C :=
     if hxK : (x₀ : ℂ) ∈ K then exists_conn_nhd_on_inter hF_cpt hF_conn hK_cpt hK_td hG_seg hstrat
       hxK hr₀
-    else exists_conn_nhd_off_inter hF_cpt hF_conn hG_seg hstrat ⟨x₀.2, hxK⟩ hr₀
+    else exists_conn_nhd_off_inter hF_cpt hF_conn hG_seg hstrat ⟨x₀.property, hxK⟩ hr₀
   refine ⟨Subtype.val ⁻¹' C,
-    Filter.mem_of_superset ((hO_open.preimage continuous_subtype_val).mem_nhds hxO)
-      fun z hz ↦ hFO_sub ⟨z.2, hz⟩, ?_, fun z hz ↦ hr₀_sub (hC_sub hz).2⟩
+    Filter.mem_of_superset ((hO_open.preimage continuous_subtypeVal).mem_nhds hxO)
+      fun z hz ↦ hFO_sub ⟨z.property, hz⟩, ?_, fun z hz ↦ hr₀_sub (hC_sub hz).2⟩
   have himg : Subtype.val '' (Subtype.val ⁻¹' C : Set F) = C :=
     Subset.antisymm (image_preimage_subset _ _) fun y hy ↦ ⟨⟨y, (hC_sub hy).1⟩, hy, rfl⟩
   rw [← Topology.IsInducing.subtypeVal.isPreconnected_image, himg]
@@ -571,19 +562,19 @@ theorem isJordanCurve_frontier_of_compl_closure_eq {Ω : Set ℂ} {u₁ : ℂ}
     { toFun := γ_map
       continuous_toFun := hf_cont.comp_continuous (by fun_prop) fun t ↦
         (convex_closedBall (0 : ℂ) 1) (sphere_subset_closedBall hζ₁) (sphere_subset_closedBall hζ₂)
-          (sub_nonneg.mpr t.2.2) t.2.1 (sub_add_cancel 1 (t : ℝ))
+          (sub_nonneg.mpr t.property.2) t.property.1 (sub_add_cancel 1 (t : ℝ))
       source' := by simp [γ_map, p]
       target' := by simpa [γ_map, p] using hf_eq.symm }
   let J : Set ℂ := range γ
   have hJ_eq : J = f '' segment ℝ ζ₁ ζ₂ := by
     ext w
     rw [segment_eq_image]
-    exact ⟨by rintro ⟨t, rfl⟩; exact ⟨_, ⟨(t : ℝ), t.2, rfl⟩, rfl⟩,
+    exact ⟨by rintro ⟨t, rfl⟩; exact ⟨_, ⟨(t : ℝ), t.property, rfl⟩, rfl⟩,
       by rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩; exact ⟨⟨t, ht⟩, rfl⟩⟩
   have h_oo : ∀ u : unitInterval, ¬ (u = 0 ∨ u = 1) → (u : ℝ) ∈ Ioo (0 : ℝ) 1 := fun u hu ↦ by
     push Not at hu
-    exact ⟨lt_of_le_of_ne u.2.1 (Subtype.coe_ne_coe.mpr hu.1.symm),
-      lt_of_le_of_ne u.2.2 (Subtype.coe_ne_coe.mpr hu.2)⟩
+    exact ⟨lt_of_le_of_ne u.property.1 (Subtype.coe_ne_coe.mpr hu.1.symm),
+      lt_of_le_of_ne u.property.2 (Subtype.coe_ne_coe.mpr hu.2)⟩
   have h_end_p : ∀ u : unitInterval, u = 0 ∨ u = 1 → γ u = p := by
     rintro u (rfl | rfl); exacts [γ.source, γ.target]
   have h_mid_Ω : ∀ u : unitInterval, ¬ (u = 0 ∨ u = 1) → γ u ∈ Ω := fun u hu ↦

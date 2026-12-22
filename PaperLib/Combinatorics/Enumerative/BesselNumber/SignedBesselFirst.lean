@@ -64,6 +64,9 @@ operational identity.
   ISBN `9783540091042`, DOI `10.1007/bfb0063135`.
 - L. Comtet, *Advanced Combinatorics*, D. Reidel Publishing Company, 1974,
   ISBN `9789401021982`, DOI `10.1007/978-94-010-2196-8`.
+* Abdelhay Benmoussa, *A New Identity Linking Bernoulli Numbers, Stirling Numbers of the First
+  Kind, and Bessel Numbers of the First Kind*, arXiv:2505.22819 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

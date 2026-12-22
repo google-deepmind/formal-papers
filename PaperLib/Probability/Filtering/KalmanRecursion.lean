@@ -38,6 +38,11 @@ second-order white-noise and Gaussian realizations on canonical `Matrix` and vec
   `ProbabilityTheory.filteredState`, `ProbabilityTheory.predictedState`,
   `ProbabilityTheory.seqInnovation`: sequential two-stage Kalman recursions and their positivity,
   Riccati, and Woodbury propagation theorems.
+
+## References
+
+* Jared Culbertson, Kirk Sturtz, *Bayesian machine learning via category theory*,
+  arXiv:1312.1445 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

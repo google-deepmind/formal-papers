@@ -5,6 +5,7 @@ public import PaperLib.RepresentationTheory.Rep.ScottFixedSubspace
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.Irreducible
 
+import Mathlib.GroupTheory.Perm.ViaEmbedding
 import TauCeti.RepresentationTheory.Simple.Basic
 import TauCeti.RepresentationTheory.Symmetric.Standard
 
@@ -131,7 +132,8 @@ theorem exists_ne_one_fixed_of_elemAbelian_sq {p : ℕ} [Fact p.Prime]
       sInf + ∑ t ∈ Finset.univ.erase (0 : ZMod p),
         ∑ b : ZMod p, ρ (Multiplicative.ofAdd t, Multiplicative.ofAdd b) v := by
     let e :=
-      Equiv.prodCongr (Multiplicative.ofAdd : ZMod p ≃ _) (Multiplicative.ofAdd : ZMod p ≃ _)
+      _root_.Equiv.prodCongr (Multiplicative.ofAdd : ZMod p ≃ _)
+        (Multiplicative.ofAdd : ZMod p ≃ _)
     have hreidx : sAll =
         ∑ a : ZMod p, ∑ b : ZMod p, ρ (Multiplicative.ofAdd a, Multiplicative.ofAdd b) v := by
       rw [show sAll = ∑ x : ZMod p × ZMod p, ρ (e x) v from
@@ -203,13 +205,13 @@ end MonoidHom
 private noncomputable def embedAlternating {m n : ℕ} (h : m ≤ n) :
     alternatingGroup (Fin m) →* alternatingGroup (Fin n) where
   toFun g :=
-    ⟨Equiv.Perm.viaEmbeddingHom (Fin.castLEEmb h) g.1, by
+    ⟨Equiv.Perm.viaEmbeddingHom (Fin.castLEEmb h) g.val, by
       classical
       rw [Equiv.Perm.mem_alternatingGroup, Equiv.Perm.viaEmbeddingHom_apply,
         Equiv.Perm.viaEmbedding, Equiv.Perm.sign_extendDomain]
-      exact Equiv.Perm.mem_alternatingGroup.mp g.2⟩
+      exact Equiv.Perm.mem_alternatingGroup.mp g.property⟩
   map_one' := Subtype.ext (map_one _)
-  map_mul' x y := Subtype.ext (map_mul _ x.1 y.1)
+  map_mul' x y := Subtype.ext (map_mul _ x.val y.val)
 
 private lemma embedAlternating_injective {m n : ℕ} (h : m ≤ n) :
     Function.Injective (embedAlternating h) := fun _ _ hxy ↦
@@ -267,7 +269,7 @@ theorem exists_injective_elemAbelian_sq {n p : ℕ}
       ⟨Equiv.swap (0 : Fin 4) 1 * Equiv.swap 2 3, by rw [Equiv.Perm.mem_alternatingGroup]; decide⟩
     let b₄ : alternatingGroup (Fin 4) :=
       ⟨Equiv.swap (0 : Fin 4) 2 * Equiv.swap 1 3, by rw [Equiv.Perm.mem_alternatingGroup]; decide⟩
-    have hne4 : ∀ g : alternatingGroup (Fin 4), g.1 ≠ 1 → g ≠ 1 :=
+    have hne4 : ∀ g : alternatingGroup (Fin 4), g.val ≠ 1 → g ≠ 1 :=
       fun _ hg h ↦ hg (congrArg Subtype.val h)
     obtain ⟨φ₄, hφ₄⟩ := elemAbelian_two_hom_of_commute (Subtype.ext (by decide) : Commute a₄ b₄)
       (Subtype.ext (by decide)) (Subtype.ext (by decide))
@@ -315,9 +317,9 @@ theorem exists_injective_elemAbelian_sq {n p : ℕ}
             mul_assoc, mul_assoc] }
     refine ⟨φ, (injective_iff_map_eq_one φ).mpr fun ⟨z₁, z₂⟩ hz ↦ ?_⟩
     have h1 : Equiv.Perm.viaEmbedding (shift z₁) e₁ (Equiv.Perm.viaEmbedding (shift z₂) e₂ (e₁ 0)) =
-        e₁ 0 := congrArg (fun g : alternatingGroup (Fin n) ↦ g.1 (e₁ 0)) hz
+        e₁ 0 := congrArg (fun g : alternatingGroup (Fin n) ↦ g.val (e₁ 0)) hz
     have h2 : Equiv.Perm.viaEmbedding (shift z₁) e₁ (Equiv.Perm.viaEmbedding (shift z₂) e₂ (e₂ 0)) =
-        e₂ 0 := congrArg (fun g : alternatingGroup (Fin n) ↦ g.1 (e₂ 0)) hz
+        e₂ 0 := congrArg (fun g : alternatingGroup (Fin n) ↦ g.val (e₂ 0)) hz
     rw [Equiv.Perm.viaEmbedding_apply_of_notMem _ e₂ _ (fun ⟨b, hb⟩ ↦ hdisj_range 0 b hb.symm),
       Equiv.Perm.viaEmbedding_apply] at h1
     rw [Equiv.Perm.viaEmbedding_apply,
@@ -349,7 +351,7 @@ theorem exists_orderOf_eq_prime_fixed_of_two_mul_le {n p : ℕ}
   obtain ⟨g, hg, v, hv0, hfix⟩ :=
     alternatingGroup.exists_orderOf_eq_prime_fixed_of_two_mul_le hp_prime h2p hp
       (ρ.comp (alternatingGroup (Fin n)).subtype)
-  exact ⟨g.1, (Subgroup.orderOf_coe g).trans hg, v, hv0, hfix⟩
+  exact ⟨g.val, (Subgroup.orderOf_coe g).trans hg, v, hv0, hfix⟩
 
 end Equiv.Perm
 
@@ -408,12 +410,12 @@ private lemma central_double_cover_two_sq {n : ℕ} (hn8 : 8 ≤ n)
   let c₈ : alternatingGroup (Fin 8) :=
     ⟨Equiv.swap (4 : Fin 8) 5 * Equiv.swap 6 7, by rw [Equiv.Perm.mem_alternatingGroup]; decide⟩
   let ι := embedAlternating hn8
-  have ne1_of : ∀ g : alternatingGroup (Fin 8), g.1 ≠ 1 → ι g ≠ 1 := fun g hg h ↦
+  have ne1_of : ∀ g : alternatingGroup (Fin 8), g.val ≠ 1 → ι g ≠ 1 := fun g hg h ↦
     hg (congrArg Subtype.val (embedAlternating_injective hn8 (h.trans (map_one ι).symm)))
   obtain ⟨xa, hxa⟩ := hπ.surjective (ι a₈)
   obtain ⟨xb, hxb⟩ := hπ.surjective (ι b₈)
   obtain ⟨xc, hxc⟩ := hπ.surjective (ι c₈)
-  have hsq_done {x : E} {g : alternatingGroup (Fin 8)} (hx : π x = ι g) (hg1 : g.1 ≠ 1)
+  have hsq_done {x : E} {g : alternatingGroup (Fin 8)} (hx : π x = ι g) (hg1 : g.val ≠ 1)
       (hx2 : x ^ 2 = 1) :=
     exists_elemAbelian_sq_of_sq_eq_one_ne_ker hπ hz hz1 hz2 hx2 (hx.symm ▸ ne1_of g hg1)
   have hsq_ker {x : E} {g : alternatingGroup (Fin 8)} (hx : π x = ι g) (hg2 : g ^ 2 = 1) :
@@ -587,15 +589,15 @@ def quotientOrderIso (S : Subrepresentation ρ) :
        change Submodule.Quotient.mk v ∈ T.toSubmodule
        rw [(Submodule.Quotient.mk_eq_zero S.toSubmodule).mpr hv]; exact T.toSubmodule.zero_mem⟩
   invFun R :=
-    { toSubmodule := R.1.toSubmodule.map S.toSubmodule.mkQ
+    { toSubmodule := R.val.toSubmodule.map S.toSubmodule.mkQ
       apply_mem_toSubmodule g _ hq := by
         obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.mp hq
-        exact Submodule.mem_map.mpr ⟨ρ g v, R.1.apply_mem_toSubmodule g hv, rfl⟩ }
+        exact Submodule.mem_map.mpr ⟨ρ g v, R.val.apply_mem_toSubmodule g hv, rfl⟩ }
   left_inv T := toSubmodule_injective
     (Submodule.map_comap_eq_of_surjective (Submodule.mkQ_surjective S.toSubmodule) _)
   right_inv R := Subtype.ext <| toSubmodule_injective <| by
-    change (R.1.toSubmodule.map S.toSubmodule.mkQ).comap S.toSubmodule.mkQ = R.1.toSubmodule
-    rw [Submodule.comap_map_eq, Submodule.ker_mkQ, sup_eq_left.mpr R.2]
+    change (R.val.toSubmodule.map S.toSubmodule.mkQ).comap S.toSubmodule.mkQ = R.val.toSubmodule
+    rw [Submodule.comap_map_eq, Submodule.ker_mkQ, sup_eq_left.mpr R.property]
   map_rel_iff' :=
     ⟨fun h q hq ↦ by obtain ⟨v, rfl⟩ := Submodule.mkQ_surjective S.toSubmodule q; exact h hq,
       fun h _ hv ↦ h hv⟩
@@ -682,8 +684,9 @@ theorem finrank_invariantLineInAugmentation [Nonempty X] [StrongRankCondition k]
   have hle := (invariantLine_le_augmentationSubrepresentation_iff k G X).mpr hcard
   let e : (invariantLineInAugmentation k G X hcard).toSubmodule ≃ₗ[k]
       (invariantLine k G X).toSubmodule :=
-    { toFun v := ⟨v.1.1, (mem_invariantLineInAugmentation_iff hcard).mp v.2⟩
-      invFun v := ⟨⟨v.1, hle v.2⟩, (mem_invariantLineInAugmentation_iff hcard).mpr v.2⟩
+    { toFun v := ⟨v.val.val, (mem_invariantLineInAugmentation_iff hcard).mp v.property⟩
+      invFun v := ⟨⟨v.val, hle v.property⟩,
+          (mem_invariantLineInAugmentation_iff hcard).mpr v.property⟩
       map_add' _ _ := rfl, map_smul' _ _ := rfl, left_inv _ := rfl, right_inv _ := rfl }
   rw [e.finrank_eq, finrank_invariantLine]
 
@@ -742,13 +745,13 @@ private lemma sub_ofMulAction_threeCycle {F α : Type*} [Ring F] [Fintype α] [D
       else if z = b then v.coeff b - v.coeff a
       else if z = c then v.coeff c - v.coeff b
       else 0 := by
-  have hσinv : (threeCycleAlt hab hbc)⁻¹.1 = Equiv.swap b c * Equiv.swap a b := by
+  have hσinv : (threeCycleAlt hab hbc)⁻¹.val = Equiv.swap b c * Equiv.swap a b := by
     change (Equiv.swap a b * Equiv.swap b c)⁻¹ = _
     rw [mul_inv_rev, Equiv.swap_inv, Equiv.swap_inv]
   have hcoeff : (Representation.ofMulAction F (alternatingGroup α) α
-      (threeCycleAlt hab hbc) v).coeff z = v.coeff ((threeCycleAlt hab hbc)⁻¹.1 z) := by
+      (threeCycleAlt hab hbc) v).coeff z = v.coeff ((threeCycleAlt hab hbc)⁻¹.val z) := by
     rw [Representation.coeff_ofMulAction]; rfl
-  rw [MonoidAlgebra.coeff_sub, Finsupp.sub_apply, hcoeff, hσinv]
+  rw [MonoidAlgebra.coeff_sub, sub_apply, hcoeff, hσinv]
   by_cases hza : z = a
   · subst hza; simp [Equiv.Perm.coe_mul]
   · by_cases hzb : z = b
@@ -771,7 +774,7 @@ private lemma single_sub_single_mem_of_three_distinct {F α : Type*} [Field F] [
       (v.coeff a - v.coeff b) • (single a 1 - single b 1 : MonoidAlgebra F α) := by
     ext z
     rw [sub_ofMulAction_threeCycle hab hac hbc v z, MonoidAlgebra.coeff_smul_apply,
-      MonoidAlgebra.coeff_sub, Finsupp.sub_apply, MonoidAlgebra.coeff_single,
+      MonoidAlgebra.coeff_sub, sub_apply, MonoidAlgebra.coeff_single,
       MonoidAlgebra.coeff_single]
     by_cases hza : z = a
     · subst hza; simp [hab, heq]
@@ -875,13 +878,13 @@ private lemma augmentationSubrepresentation_le_of_not_mem_invariantLine_alternat
         ⟨Equiv.swap a b * Equiv.swap c d, by
           rw [Equiv.Perm.mem_alternatingGroup, map_mul, Equiv.Perm.sign_swap hab,
             Equiv.Perm.sign_swap hcd]; decide⟩
-      have hδinv : δ⁻¹.1 = Equiv.swap c d * Equiv.swap a b := by
+      have hδinv : δ⁻¹.val = Equiv.swap c d * Equiv.swap a b := by
         change (Equiv.swap a b * Equiv.swap c d)⁻¹ = _
         rw [mul_inv_rev, Equiv.swap_inv, Equiv.swap_inv]
       set u' := u + Representation.ofMulAction F (alternatingGroup α) α δ u
       have hu' : u' ∈ τ.toSubmodule := Submodule.add_mem _ hu (τ.apply_mem_toSubmodule δ hu)
-      have hu'_coeff (z : α) : u'.coeff z = u.coeff z + u.coeff (δ⁻¹.1 z) := by
-        rw [MonoidAlgebra.coeff_add, Finsupp.add_apply, Representation.coeff_ofMulAction]; rfl
+      have hu'_coeff (z : α) : u'.coeff z = u.coeff z + u.coeff (δ⁻¹.val z) := by
+        rw [MonoidAlgebra.coeff_add, add_apply, Representation.coeff_ofMulAction]; rfl
       have hu'a : u'.coeff a = -u.coeff c := by
         rw [hu'_coeff, hδinv, Equiv.Perm.coe_mul, Function.comp_apply, Equiv.swap_apply_left,
           Equiv.swap_apply_of_ne_of_ne hbc hbd, hua, hub, huc]; ring
@@ -957,7 +960,7 @@ theorem eq_bot_or_eq_invariantLine_or_eq_top_of_le_augmentationSubrepresentation
     · exact Or.inr (Or.inl (Subrepresentation.toSubmodule_injective h))
     · exact Or.inl (Subrepresentation.toSubmodule_injective
         ((hatom.2 _ h).trans Subrepresentation.toSubmodule_bot.symm))
-  · obtain ⟨v, hvτ, hvU⟩ := IsConcreteLE.not_le_iff_exists.mp hleU
+  · obtain ⟨v, hvτ, hvU⟩ := not_le_iff_exists_mem_notMem.mp hleU
     exact Or.inr (Or.inr (le_antisymm hτ
       (augmentationSubrepresentation_le_of_not_mem_invariantLine_alternatingGroup
         (Or.inl h5) hvτ hvU)))
@@ -991,7 +994,7 @@ theorem isIrreducible_augmentationQuotient_alternatingGroup {F α : Type*} [Fiel
   refine ⟨invariantLineInAugmentation_ne_top (by omega) hchar, fun R hR ↦ ?_⟩
   let R_amb := mapSubtypeSubrep R
   have hR_le_W : R_amb ≤ augmentationSubrepresentation F (alternatingGroup α) α := by
-    rintro _ ⟨w, -, rfl⟩; exact w.2
+    rintro _ ⟨w, -, rfl⟩; exact w.property
   have hnotU : ¬ R_amb ≤ invariantLine F (alternatingGroup α) α := fun hleU ↦
     hR.not_ge fun w hw ↦ (mem_invariantLineInAugmentation_iff hchar).mpr
       (hleU (Submodule.mem_map.mpr ⟨w, hw, rfl⟩))
@@ -1000,7 +1003,8 @@ theorem isIrreducible_augmentationQuotient_alternatingGroup {F α : Type*} [Fiel
   · exact absurd (hbot ▸ bot_le) hnotU
   · exact absurd (hU ▸ le_rfl) hnotU
   · refine Subrepresentation.toSubmodule_injective (eq_top_iff.mpr fun w _ ↦ ?_)
-    obtain ⟨w', hw', hval⟩ := Submodule.mem_map.mp (hW.symm ▸ w.2 : (w : MonoidAlgebra F α) ∈ R_amb)
+    obtain ⟨w', hw', hval⟩ :=
+        Submodule.mem_map.mp (hW.symm ▸ w.property : (w : MonoidAlgebra F α) ∈ R_amb)
     exact Subtype.ext hval ▸ hw'
 
 /-- For $\lvert \alpha \rvert \ge 3$ and any field $F$ with $(\lvert \alpha \rvert : F) = 0$, the
@@ -1014,7 +1018,7 @@ theorem isIrreducible_augmentationQuotient_perm {F α : Type*} [Field F] [Fintyp
   have : Nonempty α := Fintype.card_pos_iff.mp (by omega)
   refine ⟨invariantLineInAugmentation_ne_top h3 hchar, fun R hR ↦ ?_⟩
   let R_amb := mapSubtypeSubrep R
-  obtain ⟨w, hwR, hwU⟩ := IsConcreteLE.not_le_iff_exists.mp hR.not_ge
+  obtain ⟨w, hwR, hwU⟩ := not_le_iff_exists_mem_notMem.mp hR.not_ge
   obtain ⟨x, y, hxy_coeff⟩ :
       ∃ x y : α, (w : MonoidAlgebra F α).coeff x ≠ (w : MonoidAlgebra F α).coeff y := by
     by_contra! hall
@@ -1039,7 +1043,7 @@ theorem isIrreducible_augmentationQuotient_perm {F α : Type*} [Field F] [Fintyp
       simpa using R_amb.toSubmodule.neg_mem hm
   refine Subrepresentation.toSubmodule_injective (eq_top_iff.mpr fun u _ ↦ ?_)
   have hu' : (u : MonoidAlgebra F α) ∈ LinearMap.ker (MonoidAlgebra.basis α F).sumCoords :=
-    mem_augmentationSubrepresentation_iff.mp u.2
+    mem_augmentationSubrepresentation_iff.mp u.property
   rw [(MonoidAlgebra.basis α F).ker_sumCoords_eq_span x] at hu'
   obtain ⟨u', hu', hval⟩ := Submodule.mem_map.mp
     (Submodule.span_le.mpr (by rintro _ ⟨z, rfl⟩; exact hall z) hu')
@@ -1055,7 +1059,7 @@ section PrimeOrderFixedPointFree
 
 private lemma cycleOf_card_eq_prime_of_orderOf_eq_prime {α : Type*} [Fintype α] [DecidableEq α]
     {p : ℕ} (hp : p.Prime) {g : Equiv.Perm α} (hg : orderOf g = p) :
-    ∃ x₀ : α, (g.cycleOf x₀).IsCycle ∧ (g.cycleOf x₀).support.card = p := by
+    ∃ x₀ : α, (g.cycleOf x₀).IsCycle ∧ (g.cycleOf x₀).supportFinset.card = p := by
   have hg1 : g ≠ 1 := fun h ↦ hp.ne_one (by rw [← hg, h, orderOf_one])
   obtain ⟨x₀, hx₀⟩ : ∃ x₀ : α, g x₀ ≠ x₀ := by by_contra! h; exact hg1 (Equiv.ext h)
   have hcyc : (g.cycleOf x₀).IsCycle := Equiv.Perm.isCycle_cycleOf g hx₀
@@ -1076,18 +1080,18 @@ private lemma cycleOf_card_eq_prime_of_orderOf_eq_prime {α : Type*} [Fintype α
 private lemma coeff_eq_on_support_cycleOf_of_ofMulAction_fixed {F α : Type*} [Ring F]
     [Fintype α] [DecidableEq α] {g : Equiv.Perm α} {v : MonoidAlgebra F α}
     (hv : Representation.ofMulAction F (Equiv.Perm α) α g v = v) (x₀ : α)
-    {y : α} (hy : y ∈ (g.cycleOf x₀).support) : v.coeff y = v.coeff x₀ := by
+    {y : α} (hy : y ∈ (g.cycleOf x₀).supportFinset) : v.coeff y = v.coeff x₀ := by
   have hpow : ∀ k : ℕ, Representation.ofMulAction F (Equiv.Perm α) α (g ^ k) v = v := fun k ↦ by
     induction k with
     | zero => simp
     | succ k ih => rw [pow_succ', map_mul, mul_apply_eq_comp, ih, hv]
-  have hx₀ : x₀ ∈ (g.cycleOf x₀).support := by
+  have hx₀ : x₀ ∈ (g.cycleOf x₀).supportFinset := by
     by_contra hx
-    have hfix : g.cycleOf x₀ x₀ = x₀ := Equiv.Perm.notMem_support.mp hx
+    have hfix : g.cycleOf x₀ x₀ = x₀ := Equiv.Perm.notMem_supportFinset_iff.mp hx
     rw [Equiv.Perm.cycleOf_apply_self] at hfix
-    rw [(Equiv.Perm.cycleOf_eq_one_iff g).mpr hfix, Equiv.Perm.support_one] at hy
+    rw [(Equiv.Perm.cycleOf_eq_one_iff g).mpr hfix, Equiv.Perm.supportFinset_one] at hy
     exact Finset.notMem_empty y hy
-  obtain ⟨k, -, hk⟩ := (g.isCycleOn_support_cycleOf x₀).exists_pow_eq hx₀ hy
+  obtain ⟨k, -, hk⟩ := (g.isCycleOn_supportFinset_cycleOf x₀).exists_pow_eq hx₀ hy
   have hc := congrArg (fun w : MonoidAlgebra F α ↦ w.coeff y) (hpow k)
   rw [Representation.coeff_ofMulAction,
     show (g ^ k)⁻¹ • y = x₀ by
@@ -1107,16 +1111,17 @@ theorem augmentationSubrepresentation_fixedSubspace_eq_bot_of_orderOf_eq_prime
   classical
   refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ Subtype.ext ?_
   rw [Representation.mem_fixedSubspace_iff] at hv
-  have hv' : Representation.ofMulAction F (Equiv.Perm α) α g v.1 = v.1 := congrArg Subtype.val hv
+  have hv' : Representation.ofMulAction F (Equiv.Perm α) α g v.val = v.val :=
+      congrArg Subtype.val hv
   obtain ⟨x₀, -, hsupp_card⟩ := cycleOf_card_eq_prime_of_orderOf_eq_prime hp hg
-  have hsupp_univ : (g.cycleOf x₀).support = Finset.univ :=
+  have hsupp_univ : (g.cycleOf x₀).supportFinset = Finset.univ :=
     Finset.eq_univ_of_card _ (hsupp_card.trans hcard.symm)
   have hvec : (v : MonoidAlgebra F α) =
       (v : MonoidAlgebra F α).coeff x₀ • TauCeti.permutationSum F α := by
     ext y
     simp [coeff_eq_on_support_cycleOf_of_ofMulAction_fixed hv' x₀
       (hsupp_univ.symm ▸ Finset.mem_univ y)]
-  have hsum := TauCeti.mem_augmentationSubrepresentation_iff.mp v.2
+  have hsum := TauCeti.mem_augmentationSubrepresentation_iff.mp v.property
   rw [hvec, map_smul, TauCeti.sumCoords_basis_permutationSum, hcard, smul_eq_mul] at hsum
   rw [hvec, (mul_eq_zero.mp hsum).resolve_right hpF, zero_smul]; rfl
 
@@ -1139,10 +1144,10 @@ theorem augmentationQuotient_fixedSubspace_eq_bot_of_orderOf_eq_prime
     Submodule.Quotient.eq] at hq
   obtain ⟨t, ht⟩ := TauCeti.mem_invariantLine_iff.mp
     ((Representation.mem_invariantLineInAugmentation_iff hchar).mp hq)
-  have hstep : Representation.ofMulAction F (Equiv.Perm α) α g v.1 =
-      v.1 + t • TauCeti.permutationSum F α := eq_add_of_sub_eq' ht.symm
-  have hiter : ∀ k : ℕ, Representation.ofMulAction F (Equiv.Perm α) α (g ^ k) v.1 =
-      v.1 + ((k : F) * t) • TauCeti.permutationSum F α := fun k ↦ by
+  have hstep : Representation.ofMulAction F (Equiv.Perm α) α g v.val =
+      v.val + t • TauCeti.permutationSum F α := eq_add_of_sub_eq' ht.symm
+  have hiter : ∀ k : ℕ, Representation.ofMulAction F (Equiv.Perm α) α (g ^ k) v.val =
+      v.val + ((k : F) * t) • TauCeti.permutationSum F α := fun k ↦ by
     induction k with
     | zero => simp
     | succ k ih =>
@@ -1153,26 +1158,28 @@ theorem augmentationQuotient_fixedSubspace_eq_bot_of_orderOf_eq_prime
   rw [← hg, pow_orderOf_eq_one, map_one, one_apply_eq_self] at hp_iter
   have ht0 : t = 0 := by
     have hpt : ((p : F) * t) • TauCeti.permutationSum F α = 0 := by
-      have h := eq_sub_of_add_eq' (show v.1 + ((p : F) * t) • TauCeti.permutationSum F α = v.1 by
+      have h := eq_sub_of_add_eq' (show v.val + ((p : F) * t) • TauCeti.permutationSum F α =
+          v.val by
         rw [← hg]; exact hp_iter.symm)
       rwa [sub_self] at h
     exact (mul_eq_zero.mp
       ((smul_eq_zero.mp hpt).resolve_right TauCeti.permutationSum_ne_zero)).resolve_left hpF
-  have hgv : Representation.ofMulAction F (Equiv.Perm α) α g v.1 = v.1 := by
+  have hgv : Representation.ofMulAction F (Equiv.Perm α) α g v.val = v.val := by
     rw [hstep, ht0, zero_smul, add_zero]
   obtain ⟨x₀, -, hsupp_card⟩ := cycleOf_card_eq_prime_of_orderOf_eq_prime hp hg
-  obtain ⟨x₁, hx₁_eq⟩ := Finset.card_eq_one.mp (show (Finset.univ \ (g.cycleOf x₀).support).card = 1
+  obtain ⟨x₁, hx₁_eq⟩ :=
+      Finset.card_eq_one.mp (show (Finset.univ \ (g.cycleOf x₀).supportFinset).card = 1
     by rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hcard, hsupp_card]
        omega)
-  have hx₁_not : x₁ ∉ (g.cycleOf x₀).support := (Finset.mem_sdiff.mp (by rw [hx₁_eq]; simp)).2
-  have hpart : ∀ y : α, y ≠ x₁ → y ∈ (g.cycleOf x₀).support := fun y hy ↦ by
+  have hx₁_not : x₁ ∉ (g.cycleOf x₀).supportFinset := (Finset.mem_sdiff.mp (by rw [hx₁_eq]; simp)).2
+  have hpart : ∀ y : α, y ≠ x₁ → y ∈ (g.cycleOf x₀).supportFinset := fun y hy ↦ by
     by_contra hnot
     exact hy (Finset.mem_singleton.mp (hx₁_eq ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_univ y, hnot⟩))
-  have hsupp_eq : (g.cycleOf x₀).support = Finset.univ.erase x₁ := by
+  have hsupp_eq : (g.cycleOf x₀).supportFinset = Finset.univ.erase x₁ := by
     ext y; simp only [Finset.mem_erase, Finset.mem_univ, and_true]
     exact ⟨fun hy heq ↦ hx₁_not (heq ▸ hy), hpart y⟩
   have hsum : ∑ y : α, (v : MonoidAlgebra F α).coeff y = 0 := by
-    have h := TauCeti.mem_augmentationSubrepresentation_iff.mp v.2
+    have h := TauCeti.mem_augmentationSubrepresentation_iff.mp v.property
     rw [Module.Basis.coe_sumCoords] at h; dsimp only at h
     rwa [MonoidAlgebra.basis_repr, Finsupp.sum_fintype _ _ (fun _ ↦ rfl)] at h
   have hsplit := Finset.add_sum_erase Finset.univ (fun y : α ↦ (v : MonoidAlgebra F α).coeff y)
@@ -1206,12 +1213,12 @@ theorem augmentationSubrepresentation_fixedSubspace_eq_bot_of_orderOf_eq_prime
   refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ Subtype.ext ?_
   rw [Representation.mem_fixedSubspace_iff] at hv
   let v' : (TauCeti.augmentationSubrepresentation F (Equiv.Perm α) α).toSubmodule :=
-    ⟨v.1, TauCeti.mem_augmentationSubrepresentation_iff.mpr
-      (TauCeti.mem_augmentationSubrepresentation_iff.mp v.2)⟩
+    ⟨v.val, TauCeti.mem_augmentationSubrepresentation_iff.mpr
+      (TauCeti.mem_augmentationSubrepresentation_iff.mp v.property)⟩
   have hv' : v' ∈ (TauCeti.augmentationSubrepresentation F (Equiv.Perm α)
-      α).toRepresentation.fixedSubspace g.1 := by
+      α).toRepresentation.fixedSubspace g.val := by
     rw [Representation.mem_fixedSubspace_iff]
-    exact Subtype.ext (show Representation.ofMulAction F (Equiv.Perm α) α g.1 v.1 = v.1 from
+    exact Subtype.ext (show Representation.ofMulAction F (Equiv.Perm α) α g.val v.val = v.val from
       congrArg Subtype.val hv)
   rw [hbot, Submodule.mem_bot] at hv'
   exact show (v : MonoidAlgebra F α) = 0 from congrArg Subtype.val hv'
@@ -1232,10 +1239,10 @@ theorem augmentationQuotient_fixedSubspace_eq_bot_of_orderOf_eq_prime
     Submodule.Quotient.eq] at hq
   have hq' := (Representation.mem_invariantLineInAugmentation_iff hchar).mp hq
   let v' : (TauCeti.augmentationSubrepresentation F (Equiv.Perm α) α).toSubmodule :=
-    ⟨v.1, TauCeti.mem_augmentationSubrepresentation_iff.mpr
-      (TauCeti.mem_augmentationSubrepresentation_iff.mp v.2)⟩
+    ⟨v.val, TauCeti.mem_augmentationSubrepresentation_iff.mpr
+      (TauCeti.mem_augmentationSubrepresentation_iff.mp v.property)⟩
   have hv' : Submodule.Quotient.mk v' ∈
-      (Representation.augmentationQuotient F (Equiv.Perm α) α hchar).fixedSubspace g.1 := by
+      (Representation.augmentationQuotient F (Equiv.Perm α) α hchar).fixedSubspace g.val := by
     rw [Representation.mem_fixedSubspace_iff, Representation.augmentationQuotient_apply_mk,
       Submodule.Quotient.eq]
     exact (Representation.mem_invariantLineInAugmentation_iff hchar).mpr
@@ -1306,7 +1313,7 @@ theorem isIrreducible_augmentationQuotient_alternatingGroup_fin_four_zmodTwo :
   have hg3 : orderOf g = 3 := by
     rw [← Subgroup.orderOf_coe]
     exact (Nat.prime_three.eq_one_or_self_of_dvd _
-      (orderOf_dvd_of_pow_eq_one (by decide : g.1 ^ 3 = 1))).resolve_left
+      (orderOf_dvd_of_pow_eq_one (by decide : g.val ^ 3 = 1))).resolve_left
       (mt orderOf_eq_one_iff.mp (by decide))
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hspan ▸ T.apply_mem_toSubmodule g hvT)
   have hc1 : c = 1 := by

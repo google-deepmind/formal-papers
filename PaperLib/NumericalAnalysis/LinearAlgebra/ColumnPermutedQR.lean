@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Householder
 public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import TauCeti.LinearAlgebra.Matrix.Permutation
 
 import TauCeti.Analysis.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -18,8 +19,8 @@ together with the three LLL adjacent-swap identities and local diagonal spread b
 
 * `Matrix.IsUpperTriangularPosDiag`: upper-triangular real square matrices with strictly positive
   diagonal (`det_pos`, `isUnit_det`, `rank_eq`, `inv`).
-* `Matrix.mul_permMatrixHom_apply`, `Matrix.transpose_permMatrixHom_mulVec`,
-  `Matrix.permMatrixHom_mulVec`, `Matrix.permMatrixHom_mem_unitaryGroup`: column-permutation API.
+* `Matrix.transpose_permMatrixHom_mulVec`, `Matrix.permMatrixHom_mulVec`,
+  `Matrix.permMatrixHom_mem_unitaryGroup`: column-permutation API.
 * `Matrix.qrPermOrth`, `Matrix.qrPermFactor`, `Matrix.mul_permMatrixHom_eq_qrPermOrth_mul`,
   `Matrix.qrPermFactor_unique`, `Matrix.qrPermFactor_refl`, `Matrix.qrPermFactor_mul`,
   `Matrix.prod_diag_qrPermFactor`: canonical positive-diagonal column-permuted QR factorization.
@@ -28,6 +29,12 @@ together with the three LLL adjacent-swap identities and local diagonal spread b
   `Matrix.qrPermFactor_adjSwap_sq_left`, `Matrix.qrPermFactor_adjSwap_sq_sum_right`,
   `Matrix.qrPermFactor_adjSwap_diag_mul`, `Matrix.min_diag_adjSwap_le`,
   `Matrix.max_diag_adjSwap_le`: planar Givens reflections and adjacent-swap LLL identities.
+
+## References
+
+* Xiao-Wen Chang, Yingzi XU, *Success probability of the $L_0$-regularized box-constrained Babai
+  point and column permutation strategies*, arXiv:2401.15815 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -107,8 +114,7 @@ theorem IsUpperTriangularPosDiag.isUnit {n : ℕ} {R : Matrix (Fin n) (Fin n) �
 /-- An upper-triangular positive-diagonal `n × n` matrix has full rank `n`. -/
 theorem IsUpperTriangularPosDiag.rank_eq {n : ℕ} {R : Matrix (Fin n) (Fin n) ℝ}
     (hR : R.IsUpperTriangularPosDiag) : R.rank = n := by
-  rw [Matrix.rank, LinearMap.finrank_range_of_inj (mulVec_injective_iff_isUnit.mpr hR.isUnit),
-    Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+  simpa only [Fintype.card_fin] using rank_of_isUnit R hR.isUnit
 
 /-- The inverse of an upper-triangular positive-diagonal matrix is upper triangular with
 strictly positive diagonal. -/
@@ -124,17 +130,6 @@ end UpperTriangularPosDiag
 /-! ### 2. Permutation matrix action (`Matrix.permMatrixHom`) -/
 
 section PermMatrixHomAPI
-
-/-- Right-multiplying `A` by `Matrix.permMatrixHom σ` permutes the columns of `A` by `σ`. -/
-theorem mul_permMatrixHom_apply {m n R : Type*} [Fintype n] [DecidableEq n]
-    [NonAssocSemiring R] (A : Matrix m n R) (σ : Equiv.Perm n) (i : m) (j : n) :
-    (A * permMatrixHom (R := R) σ) i j = A i (σ j) := by
-  rw [Matrix.mul_apply, permMatrixHom_apply, Finset.sum_eq_single (σ j)]
-  · simp [PEquiv.toMatrix_apply, Equiv.toPEquiv_apply]
-  · intro k _ hk
-    have hne : (Equiv.symm σ) k ≠ j := fun h ↦ hk (by rw [← h, Equiv.apply_symm_apply])
-    simp [PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, hne]
-  · intro h; exact absurd (Finset.mem_univ (σ j)) h
 
 private lemma transpose_permMatrixHom {n R : Type*} [Fintype n] [DecidableEq n]
     [NonAssocSemiring R] (σ : Equiv.Perm n) :

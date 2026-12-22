@@ -69,6 +69,12 @@ Ward and Živný, 2016; Ohsaka and Yoshida, 2015):
   `Optimization.isKSubmodular_comp_indexedGraph`.
 - `Optimization.exists_isOrthantSubmodular_not_isKSubmodular_fin_two`,
   `Optimization.exists_monotone_not_isKSubmodular_fin_two`.
+
+## References
+
+* Zheyuan Lai, Michael C. H. Choi, *Information-theoretic coordinate subset and partition
+  selection of multivariate Markov chains via submodular optimization*, arXiv:2503.23340 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -522,9 +528,9 @@ theorem card_eq [Fintype E] [DecidableEq E] :
 /-- The finite principal down-set `{S : KSubpartition k E | S ≤ V}` without `[Fintype E]`. -/
 def belowFinset (V : KSubpartition k E) : Finset (KSubpartition k E) :=
   (Fintype.piFinset fun i ↦ (V.parts i).powerset).attach.map
-    ⟨fun p ↦ ⟨p.1, fun i j hij ↦ (V.disjoint_parts_of_ne hij).mono
-      (Finset.mem_powerset.mp (Fintype.mem_piFinset.mp p.2 i))
-      (Finset.mem_powerset.mp (Fintype.mem_piFinset.mp p.2 j))⟩,
+    ⟨fun p ↦ ⟨p.val, fun i j hij ↦ (V.disjoint_parts_of_ne hij).mono
+      (Finset.mem_powerset.mp (Fintype.mem_piFinset.mp p.property i))
+      (Finset.mem_powerset.mp (Fintype.mem_piFinset.mp p.property j))⟩,
      fun _ _ h ↦ Subtype.ext (congrArg KSubpartition.parts h)⟩
 
 @[simp, grind =] theorem mem_belowFinset_iff {V S : KSubpartition k E} :

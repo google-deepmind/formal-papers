@@ -41,6 +41,11 @@ Foundational tools for density-increment and Balog–Szemerédi–Gowers argumen
 * `Finset.card_mulEnergy_sub_le_of_inter_smul`,
   `Finset.exists_smul_card_inter_ge_of_le_mulEnergy`, `Finset.exists_mulCommonEnergyRatio_lt_half`,
   and `ℤ` witnesses: Schoen greedy covering and witnesses.
+
+## References
+
+* Ilya D. Shkredov, *On common energies and sumsets II*, arXiv:2502.20702 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

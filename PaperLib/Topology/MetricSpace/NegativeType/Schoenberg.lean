@@ -52,6 +52,11 @@ exponents, and Li–Weston's strictness theorem below the supremal exponent $\wp
 * `Metric.IsPNegativeType.isStrictPNegativeType_of_lt`,
   `Metric.isStrictPNegativeType_of_lt_supremalPNegativeType`,
   `Metric.isStrictPNegativeType_of_innerProductSpace`.
+
+## References
+
+* Ian Doust, Anthony Weston, *Polygonal equalities and $p$-negative type*, arXiv:2404.06658
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,11 +359,11 @@ private lemma integral_one_sub_exp_mul_rpow {α r : ℝ} (hα₀ : 0 < α) (hr :
 private lemma tendsto_expQuad_atTop {X : Type*} [MetricSpace X] (s : Finset X) (q : ℝ)
     (ξ : EuclideanSpace ℝ s) :
     Tendsto
-      (fun t : ℝ ↦ ∑ x : s, ∑ y : s, Real.exp (-(t * distPow q x.1 y.1)) * ξ.ofLp x * ξ.ofLp y)
+      (fun t : ℝ ↦ ∑ x : s, ∑ y : s, Real.exp (-(t * distPow q x.val y.val)) * ξ.ofLp x * ξ.ofLp y)
       atTop (𝓝 (‖ξ‖ ^ 2)) := by
   classical
   have hlim : Tendsto
-      (fun t : ℝ ↦ ∑ x : s, ∑ y : s, Real.exp (-(t * distPow q x.1 y.1)) * ξ.ofLp x * ξ.ofLp y)
+      (fun t : ℝ ↦ ∑ x : s, ∑ y : s, Real.exp (-(t * distPow q x.val y.val)) * ξ.ofLp x * ξ.ofLp y)
       atTop (𝓝 (∑ x : s, ∑ y : s, if x = y then (ξ.ofLp x) ^ 2 else 0)) := by
     refine tendsto_finsetSum _ fun x _ ↦ tendsto_finsetSum _ fun y _ ↦ ?_
     by_cases hxy : x = y
@@ -366,8 +371,8 @@ private lemma tendsto_expQuad_atTop {X : Type*} [MetricSpace X] (s : Finset X) (
       simp only [distPow_self, mul_zero, neg_zero, Real.exp_zero, one_mul, ↓reduceIte, ← sq]
       exact tendsto_const_nhds
     · simp only [hxy, ↓reduceIte]
-      have hd_pos : 0 < distPow q x.1 y.1 := distPow_pos_of_ne q (Subtype.coe_ne_coe.mpr hxy)
-      have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-(t * distPow q x.1 y.1))) atTop (𝓝 0) :=
+      have hd_pos : 0 < distPow q x.val y.val := distPow_pos_of_ne q (Subtype.coe_ne_coe.mpr hxy)
+      have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-(t * distPow q x.val y.val))) atTop (𝓝 0) :=
         Real.tendsto_exp_atBot.comp
           (tendsto_neg_atTop_atBot.comp (tendsto_id.atTop_mul_const hd_pos))
       simpa only [zero_mul] using (hexp.mul tendsto_const_nhds).mul tendsto_const_nhds
@@ -391,7 +396,7 @@ theorem IsPNegativeType.isStrictPNegativeType_of_lt {X : Type*} [MetricSpace X] 
     rw [isStrictPNegativeType_iff]
     intro s ξ hξ hne
     let G : ℝ → ℝ := fun t ↦
-      ∑ x : s, ∑ y : s, Real.exp (-(t * distPow q x.1 y.1)) * ξ.ofLp x * ξ.ofLp y
+      ∑ x : s, ∑ y : s, Real.exp (-(t * distPow q x.val y.val)) * ξ.ofLp x * ξ.ofLp y
     have hG_nonneg (t : ℝ) (ht : 0 ≤ t) : 0 ≤ G t := by
       have hpsd := (TauCeti.posSemidef_iff_finite_sum.mp
         (hK.posSemidef_real_exp_of_nonneg ht)).2 (Subtype.val : s → X) ξ.ofLp
@@ -404,27 +409,28 @@ theorem IsPNegativeType.isStrictPNegativeType_of_lt {X : Type*} [MetricSpace X] 
       rw [hfac, EuclideanSpace.mem_zeroSumSubmodule_iff.mp hξ, zero_mul]
     have hG_eq (t : ℝ) :
         (∑ x : s, ∑ y : s,
-          (ξ.ofLp x * ξ.ofLp y) * ((1 - Real.exp (-(t * distPow q x.1 y.1))) * t ^ (-α - 1))) =
+          (ξ.ofLp x * ξ.ofLp y) * ((1 - Real.exp (-(t * distPow q x.val y.val))) * t ^ (-α - 1))) =
           -(G t * t ^ (-α - 1)) := by
-      have hsub : (∑ x : s, ∑ y : s, (1 - Real.exp (-(t * distPow q x.1 y.1))) *
+      have hsub : (∑ x : s, ∑ y : s, (1 - Real.exp (-(t * distPow q x.val y.val))) *
             ξ.ofLp x * ξ.ofLp y) = -G t := by
-        have hterm (x y : s) : (1 - Real.exp (-(t * distPow q x.1 y.1))) * ξ.ofLp x * ξ.ofLp y =
-            ξ.ofLp x * ξ.ofLp y - Real.exp (-(t * distPow q x.1 y.1)) * ξ.ofLp x * ξ.ofLp y := by
+        have hterm (x y : s) : (1 - Real.exp (-(t * distPow q x.val y.val))) * ξ.ofLp x * ξ.ofLp y =
+            ξ.ofLp x * ξ.ofLp y -
+                Real.exp (-(t * distPow q x.val y.val)) * ξ.ofLp x * ξ.ofLp y := by
           ring
         simp_rw [hterm, Finset.sum_sub_distrib, hzero_sum, zero_sub]; rfl
       calc (∑ x : s, ∑ y : s,
-            (ξ.ofLp x * ξ.ofLp y) * ((1 - Real.exp (-(t * distPow q x.1 y.1))) * t ^ (-α - 1)))
-          = (∑ x : s, ∑ y : s, (1 - Real.exp (-(t * distPow q x.1 y.1))) *
+            (ξ.ofLp x * ξ.ofLp y) * ((1 - Real.exp (-(t * distPow q x.val y.val))) * t ^ (-α - 1)))
+          = (∑ x : s, ∑ y : s, (1 - Real.exp (-(t * distPow q x.val y.val))) *
               ξ.ofLp x * ξ.ofLp y) * t ^ (-α - 1) := by
             rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun x _ ↦ ?_
             rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun y _ ↦ by ring
         _ = -(G t * t ^ (-α - 1)) := by rw [hsub, neg_mul]
     have hint_xy (x y : s) : IntegrableOn (fun t : ℝ ↦ (ξ.ofLp x * ξ.ofLp y) *
-        ((1 - Real.exp (-(t * distPow q x.1 y.1))) * t ^ (-α - 1))) (Ioi 0) :=
-      (integrableOn_one_sub_exp_mul_rpow hα₀ hα₁ (distPow_nonneg q x.1 y.1)).const_mul _
+        ((1 - Real.exp (-(t * distPow q x.val y.val))) * t ^ (-α - 1))) (Ioi 0) :=
+      (integrableOn_one_sub_exp_mul_rpow hα₀ hα₁ (distPow_nonneg q x.val y.val)).const_mul _
     have hG_int : IntegrableOn (fun t : ℝ ↦ G t * t ^ (-α - 1)) (Ioi 0) := by
       have hsum_int : IntegrableOn (fun t : ℝ ↦ ∑ x : s, ∑ y : s,
-          (ξ.ofLp x * ξ.ofLp y) * ((1 - Real.exp (-(t * distPow q x.1 y.1))) * t ^ (-α - 1)))
+          (ξ.ofLp x * ξ.ofLp y) * ((1 - Real.exp (-(t * distPow q x.val y.val))) * t ^ (-α - 1)))
           (Ioi 0) :=
         integrable_finsetSum _ fun x _ ↦ integrable_finsetSum _ fun y _ ↦ hint_xy x y
       exact (hsum_int.congr_fun (fun t _ ↦ hG_eq t) measurableSet_Ioi).neg.congr_fun
@@ -433,15 +439,15 @@ theorem IsPNegativeType.isStrictPNegativeType_of_lt {X : Type*} [MetricSpace X] 
       rw [inner_pDistLin_self, Finset.mul_sum]
       have hterm (x y : s) : C * (distPow p x y * ξ.ofLp x * ξ.ofLp y) =
           ∫ t in Ioi (0 : ℝ), (ξ.ofLp x * ξ.ofLp y) *
-            ((1 - Real.exp (-(t * distPow q x.1 y.1))) * t ^ (-α - 1)) := by
-        have hpow : distPow q x.1 y.1 ^ α = distPow p x y := by
-          rw [distPow_rpow q hα₀ x.1 y.1, mul_div_cancel₀ p hq_pos.ne',
-            isometry_subtype_coe.distPow_comp p x y]
-        rw [integral_const_mul, integral_one_sub_exp_mul_rpow hα₀ (distPow_nonneg q x.1 y.1),
+            ((1 - Real.exp (-(t * distPow q x.val y.val))) * t ^ (-α - 1)) := by
+        have hpow : distPow q x.val y.val ^ α = distPow p x y := by
+          rw [distPow_rpow q hα₀ x.val y.val, mul_div_cancel₀ p hq_pos.ne',
+            isometry_subtypeVal.distPow_comp p x y]
+        rw [integral_const_mul, integral_one_sub_exp_mul_rpow hα₀ (distPow_nonneg q x.val y.val),
           hpow]; ring
       have hlhs : (∑ x : s, C * ∑ y : s, distPow p x y * ξ.ofLp x * ξ.ofLp y) =
           ∑ x : s, ∑ y : s, ∫ t in Ioi (0 : ℝ), (ξ.ofLp x * ξ.ofLp y) *
-            ((1 - Real.exp (-(t * distPow q x.1 y.1))) * t ^ (-α - 1)) := by
+            ((1 - Real.exp (-(t * distPow q x.val y.val))) * t ^ (-α - 1)) := by
         refine Finset.sum_congr rfl fun x _ ↦ ?_
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun y _ ↦ hterm x y
       rw [hlhs]

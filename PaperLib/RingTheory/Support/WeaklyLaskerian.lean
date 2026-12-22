@@ -46,6 +46,11 @@ FSF.
   `Module.not_finite_directSum_nat_quotient_span_two_int`,
   `Module.not_isWeaklyLaskerian_directSum_prime_int`,
   `Module.not_isFSF_directSum_prime_int`: separating witnesses over $\mathbb{Z}$.
+
+## References
+
+* Ali Fathi, *A new characterization of the weakly Laskerian (FSF) modules*, arXiv:2507.04573
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -319,28 +324,28 @@ theorem not_finite_directSum_nat_quotient_span_two_int :
 /-- The infinite direct sum $\bigoplus_{p \text{ prime}} \mathbb{Z} / (p)$ is not weakly
 Laskerian over $\mathbb{Z}$. -/
 theorem not_isWeaklyLaskerian_directSum_prime_int :
-    ¬ IsWeaklyLaskerian ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.1 : ℤ)}) := by
+    ¬ IsWeaklyLaskerian ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.val : ℤ)}) := by
   intro h
   have hfin := (h ⊥).subset (associatedPrimes.subset_of_injective
     ((⊥ : Submodule ℤ _).quotEquivOfEqBot rfl).symm.injective)
-  have hsub : ∀ p : {p : ℕ // p.Prime}, Ideal.span {(p.1 : ℤ)} ∈
-      associatedPrimes ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.1 : ℤ)}) := by
+  have hsub : ∀ p : {p : ℕ // p.Prime}, Ideal.span {(p.val : ℤ)} ∈
+      associatedPrimes ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.val : ℤ)}) := by
     intro p
-    have hp : (Ideal.span {(p.1 : ℤ)}).IsPrime :=
-      Ideal.isPrime_span_singleton_of_prime (Nat.prime_iff_prime_int.mp p.2)
-    have hass : Ideal.span {(p.1 : ℤ)} ∈ associatedPrimes ℤ (ℤ ⧸ Ideal.span {(p.1 : ℤ)}) := by
+    have hp : (Ideal.span {(p.val : ℤ)}).IsPrime :=
+      Ideal.isPrime_span_singleton_of_prime (Nat.prime_iff_prime_int.mp p.property)
+    have hass : Ideal.span {(p.val : ℤ)} ∈ associatedPrimes ℤ (ℤ ⧸ Ideal.span {(p.val : ℤ)}) := by
       rw [associatedPrimes.eq_singleton_of_isPrimary hp.isPrimary, hp.radical]
       exact Set.mem_singleton _
     exact associatedPrimes.subset_of_injective (f := DirectSum.lof ℤ {p : ℕ // p.Prime} _ p)
       DFinsupp.single_injective hass
-  have hinj : Function.Injective (fun p : {p : ℕ // p.Prime} ↦ Ideal.span {(p.1 : ℤ)}) := by
+  have hinj : Function.Injective (fun p : {p : ℕ // p.Prime} ↦ Ideal.span {(p.val : ℤ)}) := by
     intro p q hpq
     dsimp only at hpq
-    have hmem : (q.1 : ℤ) ∈ Ideal.span {(p.1 : ℤ)} := by rw [hpq]; exact Ideal.subset_span rfl
+    have hmem : (q.val : ℤ) ∈ Ideal.span {(p.val : ℤ)} := by rw [hpq]; exact Ideal.subset_span rfl
     rw [Ideal.mem_span_singleton] at hmem
-    have hdvd : p.1 ∣ q.1 := Int.natCast_dvd.mp hmem
-    exact Subtype.ext ((q.2.dvd_iff_eq p.2.ne_one).mp hdvd).symm
-  have hinf : (Set.range (fun p : {p : ℕ // p.Prime} ↦ Ideal.span {(p.1 : ℤ)})).Infinite := by
+    have hdvd : p.val ∣ q.val := Int.natCast_dvd.mp hmem
+    exact Subtype.ext ((q.property.dvd_iff_eq p.property.ne_one).mp hdvd).symm
+  have hinf : (Set.range (fun p : {p : ℕ // p.Prime} ↦ Ideal.span {(p.val : ℤ)})).Infinite := by
     have : Infinite {p : ℕ // p.Prime} := Nat.infinite_setOfPred_prime.to_subtype
     exact Set.infinite_range_of_injective hinj
   exact hinf (hfin.subset (Set.range_subset_iff.mpr hsub))
@@ -348,19 +353,19 @@ theorem not_isWeaklyLaskerian_directSum_prime_int :
 /-- The infinite direct sum $\bigoplus_{p \text{ prime}} \mathbb{Z} / (p)$ is not an FSF
 $\mathbb{Z}$-module. -/
 theorem not_isFSF_directSum_prime_int :
-    ¬ IsFSF ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.1 : ℤ)}) := by
+    ¬ IsFSF ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.val : ℤ)}) := by
   classical
   rintro ⟨N, hN, hsupp⟩
   obtain ⟨s, hs⟩ := hN
   let P : Finset ℕ := s.biUnion fun m ↦ (DFinsupp.support m).image Subtype.val
-  have hbound : ∀ y ∈ N, ∀ q : {p : ℕ // p.Prime}, P.sup id < q.1 → y q = 0 := by
+  have hbound : ∀ y ∈ N, ∀ q : {p : ℕ // p.Prime}, P.sup id < q.val → y q = 0 := by
     intro y hy q hq
     rw [← hs] at hy
     refine Submodule.span_induction (fun m hm ↦ ?_) rfl
       (fun a b _ _ ha hb ↦ by simp [ha, hb])
       (fun r a _ ha ↦ by rw [DFinsupp.coe_smul, Pi.smul_apply, ha, smul_zero]) hy
     by_contra hnz
-    have hmem : q.1 ∈ P := Finset.mem_biUnion.mpr
+    have hmem : q.val ∈ P := Finset.mem_biUnion.mpr
       ⟨m, hm, Finset.mem_image.mpr ⟨q, DFinsupp.mem_support_iff.mpr hnz, rfl⟩⟩
     exact absurd (Finset.le_sup (f := id) hmem) (not_le_of_gt hq)
   let T : Set ℕ := {q : ℕ | q.Prime ∧ P.sup id < q}
@@ -370,29 +375,31 @@ theorem not_isFSF_directSum_prime_int :
       simp [T, not_le]
     rw [hsub]
     exact Nat.infinite_setOfPred_prime.sdiff (Set.finite_le_nat (P.sup id))
-  let ι : T → PrimeSpectrum ℤ := fun q ↦ ⟨Ideal.span {(q.1 : ℤ)},
-    Ideal.isPrime_span_singleton_of_prime (Nat.prime_iff_prime_int.mp q.2.1)⟩
+  let ι : T → PrimeSpectrum ℤ := fun q ↦ ⟨Ideal.span {(q.val : ℤ)},
+    Ideal.isPrime_span_singleton_of_prime (Nat.prime_iff_prime_int.mp q.property.1)⟩
   have hι_inj : Function.Injective ι := by
     intro a b hab
-    have heq : Ideal.span {(a.1 : ℤ)} = Ideal.span {(b.1 : ℤ)} := congrArg PrimeSpectrum.asIdeal hab
-    have hmem : (b.1 : ℤ) ∈ Ideal.span {(a.1 : ℤ)} := heq ▸ Ideal.subset_span rfl
+    have heq : Ideal.span {(a.val : ℤ)} = Ideal.span {(b.val : ℤ)} :=
+      congrArg PrimeSpectrum.asIdeal hab
+    have hmem : (b.val : ℤ) ∈ Ideal.span {(a.val : ℤ)} := heq ▸ Ideal.subset_span rfl
     rw [Ideal.mem_span_singleton] at hmem
-    have hdvd : a.1 ∣ b.1 := Int.natCast_dvd.mp hmem
-    exact Subtype.ext ((b.2.1.dvd_iff_eq a.2.1.ne_one).mp hdvd).symm
+    have hdvd : a.val ∣ b.val := Int.natCast_dvd.mp hmem
+    exact Subtype.ext ((b.property.1.dvd_iff_eq a.property.1.ne_one).mp hdvd).symm
   have hι_mem : ∀ q : T, ι q ∈ Module.support ℤ
-      ((⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.1 : ℤ)}) ⧸ N) := by
+      ((⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.val : ℤ)}) ⧸ N) := by
     intro q
-    let φ : (ℤ ⧸ Ideal.span {(q.1 : ℤ)}) →ₗ[ℤ]
-        ((⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.1 : ℤ)}) ⧸ N) :=
+    let φ : (ℤ ⧸ Ideal.span {(q.val : ℤ)}) →ₗ[ℤ]
+        ((⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.val : ℤ)}) ⧸ N) :=
       N.mkQ.comp (DirectSum.lof ℤ {p : ℕ // p.Prime}
-        (fun p ↦ ℤ ⧸ Ideal.span {(p.1 : ℤ)}) ⟨q.1, q.2.1⟩)
+        (fun p ↦ ℤ ⧸ Ideal.span {(p.val : ℤ)}) ⟨q.val, q.property.1⟩)
     have hφinj : Function.Injective φ := (injective_iff_map_eq_zero φ).mpr fun a ha ↦ by
       rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at ha
-      have h0 := hbound _ ha ⟨q.1, q.2.1⟩ q.2.2
+      have h0 := hbound _ ha ⟨q.val, q.property.1⟩ q.property.2
       change (DirectSum.lof ℤ {p : ℕ // p.Prime}
-        (fun p ↦ ℤ ⧸ Ideal.span {(p.1 : ℤ)}) ⟨q.1, q.2.1⟩ a) ⟨q.1, q.2.1⟩ = 0 at h0
+        (fun p ↦ ℤ ⧸ Ideal.span {(p.val : ℤ)}) ⟨q.val, q.property.1⟩ a)
+        ⟨q.val, q.property.1⟩ = 0 at h0
       rwa [DirectSum.lof_eq_of, DirectSum.of_eq_same] at h0
-    have hq_mem : ι q ∈ Module.support ℤ (ℤ ⧸ Ideal.span {(q.1 : ℤ)}) := by
+    have hq_mem : ι q ∈ Module.support ℤ (ℤ ⧸ Ideal.span {(q.val : ℤ)}) := by
       rw [Module.support_quotient_ideal, PrimeSpectrum.mem_zeroLocus]
     exact Module.support_subset_of_injective φ hφinj hq_mem
   have : Infinite T := hTinf.to_subtype

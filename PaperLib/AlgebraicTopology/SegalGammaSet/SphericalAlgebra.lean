@@ -43,6 +43,12 @@ counterexamples), and odd Frobenius endomorphisms.
   `SegalGammaSet.spmSphericalFrobenius_mul`,
   `SegalGammaSet.not_exists_sq_spmSAlgebraU_endomorphism`: odd Frobenius endomorphisms $x \mapsto
   x^n$ and even-exponent obstruction witness.
+
+## References
+
+* Alain Connes, Caterina Consani, *The Absolute Twistor Line and the Geometry of
+  $\overline{\text{Spec}\, \mathbf Z}$*, arXiv:2609.00299 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -98,7 +104,7 @@ lemma mk_of_ne_zero {k : ℕ} {m : M} (hm : m ≠ 0) (j : Fin k) :
 lemma exists_mk {k : ℕ} (x : SphericalElem M k) : ∃ (m : M) (i : Fin (k + 1)), x = mk m i := by
   cases x with
   | none => exact ⟨0, 0, rfl⟩
-  | some p => exact ⟨p.1.1, p.2.succ, (mk_of_ne_zero p.1.2 p.2).symm⟩
+  | some p => exact ⟨p.1.val, p.2.succ, (mk_of_ne_zero p.1.property p.2).symm⟩
 
 /-- Injectivity of `SphericalElem.mk` on nonzero elements. -/
 lemma mk_inj {k : ℕ} {m₁ m₂ : M} {j₁ j₂ : Fin k} (hm₁ : m₁ ≠ 0)
@@ -114,7 +120,7 @@ $f : k_+ \longrightarrow \ell_+$ in $\Gamma^{\mathrm{op}}$. -/
 noncomputable def map {k ℓ : ℕ} (f : SegalGammaOp.mk k ⟶ SegalGammaOp.mk ℓ) :
     SphericalElem M k → SphericalElem M ℓ
   | none => zero M ℓ
-  | some p => mk p.1.1 (f p.2.succ)
+  | some p => mk p.1.val (f p.2.succ)
 
 @[simp, grind =] lemma map_zero {k ℓ : ℕ} (f : SegalGammaOp.mk k ⟶ SegalGammaOp.mk ℓ) :
     map f (zero M k) = zero M ℓ := rfl
@@ -138,7 +144,7 @@ noncomputable def map {k ℓ : ℕ} (f : SegalGammaOp.mk k ⟶ SegalGammaOp.mk �
 noncomputable def mul [Mul M] {k ℓ : ℕ} :
     SphericalElem M k → SphericalElem M ℓ → SphericalElem M (k * ℓ)
   | none, _ | _, none => zero M (k * ℓ)
-  | some p, some q => mk (p.1.1 * q.1.1) (SegalGammaOp.smashPair p.2 q.2)
+  | some p, some q => mk (p.1.val * q.1.val) (SegalGammaOp.smashPair p.2 q.2)
 
 @[simp, grind =] lemma mul_zero_left [Mul M] {k ℓ : ℕ} (y : SphericalElem M ℓ) :
     mul (zero M k) y = zero M (k * ℓ) := rfl
@@ -159,7 +165,7 @@ noncomputable def mul [Mul M] {k ℓ : ℕ} :
 
 /-- Extract the underlying scalar in $M$ from a level-$1$ spherical element. -/
 def toScalar (x : SphericalElem M 1) : M :=
-  match x with | none => 0 | some p => p.1.1
+  match x with | none => 0 | some p => p.1.val
 
 @[simp, grind =] lemma toScalar_mk (m : M) (i : Fin 2) :
     toScalar (mk m i) = if i = 0 then 0 else m := by
@@ -172,7 +178,7 @@ def toScalar (x : SphericalElem M 1) : M :=
 /-- Map a `SphericalElem` along a zero-preserving function $f : M \to N$. -/
 noncomputable def mapScalar (f : M → N) {k : ℕ} : SphericalElem M k → SphericalElem N k
   | none => zero N k
-  | some p => mk (f p.1.1) p.2.succ
+  | some p => mk (f p.1.val) p.2.succ
 
 @[simp, grind =] lemma mapScalar_mk {f : M → N} (hf0 : f 0 = 0) {k : ℕ} (m : M)
     (i : Fin (k + 1)) : mapScalar f (mk m i) = mk (f m) i := by
@@ -184,7 +190,7 @@ noncomputable def mapScalar (f : M → N) {k : ℕ} : SphericalElem M k → Sphe
 /-- Evaluate a `SphericalElem` in an arbitrary $\mathbb{S}$-algebra $A$ along $f : M \to A(1_+)$. -/
 def liftApp {A : SAlgebra.{u}} (f : M → A.Obj1) {k : ℕ} : SphericalElem M k → A.obj k
   | none => A.zero k
-  | some p => A.map (SegalGammaOp.elemMap p.2.succ) (f p.1.1).val
+  | some p => A.map (SegalGammaOp.elemMap p.2.succ) (f p.1.val).val
 
 @[simp, grind =] lemma liftApp_mk {A : SAlgebra.{u}} {f : M → A.Obj1} (hf0 : f 0 = 0) {k : ℕ}
     (m : M) (i : Fin (k + 1)) :

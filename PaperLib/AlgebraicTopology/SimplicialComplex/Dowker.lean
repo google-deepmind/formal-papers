@@ -83,6 +83,9 @@ equality of order-free reduced Betti numbers over `ℝ`, and concrete witnesses 
   18 (2021), 58, doi:10.1007/s00009-021-01699-4.
 - D. N. Kozlov, *Combinatorial Algebraic Topology*, Algorithms and Computation in Mathematics,
   Vol. 21, Springer, Berlin, 2007, doi:10.1007/978-3-540-71962-5.
+* Tobias Timofeyev, Christopher Potvin, Benjamin Jones, Kristin M. Kurianski, Miguel Lopez, et
+  al., *Asymmetrically Weighted Dowker Persistence and Applications in Dynamical Systems*,
+  arXiv:2601.04559 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -647,9 +650,9 @@ def dowkerHomotopyEquiv {X Y : Type*} [Finite X] [Finite Y]
   -- Step 1: Embed `Realization L` as a closed subspace of `EuclideanSpace ℝ Y`.
   let Φ : (Y →₀ ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ Y :=
     (Finsupp.linearEquivFunOnFinite ℝ ℝ Y).trans (WithLp.linearEquiv 2 ℝ (Y → ℝ)).symm
-  let ιL : Realization L → EuclideanSpace ℝ Y := fun z ↦ Φ z.1
+  let ιL : Realization L → EuclideanSpace ℝ Y := fun z ↦ Φ z.val
   have hιL : Topology.IsClosedEmbedding ιL := by
-    have hcoe : Topology.IsClosedEmbedding (fun z : Realization L ↦ (z.1 : Y → ℝ)) :=
+    have hcoe : Topology.IsClosedEmbedding (fun z : Realization L ↦ (z.val : Y → ℝ)) :=
       L.isClosedEmbedding_realization_coe (Set.toFinite L.faces)
     let hLp : (Y → ℝ) ≃ₜ EuclideanSpace ℝ Y :=
       (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Y ↦ ℝ)).symm.toHomeomorph
@@ -684,12 +687,12 @@ def dowkerHomotopyEquiv {X Y : Type*} [Finite X] [Finite Y]
       obtain ⟨z₀, hz₀, rfl⟩ := hp
       exact ⟨⟨z₀, mem_realization_iff.mpr ⟨τ x, hτ_mem x, hz₀⟩⟩, rfl⟩
     · rintro ⟨z, rfl⟩
-      obtain ⟨σ, hσ, hz⟩ := mem_realization_iff.mp z.2
+      obtain ⟨σ, hσ, hz⟩ := mem_realization_iff.mp z.property
       obtain ⟨_, x, hx⟩ := mem_dowkerComplex_iff.mp hσ
       have hστ : σ ⊆ τ x := fun y hy ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx y hy⟩
       refine ⟨x, ?_⟩
       rw [hU_eq x]
-      exact ⟨z.1, convexHull_mono (Finset.coe_subset.mpr (Finset.image_mono _ hστ)) hz, rfl⟩
+      exact ⟨z.val, convexHull_mono (Finset.coe_subset.mpr (Finset.image_mono _ hστ)) hz, rfl⟩
   -- Step 4: Identify `K` with the nerve `nerve U hU`.
   have hKN : K = nerve U hU := by
     refine SetLike.ext fun σ ↦ ?_
@@ -816,7 +819,7 @@ private lemma orderFreeReducedBetti_eq_zero_of_isEmpty {ι : Type u} [IsEmpty ι
   rw [PaperLib.AbstractSimplicialComplex.orderFreeReducedBetti_eq_reducedBettiNumber,
     PaperLib.AbstractSimplicialComplex.reducedBettiNumber_def]
   let instEmpty : IsEmpty (K.RealizationCell d) :=
-    ⟨fun c ↦ IsEmpty.false (Classical.choose (K.isRelLowerSet_faces.prop_of_mem c.1.2))⟩
+    ⟨fun c ↦ IsEmpty.false (Classical.choose (K.isRelLowerSet_faces.prop_of_mem c.val.property))⟩
   let instSub : Subsingleton
       (PaperLib.AbstractSimplicialComplex.ReducedSimplicialHomology K ℝ d) :=
     (PaperLib.AbstractSimplicialComplex.reducedSimplicialHomologyEquivQuotient

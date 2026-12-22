@@ -58,6 +58,8 @@ algebraic, order, finite-sum, and finite-extremum closure under standard Lean ax
   Berlin, 1989, ISBN 978-3-540-50035-3.
 * K. Weihrauch, *Computable Analysis: An Introduction*, Springer-Verlag, Berlin, 2000,
   ISBN 978-3-540-66817-6.
+* Holger Boche, Volker Pohl, H. Vincent Poor, *Arithmetic Complexity of Solutions of the
+  Dirichlet Problem*, arXiv:2601.06954 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

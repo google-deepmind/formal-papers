@@ -73,6 +73,8 @@ subshifts of finite type under standard Lean axioms.
   no. 2, 265–280, doi:10.1017/s0143385700003448.
 * M. Boyle, *Lower entropy factors of sofic systems*, Ergodic Theory Dynam. Systems **3** (1983),
   no. 4, 541–557, doi:10.1017/s0143385700002133.
+* Klaus Thomsen, *On the future cover of a sofic shift*, arXiv:2512.01368 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -100,15 +102,15 @@ section AsymptoticBasic
 variable {A : Type*} [TopologicalSpace A] {X : Subshift A ℤ}
 
 /-- Two configurations `x, z ∈ X` are **backward asymptotic** if they agree on `(-∞, N]`. -/
-def IsBackwardAsymptotic (x z : X) : Prop := ∃ N : ℤ, ∀ i ≤ N, z.1 i = x.1 i
+def IsBackwardAsymptotic (x z : X) : Prop := ∃ N : ℤ, ∀ i ≤ N, z.val i = x.val i
 
 /-- Definitional unfolding of `Subshift.IsBackwardAsymptotic`. -/
 theorem isBackwardAsymptotic_def (x z : X) :
-    X.IsBackwardAsymptotic x z = ∃ N : ℤ, ∀ i ≤ N, z.1 i = x.1 i := by rfl
+    X.IsBackwardAsymptotic x z = ∃ N : ℤ, ∀ i ≤ N, z.val i = x.val i := by rfl
 
 /-- Characterization of `Subshift.IsBackwardAsymptotic` as eventual agreement in the past. -/
 theorem isBackwardAsymptotic_iff {x z : X} :
-    X.IsBackwardAsymptotic x z ↔ ∃ N : ℤ, ∀ i ≤ N, z.1 i = x.1 i := by rfl
+    X.IsBackwardAsymptotic x z ↔ ∃ N : ℤ, ∀ i ≤ N, z.val i = x.val i := by rfl
 
 /-- Every configuration is backward asymptotic to itself. -/
 @[simp, refl] theorem IsBackwardAsymptotic.refl (x : X) : X.IsBackwardAsymptotic x x :=
@@ -147,15 +149,15 @@ theorem equivalence_isBackwardAsymptotic (X : Subshift A ℤ) :
       simpa [coe_restrictShift, shift_apply] using hN (k + i) (by omega)⟩⟩
 
 /-- Two configurations `x, z ∈ X` are **forward asymptotic** if they agree on `[N, ∞)`. -/
-def IsForwardAsymptotic (x z : X) : Prop := ∃ N : ℤ, ∀ i ≥ N, z.1 i = x.1 i
+def IsForwardAsymptotic (x z : X) : Prop := ∃ N : ℤ, ∀ i ≥ N, z.val i = x.val i
 
 /-- Definitional unfolding of `Subshift.IsForwardAsymptotic`. -/
 theorem isForwardAsymptotic_def (x z : X) :
-    X.IsForwardAsymptotic x z = ∃ N : ℤ, ∀ i ≥ N, z.1 i = x.1 i := by rfl
+    X.IsForwardAsymptotic x z = ∃ N : ℤ, ∀ i ≥ N, z.val i = x.val i := by rfl
 
 /-- Characterization of `Subshift.IsForwardAsymptotic` as eventual agreement in the future. -/
 theorem isForwardAsymptotic_iff {x z : X} :
-    X.IsForwardAsymptotic x z ↔ ∃ N : ℤ, ∀ i ≥ N, z.1 i = x.1 i := by rfl
+    X.IsForwardAsymptotic x z ↔ ∃ N : ℤ, ∀ i ≥ N, z.val i = x.val i := by rfl
 
 /-- Every configuration is forward asymptotic to itself. -/
 @[simp, refl] theorem IsForwardAsymptotic.refl (x : X) : X.IsForwardAsymptotic x x :=
@@ -239,17 +241,18 @@ variable {A B : Type*} [TopologicalSpace A] [CompactSpace A]
 
 private theorem IsMorphism.exists_radius_eq (hπ : X.IsMorphism Y π) :
     ∃ R : ℕ, ∀ (x z : X) (j : ℤ),
-      (∀ i : ℤ, -(R : ℤ) ≤ i - j → i - j ≤ (R : ℤ) → z.1 i = x.1 i) → (π z).1 j = (π x).1 j := by
+      (∀ i : ℤ, -(R : ℤ) ≤ i - j → i - j ≤ (R : ℤ) → z.val i = x.val i) →
+          (π z).val j = (π x).val j := by
   obtain ⟨hc, heq⟩ := isMorphism_iff_continuous_and_isShiftEquivariant.mp hπ
   obtain ⟨U, f₀, hf₀⟩ :=
     exists_restrictedSlidingBlockCode_of_continuous_of_isShiftEquivariant hc heq
   refine ⟨U.sup Int.natAbs, fun x z j hj ↦ ?_⟩
-  have hπz : (π z).1 j = X.restrictedSlidingBlockCode U f₀ z j := congrFun (congrFun hf₀ z) j
-  have hπx : (π x).1 j = X.restrictedSlidingBlockCode U f₀ x j := congrFun (congrFun hf₀ x) j
+  have hπz : (π z).val j = X.restrictedSlidingBlockCode U f₀ z j := congrFun (congrFun hf₀ z) j
+  have hπx : (π x).val j = X.restrictedSlidingBlockCode U f₀ x j := congrFun (congrFun hf₀ x) j
   rw [hπz, hπx, restrictedSlidingBlockCode_apply, restrictedSlidingBlockCode_apply]
   congr 1
-  refine Subtype.ext (funext fun u ↦ hj (j + u.1) ?_ ?_) <;>
-    (have := Finset.le_sup (f := Int.natAbs) u.2; omega)
+  refine Subtype.ext (funext fun u ↦ hj (j + u.val) ?_ ?_) <;>
+    (have := Finset.le_sup (f := Int.natAbs) u.property; omega)
 
 /-- Every subshift morphism from a compact-alphabet subshift into a discrete-alphabet subshift
 preserves backward-asymptotic pairs. -/
@@ -353,7 +356,7 @@ include hms
 
 private theorem tendsto_dist_iff_forall_eventually_eq {α : Type*} (l : Filter α) (f g : α → X) :
     Tendsto (fun t ↦ @dist X ms.toDist (f t) (g t)) l (𝓝 0) ↔
-      ∀ k : ℤ, ∀ᶠ t in l, (f t).1 k = (g t).1 k := by
+      ∀ k : ℤ, ∀ᶠ t in l, (f t).val k = (g t).val k := by
   have hums : ms.toUniformSpace = (piBotUniform A).comap Subtype.val :=
     unique_uniformity_of_compact hms rfl
   have h1 : Tendsto (fun t ↦ @dist X ms.toDist (f t) (g t)) l (𝓝 0) ↔
@@ -369,7 +372,7 @@ private theorem tendsto_dist_iff_forall_eventually_eq {α : Type*} (l : Filter �
   rw [tendsto_comap_iff, @Pi.uniformity ℤ (fun _ ↦ A), tendsto_iInf]
   refine forall_congr' fun k ↦ ?_
   rw [tendsto_comap_iff]
-  change Tendsto (fun t ↦ ((f t).1 k, (g t).1 k)) l 𝓤[(⊥ : UniformSpace A)] ↔ _
+  change Tendsto (fun t ↦ ((f t).val k, (g t).val k)) l 𝓤[(⊥ : UniformSpace A)] ↔ _
   rw [bot_uniformity, tendsto_principal]
   rfl
 
@@ -558,21 +561,21 @@ right-closing. -/
 theorem IsRightClosingWithDelay.isRightClosing_of_oneBlockCode [TopologicalSpace E]
     [DiscreteTopology E] [TopologicalSpace A] {G : LabeledGraph V E A} {D : ℕ}
     (hD : G.IsRightClosingWithDelay D) {Y : Subshift A ℤ} {f : G.edgeShift → Y}
-    (hf : ∀ x : G.edgeShift, (f x).1 = oneBlockCode G.label x.1) :
+    (hf : ∀ x : G.edgeShift, (f x).val = oneBlockCode G.label x.val) :
     G.edgeShift.IsRightClosing Y f := by
   intro x₁ x₂ ⟨N, hN⟩ hf_eq
-  have hlbl : ∀ i : ℤ, G.label (x₁.1 i) = G.label (x₂.1 i) := fun i ↦ by
+  have hlbl : ∀ i : ℤ, G.label (x₁.val i) = G.label (x₂.val i) := fun i ↦ by
     simpa [oneBlockCode_apply] using (congrFun (hf x₁) i).symm.trans
       ((congrFun (congrArg Subtype.val hf_eq) i).trans (congrFun (hf x₂) i))
-  have hfwd : ∀ n : ℕ, x₁.1 (N + (n : ℤ)) = x₂.1 (N + (n : ℤ)) := fun n ↦ by
+  have hfwd : ∀ n : ℕ, x₁.val (N + (n : ℤ)) = x₂.val (N + (n : ℤ)) := fun n ↦ by
     induction n with
     | zero => simpa using (hN N le_rfl).symm
     | succ m ih =>
       let k : ℤ := N + ((m + 1 : ℕ) : ℤ)
-      let w₁ := Walk.ofEdgeShift x₁.2 k (D + 1)
-      let w₂ := Walk.ofEdgeShift x₂.2 k (D + 1)
-      have h1 := mem_edgeShift_iff.mp x₁.2 (N + (m : ℤ))
-      have h2 := mem_edgeShift_iff.mp x₂.2 (N + (m : ℤ))
+      let w₁ := Walk.ofEdgeShift x₁.property k (D + 1)
+      let w₂ := Walk.ofEdgeShift x₂.property k (D + 1)
+      have h1 := mem_edgeShift_iff.mp x₁.property (N + (m : ℤ))
+      have h2 := mem_edgeShift_iff.mp x₂.property (N + (m : ℤ))
       have hs : w₁.src (Nat.succ_pos D) = w₂.src (Nat.succ_pos D) := by
         simpa [w₁, w₂, k, Int.add_assoc] using h1.symm.trans ((congrArg G.tgt ih).trans h2)
       simpa [w₁, w₂, k] using hD w₁ w₂ hs
@@ -592,7 +595,7 @@ theorem IsRightClosingWithDelay.isRightClosing_labelMap [TopologicalSpace E] [Di
 right-closing. -/
 theorem IsRightResolving.isRightClosing_of_oneBlockCode [TopologicalSpace E] [DiscreteTopology E]
     [TopologicalSpace A] {G : LabeledGraph V E A} (hG : G.IsRightResolving) {Y : Subshift A ℤ}
-    {f : G.edgeShift → Y} (hf : ∀ x : G.edgeShift, (f x).1 = oneBlockCode G.label x.1) :
+    {f : G.edgeShift → Y} (hf : ∀ x : G.edgeShift, (f x).val = oneBlockCode G.label x.val) :
     G.edgeShift.IsRightClosing Y f :=
   (isRightClosingWithDelay_zero_iff.mpr hG).isRightClosing_of_oneBlockCode hf
 
@@ -604,31 +607,32 @@ theorem IsRightResolving.isRightClosing_labelMap [TopologicalSpace E] [DiscreteT
 
 private theorem card_finset_le_natCard_of_oneBlockCode [Finite V] [TopologicalSpace E]
     [DiscreteTopology E] {G : LabeledGraph V E A} (hG : G.IsRightResolving) (y : ℤ → A)
-    (S : Finset G.edgeShift) (hS : ∀ x ∈ S, oneBlockCode G.label x.1 = y) :
+    (S : Finset G.edgeShift) (hS : ∀ x ∈ S, oneBlockCode G.label x.val = y) :
     S.card ≤ Nat.card V := by
   classical
   -- Step 1: Choose a separating coordinate for every distinct pair in `S` and bound their radii.
-  have hne : ∀ p : S.offDiag, ∃ k : ℤ, p.1.1.1 k ≠ p.1.2.1 k := fun p ↦ by
+  have hne : ∀ p : S.offDiag, ∃ k : ℤ, p.val.1.val k ≠ p.val.2.val k := fun p ↦ by
     by_contra! h
-    exact (Finset.mem_offDiag.mp p.2).2.2 (Subtype.ext (funext h))
+    exact (Finset.mem_offDiag.mp p.property).2.2 (Subtype.ext (funext h))
   choose k hk using hne
   let R : ℕ := S.offDiag.attach.sup fun p ↦ (k p).natAbs
   -- Step 2: Inject `S` into `V` via the source vertex at coordinate `-R`.
-  let φ : S → V := fun x ↦ G.src (x.1.1 (-(R : ℤ)))
+  let φ : S → V := fun x ↦ G.src (x.val.val (-(R : ℤ)))
   have hφ : Injective φ := fun x₁ x₂ hsrc ↦ by
     by_contra hx_ne
-    let p : S.offDiag := ⟨(x₁.1, x₂.1),
-      Finset.mem_offDiag.mpr ⟨x₁.2, x₂.2, Subtype.coe_ne_coe.mpr hx_ne⟩⟩
+    let p : S.offDiag := ⟨(x₁.val, x₂.val),
+      Finset.mem_offDiag.mpr ⟨x₁.property, x₂.property, Subtype.coe_ne_coe.mpr hx_ne⟩⟩
     have hkR : (k p).natAbs ≤ R :=
       Finset.le_sup (f := fun q : S.offDiag ↦ (k q).natAbs) (Finset.mem_attach _ p)
     let n : ℕ := (k p + (R : ℤ)).toNat
     have hw := hG.walk_eq_of_src_eq_of_label_eq
-      (w₁ := Walk.ofEdgeShift x₁.1.2 (-(R : ℤ)) (n + 1))
-      (w₂ := Walk.ofEdgeShift x₂.1.2 (-(R : ℤ)) (n + 1)) (fun _ ↦ by simpa using hsrc)
+      (w₁ := Walk.ofEdgeShift x₁.val.property (-(R : ℤ)) (n + 1))
+      (w₂ := Walk.ofEdgeShift x₂.val.property (-(R : ℤ)) (n + 1)) (fun _ ↦ by simpa using hsrc)
       (List.ext_getElem (by simp) fun j _ _ ↦ by
-        simpa [oneBlockCode_apply] using (congrFun (hS x₁.1 x₁.2) (-(R : ℤ) + (j : ℤ))).trans
-          (congrFun (hS x₂.1 x₂.2) (-(R : ℤ) + (j : ℤ))).symm)
-    have hed : x₁.1.1 (-(R : ℤ) + (n : ℤ)) = x₂.1.1 (-(R : ℤ) + (n : ℤ)) := by
+        simpa [oneBlockCode_apply] using (congrFun (hS x₁.val x₁.property) (-(R : ℤ) +
+            (j : ℤ))).trans
+          (congrFun (hS x₂.val x₂.property) (-(R : ℤ) + (j : ℤ))).symm)
+    have hed : x₁.val.val (-(R : ℤ) + (n : ℤ)) = x₂.val.val (-(R : ℤ) + (n : ℤ)) := by
       simpa using congrArg (fun w : G.Walk (n + 1) ↦ w.edges ⟨n, Nat.lt_succ_self n⟩) hw
     exact hk p ((show k p = -(R : ℤ) + (n : ℤ) by omega) ▸ hed)
   simpa [Nat.card_eq_fintype_card] using Nat.card_le_card_of_injective φ hφ
@@ -639,7 +643,7 @@ theorem IsRightResolving.finite_preimage_labelMap [Finite V] [Finite E] [Topolog
     (hG : G.IsRightResolving) (y : G.presentedShift) : (G.labelMap ⁻¹' {y}).Finite := by
   by_contra hinf
   obtain ⟨S, hSub, hcard⟩ := Set.Infinite.exists_subset_card_eq hinf (Nat.card V + 1)
-  have hle := card_finset_le_natCard_of_oneBlockCode hG y.1 S fun x hx ↦
+  have hle := card_finset_le_natCard_of_oneBlockCode hG y.val S fun x hx ↦
     (G.coe_labelMap x).symm.trans (congrArg Subtype.val (mem_singleton_iff.mp (hSub hx)))
   omega
 
@@ -653,14 +657,14 @@ theorem IsRightResolving.natCard_preimage_labelMap_le [Finite V] [Finite E] [Top
   have hcard : Nat.card (G.labelMap ⁻¹' {y}) = hfin.toFinset.card := by
     let := hfin.fintype
     simp [Nat.card_eq_fintype_card]
-  exact hcard ▸ card_finset_le_natCard_of_oneBlockCode hG y.1 hfin.toFinset fun x hx ↦
+  exact hcard ▸ card_finset_le_natCard_of_oneBlockCode hG y.val hfin.toFinset fun x hx ↦
     (G.coe_labelMap x).symm.trans
       (congrArg Subtype.val (mem_singleton_iff.mp (hfin.mem_toFinset.mp hx)))
 
 private theorem mem_of_clusterPt_of_isClosed {α : Type*} [TopologicalSpace α] {p : α}
     {F : Filter α} (hp : ClusterPt p F) {S : Set α} (hS : IsClosed S) (hFS : S ∈ F) : p ∈ S := by
   by_contra hpS
-  exact hp.neBot.1 (Filter.empty_mem_iff_bot.mp
+  exact hp.neBot.ne' (Filter.empty_mem_iff_bot.mp
     (by simpa using Filter.inter_mem_inf (hS.isOpen_compl.mem_nhds hpS) hFS))
 
 private def extendWalkToRay {G : LabeledGraph V E A} {n : ℕ} (w : G.Walk n) (γ : ℕ → E) : ℕ → E :=
@@ -669,8 +673,8 @@ private def extendWalkToRay {G : LabeledGraph V E A} {n : ℕ} (w : G.Walk n) (�
 private theorem exists_glue_walk {G : LabeledGraph V E A} [TopologicalSpace E]
     [DiscreteTopology E] (hsink : G.HasNoSinks) {z : ℤ → E} (hz : z ∈ G.edgeShift) {D : ℕ}
     (w : G.Walk (D + 1)) (hjoin : G.tgt (z (-1)) = w.src (Nat.succ_pos D)) :
-    ∃ x : G.edgeShift, (∀ i ≤ (-1 : ℤ), x.1 i = z i) ∧
-      ∀ (k : ℕ) (hk : k < D + 1), x.1 (k : ℤ) = w.edges ⟨k, hk⟩ := by
+    ∃ x : G.edgeShift, (∀ i ≤ (-1 : ℤ), x.val i = z i) ∧
+      ∀ (k : ℕ) (hk : k < D + 1), x.val (k : ℤ) = w.edges ⟨k, hk⟩ := by
   obtain ⟨γ, hγ, hγ0⟩ := hsink.exists_mem_oneSidedShift_src_eq (w.tgt (Nat.succ_pos D))
   let η := extendWalkToRay w γ
   have hη : η ∈ G.oneSidedShift := by
@@ -706,8 +710,8 @@ theorem isRightClosing_labelMap_iff_exists_delay [TopologicalSpace E] [DiscreteT
     simpa only [isRightClosingWithDelay_iff, not_forall, exists_prop] using hno D
   choose w₁ w₂ hsrc hlbl hne0 using hbad
   -- Step 2: Splice each diverging pair onto a common bi-infinite left ray to build pairs in `X_G²`.
-  have hex : ∀ D : ℕ, ∃ p : G.edgeShift × G.edgeShift, (∀ i ≤ (-1 : ℤ), p.1.1 i = p.2.1 i) ∧
-      p.1.1 0 ≠ p.2.1 0 ∧ ∀ i ≤ (D : ℤ), G.label (p.1.1 i) = G.label (p.2.1 i) := fun D ↦ by
+  have hex : ∀ D : ℕ, ∃ p : G.edgeShift × G.edgeShift, (∀ i ≤ (-1 : ℤ), p.1.val i = p.2.val i) ∧
+      p.1.val 0 ≠ p.2.val 0 ∧ ∀ i ≤ (D : ℤ), G.label (p.1.val i) = G.label (p.2.val i) := fun D ↦ by
     obtain ⟨ξ, hξ0, hξ⟩ := hess.hasNoSources.exists_leftRay_tgt_eq ((w₁ D).src (Nat.succ_pos D))
     obtain ⟨z, hz, hzξ⟩ := hess.hasNoSinks.exists_mem_edgeShift_extending_left hξ
     have hzt₁ : G.tgt (z (-1)) = (w₁ D).src (Nat.succ_pos D) := (congrArg G.tgt (hzξ 0)).trans hξ0
@@ -728,30 +732,30 @@ theorem isRightClosing_labelMap_iff_exists_delay [TopologicalSpace E] [DiscreteT
   let F : Filter (G.edgeShift × G.edgeShift) := Filter.map u atTop
   have : F.NeBot := Filter.map_neBot
   obtain ⟨p, -, hp⟩ := isCompact_univ (f := F) (Filter.le_principal_iff.mpr univ_mem)
-  have hp_neg : ∀ i ≤ (-1 : ℤ), p.1.1 i = p.2.1 i := fun i hi ↦
-    mem_of_clusterPt_of_isClosed (S := {q | q.1.1 i = q.2.1 i}) hp
-      (isClosed_eq ((continuous_apply i).comp (continuous_subtype_val.comp continuous_fst))
-        ((continuous_apply i).comp (continuous_subtype_val.comp continuous_snd)))
+  have hp_neg : ∀ i ≤ (-1 : ℤ), p.1.val i = p.2.val i := fun i hi ↦
+    mem_of_clusterPt_of_isClosed (S := {q | q.1.val i = q.2.val i}) hp
+      (isClosed_eq ((continuous_apply i).comp (continuous_subtypeVal.comp continuous_fst))
+        ((continuous_apply i).comp (continuous_subtypeVal.comp continuous_snd)))
       (Filter.mem_map.mpr (Filter.Eventually.of_forall fun D ↦ hu_neg D i hi))
-  have hp_ne0 : p.1.1 0 ≠ p.2.1 0 := by
-    let ev0 : G.edgeShift × G.edgeShift → E × E := fun q ↦ (q.1.1 0, q.2.1 0)
+  have hp_ne0 : p.1.val 0 ≠ p.2.val 0 := by
+    let ev0 : G.edgeShift × G.edgeShift → E × E := fun q ↦ (q.1.val 0, q.2.val 0)
     have hc : Continuous ev0 :=
-      (((continuous_apply 0).comp (continuous_subtype_val.comp continuous_fst))).prodMk
-        ((continuous_apply 0).comp (continuous_subtype_val.comp continuous_snd))
-    exact mem_of_clusterPt_of_isClosed (S := {q | q.1.1 0 ≠ q.2.1 0}) hp
+      (((continuous_apply 0).comp (continuous_subtypeVal.comp continuous_fst))).prodMk
+        ((continuous_apply 0).comp (continuous_subtypeVal.comp continuous_snd))
+    exact mem_of_clusterPt_of_isClosed (S := {q | q.1.val 0 ≠ q.2.val 0}) hp
       ((isOpen_discrete (diagonal E)).preimage hc).isClosed_compl
       (Filter.mem_map.mpr (Filter.Eventually.of_forall hu_ne0))
   have hp_lbl : G.labelMap p.1 = G.labelMap p.2 := by
     ext i
     simp only [coe_labelMap_apply]
-    exact mem_of_clusterPt_of_isClosed (S := {q | G.label (q.1.1 i) = G.label (q.2.1 i)}) hp
+    exact mem_of_clusterPt_of_isClosed (S := {q | G.label (q.1.val i) = G.label (q.2.val i)}) hp
       (isClosed_eq
         (continuous_of_discreteTopology.comp
-          ((continuous_apply i).comp (continuous_subtype_val.comp continuous_fst)))
+          ((continuous_apply i).comp (continuous_subtypeVal.comp continuous_fst)))
         (continuous_of_discreteTopology.comp
-          ((continuous_apply i).comp (continuous_subtype_val.comp continuous_snd))))
+          ((continuous_apply i).comp (continuous_subtypeVal.comp continuous_snd))))
       (Filter.mem_map.mpr (eventually_atTop.mpr ⟨i.toNat, fun D _ ↦ hu_lbl D i (by omega)⟩))
-  exact hp_ne0 (congrArg (fun x : G.edgeShift ↦ x.1 0)
+  exact hp_ne0 (congrArg (fun x : G.edgeShift ↦ x.val 0)
     (hrc p.1 p.2 ⟨-1, fun i hi ↦ (hp_neg i hi).symm⟩ hp_lbl))
 
 end RightClosingAndFibers
@@ -766,7 +770,7 @@ variable {V : Type u} {E : Type v} {A : Type w}
 
 private def walkCons {G : LabeledGraph V E A} {n : ℕ} (e : E) (w : G.Walk n)
     (h : ∀ hn : 0 < n, G.tgt e = w.src hn) : G.Walk (n + 1) where
-  edges i := if _ : i.1 = 0 then e else w.edges ⟨i.1 - 1, by omega⟩
+  edges i := if _ : i.val = 0 then e else w.edges ⟨i.val - 1, by omega⟩
   adj i hi := by
     by_cases h0 : i = 0
     · subst h0
@@ -789,7 +793,7 @@ abbrev DelayLookaheadVertex (G : LabeledGraph V E A) (D : ℕ) : Type (max u w) 
 @[ext] structure DelayLookaheadEdge (G : LabeledGraph V E A) (D : ℕ) : Type (max u w) where
   /-- Underlying `(vertex, symbol)` pair and its `(D + 1)`-walk realization proof. -/
   val : {t : DelayLookaheadVertex G D × A //
-    ∃ w : G.Walk (D + 1), w.src (Nat.succ_pos D) = t.1.1.1 ∧ w.label = t.1.1.2 ++ [t.2]}
+    ∃ w : G.Walk (D + 1), w.src (Nat.succ_pos D) = t.1.val.1 ∧ w.label = t.1.val.2 ++ [t.2]}
 
 instance instTopologicalSpaceDelayLookaheadEdge (G : LabeledGraph V E A) (D : ℕ) :
     TopologicalSpace (DelayLookaheadEdge G D) := ⊥
@@ -800,27 +804,29 @@ instance instDiscreteTopologyDelayLookaheadEdge (G : LabeledGraph V E A) (D : �
 instance instFiniteDelayLookaheadVertex (G : LabeledGraph V E A) (D : ℕ) [Finite V] [Finite E] :
     Finite (DelayLookaheadVertex G D) := by
   rcases Nat.eq_zero_or_pos D with rfl | hDpos
-  · refine Finite.of_injective (fun u : DelayLookaheadVertex G 0 ↦ u.1.1) fun u₁ u₂ h ↦ ?_
+  · refine Finite.of_injective (fun u : DelayLookaheadVertex G 0 ↦ u.val.1) fun u₁ u₂ h ↦ ?_
     ext1
-    exact Prod.ext h ((List.length_eq_zero_iff.mp u₁.2.1).trans
-      (List.length_eq_zero_iff.mp u₂.2.1).symm)
+    exact Prod.ext h ((List.length_eq_zero_iff.mp u₁.property.1).trans
+      (List.length_eq_zero_iff.mp u₂.property.1).symm)
   · refine Finite.of_injective
-      (fun u : DelayLookaheadVertex G D ↦ (Classical.choose u.2.2).edges) fun u₁ u₂ h ↦ ?_
-    have hw : Classical.choose u₁.2.2 = Classical.choose u₂.2.2 := LabeledGraph.Walk.ext h
-    have h₁ := Classical.choose_spec u₁.2.2
-    have h₂ := Classical.choose_spec u₂.2.2
+      (fun u : DelayLookaheadVertex G D ↦ (Classical.choose u.property.2).edges) fun u₁ u₂ h ↦ ?_
+    have hw : Classical.choose u₁.property.2 = Classical.choose u₂.property.2 :=
+        LabeledGraph.Walk.ext h
+    have h₁ := Classical.choose_spec u₁.property.2
+    have h₂ := Classical.choose_spec u₂.property.2
     ext1
     exact Prod.ext ((h₁.1 hDpos).symm.trans (hw ▸ h₂.1 hDpos)) (h₁.2.symm.trans (hw ▸ h₂.2))
 
 instance instFiniteDelayLookaheadEdge (G : LabeledGraph V E A) (D : ℕ) [Finite E] :
     Finite (DelayLookaheadEdge G D) := by
   refine Finite.of_injective
-    (fun t : DelayLookaheadEdge G D ↦ (Classical.choose t.val.2).edges) fun t₁ t₂ h ↦ ?_
-  have hw : Classical.choose t₁.val.2 = Classical.choose t₂.val.2 := LabeledGraph.Walk.ext h
-  have h₁ := Classical.choose_spec t₁.val.2
-  have h₂ := Classical.choose_spec t₂.val.2
+    (fun t : DelayLookaheadEdge G D ↦ (Classical.choose t.val.property).edges) fun t₁ t₂ h ↦ ?_
+  have hw : Classical.choose t₁.val.property = Classical.choose t₂.val.property :=
+      LabeledGraph.Walk.ext h
+  have h₁ := Classical.choose_spec t₁.val.property
+  have h₂ := Classical.choose_spec t₂.val.property
   obtain ⟨hl, ha⟩ := List.append_inj (h₁.2.symm.trans (hw ▸ h₂.2))
-    (t₁.val.1.1.2.1.trans t₂.val.1.1.2.1.symm)
+    (t₁.val.val.1.property.1.trans t₂.val.val.1.property.1.symm)
   ext1
   ext1
   exact Prod.ext (Subtype.ext (Prod.ext (h₁.1.symm.trans (hw ▸ h₂.1)) hl))
@@ -828,74 +834,75 @@ instance instFiniteDelayLookaheadEdge (G : LabeledGraph V E A) (D : ℕ) [Finite
 
 /-- Initial edge in `G` of a `(D + 1)`-walk witnessing `t : DelayLookaheadEdge G D`. -/
 def DelayLookaheadEdge.initEdge {G : LabeledGraph V E A} {D : ℕ}
-    (t : DelayLookaheadEdge G D) : E := (Classical.choose t.val.2).edges ⟨0, Nat.succ_pos D⟩
+    (t : DelayLookaheadEdge G D) : E := (Classical.choose t.val.property).edges ⟨0, Nat.succ_pos D⟩
 
 /-- Definitional unfolding of `DelayLookaheadEdge.initEdge`. -/
 theorem DelayLookaheadEdge.initEdge_def {G : LabeledGraph V E A} {D : ℕ}
     (t : DelayLookaheadEdge G D) :
-    t.initEdge = (Classical.choose t.val.2).edges ⟨0, Nat.succ_pos D⟩ := by rfl
+    t.initEdge = (Classical.choose t.val.property).edges ⟨0, Nat.succ_pos D⟩ := by rfl
 
 /-- The source vertex of `t.initEdge` equals the underlying vertex of `t`. -/
 @[simp, grind =] theorem DelayLookaheadEdge.src_initEdge {G : LabeledGraph V E A} {D : ℕ}
-    (t : DelayLookaheadEdge G D) : G.src t.initEdge = t.val.1.1.1.1 := by
-  have h := (Classical.choose_spec t.val.2).1
+    (t : DelayLookaheadEdge G D) : G.src t.initEdge = t.val.val.1.val.1 := by
+  have h := (Classical.choose_spec t.val.property).1
   rwa [LabeledGraph.Walk.src_apply] at h
 
 /-- When `G` is right-closing with delay `D`, every `(D + 1)`-walk realizing `t` starts with
 `t.initEdge`. -/
 theorem DelayLookaheadEdge.edges_zero_eq_initEdge {G : LabeledGraph V E A} {D : ℕ}
     (hD : G.IsRightClosingWithDelay D) (t : DelayLookaheadEdge G D) (w : G.Walk (D + 1))
-    (hsrc : w.src (Nat.succ_pos D) = t.val.1.1.1.1)
-    (hlbl : w.label = t.val.1.1.1.2 ++ [t.val.1.2]) : w.edges ⟨0, Nat.succ_pos D⟩ = t.initEdge :=
-  hD w (Classical.choose t.val.2) (hsrc.trans (Classical.choose_spec t.val.2).1.symm)
-    (hlbl.trans (Classical.choose_spec t.val.2).2.symm)
+    (hsrc : w.src (Nat.succ_pos D) = t.val.val.1.val.1)
+    (hlbl : w.label = t.val.val.1.val.2 ++ [t.val.val.2]) : w.edges ⟨0, Nat.succ_pos D⟩ =
+        t.initEdge :=
+  hD w (Classical.choose t.val.property) (hsrc.trans (Classical.choose_spec t.val.property).1.symm)
+    (hlbl.trans (Classical.choose_spec t.val.property).2.symm)
 
 /-- Single-shot **`D`-lookahead labeled graph** of `G` (Lind and Marcus, Proposition 5.1.11). -/
 def delayLookaheadGraph (G : LabeledGraph V E A) (D : ℕ) (_hD : G.IsRightClosingWithDelay D) :
     LabeledGraph (DelayLookaheadVertex G D) (DelayLookaheadEdge G D) A where
-  src t := t.val.1.1
+  src t := t.val.val.1
   tgt t :=
-    let w := Classical.choose t.val.2
-    ⟨(G.tgt t.initEdge, (t.val.1.1.1.2 ++ [t.val.1.2]).tail),
-      ⟨by simp [t.val.1.1.2.1], w.drop 1 (Nat.succ_pos D), fun hD ↦ by
+    let w := Classical.choose t.val.property
+    ⟨(G.tgt t.initEdge, (t.val.val.1.val.2 ++ [t.val.val.2]).tail),
+      ⟨by simp [t.val.val.1.property.1], w.drop 1 (Nat.succ_pos D), fun hD ↦ by
         rw [LabeledGraph.Walk.src_apply, LabeledGraph.Walk.drop_def]
         exact (w.adj 0 (Nat.succ_lt_succ hD)).symm,
       (LabeledGraph.Walk.label_drop 1 (Nat.succ_pos D) w).trans
-        (List.drop_one.trans (congrArg List.tail (Classical.choose_spec t.val.2).2))⟩⟩
-  label t := t.val.1.2
+        (List.drop_one.trans (congrArg List.tail (Classical.choose_spec t.val.property).2))⟩⟩
+  label t := t.val.val.2
 
 /-- Component formulas for the source, label, and target of `delayLookaheadGraph`. -/
 theorem delayLookaheadGraph_def (G : LabeledGraph V E A) (D : ℕ)
     (hD : G.IsRightClosingWithDelay D) :
-    (delayLookaheadGraph G D hD).src = (fun t ↦ t.val.1.1) ∧
-      (delayLookaheadGraph G D hD).label = (fun t ↦ t.val.1.2) ∧
-      ∀ t, ((delayLookaheadGraph G D hD).tgt t).1 =
-        (G.tgt t.initEdge, (t.val.1.1.1.2 ++ [t.val.1.2]).tail) := ⟨rfl, rfl, fun _ ↦ rfl⟩
+    (delayLookaheadGraph G D hD).src = (fun t ↦ t.val.val.1) ∧
+      (delayLookaheadGraph G D hD).label = (fun t ↦ t.val.val.2) ∧
+      ∀ t, ((delayLookaheadGraph G D hD).tgt t).val =
+        (G.tgt t.initEdge, (t.val.val.1.val.2 ++ [t.val.val.2]).tail) := ⟨rfl, rfl, fun _ ↦ rfl⟩
 
 /-- The source vertex of an edge `t` in `delayLookaheadGraph G D hD`. -/
 @[simp, grind =] theorem delayLookaheadGraph_src (G : LabeledGraph V E A) (D : ℕ)
     (hD : G.IsRightClosingWithDelay D) (t : DelayLookaheadEdge G D) :
-    (delayLookaheadGraph G D hD).src t = t.val.1.1 := by rfl
+    (delayLookaheadGraph G D hD).src t = t.val.val.1 := by rfl
 
 /-- The label of an edge `t` in `delayLookaheadGraph G D hD`. -/
 @[simp, grind =] theorem delayLookaheadGraph_label (G : LabeledGraph V E A) (D : ℕ)
     (hD : G.IsRightClosingWithDelay D) (t : DelayLookaheadEdge G D) :
-    (delayLookaheadGraph G D hD).label t = t.val.1.2 := by rfl
+    (delayLookaheadGraph G D hD).label t = t.val.val.2 := by rfl
 
 /-- Underlying `(vertex, word)` pair of the target vertex of `t` in `delayLookaheadGraph G D hD`. -/
 @[simp, grind =] theorem coe_delayLookaheadGraph_tgt (G : LabeledGraph V E A) (D : ℕ)
     (hD : G.IsRightClosingWithDelay D) (t : DelayLookaheadEdge G D) :
-    ((delayLookaheadGraph G D hD).tgt t).1 =
-      (G.tgt t.initEdge, (t.val.1.1.1.2 ++ [t.val.1.2]).tail) := by rfl
+    ((delayLookaheadGraph G D hD).tgt t).val =
+      (G.tgt t.initEdge, (t.val.val.1.val.2 ++ [t.val.val.2]).tail) := by rfl
 
 /-- Computing the target vertex of `t` in `delayLookaheadGraph G D hD` from any realizing
 `(D + 1)`-walk `w`. -/
 theorem delayLookaheadGraph_tgt_eq_of_walk {G : LabeledGraph V E A} {D : ℕ}
     (hD : G.IsRightClosingWithDelay D) (t : DelayLookaheadEdge G D) (w : G.Walk (D + 1))
-    (hsrc : w.src (Nat.succ_pos D) = t.val.1.1.1.1)
-    (hlbl : w.label = t.val.1.1.1.2 ++ [t.val.1.2]) :
-    ((delayLookaheadGraph G D hD).tgt t).1 =
-      (G.tgt (w.edges ⟨0, Nat.succ_pos D⟩), (t.val.1.1.1.2 ++ [t.val.1.2]).tail) := by
+    (hsrc : w.src (Nat.succ_pos D) = t.val.val.1.val.1)
+    (hlbl : w.label = t.val.val.1.val.2 ++ [t.val.val.2]) :
+    ((delayLookaheadGraph G D hD).tgt t).val =
+      (G.tgt (w.edges ⟨0, Nat.succ_pos D⟩), (t.val.val.1.val.2 ++ [t.val.val.2]).tail) := by
   rw [coe_delayLookaheadGraph_tgt, t.edges_zero_eq_initEdge hD w hsrc hlbl]
 
 private abbrev WalkWindow (G : LabeledGraph V E A) (D : ℕ) : Type v :=
@@ -904,11 +911,11 @@ private abbrev WalkWindow (G : LabeledGraph V E A) (D : ℕ) : Type v :=
 
 private def edgeOfWindow {G : LabeledGraph V E A} (D : ℕ) (q : WalkWindow G D) :
     DelayLookaheadEdge G D :=
-  let w : G.Walk (D + 1) := ⟨q.1, q.2⟩
+  let w : G.Walk (D + 1) := ⟨q.val, q.property⟩
   let wpre : G.Walk D := w.take D (Nat.le_succ D)
-  ⟨⟨(⟨(G.src (q.1 ⟨0, Nat.succ_pos D⟩), wpre.label),
+  ⟨⟨(⟨(G.src (q.val ⟨0, Nat.succ_pos D⟩), wpre.label),
       ⟨by simp, wpre, fun _ ↦ by simp [wpre, LabeledGraph.Walk.take_def, w], rfl⟩⟩,
-    G.label (q.1 ⟨D, Nat.lt_succ_self D⟩)),
+    G.label (q.val ⟨D, Nat.lt_succ_self D⟩)),
     ⟨w, by simp [w], List.ext_getElem (by simp) fun i hi _ ↦ by
       rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp (by simpa using hi)) with hilt | rfl
       · rw [List.getElem_append_left (by simp [hilt])]
@@ -916,18 +923,19 @@ private def edgeOfWindow {G : LabeledGraph V E A} (D : ℕ) (q : WalkWindow G D)
       · simp [w]⟩⟩⟩
 
 @[simp] private theorem edgeOfWindow_fst_fst {G : LabeledGraph V E A} (D : ℕ)
-    (q : WalkWindow G D) : (edgeOfWindow D q).val.1.1.1.1 = G.src (q.1 ⟨0, Nat.succ_pos D⟩) := rfl
+    (q : WalkWindow G D) : (edgeOfWindow D q).val.val.1.val.1 =
+        G.src (q.val ⟨0, Nat.succ_pos D⟩) := rfl
 
 @[simp] private theorem edgeOfWindow_fst_snd {G : LabeledGraph V E A} (D : ℕ)
-    (q : WalkWindow G D) : (edgeOfWindow D q).val.1.1.1.2 =
-      ((⟨q.1, q.2⟩ : G.Walk (D + 1)).take D (Nat.le_succ D)).label := rfl
+    (q : WalkWindow G D) : (edgeOfWindow D q).val.val.1.val.2 =
+      ((⟨q.val, q.property⟩ : G.Walk (D + 1)).take D (Nat.le_succ D)).label := rfl
 
 @[simp] private theorem edgeOfWindow_snd {G : LabeledGraph V E A} (D : ℕ) (q : WalkWindow G D) :
-    (edgeOfWindow D q).val.1.2 = G.label (q.1 ⟨D, Nat.lt_succ_self D⟩) := rfl
+    (edgeOfWindow D q).val.val.2 = G.label (q.val ⟨D, Nat.lt_succ_self D⟩) := rfl
 
 private theorem edgeOfWindow_label_eq {G : LabeledGraph V E A} (D : ℕ) (q : WalkWindow G D) :
-    (⟨q.1, q.2⟩ : G.Walk (D + 1)).label =
-      (edgeOfWindow D q).val.1.1.1.2 ++ [(edgeOfWindow D q).val.1.2] :=
+    (⟨q.val, q.property⟩ : G.Walk (D + 1)).label =
+      (edgeOfWindow D q).val.val.1.val.2 ++ [(edgeOfWindow D q).val.val.2] :=
   List.ext_getElem (by simp) fun j hj _ ↦ by
     rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp (by simpa using hj)) with hjlt | rfl
     · rw [List.getElem_append_left (by simp [hjlt])]
@@ -945,9 +953,9 @@ theorem delayLookaheadGraph_hasNoSinks {G : LabeledGraph V E A} {D : ℕ}
     (hD : G.IsRightClosingWithDelay D) (hG : G.HasNoSinks) :
     (delayLookaheadGraph G D hD).HasNoSinks :=
   LabeledGraph.hasNoSinks_iff.mpr fun u ↦ by
-    obtain ⟨hulen, w, hwsrc, hwlbl⟩ := u.2
+    obtain ⟨hulen, w, hwsrc, hwlbl⟩ := u.property
     rcases Nat.eq_zero_or_pos D with rfl | hDpos
-    · obtain ⟨e, he⟩ := LabeledGraph.hasNoSinks_iff.mp hG u.1.1
+    · obtain ⟨e, he⟩ := LabeledGraph.hasNoSinks_iff.mp hG u.val.1
       exact ⟨⟨⟨(u, G.label e), ⟨LabeledGraph.Walk.single G e, by simpa using he,
         by simp [List.length_eq_zero_iff.mp hulen]⟩⟩⟩, rfl⟩
     · obtain ⟨e, he⟩ := LabeledGraph.hasNoSinks_iff.mp hG (w.tgt hDpos)
@@ -961,15 +969,15 @@ theorem delayLookaheadGraph_hasNoSources {G : LabeledGraph V E A} {D : ℕ}
     (hD : G.IsRightClosingWithDelay D) (hG : G.HasNoSources) :
     (delayLookaheadGraph G D hD).HasNoSources :=
   LabeledGraph.hasNoSources_iff.mpr fun u ↦ by
-    obtain ⟨_, w, hwsrc, hwlbl⟩ := u.2
-    obtain ⟨e, he⟩ := LabeledGraph.hasNoSources_iff.mp hG u.1.1
+    obtain ⟨_, w, hwsrc, hwlbl⟩ := u.property
+    obtain ⟨e, he⟩ := LabeledGraph.hasNoSources_iff.mp hG u.val.1
     let w' : G.Walk (D + 1) := walkCons e w fun h0 ↦ he.trans (hwsrc h0).symm
     let q : WalkWindow G D := ⟨w'.edges, w'.adj⟩
     refine ⟨edgeOfWindow D q, Subtype.ext ?_⟩
     rw [delayLookaheadGraph_tgt_eq_of_walk hD (edgeOfWindow D q) w' (by simp [q])
       (edgeOfWindow_label_eq D q), ← edgeOfWindow_label_eq D q]
     have he0 : w'.edges ⟨0, Nat.succ_pos D⟩ = e := rfl
-    rw [he0, he, show w'.label = G.label e :: u.1.2 from hwlbl ▸ label_walkCons e w _]
+    rw [he0, he, show w'.label = G.label e :: u.val.2 from hwlbl ▸ label_walkCons e w _]
     rfl
 
 /-- The single-shot `D`-lookahead graph preserves essentiality. -/
@@ -986,8 +994,9 @@ variable [TopologicalSpace E] [DiscreteTopology E]
 
 private def edgeShiftWindow {G : LabeledGraph V E A} (D : ℕ) (x : G.edgeShift) (i : ℤ) :
     WalkWindow G D :=
-  ⟨fun k ↦ x.1 (i + (k.1 : ℤ)),
-    fun k _ ↦ by simpa [Int.add_assoc] using LabeledGraph.mem_edgeShift_iff.mp x.2 (i + (k : ℤ))⟩
+  ⟨fun k ↦ x.val (i + (k.val : ℤ)),
+    fun k _ ↦ by simpa [Int.add_assoc] using LabeledGraph.mem_edgeShift_iff.mp x.property (i +
+        (k : ℤ))⟩
 
 private def unshiftedLookaheadMap (G : LabeledGraph V E A) (D : ℕ)
     (hD : G.IsRightClosingWithDelay D) (x : G.edgeShift) :
@@ -996,10 +1005,10 @@ private def unshiftedLookaheadMap (G : LabeledGraph V E A) (D : ℕ)
     LabeledGraph.mem_edgeShift_iff.mpr fun i ↦ by
       let q := edgeShiftWindow D x i
       apply Subtype.ext
-      rw [delayLookaheadGraph_tgt_eq_of_walk hD _ ⟨q.1, q.2⟩ (by simp)
+      rw [delayLookaheadGraph_tgt_eq_of_walk hD _ ⟨q.val, q.property⟩ (by simp)
         (edgeOfWindow_label_eq D q), ← edgeOfWindow_label_eq D q]
       refine Prod.ext
-        (by simpa [q, edgeShiftWindow] using LabeledGraph.mem_edgeShift_iff.mp x.2 i)
+        (by simpa [q, edgeShiftWindow] using LabeledGraph.mem_edgeShift_iff.mp x.property i)
         (List.ext_getElem (by simp) fun j _ _ ↦ ?_)
       rw [List.getElem_tail]
       simp [q, edgeShiftWindow, Int.add_assoc, Int.add_comm (j : ℤ) 1]⟩
@@ -1007,13 +1016,13 @@ private def unshiftedLookaheadMap (G : LabeledGraph V E A) (D : ℕ)
 private def unshiftedLookaheadInv (G : LabeledGraph V E A) (D : ℕ)
     (hD : G.IsRightClosingWithDelay D) (η : (delayLookaheadGraph G D hD).edgeShift) :
     G.edgeShift :=
-  ⟨oneBlockCode DelayLookaheadEdge.initEdge η.1,
+  ⟨oneBlockCode DelayLookaheadEdge.initEdge η.val,
     LabeledGraph.mem_edgeShift_iff.mpr fun i ↦ by
-      have hfst : ((delayLookaheadGraph G D hD).tgt (η.1 i)).1.1 =
-          ((delayLookaheadGraph G D hD).src (η.1 (i + 1))).1.1 :=
-        congrArg (fun u : DelayLookaheadVertex G D ↦ u.1.1)
-          (LabeledGraph.mem_edgeShift_iff.mp η.2 i)
-      simpa [oneBlockCode_apply] using hfst.trans (η.1 (i + 1)).src_initEdge.symm⟩
+      have hfst : ((delayLookaheadGraph G D hD).tgt (η.val i)).val.1 =
+          ((delayLookaheadGraph G D hD).src (η.val (i + 1))).val.1 :=
+        congrArg (fun u : DelayLookaheadVertex G D ↦ u.val.1)
+          (LabeledGraph.mem_edgeShift_iff.mp η.property i)
+      simpa [oneBlockCode_apply] using hfst.trans (η.val (i + 1)).src_initEdge.symm⟩
 
 private theorem unshiftedLookahead_leftInv (G : LabeledGraph V E A) (D : ℕ)
     (hD : G.IsRightClosingWithDelay D) (x : G.edgeShift) :
@@ -1021,46 +1030,46 @@ private theorem unshiftedLookahead_leftInv (G : LabeledGraph V E A) (D : ℕ)
   Subtype.ext <| funext fun i ↦ by
     let q := edgeShiftWindow D x i
     simpa [unshiftedLookaheadInv, unshiftedLookaheadMap, oneBlockCode_apply, q, edgeShiftWindow]
-      using ((edgeOfWindow D q).edges_zero_eq_initEdge hD ⟨q.1, q.2⟩ (by simp)
+      using ((edgeOfWindow D q).edges_zero_eq_initEdge hD ⟨q.val, q.property⟩ (by simp)
         (edgeOfWindow_label_eq D q)).symm
 
 private theorem unshiftedLookahead_rightInv (G : LabeledGraph V E A) (D : ℕ)
     (hD : G.IsRightClosingWithDelay D) (η : (delayLookaheadGraph G D hD).edgeShift) :
     unshiftedLookaheadMap G D hD (unshiftedLookaheadInv G D hD η) = η := by
   -- Step 1: Track the length-`(D + 1)` label word `u j` attached to edge `η_j`.
-  let u : ℤ → List A := fun j ↦ (η.1 j).val.1.1.1.2 ++ [(η.1 j).val.1.2]
-  have hu_len : ∀ j : ℤ, (u j).length = D + 1 := fun j ↦ by simp [u, (η.1 j).val.1.1.2.1]
+  let u : ℤ → List A := fun j ↦ (η.val j).val.val.1.val.2 ++ [(η.val j).val.val.2]
+  have hu_len : ∀ j : ℤ, (u j).length = D + 1 := fun j ↦ by simp [u, (η.val j).val.val.1.property.1]
   have hu_zero : ∀ j : ℤ, (u j)[0]'(by rw [hu_len]; exact Nat.succ_pos D) =
-      G.label (η.1 j).initEdge := fun j ↦ by
+      G.label (η.val j).initEdge := fun j ↦ by
     have hc : ∀ {l₁ l₂ : List A} (h : l₁ = l₂) (h₁ : 0 < l₁.length),
         l₁[0]'h₁ = l₂[0]'(h ▸ h₁) := by rintro _ _ rfl _; rfl
-    rw [hc (Classical.choose_spec (η.1 j).val.2).2.symm]
+    rw [hc (Classical.choose_spec (η.val j).val.property).2.symm]
     simp [DelayLookaheadEdge.initEdge_def]
   -- Step 2: Propagate the overlap `tail (u j) = prefix (u (j + 1))` by induction on `m ≤ D`.
   have hu_step : ∀ (j : ℤ) (r : ℕ) (hr : r < D),
       (u j)[r + 1]'(by rw [hu_len]; omega) = (u (j + 1))[r]'(by rw [hu_len]; omega) := by
     intro j r hr
-    have hsnd : (u j).tail = (η.1 (j + 1)).val.1.1.1.2 :=
-      congrArg (fun v : DelayLookaheadVertex G D ↦ v.1.2)
-        (LabeledGraph.mem_edgeShift_iff.mp η.2 j)
+    have hsnd : (u j).tail = (η.val (j + 1)).val.val.1.val.2 :=
+      congrArg (fun v : DelayLookaheadVertex G D ↦ v.val.2)
+        (LabeledGraph.mem_edgeShift_iff.mp η.property j)
     have htl : r < (u j).tail.length := by simp [hu_len, hr]
     rw [(List.getElem_tail (i := r) (h := htl)).symm]
     simp only [hsnd, u]
-    exact (List.getElem_append_left (by rw [(η.1 (j + 1)).val.1.1.2.1]; exact hr)).symm
+    exact (List.getElem_append_left (by rw [(η.val (j + 1)).val.val.1.property.1]; exact hr)).symm
   have hu_eval : ∀ (m : ℕ) (hm : m < D + 1) (j : ℤ),
-      (u j)[m]'(by rw [hu_len]; exact hm) = G.label (η.1 (j + (m : ℤ))).initEdge := fun m ↦ by
+      (u j)[m]'(by rw [hu_len]; exact hm) = G.label (η.val (j + (m : ℤ))).initEdge := fun m ↦ by
     induction m with
     | zero => intro _ j; simpa using hu_zero j
     | succ r ih =>
       intro _ j
       rw [hu_step j r (by omega), ih (by omega) (j + 1)]
-      exact congrArg (fun k : ℤ ↦ G.label (η.1 k).initEdge) (by omega)
+      exact congrArg (fun k : ℤ ↦ G.label (η.val k).initEdge) (by omega)
   -- Step 3: Match source vertex, lookahead prefix, and final label symbol at each coordinate `i`.
   refine Subtype.ext (funext fun i ↦ DelayLookaheadEdge.ext (Subtype.ext ?_))
   let q := edgeShiftWindow D (unshiftedLookaheadInv G D hD η) i
-  have hlen : (edgeOfWindow D q).val.1.1.1.2.length = (η.1 i).val.1.1.1.2.length :=
-    (edgeOfWindow D q).val.1.1.2.1.trans (η.1 i).val.1.1.2.1.symm
-  have happ : (edgeOfWindow D q).val.1.1.1.2 ++ [(edgeOfWindow D q).val.1.2] = u i := by
+  have hlen : (edgeOfWindow D q).val.val.1.val.2.length = (η.val i).val.val.1.val.2.length :=
+    (edgeOfWindow D q).val.val.1.property.1.trans (η.val i).val.val.1.property.1.symm
+  have happ : (edgeOfWindow D q).val.val.1.val.2 ++ [(edgeOfWindow D q).val.val.2] = u i := by
     rw [← edgeOfWindow_label_eq D q]
     refine List.ext_getElem (by simp [hu_len]) fun m _ hm₂ ↦ ?_
     rw [hu_eval m (by rwa [hu_len] at hm₂) i]
@@ -1079,10 +1088,10 @@ private def unshiftedLookaheadEquiv (G : LabeledGraph V E A) (D : ℕ)
       refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
       have hproj : Continuous (fun x : G.edgeShift ↦ edgeShiftWindow D x i) :=
         Continuous.subtype_mk
-          (continuous_pi fun k ↦ (continuous_apply (i + (k.1 : ℤ))).comp continuous_subtype_val) _
+          (continuous_pi fun k ↦ (continuous_apply (i + (k.val : ℤ))).comp continuous_subtypeVal) _
       exact (continuous_of_discreteTopology (f := edgeOfWindow D)).comp hproj)
     (((continuous_oneBlockCode_of_discrete DelayLookaheadEdge.initEdge).comp
-      continuous_subtype_val).subtype_mk _)
+      continuous_subtypeVal).subtype_mk _)
     (fun k x ↦ Subtype.ext <| funext fun i ↦ DelayLookaheadEdge.ext <| Subtype.ext <|
       Prod.ext (Subtype.ext <| Prod.ext
         (by simp [unshiftedLookaheadMap, edgeShiftWindow,
@@ -1111,18 +1120,19 @@ def delayLookaheadEquiv (G : LabeledGraph V E A) (D : ℕ) (hD : G.IsRightClosin
 /-- Coordinatewise label intertwining identity for `delayLookaheadEquiv`. -/
 theorem delayLookaheadEquiv_def (G : LabeledGraph V E A) (D : ℕ)
     (hD : G.IsRightClosingWithDelay D) (x : G.edgeShift) (i : ℤ) :
-    (delayLookaheadGraph G D hD).label ((delayLookaheadEquiv G D hD x).1 i) =
-      G.label (x.1 i) := by
-  change G.label (x.1 (-(D : ℤ) + (i + (((⟨D, Nat.lt_succ_self D⟩ : Fin (D + 1)).1 : ℕ) : ℤ)))) =
-    G.label (x.1 i)
-  exact congrArg (fun k : ℤ ↦ G.label (x.1 k)) (by dsimp; omega)
+    (delayLookaheadGraph G D hD).label ((delayLookaheadEquiv G D hD x).val i) =
+      G.label (x.val i) := by
+  change G.label (x.val (-(D : ℤ) + (i + (((⟨D, Nat.lt_succ_self D⟩ : Fin (D +
+      1)).val : ℕ) : ℤ)))) =
+    G.label (x.val i)
+  exact congrArg (fun k : ℤ ↦ G.label (x.val k)) (by dsimp; omega)
 
 /-- The conjugacy `delayLookaheadEquiv` intertwines the `1`-block label codes of `G` and
 `delayLookaheadGraph G D hD`. -/
 @[simp, grind =] theorem oneBlockCode_label_delayLookaheadEquiv (G : LabeledGraph V E A) (D : ℕ)
     (hD : G.IsRightClosingWithDelay D) (x : G.edgeShift) :
-    oneBlockCode (delayLookaheadGraph G D hD).label (delayLookaheadEquiv G D hD x).1 =
-      oneBlockCode G.label x.1 := funext fun i ↦ delayLookaheadEquiv_def G D hD x i
+    oneBlockCode (delayLookaheadGraph G D hD).label (delayLookaheadEquiv G D hD x).val =
+      oneBlockCode G.label x.val := funext fun i ↦ delayLookaheadEquiv_def G D hD x i
 
 /-- The single-shot `D`-lookahead graph presents the same sofic shift as `G`. -/
 @[simp, grind =] theorem delayLookaheadGraph_presentedShift (G : LabeledGraph V E A) (D : ℕ)
@@ -1131,12 +1141,12 @@ theorem delayLookaheadEquiv_def (G : LabeledGraph V E A) (D : ℕ)
   ext y
   simp only [LabeledGraph.mem_presentedShift_iff]
   refine ⟨fun ⟨η, hη, hy⟩ ↦ ?_, fun ⟨x, hx, hy⟩ ↦
-    ⟨(delayLookaheadEquiv G D hD ⟨x, hx⟩).1, (delayLookaheadEquiv G D hD ⟨x, hx⟩).2,
+    ⟨(delayLookaheadEquiv G D hD ⟨x, hx⟩).val, (delayLookaheadEquiv G D hD ⟨x, hx⟩).property,
       (oneBlockCode_label_delayLookaheadEquiv G D hD ⟨x, hx⟩).trans hy⟩⟩
   let x := (delayLookaheadEquiv G D hD).symm ⟨η, hη⟩
-  have hxη : (delayLookaheadEquiv G D hD x).1 = η :=
+  have hxη : (delayLookaheadEquiv G D hD x).val = η :=
     congrArg Subtype.val ((delayLookaheadEquiv G D hD).apply_symm_apply ⟨η, hη⟩)
-  exact ⟨x.1, x.2, (oneBlockCode_label_delayLookaheadEquiv G D hD x).symm.trans (hxη ▸ hy)⟩
+  exact ⟨x.val, x.property, (oneBlockCode_label_delayLookaheadEquiv G D hD x).symm.trans (hxη ▸ hy)⟩
 
 end LookaheadEquiv
 
@@ -1150,7 +1160,7 @@ theorem exists_rightResolving_presentation_of_isRightClosing {B : Type u} {A : T
     ∃ (V E : Type (max u w)) (_ : Finite V) (_ : Finite E) (_ : TopologicalSpace E)
       (_ : DiscreteTopology E) (G : LabeledGraph V E A) (ψ : SubshiftEquiv X G.edgeShift),
       G.IsEssential ∧ G.IsRightResolving ∧ G.presentedShift = Y ∧
-        ∀ x : X, oneBlockCode G.label (ψ x).1 = (π x).1 := by
+        ∀ x : X, oneBlockCode G.label (ψ x).val = (π x).val := by
   -- Step 1: Recode `π` as the `1`-block label map of a finite essential labeled graph `G₀`.
   obtain ⟨V₀, E₀, fV₀, fE₀, tE₀, dE₀, G₀, ψ₀, hess₀, hpres₀, hcode₀⟩ :=
     exists_labeledGraph_presentation_of_sft_factor hX hπ
@@ -1164,7 +1174,7 @@ theorem exists_rightResolving_presentation_of_isRightClosing {B : Type u} {A : T
     have h2 := congrFun (hcode₀ (ψ₀.symm ξ₂)) i
     rw [ψ₀.apply_symm_apply] at h1 h2
     exact h1.symm.trans ((by simpa using congrFun (congrArg Subtype.val hlbl) i :
-      G₀.label (ξ₁.1 i) = G₀.label (ξ₂.1 i)).trans h2)
+      G₀.label (ξ₁.val i) = G₀.label (ξ₂.val i)).trans h2)
   obtain ⟨D, hD⟩ := (G₀.isRightClosing_labelMap_iff_exists_delay hess₀).mp hrc₀
   -- Step 3: Apply single-shot `D`-lookahead recoding to obtain an essential right-resolving graph.
   exact ⟨DelayLookaheadVertex G₀ D, DelayLookaheadEdge G₀ D, inferInstance, inferInstance,

@@ -44,6 +44,11 @@ Intrinsic and variational coordinate calculus for parametrized surfaces $\sigma 
   `ParametricSurface.surfaceDiv_eq_divergence_add_sum_partialDeriv`,
   `ParametricSurface.hasDerivAt_areaElement_mul_jacobianDet_zero`.
 - `ParametricSurface.flatPlaneParam`, `ParametricSurface.parabolicCylinderParam`.
+
+## References
+
+* Farzam Dadgar-Rad, Mokarram Hossain, *A micropolar shell model for hard-magnetic soft
+  materials*, arXiv:2207.10480 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

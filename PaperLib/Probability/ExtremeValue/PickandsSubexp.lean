@@ -32,6 +32,12 @@ Gaussian processes under standard Lean axioms:
   short-interval asymptotics, and the Pickands double-sum bounds.
 * `ProbabilityTheory.pickands_piterbarg_subexp`: general `(v, Q)` sub-exponential Pickands–
   Piterbarg theorem under `limsup_{t → ∞} ρ(t) < v²`.
+
+## References
+
+* Nikita Karagodin, Mikhail Lifshits, *On the distribution of the last exit time over a slowly
+  growing linear boundary for a Gaussian process*, arXiv:2012.03222 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

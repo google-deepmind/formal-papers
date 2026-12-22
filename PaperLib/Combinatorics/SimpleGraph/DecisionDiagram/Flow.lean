@@ -64,6 +64,8 @@ decompositions, compactness attainment of optimal fractional flows, and concrete
   Diagrams*, INFORMS J. Comput. **28**(1) (2016), 47–66, DOI: `10.1287/ijoc.2015.0648`.
 - G. L. Nemhauser and L. A. Wolsey, *Integer and Combinatorial Optimization*, John Wiley & Sons,
   1988, DOI: `10.1002/9781118627372`.
+* Timo Brand, Stephan Held, *Fractional Chromatic Numbers from Exact Decision Diagrams*,
+  arXiv:2411.03003 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,7 +361,7 @@ private theorem exists_gen_path_decomposition {n : ℕ} (D : DecisionDiagram n)
             rw [hS] at hm; exact Finset.notMem_empty a hm) (hy.1 a)
         refine ⟨fun _ ↦ 0, fun _ ↦ le_rfl, fun a ↦ ?_, by simp [hy0]⟩
         rw [hy0 a]; simp
-      · obtain ⟨aStar, haStar⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+      · obtain ⟨aStar, haStar⟩ := Finset.ne_empty_iff_nonempty.mp hS
         have haStar_pos : 0 < y aStar := (Finset.mem_filter.mp haStar).2
         have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) (D.layer_tail_lt aStar)
         obtain ⟨p, hp_pos⟩ := exists_pos_rtPath D y hy aStar haStar_pos

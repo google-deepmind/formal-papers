@@ -21,6 +21,11 @@ and the parametric exponent lower bound `ProbabilityTheory.exists_dkw_martingale
   `[NeZero n]` and every `ε ∈ (0, 1)`, under `(Measure.pi fun _ : Fin n ↦ uniformMeasure 0 1)`,
   the probability of `{v | ∃ t, ε < cdf (uniformMeasure 0 1) t - empiricalCdfOfFintype v t}`
   is at most `Real.exp (-2 * n * ε ^ 2)`.
+
+## References
+
+* Tianyi Ma, Kabir A. Verchand, Chao Gao, Richard J. Samworth, *Adaptive confidence intervals
+  with missing data*, arXiv:2609.28336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -548,17 +553,17 @@ private lemma dkw_uniform_strict_gt_succ (m : ℕ) {ε : ℝ} (hε0 : 0 < ε) (h
       simp only [Set.mem_preimage, Set.mem_prod, Set.mem_inter_iff, Set.mem_ofPred_eq,
         Set.mem_pi, Set.mem_univ, forall_true_left, B, A', firstHit, hitSet, exactSet,
         Set.mem_sdiff, Set.mem_iUnion, Finset.mem_range, not_exists, not_le]
-      have hE1 : ∀ i : {i : Fin n // pS i}, (E v).1 i = v i.1 := fun _ ↦ rfl
-      have hE2 : ∀ i : {i : Fin n // ¬ pS i}, (E v).2 i = v i.1 := fun _ ↦ rfl
+      have hE1 : ∀ i : {i : Fin n // pS i}, (E v).1 i = v i.val := fun _ ↦ rfl
+      have hE2 : ∀ i : {i : Fin n // ¬ pS i}, (E v).2 i = v i.val := fun _ ↦ rfl
       simp_rw [hE1, hE2]
       have hfil_card : ∀ (hex : Finset.univ.filter (fun i : Fin n ↦ v i ≤ s k) = S)
           {j : ℕ} (_hj : j < k),
           (Finset.univ.filter fun i : Fin n ↦ v i ≤ s j).card =
-            (Finset.univ.filter fun i : {i : Fin n // pS i} ↦ v i.1 ≤ s j).card := by
+            (Finset.univ.filter fun i : {i : Fin n // pS i} ↦ v i.val ≤ s j).card := by
         intro hex j hj
         have hj_lt : s j < s k := hs_mono hj
         have hfil : Finset.univ.filter (fun i : Fin n ↦ v i ≤ s j) =
-            (Finset.univ.filter fun i : {i : Fin n // pS i} ↦ v i.1 ≤ s j).map
+            (Finset.univ.filter fun i : {i : Fin n // pS i} ↦ v i.val ≤ s j).map
               ⟨Subtype.val, Subtype.val_injective⟩ := by
           ext i
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,

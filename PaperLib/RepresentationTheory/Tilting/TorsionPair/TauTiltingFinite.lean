@@ -358,8 +358,8 @@ private lemma radBrick_quot_mem_compl {m r : ℕ} {P T : Fin m → ModuleCat.{u}
       rw [zero_comp]; exact h0))
   have hφt_q' : φt ≫ q' = 0 := by
     ext y
-    change q'.hom (ψt.hom y).1 = 0
-    exact LinearMap.mem_ker.mp (ψt.hom y).2
+    change q'.hom (ψt.hom y).val = 0
+    exact LinearMap.mem_ker.mp (ψt.hom y).property
   obtain ⟨g, hg⟩ := happrox t (radBrick U i) hWBi φt
   have hg_ne : g ≠ 0 := fun h0 ↦ hφt_ne (by rw [← hg, h0, comp_zero])
   have : FiniteDimensional k (T t) := hWVW.1 (T t) (hWT t)
@@ -451,13 +451,13 @@ private lemma le_compl_of_not_mem_radBrick {r : ℕ} (U : Fin r → ModuleCat.{u
     (Wcompl : Fin r → ObjectProperty (ModuleCat.{u} Λ))
     (hWcompl_def : ∀ i, Wcompl i =
       ObjectProperty.isFinitelyGeneratedByObj
-        (biproduct fun j : {j : Fin r // j ≠ i} ↦ U j.1) ⊓ finDimProp k Λ)
+        (biproduct fun j : {j : Fin r // j ≠ i} ↦ U j.val) ⊓ finDimProp k Λ)
     (hWcompl_class : ∀ i, IsFinDimTorsionClass k Λ (Wcompl i))
     (hUj_mem : ∀ i j : Fin r, j ≠ i → Wcompl i (U j))
     (hUcompl_split : ∀ i (Y : ModuleCat.{u} Λ), W Y →
-      IsExtOneSplit (biproduct fun j : {j : Fin r // j ≠ i} ↦ U j.1) Y)
+      IsExtOneSplit (biproduct fun j : {j : Fin r // j ≠ i} ↦ U j.val) Y)
     (hWUcompl_gen : ∀ i (d : ℕ), Wcompl i (⨁ fun _ : Fin d ↦
-      biproduct fun j : {j : Fin r // j ≠ i} ↦ U j.1))
+      biproduct fun j : {j : Fin r // j ≠ i} ↦ U j.val))
     (hStepA4 : ∀ (i : Fin r) (Q' : ModuleCat.{u} Λ) (q : radBrick U i ⟶ Q') [Epi q],
       ¬ IsIso q → Wcompl i Q')
     (hWB : ∀ i, W (radBrick U i)) (hBfin : ∀ i, FiniteDimensional k (radBrick U i))
@@ -561,7 +561,7 @@ private lemma le_compl_of_not_mem_radBrick {r : ℕ} (U : Fin r → ModuleCat.{u
   have hK_le_ker : K ≤ LinearMap.ker ψ.hom := by
     refine sup_le (iSup₂_le fun j α ↦ ?_) (iSup₂_le fun h hh ↦ ?_)
     · rintro _ ⟨x, rfl⟩
-      exact ConcreteCategory.congr_hom (hWiVi.2.2.2.2.1 (α ≫ ψ) (hUj_mem i j.1 j.2) hViZ) x
+      exact ConcreteCategory.congr_hom (hWiVi.2.2.2.2.1 (α ≫ ψ) (hUj_mem i j.val j.property) hViZ) x
     · rintro _ ⟨x, rfl⟩
       exact ConcreteCategory.congr_hom (hψ_max (h ≫ ψ) ⟨h, hh, ψ, hψ_mem, rfl⟩) x
   let ψbar : B ⟶ Z := ModuleCat.ofHom (K.liftQ ψ.hom hK_le_ker)
@@ -652,7 +652,7 @@ private lemma le_compl_of_not_mem_radBrick {r : ℕ} (U : Fin r → ModuleCat.{u
   rw [hWcompl_def i] at hWiY
   obtain ⟨⟨dY, qY, hEpi_qY⟩, _⟩ := hWiY
   let Xcompl : ModuleCat.{u} Λ := ⨁ fun _ : Fin dY ↦
-    biproduct fun j : {j : Fin r // j ≠ i} ↦ U j.1
+    biproduct fun j : {j : Fin r // j ≠ i} ↦ U j.val
   let Sψ := ShortComplex.mk ψbar (cokernel.π ψbar) (cokernel.condition ψbar)
   have hEx : Sψ.Exact := Sψ.exact_of_g_is_cokernel (cokernelIsCokernel ψbar)
   have hKerIso : kernel (cokernel.π ψbar) ≅ B :=
@@ -748,22 +748,22 @@ theorem exists_finset_lt_isFinDimTorsionClass_le {M : ModuleCat.{u} Λ} [FiniteD
     obtain ⟨d, π, hEpi_π⟩ := (hWfacT ▸ hWX).1
     exact ⟨fac_biproduct_of_epi_summands hQtoU (eMtot.inv ≫ biprod.fst) π, hWVW.1 X hWX⟩
   -- Complementary subclasses `Wcompl i := Fac(Ucompl i) ⊓ finDim`
-  let Ucompl (i : Fin r) : ModuleCat.{u} Λ := biproduct fun j : {j : Fin r // j ≠ i} ↦ U j.1
+  let Ucompl (i : Fin r) : ModuleCat.{u} Λ := biproduct fun j : {j : Fin r // j ≠ i} ↦ U j.val
   let Wcompl (i : Fin r) : ObjectProperty (ModuleCat.{u} Λ) :=
     ObjectProperty.isFinitelyGeneratedByObj (Ucompl i) ⊓ finDimProp k Λ
-  have hWUcompl : ∀ i, W (Ucompl i) := fun i ↦ prop_biproduct_finite _ fun j ↦ hWU j.1
+  have hWUcompl : ∀ i, W (Ucompl i) := fun i ↦ prop_biproduct_finite _ fun j ↦ hWU j.val
   have hUcompl_fin : ∀ i, FiniteDimensional k (Ucompl i) := fun i ↦ hWVW.1 _ (hWUcompl i)
   have hWcompl_le : ∀ i, Wcompl i ≤ W := fun i X ⟨⟨d, π, _⟩, _⟩ ↦
     W.prop_of_epi π (prop_biproduct_fin (fun _ : Fin d ↦ Ucompl i) fun _ ↦ hWUcompl i)
   have hUcompl_split : ∀ i (Y : ModuleCat.{u} Λ), W Y → IsExtOneSplit (Ucompl i) Y :=
-    fun i Y hY ↦ isExtOneSplit_biproduct _ Y fun j ↦ hUsplit j.1 Y hY
+    fun i Y hY ↦ isExtOneSplit_biproduct _ Y fun j ↦ hUsplit j.val Y hY
   have hWcompl_class : ∀ i, IsFinDimTorsionClass k Λ (Wcompl i) := fun i ↦ by
     have : FiniteDimensional k (Ucompl i) := hUcompl_fin i
     exact isFinDimTorsionClass_fac_of_isExtOneSplit (k := k) (Ucompl i) fun Y hY ↦
       hUcompl_split i Y (hWcompl_le i Y hY)
   have hUj_mem_Wcompl : ∀ i j : Fin r, j ≠ i → Wcompl i (U j) := fun i j hji ↦
     ⟨⟨1, biproduct.π (fun _ : Fin 1 ↦ Ucompl i) 0 ≫
-      biproduct.π (fun l : {l : Fin r // l ≠ i} ↦ U l.1) ⟨j, hji⟩, epi_comp _ _⟩, hUfin j⟩
+      biproduct.π (fun l : {l : Fin r // l ≠ i} ↦ U l.val) ⟨j, hji⟩, epi_comp _ _⟩, hUfin j⟩
   -- Step A3: Bricks `radBrick U i`
   have hWB : ∀ i, W (radBrick U i) := fun i ↦ W.prop_of_epi (radBrickProj U i) (hWU i)
   have hBfin : ∀ i, FiniteDimensional k (radBrick U i) := fun i ↦ hWVW.1 _ (hWB i)
@@ -820,7 +820,7 @@ theorem exists_finset_lt_isFinDimTorsionClass_le {M : ModuleCat.{u} Λ} [FiniteD
       have hπ0 : π = 0 := by
         apply biproduct.hom_ext'; intro _
         apply biproduct.hom_ext'; intro j
-        exact hHom0 i j.1 j.2 _
+        exact hHom0 i j.val j.property _
       exact hBi_nz (isZero_of_epi_zero (hπ0 ▸ hEpi_π))
     refine ⟨Wcompl i, Finset.mem_filter.mpr
       ⟨Finset.mem_image_of_mem Wcompl (Finset.mem_univ i), hWcompl_lt⟩, ?_⟩
@@ -1138,14 +1138,15 @@ theorem finite_isFinDimTorsionClass_iff_forall_eq_fac :
       exact ⟨W', ⟨hW'class, ⟨M', hM'fin, hW'fac⟩, hUlt'⟩, hW'lt⟩
     let seq : ℕ → {W : ObjectProperty (ModuleCat.{u} Λ) // Step W} :=
       Nat.rec ⟨finDimProp k Λ, hStep0⟩ fun _ cur ↦
-        ⟨Classical.choose (hNext cur.1 cur.2), (Classical.choose_spec (hNext cur.1 cur.2)).1⟩
-    have hseq_lt : ∀ n : ℕ, (seq (n + 1)).1 < (seq n).1 := fun n ↦
-      (Classical.choose_spec (hNext (seq n).1 (seq n).2)).2
-    have hanti : StrictAnti (fun n ↦ (seq n).1) := strictAnti_nat_of_succ_lt hseq_lt
+        ⟨Classical.choose (hNext cur.val cur.property), (Classical.choose_spec
+            (hNext cur.val cur.property)).1⟩
+    have hseq_lt : ∀ n : ℕ, (seq (n + 1)).val < (seq n).val := fun n ↦
+      (Classical.choose_spec (hNext (seq n).val (seq n).property)).2
+    have hanti : StrictAnti (fun n ↦ (seq n).val) := strictAnti_nat_of_succ_lt hseq_lt
     let ι : ℕ → {U : ObjectProperty (ModuleCat.{u} Λ) // IsFinDimTorsionClass k Λ U} :=
-      fun n ↦ ⟨(seq n).1, (seq n).2.1⟩
+      fun n ↦ ⟨(seq n).val, (seq n).property.1⟩
     have hι_inj : Function.Injective ι := fun a b hab ↦
-      hanti.injective (congrArg (fun x ↦ x.1) hab)
+      hanti.injective (congrArg (fun x ↦ x.val) hab)
     have : Finite ℕ := Finite.of_injective ι hι_inj
     exact _root_.not_finite ℕ
   · intro hAll
@@ -1159,10 +1160,10 @@ theorem finite_isFinDimTorsionClass_iff_forall_eq_fac :
       let f : {U : ObjectProperty (ModuleCat.{u} Λ) // IsFinDimTorsionClass k Λ U} →
           {U : ObjectProperty (ModuleCat.{u} Λ) |
             IsFinDimTorsionClass k Λ U ∧ U ≤ finDimProp k Λ} :=
-        fun U ↦ ⟨U.1, U.2, by obtain ⟨V, hUV⟩ := U.2; exact hUV.1⟩
+        fun U ↦ ⟨U.val, U.property, by obtain ⟨V, hUV⟩ := U.property; exact hUV.1⟩
       have : Finite {U : ObjectProperty (ModuleCat.{u} Λ) |
           IsFinDimTorsionClass k Λ U ∧ U ≤ finDimProp k Λ} := hSetFin.to_subtype
-      exact Finite.of_injective f fun a b h ↦ Subtype.ext (congrArg (fun x ↦ x.1) h)
+      exact Finite.of_injective f fun a b h ↦ Subtype.ext (congrArg (fun x ↦ x.val) h)
     have hNext : ∀ W, Good W → ∃ W', Good W' ∧ W' < W := by
       rintro W ⟨hW, hWinf⟩
       obtain ⟨M, hMfin, hWfac⟩ := hAll W hW
@@ -1192,22 +1193,25 @@ theorem finite_isFinDimTorsionClass_iff_forall_eq_fac :
       exact ⟨W', ⟨hW'class, hW'inf⟩, hW'lt⟩
     let seq : ℕ → {W : ObjectProperty (ModuleCat.{u} Λ) // Good W} :=
       Nat.rec ⟨finDimProp k Λ, hGood0⟩ fun _ cur ↦
-        ⟨Classical.choose (hNext cur.1 cur.2), (Classical.choose_spec (hNext cur.1 cur.2)).1⟩
-    have hseq_lt : ∀ n : ℕ, (seq (n + 1)).1 < (seq n).1 := fun n ↦
-      (Classical.choose_spec (hNext (seq n).1 (seq n).2)).2
+        ⟨Classical.choose (hNext cur.val cur.property), (Classical.choose_spec
+            (hNext cur.val cur.property)).1⟩
+    have hseq_lt : ∀ n : ℕ, (seq (n + 1)).val < (seq n).val := fun n ↦
+      (Classical.choose_spec (hNext (seq n).val (seq n).property)).2
     -- Dualize into a strictly ascending chain `T'_seq` in `mod(Λᵐᵒᵖ)`
     let T'_seq (n : ℕ) : ObjectProperty (ModuleCat.{u} Λᵐᵒᵖ) :=
-      finDimDualProp k ((seq n).1.rightOrthogonal ⊓ finDimProp k Λ)
+      finDimDualProp k ((seq n).val.rightOrthogonal ⊓ finDimProp k Λ)
     have hT'_class : ∀ n : ℕ, IsFinDimTorsionClass k Λᵐᵒᵖ (T'_seq n) := fun n ↦ by
-      obtain ⟨Vn, hUVn⟩ := (seq n).2.1
-      have hVn : (seq n).1.rightOrthogonal ⊓ finDimProp k Λ = Vn := hUVn.rightOrthogonal_inf_finDim
+      obtain ⟨Vn, hUVn⟩ := (seq n).property.1
+      have hVn : (seq n).val.rightOrthogonal ⊓ finDimProp k Λ = Vn :=
+          hUVn.rightOrthogonal_inf_finDim
       rw [show T'_seq n = finDimDualProp k Vn from by dsimp [T'_seq]; rw [hVn]]
-      exact ⟨finDimDualProp k (seq n).1, isFinDimTorsionPair_finDimDualProp (k := k) hUVn⟩
+      exact ⟨finDimDualProp k (seq n).val, isFinDimTorsionPair_finDimDualProp (k := k) hUVn⟩
     have hT'_lt : ∀ n : ℕ, T'_seq n < T'_seq (n + 1) := fun n ↦ by
-      obtain ⟨Vn, hUVn⟩ := (seq n).2.1
-      obtain ⟨Vn1, hUVn1⟩ := (seq (n + 1)).2.1
-      have hVn : (seq n).1.rightOrthogonal ⊓ finDimProp k Λ = Vn := hUVn.rightOrthogonal_inf_finDim
-      have hVn1 : (seq (n + 1)).1.rightOrthogonal ⊓ finDimProp k Λ = Vn1 :=
+      obtain ⟨Vn, hUVn⟩ := (seq n).property.1
+      obtain ⟨Vn1, hUVn1⟩ := (seq (n + 1)).property.1
+      have hVn : (seq n).val.rightOrthogonal ⊓ finDimProp k Λ = Vn :=
+          hUVn.rightOrthogonal_inf_finDim
+      have hVn1 : (seq (n + 1)).val.rightOrthogonal ⊓ finDimProp k Λ = Vn1 :=
         hUVn1.rightOrthogonal_inf_finDim
       have : Vn.IsClosedUnderIsomorphisms := hUVn.2.2.2.1
       have : Vn1.IsClosedUnderIsomorphisms := hUVn1.2.2.2.1
@@ -1215,7 +1219,7 @@ theorem finite_isFinDimTorsionClass_iff_forall_eq_fac :
         rw [← hVn, ← hVn1]
         refine lt_of_le_of_ne (inf_le_inf_right _
           (ObjectProperty.antitone_rightOrthogonal (hseq_lt n).le)) fun heq ↦ ?_
-        have hEqW : (seq n).1 = (seq (n + 1)).1 := by
+        have hEqW : (seq n).val = (seq (n + 1)).val := by
           rw [← hUVn.leftOrthogonal_inf_finDim, ← hUVn1.leftOrthogonal_inf_finDim, ← hVn, ← hVn1,
             heq]
         exact (hseq_lt n).ne hEqW.symm

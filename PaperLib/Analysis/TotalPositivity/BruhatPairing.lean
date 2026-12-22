@@ -39,6 +39,12 @@ Ehresmann–Björner–Brenti tableau criterion.
 ## Formalization Notes
 
 None.
+
+## References
+
+* Sihong Pan, Mark Skandera, Jiayuan Wang, *From Unit Interval Orders to Totally Nonnegative
+  Matrices: Permanental Inequalities and Bruhat-Increasing Bijections*, arXiv:2610.04809 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

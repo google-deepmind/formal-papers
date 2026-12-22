@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Projection
 
 import PaperLib.LinearAlgebra.FiniteDimensional.SubspaceCount
+import TauCeti.LinearAlgebra.Projection.ProdEquiv
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Basic.Real.Basic
 import Mathlib.FieldTheory.Finiteness
@@ -66,6 +67,11 @@ This module develops:
   `AssociationScheme.classDim_attenuatedSchemeRel_one`,
   `AssociationScheme.attenuatedSpace_zmod_two_fin_three_witness`,
   `AssociationScheme.attenuatedSpace_zmod_two_fin_two_witness`.
+
+## References
+
+* Maximiliano Vazquez, *Default-Distance Entropy and Metric Dimension in Finite Geometries*,
+  arXiv:2608.27788 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,12 +89,12 @@ abbrev AttenuatedSubspace (E : Submodule F V) (m : ℕ) : Type _ :=
   {X : Submodule F V // Module.finrank F X = m ∧ Disjoint X E}
 
 private noncomputable def projMapEquiv {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
-    (X : AttenuatedSubspace E m) : X.1 ≃ₗ[F] ↥(X.1.map (W.projectionOnto E hWE)) :=
+    (X : AttenuatedSubspace E m) : X.val ≃ₗ[F] ↥(X.val.map (W.projectionOnto E hWE)) :=
   LinearEquiv.ofBijective
-    (((W.projectionOnto E hWE).comp X.1.subtype).codRestrict
-      (X.1.map (W.projectionOnto E hWE)) fun x ↦ Submodule.mem_map_of_mem x.2)
-    ⟨fun x y hxy ↦ Subtype.ext <| sub_eq_zero.mp <| X.2.2.le_bot
-      ⟨sub_mem x.2 y.2, (Submodule.projectionOnto_apply_eq_zero_iff hWE).mp <| by
+    (((W.projectionOnto E hWE).comp X.val.subtype).codRestrict
+      (X.val.map (W.projectionOnto E hWE)) fun x ↦ Submodule.mem_map_of_mem x.property)
+    ⟨fun x y hxy ↦ Subtype.ext <| sub_eq_zero.mp <| X.property.2.le_bot
+      ⟨sub_mem x.property y.property, (Submodule.projectionOnto_apply_eq_zero_iff hWE).mp <| by
         simpa [map_sub] using sub_eq_zero.mpr (congrArg Subtype.val hxy)⟩,
      fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩⟩
 
@@ -96,41 +102,41 @@ private noncomputable def projMapEquiv {W E : Submodule F V} (hWE : IsCompl W E)
 `E`, preserving `finrank = m`. -/
 noncomputable def attenuatedProj {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
     (X : AttenuatedSubspace E m) : {U : Submodule F W // Module.finrank F U = m} :=
-  ⟨X.1.map (W.projectionOnto E hWE), (projMapEquiv hWE X).symm.finrank_eq.trans X.2.1⟩
+  ⟨X.val.map (W.projectionOnto E hWE), (projMapEquiv hWE X).symm.finrank_eq.trans X.property.1⟩
 
 /-- Definitional unfolding of `AssociationScheme.attenuatedProj` on underlying submodules. -/
 theorem attenuatedProj_def {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
     (X : AttenuatedSubspace E m) :
-    (attenuatedProj hWE X).1 = X.1.map (W.projectionOnto E hWE) := by rfl
+    (attenuatedProj hWE X).val = X.val.map (W.projectionOnto E hWE) := by rfl
 
 @[simp, grind =] theorem coe_attenuatedProj {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
     (X : AttenuatedSubspace E m) :
-    (attenuatedProj hWE X).1 = X.1.map (W.projectionOnto E hWE) := by rfl
+    (attenuatedProj hWE X).val = X.val.map (W.projectionOnto E hWE) := by rfl
 
 @[simp] theorem finrank_attenuatedProj {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
-    (X : AttenuatedSubspace E m) : Module.finrank F (attenuatedProj hWE X).1 = m :=
-  (attenuatedProj hWE X).2
+    (X : AttenuatedSubspace E m) : Module.finrank F (attenuatedProj hWE X).val = m :=
+  (attenuatedProj hWE X).property
 
 /-- Linear isomorphism from `X.1` onto its projection `(attenuatedProj hWE X).1` along `E`. -/
 noncomputable def attenuatedProjEquiv {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
-    (X : AttenuatedSubspace E m) : X.1 ≃ₗ[F] (attenuatedProj hWE X).1 :=
+    (X : AttenuatedSubspace E m) : X.val ≃ₗ[F] (attenuatedProj hWE X).val :=
   projMapEquiv hWE X ≪≫ₗ
-    LinearEquiv.ofEq (X.1.map (W.projectionOnto E hWE)) (attenuatedProj hWE X).1
+    LinearEquiv.ofEq (X.val.map (W.projectionOnto E hWE)) (attenuatedProj hWE X).val
       (coe_attenuatedProj hWE X).symm
 
 @[simp, grind =] theorem coe_attenuatedProjEquiv_apply {W E : Submodule F V} (hWE : IsCompl W E)
-    {m : ℕ} (X : AttenuatedSubspace E m) (x : X.1) :
-    ((attenuatedProjEquiv hWE X x : (attenuatedProj hWE X).1) : W) =
-      W.projectionOnto E hWE x.1 := by rfl
+    {m : ℕ} (X : AttenuatedSubspace E m) (x : X.val) :
+    ((attenuatedProjEquiv hWE X x : (attenuatedProj hWE X).val) : W) =
+      W.projectionOnto E hWE x.val := by rfl
 
 /-- Taking the span with `E` of the projected subspace inside `W` recovers `X.1 ⊔ E`. -/
 theorem sup_map_attenuatedProj_eq {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
     (X : AttenuatedSubspace E m) :
-    ((attenuatedProj hWE X).1.map W.subtype) ⊔ E = X.1 ⊔ E := by
+    ((attenuatedProj hWE X).val.map W.subtype) ⊔ E = X.val ⊔ E := by
   rw [coe_attenuatedProj]
   refine le_antisymm (sup_le ?_ le_sup_right) (sup_le (fun x hx ↦ ?_) le_sup_right)
   · rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-    change W.projection E hWE x ∈ X.1 ⊔ E
+    change W.projection E hWE x ∈ X.val ⊔ E
     rw [eq_sub_of_add_eq (Submodule.projection_add_projection_eq_self hWE x)]
     exact sub_mem (Submodule.mem_sup_left hx)
       (Submodule.mem_sup_right (Submodule.projection_apply_mem hWE.symm x))
@@ -144,13 +150,13 @@ the dimension of `(attenuatedProj hWE X).1 ⊓ (attenuatedProj hWE Y).1` equals
 `finrank ((X.1 ⊔ E) ⊓ (Y.1 ⊔ E)) - finrank E`. -/
 theorem finrank_inf_attenuatedProj [FiniteDimensional F V] {W E : Submodule F V}
     (hWE : IsCompl W E) {m : ℕ} (X Y : AttenuatedSubspace E m) :
-    Module.finrank F ↥((attenuatedProj hWE X).1 ⊓ (attenuatedProj hWE Y).1) =
-      Module.finrank F ↥((X.1 ⊔ E) ⊓ (Y.1 ⊔ E)) - Module.finrank F E := by
-  let U₁ : Submodule F V := (attenuatedProj hWE X).1.map W.subtype
-  let U₂ : Submodule F V := (attenuatedProj hWE Y).1.map W.subtype
+    Module.finrank F ↥((attenuatedProj hWE X).val ⊓ (attenuatedProj hWE Y).val) =
+      Module.finrank F ↥((X.val ⊔ E) ⊓ (Y.val ⊔ E)) - Module.finrank F E := by
+  let U₁ : Submodule F V := (attenuatedProj hWE X).val.map W.subtype
+  let U₂ : Submodule F V := (attenuatedProj hWE Y).val.map W.subtype
   have hU₁W : U₁ ≤ W := Submodule.map_subtype_le W _
   have hU₂W : U₂ ≤ W := Submodule.map_subtype_le W _
-  have hinf_eq : (X.1 ⊔ E) ⊓ (Y.1 ⊔ E) = (U₁ ⊓ U₂) ⊔ E := by
+  have hinf_eq : (X.val ⊔ E) ⊓ (Y.val ⊔ E) = (U₁ ⊓ U₂) ⊔ E := by
     rw [← sup_map_attenuatedProj_eq hWE X, ← sup_map_attenuatedProj_eq hWE Y]
     refine le_antisymm (fun v ⟨hv₁, hv₂⟩ ↦ ?_)
       (le_inf (sup_le_sup_right inf_le_left E) (sup_le_sup_right inf_le_right E))
@@ -168,7 +174,8 @@ theorem finrank_inf_attenuatedProj [FiniteDimensional F V] {W E : Submodule F V}
   have hdisj : Disjoint (U₁ ⊓ U₂) E := hWE.disjoint.mono_left (le_trans inf_le_left hU₁W)
   have hdim_sup := Submodule.finrank_sup_add_finrank_inf_eq (U₁ ⊓ U₂) E
   rw [hdisj.eq_bot, finrank_bot, add_zero] at hdim_sup
-  have hmap_inf : U₁ ⊓ U₂ = ((attenuatedProj hWE X).1 ⊓ (attenuatedProj hWE Y).1).map W.subtype :=
+  have hmap_inf : U₁ ⊓ U₂ =
+      ((attenuatedProj hWE X).val ⊓ (attenuatedProj hWE Y).val).map W.subtype :=
     (Submodule.map_inf W.subtype W.injective_subtype).symm
   rw [hinf_eq, hdim_sup, hmap_inf,
     (Submodule.equivMapOfInjective W.subtype W.injective_subtype _).symm.finrank_eq,
@@ -177,105 +184,106 @@ theorem finrank_inf_attenuatedProj [FiniteDimensional F V] {W E : Submodule F V}
 /-- The linear slope map `(attenuatedProj hWE X).1 →ₗ[F] E` sending each projected vector `u` to
 the `E`-component of the unique vector in `X.1` projecting to `u`. -/
 noncomputable def attenuatedSlope {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
-    (X : AttenuatedSubspace E m) : (attenuatedProj hWE X).1 →ₗ[F] E :=
+    (X : AttenuatedSubspace E m) : (attenuatedProj hWE X).val →ₗ[F] E :=
   (E.projectionOnto W hWE.symm).comp
-    (X.1.subtype.comp (attenuatedProjEquiv hWE X).symm.toLinearMap)
+    (X.val.subtype.comp (attenuatedProjEquiv hWE X).symm.toLinearMap)
 
 /-- Definitional unfolding of `AssociationScheme.attenuatedSlope`. -/
 theorem attenuatedSlope_def {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
     (X : AttenuatedSubspace E m) :
     attenuatedSlope hWE X =
       (E.projectionOnto W hWE.symm).comp
-        (X.1.subtype.comp (attenuatedProjEquiv hWE X).symm.toLinearMap) := by rfl
+        (X.val.subtype.comp (attenuatedProjEquiv hWE X).symm.toLinearMap) := by rfl
 
 private lemma add_attenuatedSlope_eq {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
-    (X : AttenuatedSubspace E m) (u : (attenuatedProj hWE X).1) :
-    ((u.1 : W) : V) + (attenuatedSlope hWE X u : V) =
+    (X : AttenuatedSubspace E m) (u : (attenuatedProj hWE X).val) :
+    ((u.val : W) : V) + (attenuatedSlope hWE X u : V) =
       ((attenuatedProjEquiv hWE X).symm u : V) := by
   let x := (attenuatedProjEquiv hWE X).symm u
   have hu : u = attenuatedProjEquiv hWE X x := ((attenuatedProjEquiv hWE X).apply_symm_apply u).symm
-  have hW : ((u.1 : W) : V) = W.projection E hWE x.1 := by
+  have hW : ((u.val : W) : V) = W.projection E hWE x.val := by
     rw [hu, coe_attenuatedProjEquiv_apply]; rfl
-  have hE : (attenuatedSlope hWE X u : V) = E.projection W hWE.symm x.1 := by
+  have hE : (attenuatedSlope hWE X u : V) = E.projection W hWE.symm x.val := by
     rw [attenuatedSlope_def]; rfl
   rw [hW, hE]
-  exact Submodule.projection_add_projection_eq_self hWE x.1
+  exact Submodule.projection_add_projection_eq_self hWE x.val
 
 /-- Graph realization `{u + f u | u ∈ U}` of a linear map `f : U.1 →ₗ[F] E` over an `m`-dimensional
 subspace `U.1 ≤ W`, yielding an attenuated subspace in `AttenuatedSubspace E m`. -/
 def attenuatedGraph {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
-    (U : {U : Submodule F W // Module.finrank F U = m}) (f : U.1 →ₗ[F] E) :
+    (U : {U : Submodule F W // Module.finrank F U = m}) (f : U.val →ₗ[F] E) :
     AttenuatedSubspace E m :=
-  let φ : U.1 →ₗ[F] V := W.subtype.comp U.1.subtype + E.subtype.comp f
+  let φ : U.val →ₗ[F] V := W.subtype.comp U.val.subtype + E.subtype.comp f
   have hφ_inj : Function.Injective φ := fun u₁ u₂ h ↦ Subtype.ext <| sub_eq_zero.mp <|
-    W.injective_subtype <| hWE.disjoint.le_bot ⟨(u₁.1 - u₂.1).2, by
-      have hsub : (((u₁.1 - u₂.1 : W) : V)) + ((f u₁ - f u₂ : E) : V) = 0 := by
+    W.injective_subtype <| hWE.disjoint.le_bot ⟨(u₁.val - u₂.val).property, by
+      have hsub : (((u₁.val - u₂.val : W) : V)) + ((f u₁ - f u₂ : E) : V) = 0 := by
         simpa [φ, map_sub, add_sub_add_comm] using sub_eq_zero.mpr h
       rw [Submodule.subtype_apply, eq_neg_of_add_eq_zero_left hsub]
-      exact neg_mem (f u₁ - f u₂).2⟩
-  ⟨LinearMap.range φ, (LinearMap.finrank_range_of_inj hφ_inj).trans U.2, by
+      exact neg_mem (f u₁ - f u₂).property⟩
+  ⟨LinearMap.range φ, (LinearMap.finrank_range_of_inj hφ_inj).trans U.property, by
     rw [disjoint_iff_inf_le]
     rintro v ⟨⟨u, rfl⟩, hvE⟩
-    have huE : ((u.1 : W) : V) ∈ E := by
-      have : ((u.1 : W) : V) = (((u.1 : W) : V) + (f u : V)) - (f u : V) := by abel
-      exact this ▸ sub_mem hvE (f u).2
-    have hu0 : u = 0 := Subtype.ext (W.injective_subtype (hWE.disjoint.le_bot ⟨u.1.2, huE⟩))
+    have huE : ((u.val : W) : V) ∈ E := by
+      have : ((u.val : W) : V) = (((u.val : W) : V) + (f u : V)) - (f u : V) := by abel
+      exact this ▸ sub_mem hvE (f u).property
+    have hu0 : u = 0 :=
+        Subtype.ext (W.injective_subtype (hWE.disjoint.le_bot ⟨u.val.property, huE⟩))
     simp [φ, hu0]⟩
 
 /-- Definitional unfolding of `AssociationScheme.attenuatedGraph` on underlying submodules. -/
 theorem attenuatedGraph_def {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
-    (U : {U : Submodule F W // Module.finrank F U = m}) (f : U.1 →ₗ[F] E) :
-    (attenuatedGraph hWE U f).1 =
-      LinearMap.range (W.subtype.comp U.1.subtype + E.subtype.comp f) := by rfl
+    (U : {U : Submodule F W // Module.finrank F U = m}) (f : U.val →ₗ[F] E) :
+    (attenuatedGraph hWE U f).val =
+      LinearMap.range (W.subtype.comp U.val.subtype + E.subtype.comp f) := by rfl
 
 @[simp, grind =] theorem mem_attenuatedGraph_iff {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
-    {U : {U : Submodule F W // Module.finrank F U = m}} {f : U.1 →ₗ[F] E} {v : V} :
-    v ∈ (attenuatedGraph hWE U f).1 ↔ ∃ u : U.1, ((u.1 : W) : V) + (f u : V) = v := by
+    {U : {U : Submodule F W // Module.finrank F U = m}} {f : U.val →ₗ[F] E} {v : V} :
+    v ∈ (attenuatedGraph hWE U f).val ↔ ∃ u : U.val, ((u.val : W) : V) + (f u : V) = v := by
   rw [attenuatedGraph_def, LinearMap.mem_range]; rfl
 
 @[simp, grind =] theorem attenuatedProj_attenuatedGraph {W E : Submodule F V} (hWE : IsCompl W E)
-    {m : ℕ} (U : {U : Submodule F W // Module.finrank F U = m}) (f : U.1 →ₗ[F] E) :
+    {m : ℕ} (U : {U : Submodule F W // Module.finrank F U = m}) (f : U.val →ₗ[F] E) :
     attenuatedProj hWE (attenuatedGraph hWE U f) = U := by
   apply Subtype.ext; ext w
   simp only [coe_attenuatedProj, Submodule.mem_map, mem_attenuatedGraph_iff]
   refine ⟨fun ⟨_, ⟨u, rfl⟩, h⟩ ↦ ?_, fun hw ↦ ⟨((w : W) : V) + (f ⟨w, hw⟩ : V), ⟨⟨w, hw⟩, rfl⟩, ?_⟩⟩
-  · rw [← h, map_add, Submodule.projectionOnto_apply_left hWE u.1,
+  · rw [← h, map_add, Submodule.projectionOnto_apply_left hWE u.val,
       Submodule.projectionOnto_apply_right hWE (f u), add_zero]
-    exact u.2
+    exact u.property
   · rw [map_add, Submodule.projectionOnto_apply_left hWE w,
       Submodule.projectionOnto_apply_right hWE (f ⟨w, hw⟩), add_zero]
 
 private lemma sigma_attenuatedProj_eq {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
     {X : AttenuatedSubspace E m} {U : {U : Submodule F W // Module.finrank F U = m}}
-    {f : U.1 →ₗ[F] E} (hU : attenuatedProj hWE X = U)
-    (hmem : ∀ u : U.1, ((u.1 : W) : V) + (f u : V) ∈ X.1) :
+    {f : U.val →ₗ[F] E} (hU : attenuatedProj hWE X = U)
+    (hmem : ∀ u : U.val, ((u.val : W) : V) + (f u : V) ∈ X.val) :
     (⟨attenuatedProj hWE X, attenuatedSlope hWE X⟩ :
-      Σ U : {U : Submodule F W // Module.finrank F U = m}, (U.1 →ₗ[F] E)) = ⟨U, f⟩ := by
+      Σ U : {U : Submodule F W // Module.finrank F U = m}, (U.val →ₗ[F] E)) = ⟨U, f⟩ := by
   subst hU
   congr 1; ext u
-  let x : X.1 := ⟨((u.1 : W) : V) + (f u : V), hmem u⟩
+  let x : X.val := ⟨((u.val : W) : V) + (f u : V), hmem u⟩
   have hx : attenuatedProjEquiv hWE X x = u := Subtype.ext <| by
-    rw [coe_attenuatedProjEquiv_apply, map_add, Submodule.projectionOnto_apply_left hWE u.1,
+    rw [coe_attenuatedProjEquiv_apply, map_add, Submodule.projectionOnto_apply_left hWE u.val,
       Submodule.projectionOnto_apply_right hWE (f u), add_zero]
   rw [attenuatedSlope_def, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     (attenuatedProjEquiv hWE X).symm_apply_eq.mpr hx.symm]
-  change (E.projectionOnto W hWE.symm (((u.1 : W) : V) + (f u : V)) : V) = (f u : V)
-  rw [map_add, Submodule.projectionOnto_apply_right hWE.symm u.1,
+  change (E.projectionOnto W hWE.symm (((u.val : W) : V) + (f u : V)) : V) = (f u : V)
+  rw [map_add, Submodule.projectionOnto_apply_right hWE.symm u.val,
     Submodule.projectionOnto_apply_left hWE.symm (f u), zero_add]
 
 /-- Graph-of-a-map coordinate equivalence identifying `AttenuatedSubspace E m` with pairs `(U, f)`
 consisting of an `m`-dimensional subspace `U ≤ W` and a linear map `f : U →ₗ[F] E`. -/
 noncomputable def attenuatedGraphEquiv {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ} :
     AttenuatedSubspace E m ≃
-      Σ U : {U : Submodule F W // Module.finrank F U = m}, (U.1 →ₗ[F] E) where
+      Σ U : {U : Submodule F W // Module.finrank F U = m}, (U.val →ₗ[F] E) where
   toFun X := ⟨attenuatedProj hWE X, attenuatedSlope hWE X⟩
   invFun p := attenuatedGraph hWE p.1 p.2
   left_inv X := Subtype.ext <| by
     ext v; rw [mem_attenuatedGraph_iff]
     refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun hv ↦ ⟨attenuatedProjEquiv hWE X ⟨v, hv⟩, ?_⟩⟩
-    · rw [← hu]; change ((u.1 : W) : V) + (attenuatedSlope hWE X u : V) ∈ X.1
-      rw [add_attenuatedSlope_eq hWE X u]; exact ((attenuatedProjEquiv hWE X).symm u).2
-    · change (((attenuatedProjEquiv hWE X ⟨v, hv⟩).1 : W) : V) +
+    · rw [← hu]; change ((u.val : W) : V) + (attenuatedSlope hWE X u : V) ∈ X.val
+      rw [add_attenuatedSlope_eq hWE X u]; exact ((attenuatedProjEquiv hWE X).symm u).property
+    · change (((attenuatedProjEquiv hWE X ⟨v, hv⟩).val : W) : V) +
         (attenuatedSlope hWE X (attenuatedProjEquiv hWE X ⟨v, hv⟩) : V) = v
       rw [add_attenuatedSlope_eq hWE X, LinearEquiv.symm_apply_apply]
   right_inv := fun ⟨U, f⟩ ↦ sigma_attenuatedProj_eq hWE (attenuatedProj_attenuatedGraph hWE U f)
@@ -291,7 +299,7 @@ theorem attenuatedGraphEquiv_def {W E : Submodule F V} (hWE : IsCompl W E) {m : 
     attenuatedGraphEquiv hWE X = ⟨attenuatedProj hWE X, attenuatedSlope hWE X⟩ := by rfl
 
 @[simp, grind =] theorem attenuatedGraphEquiv_symm_apply {W E : Submodule F V} (hWE : IsCompl W E)
-    {m : ℕ} (p : Σ U : {U : Submodule F W // Module.finrank F U = m}, (U.1 →ₗ[F] E)) :
+    {m : ℕ} (p : Σ U : {U : Submodule F W // Module.finrank F U = m}, (U.val →ₗ[F] E)) :
     (attenuatedGraphEquiv hWE).symm p = attenuatedGraph hWE p.1 p.2 := by rfl
 
 /-- The fiber of `attenuatedProj hWE` over an `m`-dimensional subspace `U` of `W`. -/
@@ -311,55 +319,56 @@ theorem attenuatedFiber_def {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
 /-- Bijection between the projection fiber `attenuatedFiber hWE U` and `U.1 →ₗ[F] E`. -/
 noncomputable def attenuatedFiberEquiv {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
     (U : {U : Submodule F W // Module.finrank F U = m}) :
-    attenuatedFiber hWE U ≃ (U.1 →ₗ[F] E) where
+    attenuatedFiber hWE U ≃ (U.val →ₗ[F] E) where
   toFun X :=
-    (attenuatedSlope hWE X.1).comp
-      (LinearEquiv.ofEq U.1 (attenuatedProj hWE X.1).1 (congrArg Subtype.val X.2.symm)).toLinearMap
+    (attenuatedSlope hWE X.val).comp
+      (LinearEquiv.ofEq U.val (attenuatedProj hWE X.val).val
+          (congrArg Subtype.val X.property.symm)).toLinearMap
   invFun f := ⟨attenuatedGraph hWE U f, attenuatedProj_attenuatedGraph hWE U f⟩
   left_inv := fun ⟨X, hX⟩ ↦ by subst hX; exact Subtype.ext ((attenuatedGraphEquiv hWE).left_inv X)
   right_inv f := LinearMap.ext fun u ↦ by
     let X := attenuatedGraph hWE U f
     have hU : attenuatedProj hWE X = U := attenuatedProj_attenuatedGraph hWE U f
-    let x : X.1 := ⟨((u.1 : W) : V) + (f u : V), (mem_attenuatedGraph_iff hWE).mpr ⟨u, rfl⟩⟩
-    have hx : (attenuatedProjEquiv hWE X x).1 = u.1 := by
-      rw [coe_attenuatedProjEquiv_apply, map_add, Submodule.projectionOnto_apply_left hWE u.1,
+    let x : X.val := ⟨((u.val : W) : V) + (f u : V), (mem_attenuatedGraph_iff hWE).mpr ⟨u, rfl⟩⟩
+    have hx : (attenuatedProjEquiv hWE X x).val = u.val := by
+      rw [coe_attenuatedProjEquiv_apply, map_add, Submodule.projectionOnto_apply_left hWE u.val,
         Submodule.projectionOnto_apply_right hWE (f u), add_zero]
     have hcast :
-        LinearEquiv.ofEq U.1 (attenuatedProj hWE X).1 (congrArg Subtype.val hU.symm) u =
+        LinearEquiv.ofEq U.val (attenuatedProj hWE X).val (congrArg Subtype.val hU.symm) u =
           attenuatedProjEquiv hWE X x := Subtype.ext hx.symm
     change attenuatedSlope hWE X
-        (LinearEquiv.ofEq U.1 (attenuatedProj hWE X).1 (congrArg Subtype.val hU.symm) u) = f u
+        (LinearEquiv.ofEq U.val (attenuatedProj hWE X).val (congrArg Subtype.val hU.symm) u) = f u
     rw [hcast, attenuatedSlope_def, LinearMap.comp_apply, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-    change E.projectionOnto W hWE.symm (((u.1 : W) : V) + (f u : V)) = f u
-    rw [map_add, Submodule.projectionOnto_apply_right hWE.symm u.1,
+    change E.projectionOnto W hWE.symm (((u.val : W) : V) + (f u : V)) = f u
+    rw [map_add, Submodule.projectionOnto_apply_right hWE.symm u.val,
       Submodule.projectionOnto_apply_left hWE.symm (f u), zero_add]
 
 @[simp, grind =] theorem attenuatedFiberEquiv_symm_apply {W E : Submodule F V} (hWE : IsCompl W E)
-    {m : ℕ} (U : {U : Submodule F W // Module.finrank F U = m}) (f : U.1 →ₗ[F] E) :
+    {m : ℕ} (U : {U : Submodule F W // Module.finrank F U = m}) (f : U.val →ₗ[F] E) :
     ((attenuatedFiberEquiv hWE U).symm f : AttenuatedSubspace E m) =
       attenuatedGraph hWE U f := by rfl
 
 private noncomputable def infAttenuatedGraphKerEquiv {W E : Submodule F V} (hWE : IsCompl W E)
     {m : ℕ} (U T : {S : Submodule F W // Module.finrank F S = m})
-    (f : U.1 →ₗ[F] E) (h : T.1 →ₗ[F] E) :
+    (f : U.val →ₗ[F] E) (h : T.val →ₗ[F] E) :
     LinearMap.ker
         ((f.comp (Submodule.inclusion inf_le_left)) -
           (h.comp (Submodule.inclusion inf_le_right))) ≃ₗ[F]
-      ↥((attenuatedGraph hWE U f).1 ⊓ (attenuatedGraph hWE T h).1) :=
-  let δ : ↥(U.1 ⊓ T.1) →ₗ[F] E :=
+      ↥((attenuatedGraph hWE U f).val ⊓ (attenuatedGraph hWE T h).val) :=
+  let δ : ↥(U.val ⊓ T.val) →ₗ[F] E :=
     f.comp (Submodule.inclusion inf_le_left) - h.comp (Submodule.inclusion inf_le_right)
   let ψ : LinearMap.ker δ →ₗ[F] V :=
-    (W.subtype.comp ((U.1 ⊓ T.1).subtype.comp (LinearMap.ker δ).subtype)) +
+    (W.subtype.comp ((U.val ⊓ T.val).subtype.comp (LinearMap.ker δ).subtype)) +
       E.subtype.comp (f.comp ((Submodule.inclusion inf_le_left).comp (LinearMap.ker δ).subtype))
   LinearEquiv.ofBijective
-    (ψ.codRestrict ((attenuatedGraph hWE U f).1 ⊓ (attenuatedGraph hWE T h).1) fun k ↦ by
-      have hfh : f (Submodule.inclusion inf_le_left k.1) =
-          h (Submodule.inclusion inf_le_right k.1) := sub_eq_zero.mp k.2
-      refine ⟨(mem_attenuatedGraph_iff hWE).mpr ⟨Submodule.inclusion inf_le_left k.1, rfl⟩,
-        (mem_attenuatedGraph_iff hWE).mpr ⟨Submodule.inclusion inf_le_right k.1, ?_⟩⟩
-      change ((k.1.1 : W) : V) + (h (Submodule.inclusion inf_le_right k.1) : V) =
-        ((k.1.1 : W) : V) + (f (Submodule.inclusion inf_le_left k.1) : V)
+    (ψ.codRestrict ((attenuatedGraph hWE U f).val ⊓ (attenuatedGraph hWE T h).val) fun k ↦ by
+      have hfh : f (Submodule.inclusion inf_le_left k.val) =
+          h (Submodule.inclusion inf_le_right k.val) := sub_eq_zero.mp k.property
+      refine ⟨(mem_attenuatedGraph_iff hWE).mpr ⟨Submodule.inclusion inf_le_left k.val, rfl⟩,
+        (mem_attenuatedGraph_iff hWE).mpr ⟨Submodule.inclusion inf_le_right k.val, ?_⟩⟩
+      change ((k.val.val : W) : V) + (h (Submodule.inclusion inf_le_right k.val) : V) =
+        ((k.val.val : W) : V) + (f (Submodule.inclusion inf_le_left k.val) : V)
       rw [hfh])
     ⟨fun k₁ k₂ hk ↦ Subtype.ext <| Subtype.ext <| by
       have hW := congrArg (W.projectionOnto E hWE) (show ψ k₁ = ψ k₂ from congrArg Subtype.val hk)
@@ -368,7 +377,7 @@ private noncomputable def infAttenuatedGraphKerEquiv {W E : Submodule F V} (hWE 
      fun ⟨v, hvU, hvT⟩ ↦ by
       rcases (mem_attenuatedGraph_iff hWE).mp hvU with ⟨u, rfl⟩
       rcases (mem_attenuatedGraph_iff hWE).mp hvT with ⟨t, ht⟩
-      have hu_eq_t : u.1 = t.1 := by
+      have hu_eq_t : u.val = t.val := by
         simpa [map_add, Submodule.projectionOnto_apply_left hWE,
           Submodule.projectionOnto_apply_right hWE] using
           (congrArg (W.projectionOnto E hWE) ht).symm
@@ -376,23 +385,23 @@ private noncomputable def infAttenuatedGraphKerEquiv {W E : Submodule F V} (hWE 
         simpa [map_add, Submodule.projectionOnto_apply_left hWE.symm,
           Submodule.projectionOnto_apply_right hWE.symm] using
           (congrArg (E.projectionOnto W hWE.symm) ht).symm
-      let a : ↥(U.1 ⊓ T.1) := ⟨u.1, u.2, hu_eq_t ▸ t.2⟩
+      let a : ↥(U.val ⊓ T.val) := ⟨u.val, u.property, hu_eq_t ▸ t.property⟩
       have haU : Submodule.inclusion inf_le_left a = u := Subtype.ext rfl
       have haT : Submodule.inclusion inf_le_right a = t := Subtype.ext hu_eq_t
       refine ⟨⟨a, by
           change f (Submodule.inclusion inf_le_left a) - h (Submodule.inclusion inf_le_right a) = 0
           rw [haU, haT, hf_eq_h, sub_self]⟩, Subtype.ext ?_⟩
-      change ((u.1 : W) : V) + (f (Submodule.inclusion inf_le_left a) : V) =
-        ((u.1 : W) : V) + (f u : V)
+      change ((u.val : W) : V) + (f (Submodule.inclusion inf_le_left a) : V) =
+        ((u.val : W) : V) + (f u : V)
       rw [haU]⟩
 
 /-- Intersection rank-nullity formula for two attenuated subspaces in graph coordinates:
 `finrank (X ⊓ Y) = finrank (U ⊓ T) - finrank (range (f|_{U ⊓ T} - h|_{U ⊓ T}))`. -/
 theorem finrank_inf_attenuatedGraph [FiniteDimensional F V] {W E : Submodule F V}
     (hWE : IsCompl W E) {m : ℕ} (U T : {S : Submodule F W // Module.finrank F S = m})
-    (f : U.1 →ₗ[F] E) (h : T.1 →ₗ[F] E) :
-    Module.finrank F ↥((attenuatedGraph hWE U f).1 ⊓ (attenuatedGraph hWE T h).1) =
-      Module.finrank F ↥(U.1 ⊓ T.1) -
+    (f : U.val →ₗ[F] E) (h : T.val →ₗ[F] E) :
+    Module.finrank F ↥((attenuatedGraph hWE U f).val ⊓ (attenuatedGraph hWE T h).val) =
+      Module.finrank F ↥(U.val ⊓ T.val) -
         Module.finrank F
           (LinearMap.range
             ((f.comp (Submodule.inclusion inf_le_left)) -
@@ -417,12 +426,12 @@ theorem natCard_attenuatedFiber {W E : Submodule F V} (hWE : IsCompl W E) {m : �
     Nat.card (attenuatedFiber hWE U) = Nat.card F ^ (m * Module.finrank F E) := by
   have : Finite V := Module.finite_of_finite F
   rw [Nat.card_congr (attenuatedFiberEquiv hWE U)]
-  have e1 : (U.1 →ₗ[F] E) ≃ (Fin (Module.finrank F U.1) → E) :=
-    ((Module.finBasis F U.1).constr F).symm.toEquiv
+  have e1 : (U.val →ₗ[F] E) ≃ (Fin (Module.finrank F U.val) → E) :=
+    ((Module.finBasis F U.val).constr F).symm.toEquiv
   have e2 : E ≃ (Fin (Module.finrank F E) → F) := (Module.finBasis F E).equivFun.toEquiv
   rw [Nat.card_congr e1, Nat.card_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
     Nat.card_congr e2, Nat.card_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    ← pow_mul, U.2, mul_comm]
+    ← pow_mul, U.property, mul_comm]
 
 /-- Total cardinality of `AttenuatedSubspace E m` over a finite field `F`:
 `Nat.card (AttenuatedSubspace E m) = q ^ (m * finrank E) * qBinom q (finrank V - finrank E) m`. -/
@@ -434,8 +443,9 @@ theorem natCard_attenuatedSubspace (E : Submodule F V) (m : ℕ) :
       AttenuatedSubspace E m ≃
         {b : Submodule F V //
           Module.finrank F b = Module.finrank F (⊥ : Submodule F V) + m ∧ b ⊓ E = ⊥} :=
-    ⟨fun X ↦ ⟨X.1, by simp [X.2.1], X.2.2.eq_bot⟩,
-     fun X ↦ ⟨X.1, by simpa using X.2.1, disjoint_iff.mpr X.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun X ↦ ⟨X.val, by simp [X.property.1], X.property.2.eq_bot⟩,
+     fun X ↦ ⟨X.val, by simpa using X.property.1, disjoint_iff.mpr X.property.2⟩, fun _ ↦ rfl, fun
+         _ ↦ rfl⟩
   rw [Nat.card_congr heq, Submodule.natCard_finrank_eq_add_and_inf_eq E ⊥ bot_le m]
   simp [finrank_bot, mul_comm]
 
@@ -467,7 +477,7 @@ theorem attenuatedDiagIndex_def (n l m : ℕ) :
     attenuatedDiagIndex n l m = ⟨(0, 0), Nat.zero_le _, Nat.zero_le _⟩ := by rfl
 
 @[simp, grind =] theorem attenuatedDiagIndex_val (n l m : ℕ) :
-    (attenuatedDiagIndex n l m).1 = (0, 0) := by rfl
+    (attenuatedDiagIndex n l m).val = (0, 0) := by rfl
 
 section GeneralField
 
@@ -479,23 +489,23 @@ belongs to `attenuatedSchemeRel E m p` (for `p = ⟨(i, j), ...⟩`) when
 def attenuatedSchemeRel (E : Submodule F V) (m : ℕ)
     (p : AttenuatedRelIndex (Module.finrank F V - Module.finrank F E) (Module.finrank F E) m) :
     Set (AttenuatedSubspace E m × AttenuatedSubspace E m) :=
-  {q | Module.finrank F ↥((q.1.1 ⊔ E) ⊓ (q.2.1 ⊔ E)) - Module.finrank F E = m - p.1.1 ∧
-    Module.finrank F ↥(q.1.1 ⊓ q.2.1) = m - p.1.1 - p.1.2}
+  {q | Module.finrank F ↥((q.1.val ⊔ E) ⊓ (q.2.val ⊔ E)) - Module.finrank F E = m - p.val.1 ∧
+    Module.finrank F ↥(q.1.val ⊓ q.2.val) = m - p.val.1 - p.val.2}
 
 /-- Definitional unfolding of `AssociationScheme.attenuatedSchemeRel`. -/
 theorem attenuatedSchemeRel_def (E : Submodule F V) (m : ℕ)
     (p : AttenuatedRelIndex (Module.finrank F V - Module.finrank F E) (Module.finrank F E) m) :
     attenuatedSchemeRel E m p =
       {q : AttenuatedSubspace E m × AttenuatedSubspace E m |
-        Module.finrank F ↥((q.1.1 ⊔ E) ⊓ (q.2.1 ⊔ E)) - Module.finrank F E = m - p.1.1 ∧
-          Module.finrank F ↥(q.1.1 ⊓ q.2.1) = m - p.1.1 - p.1.2} := by rfl
+        Module.finrank F ↥((q.1.val ⊔ E) ⊓ (q.2.val ⊔ E)) - Module.finrank F E = m - p.val.1 ∧
+          Module.finrank F ↥(q.1.val ⊓ q.2.val) = m - p.val.1 - p.val.2} := by rfl
 
 @[simp, grind =] theorem mem_attenuatedSchemeRel {E : Submodule F V} {m : ℕ}
     {p : AttenuatedRelIndex (Module.finrank F V - Module.finrank F E) (Module.finrank F E) m}
     {q : AttenuatedSubspace E m × AttenuatedSubspace E m} :
     q ∈ attenuatedSchemeRel E m p ↔
-      Module.finrank F ↥((q.1.1 ⊔ E) ⊓ (q.2.1 ⊔ E)) - Module.finrank F E = m - p.1.1 ∧
-        Module.finrank F ↥(q.1.1 ⊓ q.2.1) = m - p.1.1 - p.1.2 := by rfl
+      Module.finrank F ↥((q.1.val ⊔ E) ⊓ (q.2.val ⊔ E)) - Module.finrank F E = m - p.val.1 ∧
+        Module.finrank F ↥(q.1.val ⊓ q.2.val) = m - p.val.1 - p.val.2 := by rfl
 
 /-- Characterization of `attenuatedSchemeRel` via the projection `attenuatedProj hWE` onto any
 complement `W` of `E`. -/
@@ -504,8 +514,8 @@ theorem mem_attenuatedSchemeRel_iff_attenuatedProj [FiniteDimensional F V] {W E 
     {p : AttenuatedRelIndex (Module.finrank F V - Module.finrank F E) (Module.finrank F E) m}
     {X Y : AttenuatedSubspace E m} :
     (X, Y) ∈ attenuatedSchemeRel E m p ↔
-      Module.finrank F ↥((attenuatedProj hWE X).1 ⊓ (attenuatedProj hWE Y).1) = m - p.1.1 ∧
-        Module.finrank F ↥(X.1 ⊓ Y.1) = m - p.1.1 - p.1.2 := by
+      Module.finrank F ↥((attenuatedProj hWE X).val ⊓ (attenuatedProj hWE Y).val) = m - p.val.1 ∧
+        Module.finrank F ↥(X.val ⊓ Y.val) = m - p.val.1 - p.val.2 := by
   rw [mem_attenuatedSchemeRel, finrank_inf_attenuatedProj hWE X Y]
 
 /-- Every relation `attenuatedSchemeRel E m p` is symmetric. -/
@@ -514,7 +524,7 @@ theorem symm_attenuatedSchemeRel (E : Submodule F V) (m : ℕ)
     Prod.swap ⁻¹' (attenuatedSchemeRel E m p) = attenuatedSchemeRel E m p := by
   ext ⟨X, Y⟩
   simp only [Set.mem_preimage, Prod.swap_prod_mk, mem_attenuatedSchemeRel]
-  rw [inf_comm (X.1 ⊔ E) (Y.1 ⊔ E), inf_comm X.1 Y.1]
+  rw [inf_comm (X.val ⊔ E) (Y.val ⊔ E), inf_comm X.val Y.val]
 
 private lemma finrank_compl_eq [FiniteDimensional F V] {W E : Submodule F V} (hWE : IsCompl W E) :
     Module.finrank F W = Module.finrank F V - Module.finrank F E := by
@@ -533,9 +543,10 @@ theorem attenuatedSchemeRel_diag [FiniteDimensional F V] (E : Submodule F V) (m 
     Set.mem_ofPred_eq]
   simp only [Nat.sub_zero]
   refine ⟨fun ⟨_, hXY⟩ ↦ Subtype.ext <|
-    (Submodule.eq_of_le_of_finrank_eq inf_le_left (hXY.trans X.2.1.symm)).symm.trans
-      (Submodule.eq_of_le_of_finrank_eq inf_le_right (hXY.trans Y.2.1.symm)),
-    fun h ↦ h ▸ by rw [inf_idem, inf_idem]; exact ⟨(attenuatedProj hEW.symm X).2, X.2.1⟩⟩
+    (Submodule.eq_of_le_of_finrank_eq inf_le_left (hXY.trans X.property.1.symm)).symm.trans
+      (Submodule.eq_of_le_of_finrank_eq inf_le_right (hXY.trans Y.property.1.symm)),
+    fun h ↦ h ▸ by rw [inf_idem, inf_idem]; exact ⟨(attenuatedProj hEW.symm X).property,
+        X.property.1⟩⟩
 
 /-- Every pair `(X, Y)` of attenuated subspaces belongs to `attenuatedSchemeRel E m p` for a unique
 parameter pair `p`. -/
@@ -551,34 +562,34 @@ theorem existsUnique_mem_attenuatedSchemeRel [FiniteDimensional F V] (E : Submod
   let f := attenuatedSlope hWE X
   let h := attenuatedSlope hWE Y
   have hm_le_n : m ≤ Module.finrank F V - Module.finrank F E :=
-    U.2 ▸ (Submodule.finrank_le U.1).trans_eq hWdim
-  have hUT_le_m : Module.finrank F ↥(U.1 ⊓ T.1) ≤ m :=
-    (Submodule.finrank_mono inf_le_left).trans_eq U.2
-  have hsup_le_n : Module.finrank F ↥(U.1 ⊔ T.1) ≤ Module.finrank F V - Module.finrank F E :=
-    (Submodule.finrank_le (U.1 ⊔ T.1)).trans_eq hWdim
-  have hmod := Submodule.finrank_sup_add_finrank_inf_eq U.1 T.1
-  rw [U.2, T.2] at hmod
-  let δ : ↥(U.1 ⊓ T.1) →ₗ[F] E :=
+    U.property ▸ (Submodule.finrank_le U.val).trans_eq hWdim
+  have hUT_le_m : Module.finrank F ↥(U.val ⊓ T.val) ≤ m :=
+    (Submodule.finrank_mono inf_le_left).trans_eq U.property
+  have hsup_le_n : Module.finrank F ↥(U.val ⊔ T.val) ≤ Module.finrank F V - Module.finrank F E :=
+    (Submodule.finrank_le (U.val ⊔ T.val)).trans_eq hWdim
+  have hmod := Submodule.finrank_sup_add_finrank_inf_eq U.val T.val
+  rw [U.property, T.property] at hmod
+  let δ : ↥(U.val ⊓ T.val) →ₗ[F] E :=
     f.comp (Submodule.inclusion inf_le_left) - h.comp (Submodule.inclusion inf_le_right)
   have hXY_dim :
-      Module.finrank F ↥(X.1 ⊓ Y.1) =
-        Module.finrank F ↥(U.1 ⊓ T.1) - Module.finrank F (LinearMap.range δ) := by
+      Module.finrank F ↥(X.val ⊓ Y.val) =
+        Module.finrank F ↥(U.val ⊓ T.val) - Module.finrank F (LinearMap.range δ) := by
     conv_lhs => rw [← (attenuatedGraphEquiv hWE).left_inv X,
       ← (attenuatedGraphEquiv hWE).left_inv Y]
     exact finrank_inf_attenuatedGraph hWE U T f h
   have hrn := LinearMap.finrank_range_add_finrank_ker δ
   have hrange_le_l : Module.finrank F (LinearMap.range δ) ≤ Module.finrank F E :=
     Submodule.finrank_le (LinearMap.range δ)
-  let i : ℕ := m - Module.finrank F ↥(U.1 ⊓ T.1)
-  let j : ℕ := Module.finrank F ↥(U.1 ⊓ T.1) - Module.finrank F ↥(X.1 ⊓ Y.1)
+  let i : ℕ := m - Module.finrank F ↥(U.val ⊓ T.val)
+  let j : ℕ := Module.finrank F ↥(U.val ⊓ T.val) - Module.finrank F ↥(X.val ⊓ Y.val)
   refine ⟨⟨(i, j), by omega, by omega⟩, ?_, ?_⟩
   · dsimp only; rw [mem_attenuatedSchemeRel_iff_attenuatedProj hWE]
-    change Module.finrank F ↥(U.1 ⊓ T.1) = m - i ∧ Module.finrank F ↥(X.1 ⊓ Y.1) = m - i - j
+    change Module.finrank F ↥(U.val ⊓ T.val) = m - i ∧ Module.finrank F ↥(X.val ⊓ Y.val) = m - i - j
     omega
   · rintro ⟨⟨i', j'⟩, hi', hj'⟩ hmem
     rw [mem_attenuatedSchemeRel_iff_attenuatedProj hWE] at hmem
-    change Module.finrank F ↥(U.1 ⊓ T.1) = m - i' ∧
-      Module.finrank F ↥(X.1 ⊓ Y.1) = m - i' - j' at hmem
+    change Module.finrank F ↥(U.val ⊓ T.val) = m - i' ∧
+      Module.finrank F ↥(X.val ⊓ Y.val) = m - i' - j' at hmem
     have hi'_m : i' ≤ m := le_trans hi' (min_le_left _ _)
     have hj'_mi : j' ≤ m - i' := le_trans hj' (min_le_left _ _)
     apply Subtype.ext; apply Prod.ext <;> dsimp only <;> omega
@@ -586,17 +597,17 @@ theorem existsUnique_mem_attenuatedSchemeRel [FiniteDimensional F V] (E : Submod
 /-- Explicit coordinate formula for `AssociationScheme.relIndex` on `attenuatedSchemeRel E m`. -/
 theorem relIndex_attenuatedSchemeRel_eq [FiniteDimensional F V] (E : Submodule F V) (m : ℕ)
     (X Y : AttenuatedSubspace E m) :
-    (relIndex (attenuatedSchemeRel E m) (existsUnique_mem_attenuatedSchemeRel E m) X Y).1 =
-      (m - (Module.finrank F ↥((X.1 ⊔ E) ⊓ (Y.1 ⊔ E)) - Module.finrank F E),
-        (Module.finrank F ↥((X.1 ⊔ E) ⊓ (Y.1 ⊔ E)) - Module.finrank F E) -
-          Module.finrank F ↥(X.1 ⊓ Y.1)) := by
+    (relIndex (attenuatedSchemeRel E m) (existsUnique_mem_attenuatedSchemeRel E m) X Y).val =
+      (m - (Module.finrank F ↥((X.val ⊔ E) ⊓ (Y.val ⊔ E)) - Module.finrank F E),
+        (Module.finrank F ↥((X.val ⊔ E) ⊓ (Y.val ⊔ E)) - Module.finrank F E) -
+          Module.finrank F ↥(X.val ⊓ Y.val)) := by
   have hp := mem_relIndex (attenuatedSchemeRel E m) (existsUnique_mem_attenuatedSchemeRel E m) X Y
   rw [mem_attenuatedSchemeRel] at hp; dsimp only at hp
   have hp1 := le_trans
-    (relIndex (attenuatedSchemeRel E m) (existsUnique_mem_attenuatedSchemeRel E m) X Y).2.1
+    (relIndex (attenuatedSchemeRel E m) (existsUnique_mem_attenuatedSchemeRel E m) X Y).property.1
     (min_le_left _ _)
   have hp2 := le_trans
-    (relIndex (attenuatedSchemeRel E m) (existsUnique_mem_attenuatedSchemeRel E m) X Y).2.2
+    (relIndex (attenuatedSchemeRel E m) (existsUnique_mem_attenuatedSchemeRel E m) X Y).property.2
     (min_le_left _ _)
   apply Prod.ext <;> dsimp only <;> omega
 
@@ -604,22 +615,23 @@ theorem relIndex_attenuatedSchemeRel_eq [FiniteDimensional F V] (E : Submodule F
 relative to any complement `W` of `E`. -/
 theorem relIndex_attenuatedSchemeRel_eq_of_isCompl [FiniteDimensional F V] {W E : Submodule F V}
     (hWE : IsCompl W E) (m : ℕ) (X Y : AttenuatedSubspace E m) :
-    (relIndex (attenuatedSchemeRel E m) (existsUnique_mem_attenuatedSchemeRel E m) X Y).1 =
-      (m - Module.finrank F ↥((attenuatedProj hWE X).1 ⊓ (attenuatedProj hWE Y).1),
-        Module.finrank F ↥((attenuatedProj hWE X).1 ⊓ (attenuatedProj hWE Y).1) -
-          Module.finrank F ↥(X.1 ⊓ Y.1)) := by
+    (relIndex (attenuatedSchemeRel E m) (existsUnique_mem_attenuatedSchemeRel E m) X Y).val =
+      (m - Module.finrank F ↥((attenuatedProj hWE X).val ⊓ (attenuatedProj hWE Y).val),
+        Module.finrank F ↥((attenuatedProj hWE X).val ⊓ (attenuatedProj hWE Y).val) -
+          Module.finrank F ↥(X.val ⊓ Y.val)) := by
   rw [relIndex_attenuatedSchemeRel_eq, finrank_inf_attenuatedProj hWE X Y]
 
 /-! #### $\mathrm{GL}(V, E)$ action and transitivity on relation classes -/
 
 private def mapAttenuated {E : Submodule F V} {m : ℕ} (g : V ≃ₗ[F] V)
     (hg : E.map g.toLinearMap = E) (X : AttenuatedSubspace E m) : AttenuatedSubspace E m :=
-  ⟨X.1.map g.toLinearMap,
-    (Submodule.equivMapOfInjective g.toLinearMap g.injective X.1).symm.finrank_eq.trans X.2.1,
+  ⟨X.val.map g.toLinearMap,
+    (Submodule.equivMapOfInjective g.toLinearMap g.injective X.val).symm.finrank_eq.trans
+        X.property.1,
     disjoint_iff.mpr <| calc
-      X.1.map g.toLinearMap ⊓ E = X.1.map g.toLinearMap ⊓ E.map g.toLinearMap := by rw [hg]
-      _ = (X.1 ⊓ E).map g.toLinearMap := (Submodule.map_inf g.toLinearMap g.injective).symm
-      _ = ⊥ := by rw [X.2.2.eq_bot, Submodule.map_bot]⟩
+      X.val.map g.toLinearMap ⊓ E = X.val.map g.toLinearMap ⊓ E.map g.toLinearMap := by rw [hg]
+      _ = (X.val ⊓ E).map g.toLinearMap := (Submodule.map_inf g.toLinearMap g.injective).symm
+      _ = ⊥ := by rw [X.property.2.eq_bot, Submodule.map_bot]⟩
 
 private lemma symm_map_eq_self {E : Submodule F V} (g : V ≃ₗ[F] V)
     (hg : E.map g.toLinearMap = E) : E.map g.symm.toLinearMap = E := by
@@ -640,17 +652,17 @@ private lemma mem_attenuatedSchemeRel_equivAttenuated {E : Submodule F V} {m : �
     (equivAttenuated g hg X, equivAttenuated g hg Y) ∈ attenuatedSchemeRel E m p ↔
       (X, Y) ∈ attenuatedSchemeRel E m p := by
   have hsup :
-      (((equivAttenuated g hg X).1 ⊔ E) ⊓ ((equivAttenuated g hg Y).1 ⊔ E)) =
-        ((X.1 ⊔ E) ⊓ (Y.1 ⊔ E)).map g.toLinearMap :=
-    calc (X.1.map g.toLinearMap ⊔ E) ⊓ (Y.1.map g.toLinearMap ⊔ E)
-        = (X.1.map g.toLinearMap ⊔ E.map g.toLinearMap) ⊓
-            (Y.1.map g.toLinearMap ⊔ E.map g.toLinearMap) := by rw [hg]
-      _ = (X.1 ⊔ E).map g.toLinearMap ⊓ (Y.1 ⊔ E).map g.toLinearMap := by
+      (((equivAttenuated g hg X).val ⊔ E) ⊓ ((equivAttenuated g hg Y).val ⊔ E)) =
+        ((X.val ⊔ E) ⊓ (Y.val ⊔ E)).map g.toLinearMap :=
+    calc (X.val.map g.toLinearMap ⊔ E) ⊓ (Y.val.map g.toLinearMap ⊔ E)
+        = (X.val.map g.toLinearMap ⊔ E.map g.toLinearMap) ⊓
+            (Y.val.map g.toLinearMap ⊔ E.map g.toLinearMap) := by rw [hg]
+      _ = (X.val ⊔ E).map g.toLinearMap ⊓ (Y.val ⊔ E).map g.toLinearMap := by
             rw [← Submodule.map_sup, ← Submodule.map_sup]
-      _ = ((X.1 ⊔ E) ⊓ (Y.1 ⊔ E)).map g.toLinearMap :=
+      _ = ((X.val ⊔ E) ⊓ (Y.val ⊔ E)).map g.toLinearMap :=
             (Submodule.map_inf g.toLinearMap g.injective).symm
-  have hinf : ((equivAttenuated g hg X).1 ⊓ (equivAttenuated g hg Y).1) =
-      (X.1 ⊓ Y.1).map g.toLinearMap := (Submodule.map_inf g.toLinearMap g.injective).symm
+  have hinf : ((equivAttenuated g hg X).val ⊓ (equivAttenuated g hg Y).val) =
+      (X.val ⊓ Y.val).map g.toLinearMap := (Submodule.map_inf g.toLinearMap g.injective).symm
   rw [mem_attenuatedSchemeRel, mem_attenuatedSchemeRel, hsup, hinf,
     (Submodule.equivMapOfInjective g.toLinearMap g.injective _).symm.finrank_eq,
     (Submodule.equivMapOfInjective g.toLinearMap g.injective _).symm.finrank_eq]
@@ -684,14 +696,14 @@ private lemma map_shearEquiv_eq_self {W E : Submodule F V} (hWE : IsCompl W E) (
 
 private lemma mapAttenuated_shearEquiv_attenuatedGraph {W E : Submodule F V} (hWE : IsCompl W E)
     (ψ : W →ₗ[F] E) {m : ℕ} (U : {S : Submodule F W // Module.finrank F S = m})
-    (f : U.1 →ₗ[F] E) :
+    (f : U.val →ₗ[F] E) :
     mapAttenuated (shearEquiv hWE ψ) (map_shearEquiv_eq_self hWE ψ) (attenuatedGraph hWE U f) =
-      attenuatedGraph hWE U (f - ψ.comp U.1.subtype) := by
+      attenuatedGraph hWE U (f - ψ.comp U.val.subtype) := by
   apply Subtype.ext; ext v
   simp only [mapAttenuated, Submodule.mem_map, LinearEquiv.coe_toLinearMap, mem_attenuatedGraph_iff]
-  exact ⟨fun ⟨_, ⟨u, hu⟩, hv⟩ ↦ ⟨u, hv ▸ hu ▸ (shearEquiv_apply_add hWE ψ u.1 (f u)).symm⟩,
-    fun ⟨u, hv⟩ ↦ ⟨((u.1 : W) : V) + (f u : V), ⟨u, rfl⟩,
-      hv ▸ shearEquiv_apply_add hWE ψ u.1 (f u)⟩⟩
+  exact ⟨fun ⟨_, ⟨u, hu⟩, hv⟩ ↦ ⟨u, hv ▸ hu ▸ (shearEquiv_apply_add hWE ψ u.val (f u)).symm⟩,
+    fun ⟨u, hv⟩ ↦ ⟨((u.val : W) : V) + (f u : V), ⟨u, rfl⟩,
+      hv ▸ shearEquiv_apply_add hWE ψ u.val (f u)⟩⟩
 
 private noncomputable def diagEquiv {W E : Submodule F V} (hWE : IsCompl W E) (gW : W ≃ₗ[F] W)
     (gE : E ≃ₗ[F] E) : V ≃ₗ[F] V :=
@@ -708,28 +720,11 @@ private lemma diagEquiv_apply_add {W E : Submodule F V} (hWE : IsCompl W E) (gW 
 private lemma map_diagEquiv_eq_self {W E : Submodule F V} (hWE : IsCompl W E) (gW : W ≃ₗ[F] W)
     (gE : E ≃ₗ[F] E) : E.map (diagEquiv hWE gW gE).toLinearMap = E := by
   ext v; simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]
-  refine ⟨fun ⟨x, hx, hxv⟩ ↦ ?_, fun hv ↦ ⟨(gE.symm ⟨v, hv⟩ : V), (gE.symm ⟨v, hv⟩).2,
+  refine ⟨fun ⟨x, hx, hxv⟩ ↦ ?_, fun hv ↦ ⟨(gE.symm ⟨v, hv⟩ : V), (gE.symm ⟨v, hv⟩).property,
     by simpa using diagEquiv_apply_add hWE gW gE 0 (gE.symm ⟨v, hv⟩)⟩⟩
   have h0 := diagEquiv_apply_add hWE gW gE 0 ⟨x, hx⟩
   simp only [ZeroMemClass.coe_zero, zero_add, map_zero] at h0
-  exact hxv ▸ h0.symm ▸ (gE ⟨x, hx⟩).2
-
-private noncomputable def prodEquivSupOfDisjoint {M : Type*} [AddCommGroup M] [Module F M]
-    {P Q : Submodule F M} (hPQ : Disjoint P Q) : (P × Q) ≃ₗ[F] ↥(P ⊔ Q) :=
-  LinearEquiv.ofBijective
-    ((P.subtype.coprod Q.subtype).codRestrict (P ⊔ Q) fun pq ↦
-      add_mem (Submodule.mem_sup_left pq.1.2) (Submodule.mem_sup_right pq.2.2))
-    ⟨fun pq₁ pq₂ h ↦ by
-      have hval : (pq₁.1 : M) + pq₁.2 = (pq₂.1 : M) + pq₂.2 := congrArg Subtype.val h
-      have hsub : (pq₁.1 : M) - pq₂.1 = (pq₂.2 : M) - pq₁.2 := by
-        calc (pq₁.1 : M) - pq₂.1 = ((pq₁.1 : M) + pq₁.2) - pq₂.1 - pq₁.2 := by abel
-          _ = ((pq₂.1 : M) + pq₂.2) - pq₂.1 - pq₁.2 := by rw [hval]
-          _ = (pq₂.2 : M) - pq₁.2 := by abel
-      have hp : pq₁.1 = pq₂.1 := sub_eq_zero.mp <| Subtype.ext <| hPQ.le_bot
-        ⟨(pq₁.1 - pq₂.1).2, by rw [Submodule.coe_sub, hsub]; exact sub_mem pq₂.2.2 pq₁.2.2⟩
-      exact Prod.ext hp (Subtype.ext (add_left_cancel (hp ▸ hval))),
-     fun v ↦ let ⟨p, hp, q, hq, hpq⟩ := Submodule.mem_sup.mp v.2
-      ⟨(⟨p, hp⟩, ⟨q, hq⟩), Subtype.ext hpq⟩⟩
+  exact hxv ▸ h0.symm ▸ (gE ⟨x, hx⟩).property
 
 private lemma exists_subCompl {M : Type*} [AddCommGroup M] [Module F M]
     {A B : Submodule F M} (hAB : A ≤ B) :
@@ -748,27 +743,30 @@ private noncomputable def supEquivOfDisjoint {M N : Type*} [AddCommGroup M] [Mod
     [AddCommGroup N] [Module F N] {P Q : Submodule F M} {P' Q' : Submodule F N}
     (hPQ : Disjoint P Q) (hP'Q' : Disjoint P' Q') (eP : P ≃ₗ[F] P') (eQ : Q ≃ₗ[F] Q') :
     ↥(P ⊔ Q) ≃ₗ[F] ↥(P' ⊔ Q') :=
-  (prodEquivSupOfDisjoint hPQ).symm ≪≫ₗ eP.prodCongr eQ ≪≫ₗ prodEquivSupOfDisjoint hP'Q'
+  (Submodule.prodEquivSupOfDisjoint P Q hPQ).symm ≪≫ₗ eP.prodCongr eQ ≪≫ₗ
+    Submodule.prodEquivSupOfDisjoint P' Q' hP'Q'
 
 private lemma supEquivOfDisjoint_apply_left {M N : Type*} [AddCommGroup M] [Module F M]
     [AddCommGroup N] [Module F N] {P Q : Submodule F M} {P' Q' : Submodule F N}
     (hPQ : Disjoint P Q) (hP'Q' : Disjoint P' Q') (eP : P ≃ₗ[F] P') (eQ : Q ≃ₗ[F] Q') (p : P) :
-    (supEquivOfDisjoint hPQ hP'Q' eP eQ ⟨p.1, Submodule.mem_sup_left p.2⟩ : N) = (eP p : N) := by
-  have hsymm : (prodEquivSupOfDisjoint hPQ).symm ⟨p.1, Submodule.mem_sup_left p.2⟩ = (p, 0) :=
-    (prodEquivSupOfDisjoint hPQ).symm_apply_eq.mpr (Subtype.ext (add_zero p.1).symm)
-  change ((eP ((prodEquivSupOfDisjoint hPQ).symm ⟨p.1, Submodule.mem_sup_left p.2⟩).1 : N) +
-    (eQ ((prodEquivSupOfDisjoint hPQ).symm ⟨p.1, Submodule.mem_sup_left p.2⟩).2 : N)) = _
-  rw [hsymm]; simp
+    (supEquivOfDisjoint hPQ hP'Q' eP eQ ⟨p.val, Submodule.mem_sup_left p.property⟩ : N) =
+        (eP p : N) := by
+  have hsymm :
+      (Submodule.prodEquivSupOfDisjoint P Q hPQ).symm ⟨p.val, Submodule.mem_sup_left p.property⟩ =
+        (p, 0) :=
+    Submodule.prodEquivSupOfDisjoint_symm_apply_inclusion_left P Q hPQ p
+  simp [supEquivOfDisjoint, hsymm, Submodule.coe_prodEquivSupOfDisjoint_apply]
 
 private lemma supEquivOfDisjoint_apply_right {M N : Type*} [AddCommGroup M] [Module F M]
     [AddCommGroup N] [Module F N] {P Q : Submodule F M} {P' Q' : Submodule F N}
     (hPQ : Disjoint P Q) (hP'Q' : Disjoint P' Q') (eP : P ≃ₗ[F] P') (eQ : Q ≃ₗ[F] Q') (q : Q) :
-    (supEquivOfDisjoint hPQ hP'Q' eP eQ ⟨q.1, Submodule.mem_sup_right q.2⟩ : N) = (eQ q : N) := by
-  have hsymm : (prodEquivSupOfDisjoint hPQ).symm ⟨q.1, Submodule.mem_sup_right q.2⟩ = (0, q) :=
-    (prodEquivSupOfDisjoint hPQ).symm_apply_eq.mpr (Subtype.ext (zero_add q.1).symm)
-  change ((eP ((prodEquivSupOfDisjoint hPQ).symm ⟨q.1, Submodule.mem_sup_right q.2⟩).1 : N) +
-    (eQ ((prodEquivSupOfDisjoint hPQ).symm ⟨q.1, Submodule.mem_sup_right q.2⟩).2 : N)) = _
-  rw [hsymm]; simp
+    (supEquivOfDisjoint hPQ hP'Q' eP eQ ⟨q.val, Submodule.mem_sup_right q.property⟩ : N) =
+        (eQ q : N) := by
+  have hsymm :
+      (Submodule.prodEquivSupOfDisjoint P Q hPQ).symm ⟨q.val, Submodule.mem_sup_right q.property⟩ =
+        (0, q) :=
+    Submodule.prodEquivSupOfDisjoint_symm_apply_inclusion_right P Q hPQ q
+  simp [supEquivOfDisjoint, hsymm, Submodule.coe_prodEquivSupOfDisjoint_apply]
 
 private noncomputable def equivOfIsCompl {M N : Type*} [AddCommGroup M] [Module F M]
     [AddCommGroup N] [Module F N] {P Q : Submodule F M} {P' Q' : Submodule F N}
@@ -780,54 +778,58 @@ private noncomputable def equivOfIsCompl {M N : Type*} [AddCommGroup M] [Module 
 private lemma equivOfIsCompl_apply_left {M N : Type*} [AddCommGroup M] [Module F M]
     [AddCommGroup N] [Module F N] {P Q : Submodule F M} {P' Q' : Submodule F N}
     (hPQ : IsCompl P Q) (hP'Q' : IsCompl P' Q') (eP : P ≃ₗ[F] P') (eQ : Q ≃ₗ[F] Q') (p : P) :
-    equivOfIsCompl hPQ hP'Q' eP eQ p.1 = (eP p : N) := by
+    equivOfIsCompl hPQ hP'Q' eP eQ p.val = (eP p : N) := by
   change (Submodule.prodEquivOfIsCompl P' Q' hP'Q'
-    (eP.prodCongr eQ ((Submodule.prodEquivOfIsCompl P Q hPQ).symm p.1)) : N) = _
+    (eP.prodCongr eQ ((Submodule.prodEquivOfIsCompl P Q hPQ).symm p.val)) : N) = _
   rw [Submodule.prodEquivOfIsCompl_symm_apply_left]; simp
 
 private lemma map_eq_of_equiv_on {M N : Type*} [AddCommGroup M] [Module F M]
     [AddCommGroup N] [Module F N] (g : M ≃ₗ[F] N) {P : Submodule F M} {P' : Submodule F N}
-    (eP : P ≃ₗ[F] P') (hP : ∀ p : P, g p.1 = (eP p).1) : P.map g.toLinearMap = P' := by
+    (eP : P ≃ₗ[F] P') (hP : ∀ p : P, g p.val = (eP p).val) : P.map g.toLinearMap = P' := by
   ext y; simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]
-  exact ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ hP ⟨x, hx⟩ ▸ (eP ⟨x, hx⟩).2,
-    fun hy ↦ ⟨(eP.symm ⟨y, hy⟩).1, (eP.symm ⟨y, hy⟩).2,
+  exact ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ hP ⟨x, hx⟩ ▸ (eP ⟨x, hx⟩).property,
+    fun hy ↦ ⟨(eP.symm ⟨y, hy⟩).val, (eP.symm ⟨y, hy⟩).property,
       by rw [hP (eP.symm ⟨y, hy⟩), LinearEquiv.apply_symm_apply]⟩⟩
 
 private lemma exists_normalForm_attenuatedPair {W E : Submodule F V} (hWE : IsCompl W E) {m : ℕ}
     (X Y : AttenuatedSubspace E m) :
     ∃ (g : V ≃ₗ[F] V) (hg : E.map g.toLinearMap = E)
       (U T : {S : Submodule F W // Module.finrank F S = m})
-      (h : T.1 →ₗ[F] E) (D : Submodule F W) (hDT : D ≤ T.1),
-      (U.1 ⊓ T.1) ⊔ D = T.1 ∧ Disjoint (U.1 ⊓ T.1) D ∧
-      (∀ d : D, h ⟨d.1, hDT d.2⟩ = 0) ∧
+      (h : T.val →ₗ[F] E) (D : Submodule F W) (hDT : D ≤ T.val),
+      (U.val ⊓ T.val) ⊔ D = T.val ∧ Disjoint (U.val ⊓ T.val) D ∧
+      (∀ d : D, h ⟨d.val, hDT d.property⟩ = 0) ∧
       equivAttenuated g hg X = attenuatedGraph hWE U 0 ∧
       equivAttenuated g hg Y = attenuatedGraph hWE T h := by
   let U := attenuatedProj hWE X
   let T := attenuatedProj hWE Y
   let f₀ := attenuatedSlope hWE X
   let h₀ := attenuatedSlope hWE Y
-  obtain ⟨D, hDT, hAD_sup, hAD_disj⟩ := exists_subCompl (inf_le_right : U.1 ⊓ T.1 ≤ T.1)
-  have hUD_disj : Disjoint U.1 D := disjoint_iff_inf_le.mpr
+  obtain ⟨D, hDT, hAD_sup, hAD_disj⟩ := exists_subCompl (inf_le_right : U.val ⊓ T.val ≤ T.val)
+  have hUD_disj : Disjoint U.val D := disjoint_iff_inf_le.mpr
     fun w ⟨hwU, hwD⟩ ↦ hAD_disj.le_bot ⟨⟨hwU, hDT hwD⟩, hwD⟩
-  obtain ⟨R, hUDR⟩ := (U.1 ⊔ D).exists_isCompl
-  let ψUD : ↥(U.1 ⊔ D) →ₗ[F] E :=
+  obtain ⟨R, hUDR⟩ := (U.val ⊔ D).exists_isCompl
+  let ψUD : ↥(U.val ⊔ D) →ₗ[F] E :=
     (f₀.coprod (h₀.comp (Submodule.inclusion hDT))).comp
-      (prodEquivSupOfDisjoint hUD_disj).symm.toLinearMap
-  let ψ : W →ₗ[F] E := ψUD.comp ((U.1 ⊔ D).projectionOnto R hUDR)
-  have hψU : ψ.comp U.1.subtype = f₀ := LinearMap.ext fun u ↦ by
-    have hproj := Submodule.projectionOnto_apply_of_mem_left hUDR (Submodule.mem_sup_left u.2)
+      (Submodule.prodEquivSupOfDisjoint U.val D hUD_disj).symm.toLinearMap
+  let ψ : W →ₗ[F] E := ψUD.comp ((U.val ⊔ D).projectionOnto R hUDR)
+  have hψU : ψ.comp U.val.subtype = f₀ := LinearMap.ext fun u ↦ by
+    have hproj := Submodule.projectionOnto_apply_of_mem_left hUDR
+        (Submodule.mem_sup_left u.property)
     have hsymm :
-        (prodEquivSupOfDisjoint hUD_disj).symm ⟨u.1, Submodule.mem_sup_left u.2⟩ = (u, 0) :=
-      (prodEquivSupOfDisjoint hUD_disj).symm_apply_eq.mpr (Subtype.ext (add_zero u.1).symm)
+        (Submodule.prodEquivSupOfDisjoint U.val D hUD_disj).symm
+            ⟨u.val, Submodule.mem_sup_left u.property⟩ = (u, 0) :=
+      Submodule.prodEquivSupOfDisjoint_symm_apply_inclusion_left U.val D hUD_disj u
     simp [ψ, ψUD, hproj, hsymm]
-  have hψD : ∀ d : D, ψ d.1 = h₀ ⟨d.1, hDT d.2⟩ := fun d ↦ by
-    have hproj := Submodule.projectionOnto_apply_of_mem_left hUDR (Submodule.mem_sup_right d.2)
+  have hψD : ∀ d : D, ψ d.val = h₀ ⟨d.val, hDT d.property⟩ := fun d ↦ by
+    have hproj := Submodule.projectionOnto_apply_of_mem_left hUDR
+        (Submodule.mem_sup_right d.property)
     have hsymm :
-        (prodEquivSupOfDisjoint hUD_disj).symm ⟨d.1, Submodule.mem_sup_right d.2⟩ = (0, d) :=
-      (prodEquivSupOfDisjoint hUD_disj).symm_apply_eq.mpr (Subtype.ext (zero_add d.1).symm)
+        (Submodule.prodEquivSupOfDisjoint U.val D hUD_disj).symm
+            ⟨d.val, Submodule.mem_sup_right d.property⟩ = (0, d) :=
+      Submodule.prodEquivSupOfDisjoint_symm_apply_inclusion_right U.val D hUD_disj d
     simp only [ψ, ψUD, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hproj, hsymm,
       LinearMap.coprod_apply, map_zero, zero_add]; rfl
-  refine ⟨shearEquiv hWE ψ, map_shearEquiv_eq_self hWE ψ, U, T, h₀ - ψ.comp T.1.subtype,
+  refine ⟨shearEquiv hWE ψ, map_shearEquiv_eq_self hWE ψ, U, T, h₀ - ψ.comp T.val.subtype,
     D, hDT, hAD_sup, hAD_disj, fun d ↦ by simp [hψD d], ?_, ?_⟩
   · calc equivAttenuated (shearEquiv hWE ψ) (map_shearEquiv_eq_self hWE ψ) X
         = mapAttenuated (shearEquiv hWE ψ) (map_shearEquiv_eq_self hWE ψ)
@@ -839,77 +841,81 @@ private lemma exists_normalForm_attenuatedPair {W E : Submodule F V} (hWE : IsCo
         = mapAttenuated (shearEquiv hWE ψ) (map_shearEquiv_eq_self hWE ψ)
             (attenuatedGraph hWE T h₀) :=
               congrArg _ ((attenuatedGraphEquiv hWE).left_inv Y).symm
-      _ = attenuatedGraph hWE T (h₀ - ψ.comp T.1.subtype) :=
+      _ = attenuatedGraph hWE T (h₀ - ψ.comp T.val.subtype) :=
             mapAttenuated_shearEquiv_attenuatedGraph hWE ψ T h₀
 
 private lemma exists_decomposition_normalForm [FiniteDimensional F V] {W E : Submodule F V}
     (hWE : IsCompl W E) {m : ℕ}
     {p : AttenuatedRelIndex (Module.finrank F V - Module.finrank F E) (Module.finrank F E) m}
-    (U T : {S : Submodule F W // Module.finrank F S = m}) (φ : T.1 →ₗ[F] E)
-    (D : Submodule F W) (hDT : D ≤ T.1) (hAD_sup : (U.1 ⊓ T.1) ⊔ D = T.1)
-    (hAD_disj : Disjoint (U.1 ⊓ T.1) D)
+    (U T : {S : Submodule F W // Module.finrank F S = m}) (φ : T.val →ₗ[F] E)
+    (D : Submodule F W) (hDT : D ≤ T.val) (hAD_sup : (U.val ⊓ T.val) ⊔ D = T.val)
+    (hAD_disj : Disjoint (U.val ⊓ T.val) D)
     (hmem : (attenuatedGraph hWE U 0, attenuatedGraph hWE T φ) ∈ attenuatedSchemeRel E m p) :
-    ∃ (K B C R : Submodule F W) (hKT : K ≤ T.1) (hBT : B ≤ T.1),
-      K ⊔ B = U.1 ⊓ T.1 ∧ Disjoint K B ∧ (U.1 ⊓ T.1) ⊔ C = U.1 ∧ Disjoint (U.1 ⊓ T.1) C ∧
-      Disjoint U.1 D ∧ IsCompl (U.1 ⊔ D) R ∧
-      Module.finrank F K = m - p.1.1 - p.1.2 ∧ Module.finrank F B = p.1.2 ∧
-      Module.finrank F C = p.1.1 ∧ Module.finrank F D = p.1.1 ∧
-      Module.finrank F R = Module.finrank F W - (m + p.1.1) ∧
-      (∀ k : K, φ ⟨k.1, hKT k.2⟩ = 0) ∧ Function.Injective (φ.comp (Submodule.inclusion hBT)) := by
+    ∃ (K B C R : Submodule F W) (hKT : K ≤ T.val) (hBT : B ≤ T.val),
+      K ⊔ B = U.val ⊓ T.val ∧ Disjoint K B ∧ (U.val ⊓ T.val) ⊔ C = U.val ∧
+          Disjoint (U.val ⊓ T.val) C ∧
+      Disjoint U.val D ∧ IsCompl (U.val ⊔ D) R ∧
+      Module.finrank F K = m - p.val.1 - p.val.2 ∧ Module.finrank F B = p.val.2 ∧
+      Module.finrank F C = p.val.1 ∧ Module.finrank F D = p.val.1 ∧
+      Module.finrank F R = Module.finrank F W - (m + p.val.1) ∧
+      (∀ k : K, φ ⟨k.val, hKT k.property⟩ = 0) ∧
+          Function.Injective (φ.comp (Submodule.inclusion hBT)) := by
   rw [mem_attenuatedSchemeRel_iff_attenuatedProj hWE, attenuatedProj_attenuatedGraph,
     attenuatedProj_attenuatedGraph, finrank_inf_attenuatedGraph hWE] at hmem
-  let A : Submodule F W := U.1 ⊓ T.1
+  let A : Submodule F W := U.val ⊓ T.val
   let α : A →ₗ[F] E := φ.comp (Submodule.inclusion inf_le_right)
-  have hdim_A : Module.finrank F A = m - p.1.1 := hmem.1
-  have hrng_eq : LinearMap.range ((0 : U.1 →ₗ[F] E).comp (Submodule.inclusion inf_le_left) - α) =
+  have hdim_A : Module.finrank F A = m - p.val.1 := hmem.1
+  have hrng_eq : LinearMap.range ((0 : U.val →ₗ[F] E).comp (Submodule.inclusion inf_le_left) - α) =
       LinearMap.range α := by
     ext e; simp only [LinearMap.zero_comp, zero_sub, LinearMap.mem_range, LinearMap.neg_apply]
     exact ⟨fun ⟨a, ha⟩ ↦ ⟨-a, by rw [map_neg, ha]⟩,
       fun ⟨a, ha⟩ ↦ ⟨-a, by rw [map_neg, neg_neg, ha]⟩⟩
   have hrn := LinearMap.finrank_range_add_finrank_ker α
-  have hp1_le : p.1.1 ≤ m := le_trans p.2.1 (min_le_left _ _)
-  have hp2_le : p.1.2 ≤ m - p.1.1 := le_trans p.2.2 (min_le_left _ _)
-  have hdim_rng : Module.finrank F (LinearMap.range α) = p.1.2 := by
-    have h2 : Module.finrank F A - Module.finrank F (LinearMap.range α) = m - p.1.1 - p.1.2 := by
+  have hp1_le : p.val.1 ≤ m := le_trans p.property.1 (min_le_left _ _)
+  have hp2_le : p.val.2 ≤ m - p.val.1 := le_trans p.property.2 (min_le_left _ _)
+  have hdim_rng : Module.finrank F (LinearMap.range α) = p.val.2 := by
+    have h2 : Module.finrank F A - Module.finrank F (LinearMap.range α) =
+        m - p.val.1 - p.val.2 := by
       rw [← hrng_eq]; exact hmem.2
     omega
   obtain ⟨B_sub, hKB_sub⟩ := (LinearMap.ker α).exists_isCompl
   let K : Submodule F W := (LinearMap.ker α).map A.subtype
   let B : Submodule F W := B_sub.map A.subtype
-  have hKT : K ≤ T.1 := le_trans (Submodule.map_subtype_le A _) inf_le_right
-  have hBT : B ≤ T.1 := le_trans (Submodule.map_subtype_le A _) inf_le_right
+  have hKT : K ≤ T.val := le_trans (Submodule.map_subtype_le A _) inf_le_right
+  have hBT : B ≤ T.val := le_trans (Submodule.map_subtype_le A _) inf_le_right
   have hKB_sup : K ⊔ B = A := by
     rw [← Submodule.map_sup, hKB_sub.sup_eq_top, Submodule.map_top, Submodule.range_subtype]
   have hKB_disj : Disjoint K B := by
     rw [disjoint_iff, ← Submodule.map_inf A.subtype A.injective_subtype,
       hKB_sub.inf_eq_bot, Submodule.map_bot]
-  have hK_dim : Module.finrank F K = m - p.1.1 - p.1.2 := by
+  have hK_dim : Module.finrank F K = m - p.val.1 - p.val.2 := by
     rw [(Submodule.equivMapOfInjective A.subtype A.injective_subtype _).symm.finrank_eq]; omega
-  have hB_dim : Module.finrank F B = p.1.2 := by
+  have hB_dim : Module.finrank F B = p.val.2 := by
     have hsup := Submodule.finrank_sup_add_finrank_inf_eq K B
     rw [hKB_sup, hKB_disj.eq_bot, finrank_bot, add_zero, hdim_A, hK_dim] at hsup; omega
-  obtain ⟨C, -, hAC_sup, hAC_disj⟩ := exists_subCompl (inf_le_left : A ≤ U.1)
-  have hC_dim : Module.finrank F C = p.1.1 := by
+  obtain ⟨C, -, hAC_sup, hAC_disj⟩ := exists_subCompl (inf_le_left : A ≤ U.val)
+  have hC_dim : Module.finrank F C = p.val.1 := by
     have hsup := Submodule.finrank_sup_add_finrank_inf_eq A C
-    rw [hAC_sup, hAC_disj.eq_bot, finrank_bot, add_zero, U.2, hdim_A] at hsup; omega
-  have hD_dim : Module.finrank F D = p.1.1 := by
+    rw [hAC_sup, hAC_disj.eq_bot, finrank_bot, add_zero, U.property, hdim_A] at hsup; omega
+  have hD_dim : Module.finrank F D = p.val.1 := by
     have hsup := Submodule.finrank_sup_add_finrank_inf_eq A D
-    rw [hAD_sup, hAD_disj.eq_bot, finrank_bot, add_zero, T.2, hdim_A] at hsup; omega
-  have hUD_disj : Disjoint U.1 D := disjoint_iff_inf_le.mpr
+    rw [hAD_sup, hAD_disj.eq_bot, finrank_bot, add_zero, T.property, hdim_A] at hsup; omega
+  have hUD_disj : Disjoint U.val D := disjoint_iff_inf_le.mpr
     fun w ⟨hwU, hwD⟩ ↦ hAD_disj.le_bot ⟨⟨hwU, hDT hwD⟩, hwD⟩
-  obtain ⟨R, hUDR⟩ := (U.1 ⊔ D).exists_isCompl
-  have hR_dim : Module.finrank F R = Module.finrank F W - (m + p.1.1) := by
-    have hs := Submodule.finrank_sup_add_finrank_inf_eq (U.1 ⊔ D) R
-    have hd := Submodule.finrank_sup_add_finrank_inf_eq U.1 D
+  obtain ⟨R, hUDR⟩ := (U.val ⊔ D).exists_isCompl
+  have hR_dim : Module.finrank F R = Module.finrank F W - (m + p.val.1) := by
+    have hs := Submodule.finrank_sup_add_finrank_inf_eq (U.val ⊔ D) R
+    have hd := Submodule.finrank_sup_add_finrank_inf_eq U.val D
     rw [hUDR.sup_eq_top, hUDR.inf_eq_bot, finrank_top, finrank_bot, add_zero] at hs
-    rw [hUD_disj.eq_bot, finrank_bot, add_zero, U.2, hD_dim] at hd; omega
+    rw [hUD_disj.eq_bot, finrank_bot, add_zero, U.property, hD_dim] at hd; omega
   refine ⟨K, B, C, R, hKT, hBT, hKB_sup, hKB_disj, hAC_sup, hAC_disj, hUD_disj, hUDR,
     hK_dim, hB_dim, hC_dim, hD_dim, hR_dim, fun ⟨_, a, ha, hae⟩ ↦ hae ▸ ha, fun b₁ b₂ hb ↦ ?_⟩
   apply Subtype.ext
-  rcases (b₁ - b₂).2 with ⟨a, haB, ha_eq⟩
+  rcases (b₁ - b₂).property with ⟨a, haB, ha_eq⟩
   have ha_ker : a ∈ LinearMap.ker α := by
-    change φ ⟨a.1, a.2.2⟩ = 0
-    have hsub_eq : (⟨a.1, a.2.2⟩ : T.1) = Submodule.inclusion hBT (b₁ - b₂) := Subtype.ext ha_eq
+    change φ ⟨a.val, a.property.2⟩ = 0
+    have hsub_eq : (⟨a.val, a.property.2⟩ : T.val) = Submodule.inclusion hBT (b₁ - b₂) :=
+        Subtype.ext ha_eq
     rw [hsub_eq, map_sub, map_sub]; exact sub_eq_zero.mpr hb
   rw [hKB_sub.disjoint.le_bot ⟨ha_ker, haB⟩] at ha_eq
   exact sub_eq_zero.mp ha_eq.symm
@@ -918,12 +924,12 @@ private lemma exists_diagEquiv_normalForm [FiniteDimensional F V] {W E : Submodu
     (hWE : IsCompl W E) {m : ℕ}
     {p : AttenuatedRelIndex (Module.finrank F V - Module.finrank F E) (Module.finrank F E) m}
     {U₁ T₁ U₂ T₂ : {S : Submodule F W // Module.finrank F S = m}}
-    {φ₁ : T₁.1 →ₗ[F] E} {φ₂ : T₂.1 →ₗ[F] E}
-    {D₁ D₂ : Submodule F W} {hD₁T₁ : D₁ ≤ T₁.1} {hD₂T₂ : D₂ ≤ T₂.1}
-    (hAD₁_sup : (U₁.1 ⊓ T₁.1) ⊔ D₁ = T₁.1) (hAD₁_disj : Disjoint (U₁.1 ⊓ T₁.1) D₁)
-    (hφ₁D₁ : ∀ d : D₁, φ₁ ⟨d.1, hD₁T₁ d.2⟩ = 0)
-    (hAD₂_sup : (U₂.1 ⊓ T₂.1) ⊔ D₂ = T₂.1) (hAD₂_disj : Disjoint (U₂.1 ⊓ T₂.1) D₂)
-    (hφ₂D₂ : ∀ d : D₂, φ₂ ⟨d.1, hD₂T₂ d.2⟩ = 0)
+    {φ₁ : T₁.val →ₗ[F] E} {φ₂ : T₂.val →ₗ[F] E}
+    {D₁ D₂ : Submodule F W} {hD₁T₁ : D₁ ≤ T₁.val} {hD₂T₂ : D₂ ≤ T₂.val}
+    (hAD₁_sup : (U₁.val ⊓ T₁.val) ⊔ D₁ = T₁.val) (hAD₁_disj : Disjoint (U₁.val ⊓ T₁.val) D₁)
+    (hφ₁D₁ : ∀ d : D₁, φ₁ ⟨d.val, hD₁T₁ d.property⟩ = 0)
+    (hAD₂_sup : (U₂.val ⊓ T₂.val) ⊔ D₂ = T₂.val) (hAD₂_disj : Disjoint (U₂.val ⊓ T₂.val) D₂)
+    (hφ₂D₂ : ∀ d : D₂, φ₂ ⟨d.val, hD₂T₂ d.property⟩ = 0)
     (hmem₁ : (attenuatedGraph hWE U₁ 0, attenuatedGraph hWE T₁ φ₁) ∈ attenuatedSchemeRel E m p)
     (hmem₂ : (attenuatedGraph hWE U₂ 0, attenuatedGraph hWE T₂ φ₂) ∈ attenuatedSchemeRel E m p) :
     ∃ (g : V ≃ₗ[F] V) (hg : E.map g.toLinearMap = E),
@@ -940,30 +946,30 @@ private lemma exists_diagEquiv_normalForm [FiniteDimensional F V] {W E : Submodu
   let eC := LinearEquiv.ofFinrankEq C₁ C₂ (hC₁_dim.trans hC₂_dim.symm)
   let eD := LinearEquiv.ofFinrankEq D₁ D₂ (hD₁_dim.trans hD₂_dim.symm)
   let eR := LinearEquiv.ofFinrankEq R₁ R₂ (hR₁_dim.trans hR₂_dim.symm)
-  let eA := LinearEquiv.ofEq (U₁.1 ⊓ T₁.1) (K₁ ⊔ B₁) hKB₁_sup.symm ≪≫ₗ
+  let eA := LinearEquiv.ofEq (U₁.val ⊓ T₁.val) (K₁ ⊔ B₁) hKB₁_sup.symm ≪≫ₗ
     supEquivOfDisjoint hKB₁_disj hKB₂_disj eK eB ≪≫ₗ
-    LinearEquiv.ofEq (K₂ ⊔ B₂) (U₂.1 ⊓ T₂.1) hKB₂_sup
-  let eU := LinearEquiv.ofEq U₁.1 ((U₁.1 ⊓ T₁.1) ⊔ C₁) hAC₁_sup.symm ≪≫ₗ
+    LinearEquiv.ofEq (K₂ ⊔ B₂) (U₂.val ⊓ T₂.val) hKB₂_sup
+  let eU := LinearEquiv.ofEq U₁.val ((U₁.val ⊓ T₁.val) ⊔ C₁) hAC₁_sup.symm ≪≫ₗ
     supEquivOfDisjoint hAC₁_disj hAC₂_disj eA eC ≪≫ₗ
-    LinearEquiv.ofEq ((U₂.1 ⊓ T₂.1) ⊔ C₂) U₂.1 hAC₂_sup
+    LinearEquiv.ofEq ((U₂.val ⊓ T₂.val) ⊔ C₂) U₂.val hAC₂_sup
   let eUD := supEquivOfDisjoint hUD₁_disj hUD₂_disj eU eD
   let gW : W ≃ₗ[F] W := equivOfIsCompl hUDR₁ hUDR₂ eUD eR
-  have hgW_U : ∀ u : U₁.1, gW u.1 = (eU u).1 := fun u ↦
-    (equivOfIsCompl_apply_left hUDR₁ hUDR₂ eUD eR ⟨u.1, Submodule.mem_sup_left u.2⟩).trans
+  have hgW_U : ∀ u : U₁.val, gW u.val = (eU u).val := fun u ↦
+    (equivOfIsCompl_apply_left hUDR₁ hUDR₂ eUD eR ⟨u.val, Submodule.mem_sup_left u.property⟩).trans
       (supEquivOfDisjoint_apply_left hUD₁_disj hUD₂_disj eU eD u)
-  have hgW_D : ∀ d : D₁, gW d.1 = (eD d).1 := fun d ↦
-    (equivOfIsCompl_apply_left hUDR₁ hUDR₂ eUD eR ⟨d.1, Submodule.mem_sup_right d.2⟩).trans
+  have hgW_D : ∀ d : D₁, gW d.val = (eD d).val := fun d ↦
+    (equivOfIsCompl_apply_left hUDR₁ hUDR₂ eUD eR ⟨d.val, Submodule.mem_sup_right d.property⟩).trans
       (supEquivOfDisjoint_apply_right hUD₁_disj hUD₂_disj eU eD d)
-  have hgW_A : ∀ a : ↥(U₁.1 ⊓ T₁.1), gW a.1 = (eA a).1 := fun a ↦
-    (hgW_U ⟨a.1, a.2.1⟩).trans (supEquivOfDisjoint_apply_left hAC₁_disj hAC₂_disj eA eC a)
-  have hgW_K : ∀ k : K₁, gW k.1 = (eK k).1 := fun k ↦
-    (hgW_A ⟨k.1, hKB₁_sup ▸ Submodule.mem_sup_left k.2⟩).trans
+  have hgW_A : ∀ a : ↥(U₁.val ⊓ T₁.val), gW a.val = (eA a).val := fun a ↦
+    (hgW_U ⟨a.val, a.property.1⟩).trans (supEquivOfDisjoint_apply_left hAC₁_disj hAC₂_disj eA eC a)
+  have hgW_K : ∀ k : K₁, gW k.val = (eK k).val := fun k ↦
+    (hgW_A ⟨k.val, hKB₁_sup ▸ Submodule.mem_sup_left k.property⟩).trans
       (supEquivOfDisjoint_apply_left hKB₁_disj hKB₂_disj eK eB k)
-  have hgW_B : ∀ b : B₁, gW b.1 = (eB b).1 := fun b ↦
-    (hgW_A ⟨b.1, hKB₁_sup ▸ Submodule.mem_sup_right b.2⟩).trans
+  have hgW_B : ∀ b : B₁, gW b.val = (eB b).val := fun b ↦
+    (hgW_A ⟨b.val, hKB₁_sup ▸ Submodule.mem_sup_right b.property⟩).trans
       (supEquivOfDisjoint_apply_right hKB₁_disj hKB₂_disj eK eB b)
-  have hmap_U : U₁.1.map gW.toLinearMap = U₂.1 := map_eq_of_equiv_on gW eU hgW_U
-  have hmap_T : T₁.1.map gW.toLinearMap = T₂.1 := by
+  have hmap_U : U₁.val.map gW.toLinearMap = U₂.val := map_eq_of_equiv_on gW eU hgW_U
+  have hmap_T : T₁.val.map gW.toLinearMap = T₂.val := by
     rw [← hAD₁_sup, Submodule.map_sup, map_eq_of_equiv_on gW eA hgW_A,
       map_eq_of_equiv_on gW eD hgW_D, hAD₂_sup]
   let β₁ : B₁ →ₗ[F] E := φ₁.comp (Submodule.inclusion hB₁T₁)
@@ -984,18 +990,19 @@ private lemma exists_diagEquiv_normalForm [FiniteDimensional F V] {W E : Submodu
     equivOfIsCompl hEE₁' hEE₂' eRng (LinearEquiv.ofFinrankEq E₁' E₂' hE'_dim)
   have hgE_B : ∀ b : B₁, gE (β₁ b) = β₂ (eB b) := fun b ↦
     (equivOfIsCompl_apply_left hEE₁' hEE₂' eRng _ (eRng₁ b)).trans (by simp [eRng, eRng₂])
-  have hcompat : ∀ t : T₁.1,
-      gE (φ₁ t) = φ₂ ⟨gW t.1, hmap_T ▸ Submodule.mem_map_of_mem t.2⟩ := fun t ↦ by
-    have ht_mem : t.1 ∈ (K₁ ⊔ B₁) ⊔ D₁ := by rw [hKB₁_sup, hAD₁_sup]; exact t.2
+  have hcompat : ∀ t : T₁.val,
+      gE (φ₁ t) = φ₂ ⟨gW t.val, hmap_T ▸ Submodule.mem_map_of_mem t.property⟩ := fun t ↦ by
+    have ht_mem : t.val ∈ (K₁ ⊔ B₁) ⊔ D₁ := by rw [hKB₁_sup, hAD₁_sup]; exact t.property
     rcases Submodule.mem_sup.mp ht_mem with ⟨ab, hab, d, hd, habd⟩
     rcases Submodule.mem_sup.mp hab with ⟨k, hk, b, hb, hkb⟩
-    have ht_val : t.1 = k + b + d := by rw [← habd, ← hkb]
+    have ht_val : t.val = k + b + d := by rw [← habd, ← hkb]
     have ht_eq : t = ⟨k, hK₁T₁ hk⟩ + ⟨b, hB₁T₁ hb⟩ + ⟨d, hD₁T₁ hd⟩ := Subtype.ext ht_val
     have hgWt_eq :
-        (⟨gW t.1, hmap_T ▸ Submodule.mem_map_of_mem t.2⟩ : T₂.1) =
-          ⟨(eK ⟨k, hk⟩).1, hK₂T₂ (eK ⟨k, hk⟩).2⟩ + ⟨(eB ⟨b, hb⟩).1, hB₂T₂ (eB ⟨b, hb⟩).2⟩ +
-            ⟨(eD ⟨d, hd⟩).1, hD₂T₂ (eD ⟨d, hd⟩).2⟩ := Subtype.ext <| by
-      change gW t.1 = (eK ⟨k, hk⟩).1 + (eB ⟨b, hb⟩).1 + (eD ⟨d, hd⟩).1
+        (⟨gW t.val, hmap_T ▸ Submodule.mem_map_of_mem t.property⟩ : T₂.val) =
+          ⟨(eK ⟨k, hk⟩).val, hK₂T₂ (eK ⟨k, hk⟩).property⟩ +
+              ⟨(eB ⟨b, hb⟩).val, hB₂T₂ (eB ⟨b, hb⟩).property⟩ +
+            ⟨(eD ⟨d, hd⟩).val, hD₂T₂ (eD ⟨d, hd⟩).property⟩ := Subtype.ext <| by
+      change gW t.val = (eK ⟨k, hk⟩).val + (eB ⟨b, hb⟩).val + (eD ⟨d, hd⟩).val
       rw [ht_val, map_add, map_add, hgW_K ⟨k, hk⟩, hgW_B ⟨b, hb⟩, hgW_D ⟨d, hd⟩]
     rw [hgWt_eq, ht_eq]
     simp only [map_add, hφ₁K₁ ⟨k, hk⟩, hφ₁D₁ ⟨d, hd⟩, hφ₂K₂ (eK ⟨k, hk⟩), hφ₂D₂ (eD ⟨d, hd⟩),
@@ -1006,27 +1013,29 @@ private lemma exists_diagEquiv_normalForm [FiniteDimensional F V] {W E : Submodu
     simp only [equivAttenuated, Equiv.coe_fn_mk, mapAttenuated, Submodule.mem_map,
       LinearEquiv.coe_toLinearMap, mem_attenuatedGraph_iff, LinearMap.zero_apply,
       ZeroMemClass.coe_zero]
-    refine ⟨fun ⟨_, ⟨u, hu⟩, hv⟩ ↦ ⟨⟨gW u.1, hmap_U ▸ Submodule.mem_map_of_mem u.2⟩,
-        by simpa [← hv, ← hu] using (diagEquiv_apply_add hWE gW gE u.1 0).symm⟩,
+    refine ⟨fun ⟨_, ⟨u, hu⟩, hv⟩ ↦ ⟨⟨gW u.val, hmap_U ▸ Submodule.mem_map_of_mem u.property⟩,
+        by simpa [← hv, ← hu] using (diagEquiv_apply_add hWE gW gE u.val 0).symm⟩,
       fun ⟨u₂, hv⟩ ↦ ?_⟩
-    have hu₁ : gW.symm u₂.1 ∈ U₁.1 := by
-      rcases (show u₂.1 ∈ U₁.1.map gW.toLinearMap from hmap_U.symm ▸ u₂.2) with ⟨u₁, hu₁, hu_eq⟩
+    have hu₁ : gW.symm u₂.val ∈ U₁.val := by
+      rcases (show u₂.val ∈ U₁.val.map gW.toLinearMap from hmap_U.symm ▸ u₂.property) with ⟨u₁,
+          hu₁, hu_eq⟩
       exact (LinearEquiv.symm_apply_eq gW).mpr hu_eq.symm ▸ hu₁
-    exact ⟨((gW.symm u₂.1 : W) : V) + (0 : V), ⟨⟨gW.symm u₂.1, hu₁⟩, rfl⟩,
-      by simpa [← hv] using diagEquiv_apply_add hWE gW gE (gW.symm u₂.1) 0⟩
+    exact ⟨((gW.symm u₂.val : W) : V) + (0 : V), ⟨⟨gW.symm u₂.val, hu₁⟩, rfl⟩,
+      by simpa [← hv] using diagEquiv_apply_add hWE gW gE (gW.symm u₂.val) 0⟩
   · apply Subtype.ext; ext v
     simp only [equivAttenuated, Equiv.coe_fn_mk, mapAttenuated, Submodule.mem_map,
       LinearEquiv.coe_toLinearMap, mem_attenuatedGraph_iff]
-    refine ⟨fun ⟨_, ⟨t, ht⟩, hv⟩ ↦ ⟨⟨gW t.1, hmap_T ▸ Submodule.mem_map_of_mem t.2⟩,
+    refine ⟨fun ⟨_, ⟨t, ht⟩, hv⟩ ↦ ⟨⟨gW t.val, hmap_T ▸ Submodule.mem_map_of_mem t.property⟩,
         by rw [← hv, ← ht, diagEquiv_apply_add, hcompat t]⟩,
       fun ⟨t₂, hv⟩ ↦ ?_⟩
-    have ht₁ : gW.symm t₂.1 ∈ T₁.1 := by
-      rcases (show t₂.1 ∈ T₁.1.map gW.toLinearMap from hmap_T.symm ▸ t₂.2) with ⟨t₁, ht₁, ht_eq⟩
+    have ht₁ : gW.symm t₂.val ∈ T₁.val := by
+      rcases (show t₂.val ∈ T₁.val.map gW.toLinearMap from hmap_T.symm ▸ t₂.property) with ⟨t₁,
+          ht₁, ht_eq⟩
       exact (LinearEquiv.symm_apply_eq gW).mpr ht_eq.symm ▸ ht₁
-    let t₁ : T₁.1 := ⟨gW.symm t₂.1, ht₁⟩
-    refine ⟨((t₁.1 : W) : V) + (φ₁ t₁ : V), ⟨t₁, rfl⟩, ?_⟩
-    have ht₂_eq : (⟨gW t₁.1, hmap_T ▸ Submodule.mem_map_of_mem t₁.2⟩ : T₂.1) = t₂ :=
-      Subtype.ext (gW.apply_symm_apply t₂.1)
+    let t₁ : T₁.val := ⟨gW.symm t₂.val, ht₁⟩
+    refine ⟨((t₁.val : W) : V) + (φ₁ t₁ : V), ⟨t₁, rfl⟩, ?_⟩
+    have ht₂_eq : (⟨gW t₁.val, hmap_T ▸ Submodule.mem_map_of_mem t₁.property⟩ : T₂.val) = t₂ :=
+      Subtype.ext (gW.apply_symm_apply t₂.val)
     rw [diagEquiv_apply_add, hcompat t₁, ht₂_eq, LinearEquiv.apply_symm_apply, hv]
 
 private theorem exists_equivAttenuated_of_mem_attenuatedSchemeRel [FiniteDimensional F V]
@@ -1054,8 +1063,8 @@ private theorem exists_equivAttenuated_of_mem_attenuatedSchemeRel [FiniteDimensi
       equivAttenuated g hg Z =
         (equivAttenuated g₂ hg₂).symm (equivAttenuated g₀ hg₀ (equivAttenuated g₁ hg₁ Z)) :=
     fun Z ↦ Subtype.ext (by
-      change Z.1.map (g₂.symm.toLinearMap.comp (g₀.toLinearMap.comp g₁.toLinearMap)) =
-        ((Z.1.map g₁.toLinearMap).map g₀.toLinearMap).map g₂.symm.toLinearMap
+      change Z.val.map (g₂.symm.toLinearMap.comp (g₀.toLinearMap.comp g₁.toLinearMap)) =
+        ((Z.val.map g₁.toLinearMap).map g₀.toLinearMap).map g₂.symm.toLinearMap
       rw [Submodule.map_comp, Submodule.map_comp])
   exact ⟨g, hg, by rw [hcomp, hX₁, hX₀_eq, ← hX₂, Equiv.symm_apply_apply],
     by rw [hcomp, hY₁, hY₀_eq, ← hY₂, Equiv.symm_apply_apply]⟩
@@ -1108,15 +1117,16 @@ theorem nonempty_attenuatedSchemeRel [FiniteDimensional F V] (E : Submodule F V)
     simp only [δ, LinearMap.zero_comp, zero_sub, LinearMap.mem_range, LinearMap.neg_apply,
       LinearMap.comp_apply]
     refine ⟨fun ⟨u, hu⟩ ↦ hu ▸ neg_mem (eBE (B₀.projectionOnto B₀' hBB₀'
-      (eAT (A_T.projectionOnto A_T' hATA_T' (Submodule.inclusion inf_le_right u))))).2, fun he ↦ ?_⟩
+      (eAT (A_T.projectionOnto A_T' hATA_T'
+          (Submodule.inclusion inf_le_right u))))).property, fun he ↦ ?_⟩
     let b : B₀ := eBE.symm ⟨-e, neg_mem he⟩
-    have hbA : b.1.1 ∈ U₀ ⊓ T₀ := hUT_eq.symm ▸ b.1.2
-    refine ⟨⟨b.1.1, hbA⟩, ?_⟩
-    have hh₀ : h₀ (Submodule.inclusion inf_le_right ⟨b.1.1, hbA⟩) = -e := by
+    have hbA : b.val.val ∈ U₀ ⊓ T₀ := hUT_eq.symm ▸ b.val.property
+    refine ⟨⟨b.val.val, hbA⟩, ?_⟩
+    have hh₀ : h₀ (Submodule.inclusion inf_le_right ⟨b.val.val, hbA⟩) = -e := by
       change (E₀.subtype (eBE (B₀.projectionOnto B₀' hBB₀'
-        (eAT (A_T.projectionOnto A_T' hATA_T' ⟨b.1.1, hAT_le b.1.2⟩))))) = -e
-      rw [Submodule.projectionOnto_apply_of_mem_left hATA_T' (show _ ∈ A_T from b.1.2)]
-      change (E₀.subtype (eBE (B₀.projectionOnto B₀' hBB₀' b.1))) = -e
+        (eAT (A_T.projectionOnto A_T' hATA_T' ⟨b.val.val, hAT_le b.val.property⟩))))) = -e
+      rw [Submodule.projectionOnto_apply_of_mem_left hATA_T' (show _ ∈ A_T from b.val.property)]
+      change (E₀.subtype (eBE (B₀.projectionOnto B₀' hBB₀' b.val))) = -e
       rw [Submodule.projectionOnto_apply_left hBB₀' b]; simp [b]
     rw [hh₀, neg_neg]
   change Module.finrank F ↥(U₀ ⊓ T₀) = m - i ∧
@@ -1182,30 +1192,31 @@ theorem classDim_attenuatedSchemeRel_le (E : Submodule F V) (m : ℕ) :
   have : Finite V := Module.finite_of_finite F
   have : Fintype (AttenuatedSubspace E 1) := Fintype.ofFinite _
   let χ : AttenuatedSubspace E m → (AttenuatedSubspace E 1 → ℝ) :=
-    fun X L ↦ if L.1 ≤ X.1 then 1 else 0
+    fun X L ↦ if L.val ≤ X.val then 1 else 0
   have hinner : ∀ X Y : AttenuatedSubspace E m,
       ∑ L : AttenuatedSubspace E 1, χ X L * χ Y L =
-        ((qBinom (Nat.card F) (Module.finrank F ↥(X.1 ⊓ Y.1)) 1 : ℕ) : ℝ) := fun X Y ↦ by
+        ((qBinom (Nat.card F) (Module.finrank F ↥(X.val ⊓ Y.val)) 1 : ℕ) : ℝ) := fun X Y ↦ by
     have hterm : ∀ L : AttenuatedSubspace E 1,
-        χ X L * χ Y L = if L.1 ≤ X.1 ⊓ Y.1 then (1 : ℝ) else 0 := fun L ↦ by
+        χ X L * χ Y L = if L.val ≤ X.val ⊓ Y.val then (1 : ℝ) else 0 := fun L ↦ by
       simp only [χ, le_inf_iff]; split_ifs <;> simp_all
     simp_rw [hterm, Finset.sum_boole]
-    have : Fintype {w : Submodule F V // w ≤ X.1 ⊓ Y.1 ∧ Module.finrank F w = 1} :=
+    have : Fintype {w : Submodule F V // w ≤ X.val ⊓ Y.val ∧ Module.finrank F w = 1} :=
       Fintype.ofFinite _
     have hcard_eq :
-        (Finset.univ.filter fun L : AttenuatedSubspace E 1 ↦ L.1 ≤ X.1 ⊓ Y.1).card =
-          Nat.card {w : Submodule F V // w ≤ X.1 ⊓ Y.1 ∧ Module.finrank F w = 1} := by
+        (Finset.univ.filter fun L : AttenuatedSubspace E 1 ↦ L.val ≤ X.val ⊓ Y.val).card =
+          Nat.card {w : Submodule F V // w ≤ X.val ⊓ Y.val ∧ Module.finrank F w = 1} := by
       rw [← Fintype.card_subtype, Nat.card_eq_fintype_card]
       exact Fintype.card_congr
-        ⟨fun L ↦ ⟨L.1.1, L.2, L.1.2.1⟩,
-         fun w ↦ ⟨⟨w.1, w.2.2, X.2.2.mono_left (le_trans w.2.1 inf_le_left)⟩, w.2.1⟩,
+        ⟨fun L ↦ ⟨L.val.val, L.property, L.val.property.1⟩,
+         fun w ↦ ⟨⟨w.val, w.property.2, X.property.2.mono_left
+             (le_trans w.property.1 inf_le_left)⟩, w.property.1⟩,
          fun _ ↦ rfl, fun _ ↦ rfl⟩
-    rw [hcard_eq, Submodule.natCard_le_and_finrank_eq (X.1 ⊓ Y.1) 1]
+    rw [hcard_eq, Submodule.natCard_le_and_finrank_eq (X.val ⊓ Y.val) 1]
   obtain ⟨b, hb_sub, hb_span, hb_li⟩ := exists_linearIndependent ℝ (Set.range χ)
   have hb_fin : b.Finite := hb_li.set_finite_of_isNoetherian
-  have hchoose : ∀ v : b, ∃ X : AttenuatedSubspace E m, χ X = v.1 := fun v ↦ hb_sub v.2
+  have hchoose : ∀ v : b, ∃ X : AttenuatedSubspace E m, χ X = v.val := fun v ↦ hb_sub v.property
   let S : Finset (AttenuatedSubspace E m) := hb_fin.toFinset.attach.image fun v ↦
-    (hchoose ⟨v.1, hb_fin.mem_toFinset.mp v.2⟩).choose
+    (hchoose ⟨v.val, hb_fin.mem_toFinset.mp v.property⟩).choose
   have hS_span : Submodule.span ℝ (Set.range χ) ≤ Submodule.span ℝ (χ '' (S : Set _)) := by
     rw [← hb_span]
     refine Submodule.span_mono fun v hv ↦
@@ -1226,7 +1237,7 @@ theorem classDim_attenuatedSchemeRel_le (E : Submodule F V) (m : ℕ) :
       have hmemY := mem_relIndex (attenuatedSchemeRel E m)
         (existsUnique_mem_attenuatedSchemeRel E m) s Y
       rw [mem_attenuatedSchemeRel] at hmemX hmemY
-      have hinf_eq : Module.finrank F ↥(s.1 ⊓ X.1) = Module.finrank F ↥(s.1 ⊓ Y.1) := by
+      have hinf_eq : Module.finrank F ↥(s.val ⊓ X.val) = Module.finrank F ↥(s.val ⊓ Y.val) := by
         rw [hmemX.2, hmemY.2, hidx]
       calc ∑ L, χ s L * (χ X L - χ Y L)
           = (∑ L, χ s L * χ X L) - ∑ L, χ s L * χ Y L := by
@@ -1250,9 +1261,9 @@ theorem classDim_attenuatedSchemeRel_le (E : Submodule F V) (m : ℕ) :
     have hzero : ∀ L : AttenuatedSubspace E 1, d L = 0 := fun L ↦
       mul_self_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg
         fun L _ ↦ mul_self_nonneg (d L)).mp hsq L (Finset.mem_univ L))
-    have hχ_eq : ∀ L : AttenuatedSubspace E 1, L.1 ≤ X.1 ↔ L.1 ≤ Y.1 := fun L ↦ by
+    have hχ_eq : ∀ L : AttenuatedSubspace E 1, L.val ≤ X.val ↔ L.val ≤ Y.val := fun L ↦ by
       have hdL : χ X L = χ Y L := sub_eq_zero.mp (hzero L)
-      by_cases hLX : L.1 ≤ X.1 <;> by_cases hLY : L.1 ≤ Y.1
+      by_cases hLX : L.val ≤ X.val <;> by_cases hLY : L.val ≤ Y.val
       · exact iff_of_true hLX hLY
       · simp [χ, hLX, hLY] at hdL
       · simp [χ, hLX, hLY] at hdL
@@ -1261,10 +1272,10 @@ theorem classDim_attenuatedSchemeRel_le (E : Submodule F V) (m : ℕ) :
     by_cases hv : v = 0
     · simp [hv]
     · refine ⟨fun hvX ↦ ?_, fun hvY ↦ ?_⟩
-      · exact ((hχ_eq ⟨F ∙ v, finrank_span_singleton hv, X.2.2.mono_left
+      · exact ((hχ_eq ⟨F ∙ v, finrank_span_singleton hv, X.property.2.mono_left
           ((Submodule.span_singleton_le_iff_mem _ _).mpr hvX)⟩).mp
           ((Submodule.span_singleton_le_iff_mem _ _).mpr hvX)) (Submodule.mem_span_singleton_self v)
-      · exact ((hχ_eq ⟨F ∙ v, finrank_span_singleton hv, Y.2.2.mono_left
+      · exact ((hχ_eq ⟨F ∙ v, finrank_span_singleton hv, Y.property.2.mono_left
           ((Submodule.span_singleton_le_iff_mem _ _).mpr hvY)⟩).mpr
           ((Submodule.span_singleton_le_iff_mem _ _).mpr hvY)) (Submodule.mem_span_singleton_self v)
   have hS_le_b : S.card ≤ hb_fin.toFinset.card :=
@@ -1329,21 +1340,23 @@ theorem classDim_attenuatedSchemeRel_one (E : Submodule F V) (hl : 1 ≤ Module.
     refine forall₃_congr fun X Y _ ↦ exists_congr fun s ↦ and_congr_right fun _ ↦ ?_
     rw [not_iff_not]
     have hpair : ∀ Z : AttenuatedSubspace E 1,
-        (relIndex (attenuatedSchemeRel E 1) (existsUnique_mem_attenuatedSchemeRel E 1) s Z).1 =
+        (relIndex (attenuatedSchemeRel E 1) (existsUnique_mem_attenuatedSchemeRel E 1) s Z).val =
           if s = Z then (0, 0)
           else if attenuatedProj hWE s = attenuatedProj hWE Z then (0, 1)
           else (1, 0) := fun Z ↦ by
       rw [relIndex_attenuatedSchemeRel_eq_of_isCompl hWE 1 s Z]
       split_ifs with hsZ hproj
-      · subst hsZ; rw [inf_idem, inf_idem, (attenuatedProj hWE s).2, s.2.1]
-      · have hsZ_inf : Module.finrank F ↥(s.1 ⊓ Z.1) = 0 :=
-          finrank_inf_eq_zero_of_ne_one s.2.1 Z.2.1 (fun h ↦ hsZ (Subtype.ext h))
-        rw [hproj, inf_idem, (attenuatedProj hWE Z).2, hsZ_inf]
-      · have hp_inf : Module.finrank F ↥((attenuatedProj hWE s).1 ⊓ (attenuatedProj hWE Z).1) = 0 :=
-          finrank_inf_eq_zero_of_ne_one (attenuatedProj hWE s).2 (attenuatedProj hWE Z).2
+      · subst hsZ; rw [inf_idem, inf_idem, (attenuatedProj hWE s).property, s.property.1]
+      · have hsZ_inf : Module.finrank F ↥(s.val ⊓ Z.val) = 0 :=
+          finrank_inf_eq_zero_of_ne_one s.property.1 Z.property.1 (fun h ↦ hsZ (Subtype.ext h))
+        rw [hproj, inf_idem, (attenuatedProj hWE Z).property, hsZ_inf]
+      · have hp_inf : Module.finrank F ↥((attenuatedProj hWE s).val ⊓
+          (attenuatedProj hWE Z).val) = 0 :=
+          finrank_inf_eq_zero_of_ne_one (attenuatedProj hWE s).property
+              (attenuatedProj hWE Z).property
             (fun h ↦ hproj (Subtype.ext h))
-        have hsZ_inf : Module.finrank F ↥(s.1 ⊓ Z.1) = 0 :=
-          finrank_inf_eq_zero_of_ne_one s.2.1 Z.2.1 (fun h ↦ hsZ (Subtype.ext h))
+        have hsZ_inf : Module.finrank F ↥(s.val ⊓ Z.val) = 0 :=
+          finrank_inf_eq_zero_of_ne_one s.property.1 Z.property.1 (fun h ↦ hsZ (Subtype.ext h))
         rw [hp_inf, hsZ_inf]
     have hfib : ∀ Z : AttenuatedSubspace E 1,
         relIndex (fiberPartitionRel (attenuatedProj hWE))

@@ -44,6 +44,11 @@ parity family built on `TauCeti.Probability.rademacherMeasure`.
   `ProbabilityTheory.rademacherParityFamily_separation`,
   `ProbabilityTheory.exists_isTuplewiseIndepFun_not_succ`: $(K + 1)$-variable Rademacher parity
   separation of $K$-tuplewise from $(K + 1)$-tuplewise and mutual independence for all $K \ge 1$.
+
+## References
+
+* Giuseppe Cocco, Albert Guillén i Fàbregas, Josep Font-Segura, *A Refinement of Expurgation*,
+  arXiv:2307.12162 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,7 +150,7 @@ theorem isTuplewiseIndepFun_one (X : ∀ i, Ω → β i) (μ : Measure Ω) [IsPr
     IsTuplewiseIndepFun 1 X μ := by
   intro s hs
   have : Subsingleton s :=
-    ⟨fun a b ↦ Subtype.ext (Finset.card_le_one.mp hs.le a.1 a.2 b.1 b.2)⟩
+    ⟨fun a b ↦ Subtype.ext (Finset.card_le_one.mp hs.le a.val a.property b.val b.property)⟩
   exact iIndepFun.of_subsingleton
 
 /-- $K$-tuplewise independence is preserved under precomposition by an injective index map
@@ -156,8 +161,8 @@ theorem IsTuplewiseIndepFun.precomp {K : ℕ} {κ : Type*} {X : ∀ i, Ω → β
   intro s hs; classical
   have ht : (s.image g).card = K := by rw [Finset.card_image_of_injective s hg, hs]
   exact (h.iIndepFun_finset ht).precomp
-    (g := fun k : s ↦ (⟨g k.1, Finset.mem_image_of_mem g k.2⟩ : s.image g))
-    (fun _ _ hab ↦ Subtype.ext (hg (congrArg (fun x : s.image g ↦ x.1) hab)))
+    (g := fun k : s ↦ (⟨g k.val, Finset.mem_image_of_mem g k.property⟩ : s.image g))
+    (fun _ _ hab ↦ Subtype.ext (hg (congrArg (fun x : s.image g ↦ x.val) hab)))
 
 /-- $K$-tuplewise independence is preserved under coordinatewise measurable postcomposition
 `g : ∀ i, β i → γ i`. -/
@@ -216,8 +221,8 @@ theorem isTuplewiseIndepFun_precomp_equiv {K : ℕ} {κ : Type*} {X : ∀ i, Ω 
 theorem IsTuplewiseIndepFun.iIndepFun_of_subset {K : ℕ} {X : ∀ i, Ω → β i} {μ : Measure Ω}
     (h : IsTuplewiseIndepFun K X μ) {s t : Finset ι} (hst : s ⊆ t) (ht : t.card = K) :
     iIndepFun (fun i : s ↦ X i) μ :=
-  (h.iIndepFun_finset ht).precomp (g := fun i : s ↦ (⟨i.1, hst i.2⟩ : t))
-    (fun _ _ hab ↦ Subtype.ext (congrArg (fun x : t ↦ x.1) hab))
+  (h.iIndepFun_finset ht).precomp (g := fun i : s ↦ (⟨i.val, hst i.property⟩ : t))
+    (fun _ _ hab ↦ Subtype.ext (congrArg (fun x : t ↦ x.val) hab))
 
 /-- Finite-intersection preimage factorization on any `K`-element index subset `s : Finset ι` under
 $K$-tuplewise independence. -/
@@ -226,8 +231,8 @@ theorem IsTuplewiseIndepFun.measure_inter_preimage_eq_mul {K : ℕ} {X : ∀ i, 
     {sets : ∀ i, Set (β i)} (hsets : ∀ i ∈ s, MeasurableSet (sets i)) :
     μ (⋂ i ∈ s, X i ⁻¹' sets i) = ∏ i ∈ s, μ (X i ⁻¹' sets i) := by
   have hsub := (h.iIndepFun_finset hs).measure_inter_preimage_eq_mul Finset.univ
-    (sets := fun i : s ↦ sets i) (fun i _ ↦ hsets i.1 i.2)
-  have hinter : (⋂ i ∈ (Finset.univ : Finset s), X i.1 ⁻¹' sets i.1) =
+    (sets := fun i : s ↦ sets i) (fun i _ ↦ hsets i.val i.property)
+  have hinter : (⋂ i ∈ (Finset.univ : Finset s), X i.val ⁻¹' sets i.val) =
       ⋂ i ∈ s, X i ⁻¹' sets i := by ext; simp
   rwa [hinter, Finset.prod_coe_sort s (fun i ↦ μ (X i ⁻¹' sets i))] at hsub
 
@@ -736,7 +741,7 @@ theorem isTuplewiseIndepFun_rademacherParityFamily (K : ℕ) :
     obtain ⟨m, hm⟩ := Finset.card_eq_one.mp h_compl
     have hm_not : m ∉ s := Finset.mem_compl.mp (hm ▸ Finset.mem_singleton_self m)
     obtain ⟨j₀, rfl⟩ := m.eq_castSucc_of_ne_last (fun h_eq ↦ hm_not (h_eq ▸ hlast))
-    let idx : s → Fin K := fun i ↦ if hi : i.1 = Fin.last K then j₀ else i.1.castPred hi
+    let idx : s → Fin K := fun i ↦ if hi : i.val = Fin.last K then j₀ else i.val.castPred hi
     have hidx : Function.Injective idx := by
       intro ⟨a, ha⟩ ⟨b, hb⟩ hab; apply Subtype.ext; simp only at *; dsimp [idx] at hab
       split_ifs at hab with ha_l hb_l hb_l
@@ -747,7 +752,7 @@ theorem isTuplewiseIndepFun_rademacherParityFamily (K : ℕ) :
           (Fin.castSucc_castPred a ha_l)) ▸ ha))
       · rw [← Fin.castSucc_castPred a ha_l, ← Fin.castSucc_castPred b hb_l, hab]
     refine iIndepFun_of_map_eq_self (measurable_rademacherParitySwap j₀)
-      (map_rademacherParitySwap j₀) (fun i ↦ measurable_rademacherParityFamily i.1)
+      (map_rademacherParitySwap j₀) (fun i ↦ measurable_rademacherParityFamily i.val)
       ((h_pi.precomp hidx).congr ?_)
     rintro ⟨i, hi⟩
     filter_upwards [ae_exists_signConfig K] with ω hω
@@ -758,7 +763,7 @@ theorem isTuplewiseIndepFun_rademacherParityFamily (K : ℕ) :
     · obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last hi_l
       have hj_ne : j ≠ j₀ := fun h_eq ↦ hm_not (h_eq ▸ hi)
       simp [idx, Fin.castSucc_ne_last, rademacherParitySwap, Function.update_of_ne hj_ne]
-  · let idx : s → Fin K := fun i ↦ i.1.castPred (fun h_eq ↦ hlast (h_eq ▸ i.2))
+  · let idx : s → Fin K := fun i ↦ i.val.castPred (fun h_eq ↦ hlast (h_eq ▸ i.property))
     have hidx : Function.Injective idx := fun ⟨a, ha⟩ ⟨b, hb⟩ hab ↦ Subtype.ext <| by
       simp only at *
       rw [← Fin.castSucc_castPred a (fun h ↦ hlast (h ▸ ha)),

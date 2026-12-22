@@ -34,6 +34,12 @@ and concrete finite-graph witnesses on canonical Mathlib `SimpleGraph` carriers.
   `PaperLib.SimpleGraph.piStrongProd_ne_top_of_ne_top`,
   `PaperLib.SimpleGraph.piStrongProd_eq_top_iff`.
 - **Concrete witnesses**: `PaperLib.SimpleGraph.strongProd_pathGraph_two_three_ne_top`.
+
+## References
+
+* Serafino Cicerone, Gabriele Di Stefano, Sandi Klavžar, Ismael G. Yero, *Mutual-visibility in
+  strong products of graphs via total mutual-visibility*, arXiv:2210.07835 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,20 +241,20 @@ and `G`. -/
 @[expose]
 def strongProdLayerLeftIso (G : SimpleGraph V) (H : SimpleGraph W) (h : W) :
     (G ⊠ H).induce {p : V × W | p.2 = h} ≃g G where
-  toFun p := p.1.1
+  toFun p := p.val.1
   invFun g := ⟨(g, h), rfl⟩
-  left_inv p := Subtype.ext (Prod.ext rfl p.2.symm)
+  left_inv p := Subtype.ext (Prod.ext rfl p.property.symm)
   right_inv _ := rfl
   map_rel_iff' {p q} := by
-    have hp : p.1 = (p.1.1, h) := Prod.ext rfl p.2
-    have hq : q.1 = (q.1.1, h) := Prod.ext rfl q.2
-    change G.Adj p.1.1 q.1.1 ↔ (G ⊠ H).Adj p.1 q.1
+    have hp : p.val = (p.val.1, h) := Prod.ext rfl p.property
+    have hq : q.val = (q.val.1, h) := Prod.ext rfl q.property
+    change G.Adj p.val.1 q.val.1 ↔ (G ⊠ H).Adj p.val q.val
     rw [hp, hq, strongProd_adj_left]
 
 /-- Evaluation of `PaperLib.SimpleGraph.strongProdLayerLeftIso`. -/
 @[simp]
 theorem strongProdLayerLeftIso_apply (G : SimpleGraph V) (H : SimpleGraph W) (h : W)
-    (p : {p : V × W | p.2 = h}) : strongProdLayerLeftIso G H h p = p.1.1 :=
+    (p : {p : V × W | p.2 = h}) : strongProdLayerLeftIso G H h p = p.val.1 :=
   rfl
 
 /-- Inverse evaluation of `PaperLib.SimpleGraph.strongProdLayerLeftIso`. -/
@@ -262,20 +268,20 @@ and `H`. -/
 @[expose]
 def strongProdLayerRightIso (G : SimpleGraph V) (H : SimpleGraph W) (g : V) :
     (G ⊠ H).induce {p : V × W | p.1 = g} ≃g H where
-  toFun p := p.1.2
+  toFun p := p.val.2
   invFun h := ⟨(g, h), rfl⟩
-  left_inv p := Subtype.ext (Prod.ext p.2.symm rfl)
+  left_inv p := Subtype.ext (Prod.ext p.property.symm rfl)
   right_inv _ := rfl
   map_rel_iff' {p q} := by
-    have hp : p.1 = (g, p.1.2) := Prod.ext p.2 rfl
-    have hq : q.1 = (g, q.1.2) := Prod.ext q.2 rfl
-    change H.Adj p.1.2 q.1.2 ↔ (G ⊠ H).Adj p.1 q.1
+    have hp : p.val = (g, p.val.2) := Prod.ext p.property rfl
+    have hq : q.val = (g, q.val.2) := Prod.ext q.property rfl
+    change H.Adj p.val.2 q.val.2 ↔ (G ⊠ H).Adj p.val q.val
     rw [hp, hq, strongProd_adj_right]
 
 /-- Evaluation of `PaperLib.SimpleGraph.strongProdLayerRightIso`. -/
 @[simp]
 theorem strongProdLayerRightIso_apply (G : SimpleGraph V) (H : SimpleGraph W) (g : V)
-    (p : {p : V × W | p.1 = g}) : strongProdLayerRightIso G H g p = p.1.2 :=
+    (p : {p : V × W | p.1 = g}) : strongProdLayerRightIso G H g p = p.val.2 :=
   rfl
 
 /-- Inverse evaluation of `PaperLib.SimpleGraph.strongProdLayerRightIso`. -/
@@ -398,7 +404,7 @@ example :
 `i ↦ pathGraph (i.1 + 2)` (`P₂`, `P₃`, `P₄`): `(0, 0, 0)` and `(1, 1, 1)` are adjacent,
 `(0, 0, 0)` and `(0, 2, 0)` are non-adjacent, and the indexed strong product is non-complete. -/
 example :
-    let G : ∀ i : Fin 3, SimpleGraph (Fin (i.1 + 2)) := fun i ↦ pathGraph (i.1 + 2)
+    let G : ∀ i : Fin 3, SimpleGraph (Fin (i.val + 2)) := fun i ↦ pathGraph (i.val + 2)
     (piStrongProd G).Adj (fun _ ↦ 0) (fun _ ↦ 1) ∧
       ¬ (piStrongProd G).Adj (fun _ ↦ 0) (fun i ↦ if i = 1 then 2 else 0) ∧
       piStrongProd G ≠ ⊤ := by

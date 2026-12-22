@@ -50,6 +50,11 @@ $R(x) = 1 / (x + 1)$ (`Dynamics.fareyRight`):
   quadratic irrationality of every periodic point of `fareyMap` in $(0, 1]$.
 - `Dynamics.not_irrational_zero_isFixedPt_fareyMap`, `Dynamics.not_isPeriodicPt_one_fareyMap`,
   `Dynamics.fareyMap_half_ne_gaussMap_half`: boundary and sharpness lemmas.
+
+## References
+
+* Conor Snedeker, *Limit Cycles of AdaBoost*, arXiv:2209.06928 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section

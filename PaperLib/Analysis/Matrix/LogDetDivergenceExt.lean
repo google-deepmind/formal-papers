@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.Matrix.LogDetDivergence.Basic
 public import TauCeti.Analysis.Matrix.Entropy
 
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.Spectrum
@@ -67,6 +68,11 @@ fields ($\mathbb{R}$ or $\mathbb{C}$) and finite index types, this module develo
   `Matrix.logDetDiv_fromBlocks_finTwo_witness`, `Matrix.vonNeumannDiv_finTwo_witness`,
   `Matrix.not_logDetDiv_nonneg_of_not_posDef_finTwo`,
   `Matrix.not_vonNeumannDiv_nonneg_of_not_posDef_finTwo`.
+
+## References
+
+* Andreas Bock, Martin S. Andersen, *Preconditioner Design via the Bregman Divergence*,
+  arXiv:2304.12162 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

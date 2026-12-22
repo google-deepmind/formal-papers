@@ -212,7 +212,7 @@ theorem isIso_reducedSingularHomologyι_comp_ofSubset_π
   cases n with
   | zero =>
     obtain ⟨z₀⟩ := (inferInstance : Nonempty S)
-    let splitIso := singularHomology₀SplitIso R (X := TopCat.of Z) z₀.1
+    let splitIso := singularHomology₀SplitIso R (X := TopCat.of Z) z₀.val
     let π₀ : ((singularHomologyFunctor C 0).obj R).obj (TopCat.of Z) ⟶ P.singularHomology R 0 :=
       P.singularHomologyπ R 0
     let f_hom := (reducedSingularHomologyι R 0).app (TopCat.of Z) ≫ π₀
@@ -422,13 +422,13 @@ def sigmaBaseSetHomotopyEquivNbhdSet {U : ∀ j, Set (X j)} (hxU : ∀ j, x j �
     ContinuousMap.HomotopyEquiv ↥(sigmaBaseSet x) ↥(sigmaNbhdSet U) where
   toFun := ContinuousMap.inclusion (sigmaBaseSet_subset_sigmaNbhdSet x hxU)
   invFun :=
-    ⟨fun p ↦ ⟨⟨p.1.1, x p.1.1⟩, mem_sigmaBaseSet_iff.2 rfl⟩,
+    ⟨fun p ↦ ⟨⟨p.val.1, x p.val.1⟩, mem_sigmaBaseSet_iff.2 rfl⟩,
       Continuous.subtype_mk
         (continuous_iff_continuousAt.2 fun p ↦ by
-          have hloc : (fun q : ↥(sigmaNbhdSet U) ↦ (⟨q.1.1, x q.1.1⟩ : Σ j, X j)) =ᶠ[𝓝 p]
-              fun _ ↦ ⟨p.1.1, x p.1.1⟩ := by
-            have hopen : IsOpen {q : ↥(sigmaNbhdSet U) | q.1.1 = p.1.1} :=
-              (isOpen_sigma_fst_eq p.1.1).preimage continuous_subtype_val
+          have hloc : (fun q : ↥(sigmaNbhdSet U) ↦ (⟨q.val.1, x q.val.1⟩ : Σ j, X j)) =ᶠ[𝓝 p]
+              fun _ ↦ ⟨p.val.1, x p.val.1⟩ := by
+            have hopen : IsOpen {q : ↥(sigmaNbhdSet U) | q.val.1 = p.val.1} :=
+              (isOpen_sigma_fst_eq p.val.1).preimage continuous_subtypeVal
             filter_upwards [hopen.mem_nhds rfl] with q hq
             exact congrArg (fun j ↦ (⟨j, x j⟩ : Σ j, X j)) hq
           exact continuousAt_const.congr hloc.symm) _⟩
@@ -444,47 +444,48 @@ def sigmaBaseSetHomotopyEquivNbhdSet {U : ∀ j, Set (X j)} (hxU : ∀ j, x j �
     let H := fun j ↦ (hU j).some
     refine ⟨ContinuousMap.Homotopy.symm
       { toFun := fun tz ↦
-          ⟨⟨tz.2.1.1, (H tz.2.1.1 (tz.1, ⟨tz.2.1.2, mem_sigmaNbhdSet_iff.1 tz.2.2⟩)).1⟩,
+          ⟨⟨tz.2.val.1, (H tz.2.val.1 (tz.1, ⟨tz.2.val.2,
+            mem_sigmaNbhdSet_iff.1 tz.2.property⟩)).val⟩,
             mem_sigmaNbhdSet_iff.2
-              (H tz.2.1.1 (tz.1, ⟨tz.2.1.2, mem_sigmaNbhdSet_iff.1 tz.2.2⟩)).2⟩
+              (H tz.2.val.1 (tz.1, ⟨tz.2.val.2, mem_sigmaNbhdSet_iff.1 tz.2.property⟩)).property⟩
         continuous_toFun := by
           refine Continuous.subtype_mk ?_ _
           rw [continuous_iff_continuousAt]
           rintro ⟨t₀, ⟨⟨j₀, y₀⟩, hy₀⟩⟩
-          let S₀ : Set (unitInterval × ↥(sigmaNbhdSet U)) := {tz | tz.2.1.1 = j₀}
+          let S₀ : Set (unitInterval × ↥(sigmaNbhdSet U)) := {tz | tz.2.val.1 = j₀}
           have hS₀ : IsOpen S₀ :=
-            ((isOpen_sigma_fst_eq j₀).preimage continuous_subtype_val).preimage continuous_snd
+            ((isOpen_sigma_fst_eq j₀).preimage continuous_subtypeVal).preimage continuous_snd
           let φ : S₀ → Σ j, X j := fun w ↦
-            ⟨j₀, (H j₀ (w.1.1, ⟨w.2 ▸ w.1.2.1.2, by
+            ⟨j₀, (H j₀ (w.val.1, ⟨w.property ▸ w.val.2.val.2, by
               rcases w with ⟨⟨t, ⟨⟨j, y⟩, hy⟩⟩, (hj : j = j₀)⟩
               subst hj
-              exact mem_sigmaNbhdSet_iff.1 hy⟩)).1⟩
+              exact mem_sigmaNbhdSet_iff.1 hy⟩)).val⟩
           have hφ : Continuous φ := by
             have harg : Continuous (fun w : S₀ ↦
-                (w.1.1, (⟨w.2 ▸ w.1.2.1.2, by
+                (w.val.1, (⟨w.property ▸ w.val.2.val.2, by
                   rcases w with ⟨⟨t, ⟨⟨j, y⟩, hy⟩⟩, (hj : j = j₀)⟩
                   subst hj
                   exact mem_sigmaNbhdSet_iff.1 hy⟩ : U j₀))) := by
-              refine (continuous_fst.comp continuous_subtype_val).prodMk
+              refine (continuous_fst.comp continuous_subtypeVal).prodMk
                 (Continuous.subtype_mk ?_ _)
-              let proj : {p : Σ j, X j // p.1 = j₀} → X j₀ := fun p ↦ p.2 ▸ p.1.2
+              let proj : {p : Σ j, X j // p.1 = j₀} → X j₀ := fun p ↦ p.property ▸ p.val.2
               have hproj : Continuous proj := by
                 rw [continuous_def]
                 intro O hO
                 have h1 : IsOpen (Sigma.mk j₀ '' O : Set (Σ j, X j)) :=
                   isOpenMap_sigmaMk O hO
-                convert h1.preimage continuous_subtype_val using 1
+                convert h1.preimage continuous_subtypeVal using 1
                 ext ⟨⟨j, y⟩, hj⟩
                 subst hj
                 simp [proj]
               exact hproj.comp (Continuous.subtype_mk
-                (continuous_subtype_val.comp (continuous_snd.comp continuous_subtype_val))
-                fun w : S₀ ↦ w.2)
+                (continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal))
+                fun w : S₀ ↦ w.property)
             exact continuous_sigmaMk.comp
-              (continuous_subtype_val.comp ((H j₀).continuous.comp harg))
+              (continuous_subtypeVal.comp ((H j₀).continuous.comp harg))
           have heq : (fun tz : unitInterval × ↥(sigmaNbhdSet U) ↦
-              (⟨tz.2.1.1, (H tz.2.1.1
-                (tz.1, ⟨tz.2.1.2, mem_sigmaNbhdSet_iff.1 tz.2.2⟩)).1⟩ : Σ j, X j)) ∘
+              (⟨tz.2.val.1, (H tz.2.val.1
+                (tz.1, ⟨tz.2.val.2, mem_sigmaNbhdSet_iff.1 tz.2.property⟩)).val⟩ : Σ j, X j)) ∘
                 (Subtype.val : S₀ → _) = φ := by
             funext ⟨⟨t, ⟨⟨j, y⟩, hy⟩⟩, (hj : j = j₀)⟩
             subst hj
@@ -503,11 +504,11 @@ theorem sigmaBaseSetHomotopyEquivNbhdSet_toFun_val {U : ∀ j, Set (X j)} (hxU :
     (hU : ∀ j, Nonempty
       ((ContinuousMap.id (U j)).HomotopyRel (.const (U j) ⟨x j, hxU j⟩) {⟨x j, hxU j⟩}))
     (p : ↥(sigmaBaseSet x)) :
-    ((sigmaBaseSetHomotopyEquivNbhdSet x hxU hU).toFun p : Σ j, X j) = p.1 :=
+    ((sigmaBaseSetHomotopyEquivNbhdSet x hxU hU).toFun p : Σ j, X j) = p.val :=
   (rfl)
 
 private lemma exists_nonbase_preimage (w : ↥(({base x} : Set (WedgeSum x))ᶜ)) :
-    ∃ p : Σ j, X j, p.2 ≠ x p.1 ∧ incl x p.1 p.2 = w.1 := by
+    ∃ p : Σ j, X j, p.2 ≠ x p.1 ∧ incl x p.1 p.2 = w.val := by
   rcases w with ⟨w, hw⟩
   induction w using ind with
   | base => exact (hw rfl).elim
@@ -519,24 +520,25 @@ private lemma exists_nonbase_preimage (w : ↥(({base x} : Set (WedgeSum x))ᶜ)
 homeomorphism `(sigmaBaseSet x)ᶜ ≃ₜ ({base x})ᶜ`. -/
 def complSigmaBaseSetHomeomorph (hclosed : ∀ j, IsClosed ({x j} : Set (X j))) :
     ↥((sigmaBaseSet x)ᶜ) ≃ₜ ↥(({base x} : Set (WedgeSum x))ᶜ) where
-  toFun p := ⟨incl x p.1.1 p.1.2, fun h ↦ p.2 (mem_sigmaBaseSet_iff.2 (incl_eq_base_iff.1 h))⟩
+  toFun p := ⟨incl x p.val.1 p.val.2,
+    fun h ↦ p.property (mem_sigmaBaseSet_iff.2 (incl_eq_base_iff.1 h))⟩
   invFun w := ⟨Classical.choose (exists_nonbase_preimage x w),
     fun h ↦ (Classical.choose_spec (exists_nonbase_preimage x w)).1 (mem_sigmaBaseSet_iff.1 h)⟩
   left_inv p := by
     have hspec := Classical.choose_spec (exists_nonbase_preimage x
-      ⟨incl x p.1.1 p.1.2, fun h ↦ p.2 (mem_sigmaBaseSet_iff.2 (incl_eq_base_iff.1 h))⟩)
+      ⟨incl x p.val.1 p.val.2, fun h ↦ p.property (mem_sigmaBaseSet_iff.2 (incl_eq_base_iff.1 h))⟩)
     apply Subtype.ext
     rcases incl_eq_incl_iff.1 hspec.2 with ⟨hq, _⟩ | hqp
     · exact (hspec.1 hq).elim
     · exact hqp
   right_inv w := Subtype.ext (Classical.choose_spec (exists_nonbase_preimage x w)).2
   continuous_toFun :=
-    ((sigmaQuot x).continuous.comp continuous_subtype_val).subtype_mk _
+    ((sigmaQuot x).continuous.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun := by
     rw [continuous_def]
     intro O hO
     have hO_amb : IsOpen (Subtype.val '' O : Set (Σ j, X j)) :=
-      (isClosed_sigmaBaseSet x hclosed).isOpen_compl.isOpenMap_subtype_val O hO
+      (isClosed_sigmaBaseSet x hclosed).isOpen_compl.isOpenMap_subtypeVal O hO
     let S : Set (WedgeSum x) := (fun p : Σ j, X j ↦ incl x p.1 p.2) '' (Subtype.val '' O)
     have hS_open : IsOpen S := by
       rw [isOpen_iff]
@@ -554,12 +556,12 @@ def complSigmaBaseSetHomeomorph (hclosed : ∀ j, IsClosed ({x j} : Set (X j))) 
           exact ⟨⟨k, y⟩, ⟨⟨q, hq_ne⟩, hqO, hqy⟩, rfl⟩
       rw [hpre]
       exact hO_amb.preimage continuous_sigmaMk
-    convert hS_open.preimage (continuous_subtype_val :
+    convert hS_open.preimage (continuous_subtypeVal :
       Continuous (Subtype.val : ↥(({base x} : Set (WedgeSum x))ᶜ) → WedgeSum x)) using 1
     ext w
     let spec := Classical.choose_spec (exists_nonbase_preimage x w)
     change (⟨Classical.choose (exists_nonbase_preimage x w),
-      fun h ↦ spec.1 (mem_sigmaBaseSet_iff.1 h)⟩ : ↥((sigmaBaseSet x)ᶜ)) ∈ O ↔ w.1 ∈ S
+      fun h ↦ spec.1 (mem_sigmaBaseSet_iff.1 h)⟩ : ↥((sigmaBaseSet x)ᶜ)) ∈ O ↔ w.val ∈ S
     constructor
     · intro hwO
       exact ⟨_, ⟨_, hwO, rfl⟩, spec.2⟩
@@ -568,7 +570,7 @@ def complSigmaBaseSetHomeomorph (hclosed : ∀ j, IsClosed ({x j} : Set (X j))) 
           fun h ↦ spec.1 (mem_sigmaBaseSet_iff.1 h)⟩ := by
         apply Subtype.ext
         rcases incl_eq_incl_iff.1 (hinc.trans spec.2.symm) with ⟨hq0, _⟩ | hq1
-        · exact (q.2 (mem_sigmaBaseSet_iff.2 hq0)).elim
+        · exact (q.property (mem_sigmaBaseSet_iff.2 hq0)).elim
         · exact hq1
       exact hq_eq ▸ hqO
 
@@ -576,7 +578,7 @@ def complSigmaBaseSetHomeomorph (hclosed : ∀ j, IsClosed ({x j} : Set (X j))) 
 @[simp]
 theorem complSigmaBaseSetHomeomorph_apply_val (hclosed : ∀ j, IsClosed ({x j} : Set (X j)))
     (p : ↥((sigmaBaseSet x)ᶜ)) :
-    (complSigmaBaseSetHomeomorph x hclosed p : WedgeSum x) = incl x p.1.1 p.1.2 :=
+    (complSigmaBaseSetHomeomorph x hclosed p : WedgeSum x) = incl x p.val.1 p.val.2 :=
   (rfl)
 
 end TopologicalHelpers
@@ -611,8 +613,8 @@ theorem isIso_interPairMap_sigmaQuot
   have hq_exc_surj : Function.Surjective (TopPair.Hom.snd q_exc) := by
     rintro ⟨⟨w, hwB⟩, hwV⟩
     obtain ⟨p, hp⟩ := (complSigmaBaseSetHomeomorph x hclosed).surjective ⟨w, hwB⟩
-    have hpw : incl x p.1.1 p.1.2 = w := congrArg Subtype.val hp
-    have hpU : p.1 ∈ sigmaNbhdSet U :=
+    have hpw : incl x p.val.1 p.val.2 = w := congrArg Subtype.val hp
+    have hpU : p.val ∈ sigmaNbhdSet U :=
       mem_sigmaNbhdSet_iff.2 ((incl_mem_range_subtypeVal_iff hxU).1 (hpw ▸ hwV))
     refine ⟨⟨p, hpU⟩, Subtype.ext (Subtype.ext ?_)⟩
     exact (TopPair.interPairMap_snd_apply (TopCat.ofHom (sigmaQuot x)) hqAc hqU ⟨p, hpU⟩).trans
@@ -631,11 +633,11 @@ def sigmaPairToBaseSetPair :
     TopPair.sigma (fun j ↦ TopPair.ofSubset ({x j} : Set (TopCat.of (X j)))) ⟶
       TopPair.ofSubset (X := TopCat.of (Σ j, X j)) (sigmaBaseSet x) :=
   TopPair.ofHom (𝟙 (TopCat.of (Σ j, X j)))
-    (TopCat.ofHom ⟨fun p ↦ ⟨⟨p.1, p.2.1⟩, mem_sigmaBaseSet_iff.2 p.2.2⟩,
+    (TopCat.ofHom ⟨fun p ↦ ⟨⟨p.1, p.2.val⟩, mem_sigmaBaseSet_iff.2 p.2.property⟩,
       Continuous.subtype_mk
         (continuous_sigma fun j ↦
           (continuous_sigmaMk (i := j) : Continuous (Sigma.mk j : X j → Σ j, X j)).comp
-            continuous_subtype_val) _⟩)
+            continuous_subtypeVal) _⟩)
     (by
       ext ⟨j, ⟨y, hy⟩⟩
       rfl)
@@ -652,7 +654,7 @@ theorem sigmaPairToBaseSetPair_fst_apply
 @[simp]
 theorem sigmaPairToBaseSetPair_snd_apply
     (p : (TopPair.sigma (fun j ↦ TopPair.ofSubset ({x j} : Set (TopCat.of (X j))))).snd) :
-    (TopPair.Hom.snd (sigmaPairToBaseSetPair x) p).1 = ⟨p.1, p.2.1⟩ :=
+    (TopPair.Hom.snd (sigmaPairToBaseSetPair x) p).val = ⟨p.1, p.2.val⟩ :=
   (rfl)
 
 /-- `sigmaPairToBaseSetPair x` is an isomorphism in `TopPair`. -/
@@ -698,7 +700,7 @@ subspaces, the induced map `(Y, B) ⟶ (Y, N)` induces isomorphisms on relative 
 private lemma isIso_singularHomologyMap_ofSubset_of_homotopyEquiv
     {Y : TopCat.{w}} {B N : Set Y} (hBN : Set.MapsTo (𝟙 Y) B N)
     (e : ContinuousMap.HomotopyEquiv ↥B ↥N)
-    (he : ∀ b : ↥B, (e.toFun b : Y) = b.1) (n : ℕ) :
+    (he : ∀ b : ↥B, (e.toFun b : Y) = b.val) (n : ℕ) :
     IsIso (TopPair.singularHomologyMap (TopPair.ofSubsetMap (𝟙 Y) hBN) R n) := by
   let f := TopPair.ofSubsetMap (𝟙 Y) hBN
   have hfst (k : ℕ) : IsIso (SSet.homologyMap (TopCat.toSSet.map (TopPair.Hom.fst f)) R k) := by
@@ -743,7 +745,7 @@ private lemma isIso_singularHomologyMap_wedgeQuot_nbhd
     TopPair.isIso_singularHomologyMap_excisionMap_compl R Vw Bw
       ((isClosed_singleton_base x hclosed).closure_eq.trans_subset
         ((Set.singleton_subset_iff.2 (base_mem_range_subtypeVal hxU)).trans_eq
-          (isOpenEmbedding_subtypeVal hxU hUo).isOpen_range.interior_eq.symm)) n
+          ((isOpenEmbedding_subtypeVal_iff hxU).2 hUo).isOpen_range.interior_eq.symm)) n
   let q_exc := TopPair.interPairMap (wedgeQuotMap x) hqAc hqU
   have : IsIso q_exc := isIso_interPairMap_sigmaQuot x hclosed hxU hqAc hqU
   have hq_exc_H : IsIso (TopPair.singularHomologyMap q_exc R n) :=
@@ -786,7 +788,7 @@ private lemma isIso_singularHomologyMap_wedgeQuot_base
   have hW_contr : ContractibleSpace (WedgeSum fun j ↦ (⟨x j, hxU j⟩ : U j)) :=
     contractibleSpace hU
   have hV_contr : ContractibleSpace ↥Vw :=
-    (isOpenEmbedding_subtypeVal hxU hUo).isEmbedding.toHomeomorph.symm.contractibleSpace
+    (isEmbedding_subtypeVal hxU).toHomeomorph.symm.contractibleSpace
   have hinc_W : IsIso (TopPair.singularHomologyMap (TopPair.ofSubsetMap (𝟙 W) hBV) R n) := by
     have hα : IsIso ((reducedSingularHomologyι R n).app W ≫
         (TopPair.ofSubset Bw).singularHomologyπ R n) :=

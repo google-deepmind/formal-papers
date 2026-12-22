@@ -34,6 +34,12 @@ The proof combines:
 
 - `PontryaginDual.le_sidonConstant_torusAnalyticL1Sphere`: explicit hypercontractive lower bound
   `500 ^ (-(m : ℤ)) * (((n : ℝ) + m) / m) ^ ((m - 1 : ℝ) / 2)` for `m ≥ 1`, `n ≥ 1`.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -58,7 +64,7 @@ private lemma continuous_coe_zpow_circle_low (k : ℤ) :
   have h : (fun z : Circle ↦ (z : ℂ) ^ k) =
       (fun z : Circle ↦ (z : ℂ)) ∘ fun z : Circle ↦ z ^ k :=
     funext fun z ↦ (Circle.coe_zpow z k).symm
-  rw [h]; exact continuous_subtype_val.comp (continuous_zpow k)
+  rw [h]; exact continuous_subtypeVal.comp (continuous_zpow k)
 
 private lemma sum_toNat_eq_of_mem_sphere_low {m n : ℕ} {α : Fin n → ℤ}
     (hα : α ∈ torusAnalyticL1Sphere m n) : ∑ j : Fin n, (α j).toNat = m := by
@@ -166,7 +172,7 @@ private lemma one_add_inv_pow_le_three {m : ℕ} (hm : 1 ≤ m) :
     rw [add_comm]; exact Real.add_one_le_exp _
   calc (1 + 1 / (m : ℝ)) ^ m
       ≤ (Real.exp (1 / (m : ℝ))) ^ m := pow_le_pow_left₀ (by positivity) hadd m
-    _ = Real.exp ((m : ℝ) * (1 / (m : ℝ))) := by rw [← Real.exp_nat_mul]
+    _ = Real.exp ((m : ℝ) * (1 / (m : ℝ))) := by rw [← Real.exp_natCast_mul]
     _ = Real.exp 1 := by congr 1; exact mul_one_div_cancel hm_pos.ne'
     _ ≤ 3 := lt_trans Real.exp_one_lt_d9 (by norm_num) |>.le
 
@@ -182,7 +188,7 @@ private lemma norm_evalTorusPoly_le_two_mul_grid {m n : ℕ} (hm : 1 ≤ m) (c :
     { toFun := fun z ↦ P (fun j ↦ (z j : ℂ))
       continuous_toFun := continuous_finsetSum S fun α _ ↦ continuous_const.mul
         (continuous_finsetProd Finset.univ fun j _ ↦
-          (continuous_subtype_val.comp (continuous_apply j)).pow _) }
+          (continuous_subtypeVal.comp (continuous_apply j)).pow _) }
   obtain ⟨z₀, _, hz₀_max⟩ := isCompact_univ.exists_isMaxOn
     (⟨fun _ ↦ 1, Set.mem_univ _⟩ : (Set.univ : Set (Fin n → Circle)).Nonempty)
     f.continuous.norm.continuousOn
@@ -315,7 +321,7 @@ private lemma norm_evalTorusPoly_le_two_mul_grid {m n : ℕ} (hm : 1 ≤ m) (c :
         (TauCeti.haarProb Circle) :=
       integrable_of_cont_circle_low
         (((continuous_coe_zpow_circle_low (-(k : ℤ))).mul
-          ((Qpoly.continuous.comp (continuous_const.mul continuous_subtype_val)))).norm)
+          ((Qpoly.continuous.comp (continuous_const.mul continuous_subtypeVal)))).norm)
     calc ‖Qpoly.coeff k‖ * (8 : ℝ) ^ k
         = ‖∫ t : Circle, (t : ℂ) ^ (-(k : ℤ)) * Qpoly.eval (8 * (t : ℂ))
             ∂TauCeti.haarProb Circle‖ := by rw [hnorm_lhs, hcoeff_int]
@@ -465,7 +471,7 @@ theorem le_sidonConstant_torusAnalyticL1Sphere {m n : ℕ} (hm : 1 ≤ m) (hn : 
   let signVal : Bool → ℝ := fun b ↦ if b then 1 else -1
   let h : Fin R → Fin K → Bool → ℝ := fun r k b ↦
     let q := gridIdx r
-    let monom : ℂ := ∏ j : Fin n, (gridPt (64 * m) (q.1 j) : ℂ) ^ ((αEnum k).1 j)
+    let monom : ℂ := ∏ j : Fin n, (gridPt (64 * m) (q.1 j) : ℂ) ^ ((αEnum k).val j)
     signVal b * (if q.2 = 0 then monom.re else monom.im)
   have hzero : ∀ r k, ∑ b : Bool, h r k b = 0 := fun r k ↦ by
     rw [Fintype.sum_bool]
@@ -474,7 +480,7 @@ theorem le_sidonConstant_torusAnalyticL1Sphere {m n : ℕ} (hm : 1 ≤ m) (hn : 
   have hbound : ∀ r k b, |h r k b| ≤ 1 := fun r k b ↦ by
     dsimp [h]
     set q := gridIdx r
-    set monom : ℂ := ∏ j : Fin n, (gridPt (64 * m) (q.1 j) : ℂ) ^ ((αEnum k).1 j)
+    set monom : ℂ := ∏ j : Fin n, (gridPt (64 * m) (q.1 j) : ℂ) ^ ((αEnum k).val j)
     have hmon_norm : ‖monom‖ = 1 := by
       dsimp [monom]
       rw [norm_prod]
@@ -495,17 +501,17 @@ theorem le_sidonConstant_torusAnalyticL1Sphere {m n : ℕ} (hm : 1 ≤ m) (hn : 
   have hc_norm : ∀ α ∈ S, ‖c α‖ = 1 := fun α hα ↦ by
     dsimp [c]; rw [dite_eq_left_of_eq_true (eq_true hα), Complex.norm_real]
     cases ω (αEnum.symm ⟨α, hα⟩) <;> simp [signVal]
-  have hc_val : ∀ k : Fin K, c (αEnum k).1 = ((signVal (ω k) : ℝ) : ℂ) := fun k ↦ by
+  have hc_val : ∀ k : Fin K, c (αEnum k).val = ((signVal (ω k) : ℝ) : ℂ) := fun k ↦ by
     dsimp [c]
     split_ifs with hmem
     · simp only [αEnum.symm_apply_apply]
-    · exact absurd (αEnum k).2 hmem
+    · exact absurd (αEnum k).property hmem
   have hgrid : ∀ Q : Fin n → Fin (64 * m),
       ‖evalTorusPoly S c (fun j ↦ (gridPt (64 * m) (Q j) : ℂ))‖ ≤ 2 * B := fun Q ↦ by
     let z : Fin n → Circle := fun j ↦ gridPt (64 * m) (Q j)
     have heval : evalTorusPoly S c (fun j ↦ (z j : ℂ)) =
         ∑ k : Fin K, ((signVal (ω k) : ℝ) : ℂ) *
-          ∏ j : Fin n, (z j : ℂ) ^ ((αEnum k).1 j) := by
+          ∏ j : Fin n, (z j : ℂ) ^ ((αEnum k).val j) := by
       rw [evalTorusPoly_circle S (fun α hα ↦ (mem_torusAnalyticL1Sphere.mp hα).1) c z]
       rw [← Finset.sum_coe_sort S (fun α ↦ c α * ∏ j : Fin n, (z j : ℂ) ^ (α j))]
       rw [← Equiv.sum_comp αEnum]
@@ -548,10 +554,10 @@ theorem le_sidonConstant_torusAnalyticL1Sphere {m n : ℕ} (hm : 1 ≤ m) (hn : 
     refine (ContinuousMap.norm_le _ (by positivity)).2 fun z ↦ ?_
     have hpz : pFun z = evalTorusPoly S c (fun j ↦ (z j : ℂ)) := by
       dsimp [pFun]
-      rw [ContinuousMap.coe_sum, Finset.sum_apply,
+      rw [FunLike.coe_sum, Finset.sum_apply,
         evalTorusPoly_circle S (fun α hα ↦ (mem_torusAnalyticL1Sphere.mp hα).1) c z]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
-      simp only [ContinuousMap.smul_apply, toContinuousMap_apply, χOf, piChar_apply,
+      simp only [smul_apply, toContinuousMap_apply, χOf, piChar_apply,
         zpowHom_apply, smul_eq_mul]
       congr 1
       change Circle.coeHom (∏ j : Fin n, z j ^ α j) = _

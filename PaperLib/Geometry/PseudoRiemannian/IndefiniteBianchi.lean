@@ -4,6 +4,7 @@ public import PaperLib.Geometry.PseudoRiemannian.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
 
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondBianchi
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
@@ -56,6 +57,11 @@ Domain-agnostic pseudo-Riemannian infrastructure extending
 - `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsMetricCompatible.`
   `derivRicciTensor_eq_zero_of_isRicciProportional`
 - `TauCeti.Manifold.minkowskiMetric3_divBilin_ricciTensor_witness`
+
+## References
+
+* Uday Chand De, Krishnendu De, *Pseudo generalized Ricci-recurrent spacetimes with certain
+  applications to modified gravity*, arXiv:2406.16113 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +222,6 @@ private lemma contMDiffAt_dualFrameAt
       TauCeti.Manifold.continuousLinearMapAt_localFrame b hy,
       LinearMap.coe_toContinuousLinearMap', Basis.coord_apply, Basis.repr_self,
       Finsupp.single_apply, c]
-    simp [eq_comm]
   have hsharp := g.contMDiffOn_sharp (Φ := A) (le_rfl : (∞ : ℕ∞ω) ≤ ∞) hA
   have hAt := hsharp.contMDiffAt (e.open_baseSet.mem_nhds hx)
   refine hAt.congr_of_eventuallyEq ?_
@@ -249,7 +254,6 @@ private lemma apply_dualFrameAt_localFrame
     if i = j then 1 else 0
   rw [TauCeti.Manifold.continuousLinearMapAt_localFrame b hy, Basis.coord_apply, Basis.repr_self,
     Finsupp.single_apply]
-  simp [eq_comm]
 
 /-- **Differentiability of scalar curvature**: for any smooth nondegenerate metric `g` and any
 smooth connection `cov`, `g.scalarCurvature cov` is `MDifferentiableAt` everywhere (no
@@ -330,15 +334,10 @@ theorem IsMetricCompatible.mvfderiv_metricTrace_eq_sum_dualBasis
       simpa only [eq_comm] using apply_dualFrameAt_localFrame g x b₀ hy j i
     simpa only [← e.localFrame_apply_of_mem_baseSet b₀ hy,
       ContinuousLinearMap.toBilinForm_apply] using hsum
-  have hsum_eq : (fun y ↦ ∑ i, B y (F i y) (D i y)) = ∑ i, fun y ↦ B y (F i y) (D i y) := by
-    ext y; simp
-  have hH : HasMFDerivAt I 𝓘(ℝ) (∑ i, fun y ↦ B y (F i y) (D i y)) x
-      (∑ i, mvfderiv I (fun y ↦ B y (F i y) (D i y)) x) :=
-    HasMFDerivAt.sum fun i _ ↦ (hB x (hF i) (hD i)).hasMFDerivAt
   have hderiv :
       mvfderiv I (fun y ↦ (g y).toBilinForm.metricTrace (g.nondegenerate y) (B y).toBilinForm)
         x v = ∑ i, mvfderiv I (fun y ↦ B y (F i y) (D i y)) x v := by
-    rw [hev.mvfderiv_eq, hsum_eq, mvfderiv_apply_eq_mfderiv_apply, hH.mfderiv]
+    rw [hev.mvfderiv_eq, TauCeti.mvfderiv_fun_sum fun i _ ↦ hB x (hF i) (hD i)]
     exact _root_.sum_apply ..
   have hBterm (i) : mvfderiv I (fun y ↦ B y (F i y) (D i y)) x v =
       cov.derivBilinearTensor B x (F i x) (D i x) v +
@@ -471,12 +470,12 @@ theorem derivBilinearTensor_smul_metric
     fun σ τ hσ hτ ↦ by
       have heq : (fun z ↦ (f z • g z) (σ z) (τ z)) = fun z ↦ f z * g z (σ z) (τ z) := by
         funext z; simp
-      rw [heq]; exact hf.mul (g.mdifferentiableAt_apply hσ hτ)
+      rw [heq]; exact hf.mul (g.mdifferentiableAt_apply (by simp) hσ hτ)
   rw [cov.derivBilinearTensor_apply_eq_extend hB]
   have hpair : (fun y ↦ (f y • g y) (extend E u y) (extend E w y)) =
       fun y ↦ f y * g y (extend E u y) (extend E w y) := funext fun y ↦ by simp
-  rw [hpair, mvfderiv_fun_mul hf (g.mdifferentiableAt_apply (mdifferentiableAt_extend I E u)
-      (mdifferentiableAt_extend I E w))]
+  rw [hpair, mvfderiv_fun_mul hf (g.mdifferentiableAt_apply (by simp)
+      (mdifferentiableAt_extend I E u) (mdifferentiableAt_extend I E w))]
   simp only [add_apply, smul_apply, smul_eq_mul, extend_apply_self]
   rw [hcov.mvfderiv_eq (mdifferentiableAt_extend I E u) (mdifferentiableAt_extend I E w) v,
     extend_apply_self, extend_apply_self]
@@ -748,10 +747,9 @@ theorem IsMetricCompatible.schur_lemma
     rw [hf_eq]
     exact (mdifferentiableAt_const (c := (Module.finrank ℝ E : ℝ)⁻¹)).mul
       (g.mdifferentiableAt_scalarCurvature cov z)
-  have hmf_zero : ∀ z : M, mfderiv I 𝓘(ℝ) f z = 0 := fun z ↦ by
-    ext v
-    rw [← mvfderiv_apply_eq_mfderiv_apply]
-    exact hcov.mvfderiv_einsteinFactor_eq_zero ht hdim hf z v
+  have hmf_zero : ∀ z : M, mfderiv I 𝓘(ℝ) f z = 0 := fun z ↦
+    TauCeti.mvfderiv_eq_zero_iff.1 <| ContinuousLinearMap.ext fun v ↦
+      hcov.mvfderiv_einsteinFactor_eq_zero ht hdim hf z v
   exact hf_diff.apply_eq_of_mfderiv_eq_zero hmf_zero x y
 
 /-- A connected pseudo-Riemannian manifold of dimension `≥ 3` with `Ric = f g` is Einstein

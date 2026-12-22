@@ -3,9 +3,11 @@ module
 public import PaperLib.LinearAlgebra.RootSystem.Prod
 public import PaperLib.LinearAlgebra.RootSystem.Subsystem
 public import PaperLib.LinearAlgebra.RootSystem.WeightLattice
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
-public import TauCeti.LinearAlgebra.RootSystem.Opposition
+public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
+public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 
 /-!
 # Parabolic Weyl Groups, Kostant Minimal Representatives, and Associate Levi Subsystems
@@ -123,7 +125,7 @@ lemma leviPosRoots_union_unipotentRadicalRoots (J : Set b.support) :
 
 lemma mem_leviPosRoots_of_mem {J : Set b.support} {i : b.support} (hi : i ∈ J) :
     (i : ι) ∈ b.leviPosRoots J :=
-  (b.mem_leviPosRoots).mpr ⟨b.isPos_of_mem_support i.2, P.self_mem_leviSet ⟨i, hi, rfl⟩⟩
+  (b.mem_leviPosRoots).mpr ⟨b.isPos_of_mem_support i.property, P.self_mem_leviSet ⟨i, hi, rfl⟩⟩
 
 private lemma coeff_eq_zero_of_mem_leviSet {J : Set b.support} {f : ι → ℕ} {x : M}
     (hx : x = ∑ s ∈ b.support, f s • P.root s)
@@ -138,12 +140,12 @@ private lemma coeff_eq_zero_of_mem_leviSet {J : Set b.support} {f : ι → ℕ} 
   rw [himg, Finsupp.mem_span_image_iff_linearCombination] at hR
   obtain ⟨l, hl_supp, hl_eq⟩ := hR
   have hsum : Finsupp.linearCombination R (fun t : b.support ↦ P.root t)
-      ((Finsupp.linearEquivFunOnFinite R R b.support).symm fun t ↦ (f t.1 : R)) = x := by
+      ((Finsupp.linearEquivFunOnFinite R R b.support).symm fun t ↦ (f t.val : R)) = x := by
     rw [Finsupp.linearCombination_eq_fintype_linearCombination_apply,
       Fintype.linearCombination_apply]
-    have h1 : ∑ t : b.support, (f t.1 : R) • P.root t.1 = ∑ t ∈ b.support, f t • P.root t := by
+    have h1 : ∑ t : b.support, (f t.val : R) • P.root t.val = ∑ t ∈ b.support, f t • P.root t := by
       rw [← Finset.sum_coe_sort b.support (fun t ↦ f t • P.root t)]
-      exact Finset.sum_congr rfl fun t _ ↦ Nat.cast_smul_eq_nsmul R (f t.1) (P.root t.1)
+      exact Finset.sum_congr rfl fun t _ ↦ Nat.cast_smul_eq_nsmul R (f t.val) (P.root t.val)
     simpa [Finsupp.linearEquivFunOnFinite] using h1.trans hx.symm
   have hval := congrArg (fun g : b.support →₀ R ↦ g ⟨s, hs⟩)
     (b.linearIndepOn_root (hl_eq.trans hsum.symm))
@@ -159,13 +161,14 @@ private lemma notMem_leviSet_of_notMem {J : Set b.support} {i : b.support} (hi :
     rw [Finset.sum_eq_single (i : ι)]
     · simp
     · intro s _ hs; simp [hs]
-    · exact fun h ↦ (h i.2).elim
-  have h0 := b.coeff_eq_zero_of_mem_leviSet hroot (P.mem_leviSet_iff.mp hmem) i.2 hi
+    · exact fun h ↦ (h i.property).elim
+  have h0 := b.coeff_eq_zero_of_mem_leviSet hroot (P.mem_leviSet_iff.mp hmem) i.property hi
   simp at h0
 
 lemma mem_unipotentRadicalRoots_of_notMem {J : Set b.support} {i : b.support} (hi : i ∉ J) :
     (i : ι) ∈ b.unipotentRadicalRoots J :=
-  (b.mem_unipotentRadicalRoots).mpr ⟨b.isPos_of_mem_support i.2, b.notMem_leviSet_of_notMem hi⟩
+  (b.mem_unipotentRadicalRoots).mpr ⟨b.isPos_of_mem_support i.property, b.notMem_leviSet_of_notMem
+      hi⟩
 
 /-- For a reduced root pairing, the Levi positive roots of a singleton `{α}` are `{α}`. -/
 theorem leviPosRoots_singleton [P.IsReduced] (α : b.support) :
@@ -187,7 +190,7 @@ theorem leviPosRoots_singleton [P.IsReduced] (α : b.support) :
     have hht := congrArg b.height hidx
     have hneg : b.height (-(α : ι)) = -b.height (α : ι) := b.height_reflectionPerm_self (α : ι)
     have hp1 : 0 < b.height β := (b.isPos_iff).mp hβpos
-    have hp2 : 0 < b.height (α : ι) := (b.isPos_iff).mp (b.isPos_of_mem_support α.2)
+    have hp2 : 0 < b.height (α : ι) := (b.isPos_iff).mp (b.isPos_of_mem_support α.property)
     rw [hneg] at hht; omega
 
 /-- The cardinality `d_J = |Φ(P_J)|` of the unipotent radical roots. -/
@@ -250,14 +253,14 @@ theorem isLeftDescent_weylCoxeterSystem_iff {w : P.weylGroup} {i : b.support} :
     (TauCeti.weylCoxeterSystem P b).IsLeftDescent w i ↔ (i : ι) ∈ TauCeti.inversions P b w⁻¹ := by
   rw [CoxeterSystem.IsLeftDescent, TauCeti.weylCoxeterSystem_simple,
     TauCeti.length_weylCoxeterSystem_eq, TauCeti.length_weylCoxeterSystem_eq,
-    TauCeti.ncard_inversions_ofIdx_mul_lt_iff P b w (b.isPos_of_mem_support i.2)]
+    TauCeti.ncard_inversions_ofIdx_mul_lt_iff P b w (b.isPos_of_mem_support i.property)]
 
 /-- Right descents in `TauCeti.weylCoxeterSystem P b` correspond to simple inversions of `w`. -/
 theorem isRightDescent_weylCoxeterSystem_iff {w : P.weylGroup} {i : b.support} :
     (TauCeti.weylCoxeterSystem P b).IsRightDescent w i ↔ (i : ι) ∈ TauCeti.inversions P b w := by
   rw [CoxeterSystem.IsRightDescent, TauCeti.weylCoxeterSystem_simple,
     TauCeti.length_weylCoxeterSystem_eq, TauCeti.length_weylCoxeterSystem_eq,
-    TauCeti.ncard_inversions_mul_ofIdx_lt_iff P b w (b.isPos_of_mem_support i.2)]
+    TauCeti.ncard_inversions_mul_ofIdx_lt_iff P b w (b.isPos_of_mem_support i.property)]
 
 /-- `w` is a **Kostant minimal right-coset representative** for `J` (`w ∈ W^J`) when no simple
 reflection in `J` is a left descent of `w`. -/
@@ -277,7 +280,7 @@ theorem isMinimalRightCosetRep_iff_pos {J : Set b.support} {w : P.weylGroup} :
       ∀ i ∈ J, P.weylGroupToPerm w⁻¹ (i : ι) ∈ TauCeti.posRoots P b := by
   refine forall₂_congr fun i _ ↦ ?_
   rw [b.isLeftDescent_weylCoxeterSystem_iff, TauCeti.mem_inversions, TauCeti.mem_posRoots]
-  simp [b.isPos_of_mem_support i.2]
+  simp [b.isPos_of_mem_support i.property]
 
 theorem isMinimalRightCosetRep_iff_isMinimalCosetRep_inv {J : Set b.support} {w : P.weylGroup} :
     b.IsMinimalRightCosetRep J w ↔ (TauCeti.weylCoxeterSystem P b).IsMinimalCosetRep J w⁻¹ := by
@@ -331,7 +334,8 @@ private lemma reflectionPerm_mem_leviSet_iff {J : Set b.support} {i : b.support}
     P.reflectionPerm (i : ι) β ∈ P.leviSet (Subtype.val '' J) ↔
       β ∈ P.leviSet (Subtype.val '' J) := by
   have hrc := P.isReflectionClosed_iff.mp
-    (b.isReflectionClosed_leviSet (J := Subtype.val '' J) (by rintro _ ⟨j, _, rfl⟩; exact j.2))
+    (b.isReflectionClosed_leviSet (J :=
+        Subtype.val '' J) (by rintro _ ⟨j, _, rfl⟩; exact j.property))
   have hi_mem : (i : ι) ∈ P.leviSet (Subtype.val '' J) := P.self_mem_leviSet ⟨i, hi, rfl⟩
   exact ⟨fun h ↦ by simpa only [P.reflectionPerm_self] using hrc hi_mem h, fun h ↦ hrc hi_mem h⟩
 
@@ -364,7 +368,7 @@ theorem mapsTo_unipotentRadicalRoots_of_mem_parabolic {J : Set b.support} {u : P
       (ih (fun i hi ↦ hω i (List.mem_cons_of_mem a hi)) hβ)
     rw [CoxeterSystem.wordProd_cons, TauCeti.weylCoxeterSystem_simple, map_mul,
       Equiv.Perm.mul_apply, RootPairing.weylGroupToPerm_ofIdx_apply, b.mem_unipotentRadicalRoots]
-    exact ⟨hβ'.1.reflectionPerm a.2 fun heq ↦ hβ'.2 (heq ▸ P.self_mem_leviSet ⟨a, ha, rfl⟩),
+    exact ⟨hβ'.1.reflectionPerm a.property fun heq ↦ hβ'.2 (heq ▸ P.self_mem_leviSet ⟨a, ha, rfl⟩),
       fun hlevi ↦ hβ'.2 ((b.reflectionPerm_mem_leviSet_iff ha _).mp hlevi)⟩
 
 /-- The inversion set of any element of `W_J` is contained in `b.leviPosRoots J`. -/
@@ -427,14 +431,14 @@ theorem existsUnique_leviLongestElement (J : Set b.support) :
   have : Finite P.weylGroup := P.finite_weylGroup_of_base b
   have : Finite ((TauCeti.weylCoxeterSystem P b).parabolic J) := Subtype.finite
   obtain ⟨⟨w, hw⟩, hmax⟩ := Finite.exists_max
-    fun u : (TauCeti.weylCoxeterSystem P b).parabolic J ↦ (TauCeti.inversions P b u.1).ncard
+    fun u : (TauCeti.weylCoxeterSystem P b).parabolic J ↦ (TauCeti.inversions P b u.val).ncard
   have hneg : ∀ i ∈ J, ¬ b.IsPos (P.weylGroupToPerm w (i : ι)) := fun i hi hpos ↦ by
     have hnot : (i : ι) ∉ TauCeti.inversions P b w := fun h ↦
       ((TauCeti.mem_inversions P b w i).mp h).2 hpos
     have hmem : w * weylGroup.ofIdx P (i : ι) ∈ (TauCeti.weylCoxeterSystem P b).parabolic J := by
       rw [← TauCeti.weylCoxeterSystem_simple P b i]
       exact mul_mem hw ((TauCeti.weylCoxeterSystem P b).simple_mem_parabolic hi)
-    have hgrow := TauCeti.ncard_inversions_mul_ofIdx_of_notMem P w b i.2 hnot
+    have hgrow := TauCeti.ncard_inversions_mul_ofIdx_of_notMem P w b i.property hnot
     have hle := hmax ⟨w * weylGroup.ofIdx P (i : ι), hmem⟩; dsimp only at hle; omega
   have hinv : TauCeti.inversions P b w = b.leviPosRoots J :=
     Subset.antisymm (b.inversions_subset_leviPosRoots_of_mem_parabolic hw) fun β hβ ↦
@@ -547,7 +551,7 @@ theorem leviLongestElement_maps_simple_to_neg_simple (J : Set b.support) {i : b.
         rw [P.root_neg_index, smul_neg, neg_neg, P.weylGroup_apply_root, hwL_inv]
       rwa [hlhs, P.weylGroup_apply_root, P.weylGroup_apply_root, ← P.root_neg_index,
         ← P.root_neg_index] at h1
-    exact TauCeti.root_ne_add_of_mem_support i.2
+    exact TauCeti.root_ne_add_of_mem_support i.property
       ((Base.IsPos.neg_iff_not b _).mpr ha_neg) ((Base.IsPos.neg_iff_not b _).mpr hc_neg) hadd
   have hkJ : (⟨k, hk_supp⟩ : b.support) ∈ J :=
     by_contra fun hnot ↦ b.notMem_leviSet_of_notMem hnot ((b.mem_leviPosRoots).mp hk_levi).2
@@ -813,8 +817,10 @@ theorem longestKostantRep_mul_isMinimalRightCosetRep [P.IsRootSystem] {J : Set b
 noncomputable def associateKostantEquiv [P.IsRootSystem] (J : Set b.support) :
     {w // b.IsMinimalRightCosetRep J w} ≃
       {w // b.IsMinimalRightCosetRep (b.associateLevi J) w} where
-  toFun w := ⟨b.intertwiningWeyl J * w.1, b.intertwiningWeyl_mul_isMinimalRightCosetRep w.2⟩
-  invFun w := ⟨b.longestKostantRep J * w.1, b.longestKostantRep_mul_isMinimalRightCosetRep w.2⟩
+  toFun w := ⟨b.intertwiningWeyl J * w.val, b.intertwiningWeyl_mul_isMinimalRightCosetRep
+      w.property⟩
+  invFun w := ⟨b.longestKostantRep J * w.val, b.longestKostantRep_mul_isMinimalRightCosetRep
+      w.property⟩
   left_inv w := Subtype.ext <| by
     simp only [← mul_assoc, ← b.intertwiningWeyl_inv, inv_mul_cancel, one_mul]
   right_inv w := Subtype.ext <| by
@@ -822,12 +828,12 @@ noncomputable def associateKostantEquiv [P.IsRootSystem] (J : Set b.support) :
 
 @[simp] lemma associateKostantEquiv_apply [P.IsRootSystem] (J : Set b.support)
     (w : {w // b.IsMinimalRightCosetRep J w}) :
-    (b.associateKostantEquiv J w).1 = b.intertwiningWeyl J * w.1 := by
+    (b.associateKostantEquiv J w).val = b.intertwiningWeyl J * w.val := by
   rw [associateKostantEquiv]; rfl
 
 @[simp] lemma associateKostantEquiv_symm_apply [P.IsRootSystem] (J : Set b.support)
     (w : {w // b.IsMinimalRightCosetRep (b.associateLevi J) w}) :
-    ((b.associateKostantEquiv J).symm w).1 = b.longestKostantRep J * w.1 := by
+    ((b.associateKostantEquiv J).symm w).val = b.longestKostantRep J * w.val := by
   rw [associateKostantEquiv]; rfl
 
 /-- **Length complementation under `w ↦ w_J * w`**: `ℓ(w) + ℓ(w_J * w) = d_J` for `w ∈ W^J`. -/
@@ -859,11 +865,11 @@ private lemma inversions_simple_mul_of_not_isLeftDescent {v : P.weylGroup} {i : 
   set β₀ := P.weylGroupToPerm v⁻¹ (i : ι)
   have hβ₀_pos : b.IsPos β₀ := by_contra fun hneg ↦
     ((b.isLeftDescent_weylCoxeterSystem_iff).not.mp hdesc)
-      ((TauCeti.mem_inversions P b v⁻¹ i).mpr ⟨b.isPos_of_mem_support i.2, hneg⟩)
+      ((TauCeti.mem_inversions P b v⁻¹ i).mpr ⟨b.isPos_of_mem_support i.property, hneg⟩)
   have hvβ₀ : P.weylGroupToPerm v β₀ = (i : ι) := by
     rw [← Equiv.Perm.mul_apply, ← map_mul, mul_inv_cancel, map_one]; rfl
   refine ⟨?_, fun h ↦ ((TauCeti.mem_inversions P b v β₀).mp h).2
-    (hvβ₀.symm ▸ b.isPos_of_mem_support i.2)⟩
+    (hvβ₀.symm ▸ b.isPos_of_mem_support i.property)⟩
   ext β
   rw [Set.mem_insert_iff, TauCeti.mem_inversions, TauCeti.mem_inversions,
     TauCeti.weylCoxeterSystem_simple, map_mul, Equiv.Perm.mul_apply,
@@ -871,7 +877,8 @@ private lemma inversions_simple_mul_of_not_isLeftDescent {v : P.weylGroup} {i : 
   by_cases hβ : β = β₀
   · subst hβ; rw [hvβ₀]
     exact iff_of_true ⟨hβ₀_pos, by
-      rw [← P.indexNeg_neg, Base.IsPos.neg_iff_not, not_not]; exact b.isPos_of_mem_support i.2⟩
+      rw [← P.indexNeg_neg, Base.IsPos.neg_iff_not, not_not]; exact b.isPos_of_mem_support
+          i.property⟩
       (Or.inl rfl)
   · simp only [hβ, false_or]
     refine and_congr_right fun hβpos ↦ not_congr ?_
@@ -886,9 +893,9 @@ private lemma inversions_simple_mul_of_not_isLeftDescent {v : P.weylGroup} {i : 
       exact (by rw [Base.IsPos.neg_iff_not, not_not]; exact hβpos : ¬ b.IsPos (-β))
         (hneg_eq.symm ▸ hβ₀_pos)
     by_cases hvpos : b.IsPos (P.weylGroupToPerm v β)
-    · exact iff_of_true (hvpos.reflectionPerm i.2 hvne) hvpos
+    · exact iff_of_true (hvpos.reflectionPerm i.property hvne) hvpos
     · refine iff_of_false ?_ hvpos
-      have hrefl_pos := ((Base.IsPos.neg_iff_not b _).mpr hvpos).reflectionPerm i.2
+      have hrefl_pos := ((Base.IsPos.neg_iff_not b _).mpr hvpos).reflectionPerm i.property
         fun h ↦ hvne_neg (neg_eq_iff_eq_neg.mp h)
       rwa [← RootPairing.weylGroupToPerm_ofIdx_apply, P.weylGroupToPerm_neg,
         RootPairing.weylGroupToPerm_ofIdx_apply, Base.IsPos.neg_iff_not] at hrefl_pos
@@ -911,27 +918,27 @@ lemma wordSuffixProd_def (ω : List b.support) (a : ℕ) :
 
 /-- Left-to-right inversion root attached to position `k : Fin ω.length` of a word `ω`. -/
 noncomputable def reducedWordRoot (ω : List b.support) (k : Fin ω.length) : ι :=
-  P.weylGroupToPerm ((TauCeti.weylCoxeterSystem P b).wordProd (ω.drop (k.1 + 1)))⁻¹ (ω[k] : ι)
+  P.weylGroupToPerm ((TauCeti.weylCoxeterSystem P b).wordProd (ω.drop (k.val + 1)))⁻¹ (ω[k] : ι)
 
 lemma reducedWordRoot_def (ω : List b.support) (k : Fin ω.length) :
     b.reducedWordRoot ω k =
-      P.weylGroupToPerm ((TauCeti.weylCoxeterSystem P b).wordProd (ω.drop (k.1 + 1)))⁻¹
+      P.weylGroupToPerm ((TauCeti.weylCoxeterSystem P b).wordProd (ω.drop (k.val + 1)))⁻¹
         (ω[k] : ι) := by rw [reducedWordRoot]
 
 /-- Right-to-left inversion root `w_{(a)}⁻¹(α_{i_{a+1}})` for `a : Fin ω.length`, matching
 `w = s_{i_d} ⋯ s_{i_1}` and `w_{(a)} = s_{i_a} ⋯ s_{i_1}`. -/
 noncomputable def reducedWordRootRev (ω : List b.support) (a : Fin ω.length) : ι :=
-  P.weylGroupToPerm (b.wordSuffixProd ω a.1)⁻¹ (ω[ω.length - 1 - a.1]'(by omega) : ι)
+  P.weylGroupToPerm (b.wordSuffixProd ω a.val)⁻¹ (ω[ω.length - 1 - a.val]'(by omega) : ι)
 
 lemma reducedWordRootRev_def (ω : List b.support) (a : Fin ω.length) :
     b.reducedWordRootRev ω a =
-      P.weylGroupToPerm (b.wordSuffixProd ω a.1)⁻¹ (ω[ω.length - 1 - a.1]'(by omega) : ι) := by
+      P.weylGroupToPerm (b.wordSuffixProd ω a.val)⁻¹ (ω[ω.length - 1 - a.val]'(by omega) : ι) := by
   rw [reducedWordRootRev]
 
 lemma reducedWordRootRev_eq_reducedWordRoot_rev (ω : List b.support) (a : Fin ω.length) :
     b.reducedWordRootRev ω a = b.reducedWordRoot ω a.rev := by
   rw [reducedWordRootRev_def, reducedWordRoot_def, wordSuffixProd_def]
-  have h1 : a.rev.1 + 1 = ω.length - a.1 := by simp [Fin.val_rev]; omega
+  have h1 : a.rev.val + 1 = ω.length - a.val := by simp [Fin.val_rev]; omega
   rw [h1]; congr 3; rw [Fin.val_rev]; omega
 
 private lemma reducedWordRoot_injective_and_range (ω : List b.support)
@@ -1199,7 +1206,8 @@ private lemma coroot'_twoLeviWeylVector_nonpos_of_notMem {J : Set b.support} {α
   · subst hsα; rw [b.coeff_eq_zero_of_mem_leviSet hf (P.mem_leviSet_iff.mp hβL.2) hs hα, zero_smul]
   · have hleR : P.pairing s (α : ι) ≤ 0 := by
       rw [← P.algebraMap_pairingIn ℤ s (α : ι)]
-      simpa only [eq_intCast] using Int.cast_nonpos.mpr (b.pairingIn_le_zero_of_ne hsα hs α.2)
+      simpa only [eq_intCast] using Int.cast_nonpos.mpr
+          (b.pairingIn_le_zero_of_ne hsα hs α.property)
     exact nsmul_nonpos hleR _
 
 variable [P.IsReduced]
@@ -1208,7 +1216,7 @@ variable [P.IsReduced]
 theorem one_le_coroot'_parabolicWeylVector_of_notMem {J : Set b.support} {α : b.support}
     (hα : α ∉ J) : 1 ≤ P.coroot' (α : ι) (b.parabolicWeylVector J) := by
   rw [parabolicWeylVector_def, map_smul, b.twoParabolicWeylVector_eq_sub, map_sub,
-    TauCeti.coroot'_twoWeylVector P b α.2, smul_eq_mul]
+    TauCeti.coroot'_twoWeylVector P b α.property, smul_eq_mul]
   have hle := b.coroot'_twoLeviWeylVector_nonpos_of_notMem hα
   calc (1 : R) = (2 : R)⁻¹ * 2 := (inv_mul_cancel₀ two_ne_zero).symm
     _ ≤ (2 : R)⁻¹ * (2 - P.coroot' (α : ι) (b.twoLeviWeylVector J)) :=
@@ -1244,7 +1252,7 @@ theorem exists_pos_nat_coroot'_maximalGradingVec {αP : b.support} {β : ι}
       change (c s : R) * P.coroot' s (b.maximalGradingVec αP) = 0
       rw [b.coroot'_maximalGradingVec_eq_zero (i := ⟨s, hs⟩) fun h ↦ hsne (congrArg Subtype.val h),
         mul_zero]
-    · exact fun hnot ↦ (hnot αP.2).elim
+    · exact fun hnot ↦ (hnot αP.property).elim
   refine ⟨c (αP : ι), ?_, hval⟩
   by_contra hc0; have hzero : c (αP : ι) = 0 := by omega
   have hcor_mem : P.coroot β ∈ span ℤ (P.coroot '' (Subtype.val '' {i : b.support | i ≠ αP})) := by
@@ -1256,7 +1264,7 @@ theorem exists_pos_nat_coroot'_maximalGradingVec {αP : b.support} {β : ι}
         (show s ∈ Subtype.val '' {i : b.support | i ≠ αP} from
           ⟨⟨s, hs⟩, fun h ↦ hsα (congrArg Subtype.val h), rfl⟩))) _
   exact hβ'.2 ((b.coroot_mem_span_int_iff_mem_leviSet
-    (by rintro _ ⟨i, -, rfl⟩; exact i.2)).mp hcor_mem)
+    (by rintro _ ⟨i, -, rfl⟩; exact i.property)).mp hcor_mem)
 
 @[simp] theorem unipotentRadicalLevel_zero (αP : b.support) :
     b.unipotentRadicalLevel αP 0 = ∅ := by
@@ -1365,72 +1373,74 @@ theorem a2_maximalParabolic_witness :
   let α₀ : b.support := e ⟨0, by decide⟩
   let α₁ : b.support := e ⟨1, by decide⟩
   let J : Set b.support := {α₀}
-  have hlevi_eq : b.leviPosRoots J = {α₀.1} := b.leviPosRoots_singleton α₀
+  have hlevi_eq : b.leviPosRoots J = {α₀.val} := b.leviPosRoots_singleton α₀
   have hpos_card : (TauCeti.posRoots P b).ncard = 3 := by
     rw [TauCeti.ncard_posRoots_eq_natCard_div_two, Nat.card_eq_fintype_card, Fintype.card_fin]
     decide
   have hdJ : b.unipotentRadicalCard J = 2 := by
     have hsum := b.ncard_leviPosRoots_add_unipotentRadicalCard J
     rw [hlevi_eq, Set.ncard_singleton, hpos_card] at hsum; omega
-  have hpair : ∀ k₁ k₂ : Fin (DynkinType.A 2).rank, k₁ ≠ k₂ → P.pairing (e k₁).1 (e k₂).1 = -1 := by
+  have hpair : ∀ k₁ k₂ : Fin (DynkinType.A 2).rank, k₁ ≠ k₂ →
+      P.pairing (e k₁).val (e k₂).val = -1 := by
     intro k₁ k₂ hne
     have hM := DynkinType.cartanMatrix_rationalBase (DynkinType.A 2) ht k₁ k₂
     have hA : (DynkinType.A 2).cartanMatrix k₁ k₂ = -1 := by
       rw [DynkinType.cartanMatrix_A 2]
       fin_cases k₁ <;> fin_cases k₂ <;> first | contradiction | decide
-    have hp : P.pairingIn ℤ (e k₁).1 (e k₂).1 = -1 := hM.trans hA
-    rw [← P.algebraMap_pairingIn ℤ (e k₁).1 (e k₂).1, hp]; norm_num
-  have hpair01 : P.pairing α₀.1 α₁.1 = -1 := hpair ⟨0, by decide⟩ ⟨1, by decide⟩ (by decide)
-  have hpair10 : P.pairing α₁.1 α₀.1 = -1 := hpair ⟨1, by decide⟩ ⟨0, by decide⟩ (by decide)
-  have hrho : P.coroot' α₁.1 (b.parabolicWeylVector J) = 3 / 2 := by
-    have hfin : b.leviPosRootsFinset J = {α₀.1} := by
+    have hp : P.pairingIn ℤ (e k₁).val (e k₂).val = -1 := hM.trans hA
+    rw [← P.algebraMap_pairingIn ℤ (e k₁).val (e k₂).val, hp]; norm_num
+  have hpair01 : P.pairing α₀.val α₁.val = -1 := hpair ⟨0, by decide⟩ ⟨1, by decide⟩ (by decide)
+  have hpair10 : P.pairing α₁.val α₀.val = -1 := hpair ⟨1, by decide⟩ ⟨0, by decide⟩ (by decide)
+  have hrho : P.coroot' α₁.val (b.parabolicWeylVector J) = 3 / 2 := by
+    have hfin : b.leviPosRootsFinset J = {α₀.val} := by
       rw [← Finset.coe_inj, b.coe_leviPosRootsFinset, hlevi_eq, Finset.coe_singleton]
     rw [parabolicWeylVector_def, map_smul, b.twoParabolicWeylVector_eq_sub, map_sub,
-      TauCeti.coroot'_twoWeylVector P b α₁.2, twoLeviWeylVector_def, hfin, Finset.sum_singleton,
+      TauCeti.coroot'_twoWeylVector P b α₁.property, twoLeviWeylVector_def, hfin,
+          Finset.sum_singleton,
       P.root_coroot'_eq_pairing, hpair01, smul_eq_mul]; norm_num
-  have hneg_not_pos : ∀ k : b.support, ¬ b.IsPos (P.reflectionPerm k.1 k.1) := fun k hpos ↦ by
-    have h1 : 0 < b.height (P.reflectionPerm k.1 k.1) := (b.isPos_iff).mp hpos
-    have h2 : 0 < b.height k.1 := (b.isPos_iff).mp (b.isPos_of_mem_support k.2)
-    have hneg := b.height_reflectionPerm_self k.1
-    change b.height (P.reflectionPerm k.1 k.1) = -b.height k.1 at hneg
+  have hneg_not_pos : ∀ k : b.support, ¬ b.IsPos (P.reflectionPerm k.val k.val) := fun k hpos ↦ by
+    have h1 : 0 < b.height (P.reflectionPerm k.val k.val) := (b.isPos_iff).mp hpos
+    have h2 : 0 < b.height k.val := (b.isPos_iff).mp (b.isPos_of_mem_support k.property)
+    have hneg := b.height_reflectionPerm_self k.val
+    change b.height (P.reflectionPerm k.val k.val) = -b.height k.val at hneg
     rw [hneg] at h1; omega
   have hassoc : b.associateLevi J = {α₁} := by
-    set w := weylGroup.ofIdx P α₀.1 * weylGroup.ofIdx P α₁.1 * weylGroup.ofIdx P α₀.1
-    have hw_α0 : w • P.root α₀.1 = -P.root α₁.1 := by
+    set w := weylGroup.ofIdx P α₀.val * weylGroup.ofIdx P α₁.val * weylGroup.ofIdx P α₀.val
+    have hw_α0 : w • P.root α₀.val = -P.root α₁.val := by
       simp only [w, mul_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul,
         P.reflection_apply_self, map_neg, P.reflection_apply_root, map_sub, map_smul,
         hpair01, hpair10]
       module
-    have hw_α1 : w • P.root α₁.1 = -P.root α₀.1 := by
+    have hw_α1 : w • P.root α₁.val = -P.root α₀.val := by
       simp only [w, mul_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul,
         P.reflection_apply_root, map_sub, map_smul, hpair01, hpair10, P.pairing_same]
       module
-    have hsupp_eq : (b.support : Set _) = {α₀.1, α₁.1} := by
+    have hsupp_eq : (b.support : Set _) = {α₀.val, α₁.val} := by
       ext x; constructor
       · intro hx; obtain ⟨k, hk⟩ := e.surjective ⟨x, hx⟩
         fin_cases k
         · exact Or.inl (congrArg Subtype.val hk).symm
         · exact Or.inr (congrArg Subtype.val hk).symm
-      · rintro (rfl | rfl) <;> [exact α₀.2; exact α₁.2]
+      · rintro (rfl | rfl) <;> [exact α₀.property; exact α₁.property]
     have hw_eq : w = TauCeti.longestElement P b :=
       TauCeti.eq_longestElement_of_inversions_eq_posRoots
         (TauCeti.inversions_eq_posRoots_of_support_subset fun i hi ↦ by
           rw [hsupp_eq] at hi
           rcases hi with rfl | rfl
-          · refine (TauCeti.mem_inversions P b w _).mpr ⟨b.isPos_of_mem_support α₀.2, ?_⟩
-            have heq : P.weylGroupToPerm w α₀.1 = P.reflectionPerm α₁.1 α₁.1 :=
+          · refine (TauCeti.mem_inversions P b w _).mpr ⟨b.isPos_of_mem_support α₀.property, ?_⟩
+            have heq : P.weylGroupToPerm w α₀.val = P.reflectionPerm α₁.val α₁.val :=
               P.root.injective <| by
                 rw [← P.weylGroup_apply_root, hw_α0, P.root_reflectionPerm, P.reflection_apply_self]
             exact heq ▸ hneg_not_pos α₁
-          · refine (TauCeti.mem_inversions P b w _).mpr ⟨b.isPos_of_mem_support α₁.2, ?_⟩
-            have heq : P.weylGroupToPerm w α₁.1 = P.reflectionPerm α₀.1 α₀.1 :=
+          · refine (TauCeti.mem_inversions P b w _).mpr ⟨b.isPos_of_mem_support α₁.property, ?_⟩
+            have heq : P.weylGroupToPerm w α₁.val = P.reflectionPerm α₀.val α₀.val :=
               P.root.injective <| by
                 rw [← P.weylGroup_apply_root, hw_α1, P.root_reflectionPerm, P.reflection_apply_self]
             exact heq ▸ hneg_not_pos α₀)
     have hopp0 : TauCeti.oppositionPerm P b α₀ = α₁ := Subtype.ext <| P.root.injective <| by
       rw [TauCeti.coe_oppositionPerm, TauCeti.root_opposition, ← hw_eq, hw_α0, neg_neg]
     rw [associateLevi_def, Set.image_singleton, hopp0]
-  have hnot : ¬ b.IsMinimalRightCosetRep J (weylGroup.ofIdx P α₀.1) := by
+  have hnot : ¬ b.IsMinimalRightCosetRep J (weylGroup.ofIdx P α₀.val) := by
     rw [b.isMinimalRightCosetRep_iff_pos]; intro h
     have h0 := h α₀ (mem_singleton α₀)
     rw [weylGroup.ofIdx_inv_eq, weylGroupToPerm_ofIdx_apply, TauCeti.mem_posRoots] at h0

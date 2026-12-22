@@ -10,7 +10,7 @@ public import PaperLib.Optimization.VariationalAnalysis.ProximalCalculus
 
 import PaperLib.Optimization.MonotoneOperator.ResolventCalculus
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!

@@ -62,6 +62,12 @@ This module develops the Euclidean operator theory of the `n × n` real Hilbert 
   `Matrix.singularValue_hilbertMatrixEuclidean_last`
 * `Matrix.hilbertMatrixEuclidean_two_inv_norm_gt_one`,
   `Matrix.hilbertMatrixEuclidean_three_isUnit_and_bound`
+
+## References
+
+* Bernd Hofmann, Peter Mathé, *The degree of ill-posedness of composite linear ill-posed
+  problems with focus on the impact of the non-compact Hausdorff moment operator*,
+  arXiv:2111.01036 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -238,11 +244,11 @@ private lemma forty_eight_pow_le_exp_four_mul (n : ℕ) :
   have h48 : (48 : ℝ) ≤ Real.exp 4 := by
     calc (48 : ℝ) ≤ (8 / 3 : ℝ) ^ 4 := by norm_num
       _ ≤ (Real.exp 1) ^ 4 := pow_le_pow_left₀ (by norm_num) hexp1 4
-      _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
   calc (48 : ℝ) ^ n
       ≤ (Real.exp 4) ^ n := pow_le_pow_left₀ (by norm_num) h48 n
     _ = Real.exp (4 * (n : ℝ)) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         ring
 
@@ -526,8 +532,9 @@ theorem one_lt_norm_inv_hilbertMatrixEuclidean {n : ℕ} (hn : 2 ≤ n) :
     nlinarith [norm_nonneg (hilbertMatrixEuclidean n w), hHw_sq_lt]
   have hw_gt_one : 1 < ‖w‖ := by
     nlinarith [norm_nonneg w, hw_sq]
-  have hle := ContinuousLinearMap.norm_le_norm_ringInverse_mul_norm_apply
-    (isUnit_hilbertMatrixEuclidean n) w
+  have hle : ‖w‖ ≤ ‖Ring.inverse (hilbertMatrixEuclidean n)‖ * ‖hilbertMatrixEuclidean n w‖ := by
+    simpa [ContinuousLinearMap.ringInverse_apply_apply (isUnit_hilbertMatrixEuclidean n)] using
+      (Ring.inverse (hilbertMatrixEuclidean n)).le_opNorm (hilbertMatrixEuclidean n w)
   have hinv_nonneg : 0 ≤ ‖Ring.inverse (hilbertMatrixEuclidean n)‖ := norm_nonneg _
   nlinarith
 
@@ -542,8 +549,10 @@ theorem one_le_norm_inv_hilbertMatrixEuclidean {n : ℕ} (hn : 1 ≤ n) :
       ext i
       fin_cases i
       simp [e0]
-    have hle := ContinuousLinearMap.norm_le_norm_ringInverse_mul_norm_apply
-      (isUnit_hilbertMatrixEuclidean 1) e0
+    have hle :
+        ‖e0‖ ≤ ‖Ring.inverse (hilbertMatrixEuclidean 1)‖ * ‖hilbertMatrixEuclidean 1 e0‖ := by
+      simpa [ContinuousLinearMap.ringInverse_apply_apply (isUnit_hilbertMatrixEuclidean 1)] using
+        (Ring.inverse (hilbertMatrixEuclidean 1)).le_opNorm (hilbertMatrixEuclidean 1 e0)
     rw [hHe0, he0_norm, mul_one] at hle
     exact hle
   · exact (one_lt_norm_inv_hilbertMatrixEuclidean h2).le
@@ -599,7 +608,7 @@ theorem singularValue_hilbertMatrixEuclidean_last {n : ℕ} (hn : 1 ≤ n) :
     have hV_orth : Vᗮ = (ℝ ∙ x) := Submodule.orthogonal_orthogonal (ℝ ∙ x)
     have hbound : ‖H ∘L Vᗮ.subtypeL‖ ≤ ‖S‖⁻¹ := by
       refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun z ↦ ?_
-      have hz_mem : (z : EuclideanSpace ℝ (Fin n)) ∈ (ℝ ∙ x) := hV_orth ▸ z.2
+      have hz_mem : (z : EuclideanSpace ℝ (Fin n)) ∈ (ℝ ∙ x) := hV_orth ▸ z.property
       obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hz_mem
       have hz_eq : (H ∘L Vᗮ.subtypeL) z = c • y := by
         simp [← hc, hHx]
@@ -612,7 +621,9 @@ theorem singularValue_hilbertMatrixEuclidean_last {n : ℕ} (hn : 1 ≤ n) :
   · refine H.le_singularValue_of_lt_rank (V := ⊤) ?_ fun x _ ↦ ?_
     · rw [rank_top, ← Module.finrank_eq_rank, hfin]
       exact_mod_cast (by omega : n - 1 < n)
-    · have hle := ContinuousLinearMap.norm_le_norm_ringInverse_mul_norm_apply hU x
+    · have hle : ‖x‖ ≤ ‖Ring.inverse H‖ * ‖H x‖ := by
+        simpa [ContinuousLinearMap.ringInverse_apply_apply hU] using
+          (Ring.inverse H).le_opNorm (H x)
       exact (inv_mul_le_iff₀ hS_pos).mpr (by simpa [S] using hle)
 
 /-! ### 4. Concrete witnesses -/

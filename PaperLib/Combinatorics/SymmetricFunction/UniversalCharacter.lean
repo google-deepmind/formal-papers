@@ -70,6 +70,11 @@ $\pm \mathrm{so}_\lambda$ whenever $\lambda \ne \bot$ and $(2 : R) \ne 0$.
   `TauCeti.SymmetricFunction.univOddOrthogonalMinus_ne_zero`,
   `TauCeti.SymmetricFunction.univOddOrthogonalMinus_ne_univOddOrthogonal`,
   `TauCeti.SymmetricFunction.univOddOrthogonalMinus_ne_neg_univOddOrthogonal`
+
+## References
+
+* Seamus P. Albion, *Universal characters twisted by roots of unity*, arXiv:2212.07343 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -446,7 +451,7 @@ private lemma det_shiftedShape_eq_of_le {A : Type*} [CommRing A] (g : ℤ → A)
   induction n, hn using Nat.le_induction with
   | base => rfl
   | succ r hr ih =>
-    have hrow : μ.rowLen r = 0 := YoungDiagram.rowLen_eq_zero_of_colLen_le hr
+    have hrow : μ.rowLen r = 0 := YoungDiagram.rowLen_eq_zero_iff.mpr hr
     refine (det_succ_of_last_row _ _ (fun _ _ ↦ rfl) (fun j ↦ ?_) ?_).trans ih
     · simp only [Matrix.of_apply, Fin.val_last, Fin.val_castSucc, hrow]
       have := j.isLt; rw [hgneg _ (by omega), hgneg _ (by omega), mul_zero, add_zero]
@@ -465,7 +470,7 @@ private lemma det_symplecticShape_eq_of_le {A : Type*} [CommRing A] (g : ℤ →
   induction n, hn using Nat.le_induction with
   | base => rfl
   | succ r hr ih =>
-    have hrow : μ.rowLen r = 0 := YoungDiagram.rowLen_eq_zero_of_colLen_le hr
+    have hrow : μ.rowLen r = 0 := YoungDiagram.rowLen_eq_zero_iff.mpr hr
     refine (det_succ_of_last_row _ _ (fun _ _ ↦ rfl) (fun j ↦ ?_) ?_).trans ih
     · simp only [Matrix.of_apply, Fin.val_last, Fin.val_castSucc, hrow]
       have := j.isLt
@@ -1309,7 +1314,7 @@ theorem univOddOrthogonalMinus_ne_neg_univOddOrthogonal (lam : YoungDiagram) (h2
   have hc := congrArg (fun v ↦ (stableSchurBasis R lam.card).repr v (shapePartition lam)) hadd
   simp only [DirectSum.add_apply, map_add, map_zero, univOddOrthogonalMinus_apply_card,
     univOddOrthogonal_apply_card, ← stableSchurBasis_apply, Module.Basis.repr_self,
-    Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.zero_apply] at hc
+    _root_.add_apply, Finsupp.single_eq_same, _root_.zero_apply] at hc
   exact h2 (by linear_combination hc)
 
 private lemma univOddOrthogonal_apply_of_succ_eq_card {lam : YoungDiagram} {k : ℕ}
@@ -1358,7 +1363,7 @@ private lemma univOddOrthogonal_apply_of_succ_eq_card {lam : YoungDiagram} {k : 
     rw [YoungDiagram.colLen_zero_ofPartition, Nat.Partition.ones_parts]; simp
   have hbox1_row0 : box1.rowLen 0 = 1 := by rw [YoungDiagram.rowLen_ofPartition]; simp
   have hbox1_row_pos : ∀ p : ℕ, 1 ≤ p → box1.rowLen p = 0 := fun p hp ↦
-    YoungDiagram.rowLen_eq_zero_of_colLen_le (hbox1_col.symm ▸ hp)
+    YoungDiagram.rowLen_eq_zero_iff.mpr (hbox1_col.symm ▸ hp)
   have hsub_eq : M_sub.det k =
       (DirectSum.of _ (lam.card - box1.card) (stableSkewSchur R box1 lam) :
         SymmetricFunction R) k := by
@@ -1406,8 +1411,8 @@ private lemma hallInner_of_stableSchur_of_eq_deg {a b : ℕ} (hab : b = a) (μ :
     hallInner R (DirectSum.of _ a (stableSchur R μ)) (DirectSum.of _ b (stableSchur R κ)) =
       if κ = hab.symm ▸ μ then 1 else 0 := by
   subst hab
-  rw [hallInner_of_of, stableHallInner_stableSchur_left,
-    ← stableSchurBasis_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
+  rw [hallInner_of_of, stableHallInner_stableSchur_right,
+    ← stableSchurBasis_apply, Module.Basis.repr_self, Finsupp.single_apply]
 
 private lemma ofPartition_cast_eq {a b : ℕ} (hab : b = a) (μ : a.Partition) :
     ofPartition (hab.symm ▸ μ) = ofPartition μ := by subst hab; rfl

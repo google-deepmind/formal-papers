@@ -206,7 +206,7 @@ variable {R X}
 /-- The image of `homogeneousProj R X n` lies in `homogeneousSubmodule R X n`. -/
 theorem homogeneousProj_mem_homogeneousSubmodule (n : ℕ) (x : FreeAlgebra R X) :
     homogeneousProj R X n x ∈ homogeneousSubmodule R X n :=
-  (DirectSum.decompose (homogeneousSubmodule R X) x n).2
+  (DirectSum.decompose (homogeneousSubmodule R X) x n).property
 
 @[simp, grind =]
 theorem homogeneousProj_list_prod_map_ι (n : ℕ) (l : List X) :

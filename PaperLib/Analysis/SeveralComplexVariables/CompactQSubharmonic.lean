@@ -50,6 +50,8 @@ radial-mollification approximation on open neighborhoods.
 * E. J. Straube, *Lectures on the $\mathcal{L}^2$-Sobolev Theory of the
   $\overline{\partial}$-Neumann Problem*, ESI Lect. Math. Phys., European Mathematical Society,
   Zürich, 2010, `doi:10.4171/076`.
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

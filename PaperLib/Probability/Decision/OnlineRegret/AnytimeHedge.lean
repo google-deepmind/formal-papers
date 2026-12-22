@@ -37,6 +37,11 @@ losses.
   `ProbabilityTheory.externalRegret_scheduledHedgeForecaster_anytimeHedgeRate_le`,
   `ProbabilityTheory.cumLearnerLoss_div_le_cumExpertLoss_div_add_anytimeHedgeRate`: discrete
   square-root sum bound and anytime $O(\sqrt{T \log |E|})$ / $O(\sqrt{\log |E| / T})$ regret bounds.
+
+## References
+
+* Xilin Zhang, Wang Chi Cheung, *Online Resource Allocation for Reusable Resources*,
+  arXiv:2212.02855 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

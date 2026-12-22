@@ -79,6 +79,11 @@ rational/quadratic relaxations, specializations to native (`Bin(n, p)`) and real
   `PaperLib.ProbabilityTheory.measureReal_abs_sub_ge_le_two_mul_exp_sq_div_three_of_hasLaw_binomial`
   : two-sided `α ∈ [0, 3 / 2]` and `7 E X` large-deviation multiplicative Chernoff bounds for
   independent `[0, 1]` sums and binomial laws.
+
+## References
+
+* W. T. Gowers, O. Janzer, *Improved bounds for the Erdős-Rogers function*, arXiv:1804.11302
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,7 +171,7 @@ theorem integrable_exp_mul_sum_of_ae_mem_Icc (h_indep : iIndepFun X μ) {s : Fin
     (h01 : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ∈ Set.Icc (0 : ℝ) 1) (t : ℝ) :
     Integrable (fun ω ↦ Real.exp (t * ∑ i ∈ s, X i ω)) μ := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
-  exact h_indep.integrable_exp_mul_sum_of_aemeasurable hX fun i hi ↦
+  exact h_indep.integrable_exp_mul_fun_sum fun i hi ↦
     integrable_exp_mul_of_mem_Icc (hX i hi) (h01 i hi)
 
 /-- **Poissonian MGF bound for independent `[0, 1]` sums**: if `(X i)` is mutually independent on
@@ -429,7 +434,7 @@ theorem mgf_id_map_cast_binomial_le_exp (n : ℕ) (p : unitInterval) (t : ℝ) :
     (1 - (p : ℝ) + (p : ℝ) * Real.exp t) ^ n
       ≤ Real.exp ((p : ℝ) * (Real.exp t - 1)) ^ n := pow_le_pow_left₀ (by positivity) hbase_le n
     _ = Real.exp (((p : ℝ) * n) * (Real.exp t - 1)) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← exp_natCast_mul]; congr 1; ring
 
 /-- **Exact MGF of `Bin(ℝ, n, p)` variables**: if `Y` has law `Bin(ℝ, n, p)` under `P`, then
 `mgf Y P t = (1 - p + p * exp t) ^ n` for all `t : ℝ`. -/
@@ -863,10 +868,10 @@ private lemma thirteen_lt_seven_mul_log_seven : (13 : ℝ) < 7 * Real.log 7 := b
     calc
       (11 / 12 : ℝ) ^ 156 ≤ (Real.exp (-(1 / 12 : ℝ))) ^ 156 :=
         pow_le_pow_left₀ (by norm_num) h1 156
-      _ = Real.exp (-13) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-13) := by rw [← exp_natCast_mul]; ring_nf
   have hpow : (7 : ℝ)⁻¹ ^ 7 < (11 / 12 : ℝ) ^ 156 := by norm_num
   have h7exp : (7 : ℝ)⁻¹ ^ 7 = Real.exp (-7 * Real.log 7) := by
-    rw [show (-7 * Real.log 7 : ℝ) = (7 : ℕ) * (-Real.log 7) by ring, Real.exp_nat_mul,
+    rw [show (-7 * Real.log 7 : ℝ) = (7 : ℕ) * (-Real.log 7) by ring, exp_natCast_mul,
       Real.exp_neg, Real.exp_log (by norm_num)]
   linarith [Real.exp_lt_exp.mp (h7exp ▸ hpow.trans_le hexp)]
 

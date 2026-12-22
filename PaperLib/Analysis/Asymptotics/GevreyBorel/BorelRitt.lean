@@ -27,6 +27,11 @@ instantiation (`borelRittRealization`).
   `Asymptotics.hasAllOrdersPoincareExpansion_borelRittRealization`,
   `Asymptotics.exists_contDiffOn_Ioi_hasAllOrdersPoincareExpansion`: canonical smooth Borel–Ritt
   realization on $(0, \infty)$.
+
+## References
+
+* Davide Batic, Marek Nowakowski, *The mathematical foundations of the asymptotic iteration
+  method*, arXiv:2303.03262 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -121,9 +126,9 @@ theorem locallyFinite_support_borelRittSeriesTerm {θ : ℝ → ℝ} (hθ_zero :
     LocallyFinite (fun k : ℕ ↦ Function.support fun x : Ioi (0 : ℝ) ↦
       (θ ((2 : ℝ) ^ k * (∑ j ∈ range (k + 1), ‖c j‖ + 1) * (x : ℝ)) * (x : ℝ) ^ k) • c k) := by
   intro x₀
-  obtain ⟨K, hK⟩ := exists_borelRittSeriesTerm_eq_zero_of_gt hθ_zero c (half_pos x₀.2)
+  obtain ⟨K, hK⟩ := exists_borelRittSeriesTerm_eq_zero_of_gt hθ_zero c (half_pos x₀.property)
   refine ⟨Subtype.val ⁻¹' Ioi ((x₀ : ℝ) / 2),
-    (continuous_subtype_val.tendsto x₀).eventually (Ioi_mem_nhds (half_lt_self x₀.2)),
+    (continuous_subtypeVal.tendsto x₀).eventually (Ioi_mem_nhds (half_lt_self x₀.property)),
     (range K).finite_toSet.subset fun k ⟨x, hx_supp, hx_gt⟩ ↦ ?_⟩
   by_contra hk_not
   exact hx_supp (hK k (not_lt.mp (Finset.mem_range.not.mp hk_not)) (x : ℝ) hx_gt)

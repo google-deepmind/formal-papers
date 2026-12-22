@@ -42,6 +42,12 @@ in monoids and monoids with zero:
   `IsDrazinInvertible.drazinIndex_eq_iff_isGroupInvertible_pow`,
   `Monoid.one_isGroupInvertible_pow_one_and_drazinIndex_eq_zero`,
   `Module.End.intProdNilpotentEnd_drazinIndex_pow_witness`.
+
+## References
+
+* Cláudia M. Araújo, Faustino A. Maciala, Pedro Patrício, *On generalized inverses of matrices
+  associated with certain graph classes*, arXiv:2510.23529 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

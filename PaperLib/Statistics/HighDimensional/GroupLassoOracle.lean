@@ -78,6 +78,9 @@ both on Euclidean vector blocks `EuclideanSpace ℝ (Fin (d g))` and on matrix b
   Chapman and Hall/CRC, doi:10.1201/b18401.
 * M. J. Wainwright (2019), *High-Dimensional Statistics: A Non-Asymptotic Viewpoint*, Cambridge
   University Press, Chapter 9, doi:10.1017/9781108627771.
+* Hongru Zhao, Aaron J. Molstad, Adam J. Rothman, *Subspace decompositions for association
+  structure learning in multivariate categorical response regression*, arXiv:2410.04356 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

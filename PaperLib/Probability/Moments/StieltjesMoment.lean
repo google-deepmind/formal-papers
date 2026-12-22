@@ -65,6 +65,12 @@ Stieltjes-to-Hausdorff bridge and rational square-root Stieltjes kernel integral
   `ProbabilityTheory.recipFactorialSeq_two_pow_hankel_gap`,
   `ProbabilityTheory.not_isHankelPosSemidef_recipFactorialSeq_two_pow`,
   `ProbabilityTheory.not_exists_representsStieltjesMoment_recipFactorialSeq_two_pow`.
+
+## References
+
+* G. G. Amosov, A. S. Mokeev, A. N. Pechen, *On the construction of a quantum channel
+  corresponding to non-commutative graph for a qubit interacting with quantum oscillator*,
+  arXiv:2403.06733 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -316,7 +322,7 @@ private lemma representsStieltjesMoment_logNormal {α β : ℝ} (hα : 0 < α) (
       ext x; simp [(Real.exp_pos x).not_gt]
     simp [hpre]
   · have hint : Integrable (fun x : ℝ ↦ Real.exp x ^ n) (gaussianReal μ v) := by
-      simpa only [← Real.exp_nat_mul] using
+      simpa only [← exp_natCast_mul] using
         integrable_exp_mul_gaussianReal (μ := μ) (v := v) (n : ℝ)
     refine ⟨(integrable_map_measure (by fun_prop) measurable_exp.aemeasurable).mpr hint, ?_⟩
     rw [integral_map measurable_exp.aemeasurable (by fun_prop)]
@@ -324,7 +330,7 @@ private lemma representsStieltjesMoment_logNormal {α β : ℝ} (hα : 0 < α) (
         mgf (fun x : ℝ ↦ x) (gaussianReal μ v) (n : ℝ) := by
       rw [mgf]
       refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-      simp only [← Real.exp_nat_mul, mul_comm (n : ℝ) x]
+      simp only [← exp_natCast_mul, mul_comm (n : ℝ) x]
     rw [hmgf, mgf_fun_id_gaussianReal]
     dsimp only
     have hv_coe : (v : ℝ) = Real.log β := rfl
@@ -333,7 +339,7 @@ private lemma representsStieltjesMoment_logNormal {α β : ℝ} (hα : 0 < α) (
       rw [nat_sq_sub_div_two_eq, hv_coe]
       dsimp only [μ]
       ring
-    rw [hexp_eq, Real.exp_add, Real.exp_nat_mul, Real.exp_nat_mul,
+    rw [hexp_eq, Real.exp_add, exp_natCast_mul, exp_natCast_mul,
       Real.exp_log hα, Real.exp_log hβ_pos]
 
 /-! ### 3. Berg–Durán's Stieltjes–Hausdorff reciprocal moment theorem -/
@@ -558,7 +564,7 @@ private lemma pow_sub_pow_le_mul (n : ℕ) {t x : ℝ} (ht0 : 0 ≤ t) (htx : t 
 
 private lemma integrable_pow_unitInterval (ν : Measure unitInterval) [IsFiniteMeasure ν] (n : ℕ) :
     Integrable (fun t : unitInterval ↦ (t : ℝ) ^ n) ν :=
-  (continuous_subtype_val.pow n).integrable_of_hasCompactSupport
+  (continuous_subtypeVal.pow n).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
 
 private lemma exists_representsStieltjesMoment_recipFactorialSeq_of_prob_noAtom
@@ -572,14 +578,14 @@ private lemma exists_representsStieltjesMoment_recipFactorialSeq_of_prob_noAtom
     have h0 : ∀ᵐ (t : unitInterval) ∂ν, t ≠ (0 : unitInterval) := by
       rw [ae_iff, hset]
       exact hν0
-    exact h0.mono fun t ht ↦ lt_of_le_of_ne t.2.1 (fun h ↦ ht (Subtype.ext h.symm))
+    exact h0.mono fun t ht ↦ lt_of_le_of_ne t.property.1 (fun h ↦ ht (Subtype.ext h.symm))
   have hmeas_Ioi_unit : ν {t : unitInterval | (0 : ℝ) < (t : ℝ)} = 1 := by
     have hmeas : MeasurableSet {t : unitInterval | (0 : ℝ) < (t : ℝ)} :=
-      measurableSet_lt measurable_const measurable_subtype_coe
+      measurableSet_lt measurable_const measurable_subtypeVal
     have hcompl : {t : unitInterval | (0 : ℝ) < (t : ℝ)}ᶜ = {(0 : unitInterval)} := by
       ext t
       rw [mem_compl_iff, mem_ofPred_eq, not_lt, mem_singleton_iff, Subtype.ext_iff]
-      exact ⟨fun h ↦ le_antisymm h t.2.1, fun h ↦ h.le⟩
+      exact ⟨fun h ↦ le_antisymm h t.property.1, fun h ↦ h.le⟩
     have huniv : ν {t : unitInterval | (0 : ℝ) < (t : ℝ)} + ν {(0 : unitInterval)} =
         ν (Set.univ : Set unitInterval) := by
       rw [← hcompl]
@@ -589,7 +595,7 @@ private lemma exists_representsStieltjesMoment_recipFactorialSeq_of_prob_noAtom
   have hb_pos : ∀ n : ℕ, 0 < b n := fun n ↦ by
     dsimp only [b]
     rw [integral_pos_iff_support_of_nonneg_ae
-      (ae_of_all _ fun t ↦ pow_nonneg t.2.1 n) (integrable_pow_unitInterval ν n)]
+      (ae_of_all _ fun t ↦ pow_nonneg t.property.1 n) (integrable_pow_unitInterval ν n)]
     have hsub : {t : unitInterval | (0 : ℝ) < (t : ℝ)} ⊆
         Function.support (fun t : unitInterval ↦ (t : ℝ) ^ n) :=
       fun t ht ↦ ne_of_gt (pow_pos ht n)
@@ -599,7 +605,7 @@ private lemma exists_representsStieltjesMoment_recipFactorialSeq_of_prob_noAtom
   let dyadicI : ∀ M : ℕ, Fin (2 ^ M) → Set unitInterval := fun M q ↦
     Subtype.val ⁻¹' Ioc ((q : ℝ) / (2 : ℝ) ^ M) (((q : ℝ) + 1) / (2 : ℝ) ^ M)
   have hI_meas : ∀ M q, MeasurableSet (dyadicI M q) := fun M q ↦
-    measurableSet_Ioc.preimage measurable_subtype_coe
+    measurableSet_Ioc.preimage measurable_subtypeVal
   have hI_disj : ∀ M,
       Pairwise (fun q₁ q₂ : Fin (2 ^ M) ↦ Disjoint (dyadicI M q₁) (dyadicI M q₂)) := by
     intro M q₁ q₂ hne
@@ -625,7 +631,7 @@ private lemma exists_representsStieltjesMoment_recipFactorialSeq_of_prob_noAtom
       let k : ℕ := Nat.ceil ((t : ℝ) * (2 : ℝ) ^ M)
       have hk1 : 1 ≤ k := Nat.one_le_ceil_iff.mpr (mul_pos ht h2M)
       have hk2 : k ≤ 2 ^ M := Nat.ceil_le.mpr (by
-        simpa using mul_le_of_le_one_left h2M.le t.2.2)
+        simpa using mul_le_of_le_one_left h2M.le t.property.2)
       refine ⟨⟨k - 1, by omega⟩, ?_, ?_⟩
       · have hcast : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
           rw [Nat.cast_sub hk1, Nat.cast_one]
@@ -665,14 +671,14 @@ private lemma exists_representsStieltjesMoment_recipFactorialSeq_of_prob_noAtom
       linarith
     obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hS_ne.card_pos.ne'
     let e : Fin (m + 1) ≃o S := S.orderIsoOfFin hm
-    let p : Fin (m + 1) → ℝ := fun j ↦ ν.real (dyadicI M (e j).1)
-    let r : Fin (m + 1) → ℝ := fun j ↦ (((e j).1 : ℝ) + 1) / (2 : ℝ) ^ M
-    have hp_pos : ∀ j, 0 < p j := fun j ↦ (Finset.mem_filter.mp (e j).2).2
+    let p : Fin (m + 1) → ℝ := fun j ↦ ν.real (dyadicI M (e j).val)
+    let r : Fin (m + 1) → ℝ := fun j ↦ (((e j).val : ℝ) + 1) / (2 : ℝ) ^ M
+    have hp_pos : ∀ j, 0 < p j := fun j ↦ (Finset.mem_filter.mp (e j).property).2
     have hr_pos : ∀ j, 0 < r j := fun j ↦ by dsimp only [r]; positivity
     have hr_last : r (Fin.last m) ≤ 1 := by
       dsimp only [r]
       rw [div_le_one (by positivity)]
-      exact_mod_cast (e (Fin.last m)).1.2
+      exact_mod_cast (e (Fin.last m)).val.isLt
     have hr_mono : StrictMono r := fun j₁ j₂ hj ↦ by
       dsimp only [r]
       gcongr
@@ -690,7 +696,7 @@ private lemma exists_representsStieltjesMoment_recipFactorialSeq_of_prob_noAtom
         simp [h0]
       rw [hS_sub, ← Finset.sum_coe_sort S]
       exact (Equiv.sum_comp e.toEquiv (fun q : S ↦
-        ν.real (dyadicI M q.1) * (((q.1 : ℝ) + 1) / (2 : ℝ) ^ M) ^ n)).symm
+        ν.real (dyadicI M q.val) * (((q.val : ℝ) + 1) / (2 : ℝ) ^ M) ^ n)).symm
     rw [hbM_eq]
     exact hankel_recipFactorialSeq_discrete p r hp_pos hr_pos hr_last hr_mono
   have hbM_bound : ∀ M n : ℕ,
@@ -704,11 +710,11 @@ private lemma exists_representsStieltjesMoment_recipFactorialSeq_of_prob_noAtom
         fun q ↦ (integrable_pow_unitInterval ν n).integrableOn
       rw [← hbi, hI_cover M]
       have hmeas_pos : MeasurableSet {t : unitInterval | (0 : ℝ) < (t : ℝ)} :=
-        measurableSet_lt measurable_const measurable_subtype_coe
+        measurableSet_lt measurable_const measurable_subtypeVal
       have hcompl : {t : unitInterval | (0 : ℝ) < (t : ℝ)}ᶜ = {(0 : unitInterval)} := by
         ext t
         rw [mem_compl_iff, mem_ofPred_eq, not_lt, mem_singleton_iff, Subtype.ext_iff]
-        exact ⟨fun h ↦ le_antisymm h t.2.1, fun h ↦ h.le⟩
+        exact ⟨fun h ↦ le_antisymm h t.property.1, fun h ↦ h.le⟩
       have hsplit := integral_add_measure
         (μ := ν.restrict {t : unitInterval | (0 : ℝ) < (t : ℝ)})
         (ν := ν.restrict {t : unitInterval | (0 : ℝ) < (t : ℝ)}ᶜ)
@@ -733,16 +739,16 @@ private lemma exists_representsStieltjesMoment_recipFactorialSeq_of_prob_noAtom
       rw [← integral_sub (integrable_const _).integrableOn
         (integrable_pow_unitInterval ν n).integrableOn]
       have hx1 : (((q : ℝ) + 1) / (2 : ℝ) ^ M) ≤ 1 := by
-        rw [div_le_one (by positivity)]; exact_mod_cast q.2
+        rw [div_le_one (by positivity)]; exact_mod_cast q.isLt
       have hae_q : ∀ᵐ t ∂(ν.restrict (dyadicI M q)), t ∈ dyadicI M q :=
         ae_restrict_mem (hI_meas M q)
       refine ⟨integral_nonneg_of_ae (hae_q.mono fun t ht ↦ ?_), ?_⟩
-      · exact (pow_sub_pow_le_mul n t.2.1 ht.2 hx1).1
+      · exact (pow_sub_pow_le_mul n t.property.1 ht.2 hx1).1
       · have hle_ae :
             (fun t : unitInterval ↦ (((q : ℝ) + 1) / (2 : ℝ) ^ M) ^ n - (t : ℝ) ^ n)
               ≤ᵐ[ν.restrict (dyadicI M q)] fun _ ↦ (n : ℝ) / (2 : ℝ) ^ M :=
           hae_q.mono fun t ht ↦ by
-            have hsub := (pow_sub_pow_le_mul n t.2.1 ht.2 hx1).2
+            have hsub := (pow_sub_pow_le_mul n t.property.1 ht.2 hx1).2
             have hdist : (((q : ℝ) + 1) / (2 : ℝ) ^ M) - (t : ℝ) ≤ 1 / (2 : ℝ) ^ M := by
               have h1 := ht.1
               linarith [show (((q : ℝ) + 1) / (2 : ℝ) ^ M) - (q : ℝ) / (2 : ℝ) ^ M =
@@ -827,7 +833,7 @@ theorem exists_representsStieltjesMoment_recipFactorialSeq (ν : Measure unitInt
       rw [hb_succ_eq 0]
       simp only [M₁]
       refine (integral_mono (integrable_pow_unitInterval ν₁ 1) (integrable_const 1)
-        fun t ↦ by simpa using t.2.2).trans_eq ?_
+        fun t ↦ by simpa using t.property.2).trans_eq ?_
       rw [integral_const, smul_eq_mul, mul_one]
     exact lt_of_lt_of_le (hb 1) hb1_le
   let ν_norm : Measure unitInterval := ENNReal.ofReal M₁⁻¹ • ν₁
@@ -989,7 +995,7 @@ theorem exists_representsHausdorffMoment_shift {μ : Measure ℝ≥0} {b : ℝ�
       rw [Set.projIcc_of_mem zero_le_one hexp_mem]
     rw [smul_eq_mul, ENNReal.toReal_ofReal hnn, ← heq, hφ_eq]
     dsimp only [w]
-    rw [← Real.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have hexp_mul : (Real.exp (-s) * g s) * Real.exp ((n : ℝ) * -s) =
         Real.exp (-(((n : ℝ) + 1) * s)) * g s := by
       have h1 : Real.exp (-s) * Real.exp ((n : ℝ) * -s) = Real.exp (-(((n : ℝ) + 1) * s)) := by
@@ -1007,10 +1013,10 @@ theorem exists_representsHausdorffMoment_shift {μ : Measure ℝ≥0} {b : ℝ�
   refine ⟨inferInstance, fun n ↦ ?_⟩
   have hint_dirac : Integrable (fun x : unitInterval ↦ (x : ℝ) ^ n)
       ((b : ℝ≥0∞) • Measure.dirac (1 : unitInterval)) :=
-    (continuous_subtype_val.pow n).integrable_of_hasCompactSupport
+    (continuous_subtypeVal.pow n).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hint_ν₁ : Integrable (fun x : unitInterval ↦ (x : ℝ) ^ n) ν₁ :=
-    (continuous_subtype_val.pow n).integrable_of_hasCompactSupport
+    (continuous_subtypeVal.pow n).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hone : ((1 : unitInterval) : ℝ) = 1 := rfl
   rw [integral_add_measure hint_dirac hint_ν₁, integral_smul_measure, ENNReal.coe_toReal,

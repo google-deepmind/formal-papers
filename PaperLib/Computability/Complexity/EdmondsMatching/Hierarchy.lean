@@ -1,11 +1,14 @@
 module
 
 public import PaperLib.Computability.Complexity.EdmondsMatching.Defs
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Finset.Card
+import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.List.GetD
-
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Tauto
 /-!
 # Structural Theory of Edmonds' Blossom Hierarchy and Alternating Forest
-
 This module develops the structural consequences of `BlossomInv` and `TreeInv` in
 `PaperLib.Computability.Complexity.EdmondsMatching.Defs`:
 
@@ -20,7 +23,6 @@ This module develops the structural consequences of `BlossomInv` and `TreeInv` i
   lowest common ancestor of two distinct EVEN nodes in the same tree is EVEN.
 
 ## Main results
-
 * `PaperLib.Complexity.Edmonds.BlossomInv.laminar_lt`: active blossoms form a laminar family.
 * `PaperLib.Complexity.Edmonds.BlossomInv.surfaceBlossom?_spec`: characterization of `surface`.
 * `PaperLib.Complexity.Edmonds.BlossomInv.two_mul_length_lt`: `2 * st.blossoms.length < N`.
@@ -30,9 +32,7 @@ This module develops the structural consequences of `BlossomInv` and `TreeInv` i
 * `PaperLib.Complexity.Edmonds.TreeInv.pathFromRoot_spec`: root-to-node path specification.
 * `PaperLib.Complexity.Edmonds.TreeInv.lca_isEven`: LCA of distinct EVEN nodes is EVEN.
 -/
-
 public section
-
 namespace PaperLib.Complexity.Edmonds
 
 /-! ### Basic helper lemmas on `canonEdge`, matching incidence, `membersOf`, and `BlossomInv` -/
@@ -480,20 +480,20 @@ theorem BlossomInv.two_mul_length_lt {N : ℕ} {W : List ℤ} {st : EdmondsState
   have hU_card : U.card = N + st.blossoms.length := by
     rw [Finset.card_union_of_disjoint hdisj_U, Finset.card_range,
       List.toFinset_card_of_nodup hB.2.1, List.length_map]
-  let C (i : Fin st.blossoms.length) : Finset ℕ := (st.blossoms[i.1].cycle).toFinset
+  let C (i : Fin st.blossoms.length) : Finset ℕ := (st.blossoms[i.val].cycle).toFinset
   have hC_sub : ∀ i : Fin st.blossoms.length, C i ⊆ U := by
     intro i c hc
     have hcm := List.mem_toFinset.mp hc
-    rcases (hB.2.2.2.1 i.1 i.2).2.2.2.2.1 c hcm with hlt | ⟨k, hki, hkb⟩
+    rcases (hB.2.2.2.1 i.val i.isLt).2.2.2.2.1 c hcm with hlt | ⟨k, hki, hkb⟩
     · exact Finset.mem_union_left _ (Finset.mem_range.mpr hlt)
     · exact Finset.mem_union_right _ (List.mem_toFinset.mpr
-        (List.mem_map.mpr ⟨_, List.getElem_mem (hki.trans i.2), hkb⟩))
+        (List.mem_map.mpr ⟨_, List.getElem_mem (hki.trans i.isLt), hkb⟩))
   have hC_disj : Set.PairwiseDisjoint (↑(Finset.univ : Finset (Fin st.blossoms.length))) C := by
     intro i _ j _ hne
     change Disjoint (C i) (C j)
     rw [Finset.disjoint_left]
     intro c hc1 hc2
-    exact hB.2.2.2.2 i.1 i.2 j.1 j.2 (fun h => hne (Fin.ext h)) c
+    exact hB.2.2.2.2 i.val i.isLt j.val j.isLt (fun h => hne (Fin.ext h)) c
       (List.mem_toFinset.mp hc1) (List.mem_toFinset.mp hc2)
   have h0_not : surface st.blossoms 0 ∉
       (Finset.univ : Finset (Fin st.blossoms.length)).biUnion C := by
@@ -504,12 +504,12 @@ theorem BlossomInv.two_mul_length_lt {N : ℕ} {W : List ℤ} {st : EdmondsState
     | none =>
       rw [h] at hs; rw [hs.2]
       intro hmem
-      have h0in := hB.mem_members_of_child i.2 hmem (v := 0)
+      have h0in := hB.mem_members_of_child i.isLt hmem (v := 0)
         (by simp [membersOf_eq, show 0 < N by omega])
-      exact hs.1 _ (List.getElem_mem i.2) h0in
+      exact hs.1 _ (List.getElem_mem i.isLt) h0in
     | some B0 =>
       rw [h] at hs; rw [hs.2.2.1]
-      exact hs.2.2.2.2 _ (List.getElem_mem i.2)
+      exact hs.2.2.2.2 _ (List.getElem_mem i.isLt)
   have h0_mem : surface st.blossoms 0 ∈ U := by
     rcases hB.surface_lt_or_mem (show 0 < N by omega) with hlt | ⟨B0, hB0m, hbid⟩
     · exact Finset.mem_union_left _ (Finset.mem_range.mpr hlt)
@@ -523,8 +523,8 @@ theorem BlossomInv.two_mul_length_lt {N : ℕ} {W : List ℤ} {st : EdmondsState
   have hsum_ge : 3 * st.blossoms.length ≤ ∑ i : Fin st.blossoms.length, (C i).card := by
     have h3 : ∀ i : Fin st.blossoms.length, 3 ≤ (C i).card := fun i => by
       dsimp only [C]
-      rw [List.toFinset_card_of_nodup (hB.2.2.2.1 i.1 i.2).1]
-      exact (hB.2.2.2.1 i.1 i.2).2.1
+      rw [List.toFinset_card_of_nodup (hB.2.2.2.1 i.val i.isLt).1]
+      exact (hB.2.2.2.1 i.val i.isLt).2.1
     calc
       3 * st.blossoms.length = ∑ _i : Fin st.blossoms.length, 3 := by simp [mul_comm]
       _ ≤ ∑ i : Fin st.blossoms.length, (C i).card := Finset.sum_le_sum fun i _ => h3 i

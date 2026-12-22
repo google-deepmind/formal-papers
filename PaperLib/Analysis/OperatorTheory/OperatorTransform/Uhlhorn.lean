@@ -49,6 +49,8 @@ infinite-dimensional generality, and its sharpness counterexample on `EuclideanS
 * U. Uhlhorn, *Representation of symmetry transformations in quantum mechanics* (1963).
 * L. Molnár, *Orthogonality-preserving transformations and Uhlhorn-type theorems* (1998, 2002).
 * V. S. Varadarajan, *Geometry of Quantum Theory* (1968).
+* Fadil Chabbabi, *Commuting maps with the Mean Transform under Jordan product*,
+  arXiv:2203.15715 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -847,19 +849,19 @@ theorem exists_unitary_or_antiunitary_of_rankOneProjection_equiv (hrank : 3 ≤ 
       (Φ P : K →L[ℂ] K) = (U : H →L⋆[ℂ] K).comp ((P : H →L[ℂ] H).comp (U.symm : K →L⋆[ℂ] H))) := by
   classical
   let Ψ : (H →L[ℂ] H) → (K →L[ℂ] K) := fun P ↦
-    if hP : IsRankOneProjection P then (Φ ⟨P, hP⟩).1 else 0
-  have hΨ : ∀ {P : H →L[ℂ] H} (hP : IsRankOneProjection P), Ψ P = (Φ ⟨P, hP⟩).1 :=
+    if hP : IsRankOneProjection P then (Φ ⟨P, hP⟩).val else 0
+  have hΨ : ∀ {P : H →L[ℂ] H} (hP : IsRankOneProjection P), Ψ P = (Φ ⟨P, hP⟩).val :=
     fun {P} hP ↦ by simp only [Ψ, hP, ↓reduceDIte]
   have hbij : Set.BijOn Ψ {P | IsRankOneProjection P} {Q | IsRankOneProjection Q} :=
-    ⟨fun P hP ↦ by change IsRankOneProjection (Ψ P); rw [hΨ hP]; exact (Φ ⟨P, hP⟩).2,
+    ⟨fun P hP ↦ by change IsRankOneProjection (Ψ P); rw [hΨ hP]; exact (Φ ⟨P, hP⟩).property,
      fun P₁ hP₁ P₂ hP₂ h_eq ↦ by
        rw [hΨ hP₁, hΨ hP₂] at h_eq; exact congrArg Subtype.val (Φ.injective (Subtype.ext h_eq)),
-     fun Q hQ ↦ ⟨(Φ.symm ⟨Q, hQ⟩).1, (Φ.symm ⟨Q, hQ⟩).2,
-       by rw [hΨ (Φ.symm ⟨Q, hQ⟩).2, Φ.apply_symm_apply]⟩⟩
+     fun Q hQ ↦ ⟨(Φ.symm ⟨Q, hQ⟩).val, (Φ.symm ⟨Q, hQ⟩).property,
+       by rw [hΨ (Φ.symm ⟨Q, hQ⟩).property, Φ.apply_symm_apply]⟩⟩
   rcases exists_unitary_or_antiunitary_of_isRankOneProjection_bijOn hrank hbij
     (fun P Q hP hQ ↦ by rw [hΨ hP, hΨ hQ]; exact horth ⟨P, hP⟩ ⟨Q, hQ⟩) with ⟨U, hU⟩ | ⟨U, hU⟩
-  · exact Or.inl ⟨U, fun P ↦ (hΨ P.2).symm.trans (hU P.1 P.2)⟩
-  · exact Or.inr ⟨U, fun P ↦ (hΨ P.2).symm.trans (hU P.1 P.2)⟩
+  · exact Or.inl ⟨U, fun P ↦ (hΨ P.property).symm.trans (hU P.val P.property)⟩
+  · exact Or.inr ⟨U, fun P ↦ (hΨ P.property).symm.trans (hU P.val P.property)⟩
 
 private lemma orth_bijOn_of_map_rankOne {Φ : (H →L[ℂ] H) → (K →L[ℂ] K)} (f : H ≃ K)
     (hnorm : ∀ x : H, ‖f x‖ = ‖x‖) (hinner0 : ∀ x y : H, ⟪x, y⟫_ℂ = 0 ↔ ⟪f x, f y⟫_ℂ = 0)
@@ -954,7 +956,7 @@ theorem exists_rankOneProjection_equiv_not_unitary_or_antiunitary_fin_two :
     ∃ Φ : {P : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) // IsRankOneProjection P} ≃
         {P : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) // IsRankOneProjection P},
       (∀ P Q : {P : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) //
-          IsRankOneProjection P}, P.1 * Q.1 = 0 ↔ (Φ P).1 * (Φ Q).1 = 0) ∧
+          IsRankOneProjection P}, P.val * Q.val = 0 ↔ (Φ P).val * (Φ Q).val = 0) ∧
       ¬ (∃ U : EuclideanSpace ℂ (Fin 2) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin 2), ∀ P,
           (Φ P : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) =
             (U : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)).comp
@@ -978,17 +980,18 @@ theorem exists_rankOneProjection_equiv_not_unitary_or_antiunitary_fin_two :
     (by rw [rankOne_self_mul_rankOne_self_eq_zero_iff (ne_zero_of_norm_eq_one he₀)
           (ne_zero_of_norm_eq_one he₁)]; simp [e₀, e₁, EuclideanSpace.inner_single_left])).symm
   let p₀ : Proj₂ := ⟨P₀, hP₀⟩; let p₁ : Proj₂ := ⟨P₁, hP₁⟩; let Φ := Equiv.swap p₀ p₁
-  let compl : Proj₂ → Proj₂ := fun P ↦ ⟨1 - P.1, one_sub_isRankOneProjection_fin_two P.2⟩
+  let compl : Proj₂ → Proj₂ := fun P ↦ ⟨1 - P.val, one_sub_isRankOneProjection_fin_two P.property⟩
   have hcp₀ : compl p₀ = p₁ := rfl; have hcp₁ : compl p₁ = p₀ := Subtype.ext (sub_sub_cancel 1 P₀)
-  have hcinv : ∀ P, compl (compl P) = P := fun P ↦ Subtype.ext (sub_sub_cancel 1 P.1)
+  have hcinv : ∀ P, compl (compl P) = P := fun P ↦ Subtype.ext (sub_sub_cancel 1 P.val)
   have hswap : ∀ P, Φ (compl P) = compl (Φ P) := fun P ↦ by
     by_cases h0 : P = p₀; · rw [h0, hcp₀, Equiv.swap_apply_right, Equiv.swap_apply_left, hcp₁]
     by_cases h1 : P = p₁; · rw [h1, hcp₁, Equiv.swap_apply_left, Equiv.swap_apply_right, hcp₀]
     rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ h1 (by rw [← hcinv P, h, hcp₀]))
       (fun h ↦ h0 (by rw [← hcinv P, h, hcp₁])), Equiv.swap_apply_of_ne_of_ne h0 h1]
-  have horth : ∀ P Q : Proj₂, P.1 * Q.1 = 0 ↔ (Φ P).1 * (Φ Q).1 = 0 := fun P Q ↦ by
-    rw [mul_eq_zero_iff_eq_one_sub_fin_two P.2 Q.2, mul_eq_zero_iff_eq_one_sub_fin_two (Φ P).2
-      (Φ Q).2]; change Q.1 = (compl P).1 ↔ (Φ Q).1 = (compl (Φ P)).1
+  have horth : ∀ P Q : Proj₂, P.val * Q.val = 0 ↔ (Φ P).val * (Φ Q).val = 0 := fun P Q ↦ by
+    rw [mul_eq_zero_iff_eq_one_sub_fin_two P.property Q.property,
+      mul_eq_zero_iff_eq_one_sub_fin_two (Φ P).property
+      (Φ Q).property]; change Q.val = (compl P).val ↔ (Φ Q).val = (compl (Φ P)).val
     rw [← Subtype.ext_iff, ← Subtype.ext_iff, ← hswap P]; exact Φ.apply_eq_iff_eq.symm
   let w : EuclideanSpace ℂ (Fin 2) := ((3 / 5 : ℝ) : ℂ) • e₀ + ((4 / 5 : ℝ) : ℂ) • e₁
   have hw0 : w.ofLp 0 = (3 / 5 : ℂ) := by simp [w, e₀, e₁]
@@ -1009,10 +1012,10 @@ theorem exists_rankOneProjection_equiv_not_unitary_or_antiunitary_fin_two :
       ((congrArg Subtype.val h).trans hP₁_eq) rfl
     rw [inner_self_of_norm_eq_one he₁, ← inner_conj_symm, RCLike.norm_conj, he₁_w] at hn
     norm_num at hn
-  have hΦ_p₀ : (Φ p₀).1 = rankOne ℂ e₁ e₁ := by
-    change (Equiv.swap p₀ p₁ p₀).1 = rankOne ℂ e₁ e₁; rw [Equiv.swap_apply_left]; exact hP₁_eq
-  have hΦ_qw : (Φ qw).1 = rankOne ℂ w w := by
-    change (Equiv.swap p₀ p₁ qw).1 = rankOne ℂ w w; rw [Equiv.swap_apply_of_ne_of_ne hqw₀ hqw₁]
+  have hΦ_p₀ : (Φ p₀).val = rankOne ℂ e₁ e₁ := by
+    change (Equiv.swap p₀ p₁ p₀).val = rankOne ℂ e₁ e₁; rw [Equiv.swap_apply_left]; exact hP₁_eq
+  have hΦ_qw : (Φ qw).val = rankOne ℂ w w := by
+    change (Equiv.swap p₀ p₁ qw).val = rankOne ℂ w w; rw [Equiv.swap_apply_of_ne_of_ne hqw₀ hqw₁]
   refine ⟨Φ, horth, ?_, ?_⟩ <;> rintro ⟨U, hU⟩
   · have h1 := (hΦ_p₀.symm.trans (hU p₀)).trans (linearIsometryEquiv_conj_rankOne U e₀ e₀)
     have h2 := (hΦ_qw.symm.trans (hU qw)).trans (linearIsometryEquiv_conj_rankOne U w w)

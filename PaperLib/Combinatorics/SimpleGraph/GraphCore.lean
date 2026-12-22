@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Basic.Finite.Defs
+public import PaperLib.NumberTheory.PseudoCographsPolar.UnitaryCayley
 
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.EquivFin
@@ -21,7 +22,8 @@ under standard Lean axioms.
 * `PaperLib.SimpleGraph.IsGraphCore`: predicate that every endomorphism of `G` is induced by an
   automorphism (i.e. `G` is a core graph).
 * `PaperLib.SimpleGraph.tensorProd`: the direct (tensor / categorical) product `G × H` of simple
-  graphs, where `(u₁, v₁)` is adjacent to `(u₂, v₂)` iff `G.Adj u₁ u₂ ∧ H.Adj v₁ v₂`.
+  graphs, re-exporting `_root_.SimpleGraph.tensorProd` from
+  `PaperLib.NumberTheory.PseudoCographsPolar.UnitaryCayley`.
 
 ## Main results
 
@@ -36,6 +38,9 @@ under standard Lean axioms.
 
 * P. Hell and J. Nešetřil, *Graphs and Homomorphisms*, Oxford Lecture Series in Mathematics and
   Its Applications, Vol. 28, Oxford University Press (2004).
+* Ambroise Baril, Miguel Couceiro, Victor Lagerkvist, *The Fine-Grained Complexity of Graph
+  Homomorphism Problems: Towards the Okrasa and Rzążewski Conjecture*, arXiv:2404.09798 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,18 +150,17 @@ theorem isGraphCore_iff_of_iso {G : _root_.SimpleGraph V} {H : _root_.SimpleGrap
     have h2 := congrArg e.symm h1
     simpa [e.symm_apply_apply] using h2
 
-/-- The direct (tensor / categorical) product `G × H` of simple graphs: `(u₁, v₁)` is adjacent to
-`(u₂, v₂)` iff `G.Adj u₁ u₂` and `H.Adj v₁ v₂`. -/
+/-- The direct (tensor / categorical) product `G × H` of simple graphs: `(u₁, v₁)` is adjacent
+to `(u₂, v₂)` iff `G.Adj u₁ u₂` and `H.Adj v₁ v₂`.
+Re-exports `_root_.SimpleGraph.tensorProd`. -/
 @[expose] def tensorProd (G : _root_.SimpleGraph V) (H : _root_.SimpleGraph W) :
-    _root_.SimpleGraph (V × W) where
-  Adj p q := G.Adj p.1 q.1 ∧ H.Adj p.2 q.2
-  symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
-  loopless := ⟨fun p h => G.loopless.irrefl p.1 h.1⟩
+    _root_.SimpleGraph (V × W) :=
+  _root_.SimpleGraph.tensorProd G H
 
 /-- Adjacency in the direct (tensor) product of simple graphs. -/
 @[simp] theorem tensorProd_adj (G : _root_.SimpleGraph V) (H : _root_.SimpleGraph W)
     (p q : V × W) : (tensorProd G H).Adj p q ↔ G.Adj p.1 q.1 ∧ H.Adj p.2 q.2 :=
-  Iff.rfl
+  _root_.SimpleGraph.tensorProd_adj (G := G) (H := H) (x := p) (y := q)
 
 end SimpleGraph
 

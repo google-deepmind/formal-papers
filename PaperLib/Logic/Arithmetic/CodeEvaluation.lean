@@ -43,6 +43,22 @@ the standard model `ℕ`.
   (1936), 727–742, doi:10.1007/BF01565439.
 - R. Kaye, *Models of Peano Arithmetic*, Oxford Logic Guides **15**, Clarendon Press, Oxford,
   1991, ISBN 978-0-19-853213-2.
+* W. Ackermann (1937), Die Widerspruchsfreiheit der allgemeinen Mengenlehre, Math. Ann. 114,
+  305-315 — Ackermann bit-coding of hereditarily finite sets missing from
+  AckermannUniformEncoding.lean.
+* P. Elias (1975), Universal codeword sets and representations of the integers, IEEE Trans.
+  Inform. Theory 21(2), 194-203 — Elias gamma and delta prefix codes missing from
+  AckermannUniformEncoding.lean.
+* K. Gödel (1931), Über formal unentscheidbare Sätze der Principia Mathematica und verwandter
+  Systeme I, Monatsh. Math. Phys. 38, 173-198.
+* Related mechanization: Coq: R. O'Connor (2005), Essential Incompleteness of Arithmetic
+  Verified by Coq, TPHOLs 2005 (related formalization of representability and Gödel's first
+  incompleteness theorem)
+* Related mechanization: Isabelle/HOL: L. C. Paulson (2015), A Mechanised Proof of Gödel's
+  Incompleteness Theorems Using Nominal Isabelle, J. Autom. Reasoning 55 / AFP
+  HereditarilyFinite & Incompleteness.
+* Angshul Majumdar, *Universal NP-Hardness of Clustering under General Utilities*,
+  arXiv:2603.00210 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

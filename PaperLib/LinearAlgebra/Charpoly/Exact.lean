@@ -7,7 +7,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import PaperLib.LinearAlgebra.Charpoly.Algebraic
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
-import TauCeti.LinearAlgebra.ExteriorPower.Basis
+import TauCeti.LinearAlgebra.ExteriorPower.Trace
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -523,40 +523,6 @@ section ExteriorPowerTrace
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-private lemma coeff_reverse_charpoly_eq_sign_trace_exteriorPower_free
-    [Module.Free R M] [Module.Finite R M] (f : Module.End R M) (k : ℕ) :
-    f.charpoly.reverse.coeff k =
-      (-1 : R) ^ k * trace R (⋀[R]^k M) (_root_.exteriorPower.map k f) := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact Subsingleton.elim _ _
-  let b := Module.finBasis R M
-  rw [← charpoly_toMatrix f b, Matrix.reverse_charpoly, Matrix.coeff_charpolyRev,
-    trace_eq_matrix_trace R (b.exteriorPower k), Matrix.trace]
-  set A := toMatrix b b f
-  congr 1
-  have hdiag : ∀ s : Set.powersetCard (Fin (Module.finrank R M)) k,
-      toMatrix (b.exteriorPower k) (b.exteriorPower k)
-        (_root_.exteriorPower.map k f) s s =
-      (A.submatrix (Subtype.val : s.val → _) Subtype.val).det := fun s ↦ by
-    rw [Module.Basis.toMatrix_exteriorPower_map]
-    let e : Fin k ≃ s.val := (Set.powersetCard.orderIsoOfFin s).toEquiv
-    have he : ∀ a : Fin k, (e a : Fin (Module.finrank R M)) =
-        Set.powersetCard.ofFinEmbEquiv.symm s a := fun a ↦ by
-      rw [Set.powersetCard.ofFinEmbEquiv_symm_apply]
-      exact Finset.coe_orderIsoOfFin_apply s.1 s.2 a
-    have hmat : (Matrix.of fun i j : Fin k ↦
-        A (Set.powersetCard.ofFinEmbEquiv.symm s j)
-          (Set.powersetCard.ofFinEmbEquiv.symm s i)) =
-        ((A.submatrix (Subtype.val : s.val → _) Subtype.val).submatrix e e).transpose := by
-      ext i j
-      simp [he, A]
-    rw [hmat, Matrix.det_transpose, Matrix.det_submatrix_equiv_self]
-  simp_rw [Matrix.diag_apply, hdiag]
-  refine Finset.sum_bij (fun s hs ↦ ⟨s, Finset.mem_powersetCard_univ.mp hs⟩)
-    (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun s _ ↦ ⟨s.val, Finset.mem_powersetCard_univ.mpr s.prop, Subtype.ext rfl⟩)
-    (fun _ _ ↦ rfl)
-
 /-- **Projective exterior-power trace formula**: over any commutative ring `R`, for any finitely
 generated projective `R`-module `M` and `f : Module.End R M`, the `k`-th coefficient of
 `f.projectiveCharpolyRev` equals `(-1) ^ k * projectiveTrace R (⋀[R]^k M) (exteriorPower.map k f)`.
@@ -571,14 +537,14 @@ theorem coeff_projectiveCharpolyRev_eq_sign_projectiveTrace_exteriorPower
   rw [map_sub, sub_eq_zero, ← coeff_map, ← projectiveCharpolyRev_baseChange,
     projectiveCharpolyRev_eq_reverse_charpoly, map_mul, map_pow, map_neg, map_one,
     ← projectiveTrace_baseChange]
-  have hconj : (TauCeti.exteriorPower.equivBaseChange A k).symm.conj
+  have hconj : (_root_.exteriorPower.baseChangeEquiv R M A k).conj
       ((_root_.exteriorPower.map k f).baseChange A) =
       _root_.exteriorPower.map k (f.baseChange A) := by
     refine LinearMap.ext fun x ↦ ?_
-    apply (TauCeti.exteriorPower.equivBaseChange A k).injective
-    simp [LinearEquiv.conj_apply]
-  rw [← projectiveTrace_conj _ (TauCeti.exteriorPower.equivBaseChange A k).symm, hconj,
-    projectiveTrace_eq_trace, coeff_reverse_charpoly_eq_sign_trace_exteriorPower_free]
+    rw [LinearEquiv.conj_apply_apply, ← TauCeti.exteriorPower.baseChangeEquiv_symm_map,
+      LinearEquiv.apply_symm_apply]
+  rw [← projectiveTrace_conj _ (_root_.exteriorPower.baseChangeEquiv R M A k), hconj,
+    projectiveTrace_eq_trace, neg_one_pow_mul_trace_exteriorPower_map]
 
 /-- **Generating polynomial expansion of `projectiveCharpolyRev`**: when `n` bounds the local ranks
 `Module.rankAtStalk M p` across `Spec R`,
@@ -606,8 +572,7 @@ theorem coeff_charpoly_sub_eq_sign_trace_exteriorPower
     f.charpoly.coeff (Module.finrank R M - k) =
       (-1 : R) ^ k * trace R (⋀[R]^k M) (_root_.exteriorPower.map k f) := by
   nontriviality R
-  rw [← coeff_reverse_charpoly_eq_sign_trace_exteriorPower_free, coeff_reverse,
-    charpoly_natDegree, revAt_le hk]
+  rw [neg_one_pow_mul_trace_exteriorPower_map, coeff_reverse, charpoly_natDegree, revAt_le hk]
 
 /-- **Exterior-power trace expansion of `LinearMap.charpoly`** on a finite free `R`-module `M`:
 `f.charpoly = ∑ k ∈ range (finrank R M + 1), C ((-1) ^ k * trace R (⋀[R]^k M)
@@ -709,7 +674,7 @@ theorem exteriorPower_trace_fin_three_int_witness :
   let f : Module.End ℤ (Fin 3 → ℤ) := A.mulVecLin
   have hb : toMatrix (Pi.basisFun ℤ (Fin 3)) (Pi.basisFun ℤ (Fin 3)) f = A := by
     rw [toMatrix_eq_toMatrix']
-    simpa [f, Matrix.toLin'_apply'] using LinearMap.toMatrix'_toLin' A
+    simp [f]
   have hcp : f.charpoly = X ^ 3 - 2 * X ^ 2 + X + 1 := by
     rw [← charpoly_toMatrix f (Pi.basisFun ℤ (Fin 3)), hb, Matrix.charpoly,
       Matrix.det_fin_three]

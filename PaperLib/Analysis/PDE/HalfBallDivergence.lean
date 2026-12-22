@@ -50,6 +50,11 @@ Green's first identity and the radial divergence identity on `B_R^+`.
   `EllipticPDE.integral_mul_laplacian_halfBall_of_contDiff`: Green's first identity on `B_R^+`.
 * `EllipticPDE.integral_inner_self_gradient_halfBall`: the radial divergence identity
   `∫_{B_R^+} ⟪x, ∇g x⟫ = -n ∫_{B_R^+} g + R ∫_{∂^+ B_R^+} g dμHE[n - 1]`.
+
+## References
+
+* Foued Mtiri, Abdelbaki Selmi, Cherif Zaidi, *On the Classification of Stable Solutions of some
+  elliptic equations in half-space*, arXiv:2107.04999 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -491,7 +496,7 @@ private lemma norm_gradient_radialBallProfile_le {L₁ : ℝ}
   by_cases hx : 2 * R < ‖x‖
   · have hneg : (4 * R ^ 2 - ‖x‖ ^ 2) / (3 * R ^ 2) < 0 :=
       div_neg_of_neg_of_pos (by nlinarith [norm_nonneg x]) hden
-    rw [Real.smoothTransition.deriv_of_neg hneg, mul_zero, zero_smul, norm_zero]
+    rw [Real.smoothTransition.deriv_of_nonpos hneg.le, mul_zero, zero_smul, norm_zero]
     positivity
   · push Not at hx
     rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_neg,
@@ -1150,10 +1155,10 @@ theorem integral_trace_fderiv_halfBall
         ⟪F x, ν⟫_ℝ ∂μHE[Module.finrank ℝ E - 1]))) := by
     let S_orth : Set (ℝ ∙ ν)ᗮ := {y : (ℝ ∙ ν)ᗮ | ‖(y : E)‖ < R}
     have hS_open : IsOpen S_orth :=
-      isOpen_lt (continuous_norm.comp continuous_subtype_val) continuous_const
+      isOpen_lt (continuous_norm.comp continuous_subtypeVal) continuous_const
     have hS_cpt : IsCompact {y : (ℝ ∙ ν)ᗮ | ‖(y : E)‖ ≤ R} := by
       rw [Metric.isCompact_iff_isClosed_bounded]
-      refine ⟨isClosed_le (continuous_norm.comp continuous_subtype_val) continuous_const, ?_⟩
+      refine ⟨isClosed_le (continuous_norm.comp continuous_subtypeVal) continuous_const, ?_⟩
       rw [isBounded_iff_forall_norm_le]
       exact ⟨R, fun y hy ↦ hy⟩
     have hC_eq (n : ℕ) : C n = -(∫ y in S_orth, shellCutoff R (ε n) ‖(y : E)‖ * ⟪FExt y, ν⟫_ℝ) := by
@@ -1180,7 +1185,7 @@ theorem integral_trace_fderiv_halfBall
       · have hyB : (y : E) ∈ Metric.ball (0 : E) R := by simpa [mem_ball_zero_iff] using hyR
         have hyS : y ∈ S_orth := hyR
         have hy0 : ⟪(y : E), ν⟫_ℝ = 0 :=
-          Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.2
+          Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.property
         rw [indicator_of_mem hyB, indicator_of_mem hyS, hFExt_eq (mem_ofPred_eq.mpr hy0.ge)]
       · have hyB : (y : E) ∉ Metric.ball (0 : E) R := by simpa [mem_ball_zero_iff] using hyR
         have hyS : y ∉ S_orth := hyR
@@ -1190,10 +1195,10 @@ theorem integral_trace_fderiv_halfBall
     refine MeasureTheory.tendsto_integral_of_dominated_convergence
       (fun y : (ℝ ∙ ν)ᗮ ↦ ‖⟪FExt y, ν⟫_ℝ‖)
       (fun n ↦ ((((shellCutoff_contDiff R (ε n)).continuous.comp
-        (continuous_norm.comp continuous_subtype_val)).mul
-        ((hFExt.continuous.comp continuous_subtype_val).inner
+        (continuous_norm.comp continuous_subtypeVal)).mul
+        ((hFExt.continuous.comp continuous_subtypeVal).inner
           continuous_const)).aestronglyMeasurable).restrict)
-      ((((hFExt.continuous.comp continuous_subtype_val).inner
+      ((((hFExt.continuous.comp continuous_subtypeVal).inner
         continuous_const).norm.continuousOn.integrableOn_compact hS_cpt).mono_set
         fun _ hy ↦ mem_ofPred_eq.mpr (mem_ofPred_eq.mp hy).le)
       (fun n ↦ Filter.Eventually.of_forall fun y ↦ ?_)

@@ -3,7 +3,6 @@ module
 public import PaperLib.Analysis.PDE.HomogeneousNavierStokes
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
@@ -24,8 +23,8 @@ witness under standard Lean axioms.
 * `IncompressibleNavierStokes.IsWeakStationaryNavierStokes3D`,
   `IncompressibleNavierStokes.isWeakStationaryNavierStokes3D_zero`: weak solenoidal formulation of
   the unforced three-dimensional stationary Navier–Stokes system and trivial solution.
-* `IncompressibleNavierStokes.ae_trace_eq_zero_of_isWeakDivergenceFreeOn`: almost-everywhere
-  vanishing trace $\mathrm{tr}(D v(x)) = 0$ for weakly divergence-free vector fields on
+* `IncompressibleNavierStokes.ae_trace_eq_zero_of_isSolenoidalOn`: almost-everywhere
+  vanishing trace $\mathrm{tr}(D v(x)) = 0$ for weakly solenoidal vector fields on
   $\mathbb{R}^3$.
 * `IncompressibleNavierStokes.integral_weakConvection_eq_neg_fderiv_test`,
   `IncompressibleNavierStokes.IsClassicalStationaryNavierStokes3D.isWeakStationaryNavierStokes3D`:
@@ -39,6 +38,12 @@ witness under standard Lean axioms.
   `IncompressibleNavierStokes.isWeakStationaryNavierStokes3D_shearFlow3D`,
   `IncompressibleNavierStokes.not_memDotH1Vec3_shearFlow3D`: linear planar Couette shear sharpness
   witness solving the stationary system while failing $\dot{H}^1$ integrability and cocompact decay.
+
+## References
+
+* Raúl Fierro, Gastón Vergara-Hermosilla, *Remarks on a Liouville-type theorem by Chae and Wolf
+  for stationary Navier-Stokes equations*, arXiv:2609.06013 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -83,7 +88,7 @@ divergence-free smooth compactly supported vector fields
 $\varphi \in \mathcal{D}(\mathbb{R}^3, \mathbb{R}^3)$. -/
 def IsWeakStationaryNavierStokes3D
     (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)) : Prop :=
-  TauCeti.PDE.IsWeakDivergenceFreeOn volume ⊤ v ∧
+  TauCeti.IsSolenoidalOn volume ⊤ v ∧
   LocallyIntegrable (fun x ↦ ‖v x‖ ^ 2) volume ∧
   ∃ Dv : EuclideanSpace ℝ (Fin 3) →
       (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)),
@@ -99,7 +104,7 @@ def IsWeakStationaryNavierStokes3D
 theorem isWeakStationaryNavierStokes3D_def
     (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)) :
     IsWeakStationaryNavierStokes3D v =
-      (TauCeti.PDE.IsWeakDivergenceFreeOn volume ⊤ v ∧
+      (TauCeti.IsSolenoidalOn volume ⊤ v ∧
         LocallyIntegrable (fun x ↦ ‖v x‖ ^ 2) volume ∧
         ∃ Dv : EuclideanSpace ℝ (Fin 3) →
             (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)),
@@ -116,7 +121,7 @@ theorem isWeakStationaryNavierStokes3D_def
 theorem isWeakStationaryNavierStokes3D_iff
     {v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)} :
     IsWeakStationaryNavierStokes3D v ↔
-      TauCeti.PDE.IsWeakDivergenceFreeOn volume ⊤ v ∧
+      TauCeti.IsSolenoidalOn volume ⊤ v ∧
         LocallyIntegrable (fun x ↦ ‖v x‖ ^ 2) volume ∧
         ∃ Dv : EuclideanSpace ℝ (Fin 3) →
             (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)),
@@ -132,7 +137,7 @@ theorem isWeakStationaryNavierStokes3D_iff
 /-- The zero vector field is a weak stationary Navier–Stokes solution on $\mathbb{R}^3$. -/
 theorem isWeakStationaryNavierStokes3D_zero :
     IsWeakStationaryNavierStokes3D 0 := by
-  refine ⟨TauCeti.PDE.isWeakDivergenceFreeOn_zero volume ⊤, ?_, 0, TauCeti.hasWeakFDerivOn_zero,
+  refine ⟨TauCeti.IsSolenoidalOn.zero, ?_, 0, TauCeti.hasWeakFDerivOn_zero,
     locallyIntegrable_const 0, fun _ _ ↦ by simp⟩
   simpa using (locallyIntegrable_const (0 : ℝ))
 
@@ -171,46 +176,25 @@ private lemma ennreal_inv_six_two_le :
   simp only [← ENNReal.coe_add, ENNReal.coe_le_coe, ← NNReal.coe_le_coe]
   push_cast; norm_num
 
-/-- Every weakly divergence-free vector field on $\mathbb{R}^3$ admitting a weak Fréchet derivative
+/-- Every weakly solenoidal vector field on $\mathbb{R}^3$ admitting a weak Fréchet derivative
 $D v$ has vanishing operator trace $\mathrm{tr}(D v(x)) = 0$ almost everywhere. -/
-theorem ae_trace_eq_zero_of_isWeakDivergenceFreeOn
+theorem ae_trace_eq_zero_of_isSolenoidalOn
     {v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)}
     {Dv : EuclideanSpace ℝ (Fin 3) →
       (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3))}
-    (hdiv : TauCeti.PDE.IsWeakDivergenceFreeOn volume ⊤ v)
+    (hdiv : TauCeti.IsSolenoidalOn volume ⊤ v)
     (hDv : TauCeti.HasWeakFDerivOn volume ⊤ v Dv) :
     ∀ᵐ x ∂volume,
       LinearMap.trace ℝ (EuclideanSpace ℝ (Fin 3))
         (Dv x : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] EuclideanSpace ℝ (Fin 3)) = 0 := by
-  let trCLM : (Euc3 →L[ℝ] Euc3) →L[ℝ] ℝ :=
-    ∑ i : Fin 3, (innerSL ℝ (EuclideanSpace.single i 1)).comp
-      (ContinuousLinearMap.apply ℝ Euc3 (EuclideanSpace.single i 1))
-  have htr_eq : ∀ A : Euc3 →L[ℝ] Euc3,
-      trCLM A = LinearMap.trace ℝ Euc3 (A : Euc3 →ₗ[ℝ] Euc3) := by
-    intro A
-    rw [LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun (Fin 3) ℝ)]
-    simp [trCLM, EuclideanSpace.basisFun_apply]
-  have htr_loc : LocallyIntegrableOn
-      (fun x ↦ LinearMap.trace ℝ Euc3 (Dv x : Euc3 →ₗ[ℝ] Euc3)) (⊤ : Opens Euc3) volume := by
-    have hloc : LocallyIntegrable (fun x ↦ trCLM (Dv x)) volume :=
-      locallyIntegrable_iff.mpr fun K hK ↦
-        trCLM.integrable_comp
-          (hDv.locallyIntegrableOn_deriv.integrableOn_compact_subset (subset_univ K) hK)
-    simpa only [htr_eq] using hloc.locallyIntegrableOn (⊤ : Opens Euc3)
-  have hkey : ∀ θ : Euc3 → ℝ, ContDiff ℝ ∞ θ → HasCompactSupport θ →
-      tsupport θ ⊆ (Set.univ : Set Euc3) →
-      ∫ x, θ x • LinearMap.trace ℝ Euc3 (Dv x : Euc3 →ₗ[ℝ] Euc3) = 0 := by
-    intro θ hθ hθc hθs
-    let φ : 𝓓((⊤ : Opens Euc3), ℝ) := ⟨θ, hθ, hθc, hθs⟩
-    have h1 := hDv.integral_inner_gradient_eq_neg_integral_smul_trace φ
-    rw [hdiv.integral_gradient_inner_eq_zero φ] at h1
-    exact neg_eq_zero.mp h1.symm
-  filter_upwards [isOpen_univ.ae_eq_zero_of_integral_contDiff_smul_eq_zero htr_loc hkey] with x hx
-  exact hx (mem_univ x)
+  have h := hDv.hasWeakDivergenceOn.ae_eq (TauCeti.isSolenoidalOn_iff_hasWeakDivergenceOn.mp hdiv)
+  rw [volume_restrict_top_euc3] at h
+  filter_upwards [h] with x hx
+  exact hx
 
 private lemma integral_weakConvection_eq_neg_of_memLp_compact
     {v : Euc3 → Euc3} {Dv : Euc3 → (Euc3 →L[ℝ] Euc3)}
-    (hdiv : TauCeti.PDE.IsWeakDivergenceFreeOn volume ⊤ v)
+    (hdiv : TauCeti.IsSolenoidalOn volume ⊤ v)
     (hDv : TauCeti.HasWeakFDerivOn volume ⊤ v Dv)
     (hv_loc : ∀ K : Set Euc3, IsCompact K → MemLp v 6 (volume.restrict K))
     (hDv_loc : ∀ K : Set Euc3, IsCompact K → MemLp Dv 2 (volume.restrict K))
@@ -298,7 +282,7 @@ private lemma integral_weakConvection_eq_neg_of_memLp_compact
       (χ : Euc3 → ℝ) x • LinearMap.trace ℝ Euc3 (Dw x : Euc3 →ₗ[ℝ] Euc3) =
         ⟪Dv x (v x), (φ : Euc3 → Euc3) x⟫_ℝ +
           ⟪fderiv ℝ (φ : Euc3 → Euc3) x (v x), v x⟫_ℝ := by
-    filter_upwards [hDw_zero_outside, ae_trace_eq_zero_of_isWeakDivergenceFreeOn hdiv hDv] with
+    filter_upwards [hDw_zero_outside, ae_trace_eq_zero_of_isSolenoidalOn hdiv hDv] with
       x hxDw hxtr
     by_cases hx : x ∈ Kφ
     · have hχ1 : (χ : Euc3 → ℝ) x = 1 :=
@@ -389,7 +373,7 @@ theorem integral_weakConvection_eq_neg_fderiv_test
     {Dv : EuclideanSpace ℝ (Fin 3) →
       (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3))}
     (hv : MemLp v 6 volume) (hDv : TauCeti.HasWeakFDerivOn volume ⊤ v Dv)
-    (hDv_lp : MemLp Dv 2 volume) (hdiv : TauCeti.PDE.IsWeakDivergenceFreeOn volume ⊤ v)
+    (hDv_lp : MemLp Dv 2 volume) (hdiv : TauCeti.IsSolenoidalOn volume ⊤ v)
     (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin 3))), EuclideanSpace ℝ (Fin 3))) :
     ∫ x, ⟪Dv x (v x), (φ : _ → _) x⟫_ℝ =
       -∫ x, ⟪fderiv ℝ (φ : _ → _) x (v x), v x⟫_ℝ :=
@@ -415,8 +399,8 @@ theorem IsClassicalStationaryNavierStokes3D.isWeakStationaryNavierStokes3D
   have hv1 : ContDiff ℝ 1 v := hv2.of_le one_le_two
   have hv_cont : Continuous v := hv2.continuous
   have hDv_cont : Continuous (fderiv ℝ v) := hv2.continuous_fderiv two_ne_zero
-  have hdiv_wk : TauCeti.PDE.IsWeakDivergenceFreeOn volume ⊤ v :=
-    hdiv_cl.isWeakDivergenceFreeOn (Ω := (⊤ : Opens Euc3)) hv1.contDiffOn
+  have hdiv_wk : TauCeti.IsSolenoidalOn volume ⊤ v :=
+    hdiv_cl.isSolenoidalOn (Ω := (⊤ : Opens Euc3)) hv1.contDiffOn
   have hDv_wk : TauCeti.HasWeakFDerivOn volume ⊤ v (fderiv ℝ v) :=
     TauCeti.hasWeakFDerivOn_of_differentiableOn
       (hDv_cont.locallyIntegrable.locallyIntegrableOn (⊤ : Opens Euc3))

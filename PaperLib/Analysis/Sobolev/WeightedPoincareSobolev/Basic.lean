@@ -42,6 +42,11 @@ Poincaré--Sobolev inequalities on open cubes in $\mathbb{R}^n$:
 * `MeasureTheory.muckenhouptArConst`, `MeasureTheory.IsMuckenhouptArWeight`,
   `MeasureTheory.muckenhouptArConst_comp_ofLp_le`, `MeasureTheory.IsMuckenhouptArWeight.comp_ofLp`,
   `MeasureTheory.setLAverage_openCube_enorm_le`.
+
+## References
+
+* Sylvester Eriksson-Bique, Khanh Nguyen, Pekka Koskela, *On Limits at Infinity of Weighted
+  Sobolev Functions*, arXiv:2201.10876 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,9 +72,9 @@ private lemma mul_measure_setOf_bounded_radius_le (ν : Measure E) [IsLocallyFin
   classical
   rcases eq_or_ne t 0 with rfl | ht0; · simp
   set S : Set E := {x : E | ∃ r ∈ Set.Ioc (0 : ℝ) N, t < ⨍⁻ y in ball x r, ‖f y‖ₑ ∂ν}
-  choose r hr_mem hr_lt using fun x : S ↦ x.2
+  choose r hr_mem hr_lt using fun x : S ↦ x.property
   let q : Besicovitch.BallPackage S E :=
-    { c := fun x ↦ x.1, r := r, rpos := fun x ↦ (hr_mem x).1,
+    { c := fun x ↦ x.val, r := r, rpos := fun x ↦ (hr_mem x).1,
       r_bound := N, r_le := fun x ↦ (hr_mem x).2 }
   obtain ⟨s, hs_disj, hs_cov⟩ := Besicovitch.exist_disjoint_covering_families
     (Besicovitch.one_lt_goodτ E) (Besicovitch.isEmpty_satelliteConfig_multiplicity E) q
@@ -91,7 +96,7 @@ private lemma mul_measure_setOf_bounded_radius_le (ν : Measure E) [IsLocallyFin
   have hfam : ∀ i, t * ν (⋃ j ∈ s i, ball (q.c j) (q.r j)) ≤ ∫⁻ y, ‖f y‖ₑ ∂ν := fun i ↦ by
     rw [measure_biUnion (hcount i) (hdisj i) (fun _ _ ↦ measurableSet_ball),
       ← ENNReal.tsum_mul_left]
-    refine (tsum_le_tsum fun j : ↥(s i) ↦ hball j.1).trans ?_
+    refine (tsum_le_tsum fun j : ↥(s i) ↦ hball j.val).trans ?_
     rw [← lintegral_biUnion (hcount i) (fun _ _ ↦ measurableSet_ball) (hdisj i)]
     exact setLIntegral_le_lintegral _ _
   calc t * ν S

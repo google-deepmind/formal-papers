@@ -43,6 +43,11 @@ This module develops extensions of Hamiltonian-connectedness
   `SimpleGraph.le_natCard_of_mem_cycleSpectrum`, `SimpleGraph.le_card_of_mem_cycleSpectrum`,
   `SimpleGraph.card_mem_cycleSpectrum_iff_isHamiltonian`, `SimpleGraph.cycleSpectrum_cycleGraph`,
   `SimpleGraph.cycleSpectrum_top`.
+
+## References
+
+* Jan Goedgebeur, Jorik Jooken, Michiel Provoost, Carol T. Zamfirescu, *On a conjecture of
+  Faudree and Schelp*, arXiv:2506.09667 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -394,7 +399,7 @@ private lemma edges_in_left_of_notMem_edge {G : SimpleGraph V} {x y u v : V}
     ∀ e ∈ p.edges, e ∈ G.edgeSet := fun e hep ↦ by
   have hsup := p.edges_subset_edgeSet hep
   induction e using Sym2.ind with
-  | h a b =>
+  | mk a b =>
     rw [mem_edgeSet, sup_adj, edge_adj] at hsup
     rcases hsup with hab | ⟨(⟨rfl, rfl⟩ | ⟨rfl, rfl⟩), _⟩
     · exact hab
@@ -678,7 +683,7 @@ theorem isHamiltonianConnected_of_ore [Fintype V] {G : SimpleGraph V} [Decidable
     have hpos : 0 < (missing H).card := by omega
     obtain ⟨e, he⟩ := Finset.card_pos.mp hpos
     induction e using Sym2.ind with
-    | h x y =>
+    | mk x y =>
       have he' := he
       simp only [missing, Finset.mem_filter, Finset.mem_univ, true_and, mem_edgeSet,
         top_adj] at he'
@@ -689,7 +694,7 @@ theorem isHamiltonianConnected_of_ore [Fintype V] {G : SimpleGraph V} [Decidable
         have hsub : missing H' = (missing H).erase s(x, y) := by
           ext z
           induction z using Sym2.ind with
-          | h a b =>
+          | mk a b =>
             simp only [missing, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase,
               mem_edgeSet, top_adj, H', sup_adj, edge_adj, ne_eq, Sym2.eq_iff]
             tauto

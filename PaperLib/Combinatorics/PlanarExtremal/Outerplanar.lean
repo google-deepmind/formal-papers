@@ -62,6 +62,11 @@ for all cycles $C_n$ and paths $P_n$ together with concrete sharpness witnesses.
   `PaperLib.PlanarExtremal.not_ncard_edgeSet_add_three_le_completeGraph_fin_one`:
   outerplanarity of all cycles $C_n$ and paths $P_n$, complete classification of $K_n$, and
   concrete positive and sharpness witnesses.
+
+## References
+
+* Hitesh Kumar, Shivaramakrishna Pragada, *Bollob\'as-Nikiforov Conjecture for graphs with not
+  so many triangles*, arXiv:2407.19341 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -256,14 +261,14 @@ theorem IsTopologicallyPlanar.isOuterplanar_induce_neighborSet {G : SimpleGraph 
             rintro (a | u) (b | w) h
             · rw [join_adj_inl, top_adj] at h
               exact (h (Subsingleton.elim a b)).elim
-            · exact w.2
-            · exact u.2.symm
+            · exact w.property
+            · exact u.property.symm
             · exact h }
       injective' := by
         rintro (a | u) (b | w) h
         · exact congrArg Sum.inl (Subsingleton.elim a b)
-        · exact (w.2.ne h).elim
-        · exact (u.2.ne h.symm).elim
+        · exact (w.property.ne h).elim
+        · exact (u.property.ne h.symm).elim
         · exact congrArg Sum.inr (Subtype.ext h) }
   exact f.isTopologicallyPlanar hG
 
@@ -308,7 +313,7 @@ theorem IsOuterplanar.isAcyclic_induce_neighborSet {G : SimpleGraph V} (hG : IsO
       let qJ := q.map φ
       have hqJ_path : qJ.IsPath := hq_path.map hφ_inj
       have hqJ_mem : ∀ {z : Unit ⊕ V}, z ∈ qJ.support →
-          ∃ w : G.neighborSet v, w ∈ q.support ∧ z = .inr w.1 := by
+          ∃ w : G.neighborSet v, w ∈ q.support ∧ z = .inr w.val := by
         intro z hz
         rw [Walk.support_map, List.mem_map] at hz
         obtain ⟨w, hw, rfl⟩ := hz
@@ -316,9 +321,9 @@ theorem IsOuterplanar.isAcyclic_induce_neighborSet {G : SimpleGraph V} (hG : IsO
       let f : Fin 5 → Unit ⊕ V
         | 0 => .inl ()
         | 1 => .inr v
-        | 2 => .inr w₀.1
-        | 3 => .inr w₁.1
-        | 4 => .inr w₂.1
+        | 2 => .inr w₀.val
+        | 3 => .inr w₁.val
+        | 4 => .inr w₂.val
       have hf_inj : Injective f := by
         intro a b hab
         fin_cases a <;> fin_cases b
@@ -326,12 +331,12 @@ theorem IsOuterplanar.isAcyclic_induce_neighborSet {G : SimpleGraph V} (hG : IsO
         all_goals first
           | rfl
           | cases hab
-          | exact absurd (Sum.inr.inj hab) w₀.2.ne
-          | exact absurd (Sum.inr.inj hab) w₁.2.ne
-          | exact absurd (Sum.inr.inj hab) w₂.2.ne
-          | exact absurd (Sum.inr.inj hab).symm w₀.2.ne
-          | exact absurd (Sum.inr.inj hab).symm w₁.2.ne
-          | exact absurd (Sum.inr.inj hab).symm w₂.2.ne
+          | exact absurd (Sum.inr.inj hab) w₀.property.ne
+          | exact absurd (Sum.inr.inj hab) w₁.property.ne
+          | exact absurd (Sum.inr.inj hab) w₂.property.ne
+          | exact absurd (Sum.inr.inj hab).symm w₀.property.ne
+          | exact absurd (Sum.inr.inj hab).symm w₁.property.ne
+          | exact absurd (Sum.inr.inj hab).symm w₂.property.ne
           | exact absurd (Subtype.ext (Sum.inr.inj hab)) h₀₁.ne
           | exact absurd (Subtype.ext (Sum.inr.inj hab)) hw₀₂.symm
           | exact absurd (Subtype.ext (Sum.inr.inj hab)) h₀₁.ne.symm
@@ -347,12 +352,12 @@ theorem IsOuterplanar.isAcyclic_induce_neighborSet {G : SimpleGraph V} (hG : IsO
           | exact absurd Sym2.eq_swap hne
           | exact join_adj_inl_inr _ _
           | exact join_adj_inr_inl _ _
-          | exact join_adj_inr.mpr w₀.2
-          | exact join_adj_inr.mpr w₁.2
-          | exact join_adj_inr.mpr w₂.2
-          | exact join_adj_inr.mpr w₀.2.symm
-          | exact join_adj_inr.mpr w₁.2.symm
-          | exact join_adj_inr.mpr w₂.2.symm
+          | exact join_adj_inr.mpr w₀.property
+          | exact join_adj_inr.mpr w₁.property
+          | exact join_adj_inr.mpr w₂.property
+          | exact join_adj_inr.mpr w₀.property.symm
+          | exact join_adj_inr.mpr w₁.property.symm
+          | exact join_adj_inr.mpr w₂.property.symm
           | exact join_adj_inr.mpr h₀₁
           | exact join_adj_inr.mpr h₀₁.symm
           | exact join_adj_inr.mpr h₁₂
@@ -377,7 +382,7 @@ theorem IsOuterplanar.isAcyclic_induce_neighborSet {G : SimpleGraph V} (hG : IsO
           obtain ⟨w, hw, hfw⟩ := hqJ_mem hk
           fin_cases k <;> dsimp [f] at hfw
           · cases hfw
-          · exact absurd (Sum.inr.inj hfw) w.2.ne
+          · exact absurd (Sum.inr.inj hfw) w.property.ne
           · exact Or.inl h24.1.symm
           · exact absurd (Subtype.ext (Sum.inr.inj hfw) ▸ hw) hw₁_notMem
           · exact Or.inr h24.2.symm
@@ -385,7 +390,7 @@ theorem IsOuterplanar.isAcyclic_induce_neighborSet {G : SimpleGraph V} (hG : IsO
           obtain ⟨w, hw, hfw⟩ := hqJ_mem hk
           fin_cases k <;> dsimp [f] at hfw
           · cases hfw
-          · exact absurd (Sum.inr.inj hfw) w.2.ne
+          · exact absurd (Sum.inr.inj hfw) w.property.ne
           · exact Or.inr h42.2.symm
           · exact absurd (Subtype.ext (Sum.inr.inj hfw) ▸ hw) hw₁_notMem
           · exact Or.inl h42.1.symm
@@ -616,8 +621,8 @@ private lemma injective_cycleSuccArc (n : ℕ) (k : Fin (n + 3)) :
     nlinarith [Real.pi_pos]
   have hmem : ∀ u : unitInterval,
       2 * Real.pi * ((k : ℝ) + (u : ℝ)) / ((n + 3 : ℕ) : ℝ) ∈ Icc a b := fun u ↦
-    ⟨div_le_div_of_nonneg_right (by nlinarith [Real.pi_pos, u.2.1]) hN.le,
-      div_le_div_of_nonneg_right (by nlinarith [Real.pi_pos, u.2.2]) hN.le⟩
+    ⟨div_le_div_of_nonneg_right (by nlinarith [Real.pi_pos, u.property.1]) hN.le,
+      div_le_div_of_nonneg_right (by nlinarith [Real.pi_pos, u.property.2]) hN.le⟩
   have heq := Circle.exp_injOn_Icc hba (hmem s) (hmem t) (Subtype.ext hst)
   have hks : (k : ℝ) + (s : ℝ) = (k : ℝ) + (t : ℝ) :=
     mul_left_cancel₀ (by positivity) ((div_left_inj₀ hN.ne').mp heq)
@@ -659,7 +664,7 @@ private lemma disjoint_cycleSuccArc_Ioo (n : ℕ) {i j : Fin (n + 3)} (hij : i �
 
 private lemma image_Ioo_symm_of_injective {x y : ℂ} {α : _root_.Path x y} (hα : Injective α) :
     α.symm '' Ioo (0 : unitInterval) 1 = α '' Ioo (0 : unitInterval) 1 := by
-  have hαs : Injective α.symm := (_root_.Path.injective_symm_iff α).mpr hα
+  have hαs : Injective α.symm := _root_.Path.injective_symm_iff.mpr hα
   rw [← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hαs,
     ← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hα, _root_.Path.symm_range, pair_comm]
 
@@ -743,7 +748,7 @@ theorem isOuterplanar_cycleGraph (n : ℕ) : IsOuterplanar (cycleGraph n) := by
           exact ⟨injective_cycleSuccArc m u, Or.inr ⟨u, rfl, rfl⟩⟩
         · have hu : u = w + 1 := (eq_add_one_or_eq_add_one_cycle hadj).resolve_left hv
           subst hu
-          exact ⟨(_root_.Path.injective_symm_iff _).mpr (injective_cycleSuccArc m w),
+          exact ⟨_root_.Path.injective_symm_iff.mpr (injective_cycleSuccArc m w),
             Or.inr ⟨w, Sym2.eq_swap, image_Ioo_symm_of_injective (injective_cycleSuccArc m w)⟩⟩
     refine IsPlanarDrawing.of_unsymmetrized hν γ (fun _ _ h ↦ (hγ_class h).1) ?_ ?_
     · intro x y h w hz

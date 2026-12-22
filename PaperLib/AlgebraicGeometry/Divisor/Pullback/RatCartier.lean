@@ -213,7 +213,7 @@ theorem isQLinearEquiv_tmul_one_iff (E₁ E₂ : CartierDivisor X) :
   · rintro ⟨x, hx⟩
     obtain ⟨s, g, hsg⟩ := IsLocalizedModule.exists_integer_multiple (ℤ⁰)
       (TensorProduct.mk ℤ ℚ (Additive X.functionFieldˣ) 1) x
-    have hs0 : (s : ℤ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp s.2
+    have hs0 : (s : ℤ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp s.property
     have hmap := congrArg (LinearMap.baseChange ℚ φ.toIntLinearMap) hsg
     rw [TensorProduct.mk_apply, LinearMap.baseChange_tmul, AddMonoidHom.coe_toIntLinearMap,
       LinearMap.map_smul_of_tower, hx] at hmap
@@ -223,7 +223,7 @@ theorem isQLinearEquiv_tmul_one_iff (E₁ E₂ : CartierDivisor X) :
     rw [hsmul] at hmap
     obtain ⟨t, ht⟩ := (IsLocalizedModule.eq_iff_exists (ℤ⁰)
       (TensorProduct.mk ℤ ℚ (CartierDivisor X) 1)).mp hmap
-    have ht0 : (t : ℤ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp t.2
+    have ht0 : (t : ℤ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp t.property
     simp only [Submonoid.smul_def, ← map_zsmul, ← mul_smul] at ht
     set k : ℤ := (t : ℤ) * (s : ℤ)
     have hk0 : k ≠ 0 := mul_ne_zero ht0 hs0

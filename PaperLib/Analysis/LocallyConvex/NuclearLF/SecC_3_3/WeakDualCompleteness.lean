@@ -9,8 +9,9 @@ public import PaperLib.Analysis.LocallyConvex.Completion
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 
-import PaperLib.Analysis.LocallyConvex.Bornological
-import PaperLib.Analysis.LocallyConvex.OpenMapping.Ptak
+import TauCeti.Analysis.LocallyConvex.IsWeak
+import TauCeti.Analysis.LocallyConvex.Separation
+import TauCeti.Analysis.LocallyConvex.WeakDual.BanachAlaoglu
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
 
@@ -22,7 +23,7 @@ topological vector spaces via the weak-$*$ dual of infinite-dimensional Fréchet
 spaces:
 
 1. **Separating duals of Hausdorff locally convex spaces**:
-   `SeparatingDual.of_locallyConvexSpace_rclike` and `IsFrechetSpace.separatingDual`.
+   `IsFrechetSpace.separatingDual` (using `TauCeti.instSeparatingDualOfLocallyConvexSpace`).
 2. **Quasi-completeness of weak-$*$ duals**:
    `WeakDual.quasiCompleteSpace_of_barrelledSpace` and
    `WeakDual.quasiCompleteSpace_of_isFrechetSpace`, proved via the Banach–Steinhaus seminorm
@@ -50,7 +51,7 @@ spaces:
 
 ## Main declarations
 
-- `SeparatingDual.of_locallyConvexSpace_rclike`, `IsFrechetSpace.separatingDual`
+- `IsFrechetSpace.separatingDual`
 - `WeakDual.quasiCompleteSpace_of_barrelledSpace`,
   `WeakDual.quasiCompleteSpace_of_isFrechetSpace`
 - `LinearMap.algebraicDualPairing`, `LinearMap.algebraicDualPairing_def`,
@@ -76,7 +77,7 @@ weak-$*$ dual of infinite-dimensional Fréchet and barrelled spaces (following B
 *Topological Vector Spaces*, Ch. III–IV, and Schaefer, *Topological Vector Spaces*, Ch. IV):
 
 - Separating dual for Hausdorff locally convex and Fréchet spaces:
-  `SeparatingDual.of_locallyConvexSpace_rclike`, `IsFrechetSpace.separatingDual`.
+  `IsFrechetSpace.separatingDual`.
 - Weak-$*$ quasi-completeness for barrelled and Fréchet spaces:
   `WeakDual.quasiCompleteSpace_of_barrelledSpace`,
   `WeakDual.quasiCompleteSpace_of_isFrechetSpace`.
@@ -106,17 +107,6 @@ open scoped ComplexOrder
 
 section SeparatingDualHelpers
 
-/-- Every $T_1$ locally convex topological vector space over $\mathbb{K} \in \{\mathbb{R},
-\mathbb{C}\}$ has a separating continuous dual. -/
-theorem SeparatingDual.of_locallyConvexSpace_rclike {𝕜 E : Type*} [RCLike 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
-    [LocallyConvexSpace ℝ E] [T1Space E] : SeparatingDual 𝕜 E :=
-  ⟨fun x hx ↦ by
-    obtain ⟨f, hf⟩ := RCLike.geometric_hahn_banach_point_point (𝕜 := 𝕜) hx.symm
-    simp only [map_zero] at hf
-    exact ⟨f, fun h ↦ by simp [h] at hf⟩⟩
-
 /-- Every Fréchet space over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$ has a separating
 continuous dual. -/
 theorem IsFrechetSpace.separatingDual {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E]
@@ -125,7 +115,7 @@ theorem IsFrechetSpace.separatingDual {𝕜 E : Type*} [RCLike 𝕜] [AddCommGro
   have _ : IsUniformAddGroup E := h.isUniformAddGroup
   have _ : T2Space E := h.t2Space
   have _ : LocallyConvexSpace ℝ E := h.locallyConvexSpace
-  exact SeparatingDual.of_locallyConvexSpace_rclike
+  exact TauCeti.instSeparatingDualOfLocallyConvexSpace
 
 end SeparatingDualHelpers
 
@@ -143,24 +133,19 @@ theorem WeakDual.quasiCompleteSpace_of_barrelledSpace {𝕜 E : Type*} [RCLike �
       (IsTopologicalAddGroup.rightUniformSpace (WeakDual 𝕜 E)) _ _ := by
   let _ : UniformSpace (WeakDual 𝕜 E) := IsTopologicalAddGroup.rightUniformSpace (WeakDual 𝕜 E)
   refine ⟨fun S hSb hSc ↦ ?_⟩
-  have hH_eq : StrongDual.toWeakDual '' (WeakDual.toStrongDual '' S) = S := by
-    ext φ
-    simp only [mem_image]
-    exact ⟨fun ⟨_, ⟨ψ, hψ, rfl⟩, h⟩ ↦ h ▸ hψ, fun hφ ↦ ⟨φ.toStrongDual, ⟨φ, hφ, rfl⟩, rfl⟩⟩
-  have hpt :
-      ∀ x : E, BddAbove ((fun φ : StrongDual 𝕜 E ↦ ‖φ x‖) '' (WeakDual.toStrongDual '' S)) :=
-    StrongDual.isVonNBounded_toWeakDual_image_iff.mp (hH_eq.symm ▸ hSb)
-  let p : S → Seminorm 𝕜 E := fun φ ↦ LinearMap.toSeminorm φ.1.toStrongDual.toLinearMap
+  have hpt : ∀ x : E, BddAbove ((fun φ : WeakDual 𝕜 E ↦ ‖φ x‖) '' S) :=
+    (LinearMap.IsWeak.isVonNBounded_iff (WeakDual.pairing 𝕜 E)).mp hSb
+  let p : S → Seminorm 𝕜 E := fun φ ↦ LinearMap.toSeminorm φ.val.toStrongDual.toLinearMap
   have hp_bdd : BddAbove (range p) := by
     rw [Seminorm.bddAbove_range_iff]
     intro x
     obtain ⟨M, hM⟩ := hpt x
     refine ⟨M, ?_⟩
     rintro _ ⟨φ, rfl⟩
-    exact hM ⟨φ.1.toStrongDual, ⟨φ.1, φ.2, rfl⟩, rfl⟩
+    exact hM ⟨φ.val, φ.property, rfl⟩
   have hp_cont : Continuous (⨆ φ : S, p φ : Seminorm 𝕜 E) := by
     have h := Seminorm.continuous_iSup p
-      (fun φ ↦ continuous_norm.comp φ.1.toStrongDual.continuous) hp_bdd
+      (fun φ ↦ continuous_norm.comp φ.val.toStrongDual.continuous) hp_bdd
     rwa [Seminorm.coe_iSup_eq hp_bdd]
   have hU : (⨆ φ : S, p φ).ball 0 1 ∈ 𝓝 (0 : E) := Seminorm.ball_mem_nhds hp_cont one_pos
   have hS_sub : S ⊆ WeakDual.polar 𝕜 ((⨆ φ : S, p φ).ball 0 1) := by
@@ -246,11 +231,13 @@ theorem WeakDual.toAlgebraicWeakDual_injective :
 theorem WeakDual.isEmbedding_toAlgebraicWeakDual :
     IsEmbedding (WeakDual.toAlgebraicWeakDual 𝕜 E) := by
   have hW : IsEmbedding (fun (φ : WeakDual 𝕜 E) (x : E) ↦ φ x) :=
-    WeakBilin.isEmbedding ContinuousLinearMap.coe_injective
+    LinearMap.IsWeak.isEmbedding (B := WeakDual.pairing 𝕜 E)
+      (fun _ _ h ↦ DFunLike.ext _ _ fun x ↦ LinearMap.congr_fun h x)
   have hA : IsEmbedding
       (fun (ψ : WeakBilin (LinearMap.algebraicDualPairing 𝕜 E)) (x : E) ↦
         LinearMap.algebraicDualPairing 𝕜 E ψ x) :=
-    WeakBilin.isEmbedding (LinearMap.algebraicDualPairing_injective 𝕜 E)
+    LinearMap.IsWeak.isEmbedding (B := WeakBilin.pairing (LinearMap.algebraicDualPairing 𝕜 E))
+      (WeakBilin.pairing_injective (LinearMap.algebraicDualPairing_injective 𝕜 E))
   exact (hA.of_comp_iff).mp hW
 
 end ToAlgebraicWeakDual
@@ -260,7 +247,8 @@ the scalar semiring `𝕜` is Hausdorff. -/
 theorem WeakBilin.t2Space_algebraicDual (𝕜 E : Type*) [CommSemiring 𝕜] [TopologicalSpace 𝕜]
     [T2Space 𝕜] [AddCommMonoid E] [Module 𝕜 E] :
     T2Space (WeakBilin (LinearMap.algebraicDualPairing 𝕜 E)) :=
-  (WeakBilin.isEmbedding (LinearMap.algebraicDualPairing_injective 𝕜 E)).t2Space
+  (LinearMap.IsWeak.isEmbedding (B := WeakBilin.pairing (LinearMap.algebraicDualPairing 𝕜 E))
+    (WeakBilin.pairing_injective (LinearMap.algebraicDualPairing_injective 𝕜 E))).t2Space
 
 /-- The weak algebraic dual `WeakBilin (LinearMap.algebraicDualPairing 𝕜 E)` over a complete
 Hausdorff uniform commutative ring `𝕜` is complete with respect to its canonical topological-group
@@ -279,7 +267,8 @@ theorem WeakBilin.completeSpace_algebraicDual (𝕜 E : Type*) [CommRing 𝕜] [
       map_zero' := rfl
       map_add' := fun _ _ ↦ rfl }
   have hι_emb : IsEmbedding ι :=
-    WeakBilin.isEmbedding (LinearMap.algebraicDualPairing_injective 𝕜 E)
+    LinearMap.IsWeak.isEmbedding (B := WeakBilin.pairing B)
+      (WeakBilin.pairing_injective (LinearMap.algebraicDualPairing_injective 𝕜 E))
   have hι_uemb : IsUniformEmbedding ι := AddMonoidHom.isUniformEmbedding_of_isEmbedding hι_emb
   rw [completeSpace_iff_isComplete_range hι_uemb.isUniformInducing]
   have hrange : range ι = range ((↑) : (E →ₗ[𝕜] 𝕜) → E → 𝕜) := rfl
@@ -334,8 +323,10 @@ theorem WeakDual.denseRange_toAlgebraicWeakDual (𝕜 E : Type*) [Field 𝕜] [T
     simpa only [Function.comp_apply, LinearMap.dualMap_apply, LinearMap.comp_apply,
       Submodule.coe_subtype, ContinuousLinearMap.coe_coe] using
       LinearMap.congr_fun hψ ⟨x, hxW⟩
+  change LinearMap.algebraicDualPairing 𝕜 E (WeakDual.toAlgebraicWeakDual 𝕜 E
+    (StrongDual.toWeakDual ψ)) x ∈ t x
   simpa only [WeakDual.toAlgebraicWeakDual_apply, StrongDual.toWeakDual_apply, hval] using
-    mem_of_mem_nhds (ht x)
+    (mem_of_mem_nhds (ht x) : LinearMap.algebraicDualPairing 𝕜 E φ x ∈ t x)
 
 section CompletionPackage
 
@@ -524,7 +515,7 @@ theorem WeakDual.quasiComplete_and_not_complete_of_isFrechetSpace {𝕜 E : Type
   have _ : IsUniformAddGroup E := h.isUniformAddGroup
   have _ : FirstCountableTopology E := h.firstCountableTopology
   have _ : SeparatingDual 𝕜 E := h.separatingDual
-  exact ⟨inferInstance, LocallyConvexSpace.of_real,
+  exact ⟨inferInstance, TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance,
     WeakDual.quasiCompleteSpace_of_isFrechetSpace,
     WeakDual.not_completeSpace_of_infiniteDimensional hinf⟩
 

@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 
 import PaperLib.Analysis.Pseudodifferential.SobolevCalculus.Algebra
 import PaperLib.Analysis.Pseudodifferential.SobolevCalculus.Elliptic
-import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerAlgebra
 import PaperLib.Geometry.Riemannian.HodgeCompactness
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
@@ -21,9 +20,20 @@ import TauCeti.Analysis.InnerProductSpace.Variational.Rayleigh
 import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
-import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Complex
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Euclidean
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Naturality
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Weitzenbock
 import TauCeti.Geometry.Manifold.Riemannian.Conformal
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.Harmonic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Conformal
@@ -31,6 +41,7 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 
 /-!
 # Spectral Theory of the Laplace–Beltrami Operator on Closed Riemannian Manifolds
@@ -62,6 +73,11 @@ built on `HodgeSobolev`, `HodgeCompactness`, `SobolevCalculus.Elliptic`, and
   `Bundle.ContMDiffRiemannianMetric.laplaceBeltrami_rescale_const`).
 * `TauCeti.Manifold.firstLaplaceEigenvalue_of_riemannianIsometry`: invariance of
   `firstLaplaceEigenvalue` under smooth Riemannian isometries.
+
+## References
+
+* Mingwei Wang, Xiaokui Yang, *First eigenvalue estimates on complete Kähler manifolds*,
+  arXiv:2507.09203 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -897,26 +913,28 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   {m : ℕ}
 
-omit [T2Space M] [I.Boundaryless] in
+omit [T2Space M] [I.Boundaryless]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 private theorem hodgeInner_zero_eq_integral (o : Manifold.Orientation I M (Fin m))
     (α β : SmoothForm I M ℝ 0) :
-    hodgeInner o α β = ∫ x, (α.1 x 0) * (β.1 x 0) ∂riemannianVolume I M := by
+    hodgeInner o α β = ∫ x, (α.val x 0) * (β.val x 0) ∂riemannianVolume I M := by
   rw [hodgeInner_def]
   have hpt : ∀ x,
-      alternatingFormInner (TangentSpace I x) 0 (α.1 x) (β.1 x) = α.1 x 0 * β.1 x 0 := by
+      alternatingFormInner (TangentSpace I x) 0 (α.val x) (β.val x) = α.val x 0 * β.val x 0 := by
     intro x
     let _ : Unique (Set.powersetCard (Fin (Module.finrank ℝ (TangentSpace I x))) 0) :=
-      ⟨⟨⟨∅, by simp⟩⟩, fun s ↦ Subtype.ext (Finset.card_eq_zero.mp s.2)⟩
+      ⟨⟨⟨∅, by simp⟩⟩, fun s ↦ Subtype.ext (Finset.card_eq_zero.mp s.property)⟩
     rw [alternatingFormInner_eq_sum (stdOrthonormalBasis ℝ (TangentSpace I x))]
     change ∑ _ : Set.powersetCard (Fin (Module.finrank ℝ (TangentSpace I x))) 0, _ = _
     rw [Fintype.sum_unique]
     congr 1 <;> (congr 1; ext i; exact i.elim0)
   simp_rw [hpt]
-  have hα : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ α.1 x 0) :=
-    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)
-  have hβ : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ β.1 x 0) :=
-    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction β.1 ▸ β.isSmoothForm)
-  exact integralTopForm_smul_riemannianVolumeForm_eq_integral o (hα.continuous.mul hβ.continuous)
+  have hα : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ α.val x 0) :=
+    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)
+  have hβ : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ β.val x 0) :=
+    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction β.val ▸ β.isSmoothForm)
+  exact integralTopForm_smul_riemannianVolumeForm o (hα.continuous.mul hβ.continuous)
+    (HasCompactSupport.of_compactSpace _)
 
 private theorem hodgeDirichlet_ofFunction_self [NeZero m]
     (o : Manifold.Orientation I M (Fin m)) (h0m : 0 + m = m)
@@ -925,17 +943,17 @@ private theorem hodgeDirichlet_ofFunction_self [NeZero m]
         (toV o h0m (SmoothForm.ofFunction ⟨f, hf⟩)) =
       ∫ x, ‖mgradient I f x‖ ^ 2 ∂riemannianVolume I M := by
   rw [hodgeDirichlet_toV, hodgeInner_zero_eq_integral]
-  have hval (x : M) : (SmoothForm.ofFunction ⟨f, hf⟩).1 x 0 = f x :=
+  have hval (x : M) : (SmoothForm.ofFunction ⟨f, hf⟩).val x 0 = f x :=
     congrFun (SmoothForm.ofFunction_apply_zero ⟨f, hf⟩) x
-  have hlap (x : M) : (SmoothForm.hodgeLaplacian o h0m (SmoothForm.ofFunction ⟨f, hf⟩)).1 x 0 =
+  have hlap (x : M) : (SmoothForm.hodgeLaplacian o h0m (SmoothForm.ofFunction ⟨f, hf⟩)).val x 0 =
       -laplaceBeltrami I f x := by
     have h := congrFun (SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami o h0m
       (SmoothForm.ofFunction ⟨f, hf⟩)) x
     have h0 := congrFun (congrArg DFunLike.coe h) (0 : Fin 0 → TangentSpace I x)
     simpa only [RoughForm.ofFunction_apply, Pi.neg_apply, hval] using h0
   have hfun : (fun x ↦
-      (SmoothForm.hodgeLaplacian o h0m (SmoothForm.ofFunction ⟨f, hf⟩)).1 x 0 *
-        (SmoothForm.ofFunction ⟨f, hf⟩).1 x 0) = fun x ↦ -(f x * laplaceBeltrami I f x) :=
+      (SmoothForm.hodgeLaplacian o h0m (SmoothForm.ofFunction ⟨f, hf⟩)).val x 0 *
+        (SmoothForm.ofFunction ⟨f, hf⟩).val x 0) = fun x ↦ -(f x * laplaceBeltrami I f x) :=
     funext fun x ↦ by rw [hlap x, hval x]; ring
   rw [hfun, integral_neg, integral_mul_laplaceBeltrami (hf.of_le (by simp))
       (HasCompactSupport.of_compactSpace f) (hf.of_le (by simp))]
@@ -986,7 +1004,7 @@ theorem exists_firstEigenfunction_laplaceBeltrami [ConnectedSpace M] [NeZero m]
     have hcard : Module.finrank ℝ E = m := by simpa using o.card_eq.symm
     rw [hcard]; exact Nat.pos_of_ne_zero (NeZero.ne m)
   let oneForm : SmoothForm I M ℝ 0 := SmoothForm.ofFunction ⟨fun _ ↦ 1, contMDiff_const⟩
-  have hone_val (x : M) : oneForm.1 x 0 = 1 :=
+  have hone_val (x : M) : oneForm.val x 0 = 1 :=
     congrFun (SmoothForm.ofFunction_apply_zero ⟨fun _ ↦ 1, contMDiff_const⟩) x
   let ell : HodgeH1 o h0m →L[ℝ] ℝ := (innerSL ℝ (toH o h0m oneForm)).comp (hodgeInc o h0m)
   let V₀ : Submodule ℝ (HodgeH1 o h0m) := LinearMap.ker ell.toLinearMap
@@ -1003,7 +1021,7 @@ theorem exists_firstEigenfunction_laplaceBeltrami [ConnectedSpace M] [NeZero m]
   have hJ₀_ne : J₀ ≠ 0 := by
     obtain ⟨g, hg_sm, hg_mean, ⟨x₀, hx₀⟩⟩ := exists_smooth_mean_zero_ne_zero (I := I) (M := M) hdim
     let αg : SmoothForm I M ℝ 0 := SmoothForm.ofFunction ⟨g, hg_sm⟩
-    have hαg_val (x : M) : αg.1 x 0 = g x :=
+    have hαg_val (x : M) : αg.val x 0 = g x :=
       congrFun (SmoothForm.ofFunction_apply_zero ⟨g, hg_sm⟩) x
     have hmem : toV o h0m αg ∈ V₀ := by
       change ⟪toH o h0m oneForm, hodgeInc o h0m (toV o h0m αg)⟫_ℝ = 0
@@ -1013,7 +1031,7 @@ theorem exists_firstEigenfunction_laplaceBeltrami [ConnectedSpace M] [NeZero m]
     have hval : toH o h0m αg = 0 := by
       simpa [J₀, hodgeInc_toV] using DFunLike.congr_fun hzero ⟨toV o h0m αg, hmem⟩
     have hα0 : αg = 0 := toH_injective o h0m (hval.trans (map_zero _).symm)
-    have hval0 : αg.1 x₀ 0 = 0 :=
+    have hval0 : αg.val x₀ 0 = 0 :=
       congrFun (congrArg DFunLike.coe (congrFun (congrArg Subtype.val hα0) x₀)) 0
     exact hx₀ (by rwa [hαg_val] at hval0)
   obtain ⟨u₀, hu₀_ne, hu₀_eig⟩ :=
@@ -1027,10 +1045,10 @@ theorem exists_firstEigenfunction_laplaceBeltrami [ConnectedSpace M] [NeZero m]
         μ * ⟪hodgeInc o h0m (u₀ : HodgeH1 o h0m), hodgeInc o h0m (v : HodgeH1 o h0m)⟫_ℝ := hu₀_eig v
     rw [hodgeDirichlet_apply]; dsimp only [lam]; linarith
   have hu₀_orth : ⟪hodgeInc o h0m (u₀ : HodgeH1 o h0m), toH o h0m oneForm⟫_ℝ = 0 := by
-    rw [real_inner_comm]; exact u₀.2
+    rw [real_inner_comm]; exact u₀.property
   have hone_lap : SmoothForm.hodgeLaplacian o h0m oneForm = 0 := Subtype.ext <| by
     rw [SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami]
-    have hfn : (fun x ↦ oneForm.1 x 0) = fun _ ↦ (1 : ℝ) := funext hone_val
+    have hfn : (fun x ↦ oneForm.val x 0) = fun _ ↦ (1 : ℝ) := funext hone_val
     rw [hfn]
     funext x; ext v
     simp [RoughForm.ofFunction_apply, laplaceBeltrami_const]
@@ -1059,9 +1077,9 @@ theorem exists_firstEigenfunction_laplaceBeltrami [ConnectedSpace M] [NeZero m]
     simpa [hodgeInc_toV] using hdir_V₀ ⟨toV o h0m φ₀, hφ₀_mem⟩
   obtain ⟨α, hα_eq, hα_lap⟩ :=
     exists_smoothForm_of_weak_hodgeLaplacian_eigenform o h0m (hodgeInc o h0m u₀) lam hweak
-  let f : M → ℝ := fun x ↦ α.1 x 0
+  let f : M → ℝ := fun x ↦ α.val x 0
   have hf_sm : ContMDiff I 𝓘(ℝ) ∞ f :=
-    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)
+    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)
   have hf_mean : ∫ x, f x ∂riemannianVolume I M = 0 := by
     have h0 : hodgeInner o α oneForm = 0 := by rw [← inner_toH o h0m, hα_eq, hu₀_orth]
     simpa only [f, hone_val, mul_one, h0] using (hodgeInner_zero_eq_integral o α oneForm).symm
@@ -1076,7 +1094,7 @@ theorem exists_firstEigenfunction_laplaceBeltrami [ConnectedSpace M] [NeZero m]
     have h2 := congrFun (congrArg Subtype.val hα_lap) x
     have h3 := congrFun (congrArg DFunLike.coe (h1.symm.trans h2)) (0 : Fin 0 → TangentSpace I x)
     simp only [RoughForm.ofFunction_apply, Pi.neg_apply, SetLike.val_smul, Pi.smul_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h3
+      smul_apply, smul_eq_mul] at h3
     dsimp only [f] at *; linarith
   have hlam_pos : 0 < lam := pos_of_isEigenfunction_mean_zero hf_sm hf_mean hf_nz hf_eig
   have hlam_eq : lam = firstLaplaceEigenvalue I M := by
@@ -1089,7 +1107,7 @@ theorem exists_firstEigenfunction_laplaceBeltrami [ConnectedSpace M] [NeZero m]
           (HasCompactSupport.of_compactSpace _) (fun _ ↦ sq_nonneg _) (sq_pos_of_ne_zero hy₀).ne'
       rw [le_div_iff₀ hpos_g]
       let αg : SmoothForm I M ℝ 0 := SmoothForm.ofFunction ⟨g, hg_sm⟩
-      have hαg_val (x : M) : αg.1 x 0 = g x :=
+      have hαg_val (x : M) : αg.val x 0 = g x :=
         congrFun (SmoothForm.ofFunction_apply_zero ⟨g, hg_sm⟩) x
       have hg_mem : toV o h0m αg ∈ V₀ := by
         change ⟪toH o h0m oneForm, hodgeInc o h0m (toV o h0m αg)⟫_ℝ = 0
@@ -1104,7 +1122,7 @@ theorem exists_firstEigenfunction_laplaceBeltrami [ConnectedSpace M] [NeZero m]
       rw [real_inner_self_eq_norm_sq, hnorm_id,
         hodgeDirichlet_ofFunction_self o h0m hg_sm, hodgeInc_toV, norm_toH_sq,
         hodgeInner_zero_eq_integral] at hray
-      have hsq : ∫ x, αg.1 x 0 * αg.1 x 0 ∂riemannianVolume I M =
+      have hsq : ∫ x, αg.val x 0 * αg.val x 0 ∂riemannianVolume I M =
           ∫ x, g x ^ 2 ∂riemannianVolume I M :=
         integral_congr_ae (.of_forall fun x ↦ by dsimp only; rw [hαg_val x, sq])
       rw [hsq] at hray; dsimp only [lam] at *; linarith

@@ -58,6 +58,11 @@ Kummer's confluent hypergeometric function `Complex.kummerM`:
   `Complex.linearIndependent_parabolicCylinderD_affine_real`,
   `Complex.omega_pow_four_principal`, `Complex.omega_principal_ne_zero`,
   `Complex.nu_principal_eq`.
+
+## References
+
+* R. Darlla, Ö. Yeşiltaş, J. Furtado, *Massless fermions in black string spacetime*,
+  arXiv:2403.17604 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1145,18 +1150,18 @@ theorem linearIndependent_parabolicCylinderD_affine_real (ν γ : ℂ) {ω : ℂ
 theorem omega_pow_four_principal (C₃ : ℂ) :
     (exp (I * Real.pi / 4) * (2 : ℂ) ^ (1 / 2 : ℂ) * C₃ ^ (1 / 4 : ℂ)) ^ 4 = -4 * C₃ := by
   have hexp : (exp (I * Real.pi / 4)) ^ 4 = -1 := by
-    rw [← Complex.exp_nat_mul,
+    rw [← exp_natCast_mul,
       show ((4 : ℕ) : ℂ) * (I * Real.pi / 4) = Real.pi * I by norm_num; ring,
       Complex.exp_pi_mul_I]
   have h2 : ((2 : ℂ) ^ (1 / 2 : ℂ)) ^ 4 = 4 := by
-    rw [Complex.cpow_def_of_ne_zero two_ne_zero, ← Complex.exp_nat_mul,
+    rw [Complex.cpow_def_of_ne_zero two_ne_zero, ← exp_natCast_mul,
       show ((4 : ℕ) : ℂ) * (log 2 * (1 / 2 : ℂ)) = ((2 : ℕ) : ℂ) * log 2 by norm_num; ring,
-      Complex.exp_nat_mul, Complex.exp_log two_ne_zero]
+      exp_natCast_mul, Complex.exp_log two_ne_zero]
     norm_num
   have hC : (C₃ ^ (1 / 4 : ℂ)) ^ 4 = C₃ := by
     by_cases h0 : C₃ = 0
     · simp [h0]
-    · rw [Complex.cpow_def_of_ne_zero h0, ← Complex.exp_nat_mul,
+    · rw [Complex.cpow_def_of_ne_zero h0, ← exp_natCast_mul,
         show ((4 : ℕ) : ℂ) * (log C₃ * (1 / 4 : ℂ)) = log C₃ by norm_num; ring,
         Complex.exp_log h0]
   rw [mul_pow, mul_pow, hexp, h2, hC]
@@ -1179,15 +1184,15 @@ theorem nu_principal_eq (C₁ C₂ : ℂ) {C₃ : ℂ} (hC₃ : C₃ ≠ 0) :
         (exp (I * Real.pi / 4) * (2 : ℂ) ^ (1 / 2 : ℂ) * C₃ ^ (1 / 4 : ℂ)) ^ 2 =
       (I * C₂ ^ 2 - 4 * I * C₁ * C₃ - 4 * C₃ ^ (3 / 2 : ℂ)) / (8 * C₃ ^ (3 / 2 : ℂ)) := by
   have hexp2 : (exp (I * Real.pi / 4)) ^ 2 = I := by
-    rw [← Complex.exp_nat_mul,
+    rw [← exp_natCast_mul,
       show ((2 : ℕ) : ℂ) * (I * Real.pi / 4) = Real.pi / 2 * I by norm_num; ring,
       Complex.exp_pi_div_two_mul_I]
   have h22 : ((2 : ℂ) ^ (1 / 2 : ℂ)) ^ 2 = 2 := by
-    rw [Complex.cpow_def_of_ne_zero two_ne_zero, ← Complex.exp_nat_mul,
+    rw [Complex.cpow_def_of_ne_zero two_ne_zero, ← exp_natCast_mul,
       show ((2 : ℕ) : ℂ) * (log 2 * (1 / 2 : ℂ)) = log 2 by norm_num; ring,
       Complex.exp_log two_ne_zero]
   have hC2 : (C₃ ^ (1 / 4 : ℂ)) ^ 2 = C₃ ^ (1 / 2 : ℂ) := by
-    rw [Complex.cpow_def_of_ne_zero hC₃, ← Complex.exp_nat_mul,
+    rw [Complex.cpow_def_of_ne_zero hC₃, ← exp_natCast_mul,
       show ((2 : ℕ) : ℂ) * (log C₃ * (1 / 4 : ℂ)) = log C₃ * (1 / 2 : ℂ) by norm_num; ring,
       ← Complex.cpow_def_of_ne_zero hC₃]
   have hω2 : (exp (I * Real.pi / 4) * (2 : ℂ) ^ (1 / 2 : ℂ) * C₃ ^ (1 / 4 : ℂ)) ^ 2 =

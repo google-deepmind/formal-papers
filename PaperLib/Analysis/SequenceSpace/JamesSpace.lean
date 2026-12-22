@@ -38,6 +38,12 @@ existence of Fredholm endomorphisms of every integer index `k : ℤ`.
   `SequenceSpace.JamesSpace.prodEquiv`, `SequenceSpace.JamesSpace.exists_isFredholm_index_eq`:
   isometric right shift, left shift, hyperplane equivalence `J_p ≃L[𝕜] J_p × 𝕜`, and Fredholm
   operators of every integer index.
+
+## References
+
+* Sanne ter Horst, Niels Jakob Laustsen, *Equivalence after extension and Schur coupling for
+  Fredholm operators on Banach spaces*, arXiv:2210.16926 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -59,11 +65,11 @@ variable {𝕜 : Type*} [SeminormedAddCommGroup 𝕜]
 
 /-- Next vertex along the `(k + 1)`-cycle `0 → 1 → ⋯ → k → 0`. -/
 def cycleNext {k : ℕ} (i : Fin (k + 1)) : Fin (k + 1) :=
-  if h : i.1 < k then ⟨i.1 + 1, Nat.succ_lt_succ h⟩ else 0
+  if h : i.val < k then ⟨i.val + 1, Nat.succ_lt_succ h⟩ else 0
 
 /-- Next index along the `(k + 1)`-cycle when `i.1 < k`. -/
-lemma cycleNext_of_lt {k : ℕ} {i : Fin (k + 1)} (hi : i.1 < k) :
-    cycleNext i = ⟨i.1 + 1, Nat.succ_lt_succ hi⟩ := dite_eq_left hi
+lemma cycleNext_of_lt {k : ℕ} {i : Fin (k + 1)} (hi : i.val < k) :
+    cycleNext i = ⟨i.val + 1, Nat.succ_lt_succ hi⟩ := dite_eq_left hi
 
 /-- The last index `Fin.last k` wraps to `0` under `cycleNext`. -/
 @[simp]
@@ -79,7 +85,7 @@ lemma sum_cycleNext_eq {M : Type*} [AddCommMonoid M] {k : ℕ}
   congr 1
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hc : cycleNext j.castSucc = j.succ := by
-      simp only [cycleNext, Fin.val_castSucc, j.2, ↓reduceDIte]; rfl
+      simp only [cycleNext, Fin.val_castSucc, j.isLt, ↓reduceDIte]; rfl
     rw [hc]
   · rw [cycleNext_last]
 
@@ -251,27 +257,27 @@ private lemma varENorm_indicator_Ico_le_one {p : ℝ} (hp : 0 < p) (a b : ℕ) :
       ⟨fun hi ↦ ⟨S.min'_le i (Finset.mem_filter.2 ⟨Finset.mem_univ _, hi⟩),
         S.le_max' i (Finset.mem_filter.2 ⟨Finset.mem_univ _, hi⟩)⟩,
        fun ⟨h1, h2⟩ ↦ ⟨hu_in.1.trans (m.monotone h1), (m.monotone h2).trans_lt hv_in.2⟩⟩
-    let prevu : Fin (k + 1) := if hu0 : u.1 = 0 then Fin.last k else ⟨u.1 - 1, by omega⟩
+    let prevu : Fin (k + 1) := if hu0 : u.val = 0 then Fin.last k else ⟨u.val - 1, by omega⟩
     have hzero : ∀ i ∈ Finset.univ, i ∉ ({prevu, v} : Finset (Fin (k + 1))) →
         ‖f (m (cycleNext i)) - f (m i)‖ₑ ^ p = 0 := by
       intro i _ hi
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
       have hsame : (a ≤ m (cycleNext i) ∧ m (cycleNext i) < b) ↔ (a ≤ m i ∧ m i < b) := by
         rw [hmem_iff, hmem_iff]
-        by_cases hik : i.1 < k
-        · have hcn : (cycleNext i).1 = i.1 + 1 := by simp [cycleNext, hik]
-          have hne_prevu : i.1 + 1 ≠ u.1 := fun h ↦ hi.1 (Fin.ext (by
-            simp only [prevu, show ¬u.1 = 0 by omega, ↓reduceDIte]; omega))
-          have hne_v : i.1 ≠ v.1 := fun h ↦ hi.2 (Fin.ext h)
+        by_cases hik : i.val < k
+        · have hcn : (cycleNext i).val = i.val + 1 := by simp [cycleNext, hik]
+          have hne_prevu : i.val + 1 ≠ u.val := fun h ↦ hi.1 (Fin.ext (by
+            simp only [prevu, show ¬u.val = 0 by omega, ↓reduceDIte]; omega))
+          have hne_v : i.val ≠ v.val := fun h ↦ hi.2 (Fin.ext h)
           simp only [Fin.le_def, hcn]; omega
-        · have hiL : i = Fin.last k := Fin.ext (by have := i.2; simp only [Fin.val_last]; omega)
+        · have hiL : i = Fin.last k := Fin.ext (by have := i.isLt; simp only [Fin.val_last]; omega)
           subst hiL
           have hcn : cycleNext (Fin.last k) = 0 := by simp [cycleNext]
           rw [hcn]
-          have hu0 : u.1 ≠ 0 := fun h ↦ hi.1 (by simp [prevu, h])
-          have hvL : v.1 ≠ k := fun h ↦ hi.2 (Fin.ext h.symm)
-          have hvk : v.1 < k := lt_of_le_of_ne (Fin.is_le v) hvL
-          have hu_pos : 0 < u.1 := Nat.pos_of_ne_zero hu0
+          have hu0 : u.val ≠ 0 := fun h ↦ hi.1 (by simp [prevu, h])
+          have hvL : v.val ≠ k := fun h ↦ hi.2 (Fin.ext h.symm)
+          have hvk : v.val < k := lt_of_le_of_ne (Fin.is_le v) hvL
+          have hu_pos : 0 < u.val := Nat.pos_of_ne_zero hu0
           simp only [Fin.le_def, Fin.val_zero, Fin.val_last]; omega
       by_cases h1 : a ≤ m i ∧ m i < b
       · simp [f, h1, hsame.2 h1, ENNReal.zero_rpow_of_pos hp]
@@ -320,18 +326,18 @@ private lemma varENorm_indicator_range_le_one {p : ℝ} (hp : 0 < p) (n : ℕ) :
 /-- Appending a tail index `M > m (Fin.last k)` to `m : Fin (k + 1) ↪o ℕ`. -/
 def snocOrderEmb {k : ℕ} (m : Fin (k + 1) ↪o ℕ) {M : ℕ} (hM : m (Fin.last k) < M) :
     Fin (k + 2) ↪o ℕ where
-  toFun i := if _ : i.1 ≤ k then m ⟨i.1, by omega⟩ else M
+  toFun i := if _ : i.val ≤ k then m ⟨i.val, by omega⟩ else M
   inj' i j hij := by
-    change (if _ : i.1 ≤ k then m ⟨i.1, _⟩ else M) =
-      (if _ : j.1 ≤ k then m ⟨j.1, _⟩ else M) at hij
+    change (if _ : i.val ≤ k then m ⟨i.val, _⟩ else M) =
+      (if _ : j.val ≤ k then m ⟨j.val, _⟩ else M) at hij
     split_ifs at hij with hi hj
     · have h1 := congrArg Fin.val (m.injective hij); ext; simpa using h1
     · exact absurd hij ((m.monotone (Fin.le_last _)).trans_lt hM).ne
     · exact absurd hij ((m.monotone (Fin.le_last _)).trans_lt hM).ne'
     · ext; omega
   map_rel_iff' {i j} := by
-    change (if _ : i.1 ≤ k then m ⟨i.1, _⟩ else M) ≤
-      (if _ : j.1 ≤ k then m ⟨j.1, _⟩ else M) ↔ i ≤ j
+    change (if _ : i.val ≤ k then m ⟨i.val, _⟩ else M) ≤
+      (if _ : j.val ≤ k then m ⟨j.val, _⟩ else M) ↔ i ≤ j
     split_ifs with hi hj
     · simp only [Fin.le_def]; exact m.map_rel_iff
     · exact ⟨fun _ ↦ Fin.le_def.2 (by omega), fun _ ↦ (m.monotone (Fin.le_last _)).trans hM.le⟩
@@ -347,7 +353,7 @@ private lemma tupleENorm_snocOrderEmb_eq (p : ℝ) {k : ℕ} (m : Fin (k + 1) �
           ‖x M - x (m (Fin.last k))‖ₑ ^ p + ‖x M - x (m 0)‖ₑ ^ p)) ^ (1 / p) := by
   let m' := snocOrderEmb m hM
   have hcast (i : Fin (k + 1)) : m' i.castSucc = m i := by
-    change (if _ : i.1 ≤ k then m ⟨i.1, _⟩ else M) = m i
+    change (if _ : i.val ≤ k then m ⟨i.val, _⟩ else M) = m i
     split_ifs with hc <;> [congr 1; omega]
   have hlast : m' (Fin.last (k + 1)) = M := by
     change (if _ : k + 1 ≤ k then m _ else M) = M
@@ -407,55 +413,55 @@ lemma varENorm_restrict_range_le {p : ℝ} (hp : 0 < p) {x : ℕ → 𝕜}
       have hr_not_last : r < Fin.last k := (Fin.le_last r).lt_of_ne fun h ↦ by
         obtain ⟨i, hi⟩ := hlt
         exact hi.not_gt ((m.monotone (h ▸ Fin.le_last i)).trans_lt hr)
-      have hr_lt_k : r.1 < k := Fin.lt_def.1 hr_not_last
-      have hsucc : N ≤ m ⟨r.1 + 1, by omega⟩ := by
+      have hr_lt_k : r.val < k := Fin.lt_def.1 hr_not_last
+      have hsucc : N ≤ m ⟨r.val + 1, by omega⟩ := by
         by_contra hcon
-        exact Nat.not_succ_le_self r.1 (Fin.le_def.1 (S.le_max' _
+        exact Nat.not_succ_le_self r.val (Fin.le_def.1 (S.le_max' _
           (Finset.mem_filter.2 ⟨Finset.mem_univ _, Nat.lt_of_not_le hcon⟩)))
       have hy_ge {i : Fin (k + 1)} (hi : r < i) : y (m i) = 0 := by
         have hmi : N ≤ m i := hsucc.trans (m.monotone (Fin.le_def.2 (by
           have := Fin.lt_def.1 hi; simp; omega)))
         simp [y, not_lt.2 hmi]
-      let m_pref : Fin (r.1 + 1) ↪o ℕ :=
-        { toFun := fun i ↦ m ⟨i.1, by omega⟩
+      let m_pref : Fin (r.val + 1) ↪o ℕ :=
+        { toFun := fun i ↦ m ⟨i.val, by omega⟩
           inj' := fun a b hab ↦ by
             have h1 := congrArg Fin.val (m.injective hab); ext; simpa using h1
           map_rel_iff' := fun {a b} ↦ by
-            change m ⟨a.1, _⟩ ≤ m ⟨b.1, _⟩ ↔ a ≤ b; simp only [m.map_rel_iff, Fin.le_def] }
+            change m ⟨a.val, _⟩ ≤ m ⟨b.val, _⟩ ↔ a ≤ b; simp only [m.map_rel_iff, Fin.le_def] }
       refine (le_of_eq ?_).trans (snoc_limit_le_varENorm hx m_pref)
       rw [tupleENorm]; congr 1; congr 1
-      let j₀ : Fin k := ⟨r.1, hr_lt_k⟩
+      let j₀ : Fin k := ⟨r.val, hr_lt_k⟩
       have hsum_part : ∑ j : Fin k, ‖y (m j.succ) - y (m j.castSucc)‖ₑ ^ p =
-          (∑ j : Fin r.1, ‖x (m_pref j.succ) - x (m_pref j.castSucc)‖ₑ ^ p) + ‖x (m r)‖ₑ ^ p := by
-        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : Fin k ↦ j.1 < r.1)]
+          (∑ j : Fin r.val, ‖x (m_pref j.succ) - x (m_pref j.castSucc)‖ₑ ^ p) + ‖x (m r)‖ₑ ^ p := by
+        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : Fin k ↦ j.val < r.val)]
         congr 1
-        · refine (Finset.sum_bij (fun (j : Fin r.1) _ ↦ (⟨j.1, by omega⟩ : Fin k))
-            (fun j _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, j.2⟩)
+        · refine (Finset.sum_bij (fun (j : Fin r.val) _ ↦ (⟨j.val, by omega⟩ : Fin k))
+            (fun j _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, j.isLt⟩)
             (fun a b _ _ h ↦ by have h1 := congrArg Fin.val h; ext; simpa using h1)
-            (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.1 hj).2⟩, Finset.mem_univ _, rfl⟩)
+            (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.1 hj).2⟩, Finset.mem_univ _, rfl⟩)
             fun j _ ↦ ?_).symm
-          have hm1 : m ⟨j.1, by omega⟩ < N :=
-            (m.monotone (Fin.le_def.2 (le_of_lt j.2))).trans_lt hr
-          have hm2 : m ⟨j.1 + 1, by omega⟩ < N :=
-            (m.monotone (Fin.le_def.2 (Nat.succ_le_of_lt j.2))).trans_lt hr
-          have hs1 : m_pref j.castSucc = m ⟨j.1, by omega⟩ := rfl
-          have hs2 : m_pref j.succ = m ⟨j.1 + 1, by omega⟩ := rfl
-          have ht1 : m (⟨j.1, by omega⟩ : Fin k).castSucc = m ⟨j.1, by omega⟩ := rfl
-          have ht2 : m (⟨j.1, by omega⟩ : Fin k).succ = m ⟨j.1 + 1, by omega⟩ := rfl
+          have hm1 : m ⟨j.val, by omega⟩ < N :=
+            (m.monotone (Fin.le_def.2 (le_of_lt j.isLt))).trans_lt hr
+          have hm2 : m ⟨j.val + 1, by omega⟩ < N :=
+            (m.monotone (Fin.le_def.2 (Nat.succ_le_of_lt j.isLt))).trans_lt hr
+          have hs1 : m_pref j.castSucc = m ⟨j.val, by omega⟩ := rfl
+          have hs2 : m_pref j.succ = m ⟨j.val + 1, by omega⟩ := rfl
+          have ht1 : m (⟨j.val, by omega⟩ : Fin k).castSucc = m ⟨j.val, by omega⟩ := rfl
+          have ht2 : m (⟨j.val, by omega⟩ : Fin k).succ = m ⟨j.val + 1, by omega⟩ := rfl
           rw [hs1, hs2, ht1, ht2]
           simp [y, hm1, hm2]
         · rw [Finset.sum_eq_single j₀]
           · rw [hy_ge (Fin.lt_def.2 (by simp [j₀])), show j₀.castSucc = r from Fin.ext rfl]
             simp [y, hr, zero_sub, eNorm_neg]
           · intro j hj hne
-            have : j.1 ≠ r.1 := fun heq ↦ hne (Fin.ext heq)
+            have : j.val ≠ r.val := fun heq ↦ hne (Fin.ext heq)
             have := (Finset.mem_filter.1 hj).2
             rw [hy_ge (Fin.lt_def.2 (by simp; omega)), hy_ge (Fin.lt_def.2 (by simp; omega))]
             simp [hp]
           · intro hnot; exact absurd (Finset.mem_filter.2 ⟨Finset.mem_univ _, by simp [j₀]⟩) hnot
       have hwrap : ‖y (m (Fin.last k)) - y (m 0)‖ₑ ^ p = ‖x (m 0)‖ₑ ^ p := by
         rw [hy_ge hr_not_last]; simp [y, h0lt, zero_sub, eNorm_neg]
-      rw [hsum_part, hwrap, show m_pref (Fin.last r.1) = m r from congrArg m (Fin.ext rfl),
+      rw [hsum_part, hwrap, show m_pref (Fin.last r.val) = m r from congrArg m (Fin.ext rfl),
         show m_pref 0 = m 0 from congrArg m (Fin.ext rfl), add_assoc]
 
 /-- Right shift on raw sequences `ℕ → 𝕜`: `(shiftRightSeq x) 0 = 0`,
@@ -898,14 +904,14 @@ private lemma block_internal_sum_ge (x : JamesSpace 𝕜 p) {N K : ℕ} (hNK : N
   let b := Sin.max' hSin_ne
   have ha_in : N ≤ m a ∧ m a < K := (Finset.mem_filter.1 (Sin.min'_mem hSin_ne)).2
   have hb_in : N ≤ m b ∧ m b < K := (Finset.mem_filter.1 (Sin.max'_mem hSin_ne)).2
-  have hab : a.1 ≤ b.1 := Fin.le_def.1 (Sin.min'_le _ (Sin.max'_mem hSin_ne))
-  let ks : ℕ := b.1 - a.1
+  have hab : a.val ≤ b.val := Fin.le_def.1 (Sin.min'_le _ (Sin.max'_mem hSin_ne))
+  let ks : ℕ := b.val - a.val
   let ms : Fin (ks + 1) ↪o ℕ :=
-    { toFun := fun i ↦ m ⟨a.1 + i.1, by omega⟩
+    { toFun := fun i ↦ m ⟨a.val + i.val, by omega⟩
       inj' := fun i j hij ↦ by
         have h1 := congrArg Fin.val (m.injective hij); ext; dsimp at h1; omega
       map_rel_iff' := fun {i j} ↦ by
-        change m ⟨a.1 + i.1, _⟩ ≤ m ⟨a.1 + j.1, _⟩ ↔ i ≤ j
+        change m ⟨a.val + i.val, _⟩ ≤ m ⟨a.val + j.val, _⟩ ↔ i ≤ j
         rw [m.map_rel_iff, Fin.le_def, Fin.le_def]; dsimp; omega }
   refine ⟨ks, ms, fun i ↦ ⟨ha_in.1.trans (m.monotone (Fin.le_def.2 (by dsimp; omega))),
     (m.monotone (Fin.le_def.2 (by dsimp; omega))).trans_lt hb_in.2⟩, ?_⟩
@@ -927,34 +933,34 @@ private lemma block_internal_sum_ge (x : JamesSpace 𝕜 p) {N K : ℕ} (hNK : N
     have hreal : δ ^ p < (1 / 2) * ∑ i : Fin (k + 1), ‖w (m (cycleNext i)) - w (m i)‖ ^ p := by
       by_contra! hle; exact not_le_of_gt hm_pow (ENNReal.ofReal_le_ofReal hle)
     linarith
-  let innerC : Finset (Fin (k + 1)) := Finset.univ.filter fun i ↦ a.1 ≤ i.1 ∧ i.1 < b.1
+  let innerC : Finset (Fin (k + 1)) := Finset.univ.filter fun i ↦ a.val ≤ i.val ∧ i.val < b.val
   have hinner_eq : ∑ i ∈ innerC, ‖w (m (cycleNext i)) - w (m i)‖ ^ p =
       ∑ j : Fin ks, ‖x (ms j.succ) - x (ms j.castSucc)‖ ^ p := by
-    refine (Finset.sum_bij (fun (j : Fin ks) _ ↦ (⟨a.1 + j.1, by omega⟩ : Fin (k + 1)))
+    refine (Finset.sum_bij (fun (j : Fin ks) _ ↦ (⟨a.val + j.val, by omega⟩ : Fin (k + 1)))
       (fun j _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, by dsimp; omega, by dsimp; omega⟩)
       (fun j₁ j₂ _ _ h ↦ by have h1 := congrArg Fin.val h; ext; dsimp at h1; omega)
-      (fun i hi ↦ ⟨⟨i.1 - a.1, by have := (Finset.mem_filter.1 hi).2; omega⟩,
+      (fun i hi ↦ ⟨⟨i.val - a.val, by have := (Finset.mem_filter.1 hi).2; omega⟩,
         Finset.mem_univ _, by have := (Finset.mem_filter.1 hi).2; ext; dsimp; omega⟩)
       fun j _ ↦ ?_).symm
-    let idx : Fin (k + 1) := ⟨a.1 + j.1, by omega⟩
-    have hcn : cycleNext idx = ⟨a.1 + j.1 + 1, by omega⟩ := by
-      simp [cycleNext, idx, show a.1 + j.1 < k by omega]
+    let idx : Fin (k + 1) := ⟨a.val + j.val, by omega⟩
+    have hcn : cycleNext idx = ⟨a.val + j.val + 1, by omega⟩ := by
+      simp [cycleNext, idx, show a.val + j.val < k by omega]
     have hm1 : N ≤ ms j.castSucc ∧ ms j.castSucc < K :=
       ⟨ha_in.1.trans (m.monotone (Fin.le_def.2 (by dsimp; omega))),
         (m.monotone (Fin.le_def.2 (by dsimp; omega))).trans_lt hb_in.2⟩
     have hm2 : N ≤ ms j.succ ∧ ms j.succ < K :=
       ⟨ha_in.1.trans (m.monotone (Fin.le_def.2 (by dsimp; omega))),
         (m.monotone (Fin.le_def.2 (by dsimp; omega))).trans_lt hb_in.2⟩
-    have hidx_eq : (⟨a.1 + j.1, by omega⟩ : Fin (k + 1)) = idx := rfl
-    have hms_succ : ms j.succ = m ⟨a.1 + j.1 + 1, by omega⟩ :=
+    have hidx_eq : (⟨a.val + j.val, by omega⟩ : Fin (k + 1)) = idx := rfl
+    have hms_succ : ms j.succ = m ⟨a.val + j.val + 1, by omega⟩ :=
       congrArg m (Fin.ext (by dsimp [ms, Fin.succ]; omega))
     have hms_cast : ms j.castSucc = m idx := rfl
     rw [hidx_eq, hcn, ← hms_succ, ← hms_cast, hw_apply, ite_eq_left hm2,
       hw_apply, ite_eq_left hm1]
-  let preva : Fin (k + 1) := if ha0 : a.1 = 0 then Fin.last k else ⟨a.1 - 1, by omega⟩
-  have hout_le : ∑ i ∈ Finset.univ.filter (fun i : Fin (k + 1) ↦ ¬(a.1 ≤ i.1 ∧ i.1 < b.1)),
+  let preva : Fin (k + 1) := if ha0 : a.val = 0 then Fin.last k else ⟨a.val - 1, by omega⟩
+  have hout_le : ∑ i ∈ Finset.univ.filter (fun i : Fin (k + 1) ↦ ¬(a.val ≤ i.val ∧ i.val < b.val)),
       ‖w (m (cycleNext i)) - w (m i)‖ ^ p ≤ δ ^ p := by
-    let outC := Finset.univ.filter (fun i : Fin (k + 1) ↦ ¬(a.1 ≤ i.1 ∧ i.1 < b.1))
+    let outC := Finset.univ.filter (fun i : Fin (k + 1) ↦ ¬(a.val ≤ i.val ∧ i.val < b.val))
     have hzero : ∀ i ∈ outC, i ∉ ({preva, b} : Finset (Fin (k + 1))) →
         ‖w (m (cycleNext i)) - w (m i)‖ ^ p = 0 := by
       intro i hi hnot
@@ -964,19 +970,19 @@ private lemma block_internal_sum_ge (x : JamesSpace 𝕜 p) {N K : ℕ} (hNK : N
         hnot_in ⟨Fin.le_def.1 h1, lt_of_le_of_ne (Fin.le_def.1 h2)
           (fun heq ↦ hnot.2 (Fin.ext heq))⟩
       have hcn_out : ¬(a ≤ cycleNext i ∧ cycleNext i ≤ b) := by
-        by_cases hik : i.1 < k
-        · have hcn : (cycleNext i).1 = i.1 + 1 := by simp [cycleNext, hik]
-          have hne_a : i.1 + 1 ≠ a.1 := fun h ↦ hnot.1 (Fin.ext (by
-            simp only [preva, show ¬a.1 = 0 by omega, ↓reduceDIte]; omega))
-          have hne_b : i.1 ≠ b.1 := fun h ↦ hnot.2 (Fin.ext h)
+        by_cases hik : i.val < k
+        · have hcn : (cycleNext i).val = i.val + 1 := by simp [cycleNext, hik]
+          have hne_a : i.val + 1 ≠ a.val := fun h ↦ hnot.1 (Fin.ext (by
+            simp only [preva, show ¬a.val = 0 by omega, ↓reduceDIte]; omega))
+          have hne_b : i.val ≠ b.val := fun h ↦ hnot.2 (Fin.ext h)
           simp only [Fin.le_def, hcn] at hi_out ⊢; omega
-        · have hiL : i = Fin.last k := Fin.ext (by have := i.2; simp only [Fin.val_last]; omega)
+        · have hiL : i = Fin.last k := Fin.ext (by have := i.isLt; simp only [Fin.val_last]; omega)
           subst hiL
           rw [show cycleNext (Fin.last k) = 0 by simp [cycleNext]]
-          have ha0 : a.1 ≠ 0 := fun h ↦ hnot.1 (by simp [preva, h])
-          have hbL : b.1 ≠ k := fun h ↦ hnot.2 (Fin.ext h.symm)
-          have hbk : b.1 < k := lt_of_le_of_ne (Fin.is_le b) hbL
-          have ha_pos : 0 < a.1 := Nat.pos_of_ne_zero ha0
+          have ha0 : a.val ≠ 0 := fun h ↦ hnot.1 (by simp [preva, h])
+          have hbL : b.val ≠ k := fun h ↦ hnot.2 (Fin.ext h.symm)
+          have hbk : b.val < k := lt_of_le_of_ne (Fin.is_le b) hbL
+          have ha_pos : 0 < a.val := Nat.pos_of_ne_zero ha0
           simp only [Fin.le_def, Fin.val_zero]; omega
       rw [hw_apply, ite_eq_right (fun hmem ↦ hcn_out ((hmem_iff _).1 hmem)),
         hw_apply, ite_eq_right (fun hmem ↦ hi_out ((hmem_iff _).1 hmem)),
@@ -1008,18 +1014,18 @@ private lemma block_internal_sum_ge (x : JamesSpace 𝕜 p) {N K : ℕ} (hNK : N
               (by positivity)
           _ = (1 / 2) * δ ^ p := by rw [Real.rpow_one]
       have hpreva_out : ¬(a ≤ preva ∧ preva ≤ b) := by
-        by_cases ha0 : a.1 = 0
+        by_cases ha0 : a.val = 0
         · simp only [preva, ha0, ↓reduceDIte, Fin.le_def, Fin.val_last]
           intro ⟨_, h2⟩
           exact hpb (Fin.ext (by simp only [preva, ha0, ↓reduceDIte, Fin.val_last]; omega))
         · simp only [preva, ha0, ↓reduceDIte, Fin.le_def]; omega
       have hcn_b_out : ¬(a ≤ cycleNext b ∧ cycleNext b ≤ b) := by
-        by_cases hbk : b.1 < k
+        by_cases hbk : b.val < k
         · simp only [cycleNext, hbk, ↓reduceDIte, Fin.le_def]; omega
-        · have hbL : b = Fin.last k := Fin.ext (by have := b.2; simp only [Fin.val_last]; omega)
+        · have hbL : b = Fin.last k := Fin.ext (by have := b.isLt; simp only [Fin.val_last]; omega)
           rw [hbL, show cycleNext (Fin.last k) = 0 by simp [cycleNext]]
           intro ⟨h1, _⟩
-          have ha0 : a.1 = 0 := Nat.eq_zero_of_le_zero (Fin.le_def.1 h1)
+          have ha0 : a.val = 0 := Nat.eq_zero_of_le_zero (Fin.le_def.1 h1)
           exact hpb (by simp [preva, ha0, hbL])
       have h1 : ‖w (m (cycleNext preva)) - w (m preva)‖ ^ p ≤ (1 / 2) * δ ^ p := by
         rw [hw_apply (m preva),
@@ -1032,25 +1038,25 @@ private lemma block_internal_sum_ge (x : JamesSpace 𝕜 p) {N K : ℕ} (hNK : N
         exact hsingle _ (hw_small _)
       linarith
   have hsplit := (Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun i : Fin (k + 1) ↦ a.1 ≤ i.1 ∧ i.1 < b.1)
+    (fun i : Fin (k + 1) ↦ a.val ≤ i.val ∧ i.val < b.val)
     (fun i ↦ ‖w (m (cycleNext i)) - w (m i)‖ ^ p)).symm
   linarith
 
 /-- Concatenating two strictly separated order embeddings `M₁ < M₂`. -/
 def appendOrderEmb {K₁ K₂ : ℕ} (M₁ : Fin (K₁ + 1) ↪o ℕ) (M₂ : Fin (K₂ + 1) ↪o ℕ)
     (hgap : M₁ (Fin.last K₁) < M₂ 0) : Fin (K₁ + 1 + K₂ + 1) ↪o ℕ where
-  toFun i := if _ : i.1 ≤ K₁ then M₁ ⟨i.1, by omega⟩ else M₂ ⟨i.1 - (K₁ + 1), by omega⟩
+  toFun i := if _ : i.val ≤ K₁ then M₁ ⟨i.val, by omega⟩ else M₂ ⟨i.val - (K₁ + 1), by omega⟩
   inj' i j hij := by
-    change (if _ : i.1 ≤ K₁ then _ else _) = (if _ : j.1 ≤ K₁ then _ else _) at hij
+    change (if _ : i.val ≤ K₁ then _ else _) = (if _ : j.val ≤ K₁ then _ else _) at hij
     split_ifs at hij with hi hj
     · have h1 := congrArg Fin.val (M₁.injective hij); ext; simpa using h1
-    · exact absurd hij (((M₁.monotone (Fin.le_last ⟨i.1, by omega⟩)).trans_lt hgap).trans_le
+    · exact absurd hij (((M₁.monotone (Fin.le_last ⟨i.val, by omega⟩)).trans_lt hgap).trans_le
         (M₂.monotone (Fin.zero_le _))).ne
-    · exact absurd hij (((M₁.monotone (Fin.le_last ⟨j.1, by omega⟩)).trans_lt hgap).trans_le
+    · exact absurd hij (((M₁.monotone (Fin.le_last ⟨j.val, by omega⟩)).trans_lt hgap).trans_le
         (M₂.monotone (Fin.zero_le _))).ne'
     · have h1 := congrArg Fin.val (M₂.injective hij); ext; dsimp at h1; omega
   map_rel_iff' {i j} := by
-    change (if _ : i.1 ≤ K₁ then _ else _) ≤ (if _ : j.1 ≤ K₁ then _ else _) ↔ i ≤ j
+    change (if _ : i.val ≤ K₁ then _ else _) ≤ (if _ : j.val ≤ K₁ then _ else _) ↔ i ≤ j
     split_ifs with hi hj
     · simp only [M₁.map_rel_iff, Fin.le_def]
     · exact ⟨fun _ ↦ Fin.le_def.2 (by omega), fun _ ↦ (M₁.monotone (Fin.le_last _)).trans
@@ -1077,15 +1083,15 @@ lemma appendOrderEmb_sum_ge {K₁ K₂ : ℕ} (M₁ : Fin (K₁ + 1) ↪o ℕ) (
         f (appendOrderEmb M₁ M₂ hgap j.succ) (appendOrderEmb M₁ M₂ hgap j.castSucc) := by
   let M := appendOrderEmb M₁ M₂ hgap
   let f1 : Fin K₁ ↪ Fin (K₁ + 1 + K₂) :=
-    ⟨fun j ↦ ⟨j.1, by omega⟩, fun a b h ↦ Fin.ext (by have h1 := congrArg Fin.val h; exact h1)⟩
+    ⟨fun j ↦ ⟨j.val, by omega⟩, fun a b h ↦ Fin.ext (by have h1 := congrArg Fin.val h; exact h1)⟩
   let f2 : Fin K₂ ↪ Fin (K₁ + 1 + K₂) :=
-    ⟨fun j ↦ ⟨K₁ + 1 + j.1, by omega⟩, fun a b h ↦ Fin.ext (by
+    ⟨fun j ↦ ⟨K₁ + 1 + j.val, by omega⟩, fun a b h ↦ Fin.ext (by
       have h1 := congrArg Fin.val h; dsimp at h1; omega)⟩
   have hdisj : Disjoint (Finset.univ.map f1) (Finset.univ.map f2) := by
     rw [Finset.disjoint_left]; rintro a ha1 ha2
     obtain ⟨j1, -, rfl⟩ := Finset.mem_map.1 ha1
     obtain ⟨j2, -, hj2⟩ := Finset.mem_map.1 ha2
-    have h1 := congrArg Fin.val hj2; change K₁ + 1 + j2.1 = j1.1 at h1; have := j1.2; omega
+    have h1 := congrArg Fin.val hj2; change K₁ + 1 + j2.val = j1.val at h1; have := j1.isLt; omega
   calc (∑ j : Fin K₁, f (M₁ j.succ) (M₁ j.castSucc)) +
         (∑ j : Fin K₂, f (M₂ j.succ) (M₂ j.castSucc))
       = (∑ j ∈ Finset.univ.map f1, f (M j.succ) (M j.castSucc)) +
@@ -1093,19 +1099,19 @@ lemma appendOrderEmb_sum_ge {K₁ K₂ : ℕ} (M₁ : Fin (K₁ + 1) ↪o ℕ) (
         congr 1
         · rw [Finset.sum_map]; refine Finset.sum_congr rfl fun j _ ↦ ?_
           have h1 : M (f1 j).succ = M₁ j.succ := by
-            change (if _ : j.1 + 1 ≤ K₁ then _ else _) = _; split_ifs <;> [rfl; omega]
+            change (if _ : j.val + 1 ≤ K₁ then _ else _) = _; split_ifs <;> [rfl; omega]
           have h2 : M (f1 j).castSucc = M₁ j.castSucc := by
-            change (if _ : j.1 ≤ K₁ then _ else _) = _; split_ifs <;> [rfl; omega]
+            change (if _ : j.val ≤ K₁ then _ else _) = _; split_ifs <;> [rfl; omega]
           rw [h1, h2]
         · rw [Finset.sum_map]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-          have hf2 : (f2 j).1 = K₁ + 1 + j.1 := rfl
+          have hf2 : (f2 j).val = K₁ + 1 + j.val := rfl
           have h1 : M (f2 j).succ = M₂ j.succ := by
-            change (if _ : (f2 j).1 + 1 ≤ K₁ then _ else _) = _
+            change (if _ : (f2 j).val + 1 ≤ K₁ then _ else _) = _
             split_ifs with hc
             · rw [hf2] at hc; omega
             · exact congrArg M₂ (Fin.ext (by dsimp [Fin.succ]; rw [hf2]; omega))
           have h2 : M (f2 j).castSucc = M₂ j.castSucc := by
-            change (if _ : (f2 j).1 ≤ K₁ then _ else _) = _
+            change (if _ : (f2 j).val ≤ K₁ then _ else _) = _
             split_ifs with hc
             · rw [hf2] at hc; omega
             · exact congrArg M₂ (Fin.ext (by dsimp [Fin.castSucc]; rw [hf2]; omega))
@@ -1315,12 +1321,12 @@ theorem rightShift_comp_leftShift_apply (x : JamesSpace 𝕜 p) :
 /-- **Hyperplane isomorphism**: `JamesSpace 𝕜 p` is isomorphic to `JamesSpace 𝕜 p × 𝕜` via
 `x ↦ (leftShift x, x 0)` with inverse `(y, c) ↦ rightShift y + c • e_0`. -/
 def prodEquiv : JamesSpace 𝕜 p ≃L[𝕜] JamesSpace 𝕜 p × 𝕜 :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((leftShift 𝕜 p).prod (coordCLM 𝕜 p 0))
     ((rightShift 𝕜 p).comp (ContinuousLinearMap.fst 𝕜 (JamesSpace 𝕜 p) 𝕜) +
       (ContinuousLinearMap.snd 𝕜 (JamesSpace 𝕜 p) 𝕜).smulRight (basisVec 𝕜 p 0))
-    (fun x ↦ ext fun n ↦ by cases n <;> simp)
-    (fun ⟨y, c⟩ ↦ Prod.ext (ext fun n ↦ by simp) (by simp))
+    (ContinuousLinearMap.ext fun ⟨y, c⟩ ↦ Prod.ext (ext fun n ↦ by simp) (by simp))
+    (ContinuousLinearMap.ext fun x ↦ ext fun n ↦ by cases n <;> simp)
 
 /-- Forward formula for the hyperplane isomorphism `prodEquiv 𝕜 p`. -/
 @[simp]

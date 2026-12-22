@@ -39,6 +39,11 @@ Spectral and finite-difference theory for the seven-point 3D Dirichlet Laplacian
 * `Matrix.dirichletEigenfunction3D`, `Matrix.dirichletEigenfunction3D_eq_zero_on_boundary`,
   `Matrix.dirichletEigenfunction3D_eq_zero_on_frontier`,
   `Matrix.neg_laplacian_dirichletEigenfunction3D`, `Matrix.dirichletEigenfunction3D_grid_eq_mode`.
+
+## References
+
+* Zhongjie Lu, *A sparse approximate inverse for triangular matrices based on Jacobi iteration*,
+  arXiv:2106.12836 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -84,7 +89,7 @@ theorem dirichletLaplacian3DCube_apply_diag (m : ℕ) (h : ℝ) (p : (Fin m × F
   ring
 
 private lemma dirichletLaplacian1D_apply_adj (m : ℕ) (h : ℝ) {i j : Fin m}
-    (hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) :
+    (hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val) :
     dirichletLaplacian1D m h i j = -1 / h ^ 2 := by
   have hij : (i : ℕ) ≠ (j : ℕ) := by omega
   rw [dirichletLaplacian1D_apply, poissonTridiag_apply]
@@ -93,7 +98,7 @@ private lemma dirichletLaplacian1D_apply_adj (m : ℕ) (h : ℝ) {i j : Fin m}
 
 /-- Off-diagonal entry `-1 / h ^ 2` along adjacent first-axis grid neighbors. -/
 theorem dirichletLaplacian3DCube_apply_adj_fst (m : ℕ) (h : ℝ) {i₁ j₁ : Fin m}
-    (hadj : i₁.1 + 1 = j₁.1 ∨ j₁.1 + 1 = i₁.1) (i₂ i₃ : Fin m) :
+    (hadj : i₁.val + 1 = j₁.val ∨ j₁.val + 1 = i₁.val) (i₂ i₃ : Fin m) :
     dirichletLaplacian3DCube m h ((i₁, i₂), i₃) ((j₁, i₂), i₃) = -1 / h ^ 2 := by
   have hij : i₁ ≠ j₁ := fun h ↦ by omega
   have hp1 : (i₁, i₂) ≠ (j₁, i₂) := fun h ↦ hij (congrArg Prod.fst h)
@@ -102,7 +107,7 @@ theorem dirichletLaplacian3DCube_apply_adj_fst (m : ℕ) (h : ℝ) {i₁ j₁ : 
 
 /-- Off-diagonal entry `-1 / h ^ 2` along adjacent second-axis grid neighbors. -/
 theorem dirichletLaplacian3DCube_apply_adj_snd (m : ℕ) (h : ℝ) (i₁ : Fin m) {i₂ j₂ : Fin m}
-    (hadj : i₂.1 + 1 = j₂.1 ∨ j₂.1 + 1 = i₂.1) (i₃ : Fin m) :
+    (hadj : i₂.val + 1 = j₂.val ∨ j₂.val + 1 = i₂.val) (i₃ : Fin m) :
     dirichletLaplacian3DCube m h ((i₁, i₂), i₃) ((i₁, j₂), i₃) = -1 / h ^ 2 := by
   have hij : i₂ ≠ j₂ := fun h ↦ by omega
   have hp1 : (i₁, i₂) ≠ (i₁, j₂) := fun h ↦ hij (congrArg Prod.snd h)
@@ -111,7 +116,7 @@ theorem dirichletLaplacian3DCube_apply_adj_snd (m : ℕ) (h : ℝ) (i₁ : Fin m
 
 /-- Off-diagonal entry `-1 / h ^ 2` along adjacent third-axis grid neighbors. -/
 theorem dirichletLaplacian3DCube_apply_adj_trd (m : ℕ) (h : ℝ) (i₁ i₂ : Fin m) {i₃ j₃ : Fin m}
-    (hadj : i₃.1 + 1 = j₃.1 ∨ j₃.1 + 1 = i₃.1) :
+    (hadj : i₃.val + 1 = j₃.val ∨ j₃.val + 1 = i₃.val) :
     dirichletLaplacian3DCube m h ((i₁, i₂), i₃) ((i₁, i₂), j₃) = -1 / h ^ 2 := by
   have hne : i₃ ≠ j₃ := fun h ↦ by omega
   simp only [dirichletLaplacian3DCube_apply, hne, ↓reduceIte, zero_add,
@@ -337,8 +342,8 @@ theorem neg_laplacian_dirichletEigenfunction3D (k₁ k₂ k₃ : ℕ) (x y z : �
 `dirichletLaplacian3DCubeMode` identically. -/
 theorem dirichletEigenfunction3D_grid_eq_mode (m : ℕ) (k p : (Fin m × Fin m) × Fin m) :
     let h : ℝ := 1 / ((m : ℝ) + 1)
-    dirichletEigenfunction3D (k.1.1.1 + 1) (k.1.2.1 + 1) (k.2.1 + 1)
-      ((p.1.1.1 + 1 : ℝ) * h) ((p.1.2.1 + 1 : ℝ) * h) ((p.2.1 + 1 : ℝ) * h) =
+    dirichletEigenfunction3D (k.1.1.val + 1) (k.1.2.val + 1) (k.2.val + 1)
+      ((p.1.1.val + 1 : ℝ) * h) ((p.1.2.val + 1 : ℝ) * h) ((p.2.val + 1 : ℝ) * h) =
       dirichletLaplacian3DCubeMode m k p := by
   dsimp only
   rw [dirichletEigenfunction3D_def, dirichletLaplacian3DCubeMode_apply,
@@ -348,7 +353,7 @@ theorem dirichletEigenfunction3D_grid_eq_mode (m : ℕ) (k p : (Fin m × Fin m) 
         (((b + 1) * (a + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1) := by
     push_cast
     ring
-  rw [harg k.1.1.1 p.1.1.1, harg k.1.2.1 p.1.2.1, harg k.2.1 p.2.1]
+  rw [harg k.1.1.val p.1.1.val, harg k.1.2.val p.1.2.val, harg k.2.val p.2.val]
 
 end Eigenpairs
 

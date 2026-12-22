@@ -89,7 +89,7 @@ noncomputable def gridCell (k : ℕ) (hk : 0 < k) (t : ℝ) : Fin k :=
     Nat.lt_of_le_of_lt (Nat.min_le_left _ _) (by omega)⟩
 
 @[simp] lemma gridCell_val (k : ℕ) (hk : 0 < k) (t : ℝ) :
-    (gridCell k hk t).1 = min (k - 1) ⌊max 0 t * (k : ℝ)⌋₊ := by rfl
+    (gridCell k hk t).val = min (k - 1) ⌊max 0 t * (k : ℝ)⌋₊ := by rfl
 
 lemma measurable_gridCell (k : ℕ) (hk : 0 < k) : Measurable (gridCell k hk) := by
   have hfl : Measurable (fun t : ℝ ↦ ⌊max 0 t * (k : ℝ)⌋₊) :=
@@ -102,11 +102,11 @@ lemma measurable_gridCell (k : ℕ) (hk : 0 < k) : Measurable (gridCell k hk) :=
   rw [hpre]
   refine MeasurableSet.biUnion (Set.to_countable s) fun a _ ↦ ?_
   have ha : gridCell k hk ⁻¹' {a} =
-      (fun t : ℝ ↦ min (k - 1) ⌊max 0 t * (k : ℝ)⌋₊) ⁻¹' {a.1} := by
+      (fun t : ℝ ↦ min (k - 1) ⌊max 0 t * (k : ℝ)⌋₊) ⁻¹' {a.val} := by
     ext t
     simp only [Set.mem_preimage, Set.mem_singleton_iff, Fin.ext_iff, gridCell_val]
   rw [ha]
-  exact hval (measurableSet_singleton a.1)
+  exact hval (measurableSet_singleton a.val)
 
 /-- Coordinatewise `k`-grid discretization on `LowerFaces m r → ℝ`. -/
 noncomputable def gridMap {m r k : ℕ} (hk : 0 < k) (u : LowerFaces m r → ℝ) :
@@ -123,25 +123,26 @@ lemma measurable_gridMap {m r k : ℕ} (hk : 0 < k) :
 /-- A lower-face color pattern `p : LowerFaces r r → Fin k` is arity-wise injective if distinct
 faces of the same cardinality receive distinct colors. -/
 def IsFaceInj {r k : ℕ} (p : LowerFaces r r → Fin k) : Prop :=
-  ∀ S T : LowerFaces r r, #S.1 = #T.1 → p S = p T → S = T
+  ∀ S T : LowerFaces r r, #S.val = #T.val → p S = p T → S = T
 
 @[simp] lemma isFaceInj_iff {r k : ℕ} {p : LowerFaces r r → Fin k} :
-    IsFaceInj p ↔ ∀ S T : LowerFaces r r, #S.1 = #T.1 → p S = p T → S = T := by rfl
+    IsFaceInj p ↔ ∀ S T : LowerFaces r r, #S.val = #T.val → p S = p T → S = T := by rfl
 
 lemma isFaceInj_reindexLower {r k : ℕ} (π : Equiv.Perm (Fin r)) {p : LowerFaces r r → Fin k}
     (hp : IsFaceInj p) : IsFaceInj (reindexLower π p) := by
   intro S T hcard heq
   rw [reindexLower_apply, reindexLower_apply] at heq
-  have hcard' : #(S.1.image π) = #(T.1.image π) := by
+  have hcard' : #(S.val.image π) = #(T.val.image π) := by
     rw [Finset.card_image_of_injective _ π.injective,
       Finset.card_image_of_injective _ π.injective]
     exact hcard
   have himg := hp
-    ⟨S.1.image π, by rw [Finset.card_image_of_injective _ π.injective]; exact S.2⟩
-    ⟨T.1.image π, by rw [Finset.card_image_of_injective _ π.injective]; exact T.2⟩ hcard' heq
-  have h1 : S.1.image π = T.1.image π := congrArg Subtype.val himg
+    ⟨S.val.image π, by rw [Finset.card_image_of_injective _ π.injective]; exact S.property⟩
+    ⟨T.val.image π, by rw [Finset.card_image_of_injective _ π.injective]; exact T.property⟩ hcard'
+        heq
+  have h1 : S.val.image π = T.val.image π := congrArg Subtype.val himg
   refine Subtype.ext (Finset.ext fun a ↦ ?_)
-  have hmem : π a ∈ S.1.image π ↔ π a ∈ T.1.image π := by rw [h1]
+  have hmem : π a ∈ S.val.image π ↔ π a ∈ T.val.image π := by rw [h1]
   simpa only [Finset.mem_image, π.injective.eq_iff, exists_eq_right] using hmem
 
 /-- Ternary classification of a `[0, 1]`-valued kernel `W`: `0` when `W u = 0`, `1` when `W u = 1`,
@@ -203,7 +204,7 @@ lemma gridCell_eq_of_mem_Ioo {k : ℕ} (hk : 0 < k) {a : Fin k} {t : ℝ}
   have ht0 : 0 ≤ t := le_trans (div_nonneg (Nat.cast_nonneg _) hkpos.le) ht.1.le
   have h1 : (a : ℝ) < t * (k : ℝ) := (div_lt_iff₀ hkpos).mp ht.1
   have h2 : t * (k : ℝ) < ((a : ℕ) + 1 : ℝ) := (lt_div_iff₀ hkpos).mp ht.2
-  have hfl : ⌊max 0 t * (k : ℝ)⌋₊ = a.1 := by
+  have hfl : ⌊max 0 t * (k : ℝ)⌋₊ = a.val := by
     rw [max_eq_right ht0]
     exact (Nat.floor_eq_iff (mul_nonneg ht0 hkpos.le)).mpr ⟨h1.le, by exact_mod_cast h2⟩
   exact Fin.ext (by simp only [gridCell_val, hfl]; omega)
@@ -212,22 +213,22 @@ lemma mem_Icc_of_gridCell_eq {k : ℕ} (hk : 0 < k) {a : Fin k} {t : ℝ}
     (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (heq : gridCell k hk t = a) :
     t ∈ Set.Icc ((a : ℝ) / k) (((a : ℕ) + 1 : ℝ) / k) := by
   have hkpos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk
-  have hval : min (k - 1) ⌊t * (k : ℝ)⌋₊ = a.1 := by
+  have hval : min (k - 1) ⌊t * (k : ℝ)⌋₊ = a.val := by
     have := congrArg Fin.val heq
     simpa only [gridCell_val, max_eq_right ht0] using this
   constructor
   · rw [div_le_iff₀ hkpos]
-    have hle : a.1 ≤ ⌊t * (k : ℝ)⌋₊ := by omega
+    have hle : a.val ≤ ⌊t * (k : ℝ)⌋₊ := by omega
     exact (Nat.le_floor_iff (mul_nonneg ht0 hkpos.le)).mp hle
   · rw [le_div_iff₀ hkpos]
-    by_cases hlast : a.1 + 1 = k
+    by_cases hlast : a.val + 1 = k
     · have : ((a : ℕ) + 1 : ℝ) = (k : ℝ) := by exact_mod_cast hlast
       rw [this]; nlinarith
-    · have halt : a.1 < k - 1 := by omega
-      have hfl : ⌊t * (k : ℝ)⌋₊ = a.1 := by omega
-      have hlt : t * (k : ℝ) < (a.1 : ℝ) + 1 := by
+    · have halt : a.val < k - 1 := by omega
+      have hfl : ⌊t * (k : ℝ)⌋₊ = a.val := by omega
+      have hlt : t * (k : ℝ) < (a.val : ℝ) + 1 := by
         have h := (Nat.floor_lt (mul_nonneg ht0 hkpos.le)).mp
-          (by omega : ⌊t * (k : ℝ)⌋₊ < a.1 + 1)
+          (by omega : ⌊t * (k : ℝ)⌋₊ < a.val + 1)
         exact_mod_cast h
       linarith
 
@@ -258,8 +259,8 @@ lemma volume_restrict_gridCell_preimage {k : ℕ} (hk : 0 < k) (a : Fin k) :
       _ ≤ volume (gridCell k hk ⁻¹' {a} ∩ Set.Icc (0 : ℝ) 1) := measure_mono hIoo_sub
 
 private lemma gridCell_div_pow_two {d₁ d₂ : ℕ} (hd : d₁ ≤ d₂) (t : ℝ) :
-    (gridCell (2 ^ d₁) (pow_pos zero_lt_two d₁) t).1 =
-      (gridCell (2 ^ d₂) (pow_pos zero_lt_two d₂) t).1 / 2 ^ (d₂ - d₁) := by
+    (gridCell (2 ^ d₁) (pow_pos zero_lt_two d₁) t).val =
+      (gridCell (2 ^ d₂) (pow_pos zero_lt_two d₂) t).val / 2 ^ (d₂ - d₁) := by
   let k₁ := 2 ^ d₁
   let k₂ := 2 ^ d₂
   let m := 2 ^ (d₂ - d₁)
@@ -325,7 +326,7 @@ private lemma gridMap_refine_preimage {r d₁ d₂ : ℕ} (hd : d₁ ≤ d₂)
       gridMap (m := r) (r := r) (pow_pos zero_lt_two d₁) ⁻¹' S =
         gridMap (m := r) (r := r) (pow_pos zero_lt_two d₂) ⁻¹' S' := by
   let proj : (LowerFaces r r → Fin (2 ^ d₂)) → (LowerFaces r r → Fin (2 ^ d₁)) :=
-    fun p F ↦ ⟨(p F).1 / 2 ^ (d₂ - d₁), by
+    fun p F ↦ ⟨(p F).val / 2 ^ (d₂ - d₁), by
       have hprod : 2 ^ (d₂ - d₁) * 2 ^ d₁ = 2 ^ d₂ := by
         rw [← pow_add, Nat.sub_add_cancel hd]
       exact Nat.div_lt_of_lt_mul (hprod.symm ▸ (p F).isLt)⟩
@@ -555,20 +556,20 @@ private lemma exists_dyadic_approx_measurableSet {r : ℕ} {E : Set (LowerFaces 
                 gridMap (pow_pos zero_lt_two d) ⁻¹' S' := fun n hn ↦
             gridMap_refine_preimage (Finset.le_sup hn) (Sn n)
           let S : Set (LowerFaces r r → Fin (2 ^ d)) :=
-            ⋃ n : {n // n ∈ Finset.range N}, (hSn_lift n.1 n.2).choose
+            ⋃ n : {n // n ∈ Finset.range N}, (hSn_lift n.val n.property).choose
           refine ⟨d, S, ?_⟩
           have htri : symmDiff (⋃ n, f n) (gridMap (pow_pos zero_lt_two d) ⁻¹' S) ⊆
               ((⋃ n, f n) \ F N) ∪
                 ⋃ n : {n // n ∈ Finset.range N},
-                  symmDiff (f n.1) (gridMap (pow_pos zero_lt_two (dn n.1)) ⁻¹' Sn n.1) := by
+                  symmDiff (f n.val) (gridMap (pow_pos zero_lt_two (dn n.val)) ⁻¹' Sn n.val) := by
             intro u hu
             have hpreS : gridMap (pow_pos zero_lt_two d) ⁻¹' S =
                 ⋃ n : {n // n ∈ Finset.range N},
-                  gridMap (pow_pos zero_lt_two (dn n.1)) ⁻¹' Sn n.1 := by
+                  gridMap (pow_pos zero_lt_two (dn n.val)) ⁻¹' Sn n.val := by
               ext v
               simp only [S, Set.mem_preimage, Set.mem_iUnion]
               refine exists_congr fun n ↦ ?_
-              have hEq := (hSn_lift n.1 n.2).choose_spec
+              have hEq := (hSn_lift n.val n.property).choose_spec
               exact Set.ext_iff.mp hEq.symm v
             rw [hpreS] at hu
             by_cases hdiff : u ∈ (⋃ n, f n) \ F N
@@ -581,21 +582,21 @@ private lemma exists_dyadic_approx_measurableSet {r : ℕ} {E : Set (LowerFaces 
                 rcases Set.mem_iUnion.mp huF with ⟨n, hn'⟩
                 rcases Set.mem_iUnion.mp hn' with ⟨hnR, hfn⟩
                 exact ⟨⟨n, hnR⟩, Or.inl ⟨hfn, fun hmem ↦ h2 ⟨⟨n, hnR⟩, hmem⟩⟩⟩
-              · refine ⟨n, Or.inr ⟨hn, fun hfn ↦ h2 ⟨n.1, hfn⟩⟩⟩
+              · refine ⟨n, Or.inr ⟨hn, fun hfn ↦ h2 ⟨n.val, hfn⟩⟩⟩
           have hsum_lt : μ (⋃ n : {n // n ∈ Finset.range N},
-              symmDiff (f n.1) (gridMap (pow_pos zero_lt_two (dn n.1)) ⁻¹' Sn n.1)) <
+              symmDiff (f n.val) (gridMap (pow_pos zero_lt_two (dn n.val)) ⁻¹' Sn n.val)) <
               ENNReal.ofReal (ε / 2) := by
             calc μ (⋃ n : {n // n ∈ Finset.range N},
-                    symmDiff (f n.1) (gridMap (pow_pos zero_lt_two (dn n.1)) ⁻¹' Sn n.1))
+                    symmDiff (f n.val) (gridMap (pow_pos zero_lt_two (dn n.val)) ⁻¹' Sn n.val))
                 ≤ ∑ n ∈ Finset.range N,
                     μ (symmDiff (f n) (gridMap (pow_pos zero_lt_two (dn n)) ⁻¹' Sn n)) := by
                   calc _ ≤ ∑' n : {n // n ∈ Finset.range N},
-                          μ (symmDiff (f n.1)
-                            (gridMap (pow_pos zero_lt_two (dn n.1)) ⁻¹' Sn n.1)) :=
+                          μ (symmDiff (f n.val)
+                            (gridMap (pow_pos zero_lt_two (dn n.val)) ⁻¹' Sn n.val)) :=
                         measure_iUnion_le _
                     _ = ∑ n : {n // n ∈ Finset.range N},
-                          μ (symmDiff (f n.1)
-                            (gridMap (pow_pos zero_lt_two (dn n.1)) ⁻¹' Sn n.1)) :=
+                          μ (symmDiff (f n.val)
+                            (gridMap (pow_pos zero_lt_two (dn n.val)) ⁻¹' Sn n.val)) :=
                         tsum_fintype _
                     _ = _ := Finset.sum_coe_sort (Finset.range N)
                           (fun n ↦ μ (symmDiff (f n)
@@ -612,7 +613,7 @@ private lemma exists_dyadic_approx_measurableSet {r : ℕ} {E : Set (LowerFaces 
                   nlinarith
           calc μ (symmDiff (⋃ n, f n) (gridMap (pow_pos zero_lt_two d) ⁻¹' S))
               ≤ μ ((⋃ n, f n) \ F N) + μ (⋃ n : {n // n ∈ Finset.range N},
-                  symmDiff (f n.1) (gridMap (pow_pos zero_lt_two (dn n.1)) ⁻¹' Sn n.1)) :=
+                  symmDiff (f n.val) (gridMap (pow_pos zero_lt_two (dn n.val)) ⁻¹' Sn n.val)) :=
                 (measure_mono htri).trans (measure_union_le _ _)
             _ < ENNReal.ofReal (ε / 2) + ENNReal.ofReal (ε / 2) := ENNReal.add_lt_add hN hsum_lt
             _ = ENNReal.ofReal ε := by
@@ -671,7 +672,7 @@ private lemma exists_dyadic_approx_measurableSet {r : ℕ} {E : Set (LowerFaces 
           have h2pos : (0 : ℝ) < (2 : ℝ) ^ d := by positivity
           have : a * (2 : ℝ) ^ d < (2 : ℝ) ^ d := by nlinarith
           exact_mod_cast this
-        let S : Set (LowerFaces r r → Fin (2 ^ d)) := {p | (p F₀).1 < m}
+        let S : Set (LowerFaces r r → Fin (2 ^ d)) := {p | (p F₀).val < m}
         let strip : Set ℝ :=
           Set.Icc ((m : ℝ) / (2 : ℝ) ^ d) (((m : ℕ) + 1 : ℝ) / (2 : ℝ) ^ d)
         refine ⟨d, S, ?_⟩

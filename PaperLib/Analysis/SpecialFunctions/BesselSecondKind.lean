@@ -37,6 +37,12 @@ of arbitrary real order `ν : ℝ` at a real argument `x : ℝ`, bridging `Compl
   `Real.hasDerivAt_besselY1`, `Real.deriv_besselY1`
 * `Real.sq_mul_deriv_deriv_besselY_add`, `Real.sq_mul_deriv_deriv_besselY0_add`,
   `Real.besselJ_mul_besselY_sub`, `Real.besselY_one_half`, `Real.besselY_neg_one_half`
+
+## References
+
+* Ali Raza, Sonia Naseer, F D Zaman, A H Kara, *Optimal System and Conservation Laws for the
+  Generalized Fisher Equation in Cylindrical Coordinates*, arXiv:2303.17462 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -80,19 +80,24 @@ Standard theory of perturbation classes and Fredholm groups following K. D. Elwo
 A. J. Tromba, *Differential structures and Fredholm maps on Banach manifolds*, Proc. Sympos.
 Pure Math. XV, AMS (1970), pp. 45–94, and P. de la Harpe, *Classical Banach-Lie Algebras and
 Banach-Lie Groups of Operators in Hilbert Space*, LNM 285, Springer (1972). Exposition:
-* `\label{def:fpc-perturbation-class}`: `PerturbationClass`, `NormedPerturbationClass`,
+* `PerturbationClass`, `NormedPerturbationClass`,
   `BanachPerturbationClass`, `PerturbationClass.fredholm_add_eq`.
-* `\label{prop:fpc-closure}`: `PerturbationClass.closure`,
+* `PerturbationClass.closure`,
   `PerturbationClass.closureBanachPerturbationClass`.
-* `\label{thm:fpc-bilateral-bounded}`: `BanachPerturbationClass.toNormedPerturbationClass`.
-* `\label{def:fpc-fredholm-group}`: `NormedPerturbationClass.FredholmGroup`,
+* `BanachPerturbationClass.toNormedPerturbationClass`.
+* `NormedPerturbationClass.FredholmGroup`,
   `BanachPerturbationClass.FredholmGroup`, `FredholmGroup.ofOffset`,
   `FredholmGroup.isOpenEmbedding_toOffset`, `FredholmGroup.toOffsetHomeomorph`.
-* `\label{prop:fpc-lie-group}`: `FredholmGroup.instIsManifold`, `FredholmGroup.mfderiv_toOffset`,
+* `FredholmGroup.instIsManifold`, `FredholmGroup.mfderiv_toOffset`,
   `BanachPerturbationClass.instLieGroupFredholmGroup`.
-* `\label{prop:fpc-canonical-examples}`: `finiteRankPerturbationClass`,
+* `finiteRankPerturbationClass`,
   `compactBanachPerturbationClass`, `schattenBanachPerturbationClass`,
   `strictlySingularBanachPerturbationClass`, `inessentialBanachPerturbationClass`.
+
+## References
+
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -291,13 +296,13 @@ structure NormedPerturbationClass extends PerturbationClass 𝕜 E where
   classNorm_smul : ∀ (c : 𝕜) x, classNorm (c • x) = ‖c‖ * classNorm x
   /-- Submultiplicativity of `classNorm`. -/
   classNorm_mul_le : ∀ x y,
-    classNorm ⟨x.1.comp y.1, comp_left_mem x.1 y.2⟩ ≤ classNorm x * classNorm y
+    classNorm ⟨x.val.comp y.val, comp_left_mem x.val y.property⟩ ≤ classNorm x * classNorm y
   /-- Continuity of the inclusion into `E →L[𝕜] E`. -/
   exists_opNorm_le : ∃ C : ℝ, 0 ≤ C ∧ ∀ x : toSubmodule, ‖(x : E →L[𝕜] E)‖ ≤ C * classNorm x
   /-- Uniform bilateral boundedness of ideal multiplication by `E →L[𝕜] E`. -/
   exists_bilateral_le : ∃ C : ℝ, 0 ≤ C ∧
     ∀ (A B : E →L[𝕜] E) (x : toSubmodule),
-      classNorm ⟨(A.comp x.1).comp B, comp_right_mem B (comp_left_mem A x.2)⟩ ≤
+      classNorm ⟨(A.comp x.val).comp B, comp_right_mem B (comp_left_mem A x.property)⟩ ≤
         C * ‖A‖ * classNorm x * ‖B‖
 
 /-- A Banach perturbation class on `E` is a perturbation class equipped with a complete algebra norm
@@ -315,7 +320,7 @@ structure BanachPerturbationClass extends PerturbationClass 𝕜 E where
   classNorm_smul : ∀ (c : 𝕜) x, classNorm (c • x) = ‖c‖ * classNorm x
   /-- Submultiplicativity of `classNorm`. -/
   classNorm_mul_le : ∀ x y,
-    classNorm ⟨x.1.comp y.1, comp_left_mem x.1 y.2⟩ ≤ classNorm x * classNorm y
+    classNorm ⟨x.val.comp y.val, comp_left_mem x.val y.property⟩ ≤ classNorm x * classNorm y
   /-- Continuity of the inclusion into `E →L[𝕜] E`. -/
   exists_opNorm_le : ∃ C : ℝ, 0 ≤ C ∧ ∀ x : toSubmodule, ‖(x : E →L[𝕜] E)‖ ≤ C * classNorm x
   /-- Sequential completeness in `classNorm`. -/
@@ -338,12 +343,12 @@ def toNormedPerturbationClass (P : PerturbationClass 𝕜 E) :
     exact Submodule.coe_eq_zero
   classNorm_add_le _ _ := norm_add_le _ _
   classNorm_smul c _ := norm_smul c _
-  classNorm_mul_le x y := opNorm_comp_le x.1 y.1
+  classNorm_mul_le x y := opNorm_comp_le x.val y.val
   exists_opNorm_le := ⟨1, zero_le_one, fun _ ↦ by simp⟩
   exists_bilateral_le := ⟨1, zero_le_one, fun A B x ↦ by
-    calc ‖(A.comp x.1).comp B‖ ≤ ‖A.comp x.1‖ * ‖B‖ := opNorm_comp_le _ _
-      _ ≤ (‖A‖ * ‖x.1‖) * ‖B‖ := mul_le_mul_of_nonneg_right (opNorm_comp_le _ _) (norm_nonneg _)
-      _ = 1 * ‖A‖ * ‖x.1‖ * ‖B‖ := by ring⟩
+    calc ‖(A.comp x.val).comp B‖ ≤ ‖A.comp x.val‖ * ‖B‖ := opNorm_comp_le _ _
+      _ ≤ (‖A‖ * ‖x.val‖) * ‖B‖ := mul_le_mul_of_nonneg_right (opNorm_comp_le _ _) (norm_nonneg _)
+      _ = 1 * ‖A‖ * ‖x.val‖ * ‖B‖ := by ring⟩
 
 /-- The underlying perturbation class of `P.toNormedPerturbationClass` is `P`. -/
 @[simp]
@@ -665,7 +670,7 @@ private instance instCompleteSpacePreCarrier (P : BanachPerturbationClass 𝕜 E
       obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hu ε hε
       exact ⟨N, fun m hm n hn ↦ by
         simpa [dist_eq_norm, preNorm_def, preToSub_sub] using hN m hm n hn⟩
-    refine ⟨⟨x.1, x.2⟩, Metric.tendsto_atTop.2 fun ε hε ↦ ?_⟩
+    refine ⟨⟨x.val, x.property⟩, Metric.tendsto_atTop.2 fun ε hε ↦ ?_⟩
     obtain ⟨N, hN⟩ := hx ε hε
     exact ⟨N, fun n hn ↦ by
       rw [dist_eq_norm, preNorm_def, preToSub_sub]
@@ -708,15 +713,15 @@ private lemma exists_bilin_bound [CompleteSpace E] (P : BanachPerturbationClass 
   let R : PreCarrier P → (E →L[𝕜] E) →L[𝕜] PreCarrier P := fun x ↦
     mkPreCLM P ⟨⟨fun A ↦ F A x, fun A₁ A₂ ↦ hadd_left A₁ A₂ x⟩,
       fun c A ↦ hsmul_left c A x⟩ (hcont_left x)
-  have hpt : ∀ x : PreCarrier P, ∃ C : ℝ, ∀ A : {A : E →L[𝕜] E // ‖A‖ ≤ 1}, ‖L A.1 x‖ ≤ C := by
+  have hpt : ∀ x : PreCarrier P, ∃ C : ℝ, ∀ A : {A : E →L[𝕜] E // ‖A‖ ≤ 1}, ‖L A.val x‖ ≤ C := by
     intro x
     refine ⟨‖R x‖, fun A ↦ ?_⟩
-    have hEq : L A.1 x = R x A.1 := rfl
+    have hEq : L A.val x = R x A.val := rfl
     rw [hEq]
-    calc ‖R x A.1‖ ≤ ‖R x‖ * ‖A.1‖ := le_opNorm _ _
-      _ ≤ ‖R x‖ * 1 := mul_le_mul_of_nonneg_left A.2 (norm_nonneg (R x))
+    calc ‖R x A.val‖ ≤ ‖R x‖ * ‖A.val‖ := le_opNorm _ _
+      _ ≤ ‖R x‖ * 1 := mul_le_mul_of_nonneg_left A.property (norm_nonneg (R x))
       _ = ‖R x‖ := mul_one _
-  obtain ⟨C, hC⟩ := banach_steinhaus (g := fun A : {A : E →L[𝕜] E // ‖A‖ ≤ 1} ↦ L A.1) hpt
+  obtain ⟨C, hC⟩ := banach_steinhaus (g := fun A : {A : E →L[𝕜] E // ‖A‖ ≤ 1} ↦ L A.val) hpt
   refine ⟨max C 0, le_max_right _ _, fun A x ↦ ?_⟩
   by_cases hA : A = 0
   · subst hA
@@ -726,21 +731,21 @@ private lemma exists_bilin_bound [CompleteSpace E] (P : BanachPerturbationClass 
     let B : {B : E →L[𝕜] E // ‖B‖ ≤ 1} := ⟨((‖A‖ : 𝕜)⁻¹) • A, by
       rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_nonneg hAnorm.le,
         inv_mul_cancel₀ hAnorm.ne']⟩
-    have hLB : ‖L B.1 x‖ ≤ max C 0 * ‖x‖ :=
+    have hLB : ‖L B.val x‖ ≤ max C 0 * ‖x‖ :=
       (le_opNorm _ _).trans (mul_le_mul_of_nonneg_right ((hC B).trans (le_max_left _ _))
         (norm_nonneg x))
-    have hscale : F A x = ((‖A‖ : ℝ) : 𝕜) • L B.1 x := by
+    have hscale : F A x = ((‖A‖ : ℝ) : 𝕜) • L B.val x := by
       change F A x = ((‖A‖ : 𝕜)) • F (((‖A‖ : 𝕜)⁻¹) • A) x
       rw [← hsmul_left, smul_smul, mul_inv_cancel₀ (by exact_mod_cast hAnorm.ne'), one_smul]
     have hnorm := congrArg norm hscale
     rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg hAnorm.le] at hnorm
     rw [hnorm]
-    calc ‖A‖ * ‖L B.1 x‖ ≤ ‖A‖ * (max C 0 * ‖x‖) := mul_le_mul_of_nonneg_left hLB hAnorm.le
+    calc ‖A‖ * ‖L B.val x‖ ≤ ‖A‖ * (max C 0 * ‖x‖) := mul_le_mul_of_nonneg_left hLB hAnorm.le
       _ = max C 0 * ‖A‖ * ‖x‖ := by ring
 
 private lemma exists_left_bound [CompleteSpace E] (P : BanachPerturbationClass 𝕜 E) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (A : E →L[𝕜] E) (x : P.toSubmodule),
-      P.classNorm ⟨A.comp x.1, P.comp_left_mem A x.2⟩ ≤ C * ‖A‖ * P.classNorm x := by
+      P.classNorm ⟨A.comp x.val, P.comp_left_mem A x.property⟩ ≤ C * ‖A‖ * P.classNorm x := by
   obtain ⟨C, hC, h⟩ := exists_bilin_bound P
     (fun A x ↦ ⟨A.comp x.toCLM, P.comp_left_mem A x.mem⟩)
     (fun _ _ _ ↦ PreCarrier.ext (add_comp _ _ _))
@@ -749,11 +754,11 @@ private lemma exists_left_bound [CompleteSpace E] (P : BanachPerturbationClass �
     (fun _ _ _ ↦ PreCarrier.ext (comp_smul _ _ _))
     (fun A ↦ (ContinuousLinearMap.compL 𝕜 E E E A).continuous.comp (preInclL P).continuous)
     (fun x ↦ ((ContinuousLinearMap.compL 𝕜 E E E).flip x.toCLM).continuous)
-  exact ⟨C, hC, fun A x ↦ by simpa [preNorm_def, PreCarrier.toSub] using h A ⟨x.1, x.2⟩⟩
+  exact ⟨C, hC, fun A x ↦ by simpa [preNorm_def, PreCarrier.toSub] using h A ⟨x.val, x.property⟩⟩
 
 private lemma exists_right_bound [CompleteSpace E] (P : BanachPerturbationClass 𝕜 E) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (B : E →L[𝕜] E) (x : P.toSubmodule),
-      P.classNorm ⟨x.1.comp B, P.comp_right_mem B x.2⟩ ≤ C * P.classNorm x * ‖B‖ := by
+      P.classNorm ⟨x.val.comp B, P.comp_right_mem B x.property⟩ ≤ C * P.classNorm x * ‖B‖ := by
   obtain ⟨C, hC, h⟩ := exists_bilin_bound P
     (fun B x ↦ ⟨x.toCLM.comp B, P.comp_right_mem B x.mem⟩)
     (fun _ _ _ ↦ PreCarrier.ext (comp_add _ _ _))
@@ -763,7 +768,7 @@ private lemma exists_right_bound [CompleteSpace E] (P : BanachPerturbationClass 
     (fun B ↦ ((ContinuousLinearMap.compL 𝕜 E E E).flip B).continuous.comp (preInclL P).continuous)
     (fun x ↦ (ContinuousLinearMap.compL 𝕜 E E E x.toCLM).continuous)
   exact ⟨C, hC, fun B x ↦ by
-    simpa [preNorm_def, PreCarrier.toSub, mul_right_comm] using h B ⟨x.1, x.2⟩⟩
+    simpa [preNorm_def, PreCarrier.toSub, mul_right_comm] using h B ⟨x.val, x.property⟩⟩
 
 /-- Every Banach perturbation class on a Banach space automatically satisfies uniform bilateral
 ideal boundedness (by the Closed Graph Theorem and Banach-Steinhaus), yielding a
@@ -782,9 +787,9 @@ def toNormedPerturbationClass [CompleteSpace E] (P : BanachPerturbationClass �
     obtain ⟨C₁, hC₁, hL⟩ := exists_left_bound P
     obtain ⟨C₂, hC₂, hR⟩ := exists_right_bound P
     refine ⟨C₂ * C₁, mul_nonneg hC₂ hC₁, fun A B x ↦ ?_⟩
-    calc P.classNorm ⟨(A.comp x.1).comp B, _⟩
-        ≤ C₂ * P.classNorm ⟨A.comp x.1, P.comp_left_mem A x.2⟩ * ‖B‖ :=
-          hR B ⟨A.comp x.1, P.comp_left_mem A x.2⟩
+    calc P.classNorm ⟨(A.comp x.val).comp B, _⟩
+        ≤ C₂ * P.classNorm ⟨A.comp x.val, P.comp_left_mem A x.property⟩ * ‖B‖ :=
+          hR B ⟨A.comp x.val, P.comp_left_mem A x.property⟩
       _ ≤ C₂ * (C₁ * ‖A‖ * P.classNorm x) * ‖B‖ :=
           mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left (hL A x) hC₂) (norm_nonneg B)
@@ -802,7 +807,7 @@ instance instCompleteSpaceCarrier [CompleteSpace E] (P : BanachPerturbationClass
       exact ⟨N, fun m hm n hn ↦ by
         have hmn := hN m hm n hn
         rwa [dist_eq_norm, NormedPerturbationClass.Carrier.norm_def] at hmn⟩
-    refine ⟨⟨x.1, x.2⟩, Metric.tendsto_atTop.2 fun ε hε ↦ ?_⟩
+    refine ⟨⟨x.val, x.property⟩, Metric.tendsto_atTop.2 fun ε hε ↦ ?_⟩
     obtain ⟨N, hN⟩ := hx ε hε
     exact ⟨N, fun n hn ↦ by
       rw [dist_eq_norm, NormedPerturbationClass.Carrier.norm_def]
@@ -836,7 +841,7 @@ def ofIsClosed [CompleteSpace E] (P : PerturbationClass 𝕜 E)
     exact Submodule.coe_eq_zero
   classNorm_add_le _ _ := norm_add_le _ _
   classNorm_smul c _ := norm_smul c _
-  classNorm_mul_le x y := opNorm_comp_le x.1 y.1
+  classNorm_mul_le x y := opNorm_comp_le x.val y.val
   exists_opNorm_le := ⟨1, zero_le_one, fun _ ↦ by simp⟩
   complete u hu := by
     have hCauchy : CauchySeq (fun n ↦ (u n : E →L[𝕜] E)) :=
@@ -845,7 +850,7 @@ def ofIsClosed [CompleteSpace E] (P : PerturbationClass 𝕜 E)
         exact ⟨N, fun m hm n hn ↦ by simpa [dist_eq_norm] using hN m hm n hn⟩)
     obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hCauchy
     have hxP : x ∈ (P : Set (E →L[𝕜] E)) :=
-      hclosed.mem_of_tendsto hx (Filter.Eventually.of_forall fun n ↦ (u n).2)
+      hclosed.mem_of_tendsto hx (Filter.Eventually.of_forall fun n ↦ (u n).property)
     refine ⟨⟨x, hxP⟩, fun ε hε ↦ ?_⟩
     obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hx ε hε
     exact ⟨N, fun n hn ↦ by simpa [dist_eq_norm] using hN n hn⟩
@@ -938,21 +943,21 @@ theorem toOffset_injective : Function.Injective (toOffset (P := P)) := by
 
 /-- The inverse offset map `K ↦ I + K` from `P.openUnitOffset` into `P.FredholmGroup`. -/
 def ofOffset (K : P.openUnitOffset) : P.FredholmGroup where
-  toUnit := (mem_openUnitOffset_iff.1 K.2).unit
+  toUnit := (mem_openUnitOffset_iff.1 K.property).unit
   sub_one_mem := by
-    have hval : ((mem_openUnitOffset_iff.1 K.2).unit : E →L[𝕜] E) = 1 + K.1.toCLM := by
+    have hval : ((mem_openUnitOffset_iff.1 K.property).unit : E →L[𝕜] E) = 1 + K.val.toCLM := by
       rw [IsUnit.unit_spec, inclL_apply]
     rw [hval, add_sub_cancel_left]
-    exact K.1.mem
+    exact K.val.mem
 
 @[simp]
 theorem toUnit_ofOffset (K : P.openUnitOffset) :
-    ((ofOffset K).toUnit : E →L[𝕜] E) = 1 + K.1.toCLM := by
-  change ((mem_openUnitOffset_iff.1 K.2).unit : E →L[𝕜] E) = 1 + K.1.toCLM
+    ((ofOffset K).toUnit : E →L[𝕜] E) = 1 + K.val.toCLM := by
+  change ((mem_openUnitOffset_iff.1 K.property).unit : E →L[𝕜] E) = 1 + K.val.toCLM
   rw [IsUnit.unit_spec, inclL_apply]
 
 @[simp]
-theorem toOffset_ofOffset (K : P.openUnitOffset) : (ofOffset K).toOffset = K.1 := by
+theorem toOffset_ofOffset (K : P.openUnitOffset) : (ofOffset K).toOffset = K.val := by
   apply Carrier.ext
   rw [toCLM_toOffset, toUnit_ofOffset, add_sub_cancel_left]
 
@@ -1059,7 +1064,7 @@ def toOffsetHomeomorph [CompleteSpace E] (P : NormedPerturbationClass 𝕜 E) :
     have hcomp : toOffset ∘ (ofOffset (P := P)) = Subtype.val :=
       funext toOffset_ofOffset
     rw [hcomp]
-    exact continuous_subtype_val
+    exact continuous_subtypeVal
 
 @[simp]
 theorem toOffsetHomeomorph_apply [CompleteSpace E] (T : P.FredholmGroup) :
@@ -1336,36 +1341,38 @@ def schattenBanachPerturbationClass (E : Type*) [NormedAddCommGroup E] [InnerPro
       rw [← TauCeti.OperatorIdealFamily.operatorGauge_apply]
       exact (TauCeti.OperatorGauge.mem_finiteSubmodule).1 hK
     exact hT.add_of_isCompactOperator (TauCeti.isCompactOperator_of_gauge_schatten_lt_top hq hlt)
-  classNorm x := ‖(⟨x.1, x.2⟩ : TauCeti.SchattenEnd 𝕜 E q hq)‖
+  classNorm x := ‖(⟨x.val, x.property⟩ : TauCeti.SchattenEnd 𝕜 E q hq)‖
   classNorm_nonneg _ := norm_nonneg _
   classNorm_eq_zero x := by
     rw [norm_eq_zero]
     refine ⟨fun h ↦ Subtype.ext (congrArg TauCeti.OperatorGauge.Carrier.toContinuousLinearMap h),
       fun h ↦ TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_injective
         (congrArg Subtype.val h)⟩
-  classNorm_add_le x y := norm_add_le (⟨x.1, x.2⟩ : TauCeti.SchattenEnd 𝕜 E q hq) ⟨y.1, y.2⟩
-  classNorm_smul c x := norm_smul c (⟨x.1, x.2⟩ : TauCeti.SchattenEnd 𝕜 E q hq)
+  classNorm_add_le x y :=
+      norm_add_le (⟨x.val, x.property⟩ : TauCeti.SchattenEnd 𝕜 E q hq) ⟨y.val, y.property⟩
+  classNorm_smul c x := norm_smul c (⟨x.val, x.property⟩ : TauCeti.SchattenEnd 𝕜 E q hq)
   classNorm_mul_le x y := by
     let Φ := TauCeti.OperatorIdealFamily.schatten 𝕜 q hq
-    have hop : ‖x.1‖ₑ ≤ Φ.gauge x.1 := Φ.enorm_le_gauge x.1
-    have hmul : Φ.gauge (x.1.comp y.1) ≤ Φ.gauge x.1 * Φ.gauge y.1 :=
-      (Φ.gauge_comp_left_le x.1 y.1).trans (by gcongr)
-    have hne : ∀ z : (Φ.operatorGauge E E).finiteSubmodule, Φ.gauge z.1 ≠ ⊤ := fun z ↦ by
+    have hop : ‖x.val‖ₑ ≤ Φ.gauge x.val := Φ.enorm_le_gauge x.val
+    have hmul : Φ.gauge (x.val.comp y.val) ≤ Φ.gauge x.val * Φ.gauge y.val :=
+      (Φ.gauge_comp_left_le x.val y.val).trans (by gcongr)
+    have hne : ∀ z : (Φ.operatorGauge E E).finiteSubmodule, Φ.gauge z.val ≠ ⊤ := fun z ↦ by
       rw [← Φ.operatorGauge_apply]
-      exact ((TauCeti.OperatorGauge.mem_finiteSubmodule).1 z.2).ne
+      exact ((TauCeti.OperatorGauge.mem_finiteSubmodule).1 z.property).ne
     have htoReal := ENNReal.toReal_mono (ENNReal.mul_ne_top (hne x) (hne y)) hmul
     rw [ENNReal.toReal_mul] at htoReal
     simpa only [TauCeti.SchattenSpace.norm_def] using htoReal
   exists_opNorm_le := ⟨1, zero_le_one, fun x ↦ by
     rw [one_mul]
     exact TauCeti.OperatorGauge.Carrier.norm_toContinuousLinearMap_le
-      (⟨x.1, x.2⟩ : TauCeti.SchattenEnd 𝕜 E q hq)⟩
+      (⟨x.val, x.property⟩ : TauCeti.SchattenEnd 𝕜 E q hq)⟩
   complete u hu := by
-    let v : ℕ → TauCeti.SchattenEnd 𝕜 E q hq := fun n ↦ ⟨(u n).1, (u n).2⟩
+    let v : ℕ → TauCeti.SchattenEnd 𝕜 E q hq := fun n ↦ ⟨(u n).val, (u n).property⟩
     have hCauchy : CauchySeq v := Metric.cauchySeq_iff.2 fun ε hε ↦ by
       obtain ⟨N, hN⟩ := hu ε hε
       refine ⟨N, fun m hm n hn ↦ ?_⟩
-      have hsub : (⟨(u m - u n).1, (u m - u n).2⟩ : TauCeti.SchattenEnd 𝕜 E q hq) = v m - v n :=
+      have hsub : (⟨(u m - u n).val, (u m - u n).property⟩ : TauCeti.SchattenEnd 𝕜 E q hq) =
+          v m - v n :=
         TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_injective (by
           simp [v, TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_sub])
       rw [dist_eq_norm, ← hsub]
@@ -1374,8 +1381,8 @@ def schattenBanachPerturbationClass (E : Type*) [NormedAddCommGroup E] [InnerPro
     refine ⟨⟨x.toContinuousLinearMap, x.mem_finiteSubmodule⟩, fun ε hε ↦ ?_⟩
     obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hx ε hε
     refine ⟨N, fun n hn ↦ ?_⟩
-    have hsub : (⟨(u n).1 - x.toContinuousLinearMap,
-        (u n - ⟨x.toContinuousLinearMap, x.mem_finiteSubmodule⟩).2⟩ :
+    have hsub : (⟨(u n).val - x.toContinuousLinearMap,
+        (u n - ⟨x.toContinuousLinearMap, x.mem_finiteSubmodule⟩).property⟩ :
         TauCeti.SchattenEnd 𝕜 E q hq) = v n - x :=
       TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_injective (by
         simp [v, TauCeti.OperatorGauge.Carrier.toContinuousLinearMap_sub])

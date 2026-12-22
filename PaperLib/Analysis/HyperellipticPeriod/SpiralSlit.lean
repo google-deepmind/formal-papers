@@ -47,6 +47,11 @@ branch points $r_0, \dots, r_{2g} \in \mathbb{C}$ with $|r_0| < |r_1| < \cdots <
   `Hyperelliptic.spiralSqrt_ne_zero`, `Hyperelliptic.hasDerivAt_spiralSqrt`: full cut-plane
   holomorphic square root with `(spiralSqrt c r x) ^ 2 = c * ∏ k, (x - r k)` and logarithmic
   derivative formula.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -807,7 +812,7 @@ theorem cutSqrt_sq_of_notMem_spiralSeg {g : ℕ} {r : Fin (2 * g + 1) → ℂ} (
         (w - r k.succ) * Complex.exp (cutLog (spiralSeg r k) (spiralSegDeriv r k) w) /
           (w - r k.castSucc) := by
       funext w; dsimp only [G]
-      rw [cutSqrt_def, mul_pow, ← Complex.exp_nat_mul,
+      rw [cutSqrt_def, mul_pow, ← exp_natCast_mul,
         show (2 : ℕ) * ((1 / 2 : ℂ) * cutLog (spiralSeg r k) (spiralSegDeriv r k) w) =
           cutLog (spiralSeg r k) (spiralSegDeriv r k) w by push_cast; ring]
       by_cases hw1 : w - r k.succ = 0
@@ -896,7 +901,7 @@ theorem differentiableAt_raySqrt {rLast : ℂ} {α : ℝ} {x : ℂ}
 
 /-- Squaring identity: `(raySqrt rLast α x) ^ 2 = x - rLast` for all `x : ℂ`. -/
 theorem raySqrt_sq (rLast : ℂ) (α : ℝ) (x : ℂ) : (raySqrt rLast α x) ^ 2 = x - rLast := by
-  rw [raySqrt_def, mul_pow, ← Complex.exp_nat_mul, cpow_half_sq,
+  rw [raySqrt_def, mul_pow, ← exp_natCast_mul, cpow_half_sq,
     mul_comm (Complex.exp _), mul_assoc, ← Complex.exp_add,
     show -Complex.I * ((α + Real.pi : ℝ) : ℂ) +
       (2 : ℕ) * (Complex.I * (((α + Real.pi) / 2 : ℝ) : ℂ)) = 0 by push_cast; ring,

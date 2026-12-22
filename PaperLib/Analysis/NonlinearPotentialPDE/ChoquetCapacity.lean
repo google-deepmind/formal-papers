@@ -39,6 +39,12 @@ relative Sobolev `p`-capacities and their Choquet outer extensions (`TestFunctio
   `volume_le_mul_relSobolevOuterCapacity_of_subset_ball`,
   `relSobolevCapacity_pos_of_isOpen_nonempty`, `isChoquetCapacity_measure`,
   `nonemptyIndicatorCapacity`, `infiniteIndicatorSetFun`.
+
+## References
+
+* Andrea Colesanti, Elisa Francini, Galyna Livshyts, Paolo Salani, *The Brunn-Minkowski
+  inequality for the first eigenvalue of the Ornstein-Uhlenbeck operator and log-concavity of
+  the relevant eigenfunction*, arXiv:2407.21354 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -991,8 +997,8 @@ private lemma exists_finset_testFunctions_of_outerCap_zero (m : Measure E_sp) {p
   choose V hEV hVo hVlt using hopen
   refine ⟨⋃ n, V n, iUnion_mono hEV, isOpen_iUnion hVo, fun K hKU hK ↦ ?_⟩
   have hpt (x : K) : ∃ n : ℕ, ∃ r : ℝ, 0 < r ∧ Metric.closedBall (x : E_sp) r ⊆ V n := by
-    obtain ⟨n, hn⟩ := mem_iUnion.1 (hKU x.2)
-    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 (hVo n) x.1 hn
+    obtain ⟨n, hn⟩ := mem_iUnion.1 (hKU x.property)
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 (hVo n) x.val hn
     exact ⟨n, r / 2, half_pos hr, (Metric.closedBall_subset_ball (half_lt_self hr)).trans hball⟩
   choose nf rf hrf hcb using hpt
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K ↦ Metric.ball (x : E_sp) (rf x))

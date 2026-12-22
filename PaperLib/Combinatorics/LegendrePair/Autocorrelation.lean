@@ -4,7 +4,7 @@ public import PaperLib.Analysis.Fourier.CyclicDecimation
 public import PaperLib.Analysis.Fourier.CyclicPlancherel
 public import PaperLib.Combinatorics.DifferenceSet.Defs
 
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Periodic Autocorrelation, Spectral Duality, Compression, and Supplementary Difference Families
@@ -52,6 +52,11 @@ autocorrelation on finite additive abelian groups and cyclic groups `ZMod ℓ`:
   `Finset.periodicAutocorr_signedIndicatorSeq`,
   `Finset.isSupplementaryDifferenceFamily_zmod_five`,
   `Finset.not_isSupplementaryDifferenceFamily_repeated_zmod_five`
+
+## References
+
+* Nikita Lebedev, *Quaternary Legendre Pairs of Lengths 42, 46, 52, 58, 66, 72, and 80*,
+  arXiv:2609.04589 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

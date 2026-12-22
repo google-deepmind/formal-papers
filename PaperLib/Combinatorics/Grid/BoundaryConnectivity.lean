@@ -38,9 +38,15 @@ open blocking surface lemma.
   $\le (3^{2d})^k$.
 - `Combinatorics.Grid.exists_starConnected_blocking_surface`: annulus open blocking surface theorem
   for $d \ge 2$ and $m > 0$.
+
+## References
+
+* Trishen S. Gunaratnam, Christoforos Panagiotis, Romain Panis, Franco Severo, *Supercritical
+  sharpness for Ising double random currents*, arXiv:2610.20583 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open SimpleGraph
 
@@ -48,7 +54,7 @@ namespace Combinatorics.Grid
 
 private def induceMono {V : Type*} {G : SimpleGraph V} {A B : Set V} (h : A ⊆ B) :
     G.induce A →g G.induce B :=
-  ⟨fun z ↦ ⟨z.1, h z.2⟩, fun hadj ↦ hadj⟩
+  ⟨fun z ↦ ⟨z.val, h z.property⟩, fun hadj ↦ hadj⟩
 
 section IntStarGraph
 
@@ -66,6 +72,7 @@ theorem card_intLInfBall {d : ℕ} (c : Fin d → ℤ) (r : ℕ) :
 
 /-- The $\ell_\infty$-adjacency ($*$-connectivity) simple graph on $\mathbb{Z}^d$ (`Fin d → ℤ`),
 in which $x$ and $y$ are adjacent if and only if $\|x - y\|_\infty = 1$. -/
+@[expose]
 def intStarGraph (d : ℕ) : SimpleGraph (Fin d → ℤ) where
   Adj x y := intLInfDist x y = 1
   symm.symm _ _ h := by rw [intLInfDist_comm]; exact h
@@ -97,6 +104,7 @@ theorem intLatticeGraph_le_intStarGraph (d : ℕ) : intLatticeGraph d ≤ intSta
   omega
 
 /-- The explicit $(3^d - 1)$-element `Finset` of $*$-neighbors of $x \in \mathbb{Z}^d$. -/
+@[expose]
 def intStarNeighbors {d : ℕ} (x : Fin d → ℤ) : Finset (Fin d → ℤ) :=
   (intLInfBall x 1).erase x
 
@@ -138,6 +146,7 @@ section TimarBoundaryConnectivity
 
 /-- The outer vertex boundary of $U$ in $V$ with respect to `SimpleGraph.intLatticeGraph`:
 $\partial_V U = \{v \in V \mid \exists u \in U,\ u \sim_{\mathbb{Z}^d} v\}$. -/
+@[expose]
 def outerVertexBoundary {d : ℕ} (U V : Set (Fin d → ℤ)) : Set (Fin d → ℤ) :=
   {v ∈ V | ∃ u ∈ U, (intLatticeGraph d).Adj u v}
 
@@ -151,6 +160,7 @@ lemma mem_outerVertexBoundary_iff {d : ℕ} {U V : Set (Fin d → ℤ)} {v : Fin
     v ∈ outerVertexBoundary U V ↔ v ∈ V ∧ ∃ u ∈ U, (intLatticeGraph d).Adj u v := Iff.rfl
 
 /-- The set of nearest-neighbor lattice edges crossing between $U$ and $V$. -/
+@[expose]
 def edgeCut {d : ℕ} (U V : Set (Fin d → ℤ)) : Set (Sym2 (Fin d → ℤ)) :=
   {e | ∃ u ∈ U, ∃ v ∈ V, (intLatticeGraph d).Adj u v ∧ e = s(u, v)}
 
@@ -166,6 +176,7 @@ lemma mem_edgeCut_iff {d : ℕ} {U V : Set (Fin d → ℤ)} {e : Sym2 (Fin d →
 /-- The $4$-element finset of edges of the unit square in $\mathbb{Z}^d$ anchored at $x$ in
 distinct coordinate directions $i \ne j$, with vertices
 $\{x,\ x + e_i,\ x + e_j,\ x + e_i + e_j\}$. -/
+@[expose]
 def unitSquareEdges {d : ℕ} (x : Fin d → ℤ) (i j : Fin d) (hij : i ≠ j) :
     Finset (Sym2 (Fin d → ℤ)) :=
   have := hij
@@ -364,12 +375,12 @@ private lemma exists_base_dir_of_mem_edgeSet {d : ℕ} {e : Sym2 (Fin d → ℤ)
 
 private lemma push_top_hyperplane_down {d m M : ℕ} (hm : m < d) (c : Fin d → ℤ) (a : ℤ)
     (C : Finset (Sym2 (Fin d → ℤ))) (hC : IsEvenLatticeEdgeSet C)
-    (hconst : ∀ e ∈ C, ∀ v ∈ e, ∀ j : Fin d, m + 1 ≤ j.1 → v j = c j)
+    (hconst : ∀ e ∈ C, ∀ v ∈ e, ∀ j : Fin d, m + 1 ≤ j.val → v j = c j)
     (hbound : ∀ e ∈ C, ∀ v ∈ e, a ≤ v ⟨m, hm⟩ ∧ v ⟨m, hm⟩ ≤ a + (M + 1 : ℕ)) :
     ∃ L : List (Finset (Sym2 (Fin d → ℤ))),
       (∀ S ∈ L, ∃ (x : Fin d → ℤ) (i j : Fin d) (hij : i ≠ j), S = unitSquareEdges x i j hij) ∧
       IsEvenLatticeEdgeSet (symmDiff C (L.foldr symmDiff ∅)) ∧
-      (∀ e ∈ symmDiff C (L.foldr symmDiff ∅), ∀ v ∈ e, ∀ j : Fin d, m + 1 ≤ j.1 → v j = c j) ∧
+      (∀ e ∈ symmDiff C (L.foldr symmDiff ∅), ∀ v ∈ e, ∀ j : Fin d, m + 1 ≤ j.val → v j = c j) ∧
       (∀ e ∈ symmDiff C (L.foldr symmDiff ∅), ∀ v ∈ e,
         a ≤ v ⟨m, hm⟩ ∧ v ⟨m, hm⟩ ≤ a + (M : ℕ)) := by
   classical
@@ -427,7 +438,7 @@ private lemma push_top_hyperplane_down {d m M : ℕ} (hm : m < d) (c : Fin d →
       · exact False.elim (hne Sym2.eq_swap)
       · exact ⟨x₀, Sym2.mem_mk_right _ _, by simp [x₀, hxk]⟩
     let C' := symmDiff C S
-    have hC'_const : ∀ e' ∈ C', ∀ v ∈ e', ∀ j : Fin d, m + 1 ≤ j.1 → v j = c j :=
+    have hC'_const : ∀ e' ∈ C', ∀ v ∈ e', ∀ j : Fin d, m + 1 ≤ j.val → v j = c j :=
       fun e' he' v hv j hj ↦ (Finset.mem_symmDiff.mp he').elim (fun h1 ↦ hconst e' h1.1 v hv j hj)
         fun h2 ↦ by
           have hjk : j ≠ k := fun h ↦ by subst h; simp [k] at hj
@@ -465,7 +476,7 @@ private lemma push_top_hyperplane_down {d m M : ℕ} (hm : m < d) (c : Fin d →
 private lemma exists_unitSquare_list_of_const_above {d : ℕ} :
     ∀ (m : ℕ), m ≤ d → ∀ (c : Fin d → ℤ) (C : Finset (Sym2 (Fin d → ℤ))),
       IsEvenLatticeEdgeSet C →
-      (∀ e ∈ C, ∀ v ∈ e, ∀ j : Fin d, m ≤ j.1 → v j = c j) →
+      (∀ e ∈ C, ∀ v ∈ e, ∀ j : Fin d, m ≤ j.val → v j = c j) →
       ∃ L : List (Finset (Sym2 (Fin d → ℤ))),
         (∀ S ∈ L, ∃ (x : Fin d → ℤ) (i j : Fin d) (hij : i ≠ j), S = unitSquareEdges x i j hij) ∧
         symmDiff C (L.foldr symmDiff ∅) = ∅ := by
@@ -487,7 +498,7 @@ private lemma exists_unitSquare_list_of_const_above {d : ℕ} :
     let a : ℤ := -(B : ℤ)
     suffices hstep : ∀ (M : ℕ) (C : Finset (Sym2 (Fin d → ℤ))),
         IsEvenLatticeEdgeSet C →
-        (∀ e ∈ C, ∀ v ∈ e, ∀ j : Fin d, m + 1 ≤ j.1 → v j = c j) →
+        (∀ e ∈ C, ∀ v ∈ e, ∀ j : Fin d, m + 1 ≤ j.val → v j = c j) →
         (∀ e ∈ C, ∀ v ∈ e, a ≤ v k ∧ v k ≤ a + (M : ℕ)) →
         ∃ L : List (Finset (Sym2 (Fin d → ℤ))),
           (∀ S ∈ L, ∃ (x : Fin d → ℤ) (i j : Fin d) (hij : i ≠ j),
@@ -503,7 +514,7 @@ private lemma exists_unitSquare_list_of_const_above {d : ℕ} :
     | zero =>
       intro C hC hconst hbound
       refine ih (Nat.le_of_succ_le hm) (Function.update c k a) C hC fun e he v hv j hj ↦ ?_
-      by_cases hjm : j.1 = m
+      by_cases hjm : j.val = m
       · have hjk : j = k := Fin.ext hjm; subst hjk; have := hbound e he v hv; simp; omega
       · have hjk : j ≠ k := fun h ↦ hjm (congrArg Fin.val h)
         simp [hjk, hconst e he v hv j (by omega)]
@@ -531,7 +542,7 @@ theorem exists_unitSquare_symmDiff_of_even_edges {d : ℕ} (C : Finset (Sym2 (Fi
       (∀ S ∈ L, ∃ (x : Fin d → ℤ) (i j : Fin d) (hij : i ≠ j), S = unitSquareEdges x i j hij) ∧
       C = L.foldr symmDiff ∅ := by
   obtain ⟨L, hLsq, hempty⟩ := exists_unitSquare_list_of_const_above d le_rfl 0 C ⟨hE, heven⟩
-    (fun _ _ _ _ j hj ↦ absurd hj (not_le_of_gt j.2))
+    (fun _ _ _ _ j hj ↦ absurd hj (not_le_of_gt j.isLt))
   exact ⟨L, hLsq, symmDiff_eq_bot.mp hempty⟩
 
 /-- **Timár's (2013) / Deuschel–Pisztora (1996) Boundary Connectivity Theorem (Complementary
@@ -625,7 +636,7 @@ theorem isPreconnected_intStarGraph_outerVertexBoundary {d : ℕ} {U V : Set (Fi
     ((intStarGraph d).induce (outerVertexBoundary U V)).Preconnected := by
   by_cases hUempty : U = ∅
   · subst hUempty; rintro ⟨_, _, _, hu, _⟩; exact False.elim hu
-  · obtain ⟨u₀, hu₀U⟩ := Set.nonempty_iff_ne_empty.mpr hUempty
+  · obtain ⟨u₀, hu₀U⟩ := Set.ne_empty_iff_nonempty.mp hUempty
     have hUsub : U ⊆ Vᶜ := fun _ hz ↦ Set.disjoint_left.mp hdisj hz
     have hVc_pre : ((intLatticeGraph d).induce Vᶜ).Preconnected := by
       have hreach_u0 : ∀ x (hx : x ∈ Vᶜ),
@@ -643,7 +654,7 @@ theorem isPreconnected_intStarGraph_outerVertexBoundary {d : ℕ} {U V : Set (Fi
               (fun haV ↦ False.elim (ha haV))
           · exact (Adj.reachable (show ((intLatticeGraph d).induce Vᶜ).Adj
                 ⟨a, ha⟩ ⟨c, hcV⟩ from hadj)).trans (ih hcV hb)
-      intro x y; exact (hreach_u0 x.1 x.2).trans (hreach_u0 y.1 y.2).symm
+      intro x y; exact (hreach_u0 x.val x.property).trans (hreach_u0 y.val y.property).symm
     have hbdry_eq : outerVertexBoundary U V = outerVertexBoundary Vᶜ (Vᶜ)ᶜ := by
       ext v; simp only [mem_outerVertexBoundary_iff, compl_compl]
       refine and_congr_right fun hvV ↦ ⟨fun ⟨u, huU, hadj⟩ ↦ ⟨u, hUsub huU, hadj⟩, ?_⟩
@@ -768,7 +779,7 @@ theorem card_starConnected_finset_le {d : ℕ} (x₀ : Fin d → ℤ) (k : ℕ) 
   let Animals := {S : Finset (Fin d → ℤ) //
     x₀ ∈ S ∧ S.card = k ∧ ((intStarGraph d).induce (S : Set (Fin d → ℤ))).Preconnected}
   let W := (intStarGraph d).finsetRootedWalkLength (2 * (k - 1)) x₀
-  have hex : ∀ S : Animals, ∃ p ∈ W, p.2.support.toFinset = S.1 := by
+  have hex : ∀ S : Animals, ∃ p ∈ W, p.2.support.toFinset = S.val := by
     rintro ⟨S, hx₀, hcard, hpre⟩
     have hconn : ((intStarGraph d).induce (S : Set (Fin d → ℤ))).Connected :=
       { preconnected := hpre, nonempty := ⟨⟨x₀, hx₀⟩⟩ }
@@ -804,14 +815,14 @@ end StarLatticeAnimalCount
 section AnnulusBlockingSurface
 
 private lemma reachable_induce_of_walk_mem {V : Type*} {G : SimpleGraph V} {A : Set V}
-    (S : Set V) {a b : A} (p : (G.induce A).Walk a b) (hS : ∀ z ∈ p.support, z.1 ∈ S) :
-    (G.induce S).Reachable ⟨a.1, hS a (Walk.start_mem_support p)⟩
-      ⟨b.1, hS b (Walk.end_mem_support p)⟩ := by
+    (S : Set V) {a b : A} (p : (G.induce A).Walk a b) (hS : ∀ z ∈ p.support, z.val ∈ S) :
+    (G.induce S).Reachable ⟨a.val, hS a (Walk.start_mem_support p)⟩
+      ⟨b.val, hS b (Walk.end_mem_support p)⟩ := by
   induction p with
   | nil => exact Reachable.rfl
   | @cons x y _ hadj _ ih =>
-    exact (Adj.reachable (show (G.induce S).Adj ⟨x.1, hS x (Walk.start_mem_support _)⟩
-      ⟨y.1, hS y (by simp)⟩ from hadj)).trans (ih fun w hw ↦ hS w (List.mem_cons_of_mem x hw))
+    exact (Adj.reachable (show (G.induce S).Adj ⟨x.val, hS x (Walk.start_mem_support _)⟩
+      ⟨y.val, hS y (by simp)⟩ from hadj)).trans (ih fun w hw ↦ hS w (List.mem_cons_of_mem x hw))
 
 private lemma preconnected_induce_intLInfBall_zero {d : ℕ} (m : ℕ) :
     ((intLatticeGraph d).induce
@@ -845,7 +856,7 @@ private lemma preconnected_induce_intLInfBall_zero {d : ℕ} (m : ℕ) :
             · simp [x', hj])
           ⟨i, Finset.mem_univ i, by simp only [x', Function.update_self, step]; split_ifs <;> omega⟩
         exact hadj.reachable.trans (ih (intL1Norm x') hlt x' hx'B₁ rfl)
-  intro x y; exact (hreach0 x.1 x.2).trans (hreach0 y.1 y.2).symm
+  intro x y; exact (hreach0 x.val x.property).trans (hreach0 y.val y.property).symm
 
 /-- **Annulus Open Blocking Surface Lemma**: for $d \ge 2$, $m > 0$, and any site configuration
 $\xi : \mathbb{Z}^d \to \mathrm{Bool}$, if there is no `SimpleGraph.intLatticeGraph`-walk from
@@ -890,8 +901,8 @@ theorem exists_starConnected_blocking_surface {d m : ℕ} (hd : 2 ≤ d) (hm : 0
           ⟨x, hx⟩ := fun _ ⟨_, u₀, hu₀B₁, ⟨p⟩⟩ ↦
       ((preconnected_induce_intLInfBall_zero m ⟨0, self_mem_intLInfBall 0 m⟩ ⟨u₀, hu₀B₁⟩).map
         (induceMono hB₁_sub_U)).trans (reachable_induce_of_walk_mem U p fun z hz ↦
-          ⟨z.2, u₀, hu₀B₁, ⟨p.takeUntil z hz⟩⟩)
-    intro x y; exact (hreach0 x.1 x.2).symm.trans (hreach0 y.1 y.2)
+          ⟨z.property, u₀, hu₀B₁, ⟨p.takeUntil z hz⟩⟩)
+    intro x y; exact (hreach0 x.val x.property).symm.trans (hreach0 y.val y.property)
   let v₀ := intAxisPoint d ⟨0, by omega⟩ ((2 * m : ℕ) : ℤ)
   have hv₀S₂ : v₀ ∈ S₂ := intAxisPoint_mem_intLInfSphere d ⟨0, by omega⟩ (2 * m)
   have hv₀Uc : v₀ ∈ Uᶜ := Set.disjoint_right.mp hU_disj_S₂ hv₀S₂
@@ -905,8 +916,8 @@ theorem exists_starConnected_blocking_surface {d m : ℕ} (hd : 2 ≤ d) (hm : 0
   have hV_pre : ((intLatticeGraph d).induce V).Preconnected := by
     have hreach_v0 : ∀ y (hy : y ∈ V),
         ((intLatticeGraph d).induce V).Reachable ⟨v₀, hv₀Uc, Reachable.rfl⟩ ⟨y, hy⟩ :=
-      fun _ ⟨_, ⟨p⟩⟩ ↦ reachable_induce_of_walk_mem V p fun z hz ↦ ⟨z.2, ⟨p.takeUntil z hz⟩⟩
-    intro x y; exact (hreach_v0 x.1 x.2).symm.trans (hreach_v0 y.1 y.2)
+      fun _ ⟨_, ⟨p⟩⟩ ↦ reachable_induce_of_walk_mem V p fun z hz ↦ ⟨z.property, ⟨p.takeUntil z hz⟩⟩
+    intro x y; exact (hreach_v0 x.val x.property).symm.trans (hreach_v0 y.val y.property)
   have hS₂_sub_V : S₂ ⊆ V := by
     have hS₂_conn := (isVertexConnected_two_induce_intLInfSphere hd (by omega : 1 ≤ 2 * m)
       (0 : Fin d → ℤ)).connected (by decide)
@@ -1005,7 +1016,7 @@ theorem witness_outerVertexBoundary_starConnected_not_latticeConnected :
       exact ((hSr_conn.preconnected ⟨x, mem_intLInfSphere.mpr (by rw [intLInfDist_zero_left])⟩
         ⟨intAxisPoint 2 0 (r : ℤ), intAxisPoint_mem_intLInfSphere 2 0 r⟩).map
         (induceMono hSr_sub)).trans (haxis r hr)
-    intro x y; exact (hreach x.1 x.2).trans (hreach y.1 y.2).symm
+    intro x y; exact (hreach x.val x.property).trans (hreach y.val y.property).symm
   refine ⟨hU, hUc, isPreconnected_intStarGraph_outerVertexBoundary_compl hU hUc, fun hlat ↦ ?_⟩
   let e₁ := intAxisPoint 2 1 1
   have he₀B : e₀ ∈ outerVertexBoundary U Uᶜ :=
@@ -1017,9 +1028,9 @@ theorem witness_outerVertexBoundary_starConnected_not_latticeConnected :
   have hne01 : (⟨e₀, he₀B⟩ : outerVertexBoundary U Uᶜ) ≠ ⟨e₁, he₁B⟩ := fun h ↦ by
     have := congr_fun (congrArg Subtype.val h) 0; simp [e₀, e₁] at this
   obtain ⟨p⟩ := hlat ⟨e₀, he₀B⟩ ⟨e₁, he₁B⟩
-  have hadj : (intLatticeGraph 2).Adj e₀ p.snd.1 := p.adj_snd (fun h ↦ hne01 (Walk.Nil.eq h))
-  have hw_norm : intL1Dist (0 : Fin 2 → ℤ) p.snd.1 = 1 := by
-    obtain ⟨_, u, hu, hadj_u⟩ := p.snd.2; rw [Set.mem_singleton_iff] at hu; subst hu
+  have hadj : (intLatticeGraph 2).Adj e₀ p.snd.val := p.adj_snd (fun h ↦ hne01 (Walk.Nil.eq h))
+  have hw_norm : intL1Dist (0 : Fin 2 → ℤ) p.snd.val = 1 := by
+    obtain ⟨_, u, hu, hadj_u⟩ := p.snd.property; rw [Set.mem_singleton_iff] at hu; subst hu
     exact intLatticeGraph_adj_iff_intL1Dist_eq_one.mp hadj_u
   have hdiff := abs_intL1Dist_sub_eq_one_of_adj (0 : Fin 2 → ℤ) hadj
   rw [show intL1Dist (0 : Fin 2 → ℤ) e₀ = 1 by simp [e₀], hw_norm] at hdiff; simp at hdiff

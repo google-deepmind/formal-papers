@@ -41,6 +41,11 @@ and the Maskawa–Nakajima graph-gauge-fixing theorem.
   `diracVectorField_prod_graph_gauge_eq`, `_real_graph_gauge_eq`.
 - Witnesses: `SymplecticGeometry.diracBracket_quad_witness`,
   `SymplecticGeometry.diracBracket_firstClass_nonunit_witness`.
+
+## References
+
+* Mauricio Valenzuela, *Quantization of counterexamples to Dirac's conjecture*, arXiv:2306.03080
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

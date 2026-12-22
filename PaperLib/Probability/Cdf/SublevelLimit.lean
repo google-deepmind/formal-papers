@@ -129,7 +129,7 @@ theorem _root_.MeasureTheory.tendsto_measure_biUnion_gt {μ : Measure M} {ι : T
   · have : (atBot : Filter (Ioi a)).IsCountablyGenerated := by
       rw [← comap_coe_Ioi_nhdsGT a ha]; infer_instance
     simp_rw [← map_coe_Ioi_atBot a ha, tendsto_map'_iff, ← mem_Ioi, biUnion_eq_iUnion]
-    exact tendsto_measure_iUnion_atBot fun i j h ↦ hm i j i.2 h
+    exact tendsto_measure_iUnion_atBot fun i j h ↦ hm i j i.property h
   · obtain ⟨b, hab⟩ := Order.not_isPredPrelimit_iff.mp ha
     simp [hab.nhdsGT]
 

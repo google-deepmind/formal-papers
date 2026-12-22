@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Complex.PeriodicCauchy.Basic
 public import Mathlib.Order.Filter.ZeroAndBoundedAtFilter
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
@@ -52,6 +53,11 @@ deformation API built on `PaperLib.Analysis.Complex.PeriodicCauchy.Basic`:
   `Complex.stripBoundaryCauchy_eq_of_analytic_outward`,
   `Complex.stripBoundaryCauchy_eq_of_analytic_inward`,
   `Complex.stripBoundaryCauchy_analytic_jump`, `Complex.norm_stripBoundaryCauchy_le`.
+
+## References
+
+* Huili Han, Hua Liu, Yufeng Wang, *The Strong Asymptotic Analysis of the first kind Orthogonal
+  Trigonometric Polynomial*, arXiv:2103.03601 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -504,7 +510,7 @@ private lemma exists_poly_cusp_of_div_cos_bounded {n : ℕ} {f : ℂ → ℂ}
     change q ^ n * f (invQ q) = _
     have hq_exp : q = Complex.exp (Complex.I * invQ q) := by
       rw [← hqParam_eq, Function.Periodic.qParam_right_inv Real.two_pi_pos.ne' hq]
-    conv_lhs => arg 1; rw [hq_exp, ← Complex.exp_nat_mul]
+    conv_lhs => arg 1; rw [hq_exp, ← exp_natCast_mul]
     congr 2; ring
   have hH_bd : BoundedAtFilter (𝓝[≠] 0) H := by
     refine (((boundedAtFilter_inv_mul_exp_I_mul_cos (n := n)).mul htop).comp_tendsto
@@ -543,7 +549,7 @@ private lemma exists_poly_cusp_of_div_cos_bounded {n : ℕ} {f : ℂ → ℂ}
     have hq_pow : q ^ (2 * n) * Complex.exp (-Complex.I * (n : ℂ) * invQ q) =
         Complex.exp (Complex.I * (n : ℂ) * invQ q) := by
       conv_lhs => arg 1; arg 1; rw [hq_exp]
-      rw [← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1; push_cast; ring
+      rw [← exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring
     dsimp [G, Pi.mul_apply]
     rw [Function.update_of_ne hq0, hH_eq q hq0, ← hq_pow, mul_assoc, mul_assoc,
       mul_div_cancel₀ _ (cos_nat_mul_ne_zero_of_im_ne_zero hqim.ne)]; ring
@@ -554,7 +560,7 @@ private lemma exists_poly_cusp_of_div_cos_bounded {n : ℕ} {f : ℂ → ℂ}
   rw [← hGz]; dsimp [G, H]
   rw [Function.update_of_ne (Complex.exp_ne_zero _), ← hqParam_eq z,
     Function.Periodic.eq_cuspFunction Real.two_pi_pos.ne' hper' z, hqParam_eq z,
-    ← Complex.exp_nat_mul]
+    ← exp_natCast_mul]
   congr 2; ring
 
 /-- **Growth-controlled periodic entire theorem**: if `f : ℂ → ℂ` is entire, `2 * π`-periodic,
@@ -582,7 +588,7 @@ theorem exists_trigSum_of_differentiable_periodic_div_cos_bounded {n : ℕ} {f :
       rw [← mul_assoc, ← Complex.exp_add]; simp [mul_comm]
     rw [← hmul, hpeq z, Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hp), Finset.mul_sum]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    rw [← Complex.exp_nat_mul, ← mul_assoc, mul_comm (Complex.exp _) (c m), mul_assoc,
+    rw [← exp_natCast_mul, ← mul_assoc, mul_comm (Complex.exp _) (c m), mul_assoc,
       ← Complex.exp_add]
     congr 2; ring
   rw [hfz_eq, show 2 * n + 1 = n + (n + 1) by omega, Finset.sum_range_add]
@@ -644,7 +650,7 @@ private lemma exp_two_mul_cos_eq {n k : ℕ} (hk : k ≤ n) (z : ℂ) :
           ring
     _ = Complex.exp (Complex.I * ((n : ℂ) + k) * z) +
           Complex.exp (Complex.I * ((n : ℂ) - k) * z) := by
-          rw [← Complex.exp_add, ← Complex.exp_add]; congr 2 <;> [congr 1; congr 1] <;> ring
+          rw [← Complex.exp_add, ← Complex.exp_add]; congr 2 <;> ring
 
 private lemma exp_two_mul_sin_eq {n k : ℕ} (hk : k ≤ n) (z : ℂ) :
     2 * Complex.exp (Complex.I * (n : ℂ) * z) * Complex.sin ((k : ℂ) * z) =

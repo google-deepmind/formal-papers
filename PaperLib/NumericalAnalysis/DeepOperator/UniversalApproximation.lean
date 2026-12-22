@@ -43,6 +43,12 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - `DeepOperator.exists_deepONet_approx_compact`
 - `DeepOperator.exists_deepONet_scalar_approx_compact`
 - `DeepOperator.exists_deepONet_approx_witness`
+
+## References
+
+* Maxence Lamarque, Luke Bhan, Yuanyuan Shi, Miroslav Krstic, *Adaptive Neural-Operator
+  Backstepping Control of a Benchmark Hyperbolic PDE*, arXiv:2401.07862 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -57,11 +63,11 @@ section PaddingAndAssembly
 
 private lemma sum_fin_dite_lt {M : Type*} [AddCommMonoid M] {p₀ p : ℕ} (hp : p₀ ≤ p)
     (f : Fin p₀ → M) :
-    (∑ j : Fin p, if hj : (j : ℕ) < p₀ then f ⟨j.1, hj⟩ else 0) = ∑ j : Fin p₀, f j := by
+    (∑ j : Fin p, if hj : (j : ℕ) < p₀ then f ⟨j.val, hj⟩ else 0) = ∑ j : Fin p₀, f j := by
   have hsub :
-      (∑ j : Fin p, if hj : (j : ℕ) < p₀ then f ⟨j.1, hj⟩ else 0) =
+      (∑ j : Fin p, if hj : (j : ℕ) < p₀ then f ⟨j.val, hj⟩ else 0) =
       ∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ (j : ℕ) < p₀),
-        if hj : (j : ℕ) < p₀ then f ⟨j.1, hj⟩ else 0 :=
+        if hj : (j : ℕ) < p₀ then f ⟨j.val, hj⟩ else 0 :=
     (Finset.sum_subset (Finset.filter_subset _ _) fun j _ hj ↦ by
       have hnot : ¬ (j : ℕ) < p₀ := fun h ↦ hj (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
       exact dite_eq_right_iff.mpr fun h ↦ False.elim (hnot h)).symm
@@ -70,7 +76,7 @@ private lemma sum_fin_dite_lt {M : Type*} [AddCommMonoid M] {p₀ p : ℕ} (hp :
   refine Finset.sum_bij (fun (j₀ : Fin p₀) _ ↦ j₀.castLE hp)
     (fun j₀ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j₀.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.castLE_injective hp h)
-    (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
+    (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
     fun j₀ _ ↦ (dite_eq_left_iff.mpr fun h ↦ False.elim (h j₀.isLt)).symm
 
 /-- Canonical embedding of flattened `m₀`-sensor indices into `m`-sensor indices for `m₀ ≤ m`,
@@ -123,14 +129,14 @@ theorem mem_range_latentEmbed_iff (d_v : ℕ) {p₀ p : ℕ} (hp : p₀ ≤ p)
     dsimp only [Fin.val_castLE] at hj
     omega
   · intro hj
-    exact ⟨finProdFinEquiv (i, ⟨j.1, hj⟩), by simp⟩
+    exact ⟨finProdFinEquiv (i, ⟨j.val, hj⟩), by simp⟩
 
 /-- Pad an `m₀`-tuple of sensor locations `s₀` up to `m` sensors by placing fallback point
 `x₀` on indices `j ≥ m₀`. -/
 def padSensorPoints {d_x m₀ m : ℕ}
     (x₀ : EuclideanSpace ℝ (Fin d_x)) (s₀ : Fin m₀ → EuclideanSpace ℝ (Fin d_x)) :
     Fin m → EuclideanSpace ℝ (Fin d_x) :=
-  fun j ↦ if hj : (j : ℕ) < m₀ then s₀ ⟨j.1, hj⟩ else x₀
+  fun j ↦ if hj : (j : ℕ) < m₀ then s₀ ⟨j.val, hj⟩ else x₀
 
 @[simp, grind =]
 lemma padSensorPoints_castLE {d_x m₀ m : ℕ} (hm : m₀ ≤ m)
@@ -386,21 +392,21 @@ theorem padLatent_eval {branchInDim trunkInDim outDim p₀ p : ℕ} (hp : p₀ �
       (D.padLatent hp).branchEval a g_enc (finProdFinEquiv (i, j)) *
         (D.padLatent hp).trunkEval a x (finProdFinEquiv (i, j)) =
       if hj : (j : ℕ) < p₀ then
-        D.branchEval a g_enc (finProdFinEquiv (i, ⟨j.1, hj⟩)) *
-          D.trunkEval a x (finProdFinEquiv (i, ⟨j.1, hj⟩))
+        D.branchEval a g_enc (finProdFinEquiv (i, ⟨j.val, hj⟩)) *
+          D.trunkEval a x (finProdFinEquiv (i, ⟨j.val, hj⟩))
       else 0 := fun j ↦ by
     rw [branchEval_def, trunkEval_def, branchEval_def, trunkEval_def]
     by_cases hj : (j : ℕ) < p₀
     · simp only [hj, ↓reduceDIte]
       have hch : finProdFinEquiv (i, j) =
-          latentEmbed outDim hp (finProdFinEquiv (i, (⟨j.1, hj⟩ : Fin p₀))) := by
+          latentEmbed outDim hp (finProdFinEquiv (i, (⟨j.val, hj⟩ : Fin p₀))) := by
         rw [latentEmbed_apply]; rfl
       rw [hch]
       exact congrArg₂ (· * ·)
         (realizeAt_annPadOut_emb (latentEmbed outDim hp) D.branch D.branch_inDim
-          D.branch_outDim a g_enc (finProdFinEquiv (i, ⟨j.1, hj⟩)))
+          D.branch_outDim a g_enc (finProdFinEquiv (i, ⟨j.val, hj⟩)))
         (realizeAt_annPadOut_emb (latentEmbed outDim hp) D.trunk D.trunk_inDim
-          D.trunk_outDim a x.ofLp (finProdFinEquiv (i, ⟨j.1, hj⟩)))
+          D.trunk_outDim a x.ofLp (finProdFinEquiv (i, ⟨j.val, hj⟩)))
     · simp only [hj, ↓reduceDIte]
       have hnot : finProdFinEquiv (i, j) ∉ Set.range (latentEmbed outDim hp) := by
         rwa [mem_range_latentEmbed_iff]
@@ -665,7 +671,7 @@ private def tensorSubalgebra {U Y : Type*} [TopologicalSpace U] [TopologicalSpac
       fun p ↦ a₁ (finProdFinEquiv.symm p).1 * a₂ (finProdFinEquiv.symm p).2,
       fun p ↦ b₁ (finProdFinEquiv.symm p).1 * b₂ (finProdFinEquiv.symm p).2, ?_⟩
     ext ⟨u, y⟩
-    simp only [ContinuousMap.coe_mul, ContinuousMap.coe_sum, Finset.sum_apply, Pi.mul_apply,
+    simp only [FunLike.coe_mul, FunLike.coe_sum, Finset.sum_apply, Pi.mul_apply,
       ContinuousMap.comp_apply, ContinuousMap.fst_apply, ContinuousMap.snd_apply]
     rw [Finset.sum_mul]
     simp_rw [Finset.mul_sum]
@@ -690,20 +696,20 @@ private lemma tensorSubalgebra_separatesPoints
   rintro ⟨u₁, y₁⟩ ⟨u₂, y₂⟩ hne
   by_cases hu : u₁ = u₂
   · have hy : y₁ ≠ y₂ := fun h ↦ hne (Prod.ext hu h)
-    have hcoord : ∃ j : Fin d_y, y₁.1 j ≠ y₂.1 j := by
+    have hcoord : ∃ j : Fin d_y, y₁.val j ≠ y₂.val j := by
       by_contra! hall; exact hy (Subtype.ext (PiLp.ext hall))
     obtain ⟨j, hj⟩ := hcoord
-    let b : C(Y, ℝ) := ⟨fun y : Y ↦ y.1 j,
-      (continuous_apply j).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtype_val)⟩
+    let b : C(Y, ℝ) := ⟨fun y : Y ↦ y.val j,
+      (continuous_apply j).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtypeVal)⟩
     let g : C(U × Y, ℝ) := b.comp ContinuousMap.snd
     refine ⟨⇑g, ⟨g, ⟨1, fun _ ↦ 1, fun _ ↦ b, by simp [g]⟩, rfl⟩, ?_⟩
     simpa [g, b] using hj
-  · have hcoord : ∃ (x : X) (r : Fin d_u), (u₁.1 x) r ≠ (u₂.1 x) r := by
+  · have hcoord : ∃ (x : X) (r : Fin d_u), (u₁.val x) r ≠ (u₂.val x) r := by
       by_contra! hall; exact hu (Subtype.ext (by ext x r; exact hall x r))
     obtain ⟨x, r, hxr⟩ := hcoord
-    let a : C(U, ℝ) := ⟨fun u : U ↦ (u.1 x) r,
+    let a : C(U, ℝ) := ⟨fun u : U ↦ (u.val x) r,
       (continuous_apply r).comp ((PiLp.continuous_ofLp 2 _).comp
-        ((continuous_eval_const x).comp continuous_subtype_val))⟩
+        ((continuous_eval_const x).comp continuous_subtypeVal))⟩
     let g : C(U × Y, ℝ) := a.comp ContinuousMap.fst
     refine ⟨⇑g, ⟨g, ⟨1, fun _ ↦ a, fun _ ↦ 1, by simp [g]⟩, rfl⟩, ?_⟩
     simpa [g, a] using hxr
@@ -712,19 +718,19 @@ private noncomputable def sensorEvalAlg {d_x d_u : ℕ}
     (X : Set (EuclideanSpace ℝ (Fin d_x))) (U : Set C(X, EuclideanSpace ℝ (Fin d_u))) :
     MvPolynomial (X × Fin d_u) ℝ →ₐ[ℝ] C(U, ℝ) :=
   MvPolynomial.aeval fun p : X × Fin d_u ↦
-    ⟨fun u : U ↦ (u.1 p.1) p.2,
+    ⟨fun u : U ↦ (u.val p.1) p.2,
       (continuous_apply p.2).comp ((PiLp.continuous_ofLp 2 _).comp
-        ((continuous_eval_const p.1).comp continuous_subtype_val))⟩
+        ((continuous_eval_const p.1).comp continuous_subtypeVal))⟩
 
 private lemma sensorEvalAlg_apply {d_x d_u : ℕ}
     (X : Set (EuclideanSpace ℝ (Fin d_x))) (U : Set C(X, EuclideanSpace ℝ (Fin d_u)))
     (Q : MvPolynomial (X × Fin d_u) ℝ) (u : U) :
-    sensorEvalAlg X U Q u = MvPolynomial.eval (fun p : X × Fin d_u ↦ (u.1 p.1) p.2) Q := by
+    sensorEvalAlg X U Q u = MvPolynomial.eval (fun p : X × Fin d_u ↦ (u.val p.1) p.2) Q := by
   induction Q using MvPolynomial.induction_on with
   | C a => simp [sensorEvalAlg]
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp =>
-      rw [map_mul, ContinuousMap.mul_apply, hp]
+      rw [map_mul, mul_apply, hp]
       dsimp [sensorEvalAlg]
       simp
 
@@ -732,7 +738,7 @@ private lemma sensorEvalAlg_range_separatesPoints {d_x d_u : ℕ}
     (X : Set (EuclideanSpace ℝ (Fin d_x))) (U : Set C(X, EuclideanSpace ℝ (Fin d_u))) :
     (sensorEvalAlg X U).range.SeparatesPoints := by
   intro u₁ u₂ hne
-  have hcoord : ∃ (x : X) (r : Fin d_u), (u₁.1 x) r ≠ (u₂.1 x) r := by
+  have hcoord : ∃ (x : X) (r : Fin d_u), (u₁.val x) r ≠ (u₂.val x) r := by
     by_contra! hall; exact hne (Subtype.ext (by ext x r; exact hall x r))
   obtain ⟨x, r, hxr⟩ := hcoord
   refine ⟨⇑(sensorEvalAlg X U (MvPolynomial.X (x, r))),
@@ -770,7 +776,7 @@ theorem exists_deepONet_approx_compact
         ∀ (u : U) (y : Y),
           ‖G u y - D.eval σ
             (sensorEncode sensors (fun x ↦ @dite _ (x ∈ X) (Classical.propDecidable _)
-              (fun hx ↦ u.1 ⟨x, hx⟩) (fun _ ↦ 0))) y.1‖ < ε := by
+              (fun hx ↦ u.val ⟨x, hx⟩) (fun _ ↦ 0))) y.val‖ < ε := by
   classical
   let x₀ : EuclideanSpace ℝ (Fin d_x) := hX_ne.some
   have hx₀ : x₀ ∈ X := hX_ne.some_mem
@@ -786,12 +792,12 @@ theorem exists_deepONet_approx_compact
   · refine ⟨1, 1, fun m p _ _ ↦ ⟨fun _ ↦ x₀,
       DeepONet.ofSingleHiddenLayer (latentPerCoord := p)
         (0 : Matrix (Fin 0) _ ℝ) 0 0 (0 : Matrix (Fin 0) _ ℝ) 0 0,
-      fun _ ↦ hx₀, rfl, rfl, fun u _ ↦ False.elim (by simpa [hU_emp] using u.2)⟩⟩
+      fun _ ↦ hx₀, rfl, rfl, fun u _ ↦ False.elim (by simpa [hU_emp] using u.property)⟩⟩
   rcases Y.eq_empty_or_nonempty with hY_emp | hY_ne
   · refine ⟨1, 1, fun m p _ _ ↦ ⟨fun _ ↦ x₀,
       DeepONet.ofSingleHiddenLayer (latentPerCoord := p)
         (0 : Matrix (Fin 0) _ ℝ) 0 0 (0 : Matrix (Fin 0) _ ℝ) 0 0,
-      fun _ ↦ hx₀, rfl, rfl, fun _ y ↦ False.elim (by simpa [hY_emp] using y.2)⟩⟩
+      fun _ ↦ hx₀, rfl, rfl, fun _ y ↦ False.elim (by simpa [hY_emp] using y.property)⟩⟩
   have : CompactSpace U := isCompact_iff_compactSpace.mp hU
   have : CompactSpace Y := isCompact_iff_compactSpace.mp hY
   have : Nonempty U := hU_ne.coe_sort
@@ -813,20 +819,20 @@ theorem exists_deepONet_approx_compact
     have hpt := (ContinuousMap.norm_coe_le_norm
       ((∑ k : Fin n, (a k).comp ContinuousMap.fst * (b k).comp ContinuousMap.snd) - Gi)
       (u, y)).trans_lt hf_dist
-    simpa [Gi, ContinuousMap.sub_apply, Real.norm_eq_abs, abs_sub_comm] using hpt
+    simpa [Gi, sub_apply, Real.norm_eq_abs, abs_sub_comm] using hpt
   choose n_i a_i b_i happrox_i using hcoord_approx
   let p₀ : ℕ := max 1 (Finset.univ.sup n_i)
   have hp₀_pos : 0 < p₀ := lt_of_lt_of_le Nat.one_pos (le_max_left _ _)
   have hp₀_real : (0 : ℝ) < (p₀ : ℝ) := Nat.cast_pos.mpr hp₀_pos
   let a : Fin d_v → Fin p₀ → C(U, ℝ) :=
-    fun i k ↦ if hk : (k : ℕ) < n_i i then a_i i ⟨k.1, hk⟩ else 0
+    fun i k ↦ if hk : (k : ℕ) < n_i i then a_i i ⟨k.val, hk⟩ else 0
   let b : Fin d_v → Fin p₀ → C(Y, ℝ) :=
-    fun i k ↦ if hk : (k : ℕ) < n_i i then b_i i ⟨k.1, hk⟩ else 0
+    fun i k ↦ if hk : (k : ℕ) < n_i i then b_i i ⟨k.val, hk⟩ else 0
   have happrox_unif : ∀ (i : Fin d_v) (u : U) (y : Y),
       |(G u y) i - ∑ k : Fin p₀, a i k u * b i k y| < δ := fun i u y ↦ by
     have hle : n_i i ≤ p₀ := (Finset.le_sup (Finset.mem_univ i)).trans (le_max_right _ _)
     have hterm : ∀ k : Fin p₀, a i k u * b i k y =
-        if hk : (k : ℕ) < n_i i then a_i i ⟨k.1, hk⟩ u * b_i i ⟨k.1, hk⟩ y else 0 := fun k ↦ by
+        if hk : (k : ℕ) < n_i i then a_i i ⟨k.val, hk⟩ u * b_i i ⟨k.val, hk⟩ y else 0 := fun k ↦ by
       by_cases hk : (k : ℕ) < n_i i <;> simp [a, b, hk]
     simp_rw [hterm, sum_fin_dite_lt hle (fun k ↦ a_i i k u * b_i i k y)]
     exact happrox_i i u y
@@ -849,23 +855,23 @@ theorem exists_deepONet_approx_compact
         (a q.1 q.2) δ_a hδa
     obtain ⟨Q, rfl⟩ := hf_mem
     exact ⟨Q, fun u ↦ by
-      simpa [ContinuousMap.sub_apply, Real.norm_eq_abs] using
+      simpa [sub_apply, Real.norm_eq_abs] using
         (ContinuousMap.norm_coe_le_norm (sensorEvalAlg X U Q - a q.1 q.2) u).trans_lt hdist⟩
   choose Q hQ using hpoly_approx
   let S : Finset X := Finset.univ.biUnion fun q : Fin d_v × Fin p₀ ↦
     ((Q q).support.biUnion Finsupp.support).image Prod.fst
   let m₀ : ℕ := S.card
   let eS : S ≃ Fin m₀ := S.equivFin
-  let sensors₀ : Fin m₀ → EuclideanSpace ℝ (Fin d_x) := fun k ↦ (eS.symm k).1.1
-  have hsensors₀ : ∀ k : Fin m₀, sensors₀ k ∈ X := fun k ↦ (eS.symm k).1.2
+  let sensors₀ : Fin m₀ → EuclideanSpace ℝ (Fin d_x) := fun k ↦ (eS.symm k).val.val
+  have hsensors₀ : ∀ k : Fin m₀, sensors₀ k ∈ X := fun k ↦ (eS.symm k).val.property
   let extU : U → EuclideanSpace ℝ (Fin d_x) → EuclideanSpace ℝ (Fin d_u) :=
-    fun u x ↦ @dite _ (x ∈ X) (Classical.propDecidable _) (fun hx ↦ u.1 ⟨x, hx⟩) (fun _ ↦ 0)
+    fun u x ↦ @dite _ (x ∈ X) (Classical.propDecidable _) (fun hx ↦ u.val ⟨x, hx⟩) (fun _ ↦ 0)
   let encMap : U → EuclideanSpace ℝ (Fin (m₀ * d_u)) :=
     fun u ↦ WithLp.toLp 2 (sensorEncode sensors₀ (extU u))
   have henc_cont : Continuous encMap := by
     refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun q ↦ ?_)
     have hpt : (fun u : U ↦ sensorEncode sensors₀ (extU u) q) =
-        fun u : U ↦ (u.1 ⟨sensors₀ (finProdFinEquiv.symm q).1,
+        fun u : U ↦ (u.val ⟨sensors₀ (finProdFinEquiv.symm q).1,
           hsensors₀ (finProdFinEquiv.symm q).1⟩) (finProdFinEquiv.symm q).2 := by
       ext u
       rw [sensorEncode_apply]
@@ -873,7 +879,7 @@ theorem exists_deepONet_approx_compact
       simp only [hsensors₀, ↓reduceDIte]
     rw [hpt]
     exact (continuous_apply _).comp ((PiLp.continuous_ofLp 2 _).comp
-      ((continuous_eval_const _).comp continuous_subtype_val))
+      ((continuous_eval_const _).comp continuous_subtypeVal))
   let K_b : Set (EuclideanSpace ℝ (Fin (m₀ * d_u))) := Set.range encMap
   have hKb : IsCompact K_b := isCompact_range henc_cont
   let g_br : Fin d_v → Fin p₀ → EuclideanSpace ℝ (Fin (m₀ * d_u)) → ℝ :=
@@ -904,9 +910,9 @@ theorem exists_deepONet_approx_compact
       ⟨(i, k), Finset.mem_univ _, Finset.mem_image.mpr
         ⟨p, Finset.mem_biUnion.mpr ⟨d, hd, hp⟩, rfl⟩⟩
     simp only [hpS, ↓reduceDIte, encMap, sensorEncode_finProdFinEquiv]
-    have hloc : sensors₀ (eS ⟨p.1, hpS⟩) = p.1.1 := by
+    have hloc : sensors₀ (eS ⟨p.1, hpS⟩) = p.1.val := by
       dsimp [sensors₀]; rw [eS.symm_apply_apply]
-    simp [extU, hloc, p.1.2]
+    simp [extU, hloc, p.1.property]
   let f_tr : Fin d_v → Fin p₀ → EuclideanSpace ℝ (Fin d_y) → ℝ :=
     fun i k y ↦ if hy : y ∈ Y then b i k ⟨y, hy⟩ else 0
   have hf_tr_cont : ∀ i k, ContinuousOn (f_tr i k) Y := fun i k ↦ by
@@ -923,19 +929,19 @@ theorem exists_deepONet_approx_compact
   refine ⟨padSensorPoints x₀ sensors₀, (D₀.padSensors hm₀).padLatent hp_star,
     padSensorPoints_mem hx₀ hsensors₀, by simpa using hDb, by simpa using hDt, fun u y ↦ ?_⟩
   rw [DeepONet.padLatent_eval, DeepONet.padSensors_eval_sensorEncode]
-  have hD₀_xy := hD₀ (encMap u) (Set.mem_range_self u) y.1 y.2
+  have hD₀_xy := hD₀ (encMap u) (Set.mem_range_self u) y.val y.property
   let mid : EuclideanSpace ℝ (Fin d_v) :=
-    WithLp.toLp 2 (fun i : Fin d_v ↦ ∑ k : Fin p₀, g_br i k (encMap u) * f_tr i k y.1)
+    WithLp.toLp 2 (fun i : Fin d_v ↦ ∑ k : Fin p₀, g_br i k (encMap u) * f_tr i k y.val)
   have hcoord_tri : ∀ i : Fin d_v, |(G u y - mid) i| < 2 * δ := fun i ↦ by
     simp only [PiLp.sub_apply, mid]
     have h1 : |(G u y) i - ∑ k : Fin p₀, a i k u * b i k y| < δ := happrox_unif i u y
     have h2 : |∑ k : Fin p₀, a i k u * b i k y -
-        ∑ k : Fin p₀, g_br i k (encMap u) * f_tr i k y.1| < δ := by
+        ∑ k : Fin p₀, g_br i k (encMap u) * f_tr i k y.val| < δ := by
       rw [← Finset.sum_sub_distrib]
       have hterm : ∀ k : Fin p₀,
-          |a i k u * b i k y - g_br i k (encMap u) * f_tr i k y.1| < δ / (p₀ : ℝ) := fun k ↦ by
+          |a i k u * b i k y - g_br i k (encMap u) * f_tr i k y.val| < δ / (p₀ : ℝ) := fun k ↦ by
         rw [hg_br_eval i k u]
-        have hf_eq : f_tr i k y.1 = b i k y := by simp [f_tr, y.2]
+        have hf_eq : f_tr i k y.val = b i k y := by simp [f_tr, y.property]
         rw [hf_eq, ← sub_mul, abs_mul, abs_sub_comm (a i k u)]
         calc
           |sensorEvalAlg X U (Q (i, k)) u - a i k u| * |b i k y|
@@ -948,25 +954,25 @@ theorem exists_deepONet_approx_compact
         ((Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun k _ ↦ hterm k).trans_eq
           (by simp [mul_div_cancel₀ _ hp₀_real.ne']))
     calc
-      |(G u y) i - ∑ k : Fin p₀, g_br i k (encMap u) * f_tr i k y.1|
+      |(G u y) i - ∑ k : Fin p₀, g_br i k (encMap u) * f_tr i k y.val|
         ≤ |(G u y) i - ∑ k : Fin p₀, a i k u * b i k y| +
           |∑ k : Fin p₀, a i k u * b i k y -
-            ∑ k : Fin p₀, g_br i k (encMap u) * f_tr i k y.1| := by
+            ∑ k : Fin p₀, g_br i k (encMap u) * f_tr i k y.val| := by
           simpa [sub_add_sub_cancel] using abs_add_le
             ((G u y) i - ∑ k : Fin p₀, a i k u * b i k y)
             (∑ k : Fin p₀, a i k u * b i k y -
-              ∑ k : Fin p₀, g_br i k (encMap u) * f_tr i k y.1)
+              ∑ k : Fin p₀, g_br i k (encMap u) * f_tr i k y.val)
       _ < δ + δ := add_lt_add h1 h2
       _ = 2 * δ := by ring
   have htri : ‖G u y - mid‖ < (d_v : ℝ) * (2 * δ) :=
     euclid_norm_lt_of_coord_lt hdv_pos (by positivity) hcoord_tri
   have henc_ofLp : (encMap u).ofLp = sensorEncode sensors₀ (extU u) := rfl
   rw [henc_ofLp] at hD₀_xy
-  have hsum_le : ‖G u y - D₀.eval σ (sensorEncode sensors₀ (extU u)) y.1‖ ≤
-      ‖G u y - mid‖ + ‖D₀.eval σ (sensorEncode sensors₀ (extU u)) y.1 - mid‖ := by
+  have hsum_le : ‖G u y - D₀.eval σ (sensorEncode sensors₀ (extU u)) y.val‖ ≤
+      ‖G u y - mid‖ + ‖D₀.eval σ (sensorEncode sensors₀ (extU u)) y.val - mid‖ := by
     calc
-      ‖G u y - D₀.eval σ (sensorEncode sensors₀ (extU u)) y.1‖
-        = ‖(G u y - mid) - (D₀.eval σ (sensorEncode sensors₀ (extU u)) y.1 - mid)‖ := by abel_nf
+      ‖G u y - D₀.eval σ (sensorEncode sensors₀ (extU u)) y.val‖
+        = ‖(G u y - mid) - (D₀.eval σ (sensorEncode sensors₀ (extU u)) y.val - mid)‖ := by abel_nf
       _ ≤ _ := norm_sub_le _ _
   have hfin : (d_v : ℝ) * (2 * δ) + δ ≤ ε := by
     dsimp [δ]
@@ -995,8 +1001,8 @@ theorem exists_deepONet_scalar_approx_compact
         ∀ (u : U) (y : Y),
           |G u y - D.evalScalar σ
             (scalarSensorEncode sensors (fun x ↦ @dite _ (x ∈ X) (Classical.propDecidable _)
-              (fun hx ↦ u.1 ⟨x, hx⟩) (fun _ ↦ 0)))
-            y.1| < ε := by
+              (fun hx ↦ u.val ⟨x, hx⟩) (fun _ ↦ 0)))
+            y.val| < ε := by
   have : CompactSpace Y := isCompact_iff_compactSpace.mp hY
   let toVec : ℝ → EuclideanSpace ℝ (Fin 1) := fun r ↦ WithLp.toLp 2 (fun _ ↦ r)
   let ofVec : EuclideanSpace ℝ (Fin 1) → ℝ := fun v ↦ v.ofLp 0
@@ -1004,23 +1010,25 @@ theorem exists_deepONet_scalar_approx_compact
     (PiLp.continuous_toLp 2 _).comp (continuous_pi fun _ ↦ continuous_id)
   have hofVec : Continuous ofVec :=
     (continuous_apply (0 : Fin 1)).comp (PiLp.continuous_ofLp 2 _)
-  let liftU : C(X, ℝ) → C(X, EuclideanSpace ℝ (Fin 1)) := fun u ↦ ⟨toVec ∘ u, htoVec.comp u.2⟩
-  let dropU : C(X, EuclideanSpace ℝ (Fin 1)) → C(X, ℝ) := fun u ↦ ⟨ofVec ∘ u, hofVec.comp u.2⟩
+  let liftU : C(X, ℝ) → C(X, EuclideanSpace ℝ (Fin 1)) :=
+      fun u ↦ ⟨toVec ∘ u, htoVec.comp u.continuous_toFun⟩
+  let dropU : C(X, EuclideanSpace ℝ (Fin 1)) → C(X, ℝ) :=
+      fun u ↦ ⟨ofVec ∘ u, hofVec.comp u.continuous_toFun⟩
   have hdrop_lift : ∀ u : C(X, ℝ), dropU (liftU u) = u := fun u ↦ by
     ext x; simp [dropU, liftU, ofVec, toVec]
   let U_vec : Set C(X, EuclideanSpace ℝ (Fin 1)) := liftU '' U
   have hU_vec : IsCompact U_vec :=
     hU.image (ContinuousMap.continuous_postcomp ⟨toVec, htoVec⟩)
-  have hmem_U : ∀ u : U_vec, dropU u.1 ∈ U := by
+  have hmem_U : ∀ u : U_vec, dropU u.val ∈ U := by
     rintro ⟨_, ⟨u, hu, rfl⟩⟩; rwa [hdrop_lift]
-  let toU : C(U_vec, U) := ⟨fun u ↦ ⟨dropU u.1, hmem_U u⟩,
+  let toU : C(U_vec, U) := ⟨fun u ↦ ⟨dropU u.val, hmem_U u⟩,
     ((ContinuousMap.continuous_postcomp ⟨ofVec, hofVec⟩).comp
-      continuous_subtype_val).subtype_mk _⟩
+      continuous_subtypeVal).subtype_mk _⟩
   let G_vec : C(U_vec, C(Y, EuclideanSpace ℝ (Fin 1))) :=
-    ⟨fun u ↦ ⟨fun y ↦ toVec (G (toU u) y), htoVec.comp (G (toU u)).2⟩,
+    ⟨fun u ↦ ⟨fun y ↦ toVec (G (toU u) y), htoVec.comp (G (toU u)).continuous_toFun⟩,
       ContinuousMap.continuous_of_continuous_uncurry _
         (htoVec.comp ((ContinuousMap.continuous_uncurry_of_continuous G).comp
-          (toU.2.prodMap continuous_id)))⟩
+          (toU.continuous_toFun.prodMap continuous_id)))⟩
   obtain ⟨mStar, pStar, happrox⟩ :=
     exists_deepONet_approx_compact hX hX_ne hY hU_vec G_vec hσ hnotpoly hε
   refine ⟨mStar, pStar, fun m p hm hp ↦ ?_⟩
@@ -1029,45 +1037,45 @@ theorem exists_deepONet_scalar_approx_compact
     ⟨D'.branch, D'.trunk, D'.branch_inDim.trans (Nat.mul_one m), D'.trunk_inDim,
       D'.branch_outDim, D'.trunk_outDim⟩
   refine ⟨sensors, D, hsens, hbr, htr, fun u y ↦ ?_⟩
-  let u_vec : U_vec := ⟨liftU u.1, ⟨u.1, u.2, rfl⟩⟩
+  let u_vec : U_vec := ⟨liftU u.val, ⟨u.val, u.property, rfl⟩⟩
   have hG_eq : G_vec u_vec y 0 = G u y := by
-    have htoU : toU u_vec = u := Subtype.ext (hdrop_lift u.1)
+    have htoU : toU u_vec = u := Subtype.ext (hdrop_lift u.val)
     simp [G_vec, htoU, toVec]
   have henc_eq :
       D'.eval σ (sensorEncode sensors (fun x ↦ @dite _ (x ∈ X) (Classical.propDecidable _)
-        (fun hx ↦ u_vec.1 ⟨x, hx⟩) (fun _ ↦ 0))) y.1 0 =
+        (fun hx ↦ u_vec.val ⟨x, hx⟩) (fun _ ↦ 0))) y.val 0 =
       D.evalScalar σ
         (scalarSensorEncode sensors (fun x ↦ @dite _ (x ∈ X) (Classical.propDecidable _)
-          (fun hx ↦ u.1 ⟨x, hx⟩) (fun _ ↦ 0))) y.1 := by
+          (fun hx ↦ u.val ⟨x, hx⟩) (fun _ ↦ 0))) y.val := by
     rw [DeepONet.evalScalar_eq_eval_zero, DeepONet.eval_apply, DeepONet.eval_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hcv := castVec_sensorEncode_one sensors
       (fun x ↦ @dite _ (x ∈ X) (Classical.propDecidable _)
-        (fun hx ↦ u_vec.1 ⟨x, hx⟩) (fun _ ↦ 0))
+        (fun hx ↦ u_vec.val ⟨x, hx⟩) (fun _ ↦ 0))
     have hfx : (fun x ↦ (@dite _ (x ∈ X) (Classical.propDecidable _)
-          (fun hx ↦ u_vec.1 ⟨x, hx⟩) (fun _ ↦ 0)) 0) =
+          (fun hx ↦ u_vec.val ⟨x, hx⟩) (fun _ ↦ 0)) 0) =
         fun x ↦ @dite _ (x ∈ X) (Classical.propDecidable _)
-          (fun hx ↦ u.1 ⟨x, hx⟩) (fun _ ↦ 0) := by
+          (fun hx ↦ u.val ⟨x, hx⟩) (fun _ ↦ 0) := by
       ext x
       by_cases hx : x ∈ X <;> simp [hx, u_vec, liftU, toVec]
     rw [hfx] at hcv
     have hbr_vec :
         NeuralNetwork.castVec D'.branch_inDim
           (sensorEncode sensors (fun x ↦ @dite _ (x ∈ X) (Classical.propDecidable _)
-            (fun hx ↦ u_vec.1 ⟨x, hx⟩) (fun _ ↦ 0))) =
+            (fun hx ↦ u_vec.val ⟨x, hx⟩) (fun _ ↦ 0))) =
         NeuralNetwork.castVec D.branch_inDim
           (scalarSensorEncode sensors (fun x ↦ @dite _ (x ∈ X) (Classical.propDecidable _)
-            (fun hx ↦ u.1 ⟨x, hx⟩) (fun _ ↦ 0))) := by
+            (fun hx ↦ u.val ⟨x, hx⟩) (fun _ ↦ 0))) := by
       ext k
       have hcvk := congrFun hcv (k.cast (D'.branch_inDim.trans (Nat.mul_one m)))
       simpa [NeuralNetwork.castVec_apply] using hcvk
     have hbr_eq : D'.branchEval σ
         (sensorEncode sensors (fun x ↦ @dite _ (x ∈ X) (Classical.propDecidable _)
-          (fun hx ↦ u_vec.1 ⟨x, hx⟩) (fun _ ↦ 0)))
+          (fun hx ↦ u_vec.val ⟨x, hx⟩) (fun _ ↦ 0)))
         (finProdFinEquiv ((0 : Fin 1), j)) =
         D.branchEval σ
           (scalarSensorEncode sensors (fun x ↦ @dite _ (x ∈ X) (Classical.propDecidable _)
-            (fun hx ↦ u.1 ⟨x, hx⟩) (fun _ ↦ 0)))
+            (fun hx ↦ u.val ⟨x, hx⟩) (fun _ ↦ 0)))
           (finProdFinEquiv ((0 : Fin 1), j)) := by
       simp only [DeepONet.branchEval_def, NeuralNetwork.ANN.realizeAt_apply, D]
       rw [hbr_vec]
@@ -1096,7 +1104,7 @@ theorem exists_deepONet_approx_witness :
       ∀ (u : U) (y : X),
         ‖G u y - D.eval Real.tanh
           (sensorEncode sensors (fun x ↦ @dite _ (x ∈ X) (Classical.propDecidable _)
-            (fun hx ↦ u.1 ⟨x, hx⟩) (fun _ ↦ 0))) y.1‖ < 1 / 4 := by
+            (fun hx ↦ u.val ⟨x, hx⟩) (fun _ ↦ 0))) y.val‖ < 1 / 4 := by
   let emb : ℝ → EuclideanSpace ℝ (Fin 1) := fun t ↦ WithLp.toLp 2 (fun _ ↦ t)
   have hemb : Continuous emb :=
     (PiLp.continuous_toLp 2 _).comp (continuous_pi fun _ ↦ continuous_id)
@@ -1114,11 +1122,11 @@ theorem exists_deepONet_approx_witness :
   let y₁ : X := ⟨emb 1, h1X⟩
   have : CompactSpace X := isCompact_iff_compactSpace.mp hX
   let G : C(U, C(X, EuclideanSpace ℝ (Fin 1))) :=
-    ⟨fun u ↦ ⟨fun y ↦ u.1 y + emb ((y.1 0) ^ 2), by fun_prop⟩,
+    ⟨fun u ↦ ⟨fun y ↦ u.val y + emb ((y.val 0) ^ 2), by fun_prop⟩,
       ContinuousMap.continuous_of_continuous_uncurry _
-        ((continuous_eval.comp (continuous_subtype_val.prodMap continuous_id)).add
+        ((continuous_eval.comp (continuous_subtypeVal.prodMap continuous_id)).add
           (hemb.comp (((continuous_apply 0).comp ((PiLp.continuous_ofLp 2 _).comp
-            (continuous_subtype_val.comp continuous_snd))).pow 2)))⟩
+            (continuous_subtypeVal.comp continuous_snd))).pow 2)))⟩
   have hne : G u₀ y₀ ≠ G u₁ y₁ := by
     intro h
     have h0 := congrFun (congrArg WithLp.ofLp h) 0

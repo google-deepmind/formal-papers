@@ -46,6 +46,9 @@ and the resulting explicit character sum bounds over monic irreducible polynomia
 
 * M. Rosen, *Number Theory in Function Fields*, GTM 210, Springer, 2002, Chapter 4.
 * A. Weil, *Sur les courbes algébriques et les variétés qui s'en déduisent*, Hermann, 1948.
+* Allysa Lumley, *Complex Moments and the distribution of Values of $L(1,\chi_D)$ over Function
+  Fields with Applications to Class Numbers*, arXiv:1804.09847 (2018) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -440,10 +443,11 @@ private lemma heckeWeightedPlaceSum_sub_dirichletWeightedPrimeSum {F : Fq[X]}
         | none =>
           exact absurd (by simpa using congrArg (Place.ratFuncEquivMonicIrreducible Fq) hq) hv_ne
         | some q =>
-          have hqv : Place.adicOfIrreducible q.2.2 = v := by
+          have hqv : Place.adicOfIrreducible q.property.2 = v := by
             rw [← Place.ratFuncEquivMonicIrreducible_some Fq q, ← hq, Equiv.apply_symm_apply]
-          refine ⟨q.1, (mem_monicIrredPolysOfNatDegree d).mpr ⟨q.2.1, q.2.2, ?_⟩, hqv⟩
-          rw [← Place.degree_adicOfIrreducible q.2.2, hqv,
+          refine ⟨q.val, (mem_monicIrredPolysOfNatDegree d).mpr ⟨q.property.1, q.property.2, ?_⟩,
+              hqv⟩
+          rw [← Place.degree_adicOfIrreducible q.property.2, hqv,
             (mem_placesOfDegreeFinset_iff hK).mp hv_d]
       · intro P hP
         rw [heckePlaceValueAtPoly_of_irreducible ξ ((mem_monicIrredPolysOfNatDegree d).mp hP).2.1]
@@ -1084,6 +1088,109 @@ theorem norm_sum_monicIrredPolysOfNatDegree_one_dirichletEval_le {F : Fq[X]}
   have h := norm_dirichletWeightedPrimeSum_le hF hχ (k := 1) le_rfl
   simpa [dirichletWeightedPrimeSum, Real.sqrt_eq_rpow] using h
 
+/-- **General Weil Riemann Hypothesis reciprocal-root factorization for Dirichlet
+$L$-polynomials**: for any $F \in \mathbb{F}_q[X]$ of degree $\ge 1$ and any nontrivial
+Dirichlet character $\chi \ne 1$ modulo $F$, there exists a multiset $R$ of at most $\deg F - 1$
+nonzero complex numbers with $\|\alpha\| \le \sqrt{q}$ such that
+$$\mathcal{L}(u, \chi) = \prod_{\alpha \in R} (1 - \alpha u).$$ -/
+theorem exists_reciprocalRoots_dirichletCharLPoly {F : Fq[X]} (hF : 1 ≤ F.natDegree)
+    {χ : DirichletChar ℂ F} (hχ : χ ≠ 1) :
+    ∃ R : Multiset ℂ, R.card ≤ F.natDegree - 1 ∧
+      (∀ α ∈ R, α ≠ 0 ∧ ‖α‖ ≤ Real.sqrt (Nat.card Fq)) ∧
+      dirichletCharLPoly χ = (R.map fun α ↦ 1 - C α * X).prod := by
+  refine ⟨(dirichletLRecipPoly χ).roots, ?_, ?_, dirichletCharLPoly_eq_prod_roots hF χ⟩
+  · rw [(monic_and_natDegree_dirichletLRecipPoly hF χ).2.2]
+    exact natDegree_dirichletCharLPoly_le hF χ
+  · intro α hα
+    have hα0 : α ≠ 0 := by
+      have hR_eval : (dirichletLRecipPoly χ).eval α = 0 :=
+        (mem_roots (monic_and_natDegree_dirichletLRecipPoly hF χ).1.ne_zero).mp hα
+      intro h0
+      rw [h0, ← coeff_zero_eq_eval_zero, dirichletLRecipPoly_def, coeff_zero_reverse,
+        leadingCoeff_eq_zero] at hR_eval
+      exact dirichletCharLPoly_ne_zero hF χ hR_eval
+    have hq_ge : (1 : ℝ) ≤ Real.sqrt (Nat.card Fq) := by
+      rw [← Real.sqrt_one]
+      exact Real.sqrt_le_sqrt (by exact_mod_cast Nat.card_pos (α := Fq))
+    refine ⟨hα0, ?_⟩
+    rcases norm_root_dirichletLRecipPoly_eq_one_or_sqrt hF hχ hα with h1 | hsq
+    · linarith
+    · exact hsq.le
+
+/-- **General Weil bound for Dirichlet $L$-polynomial coefficients**: for $F \in \mathbb{F}_q[X]$
+with $\deg F \ge 1$, $\chi \ne 1$, and all $n \in \mathbb{N}$,
+$$\|[u^n] \mathcal{L}(u, \chi)\| \le \binom{\deg F - 1}{n} q^{n / 2}.$$ -/
+theorem norm_coeff_dirichletCharLPoly_le {F : Fq[X]} (hF : 1 ≤ F.natDegree)
+    {χ : DirichletChar ℂ F} (hχ : χ ≠ 1) (n : ℕ) :
+    ‖(dirichletCharLPoly χ).coeff n‖ ≤
+      ((F.natDegree - 1).choose n : ℝ) * (Real.sqrt (Nat.card Fq)) ^ n := by
+  obtain ⟨R, hR_card, hR_bound, hR_prod⟩ := exists_reciprocalRoots_dirichletCharLPoly hF hχ
+  have hcoeff_bound : ∀ (S : Multiset ℂ) (k : ℕ),
+      (∀ α ∈ S, ‖α‖ ≤ Real.sqrt (Nat.card Fq)) →
+      ‖(S.map fun α ↦ 1 - C α * X).prod.coeff k‖ ≤
+        (S.card.choose k : ℝ) * (Real.sqrt (Nat.card Fq)) ^ k := by
+    intro S k hS
+    induction S using Multiset.induction generalizing k with
+    | empty =>
+      cases k with
+      | zero => simp
+      | succ m => simp [coeff_one]
+    | cons α S ih =>
+      rw [Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons, sub_mul, one_mul]
+      have hα_le : ‖α‖ ≤ Real.sqrt (Nat.card Fq) := hS α (Multiset.mem_cons_self α S)
+      have hS_le : ∀ β ∈ S, ‖β‖ ≤ Real.sqrt (Nat.card Fq) :=
+        fun β hβ ↦ hS β (Multiset.mem_cons_of_mem hβ)
+      cases k with
+      | zero =>
+        simp only [Nat.choose_zero_right, Nat.cast_one, pow_zero, mul_one, coeff_sub,
+          show C α * X * (S.map fun β ↦ 1 - C β * X).prod =
+            C α * ((S.map fun β ↦ 1 - C β * X).prod * X) by ring,
+          coeff_C_mul, coeff_mul_X_zero, mul_zero, sub_zero]
+        simpa using ih 0 hS_le
+      | succ m =>
+        rw [Nat.choose_succ_succ, Nat.cast_add, add_mul, coeff_sub,
+          show C α * X * (S.map fun β ↦ 1 - C β * X).prod =
+            C α * ((S.map fun β ↦ 1 - C β * X).prod * X) by ring,
+          coeff_C_mul, coeff_mul_X]
+        have h1 := ih (m + 1) hS_le
+        have h2 := ih m hS_le
+        have hmul : ‖α‖ * ‖(S.map fun β ↦ 1 - C β * X).prod.coeff m‖ ≤
+            (S.card.choose m : ℝ) * (Real.sqrt (Nat.card Fq)) ^ (m + 1) := by
+          calc ‖α‖ * ‖(S.map fun β ↦ 1 - C β * X).prod.coeff m‖
+              ≤ Real.sqrt (Nat.card Fq) *
+                  ((S.card.choose m : ℝ) * (Real.sqrt (Nat.card Fq)) ^ m) :=
+                mul_le_mul hα_le h2 (norm_nonneg _) (Real.sqrt_nonneg _)
+            _ = (S.card.choose m : ℝ) * (Real.sqrt (Nat.card Fq)) ^ (m + 1) := by
+                rw [pow_succ]; ring
+        have htri :
+            ‖(S.map fun β ↦ 1 - C β * X).prod.coeff (m + 1) -
+              α * (S.map fun β ↦ 1 - C β * X).prod.coeff m‖ ≤
+            ‖(S.map fun β ↦ 1 - C β * X).prod.coeff (m + 1)‖ +
+              ‖α‖ * ‖(S.map fun β ↦ 1 - C β * X).prod.coeff m‖ := by
+          rw [← norm_mul]; exact norm_sub_le _ _
+        linarith
+  rw [hR_prod]
+  exact (hcoeff_bound R n fun α hα ↦ (hR_bound α hα).2).trans
+    (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.choose_le_choose n hR_card))
+      (pow_nonneg (Real.sqrt_nonneg _) n))
+
+/-- **General Weil bound for monic character sums**: for every $F \in \mathbb{F}_q[X]$ of degree
+$\ge 1$, every nontrivial character $\chi \ne 1$ modulo $F$, and every $n \in \mathbb{N}$,
+$$\Bigl\|\sum_{\substack{f \in \mathbb{F}_q[X]\text{ monic} \\ \deg f = n}} \chi(f)\Bigr\|
+  \le \binom{\deg F - 1}{n} q^{n / 2}.$$ -/
+theorem norm_dirichletLCoeff_le {F : Fq[X]} (hF : 1 ≤ F.natDegree)
+    {χ : DirichletChar ℂ F} (hχ : χ ≠ 1) (n : ℕ) :
+    ‖dirichletLCoeff χ n‖ ≤
+      ((F.natDegree - 1).choose n : ℝ) * (Real.sqrt (Nat.card Fq)) ^ n := by
+  by_cases hn : n < F.natDegree
+  · have hc := coeff_dirichletCharLPoly χ n
+    rw [ite_eq_left hn] at hc
+    rw [← hc]
+    exact norm_coeff_dirichletCharLPoly_le hF hχ n
+  · have hF0 : F ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by omega)
+    rw [dirichletLCoeff_eq_zero_of_ne_one hF0 hχ (not_lt.mp hn), norm_zero]
+    positivity
+
 end WeilRHAndCharSumGRH
 
 /-! ### 2. Concrete Non-Vacuity Witnesses over $\mathbb{F}_3$ -/
@@ -1124,7 +1231,7 @@ private lemma poly_X_sq_add_one_irred_zmod3 : Irreducible (X ^ 2 + 1 : (ZMod 3)[
 /-- Explicit primitive quadratic Dirichlet character modulo $X$ over $\mathbb{F}_3$ (nontrivial
 on constants) and explicit primitive quadratic character modulo $X^2 + 1$ over $\mathbb{F}_3$
 (trivial on constants, with $L(u, \chi) = 1 - u$). -/
-theorem exists_primitive_dirichlet_witnesses_zmod3 :
+private theorem exists_primitive_dirichlet_witnesses_zmod3 :
     (∃ χ₁ : DirichletChar ℂ (X : (ZMod 3)[X]),
       1 ≤ (X : (ZMod 3)[X]).natDegree ∧ χ₁ ≠ 1 ∧ IsPrimitiveDirichletChar χ₁ ∧
         ¬ IsTrivialOnConstants χ₁ ∧ dirichletCharLPoly χ₁ = 1 ∧

@@ -58,6 +58,11 @@ convergence on proper metric Borel spaces:
   `ProbabilityTheory.isReversible_of_tendstoKernelLocallyUniform`,
   `ProbabilityTheory.invariant_of_tendstoKernelLocallyUniform`: weak convergence of joint laws,
   finite-horizon prefix laws, reversibility, and stationarity on proper metric Borel spaces.
+
+## References
+
+* Nayef Shkeir, Tobias Grafke, *Optimal scaling and curvature correction for constrained MCMC on
+  spheres*, arXiv:2610.17946 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

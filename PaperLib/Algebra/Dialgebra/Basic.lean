@@ -7,87 +7,80 @@ public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
-# Dialgebras, Morphisms, Derivations, Ideals, Annihilators, and Nilpotency
+# Dialgebras: Basic Definitions and Constructions
 
-Reusable Layer 3 theory of dialgebras over commutative rings `R`: `DialgebraRing`,
-`DialgebraModule`, `NullDialgebra`, `DialgebraHom`, `DialgebraEquiv`, `DialgebraAut`,
-`DialgebraDerivation`, subalgebras/ideals/quotients, `annihilator`, `power`, `IsNilpotent`,
-`nilpotencyIndex`, `IsSplit`, and separation witnesses over `ℚ`.
+This file introduces the basic algebraic framework for (non-associative) dialgebras over a
+commutative ring `R`: additive groups equipped with two bilinear operations `dashv` (`⊣`) and
+`vdash` (`⊢`), morphisms, equivalences, derivations, subalgebras, ideals, quotients, the
+annihilator ideal, the lower power filtration, nilpotency, and standard examples (`NullDialgebra`,
+`LeftUnitVdash`).
 
-## Main declarations
-- `DialgebraRing`, `DialgebraModule`, `DialgebraModule.{dashvMap,vdashMap}`, `NullDialgebra`,
-  `DialgebraHom`, `DialgebraEquiv`, `DialgebraAut`, `DialgebraDerivation`,
-  `DialgebraDerivation.toLinearMapHom`, `LeftUnitVdash`
-- `Submodule.{IsDialgebraSubalgebra,IsDialgebraIdeal,dialgebraMkQ}`,
-  `Submodule.Quotient.{instDialgebraRing,instDialgebraModule}`
-- `DialgebraModule.{annihilator,submoduleMulDashv,submoduleMulVdash,power,IsNilpotent,
-  nilpotencyIndex,IsSplit}` -/
+## References
+* J.-L. Loday, *Dialgebras*, in *Dialgebras and Related Operads*, Lecture Notes in Mathematics 1763,
+  Springer (2001).
+-/
 
 @[expose] public section
 
 universe u v w w₁
 
-/-! ### 1. Dialgebra rings, dialgebra modules, products, and null dialgebras -/
-
-/-- A *dialgebra ring* is an additive commutative group with biadditive `dashv` and `vdash`. -/
+/-- An additive commutative group equipped with two biadditive operations `dashv` and `vdash`. -/
 @[ext] class DialgebraRing (A : Type*) extends AddCommGroup A where
-  /-- The left product `x ⊣ y` on `A`. -/
+  /-- The left-pointing product `x ⊣ y`. -/
   dashv : A → A → A
-  /-- The right product `x ⊢ y` on `A`. -/
+  /-- The right-pointing product `x ⊢ y`. -/
   vdash : A → A → A
-  /-- Left additivity of `dashv`. -/
+  /-- Left distributivity of `dashv` over addition. -/
   add_dashv : ∀ x y z : A, dashv (x + y) z = dashv x z + dashv y z
-  /-- Right additivity of `dashv`. -/
+  /-- Right distributivity of `dashv` over addition. -/
   dashv_add : ∀ x y z : A, dashv x (y + z) = dashv x y + dashv x z
-  /-- Left additivity of `vdash`. -/
+  /-- Left distributivity of `vdash` over addition. -/
   add_vdash : ∀ x y z : A, vdash (x + y) z = vdash x z + vdash y z
-  /-- Right additivity of `vdash`. -/
+  /-- Right distributivity of `vdash` over addition. -/
   vdash_add : ∀ x y z : A, vdash x (y + z) = vdash x y + vdash x z
 
 namespace DialgebraRing
+
 variable {A : Type*} [DialgebraRing A]
-@[simp, grind =] theorem zero_dashv (x : A) : dashv (0 : A) x = 0 :=
-  add_left_cancel (by rw [← add_dashv 0 0 x, zero_add, add_zero])
 
-@[simp, grind =] theorem dashv_zero (x : A) : dashv x (0 : A) = 0 :=
-  add_left_cancel (by rw [← dashv_add x 0 0, zero_add, add_zero])
+@[simp, grind =] theorem zero_dashv (x : A) : dashv (0 : A) x = 0 := by
+  have h : dashv (0 : A) x + dashv (0 : A) x = dashv (0 : A) x + 0 := by
+    rw [← add_dashv, zero_add, add_zero]
+  exact add_left_cancel h
 
-@[simp, grind =] theorem zero_vdash (x : A) : vdash (0 : A) x = 0 :=
-  add_left_cancel (by rw [← add_vdash 0 0 x, zero_add, add_zero])
+@[simp, grind =] theorem dashv_zero (x : A) : dashv x (0 : A) = 0 := by
+  have h : dashv x (0 : A) + dashv x (0 : A) = dashv x (0 : A) + 0 := by
+    rw [← dashv_add, zero_add, add_zero]
+  exact add_left_cancel h
 
-@[simp, grind =] theorem vdash_zero (x : A) : vdash x (0 : A) = 0 :=
-  add_left_cancel (by rw [← vdash_add x 0 0, zero_add, add_zero])
+@[simp, grind =] theorem zero_vdash (x : A) : vdash (0 : A) x = 0 := by
+  have h : vdash (0 : A) x + vdash (0 : A) x = vdash (0 : A) x + 0 := by
+    rw [← add_vdash, zero_add, add_zero]
+  exact add_left_cancel h
 
-@[simp, grind =] theorem neg_dashv (x y : A) : dashv (-x) y = -dashv x y :=
-  eq_neg_of_add_eq_zero_left <| by rw [← add_dashv (-x) x y, neg_add_cancel, zero_dashv]
+@[simp, grind =] theorem vdash_zero (x : A) : vdash x (0 : A) = 0 := by
+  have h : vdash x (0 : A) + vdash x (0 : A) = vdash x (0 : A) + 0 := by
+    rw [← vdash_add, zero_add, add_zero]
+  exact add_left_cancel h
 
-@[simp, grind =] theorem dashv_neg (x y : A) : dashv x (-y) = -dashv x y :=
-  eq_neg_of_add_eq_zero_left <| by rw [← dashv_add x (-y) y, neg_add_cancel, dashv_zero]
+@[simp, grind =] theorem neg_dashv (x y : A) : dashv (-x) y = -dashv x y := by
+  apply add_right_cancel (b := dashv x y)
+  rw [← add_dashv, neg_add_cancel, zero_dashv, neg_add_cancel]
 
-@[simp, grind =] theorem neg_vdash (x y : A) : vdash (-x) y = -vdash x y :=
-  eq_neg_of_add_eq_zero_left <| by rw [← add_vdash (-x) x y, neg_add_cancel, zero_vdash]
+@[simp, grind =] theorem dashv_neg (x y : A) : dashv x (-y) = -dashv x y := by
+  apply add_right_cancel (b := dashv x y)
+  rw [← dashv_add, neg_add_cancel, dashv_zero, neg_add_cancel]
 
-@[simp, grind =] theorem vdash_neg (x y : A) : vdash x (-y) = -vdash x y :=
-  eq_neg_of_add_eq_zero_left <| by rw [← vdash_add x (-y) y, neg_add_cancel, vdash_zero]
+@[simp, grind =] theorem neg_vdash (x y : A) : vdash (-x) y = -vdash x y := by
+  apply add_right_cancel (b := vdash x y)
+  rw [← add_vdash, neg_add_cancel, zero_vdash, neg_add_cancel]
 
-@[simp, grind =] theorem zsmul_dashv (a : ℤ) (x y : A) : dashv (a • x) y = a • dashv x y :=
-  AddMonoidHom.map_zsmul
-    ⟨⟨fun b ↦ dashv b y, zero_dashv y⟩, fun b c ↦ add_dashv b c y⟩ a x
+@[simp, grind =] theorem vdash_neg (x y : A) : vdash x (-y) = -vdash x y := by
+  apply add_right_cancel (b := vdash x y)
+  rw [← vdash_add, neg_add_cancel, vdash_zero, neg_add_cancel]
 
-@[simp, grind =] theorem dashv_zsmul (a : ℤ) (x y : A) : dashv x (a • y) = a • dashv x y :=
-  AddMonoidHom.map_zsmul
-    ⟨⟨fun b ↦ dashv x b, dashv_zero x⟩, fun b c ↦ dashv_add x b c⟩ a y
-
-@[simp, grind =] theorem zsmul_vdash (a : ℤ) (x y : A) : vdash (a • x) y = a • vdash x y :=
-  AddMonoidHom.map_zsmul
-    ⟨⟨fun b ↦ vdash b y, zero_vdash y⟩, fun b c ↦ add_vdash b c y⟩ a x
-
-@[simp, grind =] theorem vdash_zsmul (a : ℤ) (x y : A) : vdash x (a • y) = a • vdash x y :=
-  AddMonoidHom.map_zsmul
-    ⟨⟨fun b ↦ vdash x b, vdash_zero x⟩, fun b c ↦ vdash_add x b c⟩ a y
 end DialgebraRing
 
-/-- Componentwise dialgebra ring structure on `A × B`. -/
 instance Prod.instDialgebraRing {A B : Type*} [DialgebraRing A] [DialgebraRing B] :
     DialgebraRing (A × B) where
   dashv x y := (DialgebraRing.dashv x.1 y.1, DialgebraRing.dashv x.2 y.2)
@@ -97,97 +90,94 @@ instance Prod.instDialgebraRing {A B : Type*} [DialgebraRing A] [DialgebraRing B
   add_vdash _ _ _ := Prod.ext (DialgebraRing.add_vdash _ _ _) (DialgebraRing.add_vdash _ _ _)
   vdash_add _ _ _ := Prod.ext (DialgebraRing.vdash_add _ _ _) (DialgebraRing.vdash_add _ _ _)
 
-/-- A *dialgebra module* over a commutative ring `R` is a `DialgebraRing A` equipped with an
-`R`-module structure making both `dashv` and `vdash` `R`-bilinear. -/
+/-- A module structure over a commutative ring `R` compatible with `dashv` and `vdash`. -/
 @[ext] class DialgebraModule (R : Type u) (A : Type v) [CommRing R] [DialgebraRing A]
     extends Module R A where
-  /-- Left `R`-linearity of `dashv`. -/
+  /-- Left scalar compatibility for `dashv`. -/
   smul_dashv : ∀ (r : R) (x y : A),
     DialgebraRing.dashv (r • x) y = r • DialgebraRing.dashv x y
-  /-- Right `R`-linearity of `dashv`. -/
+  /-- Right scalar compatibility for `dashv`. -/
   dashv_smul : ∀ (r : R) (x y : A),
     DialgebraRing.dashv x (r • y) = r • DialgebraRing.dashv x y
-  /-- Left `R`-linearity of `vdash`. -/
+  /-- Left scalar compatibility for `vdash`. -/
   smul_vdash : ∀ (r : R) (x y : A),
     DialgebraRing.vdash (r • x) y = r • DialgebraRing.vdash x y
-  /-- Right `R`-linearity of `vdash`. -/
+  /-- Right scalar compatibility for `vdash`. -/
   vdash_smul : ∀ (r : R) (x y : A),
     DialgebraRing.vdash x (r • y) = r • DialgebraRing.vdash x y
+
 attribute [simp] DialgebraModule.smul_dashv DialgebraModule.dashv_smul
   DialgebraModule.smul_vdash DialgebraModule.vdash_smul
 
 namespace DialgebraModule
+
 variable (R : Type u) (A : Type v) [CommRing R] [DialgebraRing A] [DialgebraModule R A]
-/-- The left product `dashv` packaged as an `R`-bilinear map `A →ₗ[R] A →ₗ[R] A`. -/
+
+/-- The `R`-bilinear map corresponding to `DialgebraRing.dashv`. -/
 def dashvMap : A →ₗ[R] A →ₗ[R] A :=
   LinearMap.mk₂ R DialgebraRing.dashv DialgebraRing.add_dashv DialgebraModule.smul_dashv
     DialgebraRing.dashv_add DialgebraModule.dashv_smul
 
-@[simp, grind =] theorem dashvMap_apply (x y : A) :
-    dashvMap R A x y = DialgebraRing.dashv x y := rfl
-
-/-- The right product `vdash` packaged as an `R`-bilinear map `A →ₗ[R] A →ₗ[R] A`. -/
+/-- The `R`-bilinear map corresponding to `DialgebraRing.vdash`. -/
 def vdashMap : A →ₗ[R] A →ₗ[R] A :=
   LinearMap.mk₂ R DialgebraRing.vdash DialgebraRing.add_vdash DialgebraModule.smul_vdash
     DialgebraRing.vdash_add DialgebraModule.vdash_smul
 
-@[simp, grind =] theorem vdashMap_apply (x y : A) :
-    vdashMap R A x y = DialgebraRing.vdash x y := rfl
 end DialgebraModule
 
 open DialgebraModule in
-/-- Componentwise `R`-dialgebra module structure on `A × B`. -/
 instance Prod.instDialgebraModule {R A B : Type*} [CommRing R] [DialgebraRing A]
     [DialgebraModule R A] [DialgebraRing B] [DialgebraModule R B] : DialgebraModule R (A × B) where
-  smul_dashv _ _ _ := Prod.ext (smul_dashv _ _ _) (smul_dashv _ _ _)
-  dashv_smul _ _ _ := Prod.ext (dashv_smul _ _ _) (dashv_smul _ _ _)
-  smul_vdash _ _ _ := Prod.ext (smul_vdash _ _ _) (smul_vdash _ _ _)
-  vdash_smul _ _ _ := Prod.ext (vdash_smul _ _ _) (vdash_smul _ _ _)
+  smul_dashv r x y := Prod.ext (smul_dashv r x.1 y.1) (smul_dashv r x.2 y.2)
+  dashv_smul r x y := Prod.ext (dashv_smul r x.1 y.1) (dashv_smul r x.2 y.2)
+  smul_vdash r x y := Prod.ext (smul_vdash r x.1 y.1) (smul_vdash r x.2 y.2)
+  vdash_smul r x y := Prod.ext (vdash_smul r x.1 y.1) (vdash_smul r x.2 y.2)
 
-/-- Type synonym equipping `A` with the trivial zero dialgebra products `x ⊣ y = x ⊢ y = 0`. -/
+/-- Type synonym equipping an additive group or module with trivial `dashv` and `vdash`
+operations. -/
 def NullDialgebra (A : Type v) : Type v := A
+
 namespace NullDialgebra
-/-- Wraps an element of `A` into `NullDialgebra A`. -/
+
+/-- Wraps an element of `A` as an element of `NullDialgebra A`. -/
 def of {A : Type v} (x : A) : NullDialgebra A := x
 
-/-- Extracts the underlying element of `A` from `NullDialgebra A`. -/
+/-- Unwraps an element of `NullDialgebra A` back into `A`. -/
 def toInner {A : Type v} (x : NullDialgebra A) : A := x
 
 @[simp] theorem toInner_of {A : Type v} (x : A) : toInner (of x) = x := rfl
 
 @[simp] theorem of_toInner {A : Type v} (x : NullDialgebra A) : of (toInner x) = x := rfl
 
-/-- `Nontrivial` instance on `NullDialgebra A`. -/
 instance instNontrivial {A : Type v} [Nontrivial A] : Nontrivial (NullDialgebra A) :=
   ‹Nontrivial A›
 
-/-- The null dialgebra ring structure on `NullDialgebra A`. -/
-instance instDialgebraRing {A : Type v} [AddCommGroup A] : DialgebraRing (NullDialgebra A) :=
-  { toAddCommGroup := inferInstanceAs (AddCommGroup A), dashv := fun _ _ ↦ (0 : A),
-    vdash := fun _ _ ↦ (0 : A), add_dashv := fun _ _ _ ↦ (add_zero (0 : A)).symm,
-    dashv_add := fun _ _ _ ↦ (add_zero (0 : A)).symm,
-    add_vdash := fun _ _ _ ↦ (add_zero (0 : A)).symm,
-    vdash_add := fun _ _ _ ↦ (add_zero (0 : A)).symm }
+instance instDialgebraRing {A : Type v} [AddCommGroup A] : DialgebraRing (NullDialgebra A) where
+  toAddCommGroup := ‹AddCommGroup A›
+  dashv _ _ := (0 : A)
+  vdash _ _ := (0 : A)
+  add_dashv _ _ _ := (add_zero (0 : A)).symm
+  dashv_add _ _ _ := (add_zero (0 : A)).symm
+  add_vdash _ _ _ := (add_zero (0 : A)).symm
+  vdash_add _ _ _ := (add_zero (0 : A)).symm
 
-@[simp, grind =] theorem dashv_eq_zero {A : Type v} [AddCommGroup A] (x y : NullDialgebra A) :
+@[simp] theorem dashv_eq_zero {A : Type v} [AddCommGroup A] (x y : NullDialgebra A) :
     DialgebraRing.dashv x y = 0 := rfl
 
-@[simp, grind =] theorem vdash_eq_zero {A : Type v} [AddCommGroup A] (x y : NullDialgebra A) :
+@[simp] theorem vdash_eq_zero {A : Type v} [AddCommGroup A] (x y : NullDialgebra A) :
     DialgebraRing.vdash x y = 0 := rfl
 
-/-- The `R`-dialgebra module structure on `NullDialgebra A`. -/
 instance instDialgebraModule {R : Type u} {A : Type v} [CommRing R] [AddCommGroup A]
-    [Module R A] : DialgebraModule R (NullDialgebra A) :=
-  { toModule := inferInstanceAs (Module R A),
-    smul_dashv := fun r _ _ ↦ (smul_zero r : r • (0 : A) = 0).symm,
-    dashv_smul := fun r _ _ ↦ (smul_zero r : r • (0 : A) = 0).symm,
-    smul_vdash := fun r _ _ ↦ (smul_zero r : r • (0 : A) = 0).symm,
-    vdash_smul := fun r _ _ ↦ (smul_zero r : r • (0 : A) = 0).symm }
+    [Module R A] : DialgebraModule R (NullDialgebra A) where
+  toModule := ‹Module R A›
+  smul_dashv r _ _ := show (0 : A) = r • (0 : A) from (smul_zero r).symm
+  dashv_smul r _ _ := show (0 : A) = r • (0 : A) from (smul_zero r).symm
+  smul_vdash r _ _ := show (0 : A) = r • (0 : A) from (smul_zero r).symm
+  vdash_smul r _ _ := show (0 : A) = r • (0 : A) from (smul_zero r).symm
+
 end NullDialgebra
 
-/-! ### 2. Dialgebra homomorphisms, equivalences, automorphism group, and derivations -/
-
-/-- An `R`-linear homomorphism of dialgebras preserving both `dashv` and `vdash`. -/
+/-- An `R`-linear map between dialgebras preserving both `dashv` and `vdash`. -/
 structure DialgebraHom (R : Type u) (A : Type v) (B : Type w) [CommRing R] [DialgebraRing A]
     [DialgebraModule R A] [DialgebraRing B] [DialgebraModule R B] extends A →ₗ[R] B where
   /-- Preservation of `dashv`. -/
@@ -198,51 +188,48 @@ structure DialgebraHom (R : Type u) (A : Type v) (B : Type w) [CommRing R] [Dial
     toFun (DialgebraRing.vdash x y) = DialgebraRing.vdash (toFun x) (toFun y)
 
 namespace DialgebraHom
+
 variable {R : Type u} {A : Type v} {B : Type w} {C : Type w₁} [CommRing R]
 variable [DialgebraRing A] [DialgebraModule R A] [DialgebraRing B] [DialgebraModule R B]
 variable [DialgebraRing C] [DialgebraModule R C]
+
 attribute [coe] DialgebraHom.toLinearMap
-/-- Coercion from `DialgebraHom` to `A →ₗ[R] B`. -/
-instance instCoeToLinearMap : CoeOut (DialgebraHom R A B) (A →ₗ[R] B) := ⟨toLinearMap⟩
 
-/-- `FunLike` instance on `DialgebraHom`. -/
+instance instCoeToLinearMap : CoeOut (DialgebraHom R A B) (A →ₗ[R] B) :=
+  ⟨DialgebraHom.toLinearMap⟩
+
 instance instFunLike : FunLike (DialgebraHom R A B) A B where
-  coe f := f.toFun
-  coe_injective f g h := by cases f; cases g; congr; exact LinearMap.ext (congrFun h)
+  coe f := f.toLinearMap
+  coe_injective f g h := by
+    cases f; cases g
+    congr
+    exact DFunLike.coe_injective h
 
-/-- `LinearMapClass` instance on `DialgebraHom`. -/
 instance instLinearMapClass : LinearMapClass (DialgebraHom R A B) R A B where
-  map_add f x y := f.toLinearMap.map_add x y; map_smulₛₗ f r x := f.toLinearMap.map_smul r x
+  map_add f x y := f.toLinearMap.map_add x y
+  map_smulₛₗ f r x := f.toLinearMap.map_smul r x
 
 @[simp, norm_cast] theorem coe_toLinearMap (f : DialgebraHom R A B) :
     ⇑(f : A →ₗ[R] B) = f := rfl
 
 @[simp, grind =] theorem map_dashv (f : DialgebraHom R A B) (x y : A) :
-    f (DialgebraRing.dashv x y) = DialgebraRing.dashv (f x) (f y) := f.map_dashv' x y
+    f (DialgebraRing.dashv x y) = DialgebraRing.dashv (f x) (f y) :=
+  f.map_dashv' x y
 
 @[simp, grind =] theorem map_vdash (f : DialgebraHom R A B) (x y : A) :
-    f (DialgebraRing.vdash x y) = DialgebraRing.vdash (f x) (f y) := f.map_vdash' x y
+    f (DialgebraRing.vdash x y) = DialgebraRing.vdash (f x) (f y) :=
+  f.map_vdash' x y
 
-@[ext] theorem ext {f g : DialgebraHom R A B} (h : ∀ x, f x = g x) : f = g := DFunLike.ext f g h
-
-/-- The identity dialgebra homomorphism on `A`. -/
-def id : DialgebraHom R A A := ⟨LinearMap.id, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
-
-@[simp] theorem id_apply (x : A) : (id : DialgebraHom R A A) x = x := rfl
+@[ext] theorem ext {f g : DialgebraHom R A B} (h : ∀ x, f x = g x) : f = g :=
+  DFunLike.ext f g h
 
 /-- Composition of dialgebra homomorphisms. -/
 def comp (f : DialgebraHom R B C) (g : DialgebraHom R A B) : DialgebraHom R A C :=
   ⟨f.toLinearMap.comp g.toLinearMap, fun _ _ ↦ by simp, fun _ _ ↦ by simp⟩
 
-@[simp] theorem comp_apply (f : DialgebraHom R B C) (g : DialgebraHom R A B) (x : A) :
-    f.comp g x = f (g x) := rfl
-
-@[simp] theorem comp_id (f : DialgebraHom R A B) : f.comp id = f := rfl
-
-@[simp] theorem id_comp (f : DialgebraHom R A B) : id.comp f = f := rfl
 end DialgebraHom
 
-/-- An `R`-linear equivalence of dialgebras preserving both `dashv` and `vdash`. -/
+/-- An `R`-linear equivalence between dialgebras preserving both `dashv` and `vdash`. -/
 structure DialgebraEquiv (R : Type u) (A : Type v) (B : Type w) [CommRing R] [DialgebraRing A]
     [DialgebraModule R A] [DialgebraRing B] [DialgebraModule R B] extends A ≃ₗ[R] B where
   /-- Preservation of `dashv`. -/
@@ -253,46 +240,45 @@ structure DialgebraEquiv (R : Type u) (A : Type v) (B : Type w) [CommRing R] [Di
     toFun (DialgebraRing.vdash x y) = DialgebraRing.vdash (toFun x) (toFun y)
 
 namespace DialgebraEquiv
+
 variable {R : Type u} {A : Type v} {B : Type w} {C : Type w₁} [CommRing R]
 variable [DialgebraRing A] [DialgebraModule R A] [DialgebraRing B] [DialgebraModule R B]
 variable [DialgebraRing C] [DialgebraModule R C]
-/-- Reinterprets a `DialgebraEquiv` as a `DialgebraHom`. -/
-def toDialgebraHom (e : DialgebraEquiv R A B) : DialgebraHom R A B :=
-  ⟨e.toLinearEquiv.toLinearMap, e.map_dashv', e.map_vdash'⟩
+
 attribute [coe] DialgebraEquiv.toLinearEquiv
-/-- Coercion from `DialgebraEquiv` to `LinearEquiv`. -/
-instance instCoeToLinearEquiv : CoeOut (DialgebraEquiv R A B) (A ≃ₗ[R] B) := ⟨toLinearEquiv⟩
 
-/-- `EquivLike` instance on `DialgebraEquiv`. -/
+instance instCoeToLinearEquiv : CoeOut (DialgebraEquiv R A B) (A ≃ₗ[R] B) :=
+  ⟨DialgebraEquiv.toLinearEquiv⟩
+
 instance instEquivLike : EquivLike (DialgebraEquiv R A B) A B where
-  coe e := e.toFun; inv e := e.invFun; left_inv e := e.left_inv; right_inv e := e.right_inv
+  coe e := e.toLinearEquiv
+  inv e := e.toLinearEquiv.symm
+  left_inv e := e.toLinearEquiv.left_inv
+  right_inv e := e.toLinearEquiv.right_inv
   coe_injective' e₁ e₂ h₁ _ := by
-    cases e₁; cases e₂; congr; exact LinearEquiv.ext (congrFun h₁)
+    cases e₁; cases e₂
+    congr
+    exact DFunLike.coe_injective h₁
 
-/-- `LinearEquivClass` instance on `DialgebraEquiv`. -/
 instance instLinearEquivClass : LinearEquivClass (DialgebraEquiv R A B) R A B where
-  map_add e x y := e.toLinearEquiv.map_add x y; map_smulₛₗ e r x := e.toLinearEquiv.map_smul r x
+  map_add e x y := e.toLinearEquiv.map_add x y
+  map_smulₛₗ e r x := e.toLinearEquiv.map_smul r x
 
 @[simp, norm_cast] theorem coe_toLinearEquiv (e : DialgebraEquiv R A B) :
     ⇑(e : A ≃ₗ[R] B) = e := rfl
 
-@[simp] theorem coe_toDialgebraHom (e : DialgebraEquiv R A B) : ⇑e.toDialgebraHom = e := rfl
-
 @[simp, grind =] theorem map_dashv (e : DialgebraEquiv R A B) (x y : A) :
-    e (DialgebraRing.dashv x y) = DialgebraRing.dashv (e x) (e y) := e.map_dashv' x y
+    e (DialgebraRing.dashv x y) = DialgebraRing.dashv (e x) (e y) :=
+  e.map_dashv' x y
 
 @[simp, grind =] theorem map_vdash (e : DialgebraEquiv R A B) (x y : A) :
-    e (DialgebraRing.vdash x y) = DialgebraRing.vdash (e x) (e y) := e.map_vdash' x y
+    e (DialgebraRing.vdash x y) = DialgebraRing.vdash (e x) (e y) :=
+  e.map_vdash' x y
 
 @[ext] theorem ext {e₁ e₂ : DialgebraEquiv R A B} (h : ∀ x, e₁ x = e₂ x) : e₁ = e₂ :=
   DFunLike.ext e₁ e₂ h
 
-/-- The identity dialgebra equivalence on `A`. -/
-def refl : DialgebraEquiv R A A := ⟨LinearEquiv.refl R A, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
-
-@[simp] theorem refl_apply (x : A) : (refl : DialgebraEquiv R A A) x = x := rfl
-
-/-- Inverse of a dialgebra equivalence. -/
+/-- The inverse of a dialgebra equivalence. -/
 @[symm] def symm (e : DialgebraEquiv R A B) : DialgebraEquiv R B A where
   toLinearEquiv := e.toLinearEquiv.symm
   map_dashv' x y := e.toLinearEquiv.injective <| by
@@ -319,30 +305,33 @@ def refl : DialgebraEquiv R A A := ⟨LinearEquiv.refl R A, fun _ _ ↦ rfl, fun
 
 @[simp] theorem trans_apply (e₁ : DialgebraEquiv R A B) (e₂ : DialgebraEquiv R B C) (x : A) :
     (e₁.trans e₂) x = e₂ (e₁ x) := rfl
+
 end DialgebraEquiv
 
-/-- The automorphism type of an `R`-dialgebra `A`. -/
+/-- The automorphism group of a dialgebra `A` over `R`. -/
 abbrev DialgebraAut (R : Type u) (A : Type v) [CommRing R] [DialgebraRing A]
     [DialgebraModule R A] := DialgebraEquiv R A A
-namespace DialgebraAut
-variable {R : Type u} {A : Type v} [CommRing R] [DialgebraRing A] [DialgebraModule R A]
-/-- The automorphism group of a dialgebra under composition `φ * ψ = ψ.trans φ`. -/
-instance instGroup : Group (DialgebraAut R A) where
-  mul φ ψ := ψ.trans φ; mul_assoc _ _ _ := rfl; one := DialgebraEquiv.refl
-  one_mul _ := DialgebraEquiv.ext fun _ ↦ rfl; mul_one _ := DialgebraEquiv.ext fun _ ↦ rfl
-  inv := DialgebraEquiv.symm; inv_mul_cancel φ := DialgebraEquiv.ext φ.symm_apply_apply
 
-@[simp, grind =] theorem one_apply (x : A) : (1 : DialgebraEquiv R A A) x = x := rfl
+namespace DialgebraAut
+
+variable {R : Type u} {A : Type v} [CommRing R] [DialgebraRing A] [DialgebraModule R A]
+
+instance instGroup : Group (DialgebraAut R A) where
+  mul φ ψ := ψ.trans φ
+  one := ⟨LinearEquiv.refl R A, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
+  inv φ := φ.symm
+  mul_assoc _ _ _ := DialgebraEquiv.ext fun _ ↦ rfl
+  one_mul _ := DialgebraEquiv.ext fun _ ↦ rfl
+  mul_one _ := DialgebraEquiv.ext fun _ ↦ rfl
+  inv_mul_cancel φ := DialgebraEquiv.ext fun x ↦ φ.symm_apply_apply x
 
 @[simp, grind =] theorem mul_apply (φ ψ : DialgebraEquiv R A A) (x : A) :
     (φ * ψ) x = φ (ψ x) := rfl
 
-@[simp, grind =] theorem inv_apply (φ : DialgebraEquiv R A A) (x : A) :
-    (φ⁻¹) x = φ.symm x := rfl
 end DialgebraAut
 
-/-- An `R`-linear derivation on a dialgebra `A`, satisfying the Leibniz rule for `dashv` and
-`vdash`. -/
+/-- An `R`-linear derivation of a dialgebra `A`, satisfying the Leibniz rule for both `dashv`
+and `vdash`. -/
 structure DialgebraDerivation (R : Type u) (A : Type v) [CommRing R] [DialgebraRing A]
     [DialgebraModule R A] extends A →ₗ[R] A where
   /-- Leibniz rule for `dashv`. -/
@@ -355,19 +344,24 @@ structure DialgebraDerivation (R : Type u) (A : Type v) [CommRing R] [DialgebraR
       DialgebraRing.vdash (toFun x) y + DialgebraRing.vdash x (toFun y)
 
 namespace DialgebraDerivation
+
 variable {R : Type u} {A : Type v} [CommRing R] [DialgebraRing A] [DialgebraModule R A]
+
 attribute [coe] DialgebraDerivation.toLinearMap
-/-- Coercion from `DialgebraDerivation` to `A →ₗ[R] A`. -/
-instance instCoeToLinearMap : CoeOut (DialgebraDerivation R A) (A →ₗ[R] A) := ⟨toLinearMap⟩
 
-/-- `FunLike` instance on `DialgebraDerivation`. -/
+instance instCoeToLinearMap : CoeOut (DialgebraDerivation R A) (A →ₗ[R] A) :=
+  ⟨DialgebraDerivation.toLinearMap⟩
+
 instance instFunLike : FunLike (DialgebraDerivation R A) A A where
-  coe d := d.toFun
-  coe_injective d₁ d₂ h := by cases d₁; cases d₂; congr; exact LinearMap.ext (congrFun h)
+  coe d := d.toLinearMap
+  coe_injective d₁ d₂ h := by
+    cases d₁; cases d₂
+    congr
+    exact DFunLike.coe_injective h
 
-/-- `LinearMapClass` instance on `DialgebraDerivation`. -/
 instance instLinearMapClass : LinearMapClass (DialgebraDerivation R A) R A A where
-  map_add d x y := d.toLinearMap.map_add x y; map_smulₛₗ d r x := d.toLinearMap.map_smul r x
+  map_add d x y := d.toLinearMap.map_add x y
+  map_smulₛₗ d r x := d.toLinearMap.map_smul r x
 
 @[simp, norm_cast] theorem coe_toLinearMap (d : DialgebraDerivation R A) :
     ⇑(d : A →ₗ[R] A) = d := rfl
@@ -381,66 +375,175 @@ instance instLinearMapClass : LinearMapClass (DialgebraDerivation R A) R A A whe
   d.map_vdash' x y
 
 @[ext] theorem ext {d₁ d₂ : DialgebraDerivation R A} (h : ∀ x, d₁ x = d₂ x) :
-    d₁ = d₂ := DFunLike.ext d₁ d₂ h
+    d₁ = d₂ :=
+  DFunLike.ext d₁ d₂ h
 
-/-- Injectivity of `DialgebraDerivation.toLinearMap`. -/
 theorem toLinearMap_injective : Function.Injective (toLinearMap : DialgebraDerivation R A → _) :=
-  fun _ _ h ↦ ext fun x ↦ DFunLike.congr_fun h x
+  fun d₁ d₂ h ↦ by cases d₁; cases d₂; cases h; rfl
 
-/-- Zero derivation. -/
-instance instZero : Zero (DialgebraDerivation R A) :=
-  ⟨⟨0, fun _ _ ↦ by simp, fun _ _ ↦ by simp⟩⟩
+private theorem nsmul_dashv (n : ℕ) (x y : A) :
+    DialgebraRing.dashv (n • x) y = n • DialgebraRing.dashv x y := by
+  induction n with
+  | zero => rw [zero_nsmul, zero_nsmul, DialgebraRing.zero_dashv]
+  | succ _ ih => rw [succ_nsmul, succ_nsmul, DialgebraRing.add_dashv, ih]
 
-/-- Sum of two dialgebra derivations. -/
-instance instAdd : Add (DialgebraDerivation R A) :=
-  ⟨fun d₁ d₂ ↦ ⟨d₁.toLinearMap + d₂.toLinearMap,
-    fun x y ↦ by simp only [LinearMap.toFun_eq_coe, LinearMap.add_apply, coe_toLinearMap,
-      d₁.map_dashv, d₂.map_dashv, DialgebraRing.add_dashv, DialgebraRing.dashv_add]; abel,
-    fun x y ↦ by simp only [LinearMap.toFun_eq_coe, LinearMap.add_apply, coe_toLinearMap,
-      d₁.map_vdash, d₂.map_vdash, DialgebraRing.add_vdash, DialgebraRing.vdash_add]; abel⟩⟩
+private theorem dashv_nsmul (n : ℕ) (x y : A) :
+    DialgebraRing.dashv x (n • y) = n • DialgebraRing.dashv x y := by
+  induction n with
+  | zero => rw [zero_nsmul, zero_nsmul, DialgebraRing.dashv_zero]
+  | succ _ ih => rw [succ_nsmul, succ_nsmul, DialgebraRing.dashv_add, ih]
 
-/-- Negation of a dialgebra derivation. -/
-instance instNeg : Neg (DialgebraDerivation R A) := ⟨fun d ↦ ⟨-d.toLinearMap,
-  fun x y ↦ by change -d _ = _; rw [d.map_dashv]; simp; abel,
-  fun x y ↦ by change -d _ = _; rw [d.map_vdash]; simp; abel⟩⟩
+private theorem nsmul_vdash (n : ℕ) (x y : A) :
+    DialgebraRing.vdash (n • x) y = n • DialgebraRing.vdash x y := by
+  induction n with
+  | zero => rw [zero_nsmul, zero_nsmul, DialgebraRing.zero_vdash]
+  | succ _ ih => rw [succ_nsmul, succ_nsmul, DialgebraRing.add_vdash, ih]
 
-/-- Difference of two dialgebra derivations. -/
-instance instSub : Sub (DialgebraDerivation R A) := ⟨fun d₁ d₂ ↦ d₁ + -d₂⟩
+private theorem vdash_nsmul (n : ℕ) (x y : A) :
+    DialgebraRing.vdash x (n • y) = n • DialgebraRing.vdash x y := by
+  induction n with
+  | zero => rw [zero_nsmul, zero_nsmul, DialgebraRing.vdash_zero]
+  | succ _ ih => rw [succ_nsmul, succ_nsmul, DialgebraRing.vdash_add, ih]
 
-/-- Natural scalar multiple of a dialgebra derivation. -/
-instance instSMulNat : SMul ℕ (DialgebraDerivation R A) := ⟨fun n d ↦ ⟨n • d.toLinearMap,
-  fun x y ↦ by
-    dsimp only [LinearMap.toFun_eq_coe, LinearMap.smul_apply, coe_toLinearMap]
-    induction n with | zero => simp | succ _ ih =>
-      rw [succ_nsmul, ih, d.map_dashv, succ_nsmul, succ_nsmul,
-        DialgebraRing.add_dashv, DialgebraRing.dashv_add]; abel,
-  fun x y ↦ by
-    dsimp only [LinearMap.toFun_eq_coe, LinearMap.smul_apply, coe_toLinearMap]
-    induction n with | zero => simp | succ _ ih =>
-      rw [succ_nsmul, ih, d.map_vdash, succ_nsmul, succ_nsmul,
-        DialgebraRing.add_vdash, DialgebraRing.vdash_add]; abel⟩⟩
+private theorem zsmul_dashv (z : ℤ) (x y : A) :
+    DialgebraRing.dashv (z • x) y = z • DialgebraRing.dashv x y := by
+  induction z using Int.induction_on with
+  | zero => rw [zero_zsmul, zero_zsmul, DialgebraRing.zero_dashv]
+  | succ _ ih => rw [add_zsmul, add_zsmul, one_zsmul, one_zsmul, DialgebraRing.add_dashv, ih]
+  | pred _ ih =>
+      rw [sub_zsmul, sub_zsmul, one_zsmul, one_zsmul,
+        DialgebraRing.add_dashv, DialgebraRing.neg_dashv, ih]
 
-/-- Integer scalar multiple of a dialgebra derivation. -/
-instance instSMulInt : SMul ℤ (DialgebraDerivation R A) := ⟨fun z d ↦ ⟨z • d.toLinearMap,
-  fun x y ↦ by change z • d _ = _; rw [d.map_dashv]; simp [smul_add],
-  fun x y ↦ by change z • d _ = _; rw [d.map_vdash]; simp [smul_add]⟩⟩
+private theorem dashv_zsmul (z : ℤ) (x y : A) :
+    DialgebraRing.dashv x (z • y) = z • DialgebraRing.dashv x y := by
+  induction z using Int.induction_on with
+  | zero => rw [zero_zsmul, zero_zsmul, DialgebraRing.dashv_zero]
+  | succ _ ih => rw [add_zsmul, add_zsmul, one_zsmul, one_zsmul, DialgebraRing.dashv_add, ih]
+  | pred _ ih =>
+      rw [sub_zsmul, sub_zsmul, one_zsmul, one_zsmul,
+        DialgebraRing.dashv_add, DialgebraRing.dashv_neg, ih]
 
-/-- `AddCommGroup` structure on `DialgebraDerivation R A`. -/
-instance instAddCommGroup : AddCommGroup (DialgebraDerivation R A) :=
-  toLinearMap_injective.addCommGroup toLinearMap rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl)
-    (fun _ _ ↦ (sub_eq_add_neg _ _).symm) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+private theorem zsmul_vdash (z : ℤ) (x y : A) :
+    DialgebraRing.vdash (z • x) y = z • DialgebraRing.vdash x y := by
+  induction z using Int.induction_on with
+  | zero => rw [zero_zsmul, zero_zsmul, DialgebraRing.zero_vdash]
+  | succ _ ih => rw [add_zsmul, add_zsmul, one_zsmul, one_zsmul, DialgebraRing.add_vdash, ih]
+  | pred _ ih =>
+      rw [sub_zsmul, sub_zsmul, one_zsmul, one_zsmul,
+        DialgebraRing.add_vdash, DialgebraRing.neg_vdash, ih]
 
-/-- `R`-scalar action on `DialgebraDerivation R A`. -/
-instance instSMul : SMul R (DialgebraDerivation R A) := ⟨fun r d ↦ ⟨r • d.toLinearMap,
-  fun x y ↦ by change r • d _ = _; rw [d.map_dashv]; simp [smul_add],
-  fun x y ↦ by change r • d _ = _; rw [d.map_vdash]; simp [smul_add]⟩⟩
+private theorem vdash_zsmul (z : ℤ) (x y : A) :
+    DialgebraRing.vdash x (z • y) = z • DialgebraRing.vdash x y := by
+  induction z using Int.induction_on with
+  | zero => rw [zero_zsmul, zero_zsmul, DialgebraRing.vdash_zero]
+  | succ _ ih => rw [add_zsmul, add_zsmul, one_zsmul, one_zsmul, DialgebraRing.vdash_add, ih]
+  | pred _ ih =>
+      rw [sub_zsmul, sub_zsmul, one_zsmul, one_zsmul,
+        DialgebraRing.vdash_add, DialgebraRing.vdash_neg, ih]
 
-/-- `Module R` structure on `DialgebraDerivation R A`. -/
-instance instModule : Module R (DialgebraDerivation R A) := toLinearMap_injective.module R
-  ({ toFun := toLinearMap, map_zero' := rfl, map_add' := fun _ _ ↦ rfl } :
-    DialgebraDerivation R A →+ (A →ₗ[R] A)) (fun _ _ ↦ rfl)
+instance instZero : Zero (DialgebraDerivation R A) where
+  zero := ⟨0, fun _ _ ↦ by simp, fun _ _ ↦ by simp⟩
 
-@[simp] theorem zero_apply (x : A) : (0 : DialgebraDerivation R A) x = 0 := rfl
+instance instAdd : Add (DialgebraDerivation R A) where
+  add d₁ d₂ :=
+    { toLinearMap := d₁.toLinearMap + d₂.toLinearMap
+      map_dashv' := fun x y ↦ by
+        change d₁ (DialgebraRing.dashv x y) + d₂ (DialgebraRing.dashv x y) =
+          DialgebraRing.dashv (d₁ x + d₂ x) y + DialgebraRing.dashv x (d₁ y + d₂ y)
+        rw [d₁.map_dashv, d₂.map_dashv, DialgebraRing.add_dashv, DialgebraRing.dashv_add,
+          add_add_add_comm]
+      map_vdash' := fun x y ↦ by
+        change d₁ (DialgebraRing.vdash x y) + d₂ (DialgebraRing.vdash x y) =
+          DialgebraRing.vdash (d₁ x + d₂ x) y + DialgebraRing.vdash x (d₁ y + d₂ y)
+        rw [d₁.map_vdash, d₂.map_vdash, DialgebraRing.add_vdash, DialgebraRing.vdash_add,
+          add_add_add_comm] }
+
+instance instNeg : Neg (DialgebraDerivation R A) where
+  neg d :=
+    { toLinearMap := -d.toLinearMap
+      map_dashv' := fun x y ↦ by
+        change -(d (DialgebraRing.dashv x y)) =
+          DialgebraRing.dashv (-(d x)) y + DialgebraRing.dashv x (-(d y))
+        rw [d.map_dashv, DialgebraRing.neg_dashv, DialgebraRing.dashv_neg, neg_add]
+      map_vdash' := fun x y ↦ by
+        change -(d (DialgebraRing.vdash x y)) =
+          DialgebraRing.vdash (-(d x)) y + DialgebraRing.vdash x (-(d y))
+        rw [d.map_vdash, DialgebraRing.neg_vdash, DialgebraRing.vdash_neg, neg_add] }
+
+instance instSub : Sub (DialgebraDerivation R A) where
+  sub d₁ d₂ :=
+    { toLinearMap := d₁.toLinearMap - d₂.toLinearMap
+      map_dashv' := fun x y ↦ by
+        change d₁ (DialgebraRing.dashv x y) - d₂ (DialgebraRing.dashv x y) =
+          DialgebraRing.dashv (d₁ x - d₂ x) y + DialgebraRing.dashv x (d₁ y - d₂ y)
+        rw [d₁.map_dashv, d₂.map_dashv, sub_eq_add_neg, sub_eq_add_neg, sub_eq_add_neg,
+          DialgebraRing.add_dashv, DialgebraRing.dashv_add, DialgebraRing.neg_dashv,
+          DialgebraRing.dashv_neg, neg_add, add_add_add_comm]
+      map_vdash' := fun x y ↦ by
+        change d₁ (DialgebraRing.vdash x y) - d₂ (DialgebraRing.vdash x y) =
+          DialgebraRing.vdash (d₁ x - d₂ x) y + DialgebraRing.vdash x (d₁ y - d₂ y)
+        rw [d₁.map_vdash, d₂.map_vdash, sub_eq_add_neg, sub_eq_add_neg, sub_eq_add_neg,
+          DialgebraRing.add_vdash, DialgebraRing.vdash_add, DialgebraRing.neg_vdash,
+          DialgebraRing.vdash_neg, neg_add, add_add_add_comm] }
+
+instance instSMulNat : SMul ℕ (DialgebraDerivation R A) where
+  smul n d :=
+    { toLinearMap := n • d.toLinearMap
+      map_dashv' := fun x y ↦ by
+        change n • d (DialgebraRing.dashv x y) =
+          DialgebraRing.dashv (n • d x) y + DialgebraRing.dashv x (n • d y)
+        rw [d.map_dashv, nsmul_add, nsmul_dashv, dashv_nsmul]
+      map_vdash' := fun x y ↦ by
+        change n • d (DialgebraRing.vdash x y) =
+          DialgebraRing.vdash (n • d x) y + DialgebraRing.vdash x (n • d y)
+        rw [d.map_vdash, nsmul_add, nsmul_vdash, vdash_nsmul] }
+
+instance instSMulInt : SMul ℤ (DialgebraDerivation R A) where
+  smul z d :=
+    { toLinearMap := z • d.toLinearMap
+      map_dashv' := fun x y ↦ by
+        change z • d (DialgebraRing.dashv x y) =
+          DialgebraRing.dashv (z • d x) y + DialgebraRing.dashv x (z • d y)
+        rw [d.map_dashv, zsmul_add, zsmul_dashv, dashv_zsmul]
+      map_vdash' := fun x y ↦ by
+        change z • d (DialgebraRing.vdash x y) =
+          DialgebraRing.vdash (z • d x) y + DialgebraRing.vdash x (z • d y)
+        rw [d.map_vdash, zsmul_add, zsmul_vdash, vdash_zsmul] }
+
+instance instAddCommGroup : AddCommGroup (DialgebraDerivation R A) where
+  add_assoc _ _ _ := toLinearMap_injective (add_assoc _ _ _)
+  zero_add _ := toLinearMap_injective (zero_add _)
+  add_zero _ := toLinearMap_injective (add_zero _)
+  nsmul := (· • ·)
+  nsmul_zero _ := toLinearMap_injective (AddMonoid.nsmul_zero _)
+  nsmul_succ _ _ := toLinearMap_injective (AddMonoid.nsmul_succ _ _)
+  zsmul := (· • ·)
+  zsmul_zero' _ := toLinearMap_injective (SubNegMonoid.zsmul_zero' _)
+  zsmul_succ' _ _ := toLinearMap_injective (SubNegMonoid.zsmul_succ' _ _)
+  zsmul_neg' _ _ := toLinearMap_injective (SubNegMonoid.zsmul_neg' _ _)
+  neg_add_cancel _ := toLinearMap_injective (neg_add_cancel _)
+  sub_eq_add_neg _ _ := toLinearMap_injective (sub_eq_add_neg _ _)
+  add_comm _ _ := toLinearMap_injective (add_comm _ _)
+
+instance instSMul : SMul R (DialgebraDerivation R A) where
+  smul r d :=
+    { toLinearMap := r • d.toLinearMap
+      map_dashv' := fun x y ↦ by
+        change r • d (DialgebraRing.dashv x y) =
+          DialgebraRing.dashv (r • d x) y + DialgebraRing.dashv x (r • d y)
+        rw [d.map_dashv, smul_add, DialgebraModule.smul_dashv, DialgebraModule.dashv_smul]
+      map_vdash' := fun x y ↦ by
+        change r • d (DialgebraRing.vdash x y) =
+          DialgebraRing.vdash (r • d x) y + DialgebraRing.vdash x (r • d y)
+        rw [d.map_vdash, smul_add, DialgebraModule.smul_vdash, DialgebraModule.vdash_smul] }
+
+instance instModule : Module R (DialgebraDerivation R A) where
+  one_smul _ := toLinearMap_injective (one_smul _ _)
+  mul_smul _ _ _ := toLinearMap_injective (mul_smul _ _ _)
+  smul_zero _ := toLinearMap_injective (smul_zero _)
+  smul_add _ _ _ := toLinearMap_injective (smul_add _ _ _)
+  add_smul _ _ _ := toLinearMap_injective (add_smul _ _ _)
+  zero_smul _ := toLinearMap_injective (zero_smul _ _)
 
 @[simp] theorem add_apply (d₁ d₂ : DialgebraDerivation R A) (x : A) :
     (d₁ + d₂) x = d₁ x + d₂ x := rfl
@@ -448,93 +551,105 @@ instance instModule : Module R (DialgebraDerivation R A) := toLinearMap_injectiv
 @[simp] theorem smul_apply (r : R) (d : DialgebraDerivation R A) (x : A) :
     (r • d) x = r • d x := rfl
 
-/-- The injective `R`-linear embedding `DialgebraDerivation R A →ₗ[R] Module.End R A`. -/
+/-- The canonical `R`-linear embedding of dialgebra derivations into `R`-linear endomorphisms. -/
 def toLinearMapHom : DialgebraDerivation R A →ₗ[R] Module.End R A where
   toFun := toLinearMap; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 @[simp, grind =] theorem toLinearMapHom_apply (d : DialgebraDerivation R A) :
     toLinearMapHom d = (d : A →ₗ[R] A) := rfl
 
-/-- `DialgebraDerivation.toLinearMapHom` is injective. -/
-theorem toLinearMapHom_injective : Function.Injective (toLinearMapHom (R := R) (A := A)) :=
-  toLinearMap_injective
 end DialgebraDerivation
 
-/-! ### 3. Dialgebra subalgebras, ideals, and quotient dialgebras -/
-
 namespace Submodule
+
 variable {R : Type u} {A : Type v} {B : Type w} [CommRing R] [DialgebraRing A]
   [DialgebraModule R A] [DialgebraRing B] [DialgebraModule R B]
-/-- Predicate asserting that an `R`-submodule `S` is a dialgebra subalgebra of `A`. -/
+
+/-- A submodule closed under `dashv` and `vdash`. -/
 class IsDialgebraSubalgebra (S : Submodule R A) : Prop where
   /-- Closure under `dashv`. -/
   dashv_mem' : ∀ {x y : A}, x ∈ S → y ∈ S → DialgebraRing.dashv x y ∈ S
   /-- Closure under `vdash`. -/
   vdash_mem' : ∀ {x y : A}, x ∈ S → y ∈ S → DialgebraRing.vdash x y ∈ S
 
-/-- Closure of a dialgebra subalgebra under `dashv`. -/
 theorem IsDialgebraSubalgebra.dashv_mem {S : Submodule R A} [S.IsDialgebraSubalgebra]
-    {x y : A} (hx : x ∈ S) (hy : y ∈ S) : DialgebraRing.dashv x y ∈ S := dashv_mem' hx hy
+    {x y : A} (hx : x ∈ S) (hy : y ∈ S) : DialgebraRing.dashv x y ∈ S :=
+  IsDialgebraSubalgebra.dashv_mem' hx hy
 
-/-- Closure of a dialgebra subalgebra under `vdash`. -/
 theorem IsDialgebraSubalgebra.vdash_mem {S : Submodule R A} [S.IsDialgebraSubalgebra]
-    {x y : A} (hx : x ∈ S) (hy : y ∈ S) : DialgebraRing.vdash x y ∈ S := vdash_mem' hx hy
+    {x y : A} (hx : x ∈ S) (hy : y ∈ S) : DialgebraRing.vdash x y ∈ S :=
+  IsDialgebraSubalgebra.vdash_mem' hx hy
 
-/-- Predicate asserting that an `R`-submodule `I` is a two-sided dialgebra ideal of `A`. -/
+/-- A two-sided dialgebra ideal: a submodule absorbing left and right multiplication for both
+`dashv` and `vdash`. -/
 class IsDialgebraIdeal (I : Submodule R A) : Prop where
-  /-- Left absorption under `dashv`. -/
+  /-- Absorption under left multiplication for `dashv`. -/
   dashv_mem_left' : ∀ {x y : A}, x ∈ I → DialgebraRing.dashv x y ∈ I
-  /-- Right absorption under `dashv`. -/
+  /-- Absorption under right multiplication for `dashv`. -/
   dashv_mem_right' : ∀ {x y : A}, y ∈ I → DialgebraRing.dashv x y ∈ I
-  /-- Left absorption under `vdash`. -/
+  /-- Absorption under left multiplication for `vdash`. -/
   vdash_mem_left' : ∀ {x y : A}, x ∈ I → DialgebraRing.vdash x y ∈ I
-  /-- Right absorption under `vdash`. -/
+  /-- Absorption under right multiplication for `vdash`. -/
   vdash_mem_right' : ∀ {x y : A}, y ∈ I → DialgebraRing.vdash x y ∈ I
 
-/-- Left absorption under `dashv`. -/
 theorem IsDialgebraIdeal.dashv_mem_left {I : Submodule R A} [I.IsDialgebraIdeal]
-    {x : A} (y : A) (hx : x ∈ I) : DialgebraRing.dashv x y ∈ I := dashv_mem_left' hx
+    {x : A} (y : A) (hx : x ∈ I) : DialgebraRing.dashv x y ∈ I :=
+  IsDialgebraIdeal.dashv_mem_left' hx
 
-/-- Right absorption under `dashv`. -/
 theorem IsDialgebraIdeal.dashv_mem_right {I : Submodule R A} [I.IsDialgebraIdeal]
-    (x : A) {y : A} (hy : y ∈ I) : DialgebraRing.dashv x y ∈ I := dashv_mem_right' hy
+    (x : A) {y : A} (hy : y ∈ I) : DialgebraRing.dashv x y ∈ I :=
+  IsDialgebraIdeal.dashv_mem_right' hy
 
-/-- Left absorption under `vdash`. -/
 theorem IsDialgebraIdeal.vdash_mem_left {I : Submodule R A} [I.IsDialgebraIdeal]
-    {x : A} (y : A) (hx : x ∈ I) : DialgebraRing.vdash x y ∈ I := vdash_mem_left' hx
+    {x : A} (y : A) (hx : x ∈ I) : DialgebraRing.vdash x y ∈ I :=
+  IsDialgebraIdeal.vdash_mem_left' hx
 
-/-- Right absorption under `vdash`. -/
 theorem IsDialgebraIdeal.vdash_mem_right {I : Submodule R A} [I.IsDialgebraIdeal]
-    (x : A) {y : A} (hy : y ∈ I) : DialgebraRing.vdash x y ∈ I := vdash_mem_right' hy
+    (x : A) {y : A} (hy : y ∈ I) : DialgebraRing.vdash x y ∈ I :=
+  IsDialgebraIdeal.vdash_mem_right' hy
 
-/-- Every dialgebra ideal is a dialgebra subalgebra. -/
 instance (priority := 100) IsDialgebraIdeal.toIsDialgebraSubalgebra (I : Submodule R A)
     [I.IsDialgebraIdeal] : I.IsDialgebraSubalgebra where
   dashv_mem' hx _ := IsDialgebraIdeal.dashv_mem_left _ hx
   vdash_mem' hx _ := IsDialgebraIdeal.vdash_mem_left _ hx
 
-/-- `⊤` is a dialgebra ideal. -/
 instance top_isDialgebraIdeal : (⊤ : Submodule R A).IsDialgebraIdeal where
-  dashv_mem_left' _ := mem_top; dashv_mem_right' _ := mem_top
-  vdash_mem_left' _ := mem_top; vdash_mem_right' _ := mem_top
+  dashv_mem_left' _ := Submodule.mem_top
+  dashv_mem_right' _ := Submodule.mem_top
+  vdash_mem_left' _ := Submodule.mem_top
+  vdash_mem_right' _ := Submodule.mem_top
 
-/-- Transport of a dialgebra ideal along a `DialgebraEquiv`. -/
 theorem IsDialgebraIdeal.map_equiv {I : Submodule R A} [I.IsDialgebraIdeal]
     (e : DialgebraEquiv R A B) : (I.map (e : A →ₗ[R] B)).IsDialgebraIdeal where
-  dashv_mem_left' {_ y} := by
-    rintro ⟨a, ha, rfl⟩
-    obtain ⟨b, rfl⟩ := e.surjective y; exact ⟨_, dashv_mem_left b ha, e.map_dashv a b⟩
-  dashv_mem_right' {x _} := by
-    rintro ⟨b, hb, rfl⟩
-    obtain ⟨a, rfl⟩ := e.surjective x; exact ⟨_, dashv_mem_right a hb, e.map_dashv a b⟩
-  vdash_mem_left' {_ y} := by
-    rintro ⟨a, ha, rfl⟩
-    obtain ⟨b, rfl⟩ := e.surjective y; exact ⟨_, vdash_mem_left b ha, e.map_vdash a b⟩
-  vdash_mem_right' {x _} := by
-    rintro ⟨b, hb, rfl⟩
-    obtain ⟨a, rfl⟩ := e.surjective x; exact ⟨_, vdash_mem_right a hb, e.map_vdash a b⟩
+  dashv_mem_left' {x y} hx := by
+    rcases Submodule.mem_map.mp hx with ⟨a, ha, rfl⟩
+    refine Submodule.mem_map.mpr ⟨DialgebraRing.dashv a (e.symm y),
+      IsDialgebraIdeal.dashv_mem_left _ ha, ?_⟩
+    change e (DialgebraRing.dashv a (e.symm y)) = DialgebraRing.dashv (e a) y
+    rw [DialgebraEquiv.map_dashv, DialgebraEquiv.apply_symm_apply]
+  dashv_mem_right' {x y} hy := by
+    rcases Submodule.mem_map.mp hy with ⟨b, hb, rfl⟩
+    refine Submodule.mem_map.mpr ⟨DialgebraRing.dashv (e.symm x) b,
+      IsDialgebraIdeal.dashv_mem_right _ hb, ?_⟩
+    change e (DialgebraRing.dashv (e.symm x) b) = DialgebraRing.dashv x (e b)
+    rw [DialgebraEquiv.map_dashv, DialgebraEquiv.apply_symm_apply]
+  vdash_mem_left' {x y} hx := by
+    rcases Submodule.mem_map.mp hx with ⟨a, ha, rfl⟩
+    refine Submodule.mem_map.mpr ⟨DialgebraRing.vdash a (e.symm y),
+      IsDialgebraIdeal.vdash_mem_left _ ha, ?_⟩
+    change e (DialgebraRing.vdash a (e.symm y)) = DialgebraRing.vdash (e a) y
+    rw [DialgebraEquiv.map_vdash, DialgebraEquiv.apply_symm_apply]
+  vdash_mem_right' {x y} hy := by
+    rcases Submodule.mem_map.mp hy with ⟨b, hb, rfl⟩
+    refine Submodule.mem_map.mpr ⟨DialgebraRing.vdash (e.symm x) b,
+      IsDialgebraIdeal.vdash_mem_right _ hb, ?_⟩
+    change e (DialgebraRing.vdash (e.symm x) b) = DialgebraRing.vdash x (e b)
+    rw [DialgebraEquiv.map_vdash, DialgebraEquiv.apply_symm_apply]
+
 variable (I : Submodule R A)
-/-- Auxiliary descent of an `R`-bilinear map `A →ₗ[R] A →ₗ[R] A` to `A ⧸ I`. -/
+
+/-- Descends an `R`-bilinear map `A →ₗ[R] A →ₗ[R] A` to the quotient module `A ⧸ I` when `I`
+absorbs it on both sides. -/
 def Quotient.liftBilin (f : A →ₗ[R] A →ₗ[R] A) (hfL : ∀ x y, x ∈ I → f x y ∈ I)
     (hfR : ∀ x y, y ∈ I → f x y ∈ I) : (A ⧸ I) →ₗ[R] (A ⧸ I) →ₗ[R] (A ⧸ I) :=
   I.liftQ
@@ -545,26 +660,38 @@ def Quotient.liftBilin (f : A →ₗ[R] A →ₗ[R] A) (hfL : ∀ x y, x ∈ I �
     fun x hx ↦ LinearMap.ext fun q ↦ by
       obtain ⟨y, rfl⟩ := I.mkQ_surjective q
       exact (Submodule.Quotient.mk_eq_zero I).mpr (hfL x y hx)
+
 variable [I.IsDialgebraIdeal]
-/-- Quotient dialgebra ring structure on `A ⧸ I` for a two-sided dialgebra ideal `I`. -/
+
 instance Quotient.instDialgebraRing : DialgebraRing (A ⧸ I) where
   dashv x y := Quotient.liftBilin I (DialgebraModule.dashvMap R A)
-    (fun _ y hx ↦ IsDialgebraIdeal.dashv_mem_left y hx)
-    (fun x _ hy ↦ IsDialgebraIdeal.dashv_mem_right x hy) x y
+    (fun _ _ hx ↦ IsDialgebraIdeal.dashv_mem_left _ hx)
+    (fun _ _ hy ↦ IsDialgebraIdeal.dashv_mem_right _ hy) x y
   vdash x y := Quotient.liftBilin I (DialgebraModule.vdashMap R A)
-    (fun _ y hx ↦ IsDialgebraIdeal.vdash_mem_left y hx)
-    (fun x _ hy ↦ IsDialgebraIdeal.vdash_mem_right x hy) x y
-  add_dashv _ _ _ := by simp only [map_add, LinearMap.add_apply]
-  dashv_add _ _ _ := by simp only [map_add]
-  add_vdash _ _ _ := by simp only [map_add, LinearMap.add_apply]
-  vdash_add _ _ _ := by simp only [map_add]
+    (fun _ _ hx ↦ IsDialgebraIdeal.vdash_mem_left _ hx)
+    (fun _ _ hy ↦ IsDialgebraIdeal.vdash_mem_right _ hy) x y
+  add_dashv _ _ _ := by rw [LinearMap.map_add, LinearMap.add_apply]
+  dashv_add _ _ _ := by rw [LinearMap.map_add]
+  add_vdash _ _ _ := by rw [LinearMap.map_add, LinearMap.add_apply]
+  vdash_add _ _ _ := by rw [LinearMap.map_add]
 
-/-- Quotient dialgebra module structure on `A ⧸ I` for a two-sided dialgebra ideal `I`. -/
 instance Quotient.instDialgebraModule : DialgebraModule R (A ⧸ I) where
-  smul_dashv _ _ _ := by simp only [DialgebraRing.dashv, map_smul, LinearMap.smul_apply]
-  dashv_smul _ _ _ := by simp only [DialgebraRing.dashv, map_smul]
-  smul_vdash _ _ _ := by simp only [DialgebraRing.vdash, map_smul, LinearMap.smul_apply]
-  vdash_smul _ _ _ := by simp only [DialgebraRing.vdash, map_smul]
+  smul_dashv r x y := by
+    change Quotient.liftBilin I (DialgebraModule.dashvMap R A) _ _ (r • x) y =
+      r • Quotient.liftBilin I (DialgebraModule.dashvMap R A) _ _ x y
+    rw [LinearMap.map_smul, LinearMap.smul_apply]
+  dashv_smul r x y := by
+    change Quotient.liftBilin I (DialgebraModule.dashvMap R A) _ _ x (r • y) =
+      r • Quotient.liftBilin I (DialgebraModule.dashvMap R A) _ _ x y
+    rw [LinearMap.map_smul]
+  smul_vdash r x y := by
+    change Quotient.liftBilin I (DialgebraModule.vdashMap R A) _ _ (r • x) y =
+      r • Quotient.liftBilin I (DialgebraModule.vdashMap R A) _ _ x y
+    rw [LinearMap.map_smul, LinearMap.smul_apply]
+  vdash_smul r x y := by
+    change Quotient.liftBilin I (DialgebraModule.vdashMap R A) _ _ x (r • y) =
+      r • Quotient.liftBilin I (DialgebraModule.vdashMap R A) _ _ x y
+    rw [LinearMap.map_smul]
 
 @[grind =] theorem Quotient.mk_dashv (x y : A) :
     DialgebraRing.dashv (I.mkQ x) (I.mkQ y) = I.mkQ (DialgebraRing.dashv x y) := rfl
@@ -572,19 +699,16 @@ instance Quotient.instDialgebraModule : DialgebraModule R (A ⧸ I) where
 @[grind =] theorem Quotient.mk_vdash (x y : A) :
     DialgebraRing.vdash (I.mkQ x) (I.mkQ y) = I.mkQ (DialgebraRing.vdash x y) := rfl
 
-/-- The canonical quotient projection `A → A ⧸ I` bundled as a `DialgebraHom`. -/
-def dialgebraMkQ : DialgebraHom R A (A ⧸ I) where
-  toLinearMap := I.mkQ; map_dashv' _ _ := rfl; map_vdash' _ _ := rfl
-
-@[simp, grind =] theorem dialgebraMkQ_apply (x : A) : dialgebraMkQ I x = I.mkQ x := rfl
 end Submodule
 
-/-! ### 4. Annihilator, lower power series, nilpotency, and splitting -/
-
 namespace DialgebraModule
+
 section Annihilator
+
 variable (R : Type u) (A : Type v) [CommRing R] [DialgebraRing A] [DialgebraModule R A]
-/-- Two-sided annihilator of a dialgebra: elements annihilating all left/right products. -/
+
+/-- The annihilator ideal of a dialgebra `A`, consisting of elements multiplying to zero on both
+sides for both `dashv` and `vdash`. -/
 def annihilator : Submodule R A where
   carrier := {x : A | ∀ y : A, DialgebraRing.dashv x y = 0 ∧ DialgebraRing.dashv y x = 0 ∧
     DialgebraRing.vdash x y = 0 ∧ DialgebraRing.vdash y x = 0}
@@ -598,125 +722,49 @@ def annihilator : Submodule R A where
     by rw [dashv_smul, (hx y).2.1, smul_zero], by rw [smul_vdash, (hx y).2.2.1, smul_zero],
     by rw [vdash_smul, (hx y).2.2.2, smul_zero]⟩
 
-theorem annihilator_def : (annihilator R A : Set A) = {x : A | ∀ y : A,
-    DialgebraRing.dashv x y = 0 ∧ DialgebraRing.dashv y x = 0 ∧
-      DialgebraRing.vdash x y = 0 ∧ DialgebraRing.vdash y x = 0} := rfl
 variable {R A}
-@[simp, grind =] theorem mem_annihilator_iff {x : A} : x ∈ annihilator R A ↔ ∀ y : A,
-    DialgebraRing.dashv x y = 0 ∧ DialgebraRing.dashv y x = 0 ∧
-      DialgebraRing.vdash x y = 0 ∧ DialgebraRing.vdash y x = 0 := Iff.rfl
 
-/-- The two-sided annihilator is a dialgebra ideal. -/
 instance annihilator_isDialgebraIdeal : (annihilator R A).IsDialgebraIdeal where
-  dashv_mem_left' {x y} hx := by rw [(mem_annihilator_iff.mp hx y).1]; exact zero_mem _
-  dashv_mem_right' {x y} hy := by rw [(mem_annihilator_iff.mp hy x).2.1]; exact zero_mem _
-  vdash_mem_left' {x y} hx := by rw [(mem_annihilator_iff.mp hx y).2.2.1]; exact zero_mem _
-  vdash_mem_right' {x y} hy := by rw [(mem_annihilator_iff.mp hy x).2.2.2]; exact zero_mem _
+  dashv_mem_left' {x y} hx _ := by
+    rw [(hx y).1, DialgebraRing.zero_dashv, DialgebraRing.dashv_zero,
+      DialgebraRing.zero_vdash, DialgebraRing.vdash_zero]
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  dashv_mem_right' {x y} hy _ := by
+    rw [(hy x).2.1, DialgebraRing.zero_dashv, DialgebraRing.dashv_zero,
+      DialgebraRing.zero_vdash, DialgebraRing.vdash_zero]
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  vdash_mem_left' {x y} hx _ := by
+    rw [(hx y).2.2.1, DialgebraRing.zero_dashv, DialgebraRing.dashv_zero,
+      DialgebraRing.zero_vdash, DialgebraRing.vdash_zero]
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  vdash_mem_right' {x y} hy _ := by
+    rw [(hy x).2.2.2, DialgebraRing.zero_dashv, DialgebraRing.dashv_zero,
+      DialgebraRing.zero_vdash, DialgebraRing.vdash_zero]
+    exact ⟨rfl, rfl, rfl, rfl⟩
 
-/-- A dialgebra equivalence preserves membership in `annihilator`. -/
-theorem mem_annihilator_equiv_iff {B : Type w} [DialgebraRing B] [DialgebraModule R B]
-    (e : DialgebraEquiv R A B) (x : A) : e x ∈ annihilator R B ↔ x ∈ annihilator R A := by
-  simp only [mem_annihilator_iff]; refine ⟨fun h y ↦ ?_, fun h y ↦ ?_⟩
-  · have hy := h (e y)
-    refine ⟨e.injective ?_, e.injective ?_, e.injective ?_, e.injective ?_⟩ <;> simp [hy]
-  · obtain ⟨y, rfl⟩ := e.surjective y
-    have hy := h y; simp [← e.map_dashv, ← e.map_vdash, hy]
-
-/-- Transport of `annihilator` along a `DialgebraEquiv`. -/
-theorem annihilator_equiv_map {B : Type w} [DialgebraRing B] [DialgebraModule R B]
-    (e : DialgebraEquiv R A B) : (annihilator R A).map (e : A →ₗ[R] B) = annihilator R B := by
-  ext y; obtain ⟨x, rfl⟩ := e.surjective y; simp only [Submodule.mem_map,
-    DialgebraEquiv.coe_toLinearEquiv]
-  exact ⟨fun ⟨a, ha, h⟩ ↦ h ▸ (mem_annihilator_equiv_iff e a).mpr ha,
-    fun h ↦ ⟨x, (mem_annihilator_equiv_iff e x).mp h, rfl⟩⟩
 end Annihilator
 
 section SubmoduleMul
+
 variable {R : Type u} {A : Type v} {B : Type w} [CommRing R] [DialgebraRing A]
   [DialgebraModule R A] [DialgebraRing B] [DialgebraModule R B]
-/-- The `R`-submodule spanned by `{u ⊣ v | u ∈ U, v ∈ V}`. -/
+
+/-- The `R`-submodule spanned by products `u ⊣ v` with `u ∈ U` and `v ∈ V`. -/
 def submoduleMulDashv (U V : Submodule R A) : Submodule R A :=
   Submodule.span R {z : A | ∃ u ∈ U, ∃ v ∈ V, z = DialgebraRing.dashv u v}
 
-/-- The `R`-submodule spanned by `{u ⊢ v | u ∈ U, v ∈ V}`. -/
+/-- The `R`-submodule spanned by products `u ⊢ v` with `u ∈ U` and `v ∈ V`. -/
 def submoduleMulVdash (U V : Submodule R A) : Submodule R A :=
   Submodule.span R {z : A | ∃ u ∈ U, ∃ v ∈ V, z = DialgebraRing.vdash u v}
 
-theorem submoduleMulDashv_def (U V : Submodule R A) : submoduleMulDashv U V =
-    Submodule.span R {z : A | ∃ u ∈ U, ∃ v ∈ V, z = DialgebraRing.dashv u v} := rfl
-
-theorem submoduleMulVdash_def (U V : Submodule R A) : submoduleMulVdash U V =
-    Submodule.span R {z : A | ∃ u ∈ U, ∃ v ∈ V, z = DialgebraRing.vdash u v} := rfl
-
-theorem dashv_mem_submoduleMulDashv {U V : Submodule R A} {u v : A} (hu : u ∈ U)
-    (hv : v ∈ V) : DialgebraRing.dashv u v ∈ submoduleMulDashv U V :=
-  Submodule.subset_span ⟨u, hu, v, hv, rfl⟩
-
-theorem vdash_mem_submoduleMulVdash {U V : Submodule R A} {u v : A} (hu : u ∈ U)
-    (hv : v ∈ V) : DialgebraRing.vdash u v ∈ submoduleMulVdash U V :=
-  Submodule.subset_span ⟨u, hu, v, hv, rfl⟩
-
-theorem submoduleMulDashv_le_iff {U V W : Submodule R A} :
-    submoduleMulDashv U V ≤ W ↔ ∀ u ∈ U, ∀ v ∈ V, DialgebraRing.dashv u v ∈ W := by
-  rw [submoduleMulDashv_def, Submodule.span_le]
-  exact ⟨fun h u hu v hv ↦ h ⟨u, hu, v, hv, rfl⟩,
-    fun h _ ⟨u, hu, v, hv, hw⟩ ↦ hw ▸ h u hu v hv⟩
-
-theorem submoduleMulVdash_le_iff {U V W : Submodule R A} :
-    submoduleMulVdash U V ≤ W ↔ ∀ u ∈ U, ∀ v ∈ V, DialgebraRing.vdash u v ∈ W := by
-  rw [submoduleMulVdash_def, Submodule.span_le]
-  exact ⟨fun h u hu v hv ↦ h ⟨u, hu, v, hv, rfl⟩,
-    fun h _ ⟨u, hu, v, hv, hw⟩ ↦ hw ▸ h u hu v hv⟩
-
-@[gcongr, mono] theorem submoduleMulDashv_mono {U₁ U₂ V₁ V₂ : Submodule R A}
-    (hU : U₁ ≤ U₂) (hV : V₁ ≤ V₂) :
-    submoduleMulDashv U₁ V₁ ≤ submoduleMulDashv U₂ V₂ :=
-  Submodule.span_mono fun _ ⟨u, hu, v, hv, hz⟩ ↦ ⟨u, hU hu, v, hV hv, hz⟩
-
-@[gcongr, mono] theorem submoduleMulVdash_mono {U₁ U₂ V₁ V₂ : Submodule R A}
-    (hU : U₁ ≤ U₂) (hV : V₁ ≤ V₂) :
-    submoduleMulVdash U₁ V₁ ≤ submoduleMulVdash U₂ V₂ :=
-  Submodule.span_mono fun _ ⟨u, hu, v, hv, hz⟩ ↦ ⟨u, hU hu, v, hV hv, hz⟩
-
-private lemma map_span_binop (f : A →ₗ[R] B) (opA : A → A → A) (opB : B → B → B)
-    (hop : ∀ x y, f (opA x y) = opB (f x) (f y)) (U V : Submodule R A) :
-    (Submodule.span R {z : A | ∃ u ∈ U, ∃ v ∈ V, z = opA u v}).map f =
-      Submodule.span R {z : B | ∃ u ∈ U.map f, ∃ v ∈ V.map f, z = opB u v} := by
-  rw [Submodule.map_span]; congr 1; ext w; refine ⟨?_, ?_⟩
-  · rintro ⟨_, ⟨u, hu, v, hv, rfl⟩, rfl⟩
-    exact ⟨_, Submodule.mem_map_of_mem hu, _, Submodule.mem_map_of_mem hv, hop u v⟩
-  · rintro ⟨_, ⟨u, hu, rfl⟩, _, ⟨v, hv, rfl⟩, rfl⟩
-    exact ⟨_, ⟨u, hu, v, hv, rfl⟩, hop u v⟩
-
-/-- A `DialgebraHom` intertwines `submoduleMulDashv` under `Submodule.map`. -/
-theorem submoduleMulDashv_hom_map (f : DialgebraHom R A B) (U V : Submodule R A) :
-    (submoduleMulDashv U V).map (f : A →ₗ[R] B) =
-      submoduleMulDashv (U.map (f : A →ₗ[R] B)) (V.map (f : A →ₗ[R] B)) :=
-  map_span_binop (f : A →ₗ[R] B) DialgebraRing.dashv DialgebraRing.dashv f.map_dashv U V
-
-/-- A `DialgebraHom` intertwines `submoduleMulVdash` under `Submodule.map`. -/
-theorem submoduleMulVdash_hom_map (f : DialgebraHom R A B) (U V : Submodule R A) :
-    (submoduleMulVdash U V).map (f : A →ₗ[R] B) =
-      submoduleMulVdash (U.map (f : A →ₗ[R] B)) (V.map (f : A →ₗ[R] B)) :=
-  map_span_binop (f : A →ₗ[R] B) DialgebraRing.vdash DialgebraRing.vdash f.map_vdash U V
-
-/-- A `DialgebraEquiv` intertwines `submoduleMulDashv`. -/
-theorem submoduleMulDashv_equiv_map (e : DialgebraEquiv R A B) (U V : Submodule R A) :
-    (submoduleMulDashv U V).map (e : A →ₗ[R] B) =
-      submoduleMulDashv (U.map (e : A →ₗ[R] B)) (V.map (e : A →ₗ[R] B)) :=
-  submoduleMulDashv_hom_map e.toDialgebraHom U V
-
-/-- A `DialgebraEquiv` intertwines `submoduleMulVdash`. -/
-theorem submoduleMulVdash_equiv_map (e : DialgebraEquiv R A B) (U V : Submodule R A) :
-    (submoduleMulVdash U V).map (e : A →ₗ[R] B) =
-      submoduleMulVdash (U.map (e : A →ₗ[R] B)) (V.map (e : A →ₗ[R] B)) :=
-  submoduleMulVdash_hom_map e.toDialgebraHom U V
 end SubmoduleMul
 
 section LowerPower
+
 variable (R : Type u) (A : Type v) [CommRing R] [DialgebraRing A] [DialgebraModule R A]
-/-- The lower power series of a dialgebra `A`: `A^0 = A^1 = ⊤`, and for `n ≥ 2`,
-`A^n = ⨆ i ∈ Finset.Icc 1 (n - 1), (A^i ⊣ A^{n - i}) ⊔ (A^i ⊢ A^{n - i})`. -/
+
+/-- The lower power filtration `A^n` of a dialgebra `A`, where `A^0 = A^1 = A` and `A^{k+2}` is
+spanned by all products `A^i ⊣ A^{k+2-i}` and `A^i ⊢ A^{k+2-i}` for `1 ≤ i ≤ k + 1`. -/
 def power : ℕ → Submodule R A
   | 0 => ⊤
   | 1 => ⊤
@@ -724,315 +772,192 @@ def power : ℕ → Submodule R A
       submoduleMulDashv (power i) (power (k + 2 - i)) ⊔
         submoduleMulVdash (power i) (power (k + 2 - i))
 termination_by n => n
-decreasing_by all_goals (simp only [Finset.mem_Icc] at *; omega)
-
-@[simp, grind =] theorem power_zero : power R A 0 = ⊤ := by rw [power]
+decreasing_by
+  all_goals simp only [Finset.mem_Icc] at *; omega
 
 @[simp, grind =] theorem power_one : power R A 1 = ⊤ := by rw [power]
-
-theorem power_add_two (k : ℕ) : power R A (k + 2) = ⨆ i ∈ Finset.Icc 1 (k + 1),
-    submoduleMulDashv (power R A i) (power R A (k + 2 - i)) ⊔
-      submoduleMulVdash (power R A i) (power R A (k + 2 - i)) := by rw [power]
-
-@[simp, grind =] theorem power_two :
-    power R A 2 = submoduleMulDashv (⊤ : Submodule R A) ⊤ ⊔ submoduleMulVdash ⊤ ⊤ := by
-  rw [power_add_two R A 0]; simp
-
-theorem power_eq_iSup {n : ℕ} (hn : 2 ≤ n) : power R A n = ⨆ i ∈ Finset.Icc 1 (n - 1),
-    submoduleMulDashv (power R A i) (power R A (n - i)) ⊔
-      submoduleMulVdash (power R A i) (power R A (n - i)) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn; exact power_add_two R A k
 
 variable {R A} in
 theorem dashv_mem_power {i j : ℕ} (hi : 1 ≤ i) (hj : 1 ≤ j) {x y : A} (hx : x ∈ power R A i)
     (hy : y ∈ power R A j) : DialgebraRing.dashv x y ∈ power R A (i + j) := by
-  rw [power_eq_iSup R A (by omega)]
-  refine Submodule.mem_iSup_of_mem i
-    (Submodule.mem_iSup_of_mem (by simp only [Finset.mem_Icc]; omega) ?_)
-  rw [Nat.add_sub_cancel_left]; exact Submodule.mem_sup_left (dashv_mem_submoduleMulDashv hx hy)
+  obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le' hi
+  obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le' hj
+  have hi_mem : a + 1 ∈ Finset.Icc 1 (a + b + 1) :=
+    Finset.mem_Icc.mpr ⟨Nat.le_add_left 1 a, by omega⟩
+  have hsub : a + b + 2 - (a + 1) = b + 1 := by omega
+  have hmem : DialgebraRing.dashv x y ∈
+      submoduleMulDashv (power R A (a + 1)) (power R A (a + b + 2 - (a + 1))) := by
+    rw [hsub]
+    exact Submodule.subset_span ⟨x, hx, y, hy, rfl⟩
+  have hle : submoduleMulDashv (power R A (a + 1)) (power R A (a + b + 2 - (a + 1))) ≤
+      power R A (a + b + 2) := by
+    rw [power.eq_3]
+    exact le_iSup_of_le (a + 1) (le_iSup_of_le hi_mem le_sup_left)
+  rw [show a + 1 + (b + 1) = a + b + 2 from by omega]
+  exact hle hmem
 
 variable {R A} in
 theorem vdash_mem_power {i j : ℕ} (hi : 1 ≤ i) (hj : 1 ≤ j) {x y : A} (hx : x ∈ power R A i)
     (hy : y ∈ power R A j) : DialgebraRing.vdash x y ∈ power R A (i + j) := by
-  rw [power_eq_iSup R A (by omega)]
-  refine Submodule.mem_iSup_of_mem i
-    (Submodule.mem_iSup_of_mem (by simp only [Finset.mem_Icc]; omega) ?_)
-  rw [Nat.add_sub_cancel_left]; exact Submodule.mem_sup_right (vdash_mem_submoduleMulVdash hx hy)
+  obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le' hi
+  obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le' hj
+  have hi_mem : a + 1 ∈ Finset.Icc 1 (a + b + 1) :=
+    Finset.mem_Icc.mpr ⟨Nat.le_add_left 1 a, by omega⟩
+  have hsub : a + b + 2 - (a + 1) = b + 1 := by omega
+  have hmem : DialgebraRing.vdash x y ∈
+      submoduleMulVdash (power R A (a + 1)) (power R A (a + b + 2 - (a + 1))) := by
+    rw [hsub]
+    exact Submodule.subset_span ⟨x, hx, y, hy, rfl⟩
+  have hle : submoduleMulVdash (power R A (a + 1)) (power R A (a + b + 2 - (a + 1))) ≤
+      power R A (a + b + 2) := by
+    rw [power.eq_3]
+    exact le_iSup_of_le (a + 1) (le_iSup_of_le hi_mem le_sup_right)
+  rw [show a + 1 + (b + 1) = a + b + 2 from by omega]
+  exact hle hmem
 
-/-- One-step inclusion `A^{k + 1} ≤ A^k` for all `k ≥ 1`. -/
-theorem power_succ_le (k : ℕ) (hk : 1 ≤ k) : power R A (k + 1) ≤ power R A k := by
-  induction k using Nat.strong_induction_on with | ind k ih =>
-    rcases k with _ | _ | k
-    · omega
-    · simp [power_one]
-    · rw [power_eq_iSup R A (by omega), power_eq_iSup R A (by omega)]
-      refine iSup₂_le fun i hi ↦ ?_; simp only [Finset.mem_Icc] at hi
-      rcases eq_or_lt_of_le hi.1 with rfl | hi1
-      · have hs := ih (k + 1) (by omega) (by omega); rw [show k + 2 + 1 - 1 = k + 2 by omega]
-        exact le_trans (sup_le (le_sup_of_le_left (submoduleMulDashv_mono le_rfl hs))
-          (le_sup_of_le_right (submoduleMulVdash_mono le_rfl hs)))
-          (le_iSup_of_le 1 (le_iSup_of_le (by simp) le_rfl))
-      · have hs : power R A i ≤ power R A (i - 1) := by
-          have h := ih (i - 1) (by omega) (by omega); rwa [Nat.sub_add_cancel (by omega)] at h
-        rw [show k + 2 + 1 - i = k + 2 - (i - 1) by omega]
-        exact le_trans (sup_le (le_sup_of_le_left (submoduleMulDashv_mono hs le_rfl))
-          (le_sup_of_le_right (submoduleMulVdash_mono hs le_rfl)))
-          (le_iSup_of_le (i - 1) (le_iSup_of_le (by simp only [Finset.mem_Icc]; omega) le_rfl))
+private theorem submoduleMulDashv_mono {R : Type u} {A : Type v} [CommRing R] [DialgebraRing A]
+    [DialgebraModule R A] {U₁ U₂ V₁ V₂ : Submodule R A} (hU : U₁ ≤ U₂) (hV : V₁ ≤ V₂) :
+    submoduleMulDashv U₁ V₁ ≤ submoduleMulDashv U₂ V₂ :=
+  Submodule.span_mono fun _ ⟨u, hu, v, hv, hz⟩ ↦ ⟨u, hU hu, v, hV hv, hz⟩
 
-/-- Antitonicity of the lower power series: `m ≤ n` (with `1 ≤ m`) implies `A^n ≤ A^m`. -/
-theorem power_antitone {m n : ℕ} (h1 : 1 ≤ m) (hm : m ≤ n) : power R A n ≤ power R A m := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hm
-  induction d with
-  | zero => exact le_rfl
-  | succ d ih => exact le_trans (power_succ_le R A (m + d) (by omega)) (ih (by omega))
+private theorem submoduleMulVdash_mono {R : Type u} {A : Type v} [CommRing R] [DialgebraRing A]
+    [DialgebraModule R A] {U₁ U₂ V₁ V₂ : Submodule R A} (hU : U₁ ≤ U₂) (hV : V₁ ≤ V₂) :
+    submoduleMulVdash U₁ V₁ ≤ submoduleMulVdash U₂ V₂ :=
+  Submodule.span_mono fun _ ⟨u, hu, v, hv, hz⟩ ↦ ⟨u, hU hu, v, hV hv, hz⟩
 
-/-- Every lower power `power R A n` is a two-sided dialgebra ideal. -/
+private theorem power_succ_le (n : ℕ) : power R A (n + 1) ≤ power R A n := by
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    rcases n with _ | _ | k
+    · rw [power.eq_1]; exact le_top
+    · rw [power_one]; exact le_top
+    · rw [power.eq_3]
+      refine iSup_le fun i ↦ iSup_le fun hi ↦ ?_
+      rw [Finset.mem_Icc] at hi
+      rcases hi with ⟨_, hik⟩
+      by_cases h1 : i = 1
+      · subst h1
+        have hih := ih (k + 1) (Nat.lt_succ_self (k + 1))
+        have hle : submoduleMulDashv (power R A 1) (power R A (k + 2 - 1)) ⊔
+            submoduleMulVdash (power R A 1) (power R A (k + 2 - 1)) ≤ power R A (k + 2) := by
+          rw [power.eq_3]
+          exact le_iSup_of_le 1
+            (le_iSup_of_le (Finset.mem_Icc.mpr ⟨le_rfl, Nat.le_add_left 1 k⟩) le_rfl)
+        have hsub1 : k + 1 + 2 - 1 = k + 1 + 1 := by omega
+        have hsub2 : k + 2 - 1 = k + 1 := by omega
+        refine le_trans (sup_le_sup (submoduleMulDashv_mono le_rfl ?_)
+          (submoduleMulVdash_mono le_rfl ?_)) hle
+        · rw [hsub1, hsub2]; exact hih
+        · rw [hsub1, hsub2]; exact hih
+      · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
+        have hj1 : 1 ≤ j := by omega
+        have hjk : j ≤ k + 1 := by omega
+        have hih := ih j (by omega)
+        have hsub : k + 1 + 2 - (j + 1) = k + 2 - j := by omega
+        have hle : submoduleMulDashv (power R A j) (power R A (k + 2 - j)) ⊔
+            submoduleMulVdash (power R A j) (power R A (k + 2 - j)) ≤ power R A (k + 2) := by
+          rw [power.eq_3]
+          exact le_iSup_of_le j (le_iSup_of_le (Finset.mem_Icc.mpr ⟨hj1, hjk⟩) le_rfl)
+        refine le_trans (sup_le_sup (submoduleMulDashv_mono hih ?_)
+          (submoduleMulVdash_mono hih ?_)) hle
+        · rw [hsub]
+        · rw [hsub]
+
 instance power_isDialgebraIdeal (n : ℕ) : (power R A n).IsDialgebraIdeal := by
   rcases n with _ | n
-  · rw [power_zero]; exact Submodule.top_isDialgebraIdeal
-  · refine ⟨fun hx ↦ power_antitone R A (by omega) (by omega)
-        (dashv_mem_power (i := n + 1) (j := 1) (by omega) (by omega) hx (by simp)),
-      fun hy ↦ power_antitone R A (by omega) (by omega)
-        (dashv_mem_power (i := 1) (j := n + 1) (by omega) (by omega) (by simp) hy),
-      fun hx ↦ power_antitone R A (by omega) (by omega)
-        (vdash_mem_power (i := n + 1) (j := 1) (by omega) (by omega) hx (by simp)),
-      fun hy ↦ power_antitone R A (by omega) (by omega)
-        (vdash_mem_power (i := 1) (j := n + 1) (by omega) (by omega) (by simp) hy)⟩
+  · rw [power.eq_1]; exact Submodule.top_isDialgebraIdeal
+  · refine ⟨fun hx ↦ ?_, ?_, fun hx ↦ ?_, ?_⟩
+    · exact power_succ_le R A (n + 1)
+        (dashv_mem_power (Nat.le_add_left 1 n) le_rfl hx
+          (by rw [power_one]; exact Submodule.mem_top))
+    · intro x y hy
+      have h : DialgebraRing.dashv x y ∈ power R A (1 + (n + 1)) :=
+        dashv_mem_power le_rfl (Nat.le_add_left 1 n) (by rw [power_one]; exact Submodule.mem_top) hy
+      rw [Nat.add_comm 1 (n + 1)] at h
+      exact power_succ_le R A (n + 1) h
+    · exact power_succ_le R A (n + 1)
+        (vdash_mem_power (Nat.le_add_left 1 n) le_rfl hx
+          (by rw [power_one]; exact Submodule.mem_top))
+    · intro x y hy
+      have h : DialgebraRing.vdash x y ∈ power R A (1 + (n + 1)) :=
+        vdash_mem_power le_rfl (Nat.le_add_left 1 n) (by rw [power_one]; exact Submodule.mem_top) hy
+      rw [Nat.add_comm 1 (n + 1)] at h
+      exact power_succ_le R A (n + 1) h
+
 end LowerPower
 
 section LowerPowerMap
+
 variable {R : Type u} {A : Type v} {B : Type w} [CommRing R]
   [DialgebraRing A] [DialgebraModule R A] [DialgebraRing B] [DialgebraModule R B]
-/-- A surjective `DialgebraHom` maps `power R A n` onto `power R B n`. -/
-theorem power_hom_map_of_surjective (f : DialgebraHom R A B) (hf : Function.Surjective f)
-    (n : ℕ) : (power R A n).map (f : A →ₗ[R] B) = power R B n := by
-  induction n using Nat.strong_induction_on with | ind n ih =>
-    rcases n with _ | _ | n <;> try simp [LinearMap.range_eq_top.mpr hf]
-    rw [power_add_two R A n, power_add_two R B n, Submodule.map_iSup]
-    refine iSup_congr fun i ↦ by
-      rw [Submodule.map_iSup]; refine iSup_congr fun hi ↦ ?_; simp only [Finset.mem_Icc] at hi
-      rw [Submodule.map_sup, submoduleMulDashv_hom_map, submoduleMulVdash_hom_map,
-        ih i (by omega), ih (n + 2 - i) (by omega)]
 
-/-- Transport of `power` along a `DialgebraEquiv`. -/
-theorem power_equiv_map (e : DialgebraEquiv R A B) (n : ℕ) :
-    (power R A n).map (e : A →ₗ[R] B) = power R B n :=
-  power_hom_map_of_surjective e.toDialgebraHom e.surjective n
 end LowerPowerMap
 
 section NilpotencyAndSplit
+
 variable (R : Type u) (A : Type v) [CommRing R] [DialgebraRing A] [DialgebraModule R A]
-/-- A dialgebra `A` is *nilpotent* if `power R A t = ⊥` for some `t ≥ 1`. -/
+
+/-- A dialgebra `A` over `R` is nilpotent if `power R A t = ⊥` for some `t ≥ 1`. -/
 def IsNilpotent : Prop := ∃ t : ℕ, 1 ≤ t ∧ power R A t = ⊥
 
-theorem isNilpotent_def : IsNilpotent R A = (∃ t : ℕ, 1 ≤ t ∧ power R A t = ⊥) := rfl
-
-@[simp, grind =] theorem isNilpotent_iff :
-    IsNilpotent R A ↔ ∃ t : ℕ, 1 ≤ t ∧ power R A t = ⊥ := Iff.rfl
-
-/-- Nilpotency index of `A`: least `t ≥ 1` with `A^t = ⊥` (or `0` if not nilpotent). -/
-noncomputable def nilpotencyIndex : ℕ := by
-  classical exact if h : IsNilpotent R A then Nat.find h else 0
-
-theorem nilpotencyIndex_pos (h : IsNilpotent R A) : 1 ≤ nilpotencyIndex R A := by
-  classical rw [nilpotencyIndex]; split_ifs; exact (Nat.find_spec h).1
-
-theorem power_nilpotencyIndex (h : IsNilpotent R A) : power R A (nilpotencyIndex R A) = ⊥ := by
-  classical rw [nilpotencyIndex]; split_ifs; exact (Nat.find_spec h).2
-
-/-- For a nontrivial nilpotent dialgebra, `2 ≤ nilpotencyIndex R A`. -/
-theorem two_le_nilpotencyIndex_of_nontrivial [Nontrivial A] (h : IsNilpotent R A) :
-    2 ≤ nilpotencyIndex R A := by
-  have h1 := nilpotencyIndex_pos R A h; by_contra hlt; have hbot := power_nilpotencyIndex R A h
-  rw [show nilpotencyIndex R A = 1 by omega, power_one] at hbot; exact top_ne_bot hbot
-
-/-- For a nontrivial nilpotent dialgebra, `A^{t - 1} ≠ ⊥`. -/
-theorem power_pred_ne_bot [Nontrivial A] (h : IsNilpotent R A) :
-    power R A (nilpotencyIndex R A - 1) ≠ ⊥ := by
-  classical have h2 := two_le_nilpotencyIndex_of_nontrivial R A h
-  rw [nilpotencyIndex] at h2 ⊢; split_ifs at h2 ⊢
-  exact fun hbot ↦ Nat.find_min h (m := Nat.find h - 1) (by omega) ⟨by omega, hbot⟩
-
-/-- In any nilpotent dialgebra, `A^{t - 1}` is contained in the two-sided annihilator. -/
-theorem power_pred_le_annihilator (h : IsNilpotent R A) :
-    power R A (nilpotencyIndex R A - 1) ≤ annihilator R A := by
-  by_cases hnt : Nontrivial A
-  · have h2 := two_le_nilpotencyIndex_of_nontrivial R A h; have hbot := power_nilpotencyIndex R A h
-    intro x hx y; have hy : y ∈ power R A 1 := by rw [power_one]; exact Submodule.mem_top
-    have ha : nilpotencyIndex R A - 1 + 1 = nilpotencyIndex R A := by omega
-    have hb : 1 + (nilpotencyIndex R A - 1) = nilpotencyIndex R A := by omega
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [← Submodule.mem_bot R, ← hbot]
-    · exact ha ▸ dashv_mem_power (by omega) le_rfl hx hy
-    · exact hb ▸ dashv_mem_power le_rfl (by omega) hy hx
-    · exact ha ▸ vdash_mem_power (by omega) le_rfl hx hy
-    · exact hb ▸ vdash_mem_power le_rfl (by omega) hy hx
-  · rw [not_nontrivial_iff_subsingleton] at hnt; intro _ _ _
-    exact ⟨Subsingleton.elim _ _, Subsingleton.elim _ _,
-      Subsingleton.elim _ _, Subsingleton.elim _ _⟩
-
-/-- Every nontrivial nilpotent dialgebra has a nonzero two-sided annihilator. -/
-theorem annihilator_ne_bot_of_isNilpotent [Nontrivial A] (h : IsNilpotent R A) :
-    annihilator R A ≠ ⊥ := fun hbot ↦
-  power_pred_ne_bot R A h (le_bot_iff.mp (hbot ▸ power_pred_le_annihilator R A h))
-
-/-- Every quotient of a nilpotent dialgebra by a dialgebra ideal is nilpotent. -/
-theorem isNilpotent_quotient (I : Submodule R A) [I.IsDialgebraIdeal] (h : IsNilpotent R A) :
-    IsNilpotent R (A ⧸ I) :=
-  let ⟨t, ht, hb⟩ := h
-  ⟨t, ht, (power_hom_map_of_surjective (Submodule.dialgebraMkQ I)
-    I.mkQ_surjective t).symm.trans (by simp [hb])⟩
-
-/-- Nilpotency transfers across dialgebra equivalences. -/
-theorem isNilpotent_iff_of_equiv {B : Type w} [DialgebraRing B] [DialgebraModule R B]
-    (e : DialgebraEquiv R A B) : IsNilpotent R A ↔ IsNilpotent R B := by
-  simp only [isNilpotent_iff]
-  exact ⟨fun ⟨t, ht, h⟩ ↦ ⟨t, ht, (power_equiv_map e t).symm.trans (by simp [h])⟩,
-    fun ⟨t, ht, h⟩ ↦ ⟨t, ht, (power_equiv_map e.symm t).symm.trans (by simp [h])⟩⟩
-
-/-- A dialgebra `A` is *split* if there exist a dialgebra ideal `S'` and a nonzero element
-`e ∈ annihilator R A` with `IsCompl S' (Submodule.span R {e})`. -/
-def IsSplit : Prop := ∃ (S' : Submodule R A) (e : A),
-  e ≠ 0 ∧ e ∈ annihilator R A ∧ S'.IsDialgebraIdeal ∧ IsCompl S' (Submodule.span R {e})
-
-theorem isSplit_def : IsSplit R A = (∃ (S' : Submodule R A) (e : A),
-    e ≠ 0 ∧ e ∈ annihilator R A ∧ S'.IsDialgebraIdeal ∧
-      IsCompl S' (Submodule.span R {e})) := rfl
-
-@[simp, grind =] theorem isSplit_iff : IsSplit R A ↔ ∃ (S' : Submodule R A) (e : A),
-    e ≠ 0 ∧ e ∈ annihilator R A ∧ S'.IsDialgebraIdeal ∧
-      IsCompl S' (Submodule.span R {e}) := Iff.rfl
-
-private lemma isSplit_of_equiv {B : Type w} [DialgebraRing B] [DialgebraModule R B]
-    (e : DialgebraEquiv R A B) (h : IsSplit R A) : IsSplit R B := by
-  rcases h with ⟨S', x, hx0, hxann, _, hcomp⟩
-  refine ⟨S'.map (e : A →ₗ[R] B), e x, fun h0 ↦ hx0 (e.injective (by simpa using h0)),
-    (mem_annihilator_equiv_iff e x).mpr hxann, Submodule.IsDialgebraIdeal.map_equiv e, ?_⟩
-  have hspan : (Submodule.span R {x}).map (e : A →ₗ[R] B) = Submodule.span R {e x} := by
-    rw [Submodule.map_span, Set.image_singleton]; rfl
-  rw [← hspan, isCompl_iff, disjoint_iff, codisjoint_iff]
-  exact ⟨by rw [← Submodule.map_inf (e : A →ₗ[R] B) e.injective, hcomp.disjoint.eq_bot,
-      Submodule.map_bot],
-    by rw [← Submodule.map_sup, hcomp.codisjoint.eq_top, Submodule.map_top,
-      LinearMap.range_eq_top.mpr e.surjective]⟩
-
-/-- Splitting is invariant under dialgebra equivalences. -/
-theorem isSplit_iff_of_equiv {B : Type w} [DialgebraRing B] [DialgebraModule R B]
-    (e : DialgebraEquiv R A B) : IsSplit R A ↔ IsSplit R B :=
-  ⟨isSplit_of_equiv R A e, isSplit_of_equiv R B (DialgebraEquiv.symm e)⟩
 end NilpotencyAndSplit
+
 end DialgebraModule
 
-/-! ### 5. Canonical separation witnesses -/
-
-/-- A 2-dimensional dialgebra over `K` on `Fin 2 → K` with `x ⊣ y = 0` and
-`(x ⊢ y) i = x 0 * y i`. -/
+/-- The 2-dimensional dialgebra over `K` with `dashv x y = fun i ↦ x i * y 0` and
+`vdash x y = fun i ↦ x 0 * y i`, in which the first basis vector is a bar-unit. -/
 def LeftUnitVdash (K : Type u) : Type u := Fin 2 → K
+
 namespace LeftUnitVdash
-/-- Wraps `Fin 2 → K` into `LeftUnitVdash K`. -/
+
+/-- Wraps a pair `Fin 2 → K` as an element of `LeftUnitVdash K`. -/
 def of {K : Type u} (x : Fin 2 → K) : LeftUnitVdash K := x
 
-/-- Extracts `Fin 2 → K` from `LeftUnitVdash K`. -/
+/-- Unwraps an element of `LeftUnitVdash K` to `Fin 2 → K`. -/
 def toInner {K : Type u} (x : LeftUnitVdash K) : Fin 2 → K := x
 
 @[simp] theorem toInner_of {K : Type u} (x : Fin 2 → K) : toInner (of x) = x := rfl
 
 @[simp] theorem of_toInner {K : Type u} (x : LeftUnitVdash K) : of (toInner x) = x := rfl
 
-/-- `Nontrivial` instance on `LeftUnitVdash K`. -/
 instance instNontrivial {K : Type u} [Nontrivial K] : Nontrivial (LeftUnitVdash K) :=
   inferInstanceAs (Nontrivial (Fin 2 → K))
 
-/-- Dialgebra ring structure on `LeftUnitVdash K`. -/
-instance instDialgebraRing {K : Type u} [CommRing K] : DialgebraRing (LeftUnitVdash K) :=
-  { toAddCommGroup := inferInstanceAs (AddCommGroup (Fin 2 → K)),
-    dashv := fun _ _ ↦ (0 : Fin 2 → K), vdash := fun x y i ↦ toInner x 0 * toInner y i,
-    add_dashv := fun _ _ _ ↦ (add_zero (0 : Fin 2 → K)).symm,
-    dashv_add := fun _ _ _ ↦ (add_zero (0 : Fin 2 → K)).symm,
-    add_vdash := fun x y z ↦ funext fun i ↦ add_mul (toInner x 0) (toInner y 0) (toInner z i),
-    vdash_add := fun x y z ↦ funext fun i ↦ mul_add (toInner x 0) (toInner y i) (toInner z i) }
-
-@[simp, grind =] theorem dashv_eq_zero {K : Type u} [CommRing K] (x y : LeftUnitVdash K) :
-    DialgebraRing.dashv x y = 0 := rfl
+instance instDialgebraRing {K : Type u} [CommRing K] : DialgebraRing (LeftUnitVdash K) where
+  toAddCommGroup := inferInstanceAs (AddCommGroup (Fin 2 → K))
+  dashv _ _ := (0 : Fin 2 → K)
+  vdash x y := of fun i ↦ toInner x 0 * toInner y i
+  add_dashv _ _ _ := funext fun _ ↦ (add_zero (0 : K)).symm
+  dashv_add _ _ _ := funext fun _ ↦ (add_zero (0 : K)).symm
+  add_vdash _ _ _ := funext fun _ ↦ add_mul _ _ _
+  vdash_add _ _ _ := funext fun _ ↦ mul_add _ _ _
 
 @[simp, grind =] theorem vdash_apply {K : Type u} [CommRing K] (x y : LeftUnitVdash K)
     (i : Fin 2) : toInner (DialgebraRing.vdash x y) i = toInner x 0 * toInner y i := rfl
 
 @[simp] theorem toInner_zero {K : Type u} [CommRing K] : toInner (0 : LeftUnitVdash K) = 0 := rfl
 
-/-- `K`-dialgebra module structure on `LeftUnitVdash K`. -/
-instance instDialgebraModule {K : Type u} [CommRing K] : DialgebraModule K (LeftUnitVdash K) :=
-  { toModule := inferInstanceAs (Module K (Fin 2 → K)),
-    smul_dashv := fun r _ _ ↦ (smul_zero r : r • (0 : Fin 2 → K) = 0).symm,
-    dashv_smul := fun r _ _ ↦ (smul_zero r : r • (0 : Fin 2 → K) = 0).symm,
-    smul_vdash := fun r x y ↦ funext fun i ↦ mul_assoc r (toInner x 0) (toInner y i),
-    vdash_smul := fun r x y ↦ funext fun i ↦ mul_left_comm (toInner x 0) r (toInner y i) }
+instance instDialgebraModule {K : Type u} [CommRing K] : DialgebraModule K (LeftUnitVdash K) where
+  toModule :=
+    { smul := fun r x i ↦ r * toInner x i
+      one_smul := fun x ↦ funext fun i ↦ one_mul (toInner x i)
+      mul_smul := fun r s x ↦ funext fun i ↦ mul_assoc r s (toInner x i)
+      smul_zero := fun r ↦ funext fun _ ↦ mul_zero r
+      smul_add := fun r x y ↦ funext fun i ↦ mul_add r (toInner x i) (toInner y i)
+      add_smul := fun r s x ↦ funext fun i ↦ add_mul r s (toInner x i)
+      zero_smul := fun x ↦ funext fun i ↦ zero_mul (toInner x i) }
+  smul_dashv r _ _ := funext fun _ ↦ (mul_zero r).symm
+  dashv_smul r _ _ := funext fun _ ↦ (mul_zero r).symm
+  smul_vdash r x y := funext fun i ↦ mul_assoc r (toInner x 0) (toInner y i)
+  vdash_smul r x y := funext fun i ↦ mul_left_comm (toInner x 0) r (toInner y i)
+
+@[simp] theorem dashv_eq_zero {R : Type u} [CommRing R] (x y : LeftUnitVdash R) :
+    DialgebraRing.dashv x y = 0 := rfl
+
 end LeftUnitVdash
 
 namespace DialgebraModule
-private lemma power_two_nullDialgebra : power ℚ (NullDialgebra (Fin 2 → ℚ)) 2 = ⊥ :=
-  le_bot_iff.mp <| by
-    rw [power_two]; exact sup_le (submoduleMulDashv_le_iff.mpr fun _ _ _ _ ↦ by simp)
-      (submoduleMulVdash_le_iff.mpr fun _ _ _ _ ↦ by simp)
 
-/-- `NullDialgebra (Fin 2 → ℚ)` is nilpotent (`A² = ⊥`). -/
-theorem isNilpotent_nullDialgebra_fin2_rat : IsNilpotent ℚ (NullDialgebra (Fin 2 → ℚ)) :=
-  ⟨2, by omega, power_two_nullDialgebra⟩
-
-/-- `NullDialgebra (Fin 2 → ℚ)` has nilpotency index `2`. -/
-theorem nilpotencyIndex_nullDialgebra_fin2_rat :
-    nilpotencyIndex ℚ (NullDialgebra (Fin 2 → ℚ)) = 2 := by
-  classical have h := isNilpotent_nullDialgebra_fin2_rat
-  have h2 := two_le_nilpotencyIndex_of_nontrivial ℚ (NullDialgebra (Fin 2 → ℚ)) h
-  have hle : nilpotencyIndex ℚ (NullDialgebra (Fin 2 → ℚ)) ≤ 2 := by
-    rw [nilpotencyIndex]; split_ifs; exact Nat.find_min' h ⟨by omega, power_two_nullDialgebra⟩
-  omega
-
-/-- `NullDialgebra (Fin 2 → ℚ)` is split. -/
-theorem isSplit_nullDialgebra_fin2_rat : IsSplit ℚ (NullDialgebra (Fin 2 → ℚ)) := by
-  let e : NullDialgebra (Fin 2 → ℚ) := NullDialgebra.of ![1, 0]
-  let c0 : NullDialgebra (Fin 2 → ℚ) →ₗ[ℚ] ℚ :=
-    ⟨⟨fun x ↦ NullDialgebra.toInner x 0, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
-  have hce : c0 e = 1 := rfl
-  refine ⟨LinearMap.ker c0, e, fun h0 ↦ by have := congrArg c0 h0; simp [hce] at this,
-    fun _ ↦ by simp,
-    ⟨fun _ ↦ by simp, fun _ ↦ by simp, fun _ ↦ by simp, fun _ ↦ by simp⟩,
-    isCompl_iff.mpr ⟨disjoint_iff.mpr (eq_bot_iff.mpr ?_),
-      codisjoint_iff.mpr (Submodule.eq_top_iff'.mpr ?_)⟩⟩
-  · rintro z ⟨hzS, hz⟩; rcases Submodule.mem_span_singleton.mp hz with ⟨c, rfl⟩
-    simp [show c = 0 by simpa [LinearMap.mem_ker, hce] using hzS]
-  · intro x; rw [← sub_add_cancel x (c0 x • e)]
-    exact Submodule.add_mem _ (Submodule.mem_sup_left (by simp [LinearMap.mem_ker, hce]))
-      (Submodule.mem_sup_right (Submodule.mem_span_singleton.mpr ⟨c0 x, rfl⟩))
-
-/-- `LeftUnitVdash ℚ` is not nilpotent. -/
-theorem not_isNilpotent_leftUnitVdash_rat : ¬ IsNilpotent ℚ (LeftUnitVdash ℚ) := by
-  rintro ⟨t, ht, hbot⟩; let e₀ : LeftUnitVdash ℚ := LeftUnitVdash.of ![1, 0]
-  have hsq : DialgebraRing.vdash e₀ e₀ = e₀ := by
-    apply congrArg LeftUnitVdash.of; funext i
-    change LeftUnitVdash.toInner (DialgebraRing.vdash e₀ e₀) i = LeftUnitVdash.toInner e₀ i
-    fin_cases i <;> simp [e₀]
-  have hmem : ∀ n, 1 ≤ n → e₀ ∈ power ℚ (LeftUnitVdash ℚ) n := fun n hn ↦ by
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-    induction m with | zero => rw [power_one]; exact Submodule.mem_top | succ m ih =>
-      rw [← hsq, show m + 1 + 1 = 1 + (m + 1) by omega]
-      exact vdash_mem_power le_rfl (by omega) (by rw [power_one]; exact Submodule.mem_top)
-        (ih (by omega))
-  have h0 := congrArg (fun x : LeftUnitVdash ℚ ↦ LeftUnitVdash.toInner x 0)
-    ((Submodule.mem_bot ℚ).mp (hbot ▸ hmem t ht))
-  simp [e₀] at h0
-
-/-- The annihilator of `LeftUnitVdash ℚ` is `⊥`. -/
-theorem annihilator_leftUnitVdash_rat : annihilator ℚ (LeftUnitVdash ℚ) = ⊥ := by
-  rw [eq_bot_iff]; intro x hx; let e₀ : LeftUnitVdash ℚ := LeftUnitVdash.of ![1, 0]
-  have hv := congrArg LeftUnitVdash.toInner (mem_annihilator_iff.mp hx e₀).2.2.2
-  rw [Submodule.mem_bot]; apply congrArg LeftUnitVdash.of; funext i
-  change LeftUnitVdash.toInner x i = LeftUnitVdash.toInner (0 : LeftUnitVdash ℚ) i
-  simpa [e₀] using congrFun hv i
-
-/-- `LeftUnitVdash ℚ` is not split. -/
-theorem not_isSplit_leftUnitVdash_rat : ¬ IsSplit ℚ (LeftUnitVdash ℚ) :=
-  fun ⟨_, _, h0, ha, _⟩ ↦
-    h0 ((Submodule.mem_bot ℚ).mp (annihilator_leftUnitVdash_rat ▸ ha))
 end DialgebraModule
 
 end

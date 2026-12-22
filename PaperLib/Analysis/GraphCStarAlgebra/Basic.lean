@@ -50,6 +50,11 @@ acyclic, cyclic, and disconnected witnesses.
   bijective edge prepending at non-sources, and nonemptiness of every vertex range fiber.
 - `DirectedGraph.singleVertexGraph`, `DirectedGraph.singleLoopGraph`,
   `DirectedGraph.twoVertexEdgelessGraph`: canonical benchmark graphs.
+
+## References
+
+* Kevin Aguyar Brix, Pete Gautam, *On strong shift equivalence for row-finite graphs and
+  C*-algebras*, arXiv:2212.05481 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -164,7 +169,7 @@ lemma inFinset_eq_empty_iff {E : DirectedGraph.{u}} {hE : E.IsRowFinite} {v : E.
 /-- The incoming edge `Finset` at `v` is nonempty if and only if `v` is not a source. -/
 lemma inFinset_nonempty_iff {E : DirectedGraph.{u}} {hE : E.IsRowFinite} {v : E.Vertex} :
     (E.inFinset hE v).Nonempty ↔ ¬ E.IsSource v := by
-  rw [Finset.nonempty_iff_ne_empty, not_iff_not, inFinset_eq_empty_iff]
+  rw [← Finset.ne_empty_iff_nonempty, not_iff_not, inFinset_eq_empty_iff]
 
 end Fibers
 
@@ -813,22 +818,22 @@ variable {E : DirectedGraph.{u}}
 
 /-- Two infinite paths are equal if and only if they have the same edge at every index. -/
 @[ext]
-theorem ext {ω₁ ω₂ : E.InfinitePath} (h : ∀ n, ω₁.1 n = ω₂.1 n) : ω₁ = ω₂ :=
+theorem ext {ω₁ ω₂ : E.InfinitePath} (h : ∀ n, ω₁.val n = ω₂.val n) : ω₁ = ω₂ :=
   Subtype.ext (funext h)
 
 /-- Range vertex `r(ω) = r(ω₀)` of a one-sided infinite path `ω`. -/
-def range (ω : E.InfinitePath) : E.Vertex := E.range (ω.1 0)
+def range (ω : E.InfinitePath) : E.Vertex := E.range (ω.val 0)
 
-lemma range_def (ω : E.InfinitePath) : ω.range = E.range (ω.1 0) := rfl
+lemma range_def (ω : E.InfinitePath) : ω.range = E.range (ω.val 0) := rfl
 
 /-- Prepending an edge `e` to an infinite path `ω` when `E.source e = ω.range`. -/
 def prepend (e : E.Edge) (ω : E.InfinitePath) (h : E.source e = ω.range) : E.InfinitePath :=
-  ⟨fun n ↦ match n with | 0 => e | m + 1 => ω.1 m,
-   fun n ↦ match n with | 0 => h | m + 1 => ω.2 m⟩
+  ⟨fun n ↦ match n with | 0 => e | m + 1 => ω.val m,
+   fun n ↦ match n with | 0 => h | m + 1 => ω.property m⟩
 
 /-- Shifting an infinite path `e₀ e₁ e₂ ⋯` to its tail `e₁ e₂ ⋯`. -/
 def tail (ω : E.InfinitePath) : E.InfinitePath :=
-  ⟨fun n ↦ ω.1 (n + 1), fun n ↦ ω.2 (n + 1)⟩
+  ⟨fun n ↦ ω.val (n + 1), fun n ↦ ω.property (n + 1)⟩
 
 @[simp, grind =]
 lemma range_prepend (e : E.Edge) (ω : E.InfinitePath) (h : E.source e = ω.range) :
@@ -839,14 +844,14 @@ lemma tail_prepend (e : E.Edge) (ω : E.InfinitePath) (h : E.source e = ω.range
     (prepend e ω h).tail = ω :=
   ext fun _ ↦ rfl
 
-@[simp, grind =] lemma range_tail (ω : E.InfinitePath) : ω.tail.range = E.source (ω.1 0) :=
-  (ω.2 0).symm
+@[simp, grind =] lemma range_tail (ω : E.InfinitePath) : ω.tail.range = E.source (ω.val 0) :=
+  (ω.property 0).symm
 
 @[simp, grind =]
 lemma prepend_eq_prepend_iff {e₁ e₂ : E.Edge} {ω₁ ω₂ : E.InfinitePath}
     {h₁ : E.source e₁ = ω₁.range} {h₂ : E.source e₂ = ω₂.range} :
     prepend e₁ ω₁ h₁ = prepend e₂ ω₂ h₂ ↔ e₁ = e₂ ∧ ω₁ = ω₂ := by
-  refine ⟨fun h ↦ ⟨congrArg (fun η : E.InfinitePath ↦ η.1 0) h, ?_⟩, ?_⟩
+  refine ⟨fun h ↦ ⟨congrArg (fun η : E.InfinitePath ↦ η.val 0) h, ?_⟩, ?_⟩
   · simpa using congrArg tail h
   · rintro ⟨rfl, rfl⟩
     rfl
@@ -864,18 +869,18 @@ variable {E : DirectedGraph.{u}}
 
 /-- Range vertex `r(ω) ∈ E⁰` of a boundary path `ω ∈ ∂E*`. -/
 def range : E.BoundaryPath → E.Vertex
-  | .inl μ => μ.1.range
+  | .inl μ => μ.val.range
   | .inr ω => ω.range
 
 @[simp, grind =] lemma range_inl (μ : {μ : E.Path // E.IsSource μ.source}) :
-    BoundaryPath.range (.inl μ : E.BoundaryPath) = μ.1.range := rfl
+    BoundaryPath.range (.inl μ : E.BoundaryPath) = μ.val.range := rfl
 
 @[simp, grind =] lemma range_inr (ω : E.InfinitePath) :
     BoundaryPath.range (.inr ω : E.BoundaryPath) = ω.range := rfl
 
 /-- Prepending an edge `e ∈ E¹` to a boundary path `ω ∈ ∂E*` satisfying `E.source e = ω.range`. -/
 def prepend (e : E.Edge) : (ω : E.BoundaryPath) → E.source e = ω.range → E.BoundaryPath
-  | .inl μ, h => .inl ⟨Path.cons e μ.1 h, μ.2⟩
+  | .inl μ, h => .inl ⟨Path.cons e μ.val h, μ.property⟩
   | .inr ω, h => .inr (InfinitePath.prepend e ω h)
 
 @[simp, grind =]
@@ -946,7 +951,7 @@ theorem exists_prepend_of_not_isSource {ω : E.BoundaryPath} (h : ¬ E.IsSource 
     obtain ⟨e, μ', he, rfl⟩ := Path.exists_cons_of_length_ne_zero hlen
     exact ⟨e, .inl ⟨μ', hsrc⟩, he, rfl, rfl⟩
   | inr η =>
-    refine ⟨η.1 0, .inr η.tail, η.2 0, rfl, ?_⟩
+    refine ⟨η.val 0, .inr η.tail, η.property 0, rfl, ?_⟩
     apply congrArg Sum.inr
     ext n
     cases n <;> rfl
@@ -962,17 +967,17 @@ theorem exists_boundaryPath_range {E : DirectedGraph.{u}} (v : E.Vertex) :
   · obtain ⟨μ, hr, hsrc⟩ := hfin
     exact ⟨.inl ⟨μ, hsrc⟩, hr⟩
   · let Reach : E.Vertex → Prop := fun u ↦ ∃ μ : E.Path, μ.range = v ∧ μ.source = u
-    have hnot_src : ∀ x : {u : E.Vertex // Reach u}, ∃ e : E.Edge, E.range e = x.1 := by
+    have hnot_src : ∀ x : {u : E.Vertex // Reach u}, ∃ e : E.Edge, E.range e = x.val := by
       rintro ⟨u, μ, hr, rfl⟩
       rw [← not_isSource_iff]
       exact fun hsrc ↦ hfin ⟨μ, hr, hsrc⟩
     let nextEdge : {u : E.Vertex // Reach u} → E.Edge :=
       fun x ↦ Classical.choose (hnot_src x)
-    have nextEdge_range : ∀ x : {u : E.Vertex // Reach u}, E.range (nextEdge x) = x.1 :=
+    have nextEdge_range : ∀ x : {u : E.Vertex // Reach u}, E.range (nextEdge x) = x.val :=
       fun x ↦ Classical.choose_spec (hnot_src x)
     let step : {u : E.Vertex // Reach u} → {u : E.Vertex // Reach u} :=
       fun x ↦ ⟨E.source (nextEdge x), by
-        obtain ⟨μ, hr, hs⟩ := x.2
+        obtain ⟨μ, hr, hs⟩ := x.property
         exact ⟨μ.snoc (nextEdge x) (hs.trans (nextEdge_range x).symm), hr, rfl⟩⟩
     let xSeq : ℕ → {u : E.Vertex // Reach u} :=
       fun n ↦ Nat.rec ⟨v, Path.vertex v, rfl, rfl⟩ (fun _ y ↦ step y) n

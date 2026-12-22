@@ -20,29 +20,29 @@ strict connectedness dichotomy, proves invertibility, entrywise inverse nonposit
 finite principal subsystem solvability over linearly ordered fields, and separates negative-definite
 Du Val $A_2$ configurations from indefinite hyperbolic blowup lattices:
 
-1. **Bilinear intersection form (`Matrix.finsuppBilin`)**: for `ι : Type*` and `[CommRing R]`, we
-   construct `A.finsuppBilin : (ι →₀ R) →ₗ[R] (ι →₀ R) →ₗ[R] R` sending `(x, y)` to
+1. **Bilinear intersection form (`Matrix.finsuppBilin`)**: for `ι: Type*` and `[CommRing R]`, we
+   construct `A.finsuppBilin: (ι →₀ R) →ₗ[R] (ι →₀ R) →ₗ[R] R` sending `(x, y)` to
    `∑_{i ∈ supp(x)} ∑_{j ∈ supp(y)} x_i A_{i,j} y_j`, with basis evaluations, relative and global
    symmetry, scalar-extension functoriality, and `[Fintype ι]` `mulVec` compatibility.
 2. **Off-diagonal nonnegativity, relative negative definiteness, and connectivity**: we define
    `Matrix.IsOffDiagNonneg`, `Matrix.IsNegDefOn`, and `Matrix.IntersectionConnectedIn`, proving
    submatrix restriction, monotonicity, negative diagonal entries, equivalence with `(-A).PosDef`,
    and symmetry of intersection connectivity on negative-definite subsets.
-3. **Sign decomposition and cross-pairing (`\label{lem:mmp-sign-cross-pairing}`)**: using `x⁺` and
+3. **Sign decomposition and cross-pairing**: using `x⁺` and
    `x⁻` on `ι →₀ R`, we characterize supports, prove support disjointness, and establish
    `0 ≤ A.finsuppBilin x⁺ x⁻` and `0 ≤ A.finsuppBilin x⁻ x⁺` under `A.IsOffDiagNonneg`.
-4. **Kollár–Mori Negativity Lemma and strict dichotomy (`\label{thm:mmp-negativity-lemma}`)**:
-   over any strictly ordered commutative ring (`\label{rem:mmp-strict-ordered-ring}`), we prove
+4. **Kollár–Mori Negativity Lemma and strict dichotomy**:
+   over any strictly ordered commutative ring, we prove
    effectivity from relative antinefness, antieffectivity from relative nefness, vanishing
    propagation along positive intersections, and the all-zero or strictly-positive dichotomy on
    connected components.
 5. **Invertibility, inverse nonpositivity, and finite principal solver
-   (`\label{thm:mmp-exceptional-inverse-nonpos}`)**: over any linearly ordered field `𝕜`, we prove
+**: over any linearly ordered field `𝕜`, we prove
    `A.mulVec` injectivity, `IsUnit A`, `A.det ≠ 0`, `(A⁻¹) i j ≤ 0`, `(A⁻¹) i i < 0`, strict
    negativity `(A⁻¹) i j < 0` on intersection-connected components, `0 ≤ A⁻¹ *ᵥ b` for `b ≤ 0`, and
    `IsNegDefOn.existsUnique_supported_finsuppBilin_eq` on arbitrary index sets.
 6. **Du Val $A_2$ chain versus indefinite blowup lattice
-   (`\label{prop:mmp-negativity-witnesses}`)**: on `Fin 2`, we construct `Matrix.duValA2Matrix` and
+**: on `Fin 2`, we construct `Matrix.duValA2Matrix` and
    `Matrix.blowupHyperbolicMatrix`, evaluate exact inverse entries `-2/3` and `-1/3`, exhibit
    `D = -Finsupp.single 0 1` where effectivity fails without global negative definiteness, and
    record `[Nontrivial]` witnesses over `ℚ` and `ℝ`.
@@ -295,13 +295,13 @@ theorem IsNegDefOn.diag_neg [Nontrivial R] {A : Matrix ι ι R} {S : Set ι} (h 
 is globally negative definite (`IsNegDefOn Set.univ`). -/
 theorem IsNegDefOn.submatrix_subtype {A : Matrix ι ι R} {S : Set ι} (h : A.IsNegDefOn S) :
     (A.submatrix (Subtype.val : S → ι) Subtype.val).IsNegDefOn Set.univ := by
-  refine ⟨fun i _ j _ ↦ h.1 i.2 j.2, fun x _ hx ↦ ?_⟩
+  refine ⟨fun i _ j _ ↦ h.1 i.property j.property, fun x _ hx ↦ ?_⟩
   let y : ι →₀ R := x.embDomain ⟨Subtype.val, Subtype.val_injective⟩
   have hy_supp : (y.support : Set ι) ⊆ S := by
     intro k hk
     rw [Finset.mem_coe, Finsupp.support_embDomain, Finset.mem_map] at hk
     obtain ⟨s, _, rfl⟩ := hk
-    exact s.2
+    exact s.property
   have hval : (A.submatrix (Subtype.val : S → ι) Subtype.val).finsuppBilin x x =
       A.finsuppBilin y y := by
     rw [finsuppBilin_apply, finsuppBilin_apply, Finsupp.sum_embDomain]
@@ -700,7 +700,7 @@ theorem IsNegDefOn.existsUnique_supported_finsuppBilin_eq {A : Matrix ι ι 𝕜
     intro k hk
     rw [Finset.mem_coe, Finsupp.support_embDomain, Finset.mem_map] at hk
     obtain ⟨t, _, rfl⟩ := hk
-    exact t.2
+    exact t.property
   have hδ₀_eq : ∀ t ∈ T, A.finsuppBilin δ₀ (Finsupp.single t 1) = b t := by
     intro t ht
     have hsum : A.finsuppBilin δ₀ (Finsupp.single t 1) =

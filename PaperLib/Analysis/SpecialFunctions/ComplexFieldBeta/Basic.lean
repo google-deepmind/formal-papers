@@ -50,6 +50,11 @@ Gelfand–Graev–Retakh complex-field exponent pairs and power functions on $\m
   norm, measurability, continuity off zero, and holomorphicity in complex shifts.
 - `Complex.integral_comp_mul_complex`, `Complex.lintegral_comp_mul_complex`:
   Lebesgue and Bochner scaling invariance on `ℂ`.
+
+## References
+
+* Yury A. Neretin, *On the Dotsenko-Fateev complex twin of the Selberg integral and its
+  extensions*, arXiv:2212.09112 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -472,7 +477,7 @@ theorem mem_lambdaSubgroup_iff {p : ℂ × ℂ} :
 `lambdaSubgroup` of `ℂ × ℂ`. -/
 noncomputable def equivLambdaSubgroup : FieldExponent ≃+ lambdaSubgroup where
   toFun α := ⟨(α.fst, α.snd), ⟨α.diff, by simp⟩⟩
-  invFun p := ⟨p.1.1, Int.floor (p.1.1 - p.1.2).re⟩
+  invFun p := ⟨p.val.1, Int.floor (p.val.1 - p.val.2).re⟩
   left_inv α := by
     ext
     · rfl
@@ -500,13 +505,13 @@ theorem equivLambdaSubgroup_apply (α : FieldExponent) :
 
 @[simp]
 theorem equivLambdaSubgroup_symm_fst (p : lambdaSubgroup) :
-    (equivLambdaSubgroup.symm p).fst = p.1.1 :=
+    (equivLambdaSubgroup.symm p).fst = p.val.1 :=
   rfl
 
 @[simp]
 theorem equivLambdaSubgroup_symm_snd (p : lambdaSubgroup) :
-    (equivLambdaSubgroup.symm p).snd = p.1.2 := by
-  have h := congrArg (fun q : lambdaSubgroup ↦ q.1.2) (equivLambdaSubgroup.apply_symm_apply p)
+    (equivLambdaSubgroup.symm p).snd = p.val.2 := by
+  have h := congrArg (fun q : lambdaSubgroup ↦ q.val.2) (equivLambdaSubgroup.apply_symm_apply p)
   exact h
 
 /-- Explicit evaluation of `equivLambdaSubgroup.symm` when the integer difference `k` is given. -/

@@ -1,7 +1,5 @@
 module
 
-public import Cslib.Computability.QueryComplexity.Measures
-public import CslibFrontier.Foundations.Data.BitString.Threshold
 public import Mathlib.SetTheory.Cardinal.Finite
 public import PaperLib.Combinatorics.Enumerative.CompositionWithoutOne
 
@@ -12,13 +10,13 @@ import Mathlib.Data.Fintype.Card
 # Sensitivity of Symmetric Boolean Functions
 
 This module develops the structural and enumerative sensitivity theory of symmetric Boolean
-functions `f : Cslib.BooleanFunction n` (`Cslib.BooleanFunction.IsSymmetric`):
+functions `f : BoolFun n` (`BooleanFunction.IsSymmetric`):
 
 1. **Compact truth tables**: Every `n`-variable symmetric Boolean function is uniquely determined
    by its `n + 1` values on weights `0, 1, ..., n`, establishing the bijection
    `PaperLib.BooleanFunction.symmetricEquivCompactTruthTable n` between
-   `{f : BooleanFunction n // f.IsSymmetric}` and `Fin (n + 1) → Bool`, and hence
-   `Nat.card {f : BooleanFunction n | f.IsSymmetric} = 2 ^ (n + 1)`.
+   `{f : BoolFun n // f.IsSymmetric}` and `Fin (n + 1) → Bool`, and hence
+   `Nat.card {f : BoolFun n | f.IsSymmetric} = 2 ^ (n + 1)`.
 2. **Pointwise sensitivity by weight and Turán's lower bound**: At an input `x : BitString n` of
    Hamming weight `w = weight x`, flipping a `true` coordinate decreases the weight to `w - 1`
    and flipping a `false` coordinate increases the weight to `w + 1`. From the resulting exact
@@ -36,7 +34,7 @@ functions `f : Cslib.BooleanFunction n` (`Cslib.BooleanFunction.IsSymmetric`):
 * `PaperLib.BooleanFunction.canonicalOfWeight`: canonical `BitString n` with first `k` coordinates
   `true` (`k ≤ n`).
 * `PaperLib.BooleanFunction.compactTruthTable`: weight-value vector `Fin (n + 1) → Bool` of a
-  Boolean function `f : BooleanFunction n`.
+  Boolean function `f : BoolFun n`.
 * `PaperLib.BooleanFunction.ofCompactTruthTable`: symmetric Boolean function induced by a table
   `Fin (n + 1) → Bool`.
 * `PaperLib.BooleanFunction.symmetricEquivCompactTruthTable`: bijection between symmetric
@@ -71,17 +69,116 @@ public section
 
 namespace PaperLib
 
-namespace BooleanFunction
+namespace BooleanFunction.SymmetricSensitivity
 
-open Cslib Cslib.BitString Finset
+open Finset
 
 variable {n : ℕ}
 
+/-- A string of `n` bits indexed by `Fin n`. -/
+abbrev BitString (n : ℕ) : Type := Fin n → Bool
+
+/-- An `n`-variable Boolean function `BitString n → Bool`. -/
+abbrev BoolFun (n : ℕ) : Type := BitString n → Bool
+
+/-- Hamming weight (number of `true` coordinates) of a bit string. -/
+@[expose]
+def weight (x : BitString n) : ℕ :=
+  #(univ.filter fun i : Fin n ↦ x i = true)
+
+/-- The Hamming weight of an `n`-bit string is at most `n`. -/
+theorem weight_le_length (x : BitString n) : weight x ≤ n := by
+  simpa [weight] using card_filter_le (univ : Finset (Fin n)) (fun i ↦ x i = true)
+
+private theorem weight_comp_equiv (x : BitString n) (π : Equiv.Perm (Fin n)) :
+    weight (x ∘ π) = weight x := by
+  simp only [weight]
+  refine Finset.card_bij (fun i _ ↦ π i) ?_ ?_ ?_
+  · intro i hi
+    simp only [mem_filter, mem_univ, true_and, Function.comp_apply] at hi ⊢
+    exact hi
+  · intro i₁ _ i₂ _ h
+    exact π.injective h
+  · intro j hj
+    refine ⟨π.symm j, ?_, π.apply_symm_apply j⟩
+    simp only [mem_filter, mem_univ, true_and, Function.comp_apply, Equiv.apply_symm_apply] at hj ⊢
+    exact hj
+
+private theorem card_filter_eq_false_eq_card_sub_weight (x : BitString n) :
+    #(univ.filter fun i : Fin n ↦ x i = false) = n - weight x := by
+  have h := card_filter_add_card_filter_not (s := (univ : Finset (Fin n))) (fun i ↦ x i = true)
+  simp only [card_univ, Fintype.card_fin, Bool.not_eq_true] at h
+  change weight x + #(univ.filter fun i : Fin n ↦ x i = false) = n at h
+  omega
+
+private theorem weight_update_true {x : BitString n} {i : Fin n} (hxi : x i = false) :
+    weight (Function.update x i true) = weight x + 1 := by
+  have hset : (univ.filter fun j : Fin n ↦ Function.update x i true j = true) =
+      insert i (univ.filter fun j : Fin n ↦ x j = true) := by
+    ext j
+    by_cases hji : j = i
+    · subst hji; simp
+    · simp [hji]
+  have hnot : i ∉ univ.filter (fun j : Fin n ↦ x j = true) := by simp [hxi]
+  rw [weight, hset, card_insert_of_notMem hnot, weight]
+
+private theorem weight_update_false {x : BitString n} {i : Fin n} (hxi : x i = true) :
+    weight (Function.update x i false) = weight x - 1 := by
+  have hset : (univ.filter fun j : Fin n ↦ Function.update x i false j = true) =
+      (univ.filter fun j : Fin n ↦ x j = true).erase i := by
+    ext j
+    by_cases hji : j = i
+    · subst hji; simp
+    · simp [hji]
+  have hmem : i ∈ univ.filter (fun j : Fin n ↦ x j = true) := by simp [hxi]
+  rw [weight, hset, card_erase_of_mem hmem, weight]
+
+/-- A Boolean function is symmetric if its value depends only on the Hamming weight of its input. -/
+@[expose]
+def BoolFun.IsSymmetric (f : BoolFun n) : Prop :=
+  ∀ x y : BitString n, weight x = weight y → f x = f y
+
+/-- Coordinate `i` is sensitive for `f` at input `x` if flipping `x i` changes `f x`. -/
+@[expose]
+def IsSensitiveCoord (f : BoolFun n) (x : BitString n) (i : Fin n) : Prop :=
+  f (Function.update x i (!x i)) ≠ f x
+
+/-- The finset of coordinates sensitive for `f` at input `x`. -/
+@[expose]
+def sensitiveCoords (f : BoolFun n) (x : BitString n) : Finset (Fin n) :=
+  univ.filter fun i : Fin n ↦ f (Function.update x i (!x i)) ≠ f x
+
+private theorem mem_sensitiveCoords {f : BoolFun n} {x : BitString n} {i : Fin n} :
+    i ∈ sensitiveCoords f x ↔ IsSensitiveCoord f x i := by
+  simp [sensitiveCoords, IsSensitiveCoord]
+
+/-- Local sensitivity of `f` at input `x`. -/
+@[expose]
+def sensitivityAt (f : BoolFun n) (x : BitString n) : ℕ :=
+  #(sensitiveCoords f x)
+
+/-- Global sensitivity `s(f) = max_x sensitivityAt f x`. -/
+@[expose]
+def sensitivity (f : BoolFun n) : ℕ :=
+  univ.sup (sensitivityAt f)
+
+private theorem sensitivityAt_le_sensitivity (f : BoolFun n) (x : BitString n) :
+    sensitivityAt f x ≤ sensitivity f :=
+  Finset.le_sup (f := sensitivityAt f) (mem_univ x)
+
+private theorem sensitivityAt_le_card (f : BoolFun n) (x : BitString n) :
+    sensitivityAt f x ≤ n := by
+  simpa [sensitivityAt, sensitiveCoords] using
+    card_filter_le (univ : Finset (Fin n)) (fun i ↦ f (Function.update x i (!x i)) ≠ f x)
+
+private theorem sensitivity_le_card (f : BoolFun n) : sensitivity f ≤ n :=
+  Finset.sup_le fun x _ ↦ sensitivityAt_le_card f x
+
 /-! ### 1. Permutation Invariance and Compact Truth Tables -/
 
-/-- A Boolean function `f : BooleanFunction n` is symmetric (depends only on Hamming weight) if and
+/-- A Boolean function `f : BoolFun n` is symmetric (depends only on Hamming weight) if and
 only if it is invariant under all permutations of the `n` input variables. -/
-theorem isSymmetric_iff_perm_invariant {f : Cslib.BooleanFunction n} :
+theorem isSymmetric_iff_perm_invariant {f : BoolFun n} :
     f.IsSymmetric ↔ ∀ (π : Equiv.Perm (Fin n)) (x : BitString n), f (x ∘ π) = f x := by
   constructor
   · intro hf π x
@@ -106,23 +203,23 @@ theorem isSymmetric_iff_perm_invariant {f : Cslib.BooleanFunction n} :
     have hyx : y ∘ π = x := by
       funext i
       by_cases hi : i ∈ Tx
-      · have hπi : π i = (e₁ ⟨i, hi⟩).1 := by
+      · have hπi : π i = (e₁ ⟨i, hi⟩).val := by
           simp [π, Equiv.subtypeCongr, Equiv.sumCompl_symm_apply_of_pos hi]
         rw [Function.comp_apply, hπi]
         have hx_true : x i = true := (mem_filter.mp hi).2
-        have hy_true : y (e₁ ⟨i, hi⟩).1 = true := (mem_filter.mp (e₁ ⟨i, hi⟩).2).2
+        have hy_true : y (e₁ ⟨i, hi⟩).val = true := (mem_filter.mp (e₁ ⟨i, hi⟩).property).2
         rw [hx_true, hy_true]
-      · have hπi : π i = (e₂ ⟨i, hi⟩).1 := by
+      · have hπi : π i = (e₂ ⟨i, hi⟩).val := by
           simp [π, Equiv.subtypeCongr, Equiv.sumCompl_symm_apply_of_neg hi]
         rw [Function.comp_apply, hπi]
         have hx_false : x i = false := by
           cases hxi : x i
           · rfl
           · exact False.elim (hi (mem_filter.mpr ⟨mem_univ i, hxi⟩))
-        have hy_false : y (e₂ ⟨i, hi⟩).1 = false := by
-          cases hyi : y (e₂ ⟨i, hi⟩).1
+        have hy_false : y (e₂ ⟨i, hi⟩).val = false := by
+          cases hyi : y (e₂ ⟨i, hi⟩).val
           · rfl
-          · exact False.elim ((e₂ ⟨i, hi⟩).2 (mem_filter.mpr ⟨mem_univ _, hyi⟩))
+          · exact False.elim ((e₂ ⟨i, hi⟩).property (mem_filter.mpr ⟨mem_univ _, hyi⟩))
         rw [hx_false, hy_false]
     rw [← hyx, hperm π y]
 
@@ -136,35 +233,35 @@ def canonicalOfWeight (n : ℕ) (k : Fin (n + 1)) : BitString n :=
 @[simp]
 theorem weight_canonicalOfWeight (n : ℕ) (k : Fin (n + 1)) :
     weight (canonicalOfWeight n k) = (k : ℕ) := by
-  have hk : (k : ℕ) ≤ n := Nat.le_of_lt_succ k.2
+  have hk : (k : ℕ) ≤ n := Nat.le_of_lt_succ k.isLt
   have hfilter : (univ.filter fun i : Fin n ↦ canonicalOfWeight n k i = true) =
       (Finset.range (k : ℕ)).attach.map
-        ⟨fun j ↦ ⟨j.1, lt_of_lt_of_le (Finset.mem_range.mp j.2) hk⟩, by
+        ⟨fun j ↦ ⟨j.val, lt_of_lt_of_le (Finset.mem_range.mp j.property) hk⟩, by
           intro a b hab
           ext
           exact congrArg Fin.val hab⟩ := by
     ext i
     simp only [canonicalOfWeight, decide_eq_true_eq, mem_filter, mem_univ, true_and, mem_map,
       mem_attach, Subtype.exists, mem_range]
-    exact ⟨fun hi ↦ ⟨i.1, hi, rfl⟩, fun ⟨_, ha, heq⟩ ↦ heq ▸ ha⟩
+    exact ⟨fun hi ↦ ⟨i.val, hi, rfl⟩, fun ⟨_, ha, heq⟩ ↦ heq ▸ ha⟩
   rw [weight, hfilter, card_map, card_attach, card_range]
 
-/-- The **compact truth table** of `f : BooleanFunction n`, recording `f` at each weight
+/-- The **compact truth table** of `f : BoolFun n`, recording `f` at each weight
 `0, 1, ..., n` via `canonicalOfWeight n`. -/
 @[expose]
-def compactTruthTable (f : Cslib.BooleanFunction n) : Fin (n + 1) → Bool :=
+def compactTruthTable (f : BoolFun n) : Fin (n + 1) → Bool :=
   fun k ↦ f (canonicalOfWeight n k)
 
 /-- Evaluating a symmetric Boolean function `f` at any input `x` agrees with `compactTruthTable f`
 at `weight x`. -/
-theorem compactTruthTable_weight {f : Cslib.BooleanFunction n} (hf : f.IsSymmetric)
+theorem compactTruthTable_weight {f : BoolFun n} (hf : f.IsSymmetric)
     (x : BitString n) :
     compactTruthTable f ⟨weight x, Nat.lt_succ_of_le (weight_le_length x)⟩ = f x :=
   hf _ x (weight_canonicalOfWeight n _)
 
 /-- The symmetric Boolean function induced by a compact truth table `w : Fin (n + 1) → Bool`. -/
 @[expose]
-def ofCompactTruthTable (w : Fin (n + 1) → Bool) : Cslib.BooleanFunction n :=
+def ofCompactTruthTable (w : Fin (n + 1) → Bool) : BoolFun n :=
   fun x ↦ w ⟨weight x, Nat.lt_succ_of_le (weight_le_length x)⟩
 
 /-- Every function constructed via `ofCompactTruthTable w` is symmetric. -/
@@ -185,17 +282,17 @@ theorem compactTruthTable_ofCompactTruthTable (w : Fin (n + 1) → Bool) :
 /-- Bijection between symmetric `n`-variable Boolean functions and compact truth tables
 `Fin (n + 1) → Bool`. -/
 def symmetricEquivCompactTruthTable (n : ℕ) :
-    {f : Cslib.BooleanFunction n // f.IsSymmetric} ≃ (Fin (n + 1) → Bool) where
-  toFun f := compactTruthTable f.1
+    {f : BoolFun n // f.IsSymmetric} ≃ (Fin (n + 1) → Bool) where
+  toFun f := compactTruthTable f.val
   invFun w := ⟨ofCompactTruthTable w, isSymmetric_ofCompactTruthTable w⟩
   left_inv f := by
     ext x
-    exact compactTruthTable_weight f.2 x
+    exact compactTruthTable_weight f.property x
   right_inv w := compactTruthTable_ofCompactTruthTable w
 
 /-- There are `2 ^ (n + 1)` symmetric `n`-variable Boolean functions. -/
 theorem card_isSymmetric (n : ℕ) :
-    Nat.card {f : Cslib.BooleanFunction n | f.IsSymmetric} = 2 ^ (n + 1) := by
+    Nat.card {f : BoolFun n | f.IsSymmetric} = 2 ^ (n + 1) := by
   classical
   rw [Nat.card_eq_fintype_card]
   exact (Fintype.card_congr (symmetricEquivCompactTruthTable n)).trans (by simp)
@@ -204,7 +301,7 @@ theorem card_isSymmetric (n : ℕ) :
 
 /-- Characterization of sensitive coordinates for a symmetric Boolean function in terms of its
 compact truth table. -/
-theorem isSensitiveCoord_iff_of_isSymmetric {f : Cslib.BooleanFunction n} (hf : f.IsSymmetric)
+theorem isSensitiveCoord_iff_of_isSymmetric {f : BoolFun n} (hf : f.IsSymmetric)
     (x : BitString n) (i : Fin n) :
     IsSensitiveCoord f x i ↔
       (x i = true ∧ ∃ h0 : 0 < weight x,
@@ -240,7 +337,7 @@ theorem isSensitiveCoord_iff_of_isSymmetric {f : Cslib.BooleanFunction n} (hf : 
 `sensitivityAt f x` is the sum of `w` (if `w > 0` and `compactTruthTable f (w - 1) ≠
 compactTruthTable f w`) and `n - w` (if `w < n` and `compactTruthTable f (w + 1) ≠
 compactTruthTable f w`). -/
-theorem sensitivityAt_of_isSymmetric {f : Cslib.BooleanFunction n} (hf : f.IsSymmetric)
+theorem sensitivityAt_of_isSymmetric {f : BoolFun n} (hf : f.IsSymmetric)
     (x : BitString n) :
     sensitivityAt f x =
       (if h0 : 0 < weight x then
@@ -317,7 +414,7 @@ theorem sensitivityAt_of_isSymmetric {f : Cslib.BooleanFunction n} (hf : f.IsSym
 
 /-- **Turán's sensitivity lower bound (1984)**: every nonconstant `n`-variable symmetric Boolean
 function has sensitivity at least `(n + 2) / 2` (`= ⌈(n + 1) / 2⌉`). -/
-theorem turan_sensitivity_ge_of_isSymmetric {f : Cslib.BooleanFunction n} (hf : f.IsSymmetric)
+theorem turan_sensitivity_ge_of_isSymmetric {f : BoolFun n} (hf : f.IsSymmetric)
     (hnonconst : ∃ x y : BitString n, f x ≠ f y) :
     (n + 2) / 2 ≤ sensitivity f := by
   obtain ⟨x, y, hxy⟩ := hnonconst
@@ -339,7 +436,7 @@ theorem turan_sensitivity_ge_of_isSymmetric {f : Cslib.BooleanFunction n} (hf : 
   have hx₀ : n - (j : ℕ) ≤ sensitivityAt f x₀ := by
     rw [sensitivityAt_of_isSymmetric hf x₀]
     have hw0 : weight x₀ = (j : ℕ) := weight_canonicalOfWeight n j.castSucc
-    have hlt : weight x₀ < n := hw0 ▸ j.2
+    have hlt : weight x₀ < n := hw0 ▸ j.isLt
     have hne : compactTruthTable f ⟨weight x₀ + 1, Nat.succ_lt_succ hlt⟩ ≠
         compactTruthTable f ⟨weight x₀, Nat.lt_succ_of_le (weight_le_length x₀)⟩ := by
       have hf1 : (⟨weight x₀ + 1, Nat.succ_lt_succ hlt⟩ : Fin (n + 1)) = j.succ :=
@@ -372,15 +469,15 @@ theorem turan_sensitivity_ge_of_isSymmetric {f : Cslib.BooleanFunction n} (hf : 
 
 /-! ### 3. Run-Length Composition and Maximum Sensitivity -/
 
-/-- The run-length composition `Composition (n + 1)` associated to `f : BooleanFunction n` via its
+/-- The run-length composition `Composition (n + 1)` associated to `f : BoolFun n` via its
 compact truth table. -/
 @[expose]
-def symmComposition (f : Cslib.BooleanFunction n) : _root_.Composition (n + 1) :=
+def symmComposition (f : BoolFun n) : _root_.Composition (n + 1) :=
   Enumerative.runComposition (compactTruthTable f)
 
 /-- For a symmetric Boolean function `f` and an input `x : BitString n`, `sensitivityAt f x = n`
 holds iff `weight x` is an isolated entry of `compactTruthTable f`. -/
-theorem sensitivityAt_eq_card_iff_isolated {f : Cslib.BooleanFunction n} (hf : f.IsSymmetric)
+theorem sensitivityAt_eq_card_iff_isolated {f : BoolFun n} (hf : f.IsSymmetric)
     (x : BitString n) :
     sensitivityAt f x = n ↔
       (∀ h : 0 < weight x,
@@ -413,7 +510,7 @@ theorem sensitivityAt_eq_card_iff_isolated {f : Cslib.BooleanFunction n} (hf : f
 /-- **Maximum sensitivity iff `1` appears in the run-length composition**: an `n`-variable
 symmetric Boolean function `f` satisfies `sensitivity f = n` iff
 `1 ∈ (symmComposition f).blocks`. -/
-theorem sensitivity_eq_iff_mem_one_symmComposition {f : Cslib.BooleanFunction n}
+theorem sensitivity_eq_iff_mem_one_symmComposition {f : BoolFun n}
     (hf : f.IsSymmetric) :
     sensitivity f = n ↔ 1 ∈ (symmComposition f).blocks := by
   rw [symmComposition, Enumerative.mem_one_runComposition_iff_exists_isolated]
@@ -460,7 +557,7 @@ theorem sensitivity_eq_iff_mem_one_symmComposition {f : Cslib.BooleanFunction n}
 
 /-- **Maximum sensitivity iff smallest summand is `1`**: for a symmetric Boolean function `f`,
 `sensitivity f = n` holds iff `minPart (symmComposition f) = 1`. -/
-theorem sensitivity_eq_iff_minPart_symmComposition_eq_one {f : Cslib.BooleanFunction n}
+theorem sensitivity_eq_iff_minPart_symmComposition_eq_one {f : BoolFun n}
     (hf : f.IsSymmetric) :
     sensitivity f = n ↔ Enumerative.Composition.minPart (symmComposition f) = 1 := by
   rw [sensitivity_eq_iff_mem_one_symmComposition hf, Enumerative.Composition.minPart_eq_one_iff]
@@ -468,61 +565,62 @@ theorem sensitivity_eq_iff_minPart_symmComposition_eq_one {f : Cslib.BooleanFunc
 /-- **Exact count of symmetric Boolean functions avoiding sensitivity `n`**: there are
 `2 * Nat.fib n` symmetric `n`-variable Boolean functions with `sensitivity f < n`. -/
 theorem card_isSymmetric_and_sensitivity_lt (n : ℕ) :
-    Nat.card {f : Cslib.BooleanFunction n | f.IsSymmetric ∧ sensitivity f < n} =
+    Nat.card {f : BoolFun n | f.IsSymmetric ∧ sensitivity f < n} =
       2 * Nat.fib n := by
   classical
   rw [Nat.card_eq_fintype_card, ← Enumerative.card_filter_avoidsOne_runComposition n,
     ← Fintype.card_subtype]
   refine Fintype.card_congr
-    { toFun := fun f ↦ ⟨compactTruthTable f.1,
+    { toFun := fun f ↦ ⟨compactTruthTable f.val,
         Enumerative.Composition.avoidsOne_iff.mpr fun hmem ↦
-          ne_of_lt f.2.2 ((sensitivity_eq_iff_mem_one_symmComposition f.2.1).mpr hmem)⟩
-      invFun := fun w ↦ ⟨ofCompactTruthTable w.1, isSymmetric_ofCompactTruthTable w.1, by
-        have hle := sensitivity_le_card (ofCompactTruthTable w.1)
-        have hne : sensitivity (ofCompactTruthTable w.1) ≠ n := by
+          ne_of_lt f.property.2
+            ((sensitivity_eq_iff_mem_one_symmComposition f.property.1).mpr hmem)⟩
+      invFun := fun w ↦ ⟨ofCompactTruthTable w.val, isSymmetric_ofCompactTruthTable w.val, by
+        have hle := sensitivity_le_card (ofCompactTruthTable w.val)
+        have hne : sensitivity (ofCompactTruthTable w.val) ≠ n := by
           intro hsens
           have hmem := (sensitivity_eq_iff_mem_one_symmComposition
-            (isSymmetric_ofCompactTruthTable w.1)).mp hsens
+            (isSymmetric_ofCompactTruthTable w.val)).mp hsens
           rw [symmComposition, compactTruthTable_ofCompactTruthTable] at hmem
-          exact Enumerative.Composition.avoidsOne_iff.mp w.2 hmem
+          exact Enumerative.Composition.avoidsOne_iff.mp w.property hmem
         omega⟩
       left_inv := fun f ↦ by
         ext x
-        exact compactTruthTable_weight f.2.1 x
+        exact compactTruthTable_weight f.property.1 x
       right_inv := fun w ↦ by
         ext k
-        exact congrFun (compactTruthTable_ofCompactTruthTable w.1) k }
+        exact congrFun (compactTruthTable_ofCompactTruthTable w.val) k }
 
 /-- **Exact count of maximum-sensitivity symmetric Boolean functions**: for every `n : ℕ`,
 there are `2 ^ (n + 1) - 2 * Nat.fib n` symmetric `n`-variable Boolean functions with
 `sensitivity f = n`. -/
 theorem card_isSymmetric_and_sensitivity_eq (n : ℕ) :
-    Nat.card {f : Cslib.BooleanFunction n | f.IsSymmetric ∧ sensitivity f = n} =
+    Nat.card {f : BoolFun n | f.IsSymmetric ∧ sensitivity f = n} =
       2 ^ (n + 1) - 2 * Nat.fib n := by
   classical
   rw [Nat.card_eq_fintype_card, ← Enumerative.card_filter_minPart_runComposition_eq_one n,
     ← Fintype.card_subtype]
   refine Fintype.card_congr
-    { toFun := fun f ↦ ⟨compactTruthTable f.1,
-        (sensitivity_eq_iff_minPart_symmComposition_eq_one f.2.1).mp f.2.2⟩
-      invFun := fun w ↦ ⟨ofCompactTruthTable w.1, isSymmetric_ofCompactTruthTable w.1, by
+    { toFun := fun f ↦ ⟨compactTruthTable f.val,
+        (sensitivity_eq_iff_minPart_symmComposition_eq_one f.property.1).mp f.property.2⟩
+      invFun := fun w ↦ ⟨ofCompactTruthTable w.val, isSymmetric_ofCompactTruthTable w.val, by
         rw [sensitivity_eq_iff_minPart_symmComposition_eq_one
-          (isSymmetric_ofCompactTruthTable w.1), symmComposition,
+          (isSymmetric_ofCompactTruthTable w.val), symmComposition,
           compactTruthTable_ofCompactTruthTable]
-        exact w.2⟩
+        exact w.property⟩
       left_inv := fun f ↦ by
         ext x
-        exact compactTruthTable_weight f.2.1 x
+        exact compactTruthTable_weight f.property.1 x
       right_inv := fun w ↦ by
         ext k
-        exact congrFun (compactTruthTable_ofCompactTruthTable w.1) k }
+        exact congrFun (compactTruthTable_ofCompactTruthTable w.val) k }
 
 -- Private witness check at `n = 3`: 12 of the 16 symmetric 3-variable Boolean functions have
 -- sensitivity `3`.
-example : Nat.card {f : Cslib.BooleanFunction 3 | f.IsSymmetric ∧ sensitivity f = 3} = 12 := by
+example : Nat.card {f : BoolFun 3 | f.IsSymmetric ∧ sensitivity f = 3} = 12 := by
   rw [card_isSymmetric_and_sensitivity_eq 3]
   decide
 
-end BooleanFunction
+end BooleanFunction.SymmetricSensitivity
 
 end PaperLib

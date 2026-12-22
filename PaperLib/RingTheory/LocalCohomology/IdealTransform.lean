@@ -39,6 +39,11 @@ commutative ring `R` and ideal `J : Ideal R`: direct-limit API, functoriality an
   `Ideal.idealTransform.injective_toIdealTransform_span_two_int`,
   `Ideal.idealTransform.not_surjective_toIdealTransform_span_two_int`,
   `Ideal.idealTransform.subsingleton_span_two_quotient_four_int`
+
+## References
+
+* Peter Schenzel, *A note on Deligne's formula*, arXiv:2406.18185 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -594,7 +599,7 @@ theorem toLocalCohomologyOne_surjective (M : ModuleCat.{u} R) :
   obtain ⟨y, hy⟩ := hsurj_g (localCohomology.zeroObjLinearEquiv J S.X₃ u : S.X₃)
   have hτ : map J S.g.hom (toIdealTransform J S.X₂ y) = 0 := by
     rw [map_toIdealTransform, hy, toIdealTransform_eq_zero_iff]
-    exact (localCohomology.zeroObjLinearEquiv J S.X₃ u).2
+    exact (localCohomology.zeroObjLinearEquiv J S.X₃ u).property
   have hf_inj : Function.Injective S.f.hom := (ModuleCat.mono_iff_injective S.f).mp hS.mono_f
   have hfg : Function.Exact S.f.hom S.g.hom :=
     (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).mp hS.exact
@@ -637,7 +642,8 @@ theorem ker_toLocalCohomologyOne (M : ModuleCat.{u} R) :
       rw [← toLocalCohomologyOne_eq_δ J hS z y hy]; exact hz
     obtain ⟨v, hv⟩ := (localCohomology.function_exact_map_g_δ J hS 0 _).mp hδ
     let y₀ : S.X₂ := (localCohomology.zeroObjLinearEquiv J S.X₂ v : S.X₂)
-    have hy₀_mem : y₀ ∈ J.powerTorsion S.X₂ := (localCohomology.zeroObjLinearEquiv J S.X₂ v).2
+    have hy₀_mem : y₀ ∈ J.powerTorsion S.X₂ :=
+        (localCohomology.zeroObjLinearEquiv J S.X₂ v).property
     have hgy₀ : S.g y₀ = S.g y := by
       have hv' := congrArg (fun t ↦ (localCohomology.zeroObjLinearEquiv J S.X₃ t : S.X₃)) hv
       rw [localCohomology.coe_zeroObjLinearEquiv_map, LinearEquiv.apply_symm_apply] at hv'
@@ -792,21 +798,21 @@ variable {R : Type u} [CommRing R]
 private noncomputable def mulEquivPowSpanSingleton {x : R} (hx : IsSMulRegular R x) (n : ℕ) :
     ((Ideal.span {x}) ^ n : Ideal R) ≃ₗ[R] ((Ideal.span {x}) ^ (n + 1) : Ideal R) := by
   let f : ((Ideal.span {x}) ^ n : Ideal R) →ₗ[R] ((Ideal.span {x}) ^ (n + 1) : Ideal R) :=
-    { toFun := fun a ↦ ⟨x * a.1, by
-        have ha : a.1 ∈ Ideal.span {x ^ n} := by
-          rw [← Ideal.span_singleton_pow]; exact a.2
+    { toFun := fun a ↦ ⟨x * a.val, by
+        have ha : a.val ∈ Ideal.span {x ^ n} := by
+          rw [← Ideal.span_singleton_pow]; exact a.property
         obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp ha
         rw [Ideal.span_singleton_pow]
         exact Ideal.mem_span_singleton.mpr ⟨r, by rw [pow_succ', mul_assoc, ← hr]⟩⟩
-      map_add' := fun a b ↦ Subtype.ext (mul_add x a.1 b.1)
-      map_smul' := fun r a ↦ Subtype.ext (mul_left_comm x r a.1) }
+      map_add' := fun a b ↦ Subtype.ext (mul_add x a.val b.val)
+      map_smul' := fun r a ↦ Subtype.ext (mul_left_comm x r a.val) }
   refine LinearEquiv.ofBijective f ⟨fun _ _ hab ↦ Subtype.ext (hx (congrArg Subtype.val hab)),
     fun b ↦ ?_⟩
-  have hb : b.1 ∈ Ideal.span {x ^ (n + 1)} := by rw [← Ideal.span_singleton_pow]; exact b.2
+  have hb : b.val ∈ Ideal.span {x ^ (n + 1)} := by rw [← Ideal.span_singleton_pow]; exact b.property
   obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp hb
   refine ⟨⟨x ^ n * r, by
     rw [Ideal.span_singleton_pow]; exact Ideal.mem_span_singleton.mpr ⟨r, rfl⟩⟩, Subtype.ext ?_⟩
-  change x * (x ^ n * r) = b.1; rw [← mul_assoc, ← pow_succ', ← hr]
+  change x * (x ^ n * r) = b.val; rw [← mul_assoc, ← pow_succ', ← hr]
 
 /-- For a nonzerodivisor `x : R` (`IsSMulRegular R x`), `toIdealTransform (Ideal.span {x}) M`
 realizes `(Ideal.span {x}).idealTransform M` as the localization of `M` away from `x`. -/
@@ -821,16 +827,17 @@ theorem isLocalizedModule_away_span_singleton {x : R} (hx : IsSMulRegular R x)
       rw [← hφ, ← _root_.map_smul, of_eq_zero_iff] at h0; obtain ⟨m, hnm, hm⟩ := h0
       refine sub_eq_zero.mp (hφ ▸ (of_eq_zero_iff J M).mpr
         ⟨m + 1, hnm.trans (Nat.le_succ m), LinearMap.ext fun a ↦ ?_⟩)
-      have ha : a.1 ∈ Ideal.span {x ^ (m + 1)} := by rw [← Ideal.span_singleton_pow]; exact a.2
+      have ha : a.val ∈ Ideal.span {x ^ (m + 1)} := by
+          rw [← Ideal.span_singleton_pow]; exact a.property
       obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp ha
       have hb : x ^ m * r ∈ J ^ m := by
         rw [Ideal.span_singleton_pow]; exact Ideal.mem_span_singleton.mpr ⟨r, rfl⟩
       have hxm : φ (x • ⟨x ^ m * r, Ideal.pow_le_pow_right hnm hb⟩) = 0 := by
         rw [_root_.map_smul]; exact LinearMap.congr_fun hm ⟨x ^ m * r, hb⟩
-      have heq : (⟨a.1, Ideal.pow_le_pow_right (hnm.trans (Nat.le_succ m)) a.2⟩ :
+      have heq : (⟨a.val, Ideal.pow_le_pow_right (hnm.trans (Nat.le_succ m)) a.property⟩ :
           (J ^ n : Ideal R)) = x • ⟨x ^ m * r, Ideal.pow_le_pow_right hnm hb⟩ :=
-        Subtype.ext (by change a.1 = x * (x ^ m * r); rw [← mul_assoc, ← pow_succ', ← hr])
-      change φ ⟨a.1, Ideal.pow_le_pow_right (hnm.trans (Nat.le_succ m)) a.2⟩ = 0
+        Subtype.ext (by change a.val = x * (x ^ m * r); rw [← mul_assoc, ← pow_succ', ← hr])
+      change φ ⟨a.val, Ideal.pow_le_pow_right (hnm.trans (Nat.le_succ m)) a.property⟩ = 0
       rw [heq]; exact hxm
     · obtain ⟨n, φ, rfl⟩ := exists_of J M z
       let e := mulEquivPowSpanSingleton hx n
@@ -838,7 +845,7 @@ theorem isLocalizedModule_away_span_singleton {x : R} (hx : IsSMulRegular R x)
       change x • of J M (n + 1) (φ.comp e.symm.toLinearMap) = of J M n φ
       rw [← _root_.map_smul, ← of_comp_inclusion J M (Nat.le_succ n) φ]
       congr 1; ext a; obtain ⟨b, rfl⟩ := e.surjective a
-      change x • φ (e.symm (e b)) = φ ⟨(e b).1, _⟩
+      change x • φ (e.symm (e b)) = φ ⟨(e b).val, _⟩
       rw [LinearEquiv.symm_apply_apply, ← _root_.map_smul]; rfl
   · intro z; obtain ⟨n, φ, rfl⟩ := exists_of J M z
     exact ⟨n, φ ⟨x ^ n, Ideal.pow_mem_pow (Ideal.mem_span_singleton_self x) n⟩,
@@ -879,7 +886,8 @@ private def toAddEquivOfLinearEquiv {R A B : Type*} {s : Semiring R}
     {a₁ : AddCommMonoid A} {a₂ : AddCommMonoid B} {m₁ : Module R A} {m₂ : Module R B}
     (e : @LinearEquiv R R s s (RingHom.id R) (RingHom.id R) _ _ A B a₁ a₂ m₁ m₂) :
     @AddEquiv A B a₁.toAdd a₂.toAdd :=
-  ⟨⟨e.1.1.1, e.2, e.3, e.4⟩, e.1.1.2⟩
+  ⟨⟨e.toLinearMap.toAddHom.toFun, e.invFun, e.left_inv, e.right_inv⟩,
+      e.toLinearMap.toAddHom.map_add'⟩
 
 /-- Concrete `ℤ`-linear equivalence `D_{(2)}(ℤ) ≃ₗ[ℤ] ℤ[1/2]`. -/
 noncomputable def spanTwoIntEquivLocalized :

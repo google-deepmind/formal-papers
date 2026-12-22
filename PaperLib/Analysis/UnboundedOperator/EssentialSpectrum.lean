@@ -7,13 +7,16 @@ module
 
 public import PaperLib.Analysis.Fredholm.EssentialSpectrum
 public import PaperLib.Analysis.UnboundedOperator.WeylSpectrum
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
 
-import PaperLib.Analysis.UnboundedOperator.FormPerturbation
 import Mathlib.Analysis.Normed.Module.Complemented
 import Mathlib.Analysis.Normed.Operator.Fredholm.Open
 import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Fredholm.FiniteRank
-import TauCeti.Analysis.Fredholm.NormalForm
+import TauCeti.Analysis.Fredholm.NormalForm.Basic
+import TauCeti.Analysis.Fredholm.NormalForm.Determinant
+import TauCeti.Analysis.Fredholm.NormalForm.Equivariant
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectralMapping
 
 /-!
@@ -30,8 +33,8 @@ essential spectrum theorem under compact resolvent differences, the inclusion
 
 ## Main declarations
 
-* `LinearPMap.subInv`: continuous inverse `(T - z • I)⁻¹` totalized to `0` off `T.resolventSet`,
-  with `subInv_def`, `@[simp, grind =] subInv_apply`, `norm_subInv`,
+* `LinearPMap.subInv`: continuous inverse `(T - z • I)⁻¹` totalized to `0` off
+  `T.continuousResolventSet`, with `subInv_def`, `@[simp, grind =] subInv_apply`, `norm_subInv`,
   `subInv_eq_zero_of_notMem_resolventSet`, `adjoint_subInv`, `isSelfAdjoint_subInv_of_im_eq_zero`,
   `subInv_apply_mem_domain`, `apply_subInv_sub`, `subInv_apply_sub`, and `unitaryConj_subInv`.
 * `LinearPMap.discreteSpectrum`, `LinearPMap.realDiscreteSpectrum`,
@@ -42,8 +45,8 @@ essential spectrum theorem under compact resolvent differences, the inclusion
 * `IsSelfAdjoint.mem_nonDiscreteSpectrum_iff_mem_essentialSpectrum_subInv`,
   `IsSelfAdjoint.mem_nonDiscreteSpectrum_iff_mem_essentialSpectrum_resolvent`,
   `IsSelfAdjoint.isClosed_nonDiscreteSpectrum`: resolvent spectral mapping for the
-  non-discrete essential spectrum at any resolvent point `z ∈ T.resolventSet` and closedness of
-  `T.nonDiscreteSpectrum`.
+  non-discrete essential spectrum at any resolvent point `z ∈ T.continuousResolventSet` and
+  closedness of `T.nonDiscreteSpectrum`.
 * `IsSelfAdjoint.nonDiscreteSpectrum_eq_of_isCompactOperator_subInv_sub`,
   `IsSelfAdjoint.nonDiscreteSpectrum_eq_of_isCompactOperator_resolvent_sub`: Weyl's essential
   spectrum theorem for self-adjoint operators with compact resolvent difference.
@@ -64,6 +67,8 @@ essential spectrum theorem under compact resolvent differences, the inclusion
   Academic Press (1980), Section VII.3.
 * M. Reed and B. Simon, *Methods of Modern Mathematical Physics IV: Analysis of Operators*,
   Academic Press (1978), Theorem XIII.14.
+* Michael Landrigan, Matthew Powell, *Fine dimensional properties of spectral measures*,
+  arXiv:2107.10883 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,49 +87,51 @@ section SubInv
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-- The **shifted inverse** `(T - z • I)⁻¹ = -(z • I - T)⁻¹` of a partial linear map
-`T : H →ₗ.[ℂ] H`, totalized to `0` when `z ∉ T.resolventSet`. -/
+`T : H →ₗ.[ℂ] H`, totalized to `0` when `z ∉ T.continuousResolventSet`. -/
 def subInv (T : H →ₗ.[ℂ] H) (z : ℂ) : H →L[ℂ] H :=
-  by classical exact if z ∈ T.resolventSet then -T.resolvent z else 0
+  by classical exact if z ∈ T.continuousResolventSet then -T.resolvent z else 0
 
 theorem subInv_def (T : H →ₗ.[ℂ] H) (z : ℂ) :
-    T.subInv z = by classical exact if z ∈ T.resolventSet then -T.resolvent z else 0 := rfl
+    T.subInv z =
+      by classical exact if z ∈ T.continuousResolventSet then -T.resolvent z else 0 := rfl
 
-/-- On the resolvent set, `T.subInv z` equals `-T.resolvent z`. -/
-theorem subInv_eq_neg_resolvent {T : H →ₗ.[ℂ] H} {z : ℂ} (hz : z ∈ T.resolventSet) :
+/-- On the continuous resolvent set, `T.subInv z` equals `-T.resolvent z`. -/
+theorem subInv_eq_neg_resolvent {T : H →ₗ.[ℂ] H} {z : ℂ} (hz : z ∈ T.continuousResolventSet) :
     T.subInv z = -T.resolvent z := by
   simp only [subInv_def, hz, ↓reduceIte]
 
-/-- Outside the resolvent set, `T.subInv z` vanishes by totalization. -/
+/-- Outside the continuous resolvent set, `T.subInv z` vanishes by totalization. -/
 theorem subInv_eq_zero_of_notMem_resolventSet {T : H →ₗ.[ℂ] H} {z : ℂ}
-    (hz : z ∉ T.resolventSet) : T.subInv z = 0 := by
+    (hz : z ∉ T.continuousResolventSet) : T.subInv z = 0 := by
   simp only [subInv_def, hz, ↓reduceIte]
 
-@[simp, grind =] theorem subInv_apply {T : H →ₗ.[ℂ] H} {z : ℂ} (hz : z ∈ T.resolventSet)
-    (y : H) : T.subInv z y = -T.resolvent z y := by
+@[simp, grind =] theorem subInv_apply {T : H →ₗ.[ℂ] H} {z : ℂ}
+    (hz : z ∈ T.continuousResolventSet) (y : H) : T.subInv z y = -T.resolvent z y := by
   rw [subInv_eq_neg_resolvent hz, _root_.neg_apply]
 
-/-- On `T.resolventSet`, `T.subInv z` has the same operator norm as `T.resolvent z`. -/
-theorem norm_subInv {T : H →ₗ.[ℂ] H} {z : ℂ} (hz : z ∈ T.resolventSet) :
+/-- On `T.continuousResolventSet`, `T.subInv z` has the same operator norm as `T.resolvent z`. -/
+theorem norm_subInv {T : H →ₗ.[ℂ] H} {z : ℂ} (hz : z ∈ T.continuousResolventSet) :
     ‖T.subInv z‖ = ‖T.resolvent z‖ := by
   rw [subInv_eq_neg_resolvent hz, norm_neg]
 
-/-- For `z ∈ T.resolventSet`, `T.subInv z` maps every vector into `T.domain`. -/
-theorem subInv_apply_mem_domain {T : H →ₗ.[ℂ] H} {z : ℂ} (hz : z ∈ T.resolventSet) (y : H) :
-    T.subInv z y ∈ T.domain := by
+/-- For `z ∈ T.continuousResolventSet`, `T.subInv z` maps every vector into `T.domain`. -/
+theorem subInv_apply_mem_domain {T : H →ₗ.[ℂ] H} {z : ℂ} (hz : z ∈ T.continuousResolventSet)
+    (y : H) : T.subInv z y ∈ T.domain := by
   rw [subInv_apply hz]
   exact T.domain.neg_mem (resolvent_mem_domain hz y)
 
-/-- Right-inverse identity `(T - z • I) (T.subInv z y) = y` for `z ∈ T.resolventSet`. -/
-theorem apply_subInv_sub {T : H →ₗ.[ℂ] H} {z : ℂ} (hz : z ∈ T.resolventSet) (y : H) :
+/-- Right-inverse identity `(T - z • I) (T.subInv z y) = y` for `z ∈ T.continuousResolventSet`. -/
+theorem apply_subInv_sub {T : H →ₗ.[ℂ] H} {z : ℂ} (hz : z ∈ T.continuousResolventSet) (y : H) :
     T ⟨T.subInv z y, T.subInv_apply_mem_domain hz y⟩ - z • T.subInv z y = y := by
   have hsub : (⟨T.subInv z y, T.subInv_apply_mem_domain hz y⟩ : T.domain) =
       -⟨T.resolvent z y, resolvent_mem_domain hz y⟩ := Subtype.ext (subInv_apply hz y)
-  rw [hsub, T.map_neg, subInv_apply hz, smul_neg, sub_neg_eq_add, neg_add_eq_sub]
+  rw [hsub, T.map_neg, subInv_apply hz, _root_.smul_neg, sub_neg_eq_add, neg_add_eq_sub]
   exact smul_sub_apply_resolvent hz y
 
-/-- Left-inverse identity `T.subInv z (T x - z • x) = x` on `T.domain` for `z ∈ T.resolventSet`. -/
-theorem subInv_apply_sub {T : H →ₗ.[ℂ] H} {z : ℂ} (hz : z ∈ T.resolventSet) (x : T.domain) :
-    T.subInv z (T x - z • (x : H)) = (x : H) := by
+/-- Left-inverse identity `T.subInv z (T x - z • x) = x` on `T.domain` for
+`z ∈ T.continuousResolventSet`. -/
+theorem subInv_apply_sub {T : H →ₗ.[ℂ] H} {z : ℂ} (hz : z ∈ T.continuousResolventSet)
+    (x : T.domain) : T.subInv z (T x - z • (x : H)) = (x : H) := by
   rw [subInv_apply hz, ← neg_sub (z • (x : H)) (T x), _root_.map_neg, neg_neg,
     resolvent_smul_sub_apply hz x]
 
@@ -135,14 +142,14 @@ variable [CompleteSpace H]
 /-- Taking the Hilbert adjoint of `T.subInv z` conjugates `z` when `T` is self-adjoint. -/
 theorem adjoint_subInv {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) (z : ℂ) :
     (T.subInv z).adjoint = T.subInv (star z) := by
-  by_cases hz : z ∈ T.resolventSet
-  · have hconj : star z ∈ T.resolventSet := hT.conj_mem_resolventSet hz
+  by_cases hz : z ∈ T.continuousResolventSet
+  · have hconj : star z ∈ T.continuousResolventSet := hT.conj_mem_continuousResolventSet hz
     rw [subInv_eq_neg_resolvent hz, subInv_eq_neg_resolvent hconj,
       ← ContinuousLinearMap.star_eq_adjoint, star_neg, ContinuousLinearMap.star_eq_adjoint,
       hT.adjoint_resolvent hz]
     rfl
-  · have hconj : star z ∉ T.resolventSet := fun hc ↦
-      hz (star_star z ▸ hT.conj_mem_resolventSet hc)
+  · have hconj : star z ∉ T.continuousResolventSet := fun hc ↦
+      hz (star_star z ▸ hT.conj_mem_continuousResolventSet hc)
     rw [subInv_eq_zero_of_notMem_resolventSet hz, subInv_eq_zero_of_notMem_resolventSet hconj,
       ← ContinuousLinearMap.star_eq_adjoint, star_zero]
 
@@ -158,33 +165,22 @@ end SelfAdjointSubInv
 section UnitarySubInv
 
 variable {H' : Type*} [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
-
-/-- Unitary conjugation preserves the spectrum of a partial linear map. -/
-@[simp] theorem spectrum_unitaryConj (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) :
-    (unitaryConj U T).spectrum = T.spectrum := by
-  ext z
-  simp only [mem_spectrum_iff, mem_resolventSet_unitaryConj_iff]
-
-section CompleteUnitary
-
-variable [CompleteSpace H] [CompleteSpace H']
+  [CompleteSpace H] [CompleteSpace H']
 
 /-- Unitary conjugation transports `subInv` via `U.conjStarAlgEquiv`. -/
 theorem unitaryConj_subInv (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) (z : ℂ) :
-    (unitaryConj U T).subInv z = U.conjStarAlgEquiv (T.subInv z) := by
-  by_cases hz : z ∈ T.resolventSet
-  · have hz' : z ∈ (unitaryConj U T).resolventSet :=
-      (mem_resolventSet_unitaryConj_iff U T z).mpr hz
+    (T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).subInv z = U.conjStarAlgEquiv (T.subInv z) := by
+  by_cases hz : z ∈ T.continuousResolventSet
+  · have hz' : z ∈ (T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).continuousResolventSet := by
+      rwa [continuousResolventSet_conj (U : H ≃L[ℂ] H') T]
     rw [subInv_eq_neg_resolvent hz', subInv_eq_neg_resolvent hz, _root_.map_neg,
-      resolvent_unitaryConj U hz]
+      resolvent_conj (U : H ≃L[ℂ] H') hz]
     ext y
     simp
-  · have hz' : z ∉ (unitaryConj U T).resolventSet := by
-      simpa only [mem_resolventSet_unitaryConj_iff] using hz
+  · have hz' : z ∉ (T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).continuousResolventSet := by
+      rwa [continuousResolventSet_conj (U : H ≃L[ℂ] H') T]
     rw [subInv_eq_zero_of_notMem_resolventSet hz', subInv_eq_zero_of_notMem_resolventSet hz,
       _root_.map_zero]
-
-end CompleteUnitary
 
 end UnitarySubInv
 
@@ -273,53 +269,60 @@ section UnitaryInvariance
 variable {H' : Type*} [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
 
 private def kerSmulSubUnitaryEquiv (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) (z : ℂ) :
-    LinearMap.ker (T.smulSub z) ≃ₗ[ℂ] LinearMap.ker ((unitaryConj U T).smulSub z) where
-  toFun x := ⟨⟨U (x.1 : H), map_mem_unitaryConj_domain U T x.1⟩, by
-    rw [LinearMap.mem_ker, smulSub_apply, unitaryConj_apply_map, ← U.map_smul, ← U.map_sub]
-    have hx := LinearMap.mem_ker.mp x.2
-    rw [smulSub_apply] at hx
-    rw [hx, U.map_zero]⟩
-  invFun y := ⟨⟨U.symm (y.1 : H'), (mem_unitaryConj_domain_iff (U := U) (A := T)).mp y.1.2⟩, by
-    rw [LinearMap.mem_ker, smulSub_apply]
-    have hy := LinearMap.mem_ker.mp y.2
-    rw [smulSub_apply, unitaryConj_apply] at hy
-    rw [← U.apply_symm_apply (z • (y.1 : H')), ← U.map_sub] at hy
-    exact U.injective (by simpa using hy)⟩
-  left_inv x := Subtype.ext (Subtype.ext (U.symm_apply_apply (x.1 : H)))
-  right_inv y := Subtype.ext (Subtype.ext (U.apply_symm_apply (y.1 : H')))
-  map_add' _ _ := Subtype.ext (Subtype.ext (U.map_add _ _))
-  map_smul' _ _ := Subtype.ext (Subtype.ext (U.map_smul _ _))
+    LinearMap.ker (T.smulSub z) ≃ₗ[ℂ]
+      LinearMap.ker ((T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).smulSub z) :=
+  let e : H ≃ₗ[ℂ] H' := (U : H ≃L[ℂ] H')
+  { toFun := fun x ↦ ⟨⟨e (x.val : H), map_mem_conj_domain (e := e) x.val⟩, by
+      rw [LinearMap.mem_ker, smulSub_apply, conj_apply_map (e := e) x.val]
+      dsimp only
+      rw [← _root_.map_smul e, ← _root_.map_sub e]
+      have hx := LinearMap.mem_ker.mp x.property
+      rw [smulSub_apply] at hx
+      rw [hx, _root_.map_zero]⟩
+    invFun := fun y ↦
+      ⟨⟨e.symm (y.val : H'), (mem_conj_domain_iff (e := e)).mp y.val.property⟩, by
+      rw [LinearMap.mem_ker, smulSub_apply]
+      have hy := LinearMap.mem_ker.mp y.property
+      rw [smulSub_apply, conj_apply] at hy
+      have hy' := congrArg e.symm hy
+      rw [_root_.map_sub, _root_.map_smul, e.symm_apply_apply, _root_.map_zero] at hy'
+      exact hy'⟩
+    left_inv := fun x ↦ Subtype.ext (Subtype.ext (e.symm_apply_apply (x.val : H)))
+    right_inv := fun y ↦ Subtype.ext (Subtype.ext (e.apply_symm_apply (y.val : H')))
+    map_add' := fun _ _ ↦ Subtype.ext (Subtype.ext (_root_.map_add e _ _))
+    map_smul' := fun _ _ ↦ Subtype.ext (Subtype.ext (_root_.map_smul e _ _)) }
 
 /-- Unitary conjugation preserves the point spectrum of a partial linear map. -/
 @[simp] theorem pointSpectrum_unitaryConj (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) :
-    (unitaryConj U T).pointSpectrum = T.pointSpectrum := by
+    (T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).pointSpectrum = T.pointSpectrum := by
+  let e : H ≃ₗ[ℂ] H' := (U : H ≃L[ℂ] H')
   ext z
-  simp only [mem_pointSpectrum_iff]
+  simp only [mem_pointSpectrum_iff_exists]
   constructor
   · rintro ⟨x, hx0, hTx⟩
-    refine ⟨⟨U.symm (x : H'), (mem_unitaryConj_domain_iff (U := U) (A := T)).mp x.2⟩,
-      fun h ↦ hx0 (U.symm.injective (by simpa using h)), ?_⟩
-    have heq := congrArg U.symm hTx
-    rw [unitaryConj_apply, U.symm_apply_apply, U.symm.map_smul] at heq
+    refine ⟨⟨e.symm (x : H'), (mem_conj_domain_iff (e := e)).mp x.property⟩,
+      fun h ↦ hx0 (e.symm.injective (by simpa using h)), ?_⟩
+    have heq := congrArg e.symm hTx
+    rw [conj_apply, e.symm_apply_apply, e.symm.map_smul] at heq
     exact heq
   · rintro ⟨x, hx0, hTx⟩
-    refine ⟨⟨U (x : H), map_mem_unitaryConj_domain U T x⟩,
-      fun h ↦ hx0 (U.injective (by simpa using h)), ?_⟩
-    rw [unitaryConj_apply_map, hTx, U.map_smul]
+    refine ⟨⟨e (x : H), map_mem_conj_domain (e := e) x⟩,
+      fun h ↦ hx0 (e.injective (by simpa using h)), ?_⟩
+    rw [conj_apply_map (e := e) x, hTx, e.map_smul]
 
 /-- Unitary conjugation preserves the discrete spectrum of a partial linear map. -/
 @[simp] theorem discreteSpectrum_unitaryConj (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) :
-    (unitaryConj U T).discreteSpectrum = T.discreteSpectrum := by
+    (T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).discreteSpectrum = T.discreteSpectrum := by
   ext z
-  simp only [mem_discreteSpectrum_iff, spectrum_unitaryConj, pointSpectrum_unitaryConj]
+  simp only [mem_discreteSpectrum_iff, spectrum_conj (U : H ≃L[ℂ] H') T, pointSpectrum_unitaryConj]
   exact and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
     ⟨fun _ ↦ (kerSmulSubUnitaryEquiv U T z).symm.finiteDimensional,
       fun _ ↦ (kerSmulSubUnitaryEquiv U T z).finiteDimensional⟩
 
 /-- Unitary conjugation preserves the non-discrete spectrum of a partial linear map. -/
 @[simp] theorem nonDiscreteSpectrum_unitaryConj (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) :
-    (unitaryConj U T).nonDiscreteSpectrum = T.nonDiscreteSpectrum := by
-  rw [nonDiscreteSpectrum_def, nonDiscreteSpectrum_def, spectrum_unitaryConj,
+    (T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).nonDiscreteSpectrum = T.nonDiscreteSpectrum := by
+  rw [nonDiscreteSpectrum_def, nonDiscreteSpectrum_def, spectrum_conj (U : H ≃L[ℂ] H') T,
     discreteSpectrum_unitaryConj]
 
 end UnitaryInvariance
@@ -335,10 +338,10 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 /-- The resolvent of a self-adjoint operator at any resolvent point is a bounded normal
 operator. -/
 theorem _root_.IsSelfAdjoint.isStarNormal_resolvent {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T)
-    {z : ℂ} (hz : z ∈ T.resolventSet) : IsStarNormal (T.resolvent z) := by
+    {z : ℂ} (hz : z ∈ T.continuousResolventSet) : IsStarNormal (T.resolvent z) := by
   rw [isStarNormal_iff, Commute, SemiconjBy, ContinuousLinearMap.star_eq_adjoint,
     hT.adjoint_resolvent hz, ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def]
-  exact resolvent_comm (hT.conj_mem_resolventSet hz) hz
+  exact resolvent_comm (hT.conj_mem_continuousResolventSet hz) hz
 
 private lemma continuousOn_of_isolated_zero_complex {f : ℂ → ℂ} {s : Set ℂ} {δ : ℝ} (hδ : 0 < δ)
     (hgap : ∀ y ∈ Metric.ball (0 : ℂ) δ, ¬ (y ≠ 0 ∧ y ∈ s))
@@ -405,7 +408,7 @@ private lemma isFredholm_of_isolated_spectrum_isStarNormal {A : H →L[ℂ] H} [
 private lemma hasAscentAt_one_of_isStarNormal {A : H →L[ℂ] H} (hA : IsStarNormal A) :
     HasAscentAt (A : Module.End ℂ H) 1 := by
   rw [hasAscentAt_iff, pow_one]
-  refine le_antisymm (LinearMap.ker_pow_le_succ (A : Module.End ℂ H) 1) fun x hx ↦ ?_
+  refine le_antisymm (((A : Module.End ℂ H).iterateKer.monotone (Nat.le_succ 1))) fun x hx ↦ ?_
   rw [LinearMap.mem_ker] at hx ⊢
   change A (A x) = 0 at hx
   have hadj : ContinuousLinearMap.adjoint A (A x) = 0 :=
@@ -550,35 +553,35 @@ private lemma nontrivial_ker_of_mem_spectrum_diff_essentialSpectrum_of_isStarNor
     (by rw [Algebra.algebraMap_eq_smul_one, ← neg_sub]; exact hunit.neg)
 
 private def kerSmulSubEquivKerResolventSub {T : H →ₗ.[ℂ] H} {z μ : ℂ}
-    (hz : z ∈ T.resolventSet) (hne : μ ≠ z) :
+    (hz : z ∈ T.continuousResolventSet) (hne : μ ≠ z) :
     LinearMap.ker (T.smulSub μ) ≃ₗ[ℂ] (T.resolvent z - (z - μ)⁻¹ • (1 : H →L[ℂ] H)).ker :=
   let w := (z - μ)⁻¹
   have hzw : z - μ ≠ 0 := sub_ne_zero.mpr hne.symm
   have hw0 : w ≠ 0 := inv_ne_zero hzw
-  { toFun := fun x ↦ ⟨(x.1 : H), by
-      have hTx : T x.1 = μ • (x.1 : H) := by
-        have hx := LinearMap.mem_ker.mp x.2
+  { toFun := fun x ↦ ⟨(x.val : H), by
+      have hTx : T x.val = μ • (x.val : H) := by
+        have hx := LinearMap.mem_ker.mp x.property
         rw [smulSub_apply, sub_eq_zero] at hx
         exact hx.symm
       rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, _root_.sub_apply,
         _root_.smul_apply, one_apply_eq_self,
-        resolvent_apply_of_apply_eq_smul hz x.1 hTx, sub_self]⟩
+        resolvent_apply_of_apply_eq_smul hz x.val hTx, sub_self]⟩
     invFun := fun y ↦
-      have hy : T.resolvent z y.1 = w • y.1 := by
-        have hyk := LinearMap.mem_ker.mp y.2
-        change (T.resolvent z - w • (1 : H →L[ℂ] H)) y.1 = 0 at hyk
+      have hy : T.resolvent z y.val = w • y.val := by
+        have hyk := LinearMap.mem_ker.mp y.property
+        change (T.resolvent z - w • (1 : H →L[ℂ] H)) y.val = 0 at hyk
         rwa [_root_.sub_apply, _root_.smul_apply, one_apply_eq_self, sub_eq_zero] at hyk
       have hy_inv : T.resolvent z (w⁻¹ • (y : H)) = (y : H) := by
         rw [_root_.map_smul, hy, smul_smul, inv_mul_cancel₀ hw0, one_smul]
       have hy_dom : (y : H) ∈ T.domain := by
         rw [← hy_inv]
         exact resolvent_mem_domain hz _
-      ⟨⟨y.1, hy_dom⟩, by
+      ⟨⟨y.val, hy_dom⟩, by
         rw [LinearMap.mem_ker, smulSub_apply]
-        have heq : (⟨y.1, hy_dom⟩ : T.domain) =
+        have heq : (⟨y.val, hy_dom⟩ : T.domain) =
             ⟨T.resolvent z (w⁻¹ • (y : H)), resolvent_mem_domain hz _⟩ :=
           Subtype.ext hy_inv.symm
-        have hTy : T ⟨y.1, hy_dom⟩ = z • (y : H) - w⁻¹ • (y : H) := by
+        have hTy : T ⟨y.val, hy_dom⟩ = z • (y : H) - w⁻¹ • (y : H) := by
           rw [heq]
           exact (apply_resolvent hz (w⁻¹ • (y : H))).trans (by rw [hy_inv])
         rw [hTy, inv_inv]
@@ -603,7 +606,7 @@ private lemma not_accPt_iff_exists_ball_inter_eq {a : ℂ} {S : Set ℂ} (ha : a
 
 omit [CompleteSpace H] in
 private lemma isolated_spectrum_iff_not_accPt_resolvent {T : H →ₗ.[ℂ] H} {z μ : ℂ}
-    (hz : z ∈ T.resolventSet) (hμ : μ ∈ T.spectrum) :
+    (hz : z ∈ T.continuousResolventSet) (hμ : μ ∈ T.spectrum) :
     (∃ r > 0, Metric.ball μ r ∩ T.spectrum = {μ}) ↔
       ¬ AccPt (z - μ)⁻¹ (𝓟 (_root_.spectrum ℂ (T.resolvent z))) := by
   have hne : μ ≠ z := fun h ↦ (T.mem_spectrum_iff μ).mp hμ (h ▸ hz)
@@ -662,10 +665,10 @@ private lemma isolated_spectrum_iff_not_accPt_resolvent {T : H →ₗ.[ℂ] H} {
     exact sub_right_inj.mp (inv_injective hfζ_eq)
 
 /-- **Resolvent spectral mapping for the non-discrete spectrum**: for a self-adjoint operator `T`
-and any resolvent point `z ∈ T.resolventSet`, `μ ∈ T.nonDiscreteSpectrum` if and only if
+and any resolvent point `z ∈ T.continuousResolventSet`, `μ ∈ T.nonDiscreteSpectrum` if and only if
 `μ ≠ z` and `(z - μ)⁻¹ ∈ ContinuousLinearMap.essentialSpectrum ℂ (T.resolvent z)`. -/
 theorem _root_.IsSelfAdjoint.mem_nonDiscreteSpectrum_iff_mem_essentialSpectrum_resolvent
-    {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) {z : ℂ} (hz : z ∈ T.resolventSet) (μ : ℂ) :
+    {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) {z : ℂ} (hz : z ∈ T.continuousResolventSet) (μ : ℂ) :
     μ ∈ T.nonDiscreteSpectrum ↔
       μ ≠ z ∧ (z - μ)⁻¹ ∈ ContinuousLinearMap.essentialSpectrum ℂ (T.resolvent z) := by
   by_cases hμ : μ ∈ T.spectrum
@@ -684,11 +687,10 @@ theorem _root_.IsSelfAdjoint.mem_nonDiscreteSpectrum_iff_mem_essentialSpectrum_r
       rw [mem_spectrum_diff_essentialSpectrum_iff_of_isStarNormal hnorm, mem_discreteSpectrum_iff]
       have hker := kerSmulSubEquivKerResolventSub hz hne
       have hpt : μ ∈ T.pointSpectrum ↔ Nontrivial (T.resolvent z - w • 1).ker := by
-        rw [mem_pointSpectrum_iff]
+        rw [mem_pointSpectrum_iff_exists]
         constructor
         · rintro ⟨x, hx0, hTx⟩
-          refine nontrivial_iff.mpr ⟨⟨(x : H), ?_⟩, 0, fun h0 ↦
-            hx0 (congrArg Subtype.val h0)⟩
+          refine nontrivial_iff.mpr ⟨⟨(x : H), ?_⟩, 0, fun h0 ↦ hx0 (congrArg Subtype.val h0)⟩
           rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, _root_.sub_apply,
             _root_.smul_apply, one_apply_eq_self,
             resolvent_apply_of_apply_eq_smul hz x hTx, sub_self]
@@ -726,25 +728,25 @@ theorem _root_.IsSelfAdjoint.mem_nonDiscreteSpectrum_iff_mem_essentialSpectrum_r
       exact absurd hess.1 hμ
     · rintro ⟨hne, hess⟩
       have hw0 : (z - μ)⁻¹ ≠ 0 := inv_ne_zero (sub_ne_zero.mpr hne.symm)
-      have hres : μ ∈ T.resolventSet := not_not.mp ((T.mem_spectrum_iff μ).not.mp hμ)
+      have hres : μ ∈ T.continuousResolventSet := not_not.mp ((T.mem_spectrum_iff μ).not.mp hμ)
       have hnot : (z - μ)⁻¹ ∉ _root_.spectrum ℂ (T.resolvent z) := by
         rw [TauCeti.LinearPMap.notMem_spectrum_resolvent_iff hz hw0, inv_inv, sub_sub_cancel]
         exact hres
       exact absurd (ContinuousLinearMap.essentialSpectrum_subset_spectrum _ hess) hnot
 
 /-- **Resolvent spectral mapping for the non-discrete spectrum (`subInv` form)**: for a
-self-adjoint operator `T` and any `z ∈ T.resolventSet`, `μ ∈ T.nonDiscreteSpectrum` if and only if
-`μ ≠ z` and `(μ - z)⁻¹ ∈ ContinuousLinearMap.essentialSpectrum ℂ (T.subInv z)`. -/
+self-adjoint operator `T` and any `z ∈ T.continuousResolventSet`, `μ ∈ T.nonDiscreteSpectrum` if
+and only if `μ ≠ z` and `(μ - z)⁻¹ ∈ ContinuousLinearMap.essentialSpectrum ℂ (T.subInv z)`. -/
 theorem _root_.IsSelfAdjoint.mem_nonDiscreteSpectrum_iff_mem_essentialSpectrum_subInv
-    {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) {z : ℂ} (hz : z ∈ T.resolventSet) (μ : ℂ) :
+    {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) {z : ℂ} (hz : z ∈ T.continuousResolventSet) (μ : ℂ) :
     μ ∈ T.nonDiscreteSpectrum ↔
       μ ≠ z ∧ (μ - z)⁻¹ ∈ ContinuousLinearMap.essentialSpectrum ℂ (T.subInv z) := by
   rw [hT.mem_nonDiscreteSpectrum_iff_mem_essentialSpectrum_resolvent hz]
   refine and_congr_right fun _ ↦ ?_
   rw [ContinuousLinearMap.mem_essentialSpectrum_iff, ContinuousLinearMap.mem_essentialSpectrum_iff,
-    not_iff_not, subInv_eq_neg_resolvent hz, ← neg_sub z μ, inv_neg, neg_smul,
-    show -T.resolvent z - -((z - μ)⁻¹ • (1 : H →L[ℂ] H)) =
-      -(T.resolvent z - (z - μ)⁻¹ • (1 : H →L[ℂ] H)) by abel]
+    not_iff_not, subInv_eq_neg_resolvent hz, ← neg_sub z μ, inv_neg,
+    show -T.resolvent z - (-(z - μ)⁻¹) • (1 : H →L[ℂ] H) =
+      -(T.resolvent z - (z - μ)⁻¹ • (1 : H →L[ℂ] H)) by rw [_root_.neg_smul]; abel]
   exact ⟨fun h ↦ h.neg, fun h ↦ by simpa only [neg_neg] using h.neg⟩
 
 /-- The non-discrete spectrum of a self-adjoint operator is closed in `ℂ`. -/
@@ -760,14 +762,14 @@ theorem _root_.IsSelfAdjoint.isClosed_nonDiscreteSpectrum {T : H →ₗ.[ℂ] H}
       have him : μ.im = 0 :=
         hT.spectrum_subset_im_eq_zero (nonDiscreteSpectrum_subset_spectrum T hμ)
       exact ⟨him, ((hT.mem_nonDiscreteSpectrum_iff_mem_essentialSpectrum_resolvent
-        hT.I_mem_resolventSet μ).mp hμ).2⟩
+        hT.I_mem_continuousResolventSet μ).mp hμ).2⟩
     · rintro ⟨him, hmem⟩
       have hne : μ ≠ Complex.I := fun h ↦ by
         have him' : μ.im = 0 := Set.mem_ofPred_eq.mp him
         rw [h, Complex.I_im] at him'
         norm_num at him'
       exact (hT.mem_nonDiscreteSpectrum_iff_mem_essentialSpectrum_resolvent
-        hT.I_mem_resolventSet μ).mpr ⟨hne, hmem⟩
+        hT.I_mem_continuousResolventSet μ).mpr ⟨hne, hmem⟩
   rw [heq]
   have hreal : _root_.IsClosed {μ : ℂ | μ.im = 0} :=
     isClosed_eq Complex.continuous_im continuous_const
@@ -783,7 +785,7 @@ operators sharing a resolvent point `z` at which `T₁.subInv z - T₂.subInv z`
 `T₁.nonDiscreteSpectrum = T₂.nonDiscreteSpectrum`. -/
 theorem _root_.IsSelfAdjoint.nonDiscreteSpectrum_eq_of_isCompactOperator_subInv_sub
     {T₁ T₂ : H →ₗ.[ℂ] H} (hT₁ : IsSelfAdjoint T₁) (hT₂ : IsSelfAdjoint T₂) {z : ℂ}
-    (hz₁ : z ∈ T₁.resolventSet) (hz₂ : z ∈ T₂.resolventSet)
+    (hz₁ : z ∈ T₁.continuousResolventSet) (hz₂ : z ∈ T₂.continuousResolventSet)
     (hK : IsCompactOperator (T₁.subInv z - T₂.subInv z)) :
     T₁.nonDiscreteSpectrum = T₂.nonDiscreteSpectrum := by
   have heq : T₁.subInv z = T₂.subInv z + (T₁.subInv z - T₂.subInv z) := by abel
@@ -800,7 +802,7 @@ operators sharing a resolvent point `z` at which `T₁.resolvent z - T₂.resolv
 `T₁.nonDiscreteSpectrum = T₂.nonDiscreteSpectrum`. -/
 theorem _root_.IsSelfAdjoint.nonDiscreteSpectrum_eq_of_isCompactOperator_resolvent_sub
     {T₁ T₂ : H →ₗ.[ℂ] H} (hT₁ : IsSelfAdjoint T₁) (hT₂ : IsSelfAdjoint T₂) {z : ℂ}
-    (hz₁ : z ∈ T₁.resolventSet) (hz₂ : z ∈ T₂.resolventSet)
+    (hz₁ : z ∈ T₁.continuousResolventSet) (hz₂ : z ∈ T₂.continuousResolventSet)
     (hK : IsCompactOperator (T₁.resolvent z - T₂.resolvent z)) :
     T₁.nonDiscreteSpectrum = T₂.nonDiscreteSpectrum := by
   refine hT₁.nonDiscreteSpectrum_eq_of_isCompactOperator_subInv_sub hT₂ hz₁ hz₂ ?_
@@ -816,15 +818,15 @@ theorem _root_.IsSelfAdjoint.weylSpectrum_subset_nonDiscreteSpectrum {T : H →�
   have hμ_spec : μ ∈ T.spectrum := T.weylSpectrum_subset_spectrum ⟨u, hu_ortho, hu_lim⟩
   by_contra hnot
   have hne : μ ≠ Complex.I :=
-    fun h ↦ (T.mem_spectrum_iff μ).mp hμ_spec (h ▸ hT.I_mem_resolventSet)
+    fun h ↦ (T.mem_spectrum_iff μ).mp hμ_spec (h ▸ hT.I_mem_continuousResolventSet)
   let R := T.resolvent Complex.I
   let w := (Complex.I - μ)⁻¹
   have hw_not_ess : w ∉ ContinuousLinearMap.essentialSpectrum ℂ R := by
     intro hess
     exact hnot ((hT.mem_nonDiscreteSpectrum_iff_mem_essentialSpectrum_resolvent
-      hT.I_mem_resolventSet μ).mpr ⟨hne, hess⟩)
+      hT.I_mem_continuousResolventSet μ).mpr ⟨hne, hess⟩)
   rw [ContinuousLinearMap.mem_essentialSpectrum_iff, not_not] at hw_not_ess
-  have hN := isStarNormal_sub_smul (hT.isStarNormal_resolvent hT.I_mem_resolventSet) w
+  have hN := isStarNormal_sub_smul (hT.isStarNormal_resolvent hT.I_mem_continuousResolventSet) w
   have hw_weyl : (R - w • (1 : H →L[ℂ] H)).IsWeyl :=
     ContinuousLinearMap.isWeyl_iff.mpr ⟨hw_not_ess,
       ContinuousLinearMap.index_eq_zero_of_ker_adjoint_eq hw_not_ess
@@ -837,7 +839,7 @@ theorem _root_.IsSelfAdjoint.weylSpectrum_subset_nonDiscreteSpectrum {T : H →�
       have hid : (Complex.I - μ) • ((R - w • (1 : H →L[ℂ] H)) (u n : H)) =
           R (T (u n) - μ • (u n : H)) := by
         have h1 : R (Complex.I • (u n : H) - T (u n)) = (u n : H) :=
-          resolvent_smul_sub_apply hT.I_mem_resolventSet (u n)
+          resolvent_smul_sub_apply hT.I_mem_continuousResolventSet (u n)
         have h2 : T (u n) - μ • (u n : H) =
             (Complex.I - μ) • (u n : H) - (Complex.I • (u n : H) - T (u n)) := by
           rw [sub_smul]; abel
@@ -864,7 +866,7 @@ theorem _root_.IsSelfAdjoint.weylSpectrum_subset_nonDiscreteSpectrum {T : H →�
         rw [← hn, Metric.mem_ball, dist_zero_right]
         exact (hC n).trans_lt (lt_add_one C)⟩) (x := seq) (fun n ↦ Set.mem_range_self n)
   have hF_lim : Tendsto (fun n ↦ F (u (φ n) : H)) atTop (nhds (y₀ : H)) :=
-    (continuous_subtype_val.tendsto y₀).comp hφ_lim
+    (continuous_subtypeVal.tendsto y₀).comp hφ_lim
   have hR_sub_lim : Tendsto (fun n ↦ (R - w • (1 : H →L[ℂ] H)) (u (φ n) : H)) atTop (nhds 0) :=
     tendsto_zero_iff_norm_tendsto_zero.mpr (hR_lim.comp hφ_mono.tendsto_atTop)
   have hU_lim : Tendsto (fun n ↦ U (u (φ n) : H)) atTop (nhds (-(y₀ : H))) := by
@@ -953,7 +955,7 @@ theorem zero_notMem_discreteSpectrum_invSuccDiagPMap :
 theorem one_mem_discreteSpectrum_invSuccDiagPMap :
     (1 : ℂ) ∈ invSuccDiagPMap.discreteSpectrum := by
   have h1_spec : (1 : ℂ) ∈ invSuccDiagPMap.spectrum :=
-    pointSpectrum_subset_spectrum _ one_mem_pointSpectrum_invSuccDiagPMap
+    pointSpectrum_subset_spectrum one_mem_pointSpectrum_invSuccDiagPMap
   refine ⟨h1_spec, ⟨1 / 2, by norm_num, Set.eq_singleton_iff_unique_mem.mpr
     ⟨⟨Metric.mem_ball_self (by norm_num), h1_spec⟩, ?_⟩⟩,
     one_mem_pointSpectrum_invSuccDiagPMap, ?_⟩
@@ -961,7 +963,7 @@ theorem one_mem_discreteSpectrum_invSuccDiagPMap :
     by_contra hne
     by_cases him : z.im ≠ 0
     · exact (invSuccDiagPMap.mem_spectrum_iff z).mp hz_spec
-        (isSelfAdjoint_invSuccDiagPMap.mem_resolventSet_of_im_ne_zero him)
+        (isSelfAdjoint_invSuccDiagPMap.mem_continuousResolventSet_of_im_ne_zero him)
     · rw [not_not] at him
       have hz_re_gt : (1 / 2 : ℝ) < z.re := by
         have hlt : |z.re - 1| < 1 / 2 := by
@@ -972,7 +974,7 @@ theorem one_mem_discreteSpectrum_invSuccDiagPMap :
       let c : ℝ := min ‖z - 1‖ (z.re - 1 / 2)
       have hc : 0 < c := lt_min (norm_pos_iff.mpr (sub_ne_zero.mpr hne)) (by linarith)
       refine (invSuccDiagPMap.mem_spectrum_iff z).mp hz_spec
-        (isSelfAdjoint_invSuccDiagPMap.mem_resolventSet_of_norm_le hc fun x ↦ ?_)
+        (isSelfAdjoint_invSuccDiagPMap.mem_continuousResolventSet_of_norm_le hc fun x ↦ ?_)
       rw [invSuccDiagPMap_apply]
       set v : lp (fun _ : ℕ ↦ ℂ) 2 := (x : lp (fun _ : ℕ ↦ ℂ) 2)
       have hle_lp : ‖(c : ℂ) • v‖ ≤ ‖z • v - invSuccDiagCLM v‖ := by
@@ -995,13 +997,13 @@ theorem one_mem_discreteSpectrum_invSuccDiagPMap :
             rw [hcast, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by linarith)]
             exact (min_le_right _ _).trans (by linarith)
         have hmul : ‖((c : ℂ) • v) i‖ = c * ‖v i‖ := by
-          rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, norm_mul, Complex.norm_real,
+          rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, Complex.norm_real,
             Real.norm_eq_abs, abs_of_pos hc]
         rw [hmul, hval, norm_mul]
         exact mul_le_mul_of_nonneg_right hge (norm_nonneg _)
       simpa only [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hc] using hle_lp
   · let φ : LinearMap.ker (invSuccDiagPMap.smulSub 1) →ₗ[ℂ] ℂ :=
-      { toFun := fun x ↦ (x.1 : lp (fun _ : ℕ ↦ ℂ) 2) 0
+      { toFun := fun x ↦ (x.val : lp (fun _ : ℕ ↦ ℂ) 2) 0
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hφ_inj : Function.Injective φ := by
@@ -1011,7 +1013,7 @@ theorem one_mem_discreteSpectrum_invSuccDiagPMap :
         refine Subtype.ext (Subtype.ext (lp.ext (funext fun i ↦ ?_)))
         rcases i with _ | k
         · exact hv0
-        · have hv_ker := LinearMap.mem_ker.mp v.2
+        · have hv_ker := LinearMap.mem_ker.mp v.property
           rw [smulSub_apply, one_smul, invSuccDiagPMap_apply, sub_eq_zero] at hv_ker
           have hk := congrArg (fun f : lp (fun _ : ℕ ↦ ℂ) 2 ↦ f (k + 1)) hv_ker
           rw [invSuccDiagCLM_apply_apply] at hk

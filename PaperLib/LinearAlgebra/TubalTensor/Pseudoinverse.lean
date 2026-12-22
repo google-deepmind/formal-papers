@@ -46,6 +46,11 @@ with `Fin 2` separation witnesses.
   `TubalArray.norm_starMPinv_starM_le_sqrt_mul_of_starMOpNorm_starMPinv_le`: `⋆_M`-operator norm,
   leading singular-tube characterization, reciprocal singular-value formula, and pseudoinverse
   Frobenius stability bounds.
+
+## References
+
+* Elizabeth Newman, Katherine Keegan, *Optimal Matrix-Mimetic Tensor Algebras via Variable
+  Projection*, arXiv:2406.06942 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

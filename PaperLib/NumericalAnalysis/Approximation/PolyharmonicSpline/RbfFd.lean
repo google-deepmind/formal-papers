@@ -47,6 +47,11 @@ This module builds the RBF-FD discretization and error-analysis theory over
   `RadialBasis.meanL1Error_mulVec_le`, `RadialBasis.sixPointStencilFinTwo`,
   `RadialBasis.isPolyUnisolventOn_sixPoint_fin_two_deg_two`,
   `RadialBasis.isUnit_phsSaddleMatrix_sixPoint_fin_two_deg_two`.
+
+## References
+
+* Andrej Kolar-Požun, Mitja Jančič, Gregor Kosec, *A superconvergence result in the RBF-FD
+  method*, arXiv:2404.03393 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,7 +71,7 @@ noncomputable def phsLaplacianWeights (d ℓ deg : ℕ) {ι : Type*} [Fintype ι
     (x : ι → EuclideanSpace ℝ (Fin d)) (z₀ : EuclideanSpace ℝ (Fin d)) : ι → ℝ :=
   rbfFunctionalWeights d ℓ deg x
     (fun j ↦ Δ (fun z ↦ polyharmonicKernel ℓ z (x j)) z₀)
-    (fun α ↦ Δ (euclideanMonomial d α.1) z₀)
+    (fun α ↦ Δ (euclideanMonomial d α.val) z₀)
 
 /-- Definitional formula for `RadialBasis.phsLaplacianWeights`. -/
 theorem phsLaplacianWeights_def (d ℓ deg : ℕ) {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -74,7 +79,7 @@ theorem phsLaplacianWeights_def (d ℓ deg : ℕ) {ι : Type*} [Fintype ι] [Dec
     phsLaplacianWeights d ℓ deg x z₀ =
       rbfFunctionalWeights d ℓ deg x
         (fun j ↦ Δ (fun z ↦ polyharmonicKernel ℓ z (x j)) z₀)
-        (fun α ↦ Δ (euclideanMonomial d α.1) z₀) := rfl
+        (fun α ↦ Δ (euclideanMonomial d α.val) z₀) := rfl
 
 private lemma laplacian_finset_sum_mul {d : ℕ} {κ : Type*} (s : Finset κ)
     (c : κ → ℝ) (g : κ → EuclideanSpace ℝ (Fin d) → ℝ) (z₀ : EuclideanSpace ℝ (Fin d))
@@ -84,7 +89,7 @@ private lemma laplacian_finset_sum_mul {d : ℕ} {κ : Type*} (s : Finset κ)
   induction s using Finset.induction_on with
   | empty =>
     simp only [Finset.sum_empty]
-    simp [TauCeti.laplacian_eq_traceL]
+    simp
   | @insert a s ha ih =>
     have hga : ContDiffAt ℝ 2 (g a) z₀ := hg a (Finset.mem_insert_self a s)
     have hgs : ∀ k ∈ s, ContDiffAt ℝ 2 (g k) z₀ := fun k hk ↦
@@ -106,7 +111,7 @@ theorem phsLaplacianWeights_eq_laplacian_phsCardinalBasis {d deg : ℕ} {ι : Ty
     phsLaplacianWeights d 3 deg x z₀ i = Δ (phsCardinalBasis d 3 deg x i) z₀ := by
   let M := phsSaddleMatrix d 3 deg x
   let mΦ : ι → ℝ := fun j ↦ Δ (fun z ↦ polyharmonicKernel 3 z (x j)) z₀
-  let mP : MvPolynomial.PrincipalLattice d deg → ℝ := fun α ↦ Δ (euclideanMonomial d α.1) z₀
+  let mP : MvPolynomial.PrincipalLattice d deg → ℝ := fun α ↦ Δ (euclideanMonomial d α.val) z₀
   let u : ι ⊕ MvPolynomial.PrincipalLattice d deg → ℝ := M⁻¹ *ᵥ Sum.elim mΦ mP
   let v : ι ⊕ MvPolynomial.PrincipalLattice d deg → ℝ := phsCardinalCoeffs d 3 deg x i
   have hMu : M *ᵥ u = Sum.elim mΦ mP := by
@@ -129,14 +134,14 @@ theorem phsLaplacianWeights_eq_laplacian_phsCardinalBasis {d deg : ℕ} {ι : Ty
   have hsplit : phsCardinalBasis d 3 deg x i =
       fun z ↦ ∑ k ∈ (Finset.univ : Finset (ι ⊕ MvPolynomial.PrincipalLattice d deg)),
         v k * Sum.elim (fun j w ↦ polyharmonicKernel 3 w (x j))
-          (fun α w ↦ euclideanMonomial d α.1 w) k z := by
+          (fun α w ↦ euclideanMonomial d α.val w) k z := by
     ext z; simp [phsCardinalBasis_def, v, Fintype.sum_sum_type]
   rw [hsplit, laplacian_finset_sum_mul]
   · simp [Fintype.sum_sum_type, mΦ, mP]
   · intro k _
     cases k with
     | inl j => exact (contDiff_polyharmonicKernel_three (x j)).contDiffAt
-    | inr α => exact (contDiff_euclideanMonomial d α.1 2).contDiffAt
+    | inr α => exact (contDiff_euclideanMonomial d α.val 2).contDiffAt
 
 /-- **Exact Laplacian of the cubic PHS interpolant**: when `phsSaddleMatrix d 3 deg x` is
 invertible, $\sum_i w_i f(x_i) = \Delta(\hat{f})(z_0)$. -/
@@ -198,10 +203,10 @@ theorem isUnit_phsSaddleMatrix_smul_of_odd {d ℓ deg : ℕ} (hℓ : Odd ℓ) {�
       IsUnit (phsSaddleMatrix d ℓ deg x) := by
   let D : Matrix (ι ⊕ MvPolynomial.PrincipalLattice d deg)
       (ι ⊕ MvPolynomial.PrincipalLattice d deg) ℝ :=
-    Matrix.diagonal (Sum.elim (fun _ ↦ h ^ ℓ) (fun α ↦ h ^ (∑ j : Fin d, α.1 j)))
+    Matrix.diagonal (Sum.elim (fun _ ↦ h ^ ℓ) (fun α ↦ h ^ (∑ j : Fin d, α.val j)))
   let D' : Matrix (ι ⊕ MvPolynomial.PrincipalLattice d deg)
       (ι ⊕ MvPolynomial.PrincipalLattice d deg) ℝ :=
-    Matrix.diagonal (Sum.elim (fun _ ↦ (1 : ℝ)) (fun α ↦ h ^ (∑ j : Fin d, α.1 j) * (h ^ ℓ)⁻¹))
+    Matrix.diagonal (Sum.elim (fun _ ↦ (1 : ℝ)) (fun α ↦ h ^ (∑ j : Fin d, α.val j) * (h ^ ℓ)⁻¹))
   have hfact : phsSaddleMatrix d ℓ deg (fun i ↦ h • x i) =
       D * phsSaddleMatrix d ℓ deg x * D' := by
     ext a b
@@ -248,7 +253,7 @@ theorem phsCardinalBasis_smul_of_odd {d ℓ deg : ℕ} (hℓ : Odd ℓ) {ι : Ty
     fun α ↦ phsCardinalCoeffs d ℓ deg x i (Sum.inr α)
   let c' : ι → ℝ := fun j ↦ (h ^ ℓ)⁻¹ * c j
   let a' : MvPolynomial.PrincipalLattice d deg → ℝ :=
-    fun α ↦ (h ^ (∑ j : Fin d, α.1 j))⁻¹ * a α
+    fun α ↦ (h ^ (∑ j : Fin d, α.val j))⁻¹ * a α
   have hsol := phsSaddleMatrix_mulVec_phsCardinalCoeffs hunit i
   have helim : phsCardinalCoeffs d ℓ deg x i = Sum.elim c a := by ext k; cases k <;> rfl
   rw [helim, phsSaddleMatrix_mulVec_iff] at hsol
@@ -262,14 +267,14 @@ theorem phsCardinalBasis_smul_of_odd {d ℓ deg : ℕ} (hℓ : Odd ℓ) {ι : Ty
         have hpow : h ^ ℓ ≠ 0 := pow_ne_zero ℓ hh.ne'
         dsimp [c']; field_simp [hpow]
       have h2 : ∀ α : MvPolynomial.PrincipalLattice d deg,
-          a' α * euclideanMonomial d α.1 (h • x j) = a α * euclideanMonomial d α.1 (x j) :=
+          a' α * euclideanMonomial d α.val (h • x j) = a α * euclideanMonomial d α.val (x j) :=
         fun α ↦ by
           rw [euclideanMonomial_smul]
-          have hpow : h ^ (∑ k : Fin d, α.1 k) ≠ 0 := pow_ne_zero _ hh.ne'
+          have hpow : h ^ (∑ k : Fin d, α.val k) ≠ 0 := pow_ne_zero _ hh.ne'
           dsimp [a']; field_simp [hpow]
       simp_rw [h1, h2]; exact hsol.1 j
-    · have h3 : ∑ j, c' j * euclideanMonomial d α.1 (h • x j) =
-          (h ^ ℓ)⁻¹ * h ^ (∑ k : Fin d, α.1 k) * ∑ j, c j * euclideanMonomial d α.1 (x j) := by
+    · have h3 : ∑ j, c' j * euclideanMonomial d α.val (h • x j) =
+          (h ^ ℓ)⁻¹ * h ^ (∑ k : Fin d, α.val k) * ∑ j, c j * euclideanMonomial d α.val (x j) := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [euclideanMonomial_smul]; dsimp [c']; ring
@@ -288,7 +293,7 @@ theorem phsCardinalBasis_smul_of_odd {d ℓ deg : ℕ} (hℓ : Odd ℓ) {ι : Ty
     dsimp [c', c]; field_simp [hpow]
   · refine Finset.sum_congr rfl fun α _ ↦ ?_
     rw [euclideanMonomial_smul]
-    have hpow : h ^ (∑ k : Fin d, α.1 k) ≠ 0 := pow_ne_zero _ hh.ne'
+    have hpow : h ^ (∑ k : Fin d, α.val k) ≠ 0 := pow_ne_zero _ hh.ne'
     dsimp [a', a]; field_simp [hpow]
 
 /-- **Exact scale-invariance of the odd-order PHS interpolant**: for odd $\ell$ and $h > 0$,
@@ -346,20 +351,21 @@ private lemma isUnit_phsSaddleMatrix_comp_isometry_add_aux {d ℓ deg : ℕ} {ι
   rw [hvelim, show (0 : ι ⊕ MvPolynomial.PrincipalLattice d deg → ℝ) =
       Sum.elim (0 : ι → ℝ) (0 : MvPolynomial.PrincipalLattice d deg → ℝ) from
     by ext k; cases k <;> rfl, phsSaddleMatrix_mulVec_iff] at hv0
-  let qv : EuclideanSpace ℝ (Fin d) → ℝ := fun y ↦ ∑ α, av α * euclideanMonomial d α.1 y
+  let qv : EuclideanSpace ℝ (Fin d) → ℝ := fun y ↦ ∑ α, av α * euclideanMonomial d α.val y
   have hqv_mem : qv ∈ euclideanPolySubspace d deg := by
-    have hfun : qv = ∑ α : MvPolynomial.PrincipalLattice d deg, av α • euclideanMonomial d α.1 := by
+    have hfun : qv =
+        ∑ α : MvPolynomial.PrincipalLattice d deg, av α • euclideanMonomial d α.val := by
       ext y; simp [qv, Finset.sum_apply]
     rw [hfun]
     exact (euclideanPolySubspace d deg).sum_mem fun α _ ↦
       (euclideanPolySubspace d deg).smul_mem (av α)
-        (euclideanMonomial_mem_euclideanPolySubspace α.2)
+        (euclideanMonomial_mem_euclideanPolySubspace α.property)
   let qv0 : EuclideanSpace ℝ (Fin d) → ℝ := fun u ↦ qv (Q u + b)
   have hqv0_mem : qv0 ∈ euclideanPolySubspace d deg :=
     comp_linearMap_add_mem_euclideanPolySubspace hqv_mem Q.toLinearEquiv.toLinearMap b
   let av0 : MvPolynomial.PrincipalLattice d deg → ℝ :=
     (euclideanPolyBasis d deg).repr ⟨qv0, hqv0_mem⟩
-  have hqv0_eval : ∀ u, ∑ α, av0 α * euclideanMonomial d α.1 u = qv (Q u + b) := fun u ↦ by
+  have hqv0_eval : ∀ u, ∑ α, av0 α * euclideanMonomial d α.val u = qv (Q u + b) := fun u ↦ by
     have hrepr := congrArg (Submodule.subtype (euclideanPolySubspace d deg))
       ((euclideanPolyBasis d deg).sum_repr ⟨qv0, hqv0_mem⟩)
     simpa only [Submodule.subtype_apply, map_sum, map_smul, coe_euclideanPolyBasis,
@@ -370,16 +376,16 @@ private lemma isUnit_phsSaddleMatrix_comp_isometry_add_aux {d ℓ deg : ℕ} {ι
       by ext k; cases k <;> rfl, phsSaddleMatrix_mulVec_iff]
     refine ⟨fun j ↦ ?_, fun α ↦ ?_⟩
     · simpa only [x', hker_iso, hqv0_eval (x j), qv] using hv0.1 j
-    · have hmem : (fun y ↦ euclideanMonomial d α.1 (Q.symm y + (-Q.symm b))) ∈
+    · have hmem : (fun y ↦ euclideanMonomial d α.val (Q.symm y + (-Q.symm b))) ∈
           euclideanPolySubspace d deg :=
         comp_linearMap_add_mem_euclideanPolySubspace
-          (euclideanMonomial_mem_euclideanPolySubspace α.2)
+          (euclideanMonomial_mem_euclideanPolySubspace α.property)
           Q.symm.toLinearEquiv.toLinearMap (-Q.symm b)
       let r : EuclideanSpace ℝ (Fin d) → ℝ :=
-        fun y ↦ euclideanMonomial d α.1 (Q.symm y + (-Q.symm b))
-      have hr_exp : ∀ j, euclideanMonomial d α.1 (x j) =
+        fun y ↦ euclideanMonomial d α.val (Q.symm y + (-Q.symm b))
+      have hr_exp : ∀ j, euclideanMonomial d α.val (x j) =
           ∑ β : MvPolynomial.PrincipalLattice d deg,
-            (euclideanPolyBasis d deg).repr ⟨r, hmem⟩ β * euclideanMonomial d β.1 (x' j) :=
+            (euclideanPolyBasis d deg).repr ⟨r, hmem⟩ β * euclideanMonomial d β.val (x' j) :=
         fun j ↦ by
           have hrepr := congrArg (Submodule.subtype (euclideanPolySubspace d deg))
             ((euclideanPolyBasis d deg).sum_repr ⟨r, hmem⟩)
@@ -389,12 +395,12 @@ private lemma isUnit_phsSaddleMatrix_comp_isometry_add_aux {d ℓ deg : ℕ} {ι
             LinearIsometryEquiv.symm_apply_apply, add_neg_cancel_right] at hev
           exact hev.symm
       calc
-        ∑ j, cv j * euclideanMonomial d α.1 (x j)
+        ∑ j, cv j * euclideanMonomial d α.val (x j)
             = ∑ j, ∑ β, cv j * ((euclideanPolyBasis d deg).repr ⟨r, hmem⟩ β *
-                euclideanMonomial d β.1 (x' j)) :=
+                euclideanMonomial d β.val (x' j)) :=
               Finset.sum_congr rfl fun j _ ↦ by rw [hr_exp j, Finset.mul_sum]
         _ = ∑ β, (euclideanPolyBasis d deg).repr ⟨r, hmem⟩ β *
-              ∑ j, cv j * euclideanMonomial d β.1 (x' j) := by
+              ∑ j, cv j * euclideanMonomial d β.val (x' j) := by
               rw [Finset.sum_comm]
               refine Finset.sum_congr rfl fun β _ ↦ ?_
               rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ by ring
@@ -411,7 +417,7 @@ private lemma isUnit_phsSaddleMatrix_comp_isometry_add_aux {d ℓ deg : ℕ} {ι
     exact h.symm
   have hav_zero : av = 0 := by
     have hlin : ∑ α : MvPolynomial.PrincipalLattice d deg,
-        av α • euclideanMonomial d α.1 = 0 := by
+        av α • euclideanMonomial d α.val = 0 := by
       ext y; simpa [qv, Finset.sum_apply] using congrFun hqv_zero y
     exact funext (Fintype.linearIndependent_iff.mp
       (linearIndependent_euclideanMonomial d deg) av hlin)
@@ -433,20 +439,21 @@ theorem phsCardinalBasis_comp_isometry_add {d ℓ deg : ℕ} {ι : Type*} [Finty
   let c : ι → ℝ := fun j ↦ phsCardinalCoeffs d ℓ deg x i (Sum.inl j)
   let a : MvPolynomial.PrincipalLattice d deg → ℝ :=
     fun α ↦ phsCardinalCoeffs d ℓ deg x i (Sum.inr α)
-  let p : EuclideanSpace ℝ (Fin d) → ℝ := fun u ↦ ∑ α, a α * euclideanMonomial d α.1 u
+  let p : EuclideanSpace ℝ (Fin d) → ℝ := fun u ↦ ∑ α, a α * euclideanMonomial d α.val u
   have hp_mem : p ∈ euclideanPolySubspace d deg := by
-    have hfun : p = ∑ α : MvPolynomial.PrincipalLattice d deg, a α • euclideanMonomial d α.1 := by
+    have hfun : p = ∑ α : MvPolynomial.PrincipalLattice d deg, a α • euclideanMonomial d α.val := by
       ext u; simp [p, Finset.sum_apply]
     rw [hfun]
     exact (euclideanPolySubspace d deg).sum_mem fun α _ ↦
-      (euclideanPolySubspace d deg).smul_mem (a α) (euclideanMonomial_mem_euclideanPolySubspace α.2)
+      (euclideanPolySubspace d deg).smul_mem (a α)
+        (euclideanMonomial_mem_euclideanPolySubspace α.property)
   let p' : EuclideanSpace ℝ (Fin d) → ℝ := fun y ↦ p (Q.symm y + (-Q.symm b))
   have hp'_mem : p' ∈ euclideanPolySubspace d deg :=
     comp_linearMap_add_mem_euclideanPolySubspace hp_mem Q.symm.toLinearEquiv.toLinearMap (-Q.symm b)
   let a' : MvPolynomial.PrincipalLattice d deg → ℝ :=
     (euclideanPolyBasis d deg).repr ⟨p', hp'_mem⟩
   have hp'_eval : ∀ u : EuclideanSpace ℝ (Fin d),
-      ∑ α, a' α * euclideanMonomial d α.1 (Q u + b) = p u := fun u ↦ by
+      ∑ α, a' α * euclideanMonomial d α.val (Q u + b) = p u := fun u ↦ by
     have hrepr := congrArg (Submodule.subtype (euclideanPolySubspace d deg))
       ((euclideanPolyBasis d deg).sum_repr ⟨p', hp'_mem⟩)
     have hev := congrFun hrepr (Q u + b)
@@ -461,25 +468,26 @@ theorem phsCardinalBasis_comp_isometry_add {d ℓ deg : ℕ} {ι : Type*} [Finty
     rw [phsSaddleMatrix_mulVec_iff]
     refine ⟨fun j ↦ ?_, fun α ↦ ?_⟩
     · simp only [x', hker_iso, hp'_eval (x j)]; exact hsol.1 j
-    · have hmem : (fun u ↦ euclideanMonomial d α.1 (Q u + b)) ∈ euclideanPolySubspace d deg :=
+    · have hmem : (fun u ↦ euclideanMonomial d α.val (Q u + b)) ∈ euclideanPolySubspace d deg :=
         comp_linearMap_add_mem_euclideanPolySubspace
-          (euclideanMonomial_mem_euclideanPolySubspace α.2) Q.toLinearEquiv.toLinearMap b
-      let q : EuclideanSpace ℝ (Fin d) → ℝ := fun u ↦ euclideanMonomial d α.1 (Q u + b)
+          (euclideanMonomial_mem_euclideanPolySubspace α.property) Q.toLinearEquiv.toLinearMap b
+      let q : EuclideanSpace ℝ (Fin d) → ℝ := fun u ↦ euclideanMonomial d α.val (Q u + b)
       have hq_exp : ∀ j, q (x j) = ∑ β : MvPolynomial.PrincipalLattice d deg,
-          (euclideanPolyBasis d deg).repr ⟨q, hmem⟩ β * euclideanMonomial d β.1 (x j) := fun j ↦ by
-        have hrepr := congrArg (Submodule.subtype (euclideanPolySubspace d deg))
-          ((euclideanPolyBasis d deg).sum_repr ⟨q, hmem⟩)
-        simpa only [Submodule.subtype_apply, map_sum, map_smul, coe_euclideanPolyBasis,
-          Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using (congrFun hrepr (x j)).symm
+          (euclideanPolyBasis d deg).repr ⟨q, hmem⟩ β * euclideanMonomial d β.val (x j) :=
+        fun j ↦ by
+          have hrepr := congrArg (Submodule.subtype (euclideanPolySubspace d deg))
+            ((euclideanPolyBasis d deg).sum_repr ⟨q, hmem⟩)
+          simpa only [Submodule.subtype_apply, map_sum, map_smul, coe_euclideanPolyBasis,
+            Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using (congrFun hrepr (x j)).symm
       calc
-        ∑ j, c j * euclideanMonomial d α.1 (x' j)
+        ∑ j, c j * euclideanMonomial d α.val (x' j)
             = ∑ j, ∑ β, c j * ((euclideanPolyBasis d deg).repr ⟨q, hmem⟩ β *
-                euclideanMonomial d β.1 (x j)) :=
+                euclideanMonomial d β.val (x j)) :=
               Finset.sum_congr rfl fun j _ ↦ by
-                rw [show euclideanMonomial d α.1 (x' j) = q (x j) from rfl, hq_exp j,
+                rw [show euclideanMonomial d α.val (x' j) = q (x j) from rfl, hq_exp j,
                   Finset.mul_sum]
         _ = ∑ β, (euclideanPolyBasis d deg).repr ⟨q, hmem⟩ β *
-              ∑ j, c j * euclideanMonomial d β.1 (x j) := by
+              ∑ j, c j * euclideanMonomial d β.val (x j) := by
               rw [Finset.sum_comm]
               refine Finset.sum_congr rfl fun β _ ↦ ?_
               rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ by ring
@@ -528,7 +536,7 @@ theorem phsLaplacianWeights_comp_equiv {d ℓ deg : ℕ} {ι : Type*} [Fintype �
     (e : ι ≃ ι) (z₀ : EuclideanSpace ℝ (Fin d)) (i : ι) :
     phsLaplacianWeights d ℓ deg (x ∘ e) z₀ i = phsLaplacianWeights d ℓ deg x z₀ (e i) := by
   let mΦ : ι → ℝ := fun j ↦ Δ (fun z ↦ polyharmonicKernel ℓ z (x j)) z₀
-  let mP : MvPolynomial.PrincipalLattice d deg → ℝ := fun α ↦ Δ (euclideanMonomial d α.1) z₀
+  let mP : MvPolynomial.PrincipalLattice d deg → ℝ := fun α ↦ Δ (euclideanMonomial d α.val) z₀
   let w := rbfFunctionalWeights d ℓ deg x mΦ mP
   let γ := rbfFunctionalPolyMultipliers d ℓ deg x mΦ mP
   have hsol := phsSaddleMatrix_mulVec_rbfFunctionalWeights hunit mΦ mP
@@ -539,10 +547,10 @@ theorem phsLaplacianWeights_comp_equiv {d ℓ deg : ℕ} {ι : Type*} [Fintype �
     refine ⟨fun j ↦ ?_, fun α ↦ ?_⟩
     · have h1 := e.sum_comp fun k ↦ w k * polyharmonicKernel ℓ (x (e j)) (x k)
       change (∑ k, w (e k) * polyharmonicKernel ℓ (x (e j)) (x (e k))) +
-        ∑ α, γ α * euclideanMonomial d α.1 (x (e j)) = mΦ (e j)
+        ∑ α, γ α * euclideanMonomial d α.val (x (e j)) = mΦ (e j)
       rw [h1]; exact hsol.1 (e j)
-    · have h2 := e.sum_comp fun k ↦ w k * euclideanMonomial d α.1 (x k)
-      change ∑ k, w (e k) * euclideanMonomial d α.1 (x (e k)) = mP α
+    · have h2 := e.sum_comp fun k ↦ w k * euclideanMonomial d α.val (x k)
+      change ∑ k, w (e k) * euclideanMonomial d α.val (x (e k)) = mP α
       rw [h2]; exact hsol.2 α
   have hunit' : IsUnit (phsSaddleMatrix d ℓ deg (x ∘ e)) := by
     rw [← Matrix.mulVec_injective_iff_isUnit]
@@ -745,7 +753,7 @@ theorem hasSum_polyharmonicInterpolant_sub_bayona {d ℓ deg : ℕ} {ι : Type*}
         let ψhat := rbfPureCardinal ℓ x z
         let W := bayonaWeightMatrix d ℓ deg x
         let P := polyEvalMatrix d deg x
-        let pvec : MvPolynomial.PrincipalLattice d deg → ℝ := fun α ↦ euclideanMonomial d α.1 z
+        let pvec : MvPolynomial.PrincipalLattice d deg → ℝ := fun α ↦ euclideanMonomial d α.val z
         c (k + (s + 1)) *
           (qv ⬝ᵥ ψhat - q (k + (s + 1)) z -
             qv ⬝ᵥ (W *ᵥ (Pᵀ *ᵥ ψhat - pvec))))
@@ -946,11 +954,12 @@ theorem isPolyUnisolventOn_sixPoint_fin_two_deg_two :
   intro p hp hvan
   let a : MvPolynomial.PrincipalLattice 2 2 → ℝ := (euclideanPolyBasis 2 2).repr ⟨p, hp⟩
   have hp_eq : ∀ z : EuclideanSpace ℝ (Fin 2),
-      p z = ∑ α : MvPolynomial.PrincipalLattice 2 2, a α * euclideanMonomial 2 α.1 z := fun z ↦ by
-    have hrepr := congrArg (Submodule.subtype (euclideanPolySubspace 2 2))
-      ((euclideanPolyBasis 2 2).sum_repr ⟨p, hp⟩)
-    simpa only [Submodule.subtype_apply, map_sum, map_smul, coe_euclideanPolyBasis,
-      Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using (congrFun hrepr z).symm
+      p z = ∑ α : MvPolynomial.PrincipalLattice 2 2, a α * euclideanMonomial 2 α.val z :=
+    fun z ↦ by
+      have hrepr := congrArg (Submodule.subtype (euclideanPolySubspace 2 2))
+        ((euclideanPolyBasis 2 2).sum_repr ⟨p, hp⟩)
+      simpa only [Submodule.subtype_apply, map_sum, map_smul, coe_euclideanPolyBasis,
+        Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using (congrFun hrepr z).symm
   let α00 : MvPolynomial.PrincipalLattice 2 2 := ⟨![0, 0], by decide⟩
   let α10 : MvPolynomial.PrincipalLattice 2 2 := ⟨![1, 0], by decide⟩
   let α01 : MvPolynomial.PrincipalLattice 2 2 := ⟨![0, 1], by decide⟩
@@ -959,10 +968,10 @@ theorem isPolyUnisolventOn_sixPoint_fin_two_deg_two :
   let α02 : MvPolynomial.PrincipalLattice 2 2 := ⟨![0, 2], by decide⟩
   have hmem_six : ∀ α : MvPolynomial.PrincipalLattice 2 2,
       α = α00 ∨ α = α10 ∨ α = α01 ∨ α = α20 ∨ α = α11 ∨ α = α02 := fun α ↦ by
-    have hsum : α.1 0 + α.1 1 ≤ 2 := by simpa [Fin.sum_univ_two] using α.2
-    have h0 : α.1 0 ≤ 2 := by omega
-    have h1 : α.1 1 ≤ 2 := by omega
-    interval_cases hα0 : α.1 0 <;> interval_cases hα1 : α.1 1 <;> try omega
+    have hsum : α.val 0 + α.val 1 ≤ 2 := by simpa [Fin.sum_univ_two] using α.property
+    have h0 : α.val 0 ≤ 2 := by omega
+    have h1 : α.val 1 ≤ 2 := by omega
+    interval_cases hα0 : α.val 0 <;> interval_cases hα1 : α.val 1 <;> try omega
     · left; ext j; fin_cases j <;> simp [α00, hα0, hα1]
     · right; right; left; ext j; fin_cases j <;> simp [α01, hα0, hα1]
     · right; right; right; right; right; ext j; fin_cases j <;> simp [α02, hα0, hα1]

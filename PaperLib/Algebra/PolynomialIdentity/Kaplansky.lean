@@ -60,6 +60,11 @@ density (`TauCeti.RingTheory.Semisimple.DoubleCentralizer`), and maximal-subfiel
   `IsSimpleRing.nonempty_algEquiv_matrix_algebraicClosure_of_algEquiv_matrix`.
 - `Matrix.satisfiesPoly_fin_two_rat_kaplansky_witness`,
   `Module.End.not_isPI_finsupp_rat`.
+
+## References
+
+* Cao Minh Nam, *Orthogonality of Defect Ideals for Jordan Homomorphisms*, arXiv:2610.17518
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,7 +92,7 @@ private theorem exists_linearIndependent_fin_of_le_rank {E M : Type*} [DivisionR
     ∃ v : Fin r → M, LinearIndependent E v := by
   obtain ⟨s, hcard, hli⟩ := (le_rank_iff_exists_linearIndependent_finset (K := E) (V := M)).mp hge
   let e : Fin r ≃ ↥(s : Set M) := (Fintype.equivFinOfCardEq (by simp [hcard])).symm
-  exact ⟨fun i ↦ (e i).1, hli.comp e e.injective⟩
+  exact ⟨fun i ↦ (e i).val, hli.comp e e.injective⟩
 
 /-- **Kaplansky's Theorem for Faithful Simple Modules (general multilinear form)**: if an
 `R`-algebra `A` admits a faithful simple left `A`-module `M` and satisfies
@@ -148,7 +153,7 @@ theorem finrank_end_op_and_algEquiv_matrix_of_multilinear {R A M : Type*} [CommS
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         have hcomm : F.subtype (N s i k) * F.subtype ((ls.map N).prod k j) =
             F.subtype ((ls.map N).prod k j) * F.subtype (N s i k) :=
-          (Subfield.mem_center_iff.mp (N s i k).2 (F.subtype ((ls.map N).prod k j))).symm
+          (Subfield.mem_center_iff.mp (N s i k).property (F.subtype ((ls.map N).prod k j))).symm
         rw [smul_smul, ← hcomm, map_mul]
     let j₀ : Fin r := ⟨m₀ / 2, by omega⟩
     let i₀ : Fin r := ⟨0, by omega⟩
@@ -319,7 +324,7 @@ theorem _root_.DivisionRing.finiteDimensional_center_of_satisfiesPoly
   have hm_le_d : f.totalDegree ≤ d := hd
   obtain ⟨L, hZL, hLcomm, hLcent⟩ := exists_maximal_commutative_subfield D
   let _ : Field L :=
-    { __ := L.toDivisionRing, mul_comm := fun a b ↦ Subtype.ext (hLcomm a a.2 b b.2) }
+    { __ := L.toDivisionRing, mul_comm := fun a b ↦ Subtype.ext (hLcomm a a.property b b.property) }
   let ιK : K →+* L := (algebraMap K D).codRestrict L fun k ↦
     hZL (Subfield.mem_center_iff.mpr fun g ↦ (Algebra.commutes k g).symm)
   let _ : Algebra K L := ιK.toAlgebra

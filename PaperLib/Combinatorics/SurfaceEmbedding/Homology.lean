@@ -144,15 +144,15 @@ theorem isFacialCycle_iff_injective_and_faceEdges {u : V} {p : G.Walk u u} (hp :
     let ip : Fin (Φ.sides f) := (finRotate (Φ.sides f)).symm i
     let jp : Fin (Φ.sides f) := (finRotate (Φ.sides f)).symm j
     have hrot_val : ∀ x : Fin (Φ.sides f),
-        (finRotate (Φ.sides f) x : ℕ) = (x.1 + 1) % Φ.sides f := fun x ↦ by
+        (finRotate (Φ.sides f) x : ℕ) = (x.val + 1) % Φ.sides f := fun x ↦ by
       have _ : NeZero (Φ.sides f) := ⟨by omega⟩
       have h1lt : 1 < Φ.sides f := by omega
       rw [finRotate_apply, Fin.val_add, Fin.val_one' (Φ.sides f), Nat.mod_eq_of_lt h1lt]
     have hrot_ne_self : ∀ x : Fin (Φ.sides f), finRotate (Φ.sides f) x ≠ x := fun x h ↦ by
       have hv := (hrot_val x).symm.trans (congrArg Fin.val h)
-      by_cases hlt : x.1 + 1 < Φ.sides f
+      by_cases hlt : x.val + 1 < Φ.sides f
       · rw [Nat.mod_eq_of_lt hlt] at hv; omega
-      · have heq' : x.1 + 1 = Φ.sides f := by omega
+      · have heq' : x.val + 1 = Φ.sides f := by omega
         rw [heq', Nat.mod_self] at hv; omega
     have hip_ne_i : ip ≠ i := fun h ↦
       hrot_ne_self i ((congrArg (finRotate (Φ.sides f)) h).symm.trans (Equiv.apply_symm_apply _ i))
@@ -168,11 +168,11 @@ theorem isFacialCycle_iff_injective_and_faceEdges {u : V} {p : G.Walk u u} (hp :
             rw [h1, h2, hEq]
           have hv := congrArg Fin.val hrot2
           rw [hrot_val, hrot_val, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc] at hv
-          by_cases hlt : ip.1 + 2 < Φ.sides f
+          by_cases hlt : ip.val + 2 < Φ.sides f
           · rw [Nat.mod_eq_of_lt hlt] at hv; omega
-          · have hsub : (ip.1 + (1 + 1)) % Φ.sides f = ip.1 + 2 - Φ.sides f := by
-              have hlt2 : ip.1 + 2 - Φ.sides f < Φ.sides f := by omega
-              have hadd : ip.1 + (1 + 1) = (ip.1 + 2 - Φ.sides f) + Φ.sides f := by omega
+          · have hsub : (ip.val + (1 + 1)) % Φ.sides f = ip.val + 2 - Φ.sides f := by
+              have hlt2 : ip.val + 2 - Φ.sides f < Φ.sides f := by omega
+              have hadd : ip.val + (1 + 1) = (ip.val + 2 - Φ.sides f) + Φ.sides f := by omega
               rw [hadd, Nat.add_mod_right, Nat.mod_eq_of_lt hlt2]
               omega
             rw [hsub] at hv; omega
@@ -353,11 +353,11 @@ theorem faceSumEdges_eq_odd_faceEdges_of_isStrong (hS : Φ.IsStrong) (Ψ : Set �
     rw [← Φ.natCard_corners_edge_eq_two he]
     let f_inj : {c : Φ.toSurfaceModel.Corner // c.1 ∈ Ψ ∧ (Φ.toSurfaceModel.outgoing c).edge = e} →
         {c : Φ.toSurfaceModel.Corner // (Φ.toSurfaceModel.outgoing c).edge = e} :=
-      fun x ↦ ⟨x.1, x.2.2⟩
+      fun x ↦ ⟨x.val, x.property.2⟩
     refine Nat.card_le_card_of_injective f_inj ?_
     intro x y h
     exact Subtype.ext (congrArg (fun z : {c : Φ.toSurfaceModel.Corner //
-      (Φ.toSurfaceModel.outgoing c).edge = e} ↦ z.1) h)
+      (Φ.toSurfaceModel.outgoing c).edge = e} ↦ z.val) h)
   constructor
   · intro h1; rw [h1]; exact odd_one
   · rintro ⟨k, hk⟩; omega
@@ -419,39 +419,39 @@ theorem isHomologicallyIndependent_of_induced_nonseparating
     have hlink : ∀ {x y : (S₀.vertexLink v).V}
         (q : (S₀.vertexLink v).Path x y)
         (cx cy : S₀.Corner),
-        (S₀.outgoing cx).edge = (x.1 : G.Dart).edge →
-        (S₀.outgoing cy).edge = (y.1 : G.Dart).edge →
+        (S₀.outgoing cx).edge = (x.val : G.Dart).edge →
+        (S₀.outgoing cy).edge = (y.val : G.Dart).edge →
         (cx.1 ∈ Ψ' ↔ cy.1 ∈ Ψ') := by
       intro x y q
       induction q with
       | nil =>
         intro cx cy hx hy
-        exact hsame_edge Ψ' hΨ' cx cy (hx.trans hy.symm) (hx ▸ hnot_inc x.1 x.2)
+        exact hsame_edge Ψ' hΨ' cx cy (hx.trans hy.symm) (hx ▸ hnot_inc x.val x.property)
       | @cons m n q d ih =>
         intro cx cy hx hy
         obtain ⟨⟨⟨k, hk⟩, b0⟩, hsrc, htgt⟩ := d
         cases b0
-        · have hsrc' : (S₀.incoming k : G.Dart).symm = m.1 :=
+        · have hsrc' : (S₀.incoming k : G.Dart).symm = m.val :=
             (S₀.vertexLink_src_false ⟨k, hk⟩).symm.trans (congrArg Subtype.val hsrc)
-          have htgt' : (S₀.outgoing k : G.Dart) = n.1 :=
+          have htgt' : (S₀.outgoing k : G.Dart) = n.val :=
             (S₀.vertexLink_src_true ⟨k, hk⟩).symm.trans (congrArg Subtype.val htgt)
-          have hm : (S₀.outgoing (S₀.prevCorner k)).edge = (m.1 : G.Dart).edge := by
+          have hm : (S₀.outgoing (S₀.prevCorner k)).edge = (m.val : G.Dart).edge := by
             let di : G.Dart := S₀.incoming k
             have hinc : (S₀.outgoing (S₀.prevCorner k) : G.Dart) = di :=
               (S₀.incoming_eq_outgoing_prevCorner k).symm
             rw [hinc, ← di.edge_symm]
             exact congrArg Dart.edge hsrc'
-          have hn : (S₀.outgoing k).edge = (n.1 : G.Dart).edge := congrArg Dart.edge htgt'
+          have hn : (S₀.outgoing k).edge = (n.val : G.Dart).edge := congrArg Dart.edge htgt'
           have h1 := ih cx (S₀.prevCorner k) hx hm
-          have h2 := hsame_edge Ψ' hΨ' k cy (hn.trans hy.symm) (hn ▸ hnot_inc n.1 n.2)
+          have h2 := hsame_edge Ψ' hΨ' k cy (hn.trans hy.symm) (hn ▸ hnot_inc n.val n.property)
           rw [S₀.prevCorner_fst] at h1
           exact h1.trans h2
-        · have hsrc' : (S₀.outgoing k : G.Dart) = m.1 :=
+        · have hsrc' : (S₀.outgoing k : G.Dart) = m.val :=
             (S₀.vertexLink_src_true ⟨k, hk⟩).symm.trans (congrArg Subtype.val hsrc)
-          have htgt' : (S₀.incoming k : G.Dart).symm = n.1 :=
+          have htgt' : (S₀.incoming k : G.Dart).symm = n.val :=
             (S₀.vertexLink_src_false ⟨k, hk⟩).symm.trans (congrArg Subtype.val htgt)
-          have hm : (S₀.outgoing k).edge = (m.1 : G.Dart).edge := congrArg Dart.edge hsrc'
-          have hn : (S₀.outgoing (S₀.prevCorner k)).edge = (n.1 : G.Dart).edge := by
+          have hm : (S₀.outgoing k).edge = (m.val : G.Dart).edge := congrArg Dart.edge hsrc'
+          have hn : (S₀.outgoing (S₀.prevCorner k)).edge = (n.val : G.Dart).edge := by
             let di : G.Dart := S₀.incoming k
             have hinc : (S₀.outgoing (S₀.prevCorner k) : G.Dart) = di :=
               (S₀.incoming_eq_outgoing_prevCorner k).symm
@@ -459,7 +459,7 @@ theorem isHomologicallyIndependent_of_induced_nonseparating
             exact congrArg Dart.edge htgt'
           have h1 := ih cx k hx hm
           have h2 := hsame_edge Ψ' hΨ' (S₀.prevCorner k) cy (hn.trans hy.symm)
-            (hn ▸ hnot_inc n.1 n.2)
+            (hn ▸ hnot_inc n.val n.property)
           rw [S₀.prevCorner_fst] at h2
           exact h1.trans h2
     exact hlink p c₁ c₂ rfl rfl
@@ -494,34 +494,34 @@ theorem isHomologicallyIndependent_of_induced_nonseparating
         obtain ⟨w⟩ := ((G.isInducedAndNonseparating_iff base cyc).mp hind).2 ⟨u₀, hu₀⟩ ⟨u, hu⟩
         have hwalk : ∀ {a b : U} (q : (G.induce U).Walk a b)
             (ca cb : S₀.Corner),
-            S₀.cornerVertex ca = a.1 →
-            S₀.cornerVertex cb = b.1 →
+            S₀.cornerVertex ca = a.val →
+            S₀.cornerVertex cb = b.val →
             ((ca.1 : Φ.Face) ∈ Ψ' ↔ (cb.1 : Φ.Face) ∈ Ψ') := by
           intro a b q
           induction q with
           | @nil x =>
             intro ca cb ha hb
-            exact hsame_vert Ψ' hΨ' x.1
-              (fun h ↦ x.2 (cycleFamilyVertices_mono (Set.subset_univ S) h)) ca cb ha hb
+            exact hsame_vert Ψ' hΨ' x.val
+              (fun h ↦ x.property (cycleFamilyVertices_mono (Set.subset_univ S) h)) ca cb ha hb
           | @cons x y z hadj q ih =>
             intro ca cb ha hb
-            let d : G.Dart := ⟨(x.1, y.1), hadj⟩
+            let d : G.Dart := ⟨(x.val, y.val), hadj⟩
             obtain ⟨cd, hcd | hcd⟩ := S₀.exists_outgoing_eq d
-            · have hcd_x : S₀.cornerVertex cd = x.1 :=
+            · have hcd_x : S₀.cornerVertex cd = x.val :=
                 (S₀.src_outgoing cd).symm.trans (congrArg (fun d' : G.Dart ↦ d'.fst) hcd)
-              have hcdn_y : S₀.cornerVertex (S₀.nextCorner cd) = y.1 :=
+              have hcdn_y : S₀.cornerVertex (S₀.nextCorner cd) = y.val :=
                 (S₀.tgt_outgoing cd).symm.trans (congrArg (fun d' : G.Dart ↦ d'.snd) hcd)
-              have h1 := hsame_vert Ψ' hΨ' x.1
-                (fun h ↦ x.2 (cycleFamilyVertices_mono (Set.subset_univ S) h)) ca cd ha hcd_x
+              have h1 := hsame_vert Ψ' hΨ' x.val
+                (fun h ↦ x.property (cycleFamilyVertices_mono (Set.subset_univ S) h)) ca cd ha hcd_x
               have h2 := ih (S₀.nextCorner cd) cb hcdn_y hb
               rw [S₀.nextCorner_fst] at h2
               exact h1.trans h2
-            · have hcd_y : S₀.cornerVertex cd = y.1 :=
+            · have hcd_y : S₀.cornerVertex cd = y.val :=
                 (S₀.src_outgoing cd).symm.trans (congrArg (fun d' : G.Dart ↦ d'.fst) hcd)
-              have hcdn_x : S₀.cornerVertex (S₀.nextCorner cd) = x.1 :=
+              have hcdn_x : S₀.cornerVertex (S₀.nextCorner cd) = x.val :=
                 (S₀.tgt_outgoing cd).symm.trans (congrArg (fun d' : G.Dart ↦ d'.snd) hcd)
-              have h1 := hsame_vert Ψ' hΨ' x.1
-                (fun h ↦ x.2 (cycleFamilyVertices_mono (Set.subset_univ S) h)) ca
+              have h1 := hsame_vert Ψ' hΨ' x.val
+                (fun h ↦ x.property (cycleFamilyVertices_mono (Set.subset_univ S) h)) ca
                 (S₀.nextCorner cd) ha hcdn_x
               rw [S₀.nextCorner_fst] at h1
               exact h1.trans (ih cd cb hcd_y hb)
@@ -594,20 +594,20 @@ theorem isHomologicallyIndependent_of_induced_nonseparating
       intro k
       have hn : 0 < Φ.sides f := Φ.sides_pos f
       have h1 : ∀ (m : ℕ) (x : Fin (Φ.sides f)),
-          (((finRotate (Φ.sides f)) ^ m) x : ℕ) = (x.1 + m) % Φ.sides f := by
+          (((finRotate (Φ.sides f)) ^ m) x : ℕ) = (x.val + m) % Φ.sides f := by
         intro m
         induction m with
-        | zero => intro x; simp [Nat.mod_eq_of_lt x.2]
+        | zero => intro x; simp [Nat.mod_eq_of_lt x.isLt]
         | succ m ih =>
           intro x; rw [pow_succ', Equiv.Perm.mul_apply]
           have hfin : ∀ y : Fin (Φ.sides f),
-              (finRotate (Φ.sides f) y : ℕ) = (y.1 + 1) % Φ.sides f := fun y ↦ by
+              (finRotate (Φ.sides f) y : ℕ) = (y.val + 1) % Φ.sides f := fun y ↦ by
             have _ : NeZero (Φ.sides f) := ⟨hn.ne'⟩
             rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
           rw [hfin, ih x, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
-      refine ⟨(Φ.sides f - k₀.1) + k.1, Fin.ext ?_⟩
-      rw [h1, show k₀.1 + (Φ.sides f - k₀.1 + k.1) = Φ.sides f + k.1 by omega,
-        Nat.add_mod_left, Nat.mod_eq_of_lt k.2]
+      refine ⟨(Φ.sides f - k₀.val) + k.val, Fin.ext ?_⟩
+      rw [h1, show k₀.val + (Φ.sides f - k₀.val + k.val) = Φ.sides f + k.val by omega,
+        Nat.add_mod_left, Nat.mod_eq_of_lt k.isLt]
     intro k
     obtain ⟨m, rfl⟩ := hrot_surj k
     exact ⟨hpow_supp m, (hstep_i₀ _ (hpow_supp m)).1⟩
@@ -654,9 +654,9 @@ theorem isHomologicallyIndependent_of_induced_nonseparating
         have hv1 := congrArg Fin.val h1
         rw [finRotate_apply, Fin.val_add, Fin.val_one',
           Nat.mod_eq_of_lt (by omega : 1 < Φ.sides f)] at hv1
-        by_cases hlt : k.1 + 1 < Φ.sides f
+        by_cases hlt : k.val + 1 < Φ.sides f
         · rw [Nat.mod_eq_of_lt hlt] at hv1; omega
-        · have heq' : k.1 + 1 = Φ.sides f := by omega
+        · have heq' : k.val + 1 = Φ.sides f := by omega
           rw [heq', Nat.mod_self] at hv1; omega
       let e1 := (Φ.side f k).edge
       let e2 := (Φ.side f ((finRotate (Φ.sides f)).symm k)).edge

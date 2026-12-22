@@ -910,7 +910,7 @@ theorem saitoMatrix_transportDeriv (e : (σ → K) ≃ₗ[K] (σ → K))
     Matrix.mul_apply, map_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Matrix.map_apply, Matrix.map_apply, saitoMatrix_apply, map_mul, LinearMap.toMatrix'_apply,
-    LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_coe,
+    LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_symm, ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes,
     MvPolynomial.algebraMap_eq]; rfl
 

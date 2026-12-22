@@ -21,22 +21,23 @@ Evans--Fuchs 2008). All results are proved under standard Lean axioms (`propext`
 
 * `LieAlgebra.RestrictedCohomology.RestrictedCentralExt`: wrapper around
   `LieAlgebra.ofTwoCocycle` carrying `AddCommGroup`, `Module R`, `LieRing`, `LieAlgebra R`, and
-  `LieAlgebra.Restricted p R` instances for `z : RestrictedTwoCocycle p R L`.
+  `TauCeti.RestrictedLieAlgebra R _ p` instances for `z : RestrictedTwoCocycle p R L`.
 * `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.toOfTwoCocycleEquiv`,
   `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.ofProd`,
   `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.fst`,
   `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.snd`,
   `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.centralGen`,
   `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.proj`,
+  `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.restrictedProj`,
   `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.incl`: canonical equivalence, coordinates,
-  central generator, projection, and central inclusion.
+  central generator, projection (as a Lie and restricted Lie homomorphism), and central inclusion.
 
 ## Main results
 
 * `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.pMap_ofProd`,
   `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.pMap_centralGen`,
   `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.isCentralExtension_proj`,
-  `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.isRestricted_proj`: `p`-map formulas and
+  `LieAlgebra.RestrictedCohomology.RestrictedCentralExt.proj_pMap`: `p`-map formulas and
   restricted central extension properties of `RestrictedCentralExt`.
 * In `LieAlgebra.RestrictedCohomology`:
   * `restrictedSecondCohomologyMk_eq_iff_exists_sectionChange`,
@@ -58,6 +59,8 @@ Evans--Fuchs 2008). All results are proved under standard Lean axioms (`propext`
 * H. Strade and R. Farnsteiner, *Modular Lie Algebras and Their Representations*, Monographs and
   Textbooks in Pure and Applied Mathematics **116**, Marcel Dekker, New York, 1988,
   ISBN 0824775945.
+* Tyler J. Evans, Alice Fialowski, Yong Yang, *On the cohomology of restricted Heisenberg Lie
+  algebras*, arXiv:2402.14249 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,31 +87,6 @@ private lemma ad_pow_prime_eq_neg_iterRightBracket (p : ℕ) [Fact p.Prime] (R :
   rw [neg_one_pow_prime_eq (p := p) R, neg_one_smul] at hiter
   rw [← neg_neg (((LieAlgebra.ad R E u) ^ p) v), ← hiter]
 
-private lemma jacobsonAdIter_eq_zero_of_mem_center_right {R : Type u} [CommRing R]
-    {E : Type w} [LieRing E] [LieAlgebra R E] {x c : E}
-    (hc : c ∈ LieAlgebra.center R E) :
-    ∀ {m : ℕ}, 1 ≤ m → ∀ k : ℕ, LieAlgebra.jacobsonAdIter x c m k = 0
-  | 0, hm, _ => absurd hm (by omega)
-  | 1, _, k => by
-    have hcx : ⁅c, x⁆ = 0 := by
-      rw [← lie_skew, (LieModule.mem_maxTrivSubmodule R E E c).mp hc x, neg_zero]
-    rw [LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def]
-    rcases k with _ | _ | k <;> simp [hcx]
-  | m + 2, _, k => by
-    have ih := jacobsonAdIter_eq_zero_of_mem_center_right (R := R) (x := x) hc
-      (m := m + 1) (by omega)
-    rw [LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def]
-    simp [ih]
-
-private lemma jacobsonPoly_eq_zero_of_mem_center_right (p : ℕ) [Fact p.Prime]
-    {R : Type u} [CommRing R] {E : Type w} [LieRing E] [LieAlgebra R E] {x c : E}
-    (hc : c ∈ LieAlgebra.center R E) (i : ℕ) :
-    LieAlgebra.jacobsonPoly p R x c i = 0 := by
-  have hp2 : 2 ≤ p := (Fact.out : p.Prime).two_le
-  rw [LieAlgebra.jacobsonPoly_def, LieAlgebra.jacobsonAdCoeff_def,
-    jacobsonAdIter_eq_zero_of_mem_center_right (R := R) (x := x) hc (by omega)]
-  simp
-
 end Helpers
 
 /-! ### Restricted One-Dimensional Central Extension Construction -/
@@ -116,11 +94,11 @@ end Helpers
 section RestrictedCentralExtSection
 
 variable (p : ℕ) (R : Type u) [Fact p.Prime] [CommRing R] [CharP R p]
-  (L : Type v) [LieRing L] [LieAlgebra R L] [LieAlgebra.Restricted p R L]
+  (L : Type v) [LieRing L] [LieAlgebra R L] [TauCeti.RestrictedLieAlgebra R L p]
 
 /-- The restricted one-dimensional central extension `L ⊕_φ R` associated to a restricted
 `2`-cocycle `z = (φ, ω) ∈ Z^2_*(L; R)`, wrapped over `LieAlgebra.ofTwoCocycle` to carry a
-canonical `LieAlgebra.Restricted p R` structure with `(x, r)^[p] = (x^[p], ω(x))`. -/
+canonical `TauCeti.RestrictedLieAlgebra R _ p` structure with `(x, r)^[p] = (x^[p], ω(x))`. -/
 structure RestrictedCentralExt (z : RestrictedTwoCocycle p R L) where
   /-- The underlying element of the ordinary central extension `LieAlgebra.ofTwoCocycle`. -/
   toOfTwoCocycle :
@@ -287,7 +265,7 @@ theorem snd_def (u : RestrictedCentralExt p R L z) :
   rw [LieAlgebra.bracket_ofTwoCocycle]; simp [fst_def]
 
 @[simp] theorem snd_lie (u v : RestrictedCentralExt p R L z) :
-    ⁅u, v⁆.snd = eval₂ z.1.cochain u.fst v.fst := by
+    ⁅u, v⁆.snd = eval₂ z.val.cochain u.fst v.fst := by
   change TrivialLieModule.equiv R L R
     ((LieAlgebra.ofProd _).symm ⁅u.toOfTwoCocycle, v.toOfTwoCocycle⁆).2 = _
   rw [LieAlgebra.bracket_ofTwoCocycle]; simp [fst_def, eval₂_def, trivial_lie_zero]
@@ -312,7 +290,7 @@ theorem snd_def (u : RestrictedCentralExt p R L z) :
 @[simp] theorem ofProd_lie (x y : L) (r₁ r₂ : R) :
     ⁅(ofProd x r₁ : RestrictedCentralExt p R L z),
       (ofProd y r₂ : RestrictedCentralExt p R L z)⁆ =
-      ofProd ⁅x, y⁆ (eval₂ z.1.cochain x y) := by ext <;> simp
+      ofProd ⁅x, y⁆ (eval₂ z.val.cochain x y) := by ext <;> simp
 
 /-- `ofProd` is injective on pairs `(x, r)`. -/
 theorem ofProd_injective :
@@ -411,127 +389,140 @@ private lemma iterRightBracket_fst (v u : RestrictedCentralExt p R L z) (k : ℕ
     (iterRightBracket v u k).fst = iterRightBracket v.fst u.fst k :=
   map_iterRightBracket (proj p R L z) v u k
 
-private lemma jacobsonAdIter_eq_ofProd_zero (u v : RestrictedCentralExt p R L z) :
-    ∀ {m : ℕ}, 1 ≤ m → ∀ k : ℕ,
-      LieAlgebra.jacobsonAdIter u v m k =
-        LieAlgebra.jacobsonAdIter (ofProd u.fst 0) (ofProd v.fst 0) m k
-  | 0, hm, _ => absurd hm (by omega)
-  | 1, _, k => by
-    rw [LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def,
-      LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def]
-    rcases k with _ | _ | k
-    · ext <;> simp
-    · simp
-    · simp
-  | m + 2, _, k => by
-    have ih := jacobsonAdIter_eq_ofProd_zero u v (m := m + 1) (by omega)
-    conv_lhs => rw [LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def]
-    conv_rhs => rw [LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def]
-    congr 1
-    · by_cases hk : 0 < k
-      · simp only [hk, ↓reduceIte, ih (k - 1)]
-        ext <;> simp
-      · simp [hk]
-    · by_cases hkm : k ≤ m + 1
-      · simp only [hkm, ↓reduceIte, ih k]
-        ext <;> simp
-      · simp [hkm]
+private lemma jacobsonCoeff_eq_ofProd_zero (u v : RestrictedCentralExt p R L z) :
+    ∀ {k : ℕ}, 1 ≤ k → ∀ j : ℕ,
+      TauCeti.LieAlgebra.jacobsonCoeff u v k j =
+        TauCeti.LieAlgebra.jacobsonCoeff (ofProd u.fst 0) (ofProd v.fst 0) k j
+  | 0, hk, _ => absurd hk (by omega)
+  | 1, _, 0 => by
+    simp only [TauCeti.LieAlgebra.jacobsonCoeff_succ_zero,
+      TauCeti.LieAlgebra.jacobsonCoeff_zero_zero]
+    ext <;> simp
+  | 1, _, j + 1 => by
+    rcases j with _ | j
+    · simp [TauCeti.LieAlgebra.jacobsonCoeff_succ_succ,
+        TauCeti.LieAlgebra.jacobsonCoeff_zero_zero,
+        TauCeti.LieAlgebra.jacobsonCoeff_zero_succ]
+    · simp [TauCeti.LieAlgebra.jacobsonCoeff_succ_succ,
+        TauCeti.LieAlgebra.jacobsonCoeff_zero_succ]
+  | k + 2, _, 0 => by
+    have ih := jacobsonCoeff_eq_ofProd_zero u v (k := k + 1) (by omega) 0
+    conv_lhs => rw [TauCeti.LieAlgebra.jacobsonCoeff_succ_zero]
+    conv_rhs => rw [TauCeti.LieAlgebra.jacobsonCoeff_succ_zero]
+    rw [ih]
+    ext <;> simp
+  | k + 2, _, j + 1 => by
+    have ih₁ := jacobsonCoeff_eq_ofProd_zero u v (k := k + 1) (by omega) j
+    have ih₂ := jacobsonCoeff_eq_ofProd_zero u v (k := k + 1) (by omega) (j + 1)
+    conv_lhs => rw [TauCeti.LieAlgebra.jacobsonCoeff_succ_succ]
+    conv_rhs => rw [TauCeti.LieAlgebra.jacobsonCoeff_succ_succ]
+    rw [ih₁, ih₂]
+    ext <;> simp
 
-private lemma jacobsonPoly_eq_ofProd_zero (u v : RestrictedCentralExt p R L z) (i : ℕ) :
-    LieAlgebra.jacobsonPoly p R u v i =
-      LieAlgebra.jacobsonPoly p R (ofProd u.fst 0) (ofProd v.fst 0) i := by
+private lemma jacobson_eq_ofProd_zero (u v : RestrictedCentralExt p R L z) :
+    TauCeti.LieAlgebra.jacobson p u v =
+      TauCeti.LieAlgebra.jacobson p (ofProd u.fst 0) (ofProd v.fst 0) := by
   have hp2 : 2 ≤ p := (Fact.out : p.Prime).two_le
-  rw [LieAlgebra.jacobsonPoly_def, LieAlgebra.jacobsonPoly_def, LieAlgebra.jacobsonAdCoeff_def,
-    LieAlgebra.jacobsonAdCoeff_def, jacobsonAdIter_eq_ofProd_zero p R L z u v (by omega)]
+  rw [TauCeti.LieAlgebra.jacobson_def, TauCeti.LieAlgebra.jacobson_def]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [jacobsonCoeff_eq_ofProd_zero p R L z u v (by omega) j]
 
-private lemma snd_sum_jacobsonPoly (u v : RestrictedCentralExt p R L z) :
-    (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R u v i).snd =
-      phiCompatSum p R z.1.cochain u.fst v.fst := by
+private lemma snd_jacobson (u v : RestrictedCentralExt p R L z) :
+    (TauCeti.LieAlgebra.jacobson p u v).snd =
+      phiCompatSum p R z.val.cochain u.fst v.fst := by
   let c := RestrictedTwoCocycle.toScalarTwoCocycle p R L z
-  have hsum_eq :
-      (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R u v i).toOfTwoCocycle =
-        ∑ i ∈ Finset.Icc 1 (p - 1),
-          LieAlgebra.jacobsonPoly p R (LieAlgebra.ofProd c (u.fst, 0))
-            (LieAlgebra.ofProd c (v.fst, 0)) i := by
-    change (toOfTwoCocycleEquiv p R L z).toLieHom
-        (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R u v i) = _
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [jacobsonPoly_eq_ofProd_zero p R L z u v i,
-      LieAlgebra.map_jacobsonPoly p R (toOfTwoCocycleEquiv p R L z).toLieHom]
+  have hj_eq :
+      (TauCeti.LieAlgebra.jacobson p u v).toOfTwoCocycle =
+        TauCeti.LieAlgebra.jacobson p (LieAlgebra.ofProd c (u.fst, 0))
+          (LieAlgebra.ofProd c (v.fst, 0)) := by
+    change (toOfTwoCocycleEquiv p R L z).toLieHom (TauCeti.LieAlgebra.jacobson p u v) = _
+    rw [jacobson_eq_ofProd_zero p R L z u v, LieHom.map_jacobson]
     simp [ofProd_def, c]
-  rw [snd_def, hsum_eq, ← RestrictedTwoCocycle.coe_toScalarTwoCocycle p R L z]
-  exact phiCompatSum_eq_snd_sum_jacobsonPoly p R c u.fst v.fst
+  rw [snd_def, hj_eq, ← RestrictedTwoCocycle.coe_toScalarTwoCocycle p R L z]
+  exact phiCompatSum_eq_snd_jacobson p R c u.fst v.fst
 
-/-- Canonical `LieAlgebra.Restricted p R` structure on `RestrictedCentralExt p R L z` with
-`(x, r)^[p] = (x^[p], z.1.map x)`. -/
-instance instRestricted : LieAlgebra.Restricted p R (RestrictedCentralExt p R L z) where
-  pMap u := ofProd (LieAlgebra.pMap p R u.fst) (z.1.map u.fst)
+/-- Canonical `TauCeti.RestrictedLieAlgebra R _ p` structure on `RestrictedCentralExt p R L z`
+with `(x, r)^[p] = (x^[p], z.val.map x)`. -/
+instance instRestricted : TauCeti.RestrictedLieAlgebra R (RestrictedCentralExt p R L z) p where
+  pMap u := ofProd (TauCeti.RestrictedLieAlgebra.pMap R p u.fst) (z.val.map u.fst)
   pMap_smul a u := by
     ext
-    · simp
-    · simp [((isPhiCompatible_iff p R _ _).mp z.1.compat).1 a u.fst]
+    · simp [TauCeti.RestrictedLieAlgebra.pMap_smul]
+    · simp [((isPhiCompatible_iff p R _ _).mp z.val.compat).1 a u.fst]
   ad_pMap u := by
     have hp1 : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
     ext v
     · rw [LieAlgebra.ad_apply, ad_pow_prime_eq_neg_iterRightBracket p R u v, fst_lie, fst_ofProd,
-        fst_neg, iterRightBracket_fst, ← neg_neg (iterRightBracket v.fst u.fst p),
-        ← ad_pow_prime_eq_neg_iterRightBracket p R u.fst v.fst, ← LieAlgebra.ad_pMap_apply,
-        neg_neg]
+        fst_neg, iterRightBracket_fst, ← ad_pow_prime_eq_neg_iterRightBracket p R u.fst v.fst,
+        ← TauCeti.RestrictedLieAlgebra.pMap_lie]
     · have hsucc : iterRightBracket v u p = ⁅iterRightBracket v u (p - 1), u⁆ := by
         rw [← iterRightBracket_succ]
         exact congrArg (iterRightBracket v u) (Nat.sub_add_cancel hp1).symm
       rw [LieAlgebra.ad_apply, ad_pow_prime_eq_neg_iterRightBracket p R u v, snd_lie, fst_ofProd,
         snd_neg, hsucc, snd_lie, iterRightBracket_fst,
-        eval₂_skew z.1.cochain v.fst (LieAlgebra.pMap p R u.fst)]
-      have hind : ind₂ p R z.1.cochain v.fst u.fst = 0 := by
-        have h0 := ((mem_restrictedTwoCocycle_iff p R L z.1).mp z.2).2
+        eval₂_skew z.val.cochain v.fst (TauCeti.RestrictedLieAlgebra.pMap R p u.fst)]
+      have hind : ind₂ p R z.val.cochain v.fst u.fst = 0 := by
+        have h0 := ((mem_restrictedTwoCocycle_iff p R L z.val).mp z.property).2
         simpa using congrFun (congrFun h0 v.fst) u.fst
       rw [ind₂_def, sub_eq_zero] at hind
       rw [hind]
   pMap_add u v := by
-    have hfst_sum :
-        (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R u v i).fst =
-          ∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R u.fst v.fst i := by
-      change proj p R L z (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R u v i) = _
-      rw [map_sum]
-      exact Finset.sum_congr rfl fun i _ ↦ LieAlgebra.map_jacobsonPoly p R (proj p R L z) u v i
+    have hfst_j :
+        (TauCeti.LieAlgebra.jacobson p u v).fst =
+          TauCeti.LieAlgebra.jacobson p u.fst v.fst :=
+      (proj p R L z).map_jacobson p u v
     ext
-    · simp [LieAlgebra.pMap_add, hfst_sum]
-    · simp [((isPhiCompatible_iff p R _ _).mp z.1.compat).2 u.fst v.fst, snd_sum_jacobsonPoly]
+    · simp [TauCeti.RestrictedLieAlgebra.pMap_add, hfst_j]
+    · simp [((isPhiCompatible_iff p R _ _).mp z.val.compat).2 u.fst v.fst, snd_jacobson]
 
 variable {p R L z}
 
 @[simp] theorem fst_pMap (u : RestrictedCentralExt p R L z) :
-    (LieAlgebra.pMap p R u).fst = LieAlgebra.pMap p R u.fst := by
-  rw [LieAlgebra.pMap_def]; exact fst_ofProd _ _
+    (TauCeti.RestrictedLieAlgebra.pMap R p u).fst =
+      TauCeti.RestrictedLieAlgebra.pMap R p u.fst :=
+  fst_ofProd _ _
 
 @[simp] theorem snd_pMap (u : RestrictedCentralExt p R L z) :
-    (LieAlgebra.pMap p R u).snd = z.1.map u.fst := by
-  rw [LieAlgebra.pMap_def]; exact snd_ofProd _ _
+    (TauCeti.RestrictedLieAlgebra.pMap R p u).snd = z.val.map u.fst :=
+  snd_ofProd _ _
 
-/-- Formula for the `p`-map on `ofProd x r`: `(x, r)^[p] = (x^[p], z.1.map x)`. -/
+/-- Formula for the `p`-map on `ofProd x r`: `(x, r)^[p] = (x^[p], z.val.map x)`. -/
 @[simp] theorem pMap_ofProd (x : L) (r : R) :
-    LieAlgebra.pMap p R (ofProd x r : RestrictedCentralExt p R L z) =
-      ofProd (LieAlgebra.pMap p R x) (z.1.map x) := by ext <;> simp
+    TauCeti.RestrictedLieAlgebra.pMap R p (ofProd x r : RestrictedCentralExt p R L z) =
+      ofProd (TauCeti.RestrictedLieAlgebra.pMap R p x) (z.val.map x) := by ext <;> simp
 
 variable (p R L z)
 
 /-- The `p`-map vanishes on `centralGen p R L z`. -/
-@[simp] theorem pMap_centralGen : LieAlgebra.pMap p R (centralGen p R L z) = 0 := by
+@[simp] theorem pMap_centralGen :
+    TauCeti.RestrictedLieAlgebra.pMap R p (centralGen p R L z) = 0 := by
   ext
-  · simp
-  · simp [z.1.compat.map_zero p R]
+  · simp [TauCeti.RestrictedLieAlgebra.pMap_zero]
+  · simp [z.val.compat.map_zero p R]
 
 /-- The `p`-map vanishes on the central ideal `range(incl p R L z)`. -/
-theorem pMap_incl (r : R) : LieAlgebra.pMap p R (incl p R L z r) = 0 := by
+theorem pMap_incl (r : R) :
+    TauCeti.RestrictedLieAlgebra.pMap R p (incl p R L z r) = 0 := by
   ext
-  · simp
-  · simp [z.1.compat.map_zero p R]
+  · simp [TauCeti.RestrictedLieAlgebra.pMap_zero]
+  · simp [z.val.compat.map_zero p R]
 
-/-- The canonical projection `proj p R L z` is a restricted Lie algebra homomorphism. -/
-theorem isRestricted_proj : (proj p R L z).IsRestricted p :=
-  (LieHom.isRestricted_iff p).mpr fun _ ↦ by simp
+/-- The canonical projection `proj p R L z` as a restricted Lie algebra homomorphism. -/
+def restrictedProj : TauCeti.RestrictedLieHom R (RestrictedCentralExt p R L z) L p where
+  toLieHom := proj p R L z
+  map_pMap' _ := by simp
+
+@[simp] theorem toLieHom_restrictedProj :
+    (restrictedProj p R L z).toLieHom = proj p R L z := (rfl)
+
+@[simp] theorem restrictedProj_apply (u : RestrictedCentralExt p R L z) :
+    restrictedProj p R L z u = u.fst := (rfl)
+
+/-- The canonical projection `proj p R L z` preserves the `p`-map. -/
+theorem proj_pMap (u : RestrictedCentralExt p R L z) :
+    proj p R L z (TauCeti.RestrictedLieAlgebra.pMap R p u) =
+      TauCeti.RestrictedLieAlgebra.pMap R p (proj p R L z u) :=
+  (restrictedProj p R L z).map_pMap u
 
 end RestrictedCentralExt
 
@@ -542,7 +533,7 @@ end RestrictedCentralExtSection
 section Classification
 
 variable (p : ℕ) (R : Type u) [Fact p.Prime] [CommRing R] [CharP R p]
-  (L : Type v) [LieRing L] [LieAlgebra R L] [LieAlgebra.Restricted p R L]
+  (L : Type v) [LieRing L] [LieAlgebra R L] [TauCeti.RestrictedLieAlgebra R L p]
 
 /-- **Hochschild's Theorem 3.3 (section-change classification)**: two restricted `2`-cocycles
 `z, z' ∈ Z^2_*(L; R)` define the same cohomology class in `H^2_*(L; R)` iff there exist
@@ -554,7 +545,9 @@ theorem restrictedSecondCohomologyMk_eq_iff_exists_sectionChange
     restrictedSecondCohomologyMk p R L z = restrictedSecondCohomologyMk p R L z' ↔
       ∃ (ψ : ScalarOneCochain R L)
         (Φ : RestrictedCentralExt p R L z' ≃ₗ⁅R⁆ RestrictedCentralExt p R L z),
-        Φ.toLieHom.IsRestricted p ∧
+        (∀ u : RestrictedCentralExt p R L z',
+          Φ (TauCeti.RestrictedLieAlgebra.pMap R p u) =
+            TauCeti.RestrictedLieAlgebra.pMap R p (Φ u)) ∧
           ∀ (x : L) (r : R),
             Φ (RestrictedCentralExt.ofProd x r) =
               RestrictedCentralExt.ofProd x (r + toDual R L ψ x) := by
@@ -562,14 +555,15 @@ theorem restrictedSecondCohomologyMk_eq_iff_exists_sectionChange
   constructor
   · rintro ⟨ψ, hψ⟩
     have hco : ∀ x y : L,
-        eval₂ z.1.cochain x y = eval₂ z'.1.cochain x y + toDual R L ψ ⁅x, y⁆ := fun x y ↦ by
-      have h := congrArg (fun w : RestrictedTwoCocycle p R L ↦ eval₂ w.1.cochain x y) hψ
+        eval₂ z.val.cochain x y = eval₂ z'.val.cochain x y + toDual R L ψ ⁅x, y⁆ := fun x y ↦ by
+      have h := congrArg (fun w : RestrictedTwoCocycle p R L ↦ eval₂ w.val.cochain x y) hψ
       simp only [AddSubgroupClass.coe_sub, TwoCochain.sub_cochain, eval₂_sub,
         coe_d₁StarCocycle, d₁Star_cochain, eval₂_d₁Pos] at h
       exact eq_add_of_sub_eq' h
     have hmap : ∀ x : L,
-        z.1.map x = z'.1.map x + toDual R L ψ (LieAlgebra.pMap p R x) := fun x ↦ by
-      have h := congrArg (fun w : RestrictedTwoCocycle p R L ↦ w.1.map x) hψ
+        z.val.map x = z'.val.map x +
+          toDual R L ψ (TauCeti.RestrictedLieAlgebra.pMap R p x) := fun x ↦ by
+      have h := congrArg (fun w : RestrictedTwoCocycle p R L ↦ w.val.map x) hψ
       simp only [AddSubgroupClass.coe_sub, TwoCochain.sub_map, Pi.sub_apply,
         coe_d₁StarCocycle, d₁Star_map, ind₁_def] at h
       exact eq_add_of_sub_eq' h
@@ -581,10 +575,12 @@ theorem restrictedSecondCohomologyMk_eq_iff_exists_sectionChange
         map_lie' {u v} := by ext <;> simp [hco u.fst v.fst]
         left_inv _ := by ext <;> simp
         right_inv _ := by ext <;> simp }
-    refine ⟨ψ, Φ, (LieHom.isRestricted_iff p).mpr fun u ↦ ?_, fun x r ↦ ?_⟩
-    · change RestrictedCentralExt.ofProd (LieAlgebra.pMap p R u).fst
-          ((LieAlgebra.pMap p R u).snd + toDual R L ψ (LieAlgebra.pMap p R u).fst) =
-        LieAlgebra.pMap p R (RestrictedCentralExt.ofProd u.fst (u.snd + toDual R L ψ u.fst))
+    refine ⟨ψ, Φ, fun u ↦ ?_, fun x r ↦ ?_⟩
+    · change RestrictedCentralExt.ofProd (TauCeti.RestrictedLieAlgebra.pMap R p u).fst
+          ((TauCeti.RestrictedLieAlgebra.pMap R p u).snd +
+            toDual R L ψ (TauCeti.RestrictedLieAlgebra.pMap R p u).fst) =
+        TauCeti.RestrictedLieAlgebra.pMap R p
+          (RestrictedCentralExt.ofProd u.fst (u.snd + toDual R L ψ u.fst))
       ext <;> simp [hmap u.fst]
     · change RestrictedCentralExt.ofProd (RestrictedCentralExt.ofProd (z := z') x r).fst
           ((RestrictedCentralExt.ofProd (z := z') x r).snd +
@@ -601,9 +597,7 @@ theorem restrictedSecondCohomologyMk_eq_iff_exists_sectionChange
       simp only [AddSubgroupClass.coe_sub, TwoCochain.sub_cochain, eval₂_sub,
         coe_d₁StarCocycle, d₁Star_cochain, eval₂_d₁Pos]
       rw [← hsnd]; ring
-    · have hp := hres.map_pMap p (RestrictedCentralExt.ofProd (z := z') x 0)
-      change Φ (LieAlgebra.pMap p R (RestrictedCentralExt.ofProd (z := z') x 0)) =
-        LieAlgebra.pMap p R (Φ (RestrictedCentralExt.ofProd (z := z') x 0)) at hp
+    · have hp := hres (RestrictedCentralExt.ofProd (z := z') x 0)
       rw [RestrictedCentralExt.pMap_ofProd, hΦ, hΦ, RestrictedCentralExt.pMap_ofProd] at hp
       have hsnd := congrArg RestrictedCentralExt.snd hp
       simp only [RestrictedCentralExt.snd_ofProd] at hsnd
@@ -621,8 +615,8 @@ theorem secondForget_mk_eq_zero_iff_exists_lieSection
   rw [secondForget_mk, LieModule.Cohomology.secondCohomologyMk_eq_zero_iff]
   constructor
   · rintro ⟨ψ, hψ⟩
-    have hco : ∀ x y : L, eval₂ z.1.cochain x y = toDual R L (-ψ) ⁅x, y⁆ := fun x y ↦ by
-      have h := congrArg (fun c : ScalarTwoCocycle R L ↦ eval₂ c.1 x y) hψ
+    have hco : ∀ x y : L, eval₂ z.val.cochain x y = toDual R L (-ψ) ⁅x, y⁆ := fun x y ↦ by
+      have h := congrArg (fun c : ScalarTwoCocycle R L ↦ eval₂ c.val x y) hψ
       rw [LieModule.Cohomology.coe_d₁₂Cocycle, RestrictedTwoCocycle.coe_toScalarTwoCocycle] at h
       have hd : LieModule.Cohomology.d₁₂ R L (TrivialLieModule R L R) ψ = d₁Pos R L (-ψ) := by
         rw [d₁Pos_def]
@@ -653,29 +647,32 @@ theorem secondForget_mk_eq_zero_iff_exists_lieSection
     simp [f, hfst]
 
 /-- A restricted cohomology class `[z] ∈ H^2_*(L; R)` vanishes iff the restricted central extension
-`RestrictedCentralExt p R L z` admits a restricted Lie algebra section of `proj`. -/
+`RestrictedCentralExt p R L z` admits a restricted Lie algebra section of `restrictedProj`. -/
 theorem restrictedSecondCohomologyMk_eq_zero_iff_exists_restrictedSection
     (z : RestrictedTwoCocycle p R L) :
     restrictedSecondCohomologyMk p R L z = 0 ↔
-      ∃ s : L →ₗ⁅R⁆ RestrictedCentralExt p R L z,
-        s.IsRestricted p ∧ (RestrictedCentralExt.proj p R L z).comp s = LieHom.id := by
+      ∃ s : TauCeti.RestrictedLieHom R L (RestrictedCentralExt p R L z) p,
+        (RestrictedCentralExt.restrictedProj p R L z).comp s =
+          TauCeti.RestrictedLieHom.id R L p := by
   rw [restrictedSecondCohomologyMk_eq_zero_iff]
   constructor
   · rintro ⟨ψ, hψ⟩
-    have hco : ∀ x y : L, eval₂ z.1.cochain x y = toDual R L ψ ⁅x, y⁆ := fun x y ↦ by
-      have h := congrArg (fun w : RestrictedTwoCocycle p R L ↦ eval₂ w.1.cochain x y) hψ
+    have hco : ∀ x y : L, eval₂ z.val.cochain x y = toDual R L ψ ⁅x, y⁆ := fun x y ↦ by
+      have h := congrArg (fun w : RestrictedTwoCocycle p R L ↦ eval₂ w.val.cochain x y) hψ
       simpa using h.symm
-    have hmap : ∀ x : L, z.1.map x = toDual R L ψ (LieAlgebra.pMap p R x) := fun x ↦ by
-      have h := congrArg (fun w : RestrictedTwoCocycle p R L ↦ w.1.map x) hψ
+    have hmap : ∀ x : L,
+        z.val.map x = toDual R L ψ (TauCeti.RestrictedLieAlgebra.pMap R p x) := fun x ↦ by
+      have h := congrArg (fun w : RestrictedTwoCocycle p R L ↦ w.val.map x) hψ
       simpa [ind₁_def] using h.symm
-    let s : L →ₗ⁅R⁆ RestrictedCentralExt p R L z :=
-      { toFun x := RestrictedCentralExt.ofProd x (toDual R L ψ x)
-        map_add' _ _ := by ext <;> simp
-        map_smul' _ _ := by ext <;> simp
-        map_lie' {x y} := by ext <;> simp [hco x y] }
-    exact ⟨s, (LieHom.isRestricted_iff p).mpr fun x ↦ by ext <;> simp [s, hmap x],
-      by ext x; simp [s]⟩
-  · rintro ⟨s, hres, hs⟩
+    let s : TauCeti.RestrictedLieHom R L (RestrictedCentralExt p R L z) p :=
+      { toLieHom :=
+          { toFun x := RestrictedCentralExt.ofProd x (toDual R L ψ x)
+            map_add' _ _ := by ext <;> simp
+            map_smul' _ _ := by ext <;> simp
+            map_lie' {x y} := by ext <;> simp [hco x y] }
+        map_pMap' x := by ext <;> simp [hmap x] }
+    exact ⟨s, TauCeti.RestrictedLieHom.ext fun x ↦ by simp [s]⟩
+  · rintro ⟨s, hs⟩
     have hfst : ∀ x : L, (s x).fst = x := fun x ↦ by simpa using DFunLike.congr_fun hs x
     let f : Module.Dual R L :=
       { toFun x := (s x).snd
@@ -684,10 +681,9 @@ theorem restrictedSecondCohomologyMk_eq_zero_iff_exists_restrictedSection
     refine ⟨(toDual R L).symm f,
       Subtype.ext (TwoCochain.ext (scalarTwoCochain_ext fun x y ↦ ?_) (funext fun x ↦ ?_))⟩
     · rw [coe_d₁StarCocycle, d₁Star_cochain, eval₂_d₁Pos, LinearEquiv.apply_symm_apply]
-      simp [f, hfst]
+      simp [f, hfst, s.map_lie]
     · rw [coe_d₁StarCocycle, d₁Star_map, ind₁_def, LinearEquiv.apply_symm_apply]
-      have hp := congrArg RestrictedCentralExt.snd (hres.map_pMap p x)
-      simpa [f, hfst] using hp
+      simp [f, hfst]
 
 /-- A class `[z] ∈ H^2_*(L; R)` lies in `range(frobeniusToSecond p R L)` iff the underlying
 ordinary central extension `RestrictedCentralExt p R L z` splits as a Lie algebra extension. -/
@@ -705,23 +701,24 @@ central image of `R`, and an `R`-linear section `s : L →ₗ[R] E` of `π`, the
 `2`-cocycle `z ∈ Z^2_*(L; R)` and a restricted Lie algebra isomorphism
 `Φ : E ≃ₗ⁅R⁆ RestrictedCentralExt p R L z` intertwining `ι` and `π`. -/
 theorem exists_restrictedTwoCocycle_of_centralExt
-    {E : Type w} [LieRing E] [LieAlgebra R E] [LieAlgebra.Restricted p R E]
+    {E : Type w} [LieRing E] [LieAlgebra R E] [TauCeti.RestrictedLieAlgebra R E p]
     (ι : R →ₗ[R] E) (hι_inj : Function.Injective ι)
-    (π : E →ₗ⁅R⁆ L) (hπ_cent : π.IsCentralExtension) (hπ_res : π.IsRestricted p)
-    (hexact : LinearMap.range ι = π.ker.toSubmodule)
-    (hι_pMap : ∀ r : R, LieAlgebra.pMap p R (ι r) = 0)
+    (π : TauCeti.RestrictedLieHom R E L p) (hπ_cent : π.toLieHom.IsCentralExtension)
+    (hexact : LinearMap.range ι = π.toLieHom.ker.toSubmodule)
+    (hι_pMap : ∀ r : R, TauCeti.RestrictedLieAlgebra.pMap R p (ι r) = 0)
     (s : L →ₗ[R] E) (hs : ∀ x : L, π (s x) = x) :
     ∃ (z : RestrictedTwoCocycle p R L) (Φ : E ≃ₗ⁅R⁆ RestrictedCentralExt p R L z),
-      Φ.toLieHom.IsRestricted p ∧
-        (RestrictedCentralExt.proj p R L z).comp Φ.toLieHom = π ∧
+      (∀ e : E, Φ (TauCeti.RestrictedLieAlgebra.pMap R p e) =
+        TauCeti.RestrictedLieAlgebra.pMap R p (Φ e)) ∧
+        (RestrictedCentralExt.proj p R L z).comp Φ.toLieHom = π.toLieHom ∧
         ∀ r : R, Φ (ι r) = RestrictedCentralExt.incl p R L z r := by
   -- Step 1: Extract the `R`-linear retraction `rMap : E →ₗ[R] R` determined by `ι` and `s`.
   have hπι : ∀ a : R, π (ι a) = 0 := fun a ↦ by
-    have hm : ι a ∈ π.ker.toSubmodule := hexact ▸ LinearMap.mem_range_self ι a
+    have hm : ι a ∈ π.toLieHom.ker.toSubmodule := hexact ▸ LinearMap.mem_range_self ι a
     exact hm
-  let eKer : R ≃ₗ[R] π.ker.toSubmodule :=
+  let eKer : R ≃ₗ[R] π.toLieHom.ker.toSubmodule :=
     (LinearEquiv.ofInjective ι hι_inj).trans (LinearEquiv.ofEq _ _ hexact)
-  let kerProj : E →ₗ[R] π.ker.toSubmodule :=
+  let kerProj : E →ₗ[R] π.toLieHom.ker.toSubmodule :=
     { toFun e := ⟨e - s (π e), by
         change π (e - s (π e)) = 0; rw [map_sub, hs (π e), sub_self]⟩
       map_add' e₁ e₂ := Subtype.ext (by
@@ -753,7 +750,8 @@ theorem exists_restrictedTwoCocycle_of_centralExt
     have hv : v = ![v 0, v 1, v 2] := by ext i; fin_cases i <;> rfl
     rw [hv, d₂Pos_apply, zero_apply, hevalφ, hevalφ, hevalφ, ← map_sub, ← map_add]
     have hlift : ∀ x y z : L, ⁅s ⁅x, y⁆, s z⁆ = ⁅⁅s x, s y⁆, s z⁆ := fun x y z ↦
-      hπ_cent.lie_eq_of_apply_eq (by rw [hs, π.map_lie, hs, hs]) rfl
+      hπ_cent.lie_eq_of_apply_eq
+        (by simp only [TauCeti.RestrictedLieHom.toLieHom_apply, hs, π.map_lie]) rfl
     rw [hlift, hlift, hlift]
     have hjac : ⁅⁅s (v 0), s (v 1)⁆, s (v 2)⁆ - ⁅⁅s (v 0), s (v 2)⁆, s (v 1)⁆ +
         ⁅⁅s (v 1), s (v 2)⁆, s (v 0)⁆ = 0 := by
@@ -784,51 +782,54 @@ theorem exists_restrictedTwoCocycle_of_centralExt
         simp only [c, φ, LinearMap.mk₂_apply, LinearEquiv.apply_symm_apply]
         rw [hπ_cent.lie_eq_of_apply_eq (hs (π e₁)).symm (hs (π e₂)).symm] }
   -- Step 3: Define `ω(x) = rMap ((s x)^[p])` and verify `IsPhiCompatible` and `ind₂ p R φ = 0`.
-  let ω : L → R := fun x ↦ rMap (LieAlgebra.pMap p R (s x))
+  let ω : L → R := fun x ↦ rMap (TauCeti.RestrictedLieAlgebra.pMap R p (s x))
   have hcompat : IsPhiCompatible p R φ ω := by
     rw [isPhiCompatible_iff]
     refine ⟨fun a x ↦ ?_, fun x y ↦ ?_⟩
-    · simp only [ω, map_smul, LieAlgebra.pMap_smul, smul_eq_mul]
-    · simp only [ω, map_add, LieAlgebra.pMap_add]
+    · simp only [ω, map_smul, TauCeti.RestrictedLieAlgebra.pMap_smul, smul_eq_mul]
+    · simp only [ω, map_add, TauCeti.RestrictedLieAlgebra.pMap_add]
       congr 1
-      have hψsum :
-          Ψ (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R (s x) (s y) i) =
-            ∑ i ∈ Finset.Icc 1 (p - 1),
-              LieAlgebra.jacobsonPoly p R (LieAlgebra.ofProd c (x, 0))
-                (LieAlgebra.ofProd c (y, 0)) i := by
-        rw [map_sum]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [LieAlgebra.map_jacobsonPoly p R Ψ]
+      have hψj :
+          Ψ (TauCeti.LieAlgebra.jacobson p (s x) (s y)) =
+            TauCeti.LieAlgebra.jacobson p (LieAlgebra.ofProd c (x, 0))
+              (LieAlgebra.ofProd c (y, 0)) := by
+        rw [Ψ.map_jacobson]
         simp [Ψ, hs, hrMap_s]
-      have hsnd_sum := congrArg
-        (fun w ↦ TrivialLieModule.equiv R L R ((LieAlgebra.ofProd c).symm w).2) hψsum
-      rw [phiCompatSum_eq_snd_sum_jacobsonPoly p R c x y] at hsnd_sum
-      have hrMap_sum :
+      have hsnd_j := congrArg
+        (fun w ↦ TrivialLieModule.equiv R L R ((LieAlgebra.ofProd c).symm w).2) hψj
+      rw [phiCompatSum_eq_snd_jacobson p R c x y] at hsnd_j
+      have hrMap_j :
           TrivialLieModule.equiv R L R ((LieAlgebra.ofProd c).symm
-            (Ψ (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R (s x) (s y) i))).2 =
-          rMap (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R (s x) (s y) i) := by
+            (Ψ (TauCeti.LieAlgebra.jacobson p (s x) (s y)))).2 =
+          rMap (TauCeti.LieAlgebra.jacobson p (s x) (s y)) := by
         change TrivialLieModule.equiv R L R
           ((LieAlgebra.ofProd c).symm (LieAlgebra.ofProd c (_, _))).2 = _
         simp
-      rw [← hrMap_sum]
-      exact hsnd_sum
+      rw [← hrMap_j]
+      exact hsnd_j
   have hind : ind₂ p R φ = 0 := by
     funext g h
     have hp1 : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
     rw [ind₂_def, Pi.zero_apply, Pi.zero_apply, hevalφ, hevalφ, sub_eq_zero]
-    have hs_pMap : ⁅s g, s (LieAlgebra.pMap p R h)⁆ = ⁅s g, LieAlgebra.pMap p R (s h)⁆ :=
-      hπ_cent.lie_eq_of_apply_eq rfl (by rw [hs, hπ_res.map_pMap p, hs])
-    have hs_iter : ⁅s g, LieAlgebra.pMap p R (s h)⁆ = iterRightBracket (s g) (s h) p := by
+    have hs_pMap : ⁅s g, s (TauCeti.RestrictedLieAlgebra.pMap R p h)⁆ =
+        ⁅s g, TauCeti.RestrictedLieAlgebra.pMap R p (s h)⁆ :=
+      hπ_cent.lie_eq_of_apply_eq rfl
+        (by simp only [TauCeti.RestrictedLieHom.toLieHom_apply, hs, π.map_pMap])
+    have hs_iter : ⁅s g, TauCeti.RestrictedLieAlgebra.pMap R p (s h)⁆ =
+        iterRightBracket (s g) (s h) p := by
       rw [← neg_neg (iterRightBracket (s g) (s h) p),
-        ← ad_pow_prime_eq_neg_iterRightBracket p R (s h) (s g), ← LieAlgebra.ad_pMap_apply,
-        ← lie_skew]
+        ← ad_pow_prime_eq_neg_iterRightBracket p R (s h) (s g),
+        ← TauCeti.RestrictedLieAlgebra.pMap_lie, ← lie_skew]
     have hs_iter_succ :
         iterRightBracket (s g) (s h) p = ⁅iterRightBracket (s g) (s h) (p - 1), s h⁆ := by
       rw [← iterRightBracket_succ]
       exact congrArg (iterRightBracket (s g) (s h)) (Nat.sub_add_cancel hp1).symm
     have hs_iter_lift : ⁅iterRightBracket (s g) (s h) (p - 1), s h⁆ =
         ⁅s (iterRightBracket g h (p - 1)), s h⁆ :=
-      hπ_cent.lie_eq_of_apply_eq (by rw [map_iterRightBracket π, hs, hs, hs]) rfl
+      hπ_cent.lie_eq_of_apply_eq
+        (by
+          rw [map_iterRightBracket π.toLieHom]
+          simp only [TauCeti.RestrictedLieHom.toLieHom_apply, hs]) rfl
     rw [hs_pMap, hs_iter, hs_iter_succ, hs_iter_lift]
   -- Step 4: Assemble `z` and the restricted Lie isomorphism `Φ` intertwining `π` and `ι`.
   let z : RestrictedTwoCocycle p R L :=
@@ -840,7 +841,7 @@ theorem exists_restrictedTwoCocycle_of_centralExt
       map_smul' _ _ := by ext <;> simp
       map_lie' {e₁ e₂} := by
         ext
-        · simp
+        · simp [π.map_lie]
         · simp [z, hevalφ, hπ_cent.lie_eq_of_apply_eq (hs (π e₁)).symm (hs (π e₂)).symm]
       left_inv e := by
         simp only [RestrictedCentralExt.fst_ofProd, RestrictedCentralExt.snd_ofProd, hι_rMap]
@@ -849,18 +850,21 @@ theorem exists_restrictedTwoCocycle_of_centralExt
         ext
         · simp [hs, hπι u.snd]
         · simp [hrMap_s, hrMap_ι] }
-  refine ⟨z, Φ, (LieHom.isRestricted_iff p).mpr fun e ↦ ?_, by ext e; simp [Φ], fun r ↦ ?_⟩
+  refine ⟨z, Φ, fun e ↦ ?_, by ext e; simp [Φ], fun r ↦ ?_⟩
   · have he : e = s (π e) + ι (rMap e) := by rw [hι_rMap]; abel
     have hcent : ι (rMap e) ∈ LieAlgebra.center R E :=
       hπ_cent.ker_le_center (LieHom.mem_ker.mpr (hπι (rMap e)))
-    have hpE : LieAlgebra.pMap p R e = LieAlgebra.pMap p R (s (π e)) := by
+    have hlie0 : ⁅s (π e), ι (rMap e)⁆ = 0 :=
+      (LieModule.mem_maxTrivSubmodule R E E _).mp hcent (s (π e))
+    have hpE : TauCeti.RestrictedLieAlgebra.pMap R p e =
+        TauCeti.RestrictedLieAlgebra.pMap R p (s (π e)) := by
       conv_lhs => rw [he]
-      rw [LieAlgebra.pMap_add, hι_pMap, add_zero,
-        Finset.sum_eq_zero fun i _ ↦ jacobsonPoly_eq_zero_of_mem_center_right p hcent i, add_zero]
-    change RestrictedCentralExt.ofProd (π (LieAlgebra.pMap p R e)) (rMap (LieAlgebra.pMap p R e)) =
-      LieAlgebra.pMap p R (RestrictedCentralExt.ofProd (π e) (rMap e))
+      rw [TauCeti.RestrictedLieAlgebra.pMap_add_of_lie_eq_zero hlie0, hι_pMap, add_zero]
+    change RestrictedCentralExt.ofProd (π (TauCeti.RestrictedLieAlgebra.pMap R p e))
+        (rMap (TauCeti.RestrictedLieAlgebra.pMap R p e)) =
+      TauCeti.RestrictedLieAlgebra.pMap R p (RestrictedCentralExt.ofProd (π e) (rMap e))
     ext
-    · simp [hπ_res.map_pMap p]
+    · simp [π.map_pMap]
     · simp [hpE, z, ω]
   · change RestrictedCentralExt.ofProd (π (ι r)) (rMap (ι r)) =
       RestrictedCentralExt.incl p R L z r

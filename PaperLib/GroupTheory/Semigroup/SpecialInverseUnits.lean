@@ -77,6 +77,11 @@ counterexamples:
 - R. D. Gray (2020), *Undecidability of the word problem for one-relator inverse monoid via
   right-angled Artin subgroups of one-relator groups*, Invent. Math. 219, 987–1008, Lemma 3.1
   and Corollary 3.2.
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -264,8 +269,10 @@ right-unit submonoid `Monoid.rightUnitSubmonoid M`. -/
 theorem isTwoSidedIdeal_rightUnit_sdiff_units :
     Semigroup.IsTwoSidedIdeal ({x : Monoid.rightUnitSubmonoid M | ¬ IsUnit (x : M)}) := by
   rw [Semigroup.isTwoSidedIdeal_iff]
-  exact ⟨fun s x hx hunit ↦ hx (isUnit_left_and_right_of_mul_rightUnitSubmonoid s.2 x.2 hunit).2,
-    fun x s hx hunit ↦ hx (isUnit_left_and_right_of_mul_rightUnitSubmonoid x.2 s.2 hunit).1⟩
+  exact ⟨fun s x hx hunit ↦ hx
+      (isUnit_left_and_right_of_mul_rightUnitSubmonoid s.property x.property hunit).2,
+    fun x s hx hunit ↦ hx
+        (isUnit_left_and_right_of_mul_rightUnitSubmonoid x.property s.property hunit).1⟩
 
 /-- One-step free-group cancellation preserves `FreeInverseMonoid.evalSignedWord f` on words
 evaluating into `Monoid.rightUnitSubmonoid M`. -/

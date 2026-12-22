@@ -83,6 +83,8 @@ $S_2^*(2, 2 \mid \lambda) = 1 - \lambda / 2$).
 - L. Comtet, *Advanced Combinatorics*, Springer, 1974, doi:10.1007/978-94-010-2196-8.
 - J. Quaintance and H. W. Gould, *Combinatorial Identities for Stirling Numbers*, World Scientific,
   2015, doi:10.1142/9821.
+* Lahcen Oussi, *New type degenerate Simsek numbers and related aspects*, arXiv:2508.11720
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

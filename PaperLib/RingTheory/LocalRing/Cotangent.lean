@@ -51,6 +51,11 @@ Nakayama local surjectivity, and minimal module generating tuples over commutati
   `IsLocalRing.finrank_residueField_tensorProduct_le_of_span_eq_top`,
   `IsLocalRing.finrank_residueField_tensorProduct_eq_iff_linearIndependent`,
   `IsLocalRing.finrank_residueField_tensorProduct_eq_iff_nonempty_basis`
+
+## References
+
+* Sylvain Brochard, *Independent sequences and freeness criteria*, arXiv:2204.07006 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,9 +105,9 @@ noncomputable def CotangentSpace.map (f : R →+* S) [IsLocalHom f] :
   let liftHom : CotangentSpace R →+ CotangentSpace S :=
     QuotientAddGroup.lift ((maximalIdeal R • ⊤ : Submodule R (maximalIdeal R)).toAddSubgroup)
       ((toCotangentSpace S).toAddMonoidHom.comp
-        { toFun := fun x ↦ ⟨f x.1, map_nonunit f x.1 x.2⟩
+        { toFun := fun x ↦ ⟨f x.val, map_nonunit f x.val x.property⟩
           map_zero' := Subtype.ext (map_zero f)
-          map_add' := fun x y ↦ Subtype.ext (map_add f x.1 y.1) })
+          map_add' := fun x y ↦ Subtype.ext (map_add f x.val y.val) })
       (fun x hx ↦ by
         simp only [Submodule.mem_toAddSubgroup, AddMonoidHom.mem_ker, AddMonoidHom.coe_comp,
           AddMonoidHom.coe_mk, ZeroHom.coe_mk, Function.comp_apply,
@@ -115,19 +120,19 @@ noncomputable def CotangentSpace.map (f : R →+* S) [IsLocalHom f] :
       obtain ⟨r, rfl⟩ := residue_surjective c
       obtain ⟨x, rfl⟩ := (maximalIdeal R).toCotangent_surjective v
       have hl : liftHom (residue R r • (maximalIdeal R).toCotangent x) =
-          toCotangentSpace S ⟨f (r * x.1), map_nonunit f (r * x.1) (r • x).2⟩ := by
+          toCotangentSpace S ⟨f (r * x.val), map_nonunit f (r * x.val) (r • x).property⟩ := by
         rw [← ResidueField.algebraMap_eq, algebraMap_smul, ← map_smul]; rfl
       have hv0 : liftHom ((maximalIdeal R).toCotangent x) =
-          toCotangentSpace S ⟨f x.1, map_nonunit f x.1 x.2⟩ := rfl
+          toCotangentSpace S ⟨f x.val, map_nonunit f x.val x.property⟩ := rfl
       have hr : ResidueField.map f (residue R r) • liftHom ((maximalIdeal R).toCotangent x) =
-          f r • toCotangentSpace S ⟨f x.1, map_nonunit f x.1 x.2⟩ := by
+          f r • toCotangentSpace S ⟨f x.val, map_nonunit f x.val x.property⟩ := by
         rw [hv0, ResidueField.map_residue]
         exact algebraMap_smul (ResidueField S) (f r)
-          (toCotangentSpace S ⟨f x.1, map_nonunit f x.1 x.2⟩)
+          (toCotangentSpace S ⟨f x.val, map_nonunit f x.val x.property⟩)
       change liftHom (residue R r • (maximalIdeal R).toCotangent x) =
         ResidueField.map f (residue R r) • liftHom ((maximalIdeal R).toCotangent x)
-      have hsub : (⟨f (r * x.1), map_nonunit f (r * x.1) (r • x).2⟩ : maximalIdeal S) =
-          f r • ⟨f x.1, map_nonunit f x.1 x.2⟩ := Subtype.ext (map_mul f r x.1)
+      have hsub : (⟨f (r * x.val), map_nonunit f (r * x.val) (r • x).property⟩ : maximalIdeal S) =
+          f r • ⟨f x.val, map_nonunit f x.val x.property⟩ := Subtype.ext (map_mul f r x.val)
       rw [hl, hr, hsub, toCotangentSpace_apply, toCotangentSpace_apply, map_smul] }
 
 /-- `CotangentSpace.map f` sends `toCotangentSpace R x` to
@@ -135,14 +140,14 @@ noncomputable def CotangentSpace.map (f : R →+* S) [IsLocalHom f] :
 @[simp, grind =]
 theorem CotangentSpace.map_toCotangentSpace (f : R →+* S) [IsLocalHom f] (x : maximalIdeal R) :
     CotangentSpace.map f (toCotangentSpace R x) =
-      toCotangentSpace S ⟨f x.1, map_nonunit f x.1 x.2⟩ := rfl
+      toCotangentSpace S ⟨f x.val, map_nonunit f x.val x.property⟩ := rfl
 
 /-- `CotangentSpace.map f` sends `(maximalIdeal R).toCotangent x` to
 `(maximalIdeal S).toCotangent ⟨f x.1, map_nonunit f x.1 x.2⟩`. -/
 @[simp, grind =]
 theorem CotangentSpace.map_toCotangent (f : R →+* S) [IsLocalHom f] (x : maximalIdeal R) :
     CotangentSpace.map f ((maximalIdeal R).toCotangent x) =
-      (maximalIdeal S).toCotangent ⟨f x.1, map_nonunit f x.1 x.2⟩ := rfl
+      (maximalIdeal S).toCotangent ⟨f x.val, map_nonunit f x.val x.property⟩ := rfl
 
 /-- Functoriality of `CotangentSpace.map` on the identity ring homomorphism. -/
 @[simp] theorem CotangentSpace.map_id : CotangentSpace.map (RingHom.id R) = LinearMap.id' := by
@@ -173,10 +178,10 @@ noncomputable def CotangentSpace.mapEquiv (e : R ≃+* S) :
   invFun := CotangentSpace.map e.symm.toRingHom
   left_inv v := by
     obtain ⟨x, rfl⟩ := (maximalIdeal R).toCotangent_surjective v
-    change toCotangentSpace R ⟨e.symm (e x.1), _⟩ = toCotangentSpace R x; congr 1; ext; simp
+    change toCotangentSpace R ⟨e.symm (e x.val), _⟩ = toCotangentSpace R x; congr 1; ext; simp
   right_inv v := by
     obtain ⟨x, rfl⟩ := (maximalIdeal S).toCotangent_surjective v
-    change toCotangentSpace S ⟨e (e.symm x.1), _⟩ = toCotangentSpace S x; congr 1; ext; simp
+    change toCotangentSpace S ⟨e (e.symm x.val), _⟩ = toCotangentSpace S x; congr 1; ext; simp
 
 /-- Forward evaluation of `CotangentSpace.mapEquiv e` agrees with `CotangentSpace.map e.toRingHom`.
 -/
@@ -196,16 +201,16 @@ theorem map_maximalIdeal_eq_iff_span_range_cotangentSpaceMap_eq_top
     (maximalIdeal R).map f = maximalIdeal S ↔
       Submodule.span (ResidueField S) (Set.range (CotangentSpace.map f)) = ⊤ := by
   have hrange : Set.range (CotangentSpace.map f) = Set.range (fun x : maximalIdeal R ↦
-      (maximalIdeal S).toCotangent ⟨f x.1, map_nonunit f x.1 x.2⟩) := by
+      (maximalIdeal S).toCotangent ⟨f x.val, map_nonunit f x.val x.property⟩) := by
     ext w; refine ⟨fun ⟨v, hv⟩ ↦ ?_, fun ⟨x, hx⟩ ↦ ⟨toCotangentSpace R x, hx⟩⟩
     obtain ⟨x, rfl⟩ := (maximalIdeal R).toCotangent_surjective v; exact ⟨x, hv⟩
-  have hspan_f : Ideal.span (Set.range fun x : maximalIdeal R ↦ f x.1) =
+  have hspan_f : Ideal.span (Set.range fun x : maximalIdeal R ↦ f x.val) =
       (maximalIdeal R).map f := by
     rw [Ideal.map, show (f '' (maximalIdeal R : Set R)) =
-      Set.range (fun x : maximalIdeal R ↦ f x.1) by ext y; simp]
+      Set.range (fun x : maximalIdeal R ↦ f x.val) by ext y; simp]
   rw [hrange]
   refine Iff.trans ?_ (Ideal.span_quotient_range_toCotangent_eq_top_iff (maximalIdeal S)
-    (fun x : maximalIdeal R ↦ f x.1) (fun x ↦ map_nonunit f x.1 x.2)).symm
+    (fun x : maximalIdeal R ↦ f x.val) (fun x ↦ map_nonunit f x.val x.property)).symm
   rw [hspan_f]
   refine ⟨fun h ↦ h ▸ le_sup_left, fun h ↦ le_antisymm (map_maximalIdeal_le f) ?_⟩
   apply Submodule.le_of_le_smul_of_le_jacobson hfg (ringJacobson_eq_maximalIdeal S).ge
@@ -397,15 +402,15 @@ noncomputable def taylorCotangentDerivation
     rw [hsmul r₁, hsmul r₂, toCotangentSpace_apply, toCotangentSpace_apply, toCotangentSpace_apply,
       ← map_smul, ← map_smul, ← map_add, Ideal.toCotangent_eq]
     change (r₁ * r₂ - algebraMap k R (e.symm (residue R (r₁ * r₂)))) -
-      (algebraMap k R (e.symm (residue R r₁)) * m₂.1 +
-        algebraMap k R (e.symm (residue R r₂)) * m₁.1) ∈ maximalIdeal R ^ 2
+      (algebraMap k R (e.symm (residue R r₁)) * m₂.val +
+        algebraMap k R (e.symm (residue R r₂)) * m₁.val) ∈ maximalIdeal R ^ 2
     rw [map_mul (residue R), map_mul e.symm, map_mul]
     have hd : (r₁ * r₂ - algebraMap k R (e.symm (residue R r₁)) *
           algebraMap k R (e.symm (residue R r₂))) -
-        (algebraMap k R (e.symm (residue R r₁)) * m₂.1 +
-          algebraMap k R (e.symm (residue R r₂)) * m₁.1) = m₁.1 * m₂.1 := by
+        (algebraMap k R (e.symm (residue R r₁)) * m₂.val +
+          algebraMap k R (e.symm (residue R r₂)) * m₁.val) = m₁.val * m₂.val := by
       dsimp only [m₁, m₂]; ring
-    rw [hd, pow_two]; exact Ideal.mul_mem_mul m₁.2 m₂.2
+    rw [hd, pow_two]; exact Ideal.mul_mem_mul m₁.property m₂.property
 
 /-- Definitional formula for `taylorCotangentDerivation hσ` at an element `r : R`. -/
 theorem taylorCotangentDerivation_def
@@ -433,17 +438,19 @@ noncomputable def tangentSpaceDerivEquiv
   map_smul' _ _ := by ext; rfl
   invFun D :=
     let fMax : maximalIdeal R →ₗ[R] ResidueField R :=
-      { toFun := fun x ↦ D x.1
-        map_add' := fun x y ↦ map_add D x.1 y.1
+      { toFun := fun x ↦ D x.val
+        map_add' := fun x y ↦ map_add D x.val y.val
         map_smul' := fun r x ↦ by
-          rw [RingHom.id_apply]; change D (r * x.1) = r • D x.1
-          rw [Derivation.leibniz, ← IsScalarTower.algebraMap_smul (ResidueField R) x.1,
-            ResidueField.algebraMap_eq, (residue_eq_zero_iff x.1).mpr x.2, zero_smul, add_zero] }
+          rw [RingHom.id_apply]; change D (r * x.val) = r • D x.val
+          rw [Derivation.leibniz, ← IsScalarTower.algebraMap_smul (ResidueField R) x.val,
+            ResidueField.algebraMap_eq, (residue_eq_zero_iff x.val).mpr x.property, zero_smul,
+              add_zero] }
     have hfMax : ∀ x y : maximalIdeal R, fMax (x * y) = 0 := fun x y ↦ by
-      change D (x.1 * y.1) = 0
-      rw [Derivation.leibniz, ← IsScalarTower.algebraMap_smul (ResidueField R) x.1,
-        ← IsScalarTower.algebraMap_smul (ResidueField R) y.1, ResidueField.algebraMap_eq,
-        (residue_eq_zero_iff x.1).mpr x.2, (residue_eq_zero_iff y.1).mpr y.2, zero_smul,
+      change D (x.val * y.val) = 0
+      rw [Derivation.leibniz, ← IsScalarTower.algebraMap_smul (ResidueField R) x.val,
+        ← IsScalarTower.algebraMap_smul (ResidueField R) y.val, ResidueField.algebraMap_eq,
+        (residue_eq_zero_iff x.val).mpr x.property, (residue_eq_zero_iff y.val).mpr y.property,
+          zero_smul,
         zero_smul, add_zero]
     { toAddHom := (Ideal.Cotangent.lift fMax hfMax).toAddHom
       map_smul' := fun c v ↦ by
@@ -452,9 +459,9 @@ noncomputable def tangentSpaceDerivEquiv
         exact (Ideal.Cotangent.lift fMax hfMax).map_smul r v }
   left_inv θ := by
     ext v; obtain ⟨x, rfl⟩ := (maximalIdeal R).toCotangent_surjective v
-    change (θ.restrictScalars R).compDer (taylorCotangentDerivation hσ) x.1 =
+    change (θ.restrictScalars R).compDer (taylorCotangentDerivation hσ) x.val =
       θ ((maximalIdeal R).toCotangent x)
-    simp [taylorCotangentDerivation_apply_of_mem_maximalIdeal hσ x.2, toCotangentSpace_apply]
+    simp [taylorCotangentDerivation_apply_of_mem_maximalIdeal hσ x.property, toCotangentSpace_apply]
   right_inv D := by
     ext r
     change D (r - algebraMap k R ((residueFieldRingEquivOfSurjective hσ).symm (residue R r))) = D r
@@ -477,14 +484,14 @@ as `D x.1`. -/
 @[simp, grind =] theorem tangentSpaceDerivEquiv_symm_toCotangentSpace
     (hσ : Function.Surjective (algebraMap k (ResidueField R)))
     (D : Derivation k R (ResidueField R)) (x : maximalIdeal R) :
-    (tangentSpaceDerivEquiv hσ).symm D (toCotangentSpace R x) = D x.1 := rfl
+    (tangentSpaceDerivEquiv hσ).symm D (toCotangentSpace R x) = D x.val := rfl
 
 /-- The inverse of `tangentSpaceDerivEquiv hσ` evaluates a derivation `D` at
 `(maximalIdeal R).toCotangent x` as `D x.1`. -/
 @[simp, grind =] theorem tangentSpaceDerivEquiv_symm_toCotangent
     (hσ : Function.Surjective (algebraMap k (ResidueField R)))
     (D : Derivation k R (ResidueField R)) (x : maximalIdeal R) :
-    (tangentSpaceDerivEquiv hσ).symm D ((maximalIdeal R).toCotangent x) = D x.1 := rfl
+    (tangentSpaceDerivEquiv hσ).symm D ((maximalIdeal R).toCotangent x) = D x.val := rfl
 
 end TaylorDerivationAndDuality
 
@@ -504,9 +511,9 @@ theorem algebraMap_surjective_iff_residueField_and_cotangentSpace_surjective :
   · intro y; obtain ⟨s, rfl⟩ := residue_surjective y; obtain ⟨r, rfl⟩ := hsurj s
     exact ⟨residue R r, rfl⟩
   · intro w; obtain ⟨y, rfl⟩ := (maximalIdeal S).toCotangent_surjective w
-    obtain ⟨r, hr⟩ := hsurj y.1
+    obtain ⟨r, hr⟩ := hsurj y.val
     have hrm : r ∈ maximalIdeal R := by
-      rw [← maximalIdeal_comap (algebraMap R S), Ideal.mem_comap, hr]; exact y.2
+      rw [← maximalIdeal_comap (algebraMap R S), Ideal.mem_comap, hr]; exact y.property
     refine ⟨toCotangentSpace R ⟨r, hrm⟩, ?_⟩
     rw [CotangentSpace.map_toCotangentSpace, toCotangentSpace_apply]; congr 1; ext; exact hr
   · set I : Ideal S := (maximalIdeal R).map (algebraMap R S)
@@ -524,10 +531,11 @@ theorem algebraMap_surjective_iff_residueField_and_cotangentSpace_surjective :
       rw [hmax_quot, ← Ideal.map_pow, Ideal.map_le_iff_le_comap]; intro y hy
       obtain ⟨v, hv⟩ := hcot ((maximalIdeal S).toCotangent ⟨y, hy⟩)
       obtain ⟨x, rfl⟩ := (maximalIdeal R).toCotangent_surjective v
-      change toCotangentSpace S ⟨algebraMap R S x.1, _⟩ = (maximalIdeal S).toCotangent ⟨y, hy⟩ at hv
+      change toCotangentSpace S ⟨algebraMap R S x.val, _⟩ =
+        (maximalIdeal S).toCotangent ⟨y, hy⟩ at hv
       rw [toCotangentSpace_apply, Ideal.toCotangent_eq] at hv; rw [Ideal.mem_comap]
-      have hxI : Ideal.Quotient.mk I (algebraMap R S x.1) = 0 :=
-        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem (algebraMap R S) x.2)
+      have hxI : Ideal.Quotient.mk I (algebraMap R S x.val) = 0 :=
+        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem (algebraMap R S) x.property)
       have hdiff := Ideal.mem_map_of_mem (Ideal.Quotient.mk I) hv
       rw [map_sub, hxI, zero_sub] at hdiff; simpa using neg_mem hdiff
     have hbot : maximalIdeal (S ⧸ I) = ⊥ := by
@@ -619,8 +627,8 @@ theorem bijective_cotangentSpaceMap_ratPolyLocToPowerSeries :
     rw [← Localization.AtPrime.map_eq_maximalIdeal, Ideal.map_span, Set.image_singleton]
   have hsurj : Function.Surjective (CotangentSpace.map ratPolyLocToPowerSeries) := by
     intro w; obtain ⟨y, rfl⟩ := (maximalIdeal (PowerSeries ℚ)).toCotangent_surjective w
-    have hy : y.1 ∈ Ideal.span {(PowerSeries.X : PowerSeries ℚ)} :=
-      (PowerSeries.maximalIdeal_eq_span_X (k := ℚ)) ▸ y.2
+    have hy : y.val ∈ Ideal.span {(PowerSeries.X : PowerSeries ℚ)} :=
+      (PowerSeries.maximalIdeal_eq_span_X (k := ℚ)) ▸ y.property
     obtain ⟨g, hg⟩ := Ideal.mem_span_singleton.mp hy
     let c : ℚ := PowerSeries.constantCoeff g
     let xLoc : L := algebraMap (Polynomial ℚ) L (Polynomial.C c * Polynomial.X)
@@ -633,7 +641,7 @@ theorem bijective_cotangentSpaceMap_ratPolyLocToPowerSeries :
       dsimp only [xLoc]
       rw [ratPolyLocToPowerSeries_algebraMap, Polynomial.coe_mul, Polynomial.coe_C,
         Polynomial.coe_X]
-    change ratPolyLocToPowerSeries xLoc - y.1 ∈ maximalIdeal (PowerSeries ℚ) ^ 2
+    change ratPolyLocToPowerSeries xLoc - y.val ∈ maximalIdeal (PowerSeries ℚ) ^ 2
     rw [hfx, hg, PowerSeries.maximalIdeal_eq_span_X (k := ℚ), pow_two]
     have hg_sub : g - PowerSeries.C c ∈ Ideal.span {(PowerSeries.X : PowerSeries ℚ)} := by
       rw [Ideal.mem_span_singleton, PowerSeries.X_dvd_iff, map_sub,

@@ -55,17 +55,17 @@ subspace and planar Borel sharpness/counterexample witnesses.
 
 ## Source correspondence
 
-- `\label{subsec:mt-rp-basic}`: `EuclideanSpace.radialProj`, `EuclideanSpace.radialProjSet`,
+- `EuclideanSpace.radialProj`, `EuclideanSpace.radialProjSet`,
   `MeasureTheory.dimH_radialProjSet_le`, `MeasureTheory.dimH_prod_Icc_le_add_one`,
   `MeasureTheory.dimH_diff_singleton_le_dimH_radialProjSet_add_one`,
   `MeasureTheory.le_dimH_radialProj_exceptional_coordSubspace`
-- `\label{def:mt-rp-map}`: `EuclideanSpace.radialProj`, `EuclideanSpace.radialProj_def`,
+- `EuclideanSpace.radialProj`, `EuclideanSpace.radialProj_def`,
   `EuclideanSpace.radialProj_self`, `EuclideanSpace.norm_radialProj_of_ne`,
   `EuclideanSpace.radialProj_mem_sphere_of_ne`, `EuclideanSpace.radialProjSet`,
   `EuclideanSpace.radialProjSet_def`, `EuclideanSpace.mem_radialProjSet_iff`,
   `EuclideanSpace.radialProjSet_empty`, `EuclideanSpace.radialProjSet_singleton_self`,
   `EuclideanSpace.radialProjSet_mono`, `EuclideanSpace.image_coe_radialProjSet`
-- `\label{prop:mt-rp-basic-properties}`: `EuclideanSpace.radialProj_add_right`,
+- `EuclideanSpace.radialProj_add_right`,
   `EuclideanSpace.radialProjSet_image_add_right`, `MeasureTheory.dimH_image_coe_radialProjSet`,
   `MeasureTheory.hausdorffMeasure_image_coe_radialProjSet`, `MeasureTheory.dimH_euclidean_le`,
   `MeasureTheory.dimH_euclidean_lt_top`, `MeasureTheory.dimH_radialProjSet_le_sub_one`,
@@ -73,16 +73,21 @@ subspace and planar Borel sharpness/counterexample witnesses.
   `MeasureTheory.dimH_radialProjSet_le`, `MeasureTheory.dimH_prod_Icc_le_add_one`,
   `MeasureTheory.dimH_diff_singleton_le_dimH_radialProjSet_add_one`,
   `MeasureTheory.dimH_le_dimH_radialProjSet_add_one`
-- `\label{prop:mt-rp-elementary-regimes}`:
+-
   `MeasureTheory.radialProj_large_exceptional_eq_empty_of_nonpos`,
   `MeasureTheory.radialProj_lt_self_eq_empty_of_dimH_eq_zero`,
   `MeasureTheory.dimH_radialProj_lt_self_eq_zero_of_dimH_eq_zero`,
   `MeasureTheory.radialProj_hausdorffMeasure_zero_eq_empty_of_dimH_pos`,
   `MeasureTheory.radialProj_hausdorffMeasure_zero_eq_empty_fin_one`
-- `\label{prop:mt-rp-sharpness-witnesses}`:
+-
   `MeasureTheory.le_dimH_radialProj_exceptional_coordSubspace`,
   `MeasureTheory.exists_measurableSet_dimH_radialProj_lt_self_gt_zero`,
   `MeasureTheory.exists_measurableSet_dimH_radialProj_lt_half_gt`
+
+## References
+
+* Paige Bright, Ben Lund, Thang Pham, *On a radial projection conjecture and pinned directions
+  in finite spaces*, arXiv:2311.05127 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -222,7 +227,7 @@ theorem dimH_image_coe_radialProjSet {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
     (E : Set (EuclideanSpace ℝ (Fin d))) :
     dimH (Subtype.val '' EuclideanSpace.radialProjSet y E) =
       dimH (EuclideanSpace.radialProjSet y E) :=
-  isometry_subtype_coe.dimH_image _
+  isometry_subtypeVal.dimH_image _
 
 /-- Isometric invariance of the `s`-dimensional Hausdorff measure (`0 ≤ s`) under the subtype
 inclusion of `EuclideanSpace.radialProjSet y E` into `EuclideanSpace ℝ (Fin d)`. -/
@@ -230,7 +235,7 @@ theorem hausdorffMeasure_image_coe_radialProjSet {d : ℕ} {s : ℝ} (hs : 0 ≤
     (y : EuclideanSpace ℝ (Fin d)) (E : Set (EuclideanSpace ℝ (Fin d))) :
     μH[s] (Subtype.val '' EuclideanSpace.radialProjSet y E) =
       μH[s] (EuclideanSpace.radialProjSet y E) :=
-  isometry_subtype_coe.hausdorffMeasure_image (Or.inl hs) _
+  isometry_subtypeVal.hausdorffMeasure_image (Or.inl hs) _
 
 /-- Every subset `E` of `EuclideanSpace ℝ (Fin d)` has Hausdorff dimension at most `d`. -/
 theorem dimH_euclidean_le {d : ℕ} (E : Set (EuclideanSpace ℝ (Fin d))) :
@@ -254,7 +259,7 @@ theorem dimH_radialProjSet_le_sub_one {d : ℕ} (hd : 1 ≤ d)
   have hsub : Subtype.val '' EuclideanSpace.radialProjSet y E ⊆
       Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 := by
     rintro _ ⟨u, _, rfl⟩
-    exact u.2
+    exact u.property
   calc dimH (EuclideanSpace.radialProjSet y E)
       = dimH (Subtype.val '' EuclideanSpace.radialProjSet y E) :=
         (dimH_image_coe_radialProjSet y E).symm

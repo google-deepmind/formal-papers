@@ -39,6 +39,11 @@ characteristic functions and the Chapman–Kolmogorov semigroup identity:
   $\rho \kappa_t = (e^{-\lambda t})_* \rho \ast \eta_t$ for finite measures $\rho$.
 * `ProbabilityTheory.charFun_levyOUTransitionKernel`: transition characteristic function.
 * `ProbabilityTheory.levyOUTransitionKernel_add`: Chapman–Kolmogorov semigroup identity.
+
+## References
+
+* Michael Grabchak, Piergiacomo Sabino, *Efficient Simulation of $p$-Tempered $\alpha$-Stable OU
+  Processes*, arXiv:2203.00635 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

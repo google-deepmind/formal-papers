@@ -47,11 +47,11 @@ between classical CW complexes and covering-space theory:
 2. **Universal point homotopy extension property**:
    In any real normed vector space $E$ and for any interior point $y_0 \in B(0, 1)$, the pair
    $(\overline{B}(0, 1), \{y_0\} \cup \partial B(0, 1))$ admits explicit NDR data
-   (`Topology.CWComplex.NDRPair.singletonUnionSphereClosedBall`). Extending across a single open
-   cell and then upward across skeleta shows that every point outside the base of a Hausdorff
-   relative CW complex—and hence every point of any Hausdorff CW complex—has the homotopy
-   extension property (`Topology.CWComplex.hasHomotopyExtensionProperty_singleton_cwComplex`,
-   `Topology.CWComplex.nonempty_ndrPair_singleton_cwComplex`).
+   (`Topology.CWComplex.NDRPair.singletonUnionSphereClosedBall`). Combined with upstream singleton
+   HEP (`TauCeti.hasHomotopyExtensionProperty_singleton`), every point of any Hausdorff CW complex
+   admits NDR data (`Topology.CWComplex.nonempty_ndrPair_singleton_cwComplex`) and every closed
+   singleton with HEP is a point of semilocal simple connectivity
+   (`Topology.CWComplex.semilocallySimplyConnectedAt_of_hasHomotopyExtensionProperty_singleton`).
 3. **Infinite-dimensional CW and non-CW benchmark witnesses**:
    The countable disjoint union of spheres `Topology.CWComplex.infSphereUnion` and the
    path-connected infinite wedge of spheres `Topology.CWComplex.infSphereWedge` provide genuine
@@ -63,9 +63,8 @@ between classical CW complexes and covering-space theory:
 
 ## Main declarations
 
-* `Topology.CWComplex.radialPush_one_of_le_norm`, `Topology.CWComplex.lt_norm_radialPush`,
-  `Topology.CWComplex.half_lt_norm_radialPush`: radial push estimates on outer shells of closed
-  balls.
+* `Topology.CWComplex.lt_norm_radialPush`, `Topology.CWComplex.half_lt_norm_radialPush`: radial
+  push estimates on outer shells of closed balls.
 * `Topology.CWComplex.collarTower`, `Topology.CWComplex.isOpen_collarTower`,
   `Topology.CWComplex.collarUnion`, `Topology.CWComplex.isOpen_preimage_val_collarUnion`,
   `Topology.CWComplex.disjoint_collarUnion_skeletonLT`,
@@ -80,17 +79,21 @@ between classical CW complexes and covering-space theory:
   connectivity and universal-cover bridge for arbitrary CW complexes.
 * `Topology.CWComplex.NDRPair.singletonUnionSphereClosedBall`,
   `Topology.CWComplex.hasHomotopyExtensionProperty_singleton_union_sphere_closedBall`,
-  `Topology.CWComplex.hasHomotopyExtensionProperty_singleton_of_mem_openCell`,
-  `Topology.CWComplex.hasHomotopyExtensionProperty_singleton_cwComplex`,
   `Topology.CWComplex.hasHomotopyExtensionProperty_singleton_of_cwComplex_univ`,
-  `Topology.CWComplex.nonempty_ndrPair_singleton_cwComplex`: universal point homotopy extension
-  property.
+  `Topology.CWComplex.nonempty_ndrPair_singleton_cwComplex`,
+  `Topology.CWComplex.semilocallySimplyConnectedAt_of_hasHomotopyExtensionProperty_singleton`:
+  explicit ball-union-singleton NDR data and universal point homotopy extension consequences.
 * `Topology.CWComplex.infSphereUnion`, `Topology.CWComplex.infSphereUnion_witness`,
   `Topology.CWComplex.infSphereWedge`, `Topology.CWComplex.infSphereWedge_witness`,
   `Topology.CWComplex.HawaiianEarring.not_hasHomotopyExtensionProperty_singleton_zero`,
   `Topology.CWComplex.HawaiianEarring.not_cwType`,
   `Topology.CWComplex.HawaiianEarring.non_cw_contrast`: positive infinite-dimensional CW
   witnesses and negative Hawaiian earring non-CW contrast.
+
+## References
+
+* Jerzy Dydak, *Splitting of homotopy idempotents revisited*, arXiv:2408.02785 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,14 +113,6 @@ open TauCeti
 section RadialPushShell
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- At `t = 1` on the outer shell `r ≤ ‖y‖` with `0 < r`, `radialPush r 1 y` equals `‖y‖⁻¹ • y`. -/
-theorem radialPush_one_of_le_norm {r : ℝ} (hr : 0 < r) {y : E} (hy : r ≤ ‖y‖) :
-    radialPush r 1 y = ‖y‖⁻¹ • y := by
-  rw [radialPush_one, radialRetraction_of_le_norm hy, smul_smul]
-  congr 1
-  have hr0 : r ≠ 0 := hr.ne'
-  field_simp
 
 /-- On the strict outer shell `r < ‖y‖ ≤ 1` with `0 < r ≤ 1`, `radialPush r t y` stays strictly
 outside radius `r`. -/
@@ -193,12 +188,12 @@ theorem isOpen_collarTower : ∀ d : ℕ, IsOpen (collarTower C k₀ j₀ d)
       have ih := isOpen_collarTower d
       let r : C(skeletonOpenCollar C (k₀ + d + 1),
           (skeletonLT C ((k₀ + d + 1 : ℕ) : ℕ∞) : Set X)) :=
-        ⟨fun z ↦ ⟨(skeletonNeighborhoodEndpoint C (k₀ + d + 1) z.1 : X),
-            skeletonNeighborhoodEndpoint_mem z.1
-              (skeletonOpenCollar_subset_skeletonNeighborhood C z.2)⟩,
-          (continuous_subtype_val.comp
+        ⟨fun z ↦ ⟨(skeletonNeighborhoodEndpoint C (k₀ + d + 1) z.val : X),
+            skeletonNeighborhoodEndpoint_mem z.val
+              (skeletonOpenCollar_subset_skeletonNeighborhood C z.property)⟩,
+          (continuous_subtypeVal.comp
             ((skeletonNeighborhoodEndpoint C (k₀ + d + 1)).continuous.comp
-              continuous_subtype_val)).subtype_mk _⟩
+              continuous_subtypeVal)).subtype_mk _⟩
       have hopen : IsOpen (Subtype.val '' (r ⁻¹' collarTower C k₀ j₀ d) :
           Set (skeletonLT C ((k₀ + (d + 1) + 1 : ℕ) : ℕ∞) : Set X)) :=
         (IsOpen.isOpenEmbedding_subtypeVal
@@ -234,16 +229,16 @@ theorem collarTower_val_inter_skeletonLT_succ (d : ℕ) :
     rwa [hfix] at hz_end
   · rintro ⟨z, hz_ct, rfl⟩
     have hz_next : (z : X) ∈ (skeletonLT C ((k₀ + (d + 1) + 1 : ℕ) : ℕ∞) : Set X) :=
-      skeletonLT_mono (by exact_mod_cast Nat.le_succ (k₀ + d + 1)) z.2
-    have hz_col : (⟨z.1, hz_next⟩ : (skeletonLT C ((k₀ + (d + 1) + 1 : ℕ) : ℕ∞) : Set X)) ∈
+      skeletonLT_mono (by exact_mod_cast Nat.le_succ (k₀ + d + 1)) z.property
+    have hz_col : (⟨z.val, hz_next⟩ : (skeletonLT C ((k₀ + (d + 1) + 1 : ℕ) : ℕ∞) : Set X)) ∈
         skeletonOpenCollar C (k₀ + d + 1) :=
-      mem_skeletonOpenCollar_of_mem_skeletonLT C z.2
-    refine ⟨⟨⟨z.1, hz_next⟩, ⟨hz_col, ?_⟩, rfl⟩, z.2⟩
+      mem_skeletonOpenCollar_of_mem_skeletonLT C z.property
+    refine ⟨⟨⟨z.val, hz_next⟩, ⟨hz_col, ?_⟩, rfl⟩, z.property⟩
     have hfix : (skeletonNeighborhoodEndpoint C (k₀ + d + 1)
-        (⟨z.1, hz_next⟩ : (skeletonLT C ((k₀ + (d + 1) + 1 : ℕ) : ℕ∞) : Set X)) : X) =
+        (⟨z.val, hz_next⟩ : (skeletonLT C ((k₀ + (d + 1) + 1 : ℕ) : ℕ∞) : Set X)) : X) =
         (z : X) :=
       congrArg Subtype.val
-        (skeletonNeighborhoodEndpoint_apply_of_mem (n := k₀ + d + 1) ⟨z.1, hz_next⟩ z.2)
+        (skeletonNeighborhoodEndpoint_apply_of_mem (n := k₀ + d + 1) ⟨z.val, hz_next⟩ z.property)
     rw [hfix]
     exact ⟨z, hz_ct, rfl⟩
 
@@ -382,7 +377,7 @@ theorem isOpen_preimage_val_collarUnion :
         · rintro ⟨hxS, hxnot⟩
           exact ⟨⟨x, hxS⟩, fun hct ↦ hxnot ⟨⟨x, hxS⟩, hct, rfl⟩, rfl⟩
         · rintro ⟨w, hxnot, rfl⟩
-          exact ⟨w.2, fun ⟨w', hct, hEq⟩ ↦ hxnot ((Subtype.ext hEq) ▸ hct)⟩
+          exact ⟨w.property, fun ⟨w', hct, hEq⟩ ↦ hxnot ((Subtype.ext hEq) ▸ hct)⟩
       have heq : (C \ collarUnion C k₀ j₀) ∩ closedCell (C := C) m j =
           closedCell (C := C) m j ∩ (S \ Subtype.val '' collarTower C k₀ j₀ m) := by
         ext x
@@ -412,7 +407,7 @@ theorem isOpen_preimage_val_collarUnion :
     ext ⟨x, hx⟩
     simp
   rw [← isClosed_compl_iff, hpre]
-  exact hclosed.preimage continuous_subtype_val
+  exact hclosed.preimage continuous_subtypeVal
 
 variable {k₀ j₀}
 
@@ -436,13 +431,13 @@ private theorem nullhomotopic_of_mem_collarTower (x₀ : C)
       let p₀ : openCell (C := C) k₀ j₀ := ⟨(x₀ : X), hx₀⟩
       let γo : Path p₀ p₀ :=
         { toFun t := ⟨(γ t : X), hopen t⟩
-          continuous_toFun := (continuous_subtype_val.comp γ.continuous).subtype_mk _
+          continuous_toFun := (continuous_subtypeVal.comp γ.continuous).subtype_mk _
           source' := Subtype.ext (congrArg (fun p : C ↦ (p : X)) γ.source)
           target' := Subtype.ext (congrArg (fun p : C ↦ (p : X)) γ.target) }
       obtain ⟨F⟩ := @SimplyConnectedSpace.paths_homotopic _ _ hsc_open p₀ p₀ γo (Path.refl p₀)
       let inc : C(openCell (C := C) k₀ j₀, C) :=
-        ⟨fun p ↦ ⟨p.1, openCell_subset_complex k₀ j₀ p.2⟩,
-          continuous_subtype_val.subtype_mk _⟩
+        ⟨fun p ↦ ⟨p.val, openCell_subset_complex k₀ j₀ p.property⟩,
+          continuous_subtypeVal.subtype_mk _⟩
       exact ⟨(F.map inc).cast (by ext t; rfl) (by ext t; rfl)⟩
   | N + 1, γ, hγ => by
       have hx₀_mem : (x₀ : X) ∈ (skeletonLT C ((k₀ + (N + 1) + 1 : ℕ) : ℕ∞) : Set X) :=
@@ -454,7 +449,7 @@ private theorem nullhomotopic_of_mem_collarTower (x₀ : C)
         collarTower_val_subset_skeletonLT C k₀ j₀ (N + 1) (hγ t)
       let α : Path x₀_sk x₀_sk :=
         { toFun t := ⟨(γ t : X), hsk t⟩
-          continuous_toFun := (continuous_subtype_val.comp γ.continuous).subtype_mk _
+          continuous_toFun := (continuous_subtypeVal.comp γ.continuous).subtype_mk _
           source' := Subtype.ext (congrArg (fun p : C ↦ (p : X)) γ.source)
           target' := Subtype.ext (congrArg (fun p : C ↦ (p : X)) γ.target) }
       have hα_ct (t : I) : α t ∈ collarTower C k₀ j₀ (N + 1) := by
@@ -473,8 +468,8 @@ private theorem nullhomotopic_of_mem_collarTower (x₀ : C)
       let γ' : Path x₀ x₀ :=
         { toFun t := ⟨(skeletonNeighborhoodEndpoint C (k₀ + N + 1) (α t) : X),
             (skeletonLT C _).subset_complex
-              (skeletonNeighborhoodEndpoint C (k₀ + N + 1) (α t)).2⟩
-          continuous_toFun := (continuous_subtype_val.comp
+              (skeletonNeighborhoodEndpoint C (k₀ + N + 1) (α t)).property⟩
+          continuous_toFun := (continuous_subtypeVal.comp
             ((skeletonNeighborhoodEndpoint C (k₀ + N + 1)).continuous.comp
               α.continuous)).subtype_mk _
           source' := by
@@ -488,7 +483,7 @@ private theorem nullhomotopic_of_mem_collarTower (x₀ : C)
       have hhom : γ.Homotopic γ' :=
         ⟨{ toFun p := ⟨(skeletonNeighborhoodHomotopy C (k₀ + N + 1) (p.1, α p.2) : X),
               (skeletonLT C _).subset_complex
-                (skeletonNeighborhoodHomotopy C (k₀ + N + 1) (p.1, α p.2)).2⟩
+                (skeletonNeighborhoodHomotopy C (k₀ + N + 1) (p.1, α p.2)).property⟩
            continuous_toFun := by fun_prop
            map_zero_left t := by ext; simp [α]
            map_one_left t := by
@@ -520,10 +515,10 @@ theorem semilocallySimplyConnectedAt_of_mem_openCell (x₀ : C)
       isOpen_preimage_val_collarUnion C k₀ j₀,
       openCell_subset_collarUnion C k₀ j₀ hx₀, fun γ hγ ↦ ?_⟩
   let K : Set X := range fun t : I ↦ (γ t : X)
-  have hK_cpt : IsCompact K := isCompact_range (continuous_subtype_val.comp γ.continuous)
+  have hK_cpt : IsCompact K := isCompact_range (continuous_subtypeVal.comp γ.continuous)
   have hK_sub : K ⊆ C := by
     rintro _ ⟨t, rfl⟩
-    exact (γ t).2
+    exact (γ t).property
   obtain ⟨N, hN⟩ := exists_subset_skeletonLT_of_isCompact hK_cpt hK_sub
   refine nullhomotopic_of_mem_collarTower C x₀ hx₀ N γ fun t ↦ ?_
   rw [← collarUnion_inter_skeletonLT C k₀ j₀ N]
@@ -537,7 +532,7 @@ theorem SemilocallySimplyConnectedSpace.of_cwComplex (C : Set X) [CWComplex C] :
   refine ⟨fun x₀ ↦ ?_⟩
   have hx₀ : (x₀ : X) ∈ ⋃ (n : ℕ) (j : cell C n), openCell (C := C) n j := by
     rw [CWComplex.iUnion_openCell_eq_complex]
-    exact x₀.2
+    exact x₀.property
   obtain ⟨k₀, j₀, hk₀⟩ := mem_iUnion₂.1 hx₀
   exact semilocallySimplyConnectedAt_of_mem_openCell C x₀ hk₀
 
@@ -609,11 +604,11 @@ private theorem mem_ball_of_linear_to_center {E : Type*} [NormedAddCommGroup E]
     (1 - (t : ℝ)) • y + (t : ℝ) • y₀ ∈ ball y₀ δ := by
   rw [mem_ball_iff_norm] at hy ⊢
   have hsub : ((1 - (t : ℝ)) • y + (t : ℝ) • y₀) - y₀ = (1 - (t : ℝ)) • (y - y₀) := by module
-  rw [hsub, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 t.2.2)]
-  rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+  rw [hsub, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 t.property.2)]
+  rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
   · simp [ht1, hδ]
   · calc (1 - (t : ℝ)) * ‖y - y₀‖ ≤ 1 * ‖y - y₀‖ :=
-          mul_le_mul_of_nonneg_right (by linarith [t.2.1]) (norm_nonneg _)
+          mul_le_mul_of_nonneg_right (by linarith [t.property.1]) (norm_nonneg _)
       _ < δ := by simpa using hy
 
 /-- Explicit NDR data on the closed unit ball `closedBall (0 : E) 1` for `{y₀} ∪ sphere (0 : E) 1`
@@ -635,60 +630,60 @@ def NDRPair.singletonUnionSphereClosedBall {E : Type*} [NormedAddCommGroup E] [N
     · exact Or.inl (mem_ball_self hδ_pos)
     · rw [mem_sphere_zero_iff_norm] at hx
       exact Or.inr (by change R < ‖(x : E)‖; linarith)
-  have hU_split : ∀ x : U, (x.1 : E) ∈ ball y₀ δ ↔ ¬ R < ‖(x.1 : E)‖ := fun x ↦ by
+  have hU_split : ∀ x : U, (x.val : E) ∈ ball y₀ δ ↔ ¬ R < ‖(x.val : E)‖ := fun x ↦ by
     constructor
     · intro hx hR
       dsimp [R, δ] at hR
       dsimp [δ] at hx
       linarith [norm_lt_of_mem_ball_half hx]
     · intro hR
-      exact (x.2).resolve_right hR
-  have hU_clopen : IsClopen {p : I × U | (p.2.1 : E) ∈ ball y₀ δ} := by
+      exact (x.property).resolve_right hR
+  have hU_clopen : IsClopen {p : I × U | (p.2.val : E) ∈ ball y₀ δ} := by
     refine ⟨?_, ?_⟩
-    · have heq : {p : I × U | (p.2.1 : E) ∈ ball y₀ δ} =
-          {p : I × U | R < ‖(p.2.1 : E)‖}ᶜ := by
+    · have heq : {p : I × U | (p.2.val : E) ∈ ball y₀ δ} =
+          {p : I × U | R < ‖(p.2.val : E)‖}ᶜ := by
         ext p
         exact hU_split p.2
       rw [heq, isClosed_compl_iff]
-      exact isOpen_Ioi.preimage (continuous_norm.comp (continuous_subtype_val.comp
-        (continuous_subtype_val.comp continuous_snd)))
-    · exact isOpen_ball.preimage (continuous_subtype_val.comp
-        (continuous_subtype_val.comp continuous_snd))
+      exact isOpen_Ioi.preimage (continuous_norm.comp (continuous_subtypeVal.comp
+        (continuous_subtypeVal.comp continuous_snd)))
+    · exact isOpen_ball.preimage (continuous_subtypeVal.comp
+        (continuous_subtypeVal.comp continuous_snd))
   let hfun : I × U → E := fun p ↦
-    if (p.2.1 : E) ∈ ball y₀ δ then
-      (1 - (p.1 : ℝ)) • (p.2.1 : E) + (p.1 : ℝ) • y₀
+    if (p.2.val : E) ∈ ball y₀ δ then
+      (1 - (p.1 : ℝ)) • (p.2.val : E) + (p.1 : ℝ) • y₀
     else
-      radialPush R p.1 (p.2.1 : E)
+      radialPush R p.1 (p.2.val : E)
   have hfun_cont : Continuous hfun := by
     refine Continuous.if (fun p hp ↦ ?_) ?_ ?_
     · rw [hU_clopen.frontier_eq] at hp
       exact False.elim hp
     · fun_prop
     · exact (continuous_radialPush hR_pos.le).comp
-        (continuous_fst.prodMk (continuous_subtype_val.comp
-          (continuous_subtype_val.comp continuous_snd)))
+        (continuous_fst.prodMk (continuous_subtypeVal.comp
+          (continuous_subtypeVal.comp continuous_snd)))
   have hfun_ball (p : I × U) : hfun p ∈ closedBall (0 : E) 1 := by
     dsimp [hfun]
     split_ifs with hp
     · exact mem_closedBall_zero_iff.2
         ((norm_lt_of_mem_ball_half (mem_ball_of_linear_to_center hδ_pos hp p.1)).le.trans hR_le)
     · exact mem_closedBall_zero_iff.2 (norm_radialPush_le_one p.1
-        (mem_closedBall_zero_iff.1 p.2.1.2))
+        (mem_closedBall_zero_iff.1 p.2.val.property))
   have hfun_U (p : I × U) : ⟨hfun p, hfun_ball p⟩ ∈ U := by
     dsimp [hfun]
     split_ifs with hp
     · exact Or.inl (mem_ball_of_linear_to_center hδ_pos hp p.1)
-    · have hRp : R < ‖(p.2.1 : E)‖ := (p.2.2).resolve_left hp
+    · have hRp : R < ‖(p.2.val : E)‖ := (p.2.property).resolve_left hp
       exact Or.inr (lt_norm_radialPush hR_pos hR_le hRp
-        (mem_closedBall_zero_iff.1 p.2.1.2) p.1)
+        (mem_closedBall_zero_iff.1 p.2.val.property) p.1)
   have hfun_one_A (x : U) : ⟨hfun (1, x), hfun_ball (1, x)⟩ ∈ A := by
     dsimp [hfun]
     split_ifs with hx
     · refine Or.inl ?_
-      change (1 - ((1 : I) : ℝ)) • (x.1 : E) + ((1 : I) : ℝ) • y₀ = y₀
+      change (1 - ((1 : I) : ℝ)) • (x.val : E) + ((1 : I) : ℝ) • y₀ = y₀
       simp
     · refine Or.inr ?_
-      have hRx : R < ‖(x.1 : E)‖ := (x.2).resolve_left hx
+      have hRx : R < ‖(x.val : E)‖ := (x.property).resolve_left hx
       rw [mem_sphere_zero_iff_norm]
       exact norm_radialPush_one hR_pos hRx.le
   let r : C(U, A) :=
@@ -706,16 +701,16 @@ def NDRPair.singletonUnionSphereClosedBall {E : Type*} [NormedAddCommGroup E] [N
       prop' t x hx := by
         ext
         rcases hx with hx | hx
-        · have hx_eq : (x.1 : E) = y₀ := hx
-          have hball : (x.1 : E) ∈ ball y₀ δ := hx_eq ▸ mem_ball_self hδ_pos
-          change hfun (t, x) = (x.1 : E)
+        · have hx_eq : (x.val : E) = y₀ := hx
+          have hball : (x.val : E) ∈ ball y₀ δ := hx_eq ▸ mem_ball_self hδ_pos
+          change hfun (t, x) = (x.val : E)
           dsimp [hfun]
           rw [ite_eq_left hball, hx_eq, ← add_smul]
           simp
-        · have hnorm : ‖(x.1 : E)‖ = 1 := mem_sphere_zero_iff_norm.1 hx
-          have hR_lt : R < ‖(x.1 : E)‖ := by linarith
-          have hnot : (x.1 : E) ∉ ball y₀ δ := fun h ↦ (hU_split x).1 h hR_lt
-          change hfun (t, x) = (x.1 : E)
+        · have hnorm : ‖(x.val : E)‖ = 1 := mem_sphere_zero_iff_norm.1 hx
+          have hR_lt : R < ‖(x.val : E)‖ := by linarith
+          have hnot : (x.val : E) ∉ ball y₀ δ := fun h ↦ (hU_split x).1 h hR_lt
+          change hfun (t, x) = (x.val : E)
           dsimp [hfun]
           rw [ite_eq_right hnot]
           exact radialPush_of_norm_eq_one hR_pos hR_le t hnorm }
@@ -723,7 +718,7 @@ def NDRPair.singletonUnionSphereClosedBall {E : Type*} [NormedAddCommGroup E] [N
     min (dist (x : E) y₀ / δ) ((1 - ‖(x : E)‖) / δ)
   have hg_nonneg (x : closedBall (0 : E) 1) : 0 ≤ g x :=
     le_min (div_nonneg dist_nonneg hδ_pos.le)
-      (div_nonneg (sub_nonneg.2 (mem_closedBall_zero_iff.1 x.2)) hδ_pos.le)
+      (div_nonneg (sub_nonneg.2 (mem_closedBall_zero_iff.1 x.property)) hδ_pos.le)
   let f : C(closedBall (0 : E) 1, I) :=
     ⟨fun x ↦ projIcc 0 1 zero_le_one (g x), by fun_prop⟩
   have hf : ∀ x, f x = 0 ↔ x ∈ A := fun x ↦ by
@@ -740,7 +735,7 @@ def NDRPair.singletonUnionSphereClosedBall {E : Type*} [NormedAddCommGroup E] [N
       · simp only [g, min_eq_right h]
         exact ⟨fun h0 ↦ Or.inr h0, by
           rintro (h0 | h0)
-          · linarith [div_nonneg (sub_nonneg.2 (mem_closedBall_zero_iff.1 x.2)) hδ_pos.le]
+          · linarith [div_nonneg (sub_nonneg.2 (mem_closedBall_zero_iff.1 x.property)) hδ_pos.le]
           · exact h0⟩
     have hd1 : dist (x : E) y₀ / δ = 0 ↔ dist (x : E) y₀ = 0 :=
       div_eq_zero_iff.trans (or_iff_left hδ_pos.ne')
@@ -766,152 +761,19 @@ theorem hasHomotopyExtensionProperty_singleton_union_sphere_closedBall {E : Type
       (Subtype.val ⁻¹' ({y₀} ∪ sphere (0 : E) 1) : Set (closedBall (0 : E) 1)) :=
   (NDRPair.singletonUnionSphereClosedBall hy₀).hasHomotopyExtensionProperty
 
-/-- Every point lying in an open cell of a Hausdorff relative CW complex `(C, D)` has the
-homotopy extension property as a singleton `{x₀}` in `C`. -/
-theorem hasHomotopyExtensionProperty_singleton_of_mem_openCell {X : Type u} [TopologicalSpace X]
-    [T2Space X] {C D : Set X} [RelCWComplex C D] {k₀ : ℕ} {j₀ : cell C k₀} (x₀ : C)
-    (hx₀ : (x₀ : X) ∈ openCell (C := C) k₀ j₀) :
-    HasHomotopyExtensionProperty ({x₀} : Set C) := by
-  classical
-  rw [hasHomotopyExtensionProperty_iff]
-  intro Y _ f H hH
-  let y₀ : Fin k₀ → ℝ := (map k₀ j₀).symm (x₀ : X)
-  have hy₀_ball : y₀ ∈ ball (0 : Fin k₀ → ℝ) 1 := map_symm_mem_ball k₀ hx₀
-  have hy₀_norm : ‖y₀‖ < 1 := mem_ball_zero_iff.1 hy₀_ball
-  have hx₀_eq : map k₀ j₀ y₀ = (x₀ : X) := map_map_symm k₀ hx₀
-  let A₀ : Set (closedBall (0 : Fin k₀ → ℝ) 1) :=
-    Subtype.val ⁻¹' ({y₀} ∪ sphere (0 : Fin k₀ → ℝ) 1)
-  have hA₀_closed : IsClosed A₀ :=
-    (isClosed_singleton.union isClosed_sphere).preimage continuous_subtype_val
-  have hA₀_clopen : IsClopen {p : I × A₀ | (p.2.1 : Fin k₀ → ℝ) = y₀} := by
-    refine ⟨isClosed_singleton.preimage (continuous_subtype_val.comp
-      (continuous_subtype_val.comp continuous_snd)), ?_⟩
-    have heq : {p : I × A₀ | (p.2.1 : Fin k₀ → ℝ) = y₀} =
-        {p : I × A₀ | (p.2.1 : Fin k₀ → ℝ) ∈ sphere (0 : Fin k₀ → ℝ) 1}ᶜ := by
-      ext p
-      simp only [mem_ofPred_eq, mem_compl_iff]
-      constructor
-      · intro h hs
-        rw [h, mem_sphere_zero_iff_norm] at hs
-        linarith
-      · intro h
-        exact (p.2.2).resolve_right h
-    rw [heq, isOpen_compl_iff]
-    exact isClosed_sphere.preimage (continuous_subtype_val.comp
-      (continuous_subtype_val.comp continuous_snd))
-  let f₀ : C(closedBall (0 : Fin k₀ → ℝ) 1, Y) :=
-    ⟨fun y ↦ f ⟨map k₀ j₀ y, closedCell_subset_complex k₀ j₀ ⟨y, y.2, rfl⟩⟩,
-      f.continuous.comp ((continuous_map_closedBall j₀).subtype_mk _)⟩
-  let H₀Fun : I × A₀ → Y := fun p ↦
-    if (p.2.1 : Fin k₀ → ℝ) = y₀ then
-      H (p.1, ⟨x₀, rfl⟩)
-    else
-      f ⟨map k₀ j₀ p.2.1, closedCell_subset_complex k₀ j₀ ⟨p.2.1, p.2.1.2, rfl⟩⟩
-  have hH₀_cont : Continuous H₀Fun := by
-    refine Continuous.if (by simp [hA₀_clopen.frontier_eq]) ?_ ?_
-    · exact H.continuous.comp (continuous_fst.prodMk continuous_const)
-    · exact f.continuous.comp (((continuous_map_closedBall j₀).comp
-        (continuous_subtype_val.comp continuous_snd)).subtype_mk _)
-  let H₀ : C(I × A₀, Y) := ⟨H₀Fun, hH₀_cont⟩
-  have hH₀_zero (a : A₀) : H₀ (0, a) = f₀ a := by
-    dsimp [H₀, H₀Fun, f₀]
-    split_ifs with ha
-    · rw [hH ⟨x₀, rfl⟩]
-      exact congrArg f (Subtype.ext (by simp [ha, hx₀_eq]))
-    · rfl
-  obtain ⟨K₀, hK₀_zero, hK₀_bd⟩ :=
-    (hasHomotopyExtensionProperty_singleton_union_sphere_closedBall hy₀_ball
-      ).exists_extension_of_isClosed hA₀_closed f₀ H₀ hH₀_zero
-  let G_sk : C(I × (skeletonLT C (k₀ : ℕ∞) : Set X), Y) :=
-    ⟨fun p ↦ f ⟨p.2.1, (skeletonLT C _).subset_complex p.2.2⟩,
-      f.continuous.comp ((continuous_subtype_val.comp continuous_snd).subtype_mk _)⟩
-  let K : cell C k₀ → C(I × closedBall (0 : Fin k₀ → ℝ) 1, Y) := fun j ↦
-    if j = j₀ then K₀ else
-      ⟨fun p ↦ f ⟨map k₀ j p.2, closedCell_subset_complex k₀ j ⟨p.2, p.2.2, rfl⟩⟩,
-        f.continuous.comp (((continuous_map_closedBall j).comp continuous_snd).subtype_mk _)⟩
-  have hK_agree : ∀ j t (y : closedBall (0 : Fin k₀ → ℝ) 1) (hy : (y : Fin k₀ → ℝ) ∈ sphere 0 1),
-      K j (t, y) = G_sk (t, ⟨map k₀ j y, cellFrontier_subset_skeletonLT k₀ j ⟨y, hy, rfl⟩⟩) := by
-    intro j t y hy
-    dsimp [K]
-    split_ifs with hj
-    · subst hj
-      rw [hK₀_bd t ⟨y, Or.inr hy⟩]
-      have hne : (y : Fin k₀ → ℝ) ≠ y₀ := fun h ↦ by
-        rw [mem_sphere_zero_iff_norm, h] at hy
-        linarith
-      simp [H₀, H₀Fun, G_sk, hne]
-    · rfl
-  obtain ⟨F_sk, hF_lt, hF_cell⟩ := exists_continuousMap_prod_skeletonLT_succ G_sk K hK_agree
-  have hF_zero (z : (skeletonLT C ((k₀ + 1 : ℕ) : ℕ∞) : Set X)) :
-      F_sk (0, z) = f ⟨z.1, (skeletonLT C _).subset_complex z.2⟩ := by
-    obtain hz | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_or_exists_map z.2
-    · exact (hF_lt 0 z.1 hz).trans rfl
-    · have hz_eq : z = ⟨map k₀ j y, map_mem_skeletonLT_succ j hy.le⟩ := Subtype.ext hxy.symm
-      rw [hz_eq, hF_cell j 0 ⟨y, mem_closedBall_zero_iff.2 hy.le⟩]
-      dsimp [K]
-      split_ifs with hj
-      · subst hj
-        exact hK₀_zero ⟨y, mem_closedBall_zero_iff.2 hy.le⟩
-      · rfl
-  have hx₀_sk : (x₀ : X) ∈ (skeletonLT C ((k₀ + 1 : ℕ) : ℕ∞) : Set X) :=
-    openCell_subset_skeletonLT k₀ j₀ hx₀
-  have hF_x₀ (t : I) : F_sk (t, ⟨(x₀ : X), hx₀_sk⟩) = H (t, ⟨x₀, rfl⟩) := by
-    have hx_eq : (⟨(x₀ : X), hx₀_sk⟩ : (skeletonLT C ((k₀ + 1 : ℕ) : ℕ∞) : Set X)) =
-        ⟨map k₀ j₀ y₀, map_mem_skeletonLT_succ j₀ hy₀_norm.le⟩ := Subtype.ext hx₀_eq.symm
-    rw [hx_eq, hF_cell j₀ t ⟨y₀, mem_closedBall_zero_iff.2 hy₀_norm.le⟩]
-    simp only [K, ↓reduceIte]
-    rw [hK₀_bd t ⟨⟨y₀, mem_closedBall_zero_iff.2 hy₀_norm.le⟩, Or.inl rfl⟩]
-    simp [H₀, H₀Fun]
-  let H_sk : C(I × (Subtype.val ⁻¹' (skeletonLT C ((k₀ + 1 : ℕ) : ℕ∞) : Set X) : Set C), Y) :=
-    F_sk.comp ⟨fun p ↦ (p.1, ⟨(p.2.1 : X), p.2.2⟩),
-      continuous_fst.prodMk ((continuous_subtype_val.comp (continuous_subtype_val.comp
-        continuous_snd)).subtype_mk _)⟩
-  obtain ⟨G, hG_zero, hG_sk⟩ :=
-    (hasHomotopyExtensionProperty_skeletonLT (C := C) (k₀ + 1)).exists_extension f H_sk
-      fun a ↦ hF_zero ⟨(a.1 : X), a.2⟩
-  refine ⟨G, hG_zero, fun t ⟨a_val, ha_eq⟩ ↦ ?_⟩
-  have ha_sub : a_val = x₀ := ha_eq
-  subst ha_sub
-  exact (hG_sk t ⟨a_val, hx₀_sk⟩).trans (hF_x₀ t)
-
-/-- Every point outside the base `D` of a Hausdorff relative CW complex `(C, D)` has the homotopy
-extension property as a singleton `{x₀}` in `C`. -/
-theorem hasHomotopyExtensionProperty_singleton_of_notMem_base {X : Type u} [TopologicalSpace X]
-    [T2Space X] {C D : Set X} [RelCWComplex C D] {x₀ : C} (hx₀ : (x₀ : X) ∉ D) :
-    HasHomotopyExtensionProperty ({x₀} : Set C) := by
-  have hxC : (x₀ : X) ∈ D ∪ ⋃ (n : ℕ) (j : cell C n), openCell (C := C) n j := by
-    rw [RelCWComplex.union_iUnion_openCell_eq_complex]
-    exact x₀.2
-  obtain hxD | hopen := hxC
-  · exact absurd hxD hx₀
-  · obtain ⟨k₀, j₀, hk₀⟩ := mem_iUnion₂.1 hopen
-    exact hasHomotopyExtensionProperty_singleton_of_mem_openCell x₀ hk₀
-
-/-- **Universal point homotopy extension property for CW complexes**: every point `x₀ : C` of an
-arbitrary Hausdorff CW complex `C` has the homotopy extension property as a singleton `{x₀}` in `C`.
--/
-theorem hasHomotopyExtensionProperty_singleton_cwComplex {X : Type u} [TopologicalSpace X]
-    [T2Space X] (C : Set X) [CWComplex C] (x₀ : C) :
-    HasHomotopyExtensionProperty ({x₀} : Set C) :=
-  hasHomotopyExtensionProperty_singleton_of_notMem_base (notMem_empty _)
-
 /-- Every point `x₀ : X` of a Hausdorff space carrying a CW structure on `Set.univ` has the
 homotopy extension property as a singleton `{x₀}` in `X`. -/
 theorem hasHomotopyExtensionProperty_singleton_of_cwComplex_univ {X : Type u} [TopologicalSpace X]
     [T2Space X] [CWComplex (@univ X)] (x₀ : X) :
-    HasHomotopyExtensionProperty ({x₀} : Set X) := by
-  have h := (hasHomotopyExtensionProperty_singleton_cwComplex (univ : Set X)
-    ⟨x₀, mem_univ x₀⟩).image (Homeomorph.Set.univ X)
-  convert h using 1
-  ext y
-  simp
+    HasHomotopyExtensionProperty ({x₀} : Set X) :=
+  TauCeti.hasHomotopyExtensionProperty_singleton_of_cwComplex x₀
 
 /-- Every singleton `{x₀}` in a Hausdorff CW complex `C` admits NDR data. -/
 theorem nonempty_ndrPair_singleton_cwComplex {X : Type u} [TopologicalSpace X] [T2Space X]
     (C : Set X) [CWComplex C] (x₀ : C) :
     Nonempty (NDRPair ({x₀} : Set C)) :=
   nonempty_ndrPair_iff.2
-    ⟨isClosed_singleton, hasHomotopyExtensionProperty_singleton_cwComplex C x₀⟩
+    ⟨isClosed_singleton, TauCeti.hasHomotopyExtensionProperty_singleton (notMem_empty _)⟩
 
 /-- Any closed singleton `{y₀}` having the homotopy extension property in a topological space `Y`
 is a point of semilocal simple connectivity of `Y`. -/
@@ -994,14 +856,14 @@ theorem infSphereUnion_witness :
   let := infSphereUnionCWComplex
   refine ⟨inferInstance, not_finiteDimensional_infSphereUnion, ?_, inferInstance,
     SemilocallySimplyConnectedSpace.of_cwComplex infSphereUnion,
-    hasHomotopyExtensionProperty_singleton_cwComplex infSphereUnion⟩
+    fun _ ↦ TauCeti.hasHomotopyExtensionProperty_singleton (notMem_empty _)⟩
   refine ⟨⟨⟨⟨0, WithLp.toLp 2 ![1]⟩, mem_univ _, by
       rw [mem_sphere_zero_iff_norm, EuclideanSpace.norm_eq]
       simp⟩,
     ⟨⟨0, WithLp.toLp 2 ![-1]⟩, mem_univ _, by
       rw [mem_sphere_zero_iff_norm, EuclideanSpace.norm_eq]
       simp⟩, fun h ↦ ?_⟩⟩
-  have h0 := congrArg (fun p : infSphereUnion ↦ (p.1.2 0)) h
+  have h0 := congrArg (fun p : infSphereUnion ↦ (p.val.2 0)) h
   norm_num at h0
 
 /-- The disjoint union of all disks `TopCat.disk (k + 1)` indexed by `k : ℕ`, used to build
@@ -1141,7 +1003,7 @@ theorem infSphereWedge_witness :
   refine ⟨inferInstance, inferInstance, ?_, not_finiteDimensional_infSphereWedge, inferInstance,
     inferInstance, isQuotientCoveringMap_universalCover_of_cwComplex infSphereWedgeBase,
     ⟨cwComplexPreimageUniversalCover infSphereWedgeBase⟩,
-    hasHomotopyExtensionProperty_singleton_of_cwComplex_univ⟩
+    TauCeti.hasHomotopyExtensionProperty_singleton_of_cwComplex⟩
   let e := sigmaDiskAdjunctionCWComplexCellEquiv (fun k : ℕ ↦ k + 1)
     infSphereAttaching infSphereAttaching_mem_skeletonLT
   let c₀ := (e 0).symm (.inl ⟨PUnit.unit, mem_univ _⟩)

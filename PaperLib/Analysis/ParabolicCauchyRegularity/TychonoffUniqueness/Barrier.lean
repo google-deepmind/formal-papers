@@ -37,6 +37,11 @@ uniqueness on `[0, T] × ℝⁿ` (`ℝⁿ = EuclideanSpace ℝ ι`):
   supersolution inequality on short slabs.
 * `TauCeti.PDE.continuousOn_uncurry_add_time`, `TauCeti.PDE.differentiableAt_add_time`,
   `TauCeti.PDE.continuousOn_deriv_add_time`: forward time-shift regularity helpers on slabs.
+
+## References
+
+* Roy Burson, *The Navier-Stokes Equation and Helmholtz Decomposition*, arXiv:2302.14852 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,7 +196,7 @@ theorem hasTychonoffGrowthOn_norm_pow (k : ℕ) (T : ℝ) :
   rcases le_or_gt ‖x‖ 1 with hx | hx
   · exact (pow_le_one₀ (norm_nonneg x) hx).trans (Real.one_le_exp (by positivity))
   · have hexp : ‖x‖ ≤ Real.exp (‖x‖ ^ 2) := by nlinarith [Real.add_one_le_exp (‖x‖ ^ 2)]
-    exact (pow_le_pow_left₀ (norm_nonneg x) hexp k).trans_eq (Real.exp_nat_mul (‖x‖ ^ 2) k).symm
+    exact (pow_le_pow_left₀ (norm_nonneg x) hexp k).trans_eq (Real.exp_natCast_mul k (‖x‖ ^ 2)).symm
 
 /-- Forward time-shifting by `t₀ ≥ 0` preserves `HasTychonoffUpperBoundOn` when `t₀ + τ ≤ T`. -/
 theorem HasTychonoffUpperBoundOn.comp_add_time {t₀ τ : ℝ} (hu : HasTychonoffUpperBoundOn u T)

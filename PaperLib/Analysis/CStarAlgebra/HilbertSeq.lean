@@ -146,8 +146,8 @@ theorem norm_sum_mul_star_le (x y : ι → A) (s : Finset ι) :
       √‖∑ i ∈ s, x i * star (x i)‖ * √‖∑ i ∈ s, y i * star (y i)‖ := by
   let _ : PartialOrder A := CStarAlgebra.spectralOrder A
   let _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
-  let xs : C⋆ᵐᵒᵈ(A, s → A) := (WithCStarModule.equiv A (s → A)).symm fun i ↦ x i.1
-  let ys : C⋆ᵐᵒᵈ(A, s → A) := (WithCStarModule.equiv A (s → A)).symm fun i ↦ y i.1
+  let xs : C⋆ᵐᵒᵈ(A, s → A) := (WithCStarModule.equiv A (s → A)).symm fun i ↦ x i.val
+  let ys : C⋆ᵐᵒᵈ(A, s → A) := (WithCStarModule.equiv A (s → A)).symm fun i ↦ y i.val
   have h := CStarModule.norm_inner_le (A := A) (C⋆ᵐᵒᵈ(A, s → A)) (x := xs) (y := ys)
   simp only [xs, ys, WithCStarModule.pi_inner, WithCStarModule.pi_norm, WithCStarModule.inner_def,
     WithCStarModule.equiv_symm_pi_apply, Finset.univ_eq_attach] at h
@@ -160,9 +160,9 @@ private lemma sqrt_norm_sum_add_mul_star_le (x y : ι → A) (s : Finset ι) :
       √‖∑ i ∈ s, x i * star (x i)‖ + √‖∑ i ∈ s, y i * star (y i)‖ := by
   let _ : PartialOrder A := CStarAlgebra.spectralOrder A
   let _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
-  let xs : C⋆ᵐᵒᵈ(A, s → A) := (WithCStarModule.equiv A (s → A)).symm fun i ↦ x i.1
-  let ys : C⋆ᵐᵒᵈ(A, s → A) := (WithCStarModule.equiv A (s → A)).symm fun i ↦ y i.1
-  have hxy : xs + ys = (WithCStarModule.equiv A (s → A)).symm fun i ↦ x i.1 + y i.1 := rfl
+  let xs : C⋆ᵐᵒᵈ(A, s → A) := (WithCStarModule.equiv A (s → A)).symm fun i ↦ x i.val
+  let ys : C⋆ᵐᵒᵈ(A, s → A) := (WithCStarModule.equiv A (s → A)).symm fun i ↦ y i.val
+  have hxy : xs + ys = (WithCStarModule.equiv A (s → A)).symm fun i ↦ x i.val + y i.val := rfl
   have h := CStarModule.norm_triangle A xs ys
   simp only [hxy, xs, ys, WithCStarModule.pi_norm, WithCStarModule.inner_def,
     WithCStarModule.equiv_symm_pi_apply, Finset.univ_eq_attach] at h
@@ -412,7 +412,7 @@ noncomputable instance instCStarModule [PartialOrder A] [StarOrderedRing A] :
     rw [inner_def, tsum_eq_zero_iff_of_nonneg (fun i ↦ mul_star_self_nonneg (x i))
       x.summable_mul_star, DFunLike.ext_iff]
     simp [mul_star_self_eq_zero]
-  inner_op_smul_right {a x y} := by
+  inner_smul_right {a x y} := by
     simp only [inner_def, op_smul_apply, mul_assoc]
     exact (hasSum_const_mul (summable_inner x y).hasSum a).tsum_eq
   inner_smul_right_complex {z x y} := by

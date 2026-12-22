@@ -79,6 +79,8 @@ standard Lean axioms:
   application to pattern recognitions* (2002), Pattern Recognition Letters 23(1–3), 221–225.
 * W.-L. Hung and M.-S. Yang, *Similarity measures of intuitionistic fuzzy sets based on Hausdorff
   distance* (2004), Pattern Recognition Letters 25(14), 1603–1611.
+* Q. M. Danish Lohani, Ashutosh Tiwari, Mohd Shoaib Khan, *Spatial Metric Space for Pattern
+  Recognition Problems*, arXiv:2312.12020 (2023) (source licensed under CC0 1.0).
 
 ## Tags
 

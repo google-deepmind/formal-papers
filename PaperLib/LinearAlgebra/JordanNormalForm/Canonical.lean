@@ -75,6 +75,11 @@ linear endomorphisms and square matrices over arbitrary fields:
 * `Matrix.jordanBlocks_toLin'_inv_star_map`.
 * `Matrix.jordanBlocks_fin_three_rat_witness`,
   `Matrix.jordanBlocks_inv_star_fin_two_complex_witness`.
+
+## References
+
+* Krishnendu Gongopadhyay, Rahul Mondal, *Conjugate reversibility in complex special linear
+  groups*, arXiv:2506.15336 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -158,7 +163,7 @@ theorem sum_jordanPartitionAt (f : End K V) (μ : K) :
 omit [FiniteDimensional K V] in
 private lemma coe_restrict_pow_apply {g : End K V} {p : Submodule K V}
     (hg : ∀ x ∈ p, g x ∈ p) (k : ℕ) (x : p) :
-    (((LinearMap.restrict g hg) ^ k) x : V) = (g ^ k) x.1 := by
+    (((LinearMap.restrict g hg) ^ k) x : V) = (g ^ k) x.val := by
   induction k with
   | zero => rfl
   | succ k ih =>
@@ -173,15 +178,15 @@ private lemma finrank_ker_pow_restrict_maxGen (f : End K V) (μ : K) (k : ℕ) :
       Module.finrank K (LinearMap.ker ((f - μ • (1 : End K V)) ^ k)) := by
   let hμ := mapsTo_maxGenEigenspace_of_comm (Algebra.mul_sub_algebraMap_commutes f μ) μ
   exact (LinearEquiv.finrank_eq
-    { toFun := fun x ↦ ⟨x.1.1, by
-        have hx := (coe_restrict_pow_apply hμ k x.1).symm.trans
-          (congrArg Subtype.val (LinearMap.mem_ker.mp x.2))
+    { toFun := fun x ↦ ⟨x.val.val, by
+        have hx := (coe_restrict_pow_apply hμ k x.val).symm.trans
+          (congrArg Subtype.val (LinearMap.mem_ker.mp x.property))
         simpa [Algebra.algebraMap_eq_smul_one] using hx⟩
       invFun := fun y ↦
-        ⟨⟨y.1, f.genEigenspace_le_maximal μ k (mem_genEigenspace_nat.mpr y.2)⟩, by
+        ⟨⟨y.val, f.genEigenspace_le_maximal μ k (mem_genEigenspace_nat.mpr y.property)⟩, by
           rw [LinearMap.mem_ker]; apply Subtype.ext
           refine (coe_restrict_pow_apply hμ k _).trans ?_
-          have hy := LinearMap.mem_ker.mp y.2; simp [Algebra.algebraMap_eq_smul_one, hy]⟩
+          have hy := LinearMap.mem_ker.mp y.property; simp [Algebra.algebraMap_eq_smul_one, hy]⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
       map_add' := fun _ _ ↦ rfl
@@ -297,13 +302,13 @@ theorem pos_of_mem_jordanBlocks {f : End K V} {p : K × ℕ} (hp : p ∈ f.jorda
 private lemma isInternal_maxGenEigenspace [DecidableEq K] {f : End K V}
     (hf : ⨆ μ : K, f.maxGenEigenspace μ = ⊤) (S : Finset K)
     (hS : ∀ μ : K, f.HasEigenvalue μ → μ ∈ S) :
-    DirectSum.IsInternal (fun μ : S ↦ f.maxGenEigenspace μ.1) := by
+    DirectSum.IsInternal (fun μ : S ↦ f.maxGenEigenspace μ.val) := by
   refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
     (f.independent_maxGenEigenspace.comp Subtype.val_injective) ?_
   rw [eq_top_iff, ← hf]
   refine iSup_le fun μ ↦ ?_
   by_cases hμ : f.HasEigenvalue μ
-  · exact le_iSup (fun ν : S ↦ f.maxGenEigenspace ν.1) ⟨μ, hS μ hμ⟩
+  · exact le_iSup (fun ν : S ↦ f.maxGenEigenspace ν.val) ⟨μ, hS μ hμ⟩
   · rw [maxGenEigenspace_eq_bot_of_not_hasEigenvalue hμ]; exact bot_le
 
 /-- For a split endomorphism `f`, the block sizes in `f.jordanBlocks` sum to `finrank K V`. -/
@@ -424,29 +429,31 @@ theorem exists_linearEquiv_conj_eq_iff_jordanBlocks_eq {f : End K V} {g : End K 
     f.finite_hasEigenvalue.mem_toFinset.mpr hμ
   have hIntF := isInternal_maxGenEigenspace hf S hSf
   have hIntG := isInternal_maxGenEigenspace hg S fun μ hμ ↦ hSf μ ((heig μ).mpr hμ)
-  have hex : ∀ μ : S, ∃ eμ : f.maxGenEigenspace μ.1 ≃ₗ[K] g.maxGenEigenspace μ.1,
-      eμ.conj (f.restrict (mapsTo_maxGenEigenspace_of_comm (Commute.refl f) μ.1)) =
-        g.restrict (mapsTo_maxGenEigenspace_of_comm (Commute.refl g) μ.1) := fun μ ↦ by
+  have hex : ∀ μ : S, ∃ eμ : f.maxGenEigenspace μ.val ≃ₗ[K] g.maxGenEigenspace μ.val,
+      eμ.conj (f.restrict (mapsTo_maxGenEigenspace_of_comm (Commute.refl f) μ.val)) =
+        g.restrict (mapsTo_maxGenEigenspace_of_comm (Commute.refl g) μ.val) := fun μ ↦ by
     have hparts_eq :
-        (Module.End.jordanPartition ((f - algebraMap K (End K V) μ.1).restrict
-            (mapsTo_maxGenEigenspace_of_comm (Algebra.mul_sub_algebraMap_commutes f μ.1) μ.1))
-            (f.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ.1)).parts =
-          (Module.End.jordanPartition ((g - algebraMap K (End K W) μ.1).restrict
-            (mapsTo_maxGenEigenspace_of_comm (Algebra.mul_sub_algebraMap_commutes g μ.1) μ.1))
-            (g.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ.1)).parts := by
-      rw [← jordanPartitionAt_eq_parts f μ.1, ← jordanPartitionAt_eq_parts g μ.1, hpart μ.1]
+        (Module.End.jordanPartition ((f - algebraMap K (End K V) μ.val).restrict
+            (mapsTo_maxGenEigenspace_of_comm
+              (Algebra.mul_sub_algebraMap_commutes f μ.val) μ.val))
+            (f.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ.val)).parts =
+          (Module.End.jordanPartition ((g - algebraMap K (End K W) μ.val).restrict
+            (mapsTo_maxGenEigenspace_of_comm
+              (Algebra.mul_sub_algebraMap_commutes g μ.val) μ.val))
+            (g.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ.val)).parts := by
+      rw [← jordanPartitionAt_eq_parts f μ.val, ← jordanPartitionAt_eq_parts g μ.val, hpart μ.val]
     obtain ⟨eμ, heμ⟩ := (exists_linearEquiv_conj_eq_iff_jordanPartition_parts_eq _ _
-      (f.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ.1)
-      (g.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ.1)).mpr hparts_eq
+      (f.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ.val)
+      (g.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ.val)).mpr hparts_eq
     exact ⟨eμ, conj_restrict_of_conj_sub eμ heμ⟩
   choose eμ heμ using hex
   let eF := LinearEquiv.ofBijective (DirectSum.coeLinearMap _) hIntF
   let eG := LinearEquiv.ofBijective (DirectSum.coeLinearMap _) hIntG
   let eM := DirectSum.congrLinearEquiv eμ
   let Lf := DirectSum.lmap fun μ : S ↦
-    f.restrict (mapsTo_maxGenEigenspace_of_comm (Commute.refl f) μ.1)
+    f.restrict (mapsTo_maxGenEigenspace_of_comm (Commute.refl f) μ.val)
   let Lg := DirectSum.lmap fun μ : S ↦
-    g.restrict (mapsTo_maxGenEigenspace_of_comm (Commute.refl g) μ.1)
+    g.restrict (mapsTo_maxGenEigenspace_of_comm (Commute.refl g) μ.val)
   have hconjM : eM.conj Lf = Lg := by
     suffices eM.toLinearMap ∘ₗ Lf = Lg ∘ₗ eM.toLinearMap from
       LinearMap.ext fun x ↦ by
@@ -458,9 +465,9 @@ theorem exists_linearEquiv_conj_eq_iff_jordanBlocks_eq {f : End K V} {g : End K 
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Lf, Lg, eM,
       DirectSum.congrLinearEquiv_toLinearMap, DirectSum.lof_eq_of, DirectSum.lmap_of, h1]
   have hF := ofBijective_coeLinearMap_conj_maxGen hIntF f
-    (fun μ ↦ mapsTo_maxGenEigenspace_of_comm (Commute.refl f) μ.1)
+    (fun μ ↦ mapsTo_maxGenEigenspace_of_comm (Commute.refl f) μ.val)
   have hG := ofBijective_coeLinearMap_conj_maxGen hIntG g
-    (fun μ ↦ mapsTo_maxGenEigenspace_of_comm (Commute.refl g) μ.1)
+    (fun μ ↦ mapsTo_maxGenEigenspace_of_comm (Commute.refl g) μ.val)
   refine ⟨eF.symm.trans (eM.trans eG), LinearMap.ext fun y ↦ ?_⟩
   have hFy : f (eF (eM.symm (eG.symm y))) = eF (Lf (eM.symm (eG.symm y))) := by
     have h := LinearMap.congr_fun hF (eF (eM.symm (eG.symm y)))
@@ -533,23 +540,24 @@ theorem charpoly_eq_prod_hasEigenvalue {f : End K V}
   let S := f.finite_hasEigenvalue.toFinset
   have hInt := isInternal_maxGenEigenspace hf S fun μ hμ ↦
     f.finite_hasEigenvalue.mem_toFinset.mpr hμ
-  let b : (μ : S) → Module.Basis _ K (f.maxGenEigenspace μ.1) :=
-    fun μ ↦ Module.Free.chooseBasis K (f.maxGenEigenspace μ.1)
-  have hinv : ∀ μ : S, Set.MapsTo f ↑(f.maxGenEigenspace μ.1) ↑(f.maxGenEigenspace μ.1) :=
-    fun μ ↦ mapsTo_maxGenEigenspace_of_comm (Commute.refl f) μ.1
+  let b : (μ : S) → Module.Basis _ K (f.maxGenEigenspace μ.val) :=
+    fun μ ↦ Module.Free.chooseBasis K (f.maxGenEigenspace μ.val)
+  have hinv : ∀ μ : S, Set.MapsTo f ↑(f.maxGenEigenspace μ.val) ↑(f.maxGenEigenspace μ.val) :=
+    fun μ ↦ mapsTo_maxGenEigenspace_of_comm (Commute.refl f) μ.val
   rw [← LinearMap.charpoly_toMatrix f (hInt.collectedBasis b),
     LinearMap.toMatrix_directSum_collectedBasis_eq_blockDiagonal' hInt hInt b b hinv,
     charpoly_blockDiagonal', ← Finset.prod_coe_sort S]
   refine Finset.prod_congr rfl fun μ _ ↦ ?_
   rw [LinearMap.charpoly_toMatrix]
-  have heq : f.restrict (hinv μ) - μ.1 • 1 =
-      (f - algebraMap K (End K V) μ.1).restrict
-        (mapsTo_maxGenEigenspace_of_comm (Algebra.mul_sub_algebraMap_commutes f μ.1) μ.1) := by
+  have heq : f.restrict (hinv μ) - μ.val • 1 =
+      (f - algebraMap K (End K V) μ.val).restrict
+        (mapsTo_maxGenEigenspace_of_comm
+          (Algebra.mul_sub_algebraMap_commutes f μ.val) μ.val) := by
     ext x
     simp [Algebra.algebraMap_eq_smul_one]
     rfl
-  exact LinearMap.charpoly_eq_pow_of_isNilpotent_sub_smul _ μ.1
-    (heq ▸ f.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ.1)
+  exact LinearMap.charpoly_eq_pow_of_isNilpotent_sub_smul _ μ.val
+    (heq ▸ f.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ.val)
 
 /-- The characteristic polynomial of a split endomorphism `f` equals
 `∏ p ∈ f.jordanBlocks, (X - C p.1) ^ p.2`. -/
@@ -879,7 +887,8 @@ private lemma directSumFunEquivPiSigma_conj_lmap {o : Type*} {m : o → Type*} [
       toLin' (Matrix.blockDiagonal' B) := by
   classical
   refine LinearMap.ext fun y ↦ funext fun ⟨i, a⟩ ↦ ?_
-  simp only [LinearEquiv.conj_apply, directSumFunEquivPiSigma, toLin'_apply]
+  simp only [LinearEquiv.conj_apply, directSumFunEquivPiSigma, Matrix.toLin'_apply',
+    Matrix.mulVecLin_apply]
   have hsum : (Matrix.blockDiagonal' B *ᵥ y) ⟨i, a⟩ = ∑ b : m i, B i a b * y ⟨i, b⟩ := by
     rw [Matrix.mulVec, dotProduct, ← Finset.univ_sigma_univ, Finset.sum_sigma,
       Finset.sum_eq_single i]
@@ -911,7 +920,7 @@ theorem jordanBlocks_blockDiagonal' {o : Type*} {m : o → Type*} [Fintype o] [D
 private lemma toLin'_reindex_eq_conj {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
     [DecidableEq n] (e : m ≃ n) (M : Matrix m m K) :
     toLin' (M.reindex e e) = (LinearEquiv.funCongrLeft K K e.symm).conj (toLin' M) := by
-  rw [Matrix.toLin'_reindex]; ext x i; rfl
+  rw [Matrix.toLin'_apply', Matrix.mulVecLin_reindex]; ext x i; rfl
 
 private lemma jordanBlocks_of_single_eigenvalue {m : ℕ} {A : Matrix (Fin m) (Fin m) K}
     {μ : K} (hm : 0 < m) (hchar : A.charpoly = (X - C μ) ^ m)
@@ -920,7 +929,7 @@ private lemma jordanBlocks_of_single_eigenvalue {m : ℕ} {A : Matrix (Fin m) (F
     Module.End.jordanBlocks (toLin' A) = {(μ, m)} := by
   classical
   let f : Module.End K (Fin m → K) := toLin' A
-  have hf_char : f.charpoly = (X - C μ) ^ m := by rw [Matrix.charpoly_toLin']; exact hchar
+  have hf_char : f.charpoly = (X - C μ) ^ m := (Matrix.charpoly_mulVecLin A).trans hchar
   have heig : ∀ ν : K, f.HasEigenvalue ν ↔ ν = μ := fun ν ↦ by
     rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, hf_char, IsRoot.def, eval_pow, eval_sub,
       eval_X, eval_C, pow_eq_zero_iff hm.ne', sub_eq_zero]
@@ -938,7 +947,11 @@ private lemma jordanBlocks_of_single_eigenvalue {m : ℕ} {A : Matrix (Fin m) (F
       eTop.conj (LinearMap.restrict (f - algebraMap K (Module.End K (Fin m → K)) μ)
         (Module.End.mapsTo_maxGenEigenspace_of_comm
           (Algebra.mul_sub_algebraMap_commutes f μ) μ)) = toLin' (A - μ • 1) := by
-    ext x i; simp [eTop, f, LinearEquiv.conj_apply, Algebra.algebraMap_eq_smul_one]
+    refine LinearMap.ext fun v ↦ ?_
+    change (f - algebraMap K (Module.End K (Fin m → K)) μ) v = toLin' (A - μ • 1) v
+    rw [Algebra.algebraMap_eq_smul_one, map_sub, map_smul, Matrix.toLin'_apply' 1,
+      Matrix.mulVecLin_one]
+    rfl
   have hpart_μ : f.jordanPartitionAt μ = {m} := by
     rw [Module.End.jordanPartitionAt_eq_parts]
     have heq := (Module.End.exists_linearEquiv_conj_eq_iff_jordanPartition_parts_eq _ _
@@ -1025,8 +1038,8 @@ theorem iSup_maxGenEigenspace_toLin'_jordanBlockDirectSum_eq_top (blocks : List 
     have hnil : (toLin' (jordanFormBlock (blocks[k]).1 (blocks[k]).2 -
         (blocks[k]).1 • (1 : Matrix (Fin (blocks[k]).2) (Fin (blocks[k]).2) K))) ^
         (blocks[k]).2 = 0 := by
-      rw [jordanFormBlock_sub_smul, ← Matrix.toLin'_pow,
-        PaperLib.Matrix.superdiagonalShift_pow_self_eq_zero, map_zero]
+      rw [jordanFormBlock_sub_smul, Matrix.toLin'_apply', ← Matrix.mulVecLin_pow,
+        PaperLib.Matrix.superdiagonalShift_pow_self_eq_zero, Matrix.mulVecLin_zero]
     simpa [map_sub, map_smul, Module.End.one_eq_id] using LinearMap.congr_fun hnil v
   | add x y hx hy => exact Submodule.add_mem _ hx hy
 
@@ -1085,7 +1098,7 @@ theorem exists_basis_toMatrix_eq_jordanBlockDirectSum {V : Type*} [AddCommGroup 
   have hcomp : e.symm.toLinearMap ∘ₗ e.conj g ∘ₗ e.toLinearMap = g := by
     ext x; simp [LinearEquiv.conj_apply]
   rw [hcomp, LinearMap.toMatrix_eq_toMatrix']
-  exact LinearMap.toMatrix'_toLin' _
+  exact Matrix.toMatrix'_mulVecLin _
 
 end Module.End
 
@@ -1223,7 +1236,7 @@ theorem ne_zero_of_isUnit_of_mem_jordanBlocks {K V : Type*} [Field K] [AddCommGr
   obtain ⟨u, hu⟩ := hf
   intro h0
   rw [h0, mem_eigenspace_iff, zero_smul] at hv
-  have hv' : ((u⁻¹ : (End K V)ˣ).1 * f) v = v := by
+  have hv' : ((u⁻¹ : (End K V)ˣ).val * f) v = v := by
     rw [← hu, ← Units.val_mul, inv_mul_cancel, Units.val_one]
     rfl
   rw [mul_apply_eq_comp, hv, map_zero] at hv'
@@ -1238,7 +1251,7 @@ theorem ne_zero_of_isUnit_det_of_mem_jordanBlocks {K ι : Type*} [Field K] [Fint
     [DecidableEq ι] {A : Matrix ι ι K} (hdet : IsUnit A.det) {p : K × ℕ}
     (hp : p ∈ Module.End.jordanBlocks (toLin' A)) : p.1 ≠ 0 :=
   Module.End.ne_zero_of_isUnit_of_mem_jordanBlocks
-    (Matrix.isUnit_toLin'_iff.mpr ((Matrix.isUnit_iff_isUnit_det A).mpr hdet)) hp
+    (Matrix.isUnit_mulVecLin_iff.mpr ((Matrix.isUnit_iff_isUnit_det A).mpr hdet)) hp
 
 private lemma conj_inv_eq_inv_of_conj_eq {n : ℕ} {P : GL (Fin n) ℂ}
     {M N : Matrix (Fin n) (Fin n) ℂ} (hM : IsUnit M.det)

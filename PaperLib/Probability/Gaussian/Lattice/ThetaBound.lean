@@ -108,6 +108,8 @@ bounds for translated anisotropic Gaussian lattice sums in $\mathbb{R}^k$:
 - O. Regev and N. Stephens-Davidowitz, *A reverse Minkowski theorem*,
   Proceedings of the 49th Annual ACM SIGACT Symposium on Theory of Computing (2017), 941–953,
   DOI: `10.1145/3055399.3055434`.
+* Zijie Gu, *Gaussian Lower Bounds for Distinct Subset Sums in Higher Dimensions*,
+  arXiv:2610.26970 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

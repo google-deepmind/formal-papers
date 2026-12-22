@@ -61,6 +61,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   doi:10.1017/cbo9780511804441, ISBN 978-0-521-83378-3.
 * M. J. Wainwright, *High-Dimensional Statistics*, Cambridge University Press, 2019,
   doi:10.1017/9781108627771.
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -547,8 +549,10 @@ theorem fderiv_ridgeMEstimator_design {n p : ℕ} (hn : 0 < n) {ρ : ℝ → ℝ
   rw [hkkt_eq] at hlhs
   have heq_dG := congrArg (fun T ↦ T dG) (hlhs.unique hrhs)
   rw [hT_lhs dG] at heq_dG
-  simp only [ContinuousLinearMap.comp_apply, _root_.neg_apply, Matrix.toEuclideanCLM_apply,
-    hT_Gh dG, LinearMap.id_coe, id_eq, map_neg, map_add] at heq_dG
+  change dGᵀ.toEuclideanLin (vecMap (deriv ρ) r) +
+      Gᵀ.toEuclideanLin (D.toEuclideanLin (-(T_Gh dG))) = c • J_G dG at heq_dG
+  rw [hT_Gh dG] at heq_dG
+  simp only [LinearMap.id_coe, id_eq, map_neg, map_add] at heq_dG
   change dGᵀ.toEuclideanLin (vecMap (deriv ρ) r) +
       -(Gᵀ.toEuclideanLin (D.toEuclideanLin (dG.toEuclideanLin h_μ)) +
         Gᵀ.toEuclideanLin (D.toEuclideanLin (G.toEuclideanLin (J_G dG)))) =

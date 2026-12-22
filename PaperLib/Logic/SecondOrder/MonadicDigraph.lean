@@ -1,10 +1,8 @@
 module
 
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.List
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Nat
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Pair
 public import Mathlib.Combinatorics.Digraph.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.Nat.Bits
 public import PaperLib.Combinatorics.StructuralDecomposition.DirectedCliqueWidth
 
 /-!
@@ -62,7 +60,7 @@ public section
 
 namespace PaperLib.GraphMSO
 
-open PaperLib.Digraph Turing.MultiTapeTM
+open PaperLib.Digraph
 
 /-- Formulas of monadic second-order logic (`MSO₁`) over directed graphs, with `m` free vertex
 variables (`Fin m`) and `n` free vertex-set variables (`Fin n`). Quantifiers bind `Fin.last`. -/
@@ -317,9 +315,9 @@ section Encoding
 
 /-- Serializes `Formula m n` as a prefix Polish list of `(tag, a, b)` triples in `ℕ × ℕ × ℕ`. -/
 @[expose] def encodeTokens : {m n : ℕ} → Formula m n → List (ℕ × ℕ × ℕ)
-  | _, _, .eq x y => [(0, x.1, y.1)]
-  | _, _, .adj x y => [(1, x.1, y.1)]
-  | _, _, .mem x X => [(2, x.1, X.1)]
+  | _, _, .eq x y => [(0, x.val, y.val)]
+  | _, _, .adj x y => [(1, x.val, y.val)]
+  | _, _, .mem x X => [(2, x.val, X.val)]
   | _, _, .falsum => [(3, 0, 0)]
   | _, _, .imp φ ψ => (4, 0, 0) :: (encodeTokens φ ++ encodeTokens ψ)
   | _, _, .ex φ => (5, 0, 0) :: encodeTokens φ
@@ -414,6 +412,67 @@ theorem length_encodeTokens {m n : ℕ} (φ : Formula m n) :
   | ex φ ih | exSet φ ih =>
       simp only [encodeTokens, Formula.size, List.length_cons, ih]
       omega
+
+/-- Self-delimiting bit-string framing: `b ↦ [true, b]`, terminated by `false`. -/
+@[expose] def frameBits : List Bool → List Bool
+  | [] => [false]
+  | b :: bs => true :: b :: frameBits bs
+
+private theorem frameBits_append_inj :
+    ∀ {u v r₁ r₂ : List Bool},
+      frameBits u ++ r₁ = frameBits v ++ r₂ → u = v ∧ r₁ = r₂
+  | [], [], _, _, h => by simpa [frameBits] using h
+  | b :: u, c :: v, r₁, r₂, h => by
+      simp only [frameBits, List.cons_append, List.cons.injEq] at h
+      obtain ⟨rfl, rfl⟩ := frameBits_append_inj h.2.2
+      exact ⟨congrArg (· :: u) h.2.1, rfl⟩
+  | [], _ :: _, _, _, h | _ :: _, [], _, _, h => by simp [frameBits] at h
+
+private theorem frameBits_ne_nil (u : List Bool) : frameBits u ≠ [] := by
+  cases u <;> simp [frameBits]
+
+/-- Binary encoding of natural numbers via `Nat.bits`. -/
+def encNat : ℕ ↪ List Bool :=
+  ⟨Nat.bits, by
+    intro a b h
+    have := congrArg (List.foldr (fun bit acc ↦ Nat.bit bit acc) 0) h
+    have hfold : ∀ n : ℕ, List.foldr (fun bit acc ↦ Nat.bit bit acc) 0 n.bits = n := by
+      intro n
+      induction n using Nat.binaryRec with
+      | zero => simp
+      | bit b m ih =>
+        by_cases h0 : Nat.bit b m = 0
+        · rw [h0]; simp
+        · rw [Nat.bits_append_bit m b (fun hm ↦ by cases b <;> simp_all), List.foldr_cons, ih]
+    rwa [hfold, hfold] at this⟩
+
+/-- Prefix-framed binary encoding of pairs. -/
+def encPair {α β : Type*} (e₁ : α ↪ List Bool) (e₂ : β ↪ List Bool) :
+    α × β ↪ List Bool :=
+  ⟨fun p ↦ frameBits (e₁ p.1) ++ e₂ p.2, fun p₁ p₂ h ↦ by
+    obtain ⟨h1, h2⟩ := frameBits_append_inj h
+    exact Prod.ext (e₁.injective h1) (e₂.injective h2)⟩
+
+/-- Prefix-framed binary encoding of lists. -/
+def encList {α : Type*} (e : α ↪ List Bool) : List α ↪ List Bool :=
+  ⟨fun l ↦ l.flatMap (fun a ↦ frameBits (e a)), by
+    intro l₁ l₂ h
+    induction l₁ generalizing l₂ with
+    | nil =>
+      cases l₂ with
+      | nil => rfl
+      | cons a rest =>
+        simp only [List.flatMap_nil, List.flatMap_cons] at h
+        exact absurd (List.append_eq_nil_iff.mp h.symm).1 (frameBits_ne_nil _)
+    | cons a rest ih =>
+      cases l₂ with
+      | nil =>
+        simp only [List.flatMap_nil, List.flatMap_cons] at h
+        exact absurd (List.append_eq_nil_iff.mp h).1 (frameBits_ne_nil _)
+      | cons b rest' =>
+        simp only [List.flatMap_cons] at h
+        obtain ⟨h1, h2⟩ := frameBits_append_inj h
+        exact congrArg₂ List.cons (e.injective h1) (ih h2)⟩
 
 /-- Canonical binary encoding of `Formula m n` via framed token lists. -/
 def encFormula (m n : ℕ) : Formula m n ↪ List Bool :=

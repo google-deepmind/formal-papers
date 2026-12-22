@@ -139,13 +139,13 @@ def mapResidue (C : ValuationSubring K) (hCA : C ≤ A) :
       · exact Or.inl ⟨0, by rw [(IsLocalRing.residue_eq_zero_iff a).mpr haM, map_zero, map_zero]⟩
       · rw [← ValuationSubring.coe_mem_nonunits_iff, ValuationSubring.mem_nonunits_iff_or] at haM
         push Not at haM
-        exact Or.inr ⟨⟨(a : K)⁻¹, hinvC⟩, residue_inv_eq A a.2 (hCA hinvC) haM.1⟩
+        exact Or.inr ⟨⟨(a : K)⁻¹, hinvC⟩, residue_inv_eq A a.property (hCA hinvC) haM.1⟩
 
 /-- Explicit carrier formula for `ValuationSubring.mapResidue`. -/
 theorem mapResidue_def (C : ValuationSubring K) (hCA : C ≤ A) :
     (A.mapResidue C hCA : Set (IsLocalRing.ResidueField A)) =
       {r | ∃ a : A, IsLocalRing.residue A a = r ∧ (a : K) ∈ C} := by
-  ext r; exact ⟨fun ⟨c, h⟩ ↦ ⟨C.inclusion A hCA c, h, c.2⟩, fun ⟨a, h, haC⟩ ↦ ⟨⟨a, haC⟩, h⟩⟩
+  ext r; exact ⟨fun ⟨c, h⟩ ↦ ⟨C.inclusion A hCA c, h, c.property⟩, fun ⟨a, h, haC⟩ ↦ ⟨⟨a, haC⟩, h⟩⟩
 
 /-- Membership characterization for `ValuationSubring.mapResidue`. -/
 @[simp, grind =]
@@ -160,7 +160,7 @@ theorem mapResidue_comapResidue (B : ValuationSubring (IsLocalRing.ResidueField 
     A.mapResidue (A.comapResidue B) (A.comapResidue_le B) = B := by
   ext r; rw [mem_mapResidue_iff]
   refine ⟨fun ⟨_, h, _, haB⟩ ↦ h ▸ haB, fun hr ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective r; exact ⟨a, rfl, a.2, hr⟩
+  obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective r; exact ⟨a, rfl, a.property, hr⟩
 
 /-- Pulling back `A.mapResidue C hCA` along `IsLocalRing.residue A` recovers `C`. -/
 @[simp]
@@ -189,9 +189,9 @@ theorem mapResidue_mono {C₁ C₂ : ValuationSubring K} {h₁ : C₁ ≤ A} {h�
 valuation subrings `ValuationSubring (IsLocalRing.ResidueField A)` of the residue field. -/
 def refinementOrderIso :
     {C : ValuationSubring K // C ≤ A} ≃o ValuationSubring (IsLocalRing.ResidueField A) where
-  toFun C := A.mapResidue C.1 C.2
+  toFun C := A.mapResidue C.val C.property
   invFun B := ⟨A.comapResidue B, A.comapResidue_le B⟩
-  left_inv C := Subtype.ext (A.comapResidue_mapResidue C.1 C.2)
+  left_inv C := Subtype.ext (A.comapResidue_mapResidue C.val C.property)
   right_inv B := A.mapResidue_comapResidue B
   map_rel_iff' {C₁ C₂} := by
     dsimp only [Equiv.coe_fn_mk]; refine ⟨fun h ↦ ?_, fun h ↦ A.mapResidue_mono h⟩
@@ -201,7 +201,7 @@ def refinementOrderIso :
 /-- Evaluation of `ValuationSubring.refinementOrderIso` on a refinement `C ≤ A`. -/
 @[simp]
 theorem refinementOrderIso_apply (C : {C : ValuationSubring K // C ≤ A}) :
-    A.refinementOrderIso C = A.mapResidue C.1 C.2 := by rfl
+    A.refinementOrderIso C = A.mapResidue C.val C.property := by rfl
 
 /-- Evaluation of the inverse of `ValuationSubring.refinementOrderIso` on `B ⊆ κ(A)`. -/
 @[simp]
@@ -221,43 +221,43 @@ variable {K : Type*} [Field K] (A : ValuationSubring K)
 `A`-residue lies in `IsLocalRing.maximalIdeal B`. -/
 theorem mem_maximalIdeal_comapResidue_iff (c : A.comapResidue B) :
     c ∈ IsLocalRing.maximalIdeal (A.comapResidue B) ↔
-      (⟨IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.2⟩,
-          ((A.mem_comapResidue_iff).mp c.2).2⟩ : B) ∈ IsLocalRing.maximalIdeal B := by
+      (⟨IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.property⟩,
+          ((A.mem_comapResidue_iff).mp c.property).2⟩ : B) ∈ IsLocalRing.maximalIdeal B := by
   rw [← ValuationSubring.coe_mem_nonunits_iff, ValuationSubring.mem_nonunits_iff_or,
     ← ValuationSubring.coe_mem_nonunits_iff, ValuationSubring.mem_nonunits_iff_or]
   change ((c : K) = 0 ∨ (c : K)⁻¹ ∉ A.comapResidue B) ↔
-    (IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.2⟩ = 0 ∨
-      (IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.2⟩)⁻¹ ∉ B)
-  by_cases hcM : (⟨(c : K), A.comapResidue_le B c.2⟩ : A) ∈ IsLocalRing.maximalIdeal A
-  · have hres0 : IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.2⟩ = 0 :=
+    (IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.property⟩ = 0 ∨
+      (IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.property⟩)⁻¹ ∉ B)
+  by_cases hcM : (⟨(c : K), A.comapResidue_le B c.property⟩ : A) ∈ IsLocalRing.maximalIdeal A
+  · have hres0 : IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.property⟩ = 0 :=
       (IsLocalRing.residue_eq_zero_iff _).mpr hcM
     rw [← ValuationSubring.coe_mem_nonunits_iff, ValuationSubring.mem_nonunits_iff_or] at hcM
     exact iff_of_true (hcM.imp id fun hnotA hmemC ↦ hnotA (A.comapResidue_le B hmemC))
       (Or.inl hres0)
-  · have hres0 : IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.2⟩ ≠ 0 :=
+  · have hres0 : IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.property⟩ ≠ 0 :=
       fun h0 ↦ hcM ((IsLocalRing.residue_eq_zero_iff _).mp h0)
     rw [← ValuationSubring.coe_mem_nonunits_iff, ValuationSubring.mem_nonunits_iff_or] at hcM
     push Not at hcM; obtain ⟨hc0, hinvA⟩ := hcM
-    simp only [hc0, hres0, false_or, ← residue_inv_eq A (A.comapResidue_le B c.2) hinvA hc0,
+    simp only [hc0, hres0, false_or, ← residue_inv_eq A (A.comapResidue_le B c.property) hinvA hc0,
       mem_comapResidue_iff]
     exact ⟨fun hnot hB ↦ hnot ⟨hinvA, hB⟩, fun hnot ⟨_, hB⟩ ↦ hnot hB⟩
 
 /-- Surjective local ring homomorphism `A.comapResidue B →+* B` restricting `residue A`. -/
 def comapResidueToSubring : A.comapResidue B →+* B where
-  toFun c := ⟨IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.2⟩,
-    ((A.mem_comapResidue_iff).mp c.2).2⟩
+  toFun c := ⟨IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.property⟩,
+    ((A.mem_comapResidue_iff).mp c.property).2⟩
   map_one' := Subtype.ext (map_one (IsLocalRing.residue A))
   map_mul' x y := Subtype.ext (map_mul (IsLocalRing.residue A)
-    ⟨(x : K), A.comapResidue_le B x.2⟩ ⟨(y : K), A.comapResidue_le B y.2⟩)
+    ⟨(x : K), A.comapResidue_le B x.property⟩ ⟨(y : K), A.comapResidue_le B y.property⟩)
   map_zero' := Subtype.ext (map_zero (IsLocalRing.residue A))
   map_add' x y := Subtype.ext (map_add (IsLocalRing.residue A)
-    ⟨(x : K), A.comapResidue_le B x.2⟩ ⟨(y : K), A.comapResidue_le B y.2⟩)
+    ⟨(x : K), A.comapResidue_le B x.property⟩ ⟨(y : K), A.comapResidue_le B y.property⟩)
 
 /-- Definitional evaluation formula for `ValuationSubring.comapResidueToSubring`. -/
 @[simp, grind =]
 theorem coe_comapResidueToSubring_apply (c : A.comapResidue B) :
     (A.comapResidueToSubring B c : IsLocalRing.ResidueField A) =
-      IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.2⟩ := by rfl
+      IsLocalRing.residue A ⟨(c : K), A.comapResidue_le B c.property⟩ := by rfl
 
 /-- The restriction homomorphism `A.comapResidueToSubring B : A.comapResidue B →+* B` is local. -/
 instance isLocalHom_comapResidueToSubring : IsLocalHom (A.comapResidueToSubring B) where
@@ -268,7 +268,7 @@ instance isLocalHom_comapResidueToSubring : IsLocalHom (A.comapResidueToSubring 
 /-- Surjectivity of `A.comapResidueToSubring B : A.comapResidue B →+* B`. -/
 theorem comapResidueToSubring_surjective : Function.Surjective (A.comapResidueToSubring B) :=
   fun b ↦ let ⟨a, ha⟩ := IsLocalRing.residue_surjective (b : IsLocalRing.ResidueField A)
-    ⟨⟨(a : K), ⟨a.2, ha.symm ▸ b.2⟩⟩, Subtype.ext ha⟩
+    ⟨⟨(a : K), ⟨a.property, ha.symm ▸ b.property⟩⟩, Subtype.ext ha⟩
 
 /-- Canonical ring isomorphism `κ(A ×_{κ(A)} B) ≃+* κ(B)`. -/
 noncomputable def residueFieldComapResidueEquiv :
@@ -290,7 +290,7 @@ theorem residueFieldComapResidueEquiv_residue (c : A.comapResidue B) :
 @[simp, grind =]
 theorem mem_idealOfLE_comapResidue_iff (c : A.comapResidue B) :
     c ∈ (A.comapResidue B).idealOfLE A (A.comapResidue_le B) ↔
-      (⟨(c : K), A.comapResidue_le B c.2⟩ : A) ∈ IsLocalRing.maximalIdeal A := Iff.rfl
+      (⟨(c : K), A.comapResidue_le B c.property⟩ : A) ∈ IsLocalRing.maximalIdeal A := Iff.rfl
 
 /-- Localizing `A.comapResidue B` at `idealOfLE A (A.comapResidue_le B)` recovers `A`. -/
 theorem ofPrime_idealOfLE_comapResidue :
@@ -300,11 +300,11 @@ theorem ofPrime_idealOfLE_comapResidue :
 /-- Every valuation subring `S` of `K` containing `A.comapResidue B` satisfies `S ≤ A ∨ A ≤ S`. -/
 theorem le_or_le_of_comapResidue_le {S : ValuationSubring K} (hCS : A.comapResidue B ≤ S) :
     S ≤ A ∨ A ≤ S :=
-  ((A.comapResidue B).le_total_ideal).1 ⟨S, hCS⟩ ⟨A, A.comapResidue_le B⟩
+  ((A.comapResidue B).le_total_ideal).total ⟨S, hCS⟩ ⟨A, A.comapResidue_le B⟩
 
 private theorem ringKrullDim_eq_orderKrullDim_overring {L : Type*} [Field L]
     (R : ValuationSubring L) :
-    ringKrullDim R = Order.krullDim {S : ValuationSubring L // R ≤ S} := by
+    ringKrullDim R = Order.krullDim (Set.Ici R) := by
   rw [ringKrullDim, ← Order.krullDim_orderDual,
     Order.krullDim_eq_of_orderIso R.primeSpectrumOrderEquiv]
 
@@ -312,8 +312,8 @@ private theorem ringKrullDim_eq_orderKrullDim_overring {L : Type*} [Field L]
 theorem ne_top_of_ringKrullDim_eq_one {L : Type*} [Field L] {R : ValuationSubring L}
     (hR : ringKrullDim R = 1) : R ≠ ⊤ := by
   rintro rfl
-  have _ : Subsingleton {S : ValuationSubring L // (⊤ : ValuationSubring L) ≤ S} :=
-    ⟨fun a b ↦ Subtype.ext ((top_le_iff.mp a.2).trans (top_le_iff.mp b.2).symm)⟩
+  have _ : Subsingleton (Set.Ici (⊤ : ValuationSubring L)) :=
+    ⟨fun a b ↦ Subtype.ext ((top_le_iff.mp a.property).trans (top_le_iff.mp b.property).symm)⟩
   rw [ringKrullDim_eq_orderKrullDim_overring, Order.krullDim_eq_zero] at hR
   exact zero_ne_one hR
 
@@ -323,7 +323,7 @@ theorem ringKrullDim_eq_one_of_krullDimLE_one_of_ne_top {L : Type*} [Field L]
     ringKrullDim R = 1 := by
   refine le_antisymm (Ring.krullDimLE_iff (n := 1).mp ‹_›) ?_
   rw [ringKrullDim_eq_orderKrullDim_overring, Order.one_le_krullDim_iff]
-  exact ⟨⟨R, le_rfl⟩, ⟨⊤, R.le_top⟩,
+  exact ⟨⟨R, Set.self_mem_Ici⟩, ⟨⊤, R.le_top⟩,
     lt_of_le_of_ne R.le_top (fun h ↦ hR (congr_arg Subtype.val h))⟩
 
 /-- If `ringKrullDim B = 1`, then `A.comapResidue B < A`. -/
@@ -335,7 +335,7 @@ theorem comapResidue_lt_self_of_ringKrullDim_eq_one (hB : ringKrullDim B = 1) :
       {C : ValuationSubring K // C ≤ A}) = ⟨A, le_rfl⟩)
   rw [refinementOrderIso_apply, refinementOrderIso_apply, A.mapResidue_comapResidue] at h
   rw [h]; ext r; obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective r
-  simp only [mem_mapResidue_iff, mem_top, iff_true]; exact ⟨a, rfl, a.2⟩
+  simp only [mem_mapResidue_iff, mem_top, iff_true]; exact ⟨a, rfl, a.property⟩
 
 /-- When `ringKrullDim A = 1` and `ringKrullDim B = 1`, the valuation overrings of
 `A.comapResidue B` in `K` are exhausted by `A.comapResidue B < A < ⊤`. -/
@@ -381,10 +381,10 @@ theorem ringKrullDim_comapResidue_eq_two (hA : ringKrullDim A = 1) (hB : ringKru
   rw [ringKrullDim_eq_orderKrullDim_overring]
   have hA_lt : A < ⊤ := lt_of_le_of_ne A.le_top (ne_top_of_ringKrullDim_eq_one hA)
   refine orderKrullDim_eq_two_of_three
-    (⟨A.comapResidue B, le_rfl⟩ : {S : ValuationSubring K // A.comapResidue B ≤ S})
+    (⟨A.comapResidue B, Set.self_mem_Ici⟩ : Set.Ici (A.comapResidue B))
     ⟨A, A.comapResidue_le B⟩ ⟨⊤, (A.comapResidue B).le_top⟩
     (A.comapResidue_lt_self_of_ringKrullDim_eq_one B hB) hA_lt fun S ↦ ?_
-  rcases A.eq_comapResidue_or_eq_or_eq_top_of_le B hA hB S.2 with h1 | h2 | h3
+  rcases A.eq_comapResidue_or_eq_or_eq_top_of_le B hA hB S.property with h1 | h2 | h3
   exacts [Or.inl (Subtype.ext h1), Or.inr (Or.inl (Subtype.ext h2)),
     Or.inr (Or.inr (Subtype.ext h3))]
 
@@ -421,16 +421,16 @@ private theorem unitToConvexSubgroup_le_iff (u₁ u₂ : Aˣ) :
   have hu₂0 : ((u₂ : A) : K) ≠ 0 := fun h0 ↦ u₂.ne_zero (Subtype.ext h0)
   have hres₂0 : IsLocalRing.residue A (u₂ : A) ≠ 0 :=
     (IsLocalRing.residue_ne_zero_iff_isUnit (u₂ : A)).mpr u₂.isUnit
-  rw [← div_le_one₀ (zero_lt_iff.mpr ((A.comapResidue B).valuation.ne_zero_iff.mpr hu₂0)),
+  rw [← div_le_one₀ (pos_iff_ne_zero.mpr ((A.comapResidue B).valuation.ne_zero_iff.mpr hu₂0)),
     ← map_div₀, ValuationSubring.valuation_le_one_iff,
-    ← div_le_one₀ (zero_lt_iff.mpr (B.valuation.ne_zero_iff.mpr hres₂0)),
+    ← div_le_one₀ (pos_iff_ne_zero.mpr (B.valuation.ne_zero_iff.mpr hres₂0)),
     ← map_div₀, ValuationSubring.valuation_le_one_iff, mem_comapResidue_iff]
   have hinv : (((u₂⁻¹ : Aˣ) : A) : K) = ((u₂ : A) : K)⁻¹ :=
     mul_left_cancel₀ hu₂0
       ((congr_arg (fun x : A ↦ (x : K)) u₂.mul_inv).trans (mul_inv_cancel₀ hu₂0).symm)
   have hdiv_eq : ((u₁ : A) : K) / ((u₂ : A) : K) = (((u₁ * u₂⁻¹ : Aˣ) : A) : K) := by
     rw [div_eq_mul_inv, Units.val_mul, MulMemClass.coe_mul, hinv]
-  have hdivA : ((u₁ : A) : K) / ((u₂ : A) : K) ∈ A := hdiv_eq ▸ ((u₁ * u₂⁻¹ : Aˣ) : A).2
+  have hdivA : ((u₁ : A) : K) / ((u₂ : A) : K) ∈ A := hdiv_eq ▸ ((u₁ * u₂⁻¹ : Aˣ) : A).property
   have hres_div : IsLocalRing.residue A ⟨((u₁ : A) : K) / ((u₂ : A) : K), hdivA⟩ =
       IsLocalRing.residue A (u₁ : A) / IsLocalRing.residue A (u₂ : A) := by
     rw [show (⟨((u₁ : A) : K) / ((u₂ : A) : K), hdivA⟩ : A) = (u₁ * u₂⁻¹ : Aˣ) from
@@ -558,7 +558,7 @@ theorem range_valueGroupConvexEmbedding_eq_ker :
     ((A.comapResidue B).ValueGroup)ˣ) = γ) ↔
     (A.comapResidue B).mapOfLE A (A.comapResidue_le B) γ = 1
   rw [← (A.comapResidue B).mem_convexSubgroupOfLE_iff]
-  exact ⟨fun ⟨δ, h⟩ ↦ h ▸ (A.valueGroupUnitsEquivConvexSubgroup B δ).2,
+  exact ⟨fun ⟨δ, h⟩ ↦ h ▸ (A.valueGroupUnitsEquivConvexSubgroup B δ).property,
     fun hγ ↦ ⟨(A.valueGroupUnitsEquivConvexSubgroup B).symm ⟨γ, hγ⟩, by simp⟩⟩
 
 end ValueGroupExactSequence
@@ -678,7 +678,7 @@ private theorem lexCompositeFun_add_le_of_le (v : Valuation K Γ₀) (s : Γ₀�
     refine ⟨hγxy, Units.ext ?_⟩; rw [Units.val_mk0, Units.val_mk0]; congr 1
     have hx_lt : v (x * ((s γy)⁻¹ : Kˣ)) < 1 := by
       rw [map_mul, Units.val_inv_eq_inv_val, map_inv₀, hs γy, ← div_eq_mul_inv]
-      exact (div_lt_one₀ (zero_lt_iff.mpr (v.ne_zero_iff.mpr hy))).mpr hlt
+      exact (div_lt_one₀ (pos_iff_ne_zero.mpr (v.ne_zero_iff.mpr hy))).mpr hlt
     have hx_max : (⟨x * ((s γy)⁻¹ : Kˣ), hx_lt.le⟩ : v.valuationSubring) ∈
         IsLocalRing.maximalIdeal v.valuationSubring := by
       rw [← ValuationSubring.coe_mem_nonunits_iff, ValuationSubring.mem_nonunits_iff]
@@ -895,7 +895,7 @@ noncomputable def xAdicResidueFieldEquiv :
     ⟨RingHom.injective ratToXAdicResidue, fun r ↦ by
       obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective r
       obtain ⟨n, d, hnd⟩ := (Polynomial.idealX ℚ).exists_primeCompl_mul_eq_of_integer
-        (x : RatFunc ℚ) ((Valuation.mem_valuationSubring_iff _ _).mp x.2)
+        (x : RatFunc ℚ) ((Valuation.mem_valuationSubring_iff _ _).mp x.property)
       have hmem (q : ℚ[X]) : algebraMap ℚ[X] (RatFunc ℚ) q ∈ xAdicValuation.valuationSubring :=
         (Valuation.mem_valuationSubring_iff _ _).mpr ((Polynomial.idealX ℚ).valuation_le_one q)
       have hres_mul := congr_arg (IsLocalRing.residue _)
@@ -904,7 +904,7 @@ noncomputable def xAdicResidueFieldEquiv :
       rw [map_mul, residue_algebraMap_eq_ratToXAdicResidue,
         residue_algebraMap_eq_ratToXAdicResidue] at hres_mul
       have hd0 : (d : ℚ[X]).coeff 0 ≠ 0 := fun hc0 ↦
-        d.2 (Ideal.mem_span_singleton.mpr (Polynomial.X_dvd_iff.mpr hc0))
+        d.property (Ideal.mem_span_singleton.mpr (Polynomial.X_dvd_iff.mpr hc0))
       refine ⟨n.coeff 0 / (d : ℚ[X]).coeff 0, ?_⟩; rw [map_div₀]
       exact (eq_div_of_mul_eq ((map_ne_zero_iff _ (RingHom.injective _)).mpr hd0) hres_mul).symm⟩
   ).symm
@@ -949,18 +949,18 @@ theorem ringKrullDim_xAdicTwoAdicValuationSubring :
       (twoPrime.valuation ℚ).valuationSubring.comap xAdicResidueFieldEquiv.toRingHom := rfl
   let hequiv : (xAdicResidueTwoAdicValuation.valuationSubring : Type _) ≃+*
       (twoPrime.valuation ℚ).valuationSubring :=
-    { toFun := fun x ↦ ⟨xAdicResidueFieldEquiv x.1, by
-        have hx : x.1 ∈ (twoPrime.valuation ℚ).valuationSubring.comap
-            xAdicResidueFieldEquiv.toRingHom := hcomap ▸ x.2
+    { toFun := fun x ↦ ⟨xAdicResidueFieldEquiv x.val, by
+        have hx : x.val ∈ (twoPrime.valuation ℚ).valuationSubring.comap
+            xAdicResidueFieldEquiv.toRingHom := hcomap ▸ x.property
         exact ValuationSubring.mem_comap.mp hx⟩
-      invFun := fun y ↦ ⟨xAdicResidueFieldEquiv.symm y.1, by
+      invFun := fun y ↦ ⟨xAdicResidueFieldEquiv.symm y.val, by
         rw [hcomap, ValuationSubring.mem_comap]
-        change xAdicResidueFieldEquiv (xAdicResidueFieldEquiv.symm y.1) ∈ _
-        rw [xAdicResidueFieldEquiv.apply_symm_apply]; exact y.2⟩
-      left_inv := fun x ↦ Subtype.ext (xAdicResidueFieldEquiv.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (xAdicResidueFieldEquiv.apply_symm_apply y.1)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul xAdicResidueFieldEquiv x.1 y.1)
-      map_add' := fun x y ↦ Subtype.ext (map_add xAdicResidueFieldEquiv x.1 y.1) }
+        change xAdicResidueFieldEquiv (xAdicResidueFieldEquiv.symm y.val) ∈ _
+        rw [xAdicResidueFieldEquiv.apply_symm_apply]; exact y.property⟩
+      left_inv := fun x ↦ Subtype.ext (xAdicResidueFieldEquiv.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (xAdicResidueFieldEquiv.apply_symm_apply y.val)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul xAdicResidueFieldEquiv x.val y.val)
+      map_add' := fun x y ↦ Subtype.ext (map_add xAdicResidueFieldEquiv x.val y.val) }
   rw [RingEquiv.ringKrullDim hequiv]
   exact ringKrullDim_valuationSubring_heightOneSpectrum twoPrime
 

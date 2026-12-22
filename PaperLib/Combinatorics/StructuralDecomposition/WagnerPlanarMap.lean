@@ -282,10 +282,10 @@ theorem PlanarMap.exists_faceCycle_enum [Finite V] {G : SimpleGraph V}
     ∃ (m : ℕ), 3 ≤ m ∧ (M.facePerm ^ m) d₀ = d₀ ∧
       (∀ i j : ℕ, i < m → j < m →
         (M.facePerm ^ i) d₀ = (M.facePerm ^ j) d₀ → i = j) ∧
-      Function.Injective (fun i : Fin m ↦ ((M.facePerm ^ i.1) d₀).fst) ∧
-      (∀ i : Fin m, G.Adj ((M.facePerm ^ i.1) d₀).fst
-        ((M.facePerm ^ ((i.1 + 1) % m)) d₀).fst) ∧
-      (∀ d : G.Dart, M.SameFace d₀ d ↔ ∃ i : Fin m, (M.facePerm ^ i.1) d₀ = d) := by
+      Function.Injective (fun i : Fin m ↦ ((M.facePerm ^ i.val) d₀).fst) ∧
+      (∀ i : Fin m, G.Adj ((M.facePerm ^ i.val) d₀).fst
+        ((M.facePerm ^ ((i.val + 1) % m)) d₀).fst) ∧
+      (∀ d : G.Dart, M.SameFace d₀ d ↔ ∃ i : Fin m, (M.facePerm ^ i.val) d₀ = d) := by
   let _ : Finite G.Dart := M.finite_dart
   let _ := Fintype.ofFinite V
   let m := Function.minimalPeriod M.facePerm d₀
@@ -350,29 +350,29 @@ theorem PlanarMap.exists_faceCycle_enum [Finite V] {G : SimpleGraph V}
     rw [hfix_pow k] at hk
     exact hw.1 (congrArg (fun d : G.Dart ↦ d.snd) hk).symm
   have hm3 : 3 ≤ m := by omega
-  have hc_inj : Function.Injective (fun i : Fin m ↦ ((M.facePerm ^ i.1) d₀).fst) := by
+  have hc_inj : Function.Injective (fun i : Fin m ↦ ((M.facePerm ^ i.val) d₀).fst) := by
     intro i j hfst
-    have hsc : M.SameFace ((M.facePerm ^ i.1) d₀) ((M.facePerm ^ j.1) d₀) :=
-      (M.sameFace_symm ⟨(i.1 : ℤ), by rw [zpow_natCast]⟩).trans
-        ⟨(j.1 : ℤ), by rw [zpow_natCast]⟩
+    have hsc : M.SameFace ((M.facePerm ^ i.val) d₀) ((M.facePerm ^ j.val) d₀) :=
+      (M.sameFace_symm ⟨(i.val : ℤ), by rw [zpow_natCast]⟩).trans
+        ⟨(j.val : ℤ), by rw [zpow_natCast]⟩
     have hEq := M.eq_of_sameFace_of_fst_eq h2 hsc hfst
-    exact Fin.ext (hinj_dart i.1 j.1 i.2 j.2 hEq)
+    exact Fin.ext (hinj_dart i.val j.val i.isLt j.isLt hEq)
   have hc_adj : ∀ i : Fin m,
-      G.Adj ((M.facePerm ^ i.1) d₀).fst ((M.facePerm ^ ((i.1 + 1) % m)) d₀).fst := by
+      G.Adj ((M.facePerm ^ i.val) d₀).fst ((M.facePerm ^ ((i.val + 1) % m)) d₀).fst := by
     intro i
-    have hstep : ((M.facePerm ^ i.1) d₀).snd = ((M.facePerm ^ (i.1 + 1)) d₀).fst := by
+    have hstep : ((M.facePerm ^ i.val) d₀).snd = ((M.facePerm ^ (i.val + 1)) d₀).fst := by
       rw [pow_succ', Perm.mul_apply, M.facePerm_fst]
-    by_cases hlt : i.1 + 1 < m
+    by_cases hlt : i.val + 1 < m
     · rw [Nat.mod_eq_of_lt hlt, ← hstep]
-      exact ((M.facePerm ^ i.1) d₀).adj
-    · have hm_eq : i.1 + 1 = m := by omega
-      have h0 : ((M.facePerm ^ ((i.1 + 1) % m)) d₀).fst =
-          ((M.facePerm ^ (i.1 + 1)) d₀).fst := by
+      exact ((M.facePerm ^ i.val) d₀).adj
+    · have hm_eq : i.val + 1 = m := by omega
+      have h0 : ((M.facePerm ^ ((i.val + 1) % m)) d₀).fst =
+          ((M.facePerm ^ (i.val + 1)) d₀).fst := by
         rw [hm_eq, Nat.mod_self, pow_zero, Perm.one_apply, hper]
       rw [h0, ← hstep]
-      exact ((M.facePerm ^ i.1) d₀).adj
+      exact ((M.facePerm ^ i.val) d₀).adj
   have hsame : ∀ d : G.Dart,
-      M.SameFace d₀ d ↔ ∃ i : Fin m, (M.facePerm ^ i.1) d₀ = d := by
+      M.SameFace d₀ d ↔ ∃ i : Fin m, (M.facePerm ^ i.val) d₀ = d := by
     intro d
     constructor
     · intro hsc
@@ -389,7 +389,7 @@ theorem PlanarMap.exists_faceCycle_enum [Finite V] {G : SimpleGraph V}
       rw [Nat.div_add_mod] at hdiv
       exact hdiv.symm
     · rintro ⟨i, rfl⟩
-      exact ⟨(i.1 : ℤ), by rw [zpow_natCast]⟩
+      exact ⟨(i.val : ℤ), by rw [zpow_natCast]⟩
   exact ⟨m, hm3, hper, hinj_dart, hc_inj, hc_adj, hsame⟩
 
 end FaceCycleEnum
@@ -408,9 +408,9 @@ private lemma iso_isVertexConnected_two [Finite V] [Finite W]
   rw [isVertexConnected_two_iff_card] at hG ⊢
   refine ⟨by rw [← Fintype.card_congr e.toEquiv]; exact hG.1, fun w ↦ ?_⟩
   have hconn := hG.2 (e.symm w)
-  have himg : ∀ u : ({e.symm w}ᶜ : Set V), e u.1 ∈ ({w}ᶜ : Set W) := fun ⟨u, hu⟩ h ↦
+  have himg : ∀ u : ({e.symm w}ᶜ : Set V), e u.val ∈ ({w}ᶜ : Set W) := fun ⟨u, hu⟩ h ↦
     hu (by simp only [Set.mem_singleton_iff]; exact (e.symm_apply_eq.mpr h.symm).symm)
-  let f : ({e.symm w}ᶜ : Set V) → ({w}ᶜ : Set W) := fun u ↦ ⟨e u.1, himg u⟩
+  let f : ({e.symm w}ᶜ : Set V) → ({w}ᶜ : Set W) := fun u ↦ ⟨e u.val, himg u⟩
   rw [connected_iff]
   refine ⟨fun ⟨a, ha⟩ ⟨b, hb⟩ ↦ ?_, ⟨f hconn.nonempty.some⟩⟩
   have ha' : e.symm a ∈ ({e.symm w}ᶜ : Set V) := fun h ↦
@@ -486,7 +486,7 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
       · exact Or.inl rfl
       · exact Or.inr (Or.inr ⟨rfl, rfl⟩)
   -- Canonical isomorphism G - {x, y} ≃g Gc - {v_xy}
-  have hf_mem : ∀ w : ({x, y}ᶜ : Set V), contractProj s(x, y) w.1 ∈ ({v_xy}ᶜ : Set Q) := by
+  have hf_mem : ∀ w : ({x, y}ᶜ : Set V), contractProj s(x, y) w.val ∈ ({v_xy}ᶜ : Set Q) := by
     intro ⟨w, hw⟩ h
     simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hw
     simp only [Set.mem_singleton_iff] at h
@@ -494,7 +494,7 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
     · exact hw.1 rfl
     · exact hw.2 rfl
   let f : ({x, y}ᶜ : Set V) → ({v_xy}ᶜ : Set Q) :=
-    fun w ↦ ⟨contractProj s(x, y) w.1, hf_mem w⟩
+    fun w ↦ ⟨contractProj s(x, y) w.val, hf_mem w⟩
   have hf_bij : Function.Bijective f := by
     constructor
     · intro ⟨a, ha⟩ ⟨b, hb⟩ hab
@@ -563,18 +563,18 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
   let d_anc : G₀.Dart := PlanarMap.dartEquivOfIso eCompl.symm d_anc_del
   obtain ⟨m, hm3, hper₀, hinj₀, hc_inj, hc_adj, hsame₀⟩ :=
     M₀.exists_faceCycle_enum h2₀ d_anc
-  let c : Fin m → ({x, y}ᶜ : Set V) := fun i ↦ ((M₀.facePerm ^ i.1) d_anc).fst
+  let c : Fin m → ({x, y}ᶜ : Set V) := fun i ↦ ((M₀.facePerm ^ i.val) d_anc).fst
   -- Every neighbor of x or y in {x, y}ᶜ lies on the cycle c
   have hnbr_on_cycle : ∀ w : ({x, y}ᶜ : Set V),
-      (G.Adj x w.1 ∨ G.Adj y w.1) → ∃ i : Fin m, c i = w := by
+      (G.Adj x w.val ∨ G.Adj y w.val) → ∃ i : Fin m, c i = w := by
     intro w hxyw
-    have hq_adj : Gc.Adj v_xy (eCompl w).1 := by
+    have hq_adj : Gc.Adj v_xy (eCompl w).val := by
       rw [contractEdge_adj_iff]
-      have hne : v_xy ≠ (eCompl w).1 := fun h ↦ (eCompl w).2 (by simpa using h.symm)
+      have hne : v_xy ≠ (eCompl w).val := fun h ↦ (eCompl w).property (by simpa using h.symm)
       rcases hxyw with hxw | hyw
-      · exact ⟨hne, x, w.1, hxw, rfl, rfl⟩
-      · exact ⟨hne, y, w.1, hyw, hproj_y, rfl⟩
-    let e_w : Gc.Dart := ⟨(v_xy, (eCompl w).1), hq_adj⟩
+      · exact ⟨hne, x, w.val, hxw, rfl, rfl⟩
+      · exact ⟨hne, y, w.val, hyw, hproj_y, rfl⟩
+    let e_w : Gc.Dart := ⟨(v_xy, (eCompl w).val), hq_adj⟩
     have hdisj_w := M'.facePerm_disjoint_of_fst_eq h2' (e := e_w) rfl
     let d_w_del : (Gc.induce ({v_xy}ᶜ : Set Q)).Dart :=
       dartLiftCompl v_xy (M'.facePerm e_w) hdisj_w.1 hdisj_w.2
@@ -587,21 +587,21 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
       (M_del.ofIso_sameFace_iff eCompl.symm d_anc_del d_w_del).mpr hsc_del
     obtain ⟨i, hi⟩ := (hsame₀ d_w).mp hsc₀
     refine ⟨i, ?_⟩
-    change ((M₀.facePerm ^ i.1) d_anc).fst = w
+    change ((M₀.facePerm ^ i.val) d_anc).fst = w
     rw [hi]
     change eCompl.symm d_w_del.fst = w
     have hdw_fst : d_w_del.fst = eCompl w := by
       apply Subtype.ext
-      change (M'.facePerm e_w).fst = (eCompl w).1
+      change (M'.facePerm e_w).fst = (eCompl w).val
       rw [M'.facePerm_fst]
     rw [hdw_fst, eCompl.symm_apply_apply]
   -- Define neighbor sets A (for x) and B (for y) on Fin m
-  let A : Finset (Fin m) := Finset.univ.filter (fun i ↦ G.Adj x (c i).1)
-  let B : Finset (Fin m) := Finset.univ.filter (fun i ↦ G.Adj y (c i).1)
+  let A : Finset (Fin m) := Finset.univ.filter (fun i ↦ G.Adj x (c i).val)
+  let B : Finset (Fin m) := Finset.univ.filter (fun i ↦ G.Adj y (c i).val)
   have hcard_ge_two : ∀ (u v : V) (huv : G.Adj u v)
       (S : Finset (Fin m)),
-      (∀ i, i ∈ S ↔ G.Adj u (c i).1) →
-      (∀ w : ({x, y}ᶜ : Set V), G.Adj u w.1 → ∃ i : Fin m, c i = w) →
+      (∀ i, i ∈ S ↔ G.Adj u (c i).val) →
+      (∀ w : ({x, y}ᶜ : Set V), G.Adj u w.val → ∃ i : Fin m, c i = w) →
       (u = x ∨ u = y) → (v = x ∨ v = y) →
       2 ≤ S.card := by
     intro u v huv S hmemS hcov hu hv
@@ -612,8 +612,8 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
     have hdeg := h2v.two_le_degree_of_two ⟨u, hu_mem⟩
     rw [← (G.induce ({v}ᶜ : Set V)).card_neighborFinset_eq_degree] at hdeg
     have hsub : (G.induce ({v}ᶜ : Set V)).neighborFinset ⟨u, hu_mem⟩ ⊆
-        S.image (fun i ↦ (⟨(c i).1, by
-          have hc := (c i).2
+        S.image (fun i ↦ (⟨(c i).val, by
+          have hc := (c i).property
           simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hc ⊢
           rcases hv with rfl | rfl
           · exact hc.1
@@ -640,17 +640,17 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
     hcard_ge_two y x hxy.symm B (fun i ↦ by simp [B]) (fun w hw ↦ hnbr_on_cycle w (Or.inr hw))
       (Or.inr rfl) (Or.inl rfl)
   -- Helper cycle facts in G
-  let cv : Fin m → V := fun i ↦ (c i).1
+  let cv : Fin m → V := fun i ↦ (c i).val
   have hcv_inj : Function.Injective cv := fun i j h ↦ hc_inj (Subtype.ext h)
   have hcv_x : ∀ i, cv i ≠ x := fun i ↦ by
-    have hc := (c i).2
+    have hc := (c i).property
     simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hc
     exact hc.1
   have hcv_y : ∀ i, cv i ≠ y := fun i ↦ by
-    have hc := (c i).2
+    have hc := (c i).property
     simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hc
     exact hc.2
-  have hcv_adj : ∀ i : Fin m, G.Adj (cv i) (cv ⟨(i.1 + 1) % m, Nat.mod_lt _ (by omega)⟩) :=
+  have hcv_adj : ∀ i : Fin m, G.Adj (cv i) (cv ⟨(i.val + 1) % m, Nat.mod_lt _ (by omega)⟩) :=
     fun i ↦ hc_adj i
   -- Apply Cyclic Separation Lemma
   rcases cyclic_separate_or_obstruction hm3 hA2 hB2 with hcommon | halt | hsep
@@ -673,12 +673,12 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
   · -- Case 3: separated cyclic arcs -> attach x then y via addLeaf + addChordsAlongArc
     obtain ⟨p, s, hs0, hsm, hpA, hqA, hA_le, hB_out⟩ := hsep
     simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hpA hqA
-    let d_st : G₀.Dart := (M₀.facePerm ^ p.1) d_anc
+    let d_st : G₀.Dart := (M₀.facePerm ^ p.val) d_anc
     have hpow_st : ∀ k : ℕ,
-        (M₀.facePerm ^ k) d_st = (M₀.facePerm ^ ((p.1 + k) % m)) d_anc := by
+        (M₀.facePerm ^ k) d_st = (M₀.facePerm ^ ((p.val + k) % m)) d_anc := by
       intro k
       dsimp only [d_st]
-      rw [← Perm.mul_apply, ← pow_add, add_comm k p.1]
+      rw [← Perm.mul_apply, ← pow_add, add_comm k p.val]
       have hmod : ∀ q r : ℕ,
           (M₀.facePerm ^ (m * q + r)) d_anc = (M₀.facePerm ^ r) d_anc := by
         intro q r
@@ -687,15 +687,15 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
         | succ q ih =>
           rw [show m * (q + 1) + r = m + (m * q + r) by ring, pow_add, Perm.mul_apply, ih]
           rw [← Perm.mul_apply, ← pow_add, add_comm, pow_add, Perm.mul_apply, hper₀]
-      have hdiv := hmod ((p.1 + k) / m) ((p.1 + k) % m)
+      have hdiv := hmod ((p.val + k) / m) ((p.val + k) % m)
       rwa [Nat.div_add_mod] at hdiv
     have hper_st : (M₀.facePerm ^ m) d_st = d_st := by
-      rw [hpow_st m, Nat.add_mod_right, Nat.mod_eq_of_lt p.2]
+      rw [hpow_st m, Nat.add_mod_right, Nat.mod_eq_of_lt p.isLt]
     have hinj_st : ∀ i j : ℕ, i < m → j < m →
         (M₀.facePerm ^ i) d_st = (M₀.facePerm ^ j) d_st → i = j := by
       intro i j hi hj heq
       rw [hpow_st i, hpow_st j] at heq
-      have hmod := hinj₀ ((p.1 + i) % m) ((p.1 + j) % m)
+      have hmod := hinj₀ ((p.val + i) % m) ((p.val + j) % m)
         (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega)) heq
       have hd1 := cycDist_shift p hi
       have hd2 := cycDist_shift p hj
@@ -757,7 +757,7 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
       · rfl
     have hfst₁_lt : ∀ j : ℕ, j < m →
         ((M₁.facePerm ^ (j + 1)) d_x0).fst =
-          some (c ⟨(p.1 + j) % m, Nat.mod_lt _ (by omega)⟩) := by
+          some (c ⟨(p.val + j) % m, Nat.mod_lt _ (by omega)⟩) := by
       intro j hj
       rw [harc₁ j (by omega)]
       dsimp only [e₁]; rw [dartEquivAddLeaf_inl]
@@ -775,7 +775,7 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
         subst him; rw [hfst₁_m]; simp
     -- Step B: add remaining chords from x along [1, s]
     let S_x : Finset ℕ := (Finset.Ioo 0 m).filter fun j ↦
-      G.Adj x (c ⟨(p.1 + j) % m, Nat.mod_lt _ (by omega)⟩).1
+      G.Adj x (c ⟨(p.val + j) % m, Nat.mod_lt _ (by omega)⟩).val
     have hS_x_range : ∀ j ∈ S_x, 0 < j ∧ j < m := fun j hj ↦ by
       simp only [S_x, Finset.mem_filter, Finset.mem_Ioo] at hj; exact hj.1
     have hS_x_nadj : ∀ j ∈ S_x, ¬ G₁.Adj d_x0.fst ((M₁.facePerm ^ (j + 1)) d_x0).fst := by
@@ -783,8 +783,8 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
       have hjr := hS_x_range j hj
       rw [hd_x0_fst, hfst₁_lt j hjr.2]
       intro hadj
-      change c ⟨(p.1 + j) % m, Nat.mod_lt _ (by omega)⟩ = d_st.fst at hadj
-      have hEq : (⟨(p.1 + j) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = p := hc_inj hadj
+      change c ⟨(p.val + j) % m, Nat.mod_lt _ (by omega)⟩ = d_st.fst at hadj
+      have hEq : (⟨(p.val + j) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = p := hc_inj hadj
       have h0 := cycDist_shift p hjr.2
       rw [hEq, cycDist_self] at h0; omega
     have hS_x_inj : ∀ i ∈ S_x, ∀ j ∈ S_x, i ≠ j →
@@ -807,7 +807,7 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
       · apply Finset.max'_le
         intro j hj
         simp only [S_x, Finset.mem_filter, Finset.mem_Ioo] at hj
-        let idx : Fin m := ⟨(p.1 + j) % m, Nat.mod_lt _ (by omega)⟩
+        let idx : Fin m := ⟨(p.val + j) % m, Nat.mod_lt _ (by omega)⟩
         have hidxA : idx ∈ A := by simp [A, idx, hj.2]
         have hle := hA_le idx hidxA
         have hd : cycDist p idx = j := cycDist_shift p hj.1.2
@@ -876,7 +876,7 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
       · rfl
     have hfst₂_mid : ∀ k : ℕ, 1 ≤ k → k ≤ m - s + 1 →
         ((M₂.facePerm ^ (k + 1)) d_y0).fst =
-          some (some (c ⟨(p.1 + (if k ≤ m - s then s + (k - 1) else 0)) % m,
+          some (some (c ⟨(p.val + (if k ≤ m - s then s + (k - 1) else 0)) % m,
             Nat.mod_lt _ (by omega)⟩)) := by
       intro k hk1 hk2
       rw [harc₂ k (by omega)]
@@ -890,7 +890,7 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
       · rw [hfst₁_lt (s + (k - 1)) (by omega)]
       · have hkeq : s + (k - 1) + 1 = m + 1 := by omega
         rw [hkeq, hfst₁_m]
-        congr 2; apply congrArg c; apply Fin.ext; simp [Nat.mod_eq_of_lt p.2]
+        congr 2; apply congrArg c; apply Fin.ext; simp [Nat.mod_eq_of_lt p.isLt]
     have hroot_ne₂ : ∀ i : ℕ, i ≤ Ly →
         ((M₂.facePerm ^ (i + 1)) d_y0).fst ≠ d_y0.fst := by
       intro i hi
@@ -901,8 +901,8 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
         subst hieq; rw [hstep_m2]; dsimp only [e₂]; rw [dartEquivAddLeaf_false]; simp
     -- Step D: add chords from y to its neighbors on [s, m) ∪ {0}
     let yIdx : ℕ → Fin m := fun k ↦
-      ⟨(p.1 + (if k ≤ m - s then s + (k - 1) else 0)) % m, Nat.mod_lt _ (by omega)⟩
-    let S_y : Finset ℕ := (Finset.Icc 1 (m - s + 1)).filter fun k ↦ G.Adj y (c (yIdx k)).1
+      ⟨(p.val + (if k ≤ m - s then s + (k - 1) else 0)) % m, Nat.mod_lt _ (by omega)⟩
+    let S_y : Finset ℕ := (Finset.Icc 1 (m - s + 1)).filter fun k ↦ G.Adj y (c (yIdx k)).val
     have hS_y_range : ∀ k ∈ S_y, 0 < k ∧ k < Ly := fun k hk ↦ by
       simp only [S_y, Finset.mem_filter, Finset.mem_Icc] at hk; omega
     have hS_y_nadj : ∀ k ∈ S_y, ¬ G₂.Adj d_y0.fst ((M₂.facePerm ^ (k + 1)) d_y0).fst := by
@@ -937,7 +937,7 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
     let g : Option (Option ({x, y}ᶜ : Set V)) → V
       | none => y
       | some none => x
-      | some (some w) => w.1
+      | some (some w) => w.val
     have hg_bij : Function.Bijective g := by
       constructor
       · intro a b hab
@@ -965,9 +965,9 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
         G_x.Adj u v ↔
           match u, v with
           | none, none => False
-          | none, some w => G.Adj x w.1
-          | some w, none => G.Adj w.1 x
-          | some w₁, some w₂ => G.Adj w₁.1 w₂.1 := by
+          | none, some w => G.Adj x w.val
+          | some w, none => G.Adj w.val x
+          | some w₁, some w₂ => G.Adj w₁.val w₂.val := by
       intro u v
       rw [hGx_adj u v, hd_x0_fst]
       rcases u with _ | w₁ <;> rcases v with _ | w₂
@@ -996,7 +996,7 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
             · have hpos : 0 < cycDist p i := by
                 by_contra h0; exact hip ((cycDist_eq_zero_iff p i).mp (by omega))
               have hlt : cycDist p i < m := cycDist_lt p i
-              have hsh : (⟨(p.1 + cycDist p i) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i :=
+              have hsh : (⟨(p.val + cycDist p i) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i :=
                 Fin.ext (shift_cycDist_val p i)
               simp only [S_x, Finset.mem_filter, Finset.mem_Ioo]
               refine ⟨⟨hpos, hlt⟩, ?_⟩
@@ -1020,7 +1020,7 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
             have hpos : 0 < cycDist p i := by
               by_contra h0; exact hip ((cycDist_eq_zero_iff p i).mp (by omega))
             have hlt : cycDist p i < m := cycDist_lt p i
-            have hsh : (⟨(p.1 + cycDist p i) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i :=
+            have hsh : (⟨(p.val + cycDist p i) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i :=
               Fin.ext (shift_cycDist_val p i)
             refine ⟨rfl, cycDist p i, ?_, ?_⟩
             · simp only [S_x, Finset.mem_filter, Finset.mem_Ioo]
@@ -1035,7 +1035,7 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
         · intro hadj; exact Or.inl hadj
     have hy_adj_iff : ∀ w : ({x, y}ᶜ : Set V),
         (∃ k ∈ S_y, (some (some w) : Option (Option ({x, y}ᶜ : Set V))) =
-          ((M₂.facePerm ^ (k + 1)) d_y0).fst) ↔ G.Adj y w.1 := by
+          ((M₂.facePerm ^ (k + 1)) d_y0).fst) ↔ G.Adj y w.val := by
       intro w
       constructor
       · rintro ⟨k, hk, heq⟩
@@ -1056,13 +1056,13 @@ private lemma exists_planarMap_of_contractEdge [Finite V] {G : SimpleGraph V}
             have hyi : yIdx (m - s + 1) = p := by
               apply Fin.ext; dsimp only [yIdx]
               have hnot : ¬ (m - s + 1 ≤ m - s) := by omega
-              simp only [hnot, ↓reduceIte, add_zero, Nat.mod_eq_of_lt p.2]
+              simp only [hnot, ↓reduceIte, add_zero, Nat.mod_eq_of_lt p.isLt]
             rw [hyi, ← hip, hi]; exact hadj
           · rw [hfst₂_mid (m - s + 1) (by omega) le_rfl]
             congr 2; rw [← hi, hip]
             apply congrArg c; apply Fin.ext; dsimp only
             have hnot : ¬ (m - s + 1 ≤ m - s) := by omega
-            simp only [hnot, ↓reduceIte, add_zero, Nat.mod_eq_of_lt p.2]
+            simp only [hnot, ↓reduceIte, add_zero, Nat.mod_eq_of_lt p.isLt]
         · have hlt : cycDist p i < m := cycDist_lt p i
           let k := cycDist p i - s + 1
           have hk_le : k ≤ m - s := by omega
@@ -1169,12 +1169,12 @@ private lemma exists_iso_completeGraph_fin4_of_card_four [Finite V] {G : SimpleG
     have hv_mem : v ∈ ({a, b}ᶜ : Set V) := (hmem_iff v).mpr (Or.inr rfl)
     obtain ⟨p⟩ := hconn.preconnected ⟨u, hu_mem⟩ ⟨v, hv_mem⟩
     have hwalk : ∀ {x y : ({a, b}ᶜ : Set V)},
-        (G.induce ({a, b}ᶜ : Set V)).Walk x y → x.1 = u → y.1 = v → G.Adj u v := by
+        (G.induce ({a, b}ᶜ : Set V)).Walk x y → x.val = u → y.val = v → G.Adj u v := by
       intro x y q hx hy
       cases q with
       | nil => exact (huv (hx.symm.trans hy)).elim
       | @cons _ z _ hxz _ =>
-        rcases (hmem_iff z.1).mp z.2 with hzu | hzv
+        rcases (hmem_iff z.val).mp z.property with hzu | hzv
         · exact (hxz.ne (Subtype.ext (hx.trans hzu.symm))).elim
         · rw [← hx, ← hzv]; exact hxz
     exact hwalk p rfl rfl

@@ -56,6 +56,8 @@ vertex-boundary cardinalities
   (1966), 385–393. DOI: `10.1016/s0021-9800(66)80059-5`.
 * L. H. Harper, *Global Methods for Combinatorial Isoperimetric Problems*, Cambridge University
   Press, 2004. DOI: `10.1017/cbo9780511616679`.
+* Simone Costa, Stefano Della Fiore, *A bandwidth refinement of the Erdős distinct subset sums
+  bound*, arXiv:2609.27941 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -441,7 +443,7 @@ noncomputable def simplicialNumbering (n : ℕ) :
 `simplicialIndex`. -/
 @[simp, grind =]
 theorem simplicialNumbering_apply_val (n : ℕ) (x : Fin n → Bool) :
-    (simplicialNumbering n x).1 = simplicialIndex x := by
+    (simplicialNumbering n x).val = simplicialIndex x := by
   rfl
 
 /-- The initial segment of size `k` (or `min k (2 ^ n)`) in the simplicial order on `Fin n → Bool`.

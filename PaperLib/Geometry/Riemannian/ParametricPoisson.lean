@@ -16,12 +16,26 @@ import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDomain
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.CurvedBoundary
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.FlatBoundary
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Morrey
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.ZeroOrder
 import TauCeti.Analysis.PDE.Regularity.Smooth
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Harmonic
 import TauCeti.Geometry.Manifold.Riemannian.Poincare
 import TauCeti.Geometry.Manifold.Riemannian.Poisson
@@ -53,6 +67,8 @@ manifolds `(M, g)` under standard Lean axioms.
   Springer (2001).
 * T. Aubin, *Some Nonlinear Problems in Riemannian Geometry*, Springer Monographs in Mathematics,
   Springer (1998).
+* Jia-Yong Wu, Er-Min Wang, Yu Zheng, *First eigenvalue of the $p$-Laplace operator along the
+  Ricci flow*, arXiv:0912.4775 (2010) (source licensed under CC BY 3.0).
 -/
 
 public noncomputable section
@@ -151,7 +167,7 @@ private lemma exists_uniformlyEllipticOn_of_continuousOn_posDef {X ι : Type*} [
   by_cases hι : IsEmpty ι
   · exact ⟨1, 1, TauCeti.PDE.uniformlyEllipticOn_iff.2 ⟨zero_lt_one, le_rfl, fun _ _ ↦
       ⟨fun ξ ↦ by simp [Subsingleton.elim ξ 0], fun _ ξ ↦ by simp [Subsingleton.elim ξ 0]⟩⟩⟩
-  have hneK : K.Nonempty := Set.nonempty_iff_ne_empty.2 hKempty
+  have hneK : K.Nonempty := Set.ne_empty_iff_nonempty.1 hKempty
   obtain ⟨i₀⟩ := not_isEmpty_iff.1 hι
   have hS_ne : (sphere (0 : EuclideanSpace ℝ ι) 1).Nonempty := ⟨EuclideanSpace.single i₀ 1, by simp⟩
   have hS_comp : IsCompact (sphere (0 : EuclideanSpace ℝ ι) 1) := isCompact_sphere 0 1
@@ -251,9 +267,17 @@ private lemma gradient_comp_chartInvD_apply {d : ℕ} (hd : Module.finrank ℝ E
   have hcomp : u ∘ chartInvD (I := I) hd p =
       (u ∘ (extChartAt I p).symm) ∘ (basisEquivEuclid hd).symm := rfl
   rw [hcomp, (basisEquivEuclid hd).symm.comp_right_fderiv, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, basisEquivEuclid_symm_single,
-    mvfderiv_chartLocalFrame (I := I) p (chartInvD_mem_source hd hy) hu ((finCongr hd).symm i),
-    chartInvD, (extChartAt I p).right_inv hy]
+    ContinuousLinearEquiv.coe_coe, basisEquivEuclid_symm_single, chartLocalFrame_eq_symmL,
+    TangentBundle.symmL_trivializationAt (chartInvD_mem_source hd hy), I.range_eq_univ,
+    mfderivWithin_univ, show extChartAt I p (chartInvD (I := I) hd p y) =
+      (basisEquivEuclid hd).symm y from (extChartAt I p).right_inv hy]
+  have hsymm_md :
+      MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I p).symm ((basisEquivEuclid hd).symm y) :=
+    ((contMDiffOn_extChartAt_symm (I := I) (n := 1) p).mdifferentiableOn one_ne_zero _
+      hy).mdifferentiableAt ((isOpen_extChartAt_target p).mem_nhds hy)
+  exact (TauCeti.mvfderiv_eq_fderiv_apply _ _ _).symm.trans
+    (mvfderiv_comp_apply ((basisEquivEuclid hd).symm y) hu hsymm_md
+      (Module.finBasis ℝ E ((finCongr hd).symm i)))
 
 omit [T2Space M] in
 private lemma inner_mgradient_eq_matrixBilinearFormD {d : ℕ} (hd : Module.finrank ℝ E = d)
@@ -721,10 +745,11 @@ theorem exists_unique_zeroMean_poisson_smooth {h : M → ℝ}
   let g : C^∞⟮I, M; ℝ⟯ := -fC
   have hg_zero : ∫ x, g x ∂riemannianVolume I M = 0 := by
     change ∫ x, -(h x) ∂riemannianVolume I M = 0; rw [integral_neg, hh_mean, neg_zero]
+  let gC : C(M, ℝ) := ⟨g, g.contMDiff.continuous⟩
   let gLp : Lp ℝ 2 (riemannianVolume I M) :=
-    ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (g : C(M, ℝ))
+    ContinuousMap.toLp 2 (riemannianVolume I M) ℝ gC
   have hgLp_ae : (gLp : M → ℝ) =ᵐ[riemannianVolume I M] g :=
-    ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume I M) (g : C(M, ℝ))
+    ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume I M) gC
   obtain ⟨w, ⟨hw0, hw_eq⟩, _⟩ := SobolevH1.existsUnique_dirichletForm_eq gLp
     (by rw [integral_congr_ae hgLp_ae, hg_zero])
   have hw_eq' : ∀ v : SobolevH1 I M, SobolevH1.dirichletForm w v =
@@ -748,7 +773,7 @@ theorem exists_unique_zeroMean_poisson_smooth {h : M → ℝ}
   have hW_ae : SobolevH1.toLp w =ᵐ[riemannianVolume I M] W := by
     obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover U hU_open
       (fun x _ ↦ mem_iUnion.2 ⟨x, hpU x⟩)
-    rw [Filter.EventuallyEq, ae_iff]
+    rw [Filter.EventuallyEq, MeasureTheory.ae_iff]
     refine measure_mono_null (t := ⋃ p ∈ s, ({x | SobolevH1.toLp w x ≠ W x} ∩ U p))
       (fun x hx ↦ by obtain ⟨p, hp, hxU⟩ :=
         mem_iUnion₂.1 (hs (mem_univ x)); exact mem_iUnion₂.2 ⟨p, hp, hx, hxU⟩)
@@ -757,7 +782,7 @@ theorem exists_unique_zeroMean_poisson_smooth {h : M → ℝ}
       filter_upwards [hfloc_ae p, ae_restrict_mem (hU_open p).measurableSet] with x hx hxU
       exact hx.trans (hW_eqOn p hxU).symm
     have h1 : (riemannianVolume I M).restrict (U p) {x | SobolevH1.toLp w x ≠ W x} = 0 := by
-      simpa [Filter.EventuallyEq, ae_iff] using hae_p
+      simpa [Filter.EventuallyEq, MeasureTheory.ae_iff] using hae_p
     rwa [Measure.restrict_apply' (hU_open p).measurableSet] at h1
   have hW_eq_w : SobolevH1.ofSmooth W = w :=
     SobolevH1.toLp_injective (Lp.ext ((SobolevH1.toLp_ofSmooth_ae_eq W).trans hW_ae.symm))
@@ -1077,7 +1102,8 @@ private lemma exists_local_norm_mgradient_le_of_finrank_succ {n : ℕ}
   obtain ⟨lam, Lam, hell_K⟩ := exists_uniformlyEllipticOn_of_continuousOn_posDef
     (isCompact_closedBall y₀ (2 * r)) (continuousOn_chartDivCoeffD hd p hKt)
     fun y hy ↦ posDef_chartDivCoeffD hd p (hKt hy)
-  obtain ⟨Ka, hKa⟩ := ((locallyLipschitzOn_matrixBilinearForm_of_contDiffOn Ω.isOpen fun i j ↦
+  obtain ⟨Ka, hKa⟩ := ((TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_contDiffOn
+    Ω.isOpen fun i j ↦
     (contDiffOn_chartDivCoeffD_entry hd p hΩt i j).of_le (natCast_le_infty 1)).mono
     hKΩ).exists_lipschitzOnWith_of_compact (isCompact_closedBall y₀ (2 * r))
   obtain ⟨C_S, hC_S, hSch⟩ :=
@@ -1457,20 +1483,15 @@ theorem exists_parametric_poisson_family {b : ℝ} {h h' : ℝ → M → ℝ}
       rw [dist_eq_norm, ← hw_grad]
       calc ‖mgradient I w x‖ ≤ C * (ε / (C + 1)) := hgrad_bd w (by positivity) hw_int hw_Δ x
         _ < ε := by
-          have : C / (C + 1) < 1 := (div_lt_one (by linarith)).2 (by linarith)
-          calc C * (ε / (C + 1)) = (C / (C + 1)) * ε := by ring
-            _ < 1 * ε := mul_lt_mul_of_pos_right this hε
-            _ = ε := one_mul ε
+          have h1 : 0 < C + 1 := by linarith
+          rw [mul_div_assoc', div_lt_iff₀ h1]; nlinarith
     have hinner := hgrad_deriv.inner ℝ hgrad_deriv
     have heq_fun : (fun τ ↦ ⟪mgradient I (f τ) x, mgradient I (f τ) x⟫_ℝ) =
-        fun τ ↦ ‖mgradient I (f τ) x‖ ^ 2 :=
-      funext fun τ ↦ real_inner_self_eq_norm_sq _
+        fun τ ↦ ‖mgradient I (f τ) x‖ ^ 2 := funext fun _ ↦ real_inner_self_eq_norm_sq _
     have heq_val : ⟪mgradient I (f t) x, mgradient I ψ₀ x⟫_ℝ +
         ⟪mgradient I ψ₀ x, mgradient I (f t) x⟫_ℝ =
         2 * ⟪mgradient I (f t) x, mgradient I ψ x⟫_ℝ := by
       rw [hψ₀_grad, real_inner_comm (mgradient I ψ x), two_mul]
     rwa [heq_fun, heq_val] at hinner
-
 end ParametricFamily
-
 end PaperLib.Manifold

@@ -437,7 +437,7 @@ theorem stanleyReisnerComplex_anti :
   refine SetLike.ext fun _ ↦ ⟨fun _ ↦ LowerSet.mem_top, fun _ σ _ hmem ↦ ?_⟩
   have hsupp := congrArg MvPolynomial.support (Ideal.mem_bot.mp hmem : squarefreeMonomial R σ = 0)
   rw [support_squarefreeMonomial, support_zero] at hsupp
-  exact Finset.singleton_ne_empty _ hsupp
+  exact (Finset.singleton_nonempty _).ne_empty hsupp
 
 /-- Binary intersection of ideals maps to the binary supremum of Stanley–Reisner complexes. -/
 @[simp, grind =] theorem stanleyReisnerComplex_inf (I J : Ideal (MvPolynomial ι R)) :
@@ -543,12 +543,12 @@ noncomputable def stanleyReisnerOrderIso :
   toFun Δ := OrderDual.toDual
     ⟨stanleyReisnerIdeal R Δ.toSetLowerSet,
       isSquarefreeMonomialIdeal_stanleyReisnerIdeal R Δ.toSetLowerSet⟩
-  invFun I := (stanleyReisnerComplex (OrderDual.ofDual I).1).ofSetLowerSet
+  invFun I := (stanleyReisnerComplex (OrderDual.ofDual I).val).ofSetLowerSet
   left_inv Δ := by simp
   right_inv I := OrderDual.toDual.injective <| Subtype.ext <|
     (congrArg (stanleyReisnerIdeal R)
-      (toSetLowerSet_ofSetLowerSet_stanleyReisnerComplex (OrderDual.ofDual I).1)).trans
-      (isSquarefreeMonomialIdeal_iff_stanleyReisnerIdeal_eq.mp (OrderDual.ofDual I).2)
+      (toSetLowerSet_ofSetLowerSet_stanleyReisnerComplex (OrderDual.ofDual I).val)).trans
+      (isSquarefreeMonomialIdeal_iff_stanleyReisnerIdeal_eq.mp (OrderDual.ofDual I).property)
   map_rel_iff' := stanleyReisnerIdeal_toSetLowerSet_le_iff R
 
 variable (ι) in
@@ -558,17 +558,17 @@ lemma stanleyReisnerOrderIso_def :
       { toFun := fun Δ ↦ OrderDual.toDual
           ⟨stanleyReisnerIdeal R Δ.toSetLowerSet,
             isSquarefreeMonomialIdeal_stanleyReisnerIdeal R Δ.toSetLowerSet⟩
-        invFun := fun I ↦ (stanleyReisnerComplex (OrderDual.ofDual I).1).ofSetLowerSet
+        invFun := fun I ↦ (stanleyReisnerComplex (OrderDual.ofDual I).val).ofSetLowerSet
         left_inv := fun Δ ↦ by simp
         right_inv := fun I ↦ OrderDual.toDual.injective <| Subtype.ext <|
           (congrArg (stanleyReisnerIdeal R)
-            (toSetLowerSet_ofSetLowerSet_stanleyReisnerComplex (OrderDual.ofDual I).1)).trans
-            (isSquarefreeMonomialIdeal_iff_stanleyReisnerIdeal_eq.mp (OrderDual.ofDual I).2)
+            (toSetLowerSet_ofSetLowerSet_stanleyReisnerComplex (OrderDual.ofDual I).val)).trans
+            (isSquarefreeMonomialIdeal_iff_stanleyReisnerIdeal_eq.mp (OrderDual.ofDual I).property)
         map_rel_iff' := stanleyReisnerIdeal_toSetLowerSet_le_iff R } := (rfl)
 
 /-- Underlying ideal of `MvPolynomial.stanleyReisnerOrderIso R ι Δ`. -/
 @[grind =] lemma coe_ofDual_stanleyReisnerOrderIso_apply (Δ : LowerSet (Finset ι)) :
-    ((OrderDual.ofDual (stanleyReisnerOrderIso R ι Δ)).1 : Ideal (MvPolynomial ι R)) =
+    ((OrderDual.ofDual (stanleyReisnerOrderIso R ι Δ)).val : Ideal (MvPolynomial ι R)) =
       stanleyReisnerIdeal R Δ.toSetLowerSet := (rfl)
 
 /-- Forward evaluation of `MvPolynomial.stanleyReisnerOrderIso R ι`. -/
@@ -581,7 +581,7 @@ lemma stanleyReisnerOrderIso_def :
 @[simp, grind =] lemma stanleyReisnerOrderIso_symm_apply
     (I : {I : Ideal (MvPolynomial ι R) // IsSquarefreeMonomialIdeal I}ᵒᵈ) :
     (stanleyReisnerOrderIso R ι).symm I =
-      (stanleyReisnerComplex (OrderDual.ofDual I).1).ofSetLowerSet := (rfl)
+      (stanleyReisnerComplex (OrderDual.ofDual I).val).ofSetLowerSet := (rfl)
 end GaloisBijection
 end MonomialIdeals
 
@@ -811,9 +811,9 @@ theorem coeff_faceTruncate (F : LowerSet (Set ι))
     (hm : (m.support : Set ι) ∈ F) : faceTruncate R F (monomial m r) = monomial m r := by
   classical
   ext d; rw [coeff_faceTruncate, coeff_monomial]
-  by_cases hmd : m = d
-  · subst hmd; rw [ite_eq_left hm, ite_eq_left rfl]
-  · rw [ite_eq_right hmd, ite_self]
+  by_cases hdm : d = m
+  · subst hdm; rw [ite_eq_left hm, ite_eq_left rfl]
+  · rw [ite_eq_right hdm, ite_self]
 
 /-- `faceTruncate R F` annihilates monomials not supported in `F`. -/
 @[simp] theorem faceTruncate_monomial_of_notMem {F : LowerSet (Set ι)} {m : ι →₀ ℕ} (r : R)
@@ -890,7 +890,7 @@ noncomputable def stanleyReisnerLinearEquiv (F : LowerSet (Set ι)) :
         (faceTruncate_mem_faceSupportedSubmodule R F))
       (ker_codRestrict_faceTruncate_le R F))
     (((stanleyReisnerIdeal R F).restrictScalars R).mkQ ∘ₗ (faceSupportedSubmodule R F).subtype)
-    (LinearMap.ext fun g ↦ Subtype.ext (faceTruncate_eq_self_of_mem R g.2))
+    (LinearMap.ext fun g ↦ Subtype.ext (faceTruncate_eq_self_of_mem R g.property))
     (LinearMap.ext fun x ↦ by
       obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
       change Submodule.Quotient.mk (faceTruncate R F f) = Submodule.Quotient.mk f
@@ -917,8 +917,8 @@ lemma stanleyReisnerLinearEquiv_def (F : LowerSet (Set ι)) :
 /-- The inverse of `stanleyReisnerLinearEquiv R F` sends a supported polynomial to its coset. -/
 @[simp, grind =] theorem stanleyReisnerLinearEquiv_symm_apply (F : LowerSet (Set ι))
     (g : faceSupportedSubmodule R F) :
-    (stanleyReisnerLinearEquiv R F).symm g = stanleyReisnerMk R F g.1 := by
-  have hmk : stanleyReisnerMk R F g.1 = Submodule.Quotient.mk g.1 := by
+    (stanleyReisnerLinearEquiv R F).symm g = stanleyReisnerMk R F g.val := by
+  have hmk : stanleyReisnerMk R F g.val = Submodule.Quotient.mk g.val := by
     rw [stanleyReisnerMk_def, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mk_eq_mk]
   rw [hmk]; rfl
 
@@ -937,17 +937,17 @@ lemma faceSupportedSubmoduleEquivFinsupp_def (F : LowerSet (Set ι)) :
 /-- Evaluating `faceSupportedSubmoduleEquivFinsupp R F g` at `m` extracts `g.1.coeff m.1`. -/
 @[simp] theorem faceSupportedSubmoduleEquivFinsupp_apply (F : LowerSet (Set ι))
     (g : faceSupportedSubmodule R F) (m : {m : ι →₀ ℕ // (m.support : Set ι) ∈ F}) :
-    faceSupportedSubmoduleEquivFinsupp R F g m = g.1.coeff m.1 := (rfl)
+    faceSupportedSubmoduleEquivFinsupp R F g m = g.val.coeff m.val := (rfl)
 
 /-- The inverse of `faceSupportedSubmoduleEquivFinsupp R F` maps `Finsupp.single m r` to
 `monomial m.1 r`. -/
 @[simp] theorem coe_faceSupportedSubmoduleEquivFinsupp_symm_single (F : LowerSet (Set ι))
     (m : {m : ι →₀ ℕ // (m.support : Set ι) ∈ F}) (r : R) :
     ((faceSupportedSubmoduleEquivFinsupp R F).symm (Finsupp.single m r) : MvPolynomial ι R) =
-      monomial m.1 r := by
+      monomial m.val r := by
   ext d
   change (((Finsupp.supportedEquivFinsupp (R := R) {m : ι →₀ ℕ | (m.support : Set ι) ∈ F}).symm
-    (Finsupp.single m r)).1 d) = (monomial m.1 r).coeff d
+    (Finsupp.single m r)).val d) = (monomial m.val r).coeff d
   rw [Finsupp.supportedEquivFinsupp_symm_single]; rfl
 
 /-- Standard monomial `R`-basis of `StanleyReisnerRing R F`, indexed by `{m // ↑m.support ∈ F}`. -/
@@ -966,21 +966,21 @@ lemma stanleyReisnerMonomialBasis_def (F : LowerSet (Set ι)) :
 -/
 @[simp, grind =] theorem stanleyReisnerMonomialBasis_apply (F : LowerSet (Set ι))
     (m : {m : ι →₀ ℕ // (m.support : Set ι) ∈ F}) :
-    stanleyReisnerMonomialBasis R F m = stanleyReisnerMk R F (monomial m.1 1) := by
+    stanleyReisnerMonomialBasis R F m = stanleyReisnerMk R F (monomial m.val 1) := by
   change (stanleyReisnerLinearEquiv R F).symm
     ((faceSupportedSubmoduleEquivFinsupp R F).symm (Finsupp.single m 1)) =
-    stanleyReisnerMk R F (monomial m.1 1)
+    stanleyReisnerMk R F (monomial m.val 1)
   rw [stanleyReisnerLinearEquiv_symm_apply, coe_faceSupportedSubmoduleEquivFinsupp_symm_single]
 
 /-- Coordinates of `stanleyReisnerMk R F f` in `stanleyReisnerMonomialBasis R F` are `f.coeff m.1`.
 -/
 @[simp, grind =] theorem stanleyReisnerMonomialBasis_repr_mk_apply (F : LowerSet (Set ι))
     (f : MvPolynomial ι R) (m : {m : ι →₀ ℕ // (m.support : Set ι) ∈ F}) :
-    (stanleyReisnerMonomialBasis R F).repr (stanleyReisnerMk R F f) m = f.coeff m.1 := by
+    (stanleyReisnerMonomialBasis R F).repr (stanleyReisnerMk R F f) m = f.coeff m.val := by
   change faceSupportedSubmoduleEquivFinsupp R F
-    (stanleyReisnerLinearEquiv R F (stanleyReisnerMk R F f)) m = f.coeff m.1
+    (stanleyReisnerLinearEquiv R F (stanleyReisnerMk R F f)) m = f.coeff m.val
   rw [faceSupportedSubmoduleEquivFinsupp_apply, coe_stanleyReisnerLinearEquiv_mk,
-    coeff_faceTruncate_of_mem R f m.2]
+    coeff_faceTruncate_of_mem R f m.property]
 end Ring
 end SupportedAndBasis
 
@@ -1010,16 +1010,18 @@ theorem not_isMonomialIdeal_span_X_sub_X (R : Type*) [CommRing R] [Nontrivial R]
       (Ideal.span ({X (0 : Fin 2) - X (1 : Fin 2)} : Set (MvPolynomial (Fin 2) R))) := by
   classical
   intro hmon
-  have hne10 : Finsupp.single (1 : Fin 2) (1 : ℕ) ≠ Finsupp.single 0 1 := by
+  have hne01 : Finsupp.single (0 : Fin 2) (1 : ℕ) ≠ Finsupp.single 1 1 := by
     intro heq; have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq; simp at h0
   have hm0 : Finsupp.single (0 : Fin 2) 1 ∈ (X 0 - X 1 : MvPolynomial (Fin 2) R).support := by
-    rw [mem_support_iff, coeff_sub, coeff_X, coeff_X, ite_eq_left rfl, ite_eq_right hne10, sub_zero]
+    rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_X, coeff_X,
+      ite_eq_left rfl, ite_eq_right hne01, sub_zero]
     exact one_ne_zero
   have hX0_mem : (X 0 : MvPolynomial (Fin 2) R) ∈
       Ideal.span ({X 0 - X 1} : Set (MvPolynomial (Fin 2) R)) :=
     isMonomialIdeal_iff.mp hmon (Ideal.subset_span (Set.mem_singleton _)) _ hm0
   let φ : MvPolynomial (Fin 2) R →ₐ[R] R := aeval (fun _ : Fin 2 ↦ (1 : R))
-  have hspan_le : Ideal.span ({X 0 - X 1} : Set (MvPolynomial (Fin 2) R)) ≤ RingHom.ker φ := by
+  have hspan_le :
+      Ideal.span ({X 0 - X 1} : Set (MvPolynomial (Fin 2) R)) ≤ RingHom.ker φ.toRingHom := by
     rw [Ideal.span_le]; rintro p hp; rw [Set.mem_singleton_iff.mp hp]
     change φ (X 0 - X 1) = 0; simp [φ]
   have heval : φ (X 0) = 0 := hspan_le hX0_mem; simp [φ] at heval

@@ -42,6 +42,11 @@ points and on perfect spaces, and finite three-point equilateral separating witn
   `IsTrianglePerimeterContraction.isEdelsteinContractive_of_perfectSpace`,
   `EquilateralThreePoint`, `equilateralTwoFixedMap`, `equilateralPeriodTwoMap`: perfect-space
   collapse and equilateral separating and sharpness witnesses.
+
+## References
+
+* Ovidiu Popescu, Cristina Maria Păcurar, *Mappings contracting triangles*, arXiv:2403.19488
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -74,7 +74,7 @@ theorem isIrreducible_iff {M : CoxeterMatrix B} :
 /-- The Coxeter graph of an irreducible Coxeter matrix is preconnected. -/
 theorem IsIrreducible.preconnected {M : CoxeterMatrix B} (hM : M.IsIrreducible) :
     M.graph.Preconnected :=
-  hM.1
+  SimpleGraph.Connected.preconnected hM
 
 /-- An irreducible Coxeter matrix has a nonempty index type. -/
 theorem IsIrreducible.nonempty {M : CoxeterMatrix B} (hM : M.IsIrreducible) :
@@ -109,7 +109,7 @@ theorem isIrreducible_iff_nonempty_and_forall_not_adj {M : CoxeterMatrix B} :
   refine ⟨fun hM ↦ ⟨hM.nonempty, fun J hJ ↦ ?_⟩, fun ⟨⟨b₀⟩, hsplit⟩ ↦ ?_⟩
   · by_cases hemp : J = ∅
     · exact Or.inl hemp
-    · obtain ⟨i₀, hi₀⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨i₀, hi₀⟩ := Set.ne_empty_iff_nonempty.mp hemp
       refine Or.inr (Set.eq_univ_of_forall fun j ↦ ?_)
       obtain ⟨p⟩ := hM.reachable i₀ j
       exact walk_mem_of_forall_not_adj hJ p hi₀
@@ -138,19 +138,19 @@ theorem isIrreducible_iff_nonempty_and_forall_eq_two {M : CoxeterMatrix B} :
 
 /-- Reindexing a Coxeter matrix along a bijection `e : B ≃ B'` induces an isomorphism of Coxeter
 graphs `M.graph ≃g (M.reindex e).graph`. -/
-def graphReindexIso (M : CoxeterMatrix B) (e : B ≃ B') : M.graph ≃g (M.reindex e).graph where
-  toEquiv := e
-  map_rel_iff' {i j} := by
-    rw [CoxeterMatrix.graph_adj, CoxeterMatrix.graph_adj, CoxeterMatrix.reindex_apply,
-      e.symm_apply_apply, e.symm_apply_apply, e.injective.ne_iff]
+def graphReindexIso (M : CoxeterMatrix B) (e : B ≃ B') : M.graph ≃g (M.reindex e).graph :=
+  M.graphIso e fun i j ↦ by
+    rw [CoxeterMatrix.reindex_apply, e.symm_apply_apply, e.symm_apply_apply]
 
 @[simp, grind =]
 theorem graphReindexIso_apply (M : CoxeterMatrix B) (e : B ≃ B') (i : B) :
-    M.graphReindexIso e i = e i := (rfl)
+    M.graphReindexIso e i = e i :=
+  M.graphIso_apply e _ i
 
 @[simp, grind =]
 theorem graphReindexIso_symm_apply (M : CoxeterMatrix B) (e : B ≃ B') (i' : B') :
-    (M.graphReindexIso e).symm i' = e.symm i' := (rfl)
+    (M.graphReindexIso e).symm i' = e.symm i' :=
+  M.graphIso_symm_apply e _ i'
 
 /-- Irreducibility of a Coxeter matrix is preserved under reindexing along an equivalence. -/
 theorem IsIrreducible.reindex {M : CoxeterMatrix B} (hM : M.IsIrreducible) (e : B ≃ B') :
@@ -456,7 +456,7 @@ noncomputable def parabolicComplMulEquiv {J : Set B}
 theorem parabolicComplMulEquiv_apply {J : Set B}
     (hJ : ∀ i ∈ J, ∀ j ∉ J, ¬ M.graph.Adj i j)
     (p : cs.parabolic J × cs.parabolic Jᶜ) :
-    cs.parabolicComplMulEquiv hJ p = p.1.1 * p.2.1 := by
+    cs.parabolicComplMulEquiv hJ p = p.1.val * p.2.val := by
   simp [parabolicComplMulEquiv]
 
 @[simp, grind =]
@@ -489,70 +489,70 @@ theorem parabolicComplMulEquiv_symm_apply {J : Set B}
 private lemma mul_mem_center_of_mem_center_parabolic {J : Set B}
     (hJ : ∀ i ∈ J, ∀ j ∉ J, ¬ M.graph.Adj i j)
     (u : Subgroup.center (cs.parabolic J)) (v : Subgroup.center (cs.parabolic Jᶜ)) :
-    u.1.1 * v.1.1 ∈ Subgroup.center W := by
+    u.val.val * v.val.val ∈ Subgroup.center W := by
   refine Subgroup.mem_center_iff.mpr fun g ↦ ?_
   set p := (cs.parabolicComplMulEquiv hJ).symm g
-  have hg : g = p.1.1 * p.2.1 :=
+  have hg : g = p.1.val * p.2.val :=
     ((cs.parabolicComplMulEquiv hJ).apply_symm_apply g).symm.trans
       (cs.parabolicComplMulEquiv_apply hJ p)
-  have hu : p.1.1 * u.1.1 = u.1.1 * p.1.1 :=
-    congrArg Subtype.val (Subgroup.mem_center_iff.mp u.2 p.1)
-  have hv : p.2.1 * v.1.1 = v.1.1 * p.2.1 :=
-    congrArg Subtype.val (Subgroup.mem_center_iff.mp v.2 p.2)
-  have hpu : p.2.1 * u.1.1 = u.1.1 * p.2.1 :=
-    (cs.commute_of_mem_parabolic hJ u.1.2 p.2.2).symm.eq
-  have hpv : p.1.1 * v.1.1 = v.1.1 * p.1.1 :=
-    (cs.commute_of_mem_parabolic hJ p.1.2 v.1.2).eq
+  have hu : p.1.val * u.val.val = u.val.val * p.1.val :=
+    congrArg Subtype.val (Subgroup.mem_center_iff.mp u.property p.1)
+  have hv : p.2.val * v.val.val = v.val.val * p.2.val :=
+    congrArg Subtype.val (Subgroup.mem_center_iff.mp v.property p.2)
+  have hpu : p.2.val * u.val.val = u.val.val * p.2.val :=
+    (cs.commute_of_mem_parabolic hJ u.val.property p.2.property).symm.eq
+  have hpv : p.1.val * v.val.val = v.val.val * p.1.val :=
+    (cs.commute_of_mem_parabolic hJ p.1.property v.val.property).eq
   rw [hg]
-  calc (p.1.1 * p.2.1) * (u.1.1 * v.1.1)
-      = p.1.1 * (p.2.1 * u.1.1) * v.1.1 := by group
-    _ = p.1.1 * (u.1.1 * p.2.1) * v.1.1 := by rw [hpu]
-    _ = (p.1.1 * u.1.1) * (p.2.1 * v.1.1) := by group
-    _ = (u.1.1 * p.1.1) * (v.1.1 * p.2.1) := by rw [hu, hv]
-    _ = u.1.1 * (p.1.1 * v.1.1) * p.2.1 := by group
-    _ = u.1.1 * (v.1.1 * p.1.1) * p.2.1 := by rw [hpv]
-    _ = (u.1.1 * v.1.1) * (p.1.1 * p.2.1) := by group
+  calc (p.1.val * p.2.val) * (u.val.val * v.val.val)
+      = p.1.val * (p.2.val * u.val.val) * v.val.val := by group
+    _ = p.1.val * (u.val.val * p.2.val) * v.val.val := by rw [hpu]
+    _ = (p.1.val * u.val.val) * (p.2.val * v.val.val) := by group
+    _ = (u.val.val * p.1.val) * (v.val.val * p.2.val) := by rw [hu, hv]
+    _ = u.val.val * (p.1.val * v.val.val) * p.2.val := by group
+    _ = u.val.val * (v.val.val * p.1.val) * p.2.val := by rw [hpv]
+    _ = (u.val.val * v.val.val) * (p.1.val * p.2.val) := by group
 
 private lemma fst_symm_mem_center_parabolic {J : Set B}
     (hJ : ∀ i ∈ J, ∀ j ∉ J, ¬ M.graph.Adj i j) (z : Subgroup.center W) :
-    ((cs.parabolicComplMulEquiv hJ).symm z.1).1 ∈ Subgroup.center (cs.parabolic J) := by
-  set q := (cs.parabolicComplMulEquiv hJ).symm z.1
-  have hz : z.1 = q.1.1 * q.2.1 :=
-    ((cs.parabolicComplMulEquiv hJ).apply_symm_apply z.1).symm.trans
+    ((cs.parabolicComplMulEquiv hJ).symm z.val).1 ∈ Subgroup.center (cs.parabolic J) := by
+  set q := (cs.parabolicComplMulEquiv hJ).symm z.val
+  have hz : z.val = q.1.val * q.2.val :=
+    ((cs.parabolicComplMulEquiv hJ).apply_symm_apply z.val).symm.trans
       (cs.parabolicComplMulEquiv_apply hJ q)
   refine Subgroup.mem_center_iff.mpr fun u ↦ Subtype.ext ?_
-  change u.1 * q.1.1 = q.1.1 * u.1
-  have hcz : u.1 * z.1 = z.1 * u.1 := Subgroup.mem_center_iff.mp z.2 u.1
-  have hcomm : q.2.1 * u.1 = u.1 * q.2.1 :=
-    (cs.commute_of_mem_parabolic hJ u.2 q.2.2).symm.eq
-  have h1 : (u.1 * q.1.1) * q.2.1 = (q.1.1 * u.1) * q.2.1 := by
-    calc (u.1 * q.1.1) * q.2.1
-        = u.1 * (q.1.1 * q.2.1) := mul_assoc _ _ _
-      _ = (q.1.1 * q.2.1) * u.1 := by rw [← hz, hcz]
-      _ = q.1.1 * (q.2.1 * u.1) := mul_assoc _ _ _
-      _ = q.1.1 * (u.1 * q.2.1) := by rw [hcomm]
-      _ = (q.1.1 * u.1) * q.2.1 := (mul_assoc _ _ _).symm
+  change u.val * q.1.val = q.1.val * u.val
+  have hcz : u.val * z.val = z.val * u.val := Subgroup.mem_center_iff.mp z.property u.val
+  have hcomm : q.2.val * u.val = u.val * q.2.val :=
+    (cs.commute_of_mem_parabolic hJ u.property q.2.property).symm.eq
+  have h1 : (u.val * q.1.val) * q.2.val = (q.1.val * u.val) * q.2.val := by
+    calc (u.val * q.1.val) * q.2.val
+        = u.val * (q.1.val * q.2.val) := mul_assoc _ _ _
+      _ = (q.1.val * q.2.val) * u.val := by rw [← hz, hcz]
+      _ = q.1.val * (q.2.val * u.val) := mul_assoc _ _ _
+      _ = q.1.val * (u.val * q.2.val) := by rw [hcomm]
+      _ = (q.1.val * u.val) * q.2.val := (mul_assoc _ _ _).symm
   exact mul_right_cancel h1
 
 private lemma snd_symm_mem_center_parabolic {J : Set B}
     (hJ : ∀ i ∈ J, ∀ j ∉ J, ¬ M.graph.Adj i j) (z : Subgroup.center W) :
-    ((cs.parabolicComplMulEquiv hJ).symm z.1).2 ∈ Subgroup.center (cs.parabolic Jᶜ) := by
-  set q := (cs.parabolicComplMulEquiv hJ).symm z.1
-  have hz : z.1 = q.1.1 * q.2.1 :=
-    ((cs.parabolicComplMulEquiv hJ).apply_symm_apply z.1).symm.trans
+    ((cs.parabolicComplMulEquiv hJ).symm z.val).2 ∈ Subgroup.center (cs.parabolic Jᶜ) := by
+  set q := (cs.parabolicComplMulEquiv hJ).symm z.val
+  have hz : z.val = q.1.val * q.2.val :=
+    ((cs.parabolicComplMulEquiv hJ).apply_symm_apply z.val).symm.trans
       (cs.parabolicComplMulEquiv_apply hJ q)
   refine Subgroup.mem_center_iff.mpr fun v ↦ Subtype.ext ?_
-  change v.1 * q.2.1 = q.2.1 * v.1
-  have hcz : v.1 * z.1 = z.1 * v.1 := Subgroup.mem_center_iff.mp z.2 v.1
-  have hcomm : v.1 * q.1.1 = q.1.1 * v.1 :=
-    (cs.commute_of_mem_parabolic hJ q.1.2 v.2).symm.eq
-  have h1 : q.1.1 * (v.1 * q.2.1) = q.1.1 * (q.2.1 * v.1) := by
-    calc q.1.1 * (v.1 * q.2.1)
-        = (q.1.1 * v.1) * q.2.1 := (mul_assoc _ _ _).symm
-      _ = (v.1 * q.1.1) * q.2.1 := by rw [hcomm]
-      _ = v.1 * (q.1.1 * q.2.1) := mul_assoc _ _ _
-      _ = (q.1.1 * q.2.1) * v.1 := by rw [← hz, hcz]
-      _ = q.1.1 * (q.2.1 * v.1) := mul_assoc _ _ _
+  change v.val * q.2.val = q.2.val * v.val
+  have hcz : v.val * z.val = z.val * v.val := Subgroup.mem_center_iff.mp z.property v.val
+  have hcomm : v.val * q.1.val = q.1.val * v.val :=
+    (cs.commute_of_mem_parabolic hJ q.1.property v.property).symm.eq
+  have h1 : q.1.val * (v.val * q.2.val) = q.1.val * (q.2.val * v.val) := by
+    calc q.1.val * (v.val * q.2.val)
+        = (q.1.val * v.val) * q.2.val := (mul_assoc _ _ _).symm
+      _ = (v.val * q.1.val) * q.2.val := by rw [hcomm]
+      _ = v.val * (q.1.val * q.2.val) := mul_assoc _ _ _
+      _ = (q.1.val * q.2.val) * v.val := by rw [← hz, hcz]
+      _ = q.1.val * (q.2.val * v.val) := mul_assoc _ _ _
   exact mul_left_cancel h1
 
 /-- Center decomposition along a boundary-free index subset `J : Set B`: restricting
@@ -562,47 +562,48 @@ noncomputable def centerParabolicComplMulEquiv {J : Set B}
     (hJ : ∀ i ∈ J, ∀ j ∉ J, ¬ M.graph.Adj i j) :
     Subgroup.center (cs.parabolic J) × Subgroup.center (cs.parabolic Jᶜ) ≃*
       Subgroup.center W where
-  toFun p := ⟨p.1.1.1 * p.2.1.1, mul_mem_center_of_mem_center_parabolic cs hJ p.1 p.2⟩
+  toFun p := ⟨p.1.val.val * p.2.val.val, mul_mem_center_of_mem_center_parabolic cs hJ p.1 p.2⟩
   invFun z :=
-    (⟨((cs.parabolicComplMulEquiv hJ).symm z.1).1, fst_symm_mem_center_parabolic cs hJ z⟩,
-     ⟨((cs.parabolicComplMulEquiv hJ).symm z.1).2, snd_symm_mem_center_parabolic cs hJ z⟩)
+    (⟨((cs.parabolicComplMulEquiv hJ).symm z.val).1, fst_symm_mem_center_parabolic cs hJ z⟩,
+     ⟨((cs.parabolicComplMulEquiv hJ).symm z.val).2, snd_symm_mem_center_parabolic cs hJ z⟩)
   left_inv p := by
-    have hsymm : (cs.parabolicComplMulEquiv hJ).symm (p.1.1.1 * p.2.1.1) = (p.1.1, p.2.1) := by
-      rw [← cs.parabolicComplMulEquiv_apply hJ (p.1.1, p.2.1)]
-      exact (cs.parabolicComplMulEquiv hJ).symm_apply_apply (p.1.1, p.2.1)
+    have hsymm : (cs.parabolicComplMulEquiv hJ).symm (p.1.val.val * p.2.val.val) =
+        (p.1.val, p.2.val) := by
+      rw [← cs.parabolicComplMulEquiv_apply hJ (p.1.val, p.2.val)]
+      exact (cs.parabolicComplMulEquiv hJ).symm_apply_apply (p.1.val, p.2.val)
     exact Prod.ext (Subtype.ext (congrArg Prod.fst hsymm))
       (Subtype.ext (congrArg Prod.snd hsymm))
   right_inv z := Subtype.ext <|
-    (cs.parabolicComplMulEquiv_apply hJ ((cs.parabolicComplMulEquiv hJ).symm z.1)).symm.trans
-      ((cs.parabolicComplMulEquiv hJ).apply_symm_apply z.1)
+    (cs.parabolicComplMulEquiv_apply hJ ((cs.parabolicComplMulEquiv hJ).symm z.val)).symm.trans
+      ((cs.parabolicComplMulEquiv hJ).apply_symm_apply z.val)
   map_mul' p₁ p₂ := Subtype.ext <| by
-    have hcomm := (cs.commute_of_mem_parabolic hJ p₂.1.1.2 p₁.2.1.2).eq
-    change p₁.1.1.1 * p₂.1.1.1 * (p₁.2.1.1 * p₂.2.1.1) =
-      p₁.1.1.1 * p₁.2.1.1 * (p₂.1.1.1 * p₂.2.1.1)
-    calc p₁.1.1.1 * p₂.1.1.1 * (p₁.2.1.1 * p₂.2.1.1)
-        = p₁.1.1.1 * (p₂.1.1.1 * p₁.2.1.1) * p₂.2.1.1 := by group
-      _ = p₁.1.1.1 * (p₁.2.1.1 * p₂.1.1.1) * p₂.2.1.1 := by rw [hcomm]
-      _ = p₁.1.1.1 * p₁.2.1.1 * (p₂.1.1.1 * p₂.2.1.1) := by group
+    have hcomm := (cs.commute_of_mem_parabolic hJ p₂.1.val.property p₁.2.val.property).eq
+    change p₁.1.val.val * p₂.1.val.val * (p₁.2.val.val * p₂.2.val.val) =
+      p₁.1.val.val * p₁.2.val.val * (p₂.1.val.val * p₂.2.val.val)
+    calc p₁.1.val.val * p₂.1.val.val * (p₁.2.val.val * p₂.2.val.val)
+        = p₁.1.val.val * (p₂.1.val.val * p₁.2.val.val) * p₂.2.val.val := by group
+      _ = p₁.1.val.val * (p₁.2.val.val * p₂.1.val.val) * p₂.2.val.val := by rw [hcomm]
+      _ = p₁.1.val.val * p₁.2.val.val * (p₂.1.val.val * p₂.2.val.val) := by group
 
 @[simp, grind =]
 theorem centerParabolicComplMulEquiv_apply {J : Set B}
     (hJ : ∀ i ∈ J, ∀ j ∉ J, ¬ M.graph.Adj i j)
     (p : Subgroup.center (cs.parabolic J) × Subgroup.center (cs.parabolic Jᶜ)) :
-    (cs.centerParabolicComplMulEquiv hJ p : W) = p.1.1.1 * p.2.1.1 := (rfl)
+    (cs.centerParabolicComplMulEquiv hJ p : W) = p.1.val.val * p.2.val.val := (rfl)
 
 @[simp, grind =]
 theorem fst_centerParabolicComplMulEquiv_symm_apply {J : Set B}
     (hJ : ∀ i ∈ J, ∀ j ∉ J, ¬ M.graph.Adj i j) (z : Subgroup.center W) :
     ((((cs.centerParabolicComplMulEquiv hJ).symm z).1 : cs.parabolic J) : W) =
-      cs.minimalCosetRep Jᶜ z.1 :=
-  cs.fst_parabolicComplMulEquiv_symm_apply hJ z.1
+      cs.minimalCosetRep Jᶜ z.val :=
+  cs.fst_parabolicComplMulEquiv_symm_apply hJ z.val
 
 @[simp, grind =]
 theorem snd_centerParabolicComplMulEquiv_symm_apply {J : Set B}
     (hJ : ∀ i ∈ J, ∀ j ∉ J, ¬ M.graph.Adj i j) (z : Subgroup.center W) :
     ((((cs.centerParabolicComplMulEquiv hJ).symm z).2 : cs.parabolic Jᶜ) : W) =
-      cs.minimalCosetRep J z.1 :=
-  cs.snd_parabolicComplMulEquiv_symm_apply hJ z.1
+      cs.minimalCosetRep J z.val :=
+  cs.snd_parabolicComplMulEquiv_symm_apply hJ z.val
 
 end NormalParabolic
 

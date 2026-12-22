@@ -29,6 +29,11 @@ bounded nonnegative real (`ℝ`) possibility profiles:
   `ProbabilityTheory.supIntegralReal_max`, `ProbabilityTheory.supIntegralReal_iSup`,
   `ProbabilityTheory.supIntegralReal_indicator_one`: real-valued Shilkret–Maslov supremum integral
   and complete max-linearity.
+
+## References
+
+* Oliver J. Maclaren, *Is profile likelihood a true likelihood? An argument in favor*,
+  arXiv:1801.04369 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

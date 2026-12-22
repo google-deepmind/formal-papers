@@ -245,20 +245,20 @@ private lemma card_filter_prefix_ofFn {m M : ℕ} (hmM : m ≤ M) (P : List Bool
       2 ^ (M - m) *
         (Finset.univ.filter (fun pre : Fin m → Bool ↦ P (List.ofFn pre) = true)).card := by
   let splitEquiv : (Fin M → Bool) ≃ (Fin m → Bool) × (Fin (M - m) → Bool) :=
-    { toFun := fun c ↦ (fun i ↦ c ⟨i.1, lt_of_lt_of_le i.2 hmM⟩,
-        fun j ↦ c ⟨m + j.1, by omega⟩)
+    { toFun := fun c ↦ (fun i ↦ c ⟨i.val, lt_of_lt_of_le i.isLt hmM⟩,
+        fun j ↦ c ⟨m + j.val, by omega⟩)
       invFun := fun pq k ↦
-        if h : k.1 < m then pq.1 ⟨k.1, h⟩ else pq.2 ⟨k.1 - m, by omega⟩
+        if h : k.val < m then pq.1 ⟨k.val, h⟩ else pq.2 ⟨k.val - m, by omega⟩
       left_inv := fun c ↦ by
         ext k
-        by_cases h : k.1 < m
+        by_cases h : k.val < m
         · simp [h]
         · simp only [h, ↓reduceDIte]
           congr 1; apply Fin.ext; dsimp only; omega
       right_inv := fun ⟨p, q⟩ ↦ by
         ext i
-        · simp [i.2]
-        · have hnot : ¬ (m + i.1 < m) := by omega
+        · simp [i.isLt]
+        · have hnot : ¬ (m + i.val < m) := by omega
           simp only [hnot, ↓reduceDIte]
           congr 1; apply Fin.ext; dsimp only; omega }
   have htake : ∀ coins : Fin M → Bool,
@@ -424,12 +424,12 @@ private lemma countP_wordsOfLen_eq_card_acceptCoinFinset {α : Type}
     refine Finset.card_bij
       (fun w hw ↦ fun i : Fin m ↦
         have hmem := (List.mem_filter.mp (List.mem_toFinset.mp hw)).1
-        w[i.1]'((mem_wordsOfLen.mp hmem) ▸ i.2))
+        w[i.val]'((mem_wordsOfLen.mp hmem) ▸ i.isLt))
       ?_ ?_ ?_
     · intro w hw
       rcases List.mem_filter.mp (List.mem_toFinset.mp hw) with ⟨hm, hV⟩
       have hlen : w.length = m := mem_wordsOfLen.mp hm
-      have hofFn : (List.ofFn fun i : Fin m ↦ w[i.1]'(hlen ▸ i.2)) = w :=
+      have hofFn : (List.ofFn fun i : Fin m ↦ w[i.val]'(hlen ▸ i.isLt)) = w :=
         List.ext_getElem (by simp [hlen]) fun i _ _ ↦ by simp
       rw [mem_acceptCoinFinset, hofFn]
       exact hV

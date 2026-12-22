@@ -65,6 +65,9 @@ characterization under nonempty interior $\mathrm{int}\bigl(\bigcap_{i=1}^r C_i\
   DOI: 10.1007/s10957-013-0381-x.
 - H. Phan, *Linear convergence of the Douglas–Rachford method for two closed sets*, Optimization,
   2015. DOI: 10.1080/02331934.2015.1051532.
+* Kay Barshad, Aviv Gibali, Simeon Reich, *Unrestricted Douglas-Rachford algorithms for solving
+  convex feasibility problems in Hilbert space*, arXiv:2204.00275 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

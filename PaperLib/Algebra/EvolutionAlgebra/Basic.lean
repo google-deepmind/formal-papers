@@ -364,7 +364,7 @@ theorem mulSubmodule_map (e : A ≃ₙₐ[R] B) (I J : Submodule R A) :
       mulSubmodule R (I.map (toLinearEquiv e).toLinearMap)
         (J.map (toLinearEquiv e).toLinearMap) := by
   rw [mulSubmodule_def, mulSubmodule_def, Submodule.map_span]; congr 1; ext b
-  simp only [Set.mem_image, Set.mem_ofPred_eq, Submodule.mem_map, LinearEquiv.coe_coe,
+  simp only [Set.mem_image, Set.mem_ofPred_eq, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
     toLinearEquiv_apply]
   exact ⟨fun ⟨_, ⟨x, hx, y, hy, rfl⟩, h⟩ ↦
       ⟨e x, ⟨x, hx, rfl⟩, e y, ⟨y, hy, rfl⟩, h ▸ map_mul e x y⟩,
@@ -426,7 +426,8 @@ variable {R A B : Type*} [CommSemiring R] [NonUnitalNonAssocSemiring A]
 theorem annihilator_map (e : A ≃ₙₐ[R] B) :
     (annihilator R A).map (toLinearEquiv e).toLinearMap = annihilator R B := by
   ext b
-  simp only [Submodule.mem_map, mem_annihilator_iff, LinearEquiv.coe_coe, toLinearEquiv_apply]
+  simp only [Submodule.mem_map, mem_annihilator_iff, LinearEquiv.coe_toLinearMap,
+      toLinearEquiv_apply]
   constructor
   · rintro ⟨a, ha, rfl⟩ y; obtain ⟨x, rfl⟩ := e.surjective y
     simp only [NonUnitalAlgEquiv.coe_toRingEquiv]
@@ -449,7 +450,7 @@ theorem upperAnnihilatingSeries_map (e : A ≃ₙₐ[R] B) (k : ℕ) :
   | zero => simp
   | succ k ih =>
     ext b
-    simp only [Submodule.mem_map, mem_upperAnnihilatingSeries_succ_iff, LinearEquiv.coe_coe,
+    simp only [Submodule.mem_map, mem_upperAnnihilatingSeries_succ_iff, LinearEquiv.coe_toLinearMap,
       toLinearEquiv_apply]
     constructor
     · rintro ⟨a, ha, rfl⟩ y; obtain ⟨x, rfl⟩ := e.surjective y
@@ -558,11 +559,11 @@ def idempotentsEquiv {R A B : Type*} [NonUnitalNonAssocSemiring A]
 
 @[simp, grind =] theorem idempotentsEquiv_apply {R A B : Type*} [NonUnitalNonAssocSemiring A]
     [NonUnitalNonAssocSemiring B] [SMul R A] [SMul R B] (e : A ≃ₙₐ[R] B) (x : idempotents A) :
-    (idempotentsEquiv e x : B) = e x.1 := rfl
+    (idempotentsEquiv e x : B) = e x.val := rfl
 
 @[simp, grind =] theorem idempotentsEquiv_symm_apply {R A B : Type*} [NonUnitalNonAssocSemiring A]
     [NonUnitalNonAssocSemiring B] [SMul R A] [SMul R B] (e : A ≃ₙₐ[R] B) (y : idempotents B) :
-    ((idempotentsEquiv e).symm y : A) = e.symm y.1 := rfl
+    ((idempotentsEquiv e).symm y : A) = e.symm y.val := rfl
 end Idempotents
 end NonAssocAlgebra
 
@@ -638,7 +639,7 @@ theorem IsEvolutionAlgebra.of_basis {ι : Type*} (b : Module.Basis ι R A) (hb :
     exact hb _ _ fun heq ↦ hij ((Equiv.ofInjective b b.injective).symm.injective heq)
   · rw [not_nontrivial_iff_subsingleton] at hR
     have : Subsingleton A := Module.subsingleton R A
-    exact ⟨∅, Module.Basis.empty A, fun i ↦ i.2.elim⟩
+    exact ⟨∅, Module.Basis.empty A, fun i ↦ i.property.elim⟩
 
 /-- An `R`-algebra is an evolution algebra iff it admits a natural basis indexed by a subset of
 `A`. -/
@@ -835,12 +836,12 @@ noncomputable def equivOfMatrix [Fintype ι] [IsScalarTower R A A]
       classical
       change b.repr (x * y) j = ∑ i : ι, b.repr (b i * b i) j * (b.repr x i * b.repr y i)
       rw [hb.mul_eq_sum_repr, map_sum]
-      change Finsupp.applyAddHom j
+      change FunLike.evalAddMonoidHom (ι →₀ R) j
           (∑ x_1 ∈ (b.repr x).support,
             b.repr (((b.repr x) x_1 * (b.repr y) x_1) • (b x_1 * b x_1))) = _
       rw [map_sum, Finset.sum_subset (Finset.subset_univ _)]
       · refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp only [Finsupp.applyAddHom_apply, map_smul, Finsupp.smul_apply, smul_eq_mul]; ring
+        simp only [FunLike.evalAddMonoidHom_apply, map_smul, smul_apply, smul_eq_mul]; ring
       · intro i _ hni
         simp [show b.repr x i = 0 by simpa [Finsupp.mem_support_iff] using hni] }
 
@@ -914,7 +915,7 @@ theorem isNonDegenerate_iff_forall_mul_self_ne_zero {ι R A : Type*} [CommRing R
       · simp [b.repr_self, hji]
     exact ⟨h1, by rw [hb.comm, h1]⟩
   · intro h x hx; rw [NonAssocAlgebra.mem_annihilator_iff] at hx
-    apply b.repr.injective; ext i; rw [map_zero, Finsupp.zero_apply]
+    apply b.repr.injective; ext i; rw [map_zero, zero_apply]
     have hmul : x * b i = 0 := (hx (b i)).1
     have hcalc : x * b i = b.repr x i • (b i * b i) := by
       rw [hb.mul_eq_sum_repr]
@@ -927,10 +928,10 @@ theorem isNonDegenerate_iff_forall_mul_self_ne_zero {ι R A : Type*} [CommRing R
         exact Finset.sum_eq_zero fun j hj ↦ by
           simp [b.repr_self, show j ≠ i from fun h ↦ hi (h ▸ hj)]
     rw [hcalc] at hmul; by_contra hxi
-    refine h i (b.repr.injective ?_); ext j; rw [map_zero, Finsupp.zero_apply]
+    refine h i (b.repr.injective ?_); ext j; rw [map_zero, zero_apply]
     have h0 := congrArg (fun z ↦ b.repr z j) hmul
-    simp only [map_smul, map_zero, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
-      Finsupp.zero_apply, mul_eq_zero] at h0
+    simp only [map_smul, map_zero, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      zero_apply, mul_eq_zero] at h0
     exact h0.resolve_left hxi
 
 /-- The square submodule of an evolution algebra with natural basis `b` is spanned by the squares
@@ -989,7 +990,7 @@ theorem IsPerfect.isNonDegenerate {ι K A : Type*} [Finite ι] [Field K]
   have hunit := (isPerfect_iff_isUnit_structureMatrix b hb).mp hperf
   exact fun i hi ↦ (isUnit_iff_ne_zero.mp ((Matrix.isUnit_iff_isUnit_det _).mp hunit))
     (Matrix.det_eq_zero_of_row_eq_zero i fun j ↦ by
-      rw [structureMatrix_apply, hi, map_zero, Finsupp.zero_apply])
+      rw [structureMatrix_apply, hi, map_zero, zero_apply])
 
 /-- In a finite-dimensional perfect evolution algebra, every vertex of `assocDigraph b` has at
 least one outgoing arc. -/

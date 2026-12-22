@@ -467,7 +467,7 @@ theorem MemOrliczPsi.memLp {α : ℝ} (hα : 0 < α) {X : Ω → ℝ} {μ : Meas
     [IsProbabilityMeasure μ] (hX : AEStronglyMeasurable X μ) (hmem : MemOrliczPsi α X μ)
     (p : ℝ≥0) : MemLp X (p : ℝ≥0∞) μ := by
   rcases eq_or_lt_of_le (zero_le (a := p)) with hp0 | hp0
-  · subst hp0; exact memLp_zero_iff_aestronglyMeasurable.mpr hX
+  · subst hp0; exact memLp_zero_iff.mpr ⟨hX, measure_lt_top μ _⟩
   · rcases eq_or_lt_of_le (psiOrliczNorm_nonneg α X μ) with hzero | hpos
     · exact (MemLp.zero (p := (p : ℝ≥0∞)) (μ := μ)).ae_eq
         (ae_zero_of_psiOrliczNorm_eq_zero hα hX hmem hzero.symm).symm
@@ -483,9 +483,8 @@ theorem MemOrliczPsi.memLp {α : ℝ} (hα : 0 < α) {X : Ω → ℝ} {μ : Meas
         exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top
           ((lintegral_rpow_div_le_of_memOrliczPsi hα hp_pos hX hmem hpos).trans_lt
             ENNReal.ofReal_lt_top)
-      rw [memLp_iff, eLpNorm_eq_eLpNorm' (ENNReal.coe_ne_zero.2 hp0.ne') ENNReal.coe_ne_top hX,
-        eLpNorm', ENNReal.coe_toReal]
-      exact ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.2 hp_pos.le) hnorm_fin.ne
+      exact (memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.coe_ne_zero.2 hp0.ne')
+        ENNReal.coe_ne_top hX).mpr (by rwa [ENNReal.coe_toReal])
 
 /-- On a probability space, every a.e.-strongly-measurable $X \in L^{\psi_\alpha}(\mu)$
 ($\alpha > 0$) is Bochner integrable. -/

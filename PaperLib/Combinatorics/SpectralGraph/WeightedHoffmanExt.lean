@@ -4,6 +4,7 @@ public import PaperLib.Combinatorics.SpectralGraph.SpectralSDP
 public import PaperLib.LinearAlgebra.TraceNorm.RegularBlock
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Weighted Hoffman Ratio Bound and Equality-Case Eigenspace Characterization
@@ -32,6 +33,11 @@ via balanced characteristic vectors, under standard Lean axioms.
   `SimpleGraph.weighted_hoffman_eq_iff_mulVec_balancedCharVec`.
 * `SimpleGraph.exists_unequal_weighted_hoffman_eq_cycleGraph_four`,
   `SimpleGraph.exists_weightedAdjSet_minEigenvalue_eq_rowSum_top_fin_three`.
+
+## References
+
+* Anirban Banerjee, Abisek Dewan, Rajiv Mishra, *Even-Intersecting Families of Permutations*,
+  arXiv:2609.21645 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -332,7 +338,7 @@ theorem mem_eigenspace_of_weighted_hoffman_eq {G : SimpleGraph V} {W : Matrix V 
     (heq : (#I : ℝ) = (Fintype.card V : ℝ) * (-weightedMinEigenvalue hW.1) /
       (d - weightedMinEigenvalue hW.1)) :
     balancedCharVec I ∈ Module.End.eigenspace (Matrix.toLin' W) (weightedMinEigenvalue hW.1) := by
-  rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply]
+  rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   exact mulVec_balancedCharVec_of_weighted_hoffman_eq hW hd hμd hI heq
 
 /-- **Full equality characterization**: under `μ < d`, a nonempty independent set `I` satisfies

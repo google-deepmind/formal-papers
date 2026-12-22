@@ -35,6 +35,11 @@ univariate real-analytic germ `f : ℝ → ℝ` at `0` with `f 0 = √(planarJac
   `nonHamiltonianReversibleField`.
 - `Dynamics.not_exists_rotationalNormalForm_weakFocus`: sharpness witness showing `weakFocusField`
   (`det DX(0, 0) = 1 > 0`, `tr DX(0, 0) = 0`, non-center) admits no rotational normal form.
+
+## References
+
+* F. J. S. Nascimento, *Analytic conjugation between planar differential systems and potential
+  systems*, arXiv:2404.02036 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,7 +181,7 @@ theorem exists_analyticOnNhd_returnTime_of_separatrix {X : ℝ × ℝ → ℝ ×
       have hmem := hs_tb_cov ht; simp [hs_emp] at hmem
     · have hs_ne : hs_tb_fin.toFinset.Nonempty := by
         rw [Set.Finite.toFinset_nonempty]
-        exact Set.nonempty_iff_ne_empty.mpr hs_emp
+        exact Set.ne_empty_iff_nonempty.mp hs_emp
       let r_fn : ℝ → ℝ := fun u ↦ if hu : u ∈ K_box then r_tb u hu else 1
       have hr_fn_pos : ∀ u ∈ hs_tb_fin.toFinset, 0 < r_fn u := fun u hu ↦ by
         have hu_K : u ∈ K_box := hs_tb_K (hs_tb_fin.mem_toFinset.mp hu)
@@ -247,7 +252,7 @@ theorem exists_analyticOnNhd_returnTime_of_separatrix {X : ℝ × ℝ → ℝ ×
       have hmem := hs_q_cov ht; simp [hs_emp] at hmem
     · have hs_ne : hs_q_fin.toFinset.Nonempty := by
         rw [Set.Finite.toFinset_nonempty]
-        exact Set.nonempty_iff_ne_empty.mpr hs_emp
+        exact Set.ne_empty_iff_nonempty.mp hs_emp
       let r_fn : ℝ → ℝ := fun u ↦ if hu : u ∈ Icc (0 : ℝ) T_mid then r_q u hu else 1
       have hr_fn_pos : ∀ u ∈ hs_q_fin.toFinset, 0 < r_fn u := fun u hu ↦ by
         have hu_Icc : u ∈ Icc (0 : ℝ) T_mid := hs_q_Icc (hs_q_fin.mem_toFinset.mp hu)
@@ -284,12 +289,12 @@ theorem exists_analyticOnNhd_returnTime_of_separatrix {X : ℝ × ℝ → ℝ ×
       ∀ (η : ℝ → ℝ × ℝ), IsPlanarIntegralCurveIn X U₁ q₀ η →
       ∀ t ∈ Ioo (-T_max) T_max, η t = Ψ (t, q₀) := by
     intro q₀ hq₀ η hη t ht
-    let S : Set (Ioo (-T_max) T_max) := {s : Ioo (-T_max) T_max | η s.1 = Ψ (s.1, q₀)}
-    have hΨ_q_cont : Continuous (fun s : Ioo (-T_max) T_max ↦ Ψ (s.1, q₀)) :=
-      hΨ_an.continuousOn.comp_continuous (continuous_subtype_val.prodMk continuous_const)
-        (fun s ↦ ⟨s.2, hq₀⟩)
+    let S : Set (Ioo (-T_max) T_max) := {s : Ioo (-T_max) T_max | η s.val = Ψ (s.val, q₀)}
+    have hΨ_q_cont : Continuous (fun s : Ioo (-T_max) T_max ↦ Ψ (s.val, q₀)) :=
+      hΨ_an.continuousOn.comp_continuous (continuous_subtypeVal.prodMk continuous_const)
+        (fun s ↦ ⟨s.property, hq₀⟩)
     have hS_closed : IsClosed S :=
-      isClosed_eq (hη.continuous.comp continuous_subtype_val) hΨ_q_cont
+      isClosed_eq (hη.continuous.comp continuous_subtypeVal) hΨ_q_cont
     have hS_open : IsOpen S := isOpen_iff_eventually.mpr fun ⟨t₀, ht₀⟩ ht₀_eq ↦ by
       have ht₀_eq' : η t₀ = Ψ (t₀, q₀) := ht₀_eq
       obtain ⟨K, V, hV_nhds, hLip⟩ :=
@@ -307,7 +312,7 @@ theorem exists_analyticOnNhd_returnTime_of_separatrix {X : ℝ × ℝ → ℝ ×
         ODE_solution_unique_of_eventually (v := fun _ ↦ X) (s := fun _ ↦ V)
           (Eventually.of_forall fun _ ↦ hLip) hηV hΨV ht₀_eq'
       have hsub_ca : ContinuousAt (Subtype.val : Ioo (-T_max) T_max → ℝ) ⟨t₀, ht₀⟩ :=
-        continuousAt_subtype_val
+        continuousAt_subtypeVal
       exact hsub_ca.eventually hev
     have : PreconnectedSpace (Ioo (-T_max) T_max) := Subtype.preconnectedSpace isPreconnected_Ioo
     have h0_mem : (⟨0, ⟨neg_lt_zero.mpr hT_max, hT_max⟩⟩ : Ioo (-T_max) T_max) ∈ S :=
@@ -764,7 +769,7 @@ private lemma exists_ball_filledHull_subset_of_fderiv_rotational
           _ = 2 * (r₂ / 2) ^ 2 * (Real.exp (-ω * T_hi / 2) ^ 2 * Real.exp (ω * T_hi)) := by
               dsimp [r₀]; ring
           _ = 2 * (r₂ / 2) ^ 2 := by
-              rw [← Real.exp_nat_mul, ← Real.exp_add,
+              rw [← Real.exp_natCast_mul, ← Real.exp_add,
                 show (2 : ℕ) * (-ω * T_hi / 2) + ω * T_hi = 0 by ring, Real.exp_zero, mul_one]
       have hbad : r₂ ^ 2 < r₂ ^ 2 := calc
         r₂ ^ 2 ≤ R t_exit := hnorm_sq
@@ -791,7 +796,7 @@ private lemma exists_ball_filledHull_subset_of_fderiv_rotational
         _ = 2 * (r₂ / 2) ^ 2 * (Real.exp (-ω * T_hi / 2) ^ 2 * Real.exp (ω * T_hi)) := by
             dsimp [r₀]; ring
         _ = 2 * (r₂ / 2) ^ 2 := by
-            rw [← Real.exp_nat_mul, ← Real.exp_add,
+            rw [← Real.exp_natCast_mul, ← Real.exp_add,
               show (2 : ℕ) * (-ω * T_hi / 2) + ω * T_hi = 0 by ring, Real.exp_zero, mul_one]
     calc (γ t).1 ^ 2 + (γ t).2 ^ 2 = R t := rfl
       _ ≤ R 0 * Real.exp (ω * t) := hR_t

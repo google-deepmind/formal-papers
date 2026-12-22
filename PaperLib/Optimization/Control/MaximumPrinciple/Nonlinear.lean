@@ -677,7 +677,7 @@ private lemma isRegularControlField_dilate
         (vw.2 : ℝ) • fderiv ℝ (fun y ↦ f (y, vw.1)) x := fun x vw ↦
     (((hf.differentiable_state vw.1 x).hasFDerivAt).const_smul (vw.2 : ℝ)).fderiv
   refine ⟨by linarith [hf.nonneg_bound], by linarith [hf.nonneg_lip],
-    (continuous_subtype_val.comp (continuous_snd.comp continuous_snd)).smul
+    (continuous_subtypeVal.comp (continuous_snd.comp continuous_snd)).smul
       (hf.continuous.comp (continuous_fst.prodMk (continuous_fst.comp continuous_snd))),
     fun vw ↦ by dsimp only; exact contDiff_const.smul (hf.contDiff_state vw.1), ?_, ?_, ?_⟩
   · have heq : (fun q : E × (U × Icc (1 / 2 : ℝ) (3 / 2)) ↦
@@ -685,14 +685,14 @@ private lemma isRegularControlField_dilate
         fun q ↦ (q.2.2 : ℝ) • fderiv ℝ (fun y ↦ f (y, q.2.1)) q.1 := by
       ext q : 1; exact hfderiv q.1 q.2
     rw [heq]
-    exact (continuous_subtype_val.comp (continuous_snd.comp continuous_snd)).smul
+    exact (continuous_subtypeVal.comp (continuous_snd.comp continuous_snd)).smul
       (hf.continuous_fderiv.comp (continuous_fst.prodMk (continuous_fst.comp continuous_snd)))
   · intro x vw
-    rw [norm_smul, Real.norm_of_nonneg (by linarith [vw.2.2.1])]
-    exact mul_le_mul vw.2.2.2 (hf.norm_le x vw.1) (norm_nonneg _) (by norm_num)
+    rw [norm_smul, Real.norm_of_nonneg (by linarith [vw.2.property.1])]
+    exact mul_le_mul vw.2.property.2 (hf.norm_le x vw.1) (norm_nonneg _) (by norm_num)
   · intro x vw
-    rw [hfderiv x vw, norm_smul, Real.norm_of_nonneg (by linarith [vw.2.2.1])]
-    exact mul_le_mul vw.2.2.2 (hf.norm_fderiv_le x vw.1) (norm_nonneg _) (by norm_num)
+    rw [hfderiv x vw, norm_smul, Real.norm_of_nonneg (by linarith [vw.2.property.1])]
+    exact mul_le_mul vw.2.property.2 (hf.norm_fderiv_le x vw.1) (norm_nonneg _) (by norm_num)
 
 private lemma timeChange_controlTraj_eq
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -708,13 +708,13 @@ private lemma timeChange_controlTraj_eq
   have hv_meas : StronglyMeasurable v :=
     continuous_fst.comp_stronglyMeasurable u'.stronglyMeasurable_rep
   have hw_meas : StronglyMeasurable w :=
-    (continuous_subtype_val.comp continuous_snd).comp_stronglyMeasurable u'.stronglyMeasurable_rep
-  have hw_lo : ∀ s, (1 / 2 : ℝ) ≤ w s := fun s ↦ (u'.rep s).2.2.1
+    (continuous_subtypeVal.comp continuous_snd).comp_stronglyMeasurable u'.stronglyMeasurable_rep
+  have hw_lo : ∀ s, (1 / 2 : ℝ) ≤ w s := fun s ↦ (u'.rep s).2.property.1
   have hw_nn : ∀ s, 0 ≤ w s := fun s ↦ by linarith [hw_lo s]
   have hw_int : IntegrableOn w (Icc 0 S_bar) :=
     (integrableOn_const (C := (3 / 2 : ℝ)) (hs := measure_Icc_lt_top.ne)).mono'
       hw_meas.aestronglyMeasurable (Eventually.of_forall fun s ↦ by
-        rw [Real.norm_of_nonneg (hw_nn s)]; exact (u'.rep s).2.2.2)
+        rw [Real.norm_of_nonneg (hw_nn s)]; exact (u'.rep s).2.property.2)
   let τ : ℝ → ℝ := fun s ↦ ∫ r in (0 : ℝ)..s, w r
   let S : ℝ := τ S_bar
   have hτ_inc : ∀ {s₁ s₂ : ℝ}, s₁ ∈ Icc 0 S_bar → s₂ ∈ Icc 0 S_bar → s₁ ≤ s₂ →
@@ -992,12 +992,12 @@ private lemma isRegularControlField_integrator :
     IsRegularControlField (fun q : ℝ × Icc (-1 : ℝ) 1 ↦ (q.2 : ℝ)) 1 0 := by
   have hfd : ∀ (x : ℝ) (u : Icc (-1 : ℝ) 1), fderiv ℝ (fun _ : ℝ ↦ (u : ℝ)) x = 0 :=
     fun x u ↦ fderiv_const_apply (u : ℝ)
-  refine ⟨zero_le_one, le_rfl, continuous_subtype_val.comp continuous_snd,
+  refine ⟨zero_le_one, le_rfl, continuous_subtypeVal.comp continuous_snd,
     fun _ ↦ by dsimp only; exact contDiff_const, ?_, ?_, ?_⟩
   · have heq : (fun q : ℝ × Icc (-1 : ℝ) 1 ↦ fderiv ℝ (fun _ : ℝ ↦ (q.2 : ℝ)) q.1) = 0 := by
       ext q : 1; exact hfd q.1 q.2
     rw [heq]; exact continuous_const
-  · intro _ u; rw [Real.norm_eq_abs, abs_le]; exact u.2
+  · intro _ u; rw [Real.norm_eq_abs, abs_le]; exact u.property
   · intro x u; rw [hfd x u, norm_zero]
 
 /-- **Concrete non-vacuity witness for `Dynamics.pontryagin_maximum_principle_fixedHorizon`:**
@@ -1038,10 +1038,10 @@ theorem pontryagin_maximum_principle_fixedHorizon_witness :
     have hint : IntervalIntegrable (fun s ↦ (u.rep s : ℝ)) volume 0 1 :=
       (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).mpr
         ((integrableOn_const (C := (1 : ℝ)) (hs := measure_Icc_lt_top.ne)).mono'
-          (continuous_subtype_val.comp_aestronglyMeasurable u.aestronglyMeasurable_rep)
-          (Eventually.of_forall fun s ↦ by rw [Real.norm_eq_abs, abs_le]; exact (u.rep s).2))
+          (continuous_subtypeVal.comp_aestronglyMeasurable u.aestronglyMeasurable_rep)
+          (Eventually.of_forall fun s ↦ by rw [Real.norm_eq_abs, abs_le]; exact (u.rep s).property))
     have hle := intervalIntegral.integral_mono_on zero_le_one hint intervalIntegrable_const
-      (fun s _ ↦ (u.rep s).2.2)
+      (fun s _ ↦ (u.rep s).property.2)
     simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one] at hle
     linarith
   obtain ⟨lam, p, hlam_nn, hnontriv, _, hp_sol, htrans, hmax⟩ :=

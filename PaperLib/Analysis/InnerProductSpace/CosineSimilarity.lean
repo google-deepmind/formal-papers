@@ -52,6 +52,12 @@ taking the value `0` by totalized division whenever either vector vanishes.
   `InnerProductSpace.cosineSimilarity_euclideanFin2_basis_zero_one`,
   `InnerProductSpace.cosineSimilarity_euclideanFin2_parallel`,
   `InnerProductSpace.cosineSimilarity_euclideanFin2_diag_basis`.
+
+## References
+
+* Julian Suk, Christoph Brune, Jelmer M. Wolterink, *SE(3) symmetry lets graph neural networks
+  learn arterial velocity estimation from small datasets*, arXiv:2302.08780 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

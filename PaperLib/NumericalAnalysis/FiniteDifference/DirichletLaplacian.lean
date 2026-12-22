@@ -49,6 +49,11 @@ preconditioners with sign-sharpness analysis.
   `Matrix.one_div_lt_sum_hackbuschQuad_pos_exp`, `Matrix.hackbuschQuad_neg_exp_pos`,
   `Matrix.hackbuschQuad_neg_exp_lt_weight`: Hackbusch exponential-sum operators, DST-I spectral
   diagonalization, and sign-sharpness of positive vs. negative quadrature exponents.
+
+## References
+
+* Petr N. Vabishchevich, *Splitting Schemes for Some Second-Order Evolution Equations*,
+  arXiv:2011.08585 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,18 +86,18 @@ theorem dstOneMatrix_apply (m : ℕ) (i j : Fin m) :
 /-- `Matrix.dstOneMatrix m` is symmetric. -/
 theorem isSymm_dstOneMatrix (m : ℕ) : (dstOneMatrix m).IsSymm := by
   refine IsSymm.ext fun i j ↦ ?_
-  simp only [dstOneMatrix_apply, discreteSineMode_apply, mul_comm (j.1 + 1)]
+  simp only [dstOneMatrix_apply, discreteSineMode_apply, mul_comm (j.val + 1)]
 
 private lemma sum_cos_two_mul_eq_neg_one (m : ℕ) (k : Fin m) :
     (∑ r ∈ Finset.range m,
-      Real.cos (2 * (((r + 1 : ℕ) : ℝ) * (((k.1 + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1))))) = -1 := by
-  let θ : ℝ := ((k.1 + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1)
+      Real.cos (2 * (((r + 1 : ℕ) : ℝ) * (((k.val + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1))))) = -1 := by
+  let θ : ℝ := ((k.val + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1)
   let f : ℕ → ℝ := fun r ↦ Real.sin ((2 * (r : ℝ) + 1) * θ)
   have hθ_pos : 0 < θ := by dsimp [θ]; positivity
   have hθ_lt_pi : θ < Real.pi := by
     dsimp [θ]
     rw [div_lt_iff₀ (by positivity)]
-    have hk : (k.1 : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ k.isLt
+    have hk : (k.val : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ k.isLt
     nlinarith [Real.pi_pos]
   have hsin_pos : 0 < Real.sin θ := Real.sin_pos_of_pos_of_lt_pi hθ_pos hθ_lt_pi
   have hstep : ∀ r : ℕ,
@@ -113,12 +118,12 @@ private lemma sum_cos_two_mul_eq_neg_one (m : ℕ) (k : Fin m) :
       _ = f m - f 0 := Finset.sum_range_sub f m
   have hfm : f m = -Real.sin θ := by
     dsimp [f]
-    have hmul : (2 * (m : ℝ) + 1) * θ = ((2 * (k.1 + 1) : ℕ) : ℝ) * Real.pi - θ := by
+    have hmul : (2 * (m : ℝ) + 1) * θ = ((2 * (k.val + 1) : ℕ) : ℝ) * Real.pi - θ := by
       dsimp [θ]
       have hm_ne : (m : ℝ) + 1 ≠ 0 := by positivity
       push_cast; field_simp; ring
     rw [hmul, Real.sin_sub, Real.sin_nat_mul_pi, Real.cos_nat_mul_pi]
-    have heven : (-1 : ℝ) ^ (2 * (k.1 + 1)) = 1 := by
+    have heven : (-1 : ℝ) ^ (2 * (k.val + 1)) = 1 := by
       rw [pow_mul]; norm_num
     rw [heven]; ring
   have hf0 : f 0 = Real.sin θ := by dsimp [f]; simp
@@ -131,19 +136,19 @@ private lemma sum_cos_two_mul_eq_neg_one (m : ℕ) (k : Fin m) :
 `v^{(k)} ⬝ᵥ v^{(k)} = (m + 1) / 2`. -/
 theorem dotProduct_discreteSineMode_self (m : ℕ) (k : Fin m) :
     dotProduct (discreteSineMode m k) (discreteSineMode m k) = ((m : ℝ) + 1) / 2 := by
-  let θ : ℝ := ((k.1 + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1)
+  let θ : ℝ := ((k.val + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1)
   have hterm : ∀ j : Fin m,
       discreteSineMode m k j * discreteSineMode m k j =
-        (1 - Real.cos (2 * (((j.1 + 1 : ℕ) : ℝ) * θ))) / 2 := fun j ↦ by
-    have harg : ((((j.1 + 1) * (k.1 + 1) : ℕ) : ℝ) * Real.pi) / ((m : ℝ) + 1) =
-        ((j.1 + 1 : ℕ) : ℝ) * θ := by
+        (1 - Real.cos (2 * (((j.val + 1 : ℕ) : ℝ) * θ))) / 2 := fun j ↦ by
+    have harg : ((((j.val + 1) * (k.val + 1) : ℕ) : ℝ) * Real.pi) / ((m : ℝ) + 1) =
+        ((j.val + 1 : ℕ) : ℝ) * θ := by
       dsimp [θ]; push_cast; ring
     simp only [discreteSineMode_apply, harg, ← sq]
     rw [Real.cos_two_mul, Real.cos_sq']; ring
   rw [dotProduct]
   simp_rw [hterm, ← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul, mul_one]
-  have hcos : (∑ j : Fin m, Real.cos (2 * (((j.1 + 1 : ℕ) : ℝ) * θ))) = -1 := by
+  have hcos : (∑ j : Fin m, Real.cos (2 * (((j.val + 1 : ℕ) : ℝ) * θ))) = -1 := by
     rw [Fin.sum_univ_eq_sum_range (fun r ↦ Real.cos (2 * (((r + 1 : ℕ) : ℝ) * θ)))]
     exact sum_cos_two_mul_eq_neg_one m k
   rw [hcos]; ring
@@ -151,8 +156,8 @@ theorem dotProduct_discreteSineMode_self (m : ℕ) (k : Fin m) :
 /-- Distinct discrete sine modes are orthogonal: `v^{(k)} ⬝ᵥ v^{(l)} = 0` for `k ≠ l`. -/
 theorem dotProduct_discreteSineMode_eq_zero {m : ℕ} {k l : Fin m} (hkl : k ≠ l) :
     dotProduct (discreteSineMode m k) (discreteSineMode m l) = 0 := by
-  let μk : ℝ := 4 * Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
-  let μl : ℝ := 4 * Real.sin (((l.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
+  let μk : ℝ := 4 * Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
+  let μl : ℝ := 4 * Real.sin (((l.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
   have hsym := (isSymm_poissonTridiag m).dotProduct_mulVec_comm
     (x := discreteSineMode m k) (y := discreteSineMode m l)
   rw [mulVec_poissonTridiag_discreteSineMode, mulVec_poissonTridiag_discreteSineMode,
@@ -162,11 +167,11 @@ theorem dotProduct_discreteSineMode_eq_zero {m : ℕ} {k l : Fin m} (hkl : k ≠
     dsimp [μk, μl]; linarith
   rcases mul_eq_zero.mp hsub with hμ | hdot
   · exfalso; apply hkl
-    have hang : ∀ j : Fin m, 0 < ((j.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) ∧
-        ((j.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) < Real.pi / 2 := fun j ↦ by
+    have hang : ∀ j : Fin m, 0 < ((j.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) ∧
+        ((j.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) < Real.pi / 2 := fun j ↦ by
       refine ⟨by positivity, ?_⟩
       rw [div_lt_div_iff₀ (by positivity) two_pos]
-      have : (j.1 : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ j.isLt
+      have : (j.val : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ j.isLt
       nlinarith [Real.pi_pos]
     have hsk_pos := Real.sin_pos_of_pos_of_lt_pi (hang k).1 (by linarith [(hang k).2, Real.pi_pos])
     have hsl_pos := Real.sin_pos_of_pos_of_lt_pi (hang l).1 (by linarith [(hang l).2, Real.pi_pos])
@@ -185,7 +190,7 @@ theorem dstOneMatrix_mul_self (m : ℕ) : dstOneMatrix m * dstOneMatrix m = 1 :=
       dstOneMatrix m i r * dstOneMatrix m r j =
         (2 / ((m : ℝ) + 1)) * (discreteSineMode m i r * discreteSineMode m j r) := fun r ↦ by
     have hcomm : discreteSineMode m r i = discreteSineMode m i r := by
-      simp only [discreteSineMode_apply, mul_comm (i.1 + 1)]
+      simp only [discreteSineMode_apply, mul_comm (i.val + 1)]
     have hsq : Real.sqrt (2 / ((m : ℝ) + 1)) * Real.sqrt (2 / ((m : ℝ) + 1)) =
         2 / ((m : ℝ) + 1) :=
       Real.mul_self_sqrt (by positivity)
@@ -223,22 +228,22 @@ theorem dstOneMatrix_inv (m : ℕ) : (dstOneMatrix m)⁻¹ = dstOneMatrix m :=
 /-- The `k`-th eigenvalue of `Matrix.poissonTridiag m`:
 `λ_k(T_m) = 4 sin²(((k + 1) π) / (2(m + 1)))`. -/
 noncomputable def poissonTridiagEig (m : ℕ) (k : Fin m) : ℝ :=
-  4 * Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
+  4 * Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
 
 /-- Definitional unfolding of `Matrix.poissonTridiagEig`. -/
 theorem poissonTridiagEig_def (m : ℕ) (k : Fin m) :
     poissonTridiagEig m k =
-      4 * Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 :=
+      4 * Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 :=
   rfl
 
 /-- Cosine form of `Matrix.poissonTridiagEig`:
 `λ_k(T_m) = 2 - 2 cos(((k + 1) π) / (m + 1))`. -/
 theorem poissonTridiagEig_eq_two_sub_two_cos (m : ℕ) (k : Fin m) :
     poissonTridiagEig m k =
-      2 - 2 * Real.cos (((k.1 + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1)) := by
+      2 - 2 * Real.cos (((k.val + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1)) := by
   rw [poissonTridiagEig_def]
-  let φ : ℝ := ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))
-  have h2φ : ((k.1 + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1) = 2 * φ := by
+  let φ : ℝ := ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))
+  have h2φ : ((k.val + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1) = 2 * φ := by
     dsimp [φ]
     have hm_ne : (m : ℝ) + 1 ≠ 0 := by positivity
     field_simp
@@ -249,10 +254,10 @@ theorem poissonTridiagEig_eq_two_sub_two_cos (m : ℕ) (k : Fin m) :
 /-- Every eigenvalue `poissonTridiagEig m k` is strictly positive. -/
 theorem poissonTridiagEig_pos (m : ℕ) (k : Fin m) : 0 < poissonTridiagEig m k := by
   rw [poissonTridiagEig_def]
-  have hpos : 0 < ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) := by positivity
-  have hlt : ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) < Real.pi := by
+  have hpos : 0 < ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) := by positivity
+  have hlt : ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) < Real.pi := by
     rw [div_lt_iff₀ (by positivity)]
-    have hk : (k.1 : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ k.isLt
+    have hk : (k.val : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ k.isLt
     nlinarith [Real.pi_pos]
   have hsin := Real.sin_pos_of_pos_of_lt_pi hpos hlt
   positivity
@@ -324,16 +329,16 @@ section DiffBidiag
 elsewhere. -/
 def diffBidiagMatrix (m : ℕ) : Matrix (Fin m) (Fin (m + 1)) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 = j.1 then 1
-    else if i.1 + 1 = j.1 then -1
+    if i.val = j.val then 1
+    else if i.val + 1 = j.val then -1
     else 0
 
 /-- Definitional unfolding of `Matrix.diffBidiagMatrix`. -/
 theorem diffBidiagMatrix_def (m : ℕ) :
     diffBidiagMatrix m =
       Matrix.of fun i j ↦
-        if i.1 = j.1 then 1
-        else if i.1 + 1 = j.1 then -1
+        if i.val = j.val then 1
+        else if i.val + 1 = j.val then -1
         else 0 :=
   rfl
 
@@ -341,8 +346,8 @@ theorem diffBidiagMatrix_def (m : ℕ) :
 @[simp, grind =]
 theorem diffBidiagMatrix_apply (m : ℕ) (i : Fin m) (j : Fin (m + 1)) :
     diffBidiagMatrix m i j =
-      if i.1 = j.1 then 1
-      else if i.1 + 1 = j.1 then -1
+      if i.val = j.val then 1
+      else if i.val + 1 = j.val then -1
       else 0 :=
   rfl
 
@@ -352,7 +357,7 @@ private lemma sum_diffBidiagMatrix_mul (m : ℕ) (i : Fin m) (g : Fin (m + 1) �
       diffBidiagMatrix m i j * g j =
         (if j = i.castSucc then g j else 0) + (if j = i.succ then -g j else 0) := fun j ↦ by
     simp only [diffBidiagMatrix_apply]
-    by_cases h1 : i.1 = j.1
+    by_cases h1 : i.val = j.val
     · have hj1 : j = i.castSucc := Fin.ext h1.symm
       have hj2 : j ≠ i.succ := fun h ↦ by
         have := congr_arg Fin.val h; simp only [Fin.val_succ] at this; omega
@@ -360,7 +365,7 @@ private lemma sum_diffBidiagMatrix_mul (m : ℕ) (i : Fin m) (g : Fin (m + 1) �
         ite_eq_left_iff.mpr (fun h ↦ (h hj1).elim),
         ite_eq_right_iff.mpr (fun h ↦ (hj2 h).elim)]
       ring
-    · by_cases h2 : i.1 + 1 = j.1
+    · by_cases h2 : i.val + 1 = j.val
       · have hj1 : j ≠ i.castSucc := fun h ↦ h1 (congr_arg Fin.val h).symm
         have hj2 : j = i.succ := Fin.ext (by simp only [Fin.val_succ]; omega)
         rw [ite_eq_right_iff.mpr (fun h ↦ (h1 h).elim),

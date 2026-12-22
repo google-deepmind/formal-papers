@@ -22,6 +22,11 @@ differentiability and period-positivity guards, plus their basic definitional an
 - `Dynamics.IsSuperattractingPeriodicPt`, `Dynamics.IsAttractingPeriodicPt`,
   `Dynamics.IsIndifferentPeriodicPt`, `Dynamics.IsParabolicPeriodicPt`,
   `Dynamics.IsRepellingPeriodicPt`: positive-period counterparts and period-$0$/period-$1$ API.
+
+## References
+
+* U. A. Rozikov, *$p$-adic dynamical systems of the function $a x^{-2}$*, arXiv:2101.05750
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

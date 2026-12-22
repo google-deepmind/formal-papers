@@ -30,6 +30,12 @@ under standard Lean axioms.
   `SimpleGraph.limitedBroadcastDomNum_cycleGraph_four`,
   `SimpleGraph.exists_isLimitedDominatingBroadcast_nontrivial`,
   `SimpleGraph.exists_not_isLimitedDominatingBroadcast_nontrivial`.
+
+## References
+
+* Aaron Slobodin, Gary MacGillivray, Wendy Myrvold, *Proving exact values for the $2$-limited
+  broadcast domination number on grid graphs*, arXiv:2110.08943 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

@@ -61,6 +61,11 @@ Burr–Roberts lower bound for two-color connected Ramsey numbers of uniform dis
   `SimpleGraph.exists_cliqueUnion_const_induce_covering_of_matching_parts`.
 - `SimpleGraph.le_connectedEdgeRamseyNumber₂_cliqueUnion`,
   `SimpleGraph.exists_nontrivial_connectedExtremal_witness`.
+
+## References
+
+* Krit Kanopthamakun, Panupong Vichitkunakorn, *Ramsey numbers of connected 4-clique matchings*,
+  arXiv:2306.08412 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -604,24 +609,26 @@ theorem cliqueUnion_const_isContained_of_all_card_ge {V : Type*} {G : SimpleGrap
     cliqueUnion (fun _ : Fin n ↦ r) ⊑ G := by
   have hemb : ∀ i : Fin r, Fin n ↪ U i := fun i ↦
     (Function.Embedding.nonempty_of_card_le (by simpa using hcard i)).some
-  let φ : (Σ _ : Fin n, Fin r) → V := fun p ↦ (hemb p.2 p.1).1
+  let φ : (Σ _ : Fin n, Fin r) → V := fun p ↦ (hemb p.2 p.1).val
   have hφ_inj : Function.Injective φ := by
     rintro ⟨k₁, i₁⟩ ⟨k₂, i₂⟩ hEq
     by_cases hi : i₁ = i₂
     · subst hi; obtain rfl := (hemb i₁).injective (Subtype.ext hEq); rfl
-    · change (hemb i₁ k₁).1 = (hemb i₂ k₂).1 at hEq
-      exact absurd (hEq ▸ (hemb i₂ k₂).2) (Finset.disjoint_left.mp (hdisj hi) (hemb i₁ k₁).2)
+    · change (hemb i₁ k₁).val = (hemb i₂ k₂).val at hEq
+      exact absurd (hEq ▸ (hemb i₂ k₂).property) (Finset.disjoint_left.mp (hdisj hi)
+          (hemb i₁ k₁).property)
   refine ⟨⟨⟨φ, fun {u v} huv ↦ ?_⟩, hφ_inj⟩⟩
   rcases u with ⟨k₁, i₁⟩; rcases v with ⟨k₂, i₂⟩
   rcases cliqueUnion_adj.mp huv with ⟨hne, rfl⟩
-  exact hadj i₁ i₂ (fun h ↦ hne (congrArg (Sigma.mk k₁) h)) _ (hemb i₁ k₁).2 _ (hemb i₂ k₁).2
+  exact hadj i₁ i₂ (fun h ↦ hne (congrArg (Sigma.mk k₁) h)) _ (hemb i₁ k₁).property _
+      (hemb i₂ k₁).property
 
 private lemma exists_disjoint_matching_and_remainder {V : Type*} [DecidableEq V]
     {G : SimpleGraph V} {s : Finset V} {l : ℕ}
     (h : cliqueUnion (fun _ : Fin l ↦ 2) ⊑ G.induce (s : Set V)) :
     ∃ M R : Finset V, M ⊆ s ∧ R = s \ M ∧ R.card = s.card - 2 * l ∧
       ∃ f g : Fin l → M, Function.Injective f ∧ Function.Injective g ∧
-        (∀ j₁ j₂, f j₁ ≠ g j₂) ∧ (∀ j, G.Adj (f j).1 (g j).1) := by
+        (∀ j₁ j₂, f j₁ ≠ g j₂) ∧ (∀ j, G.Adj (f j).val (g j).val) := by
   obtain ⟨M, R, hMs, hRs, -, hRcard, hM⟩ :=
     exists_matching_and_remainder_of_cliqueUnion_two_isContained h
   obtain ⟨f, g, hf, hg, hfg, hadj⟩ := cliqueUnion_two_isContained_iff.mp hM
@@ -796,36 +803,36 @@ private lemma exists_copy_of_matching_parts {V : Type*} {G : SimpleGraph V}
     (Function.Embedding.nonempty_of_card_le
       (by simpa only [Fintype.card_coe] using hNeed_le_R k)).some
   let U' : Fin (r' + 1) → Finset V := fun a ↦ U (a.cast hr_eq)
-  have hmem_U' : ∀ x a, mpVal m (fun t ↦ (eLast t).1) (fun i j ↦ (f i j).1)
-      (fun i j ↦ (g i j).1) (fun k y ↦ (φ k y).1) x a ∈ U' (mpPart m x a) := fun x a ↦ by
+  have hmem_U' : ∀ x a, mpVal m (fun t ↦ (eLast t).val) (fun i j ↦ (f i j).val)
+      (fun i j ↦ (g i j).val) (fun k y ↦ (φ k y).val) x a ∈ U' (mpPart m x a) := fun x a ↦ by
     rcases x with ⟨i, j⟩ | t <;> refine Fin.lastCases ?_ (fun k ↦ ?_) a
     · dsimp only [mpVal, mpPart, U']; rw [Fin.lastCases_last, Fin.lastCases_last]
-      exact hMs i (g i j).2
+      exact hMs i (g i j).property
     · dsimp only [mpVal, mpPart, U']; rw [Fin.lastCases_castSucc, Fin.lastCases_castSucc]
       split_ifs with hik
-      · subst hik; exact hMs i (f i j).2
+      · subst hik; exact hMs i (f i j).property
       · exact (hRs k ▸ Finset.sdiff_subset) (φ k ⟨.inl ⟨i, j⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hik⟩⟩).2
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hik⟩⟩).property
     · dsimp only [mpVal, mpPart, U']; rw [Fin.lastCases_last]
-      convert (eLast t).2 using 2; exact Fin.ext (by simp [r'])
+      convert (eLast t).property using 2; exact Fin.ext (by simp [r'])
     · dsimp only [mpVal, mpPart, U']; rw [Fin.lastCases_castSucc]
       exact (hRs k ▸ Finset.sdiff_subset) (φ k ⟨.inr t,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, trivial⟩⟩).2
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, trivial⟩⟩).property
   have hval_inj : ∀ {x₁ x₂ : I} {a₁ a₂ : Fin (r' + 1)},
-      mpVal m (fun t ↦ (eLast t).1) (fun i j ↦ (f i j).1) (fun i j ↦ (g i j).1)
-        (fun k y ↦ (φ k y).1) x₁ a₁ =
-      mpVal m (fun t ↦ (eLast t).1) (fun i j ↦ (f i j).1) (fun i j ↦ (g i j).1)
-        (fun k y ↦ (φ k y).1) x₂ a₂ → x₁ = x₂ ∧ a₁ = a₂ :=
+      mpVal m (fun t ↦ (eLast t).val) (fun i j ↦ (f i j).val) (fun i j ↦ (g i j).val)
+        (fun k y ↦ (φ k y).val) x₁ a₁ =
+      mpVal m (fun t ↦ (eLast t).val) (fun i j ↦ (f i j).val) (fun i j ↦ (g i j).val)
+        (fun k y ↦ (φ k y).val) x₂ a₂ → x₁ = x₂ ∧ a₁ = a₂ :=
     mpVal_inj (U := U') (M := M) (R := R)
       (fun i j hij ↦ hdisj (fun h ↦ hij (Fin.ext (congrArg (Fin.val : Fin r → ℕ) h))))
       (fun k ↦ hRs k ▸ Finset.disjoint_sdiff) (fun t₁ t₂ h ↦ eLast.injective (Subtype.ext h))
       (fun k j₁ j₂ h ↦ hf k (Subtype.ext h)) (fun k j₁ j₂ h ↦ hg k (Subtype.ext h))
       (fun k j₁ j₂ h ↦ hfg k j₁ j₂ (Subtype.ext h))
       (fun k y₁ y₂ h ↦ (φ k).injective (Subtype.ext h))
-      (fun k j ↦ (f k j).2) (fun k j ↦ (g k j).2) (fun k y ↦ (φ k y).2) hmem_U'
+      (fun k j ↦ (f k j).property) (fun k j ↦ (g k j).property) (fun k y ↦ (φ k y).property) hmem_U'
   let ψ : (Σ _ : Fin n, Fin r) → V := fun ⟨q, b⟩ ↦
-    mpVal m (fun t ↦ (eLast t).1) (fun i j ↦ (f i j).1) (fun i j ↦ (g i j).1)
-      (fun k y ↦ (φ k y).1) (eI q) (b.cast hr_eq.symm)
+    mpVal m (fun t ↦ (eLast t).val) (fun i j ↦ (f i j).val) (fun i j ↦ (g i j).val)
+      (fun k y ↦ (φ k y).val) (eI q) (b.cast hr_eq.symm)
   have hψ_inj : Function.Injective ψ := by
     rintro ⟨q₁, b₁⟩ ⟨q₂, b₂⟩ hEq
     obtain ⟨hx, ha⟩ := hval_inj hEq
@@ -986,7 +993,7 @@ theorem le_connectedEdgeRamseyNumber₂_cliqueUnion {r n : ℕ} (hr : 2 ≤ r) (
     intro h
     obtain ⟨S, hcl, hdisj⟩ := cliqueUnion_const_isContained_iff.mp h.isContained
     have hzero : ∀ k : Fin n, ∃ x : Fin (ns 0), (⟨0, x⟩ : Σ i, Fin (ns i)) ∈ S k := fun k ↦ by
-      let π : S k → Fin (r' + 1) := fun u ↦ u.1.1
+      let π : S k → Fin (r' + 1) := fun u ↦ u.val.1
       have hπ_inj : Function.Injective π := fun ⟨u, hu⟩ ⟨v, hv⟩ hEq ↦ by
         by_contra hne
         have huv : u ≠ v := fun h ↦ hne (Subtype.ext h)

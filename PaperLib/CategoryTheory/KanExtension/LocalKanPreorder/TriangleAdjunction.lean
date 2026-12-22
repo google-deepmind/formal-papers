@@ -81,6 +81,8 @@ bicategories, proved unconditionally under standard Lean axioms (`propext`, `Cla
 * T. Leinster, *Higher Operads, Higher Categories*, London Mathematical Society Lecture Note
   Series 298, Cambridge University Press, 2004, Ch. 1–2, ISBN 978-0-521-53215-0 (following
   J. Bénabou, *Introduction to bicategories*, Lecture Notes in Mathematics 47, Springer, 1967).
+* Matthew Pugh, Jo Grundy, Corina Cirstea, Nick Harris, *Learning Is a Kan Extension*,
+  arXiv:2502.13810 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

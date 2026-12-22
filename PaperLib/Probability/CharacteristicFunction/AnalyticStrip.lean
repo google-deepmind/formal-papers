@@ -61,6 +61,8 @@ standard Lean axioms:
   Springer (2021), DOI `10.1007/978-3-030-61871-1`.
 * William Feller, *An Introduction to Probability Theory and Its Applications, Vol. 1*,
   John Wiley & Sons (1968).
+* Ashot V. Kakosyan, Lev B. Klebanov, *On an arithmetical property of moments and cumulants*,
+  arXiv:2403.11906 (2024) (source licensed under CC0 1.0).
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Metric Set
@@ -546,7 +548,7 @@ theorem marcinkiewicz_of_charFun_eq_exp_polynomial
           have hterm : P.coeff k * (Complex.I * (r : ℂ) * Complex.exp (Complex.I * (φ : ℂ))) ^ k =
               ((b k * r ^ k : ℝ) : ℂ) *
                 Complex.exp ((((k : ℝ) * φ : ℝ) : ℂ) * Complex.I) := by
-            rw [mul_pow, mul_pow, ← Complex.exp_nat_mul]
+            rw [mul_pow, mul_pow, ← Complex.exp_natCast_mul]
             have hexp : (k : ℂ) * (Complex.I * (φ : ℂ)) =
                 (((k : ℝ) * φ : ℝ) : ℂ) * Complex.I := by
               push_cast; ring

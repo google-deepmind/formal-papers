@@ -9,6 +9,7 @@ public import Mathlib.Topology.Homotopy.Contractible
 
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Configuration Connectedness on Surfaces with Boundary and Essential Subsurfaces
@@ -55,6 +56,11 @@ with canonical compact surface models and essential subsurface embeddings:
   `Topology.CompactRealProjectivePlane`, `Topology.HasNoDiskComplementComponent`,
   `Homeomorph.hasNoDiskComplementComponent_range`,
   `Homeomorph.hasNoDiskComplementComponent_image_iff`, `Topology.IsEssentialSubsurface`
+
+## References
+
+* R. M. de A. Cruz, *Intermediate subgroups of braid groups are not bi-orderable*,
+  arXiv:2510.24947 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,22 +81,22 @@ theorem IsTopologicalSurface.isSurfaceWithBoundary (X : Type*) [TopologicalSpace
   obtain ⟨φ, hx⟩ := hX.exists_openPartialHomeomorph x
   let ψ : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × Set.Ici (0 : ℝ)) :=
     { toFun := fun p ↦ (p.1, ⟨Real.exp p.2, (Real.exp_pos p.2).le⟩)
-      invFun := fun q ↦ (q.1, Real.log q.2.1)
+      invFun := fun q ↦ (q.1, Real.log q.2.val)
       source := Set.univ
-      target := {q | 0 < q.2.1}
+      target := {q | 0 < q.2.val}
       map_source' := fun p _ ↦ Real.exp_pos p.2
       map_target' := fun _ _ ↦ Set.mem_univ _
       left_inv' := fun p _ ↦ Prod.ext rfl (Real.log_exp p.2)
       right_inv' := fun q hq ↦ Prod.ext rfl (Subtype.ext (Real.exp_log hq))
       open_source := isOpen_univ
-      open_target := isOpen_lt continuous_const (continuous_subtype_val.comp continuous_snd)
+      open_target := isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_snd)
       continuousOn_toFun :=
         (continuous_fst.prodMk
           (Continuous.subtype_mk (Real.continuous_exp.comp continuous_snd) _)).continuousOn
       continuousOn_invFun := by
         refine ContinuousOn.prodMk continuous_fst.continuousOn ?_
-        have hsnd : Continuous (fun q : ℝ × Set.Ici (0 : ℝ) ↦ q.2.1) :=
-          continuous_subtype_val.comp continuous_snd
+        have hsnd : Continuous (fun q : ℝ × Set.Ici (0 : ℝ) ↦ q.2.val) :=
+          continuous_subtypeVal.comp continuous_snd
         exact Real.continuousOn_log.comp hsnd.continuousOn fun q hq ↦ ne_of_gt hq }
   exact ⟨φ.trans ψ, hx, Set.mem_univ _⟩
 
@@ -139,9 +145,9 @@ private lemma isConnected_compl_singleton {X : Type*} [TopologicalSpace X]
         (∀ t ∈ unitInterval, ((1 - (t : ℝ)) • p + (t : ℝ) • q) ∈ Bpunct) →
         JoinedIn Bpunct p q := fun p q _ _ hmem ↦
       ⟨⟨⟨fun t ↦ (1 - (t : ℝ)) • p + (t : ℝ) • q,
-        ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-          (continuous_subtype_val.smul continuous_const)⟩,
-        by simp, by simp⟩, fun t ↦ hmem t t.2⟩
+        ((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+          (continuous_subtypeVal.smul continuous_const)⟩,
+        by simp, by simp⟩, fun t ↦ hmem t t.property⟩
     have hpt_ball : ∀ x₁ y₁ x₂ y₂ : ℝ, |x₁ - a| < ε → |y₁ - b| < ε →
         |x₂ - a| < ε → |y₂ - b| < ε → ∀ t : ℝ, 0 ≤ t → t ≤ 1 →
         (1 - t) • (x₁, y₁) + t • (x₂, y₂) ∈ B := by
@@ -267,7 +273,7 @@ private lemma isConnected_compl_singleton {X : Type*} [TopologicalSpace X]
     have hV'_empty : V' = ∅ := by
       by_contra hne
       obtain ⟨z, hz1, hz2⟩ := nonempty_inter hU'_open hV'_open hUV'_univ
-        ⟨x₀, Set.mem_insert _ _⟩ (Set.nonempty_iff_ne_empty.mpr hne)
+        ⟨x₀, Set.mem_insert _ _⟩ (Set.ne_empty_iff_nonempty.mp hne)
       exact Set.disjoint_left.mp hUV'_disj hz1 hz2
     intro z hz
     rcases hcov hz with hzU | hzV
@@ -307,7 +313,7 @@ private lemma isConnected_compl_singleton {X : Type*} [TopologicalSpace X]
     have hU'_empty : U' = ∅ := by
       by_contra hne
       obtain ⟨z, hz1, hz2⟩ := nonempty_inter hU'_open hV'_open hUV'_univ
-        (Set.nonempty_iff_ne_empty.mpr hne) ⟨x₀, Set.mem_insert _ _⟩
+        (Set.ne_empty_iff_nonempty.mp hne) ⟨x₀, Set.mem_insert _ _⟩
       exact Set.disjoint_left.mp hUV'_disj hz1 hz2
     intro z hz
     rcases hcov hz with hzU | hzV
@@ -338,7 +344,7 @@ theorem isConnected_compl_finite {X : Type*} [TopologicalSpace X]
         · exact hy hys
       · intro hx; exact ⟨x, fun h ↦ hx (Or.inr h), fun h ↦ hx (Or.inl h), rfl⟩
     rw [← himg]
-    exact hsub.image Subtype.val continuous_subtype_val.continuousOn
+    exact hsub.image Subtype.val continuous_subtypeVal.continuousOn
 
 /-- Removing any finite subset `F` from a connected topological surface `X` leaves a
 path-connected subset `Fᶜ`. -/
@@ -493,18 +499,18 @@ theorem nonempty_orderedConfigurationSpace {X : Type*} [TopologicalSpace X] [Non
 
 private def openUpperHalfPlaneChart :
     OpenPartialHomeomorph (ℝ × Set.Ici (0 : ℝ)) (ℝ × ℝ) where
-  toFun q := (q.1, q.2.1)
+  toFun q := (q.1, q.2.val)
   invFun r := (r.1, ⟨max 0 r.2, le_max_left 0 r.2⟩)
-  source := {q | 0 < q.2.1}
+  source := {q | 0 < q.2.val}
   target := {r | 0 < r.2}
   map_source' _ hq := hq
   map_target' _ hr := lt_max_of_lt_right (b := (0 : ℝ)) hr
   left_inv' _ hq := Prod.ext rfl (Subtype.ext (max_eq_right (le_of_lt hq)))
   right_inv' _ hr := Prod.ext rfl (max_eq_right (le_of_lt hr))
-  open_source := isOpen_lt continuous_const (continuous_subtype_val.comp continuous_snd)
+  open_source := isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_snd)
   open_target := isOpen_lt continuous_const continuous_snd
   continuousOn_toFun :=
-    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)).continuousOn
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).continuousOn
   continuousOn_invFun :=
     (continuous_fst.prodMk
       (Continuous.subtype_mk (continuous_const.max continuous_snd) _)).continuousOn
@@ -516,8 +522,8 @@ theorem isOpen_compl_manifoldBoundary2 {X : Type*} [TopologicalSpace X]
   rw [isOpen_iff_forall_mem_open]
   intro x hx
   obtain ⟨φ, hxφ⟩ := hX.exists_chart x
-  have hpos : 0 < (φ x).2.1 :=
-    lt_of_le_of_ne (φ x).2.2 fun h0 ↦ hx ⟨φ, hxφ, h0.symm⟩
+  have hpos : 0 < (φ x).2.val :=
+    lt_of_le_of_ne (φ x).2.property fun h0 ↦ hx ⟨φ, hxφ, h0.symm⟩
   let ψ := φ.trans openUpperHalfPlaneChart
   refine ⟨ψ.source, fun y hy ↦ notMem_manifoldBoundary2_of_exists_planeChart ψ hy,
     ψ.open_source, ?_⟩
@@ -533,8 +539,8 @@ theorem isTopologicalSurface_compl_manifoldBoundary2 {X : Type*} [TopologicalSpa
   refine
     { exists_openPartialHomeomorph := fun ⟨x, hx⟩ ↦ ?_ }
   obtain ⟨φ, hxφ⟩ := hX.exists_chart x
-  have hpos : 0 < (φ x).2.1 :=
-    lt_of_le_of_ne (φ x).2.2 fun h0 ↦ hx ⟨φ, hxφ, h0.symm⟩
+  have hpos : 0 < (φ x).2.val :=
+    lt_of_le_of_ne (φ x).2.property fun h0 ↦ hx ⟨φ, hxφ, h0.symm⟩
   let ψ := φ.trans openUpperHalfPlaneChart
   let _ : Nonempty ↥((manifoldBoundary2 X)ᶜ : Set X) := ⟨⟨x, hx⟩⟩
   let emb := hX.isOpen_compl_manifoldBoundary2.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph
@@ -548,15 +554,15 @@ theorem locallyPathConnectedSpace {X : Type*} [TopologicalSpace X]
   have hconv : Convex ℝ (Set.univ ×ˢ Set.Ici (0 : ℝ)) :=
     (convex_univ (𝕜 := ℝ) (E := ℝ)).prod (convex_Ici (0 : ℝ))
   have eHP : (ℝ × Set.Ici (0 : ℝ)) ≃ₜ ↥(Set.univ ×ˢ Set.Ici (0 : ℝ)) :=
-    { toFun := fun q ↦ ⟨(q.1, q.2.1), trivial, q.2.2⟩
-      invFun := fun p ↦ (p.1.1, ⟨p.1.2, p.2.2⟩)
+    { toFun := fun q ↦ ⟨(q.1, q.2.val), trivial, q.2.property⟩
+      invFun := fun p ↦ (p.val.1, ⟨p.val.2, p.property.2⟩)
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)).subtype_mk _
+        (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
       continuous_invFun :=
-        (continuous_fst.comp continuous_subtype_val).prodMk
-          (Continuous.subtype_mk (continuous_snd.comp continuous_subtype_val) _) }
+        (continuous_fst.comp continuous_subtypeVal).prodMk
+          (Continuous.subtype_mk (continuous_snd.comp continuous_subtypeVal) _) }
   have _ : LocallyPathConnectedSpace ↥(Set.univ ×ˢ Set.Ici (0 : ℝ)) :=
     hconv.locallyPathConnectedSpace
   have _ : LocallyPathConnectedSpace (ℝ × Set.Ici (0 : ℝ)) :=
@@ -590,7 +596,7 @@ theorem pathConnectedSpace_compl_manifoldBoundary2 {X : Type*} [TopologicalSpace
     let W : Set X := φ.symm '' B
     have hW_open : IsOpen W := φ.symm.isOpen_image_of_subset_source isOpen_ball hball
     have hxW : x ∈ W := ⟨φ x, Metric.mem_ball_self hε, φ.left_inv hxφ⟩
-    let Bint : Set (ℝ × Set.Ici (0 : ℝ)) := {q ∈ B | 0 < q.2.1}
+    let Bint : Set (ℝ × Set.Ici (0 : ℝ)) := {q ∈ B | 0 < q.2.val}
     have hBint_eq : φ.symm '' Bint = W ∩ intX := by
       ext z
       constructor
@@ -603,14 +609,14 @@ theorem pathConnectedSpace_compl_manifoldBoundary2 {X : Type*} [TopologicalSpace
         exact hqpos
       · rintro ⟨⟨q, hqB, rfl⟩, hz_int⟩
         refine ⟨q, ⟨hqB, ?_⟩, rfl⟩
-        refine lt_of_le_of_ne q.2.2 fun h0 ↦ hz_int ⟨φ, φ.map_target (hball hqB), ?_⟩
+        refine lt_of_le_of_ne q.2.property fun h0 ↦ hz_int ⟨φ, φ.map_target (hball hqB), ?_⟩
         rw [φ.right_inv (hball hqB)]
         exact h0.symm
     have hBint_pc : IsPathConnected Bint := by
-      have hφx_nonneg : (0 : ℝ) ≤ (φ x).2.1 := (φ x).2.2
-      let q₀ : ℝ × Set.Ici (0 : ℝ) := ((φ x).1, ⟨(φ x).2.1 + ε / 2, add_nonneg hφx_nonneg
+      have hφx_nonneg : (0 : ℝ) ≤ (φ x).2.val := (φ x).2.property
+      let q₀ : ℝ × Set.Ici (0 : ℝ) := ((φ x).1, ⟨(φ x).2.val + ε / 2, add_nonneg hφx_nonneg
         (half_pos hε).le⟩)
-      have hq₀_pos : 0 < q₀.2.1 := add_pos_of_nonneg_of_pos hφx_nonneg (half_pos hε)
+      have hq₀_pos : 0 < q₀.2.val := add_pos_of_nonneg_of_pos hφx_nonneg (half_pos hε)
       have hq₀ : q₀ ∈ Bint := by
         refine ⟨?_, hq₀_pos⟩
         rw [Metric.mem_ball, Prod.dist_eq, dist_self, Subtype.dist_eq, Real.dist_eq,
@@ -620,32 +626,32 @@ theorem pathConnectedSpace_compl_manifoldBoundary2 {X : Type*} [TopologicalSpace
       have hq1 : |q.1 - (φ x).1| < ε :=
         lt_of_le_of_lt (le_max_left _ _)
           (by simpa [B, Metric.mem_ball, Prod.dist_eq, Subtype.dist_eq, Real.dist_eq] using hqB)
-      have hq2 : |q.2.1 - (φ x).2.1| < ε :=
+      have hq2 : |q.2.val - (φ x).2.val| < ε :=
         lt_of_le_of_lt (le_max_right _ _)
           (by simpa [B, Metric.mem_ball, Prod.dist_eq, Subtype.dist_eq, Real.dist_eq] using hqB)
       let seg : unitInterval → ℝ × Set.Ici (0 : ℝ) := fun t ↦
         ((1 - (t : ℝ)) * q₀.1 + (t : ℝ) * q.1,
-         ⟨max 0 ((1 - (t : ℝ)) * q₀.2.1 + (t : ℝ) * q.2.1), le_max_left _ _⟩)
+         ⟨max 0 ((1 - (t : ℝ)) * q₀.2.val + (t : ℝ) * q.2.val), le_max_left _ _⟩)
       have hseg_cont : Continuous seg :=
-        (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-          (continuous_subtype_val.mul continuous_const)).prodMk
+        (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+          (continuous_subtypeVal.mul continuous_const)).prodMk
           (Continuous.subtype_mk
             (continuous_const.max
-              (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-                (continuous_subtype_val.mul continuous_const))) _)
+              (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+                (continuous_subtypeVal.mul continuous_const))) _)
       refine ⟨⟨⟨seg, hseg_cont⟩,
         Prod.ext (by dsimp [seg]; simp)
           (Subtype.ext (by dsimp [seg]; simp [max_eq_right hq₀_pos.le])),
         Prod.ext (by dsimp [seg]; simp)
           (Subtype.ext (by dsimp [seg]; simp [max_eq_right hqpos.le]))⟩, fun t ↦ ?_⟩
-      have ht0 : 0 ≤ (t : ℝ) := t.2.1
-      have ht1 : (t : ℝ) ≤ 1 := t.2.2
-      have hpos_t : 0 < (1 - (t : ℝ)) * q₀.2.1 + (t : ℝ) * q.2.1 := by
+      have ht0 : 0 ≤ (t : ℝ) := t.property.1
+      have ht1 : (t : ℝ) ≤ 1 := t.property.2
+      have hpos_t : 0 < (1 - (t : ℝ)) * q₀.2.val + (t : ℝ) * q.2.val := by
         by_cases ht : (t : ℝ) = 1
         · rw [ht]; simpa using hqpos
         · have h1mt : 0 < 1 - (t : ℝ) := sub_pos.mpr (lt_of_le_of_ne ht1 ht)
-          have h1 : 0 < (1 - (t : ℝ)) * q₀.2.1 := mul_pos h1mt hq₀_pos
-          have h2 : 0 ≤ (t : ℝ) * q.2.1 := mul_nonneg ht0 q.2.2
+          have h1 : 0 < (1 - (t : ℝ)) * q₀.2.val := mul_pos h1mt hq₀_pos
+          have h2 : 0 ≤ (t : ℝ) * q.2.val := mul_nonneg ht0 q.2.property
           linarith
       refine ⟨?_, by dsimp [seg]; rwa [max_eq_right hpos_t.le]⟩
       rw [Metric.mem_ball, Prod.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq]
@@ -656,11 +662,11 @@ theorem pathConnectedSpace_compl_manifoldBoundary2 {X : Type*} [TopologicalSpace
             (t : ℝ) * (q.1 - (φ x).1) := by dsimp [q₀]; ring
         rw [heq, abs_mul, abs_of_nonneg ht0]
         nlinarith [abs_nonneg (q.1 - (φ x).1)]
-      have hd2 : |(1 - (t : ℝ)) * q₀.2.1 + (t : ℝ) * q.2.1 - (φ x).2.1| < ε := by
-        have heq : (1 - (t : ℝ)) * q₀.2.1 + (t : ℝ) * q.2.1 - (φ x).2.1 =
-            (1 - (t : ℝ)) * (ε / 2) + (t : ℝ) * (q.2.1 - (φ x).2.1) := by dsimp [q₀]; ring
+      have hd2 : |(1 - (t : ℝ)) * q₀.2.val + (t : ℝ) * q.2.val - (φ x).2.val| < ε := by
+        have heq : (1 - (t : ℝ)) * q₀.2.val + (t : ℝ) * q.2.val - (φ x).2.val =
+            (1 - (t : ℝ)) * (ε / 2) + (t : ℝ) * (q.2.val - (φ x).2.val) := by dsimp [q₀]; ring
         rw [heq]
-        have htri := abs_add_le ((1 - (t : ℝ)) * (ε / 2)) ((t : ℝ) * (q.2.1 - (φ x).2.1))
+        have htri := abs_add_le ((1 - (t : ℝ)) * (ε / 2)) ((t : ℝ) * (q.2.val - (φ x).2.val))
         have hmt : 0 ≤ 1 - (t : ℝ) := by linarith
         rw [abs_mul, abs_mul, abs_of_nonneg hmt, abs_of_nonneg ht0,
           abs_of_pos (half_pos hε)] at htri
@@ -668,7 +674,7 @@ theorem pathConnectedSpace_compl_manifoldBoundary2 {X : Type*} [TopologicalSpace
         · have : (t : ℝ) = 0 := ht_z.symm; rw [this] at htri ⊢; linarith
         · rcases eq_or_lt_of_le ht1 with ht_o | ht_lt1
           · rw [ht_o]; simpa using hq2
-          · have hmul : (t : ℝ) * |q.2.1 - (φ x).2.1| < (t : ℝ) * ε :=
+          · have hmul : (t : ℝ) * |q.2.val - (φ x).2.val| < (t : ℝ) * ε :=
               mul_lt_mul_of_pos_left hq2 ht_pos
             have hhalf : (1 - (t : ℝ)) * (ε / 2) ≤ (1 - (t : ℝ)) * ε :=
               mul_le_mul_of_nonneg_left (by linarith) hmt
@@ -692,10 +698,10 @@ theorem pathConnectedSpace_compl_manifoldBoundary2 {X : Type*} [TopologicalSpace
         Set.inter_subset_right
     obtain ⟨δ, hδ, hball_ab⟩ := Metric.isOpen_iff.mp hOpen_ab (φ b)
       ⟨b, ⟨⟨hb, hxW b⟩, hbφ⟩, rfl⟩
-    have hφb_nonneg : (0 : ℝ) ≤ (φ b).2.1 := (φ b).2.2
-    let q_in : ℝ × Set.Ici (0 : ℝ) := ((φ b).1, ⟨(φ b).2.1 + δ / 2, add_nonneg hφb_nonneg
+    have hφb_nonneg : (0 : ℝ) ≤ (φ b).2.val := (φ b).2.property
+    let q_in : ℝ × Set.Ici (0 : ℝ) := ((φ b).1, ⟨(φ b).2.val + δ / 2, add_nonneg hφb_nonneg
       (half_pos hδ).le⟩)
-    have hq_in_pos : 0 < q_in.2.1 := add_pos_of_nonneg_of_pos hφb_nonneg (half_pos hδ)
+    have hq_in_pos : 0 < q_in.2.val := add_pos_of_nonneg_of_pos hφb_nonneg (half_pos hδ)
     have hq_mem : q_in ∈ φ '' ((W a ∩ W b) ∩ φ.source) := by
       apply hball_ab
       rw [Metric.mem_ball, Prod.dist_eq, dist_self, Subtype.dist_eq, Real.dist_eq,
@@ -737,20 +743,20 @@ private lemma exists_joined_interior_step {X : Type*} [TopologicalSpace X]
       Set.inter_subset_right
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hOpen (φ (p k))
     ⟨p k, ⟨hpk_notMem, hpkφ⟩, rfl⟩
-  have hφpk_nonneg : (0 : ℝ) ≤ (φ (p k)).2.1 := (φ (p k)).2.2
+  have hφpk_nonneg : (0 : ℝ) ≤ (φ (p k)).2.val := (φ (p k)).2.property
   let q_t : unitInterval → ℝ × Set.Ici (0 : ℝ) := fun t ↦
-    ((φ (p k)).1, ⟨(φ (p k)).2.1 + (t : ℝ) * (ε / 2),
-      add_nonneg hφpk_nonneg (mul_nonneg t.2.1 (half_pos hε).le)⟩)
+    ((φ (p k)).1, ⟨(φ (p k)).2.val + (t : ℝ) * (ε / 2),
+      add_nonneg hφpk_nonneg (mul_nonneg t.property.1 (half_pos hε).le)⟩)
   have hqt_cont : Continuous q_t :=
     continuous_const.prodMk
       (Continuous.subtype_mk
-        (continuous_const.add (continuous_subtype_val.mul continuous_const)) _)
+        (continuous_const.add (continuous_subtypeVal.mul continuous_const)) _)
   have hqt_ball : ∀ t : unitInterval, q_t t ∈ Metric.ball (φ (p k)) ε := fun t ↦ by
     rw [Metric.mem_ball, Prod.dist_eq, dist_self, Subtype.dist_eq, Real.dist_eq]
     dsimp [q_t]
-    have hnonneg : 0 ≤ (t : ℝ) * (ε / 2) := mul_nonneg t.2.1 (half_pos hε).le
+    have hnonneg : 0 ≤ (t : ℝ) * (ε / 2) := mul_nonneg t.property.1 (half_pos hε).le
     rw [add_sub_cancel_left, abs_of_nonneg hnonneg, max_eq_right hnonneg]
-    have ht1 : (t : ℝ) ≤ 1 := t.2.2
+    have ht1 : (t : ℝ) ≤ 1 := t.property.2
     nlinarith
   have hqt_tgt : ∀ t : unitInterval, q_t t ∈ φ.target := fun t ↦ by
     obtain ⟨y, hy, hy_eq⟩ := hball (hqt_ball t)
@@ -767,7 +773,7 @@ private lemma exists_joined_interior_step {X : Type*} [TopologicalSpace X]
     change φ.symm (q_t 0) = p k
     have hq0 : q_t 0 = φ (p k) := Prod.ext rfl (Subtype.ext (by simp [q_t]))
     rw [hq0, φ.left_inv hpkφ]
-  have hγk1_pos : 0 < (q_t 1).2.1 := by dsimp [q_t]; linarith
+  have hγk1_pos : 0 < (q_t 1).2.val := by dsimp [q_t]; linarith
   have hγk1_int : γk 1 ∉ manifoldBoundary2 X := by
     let ψ := φ.trans openUpperHalfPlaneChart
     refine notMem_manifoldBoundary2_of_exists_planeChart ψ ⟨φ.map_target (hqt_tgt 1), ?_⟩
@@ -902,18 +908,18 @@ theorem connectedSpace_compactTwoSphere : ConnectedSpace CompactTwoSphere :=
 
 private def euclideanHalfSpaceTwoHomeomorph :
     EuclideanHalfSpace 2 ≃ₜ ℝ × Set.Ici (0 : ℝ) where
-  toFun y := (y.1 1, ⟨y.1 0, y.2⟩)
-  invFun q := ⟨WithLp.toLp 2 ![q.2.1, q.1], by
-    simpa [WithLp.toLp] using Set.mem_Ici.mp q.2.2⟩
+  toFun y := (y.val 1, ⟨y.val 0, y.property⟩)
+  invFun q := ⟨WithLp.toLp 2 ![q.2.val, q.1], by
+    simpa [WithLp.toLp] using Set.mem_Ici.mp q.2.property⟩
   left_inv y := by ext i; fin_cases i <;> simp
   right_inv q := by ext <;> simp
   continuous_toFun :=
-    ((PiLp.continuous_apply 2 _ 1).comp continuous_subtype_val).prodMk
-      (Continuous.subtype_mk ((PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val) _)
+    ((PiLp.continuous_apply 2 _ 1).comp continuous_subtypeVal).prodMk
+      (Continuous.subtype_mk ((PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal) _)
   continuous_invFun := by
     refine Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)) _
     fin_cases i
-    · exact continuous_subtype_val.comp continuous_snd
+    · exact continuous_subtypeVal.comp continuous_snd
     · exact continuous_fst
 
 /-- `CompactClosedDisk2` is a topological $2$-manifold with boundary. -/
@@ -970,20 +976,6 @@ theorem hasNoDiskComplementComponent_range {N M : Type*}
     Topology.HasNoDiskComplementComponent M (Set.range h) := by
   rw [h.surjective.range_eq]
   exact Topology.hasNoDiskComplementComponent_univ M
-
-private lemma image_connectedComponent {A B : Type*} [TopologicalSpace A]
-    [TopologicalSpace B] (e : A ≃ₜ B) (a : A) :
-    e '' connectedComponent a = connectedComponent (e a) := by
-  refine Subset.antisymm ?_ ?_
-  · exact (isPreconnected_connectedComponent.image e
-      e.continuous.continuousOn).subset_connectedComponent ⟨a, mem_connectedComponent, rfl⟩
-  · have h2 : e.symm '' connectedComponent (e a) ⊆ connectedComponent a := by
-      have := (isPreconnected_connectedComponent.image e.symm
-        e.symm.continuous.continuousOn).subset_connectedComponent
-        ⟨e a, mem_connectedComponent, rfl⟩
-      simpa using this
-    intro b hb
-    exact ⟨e.symm b, h2 ⟨b, hb, rfl⟩, e.apply_symm_apply b⟩
 
 /-- Transport of `Topology.HasNoDiskComplementComponent` along a homeomorphism `h : M₁ ≃ₜ M₂`. -/
 theorem hasNoDiskComplementComponent_image_iff {M₁ M₂ : Type*}

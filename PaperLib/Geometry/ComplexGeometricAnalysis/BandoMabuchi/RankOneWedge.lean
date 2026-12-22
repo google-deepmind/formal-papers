@@ -39,15 +39,6 @@ section AltWedgeProd
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-theorem continuousAlternatingMap_sum_apply {ι : Type*} {k : ℕ} (s : Finset ι)
-    (f : ι → (E [⋀^Fin k]→L[ℝ] ℝ)) (v : Fin k → E) :
-    (∑ i ∈ s, f i) v = ∑ i ∈ s, f i v := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha hs =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, ContinuousAlternatingMap.add_apply, hs]
-
 /-- Ordered pointwise wedge product `η 0 ∧ ⋯ ∧ η (k - 1)` of real alternating `2`-forms on `E`. -/
 def altWedgeProd : {k : ℕ} → (Fin k → (E [⋀^Fin 2]→L[ℝ] ℝ)) → (E [⋀^Fin (2 * k)]→L[ℝ] ℝ)
   | 0, _ => ContinuousAlternatingMap.constOfIsEmpty ℝ E (Fin 0) 1
@@ -133,30 +124,9 @@ theorem altWedgeProd_sum {k : ℕ} {ι : Type*} [Fintype ι]
     simp [altWedgeProd]
   | succ k ih =>
     rw [altWedgeProd_succ, show Fin.init (fun i : Fin (k + 1) ↦ ∑ j : ι, w i j • η i j) =
-        fun i : Fin k ↦ ∑ j : ι, w i.castSucc j • η i.castSucc j from rfl, ih]
-    have hsum_l : ∀ (s : Finset (Fin k → ι)) (a : (Fin k → ι) → (E [⋀^Fin (2 * k)]→L[ℝ] ℝ))
-        (β : E [⋀^Fin 2]→L[ℝ] ℝ),
-        ContinuousAlternatingMap.wedge (∑ x ∈ s, a x) β =
-          ∑ x ∈ s, ContinuousAlternatingMap.wedge (a x) β := by
-      intro s a β
-      classical
-      induction s using Finset.induction_on with
-      | empty => simp
-      | insert x s hx hs =>
-        rw [Finset.sum_insert hx, ContinuousAlternatingMap.wedge_add_left, hs, Finset.sum_insert hx]
-    have hsum_r : ∀ (s : Finset ι) (α : E [⋀^Fin (2 * k)]→L[ℝ] ℝ)
-        (b : ι → (E [⋀^Fin 2]→L[ℝ] ℝ)),
-        ContinuousAlternatingMap.wedge α (∑ j ∈ s, b j) =
-          ∑ j ∈ s, ContinuousAlternatingMap.wedge α (b j) := by
-      intro s α b
-      classical
-      induction s using Finset.induction_on with
-      | empty => simp
-      | insert j s hj hs =>
-        rw [Finset.sum_insert hj, ContinuousAlternatingMap.wedge_add_right, hs,
-          Finset.sum_insert hj]
-    rw [hsum_l]
-    simp_rw [hsum_r, ContinuousAlternatingMap.wedge_smul_left,
+        fun i : Fin k ↦ ∑ j : ι, w i.castSucc j • η i.castSucc j from rfl, ih,
+      ContinuousAlternatingMap.wedge_sum_left]
+    simp_rw [ContinuousAlternatingMap.wedge_sum_right, ContinuousAlternatingMap.wedge_smul_left,
       ContinuousAlternatingMap.wedge_smul_right, smul_smul]
     let e : (Fin k → ι) × ι ≃ (Fin (k + 1) → ι) :=
       { toFun := fun p ↦ Fin.snoc p.1 p.2
@@ -186,10 +156,10 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- View the fiberwise value `φ.1 x` of a real smooth `k`-form on an `E`-modeled manifold
 explicitly as an alternating map `E [⋀^Fin k]→L[ℝ] ℝ`. -/
 def formAt {k : ℕ} (φ : SmoothForm 𝓘(ℝ, E) M ℝ k) (x : M) : E [⋀^Fin k]→L[ℝ] ℝ :=
-  φ.1 x
+  φ.val x
 
 theorem formAt_apply {k : ℕ} (φ : SmoothForm 𝓘(ℝ, E) M ℝ k) (x : M) (v : Fin k → E) :
-    formAt φ x v = φ.1 x v := rfl
+    formAt φ x v = φ.val x v := rfl
 
 theorem formAt_const {k : ℕ} (A : E [⋀^Fin k]→L[ℝ] ℝ) (x : E) :
     formAt (SmoothForm.const A) x = A := by
@@ -297,7 +267,7 @@ theorem altWedgeProd_rankOneForm_apply_eq_normSq_mul {n : ℕ}
     ext v
     simp only [LinearMap.comp_apply, T, LinearMap.sum_apply, LinearMap.smulRight_apply, map_sum,
       map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-    simp [Finset.sum_ite_eq']
+    simp
   have hr (j : Fin n) : rankOneForm (f j) =
       (rankOneForm (c.coord j)).compContinuousLinearMap
         (T.restrictScalars ℝ).toContinuousLinearMap := by
@@ -332,19 +302,9 @@ private lemma det_coordMap_normSq {n : ℕ} (c : Module.Basis (Fin n) ℂ E) (g 
     ext i k
     rw [LinearMap.toMatrix_apply, Matrix.of_apply]
     simp only [T, LinearMap.sum_apply, LinearMap.smulRight_apply, map_sum, map_smul,
-      Module.Basis.repr_self, Module.Basis.coord_apply]
-    change (Finsupp.applyAddHom i)
-        (∑ j : Fin n, (Finsupp.single k (1 : ℂ) (g j)) • Finsupp.single j (1 : ℂ)) = _
-    rw [map_sum]
-    have hterm (j : Fin n) :
-        Finsupp.applyAddHom i ((Finsupp.single k (1 : ℂ) (g j)) • Finsupp.single j (1 : ℂ)) =
-          if j = i then (if g i = k then (1 : ℂ) else 0) else 0 := by
-      change (Finsupp.single k (1 : ℂ) (g j)) * (Finsupp.single j (1 : ℂ) i) = _
-      by_cases hji : j = i
-      · subst hji; simp [Finsupp.single_apply, eq_comm]
-      · simp [Finsupp.single_apply, hji]
-    simp_rw [hterm]
-    simp [Finset.sum_ite_eq']
+      Module.Basis.repr_self, Module.Basis.coord_apply, sum_apply, smul_apply, smul_eq_mul,
+      Finsupp.single_apply]
+    simp
   by_cases hbij : Function.Bijective g
   · simp only [hbij, ↓reduceIte]
     let perm : Equiv.Perm (Fin n) := Equiv.ofBijective g hbij
@@ -385,7 +345,7 @@ theorem altWedgeProd_rankOneForm_basis {n : ℕ} (c : Module.Basis (Fin n) ℂ E
     have hexp := congrArg (fun A : E [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ A (unitaryRealBasis c))
       (altWedgeProd_sum (w := fun (_ : Fin n) (_ : Fin n) ↦ (1 : ℝ)) (η := fun _ j ↦ e j))
     simp only [one_smul, Finset.prod_const_one] at hexp
-    rw [continuousAlternatingMap_sum_apply] at hexp
+    rw [sum_apply] at hexp
     rw [show σ₀_alt = ∑ j : Fin n, e j from rfl, hexp]
     have hterm (g : Fin n → Fin n) :
         altWedgeProd (fun i ↦ e (g i)) (unitaryRealBasis c) =
@@ -403,34 +363,34 @@ theorem altWedgeProd_rankOneForm_basis {n : ℕ} (c : Module.Basis (Fin n) ℂ E
       σ₀_alt ![Complex.I • c i, Complex.I • c j] = 0 ∧
       σ₀_alt ![c i, Complex.I • c j] = if i = j then 1 else 0 := by
     refine ⟨?_, ?_, ?_⟩
-    · simp only [σ₀_alt, e, continuousAlternatingMap_sum_apply, rankOneForm_apply,
+    · simp only [σ₀_alt, e, sum_apply, rankOneForm_apply,
         Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       split_ifs <;> simp
-    · simp only [σ₀_alt, e, continuousAlternatingMap_sum_apply, rankOneForm_apply,
+    · simp only [σ₀_alt, e, sum_apply, rankOneForm_apply,
         map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       split_ifs <;> simp
-    · simp only [σ₀_alt, e, continuousAlternatingMap_sum_apply, rankOneForm_apply,
+    · simp only [σ₀_alt, e, sum_apply, rankOneForm_apply,
         map_smul, smul_eq_mul, Module.Basis.coord_apply, Module.Basis.repr_self,
         Finsupp.single_apply]
       have hterm (k : Fin n) :
-          ((if i = k then (1 : ℂ) else 0).re *
-              (Complex.I * if j = k then (1 : ℂ) else 0).im -
-            (Complex.I * if j = k then (1 : ℂ) else 0).re *
-              (if i = k then (1 : ℂ) else 0).im) =
+          ((if k = i then (1 : ℂ) else 0).re *
+              (Complex.I * if k = j then (1 : ℂ) else 0).im -
+            (Complex.I * if k = j then (1 : ℂ) else 0).re *
+              (if k = i then (1 : ℂ) else 0).im) =
             if k = i ∧ k = j then 1 else 0 := by
         by_cases hki : k = i
         · subst hki
           by_cases hkj : k = j
           · subst hkj; simp
-          · simp only [hkj, Ne.symm hkj, ↓reduceIte, mul_zero, Complex.zero_im, Complex.zero_re,
+          · simp only [hkj, ↓reduceIte, mul_zero, Complex.zero_im, Complex.zero_re,
               zero_mul, sub_self, and_false]
-        · simp only [hki, Ne.symm hki, ↓reduceIte, Complex.zero_re, Complex.zero_im, zero_mul,
+        · simp only [hki, ↓reduceIte, Complex.zero_re, Complex.zero_im, zero_mul,
             mul_zero, sub_self, false_and]
       simp_rw [hterm]
       by_cases hij : i = j
-      · subst hij; simp [Finset.sum_ite_eq']
+      · subst hij; simp
       · simp only [hij, ↓reduceIte]
         exact Finset.sum_eq_zero fun k _ ↦ by
           have hne : ¬ (k = i ∧ k = j) := by rintro ⟨rfl, rfl⟩; exact hij rfl
@@ -451,31 +411,31 @@ theorem altWedgeProd_rankOneForm_basis {n : ℕ} (c : Module.Basis (Fin n) ℂ E
     have hre : (c.repr v' j).re = 0 := by
       have h := hv_zero (Complex.I • c j)
       have hexp : σ₀_alt ![v', Complex.I • c j] = (c.repr v' j).re := by
-        simp only [σ₀_alt, e, continuousAlternatingMap_sum_apply, rankOneForm_apply,
+        simp only [σ₀_alt, e, sum_apply, rankOneForm_apply,
           map_smul, smul_eq_mul, Module.Basis.coord_apply, Module.Basis.repr_self,
           Finsupp.single_apply]
         have hterm (k : Fin n) :
-            ((c.repr v' k).re * (Complex.I * if j = k then (1 : ℂ) else 0).im -
-              (Complex.I * if j = k then (1 : ℂ) else 0).re * (c.repr v' k).im) =
+            ((c.repr v' k).re * (Complex.I * if k = j then (1 : ℂ) else 0).im -
+              (Complex.I * if k = j then (1 : ℂ) else 0).re * (c.repr v' k).im) =
               if k = j then (c.repr v' k).re else 0 := by
           by_cases hkj : k = j
           · subst hkj; simp
-          · simp only [hkj, Ne.symm hkj, ↓reduceIte, mul_zero, Complex.zero_im, Complex.zero_re,
+          · simp only [hkj, ↓reduceIte, mul_zero, Complex.zero_im, Complex.zero_re,
               zero_mul, sub_self]
         simp_rw [hterm]; simp
       linarith
     have him : (c.repr v' j).im = 0 := by
       have h := hv_zero (c j)
       have hexp : σ₀_alt ![v', c j] = -(c.repr v' j).im := by
-        simp only [σ₀_alt, e, continuousAlternatingMap_sum_apply, rankOneForm_apply,
+        simp only [σ₀_alt, e, sum_apply, rankOneForm_apply,
           Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
         have hterm (k : Fin n) :
-            ((c.repr v' k).re * (if j = k then (1 : ℂ) else 0).im -
-              (if j = k then (1 : ℂ) else 0).re * (c.repr v' k).im) =
+            ((c.repr v' k).re * (if k = j then (1 : ℂ) else 0).im -
+              (if k = j then (1 : ℂ) else 0).re * (c.repr v' k).im) =
               if k = j then -(c.repr v' k).im else 0 := by
           by_cases hkj : k = j
           · subst hkj; simp
-          · simp only [hkj, Ne.symm hkj, ↓reduceIte, Complex.zero_im, Complex.zero_re,
+          · simp only [hkj, ↓reduceIte, Complex.zero_im, Complex.zero_re,
               mul_zero, zero_mul, sub_self]
         simp_rw [hterm]; simp
       linarith
@@ -506,7 +466,7 @@ theorem altWedgeProd_rankOneForm_basis {n : ℕ} (c : Module.Basis (Fin n) ℂ E
     have h := hnondeg.volumeForm_apply_reindex (x := (0 : E)) hdarb
     rw [heq_idx] at h
     exact h
-  rw [formAt_volumeForm, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [formAt_volumeForm, smul_apply, smul_eq_mul,
     formAt_wedgePow, formAt_const, hpow_expand] at hvol1
   have hfac : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   field_simp [hfac] at hvol1
@@ -536,9 +496,9 @@ theorem eq_sum_rankOneForm_of_diagonal {n : ℕ} (c : Module.Basis (Fin n) ℂ E
         (∑ j : Fin n, lam j • rankOneForm (c.coord j)) ![u, v] =
           ∑ j : Fin n, lam j * ((c.coord j u).re * (c.coord j v).im -
             (c.coord j v).re * (c.coord j u).im) := by
-      rw [continuousAlternatingMap_sum_apply]
+      rw [sum_apply]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, rankOneForm_apply]
+      rw [smul_apply, smul_eq_mul, rankOneForm_apply]
     rw [hrhs]
     simp only [b, unitaryRealBasis_symm_eq]
     set a : Fin n := ⟨p.val / 2, by omega⟩
@@ -547,7 +507,7 @@ theorem eq_sum_rankOneForm_of_diagonal {n : ℕ} (c : Module.Basis (Fin n) ℂ E
     · simp only [hp, hq, ↓reduceIte, h00]
       symm; refine Finset.sum_eq_zero fun j _ ↦ ?_
       simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-      by_cases h1 : a = j <;> by_cases h2 : b' = j <;> simp [h1, h2]
+      split_ifs <;> simp
     · simp only [hp, hq, ↓reduceIte, h01]
       symm
       have hterm (j : Fin n) :
@@ -560,13 +520,13 @@ theorem eq_sum_rankOneForm_of_diagonal {n : ℕ} (c : Module.Basis (Fin n) ℂ E
         · subst h1
           by_cases h2 : a = b'
           · rw [h2]; simp
-          · simp only [h2, Ne.symm h2, ↓reduceIte, mul_zero, Complex.zero_im, Complex.zero_re,
+          · simp only [h2, ↓reduceIte, mul_zero, Complex.zero_im, Complex.zero_re,
               zero_mul, sub_self, and_false]
-        · simp only [h1, Ne.symm h1, ↓reduceIte, Complex.zero_re, Complex.zero_im, zero_mul,
+        · simp only [h1, ↓reduceIte, Complex.zero_re, Complex.zero_im, zero_mul,
             mul_zero, sub_self, false_and]
       simp_rw [hterm]
       by_cases hab : a = b'
-      · rw [hab]; simp [Finset.sum_ite_eq']
+      · rw [hab]; simp
       · simp only [hab, ↓reduceIte]
         exact Finset.sum_eq_zero fun j _ ↦ by
           have hne : ¬ (j = a ∧ j = b') := fun ⟨h1, h2⟩ ↦ hab (h1.symm.trans h2)
@@ -593,13 +553,13 @@ theorem eq_sum_rankOneForm_of_diagonal {n : ℕ} (c : Module.Basis (Fin n) ℂ E
         · subst h1
           by_cases h2 : b' = a
           · rw [h2]; simp
-          · simp only [h2, Ne.symm h2, ↓reduceIte, mul_zero, Complex.zero_im, Complex.zero_re,
+          · simp only [h2, ↓reduceIte, mul_zero, Complex.zero_im, Complex.zero_re,
               zero_mul, sub_self, and_false]
-        · simp only [h1, Ne.symm h1, ↓reduceIte, Complex.zero_re, Complex.zero_im, zero_mul,
+        · simp only [h1, ↓reduceIte, Complex.zero_re, Complex.zero_im, zero_mul,
             mul_zero, sub_self, false_and]
       simp_rw [hterm]
       by_cases hab : b' = a
-      · rw [hab]; simp [Finset.sum_ite_eq']
+      · rw [hab]; simp
       · simp only [hab, ↓reduceIte, neg_zero]
         exact Finset.sum_eq_zero fun j _ ↦ by
           have hne : ¬ (j = b' ∧ j = a) := fun ⟨h1, h2⟩ ↦ hab (h1.symm.trans h2)
@@ -607,7 +567,7 @@ theorem eq_sum_rankOneForm_of_diagonal {n : ℕ} (c : Module.Basis (Fin n) ℂ E
     · simp only [hp, hq, ↓reduceIte, h11]
       symm; refine Finset.sum_eq_zero fun j _ ↦ ?_
       simp only [map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-      by_cases h1 : a = j <;> by_cases h2 : b' = j <;> simp [h1, h2]
+      split_ifs <;> simp
   ext v
   have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
   rw [hv]
@@ -645,8 +605,8 @@ theorem altWedgeProd_const_sum_rankOneForm {n : ℕ} (c : Module.Basis (Fin n) �
   have hexp := congrArg (fun A : E [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ A (unitaryRealBasis c))
     (altWedgeProd_sum (w := fun (_ : Fin n) j ↦ lam j)
       (η := fun _ j ↦ rankOneForm (c.coord j)))
-  rw [continuousAlternatingMap_sum_apply] at hexp
-  simp_rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at hexp
+  rw [sum_apply] at hexp
+  simp_rw [smul_apply, smul_eq_mul] at hexp
   rw [hexp]
   have hterm (g : Fin n → Fin n) :
       (∏ i : Fin n, lam (g i)) *
@@ -694,8 +654,8 @@ theorem altWedgeProd_diag_wedge_unit_pow {m : ℕ} (c : Module.Basis (Fin (m + 1
     (altWedgeProd_sum (w := fun (i : Fin (m + 1)) (j : Fin (m + 1)) ↦
         if i = Fin.last m then lam j else 1)
       (η := fun _ j ↦ rankOneForm (c.coord j)))
-  rw [continuousAlternatingMap_sum_apply] at hexp
-  simp_rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at hexp
+  rw [sum_apply] at hexp
+  simp_rw [smul_apply, smul_eq_mul] at hexp
   rw [hexp]
   have hterm (g : Fin (m + 1) → Fin (m + 1)) :
       (∏ i : Fin (m + 1), (if i = Fin.last m then lam (g i) else 1)) *

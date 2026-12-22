@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.Complex.HadamardFactorization.WeierstrassFactor
+public import TauCeti.Analysis.Complex.CanonicalProduct.ElementaryFactor
 public import PaperLib.Analysis.SpecialFunctions.MultipleSine.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 
@@ -29,8 +29,6 @@ and Barnes $G$-function.
 
 ## Main declarations
 
-* `Complex.weierstrassFactor_succ`: genus-step recurrence
-  $E_{r+1}(z) = E_r(z) \exp(z^{r+1} / (r + 1))$.
 * `Complex.kurokawaSine`, `Complex.kurokawaCosThree`: Kurokawa's multiple sine function
   $\mathcal{S}_r(z)$ and triple cosine function $\mathcal{C}_3(z)$.
 * `Complex.kurokawaSine_eq_tprod_pred`, `Complex.kurokawaSine_two_eq_tprod`,
@@ -46,6 +44,11 @@ and Barnes $G$-function.
   `Complex.kurokawaSine_two_eq_barnesG_ratio`, `Complex.kurokawaSine_two_neg`,
   `Complex.kurokawaSine_two_one_half`, `Complex.logDeriv_kurokawaSine_three`:
   logarithmic derivatives, Barnes $G$ ratio, reflection symmetry, and half-integer value.
+
+## References
+
+* J. -P. Allouche, *Hölder and Kurokawa meet Borwein--Dykshoorn and Adamchik*, arXiv:2205.09492
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,15 +57,7 @@ open Filter MeasureTheory Set Topology
 
 namespace Complex
 
-/-! ### Weierstrass factor recurrence and definitions -/
-
-/-- Step recurrence for the genus-`r` Weierstrass elementary factor:
-`E_{r + 1}(z) = E_r(z) * exp (z ^ (r + 1) / (r + 1))`. -/
-theorem weierstrassFactor_succ (r : ℕ) (z : ℂ) :
-    weierstrassFactor (r + 1) z =
-      weierstrassFactor r z * Complex.exp (z ^ (r + 1) / ((r : ℂ) + 1)) := by
-  rw [weierstrassFactor_eq_mul_exp_sum, weierstrassFactor_eq_mul_exp_sum,
-    Finset.sum_range_succ, Complex.exp_add, mul_assoc]
+/-! ### Definitions -/
 
 /-- Kurokawa's multiple sine function $\mathcal{S}_r(z)$ for order $r \ge 1$ (totalized to $0$
 at $r = 0$): $\mathcal{S}_1(z) = 2\sin(\pi z)$, and for $r \ge 2$,
@@ -219,7 +214,7 @@ private lemma sineTwoFactor_eq_weierstrass (n : ℕ) (z : ℂ) :
       (1 - w) * Complex.exp w * ((1 + w)⁻¹ * Complex.exp w) := by
     rw [div_eq_mul_inv, show 2 * w = w + w by ring, Complex.exp_add]
     ring
-  rw [← hfac, mul_pow, ← Complex.exp_nat_mul]
+  rw [← hfac, mul_pow, ← exp_natCast_mul]
   congr 2
   have hn : (n : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
   dsimp [w]
@@ -263,7 +258,7 @@ private lemma sineThreeFactor_eq_weierstrass (n : ℕ) (z : ℂ) :
         = (Complex.exp (w + w ^ 2 / 2 + w ^ 3 / 3) *
             Complex.exp (-w + w ^ 2 / 2 - w ^ 3 / 3)) * ((1 - w) * (1 + w)) := by ring
       _ = Complex.exp (w ^ 2) * (1 - w ^ 2) := by rw [he]; ring
-  rw [hprod, mul_pow, ← Complex.exp_nat_mul]
+  rw [hprod, mul_pow, ← exp_natCast_mul]
   have hw2 : w ^ 2 = z ^ 2 / ((n : ℂ) + 1) ^ 2 := div_pow z ((n : ℂ) + 1) 2
   have hexp_eq : (((n + 1) ^ 2 : ℕ) : ℂ) * w ^ 2 = z ^ 2 := by
     rw [hw2]
@@ -391,7 +386,7 @@ private lemma kurokawaTerm_locally_summable {r : ℕ} (hr : 2 ≤ r) :
     have hterm_eq : kurokawaTerm r n z = Complex.exp H := by
       rw [kurokawaTerm, hneg_div, ← exp_weierstrassLogRem hw_half,
         ← exp_weierstrassLogRem hneg_half, exp_zpow_of_neg_one_pow, ← Complex.exp_add,
-        ← Complex.exp_nat_mul]
+        ← exp_natCast_mul]
     have hH_norm : ‖H‖ ≤ 4 * R ^ (r + 1) / ((n : ℝ) + 1) ^ 2 := by
       have hsign_norm : ‖(((-1 : ℤ) ^ (r - 1) : ℤ) : ℂ)‖ = 1 := by
         rcases neg_one_pow_eq_or ℤ (r - 1) with hs | hs <;> rw [hs] <;> simp
@@ -658,7 +653,7 @@ private lemma cpow_quarter_pow_four (w : ℂ) (m : ℕ) (hm : 1 ≤ m) :
       exact div_ne_zero (pow_ne_zero 2 hm_ne) (by norm_num)
     have hm2 : m ^ 2 ≠ 0 := pow_ne_zero 2 (by omega)
     rw [Complex.zero_cpow hq, zero_pow (by decide), zero_pow hm2]
-  · rw [Complex.cpow_def_of_ne_zero hw, ← Complex.exp_nat_mul]
+  · rw [Complex.cpow_def_of_ne_zero hw, ← exp_natCast_mul]
     have hmul : ((4 : ℕ) : ℂ) * (Complex.log w * (((m : ℂ) ^ 2) / 4)) =
         Complex.log w * ((m ^ 2 : ℕ) : ℂ) := by
       push_cast
@@ -696,7 +691,7 @@ theorem kurokawaSine_three_two_mul (z : ℂ) :
     have h1 : (2 * z) ^ 2 = ((4 : ℕ) : ℂ) * z ^ 2 := by push_cast; ring
     have h2 : (((2 * m : ℕ) : ℂ) + 1) = ((2 * m + 1 : ℕ) : ℂ) := by push_cast; rfl
     have h3 : (2 * (m : ℂ) + 1) = ((2 * m + 1 : ℕ) : ℂ) := by push_cast; rfl
-    rw [mul_pow (Complex.exp (z ^ 2)) _ 4, ← Complex.exp_nat_mul, h1, h2, h3,
+    rw [mul_pow (Complex.exp (z ^ 2)) _ 4, ← exp_natCast_mul, h1, h2, h3,
       cpow_quarter_pow_four _ (2 * m + 1) (by omega)]
     simp only [Nat.cast_ofNat]
   have hF_odd : (fun m : ℕ ↦ F (2 * m + 1)) = fun m : ℕ ↦ (sineThreeFactor m z) ^ 4 := by
@@ -712,7 +707,7 @@ theorem kurokawaSine_three_two_mul (z : ℂ) :
       field_simp [hm]
       ring
     have h3 : ((2 * m + 1) + 1) ^ 2 = ((m + 1) ^ 2) * 4 := by ring
-    rw [mul_pow (Complex.exp (z ^ 2)) _ 4, ← Complex.exp_nat_mul, h1, h2, h3, pow_mul]
+    rw [mul_pow (Complex.exp (z ^ 2)) _ 4, ← exp_natCast_mul, h1, h2, h3, pow_mul]
   have hm_cos : Multipliable (fun m : ℕ ↦ cosThreeFactor m z) :=
     multipliable_kurokawaCosThree z
   have hm_sin : Multipliable (fun m : ℕ ↦ sineThreeFactor m z) :=
@@ -733,7 +728,7 @@ theorem kurokawaSine_three_two_mul (z : ℂ) :
     (Complex.exp (z ^ 2 / 2) * ∏' n : ℕ, sineThreeFactor n z) ^ 4 *
       (∏' n : ℕ, cosThreeFactor n z) ^ 4
   rw [hsplit, hF_even, hF_odd, hm_cos.tprod_pow 4, hm_sin.tprod_pow 4,
-    mul_pow (Complex.exp (z ^ 2 / 2)) _ 4, ← Complex.exp_nat_mul]
+    mul_pow (Complex.exp (z ^ 2 / 2)) _ 4, ← exp_natCast_mul]
   have hexp_pref : Complex.exp ((2 * z) ^ 2 / 2) = Complex.exp (((4 : ℕ) : ℂ) * (z ^ 2 / 2)) := by
     congr 1
     push_cast

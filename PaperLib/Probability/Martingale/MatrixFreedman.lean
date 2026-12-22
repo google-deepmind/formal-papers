@@ -57,6 +57,11 @@ inequalities under standard Lean axioms via regular conditional probability kern
 * `MeasureTheory.exists_nontrivial_matrix_freedman`,
   `MeasureTheory.exists_nontrivial_vector_freedman`,
   `MeasureTheory.not_matrix_freedman_without_zero_mean`.
+
+## References
+
+* Qihao Zhou, Shanshui Niu, *Accelerating Finite-Sum Bilevel Optimization with Fully First-Order
+  Oracles*, arXiv:2610.24538 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

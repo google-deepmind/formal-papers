@@ -1,17 +1,20 @@
 module
 
+public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
 public import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
 # Hyperbolic Cotangent, Exponential Chord Symbol, and Analytic Pole Obstruction
 
-This module develops the real and complex hyperbolic cotangent functions `Real.coth` and
-`Complex.coth`, the everywhere-positive exponential chord (Duhamel) symbol
-`Real.expChordTwo u = (1 - exp (-2 u)) / u`, and the regularized hyperbolic symbol
+This module develops calculus and asymptotic properties of Mathlib's real and complex hyperbolic
+cotangent functions `Real.coth` and `Complex.coth`, the everywhere-positive exponential chord
+(Duhamel) symbol `Real.expChordTwo u = (1 - exp (-2 u)) / u`, and the regularized hyperbolic symbol
 `Real.mulCoth u = u * coth u` together with its complex meromorphic extension `Complex.mulCoth`.
 Building on `TauCeti`'s hyperbolic tangent calculus, exponential divided-difference theory, and
 `oneSubExpNegDivSelf` power series, it proves regularity, algebraic coupling identities, sharp
@@ -20,14 +23,11 @@ power-series obstruction on both complex disks and real intervals.
 
 ## Main declarations
 
-* `Real.coth`, `Real.coth_def`, `Real.coth_zero`, `Real.coth_neg`, `Real.coth_eq_inv_tanh`,
-  `Real.one_lt_coth_of_pos`, `Real.coth_lt_neg_one_of_neg`, `Real.coth_sq_sub_one`,
-  `Real.continuousAt_coth`, `Real.hasDerivAt_coth`, `Real.deriv_coth`,
-  `Real.tendsto_coth_atTop`, `Real.tendsto_coth_atBot`: real hyperbolic cotangent, range bounds,
-  calculus away from zero, and limits at $\pm\infty$.
-* `Complex.coth`, `Complex.coth_def`, `Complex.coth_zero`, `Complex.coth_neg`,
-  `Complex.coth_ofReal`, `Complex.continuousAt_coth`, `Complex.hasDerivAt_coth`: complex
-  hyperbolic cotangent and real-axis compatibility.
+* `Real.coth_sq_sub_one`, `Real.continuousAt_coth`, `Real.hasDerivAt_coth`, `Real.deriv_coth`,
+  `Real.tendsto_coth_atTop`, `Real.tendsto_coth_atBot`: Pythagorean identity, calculus away from
+  zero, and limits at $\pm\infty$ for Mathlib's `Real.coth`.
+* `Complex.continuousAt_coth`, `Complex.hasDerivAt_coth`: continuity and complex derivative of
+  Mathlib's `Complex.coth`.
 * `Real.expChordTwo`, `Real.expChordTwo_def`, `Real.expChordTwo_zero`,
   `Real.expChordTwo_of_ne_zero`, `Real.mul_expChordTwo`, `Real.expChordTwo_pos`,
   `Real.expChordTwo_ne_zero`, `Real.contDiff_expChordTwo`, `Real.continuous_expChordTwo`,
@@ -63,59 +63,16 @@ open scoped ContDiff Nat NNReal Topology
 
 namespace Real
 
-/-- The real hyperbolic cotangent $\coth x = \cosh x / \sinh x$, taking the totalized value `0`
-at `x = 0`. -/
-noncomputable def coth (x : ℝ) : ℝ :=
-  cosh x / sinh x
-
-/-- Definitional unfolding of `Real.coth`. -/
-theorem coth_def (x : ℝ) : coth x = cosh x / sinh x :=
-  rfl
-
-/-- At the origin, the totalized real hyperbolic cotangent equals `0`. -/
-@[simp, grind =]
-theorem coth_zero : coth 0 = 0 := by
-  simp [coth_def]
-
-/-- Odd parity of `Real.coth`. -/
-@[simp, grind =]
-theorem coth_neg (x : ℝ) : coth (-x) = -coth x := by
-  rw [coth_def, coth_def, cosh_neg, sinh_neg, div_neg]
-
-/-- `Real.coth` is the pointwise reciprocal of `Real.tanh` on all of `ℝ` (including `0`, where
-both sides vanish). -/
-theorem coth_eq_inv_tanh (x : ℝ) : coth x = (tanh x)⁻¹ := by
-  rw [coth_def, tanh_eq_sinh_div_cosh, inv_div]
-
-/-- For positive `x`, `1 < Real.coth x`. -/
-theorem one_lt_coth_of_pos {x : ℝ} (hx : 0 < x) : 1 < coth x := by
-  rw [coth_def, one_lt_div (sinh_pos_iff.mpr hx)]
-  linarith [cosh_sub_sinh x, exp_pos (-x)]
-
-/-- For negative `x`, `Real.coth x < -1`. -/
-theorem coth_lt_neg_one_of_neg {x : ℝ} (hx : x < 0) : coth x < -1 := by
-  have h := one_lt_coth_of_pos (neg_pos.mpr hx)
-  rw [coth_neg] at h
-  linarith
-
-/-- For positive `x`, `0 < Real.coth x`. -/
-theorem coth_pos_of_pos {x : ℝ} (hx : 0 < x) : 0 < coth x :=
-  lt_trans zero_lt_one (one_lt_coth_of_pos hx)
-
-/-- For negative `x`, `Real.coth x < 0`. -/
-theorem coth_neg_of_neg {x : ℝ} (hx : x < 0) : coth x < 0 :=
-  lt_trans (coth_lt_neg_one_of_neg hx) (by norm_num)
-
 /-- Pythagorean identity `coth x ^ 2 - 1 = 1 / sinh x ^ 2` for `x ≠ 0`. -/
 theorem coth_sq_sub_one {x : ℝ} (hx : x ≠ 0) : coth x ^ 2 - 1 = 1 / sinh x ^ 2 := by
   have hsh : sinh x ≠ 0 := sinh_ne_zero.mpr hx
-  rw [coth_def]
+  rw [coth_eq_cosh_div_sinh]
   field_simp [hsh]
   linarith [cosh_sq_sub_sinh_sq x]
 
 /-- `Real.coth` is continuous at every nonzero real number. -/
 theorem continuousAt_coth {x : ℝ} (hx : x ≠ 0) : ContinuousAt coth x := by
-  rw [show coth = fun t ↦ cosh t / sinh t from funext coth_def]
+  rw [show coth = fun t ↦ cosh t / sinh t from funext coth_eq_cosh_div_sinh]
   exact continuous_cosh.continuousAt.div continuous_sinh.continuousAt (sinh_ne_zero.mpr hx)
 
 /-- Derivative of `Real.coth` away from `0`: `HasDerivAt coth (-1 / sinh x ^ 2) x`. -/
@@ -123,7 +80,7 @@ theorem hasDerivAt_coth {x : ℝ} (hx : x ≠ 0) : HasDerivAt coth (-1 / sinh x 
   have hsh : sinh x ≠ 0 := sinh_ne_zero.mpr hx
   have h : HasDerivAt (fun t ↦ cosh t / sinh t) _ x :=
     (hasDerivAt_cosh x).div (hasDerivAt_sinh x) hsh
-  rw [← funext coth_def] at h
+  rw [← funext coth_eq_cosh_div_sinh] at h
   convert h using 1
   have hpyth := cosh_sq_sub_sinh_sq x
   field_simp [hsh]
@@ -149,40 +106,16 @@ end Real
 
 namespace Complex
 
-/-- The complex hyperbolic cotangent $\coth z = \cosh z / \sinh z$, taking the totalized value `0`
-at points where `sinh z = 0`. -/
-noncomputable def coth (z : ℂ) : ℂ :=
-  cosh z / sinh z
-
-/-- Definitional unfolding of `Complex.coth`. -/
-theorem coth_def (z : ℂ) : coth z = cosh z / sinh z :=
-  rfl
-
-/-- At the origin, the totalized complex hyperbolic cotangent equals `0`. -/
-@[simp, grind =]
-theorem coth_zero : coth 0 = 0 := by
-  simp [coth_def]
-
-/-- Odd parity of `Complex.coth`. -/
-@[simp, grind =]
-theorem coth_neg (z : ℂ) : coth (-z) = -coth z := by
-  rw [coth_def, coth_def, cosh_neg, sinh_neg, div_neg]
-
-/-- Compatibility of `Complex.coth` and `Real.coth` along the real axis. -/
-@[simp, grind =]
-theorem coth_ofReal (x : ℝ) : coth (x : ℂ) = (Real.coth x : ℂ) := by
-  rw [coth_def, Real.coth_def, ofReal_div, ofReal_cosh, ofReal_sinh]
-
 /-- `Complex.coth` is continuous at every point where `sinh z ≠ 0`. -/
 theorem continuousAt_coth {z : ℂ} (hz : sinh z ≠ 0) : ContinuousAt coth z := by
-  rw [show coth = fun w ↦ cosh w / sinh w from funext coth_def]
+  rw [show coth = fun w ↦ cosh w / sinh w from funext coth_eq_cosh_div_sinh]
   exact continuous_cosh.continuousAt.div continuous_sinh.continuousAt hz
 
 /-- Complex derivative of `Complex.coth` at every point where `sinh z ≠ 0`. -/
 theorem hasDerivAt_coth {z : ℂ} (hz : sinh z ≠ 0) : HasDerivAt coth (-1 / sinh z ^ 2) z := by
   have h : HasDerivAt (fun w ↦ cosh w / sinh w) _ z :=
     (hasDerivAt_cosh z).div (hasDerivAt_sinh z) hz
-  rw [← funext coth_def] at h
+  rw [← funext coth_eq_cosh_div_sinh] at h
   convert h using 1
   have hpyth := cosh_sq_sub_sinh_sq z
   field_simp [hz]
@@ -337,10 +270,10 @@ private lemma sinh_lt_mul_cosh {u : ℝ} (hu : 0 < u) : sinh u < u * cosh u := b
 theorem one_lt_mulCoth_of_ne_zero {u : ℝ} (hu : u ≠ 0) : 1 < mulCoth u := by
   rcases lt_or_gt_of_ne hu with hlt | hgt
   · have hpos : 0 < -u := neg_pos.mpr hlt
-    rw [← mulCoth_neg, mulCoth_of_ne_zero hpos.ne', coth_def, mul_div_assoc',
+    rw [← mulCoth_neg, mulCoth_of_ne_zero hpos.ne', coth_eq_cosh_div_sinh, mul_div_assoc',
       one_lt_div (sinh_pos_iff.mpr hpos)]
     exact sinh_lt_mul_cosh hpos
-  · rw [mulCoth_of_ne_zero hgt.ne', coth_def, mul_div_assoc',
+  · rw [mulCoth_of_ne_zero hgt.ne', coth_eq_cosh_div_sinh, mul_div_assoc',
       one_lt_div (sinh_pos_iff.mpr hgt)]
     exact sinh_lt_mul_cosh hgt
 
@@ -360,7 +293,7 @@ theorem mulCoth_eq_one_add_exp_neg_two_mul_div_expChordTwo (u : ℝ) :
     mulCoth u = (1 + exp (-2 * u)) / expChordTwo u := by
   by_cases hu : u = 0
   · subst hu; norm_num
-  · rw [mulCoth_of_ne_zero hu, coth_def, expChordTwo_of_ne_zero hu]
+  · rw [mulCoth_of_ne_zero hu, coth_eq_cosh_div_sinh, expChordTwo_of_ne_zero hu]
     have hsh : sinh u ≠ 0 := sinh_ne_zero.mpr hu
     have hexp_ne : exp (-u) ≠ 0 := exp_ne_zero (-u)
     have hexp1 : exp (-u) * exp u = 1 := by
@@ -485,7 +418,7 @@ theorem mulCoth_ofReal (u : ℝ) : mulCoth (u : ℂ) = (Real.mulCoth u : ℂ) :=
   by_cases hu : u = 0
   · subst hu; simp
   · have huC : (u : ℂ) ≠ 0 := ofReal_ne_zero.mpr hu
-    rw [mulCoth_of_ne_zero huC, Real.mulCoth_of_ne_zero hu, coth_ofReal, ofReal_mul]
+    rw [mulCoth_of_ne_zero huC, Real.mulCoth_of_ne_zero hu, ← ofReal_coth, ofReal_mul]
 
 /-- Continuity of `Complex.mulCoth` at its removable singularity `0`. -/
 theorem continuousAt_mulCoth_zero : ContinuousAt mulCoth 0 := by
@@ -506,7 +439,7 @@ theorem continuousAt_mulCoth_zero : ContinuousAt mulCoth 0 := by
   refine hprod.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with z hz
   rw [Set.mem_compl_singleton_iff] at hz
-  rw [mulCoth_of_ne_zero hz, coth_def, mul_inv_rev, inv_inv]
+  rw [mulCoth_of_ne_zero hz, coth_eq_cosh_div_sinh, mul_inv_rev, inv_inv]
   ring
 
 private lemma sinh_pi_mul_I : sinh (Real.pi * I) = 0 := by
@@ -538,7 +471,7 @@ private lemma tendsto_norm_mulCoth_atTop_of_pole {z₀ : ℂ}
     (continuousAt_id.mul continuous_cosh.continuousAt).norm.tendsto.mono_left nhdsWithin_le_nhds
   refine (Tendsto.pos_mul_atTop hnum_pos hnum_lim hinv_top).congr' ?_
   filter_upwards [nhdsWithin_le_nhds (isOpen_ne.mem_nhds hz₀)] with z hz
-  rw [mulCoth_of_ne_zero hz, coth_def, mul_div_assoc', norm_div, div_eq_mul_inv]
+  rw [mulCoth_of_ne_zero hz, coth_eq_cosh_div_sinh, mul_div_assoc', norm_div, div_eq_mul_inv]
 
 /-- Norm blow-up `‖Complex.mulCoth z‖ → +∞` as `z → i π` through `ℂ \ {i π}`. -/
 theorem tendsto_norm_mulCoth_pi_mul_I :
@@ -617,7 +550,7 @@ theorem not_hasSum_mulCoth_on_Ioo_of_pi_lt {c : ℕ → ℝ} {R : ℝ} (hR : Rea
         rw [hr_val]
         exact ⟨by linarith [Real.pi_pos], by linarith⟩
       have hs := (h (r : ℝ) hr_mem).summable.abs
-      simpa [abs_mul, abs_pow, abs_of_nonneg r.2] using hs
+      simpa [abs_mul, abs_pow, abs_of_nonneg r.val_nonneg] using hs
     simpa [p, FormalMultilinearSeries.ofScalars_norm] using hsum.tendsto_atTop_zero
   have hrad_pos : 0 < p.radius := lt_of_lt_of_le (by exact_mod_cast hr_pos) hr_le
   let U : Set ℂ := Metric.ball (0 : ℂ) (r : ℝ)
@@ -666,7 +599,7 @@ theorem not_hasSum_mulCoth_on_Ioo_of_pi_lt {c : ℕ → ℝ} {R : ℝ} (hR : Rea
         simp
       exact hp_sum.unique hc_sum
     dsimp only [g]
-    rw [hpsum, mulCoth_of_ne_zero hu_pos.ne', coth_def]
+    rw [hpsum, mulCoth_of_ne_zero hu_pos.ne', coth_eq_cosh_div_sinh]
     push_cast
     rw [← Complex.ofReal_sinh, ← Complex.ofReal_cosh]
     have hsh_ne : (Real.sinh u : ℂ) ≠ 0 :=

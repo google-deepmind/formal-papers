@@ -75,6 +75,11 @@ isometries, isometries, and unilateral shifts on a Hilbert space `H` over `RCLik
   `ContinuousLinearMap.isWoldShift_iff_isometry_and_tendsto_adjoint_pow`,
   `ContinuousLinearMap.isWoldShift_iff_exists_unitary_lpRightShift`,
   `ContinuousLinearMap.isWoldShift_lpRightShift`.
+
+## References
+
+* Satyabrata Majee, Amit Maji, *Wold-type decomposition for Un-twisted contractions*,
+  arXiv:2207.02115 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -499,7 +504,7 @@ theorem map_canonicalUnitarySubspace_restrict {T : H →L[𝕜] H} {M : Submodul
   ext y
   simp only [Submodule.mem_map, Submodule.coe_subtype, canonicalUnitarySubspace_def,
     Submodule.mem_iInf, Submodule.mem_inf, LinearMap.mem_ker, coe_coe]
-  exact ⟨by rintro ⟨x, hx, rfl⟩; exact ⟨x.2, fun m ↦ ⟨(hker1 m x).mp (hx m).1,
+  exact ⟨by rintro ⟨x, hx, rfl⟩; exact ⟨x.property, fun m ↦ ⟨(hker1 m x).mp (hx m).1,
       (hker2 m x).mp (hx m).2⟩⟩,
     by rintro ⟨hyM, hy⟩; exact ⟨⟨y, hyM⟩, fun m ↦ ⟨(hker1 m ⟨y, hyM⟩).mpr (hy m).1,
       (hker2 m ⟨y, hyM⟩).mpr (hy m).2⟩, rfl⟩⟩
@@ -514,7 +519,7 @@ theorem map_canonicalUnitarySubspace_restrict_eq_iInf {T : H →L[𝕜] H} {M : 
   simp only [Submodule.mem_inf, Submodule.mem_iInf, LinearMap.mem_ker, coe_coe,
     Submodule.mem_map, Submodule.coe_subtype, comp_apply, Submodule.subtypeL_apply]
   refine ⟨fun ⟨hyM, hy⟩ m ↦ ⟨⟨⟨y, hyM⟩, (hy m).1, rfl⟩, ⟨⟨y, hyM⟩, (hy m).2, rfl⟩⟩, fun hy ↦ ?_⟩
-  obtain ⟨⟨x₀, _, rfl⟩, _⟩ := hy 0; refine ⟨x₀.2, fun m ↦ ?_⟩
+  obtain ⟨⟨x₀, _, rfl⟩, _⟩ := hy 0; refine ⟨x₀.property, fun m ↦ ?_⟩
   rcases hy m with ⟨⟨_, hx₁, h₁⟩, ⟨_, hx₂, h₂⟩⟩; rw [h₁] at hx₁; rw [h₂] at hx₂; exact ⟨hx₁, hx₂⟩
 
 /-- **Reducing-restriction formula for `canonicalCnuSubspace` (intersection form).** -/
@@ -548,12 +553,12 @@ theorem map_canonicalCnuSubspace_restrict {T : H →L[𝕜] H} {M : Submodule �
   refine ⟨?_, fun ⟨hyM, hy⟩ ↦ ⟨⟨y, hyM⟩, fun w hw ↦ hy w (by
     have h : (w : H) ∈ M ⊓ canonicalUnitarySubspace T := by rw [← hu_map]; exact ⟨w, hw, rfl⟩
     exact (Submodule.mem_inf.mp h).2), rfl⟩⟩
-  rintro ⟨z, hz, rfl⟩; refine ⟨z.2, fun u hu ↦ ?_⟩
+  rintro ⟨z, hz, rfl⟩; refine ⟨z.property, fun u hu ↦ ?_⟩
   have hpu : M.starProjection u ∈ (canonicalUnitarySubspace (T.restrict hM_inv)).map M.subtype := by
     rw [hu_map]; exact hproj_mem u hu
   rcases hpu with ⟨w, hw, hw_eq⟩
   calc ⟪u, (z : H)⟫_𝕜 = ⟪u, M.starProjection (z : H)⟫_𝕜 := by
-        rw [M.starProjection_eq_self_iff.mpr z.2]
+        rw [M.starProjection_eq_self_iff.mpr z.property]
     _ = ⟪M.starProjection u, (z : H)⟫_𝕜 := (M.inner_starProjection_left_eq_right u z).symm
     _ = ⟪(w : H), (z : H)⟫_𝕜 := by rw [← hw_eq]; rfl
     _ = 0 := hz w hw
@@ -572,7 +577,7 @@ theorem map_canonicalCnuSubspace_restrict_eq_topologicalClosure {T : H →L[𝕜
         M.subtype = M.map (1 - ((S†) ^ m) ∘L (S ^ m)).toLinearMap := fun {S} hS hSa m ↦ by
     ext y; simp only [Submodule.mem_map, LinearMap.mem_range, coe_coe, Submodule.coe_subtype]
     exact ⟨by rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-              exact ⟨x, x.2, (coe_one_sub_adjoint_pow_comp_pow_restrict hS hSa m x).symm⟩,
+              exact ⟨x, x.property, (coe_one_sub_adjoint_pow_comp_pow_restrict hS hSa m x).symm⟩,
            by rintro ⟨u, hu, rfl⟩
               exact ⟨_, ⟨⟨u, hu⟩, rfl⟩, coe_one_sub_adjoint_pow_comp_pow_restrict hS hSa m ⟨u, hu⟩⟩⟩
   have hmap2 : ∀ m : ℕ,
@@ -602,7 +607,7 @@ private lemma mem_unitary_restrict_of_le_canonicalUnitarySubspace {T : H →L[�
   have hmap := map_canonicalUnitarySubspace_restrict hred hL
   rw [inf_eq_left.mpr hle] at hmap; intro x _
   have hx : (x : H) ∈ (canonicalUnitarySubspace (T.restrict hL)).map L.subtype := by
-    rw [hmap]; exact x.2
+    rw [hmap]; exact x.property
   rcases hx with ⟨z, hz, hzx⟩; rwa [← Subtype.ext hzx]
 
 /-- Conjugation by a linear isometric equivalence preserves `IsCompletelyNonUnitary`. -/
@@ -1071,7 +1076,7 @@ theorem orthogonalFamily_map_pow_ker_adjoint {V : H →L[𝕜] H} (hV : Isometry
       ∀ (x : ↥((LinearMap.ker (V†).toLinearMap).map (V ^ m).toLinearMap))
         (y : ↥((LinearMap.ker (V†).toLinearMap).map (V ^ n).toLinearMap)),
         ⟪(x : H), (y : H)⟫_𝕜 = 0 := by
-    intro m n hlt x y; rcases x.2 with ⟨u, hu, hux⟩; rcases y.2 with ⟨v, _, hvy⟩
+    intro m n hlt x y; rcases x.property with ⟨u, hu, hux⟩; rcases y.property with ⟨v, _, hvy⟩
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hlt; rw [← hux, ← hvy]
     change ⟪(V ^ m) u, (V ^ (m + k + 1)) v⟫_𝕜 = 0
     have hpow : (V ^ (m + k + 1)) v = (V ^ m) (V ((V ^ k) v)) := by
@@ -1260,7 +1265,7 @@ theorem isWoldShift_iff_exists_unitary_lpRightShift {V : H →L[𝕜] H} :
           rw [(isometry_pow hV n).norm_map_of_map_zero (map_zero _), Submodule.norm_coe] }
     have hΦ_ortho : OrthogonalFamily 𝕜 (fun _ : ℕ ↦ W) Φ := fun m n hne u v ↦
       orthogonalFamily_map_pow_ker_adjoint hV hne
-        ⟨(V ^ m) u, ⟨u, u.2, rfl⟩⟩ ⟨(V ^ n) v, ⟨v, v.2, rfl⟩⟩
+        ⟨(V ^ m) u, ⟨u, u.property, rfl⟩⟩ ⟨(V ^ n) v, ⟨v, v.property, rfl⟩⟩
     have hcnu := (isWoldShift_iff_isometry_and_isCompletelyNonUnitary.mp hshift).2
     have hspan : (⨆ n : ℕ, LinearMap.range (Φ n).toLinearMap).topologicalClosure = ⊤ := by
       have hran : ∀ n : ℕ, LinearMap.range (Φ n).toLinearMap = W.map (V ^ n).toLinearMap :=

@@ -39,6 +39,11 @@ character sums, and weakly regular dual closure for $p$-ary bent functions over 
   `BooleanFunction.isWeaklyRegularBent_iff_exists_unit_const`,
   `BooleanFunction.isNonWeaklyRegularBent_dual_iff`: Özbudak–Pelen $S_0/S_1$ evaluations and
   weakly regular / non-weakly regular duality.
+
+## References
+
+* Rumi Melih Pelen, *Three Weight Ternary Linear Codes from Non-Weakly Regular Bent Functions*,
+  arXiv:2201.07113 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,7 +158,7 @@ private lemma not_two_dvd_zeta_pow_add_or_sub_one {p : ℕ} [Fact p.Prime] (hp2 
     let idx0 : Fin pb.dim := ⟨0, by omega⟩
     have hidx_ne : idx ≠ idx0 := by
       intro h
-      have hv : idx.1 = idx0.1 := congrArg Fin.val h
+      have hv : idx.val = idx0.val := congrArg Fin.val h
       change d.val = 0 at hv
       omega
     have hbasis_d : ζ₀ ^ d.val = pb.basis idx := by
@@ -165,12 +170,12 @@ private lemma not_two_dvd_zeta_pow_add_or_sub_one {p : ℕ} [Fact p.Prime] (hp2 
       rw [hbasis_d, hbasis_0]
       cases s
       · simp only [Bool.false_eq_true, ↓reduceIte, ← sub_eq_add_neg, map_sub,
-          pb.basis.repr_self, Finsupp.sub_apply, Finsupp.single_apply,
-          ite_eq_right_iff.mpr (fun h ↦ absurd h hidx_ne.symm), sub_zero]
-      · simp only [↓reduceIte, map_add, pb.basis.repr_self, Finsupp.add_apply,
-          Finsupp.single_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h hidx_ne.symm), add_zero]
+          pb.basis.repr_self, sub_apply, Finsupp.single_apply,
+          ite_eq_right_iff.mpr (fun h ↦ absurd h hidx_ne), sub_zero]
+      · simp only [↓reduceIte, map_add, pb.basis.repr_self, add_apply,
+          Finsupp.single_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h hidx_ne), add_zero]
     have hrhs : pb.basis.repr (2 * q) idx = 2 * pb.basis.repr q idx := by
-      rw [show (2 : 𝓞 K) * q = (2 : ℤ) • q by norm_num, map_zsmul, Finsupp.smul_apply, smul_eq_mul]
+      rw [show (2 : 𝓞 K) * q = (2 : ℤ) • q by norm_num, map_zsmul, smul_apply, smul_eq_mul]
     rw [hlhs, hrhs] at hrepr
     omega
   · have hd_eq : d.val = p - 1 := by omega
@@ -208,7 +213,7 @@ private lemma not_two_dvd_zeta_pow_add_or_sub_one {p : ℕ} [Fact p.Prime] (hp2 
     let idx0 : Fin pb.dim := ⟨0, by omega⟩
     have hidx_ne : idx1 ≠ idx0 := by
       intro h
-      have hv : idx1.1 = idx0.1 := congrArg Fin.val h
+      have hv : idx1.val = idx0.val := congrArg Fin.val h
       change 1 = 0 at hv
       omega
     have hbasis_0 : (1 : 𝓞 K) = pb.basis idx0 := by
@@ -219,16 +224,16 @@ private lemma not_two_dvd_zeta_pow_add_or_sub_one {p : ℕ} [Fact p.Prime] (hp2 
       have hsum_repr : pb.basis.repr (∑ i : Fin pb.dim, pb.basis i) idx1 = 1 := by
         rw [← pb.basis.coord_apply, map_sum]
         simp only [pb.basis.coord_apply, pb.basis.repr_self, Finsupp.single_apply,
-          Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+          Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
       cases s
       · simp only [Bool.false_eq_true, ↓reduceIte, ← sub_eq_add_neg, hbasis_0, map_sub, map_neg,
-          Finsupp.sub_apply, Finsupp.neg_apply, hsum_repr, pb.basis.repr_self,
-          Finsupp.single_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h hidx_ne.symm), sub_zero]
-      · simp only [↓reduceIte, hbasis_0, map_add, map_neg, Finsupp.add_apply, Finsupp.neg_apply,
+          sub_apply, neg_apply, hsum_repr, pb.basis.repr_self,
+          Finsupp.single_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h hidx_ne), sub_zero]
+      · simp only [↓reduceIte, hbasis_0, map_add, map_neg, add_apply, neg_apply,
           hsum_repr, pb.basis.repr_self, Finsupp.single_apply,
-          ite_eq_right_iff.mpr (fun h ↦ absurd h hidx_ne.symm), add_zero]
+          ite_eq_right_iff.mpr (fun h ↦ absurd h hidx_ne), add_zero]
     have hrhs : pb.basis.repr (2 * q) idx1 = 2 * pb.basis.repr q idx1 := by
-      rw [show (2 : 𝓞 K) * q = (2 : ℤ) • q by norm_num, map_zsmul, Finsupp.smul_apply, smul_eq_mul]
+      rw [show (2 : 𝓞 K) * q = (2 : ℤ) • q by norm_num, map_zsmul, smul_apply, smul_eq_mul]
     rw [hlhs, hrhs] at hrepr
     omega
 
@@ -466,16 +471,14 @@ private lemma fiber_card_parity_aux {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) {V 
         pb.basis.repr (∑ j : Fin pb.dim, ((M (j : ℕ) : ℤ) - (M (p - 1) : ℤ)) • pb.basis j) i =
           (M (i : ℕ) : ℤ) - (M (p - 1) : ℤ) := by
       rw [← pb.basis.coord_apply, map_sum]
-      simp only [map_zsmul, pb.basis.coord_apply, pb.basis.repr_self, Finsupp.smul_apply,
-        smul_eq_mul, Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+      simp only [map_zsmul, pb.basis.coord_apply, pb.basis.repr_self, smul_apply,
+        smul_eq_mul, Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
         Finset.mem_univ, ↓reduceIte]
     have hrhs : pb.basis.repr (1 + 2 * Y') i =
         (if i = idx0 then 1 else 0) + 2 * pb.basis.repr Y' i := by
       rw [hbasis_0, show (2 : 𝓞 K) * Y' = (2 : ℤ) • Y' by norm_num, map_add, map_zsmul,
-        pb.basis.repr_self, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+        pb.basis.repr_self, add_apply, smul_apply, smul_eq_mul,
         Finsupp.single_apply]
-      congr 1
-      by_cases hi0 : i = idx0 <;> simp [hi0, eq_comm]
     linarith
   have htotal : (∑ k ∈ Finset.range p, M k) = p ^ n := by
     have hbij : (∑ k ∈ Finset.range p, M k) = ∑ a : ZMod p, #{x : V | f x - c₀ = a} := by
@@ -548,7 +551,7 @@ private lemma fiber_card_parity_aux {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) {V 
     · let idx : Fin pb.dim := ⟨d.val, by omega⟩
       have hidx_ne : idx ≠ idx0 := by
         intro h
-        have hv : idx.1 = idx0.1 := congrArg Fin.val h
+        have hv : idx.val = idx0.val := congrArg Fin.val h
         change d.val = 0 at hv
         omega
       have hcd := hcoord idx
@@ -763,7 +766,7 @@ theorem paryBentDual_involutive {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) {V : Ty
     rw [Equiv.apply_symm_apply] at h1
     exact h1.symm
   let τ₀ : 𝓞 K →+* 𝓞 K :=
-    { toFun := fun x ↦ ⟨τ_alg (x : K), IsIntegral.map τ_alg x.2⟩
+    { toFun := fun x ↦ ⟨τ_alg (x : K), IsIntegral.map τ_alg x.property⟩
       map_one' := Subtype.ext (map_one τ_alg)
       map_mul' := fun x y ↦ Subtype.ext (map_mul τ_alg (x : K) (y : K))
       map_zero' := Subtype.ext (map_zero τ_alg)

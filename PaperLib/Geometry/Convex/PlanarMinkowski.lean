@@ -51,6 +51,8 @@ this module are proved under standard Lean axioms.
 * [R. Schneider, *Convex Bodies: The Brunn–Minkowski Theory*][schneider2014] (2014), 2nd expanded
   ed., Encyclopedia of Mathematics and its Applications 151, Cambridge University Press,
   Sections 1.4, 2.2, and 2.4, ISBN 978-1-107-60101-7, doi:10.1017/CBO9781139003858.
+* Marco de Angelis, *Exact bounds on the amplitude and phase of the interval discrete Fourier
+  transform in polynomial time*, arXiv:2205.13978 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -505,7 +507,7 @@ theorem ncard_extremePoints_add_le
     have hdimPQ : Module.finrank ℝ (vectorSpan ℝ (P + Q)) = 2 := by
       rw [finrank_vectorSpan_of_interior_nonempty hPQint, hdim]
     choose u hu_norm hu_mem using fun F : {F : Set E | _root_.Convex.IsFacet (P + Q) F} ↦
-      (hPQ.existsUnique_unit_normal_of_isFacet hPQint F.2).exists
+      (hPQ.existsUnique_unit_normal_of_isFacet hPQint F.property).exists
     let φ : Set E → E := fun F ↦ if hF : _root_.Convex.IsFacet (P + Q) F then u ⟨F, hF⟩ else 0
     have hmaps : Set.MapsTo φ {F : Set E | _root_.Convex.IsFacet (P + Q) F}
         (unitSupportingDirs P ∪ unitSupportingDirs Q) := by

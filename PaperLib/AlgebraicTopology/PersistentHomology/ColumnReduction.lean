@@ -35,6 +35,12 @@ over a field `K`.
 - `Matrix.columnPivot_columnReduce_mul_upper`, `Matrix.columnPivot_columnReduce_mul_left_upper`:
   invariance of reduced column pivots under right and left invertible upper-triangular basis
   changes.
+
+## References
+
+* Álvaro Torras-Casas, Eduardo Paluzo-Hidalgo, Rocio Gonzalez-Diaz, *Topological Quality of
+  Subsets via Persistence Matching Diagrams*, arXiv:2306.02411 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -200,7 +206,7 @@ theorem isUpperTriangularUnit_inv {V : Matrix (Fin n) (Fin n) K}
     (hV : V.IsUpperTriangularUnit) : V⁻¹.IsUpperTriangularUnit := by
   have hdet : IsUnit V.det := isUnit_det_of_isUpperTriangularUnit hV
   have hmul : V * V⁻¹ = 1 := Matrix.mul_nonsing_inv V hdet
-  have hmain : ∀ d : ℕ, ∀ k : Fin n, n - 1 - k.1 = d →
+  have hmain : ∀ d : ℕ, ∀ k : Fin n, n - 1 - k.val = d →
       (∀ j : Fin n, j < k → V⁻¹ k j = 0) ∧ V⁻¹ k k = 1 := by
     intro d
     induction d using Nat.strong_induction_on with
@@ -209,8 +215,8 @@ theorem isUpperTriangularUnit_inv {V : Matrix (Fin n) (Fin n) K}
       have hbelow : ∀ l : Fin n, k < l →
           (∀ j : Fin n, j < l → V⁻¹ l j = 0) ∧ V⁻¹ l l = 1 := by
         intro l hkl
-        have hdl : n - 1 - l.1 < d := by omega
-        exact ih (n - 1 - l.1) hdl l rfl
+        have hdl : n - 1 - l.val < d := by omega
+        exact ih (n - 1 - l.val) hdl l rfl
       refine ⟨fun j hjk ↦ ?_, ?_⟩
       · have heq : (V * V⁻¹) k j = 0 := by
           rw [hmul, Matrix.one_apply, ite_eq_right (ne_of_gt hjk)]
@@ -230,7 +236,8 @@ theorem isUpperTriangularUnit_inv {V : Matrix (Fin n) (Fin n) K}
           · rw [hV.2 hlt, zero_mul]
           · rw [(hbelow l hgt).1 k hgt, mul_zero]
         · intro hk; exact (hk (Finset.mem_univ k)).elim
-  exact ⟨fun j ↦ (hmain (n - 1 - j.1) j rfl).2, fun k j hjk ↦ (hmain (n - 1 - k.1) k rfl).1 j hjk⟩
+  exact ⟨fun j ↦ (hmain (n - 1 - j.val) j rfl).2, fun k j hjk ↦ (hmain (n - 1 -
+    k.val) k rfl).1 j hjk⟩
 
 private lemma colPivot_sum_eq_max {R : Matrix (Fin m) (Fin n) K} (hR : R.IsColumnReduced)
     (c : Fin n → K) {j : Fin n} (hcj : c j ≠ 0) (hj_ge : ∀ l : Fin n, j < l → c l = 0)
@@ -313,7 +320,7 @@ theorem columnPivot_eq_of_isColumnReductionOf {R₁ R₂ A : Matrix (Fin m) (Fin
   have hW : (V₂⁻¹ * V₁).IsUpperTriangularUnit :=
     isUpperTriangularUnit_mul (isUpperTriangularUnit_inv hV₂) hV₁
   suffices h : ∀ k : ℕ, ∀ (hk : k < n),
-      (A * V₁).columnPivot ⟨k, hk⟩ = (A * V₂).columnPivot ⟨k, hk⟩ from h j.1 j.2
+      (A * V₁).columnPivot ⟨k, hk⟩ = (A * V₂).columnPivot ⟨k, hk⟩ from h j.val j.isLt
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -346,7 +353,7 @@ theorem columnPivot_eq_of_isColumnReductionOf {R₁ R₂ A : Matrix (Fin m) (Fin
       rw [← hcol₂] at hcp
       have hp₂ : (A * V₂).columnPivot j₀ = some p := hcp
       by_cases hlt : l < j₀
-      · have heq_l : (A * V₁).columnPivot l = (A * V₂).columnPivot l := ih l.1 hlt l.2
+      · have heq_l : (A * V₁).columnPivot l = (A * V₂).columnPivot l := ih l.val hlt l.isLt
         have hlj_eq : l = j₀ := hR₂ l j₀ p (heq_l ▸ hpl) hp₂
         exact (ne_of_lt hlt hlj_eq).elim
       · have hle_eq : l = j₀ := le_antisymm hlj (le_of_not_gt hlt)
@@ -362,10 +369,10 @@ theorem exists_isColumnReductionOf (A : Matrix (Fin m) (Fin n) K) :
   classical
   suffices h : ∀ k : ℕ, k ≤ n →
       ∃ V : Matrix (Fin n) (Fin n) K, V.IsUpperTriangularUnit ∧
-        ∀ j₁ j₂ : Fin n, j₁.1 < k → j₂.1 < k → ∀ i : Fin m,
+        ∀ j₁ j₂ : Fin n, j₁.val < k → j₂.val < k → ∀ i : Fin m,
           (A * V).columnPivot j₁ = some i → (A * V).columnPivot j₂ = some i → j₁ = j₂ by
     obtain ⟨V, hV, hred⟩ := h n le_rfl
-    exact ⟨A * V, fun j₁ j₂ i h₁ h₂ ↦ hred j₁ j₂ j₁.2 j₂.2 i h₁ h₂, V, hV, rfl⟩
+    exact ⟨A * V, fun j₁ j₂ i h₁ h₂ ↦ hred j₁ j₂ j₁.isLt j₂.isLt i h₁ h₂, V, hV, rfl⟩
   intro k
   induction k with
   | zero =>
@@ -375,26 +382,26 @@ theorem exists_isColumnReductionOf (A : Matrix (Fin m) (Fin n) K) :
     intro hk
     obtain ⟨V₀, hV₀, hred₀⟩ := ih (Nat.le_of_succ_le hk)
     let j₀ : Fin n := ⟨k, hk⟩
-    have hj₀_val : j₀.1 = k := rfl
+    have hj₀_val : j₀.val = k := rfl
     have hstep : ∀ d : ℕ, ∀ V : Matrix (Fin n) (Fin n) K, V.IsUpperTriangularUnit →
-        (∀ j₁ j₂ : Fin n, j₁.1 < k → j₂.1 < k → ∀ i : Fin m,
+        (∀ j₁ j₂ : Fin n, j₁.val < k → j₂.val < k → ∀ i : Fin m,
           (A * V).columnPivot j₁ = some i → (A * V).columnPivot j₂ = some i → j₁ = j₂) →
-        (∀ i : Fin m, (A * V).columnPivot j₀ = some i → i.1 < d) →
+        (∀ i : Fin m, (A * V).columnPivot j₀ = some i → i.val < d) →
         ∃ V' : Matrix (Fin n) (Fin n) K, V'.IsUpperTriangularUnit ∧
-          ∀ j₁ j₂ : Fin n, j₁.1 < k + 1 → j₂.1 < k + 1 → ∀ i : Fin m,
+          ∀ j₁ j₂ : Fin n, j₁.val < k + 1 → j₂.val < k + 1 → ∀ i : Fin m,
             (A * V').columnPivot j₁ = some i → (A * V').columnPivot j₂ = some i → j₁ = j₂ := by
       intro d
       induction d with
       | zero =>
         intro V hV hred hlt0
         refine ⟨V, hV, fun j₁ j₂ hj₁ hj₂ i h₁ h₂ ↦ ?_⟩
-        by_cases h1k : j₁.1 < k
-        · by_cases h2k : j₂.1 < k
+        by_cases h1k : j₁.val < k
+        · by_cases h2k : j₂.val < k
           · exact hred j₁ j₂ h1k h2k i h₁ h₂
-          · have h2eq : j₂ = j₀ := Fin.ext (show j₂.1 = k by omega)
+          · have h2eq : j₂ = j₀ := Fin.ext (show j₂.val = k by omega)
             subst h2eq
             exact (Nat.not_lt_zero _ (hlt0 i h₂)).elim
-        · have h1eq : j₁ = j₀ := Fin.ext (show j₁.1 = k by omega)
+        · have h1eq : j₁ = j₀ := Fin.ext (show j₁.val = k by omega)
           subst h1eq
           exact (Nat.not_lt_zero _ (hlt0 i h₁)).elim
       | succ d ihd =>
@@ -402,17 +409,17 @@ theorem exists_isColumnReductionOf (A : Matrix (Fin m) (Fin n) K) :
         cases hp : (A * V).columnPivot j₀ with
         | none =>
           refine ⟨V, hV, fun j₁ j₂ hj₁ hj₂ i h₁ h₂ ↦ ?_⟩
-          by_cases h1k : j₁.1 < k
-          · by_cases h2k : j₂.1 < k
+          by_cases h1k : j₁.val < k
+          · by_cases h2k : j₂.val < k
             · exact hred j₁ j₂ h1k h2k i h₁ h₂
-            · have h2eq : j₂ = j₀ := Fin.ext (show j₂.1 = k by omega)
+            · have h2eq : j₂ = j₀ := Fin.ext (show j₂.val = k by omega)
               subst h2eq
               rw [hp] at h₂; cases h₂
-          · have h1eq : j₁ = j₀ := Fin.ext (show j₁.1 = k by omega)
+          · have h1eq : j₁ = j₀ := Fin.ext (show j₁.val = k by omega)
             subst h1eq
             rw [hp] at h₁; cases h₁
         | some i₀ =>
-          by_cases hclash : ∃ l : Fin n, l.1 < k ∧ (A * V).columnPivot l = some i₀
+          by_cases hclash : ∃ l : Fin n, l.val < k ∧ (A * V).columnPivot l = some i₀
           · rcases hclash with ⟨l, hlk, hpl⟩
             let c : K := (A * V) i₀ j₀ / (A * V) i₀ l
             let E : Matrix (Fin n) (Fin n) K :=
@@ -452,23 +459,23 @@ theorem exists_isColumnReductionOf (A : Matrix (Fin m) (Fin n) K) :
                 · intro h; exact (h (Finset.mem_univ l)).elim
               rw [hsum]
               ring
-            have hred' : ∀ j₁ j₂ : Fin n, j₁.1 < k → j₂.1 < k → ∀ i : Fin m,
+            have hred' : ∀ j₁ j₂ : Fin n, j₁.val < k → j₂.val < k → ∀ i : Fin m,
                 (A * (V * E)).columnPivot j₁ = some i →
                 (A * (V * E)).columnPivot j₂ = some i → j₁ = j₂ := by
               intro j₁ j₂ hj₁ hj₂ i h₁ h₂
               have h1ne : j₁ ≠ j₀ := fun heq ↦ by
-                have : j₁.1 = k := congrArg Fin.val heq
+                have : j₁.val = k := congrArg Fin.val heq
                 omega
               have h2ne : j₂ ≠ j₀ := fun heq ↦ by
-                have : j₂.1 = k := congrArg Fin.val heq
+                have : j₂.val = k := congrArg Fin.val heq
                 omega
               rw [columnPivot_def, hcol_ne j₁ h1ne] at h₁
               rw [columnPivot_def, hcol_ne j₂ h2ne] at h₂
               exact hred j₁ j₂ hj₁ hj₂ i h₁ h₂
-            have hlt' : ∀ i : Fin m, (A * (V * E)).columnPivot j₀ = some i → i.1 < d := by
+            have hlt' : ∀ i : Fin m, (A * (V * E)).columnPivot j₀ = some i → i.val < d := by
               intro i hi
               have hi_spec := colPivot_eq_some_iff.mp hi
-              have hi₀_lt : i₀.1 < d + 1 := hlt i₀ hp
+              have hi₀_lt : i₀.val < d + 1 := hlt i₀ hp
               have hle_i₀ : i < i₀ := by
                 by_contra hnot
                 have hge : i₀ ≤ i := le_of_not_gt hnot
@@ -487,22 +494,22 @@ theorem exists_isColumnReductionOf (A : Matrix (Fin m) (Fin n) K) :
             exact ihd (V * E) hVE hred' hlt'
           · push Not at hclash
             refine ⟨V, hV, fun j₁ j₂ hj₁ hj₂ i h₁ h₂ ↦ ?_⟩
-            by_cases h1k : j₁.1 < k
-            · by_cases h2k : j₂.1 < k
+            by_cases h1k : j₁.val < k
+            · by_cases h2k : j₂.val < k
               · exact hred j₁ j₂ h1k h2k i h₁ h₂
-              · have h2eq : j₂ = j₀ := Fin.ext (show j₂.1 = k by omega)
+              · have h2eq : j₂ = j₀ := Fin.ext (show j₂.val = k by omega)
                 subst h2eq
                 rw [hp] at h₂
                 cases h₂
                 exact (hclash j₁ h1k h₁).elim
-            · by_cases h2k : j₂.1 < k
-              · have h1eq : j₁ = j₀ := Fin.ext (show j₁.1 = k by omega)
+            · by_cases h2k : j₂.val < k
+              · have h1eq : j₁ = j₀ := Fin.ext (show j₁.val = k by omega)
                 subst h1eq
                 rw [hp] at h₁
                 cases h₁
                 exact (hclash j₂ h2k h₂).elim
               · exact Fin.ext (by omega)
-    exact hstep m V₀ hV₀ hred₀ (fun i _ ↦ i.2)
+    exact hstep m V₀ hV₀ hred₀ (fun i _ ↦ i.isLt)
 
 /-- A canonical Gaussian column reduction of `A : Matrix (Fin m) (Fin n) K`. Its pivot rows are
 uniquely determined by `A`. -/
@@ -544,7 +551,7 @@ theorem rank_eq_card_pivots_of_isColumnReduced {R : Matrix (Fin m) (Fin n) K}
     R.rank = (Finset.univ.filter fun j : Fin n ↦ (R.columnPivot j).isSome).card := by
   classical
   let S : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦ (R.columnPivot j).isSome
-  have hli : LinearIndependent K (fun j : S ↦ (fun r : Fin m ↦ R r j.1)) := by
+  have hli : LinearIndependent K (fun j : S ↦ (fun r : Fin m ↦ R r j.val)) := by
     rw [Fintype.linearIndependent_iff]
     intro g hg
     by_contra hne
@@ -553,18 +560,18 @@ theorem rank_eq_card_pivots_of_isColumnReduced {R : Matrix (Fin m) (Fin n) K}
     have hTne : T.Nonempty :=
       let ⟨j, hj⟩ := hne; ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩
     let piv : S → Fin m := fun j ↦
-      Option.get (R.columnPivot j.1) (Finset.mem_filter.mp j.2).2
-    have hpiv_eq : ∀ j : S, R.columnPivot j.1 = some (piv j) :=
+      Option.get (R.columnPivot j.val) (Finset.mem_filter.mp j.property).2
+    have hpiv_eq : ∀ j : S, R.columnPivot j.val = some (piv j) :=
       fun j ↦ (Option.some_get _).symm
     let P := T.image piv
     have hPne : P.Nonempty := hTne.image piv
     set p := P.max' hPne
     rcases Finset.mem_image.mp (Finset.max'_mem P hPne) with ⟨j₀, hj₀T, hpj₀⟩
-    have hpiv_j₀ : R.columnPivot j₀.1 = some p := by rw [hpiv_eq j₀, hpj₀]
+    have hpiv_j₀ : R.columnPivot j₀.val = some p := by rw [hpiv_eq j₀, hpj₀]
     have hval := congrFun hg p
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hval
     rw [Finset.sum_eq_single j₀] at hval
-    · have hRp : R p j₀.1 ≠ 0 := (colPivot_eq_some_iff.mp hpiv_j₀).1
+    · have hRp : R p j₀.val ≠ 0 := (colPivot_eq_some_iff.mp hpiv_j₀).1
       have hgj₀ : g j₀ ≠ 0 := (Finset.mem_filter.mp hj₀T).2
       exact mul_ne_zero hgj₀ hRp hval
     · intro j _ hjj₀
@@ -573,13 +580,13 @@ theorem rank_eq_card_pivots_of_isColumnReduced {R : Matrix (Fin m) (Fin n) K}
       · have hjT : j ∈ T := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hgj⟩
         have hle : piv j ≤ p := Finset.le_max' P (piv j) (Finset.mem_image_of_mem piv hjT)
         have hne_piv : piv j ≠ p := fun heq ↦
-          hjj₀ (Subtype.ext (hR j.1 j₀.1 p (heq ▸ hpiv_eq j) hpiv_j₀))
+          hjj₀ (Subtype.ext (hR j.val j₀.val p (heq ▸ hpiv_eq j) hpiv_j₀))
         have hlt : piv j < p := lt_of_le_of_ne hle hne_piv
-        have hRp : R p j.1 = 0 := (colPivot_eq_some_iff.mp (hpiv_eq j)).2 p hlt
+        have hRp : R p j.val = 0 := (colPivot_eq_some_iff.mp (hpiv_eq j)).2 p hlt
         simp [hRp]
     · intro h; exact (h (Finset.mem_univ j₀)).elim
   have hspan : LinearMap.range R.mulVecLin =
-      Submodule.span K (Set.range fun j : S ↦ (fun r : Fin m ↦ R r j.1)) := by
+      Submodule.span K (Set.range fun j : S ↦ (fun r : Fin m ↦ R r j.val)) := by
     apply le_antisymm
     · rintro _ ⟨v, rfl⟩
       have hvec : R.mulVecLin v = ∑ j : Fin n, v j • (fun r : Fin m ↦ R r j) := by
@@ -596,10 +603,10 @@ theorem rank_eq_card_pivots_of_isColumnReduced {R : Matrix (Fin m) (Fin n) K}
         exact Submodule.zero_mem _
     · rw [Submodule.span_le]
       rintro _ ⟨j, rfl⟩
-      refine ⟨Pi.single j.1 1, ?_⟩
+      refine ⟨Pi.single j.val 1, ?_⟩
       funext r
       simp [Matrix.mulVec_single]
-  rw [Matrix.rank, hspan, finrank_span_eq_card hli, Fintype.card_coe]
+  rw [← Matrix.finrank_range_mulVecLin, hspan, finrank_span_eq_card hli, Fintype.card_coe]
 
 /-- A matrix `A : Matrix (Fin m) (Fin n) K` has full column rank `A.rank = n` if and only if every
 column of `A.columnReduce` is nonzero (i.e. has a pivot `some i`). -/
@@ -643,8 +650,8 @@ theorem isColumnReductionOf_prefix {R A : Matrix (Fin m) (Fin n) K}
       have hgt : Fin.castLE hk s < t := by
         by_contra hnot
         have hle : t ≤ Fin.castLE hk s := le_of_not_gt hnot
-        have htk : t.1 < k := lt_of_le_of_lt hle s.2
-        exact ht (Finset.mem_image.mpr ⟨⟨t.1, htk⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        have htk : t.val < k := lt_of_le_of_lt hle s.isLt
+        exact ht (Finset.mem_image.mpr ⟨⟨t.val, htk⟩, Finset.mem_univ _, Fin.ext rfl⟩)
       rw [hV.2 hgt, mul_zero]
 
 /-- Multiplying a matrix `A` on the right by an invertible upper-triangular matrix (diagonal

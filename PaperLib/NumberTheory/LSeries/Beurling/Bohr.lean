@@ -50,6 +50,11 @@ Bohr's exponential-gap condition:
   `PaperLib.Beurling.genAbscissaUniform_le_of_bddAbove`,
   `PaperLib.Beurling.SatisfiesBohrCondition.hasBohrProperty`,
   `PaperLib.Beurling.hasBohrProperty_log_add_one`
+
+## References
+
+* Frederik Broucke, Athanasios Kouroupis, Karl-Mikael Perfekt, *A note on Bohr's theorem for
+  Beurling integer systems*, arXiv:2301.11782 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,7 +305,7 @@ theorem vertical_integral_sub_residue_eq_of_neg_pos {E : ℂ → ℂ} {U : Set �
     apply mul_left_cancel₀ Complex.I_ne_zero; push_cast; linear_combination heq
   rw [← heq', mul_sub, ← mul_assoc, inv_mul_cancel₀ hpi, one_mul]
 
-/-! ### 2. Gaussian-Smoothed Perron Kernel (`\label{lem:beurling-gauss-perron-kernel}`) -/
+/-! ### 2. Gaussian-Smoothed Perron Kernel -/
 
 /-- The integrand $e^{y(c + i t) + ((c + i t) / \Omega)^2} / (c + i t)$ of the Gaussian-smoothed
 Perron integral along the vertical line $\mathrm{Re}(w) = c$. -/
@@ -1019,7 +1024,7 @@ private lemma exists_bohr_abs_params {lam : ℕ → ℝ} {a : ℕ → ℂ} {θ :
   refine ⟨c₁, c₂, σ_a, hbohrW, hθ_lt, habs, fun s hs ↦ heq s ?_⟩
   exact (max_le_max hconv_le_abs le_rfl).trans_lt (hmax_lt.trans (EReal.coe_lt_coe_iff.mpr hs))
 
-/-! ### 4. Bohr--Titchmarsh Zero-Order Convergence (`\label{thm:beurling-bohr}`(i)) -/
+/-! ### 4. Bohr--Titchmarsh Zero-Order Convergence ( (i)) -/
 
 /-- **Bohr--Titchmarsh zero-order convergence theorem.**
 Under Bohr's gap condition, if `genDirichletSum lam a` admits a holomorphic continuation `F` to
@@ -1127,7 +1132,7 @@ theorem tendstoLocallyUniformlyOn_genDirichletPartialSum_of_zeroOrder {lam : ℕ
   exact ((tendstoLocallyUniformlyOn_genDirichletPartialSum hadm.monotone a).mono hsub).congr_right
     fun _ hs ↦ genDirichletSum_eq_of_zeroOrder hadm hbohr hconv hdiff heq hgrow hs
 
-/-! ### 5. Bohr's Theorem and Logarithm Witness (`\label{thm:beurling-bohr}`(ii)) -/
+/-! ### 5. Bohr's Theorem and Logarithm Witness ( (ii)) -/
 
 /-- **Bohr's uniform convergence theorem.**
 Under Bohr's gap condition, if `genDirichletSum lam a` extends to a bounded holomorphic function

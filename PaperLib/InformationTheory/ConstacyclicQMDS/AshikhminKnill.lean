@@ -139,7 +139,7 @@ theorem commute_listProd_projOne {m : ℕ} (p : ℕ) {W : V →ₗ[ℂ] V} {U : 
 theorem listProd_projOne_eq_smul_sum {m p : ℕ} (hp : 1 ≤ p) (U : Fin m → V →ₗ[ℂ] V) :
     (List.ofFn fun r ↦ projOne p (U r)).prod =
       ((p : ℂ) ^ m)⁻¹ •
-        ∑ a : Fin m → Fin p, (List.ofFn fun r ↦ U r ^ (a r).1).prod := by
+        ∑ a : Fin m → Fin p, (List.ofFn fun r ↦ U r ^ (a r).val).prod := by
   have _ : NeZero p := ⟨by omega⟩
   induction m with
   | zero =>
@@ -161,7 +161,7 @@ theorem listProd_projOne_eq_smul_sum {m p : ℕ} (hp : 1 ≤ p) (U : Fin m → V
         left_inv := fun ⟨t, a'⟩ ↦ by ext <;> simp
         right_inv := fun a ↦ by ext j; cases j using Fin.cases <;> simp }
     rw [← Fintype.sum_prod_type (fun ta : Fin p × (Fin m → Fin p) ↦
-      U 0 ^ ta.1.1 * (List.ofFn fun r ↦ U r.succ ^ (ta.2 r).1).prod)]
+      U 0 ^ ta.1.val * (List.ofFn fun r ↦ U r.succ ^ (ta.2 r).val).prod)]
     refine (Equiv.sum_comp eSplit.symm _).symm.trans (Finset.sum_congr rfl fun a _ ↦ ?_)
     rw [List.ofFn_succ, List.prod_cons]
     rfl
@@ -312,7 +312,7 @@ theorem finrank_range_eq_sum_diag_of_isProj {Q ι : Type*} [Fintype Q] [Decidabl
   let b : Fin K → QuditSpace Q ι := fun r ↦ (ob r : QuditSpace Q ι)
   have hb_fix : ∀ r : Fin K, P (b r) = b r := by
     intro r
-    obtain ⟨ξ, hξ⟩ := (ob r).2
+    obtain ⟨ξ, hξ⟩ := (ob r).property
     calc P (b r) = P (P ξ) := by rw [hξ]
       _ = (P * P) ξ := rfl
       _ = P ξ := by rw [hP_idem]
@@ -357,16 +357,16 @@ noncomputable def finCharEquivBot : Fin (ringChar F) ≃ (⊥ : Subfield F) := b
   have hp : Fact p.Prime := ⟨CharP.char_is_prime F p⟩
   have hchar : CharP F p := ringChar.charP F
   let _ := Fintype.ofFinite (⊥ : Subfield F)
-  have hinj : Function.Injective (fun t : Fin p ↦ ((t.1 : ℕ) : (⊥ : Subfield F))) := by
+  have hinj : Function.Injective (fun t : Fin p ↦ ((t.val : ℕ) : (⊥ : Subfield F))) := by
     intro t₁ t₂ heq
-    have hF : ((t₁.1 : ℕ) : F) = ((t₂.1 : ℕ) : F) := congrArg Subtype.val heq
-    wlog hle : t₁.1 ≤ t₂.1 generalizing t₁ t₂
+    have hF : ((t₁.val : ℕ) : F) = ((t₂.val : ℕ) : F) := congrArg Subtype.val heq
+    wlog hle : t₁.val ≤ t₂.val generalizing t₁ t₂
     · exact (this heq.symm hF.symm (by omega)).symm
-    have hsub : ((t₂.1 - t₁.1 : ℕ) : F) = 0 := by
+    have hsub : ((t₂.val - t₁.val : ℕ) : F) = 0 := by
       rw [Nat.cast_sub hle, hF, sub_self]
-    have hdvd : p ∣ t₂.1 - t₁.1 := (CharP.cast_eq_zero_iff F p _).mp hsub
-    have hlt : t₂.1 - t₁.1 < p := by omega
-    have h0 : t₂.1 - t₁.1 = 0 := Nat.eq_zero_of_dvd_of_lt hdvd hlt
+    have hdvd : p ∣ t₂.val - t₁.val := (CharP.cast_eq_zero_iff F p _).mp hsub
+    have hlt : t₂.val - t₁.val < p := by omega
+    have h0 : t₂.val - t₁.val = 0 := Nat.eq_zero_of_dvd_of_lt hdvd hlt
     exact Fin.ext (by omega)
   have hcard : Fintype.card (Fin p) = Fintype.card (⊥ : Subfield F) := by
     rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, Subfield.card_bot F p]
@@ -375,7 +375,7 @@ noncomputable def finCharEquivBot : Fin (ringChar F) ≃ (⊥ : Subfield F) := b
 /-- Coercion of `finCharEquivBot t` to `ℕ`-cast in `F`. -/
 @[simp]
 theorem coe_finCharEquivBot (t : Fin (ringChar F)) :
-    (((finCharEquivBot t : (⊥ : Subfield F)) : F)) = (t.1 : F) :=
+    (((finCharEquivBot t : (⊥ : Subfield F)) : F)) = (t.val : F) :=
   rfl
 
 end PrimeSubfieldBasis
@@ -401,16 +401,16 @@ noncomputable def isotropicTupleEquiv (S : Submodule F ((ι → F) × (ι → F)
 theorem coe_isotropicTupleEquiv_apply (S : Submodule F ((ι → F) × (ι → F)))
     (a : Fin (Module.finrank (⊥ : Subfield F) (S.restrictScalars (⊥ : Subfield F))) →
       Fin (ringChar F)) :
-    (isotropicTupleEquiv S a).1 =
-      ∑ r, (a r).1 • (isotropicPrimeBasis S r).1 := by
+    (isotropicTupleEquiv S a).val =
+      ∑ r, (a r).val • (isotropicPrimeBasis S r).val := by
   have hsum : isotropicTupleEquiv S a =
       ∑ r, finCharEquivBot (a r) • isotropicPrimeBasis S r :=
     (isotropicPrimeBasis S).equivFun_symm_apply fun r ↦ finCharEquivBot (a r)
   have hcoe := congrArg (S.restrictScalars (⊥ : Subfield F)).subtype hsum
   rw [map_sum] at hcoe
   refine hcoe.trans (Finset.sum_congr rfl fun r _ ↦ ?_)
-  change (((finCharEquivBot (a r) : (⊥ : Subfield F)) : F)) • (isotropicPrimeBasis S r).1 =
-    (a r).1 • (isotropicPrimeBasis S r).1
+  change (((finCharEquivBot (a r) : (⊥ : Subfield F)) : F)) • (isotropicPrimeBasis S r).val =
+    (a r).val • (isotropicPrimeBasis S r).val
   rw [coe_finCharEquivBot, Nat.cast_smul_eq_nsmul]
 
 end IsotropicPrimeCoordinates
@@ -467,7 +467,7 @@ theorem listProd_stabilizerGen_pow_eq_smul_weylOp {m : ℕ} (v : Fin m → (ι �
 /-- **Stabilizer projector** `P_S` of an isotropic `F`-subspace `S ≤ (ι → F) × (ι → F)`. -/
 noncomputable def stabilizerProj (S : Submodule F ((ι → F) × (ι → F))) :
     QuditSpace F ι →ₗ[ℂ] QuditSpace F ι :=
-  (List.ofFn fun r ↦ projOne (ringChar F) (stabilizerGen ((isotropicPrimeBasis S r).1))).prod
+  (List.ofFn fun r ↦ projOne (ringChar F) (stabilizerGen ((isotropicPrimeBasis S r).val))).prod
 
 /-- **Symplectic stabilizer quantum code** `stabilizerCode S ≤ QuditSpace F ι` defined as the range
 of `stabilizerProj S`. -/
@@ -482,16 +482,17 @@ theorem stabilizerProj_isSelfAdjoint_and_absorbs
     stabilizerProj S * stabilizerProj S = stabilizerProj S ∧
       LinearMap.adjoint (stabilizerProj S) = stabilizerProj S ∧
       ∀ r : Fin (Module.finrank (⊥ : Subfield F) (S.restrictScalars (⊥ : Subfield F))),
-        stabilizerGen (isotropicPrimeBasis S r).1 * stabilizerProj S = stabilizerProj S ∧
-          stabilizerProj S * stabilizerGen (isotropicPrimeBasis S r).1 = stabilizerProj S := by
+        stabilizerGen (isotropicPrimeBasis S r).val * stabilizerProj S = stabilizerProj S ∧
+          stabilizerProj S * stabilizerGen (isotropicPrimeBasis S r).val = stabilizerProj S := by
   have hp_prime : (ringChar F).Prime := CharP.char_is_prime F (ringChar F)
   let b := isotropicPrimeBasis S
-  have hcomm_gen : ∀ r₁ r₂, Commute (stabilizerGen (b r₁).1) (stabilizerGen (b r₂).1) :=
-    fun r₁ r₂ ↦ commute_stabilizerGen_of_symplecticForm_eq_zero (hS (b r₂).2 (b r₁).1 (b r₁).2)
+  have hcomm_gen : ∀ r₁ r₂, Commute (stabilizerGen (b r₁).val) (stabilizerGen (b r₂).val) :=
+    fun r₁ r₂ ↦ commute_stabilizerGen_of_symplecticForm_eq_zero (hS (b r₂).property (b r₁).val
+        (b r₁).property)
   exact listProd_projOne_properties hp_prime.one_le
-    (fun r ↦ stabilizerGen (b r).1)
-    (fun r ↦ stabilizerGen_pow_ringChar (b r).1)
-    (fun r ↦ adjoint_mul_stabilizerGen (b r).1)
+    (fun r ↦ stabilizerGen (b r).val)
+    (fun r ↦ stabilizerGen_pow_ringChar (b r).val)
+    (fun r ↦ adjoint_mul_stabilizerGen (b r).val)
     hcomm_gen
 
 /-- Expansion of `stabilizerProj S` as the normalized sum over prime-field exponent tuples. -/
@@ -501,7 +502,7 @@ theorem stabilizerProj_eq_smul_sum (S : Submodule F ((ι → F) × (ι → F))) 
           Module.finrank (⊥ : Subfield F) (S.restrictScalars (⊥ : Subfield F)))⁻¹ •
         ∑ a : Fin (Module.finrank (⊥ : Subfield F) (S.restrictScalars (⊥ : Subfield F))) →
             Fin (ringChar F),
-          (List.ofFn fun r ↦ stabilizerGen (isotropicPrimeBasis S r).1 ^ (a r).1).prod :=
+          (List.ofFn fun r ↦ stabilizerGen (isotropicPrimeBasis S r).val ^ (a r).val).prod :=
   listProd_projOne_eq_smul_sum (CharP.char_is_prime F (ringChar F)).one_le _
 
 /-- **Dimension formula for `stabilizerCode S`**: for any isotropic `F`-subspace
@@ -527,7 +528,7 @@ theorem card_mul_finrank_stabilizerCode
         ∑ a : Fin (Module.finrank (⊥ : Subfield F) (S.restrictScalars (⊥ : Subfield F))) →
             Fin (ringChar F),
           (List.ofFn fun r ↦
-            stabilizerGen (isotropicPrimeBasis S r).1 ^ (a r).1).prod) x x) =
+            stabilizerGen (isotropicPrimeBasis S r).val ^ (a r).val).prod) x x) =
       ((ringChar F : ℂ) ^
           Module.finrank (⊥ : Subfield F) (S.restrictScalars (⊥ : Subfield F)))⁻¹ *
         (Fintype.card F : ℂ) ^ Fintype.card ι := by
@@ -536,13 +537,13 @@ theorem card_mul_finrank_stabilizerCode
           ∑ a : Fin (Module.finrank (⊥ : Subfield F) (S.restrictScalars (⊥ : Subfield F))) →
               Fin (ringChar F),
             (List.ofFn fun r ↦
-              stabilizerGen (isotropicPrimeBasis S r).1 ^ (a r).1).prod) x x =
+              stabilizerGen (isotropicPrimeBasis S r).val ^ (a r).val).prod) x x =
         ((ringChar F : ℂ) ^
             Module.finrank (⊥ : Subfield F) (S.restrictScalars (⊥ : Subfield F)))⁻¹ *
           ∑ a : Fin (Module.finrank (⊥ : Subfield F) (S.restrictScalars (⊥ : Subfield F))) →
               Fin (ringChar F),
             opMat ((List.ofFn fun r ↦
-              stabilizerGen (isotropicPrimeBasis S r).1 ^ (a r).1).prod) x x :=
+              stabilizerGen (isotropicPrimeBasis S r).val ^ (a r).val).prod) x x :=
       fun x ↦ by
         simp only [opMat_smul, opMat_sum]
     simp_rw [hlin, ← Finset.mul_sum]
@@ -552,23 +553,23 @@ theorem card_mul_finrank_stabilizerCode
         Fin (ringChar F) := fun _ ↦ ⟨0, hp_prime.pos⟩
     rw [Finset.sum_eq_single_of_mem a₀ (Finset.mem_univ a₀)]
     · have ha₀ : (List.ofFn fun r ↦
-          stabilizerGen (isotropicPrimeBasis S r).1 ^ (a₀ r).1).prod = weylOp 0 := by
+          stabilizerGen (isotropicPrimeBasis S r).val ^ (a₀ r).val).prod = weylOp 0 := by
         obtain ⟨μ, _, hμ1, heq⟩ := listProd_stabilizerGen_pow_eq_smul_weylOp
-          (fun r ↦ (isotropicPrimeBasis S r).1) (fun r ↦ (a₀ r).1)
+          (fun r ↦ (isotropicPrimeBasis S r).val) (fun r ↦ (a₀ r).val)
         rw [heq, hμ1 (fun _ ↦ rfl), one_smul]
         simp [a₀]
       rw [ha₀, sum_diag_opMat_weylOp]
       simp
     · intro a _ hne
       obtain ⟨μ, _, _, hμ_eq⟩ := listProd_stabilizerGen_pow_eq_smul_weylOp
-        (fun r ↦ (isotropicPrimeBasis S r).1) (fun r ↦ (a r).1)
+        (fun r ↦ (isotropicPrimeBasis S r).val) (fun r ↦ (a r).val)
       have hlin2 : (∑ x : ι → F, opMat ((List.ofFn fun r ↦
-            stabilizerGen (isotropicPrimeBasis S r).1 ^ (a r).1).prod) x x) =
+            stabilizerGen (isotropicPrimeBasis S r).val ^ (a r).val).prod) x x) =
           μ * ∑ x : ι → F,
-            opMat (weylOp (∑ r, (a r).1 • (isotropicPrimeBasis S r).1)) x x := by
+            opMat (weylOp (∑ r, (a r).val • (isotropicPrimeBasis S r).val)) x x := by
         rw [hμ_eq, Finset.mul_sum]
         exact Finset.sum_congr rfl fun x _ ↦ opMat_smul _ _ _ _
-      have hw_ne0 : (∑ r, (a r).1 • (isotropicPrimeBasis S r).1) ≠ 0 := by
+      have hw_ne0 : (∑ r, (a r).val • (isotropicPrimeBasis S r).val) ≠ 0 := by
         rw [← coe_isotropicTupleEquiv_apply S a]
         intro h0
         apply hne
@@ -597,19 +598,19 @@ theorem weylOp_inner_of_mem_stabilizer
       ⟪ψ, weylOp w φ⟫_ℂ = c * ⟪ψ, φ⟫_ℂ := by
   obtain ⟨_, _, hP_abs⟩ := stabilizerProj_isSelfAdjoint_and_absorbs hS
   let a := (isotropicTupleEquiv S).symm ⟨w, hwS⟩
-  have hwa : ∑ r, (a r).1 • (isotropicPrimeBasis S r).1 = w := by
+  have hwa : ∑ r, (a r).val • (isotropicPrimeBasis S r).val = w := by
     rw [← coe_isotropicTupleEquiv_apply S a, Equiv.apply_symm_apply]
   obtain ⟨μ, hμ_ne, _, hprod_a⟩ := listProd_stabilizerGen_pow_eq_smul_weylOp
-    (fun r ↦ (isotropicPrimeBasis S r).1) (fun r ↦ (a r).1)
+    (fun r ↦ (isotropicPrimeBasis S r).val) (fun r ↦ (a r).val)
   rw [hwa] at hprod_a
   have hpow_abs : ∀ r (k : ℕ),
-      stabilizerGen (isotropicPrimeBasis S r).1 ^ k * stabilizerProj S = stabilizerProj S := by
+      stabilizerGen (isotropicPrimeBasis S r).val ^ k * stabilizerProj S = stabilizerProj S := by
     intro r k
     induction k with
     | zero => simp
     | succ k ihk => rw [pow_succ, mul_assoc, (hP_abs r).1, ihk]
   have hprod_fix : (List.ofFn fun r ↦
-      stabilizerGen (isotropicPrimeBasis S r).1 ^ (a r).1).prod *
+      stabilizerGen (isotropicPrimeBasis S r).val ^ (a r).val).prod *
       stabilizerProj S = stabilizerProj S := by
     have hlist : ∀ L : List (QuditSpace F ι →ₗ[ℂ] QuditSpace F ι),
         (∀ op ∈ L, op * stabilizerProj S = stabilizerProj S) →
@@ -622,7 +623,7 @@ theorem weylOp_inner_of_mem_stabilizer
           hL op List.mem_cons_self]
     refine hlist _ fun op hop ↦ ?_
     obtain ⟨r, rfl⟩ := List.mem_ofFn.mp hop
-    exact hpow_abs r (a r).1
+    exact hpow_abs r (a r).val
   refine ⟨μ⁻¹, fun ψ _ φ hφ ↦ ?_⟩
   obtain ⟨ξ, rfl⟩ := hφ
   have hweyl_act : weylOp w (stabilizerProj S ξ) = μ⁻¹ • stabilizerProj S ξ := by
@@ -630,7 +631,7 @@ theorem weylOp_inner_of_mem_stabilizer
         = (μ⁻¹ • (μ • weylOp w)) (stabilizerProj S ξ) := by
             rw [smul_smul, inv_mul_cancel₀ hμ_ne, one_smul]
       _ = μ⁻¹ • ((List.ofFn fun r ↦
-            stabilizerGen (isotropicPrimeBasis S r).1 ^ (a r).1).prod *
+            stabilizerGen (isotropicPrimeBasis S r).val ^ (a r).val).prod *
             stabilizerProj S) ξ := by
             rw [← hprod_a]; rfl
       _ = μ⁻¹ • stabilizerProj S ξ := by rw [hprod_fix]
@@ -645,7 +646,7 @@ theorem weylOp_inner_eq_zero_of_not_mem_symplecticDual
       ⟪ψ, weylOp w φ⟫_ℂ = 0 := by
   obtain ⟨_, hP_adj, hP_abs⟩ := stabilizerProj_isSelfAdjoint_and_absorbs hS
   have hex_r₀ : ∃ r₀,
-      AddChar.FiniteField.stdAddChar F (symplecticForm (isotropicPrimeBasis S r₀).1 w) ≠ 1 := by
+      AddChar.FiniteField.stdAddChar F (symplecticForm (isotropicPrimeBasis S r₀).val w) ≠ 1 := by
     by_contra hall_one
     push Not at hall_one
     apply hw_dual
@@ -662,20 +663,20 @@ theorem weylOp_inner_eq_zero_of_not_mem_symplecticDual
       exact hs_ne
         (by_contra fun hnz ↦ (AddChar.FiniteField.isPrimitive_stdAddChar F hnz) h1)
     let a' := (isotropicTupleEquiv S).symm ⟨lam • s, S.smul_mem lam hs⟩
-    have hs'_sum : lam • s = ∑ r, (a' r).1 • (isotropicPrimeBasis S r).1 := by
+    have hs'_sum : lam • s = ∑ r, (a' r).val • (isotropicPrimeBasis S r).val := by
       have h := (coe_isotropicTupleEquiv_apply S a').symm
       exact ((Equiv.apply_symm_apply (isotropicTupleEquiv S)
         ⟨lam • s, S.smul_mem lam hs⟩) ▸ h).symm
     have hform_sum : symplecticForm (lam • s) w =
-        ∑ r, (a' r).1 • symplecticForm (isotropicPrimeBasis S r).1 w := by
+        ∑ r, (a' r).val • symplecticForm (isotropicPrimeBasis S r).val w := by
       rw [hs'_sum]
-      exact symplecticForm_sum_nsmul_left (fun r ↦ (isotropicPrimeBasis S r).1)
-        (fun r ↦ (a' r).1) w
+      exact symplecticForm_sum_nsmul_left (fun r ↦ (isotropicPrimeBasis S r).val)
+        (fun r ↦ (a' r).val) w
     have hchar1 : AddChar.FiniteField.stdAddChar F (symplecticForm (lam • s) w) = 1 := by
       rw [hform_sum]
       have hprod_char : ∀ T_set,
           AddChar.FiniteField.stdAddChar F
-            (∑ r ∈ T_set, (a' r).1 • symplecticForm (isotropicPrimeBasis S r).1 w) = 1 :=
+            (∑ r ∈ T_set, (a' r).val • symplecticForm (isotropicPrimeBasis S r).val w) = 1 :=
         fun T_set ↦ by
           induction T_set using Finset.induction_on with
           | empty => simp
@@ -686,34 +687,35 @@ theorem weylOp_inner_eq_zero_of_not_mem_symplecticDual
     rw [symplecticForm_smul_left] at hchar1
     exact hlam_ne hchar1
   obtain ⟨r₀, hr₀⟩ := hex_r₀
-  have hP_right : stabilizerProj S * stabilizerGen (isotropicPrimeBasis S r₀).1 =
+  have hP_right : stabilizerProj S * stabilizerGen (isotropicPrimeBasis S r₀).val =
       stabilizerProj S := (hP_abs r₀).2
-  have hP_right_adj : LinearMap.adjoint (stabilizerGen (isotropicPrimeBasis S r₀).1) *
+  have hP_right_adj : LinearMap.adjoint (stabilizerGen (isotropicPrimeBasis S r₀).val) *
       stabilizerProj S = stabilizerProj S := by
     have hadj := congrArg LinearMap.adjoint hP_right
     change LinearMap.adjoint
-      ((stabilizerProj S).comp (stabilizerGen (isotropicPrimeBasis S r₀).1)) =
+      ((stabilizerProj S).comp (stabilizerGen (isotropicPrimeBasis S r₀).val)) =
       LinearMap.adjoint (stabilizerProj S) at hadj
     rw [LinearMap.adjoint_comp, hP_adj] at hadj
     exact hadj
   set Q_op := stabilizerProj S * (weylOp w * stabilizerProj S)
   have hQ_eig : Q_op =
-      AddChar.FiniteField.stdAddChar F (symplecticForm (isotropicPrimeBasis S r₀).1 w) • Q_op := by
+      AddChar.FiniteField.stdAddChar F (symplecticForm
+          (isotropicPrimeBasis S r₀).val w) • Q_op := by
     calc Q_op
-        = (stabilizerProj S * stabilizerGen (isotropicPrimeBasis S r₀).1) *
-            (weylOp w * (LinearMap.adjoint (stabilizerGen (isotropicPrimeBasis S r₀).1) *
+        = (stabilizerProj S * stabilizerGen (isotropicPrimeBasis S r₀).val) *
+            (weylOp w * (LinearMap.adjoint (stabilizerGen (isotropicPrimeBasis S r₀).val) *
               stabilizerProj S)) := by
             rw [hP_right, hP_right_adj]
       _ = stabilizerProj S *
-            ((stabilizerGen (isotropicPrimeBasis S r₀).1 *
-              (weylOp w * LinearMap.adjoint (stabilizerGen (isotropicPrimeBasis S r₀).1))) *
+            ((stabilizerGen (isotropicPrimeBasis S r₀).val *
+              (weylOp w * LinearMap.adjoint (stabilizerGen (isotropicPrimeBasis S r₀).val))) *
               stabilizerProj S) := by noncomm_ring
       _ = AddChar.FiniteField.stdAddChar F
-            (symplecticForm (isotropicPrimeBasis S r₀).1 w) • Q_op := by
+            (symplecticForm (isotropicPrimeBasis S r₀).val w) • Q_op := by
             rw [stabilizerGen_conj, smul_mul_assoc, mul_smul_comm]
   have hQ_zero : Q_op = 0 := by
     have hsub : ((1 : ℂ) -
-        AddChar.FiniteField.stdAddChar F (symplecticForm (isotropicPrimeBasis S r₀).1 w)) •
+        AddChar.FiniteField.stdAddChar F (symplecticForm (isotropicPrimeBasis S r₀).val w)) •
         Q_op = 0 := by
       rw [sub_smul, one_smul, ← hQ_eig, sub_self]
     exact (smul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr hr₀.symm)
@@ -1014,11 +1016,11 @@ theorem ashikhmin_knill_hermitian_stabilizer {E ι : Type*} [Field E] [Fintype E
     symplecticCodePullback_le_symplecticDual hinv hβ.1 hβ.2.1 hC
   have hcard_dim := card_mul_finrank_stabilizerCode hS_iso
   let eSC : symplecticCodePullback hinv hβ.1 hβ.2.1 C ≃ C :=
-    { toFun := fun s ↦ ⟨normalWordEquiv ι hinv hβ.1 hβ.2.1 s.1, s.2⟩
-      invFun := fun c ↦ ⟨(normalWordEquiv ι hinv hβ.1 hβ.2.1).symm c.1, by
-        rw [mem_symplecticCodePullback, LinearEquiv.apply_symm_apply]; exact c.2⟩
-      left_inv := fun s ↦ Subtype.ext (LinearEquiv.symm_apply_apply _ s.1)
-      right_inv := fun c ↦ Subtype.ext (LinearEquiv.apply_symm_apply _ c.1) }
+    { toFun := fun s ↦ ⟨normalWordEquiv ι hinv hβ.1 hβ.2.1 s.val, s.property⟩
+      invFun := fun c ↦ ⟨(normalWordEquiv ι hinv hβ.1 hβ.2.1).symm c.val, by
+        rw [mem_symplecticCodePullback, LinearEquiv.apply_symm_apply]; exact c.property⟩
+      left_inv := fun s ↦ Subtype.ext (LinearEquiv.symm_apply_apply _ s.val)
+      right_inv := fun c ↦ Subtype.ext (LinearEquiv.apply_symm_apply _ c.val) }
   have hcard_S : Nat.card (symplecticCodePullback hinv hβ.1 hβ.2.1 C) = q ^ (2 * k) := by
     have hcard_C : Nat.card C = (Fintype.card E) ^ k := by
       rw [← Nat.card_eq_fintype_card (α := E)]

@@ -47,6 +47,11 @@ standard Lean axioms.
 * `WittVector.teichmuller_sum_ones_zmod_two_sharpness`: concrete sharpness verification over
   `ZMod 2` demonstrating that both the order-$2$ and order-$4$ Teichmüller correction terms are
   nonzero and essential.
+
+## References
+
+* Lucien Lapierre, Petr Lisonek, *Non-existence results for vectorial bent functions with Dillon
+  exponent*, arXiv:2110.15585 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,7 +249,7 @@ private lemma add_teichmuller_coeffs_aux {F : Type*} [CommRing F] [CharP F 2]
   have htr_eq : WittVector.truncate 3 X = WittVector.truncate 3 X3 := by
     ext i
     rw [WittVector.coeff_truncate, WittVector.coeff_truncate]
-    exact (hX3 i.1 i.isLt).symm
+    exact (hX3 i.val i.isLt).symm
   have hmap_Yp : WittVector.map evalF Yp = WittVector.teichmuller 2 a := by
     dsimp [Yp]
     rw [WittVector.map_teichmuller, heval_v3]

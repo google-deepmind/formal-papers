@@ -4,18 +4,21 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.TuringCert
 public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.BacklundZeroCount
+public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.TuringCert
+
+import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaFiniteHeight
 
 /-!
 # Verification of the Riemann Hypothesis up to `T = 671`
 
 This module combines the certified Hardy `Z` sign grid and Backlund top-line bounds from
-`TuringCert` with the Riemann–von Mangoldt zero-counting formula from `BacklundZeroCount` to prove:
+`TuringCert` with `BacklundZeroCount` and `ZetaFiniteHeight.riemannHypothesis_9019` to prove:
 
 * `Complex.zetaZeroCount_671` — `zetaZeroCount 671 = 393`.
-* `Complex.zetaZeroVal_re_eq_half_of_abs_im_le_671` — every nontrivial zero with `|Im ρ| ≤ 671`
-  lies on the critical line `Re ρ = 1/2`.
+* `Complex.zetaZeroVal_re_eq_half_of_abs_im_le_671` — derived from
+  `ExplicitPrimeAbundancy.riemannHypothesis_9019`, showing every nontrivial zero with
+  `|Im ρ| ≤ 671` lies on the critical line `Re ρ = 1/2`.
 * `Complex.fourteen_lt_abs_im_zetaZeroVal` — every nontrivial zero satisfies `14 < |Im ρ|`.
 * `Complex.sum_inv_abs_im_zetaZeroVal_le_seven_halves` —
   `∑_{|Im ρ| ≤ 671} 1 / |Im ρ| ≤ 7 / 2`.
@@ -218,18 +221,15 @@ private lemma no_zetaZero_im_eq_671 (i : ZetaZeroIdx) : |(zetaZeroVal i).im| ≠
   have hpt : ((zetaZeroVal j).re : ℂ) + (671 : ℂ) * I = zetaZeroVal j :=
     Complex.ext (by simp) (by simp [hj_im])
   have hζ0 : riemannZeta (zetaZeroVal j) = 0 :=
-    (zetaEntireCompletion_eq_zero_iff_riemannZeta_eq_zero hj_strip.1
-      (fun h => by have := hj_strip.2.1; rw [h, one_re] at this; linarith)).mp
-      (zetaEntireCompletion_zetaZeroVal j)
+    (TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff.mp
+      (zetaEntireCompletion_zetaZeroVal j)).1
   have hgt := re_riemannZeta_671_pos (zetaZeroVal j).re ⟨hj_ge, by linarith [hj_strip.2.1]⟩
   rw [hpt, hζ0, zero_re] at hgt
   exact lt_irrefl 0 hgt
 
-private lemma zetaZeroVal_im_ne_zero (i : ZetaZeroIdx) : (zetaZeroVal i).im ≠ 0 := by
-  intro h
-  have hreal : zetaZeroVal i = ((zetaZeroVal i).re : ℂ) := Complex.ext (by simp) (by simp [h])
-  exact zetaEntireCompletion_ne_zero_of_real (zetaZeroVal i).re
-    (hreal ▸ zetaEntireCompletion_zetaZeroVal i)
+private lemma zetaZeroVal_im_ne_zero (i : ZetaZeroIdx) : (zetaZeroVal i).im ≠ 0 :=
+  fun h => TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_im_eq_zero h
+    (zetaEntireCompletion_zetaZeroVal i)
 
 private lemma exists_rh_witness_fin :
     ∃ (idx : Fin 393 → ZetaZeroIdx),
@@ -239,12 +239,12 @@ private lemma exists_rh_witness_fin :
       (∑ k : Fin 393, (2 : ℝ) / (zetaZeroVal (idx k)).im) ≤ 7 / 2 := by
   have hlen := turingPts_length
   let tG : Fin 394 → ℝ := fun k =>
-    ((turingPts[k.1]'(by omega)).1 : ℝ) / ((turingPts[k.1]'(by omega)).2.1 : ℝ)
-  let pG : Fin 394 → Bool := fun k => (turingPts[k.1]'(by omega)).2.2.2.2
-  have htG_lt : ∀ k : Fin 393, tG ⟨k.1, by omega⟩ < tG ⟨k.1 + 1, by omega⟩ :=
-    fun k => (turingPts_step k.1 (by omega)).2.2.2.1
-  have hpG_ne : ∀ k : Fin 393, pG ⟨k.1, by omega⟩ ≠ pG ⟨k.1 + 1, by omega⟩ :=
-    fun k => (turingPts_step k.1 (by omega)).2.2.2.2
+    ((turingPts[k.val]'(by omega)).1 : ℝ) / ((turingPts[k.val]'(by omega)).2.1 : ℝ)
+  let pG : Fin 394 → Bool := fun k => (turingPts[k.val]'(by omega)).2.2.2.2
+  have htG_lt : ∀ k : Fin 393, tG ⟨k.val, by omega⟩ < tG ⟨k.val + 1, by omega⟩ :=
+    fun k => (turingPts_step k.val (by omega)).2.2.2.1
+  have hpG_ne : ∀ k : Fin 393, pG ⟨k.val, by omega⟩ ≠ pG ⟨k.val + 1, by omega⟩ :=
+    fun k => (turingPts_step k.val (by omega)).2.2.2.2
   have htG_strict : StrictMono tG := Fin.strictMono_iff_lt_succ.mpr fun k => htG_lt k
   have htG_zero : tG ⟨0, by omega⟩ = 14 := by
     have hh := turingPts_head
@@ -256,26 +256,26 @@ private lemma exists_rh_witness_fin :
     norm_num
   have hsignG : ∀ k : Fin 394,
       if pG k then 0 < hardyZ (tG k) else hardyZ (tG k) < 0 := fun k =>
-    turingPts_signs (turingPts[k.1]'(by omega)) (List.getElem_mem _)
+    turingPts_signs (turingPts[k.val]'(by omega)) (List.getElem_mem _)
   have hex_each : ∀ k : Fin 393, ∃ i : ZetaZeroIdx,
       (zetaZeroVal i).re = 1 / 2 ∧
-      tG ⟨k.1, by omega⟩ < (zetaZeroVal i).im ∧
-      (zetaZeroVal i).im < tG ⟨k.1 + 1, by omega⟩ := by
+      tG ⟨k.val, by omega⟩ < (zetaZeroVal i).im ∧
+      (zetaZeroVal i).im < tG ⟨k.val + 1, by omega⟩ := by
     intro k
-    set u : ℝ := tG ⟨k.1, by omega⟩
-    set v : ℝ := tG ⟨k.1 + 1, by omega⟩
+    set u : ℝ := tG ⟨k.val, by omega⟩
+    set v : ℝ := tG ⟨k.val + 1, by omega⟩
     have huv : u < v := htG_lt k
     have hu14 : 14 ≤ u := by
-      have : tG ⟨0, by omega⟩ ≤ tG ⟨k.1, by omega⟩ :=
-        htG_strict.monotone (show (⟨0, by omega⟩ : Fin 394) ≤ ⟨k.1, by omega⟩ from Fin.zero_le _)
+      have : tG ⟨0, by omega⟩ ≤ tG ⟨k.val, by omega⟩ :=
+        htG_strict.monotone (show (⟨0, by omega⟩ : Fin 394) ≤ ⟨k.val, by omega⟩ from Fin.zero_le _)
       linarith [htG_zero]
     have hcont : ContinuousOn hardyZ (Icc u v) :=
       continuousOn_hardyZ_Ioi.mono fun x hx => by change (0 : ℝ) < x; linarith [hx.1]
-    have hsu := hsignG ⟨k.1, by omega⟩
-    have hsv := hsignG ⟨k.1 + 1, by omega⟩
+    have hsu := hsignG ⟨k.val, by omega⟩
+    have hsv := hsignG ⟨k.val + 1, by omega⟩
     have hne := hpG_ne k
     have hzero : ∃ γ ∈ Ioo u v, hardyZ γ = 0 := by
-      cases hu_p : pG ⟨k.1, by omega⟩ <;> cases hv_p : pG ⟨k.1 + 1, by omega⟩
+      cases hu_p : pG ⟨k.val, by omega⟩ <;> cases hv_p : pG ⟨k.val + 1, by omega⟩
       · exact absurd (hu_p.trans hv_p.symm) hne
       · simp only [hu_p, Bool.false_eq_true, ↓reduceIte] at hsu
         simp only [hv_p, ↓reduceIte] at hsv
@@ -303,31 +303,31 @@ private lemma exists_rh_witness_fin :
   choose idx hidx_re hidx_lo hidx_hi using hex_each
   refine ⟨idx, hidx_re, ?_, ?_, ?_⟩
   · intro k
-    have h1 : 14 ≤ tG ⟨k.1, by omega⟩ := by
-      have := htG_strict.monotone (show (⟨0, by omega⟩ : Fin 394) ≤ ⟨k.1, by omega⟩ from
+    have h1 : 14 ≤ tG ⟨k.val, by omega⟩ := by
+      have := htG_strict.monotone (show (⟨0, by omega⟩ : Fin 394) ≤ ⟨k.val, by omega⟩ from
         Fin.zero_le _)
       linarith [htG_zero]
-    have h2 : tG ⟨k.1 + 1, by omega⟩ ≤ 671 := by
-      have := htG_strict.monotone (show (⟨k.1 + 1, by omega⟩ : Fin 394) ≤ ⟨393, by omega⟩ by
+    have h2 : tG ⟨k.val + 1, by omega⟩ ≤ 671 := by
+      have := htG_strict.monotone (show (⟨k.val + 1, by omega⟩ : Fin 394) ≤ ⟨393, by omega⟩ by
         simp [Fin.le_def])
       linarith [htG_last]
     exact ⟨by linarith [hidx_lo k], by linarith [hidx_hi k]⟩
   · intro k₁ k₂ heq
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hmono : tG ⟨k₁.1 + 1, by omega⟩ ≤ tG ⟨k₂.1, by omega⟩ :=
-        htG_strict.monotone (show (⟨k₁.1 + 1, by omega⟩ : Fin 394) ≤ ⟨k₂.1, by omega⟩ from hlt)
+    · have hmono : tG ⟨k₁.val + 1, by omega⟩ ≤ tG ⟨k₂.val, by omega⟩ :=
+        htG_strict.monotone (show (⟨k₁.val + 1, by omega⟩ : Fin 394) ≤ ⟨k₂.val, by omega⟩ from hlt)
       have := hidx_hi k₁; have := hidx_lo k₂; rw [heq] at *
       linarith
-    · have hmono : tG ⟨k₂.1 + 1, by omega⟩ ≤ tG ⟨k₁.1, by omega⟩ :=
-        htG_strict.monotone (show (⟨k₂.1 + 1, by omega⟩ : Fin 394) ≤ ⟨k₁.1, by omega⟩ from hgt)
+    · have hmono : tG ⟨k₂.val + 1, by omega⟩ ≤ tG ⟨k₁.val, by omega⟩ :=
+        htG_strict.monotone (show (⟨k₂.val + 1, by omega⟩ : Fin 394) ≤ ⟨k₁.val, by omega⟩ from hgt)
       have := hidx_hi k₂; have := hidx_lo k₁; rw [heq] at *
       linarith
   · have hterm_le : ∑ k : Fin 393, (2 : ℝ) / (zetaZeroVal (idx k)).im ≤
-        ∑ k : Fin 393, (2 : ℝ) / tG ⟨k.1, by omega⟩ := by
+        ∑ k : Fin 393, (2 : ℝ) / tG ⟨k.val, by omega⟩ := by
       refine Finset.sum_le_sum fun k _ => ?_
-      have htG_pos : 0 < tG ⟨k.1, by omega⟩ := by
-        have := htG_strict.monotone (show (⟨0, by omega⟩ : Fin 394) ≤ ⟨k.1, by omega⟩ from
+      have htG_pos : 0 < tG ⟨k.val, by omega⟩ := by
+        have := htG_strict.monotone (show (⟨0, by omega⟩ : Fin 394) ≤ ⟨k.val, by omega⟩ from
           Fin.zero_le _)
         linarith [htG_zero]
       exact div_le_div_of_nonneg_left (by norm_num) htG_pos (hidx_lo k).le
@@ -359,28 +359,12 @@ public section
 theorem zetaZeroVal_re_eq_half_of_abs_im_le_671 {i : ZetaZeroIdx}
     (hγ : |(zetaZeroVal i).im| ≤ 671) :
     (zetaZeroVal i).re = 1 / 2 := by
-  obtain ⟨idx, hre, _, _, hfeq, _⟩ := rh_finset_eq
-  have hne0 := zetaZeroVal_im_ne_zero i
-  have hne671 := no_zetaZero_im_eq_671 i
-  have hlt : |(zetaZeroVal i).im| < 671 := lt_of_le_of_ne hγ hne671
-  rcases lt_or_gt_of_ne hne0 with hneg | hpos
-  · have hmem : zetaZeroConj i ∈ (finite_zetaZeroIdx_im_mem_Ioo 0 671).toFinset := by
-      simp only [Finite.mem_toFinset, Set.mem_ofPred_eq, mem_Ioo, zetaZeroVal_zetaZeroConj,
-        conj_im]
-      rw [abs_of_neg hneg] at hlt
-      exact ⟨by linarith, hlt⟩
-    rw [← hfeq, Finset.mem_image] at hmem
-    obtain ⟨k, _, hk⟩ := hmem
-    have h1 := hre k
-    rw [hk, zetaZeroVal_zetaZeroConj, conj_re] at h1
-    exact h1
-  · have hmem : i ∈ (finite_zetaZeroIdx_im_mem_Ioo 0 671).toFinset := by
-      simp only [Finite.mem_toFinset, Set.mem_ofPred_eq, mem_Ioo]
-      rw [abs_of_pos hpos] at hlt
-      exact ⟨hpos, hlt⟩
-    rw [← hfeq, Finset.mem_image] at hmem
-    obtain ⟨k, _, rfl⟩ := hmem
-    exact hre k
+  have hi_strip := zetaZeroVal_mem_criticalStrip i
+  have hζ0 : riemannZeta (zetaZeroVal i) = 0 :=
+    (TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff.mp
+      (zetaEntireCompletion_zetaZeroVal i)).1
+  exact (_root_.ExplicitPrimeAbundancy.riemannHypothesis_9019
+    hζ0 hi_strip.1 (by linarith [hγ])).1
 
 /-- Every nontrivial zero of `riemannZeta` has `14 < |Im ρ|`. -/
 theorem fourteen_lt_abs_im_zetaZeroVal (i : ZetaZeroIdx) :

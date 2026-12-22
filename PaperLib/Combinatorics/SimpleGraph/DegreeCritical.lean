@@ -56,6 +56,12 @@ cycle-spectrum conjectures of Narins, Pokrovskiy, and Szabó (2017) under standa
   `SimpleGraph.narinsPokrovskiySzaboEvenCyclesConjecture_def`,
   `SimpleGraph.narinsPokrovskiySzaboEvenCyclesConjecture_iff`,
   `SimpleGraph.NarinsPokrovskiySzaboEvenCyclesConjecture.exists_tendsto_forall`
+
+## References
+
+* Francesco Di Braccio, Kyriakos Katsamaktsis, Jie Ma, Alexandru Malekshahian, Ziyuan Zhao,
+  *Leaf-to-leaf paths and cycles in degree-critical graphs*, arXiv:2504.11656 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,11 +191,11 @@ theorem IsDegreeCritical.card_pos {G : SimpleGraph V} [Fintype V] [DecidableRel 
 
 private lemma degree_induce_eq_card_filter (G : SimpleGraph V) [DecidableRel G.Adj]
     (U : Set V) [Fintype U] (v : U) :
-    (G.induce U).degree v = (U.toFinset.filter (G.Adj v.1)).card := by
+    (G.induce U).degree v = (U.toFinset.filter (G.Adj v.val)).card := by
   rw [← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun w _ ↦ w.1)
+  refine Finset.card_bij (fun w _ ↦ w.val)
     (fun w hw ↦ Finset.mem_filter.mpr
-      ⟨Set.mem_toFinset.mpr w.2, (mem_neighborFinset (G.induce U) v w).mp hw⟩)
+      ⟨Set.mem_toFinset.mpr w.property, (mem_neighborFinset (G.induce U) v w).mp hw⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h) ?_
   intro w hw
   obtain ⟨hwU, hadj⟩ := Finset.mem_filter.mp hw
@@ -221,7 +227,7 @@ theorem isDegreeCritical_iff_induce_minDegree_lt (k : ℕ) (G : SimpleGraph V)
     have hlt := h (U : Set V) hset_ne hset_proper
     have : Nonempty ↥(U : Set V) := hset_ne.to_subtype
     obtain ⟨v, hv⟩ := (G.induce (U : Set V)).exists_minimal_degree_vertex
-    refine ⟨v.1, v.2, ?_⟩
+    refine ⟨v.val, v.property, ?_⟩
     have hdeg := degree_induce_eq_card_filter G (U : Set V) v
     have htofin : (U : Set V).toFinset = U := by ext x; simp
     rw [htofin] at hdeg; omega

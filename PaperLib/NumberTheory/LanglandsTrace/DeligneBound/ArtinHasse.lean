@@ -7,6 +7,7 @@ public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Expand
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 
 import Mathlib.Data.Nat.Choose.Dvd
@@ -21,14 +22,17 @@ $p$-adic integrality valid for every prime $p \ge 2$.
 
 ## Main declarations
 
-- `Dwork.artinHasseCoeff`, `Dwork.artinHasseSeries`, `Dwork.artinHasseInvCoeff`,
-  `Dwork.artinHasseInvSeries`: formal Artin–Hasse series and its inverse.
-- `Dwork.artinHasseSeries_pow_eq`: functional equation $E_p(X)^p = \exp(p X) E_p(X^p)$.
+- `Dwork.artinHasseCoeff`, `Dwork.artinHasseSeries`, `Dwork.artinHasseLog`,
+  `Dwork.artinHasseInvCoeff`, `Dwork.artinHasseInvSeries`: formal Artin–Hasse series, logarithm,
+  and inverse.
+- `Dwork.artinHasseSeries_eq_exp_subst`, `Dwork.artinHasseSeries_pow_eq`: exponential identity
+  $E_p(X) = \exp(\sum_{m \ge 0} X^{p^m} / p^m)$ and functional equation
+  $E_p(X)^p = \exp(p X) E_p(X^p)$.
 - `Dwork.norm_artinHasseCoeff_le_one`, `Dwork.norm_artinHasseInvCoeff_le_one`: Dieudonné–Dwork
   $p$-integrality of $E_p(X)$ and $E_p(X)^{-1}$ over `ℂ_[p]`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -41,6 +45,7 @@ section FormalArtinHasse
 
 /-- Coefficients of the Artin–Hasse exponential $E_p(X) = \exp(\sum_{m \ge 0} X^{p^m} / p^m)$,
 defined by the recurrence $k c_k = \sum_{p^m \le k} c_{k - p^m}$ for $k \ge 1$ and $c_0 = 1$. -/
+@[expose]
 def artinHasseCoeff (p : ℕ) : ℕ → ℚ
   | 0 => 1
   | k + 1 =>
@@ -67,6 +72,7 @@ lemma artinHasseCoeff_succ {p : ℕ} (hp : 1 < p) (k : ℕ) :
   simp [hp]
 
 /-- Formal Artin–Hasse exponential power series $E_p(X) \in \mathbb{Q}[[X]]$. -/
+@[expose]
 def artinHasseSeries (p : ℕ) : PowerSeries ℚ :=
   PowerSeries.mk (artinHasseCoeff p)
 
@@ -81,6 +87,7 @@ lemma constantCoeff_artinHasseSeries (p : ℕ) :
   simp [artinHasseSeries]
 
 /-- Indicator power series $\sum_{m \ge 0} X^{p^m} \in \mathbb{Q}[[X]]$. -/
+@[expose]
 def primePowIndicator (p : ℕ) : PowerSeries ℚ :=
   PowerSeries.mk fun k => if k ≠ 0 ∧ p ^ (Nat.log p k) = k then 1 else 0
 
@@ -305,7 +312,7 @@ lemma artinHasseSeries_pow_eq {p : ℕ} (hp : 1 < p) :
     calc
       (p : ℚ) • ((artinHasseSeries p) ^ (p - 1) * (primePowIndicator p * artinHasseSeries p))
           = (p : ℚ) • (primePowIndicator p *
-              ((artinHasseSeries p) ^ (p - 1) * artinHasseSeries p)) := by ring
+              ((artinHasseSeries p) ^ (p - 1) * artinHasseSeries p)) := by congr 1; ring
       _ = ((p : ℚ) • primePowIndicator p) * (artinHasseSeries p) ^ p := by
             rw [hpow, smul_mul_assoc]
   · rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, derivative_rescale_exp, mul_add]
@@ -342,13 +349,112 @@ lemma artinHasseSeries_pow_eq {p : ℕ} (hp : 1 < p) :
       ← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_rescale, pow_zero, one_mul,
       PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.constantCoeff_exp]
 
+/-- Formal Artin–Hasse logarithm $L_p(X) = \sum_{m \ge 0} X^{p^m} / p^m \in \mathbb{Q}[[X]]$. -/
+@[expose]
+def artinHasseLog (p : ℕ) : PowerSeries ℚ :=
+  PowerSeries.mk fun n => if n ≠ 0 ∧ p ^ (Nat.log p n) = n then (n : ℚ)⁻¹ else 0
+
+@[simp]
+lemma coeff_artinHasseLog (p n : ℕ) :
+    PowerSeries.coeff n (artinHasseLog p) =
+      if n ≠ 0 ∧ p ^ (Nat.log p n) = n then (n : ℚ)⁻¹ else 0 := by
+  simp [artinHasseLog]
+
+@[simp]
+lemma constantCoeff_artinHasseLog (p : ℕ) :
+    PowerSeries.constantCoeff (artinHasseLog p) = 0 := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff, coeff_artinHasseLog]
+  simp
+
+lemma coeff_artinHasseLog_pow {p : ℕ} (hp : 1 < p) (k : ℕ) :
+    PowerSeries.coeff (p ^ k) (artinHasseLog p) = ((p : ℚ) ^ k)⁻¹ := by
+  rw [coeff_artinHasseLog, Nat.log_pow hp,
+    ite_eq_left ⟨(Nat.pow_pos (by omega : 0 < p)).ne', rfl⟩]
+  push_cast
+  rfl
+
+lemma coeff_artinHasseLog_of_forall_ne {p n : ℕ} (hn : ∀ k : ℕ, p ^ k ≠ n) :
+    PowerSeries.coeff n (artinHasseLog p) = 0 := by
+  rw [coeff_artinHasseLog, ite_eq_right]
+  rintro ⟨_, h⟩
+  exact hn (Nat.log p n) h
+
+lemma X_mul_derivative_artinHasseLog (p : ℕ) :
+    (PowerSeries.X : PowerSeries ℚ) * PowerSeries.derivative (artinHasseLog p) =
+      primePowIndicator p := by
+  ext k
+  cases k with
+  | zero =>
+    rw [PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_zero_eq_constantCoeff,
+      constantCoeff_primePowIndicator]
+  | succ k =>
+    rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative, coeff_artinHasseLog,
+      coeff_primePowIndicator]
+    split_ifs with h
+    · have hk : ((k : ℚ) + 1) ≠ 0 := by positivity
+      push_cast
+      field_simp [hk]
+    · simp
+
+/-- Exponential series identity $E_p(X) = \exp(\sum_{m \ge 0} X^{p^m} / p^m)$ in
+$\mathbb{Q}[[X]]$ for every $p > 1$. -/
+theorem artinHasseSeries_eq_exp_subst {p : ℕ} (hp : 1 < p) :
+    artinHasseSeries p = (PowerSeries.exp ℚ).subst (artinHasseLog p) := by
+  have hg : PowerSeries.HasSubst (artinHasseLog p) :=
+    PowerSeries.HasSubst.of_constantCoeff_zero' (constantCoeff_artinHasseLog p)
+  apply eq_of_X_mul_derivative_eq (A := primePowIndicator p)
+  · exact constantCoeff_primePowIndicator p
+  · exact X_mul_derivative_artinHasseSeries hp
+  · rw [PowerSeries.derivative_subst hg, PowerSeries.derivative_exp]
+    rw [← mul_assoc, mul_comm PowerSeries.X _, mul_assoc, X_mul_derivative_artinHasseLog p,
+      mul_comm]
+  · have hconst : MvPowerSeries.constantCoeff (artinHasseLog p) = 0 := by
+      rw [← PowerSeries.constantCoeff_eq]
+      exact constantCoeff_artinHasseLog p
+    rw [constantCoeff_artinHasseSeries, PowerSeries.constantCoeff_eq,
+      PowerSeries.constantCoeff_subst_of_constantCoeff_zero hconst,
+      PowerSeries.constantCoeff_exp, map_one]
+
+lemma artinHasseLog_eq_mk_sum {p : ℕ} (hp : 1 < p) :
+    artinHasseLog p =
+      PowerSeries.mk fun n =>
+        ∑ k ∈ Finset.range (n + 1), if p ^ k = n then ((p : ℚ) ^ k)⁻¹ else 0 := by
+  ext n
+  rw [PowerSeries.coeff_mk]
+  by_cases hex : ∃ k : ℕ, p ^ k = n
+  · obtain ⟨k, rfl⟩ := hex
+    rw [coeff_artinHasseLog_pow hp k, Finset.sum_eq_single k]
+    · simp
+    · intro j _ hjk
+      exact ite_eq_right_iff.mpr fun h => (hjk (Nat.pow_right_injective hp h)).elim
+    · intro hk
+      exact (hk (Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.lt_pow_self hp).le))).elim
+  · push Not at hex
+    rw [coeff_artinHasseLog_of_forall_ne hex]
+    exact (Finset.sum_eq_zero fun k _ => ite_eq_right_iff.mpr fun h => (hex k h).elim).symm
+
+lemma artinHasseLog_eq_mk_exists {p : ℕ} (hp : 1 < p) :
+    artinHasseLog p =
+      PowerSeries.mk fun n =>
+        @ite _ (∃ k : ℕ, n = p ^ k) (Classical.propDecidable _) (n : ℚ)⁻¹ 0 := by
+  ext n
+  rw [PowerSeries.coeff_mk]
+  by_cases hex : ∃ k : ℕ, n = p ^ k
+  · obtain ⟨k, rfl⟩ := hex
+    rw [coeff_artinHasseLog_pow hp k, ite_eq_left ⟨k, rfl⟩]
+    push_cast
+    rfl
+  · have hne : ∀ k : ℕ, p ^ k ≠ n := fun k h => hex ⟨k, h.symm⟩
+    rw [coeff_artinHasseLog_of_forall_ne hne, ite_eq_right hex]
+
 /-- Coefficients of the inverse Artin–Hasse series $E_p(X)^{-1} \in \mathbb{Q}[[X]]$. -/
+@[expose]
 def artinHasseInvCoeff (p : ℕ) : ℕ → ℚ
   | 0 => 1
   | k + 1 =>
     -((Finset.range (k + 1)).attach.sum fun i =>
-      have : i.1 < k + 1 := Finset.mem_range.mp i.2
-      artinHasseCoeff p (k + 1 - i.1) * artinHasseInvCoeff p i.1)
+      have : i.val < k + 1 := Finset.mem_range.mp i.property
+      artinHasseCoeff p (k + 1 - i.val) * artinHasseInvCoeff p i.val)
 termination_by k => k
 
 @[simp]
@@ -365,6 +471,7 @@ lemma artinHasseInvCoeff_succ (p k : ℕ) :
     artinHasseCoeff p (k + 1 - i) * artinHasseInvCoeff p i
 
 /-- Formal inverse Artin–Hasse power series $E_p(X)^{-1} \in \mathbb{Q}[[X]]$. -/
+@[expose]
 def artinHasseInvSeries (p : ℕ) : PowerSeries ℚ :=
   PowerSeries.mk (artinHasseInvCoeff p)
 

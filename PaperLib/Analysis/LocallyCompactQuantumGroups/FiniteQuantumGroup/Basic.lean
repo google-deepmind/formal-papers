@@ -12,6 +12,7 @@ import TauCeti.Algebra.HopfAlgebra.Frobenius
 import TauCeti.Algebra.HopfAlgebra.Integral.Positive
 import TauCeti.Algebra.HopfAlgebra.Star
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Finite-Dimensional $C^*$-Hopf Algebras, Markov Slices, Van Daele Haar States, and Kac Traciality
@@ -53,6 +54,11 @@ groups (finite-dimensional unital complex $C^*$-Hopf algebras):
   `CStarHopfAlgebra.existsUnique_haarProjection`, `CStarHopfAlgebra.isKacAntipode`,
   `CStarHopfAlgebra.antipode_antipode`, `CStarHopfAlgebra.antipode_star`,
   `CStarHopfAlgebra.haarState_mul_comm`.
+
+## References
+
+* J. P. McCarthy, *The Ergodic Theorem for Random Walks on Finite Quantum Groups*,
+  arXiv:2004.01234 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +114,7 @@ private lemma eq_zero_of_tmul_eq_zero_of_right_ne_zero {b p : A}
     by_contra! hall; exact hp (B.ext_elem fun i ↦ by simp [hall i])
   obtain ⟨i, hi⟩ := hex
   have h := congrArg ((TensorProduct.rid ℂ A).toLinearMap ∘ₗ (B.coord i).lTensor A) hbp
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.lTensor_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_tmul,
     Module.Basis.coord_apply, TensorProduct.rid_tmul, map_zero] at h
   exact (smul_eq_zero.mp h).resolve_left hi
 
@@ -207,7 +213,7 @@ theorem markovSlice_add (μ ν : WeakDual ℂ A) :
   simp [markovSlice_apply_repr _ (ℛ ℂ a), weakDual_add_apply, add_smul, Finset.sum_add_distrib]
 theorem markovSlice_smul (c : ℂ) (ν : WeakDual ℂ A) :
     markovSlice (c • ν) = c • markovSlice ν := by
-  ext a; simp [markovSlice_apply_repr _ (ℛ ℂ a), weakDual_smul_apply, Finset.smul_sum, smul_smul]
+  ext a; simp [markovSlice_apply_repr _ (ℛ ℂ a), Finset.smul_sum, smul_smul]
 
 /-- Every left-invariant integral $\varphi$ satisfies $\varphi(T_\nu(a)) = \nu(1) \varphi(a)$. -/
 theorem apply_markovSlice_of_isLeftInvariantIntegral (ν : WeakDual ℂ A)
@@ -509,8 +515,8 @@ theorem continuous_conv : Continuous (fun p : WeakDual ℂ A × WeakDual ℂ A �
     fun p ↦ ∑ i ∈ r.index, p.1 (r.left i) * p.2 (r.right i) from
       funext fun p ↦ conv_apply_repr p.1 p.2 r]
   exact continuous_sum_aux r.index _ fun i _ ↦
-    ((WeakDual.eval_continuous (r.left i)).comp continuous_fst).mul
-      ((WeakDual.eval_continuous (r.right i)).comp continuous_snd)
+    (WeakDual.continuous_eval continuous_fst (r.left i)).mul
+      (WeakDual.continuous_eval continuous_snd (r.right i))
 
 /-- Contravariant slice representation $T_{\mu \star \nu} = T_\nu \circ T_\mu$. -/
 theorem _root_.CStarHopfAlgebra.markovSlice_conv (μ ν : WeakDual ℂ A) :
@@ -882,9 +888,9 @@ private lemma exists_haarState_aux :
       ⟨fun ρ ↦ ρ.conv ω a - ρ a, fun _ ↦ rfl⟩
     have hg_cont : Continuous g := by
       rw [show g = fun ρ ↦ ρ.conv ω a - ρ a from funext hg_def]
-      exact ((WeakDual.eval_continuous a).comp
-        (WeakDual.continuous_conv.comp (continuous_id.prodMk continuous_const))).sub
-        (WeakDual.eval_continuous a)
+      exact (WeakDual.continuous_eval
+        (WeakDual.continuous_conv.comp (continuous_id.prodMk continuous_const)) a).sub
+        (WeakDual.continuous_eval continuous_id a)
     have hcl_g : MapClusterPt (g π) atTop (g ∘ cesaroConv ω) :=
       (mapClusterPt_def.mpr hπ_cluster).continuousAt_comp hg_cont.continuousAt
     have htend : Tendsto (g ∘ cesaroConv ω) atTop (𝓝 (0 : ℂ)) := by
@@ -1080,7 +1086,7 @@ private lemma counit_normalizedLeftIntegral_pos :
     zero_ne_one (α := ℂ) (by simpa [t, h0] using haarState_normalizedLeftIntegral (A := A))
   have hsq_ne : star t * t ≠ 0 := fun h0 ↦ ht0 (star_mul_self_eq_zero.mp h0)
   have hstar_eq : star (Coalgebra.counit (R := ℂ) t) = haarState A (star t * t) := by
-    rw [TauCeti.mem_leftIntegral_iff.mp (normalizedLeftIntegral A).2 (star t), map_smul,
+    rw [TauCeti.mem_leftIntegral_iff.mp (normalizedLeftIntegral A).property (star t), map_smul,
       haarState_normalizedLeftIntegral, smul_eq_mul, mul_one, TauCeti.StarCoalgebra.counit_star]
   have hstar_pos : 0 < star (Coalgebra.counit (R := ℂ) t) :=
     hstar_eq ▸ (WeakDual.isFaithful_iff_forall_nonneg_pos isPositive_haarState).mp
@@ -1096,12 +1102,12 @@ private lemma star_normalizedLeftIntegral_mem_rightIntegral :
     star (normalizedLeftIntegral A : A) ∈ TauCeti.rightIntegral ℂ A :=
   TauCeti.mem_rightIntegral_iff.mpr fun a ↦ by
     simpa only [star_mul, star_star, star_smul, TauCeti.StarCoalgebra.counit_star] using
-      congrArg star (TauCeti.mem_leftIntegral_iff.mp (normalizedLeftIntegral A).2 (star a))
+      congrArg star (TauCeti.mem_leftIntegral_iff.mp (normalizedLeftIntegral A).property (star a))
 private lemma star_normalizedLeftIntegral_eq_self :
     star (normalizedLeftIntegral A : A) = (normalizedLeftIntegral A : A) := by
   let t : A := normalizedLeftIntegral A
   have h1 : star t * t = Coalgebra.counit (R := ℂ) t • t := by
-    rw [TauCeti.mem_leftIntegral_iff.mp (normalizedLeftIntegral A).2 (star t),
+    rw [TauCeti.mem_leftIntegral_iff.mp (normalizedLeftIntegral A).property (star t),
       TauCeti.StarCoalgebra.counit_star, star_counit_normalizedLeftIntegral_eq_self (A := A)]
   have h2 : star t * t = Coalgebra.counit (R := ℂ) t • star t :=
     TauCeti.mem_rightIntegral_iff.mp (star_normalizedLeftIntegral_mem_rightIntegral (A := A)) t
@@ -1115,7 +1121,8 @@ private lemma antipode_normalizedLeftIntegral :
   have huniq := (Classical.choose_spec
     (isFrobeniusFunctional_haarState (A := A)).existsUnique_rightIntegral_apply_eq_one).2
   let u₁ : TauCeti.rightIntegral ℂ A :=
-    ⟨HopfAlgebra.antipode ℂ t, TauCeti.antipode_mem_rightIntegral (normalizedLeftIntegral A).2⟩
+    ⟨HopfAlgebra.antipode ℂ t, TauCeti.antipode_mem_rightIntegral
+        (normalizedLeftIntegral A).property⟩
   let u₂ : TauCeti.rightIntegral ℂ A := ⟨t, normalizedLeftIntegral_mem_rightIntegral (A := A)⟩
   have hu₁ : (WeakDual.toStrongDual (haarState A) : A →ₗ[ℂ] ℂ) (u₁ : A) = 1 := by
     change haarState A (HopfAlgebra.antipode ℂ t) = 1
@@ -1133,7 +1140,7 @@ def haarProjection : A :=
 theorem mul_haarProjection (a : A) :
     a * haarProjection A = Coalgebra.counit (R := ℂ) a • haarProjection A := by
   rw [haarProjection, mul_smul_comm,
-    TauCeti.mem_leftIntegral_iff.mp (normalizedLeftIntegral A).2 a, smul_comm]
+    TauCeti.mem_leftIntegral_iff.mp (normalizedLeftIntegral A).property a, smul_comm]
 
 /-- Right integral absorption $\eta a = \varepsilon(a) \eta$ of `haarProjection A`. -/
 theorem haarProjection_mul (a : A) :
@@ -1250,7 +1257,7 @@ private lemma haarState_antipode_sq_mul (a d : A) :
       haarState A (d * a) := by
   let t : A := normalizedLeftIntegral A
   have ht_left : ∀ x : A, x * t = Coalgebra.counit (R := ℂ) x • t :=
-    TauCeti.mem_leftIntegral_iff.mp (normalizedLeftIntegral A).2
+    TauCeti.mem_leftIntegral_iff.mp (normalizedLeftIntegral A).property
   have hrecon : ∀ (rt : Coalgebra.Repr ℂ t (A × A)) (y : A),
       ∑ i ∈ rt.index, haarState A (y * rt.right i) • rt.left i = HopfAlgebra.antipode ℂ y := by
     intro rt y

@@ -47,6 +47,12 @@ imaginary phases $i t \eta$, and non-vacuity witnesses built from $\sin(2\pi x)$
   `CircleC1ComplexMap.cexp_taylor_zero_bound`, `CircleC1ComplexMap.cexp_taylor_one_bound`,
   `CircleC1ComplexMap.cexp_taylor_two_bound`, `CircleC1ComplexMap.sinTwoPiC`: complex
   exponential, $C^1$ Taylor bounds on $e^{i t \eta}$, and concrete non-vacuity witnesses.
+
+## References
+
+* Kostiantyn Drach, Zhi Fu, Vadim Kaloshin, Zhiqiang Li, Carlangelo Liverani, *Normal
+  distribution of Lyapunov exponents of periodic orbits for expanding circle maps*,
+  arXiv:2511.15662 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -439,7 +445,7 @@ private lemma norm_image_Icc_eq_lift_image_univ {g : ℝ → ℂ} (hg : Periodic
     exact ⟨(x : UnitAddCircle), trivial, congr_arg norm (hg.lift_coe x)⟩
   · rintro ⟨p, -, rfl⟩
     let u := (AddCircle.equivIco (1 : ℝ) 0 p : ℝ)
-    have hu : u ∈ Ico (0 : ℝ) 1 := by simpa [u] using (AddCircle.equivIco (1 : ℝ) 0 p).2
+    have hu : u ∈ Ico (0 : ℝ) 1 := by simpa [u] using (AddCircle.equivIco (1 : ℝ) 0 p).property
     have hcoe : (u : UnitAddCircle) = p := AddCircle.coe_equivIco
     refine ⟨u, ⟨hu.1, hu.2.le⟩, ?_⟩
     dsimp only

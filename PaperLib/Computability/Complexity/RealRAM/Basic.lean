@@ -49,6 +49,11 @@ This module develops compositional reasoning infrastructure for `PaperLib.Comput
   `PaperLib.Computability.RealRAM.whileNZ_exitsAt_of_potential`
 - `PaperLib.Computability.RealRAM.prefixSumProg`,
   `PaperLib.Computability.RealRAM.prefixSumProg_correct`
+
+## References
+
+* Mikkel Abrahamsen, Viktor Fredslund-Hansen, *Degree of Convexity and Expected Distances in
+  Polygons*, arXiv:2208.07106 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

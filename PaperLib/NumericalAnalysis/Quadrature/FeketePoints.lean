@@ -38,6 +38,12 @@ and explicit closed forms for low-order Gauss–Lobatto–Legendre nodes (`M = 1
   Fekete energy formulations of global optimality and strict-monotone uniqueness on `[0, 1]`.
 * `Quadrature.gaussLobattoUnitNodes_one`, `Quadrature.gaussLobattoUnitNodes_two`,
   `Quadrature.gaussLobattoUnitNodes_three`: explicit node evaluations for `M = 1, 2, 3`.
+
+## References
+
+* Michael T. M. Emmerich, *Critical phase transitions in minimum-energy configurations for the
+  exponential kernel family $e^{-|x-y|^q}$ on the unit interval*, arXiv:2603.28179 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

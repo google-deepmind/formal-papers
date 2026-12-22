@@ -12,7 +12,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
-public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Complex
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Seminorm
 
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
@@ -62,6 +64,11 @@ factorization theorem in `PaperLib.Analysis.Distribution.SchwartzSpace.RealFacto
   `ProbabilityTheory.schwartzGaussian_covariance`.
 - `ProbabilityTheory.schwartzWhiteNoise_map_hermiteZero`,
   `ProbabilityTheory.schwartzWhiteNoise_ne_dirac_zero`.
+
+## References
+
+* D. Alpay, P. Cerejeiras, U. Kähler, *Generalized Grassmann algebras and applications to
+  stochastic processes*, arXiv:2103.11449 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +104,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 private noncomputable def gramSchmidtUnit (v : ℕ → H) : ℕ → H
   | k => by
     classical
-    let w := v k - ∑ j : Fin k, ⟪gramSchmidtUnit v j.1, v k⟫_ℝ • gramSchmidtUnit v j.1
+    let w := v k - ∑ j : Fin k, ⟪gramSchmidtUnit v j.val, v k⟫_ℝ • gramSchmidtUnit v j.val
     exact if w = 0 then 0 else ‖w‖⁻¹ • w
 
 private lemma gramSchmidtUnit_eq (v : ℕ → H) (k : ℕ) :
@@ -106,7 +113,7 @@ private lemma gramSchmidtUnit_eq (v : ℕ → H) (k : ℕ) :
       @ite H (w = 0) (Classical.propDecidable _) 0 (‖w‖⁻¹ • w) := by
   classical
   conv_lhs => rw [gramSchmidtUnit]
-  have hsum : ∑ j : Fin k, ⟪gramSchmidtUnit v j.1, v k⟫_ℝ • gramSchmidtUnit v j.1 =
+  have hsum : ∑ j : Fin k, ⟪gramSchmidtUnit v j.val, v k⟫_ℝ • gramSchmidtUnit v j.val =
       ∑ j ∈ Finset.range k, ⟪gramSchmidtUnit v j, v k⟫_ℝ • gramSchmidtUnit v j :=
     Fin.sum_univ_eq_sum_range (fun j ↦ ⟪gramSchmidtUnit v j, v k⟫_ℝ • gramSchmidtUnit v j) k
   simp only [hsum]
@@ -293,7 +300,7 @@ private lemma lp_norm_sq_eq_tsum (r : lp (fun _ : ℕ ↦ ℝ) 2) :
 
 private lemma lp_summable_sq (r : lp (fun _ : ℕ ↦ ℝ) 2) : Summable fun k : ℕ ↦ (r k) ^ 2 := by
   have hp : 0 < (2 : ℝ≥0∞).toReal := by norm_num
-  have h := (memℓp_gen_iff hp).1 r.2
+  have h := (memℓp_gen_iff hp).1 r.memℓp
   have h2 : (2 : ℝ≥0∞).toReal = (2 : ℝ) := by norm_num
   rw [h2] at h
   exact h.congr fun k ↦ by
@@ -389,13 +396,13 @@ private noncomputable def lpToStrongDualSchwartz (M : ℕ) :
         change ∑' k : ℕ, SchwartzMap.realHermiteCoeffCLM k f * ((1 + (k : ℝ)) ^ M * (r₁ + r₂) k) =
           (∑' k : ℕ, SchwartzMap.realHermiteCoeffCLM k f * ((1 + (k : ℝ)) ^ M * r₁ k)) +
             (∑' k : ℕ, SchwartzMap.realHermiteCoeffCLM k f * ((1 + (k : ℝ)) ^ M * r₂ k))
-        simp_rw [lp.coeFn_add, Pi.add_apply, mul_add]
+        simp_rw [FunLike.coe_add, Pi.add_apply, mul_add]
         exact (hspec r₁ f).1.tsum_add (hspec r₂ f).1
       map_smul' := fun c r ↦ by
         ext f
         change ∑' k : ℕ, SchwartzMap.realHermiteCoeffCLM k f * ((1 + (k : ℝ)) ^ M * (c • r) k) =
           c * ∑' k : ℕ, SchwartzMap.realHermiteCoeffCLM k f * ((1 + (k : ℝ)) ^ M * r k)
-        simp_rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+        simp_rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           show ∀ k : ℕ, SchwartzMap.realHermiteCoeffCLM k f * ((1 + (k : ℝ)) ^ M * (c * r k)) =
             c * (SchwartzMap.realHermiteCoeffCLM k f * ((1 + (k : ℝ)) ^ M * r k)) from
             fun _ ↦ by ring]
@@ -531,21 +538,21 @@ private lemma integral_cexp_finset_sum_stdGaussPi (K : ℕ) (b : ℕ → ℝ) (t
   let F : Finset ℕ := Finset.range K
   have hind : iIndepFun
       (fun (m : F) (ω : ℕ → ℝ) ↦
-        Complex.exp ((((t * b m.1) * ω m.1 : ℝ) : ℂ) * Complex.I)) stdGaussPi :=
+        Complex.exp ((((t * b m.val) * ω m.val : ℝ) : ℂ) * Complex.I)) stdGaussPi :=
     ((TauCeti.Probability.iIndepFun_eval_infinitePi (fun _ : ℕ ↦ gaussianReal 0 1)).precomp
       Subtype.val_injective).comp
-      (fun (m : F) (u : ℝ) ↦ Complex.exp ((((t * b m.1) * u : ℝ) : ℂ) * Complex.I))
+      (fun (m : F) (u : ℝ) ↦ Complex.exp ((((t * b m.val) * u : ℝ) : ℂ) * Complex.I))
       (fun _ ↦ by fun_prop)
   have hpt (ω : ℕ → ℝ) :
       Complex.exp (((t * ∑ m ∈ F, b m * ω m : ℝ) : ℂ) * Complex.I) =
-        ∏ m : F, Complex.exp ((((t * b m.1) * ω m.1 : ℝ) : ℂ) * Complex.I) := by
+        ∏ m : F, Complex.exp ((((t * b m.val) * ω m.val : ℝ) : ℂ) * Complex.I) := by
     rw [Finset.mul_sum, ← Finset.sum_coe_sort F (fun m ↦ t * (b m * ω m)), ← Complex.exp_sum]
     congr 1
     rw [Complex.ofReal_sum, Finset.sum_mul]
     exact Finset.sum_congr rfl fun _ _ ↦ by push_cast; ring
   have hint_eq :
       ∫ ω : ℕ → ℝ, Complex.exp (((t * ∑ m ∈ F, b m * ω m : ℝ) : ℂ) * Complex.I) ∂stdGaussPi =
-        ∫ ω : ℕ → ℝ, ∏ m : F, Complex.exp ((((t * b m.1) * ω m.1 : ℝ) : ℂ) * Complex.I)
+        ∫ ω : ℕ → ℝ, ∏ m : F, Complex.exp ((((t * b m.val) * ω m.val : ℝ) : ℂ) * Complex.I)
           ∂stdGaussPi :=
     integral_congr_ae (ae_of_all _ hpt)
   change ∫ ω : ℕ → ℝ, Complex.exp (((t * ∑ m ∈ F, b m * ω m : ℝ) : ℂ) * Complex.I)
@@ -553,15 +560,15 @@ private lemma integral_cexp_finset_sum_stdGaussPi (K : ℕ) (b : ℕ → ℝ) (t
   rw [hint_eq, hind.integral_fun_prod_eq_prod_integral (fun m ↦
     ((Complex.continuous_exp.comp
       ((Complex.continuous_ofReal.comp (continuous_const.mul continuous_id)).mul
-        continuous_const)).measurable.comp (measurable_pi_apply m.1)).aestronglyMeasurable)]
+        continuous_const)).measurable.comp (measurable_pi_apply m.val)).aestronglyMeasurable)]
   have hfac (m : F) :
-      ∫ ω : ℕ → ℝ, Complex.exp ((((t * b m.1) * ω m.1 : ℝ) : ℂ) * Complex.I) ∂stdGaussPi =
-        Complex.exp (-(((b m.1 ^ 2 : ℝ) : ℂ) * (t : ℂ) ^ 2 / 2)) := by
-    have hcf : ∫ ω : ℕ → ℝ, Complex.exp ((((t * b m.1) * ω m.1 : ℝ) : ℂ) * Complex.I)
-          ∂stdGaussPi = charFun (stdGaussPi.map (fun ω : ℕ → ℝ ↦ ω m.1)) (t * b m.1) := by
-      rw [charFun_apply_real, integral_map (measurable_pi_apply m.1).aemeasurable (by fun_prop)]
+      ∫ ω : ℕ → ℝ, Complex.exp ((((t * b m.val) * ω m.val : ℝ) : ℂ) * Complex.I) ∂stdGaussPi =
+        Complex.exp (-(((b m.val ^ 2 : ℝ) : ℂ) * (t : ℂ) ^ 2 / 2)) := by
+    have hcf : ∫ ω : ℕ → ℝ, Complex.exp ((((t * b m.val) * ω m.val : ℝ) : ℂ) * Complex.I)
+          ∂stdGaussPi = charFun (stdGaussPi.map (fun ω : ℕ → ℝ ↦ ω m.val)) (t * b m.val) := by
+      rw [charFun_apply_real, integral_map (measurable_pi_apply m.val).aemeasurable (by fun_prop)]
       exact integral_congr_ae (ae_of_all _ fun _ ↦ by simp [Complex.ofReal_mul])
-    rw [hcf, stdGaussPi, Measure.infinitePi_map_eval _ m.1, charFun_gaussianReal]
+    rw [hcf, stdGaussPi, Measure.infinitePi_map_eval _ m.val, charFun_gaussianReal]
     congr 1; push_cast; ring
   simp_rw [hfac, ← Complex.exp_sum]
   congr 1
@@ -571,25 +578,12 @@ private lemma integral_cexp_finset_sum_stdGaussPi (K : ℕ) (b : ℕ → ℝ) (t
 private lemma exists_hermite_op_growth (T : 𝓢(ℝ, ℝ) →L[ℝ] Lp ℝ 2 (volume : Measure ℝ)) :
     ∃ (C : ℝ) (N : ℕ), 0 < C ∧
       ∀ k : ℕ, ‖T (TauCeti.hermiteSchwartzMap k)‖ ≤ C * (1 + (k : ℝ)) ^ N := by
-  obtain ⟨s, D, -, hs⟩ := Seminorm.bound_of_continuous (schwartz_withSeminorms ℝ ℝ ℝ)
+  obtain ⟨C, N, hC, hbound⟩ := TauCeti.exists_hermiteSchwartzMap_le_of_continuous
     ((normSeminorm ℝ _).comp T.toLinearMap) (continuous_norm.comp T.continuous)
-  choose Cp hCp Np hpp using fun p : ℕ × ℕ ↦
-    SchwartzMap.exists_seminorm_hermiteSchwartzMap_le p.1 p.2
-  let N : ℕ := s.sup Np
-  have hsumC : 0 ≤ ∑ p ∈ s, Cp p := Finset.sum_nonneg fun p _ ↦ (hCp p).le
-  refine ⟨(D : ℝ) * (∑ p ∈ s, Cp p) + 1, N, by positivity, fun k ↦ ?_⟩
+  refine ⟨C + 1, N, by linarith, fun k ↦ ?_⟩
   have hW1 : (1 : ℝ) ≤ 1 + (k : ℝ) := by linarith [Nat.cast_nonneg (α := ℝ) k]
-  have hsup : (s.sup (schwartzSeminormFamily ℝ ℝ ℝ)) (TauCeti.hermiteSchwartzMap k) ≤
-      (∑ p ∈ s, Cp p) * (1 + (k : ℝ)) ^ N :=
-    Seminorm.finset_sup_apply_le (mul_nonneg hsumC (by positivity)) fun p hp ↦
-      (hpp p k).trans <| (mul_le_mul_of_nonneg_left
-        (pow_le_pow_right₀ hW1 (Finset.le_sup (f := Np) hp)) (hCp p).le).trans <|
-        mul_le_mul_of_nonneg_right
-          (Finset.single_le_sum (fun q _ ↦ (hCp q).le) hp) (by positivity)
-  have hstep : ‖T (TauCeti.hermiteSchwartzMap k)‖ ≤
-      (D : ℝ) * (s.sup (schwartzSeminormFamily ℝ ℝ ℝ)) (TauCeti.hermiteSchwartzMap k) := hs _
-  nlinarith [hstep.trans (mul_le_mul_of_nonneg_left hsup D.coe_nonneg),
-    one_le_pow₀ hW1 (n := N)]
+  have hk : ‖T (TauCeti.hermiteSchwartzMap k)‖ ≤ C * (1 + (k : ℝ)) ^ N := hbound k
+  nlinarith [one_le_pow₀ hW1 (n := N)]
 
 private noncomputable def opWeightExp (T : 𝓢(ℝ, ℝ) →L[ℝ] Lp ℝ 2 (volume : Measure ℝ)) : ℕ :=
   (exists_hermite_op_growth T).choose_spec.choose + 1
@@ -800,7 +794,7 @@ private lemma measurable_opSampleLp (T : 𝓢(ℝ, ℝ) →L[ℝ] Lp ℝ 2 (volu
     rw [hEq]
     have hhas := lp.hasSum_single (p := 2) (by norm_num)
       (⟨fun k : ℕ ↦ ((1 + (k : ℝ)) ^ M)⁻¹ * opHermiteCoord T k ω, hω⟩ : lp (fun _ : ℕ ↦ ℝ) 2)
-    simpa only [trunc, Set.indicator_of_mem hω] using hhas.tendsto_sum_nat
+    simpa only [trunc, Set.indicator_of_mem hω, lp.coe_mk] using hhas.tendsto_sum_nat
   · have hEq : opSampleLp T ω = 0 := by
       classical
       have hω' : ¬ Memℓp (fun k : ℕ ↦ ((1 + (k : ℝ)) ^ opWeightExp T)⁻¹ * opHermiteCoord T k ω) 2 :=
@@ -844,9 +838,7 @@ private lemma opSampleDual_eval_ae_tendsto (T : 𝓢(ℝ, ℝ) →L[ℝ] Lp ℝ 
       SchwartzMap.realHermiteCoeffCLM k s * ((1 + (k : ℝ)) ^ M * r k) =
         SchwartzMap.realHermiteCoeffCLM k s * opHermiteCoord T k ω := by
     have hne : (1 + (k : ℝ)) ^ M ≠ 0 := by positivity
-    simp only [r, ← mul_assoc]
-    congr 1
-    field_simp [hne]
+    simp only [r, lp.coe_mk, mul_inv_cancel_left₀ hne]
   have hdual : opSampleDual T ω s =
       ∑' k : ℕ, SchwartzMap.realHermiteCoeffCLM k s * ((1 + (k : ℝ)) ^ M * r k) := by
     rw [opSampleDual, hr, lpToStrongDualSchwartz_apply]
@@ -950,7 +942,7 @@ private lemma opSampleDual_eval_L2_approx (T : 𝓢(ℝ, ℝ) →L[ℝ] Lp ℝ 2
           ENNReal.rpow_two, Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
       simp_rw [hS0] at h0
       exact h0.trans_lt ENNReal.ofReal_lt_top
-    exact (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
+    exact (memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
       hΦ_meas.aestronglyMeasurable).2 hlt
   refine ⟨hΦ_lp, ?_⟩
   have hS_lp (N : ℕ) : MemLp (S N) 2 stdGaussPi := by

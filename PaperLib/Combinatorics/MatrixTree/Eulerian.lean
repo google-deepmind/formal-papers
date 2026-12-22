@@ -45,6 +45,11 @@ with the BEST counting formulas (`DirectedMultigraph.card_rootedEulerianTour`,
 - `DirectedMultigraph.witness_two_cycle_best`,
   `DirectedMultigraph.witness_isolated_no_arborescence`: non-vacuity witness and
   positive-out-degree sharpness witness on `Fin 2`.
+
+## References
+
+* Holden Mui, *Coalescence Probabilities of Cycle Products*, arXiv:2409.01415 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -136,7 +141,7 @@ structure RootedEulerianTour (G : DirectedMultigraph V E) where
 def RootedEulerianTour.equivProd (G : DirectedMultigraph V E) :
     G.RootedEulerianTour ≃ E × {σ : Equiv.Perm E // G.IsEulerianCycle σ} where
   toFun t := (t.start, ⟨t.perm, t.isEulerianCycle⟩)
-  invFun p := ⟨p.1, p.2.1, p.2.2⟩
+  invFun p := ⟨p.1, p.2.val, p.2.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -165,14 +170,14 @@ abbrev Wiring [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) : Type _ 
 /-- The edge permutation `Equiv.Perm E` induced by a vertex wiring `w : G.Wiring`. -/
 def permOfWiring [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) (w : G.Wiring) :
     Equiv.Perm E where
-  toFun e := (w (G.tgt e) ⟨e, (G.mem_inEdges (G.tgt e) e).mpr rfl⟩).1
-  invFun e' := ((w (G.src e')).symm ⟨e', (G.mem_outEdges (G.src e') e').mpr rfl⟩).1
+  toFun e := (w (G.tgt e) ⟨e, (G.mem_inEdges (G.tgt e) e).mpr rfl⟩).val
+  invFun e' := ((w (G.src e')).symm ⟨e', (G.mem_outEdges (G.src e') e').mpr rfl⟩).val
   left_inv e := by
-    let e' := (w (G.tgt e) ⟨e, (G.mem_inEdges (G.tgt e) e).mpr rfl⟩).1
+    let e' := (w (G.tgt e) ⟨e, (G.mem_inEdges (G.tgt e) e).mpr rfl⟩).val
     have hsrc : G.src e' = G.tgt e := (G.mem_outEdges (G.tgt e) e').mp
-      (w (G.tgt e) ⟨e, (G.mem_inEdges (G.tgt e) e).mpr rfl⟩).2
+      (w (G.tgt e) ⟨e, (G.mem_inEdges (G.tgt e) e).mpr rfl⟩).property
     have hcongr : ∀ {u₁ u₂ : V} (h : u₁ = u₂) (x : G.outEdges u₁) (y : G.outEdges u₂),
-        x.1 = y.1 → ((w u₁).symm x).1 = ((w u₂).symm y).1 := by
+        x.val = y.val → ((w u₁).symm x).val = ((w u₂).symm y).val := by
       rintro u₁ _ rfl ⟨a, _⟩ ⟨b, _⟩ hab
       dsimp only at hab; subst hab; rfl
     dsimp only
@@ -180,11 +185,11 @@ def permOfWiring [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) (w : G
       (w (G.tgt e) ⟨e, (G.mem_inEdges (G.tgt e) e).mpr rfl⟩) rfl]
     exact congrArg Subtype.val ((w (G.tgt e)).symm_apply_apply _)
   right_inv e' := by
-    let e := ((w (G.src e')).symm ⟨e', (G.mem_outEdges (G.src e') e').mpr rfl⟩).1
+    let e := ((w (G.src e')).symm ⟨e', (G.mem_outEdges (G.src e') e').mpr rfl⟩).val
     have htgt : G.tgt e = G.src e' := (G.mem_inEdges (G.src e') e).mp
-      ((w (G.src e')).symm ⟨e', (G.mem_outEdges (G.src e') e').mpr rfl⟩).2
+      ((w (G.src e')).symm ⟨e', (G.mem_outEdges (G.src e') e').mpr rfl⟩).property
     have hcongr : ∀ {u₁ u₂ : V} (h : u₁ = u₂) (x : G.inEdges u₁) (y : G.inEdges u₂),
-        x.1 = y.1 → (w u₁ x).1 = (w u₂ y).1 := by
+        x.val = y.val → (w u₁ x).val = (w u₂ y).val := by
       rintro u₁ _ rfl ⟨a, _⟩ ⟨b, _⟩ hab
       dsimp only at hab; subst hab; rfl
     dsimp only
@@ -196,7 +201,7 @@ def permOfWiring [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) (w : G
 @[simp, grind =]
 theorem permOfWiring_apply [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E)
     (w : G.Wiring) (e : E) :
-    G.permOfWiring w e = (w (G.tgt e) ⟨e, (G.mem_inEdges (G.tgt e) e).mpr rfl⟩).1 :=
+    G.permOfWiring w e = (w (G.tgt e) ⟨e, (G.mem_inEdges (G.tgt e) e).mpr rfl⟩).val :=
   rfl
 
 /-- Inverse evaluation of `DirectedMultigraph.permOfWiring`. -/
@@ -204,7 +209,7 @@ theorem permOfWiring_apply [Fintype E] [DecidableEq V] (G : DirectedMultigraph V
 theorem permOfWiring_symm_apply [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E)
     (w : G.Wiring) (e' : E) :
     (G.permOfWiring w).symm e' =
-      ((w (G.src e')).symm ⟨e', (G.mem_outEdges (G.src e') e').mpr rfl⟩).1 :=
+      ((w (G.src e')).symm ⟨e', (G.mem_outEdges (G.src e') e').mpr rfl⟩).val :=
   rfl
 
 /-- Every wiring permutation maps each edge `e` into an edge leaving `G.tgt e`. -/
@@ -212,7 +217,7 @@ theorem tgt_eq_src_permOfWiring [Fintype E] [DecidableEq V] (G : DirectedMultigr
     (w : G.Wiring) (e : E) :
     G.tgt e = G.src (G.permOfWiring w e) :=
   ((G.mem_outEdges (G.tgt e) (G.permOfWiring w e)).mp
-    (w (G.tgt e) ⟨e, (G.mem_inEdges (G.tgt e) e).mpr rfl⟩).2).symm
+    (w (G.tgt e) ⟨e, (G.mem_inEdges (G.tgt e) e).mpr rfl⟩).property).symm
 
 /-- Bijection between vertex wirings `G.Wiring` and incidence-respecting edge permutations
 `{σ : Equiv.Perm E // ∀ e, G.tgt e = G.src (σ e)}`. -/
@@ -220,22 +225,23 @@ def wiringEquivPerm [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) :
     G.Wiring ≃ {σ : Equiv.Perm E // ∀ e : E, G.tgt e = G.src (σ e)} where
   toFun w := ⟨G.permOfWiring w, G.tgt_eq_src_permOfWiring w⟩
   invFun σ u :=
-    { toFun := fun e ↦ ⟨σ.1 e.1, (G.mem_outEdges u (σ.1 e.1)).mpr
-        ((σ.2 e.1).symm.trans ((G.mem_inEdges u e.1).mp e.2))⟩
-      invFun := fun e' ↦ ⟨σ.1.symm e'.1, (G.mem_inEdges u (σ.1.symm e'.1)).mpr <| by
-        have happ : σ.1 (σ.1.symm e'.1) = e'.1 := Equiv.apply_symm_apply (σ.1 : E ≃ E) e'.1
-        rw [σ.2 (σ.1.symm e'.1), happ]
-        exact (G.mem_outEdges u e'.1).mp e'.2⟩
-      left_inv := fun e ↦ Subtype.ext (σ.1.symm_apply_apply e.1)
-      right_inv := fun e' ↦ Subtype.ext (σ.1.apply_symm_apply e'.1) }
+    { toFun := fun e ↦ ⟨σ.val e.val, (G.mem_outEdges u (σ.val e.val)).mpr
+        ((σ.property e.val).symm.trans ((G.mem_inEdges u e.val).mp e.property))⟩
+      invFun := fun e' ↦ ⟨σ.val.symm e'.val, (G.mem_inEdges u (σ.val.symm e'.val)).mpr <| by
+        have happ : σ.val (σ.val.symm e'.val) = e'.val :=
+            Equiv.apply_symm_apply (σ.val : E ≃ E) e'.val
+        rw [σ.property (σ.val.symm e'.val), happ]
+        exact (G.mem_outEdges u e'.val).mp e'.property⟩
+      left_inv := fun e ↦ Subtype.ext (σ.val.symm_apply_apply e.val)
+      right_inv := fun e' ↦ Subtype.ext (σ.val.apply_symm_apply e'.val) }
   left_inv w := by
     funext u; ext e; dsimp only [Equiv.coe_fn_mk, permOfWiring_apply]
-    have hu : G.tgt e.1 = u := (G.mem_inEdges u e.1).mp e.2
+    have hu : G.tgt e.val = u := (G.mem_inEdges u e.val).mp e.property
     have hcongr : ∀ {u₁ u₂ : V} (h : u₁ = u₂) (x : G.inEdges u₁) (y : G.inEdges u₂),
-        x.1 = y.1 → (w u₁ x).1 = (w u₂ y).1 := by
+        x.val = y.val → (w u₁ x).val = (w u₂ y).val := by
       rintro u₁ _ rfl ⟨a, _⟩ ⟨b, _⟩ hab
       dsimp only at hab; subst hab; rfl
-    exact hcongr hu ⟨e.1, (G.mem_inEdges (G.tgt e.1) e.1).mpr rfl⟩ e rfl
+    exact hcongr hu ⟨e.val, (G.mem_inEdges (G.tgt e.val) e.val).mpr rfl⟩ e rfl
   right_inv σ := by apply Subtype.ext; ext e; rfl
 
 @[simp, grind =]
@@ -249,21 +255,21 @@ theorem wiringEquivPerm_apply_coe [Fintype E] [DecidableEq V] (G : DirectedMulti
 def wiringEquivEulerianCycle [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) :
     {w : G.Wiring // TauCeti.orbitCount (G.permOfWiring w) = 1} ≃
       {σ : Equiv.Perm E // G.IsEulerianCycle σ} where
-  toFun w := ⟨G.permOfWiring w.1, w.2, G.tgt_eq_src_permOfWiring w.1⟩
+  toFun w := ⟨G.permOfWiring w.val, w.property, G.tgt_eq_src_permOfWiring w.val⟩
   invFun σ :=
-    ⟨(G.wiringEquivPerm).symm ⟨σ.1, σ.2.2⟩, by
-      have hperm : ((G.wiringEquivPerm ((G.wiringEquivPerm).symm ⟨σ.1, σ.2.2⟩) :
-          {τ : Equiv.Perm E // ∀ e : E, G.tgt e = G.src (τ e)}) : Equiv.Perm E) = σ.1 :=
+    ⟨(G.wiringEquivPerm).symm ⟨σ.val, σ.property.2⟩, by
+      have hperm : ((G.wiringEquivPerm ((G.wiringEquivPerm).symm ⟨σ.val, σ.property.2⟩) :
+          {τ : Equiv.Perm E // ∀ e : E, G.tgt e = G.src (τ e)}) : Equiv.Perm E) = σ.val :=
         congrArg (fun p : {τ : Equiv.Perm E // ∀ e : E, G.tgt e = G.src (τ e)} ↦ (p : Equiv.Perm E))
-          ((G.wiringEquivPerm).apply_symm_apply ⟨σ.1, σ.2.2⟩)
+          ((G.wiringEquivPerm).apply_symm_apply ⟨σ.val, σ.property.2⟩)
       rw [wiringEquivPerm_apply_coe] at hperm
-      rw [hperm]; exact σ.2.1⟩
-  left_inv w := Subtype.ext ((G.wiringEquivPerm).left_inv w.1)
+      rw [hperm]; exact σ.property.1⟩
+  left_inv w := Subtype.ext ((G.wiringEquivPerm).left_inv w.val)
   right_inv σ := Subtype.ext <| by
-    have hperm : ((G.wiringEquivPerm ((G.wiringEquivPerm).symm ⟨σ.1, σ.2.2⟩) :
-        {τ : Equiv.Perm E // ∀ e : E, G.tgt e = G.src (τ e)}) : Equiv.Perm E) = σ.1 :=
+    have hperm : ((G.wiringEquivPerm ((G.wiringEquivPerm).symm ⟨σ.val, σ.property.2⟩) :
+        {τ : Equiv.Perm E // ∀ e : E, G.tgt e = G.src (τ e)}) : Equiv.Perm E) = σ.val :=
       congrArg (fun p : {τ : Equiv.Perm E // ∀ e : E, G.tgt e = G.src (τ e)} ↦ (p : Equiv.Perm E))
-        ((G.wiringEquivPerm).apply_symm_apply ⟨σ.1, σ.2.2⟩)
+        ((G.wiringEquivPerm).apply_symm_apply ⟨σ.val, σ.property.2⟩)
     rw [wiringEquivPerm_apply_coe] at hperm
     exact hperm
 
@@ -271,7 +277,7 @@ def wiringEquivEulerianCycle [Fintype E] [DecidableEq V] (G : DirectedMultigraph
 theorem wiringEquivEulerianCycle_apply_coe [Fintype E] [DecidableEq V]
     (G : DirectedMultigraph V E)
     (w : {w : G.Wiring // TauCeti.orbitCount (G.permOfWiring w) = 1}) :
-    (G.wiringEquivEulerianCycle w : Equiv.Perm E) = G.permOfWiring w.1 :=
+    (G.wiringEquivEulerianCycle w : Equiv.Perm E) = G.permOfWiring w.val :=
   rfl
 
 /-- An exit ordering of `G` linearly orders the outgoing edges `G.outEdges u` at every vertex
@@ -283,12 +289,12 @@ abbrev ExitOrdering [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) : T
 -/
 def lastExit [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) (π : G.ExitOrdering)
     (u : V) (hu : 0 < G.outdeg u) : E :=
-  (π u ⟨G.outdeg u - 1, Nat.sub_lt hu Nat.one_pos⟩).1
+  (π u ⟨G.outdeg u - 1, Nat.sub_lt hu Nat.one_pos⟩).val
 
 /-- Definitional expansion of `DirectedMultigraph.lastExit`. -/
 theorem lastExit_def [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) (π : G.ExitOrdering)
     (u : V) (hu : 0 < G.outdeg u) :
-    G.lastExit π u hu = (π u ⟨G.outdeg u - 1, Nat.sub_lt hu Nat.one_pos⟩).1 :=
+    G.lastExit π u hu = (π u ⟨G.outdeg u - 1, Nat.sub_lt hu Nat.one_pos⟩).val :=
   rfl
 
 /-- Every `lastExit` at `u` leaves `u`. -/
@@ -297,7 +303,7 @@ theorem src_lastExit [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E) (�
     (u : V) (hu : 0 < G.outdeg u) :
     G.src (G.lastExit π u hu) = u :=
   (G.mem_outEdges u (G.lastExit π u hu)).mp
-    (π u ⟨G.outdeg u - 1, Nat.sub_lt hu Nat.one_pos⟩).2
+    (π u ⟨G.outdeg u - 1, Nat.sub_lt hu Nat.one_pos⟩).property
 
 /-- The last-exit edge finset away from root `v` under an exit ordering `π`. -/
 def lastExits [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E] (G : DirectedMultigraph V E)
@@ -340,15 +346,15 @@ end Definitions
 
 section TourEdge
 
-private lemma finRotate_last_eq {m : ℕ} (hm : 0 < m) (k : Fin m) (hk : k.1 = m - 1) :
+private lemma finRotate_last_eq {m : ℕ} (hm : 0 < m) (k : Fin m) (hk : k.val = m - 1) :
     finRotate m k = ⟨0, hm⟩ := by
   have _ : NeZero m := ⟨hm.ne'⟩
   apply Fin.ext
   rw [finRotate_apply]
   simp [Fin.val_add, hk, Nat.sub_add_cancel hm]
 
-private lemma finRotate_lt_eq {m : ℕ} (k : Fin m) (hk : k.1 + 1 < m) :
-    finRotate m k = ⟨k.1 + 1, hk⟩ := by
+private lemma finRotate_lt_eq {m : ℕ} (k : Fin m) (hk : k.val + 1 < m) :
+    finRotate m k = ⟨k.val + 1, hk⟩ := by
   have _ : NeZero m := ⟨(Nat.zero_lt_of_lt hk).ne'⟩
   apply Fin.ext
   rw [finRotate_apply]
@@ -363,12 +369,12 @@ noncomputable def tourEdgeEquiv {G : DirectedMultigraph V E} {σ : Equiv.Perm E}
   have hall : ∀ e : E, σ.SameCycle e₀ e := TauCeti.orbitCount_le_one_iff.mp hσ.1.le e₀
   have hper : Function.minimalPeriod σ e₀ = Fintype.card E := by
     rw [σ.minimalPeriod_eq_natCard_of_forall_sameCycle hall, Nat.card_eq_fintype_card]
-  have hinj : Function.Injective (fun k : Fin (Fintype.card E) ↦ (σ ^ k.1) e₀) := by
+  have hinj : Function.Injective (fun k : Fin (Fintype.card E) ↦ (σ ^ k.val) e₀) := by
     intro j k heq
     apply Fin.ext
     refine Function.iterate_injOn_Iio_minimalPeriod (f := (σ : E → E)) (x := e₀) ?_ ?_ ?_
-    · rw [hper]; exact j.2
-    · rw [hper]; exact k.2
+    · rw [hper]; exact j.isLt
+    · rw [hper]; exact k.isLt
     · simpa only [Equiv.Perm.coe_pow] using heq
   exact Equiv.ofBijective _ ((Fintype.bijective_iff_injective_and_card _).mpr
     ⟨hinj, Fintype.card_fin _⟩)
@@ -376,7 +382,7 @@ noncomputable def tourEdgeEquiv {G : DirectedMultigraph V E} {σ : Equiv.Perm E}
 @[simp, grind =]
 theorem tourEdgeEquiv_apply {G : DirectedMultigraph V E} {σ : Equiv.Perm E}
     (hσ : G.IsEulerianCycle σ) (e₀ : E) (k : Fin (Fintype.card E)) :
-    tourEdgeEquiv hσ e₀ k = (σ ^ k.1) e₀ :=
+    tourEdgeEquiv hσ e₀ k = (σ ^ k.val) e₀ :=
   rfl
 
 /-- At time `0`, `tourEdgeEquiv hσ e₀` evaluates to the starting edge `e₀`. -/
@@ -401,12 +407,12 @@ theorem tourEdgeEquiv_permCongr_finRotate {G : DirectedMultigraph V E} {σ : Equ
   ext e
   obtain ⟨k, rfl⟩ := φ.surjective e
   rw [Equiv.permCongr_apply, Equiv.symm_apply_apply]
-  rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt k.2) with hlast | hlt
+  rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt k.isLt) with hlast | hlt
   · rw [finRotate_last_eq hm_pos k hlast, tourEdgeEquiv_apply]
-    change (σ ^ (0 : ℕ)) e₀ = σ ((σ ^ k.1) e₀)
+    change (σ ^ (0 : ℕ)) e₀ = σ ((σ ^ k.val) e₀)
     rw [pow_zero, Equiv.Perm.one_apply, ← Equiv.Perm.mul_apply, ← pow_succ', hlast,
       Nat.sub_add_cancel hm_pos, hpow_m]
-  · have hk1 : k.1 + 1 < Fintype.card E := by omega
+  · have hk1 : k.val + 1 < Fintype.card E := by omega
     rw [finRotate_lt_eq k hk1, tourEdgeEquiv_apply, tourEdgeEquiv_apply, pow_succ',
       Equiv.Perm.mul_apply]
 
@@ -433,17 +439,17 @@ noncomputable def exitOrderingOfTour {V E : Type*} [Fintype E] [DecidableEq V]
 
 private lemma exitOrderingOfTour_lt_iff {V E : Type*} [Fintype E] [DecidableEq V]
     {G : DirectedMultigraph V E} (t : G.RootedEulerianTour) (u : V) (i j : Fin (G.outdeg u)) :
-    (tourEdgeEquiv t.isEulerianCycle t.start).symm (exitOrderingOfTour t u i).1 <
-      (tourEdgeEquiv t.isEulerianCycle t.start).symm (exitOrderingOfTour t u j).1 ↔ i < j := by
+    (tourEdgeEquiv t.isEulerianCycle t.start).symm (exitOrderingOfTour t u i).val <
+      (tourEdgeEquiv t.isEulerianCycle t.start).symm (exitOrderingOfTour t u j).val ↔ i < j := by
   let φ := tourEdgeEquiv t.isEulerianCycle t.start
   let s : Finset (Fin (Fintype.card E)) := (G.outEdges u).image φ.symm
   have hs : s.card = G.outdeg u := by
     rw [Finset.card_image_of_injective _ φ.symm.injective, G.outdeg_def]
-  have hi : φ.symm (exitOrderingOfTour t u i).1 = (s.orderIsoOfFin hs i).1 :=
-    φ.symm_apply_apply (s.orderIsoOfFin hs i).1
-  have hj : φ.symm (exitOrderingOfTour t u j).1 = (s.orderIsoOfFin hs j).1 :=
-    φ.symm_apply_apply (s.orderIsoOfFin hs j).1
-  change φ.symm (exitOrderingOfTour t u i).1 < φ.symm (exitOrderingOfTour t u j).1 ↔ i < j
+  have hi : φ.symm (exitOrderingOfTour t u i).val = (s.orderIsoOfFin hs i).val :=
+    φ.symm_apply_apply (s.orderIsoOfFin hs i).val
+  have hj : φ.symm (exitOrderingOfTour t u j).val = (s.orderIsoOfFin hs j).val :=
+    φ.symm_apply_apply (s.orderIsoOfFin hs j).val
+  change φ.symm (exitOrderingOfTour t u i).val < φ.symm (exitOrderingOfTour t u j).val ↔ i < j
   rw [hi, hj]
   exact (s.orderIsoOfFin hs).lt_iff_lt
 
@@ -463,8 +469,8 @@ theorem isInArborescence_lastExits_exitOrderingOfTour {V E : Type*} [Fintype V] 
     fun u hu ↦ G.existsUnique_lastExit_of_ne hpos π hu, ?_⟩
   have hstep_lt : ∀ u w : V,
       (∃ e ∈ T, G.src e = u ∧ G.tgt e = w) → w ≠ v →
-      u ≠ v ∧ (φ.symm (G.lastExit π u (hpos u))).1 <
-        (φ.symm (G.lastExit π w (hpos w))).1 := by
+      u ≠ v ∧ (φ.symm (G.lastExit π u (hpos u))).val <
+        (φ.symm (G.lastExit π w (hpos w))).val := by
     rintro u w ⟨e, he, hsrc, htgt⟩ hwv
     obtain ⟨u', hu'v, rfl⟩ := (G.mem_lastExits hpos π v e).mp he
     rw [G.src_lastExit] at hsrc; subst hsrc
@@ -474,35 +480,35 @@ theorem isInArborescence_lastExits_exitOrderingOfTour {V E : Type*} [Fintype V] 
     have hperm_k : t.perm (φ k) = φ (finRotate (Fintype.card E) k) := by
       rw [← tourEdgeEquiv_permCongr_finRotate t.isEulerianCycle t.start, Equiv.permCongr_apply,
         Equiv.symm_apply_apply]
-    have hk_ne_last : k.1 ≠ Fintype.card E - 1 := by
+    have hk_ne_last : k.val ≠ Fintype.card E - 1 := by
       intro hlast
       rw [finRotate_last_eq hm_pos k hlast,
         tourEdgeEquiv_zero t.isEulerianCycle t.start hm_pos] at hperm_k
       have he_eq : G.lastExit π u' (hpos u') = φ k := (φ.apply_symm_apply _).symm
       rw [← htgt, t.isEulerianCycle.2, he_eq, hperm_k] at hwv
       exact hwv rfl
-    have hk1_lt : k.1 + 1 < Fintype.card E := by omega
-    have hperm : t.perm (G.lastExit π u' (hpos u')) = φ ⟨k.1 + 1, hk1_lt⟩ := by
+    have hk1_lt : k.val + 1 < Fintype.card E := by omega
+    have hperm : t.perm (G.lastExit π u' (hpos u')) = φ ⟨k.val + 1, hk1_lt⟩ := by
       rw [finRotate_lt_eq k hk1_lt] at hperm_k
       rw [← hperm_k]; congr 1; exact (φ.apply_symm_apply _).symm
     have hmem_out : t.perm (G.lastExit π u' (hpos u')) ∈ G.outEdges w :=
       (G.mem_outEdges w _).mpr ((t.isEulerianCycle.2 _).symm.trans htgt)
     obtain ⟨j, hj⟩ := (π w).surjective ⟨_, hmem_out⟩
-    have hj_val : (π w j).1 = φ ⟨k.1 + 1, hk1_lt⟩ := by
+    have hj_val : (π w j).val = φ ⟨k.val + 1, hk1_lt⟩ := by
       rw [← hperm]; exact congrArg Subtype.val hj
     have hj_le : j ≤ ⟨G.outdeg w - 1, Nat.sub_lt (hpos w) Nat.one_pos⟩ :=
-      Nat.le_sub_one_of_lt j.2
-    have hle_rank : (φ.symm (π w j).1).1 ≤ (φ.symm (G.lastExit π w (hpos w))).1 := by
+      Nat.le_sub_one_of_lt j.isLt
+    have hle_rank : (φ.symm (π w j).val).val ≤ (φ.symm (G.lastExit π w (hpos w))).val := by
       rcases eq_or_lt_of_le hj_le with rfl | hjlt
       · exact le_rfl
       · exact ((exitOrderingOfTour_lt_iff t w j
           ⟨G.outdeg w - 1, Nat.sub_lt (hpos w) Nat.one_pos⟩).mpr hjlt).le
     rw [hj_val, φ.symm_apply_apply] at hle_rank
-    exact lt_of_lt_of_le (Nat.lt_succ_self k.1) hle_rank
+    exact lt_of_lt_of_le (Nat.lt_succ_self k.val) hle_rank
   have htrans_lt : ∀ a b : V,
       Relation.TransGen (fun x y ↦ ∃ e ∈ T, G.src e = x ∧ G.tgt e = y) a b →
-      b ≠ v → a ≠ v ∧ (φ.symm (G.lastExit π a (hpos a))).1 <
-        (φ.symm (G.lastExit π b (hpos b))).1 := by
+      b ≠ v → a ≠ v ∧ (φ.symm (G.lastExit π a (hpos a))).val <
+        (φ.symm (G.lastExit π b (hpos b))).val := by
     intro a b hab
     induction hab with
     | single h => exact hstep_lt _ _ h
@@ -522,7 +528,7 @@ outgoing edge and incrementing its exit counter. -/
 def greedyStep {V E : Type*} [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E)
     (π : G.ExitOrdering) (s : V × (V → ℕ)) : V × (V → ℕ) :=
   if h : s.2 s.1 < G.outdeg s.1 then
-    (G.tgt (π s.1 ⟨s.2 s.1, h⟩).1, Function.update s.2 s.1 (s.2 s.1 + 1))
+    (G.tgt (π s.1 ⟨s.2 s.1, h⟩).val, Function.update s.2 s.1 (s.2 s.1 + 1))
   else s
 
 /-- State `(w_k, c_k)` after `k` steps of the greedy walk starting at `v` with zero counters. -/
@@ -533,18 +539,18 @@ def greedyState {V E : Type*} [Fintype E] [DecidableEq V] (G : DirectedMultigrap
 private lemma exitIdx_congr {V E : Type*} [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E)
     (π : G.ExitOrdering) {u₁ u₂ : V} (h : u₁ = u₂) (e₁ e₂ : E) (he : e₁ = e₂)
     (h₁ : e₁ ∈ G.outEdges u₁) (h₂ : e₂ ∈ G.outEdges u₂) :
-    ((π u₁).symm ⟨e₁, h₁⟩).1 = ((π u₂).symm ⟨e₂, h₂⟩).1 := by
+    ((π u₁).symm ⟨e₁, h₁⟩).val = ((π u₂).symm ⟨e₂, h₂⟩).val := by
   subst h he; rfl
 
 private def usedEdges {V E : Type*} [Fintype E] [DecidableEq V] (G : DirectedMultigraph V E)
     (π : G.ExitOrdering) (c : V → ℕ) : Finset E :=
   Finset.univ.filter fun e ↦
-    ((π (G.src e)).symm ⟨e, (G.mem_outEdges (G.src e) e).mpr rfl⟩).1 < c (G.src e)
+    ((π (G.src e)).symm ⟨e, (G.mem_outEdges (G.src e) e).mpr rfl⟩).val < c (G.src e)
 
 private lemma mem_usedEdges_iff {V E : Type*} [Fintype E] [DecidableEq V]
     (G : DirectedMultigraph V E) (π : G.ExitOrdering) (c : V → ℕ) (e : E) :
     e ∈ usedEdges G π c ↔
-      ((π (G.src e)).symm ⟨e, (G.mem_outEdges (G.src e) e).mpr rfl⟩).1 < c (G.src e) := by
+      ((π (G.src e)).symm ⟨e, (G.mem_outEdges (G.src e) e).mpr rfl⟩).val < c (G.src e) := by
   simp [usedEdges]
 
 private lemma usedEdges_zero {V E : Type*} [Fintype E] [DecidableEq V]
@@ -555,14 +561,14 @@ private lemma usedEdges_zero {V E : Type*} [Fintype E] [DecidableEq V]
 private lemma usedEdges_update {V E : Type*} [Fintype E] [DecidableEq V] [DecidableEq E]
     (G : DirectedMultigraph V E) (π : G.ExitOrdering) (c : V → ℕ)
     {u : V} (hu : c u < G.outdeg u) :
-    let e₀ := (π u ⟨c u, hu⟩).1
+    let e₀ := (π u ⟨c u, hu⟩).val
     e₀ ∉ usedEdges G π c ∧
       usedEdges G π (Function.update c u (c u + 1)) = insert e₀ (usedEdges G π c) := by
   intro e₀
-  have hsrc₀ : G.src e₀ = u := (G.mem_outEdges u e₀).mp (π u ⟨c u, hu⟩).2
+  have hsrc₀ : G.src e₀ = u := (G.mem_outEdges u e₀).mp (π u ⟨c u, hu⟩).property
   have hidx₀ :
-      ((π (G.src e₀)).symm ⟨e₀, (G.mem_outEdges (G.src e₀) e₀).mpr rfl⟩).1 = c u := by
-    rw [exitIdx_congr G π hsrc₀ e₀ e₀ rfl _ (π u ⟨c u, hu⟩).2]
+      ((π (G.src e₀)).symm ⟨e₀, (G.mem_outEdges (G.src e₀) e₀).mpr rfl⟩).val = c u := by
+    rw [exitIdx_congr G π hsrc₀ e₀ e₀ rfl _ (π u ⟨c u, hu⟩).property]
     exact congrArg Fin.val ((π u).symm_apply_apply ⟨c u, hu⟩)
   refine ⟨fun hmem ↦ ?_, ?_⟩
   · rw [mem_usedEdges_iff, hidx₀, hsrc₀] at hmem; exact Nat.lt_irrefl _ hmem
@@ -575,9 +581,9 @@ private lemma usedEdges_update {V E : Type*} [Fintype E] [DecidableEq V] [Decida
       rcases eq_or_ne e e₀ with rfl | hne
       · rw [hidx₀]; simp
       · have hne_idx :
-            ((π (G.src e)).symm ⟨e, (G.mem_outEdges _ _).mpr rfl⟩).1 ≠ c u := fun h ↦ by
+            ((π (G.src e)).symm ⟨e, (G.mem_outEdges _ _).mpr rfl⟩).val ≠ c u := fun h ↦ by
           rw [exitIdx_congr G π hsrc e e rfl _ ((G.mem_outEdges u e).mpr hsrc)] at h
-          have heq := congrArg (fun x ↦ (π u x).1) (Fin.ext h :
+          have heq := congrArg (fun x ↦ (π u x).val) (Fin.ext h :
             (π u).symm ⟨e, (G.mem_outEdges u e).mpr hsrc⟩ = ⟨c u, hu⟩)
           simp only [(π u).apply_symm_apply] at heq; exact hne heq
         exact ⟨fun hlt ↦ Or.inr (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hlt) hne_idx),
@@ -598,7 +604,7 @@ private lemma usedIndeg_le_indeg {V E : Type*} [Fintype E] [DecidableEq V]
 private lemma usedIndeg_update {V E : Type*} [Fintype E] [DecidableEq V]
     (G : DirectedMultigraph V E) (π : G.ExitOrdering) (c : V → ℕ)
     {u : V} (hu : c u < G.outdeg u) (x : V) :
-    let e₀ := (π u ⟨c u, hu⟩).1
+    let e₀ := (π u ⟨c u, hu⟩).val
     usedIndeg G π (Function.update c u (c u + 1)) x =
       usedIndeg G π c x + (if G.tgt e₀ = x then 1 else 0) := by
   classical
@@ -618,7 +624,7 @@ private lemma card_usedEdges_eq_sum {V E : Type*} [Fintype V] [Fintype E] [Decid
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [← Finset.card_range (c u)]
   refine Finset.card_bij (fun e he ↦ ((π u).symm ⟨e, (G.mem_outEdges u e).mpr
-      (Finset.mem_filter.mp he).2⟩).1)
+      (Finset.mem_filter.mp he).2⟩).val)
     (fun e he ↦ ?_) (fun e₁ he₁ e₂ _ heq ↦ ?_) (fun j hj ↦ ?_)
   · have hm := (mem_usedEdges_iff G π c e).mp (Finset.mem_filter.mp he).1
     have hsrc : G.src e = u := (Finset.mem_filter.mp he).2
@@ -628,9 +634,9 @@ private lemma card_usedEdges_eq_sum {V E : Type*} [Fintype V] [Fintype E] [Decid
   · exact congrArg Subtype.val ((π u).symm.injective (Fin.ext heq))
   · rw [Finset.mem_range] at hj
     have hj_lt : j < G.outdeg u := lt_of_lt_of_le hj (hc u)
-    let e := (π u ⟨j, hj_lt⟩).1
-    have hsrc : G.src e = u := (G.mem_outEdges u e).mp (π u ⟨j, hj_lt⟩).2
-    have hidx : ((π u).symm ⟨e, (G.mem_outEdges u e).mpr hsrc⟩).1 = j :=
+    let e := (π u ⟨j, hj_lt⟩).val
+    have hsrc : G.src e = u := (G.mem_outEdges u e).mp (π u ⟨j, hj_lt⟩).property
+    have hidx : ((π u).symm ⟨e, (G.mem_outEdges u e).mpr hsrc⟩).val = j :=
       congrArg Fin.val ((π u).symm_apply_apply ⟨j, hj_lt⟩)
     refine ⟨e, Finset.mem_filter.mpr ⟨?_, hsrc⟩, hidx⟩
     rw [mem_usedEdges_iff, exitIdx_congr G π hsrc e e rfl _ ((G.mem_outEdges u e).mpr hsrc),
@@ -667,7 +673,7 @@ private lemma greedyState_invariants {V E : Type*} [Fintype E] [DecidableEq V]
       · rw [usedIndeg_update G π (greedyState G π v k).2 hlt x]
         have hkx := hkir x
         by_cases htg : G.tgt (π (greedyState G π v k).1
-            ⟨(greedyState G π v k).2 (greedyState G π v k).1, hlt⟩).1 = x
+            ⟨(greedyState G π v k).2 (greedyState G π v k).1, hlt⟩).val = x
         · simp only [htg, ↓reduceIte]
           by_cases hu : x = (greedyState G π v k).1
           · subst hu; rw [Function.update_self]; simp only [↓reduceIte] at hkx; omega
@@ -716,10 +722,10 @@ private lemma greedyState_no_stall_aux {V E : Type*} [Fintype V] [DecidableEq V]
         intro hmem; rw [mem_usedEdges_iff] at hmem
         have hsrc₀ : G.src e₀ = a' := G.src_lastExit π a' (hpos a')
         have hidx₀ :
-            ((π (G.src e₀)).symm ⟨e₀, (G.mem_outEdges (G.src e₀) e₀).mpr rfl⟩).1 =
+            ((π (G.src e₀)).symm ⟨e₀, (G.mem_outEdges (G.src e₀) e₀).mpr rfl⟩).val =
               G.outdeg a' - 1 := by
           rw [exitIdx_congr G π hsrc₀ e₀ e₀ rfl _
-            (π a' ⟨G.outdeg a' - 1, Nat.sub_lt (hpos a') Nat.one_pos⟩).2]
+            (π a' ⟨G.outdeg a' - 1, Nat.sub_lt (hpos a') Nat.one_pos⟩).property]
           exact congrArg Fin.val ((π a').symm_apply_apply _)
         rw [hidx₀, hsrc₀] at hmem
         have hle_a' : (greedyState G π v k).2 a' ≤ G.outdeg a' - 1 :=
@@ -807,38 +813,38 @@ noncomputable def walkEdgeEquiv {V E : Type*} [Fintype V] [DecidableEq V] [Finty
     (hpos : ∀ u : V, 0 < G.outdeg u) {v : V} {π : G.ExitOrdering}
     (harb : G.IsInArborescence v (G.lastExits hpos π v)) : Fin (Fintype.card E) ≃ E := by
   let seq : Fin (Fintype.card E) → E := fun k ↦
-    (π (greedyState G π v k.1).1
-      ⟨(greedyState G π v k.1).2 (greedyState G π v k.1).1,
-        greedyState_lt_outdeg hbal hpos harb k.2⟩).1
+    (π (greedyState G π v k.val).1
+      ⟨(greedyState G π v k.val).2 (greedyState G π v k.val).1,
+        greedyState_lt_outdeg hbal hpos harb k.isLt⟩).val
   have hinj : Function.Injective seq := by
     intro j k heq
-    wlog hjk : j.1 ≤ k.1 generalizing j k
+    wlog hjk : j.val ≤ k.val generalizing j k
     · exact (this heq.symm (le_of_not_ge hjk)).symm
     rcases eq_or_lt_of_le hjk with h | hlt
     · exact Fin.ext h
     · exfalso
-      have hj_src : G.src (seq j) = (greedyState G π v j.1).1 :=
-        (G.mem_outEdges _ _).mp (π _ _).2
-      have hk_src : G.src (seq k) = (greedyState G π v k.1).1 :=
-        (G.mem_outEdges _ _).mp (π _ _).2
-      have hw : (greedyState G π v j.1).1 = (greedyState G π v k.1).1 :=
+      have hj_src : G.src (seq j) = (greedyState G π v j.val).1 :=
+        (G.mem_outEdges _ _).mp (π _ _).property
+      have hk_src : G.src (seq k) = (greedyState G π v k.val).1 :=
+        (G.mem_outEdges _ _).mp (π _ _).property
+      have hw : (greedyState G π v j.val).1 = (greedyState G π v k.val).1 :=
         hj_src.symm.trans ((congrArg G.src heq).trans hk_src)
-      let u := (greedyState G π v j.1).1
+      let u := (greedyState G π v j.val).1
       have hcongr : ∀ {u₁ u₂ : V} (h : u₁ = u₂) (i₁ : Fin (G.outdeg u₁))
-          (i₂ : Fin (G.outdeg u₂)), (π u₁ i₁).1 = (π u₂ i₂).1 → i₁.1 = i₂.1 := by
+          (i₂ : Fin (G.outdeg u₂)), (π u₁ i₁).val = (π u₂ i₂).val → i₁.val = i₂.val := by
         rintro u₁ _ rfl i₁ i₂ hpi; exact congrArg Fin.val ((π u₁).injective (Subtype.ext hpi))
-      have hidx : (greedyState G π v j.1).2 u = (greedyState G π v k.1).2 u :=
-        (hcongr hw ⟨(greedyState G π v j.1).2 u, greedyState_lt_outdeg hbal hpos harb j.2⟩
-          ⟨(greedyState G π v k.1).2 (greedyState G π v k.1).1,
-            greedyState_lt_outdeg hbal hpos harb k.2⟩ heq).trans
-          (congrArg (greedyState G π v k.1).2 hw.symm)
-      have hlt_j : (greedyState G π v j.1).2 u < (greedyState G π v (j.1 + 1)).2 u := by
-        have hnext : greedyState G π v (j.1 + 1) = greedyStep G π (greedyState G π v j.1) := by
+      have hidx : (greedyState G π v j.val).2 u = (greedyState G π v k.val).2 u :=
+        (hcongr hw ⟨(greedyState G π v j.val).2 u, greedyState_lt_outdeg hbal hpos harb j.isLt⟩
+          ⟨(greedyState G π v k.val).2 (greedyState G π v k.val).1,
+            greedyState_lt_outdeg hbal hpos harb k.isLt⟩ heq).trans
+          (congrArg (greedyState G π v k.val).2 hw.symm)
+      have hlt_j : (greedyState G π v j.val).2 u < (greedyState G π v (j.val + 1)).2 u := by
+        have hnext : greedyState G π v (j.val + 1) = greedyStep G π (greedyState G π v j.val) := by
           dsimp only [greedyState]; rw [Function.iterate_succ_apply']
         rw [hnext]; dsimp only [greedyStep]
-        rw [dite_eq_left_of_eq_true (eq_true (greedyState_lt_outdeg hbal hpos harb j.2))]
+        rw [dite_eq_left_of_eq_true (eq_true (greedyState_lt_outdeg hbal hpos harb j.isLt))]
         dsimp only; rw [Function.update_self]; exact Nat.lt_succ_self _
-      have hmono := greedyState_mono G π v u (by omega : j.1 + 1 ≤ k.1)
+      have hmono := greedyState_mono G π v u (by omega : j.val + 1 ≤ k.val)
       dsimp only at hmono; omega
   exact Equiv.ofBijective seq ((Fintype.bijective_iff_injective_and_card seq).mpr
     ⟨hinj, Fintype.card_fin _⟩)
@@ -848,20 +854,20 @@ private lemma walkEdgeEquiv_apply {V E : Type*} [Fintype V] [DecidableEq V] [Fin
     (hpos : ∀ u : V, 0 < G.outdeg u) {v : V} {π : G.ExitOrdering}
     (harb : G.IsInArborescence v (G.lastExits hpos π v)) (k : Fin (Fintype.card E)) :
     walkEdgeEquiv hbal hpos harb k =
-      (π (greedyState G π v k.1).1
-        ⟨(greedyState G π v k.1).2 (greedyState G π v k.1).1,
-          greedyState_lt_outdeg hbal hpos harb k.2⟩).1 :=
+      (π (greedyState G π v k.val).1
+        ⟨(greedyState G π v k.val).2 (greedyState G π v k.val).1,
+          greedyState_lt_outdeg hbal hpos harb k.isLt⟩).val :=
   rfl
 
 private lemma walkEdgeEquiv_tgt_eq_next_vert {V E : Type*} [Fintype V] [DecidableEq V] [Fintype E]
     [DecidableEq E] {G : DirectedMultigraph V E} (hbal : G.IsBalanced)
     (hpos : ∀ u : V, 0 < G.outdeg u) {v : V} {π : G.ExitOrdering}
     (harb : G.IsInArborescence v (G.lastExits hpos π v)) (k : Fin (Fintype.card E)) :
-    G.tgt (walkEdgeEquiv hbal hpos harb k) = (greedyState G π v (k.1 + 1)).1 := by
-  have hnext : greedyState G π v (k.1 + 1) = greedyStep G π (greedyState G π v k.1) := by
+    G.tgt (walkEdgeEquiv hbal hpos harb k) = (greedyState G π v (k.val + 1)).1 := by
+  have hnext : greedyState G π v (k.val + 1) = greedyStep G π (greedyState G π v k.val) := by
     dsimp only [greedyState]; rw [Function.iterate_succ_apply']
   rw [hnext]; dsimp only [greedyStep]
-  rw [dite_eq_left_of_eq_true (eq_true (greedyState_lt_outdeg hbal hpos harb k.2))]
+  rw [dite_eq_left_of_eq_true (eq_true (greedyState_lt_outdeg hbal hpos harb k.isLt))]
   rfl
 
 end GreedyWalk
@@ -883,7 +889,7 @@ private lemma orderIso_fin_eq {n : ℕ} {s : Type*} [LinearOrder s] (f₁ f₂ :
         (fun y hy ↦ ⟨φ.symm y, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           (φ.le_iff_le.mp (by simpa using (Finset.mem_filter.mp hy).2))⟩,
           φ.apply_symm_apply y⟩)
-    have hcard : ∀ k : Fin n, (Finset.univ.filter (fun x : Fin n ↦ x ≤ k)).card = k.1 + 1 := by
+    have hcard : ∀ k : Fin n, (Finset.univ.filter (fun x : Fin n ↦ x ≤ k)).card = k.val + 1 := by
       intro k
       have hset : Finset.univ.filter (fun x : Fin n ↦ x ≤ k) = Finset.Iic k := by ext x; simp
       rw [hset, Fin.card_Iic]
@@ -895,8 +901,10 @@ private lemma orderIso_fin_eq {n : ℕ} {s : Type*} [LinearOrder s] (f₁ f₂ :
 theorem tourOfLastExitArborescence_isEulerianCycle {G : DirectedMultigraph V E}
     (hbal : G.IsBalanced) (hpos : ∀ u : V, 0 < G.outdeg u) [Nonempty V]
     (p : {p : V × G.ExitOrdering // G.IsInArborescence p.1 (G.lastExits hpos p.2 p.1)}) :
-    G.IsEulerianCycle ((walkEdgeEquiv hbal hpos p.2).permCongr (finRotate (Fintype.card E))) := by
-  let v := p.1.1; let π := p.1.2; let harb := p.2; let seq := walkEdgeEquiv hbal hpos harb
+    G.IsEulerianCycle ((walkEdgeEquiv hbal hpos p.property).permCongr (finRotate
+        (Fintype.card E))) := by
+  let v := p.val.1; let π := p.val.2; let harb := p.property; let seq :=
+      walkEdgeEquiv hbal hpos harb
   have hm_pos : 0 < Fintype.card E := by
     obtain ⟨v₀⟩ := ‹Nonempty V›
     rw [← G.sum_outdeg_eq_card]
@@ -907,14 +915,14 @@ theorem tourOfLastExitArborescence_isEulerianCycle {G : DirectedMultigraph V E}
   · obtain ⟨k, rfl⟩ := seq.surjective e
     rw [walkEdgeEquiv_tgt_eq_next_vert hbal hpos harb k, Equiv.permCongr_apply,
       Equiv.symm_apply_apply]
-    rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt k.2) with hlast | hlt
-    · have hk1_eq : k.1 + 1 = Fintype.card E := by omega
+    rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt k.isLt) with hlast | hlt
+    · have hk1_eq : k.val + 1 = Fintype.card E := by omega
       rw [finRotate_last_eq hm_pos k hlast, hk1_eq, greedyState_last_eq_root hbal hpos harb,
         walkEdgeEquiv_apply]
-      exact ((G.mem_outEdges _ _).mp (π _ _).2).symm
-    · have hk1 : k.1 + 1 < Fintype.card E := by omega
+      exact ((G.mem_outEdges _ _).mp (π _ _).property).symm
+    · have hk1 : k.val + 1 < Fintype.card E := by omega
       rw [finRotate_lt_eq k hk1, walkEdgeEquiv_apply]
-      exact ((G.mem_outEdges _ _).mp (π _ _).2).symm
+      exact ((G.mem_outEdges _ _).mp (π _ _).property).symm
 
 /-- Rooted Eulerian tour reconstructed by the greedy walk from `(v, π)` when `G.lastExits hpos π v`
 is a `v`-rooted spanning in-arborescence. -/
@@ -926,8 +934,8 @@ noncomputable def tourOfLastExitArborescence {G : DirectedMultigraph V E}
     obtain ⟨v₀⟩ := ‹Nonempty V›
     rw [← G.sum_outdeg_eq_card]
     exact Finset.sum_pos' (fun _ _ ↦ Nat.zero_le _) ⟨v₀, Finset.mem_univ _, hpos v₀⟩
-  { start := walkEdgeEquiv hbal hpos p.2 ⟨0, hm_pos⟩
-    perm := (walkEdgeEquiv hbal hpos p.2).permCongr (finRotate (Fintype.card E))
+  { start := walkEdgeEquiv hbal hpos p.property ⟨0, hm_pos⟩
+    perm := (walkEdgeEquiv hbal hpos p.property).permCongr (finRotate (Fintype.card E))
     isEulerianCycle := tourOfLastExitArborescence_isEulerianCycle hbal hpos p }
 
 /-- Left inverse theorem for `DirectedMultigraph.bestTourEquivLastExitArborescence`. -/
@@ -947,14 +955,14 @@ theorem bestTourEquivLastExitArborescence_left_inv {G : DirectedMultigraph V E}
       seq ⟨k, hk⟩ = φ ⟨k, hk⟩ ∧
         ∀ u : V, (greedyState G π v k).2 u =
           (Finset.univ.filter (fun j : Fin (Fintype.card E) ↦
-            j.1 < k ∧ G.src (φ j) = u)).card := by
+            j.val < k ∧ G.src (φ j) = u)).card := by
     intro k
     induction k using Nat.strong_induction_on with
     | ind k ih =>
       intro hk
       have hk_state : ∀ u : V, (greedyState G π v k).2 u =
           (Finset.univ.filter (fun j : Fin (Fintype.card E) ↦
-            j.1 < k ∧ G.src (φ j) = u)).card := by
+            j.val < k ∧ G.src (φ j) = u)).card := by
         rcases k with _ | k
         · intro u; simp [greedyState]
         · obtain ⟨hseq_k, hc_k⟩ := ih k (Nat.lt_succ_self k) (by omega)
@@ -962,16 +970,17 @@ theorem bestTourEquivLastExitArborescence_left_inv {G : DirectedMultigraph V E}
             dsimp only [greedyState]; rw [Function.iterate_succ_apply']
           have hlt_k := greedyState_lt_outdeg hbal hpos harb (by omega : k < Fintype.card E)
           have hsrc_k : (greedyState G π v k).1 = G.src (φ ⟨k, by omega⟩) := by
-            rw [← hseq_k, walkEdgeEquiv_apply]; exact ((G.mem_outEdges _ _).mp (π _ _).2).symm
+            rw [← hseq_k, walkEdgeEquiv_apply]; exact ((G.mem_outEdges _ _).mp
+                (π _ _).property).symm
           intro u
           rw [hnext]; dsimp only [greedyStep]
           rw [dite_eq_left_of_eq_true (eq_true hlt_k)]; dsimp only
           by_cases hu : u = (greedyState G π v k).1
           · subst hu; rw [Function.update_self, hc_k]
             have hsplit : Finset.univ.filter (fun j : Fin (Fintype.card E) ↦
-                  j.1 < k + 1 ∧ G.src (φ j) = (greedyState G π v k).1) =
+                  j.val < k + 1 ∧ G.src (φ j) = (greedyState G π v k).1) =
                 insert ⟨k, by omega⟩ (Finset.univ.filter (fun j : Fin (Fintype.card E) ↦
-                  j.1 < k ∧ G.src (φ j) = (greedyState G π v k).1)) := by
+                  j.val < k ∧ G.src (φ j) = (greedyState G π v k).1)) := by
               ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
               exact ⟨fun ⟨hj_lt, hj_src⟩ ↦ (Nat.lt_succ_iff_lt_or_eq.mp hj_lt).elim
                   (fun h ↦ Or.inr ⟨h, hj_src⟩) (fun h ↦ Or.inl (Fin.ext h)),
@@ -981,7 +990,7 @@ theorem bestTourEquivLastExitArborescence_left_inv {G : DirectedMultigraph V E}
           · rw [Function.update_of_ne hu, hc_k]; congr 1; ext j
             simp only [Finset.mem_filter, Finset.mem_univ, true_and]
             refine and_congr_left fun hsrc_j ↦ ?_
-            have hj_ne : j.1 ≠ k := fun h ↦ by
+            have hj_ne : j.val ≠ k := fun h ↦ by
               have hjk : j = ⟨k, by omega⟩ := Fin.ext h
               rw [hjk, ← hsrc_k] at hsrc_j; exact hu hsrc_j.symm
             omega
@@ -997,56 +1006,56 @@ theorem bestTourEquivLastExitArborescence_left_inv {G : DirectedMultigraph V E}
       let uk := G.src (φ ⟨k, hk⟩)
       have hmem_k : φ ⟨k, hk⟩ ∈ G.outEdges uk := (G.mem_outEdges uk _).mpr rfl
       let i₀ : Fin (G.outdeg uk) := (π uk).symm ⟨φ ⟨k, hk⟩, hmem_k⟩
-      have hi₀_card : (Finset.univ.filter (fun i : Fin (G.outdeg uk) ↦ i < i₀)).card = i₀.1 := by
+      have hi₀_card : (Finset.univ.filter (fun i : Fin (G.outdeg uk) ↦ i < i₀)).card = i₀.val := by
         have hfilt : Finset.univ.filter (fun i : Fin (G.outdeg uk) ↦ i < i₀) =
-            (Finset.range i₀.1).attach.image fun j ↦
-              ⟨j.1, lt_of_lt_of_le (Finset.mem_range.mp j.2) i₀.2.le⟩ := by
+            (Finset.range i₀.val).attach.image fun j ↦
+              ⟨j.val, lt_of_lt_of_le (Finset.mem_range.mp j.property) i₀.isLt.le⟩ := by
           ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
             Finset.mem_attach, true_and, Fin.ext_iff, Fin.lt_def]
-          exact ⟨fun hi ↦ ⟨⟨i.1, Finset.mem_range.mpr hi⟩, rfl⟩,
-            fun ⟨j, hj⟩ ↦ hj ▸ Finset.mem_range.mp j.2⟩
+          exact ⟨fun hi ↦ ⟨⟨i.val, Finset.mem_range.mpr hi⟩, rfl⟩,
+            fun ⟨j, hj⟩ ↦ hj ▸ Finset.mem_range.mp j.property⟩
         rw [hfilt, Finset.card_image_of_injective _ (fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)),
           Finset.card_attach, Finset.card_range]
       have hbij : (Finset.univ.filter (fun i : Fin (G.outdeg uk) ↦ i < i₀)).card =
           (Finset.univ.filter (fun j : Fin (Fintype.card E) ↦
-            j.1 < k ∧ G.src (φ j) = uk)).card := by
-        refine Finset.card_bij (fun i _ ↦ φ.symm (π uk i).1)
+            j.val < k ∧ G.src (φ j) = uk)).card := by
+        refine Finset.card_bij (fun i _ ↦ φ.symm (π uk i).val)
           (fun i hi ↦ ?_) (fun _ _ _ _ heq ↦ ?_) (fun j hj ↦ ?_)
         · have hlt_φ := (exitOrderingOfTour_lt_iff t uk i i₀).mpr (Finset.mem_filter.mp hi).2
-          have hi₀_val : (π uk i₀).1 = φ ⟨k, hk⟩ :=
+          have hi₀_val : (π uk i₀).val = φ ⟨k, hk⟩ :=
             congrArg Subtype.val ((π uk).apply_symm_apply ⟨φ ⟨k, hk⟩, hmem_k⟩)
-          change φ.symm (π uk i).1 < φ.symm (π uk i₀).1 at hlt_φ
+          change φ.symm (π uk i).val < φ.symm (π uk i₀).val at hlt_φ
           rw [hi₀_val, φ.symm_apply_apply] at hlt_φ
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt_φ, by
-            rw [φ.apply_symm_apply]; exact (G.mem_outEdges uk _).mp (π uk i).2⟩
+            rw [φ.apply_symm_apply]; exact (G.mem_outEdges uk _).mp (π uk i).property⟩
         · exact (π uk).injective (Subtype.ext (φ.symm.injective heq))
         · obtain ⟨_, hj_lt, hj_src⟩ := Finset.mem_filter.mp hj
           let e := φ j
           have hmem_e : e ∈ G.outEdges uk := (G.mem_outEdges uk e).mpr hj_src
           refine ⟨(π uk).symm ⟨e, hmem_e⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
           · rw [← exitOrderingOfTour_lt_iff t uk]
-            have h1 : (π uk ((π uk).symm ⟨e, hmem_e⟩)).1 = e :=
+            have h1 : (π uk ((π uk).symm ⟨e, hmem_e⟩)).val = e :=
               congrArg Subtype.val ((π uk).apply_symm_apply ⟨e, hmem_e⟩)
-            have h2 : (π uk i₀).1 = φ ⟨k, hk⟩ :=
+            have h2 : (π uk i₀).val = φ ⟨k, hk⟩ :=
               congrArg Subtype.val ((π uk).apply_symm_apply ⟨φ ⟨k, hk⟩, hmem_k⟩)
-            change φ.symm (π uk ((π uk).symm ⟨e, hmem_e⟩)).1 < φ.symm (π uk i₀).1
+            change φ.symm (π uk ((π uk).symm ⟨e, hmem_e⟩)).val < φ.symm (π uk i₀).val
             rw [h1, h2, φ.symm_apply_apply, φ.symm_apply_apply]
             exact hj_lt
           · simp [e]
-      have hi₀_eq : (greedyState G π v k).2 uk = i₀.1 := by
+      have hi₀_eq : (greedyState G π v k).2 uk = i₀.val := by
         rw [hk_state uk, ← hbij, hi₀_card]
       rw [walkEdgeEquiv_apply]
       have hpi_congr : ∀ {u₁ u₂ : V} (h : u₁ = u₂) (i₁ : Fin (G.outdeg u₁))
-          (i₂ : Fin (G.outdeg u₂)), i₁.1 = i₂.1 → (π u₁ i₁).1 = (π u₂ i₂).1 := by
+          (i₂ : Fin (G.outdeg u₂)), i₁.val = i₂.val → (π u₁ i₁).val = (π u₂ i₂).val := by
         rintro u₁ _ rfl ⟨a, _⟩ ⟨b, _⟩ hab
         dsimp only at hab; subst hab; rfl
       have hsub : (π (greedyState G π v k).1
           ⟨(greedyState G π v k).2 (greedyState G π v k).1,
-            greedyState_lt_outdeg hbal hpos harb hk⟩).1 = (π uk i₀).1 :=
+            greedyState_lt_outdeg hbal hpos harb hk⟩).val = (π uk i₀).val :=
         hpi_congr hvert_k _ i₀ ((congrArg (greedyState G π v k).2 hvert_k).trans hi₀_eq)
       rw [hsub]
       exact congrArg Subtype.val ((π uk).apply_symm_apply ⟨φ ⟨k, hk⟩, hmem_k⟩)
-  have hseq_eq : seq = φ := Equiv.ext fun k ↦ (hwalk k.1 k.2).1
+  have hseq_eq : seq = φ := Equiv.ext fun k ↦ (hwalk k.val k.isLt).1
   apply RootedEulerianTour.ext
   · change seq ⟨0, hm_pos⟩ = t.start
     rw [hseq_eq]; exact tourEdgeEquiv_zero t.isEulerianCycle t.start hm_pos
@@ -1063,7 +1072,7 @@ theorem bestTourEquivLastExitArborescence_right_inv {G : DirectedMultigraph V E}
         (tourOfLastExitArborescence hbal hpos p)⟩ :
       {p : V × G.ExitOrdering // G.IsInArborescence p.1 (G.lastExits hpos p.2 p.1)}) = p := by
   apply Subtype.ext
-  let v := p.1.1; let π := p.1.2; let harb := p.2
+  let v := p.val.1; let π := p.val.2; let harb := p.property
   let seq := walkEdgeEquiv hbal hpos harb; let t := tourOfLastExitArborescence hbal hpos p
   have hm_pos : 0 < Fintype.card E := by
     rw [← G.sum_outdeg_eq_card]
@@ -1078,52 +1087,52 @@ theorem bestTourEquivLastExitArborescence_right_inv {G : DirectedMultigraph V E}
         rw [pow_succ', Equiv.Perm.mul_apply, hprev]
         change seq.permCongr (finRotate (Fintype.card E)) (seq ⟨j, by omega⟩) = seq ⟨j + 1, hj⟩
         rw [Equiv.permCongr_apply, Equiv.symm_apply_apply, finRotate_lt_eq ⟨j, by omega⟩ hj]
-    exact hpow k.1 k.2
+    exact hpow k.val k.isLt
   have hsrc0 : G.src t.start = v := by
     change G.src (seq ⟨0, hm_pos⟩) = v; rw [walkEdgeEquiv_apply]
-    exact (G.mem_outEdges v _).mp (π _ _).2
+    exact (G.mem_outEdges v _).mp (π _ _).property
   refine Prod.ext hsrc0 ?_
   funext u
   have hpi_congr : ∀ {u₁ u₂ : V} (h : u₁ = u₂) (i₁ : Fin (G.outdeg u₁))
-      (i₂ : Fin (G.outdeg u₂)), (π u₁ i₁).1 = (π u₂ i₂).1 → i₁.1 = i₂.1 := by
+      (i₂ : Fin (G.outdeg u₂)), (π u₁ i₁).val = (π u₂ i₂).val → i₁.val = i₂.val := by
     rintro u₁ _ rfl i₁ i₂ hpi; exact congrArg Fin.val ((π u₁).injective (Subtype.ext hpi))
   have hord : ∀ i j : Fin (G.outdeg u),
-      (seq.symm (π u i).1).1 < (seq.symm (π u j).1).1 ↔ i < j := by
+      (seq.symm (π u i).val).val < (seq.symm (π u j).val).val ↔ i < j := by
     have hinc : ∀ a b : Fin (G.outdeg u), a < b →
-        (seq.symm (π u a).1).1 < (seq.symm (π u b).1).1 := by
+        (seq.symm (π u a).val).val < (seq.symm (π u b).val).val := by
       intro a b hab
-      let ka := seq.symm (π u a).1; let kb := seq.symm (π u b).1
-      have hka : seq ka = (π u a).1 := seq.apply_symm_apply _
-      have hkb : seq kb = (π u b).1 := seq.apply_symm_apply _
-      have hwa : (greedyState G π v ka.1).1 = u := by
-        have hsrc_seq : G.src (seq ka) = (greedyState G π v ka.1).1 := by
+      let ka := seq.symm (π u a).val; let kb := seq.symm (π u b).val
+      have hka : seq ka = (π u a).val := seq.apply_symm_apply _
+      have hkb : seq kb = (π u b).val := seq.apply_symm_apply _
+      have hwa : (greedyState G π v ka.val).1 = u := by
+        have hsrc_seq : G.src (seq ka) = (greedyState G π v ka.val).1 := by
           change G.src (walkEdgeEquiv hbal hpos harb ka) = _
           rw [walkEdgeEquiv_apply]
-          exact (G.mem_outEdges _ _).mp (π _ _).2
+          exact (G.mem_outEdges _ _).mp (π _ _).property
         rw [← hsrc_seq, hka]
-        exact (G.mem_outEdges u _).mp (π u a).2
-      have hwb : (greedyState G π v kb.1).1 = u := by
-        have hsrc_seq : G.src (seq kb) = (greedyState G π v kb.1).1 := by
+        exact (G.mem_outEdges u _).mp (π u a).property
+      have hwb : (greedyState G π v kb.val).1 = u := by
+        have hsrc_seq : G.src (seq kb) = (greedyState G π v kb.val).1 := by
           change G.src (walkEdgeEquiv hbal hpos harb kb) = _
           rw [walkEdgeEquiv_apply]
-          exact (G.mem_outEdges _ _).mp (π _ _).2
+          exact (G.mem_outEdges _ _).mp (π _ _).property
         rw [← hsrc_seq, hkb]
-        exact (G.mem_outEdges u _).mp (π u b).2
-      have hca : (greedyState G π v ka.1).2 u = a.1 := by
-        have h1 : (π (greedyState G π v ka.1).1
-            ⟨(greedyState G π v ka.1).2 (greedyState G π v ka.1).1,
-              greedyState_lt_outdeg hbal hpos harb ka.2⟩).1 = (π u a).1 := by
+        exact (G.mem_outEdges u _).mp (π u b).property
+      have hca : (greedyState G π v ka.val).2 u = a.val := by
+        have h1 : (π (greedyState G π v ka.val).1
+            ⟨(greedyState G π v ka.val).2 (greedyState G π v ka.val).1,
+              greedyState_lt_outdeg hbal hpos harb ka.isLt⟩).val = (π u a).val := by
           rw [← walkEdgeEquiv_apply hbal hpos harb ka, hka]
         have h2 := hpi_congr hwa _ a h1; dsimp only at h2; rwa [hwa] at h2
-      have hcb : (greedyState G π v kb.1).2 u = b.1 := by
-        have h1 : (π (greedyState G π v kb.1).1
-            ⟨(greedyState G π v kb.1).2 (greedyState G π v kb.1).1,
-              greedyState_lt_outdeg hbal hpos harb kb.2⟩).1 = (π u b).1 := by
+      have hcb : (greedyState G π v kb.val).2 u = b.val := by
+        have h1 : (π (greedyState G π v kb.val).1
+            ⟨(greedyState G π v kb.val).2 (greedyState G π v kb.val).1,
+              greedyState_lt_outdeg hbal hpos harb kb.isLt⟩).val = (π u b).val := by
           rw [← walkEdgeEquiv_apply hbal hpos harb kb, hkb]
         have h2 := hpi_congr hwb _ b h1; dsimp only at h2; rwa [hwb] at h2
       by_contra hle
       have hmono := greedyState_mono G π v u (Nat.le_of_not_lt hle)
-      have hba : b.1 ≤ a.1 := hcb ▸ hca ▸ hmono
+      have hba : b.val ≤ a.val := hcb ▸ hca ▸ hmono
       exact absurd hab (not_lt.mpr hba)
     intro i j; refine ⟨fun h ↦ ?_, hinc i j⟩
     rcases lt_trichotomy i j with hij | rfl | hij
@@ -1131,28 +1140,28 @@ theorem bestTourEquivLastExitArborescence_right_inv {G : DirectedMultigraph V E}
     · exact absurd h (lt_irrefl _)
     · exact absurd (h.trans (hinc j i hij)) (lt_irrefl _)
   have hsame : ∀ k : Fin (G.outdeg u),
-      (tourEdgeEquiv t.isEulerianCycle t.start).symm (exitOrderingOfTour t u k).1 =
-        (tourEdgeEquiv t.isEulerianCycle t.start).symm (π u k).1 := by
+      (tourEdgeEquiv t.isEulerianCycle t.start).symm (exitOrderingOfTour t u k).val =
+        (tourEdgeEquiv t.isEulerianCycle t.start).symm (π u k).val := by
     let φ := tourEdgeEquiv t.isEulerianCycle t.start
     let s : Finset (Fin (Fintype.card E)) := (G.outEdges u).image φ.symm
     have hs : s.card = G.outdeg u := by
       rw [Finset.card_image_of_injective _ φ.symm.injective, G.outdeg_def]
     have hord' : ∀ i j : Fin (G.outdeg u),
-        (φ.symm (π u i).1).1 < (φ.symm (π u j).1).1 ↔ i < j := by
+        (φ.symm (π u i).val).val < (φ.symm (π u j).val).val ↔ i < j := by
       dsimp only [φ]; rw [hφ_seq]; exact hord
     let f₁ : Fin (G.outdeg u) ≃o s := s.orderIsoOfFin hs
     let f₂ : Fin (G.outdeg u) ≃o s :=
-      { toFun := fun i ↦ ⟨φ.symm (π u i).1, Finset.mem_image_of_mem _ (π u i).2⟩
-        invFun := fun y ↦ (π u).symm ⟨φ y.1, by
-          obtain ⟨e, he, hye⟩ := Finset.mem_image.mp y.2; simpa [← hye] using he⟩
+      { toFun := fun i ↦ ⟨φ.symm (π u i).val, Finset.mem_image_of_mem _ (π u i).property⟩
+        invFun := fun y ↦ (π u).symm ⟨φ y.val, by
+          obtain ⟨e, he, hye⟩ := Finset.mem_image.mp y.property; simpa [← hye] using he⟩
         left_inv := fun i ↦ by simp
         right_inv := fun y ↦ Subtype.ext (by simp)
         map_rel_iff' := fun {i j} ↦ Fin.le_def.trans (not_lt.symm.trans
           ((not_congr (hord' j i)).trans (not_lt.trans Fin.le_def.symm))) }
     have hfeq : f₁ = f₂ := orderIso_fin_eq f₁ f₂
     intro k
-    have h1 : φ.symm (exitOrderingOfTour t u k).1 = (f₁ k).1 :=
-      φ.symm_apply_apply (s.orderIsoOfFin hs k).1
+    have h1 : φ.symm (exitOrderingOfTour t u k).val = (f₁ k).val :=
+      φ.symm_apply_apply (s.orderIsoOfFin hs k).val
     rw [h1, hfeq]; rfl
   ext k; exact (tourEdgeEquiv t.isEulerianCycle t.start).symm.injective (hsame k)
 
@@ -1177,13 +1186,13 @@ noncomputable def bestTourEquivLastExitArborescence {G : DirectedMultigraph V E}
     let _ : IsEmpty G.RootedEulerianTour := ⟨fun t ↦ isEmptyElim (G.src t.start)⟩
     let _ : IsEmpty {p : V × G.ExitOrdering //
         G.IsInArborescence p.1 (G.lastExits hpos p.2 p.1)} :=
-      ⟨fun p ↦ isEmptyElim p.1.1⟩
+      ⟨fun p ↦ isEmptyElim p.val.1⟩
     Equiv.equivOfIsEmpty _ _
 
 @[simp, grind =]
 theorem bestTourEquivLastExitArborescence_apply_fst {G : DirectedMultigraph V E}
     (hbal : G.IsBalanced) (hpos : ∀ u : V, 0 < G.outdeg u) (t : G.RootedEulerianTour) :
-    ((bestTourEquivLastExitArborescence hbal hpos t).1).1 = G.src t.start := by
+    ((bestTourEquivLastExitArborescence hbal hpos t).val).1 = G.src t.start := by
   classical
   have hV : Nonempty V := ⟨G.src t.start⟩
   dsimp only [bestTourEquivLastExitArborescence]
@@ -1219,15 +1228,15 @@ private lemma card_equiv_last_eq {d : ℕ} (hd : 0 < d) {α : Type*} [Fintype α
     change π ⟨n, Nat.lt_succ_self n⟩ = x₀ ↔ e₁ (π (s₀ 0)) = 0
     rw [hs₀, ← he₁, e₁.apply_eq_iff_eq]
   let ψ : {σ : Equiv.Perm (Fin (n + 1)) // σ 0 = 0} ≃ Equiv.Perm (Fin n) :=
-    { toFun := fun σ ↦ (Equiv.Perm.decomposeFin σ.1).2
+    { toFun := fun σ ↦ (Equiv.Perm.decomposeFin σ.val).2
       invFun := fun τ ↦ ⟨Equiv.Perm.decomposeFin.symm (0, τ),
         Equiv.Perm.decomposeFin_symm_apply_zero 0 τ⟩
       left_inv := fun σ ↦ Subtype.ext <| by
-        have h1 : (Equiv.Perm.decomposeFin σ.1).1 = 0 := by
+        have h1 : (Equiv.Perm.decomposeFin σ.val).1 = 0 := by
           have h0 := congrArg (fun ρ : Equiv.Perm (Fin (n + 1)) ↦ ρ 0)
-            (Equiv.Perm.decomposeFin.symm_apply_apply σ.1)
+            (Equiv.Perm.decomposeFin.symm_apply_apply σ.val)
           rw [Equiv.Perm.decomposeFin_symm_apply_zero] at h0
-          exact h0.trans σ.2
+          exact h0.trans σ.property
         apply Equiv.Perm.decomposeFin.injective
         rw [Equiv.Perm.decomposeFin.apply_symm_apply]
         exact Prod.ext h1.symm rfl
@@ -1241,21 +1250,22 @@ private lemma card_fiber_lastExits [DecidableEq E] {G : DirectedMultigraph V E}
     Fintype.card {π : G.ExitOrdering // G.lastExits hpos π v = T} =
       (G.outdeg v).factorial * ∏ u ∈ Finset.univ.erase v, (G.outdeg u - 1).factorial := by
   classical
-  let eT (u : {u : V // u ≠ v}) : G.outEdges u.1 :=
-    ⟨Classical.choose (hT.2.1 u.1 u.2).exists,
-      (G.mem_outEdges u.1 _).mpr (Classical.choose_spec (hT.2.1 u.1 u.2).exists).2⟩
-  have heT_mem (u : {u : V // u ≠ v}) : (eT u).1 ∈ T :=
-    (Classical.choose_spec (hT.2.1 u.1 u.2).exists).1
-  have heT_uniq (u : {u : V // u ≠ v}) {e : E} (he : e ∈ T) (hs : G.src e = u.1) :
-      e = (eT u).1 :=
-    (hT.2.1 u.1 u.2).unique ⟨he, hs⟩ ⟨heT_mem u, (G.mem_outEdges u.1 _).mp (eT u).2⟩
+  let eT (u : {u : V // u ≠ v}) : G.outEdges u.val :=
+    ⟨Classical.choose (hT.2.1 u.val u.property).exists,
+      (G.mem_outEdges u.val _).mpr (Classical.choose_spec (hT.2.1 u.val u.property).exists).2⟩
+  have heT_mem (u : {u : V // u ≠ v}) : (eT u).val ∈ T :=
+    (Classical.choose_spec (hT.2.1 u.val u.property).exists).1
+  have heT_uniq (u : {u : V // u ≠ v}) {e : E} (he : e ∈ T) (hs : G.src e = u.val) :
+      e = (eT u).val :=
+    (hT.2.1 u.val u.property).unique ⟨he, hs⟩ ⟨heT_mem u, (G.mem_outEdges u.val _).mp
+        (eT u).property⟩
   have hiff : ∀ π : G.ExitOrdering, G.lastExits hpos π v = T ↔
-      ∀ u : {u : V // u ≠ v}, π u.1 ⟨G.outdeg u.1 - 1, Nat.sub_lt (hpos u.1) Nat.one_pos⟩ =
+      ∀ u : {u : V // u ≠ v}, π u.val ⟨G.outdeg u.val - 1, Nat.sub_lt (hpos u.val) Nat.one_pos⟩ =
         eT u := fun π ↦ by
     refine ⟨fun hπ u ↦ Subtype.ext ?_, fun hπ ↦ ?_⟩
-    · have hmem : G.lastExit π u.1 (hpos u.1) ∈ T := by
-        rw [← hπ, G.mem_lastExits]; exact ⟨u.1, u.2, rfl⟩
-      exact heT_uniq u hmem (G.src_lastExit π u.1 (hpos u.1))
+    · have hmem : G.lastExit π u.val (hpos u.val) ∈ T := by
+        rw [← hπ, G.mem_lastExits]; exact ⟨u.val, u.property, rfl⟩
+      exact heT_uniq u hmem (G.src_lastExit π u.val (hpos u.val))
     · ext e; rw [G.mem_lastExits]; refine ⟨?_, fun heT ↦ ?_⟩
       · rintro ⟨u, hu, rfl⟩
         have h1 := congrArg Subtype.val (hπ ⟨u, hu⟩)
@@ -1266,13 +1276,14 @@ private lemma card_fiber_lastExits [DecidableEq E] {G : DirectedMultigraph V E}
   have heqv1 : {π : G.ExitOrdering // G.lastExits hpos π v = T} ≃
       (Fin (G.outdeg v) ≃ G.outEdges v) ×
         ((u : {u : V // u ≠ v}) →
-          {πu : Fin (G.outdeg u.1) ≃ G.outEdges u.1 //
-            πu ⟨G.outdeg u.1 - 1, Nat.sub_lt (hpos u.1) Nat.one_pos⟩ = eT u}) :=
-    { toFun := fun ⟨π, hπ⟩ ↦ (π v, fun u ↦ ⟨π u.1, (hiff π).mp hπ u⟩)
+          {πu : Fin (G.outdeg u.val) ≃ G.outEdges u.val //
+            πu ⟨G.outdeg u.val - 1, Nat.sub_lt (hpos u.val) Nat.one_pos⟩ = eT u}) :=
+    { toFun := fun ⟨π, hπ⟩ ↦ (π v, fun u ↦ ⟨π u.val, (hiff π).mp hπ u⟩)
       invFun := fun ⟨πv, rest⟩ ↦
-        ⟨fun u ↦ if hu : u = v then hu ▸ πv else (rest ⟨u, hu⟩).1,
+        ⟨fun u ↦ if hu : u = v then hu ▸ πv else (rest ⟨u, hu⟩).val,
           (hiff _).mpr fun u ↦ by
-            dsimp only; rw [dite_eq_right_of_eq_false (eq_false u.2)]; exact (rest u).2⟩
+            dsimp only; rw [dite_eq_right_of_eq_false (eq_false u.property)]; exact
+                (rest u).property⟩
       left_inv := fun ⟨π, _⟩ ↦ Subtype.ext <| funext fun u ↦ by
         by_cases hu : u = v
         · subst hu; dsimp only; rw [dite_eq_left_of_eq_true (eq_true rfl)]
@@ -1280,26 +1291,26 @@ private lemma card_fiber_lastExits [DecidableEq E] {G : DirectedMultigraph V E}
       right_inv := fun ⟨_, _⟩ ↦ Prod.ext
         (by dsimp only; rw [dite_eq_left_of_eq_true (eq_true rfl)])
         (funext fun u ↦ Subtype.ext <| by
-          dsimp only; rw [dite_eq_right_of_eq_false (eq_false u.2)]) }
+          dsimp only; rw [dite_eq_right_of_eq_false (eq_false u.property)]) }
   have hcard_v : Fintype.card (Fin (G.outdeg v) ≃ G.outEdges v) = (G.outdeg v).factorial := by
     have hcv : Fintype.card (G.outEdges v) = Fintype.card (Fin (G.outdeg v)) := by
       rw [Fintype.card_coe, G.outdeg_def, Fintype.card_fin]
     rw [Fintype.card_congr (Equiv.equivCongr (Equiv.refl _) (Fintype.equivOfCardEq hcv)),
       Fintype.card_perm, Fintype.card_fin]
   have hfib_u : ∀ u : {u : V // u ≠ v},
-      Fintype.card {πu : Fin (G.outdeg u.1) ≃ G.outEdges u.1 //
-        πu ⟨G.outdeg u.1 - 1, Nat.sub_lt (hpos u.1) Nat.one_pos⟩ = eT u} =
-        (G.outdeg u.1 - 1).factorial := fun u ↦
-    card_equiv_last_eq (hpos u.1)
-      ((Fintype.card_coe (G.outEdges u.1)).trans (G.outdeg_def u.1).symm) (eT u)
+      Fintype.card {πu : Fin (G.outdeg u.val) ≃ G.outEdges u.val //
+        πu ⟨G.outdeg u.val - 1, Nat.sub_lt (hpos u.val) Nat.one_pos⟩ = eT u} =
+        (G.outdeg u.val - 1).factorial := fun u ↦
+    card_equiv_last_eq (hpos u.val)
+      ((Fintype.card_coe (G.outEdges u.val)).trans (G.outdeg_def u.val).symm) (eT u)
   rw [Fintype.card_congr heqv1, Fintype.card_prod, Fintype.card_pi, hcard_v]
   congr 1
   simp_rw [hfib_u]
   refine (Fintype.prod_equiv
     (Equiv.subtypeEquivRight (p := fun u ↦ u ≠ v) (q := fun u ↦ u ∈ Finset.univ.erase v)
       fun _ ↦ by simp)
-    (fun u : {u : V // u ≠ v} ↦ (G.outdeg u.1 - 1).factorial)
-    (fun u : {u : V // u ∈ Finset.univ.erase v} ↦ (G.outdeg u.1 - 1).factorial)
+    (fun u : {u : V // u ≠ v} ↦ (G.outdeg u.val - 1).factorial)
+    (fun u : {u : V // u ∈ Finset.univ.erase v} ↦ (G.outdeg u.val - 1).factorial)
     fun _ ↦ rfl).trans ?_
   exact (Finset.prod_subtype (Finset.univ.erase v) (fun _ ↦ by simp)
     (fun u ↦ (G.outdeg u - 1).factorial)).symm
@@ -1319,16 +1330,16 @@ theorem card_rootedEulerianTour (G : DirectedMultigraph V E) (hbal : G.IsBalance
   let equivSigma :
       {p : V × G.ExitOrdering // G.IsInArborescence p.1 (G.lastExits hpos p.2 p.1)} ≃
         Σ (v : V) (T : {T : Finset E // G.IsInArborescence v T}),
-          {π : G.ExitOrdering // G.lastExits hpos π v = T.1} :=
+          {π : G.ExitOrdering // G.lastExits hpos π v = T.val} :=
     { toFun := fun ⟨⟨v, π⟩, h⟩ ↦ ⟨v, ⟨G.lastExits hpos π v, h⟩, ⟨π, rfl⟩⟩
-      invFun := fun ⟨v, T, π⟩ ↦ ⟨⟨v, π.1⟩, by rw [π.2]; exact T.2⟩
+      invFun := fun ⟨v, T, π⟩ ↦ ⟨⟨v, π.val⟩, by rw [π.property]; exact T.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := by rintro ⟨v, ⟨T, hT⟩, ⟨π, hπ⟩⟩; dsimp only at hπ; subst hπ; rfl }
   rw [Fintype.card_congr equivSigma, Fintype.card_sigma]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   rw [Fintype.card_sigma]
   simp_rw [fun T : {T : Finset E // G.IsInArborescence v T} ↦
-    card_fiber_lastExits hpos v T.1 T.2, Finset.sum_const, Finset.card_univ, smul_eq_mul]
+    card_fiber_lastExits hpos v T.val T.property, Finset.sum_const, Finset.card_univ, smul_eq_mul]
   have hsub : Fintype.card {T : Finset E // G.IsInArborescence v T} =
       (@Finset.filter _ (G.IsInArborescence v) (Classical.decPred _) Finset.univ).card := by
     rw [Fintype.card_subtype]
@@ -1347,12 +1358,12 @@ theorem card_eulerianCycle (G : DirectedMultigraph V E) (hbal : G.IsBalanced)
       {p : G.ExitOrdering // G.IsInArborescence v (G.lastExits hpos p v)} := by
     let equiv1 : {t : G.RootedEulerianTour // G.src t.start = v} ≃
         {q : {p : V × G.ExitOrdering //
-          G.IsInArborescence p.1 (G.lastExits hpos p.2 p.1)} // q.1.1 = v} :=
+          G.IsInArborescence p.1 (G.lastExits hpos p.2 p.1)} // q.val.1 = v} :=
       Equiv.subtypeEquiv (bestTourEquivLastExitArborescence hbal hpos) fun t ↦ by
         rw [bestTourEquivLastExitArborescence_apply_fst]
     refine equiv1.trans
       { toFun := by rintro ⟨⟨⟨u, π⟩, h⟩, huv⟩; dsimp only at huv; subst huv; exact ⟨π, h⟩
-        invFun := fun π ↦ ⟨⟨(v, π.1), π.2⟩, rfl⟩
+        invFun := fun π ↦ ⟨⟨(v, π.val), π.property⟩, rfl⟩
         left_inv := fun ⟨⟨⟨u, π⟩, h⟩, huv⟩ ↦ by subst huv; rfl
         right_inv := fun _ ↦ rfl }
   have hleft : Fintype.card {t : G.RootedEulerianTour // G.src t.start = v} =
@@ -1360,7 +1371,7 @@ theorem card_eulerianCycle (G : DirectedMultigraph V E) (hbal : G.IsBalanced)
     let equiv2 : {t : G.RootedEulerianTour // G.src t.start = v} ≃
         G.outEdges v × {σ : Equiv.Perm E // G.IsEulerianCycle σ} :=
       { toFun := fun ⟨t, ht⟩ ↦ (⟨t.start, (G.mem_outEdges v _).mpr ht⟩, ⟨t.perm, t.isEulerianCycle⟩)
-        invFun := fun ⟨e, σ⟩ ↦ ⟨⟨e.1, σ.1, σ.2⟩, (G.mem_outEdges v _).mp e.2⟩
+        invFun := fun ⟨e, σ⟩ ↦ ⟨⟨e.val, σ.val, σ.property⟩, (G.mem_outEdges v _).mp e.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr equiv2, Fintype.card_prod, Fintype.card_coe, G.outdeg_def]
@@ -1371,14 +1382,14 @@ theorem card_eulerianCycle (G : DirectedMultigraph V E) (hbal : G.IsBalanced)
     let equivSigma :
         {p : G.ExitOrdering // G.IsInArborescence v (G.lastExits hpos p v)} ≃
           Σ T : {T : Finset E // G.IsInArborescence v T},
-            {π : G.ExitOrdering // G.lastExits hpos π v = T.1} :=
-      { toFun := fun p ↦ ⟨⟨G.lastExits hpos p.1 v, p.2⟩, ⟨p.1, rfl⟩⟩
-        invFun := fun ⟨T, π⟩ ↦ ⟨π.1, by rw [π.2]; exact T.2⟩
+            {π : G.ExitOrdering // G.lastExits hpos π v = T.val} :=
+      { toFun := fun p ↦ ⟨⟨G.lastExits hpos p.val v, p.property⟩, ⟨p.val, rfl⟩⟩
+        invFun := fun ⟨T, π⟩ ↦ ⟨π.val, by rw [π.property]; exact T.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := by rintro ⟨⟨T, hT⟩, ⟨π, hπ⟩⟩; dsimp only at hπ; subst hπ; rfl }
     rw [Fintype.card_congr equivSigma, Fintype.card_sigma]
     simp_rw [fun T : {T : Finset E // G.IsInArborescence v T} ↦
-      card_fiber_lastExits hpos v T.1 T.2, Finset.sum_const, Finset.card_univ, smul_eq_mul]
+      card_fiber_lastExits hpos v T.val T.property, Finset.sum_const, Finset.card_univ, smul_eq_mul]
     have hsub : Fintype.card {T : Finset E // G.IsInArborescence v T} =
         (@Finset.filter _ (G.IsInArborescence v) (Classical.decPred _) Finset.univ).card := by
       rw [Fintype.card_subtype]

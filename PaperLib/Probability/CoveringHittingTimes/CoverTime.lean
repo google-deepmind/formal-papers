@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Probability.Process.HittingTime
+public import TauCeti.Probability.Process.HittingTime
 public import TauCeti.Probability.Process.PathLaw.Basic
 
 import TauCeti.Probability.Process.PathLaw.Filtration
@@ -10,10 +11,10 @@ import TauCeti.Probability.Process.PathLaw.Shift
 # Hitting-Cover Lattice Duality and Pathwise Covering Times
 
 Given a process `u : ι → Ω → β` indexed by a conditionally complete linear order with bottom `ι`,
-the subset hitting time `MeasureTheory.hittingAfter u s n ω` records the earliest time `≥ n` at
+the subset hitting time `Function.hittingAfter (u · ω) s n` records the earliest time `≥ n` at
 which `u` enters `s`. Dualizing over singletons yields the subset covering time
 `MeasureTheory.coverAfter u s n ω`, defined as
-`(n : WithTop ι) ⊔ sSup ((fun y ↦ hittingAfter u {y} n ω) '' s)`,
+`(n : WithTop ι) ⊔ sSup ((fun y ↦ Function.hittingAfter (u · ω) {y} n) '' s)`,
 and the global state-space covering time `MeasureTheory.coverTime u ω := coverAfter u Set.univ ⊥ ω`.
 
 This module establishes the lattice duality between `hittingAfter` (turning unions into infima) and
@@ -26,11 +27,11 @@ witnesses on nontrivial state spaces.
 
 ## Main declarations
 
-- `MeasureTheory.hittingAfter_union`, `MeasureTheory.hittingAfter_iUnion`,
+- `MeasureTheory.hittingAfter_iUnion`,
   `MeasureTheory.hittingAfter_sUnion`, `MeasureTheory.hittingAfter_biUnion_eq_sInf_image`,
   `MeasureTheory.hittingAfter_biUnion_finset`, `MeasureTheory.hittingAfter_eq_sInf_image`,
-  `MeasureTheory.hittingAfter_singleton_ne_of_ne`: infimum duality of `hittingAfter` over binary,
-  arbitrary, and finite unions and singletons, and distinctness of finite singleton hitting times.
+  `MeasureTheory.hittingAfter_singleton_ne_of_ne`: infimum duality of `Function.hittingAfter` over
+  arbitrary and finite unions and singletons, and distinctness of finite singleton hitting times.
 - `MeasureTheory.coverAfter`, `MeasureTheory.coverTime`: subset covering time after time `n` and
   global covering time from `⊥`, together with empty, singleton, union, `Finset.biUnion`,
   monotonicity, and sample-space composition laws.
@@ -57,56 +58,24 @@ namespace MeasureTheory
 
 section HittingLatticeDuality
 
-section LinearOrder
-
-variable {ι : Type*} [LinearOrder ι]
-
-private lemma withTop_eq_of_forall_le_coe_iff {a b : WithTop ι}
-    (h : ∀ t : ι, a ≤ (t : WithTop ι) ↔ b ≤ (t : WithTop ι)) : a = b := by
-  cases a with
-  | top =>
-    cases b with
-    | top => rfl
-    | coe tb =>
-      have htb := (h tb).mpr le_rfl
-      simp at htb
-  | coe ta =>
-    cases b with
-    | top =>
-      have hta := (h ta).mp le_rfl
-      simp at hta
-    | coe tb =>
-      exact le_antisymm ((h tb).mpr le_rfl) ((h ta).mp le_rfl)
-
-end LinearOrder
-
 section CCLO
 
 variable {Ω β ι : Type*} [ConditionallyCompleteLinearOrder ι] [WellFoundedLT ι]
 
-/-- The hitting time of a binary union `s ∪ s'` after time `n` is the minimum of the hitting times
-of `s` and `s'`. -/
-@[simp]
-lemma hittingAfter_union (u : ι → Ω → β) (s s' : Set β) (n : ι) (ω : Ω) :
-    hittingAfter u (s ∪ s') n ω = hittingAfter u s n ω ⊓ hittingAfter u s' n ω := by
-  refine withTop_eq_of_forall_le_coe_iff fun t ↦ ?_
-  simp only [inf_le_iff, hittingAfter_le_iff, Set.mem_union]
-  grind
-
 /-- Distinct states cannot share the same finite singleton hitting time along a single sample
 path. -/
 lemma hittingAfter_singleton_ne_of_ne {u : ι → Ω → β} {y z : β} {n t : ι} {ω : Ω}
-    (hyz : y ≠ z) (hy : hittingAfter u {y} n ω = (t : WithTop ι)) :
-    hittingAfter u {z} n ω ≠ (t : WithTop ι) := by
+    (hyz : y ≠ z) (hy : Function.hittingAfter (u · ω) {y} n = (t : WithTop ι)) :
+    Function.hittingAfter (u · ω) {z} n ≠ (t : WithTop ι) := by
   intro hz
-  have h1 : u (hittingAfter u {y} n ω).untopA ω ∈ ({y} : Set β) :=
-    hittingAfter_mem_set_of_ne_top (by simp [hy])
-  have h2 : u (hittingAfter u {z} n ω).untopA ω ∈ ({z} : Set β) :=
-    hittingAfter_mem_set_of_ne_top (by simp [hz])
-  have ht1 : (hittingAfter u {y} n ω).untopA = t := by
+  have h1 : u (Function.hittingAfter (u · ω) {y} n).untopA ω ∈ ({y} : Set β) :=
+    Function.hittingAfter_mem_of_ne_top (f := (u · ω)) (by simp [hy])
+  have h2 : u (Function.hittingAfter (u · ω) {z} n).untopA ω ∈ ({z} : Set β) :=
+    Function.hittingAfter_mem_of_ne_top (f := (u · ω)) (by simp [hz])
+  have ht1 : (Function.hittingAfter (u · ω) {y} n).untopA = t := by
     rw [hy]
     rfl
-  have ht2 : (hittingAfter u {z} n ω).untopA = t := by
+  have ht2 : (Function.hittingAfter (u · ω) {z} n).untopA = t := by
     rw [hz]
     rfl
   rw [ht1, Set.mem_singleton_iff] at h1
@@ -124,23 +93,26 @@ variable {Ω β ι : Type*} {α : Sort*} [ConditionallyCompleteLinearOrderBot ι
 /-- The hitting time of an indexed union `⋃ a, f a` after time `n` equals the infimum in
 `WithTop ι` of the individual hitting times. -/
 lemma hittingAfter_iUnion (u : ι → Ω → β) (f : α → Set β) (n : ι) (ω : Ω) :
-    hittingAfter u (⋃ a, f a) n ω = ⨅ a, hittingAfter u (f a) n ω := by
-  refine le_antisymm (le_iInf fun a ↦ hittingAfter_apply_anti u n ω (Set.subset_iUnion f a)) ?_
-  cases h : hittingAfter u (⋃ a, f a) n ω with
+    Function.hittingAfter (u · ω) (⋃ a, f a) n =
+      ⨅ a, Function.hittingAfter (u · ω) (f a) n := by
+  refine le_antisymm
+    (le_iInf fun a ↦ Function.hittingAfter_set_antitone (u · ω) n (Set.subset_iUnion f a)) ?_
+  cases h : Function.hittingAfter (u · ω) (⋃ a, f a) n with
   | top => simp
   | coe t =>
-    have hmem : u (hittingAfter u (⋃ a, f a) n ω).untopA ω ∈ ⋃ a, f a :=
-      hittingAfter_mem_set_of_ne_top (by simp [h])
+    have hmem : u (Function.hittingAfter (u · ω) (⋃ a, f a) n).untopA ω ∈ ⋃ a, f a :=
+      Function.hittingAfter_mem_of_ne_top (f := (u · ω)) (by simp [h])
     have hle : n ≤ t := by
-      have h' := le_hittingAfter (u := u) (s := ⋃ a, f a) (n := n) ω
+      have h' := Function.start_le_hittingAfter (u · ω) (⋃ a, f a) n
       rw [h] at h'
       exact WithTop.coe_le_coe.mp h'
-    have ht : (hittingAfter u (⋃ a, f a) n ω).untopA = t := by
+    have ht : (Function.hittingAfter (u · ω) (⋃ a, f a) n).untopA = t := by
       rw [h]
       rfl
     rw [ht, Set.mem_iUnion] at hmem
     obtain ⟨a, ha⟩ := hmem
-    exact (iInf_le (fun i ↦ hittingAfter u (f i) n ω) a).trans (hittingAfter_le_of_mem hle ha)
+    exact (iInf_le (fun i ↦ Function.hittingAfter (u · ω) (f i) n) a).trans
+      (Function.hittingAfter_le_of_mem hle ha)
 
 end IndexedSort
 
@@ -151,31 +123,36 @@ variable {Ω β ι α : Type*} [ConditionallyCompleteLinearOrderBot ι] [WellFou
 /-- The hitting time of a union `⋃₀ S` of a family of sets after time `n` equals the infimum in
 `WithTop ι` of the hitting times over `s ∈ S`. -/
 lemma hittingAfter_sUnion (u : ι → Ω → β) (S : Set (Set β)) (n : ι) (ω : Ω) :
-    hittingAfter u (⋃₀ S) n ω = sInf ((fun s ↦ hittingAfter u s n ω) '' S) := by
+    Function.hittingAfter (u · ω) (⋃₀ S) n =
+      sInf ((fun s ↦ Function.hittingAfter (u · ω) s n) '' S) := by
   rw [Set.sUnion_eq_iUnion, hittingAfter_iUnion, sInf_image']
 
 /-- The hitting time of a bounded union `⋃ a ∈ I, f a` after time `n` equals the infimum in
 `WithTop ι` of the hitting times over `a ∈ I`. -/
 lemma hittingAfter_biUnion_eq_sInf_image (u : ι → Ω → β) (I : Set α) (f : α → Set β) (n : ι)
     (ω : Ω) :
-    hittingAfter u (⋃ a ∈ I, f a) n ω = sInf ((fun a ↦ hittingAfter u (f a) n ω) '' I) := by
+    Function.hittingAfter (u · ω) (⋃ a ∈ I, f a) n =
+      sInf ((fun a ↦ Function.hittingAfter (u · ω) (f a) n) '' I) := by
   rw [← Set.sUnion_image, hittingAfter_sUnion, Set.image_image]
 
+omit [WellFoundedLT ι] in
 /-- The hitting time of a finite indexed union `⋃ a ∈ I, f a` after time `n` equals the `Finset.inf`
 of the individual hitting times. -/
 lemma hittingAfter_biUnion_finset (u : ι → Ω → β) (I : Finset α) (f : α → Set β) (n : ι)
     (ω : Ω) :
-    hittingAfter u (⋃ a ∈ I, f a) n ω = I.inf fun a ↦ hittingAfter u (f a) n ω := by
+    Function.hittingAfter (u · ω) (⋃ a ∈ I, f a) n =
+      I.inf fun a ↦ Function.hittingAfter (u · ω) (f a) n := by
   classical
   induction I using Finset.induction with
   | empty => simp
   | insert a I _ ih =>
-    rw [Finset.set_biUnion_insert, hittingAfter_union, Finset.inf_insert, ih]
+    rw [Finset.set_biUnion_insert, hittingAfter_union_apply, Finset.inf_insert, ih]
 
 /-- The hitting time of a set `s` after time `n` is the infimum in `WithTop ι` of the singleton
 hitting times over all `y ∈ s`. -/
 lemma hittingAfter_eq_sInf_image (u : ι → Ω → β) (s : Set β) (n : ι) (ω : Ω) :
-    hittingAfter u s n ω = sInf ((fun y ↦ hittingAfter u {y} n ω) '' s) := by
+    Function.hittingAfter (u · ω) s n =
+      sInf ((fun y ↦ Function.hittingAfter (u · ω) {y} n) '' s) := by
   simpa only [Set.biUnion_of_singleton] using
     hittingAfter_biUnion_eq_sInf_image u s (fun y ↦ {y}) n ω
 
@@ -194,7 +171,7 @@ starting time `n : ι`, `coverAfter u s n ω` is the earliest time `≥ n` by wh
 every element of `s` at least once on `[n, ·]` (taking value `n` when `s = ∅` and `⊤` if some
 element of `s` is never visited from `n` onward or no finite upper bound exists). -/
 noncomputable def coverAfter (u : ι → Ω → β) (s : Set β) (n : ι) (ω : Ω) : WithTop ι :=
-  (n : WithTop ι) ⊔ sSup ((fun y ↦ hittingAfter u {y} n ω) '' s)
+  (n : WithTop ι) ⊔ sSup ((fun y ↦ Function.hittingAfter (u · ω) {y} n) '' s)
 
 /-- Global state-space covering time: `coverTime u ω` is the covering time of `Set.univ` starting
 from `⊥`. -/
@@ -203,7 +180,8 @@ noncomputable def coverTime (u : ι → Ω → β) (ω : Ω) : WithTop ι :=
 
 /-- Definitional expansion of `coverAfter`. -/
 lemma coverAfter_def (u : ι → Ω → β) (s : Set β) (n : ι) (ω : Ω) :
-    coverAfter u s n ω = (n : WithTop ι) ⊔ sSup ((fun y ↦ hittingAfter u {y} n ω) '' s) := by
+    coverAfter u s n ω =
+      (n : WithTop ι) ⊔ sSup ((fun y ↦ Function.hittingAfter (u · ω) {y} n) '' s) := by
   rfl
 
 /-- Definitional expansion of `coverTime` as `coverAfter u Set.univ ⊥`. -/
@@ -223,16 +201,16 @@ lemma coverAfter_empty (u : ι → Ω → β) (n : ι) :
   ext ω
   exact coverAfter_empty_apply u n ω
 
-/-- Covering a singleton `{y}` after time `n` coincides with `hittingAfter u {y} n` (pointwise
+/-- Covering a singleton `{y}` after time `n` coincides with `Function.hittingAfter` (pointwise
 form). -/
 @[simp, grind =]
 lemma coverAfter_singleton_apply (u : ι → Ω → β) (y : β) (n : ι) (ω : Ω) :
-    coverAfter u {y} n ω = hittingAfter u {y} n ω := by
-  simp [coverAfter_def, le_hittingAfter]
+    coverAfter u {y} n ω = Function.hittingAfter (u · ω) {y} n := by
+  simp [coverAfter_def, Function.start_le_hittingAfter]
 
-/-- Covering a singleton `{y}` after time `n` coincides with `hittingAfter u {y} n`. -/
+/-- Covering a singleton `{y}` after time `n` coincides with `Function.hittingAfter`. -/
 lemma coverAfter_singleton (u : ι → Ω → β) (y : β) (n : ι) :
-    coverAfter u {y} n = hittingAfter u {y} n := by
+    coverAfter u {y} n = fun ω ↦ Function.hittingAfter (u · ω) {y} n := by
   ext ω
   exact coverAfter_singleton_apply u y n ω
 
@@ -240,22 +218,22 @@ lemma coverAfter_singleton (u : ι → Ω → β) (y : β) (n : ι) :
 supremum of singleton hitting times. -/
 lemma coverAfter_eq_sSup_image_of_nonempty {u : ι → Ω → β} {s : Set β} (hs : s.Nonempty)
     (n : ι) (ω : Ω) :
-    coverAfter u s n ω = sSup ((fun y ↦ hittingAfter u {y} n ω) '' s) := by
+    coverAfter u s n ω = sSup ((fun y ↦ Function.hittingAfter (u · ω) {y} n) '' s) := by
   obtain ⟨y, hy⟩ := hs
   rw [coverAfter_def, sup_eq_right]
-  exact (le_hittingAfter ω).trans
-    (le_sSup (Set.mem_image_of_mem (fun z ↦ hittingAfter u {z} n ω) hy))
+  exact (Function.start_le_hittingAfter (u · ω) {y} n).trans
+    (le_sSup (Set.mem_image_of_mem (fun z ↦ Function.hittingAfter (u · ω) {z} n) hy))
 
 /-- Starting from `⊥`, `coverAfter u s ⊥ ω` equals the supremum of singleton hitting times from `⊥`
 for every subset `s` (including `s = ∅`). -/
 lemma coverAfter_bot_eq_sSup_image (u : ι → Ω → β) (s : Set β) (ω : Ω) :
-    coverAfter u s ⊥ ω = sSup ((fun y ↦ hittingAfter u {y} ⊥ ω) '' s) := by
+    coverAfter u s ⊥ ω = sSup ((fun y ↦ Function.hittingAfter (u · ω) {y} ⊥) '' s) := by
   simp [coverAfter_def, WithTop.coe_bot]
 
 /-- The global covering time `coverTime u ω` is the supremum of singleton hitting times from `⊥`
 over all states `y : β`. -/
 lemma coverTime_eq_sSup_range (u : ι → Ω → β) (ω : Ω) :
-    coverTime u ω = sSup (Set.range fun y ↦ hittingAfter u {y} ⊥ ω) := by
+    coverTime u ω = sSup (Set.range fun y ↦ Function.hittingAfter (u · ω) {y} ⊥) := by
   rw [coverTime_def, coverAfter_bot_eq_sSup_image, Set.image_univ]
 
 /-- The subset covering time after `n` is bounded below by `n`. -/
@@ -267,8 +245,9 @@ lemma le_coverAfter (u : ι → Ω → β) (s : Set β) (n : ι) (ω : Ω) :
 subset covering time `coverAfter u s n ω`. -/
 lemma hittingAfter_singleton_le_coverAfter {u : ι → Ω → β} {s : Set β} {y : β}
     (hy : y ∈ s) (n : ι) (ω : Ω) :
-    hittingAfter u {y} n ω ≤ coverAfter u s n ω :=
-  le_sup_of_le_right (le_sSup (Set.mem_image_of_mem (fun z ↦ hittingAfter u {z} n ω) hy))
+    Function.hittingAfter (u · ω) {y} n ≤ coverAfter u s n ω :=
+  le_sup_of_le_right
+    (le_sSup (Set.mem_image_of_mem (fun z ↦ Function.hittingAfter (u · ω) {z} n) hy))
 
 /-- The covering time of a binary union `s ∪ s'` after time `n` is the supremum of the covering
 times of `s` and `s'`. -/
@@ -281,7 +260,8 @@ lemma coverAfter_union (u : ι → Ω → β) (s s' : Set β) (n : ι) (ω : Ω)
 /-- Adjoining an element `y` to `s` takes the supremum with the singleton hitting time of `{y}`. -/
 @[simp]
 lemma coverAfter_insert (u : ι → Ω → β) (y : β) (s : Set β) (n : ι) (ω : Ω) :
-    coverAfter u (insert y s) n ω = hittingAfter u {y} n ω ⊔ coverAfter u s n ω := by
+    coverAfter u (insert y s) n ω =
+      Function.hittingAfter (u · ω) {y} n ⊔ coverAfter u s n ω := by
   rw [← Set.singleton_union, coverAfter_union, coverAfter_singleton_apply]
 
 /-- The covering time of a finite indexed union `⋃ a ∈ I, f a` after time `n` is `(n : WithTop ι)`
@@ -319,8 +299,8 @@ lemma coverAfter_apply_mono_right (u : ι → Ω → β) (s : Set β) (ω : Ω) 
   refine sup_le ((WithTop.coe_le_coe.mpr hnm).trans le_sup_left) ?_
   refine le_sup_of_le_right (sSup_le ?_)
   rintro _ ⟨y, hy, rfl⟩
-  exact (hittingAfter_apply_mono u {y} ω hnm).trans
-    (le_sSup (Set.mem_image_of_mem (fun z ↦ hittingAfter u {z} m ω) hy))
+  exact (Function.hittingAfter_start_monotone (u · ω) {y} hnm).trans
+    (le_sSup (Set.mem_image_of_mem (fun z ↦ Function.hittingAfter (u · ω) {z} m) hy))
 
 /-- Monotonicity of `coverAfter` in the starting time. -/
 lemma coverAfter_mono_right (u : ι → Ω → β) (s : Set β) :
@@ -331,11 +311,7 @@ lemma coverAfter_mono_right (u : ι → Ω → β) (s : Set β) :
 @[simp]
 lemma coverAfter_comp {Ω' : Type*} (u : ι → Ω → β) (g : Ω' → Ω) (s : Set β) (n : ι) (ω' : Ω') :
     coverAfter (fun i x ↦ u i (g x)) s n ω' = coverAfter u s n (g ω') := by
-  have hhit :
-      ∀ y : β, hittingAfter (fun i x ↦ u i (g x)) {y} n ω' = hittingAfter u {y} n (g ω') := by
-    intro y
-    simp [hittingAfter_def]
-  simp [coverAfter_def, hhit]
+  rfl
 
 /-- Reindexing the sample space along `g : Ω' → Ω` composes cleanly with `coverTime`. -/
 @[simp]
@@ -359,7 +335,7 @@ lemma coverAfter_le_coe_iff {u : ι → Ω → β} {s : Set β} {n t : ι} {ω :
   rw [coverAfter_def, sup_le_iff, WithTop.coe_le_coe, sSup_le_iff]
   refine and_congr_right fun _ ↦ ?_
   simp only [Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
-    hittingAfter_le_iff, Set.mem_singleton_iff]
+    Function.hittingAfter_le_iff, Set.mem_singleton_iff]
 
 /-- Set-inclusion form of `coverAfter_le_coe_iff`: `coverAfter u s n ω ≤ t` holds if and only if
 `n ≤ t` and `s` is contained in the path image `(fun j ↦ u j ω) '' Set.Icc n t`. -/
@@ -423,8 +399,8 @@ lemma coverAfter_eq_top_iff {u : ℕ → Ω → β} {s : Set β} {n : ℕ} {ω :
           exact (coverAfter_nat_le_iff.mp hle).2
         exact hinf (((Set.finite_Icc n t).image (fun j ↦ u j ω)).subset hsub)
     · rw [← top_le_iff]
-      have htop : hittingAfter u {y} n ω = ⊤ := by
-        rw [hittingAfter_eq_top_iff]
+      have htop : Function.hittingAfter (u · ω) {y} n = ⊤ := by
+        rw [Function.hittingAfter_eq_top_iff]
         simpa using hmiss
       simpa [htop] using hittingAfter_singleton_le_coverAfter (u := u) hy n ω
 
@@ -436,10 +412,10 @@ lemma coverTime_eq_top_of_infinite [Infinite β] (u : ℕ → Ω → β) (ω : �
   exact coverAfter_eq_top_iff.mpr (Or.inl Set.infinite_univ)
 
 /-- When a nonempty subset `s` has finite covering time `coverAfter u s n ω ≠ ⊤` in discrete time,
-some element `y ∈ s` attains `hittingAfter u {y} n ω = coverAfter u s n ω`. -/
+some element `y ∈ s` attains `Function.hittingAfter (u · ω) {y} n = coverAfter u s n ω`. -/
 lemma exists_mem_hittingAfter_eq_coverAfter {u : ℕ → Ω → β} {s : Set β} {n : ℕ} {ω : Ω}
     (hs : s.Nonempty) (hfin : coverAfter u s n ω ≠ ⊤) :
-    ∃ y ∈ s, hittingAfter u {y} n ω = coverAfter u s n ω := by
+    ∃ y ∈ s, Function.hittingAfter (u · ω) {y} n = coverAfter u s n ω := by
   cases h : coverAfter u s n ω with
   | top => exact absurd h hfin
   | coe t =>
@@ -449,7 +425,7 @@ lemma exists_mem_hittingAfter_eq_coverAfter {u : ℕ → Ω → β} {s : Set β}
       exact WithTop.coe_le_coe.mp hle
     rcases eq_or_lt_of_le hnt with rfl | hlt
     · obtain ⟨y, hy⟩ := hs
-      refine ⟨y, hy, le_antisymm ?_ (le_hittingAfter ω)⟩
+      refine ⟨y, hy, le_antisymm ?_ (Function.start_le_hittingAfter (u · ω) {y} n)⟩
       simpa [h] using hittingAfter_singleton_le_coverAfter (u := u) hy n ω
     · have hnle : ¬ coverAfter u s n ω ≤ ((t - 1 : ℕ) : WithTop ℕ) := by
         rw [h, Nat.cast_withTop, WithTop.coe_le_coe]
@@ -461,23 +437,23 @@ lemma exists_mem_hittingAfter_eq_coverAfter {u : ℕ → Ω → β} {s : Set β}
       refine ⟨y, hy, le_antisymm ?_ ?_⟩
       · simpa [h] using hittingAfter_singleton_le_coverAfter (u := u) hy n ω
       · by_contra! hlt_hit
-        have hle_t1 : hittingAfter u {y} n ω ≤ (WithTop.some (t - 1)) := by
-          cases hh : hittingAfter u {y} n ω with
+        have hle_t1 : Function.hittingAfter (u · ω) {y} n ≤ (WithTop.some (t - 1)) := by
+          cases hh : Function.hittingAfter (u · ω) {y} n with
           | top => simp [hh] at hlt_hit
           | coe k =>
             rw [hh, WithTop.coe_lt_coe] at hlt_hit
             rw [WithTop.coe_le_coe]
             omega
-        rw [hittingAfter_le_iff] at hle_t1
+        rw [Function.hittingAfter_le_iff] at hle_t1
         obtain ⟨j, hjIcc, hjy⟩ := hle_t1
         exact hmiss j hjIcc (Set.mem_singleton_iff.mp hjy)
 
 /-- When a nonempty subset `s` has finite covering time `coverAfter u s n ω ≠ ⊤` in discrete time,
 there is a unique last-visited state `y ∈ s` attaining
-`hittingAfter u {y} n ω = coverAfter u s n ω`. -/
+`Function.hittingAfter (u · ω) {y} n = coverAfter u s n ω`. -/
 lemma existsUnique_mem_hittingAfter_eq_coverAfter {u : ℕ → Ω → β} {s : Set β} {n : ℕ} {ω : Ω}
     (hs : s.Nonempty) (hfin : coverAfter u s n ω ≠ ⊤) :
-    ∃! y, y ∈ s ∧ hittingAfter u {y} n ω = coverAfter u s n ω := by
+    ∃! y, y ∈ s ∧ Function.hittingAfter (u · ω) {y} n = coverAfter u s n ω := by
   obtain ⟨y, hy, hyeq⟩ := exists_mem_hittingAfter_eq_coverAfter hs hfin
   refine ⟨y, ⟨hy, hyeq⟩, ?_⟩
   rintro z ⟨_, hzeq⟩
@@ -493,8 +469,8 @@ lemma coverAfter_mem_set_of_ne_top {u : ℕ → Ω → β} {s : Set β} {n : ℕ
     (hs : s.Nonempty) (hfin : coverAfter u s n ω ≠ ⊤) :
     u (coverAfter u s n ω).untopA ω ∈ s := by
   obtain ⟨y, hy, hyeq⟩ := exists_mem_hittingAfter_eq_coverAfter hs hfin
-  have hmem : u (hittingAfter u {y} n ω).untopA ω ∈ ({y} : Set β) :=
-    hittingAfter_mem_set_of_ne_top (hyeq.trans_ne hfin)
+  have hmem : u (Function.hittingAfter (u · ω) {y} n).untopA ω ∈ ({y} : Set β) :=
+    Function.hittingAfter_mem_of_ne_top (hyeq.trans_ne hfin)
   rw [Set.mem_singleton_iff, hyeq] at hmem
   exact hmem ▸ hy
 
@@ -514,17 +490,15 @@ variable {β : Type*}
 /-- Coordinate hitting-time survival identity: the first visit to `A` on `ℕ → β` occurs at time
 `≥ m + k` if and only if it occurs at time `≥ m` and the `m`-shifted path hits `A` at time `≥ k`. -/
 lemma hittingAfter_coord_ge_add_iff (A : Set β) (m k : ℕ) (ω : ℕ → β) :
-    ((m + k : ℕ) : WithTop ℕ) ≤ hittingAfter (fun i (w : ℕ → β) ↦ w i) A 0 ω ↔
-      (m : WithTop ℕ) ≤ hittingAfter (fun i (w : ℕ → β) ↦ w i) A 0 ω ∧
-        (k : WithTop ℕ) ≤
-          hittingAfter (fun i (w : ℕ → β) ↦ w i) A 0 ((TauCeti.Probability.shift β)^[m] ω) := by
+    ((m + k : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω A 0 ↔
+      (m : WithTop ℕ) ≤ Function.hittingAfter ω A 0 ∧
+        (k : WithTop ℕ) ≤ Function.hittingAfter ((TauCeti.Probability.shift β)^[m] ω) A 0 := by
   have hlt_iff : ∀ (r : ℕ) (w : ℕ → β),
-      ((r : ℕ) : WithTop ℕ) ≤ hittingAfter (fun i (x : ℕ → β) ↦ x i) A 0 w ↔
-        ∀ j < r, w j ∉ A := by
+      ((r : ℕ) : WithTop ℕ) ≤ Function.hittingAfter w A 0 ↔ ∀ j < r, w j ∉ A := by
     intro r w
     rw [← not_lt]
     simpa only [Nat.cast_withTop, Set.mem_Ico, Nat.zero_le, true_and, not_exists, not_and] using
-      (hittingAfter_lt_iff (u := fun i (x : ℕ → β) ↦ x i) (s := A) (n := 0) (i := r) (ω := w)).not
+      (Function.hittingAfter_lt_iff (f := w) (A := A) (t₀ := 0) (t := r)).not
   rw [hlt_iff, hlt_iff, hlt_iff]
   constructor
   · intro h
@@ -574,78 +548,35 @@ lemma coverAfter_coord_ge_of_ge_add {A : Set β} {m k : ℕ} {ω : ℕ → β}
 /-- Positive-time coordinate hitting decomposition in `ℝ≥0∞`: hitting `A` at time `≥ 1` along `ω`
 equals `1` plus the hitting time of `A` from `0` along `shift β ω`. -/
 lemma hittingAfter_coord_one_eq_one_add_shift (A : Set β) (ω : ℕ → β) :
-    ENat.toENNReal (hittingAfter (fun i (w : ℕ → β) ↦ w i) A 1 ω) =
-      1 + ENat.toENNReal (hittingAfter (fun i (w : ℕ → β) ↦ w i) A 0
-        (TauCeti.Probability.shift β ω)) := by
-  cases h : hittingAfter (fun i (w : ℕ → β) ↦ w i) A 0 (TauCeti.Probability.shift β ω) with
+    ENat.toENNReal (Function.hittingAfter ω A 1) =
+      1 + ENat.toENNReal (Function.hittingAfter (TauCeti.Probability.shift β ω) A 0) := by
+  rw [show (1 : ℕ) = 0 + 1 from rfl, TauCeti.Probability.hittingAfter_coord_succ, add_comm _ 1]
+  cases h : Function.hittingAfter (TauCeti.Probability.shift β ω) A 0 with
   | top =>
-    have h1 : hittingAfter (fun i (w : ℕ → β) ↦ w i) A 1 ω = ⊤ := by
-      rw [hittingAfter_eq_top_iff] at h ⊢
-      intro j hj
-      have hsub := h (j - 1) (Nat.zero_le _)
-      rw [TauCeti.Probability.shift_apply, Nat.sub_add_cancel hj] at hsub
-      exact hsub
-    rw [h1]
     change ENat.toENNReal (⊤ : ℕ∞) = 1 + ENat.toENNReal (⊤ : ℕ∞)
     simp
   | coe t =>
-    have h1 : hittingAfter (fun i (w : ℕ → β) ↦ w i) A 1 ω = WithTop.some (1 + t) := by
-      refine le_antisymm ?_ ?_
-      · have hmem : TauCeti.Probability.shift β ω t ∈ A := by
-          have hm := hittingAfter_mem_set_of_ne_top (u := fun i (w : ℕ → β) ↦ w i)
-            (s := A) (n := 0) (ω := TauCeti.Probability.shift β ω) (by simp [h])
-          rw [h] at hm
-          exact hm
-        rw [TauCeti.Probability.shift_apply, Nat.add_comm] at hmem
-        exact hittingAfter_le_of_mem (u := fun i (w : ℕ → β) ↦ w i)
-          (s := A) (n := 1) (i := 1 + t) (ω := ω) (by omega) hmem
-      · cases hs_eq : hittingAfter (fun i (w : ℕ → β) ↦ w i) A 1 ω with
-        | top => simp
-        | coe s =>
-          have hs1 : 1 ≤ s := by
-            have hle := le_hittingAfter (u := fun i (w : ℕ → β) ↦ w i) (s := A) (n := 1) ω
-            rw [hs_eq] at hle
-            exact WithTop.coe_le_coe.mp hle
-          have hm1 : ω s ∈ A := by
-            have hm := hittingAfter_mem_set_of_ne_top (u := fun i (w : ℕ → β) ↦ w i)
-              (s := A) (n := 1) (ω := ω) (by simp [hs_eq])
-            rw [hs_eq] at hm
-            exact hm
-          have hm0 : TauCeti.Probability.shift β ω (s - 1) ∈ A := by
-            simpa [TauCeti.Probability.shift_apply, Nat.sub_add_cancel hs1] using hm1
-          have hle0 := hittingAfter_le_of_mem (u := fun i (w : ℕ → β) ↦ w i)
-            (s := A) (n := 0) (i := s - 1) (ω := TauCeti.Probability.shift β ω)
-            (Nat.zero_le _) hm0
-          rw [h, WithTop.coe_le_coe] at hle0
-          exact WithTop.coe_le_coe.mpr (by omega)
-    rw [h1]
     change ENat.toENNReal ((1 + t : ℕ) : ℕ∞) = 1 + ENat.toENNReal ((t : ℕ) : ℕ∞)
-    rw [ENat.toENNReal_coe, ENat.toENNReal_coe]
-    push_cast
-    rfl
+    simp [Nat.cast_add]
 
 /-- One-step coordinate hitting decomposition from time `0` when `ω 0 ∉ A`: the hitting time of `A`
 equals `1` plus the hitting time of `A` along `shift β ω` in `ℝ≥0∞`. -/
 lemma hittingAfter_coord_zero_eq_one_add_shift {A : Set β} {ω : ℕ → β} (h0 : ω 0 ∉ A) :
-    ENat.toENNReal (hittingAfter (fun i (w : ℕ → β) ↦ w i) A 0 ω) =
-      1 + ENat.toENNReal (hittingAfter (fun i (w : ℕ → β) ↦ w i) A 0
-        (TauCeti.Probability.shift β ω)) := by
-  have heq : hittingAfter (fun i (w : ℕ → β) ↦ w i) A 0 ω =
-      hittingAfter (fun i (w : ℕ → β) ↦ w i) A 1 ω := by
-    refine le_antisymm (hittingAfter_apply_mono _ A ω (Nat.zero_le 1)) ?_
-    cases h : hittingAfter (fun i (w : ℕ → β) ↦ w i) A 0 ω with
+    ENat.toENNReal (Function.hittingAfter ω A 0) =
+      1 + ENat.toENNReal (Function.hittingAfter (TauCeti.Probability.shift β ω) A 0) := by
+  have heq : Function.hittingAfter ω A 0 = Function.hittingAfter ω A 1 := by
+    refine le_antisymm (Function.hittingAfter_start_monotone ω A (Nat.zero_le 1)) ?_
+    cases h : Function.hittingAfter ω A 0 with
     | top => simp
     | coe t =>
       have hm : ω t ∈ A := by
-        have hm' := hittingAfter_mem_set_of_ne_top (u := fun i (w : ℕ → β) ↦ w i)
-          (s := A) (n := 0) (ω := ω) (by simp [h])
+        have hm' := Function.hittingAfter_mem_of_ne_top (f := ω) (A := A) (t₀ := 0) (by simp [h])
         rw [h] at hm'
         exact hm'
       have ht0 : t ≠ 0 := by
         rintro rfl
         exact h0 hm
-      exact hittingAfter_le_of_mem (u := fun i (w : ℕ → β) ↦ w i) (s := A) (n := 1)
-        (i := t) (ω := ω) (Nat.pos_of_ne_zero ht0) hm
+      exact Function.hittingAfter_le_of_mem (Nat.pos_of_ne_zero ht0) hm
   rw [heq, hittingAfter_coord_one_eq_one_add_shift]
 
 end ShiftIdentities
@@ -669,10 +600,11 @@ theorem Adapted.isStoppingTime_coverAfter [ConditionallyCompleteLinearOrderBot �
   intro i
   by_cases hni : n ≤ i
   · have hset : {ω | coverAfter u s n ω ≤ (i : WithTop ι)} =
-        ⋂ y ∈ hs.toFinset, {ω | hittingAfter u {y} n ω ≤ (i : WithTop ι)} := by
+        ⋂ y ∈ hs.toFinset, {ω | Function.hittingAfter (u · ω) {y} n ≤ (i : WithTop ι)} := by
       ext ω
       simp only [Set.mem_ofPred_eq, coverAfter_le_coe_iff, hni, true_and,
-        Set.mem_iInter, Set.Finite.mem_toFinset, hittingAfter_le_iff, Set.mem_singleton_iff]
+        Set.mem_iInter, Set.Finite.mem_toFinset, Function.hittingAfter_le_iff,
+        Set.mem_singleton_iff]
     rw [hset]
     exact MeasurableSet.biInter hs.toFinset.countable_toSet fun y hy ↦
       hu.isStoppingTime_hittingAfter (hsm y (hs.mem_toFinset.mp hy)) i
@@ -739,17 +671,16 @@ theorem exists_coord_pos_lt_top_coverAfter (β : Type*) [Nontrivial β] :
       exact ⟨1, ⟨Nat.zero_le 1, le_rfl⟩, rfl⟩
 
 /-- On any nontrivial state space `β`, hitting a multi-element target set `s` does not imply
-covering `s`: there exist `ω : ℕ → β` and `s : Set β` with `hittingAfter = 0` and
+covering `s`: there exist `ω : ℕ → β` and `s : Set β` with `Function.hittingAfter = 0` and
 `coverAfter = ⊤`. -/
 theorem exists_coord_hittingAfter_zero_and_coverAfter_eq_top (β : Type*) [Nontrivial β] :
     ∃ (ω : ℕ → β) (s : Set β),
-      hittingAfter (fun n w ↦ w n) s 0 ω = 0 ∧
+      Function.hittingAfter ω s 0 = 0 ∧
         coverAfter (fun n w ↦ w n) s 0 ω = ⊤ := by
   obtain ⟨a, b, hab⟩ := exists_pair_ne β
   refine ⟨fun _ ↦ a, {a, b}, ?_, ?_⟩
-  · refine le_antisymm ?_ (le_hittingAfter _)
-    exact hittingAfter_le_of_mem (u := fun n (w : ℕ → β) ↦ w n) (s := {a, b}) (n := 0) (i := 0)
-      le_rfl (Or.inl rfl)
+  · refine le_antisymm ?_ (Function.start_le_hittingAfter _ _ _)
+    exact Function.hittingAfter_le_of_mem le_rfl (Or.inl rfl)
   · rw [coverAfter_eq_top_iff]
     exact Or.inr ⟨b, Or.inr (Set.mem_singleton b), fun _ _ ↦ hab⟩
 

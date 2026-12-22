@@ -188,7 +188,7 @@ private lemma coeff_sum_apply {G : Type*} {ι : Type*} (s : Finset ι)
   | empty => simp
   | @insert j s hjs ih =>
     rw [Finset.sum_insert hjs, Finset.sum_insert hjs, MonoidAlgebra.coeff_add,
-      Finsupp.add_apply, ih]
+      add_apply, ih]
 
 private lemma prod_single_one {G : Type*} [CommGroup G] {ι : Type*} (s : Finset ι)
     (a : ι → G) :
@@ -344,10 +344,9 @@ private lemma support_eval_subset_zpowers {G : Type*} [CommGroup G] (f : SzeleFa
         apply hx
         change ((1 - MonoidAlgebra.single a (1 : ℤ)).coeff x) = 0
         rw [MonoidAlgebra.coeff_sub, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single,
-          MonoidAlgebra.coeff_single, Finsupp.coe_sub, Pi.sub_apply,
+          MonoidAlgebra.coeff_single, FunLike.coe_sub, Pi.sub_apply,
           Finsupp.single_apply, Finsupp.single_apply,
-          ite_eq_right_iff.mpr fun h ↦ absurd h.symm hx1,
-          ite_eq_right_iff.mpr fun h ↦ absurd h.symm hxa, sub_zero]
+          ite_eq_right hx1, ite_eq_right hxa, sub_zero]
   | simplex a p _ =>
     intro x hx
     rw [Finset.mem_coe, Finsupp.mem_support_iff] at hx
@@ -361,7 +360,7 @@ private lemma support_eval_subset_zpowers {G : Type*} [CommGroup G] (f : SzeleFa
     · exfalso
       apply hj
       rw [MonoidAlgebra.coeff_single, Finsupp.single_apply]
-      exact ite_eq_right_iff.mpr fun h ↦ absurd h.symm hxa
+      exact ite_eq_right hxa
 
 private lemma support_mul_evalProd_subset_baseSubgroup {G : Type*} [CommGroup G]
     (K : MonoidAlgebra ℤ G) (L : List (SzeleFactor G)) :
@@ -498,7 +497,7 @@ private lemma base_ne_one_of_isIrred_two_le {G : Type*} [CommGroup G]
     ext x
     have hx := congrArg (fun z : MonoidAlgebra ℤ G ↦ z.coeff x) hmul
     rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul, MonoidAlgebra.coeff_zero,
-      Finsupp.zero_apply] at hx
+      zero_apply] at hx
     exact (mul_eq_zero.mp hx).resolve_left (Int.natCast_ne_zero.mpr hp.ne')
 
 private lemma base_mem_closure_of_mul_eval_eq_zero {G : Type*} [CommGroup G]
@@ -683,10 +682,10 @@ private lemma isIrred_split_right {G : Type*} [CommGroup G]
       simp only [List.eraseIdx_cons_zero, evalProd_append, ← mul_assoc]
       rw [hz, zero_mul]
   refine ⟨hK', h0, fun i ↦ ?_⟩
-  have hlen : L₁.length + i.1 < (L₁ ++ L₂).length := by
+  have hlen : L₁.length + i.val < (L₁ ++ L₂).length := by
     rw [List.length_append]
     exact Nat.add_lt_add_left i.isLt _
-  have hk := hirr.2 ⟨L₁.length + i.1, hlen⟩
+  have hk := hirr.2 ⟨L₁.length + i.val, hlen⟩
   rw [List.eraseIdx_append_of_length_le (Nat.le_add_right _ _),
     Nat.add_sub_cancel_left] at hk
   simpa [evalProd_append, ← mul_assoc] using hk
@@ -1022,7 +1021,7 @@ private lemma hajos_prime_lengths :
           Finsupp.single_eq_same, Finsupp.single_apply] at hc
         by_cases hpow1 : β i₀ ^ p i₀ = 1
         · exact hno i₀ hpow1
-        · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hpow1] at hc
+        · rw [ite_eq_right (Ne.symm hpow1)] at hc
           omega
       let I : Finset ι := idx'.toFinset
       have hI_card_eq : I.card = idx'.length := List.toFinset_card_of_nodup hidx'_nodup
@@ -1051,7 +1050,7 @@ private lemma hajos_prime_lengths :
             MonoidAlgebra.coeff_single, Finsupp.single_apply] at hx
           by_cases hx1 : x = 1
           · exact hx1
-          · exfalso; exact hx (ite_eq_right_iff.mpr fun h ↦ absurd h.symm hx1)
+          · exfalso; exact hx (ite_eq_right hx1)
         rw [hbot]
         simp [subgroupOmega]
       have hhilf := szele_hilfssatz (szeleWeight (.binom (β i₀ ^ p i₀) :: idx'.map φ))
@@ -1060,22 +1059,22 @@ private lemma hajos_prime_lengths :
       have hH_omega_le : subgroupOmega H ≤ I.card := by
         have := subgroupOmega_le_of_le hH_le
         omega
-      let S₁ := (i : I) → Fin (p i.1)
-      let S₂ := (j : (Iᶜ : Finset ι)) → Fin (p j.1)
-      let P₁ : S₁ → G := fun a ↦ ∏ i : I, β i.1 ^ (a i : ℕ)
-      let P₂ : S₂ → G := fun b ↦ ∏ j : (Iᶜ : Finset ι), β j.1 ^ (b j : ℕ)
+      let S₁ := (i : I) → Fin (p i.val)
+      let S₂ := (j : (Iᶜ : Finset ι)) → Fin (p j.val)
+      let P₁ : S₁ → G := fun a ↦ ∏ i : I, β i.val ^ (a i : ℕ)
+      let P₂ : S₂ → G := fun b ↦ ∏ j : (Iᶜ : Finset ι), β j.val ^ (b j : ℕ)
       have hP₁_mem : ∀ a : S₁, P₁ a ∈ H := fun a ↦
-        H.prod_mem fun i _ ↦ H.pow_mem (Subgroup.subset_closure ⟨i.1, i.2, rfl⟩) _
+        H.prod_mem fun i _ ↦ H.pow_mem (Subgroup.subset_closure ⟨i.val, i.property, rfl⟩) _
       let T₂ := {b : S₂ // P₂ b ∈ H}
       let splitEquiv : ((i : ι) → Fin (p i)) ≃ S₁ × S₂ :=
-        { toFun := fun c ↦ (fun i ↦ c i.1, fun j ↦ c j.1)
+        { toFun := fun c ↦ (fun i ↦ c i.val, fun j ↦ c j.val)
           invFun := fun ab i ↦ if hi : i ∈ I then ab.1 ⟨i, hi⟩ else
             ab.2 ⟨i, Finset.mem_compl.mpr hi⟩
           left_inv := fun c ↦ by ext i; by_cases hi : i ∈ I <;> simp [hi]
           right_inv := fun ⟨a, b⟩ ↦ by
             ext x
-            · simp [x.2]
-            · have hx : x.1 ∉ I := Finset.mem_compl.mp x.2
+            · simp [x.property]
+            · have hx : x.val ∉ I := Finset.mem_compl.mp x.property
               simp [hx] }
       have hprod_split : ∀ (a : S₁) (b : S₂),
           e (splitEquiv.symm (a, b)) = P₁ a * P₂ b := by
@@ -1085,25 +1084,25 @@ private lemma hajos_prime_lengths :
         congr 1
         · rw [← Finset.prod_coe_sort I (fun i ↦ β i ^ (splitEquiv.symm (a, b) i : ℕ))]
           refine Finset.prod_congr rfl fun i _ ↦ ?_
-          simp [splitEquiv, i.2]
+          simp [splitEquiv, i.property]
         · rw [Finset.compl_eq_univ_sdiff]
           rw [← Finset.prod_coe_sort (Finset.univ \ I)]
           refine Finset.prod_congr rfl fun j _ ↦ ?_
-          have hjn : j.1 ∉ I := (Finset.mem_sdiff.mp j.2).2
+          have hjn : j.val ∉ I := (Finset.mem_sdiff.mp j.property).2
           simp [splitEquiv, hjn]
       let equivH : S₁ × T₂ ≃ H :=
-        { toFun := fun ⟨a, b⟩ ↦ ⟨P₁ a * P₂ b.1, H.mul_mem (hP₁_mem a) b.2⟩
+        { toFun := fun ⟨a, b⟩ ↦ ⟨P₁ a * P₂ b.val, H.mul_mem (hP₁_mem a) b.property⟩
           invFun := fun h ↦
-            let ab := splitEquiv (e.symm h.1)
+            let ab := splitEquiv (e.symm h.val)
             ⟨ab.1, ab.2, by
-              have heq : P₁ ab.1 * P₂ ab.2 = h.1 := by
-                rw [← hprod_split, show splitEquiv.symm ab = e.symm h.1 from
+              have heq : P₁ ab.1 * P₂ ab.2 = h.val := by
+                rw [← hprod_split, show splitEquiv.symm ab = e.symm h.val from
                   splitEquiv.left_inv _, e.apply_symm_apply]
-              have hmem2 : P₁ ab.1 * P₂ ab.2 ∈ H := heq ▸ h.2
+              have hmem2 : P₁ ab.1 * P₂ ab.2 ∈ H := heq ▸ h.property
               exact (H.mul_mem_cancel_left (hP₁_mem ab.1)).mp hmem2⟩
           left_inv := fun ⟨a, b⟩ ↦ by
             dsimp only
-            have h_inv : splitEquiv (e.symm (P₁ a * P₂ b.1)) = (a, b.1) := by
+            have h_inv : splitEquiv (e.symm (P₁ a * P₂ b.val)) = (a, b.val) := by
               rw [← hprod_split, e.symm_apply_apply, splitEquiv.apply_symm_apply]
             ext x
             · exact congrArg Fin.val (congrFun (congrArg Prod.fst h_inv) x)
@@ -1112,7 +1111,7 @@ private lemma hajos_prime_lengths :
             ext
             dsimp only
             rw [← hprod_split]
-            have hinv : splitEquiv.symm (splitEquiv (e.symm h.1)) = e.symm h.1 :=
+            have hinv : splitEquiv.symm (splitEquiv (e.symm h.val)) = e.symm h.val :=
               splitEquiv.left_inv _
             rw [hinv, e.apply_symm_apply] }
       have hcardH : Nat.card H = (∏ i ∈ I, p i) * Nat.card T₂ := by
@@ -1121,7 +1120,7 @@ private lemma hajos_prime_lengths :
         rw [Nat.card_eq_fintype_card, Fintype.card_pi]
         simp only [Fintype.card_fin]
         rw [Finset.prod_coe_sort I p]
-      let b₀ : S₂ := fun j ↦ ⟨0, (hp j.1).pos⟩
+      let b₀ : S₂ := fun j ↦ ⟨0, (hp j.val).pos⟩
       have hb₀ : P₂ b₀ ∈ H := by
         have h1 : P₂ b₀ = 1 := by simp [P₂, b₀]
         rw [h1]
@@ -1167,9 +1166,9 @@ private lemma hajos_prime_lengths :
           ext
           simp [equivH, show P₂ b₀ = 1 by simp [P₂, b₀]]
       have hI_nonempty' : Nonempty I := hI_nonempty.to_subtype
-      let β' : I → H := fun i ↦ ⟨β i.1, Subgroup.subset_closure ⟨i.1, i.2, rfl⟩⟩
-      let p' : I → ℕ := fun i ↦ p i.1
-      have hp' : ∀ i : I, (p' i).Prime := fun i ↦ hp i.1
+      let β' : I → H := fun i ↦ ⟨β i.val, Subgroup.subset_closure ⟨i.val, i.property, rfl⟩⟩
+      let p' : I → ℕ := fun i ↦ p i.val
+      have hp' : ∀ i : I, (p' i).Prime := fun i ↦ hp i.val
       have hprod_H : (fun a : S₁ ↦ (⟨P₁ a, hP₁_mem a⟩ : H)) =
           fun a : S₁ ↦ ∏ i : I, β' i ^ (a i : ℕ) := by
         funext a; apply Subtype.ext
@@ -1178,7 +1177,7 @@ private lemma hajos_prime_lengths :
       rw [hprod_H] at hbijH
       obtain ⟨i_hit, hi_hit⟩ := ih I.card hI_card_lt hI_card_pos (ι := ↥I)
         (Fintype.card_coe I) (β := β') (p := p') hp' hbijH
-      exact hno i_hit.1 (congrArg Subtype.val hi_hit)
+      exact hno i_hit.val (congrArg Subtype.val hi_hit)
 
 private lemma hajos_ge_two :
     ∀ (W : ℕ) {ι : Type} [Fintype ι] [Nonempty ι] {G : Type*} [CommGroup G]
@@ -1216,15 +1215,15 @@ private lemma hajos_ge_two :
       let g' : ι' → G
         | .inl false => g i₀ ^ e
         | .inl true => g i₀
-        | .inr j => g j.1
+        | .inr j => g j.val
       let k' : ι' → ℕ
         | .inl false => f
         | .inl true => e
-        | .inr j => k j.1
+        | .inr j => k j.val
       have hk'2 : ∀ x : ι', 2 ≤ k' x := by
         rintro (b | j)
         · cases b <;> assumption
-        · exact hk2 j.1
+        · exact hk2 j.val
       let pairEquiv : ((i : ι') → Fin (k' i)) ≃ ((i : ι) → Fin (k i)) :=
         { toFun := fun c' i ↦
             if h : i = i₀ then
@@ -1234,7 +1233,7 @@ private lemma hajos_ge_two :
           invFun := fun c x ↦ match x with
             | .inl false => (finProdFinEquiv.symm (Fin.cast hef_rev.symm (c i₀))).1
             | .inl true => (finProdFinEquiv.symm (Fin.cast hef_rev.symm (c i₀))).2
-            | .inr j => c j.1
+            | .inr j => c j.val
           left_inv := fun c' ↦ by
             ext x
             rcases x with (b | j)
@@ -1245,7 +1244,7 @@ private lemma hajos_ge_two :
               · split_ifs with h
                 · simp only [Fin.cast_cast, Fin.cast_refl, id_eq, Equiv.symm_apply_apply]
                 · exact absurd rfl h
-            · simp [j.2]
+            · simp [j.property]
           right_inv := fun c ↦ by
             ext i
             by_cases hi : i = i₀
@@ -1275,15 +1274,15 @@ private lemma hajos_ge_two :
             (∏ j : {i : ι // i ≠ i₀}, g' (.inr j) ^ (c' (.inr j) : ℕ)) =
               ∏ j ∈ Finset.univ.erase i₀, g j ^ (pairEquiv c' j : ℕ) := by
           rw [← Finset.prod_coe_sort (Finset.univ.erase i₀)]
-          refine (Finset.prod_bij (fun j _ ↦ ⟨j.1, (Finset.mem_erase.mp j.2).1⟩)
+          refine (Finset.prod_bij (fun j _ ↦ ⟨j.val, (Finset.mem_erase.mp j.property).1⟩)
             ?_ ?_ ?_ ?_).symm
           · intro _ _; exact Finset.mem_univ _
           · intro a₁ _ a₂ _ h
             exact Subtype.ext (congrArg (Subtype.val : {i // i ≠ i₀} → ι) h)
-          · intro b _; exact ⟨⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩⟩,
+          · intro b _; exact ⟨⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩⟩,
               Finset.mem_univ _, rfl⟩
           · intro j _
-            have hj : j.1 ≠ i₀ := (Finset.mem_erase.mp j.2).1
+            have hj : j.val ≠ i₀ := (Finset.mem_erase.mp j.property).1
             simp [g', pairEquiv, hj]
         rw [hpow_bool, hrest, Finset.mul_prod_erase Finset.univ
           (fun i ↦ g i ^ (pairEquiv c' i : ℕ)) (Finset.mem_univ i₀)]
@@ -1299,11 +1298,11 @@ private lemma hajos_ge_two :
         have hrest : (∑ j : {i : ι // i ≠ i₀}, (k' (.inr j) - 2)) =
             ∑ j ∈ Finset.univ.erase i₀, (k j - 2) := by
           rw [← Finset.sum_coe_sort (Finset.univ.erase i₀)]
-          refine (Finset.sum_bij (fun j _ ↦ ⟨j.1, (Finset.mem_erase.mp j.2).1⟩)
+          refine (Finset.sum_bij (fun j _ ↦ ⟨j.val, (Finset.mem_erase.mp j.property).1⟩)
             ?_ ?_ ?_ ?_).symm
           · intro _ _; exact Finset.mem_univ _
           · intro a₁ _ a₂ _ h; exact Subtype.ext (congrArg (Subtype.val : {i // i ≠ i₀} → ι) h)
-          · intro b _; exact ⟨⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩⟩,
+          · intro b _; exact ⟨⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩⟩,
               Finset.mem_univ _, rfl⟩
           · intro j _; rfl
         rw [hrest]
@@ -1337,7 +1336,7 @@ private lemma hajos_ge_two :
           have hc := congrFun (hfac.1 heq_c) i₀
           simp only [c₀, c₁, dite_eq_left, Fin.ext_iff] at hc
           omega
-      · exact hno j.1 hx
+      · exact hno j.val hx
 
 /-- **Hajós's theorem for cyclic factorizations of finite abelian groups** (Hajós 1942; Szele
 1949): if an abelian group `G` admits a direct factorization into `n ≥ 1` cyclic subsets
@@ -1352,14 +1351,14 @@ theorem hajos_cyclic_factorization {n : ℕ} (hn : 1 ≤ n) {G : Type*} [CommGro
     let S : Finset (Fin n) := Finset.univ.filter (fun i ↦ 2 ≤ k i)
     obtain ⟨i_wit, hi_wit⟩ := hex2
     have hne : Nonempty ι := ⟨⟨i_wit, hi_wit⟩⟩
-    let liftEquiv : ((i : ι) → Fin (k i.1)) ≃ ((i : Fin n) → Fin (k i)) :=
+    let liftEquiv : ((i : ι) → Fin (k i.val)) ≃ ((i : Fin n) → Fin (k i)) :=
       { toFun := fun c i ↦ if h : 2 ≤ k i then c ⟨i, h⟩ else ⟨0, hk_pos i⟩
-        invFun := fun c i ↦ c i.1
+        invFun := fun c i ↦ c i.val
         left_inv := fun c ↦ funext fun i ↦ by
           dsimp only
           split_ifs with h
           · rfl
-          · exact absurd i.2 h
+          · exact absurd i.property h
         right_inv := fun c ↦ by
           ext i
           by_cases h : 2 ≤ k i
@@ -1367,19 +1366,19 @@ theorem hajos_cyclic_factorization {n : ℕ} (hn : 1 ≤ n) {G : Type*} [CommGro
           · have hk1 : k i = 1 := by have := hk_pos i; omega
             have hi0 : (c i : ℕ) = 0 := by have := (c i).isLt; omega
             simp [h, hi0] }
-    have hprod_sub : ∀ c : (i : ι) → Fin (k i.1),
-        (∏ i : ι, g i.1 ^ (c i : ℕ)) = ∏ i : Fin n, g i ^ (liftEquiv c i : ℕ) := by
+    have hprod_sub : ∀ c : (i : ι) → Fin (k i.val),
+        (∏ i : ι, g i.val ^ (c i : ℕ)) = ∏ i : Fin n, g i ^ (liftEquiv c i : ℕ) := by
       intro c
       rw [← Finset.prod_mul_prod_compl S (fun i ↦ g i ^ (liftEquiv c i : ℕ))]
-      have h1 : (∏ i ∈ S, g i ^ (liftEquiv c i : ℕ)) = ∏ i : ι, g i.1 ^ (c i : ℕ) := by
+      have h1 : (∏ i ∈ S, g i ^ (liftEquiv c i : ℕ)) = ∏ i : ι, g i.val ^ (c i : ℕ) := by
         rw [← Finset.prod_coe_sort S]
-        refine Finset.prod_bij (fun i _ ↦ ⟨i.1, (Finset.mem_filter.mp i.2).2⟩) ?_ ?_ ?_ ?_
+        refine Finset.prod_bij (fun i _ ↦ ⟨i.val, (Finset.mem_filter.mp i.property).2⟩) ?_ ?_ ?_ ?_
         · intro _ _; exact Finset.mem_univ _
         · intro a₁ _ a₂ _ h; exact Subtype.ext (congrArg (Subtype.val : ι → Fin n) h)
-        · intro b _; exact ⟨⟨b.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩⟩,
+        · intro b _; exact ⟨⟨b.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property⟩⟩,
             Finset.mem_univ _, rfl⟩
         · intro i _
-          have hi : 2 ≤ k i.1 := (Finset.mem_filter.mp i.2).2
+          have hi : 2 ≤ k i.val := (Finset.mem_filter.mp i.property).2
           simp [liftEquiv, hi]
       have h2 : (∏ i ∈ Sᶜ, g i ^ (liftEquiv c i : ℕ)) = 1 := by
         refine Finset.prod_eq_one fun i hi ↦ ?_
@@ -1387,15 +1386,15 @@ theorem hajos_cyclic_factorization {n : ℕ} (hn : 1 ≤ n) {G : Type*} [CommGro
         simp [liftEquiv, hni]
       rw [h1, h2, mul_one]
     have hfac' : Function.Bijective
-        (fun c : (i : ι) → Fin (k i.1) ↦ ∏ i : ι, g i.1 ^ (c i : ℕ)) := by
-      have hcomp : (fun c : (i : ι) → Fin (k i.1) ↦ ∏ i : ι, g i.1 ^ (c i : ℕ)) =
+        (fun c : (i : ι) → Fin (k i.val) ↦ ∏ i : ι, g i.val ^ (c i : ℕ)) := by
+      have hcomp : (fun c : (i : ι) → Fin (k i.val) ↦ ∏ i : ι, g i.val ^ (c i : ℕ)) =
           (fun c : (i : Fin n) → Fin (k i) ↦ ∏ i : Fin n, g i ^ (c i : ℕ)) ∘ liftEquiv := by
         funext c; exact hprod_sub c
       rw [hcomp]
       exact hfac.comp liftEquiv.bijective
-    obtain ⟨i, hi⟩ := hajos_ge_two (∑ i : ι, (k i.1 - 2)) (g := fun i : ι ↦ g i.1)
-      (k := fun i : ι ↦ k i.1) le_rfl (fun i ↦ i.2) hfac'
-    exact ⟨i.1, hi⟩
+    obtain ⟨i, hi⟩ := hajos_ge_two (∑ i : ι, (k i.val - 2)) (g := fun i : ι ↦ g i.val)
+      (k := fun i : ι ↦ k i.val) le_rfl (fun i ↦ i.property) hfac'
+    exact ⟨i.val, hi⟩
   · push Not at hex2
     have hk1 : ∀ i : Fin n, k i = 1 := fun i ↦ by have := hk_pos i; have := hex2 i; omega
     have hsub : Subsingleton ((i : Fin n) → Fin (k i)) := by

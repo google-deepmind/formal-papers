@@ -38,6 +38,11 @@ defines:
 * `SimpleGraph.chromaticNumber_ge_three_of_pathConnectedSpace_neighborhoodRealization`:
   unconditional `k = 0` bound
   `PathConnectedSpace X.NeighborhoodRealization → 3 ≤ X.chromaticNumber`.
+
+## References
+
+* Mike Krebs, Maya Sankar, *Abelian groups without 3-chromatic Cayley graphs*, arXiv:2410.11028
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +74,7 @@ theorem mem_neighborhoodPrecomplex_iff {σ : Finset V} :
 `X.neighborhoodPrecomplex` inside the weak realization of `⊤ : AbstractSimplicialComplex V`. -/
 abbrev NeighborhoodRealization : Type u :=
   {x : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex V) //
-    x.1.support ∈ X.neighborhoodPrecomplex}
+    x.val.support ∈ X.neighborhoodPrecomplex}
 
 /-- When every vertex of `X` has at least one neighbor, `X.neighborhoodPrecomplex` contains every
 singleton and upgrades to an `AbstractSimplicialComplex V`. -/
@@ -128,16 +133,13 @@ theorem isTriangle_neighborhoodComplex_iff (hdom : ∀ v : V, ∃ u : V, X.Adj u
 neighbor. -/
 def neighborhoodRealizationHomeomorph (hdom : ∀ v : V, ∃ u : V, X.Adj u v) :
     X.NeighborhoodRealization ≃ₜ
-      AbstractSimplicialComplex.Realization (X.neighborhoodComplex hdom) :=
-  (X.neighborhoodPrecomplex.topRealizationHomeomorph
-    (A := X.neighborhoodComplex hdom) fun _ h ↦ h).trans
-    ((Homeomorph.setCongr
-        (s := {x : AbstractSimplicialComplex.Realization (X.neighborhoodComplex hdom) |
-          x.1.support ∈ X.neighborhoodPrecomplex})
-        (t := Set.univ)
-        (Set.eq_univ_of_forall fun x ↦
-          AbstractSimplicialComplex.support_mem (X.neighborhoodComplex hdom) x)).trans
-      (Homeomorph.Set.univ _))
+      AbstractSimplicialComplex.Realization (X.neighborhoodComplex hdom) := by
+  classical
+  exact (X.neighborhoodPrecomplex.realizationRelabelingHomeomorph
+      (K := X.neighborhoodComplex hdom) (L := ⊤)
+      (Function.Embedding.refl V)
+      (by rw [Function.Embedding.coe_refl]; exact PreAbstractSimplicialComplex.map_id)
+      rfl X.neighborhoodPrecomplex.le_top).symm
 
 /-- Canonical vertex point in `X.NeighborhoodRealization` corresponding to `v : V` when every
 vertex of `X` has a neighbor. -/
@@ -258,9 +260,9 @@ theorem not_isBipartite_of_pathConnectedSpace_neighborhoodRealization
     · exact Or.inr rfl
     · omega
   have hmono : ∀ (x : X.NeighborhoodRealization) {w₁ w₂ : V},
-      w₁ ∈ x.1.1.support → w₂ ∈ x.1.1.support → C w₁ = C w₂ := by
+      w₁ ∈ x.val.val.support → w₂ ∈ x.val.val.support → C w₁ = C w₂ := by
     intro x w₁ w₂ hw₁ hw₂
-    obtain ⟨_, u, hu⟩ := X.mem_neighborhoodPrecomplex_iff.mp x.2
+    obtain ⟨_, u, hu⟩ := X.mem_neighborhoodPrecomplex_iff.mp x.property
     have h1 : C u ≠ C w₁ := C.valid (hu w₁ hw₁)
     have h2' : C u ≠ C w₂ := C.valid (hu w₂ hw₂)
     rcases h2 (C u) with e0 | e0 <;> rcases h2 (C w₁) with e1 | e1 <;>
@@ -268,7 +270,7 @@ theorem not_isBipartite_of_pathConnectedSpace_neighborhoodRealization
       rw [e1, e2]
     all_goals first | exact absurd rfl h1 | exact absurd rfl h2'
   let U (i : Fin 2) : Set X.NeighborhoodRealization :=
-    {x | ∃ w : V, C w = i ∧ 0 < x.1.1 w}
+    {x | ∃ w : V, C w = i ∧ 0 < x.val.val w}
   have hopen : ∀ i : Fin 2, IsOpen (U i) := by
     intro i
     have heq : U i = ⋃ (w : V) (_ : C w = i),
@@ -278,25 +280,25 @@ theorem not_isBipartite_of_pathConnectedSpace_neighborhoodRealization
     rw [heq]
     exact isOpen_iUnion fun w ↦ isOpen_iUnion fun _ ↦
       ((⊤ : AbstractSimplicialComplex V).isOpen_openStarRealization w).preimage
-        continuous_subtype_val
+        continuous_subtypeVal
   have hcov : univ ⊆ U 0 ∪ U 1 := by
     intro x _
-    obtain ⟨w, hw⟩ := (X.mem_neighborhoodPrecomplex_iff.mp x.2).1
-    have hpos : 0 < x.1.1 w :=
-      AbstractSimplicialComplex.Realization.pos_of_mem_support _ x.1 hw
+    obtain ⟨w, hw⟩ := (X.mem_neighborhoodPrecomplex_iff.mp x.property).1
+    have hpos : 0 < x.val.val w :=
+      AbstractSimplicialComplex.Realization.pos_of_mem_support _ x.val hw
     rcases h2 (C w) with hc | hc
     · exact Or.inl ⟨w, hc, hpos⟩
     · exact Or.inr ⟨w, hc, hpos⟩
   have hdisj : Disjoint (U 0) (U 1) := by
     rw [Set.disjoint_left]
     rintro x ⟨w₀, hw₀, hpos₀⟩ ⟨w₁, hw₁, hpos₁⟩
-    have hm₀ : w₀ ∈ x.1.1.support := Finsupp.mem_support_iff.mpr hpos₀.ne'
-    have hm₁ : w₁ ∈ x.1.1.support := Finsupp.mem_support_iff.mpr hpos₁.ne'
+    have hm₀ : w₀ ∈ x.val.val.support := Finsupp.mem_support_iff.mpr hpos₀.ne'
+    have hm₁ : w₁ ∈ x.val.val.support := Finsupp.mem_support_iff.mpr hpos₁.ne'
     have heq := hmono x hm₀ hm₁
     rw [hw₀, hw₁] at heq
     exact absurd heq (by decide)
   obtain ⟨x₀⟩ := hpc.nonempty
-  obtain ⟨hne₀, u₀, hu₀⟩ := X.mem_neighborhoodPrecomplex_iff.mp x₀.2
+  obtain ⟨hne₀, u₀, hu₀⟩ := X.mem_neighborhoodPrecomplex_iff.mp x₀.property
   obtain ⟨w₀, hw₀⟩ := hne₀
   have hadj : X.Adj u₀ w₀ := hu₀ w₀ hw₀
   let pw : X.NeighborhoodRealization :=
@@ -308,8 +310,8 @@ theorem not_isBipartite_of_pathConnectedSpace_neighborhoodRealization
       rw [AbstractSimplicialComplex.support_vertex, X.mem_neighborhoodPrecomplex_iff]
       exact ⟨Finset.singleton_nonempty u₀, w₀,
         fun z hz ↦ Finset.mem_singleton.mp hz ▸ hadj.symm⟩⟩
-  have hpw_pos : 0 < pw.1.1 w₀ := by simp [pw]
-  have hpu_pos : 0 < pu.1.1 u₀ := by simp [pu]
+  have hpw_pos : 0 < pw.val.val w₀ := by simp [pw]
+  have hpu_pos : 0 < pu.val.val u₀ := by simp [pu]
   have hne_col : C u₀ ≠ C w₀ := C.valid hadj
   have hU0 : (U 0).Nonempty := by
     rcases h2 (C w₀) with hcw | hcw

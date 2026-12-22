@@ -66,6 +66,11 @@ homomorphisms, automorphism twists, explicit inner untwisting, outer automorphis
   `Algebra.TwistModule.exists_nontrivial_innerAlgAut_twist_equiv_matrix`,
   `Algebra.TwistModule.exists_innerAlgAut_twist_equiv_matrix_rat`,
   `Algebra.isOuterTwisted_prodComm_fst_snd_and_not_self_rat`.
+
+## References
+
+* Shigeru Kuroda, Tran Giang Nam, *Anick type automorphisms and new irreducible representations
+  of Leavitt path algebras*, arXiv:2103.00698 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,7 +403,7 @@ variable [IsScalarTower k B M]
 `Module.End B M ≃ₐ[k] Module.End A (TwistModule f M)`. -/
 def endAlgEquivOfSurjective {f : A →ₐ[k] B} (hf : Function.Surjective f) :
     Module.End B M ≃ₐ[k] Module.End A (TwistModule f M) :=
-  AlgEquiv.ofLinearEquiv (linearMapEquivOfSurjective hf) (map_id f) (map_comp f)
+  AlgEquiv.ofLinearEquiv (linearMapEquivOfSurjective hf) (map_comp f)
 
 /-- Applying `TwistModule.endAlgEquivOfSurjective hf` to `T` yields `TwistModule.map f T`. -/
 @[simp, grind =] theorem endAlgEquivOfSurjective_apply {f : A →ₐ[k] B} (hf : Function.Surjective f)

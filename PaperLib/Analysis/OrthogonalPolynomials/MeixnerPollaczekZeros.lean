@@ -59,6 +59,11 @@ polynomials `Polynomial.meixnerPollaczek` via Favard's theorem (`FavardZeros`):
   simplicity, and complete root characterization.
 * `Polynomial.meixnerPollaczekZeros_witness_pos`,
   `Polynomial.meixnerPollaczekZeros_witness_sharpness`: positive and sharpness witnesses.
+
+## References
+
+* Luc Vinet, Alexei Zhedanov, *Morse momentum wavefunctions and rational functions*,
+  arXiv:2606.24401 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

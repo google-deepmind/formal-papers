@@ -53,6 +53,11 @@ coordinate sharpness counterexample to the transposed mixed-Hessian formula.
 * `AdjointSensitivity.coordHessian_reduced_mulVec_transpose_discrepancy`,
   `AdjointSensitivity.exists_hessUX_asymmetric_fin2`: exact transpose discrepancy identity and
   explicit $C^\infty$ `Fin 2 → ℝ` counterexample showing `hessUX ℓ x u` need not be symmetric.
+
+## References
+
+* Joseph Hart, Bart van Bloemen Waanders, *Enabling hyper-differential sensitivity analysis for
+  ill-posed inverse problems*, arXiv:2106.11813 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -431,16 +436,16 @@ theorem contDiffOn_firstOrderAdjoint [Fintype XIdx] [Fintype UIdx] [DecidableEq 
   rw [heq]
   exact (ContDiffAt.sum fun t _ ↦ (hinv i t).mul (hgrad t)).neg.contDiffWithinAt
 
-private lemma hasFDerivAt_transpose_mulVec_sub [Fintype XIdx] [DecidableEq XIdx]
+private lemma hasFDerivAt_transpose_mulVec_sub [Fintype XIdx]
     {α RIdx : Type*} [NormedAddCommGroup α] [NormedSpace ℝ α]
     {M : α → Matrix XIdx RIdx ℝ} {lamMap : α → XIdx → ℝ} {u : α}
     (hM : ∀ i k, DifferentiableAt ℝ (fun u' ↦ (M u')ᵀ i k) u)
     (hlam : DifferentiableAt ℝ lamMap u) :
     HasFDerivAt (fun u' ↦ (M u')ᵀ *ᵥ (lamMap u' - lamMap u))
-      ((Matrix.toLin' (M u)ᵀ).toContinuousLinearMap.comp (fderiv ℝ lamMap u)) u := by
+      ((Matrix.mulVecLin (M u)ᵀ).toContinuousLinearMap.comp (fderiv ℝ lamMap u)) u := by
   have hpi : ∀ i, HasFDerivAt (fun u' ↦ ((M u')ᵀ *ᵥ (lamMap u' - lamMap u)) i)
       ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : RIdx ↦ ℝ) i).comp
-        ((Matrix.toLin' (M u)ᵀ).toContinuousLinearMap.comp (fderiv ℝ lamMap u))) u := by
+        ((Matrix.mulVecLin (M u)ᵀ).toContinuousLinearMap.comp (fderiv ℝ lamMap u))) u := by
     intro i
     have hsum : (fun u' ↦ ((M u')ᵀ *ᵥ (lamMap u' - lamMap u)) i) =
         fun u' ↦ ∑ k : XIdx, (M u')ᵀ i k * (lamMap u' k - lamMap u k) := by
@@ -457,7 +462,7 @@ private lemma hasFDerivAt_transpose_mulVec_sub [Fintype XIdx] [DecidableEq XIdx]
     ext w
     have hpi_lam : ∀ k, DifferentiableAt ℝ (fun u' ↦ lamMap u' k) u :=
       fun k ↦ (differentiableAt_pi.mp hlam) k
-    simp [Matrix.mulVec, dotProduct, fderiv_pi hpi_lam, fderiv_sub_const]
+    simp [Matrix.vecMul, dotProduct, fderiv_pi hpi_lam, fderiv_sub_const, mul_comm]
   exact hasFDerivAt_pi.mpr hpi
 
 /-- Differentiating the first-order adjoint stationarity equation
@@ -528,7 +533,7 @@ theorem partialJacX_transpose_mul_coordJacobian_adjoint [Fintype XIdx] [Fintype 
       (hasFDerivAt_partialGradX hg_k i).1 (hx.prodMk differentiableAt_id)
   have hterm_deriv : HasFDerivAt
       (fun u' ↦ (partialJacX g (xMap u') u')ᵀ *ᵥ (lamMap u' - lam))
-      ((Matrix.toLin' (partialJacX g (xMap u) u)ᵀ).toContinuousLinearMap.comp
+      ((Matrix.mulVecLin (partialJacX g (xMap u) u)ᵀ).toContinuousLinearMap.comp
         (fderiv ℝ lamMap u)) u :=
     hasFDerivAt_transpose_mulVec_sub hjacG_diff hlam_diff
   have hgradL_comp : DifferentiableAt ℝ (fun u' ↦ partialGradX ℓ (xMap u') u') u :=
@@ -537,7 +542,7 @@ theorem partialJacX_transpose_mul_coordJacobian_adjoint [Fintype XIdx] [Fintype 
   have hF_fderiv : fderiv ℝ F u = 0 :=
     ((hasFDerivAt_const (0 : XIdx → ℝ) u).congr_of_eventuallyEq hF_zero).fderiv
   have hF_sum : fderiv ℝ F u = fderiv ℝ (fun u' ↦ partialGradX ℓ (xMap u') u') u +
-      (Matrix.toLin' (partialJacX g (xMap u) u)ᵀ).toContinuousLinearMap.comp
+      (Matrix.mulVecLin (partialJacX g (xMap u) u)ᵀ).toContinuousLinearMap.comp
         (fderiv ℝ lamMap u) :=
     (hgradL_comp.hasFDerivAt.add hterm_deriv).fderiv
   have hjacF : coordJacobian (fun u' ↦ partialGradX ℓ (xMap u') u') u +
@@ -546,11 +551,11 @@ theorem partialJacX_transpose_mul_coordJacobian_adjoint [Fintype XIdx] [Fintype 
     have h0 := congr_fun (DFunLike.congr_fun (hF_sum.symm.trans hF_fderiv) (Pi.single j 1)) i
     rw [zero_apply, Pi.zero_apply, add_apply, Pi.add_apply,
       ← coordJacobian_apply_eq_fderiv hgradL_comp i j] at h0
-    have hmul : ((Matrix.toLin' (partialJacX g (xMap u) u)ᵀ).toContinuousLinearMap.comp
+    have hmul : ((Matrix.mulVecLin (partialJacX g (xMap u) u)ᵀ).toContinuousLinearMap.comp
         (fderiv ℝ lamMap u)) (Pi.single j 1) i =
         ((partialJacX g (xMap u) u)ᵀ * coordJacobian lamMap u) i j := by
       simp only [ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-        Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
+        Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
         coordJacobian_apply_eq_fderiv hlam_diff]
     rw [hmul] at h0
     exact h0
@@ -797,7 +802,7 @@ theorem coordHessian_reduced_mulVec [Fintype XIdx] [Fintype UIdx]
       (hasFDerivAt_partialGradU hg_k j).1 (hx_diff.prodMk differentiableAt_id)
   have hterm_deriv : HasFDerivAt
       (fun u' ↦ (partialJacU g (xMap u') u')ᵀ *ᵥ (lamMap u' - lam))
-      ((Matrix.toLin' (partialJacU g (xMap u) u)ᵀ).toContinuousLinearMap.comp
+      ((Matrix.mulVecLin (partialJacU g (xMap u) u)ᵀ).toContinuousLinearMap.comp
         (fderiv ℝ lamMap u)) u :=
     hasFDerivAt_transpose_mulVec_sub hjacU_diff hlam_diff
   have hhess_eq : coordHessian (fun u' ↦ c (xMap u') u') u =
@@ -815,7 +820,7 @@ theorem coordHessian_reduced_mulVec [Fintype XIdx] [Fintype UIdx]
         ← coordJacobian_apply_eq_fderiv hgradU_comp j l]
       congr 1
       simp only [ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-        Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
+        Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
         coordJacobian_apply_eq_fderiv hlam_diff]
     have hchainU : coordJacobian (fun u' ↦ partialGradU ℓ (xMap u') u') u =
         hessUU ℓ (xMap u) u + hessUX ℓ (xMap u) u * coordJacobian xMap u := by

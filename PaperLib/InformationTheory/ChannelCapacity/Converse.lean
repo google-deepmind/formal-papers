@@ -35,6 +35,12 @@ error, and converse bounds on operational capacities $0 \le C_{\max}(W) \le C_{\
   `InformationTheory.operationalAvgCapacity_le_infoCapacity`,
   `InformationTheory.operationalMaxCapacity_le_infoCapacity`,
   `InformationTheory.exists_binarySymmetricChannel_converse_strict`.
+
+## References
+
+* Holger Boche, Rafael F. Schaefer, H. Vincent Poor, *Algorithmic Computability and
+  Approximability of Capacity-Achieving Input Distributions*, arXiv:2202.12617 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,24 +78,24 @@ private lemma map_eval_pi {ι : Type*} [Fintype ι] {α : ι → Type*} (p : ∀
   classical
   ext a
   rw [PMF.map_apply]
-  let eqv : (α i × ∀ j : {j // j ≠ i}, α j.1) ≃ ∀ j : ι, α j := (Equiv.piSplitAt i α).symm
+  let eqv : (α i × ∀ j : {j // j ≠ i}, α j.val) ≃ ∀ j : ι, α j := (Equiv.piSplitAt i α).symm
   rw [← eqv.tsum_eq, _root_.tsum_prod']
-  have hprod : ∀ (b : α i) (g : ∀ j : {j // j ≠ i}, α j.1),
-      PMF.pi p (eqv (b, g)) = p i b * PMF.pi (fun j : {j // j ≠ i} ↦ p j.1) g := fun b g ↦ by
+  have hprod : ∀ (b : α i) (g : ∀ j : {j // j ≠ i}, α j.val),
+      PMF.pi p (eqv (b, g)) = p i b * PMF.pi (fun j : {j // j ≠ i} ↦ p j.val) g := fun b g ↦ by
     rw [PMF.pi_apply, PMF.pi_apply, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
     have hi : eqv (b, g) i = b := by simp [eqv]
     rw [hi]; congr 1
     rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
     let esub : ↥(Finset.univ.erase i) ≃ {j : ι // j ≠ i} :=
-      { toFun := fun j ↦ ⟨j.1, (Finset.mem_erase.mp j.2).1⟩
-        invFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩⟩
+      { toFun := fun j ↦ ⟨j.val, (Finset.mem_erase.mp j.property).1⟩
+        invFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     rw [← esub.symm.prod_comp]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hj : eqv (b, g) j.1 = g j := by simp [eqv, j.2]
-    simpa [esub] using congrArg (p j.1) hj
+    have hj : eqv (b, g) j.val = g j := by simp [eqv, j.property]
+    simpa [esub] using congrArg (p j.val) hj
   have hrow : ∀ b : α i,
-      (∑' g : ∀ j : {j // j ≠ i}, α j.1,
+      (∑' g : ∀ j : {j // j ≠ i}, α j.val,
         if a = eqv (b, g) i then PMF.pi p (eqv (b, g)) else 0) =
         if a = b then p i b else 0 := fun b ↦ by
     have hi : ∀ g, eqv (b, g) i = b := fun g ↦ by simp [eqv]

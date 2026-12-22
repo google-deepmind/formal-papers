@@ -1,6 +1,7 @@
 module
 
-public import TauCeti.Geometry.RealAnalytic.Semianalytic.Real
+public import TauCeti.Geometry.RealAnalytic.Semianalytic.Real.Basic
+public import TauCeti.Geometry.RealAnalytic.Semianalytic.Real.Components
 
 import Mathlib.Topology.Instances.Irrational
 
@@ -33,13 +34,9 @@ discrete-set, and connected-component structure theorems for semianalytic subset
   `TauCeti.IsSemianalytic.isNowhereDense_real_iff`,
   `Bornology.IsBounded.finite_iff_interior_eq_empty_of_isSemianalytic`,
   `TauCeti.not_semianalyticAt_ratCast_range`, `TauCeti.not_isSemianalytic_ratCast_range`).
-- **Order-connected sets and local finiteness of connected components on $\mathbb{R}$**
-  (`Set.OrdConnected.isSemianalytic`, `IsPreconnected.isSemianalytic_real`,
-  `TauCeti.isSemianalytic_connectedComponentIn_real`,
-  `TauCeti.SemianalyticAt.exists_Ioo_ncard_connectedComponentIn_le_three`,
-  `TauCeti.IsSemianalytic.locallyFinite_connectedComponentIn_real`,
-  `TauCeti.IsSemianalytic.finite_image_connectedComponentIn_inter`,
-  `Bornology.IsBounded.finite_image_connectedComponentIn_of_isSemianalytic`), together with the
+- **Order-connected sets and quantitative local component bound on $\mathbb{R}$**
+  (`Set.OrdConnected.isSemianalytic`,
+  `TauCeti.SemianalyticAt.exists_Ioo_ncard_connectedComponentIn_le_three`), together with the
   unbounded integer-lattice sharpness witness (`TauCeti.isSemianalytic_intCast_range`,
   `TauCeti.infinite_connectedComponentIn_intCast_range`).
 
@@ -59,15 +56,11 @@ discrete-set, and connected-component structure theorems for semianalytic subset
   `Bornology.IsBounded.finite_iff_interior_eq_empty_of_isSemianalytic`,
   `TauCeti.not_isSemianalytic_ratCast_range`: nowhere-density, bounded finiteness, and failure of
   semianalyticity for $\mathbb{Q} \subseteq \mathbb{R}$.
-- `Set.OrdConnected.isSemianalytic`, `IsPreconnected.isSemianalytic_real`,
-  `TauCeti.isSemianalytic_connectedComponentIn_real`: global semianalyticity of order-connected
-  sets, preconnected sets, and connected components on $\mathbb{R}$.
-- `TauCeti.SemianalyticAt.exists_Ioo_ncard_connectedComponentIn_le_three`,
-  `TauCeti.IsSemianalytic.locallyFinite_connectedComponentIn_real`,
-  `TauCeti.IsSemianalytic.finite_image_connectedComponentIn_inter`,
-  `Bornology.IsBounded.finite_image_connectedComponentIn_of_isSemianalytic`: local three-component
-  bound, local finiteness, compact-intersection finiteness, and bounded finiteness of connected
-  components on $\mathbb{R}$.
+- `Set.OrdConnected.isSemianalytic`: global semianalyticity of order-connected sets on $\mathbb{R}$.
+- `TauCeti.SemianalyticAt.exists_Ioo_ncard_connectedComponentIn_le_three`: local three-component
+  bound for connected components of semianalytic subsets of $\mathbb{R}$.
+- `TauCeti.isSemianalytic_intCast_range`, `TauCeti.infinite_connectedComponentIn_intCast_range`:
+  unbounded sharpness witness $\mathbb{Z} \subseteq \mathbb{R}$.
 -/
 
 public section
@@ -587,38 +580,6 @@ theorem _root_.Set.OrdConnected.isSemianalytic {s : Set ℝ} (hs : s.OrdConnecte
       hzy.trans (sign_pos (sub_pos.2 hxy))
     exact (hb.resolve_right fun h ↦ h z ⟨hxz, hz.2⟩ hzs) y ⟨hxy, hy.2⟩
 
-/-- Every open interval $(a, b) \subseteq \mathbb{R}$ is globally semianalytic. -/
-@[simp]
-theorem isSemianalytic_Ioo {a b : ℝ} : IsSemianalytic (Ioo a b) := ordConnected_Ioo.isSemianalytic
-
-/-- Every closed interval $[a, b] \subseteq \mathbb{R}$ is globally semianalytic. -/
-@[simp]
-theorem isSemianalytic_Icc {a b : ℝ} : IsSemianalytic (Icc a b) := ordConnected_Icc.isSemianalytic
-
-/-- Every open ray $(-\infty, a) \subseteq \mathbb{R}$ is globally semianalytic. -/
-@[simp]
-theorem isSemianalytic_Iio {a : ℝ} : IsSemianalytic (Iio a) := ordConnected_Iio.isSemianalytic
-
-/-- Every open ray $(a, \infty) \subseteq \mathbb{R}$ is globally semianalytic. -/
-@[simp]
-theorem isSemianalytic_Ioi {a : ℝ} : IsSemianalytic (Ioi a) := ordConnected_Ioi.isSemianalytic
-
-/-- Every singleton $\{x\} \subseteq \mathbb{R}$ is globally semianalytic. -/
-@[simp]
-theorem isSemianalytic_singleton_real {x : ℝ} :
-    IsSemianalytic ({x} : Set ℝ) := ordConnected_singleton.isSemianalytic
-
-/-- Every preconnected subset of $\mathbb{R}$ is globally semianalytic. -/
-theorem _root_.IsPreconnected.isSemianalytic_real {s : Set ℝ} (hs : IsPreconnected s) :
-    IsSemianalytic s := hs.ordConnected.isSemianalytic
-
-/-- For any subset $s \subseteq \mathbb{R}$ and any $x \in \mathbb{R}$, the connected component
-`connectedComponentIn s x` is globally semianalytic. -/
-@[simp]
-theorem isSemianalytic_connectedComponentIn_real {s : Set ℝ} {x : ℝ} :
-    IsSemianalytic (connectedComponentIn s x) :=
-  isPreconnected_connectedComponentIn.isSemianalytic_real
-
 /-- If $s \subseteq \mathbb{R}$ is semianalytic at $x \in \mathbb{R}$, then there exists an open
 interval $(a, b)$ containing $x$ that meets at most three global connected components of $s$. -/
 theorem SemianalyticAt.exists_Ioo_ncard_connectedComponentIn_le_three {s : Set ℝ} {x : ℝ}
@@ -656,39 +617,6 @@ theorem SemianalyticAt.exists_Ioo_ncard_connectedComponentIn_le_three {s : Set �
     finite_univ.image _
   refine ⟨a, b, hx, hfin_univ.subset hsub, (ncard_le_ncard hsub hfin_univ).trans ?_⟩
   exact (ncard_image_le finite_univ).trans (by rw [ncard_univ, Nat.card_eq_fintype_card]; decide)
-
-/-- The family of distinct nonempty connected components of a semianalytic subset of $\mathbb{R}$
-is locally finite in $\mathbb{R}$. -/
-theorem IsSemianalytic.locallyFinite_connectedComponentIn_real {s : Set ℝ}
-    (hs : IsSemianalytic s) :
-    LocallyFinite (fun C : (connectedComponentIn s '' s) ↦ (C : Set ℝ)) := by
-  intro x
-  obtain ⟨a, b, hx, hfin, -⟩ := (hs.semianalyticAt x).exists_Ioo_ncard_connectedComponentIn_le_three
-  refine ⟨Ioo a b, Ioo_mem_nhds hx.1 hx.2, (hfin.preimage Subtype.val_injective.injOn).subset ?_⟩
-  rintro C ⟨y, hyC, hyI⟩
-  obtain ⟨z, -, hzC⟩ := C.property
-  have hy : y ∈ connectedComponentIn s z := hzC ▸ hyC
-  exact ⟨y, ⟨connectedComponentIn_subset s z hy, hyI⟩,
-    (connectedComponentIn_eq hy).symm.trans hzC⟩
-
-/-- Only finitely many connected components of a semianalytic subset of $\mathbb{R}$ meet any
-compact set $K \subseteq \mathbb{R}$. -/
-theorem IsSemianalytic.finite_image_connectedComponentIn_inter {s K : Set ℝ}
-    (hs : IsSemianalytic s) (hK : IsCompact K) :
-    (connectedComponentIn s '' (s ∩ K)).Finite := by
-  have hfin := hs.locallyFinite_connectedComponentIn_real.finite_nonempty_inter_compact hK
-  refine (hfin.image Subtype.val).subset ?_
-  rintro _ ⟨y, ⟨hys, hyK⟩, rfl⟩
-  exact ⟨⟨connectedComponentIn s y, ⟨y, hys, rfl⟩⟩, ⟨y, mem_connectedComponentIn hys, hyK⟩, rfl⟩
-
-/-- Every bounded semianalytic subset of $\mathbb{R}$ has only finitely many connected
-components. -/
-theorem _root_.Bornology.IsBounded.finite_image_connectedComponentIn_of_isSemianalytic
-    {s : Set ℝ} (hb : Bornology.IsBounded s) (hs : IsSemianalytic s) :
-    (connectedComponentIn s '' s).Finite := by
-  have hK : IsCompact (closure s) :=
-    Metric.isCompact_of_isClosed_isBounded isClosed_closure hb.closure
-  simpa only [inter_eq_left.2 subset_closure] using hs.finite_image_connectedComponentIn_inter hK
 
 /-- The integer lattice $\mathbb{Z} \subseteq \mathbb{R}$ is globally semianalytic. -/
 theorem isSemianalytic_intCast_range : IsSemianalytic (Set.range ((↑) : ℤ → ℝ)) :=

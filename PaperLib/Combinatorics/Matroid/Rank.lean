@@ -23,6 +23,11 @@ duality and minor-closure isomorphisms:
 - `Matroid.Iso`, `Matroid.Iso.image`, `Matroid.IsIso`: bundled matroid isomorphisms and invariance.
 - `Matroid.unifOn`, `Matroid.unif`, `Matroid.unifOn_dual_eq`, `Matroid.unifDeleteElemIso`,
   `Matroid.unifContractElemIso`: uniform matroids, Whitney duality, and minor isomorphisms.
+
+## References
+
+* Shuchi Chawla, Kira Goldner, Anna R. Karlin, J. Benjamin Miller, *Non-Adaptive Matroid Prophet
+  Inequalities*, arXiv:2011.09406 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -447,8 +452,8 @@ lemma image_inter_ground (e : M.Iso N) (X : Set α) : e.image (X ∩ M.E) = e.im
 @[simp] lemma image_ground (e : M.Iso N) : e.image M.E = N.E := by
   ext y
   simp only [image_def, mem_image, Subtype.exists]
-  exact ⟨fun ⟨_, haN, _, rfl⟩ ↦ haN, fun hy ↦ ⟨y, hy, ⟨(e.toEquiv.symm ⟨y, hy⟩).1,
-    (e.toEquiv.symm ⟨y, hy⟩).2, (e.toEquiv.symm ⟨y, hy⟩).2, by simp⟩, rfl⟩⟩
+  exact ⟨fun ⟨_, haN, _, rfl⟩ ↦ haN, fun hy ↦ ⟨y, hy, ⟨(e.toEquiv.symm ⟨y, hy⟩).val,
+    (e.toEquiv.symm ⟨y, hy⟩).property, (e.toEquiv.symm ⟨y, hy⟩).property, by simp⟩, rfl⟩⟩
 
 /-- `Iso.image` preserves binary set unions. -/
 @[simp] lemma image_union (e : M.Iso N) (X Y : Set α) :
@@ -511,8 +516,8 @@ def ofEquiv {f : α ≃ β} (h : M.mapEquiv f = N) : M.Iso N :=
     rw [mapEquiv_indep_iff]
     have himg : f.symm '' ((↑) '' (g '' I)) = (↑) '' I := by
       ext x; constructor
-      · rintro ⟨_, ⟨_, ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩; exact ⟨w, hwI, (f.symm_apply_apply w.1).symm⟩
-      · rintro ⟨w, hwI, rfl⟩; exact ⟨f w.1, ⟨g w, ⟨w, hwI, rfl⟩, rfl⟩, f.symm_apply_apply w.1⟩
+      · rintro ⟨_, ⟨_, ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩; exact ⟨w, hwI, (f.symm_apply_apply w.val).symm⟩
+      · rintro ⟨w, hwI, rfl⟩; exact ⟨f w.val, ⟨g w, ⟨w, hwI, rfl⟩, rfl⟩, f.symm_apply_apply w.val⟩
     rw [himg]
 
 /-- Identity isomorphism on a matroid `M`. -/
@@ -629,7 +634,7 @@ private lemma image_singleton (e : M.Iso N) {x : α} (hx : x ∈ M.E) :
   ext y
   simp only [image_def, mem_image, mem_preimage, mem_singleton_iff, Subtype.exists]
   exact ⟨fun ⟨_, _, ⟨_, _, rfl, hab⟩, rfl⟩ ↦ congr_arg Subtype.val hab.symm,
-    fun h ↦ h ▸ ⟨_, (e.toEquiv ⟨x, hx⟩).2, ⟨x, hx, rfl, rfl⟩, rfl⟩⟩
+    fun h ↦ h ▸ ⟨_, (e.toEquiv ⟨x, hx⟩).property, ⟨x, hx, rfl, rfl⟩, rfl⟩⟩
 
 private lemma image_insert (e : M.Iso N) {x : α} (hx : x ∈ M.E) (X : Set α) :
     e.image (insert x X) = insert (e.toEquiv ⟨x, hx⟩ : β) (e.image X) := by
@@ -656,7 +661,7 @@ lemma closure_image (e : M.Iso N) {X : Set α} (hX : X ⊆ M.E) :
     have hy_val : (e.toEquiv ⟨x, hxM⟩ : β) = y := congr_arg Subtype.val hx_eq
     rw [← hy_val, e.mem_image_equiv_iff hxM (M.closure_subset_ground I),
       hIN.indep.mem_closure_iff', hI.indep.mem_closure_iff',
-      and_iff_right (e.toEquiv ⟨x, hxM⟩).2, and_iff_right hxM, ← e.image_insert hxM I,
+      and_iff_right (e.toEquiv ⟨x, hxM⟩).property, and_iff_right hxM, ← e.image_insert hxM I,
       e.indep_image_iff (insert_subset hxM hIE), e.mem_image_equiv_iff hxM hIE]
   · exact iff_of_false (fun h ↦ hyN (N.closure_subset_ground _ h))
       (fun h ↦ hyN (e.image_subset_ground _ h))
@@ -716,11 +721,11 @@ def dual (e : M.Iso N) : M✶.Iso N✶ where
 /-- Restriction isomorphism `(M ↾ X).Iso (N ↾ e.image X)` for `X ⊆ M.E`. -/
 def restrict (e : M.Iso N) {X : Set α} (hX : X ⊆ M.E) : (M ↾ X).Iso (N ↾ e.image X) :=
   let g : (M ↾ X).E ≃ (N ↾ e.image X).E :=
-    { toFun := fun x ↦ ⟨(e.toEquiv ⟨x.1, hX x.2⟩).1,
-        ⟨e.toEquiv ⟨x.1, hX x.2⟩, ⟨⟨x.1, hX x.2⟩, x.2, rfl⟩, rfl⟩⟩
-      invFun := fun y ↦ ⟨(e.toEquiv.symm ⟨y.1, e.image_subset_ground X y.2⟩).1, by
-        obtain ⟨_, ⟨z, hzX, rfl⟩, hval⟩ := y.2
-        have hz_eq : (⟨y.1, e.image_subset_ground X y.2⟩ : N.E) = e.toEquiv z :=
+    { toFun := fun x ↦ ⟨(e.toEquiv ⟨x.val, hX x.property⟩).val,
+        ⟨e.toEquiv ⟨x.val, hX x.property⟩, ⟨⟨x.val, hX x.property⟩, x.property, rfl⟩, rfl⟩⟩
+      invFun := fun y ↦ ⟨(e.toEquiv.symm ⟨y.val, e.image_subset_ground X y.property⟩).val, by
+        obtain ⟨_, ⟨z, hzX, rfl⟩, hval⟩ := y.property
+        have hz_eq : (⟨y.val, e.image_subset_ground X y.property⟩ : N.E) = e.toEquiv z :=
           Subtype.ext hval.symm
         rwa [hz_eq, Equiv.symm_apply_apply]⟩
       left_inv := fun x ↦ by ext; simp
@@ -730,7 +735,7 @@ def restrict (e : M.Iso N) {X : Set α} (hX : X ⊆ M.E) : (M ↾ X).Iso (N ↾ 
     have hsubgI : ((↑) '' (g '' I) : Set β) = e.image ((↑) '' I) := by
       ext b; constructor
       · rintro ⟨_, ⟨w, hwI, rfl⟩, rfl⟩
-        exact ⟨e.toEquiv ⟨w.1, hX w.2⟩, ⟨⟨w.1, hX w.2⟩, ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩
+        exact ⟨e.toEquiv ⟨w.val, hX w.property⟩, ⟨⟨w.val, hX w.property⟩, ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨⟨a, haM⟩, ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩; exact ⟨g w, ⟨w, hwI, rfl⟩, rfl⟩
     rw [restrict_indep_iff, restrict_indep_iff, hsubgI, and_iff_left hsubI,
       and_iff_left (e.image_mono hsubI), e.indep_image_iff (hsubI.trans hX)]
@@ -738,14 +743,15 @@ def restrict (e : M.Iso N) {X : Set α} (hX : X ⊆ M.E) : (M ↾ X).Iso (N ↾ 
 /-- Deletion isomorphism `(M ＼ D).Iso (N ＼ e.image D)` for `D ⊆ M.E`. -/
 def delete (e : M.Iso N) {D : Set α} (hD : D ⊆ M.E) : (M ＼ D).Iso (N ＼ e.image D) :=
   let g : (M ＼ D).E ≃ (N ＼ e.image D).E :=
-    { toFun := fun x ↦ ⟨(e.toEquiv ⟨x.1, x.2.1⟩).1, (e.toEquiv ⟨x.1, x.2.1⟩).2, by
+    { toFun := fun x ↦ ⟨(e.toEquiv ⟨x.val, x.property.1⟩).val, (e.toEquiv ⟨x.val,
+      x.property.1⟩).property, by
         rintro ⟨_, ⟨z, hzD, rfl⟩, hval⟩
-        have hx_eq : x.1 = z.1 :=
+        have hx_eq : x.val = z.val :=
           congr_arg Subtype.val (e.toEquiv.injective (Subtype.ext hval.symm))
-        exact x.2.2 (hx_eq ▸ hzD)⟩
-      invFun := fun y ↦ ⟨(e.toEquiv.symm ⟨y.1, y.2.1⟩).1,
-        (e.toEquiv.symm ⟨y.1, y.2.1⟩).2, fun hmemD ↦ y.2.2 <|
-          ⟨⟨y.1, y.2.1⟩, ⟨⟨_, hD hmemD⟩, hmemD, Equiv.apply_symm_apply _ _⟩, rfl⟩⟩
+        exact x.property.2 (hx_eq ▸ hzD)⟩
+      invFun := fun y ↦ ⟨(e.toEquiv.symm ⟨y.val, y.property.1⟩).val,
+        (e.toEquiv.symm ⟨y.val, y.property.1⟩).property, fun hmemD ↦ y.property.2 <|
+          ⟨⟨y.val, y.property.1⟩, ⟨⟨_, hD hmemD⟩, hmemD, Equiv.apply_symm_apply _ _⟩, rfl⟩⟩
       left_inv := fun x ↦ by ext; simp
       right_inv := fun y ↦ by ext; simp }
   ofForallIndep g fun I ↦ by
@@ -753,7 +759,7 @@ def delete (e : M.Iso N) {D : Set α} (hD : D ⊆ M.E) : (M ＼ D).Iso (N ＼ e.
     have hsubgI : ((↑) '' (g '' I) : Set β) = e.image ((↑) '' I) := by
       ext b; constructor
       · rintro ⟨_, ⟨w, hwI, rfl⟩, rfl⟩
-        exact ⟨e.toEquiv ⟨w.1, w.2.1⟩, ⟨⟨w.1, w.2.1⟩, ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩
+        exact ⟨e.toEquiv ⟨w.val, w.property.1⟩, ⟨⟨w.val, w.property.1⟩, ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩
       · rintro ⟨_, ⟨⟨a, haM⟩, ⟨w, hwI, rfl⟩, rfl⟩, rfl⟩; exact ⟨g w, ⟨w, hwI, rfl⟩, rfl⟩
     rw [delete_indep_iff, delete_indep_iff, hsubgI,
       and_iff_left (disjoint_sdiff_left.mono_left hsubI),
@@ -791,7 +797,8 @@ theorem exists_isIso_ne (α : Type*) [Nontrivial α] :
     fun h ↦ hab (singleton_eq_singleton_iff.mp (congr_arg Matroid.E h)),
     ⟨Iso.ofForallIndep
       { toFun := fun _ ↦ ⟨b, mem_singleton b⟩, invFun := fun _ ↦ ⟨a, mem_singleton a⟩
-        left_inv := fun x ↦ by ext; exact x.2.symm, right_inv := fun y ↦ by ext; exact y.2.symm }
+        left_inv := fun x ↦ by ext; exact x.property.symm, right_inv :=
+          fun y ↦ by ext; exact y.property.symm }
       fun I ↦ ?_⟩⟩
   simp only [freeOn_indep_iff]
   constructor <;> rintro - _ ⟨⟨_, hx⟩, _, rfl⟩ <;> exact hx
@@ -966,11 +973,12 @@ theorem unifOn_dual_eq (hE : E.Finite) (hk : k ≤ E.ncard) :
 def unifDeleteElemIso (k n : ℕ) (e : Fin (n + 1)) :
     ((unif k (n + 1)) ＼ {e}).Iso (unif k n) :=
   let f : ((unif k (n + 1)) ＼ {e}).E ≃ (unif k n).E :=
-    { toFun := fun x ↦ ⟨(finSuccAboveEquiv e).symm ⟨x.1, x.2.2⟩, mem_univ _⟩
-      invFun := fun y ↦ ⟨(finSuccAboveEquiv e y.1).1, mem_univ _, (finSuccAboveEquiv e y.1).2⟩
-      left_inv := fun x ↦ Subtype.ext <| congr_arg (fun z : { z : Fin (n + 1) // z ≠ e } ↦ z.1)
-        ((finSuccAboveEquiv e).apply_symm_apply ⟨x.1, x.2.2⟩)
-      right_inv := fun y ↦ Subtype.ext <| (finSuccAboveEquiv e).symm_apply_apply y.1 }
+    { toFun := fun x ↦ ⟨(finSuccAboveEquiv e).symm ⟨x.val, x.property.2⟩, mem_univ _⟩
+      invFun := fun y ↦ ⟨(finSuccAboveEquiv e y.val).val, mem_univ _,
+        (finSuccAboveEquiv e y.val).property⟩
+      left_inv := fun x ↦ Subtype.ext <| congr_arg (fun z : { z : Fin (n + 1) // z ≠ e } ↦ z.val)
+        ((finSuccAboveEquiv e).apply_symm_apply ⟨x.val, x.property.2⟩)
+      right_inv := fun y ↦ Subtype.ext <| (finSuccAboveEquiv e).symm_apply_apply y.val }
   Iso.ofForallIndep f fun I ↦ by
     have hsub : ((↑) '' I : Set (Fin (n + 1))) ⊆ univ \ {e} := by
       rintro a ⟨⟨a, ha⟩, _, rfl⟩; exact ha
@@ -986,11 +994,12 @@ def unifDeleteElemIso (k n : ℕ) (e : Fin (n + 1)) :
 def unifContractElemIso (k n : ℕ) (e : Fin (n + 1)) :
     ((unif (k + 1) (n + 1)) ／ {e}).Iso (unif k n) :=
   let f : ((unif (k + 1) (n + 1)) ／ {e}).E ≃ (unif k n).E :=
-    { toFun := fun x ↦ ⟨(finSuccAboveEquiv e).symm ⟨x.1, x.2.2⟩, mem_univ _⟩
-      invFun := fun y ↦ ⟨(finSuccAboveEquiv e y.1).1, mem_univ _, (finSuccAboveEquiv e y.1).2⟩
-      left_inv := fun x ↦ Subtype.ext <| congr_arg (fun z : { z : Fin (n + 1) // z ≠ e } ↦ z.1)
-        ((finSuccAboveEquiv e).apply_symm_apply ⟨x.1, x.2.2⟩)
-      right_inv := fun y ↦ Subtype.ext <| (finSuccAboveEquiv e).symm_apply_apply y.1 }
+    { toFun := fun x ↦ ⟨(finSuccAboveEquiv e).symm ⟨x.val, x.property.2⟩, mem_univ _⟩
+      invFun := fun y ↦ ⟨(finSuccAboveEquiv e y.val).val, mem_univ _,
+        (finSuccAboveEquiv e y.val).property⟩
+      left_inv := fun x ↦ Subtype.ext <| congr_arg (fun z : { z : Fin (n + 1) // z ≠ e } ↦ z.val)
+        ((finSuccAboveEquiv e).apply_symm_apply ⟨x.val, x.property.2⟩)
+      right_inv := fun y ↦ Subtype.ext <| (finSuccAboveEquiv e).symm_apply_apply y.val }
   Iso.ofForallIndep f fun I ↦ by
     have he : (unif (k + 1) (n + 1)).IsNonloop e := by
       rw [← indep_singleton, unif_indep_iff, encard_singleton]

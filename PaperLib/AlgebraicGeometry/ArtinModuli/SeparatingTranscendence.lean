@@ -64,7 +64,7 @@ private lemma pderiv_totalDegree_lt {K : Type*} [CommRing K] {ι : Type*}
     (pderiv i F).totalDegree < F.totalDegree := by
   classical
   have hne : (pderiv i F).support.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hempty
     exact h (support_eq_empty.mp hempty)
   have hlt_all : ∀ m ∈ (pderiv i F).support, m.sum (fun _ k ↦ k) < F.totalDegree := by
@@ -89,21 +89,21 @@ private lemma isSeparable_of_mvPolynomial_pderiv_ne_zero
     {K Ω : Type u} [Field K] [Field Ω] [Algebra K Ω]
     {M : ℕ} {S : Finset (Fin M)} {w : Fin M → Ω}
     (i : S) (F : MvPolynomial S K)
-    (hFa : aeval (fun ν : S ↦ w ν.1) F = 0)
-    (hFp : aeval (fun ν : S ↦ w ν.1) (pderiv i F) ≠ 0) :
+    (hFa : aeval (fun ν : S ↦ w ν.val) F = 0)
+    (hFp : aeval (fun ν : S ↦ w ν.val) (pderiv i F) ≠ 0) :
     IsSeparable (IntermediateField.adjoin K
-      (Set.range (fun ν : S.erase i.1 ↦ w ν.1))) (w i.1) := by
+      (Set.range (fun ν : S.erase i.val ↦ w ν.val))) (w i.val) := by
   classical
-  let S' := S.erase i.1
-  let E' : IntermediateField K Ω := IntermediateField.adjoin K (Set.range (fun ν : S' ↦ w ν.1))
+  let S' := S.erase i.val
+  let E' : IntermediateField K Ω := IntermediateField.adjoin K (Set.range (fun ν : S' ↦ w ν.val))
   let e : S ≃ Option S' :=
     { toFun := fun ν ↦
         if h : ν = i then none
-        else some ⟨ν.1, Finset.mem_erase.mpr ⟨fun h1 ↦ h (Subtype.ext h1), ν.2⟩⟩
+        else some ⟨ν.val, Finset.mem_erase.mpr ⟨fun h1 ↦ h (Subtype.ext h1), ν.property⟩⟩
       invFun := fun o ↦
         match o with
         | none => i
-        | some ν => ⟨ν.1, Finset.mem_of_mem_erase ν.2⟩
+        | some ν => ⟨ν.val, Finset.mem_of_mem_erase ν.property⟩
       left_inv := fun ν ↦ by
         by_cases h : ν = i
         · subst h; simp
@@ -112,11 +112,11 @@ private lemma isSeparable_of_mvPolynomial_pderiv_ne_zero
         cases o with
         | none => simp
         | some ν =>
-          have hne : (⟨ν.1, Finset.mem_of_mem_erase ν.2⟩ : S) ≠ i :=
-            fun h ↦ (Finset.ne_of_mem_erase ν.2) (congrArg Subtype.val h)
+          have hne : (⟨ν.val, Finset.mem_of_mem_erase ν.property⟩ : S) ≠ i :=
+            fun h ↦ (Finset.ne_of_mem_erase ν.property) (congrArg Subtype.val h)
           simp [hne] }
   let evS' : MvPolynomial S' K →ₐ[K] E' :=
-    aeval fun ν : S' ↦ (⟨w ν.1, IntermediateField.subset_adjoin K _ ⟨ν, rfl⟩⟩ : E')
+    aeval fun ν : S' ↦ (⟨w ν.val, IntermediateField.subset_adjoin K _ ⟨ν, rfl⟩⟩ : E')
   let toUni : MvPolynomial S K →ₐ[K] Polynomial E' :=
     (Polynomial.mapAlgHom evS').comp
       ((optionEquivLeft K S').toAlgHom.comp (renameEquiv K e).toAlgHom)
@@ -124,17 +124,17 @@ private lemma isSeparable_of_mvPolynomial_pderiv_ne_zero
     simp [toUni, e]
   have htoUni_X_ne : ∀ (ν : S) (hν : ν ≠ i),
       toUni (X ν) = Polynomial.C
-        ⟨w ν.1, IntermediateField.subset_adjoin K _
-          ⟨⟨ν.1, Finset.mem_erase.mpr ⟨fun h ↦ hν (Subtype.ext h), ν.2⟩⟩, rfl⟩⟩ := by
+        ⟨w ν.val, IntermediateField.subset_adjoin K _
+          ⟨⟨ν.val, Finset.mem_erase.mpr ⟨fun h ↦ hν (Subtype.ext h), ν.property⟩⟩, rfl⟩⟩ := by
     intro ν hν
     simp [toUni, e, hν, evS']
   have heval_toUni : ∀ P : MvPolynomial S K,
-      Polynomial.aeval (w i.1) (toUni P) = aeval (fun ν : S ↦ w ν.1) P := by
+      Polynomial.aeval (w i.val) (toUni P) = aeval (fun ν : S ↦ w ν.val) P := by
     intro P
     induction P using MvPolynomial.induction_on with
     | C c =>
       rw [← algebraMap_eq, AlgHom.commutes, AlgHom.commutes]
-      change Polynomial.aeval (w i.1) (Polynomial.C (algebraMap K E' c)) = algebraMap K Ω c
+      change Polynomial.aeval (w i.val) (Polynomial.C (algebraMap K E' c)) = algebraMap K Ω c
       rw [Polynomial.aeval_C]
       rfl
     | add p₁ p₂ hp₁ hp₂ =>
@@ -146,13 +146,14 @@ private lemma isSeparable_of_mvPolynomial_pderiv_ne_zero
       · subst hν; simp [htoUni_X_i]
       · simp [htoUni_X_ne ν hν]
   have hderiv_toUni : ∀ P : MvPolynomial S K,
-      Polynomial.aeval (w i.1) (Polynomial.derivative (toUni P)) =
-        aeval (fun ν : S ↦ w ν.1) (pderiv i P) := by
+      Polynomial.aeval (w i.val) (Polynomial.derivative (toUni P)) =
+        aeval (fun ν : S ↦ w ν.val) (pderiv i P) := by
     intro P
     induction P using MvPolynomial.induction_on with
     | C c =>
       rw [pderiv_C, map_zero, ← algebraMap_eq, AlgHom.commutes]
-      change Polynomial.aeval (w i.1) (Polynomial.derivative (Polynomial.C (algebraMap K E' c))) = 0
+      change Polynomial.aeval (w i.val) (Polynomial.derivative (Polynomial.C (algebraMap K E' c))) =
+        0
       rw [Polynomial.derivative_C, map_zero]
     | add p₁ p₂ hp₁ hp₂ =>
       simp [map_add, hp₁, hp₂]
@@ -166,15 +167,15 @@ private lemma isSeparable_of_mvPolynomial_pderiv_ne_zero
       · rw [htoUni_X_ne ν hν, Polynomial.derivative_C, pderiv_X_of_ne hν]
         simp
   let P : Polynomial E' := toUni F
-  have hP_eval : Polynomial.aeval (w i.1) P = 0 := (heval_toUni F).trans hFa
-  have hP_deriv : Polynomial.aeval (w i.1) (Polynomial.derivative P) ≠ 0 := by
+  have hP_eval : Polynomial.aeval (w i.val) P = 0 := (heval_toUni F).trans hFa
+  have hP_deriv : Polynomial.aeval (w i.val) (Polynomial.derivative P) ≠ 0 := by
     rw [hderiv_toUni F]
     exact hFp
   have hP_ne : P ≠ 0 := fun h0 ↦ hP_deriv (by simp [h0])
-  have hint : IsIntegral E' (w i.1) :=
+  have hint : IsIntegral E' (w i.val) :=
     isAlgebraic_iff_isIntegral.mp ⟨P, hP_ne, hP_eval⟩
-  obtain ⟨Q, hQ⟩ := minpoly.dvd E' (w i.1) hP_eval
-  have hmp_deriv_ne : Polynomial.derivative (minpoly E' (w i.1)) ≠ 0 := by
+  obtain ⟨Q, hQ⟩ := minpoly.dvd E' (w i.val) hP_eval
+  have hmp_deriv_ne : Polynomial.derivative (minpoly E' (w i.val)) ≠ 0 := by
     intro h0
     apply hP_deriv
     rw [hQ, Polynomial.derivative_mul, h0, zero_mul, zero_add, map_mul, minpoly.aeval, zero_mul]
@@ -187,7 +188,7 @@ private lemma pderiv_ne_zero_of_mem_support {K : Type*} [Field K] {S : Type*}
   let m : S →₀ ℕ := d - Finsupp.single i 1
   have hm_add : m + Finsupp.single i 1 = d := by
     ext j
-    simp only [Finsupp.coe_add, Pi.add_apply, m, Finsupp.tsub_apply]
+    simp only [FunLike.coe_add, Pi.add_apply, m, Finsupp.tsub_apply]
     by_cases hij : i = j
     · subst hij; simp; omega
     · simp [hij]
@@ -254,66 +255,66 @@ theorem exists_separating_jacobian_system
       (∀ a : Fin r, (f a).vars ⊆ S) ∧
       (∀ a : Fin r, aeval w (f a) = 0) ∧
       aeval w (Matrix.det (Matrix.of fun a b : Fin r ↦ pderiv (τ b) (f a))) ≠ 0 ∧
-      AlgebraicIndependent K (fun ν : {ν : Fin M // ν ∈ S ∧ ν ∉ Set.range τ} ↦ w ν.1) ∧
+      AlgebraicIndependent K (fun ν : {ν : Fin M // ν ∈ S ∧ ν ∉ Set.range τ} ↦ w ν.val) ∧
       ∀ j ∈ S, IsSeparable (IntermediateField.adjoin K
-        (Set.range (fun ν : {ν : Fin M // ν ∈ S ∧ ν ∉ Set.range τ} ↦ w ν.1))) (w j) := by
+        (Set.range (fun ν : {ν : Fin M // ν ∈ S ∧ ν ∉ Set.range τ} ↦ w ν.val))) (w j) := by
   classical
   induction hcard : S.card using Nat.strongRecOn generalizing S with
   | ind n ih =>
-    by_cases hind : AlgebraicIndependent K (fun ν : S ↦ w ν.1)
+    by_cases hind : AlgebraicIndependent K (fun ν : S ↦ w ν.val)
     · refine ⟨0, ⟨Fin.elim0, fun a ↦ Fin.elim0 a⟩, Fin.elim0,
         fun a ↦ Fin.elim0 a, fun a ↦ Fin.elim0 a, fun a ↦ Fin.elim0 a, ?_, ?_, ?_⟩
       · simp
       · let e : {ν : Fin M // ν ∈ S ∧ ν ∉ Set.range (Fin.elim0 : Fin 0 → Fin M)} ≃ S :=
-          { toFun := fun ν ↦ ⟨ν.1, ν.2.1⟩
-            invFun := fun ν ↦ ⟨ν.1, ν.2, by simp⟩
+          { toFun := fun ν ↦ ⟨ν.val, ν.property.1⟩
+            invFun := fun ν ↦ ⟨ν.val, ν.property, by simp⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
         exact hind.comp e e.injective
       · intro j hj
         have hmem : w j ∈ IntermediateField.adjoin K
             (Set.range (fun ν : {ν : Fin M // ν ∈ S ∧ ν ∉ Set.range (Fin.elim0 : Fin 0 → Fin M)} ↦
-              w ν.1)) :=
+              w ν.val)) :=
           IntermediateField.subset_adjoin K _ ⟨⟨j, hj, by simp⟩, rfl⟩
         exact isSeparable_algebraMap
           (⟨w j, hmem⟩ : IntermediateField.adjoin K _)
     · have hrel_nonempty :
-          ∃ F : MvPolynomial S K, F ≠ 0 ∧ aeval (fun ν : S ↦ w ν.1) F = 0 := by
+          ∃ F : MvPolynomial S K, F ≠ 0 ∧ aeval (fun ν : S ↦ w ν.val) F = 0 := by
         rw [algebraicIndependent_iff] at hind
         push Not at hind
         obtain ⟨F, hFa, hF0⟩ := hind
         exact ⟨F, hF0, hFa⟩
       have hdeg_ex : ∃ d : ℕ, ∃ F : MvPolynomial S K,
-          F ≠ 0 ∧ aeval (fun ν : S ↦ w ν.1) F = 0 ∧ F.totalDegree = d := by
+          F ≠ 0 ∧ aeval (fun ν : S ↦ w ν.val) F = 0 ∧ F.totalDegree = d := by
         obtain ⟨F, hF0, hFa⟩ := hrel_nonempty
         exact ⟨F.totalDegree, F, hF0, hFa, rfl⟩
       obtain ⟨F, hF0, hFa, hFdeg⟩ := Nat.find_spec hdeg_ex
       have hFmin : ∀ F' : MvPolynomial S K,
-          F' ≠ 0 → aeval (fun ν : S ↦ w ν.1) F' = 0 → F.totalDegree ≤ F'.totalDegree := by
+          F' ≠ 0 → aeval (fun ν : S ↦ w ν.val) F' = 0 → F.totalDegree ≤ F'.totalDegree := by
         intro F' hF'0 hF'a
         rw [hFdeg]
         exact Nat.find_min' hdeg_ex ⟨F', hF'0, hF'a, rfl⟩
-      obtain ⟨i, hi_deriv⟩ := hsepRel (fun ν : S ↦ w ν.1) F hF0 hFa hFmin
-      have hFp_ne : aeval (fun ν : S ↦ w ν.1) (pderiv i F) ≠ 0 := by
+      obtain ⟨i, hi_deriv⟩ := hsepRel (fun ν : S ↦ w ν.val) F hF0 hFa hFmin
+      have hFp_ne : aeval (fun ν : S ↦ w ν.val) (pderiv i F) ≠ 0 := by
         intro h0
         have hle := hFmin (pderiv i F) hi_deriv h0
         have hlt := pderiv_totalDegree_lt F i hi_deriv
         omega
       have hi_sep : IsSeparable (IntermediateField.adjoin K
-          (Set.range (fun ν : S.erase i.1 ↦ w ν.1))) (w i.1) :=
+          (Set.range (fun ν : S.erase i.val ↦ w ν.val))) (w i.val) :=
         isSeparable_of_mvPolynomial_pderiv_ne_zero i F hFa hFp_ne
-      let S' := S.erase i.1
+      let S' := S.erase i.val
       have hS'_card : S'.card < n := by
         rw [← hcard]
-        exact Finset.card_erase_lt_of_mem i.2
+        exact Finset.card_erase_lt_of_mem i.property
       obtain ⟨r', τ', f', hτ'_mem, hf'_vars, hf'_eval, hdet', hind', hsep'⟩ :=
         ih S'.card hS'_card S' rfl
-      have hi_not_range : i.1 ∉ Set.range τ' := by
+      have hi_not_range : i.val ∉ Set.range τ' := by
         rintro ⟨a, ha⟩
         have hmem := hτ'_mem a
         rw [ha] at hmem
-        exact (Finset.notMem_erase i.1 S) hmem
-      let τ_fun : Fin (r' + 1) → Fin M := Fin.snoc τ' i.1
+        exact (Finset.notMem_erase i.val S) hmem
+      let τ_fun : Fin (r' + 1) → Fin M := Fin.snoc τ' i.val
       have hτ_inj : Function.Injective τ_fun := by
         intro a b
         refine Fin.lastCases ?_ (fun a' ↦ ?_) a
@@ -328,7 +329,7 @@ theorem exists_separating_jacobian_system
       let τ : Fin (r' + 1) ↪ Fin M := ⟨τ_fun, hτ_inj⟩
       let F_M : MvPolynomial (Fin M) K := rename Subtype.val F
       let f : Fin (r' + 1) → MvPolynomial (Fin M) K := Fin.snoc f' F_M
-      have hrange_eq : Set.range τ = insert i.1 (Set.range τ') := by
+      have hrange_eq : Set.range τ = insert i.val (Set.range τ') := by
         ext x
         simp only [Set.mem_range, Set.mem_insert_iff]
         constructor
@@ -339,24 +340,25 @@ theorem exists_separating_jacobian_system
         · rintro (rfl | ⟨a', rfl⟩)
           · exact ⟨Fin.last r', by simp [τ, τ_fun]⟩
           · exact ⟨a'.castSucc, by simp [τ, τ_fun]⟩
-      have hτ_last : τ (Fin.last r') = i.1 := by simp [τ, τ_fun]
+      have hτ_last : τ (Fin.last r') = i.val := by simp [τ, τ_fun]
       have hτ_cast : ∀ a' : Fin r', τ a'.castSucc = τ' a' := fun a' ↦ by simp [τ, τ_fun]
       let hB_equiv :
           {ν : Fin M // ν ∈ S ∧ ν ∉ Set.range τ} ≃ {ν : Fin M // ν ∈ S' ∧ ν ∉ Set.range τ'} :=
-        { toFun := fun ν ↦ ⟨ν.1,
-            Finset.mem_erase.mpr ⟨fun h ↦ ν.2.2 ⟨Fin.last r', by rw [hτ_last, h]⟩, ν.2.1⟩,
-            fun ⟨a', ha'⟩ ↦ ν.2.2 ⟨a'.castSucc, by rw [hτ_cast, ha']⟩⟩
-          invFun := fun ν ↦ ⟨ν.1, Finset.mem_of_mem_erase ν.2.1,
+        { toFun := fun ν ↦ ⟨ν.val,
+            Finset.mem_erase.mpr ⟨fun h ↦ ν.property.2 ⟨Fin.last r', by rw [hτ_last, h]⟩,
+              ν.property.1⟩,
+            fun ⟨a', ha'⟩ ↦ ν.property.2 ⟨a'.castSucc, by rw [hτ_cast, ha']⟩⟩
+          invFun := fun ν ↦ ⟨ν.val, Finset.mem_of_mem_erase ν.property.1,
             fun h ↦ by
               rw [hrange_eq] at h
               rcases h with h1 | h'
-              · have hm : i.1 ∈ S' := h1 ▸ ν.2.1
-                exact (Finset.notMem_erase i.1 S) hm
-              · exact ν.2.2 h'⟩
+              · have hm : i.val ∈ S' := h1 ▸ ν.property.1
+                exact (Finset.notMem_erase i.val S) hm
+              · exact ν.property.2 h'⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
-      have hB_range : Set.range (fun ν : {ν : Fin M // ν ∈ S ∧ ν ∉ Set.range τ} ↦ w ν.1) =
-          Set.range (fun ν : {ν : Fin M // ν ∈ S' ∧ ν ∉ Set.range τ'} ↦ w ν.1) := by
+      have hB_range : Set.range (fun ν : {ν : Fin M // ν ∈ S ∧ ν ∉ Set.range τ} ↦ w ν.val) =
+          Set.range (fun ν : {ν : Fin M // ν ∈ S' ∧ ν ∉ Set.range τ'} ↦ w ν.val) := by
         ext x
         constructor
         · rintro ⟨ν, rfl⟩; exact ⟨hB_equiv ν, rfl⟩
@@ -364,7 +366,7 @@ theorem exists_separating_jacobian_system
       refine ⟨r' + 1, τ, f, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro a
         refine Fin.lastCases ?_ (fun a' ↦ ?_) a
-        · rw [hτ_last]; exact i.2
+        · rw [hτ_last]; exact i.property
         · rw [hτ_cast]; exact Finset.mem_of_mem_erase (hτ'_mem a')
       · intro a
         refine Fin.lastCases ?_ (fun a' ↦ ?_) a
@@ -372,9 +374,9 @@ theorem exists_separating_jacobian_system
           intro x hx
           have hsub := vars_rename (f := (Subtype.val : S → Fin M)) F hx
           obtain ⟨ν, _, rfl⟩ := Finset.mem_image.mp hsub
-          exact ν.2
+          exact ν.property
         · simp only [f, Fin.snoc_castSucc]
-          exact (hf'_vars a').trans (Finset.erase_subset i.1 S)
+          exact (hf'_vars a').trans (Finset.erase_subset i.val S)
       · intro a
         refine Fin.lastCases ?_ (fun a' ↦ ?_) a
         · simp only [f, Fin.snoc_last, F_M, aeval_rename]
@@ -393,8 +395,8 @@ theorem exists_separating_jacobian_system
         rw [hdet_eq, Matrix.det_succ_column J (Fin.last r'), Fin.sum_univ_castSucc]
         have htop_zero : ∀ a' : Fin r', J a'.castSucc (Fin.last r') = 0 := by
           intro a'
-          have hnotmem : i.1 ∉ (f' a').vars := fun hm ↦
-            (Finset.notMem_erase i.1 S) (hf'_vars a' hm)
+          have hnotmem : i.val ∉ (f' a').vars := fun hm ↦
+            (Finset.notMem_erase i.val S) (hf'_vars a' hm)
           simp only [J, Matrix.of_apply, hτ_last, f, Fin.snoc_castSucc]
           rw [pderiv_eq_zero_of_notMem_vars hnotmem, map_zero]
         have hsum_zero : ∑ a' : Fin r',
@@ -407,7 +409,7 @@ theorem exists_separating_jacobian_system
           rw [← two_mul, pow_mul]
           norm_num
         have hlast_entry :
-            J (Fin.last r') (Fin.last r') = aeval (fun ν : S ↦ w ν.1) (pderiv i F) := by
+            J (Fin.last r') (Fin.last r') = aeval (fun ν : S ↦ w ν.val) (pderiv i F) := by
           simp only [J, Matrix.of_apply, hτ_last, f, Fin.snoc_last, F_M, evW,
             AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
           rw [pderiv_rename Subtype.val_injective i F, aeval_rename]
@@ -425,27 +427,27 @@ theorem exists_separating_jacobian_system
       · exact hind'.comp hB_equiv hB_equiv.injective
       · intro j hj
         let K_B := IntermediateField.adjoin K
-          (Set.range (fun ν : {ν : Fin M // ν ∈ S ∧ ν ∉ Set.range τ} ↦ w ν.1))
+          (Set.range (fun ν : {ν : Fin M // ν ∈ S ∧ ν ∉ Set.range τ} ↦ w ν.val))
         let K_B' := IntermediateField.adjoin K
-          (Set.range (fun ν : {ν : Fin M // ν ∈ S' ∧ ν ∉ Set.range τ'} ↦ w ν.1))
+          (Set.range (fun ν : {ν : Fin M // ν ∈ S' ∧ ν ∉ Set.range τ'} ↦ w ν.val))
         have hKB_eq : K_B = K_B' := by simp only [K_B, K_B', hB_range]
         change IsSeparable K_B (w j)
         rw [hKB_eq]
-        by_cases hji : j = i.1
+        by_cases hji : j = i.val
         · subst hji
           let E' : IntermediateField K Ω :=
-            IntermediateField.adjoin K (Set.range (fun ν : S' ↦ w ν.1))
+            IntermediateField.adjoin K (Set.range (fun ν : S' ↦ w ν.val))
           let E'' : IntermediateField K_B' Ω :=
-            IntermediateField.adjoin K_B' (Set.range (fun ν : S' ↦ w ν.1))
+            IntermediateField.adjoin K_B' (Set.range (fun ν : S' ↦ w ν.val))
           have hE''_sep : Algebra.IsSeparable K_B' E'' := by
             rw [IntermediateField.isSeparable_adjoin_iff_isSeparable]
             rintro _ ⟨ν, rfl⟩
-            exact hsep' ν.1 ν.2
+            exact hsep' ν.val ν.property
           have hE'_le : E' ≤ E''.restrictScalars K := by
             rw [IntermediateField.adjoin_le_iff]
             rintro _ ⟨ν, rfl⟩
             exact IntermediateField.subset_adjoin K_B' _ ⟨ν, rfl⟩
-          have hi_sep_E'' : IsSeparable E'' (w i.1) := by
+          have hi_sep_E'' : IsSeparable E'' (w i.val) := by
             let _ : Algebra E' E'' :=
               RingHom.toAlgebra (IntermediateField.inclusion hE'_le).toRingHom
             have _ : IsScalarTower E' E'' Ω := IsScalarTower.of_algebraMap_eq (fun _ ↦ rfl)
@@ -638,7 +640,7 @@ private lemma isAlgebraic_of_algebraicIndependent_card_eq
     rw [h4, h3]
   have hT_eq : T = s := by
     have hfin_T : T.Finite := by
-      rw [← Cardinal.lt_aleph0_iff_set_finite, hcard_T, Cardinal.lt_aleph0_iff_set_finite]
+      rw [← Cardinal.mk_set_lt_aleph0_iff, hcard_T, Cardinal.mk_set_lt_aleph0_iff]
       exact hfin_s
     let _ : Fintype T := hfin_T.fintype
     have hnat : Fintype.card T = Fintype.card s := by
@@ -736,7 +738,7 @@ private lemma isSeparable_of_forall_derivation_eq_zero
       obtain ⟨k, s, hs⟩ := IsPurelyInseparable.pow_mem S p α
       refine ⟨k, hSE ?_⟩
       rw [← hs]
-      exact s.2
+      exact s.property
     let k := Nat.find hpow_ex
     have hk_mem : α ^ (p ^ k) ∈ E := Nat.find_spec hpow_ex
     have hk_pos : 0 < k := by
@@ -770,7 +772,7 @@ private lemma isSeparable_of_forall_derivation_eq_zero
       rw [isPurelyInseparable_iff_pow_mem E p]
       intro x
       obtain ⟨n, s, hs⟩ := IsPurelyInseparable.pow_mem S p x
-      exact ⟨n, ⟨(s : L), hSE s.2⟩, hs⟩
+      exact ⟨n, ⟨(s : L), hSE s.property⟩, hs⟩
     let mβ : Polynomial E := minpoly E β
     have hmβ_deriv : Polynomial.derivative mβ = 0 := by
       obtain ⟨n, y, hn⟩ := (isPurelyInseparable_iff_minpoly_eq_X_pow_sub_C E p).mp hpi_E β
@@ -781,7 +783,7 @@ private lemma isSeparable_of_forall_derivation_eq_zero
         have h1 : Polynomial.aeval β (minpoly E β) = 0 := minpoly.aeval E β
         rw [hn] at h1
         have hβ_eq : β = (y : L) := sub_eq_zero.mp (by simpa using h1)
-        exact hβ_not (hβ_eq ▸ y.2)
+        exact hβ_not (hβ_eq ▸ y.property)
       have hpn : p ∣ p ^ n := dvd_pow_self p hn_pos.ne'
       change Polynomial.derivative (minpoly E β) = 0
       rw [hn, Polynomial.derivative_sub, Polynomial.derivative_C, sub_zero,
@@ -896,10 +898,10 @@ private lemma isSeparable_adjoin_of_isSeparable_coe
     {K Ω : Type u} [Field K] [Field Ω] [Algebra K Ω]
     {M : ℕ} (w : Fin M → Ω) (B₀ : Finset (Fin M))
     (hB₀_sep : ∀ j : Fin M,
-      IsSeparable (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.1))) (w j)) :
+      IsSeparable (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.val))) (w j)) :
     let L : IntermediateField K Ω := IntermediateField.adjoin K (Set.range w)
     let wL : Fin M → L := fun j ↦ ⟨w j, IntermediateField.subset_adjoin K _ ⟨j, rfl⟩⟩
-    Algebra.IsSeparable (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ wL ν.1))) L := by
+    Algebra.IsSeparable (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ wL ν.val))) L := by
   classical
   intro L wL
   have hL_gen : IntermediateField.adjoin K (Set.range wL) = ⊤ := by
@@ -909,18 +911,18 @@ private lemma isSeparable_adjoin_of_isSeparable_coe
       rw [IntermediateField.adjoin_le_iff]
       rintro _ ⟨j, rfl⟩
       exact ⟨wL j, IntermediateField.subset_adjoin K _ ⟨j, rfl⟩, rfl⟩
-    obtain ⟨y, hy, hyx⟩ := hle x.2
+    obtain ⟨y, hy, hyx⟩ := hle x.property
     have hxy : y = x := L.val.injective hyx
     exact hxy ▸ hy
-  let K₀ : IntermediateField K L := IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ wL ν.1))
-  let K₀Ω : IntermediateField K Ω := IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.1))
+  let K₀ : IntermediateField K L := IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ wL ν.val))
+  let K₀Ω : IntermediateField K Ω := IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.val))
   have hmap_eq : K₀.map L.val = K₀Ω := by
     rw [IntermediateField.adjoin_map]
     congr 1
     ext x
     constructor
     · rintro ⟨_, ⟨ν, rfl⟩, rfl⟩; exact ⟨ν, rfl⟩
-    · rintro ⟨ν, rfl⟩; exact ⟨wL ν.1, ⟨ν, rfl⟩, rfl⟩
+    · rintro ⟨ν, rfl⟩; exact ⟨wL ν.val, ⟨ν, rfl⟩, rfl⟩
   let eK₀ : K₀ ≃ₐ[K] K₀Ω := (K₀.equivMap L.val).trans (IntermediateField.equivOfEq hmap_eq)
   have hwL_sep : ∀ j : Fin M, IsSeparable K₀ (wL j) := by
     intro j
@@ -996,7 +998,7 @@ private lemma derivation_eq_zero_of_eval_other_eq_zero
     (hg : ∀ i : Fin h, aeval wL (g i) = 0)
     (hdet : (Matrix.of fun i j : Fin h ↦ aeval wL (pderiv (σ j) (g i))).det ≠ 0)
     (d : Derivation K L L)
-    (hd_other : ∀ ν : {ν : Fin M // ν ∉ Set.range σ}, d (wL ν.1) = 0) :
+    (hd_other : ∀ ν : {ν : Fin M // ν ∉ Set.range σ}, d (wL ν.val) = 0) :
     d = 0 := by
   classical
   let M_L : Matrix (Fin h) (Fin h) L :=
@@ -1082,15 +1084,15 @@ private lemma exists_disjoint_separating_basis_of_basis
     (hg : ∀ i : Fin h, aeval w (g i) = 0)
     (hdet : aeval w (Matrix.det (Matrix.of fun i j : Fin h ↦ pderiv (σ j) (g i))) ≠ 0)
     (B₀ : Finset (Fin M))
-    (hB₀_ind : AlgebraicIndependent K (fun ν : B₀ ↦ w ν.1))
+    (hB₀_ind : AlgebraicIndependent K (fun ν : B₀ ↦ w ν.val))
     (hB₀_sep : ∀ j : Fin M,
-      IsSeparable (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.1))) (w j)) :
+      IsSeparable (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.val))) (w j)) :
     ∃ S₀ : Finset (Fin M),
       S₀.card = B₀.card ∧
       (∀ ν ∈ S₀, ν ∉ Set.range σ) ∧
-      AlgebraicIndependent K (fun ν : S₀ ↦ w ν.1) ∧
+      AlgebraicIndependent K (fun ν : S₀ ↦ w ν.val) ∧
       ∀ j : Fin M, IsSeparable (IntermediateField.adjoin K
-        (Set.range (fun ν : S₀ ↦ w ν.1))) (w j) := by
+        (Set.range (fun ν : S₀ ↦ w ν.val))) (w j) := by
   classical
   let other := {ν : Fin M // ν ∉ Set.range σ}
   let L : IntermediateField K Ω := IntermediateField.adjoin K (Set.range w)
@@ -1102,27 +1104,27 @@ private lemma exists_disjoint_separating_basis_of_basis
       rw [IntermediateField.adjoin_le_iff]
       rintro _ ⟨j, rfl⟩
       exact ⟨wL j, IntermediateField.subset_adjoin K _ ⟨j, rfl⟩, rfl⟩
-    obtain ⟨y, hy, hyx⟩ := hle x.2
+    obtain ⟨y, hy, hyx⟩ := hle x.property
     have hxy : y = x := L.val.injective hyx
     exact hxy ▸ hy
-  have hB₀_indL : AlgebraicIndependent K (fun ν : B₀ ↦ wL ν.1) := by
+  have hB₀_indL : AlgebraicIndependent K (fun ν : B₀ ↦ wL ν.val) := by
     rw [algebraicIndependent_iff] at hB₀_ind ⊢
     intro p hp
     apply hB₀_ind p
     have h1 := congrArg L.val hp
-    have hcomp : L.val.comp (aeval (fun ν : B₀ ↦ wL ν.1)) = aeval (fun ν : B₀ ↦ w ν.1) := by
+    have hcomp : L.val.comp (aeval (fun ν : B₀ ↦ wL ν.val)) = aeval (fun ν : B₀ ↦ w ν.val) := by
       apply MvPolynomial.algHom_ext
       intro ν; simp [wL]
     simpa [← hcomp] using h1
   let K₀L : IntermediateField K L :=
-    IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ wL ν.1))
+    IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ wL ν.val))
   have hK₀_sep : Algebra.IsSeparable K₀L L :=
     isSeparable_adjoin_of_isSeparable_coe w B₀ hB₀_sep
   have hK₀_alg : Algebra.IsAlgebraic K₀L L := Algebra.IsIntegral.isAlgebraic
   have hD_exists : ∀ ν₀ : B₀, ∃ D : Derivation K L L,
-      ∀ ν : B₀, D (wL ν.1) = if ν = ν₀ then 1 else 0 :=
+      ∀ ν : B₀, D (wL ν.val) = if ν = ν₀ then 1 else 0 :=
     fun ν₀ ↦ exists_derivation_of_algebraicIndependent_isSeparable
-      (fun ν : B₀ ↦ wL ν.1) hB₀_indL hK₀_sep ν₀
+      (fun ν : B₀ ↦ wL ν.val) hB₀_indL hK₀_sep ν₀
   choose D hD using hD_exists
   have hcomp_w : L.val.comp (aeval wL) = aeval w := by
     apply MvPolynomial.algHom_ext; intro ν; simp [wL]
@@ -1143,7 +1145,7 @@ private lemma exists_disjoint_separating_basis_of_basis
     change evW (Matrix.det (Matrix.of fun i j : Fin h ↦ pderiv (σ j) (g i))) = 0
     rw [← hcoe, h0, map_zero]
   let Φ_ev : Derivation K L L →ₗ[L] (other → L) :=
-    { toFun := fun d ν ↦ d (wL ν.1)
+    { toFun := fun d ν ↦ d (wL ν.val)
       map_add' := fun d₁ d₂ ↦ by ext ν; simp
       map_smul' := fun c d ↦ by ext ν; simp }
   have hΦ_ev_inj : Function.Injective Φ_ev := by
@@ -1154,18 +1156,18 @@ private lemma exists_disjoint_separating_basis_of_basis
   have hD_li : LinearIndependent L D := by
     rw [Fintype.linearIndependent_iff]
     intro c hc ν₁
-    have h0 : (∑ ν₀ : B₀, c ν₀ • D ν₀) (wL ν₁.1) = 0 := by rw [hc]; rfl
-    have hsum : (∑ ν₀ : B₀, c ν₀ • D ν₀) (wL ν₁.1) = ∑ ν₀ : B₀, c ν₀ * D ν₀ (wL ν₁.1) := by
+    have h0 : (∑ ν₀ : B₀, c ν₀ • D ν₀) (wL ν₁.val) = 0 := by rw [hc]; rfl
+    have hsum : (∑ ν₀ : B₀, c ν₀ • D ν₀) (wL ν₁.val) = ∑ ν₀ : B₀, c ν₀ * D ν₀ (wL ν₁.val) := by
       simp [smul_eq_mul]
     rw [hsum] at h0
-    have hval : ∑ ν₀ : B₀, c ν₀ * D ν₀ (wL ν₁.1) = c ν₁ := by simp_rw [hD _ ν₁]; simp
+    have hval : ∑ ν₀ : B₀, c ν₀ * D ν₀ (wL ν₁.val) = c ν₁ := by simp_rw [hD _ ν₁]; simp
     rwa [hval] at h0
   have hΦD_li : LinearIndependent L (fun ν₀ : B₀ ↦ Φ_ev (D ν₀)) :=
     hD_li.map' Φ_ev (LinearMap.ker_eq_bot.mpr hΦ_ev_inj)
   -- Extract a `|B₀| × |B₀|` invertible submatrix of `M_D := (D b (wL ν))_{b : B₀, ν : other}`.
-  let M_D : Matrix B₀ other L := Matrix.of fun b ν ↦ D b (wL ν.1)
+  let M_D : Matrix B₀ other L := Matrix.of fun b ν ↦ D b (wL ν.val)
   have hrank : M_D.rank = Fintype.card B₀ := by
-    rw [← Matrix.rank_transpose, Matrix.rank_eq_finrank_span_cols]
+    rw [← Matrix.rank_transpose, ← Matrix.finrank_span_range_col]
     have hcols : Set.range M_D.transpose.col = Set.range (fun b : B₀ ↦ Φ_ev (D b)) := by
       ext v
       simp only [Set.mem_range, Matrix.col]
@@ -1173,7 +1175,7 @@ private lemma exists_disjoint_separating_basis_of_basis
     rw [hcols, finrank_span_eq_card hΦD_li]
   have hspan_cols : Submodule.span L (Set.range (fun ν : other ↦ M_D.col ν)) = ⊤ := by
     refine Submodule.eq_top_of_finrank_eq ?_
-    rw [← Matrix.rank_eq_finrank_span_cols, hrank, Module.finrank_pi]
+    rw [Matrix.finrank_span_range_col, hrank, Module.finrank_pi]
   obtain ⟨s, hs_sub, hs_span_eq, hs_li⟩ :=
     exists_linearIndependent L (Set.range (fun ν : other ↦ M_D.col ν))
   have hs_span : Submodule.span L (Set.range ((↑) : s → B₀ → L)) = ⊤ := by
@@ -1185,13 +1187,13 @@ private lemma exists_disjoint_separating_basis_of_basis
     have := Module.finrank_eq_card_basis b_s
     simpa [Module.finrank_pi] using this.symm
   let e_s : B₀ ≃ s := (Fintype.equivOfCardEq hcard_s).symm
-  have hmem_col : ∀ b : B₀, ∃ ν : other, M_D.col ν = (e_s b).1 := fun b ↦ hs_sub (e_s b).2
+  have hmem_col : ∀ b : B₀, ∃ ν : other, M_D.col ν = (e_s b).val := fun b ↦ hs_sub (e_s b).property
   choose ψ hψ using hmem_col
   have hψ_inj : Function.Injective ψ := fun b₁ b₂ h ↦ by
     apply e_s.injective; apply Subtype.ext; rw [← hψ b₁, ← hψ b₂, h]
-  let P : Matrix B₀ B₀ L := Matrix.of fun b₁ b₂ ↦ D b₁ (wL (ψ b₂).1)
+  let P : Matrix B₀ B₀ L := Matrix.of fun b₁ b₂ ↦ D b₁ (wL (ψ b₂).val)
   have hP_li : LinearIndependent L P.col := by
-    have heq : P.col = (fun b : B₀ ↦ (e_s b).1) := by
+    have heq : P.col = (fun b : B₀ ↦ (e_s b).val) := by
       ext b₁ b₂; simpa [P, M_D, Matrix.col] using congr_fun (hψ b₁) b₂
     rw [heq]; exact hs_li.comp e_s e_s.injective
   have hP_unit : IsUnit P.det := by
@@ -1199,28 +1201,28 @@ private lemma exists_disjoint_separating_basis_of_basis
     exact hP_li
   have hP_inv_mul : P⁻¹ * P = 1 := Matrix.nonsing_inv_mul P hP_unit
   have hP_mul_inv : P * P⁻¹ = 1 := Matrix.mul_nonsing_inv P hP_unit
-  let S₀ : Finset (Fin M) := Finset.univ.image (fun b : B₀ ↦ (ψ b).1)
-  have hψ_val_inj : Function.Injective (fun b : B₀ ↦ (ψ b).1) :=
+  let S₀ : Finset (Fin M) := Finset.univ.image (fun b : B₀ ↦ (ψ b).val)
+  have hψ_val_inj : Function.Injective (fun b : B₀ ↦ (ψ b).val) :=
     Subtype.val_injective.comp hψ_inj
   have hS₀_card : S₀.card = B₀.card := by
     rw [Finset.card_image_of_injective _ hψ_val_inj, Finset.card_univ, Fintype.card_coe]
   have hS₀_disj : ∀ ν ∈ S₀, ν ∉ Set.range σ := by
     intro ν hν
     obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hν
-    exact (ψ b).2
+    exact (ψ b).property
   let eS : B₀ ≃ S₀ :=
-    Equiv.ofBijective (fun b ↦ ⟨(ψ b).1, Finset.mem_image_of_mem _ (Finset.mem_univ b)⟩)
+    Equiv.ofBijective (fun b ↦ ⟨(ψ b).val, Finset.mem_image_of_mem _ (Finset.mem_univ b)⟩)
       ⟨fun b₁ b₂ h ↦ hψ_inj (Subtype.ext (congrArg (Subtype.val : S₀ → Fin M) h)),
        fun ⟨ν, hν⟩ ↦ by obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hν; exact ⟨b, rfl⟩⟩
   have hdual_deriv : ∀ ν₁ : S₀, ∃ d : Derivation K L L,
-      ∀ ν : S₀, d (wL ν.1) = if ν = ν₁ then 1 else 0 := by
+      ∀ ν : S₀, d (wL ν.val) = if ν = ν₁ then 1 else 0 := by
     intro ν₁
     refine ⟨∑ b : B₀, P⁻¹ (eS.symm ν₁) b • D b, fun ν ↦ ?_⟩
-    have hsum : (∑ b : B₀, P⁻¹ (eS.symm ν₁) b • D b) (wL ν.1) =
-        ∑ b : B₀, P⁻¹ (eS.symm ν₁) b * D b (wL ν.1) := by simp [smul_eq_mul]
+    have hsum : (∑ b : B₀, P⁻¹ (eS.symm ν₁) b • D b) (wL ν.val) =
+        ∑ b : B₀, P⁻¹ (eS.symm ν₁) b * D b (wL ν.val) := by simp [smul_eq_mul]
     rw [hsum]
-    have hν_eq : ν.1 = (ψ (eS.symm ν)).1 := congrArg Subtype.val (eS.apply_symm_apply ν).symm
-    have hprod : ∑ b : B₀, P⁻¹ (eS.symm ν₁) b * D b (wL ν.1) =
+    have hν_eq : ν.val = (ψ (eS.symm ν)).val := congrArg Subtype.val (eS.apply_symm_apply ν).symm
+    have hprod : ∑ b : B₀, P⁻¹ (eS.symm ν₁) b * D b (wL ν.val) =
         (P⁻¹ * P) (eS.symm ν₁) (eS.symm ν) := by
       rw [Matrix.mul_apply]
       refine Finset.sum_congr rfl fun b _ ↦ ?_
@@ -1242,23 +1244,23 @@ private lemma exists_disjoint_separating_basis_of_basis
     apply L.val.injective
     rw [map_zero]
     exact (congrArg (fun f : MvPolynomial S K →ₐ[K] Ω ↦ f F') hcomp).trans hF'a
-  have hind_S₀L : AlgebraicIndependent K (fun ν : S₀ ↦ wL ν.1) :=
-    algebraicIndependent_of_dual_derivations hsepRel_L (fun ν : S₀ ↦ wL ν.1) hdual_deriv
-  have hind_S₀ : AlgebraicIndependent K (fun ν : S₀ ↦ w ν.1) := by
+  have hind_S₀L : AlgebraicIndependent K (fun ν : S₀ ↦ wL ν.val) :=
+    algebraicIndependent_of_dual_derivations hsepRel_L (fun ν : S₀ ↦ wL ν.val) hdual_deriv
+  have hind_S₀ : AlgebraicIndependent K (fun ν : S₀ ↦ w ν.val) := by
     rw [algebraicIndependent_iff] at hind_S₀L ⊢
     intro p hp
     apply hind_S₀L p
     apply L.val.injective
     rw [map_zero]
-    have hcomp : L.val.comp (aeval (fun ν : S₀ ↦ wL ν.1)) = aeval (fun ν : S₀ ↦ w ν.1) := by
+    have hcomp : L.val.comp (aeval (fun ν : S₀ ↦ wL ν.val)) = aeval (fun ν : S₀ ↦ w ν.val) := by
       apply MvPolynomial.algHom_ext; intro ν; simp [wL]
     exact (congrArg (fun f : MvPolynomial S₀ K →ₐ[K] Ω ↦ f p) hcomp).trans hp
   refine ⟨S₀, hS₀_card, hS₀_disj, hind_S₀, ?_⟩
   let K_S₀L : IntermediateField K L :=
-    IntermediateField.adjoin K (Set.range (fun ν : S₀ ↦ wL ν.1))
+    IntermediateField.adjoin K (Set.range (fun ν : S₀ ↦ wL ν.val))
   have hL_alg_S₀ : Algebra.IsAlgebraic K_S₀L L :=
     isAlgebraic_of_algebraicIndependent_card_eq
-      (fun ν : B₀ ↦ wL ν.1) (fun ν : S₀ ↦ wL ν.1)
+      (fun ν : B₀ ↦ wL ν.val) (fun ν : S₀ ↦ wL ν.val)
       hB₀_indL hK₀_alg hind_S₀L (by simp [hS₀_card])
   have hL_fin_S₀ : Module.Finite K_S₀L L := by
     have htop : IntermediateField.adjoin K_S₀L (Set.range wL) = ⊤ := by
@@ -1288,43 +1290,43 @@ private lemma exists_disjoint_separating_basis_of_basis
           rw [hc, d.map_smul, Algebra.smul_def, Algebra.smul_def]; rfl
         map_one_eq_zero' := d.map_one_eq_zero'
         leibniz' := d.leibniz' }
-    let d' : Derivation K L L := dK - ∑ b : B₀, dK (wL b.1) • D b
-    have hd'_B₀ : ∀ b : B₀, d' (wL b.1) = 0 := fun b ↦ by
-      have h1 : d' (wL b.1) = dK (wL b.1) - ∑ b' : B₀, dK (wL b'.1) * D b' (wL b.1) := by
+    let d' : Derivation K L L := dK - ∑ b : B₀, dK (wL b.val) • D b
+    have hd'_B₀ : ∀ b : B₀, d' (wL b.val) = 0 := fun b ↦ by
+      have h1 : d' (wL b.val) = dK (wL b.val) - ∑ b' : B₀, dK (wL b'.val) * D b' (wL b.val) := by
         simp [d', smul_eq_mul]
       rw [h1]
       simp_rw [hD _ b]
       simp
-    have hd'_K₀ : ∀ x : K₀L, d' x.1 = 0 := by
+    have hd'_K₀ : ∀ x : K₀L, d' x.val = 0 := by
       have hle : K₀L ≤ derivationKerField d' := by
         rw [IntermediateField.adjoin_le_iff]
         rintro _ ⟨b, rfl⟩; exact hd'_B₀ b
-      exact fun x ↦ hle x.2
+      exact fun x ↦ hle x.property
     have hd'_zero : d' = 0 := by
       let d'_K₀ : Derivation K₀L L L :=
         { toFun := d'
           map_add' := d'.map_add'
           map_smul' := fun c x ↦ by
-            change d' (c.1 * x) = c.1 * d' x
+            change d' (c.val * x) = c.val * d' x
             rw [Derivation.leibniz, hd'_K₀ c, smul_zero, add_zero, smul_eq_mul]
           map_one_eq_zero' := d'.map_one_eq_zero'
           leibniz' := d'.leibniz' }
       have h0 : d'_K₀ = 0 := derivation_eq_zero_of_isSeparable d'_K₀
       exact Derivation.ext fun x ↦ congrArg (fun f : Derivation K₀L L L ↦ f x) h0
-    have hdK_eq : dK = ∑ b : B₀, dK (wL b.1) • D b := sub_eq_zero.mp hd'_zero
-    have hdK_B₀ : ∀ b : B₀, dK (wL b.1) = 0 := by
-      have hrow0 : ∀ b' : B₀, ∑ b : B₀, dK (wL b.1) * P b b' = 0 := fun b' ↦ by
-        have h0 : dK (wL (ψ b').1) = 0 := by
+    have hdK_eq : dK = ∑ b : B₀, dK (wL b.val) • D b := sub_eq_zero.mp hd'_zero
+    have hdK_B₀ : ∀ b : B₀, dK (wL b.val) = 0 := by
+      have hrow0 : ∀ b' : B₀, ∑ b : B₀, dK (wL b.val) * P b b' = 0 := fun b' ↦ by
+        have h0 : dK (wL (ψ b').val) = 0 := by
           change d (algebraMap K_S₀L L
-            ⟨wL (ψ b').1, IntermediateField.subset_adjoin K _ ⟨eS b', rfl⟩⟩) = 0
+            ⟨wL (ψ b').val, IntermediateField.subset_adjoin K _ ⟨eS b', rfl⟩⟩) = 0
           exact d.map_algebraMap _
         rw [hdK_eq] at h0
         simpa [P, smul_eq_mul] using h0
       intro b₀
-      have hsum : ∑ b' : B₀, (∑ b : B₀, dK (wL b.1) * P b b') * P⁻¹ b' b₀ = 0 :=
+      have hsum : ∑ b' : B₀, (∑ b : B₀, dK (wL b.val) * P b b') * P⁻¹ b' b₀ = 0 :=
         Finset.sum_eq_zero fun b' _ ↦ by rw [hrow0 b', zero_mul]
-      have hswap : ∑ b' : B₀, (∑ b : B₀, dK (wL b.1) * P b b') * P⁻¹ b' b₀ =
-          ∑ b : B₀, dK (wL b.1) * (P * P⁻¹) b b₀ := by
+      have hswap : ∑ b' : B₀, (∑ b : B₀, dK (wL b.val) * P b b') * P⁻¹ b' b₀ =
+          ∑ b : B₀, dK (wL b.val) * (P * P⁻¹) b b₀ := by
         simp_rw [Finset.sum_mul, mul_assoc]
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun b _ ↦ ?_
@@ -1336,7 +1338,7 @@ private lemma exists_disjoint_separating_basis_of_basis
       rw [hdK_eq]
       simp [hdK_B₀]
   intro j
-  exact isSeparable_coe_of_isSeparable_adjoin L (fun ν : S₀ ↦ wL ν.1) hL_sep_S₀ (wL j)
+  exact isSeparable_coe_of_isSeparable_adjoin L (fun ν : S₀ ↦ wL ν.val) hL_sep_S₀ (wL j)
 
 public section
 
@@ -1352,27 +1354,27 @@ theorem exists_disjoint_separating_basis_of_jacobian_det_ne_zero
     (hdet : aeval w (Matrix.det (Matrix.of fun i j : Fin h ↦ pderiv (σ j) (g i))) ≠ 0) :
     ∃ S₀ : Finset (Fin M),
       (∀ ν ∈ S₀, ν ∉ Set.range σ) ∧
-      AlgebraicIndependent K (fun ν : S₀ ↦ w ν.1) ∧
+      AlgebraicIndependent K (fun ν : S₀ ↦ w ν.val) ∧
       ∀ j : Fin M, IsSeparable (IntermediateField.adjoin K
-        (Set.range (fun ν : S₀ ↦ w ν.1))) (w j) := by
+        (Set.range (fun ν : S₀ ↦ w ν.val))) (w j) := by
   classical
   obtain ⟨r, τ, _, _, _, _, _, hind, hsep⟩ :=
     exists_separating_jacobian_system hsepRel w Finset.univ
   let B₀ : Finset (Fin M) := Finset.univ.filter (fun ν ↦ ν ∉ Set.range τ)
   let eB : B₀ ≃ {ν : Fin M // ν ∈ (Finset.univ : Finset (Fin M)) ∧ ν ∉ Set.range τ} :=
-    { toFun := fun ν ↦ ⟨ν.1, Finset.mem_univ _, (Finset.mem_filter.mp ν.2).2⟩
-      invFun := fun ν ↦ ⟨ν.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ν.2.2⟩⟩
+    { toFun := fun ν ↦ ⟨ν.val, Finset.mem_univ _, (Finset.mem_filter.mp ν.property).2⟩
+      invFun := fun ν ↦ ⟨ν.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ν.property.2⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  have hB₀_ind : AlgebraicIndependent K (fun ν : B₀ ↦ w ν.1) := hind.comp eB eB.injective
-  have hrange : Set.range (fun ν : B₀ ↦ w ν.1) =
+  have hB₀_ind : AlgebraicIndependent K (fun ν : B₀ ↦ w ν.val) := hind.comp eB eB.injective
+  have hrange : Set.range (fun ν : B₀ ↦ w ν.val) =
       Set.range (fun ν : {ν : Fin M // ν ∈ (Finset.univ : Finset (Fin M)) ∧ ν ∉ Set.range τ} ↦
-        w ν.1) := by
+        w ν.val) := by
     ext x; constructor
     · rintro ⟨ν, rfl⟩; exact ⟨eB ν, rfl⟩
     · rintro ⟨ν, rfl⟩; exact ⟨eB.symm ν, rfl⟩
   have hB₀_sep : ∀ j : Fin M,
-      IsSeparable (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.1))) (w j) := by
+      IsSeparable (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.val))) (w j) := by
     intro j; rw [hrange]; exact hsep j (Finset.mem_univ j)
   obtain ⟨S₀, _, hdisj, hS₀_ind, hS₀_sep⟩ :=
     exists_disjoint_separating_basis_of_basis hsepRel w σ g hg hdet B₀ hB₀_ind hB₀_sep
@@ -1391,12 +1393,12 @@ theorem algebraicIndependent_and_separable_of_jacobian_det_ne_zero_of_separable
     (hg : ∀ i : Fin h, aeval w (g i) = 0)
     (hdet : aeval w (Matrix.det (Matrix.of fun i j : Fin h ↦ pderiv (σ j) (g i))) ≠ 0)
     (B₀ : Finset (Fin M)) (hB₀_card : B₀.card + h = M)
-    (hB₀_ind : AlgebraicIndependent K (fun ν : B₀ ↦ w ν.1))
+    (hB₀_ind : AlgebraicIndependent K (fun ν : B₀ ↦ w ν.val))
     (hB₀_sep : ∀ j : Fin M,
-      IsSeparable (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.1))) (w j)) :
-    AlgebraicIndependent K (fun ν : {ν : Fin M // ν ∉ Set.range σ} ↦ w ν.1) ∧
+      IsSeparable (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.val))) (w j)) :
+    AlgebraicIndependent K (fun ν : {ν : Fin M // ν ∉ Set.range σ} ↦ w ν.val) ∧
       ∀ j : Fin M, IsSeparable (IntermediateField.adjoin K
-        (Set.range (fun ν : {ν : Fin M // ν ∉ Set.range σ} ↦ w ν.1))) (w j) := by
+        (Set.range (fun ν : {ν : Fin M // ν ∉ Set.range σ} ↦ w ν.val))) (w j) := by
   classical
   obtain ⟨S₀, hS₀_card, hS₀_disj, hS₀_ind, hS₀_sep⟩ :=
     exists_disjoint_separating_basis_of_basis hsepRel w σ g hg hdet B₀ hB₀_ind hB₀_sep
@@ -1416,11 +1418,11 @@ theorem algebraicIndependent_and_separable_of_jacobian_det_ne_zero_of_separable
     omega
   have hS₀_eq : S₀ = otherF := Finset.eq_of_subset_of_card_le hS₀_sub (by omega)
   let e : other ≃ S₀ :=
-    { toFun := fun ν ↦ ⟨ν.1, hS₀_eq ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ν.2⟩⟩
-      invFun := fun ν ↦ ⟨ν.1, hS₀_disj ν.1 ν.2⟩
+    { toFun := fun ν ↦ ⟨ν.val, hS₀_eq ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ν.property⟩⟩
+      invFun := fun ν ↦ ⟨ν.val, hS₀_disj ν.val ν.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  have hrange : Set.range (fun ν : other ↦ w ν.1) = Set.range (fun ν : S₀ ↦ w ν.1) := by
+  have hrange : Set.range (fun ν : other ↦ w ν.val) = Set.range (fun ν : S₀ ↦ w ν.val) := by
     ext x; constructor
     · rintro ⟨ν, rfl⟩; exact ⟨e ν, rfl⟩
     · rintro ⟨ν, rfl⟩; exact ⟨e.symm ν, rfl⟩
@@ -1438,13 +1440,13 @@ theorem algebraicIndependent_and_separable_of_jacobian_det_ne_zero
     (hg : ∀ i : Fin h, aeval w (g i) = 0)
     (hdet : aeval w (Matrix.det (Matrix.of fun i j : Fin h ↦ pderiv (σ j) (g i))) ≠ 0)
     (B₀ : Finset (Fin M)) (hB₀_card : B₀.card + h = M)
-    (hB₀_ind : AlgebraicIndependent K (fun ν : B₀ ↦ w ν.1))
+    (hB₀_ind : AlgebraicIndependent K (fun ν : B₀ ↦ w ν.val))
     (hB₀_alg : ∀ j : Fin M,
-      IsAlgebraic (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.1))) (w j)) :
-    AlgebraicIndependent K (fun ν : {ν : Fin M // ν ∉ Set.range σ} ↦ w ν.1) ∧
+      IsAlgebraic (IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.val))) (w j)) :
+    AlgebraicIndependent K (fun ν : {ν : Fin M // ν ∉ Set.range σ} ↦ w ν.val) ∧
       ∀ j : Fin M, IsSeparable (IntermediateField.adjoin K
-        (Set.range (fun ν : {ν : Fin M // ν ∉ Set.range σ} ↦ w ν.1))) (w j) := by
-  let K₀ : IntermediateField K Ω := IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.1))
+        (Set.range (fun ν : {ν : Fin M // ν ∉ Set.range σ} ↦ w ν.val))) (w j) := by
+  let K₀ : IntermediateField K Ω := IntermediateField.adjoin K (Set.range (fun ν : B₀ ↦ w ν.val))
   have _ : CharZero K₀ := charZero_of_injective_algebraMap (algebraMap K K₀).injective
   have hB₀_sep : ∀ j : Fin M, IsSeparable K₀ (w j) := fun j ↦
     PerfectField.separable_of_irreducible (minpoly.irreducible (hB₀_alg j).isIntegral)

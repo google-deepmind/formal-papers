@@ -34,6 +34,11 @@ kernel `decide` certification on closed rational boxes.
   `Polynomial.bernsteinScaled2Int`, `Polynomial.checkBoxPos2Int`, `Polynomial.checkBoxNonneg2Int`,
   `Polynomial.evalPoly2Int_pos_of_checkBoxPos2Int`,
   `Polynomial.evalPoly2Int_nonneg_of_checkBoxNonneg2Int`, and 3D analogues `*3Int`.
+
+## References
+
+* Juncheng Wei, Zetian Yan, Zikai Ye, *Sharp improved Sobolev inequalities on $\mathbb{S}^n$*,
+  arXiv:2610.23069 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

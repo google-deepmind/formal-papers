@@ -75,6 +75,11 @@ Deift's genericity theorem for real symmetric and banded real symmetric matrices
 ## Formalization notes
 
 None.
+
+## References
+
+* Tomasz Maciążek, Uzy Smilansky, *Can one hear a matrix? Recovering a real symmetric matrix
+  from its spectral data*, arXiv:2106.01819 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,8 +205,8 @@ theorem StepInterlaces.strictMono_right_of_disjoint (hinter : StepInterlaces hB 
     (hdisj : Disjoint (Set.range hB.eigenvaluesInc) (Set.range hA.eigenvaluesInc)) :
     StrictMono hA.eigenvaluesInc := by
   intro a b hab
-  have ha : a.1 < Fintype.card m := by have := hinter.card_succ_eq; omega
-  let i : Fin (Fintype.card m) := ⟨a.1, ha⟩
+  have ha : a.val < Fintype.card m := by have := hinter.card_succ_eq; omega
+  let i : Fin (Fintype.card m) := ⟨a.val, ha⟩
   have hle : Fin.cast hinter.card_succ_eq i.succ ≤ b := by
     simp only [Fin.le_def, Fin.val_cast, Fin.val_succ]
     exact hab
@@ -318,8 +323,8 @@ theorem isLeadingRegular_one_iff {𝕜 : Type*} [RCLike 𝕜] (A : Matrix (Fin 1
     have hn_cases : n = 0 ∨ n = 1 := by omega
     rcases hn_cases with rfl | rfl
     · exact Fin.elim0 i
-    · have hi : i.1 < 1 := by simpa using i.isLt
-      have hj : j.1 < 1 := by simpa using j.isLt
+    · have hi : i.val < 1 := by simpa using i.isLt
+      have hj : j.val < 1 := by simpa using j.isLt
       have : i = j := Fin.ext (by omega)
       subst this
       exact absurd hij (lt_irrefl _)
@@ -548,13 +553,13 @@ equivalent to `A.IsLeadingRegular`. -/
 noncomputable def leadingResultantProd (N : ℕ) (A : Matrix (Fin N) (Fin N) ℝ) : ℝ :=
   ∏ k : Fin N,
     (A.leadingPrincipalSubmatrix (Nat.le_of_lt k.isLt)).charpoly.resultant
-      (A.leadingPrincipalSubmatrix (Nat.succ_le_of_lt k.isLt)).charpoly k.1 (k.1 + 1)
+      (A.leadingPrincipalSubmatrix (Nat.succ_le_of_lt k.isLt)).charpoly k.val (k.val + 1)
 
 theorem leadingResultantProd_def (N : ℕ) (A : Matrix (Fin N) (Fin N) ℝ) :
     leadingResultantProd N A =
       ∏ k : Fin N,
         (A.leadingPrincipalSubmatrix (Nat.le_of_lt k.isLt)).charpoly.resultant
-          (A.leadingPrincipalSubmatrix (Nat.succ_le_of_lt k.isLt)).charpoly k.1 (k.1 + 1) := rfl
+          (A.leadingPrincipalSubmatrix (Nat.succ_le_of_lt k.isLt)).charpoly k.val (k.val + 1) := rfl
 
 /-- A real symmetric (`IsHermitian`) matrix `A` is leading regular if and only if
 `leadingResultantProd N A ≠ 0`. -/
@@ -563,7 +568,7 @@ theorem isLeadingRegular_iff_leadingResultantProd_ne_zero {N : ℕ}
     A.IsLeadingRegular ↔ leadingResultantProd N A ≠ 0 := by
   rw [isLeadingRegular_iff_resultant_ne_zero hA, leadingResultantProd_def,
     Finset.prod_ne_zero_iff]
-  refine ⟨fun h k _ ↦ h k.1 k.isLt, fun h n hn ↦ h ⟨n, hn⟩ (Finset.mem_univ _)⟩
+  refine ⟨fun h k _ ↦ h k.val k.isLt, fun h n hn ↦ h ⟨n, hn⟩ (Finset.mem_univ _)⟩
 
 end ResultantProd
 
@@ -575,7 +580,7 @@ section JacobiWitness
 theorem leadingPrincipalSubmatrix_symTridiag {N n : ℕ} (hn : n ≤ N)
     (a : Fin N → ℝ) (b : Fin (N - 1) → ℝ) :
     (symTridiag N a b).leadingPrincipalSubmatrix hn =
-      symTridiag n (fun i ↦ a (Fin.castLE hn i)) (fun i ↦ b ⟨i.1, by omega⟩) := by
+      symTridiag n (fun i ↦ a (Fin.castLE hn i)) (fun i ↦ b ⟨i.val, by omega⟩) := by
   ext i j
   simp only [leadingPrincipalSubmatrix_apply, symTridiag_def, Matrix.of_apply, Fin.val_castLE]
   by_cases hij : i = j
@@ -595,21 +600,21 @@ private lemma charmatrix_leadingPrincipalSubmatrix_symTridiag {N n : ℕ} (hn : 
   rw [tridiagonalMatrix_apply]
   by_cases hij : i = j
   · subst hij
-    have hiN : i.1 < N := lt_of_lt_of_le i.isLt hn
+    have hiN : i.val < N := lt_of_lt_of_le i.isLt hn
     simp only [charmatrix_apply_eq, symTridiag_apply_self, ↓reduceIte]
     rw [dite_eq_left hiN]
     rfl
-  · have hne_val : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+  · have hne_val : i.val ≠ j.val := Fin.val_ne_of_ne hij
     rw [charmatrix_apply_ne _ _ _ hij, symTridiag_def, Matrix.of_apply]
     simp only [hij, ↓reduceIte, hne_val]
-    by_cases h1 : i.1 + 1 = j.1
-    · have hiN1 : i.1 < N - 1 := by have := j.isLt; omega
+    by_cases h1 : i.val + 1 = j.val
+    · have hiN1 : i.val < N - 1 := by have := j.isLt; omega
       simp [h1, hiN1]
-    · by_cases h2 : j.1 + 1 = i.1
-      · have hjN1 : j.1 < N - 1 := by have := i.isLt; omega
-        have h1' : ¬ (i.1 + 1 = j.1) := by omega
+    · by_cases h2 : j.val + 1 = i.val
+      · have hjN1 : j.val < N - 1 := by have := i.isLt; omega
+        have h1' : ¬ (i.val + 1 = j.val) := by omega
         simp [h1', h2, hjN1]
-      · have h2' : ¬ (i.1 = j.1 + 1) := by omega
+      · have h2' : ¬ (i.val = j.val + 1) := by omega
         simp [h1, h2, h2']
 
 /-- Three-term characteristic-polynomial recurrence for the leading principal submatrices of
@@ -709,7 +714,7 @@ theorem mem_bandedSymmSubmodule_iff {N d : ℕ}
 theorem mem_bandedSymmSubmodule_iff_natDist {N d : ℕ}
     {A : selfAdjoint.submodule ℝ (Matrix (Fin N) (Fin N) ℝ)} :
     A ∈ bandedSymmSubmodule N d ↔
-      ∀ i j : Fin N, d < Nat.dist i.1 j.1 → (A : Matrix (Fin N) (Fin N) ℝ) i j = 0 :=
+      ∀ i j : Fin N, d < Nat.dist i.val j.val → (A : Matrix (Fin N) (Fin N) ℝ) i j = 0 :=
   isBanded_self_iff_natDist (A : Matrix (Fin N) (Fin N) ℝ) d
 
 /-- `Matrix.bandedSymmSubmodule N` is monotone in the half-bandwidth `d`. -/
@@ -723,7 +728,7 @@ theorem bandedSymmSubmodule_eq_top_of_sub_le {N d : ℕ} (hd : N - 1 ≤ d) :
   ext A
   simp only [mem_bandedSymmSubmodule_iff_natDist, Submodule.mem_top, iff_true]
   intro i j hdist
-  have hle : Nat.dist i.1 j.1 ≤ N - 1 := by
+  have hle : Nat.dist i.val j.val ≤ N - 1 := by
     simp only [Nat.dist_eq_max_sub_min]
     omega
   omega
@@ -873,7 +878,7 @@ theorem analyticOnNhd_leadingResultantProd {N : ℕ} {M : E → Matrix (Fin N) (
   simp_rw [leadingResultantProd_def]
   refine Finset.analyticOnNhd_fun_prod _ fun k _ ↦ ?_
   refine analyticOnNhd_resultant (analyticOnNhd_coeff_charpoly ?_)
-    (analyticOnNhd_coeff_charpoly ?_) k.1 (k.1 + 1)
+    (analyticOnNhd_coeff_charpoly ?_) k.val (k.val + 1)
   · exact fun i j ↦ hM (Fin.castLE (Nat.le_of_lt k.isLt) i) (Fin.castLE (Nat.le_of_lt k.isLt) j)
   · exact fun i j ↦
       hM (Fin.castLE (Nat.succ_le_of_lt k.isLt) i) (Fin.castLE (Nat.succ_le_of_lt k.isLt) j)
@@ -946,14 +951,14 @@ private noncomputable def symmSubspaceToMatrixCLM (N : ℕ)
       Matrix (Fin N) (Fin N) ℝ)
     map_add' := fun _ _ ↦ rfl
     map_smul' := fun _ _ ↦ rfl
-    cont := continuous_subtype_val.comp continuous_subtype_val }
+    cont := continuous_subtypeVal.comp continuous_subtypeVal }
 
 private noncomputable def symmToMatrixCLM (N : ℕ) :
     selfAdjoint.submodule ℝ (Matrix (Fin N) (Fin N) ℝ) →L[ℝ] Matrix (Fin N) (Fin N) ℝ :=
   { toFun := Subtype.val
     map_add' := fun _ _ ↦ rfl
     map_smul' := fun _ _ ↦ rfl
-    cont := continuous_subtype_val }
+    cont := continuous_subtypeVal }
 
 private lemma symm_has_regular_witness (N : ℕ) :
     ∃ A₀ : selfAdjoint.submodule ℝ (Matrix (Fin N) (Fin N) ℝ),
@@ -970,7 +975,7 @@ theorem isOpen_isLeadingRegular_submodule {N : ℕ}
     IsOpen {w : W | ((w : selfAdjoint.submodule ℝ (Matrix (Fin N) (Fin N) ℝ)) :
       Matrix (Fin N) (Fin N) ℝ).IsLeadingRegular} :=
   isOpen_isLeadingRegular_of_clm (symmSubspaceToMatrixCLM N W)
-    fun w ↦ selfAdjoint.isHermitian_coe w.1
+    fun w ↦ selfAdjoint.isHermitian_coe w.val
 
 /-- **Deift's theorem (density on any regular-inhabited symmetric subspace)**: if a real linear
 subspace `W ⊆ selfAdjoint.submodule ℝ (Matrix (Fin N) (Fin N) ℝ)` contains at least one leading
@@ -981,7 +986,7 @@ theorem dense_isLeadingRegular_submodule {N : ℕ}
     Dense {w : W | ((w : selfAdjoint.submodule ℝ (Matrix (Fin N) (Fin N) ℝ)) :
       Matrix (Fin N) (Fin N) ℝ).IsLeadingRegular} :=
   dense_isLeadingRegular_of_clm (symmSubspaceToMatrixCLM N W)
-    (fun w ↦ selfAdjoint.isHermitian_coe w.1)
+    (fun w ↦ selfAdjoint.isHermitian_coe w.val)
     (let ⟨A₀, hA₀W, hA₀reg⟩ := hne; ⟨⟨A₀, hA₀W⟩, hA₀reg⟩)
 
 /-- **Deift's theorem (additive Haar nullity on any regular-inhabited symmetric subspace)**: if a
@@ -995,7 +1000,7 @@ theorem addHaar_not_isLeadingRegular_submodule_eq_zero {N : ℕ}
     μ {w : W | ¬ ((w : selfAdjoint.submodule ℝ (Matrix (Fin N) (Fin N) ℝ)) :
       Matrix (Fin N) (Fin N) ℝ).IsLeadingRegular} = 0 :=
   addHaar_not_isLeadingRegular_of_clm_eq_zero μ (symmSubspaceToMatrixCLM N W)
-    (fun w ↦ selfAdjoint.isHermitian_coe w.1)
+    (fun w ↦ selfAdjoint.isHermitian_coe w.val)
     (let ⟨A₀, hA₀W, hA₀reg⟩ := hne; ⟨⟨A₀, hA₀W⟩, hA₀reg⟩)
 
 /-- Almost every matrix in a regular-inhabited symmetric subspace is leading regular with respect
@@ -1114,7 +1119,7 @@ theorem fin_three_diagonal_simple_spectrum_not_isLeadingRegular_witness :
   · let d : Fin n → ℝ := fun i ↦ ![1, 2, 3] (Fin.castLE hn i)
     have hsub : D.leadingPrincipalSubmatrix hn = diagonal d :=
       leadingPrincipalSubmatrix_diagonal (![1, 2, 3] : Fin 3 → ℝ) hn
-    have hval : ∀ k : Fin 3, (![1, 2, 3] : Fin 3 → ℝ) k = (k.1 : ℝ) + 1 := by
+    have hval : ∀ k : Fin 3, (![1, 2, 3] : Fin 3 → ℝ) k = (k.val : ℝ) + 1 := by
       intro k
       fin_cases k <;> norm_num
     have hstrict : StrictMono d := by
@@ -1181,9 +1186,9 @@ theorem bandedSymmSubmodule_fin_two_zero_not_isLeadingRegular_witness
     let M : Matrix (Fin 2) (Fin 2) ℝ :=
       ((A : selfAdjoint.submodule ℝ (Matrix (Fin 2) (Fin 2) ℝ)) : Matrix (Fin 2) (Fin 2) ℝ)
     have hM01 : M 0 1 = 0 :=
-      (mem_bandedSymmSubmodule_iff_natDist.mp A.2) 0 1 (by decide)
+      (mem_bandedSymmSubmodule_iff_natDist.mp A.property) 0 1 (by decide)
     have hM10 : M 1 0 = 0 :=
-      (mem_bandedSymmSubmodule_iff_natDist.mp A.2) 1 0 (by decide)
+      (mem_bandedSymmSubmodule_iff_natDist.mp A.property) 1 0 (by decide)
     have hchar1 : (M.leadingPrincipalSubmatrix (by decide : 1 ≤ 2)).charpoly = X - C (M 0 0) := by
       rw [charpoly, det_fin_one]
       simp [charmatrix]

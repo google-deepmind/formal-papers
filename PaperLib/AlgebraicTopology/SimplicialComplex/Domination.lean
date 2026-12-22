@@ -41,6 +41,11 @@ from finite-subset exhaustion via CW Whitehead theory.
   `AbstractSimplicialComplex.contractibleSpace_realization_of_forall_finset_subset_contractible`.
 - `AbstractSimplicialComplex.dominationPathGraphThree`,
   `SimpleGraph.not_isDominatedBy_cliqueComplex_cycleGraph_four`.
+
+## References
+
+* Raju Kumar Gupta, Sourav Sarkar, Samir Shukla, *On the Vietoris-Rips Complexes of Integer
+  Lattices*, arXiv:2511.04238 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -258,7 +263,7 @@ private lemma dominatedRetraction_comp_restrictInclusion {K : AbstractSimplicial
   apply DFunLike.ext; intro y
   rw [PreAbstractSimplicialComplex.SimplicialMap.comp_apply,
     PreAbstractSimplicialComplex.SimplicialMap.id_apply, coe_restrictInclusion]
-  exact dite_eq_right (Set.mem_compl_singleton_iff.mp y.2)
+  exact dite_eq_right (Set.mem_compl_singleton_iff.mp y.property)
 
 private lemma areContiguous_restrictInclusion_comp_dominatedRetraction
     {K : AbstractSimplicialComplex ι} {a b : ι} (h : K.IsDominatedBy a b) :
@@ -276,7 +281,7 @@ private lemma areContiguous_restrictInclusion_comp_dominatedRetraction
     · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hyL
       rw [PreAbstractSimplicialComplex.SimplicialMap.comp_apply, coe_restrictInclusion]
       change (if hx' : x = a then (⟨b, Set.mem_compl_singleton_iff.mpr h.ne.symm⟩ : ({a}ᶜ : Set ι))
-        else ⟨x, Set.mem_compl_singleton_iff.mpr hx'⟩).1 ∈ insert b σ
+        else ⟨x, Set.mem_compl_singleton_iff.mpr hx'⟩).val ∈ insert b σ
       by_cases hxa : x = a <;> simp [hxa, hx]
     · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hyR
       rw [PreAbstractSimplicialComplex.SimplicialMap.id_apply]; exact Finset.mem_insert_of_mem hx
@@ -285,7 +290,7 @@ private lemma areContiguous_restrictInclusion_comp_dominatedRetraction
     · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hyL
       rw [PreAbstractSimplicialComplex.SimplicialMap.comp_apply, coe_restrictInclusion]
       change (if hx' : x = a then (⟨b, Set.mem_compl_singleton_iff.mpr h.ne.symm⟩ : ({a}ᶜ : Set ι))
-        else ⟨x, Set.mem_compl_singleton_iff.mpr hx'⟩).1 ∈ σ
+        else ⟨x, Set.mem_compl_singleton_iff.mpr hx'⟩).val ∈ σ
       simpa [show x ≠ a from fun h' ↦ ha (h' ▸ hx)] using hx
     · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hyR
       rwa [PreAbstractSimplicialComplex.SimplicialMap.id_apply]
@@ -324,9 +329,9 @@ def IsFlag.homotopyEquivRestrictComplOfClosedNeighborhoodSubset {K : AbstractSim
   (hflag.isDominatedBy_of_closedNeighborhood_subset hab hsub).homotopyEquivRestrictCompl
 
 private def restrictRestrictHomeomorphOfEquiv (K : AbstractSimplicialComplex ι)
-    {S T : Set ι} {U : Set S} (e : U ≃ T) (he : ∀ u : U, (e u).1 = u.1.1) :
+    {S T : Set ι} {U : Set S} (e : U ≃ T) (he : ∀ u : U, (e u).val = u.val.val) :
     ((K.restrict S).restrict U).Realization ≃ₜ (K.restrict T).Realization := by
-  have he_symm : ∀ z : T, (e.symm z).1.1 = z.1 := fun z ↦ by
+  have he_symm : ∀ z : T, (e.symm z).val.val = z.val := fun z ↦ by
     rw [← he (e.symm z), e.apply_symm_apply]
   let f : PreAbstractSimplicialComplex.SimplicialMap
       ((K.restrict S).restrict U).toPreAbstractSimplicialComplex
@@ -336,7 +341,7 @@ private def restrictRestrictHomeomorphOfEquiv (K : AbstractSimplicialComplex ι)
         rw [mem_toPreAbstractSimplicialComplex, mem_restrict_iff]
         convert hσ using 1; apply Finset.coe_inj.mp
         ext w; simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe]
-        exact ⟨fun ⟨_, ⟨u, hu, rfl⟩, hw⟩ ↦ ⟨u.1, ⟨u, hu, rfl⟩, (he u).symm.trans hw⟩,
+        exact ⟨fun ⟨_, ⟨u, hu, rfl⟩, hw⟩ ↦ ⟨u.val, ⟨u, hu, rfl⟩, (he u).symm.trans hw⟩,
           fun ⟨_, ⟨u, hu, rfl⟩, hw⟩ ↦ ⟨e u, ⟨u, hu, rfl⟩, (he u).trans hw⟩⟩ }
   let g : PreAbstractSimplicialComplex.SimplicialMap
       (K.restrict T).toPreAbstractSimplicialComplex
@@ -347,7 +352,7 @@ private def restrictRestrictHomeomorphOfEquiv (K : AbstractSimplicialComplex ι)
         convert hσ using 1; apply Finset.coe_inj.mp
         ext w; simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe]
         exact ⟨fun ⟨_, ⟨_, ⟨z, hz, rfl⟩, rfl⟩, hw⟩ ↦ ⟨z, hz, (he_symm z).symm.trans hw⟩,
-          fun ⟨z, hz, hw⟩ ↦ ⟨(e.symm z).1, ⟨e.symm z, ⟨z, hz, rfl⟩, rfl⟩, (he_symm z).trans hw⟩⟩ }
+          fun ⟨z, hz, hw⟩ ↦ ⟨(e.symm z).val, ⟨e.symm z, ⟨z, hz, rfl⟩, rfl⟩, (he_symm z).trans hw⟩⟩ }
   exact f.realizationHomeomorph g
     (DFunLike.ext _ _ fun _ ↦ by simp [f, g]) (DFunLike.ext _ _ fun _ ↦ by simp [f, g])
 
@@ -356,8 +361,8 @@ private def restrictComplDiffSingletonHomeomorph (K : AbstractSimplicialComplex 
     ((K.restrict T).restrict ({(⟨x, hx⟩ : T)}ᶜ : Set T)).Realization ≃ₜ
       (K.restrict (T \ {x})).Realization :=
   restrictRestrictHomeomorphOfEquiv K
-    { toFun := fun u ↦ ⟨u.1.1, u.1.2, fun h ↦ u.2 (Subtype.ext h)⟩
-      invFun := fun z ↦ ⟨⟨z.1, z.2.1⟩, fun h ↦ z.2.2 (congrArg Subtype.val h)⟩
+    { toFun := fun u ↦ ⟨u.val.val, u.val.property, fun h ↦ u.property (Subtype.ext h)⟩
+      invFun := fun z ↦ ⟨⟨z.val, z.property.1⟩, fun h ↦ z.property.2 (congrArg Subtype.val h)⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     fun _ ↦ rfl
 
@@ -381,7 +386,7 @@ private lemma nonempty_homotopyEquiv_restrict_of_dominated_aux (K : AbstractSimp
         · have hxy : x = y := congrArg Subtype.val hEq; exact hxTB.2 (hxy ▸ hyB)
         · intro σ hσ haσ; rw [mem_restrict_iff] at hσ ⊢
           have hσS : ((σ.image Subtype.val : Finset ι) : Set ι) ⊆ S := by
-            rintro z hz; rw [Finset.coe_image] at hz; obtain ⟨u, _, rfl⟩ := hz; exact hTS u.2
+            rintro z hz; rw [Finset.coe_image] at hz; obtain ⟨u, _, rfl⟩ := hz; exact hTS u.property
           obtain ⟨τ, hτ, hτ_eq⟩ :=
             hy_dom (σ.image Subtype.val) hσ hσS (Finset.mem_image_of_mem Subtype.val haσ)
           have hcoe : (τ : Set ι) = (((insert bT σ).image Subtype.val : Finset ι) : Set ι) := by
@@ -581,27 +586,30 @@ vertex-deletion realization `|(K.restrict {v}ᶜ)|`. -/
     C((PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).Realization,
       (K.restrict ({v}ᶜ : Set ι)).Realization) :=
   let lk := PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}
-  let e_lk := lk.topRealizationHomeomorph PreAbstractSimplicialComplex.link_le
+  let e_lk := lk.ambientHomeomorph (PreAbstractSimplicialComplex.le_top lk)
+    PreAbstractSimplicialComplex.link_le
   let e_del := K.restrictRealizationHomeomorph ({v}ᶜ : Set ι)
-  let toDel : C({x : K.Realization // x.1.support ∈ lk},
-      {x : K.Realization // (x.1.support : Set ι) ⊆ ({v}ᶜ : Set ι)}) :=
-    ⟨fun z ↦ ⟨z.1, Set.subset_compl_singleton_iff.mpr
-      (Finset.disjoint_singleton_right.mp (PreAbstractSimplicialComplex.mem_link.mp z.2).2.1)⟩,
-      continuous_subtype_val.subtype_mk _⟩
+  let toDel : C({x : K.Realization // x.val.support ∈ lk},
+      {x : K.Realization // (x.val.support : Set ι) ⊆ ({v}ᶜ : Set ι)}) :=
+    ⟨fun z ↦ ⟨z.val, Set.subset_compl_singleton_iff.mpr
+      (Finset.disjoint_singleton_right.mp
+          (PreAbstractSimplicialComplex.mem_link.mp z.property).2.1)⟩,
+      continuous_subtypeVal.subtype_mk _⟩
   (⟨e_del.symm, e_del.symm.continuous⟩ : C(_, _)).comp (toDel.comp ⟨e_lk, e_lk.continuous⟩)
 
 /-- Definitional equation for `AbstractSimplicialComplex.linkToRestrictCompl`. -/
 lemma linkToRestrictCompl_def [DecidableEq ι] (K : AbstractSimplicialComplex ι) (v : ι) :
     K.linkToRestrictCompl v =
       let lk := PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}
-      let e_lk := lk.topRealizationHomeomorph PreAbstractSimplicialComplex.link_le
+      let e_lk := lk.ambientHomeomorph (PreAbstractSimplicialComplex.le_top lk)
+        PreAbstractSimplicialComplex.link_le
       let e_del := K.restrictRealizationHomeomorph ({v}ᶜ : Set ι)
       (⟨e_del.symm, e_del.symm.continuous⟩ : C(_, _)).comp
-        ((⟨fun z : {x : K.Realization // x.1.support ∈ lk} ↦
-            ⟨z.1, Set.subset_compl_singleton_iff.mpr
+        ((⟨fun z : {x : K.Realization // x.val.support ∈ lk} ↦
+            ⟨z.val, Set.subset_compl_singleton_iff.mpr
               (Finset.disjoint_singleton_right.mp
-                (PreAbstractSimplicialComplex.mem_link.mp z.2).2.1)⟩,
-          continuous_subtype_val.subtype_mk _⟩ : C(_, _)).comp
+                (PreAbstractSimplicialComplex.mem_link.mp z.property).2.1)⟩,
+          continuous_subtypeVal.subtype_mk _⟩ : C(_, _)).comp
           ⟨e_lk, e_lk.continuous⟩) := rfl
 
 /-- Coordinate evaluation of `AbstractSimplicialComplex.linkToRestrictCompl`. -/
@@ -609,64 +617,67 @@ lemma linkToRestrictCompl_def [DecidableEq ι] (K : AbstractSimplicialComplex ι
     (K : AbstractSimplicialComplex ι) (v : ι)
     (y : (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).Realization)
     (w : ({v}ᶜ : Set ι)) :
-    (K.linkToRestrictCompl v y).1 w = y.1.1 w.1 := by
+    (K.linkToRestrictCompl v y).val w = y.val.val w.val := by
   rw [linkToRestrictCompl_def, ContinuousMap.comp_apply, ContinuousMap.comp_apply,
     ContinuousMap.coe_mk, ContinuousMap.coe_mk, restrictRealizationHomeomorph_symm_val,
     Finsupp.comapDomain_apply]
-  exact congrFun ((PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex
-    {v}).topRealizationHomeomorph_val PreAbstractSimplicialComplex.link_le y) w.1
+  exact congrArg (fun f : ι →₀ ℝ ↦ f w.val)
+    ((PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex
+      {v}).ambientHomeomorph_val (PreAbstractSimplicialComplex.le_top _)
+      PreAbstractSimplicialComplex.link_le y)
+
+private abbrev linkHomeo [DecidableEq ι] (K : AbstractSimplicialComplex ι) (v : ι) :=
+  (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).ambientHomeomorph
+    (PreAbstractSimplicialComplex.le_top _) PreAbstractSimplicialComplex.link_le
 
 private lemma restrictRealizationHomeomorph_linkToRestrictCompl_val [DecidableEq ι]
     (K : AbstractSimplicialComplex ι) (v : ι)
     (y : (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).Realization) :
-    (K.restrictRealizationHomeomorph ({v}ᶜ : Set ι) (K.linkToRestrictCompl v y)).1 =
-      ((PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex
-        {v}).topRealizationHomeomorph PreAbstractSimplicialComplex.link_le y).1 := by
+    (K.restrictRealizationHomeomorph ({v}ᶜ : Set ι) (K.linkToRestrictCompl v y)).val =
+      (linkHomeo K v y).val := by
   rw [linkToRestrictCompl_def, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
     Homeomorph.apply_symm_apply]; rfl
 
 private def linkToClosedStar [DecidableEq ι] (K : AbstractSimplicialComplex ι) (v : ι) :
     C((PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).Realization,
       K.closedStarRealization {v}) :=
-  let lk := PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}
-  let e_lk := lk.topRealizationHomeomorph PreAbstractSimplicialComplex.link_le
-  (⟨fun z : {x : K.Realization // x.1.support ∈ lk} ↦
-      ⟨z.1, K.mem_closedStarRealization.mpr (PreAbstractSimplicialComplex.link_le_closedStar z.2)⟩,
-    continuous_subtype_val.subtype_mk _⟩ : C(_, _)).comp ⟨e_lk, e_lk.continuous⟩
+  (⟨fun z : {x : K.Realization // x.val.support ∈
+      PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}} ↦
+      ⟨z.val, K.mem_closedStarRealization.mpr
+        (PreAbstractSimplicialComplex.link_le_closedStar z.property)⟩,
+    continuous_subtypeVal.subtype_mk _⟩ : C(_, _)).comp
+    ⟨linkHomeo K v, (linkHomeo K v).continuous⟩
 
 private lemma linkToClosedStar_val [DecidableEq ι] (K : AbstractSimplicialComplex ι) (v : ι)
     (y : (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).Realization) :
-    (linkToClosedStar K v y).1 = ((PreAbstractSimplicialComplex.link
-      K.toPreAbstractSimplicialComplex {v}).topRealizationHomeomorph
-      PreAbstractSimplicialComplex.link_le y).1 := rfl
+    (linkToClosedStar K v y).val = (linkHomeo K v y).val := rfl
 
 private lemma isClosedEmbedding_linkToClosedStar [DecidableEq ι] (K : AbstractSimplicialComplex ι)
     (v : ι) : Topology.IsClosedEmbedding (linkToClosedStar K v) := by
   let lk := PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}
-  let inc : C({x : K.Realization // x.1.support ∈ lk}, K.closedStarRealization {v}) :=
-    ⟨fun z ↦ ⟨z.1, K.mem_closedStarRealization.mpr
-      (PreAbstractSimplicialComplex.link_le_closedStar z.2)⟩,
-      continuous_subtype_val.subtype_mk _⟩
+  let inc : C({x : K.Realization // x.val.support ∈ lk}, K.closedStarRealization {v}) :=
+    ⟨fun z ↦ ⟨z.val, K.mem_closedStarRealization.mpr
+      (PreAbstractSimplicialComplex.link_le_closedStar z.property)⟩,
+      continuous_subtypeVal.subtype_mk _⟩
   have hinc : Topology.IsClosedEmbedding inc :=
     .of_continuous_injective_isClosedMap inc.continuous
-      (fun a b hab ↦ Subtype.ext (congrArg (fun q ↦ q.1) hab)) fun F hF ↦ by
+      (fun a b hab ↦ Subtype.ext (congrArg (fun q ↦ q.val) hab)) fun F hF ↦ by
         rw [show inc '' F = Subtype.val ⁻¹' (Subtype.val '' F) by
           ext z; simp only [Set.mem_image, Set.mem_preimage]
           exact ⟨fun ⟨a, ha, hza⟩ ↦ ⟨a, ha, congrArg Subtype.val hza⟩,
             fun ⟨a, ha, hza⟩ ↦ ⟨a, ha, Subtype.ext hza⟩⟩]
         exact ((K.isClosed_setOf_support_mem
           PreAbstractSimplicialComplex.link_le).isClosedEmbedding_subtypeVal.isClosedMap
-          _ hF).preimage continuous_subtype_val
-  exact hinc.comp
-    (lk.topRealizationHomeomorph PreAbstractSimplicialComplex.link_le).isClosedEmbedding
+          _ hF).preimage continuous_subtypeVal
+  exact hinc.comp (linkHomeo K v).isClosedEmbedding
 
 private lemma range_linkToClosedStar [DecidableEq ι] (K : AbstractSimplicialComplex ι) (v : ι) :
-    Set.range (linkToClosedStar K v) = {z : K.closedStarRealization {v} |
-      z.1.1.support ∈ PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}} := by
-  let e_lk := (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex
-    {v}).topRealizationHomeomorph PreAbstractSimplicialComplex.link_le
-  ext z; refine ⟨fun ⟨y, hy⟩ ↦ hy ▸ (e_lk y).2, fun hz ↦ ⟨e_lk.symm ⟨z.1, hz⟩, Subtype.ext ?_⟩⟩
-  rw [linkToClosedStar_val]; exact congrArg Subtype.val (e_lk.apply_symm_apply ⟨z.1, hz⟩)
+    Set.range (linkToClosedStar K v) = {z : K.closedStarRealization {v} | z.val.val.support ∈
+      PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}} := by
+  let e_lk := linkHomeo K v
+  ext z
+  refine ⟨fun ⟨y, hy⟩ ↦ hy ▸ (e_lk y).property, fun hz ↦ ⟨e_lk.symm ⟨z.val, hz⟩, Subtype.ext ?_⟩⟩
+  rw [linkToClosedStar_val]; exact congrArg Subtype.val (e_lk.apply_symm_apply ⟨z.val, hz⟩)
 
 private lemma mem_link_singleton_iff_of_mem_closedStar [DecidableEq ι]
     {K : AbstractSimplicialComplex ι} {v : ι} {σ : Finset ι}
@@ -683,48 +694,49 @@ private lemma hasHomotopyExtensionProperty_range_linkToClosedStar [DecidableEq �
   let M := st.vertexComplex
   let e_sub := subcomplexPolyhedronHomeomorph
     (PreAbstractSimplicialComplex.closedStar_le (K := K.toPreAbstractSimplicialComplex) (σ := {v}))
-  let e_cgr : {x : K.Realization // x.1.support ∈ st} ≃ₜ K.closedStarRealization {v} :=
-    Homeomorph.setCongr (s := {x : K.Realization | x.1.support ∈ st})
+  let e_cgr : {x : K.Realization // x.val.support ∈ st} ≃ₜ K.closedStarRealization {v} :=
+    Homeomorph.setCongr (s := {x : K.Realization | x.val.support ∈ st})
       (t := K.closedStarRealization {v}) (Set.ext fun _ ↦ K.mem_closedStarRealization.symm)
   let eM : M.Realization ≃ₜ K.closedStarRealization {v} := e_sub.trans e_cgr
-  let sM : Set st.vertices := {u : st.vertices | u.1 ≠ v}
-  have heM_supp : ∀ z : M.Realization, (eM z).1.1.support = z.1.support.image Subtype.val := by
+  let sM : Set st.vertices := {u : st.vertices | u.val ≠ v}
+  have heM_supp : ∀ z : M.Realization, (eM z).val.val.support =
+      z.val.support.image Subtype.val := by
     intro z
-    have hval : (eM z).1 = (PreAbstractSimplicialComplex.vertexComplexInclusion K
+    have hval : (eM z).val = (PreAbstractSimplicialComplex.vertexComplexInclusion K
         PreAbstractSimplicialComplex.closedStar_le).realizationMap z := by
-      change (e_cgr (e_sub z)).1 = _; rw [Homeomorph.setCongr_apply]
+      change (e_cgr (e_sub z)).val = _; rw [Homeomorph.setCongr_apply]
       exact subcomplexPolyhedronHomeomorph_apply_val PreAbstractSimplicialComplex.closedStar_le z
     rw [hval, TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap,
       PreAbstractSimplicialComplex.coe_vertexComplexInclusion]
-  have himg : eM '' {z : M.Realization | (z.1.support : Set st.vertices) ⊆ sM} =
+  have himg : eM '' {z : M.Realization | (z.val.support : Set st.vertices) ⊆ sM} =
       Set.range (linkToClosedStar K v) := by
     rw [range_linkToClosedStar]; ext w
     refine ⟨fun ⟨z, hz, hzw⟩ ↦ ?_, fun hw ↦ ⟨eM.symm w, ?_, eM.apply_symm_apply w⟩⟩
     · rw [← hzw, mem_ofPred_eq,
-        mem_link_singleton_iff_of_mem_closedStar (K.mem_closedStarRealization.mp (eM z).2),
+        mem_link_singleton_iff_of_mem_closedStar (K.mem_closedStarRealization.mp (eM z).property),
         heM_supp z, Finset.mem_image]
       rintro ⟨u, hu, huv⟩; exact hz hu huv
     · intro u hu huv
       have hw' :=
-        (mem_link_singleton_iff_of_mem_closedStar (K.mem_closedStarRealization.mp w.2)).mp hw
-      have hsupp : w.1.1.support = (eM.symm w).1.support.image Subtype.val :=
-        (congrArg (fun q : K.closedStarRealization {v} ↦ q.1.1.support)
+        (mem_link_singleton_iff_of_mem_closedStar (K.mem_closedStarRealization.mp w.property)).mp hw
+      have hsupp : w.val.val.support = (eM.symm w).val.support.image Subtype.val :=
+        (congrArg (fun q : K.closedStarRealization {v} ↦ q.val.val.support)
           (eM.apply_symm_apply w).symm).trans (heM_supp (eM.symm w))
-      have hv_mem : v ∈ (eM.symm w).1.support.image Subtype.val :=
+      have hv_mem : v ∈ (eM.symm w).val.support.image Subtype.val :=
         Finset.mem_image.mpr ⟨u, hu, huv⟩
       rw [← hsupp] at hv_mem; exact hw' hv_mem
   rw [← himg]; exact (M.hasHomotopyExtensionProperty_setOf_support_subset sM).image eM
 
 private def restrictComplInclusionMap (K : AbstractSimplicialComplex ι) (v : ι) :
     C((K.restrict ({v}ᶜ : Set ι)).Realization, K.Realization) :=
-  ⟨fun a ↦ (K.restrictRealizationHomeomorph ({v}ᶜ : Set ι) a).1,
-    continuous_subtype_val.comp (K.restrictRealizationHomeomorph ({v}ᶜ : Set ι)).continuous⟩
+  ⟨fun a ↦ (K.restrictRealizationHomeomorph ({v}ᶜ : Set ι) a).val,
+    continuous_subtypeVal.comp (K.restrictRealizationHomeomorph ({v}ᶜ : Set ι)).continuous⟩
 
 private lemma isClosedEmbedding_restrictComplInclusionMap (K : AbstractSimplicialComplex ι)
     (v : ι) : Topology.IsClosedEmbedding (restrictComplInclusionMap K v) := by
-  have hcl : IsClosed {x : K.Realization | (x.1.support : Set ι) ⊆ ({v}ᶜ : Set ι)} := by
-    rw [show {x : K.Realization | (x.1.support : Set ι) ⊆ ({v}ᶜ : Set ι)} =
-      {x : K.Realization | x.1 v = 0} by
+  have hcl : IsClosed {x : K.Realization | (x.val.support : Set ι) ⊆ ({v}ᶜ : Set ι)} := by
+    rw [show {x : K.Realization | (x.val.support : Set ι) ⊆ ({v}ᶜ : Set ι)} =
+      {x : K.Realization | x.val v = 0} by
       ext x; rw [mem_ofPred_eq, mem_ofPred_eq, Set.subset_compl_singleton_iff, Finset.mem_coe,
         Finsupp.notMem_support_iff]]
     exact isClosed_eq ((continuous_apply v).comp (continuous_realization_coe K)) continuous_const
@@ -733,8 +745,8 @@ private lemma isClosedEmbedding_restrictComplInclusionMap (K : AbstractSimplicia
 
 private lemma mem_range_restrictComplInclusionMap (K : AbstractSimplicialComplex ι) (v : ι)
     (x : K.Realization) :
-    x ∈ Set.range (restrictComplInclusionMap K v) ↔ (x.1.support : Set ι) ⊆ ({v}ᶜ : Set ι) :=
-  ⟨fun ⟨a, ha⟩ ↦ ha ▸ (K.restrictRealizationHomeomorph ({v}ᶜ : Set ι) a).2, fun hx ↦
+    x ∈ Set.range (restrictComplInclusionMap K v) ↔ (x.val.support : Set ι) ⊆ ({v}ᶜ : Set ι) :=
+  ⟨fun ⟨a, ha⟩ ↦ ha ▸ (K.restrictRealizationHomeomorph ({v}ᶜ : Set ι) a).property, fun hx ↦
     ⟨(K.restrictRealizationHomeomorph ({v}ᶜ : Set ι)).symm ⟨x, hx⟩,
       congrArg Subtype.val
         ((K.restrictRealizationHomeomorph ({v}ᶜ : Set ι)).apply_symm_apply ⟨x, hx⟩)⟩⟩
@@ -751,13 +763,13 @@ private lemma isPushout_realization_link_closedStar_restrictCompl [DecidableEq �
   have hiDel : Topology.IsClosedEmbedding iDel := isClosedEmbedding_restrictComplInclusionMap K v
   have hjStar : Topology.IsClosedEmbedding jStar := by
     refine (?_ : IsClosed (K.closedStarRealization {v})).isClosedEmbedding_subtypeVal
-    rw [show K.closedStarRealization {v} = {x : K.Realization | x.1.support ∈
+    rw [show K.closedStarRealization {v} = {x : K.Realization | x.val.support ∈
       PreAbstractSimplicialComplex.closedStar K.toPreAbstractSimplicialComplex {v}} from
       Set.ext fun _ ↦ K.mem_closedStarRealization]
     exact K.isClosed_setOf_support_mem PreAbstractSimplicialComplex.closedStar_le
   have hcover : Set.range iDel ∪ ⋃ _ : Unit, Set.range jStar = Set.univ := by
     ext x; simp only [Set.mem_union, Set.mem_iUnion, Set.mem_univ, iff_true]
-    by_cases hv : v ∈ x.1.support
+    by_cases hv : v ∈ x.val.support
     · refine Or.inr ⟨(), ⟨x, ?_⟩, rfl⟩
       rw [mem_closedStarRealization_iff, Finset.union_singleton, Finset.insert_eq_of_mem hv]
       exact support_mem K x
@@ -768,20 +780,20 @@ private lemma isPushout_realization_link_closedStar_restrictCompl [DecidableEq �
         ∃ y : (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).Realization,
           K.linkToRestrictCompl v y = a ∧ linkToClosedStar K v y = b := by
     intro a b hab
-    have hb_supp := (mem_range_restrictComplInclusionMap K v b.1).mp ⟨a, hab⟩
+    have hb_supp := (mem_range_restrictComplInclusionMap K v b.val).mp ⟨a, hab⟩
     have hb_lk := (mem_link_singleton_iff_of_mem_closedStar
-      (K.mem_closedStarRealization.mp b.2)).mpr (Set.subset_compl_singleton_iff.mp hb_supp)
-    let e_lk := (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex
-      {v}).topRealizationHomeomorph PreAbstractSimplicialComplex.link_le
-    let y := e_lk.symm ⟨b.1, hb_lk⟩
+      (K.mem_closedStarRealization.mp b.property)).mpr (Set.subset_compl_singleton_iff.mp hb_supp)
+    let e_lk := linkHomeo K v
+    let y := e_lk.symm ⟨b.val, hb_lk⟩
     refine ⟨y, ?_, Subtype.ext (by
-      rw [linkToClosedStar_val]; exact congrArg Subtype.val (e_lk.apply_symm_apply ⟨b.1, hb_lk⟩))⟩
+      rw [linkToClosedStar_val]
+      exact congrArg Subtype.val (e_lk.apply_symm_apply ⟨b.val, hb_lk⟩))⟩
     apply hiDel.injective
     change restrictComplInclusionMap K v (K.linkToRestrictCompl v y) = iDel a
     rw [hab]
-    change (K.restrictRealizationHomeomorph ({v}ᶜ : Set ι) (K.linkToRestrictCompl v y)).1 = b.1
+    change (K.restrictRealizationHomeomorph ({v}ᶜ : Set ι) (K.linkToRestrictCompl v y)).val = b.val
     rw [restrictRealizationHomeomorph_linkToRestrictCompl_val]
-    exact congrArg Subtype.val (e_lk.apply_symm_apply ⟨b.1, hb_lk⟩)
+    exact congrArg Subtype.val (e_lk.apply_symm_apply ⟨b.val, hb_lk⟩)
   have hw : TopCat.ofHom (linkToClosedStar K v) ≫ jStar =
       TopCat.ofHom (K.linkToRestrictCompl v) ≫ iDel :=
     TopCat.hom_ext (ContinuousMap.ext fun y ↦
@@ -802,21 +814,21 @@ private lemma isPushout_realization_link_closedStar_restrictCompl [DecidableEq �
       (glued s).choose_spec.2 ()]
 
 private lemma conePoint_mem_closedStar [DecidableEq ι] (K : AbstractSimplicialComplex ι) (v : ι)
-    (t : unitInterval) (x : K.Realization) (hx : x.1.support ∈
+    (t : unitInterval) (x : K.Realization) (hx : x.val.support ∈
       PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}) :
     ∃ z : K.closedStarRealization {v},
-      z.1.1 = (1 - (t : ℝ)) • x.1 + (t : ℝ) • Finsupp.single v 1 := by
-  have hface : insert v (carrier K x).1 ∈ K := by
+      z.val.val = (1 - (t : ℝ)) • x.val + (t : ℝ) • Finsupp.single v 1 := by
+  have hface : insert v (carrier K x).val ∈ K := by
     rw [carrier_val, ← mem_toPreAbstractSimplicialComplex]
     simpa only [Finset.union_singleton] using
       (PreAbstractSimplicialComplex.mem_link_nonempty.mp hx).2.2
-  have hmem : (1 - (t : ℝ)) • x.1 + (t : ℝ) • Finsupp.single v 1 ∈
+  have hmem : (1 - (t : ℝ)) • x.val + (t : ℝ) • Finsupp.single v 1 ∈
       (standardGeometricComplex K).space :=
-    mem_realization_iff.mpr ⟨insert v (carrier K x).1, hface, by
+    mem_realization_iff.mpr ⟨insert v (carrier K x).val, hface, by
       simpa only [Finset.coe_image] using
-        StandardSimplex.smul_add_single_mem ⟨x.1, mem_convexHull_carrier K x⟩ v t⟩
-  have hsupp : ((1 - (t : ℝ)) • x.1 + (t : ℝ) • Finsupp.single v 1).support ⊆
-      insert v (carrier K x).1 := by
+        StandardSimplex.smul_add_single_mem ⟨x.val, mem_convexHull_carrier K x⟩ v t⟩
+  have hsupp : ((1 - (t : ℝ)) • x.val + (t : ℝ) • Finsupp.single v 1).support ⊆
+      insert v (carrier K x).val := by
     rw [carrier_val]
     exact Finsupp.support_add.trans (Finset.union_subset
       (Finsupp.support_smul.trans (Finset.subset_insert _ _))
@@ -835,43 +847,43 @@ private def closedStarConeOnVCFun [DecidableEq ι] (K : AbstractSimplicialComple
         {v}).vertexComplex.Realization) : K.closedStarRealization {v} :=
   let e_vc := subcomplexPolyhedronHomeomorph
     (PreAbstractSimplicialComplex.link_le (K := K.toPreAbstractSimplicialComplex) (σ := {v}))
-  (conePoint_mem_closedStar K v p.1 (e_vc p.2).1 (e_vc p.2).2).choose
+  (conePoint_mem_closedStar K v p.1 (e_vc p.2).val (e_vc p.2).property).choose
 
 private lemma continuous_closedStarConeOnVCFun [DecidableEq ι]
     (K : AbstractSimplicialComplex ι) (v : ι) : Continuous (closedStarConeOnVCFun K v) := by
   let lk := PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}
   let e_vc := subcomplexPolyhedronHomeomorph
     (PreAbstractSimplicialComplex.link_le (K := K.toPreAbstractSimplicialComplex) (σ := {v}))
-  suffices Continuous (fun p ↦ (closedStarConeOnVCFun K v p).1) from this.subtype_mk _
+  suffices Continuous (fun p ↦ (closedStarConeOnVCFun K v p).val) from this.subtype_mk _
   rw [continuous_prod_iff_faceInclusion]; intro τ
-  let σ : Finset ι := τ.1.image Subtype.val
-  have hσ_lk : σ ∈ lk := PreAbstractSimplicialComplex.mem_vertexComplex.mp τ.2
+  let σ : Finset ι := τ.val.image Subtype.val
+  have hσ_lk : σ ∈ lk := PreAbstractSimplicialComplex.mem_vertexComplex.mp τ.property
   have hσv : insert v σ ∈ K := by
     rw [← mem_toPreAbstractSimplicialComplex]
     simpa only [Finset.union_singleton] using
       (PreAbstractSimplicialComplex.mem_link_nonempty.mp hσ_lk).2.2
-  let g : unitInterval × StandardSimplex τ.1 → StandardSimplex (insert v σ) := fun q ↦
-    ⟨(1 - (q.1 : ℝ)) • Finsupp.mapDomain Subtype.val q.2.1 + (q.1 : ℝ) • Finsupp.single v 1, by
+  let g : unitInterval × StandardSimplex τ.val → StandardSimplex (insert v σ) := fun q ↦
+    ⟨(1 - (q.1 : ℝ)) • Finsupp.mapDomain Subtype.val q.2.val + (q.1 : ℝ) • Finsupp.single v 1, by
       simpa only [Finset.coe_image, StandardSimplex.map_val] using
         (StandardSimplex.map q.2 Subtype.val).smul_add_single_mem v q.1⟩
   have hg : Continuous g := by
     apply continuous_induced_rng.mpr (continuous_pi fun w ↦ ?_)
-    have hmap_w : Continuous (fun q : unitInterval × StandardSimplex τ.1 ↦
-        (StandardSimplex.map q.2 (Subtype.val : lk.vertices → ι)).1 w) :=
+    have hmap_w : Continuous (fun q : unitInterval × StandardSimplex τ.val ↦
+        (StandardSimplex.map q.2 (Subtype.val : lk.vertices → ι)).val w) :=
       ((continuous_apply w).comp
-        ((continuous_induced_dom (f := fun z : StandardSimplex σ ↦ (z.1 : ι → ℝ))).comp
+        ((continuous_induced_dom (f := fun z : StandardSimplex σ ↦ (z.val : ι → ℝ))).comp
           (StandardSimplex.continuous_map Subtype.val))).comp continuous_snd
-    have ht : Continuous (fun q : unitInterval × StandardSimplex τ.1 ↦ (q.1 : ℝ)) :=
-      continuous_subtype_val.comp continuous_fst
+    have ht : Continuous (fun q : unitInterval × StandardSimplex τ.val ↦ (q.1 : ℝ)) :=
+      continuous_subtypeVal.comp continuous_fst
     refine ((((continuous_const (y := (1 : ℝ))).sub ht).mul hmap_w).add
       (ht.mul (continuous_const (y := (Finsupp.single v (1 : ℝ)) w)))).congr fun q ↦ ?_
     simp only [Pi.add_apply, Pi.mul_apply, Pi.sub_apply, Function.comp_apply, g,
-      StandardSimplex.map_val, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]; rfl
+      StandardSimplex.map_val, add_apply, smul_apply, smul_eq_mul]; rfl
   refine ((continuous_faceInclusion K ⟨insert v σ, hσv⟩).comp hg).congr fun q ↦ Subtype.ext ?_
   dsimp only [Function.comp_apply, closedStarConeOnVCFun]
   have hspec := (conePoint_mem_closedStar K v q.1
-    (e_vc (faceInclusion lk.vertexComplex τ q.2)).1
-    (e_vc (faceInclusion lk.vertexComplex τ q.2)).2).choose_spec
+    (e_vc (faceInclusion lk.vertexComplex τ q.2)).val
+    (e_vc (faceInclusion lk.vertexComplex τ q.2)).property).choose_spec
   rw [hspec, faceInclusion_val]
   simp only [g, e_vc, subcomplexPolyhedronHomeomorph_apply_val,
     PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
@@ -881,29 +893,21 @@ private def closedStarConeMap [DecidableEq ι] (K : AbstractSimplicialComplex ι
     C(unitInterval ×
       (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).Realization,
       K.closedStarRealization {v}) :=
-  let lk := PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}
-  let e_lk := lk.topRealizationHomeomorph PreAbstractSimplicialComplex.link_le
   let e_vc := subcomplexPolyhedronHomeomorph
     (PreAbstractSimplicialComplex.link_le (K := K.toPreAbstractSimplicialComplex) (σ := {v}))
   (⟨closedStarConeOnVCFun K v, continuous_closedStarConeOnVCFun K v⟩ : C(_, _)).comp
     ((ContinuousMap.id unitInterval).prodMap
-      ((⟨e_vc.symm, e_vc.symm.continuous⟩ : C(_, _)).comp ⟨e_lk, e_lk.continuous⟩))
+      (e_vc.symm.toContinuousMap.comp (linkHomeo K v).toContinuousMap))
 
 private lemma closedStarConeMap_val [DecidableEq ι] (K : AbstractSimplicialComplex ι) (v : ι)
     (t : unitInterval)
     (y : (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).Realization) :
-    (closedStarConeMap K v (t, y)).1.1 =
-      (1 - (t : ℝ)) • ((PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex
-        {v}).topRealizationHomeomorph PreAbstractSimplicialComplex.link_le y).1.1 +
-        (t : ℝ) • Finsupp.single v 1 := by
+    (closedStarConeMap K v (t, y)).val.val =
+      (1 - (t : ℝ)) • (linkHomeo K v y).val.val + (t : ℝ) • Finsupp.single v 1 := by
   let e_vc := subcomplexPolyhedronHomeomorph
     (PreAbstractSimplicialComplex.link_le (K := K.toPreAbstractSimplicialComplex) (σ := {v}))
-  refine (conePoint_mem_closedStar K v t
-    (e_vc (e_vc.symm ((PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex
-      {v}).topRealizationHomeomorph PreAbstractSimplicialComplex.link_le y))).1
-    (e_vc (e_vc.symm ((PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex
-      {v}).topRealizationHomeomorph PreAbstractSimplicialComplex.link_le y))).2).choose_spec.trans
-      ?_
+  refine (conePoint_mem_closedStar K v t (e_vc (e_vc.symm (linkHomeo K v y))).val
+    (e_vc (e_vc.symm (linkHomeo K v y))).property).choose_spec.trans ?_
   rw [e_vc.apply_symm_apply]
 
 private lemma closedStarConeMap_zero [DecidableEq ι] (K : AbstractSimplicialComplex ι) (v : ι)
@@ -919,12 +923,11 @@ private lemma closedStarConeMap_one [DecidableEq ι] (K : AbstractSimplicialComp
 private def closedStarToSuspensionFun [DecidableEq ι] (K : AbstractSimplicialComplex ι) (v : ι)
     (x : K.closedStarRealization {v}) : TauCeti.UnreducedSuspension
       (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).Realization :=
-  if hx : x.1.1 v < 1 then
-    let lk := PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}
-    let e_lk := lk.topRealizationHomeomorph PreAbstractSimplicialComplex.link_le
-    let y_geom := K.starLinkProjection v ⟨x.1, (K.mem_puncturedClosedStar v x.1).mpr ⟨x.2, hx⟩⟩
-    TauCeti.UnreducedSuspension.mk (⟨x.1.1 v, Realization.nonneg K x.1 v, hx.le⟩,
-      e_lk.symm ⟨y_geom.1, (K.mem_geometricLink_iff v _).mp y_geom.2⟩)
+  if hx : x.val.val v < 1 then
+    let y_geom := K.starLinkProjection v ⟨x.val,
+        (K.mem_puncturedClosedStar v x.val).mpr ⟨x.property, hx⟩⟩
+    TauCeti.UnreducedSuspension.mk (⟨x.val.val v, Realization.nonneg K x.val v, hx.le⟩,
+      (linkHomeo K v).symm ⟨y_geom.val, (K.mem_geometricLink_iff v _).mp y_geom.property⟩)
   else TauCeti.UnreducedSuspension.south
 
 private lemma closedStarToSuspensionFun_coneMap [DecidableEq ι] (K : AbstractSimplicialComplex ι)
@@ -932,17 +935,16 @@ private lemma closedStarToSuspensionFun_coneMap [DecidableEq ι] (K : AbstractSi
     (y : (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).Realization) :
     closedStarToSuspensionFun K v (closedStarConeMap K v (t, y)) =
       TauCeti.UnreducedSuspension.mk (t, y) := by
-  let lk := PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}
-  let e_lk := lk.topRealizationHomeomorph PreAbstractSimplicialComplex.link_le
-  have he_v0 : (e_lk y).1.1 v = 0 :=
-    (congrFun (lk.topRealizationHomeomorph_val PreAbstractSimplicialComplex.link_le y) v).trans
-      (Finsupp.notMem_support_iff.mp
-        (Finset.disjoint_singleton_right.mp (PreAbstractSimplicialComplex.mem_link.mp y.2).2.1))
-  have hcoord_v : (closedStarConeMap K v (t, y)).1.1 v = (t : ℝ) := by
-    rw [closedStarConeMap_val, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, he_v0]; simp
+  let e_lk := linkHomeo K v
+  have he_v0 : (e_lk y).val.val v = 0 := by
+    rw [PreAbstractSimplicialComplex.ambientHomeomorph_val]
+    exact Finsupp.notMem_support_iff.mp
+      (Finset.disjoint_singleton_right.mp (PreAbstractSimplicialComplex.mem_link.mp y.property).2.1)
+  have hcoord_v : (closedStarConeMap K v (t, y)).val.val v = (t : ℝ) := by
+    rw [closedStarConeMap_val, add_apply, smul_apply, smul_eq_mul, he_v0]; simp
   unfold closedStarToSuspensionFun
   by_cases ht : (t : ℝ) < 1
-  · have hx : (closedStarConeMap K v (t, y)).1.1 v < 1 := hcoord_v.trans_lt ht
+  · have hx : (closedStarConeMap K v (t, y)).val.val v < 1 := hcoord_v.trans_lt ht
     simp only [hx, ↓reduceDIte]
     refine congrArg TauCeti.UnreducedSuspension.mk (Prod.ext (Subtype.ext hcoord_v) ?_)
     apply e_lk.injective; rw [e_lk.apply_symm_apply]
@@ -950,14 +952,14 @@ private lemma closedStarToSuspensionFun_coneMap [DecidableEq ι] (K : AbstractSi
     by_cases hwv : w = v
     · subst hwv; simp [he_v0]
     · simp only [hwv, ↓reduceIte]
-      change (1 - (closedStarConeMap K v (t, y)).1.1 v)⁻¹ *
-        (closedStarConeMap K v (t, y)).1.1 w = (e_lk y).1.1 w
-      rw [hcoord_v, closedStarConeMap_val, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
-        Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply]
-      simp only [Ne.symm hwv, ↓reduceIte, mul_zero, add_zero, ← mul_assoc,
+      change (1 - (closedStarConeMap K v (t, y)).val.val v)⁻¹ *
+        (closedStarConeMap K v (t, y)).val.val w = (e_lk y).val.val w
+      rw [hcoord_v, closedStarConeMap_val, add_apply, smul_apply, smul_eq_mul,
+        smul_apply, smul_eq_mul, Finsupp.single_apply]
+      simp only [hwv, ↓reduceIte, mul_zero, add_zero, ← mul_assoc,
         inv_mul_cancel₀ (sub_pos.mpr ht).ne', one_mul]; rfl
-  · have ht1 : t = 1 := Subtype.ext (le_antisymm t.2.2 (not_lt.mp ht)); subst ht1
-    have hx : ¬ (closedStarConeMap K v (1, y)).1.1 v < 1 := by simp [hcoord_v]
+  · have ht1 : t = 1 := Subtype.ext (le_antisymm t.property.2 (not_lt.mp ht)); subst ht1
+    have hx : ¬ (closedStarConeMap K v (1, y)).val.val v < 1 := by simp [hcoord_v]
     simp only [hx, ↓reduceDIte, TauCeti.UnreducedSuspension.mk_one]
 
 private lemma continuous_closedStarToSuspensionFun [DecidableEq ι]
@@ -965,9 +967,9 @@ private lemma continuous_closedStarToSuspensionFun [DecidableEq ι]
     Continuous (closedStarToSuspensionFun K v) := by
   let lk := PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}
   let st := PreAbstractSimplicialComplex.closedStar K.toPreAbstractSimplicialComplex {v}
-  let e_lk := lk.topRealizationHomeomorph PreAbstractSimplicialComplex.link_le
-  let e_st : {x : K.Realization // x.1.support ∈ st} ≃ₜ K.closedStarRealization {v} :=
-    Homeomorph.setCongr (s := {x : K.Realization | x.1.support ∈ st})
+  let e_lk := linkHomeo K v
+  let e_st : {x : K.Realization // x.val.support ∈ st} ≃ₜ K.closedStarRealization {v} :=
+    Homeomorph.setCongr (s := {x : K.Realization | x.val.support ∈ st})
       (t := K.closedStarRealization {v}) (Set.ext fun _ ↦ K.mem_closedStarRealization.symm)
   rw [← e_st.comp_continuous_iff',
     continuous_subtype_iff_faceInclusion PreAbstractSimplicialComplex.closedStar_le]
@@ -980,14 +982,15 @@ private lemma continuous_closedStarToSuspensionFun [DecidableEq ι]
           support_faceInclusion_mem PreAbstractSimplicialComplex.closedStar_le hσ z⟩) =
         fun _ ↦ TauCeti.UnreducedSuspension.south := by
       funext z
-      have hsupp : z.1.support ⊆ {v} := (StandardSimplex.support_subset z).trans hσ_sub
-      have hzv : z.1 v = 1 := by
+      have hsupp : z.val.support ⊆ {v} := (StandardSimplex.support_subset z).trans hσ_sub
+      have hzv : z.val v = 1 := by
         have hsum := StandardSimplex.sum_eq_one z
-        rw [Finsupp.sum_of_support_subset z.1 hsupp (fun _ r ↦ r) (fun _ _ ↦ rfl),
+        rw [Finsupp.sum_of_support_subset z.val hsupp (fun _ r ↦ r) (fun _ _ ↦ rfl),
           Finset.sum_singleton] at hsum; exact hsum
       have hnot : ¬ (e_st ⟨faceInclusion K ⟨σ, PreAbstractSimplicialComplex.closedStar_le hσ⟩ z,
-          support_faceInclusion_mem PreAbstractSimplicialComplex.closedStar_le hσ z⟩).1.1 v < 1 :=
-        by rw [not_lt, Homeomorph.setCongr_apply, Subtype.coe_mk, faceInclusion_val, hzv]
+          support_faceInclusion_mem PreAbstractSimplicialComplex.closedStar_le hσ z⟩).val.val v <
+          1 := by
+        rw [not_lt, Homeomorph.setCongr_apply, Subtype.coe_mk, faceInclusion_val, hzv]
       dsimp only [Function.comp_apply, closedStarToSuspensionFun]; simp only [hnot, ↓reduceDIte]
     rw [hconst]; exact continuous_const
   · have hτ_lk : τ ∈ lk := PreAbstractSimplicialComplex.mem_link_nonempty.mpr
@@ -1003,52 +1006,52 @@ private lemma continuous_closedStarToSuspensionFun [DecidableEq ι]
         rw [show insert v τ ∪ {v} = τ ∪ {v} by ext w; simp]
         exact (PreAbstractSimplicialComplex.mem_link_nonempty.mp hτ_lk).2.2⟩
     let π_τ : unitInterval × StandardSimplex τ → StandardSimplex (insert v τ) := fun p ↦
-      ⟨(1 - (p.1 : ℝ)) • p.2.1 + (p.1 : ℝ) • Finsupp.single v 1,
+      ⟨(1 - (p.1 : ℝ)) • p.2.val + (p.1 : ℝ) • Finsupp.single v 1,
         by simpa only [Finset.coe_image] using p.2.smul_add_single_mem v p.1⟩
     have hπ_cont : Continuous π_τ := by
       apply continuous_induced_rng.mpr (continuous_pi fun w ↦ ?_)
-      have hy : Continuous (fun p : unitInterval × StandardSimplex τ ↦ p.2.1 w) :=
+      have hy : Continuous (fun p : unitInterval × StandardSimplex τ ↦ p.2.val w) :=
         ((continuous_apply w).comp
-          (continuous_induced_dom (f := fun y : StandardSimplex τ ↦ (y.1 : ι → ℝ)))).comp
+          (continuous_induced_dom (f := fun y : StandardSimplex τ ↦ (y.val : ι → ℝ)))).comp
           continuous_snd
       have ht : Continuous (fun p : unitInterval × StandardSimplex τ ↦ (p.1 : ℝ)) :=
-        continuous_subtype_val.comp continuous_fst
+        continuous_subtypeVal.comp continuous_fst
       exact ((((continuous_const (y := (1 : ℝ))).sub ht).mul hy).add
         (ht.mul (continuous_const (y := (Finsupp.single v (1 : ℝ)) w)))).congr fun p ↦ by
           simp [π_τ, Finsupp.single_apply]
     have hπ_surj : Function.Surjective π_τ := by
-      intro z; by_cases hzv : z.1 v < 1
-      · let y_vec : ι →₀ ℝ := (1 - z.1 v)⁻¹ • z.1.erase v
+      intro z; by_cases hzv : z.val v < 1
+      · let y_vec : ι →₀ ℝ := (1 - z.val v)⁻¹ • z.val.erase v
         have hy_mem :
             y_vec ∈ convexHull ℝ ((fun w ↦ Finsupp.single w (1 : ℝ)) '' (τ : Set ι)) := by
           rw [mem_standardSimplex_iff]; refine ⟨fun w ↦ ?_, ?_, ?_⟩
-          · dsimp only [y_vec]; rw [Finsupp.smul_apply, smul_eq_mul]
+          · dsimp only [y_vec]; rw [smul_apply, smul_eq_mul]
             refine mul_nonneg (inv_nonneg.mpr (sub_pos.mpr hzv).le) ?_
             by_cases hwv : w = v
             · simp [hwv]
             · simpa [Finsupp.erase_ne hwv] using StandardSimplex.nonneg z w
-          · have hsum := Finsupp.add_sum_erase' z.1 v (fun _ r ↦ r) (fun _ ↦ rfl)
+          · have hsum := Finsupp.add_sum_erase' z.val v (fun _ r ↦ r) (fun _ ↦ rfl)
             rw [StandardSimplex.sum_eq_one z] at hsum; dsimp only [y_vec]
             rw [Finsupp.sum_smul_index' (by simp)]; simp only [smul_eq_mul, ← Finsupp.mul_sum]
-            rw [show (z.1.erase v).sum (fun _ r ↦ r) = 1 - z.1 v by linarith,
+            rw [show (z.val.erase v).sum (fun _ r ↦ r) = 1 - z.val v by linarith,
               inv_mul_cancel₀ (sub_pos.mpr hzv).ne']
           · refine Finsupp.support_smul.trans fun w hw ↦ ?_
             rw [Finsupp.support_erase, Finset.mem_erase] at hw
             exact (Finset.mem_insert.mp (StandardSimplex.support_subset z hw.2)).resolve_left hw.1
-        refine ⟨(⟨z.1 v, StandardSimplex.nonneg z v, hzv.le⟩,
+        refine ⟨(⟨z.val v, StandardSimplex.nonneg z v, hzv.le⟩,
           ⟨y_vec, by simpa only [Finset.coe_image] using hy_mem⟩), Subtype.ext ?_⟩
-        ext w; simp only [π_τ, y_vec, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+        ext w; simp only [π_τ, y_vec, add_apply, smul_apply, smul_eq_mul,
           Finsupp.single_apply]
         by_cases hwv : w = v
         · subst hwv; simp
-        · simp [hwv, Ne.symm hwv, ← mul_assoc, mul_inv_cancel₀ (sub_pos.mpr hzv).ne']
+        · simp [hwv, ← mul_assoc, mul_inv_cancel₀ (sub_pos.mpr hzv).ne']
       · obtain ⟨u₀, hu₀⟩ := hτ_ne
-        have hle1 : z.1 v ≤ 1 := by
+        have hle1 : z.val v ≤ 1 := by
           have hle := Realization.le_one K
             (faceInclusion K ⟨insert v τ, PreAbstractSimplicialComplex.closedStar_le hins_st⟩ z) v
           simpa only [faceInclusion_val] using hle
-        have hzv1 : z.1 v = 1 := le_antisymm hle1 (not_lt.mp hzv)
-        have hz_eq : z.1 = Finsupp.single v 1 := by
+        have hzv1 : z.val v = 1 := le_antisymm hle1 (not_lt.mp hzv)
+        have hz_eq : z.val = Finsupp.single v 1 := by
           have hval := (Realization.eq_vertex_iff K
             (faceInclusion K ⟨insert v τ, PreAbstractSimplicialComplex.closedStar_le hins_st⟩ z)
             v).mpr (by simpa only [faceInclusion_val] using hzv1)
@@ -1059,7 +1062,7 @@ private lemma continuous_closedStarToSuspensionFun [DecidableEq ι]
         exact ⟨(1, ⟨Finsupp.single u₀ 1, by simpa only [Finset.coe_image] using hu₀_mem⟩),
           Subtype.ext (by simp [π_τ, hz_eq])⟩
     have hπ_quot : Topology.IsQuotientMap π_τ := hπ_cont.isClosedMap.isQuotientMap hπ_cont hπ_surj
-    let jSub : StandardSimplex τ → {x : K.Realization // x.1.support ∈ lk} := fun y ↦
+    let jSub : StandardSimplex τ → {x : K.Realization // x.val.support ∈ lk} := fun y ↦
       ⟨faceInclusion K ⟨τ, PreAbstractSimplicialComplex.link_le hτ_lk⟩ y,
         support_faceInclusion_mem PreAbstractSimplicialComplex.link_le hτ_lk y⟩
     let j_τ : C(StandardSimplex τ, lk.Realization) :=
@@ -1078,14 +1081,14 @@ private lemma continuous_closedStarToSuspensionFun [DecidableEq ι]
       dsimp only [g_ins, Function.comp_apply]; congr 1
       apply Subtype.ext; apply Subtype.ext
       rw [closedStarConeMap_val, Homeomorph.setCongr_apply, faceInclusion_val]
-      have he_j : (e_lk (j_τ p.2)).1.1 = p.2.1 :=
-        (congrArg (fun q : {x : K.Realization // x.1.support ∈ lk} ↦ q.1.1)
+      have he_j : (e_lk (j_τ p.2)).val.val = p.2.val :=
+        (congrArg (fun q : {x : K.Realization // x.val.support ∈ lk} ↦ q.val.val)
           (e_lk.apply_symm_apply (jSub p.2))).trans
           (faceInclusion_val K ⟨τ, PreAbstractSimplicialComplex.link_le hτ_lk⟩ p.2)
       rw [he_j]
     let inc_σ : StandardSimplex σ → StandardSimplex (insert v τ) := fun z ↦
-      ⟨z.1, by
-        have hz := z.2; simp only [Finset.coe_image] at hz ⊢
+      ⟨z.val, by
+        have hz := z.property; simp only [Finset.coe_image] at hz ⊢
         exact convexHull_mono (Set.image_mono (Finset.coe_subset.mpr hσ_ins)) hz⟩
     have hinc_cont : Continuous inc_σ := continuous_induced_rng.mpr continuous_induced_dom
     refine (hg_ins_cont.comp hinc_cont).congr fun z ↦ ?_
@@ -1104,7 +1107,7 @@ private def closedStarToSuspension [DecidableEq ι] (K : AbstractSimplicialCompl
 private lemma closedStarToSuspension_starApex [DecidableEq ι] (K : AbstractSimplicialComplex ι)
     (v : ι) : closedStarToSuspension K v (K.starApex v) = TauCeti.UnreducedSuspension.south := by
   change closedStarToSuspensionFun K v (K.starApex v) = _; unfold closedStarToSuspensionFun
-  have hnot : ¬ (K.starApex v).1.1 v < 1 := by simp [starApex_val]
+  have hnot : ¬ (K.starApex v).val.val v < 1 := by simp [starApex_val]
   simp only [hnot, ↓reduceDIte]
 
 private lemma closedStarToSuspension_linkToClosedStar [DecidableEq ι]
@@ -1115,25 +1118,26 @@ private lemma closedStarToSuspension_linkToClosedStar [DecidableEq ι]
   exact (closedStarToSuspensionFun_coneMap K v 0 y).trans (TauCeti.UnreducedSuspension.mk_zero y)
 
 private lemma exists_coneMap_eq_of_lt [DecidableEq ι] (K : AbstractSimplicialComplex ι) (v : ι)
-    (x : K.closedStarRealization {v}) (hx : x.1.1 v < 1) :
+    (x : K.closedStarRealization {v}) (hx : x.val.val v < 1) :
     ∃ y : (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}).Realization,
-      x = closedStarConeMap K v (⟨x.1.1 v, Realization.nonneg K x.1 v, hx.le⟩, y) ∧
+      x = closedStarConeMap K v (⟨x.val.val v, Realization.nonneg K x.val v, hx.le⟩, y) ∧
         closedStarToSuspension K v x =
-          TauCeti.UnreducedSuspension.mk (⟨x.1.1 v, Realization.nonneg K x.1 v, hx.le⟩, y) := by
-  let lk := PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}
-  let e_lk := lk.topRealizationHomeomorph PreAbstractSimplicialComplex.link_le
-  let p : K.puncturedClosedStar v := ⟨x.1, (K.mem_puncturedClosedStar v x.1).mpr ⟨x.2, hx⟩⟩
+          TauCeti.UnreducedSuspension.mk
+              (⟨x.val.val v, Realization.nonneg K x.val v, hx.le⟩, y) := by
+  let e_lk := linkHomeo K v
+  let p : K.puncturedClosedStar v :=
+    ⟨x.val, (K.mem_puncturedClosedStar v x.val).mpr ⟨x.property, hx⟩⟩
   let y_geom := K.starLinkProjection v p
-  let y : lk.Realization := e_lk.symm ⟨y_geom.1, (K.mem_geometricLink_iff v _).mp y_geom.2⟩
-  let t : unitInterval := ⟨x.1.1 v, Realization.nonneg K x.1 v, hx.le⟩
+  let y := e_lk.symm ⟨y_geom.val, (K.mem_geometricLink_iff v _).mp y_geom.property⟩
+  let t : unitInterval := ⟨x.val.val v, Realization.nonneg K x.val v, hx.le⟩
   have heq : x = closedStarConeMap K v (t, y) := by
     apply Subtype.ext; apply Subtype.ext; rw [closedStarConeMap_val]
-    rw [congrArg (fun q ↦ q.1.1) (e_lk.apply_symm_apply _)]; ext w
-    simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply,
+    rw [congrArg (fun q ↦ q.val.val) (e_lk.apply_symm_apply _)]; ext w
+    simp only [add_apply, smul_apply, smul_eq_mul, Finsupp.single_apply,
       y_geom, starLinkProjection_apply, p, t]
     by_cases hwv : w = v
     · subst hwv; simp
-    · simp [hwv, Ne.symm hwv, ← mul_assoc, mul_inv_cancel₀ (sub_pos.mpr hx).ne']
+    · simp [hwv, ← mul_assoc, mul_inv_cancel₀ (sub_pos.mpr hx).ne']
   exact ⟨y, heq, (congrArg (closedStarToSuspension K v) heq).trans
     (closedStarToSuspensionFun_coneMap K v t y)⟩
 
@@ -1184,7 +1188,7 @@ private lemma isPushout_wedgeSum_const [DecidableEq ι] (K : AbstractSimplicialC
       change WedgeSum.lift (fFam s) (s.inr.hom d₀) (hfFam s)
         (WedgeSum.incl p true (closedStarToSuspension K v x)) = s.inl.hom x
       rw [WedgeSum.lift_incl]; change fSusp s (closedStarToSuspension K v x) = s.inl.hom x
-      by_cases hx : x.1.1 v < 1
+      by_cases hx : x.val.val v < 1
       · obtain ⟨y, hxeq, hqeq⟩ := exists_coneMap_eq_of_lt K v x hx
         rw [hqeq]; dsimp only [fSusp]
         rw [UnreducedSuspension.desc_mk, ContinuousMap.comp_apply, ← hxeq]
@@ -1307,7 +1311,7 @@ private lemma map_restrict_neighborSet_eq_link [DecidableEq ι]
     have hsub : ∀ u ∈ σ, K.oneSkeleton.Adj v u := fun u hu ↦ by
       obtain ⟨w, _, rfl⟩ : u ∈ (Subtype.val '' (τ : Set (K.oneSkeleton.neighborSet v)) : Set ι) :=
         hcoe_eq.symm ▸ hu
-      exact w.2
+      exact w.property
     refine ⟨mem_toPreAbstractSimplicialComplex.mpr hσK,
       fun hvτ ↦ K.oneSkeleton.loopless.irrefl v (hsub v hvτ),
       mem_toPreAbstractSimplicialComplex.mpr ?_⟩
@@ -1343,7 +1347,8 @@ def IsFlag.linkRealizationHomeomorphRestrictNeighborSet [DecidableEq ι]
       (K.restrict (K.oneSkeleton.neighborSet v)).Realization :=
   let P := (K.restrict (K.oneSkeleton.neighborSet v)).toPreAbstractSimplicialComplex
   ((PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex
-    {v}).topRealizationHomeomorph PreAbstractSimplicialComplex.link_le).trans
+    {v}).ambientHomeomorph (PreAbstractSimplicialComplex.le_top _)
+    PreAbstractSimplicialComplex.link_le).trans
     (P.realizationRelabelingHomeomorph
       (Function.Embedding.subtype (· ∈ K.oneSkeleton.neighborSet v))
       (map_restrict_neighborSet_eq_link hflag v) rfl PreAbstractSimplicialComplex.link_le).symm
@@ -1371,13 +1376,13 @@ theorem IsFlag.nonempty_homotopyEquiv_restrict_diff_singleton_of_contractible
   let eN : ((K.restrict S).restrict ((K.restrict S).oneSkeleton.neighborSet vS)).Realization ≃ₜ
       (K.restrict {z ∈ S | K.oneSkeleton.Adj v z}).Realization :=
     restrictRestrictHomeomorphOfEquiv K
-      { toFun := fun u ↦ ⟨u.1.1, u.1.2, by
-          let wS : S := u.1
-          have hadj : (K.restrict S).oneSkeleton.Adj vS wS := u.2
+      { toFun := fun u ↦ ⟨u.val.val, u.val.property, by
+          let wS : S := u.val
+          have hadj : (K.restrict S).oneSkeleton.Adj vS wS := u.property
           rwa [oneSkeleton_restrict, SimpleGraph.induce_adj] at hadj⟩
-        invFun := fun z ↦ ⟨⟨z.1, z.2.1⟩, by
-          change (K.restrict S).oneSkeleton.Adj vS ⟨z.1, z.2.1⟩
-          rw [oneSkeleton_restrict, SimpleGraph.induce_adj]; exact z.2.2⟩
+        invFun := fun z ↦ ⟨⟨z.val, z.property.1⟩, by
+          change (K.restrict S).oneSkeleton.Adj vS ⟨z.val, z.property.1⟩
+          rw [oneSkeleton_restrict, SimpleGraph.induce_adj]; exact z.property.2⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } fun _ ↦ rfl
   obtain ⟨e₁⟩ := (hflag.restrict S).nonempty_homotopyEquiv_restrict_compl_of_contractible
     (v := vS) eN.contractibleSpace
@@ -1418,7 +1423,7 @@ theorem contractibleSpace_realization_of_forall_finset_subset_contractible [None
   have _ : Nonempty K.Realization := ⟨K.vertex (Classical.arbitrary ι)⟩
   refine K.contractibleSpace_realization_of_forall_isConnBelow fun m ↦
     TopologicalSpace.isConnBelow_of_forall_nullhomotopic_inclusion (fun C hC ↦ ?_) m
-  let incC : C(C, K.Realization) := ⟨Subtype.val, continuous_subtype_val⟩
+  let incC : C(C, K.Realization) := ⟨Subtype.val, continuous_subtypeVal⟩
   change incC.Nullhomotopic
   obtain ⟨F, g, hg⟩ := K.exists_finite_restrict_factorization incC
     (by simpa only [incC, ContinuousMap.coe_mk, Subtype.range_coe] using hC)

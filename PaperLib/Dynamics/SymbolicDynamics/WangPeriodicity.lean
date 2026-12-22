@@ -133,14 +133,14 @@ private theorem exists_hasIndependentPeriods_of_vert_period {I J : Type*}
     have hsh : shift ((y / (p : ℤ)) • ((0 : ℤ), (p : ℤ))) w (x, y % (p : ℤ)) = w (x, y) := by
       simp [shift_apply, hy]
     exact hsh.symm.trans hmul
-  let col : ℕ → Fin p → ↥T := fun k j ↦ ⟨w ((k : ℤ), (j.1 : ℤ)), hw.mem _⟩
+  let col : ℕ → Fin p → ↥T := fun k j ↦ ⟨w ((k : ℤ), (j.val : ℤ)), hw.mem _⟩
   obtain ⟨k₁, k₂, hklt, hcol⟩ := exists_lt_map_eq_of_finite col
   have hw_col : ∀ y : ℤ, w ((k₁ : ℤ), y) = w ((k₂ : ℤ), y) := fun y ↦ by
     have hr0 : 0 ≤ y % (p : ℤ) := Int.emod_nonneg y hpz.ne'
     have hrp : y % (p : ℤ) < (p : ℤ) := Int.emod_lt_of_pos y hpz
     let j : Fin p := ⟨(y % (p : ℤ)).toNat, by omega⟩
-    have hj : (j.1 : ℤ) = y % (p : ℤ) := by dsimp only [j]; omega
-    have hjeq : w ((k₁ : ℤ), (j.1 : ℤ)) = w ((k₂ : ℤ), (j.1 : ℤ)) :=
+    have hj : (j.val : ℤ) = y % (p : ℤ) := by dsimp only [j]; omega
+    have hjeq : w ((k₁ : ℤ), (j.val : ℤ)) = w ((k₂ : ℤ), (j.val : ℤ)) :=
       congrArg Subtype.val (congrFun hcol j)
     rw [hw_mod (k₁ : ℤ) y, hw_mod (k₂ : ℤ) y, ← hj, hjeq]
   -- Step 2: Fold the horizontal strip `[k₁, k₂)` into a doubly periodic tiling `w'`.
@@ -227,7 +227,7 @@ private theorem exists_hasIndependentPeriods_of_pos_horiz_period {I J : Type*}
   let B : ℕ := b.natAbs
   let aNat : ℕ := a.toNat
   let patch : ℕ → Fin aNat × Fin (2 * B + 1) → ↥T := fun k p ↦
-    ⟨w ((p.1.1 : ℤ), (k : ℤ) * ((B : ℤ) + 1) + (p.2.1 : ℤ) - (B : ℤ)), hw.mem _⟩
+    ⟨w ((p.1.val : ℤ), (k : ℤ) * ((B : ℤ) + 1) + (p.2.val : ℤ) - (B : ℤ)), hw.mem _⟩
   obtain ⟨k₁, k₂, hklt, hpeq⟩ := exists_lt_map_eq_of_finite patch
   let s₁ : ℤ := (k₁ : ℤ) * ((B : ℤ) + 1)
   let s₂ : ℤ := (k₂ : ℤ) * ((B : ℤ) + 1)
@@ -245,11 +245,11 @@ private theorem exists_hasIndependentPeriods_of_pos_horiz_period {I J : Type*}
       w (r, s₁ + j) = w (r, s₁ + P + j) := fun r j hr0 hra hj1 hj2 ↦ by
     let ir : Fin aNat := ⟨r.toNat, by omega⟩
     let ij : Fin (2 * B + 1) := ⟨(j + (B : ℤ)).toNat, by omega⟩
-    have hir : (ir.1 : ℤ) = r := by dsimp only [ir]; omega
-    have hij1 : s₁ + (ij.1 : ℤ) - (B : ℤ) = s₁ + j := by dsimp only [ij]; omega
-    have hij2 : s₂ + (ij.1 : ℤ) - (B : ℤ) = s₁ + P + j := by dsimp only [ij]; omega
-    have heval : w ((ir.1 : ℤ), s₁ + (ij.1 : ℤ) - (B : ℤ)) =
-        w ((ir.1 : ℤ), s₂ + (ij.1 : ℤ) - (B : ℤ)) :=
+    have hir : (ir.val : ℤ) = r := by dsimp only [ir]; omega
+    have hij1 : s₁ + (ij.val : ℤ) - (B : ℤ) = s₁ + j := by dsimp only [ij]; omega
+    have hij2 : s₂ + (ij.val : ℤ) - (B : ℤ) = s₁ + P + j := by dsimp only [ij]; omega
+    have heval : w ((ir.val : ℤ), s₁ + (ij.val : ℤ) - (B : ℤ)) =
+        w ((ir.val : ℤ), s₂ + (ij.val : ℤ) - (B : ℤ)) :=
       congrArg Subtype.val (congrFun hpeq (ir, ij))
     rwa [hir, hij1, hij2] at heval
   -- Step 2: Fold the strip `[0, a) × [s₁, s₁ + P)` across `ℤ × ℤ` via modular shear coordinates.

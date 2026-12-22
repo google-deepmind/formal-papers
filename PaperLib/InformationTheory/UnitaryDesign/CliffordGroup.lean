@@ -26,6 +26,12 @@ and Hermitian Pauli-basis expansion.
 * `Matrix.cliffordGroup_finite`, `Matrix.localCliffordGroup_finite`,
   `Matrix.cnotDihedralGroup_finite`: finiteness of all three unitary subgroups.
 * `Matrix.matrix_eq_sum_pauliHermOp`: orthonormal expansion in the Hermitian Pauli basis.
+
+## References
+
+* E. Onorati, J. Kitzinger, J. Helsen, M. Ioannou, A. H. Werner, et al., *Noise-mitigated
+  randomized measurements and self-calibrating shadow estimation*, arXiv:2403.04751 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,20 +295,20 @@ def cnotGate {c t : ι} (h : c ≠ t) : unitaryGroup (ι → ZMod 2) ℂ :=
 
 /-- Definitional matrix entries of `hadamardGate`. -/
 theorem hadamardGate_val (i : ι) :
-    (hadamardGate i).1 = subsystemLift (α := fun _ : ι ↦ ZMod 2) i hadamardMat := by rfl
+    (hadamardGate i).val = subsystemLift (α := fun _ : ι ↦ ZMod 2) i hadamardMat := by rfl
 
 /-- Definitional matrix entries of `phaseGate`. -/
 theorem phaseGate_val (i : ι) :
-    (phaseGate i).1 = subsystemLift (α := fun _ : ι ↦ ZMod 2) i phaseMat := by rfl
+    (phaseGate i).val = subsystemLift (α := fun _ : ι ↦ ZMod 2) i phaseMat := by rfl
 
 /-- Definitional matrix entries of `pauliXGate`. -/
 theorem pauliXGate_val (i : ι) :
-    (pauliXGate i).1 = subsystemLift (α := fun _ : ι ↦ ZMod 2) i pauliX := by rfl
+    (pauliXGate i).val = subsystemLift (α := fun _ : ι ↦ ZMod 2) i pauliX := by rfl
 
 /-- Entrywise evaluation of `cnotGate`. -/
 @[simp, grind =]
 theorem cnotGate_val_apply {c t : ι} (h : c ≠ t) (y x : ι → ZMod 2) :
-    (cnotGate h).1 y x = if y = Function.update x t (x t + x c) then 1 else 0 := by rfl
+    (cnotGate h).val y x = if y = Function.update x t (x t + x c) then 1 else 0 := by rfl
 
 private lemma subsystemLift_eq_piKronecker (i : ι) (A : Matrix (ZMod 2) (ZMod 2) ℂ) :
     subsystemLift (α := fun _ : ι ↦ ZMod 2) i A =
@@ -345,7 +351,7 @@ private lemma conj_subsystemLift_pauliHermOp (i : ι) (U : Matrix (ZMod 2) (ZMod
 
 /-- Conjugating `pauliHermOp a b` by `hadamardGate i` swaps `a i` and `b i`. -/
 theorem hadamardGate_conj_pauliHermOp (i : ι) (a b : ι → ZMod 2) :
-    (hadamardGate i).1 * pauliHermOp a b * (hadamardGate i).1ᴴ =
+    (hadamardGate i).val * pauliHermOp a b * (hadamardGate i).valᴴ =
       (-1 : ℂ) ^ (a i * b i).val •
         pauliHermOp (Function.update a i (b i)) (Function.update b i (a i)) := by
   rw [hadamardGate_val]
@@ -354,7 +360,7 @@ theorem hadamardGate_conj_pauliHermOp (i : ι) (a b : ι → ZMod 2) :
 
 /-- Conjugating `pauliHermOp a b` by `phaseGate i` maps `(a, b) ↦ (a, update b i (b i + a i))`. -/
 theorem phaseGate_conj_pauliHermOp (i : ι) (a b : ι → ZMod 2) :
-    (phaseGate i).1 * pauliHermOp a b * (phaseGate i).1ᴴ =
+    (phaseGate i).val * pauliHermOp a b * (phaseGate i).valᴴ =
       (-1 : ℂ) ^ (a i * b i).val •
         pauliHermOp a (Function.update b i (b i + a i)) := by
   rw [phaseGate_val]
@@ -363,7 +369,7 @@ theorem phaseGate_conj_pauliHermOp (i : ι) (a b : ι → ZMod 2) :
 
 /-- Conjugating `pauliHermOp a b` by `pauliXGate i` multiplies by `(-1)^(b i)`. -/
 theorem pauliXGate_conj_pauliHermOp (i : ι) (a b : ι → ZMod 2) :
-    (pauliXGate i).1 * pauliHermOp a b * (pauliXGate i).1ᴴ =
+    (pauliXGate i).val * pauliHermOp a b * (pauliXGate i).valᴴ =
       (-1 : ℂ) ^ (b i).val • pauliHermOp a b := by
   rw [pauliXGate_val]
   have hx : pauliX * pauliHermSingle (a i) (b i) * pauliXᴴ =
@@ -383,7 +389,7 @@ theorem pauliXGate_conj_pauliHermOp (i : ι) (a b : ι → ZMod 2) :
 /-- Conjugating `pauliOp a b` by `cnotGate h` yields `pauliOp a' b'` with
 `a' = update a t (a t + a c)` and `b' = update b c (b c + b t)`. -/
 theorem cnotGate_conj_pauliOp {c t : ι} (h : c ≠ t) (a b : ι → ZMod 2) :
-    (cnotGate h).1 * pauliOp a b * (cnotGate h).1ᴴ =
+    (cnotGate h).val * pauliOp a b * (cnotGate h).valᴴ =
       pauliOp (Function.update a t (a t + a c)) (Function.update b c (b c + b t)) := by
   ext y x
   simp only [Matrix.mul_apply, conjTranspose_apply, cnotGate_val_apply, pauliOp_apply]
@@ -454,7 +460,7 @@ theorem cnotGate_conj_pauliOp {c t : ι} (h : c ≠ t) (a b : ι → ZMod 2) :
 `pauliHermOp (update a t (a t + a c)) (update b c (b c + b t))`. -/
 theorem cnotGate_conj_pauliHermOp {c t : ι} (h : c ≠ t) (a b : ι → ZMod 2) :
     ∃ s : ℂ, s ^ 2 = 1 ∧
-      (cnotGate h).1 * pauliHermOp a b * (cnotGate h).1ᴴ =
+      (cnotGate h).val * pauliHermOp a b * (cnotGate h).valᴴ =
         s • pauliHermOp (Function.update a t (a t + a c)) (Function.update b c (b c + b t)) := by
   let a' := Function.update a t (a t + a c)
   let b' := Function.update b c (b c + b t)
@@ -490,7 +496,7 @@ theorem cnotGate_conj_pauliHermOp {c t : ι} (h : c ≠ t) (a b : ι → ZMod 2)
       inv_mul_cancel₀ (pow_ne_zero _ Complex.I_ne_zero), mul_one]
 
 /-- `cnotGate h` is Hermitian. -/
-theorem cnotGate_conjTranspose {c t : ι} (h : c ≠ t) : (cnotGate h).1ᴴ = (cnotGate h).1 := by
+theorem cnotGate_conjTranspose {c t : ι} (h : c ≠ t) : (cnotGate h).valᴴ = (cnotGate h).val := by
   ext y x
   simp only [conjTranspose_apply, cnotGate_val_apply]
   have hiff : (x = Function.update y t (y t + y c)) ↔ (y = Function.update x t (x t + x c)) := by
@@ -598,8 +604,8 @@ theorem pauliXGate_mem_cnotDihedralGroup (i : ι) :
 theorem pauliXGate_eq_hadamard_phase_sq_hadamard (i : ι) :
     pauliXGate i = hadamardGate i * phaseGate i * phaseGate i * hadamardGate i := by
   apply Subtype.ext
-  change (pauliXGate i).1 = (hadamardGate i).1 * (phaseGate i).1 * (phaseGate i).1 *
-    (hadamardGate i).1
+  change (pauliXGate i).val = (hadamardGate i).val * (phaseGate i).val * (phaseGate i).val *
+    (hadamardGate i).val
   simp only [pauliXGate_val, hadamardGate_val, phaseGate_val, ← subsystemLift_mul]
   congr 1
   have h1 : hadamardMat * phaseMat * phaseMat * hadamardMat =
@@ -637,8 +643,8 @@ private def pauliZGate (i : ι) : unitaryGroup (ι → ZMod 2) ℂ :=
   phaseGate i * phaseGate i
 
 private lemma pauliZGate_val (i : ι) :
-    (pauliZGate i).1 = subsystemLift (α := fun _ : ι ↦ ZMod 2) i pauliZ := by
-  change (phaseGate i).1 * (phaseGate i).1 = _
+    (pauliZGate i).val = subsystemLift (α := fun _ : ι ↦ ZMod 2) i pauliZ := by
+  change (phaseGate i).val * (phaseGate i).val = _
   rw [phaseGate_val, ← subsystemLift_mul, phaseMat_mul_self]
 
 private lemma piKronecker_mem_unitaryGroup_aux (M : ι → Matrix (ZMod 2) (ZMod 2) ℂ)
@@ -744,12 +750,8 @@ theorem pauliOpUnitary_mem_cliffordGroup (a b : ι → ZMod 2) :
 
 /-- Matrix coercion of the inverse of a unitary group element equals its conjugate transpose. -/
 theorem coe_unitaryGroup_inv {d : Type*} [Fintype d] [DecidableEq d]
-    (V : unitaryGroup d ℂ) : (V⁻¹).1 = V.1ᴴ := by
-  have h1 : V.1 * V.1ᴴ = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.2
-  calc (V⁻¹).1 = (V⁻¹).1 * (V.1 * V.1ᴴ) := by rw [h1, Matrix.mul_one]
-    _ = (V⁻¹ * V).1 * V.1ᴴ := by rw [Submonoid.coe_mul, Matrix.mul_assoc]
-    _ = V.1ᴴ := by simp
+    (V : unitaryGroup d ℂ) : (V⁻¹).val = V.valᴴ := by
+  rw [UnitaryGroup.inv_val, star_eq_conjTranspose]
 
 private lemma conj_mul_eq {d : Type*} [Fintype d] (A B M : Matrix d d ℂ) :
     (A * B) * M * (A * B)ᴴ = A * (B * M * Bᴴ) * Aᴴ := by
@@ -763,12 +765,12 @@ Hermitian Pauli. -/
 theorem cliffordGroup_conj_pauliHermOp {U : unitaryGroup (ι → ZMod 2) ℂ}
     (hU : U ∈ cliffordGroup ι) (a b : ι → ZMod 2) :
     ∃ (s : ℂ) (a' b' : ι → ZMod 2), s ^ 2 = 1 ∧
-      U.1 * pauliHermOp a b * U.1ᴴ = s • pauliHermOp a' b' := by
+      U.val * pauliHermOp a b * U.valᴴ = s • pauliHermOp a' b' := by
   let N : Subgroup (unitaryGroup (ι → ZMod 2) ℂ) :=
     { carrier := {V | (∀ a b : ι → ZMod 2, ∃ (s : ℂ) (a' b' : ι → ZMod 2), s ^ 2 = 1 ∧
-        V.1 * pauliHermOp a b * V.1ᴴ = s • pauliHermOp a' b') ∧
+        V.val * pauliHermOp a b * V.valᴴ = s • pauliHermOp a' b') ∧
         (∀ a b : ι → ZMod 2, ∃ (s : ℂ) (a' b' : ι → ZMod 2), s ^ 2 = 1 ∧
-        V.1ᴴ * pauliHermOp a b * V.1 = s • pauliHermOp a' b')}
+        V.valᴴ * pauliHermOp a b * V.val = s • pauliHermOp a' b')}
       one_mem' := ⟨fun a b ↦ ⟨1, a, b, one_pow 2, by simp⟩,
         fun a b ↦ ⟨1, a, b, one_pow 2, by simp⟩⟩
       mul_mem' := fun {V₁ V₂} ⟨h₁, h₁'⟩ ⟨h₂, h₂'⟩ ↦ by
@@ -780,8 +782,8 @@ theorem cliffordGroup_conj_pauliHermOp {U : unitaryGroup (ι → ZMod 2) ℂ}
         · obtain ⟨t₁, c₁, d₁, ht₁, hV₁'⟩ := h₁' a b
           obtain ⟨t₂, c₂, d₂, ht₂, hV₂'⟩ := h₂' c₁ d₁
           refine ⟨t₁ * t₂, c₂, d₂, by rw [mul_pow, ht₁, ht₂, one_mul], ?_⟩
-          have hmul : (V₁ * V₂).1ᴴ * pauliHermOp a b * (V₁ * V₂).1 =
-              V₂.1ᴴ * (V₁.1ᴴ * pauliHermOp a b * V₁.1) * V₂.1 := by
+          have hmul : (V₁ * V₂).valᴴ * pauliHermOp a b * (V₁ * V₂).val =
+              V₂.valᴴ * (V₁.valᴴ * pauliHermOp a b * V₁.val) * V₂.val := by
             simp only [Submonoid.coe_mul, conjTranspose_mul, Matrix.mul_assoc]
           rw [hmul, hV₁', Matrix.mul_smul, Matrix.smul_mul, hV₂', smul_smul]
       inv_mem' := fun {V} ⟨h1, h2⟩ ↦ by
@@ -790,7 +792,7 @@ theorem cliffordGroup_conj_pauliHermOp {U : unitaryGroup (ι → ZMod 2) ℂ}
   have hle : cliffordGroup ι ≤ N := by
     rw [cliffordGroup_def, Subgroup.closure_le]
     rintro V ((⟨i, rfl⟩ | ⟨i, rfl⟩) | ⟨c, t, h, rfl⟩)
-    · have hH : (hadamardGate i).1ᴴ = (hadamardGate i).1 := by
+    · have hH : (hadamardGate i).valᴴ = (hadamardGate i).val := by
         rw [hadamardGate_val, ← subsystemLift_conjTranspose, hadamardMat_conjTranspose]
       refine ⟨fun a b ↦ ⟨(-1 : ℂ) ^ (a i * b i).val, _, _,
           neg_one_pow_sq _, hadamardGate_conj_pauliHermOp i a b⟩,
@@ -804,28 +806,28 @@ theorem cliffordGroup_conj_pauliHermOp {U : unitaryGroup (ι → ZMod 2) ℂ}
         · subst hj; simp [add_assoc, CharTwo.add_self_eq_zero]
         · simp [Function.update_of_ne hj]
       rw [Function.update_self, hupd] at hinv
-      have hU1 : (phaseGate i).1ᴴ * (phaseGate i).1 = 1 := by
-        simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp (phaseGate i).2
-      have hl : (phaseGate i).1ᴴ *
-          ((phaseGate i).1 * pauliHermOp a (Function.update b i (b i + a i)) *
-            (phaseGate i).1ᴴ) * (phaseGate i).1 =
+      have hU1 : (phaseGate i).valᴴ * (phaseGate i).val = 1 := by
+        simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp (phaseGate i).property
+      have hl : (phaseGate i).valᴴ *
+          ((phaseGate i).val * pauliHermOp a (Function.update b i (b i + a i)) *
+            (phaseGate i).valᴴ) * (phaseGate i).val =
           (-1 : ℂ) ^ (a i * (b i + a i)).val •
-            ((phaseGate i).1ᴴ * pauliHermOp a b * (phaseGate i).1) := by
+            ((phaseGate i).valᴴ * pauliHermOp a b * (phaseGate i).val) := by
         rw [hinv, Matrix.mul_smul, Matrix.smul_mul]
-      have hl1 : (phaseGate i).1ᴴ *
-          ((phaseGate i).1 * pauliHermOp a (Function.update b i (b i + a i)) *
-            (phaseGate i).1ᴴ) * (phaseGate i).1 =
+      have hl1 : (phaseGate i).valᴴ *
+          ((phaseGate i).val * pauliHermOp a (Function.update b i (b i + a i)) *
+            (phaseGate i).valᴴ) * (phaseGate i).val =
           pauliHermOp a (Function.update b i (b i + a i)) := by
-        calc _ = ((phaseGate i).1ᴴ * (phaseGate i).1) *
+        calc _ = ((phaseGate i).valᴴ * (phaseGate i).val) *
               pauliHermOp a (Function.update b i (b i + a i)) *
-              ((phaseGate i).1ᴴ * (phaseGate i).1) := by simp only [Matrix.mul_assoc]
+              ((phaseGate i).valᴴ * (phaseGate i).val) := by simp only [Matrix.mul_assoc]
           _ = pauliHermOp a (Function.update b i (b i + a i)) := by
                 rw [hU1, Matrix.one_mul, Matrix.mul_one]
       rw [hl1] at hl
       let s : ℂ := (-1 : ℂ) ^ (a i * (b i + a i)).val
       have hs : s ^ 2 = 1 := neg_one_pow_sq _
       have hl' : pauliHermOp a (Function.update b i (b i + a i)) =
-          s • ((phaseGate i).1ᴴ * pauliHermOp a b * (phaseGate i).1) := hl
+          s • ((phaseGate i).valᴴ * pauliHermOp a b * (phaseGate i).val) := hl
       have hmul := congrArg (s • ·) hl'
       rw [smul_smul, show s * s = 1 from by rw [← sq]; exact hs, one_smul] at hmul
       exact ⟨s, a, Function.update b i (b i + a i), hs, hmul.symm⟩
@@ -848,25 +850,25 @@ private lemma det_subsystemLift_pow_four (i : ι) (A : Matrix (ZMod 2) (ZMod 2) 
     ← pow_mul, mul_comm, pow_mul, hA, one_pow]
 
 private lemma det_cnotGate_pow_four {c t : ι} (h : c ≠ t) :
-    (cnotGate h).1.det ^ 4 = 1 := by
-  have hsq : (cnotGate h).1 * (cnotGate h).1 = 1 := by
-    have hu := mem_unitaryGroup_iff.mp (cnotGate h).2
+    (cnotGate h).val.det ^ 4 = 1 := by
+  have hsq : (cnotGate h).val * (cnotGate h).val = 1 := by
+    have hu := mem_unitaryGroup_iff.mp (cnotGate h).property
     simpa [star_eq_conjTranspose, cnotGate_conjTranspose h] using hu
-  have hdet2 : (cnotGate h).1.det ^ 2 = 1 := by
+  have hdet2 : (cnotGate h).val.det ^ 2 = 1 := by
     rw [sq, ← Matrix.det_mul, hsq, Matrix.det_one]
   rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, hdet2, one_pow]
 
 private lemma cliffordGroup_det_pow_four {U : unitaryGroup (ι → ZMod 2) ℂ}
-    (hU : U ∈ cliffordGroup ι) : U.1.det ^ 4 = 1 := by
+    (hU : U ∈ cliffordGroup ι) : U.val.det ^ 4 = 1 := by
   let D : Subgroup (unitaryGroup (ι → ZMod 2) ℂ) :=
-    { carrier := {V | V.1.det ^ 4 = 1}
+    { carrier := {V | V.val.det ^ 4 = 1}
       one_mem' := by simp
       mul_mem' := fun {V₁ V₂} h₁ h₂ ↦ by
-        change (V₁.1 * V₂.1).det ^ 4 = 1
+        change (V₁.val * V₂.val).det ^ 4 = 1
         rw [Matrix.det_mul, mul_pow, h₁, h₂, one_mul]
       inv_mem' := fun {V} hV ↦ by
-        have h1 : (V⁻¹).1 * V.1 = 1 := by simp
-        have hd : (V⁻¹).1.det * V.1.det = 1 := by
+        have h1 : (V⁻¹).val * V.val = 1 := by simp
+        have hd : (V⁻¹).val.det * V.val.det = 1 := by
           rw [← Matrix.det_mul, h1, Matrix.det_one]
         have hd4 := congrArg (· ^ 4) hd
         rw [mul_pow, hV, mul_one, one_pow] at hd4
@@ -970,7 +972,7 @@ theorem cliffordGroup_finite : (cliffordGroup ι : Set (unitaryGroup (ι → ZMo
     exact ((Set.toFinite ({1, -1} : Set ℂ)).subset hsub).to_subtype
   have : Finite F := Pi.finite
   let φ : cliffordGroup ι → F := fun U ab ↦
-    let h := cliffordGroup_conj_pauliHermOp U.2 ab.1 ab.2
+    let h := cliffordGroup_conj_pauliHermOp U.property ab.1 ab.2
     (⟨h.choose, h.choose_spec.choose_spec.choose_spec.1⟩,
       (h.choose_spec.choose, h.choose_spec.choose_spec.choose))
   have hfib : ∀ y : F, (φ ⁻¹' {y}).Finite := by
@@ -992,37 +994,40 @@ theorem cliffordGroup_finite : (cliffordGroup ι : Set (unitaryGroup (ι → ZMo
           Polynomial.eval_one]
         exact sub_eq_zero.mpr hc
       let g : {c : ℂ | c ^ (4 * 2 ^ Fintype.card ι) = 1} → Set (cliffordGroup ι) :=
-        fun c ↦ {U | U.1.1 = (c : ℂ) • U₀.1.1}
+        fun c ↦ {U | U.val.val = (c : ℂ) • U₀.val.val}
       have hcover : φ ⁻¹' {y} ⊆ ⋃ c : {c : ℂ | c ^ (4 * 2 ^ Fintype.card ι) = 1}, g c := by
         intro U hU
         have hφ : φ U = φ U₀ := hU.trans hU₀.symm
-        let W : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ := U₀.1.1ᴴ * U.1.1
+        let W : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ := U₀.val.valᴴ * U.val.val
         have hcomm : ∀ a b, W * pauliHermOp a b = pauliHermOp a b * W := by
           intro a b
           have h1 := congrFun hφ (a, b)
           have hspecU :=
-            (cliffordGroup_conj_pauliHermOp U.2 a b).choose_spec.choose_spec.choose_spec.2
+            (cliffordGroup_conj_pauliHermOp U.property a b).choose_spec.choose_spec.choose_spec.2
           have hspecU₀ :=
-            (cliffordGroup_conj_pauliHermOp U₀.2 a b).choose_spec.choose_spec.choose_spec.2
-          have hs : (cliffordGroup_conj_pauliHermOp U.2 a b).choose =
-              (cliffordGroup_conj_pauliHermOp U₀.2 a b).choose :=
+            (cliffordGroup_conj_pauliHermOp U₀.property a b).choose_spec.choose_spec.choose_spec.2
+          have hs : (cliffordGroup_conj_pauliHermOp U.property a b).choose =
+              (cliffordGroup_conj_pauliHermOp U₀.property a b).choose :=
             congrArg (fun z ↦ (z.1 : ℂ)) h1
-          have ha' : (cliffordGroup_conj_pauliHermOp U.2 a b).choose_spec.choose =
-              (cliffordGroup_conj_pauliHermOp U₀.2 a b).choose_spec.choose :=
+          have ha' : (cliffordGroup_conj_pauliHermOp U.property a b).choose_spec.choose =
+              (cliffordGroup_conj_pauliHermOp U₀.property a b).choose_spec.choose :=
             congrArg (fun z ↦ z.2.1) h1
-          have hb' : (cliffordGroup_conj_pauliHermOp U.2 a b).choose_spec.choose_spec.choose =
-              (cliffordGroup_conj_pauliHermOp U₀.2 a b).choose_spec.choose_spec.choose :=
+          have hb' :
+              (cliffordGroup_conj_pauliHermOp U.property a b).choose_spec.choose_spec.choose =
+              (cliffordGroup_conj_pauliHermOp U₀.property a b).choose_spec.choose_spec.choose :=
             congrArg (fun z ↦ z.2.2) h1
-          have heq : U.1.1 * pauliHermOp a b * U.1.1ᴴ = U₀.1.1 * pauliHermOp a b * U₀.1.1ᴴ :=
+          have heq : U.val.val * pauliHermOp a b * U.val.valᴴ =
+              U₀.val.val * pauliHermOp a b * U₀.val.valᴴ :=
             hspecU.trans ((congrArg₂ (· • ·) hs (congrArg₂ pauliHermOp ha' hb')).trans hspecU₀.symm)
-          have hU_mul : U.1.1ᴴ * U.1.1 = 1 := by
-            simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.1.2
-          have hU₀_mul : U₀.1.1ᴴ * U₀.1.1 = 1 := by
-            simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U₀.1.2
+          have hU_mul : U.val.valᴴ * U.val.val = 1 := by
+            simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.val.property
+          have hU₀_mul : U₀.val.valᴴ * U₀.val.val = 1 := by
+            simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U₀.val.property
           calc W * pauliHermOp a b
-              = U₀.1.1ᴴ * (U.1.1 * pauliHermOp a b * U.1.1ᴴ) * U.1.1 := by
+              = U₀.val.valᴴ * (U.val.val * pauliHermOp a b * U.val.valᴴ) * U.val.val := by
                 simp only [W, Matrix.mul_assoc, hU_mul, Matrix.mul_one]
-            _ = U₀.1.1ᴴ * (U₀.1.1 * pauliHermOp a b * U₀.1.1ᴴ) * U.1.1 := by rw [heq]
+            _ = U₀.val.valᴴ * (U₀.val.val * pauliHermOp a b * U₀.val.valᴴ) * U.val.val := by
+                rw [heq]
             _ = pauliHermOp a b * W := by
                 rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hU₀_mul, Matrix.one_mul,
                   Matrix.mul_assoc]
@@ -1050,17 +1055,18 @@ theorem cliffordGroup_finite : (cliffordGroup ι : Set (unitaryGroup (ι → ZMo
           · intro k _ hk; simp [Ne.symm hk]
           · intro h'; exact absurd (Finset.mem_univ _) h'
         obtain ⟨c, hc⟩ := hscalar
-        have hUeq : U.1.1 = c • U₀.1.1 := by
-          have hU₀_r : U₀.1.1 * U₀.1.1ᴴ = 1 := by
-            simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U₀.1.2
-          calc U.1.1 = U₀.1.1 * W := by simp only [W, ← Matrix.mul_assoc, hU₀_r, Matrix.one_mul]
-            _ = c • U₀.1.1 := by rw [hc, Matrix.mul_smul, Matrix.mul_one]
+        have hUeq : U.val.val = c • U₀.val.val := by
+          have hU₀_r : U₀.val.val * U₀.val.valᴴ = 1 := by
+            simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U₀.val.property
+          calc U.val.val = U₀.val.val * W := by
+                simp only [W, ← Matrix.mul_assoc, hU₀_r, Matrix.one_mul]
+            _ = c • U₀.val.val := by rw [hc, Matrix.mul_smul, Matrix.mul_one]
         have hc_pow : c ^ (4 * 2 ^ Fintype.card ι) = 1 := by
           have hdet := congrArg Matrix.det hUeq
           rw [Matrix.det_smul, Fintype.card_fun, ZMod.card] at hdet
           have hd4 := congrArg (· ^ 4) hdet
-          rw [cliffordGroup_det_pow_four U.2, mul_pow, cliffordGroup_det_pow_four U₀.2,
-            mul_one, ← pow_mul, mul_comm] at hd4
+          rw [cliffordGroup_det_pow_four U.property, mul_pow,
+            cliffordGroup_det_pow_four U₀.property, mul_one, ← pow_mul, mul_comm] at hd4
           exact hd4.symm
         exact Set.mem_iUnion.mpr ⟨⟨c, hc_pow⟩, hUeq⟩
       have : Finite {c : ℂ | c ^ (4 * 2 ^ Fintype.card ι) = 1} := hroots.to_subtype
@@ -1127,7 +1133,7 @@ variable {ι}
 theorem mem_subgroupFinset {d : Type*} [Fintype d] [DecidableEq d]
     (G : Subgroup (unitaryGroup d ℂ)) (hG : (G : Set (unitaryGroup d ℂ)).Finite)
     (M : Matrix d d ℂ) :
-    M ∈ subgroupFinset G hG ↔ ∃ U : unitaryGroup d ℂ, U ∈ G ∧ U.1 = M := by
+    M ∈ subgroupFinset G hG ↔ ∃ U : unitaryGroup d ℂ, U ∈ G ∧ U.val = M := by
   simp [subgroupFinset]
 
 /-- `subgroupFinset G hG` is nonempty since `1 ∈ G`. -/
@@ -1141,7 +1147,7 @@ theorem mem_unitaryGroup_of_mem_subgroupFinset {d : Type*} [Fintype d] [Decidabl
     {G : Subgroup (unitaryGroup d ℂ)} {hG : (G : Set (unitaryGroup d ℂ)).Finite}
     {M : Matrix d d ℂ} (hM : M ∈ subgroupFinset G hG) : M ∈ unitaryGroup d ℂ := by
   obtain ⟨U, _, rfl⟩ := (mem_subgroupFinset G hG M).mp hM
-  exact U.2
+  exact U.property
 
 end Subgroups
 

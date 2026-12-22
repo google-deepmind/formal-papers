@@ -84,6 +84,8 @@ support:
   (DOI: `10.1017/cbo9780511755149`).
 * Jacobus H. van Lint and Richard M. Wilson, *A Course in Combinatorics*,
   Cambridge University Press, 2001 (DOI: `10.1017/cbo9780511987045`).
+* Thomas Karam, *Simple proofs for lattice coverings and sparse tensors*, arXiv:2311.03344
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +143,7 @@ private def filtLeSubmodule (V : Submodule F (β → F)) (a : β) : Submodule F 
   smul_mem' c {_} hx := ⟨V.smul_mem c hx.1, fun b hb ↦ by simp [hx.2 b hb]⟩
 
 private def evalAt (V : Submodule F (β → F)) (a : β) : filtLtSubmodule V a →ₗ[F] F where
-  toFun h := h.1 a
+  toFun h := h.val a
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -263,7 +265,7 @@ theorem card_nonPivotSet_add_finrank (V : Submodule F (β → F)) :
         refine hhle (e i) ?_
         rw [e.le_iff_le, Fin.le_def]
         dsimp only
-        have him : i.1 < m := i.2
+        have him : i.val < m := i.isLt
         omega
       rw [hbot, finrank_bot]
   have htele : ∀ r ≤ m, f (m - r) =
@@ -303,8 +305,8 @@ end NonPivotField
 section AnnihilatingSubspaces
 
 private def piSplitCoord {ι : Type*} {α : ι → Type*} [DecidableEq ι] (j₀ : ι) :
-    (∀ i, α i) ≃ α j₀ × (∀ i : {i : ι // i ≠ j₀}, α i.1) where
-  toFun x := (x j₀, fun i ↦ x i.1)
+    (∀ i, α i) ≃ α j₀ × (∀ i : {i : ι // i ≠ j₀}, α i.val) where
+  toFun x := (x j₀, fun i ↦ x i.val)
   invFun p i := if hi : i = j₀ then hi ▸ p.1 else p.2 ⟨i, hi⟩
   left_inv x := funext fun i ↦ by
     by_cases hi : i = j₀
@@ -313,13 +315,13 @@ private def piSplitCoord {ι : Type*} {α : ι → Type*} [DecidableEq ι] (j₀
   right_inv p := by
     ext i
     · simp
-    · simp [i.2]
+    · simp [i.property]
 
 private lemma prod_piSplitCoord_inv {ι : Type*} {α : ι → Type*} {F : Type*}
     [Fintype ι] [DecidableEq ι] [CommMonoid F]
-    (j₀ : ι) (h : ∀ i, α i → F) (a : α j₀) (y : ∀ i : {i : ι // i ≠ j₀}, α i.1) :
+    (j₀ : ι) (h : ∀ i, α i → F) (a : α j₀) (y : ∀ i : {i : ι // i ≠ j₀}, α i.val) :
     (∏ i : ι, h i ((piSplitCoord j₀).symm (a, y) i)) =
-      h j₀ a * ∏ i : {i : ι // i ≠ j₀}, h i.1 (y i) := by
+      h j₀ a * ∏ i : {i : ι // i ≠ j₀}, h i.val (y i) := by
   rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j₀)]
   congr 1
   · simp [piSplitCoord]
@@ -350,7 +352,7 @@ theorem exists_annihilating_subspaces_of_hasSliceRankLe
   let f' : Fin k → ∀ i : ι, α i → F := fun r i a ↦ if hij : j r = i then f r (hij ▸ a) else 0
   let R : ι → Finset (Fin k) := fun i ↦ Finset.univ.filter (fun r ↦ j r = i)
   let Φ : ∀ i : ι, (α i → F) →ₗ[F] (R i → F) := fun i ↦
-    { toFun := fun h r ↦ ∑ a : α i, f' r.1 i a * h a
+    { toFun := fun h r ↦ ∑ a : α i, f' r.val i a * h a
       map_add' := fun h₁ h₂ ↦ funext fun r ↦ by
         simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
       map_smul' := fun c h ↦ funext fun r ↦ by
@@ -386,7 +388,7 @@ theorem exists_annihilating_subspaces_of_hasSliceRankLe
     have hrewrite :
         (∑ x : ∀ i, α i, T x * ∏ i : ι, h i (x i)) =
           ∑ r : Fin k, ∑ x : ∀ i, α i,
-            (f r (x (j r)) * g r (fun i ↦ x i.1)) * ∏ i : ι, h i (x i) := by
+            (f r (x (j r)) * g r (fun i ↦ x i.val)) * ∏ i : ι, h i (x i) := by
       simp_rw [hsum, Finset.sum_mul]
       exact Finset.sum_comm
     rw [hrewrite]
@@ -398,19 +400,19 @@ theorem exists_annihilating_subspaces_of_hasSliceRankLe
       simpa [Φ, f', j₀] using hΦ
     rw [← Equiv.sum_comp (piSplitCoord j₀).symm, Fintype.sum_prod_type]
     have hfactor :
-        (∑ a : α j₀, ∑ y : (∀ i : {i : ι // i ≠ j₀}, α i.1),
+        (∑ a : α j₀, ∑ y : (∀ i : {i : ι // i ≠ j₀}, α i.val),
           (f r (((piSplitCoord j₀).symm (a, y)) j₀) *
-            g r (fun i ↦ ((piSplitCoord j₀).symm (a, y)) i.1)) *
+            g r (fun i ↦ ((piSplitCoord j₀).symm (a, y)) i.val)) *
             ∏ i : ι, h i (((piSplitCoord j₀).symm (a, y)) i)) =
         (∑ a : α j₀, f r a * h j₀ a) *
-          (∑ y : (∀ i : {i : ι // i ≠ j₀}, α i.1),
-            g r y * ∏ i : {i : ι // i ≠ j₀}, h i.1 (y i)) := by
+          (∑ y : (∀ i : {i : ι // i ≠ j₀}, α i.val),
+            g r y * ∏ i : {i : ι // i ≠ j₀}, h i.val (y i)) := by
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun y _ ↦ ?_
       have hcoord : ((piSplitCoord j₀).symm (a, y)) j₀ = a := by simp [piSplitCoord]
-      have hrest : (fun i : {i : ι // i ≠ j₀} ↦ ((piSplitCoord j₀).symm (a, y)) i.1) = y := by
+      have hrest : (fun i : {i : ι // i ≠ j₀} ↦ ((piSplitCoord j₀).symm (a, y)) i.val) = y := by
         ext ⟨i, hi⟩; simp [piSplitCoord, hi]
       rw [hcoord, hrest, prod_piSplitCoord_inv]
       ring
@@ -424,7 +426,7 @@ section SawinTaoIdentity
 
 private lemma sigma_snd_val_eq_of_eq {ι : Type*} {α : ι → Type*} {B : ∀ i, Finset (α i)}
     {p : Σ i : ι, B i} {x₀ : ∀ i, α i} {i : ι} {hi : x₀ i ∈ B i}
-    (hp : p = ⟨i, ⟨x₀ i, hi⟩⟩) : x₀ p.1 = p.2.1 := by
+    (hp : p = ⟨i, ⟨x₀ i, hi⟩⟩) : x₀ p.1 = p.2.val := by
   subst hp; rfl
 
 /-- Over any commutative semiring `F` and finite index set `ι` with `2 ≤ Fintype.card ι`, the
@@ -444,11 +446,11 @@ theorem sliceRank_le_sliceCoveringNumber_tensorSupport
       x (j r) = c r ∧ ∀ s : Fin k, s < r → x (j s) ≠ c s
     let U : Fin k → (∀ i, α i) → F := fun r x ↦ if inD r x then T x else 0
     let f : ∀ r : Fin k, α (j r) → F := fun r a ↦ if a = c r then 1 else 0
-    let g : ∀ r : Fin k, ((i : {i : ι // i ≠ j r}) → α i.1) → F := fun r y ↦
+    let g : ∀ r : Fin k, ((i : {i : ι // i ≠ j r}) → α i.val) → F := fun r y ↦
       U r (fun i ↦ if hi : i = j r then hi ▸ c r else y ⟨i, hi⟩)
     rw [sliceRank_le_iff hcard, hasSliceRankLe_iff hcard]
     refine ⟨j, f, g, fun x ↦ ?_⟩
-    have hUterm : ∀ r : Fin k, f r (x (j r)) * g r (fun i ↦ x i.1) = U r x := by
+    have hUterm : ∀ r : Fin k, f r (x (j r)) * g r (fun i ↦ x i.val) = U r x := by
       intro r
       by_cases hxr : x (j r) = c r
       · have hinst : (fun i ↦ if hi : i = j r then hi ▸ c r else x i) = x := by
@@ -521,7 +523,7 @@ theorem sliceRank_eq_sliceCoveringNumber_tensorSupport
     exact Finset.sum_congr rfl fun i _ ↦ Fintype.card_coe (B i)
   let e : Fin (∑ i : ι, (B i).card) ≃ Σ i : ι, B i :=
     (Fintype.equivFinOfCardEq hcardSigma).symm
-  refine ⟨fun r ↦ (e r).1, fun r ↦ (e r).2.1, fun x₀ hx₀ ↦ ?_⟩
+  refine ⟨fun r ↦ (e r).1, fun r ↦ (e r).2.val, fun x₀ hx₀ ↦ ?_⟩
   suffices hex : ∃ i : ι, x₀ i ∈ B i by
     obtain ⟨i, hi⟩ := hex
     let r : Fin (∑ i : ι, (B i).card) := e.symm ⟨i, ⟨x₀ i, hi⟩⟩

@@ -44,6 +44,11 @@ triangle.
   `Combinatorics.RiordanArray.fussCatalan_entry`, `Combinatorics.RiordanArray.catalan`,
   `Combinatorics.RiordanArray.pascal_int_four_two`,
   `Combinatorics.RiordanArray.exists_mul_ne_mul_int`.
+
+## References
+
+* Tian-Xiao He, *The Vertical Recursive Relation of Riordan Arrays and Their Matrix
+  Representation*, arXiv:2206.12898 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +106,7 @@ theorem leadPrincipal_def (A : Matrix ℕ ℕ R) (n : ℕ) :
 /-- Entry evaluation for `Matrix.leadPrincipal`. -/
 @[simp, grind =]
 theorem leadPrincipal_apply (A : Matrix ℕ ℕ R) (n : ℕ) (i j : Fin (n + 1)) :
-    A.leadPrincipal n i j = A i.1 j.1 :=
+    A.leadPrincipal n i j = A i.val j.val :=
   rfl
 
 /-- The `(n + 1) × (n + 1)` leading principal submatrix of the `ℕ × ℕ` identity matrix is `1`. -/
@@ -211,14 +216,14 @@ theorem leadPrincipal_ltMul [NonUnitalNonAssocSemiring R] {A B : Matrix ℕ ℕ 
   have hfin :
       ∑ j ∈ Finset.range (n + 1),
         (if h : j < n + 1 then (A.leadPrincipal n) i ⟨j, h⟩ * (B.leadPrincipal n) ⟨j, h⟩ k else 0) =
-      ∑ j ∈ Finset.range (n + 1), A i.1 j * B j k.1 := by
+      ∑ j ∈ Finset.range (n + 1), A i.val j * B j k.val := by
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     simp [Finset.mem_range.mp hj]
   rw [hfin]
   refine Finset.sum_subset (fun j hj ↦ ?_) fun j _ hj2 ↦ ?_
   · exact Finset.mem_range.mpr (lt_of_lt_of_le (Finset.mem_range.mp hj) i.isLt)
   · simp only [Finset.mem_range, not_lt] at hj2
-    have hij : OrderDual.toDual j < OrderDual.toDual i.1 :=
+    have hij : OrderDual.toDual j < OrderDual.toDual i.val :=
       OrderDual.toDual_lt_toDual.mpr (Nat.lt_of_succ_le hj2)
     rw [hA hij, zero_mul]
 
@@ -435,7 +440,7 @@ theorem leadPrincipal_def (D : RiordanArray R) (n : ℕ) :
 /-- Entry evaluation for `Combinatorics.RiordanArray.leadPrincipal`. -/
 @[simp, grind =]
 theorem leadPrincipal_apply (D : RiordanArray R) (n : ℕ) (i j : Fin (n + 1)) :
-    D.leadPrincipal n i j = D.entry i.1 j.1 :=
+    D.leadPrincipal n i j = D.entry i.val j.val :=
   rfl
 
 /-- Entries strictly above the main diagonal of a Riordan array vanish: `D.entry n k = 0`

@@ -45,6 +45,11 @@ complementarity for standard-form and inequality-form linear programs:
   `LinearProgramming.affineSpan_dualOptimalSet_eq`,
   `LinearProgramming.isStrictlyComplementary_iff_mem_intrinsicInterior`,
   `LinearProgramming.mem_intrinsicInterior_prod_optimalSet_iff`.
+
+## References
+
+* Ahmad Abdi, Gérard Cornuéjols, Bertrand Guenin, Levent Tunçel, *Dyadic linear programming and
+  extensions*, arXiv:2309.04601 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,8 +160,8 @@ theorem exists_mem_matrixPolyhedron_forall_lt [Finite m] {A : Matrix m n K} {b :
   cases nonempty_fintype m
   obtain ⟨p₀, hp₀⟩ := hne
   let S : Finset m := Finset.univ.filter fun i ↦ i ∉ A.implicitEqRows b
-  have hex : ∀ k : S, ∃ p ∈ A.matrixPolyhedron b, (A *ᵥ p) k.1 < b k.1 := fun k ↦
-    notMem_implicitEqRows_iff.mp (Finset.mem_filter.mp k.2).2
+  have hex : ∀ k : S, ∃ p ∈ A.matrixPolyhedron b, (A *ᵥ p) k.val < b k.val := fun k ↦
+    notMem_implicitEqRows_iff.mp (Finset.mem_filter.mp k.property).2
   choose p hp_mem hp_lt using hex
   let N : K := (S.card : K) + 1
   have hN : 0 < N := by positivity
@@ -247,9 +252,9 @@ theorem affineSpan_matrixPolyhedron_eq [Finite m] {A : Matrix m n K} {b : m → 
   · intro hx
     obtain ⟨x₀, hx₀P, hx₀_lt⟩ := exists_mem_matrixPolyhedron_forall_lt hne
     obtain ⟨t, ht_pos, ht⟩ := exists_pos_forall_mul_le
-      (u := fun i : {i : m // i ∉ A.implicitEqRows b} ↦ b i.1 - (A *ᵥ x₀) i.1)
-      (fun i ↦ sub_pos.mpr (hx₀_lt i.1 i.2))
-      (fun i ↦ (A *ᵥ (x - x₀)) i.1)
+      (u := fun i : {i : m // i ∉ A.implicitEqRows b} ↦ b i.val - (A *ᵥ x₀) i.val)
+      (fun i ↦ sub_pos.mpr (hx₀_lt i.val i.property))
+      (fun i ↦ (A *ᵥ (x - x₀)) i.val)
     let z : n → K := AffineMap.lineMap x₀ x t
     have hz_eq : z = x₀ + t • (x - x₀) := by ext j; simp [z, AffineMap.lineMap_apply, add_comm]
     have hzP : z ∈ A.matrixPolyhedron b := A.mem_matrixPolyhedron_iff.mpr fun i ↦ by
@@ -295,8 +300,12 @@ private lemma rowSubAff_apply (A : Matrix m n ℝ) (b : m → ℝ) (i : m) (x : 
     rowSubAff A b i x = (A *ᵥ x) i - b i := by simp [rowSubAff, Matrix.mulVec, dotProduct]
 
 private lemma matrixPolyhedron_eq_setOf_rowSubAff (A : Matrix m n ℝ) (b : m → ℝ) :
-    A.matrixPolyhedron b = {x | ∀ i, rowSubAff A b i x ≤ 0} := by
-  ext x; simp [Matrix.mem_matrixPolyhedron_iff, Pi.le_def, rowSubAff_apply]
+    A.matrixPolyhedron b =
+      {x | x ∈ affineSpan ℝ (A.matrixPolyhedron b) ∧ ∀ i, rowSubAff A b i x ≤ 0} := by
+  ext x
+  exact ⟨fun hx ↦ ⟨subset_affineSpan ℝ _ hx, fun i ↦ by
+      simpa [rowSubAff_apply, sub_nonpos] using hx i⟩,
+    fun hx i ↦ by simpa [rowSubAff_apply, sub_nonpos] using hx.2 i⟩
 
 /-- **Unconditional relative interior characterization of a matrix polyhedron**: for finite `m`,
 `x ∈ intrinsicInterior ℝ (A.matrixPolyhedron b)` iff `x ∈ A.matrixPolyhedron b` and
@@ -997,7 +1006,7 @@ private def primalOptMat [DecidableEq n] (A : Matrix m n K) (b : m → K) (c : n
     | .inl (.inl (.inl i)) => A i j
     | .inl (.inl (.inr i)) => -A i j
     | .inl (.inr j') => if j' = j then -1 else 0
-    | .inr k => if k.1 = j then 1 else 0
+    | .inr k => if k.val = j then 1 else 0
 
 private def primalOptRhs (A : Matrix m n K) (b : m → K) (c : n → K) :
     ((m ⊕ m) ⊕ n) ⊕ dualSupportSet A b c → K :=
@@ -1016,7 +1025,8 @@ private lemma primalOptimalSet_eq_matrixPolyhedron [DecidableEq n]
         Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, neg_mul, Finset.sum_neg_distrib]
       exact neg_le_neg (congrFun hAz i).ge
     · simpa [primalOptMat, primalOptRhs, Matrix.mulVec, dotProduct] using hz0 j
-    · simpa [primalOptMat, primalOptRhs, Matrix.mulVec, dotProduct] using (hzN k.1 k.2).le
+    · simpa [primalOptMat, primalOptRhs, Matrix.mulVec, dotProduct] using
+        (hzN k.val k.property).le
   · intro hMz
     have hz0 : 0 ≤ z := fun j ↦ by
       simpa [primalOptMat, primalOptRhs, Matrix.mulVec, dotProduct] using hMz (.inl (.inr j))
@@ -1048,7 +1058,7 @@ private lemma notMem_implicitEqRows_primalOptMat_iff [DecidableEq n]
       simpa [primalOptMat, primalOptRhs, Matrix.mulVec, dotProduct] using hpj
   · refine ⟨fun ⟨p, hp, hlt⟩ ↦ False.elim ?_, fun ⟨_, _, heq⟩ ↦ by cases heq⟩
     rw [primalOptimalSet_eq_of_nonempty hne] at hp
-    simp [primalOptMat, primalOptRhs, Matrix.mulVec, dotProduct, hp.2 k.1 k.2] at hlt
+    simp [primalOptMat, primalOptRhs, Matrix.mulVec, dotProduct, hp.2 k.val k.property] at hlt
 
 /-- **Affine hull of the primal optimal face**: whenever `primalOptimalSet A b c` is nonempty over
 a linearly ordered field `K`, its `K`-affine span is
@@ -1083,19 +1093,19 @@ theorem affineSpan_primalOptimalSet_eq (hne : (primalOptimalSet A b c).Nonempty)
       (by rw [hpart]; trivial : j ∈ primalSupportSet A b c ∪ dualSupportSet A b c).resolve_left
         fun hj ↦ (himp _).mp hr j hj rfl
     simpa [primalOptMat, primalOptRhs, Matrix.mulVec, dotProduct] using hzN j hjN
-  · simpa [primalOptMat, primalOptRhs, Matrix.mulVec, dotProduct] using hzN k.1 k.2
+  · simpa [primalOptMat, primalOptRhs, Matrix.mulVec, dotProduct] using hzN k.val k.property
 
 private def dualOptMat (A : Matrix m n K) (b : m → K) (c : n → K) :
     Matrix (n ⊕ primalSupportSet A b c) m K :=
-  Matrix.of fun r i ↦ match r with | .inl j => A i j | .inr k => -A i k.1
+  Matrix.of fun r i ↦ match r with | .inl j => A i j | .inr k => -A i k.val
 
 private def dualOptRhs (A : Matrix m n K) (b : m → K) (c : n → K) :
     n ⊕ primalSupportSet A b c → K :=
-  Sum.elim c (fun k ↦ -c k.1)
+  Sum.elim c (fun k ↦ -c k.val)
 
 omit [IsStrictOrderedRing K] in
 private lemma dualOptMat_mulVec_inr (q : m → K) (k : primalSupportSet A b c) :
-    (dualOptMat A b c *ᵥ q) (.inr k) = -(Aᵀ *ᵥ q) k.1 := by
+    (dualOptMat A b c *ᵥ q) (.inr k) = -(Aᵀ *ᵥ q) k.val := by
   simp [dualOptMat, Matrix.mulVec, dotProduct]
 
 private lemma dualOptimalSet_eq_matrixPolyhedron (hne : (dualOptimalSet A b c).Nonempty) :
@@ -1106,7 +1116,7 @@ private lemma dualOptimalSet_eq_matrixPolyhedron (hne : (dualOptimalSet A b c).N
   · rintro ⟨hqD, hqB⟩ (j | k)
     · exact hqD.le j
     · rw [dualOptMat_mulVec_inr, dualOptRhs, Sum.elim_inr]
-      exact neg_le_neg (sub_eq_zero.mp (hqB k.1 k.2)).le
+      exact neg_le_neg (sub_eq_zero.mp (hqB k.val k.property)).le
   · intro hMq
     refine ⟨fun j ↦ hMq (.inl j), fun j hj ↦ sub_eq_zero.mpr (le_antisymm ?_ (hMq (.inl j)))⟩
     have hinr := hMq (.inr ⟨j, hj⟩)
@@ -1128,7 +1138,7 @@ private lemma notMem_implicitEqRows_dualOptMat_iff (hne : (dualOptimalSet A b c)
   · refine ⟨fun ⟨q, hq, hlt⟩ ↦ False.elim ?_, fun ⟨_, _, heq⟩ ↦ by cases heq⟩
     rw [dualOptimalSet_eq_of_nonempty hne] at hq
     rw [dualOptMat_mulVec_inr, dualOptRhs, Sum.elim_inr] at hlt
-    exact hlt.not_ge (neg_le_neg (sub_eq_zero.mp (hq.2 k.1 k.2)).ge)
+    exact hlt.not_ge (neg_le_neg (sub_eq_zero.mp (hq.2 k.val k.property)).ge)
 
 /-- **Affine hull of the dual optimal face**: whenever `dualOptimalSet A b c` is nonempty over a
 linearly ordered field `K`, its `K`-affine span is
@@ -1159,7 +1169,7 @@ theorem affineSpan_dualOptimalSet_eq (hne : (dualOptimalSet A b c).Nonempty) :
           fun hj ↦ (himp _).mp hr j hj rfl
       exact (sub_eq_zero.mp (hqB j hjB)).symm
     · rw [dualOptMat_mulVec_inr, dualOptRhs, Sum.elim_inr]
-      exact congrArg Neg.neg (sub_eq_zero.mp (hqB k.1 k.2)).symm
+      exact congrArg Neg.neg (sub_eq_zero.mp (hqB k.val k.property)).symm
 
 end OptimalPartition
 

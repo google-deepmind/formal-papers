@@ -249,11 +249,11 @@ private lemma summable_and_tsum_sq_normAdjTerm {w : V → V → ℝ} (hw : IsSym
     let b : lp (fun _ : V ↦ ℝ) 2 := ⟨fun v ↦ Real.sqrt (w u v / weightedDegree w v) * ‖f v‖,
       memℓp_gen (by simpa using hb)⟩
     have hterm : ∀ v : V, ‖a v‖ * ‖b v‖ = K v * ‖f v‖ := fun v ↦ by
+      change ‖Real.sqrt (w u v / weightedDegree w u)‖ *
+          ‖Real.sqrt (w u v / weightedDegree w v) * ‖f v‖‖ = _
       rw [Real.norm_of_nonneg (Real.sqrt_nonneg _),
-        Real.norm_of_nonneg (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))]
-      change Real.sqrt (w u v / weightedDegree w u) *
-          (Real.sqrt (w u v / weightedDegree w v) * ‖f v‖) = _
-      rw [← mul_assoc, Real.sqrt_div (hw.nonneg u v), Real.sqrt_div (hw.nonneg u v),
+        Real.norm_of_nonneg (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _)),
+        ← mul_assoc, Real.sqrt_div (hw.nonneg u v), Real.sqrt_div (hw.nonneg u v),
         div_mul_div_comm, Real.mul_self_sqrt (hw.nonneg u v), ← Real.sqrt_mul hdu.le]
     have hH := lp.tsum_mul_le_mul_norm (p := 2) (q := 2)
       (by rw [Real.holderConjugate_iff]; norm_num) a b
@@ -464,7 +464,7 @@ private lemma hasFiberSum_one (hcov : IsCoveringWith w_tilde w π lam) :
       opMatrixCoeff_one_of_ne fun h ↦ hz (Subtype.ext h)
   · rw [opMatrixCoeff_one_of_ne hy, mul_zero]
     exact hasSum_zero.congr_fun fun x ↦
-      opMatrixCoeff_one_of_ne fun hxy ↦ hy (x.2.symm.trans (congrArg π hxy))
+      opMatrixCoeff_one_of_ne fun hxy ↦ hy (x.property.symm.trans (congrArg π hxy))
 
 private lemma hasFiberSum_normAdjOp (hw_tilde : IsSymmWeight w_tilde) (hw : IsSymmWeight w)
     (hcov : IsCoveringWith w_tilde w π lam) :
@@ -486,7 +486,7 @@ private lemma hasFiberSum_normAdjOp (hw_tilde : IsSymmWeight w_tilde) (hw : IsSy
   have hc := (h1.congr_fun fun x : π ⁻¹' {u} ↦
     show w_tilde x y / Real.sqrt (weightedDegree w_tilde x * weightedDegree w_tilde y) = _ by
       rw [weightedDegree_eq_of_isCoveringWith hw_tilde hw hcov x,
-        weightedDegree_eq_of_isCoveringWith hw_tilde hw hcov y, x.2]).map
+        weightedDegree_eq_of_isCoveringWith hw_tilde hw hcov y, x.property]).map
     Complex.ofRealCLM Complex.ofRealCLM.continuous
   have ht : Complex.ofRealCLM (Real.sqrt (lam (π y) / lam u) *
       (w u (π y) / Real.sqrt (weightedDegree w u * weightedDegree w (π y)))) =
@@ -638,7 +638,7 @@ theorem normLaplacian_comp_coveringPullback :
   rw [show (fun y : π ⁻¹' {v} ↦ opMatrixCoeff (normLaplacian w_tilde hw_tilde) x y * g y) =
       fun y : π ⁻¹' {v} ↦ opMatrixCoeff (normLaplacian w_tilde hw_tilde) x y *
         ((Real.sqrt (lam v) : ℂ) * f v) from funext fun y ↦ by
-        dsimp only [g]; rw [coveringPullback_apply, y.2],
+        dsimp only [g]; rw [coveringPullback_apply, y.property],
     tsum_mul_right, (hasSum_opMatrixCoeff_normLaplacian_fiber_right hw_tilde hw hcov x v).tsum_eq]
   have hsqrt : Real.sqrt (lam (π x) / lam v) * Real.sqrt (lam v) = Real.sqrt (lam (π x)) := by
     rw [Real.sqrt_div (hcov.lam_pos (π x)).le,
@@ -750,7 +750,7 @@ private lemma hasFiberSum_mul_of_summable (hcov : IsCoveringWith w_tilde w π la
         opMatrixCoeff B_tilde (z : V_tilde) y) = fun z : π ⁻¹' {a} ↦
         ((Real.sqrt (lam a / lam u) : ℂ) * opMatrixCoeff A u a) *
           opMatrixCoeff B_tilde (z : V_tilde) y from
-      funext fun z ↦ by rw [z.2], tsum_mul_left, (hB a y).tsum_eq,
+      funext fun z ↦ by rw [z.property], tsum_mul_left, (hB a y).tsum_eq,
       ← sqrt_lam_div_mul hcov.lam_pos a u (π y), Complex.ofReal_mul]
     ring
   rw [hfib_eq] at hfib
@@ -869,7 +869,7 @@ private lemma normMajOp_pow_fiber_and_prod_summable (hw_tilde : IsSymmWeight w_t
           (Real.sqrt (lam (π y) / lam a) * maj1 w hw a (π y)) =
           Real.sqrt (lam (π y) / lam u) * (majCoeff w hw m u a * maj1 w hw a (π y)) by
         rw [← sqrt_lam_div_mul hcov.lam_pos a u (π y)]; ring] at ha
-      exact ha.congr_fun fun z ↦ by dsimp only [Gz]; rw [z.2]
+      exact ha.congr_fun fun z ↦ by dsimp only [Gz]; rw [z.property]
     refine ⟨fun a ↦ (hfib_a a).summable, ?_⟩
     rw [show (fun a : V ↦ ∑' z : π ⁻¹' {a}, Gz z) = fun a : V ↦
         Real.sqrt (lam (π y) / lam u) * (majCoeff w hw m u a * maj1 w hw a (π y)) from
@@ -1151,7 +1151,7 @@ theorem heatKernel_eq_of_preimage_singleton {w_tilde : V_tilde → V_tilde → �
   rw [hπx, ← tsum_heatKernel_fiber hw_tilde hw hcov t u₀ y,
     tsum_eq_single (⟨x, hπx⟩ : π_x ⁻¹' {u₀})]
   intro z hz; exfalso; apply hz; ext
-  simpa using (hx ▸ z.2 : (z : V_tilde) ∈ ({x} : Set V_tilde))
+  simpa using (hx ▸ z.property : (z : V_tilde) ∈ ({x} : Set V_tilde))
 
 /-- **Finite-fiber singleton-preimage heat-kernel formula**: if $(V, w)$ has connected loop-free
 support graph and $\pi_x : (\tilde{V}, \tilde{w}) \to (V, w)$ is a finite-fiber covering with
@@ -1449,10 +1449,10 @@ theorem exists_spectrum_normLaplacian_ne_fin2 :
       have h0 : f 0 = 0 := congrArg (fun g : ℓ²(Fin 2) ↦ g 0) hf0; simp [f] at h0
     have hLf : normLaplacian k2Weight hw₁ f = (2 : ℂ) • f := by
       ext u
-      rw [normLaplacian_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, tsum_fintype,
+      rw [normLaplacian_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, tsum_fintype,
         Fin.sum_univ_two, weightedDegree_k2Weight u, weightedDegree_k2Weight 0,
         weightedDegree_k2Weight 1, Real.sqrt_mul_self zero_le_one]
-      fin_cases u <;> norm_num [f, k2Weight, lp.coeFn_sub, Pi.sub_apply, deltaLp_apply]
+      fin_cases u <;> norm_num [f, k2Weight, FunLike.coe_sub, Pi.sub_apply, deltaLp_apply]
     have hsub :
         (algebraMap ℝ (ℓ²(Fin 2) →L[ℂ] ℓ²(Fin 2)) 2 - normLaplacian k2Weight hw₁) f = 0 := by
       rw [sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self, hLf,
@@ -1475,10 +1475,7 @@ theorem exists_spectrum_normLaplacian_ne_fin2 :
     have hnorm₂ : ‖normLaplacian w₂ hw₂‖ ≤ 1 := by
       rw [hL₂_eq, norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
       linarith [norm_normLaplacian_le_two k2Weight hw₁]
-    have hmul : ‖normLaplacian w₂ hw₂‖ * ‖(1 : ℓ²(Fin 2) →L[ℂ] ℓ²(Fin 2))‖ ≤ 1 :=
-      (mul_le_mul hnorm₂ ContinuousLinearMap.norm_id_le (norm_nonneg _) zero_le_one).trans_eq
-        (one_mul 1)
-    have hbd := (spectrum.norm_le_norm_mul_of_mem h2).trans hmul
+    have hbd := (spectrum.norm_le_norm_of_mem h2).trans hnorm₂
     rw [Real.norm_of_nonneg zero_le_two] at hbd; linarith
   exact ⟨k2Weight, w₂, hw₁, hw₂, hc₁, hc₂, fun heq ↦ hnot₂ (heq.symm ▸ hmem₁)⟩
 

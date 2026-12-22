@@ -48,6 +48,8 @@ for every sleep parameter `lam : ℝ`:
   walks*, Ann. Henri Poincaré 20 (2019), 1823–1835, Lemma 2 and Theorem 1.
 * L. T. Rolla and L. Tournier, *Non-fixation for biased activated random walks*, Ann. Inst. Henri
   Poincaré Probab. Stat. 54 (2018), 938–951.
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -549,7 +551,7 @@ private lemma coord_connected_all {d : ℕ} {P : (Fin d → ℤ) → Prop}
     (hstep : ∀ x y, y ∈ latticeNeighbors d x → P x → P y) {x₀ : Fin d → ℤ} (hx₀ : P x₀)
     (y : Fin d → ℤ) : P y := by
   have hcoord : ∀ (k : ℕ), k ≤ d → ∀ (z : Fin d → ℤ),
-      (∀ i : Fin d, k ≤ i.1 → z i = x₀ i) → P z := by
+      (∀ i : Fin d, k ≤ i.val → z i = x₀ i) → P z := by
     intro k; induction k with
     | zero => intro _ z hz; exact (funext fun i ↦ hz i (Nat.zero_le _) : z = x₀) ▸ hx₀
     | succ k ih =>
@@ -558,7 +560,7 @@ private lemma coord_connected_all {d : ℕ} {P : (Fin d → ℤ) → Prop}
       have hw : P w := ih (Nat.le_of_succ_le hk) w fun i hi ↦ by
         by_cases hEq : i = i₀
         · subst hEq; simp [w]
-        · have hne : i.1 ≠ k := fun h ↦ hEq (Fin.ext h)
+        · have hne : i.val ≠ k := fun h ↦ hEq (Fin.ext h)
           simp only [w, Function.update_of_ne hEq]; exact hz i (by omega)
       have hshift (n : ℕ) (b : Bool) :
           P (w + n • latticeSignedBasis d (i₀, b)) := by
@@ -590,7 +592,7 @@ private lemma coord_connected_all {d : ℕ} {P : (Fin d → ℤ) → Prop}
           · subst hEq
             simp only [w, Function.update_self, ↓reduceIte, Bool.false_eq_true, hnn]; ring
           · simp [w, hEq]) ▸ hshift (x₀ i₀ - z i₀).toNat false
-  exact hcoord d le_rfl y fun i hi ↦ absurd i.2 (not_lt.mpr hi)
+  exact hcoord d le_rfl y fun i hi ↦ absurd i.isLt (not_lt.mpr hi)
 
 private lemma ae_iSup_capExcessOdom_lt_top_of_ergodic (d : ℕ) [NeZero d] (lam : ℝ)
     {ν₁ ν₂ : Measure ((Fin d → ℤ) → ℕ)} {ζ₁ ζ₂ : ℝ}
@@ -761,14 +763,14 @@ private lemma fiber_infiniteMoveOdometer_tail_le {d : ℕ} [NeZero d] (lam : ℝ
   let good (ws : List ↥S) : Prop := (capReplay Λ e cap η 0 (ws.map Subtype.val)).isSome
   have hgood_ex : ∀ ws : {ws : List ↥S // good ws},
       ∃ p : ((Fin d → ℤ) → ℕ) × ((Fin d → ℤ) → ℕ),
-        capReplay Λ e cap η 0 (ws.1.map Subtype.val) = some p :=
-    fun ws ↦ Option.isSome_iff_exists.mp ws.2
+        capReplay Λ e cap η 0 (ws.val.map Subtype.val) = some p :=
+    fun ws ↦ Option.isSome_iff_exists.mp ws.property
   choose p hp using hgood_ex
   let E : {ws : List ↥S // good ws} → Set (ARWStack (Fin d → ℤ)) := fun ws ↦
-    capTraceEvent Λ e cap η 0 (ws.1.map Subtype.val)
+    capTraceEvent Λ e cap η 0 (ws.val.map Subtype.val)
   have hE_meas : ∀ ws, MeasurableSet (E ws) := fun ws ↦
     (measurable_movePrefix Λ (p ws).2).comap_le _
-      (capTraceEvent_comap_movePrefix (ws.1.map Subtype.val) η 0 (p ws).1 (p ws).2 (hp ws))
+      (capTraceEvent_comap_movePrefix (ws.val.map Subtype.val) η 0 (p ws).1 (p ws).2 (hp ws))
   have hE_disj : Pairwise (fun i j ↦ Disjoint (E i) (E j)) := fun ws₁ ws₂ hne ↦
     capTraceEvent_disjoint _ _ η 0 _ _ _ _ (hp ws₁) (hp ws₂) fun heq ↦
       hne (Subtype.ext (List.map_injective_iff.mpr Subtype.val_injective heq))
@@ -1055,7 +1057,7 @@ theorem fixatesLocally_ae_of_lt_arwCriticalDensity_all_dim (d : ℕ) [NeZero d] 
       with hact_r | hfix_r
     · exfalso
       have hle : arwCriticalDensity d lam ≤ (r : ℝ) :=
-        arwCriticalDensity_le_of_forall_staysActive d lam r.2 fun _ _ hν' hζ' ↦
+        arwCriticalDensity_le_of_forall_staysActive d lam r.val_nonneg fun _ _ hν' hζ' ↦
           staysActive_ergodic_of_staysActive_poissonLatticeLaw d lam hact_r hν' hζ'
       exact not_le_of_gt hr_lt_c hle
     · exact hfix_r

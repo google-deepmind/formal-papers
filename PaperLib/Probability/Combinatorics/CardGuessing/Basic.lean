@@ -56,6 +56,8 @@ comparison bounds. All results are proved under standard Lean axioms
   Subjects*, Ann. Statist. **9** (1981), no. 1, 3–23, `doi:10.1214/aos/1176345329`.
 - O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021,
   `doi:10.1007/978-3-030-61871-1`.
+* Markus Kuba, *Card guessing after an asymmetric riffle shuffle*, arXiv:2601.16607 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

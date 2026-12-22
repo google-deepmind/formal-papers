@@ -41,6 +41,11 @@ and establishes its exponential BV spectral gap via Birkhoff projective cone con
 - `GenContFract.sum_variation_kestenMarkovCLM_le`: joint Lasota–Yorke inequality (`ρ = 19 / 24`).
 - `GenContFract.kestenMarkovCLM_ge_single_branch`: single-branch positive lower bound for
   `kestenMarkovCLM v`.
+
+## References
+
+* Lorenz Frühwirth, Manuel Hauke, *On the metric upper density of Birkhoff sums for irrational
+  rotations*, arXiv:2303.15992 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,7 +246,7 @@ private lemma gaussMeasure_Ico_branch_pos (j : ℕ) :
     0 < (Dynamics.restrictIcoMeasure gaussMeasure
       (Subtype.val ⁻¹' Set.Ico (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1)))).toReal := by
   have hm : MeasurableSet (Subtype.val ⁻¹' Set.Ico (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1)) :
-      Set Ico01) := measurableSet_Ico.preimage measurable_subtype_coe
+      Set Ico01) := measurableSet_Ico.preimage measurable_subtypeVal
   rw [Dynamics.restrictIcoMeasure_apply _ hm]
   have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
   have himg : (Subtype.val : Ico01 → ℝ) ''
@@ -315,7 +320,7 @@ private lemma sup_branch_extIccGauss_le (w : BV01) (j : ℕ) {y : ℝ}
   let ν := Dynamics.restrictIcoMeasure gaussMeasure
   have : IsProbabilityMeasure ν := isProbabilityMeasure_restrictIco_gauss
   let J : Set Ico01 := Subtype.val ⁻¹' Set.Ico (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1))
-  have hJ_meas : MeasurableSet J := measurableSet_Ico.preimage measurable_subtype_coe
+  have hJ_meas : MeasurableSet J := measurableSet_Ico.preimage measurable_subtypeVal
   have hJ_pos : 0 < (ν J).toReal := gaussMeasure_Ico_branch_pos j
   have hbvJ : BoundedVariationOn (extIccGauss w) (Icc (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1))) :=
     (boundedVariationOn_extIccGauss_Icc w).mono
@@ -324,7 +329,7 @@ private lemma sup_branch_extIccGauss_le (w : BV01) (j : ℕ) {y : ℝ}
       (eVariationOn (extIccGauss w) (Icc (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1)))).toReal := by
     intro z hz
     have hd := hbvJ.dist_le hy (Ico_subset_Icc_self hz)
-    rw [Real.dist_eq, extIccGauss_of_mem_Ico w z.2] at hd
+    rw [Real.dist_eq, extIccGauss_of_mem_Ico w z.property] at hd
     have htri : |extIccGauss w y| ≤ |w z| + |extIccGauss w y - w z| := by
       simpa using abs_add_le (w z) (extIccGauss w y - w z)
     linarith
@@ -722,13 +727,13 @@ private lemma sum_eVariationOn_kestenMarkovFun_Icc_le {v : ℕ}
 private lemma boundedVariationOn_kestenMarkovFun_Ico {v : ℕ}
     (W : {p : Fin v × Fin v // p ∈ admissibleModPairs v} → BV01)
     (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v}) :
-    BoundedVariationOn (fun x : Ico01 ↦ kestenMarkovFun W g x.1) univ := by
+    BoundedVariationOn (fun x : Ico01 ↦ kestenMarkovFun W g x.val) univ := by
   have h1 := sum_eVariationOn_kestenMarkovFun_Icc_le W
   have h2 : eVariationOn (kestenMarkovFun W g) (Icc 0 1) ≤
       ∑ h, eVariationOn (kestenMarkovFun W h) (Icc 0 1) :=
     Finset.single_le_sum (f := fun h ↦ eVariationOn (kestenMarkovFun W h) (Icc 0 1))
       (fun _ _ ↦ bot_le) (Finset.mem_univ g)
-  have hsub : eVariationOn (fun x : Ico01 ↦ kestenMarkovFun W g x.1) univ ≤
+  have hsub : eVariationOn (fun x : Ico01 ↦ kestenMarkovFun W g x.val) univ ≤
       eVariationOn (kestenMarkovFun W g) (Icc 0 1) := by
     rw [eVariationOn_subtype_eq]; exact eVariationOn.mono _ Ico_subset_Icc_self
   exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hsub.trans (h2.trans h1))
@@ -741,14 +746,15 @@ noncomputable def kestenMarkovCLM (v : ℕ) :
       ({p : Fin v × Fin v // p ∈ admissibleModPairs v} →
         BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ) :=
   LinearMap.mkContinuous
-    { toFun := fun W g ↦ ⟨fun x ↦ kestenMarkovFun W g x.1,
+    { toFun := fun W g ↦ ⟨fun x ↦ kestenMarkovFun W g x.val,
         boundedVariationOn_kestenMarkovFun_Ico W g⟩
       map_add' := fun W₁ W₂ ↦ by
         ext g x
         simp only [BoundedVariationFun.mk_apply, Pi.add_apply, BoundedVariationFun.add_apply]
-        change kestenMarkovFun (W₁ + W₂) g x.1 = kestenMarkovFun W₁ g x.1 + kestenMarkovFun W₂ g x.1
-        have hs₁ := summable_kestenMarkovFun_term W₁ g (Ico_subset_Icc_self x.2)
-        have hs₂ := summable_kestenMarkovFun_term W₂ g (Ico_subset_Icc_self x.2)
+        change kestenMarkovFun (W₁ + W₂) g x.val =
+            kestenMarkovFun W₁ g x.val + kestenMarkovFun W₂ g x.val
+        have hs₁ := summable_kestenMarkovFun_term W₁ g (Ico_subset_Icc_self x.property)
+        have hs₂ := summable_kestenMarkovFun_term W₂ g (Ico_subset_Icc_self x.property)
         unfold kestenMarkovFun
         rw [← (hs₁.hasSum.add hs₂.hasSum).tsum_eq]
         refine tsum_congr fun j ↦ ?_
@@ -757,7 +763,7 @@ noncomputable def kestenMarkovCLM (v : ℕ) :
         ext g x
         simp only [BoundedVariationFun.mk_apply, Pi.smul_apply, BoundedVariationFun.smul_apply,
           smul_eq_mul, RingHom.id_apply]
-        change kestenMarkovFun (c • W) g x.1 = c * kestenMarkovFun W g x.1
+        change kestenMarkovFun (c • W) g x.val = c * kestenMarkovFun W g x.val
         unfold kestenMarkovFun
         rw [← tsum_mul_left]
         refine tsum_congr fun j ↦ ?_
@@ -767,7 +773,7 @@ noncomputable def kestenMarkovCLM (v : ℕ) :
       let ν := Dynamics.restrictIcoMeasure gaussMeasure
       have : IsProbabilityMeasure ν := isProbabilityMeasure_restrictIco_gauss
       let PW : {p : Fin v × Fin v // p ∈ admissibleModPairs v} → BV01 :=
-        fun g ↦ ⟨fun x ↦ kestenMarkovFun W g x.1, boundedVariationOn_kestenMarkovFun_Ico W g⟩
+        fun g ↦ ⟨fun x ↦ kestenMarkovFun W g x.val, boundedVariationOn_kestenMarkovFun_Ico W g⟩
       change ‖PW‖ ≤
         (1 + (admissibleModPairCard v : ℝ) * ((19 / 24 : ℝ) + gaussMarkovLasotaYorkeConst)) * ‖W‖
       rw [pi_norm_le_iff_of_nonneg (by
@@ -777,10 +783,10 @@ noncomputable def kestenMarkovCLM (v : ℕ) :
       have hsup : (PW g).supNorm ≤ ‖W‖ :=
         (BoundedVariationFun.supNorm_le_iff (norm_nonneg W)).mpr fun x ↦ by
           simpa only [Real.norm_eq_abs, PW, BoundedVariationFun.mk_apply] using
-            abs_kestenMarkovFun_le W g (Ico_subset_Icc_self x.2)
+            abs_kestenMarkovFun_le W g (Ico_subset_Icc_self x.property)
       have hvar_sub :
           eVariationOn (PW g) univ ≤ eVariationOn (kestenMarkovFun W g) (Icc 0 1) := by
-        change eVariationOn (fun x : Ico01 ↦ kestenMarkovFun W g x.1) univ ≤ _
+        change eVariationOn (fun x : Ico01 ↦ kestenMarkovFun W g x.val) univ ≤ _
         rw [eVariationOn_subtype_eq]; exact eVariationOn.mono _ Ico_subset_Icc_self
       have hsum_var : ∑ h, (W h).variation ≤ (admissibleModPairCard v : ℝ) * ‖W‖ := by
         calc ∑ h, (W h).variation ≤ ∑ _h : {p : Fin v × Fin v // p ∈ admissibleModPairs v}, ‖W‖ :=
@@ -821,14 +827,14 @@ theorem kestenMarkovCLM_def (v : ℕ)
     (W : {p : Fin v × Fin v // p ∈ admissibleModPairs v} →
       BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ)
     (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v}) (x : Set.Ico (0 : ℝ) 1) :
-    kestenMarkovCLM v W g x = kestenMarkovFun W g x.1 := by rfl
+    kestenMarkovCLM v W g x = kestenMarkovFun W g x.val := by rfl
 
 @[simp, grind =]
 theorem kestenMarkovCLM_apply (v : ℕ)
     (W : {p : Fin v × Fin v // p ∈ admissibleModPairs v} →
       BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ)
     (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v}) (x : Set.Ico (0 : ℝ) 1) :
-    kestenMarkovCLM v W g x = kestenMarkovFun W g x.1 := by rfl
+    kestenMarkovCLM v W g x = kestenMarkovFun W g x.val := by rfl
 
 /-- Constant unit family `1` on `G_v → BV([0, 1))`. -/
 noncomputable def kestenUnitFamily (v : ℕ) :
@@ -851,14 +857,14 @@ theorem kestenMarkovCLM_unit (v : ℕ) :
     kestenMarkovCLM v (kestenUnitFamily v) = kestenUnitFamily v := by
   ext g x
   rw [kestenMarkovCLM_apply, kestenUnitFamily_apply, kestenMarkovFun_def]
-  have hw := hasSum_genGaussMarkovWeight (N := 1) le_rfl (Ico_subset_Icc_self x.2)
-  have hcongr : (fun j : ℕ ↦ ((1 + x.1) / ((1 + (j : ℝ) + x.1) * (1 + (j : ℝ) + 1 + x.1))) *
+  have hw := hasSum_genGaussMarkovWeight (N := 1) le_rfl (Ico_subset_Icc_self x.property)
+  have hcongr : (fun j : ℕ ↦ ((1 + x.val) / ((1 + (j : ℝ) + x.val) * (1 + (j : ℝ) + 1 + x.val))) *
       extIccGauss (kestenUnitFamily v ((continuantModStep v ((j : ℤ) + 1)).symm g))
-        (1 / (1 + (j : ℝ) + x.1))) =
-      fun j : ℕ ↦ ((1 + x.1) / ((1 + (j : ℝ) + x.1) * (1 + (j : ℝ) + 1 + x.1))) := by
+        (1 / (1 + (j : ℝ) + x.val))) =
+      fun j : ℕ ↦ ((1 + x.val) / ((1 + (j : ℝ) + x.val) * (1 + (j : ℝ) + 1 + x.val))) := by
     ext j
-    have hy : 1 / (1 + (j : ℝ) + x.1) ∈ Icc (0 : ℝ) 1 := by
-      have h := mapsTo_gaussBranchPt j (Ico_subset_Icc_self x.2)
+    have hy : 1 / (1 + (j : ℝ) + x.val) ∈ Icc (0 : ℝ) 1 := by
+      have h := mapsTo_gaussBranchPt j (Ico_subset_Icc_self x.property)
       rw [gaussBranchPt] at h
       exact ⟨(by positivity : 0 ≤ 1 / ((j : ℝ) + 2)).trans h.1,
         h.2.trans ((div_le_one (by positivity)).mpr (by linarith))⟩
@@ -874,7 +880,7 @@ theorem kestenMarkovCLM_nonneg {v : ℕ}
     (x : Set.Ico (0 : ℝ) 1) : 0 ≤ kestenMarkovCLM v W g x := by
   rw [kestenMarkovCLM_apply, kestenMarkovFun_def]
   exact tsum_nonneg fun j ↦
-    mul_nonneg (gaussWeight_nonneg j (Ico_subset_Icc_self x.2)) (extIccGauss_nonneg (hW _) _)
+    mul_nonneg (gaussWeight_nonneg j (Ico_subset_Icc_self x.property)) (extIccGauss_nonneg (hW _) _)
 
 /-- Normalized joint expectation `I_v(W) = (1 / k(v)) * ∑_{g ∈ G_v} ∫ W_g dν₁` on
 `G_v → BV([0, 1))`. -/
@@ -935,7 +941,7 @@ theorem sum_variation_kestenMarkovCLM_le (v : ℕ)
   have hsub : ∀ g : G, eVariationOn (kestenMarkovCLM v W g) univ ≤
       eVariationOn (kestenMarkovFun W g) (Icc 0 1) := fun g ↦ by
     rw [eVariationOn.congr (f := ⇑(kestenMarkovCLM v W g))
-      (g := fun x : Ico01 ↦ kestenMarkovFun W g x.1)
+      (g := fun x : Ico01 ↦ kestenMarkovFun W g x.val)
       (fun x _ ↦ kestenMarkovCLM_apply v W g x), eVariationOn_subtype_eq]
     exact eVariationOn.mono _ Ico_subset_Icc_self
   have hfin : ∀ g : G, eVariationOn (kestenMarkovCLM v W g) univ ≠ ⊤ :=
@@ -961,48 +967,49 @@ theorem kestenMarkovCLM_ge_single_branch {v : ℕ} (d : ℕ) (hd : 1 ≤ d)
       BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ}
     (hW : ∀ g y, 0 ≤ W g y)
     (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v})
-    {x : Set.Ico (0 : ℝ) 1} (hx : 0 < x.1 ∨ 2 ≤ d) :
+    {x : Set.Ico (0 : ℝ) 1} (hx : 0 < x.val ∨ 2 ≤ d) :
     ∃ (y : ℝ) (hy : y ∈ Set.Ico (0 : ℝ) 1),
-      y = gaussBranch (d : ℝ) x.1 ∧ 0 < y ∧
+      y = gaussBranch (d : ℝ) x.val ∧ 0 < y ∧
       (1 / (((d : ℝ) + 1) * ((d : ℝ) + 2))) *
         W ((continuantModStep v (d : ℤ)).symm g) ⟨y, hy⟩ ≤ kestenMarkovCLM v W g x := by
   have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  have hdx_pos : 0 < (d : ℝ) + x.1 := by linarith [x.2.1]
-  have hy_pos : 0 < gaussBranch (d : ℝ) x.1 := by
+  have hdx_pos : 0 < (d : ℝ) + x.val := by linarith [x.property.1]
+  have hy_pos : 0 < gaussBranch (d : ℝ) x.val := by
     rw [gaussBranch_eq_inv]; exact inv_pos.mpr hdx_pos
-  have hy_lt1 : gaussBranch (d : ℝ) x.1 < 1 := by
+  have hy_lt1 : gaussBranch (d : ℝ) x.val < 1 := by
     rw [gaussBranch_eq_inv]
     refine inv_lt_one_of_one_lt₀ ?_
     rcases hx with hx0 | hd2
     · linarith
     · have hd2r : (2 : ℝ) ≤ d := by exact_mod_cast hd2
-      linarith [x.2.1]
-  have hy_mem : gaussBranch (d : ℝ) x.1 ∈ Set.Ico (0 : ℝ) 1 := ⟨hy_pos.le, hy_lt1⟩
-  refine ⟨gaussBranch (d : ℝ) x.1, hy_mem, rfl, hy_pos, ?_⟩
+      linarith [x.property.1]
+  have hy_mem : gaussBranch (d : ℝ) x.val ∈ Set.Ico (0 : ℝ) 1 := ⟨hy_pos.le, hy_lt1⟩
+  refine ⟨gaussBranch (d : ℝ) x.val, hy_mem, rfl, hy_pos, ?_⟩
   rw [kestenMarkovCLM_apply, kestenMarkovFun_def]
   have hsum : Summable fun j : ℕ ↦
-      ((1 + x.1) / ((1 + (j : ℝ) + x.1) * (1 + (j : ℝ) + 1 + x.1))) *
+      ((1 + x.val) / ((1 + (j : ℝ) + x.val) * (1 + (j : ℝ) + 1 + x.val))) *
         extIccGauss (W ((continuantModStep v ((j : ℤ) + 1)).symm g))
-          (1 / (1 + (j : ℝ) + x.1)) :=
-    summable_kestenMarkovFun_term W g (Ico_subset_Icc_self x.2)
+          (1 / (1 + (j : ℝ) + x.val)) :=
+    summable_kestenMarkovFun_term W g (Ico_subset_Icc_self x.property)
   have hterm_ge := hsum.le_tsum (d - 1) fun j _ ↦
-    mul_nonneg (gaussWeight_nonneg j (Ico_subset_Icc_self x.2)) (extIccGauss_nonneg (hW _) _)
-  have hsub : 1 + ((d - 1 : ℕ) : ℝ) + x.1 = (d : ℝ) + x.1 := by
+    mul_nonneg (gaussWeight_nonneg j (Ico_subset_Icc_self x.property)) (extIccGauss_nonneg (hW _) _)
+  have hsub : 1 + ((d - 1 : ℕ) : ℝ) + x.val = (d : ℝ) + x.val := by
     rw [Nat.cast_sub hd, Nat.cast_one]; linarith
   have hstep_idx : (((d - 1 : ℕ) : ℤ) + 1) = (d : ℤ) := by omega
-  have hbr : (1 : ℝ) / (1 + ((d - 1 : ℕ) : ℝ) + x.1) = gaussBranch (d : ℝ) x.1 := by
+  have hbr : (1 : ℝ) / (1 + ((d - 1 : ℕ) : ℝ) + x.val) = gaussBranch (d : ℝ) x.val := by
     rw [hsub, gaussBranch_def, genGaussBranch_def, one_div]
-  have hw_ge : 1 / (((d : ℝ) + 1) * ((d : ℝ) + 2)) ≤ gaussWeight (d - 1) x.1 := by
+  have hw_ge : 1 / (((d : ℝ) + 1) * ((d : ℝ) + 2)) ≤ gaussWeight (d - 1) x.val := by
     rw [gaussWeight, hsub]
-    have h1 : 1 + ((d - 1 : ℕ) : ℝ) + 1 + x.1 = (d : ℝ) + 1 + x.1 := by linarith
-    rw [h1, div_le_div_iff₀ (by positivity) (by nlinarith [x.2.1])]
-    have hden_le : ((d : ℝ) + x.1) * ((d : ℝ) + 1 + x.1) ≤ ((d : ℝ) + 1) * ((d : ℝ) + 2) :=
-      mul_le_mul (by linarith [x.2.2]) (by linarith [x.2.2]) (by linarith [x.2.1]) (by linarith)
+    have h1 : 1 + ((d - 1 : ℕ) : ℝ) + 1 + x.val = (d : ℝ) + 1 + x.val := by linarith
+    rw [h1, div_le_div_iff₀ (by positivity) (by nlinarith [x.property.1])]
+    have hden_le : ((d : ℝ) + x.val) * ((d : ℝ) + 1 + x.val) ≤ ((d : ℝ) + 1) * ((d : ℝ) + 2) :=
+      mul_le_mul (by linarith [x.property.2]) (by linarith [x.property.2])
+          (by linarith [x.property.1]) (by linarith)
     have hpos_prod : (0 : ℝ) ≤ ((d : ℝ) + 1) * ((d : ℝ) + 2) := by positivity
-    nlinarith [x.2.1, hden_le, hpos_prod]
+    nlinarith [x.property.1, hden_le, hpos_prod]
   have hext : extIccGauss (W ((continuantModStep v (((d - 1 : ℕ) : ℤ) + 1)).symm g))
-      (1 / (1 + ((d - 1 : ℕ) : ℝ) + x.1)) =
-      W ((continuantModStep v (d : ℤ)).symm g) ⟨gaussBranch (d : ℝ) x.1, hy_mem⟩ := by
+      (1 / (1 + ((d - 1 : ℕ) : ℝ) + x.val)) =
+      W ((continuantModStep v (d : ℤ)).symm g) ⟨gaussBranch (d : ℝ) x.val, hy_mem⟩ := by
     rw [hstep_idx, hbr, extIccGauss_of_mem_Ico _ hy_mem]
   rw [hext] at hterm_ge
   exact (mul_le_mul_of_nonneg_right hw_ge (hW _ _)).trans hterm_ge
@@ -1410,9 +1417,9 @@ theorem kestenJointIntegral_kestenMarkovCLM (v : ℕ)
         (∑ g, ∫ x, U g x ∂ν) = ∑ g, ∫ y, extIccGauss (U g) y * 1 ∂gaussMeasure := fun U ↦
       Finset.sum_congr rfl fun g _ ↦ by
         simp only [mul_one]
-        rw [← hlift, integral_map measurable_subtype_coe.aemeasurable
+        rw [← hlift, integral_map measurable_subtypeVal.aemeasurable
           (by rw [hlift]; exact (measurable_extIccGauss _).aestronglyMeasurable)]
-        exact integral_congr_ae (ae_of_all _ fun x ↦ (extIccGauss_of_mem_Ico _ x.2).symm)
+        exact integral_congr_ae (ae_of_all _ fun x ↦ (extIccGauss_of_mem_Ico _ x.property).symm)
     rw [kestenJointIntegral_def, kestenJointIntegral_def, hmap, hmap,
       (kestenMarkovCLM_koopman_step hv W (φ := fun _ _ ↦ 1)
         (fun _ ↦ measurable_const) ⟨1, fun _ _ _ ↦ by norm_num⟩).symm]

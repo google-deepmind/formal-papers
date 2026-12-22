@@ -75,7 +75,7 @@ theorem strip_region (hreg : ∀ r ∈ Γ.regions, IsOpen r) {L St : Set S} (hSt
     ∃ r ∈ Γ.regions, St \ L ⊆ r := by
   obtain ⟨φ⟩ := hSt.isOArc_discBd
   obtain ⟨x, hx⟩ : (discInt St).Nonempty :=
-    closure_nonempty_iff.mp ⟨_, hSt.subset_closure_discInt (discBd_subset St (φ 1).2)⟩
+    closure_nonempty_iff.mp ⟨_, hSt.subset_closure_discInt (discBd_subset St (φ 1).property)⟩
   have hxU : x ∉ Γ.U := fun h => hx.2 (hLb (hSU ⟨hx.1, h⟩))
   obtain ⟨r, hr, hxr⟩ := exists_region (Γ := Γ) hxU
   refine ⟨r, hr, subset_region hreg (isPreconnected_disc_diff hSt hLb) ?_ hr
@@ -213,12 +213,12 @@ theorem isPreconnected_frontier [T2Space S] [CompactSpace S] {r : Set S}
         inter_eq_right.mpr hKr]
     exact hK.isCompact
   have hK₂ : IsCompact (φ.symm '' K₁) := hK₁.image φ.symm.continuous
-  obtain ⟨ρ, hρ0, hρ1, hρ⟩ : ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∀ z ∈ φ.symm '' K₁, ‖z.1‖ ≤ ρ := by
+  obtain ⟨ρ, hρ0, hρ1, hρ⟩ : ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∀ z ∈ φ.symm '' K₁, ‖z.val‖ ≤ ρ := by
     by_cases hne : (φ.symm '' K₁).Nonempty
     · obtain ⟨z, hz, hmax⟩ := hK₂.exists_isMaxOn hne (continuous_norm.comp
-          continuous_subtype_val).continuousOn
-      refine ⟨‖z.1‖, norm_nonneg _, ?_, fun y hy => hmax hy⟩
-      simpa [OpenUnitDisc] using z.2
+          continuous_subtypeVal).continuousOn
+      refine ⟨‖z.val‖, norm_nonneg _, ?_, fun y hy => hmax hy⟩
+      simpa [OpenUnitDisc] using z.property
     · refine ⟨0, le_rfl, one_pos, fun z hz => absurd ⟨z, hz⟩ hne⟩
   have hbsub : Metric.closedBall (0 : EuclideanPlane) ρ ⊆ OpenUnitDisc :=
       Metric.closedBall_subset_ball hρ1
@@ -228,7 +228,7 @@ theorem isPreconnected_frontier [T2Space S] [CompactSpace S] {r : Set S}
         inter_eq_right.mpr hbsub]
     exact isCompact_closedBall _ _
   let C : Set S := Subtype.val '' (φ '' Cb)
-  have hC : IsClosed C := ((hCb.image φ.continuous).image continuous_subtype_val).isClosed
+  have hC : IsClosed C := ((hCb.image φ.continuous).image continuous_subtypeVal).isClosed
   let 𝔸 : Set OpenUnitDisc := Subtype.val ⁻¹' {z : EuclideanPlane | ρ < ‖z‖ ∧ ‖z‖ < 1}
   have h𝔸 : IsPreconnected 𝔸 := by
     rw [← Topology.IsInducing.subtypeVal.isPreconnected_image, Subtype.image_preimage_coe]
@@ -239,25 +239,25 @@ theorem isPreconnected_frontier [T2Space S] [CompactSpace S] {r : Set S}
     exact isPreconnected_ring hρ0
   let P : Set S := Subtype.val '' (φ '' 𝔸)
   have hP : IsPreconnected P := (h𝔸.image _ φ.continuous.continuousOn).image _
-      continuous_subtype_val.continuousOn
+      continuous_subtypeVal.continuousOn
   have hPV : P ⊆ V₁ ∪ V₂ := by
     rintro _ ⟨_, ⟨z, hz, rfl⟩, rfl⟩
     by_contra hn
-    have h1 : (φ z).1 ∈ K := ⟨subset_closure (φ z).2, hn⟩
+    have h1 : (φ z).val ∈ K := ⟨subset_closure (φ z).property, hn⟩
     have h2 := hρ z ⟨φ z, h1, φ.symm_apply_apply z⟩
     exact absurd hz.1 (not_lt.mpr h2)
   have hmeet : ∀ {V x}, IsOpen V → x ∈ V → x ∈ closure r → x ∉ r → (P ∩ V).Nonempty :=
       fun {V x} hV hxV hxc hxr => by
     have hxC : x ∉ C := by
       rintro ⟨y, -, rfl⟩
-      exact hxr y.2
+      exact hxr y.property
     obtain ⟨y, hy, hyr⟩ := mem_closure_iff.mp hxc (V ∩ Cᶜ) (hV.inter hC.isOpen_compl) ⟨hxV, hxC⟩
     let z := φ.symm ⟨y, hyr⟩
-    have hz : (φ z).1 = y := by simp [z]
+    have hz : (φ z).val = y := by simp [z]
     refine ⟨y, ⟨_, ⟨z, ⟨?_, ?_⟩, rfl⟩, hz⟩, hy.1⟩
     · by_contra hn
       exact hy.2 ⟨φ z, ⟨z, by simpa [Cb] using hn, rfl⟩, hz⟩
-    · simpa [OpenUnitDisc] using z.2
+    · simpa [OpenUnitDisc] using z.property
   have h1 := hmeet hV₁ (h₁ ⟨hx₁, hx₁A⟩) hx₁.1 hx₁.2
   obtain ⟨y, hy, hy₂⟩ := hmeet hV₂ (h₂ ⟨hx₂, hx₂B⟩) hx₂.1 hx₂.2
   exact disjoint_left.mp hd (hP.subset_left_of_subset_union hV₁ hV₂ hd hPV h1 hy) hy₂

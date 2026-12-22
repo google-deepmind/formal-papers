@@ -35,6 +35,12 @@ commutativity.
   `PseudoMVAlgebra.IsBooleanElement.add_comm`, `PseudoMVAlgebra.IsBooleanElement.pMul_comm`:
   six-way equivalence of Boolean elements ($e \oplus e = e$), central commutativity, and
   `PseudoMVAlgebra.BooleanSkeleton.instBooleanAlgebra`.
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots I. Strict Square Roots*, arXiv:2306.04623 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -71,7 +77,7 @@ lemma ext {x y : UnitIntervalPseudoMV G u} (h : x.val = y.val) : x = y := by
 /-- Canonical bijection between `UnitIntervalPseudoMV G u` and `Set.Icc (0 : G) u`. -/
 def iccEquiv : UnitIntervalPseudoMV G u ≃ Set.Icc (0 : G) u where
   toFun x := ⟨x.val, x.val_nonneg, x.val_le_unit⟩
-  invFun x := ⟨x.1, x.2.1, x.2.2⟩
+  invFun x := ⟨x.val, x.property.1, x.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 

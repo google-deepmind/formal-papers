@@ -3,6 +3,7 @@ module
 public import Mathlib.GroupTheory.FinitelyPresentedGroup
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.GroupTheory.FreeGroup.NielsenSchreier
 import TauCeti.GroupTheory.FreeGroup.Rank
 
@@ -364,8 +365,8 @@ theorem IsVirtuallyFree.subgroup {Γ : Type*} [Group Γ] (hΓ : IsVirtuallyFree 
     (K : Subgroup Γ) : IsVirtuallyFree K := by
   obtain ⟨H, hFI, hFree⟩ := hΓ.exists_finiteIndex_isFreeGroup
   let e : K.subgroupOf H ≃* H.subgroupOf K :=
-    { toFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, x.1.2⟩
-      invFun := fun y ↦ ⟨⟨y.1.1, y.2⟩, y.1.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val.val, x.property⟩, x.val.property⟩
+      invFun := fun y ↦ ⟨⟨y.val.val, y.property⟩, y.val.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }

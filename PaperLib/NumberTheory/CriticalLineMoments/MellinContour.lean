@@ -17,7 +17,14 @@ import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -297,7 +304,7 @@ theorem exists_rpow_mul_exp_neg_le {A η : ℝ} (hη : 0 < η) :
     rwa [mul_assoc, ← Real.exp_add, show δ * u + -δ * u = 0 by ring,
       Real.exp_zero, mul_one] at this
   have hpow := pow_le_pow_left₀ (by positivity) hbase k
-  rw [mul_pow, ← Real.exp_nat_mul] at hpow
+  rw [mul_pow, ← Real.exp_natCast_mul] at hpow
   have hkδ : (k : ℝ) * (-δ * u) = -η * u := by
     dsimp only [δ]; field_simp [(Nat.cast_pos.mpr hk_pos).ne']
   rw [hkδ] at hpow
@@ -581,12 +588,11 @@ theorem integral_two_line_zeta_sq_eq_tsum {L : ℂ} (hL_im : |L.im| < Real.pi / 
     refine tsum_congr fun p ↦ ?_
     dsimp only [F_p]
     have hm_pos : (0 : ℝ) < (p.1 : ℝ) + 1 := by positivity
-    have hn_pos : (0 : ℝ) < (p.2 : ℝ) + 1 := by positivity
     have hmul_cpow : (((p.1 + 1) * (p.2 + 1) : ℕ) : ℂ) ^ (-s) =
         (1 / ((p.1 : ℂ) + 1) ^ s) * (1 / ((p.2 : ℂ) + 1) ^ s) := by
       have h1 : (((p.1 + 1) * (p.2 + 1) : ℕ) : ℂ) =
-          (((p.1 : ℝ) + 1 : ℝ) : ℂ) * (((p.2 : ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
-      rw [h1, Complex.mul_cpow_ofReal_nonneg hm_pos.le hn_pos.le,
+          (((p.1 : ℝ) + 1 : ℝ) : ℂ) * ((p.2 : ℂ) + 1) := by push_cast; ring
+      rw [h1, Complex.ofReal_mul_cpow hm_pos.le,
         Complex.cpow_neg, Complex.cpow_neg]
       push_cast; ring
     rw [hmul_cpow]

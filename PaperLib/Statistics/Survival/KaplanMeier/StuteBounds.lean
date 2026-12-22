@@ -25,6 +25,11 @@ $1 - G(t)\,H(t)^m \le (1 - G(t))\,\mathbb{E}[\gamma_m(t; \mathbf{X})] \le 1$.
   $\Phi_m(b) - \Theta_m(t, b) \le (1 - G(t))\,U_m(t, b) \le \Phi_m(b)$ for $b \le t$.
 - `ProbabilityTheory.stuteEnvelopeU_tendsto_bounds`: limiting $b \to -\infty$ sandwich bound for the
   untrimmed prefix-weight expectation $\mathbb{E}[\gamma_m(t; \mathbf{X})]$.
+
+## References
+
+* Taiki Miyagawa, Akinori F. Ebihara, *Accurate Evaluation of Quickest Changepoint Detectors via
+  Non-parametric Survival Analysis*, arXiv:2605.18798 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,9 +211,9 @@ private lemma measurableSet_forall_countable {α ι : Type*} [MeasurableSpace α
 private lemma measurableSet_forall_ne_countable {α ι : Type*} [MeasurableSpace α] [Countable ι]
     (j : ι) (p : ι → α → Prop) (hp : ∀ j', j' ≠ j → MeasurableSet {a | p j' a}) :
     MeasurableSet {a | ∀ j' ≠ j, p j' a} := by
-  rw [show {a | ∀ j' ≠ j, p j' a} = ⋂ j' : {j' : ι // j' ≠ j}, {a | p j'.1 a} from
+  rw [show {a | ∀ j' ≠ j, p j' a} = ⋂ j' : {j' : ι // j' ≠ j}, {a | p j'.val a} from
     Set.ext fun a ↦ by simp]
-  exact MeasurableSet.iInter fun j' ↦ hp j'.1 j'.2
+  exact MeasurableSet.iInter fun j' ↦ hp j'.val j'.property
 
 private lemma stute_prod_Ioi_identity {ν : Measure ℝ} [IsProbabilityMeasure ν]
     [NullSingletonClass ν] (μY : Measure ℝ) [IsProbabilityMeasure μY]
@@ -258,7 +263,7 @@ private lemma stute_prod_Ioi_identity {ν : Measure ℝ} [IsProbabilityMeasure �
           rw [ae_iff]; simpa only [ne_eq, not_not] using hdiag
         exact hmp.quasiMeasurePreserving.ae h1
       filter_upwards [ae_all_iff.mpr fun p : {p : Fin (m + 1) × Fin (m + 1) // p.1 ≠ p.2} ↦
-        hp p.1.1 p.1.2 p.2] with q hq j₁ j₂ hij
+        hp p.val.1 p.val.2 p.property] with q hq j₁ j₂ hij
       by_contra hne; exact hq ⟨(j₁, j₂), hne⟩ hij
     have hae_neq : ∀ᵐ q : ℝ × (Fin (m + 1) → ℝ) ∂νY, ∀ j : Fin (m + 1), q.1 ≠ q.2 j := by
       rw [ae_all_iff]; intro j

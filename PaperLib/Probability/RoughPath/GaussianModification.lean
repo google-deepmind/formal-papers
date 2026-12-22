@@ -24,6 +24,12 @@ standard Lean axioms:
    `RoughPath.isPRoughPathOn_of_holder`, `RoughPath.chaos_and_moments_of_tendsto_dyadic_L2`).
 2. **Existence of Gaussian geometric rough path lifts**
    (`RoughPath.exists_isGaussianRoughPathLift`).
+
+## References
+
+* Zhongmin Qian, Xingcheng Xu, *Lévy Area Analysis and Parameter Estimation for fOU Processes
+  via Non-Geometric Rough Path Theory*, arXiv:1803.11039 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -880,47 +886,47 @@ private lemma exists_measurable_unanchored_process {Ω : Type*} [MeasurableSpace
         (ULp 0 (x : ℝ))] with ω hy hx hsub
       rw [hy, hx, hsub, Pi.sub_apply]
     have hpair_bd : ∀ (a b : Icc (0 : ℝ≥0) K),
-        ∫ ω, |uRaw a.1 ω - uRaw b.1 ω| ^ (4 / H) ∂P ≤ M_K * dist a b ^ (4 : ℝ) := fun a b ↦ by
-      have hstep_ord : ∀ (x y : Icc (0 : ℝ≥0) K), x.1 ≤ y.1 →
-          ∫ ω, |uRaw y.1 ω - uRaw x.1 ω| ^ (4 / H) ∂P ≤ M_K * dist x y ^ (4 : ℝ) :=
+        ∫ ω, |uRaw a.val ω - uRaw b.val ω| ^ (4 / H) ∂P ≤ M_K * dist a b ^ (4 : ℝ) := fun a b ↦ by
+      have hstep_ord : ∀ (x y : Icc (0 : ℝ≥0) K), x.val ≤ y.val →
+          ∫ ω, |uRaw y.val ω - uRaw x.val ω| ^ (4 / H) ∂P ≤ M_K * dist x y ^ (4 : ℝ) :=
         fun x y hxy ↦ by
-          have hxy_r : (x.1 : ℝ) ≤ (y.1 : ℝ) := NNReal.coe_le_coe.mpr hxy
-          have hsq_eq : ∫ ω, (uRaw y.1 ω - uRaw x.1 ω) ^ 2 ∂P ≤
-              (B_u * ((y.1 : ℝ) - (x.1 : ℝ)) ^ H) ^ 2 := by
+          have hxy_r : (x.val : ℝ) ≤ (y.val : ℝ) := NNReal.coe_le_coe.mpr hxy
+          have hsq_eq : ∫ ω, (uRaw y.val ω - uRaw x.val ω) ^ 2 ∂P ≤
+              (B_u * ((y.val : ℝ) - (x.val : ℝ)) ^ H) ^ 2 := by
             rw [integral_congr_ae ((hae_sub_ord hxy).mono fun ω hω ↦ congrArg (· ^ 2) hω)]
-            exact hU_sq hxy x.2.2 y.2.2
+            exact hU_sq hxy x.property.2 y.property.2
           have hhyp := integral_abs_rpow_le_of_chaos_sq (q := 4 / H)
             ((hU_chaos hxy).congr_ae (hae_sub_ord hxy).symm)
             ((le_div_iff₀ hH0).mpr (by linarith)) (mul_nonneg hBu0 (by positivity)) hsq_eq
-          have hdist_eq : dist x y = (y.1 : ℝ) - (x.1 : ℝ) := by
+          have hdist_eq : dist x y = (y.val : ℝ) - (x.val : ℝ) := by
             rw [Subtype.dist_eq, NNReal.dist_eq, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hxy_r)]
           exact hhyp.trans_eq (by
             have h3 : (((2 : ℕ) : ℝ) + 1) * (4 / H - 1) ^ ((2 : ℕ) / 2 : ℝ) =
                 3 * (4 / H - 1) := by norm_num
-            rw [h3, show 3 * (4 / H - 1) * (B_u * ((y.1 : ℝ) - (x.1 : ℝ)) ^ H) =
-              (3 * (4 / H - 1) * B_u) * ((y.1 : ℝ) - (x.1 : ℝ)) ^ H by ring,
+            rw [h3, show 3 * (4 / H - 1) * (B_u * ((y.val : ℝ) - (x.val : ℝ)) ^ H) =
+              (3 * (4 / H - 1) * B_u) * ((y.val : ℝ) - (x.val : ℝ)) ^ H by ring,
               Real.mul_rpow (mul_nonneg (mul_nonneg (by norm_num) h4H) hBu0)
                 (Real.rpow_nonneg (sub_nonneg.mpr hxy_r) H),
               ← Real.rpow_mul (sub_nonneg.mpr hxy_r), show H * (4 / H) = 4 by field_simp [hH0.ne'],
               hdist_eq])
-      rcases le_total a.1 b.1 with hab | hba
+      rcases le_total a.val b.val with hab | hba
       · rw [integral_congr_ae (.of_forall fun ω ↦ by rw [abs_sub_comm])]
         exact hstep_ord a b hab
       · rw [dist_comm]; exact hstep_ord b a hba
     have hint_K : ∀ (a b : Icc (0 : ℝ≥0) K),
-        Integrable (fun ω ↦ |uRaw a.1 ω - uRaw b.1 ω| ^ (4 / H)) P := fun a b ↦ by
-      rcases le_total a.1 b.1 with hab | hba
+        Integrable (fun ω ↦ |uRaw a.val ω - uRaw b.val ω| ^ (4 / H)) P := fun a b ↦ by
+      rcases le_total a.val b.val with hab | hba
       · exact (((hU_chaos hab).congr_ae (hae_sub_ord hab).symm).integrable_abs_rpow
           (by positivity : (0 : ℝ) ≤ 4 / H)).congr
           (.of_forall fun ω ↦ by dsimp only; rw [abs_sub_comm])
       · exact ((hU_chaos hba).congr_ae (hae_sub_ord hba).symm).integrable_abs_rpow
           (by positivity : (0 : ℝ) ≤ 4 / H)
-    calc ∫⁻ ω, edist (uRaw s.1 ω) (uRaw t.1 ω) ^ (4 / H) ∂P
-        = ∫⁻ ω, ENNReal.ofReal (|uRaw s.1 ω - uRaw t.1 ω| ^ (4 / H)) ∂P :=
+    calc ∫⁻ ω, edist (uRaw s.val ω) (uRaw t.val ω) ^ (4 / H) ∂P
+        = ∫⁻ ω, ENNReal.ofReal (|uRaw s.val ω - uRaw t.val ω| ^ (4 / H)) ∂P :=
           lintegral_congr fun ω ↦ by
             rw [edist_dist, Real.dist_eq,
               ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) (by positivity)]
-      _ = ENNReal.ofReal (∫ ω, |uRaw s.1 ω - uRaw t.1 ω| ^ (4 / H) ∂P) :=
+      _ = ENNReal.ofReal (∫ ω, |uRaw s.val ω - uRaw t.val ω| ^ (4 / H) ∂P) :=
           (ofReal_integral_eq_lintegral_ofReal (hint_K s t)
             (.of_forall fun _ ↦ by positivity)).symm
       _ ≤ ENNReal.ofReal (M_K * dist s t ^ (4 : ℝ)) := ENNReal.ofReal_le_ofReal (hpair_bd s t)
@@ -1309,7 +1315,7 @@ theorem exists_isGaussianRoughPathLift {Ω : Type*} [MeasurableSpace Ω] {d : �
       ULp 0 t i j = ULp 0 s i j + ULp s t i j :=
     offDiag_unanchored_L2_chasles hX limLp hstrat_conv_on
   choose A_raw hA_meas hA_ae hA_cont using fun (p : {p : Fin d × Fin d // p.1 ≠ p.2}) ↦
-    exists_measurable_unanchored_process hX limLp hstrat_conv_on p.2
+    exists_measurable_unanchored_process hX limLp hstrat_conv_on p.property
   let A : Fin d → Fin d → ℝ → Ω → ℝ := fun i j t ω ↦
     if hij : i ≠ j then A_raw ⟨(i, j), hij⟩ t.toNNReal ω else 0
   have hA_eq : ∀ {p q : Fin d} (hpq : p ≠ q) (t : ℝ) (ω : Ω),
@@ -1317,7 +1323,7 @@ theorem exists_isGaussianRoughPathLift {Ω : Type*} [MeasurableSpace Ω] {d : �
     dsimp only [A]; split_ifs; rfl
   let 𝕏 : ℝ × ℝ → Ω → Matrix (Fin d) (Fin d) ℝ := fun st ω ↦ Matrix.of fun i j ↦
     if i = j then (1 / 2 : ℝ) * (X st.2 ω i - X st.1 ω i) ^ 2
-    else if i.1 < j.1 then
+    else if i.val < j.val then
       A i j st.2 ω - A i j st.1 ω - X st.1 ω i * (X st.2 ω j - X st.1 ω j)
     else (X st.2 ω i - X st.1 ω i) * (X st.2 ω j - X st.1 ω j) -
       (A j i st.2 ω - A j i st.1 ω - X st.1 ω j * (X st.2 ω i - X st.1 ω i))
@@ -1344,9 +1350,9 @@ theorem exists_isGaussianRoughPathLift {Ω : Type*} [MeasurableSpace Ω] {d : �
         matrixOuterProd_apply, chordalIncrement_apply, Pi.sub_apply]
       by_cases hij : i = j
       · subst hij; simp only [↓reduceIte]; ring
-      · by_cases hlt : i.1 < j.1
+      · by_cases hlt : i.val < j.val
         · simp only [hij, hlt, ↓reduceIte]; ring
-        · have : j.1 < i.1 := lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne (Ne.symm hij))
+        · have : j.val < i.val := lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne (Ne.symm hij))
           simp only [hij, hlt, ↓reduceIte]; ring
   have h𝕏_geom : ∀ (ω : Ω) (s t : ℝ),
       𝕏 (s, t) ω + (𝕏 (s, t) ω)ᵀ = matrixOuterProd (Fin d) (X t ω - X s ω) (X t ω - X s ω) :=
@@ -1356,10 +1362,10 @@ theorem exists_isGaussianRoughPathLift {Ω : Type*} [MeasurableSpace Ω] {d : �
       by_cases hij : i = j
       · subst hij; simp only [↓reduceIte]; ring
       · have hji : j ≠ i := Ne.symm hij
-        by_cases hlt : i.1 < j.1
-        · have hnot : ¬ j.1 < i.1 := not_lt.mpr hlt.le
+        by_cases hlt : i.val < j.val
+        · have hnot : ¬ j.val < i.val := not_lt.mpr hlt.le
           simp only [hij, hji, hlt, hnot, ↓reduceIte]; ring
-        · have hgt : j.1 < i.1 := lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne hji)
+        · have hgt : j.val < i.val := lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne hji)
           simp only [hij, hji, hlt, hgt, ↓reduceIte]; ring
   have h𝕏_diag : ∀ (ω : Ω) (s t : ℝ) (i : Fin d),
       𝕏 (s, t) ω i i = (1 / 2 : ℝ) * (X t ω i - X s ω i) ^ 2 := fun ω s t i ↦ by simp [𝕏]
@@ -1403,7 +1409,7 @@ theorem exists_isGaussianRoughPathLift {Ω : Type*} [MeasurableSpace Ω] {d : �
     rw [h1, Pi.add_apply, h2]; simp only [Pi.sub_apply]; ring
   have h𝕏_ae_lim : ∀ {s t : ℝ}, 0 ≤ s → s ≤ t → ∀ {i j : Fin d}, i ≠ j →
       (fun ω ↦ 𝕏 (s, t) ω i j) =ᵐ[P] limLp s t i j := fun {s t} hs hst {i j} hij ↦ by
-    by_cases hlt : i.1 < j.1
+    by_cases hlt : i.val < j.val
     · filter_upwards [hA_ae' hij (hs.trans hst), hA_ae' hij hs,
         hULp_eq (s := 0) (t := t) (p := i) (q := j), hULp_eq (s := 0) (t := s) (p := i) (q := j),
         hULp_eq (s := s) (t := t) (p := i) (q := j),

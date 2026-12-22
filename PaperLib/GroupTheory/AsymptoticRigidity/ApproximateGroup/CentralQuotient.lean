@@ -177,11 +177,11 @@ theorem central_quotient_lie_structure [LocallyCompactSpace L] [FirstCountableTo
       have h1 := eVW.apply_symm_apply x
       dsimp only [pW_lin, pV_lin]
       simp only [LinearMap.comp_apply, LinearMap.snd_apply, LinearMap.fst_apply,
-        Submodule.coe_subtype, LinearEquiv.coe_coe]
+        Submodule.coe_subtype, LinearEquiv.coe_toLinearMap]
       rw [add_comm]
       exact h1.symm
-    have hpV_mem : ∀ x : LieSpace D, pV_lin x ∈ V := fun x ↦ (eVW.symm x).1.2
-    have hpW_mem : ∀ x : LieSpace D, pW_lin x ∈ W := fun x ↦ (eVW.symm x).2.2
+    have hpV_mem : ∀ x : LieSpace D, pV_lin x ∈ V := fun x ↦ (eVW.symm x).1.property
+    have hpW_mem : ∀ x : LieSpace D, pW_lin x ∈ W := fun x ↦ (eVW.symm x).2.property
     have hpW_on_W : ∀ w ∈ W, pW_lin w = w := fun w hw ↦ by
       have hsymm : eVW.symm w = (0, ⟨w, hw⟩) := by
         apply eVW.injective
@@ -593,7 +593,7 @@ theorem exists_compact_central_or_real_central [LocallyCompactSpace L] [FirstCou
       let bas : Module.Basis Bset ℝ V :=
         Module.Basis.mk hBli (by rw [top_le_iff, Subtype.range_coe, hBspan, hspan_ΓV])
       let K_box : Set (LieSpace D) :=
-        (fun c : Bset → ℝ ↦ ∑ i : Bset, c i • (i.1 : LieSpace D)) ''
+        (fun c : Bset → ℝ ↦ ∑ i : Bset, c i • (i.val : LieSpace D)) ''
           Set.pi Set.univ (fun _ : Bset ↦ Set.Icc (0 : ℝ) 1)
       have hK_comp : IsCompact K_box :=
         (isCompact_univ_pi fun _ ↦ isCompact_Icc).image (by fun_prop)
@@ -605,35 +605,35 @@ theorem exists_compact_central_or_real_central [LocallyCompactSpace L] [FirstCou
           let f : Bset → ℝ := fun i ↦ c i - (⌊c i⌋ : ℝ)
           have hf_mem : f ∈ Set.pi Set.univ (fun _ : Bset ↦ Set.Icc (0 : ℝ) 1) := fun i _ ↦
             ⟨sub_nonneg.mpr (Int.floor_le (c i)), by linarith [Int.lt_floor_add_one (c i)]⟩
-          let x' : LieSpace D := ∑ i : Bset, f i • (i.1 : LieSpace D)
+          let x' : LieSpace D := ∑ i : Bset, f i • (i.val : LieSpace D)
           refine ⟨x', ⟨f, hf_mem, rfl⟩, ?_⟩
-          have hx_sum : x = ∑ i : Bset, c i • (i.1 : LieSpace D) := by
+          have hx_sum : x = ∑ i : Bset, c i • (i.val : LieSpace D) := by
             have h1 := bas.sum_repr ⟨x, hxV⟩
             have h2 := congrArg (Subtype.val : V → LieSpace D) h1
             simpa [c, bas] using h2.symm
           have hdiff_exp : ∀ (S : Finset Bset),
-              exp (∑ i ∈ S, ((⌊c i⌋ : ℤ) : ℝ) • (i.1 : LieSpace D)) = 1 := by
+              exp (∑ i ∈ S, ((⌊c i⌋ : ℤ) : ℝ) • (i.val : LieSpace D)) = 1 := by
             intro S
             induction S using Finset.induction_on with
             | empty => simp [exp_zero]
             | @insert i S hiS ih =>
               rw [Finset.sum_insert hiS]
-              have hS_cent : (∑ j ∈ S, ((⌊c j⌋ : ℤ) : ℝ) • (j.1 : LieSpace D)) ∈ E :=
-                E.sum_mem fun j _ ↦ E.smul_mem _ (hV_le_E j.1.2)
+              have hS_cent : (∑ j ∈ S, ((⌊c j⌋ : ℤ) : ℝ) • (j.val : LieSpace D)) ∈ E :=
+                E.sum_mem fun j _ ↦ E.smul_mem _ (hV_le_E j.val.property)
               rw [exp_add_of_central D _ _ hS_cent, ih, mul_one]
-              have hiΓ : (i.1 : LieSpace D) ∈ Γ := hBsub i.2
+              have hiΓ : (i.val : LieSpace D) ∈ Γ := hBsub i.property
               rw [exp_zsmul_zpow, hiΓ.2, one_zpow]
-          have hdecomp : x = x' + ∑ i : Bset, ((⌊c i⌋ : ℤ) : ℝ) • (i.1 : LieSpace D) := by
+          have hdecomp : x = x' + ∑ i : Bset, ((⌊c i⌋ : ℤ) : ℝ) • (i.val : LieSpace D) := by
             rw [hx_sum]; dsimp only [x', f]
             rw [← Finset.sum_add_distrib]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             rw [← add_smul, sub_add_cancel]
-          have htail_cent : (∑ i : Bset, ((⌊c i⌋ : ℤ) : ℝ) • (i.1 : LieSpace D)) ∈ E :=
-            E.sum_mem fun i _ ↦ E.smul_mem _ (hV_le_E i.1.2)
+          have htail_cent : (∑ i : Bset, ((⌊c i⌋ : ℤ) : ℝ) • (i.val : LieSpace D)) ∈ E :=
+            E.sum_mem fun i _ ↦ E.smul_mem _ (hV_le_E i.val.property)
           rw [hdecomp, exp_add_of_central D _ _ htail_cent, hdiff_exp, mul_one]
         · rintro ⟨_, ⟨f, -, rfl⟩, rfl⟩
-          exact ⟨∑ i : Bset, f i • (i.1 : LieSpace D),
-            V.sum_mem fun i _ ↦ V.smul_mem (f i) i.1.2, rfl⟩
+          exact ⟨∑ i : Bset, f i • (i.val : LieSpace D),
+            V.sum_mem fun i _ ↦ V.smul_mem (f i) i.val.property, rfl⟩
       rw [hN_eq_img]
       exact hK_comp.image (continuous_exp D)
     have hN_ball : ∀ x ∈ Metric.ball (0 : LieSpace D) r₁, exp x ∈ N → x ∈ V := by
@@ -673,7 +673,7 @@ theorem exists_compact_central_or_real_central [LocallyCompactSpace L] [FirstCou
     have hHZ_open_in_cent : IsOpen ((Subtype.val : Subgroup.center L → L) ⁻¹' (HZ : Set L)) := by
       let Wc : Set (Subgroup.center L) :=
         (Subtype.val : Subgroup.center L → L) ⁻¹' (exp '' Metric.ball (0 : LieSpace D) r₁)
-      have hWco : IsOpen Wc := hBo.preimage continuous_subtype_val
+      have hWco : IsOpen Wc := hBo.preimage continuous_subtypeVal
       have h1Wc : (1 : Subgroup.center L) ∈ Wc := h1B
       have hWc_sub : Wc ⊆ (Subtype.val : Subgroup.center L → L) ⁻¹' (HZ : Set L) := by
         rintro ⟨g, hgC⟩ ⟨x, hxB, hgx⟩
@@ -699,13 +699,13 @@ theorem exists_compact_central_or_real_central [LocallyCompactSpace L] [FirstCou
     -- `exp|_E : E → L` is a closed embedding!
     have hexp_E_closedEmb : Topology.IsClosedEmbedding (fun x : E ↦ exp (x : LieSpace D)) := by
       have hinjE : Function.Injective (fun x : E ↦ exp (x : LieSpace D)) := fun a b hab ↦
-        Subtype.ext (hexp_E_inj a.2 b.2 hab)
+        Subtype.ext (hexp_E_inj a.property b.property hab)
       have hcontE : Continuous (fun x : E ↦ exp (x : LieSpace D)) :=
-        (continuous_exp D).comp continuous_subtype_val
+        (continuous_exp D).comp continuous_subtypeVal
       have hrangeE : Set.range (fun x : E ↦ exp (x : LieSpace D)) = (HZ : Set L) := by
         ext g
         constructor
-        · rintro ⟨x, rfl⟩; exact ⟨x.1, x.2, rfl⟩
+        · rintro ⟨x, rfl⟩; exact ⟨x.val, x.property, rfl⟩
         · rintro ⟨x, hx, rfl⟩; exact ⟨⟨x, hx⟩, rfl⟩
       refine ⟨⟨?_, hinjE⟩, by rw [hrangeE]; exact hHZ_closed⟩
       -- Prove `IsInducing`: neighborhoods of `x` in `E` map to open neighborhoods in `HZ`.
@@ -741,18 +741,19 @@ theorem exists_compact_central_or_real_central [LocallyCompactSpace L] [FirstCou
       intro b hb
       obtain ⟨_, ⟨z, hzB, rfl⟩, hz_eq⟩ := hb
       have hdiff_eq : exp ((b : LieSpace D) - (a : LieSpace D)) = exp z := by
-        rw [exp_sub_of_central D a.2]
+        rw [exp_sub_of_central D a.property]
         have h1 : exp (b : LieSpace D) = exp (a : LieSpace D) * exp z := hz_eq.symm
         have hcomm : exp (a : LieSpace D) * exp z = exp z * exp (a : LieSpace D) :=
-          (Subgroup.mem_center_iff.mp (by simpa using a.2 1) (exp z)).symm
+          (Subgroup.mem_center_iff.mp (by simpa using a.property 1) (exp z)).symm
         rw [h1, hcomm, mul_inv_cancel_right]
       have hz_r₁ : z ∈ Metric.ball (0 : LieSpace D) r₁ :=
         Metric.ball_subset_ball (min_le_left _ _) hzB
       have hzE : z ∈ E :=
         mem_centralLieSpace_of_exp_mem_center D hlog_exp hz_r₁
-          (hdiff_eq ▸ hHZ_le_cent ⟨(b : LieSpace D) - (a : LieSpace D), E.sub_mem b.2 a.2, rfl⟩)
+          (hdiff_eq ▸ hHZ_le_cent ⟨(b : LieSpace D) -
+              (a : LieSpace D), E.sub_mem b.property a.property, rfl⟩)
       have hba_eq : (b : LieSpace D) - (a : LieSpace D) = z :=
-        hexp_E_inj (E.sub_mem b.2 a.2) hzE hdiff_eq
+        hexp_E_inj (E.sub_mem b.property a.property) hzE hdiff_eq
       refine hε_sub ?_
       rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm, hba_eq]
       rw [Metric.mem_ball, dist_zero_right] at hzB
@@ -1126,13 +1127,13 @@ theorem exists_compact_central_or_real_central [LocallyCompactSpace L] [FirstCou
       dsimp only [qU]; simp [hsym]
     have hqU_x_ne : qU ⟨x, hxE⟩ ≠ 0 := by
       intro h0
-      have hsym : (e_c.symm ⟨x, hxE⟩).1.1 + (e_c.symm ⟨x, hxE⟩).2.1 = ⟨x, hxE⟩ :=
+      have hsym : (e_c.symm ⟨x, hxE⟩).1.val + (e_c.symm ⟨x, hxE⟩).2.val = ⟨x, hxE⟩ :=
         e_c.apply_symm_apply ⟨x, hxE⟩
       have h2 : (e_c.symm ⟨x, hxE⟩).2 = 0 := h0
-      have hx_in : (⟨x, hxE⟩ : E) = (e_c.symm ⟨x, hxE⟩).1.1 := by
+      have hx_in : (⟨x, hxE⟩ : E) = (e_c.symm ⟨x, hxE⟩).1.val := by
         rw [h2, Submodule.coe_zero, add_zero] at hsym
         exact hsym.symm
-      exact hx_not_V1E (hx_in ▸ (e_c.symm ⟨x, hxE⟩).1.2)
+      exact hx_not_V1E (hx_in ▸ (e_c.symm ⟨x, hxE⟩).1.property)
     let ux : U_c := qU ⟨x, hxE⟩
     let Lx : Submodule ℝ U_c := ℝ ∙ ux
     obtain ⟨Wx, hWx⟩ := Submodule.exists_isCompl Lx

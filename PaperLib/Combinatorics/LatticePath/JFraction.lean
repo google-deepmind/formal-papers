@@ -371,7 +371,7 @@ private def splitFirstReturn :
   | m' + 1, _, .cons (k := _ + 1) s hs tail =>
     let res := splitFirstReturn tail
     ⟨res.1.succ, .cons s (nextHeight?_sub_one hs) res.2.1,
-      castLen (Nat.succ_sub_succ_eq_sub m' res.1.1).symm res.2.2⟩
+      castLen (Nat.succ_sub_succ_eq_sub m' res.1.val).symm res.2.2⟩
 
 private lemma splitFirstReturn_cons_zero {m j : ℕ} (s : MotzkinStep)
     (hs : s.nextHeight? (j + 1) = some 0) (tail : MotzkinPath m 0 0) :
@@ -385,7 +385,7 @@ private lemma splitFirstReturn_cons_succ {m' j j' : ℕ} (s : MotzkinStep)
     splitFirstReturn (MotzkinPath.cons s hs tail) =
       ⟨(splitFirstReturn tail).1.succ,
         MotzkinPath.cons s (nextHeight?_sub_one hs) (splitFirstReturn tail).2.1,
-        castLen (Nat.succ_sub_succ_eq_sub m' (splitFirstReturn tail).1.1).symm
+        castLen (Nat.succ_sub_succ_eq_sub m' (splitFirstReturn tail).1.val).symm
           (splitFirstReturn tail).2.2⟩ :=
   rfl
 
@@ -403,18 +403,19 @@ private lemma combineFirstReturn_cons {r k j k' : ℕ} (s : MotzkinStep)
 private def combineCast {m j : ℕ}
     (p : Σ k : Fin (m + 1), MotzkinPath k j 0 × MotzkinPath (m - k) 0 0) :
     MotzkinPath (m + 1) (j + 1) 0 :=
-  castLen (by have := p.1.2; omega) (combineFirstReturn p.2.1 p.2.2)
+  castLen (by have := p.1.isLt; omega) (combineFirstReturn p.2.1 p.2.2)
 
 private lemma combineCast_succ {m' j k' : ℕ} (k : Fin (m' + 1)) (s : MotzkinStep)
-    (hs : s.nextHeight? j = some k') (α : MotzkinPath k.1 k' 0) (β : MotzkinPath (m' - k.1) 0 0) :
+    (hs : s.nextHeight? j =
+      some k') (α : MotzkinPath k.val k' 0) (β : MotzkinPath (m' - k.val) 0 0) :
     combineCast
         ⟨k.succ, MotzkinPath.cons s hs α,
-          castLen (Nat.succ_sub_succ_eq_sub m' k.1).symm β⟩ =
+          castLen (Nat.succ_sub_succ_eq_sub m' k.val).symm β⟩ =
       MotzkinPath.cons s (nextHeight?_add_one hs) (combineCast ⟨k, α, β⟩) := by
   dsimp only [combineCast]
   rw [combineFirstReturn_cons]
   have hgen : ∀ {r₁ r₂ : ℕ} (hr : r₁ = r₂) (β' : MotzkinPath r₁ 0 0)
-      (h1 : r₂ + (k.1 + 1) + 1 = m' + 1 + 1) (h2 : r₁ + k.1 + 1 = m' + 1),
+      (h1 : r₂ + (k.val + 1) + 1 = m' + 1 + 1) (h2 : r₁ + k.val + 1 = m' + 1),
       castLen h1 (MotzkinPath.cons s (nextHeight?_add_one hs)
           (combineFirstReturn α (castLen hr β'))) =
         MotzkinPath.cons s (nextHeight?_add_one hs)
@@ -422,7 +423,7 @@ private lemma combineCast_succ {m' j k' : ℕ} (k : Fin (m' + 1)) (s : MotzkinSt
     intro r₁ r₂ hr β' h1 h2
     subst hr
     rw [castLen_rfl, ← cons_castLen h2]
-  exact hgen (Nat.succ_sub_succ_eq_sub m' k.1).symm β _ _
+  exact hgen (Nat.succ_sub_succ_eq_sub m' k.val).symm β _ _
 
 private lemma combine_splitFirstReturn :
     ∀ {m j : ℕ} (ω : MotzkinPath (m + 1) (j + 1) 0),
@@ -481,7 +482,7 @@ private def firstReturnEquiv (m : ℕ) :
       MotzkinPath (m + 1) 1 0 where
   toFun := combineCast
   invFun := splitFirstReturn
-  left_inv p := split_combineFirstReturn_aux p.1.1 p.1.2 p.2.1 p.2.2
+  left_inv p := split_combineFirstReturn_aux p.1.val p.1.isLt p.2.1 p.2.2
   right_inv := combine_splitFirstReturn
 
 private lemma step_weight_succ {R : Type*} [One R] (γ lam : ℕ → R) (j : ℕ) (s : MotzkinStep) :

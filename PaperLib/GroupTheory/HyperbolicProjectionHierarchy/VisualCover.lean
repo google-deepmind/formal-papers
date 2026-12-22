@@ -333,7 +333,7 @@ theorem barycentric_coloring {V ι : Type u} {ρ : V → V → ℝ}
     { x ∈ X | (∀ i ∈ σ, gap / 4 < p i x) ∧
       (∀ i ∈ σ, ∀ j, j ∉ σ → p j x + gap / 4 < p i x) }
   let Vcol : Fin M₀ → Set (Set V) := fun c ↦
-    { W | ∃ σ : Finset ι, σ.card = c.1 + 1 ∧ W = starSet σ ∧ W.Nonempty }
+    { W | ∃ σ : Finset ι, σ.card = c.val + 1 ∧ W = starSet σ ∧ W.Nonempty }
   refine ⟨Vcol, ?_, ?_, ?_⟩
   · intro c W ⟨σ, hcard, hW, hne⟩
     subst hW
@@ -384,7 +384,7 @@ theorem barycentric_coloring {V ι : Type u} {ρ : V → V → ℝ}
       (hsupp_card hx) (hp_nonneg hx) (hp_zero_of_notMem hx) (hp_sum hx)
     have hcard_pos : 0 < σ.card := Finset.card_pos.mpr hσ_ne
     let c : Fin M₀ := ⟨σ.card - 1, by omega⟩
-    have hc_eq : σ.card = c.1 + 1 := by simp only [c]; omega
+    have hc_eq : σ.card = c.val + 1 := by simp only [c]; omega
     have hball_sub : ∀ z : V, ρ x z < lamB * s → z ∈ starSet σ := by
       intro z hz
       have hzX : z ∈ X :=
@@ -532,9 +532,9 @@ theorem exists_hasColoredCovers_of_isTightGeodesicFamily {V : Type u} {G : Simpl
         ≤ (2 : ℝ) ^ (0 : ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) hexp
       _ = 1 := Real.rpow_zero 2
   by_cases hR_small : R < 2 * K + 10
-  · refine ⟨fun c ↦ if c.1 = 0 then {Set.univ} else ∅, ?_, ?_, ?_⟩
+  · refine ⟨fun c ↦ if c.val = 0 then {Set.univ} else ∅, ?_, ?_, ?_⟩
     · intro c W hW
-      by_cases hc : c.1 = 0
+      by_cases hc : c.val = 0
       · simp only [hc, ↓reduceIte, Set.mem_singleton_iff] at hW
         subst hW
         refine ⟨⟨o, trivial⟩, fun a _ b _ ↦ ?_⟩
@@ -564,7 +564,7 @@ theorem exists_hasColoredCovers_of_isTightGeodesicFamily {V : Type u} {G : Simpl
         exact (hρ_le_one a b).trans h1_le_Ds
       · simp only [hc, ↓reduceIte, Set.mem_empty_iff_false] at hW
     · intro c W₁ hW₁ W₂ hW₂ hne
-      by_cases hc : c.1 = 0
+      by_cases hc : c.val = 0
       · simp only [hc, ↓reduceIte, Set.mem_singleton_iff] at hW₁ hW₂
         exact absurd (hW₁.trans hW₂.symm) hne
       · simp only [hc, ↓reduceIte, Set.mem_empty_iff_false] at hW₁
@@ -576,7 +576,7 @@ theorem exists_hasColoredCovers_of_isTightGeodesicFamily {V : Type u} {G : Simpl
     have hr₀_le : r₀ ≤ R := by omega
     let X : Set V := { x : V | R ≤ G.dist o x }
     let ι := { v : V // G.dist o v = r₀ }
-    let C : ι → Set V := fun v ↦ { x ∈ X | ∃ p ∈ T o x, v.1 ∈ p.support }
+    let C : ι → Set V := fun v ↦ { x ∈ X | ∃ p ∈ T o x, v.val ∈ p.support }
     let U : ι → Set V := fun v ↦ { z : V | ∃ x ∈ C v, ρ z x < (1 / 4 : ℝ) * s }
     have hsep_low : ∀ z x : V, G.dist o z < R → z ≠ x → (1 / 2 : ℝ) * s ≤ ρ z x := by
       intro z x hz hzx
@@ -611,7 +611,7 @@ theorem exists_hasColoredCovers_of_isTightGeodesicFamily {V : Type u} {G : Simpl
       have hgp : (r₀ : ℝ) ≤ Metric.gromovProduct o x₁ x₂ := by
         have h := le_gromovProduct_of_mem_geodesics hT.1
           (hT.2.2.1 hp₁T) (hT.2.2.1 hp₂T) hv₁ hv₂
-        rwa [v.2] at h
+        rwa [v.property] at h
       have hρ₁₂ :
           ρ x₁ x₂ ≤ (2 : ℝ) ^ (((2 * K + 12 : ℕ) : ℝ) / (A : ℝ)) * s := by
         have h1 := visualDist_le_rpow hT.1 δG o x₁ x₂
@@ -715,18 +715,18 @@ theorem exists_hasColoredCovers_of_isTightGeodesicFamily {V : Type u} {G : Simpl
       have hdv_gv : G.dist vz (px.getVert r₀) ≤ 4 * δG :=
         dist_getVert_le_four_mul hT.1 hHyp hpz hpx hr₀_pz hr₀_px
           ((Nat.cast_le.mpr hr₀_le).trans hR_gp)
-      have hv_eq : px.getVert r₀ = v.1 := by
+      have hv_eq : px.getVert r₀ = v.val := by
         have h := (dist_le_and_getVert_eq_of_mem_support hpx hv_px).2
-        rwa [v.2] at h
-      have hdv : G.dist vz v.1 ≤ 4 * δG := by rwa [← hv_eq]
+        rwa [v.property] at h
+      have hdv : G.dist vz v.val ≤ 4 * δG := by rwa [← hv_eq]
       let q : G.Walk o (px.getVert R) := px.take R
       have hqT : q ∈ T o (px.getVert R) := hT.2.2.2.2.1 hpxT (px.isSubwalk_take R)
-      have hv_q : v.1 ∈ q.support := by
-        have hgv_q : q.getVert r₀ = v.1 := by
+      have hv_q : v.val ∈ q.support := by
+        have hgv_q : q.getVert r₀ = v.val := by
           rw [SimpleGraph.Walk.take_getVert, min_eq_right hr₀_le, hv_eq]
         exact hgv_q ▸ q.getVert_mem_support r₀
-      have hv_FV : v.1 ∈ FV := by
-        change v.1 ∈ (FV : Set V)
+      have hv_FV : v.val ∈ FV := by
+        change v.val ∈ (FV : Set V)
         rw [hFV_eq]
         exact ⟨hdv, o, px.getVert R, by simp, hdw, q, hqT, hv_q⟩
       exact Finset.mem_subtype.mpr hv_FV
@@ -735,15 +735,15 @@ theorem exists_hasColoredCovers_of_isTightGeodesicFamily {V : Type u} {G : Simpl
       (visualDist_comm hT.1 δG o) (visualDist_triangle hT.1 δG o)
       hs (by norm_num : (0 : ℝ) < 1 / 4) hM₀_ge hsub hdiam hleb hmult
     let Ufin : Fin m → Set (Set V) := fun c ↦
-      if h : c.1 < M₀ then Vcol ⟨c.1, h⟩
+      if h : c.val < M₀ then Vcol ⟨c.val, h⟩
       else { W | ∃ x : V, G.dist o x < R ∧ W = {x} }
     have hlam_s : lam * s ≤ (1 / 4 : ℝ) * s :=
       mul_le_mul_of_nonneg_right hlam_le_quarter hs.le
     refine ⟨Ufin, ?_, ?_, ?_⟩
     · intro c W hW
-      by_cases hc : c.1 < M₀
+      by_cases hc : c.val < M₀
       · simp only [Ufin, hc, ↓reduceDIte] at hW
-        have h := hV_diam ⟨c.1, hc⟩ W hW
+        have h := hV_diam ⟨c.val, hc⟩ W hW
         exact ⟨h.1, h.2.2⟩
       · simp only [Ufin, hc, ↓reduceDIte, Set.mem_ofPred_eq] at hW
         obtain ⟨x, -, hWx⟩ := hW
@@ -754,9 +754,9 @@ theorem exists_hasColoredCovers_of_isTightGeodesicFamily {V : Type u} {G : Simpl
         rw [visualDist_self hT.1 δG o]
         positivity
     · intro c W₁ hW₁ W₂ hW₂ hne a ha b hb
-      by_cases hc : c.1 < M₀
+      by_cases hc : c.val < M₀
       · simp only [Ufin, hc, ↓reduceDIte] at hW₁ hW₂
-        exact hV_sep ⟨c.1, hc⟩ W₁ hW₁ W₂ hW₂ hne a ha b hb
+        exact hV_sep ⟨c.val, hc⟩ W₁ hW₁ W₂ hW₂ hne a ha b hb
       · simp only [Ufin, hc, ↓reduceDIte, Set.mem_ofPred_eq] at hW₁ hW₂
         obtain ⟨x₁, hx₁, hW₁x⟩ := hW₁
         obtain ⟨x₂, hx₂, hW₂x⟩ := hW₂
@@ -770,8 +770,8 @@ theorem exists_hasColoredCovers_of_isTightGeodesicFamily {V : Type u} {G : Simpl
     · intro x
       by_cases hxX : x ∈ X
       · obtain ⟨c', W, hW, hball⟩ := hV_cov x hxX
-        refine ⟨⟨c'.1, by omega⟩, W, ?_, hball⟩
-        simp only [Ufin, c'.2, ↓reduceDIte]
+        refine ⟨⟨c'.val, by omega⟩, W, ?_, hball⟩
+        simp only [Ufin, c'.isLt, ↓reduceDIte]
         exact hW
       · have hxlt : G.dist o x < R := Nat.lt_of_not_le hxX
         refine ⟨⟨M₀, by omega⟩, {x}, ?_, fun z hxz ↦ ?_⟩

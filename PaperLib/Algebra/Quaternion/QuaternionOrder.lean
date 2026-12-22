@@ -5,7 +5,16 @@ public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Alternating
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Card
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ComplexTrace
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.OrderOf
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Projectivization
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Solvable
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ZMod
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 
 import Mathlib.Algebra.Module.Submodule.Pointwise
@@ -195,7 +204,7 @@ private lemma realBasisOfAlgBasis_repr_mem (Q : QuaternionOrder)
   change (Q.realBasisOfAlgBasis b).coord i (y : Matrix (Fin 2) (Fin 2) ℝ) = (b.repr y i : ℝ)
   rw [hsum, map_sum]
   simp only [map_smul, smul_eq_mul, Module.Basis.coord_apply, Module.Basis.repr_self,
-    Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
+    Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
     ↓reduceIte]
 
 /-- The trace of left multiplication by `x` on `M₂(ℝ)` equals `2 * Matrix.trace x`. -/
@@ -223,9 +232,9 @@ theorem trace_mem_field (Q : QuaternionOrder) {x : Matrix (Fin 2) (Fin 2) ℝ} (
   let b := Q.algBasis
   let bR := Q.realBasisOfAlgBasis b
   let L_k : Subalgebra.toSubmodule Q.alg →ₗ[Q.field] Subalgebra.toSubmodule Q.alg :=
-    { toFun := fun y ↦ ⟨x * y.1, Q.alg.mul_mem hx y.2⟩
-      map_add' := fun y z ↦ Subtype.ext (mul_add x y.1 z.1)
-      map_smul' := fun c y ↦ Subtype.ext (mul_smul_comm (c : ℝ) x y.1) }
+    { toFun := fun y ↦ ⟨x * y.val, Q.alg.mul_mem hx y.property⟩
+      map_add' := fun y z ↦ Subtype.ext (mul_add x y.val z.val)
+      map_smul' := fun c y ↦ Subtype.ext (mul_smul_comm (c : ℝ) x y.val) }
   let L_R : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℝ := LinearMap.mulLeft ℝ x
   have hmat : ∀ i j : Fin 4,
       LinearMap.toMatrix bR bR L_R i j = ((LinearMap.toMatrix b b L_k i j : Q.field) : ℝ) := by
@@ -239,7 +248,7 @@ theorem trace_mem_field (Q : QuaternionOrder) {x : Matrix (Fin 2) (Fin 2) ℝ} (
     simp only [Matrix.diag_apply, hmat, IntermediateField.coe_sum]
   rw [trace_mulLeft_mat2] at htr
   have hmem : (2 : ℝ) * Matrix.trace x ∈ Q.field :=
-    htr ▸ (LinearMap.trace Q.field (Subalgebra.toSubmodule Q.alg) L_k).2
+    htr ▸ (LinearMap.trace Q.field (Subalgebra.toSubmodule Q.alg) L_k).property
   have h2 : (2 : ℝ) ∈ Q.field := by simp
   have hdiv : ((2 : ℝ) * Matrix.trace x) / (2 : ℝ) ∈ Q.field := Q.field.div_mem hmem h2
   simpa [mul_div_cancel_left₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using hdiv
@@ -310,7 +319,7 @@ theorem dense_alg (Q : QuaternionOrder) : Dense (Q.alg : Set (Matrix (Fin 2) (Fi
   rintro _ ⟨q, rfl⟩
   refine Q.alg.sum_mem fun i _ ↦ ?_
   rw [realBasisOfAlgBasis_apply]
-  exact Q.alg.smul_mem (b i).2 ⟨(q i : ℝ), Q.ratCast_mem_field (q i)⟩
+  exact Q.alg.smul_mem (b i).property ⟨(q i : ℝ), Q.ratCast_mem_field (q i)⟩
 
 /-- Three `ℝ`-linearly independent traceless elements of `Q.alg` span the traceless subspace of
 `Q.alg` over `Q.field`. -/
@@ -388,7 +397,8 @@ theorem exists_nonzero_intertwiner_in_alg (Q : QuaternionOrder) (G : SL(2, ℝ))
   let bR := Q.realBasisOfAlgBasis b
   let diff : Fin 3 → Fin 4 → Subalgebra.toSubmodule Q.alg := fun i j ↦
     ⟨(b j : Matrix (Fin 2) (Fin 2) ℝ) * e i - AdE i * (b j : Matrix (Fin 2) (Fin 2) ℝ),
-      Q.alg.sub_mem (Q.alg.mul_mem (b j).2 (he_alg i)) (Q.alg.mul_mem (hAd_alg i) (b j).2)⟩
+      Q.alg.sub_mem (Q.alg.mul_mem (b j).property (he_alg i))
+        (Q.alg.mul_mem (hAd_alg i) (b j).property)⟩
   let A_mat : Matrix (Fin 3 × Fin 4) (Fin 4) Q.field :=
     Matrix.of fun p j ↦ b.repr (diff p.1 j) p.2
   let Φ : (Fin 4 → Q.field) →ₗ[Q.field] (Fin 3 × Fin 4 → Q.field) := A_mat.mulVecLin
@@ -402,9 +412,9 @@ theorem exists_nonzero_intertwiner_in_alg (Q : QuaternionOrder) (G : SL(2, ℝ))
       have h1 : (C_mat * A_mat).mulVec (Pi.single j 1) l =
           (1 : Matrix (Fin 4) (Fin 4) Q.field).mulVec (Pi.single j 1) l := by
         rw [← Matrix.mulVec_mulVec, Matrix.one_mulVec]
-        change (Matrix.toLin' (LinearMap.toMatrix' Ψ)) (Φ (Pi.single j 1)) l =
+        change (LinearMap.toMatrix' Ψ).mulVecLin (Φ (Pi.single j 1)) l =
           (Pi.single j (1 : Q.field) : Fin 4 → Q.field) l
-        rw [Matrix.toLin'_toMatrix']
+        rw [LinearMap.mulVecLin_toMatrix']
         exact congrFun (LinearMap.congr_fun hΨ (Pi.single j 1)) l
       simpa [Matrix.mulVec_single, mul_one] using h1
     have hCA_R : C_mat.map (algebraMap Q.field ℝ) * A_mat.map (algebraMap Q.field ℝ) = 1 := by
@@ -455,7 +465,7 @@ theorem exists_nonzero_intertwiner_in_alg (Q : QuaternionOrder) (G : SL(2, ℝ))
       rw [Algebra.algebraMap_eq_smul_one, Matrix.smul_mul, one_mul]
       rfl
     rw [hsmul]
-    exact Q.alg.mul_mem (Q.alg.algebraMap_mem (w j)) (b j).2
+    exact Q.alg.mul_mem (Q.alg.algebraMap_mem (w j)) (b j).property
   have hB_ne : B_mat ≠ 0 := by
     intro h0
     have hrepr0 : ∀ j : Fin 4, w j = 0 := fun j ↦ by
@@ -474,7 +484,7 @@ theorem exists_nonzero_intertwiner_in_alg (Q : QuaternionOrder) (G : SL(2, ℝ))
   apply sub_eq_zero.mp
   apply bR.repr.injective
   ext k
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   change bR.coord k (B_mat * e i - AdE i * B_mat) = 0
   dsimp only [B_mat]
   simp only [Finset.sum_mul, Finset.mul_sum, Matrix.smul_mul, Matrix.mul_smul,
@@ -626,27 +636,27 @@ private lemma isFiniteRelIndex_congruenceSLSubgroup (Q : QuaternionOrder) {m : �
   let N : Submodule ℤ Q.order := (m : ℤ) • (⊤ : Submodule ℤ Q.order)
   have hfin : Finite (Q.order ⧸ N) := Q.finite_quotient_order_nsmul hm
   let H := (Q.congruenceSLSubgroup m).subgroupOf Q.orderSLSubgroup
-  let φ : Q.orderSLSubgroup → (Q.order ⧸ N) := fun A ↦ Submodule.Quotient.mk ⟨A.1, A.2.1⟩
+  let φ : Q.orderSLSubgroup → (Q.order ⧸ N) := fun A ↦ Submodule.Quotient.mk ⟨A.val, A.property.1⟩
   have hwd : ∀ A B : Q.orderSLSubgroup, A⁻¹ * B ∈ H → φ A = φ B := by
     intro A B hAB
     rw [Subgroup.mem_subgroupOf] at hAB
     obtain ⟨Y, hY, hEq⟩ := hAB.2
-    change Submodule.Quotient.mk (⟨A.1, A.2.1⟩ : Q.order) =
-      Submodule.Quotient.mk (⟨B.1, B.2.1⟩ : Q.order)
+    change Submodule.Quotient.mk (⟨A.val, A.property.1⟩ : Q.order) =
+      Submodule.Quotient.mk (⟨B.val, B.property.1⟩ : Q.order)
     rw [Submodule.Quotient.eq]
-    have hdiff : (⟨A.1, A.2.1⟩ : Q.order) - ⟨B.1, B.2.1⟩ =
-        (m : ℤ) • (⟨-((A.1 : Matrix (Fin 2) (Fin 2) ℝ) * Y),
-          Q.order.neg_mem (Q.order.mul_mem A.2.1 hY)⟩ : Q.order) := by
+    have hdiff : (⟨A.val, A.property.1⟩ : Q.order) - ⟨B.val, B.property.1⟩ =
+        (m : ℤ) • (⟨-((A.val : Matrix (Fin 2) (Fin 2) ℝ) * Y),
+          Q.order.neg_mem (Q.order.mul_mem A.property.1 hY)⟩ : Q.order) := by
       apply Subtype.ext
-      let A' : Matrix (Fin 2) (Fin 2) ℝ := (A.1 : SL(2, ℝ))
-      let B' : Matrix (Fin 2) (Fin 2) ℝ := (B.1 : SL(2, ℝ))
+      let A' : Matrix (Fin 2) (Fin 2) ℝ := (A.val : SL(2, ℝ))
+      let B' : Matrix (Fin 2) (Fin 2) ℝ := (B.val : SL(2, ℝ))
       change A' - B' = (m : ℤ) • (-(A' * Y))
-      have hmul : A' * ((((A⁻¹ * B : Q.orderSLSubgroup).1 : SL(2, ℝ)) :
+      have hmul : A' * ((((A⁻¹ * B : Q.orderSLSubgroup).val : SL(2, ℝ)) :
           Matrix (Fin 2) (Fin 2) ℝ) - 1) = B' - A' := by
         rw [mul_sub, mul_one]
         congr 1
-        change ((A.1 : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) *
-          (((A.1⁻¹ * B.1 : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ)) = _
+        change ((A.val : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) *
+          (((A.val⁻¹ * B.val : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ)) = _
         rw [← Matrix.SpecialLinearGroup.coe_mul, mul_inv_cancel_left]
       rw [hEq, Matrix.mul_smul] at hmul
       rw [← Int.cast_smul_eq_zsmul ℝ, Int.cast_natCast, smul_neg, hmul, neg_sub]
@@ -658,34 +668,34 @@ private lemma isFiniteRelIndex_congruenceSLSubgroup (Q : QuaternionOrder) {m : �
     intro q₁ q₂ hq
     obtain ⟨A, rfl⟩ := QuotientGroup.mk_surjective q₁
     obtain ⟨B, rfl⟩ := QuotientGroup.mk_surjective q₂
-    change Submodule.Quotient.mk (⟨A.1, A.2.1⟩ : Q.order) =
-      Submodule.Quotient.mk (⟨B.1, B.2.1⟩ : Q.order) at hq
+    change Submodule.Quotient.mk (⟨A.val, A.property.1⟩ : Q.order) =
+      Submodule.Quotient.mk (⟨B.val, B.property.1⟩ : Q.order) at hq
     rw [Submodule.Quotient.eq] at hq
     obtain ⟨Z, _, hZ⟩ := Submodule.mem_map.mp hq
     rw [QuotientGroup.eq, Subgroup.mem_subgroupOf]
-    refine ⟨Q.orderSLSubgroup.mul_mem (Q.orderSLSubgroup.inv_mem A.2) B.2,
-      -(((A.1⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) * (Z : Matrix (Fin 2) (Fin 2) ℝ)),
-      Q.order.neg_mem (Q.order.mul_mem A.2.2 Z.2), ?_⟩
-    have hZ' : (A.1 : Matrix (Fin 2) (Fin 2) ℝ) - (B.1 : Matrix (Fin 2) (Fin 2) ℝ) =
+    refine ⟨Q.orderSLSubgroup.mul_mem (Q.orderSLSubgroup.inv_mem A.property) B.property,
+      -(((A.val⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) * (Z : Matrix (Fin 2) (Fin 2) ℝ)),
+      Q.order.neg_mem (Q.order.mul_mem A.property.2 Z.property), ?_⟩
+    have hZ' : (A.val : Matrix (Fin 2) (Fin 2) ℝ) - (B.val : Matrix (Fin 2) (Fin 2) ℝ) =
         (m : ℝ) • (Z : Matrix (Fin 2) (Fin 2) ℝ) := by
       have h := congrArg Subtype.val hZ
       change (m : ℤ) • (Z : Matrix (Fin 2) (Fin 2) ℝ) =
-        (A.1 : Matrix (Fin 2) (Fin 2) ℝ) - (B.1 : Matrix (Fin 2) (Fin 2) ℝ) at h
+        (A.val : Matrix (Fin 2) (Fin 2) ℝ) - (B.val : Matrix (Fin 2) (Fin 2) ℝ) at h
       rw [← Int.cast_smul_eq_zsmul ℝ, Int.cast_natCast] at h
       exact h.symm
-    have hmul : ((A.1⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) *
-        ((A.1 : Matrix (Fin 2) (Fin 2) ℝ) - (B.1 : Matrix (Fin 2) (Fin 2) ℝ)) =
-        1 - (((A⁻¹ * B : Q.orderSLSubgroup).1 : Matrix (Fin 2) (Fin 2) ℝ)) := by
+    have hmul : ((A.val⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) *
+        ((A.val : Matrix (Fin 2) (Fin 2) ℝ) - (B.val : Matrix (Fin 2) (Fin 2) ℝ)) =
+        1 - (((A⁻¹ * B : Q.orderSLSubgroup).val : Matrix (Fin 2) (Fin 2) ℝ)) := by
       rw [mul_sub, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel,
         Matrix.SpecialLinearGroup.coe_one]
       rfl
     rw [hZ', Matrix.mul_smul] at hmul
-    calc (((A⁻¹ * B : Q.orderSLSubgroup).1 : Matrix (Fin 2) (Fin 2) ℝ)) - 1
-        = -(1 - (((A⁻¹ * B : Q.orderSLSubgroup).1 : Matrix (Fin 2) (Fin 2) ℝ))) :=
+    calc (((A⁻¹ * B : Q.orderSLSubgroup).val : Matrix (Fin 2) (Fin 2) ℝ)) - 1
+        = -(1 - (((A⁻¹ * B : Q.orderSLSubgroup).val : Matrix (Fin 2) (Fin 2) ℝ))) :=
             (neg_sub _ _).symm
-      _ = -((m : ℝ) • (((A.1⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) *
+      _ = -((m : ℝ) • (((A.val⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) *
             (Z : Matrix (Fin 2) (Fin 2) ℝ))) := by rw [← hmul]
-      _ = (m : ℝ) • (-(((A.1⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) *
+      _ = (m : ℝ) • (-(((A.val⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) *
             (Z : Matrix (Fin 2) (Fin 2) ℝ))) := (smul_neg _ _).symm
   have hfinH : Finite (Q.orderSLSubgroup ⧸ H) := @Finite.of_injective _ _ hfin ψ hinj
   have hfiH : H.FiniteIndex := @Subgroup.finiteIndex_of_finite_quotient _ _ _ hfinH
@@ -805,18 +815,18 @@ theorem dense_projectiveGroup (Q : QuaternionOrder) :
   have hV_open : IsOpen V := by
     let W : Set (Matrix (Fin 2) (Fin 2) ℝ) := {X | 0 < Matrix.det X}
     have hW_open : IsOpen W := isOpen_lt continuous_const continuous_id.matrix_det
-    have hdet_f : ∀ X : W, Matrix.det (f X.1) = 1 := fun ⟨X, hX⟩ ↦ by
+    have hdet_f : ∀ X : W, Matrix.det (f X.val) = 1 := fun ⟨X, hX⟩ ↦ by
       rw [Matrix.det_smul, Fintype.card_fin, inv_pow, Real.sq_sqrt hX.le, inv_mul_cancel₀ hX.ne']
-    let φ : W → PSL(2, ℝ) := fun X ↦ mkPSL ⟨f X.1, hdet_f X⟩
+    let φ : W → PSL(2, ℝ) := fun X ↦ mkPSL ⟨f X.val, hdet_f X⟩
     have hφ_cont : Continuous φ := by
       refine continuous_quot_mk.comp (continuous_induced_rng.mpr ?_)
-      have hdet_cont : Continuous fun X : W ↦ Matrix.det X.1 :=
-        continuous_id.matrix_det.comp continuous_subtype_val
-      have hsqrt_ne : ∀ X : W, Real.sqrt (Matrix.det X.1) ≠ 0 :=
-        fun X ↦ (Real.sqrt_pos.mpr X.2).ne'
-      exact ((Real.continuous_sqrt.comp hdet_cont).inv₀ hsqrt_ne).smul continuous_subtype_val
+      have hdet_cont : Continuous fun X : W ↦ Matrix.det X.val :=
+        continuous_id.matrix_det.comp continuous_subtypeVal
+      have hsqrt_ne : ∀ X : W, Real.sqrt (Matrix.det X.val) ≠ 0 :=
+        fun X ↦ (Real.sqrt_pos.mpr X.property).ne'
+      exact ((Real.continuous_sqrt.comp hdet_cont).inv₀ hsqrt_ne).smul continuous_subtypeVal
     have hpre_open : IsOpen ((Subtype.val : W → Matrix (Fin 2) (Fin 2) ℝ) '' (φ ⁻¹' U)) :=
-      hW_open.isOpenMap_subtype_val _ (hU.preimage hφ_cont)
+      hW_open.isOpenMap_subtypeVal _ (hU.preimage hφ_cont)
     convert hpre_open using 1
     ext X
     simp only [V, W, φ, Set.mem_ofPred_eq, Set.mem_image, Set.mem_preimage, Subtype.exists]
@@ -1066,12 +1076,13 @@ theorem commensurable_unitSubgroup_of_alg_eq {Q₁ Q₂ : QuaternionOrder}
       B.unitSubgroup.IsFiniteRelIndex A.unitSubgroup := by
     intro A B hAB
     obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := ℤ) (M := A.order)
-    have hex_m : ∀ s : S, ∃ m : ℕ, 0 < m ∧ (m : ℝ) • (s.1 : Matrix (Fin 2) (Fin 2) ℝ) ∈ B.order :=
+    have hex_m : ∀ s : S, ∃ m : ℕ, 0 < m ∧ (m : ℝ) • (s.val : Matrix (Fin 2) (Fin 2) ℝ) ∈ B.order :=
       fun s ↦ by
-        have hsB : (s.1 : Matrix (Fin 2) (Fin 2) ℝ) ∈ B.alg := by
-          have : (s.1 : Matrix (Fin 2) (Fin 2) ℝ) ∈ (A.alg : Set _) := A.order_subset s.1.2
+        have hsB : (s.val : Matrix (Fin 2) (Fin 2) ℝ) ∈ B.alg := by
+          have : (s.val : Matrix (Fin 2) (Fin 2) ℝ) ∈ (A.alg : Set _) :=
+            A.order_subset s.val.property
           rwa [hAB] at this
-        exact B.span_order s.1 hsB
+        exact B.span_order s.val hsB
     choose m hm_pos hm_mem using hex_m
     let M : ℕ := ∏ s ∈ (Finset.univ : Finset S), m s
     have hM_pos : 0 < M := Finset.prod_pos fun s _ ↦ hm_pos s
@@ -1080,7 +1091,7 @@ theorem commensurable_unitSubgroup_of_alg_eq {Q₁ Q₂ : QuaternionOrder}
         hS.symm ▸ Submodule.mem_top
       rw [Finsupp.mem_span_iff_linearCombination] at hx_span
       obtain ⟨l, hl⟩ := hx_span
-      have hx_eq : x = ∑ s : S, (l s : ℝ) • (s.1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+      have hx_eq : x = ∑ s : S, (l s : ℝ) • (s.val : Matrix (Fin 2) (Fin 2) ℝ) := by
         have hval := congrArg A.order.subtype hl
         rw [Finsupp.linearCombination_apply,
           Finsupp.sum_fintype l (fun i a ↦ a • (i : A.order)) (fun _ ↦ zero_smul _ _)] at hval
@@ -1090,8 +1101,8 @@ theorem commensurable_unitSubgroup_of_alg_eq {Q₁ Q₂ : QuaternionOrder}
       refine B.order.sum_mem fun s _ ↦ ?_
       have hdvd : m s ∣ M := Finset.dvd_prod_of_mem m (Finset.mem_univ s)
       obtain ⟨q, hq⟩ := hdvd
-      have hterm : (M : ℝ) • ((l s : ℝ) • (s.1 : Matrix (Fin 2) (Fin 2) ℝ)) =
-          (l s * (q : ℤ)) • ((m s : ℝ) • (s.1 : Matrix (Fin 2) (Fin 2) ℝ)) := by
+      have hterm : (M : ℝ) • ((l s : ℝ) • (s.val : Matrix (Fin 2) (Fin 2) ℝ)) =
+          (l s * (q : ℤ)) • ((m s : ℝ) • (s.val : Matrix (Fin 2) (Fin 2) ℝ)) := by
         rw [hq, Nat.cast_mul, ← Int.cast_smul_eq_zsmul ℝ, Int.cast_mul, Int.cast_natCast, smul_smul,
           smul_smul]
         congr 1; ring
@@ -1136,7 +1147,7 @@ private noncomputable def modularAlg :
     exact ⟨qA + qB, by simp [hqA, hqB]⟩
   zero_mem' _ _ := ⟨0, by simp⟩
   algebraMap_mem' r i j := by
-    obtain ⟨q, hq⟩ := IntermediateField.mem_bot.mp r.2
+    obtain ⟨q, hq⟩ := IntermediateField.mem_bot.mp r.property
     rw [Algebra.algebraMap_eq_smul_one]
     by_cases h : i = j
     · subst h
@@ -1176,10 +1187,10 @@ def modularQuaternionOrder : QuaternionOrder where
     let e : (Fin 2 × Fin 2 → (⊥ : IntermediateField ℚ ℝ)) ≃ₗ[(⊥ : IntermediateField ℚ ℝ)]
         (Subalgebra.toSubmodule modularAlg) :=
       { toFun := fun f ↦ ⟨Matrix.of fun i j ↦ (f (i, j) : ℝ), fun i j ↦ by
-          obtain ⟨q, hq⟩ := IntermediateField.mem_bot.mp (f (i, j)).2
+          obtain ⟨q, hq⟩ := IntermediateField.mem_bot.mp (f (i, j)).property
           exact ⟨q, hq.symm⟩⟩
-        invFun := fun M p ↦ ⟨M.1 p.1 p.2, by
-          obtain ⟨q, hq⟩ := M.2 p.1 p.2
+        invFun := fun M p ↦ ⟨M.val p.1 p.2, by
+          obtain ⟨q, hq⟩ := M.property p.1 p.2
           exact IntermediateField.mem_bot.mpr ⟨q, hq.symm⟩⟩
         map_add' := fun _ _ ↦ by ext i j; rfl
         map_smul' := fun _ _ ↦ by ext i j; rfl
@@ -1205,7 +1216,7 @@ def modularQuaternionOrder : QuaternionOrder where
   finite_order := by
     let e : (Fin 2 × Fin 2 → ℤ) ≃ₗ[ℤ] modularOrder :=
       { toFun := fun f ↦ ⟨Matrix.of fun i j ↦ (f (i, j) : ℝ), fun i j ↦ ⟨f (i, j), rfl⟩⟩
-        invFun := fun M p ↦ Classical.choose (M.2 p.1 p.2)
+        invFun := fun M p ↦ Classical.choose (M.property p.1 p.2)
         map_add' := fun _ _ ↦ by ext i j; simp
         map_smul' := fun c f ↦ by
           apply Subtype.ext
@@ -1219,7 +1230,7 @@ def modularQuaternionOrder : QuaternionOrder where
             (show ∃ z : ℤ, (f (i, j) : ℝ) = z from ⟨f (i, j), rfl⟩)).symm
         right_inv := fun M ↦ by
           ext i j
-          exact (Classical.choose_spec (M.2 i j)).symm }
+          exact (Classical.choose_spec (M.property i j)).symm }
     exact Module.Finite.equiv e
   span_order := fun M hM ↦ by
     choose q hq using hM

@@ -46,6 +46,12 @@ proved under standard Lean axioms.
   `DiagonalHyperbolic.isAdmissibleDiagInit_const_one`,
   `DiagonalHyperbolic.diagMaxLifespan_riccatiOde_eq_one`: global linear damped-transport witness
   (`T* = ⊤`) and nonlinear Riccati blow-up witness (`T* = 1`).
+
+## References
+
+* Yuusuke Sugiyama, *Global existence and Blow-up for the 1D damped compressible Euler equations
+  with time and space dependent perturbation*, arXiv:2212.11072 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section

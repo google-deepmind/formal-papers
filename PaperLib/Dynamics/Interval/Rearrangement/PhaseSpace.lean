@@ -47,9 +47,14 @@ Classical interval exchange and interval rearrangement theory following M. Keane
 (1975), 25--31; G. Rauzy, *Acta Arith.* 34 (1979), 315--328; W. A. Veech, *Ann. of Math.* 115
 (1982), 201--242; A. Teplinsky, *Ukrainian Math. J.* 75 (2023), 282--304; and A. Teplinsky,
 *Ukrainian Math. J.* 76 (2024), 501--521. Matches
-(`\label{sec:dyn-ire-phasespace}`, `\label{prop:dyn-ire-endpoint-ordering}`,
-`\label{def:dyn-ire-phasespace}`, `\label{thm:dyn-ire-partitions}`,
-`\label{thm:dyn-ire-shift-bijection}`, `\label{prop:dyn-ire-benchmarks}`).
+(
+
+  ).
+
+## References
+
+* Alexey Teplinsky, *Linear-fractional rotational interval exchange transformations*,
+  arXiv:2609.40261 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,7 +196,7 @@ indexed by the cycles `c` of `σ`. -/
 
 /-- Extensionality theorem for `IRPhaseSpace σ x`. -/
 theorem irPhaseSpace_ext {σ : IRScheme 𝒜} {x : IRLabel 𝒜 → ℝ} {p q : IRPhaseSpace σ x}
-    (hc : p.1 = q.1) (ht : p.2.1 = q.2.1) : p = q := by
+    (hc : p.1 = q.1) (ht : p.2.val = q.2.val) : p = q := by
   rcases p with ⟨c₁, ⟨t₁, _⟩⟩; rcases q with ⟨c₂, ⟨t₂, _⟩⟩
   dsimp at hc ht; subst hc; congr 1; exact Subtype.ext ht
 
@@ -199,37 +204,37 @@ theorem irPhaseSpace_ext {σ : IRScheme 𝒜} {x : IRLabel 𝒜 → ℝ} {p q : 
 @[expose] def ireBeginInterval (σ : IRScheme 𝒜) (x : IRLabel 𝒜 → ℝ) (α : 𝒜) :
     Set (IRPhaseSpace σ x) :=
   { p | p.1 = Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .b) ∧
-    p.2.1 ∈ Set.Ico (x (α, .b)) (x (σ (α, .b))) }
+    p.2.val ∈ Set.Ico (x (α, .b)) (x (σ (α, .b))) }
 
 theorem ireBeginInterval_def (σ : IRScheme 𝒜) (x : IRLabel 𝒜 → ℝ) (α : 𝒜) :
     ireBeginInterval σ x α =
       { p : IRPhaseSpace σ x |
         p.1 = Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .b) ∧
-          p.2.1 ∈ Set.Ico (x (α, .b)) (x (σ (α, .b))) } := rfl
+          p.2.val ∈ Set.Ico (x (α, .b)) (x (σ (α, .b))) } := rfl
 
 @[simp] theorem mem_ireBeginInterval_iff {σ : IRScheme 𝒜} {x : IRLabel 𝒜 → ℝ} {α : 𝒜}
     {p : IRPhaseSpace σ x} :
     p ∈ ireBeginInterval σ x α ↔
       p.1 = Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .b) ∧
-        p.2.1 ∈ Set.Ico (x (α, .b)) (x (σ (α, .b))) := Iff.rfl
+        p.2.val ∈ Set.Ico (x (α, .b)) (x (σ (α, .b))) := Iff.rfl
 
 /-- Ending interval $I_{\alpha\mathrm{e}} \subseteq \bigsqcup_c J_c$. -/
 @[expose] def ireEndInterval (σ : IRScheme 𝒜) (x : IRLabel 𝒜 → ℝ) (α : 𝒜) :
     Set (IRPhaseSpace σ x) :=
   { p | p.1 = Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .e) ∧
-    p.2.1 ∈ Set.Ico (x (σ (α, .e))) (x (α, .e)) }
+    p.2.val ∈ Set.Ico (x (σ (α, .e))) (x (α, .e)) }
 
 theorem ireEndInterval_def (σ : IRScheme 𝒜) (x : IRLabel 𝒜 → ℝ) (α : 𝒜) :
     ireEndInterval σ x α =
       { p : IRPhaseSpace σ x |
         p.1 = Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .e) ∧
-          p.2.1 ∈ Set.Ico (x (σ (α, .e))) (x (α, .e)) } := rfl
+          p.2.val ∈ Set.Ico (x (σ (α, .e))) (x (α, .e)) } := rfl
 
 @[simp] theorem mem_ireEndInterval_iff {σ : IRScheme 𝒜} {x : IRLabel 𝒜 → ℝ} {α : 𝒜}
     {p : IRPhaseSpace σ x} :
     p ∈ ireEndInterval σ x α ↔
       p.1 = Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .e) ∧
-        p.2.1 ∈ Set.Ico (x (σ (α, .e))) (x (α, .e)) := Iff.rfl
+        p.2.val ∈ Set.Ico (x (σ (α, .e))) (x (α, .e)) := Iff.rfl
 
 private theorem exists_mem_Ico_of_strictMono_chain {m : ℕ} (hm : 0 < m) (y : ℕ → ℝ)
     (hy : ∀ i < m, y i < y (i + 1)) {t : ℝ} (ht0 : y 0 ≤ t) (htm : t < y m) :
@@ -400,11 +405,11 @@ theorem existsUnique_mem_ireEndInterval (hx : IREEndpointPositive σ x)
 noncomputable def ireShiftMap (σ : IRScheme 𝒜) (x : IRLabel 𝒜 → ℝ)
     (p : IRPhaseSpace σ x) : IRPhaseSpace σ x :=
   @dite _ (∃ α : 𝒜, p ∈ ireBeginInterval σ x α ∧
-      p.2.1 + (x (σ (α, .e)) - x (α, .b)) ∈
+      p.2.val + (x (σ (α, .e)) - x (α, .b)) ∈
         ireCycleSegment σ x (Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .e)))
     (Classical.propDecidable _)
     (fun h ↦ ⟨Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (Classical.choose h, .e),
-      ⟨p.2.1 + (x (σ (Classical.choose h, .e)) - x (Classical.choose h, .b)),
+      ⟨p.2.val + (x (σ (Classical.choose h, .e)) - x (Classical.choose h, .b)),
         (Classical.choose_spec h).2⟩⟩)
     (fun _ ↦ p)
 
@@ -413,11 +418,11 @@ noncomputable def ireShiftMap (σ : IRScheme 𝒜) (x : IRLabel 𝒜 → ℝ)
 noncomputable def ireShiftInvMap (σ : IRScheme 𝒜) (x : IRLabel 𝒜 → ℝ)
     (q : IRPhaseSpace σ x) : IRPhaseSpace σ x :=
   @dite _ (∃ α : 𝒜, q ∈ ireEndInterval σ x α ∧
-      q.2.1 + (x (α, .b) - x (σ (α, .e))) ∈
+      q.2.val + (x (α, .b) - x (σ (α, .e))) ∈
         ireCycleSegment σ x (Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .b)))
     (Classical.propDecidable _)
     (fun h ↦ ⟨Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (Classical.choose h, .b),
-      ⟨q.2.1 + (x (Classical.choose h, .b) - x (σ (Classical.choose h, .e))),
+      ⟨q.2.val + (x (Classical.choose h, .b) - x (σ (Classical.choose h, .e))),
         (Classical.choose_spec h).2⟩⟩)
     (fun _ ↦ q)
 
@@ -426,27 +431,27 @@ theorem ireShiftMap_apply_of_mem_ireBeginInterval (hpos : IsPositiveIRE σ x)
     (htwo : IsTwoArcIRScheme σ) {p : IRPhaseSpace σ x} {α : 𝒜}
     (hp : p ∈ ireBeginInterval σ x α) :
     (ireShiftMap σ x p).1 = Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .e) ∧
-      (ireShiftMap σ x p).2.1 = p.2.1 + (x (σ (α, .e)) - x (α, .b)) ∧
+      (ireShiftMap σ x p).2.val = p.2.val + (x (σ (α, .e)) - x (α, .b)) ∧
       ireShiftMap σ x p ∈ ireEndInterval σ x α := by
   have hall := hpos.1 α
-  have hIco : p.2.1 + (x (σ (α, .e)) - x (α, .b)) ∈ Set.Ico (x (σ (α, .e))) (x (α, .e)) :=
+  have hIco : p.2.val + (x (σ (α, .e)) - x (α, .b)) ∈ Set.Ico (x (σ (α, .e))) (x (α, .e)) :=
     ⟨by linarith [(mem_ireBeginInterval_iff.mp hp).2.1],
       by linarith [(mem_ireBeginInterval_iff.mp hp).2.2, hall]⟩
   have hbounds := cycleFirstB_le_apply_and_le_cycleRightE_of_mk_e hpos.endpointPositive
     (htwo (Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .e))) rfl
   have hex : ∃ β : 𝒜, p ∈ ireBeginInterval σ x β ∧
-      p.2.1 + (x (σ (β, .e)) - x (β, .b)) ∈
+      p.2.val + (x (σ (β, .e)) - x (β, .b)) ∈
         ireCycleSegment σ x (Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (β, .e)) :=
     ⟨α, hp, ⟨le_trans hbounds.1 hIco.1, lt_of_lt_of_le hIco.2 hbounds.2⟩⟩
   have hmap : ireShiftMap σ x p =
       ⟨Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (Classical.choose hex, .e),
-        ⟨p.2.1 + (x (σ (Classical.choose hex, .e)) - x (Classical.choose hex, .b)),
+        ⟨p.2.val + (x (σ (Classical.choose hex, .e)) - x (Classical.choose hex, .b)),
           (Classical.choose_spec hex).2⟩⟩ := dite_eq_left hex
   have hα : Classical.choose hex = α :=
     mem_ireBeginInterval_unique hpos.endpointPositive htwo (Classical.choose_spec hex).1 hp
   have hfst : (ireShiftMap σ x p).1 = Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .e) := by
     rw [hmap]; dsimp; rw [hα]
-  have hsnd : (ireShiftMap σ x p).2.1 = p.2.1 + (x (σ (α, .e)) - x (α, .b)) := by
+  have hsnd : (ireShiftMap σ x p).2.val = p.2.val + (x (σ (α, .e)) - x (α, .b)) := by
     rw [hmap]; dsimp; rw [hα]
   exact ⟨hfst, hsnd, mem_ireEndInterval_iff.mpr ⟨hfst, by simpa only [hsnd] using hIco⟩⟩
 
@@ -455,27 +460,27 @@ theorem ireShiftInvMap_apply_of_mem_ireEndInterval (hpos : IsPositiveIRE σ x)
     (htwo : IsTwoArcIRScheme σ) {q : IRPhaseSpace σ x} {α : 𝒜}
     (hq : q ∈ ireEndInterval σ x α) :
     (ireShiftInvMap σ x q).1 = Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .b) ∧
-      (ireShiftInvMap σ x q).2.1 = q.2.1 + (x (α, .b) - x (σ (α, .e))) ∧
+      (ireShiftInvMap σ x q).2.val = q.2.val + (x (α, .b) - x (σ (α, .e))) ∧
       ireShiftInvMap σ x q ∈ ireBeginInterval σ x α := by
   have hall := hpos.1 α
-  have hIco : q.2.1 + (x (α, .b) - x (σ (α, .e))) ∈ Set.Ico (x (α, .b)) (x (σ (α, .b))) :=
+  have hIco : q.2.val + (x (α, .b) - x (σ (α, .e))) ∈ Set.Ico (x (α, .b)) (x (σ (α, .b))) :=
     ⟨by linarith [(mem_ireEndInterval_iff.mp hq).2.1],
       by linarith [(mem_ireEndInterval_iff.mp hq).2.2, hall]⟩
   have hbounds := cycleFirstB_le_and_apply_le_cycleRightE_of_mk_b hpos.endpointPositive
     (htwo (Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .b))) rfl
   have hex : ∃ β : 𝒜, q ∈ ireEndInterval σ x β ∧
-      q.2.1 + (x (β, .b) - x (σ (β, .e))) ∈
+      q.2.val + (x (β, .b) - x (σ (β, .e))) ∈
         ireCycleSegment σ x (Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (β, .b)) :=
     ⟨α, hq, ⟨le_trans hbounds.1 hIco.1, lt_of_lt_of_le hIco.2 hbounds.2⟩⟩
   have hmap : ireShiftInvMap σ x q =
       ⟨Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (Classical.choose hex, .b),
-        ⟨q.2.1 + (x (Classical.choose hex, .b) - x (σ (Classical.choose hex, .e))),
+        ⟨q.2.val + (x (Classical.choose hex, .b) - x (σ (Classical.choose hex, .e))),
           (Classical.choose_spec hex).2⟩⟩ := dite_eq_left hex
   have hα : Classical.choose hex = α :=
     mem_ireEndInterval_unique hpos.endpointPositive htwo (Classical.choose_spec hex).1 hq
   have hfst : (ireShiftInvMap σ x q).1 = Quotient.mk (Equiv.Perm.SameCycle.setoid σ) (α, .b) := by
     rw [hmap]; dsimp; rw [hα]
-  have hsnd : (ireShiftInvMap σ x q).2.1 = q.2.1 + (x (α, .b) - x (σ (α, .e))) := by
+  have hsnd : (ireShiftInvMap σ x q).2.val = q.2.val + (x (α, .b) - x (σ (α, .e))) := by
     rw [hmap]; dsimp; rw [hα]
   exact ⟨hfst, hsnd, mem_ireBeginInterval_iff.mpr ⟨hfst, by simpa only [hsnd] using hIco⟩⟩
 

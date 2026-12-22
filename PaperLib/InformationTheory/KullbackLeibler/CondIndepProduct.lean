@@ -4,21 +4,24 @@ public import PaperLib.InformationTheory.KullbackLeibler.ConditionalMutualInform
 public import PaperLib.InformationTheory.KullbackLeibler.MutualInformation
 public import Mathlib.Probability.Kernel.CondDistrib
 
-import Mathlib.InformationTheory.KullbackLeibler.ChainRule
+import PaperLib.InformationTheory.KullbackLeibler.ConditionalMutualInfo
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Kernel.WithDensity
-import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.KullbackLeibler.Finite
 
 /-!
 # Measure-Level Triple Conditional Mutual Information, Chain Rule, and Density Representation
 
-This module develops measure-level conditional mutual information on triple product measurable
-spaces $\alpha \times \beta \times \gamma$ (where $\alpha$ and $\beta$ are nonempty standard Borel
-spaces and $\gamma$ is an arbitrary measurable space), using regular conditional distributions
-`ProbabilityTheory.condDistrib` and the relative entropy `InformationTheory.klDiv`.
+This module develops the conditional-independence product measure
+`InformationTheory.condIndepProduct` on triple product measurable spaces
+$\alpha \times \beta \times \gamma$ (where $\alpha$ and $\beta$ are nonempty standard Borel spaces
+and $\gamma$ is an arbitrary measurable space), factors measure-level conditional mutual information
+`InformationTheory.condIndepMutualInfo` directly onto the canonical
+`InformationTheory.condMutualInfoRV`, proves invariance under coordinatewise measurable embeddings
+and strictly monotone transformations, and establishes the Bochner log-density ratio integral
+representation against $\sigma$-finite product reference measures.
 
 Following Lean's right-associative product convention $\alpha \times \beta \times \gamma =
 \alpha \times (\beta \times \gamma)$, a triple $p : \alpha \times \beta \times \gamma$ has first
@@ -28,10 +31,12 @@ coordinate $p_1 : \alpha$ ($X$), second coordinate $p_{2,1} : \beta$ ($Y$), and 
 ## Main declarations
 
 * `InformationTheory.condIndepProduct`, `InformationTheory.condIndepMutualInfo`,
+  `InformationTheory.condIndepMutualInfo_eq_condMutualInfoRV`,
   `InformationTheory.condIndepMutualInfo_map_eq_condMutualInfoRV`: conditional-independence
   product measure $\mu^{\mathrm{ci}}$ reassembling the conditional marginals of $p_1$ and $p_{2,1}$
-  given $p_{2,2}$, conditional mutual information $I(\mu_1; \mu_2 \mid \mu_3) =
-  D(\mu \Vert \mu^{\mathrm{ci}})$, and identification with `condMutualInfoRV`.
+  given $p_{2,2}$, measure-level conditional mutual information factored onto
+  `InformationTheory.condMutualInfoRV`, its KL divergence characterization
+  $D(\mu \Vert \mu^{\mathrm{ci}})$, and pushforward identification with `condMutualInfoRV`.
 * `InformationTheory.map_fst_snd_snd_condIndepProduct`,
   `InformationTheory.snd_condIndepProduct`, `InformationTheory.map_snd_snd_condIndepProduct`:
   exact preservation of the $(X, Z)$, $(Y, Z)$, and $Z$ marginals by `condIndepProduct`.
@@ -61,6 +66,12 @@ coordinate $p_1 : \alpha$ ($X$), second coordinate $p_{2,1} : \beta$ ($Y$), and 
   `InformationTheory.exists_condIndepMutualInfo_pos_and_zero`: domain-authentic
   conditional-independence and parity-synergy witnesses on `Bool × Bool × Bool` under standard
   Lean axioms.
+
+## References
+
+* Ari Pakman, Amin Nejatbakhsh, Dar Gilboa, Abdullah Makkeh, Luca Mazzucato, et al., *Estimating
+  the Unique Information of Continuous Variables*, arXiv:2102.00218 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -204,20 +215,17 @@ theorem map_snd_snd_condIndepProduct (μ : Measure (α × β × γ)) [IsFiniteMe
     Measure.snd_apply (measurable_snd hu)]
 
 /-- The **conditional mutual information** $I(\mu_1; \mu_2 \mid \mu_3)$ of a finite joint measure
-$\mu$ on $\alpha \times \beta \times \gamma$, defined as the relative entropy
-$D(\mu \Vert \mu^{\mathrm{ci}})$ against `condIndepProduct μ`. -/
+$\mu$ on $\alpha \times \beta \times \gamma$, factored directly onto the canonical
+`InformationTheory.condMutualInfoRV` applied to the coordinate projections. -/
 noncomputable def condIndepMutualInfo (μ : Measure (α × β × γ)) [IsFiniteMeasure μ] : ℝ≥0∞ :=
-  klDiv μ (condIndepProduct μ)
+  condMutualInfoRV (fun p : α × β × γ ↦ p.1) (fun p ↦ p.2.1) (fun p ↦ p.2.2) μ
 
-/-- Definitional unfolding of `condIndepMutualInfo` as `klDiv μ (condIndepProduct μ)`. -/
-theorem condIndepMutualInfo_def (μ : Measure (α × β × γ)) [IsFiniteMeasure μ] :
-    condIndepMutualInfo μ = klDiv μ (condIndepProduct μ) :=
+/-- `condIndepMutualInfo μ` coincides definitionally with the canonical `condMutualInfoRV` applied
+to the coordinate projections on `α × β × γ`. -/
+theorem condIndepMutualInfo_eq_condMutualInfoRV (μ : Measure (α × β × γ)) [IsFiniteMeasure μ] :
+    condIndepMutualInfo μ =
+      condMutualInfoRV (fun p : α × β × γ ↦ p.1) (fun p ↦ p.2.1) (fun p ↦ p.2.2) μ :=
   (rfl)
-
-/-- The conditional mutual information of the zero measure is zero. -/
-@[simp, grind =]
-theorem condIndepMutualInfo_zero : condIndepMutualInfo (0 : Measure (α × β × γ)) = 0 := by
-  simp [condIndepMutualInfo_def]
 
 private lemma klDiv_map_measurableEquiv' {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     (μ ν : Measure X) [IsFiniteMeasure μ] [IsFiniteMeasure ν] (e : X ≃ᵐ Y) :
@@ -226,19 +234,10 @@ private lemma klDiv_map_measurableEquiv' {X Y : Type*} [MeasurableSpace X] [Meas
   have h := klDiv_map_le (μ.map e) (ν.map e) e.symm.measurable
   rwa [MeasurableEquiv.map_symm_map, MeasurableEquiv.map_symm_map] at h
 
-/-- Identification of measure-level `condIndepMutualInfo` on the joint pushforward law
-`(X, Y, Z)_\# P` with the canonical kernel-disintegration conditional mutual information
-`condMutualInfoRV X Y Z P`. -/
-theorem condIndepMutualInfo_map_eq_condMutualInfoRV {X : Ω → α} {Y : Ω → β} {Z : Ω → γ}
-    {P : Measure Ω} [IsFiniteMeasure P]
-    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (hZ : AEMeasurable Z P) :
-    condIndepMutualInfo (P.map fun ω ↦ (X ω, Y ω, Z ω)) = condMutualInfoRV X Y Z P := by
-  let μ : Measure (α × β × γ) := P.map fun ω ↦ (X ω, Y ω, Z ω)
-  let ρ : Measure (γ × (α × β)) := P.map fun ω ↦ (Z ω, (X ω, Y ω))
-  have hm_μ : AEMeasurable (fun ω ↦ (X ω, Y ω, Z ω)) P := hX.prodMk (hY.prodMk hZ)
-  have hm_ρ : AEMeasurable (fun ω ↦ (Z ω, (X ω, Y ω))) P := hZ.prodMk (hX.prodMk hY)
-  have : IsFiniteMeasure μ := Measure.isFiniteMeasure_map _ _
-  have : IsFiniteMeasure ρ := Measure.isFiniteMeasure_map _ _
+/-- Relative-entropy characterization of `condIndepMutualInfo` as
+`klDiv μ (condIndepProduct μ)`. -/
+theorem condIndepMutualInfo_def (μ : Measure (α × β × γ)) [IsFiniteMeasure μ] :
+    condIndepMutualInfo μ = klDiv μ (condIndepProduct μ) := by
   let e : (γ × (α × β)) ≃ᵐ (α × β × γ) :=
     { toEquiv :=
         { toFun := fun q ↦ (q.2.1, q.2.2, q.1)
@@ -247,63 +246,38 @@ theorem condIndepMutualInfo_map_eq_condMutualInfoRV {X : Ω → α} {Y : Ω → 
           right_inv := fun ⟨_, _, _⟩ ↦ rfl }
       measurable_toFun := by dsimp; fun_prop
       measurable_invFun := by dsimp; fun_prop }
-  have hμ_map : μ.map e.symm = ρ := by
-    rw [AEMeasurable.map_map_of_aemeasurable e.symm.measurable.aemeasurable hm_μ]
+  rw [condIndepMutualInfo_eq_condMutualInfoRV,
+    condMutualInfoRV_eq_klDiv_compProd measurable_fst.aemeasurable
+      measurable_snd.fst.aemeasurable measurable_snd.snd.aemeasurable,
+    condIndepProduct_def, ← klDiv_map_measurableEquiv' _ _ e]
+  congr 1
+  rw [Measure.map_map e.measurable (by fun_prop)]
+  exact Measure.map_id
+
+/-- The conditional mutual information of the zero measure is zero. -/
+@[simp, grind =]
+theorem condIndepMutualInfo_zero : condIndepMutualInfo (0 : Measure (α × β × γ)) = 0 := by
+  rw [condIndepMutualInfo_eq_condMutualInfoRV, condMutualInfoRV_zero_measure]
+
+/-- Identification of measure-level `condIndepMutualInfo` on the joint pushforward law
+`(X, Y, Z)_\# P` with the canonical kernel-disintegration conditional mutual information
+`condMutualInfoRV X Y Z P`. -/
+theorem condIndepMutualInfo_map_eq_condMutualInfoRV {X : Ω → α} {Y : Ω → β} {Z : Ω → γ}
+    {P : Measure Ω} [IsFiniteMeasure P]
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (hZ : AEMeasurable Z P) :
+    condIndepMutualInfo (P.map fun ω ↦ (X ω, Y ω, Z ω)) = condMutualInfoRV X Y Z P := by
+  rw [condIndepMutualInfo_eq_condMutualInfoRV, condMutualInfoRV_def, condMutualInfoRV_def]
+  have hmap : (P.map fun ω ↦ (X ω, Y ω, Z ω)).map (fun p : α × β × γ ↦ (p.2.2, (p.1, p.2.1))) =
+      P.map fun ω ↦ (Z ω, (X ω, Y ω)) := by
+    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) (hX.prodMk (hY.prodMk hZ))]
     rfl
-  have hμ₃ : μ.map (fun p ↦ p.2.2) = ρ.fst := by
-    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hm_μ,
-      Measure.fst, AEMeasurable.map_map_of_aemeasurable measurable_fst.aemeasurable hm_ρ]
+  have hcongr : ∀ {m₁ m₂ : Measure (γ × (α × β))} [IsFiniteMeasure m₁] [IsFiniteMeasure m₂],
+      m₁ = m₂ →
+        (∫⁻ z, mutualInfo (m₁.condKernel z) ∂m₁.fst) =
+          ∫⁻ z, mutualInfo (m₂.condKernel z) ∂m₂.fst := by
+    rintro m₁ _ _ _ rfl
     rfl
-  let κ₁ : Kernel γ α := condDistrib (fun p ↦ p.1) (fun p ↦ p.2.2) μ
-  let κ₂ : Kernel γ β := condDistrib (fun p ↦ p.2.1) (fun p ↦ p.2.2) μ
-  have hci_map : (condIndepProduct μ).map e.symm = ρ.fst ⊗ₘ (κ₁ ×ₖ κ₂) := by
-    have h1 : (condIndepProduct μ).map e.symm = (μ.map fun p ↦ p.2.2) ⊗ₘ (κ₁ ×ₖ κ₂) := by
-      rw [condIndepProduct_def]
-      exact MeasurableEquiv.map_symm_map e
-    rw [h1, hμ₃]
-  have hcd₁ : κ₁ =ᵐ[ρ.fst] Kernel.fst ρ.condKernel := by
-    rw [← hμ₃]
-    refine condDistrib_ae_eq_of_measure_eq_compProd (by fun_prop) (by fun_prop) ?_
-    have hproj : μ.map (fun p ↦ (p.2.2, p.1)) = ρ.map (Prod.map id Prod.fst) := by
-      rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hm_μ,
-        AEMeasurable.map_map_of_aemeasurable (by fun_prop) hm_ρ]
-      rfl
-    rw [hμ₃, hproj]
-    conv_lhs => rw [← ρ.disintegrate ρ.condKernel]
-    ext s hs
-    rw [Measure.map_apply (by fun_prop) hs, Measure.compProd_apply hs,
-      Measure.compProd_apply ((by fun_prop : Measurable (Prod.map id Prod.fst)) hs)]
-    refine lintegral_congr fun z ↦ ?_
-    rw [Kernel.fst_apply, Measure.map_apply measurable_fst (measurable_prodMk_left hs)]
-    rfl
-  have hcd₂ : κ₂ =ᵐ[ρ.fst] Kernel.snd ρ.condKernel := by
-    rw [← hμ₃]
-    refine condDistrib_ae_eq_of_measure_eq_compProd (by fun_prop) (by fun_prop) ?_
-    have hproj : μ.map (fun p ↦ (p.2.2, p.2.1)) = ρ.map (Prod.map id Prod.snd) := by
-      rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hm_μ,
-        AEMeasurable.map_map_of_aemeasurable (by fun_prop) hm_ρ]
-      rfl
-    rw [hμ₃, hproj]
-    conv_lhs => rw [← ρ.disintegrate ρ.condKernel]
-    ext s hs
-    rw [Measure.map_apply (by fun_prop) hs, Measure.compProd_apply hs,
-      Measure.compProd_apply ((by fun_prop : Measurable (Prod.map id Prod.snd)) hs)]
-    refine lintegral_congr fun z ↦ ?_
-    rw [Kernel.snd_apply, Measure.map_apply measurable_snd (measurable_prodMk_left hs)]
-    rfl
-  calc condIndepMutualInfo μ
-      = klDiv (μ.map e.symm) ((condIndepProduct μ).map e.symm) :=
-          (klDiv_map_measurableEquiv' μ (condIndepProduct μ) e.symm).symm
-    _ = klDiv (ρ.fst ⊗ₘ ρ.condKernel) (ρ.fst ⊗ₘ (κ₁ ×ₖ κ₂)) := by
-          rw [hμ_map, hci_map]
-          conv_lhs => arg 1; rw [← ρ.disintegrate ρ.condKernel]
-    _ = ∫⁻ z, klDiv (ρ.condKernel z) ((κ₁ ×ₖ κ₂) z) ∂ρ.fst := TauCeti.klDiv_compProd_right
-    _ = ∫⁻ z, mutualInfo (ρ.condKernel z) ∂ρ.fst := by
-          refine lintegral_congr_ae ?_
-          filter_upwards [hcd₁, hcd₂] with z hz₁ hz₂
-          rw [Kernel.prod_apply, hz₁, hz₂, Kernel.fst_apply, Kernel.snd_apply,
-            ← Measure.fst, ← Measure.snd, ← mutualInfo_def]
-    _ = condMutualInfoRV X Y Z P := (condMutualInfoRV_def X Y Z P).symm
+  exact hcongr hmap
 
 end DefsAndMarginals
 
@@ -379,107 +353,19 @@ variable {α β γ Ω : Type*}
   [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] [MeasurableSpace Ω]
   [StandardBorelSpace α] [Nonempty α] [StandardBorelSpace β] [Nonempty β]
 
-private def assocFstThdEquiv : (α × β × γ) ≃ᵐ ((α × γ) × β) where
-  toEquiv :=
-    { toFun := fun p ↦ ((p.1, p.2.2), p.2.1)
-      invFun := fun q ↦ (q.1.1, q.2, q.1.2)
-      left_inv := fun ⟨_, _, _⟩ ↦ rfl
-      right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
-  measurable_toFun := by dsimp; fun_prop
-  measurable_invFun := by dsimp; fun_prop
-
 /-- **Unconditional chain rule for mutual information**: for any probability measure $\mu$ on
 $\alpha \times \beta \times \gamma = \alpha \times (\beta \times \gamma)$,
 $I(X; (Y, Z)) = I(X; Z) + I(X; Y \mid Z)$ in $\mathbb{R}_{\ge 0}^\infty$, with no finiteness or
 absolute-continuity hypotheses. -/
 theorem mutualInfo_eq_add_condIndepMutualInfo (μ : Measure (α × β × γ)) [IsProbabilityMeasure μ] :
     mutualInfo μ = mutualInfo (μ.map fun p ↦ (p.1, p.2.2)) + condIndepMutualInfo μ := by
-  let e : (α × β × γ) ≃ᵐ ((α × γ) × β) := assocFstThdEquiv
-  let μ₁₃ : Measure (α × γ) := μ.map fun p ↦ (p.1, p.2.2)
-  let μ₃ : Measure γ := μ.map fun p ↦ p.2.2
-  have hμ₁₃_prob : IsProbabilityMeasure μ₁₃ :=
-    (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance
-  have hμ₃_prob : IsProbabilityMeasure μ₃ :=
-    (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance
-  let κ : Kernel (α × γ) β := condDistrib (fun p ↦ p.2.1) (fun p ↦ (p.1, p.2.2)) μ
-  let κ₂ : Kernel γ β := condDistrib (fun p ↦ p.2.1) (fun p ↦ p.2.2) μ
-  let η : Kernel (α × γ) β := κ₂.prodMkLeft α
-  have hμ_map : μ.map e = μ₁₃ ⊗ₘ κ :=
-    (compProd_map_condDistrib (μ := μ) (X := fun p ↦ (p.1, p.2.2)) (Y := fun p ↦ p.2.1)
-      (by fun_prop) (by fun_prop)).symm
-  have hci_map : (condIndepProduct μ).map e = μ₁₃ ⊗ₘ η := by
-    refine Measure.ext_prod₃_iff'.2 fun {s u t} hs hu ht ↦ ?_
-    rw [Measure.map_apply e.measurable ((hs.prod hu).prod ht)]
-    have hpre : e ⁻¹' ((s ×ˢ u) ×ˢ t) = s ×ˢ t ×ˢ u := by
-      ext ⟨x, y, z⟩
-      simp only [Set.mem_preimage, Set.mem_prod, e, assocFstThdEquiv, MeasurableEquiv.coe_mk,
-        Equiv.coe_fn_mk]
-      tauto
-    rw [hpre, condIndepProduct_prod₃ μ hs ht hu,
-      Measure.compProd_apply_prod (hs.prod hu) ht]
-    have hμ₁₃_swap : μ₁₃ = ((μ₃ ⊗ₘ condDistrib (fun p ↦ p.1) (fun p ↦ p.2.2) μ).map Prod.swap) := by
-      rw [compProd_map_condDistrib (by fun_prop) (by fun_prop),
-        Measure.map_map measurable_swap (by fun_prop)]
-      rfl
-    rw [hμ₁₃_swap, setLIntegral_map (hs.prod hu) (Kernel.measurable_coe η ht) measurable_swap]
-    have hswap_pre : Prod.swap ⁻¹' (s ×ˢ u) = u ×ˢ s := by
-      ext ⟨z, x⟩
-      simp [and_comm]
-    rw [hswap_pre, ← lintegral_indicator (hu.prod hs),
-      Measure.lintegral_compProd
-        ((Measurable.indicator ((Kernel.measurable_coe η ht).comp measurable_swap)
-          (hu.prod hs)) : Measurable fun x : γ × α ↦ (u ×ˢ s).indicator (fun q ↦ η q.swap t) x),
-      ← lintegral_indicator hu]
-    refine lintegral_congr fun z ↦ ?_
-    by_cases hz : z ∈ u
-    · simp only [Set.indicator_of_mem hz]
-      have h_ind_x : (fun x : α ↦ (u ×ˢ s).indicator (fun zx : γ × α ↦ η (Prod.swap zx) t) (z, x)) =
-          s.indicator (fun _ ↦ κ₂ z t) := by
-        ext x
-        by_cases hx : x ∈ s <;> simp [hz, hx, η]
-      rw [h_ind_x, lintegral_indicator hs, setLIntegral_const, mul_comm]
-    · simp only [Set.indicator_of_notMem hz]
-      have h_zero : ∀ x : α, (u ×ˢ s).indicator (fun zx : γ × α ↦ η (Prod.swap zx) t) (z, x) =
-          0 := fun x ↦ by simp [hz]
-      simp [h_zero]
-  have hprod_map : (μ.fst.prod μ.snd).map e = (μ.fst.prod μ₃) ⊗ₘ η := by
-    refine Measure.ext_prod₃_iff'.2 fun {s u t} hs hu ht ↦ ?_
-    rw [Measure.map_apply e.measurable ((hs.prod hu).prod ht)]
-    have hpre : e ⁻¹' ((s ×ˢ u) ×ˢ t) = s ×ˢ (t ×ˢ u) := by
-      ext ⟨x, y, z⟩
-      simp only [Set.mem_preimage, Set.mem_prod, e, assocFstThdEquiv, MeasurableEquiv.coe_mk,
-        Equiv.coe_fn_mk]
-      tauto
-    rw [hpre, Measure.prod_prod, Measure.compProd_apply_prod (hs.prod hu) ht,
-      ← Measure.prod_restrict s u,
-      lintegral_prod (f := fun xz : α × γ ↦ η xz t) (Kernel.measurable_coe η ht).aemeasurable]
-    simp only [η, Kernel.prodMkLeft_apply, lintegral_const, Measure.restrict_apply_univ]
-    rw [mul_comm (μ.fst s) (μ.snd (t ×ˢ u))]
-    congr 1
-    have hcp := compProd_map_condDistrib (μ := μ) (X := fun p ↦ p.2.2) (Y := fun p ↦ p.2.1)
-      (by fun_prop) (by fun_prop)
-    have happ := congrArg (fun ν : Measure (γ × β) ↦ ν (u ×ˢ t)) hcp
-    rw [Measure.compProd_apply_prod hu ht] at happ
-    change μ.snd (t ×ˢ u) = ∫⁻ z in u, κ₂ z t ∂μ₃
-    rw [happ, Measure.snd_apply (ht.prod hu), Measure.map_apply (by fun_prop) (hu.prod ht)]
-    congr 1
-    ext ⟨x, y, z⟩
-    simp [and_comm]
-  have hμ₁₃_fst : μ₁₃.fst = μ.fst := by
-    rw [Measure.fst, Measure.map_map measurable_fst (by fun_prop)]
-    rfl
-  have hμ₁₃_snd : μ₁₃.snd = μ₃ := by
-    rw [Measure.snd, Measure.map_map measurable_snd (by fun_prop)]
-    rfl
-  calc mutualInfo μ
-      = klDiv (μ.map e) ((μ.fst.prod μ.snd).map e) := by
-        rw [mutualInfo_def, klDiv_map_measurableEquiv' _ _ e]
-    _ = klDiv (μ₁₃ ⊗ₘ κ) ((μ.fst.prod μ₃) ⊗ₘ η) := by rw [hμ_map, hprod_map]
-    _ = klDiv μ₁₃ (μ.fst.prod μ₃) + klDiv (μ₁₃ ⊗ₘ κ) (μ₁₃ ⊗ₘ η) :=
-        klDiv_compProd_eq_add μ₁₃ (μ.fst.prod μ₃) κ η
-    _ = mutualInfo μ₁₃ + condIndepMutualInfo μ := by
-        rw [← hci_map, ← hμ_map, klDiv_map_measurableEquiv' _ _ e, ← condIndepMutualInfo_def,
-          ← hμ₁₃_fst, ← hμ₁₃_snd, ← mutualInfo_def]
+  have h := mutualInfoRV_prod_right_eq_add (P := μ)
+    (X := fun p : α × β × γ ↦ p.1) (Y := fun p ↦ p.2.1) (Z := fun p ↦ p.2.2)
+    measurable_fst.aemeasurable measurable_snd.fst.aemeasurable measurable_snd.snd.aemeasurable
+  rw [mutualInfoRV_def, mutualInfoRV_def] at h
+  have hid : (fun p : α × β × γ ↦ (p.1, (p.2.1, p.2.2))) = id := rfl
+  rw [hid, Measure.map_id] at h
+  exact h
 
 /-- Conditional mutual information $I(X; Y \mid Z)$ never exceeds the joint mutual information
 $I(X; (Y, Z))$. -/
@@ -1113,7 +999,9 @@ theorem toReal_condIndepMutualInfo_withDensity (ν₁ : Measure α) [SigmaFinite
       (hq₃_nonneg p.2.2)
   have hπ_eq : π = ν.withDensity (fun p ↦ ENNReal.ofReal (r p)) :=
     condIndepProduct_withDensity_eq ν₁ ν₂ ν₃ hq_meas hq_nonneg hq_one
-  have ⟨hac, _⟩ := klDiv_ne_top_iff.1 hfin
+  have hfin' : klDiv μ π ≠ ∞ := by
+    simpa [μ, π, condIndepMutualInfo_def] using hfin
+  have ⟨hac, _⟩ := klDiv_ne_top_iff.1 hfin'
   have hrn_μ : μ.rnDeriv ν =ᵐ[ν] fun p ↦ ENNReal.ofReal (q p) :=
     Measure.rnDeriv_withDensity ν hq_meas.ennreal_ofReal
   have hrn_π : π.rnDeriv ν =ᵐ[ν] fun p ↦ ENNReal.ofReal (r p) := by

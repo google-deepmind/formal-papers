@@ -38,6 +38,11 @@ $2$-categories (`CategoryTheory.TwoCatStrict`):
   `CategoryTheory.TwoCatStrict.instOplaxGrayCategoryTwoCatStrict`,
   `CategoryTheory.TwoCatStrict.instStrictThreeCategoryTwoCatStrict`.
 - `CategoryTheory.StrictTwoTrans.not_surjective_toOplax`.
+
+## References
+
+* Edward Morehouse, *$2$-Categories from a Gray Perspective*, arXiv:2203.08783 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

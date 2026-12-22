@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.Beta.Reflection
 
 /-!
 # Relative Entropy of Beta Distributions and Trigamma Bregman Bounds
@@ -24,9 +25,9 @@ Bregman upper bounds on relative entropy:
 1. **Trigamma monotonicity and two-sided rational bounds**: strict positivity, strict antotonicity
    on `(0, ∞)`, and the telescoping Hurwitz-series bounds
    `1 / x < Real.polygamma 1 x ≤ 1 / x + 1 / x ^ 2` for `x > 0`.
-2. **Mutual absolute continuity, log-likelihood ratio, and logarithmic moments**: reflection
-   symmetry `x ↦ 1 - x` of `betaMeasure`, absolute continuity of Beta laws, the almost-everywhere
-   log-likelihood ratio formula on `(0, 1)`, and exact logarithmic moments
+2. **Mutual absolute continuity, log-likelihood ratio, and logarithmic moments**: absolute
+   continuity of Beta laws, the almost-everywhere log-likelihood ratio formula on `(0, 1)`, and
+   exact logarithmic moments
    `∫ x, Real.log x ∂betaMeasure α β = Real.digamma α - Real.digamma (α + β)` and
    `∫ x, Real.log (1 - x) ∂betaMeasure α β = Real.digamma β - Real.digamma (α + β)` obtained by
    differentiating fractional moments under the integral sign.
@@ -51,12 +52,11 @@ Bregman upper bounds on relative entropy:
   `InformationTheory.antitoneOn_polygamma_one_Ioi`, `InformationTheory.one_div_lt_polygamma_one`,
   `InformationTheory.polygamma_one_le_one_div_add_one_div_sq`: positivity, monotonicity, and
   two-sided rational bounds for the trigamma function on `(0, ∞)`.
-* `InformationTheory.map_one_sub_betaMeasure`,
-  `InformationTheory.betaMeasure_absolutelyContinuous_betaMeasure`,
+* `InformationTheory.betaMeasure_absolutelyContinuous_betaMeasure`,
   `InformationTheory.llr_betaMeasure_ae_restrict_Ioo`, `InformationTheory.llr_betaMeasure_ae`,
   `InformationTheory.integrable_log_betaMeasure`, `InformationTheory.integral_log_betaMeasure`,
   `InformationTheory.integrable_log_one_sub_betaMeasure`,
-  `InformationTheory.integral_log_one_sub_betaMeasure`: reflection symmetry, absolute continuity,
+  `InformationTheory.integral_log_one_sub_betaMeasure`: absolute continuity,
   log-likelihood ratio, and logarithmic moments of `betaMeasure`.
 * `InformationTheory.integrable_llr_betaMeasure`, `InformationTheory.klDiv_betaMeasure_ne_top`,
   `InformationTheory.toReal_klDiv_betaMeasure`, `InformationTheory.klDiv_betaMeasure`,
@@ -183,29 +183,6 @@ private lemma ne_neg_nat_of_pos {x : ℝ} (hx : 0 < x) (m : ℕ) : x ≠ -(m : �
 
 private lemma add_natCast_ne_zero_of_pos {x : ℝ} (hx : 0 < x) (k : ℕ) : x + k ≠ 0 := by
   linarith [Nat.cast_nonneg (α := ℝ) k]
-
-private lemma betaPDFReal_one_sub (α β y : ℝ) :
-    betaPDFReal α β (1 - y) = betaPDFReal β α y := by
-  have hmem : (0 < 1 - y ∧ 1 - y < 1) ↔ (0 < y ∧ y < 1) :=
-    ⟨fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩, fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩⟩
-  simp only [betaPDFReal, hmem, sub_sub_cancel, ProbabilityTheory.beta_comm α β]
-  split_ifs <;> ring
-
-/-- Reflection symmetry of the standard Beta law: pushing `betaMeasure α β` forward under
-`x ↦ 1 - x` yields `betaMeasure β α`. -/
-theorem map_one_sub_betaMeasure (α β : ℝ) :
-    (betaMeasure α β).map (fun x ↦ 1 - x) = betaMeasure β α := by
-  let e : ℝ ≃ᵐ ℝ := (MeasurableEquiv.neg ℝ).trans (MeasurableEquiv.addLeft 1)
-  have he : (e : ℝ → ℝ) = fun x : ℝ ↦ 1 - x := by ext x; simp [e, sub_eq_add_neg]
-  have he_symm : (e.symm : ℝ → ℝ) = fun y : ℝ ↦ 1 - y := by
-    ext y; simp [e]; ring
-  have hvol : (volume : Measure ℝ).map e = volume := by
-    rw [MeasurableEquiv.coe_trans, ← Measure.map_map (by fun_prop) (by fun_prop),
-      show (⇑(MeasurableEquiv.neg ℝ) : ℝ → ℝ) = Neg.neg from rfl, Measure.map_neg_eq_self,
-      MeasurableEquiv.coe_addLeft, map_add_left_eq_self]
-  rw [← he, betaMeasure, MeasurableEquiv.map_withDensity, hvol, betaMeasure]
-  congr 1; ext y
-  rw [he_symm, betaPDF, betaPDF, betaPDFReal_one_sub]
 
 private lemma betaMeasure_ac_restrict_Ioo (α β : ℝ) :
     betaMeasure α β ≪ volume.restrict (Ioo (0 : ℝ) 1) := by
@@ -406,7 +383,7 @@ theorem integral_log_betaMeasure {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) :
 theorem integrable_log_one_sub_betaMeasure {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) :
     Integrable (fun x ↦ Real.log (1 - x)) (betaMeasure α β) := by
   have h := integrable_log_betaMeasure hβ hα
-  rw [← map_one_sub_betaMeasure α β] at h
+  rw [← TauCeti.Probability.betaMeasure_map_one_sub α β] at h
   exact (integrable_map_measure Real.measurable_log.aestronglyMeasurable
     (by fun_prop : Measurable fun x : ℝ ↦ 1 - x).aemeasurable).mp h
 
@@ -420,7 +397,7 @@ theorem integral_log_one_sub_betaMeasure {α β : ℝ} (hα : 0 < α) (hβ : 0 <
     ∫ x, Real.log (1 - x) ∂betaMeasure α β
       = ∫ y, Real.log y ∂((betaMeasure α β).map (fun x ↦ 1 - x)) :=
         (integral_map hm Real.measurable_log.aestronglyMeasurable).symm
-    _ = ∫ y, Real.log y ∂betaMeasure β α := by rw [map_one_sub_betaMeasure]
+    _ = ∫ y, Real.log y ∂betaMeasure β α := by rw [TauCeti.Probability.betaMeasure_map_one_sub]
     _ = Real.digamma β - Real.digamma (α + β) := by
         rw [integral_log_betaMeasure hβ hα, add_comm β α]
 
@@ -886,7 +863,7 @@ private lemma digamma_three_eq : Real.digamma 3 = 3 / 2 - Real.eulerMascheroniCo
 theorem toReal_klDiv_betaMeasure_one_one_two_one :
     (klDiv (betaMeasure 1 1) (betaMeasure 2 1)).toReal = 1 - Real.log 2 := by
   rw [toReal_klDiv_betaMeasure zero_lt_one zero_lt_one zero_lt_two zero_lt_one,
-    ProbabilityTheory.beta_one_right zero_lt_two, ProbabilityTheory.beta_one_right zero_lt_one,
+    ProbabilityTheory.beta_one_right zero_le_two, ProbabilityTheory.beta_one_right zero_le_one,
     show (1 : ℝ) + 1 = 2 by norm_num, Real.digamma_one, digamma_two_eq,
     show (1 / 2 : ℝ) / (1 / 1) = 2⁻¹ by norm_num, Real.log_inv]
   ring
@@ -904,7 +881,7 @@ theorem klDiv_betaMeasure_one_one_two_one :
 theorem toReal_klDiv_betaMeasure_two_one_one_one :
     (klDiv (betaMeasure 2 1) (betaMeasure 1 1)).toReal = Real.log 2 - 1 / 2 := by
   rw [toReal_klDiv_betaMeasure zero_lt_two zero_lt_one zero_lt_one zero_lt_one,
-    ProbabilityTheory.beta_one_right zero_lt_one, ProbabilityTheory.beta_one_right zero_lt_two,
+    ProbabilityTheory.beta_one_right zero_le_one, ProbabilityTheory.beta_one_right zero_le_two,
     show (2 : ℝ) + 1 = 3 by norm_num, Real.digamma_one, digamma_two_eq, digamma_three_eq,
     show (1 / 1 : ℝ) / (1 / 2) = 2 by norm_num]
   ring

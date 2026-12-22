@@ -49,6 +49,12 @@ exponential integral yields `exp (s₀ * t) • ∑ k < m, (t ^ k / k !) • (N 
   `LinearPMap.isFiniteSpectralPole_jordanTwoOp_zero`,
   `LinearPMap.not_isFiniteSpectralPole_jordanTwoOp_zero_one`: order-2 witnesses on
   `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Mickaël D. Chekroun, Valerio Lucarini, *Ruelle--Pollicott Theory for Metastable Systems: A
+  Unified Framework for Tipping Transitions*, arXiv:2609.02614 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -98,7 +104,7 @@ structure IsFiniteSpectralPole (A : E →ₗ.[ℂ] E) (s₀ : ℂ) (m : ℕ) : P
 theorem isFiniteSpectralPole_iff {A : E →ₗ.[ℂ] E} {s₀ : ℂ} {m : ℕ} :
     A.IsFiniteSpectralPole s₀ m ↔
       1 ≤ m ∧ A.IsIsolatedSpectralPoint s₀ ∧ A.pointRieszNilpotent s₀ ^ m = 0 :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.one_le_order, h.isIsolated, h.nilpotent_pow⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 variable [CompleteSpace E]
 
@@ -313,7 +319,8 @@ theorem exists_analyticOnNhd_resolvent_eq_finitePole {A : E →ₗ.[ℂ] E} {s�
       ((ContinuousLinearMap.compL ℂ E (LinearMap.ker P.toLinearMap)
         (LinearMap.ker P.toLinearMap)).flip Q_N)
   let H : ℂ → E →L[ℂ] E := fun z ↦ Φ ((spectralPartOnKer hC.isIn_resolventSet).resolvent z)
-  have hball_sub : Metric.ball s₀ r ⊆ (spectralPartOnKer hC.isIn_resolventSet).resolventSet := by
+  have hball_sub :
+      Metric.ball s₀ r ⊆ (spectralPartOnKer hC.isIn_resolventSet).continuousResolventSet := by
     intro z hz
     by_contra hnot
     have hzspec : z ∈ (spectralPartOnKer hC.isIn_resolventSet).spectrum :=
@@ -323,7 +330,7 @@ theorem exists_analyticOnNhd_resolvent_eq_finitePole {A : E →ₗ.[ℂ] E} {s�
   refine ⟨H, fun z hz ↦ (Φ.analyticAt _).comp
     ((spectralPartOnKer hC.isIn_resolventSet).analyticOnNhd_resolvent z (hball_sub hz)),
     fun z hz ↦ ?_⟩
-  have hzR : z ∈ A.resolventSet := by
+  have hzR : z ∈ A.continuousResolventSet := by
     by_contra hnot
     have hzA : z ∈ A.spectrum := (mem_spectrum_iff A z).mpr hnot
     exact hz.2 (hiso ▸ ⟨hz.1, hzA⟩)

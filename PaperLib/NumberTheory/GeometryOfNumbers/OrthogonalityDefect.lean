@@ -53,6 +53,11 @@ Coordinate-free Geometry of Numbers and Gram–Schmidt lattice basis infrastruct
   `ZLattice.orthogonalityDefect_eq_prod_norm_sq_div_covolume_sq`,
   `ZLattice.orthogonalityDefect_basisFun_fin_two`,
   `ZLattice.orthogonalityDefect_sheared_fin_two`.
+
+## References
+
+* Christian Porter, *Strongly Reduced Lattice Bases*, arXiv:2304.12135 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -89,14 +94,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- Membership in `ConvexBody.closedUnitBall E` is equivalent to `‖x‖ ≤ 1`. -/
 @[simp, grind =]
-theorem mem_closedUnitBall {x : E} : x ∈ closedUnitBall E ↔ ‖x‖ ≤ 1 := by
+theorem _root_.PaperLib.ConvexBody.mem_closedUnitBall {x : E} : x ∈ closedUnitBall E ↔ ‖x‖ ≤ 1 := by
   rw [← SetLike.mem_coe, coe_closedUnitBall, Metric.mem_closedBall, dist_zero_right]
 
 /-- `ConvexBody.closedUnitBall E` is origin-symmetric. -/
 theorem neg_mem_closedUnitBall {x : E} (hx : x ∈ closedUnitBall E) :
     -x ∈ closedUnitBall E := by
-  rw [mem_closedUnitBall, norm_neg]
-  exact mem_closedUnitBall.mp hx
+  rw [PaperLib.ConvexBody.mem_closedUnitBall, norm_neg]
+  exact PaperLib.ConvexBody.mem_closedUnitBall.mp hx
 
 /-- The Minkowski gauge of `ConvexBody.closedUnitBall E` equals the norm on `E`. -/
 theorem gauge_closedUnitBall (x : E) :
@@ -113,10 +118,10 @@ theorem map_closedUnitBall_linearIsometryEquiv {F : Type*}
   refine ConvexBody.ext <| Set.ext fun y ↦ ?_
   rw [ConvexBody.coe_map, Set.mem_image]
   refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun hy ↦ ⟨e.symm y, ?_, e.apply_symm_apply y⟩⟩
-  · rw [SetLike.mem_coe, mem_closedUnitBall, ← hxy]
-    exact (e.norm_map x).le.trans (mem_closedUnitBall.mp hx)
-  · rw [SetLike.mem_coe, mem_closedUnitBall, e.symm.norm_map]
-    exact mem_closedUnitBall.mp hy
+  · rw [SetLike.mem_coe, PaperLib.ConvexBody.mem_closedUnitBall, ← hxy]
+    exact (e.norm_map x).le.trans (PaperLib.ConvexBody.mem_closedUnitBall.mp hx)
+  · rw [SetLike.mem_coe, PaperLib.ConvexBody.mem_closedUnitBall, e.symm.norm_map]
+    exact PaperLib.ConvexBody.mem_closedUnitBall.mp hy
 
 end ClosedUnitBallImplicit
 
@@ -356,8 +361,8 @@ theorem covolume_mapLinearIsometryEquiv (e : E ≃ₗᵢ[ℝ] F) (L : Submodule 
   classical
   let b := Module.Free.chooseBasis ℤ L
   let eL : L ≃ₗ[ℤ] mapLinearIsometryEquiv e L :=
-    { toFun := fun x ↦ ⟨e x, by simp [x.2]⟩
-      invFun := fun y ↦ ⟨e.symm y, mem_mapLinearIsometryEquiv e L |>.mp y.2⟩
+    { toFun := fun x ↦ ⟨e x, by simp [x.property]⟩
+      invFun := fun y ↦ ⟨e.symm y, mem_mapLinearIsometryEquiv e L |>.mp y.property⟩
       map_add' := fun x₁ x₂ ↦ Subtype.ext (map_add e (x₁ : E) (x₂ : E))
       map_smul' := fun r x ↦ Subtype.ext (map_zsmul e r (x : E))
       left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x)
@@ -458,7 +463,7 @@ theorem norm_sq_eq_gsoVec_norm_sq_add_sum (b : Fin d → E) (i : Fin d) :
     ‖b i‖ ^ 2 = ‖gsoVec b i‖ ^ 2 + ∑ k ∈ Finset.Iio i, gsoMu b i k ^ 2 * ‖gsoVec b k‖ ^ 2 := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · exact i.elim0
-  · have h := norm_sq_gsoPartialVec b (i := i) (j := ⟨0, hd⟩) (Nat.zero_le i.1)
+  · have h := norm_sq_gsoPartialVec b (i := i) (j := ⟨0, hd⟩) (Nat.zero_le i.val)
     rw [gsoPartialVec_zero b i hd] at h
     rw [h]
     congr 1
@@ -564,18 +569,18 @@ theorem norm_sq_sum_Iic_zsmul_eq_sum_gsoVec (b : Fin d → E) (i : Fin d) (z : F
 
 /-- Top-down inductive step for Babai nearest-plane prefix rounding. -/
 private lemma exists_int_prefix_gso_coeff_aux (b : Fin d → E) (i : Fin d) (m : ℕ)
-    (hm : m ≤ i.1) :
+    (hm : m ≤ i.val) :
     ∃ x : Fin d → ℤ,
       (∀ j : Fin d, i ≤ j → x j = 0) ∧
-      (∀ j : Fin d, i.1 - m ≤ j.1 → j < i →
+      (∀ j : Fin d, i.val - m ≤ j.val → j < i →
         |(x j : ℝ) + gsoMu b i j + ∑ k ∈ Finset.Ioo j i, (x k : ℝ) * gsoMu b k j| ≤ 1 / 2) := by
   induction m with
   | zero =>
     exact ⟨0, fun _ _ ↦ rfl, fun j hj hji ↦ absurd (hj.trans_lt hji) (by omega)⟩
   | succ m ih =>
     obtain ⟨x, hx_ge, hx_mid⟩ := ih (Nat.le_of_succ_le hm)
-    let j₀ : Fin d := ⟨i.1 - (m + 1), by omega⟩
-    have hj₀_lt : j₀ < i := by change i.1 - (m + 1) < i.1; omega
+    let j₀ : Fin d := ⟨i.val - (m + 1), by omega⟩
+    have hj₀_lt : j₀ < i := by change i.val - (m + 1) < i.val; omega
     let t : ℝ := gsoMu b i j₀ + ∑ k ∈ Finset.Ioo j₀ i, (x k : ℝ) * gsoMu b k j₀
     let x' : Fin d → ℤ := Function.update x j₀ (-round t)
     refine ⟨x', fun j hij ↦ ?_, fun j hj hji ↦ ?_⟩
@@ -585,7 +590,8 @@ private lemma exists_int_prefix_gso_coeff_aux (b : Fin d → E) (i : Fin d) (m :
           ∑ k ∈ Finset.Ioo j i, (x k : ℝ) * gsoMu b k j :=
         Finset.sum_congr rfl fun k hk ↦ by
           have hk_gt : j < k := (Finset.mem_Ioo.mp hk).1
-          have hne : k ≠ j₀ := Fin.ne_of_val_ne (by dsimp [j₀]; have : j.1 < k.1 := hk_gt; omega)
+          have hne : k ≠ j₀ :=
+            Fin.ne_of_val_ne (by dsimp [j₀]; have : j.val < k.val := hk_gt; omega)
           simp [x', hne]
       rw [hsum_eq]
       by_cases hjj₀ : j = j₀
@@ -596,8 +602,8 @@ private lemma exists_int_prefix_gso_coeff_aux (b : Fin d → E) (i : Fin d) (m :
           dsimp [t]; ring
         rw [heq]
         exact abs_sub_round t
-      · have hj_val_ne : j.1 ≠ i.1 - (m + 1) := fun h ↦ hjj₀ (Fin.ext h)
-        have hj' : i.1 - m ≤ j.1 := by omega
+      · have hj_val_ne : j.val ≠ i.val - (m + 1) := fun h ↦ hjj₀ (Fin.ext h)
+        have hj' : i.val - m ≤ j.val := by omega
         simpa [x', hjj₀] using hx_mid j hj' hji
 
 /-- **Babai nearest-plane prefix rounding**: for any indexed family `b : Fin d → E` and index
@@ -611,7 +617,7 @@ theorem exists_int_prefix_gso_coeff_abs_le_half (b : Fin d → E) (i : Fin d) :
         |(x j : ℝ) + gsoMu b i j + ∑ k ∈ Finset.Ioo j i, (x k : ℝ) * gsoMu b k j| ≤ 1 / 2) ∧
       ‖b i + ∑ j ∈ Finset.Iio i, x j • b j‖ ^ 2 ≤
         ‖gsoVec b i‖ ^ 2 + ∑ j ∈ Finset.Iio i, (1 / 4 : ℝ) * ‖gsoVec b j‖ ^ 2 := by
-  obtain ⟨x, hx_ge, hx_mid⟩ := exists_int_prefix_gso_coeff_aux b i i.1 le_rfl
+  obtain ⟨x, hx_ge, hx_mid⟩ := exists_int_prefix_gso_coeff_aux b i i.val le_rfl
   have hx_le : ∀ j < i,
       |(x j : ℝ) + gsoMu b i j + ∑ k ∈ Finset.Ioo j i, (x k : ℝ) * gsoMu b k j| ≤ 1 / 2 :=
     fun j hji ↦ hx_mid j (by omega) hji

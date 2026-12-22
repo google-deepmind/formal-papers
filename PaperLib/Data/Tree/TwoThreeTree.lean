@@ -36,6 +36,12 @@ This module develops balanced 2-3 trees (`Data.TwoThreeTree`) over arbitrary lea
 - `Data.TwoThreeTree.joinWithVisits`, `Data.TwoThreeTree.snocWithVisits`,
   `Data.TwoThreeTree.snocWithSplits`, `Data.TwoThreeTree.ofList`: height-matched join, append,
   and amortized split-potential bound.
+
+## References
+
+* Piotr Frydrych, *The Extremum Stack as Optimal Memory for Rate-Independent Sequence Models:
+  Information-Theoretic Foundations and Online Complexity*, arXiv:2606.05245 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

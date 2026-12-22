@@ -34,6 +34,11 @@ for Csiszár / Ali–Silvey $f$-divergences `InformationTheory.fDiv` on arbitrar
 * `InformationTheory.fDiv_finset_sum_le`: finite-mixture joint convexity of `fDiv`.
 * `InformationTheory.exists_bool_fDiv_mix_strict_lt`,
   `InformationTheory.exists_bool_fDiv_flat_zero_of_ne`: concrete witnesses on `Bool`.
+
+## References
+
+* David Müller, Emerson Melo, Ruben Schlotter, *A Distributionally Robust Random Utility Model*,
+  arXiv:2303.05888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

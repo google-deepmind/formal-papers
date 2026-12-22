@@ -59,6 +59,11 @@ homeomorphism with `PaperLib.Sym.configSet X n`.
   `PaperLib.Topology.UnorderedConfigurationSpace.instNontrivialIntFinThree`: functoriality,
   boundary homeomorphisms, unconditional `PaperLib.Sym.configSet X n` bridge, and nontriviality on
   `ℤ`.
+
+## References
+
+* Marko Slapar, *Polynomial convexity with degree bounds*, arXiv:2403.14529 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,11 +133,11 @@ section FinOrderedModel
 def finHomeomorphOrderedConfigSet (X : Type*) [TopologicalSpace X] (n : ℕ) :
     OrderedConfigurationSpace X (Fin n) ≃ₜ ↥(PaperLib.Sym.orderedConfigSet X n) where
   toFun p := ⟨⇑p, PaperLib.Sym.mem_orderedConfigSet.mpr p.injective⟩
-  invFun q := ⟨q.1, PaperLib.Sym.mem_orderedConfigSet.mp q.2⟩
+  invFun q := ⟨q.val, PaperLib.Sym.mem_orderedConfigSet.mp q.property⟩
   left_inv p := by ext i; rfl
   right_inv q := by ext i; rfl
   continuous_toFun := continuous_coe.subtype_mk _
-  continuous_invFun := continuous_iff.mpr fun i ↦ (continuous_apply i).comp continuous_subtype_val
+  continuous_invFun := continuous_iff.mpr fun i ↦ (continuous_apply i).comp continuous_subtypeVal
 
 /-- Definitional unfolding of the forward map of `finHomeomorphOrderedConfigSet`. -/
 lemma finHomeomorphOrderedConfigSet_def (X : Type*) [TopologicalSpace X] (n : ℕ)
@@ -149,12 +154,12 @@ lemma finHomeomorphOrderedConfigSet_def (X : Type*) [TopologicalSpace X] (n : �
 
 @[simp, grind =] theorem finHomeomorphOrderedConfigSet_apply_coe (X : Type*) [TopologicalSpace X]
     (n : ℕ) (p : OrderedConfigurationSpace X (Fin n)) (i : Fin n) :
-    (finHomeomorphOrderedConfigSet X n p).1 i = p i := by
+    (finHomeomorphOrderedConfigSet X n p).val i = p i := by
   rw [coe_finHomeomorphOrderedConfigSet_apply]
 
 @[simp, grind =] theorem finHomeomorphOrderedConfigSet_symm_apply (X : Type*) [TopologicalSpace X]
     (n : ℕ) (q : ↥(PaperLib.Sym.orderedConfigSet X n)) (i : Fin n) :
-    (finHomeomorphOrderedConfigSet X n).symm q i = q.1 i := by
+    (finHomeomorphOrderedConfigSet X n).symm q i = q.val i := by
   unfold finHomeomorphOrderedConfigSet; rfl
 
 /-- `OrderedConfigurationSpace.finHomeomorphOrderedConfigSet` is `Equiv.Perm (Fin n)`-equivariant
@@ -190,7 +195,7 @@ theorem mk_surjective : Function.Surjective (mk (X := X) (I := I)) := Quotient.m
 @[elab_as_elim] protected theorem inductionOn {motive : UnorderedConfigurationSpace X I → Prop}
     (c : UnorderedConfigurationSpace X I)
     (h : ∀ p : OrderedConfigurationSpace X I, motive (mk p)) : motive c :=
-  Quotient.inductionOn' c h
+  Quotient.inductionOn c h
 
 /-- Universal descent of an `Equiv.Perm I`-invariant function out of
 `OrderedConfigurationSpace X I` to `UnorderedConfigurationSpace X I`. -/
@@ -292,17 +297,17 @@ noncomputable def supportEquiv :
   toFun c := ⟨c.support, by
     induction c using UnorderedConfigurationSpace.inductionOn with | h p => ?_
     exact ⟨Equiv.ofInjective (⇑p) p.injective⟩⟩
-  invFun s := mk (configOfSupportEquiv (Classical.choice s.2))
+  invFun s := mk (configOfSupportEquiv (Classical.choice s.property))
   left_inv c := by
     induction c using UnorderedConfigurationSpace.inductionOn with | h p => ?_
     apply support_ext; rw [support_mk, support_mk]
     let e : I ≃ ↥(Set.range (⇑p)) := Classical.choice ⟨Equiv.ofInjective (⇑p) p.injective⟩
-    ext x; exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩,
+    ext x; exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩,
       congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)⟩⟩
   right_inv := fun ⟨S, hS⟩ ↦ by
     ext x; simp only [support_mk, configOfSupportEquiv, Set.mem_range]
     let e : I ≃ S := Classical.choice hS
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩,
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩,
       congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)⟩⟩
 
 /-- The forward map of `supportEquiv` sends an unordered configuration to its underlying support
@@ -311,7 +316,7 @@ set. -/
     (supportEquiv c : Set X) = c.support := by unfold supportEquiv; rfl
 
 @[simp, grind =] theorem supportEquiv_symm_support (s : {S : Set X // Nonempty (I ≃ S)}) :
-    (supportEquiv.symm s).support = s.1 := congrArg Subtype.val (supportEquiv.apply_symm_apply s)
+    (supportEquiv.symm s).support = s.val := congrArg Subtype.val (supportEquiv.apply_symm_apply s)
 
 /-- When `I` is finite, the support of every unordered configuration in `X` is finite. -/
 theorem finite_support [Finite I] (c : UnorderedConfigurationSpace X I) : c.support.Finite := by
@@ -336,11 +341,11 @@ infinite). -/
 noncomputable def supportFiniteEquiv [Finite I] :
     UnorderedConfigurationSpace X I ≃ {S : Set X // S.Finite ∧ Nat.card S = Nat.card I} :=
   supportEquiv.trans
-    { toFun := fun s ↦ ⟨s.1, let ⟨e⟩ := s.2
+    { toFun := fun s ↦ ⟨s.val, let ⟨e⟩ := s.property
         ⟨Set.finite_coe_iff.mpr (Finite.of_equiv I e), (Nat.card_congr e).symm⟩⟩
-      invFun := fun s ↦ ⟨s.1, by
-        have : Finite s.1 := Set.finite_coe_iff.mp s.2.1
-        exact ⟨(Finite.equivFin I).trans (Finite.equivFinOfCardEq s.2.2).symm⟩⟩
+      invFun := fun s ↦ ⟨s.val, by
+        have : Finite s.val := Set.finite_coe_iff.mp s.property.1
+        exact ⟨(Finite.equivFin I).trans (Finite.equivFinOfCardEq s.property.2).symm⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -355,7 +360,7 @@ support set. -/
 equals the given finite subset `s.1 ⊆ X` of cardinality `Nat.card I`. -/
 @[grind =] theorem supportFiniteEquiv_symm_support [Finite I]
     (s : {S : Set X // S.Finite ∧ Nat.card S = Nat.card I}) :
-    (supportFiniteEquiv.symm s).support = s.1 :=
+    (supportFiniteEquiv.symm s).support = s.val :=
   congrArg Subtype.val (supportFiniteEquiv.apply_symm_apply s)
 
 /-- Explicit `Equiv.Perm I`-torsor equivalence onto the point-fiber `mk ⁻¹' {mk p}` over `mk p`. -/

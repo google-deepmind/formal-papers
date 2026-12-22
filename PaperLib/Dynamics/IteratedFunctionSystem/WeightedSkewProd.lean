@@ -95,6 +95,11 @@ iterated function systems rests on three domain-general analytical ingredients:
   `Dynamics.exists_pos_and_neg_contractingWith_planarShearSkewMap`
 - Lemma `lem:one-sub-sum-mul-pos`: `Dynamics.one_sub_sum_mul_pos_of_lt_one`,
   `Dynamics.one_sub_sum_mul_pos_of_abs_lt_one`, `Dynamics.abs_sum_mul_lt_one_of_abs_lt_one`
+
+## References
+
+* Lai Jiang, Xiao-Hui Li, Zhen Liang, Huo-Jun Ruan, *Box dimension of the graphs of recurrent
+  fractal interpolation functions*, arXiv:2510.02754 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

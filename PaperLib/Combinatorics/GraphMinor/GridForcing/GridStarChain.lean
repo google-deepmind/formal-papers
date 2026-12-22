@@ -35,7 +35,7 @@ lemma connected_induce_singleton {G : SimpleGraph V} (v : V) :
     (G.induce ({v} : Set V)).Connected := by
   refine (connected_iff _).mpr ⟨fun x y ↦ ?_, ⟨⟨v, Set.mem_singleton v⟩⟩⟩
   have hxy : x = y := Subtype.ext (by
-    rw [Set.mem_singleton_iff.mp x.2, Set.mem_singleton_iff.mp y.2])
+    rw [Set.mem_singleton_iff.mp x.property, Set.mem_singleton_iff.mp y.property])
   rw [hxy]
 
 lemma connected_induce_segment {G : SimpleGraph V} {u v : V}
@@ -88,9 +88,9 @@ lemma connected_induce_union_of_inter_nonempty {G : SimpleGraph V} {S₁ S₂ : 
     (G.induce (S₁ ∪ S₂)).Connected := by
   obtain ⟨w, hw₁, hw₂⟩ := hint
   let ι₁ : G.induce S₁ →g G.induce (S₁ ∪ S₂) :=
-    { toFun := fun x ↦ ⟨x.1, Or.inl x.2⟩, map_rel' := fun h ↦ h }
+    { toFun := fun x ↦ ⟨x.val, Or.inl x.property⟩, map_rel' := fun h ↦ h }
   let ι₂ : G.induce S₂ →g G.induce (S₁ ∪ S₂) :=
-    { toFun := fun x ↦ ⟨x.1, Or.inr x.2⟩, map_rel' := fun h ↦ h }
+    { toFun := fun x ↦ ⟨x.val, Or.inr x.property⟩, map_rel' := fun h ↦ h }
   have htoW (x : ↥(S₁ ∪ S₂)) : (G.induce (S₁ ∪ S₂)).Reachable ⟨w, Or.inl hw₁⟩ x := by
     rcases x with ⟨v, hv₁ | hv₂⟩
     · exact (h₁.preconnected ⟨w, hw₁⟩ ⟨v, hv₁⟩).map ι₁
@@ -102,9 +102,9 @@ lemma connected_induce_union_of_adj {G : SimpleGraph V} {S₁ S₂ : Set V}
     {x y : V} (hx : x ∈ S₁) (hy : y ∈ S₂) (hadj : G.Adj x y) :
     (G.induce (S₁ ∪ S₂)).Connected := by
   let ι₁ : G.induce S₁ →g G.induce (S₁ ∪ S₂) :=
-    { toFun := fun z ↦ ⟨z.1, Or.inl z.2⟩, map_rel' := fun h ↦ h }
+    { toFun := fun z ↦ ⟨z.val, Or.inl z.property⟩, map_rel' := fun h ↦ h }
   let ι₂ : G.induce S₂ →g G.induce (S₁ ∪ S₂) :=
-    { toFun := fun z ↦ ⟨z.1, Or.inr z.2⟩, map_rel' := fun h ↦ h }
+    { toFun := fun z ↦ ⟨z.val, Or.inr z.property⟩, map_rel' := fun h ↦ h }
   have hadjU : (G.induce (S₁ ∪ S₂)).Adj ⟨x, Or.inl hx⟩ ⟨y, Or.inr hy⟩ := hadj
   have htoX (z : ↥(S₁ ∪ S₂)) : (G.induce (S₁ ∪ S₂)).Reachable ⟨x, Or.inl hx⟩ z := by
     rcases z with ⟨v, hv₁ | hv₂⟩
@@ -145,8 +145,8 @@ lemma connected_induce_union_finset {ι : Type*} {G : SimpleGraph V}
 
 lemma connected_induce_biUnion_chain {G : SimpleGraph V} {n : ℕ}
     (B : Fin (n + 1) → Set V) (hconn : ∀ i, (G.induce (B i)).Connected)
-    (hadj : ∀ (i : Fin (n + 1)) (hi : i.1 + 1 < n + 1),
-      ∃ x ∈ B i, ∃ y ∈ B ⟨i.1 + 1, hi⟩, G.Adj x y) :
+    (hadj : ∀ (i : Fin (n + 1)) (hi : i.val + 1 < n + 1),
+      ∃ x ∈ B i, ∃ y ∈ B ⟨i.val + 1, hi⟩, G.Adj x y) :
     (G.induce (⋃ i : Fin (n + 1), B i)).Connected := by
   induction n with
   | zero =>
@@ -166,8 +166,8 @@ lemma connected_induce_biUnion_chain {G : SimpleGraph V} {n : ℕ}
         simp only [Set.mem_iUnion, Set.mem_union]
         constructor
         · rintro ⟨i, hi⟩
-          by_cases hlt : i.1 < n + 1
-          · exact Or.inl ⟨⟨i.1, hlt⟩, hi⟩
+          by_cases hlt : i.val < n + 1
+          · exact Or.inl ⟨⟨i.val, hlt⟩, hi⟩
           · have hlast : i = Fin.last (n + 1) := Fin.ext (by
               have := i.isLt; dsimp only [Fin.val_last]; omega)
             exact Or.inr (hlast ▸ hi)
@@ -210,24 +210,24 @@ lemma exists_fiber_card_gt {α β : Type*} [DecidableEq β]
 theorem isMinor_rectGridGraph_completeGraph {r t : ℕ} (hrt : r * r ≤ t) :
     IsMinor (Combinatorics.Grid.rectGridGraph r r) (completeGraph (Fin t)) := by
   let idx : Fin r × Fin r → Fin t := fun p ↦
-    ⟨p.1.1 * r + p.2.1, by
-      have h1 : p.1.1 * r + p.2.1 < (p.1.1 + 1) * r := by
+    ⟨p.1.val * r + p.2.val, by
+      have h1 : p.1.val * r + p.2.val < (p.1.val + 1) * r := by
         have := p.2.isLt; nlinarith
-      have h2 : (p.1.1 + 1) * r ≤ r * r := Nat.mul_le_mul_right r p.1.isLt
+      have h2 : (p.1.val + 1) * r ≤ r * r := Nat.mul_le_mul_right r p.1.isLt
       omega⟩
   have hidx_inj : Function.Injective idx := by
     intro p q heq
-    have hval : p.1.1 * r + p.2.1 = q.1.1 * r + q.2.1 := congrArg Fin.val heq
-    have hp1 : p.1.1 = q.1.1 := by
+    have hval : p.1.val * r + p.2.val = q.1.val * r + q.2.val := congrArg Fin.val heq
+    have hp1 : p.1.val = q.1.val := by
       have hp2 := p.2.isLt
       have hq2 := q.2.isLt
-      rcases lt_trichotomy p.1.1 q.1.1 with hlt | heq1 | hgt
-      · have : (p.1.1 + 1) * r ≤ q.1.1 * r := Nat.mul_le_mul_right r hlt
+      rcases lt_trichotomy p.1.val q.1.val with hlt | heq1 | hgt
+      · have : (p.1.val + 1) * r ≤ q.1.val * r := Nat.mul_le_mul_right r hlt
         nlinarith
       · exact heq1
-      · have : (q.1.1 + 1) * r ≤ p.1.1 * r := Nat.mul_le_mul_right r hgt
+      · have : (q.1.val + 1) * r ≤ p.1.val * r := Nat.mul_le_mul_right r hgt
         nlinarith
-    have hp2 : p.2.1 = q.2.1 := by nlinarith
+    have hp2 : p.2.val = q.2.val := by nlinarith
     exact Prod.ext (Fin.ext hp1) (Fin.ext hp2)
   refine (isMinor_iff _ _).mpr ⟨fun p ↦ {idx p}, (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩⟩
   · intro p; exact ⟨idx p, Set.mem_singleton _⟩
@@ -250,21 +250,21 @@ theorem isMinor_completeGraph_of_disjointStars {H : SimpleGraph V} {t : ℕ}
     IsMinor (completeGraph (Fin t)) H := by
   classical
   let pairIdx : Fin t → Fin t → Fin (t * t) := fun i j ↦
-    ⟨i.1 * t + j.1, by
-      have h1 : i.1 * t + j.1 < (i.1 + 1) * t := by
+    ⟨i.val * t + j.val, by
+      have h1 : i.val * t + j.val < (i.val + 1) * t := by
         have := j.isLt; nlinarith
-      have h2 : (i.1 + 1) * t ≤ t * t := Nat.mul_le_mul_right t i.isLt
+      have h2 : (i.val + 1) * t ≤ t * t := Nat.mul_le_mul_right t i.isLt
       omega⟩
   have hpair_fst : ∀ {i₁ j₁ i₂ j₂ : Fin t}, pairIdx i₁ j₁ = pairIdx i₂ j₂ → i₁ = i₂ := by
     intro i₁ j₁ i₂ j₂ heq
-    have hval : i₁.1 * t + j₁.1 = i₂.1 * t + j₂.1 := congrArg Fin.val heq
+    have hval : i₁.val * t + j₁.val = i₂.val * t + j₂.val := congrArg Fin.val heq
     apply Fin.ext
     have hj1 := j₁.isLt; have hj2 := j₂.isLt
-    rcases lt_trichotomy i₁.1 i₂.1 with hlt | heq1 | hgt
-    · have : (i₁.1 + 1) * t ≤ i₂.1 * t := Nat.mul_le_mul_right t hlt
+    rcases lt_trichotomy i₁.val i₂.val with hlt | heq1 | hgt
+    · have : (i₁.val + 1) * t ≤ i₂.val * t := Nat.mul_le_mul_right t hlt
       nlinarith
     · exact heq1
-    · have : (i₂.1 + 1) * t ≤ i₁.1 * t := Nat.mul_le_mul_right t hgt
+    · have : (i₂.val + 1) * t ≤ i₁.val * t := Nat.mul_le_mul_right t hgt
       nlinarith
   let Branch : Fin t → Set V := fun i ↦
     {v : V | v ∈ (P i).support} ∪ ⋃ j ∈ (Finset.univ : Finset (Fin t)), (K (pairIdx i j) : Set V)
@@ -338,11 +338,11 @@ private lemma bfsDist_lt_card [Fintype Q] {Gc : SimpleGraph Q} (hGc : Gc.Connect
   classical
   obtain ⟨w, -⟩ := bfsDist_spec hGc r₀ q
   let p := w.toPath
-  have hlen_le : bfsDist hGc r₀ q ≤ p.1.length := bfsDist_le hGc p.1
-  have hsupp_len : p.1.support.length = p.1.length + 1 := Walk.length_support p.1
-  have hcard_le : p.1.support.length ≤ Fintype.card Q := by
-    have h1 := List.toFinset_card_of_nodup p.2.support_nodup
-    have h2 := Finset.card_le_univ p.1.support.toFinset
+  have hlen_le : bfsDist hGc r₀ q ≤ p.val.length := bfsDist_le hGc p.val
+  have hsupp_len : p.val.support.length = p.val.length + 1 := Walk.length_support p.val
+  have hcard_le : p.val.support.length ≤ Fintype.card Q := by
+    have h1 := List.toFinset_card_of_nodup p.property.support_nodup
+    have h2 := Finset.card_le_univ p.val.support.toFinset
     omega
   omega
 
@@ -816,8 +816,8 @@ private lemma bfs_heavy_or_chain_ind [Fintype Q] [DecidableEq Q] {Gc : SimpleGra
         (∀ m, (Gc.induce (Cq m : Set Q)).Connected) ∧
         (∀ m, z m ∈ Cq m) ∧
         (∀ m, ∀ y ∈ U, y ∈ Cq m → y = z m) ∧
-        (∀ (m : Fin k') (hm : m.1 + 1 < k'),
-          ∃ x ∈ Cq m, ∃ y ∈ Cq ⟨m.1 + 1, hm⟩, Gc.Adj x y)) := by
+        (∀ (m : Fin k') (hm : m.val + 1 < k'),
+          ∃ x ∈ Cq m, ∃ y ∈ Cq ⟨m.val + 1, hm⟩, Gc.Adj x y)) := by
   intro k'
   induction k' with
   | zero => intro h; omega
@@ -939,14 +939,14 @@ private lemma bfs_heavy_or_chain_ind [Fintype Q] [DecidableEq Q] {Gc : SimpleGra
                 (Or.inr ⟨c₁, hc₁_ch, mem_bfsSubtree_self hGc r₀ c₁⟩))).trans
                 (bfsSubtree_sub hGc hvu)
             let z : Fin (k' + 1) → Q := fun m ↦
-              if hm : m.1 = 0 then z₀ else z' ⟨m.1 - 1, by omega⟩
+              if hm : m.val = 0 then z₀ else z' ⟨m.val - 1, by omega⟩
             let Cq : Fin (k' + 1) → Finset Q := fun m ↦
-              if hm : m.1 = 0 then C₀ else Cq' ⟨m.1 - 1, by omega⟩
+              if hm : m.val = 0 then C₀ else Cq' ⟨m.val - 1, by omega⟩
             refine ⟨z, Cq, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
             · intro m; dsimp only [z]; split_ifs; exacts [hz₀U, hz'U _]
             · intro m₁ m₂ heq
               dsimp only [z] at heq
-              by_cases h1 : m₁.1 = 0 <;> by_cases h2 : m₂.1 = 0
+              by_cases h1 : m₁.val = 0 <;> by_cases h2 : m₂.val = 0
               · exact Fin.ext (by omega)
               · simp only [h1, h2, ↓reduceDIte] at heq
                 exact (Finset.disjoint_left.mp hC₀_disj hz₀_C₀
@@ -959,7 +959,7 @@ private lemma bfs_heavy_or_chain_ind [Fintype Q] [DecidableEq Q] {Gc : SimpleGra
                 exact Fin.ext (by have := congrArg Fin.val hsub; dsimp only at this; omega)
             · intro m₁ m₂ hne
               dsimp only [Cq]
-              by_cases h1 : m₁.1 = 0 <;> by_cases h2 : m₂.1 = 0
+              by_cases h1 : m₁.val = 0 <;> by_cases h2 : m₂.val = 0
               · exact (hne (Fin.ext (by omega))).elim
               · simp only [h1, h2, ↓reduceDIte]; exact hC₀_disj.mono_right (hCq'_sub _)
               · simp only [h1, h2, ↓reduceDIte]; exact (hC₀_disj.mono_right (hCq'_sub _)).symm
@@ -972,7 +972,7 @@ private lemma bfs_heavy_or_chain_ind [Fintype Q] [DecidableEq Q] {Gc : SimpleGra
             · simpa only [Cq, ↓reduceDIte] using huC₀
             · intro m
               dsimp only [Cq]
-              by_cases hm : m.1 = 0
+              by_cases hm : m.val = 0
               · rw [dite_eq_left hm]; exact hC₀_conn
               · rw [dite_eq_right hm]; exact hCq'_conn _
             · intro m; dsimp only [z, Cq]; split_ifs; exacts [hz₀_C₀, hCq'_in _]
@@ -983,16 +983,16 @@ private lemma bfs_heavy_or_chain_ind [Fintype Q] [DecidableEq Q] {Gc : SimpleGra
               · simp only [hm, ↓reduceDIte] at hy; exact hCq'_uniq _ y hyU hy
             · intro m hm
               dsimp only [Cq]
-              by_cases h0 : m.1 = 0
+              by_cases h0 : m.val = 0
               · simp only [h0, ↓reduceDIte]
                 have h01 : ¬ (0 + 1 = 0) := by omega
                 simp only [h01, ↓reduceDIte]
                 exact ⟨v, hvC₀, c₁, hc₁_mem, hvc₁_adj⟩
-              · have h1 : ¬ (m.1 + 1 = 0) := by omega
+              · have h1 : ¬ (m.val + 1 = 0) := by omega
                 simp only [h0, h1, ↓reduceDIte]
                 obtain ⟨x, hx, y, hy, hxy⟩ :=
-                  hCq'_adj ⟨m.1 - 1, by omega⟩ (by dsimp only; omega)
-                have hidx : (⟨m.1 - 1 + 1, by omega⟩ : Fin k') = ⟨m.1 + 1 - 1, by omega⟩ :=
+                  hCq'_adj ⟨m.val - 1, by omega⟩ (by dsimp only; omega)
+                have hidx : (⟨m.val - 1 + 1, by omega⟩ : Fin k') = ⟨m.val + 1 - 1, by omega⟩ :=
                   Fin.ext (by dsimp only; omega)
                 exact ⟨x, hx, y, hidx ▸ hy, hxy⟩
 
@@ -1026,8 +1026,8 @@ theorem exists_star_or_chain_in_connected_graph {W : Type*} [Finite W]
       (∀ m : Fin k, (G.induce (B m : Set W)).Connected) ∧
       (∀ m : Fin k, I (b m) ⊆ B m) ∧
       (∀ m : Fin k, ∀ i' : Fin R, i' ≠ b m → Disjoint (B m) (I i')) ∧
-      (∀ (m : Fin k) (hm : m.1 + 1 < k),
-        ∃ u ∈ B m, ∃ v ∈ B ⟨m.1 + 1, hm⟩, G.Adj u v)) := by
+      (∀ (m : Fin k) (hm : m.val + 1 < k),
+        ∃ u ∈ B m, ∃ v ∈ B ⟨m.val + 1, hm⟩, G.Adj u v)) := by
   classical
   let _ : Fintype W := Fintype.ofFinite W
   have hR_pos : 0 < R := lt_of_le_of_lt (Nat.zero_le _) hR
@@ -1038,7 +1038,7 @@ theorem exists_star_or_chain_in_connected_graph {W : Type*} [Finite W]
   let fiber : QVert → Finset W := fun q ↦
     match q with
     | Sum.inl i => I i
-    | Sum.inr y => {y.1}
+    | Sum.inr y => {y.val}
   have hmem_fiber_iff : ∀ {w : W} {q : QVert}, w ∈ fiber q ↔ proj w = q := by
     intro w q
     cases q with
@@ -1062,7 +1062,7 @@ theorem exists_star_or_chain_in_connected_graph {W : Type*} [Finite W]
         rw [Finset.mem_singleton]
         constructor
         · intro hw; subst hw
-          have hno : ¬ ∃ j : Fin R, y.1 ∈ I j := fun ⟨j, hj⟩ ↦ y.2 j hj
+          have hno : ¬ ∃ j : Fin R, y.val ∈ I j := fun ⟨j, hj⟩ ↦ y.property j hj
           simp only [hno, ↓reduceDIte]
         · intro heq
           by_cases hex : ∃ j : Fin R, w ∈ I j
@@ -1073,14 +1073,14 @@ theorem exists_star_or_chain_in_connected_graph {W : Type*} [Finite W]
   have hfiber_ne : ∀ q : QVert, (fiber q).Nonempty := fun q ↦ by
     cases q with
     | inl i => exact hI_ne i
-    | inr y => exact Finset.singleton_nonempty y.1
+    | inr y => exact Finset.singleton_nonempty y.val
   have hfiber_conn : ∀ q : QVert, (G.induce (fiber q : Set W)).Connected := fun q ↦ by
     cases q with
     | inl i => exact hI_conn i
     | inr y =>
-        change (G.induce (({y.1} : Finset W) : Set W)).Connected
+        change (G.induce (({y.val} : Finset W) : Set W)).Connected
         rw [Finset.coe_singleton]
-        exact connected_induce_singleton y.1
+        exact connected_induce_singleton y.val
   let uncontract : Finset QVert → Finset W := fun S ↦ S.biUnion fiber
   have hmem_uncontract : ∀ {S : Finset QVert} {w : W}, w ∈ uncontract S ↔ proj w ∈ S := by
     intro S w
@@ -1126,27 +1126,27 @@ theorem exists_star_or_chain_in_connected_graph {W : Type*} [Finite W]
           ⟨y, hmem_uncontract.mpr ((hmem_fiber_iff.mp hy).symm ▸ hq)⟩ := by
       intro q hq x y hx hy
       let ι : G.induce (fiber q : Set W) →g G.induce (uncontract S : Set W) :=
-        { toFun := fun z ↦ ⟨z.1, Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨q, hq, z.2⟩)⟩
+        { toFun := fun z ↦ ⟨z.val, Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨q, hq, z.property⟩)⟩
           map_rel' := fun h ↦ h }
       exact ((hfiber_conn q).preconnected ⟨x, hx⟩ ⟨y, hy⟩).map ι
     refine (connected_iff _).mpr ⟨fun ⟨u, hu⟩ ⟨v, hv⟩ ↦ ?_, ⟨⟨w₀, hw₀U⟩⟩⟩
     obtain ⟨p⟩ := hSconn.preconnected
       ⟨proj u, hmem_uncontract.mp hu⟩ ⟨proj v, hmem_uncontract.mp hv⟩
     have hwalk : ∀ {a b : ↥(S : Set QVert)} (w : (Gc.induce (S : Set QVert)).Walk a b),
-        ∀ {x y : W} (hx : x ∈ fiber a.1) (hy : y ∈ fiber b.1),
+        ∀ {x y : W} (hx : x ∈ fiber a.val) (hy : y ∈ fiber b.val),
         (G.induce (uncontract S : Set W)).Reachable
-          ⟨x, hmem_uncontract.mpr ((hmem_fiber_iff.mp hx).symm ▸ a.2)⟩
-          ⟨y, hmem_uncontract.mpr ((hmem_fiber_iff.mp hy).symm ▸ b.2)⟩ := by
+          ⟨x, hmem_uncontract.mpr ((hmem_fiber_iff.mp hx).symm ▸ a.property)⟩
+          ⟨y, hmem_uncontract.mpr ((hmem_fiber_iff.mp hy).symm ▸ b.property)⟩ := by
       intro a b w
       induction w with
-      | @nil a => intro x y hx hy; exact hreach_fiber a.2 hx hy
+      | @nil a => intro x y hx hy; exact hreach_fiber a.property hx hy
       | @cons a b c hab _ ih =>
           intro x y hx hy
           obtain ⟨-, u₁, hu₁, v₁, hv₁, huv⟩ := hab
-          have h1 := hreach_fiber a.2 hx hu₁
+          have h1 := hreach_fiber a.property hx hu₁
           have h2 : (G.induce (uncontract S : Set W)).Adj
-              ⟨u₁, hmem_uncontract.mpr ((hmem_fiber_iff.mp hu₁).symm ▸ a.2)⟩
-              ⟨v₁, hmem_uncontract.mpr ((hmem_fiber_iff.mp hv₁).symm ▸ b.2)⟩ := huv
+              ⟨u₁, hmem_uncontract.mpr ((hmem_fiber_iff.mp hu₁).symm ▸ a.property)⟩
+              ⟨v₁, hmem_uncontract.mpr ((hmem_fiber_iff.mp hv₁).symm ▸ b.property)⟩ := huv
           exact (h1.trans h2.reachable).trans (ih hv₁ hy)
     exact hwalk p (hmem_fiber_iff.mpr rfl) (hmem_fiber_iff.mpr rfl)
   let r₀ : QVert := Sum.inl ⟨0, hR_pos⟩
@@ -1161,10 +1161,10 @@ theorem exists_star_or_chain_in_connected_graph {W : Type*} [Finite W]
     left
     obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq htv
     let eT : T ≃ Fin t := T.equivFinOfCardEq hTcard
-    let cOf : Fin t → QVert := fun s ↦ (eT.symm s).1
+    let cOf : Fin t → QVert := fun s ↦ (eT.symm s).val
     have hcOf_inj : Function.Injective cOf := Subtype.val_injective.comp eT.symm.injective
     have hc_heavy : ∀ s : Fin t, cOf s ∈ bfsHeavy hGc_conn r₀ U v :=
-      fun s ↦ hTsub (eT.symm s).2
+      fun s ↦ hTsub (eT.symm s).property
     choose zArm arm hzArm_U harm_sub harm_disj harm_conn harm_adj harm_mem using
       fun s : Fin t ↦ bfs_exists_star_arm hGc_conn (hc_heavy s)
     have ha_ex : ∀ s : Fin t, ∃ i : Fin R, Sum.inl i = zArm s := fun s ↦ by

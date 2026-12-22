@@ -13,7 +13,7 @@ concrete finite separation witnesses connecting `Subgroup.normalSublattice`,
 `Order.IsModularElement`, `Subgroup.IsPermutable`, `Group.IsDedekind`, and `Group.IsHamiltonian`:
 
 - **Quotient and surjective pushforward of normal cores**: for any surjective group homomorphism
-  $f : G \to G'$ and kernel-saturated subgroup $H \le G$ ($\ker f \le H$), direct image commutes
+  $f: G \to G'$ and kernel-saturated subgroup $H \le G$ ($\ker f \le H$), direct image commutes
   with `Subgroup.normalCore` (`Subgroup.normalCore_map_of_surjective_of_ker_le`), specializing to
   `QuotientGroup.normalCore_map_mk'_of_le` for $N \trianglelefteq G$ with $N \le H$, together with
   commutation of `(QuotientGroup.normalSublatticeOrderIsoIci N).symm` with
@@ -24,7 +24,7 @@ concrete finite separation witnesses connecting `Subgroup.normalSublattice`,
   subgroups along injective group homomorphisms (`Group.IsDedekind.comap_of_injective`), subgroup
   lattice embeddings into Dedekind groups reflect elementwise modularity
   (`Group.isModularElement_subgroup_of_injective_latticeHom_of_isDedekind`), and every
-  normality-preserving projectivity $\Phi : \mathrm{Subgroup}\,G \simeq_o \mathrm{Subgroup}\,G'$
+  normality-preserving projectivity $\Phi: \mathrm{Subgroup}\,G \simeq_o \mathrm{Subgroup}\,G'$
   restricts to an explicit order isomorphism `Subgroup.normalSublatticeOrderIsoOfOrderIso` between
   normal sublattices intertwining `Subgroup.normalClosureSubgroup` and
   `Subgroup.normalCoreSubgroup`.
@@ -78,16 +78,16 @@ concrete finite separation witnesses connecting `Subgroup.normalSublattice`,
 
 ## Source correspondence
 
-- `\label{thm:normal-closure-core-adjunctions}`:
+-
   `Subgroup.normalCore_map_of_surjective_of_ker_le`.
-- `\label{thm:quotient-normal-lattice-correspondence}`:
+-
   `QuotientGroup.normalCore_map_mk'_of_le`,
   `QuotientGroup.normalSublatticeOrderIsoIci_symm_normalClosureSubgroup`,
   `QuotientGroup.normalSublatticeOrderIsoIci_symm_normalCoreSubgroup`.
-- `\label{thm:dedekind-group-characterizations}`:
+-
   `Group.isDedekind_iff_normalSublattice_eq_top`, `Group.IsDedekind.normalSublattice_eq_top`,
   `Group.IsDedekind.comap_of_injective`.
-- `\label{thm:lattice-reflection-dedekind}`:
+-
   `Group.isModularElement_subgroup_of_injective_latticeHom_of_isDedekind`,
   `Subgroup.normalSublatticeOrderIsoOfOrderIso`,
   `Subgroup.normalSublatticeOrderIsoOfOrderIso_def`,
@@ -98,11 +98,11 @@ concrete finite separation witnesses connecting `Subgroup.normalSublattice`,
   `Subgroup.normalSublatticeOrderIsoOfOrderIso_symm`,
   `Subgroup.normalSublatticeOrderIsoOfOrderIso_normalClosureSubgroup`,
   `Subgroup.normalSublatticeOrderIsoOfOrderIso_normalCoreSubgroup`.
-- `\label{thm:quaternion-eight-hamiltonian}`:
+-
   `QuaternionGroup.card_two`, `QuaternionGroup.not_isMulCommutative_two`,
   `QuaternionGroup.conj_eq_self_or_inv`, `Group.normalSublattice_quaternionGroup_two_eq_top`,
   `Group.exists_isHamiltonian`.
-- `\label{prop:dihedral-non-dedekind-witnesses}`:
+-
   `DihedralGroup.bot_lt_zpowers_sr`, `DihedralGroup.not_normal_zpowers_sr_zero_three`,
   `DihedralGroup.not_isDedekind_three`,
   `DihedralGroup.not_mem_normalSublattice_zpowers_sr_zero_three`,
@@ -315,9 +315,9 @@ theorem IsDedekind.comap_of_injective {ψ : H →* G'} (hψ : Function.Injective
     (D' : Subgroup G') [IsDedekind D'] :
     IsDedekind ↥(D'.comap ψ) := by
   let ψ' : ↥(D'.comap ψ) →* ↥D' :=
-    { toFun := fun x ↦ ⟨ψ x.1, x.2⟩
+    { toFun := fun x ↦ ⟨ψ x.val, x.property⟩
       map_one' := Subtype.ext ψ.map_one
-      map_mul' := fun x y ↦ Subtype.ext (ψ.map_mul x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext (ψ.map_mul x.val y.val) }
   have hψ' : Function.Injective ψ' := fun x y hxy ↦
     Subtype.ext (hψ (congrArg Subtype.val hxy))
   exact IsDedekind.of_injective hψ'

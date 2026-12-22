@@ -324,7 +324,10 @@ theorem memLp_stereoTransform_sobolevConjugate_iff (hn : 1 ≤ n) {p : ℝ} (hp 
     MemLp (stereoTransform n p z f) (ENNReal.ofReal (sobolevConjugate n p)) volume ↔
       MemLp f (ENNReal.ofReal (sobolevConjugate n p))
         (riemannianVolume (𝓡 n) (sphere (0 : E) 1)) := by
-  simp only [memLp_iff, eLpNorm_stereoTransform_sobolevConjugate n hn hp hpn z f]
+  have hpos : 0 < ENNReal.ofReal (sobolevConjugate n p) :=
+    ENNReal.ofReal_pos.mpr (sobolevConjugate_pos hp hpn)
+  rw [memLp_iff_eLpNorm_of_pos hpos, memLp_iff_eLpNorm_of_pos hpos,
+    eLpNorm_stereoTransform_sobolevConjugate n hn hp hpn z f]
 
 /-- **Subcritical `L^p` weighted pullback**:
 `∫_{Sⁿ} |f|^p dV = ∫_{ℝⁿ} (2 / (1 + ‖y‖²))^p * |T_z f(y)|^p dy`. -/
@@ -432,8 +435,8 @@ theorem stereoPullbackTangent_stereoDrift (p : ℝ) (z : sphere (0 : E) 1)
       (sphereTangentEquiv x).symm
         ⟨(z : E) - ⟪(x : E), (z : E)⟫_ℝ • (x : E), sub_inner_smul_mem_orthogonal z x⟩ := by
     apply (sphereTangentEquiv x).injective; apply Subtype.ext
-    rw [LinearIsometryEquiv.apply_symm_apply, coe_sphereTangentEquiv_apply,
-      ← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_coe_mgradient_inner_coe_sphere]
+    rw [LinearIsometryEquiv.apply_symm_apply, ← mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv,
+      mvfderiv_coe_mgradient_inner_coe_sphere]
     change (z : E) - ⟪(z : E), (x : E)⟫_ℝ • (x : E) = (z : E) - ⟪(x : E), (z : E)⟫_ℝ • (x : E)
     rw [real_inner_comm]
   have hdrift_eq : stereoDrift n p z x =
@@ -869,9 +872,8 @@ private theorem exists_testFunction_approx_bump_mul {n : ℕ} {p R C ε : ℝ}
       rw [hμT]; exact W1p.gradient_ofTestFunctionₗ_top_ae (mu := volume) (p := pE) φ
     have hae : (W1p.gradient d : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[μT]
         (∇ (φ : EuclideanSpace ℝ (Fin n) → ℝ) - fun y ↦ χ y • G y + F y • ∇ χ y) := by
-      rw [W1p.gradient_sub]
-      filter_upwards [Lp.coeFn_sub (W1p.gradient (W1p.ofTestFunctionₗ volume ⊤ pE φ))
-        (W1p.gradient w), h3, hwg'] with y h2' h3' h4'
+      filter_upwards [W1p.gradient_sub_ae (W1p.ofTestFunctionₗ volume ⊤ pE φ) w, h3, hwg'] with
+        y h2' h3' h4'
       rw [h2', Pi.sub_apply, Pi.sub_apply, h3', h4']
     rw [← hμT, ← eLpNorm_congr_ae hae,
       ← ENNReal.ofReal_toReal (Lp.memLp (W1p.gradient d)).eLpNorm_ne_top]
@@ -967,7 +969,7 @@ private theorem exists_d1p0_of_memLp_and_hasWeakFDerivOn {n : ℕ} {p : ℝ} (hp
     ∃ u : D1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) ⊤ (ENNReal.ofReal p),
       (D1p0.sobolevEmbeddingL (sobolevConjugate_inv_add_finrank_inv n hp hpn) u :
         EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume] F ∧
-      (u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume] G := by
+      (u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume] G := by
   set pE := ENNReal.ofReal p; set pStarE := ENNReal.ofReal (sobolevConjugate n p)
   have hexp := sobolevConjugate_inv_add_finrank_inv n hp hpn
   have : Fact (1 ≤ pStarE) := ⟨by
@@ -1078,7 +1080,7 @@ theorem exists_d1p0_stereoTransform_of_memLp_drift {p : ℝ} (hp : 1 < p) (hpn :
     ∃ u : D1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) ⊤ (ENNReal.ofReal p),
       (D1p0.sobolevEmbeddingL (sobolevConjugate_inv_add_finrank_inv n hp hpn) u :
         EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume] stereoTransform n p z f ∧
-      (u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume]
+      (u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume]
         stereoGradient n p z f g ∧
       ‖u‖ ^ p = ∫ x : sphere (0 : E) 1, ‖g x + f x • stereoDrift n p z x‖ ^ p
         ∂riemannianVolume (𝓡 n) (sphere (0 : E) 1) ∧
@@ -1104,10 +1106,10 @@ theorem exists_d1p0_stereoTransform_of_memLp_drift {p : ℝ} (hp : 1 < p) (hpn :
     (hasWeakFDerivOn_stereoTransform_of_hasWeakMGradientLp n hp z hW)
   refine ⟨u, huv, hug, ?_, ?_⟩
   · have hnorm := Lp.integral_norm_rpow_eq_norm_rpow (ENNReal.ofReal_pos.mpr hp0).ne'
-      ENNReal.ofReal_ne_top u.1
+      ENNReal.ofReal_ne_top u.val
     simp only [Opens.coe_top, Measure.restrict_univ, ENNReal.toReal_ofReal hp0.le] at hnorm
     rw [← Submodule.norm_coe, ← hnorm, integral_congr_ae (hug.mono fun y hy ↦ by
-      change ‖(u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p =
+      change ‖(u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p =
         ‖stereoGradient n p z f g y‖ ^ p; rw [hy]),
       integral_norm_stereoGradient_rpow n hn1 hp0 z f g]
   · have hnorm := Lp.integral_norm_rpow_eq_norm_rpow (ENNReal.ofReal_pos.mpr hpStar_pos).ne'
@@ -1137,12 +1139,12 @@ private theorem measurable_norm_stereoDrift_prod (p : ℝ) :
     rw [← (sphereTangentEquiv x).norm_map, ← Submodule.norm_coe]
     exact congrArg norm (coe_sphereTangentEquiv_stereoDrift n p z x)]
   have h1 : Measurable (fun q : sphere (0 : E) 1 × sphere (0 : E) 1 ↦ (q.1 : E)) :=
-    (continuous_subtype_val.comp continuous_fst).measurable
+    (continuous_subtypeVal.comp continuous_fst).measurable
   have h2 : Measurable (fun q : sphere (0 : E) 1 × sphere (0 : E) 1 ↦ (q.2 : E)) :=
-    (continuous_subtype_val.comp continuous_snd).measurable
+    (continuous_subtypeVal.comp continuous_snd).measurable
   have hinn : Measurable (fun q : sphere (0 : E) 1 × sphere (0 : E) 1 ↦ ⟪(q.2 : E), (q.1 : E)⟫_ℝ) :=
-    (continuous_inner.comp ((continuous_subtype_val.comp continuous_snd).prodMk
-      (continuous_subtype_val.comp continuous_fst))).measurable
+    (continuous_inner.comp ((continuous_subtypeVal.comp continuous_snd).prodMk
+      (continuous_subtypeVal.comp continuous_fst))).measurable
   exact ((measurable_const.mul ((measurable_const.sub hinn).inv)).smul (h1.sub (hinn.smul h2))).norm
 
 private theorem aestronglyMeasurable_norm_smul_stereoDrift (p : ℝ) (z : sphere (0 : E) 1)
@@ -1207,7 +1209,7 @@ theorem ae_memLp_stereoDrift_of_hasWeakMGradientLp {p : ℝ} (hp : 1 < p) (hpn :
       (.of_forall fun _ ↦ Real.rpow_nonneg (abs_nonneg _) p)]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hC_lt
   filter_upwards [ae_lt_top' (AEMeasurable.lintegral_prod_right' hF_meas) htonelli.ne] with z hz
-  rw [memLp_iff, eLpNorm_eq_eLpNorm' hpE0 ENNReal.ofReal_ne_top
+  rw [memLp_iff_eLpNorm_of_ne_zero hpE0, eLpNorm_eq_eLpNorm' hpE0 ENNReal.ofReal_ne_top
     (aestronglyMeasurable_norm_smul_stereoDrift n p z hf_lp.aestronglyMeasurable), eLpNorm',
     ENNReal.toReal_ofReal hp0.le]
   refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (lt_of_eq_of_lt ?_ hz).ne
@@ -1226,7 +1228,7 @@ theorem ae_exists_d1p0_stereoTransform_of_hasWeakMGradientLp {p : ℝ} (hp : 1 <
       ∃ u : D1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) ⊤ (ENNReal.ofReal p),
         (D1p0.sobolevEmbeddingL (sobolevConjugate_inv_add_finrank_inv n hp hpn) u :
           EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume] stereoTransform n p z f ∧
-        (u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume]
+        (u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume]
           stereoGradient n p z f g ∧
         ‖u‖ ^ p = ∫ x : sphere (0 : E) 1, ‖g x + f x • stereoDrift n p z x‖ ^ p
           ∂riemannianVolume (𝓡 n) (sphere (0 : E) 1) ∧
@@ -1264,7 +1266,7 @@ theorem exists_d1p0_stereoTransform_of_ae_eq_zero_on_sphereBall {p : ℝ} (hp : 
         stereoTransform n p z f y = 0) ∧
       (D1p0.sobolevEmbeddingL (sobolevConjugate_inv_add_finrank_inv n hp hpn) u :
         EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume] stereoTransform n p z f ∧
-      (u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume]
+      (u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[volume]
         stereoGradient n p z f g ∧
       ‖u‖ ^ p = ∫ x : sphere (0 : E) 1, ‖g x + f x • stereoDrift n p z x‖ ^ p
         ∂riemannianVolume (𝓡 n) (sphere (0 : E) 1) ∧

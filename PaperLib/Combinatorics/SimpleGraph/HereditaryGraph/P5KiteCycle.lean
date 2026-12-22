@@ -32,6 +32,8 @@ in `reducedP5KiteGraphClass` with clique number `3` and chromatic number `4`.
   Birkhäuser (2021), 311–317, doi:10.1007/978-3-030-83823-2_49.
 - M. Chudnovsky and V. Sivaraman, *Odd holes in bull-free graphs*, SIAM J. Discrete Math.
   **32** (2018), 951–955, doi:10.1137/17M1131301.
+* Shenwei Huang, Yiao Ju, T. Karthick, *Coloring ($P_5$, kite)-free graphs*, arXiv:2204.08631
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -625,21 +627,21 @@ theorem case3_c5PlusK1_reduction {V : Type*} [Finite V] {G : _root_.SimpleGraph 
         (G.induce (U_topᶜ : Set V)).Colorable 4 := by
       intro P0 P1 P2 h0 h1 h2 h3
       let col : V → Fin 4 := fun v ↦ if P0 v then 0 else if P1 v then 1 else if P2 v then 2 else 3
-      refine ⟨Coloring.mk (fun v ↦ col v.1) fun {u v} huv heq ↦ ?_⟩
-      change col u.1 = col v.1 at heq
-      by_cases px0 : P0 u.1 <;> by_cases py0 : P0 v.1
-      · exact h0 u.1 v.1 huv px0 py0
+      refine ⟨Coloring.mk (fun v ↦ col v.val) fun {u v} huv heq ↦ ?_⟩
+      change col u.val = col v.val at heq
+      by_cases px0 : P0 u.val <;> by_cases py0 : P0 v.val
+      · exact h0 u.val v.val huv px0 py0
       · simp only [col, px0, py0, ↓reduceIte] at heq; split_ifs at heq <;> contradiction
       · simp only [col, px0, py0, ↓reduceIte] at heq; split_ifs at heq <;> contradiction
-      · by_cases px1 : P1 u.1 <;> by_cases py1 : P1 v.1
-        · exact h1 u.1 v.1 huv px1 py1
+      · by_cases px1 : P1 u.val <;> by_cases py1 : P1 v.val
+        · exact h1 u.val v.val huv px1 py1
         · simp only [col, px0, py0, px1, py1, ↓reduceIte] at heq; split_ifs at heq <;> contradiction
         · simp only [col, px0, py0, px1, py1, ↓reduceIte] at heq; split_ifs at heq <;> contradiction
-        · by_cases px2 : P2 u.1 <;> by_cases py2 : P2 v.1
-          · exact h2 u.1 v.1 huv px2 py2
+        · by_cases px2 : P2 u.val <;> by_cases py2 : P2 v.val
+          · exact h2 u.val v.val huv px2 py2
           · simp [col, px0, py0, px1, py1, px2, py2] at heq
           · simp [col, px0, py0, px1, py1, px2, py2] at heq
-          · exact h3 u.1 v.1 u.2 v.2 huv px0 px1 px2 py0 py1 py2
+          · exact h3 u.val v.val u.property v.property huv px0 px1 px2 py0 py1 py2
     rcases hr34 with _ | ⟨hn3, hn4⟩
     · refine h4col
         (fun v ↦ ((∀ j, G.Adj v (f j)) ∧ ¬ G.Adj v b₀₀) ∨ B 0 v ∨ B 2 v)
@@ -802,7 +804,7 @@ theorem case3_c5PlusK1_reduction {V : Type*} [Finite V] {G : _root_.SimpleGraph 
         obtain ⟨K, hK_clq, hK_card⟩ := (G.induce U_top).exists_isNClique_cliqueNum
         let K' : Finset V := insert b₀₀ (insert (f 2) (insert (f 3) (K.image Subtype.val)))
         have hnot_img : ∀ {x : V}, x ∉ U_top → x ∉ K.image Subtype.val := fun hx hmem ↦ by
-          obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hmem; exact hx y.2
+          obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hmem; exact hx y.property
         have hne_23 : f 2 ≠ f 3 := G.ne_of_adj htri_23
         have hne_b2 : b₀₀ ≠ f 2 := G.ne_of_adj htri_b02
         have hne_b3 : b₀₀ ≠ f 3 := G.ne_of_adj htri_b03

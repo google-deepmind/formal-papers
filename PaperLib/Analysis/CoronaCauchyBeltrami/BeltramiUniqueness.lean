@@ -15,7 +15,8 @@ import TauCeti.Analysis.Complex.Wirtinger.Weyl
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.AbsolutelyContinuous
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -524,10 +525,8 @@ private lemma beurlingL2_conjWirtinger_eq_wirtinger_of_hasCompactSupport
       (fun n ↦ eLpNorm (fderiv ℝ (wn n) - Dw) 2 volume) atTop (𝓝 0) := by
     simp_rw [hwn_fderiv]
     exact TauCeti.tendsto_eLpNorm_normed_convolution_sub ENNReal.ofNat_ne_top hρ_tend hDw_mem
-  have hwn_fd_mem (n : ℕ) : MemLp (fderiv ℝ (wn n)) 2 volume := by
-    rw [hwn_fderiv]
-    exact (TauCeti.eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top (ρ n) hDw_mem).trans_lt
-      hDw_mem.eLpNorm_lt_top
+  have hwn_fd_mem (n : ℕ) : MemLp (fderiv ℝ (wn n)) 2 volume :=
+    ((hwn_smooth n).continuous_fderiv (by simp)).memLp_of_hasCompactSupport ((hwn_cpt n).fderiv ℝ)
   have hwn_Lp_tend : Tendsto (fun n ↦ (hwn_fd_mem n).toLp (fderiv ℝ (wn n)))
       atTop (𝓝 (hDw_mem.toLp Dw)) := by
     rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
@@ -553,7 +552,8 @@ private lemma beurlingL2_conjWirtinger_eq_wirtinger_of_hasCompactSupport
       apply Lp.ext
       filter_upwards [wirtingerBarCLM.coeFn_compLpL ((hwn_fd_mem n).toLp (fderiv ℝ (wn n))),
         (hwn_fd_mem n).coeFn_toLp,
-        (SchwartzMap.conjWirtingerDerivCLM ℂ Wn).coeFn_toLp 2 volume] with z hL hfd hS
+        (SchwartzMap.conjWirtingerDerivCLM ℂ Wn).coeFn_toLp (p := 2) two_ne_zero volume]
+        with z hL hfd hS
       rw [hL, hfd, hS, SchwartzMap.conjWirtingerDerivCLM_apply, hWn_coe,
         TauCeti.conjWirtingerDeriv_apply, wirtingerBarCLM_apply]
       simp [smul_eq_mul]
@@ -562,7 +562,8 @@ private lemma beurlingL2_conjWirtinger_eq_wirtinger_of_hasCompactSupport
       apply Lp.ext
       filter_upwards [wirtingerCLM.coeFn_compLpL ((hwn_fd_mem n).toLp (fderiv ℝ (wn n))),
         (hwn_fd_mem n).coeFn_toLp,
-        (SchwartzMap.wirtingerDerivCLM ℂ Wn).coeFn_toLp 2 volume] with z hL hfd hS
+        (SchwartzMap.wirtingerDerivCLM ℂ Wn).coeFn_toLp (p := 2) two_ne_zero volume]
+        with z hL hfd hS
       rw [hL, hfd, hS, SchwartzMap.wirtingerDerivCLM_apply, hWn_coe,
         TauCeti.wirtingerDeriv_apply, wirtingerCLM_apply]
       simp [smul_eq_mul]
@@ -619,7 +620,7 @@ private lemma beurlingL2_conjWirtingerDeriv_eq_wirtingerDeriv {u : ℂ → ℂ}
   have hR (n : ℕ) : 0 < R n := by positivity
   choose χ χ' hχs hχ01 hχ1 hχ0 hχd hχ' using fun n ↦ hcut 0 (R n) (hR n)
   have hχfd (n : ℕ) (z : ℂ) : ‖fderiv ℝ (χ n) z‖ ≤ C₀ * (R n)⁻¹ := by
-    rw [(hχd n z).fderiv]; exact hχ' n z
+    rw [(hχd n z).fderiv]; exact (hχ' n).1 z
   have hχ_cpt (n : ℕ) : HasCompactSupport (χ n) :=
     HasCompactSupport.intro (isCompact_closedBall (0 : ℂ) (2 * R n)) fun z hz ↦
       hχ0 n z (by simpa [mem_closedBall] using hz)
@@ -637,7 +638,7 @@ private lemma beurlingL2_conjWirtingerDeriv_eq_wirtingerDeriv {u : ℂ → ℂ}
     rw [norm_smul, Real.norm_of_nonneg (hχ01 n z).1]
     exact mul_le_of_le_one_left (norm_nonneg _) (hχ01 n z).2
   have hterm2_cont (n : ℕ) : Continuous (fun z ↦ (fderiv ℝ (χ n) z).smulRight (u z)) :=
-    (ContinuousLinearMap.smulRightL ℝ ℂ ℂ).continuous₂.comp₂
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ ℂ).continuous₂.comp₂
       ((hχs n 1).continuous_fderiv one_ne_zero) hu_cont
   have hterm2_cpt (n : ℕ) : HasCompactSupport (fun z ↦ (fderiv ℝ (χ n) z).smulRight (u z)) := by
     refine IsCompact.of_isClosed_subset (isCompact_closedBall (0 : ℂ) (2 * R n))
@@ -749,7 +750,7 @@ private lemma beurlingL2_conjWirtingerDeriv_eq_wirtingerDeriv {u : ℂ → ℂ}
           (fun _ ↦ (C₀ + 1) * (R n)⁻¹ * δ)) 2 volume :=
       eLpNorm_mono_real (hterm2_cont n).aestronglyMeasurable hpt
     refine hnorm_le.trans ?_
-    rw [Complex.eLpNorm_two_indicator_closedBall_const _ _ (by positivity),
+    rw [Complex.eLpNorm_two_indicator_closedBall_const,
       Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity)]
     have hcalc : (C₀ + 1) * (R n)⁻¹ * δ * (2 * R n * √Real.pi) = ε.toReal := by
       have hRn0 : R n ≠ 0 := (hR n).ne'

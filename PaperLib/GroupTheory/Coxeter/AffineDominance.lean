@@ -40,6 +40,11 @@ comparability of positive roots strictly dominated by a common root (Dyer--Fishe
   `CoxeterSystem.affineDominance_infiniteDihedral_witness`: proved under standard Lean axioms,
   non-vacuity witnesses on
   `CoxeterMatrix.infiniteDihedral`.
+
+## References
+
+* Matthew Dyer, Christophe Hohlweg, Susanna Fishel, Alice Mark, *Shi arrangements and low
+  elements in Coxeter groups*, arXiv:2303.16569 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -191,7 +196,7 @@ private lemma geometricForm_eq_sum_connectedComponent (M : CoxeterMatrix B) (v :
     · simp [hiC] at hne0
   have hv_sum : v = ∑ C ∈ s, f C := by
     ext i
-    rw [Finset.sum_apply']
+    rw [sum_apply]
     by_cases hi : v i = 0
     · rw [hi, eq_comm]
       exact Finset.sum_eq_zero fun C _ ↦ by
@@ -380,7 +385,7 @@ theorem exists_strictDominates_chain_of_isPosSemidef (hM : M.IsPosSemidef)
   have hD_card : D.card = m + 1 := by
     rw [Finset.card_image_of_injOn hdep_inj, hF_card]
   let g : Fin (m + 1) ≃o D := D.orderIsoOfFin hD_card
-  have hmem_D : ∀ k : Fin (m + 1), (g k : ℕ) ∈ D := fun k ↦ (g k).2
+  have hmem_D : ∀ k : Fin (m + 1), (g k : ℕ) ∈ D := fun k ↦ (g k).property
   have hex : ∀ k : Fin (m + 1), ∃! δ ∈ F, cs.domDepth δ = (g k : ℕ) := fun k ↦ by
     obtain ⟨δ, hδF, hδd⟩ := Finset.mem_image.mp (hmem_D k)
     exact ⟨δ, ⟨hδF, hδd⟩, fun δ' ⟨hδ'F, hδ'd⟩ ↦ hdep_inj hδ'F hδF (hδ'd.trans hδd.symm)⟩

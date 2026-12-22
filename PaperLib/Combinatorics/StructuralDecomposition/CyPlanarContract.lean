@@ -4,7 +4,16 @@ public import PaperLib.Combinatorics.StructuralDecomposition.PlanarArcMap
 public import PaperLib.Combinatorics.StructuralDecomposition.PlanarSurgery
 
 import PaperLib.Topology.Path.Arc
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Analysis.Complex.Circle.CharacterExtension
+import TauCeti.Analysis.Complex.Circle.Conj
+import TauCeti.Analysis.Complex.Circle.HalfAngle
+import TauCeti.Analysis.Complex.Circle.Path
+import TauCeti.Analysis.Complex.Circle.PolarCurve
+import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+import TauCeti.Analysis.Complex.Circle.Rotation
+import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Complex.Conformal.Jordan.Schoenflies
 import TauCeti.Topology.Path.Arc
 
@@ -36,7 +45,7 @@ variable {V : Type*}
 lemma image_Ioo_symm_eq {a b : ℂ} {p : _root_.Path a b} (hp : Injective p) :
     p.symm '' Ioo (0 : I) 1 = p '' Ioo (0 : I) 1 := by
   have h1 := _root_.Path.range_sdiff_endpoints_eq_image_Ioo
-    ((_root_.Path.injective_symm_iff p).mpr hp)
+    (_root_.Path.injective_symm_iff.mpr hp)
   have h2 := _root_.Path.range_sdiff_endpoints_eq_image_Ioo hp
   rw [← h1, ← h2, _root_.Path.symm_range, pair_comm]
 
@@ -87,7 +96,7 @@ lemma edge_Ioo_subset_jordanOutside_of_notMem {G : SimpleGraph V} {ν : V → �
     have hx_mem : x ∈ C_B.map Subtype.val := (mem_of_mem_cycleEdgeSet hmem).1
     rw [List.mem_map] at hx_mem
     obtain ⟨b, -, rfl⟩ := hx_mem
-    exact hx b.2
+    exact hx b.property
   have hJ := IsPlanarDrawing.isJordanCurve_cycleCurve hD hCB
   have hdisj := IsPlanarDrawing.disjoint_image_Ioo_cycleCurve hD hxy hne
   have hconn : IsPreconnected (γ hxy '' Ioo (0 : I) 1) :=
@@ -110,7 +119,7 @@ lemma edge_range_subset_jordanOutside_of_notMem {G : SimpleGraph V} {ν : V → 
     range (γ hxy) ⊆ jordanOutside (cycleCurve ν γ (C_B.map Subtype.val)) := by
   have hioo := edge_Ioo_subset_jordanOutside_of_notMem hD hCB h_out hxy hx
   rintro _ ⟨t, rfl⟩
-  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.property with rfl | rfl | ht
   · rw [(γ hxy).source]; exact h_out x hx
   · rw [(γ hxy).target]; exact h_out y hy
   · exact hioo ⟨t, ht, rfl⟩
@@ -182,7 +191,7 @@ lemma image_upperArc_of_path
   have hsub : range α ⊆ {z ∈ sphere (0 : ℂ) 1 | π / 4 ≤ Complex.arg z} := by
     rintro _ ⟨t, rfl⟩
     refine ⟨hα_sub (mem_range_self t), ?_⟩
-    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.property with rfl | rfl | ht
     · rw [α.source, Complex.arg_neg_one]; linarith [Real.pi_pos]
     · rw [α.target]
       have harg : Complex.arg (Complex.exp (((π / 4 : ℝ) : ℂ) * Complex.I)) = π / 4 := by
@@ -244,9 +253,9 @@ variable {V : Type*}
 `some ⟨w, hw⟩`. -/
 def contractGraph (G : SimpleGraph V) (B : Set V) : SimpleGraph (Option {w : V // w ∉ B}) where
   Adj a b := match a, b with
-    | some x, some y => G.Adj x.1 y.1
-    | some x, none => ∃ b' ∈ B, G.Adj x.1 b'
-    | none, some y => ∃ b' ∈ B, G.Adj b' y.1
+    | some x, some y => G.Adj x.val y.val
+    | some x, none => ∃ b' ∈ B, G.Adj x.val b'
+    | none, some y => ∃ b' ∈ B, G.Adj b' y.val
     | none, none => False
   symm := ⟨fun a b hab ↦ by
     cases a <;> cases b
@@ -261,15 +270,15 @@ def contractGraph (G : SimpleGraph V) (B : Set V) : SimpleGraph (Option {w : V /
 
 @[simp]
 lemma contractGraph_adj_some_some {G : SimpleGraph V} {B : Set V} {x y : {w : V // w ∉ B}} :
-    (contractGraph G B).Adj (some x) (some y) ↔ G.Adj x.1 y.1 := Iff.rfl
+    (contractGraph G B).Adj (some x) (some y) ↔ G.Adj x.val y.val := Iff.rfl
 
 @[simp]
 lemma contractGraph_adj_some_none {G : SimpleGraph V} {B : Set V} {x : {w : V // w ∉ B}} :
-    (contractGraph G B).Adj (some x) none ↔ ∃ b' ∈ B, G.Adj x.1 b' := Iff.rfl
+    (contractGraph G B).Adj (some x) none ↔ ∃ b' ∈ B, G.Adj x.val b' := Iff.rfl
 
 @[simp]
 lemma contractGraph_adj_none_some {G : SimpleGraph V} {B : Set V} {y : {w : V // w ∉ B}} :
-    (contractGraph G B).Adj none (some y) ↔ ∃ b' ∈ B, G.Adj b' y.1 := Iff.rfl
+    (contractGraph G B).Adj none (some y) ↔ ∃ b' ∈ B, G.Adj b' y.val := Iff.rfl
 
 lemma contractGraph_adj_none_none {G : SimpleGraph V} {B : Set V} :
     ¬ (contractGraph G B).Adj none none := id
@@ -367,14 +376,14 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
   have hv₁_in : v₁ ∈ B := hCin_in v₁ (List.getLast_mem hCin_ne)
   -- Boundary witness choice: explicitly pin `u₀ ↦ v₁` and `u₁ ↦ v₀`.
   let wit : ∀ (x : {w : V // w ∉ B}),
-      (∃ b' ∈ B, G.Adj x.1 b') → {b' : V // b' ∈ B ∧ G.Adj x.1 b'} :=
+      (∃ b' ∈ B, G.Adj x.val b') → {b' : V // b' ∈ B ∧ G.Adj x.val b'} :=
     fun x hx ↦
-      if h0 : x.1 = u₀ then ⟨v₁, hv₁_in, h0 ▸ hu₀_adj_v₁⟩
-      else if h1 : x.1 = u₁ then ⟨v₀, hv₀_in, h1 ▸ hu₁_adj_v₀⟩
+      if h0 : x.val = u₀ then ⟨v₁, hv₁_in, h0 ▸ hu₀_adj_v₁⟩
+      else if h1 : x.val = u₁ then ⟨v₀, hv₀_in, h1 ▸ hu₁_adj_v₀⟩
       else ⟨Classical.choose hx, Classical.choose_spec hx⟩
   let ν' : Option {w : V // w ∉ B} → ℂ := fun a ↦
     match a with
-    | some x => f (ν x.1)
+    | some x => f (ν x.val)
     | none => 0
   let γ' : ∀ ⦃a b : Option {w : V // w ∉ B}⦄,
       (contractGraph G B).Adj a b → _root_.Path (ν' a) (ν' b) := fun a b hab ↦
@@ -382,10 +391,10 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
     | some x, some y => (γ hab).map hQ.continuous
     | some x, none =>
       let w := wit x hab
-      ((γ w.2.2).map hQ.continuous).cast rfl (hB_maps w.1 w.2.1).symm
+      ((γ w.property.2).map hQ.continuous).cast rfl (hB_maps w.val w.property.1).symm
     | none, some y =>
       let w := wit y hab.symm
-      (((γ w.2.2).map hQ.continuous).cast rfl (hB_maps w.1 w.2.1).symm).symm
+      (((γ w.property.2).map hQ.continuous).cast rfl (hB_maps w.val w.property.1).symm).symm
     | none, none => False.elim hab
   have hdraw' : (contractGraph G B).IsPlanarDrawing ν' γ' := by
     rw [isPlanarDrawing_iff]
@@ -398,15 +407,16 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
         | none => rfl
         | some y =>
           exfalso
-          exact hQ.ne_of_notMem (ν y.1) (mem_jordanOutside_iff.mp (h_out y.1 y.2)) hEq.symm
+          exact hQ.ne_of_notMem (ν y.val) (mem_jordanOutside_iff.mp
+              (h_out y.val y.property)) hEq.symm
       | some x =>
         cases b with
         | none =>
           exfalso
-          exact hQ.ne_of_notMem (ν x.1) (mem_jordanOutside_iff.mp (h_out x.1 x.2)) hEq
+          exact hQ.ne_of_notMem (ν x.val) (mem_jordanOutside_iff.mp (h_out x.val x.property)) hEq
         | some y =>
-          have hxy := hQ.injOn_compl (mem_jordanOutside_iff.mp (h_out x.1 x.2))
-            (mem_jordanOutside_iff.mp (h_out y.1 y.2)) hEq
+          have hxy := hQ.injOn_compl (mem_jordanOutside_iff.mp (h_out x.val x.property))
+            (mem_jordanOutside_iff.mp (h_out y.val y.property)) hEq
           exact congrArg some (Subtype.ext (h.drawing.injective_vertex hxy))
     · -- Edge-arc injectivity
       intro a b hab
@@ -418,25 +428,28 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           dsimp only [γ']
           rw [_root_.Path.injective_symm_iff]
           let w := wit y hab.symm
-          have hinj := hQ.injective_path_map_of_target_mem (h.drawing.injective_arc w.2.2)
-            (mem_jordanOutside_iff.mp (h_out y.1 y.2)) (hB_fh w.1 w.2.1)
+          have hinj := hQ.injective_path_map_of_target_mem (h.drawing.injective_arc w.property.2)
+            (mem_jordanOutside_iff.mp (h_out y.val y.property)) (hB_fh w.val w.property.1)
             (fun z hz ↦ mem_jordanOutside_iff.mp
-              (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out w.2.2 y.2 hz))
+              (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out w.property.2
+                  y.property hz))
           exact hinj
       | some x =>
         cases b with
         | none =>
           dsimp only [γ']
           let w := wit x hab
-          exact hQ.injective_path_map_of_target_mem (h.drawing.injective_arc w.2.2)
-            (mem_jordanOutside_iff.mp (h_out x.1 x.2)) (hB_fh w.1 w.2.1)
+          exact hQ.injective_path_map_of_target_mem (h.drawing.injective_arc w.property.2)
+            (mem_jordanOutside_iff.mp (h_out x.val x.property)) (hB_fh w.val w.property.1)
             (fun z hz ↦ mem_jordanOutside_iff.mp
-              (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out w.2.2 x.2 hz))
+              (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out w.property.2
+                  x.property hz))
         | some y =>
           dsimp only [γ']
           exact hQ.injective_path_map_of_subset_compl (h.drawing.injective_arc hab)
             (fun z hz ↦ mem_jordanOutside_iff.mp
-              (edge_range_subset_jordanOutside_of_notMem h.drawing hCB_G h_out hab x.2 y.2 hz))
+              (edge_range_subset_jordanOutside_of_notMem h.drawing hCB_G h_out hab x.property
+                  y.property hz))
     · -- Reversal symmetry of edge traces
       intro a b hab
       cases a with
@@ -444,14 +457,14 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
         cases b with
         | none => exact False.elim hab
         | some y =>
-          change range (((γ (wit y hab.symm).2.2).map hQ.continuous).cast _ _) =
-            range ((((γ (wit y hab.symm).2.2).map hQ.continuous).cast _ _).symm)
+          change range (((γ (wit y hab.symm).property.2).map hQ.continuous).cast _ _) =
+            range ((((γ (wit y hab.symm).property.2).map hQ.continuous).cast _ _).symm)
           exact (_root_.Path.symm_range _).symm
       | some x =>
         cases b with
         | none =>
-          change range ((((γ (wit x hab).2.2).map hQ.continuous).cast _ _).symm) =
-            range (((γ (wit x hab).2.2).map hQ.continuous).cast _ _)
+          change range ((((γ (wit x hab).property.2).map hQ.continuous).cast _ _).symm) =
+            range (((γ (wit x hab).property.2).map hQ.continuous).cast _ _)
           exact _root_.Path.symm_range _
         | some y =>
           change range ((γ hab.symm).map hQ.continuous) = range ((γ hab).map hQ.continuous)
@@ -466,39 +479,41 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
         cases c with
         | none => exact hQ.ne_of_notMem z hz_out hz_eq
         | some r =>
-          have hrz : z = ν r.1 :=
-            hQ.injOn_compl hz_out (mem_jordanOutside_iff.mp (h_out r.1 r.2)) hz_eq
-          exact h.drawing.vertex_notMem_image_Ioo hpq r.1 (hrz ▸ hz_ioo)
+          have hrz : z = ν r.val :=
+            hQ.injOn_compl hz_out (mem_jordanOutside_iff.mp (h_out r.val r.property)) hz_eq
+          exact h.drawing.vertex_notMem_image_Ioo hpq r.val (hrz ▸ hz_ioo)
       cases a with
       | none =>
         cases b with
         | none => exact False.elim hab
         | some y =>
           let w := wit y hab.symm
-          have hinj : Injective (((γ w.2.2).map hQ.continuous).cast rfl (hB_maps w.1 w.2.1).symm) :=
-            hQ.injective_path_map_of_target_mem (h.drawing.injective_arc w.2.2)
-              (mem_jordanOutside_iff.mp (h_out y.1 y.2)) (hB_fh w.1 w.2.1)
+          have hinj : Injective (((γ w.property.2).map hQ.continuous).cast rfl
+              (hB_maps w.val w.property.1).symm) :=
+            hQ.injective_path_map_of_target_mem (h.drawing.injective_arc w.property.2)
+              (mem_jordanOutside_iff.mp (h_out y.val y.property)) (hB_fh w.val w.property.1)
               (fun z hz ↦ mem_jordanOutside_iff.mp
-                (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out w.2.2 y.2 hz))
-          have hioo : γ' hab '' Ioo (0 : I) 1 = f '' (γ w.2.2 '' Ioo (0 : I) 1) := by
-            change (((γ w.2.2).map hQ.continuous).cast _ _).symm '' Ioo (0 : I) 1 = _
+                (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out w.property.2
+                    y.property hz))
+          have hioo : γ' hab '' Ioo (0 : I) 1 = f '' (γ w.property.2 '' Ioo (0 : I) 1) := by
+            change (((γ w.property.2).map hQ.continuous).cast _ _).symm '' Ioo (0 : I) 1 = _
             rw [image_Ioo_symm_eq hinj]
             exact image_Ioo_map_eq hQ.continuous
           rw [hioo]
-          exact haux w.2.2 y.2
+          exact haux w.property.2 y.property
       | some x =>
         cases b with
         | none =>
           let w := wit x hab
-          have hioo : γ' hab '' Ioo (0 : I) 1 = f '' (γ w.2.2 '' Ioo (0 : I) 1) :=
+          have hioo : γ' hab '' Ioo (0 : I) 1 = f '' (γ w.property.2 '' Ioo (0 : I) 1) :=
             image_Ioo_map_eq hQ.continuous
           rw [hioo]
-          exact haux w.2.2 x.2
+          exact haux w.property.2 x.property
         | some y =>
           have hioo : γ' hab '' Ioo (0 : I) 1 = f '' (γ hab '' Ioo (0 : I) 1) :=
             image_Ioo_map_eq hQ.continuous
           rw [hioo]
-          exact haux hab x.2
+          exact haux hab x.property
     · -- Pairwise disjointness of open edge interiors
       intro a b c d hab hcd hne
       have hdisj_lift : ∀ {p₁ q₁ p₂ q₂ : V} (h1 : G.Adj p₁ q₁) (h2 : G.Adj p₂ q₂)
@@ -527,24 +542,27 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           | some y =>
             let w := wit y huv.symm
             have hinj :
-                Injective (((γ w.2.2).map hQ.continuous).cast rfl (hB_maps w.1 w.2.1).symm) :=
-              hQ.injective_path_map_of_target_mem (h.drawing.injective_arc w.2.2)
-                (mem_jordanOutside_iff.mp (h_out y.1 y.2)) (hB_fh w.1 w.2.1)
+                Injective (((γ w.property.2).map hQ.continuous).cast rfl
+                    (hB_maps w.val w.property.1).symm) :=
+              hQ.injective_path_map_of_target_mem (h.drawing.injective_arc w.property.2)
+                (mem_jordanOutside_iff.mp (h_out y.val y.property)) (hB_fh w.val w.property.1)
                 (fun z hz ↦ mem_jordanOutside_iff.mp
-                  (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out w.2.2 y.2 hz))
-            refine ⟨y.1, w.1, w.2.2, y.2, ?_, Or.inr (Or.inr ⟨rfl, rfl, w.2.1⟩)⟩
-            change (((γ w.2.2).map hQ.continuous).cast _ _).symm '' Ioo (0 : I) 1 = _
+                  (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out w.property.2
+                      y.property hz))
+            refine ⟨y.val, w.val, w.property.2, y.property, ?_, Or.inr
+                (Or.inr ⟨rfl, rfl, w.property.1⟩)⟩
+            change (((γ w.property.2).map hQ.continuous).cast _ _).symm '' Ioo (0 : I) 1 = _
             rw [image_Ioo_symm_eq hinj]
             exact image_Ioo_map_eq hQ.continuous
         | some x =>
           cases v with
           | none =>
             let w := wit x huv
-            exact ⟨x.1, w.1, w.2.2, x.2, image_Ioo_map_eq hQ.continuous,
-              Or.inr (Or.inl ⟨rfl, rfl, w.2.1⟩)⟩
+            exact ⟨x.val, w.val, w.property.2, x.property, image_Ioo_map_eq hQ.continuous,
+              Or.inr (Or.inl ⟨rfl, rfl, w.property.1⟩)⟩
           | some y =>
-            exact ⟨x.1, y.1, huv, x.2, image_Ioo_map_eq hQ.continuous,
-              Or.inl ⟨rfl, rfl, y.2⟩⟩
+            exact ⟨x.val, y.val, huv, x.property, image_Ioo_map_eq hQ.continuous,
+              Or.inl ⟨rfl, rfl, y.property⟩⟩
       have hopt_inj : ∀ {u v : Option {w : V // w ∉ B}},
           u.map Subtype.val = v.map Subtype.val → u = v := fun {u v} hEq ↦ by
         cases u <;> cases v <;> simp_all [Subtype.ext_iff]
@@ -654,20 +672,20 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
         have hmod : (C_out.length + 1) % C'.length = 0 := by rw [← hC'_len, Nat.mod_self]
         simp only [hmod, hC'_get_last, hC'_get_out 0 (by omega)] at heq
         let u₀' : {w : V // w ∉ B} := ⟨C_out[0]'(by omega), hCout_out _ (List.getElem_mem _)⟩
-        have hu₀'_val : u₀'.1 = u₀ := (List.head_eq_getElem_zero hCout_ne).symm
-        have hu₀'_adj : G.Adj u₀'.1 v₁ := by rw [hu₀'_val]; exact hu₀_adj_v₁
+        have hu₀'_val : u₀'.val = u₀ := (List.head_eq_getElem_zero hCout_ne).symm
+        have hu₀'_adj : G.Adj u₀'.val v₁ := by rw [hu₀'_val]; exact hu₀_adj_v₁
         have hrange : range (γ' hab) = f '' range (γ hu₀_adj_v₁) := by
           have hba : (a = none ∧ b = some u₀') ∨ (a = some u₀' ∧ b = none) :=
             Sym2.eq_iff.mp heq
           rcases hba with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-          · change range ((((γ (wit u₀' hab.symm).2.2).map hQ.continuous).cast _ _).symm) = _
+          · change range ((((γ (wit u₀' hab.symm).property.2).map hQ.continuous).cast _ _).symm) = _
             rw [_root_.Path.symm_range]
             have hw : wit u₀' hab.symm = ⟨v₁, hv₁_in, hu₀'_adj⟩ := by
               simp only [wit, hu₀'_val, ↓reduceDIte]
             rw [hw]
             change range ((γ hu₀'_adj).map hQ.continuous) = _
             rw [range_map_eq, hreq hu₀'_val hu₀'_adj hu₀_adj_v₁]
-          · change range (((γ (wit u₀' hab).2.2).map hQ.continuous).cast _ _) = _
+          · change range (((γ (wit u₀' hab).property.2).map hQ.continuous).cast _ _) = _
             have hw : wit u₀' hab = ⟨v₁, hv₁_in, hu₀'_adj⟩ := by
               simp only [wit, hu₀'_val, ↓reduceDIte]
             rw [hw]
@@ -696,17 +714,18 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           simp only [hmod, hC'_get_last, hC'_get_out (C_out.length - 1) (by omega)] at heq
           let u₁' : {w : V // w ∉ B} :=
             ⟨C_out[C_out.length - 1]'(by omega), hCout_out _ (List.getElem_mem _)⟩
-          have hu₁'_val : u₁'.1 = u₁ := (List.getLast_eq_getElem hCout_ne).symm
-          have hu₁'_adj : G.Adj u₁'.1 v₀ := by rw [hu₁'_val]; exact hu₁_adj_v₀
+          have hu₁'_val : u₁'.val = u₁ := (List.getLast_eq_getElem hCout_ne).symm
+          have hu₁'_adj : G.Adj u₁'.val v₀ := by rw [hu₁'_val]; exact hu₁_adj_v₀
           have hrange : range (γ' hab) = f '' range (γ hu₁_adj_v₀) := by
             rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-            · change range (((γ (wit u₁' hab).2.2).map hQ.continuous).cast _ _) = _
+            · change range (((γ (wit u₁' hab).property.2).map hQ.continuous).cast _ _) = _
               have hw : wit u₁' hab = ⟨v₀, hv₀_in, hu₁'_adj⟩ := by
                 simp only [wit, hu₁'_val, hu₀_ne_u₁.symm, ↓reduceDIte]
               rw [hw]
               change range ((γ hu₁'_adj).map hQ.continuous) = _
               rw [range_map_eq, hreq hu₁'_val hu₁'_adj hu₁_adj_v₀]
-            · change range ((((γ (wit u₁' hab.symm).2.2).map hQ.continuous).cast _ _).symm) = _
+            · change range ((((γ
+                (wit u₁' hab.symm).property.2).map hQ.continuous).cast _ _).symm) = _
               rw [_root_.Path.symm_range]
               have hw : wit u₁' hab.symm = ⟨v₀, hv₀_in, hu₁'_adj⟩ := by
                 simp only [wit, hu₁'_val, hu₀_ne_u₁.symm, ↓reduceDIte]
@@ -760,7 +779,7 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           List.getElem_append_left hi_out] at heq
         let p1 : {w : V // w ∉ B} := ⟨C_out[i]'(by omega), hCout_out _ (List.getElem_mem _)⟩
         let p2 : {w : V // w ∉ B} := ⟨C_out[i + 1]'hi_out, hCout_out _ (List.getElem_mem _)⟩
-        have hp_adj : G.Adj p1.1 p2.1 := by
+        have hp_adj : G.Adj p1.val p2.val := by
           rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           · exact hab
           · exact hab.symm
@@ -790,15 +809,15 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           rw [h1, h2] at heq
           let u₁' : {w : V // w ∉ B} :=
             ⟨C_out[C_out.length - 1]'(by omega), hCout_out _ (List.getElem_mem _)⟩
-          have hu₁'_val : u₁'.1 = u₁ := (List.getLast_eq_getElem hCout_ne).symm
-          have hu₁'_adj : G.Adj u₁'.1 v₀ := by rw [hu₁'_val]; exact hu₁_adj_v₀
+          have hu₁'_val : u₁'.val = u₁ := (List.getLast_eq_getElem hCout_ne).symm
+          have hu₁'_adj : G.Adj u₁'.val v₀ := by rw [hu₁'_val]; exact hu₁_adj_v₀
           have hadj' : (contractGraph G B).Adj (some u₁') none := ⟨v₀, hv₀_in, hu₁'_adj⟩
           refine ⟨some u₁', none, hadj', ⟨C_out.length - 1, by omega, ?_⟩, ?_⟩
           · have hmod' : (C_out.length - 1 + 1) % C'.length = C_out.length := by
               rw [Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt (by omega)]
             simp only [hmod', hC'_get_out (C_out.length - 1) (by omega), hC'_get_last]
             rfl
-          · change f w ∈ range (((γ (wit u₁' hadj').2.2).map hQ.continuous).cast _ _)
+          · change f w ∈ range (((γ (wit u₁' hadj').property.2).map hQ.continuous).cast _ _)
             have hw' : wit u₁' hadj' = ⟨v₀, hv₀_in, hu₁'_adj⟩ := by
               simp only [wit, hu₁'_val, hu₀_ne_u₁.symm, ↓reduceDIte]
             rw [hw']
@@ -825,15 +844,16 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
               simp only [hC_eq, List.getLast_append_of_ne_nil _ hCin_ne, v₁]
             rw [hC0, hClast] at heq
             let u₀' : {w : V // w ∉ B} := ⟨C_out[0]'(by omega), hCout_out _ (List.getElem_mem _)⟩
-            have hu₀'_val : u₀'.1 = u₀ := (List.head_eq_getElem_zero hCout_ne).symm
-            have hu₀'_adj : G.Adj u₀'.1 v₁ := by rw [hu₀'_val]; exact hu₀_adj_v₁
+            have hu₀'_val : u₀'.val = u₀ := (List.head_eq_getElem_zero hCout_ne).symm
+            have hu₀'_adj : G.Adj u₀'.val v₁ := by rw [hu₀'_val]; exact hu₀_adj_v₁
             have hadj' : (contractGraph G B).Adj none (some u₀') :=
               ⟨v₁, hv₁_in, hu₀'_adj.symm⟩
             refine ⟨none, some u₀', hadj', ⟨C_out.length, by omega, ?_⟩, ?_⟩
             · have hmod' : (C_out.length + 1) % C'.length = 0 := by rw [← hC'_len, Nat.mod_self]
               simp only [hmod', hC'_get_last, hC'_get_out 0 (by omega)]
               rfl
-            · change f w ∈ range ((((γ (wit u₀' hadj'.symm).2.2).map hQ.continuous).cast _ _).symm)
+            · change f w ∈ range ((((γ
+                (wit u₀' hadj'.symm).property.2).map hQ.continuous).cast _ _).symm)
               rw [_root_.Path.symm_range]
               have hw' : wit u₀' hadj'.symm = ⟨v₁, hv₁_in, hu₀'_adj⟩ := by
                 simp only [wit, hu₀'_val, ↓reduceDIte]
@@ -894,7 +914,7 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
     | none =>
       exact ⟨ν v₀, h.vertex_mem_filledHull v₀, hB_maps v₀ hv₀_in⟩
     | some x =>
-      exact ⟨ν x.1, h.vertex_mem_filledHull x.1, rfl⟩
+      exact ⟨ν x.val, h.vertex_mem_filledHull x.val, rfl⟩
   · rw [hfh_eq]
     cases a with
     | none =>
@@ -902,19 +922,19 @@ theorem diskCollapse_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
       | none => exact False.elim hab
       | some y =>
         let w := wit y hab.symm
-        change range ((((γ w.2.2).map hQ.continuous).cast _ _).symm) ⊆ _
+        change range ((((γ w.property.2).map hQ.continuous).cast _ _).symm) ⊆ _
         rw [_root_.Path.symm_range]
-        change range ((γ w.2.2).map hQ.continuous) ⊆ _
+        change range ((γ w.property.2).map hQ.continuous) ⊆ _
         rw [range_map_eq]
-        exact image_mono (h.edge_subset_filledHull w.2.2)
+        exact image_mono (h.edge_subset_filledHull w.property.2)
     | some x =>
       cases b with
       | none =>
         let w := wit x hab
-        change range (((γ w.2.2).map hQ.continuous).cast _ _) ⊆ _
-        change range ((γ w.2.2).map hQ.continuous) ⊆ _
+        change range (((γ w.property.2).map hQ.continuous).cast _ _) ⊆ _
+        change range ((γ w.property.2).map hQ.continuous) ⊆ _
         rw [range_map_eq]
-        exact image_mono (h.edge_subset_filledHull w.2.2)
+        exact image_mono (h.edge_subset_filledHull w.property.2)
       | some y =>
         change range ((γ hab).map hQ.continuous) ⊆ _
         rw [range_map_eq]
@@ -1017,7 +1037,7 @@ theorem addStarVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
         · exact h.drawing.vertex_notMem_image_Ioo haq a ⟨tHalf, htHalf, hEq⟩
         · have hne_e : s(a, q) ≠ s(u, v) := fun heq ↦ haq_notP (heq ▸ heP)
           obtain ⟨s, hs⟩ := hrange
-          rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) s.2 with
+          rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) s.property with
             rfl | rfl | hs_ioo
           · rw [(γ huv).source] at hs
             exact h.drawing.vertex_notMem_image_Ioo haq u ⟨tHalf, htHalf, hs.symm⟩
@@ -1136,7 +1156,7 @@ theorem addStarVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
         | some y => exact injective_starSeg (he_v_ne_two y)
       | some x =>
         cases v with
-        | none => exact (_root_.Path.injective_symm_iff _).mpr (injective_starSeg (he_v_ne_two x))
+        | none => exact _root_.Path.injective_symm_iff.mpr (injective_starSeg (he_v_ne_two x))
         | some y => exact e.injective.comp (h.drawing.injective_arc huv)
     · intro u v huv
       cases u with

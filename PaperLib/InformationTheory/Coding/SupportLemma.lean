@@ -42,6 +42,8 @@ Systems*, Lemma 15.4). All results in this module are proved under standard Lean
   2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
 * H. G. Eggleston, *Convexity*, Cambridge University Press, 1958, §2.4 (W. Fenchel, 1929;
   L. N. H. Bunt, 1934).
+* Daisuke Takeuchi, Shun Watanabe, *Tight Exponential Strong Converse for Source Coding Problem
+  With Encoded Side Information*, arXiv:2209.10275 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +63,7 @@ private noncomputable def affineSimplexBasis {d : ℕ}
     have h1 := (affineIndependent_iff_linearIndependent_vsub ℝ s 0).mp hs
     let e : Fin d ≃ { x : Fin (d + 1) // x ≠ 0 } :=
       { toFun := fun i ↦ ⟨i.succ, Fin.succ_ne_zero i⟩
-        invFun := fun x ↦ x.1.pred x.2
+        invFun := fun x ↦ x.val.pred x.property
         left_inv := fun i ↦ Fin.pred_succ i
         right_inv := fun ⟨x, hx⟩ ↦ Subtype.ext (Fin.succ_pred x hx) }
     exact h1.comp e e.injective
@@ -128,7 +130,7 @@ private lemma barycentricCoord_self {d : ℕ} (s : Fin (d + 1) → (Fin d → �
     (hs : AffineIndependent ℝ s) (j l : Fin (d + 1)) :
     barycentricCoord s hs (s j) l = if l = j then 1 else 0 := by
   refine Fin.cases ?_ (fun i ↦ ?_) j
-  · simp only [barycentricCoord, sub_self, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+  · simp only [barycentricCoord, sub_self, map_zero, FunLike.coe_zero, Pi.zero_apply]
     refine Fin.cases ?_ (fun i ↦ ?_) l <;> simp
   · have hvec : s i.succ - s 0 = affineSimplexBasis s hs i :=
       (affineSimplexBasis_apply s hs i).symm

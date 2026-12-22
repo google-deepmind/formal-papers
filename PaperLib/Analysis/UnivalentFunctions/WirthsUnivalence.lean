@@ -41,6 +41,11 @@ monotone sequences and the univalence of unit-interval Stieltjes transforms
 - `Complex.injOn_unitStieltjesTransform_volume_halfPlane`,
   `Complex.not_injOn_unitStieltjesTransform_dirac_zero`,
   `Complex.not_injOn_mul_unitStieltjesTransform_zero`: positive and sharpness witnesses.
+
+## References
+
+* Jiangtao Li, *The derived set of multiple star polylogarithms*, arXiv:2609.03653 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,9 +65,9 @@ private lemma one_sub_mul_ne_zero_of_re_lt_one {z : ℂ} (hz : z.re < 1) (t : un
     1 - z * (t : ℝ) ≠ 0 := by
   have hre : 0 < (1 - z * (t : ℝ)).re := by
     rw [sub_re, one_re, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
-    rcases t.2.1.eq_or_lt with h0 | ht0
+    rcases t.property.1.eq_or_lt with h0 | ht0
     · rw [← h0]; norm_num
-    · nlinarith [mul_pos ht0 (sub_pos.mpr hz), t.2.2]
+    · nlinarith [mul_pos ht0 (sub_pos.mpr hz), t.property.2]
   intro h0
   rw [h0, zero_re] at hre
   exact lt_irrefl 0 hre
@@ -205,8 +210,8 @@ theorem re_one_sub_div_one_sub_mul_sq_pos {z : ℂ} (hz : z.re < 1) (t : unitInt
     ring
   rw [hdiv]
   refine div_pos ?_ (normSq_pos.mpr hne)
-  have ht0 : 0 ≤ (t : ℝ) := t.2.1
-  have ht1 : (t : ℝ) ≤ 1 := t.2.2
+  have ht0 : 0 ≤ (t : ℝ) := t.property.1
+  have ht1 : (t : ℝ) ≤ 1 := t.property.2
   have h1a : 0 < 1 - z.re := sub_pos.mpr hz
   have h1ta : 0 < 1 - (t : ℝ) * z.re := by
     rcases ht0.eq_or_lt with h0 | hpos
@@ -232,7 +237,7 @@ private lemma exists_pos_forall_unitInterval_le_re_kernel {z : ℂ} (hz : z.re <
     ∃ m > 0, ∀ t : unitInterval, m ≤ ((1 - z) / (1 - z * (t : ℝ)) ^ 2).re := by
   have hcont : Continuous (fun t : unitInterval ↦ ((1 - z) / (1 - z * (t : ℝ)) ^ 2).re) :=
     continuous_re.comp (continuous_const.div
-      ((continuous_const.sub (continuous_const.mul (continuous_ofReal.comp continuous_subtype_val)))
+      ((continuous_const.sub (continuous_const.mul (continuous_ofReal.comp continuous_subtypeVal)))
         |>.pow 2) fun t ↦ pow_ne_zero 2 (one_sub_mul_ne_zero_of_re_lt_one hz t))
   obtain ⟨t₀, _, ht₀⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty hcont.continuousOn
   exact ⟨((1 - z) / (1 - z * (t₀ : ℝ)) ^ 2).re, re_one_sub_div_one_sub_mul_sq_pos hz t₀,
@@ -243,7 +248,7 @@ private lemma integrable_kernel_unitInterval {z : ℂ} (hz : z.re < 1) (ρ : Mea
     Integrable (fun t : unitInterval ↦ (1 - z) / (1 - z * (t : ℝ)) ^ 2) ρ := by
   have hcont : Continuous (fun t : unitInterval ↦ (1 - z) / (1 - z * (t : ℝ)) ^ 2) :=
     continuous_const.div
-      ((continuous_const.sub (continuous_const.mul (continuous_ofReal.comp continuous_subtype_val)))
+      ((continuous_const.sub (continuous_const.mul (continuous_ofReal.comp continuous_subtypeVal)))
         |>.pow 2) fun t ↦ pow_ne_zero 2 (one_sub_mul_ne_zero_of_re_lt_one hz t)
   exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
@@ -252,10 +257,10 @@ private lemma integrable_mul_kernel_unitInterval {z : ℂ} (hz : z.re < 1) (ρ :
     Integrable (fun t : unitInterval ↦ ((t : ℝ) : ℂ) * ((1 - z) / (1 - z * (t : ℝ)) ^ 2)) ρ := by
   have hcont : Continuous (fun t : unitInterval ↦
       ((t : ℝ) : ℂ) * ((1 - z) / (1 - z * (t : ℝ)) ^ 2)) :=
-    (continuous_ofReal.comp continuous_subtype_val).mul
+    (continuous_ofReal.comp continuous_subtypeVal).mul
       (continuous_const.div
         ((continuous_const.sub (continuous_const.mul
-          (continuous_ofReal.comp continuous_subtype_val))) |>.pow 2)
+          (continuous_ofReal.comp continuous_subtypeVal))) |>.pow 2)
         fun t ↦ pow_ne_zero 2 (one_sub_mul_ne_zero_of_re_lt_one hz t))
   exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
@@ -276,7 +281,7 @@ theorem unitStieltjesTransform_injOn_halfPlane (ρ : Measure unitInterval) [IsFi
       ∫ x : unitInterval, ((x : ℝ) : ℂ) / (1 - z * (x : ℝ)) ^ 2 ∂ρ :=
     deriv_unitStieltjesTransform_eq_div ρ (one_sub_mul_slitOne_mem hz)
   have hint_x : Integrable (fun x : unitInterval ↦ (x : ℝ)) ρ :=
-    continuous_subtype_val.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    continuous_subtypeVal.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hint := integrable_mul_kernel_unitInterval hz ρ
   have hquot : deriv (unitStieltjesTransform ρ) z / deriv (fun w : ℂ ↦ -Complex.log (1 - w)) z =
       ∫ x : unitInterval, ((x : ℝ) : ℂ) * ((1 - z) / (1 - z * (x : ℝ)) ^ 2) ∂ρ := by
@@ -294,7 +299,7 @@ theorem unitStieltjesTransform_injOn_halfPlane (ρ : Measure unitInterval) [IsFi
       ∫ x : unitInterval, (((x : ℝ) : ℂ) * ((1 - z) / (1 - z * (x : ℝ)) ^ 2)).re ∂ρ := by
     refine integral_mono hm_int hint.re fun x ↦ ?_
     rw [re_ofReal_mul, mul_comm m (x : ℝ)]
-    exact mul_le_mul_of_nonneg_left (hm_le x) x.2.1
+    exact mul_le_mul_of_nonneg_left (hm_le x) x.property.1
   rw [integral_const_mul] at hle
   linarith [mul_pos hm hpos]
 
@@ -330,9 +335,9 @@ theorem hasDerivAt_mul_unitStieltjesTransform (ρ : Measure unitInterval) [IsFin
     rw [hfun]
     have hcont : Continuous (fun x : unitInterval ↦
         ((x : ℝ) : ℂ) * ((1 - z * (x : ℝ)) ^ 2)⁻¹) :=
-      (continuous_ofReal.comp continuous_subtype_val).mul
+      (continuous_ofReal.comp continuous_subtypeVal).mul
         (Continuous.inv₀ ((continuous_const.sub (continuous_const.mul
-          (continuous_ofReal.comp continuous_subtype_val))).pow 2)
+          (continuous_ofReal.comp continuous_subtypeVal))).pow 2)
           fun x ↦ pow_ne_zero 2 (hne x))
     exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hint₂ : Integrable (fun x : unitInterval ↦

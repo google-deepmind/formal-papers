@@ -1,16 +1,17 @@
 module
 
-public import Mathlib.Analysis.Calculus.MeanValue
-public import Mathlib.Analysis.Real.Pi.Bounds
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.IdentDistrib
-public import Mathlib.Probability.Independence.CharacteristicFunction
-public import Mathlib.Tactic
+public import Mathlib.Probability.Independence.Basic
 
-@[expose] public section
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Probability.Independence.CharacteristicFunction
+
+public section
 
 /-!
 # Characteristic Function Modulus and Difference Bounds Under Finite Third Moment
@@ -956,7 +957,7 @@ theorem norm_charFun_pow_sub_exp_le_parametric {μ : Measure ℝ} [IsProbability
   set w : ℂ := Complex.exp (-(u : ℂ) ^ 2 / 2)
   set M : ℝ := Real.exp (-((1 / 2 - α / 6) * u ^ 2))
   have hwn : w ^ n = Complex.exp (-(t : ℂ) ^ 2 / 2) := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     have hsqrt_c_ne : (Real.sqrt n : ℂ) ≠ 0 := by exact_mod_cast hsqrt_ne
     have hsqrt_c_sq : (Real.sqrt n : ℂ) ^ 2 = (n : ℂ) := by exact_mod_cast hsqrt_sq
@@ -981,7 +982,7 @@ theorem norm_charFun_pow_sub_exp_le_parametric {μ : Measure ℝ} [IsProbability
   rw [hwn] at hpow
   have hM_pow : M ^ (n - 1) =
       Real.exp (-(((n : ℝ) - 1) / (n : ℝ) * (1 / 2 - α / 6) * t ^ 2)) := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 1
     rw [Nat.cast_sub hn, Nat.cast_one]
     have hu_sq : u ^ 2 = t ^ 2 / (n : ℝ) := by

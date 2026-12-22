@@ -36,6 +36,11 @@ parastrophy action (`parastrophy`, `instMulActionPermFinThree`).
 - `LatinSquare.tripleSet`, `LatinSquare.IsOrthogonalArray3`, `LatinSquare.ofOrthogonalArray3`,
   `LatinSquare.equivOrthogonalArray3`, `LatinSquare.isLatinSquare_iff_isOrthogonalArray3`,
   `LatinSquare.parastrophy`, `LatinSquare.instMulActionPermFinThree`.
+
+## References
+
+* Mwawi M. Nyirenda, Siaw-Lynn Ng, Keith M. Martin, *A Combinatorial Model of Interference in
+  Frequency Hopping Schemes*, arXiv:1508.02570 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -843,15 +848,16 @@ arrays `{T : Set (Fin 3 → α) // IsOrthogonalArray3 T}`. -/
 noncomputable def equivOrthogonalArray3 :
     LatinSquare α ≃ {T : Set (Fin 3 → α) // IsOrthogonalArray3 T} where
   toFun L := ⟨L.tripleSet, L.isOrthogonalArray3_tripleSet⟩
-  invFun T := ofOrthogonalArray3 T.2
+  invFun T := ofOrthogonalArray3 T.property
   left_inv L := ofOrthogonalArray3_tripleSet L
-  right_inv T := Subtype.ext (tripleSet_ofOrthogonalArray3 T.2)
+  right_inv T := Subtype.ext (tripleSet_ofOrthogonalArray3 T.property)
 
 /-- Definitional unfolding of `LatinSquare.equivOrthogonalArray3`. -/
 lemma equivOrthogonalArray3_def :
     equivOrthogonalArray3 (α := α) =
-      ⟨fun L ↦ ⟨L.tripleSet, L.isOrthogonalArray3_tripleSet⟩, fun T ↦ ofOrthogonalArray3 T.2,
-        ofOrthogonalArray3_tripleSet, fun T ↦ Subtype.ext (tripleSet_ofOrthogonalArray3 T.2)⟩ := rfl
+      ⟨fun L ↦ ⟨L.tripleSet, L.isOrthogonalArray3_tripleSet⟩, fun T ↦ ofOrthogonalArray3 T.property,
+        ofOrthogonalArray3_tripleSet,
+          fun T ↦ Subtype.ext (tripleSet_ofOrthogonalArray3 T.property)⟩ := rfl
 
 /-- Evaluating `equivOrthogonalArray3` on `L` returns its underlying `L.tripleSet`. -/
 @[simp, grind =] lemma equivOrthogonalArray3_apply (L : LatinSquare α) :
@@ -860,7 +866,7 @@ lemma equivOrthogonalArray3_def :
 /-- Evaluating `equivOrthogonalArray3.symm` on `T` returns `ofOrthogonalArray3 T.2`. -/
 @[simp, grind =] lemma equivOrthogonalArray3_symm_apply
     (T : {T : Set (Fin 3 → α) // IsOrthogonalArray3 T}) :
-    equivOrthogonalArray3.symm T = ofOrthogonalArray3 T.2 := rfl
+    equivOrthogonalArray3.symm T = ofOrthogonalArray3 T.property := rfl
 
 /-- Unbundled orthogonal-array characterization: `L : α → α → α` is a Latin square if and only if
 `{t : Fin 3 → α | L (t 0) (t 1) = t 2}` satisfies `IsOrthogonalArray3`. -/

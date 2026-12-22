@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.LaplaceTransform.ExponentialConvex.StieltjesMoment
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
+import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Probability.Distributions.LogNormal.MomentIndeterminacy
 import TauCeti.Probability.Moments.Determinacy
@@ -545,11 +546,11 @@ noncomputable def polyEvalReal : ℝ[X] →ₗ[ℝ] polyGrowthContReal where
   map_smul' c P := by rw [RingHom.id_apply]; ext x; simp
 
 /-- The underlying real function of `polyEvalReal P` is polynomial evaluation `fun x ↦ P.eval x`. -/
-lemma polyEvalReal_def (P : ℝ[X]) : (polyEvalReal P).1 = fun x : ℝ ↦ P.eval x := rfl
+lemma polyEvalReal_def (P : ℝ[X]) : (polyEvalReal P).val = fun x : ℝ ↦ P.eval x := rfl
 
 /-- Evaluating `polyEvalReal P` at $x \in \mathbb{R}$ gives $P(x)$. -/
 @[simp, grind =]
-theorem polyEvalReal_apply (P : ℝ[X]) (x : ℝ) : (polyEvalReal P).1 x = P.eval x := rfl
+theorem polyEvalReal_apply (P : ℝ[X]) (x : ℝ) : (polyEvalReal P).val x = P.eval x := rfl
 
 /-- Polynomial evaluation `polyEvalReal` is injective because $\mathbb{R}$ is infinite. -/
 theorem polyEvalReal_injective : Function.Injective polyEvalReal := by
@@ -570,12 +571,12 @@ via Marcel Riesz's positive cone extension theorem (`riesz_extension`). -/
 theorem exists_positive_extension_polyGrowthContReal {s : ℕ → ℝ} (hs : IsHankelPosSemidef s) :
     ∃ Λ_E : polyGrowthContReal →ₗ[ℝ] ℝ,
       (∀ P : ℝ[X], Λ_E (polyEvalReal P) = momentLinearMap s P) ∧
-        ∀ {f g : polyGrowthContReal}, (∀ x : ℝ, f.1 x ≤ g.1 x) → Λ_E f ≤ Λ_E g := by
+        ∀ {f g : polyGrowthContReal}, (∀ x : ℝ, f.val x ≤ g.val x) → Λ_E f ≤ Λ_E g := by
   let posCone : PointedCone ℝ polyGrowthContReal :=
-    { carrier := {f | ∀ x : ℝ, 0 ≤ f.1 x}
+    { carrier := {f | ∀ x : ℝ, 0 ≤ f.val x}
       zero_mem' := fun _ ↦ le_rfl
       add_mem' := fun hf hg x ↦ add_nonneg (hf x) (hg x)
-      smul_mem' := fun c _ hf x ↦ mul_nonneg c.2 (hf x) }
+      smul_mem' := fun c _ hf x ↦ mul_nonneg c.val_nonneg (hf x) }
   let e_poly := LinearEquiv.ofInjective polyEvalReal polyEvalReal_injective
   let f_pmap : polyGrowthContReal →ₗ.[ℝ] ℝ :=
     ⟨LinearMap.range polyEvalReal, (momentLinearMap s).comp e_poly.symm.toLinearMap⟩
@@ -587,7 +588,7 @@ theorem exists_positive_extension_polyGrowthContReal {s : ℕ → ℝ} (hs : IsH
       fun u ↦ by have h := hx u; rwa [← hPx] at h
   have hf_dense : ∀ y : polyGrowthContReal,
       ∃ x : f_pmap.domain, (x : polyGrowthContReal) + y ∈ posCone := fun y ↦ by
-    rcases y.2.2 with ⟨m, Cy, _, hyb⟩
+    rcases y.property.2 with ⟨m, Cy, _, hyb⟩
     let Q : ℝ[X] := C Cy * (1 + X ^ (2 * m))
     refine ⟨⟨polyEvalReal Q, LinearMap.mem_range_self polyEvalReal Q⟩, fun u ↦ ?_⟩
     dsimp only [posCone]; simp only [Submodule.coe_add, Pi.add_apply, polyEvalReal_apply]
@@ -599,7 +600,7 @@ theorem exists_positive_extension_polyGrowthContReal {s : ℕ → ℝ} (hs : IsH
     have h1_eq : Λ_E xp = f_pmap xp := hΛ_eq xp
     have h2_eq : e_poly.symm xp = P := e_poly.symm_apply_apply P
     dsimp only [xp, f_pmap, LinearPMap.mk_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe] at h1_eq h2_eq
+      LinearEquiv.coe_toLinearMap] at h1_eq h2_eq
     rwa [h2_eq] at h1_eq
   · rw [← sub_nonneg, ← map_sub]
     exact hΛ_pos (g - f) fun x ↦ sub_nonneg.mpr (hle x)
@@ -775,9 +776,9 @@ theorem exists_representsHamburgerMoment_of_isHankelPosSemidef {s : ℕ → ℝ}
       polyEvalReal (X ^ k) - compactSupportToPolyGrowth (hamburgerCutoffMonomial n k)
     let maj : polyGrowthContReal :=
       ((1 / ((n : ℝ) + 1) ^ (k + 2)) : ℝ) • polyEvalReal (X ^ (2 * k + 2))
-    have hrem_apply : ∀ x : ℝ, rem.1 x = x ^ k - hamburgerCutoffMonomial n k x := fun x ↦ by
+    have hrem_apply : ∀ x : ℝ, rem.val x = x ^ k - hamburgerCutoffMonomial n k x := fun x ↦ by
       simp [rem, compactSupportToPolyGrowth]
-    have hmaj_apply : ∀ x : ℝ, maj.1 x = (1 / ((n : ℝ) + 1) ^ (k + 2)) * x ^ (2 * k + 2) :=
+    have hmaj_apply : ∀ x : ℝ, maj.val x = (1 / ((n : ℝ) + 1) ^ (k + 2)) * x ^ (2 * k + 2) :=
       fun x ↦ by simp [maj]
     have hupper : Λ_E rem ≤ Λ_E maj := hΛ_mono fun x ↦ by
       rw [hrem_apply, hmaj_apply]

@@ -46,6 +46,11 @@ such that both `insert a B ∈ ℱ` and `A.erase a ∈ ℱ`.
   `PaperLib.Greedoid.vacuous_strong_exchange_nonGreedoidFin2`,
   `PaperLib.Greedoid.not_accessible_nonGreedoidFin2`: strict separation witnesses
   (`Matroids ⊊ Strong Greedoids ⊊ Greedoids`) and sharpness of accessibility.
+
+## References
+
+* Dmitrii Krachun, Rozalina Mirgalimova, *Strong greedoid structure of $r$-removed
+  $P$-orderings*, arXiv:2309.10104 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

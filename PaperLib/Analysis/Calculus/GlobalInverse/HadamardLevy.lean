@@ -32,9 +32,14 @@ estimate.
 - `isContDiffDiffeomorph_and_norm_sub_le_of_norm_fderiv_symm_le`,
   `isContDiffDiffeomorph_of_norm_fderiv_symm_le`: infinite-dimensional Banach-space Hadamard–Lévy
   global inverse theorem and global $M$-Lipschitz inverse estimate.
+
+## References
+
+* Benjamin Doyon, Friedrich Hübner, Takato Yoshimura, *Generalised $T\bar{T}$-deformations of
+  classical free particles*, arXiv:2312.14855 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -395,13 +400,13 @@ private lemma continuousAt_endpoint_of_segmentLiftFamily {f : E → F} (hn : 1 �
   let I1 : Set ℝ := Icc (0 : ℝ) 1
   have : PreconnectedSpace I1 :=
     isPreconnected_iff_preconnectedSpace.1 (convex_Icc 0 1).isPreconnected
-  let T : Set I1 := {t : I1 | ContinuousAt (fun y : F ↦ Γ₀ y t.1) y₀}
+  let T : Set I1 := {t : I1 | ContinuousAt (fun y : F ↦ Γ₀ y t.val) y₀}
   have h0T : (⟨0, le_rfl, zero_le_one⟩ : I1) ∈ T := by
     change ContinuousAt (fun y : F ↦ Γ₀ y 0) y₀
     rw [show (fun y : F ↦ Γ₀ y 0) = fun _ ↦ (0 : E) from funext fun y ↦ (hΓ₀ y).2.1]
     exact continuousAt_const
   have hT_closed : IsClosed T := isClosed_iff_clusterPt.2 fun t ht_cl ↦ by
-    change ContinuousAt (fun y : F ↦ Γ₀ y t.1) y₀
+    change ContinuousAt (fun y : F ↦ Γ₀ y t.val) y₀
     rw [Metric.continuousAt_iff]
     intro ε hε
     let R : ℝ := ‖y₀ - f 0‖ + 1
@@ -413,7 +418,7 @@ private lemma continuousAt_endpoint_of_segmentLiftFamily {f : E → F} (hn : 1 �
     have hst : ‖(t : ℝ) - s‖ < η := by
       rw [norm_sub_rev]
       simpa [Subtype.dist_eq, dist_eq_norm] using Metric.mem_ball.1 hs_ball
-    have hsT_cont : ContinuousAt (fun y : F ↦ Γ₀ y s.1) y₀ := hsT
+    have hsT_cont : ContinuousAt (fun y : F ↦ Γ₀ y s.val) y₀ := hsT
     obtain ⟨δ₁, hδ₁_pos, hδ₁⟩ := Metric.continuousAt_iff.1 hsT_cont (ε / 2) (half_pos hε)
     refine ⟨min δ₁ 1, lt_min hδ₁_pos zero_lt_one, fun y hy ↦ ?_⟩
     have hy_1 : ‖y - y₀‖ < 1 := by simpa [dist_eq_norm] using hy.trans_le (min_le_right _ _)
@@ -423,58 +428,59 @@ private lemma continuousAt_endpoint_of_segmentLiftFamily {f : E → F} (hn : 1 �
         _ ≤ ‖y - y₀‖ + ‖y₀ - f 0‖ := norm_add_le _ _
         _ ≤ R := by dsimp [R]; linarith
     have hy₀_R : ‖y₀ - f 0‖ ≤ R := by simp [R]
-    have hlip_y : ‖Γ₀ y t.1 - Γ₀ y s.1‖ ≤ ε / 4 :=
+    have hlip_y : ‖Γ₀ y t.val - Γ₀ y s.val‖ ≤ ε / 4 :=
       calc
-        ‖Γ₀ y t.1 - Γ₀ y s.1‖ ≤ (M * ‖y - f 0‖) * ‖(t : ℝ) - s‖ :=
-          norm_segmentLift_sub_le hn hf he hM (hΓ₀ y) t.2 s.2
+        ‖Γ₀ y t.val - Γ₀ y s.val‖ ≤ (M * ‖y - f 0‖) * ‖(t : ℝ) - s‖ :=
+          norm_segmentLift_sub_le hn hf he hM (hΓ₀ y) t.property s.property
         _ ≤ (M * R) * η := by gcongr
         _ ≤ (M * R + 1) * η := by gcongr; linarith
         _ = ε / 4 := by simp only [η]; field_simp [hMR_pos.ne']
-    have hlip_y₀ : ‖Γ₀ y₀ s.1 - Γ₀ y₀ t.1‖ ≤ ε / 4 :=
+    have hlip_y₀ : ‖Γ₀ y₀ s.val - Γ₀ y₀ t.val‖ ≤ ε / 4 :=
       calc
-        ‖Γ₀ y₀ s.1 - Γ₀ y₀ t.1‖ ≤ (M * ‖y₀ - f 0‖) * ‖(s : ℝ) - t‖ :=
-          norm_segmentLift_sub_le hn hf he hM (hΓ₀ y₀) s.2 t.2
+        ‖Γ₀ y₀ s.val - Γ₀ y₀ t.val‖ ≤ (M * ‖y₀ - f 0‖) * ‖(s : ℝ) - t‖ :=
+          norm_segmentLift_sub_le hn hf he hM (hΓ₀ y₀) s.property t.property
         _ = (M * ‖y₀ - f 0‖) * ‖(t : ℝ) - s‖ := by rw [norm_sub_rev (s : ℝ) t]
         _ ≤ (M * R) * η := by gcongr
         _ ≤ (M * R + 1) * η := by gcongr; linarith
         _ = ε / 4 := by simp only [η]; field_simp [hMR_pos.ne']
-    have hmid : ‖Γ₀ y s.1 - Γ₀ y₀ s.1‖ < ε / 2 := by
+    have hmid : ‖Γ₀ y s.val - Γ₀ y₀ s.val‖ < ε / 2 := by
       simpa [dist_eq_norm] using hδ₁ (hy.trans_le (min_le_left _ _))
     rw [dist_eq_norm]
     calc
-      ‖Γ₀ y t.1 - Γ₀ y₀ t.1‖ =
-          ‖(Γ₀ y t.1 - Γ₀ y s.1) + (Γ₀ y s.1 - Γ₀ y₀ s.1) + (Γ₀ y₀ s.1 - Γ₀ y₀ t.1)‖ := by
+      ‖Γ₀ y t.val - Γ₀ y₀ t.val‖ =
+          ‖(Γ₀ y t.val - Γ₀ y s.val) + (Γ₀ y s.val - Γ₀ y₀ s.val) +
+              (Γ₀ y₀ s.val - Γ₀ y₀ t.val)‖ := by
         congr 1; abel
-      _ ≤ ‖Γ₀ y t.1 - Γ₀ y s.1‖ + ‖Γ₀ y s.1 - Γ₀ y₀ s.1‖ + ‖Γ₀ y₀ s.1 - Γ₀ y₀ t.1‖ :=
+      _ ≤ ‖Γ₀ y t.val - Γ₀ y s.val‖ + ‖Γ₀ y s.val - Γ₀ y₀ s.val‖ + ‖Γ₀ y₀ s.val - Γ₀ y₀ t.val‖ :=
         (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
       _ < ε / 4 + ε / 2 + ε / 4 := by linarith
       _ = ε := by ring
   have hT_open : IsOpen T := isOpen_iff_mem_nhds.2 fun t htT ↦ by
     obtain ⟨Θ, hΘf, htΘ, _, _⟩ :=
       TauCeti.ContDiffOn.exists_openPartialHomeomorph hf.contDiffOn isOpen_univ
-        (mem_univ (Γ₀ y₀ t.1)) hn (he (Γ₀ y₀ t.1))
-    have hfg_t : Θ (Γ₀ y₀ t.1) = segmentTarget 𝕜 (f 0) y₀ t.1 := by
-      rw [hΘf, (hΓ₀ y₀).2.2 t.1 t.2]
+        (mem_univ (Γ₀ y₀ t.val)) hn (he (Γ₀ y₀ t.val))
+    have hfg_t : Θ (Γ₀ y₀ t.val) = segmentTarget 𝕜 (f 0) y₀ t.val := by
+      rw [hΘf, (hΓ₀ y₀).2.2 t.val t.property]
     obtain ⟨ρ, hρ_pos, hρ_tgt⟩ :=
       Metric.isOpen_iff.1 Θ.open_target _ (hfg_t ▸ Θ.map_source htΘ)
     obtain ⟨δs, hδs_pos, hδs⟩ :=
       Metric.continuousAt_iff.1
-        ((continuous_segmentTarget (𝕜 := 𝕜) (f 0) y₀).continuousAt (x := t.1)) (ρ / 2)
+        ((continuous_segmentTarget (𝕜 := 𝕜) (f 0) y₀).continuousAt (x := t.val)) (ρ / 2)
         (half_pos hρ_pos)
-    have hVy_src : (fun y : F ↦ Γ₀ y t.1) ⁻¹' Θ.source ∈ 𝓝 y₀ :=
+    have hVy_src : (fun y : F ↦ Γ₀ y t.val) ⁻¹' Θ.source ∈ 𝓝 y₀ :=
       htT.preimage_mem_nhds (Θ.open_source.mem_nhds htΘ)
     refine Filter.mem_of_superset (Metric.ball_mem_nhds t hδs_pos) fun s hs_ball ↦ ?_
-    have hst_lt : ‖(s : ℝ) - t.1‖ < δs := by
+    have hst_lt : ‖(s : ℝ) - t.val‖ < δs := by
       simpa [Subtype.dist_eq, dist_eq_norm] using Metric.mem_ball.1 hs_ball
-    have huIcc_sub : uIcc t.1 s.1 ⊆ Icc 0 1 := uIcc_subset_Icc t.2 s.2
-    have hV_eq : (fun y : F ↦ Γ₀ y s.1) =ᶠ[𝓝 y₀]
-        fun y : F ↦ Θ.symm (segmentTarget 𝕜 (f 0) y s.1) := by
+    have huIcc_sub : uIcc t.val s.val ⊆ Icc 0 1 := uIcc_subset_Icc t.property s.property
+    have hV_eq : (fun y : F ↦ Γ₀ y s.val) =ᶠ[𝓝 y₀]
+        fun y : F ↦ Θ.symm (segmentTarget 𝕜 (f 0) y s.val) := by
       filter_upwards [hVy_src, Metric.ball_mem_nhds y₀ (half_pos hρ_pos)] with y hy_src hy_ball
-      have huIcc_tgt : ∀ u ∈ uIcc t.1 s.1, segmentTarget 𝕜 (f 0) y u ∈ Θ.target := fun u hu ↦ by
+      have huIcc_tgt : ∀ u ∈ uIcc t.val s.val, segmentTarget 𝕜 (f 0) y u ∈ Θ.target := fun u hu ↦ by
         apply hρ_tgt; rw [Metric.mem_ball, dist_eq_norm]
-        have hut : dist u t.1 < δs := by
+        have hut : dist u t.val < δs := by
           rw [Real.dist_eq]
-          have hle : |u - t.1| ≤ |s.1 - t.1| := by
+          have hle : |u - t.val| ≤ |s.val - t.val| := by
             rcases mem_uIcc.1 hu with ⟨h1, h2⟩ | ⟨h1, h2⟩
             · rw [abs_of_nonneg (sub_nonneg.2 h1), abs_of_nonneg (sub_nonneg.2 (h1.trans h2))]
               linarith
@@ -482,36 +488,37 @@ private lemma continuousAt_endpoint_of_segmentLiftFamily {f : E → F} (hn : 1 �
               linarith
           exact hle.trans_lt (by simpa [Real.dist_eq] using hst_lt)
         have h1 := norm_segmentTarget_sub_le (𝕜 := 𝕜) (f 0) y y₀ (huIcc_sub hu)
-        have h2 : ‖segmentTarget 𝕜 (f 0) y₀ u - segmentTarget 𝕜 (f 0) y₀ t.1‖ < ρ / 2 := by
+        have h2 : ‖segmentTarget 𝕜 (f 0) y₀ u - segmentTarget 𝕜 (f 0) y₀ t.val‖ < ρ / 2 := by
           simpa [dist_eq_norm] using hδs hut
         have hy_lt : ‖y - y₀‖ < ρ / 2 := by simpa [dist_eq_norm] using Metric.mem_ball.1 hy_ball
         calc
-          ‖segmentTarget 𝕜 (f 0) y u - segmentTarget 𝕜 (f 0) y₀ t.1‖ ≤
+          ‖segmentTarget 𝕜 (f 0) y u - segmentTarget 𝕜 (f 0) y₀ t.val‖ ≤
               ‖segmentTarget 𝕜 (f 0) y u - segmentTarget 𝕜 (f 0) y₀ u‖ +
-                ‖segmentTarget 𝕜 (f 0) y₀ u - segmentTarget 𝕜 (f 0) y₀ t.1‖ :=
+                ‖segmentTarget 𝕜 (f 0) y₀ u - segmentTarget 𝕜 (f 0) y₀ t.val‖ :=
             norm_sub_le_norm_sub_add_norm_sub _ _ _
           _ < ρ := by linarith
-      have hcoinc : EqOn (Γ₀ y) (fun u ↦ Θ.symm (segmentTarget 𝕜 (f 0) y u)) (uIcc t.1 s.1) := by
+      have hcoinc : EqOn (Γ₀ y) (fun u ↦ Θ.symm (segmentTarget 𝕜 (f 0) y u))
+          (uIcc t.val s.val) := by
         refine eqOn_lifts_of_isLocalHomeomorph hloc isPreconnected_uIcc left_mem_uIcc
           ((hΓ₀ y).1.mono huIcc_sub) ?_ ?_ ?_
         · exact Θ.continuousOn_symm.comp
             (continuous_segmentTarget (𝕜 := 𝕜) (f 0) y).continuousOn huIcc_tgt
-        · have hft : Θ (Γ₀ y t.1) = segmentTarget 𝕜 (f 0) y t.1 := by
-            rw [hΘf, (hΓ₀ y).2.2 t.1 t.2]
-          have hsrc_t : Γ₀ y t.1 ∈ Θ.source := hy_src
+        · have hft : Θ (Γ₀ y t.val) = segmentTarget 𝕜 (f 0) y t.val := by
+            rw [hΘf, (hΓ₀ y).2.2 t.val t.property]
+          have hsrc_t : Γ₀ y t.val ∈ Θ.source := hy_src
           rw [← hft, Θ.left_inv hsrc_t]
         · intro u hu
           exact ((hΓ₀ y).2.2 u (huIcc_sub hu)).trans
             ((Θ.right_inv (huIcc_tgt u hu)).symm.trans
               (congrFun hΘf (Θ.symm (segmentTarget 𝕜 (f 0) y u))))
       exact hcoinc right_mem_uIcc
-    have hcont_seg_y : Continuous (fun y : F ↦ segmentTarget 𝕜 (f 0) y s.1) := by
+    have hcont_seg_y : Continuous (fun y : F ↦ segmentTarget 𝕜 (f 0) y s.val) := by
       simp only [segmentTarget_def]; fun_prop
-    have hmem_s : segmentTarget 𝕜 (f 0) y₀ s.1 ∈ Θ.target :=
+    have hmem_s : segmentTarget 𝕜 (f 0) y₀ s.val ∈ Θ.target :=
       hρ_tgt (Metric.mem_ball.2 ((hδs hst_lt).trans (half_lt_self hρ_pos)))
-    have hc_symm : ContinuousAt Θ.symm (segmentTarget 𝕜 (f 0) y₀ s.1) :=
+    have hc_symm : ContinuousAt Θ.symm (segmentTarget 𝕜 (f 0) y₀ s.val) :=
       Θ.continuousOn_symm.continuousAt (Θ.open_target.mem_nhds hmem_s)
-    exact (ContinuousAt.comp (f := fun y : F ↦ segmentTarget 𝕜 (f 0) y s.1)
+    exact (ContinuousAt.comp (f := fun y : F ↦ segmentTarget 𝕜 (f 0) y s.val)
       hc_symm hcont_seg_y.continuousAt).congr hV_eq.symm
   exact isPreconnected_univ.subset_isClopen ⟨hT_closed, hT_open⟩
     ⟨⟨0, le_rfl, zero_le_one⟩, trivial, h0T⟩ (mem_univ (⟨1, zero_le_one, le_rfl⟩ : I1))

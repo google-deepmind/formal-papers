@@ -341,7 +341,7 @@ private theorem abs_prod_sub_le_of_rel_err {K : ℕ} (hK : 0 < K) {ε : ℝ}
     have h1 : (1 + α) ^ K ≤ (Real.exp α) ^ K :=
       pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp α]) K
     have h2 : (Real.exp α) ^ K = Real.exp (ε / 6) := by
-      rw [← Real.exp_nat_mul, hKα]
+      rw [← Real.exp_natCast_mul, hKα]
     have h3 : Real.exp (ε / 6) ≤ 1 + 2 * (ε / 6) :=
       exp_le_one_add_two_mul (by linarith) (by linarith)
     linarith
@@ -541,7 +541,7 @@ private theorem exp_one_le_three : Real.exp 1 ≤ 3 := by
     rw [mul_inv_cancel₀ (Real.exp_pos _).ne'] at hmul
     linarith
   have h3 : Real.exp 1 = (Real.exp (1 / 10 : ℝ)) ^ 10 := by
-    rw [← Real.exp_nat_mul]; norm_num
+    rw [← Real.exp_natCast_mul]; norm_num
   rw [h3]
   calc (Real.exp (1 / 10 : ℝ)) ^ 10
       ≤ (10 / 9 : ℝ) ^ 10 := pow_le_pow_left₀ (Real.exp_pos _).le h2 10
@@ -612,7 +612,7 @@ private theorem warm_start_inv_sqrt_le {m nHalf : ℕ} {R L : ℝ}
     have hpow : (N : ℝ) ^ m ≤ Real.exp ((m : ℝ) * (N : ℝ)) := by
       calc (N : ℝ) ^ m ≤ (Real.exp (N : ℝ)) ^ m :=
             pow_le_pow_left₀ (Nat.cast_nonneg N) (by linarith [Real.add_one_le_exp (N : ℝ)]) m
-        _ = Real.exp ((m : ℝ) * (N : ℝ)) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((m : ℝ) * (N : ℝ)) := by rw [← Real.exp_natCast_mul]
     calc ∑ k : Fin m → Fin N, w k
         ≤ ∑ _k : Fin m → Fin N, Real.exp R := Finset.sum_le_sum fun k _ ↦ hpt k
       _ = (N : ℝ) ^ m * Real.exp R := by simp [Finset.sum_const, nsmul_eq_mul]

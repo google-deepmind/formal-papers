@@ -34,6 +34,11 @@ gamma function (`PaperLib.Analysis.SpecialFunctions.DoubleGamma.Extension`).
   `Complex.deriv_upsilonB_zero`, `Real.deriv_upsilonB_zero`,
   `Complex.deriv_upsilonB_zero_ne_zero`, `Real.deriv_upsilonB_zero_pos`: derivative
   `Υ_b'(0) = 2π / Γ_b(Q)²` and its positivity for `b > 0`.
+
+## References
+
+* Christian Ferko, James Halverson, Aaron Mutchler, *Universality of Neural Network Field
+  Theory*, arXiv:2601.14453 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

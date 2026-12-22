@@ -558,7 +558,7 @@ theorem IsLocallyBoundedAboveOn.bddAbove_segment {E : Type*} [AddCommMonoid E] [
     obtain ⟨W, hW_open, hW_mem, hWU⟩ := mem_nhdsWithin.mp hU
     exact ⟨γ ⁻¹' W, hW_open.preimage hγ_cont, hW_mem, M, fun s hs ↦
       hM ⟨γ s, hWU ⟨hs.1, segment_mem_of_convex hD hx hy hs.2⟩, rfl⟩⟩
-  choose V hV_open hV_mem M hM using fun t : Icc (0 : ℝ) 1 ↦ hopen t.1 t.2
+  choose V hV_open hV_mem M hM using fun t : Icc (0 : ℝ) 1 ↦ hopen t.val t.property
   obtain ⟨s, hs⟩ := isCompact_Icc.elim_finite_subcover V hV_open
     (fun t ht ↦ mem_iUnion.mpr ⟨⟨t, ht⟩, hV_mem ⟨t, ht⟩⟩)
   refine ⟨s.sum (fun i ↦ max (M i) 0), ?_⟩
@@ -662,7 +662,7 @@ theorem IsRadiallyIncreasingOn.isRadiallyBoundedOn {S : Set X} {h : X → ℝ}
 theorem IsRadiallyIncreasingOn.isRadiallyMeasurableOn {S : Set X} {h : X → ℝ}
     (hinc : IsRadiallyIncreasingOn S h) : IsRadiallyMeasurableOn S h :=
   fun _ hu ↦ (show Monotone ((Icc (0 : ℝ) 1).domRestrict fun t : ℝ ↦ h (t • _)) from
-    fun a b hab ↦ hinc hu a.2 b.2 hab).measurable
+    fun a b hab ↦ hinc hu a.property b.property hab).measurable
 
 /-- A radially bounded and radially measurable function on `S` is radially integrable on `S`. -/
 theorem IsRadiallyBoundedOn.isRadiallyIntegrableOn {S : Set X} {h : X → ℝ}
@@ -680,7 +680,7 @@ theorem IsRadiallyIncreasingOn.isRadiallyIntegrableOn {S : Set X} {h : X → ℝ
 /-- Every radially upper semicontinuous function on `S` is radially measurable on `S`. -/
 theorem IsRadiallyUpperSemicontinuousOn.isRadiallyMeasurableOn {S : Set X} {h : X → ℝ}
     (husc : IsRadiallyUpperSemicontinuousOn S h) : IsRadiallyMeasurableOn S h :=
-  fun _ hu ↦ (upperSemicontinuousOn_iff_restrict.mpr (husc hu)).measurable
+  fun _ hu ↦ (upperSemicontinuous_restrict_iff.mpr (husc hu)).measurable
 
 /-- Every radially lower semicontinuous function on `S` is radially measurable on `S`. -/
 theorem IsRadiallyLowerSemicontinuousOn.isRadiallyMeasurableOn {S : Set X} {h : X → ℝ}
@@ -1217,7 +1217,7 @@ theorem IsApproxJensenConvexOn.isHemiintegrableOn_of_isSegmentUpperSemicontinuou
   obtain ⟨L, hL⟩ := hJ.bddBelow_segment_of_bddAbove hD hbdd hx hy hup
   obtain ⟨U, hU⟩ := hup
   have hmeas : Measurable ((Icc (0 : ℝ) 1).domRestrict fun t : ℝ ↦ f (t • x + (1 - t) • y)) :=
-    (upperSemicontinuousOn_iff_restrict.mpr (husc hx hy)).measurable
+    (upperSemicontinuous_restrict_iff.mpr (husc hx hy)).measurable
   exact integrableOn_Icc_of_aestronglyMeasurable_of_bdd (M := max |U| |L|)
     (aestronglyMeasurable_of_domRestrict_measurable hmeas)
     (fun t ht ↦ abs_le_max_abs (hL ⟨t, ht, rfl⟩) (hU ⟨t, ht, rfl⟩))

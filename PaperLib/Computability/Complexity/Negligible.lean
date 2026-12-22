@@ -59,6 +59,12 @@ pseudorandom function advantage on top of `ComputationalIndistinguishability`:
   `Computability.prfAdvantage_nonneg`, `Computability.prfAdvantage_le_one`,
   `Computability.prfAdvantage_id`, `Computability.prfAdvantage_le_statisticalDistance`,
   `Computability.uniformFintype_fun_eval_notMem`.
+
+## References
+
+* Sidong Guo, Sajani Vithana, Atefeh Gilani, Lalitha Sankar, Oliver Kosut, et al., *Feedback
+  Coding Enables Inference-Time Covert Agentic Communication*, arXiv:2609.24994 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -503,7 +509,7 @@ private lemma card_collision_pair_mul_card (α : Type*) [Fintype α] {Q : ℕ}
   have hsub : Fintype.card {ν : Fin Q → α // ν i = ν j} =
       Fintype.card ({k : Fin Q // k ≠ i} → α) := by
     refine Fintype.card_congr
-      { toFun := fun ν k ↦ ν.1 k.1
+      { toFun := fun ν k ↦ ν.val k.val
         invFun := fun g ↦
           ⟨fun k ↦ if h : k = i then g ⟨j, hij.symm⟩ else g ⟨k, h⟩, by simp [hij.symm]⟩
         left_inv := fun ⟨ν, hν⟩ ↦ by
@@ -674,7 +680,7 @@ theorem prfAdvantage_le_statisticalDistance {Seed Dom Out : Type*} [Fintype Seed
 private def splitEvalNotMemEquiv {Dom Out : Type*} [DecidableEq Dom]
     (S : Finset Dom) {z₀ : Dom} (hz₀ : z₀ ∉ S) :
     (Dom → Out) ≃ ((S → Out) × Out) × ({d : Dom // d ∉ insert z₀ S} → Out) where
-  toFun R := ((fun x : S ↦ R x.1, R z₀), fun u ↦ R u.1)
+  toFun R := ((fun x : S ↦ R x.val, R z₀), fun u ↦ R u.val)
   invFun p d :=
     if hdS : d ∈ S then p.1.1 ⟨d, hdS⟩
     else if hdz : d = z₀ then p.1.2
@@ -701,7 +707,7 @@ private def splitEvalNotMemEquiv {Dom Out : Type*} [DecidableEq Dom]
 evaluating `R` at any fresh point `z₀ ∉ S` are independent and each uniformly distributed. -/
 theorem uniformFintype_fun_eval_notMem {Dom Out : Type*} [Fintype Dom] [DecidableEq Dom]
     [Fintype Out] [Nonempty Out] (S : Finset Dom) {z₀ : Dom} (hz₀ : z₀ ∉ S) :
-    (PMF.uniformFintype (Dom → Out)).map (fun R ↦ (fun x : S ↦ R x.1, R z₀)) =
+    (PMF.uniformFintype (Dom → Out)).map (fun R ↦ (fun x : S ↦ R x.val, R z₀)) =
       (PMF.uniformFintype (S → Out)).prod (PMF.uniformFintype Out) := by
   classical
   let e := splitEvalNotMemEquiv (Out := Out) S hz₀
@@ -710,18 +716,18 @@ theorem uniformFintype_fun_eval_notMem {Dom Out : Type*} [Fintype Dom] [Decidabl
       (Fintype.card (S → Out) * Fintype.card Out) * Fintype.card Rest := by
     rw [Fintype.card_congr e, Fintype.card_prod, Fintype.card_prod]
   ext ⟨g, y⟩
-  have hmap : ((PMF.uniformFintype (Dom → Out)).map (fun R ↦ (fun x : S ↦ R x.1, R z₀))) (g, y) =
+  have hmap : ((PMF.uniformFintype (Dom → Out)).map (fun R ↦ (fun x : S ↦ R x.val, R z₀))) (g, y) =
       ∑ R ∈ Finset.univ.filter (fun R : Dom → Out ↦ (e R).1 = (g, y)),
         PMF.uniformFintype (Dom → Out) R := by
     rw [PMF.map_apply, tsum_fintype, Finset.sum_filter]
     refine Finset.sum_congr rfl fun R _ ↦ ?_
-    have hiff : ((g, y) = (fun x : S ↦ R x.1, R z₀)) ↔ ((e R).1 = (g, y)) := by
+    have hiff : ((g, y) = (fun x : S ↦ R x.val, R z₀)) ↔ ((e R).1 = (g, y)) := by
       simp only [e, splitEvalNotMemEquiv, Equiv.coe_fn_mk]
       exact eq_comm
     by_cases h : (e R).1 = (g, y)
-    · have h' : (g, y) = (fun x : S ↦ R x.1, R z₀) := hiff.mpr h
+    · have h' : (g, y) = (fun x : S ↦ R x.val, R z₀) := hiff.mpr h
       simp [h, h']
-    · have h' : ¬ ((g, y) = (fun x : S ↦ R x.1, R z₀)) := mt hiff.mp h
+    · have h' : ¬ ((g, y) = (fun x : S ↦ R x.val, R z₀)) := mt hiff.mp h
       simp [h, h']
   rw [hmap, PMF.prod_apply, PMF.uniformFintype_apply, PMF.uniformFintype_apply,
     Finset.sum_congr rfl (fun R _ ↦ PMF.uniformFintype_apply R), Finset.sum_const, nsmul_eq_mul]
@@ -730,7 +736,7 @@ theorem uniformFintype_fun_eval_notMem {Dom Out : Type*} [Fintype Dom] [Decidabl
     rw [← Fintype.card_of_subtype (Finset.univ.filter (fun R : Dom → Out ↦ (e R).1 = (g, y)))
       (fun _ ↦ Finset.mem_filter_univ _)]
     refine Fintype.card_congr
-      { toFun := fun R ↦ (e R.1).2
+      { toFun := fun R ↦ (e R.val).2
         invFun := fun h ↦ ⟨e.symm ((g, y), h), by simp⟩
         left_inv := fun ⟨R, hR⟩ ↦ by
           ext1

@@ -64,6 +64,12 @@ bound for two-timescale Lyapunov analysis, and nontrivial positive and sharpness
   `Optimization.exists_regBregmanDiv_pos_of_pos`,
   `Optimization.exists_regBregmanDiv_neg_of_lt`,
   `Optimization.not_exists_young_coupled_descent_of_le`.
+
+## References
+
+* Yaoshuai Ma, Xiao Wang, Wei Yao, Jin Zhang, *SUN-DSBO: A Structured Unified Framework for
+  Nonconvex Decentralized Stochastic Bilevel Optimization*, arXiv:2601.22682 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

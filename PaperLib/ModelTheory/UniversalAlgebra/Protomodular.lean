@@ -47,6 +47,11 @@ of quasivarieties and varieties over an algebraic first-order language `L : Lang
   `not_isBournProtomodular_emptyVariety`, `exists_nontrivial_variety_isBournProtomodular`,
   `exists_nontrivial_quasivariety_protomodular_not_isBarrExact`,
   `exists_nontrivial_variety_not_isBournProtomodular`.
+
+## References
+
+* Dali Zangurashvili, *Right-cancellable protomodular algebras*, arXiv:2103.00278 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -259,8 +264,8 @@ open Quasivariety.ModelCat
 
 private def explicitPullbackMap {E B : Quasivariety.ModelCat.{u, v, w} Q} (f : E ⟶ B)
     {P R : PtCat B} (u : P ⟶ R) : explicitPullbackObj P.p f ⟶ explicitPullbackObj R.p f :=
-  ofHom ⟨fun x ↦ ⟨(u.hom.hom x.1.1, x.1.2), (congr_hom u.w_p x.1.1).trans x.2⟩,
-    fun op x ↦ Subtype.ext (Prod.ext (u.hom.hom.map_fun op fun i ↦ (x i).1.1) rfl),
+  ofHom ⟨fun x ↦ ⟨(u.hom.hom x.val.1, x.val.2), (congr_hom u.w_p x.val.1).trans x.property⟩,
+    fun op x ↦ Subtype.ext (Prod.ext (u.hom.hom.map_fun op fun i ↦ (x i).val.1) rfl),
     fun {_} r _ _ ↦ isEmptyElim r⟩
 
 private theorem isIso_pullback_map_iff_bijective {E B : Quasivariety.ModelCat.{u, v, w} Q}
@@ -333,7 +338,7 @@ theorem SatisfiesBournTerms.isBournProtomodular {Q : L.Quasivariety} {bt : L.Bou
         have hua : u.hom.hom a = u.hom.hom cP := by
           rw [hom_realize_closed u.hom.hom, ← HomClass.realize_term u.hom.hom, hom_comp_pair,
             ← hux, hR.bin_diag i (u.hom.hom x₁)]
-        exact congrArg (fun z ↦ z.1.1)
+        exact congrArg (fun z ↦ z.val.1)
           (hbij.1 (a₁ := ⟨(a, cE), hpa⟩) (a₂ := ⟨(cP, cE), hpc⟩) (Subtype.ext (Prod.ext hua rfl)))
       have harg : (fun i ↦ (bt.bin i).realize ![x₁, x₂]) =
           (fun i ↦ (bt.bin i).realize ![x₁, x₁]) :=
@@ -351,7 +356,7 @@ theorem SatisfiesBournTerms.isBournProtomodular {Q : L.Quasivariety} {bt : L.Bou
           rw [hom_realize_closed f.hom, ← HomClass.realize_term R.p.hom, hom_comp_pair, hy₀,
             hB.bin_diag i (R.p.hom y)]
         obtain ⟨⟨⟨w, _⟩, _⟩, hw⟩ := hbij.2 ⟨(z, cE), hqz⟩
-        exact ⟨w, congrArg (fun p ↦ p.1.1) hw⟩
+        exact ⟨w, congrArg (fun p ↦ p.val.1) hw⟩
       choose w hw using hlift
       refine ⟨bt.recon.realize (Fin.cons x₀ w), ?_⟩
       rw [← HomClass.realize_term u.hom.hom]
@@ -391,8 +396,8 @@ theorem Quasivariety.hasBournTerms_of_isBournProtomodular {Q : L.Quasivariety}
   let PtF₂ : PtCat F₁ := ⟨F₂, p, s, hsec⟩; let u : PtS ⟶ PtF₂ := ⟨ι, rfl, hsS_ι⟩
   have hpb_iso : IsIso ((PtCat.pullback f).map u) := by
     rw [isIso_pullback_map_iff_bijective]
-    refine ⟨fun a b hab ↦ Subtype.ext (Prod.ext (Subtype.ext (congrArg (fun z ↦ z.1.1) hab))
-        (congrArg (fun z ↦ z.1.2) hab)), fun ⟨⟨t, c⟩, ht⟩ ↦
+    refine ⟨fun a b hab ↦ Subtype.ext (Prod.ext (Subtype.ext (congrArg (fun z ↦ z.val.1) hab))
+        (congrArg (fun z ↦ z.val.2) hab)), fun ⟨⟨t, c⟩, ht⟩ ↦
       ⟨⟨(⟨t, Substructure.subset_closure (Set.mem_insert_of_mem _ ⟨c, ht⟩)⟩, c), ht⟩,
         Subtype.ext rfl⟩⟩
   have : (PtCat.pullback f).ReflectsIsomorphisms := hPM f
@@ -872,7 +877,7 @@ theorem not_hasBournTerms_emptyVariety : ¬ emptyVariety.toQuasivariety.HasBourn
     fun _ he ↦ False.elim he)
   have hfn : (fun i : Fin bt.arity ↦ (bt.bin i).realize ![false, false]) =
       (fun i : Fin bt.arity ↦ (bt.bin i).realize ![false, true]) :=
-    funext fun i ↦ (Nat.not_lt_zero i.1 (h0 ▸ i.2)).elim
+    funext fun i ↦ (Nat.not_lt_zero i.val (h0 ▸ i.isLt)).elim
   have hff := hBool.recon_eq false false
   rw [hfn, hBool.recon_eq false true] at hff; exact Bool.noConfusion hff
 

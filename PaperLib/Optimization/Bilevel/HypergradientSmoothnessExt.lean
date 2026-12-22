@@ -43,6 +43,12 @@ Bilevel Programming*, 2018; Dempe, 2002), proved under standard Lean axioms:
   `Optimization.Bilevel.norm_gradient_bilevelReduced_sub_le`,
   `Optimization.Bilevel.hasLipschitzGrad_bilevelReduced`,
   `Optimization.Bilevel.quadratic_bilevelReduced_sharpness_real`.
+
+## References
+
+* Peiwen Qiu, Yining Li, Zhuqing Liu, Prashant Khanduri, Jia Liu, et al., *DIAMOND: Taming
+  Sample and Communication Complexities in Decentralized Bilevel Optimization*, arXiv:2212.02376
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

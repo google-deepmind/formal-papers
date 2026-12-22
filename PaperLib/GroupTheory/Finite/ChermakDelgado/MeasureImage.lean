@@ -52,6 +52,11 @@ finite group $G$:
 - `Group.natCard_range_chermakDelgadoMeasure_perm_fin_three`,
   `Group.two_le_natCard_range_chermakDelgadoMeasure_quaternion_two`,
   `ChermakDelgado.natCard_chermakDelgadoMax_perm_fin_three`.
+
+## References
+
+* Georgiana Fasolă, Marius Tărnăuceanu, *Finite groups with large Chermak-Delgado lattices*,
+  arXiv:2209.00705 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,7 +80,7 @@ private lemma map_subtype_centralizer_eq_inf {G : Type*} [Group G] (H : Subgroup
   ext x
   constructor
   · rintro ⟨y, hy, rfl⟩
-    refine ⟨y.2, Subgroup.mem_centralizer_iff.mpr ?_⟩
+    refine ⟨y.property, Subgroup.mem_centralizer_iff.mpr ?_⟩
     rintro z ⟨k, hk, rfl⟩
     exact congrArg Subtype.val (Subgroup.mem_centralizer_iff.mp hy k hk)
   · rintro ⟨hxH, hxC⟩
@@ -386,34 +391,34 @@ theorem one_add_sum_sylow_center_le_natCard_range_chermakDelgadoMeasure
       Nat.card (Set.range (Subgroup.chermakDelgadoMeasure (G := G))) := by
   classical
   let S := (Nat.card G).primeFactors
-  let I := Option (Σ p : S, ↥(Finset.Icc 1 (n p.1)))
+  let I := Option (Σ p : S, ↥(Finset.Icc 1 (n p.val)))
   have hcard_I : Nat.card I = 1 + ∑ p ∈ S, n p := by
     rw [Finite.card_option, Nat.card_sigma, add_comm]
     congr 1
-    calc ∑ p : S, Nat.card ↥(Finset.Icc 1 (n p.1))
-        = ∑ p : S, (Finset.Icc 1 (n p.1)).card := by
+    calc ∑ p : S, Nat.card ↥(Finset.Icc 1 (n p.val))
+        = ∑ p : S, (Finset.Icc 1 (n p.val)).card := by
           refine Finset.sum_congr rfl fun p _ ↦ ?_
           rw [Nat.card_eq_fintype_card, Fintype.card_coe]
-      _ = ∑ p : S, n p.1 := by
+      _ = ∑ p : S, n p.val := by
           refine Finset.sum_congr rfl fun p _ ↦ ?_
           rw [Nat.card_Icc]; omega
       _ = ∑ p ∈ S, n p := Finset.sum_coe_sort S n
-  have hex_sub : ∀ (p : S) (k : ↥(Finset.Icc 1 (n p.1))),
+  have hex_sub : ∀ (p : S) (k : ↥(Finset.Icc 1 (n p.val))),
       ∃ H : Subgroup G,
-        H.chermakDelgadoMeasure.factorization p.1 = (Nat.card G).factorization p.1 + k.1 ∧
-        ∀ q : ℕ, q ≠ p.1 →
+        H.chermakDelgadoMeasure.factorization p.val = (Nat.card G).factorization p.val + k.val ∧
+        ∀ q : ℕ, q ≠ p.val →
           H.chermakDelgadoMeasure.factorization q ≤ (Nat.card G).factorization q := by
     intro pS kI
-    have hp : pS.1.Prime := Nat.prime_of_mem_primeFactors pS.2
-    have hdvd : pS.1 ∣ Nat.card G := Nat.dvd_of_mem_primeFactors pS.2
-    have : Fact pS.1.Prime := ⟨hp⟩
-    let P₀ := P pS.1 hp hdvd
-    have hk_le : kI.1 ≤ n pS.1 := (Finset.mem_Icc.mp kI.2).2
+    have hp : pS.val.Prime := Nat.prime_of_mem_primeFactors pS.property
+    have hdvd : pS.val ∣ Nat.card G := Nat.dvd_of_mem_primeFactors pS.property
+    have : Fact pS.val.Prime := ⟨hp⟩
+    let P₀ := P pS.val hp hdvd
+    have hk_le : kI.val ≤ n pS.val := (Finset.mem_Icc.mp kI.property).2
     obtain ⟨K₀, _, _, hK₀_le, hK₀_card⟩ :=
       P₀.isPGroup.exists_normal_between_card_eq_pow (M := ⊥) (N := Subgroup.center P₀)
-        bot_le (by simp) (hn pS.1 hp hdvd) (Nat.zero_le kI.1) hk_le
+        bot_le (by simp) (hn pS.val hp hdvd) (Nat.zero_le kI.val) hk_le
     let H : Subgroup G := K₀.map (P₀ : Subgroup G).subtype
-    have hH_card : Nat.card H = pS.1 ^ kI.1 := by
+    have hH_card : Nat.card H = pS.val ^ kI.val := by
       have heq := Nat.card_congr
         (K₀.equivMapOfInjective (P₀ : Subgroup G).subtype
           (P₀ : Subgroup G).subtype_injective).toEquiv
@@ -428,23 +433,23 @@ theorem one_add_sum_sylow_center_le_natCard_range_chermakDelgadoMeasure
     have hC_ne : C ≠ 0 := Nat.card_pos.ne'
     have hG_ne : Nat.card G ≠ 0 := Nat.card_pos.ne'
     have hC_dvd_G : C ∣ Nat.card G := Subgroup.card_subgroup_dvd_card _
-    have hP₀_dvd_C : pS.1 ^ (Nat.card G).factorization pS.1 ∣ C := by
+    have hP₀_dvd_C : pS.val ^ (Nat.card G).factorization pS.val ∣ C := by
       rw [← P₀.card_eq_multiplicity]
       exact Subgroup.card_dvd_of_le hP₀_le_C
     have hC_fac_le : C.factorization ≤ (Nat.card G).factorization :=
       (Nat.factorization_le_iff_dvd hC_ne hG_ne).mpr hC_dvd_G
-    have hC_fac_p : C.factorization pS.1 = (Nat.card G).factorization pS.1 :=
-      le_antisymm (hC_fac_le pS.1) ((hp.pow_dvd_iff_le_factorization hC_ne).mp hP₀_dvd_C)
-    have hM_eq : H.chermakDelgadoMeasure = pS.1 ^ kI.1 * C := by
+    have hC_fac_p : C.factorization pS.val = (Nat.card G).factorization pS.val :=
+      le_antisymm (hC_fac_le pS.val) ((hp.pow_dvd_iff_le_factorization hC_ne).mp hP₀_dvd_C)
+    have hM_eq : H.chermakDelgadoMeasure = pS.val ^ kI.val * C := by
       rw [Subgroup.chermakDelgadoMeasure_def, hH_card]
-    have hpk_ne : pS.1 ^ kI.1 ≠ 0 := pow_ne_zero kI.1 hp.ne_zero
+    have hpk_ne : pS.val ^ kI.val ≠ 0 := pow_ne_zero kI.val hp.ne_zero
     have hM_fac : H.chermakDelgadoMeasure.factorization =
-        Finsupp.single pS.1 kI.1 + C.factorization := by
+        Finsupp.single pS.val kI.val + C.factorization := by
       rw [hM_eq, Nat.factorization_mul hpk_ne hC_ne, hp.factorization_pow]
     refine ⟨H, ?_, ?_⟩
-    · rw [hM_fac, Finsupp.add_apply, Finsupp.single_eq_same, hC_fac_p, add_comm]
+    · rw [hM_fac, add_apply, Finsupp.single_eq_same, hC_fac_p, add_comm]
     · intro q hqp
-      rw [hM_fac, Finsupp.add_apply, Finsupp.single_eq_of_ne hqp, zero_add]
+      rw [hM_fac, add_apply, Finsupp.single_eq_of_ne hqp, zero_add]
       exact hC_fac_le q
   let subOf : I → Subgroup G
     | none => ⊥
@@ -458,22 +463,22 @@ theorem one_add_sum_sylow_center_le_natCard_range_chermakDelgadoMeasure
     rcases i with _ | ⟨p₁, k₁⟩ <;> rcases j with _ | ⟨p₂, k₂⟩
     · rfl
     · have hspec := Classical.choose_spec (hex_sub p₂ k₂)
-      have hfac := congrArg (fun m ↦ Nat.factorization m p₂.1) hm_eq
+      have hfac := congrArg (fun m ↦ Nat.factorization m p₂.val) hm_eq
       dsimp only [subOf] at hfac
       rw [Subgroup.chermakDelgadoMeasure_bot, hspec.1] at hfac
-      have hk₂_ge : 1 ≤ k₂.1 := (Finset.mem_Icc.mp k₂.2).1
+      have hk₂_ge : 1 ≤ k₂.val := (Finset.mem_Icc.mp k₂.property).1
       omega
     · have hspec := Classical.choose_spec (hex_sub p₁ k₁)
-      have hfac := congrArg (fun m ↦ Nat.factorization m p₁.1) hm_eq
+      have hfac := congrArg (fun m ↦ Nat.factorization m p₁.val) hm_eq
       dsimp only [subOf] at hfac
       rw [Subgroup.chermakDelgadoMeasure_bot, hspec.1] at hfac
-      have hk₁_ge : 1 ≤ k₁.1 := (Finset.mem_Icc.mp k₁.2).1
+      have hk₁_ge : 1 ≤ k₁.val := (Finset.mem_Icc.mp k₁.property).1
       omega
     · have hspec₁ := Classical.choose_spec (hex_sub p₁ k₁)
       have hspec₂ := Classical.choose_spec (hex_sub p₂ k₂)
-      have hfac := congrArg (fun m ↦ Nat.factorization m p₁.1) hm_eq
+      have hfac := congrArg (fun m ↦ Nat.factorization m p₁.val) hm_eq
       dsimp only [subOf] at hfac
-      by_cases hp12 : p₁.1 = p₂.1
+      by_cases hp12 : p₁.val = p₂.val
       · have hp_sub : p₁ = p₂ := Subtype.ext hp12
         subst hp_sub
         rw [hspec₁.1, hspec₂.1] at hfac
@@ -481,9 +486,9 @@ theorem one_add_sum_sylow_center_le_natCard_range_chermakDelgadoMeasure
         subst hk_sub
         rfl
       · exfalso
-        have hle := hspec₂.2 p₁.1 hp12
+        have hle := hspec₂.2 p₁.val hp12
         rw [hspec₁.1] at hfac
-        have hk₁_ge : 1 ≤ k₁.1 := (Finset.mem_Icc.mp k₁.2).1
+        have hk₁_ge : 1 ≤ k₁.val := (Finset.mem_Icc.mp k₁.property).1
         omega
   have : Finite (Set.range (Subgroup.chermakDelgadoMeasure (G := G))) :=
     (Set.finite_range _).to_subtype
@@ -498,7 +503,7 @@ theorem two_le_natCard_range_chermakDelgadoMeasure_of_nontrivial
   classical
   have hG_gt_one : 1 < Nat.card G := Finite.one_lt_card
   have hne_pf : (Nat.card G).primeFactors.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty, ne_eq, Nat.primeFactors_eq_empty]
+    rw [← Finset.ne_empty_iff_nonempty, ne_eq, Nat.primeFactors_eq_empty]
     omega
   obtain ⟨p, hp_mem⟩ := hne_pf
   have hp : p.Prime := Nat.prime_of_mem_primeFactors hp_mem
@@ -548,7 +553,7 @@ theorem exists_not_isChermakDelgado_of_nontrivial
     (Set.finite_range _).to_subtype
   have hcard_le : Nat.card (Set.range (Subgroup.chermakDelgadoMeasure (G := G))) ≤ 1 := by
     let g : Set.range (Subgroup.chermakDelgadoMeasure (G := G)) →
-        ({maxChermakDelgadoMeasure G} : Set ℕ) := fun x ↦ ⟨x.1, hsub x.2⟩
+        ({maxChermakDelgadoMeasure G} : Set ℕ) := fun x ↦ ⟨x.val, hsub x.property⟩
     have hinj : Function.Injective g := fun x y hxy ↦
       Subtype.ext (congrArg (Subtype.val : ({maxChermakDelgadoMeasure G} : Set ℕ) → ℕ) hxy)
     simpa using Nat.card_le_card_of_injective g hinj

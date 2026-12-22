@@ -15,7 +15,14 @@ import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.RealCharts
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Meijer $G$-Function Symmetries, Modified Bessel $K_\nu$, and Lower Incomplete Gamma Reductions
@@ -46,6 +53,12 @@ incomplete Gamma reduction.
   $G^{1,1}_{1,2}(z \mid 1 ; \alpha, 0) = \gamma(\alpha, z)$ (Prudnikov 8.4.16.1; DLMF 8.14.4).
 * `Real.meijerG_zero_two_half_zero`, `Real.meijerG_lowerIncompleteGamma_one`:
   concrete closed-form witnesses at $(b_0, b_1) = (1/2, 0)$ and $\alpha = 1$.
+
+## References
+
+* Long Kong, Steven Kisseleff, Symeon Chatzinotas, Björn Ottersten, Melike Erol-Kantarci, *On
+  the Impacts of Phase Shifting Design and Eavesdropping Uncertainty on Secrecy Metrics of
+  RIS-aided Systems*, arXiv:2202.05979 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -270,7 +283,7 @@ private lemma abs_deriv_smul_beta_pullback_complex (a b : ℂ) {v : ℝ} (hv : v
   have hdiv_c : (((v / (1 - v) : ℝ) : ℂ) ^ (a - 1)) =
       (v : ℂ) ^ (a - 1) * (1 - (v : ℂ)) ^ (-(a - 1)) := by
     rw [div_eq_mul_inv, Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg hv.1.le (inv_nonneg.mpr h1v.le), hinv_cpow]
+      Complex.ofReal_mul_cpow hv.1.le, hinv_cpow]
   rw [Complex.real_smul, abs_of_nonneg (by positivity), h1_add, hinv_cpow, neg_neg, hdiv_c,
     Complex.ofReal_inv, Complex.ofReal_pow, ← h1v_eq,
     show ((1 - (v : ℂ)) ^ 2)⁻¹ = (1 - (v : ℂ)) ^ (-2 : ℂ) by
@@ -315,8 +328,8 @@ private lemma cosh_cpow_neg_mul_exp_eq (ν : ℝ) (u : ℂ) (t : ℝ) :
   have h1 : ((Real.cosh t : ℝ) : ℂ) ^ (-u) =
       (2 : ℂ) ^ u * ((Real.exp t : ℝ) : ℂ) ^ u * ((1 + Real.exp (2 * t) : ℝ) : ℂ) ^ (-u) := by
     rw [hcosh, Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg (by positivity) (by positivity), Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg (by positivity) (by positivity),
+      Complex.ofReal_mul_cpow (by positivity), Complex.ofReal_mul,
+      Complex.ofReal_mul_cpow (by positivity),
       hinv_cpow two_pos, hinv_cpow (Real.exp_pos t)]
     norm_cast
   have h2u : (2 : ℂ) ^ u = 2 * (2 : ℂ) ^ (u - 1) := by

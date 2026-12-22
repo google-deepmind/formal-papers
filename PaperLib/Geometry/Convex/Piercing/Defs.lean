@@ -34,6 +34,11 @@ under standard Lean axioms:
 - `SetFamily.IsIsolatedIn`, `SetFamily.HasNoIsolatedSets`, `SetFamily.pairwiseIntersections`,
   `SetFamily.allNonemptyIntersections`, `SetFamily.finThreePairFamily`,
   `SetFamily.piercingNumber_finThreePairFamily`.
+
+## References
+
+* Shira Zerbib, *Bounds on piercing and line-piercing numbers in families of convex sets in the
+  plane*, arXiv:2303.16240 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -233,13 +238,13 @@ theorem exists_isPiercedByPoints_iff_empty_notMem {ℱ : Finset (Set α)} :
     (∃ k : ℕ, IsPiercedByPoints ℱ k) ↔ ∅ ∉ ℱ := by
   classical
   refine ⟨fun ⟨k, hk⟩ hemp ↦ not_isPiercedByPoints_of_empty_mem hemp k hk, fun hemp ↦ ?_⟩
-  have hne : ∀ F : ℱ, F.1.Nonempty := fun F ↦
-    Set.nonempty_iff_ne_empty.mpr fun heq ↦ hemp (heq ▸ F.2)
+  have hne : ∀ F : ℱ, F.val.Nonempty := fun F ↦
+    Set.ne_empty_iff_nonempty.mp fun heq ↦ hemp (heq ▸ F.property)
   choose pt hpt using hne; let C : Finset α := ℱ.attach.image pt
   refine ⟨C.card, C, ?_, rfl, fun F hF ↦ ⟨pt ⟨F, hF⟩, hpt ⟨F, hF⟩,
     Finset.mem_coe.mpr (Finset.mem_image_of_mem pt (Finset.mem_attach ℱ ⟨F, hF⟩))⟩⟩
   intro x hx; rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨F, -, rfl⟩
-  exact Set.mem_sUnion.mpr ⟨F.1, F.2, hpt F⟩
+  exact Set.mem_sUnion.mpr ⟨F.val, F.property, hpt F⟩
 
 /-- `piercingNumber ℱ = ⊤` if and only if `∅ ∈ ℱ`. -/
 @[simp] theorem piercingNumber_eq_top_iff {ℱ : Finset (Set α)} :
@@ -312,8 +317,8 @@ theorem piercingNumber_le_card {ℱ : Finset (Set α)} (hemp : ∅ ∉ ℱ) :
     piercingNumber ℱ ≤ ℱ.card := by
   classical
   rw [piercingNumber_le_natCast_iff]
-  have hne : ∀ F : ℱ, F.1.Nonempty := fun F ↦
-    Set.nonempty_iff_ne_empty.mpr fun heq ↦ hemp (heq ▸ F.2)
+  have hne : ∀ F : ℱ, F.val.Nonempty := fun F ↦
+    Set.ne_empty_iff_nonempty.mp fun heq ↦ hemp (heq ▸ F.property)
   choose pt hpt using hne
   refine ⟨ℱ.attach.image pt, Finset.card_image_le.trans (by simp), fun F hF ↦
     ⟨pt ⟨F, hF⟩, hpt ⟨F, hF⟩,
@@ -328,15 +333,15 @@ theorem coe_matchingNumber_le_piercingNumber (ℱ : Finset (Set α)) :
   · rw [← coe_natPiercingNumber hemp, Nat.cast_le, matchingNumber_le_iff]
     obtain ⟨C, -, hcard, hhit⟩ := isPiercedByPoints_natPiercingNumber hemp
     intro ℳ hℳ hdisj
-    have hne : ∀ M : ℳ, (M.1 ∩ (C : Set α)).Nonempty := fun M ↦ hhit M.1 (hℳ M.2)
+    have hne : ∀ M : ℳ, (M.val ∩ (C : Set α)).Nonempty := fun M ↦ hhit M.val (hℳ M.property)
     choose f hf using hne
     let g : ℳ → C := fun M ↦ ⟨f M, Finset.mem_coe.mp (hf M).2⟩
     have hinj : Function.Injective g := by
       intro M₁ M₂ hEq; by_contra hneM
       have hval : f M₁ = f M₂ := congrArg Subtype.val hEq
-      have hM₁M₂ : M₁.1 ≠ M₂.1 := fun hvalM ↦ hneM (Subtype.ext hvalM)
+      have hM₁M₂ : M₁.val ≠ M₂.val := fun hvalM ↦ hneM (Subtype.ext hvalM)
       exact Set.not_disjoint_iff_nonempty_inter.mpr
-        ⟨f M₁, (hf M₁).1, hval ▸ (hf M₂).1⟩ (hdisj M₁.2 M₂.2 hM₁M₂)
+        ⟨f M₁, (hf M₁).1, hval ▸ (hf M₂).1⟩ (hdisj M₁.property M₂.property hM₁M₂)
     simpa [hcard] using Fintype.card_le_of_injective g hinj
 
 /-- Natural-valued weak duality when `∅ ∉ ℱ`. -/
@@ -531,7 +536,7 @@ noncomputable def pairwiseIntersections (ℱ : Finset (Set α)) : Finset (Set α
 theorem pairwiseIntersections_def [DecidableEq (Set α)] (ℱ : Finset (Set α)) :
     pairwiseIntersections ℱ =
       (ℱ.offDiag.filter fun p ↦ ¬ (p.1 ∩ p.2 = ∅)).image fun p ↦ p.1 ∩ p.2 := by
-  classical ext T; simp [pairwiseIntersections, Set.nonempty_iff_ne_empty]
+  classical ext T; simp [pairwiseIntersections, ← ne_eq]
 
 @[simp, grind =] theorem mem_pairwiseIntersections_iff {ℱ : Finset (Set α)} {T : Set α} :
     T ∈ pairwiseIntersections ℱ ↔
@@ -579,7 +584,7 @@ noncomputable def allNonemptyIntersections (ℱ : Finset (Set α)) : Finset (Set
 theorem allNonemptyIntersections_def [DecidableEq (Set α)] (ℱ : Finset (Set α)) :
     allNonemptyIntersections ℱ =
       ((ℱ ×ˢ ℱ).filter fun p ↦ ¬ (p.1 ∩ p.2 = ∅)).image fun p ↦ p.1 ∩ p.2 := by
-  classical ext T; simp [allNonemptyIntersections, Set.nonempty_iff_ne_empty]
+  classical ext T; simp [allNonemptyIntersections, ← ne_eq]
 
 @[simp, grind =] theorem mem_allNonemptyIntersections_iff {ℱ : Finset (Set α)} {T : Set α} :
     T ∈ allNonemptyIntersections ℱ ↔
@@ -616,14 +621,14 @@ theorem hasPQProperty_succ_two_pairwiseIntersections_iff_allNonemptyIntersection
   refine ⟨?_, fun h ↦ h.mono_family (pairwiseIntersections_subset_allNonemptyIntersections ℱ)⟩
   rw [hasPQProperty_succ_two_iff_matchingNumber_le, hasPQProperty_succ_two_iff_matchingNumber_le]
   intro hr; rw [matchingNumber_le_iff]; intro ℳ hℳ hdisj
-  have hex : ∀ T : ℳ, ∃ P ∈ pairwiseIntersections ℱ, P ⊆ T.1 := fun T ↦ by
-    obtain ⟨S, hS, S', hS', hne, hEq⟩ := mem_allNonemptyIntersections_iff.mp (hℳ T.2)
+  have hex : ∀ T : ℳ, ∃ P ∈ pairwiseIntersections ℱ, P ⊆ T.val := fun T ↦ by
+    obtain ⟨S, hS, S', hS', hne, hEq⟩ := mem_allNonemptyIntersections_iff.mp (hℳ T.property)
     by_cases hSS' : S = S'
     · subst hSS'
       obtain ⟨U, hU, hUS, hSU⟩ := hasNoIsolatedSets_iff.mp hno S hS
       exact ⟨S ∩ U, mem_pairwiseIntersections_iff.mpr ⟨S, hS, U, hU, hUS.symm, hSU, rfl⟩,
         hEq.symm ▸ (Set.inter_self S).symm ▸ Set.inter_subset_left⟩
-    · exact ⟨T.1, mem_pairwiseIntersections_iff.mpr ⟨S, hS, S', hS', hSS', hne, hEq⟩,
+    · exact ⟨T.val, mem_pairwiseIntersections_iff.mpr ⟨S, hS, S', hS', hSS', hne, hEq⟩,
         Set.Subset.rfl⟩
   choose f hf_mem hf_sub using hex
   let ℳ' : Finset (Set α) := ℳ.attach.image f
@@ -631,14 +636,15 @@ theorem hasPQProperty_succ_two_pairwiseIntersections_iff_allNonemptyIntersection
     rcases Finset.mem_image.mp hP with ⟨T, -, rfl⟩; exact hf_mem T
   have hinj : Function.Injective f := fun T₁ T₂ hEq ↦ by
     by_contra hneT
-    have hval : T₁.1 ≠ T₂.1 := fun hv ↦ hneT (Subtype.ext hv)
-    have hd : Disjoint (f T₁) (f T₂) := (hdisj T₁.2 T₂.2 hval).mono (hf_sub T₁) (hf_sub T₂)
+    have hval : T₁.val ≠ T₂.val := fun hv ↦ hneT (Subtype.ext hv)
+    have hd : Disjoint (f T₁) (f T₂) :=
+      (hdisj T₁.property T₂.property hval).mono (hf_sub T₁) (hf_sub T₂)
     rw [hEq, disjoint_self] at hd
     exact Set.not_nonempty_empty (hd ▸ nonempty_of_mem_pairwiseIntersections (hf_mem T₂))
   have hℳ'_disj : (ℳ' : Set (Set α)).Pairwise Disjoint := fun P₁ hP₁ P₂ hP₂ hneP ↦ by
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hP₁) with ⟨T₁, -, rfl⟩
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hP₂) with ⟨T₂, -, rfl⟩
-    exact (hdisj T₁.2 T₂.2 fun hv ↦ hneP (congrArg f (Subtype.ext hv))).mono
+    exact (hdisj T₁.property T₂.property fun hv ↦ hneP (congrArg f (Subtype.ext hv))).mono
       (hf_sub T₁) (hf_sub T₂)
   have hcard_eq : ℳ'.card = ℳ.card := by
     rw [Finset.card_image_of_injective _ hinj, Finset.card_attach]
@@ -653,7 +659,7 @@ theorem hasPQProperty_succ_two_of_pierces_pairwiseIntersections
   classical
   rw [hasPQProperty_succ_two_iff_matchingNumber_le] at hpq ⊢
   rw [matchingNumber_le_iff]; intro ℳ hℳ hdisj
-  choose g hg_mem hg_eq using fun M : ℳ ↦ h𝒢 M.1 (hℳ M.2)
+  choose g hg_mem hg_eq using fun M : ℳ ↦ h𝒢 M.val (hℳ M.property)
   have hinj : Function.Injective g := fun M₁ M₂ hEq ↦
     Subtype.ext (by rw [hg_eq M₁, hg_eq M₂, hEq])
   let 𝒩 : Finset (Set α) := ℳ.attach.image g
@@ -667,7 +673,7 @@ theorem hasPQProperty_succ_two_of_pierces_pairwiseIntersections
       (mem_pairwiseIntersections_iff.mpr ⟨g M₁, hg_mem M₁, g M₂, hg_mem M₂, hneS, hnd, rfl⟩)
     exact Set.not_disjoint_iff_nonempty_inter.mpr
       ⟨x, (hg_eq M₁).symm ▸ ⟨hx₁, hxL⟩, (hg_eq M₂).symm ▸ ⟨hx₂, hxL⟩⟩
-      (hdisj M₁.2 M₂.2 fun hv ↦ hneS (congrArg g (Subtype.ext hv)))
+      (hdisj M₁.property M₂.property fun hv ↦ hneS (congrArg g (Subtype.ext hv)))
   have hcard : 𝒩.card = ℳ.card := by
     rw [Finset.card_image_of_injective _ hinj, Finset.card_attach]
   exact hcard ▸ (card_le_matchingNumber_of_pairwiseDisjoint h𝒩_sub h𝒩_disj).trans hpq

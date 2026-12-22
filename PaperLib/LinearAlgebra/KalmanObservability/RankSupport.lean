@@ -27,9 +27,9 @@ and exact-factorization theory in `Mathlib.LinearAlgebra.Matrix.Rank` and
 - `Matrix.rank_fromCols_zero_left` and `Matrix.card_nonzeroColFinset_fromCols_zero_left`:
   prepending a zero column block preserves both rank and nonzero-column count.
 - `Matrix.rank_right_factor_eq`, `Matrix.surjective_mulVec_right_factor_eq`,
-  `Matrix.ker_mulVecLin_right_factor_eq`, `Matrix.rank_mul_eq_left_of_rank_eq_card`, and
-  `Matrix.exists_full_rank_factorization`: full-rank factorization properties complementing
-  `Matrix.exists_eq_mul_fin_rank` and `Matrix.rank_left_factor_eq` over a field.
+  `Matrix.ker_mulVecLin_right_factor_eq`, and `Matrix.exists_full_rank_factorization`: full-rank
+  factorization properties complementing `Matrix.exists_eq_mul_fin_rank` and
+  `Matrix.rank_left_factor_eq` over a field.
 - `Matrix.exists_vecMul_eq_zero_and_vecMul_ne_zero_of_rank_lt` and
   `Matrix.exists_mulVec_eq_zero_and_mulVec_ne_zero_of_rank_lt`: strict rank inequality between
   matrices with a shared row (resp. column) index type yields a nonzero separating covector
@@ -221,25 +221,40 @@ theorem range_mulVecLin_fromCols_zero_right (V : Matrix m n R) :
     refine ⟨Sum.elim v 0, ?_⟩
     simp
 
-/-- Prepending a zero column block does not change the rank of a matrix. -/
-theorem rank_fromCols_zero_left (V : Matrix m n R) :
-    (Matrix.fromCols (0 : Matrix m p R) V).rank = V.rank := by
-  rw [Matrix.rank, Matrix.rank, range_mulVecLin_fromCols_zero_left]
-
-/-- Appending a zero column block does not change the rank of a matrix. -/
-theorem rank_fromCols_zero_right (V : Matrix m n R) :
-    (Matrix.fromCols V (0 : Matrix m p R)).rank = V.rank := by
-  rw [Matrix.rank, Matrix.rank, range_mulVecLin_fromCols_zero_right]
-
 end RankFromCols
 
-section RankSupportBounds
+/-- Prepending a zero column block does not change the rank of a matrix. -/
+theorem rank_fromCols_zero_left {m p n R : Type*} [Semiring R] (V : Matrix m n R) :
+    (Matrix.fromCols (0 : Matrix m p R) V).rank = V.rank := by
+  rw [← finrank_span_range_col, ← finrank_span_range_col]
+  refine congrArg (fun S : Submodule R (m → R) ↦ Module.finrank R S) ?_
+  refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_mono ?_)
+  · rintro _ ⟨j | j, rfl⟩
+    · have h0 : (Matrix.fromCols (0 : Matrix m p R) V).col (Sum.inl j) = 0 := by ext i; simp
+      rw [h0]
+      exact Submodule.zero_mem _
+    · exact Submodule.subset_span ⟨j, by ext i; simp⟩
+  · rintro _ ⟨j, rfl⟩
+    exact ⟨Sum.inr j, by ext i; simp⟩
 
-variable {m n R : Type*} [CommSemiring R] [StrongRankCondition R] [Fintype n]
+/-- Appending a zero column block does not change the rank of a matrix. -/
+theorem rank_fromCols_zero_right {m p n R : Type*} [Semiring R] (V : Matrix m n R) :
+    (Matrix.fromCols V (0 : Matrix m p R)).rank = V.rank := by
+  rw [← finrank_span_range_col, ← finrank_span_range_col]
+  refine congrArg (fun S : Submodule R (m → R) ↦ Module.finrank R S) ?_
+  refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_mono ?_)
+  · rintro _ ⟨j | j, rfl⟩
+    · exact Submodule.subset_span ⟨j, by ext i; simp⟩
+    · have h0 : (Matrix.fromCols V (0 : Matrix m p R)).col (Sum.inr j) = 0 := by ext i; simp
+      rw [h0]
+      exact Submodule.zero_mem _
+  · rintro _ ⟨j, rfl⟩
+    exact ⟨Sum.inl j, by ext i; simp⟩
 
 /-- The rank of a matrix is at most the cardinality of any finset containing all its nonzero
 column indices. -/
-theorem rank_le_card_of_support_col_subset (A : Matrix m n R) (s : Finset n)
+theorem rank_le_card_of_support_col_subset {m n R : Type*} [CommSemiring R] [StrongRankCondition R]
+    [Finite n] (A : Matrix m n R) (s : Finset n)
     (hs : ∀ j, (∃ i, A i j ≠ 0) → j ∈ s) : A.rank ≤ s.card := by
   classical
   let C : Matrix {j // j ∈ s} n R := Matrix.of fun a j ↦ if (a : n) = j then 1 else 0
@@ -256,11 +271,15 @@ theorem rank_le_card_of_support_col_subset (A : Matrix m n R) (s : Finset n)
         exact hj (hs j ⟨i, hne⟩)
       rw [hzero, Finset.sum_eq_zero]
       intro a _
-      rw [ite_eq_right fun he : (a : n) = j ↦ hj (he ▸ a.2), mul_zero]
+      rw [ite_eq_right fun he : (a : n) = j ↦ hj (he ▸ a.property), mul_zero]
   calc A.rank = (A.submatrix id Subtype.val * C).rank := by rw [hC]
     _ ≤ (A.submatrix id Subtype.val).rank := rank_mul_le_left _ _
     _ ≤ Fintype.card {j // j ∈ s} := rank_le_card_width _
     _ = s.card := Fintype.card_coe s
+
+section RankSupportBounds
+
+variable {m n R : Type*} [CommSemiring R] [StrongRankCondition R] [Fintype n]
 
 /-- The rank of a matrix is at most the number of its nonzero columns. -/
 theorem rank_le_card_nonzeroColFinset (A : Matrix m n R) :
@@ -300,7 +319,7 @@ section FullRankFactorization
 /-- If `M = L * C` has rank equal to the inner dimension `|ι|`, then the right factor `C` has full
 row rank `|ι|`. This complements `Matrix.rank_left_factor_eq` in the same generality. -/
 theorem rank_right_factor_eq {R m n ι : Type*} [CommSemiring R] [StrongRankCondition R]
-    [Fintype n] [Fintype ι] {M : Matrix m n R} {L : Matrix m ι R} {C : Matrix ι n R}
+    [Finite n] [Fintype ι] {M : Matrix m n R} {L : Matrix m ι R} {C : Matrix ι n R}
     (hM : M.rank = Fintype.card ι) (h : M = L * C) : C.rank = Fintype.card ι := by
   refine le_antisymm C.rank_le_card_height ?_
   calc Fintype.card ι = M.rank := hM.symm
@@ -309,7 +328,7 @@ theorem rank_right_factor_eq {R m n ι : Type*} [CommSemiring R] [StrongRankCond
 
 /-- In an exact-rank factorization `M = L * C` over a field, matrix-vector multiplication by the
 left factor `L` is injective. -/
-theorem injective_mulVec_left_factor_eq {K m n ι : Type*} [Field K] [Fintype n] [Fintype ι]
+theorem injective_mulVec_left_factor_eq {K m n ι : Type*} [Field K] [Finite n] [Fintype ι]
     {M : Matrix m n K} {L : Matrix m ι K} {C : Matrix ι n K}
     (hM : M.rank = Fintype.card ι) (h : M = L * C) : Function.Injective L.mulVec :=
   (rank_eq_card_iff_mulVec_injective L).1 (rank_left_factor_eq hM h)
@@ -335,14 +354,6 @@ theorem ker_mulVecLin_right_factor_eq {K m n ι : Type*} [Field K] [Fintype n] [
     rw [hv, mulVec_zero]
   · intro hv
     exact hL (by simpa using hv)
-
-/-- Right multiplication by a full-row-rank matrix over a field preserves matrix rank. -/
-theorem rank_mul_eq_left_of_rank_eq_card {K m ι n : Type*} [Field K] [Fintype ι] [Fintype n]
-    (L : Matrix m ι K) (C : Matrix ι n K) (hC : C.rank = Fintype.card ι) :
-    (L * C).rank = L.rank := by
-  have hsurj : LinearMap.range C.mulVecLin = ⊤ :=
-    LinearMap.range_eq_top.2 (mulVec_surjective_iff_rank_eq_card.2 hC)
-  rw [Matrix.rank, Matrix.rank, mulVecLin_mul, LinearMap.range_comp, hsurj, Submodule.map_top]
 
 /-- Every finite-column matrix `A` over a field admits a full-rank factorization `A = V * W`
 through `Fin A.rank` such that `V` has full column rank `A.rank` (hence injective `mulVec` and
@@ -372,23 +383,24 @@ section CovectorRankSeparator
 variable {K : Type*} [Field K]
 
 /-- Rank-nullity identity for the left nullspace (`ker vecMulLinear`) of a matrix over a field. -/
-theorem rank_add_finrank_ker_vecMulLinear {m n : Type*} [Fintype m] [Fintype n]
+theorem rank_add_finrank_ker_vecMulLinear {m n : Type*} [Fintype m] [Finite n]
     (G : Matrix m n K) :
     G.rank + Module.finrank K (LinearMap.ker G.vecMulLinear) = Fintype.card m := by
   have h := LinearMap.finrank_range_add_finrank_ker Gᵀ.mulVecLin
-  rw [← Matrix.rank, rank_transpose, Module.finrank_fintype_fun_eq_card, mulVecLin_transpose] at h
+  rw [Matrix.finrank_range_mulVecLin, rank_transpose, Module.finrank_fintype_fun_eq_card,
+    mulVecLin_transpose] at h
   exact h
 
 /-- The dimension of the left nullspace of a matrix over a field equals the number of rows minus
 its rank. -/
-theorem finrank_ker_vecMulLinear_eq {m n : Type*} [Fintype m] [Fintype n] (G : Matrix m n K) :
+theorem finrank_ker_vecMulLinear_eq {m n : Type*} [Fintype m] [Finite n] (G : Matrix m n K) :
     Module.finrank K (LinearMap.ker G.vecMulLinear) = Fintype.card m - G.rank := by
   have h := rank_add_finrank_ker_vecMulLinear G
   omega
 
 /-- If the left nullspace of `G₂` is contained in the left nullspace of `G₁`, then
 `G₁.rank ≤ G₂.rank`. -/
-theorem rank_le_of_ker_vecMulLinear_le {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
+theorem rank_le_of_ker_vecMulLinear_le {m n p : Type*} [Fintype m] [Finite n] [Finite p]
     {G₁ : Matrix m n K} {G₂ : Matrix m p K}
     (h : LinearMap.ker G₂.vecMulLinear ≤ LinearMap.ker G₁.vecMulLinear) :
     G₁.rank ≤ G₂.rank := by
@@ -401,13 +413,13 @@ theorem rank_le_of_ker_vecMulLinear_le {m n p : Type*} [Fintype m] [Fintype n] [
 the same finite row index type and satisfy `G₁.rank < G₂.rank`, then there exists a nonzero row
 vector `w` annihilated by `G₁` (`w ᵥ* G₁ = 0`) such that `w ᵥ* G₂ ≠ 0`. -/
 theorem exists_vecMul_eq_zero_and_vecMul_ne_zero_of_rank_lt {m n p : Type*}
-    [Fintype m] [Fintype n] [Fintype p] {G₁ : Matrix m n K} {G₂ : Matrix m p K}
+    [Fintype m] [Finite n] [Finite p] {G₁ : Matrix m n K} {G₂ : Matrix m p K}
     (hrank : G₁.rank < G₂.rank) :
     ∃ w : m → K, w ≠ 0 ∧ w ᵥ* G₁ = 0 ∧ w ᵥ* G₂ ≠ 0 := by
   have hnotle : ¬ LinearMap.ker G₁.vecMulLinear ≤ LinearMap.ker G₂.vecMulLinear := by
     intro hle
     exact hrank.not_ge (rank_le_of_ker_vecMulLinear_le hle)
-  obtain ⟨w, hw₁, hw₂⟩ := IsConcreteLE.not_le_iff_exists.1 hnotle
+  obtain ⟨w, hw₁, hw₂⟩ := not_le_iff_exists_mem_notMem.1 hnotle
   rw [LinearMap.mem_ker, vecMulLinear_apply] at hw₁ hw₂
   refine ⟨w, ?_, hw₁, hw₂⟩
   intro hw0
@@ -424,9 +436,9 @@ theorem exists_mulVec_eq_zero_and_mulVec_ne_zero_of_rank_lt {m n p : Type*} [Fin
     have h1 := LinearMap.finrank_range_add_finrank_ker G₁.mulVecLin
     have h2 := LinearMap.finrank_range_add_finrank_ker G₂.mulVecLin
     have hmono := Submodule.finrank_mono hle
-    rw [← Matrix.rank] at h1 h2
+    rw [Matrix.finrank_range_mulVecLin] at h1 h2
     omega
-  obtain ⟨v, hv₁, hv₂⟩ := IsConcreteLE.not_le_iff_exists.1 hnotle
+  obtain ⟨v, hv₁, hv₂⟩ := not_le_iff_exists_mem_notMem.1 hnotle
   rw [LinearMap.mem_ker, mulVecLin_apply] at hv₁ hv₂
   refine ⟨v, ?_, hv₁, hv₂⟩
   intro hv0
@@ -440,7 +452,7 @@ section Witnesses
 
 private theorem rank_pos_of_mulVec_ne_zero {K m n : Type*} [Field K] [Fintype n]
     {A : Matrix m n K} {v : n → K} (hv : A *ᵥ v ≠ 0) : 0 < A.rank := by
-  rw [Matrix.rank]
+  rw [← Matrix.finrank_range_mulVecLin]
   refine Module.finrank_pos_iff_exists_ne_zero.2 ⟨⟨A *ᵥ v, ⟨v, rfl⟩⟩, ?_⟩
   intro hzero
   exact hv (congr_arg Subtype.val hzero)

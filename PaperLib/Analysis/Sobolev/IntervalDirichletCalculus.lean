@@ -7,7 +7,8 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.PDE.Spectrum.Interval
+import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
+import TauCeti.Analysis.PDE.Spectrum.Interval.SineBasis
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -52,6 +53,12 @@ bounded open intervals `(a, b)` (`a < b`) in `TauCeti.W1p volume ⟨Ioo a b, isO
   `IntervalSobolev.three_mul_setIntegral_affine_mul_value_sq_mul_gradient`,
   `IntervalSobolev.three_mul_setIntegral_sub_mul_value_sq_mul_gradient`: 1D `W^{1,2}` integration
   by parts and cubic identities.
+
+## References
+
+* Victor Hugo Gonzalez Martinez, Juan Ricardo Muñoz, *Feedback boundary stabilization for the
+  Hirota-Satsuma system with time-delay*, arXiv:2408.15705 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -224,16 +231,16 @@ theorem intervalRepresentativeL_sq_le_sub_mul_norm_gradient_sq (hab : a < b)
   have hftc := W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u
     ⟨a, left_mem_Icc.2 hab.le⟩ x
   rw [intervalRepresentativeL_left_of_mem_w1p0Submodule hab hu, sub_zero] at hftc
-  have hsub : Ioc a x.1 ⊆ Ioc a b := Ioc_subset_Ioc_right x.2.2
+  have hsub : Ioc a x.val ⊆ Ioc a b := Ioc_subset_Ioc_right x.property.2
   have hgIoo : IntegrableOn (fun s ↦ ‖W1p.gradient u s‖) (Ioo a b) volume :=
     ((Lp.memLp (W1p.gradient u)).integrable (by simp)).norm
   have hgIoc : IntegrableOn (fun s ↦ ‖W1p.gradient u s‖) (Ioc a b) volume := by
     rwa [integrableOn_Ioc_iff_integrableOn_Ioo]
   have hL1 : |W1p.intervalRepresentativeL hab u x| ≤ Real.sqrt (b - a) * ‖W1p.gradient u‖ := by
     calc |W1p.intervalRepresentativeL hab u x|
-        = ‖∫ s in a..x.1, W1p.gradient u s‖ := by rw [← hftc, Real.norm_eq_abs]
-      _ ≤ ∫ s in a..x.1, ‖W1p.gradient u s‖ := norm_integral_le_integral_norm x.2.1
-      _ = ∫ s in Ioc a x.1, ‖W1p.gradient u s‖ := integral_of_le x.2.1
+        = ‖∫ s in a..x.val, W1p.gradient u s‖ := by rw [← hftc, Real.norm_eq_abs]
+      _ ≤ ∫ s in a..x.val, ‖W1p.gradient u s‖ := norm_integral_le_integral_norm x.property.1
+      _ = ∫ s in Ioc a x.val, ‖W1p.gradient u s‖ := integral_of_le x.property.1
       _ ≤ ∫ s in Ioc a b, ‖W1p.gradient u s‖ :=
           setIntegral_mono_set hgIoc (ae_of_all _ fun _ ↦ norm_nonneg _) hsub.eventuallySubset
       _ = ∫ s in Ioo a b, ‖W1p.gradient u s‖ := integral_Ioc_eq_integral_Ioo
@@ -271,13 +278,13 @@ theorem intervalRepresentativeL_sq_le_two_mul_norm_value_mul_norm_gradient (hab 
   have hw_ac : AbsolutelyContinuousOnInterval w a b := clampedRep_ac hab u
   have hw_der : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt w (W1p.gradient u t) t :=
     clampedRep_ae_hasDerivAt hab u
-  have hsub_uIcc : uIcc a x.1 ⊆ uIcc a b := by
-    rw [uIcc_of_le x.2.1, uIcc_of_le hab.le]
-    exact Icc_subset_Icc_right x.2.2
-  have hsub_uIoc : uIoc a x.1 ⊆ uIoc a b := by
-    rw [uIoc_of_le x.2.1, uIoc_of_le hab.le]
-    exact Ioc_subset_Ioc_right x.2.2
-  have hw_der_ax : ∀ᵐ τ, τ ∈ uIoc a x.1 → HasDerivAt w (W1p.gradient u τ) τ :=
+  have hsub_uIcc : uIcc a x.val ⊆ uIcc a b := by
+    rw [uIcc_of_le x.property.1, uIcc_of_le hab.le]
+    exact Icc_subset_Icc_right x.property.2
+  have hsub_uIoc : uIoc a x.val ⊆ uIoc a b := by
+    rw [uIoc_of_le x.property.1, uIoc_of_le hab.le]
+    exact Ioc_subset_Ioc_right x.property.2
+  have hw_der_ax : ∀ᵐ τ, τ ∈ uIoc a x.val → HasDerivAt w (W1p.gradient u τ) τ :=
     hw_der.mono fun τ hτ hmem ↦ hτ (hsub_uIoc hmem)
   have hibp := AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
     (hw_ac.mono hsub_uIcc) (hw_ac.mono hsub_uIcc) hw_der_ax hw_der_ax
@@ -285,17 +292,17 @@ theorem intervalRepresentativeL_sq_le_two_mul_norm_value_mul_norm_gradient (hab 
   have hwa : w a = 0 := by
     dsimp only [w]
     rw [clampedRep_left, intervalRepresentativeL_left_of_mem_w1p0Submodule hab hu]
-  have hwx : w x.1 = W1p.intervalRepresentativeL hab u x := by
-    simp only [w, clampedRep, projIcc_of_mem hab.le x.2]
+  have hwx : w x.val = W1p.intervalRepresentativeL hab u x := by
+    simp only [w, clampedRep, projIcc_of_mem hab.le x.property]
   have hsq_eq : (W1p.intervalRepresentativeL hab u x) ^ 2 =
-      2 * ∫ τ in a..x.1, w τ * W1p.gradient u τ := by
-    rw [← hwx, sq (w x.1)]
+      2 * ∫ τ in a..x.val, w τ * W1p.gradient u τ := by
+    rw [← hwx, sq (w x.val)]
     rw [hwa] at hibp
     linarith [hibp]
   have hval_ae : (W1p.value u : ℝ → ℝ) =ᵐ[volume.restrict (Ioc a b)] w := by
     rw [← restrict_Ioo_eq_restrict_Ioc]
     exact W1p.value_ae_eq_intervalRepresentativeL hab u
-  have hsub_Ioc : Ioc a x.1 ⊆ Ioc a b := Ioc_subset_Ioc_right x.2.2
+  have hsub_Ioc : Ioc a x.val ⊆ Ioc a b := Ioc_subset_Ioc_right x.property.2
   let μΩ := volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)
   have hint_prod : Integrable (fun τ ↦ ‖W1p.value u τ * W1p.gradient u τ‖)
       (volume.restrict (Ioo a b)) := by
@@ -303,9 +310,9 @@ theorem intervalRepresentativeL_sq_le_two_mul_norm_value_mul_norm_gradient (hab 
     simpa only [Opens.coe_mk, Pi.mul_def, norm_mul] using h
   have hint_Ioc : IntegrableOn (fun τ ↦ ‖W1p.value u τ * W1p.gradient u τ‖) (Ioc a b) volume := by
     rwa [integrableOn_Ioc_iff_integrableOn_Ioo]
-  have hcongr : ∫ τ in a..x.1, w τ * W1p.gradient u τ =
-      ∫ τ in Ioc a x.1, W1p.value u τ * W1p.gradient u τ := by
-    rw [integral_of_le x.2.1]
+  have hcongr : ∫ τ in a..x.val, w τ * W1p.gradient u τ =
+      ∫ τ in Ioc a x.val, W1p.value u τ * W1p.gradient u τ := by
+    rw [integral_of_le x.property.1]
     refine integral_congr_ae ?_
     filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub_Ioc hval_ae] with τ hτ
     rw [hτ]
@@ -330,11 +337,11 @@ theorem intervalRepresentativeL_sq_le_two_mul_norm_value_mul_norm_gradient (hab 
       rw [h1, h2, norm_mul, mul_comm]
     rw [hinner, hf₁, hf₂]
     exact real_inner_le_norm f₁ f₂
-  have hbound : ∫ τ in a..x.1, w τ * W1p.gradient u τ ≤ ‖W1p.value u‖ * ‖W1p.gradient u‖ := by
-    calc ∫ τ in a..x.1, w τ * W1p.gradient u τ
-        = ∫ τ in Ioc a x.1, W1p.value u τ * W1p.gradient u τ := hcongr
-      _ ≤ ‖∫ τ in Ioc a x.1, W1p.value u τ * W1p.gradient u τ‖ := le_abs_self _
-      _ ≤ ∫ τ in Ioc a x.1, ‖W1p.value u τ * W1p.gradient u τ‖ := norm_integral_le_integral_norm _
+  have hbound : ∫ τ in a..x.val, w τ * W1p.gradient u τ ≤ ‖W1p.value u‖ * ‖W1p.gradient u‖ := by
+    calc ∫ τ in a..x.val, w τ * W1p.gradient u τ
+        = ∫ τ in Ioc a x.val, W1p.value u τ * W1p.gradient u τ := hcongr
+      _ ≤ ‖∫ τ in Ioc a x.val, W1p.value u τ * W1p.gradient u τ‖ := le_abs_self _
+      _ ≤ ∫ τ in Ioc a x.val, ‖W1p.value u τ * W1p.gradient u τ‖ := norm_integral_le_integral_norm _
       _ ≤ ∫ τ in Ioc a b, ‖W1p.value u τ * W1p.gradient u τ‖ :=
           setIntegral_mono_set hint_Ioc (ae_of_all _ fun _ ↦ norm_nonneg _)
             hsub_Ioc.eventuallySubset

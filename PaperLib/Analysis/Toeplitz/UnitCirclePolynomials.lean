@@ -45,7 +45,8 @@ weighted Hardy reproducing-kernel Hilbert space `PaperLib.SzegoToeplitz.Weighted
 - Barry Simon, *Orthogonal Polynomials on the Unit Circle*, AMS (2005), DOI `10.1090/coll/054.2`.
 - Ulf Grenander and Gábor Szegő, *Toeplitz Forms and Their Applications* (1958),
   DOI `10.1525/9780520355408`.
--/
+* Safari, Mukeru, Mmboniseni P, Mulaudzi, *On the inverse problem of fractional Brownian motion
+  and the inverse of infinite Toeplitz matrices*, arXiv:2107.03805 (2021) (CC BY 4.0). -/
 
 public section
 noncomputable section
@@ -126,9 +127,7 @@ theorem unitCircleInner_def (φ : ℝ → ℝ) (P Q : Polynomial ℂ) :
     intervalIntegral.integral_const_mul]
 @[simp] theorem unitCircleInner_smul_right (φ : ℝ → ℝ) (c : ℂ) (P Q : Polynomial ℂ) :
     unitCircleInner φ P (c • Q) = c * unitCircleInner φ P Q := by
-  simp only [unitCircleInner_def, eval_smul, smul_eq_mul,
-    show ∀ a b : ℂ, a * (c * b) = c * (a * b) from fun _ _ ↦ by ring,
-    ← intervalIntegral.integral_const_mul]
+  simp only [unitCircleInner_def, eval_smul, smul_eq_mul, ← intervalIntegral.integral_const_mul]
   congr 1; funext t; ring
 @[simp] theorem unitCircleInner_neg_left (φ : ℝ → ℝ) (P Q : Polynomial ℂ) :
     unitCircleInner φ (-P) Q = -unitCircleInner φ P Q := by
@@ -297,16 +296,7 @@ theorem szegoReverse_def (n : ℕ) (P : Polynomial ℂ) :
       ∑ j ∈ Finset.range (n + 1), C (starRingEnd ℂ (P.coeff (n - j))) * X ^ j := (rfl)
 @[simp, grind =] theorem coeff_szegoReverse (n : ℕ) (P : Polynomial ℂ) (j : ℕ) :
     (szegoReverse n P).coeff j = if j ≤ n then starRingEnd ℂ (P.coeff (n - j)) else 0 := by
-  rw [szegoReverse_def, finsetSum_coeff]; simp_rw [coeff_C_mul_X_pow]
-  by_cases hj : j ≤ n
-  · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hj h), Finset.sum_eq_single j]
-    · simp
-    · intro k _ hkj; exact ite_eq_right_iff.mpr fun h ↦ absurd h.symm hkj
-    · intro hnot; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hj)) hnot
-  · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hj), Finset.sum_eq_zero]
-    intro k hk
-    exact ite_eq_right_iff.mpr fun hkj ↦
-      absurd (hkj ▸ Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) hj
+  simp [szegoReverse_def]
 theorem degree_szegoReverse_le (n : ℕ) (P : Polynomial ℂ) :
     (szegoReverse n P).degree ≤ (n : WithBot ℕ) :=
   (degree_le_iff_coeff_zero _ _).mpr fun _ hm ↦ by
@@ -315,8 +305,7 @@ theorem natDegree_szegoReverse_le (n : ℕ) (P : Polynomial ℂ) : (szegoReverse
   natDegree_le_of_degree_le (degree_szegoReverse_le n P)
 @[simp] theorem eval_szegoReverse_zero (n : ℕ) (P : Polynomial ℂ) :
     (szegoReverse n P).eval 0 = starRingEnd ℂ (P.coeff n) := by
-  rw [← coeff_zero_eq_eval_zero, coeff_szegoReverse,
-    ite_eq_left_iff.mpr (fun h ↦ absurd (Nat.zero_le n) h), Nat.sub_zero]
+  simp [← coeff_zero_eq_eval_zero]
 theorem szegoReverse_szegoReverse {n : ℕ} {P : Polynomial ℂ} (hP : P.natDegree ≤ n) :
     szegoReverse n (szegoReverse n P) = P := by
   ext j; rw [coeff_szegoReverse]; split_ifs with hj
@@ -350,7 +339,7 @@ theorem eval_szegoReverse_exp {n : ℕ} {P : Polynomial ℂ} (hP : P.natDegree �
     (szegoReverse n P).eval (Complex.exp (2 * Real.pi * Complex.I * t)) =
       Complex.exp (2 * Real.pi * Complex.I * n * t) *
         starRingEnd ℂ (P.eval (Complex.exp (2 * Real.pi * Complex.I * t))) := by
-  rw [eval_szegoReverse_of_norm_eq_one hP (norm_unitCircleExp t), ← Complex.exp_nat_mul]
+  rw [eval_szegoReverse_of_norm_eq_one hP (norm_unitCircleExp t), ← Complex.exp_natCast_mul]
   congr 2; ring
 
 /-- The `n`-th Christoffel–Darboux reproducing kernel for a unit-circle polynomial sequence `Q`:
@@ -756,7 +745,7 @@ theorem szegoOPUC_one (n : ℕ) : szegoOPUC (fun _ ↦ (1 : ℝ)) n = X ^ n := b
           Complex.exp (-2 * Real.pi * Complex.I * t) := by
         rw [unitCircleExp_eq_ofReal_mul_I, ← Complex.exp_conj]
         congr 1; simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]; push_cast; ring
-      rw [map_pow, hconj, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add,
+      rw [map_pow, hconj, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add,
         Nat.cast_sub hkm.le]
       congr 1; ring
     rw [intervalIntegral.integral_congr fun t _ ↦ hfun t]
@@ -795,16 +784,11 @@ theorem not_isUnitCircleOrthonormal_zero (Q : ℕ → Polynomial ℂ) :
   have h0 := hQ.unitCircleInner_eq 0 0
   simp [unitCircleInner_def] at h0
 
-end Polynomial
-
 /-! ### Hardy-space polynomial realization, Szegő's kernel theorem, and weighted Hardy RKHS -/
 
-namespace Polynomial
-open _root_.Polynomial
-
 private lemma fourier_natCast_toC (n : ℕ) (s : UnitAddCircle) :
-    fourier (T := 1) (n : ℤ) s = toC s ^ n := by
-  rw [fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
+    AddCircle.fourier (T := 1) (n : ℤ) s = toC s ^ n := by
+  rw [AddCircle.fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
 
 /-- Embeds `P ∈ ℂ[z]` into `TauCeti.HardySpace` via `P(S) f_φ = ∑_j (P.coeff j) • S^j f_φ`. -/
 def polyHardy (φ : ℝ → ℝ) (hφ : MeasureTheory.IsSzegoWeight φ) :
@@ -941,7 +925,7 @@ theorem hardyBasis_repr_polyHardy (φ : ℝ → ℝ) (hφ : MeasureTheory.IsSzeg
     change ∑ r ∈ P.support, P.coeff r • (hardyShift ^ r) (MeasureTheory.szegoHardy φ hφ) = _
     exact Finset.sum_subset hsub fun r _ hr ↦ by rw [Polynomial.notMem_support_iff.mp hr, zero_smul]
   rw [hP_eq, map_sum]
-  simp only [lp.coeFn_sum, Finset.sum_apply, map_smul, lp.coeFn_smul, Pi.smul_apply,
+  simp only [FunLike.coe_sum, Finset.sum_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, hpow]
   rw [← Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ (le_max_right P.natDegree m)))]
   · exact Finset.sum_congr rfl fun r hr ↦ by
@@ -1224,13 +1208,13 @@ namespace SzegoToeplitz
 namespace WeightedHardySpace
 
 @[ext] theorem ext {φ : ℝ → ℝ} {F G : WeightedHardySpace φ}
-    (h : ∀ z : Metric.ball (0 : ℂ) 1, F.1 z = G.1 z) : F = G := Subtype.ext (funext h)
+    (h : ∀ z : Metric.ball (0 : ℂ) 1, F.val z = G.val z) : F = G := Subtype.ext (funext h)
 
 /-- Uniqueness of the representing boundary Hardy vector `h ∈ TauCeti.HardySpace`. -/
 theorem existsUnique_hardySpace (φ : ℝ → ℝ) (F : WeightedHardySpace φ) :
     ∃! h : HardySpace, ∀ z : Metric.ball (0 : ℂ) 1,
-      F.1 z = Complex.invSzegoOuter φ z * h.diskFunction z := by
-  obtain ⟨h, hh⟩ := F.2
+      F.val z = Complex.invSzegoOuter φ z * h.diskFunction z := by
+  obtain ⟨h, hh⟩ := F.property
   refine ⟨h, hh, fun h' hh' ↦ ?_⟩
   rw [← sub_eq_zero]
   refine (HardySpace.eqOn_diskFunction_zero_iff (h' - h)).mp fun z hz ↦ ?_
@@ -1246,49 +1230,49 @@ end WeightedHardySpace
 
 theorem weightedHardySymmFun_spec (φ : ℝ → ℝ) (F : WeightedHardySpace φ)
     (z : Metric.ball (0 : ℂ) 1) :
-    F.1 z = Complex.invSzegoOuter φ z * (weightedHardySymmFun φ F).diskFunction z :=
+    F.val z = Complex.invSzegoOuter φ z * (weightedHardySymmFun φ F).diskFunction z :=
   (Classical.choose_spec (WeightedHardySpace.existsUnique_hardySpace φ F)).1 z
 
 theorem weightedHardySymmFun_unique {φ : ℝ → ℝ} {F : WeightedHardySpace φ} {h : HardySpace}
-    (hh : ∀ z : Metric.ball (0 : ℂ) 1, F.1 z = Complex.invSzegoOuter φ z * h.diskFunction z) :
+    (hh : ∀ z : Metric.ball (0 : ℂ) 1, F.val z = Complex.invSzegoOuter φ z * h.diskFunction z) :
     weightedHardySymmFun φ F = h :=
   ((Classical.choose_spec (WeightedHardySpace.existsUnique_hardySpace φ F)).2 h hh).symm
 
 instance (φ : ℝ → ℝ) : NormedAddCommGroup (WeightedHardySpace φ) :=
   let addGrp : AddCommGroup (WeightedHardySpace φ) :=
     { zero := ⟨0, 0, fun z ↦ by simp⟩
-      add := fun F G ↦ ⟨F.1 + G.1, let ⟨h₁, hh₁⟩ := F.2; let ⟨h₂, hh₂⟩ := G.2
+      add := fun F G ↦ ⟨F.val + G.val, let ⟨h₁, hh₁⟩ := F.property; let ⟨h₂, hh₂⟩ := G.property
         ⟨h₁ + h₂, fun z ↦ by
           rw [Pi.add_apply, hh₁ z, hh₂ z,
-            HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp z.2), mul_add]⟩⟩
-      neg := fun F ↦ ⟨-F.1, let ⟨h, hh⟩ := F.2
+            HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp z.property), mul_add]⟩⟩
+      neg := fun F ↦ ⟨-F.val, let ⟨h, hh⟩ := F.property
         ⟨-h, fun z ↦ by
           rw [Pi.neg_apply, hh z, HardySpace.diskFunction_neg, mul_neg]⟩⟩
-      sub := fun F G ↦ ⟨F.1 - G.1, let ⟨h₁, hh₁⟩ := F.2; let ⟨h₂, hh₂⟩ := G.2
+      sub := fun F G ↦ ⟨F.val - G.val, let ⟨h₁, hh₁⟩ := F.property; let ⟨h₂, hh₂⟩ := G.property
         ⟨h₁ - h₂, fun z ↦ by
           rw [Pi.sub_apply, hh₁ z, hh₂ z,
-            HardySpace.diskFunction_sub _ _ (mem_ball_zero_iff.mp z.2), mul_sub]⟩⟩
-      nsmul := fun n F ↦ ⟨n • F.1, let ⟨h, hh⟩ := F.2
+            HardySpace.diskFunction_sub _ _ (mem_ball_zero_iff.mp z.property), mul_sub]⟩⟩
+      nsmul := fun n F ↦ ⟨n • F.val, let ⟨h, hh⟩ := F.property
         ⟨(n : ℂ) • h, fun z ↦ by
           rw [Pi.smul_apply, nsmul_eq_mul, hh z, HardySpace.diskFunction_smul]; ring⟩⟩
-      nsmul_zero := fun F ↦ WeightedHardySpace.ext fun z ↦ zero_nsmul (F.1 z)
-      nsmul_succ := fun n F ↦ WeightedHardySpace.ext fun z ↦ succ_nsmul (F.1 z) n
-      zsmul := fun k F ↦ ⟨k • F.1, let ⟨h, hh⟩ := F.2
+      nsmul_zero := fun F ↦ WeightedHardySpace.ext fun z ↦ zero_nsmul (F.val z)
+      nsmul_succ := fun n F ↦ WeightedHardySpace.ext fun z ↦ succ_nsmul (F.val z) n
+      zsmul := fun k F ↦ ⟨k • F.val, let ⟨h, hh⟩ := F.property
         ⟨(k : ℂ) • h, fun z ↦ by
           rw [Pi.smul_apply, zsmul_eq_mul, hh z, HardySpace.diskFunction_smul]; ring⟩⟩
-      zsmul_zero' := fun F ↦ WeightedHardySpace.ext fun z ↦ zero_zsmul (F.1 z)
+      zsmul_zero' := fun F ↦ WeightedHardySpace.ext fun z ↦ zero_zsmul (F.val z)
       zsmul_succ' := fun n F ↦ WeightedHardySpace.ext fun z ↦ by
-        change ((n.succ : ℤ) • F.1 z) = (n : ℤ) • F.1 z + F.1 z
+        change ((n.succ : ℤ) • F.val z) = (n : ℤ) • F.val z + F.val z
         rw [Nat.cast_succ, add_zsmul, one_zsmul]
       zsmul_neg' := fun n F ↦ WeightedHardySpace.ext fun z ↦ by
-        change (Int.negSucc n • F.1 z) = -((n.succ : ℤ) • F.1 z)
+        change (Int.negSucc n • F.val z) = -((n.succ : ℤ) • F.val z)
         rw [negSucc_zsmul, natCast_zsmul]
-      zero_add := fun F ↦ WeightedHardySpace.ext fun z ↦ zero_add (F.1 z)
-      add_zero := fun F ↦ WeightedHardySpace.ext fun z ↦ add_zero (F.1 z)
-      add_assoc := fun F G H ↦ WeightedHardySpace.ext fun z ↦ add_assoc (F.1 z) (G.1 z) (H.1 z)
-      add_comm := fun F G ↦ WeightedHardySpace.ext fun z ↦ add_comm (F.1 z) (G.1 z)
-      neg_add_cancel := fun F ↦ WeightedHardySpace.ext fun z ↦ neg_add_cancel (F.1 z)
-      sub_eq_add_neg := fun F G ↦ WeightedHardySpace.ext fun z ↦ sub_eq_add_neg (F.1 z) (G.1 z) }
+      zero_add := fun F ↦ WeightedHardySpace.ext fun z ↦ zero_add (F.val z)
+      add_zero := fun F ↦ WeightedHardySpace.ext fun z ↦ add_zero (F.val z)
+      add_assoc := fun F G H ↦ WeightedHardySpace.ext fun z ↦ add_assoc _ _ _
+      add_comm := fun F G ↦ WeightedHardySpace.ext fun z ↦ add_comm _ _
+      neg_add_cancel := fun F ↦ WeightedHardySpace.ext fun z ↦ neg_add_cancel _
+      sub_eq_add_neg := fun F G ↦ WeightedHardySpace.ext fun z ↦ sub_eq_add_neg _ _ }
   let ms : MetricSpace (WeightedHardySpace φ) := MetricSpace.induced (weightedHardySymmFun φ)
     (fun F G hFG ↦ WeightedHardySpace.ext fun z ↦ by
       rw [weightedHardySymmFun_spec φ F z, weightedHardySymmFun_spec φ G z, hFG]) inferInstance
@@ -1300,29 +1284,27 @@ instance (φ : ℝ → ℝ) : NormedAddCommGroup (WeightedHardySpace φ) :=
       have hsymm : weightedHardySymmFun φ (-F + G) =
           -weightedHardySymmFun φ F + weightedHardySymmFun φ G :=
         weightedHardySymmFun_unique fun z ↦ by
-          change (-F.1 z + G.1 z) = _
+          change (-F.val z + G.val z) = _
           rw [weightedHardySymmFun_spec φ F z, weightedHardySymmFun_spec φ G z,
-            HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp z.2),
+            HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp z.property),
             HardySpace.diskFunction_neg]; ring
       rw [hsymm, dist_eq_norm_neg_add] }
 
 instance (φ : ℝ → ℝ) : Module ℂ (WeightedHardySpace φ) where
-  smul c F := ⟨c • F.1, let ⟨h, hh⟩ := F.2
+  smul c F := ⟨c • F.val, let ⟨h, hh⟩ := F.property
     ⟨c • h, fun z ↦ by rw [Pi.smul_apply, smul_eq_mul, hh z, HardySpace.diskFunction_smul]; ring⟩⟩
-  one_smul F := WeightedHardySpace.ext fun z ↦ one_mul (F.1 z)
-  mul_smul a b F := WeightedHardySpace.ext fun z ↦ mul_assoc a b (F.1 z)
-  smul_zero c := WeightedHardySpace.ext fun z ↦ by
-    change c * (0 : WeightedHardySpace φ).1 z = (0 : WeightedHardySpace φ).1 z
-    change c * (0 : ℂ) = 0; ring
-  smul_add c F G := WeightedHardySpace.ext fun z ↦ mul_add c (F.1 z) (G.1 z)
-  add_smul a b F := WeightedHardySpace.ext fun z ↦ add_mul a b (F.1 z)
-  zero_smul F := WeightedHardySpace.ext fun z ↦ zero_mul (F.1 z)
+  one_smul F := WeightedHardySpace.ext fun z ↦ one_mul (F.val z)
+  mul_smul a b F := WeightedHardySpace.ext fun z ↦ mul_assoc a b (F.val z)
+  smul_zero c := WeightedHardySpace.ext fun _ ↦ mul_zero c
+  smul_add c F G := WeightedHardySpace.ext fun z ↦ mul_add c (F.val z) (G.val z)
+  add_smul a b F := WeightedHardySpace.ext fun z ↦ add_mul a b (F.val z)
+  zero_smul F := WeightedHardySpace.ext fun z ↦ zero_mul (F.val z)
 
 instance (φ : ℝ → ℝ) : InnerProductSpace ℂ (WeightedHardySpace φ) where
   norm_smul_le c F := by
     change ‖weightedHardySymmFun φ (c • F)‖ ≤ ‖c‖ * ‖weightedHardySymmFun φ F‖
     rw [weightedHardySymmFun_unique (fun z ↦ by
-      change c * F.1 z = _
+      change c * F.val z = _
       rw [weightedHardySymmFun_spec φ F z, HardySpace.diskFunction_smul]; ring), norm_smul]
   inner F G := ⟪weightedHardySymmFun φ F, weightedHardySymmFun φ G⟫_ℂ
   norm_sq_eq_re_inner F := by
@@ -1332,31 +1314,32 @@ instance (φ : ℝ → ℝ) : InnerProductSpace ℂ (WeightedHardySpace φ) wher
   conj_inner_symm F G := inner_conj_symm _ _
   add_left F₁ F₂ G := by
     rw [weightedHardySymmFun_unique (fun z ↦ by
-      change F₁.1 z + F₂.1 z = _
+      change F₁.val z + F₂.val z = _
       rw [weightedHardySymmFun_spec φ F₁ z, weightedHardySymmFun_spec φ F₂ z,
-        HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp z.2), mul_add]), inner_add_left]
+        HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp z.property), mul_add])]
+    exact inner_add_left _ _ _
   smul_left F G c := by
     rw [weightedHardySymmFun_unique (fun z ↦ by
-      change c * F.1 z = _
+      change c * F.val z = _
       rw [weightedHardySymmFun_spec φ F z, HardySpace.diskFunction_smul]; ring)]
     exact inner_smul_left (𝕜 := ℂ) (weightedHardySymmFun φ F) (weightedHardySymmFun φ G) c
 
 @[simp] theorem WeightedHardySpace.zero_val (φ : ℝ → ℝ) (z : Metric.ball (0 : ℂ) 1) :
-    (0 : WeightedHardySpace φ).1 z = 0 := rfl
+    (0 : WeightedHardySpace φ).val z = 0 := rfl
 @[simp] theorem WeightedHardySpace.add_val (φ : ℝ → ℝ) (F G : WeightedHardySpace φ)
-    (z : Metric.ball (0 : ℂ) 1) : (F + G).1 z = F.1 z + G.1 z := rfl
+    (z : Metric.ball (0 : ℂ) 1) : (F + G).val z = F.val z + G.val z := rfl
 @[simp] theorem WeightedHardySpace.neg_val (φ : ℝ → ℝ) (F : WeightedHardySpace φ)
-    (z : Metric.ball (0 : ℂ) 1) : (-F).1 z = -F.1 z := rfl
+    (z : Metric.ball (0 : ℂ) 1) : (-F).val z = -F.val z := rfl
 @[simp] theorem WeightedHardySpace.sub_val (φ : ℝ → ℝ) (F G : WeightedHardySpace φ)
-    (z : Metric.ball (0 : ℂ) 1) : (F - G).1 z = F.1 z - G.1 z := rfl
+    (z : Metric.ball (0 : ℂ) 1) : (F - G).val z = F.val z - G.val z := rfl
 @[simp] theorem WeightedHardySpace.smul_val (φ : ℝ → ℝ) (c : ℂ) (F : WeightedHardySpace φ)
-    (z : Metric.ball (0 : ℂ) 1) : (c • F).1 z = c * F.1 z := rfl
+    (z : Metric.ball (0 : ℂ) 1) : (c • F).val z = c * F.val z := rfl
 /-- The canonical unitary linear isometry equivalence from `TauCeti.HardySpace` onto
 `SzegoToeplitz.WeightedHardySpace φ`. -/
 @[expose] def weightedHardyEquiv (φ : ℝ → ℝ) : HardySpace ≃ₗᵢ[ℂ] WeightedHardySpace φ where
   toFun h := ⟨fun z ↦ Complex.invSzegoOuter φ z * h.diskFunction z, h, fun _ ↦ rfl⟩
   map_add' h₁ h₂ := WeightedHardySpace.ext fun z ↦ by
-    dsimp only; rw [HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp z.2), mul_add]; rfl
+    dsimp only; rw [HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp z.property), mul_add]; rfl
   map_smul' c h := WeightedHardySpace.ext fun z ↦ by
     dsimp only; rw [HardySpace.diskFunction_smul, RingHom.id_apply]
     change Complex.invSzegoOuter φ ↑z * (c * h.diskFunction ↑z) =
@@ -1371,10 +1354,10 @@ instance (φ : ℝ → ℝ) : InnerProductSpace ℂ (WeightedHardySpace φ) wher
     rw [weightedHardySymmFun_unique (F := F) fun _ ↦ rfl]
 @[simp, grind =] theorem weightedHardyEquiv_apply (φ : ℝ → ℝ) (h : HardySpace)
     (z : Metric.ball (0 : ℂ) 1) :
-    (weightedHardyEquiv φ h).1 z = Complex.invSzegoOuter φ z * h.diskFunction z := rfl
+    (weightedHardyEquiv φ h).val z = Complex.invSzegoOuter φ z * h.diskFunction z := rfl
 theorem weightedHardyEquiv_symm_spec (φ : ℝ → ℝ) (F : WeightedHardySpace φ)
     (z : Metric.ball (0 : ℂ) 1) :
-    F.1 z = Complex.invSzegoOuter φ z * ((weightedHardyEquiv φ).symm F).diskFunction z :=
+    F.val z = Complex.invSzegoOuter φ z * ((weightedHardyEquiv φ).symm F).diskFunction z :=
   weightedHardySymmFun_spec φ F z
 instance (φ : ℝ → ℝ) : CompleteSpace (WeightedHardySpace φ) :=
   (weightedHardyEquiv φ).symm.toIsometryEquiv.completeSpace
@@ -1386,11 +1369,11 @@ def polyToWeightedHardy (φ : ℝ → ℝ) (hφ : MeasureTheory.IsSzegoWeight φ
   map_smul' c P := by rw [map_smul, map_smul, RingHom.id_apply]
 @[simp, grind =] theorem polyToWeightedHardy_apply (φ : ℝ → ℝ)
     (hφ : MeasureTheory.IsSzegoWeight φ) (P : Polynomial ℂ) (z : Metric.ball (0 : ℂ) 1) :
-    (polyToWeightedHardy φ hφ P).1 z = P.eval (z : ℂ) := by
-  change (weightedHardyEquiv φ (Polynomial.polyHardy φ hφ P)).1 z = _
-  rw [weightedHardyEquiv_apply, Polynomial.diskFunction_polyHardy φ hφ P z.2, mul_comm (P.eval _),
-    ← mul_assoc, mul_comm (Complex.invSzegoOuter _ _), Complex.szegoOuter_mul_invSzegoOuter,
-    one_mul]
+    (polyToWeightedHardy φ hφ P).val z = P.eval (z : ℂ) := by
+  change (weightedHardyEquiv φ (Polynomial.polyHardy φ hφ P)).val z = _
+  rw [weightedHardyEquiv_apply, Polynomial.diskFunction_polyHardy φ hφ P z.property,
+    mul_comm (P.eval _), ← mul_assoc, mul_comm (Complex.invSzegoOuter _ _),
+    Complex.szegoOuter_mul_invSzegoOuter, one_mul]
 theorem inner_polyToWeightedHardy (φ : ℝ → ℝ) (hφ : MeasureTheory.IsSzegoWeight φ)
     (P R : Polynomial ℂ) :
     ⟪polyToWeightedHardy φ hφ P, polyToWeightedHardy φ hφ R⟫_ℂ =
@@ -1423,7 +1406,7 @@ def weightedHardyBasis (φ : ℝ → ℝ) (hφ : MeasureTheory.IsSzegoWeight φ)
     ← Polynomial.hardyBasisOfIsUnitCircleOrthonormal_apply φ hφ hQ n, HilbertBasis.repr_self]
 theorem weightedHardyBasis_val (φ : ℝ → ℝ) (hφ : MeasureTheory.IsSzegoWeight φ)
     {Q : ℕ → Polynomial ℂ} (hQ : Polynomial.IsUnitCircleOrthonormal φ Q) (n : ℕ)
-    (z : Metric.ball (0 : ℂ) 1) : (weightedHardyBasis φ hφ hQ n).1 z = (Q n).eval (z : ℂ) := by
+    (z : Metric.ball (0 : ℂ) 1) : (weightedHardyBasis φ hφ hQ n).val z = (Q n).eval (z : ℂ) := by
   rw [weightedHardyBasis_apply, polyToWeightedHardy_apply]
 /-- The reproducing kernel `K_{φ, w} ∈ SzegoToeplitz.WeightedHardySpace φ` at `w ∈ B(0, 1)`. -/
 def weightedHardyKernel (φ : ℝ → ℝ) (w : Metric.ball (0 : ℂ) 1) : WeightedHardySpace φ :=
@@ -1434,7 +1417,7 @@ theorem weightedHardyKernel_def (φ : ℝ → ℝ) (w : Metric.ball (0 : ℂ) 1)
       (starRingEnd ℂ (Complex.invSzegoOuter φ w) • HardySpace.reproducingKernel w) := (rfl)
 /-- Reproducing property: `⟪weightedHardyKernel φ w, F⟫_ℂ = F.1 w`. -/
 @[simp, grind =] theorem inner_weightedHardyKernel (φ : ℝ → ℝ) (w : Metric.ball (0 : ℂ) 1)
-    (F : WeightedHardySpace φ) : ⟪weightedHardyKernel φ w, F⟫_ℂ = F.1 w := by
+    (F : WeightedHardySpace φ) : ⟪weightedHardyKernel φ w, F⟫_ℂ = F.val w := by
   let h := (weightedHardyEquiv φ).symm F
   have h1 : ⟪weightedHardyKernel φ w, F⟫_ℂ =
       ⟪starRingEnd ℂ (Complex.invSzegoOuter φ w) • HardySpace.reproducingKernel w, h⟫_ℂ := by
@@ -1447,20 +1430,19 @@ theorem weightedHardyKernel_def (φ : ℝ → ℝ) (w : Metric.ball (0 : ℂ) 1)
   exact h1.trans (h2.trans (weightedHardyEquiv_symm_spec φ F w).symm)
 theorem eq_weightedHardyKernel_iff (φ : ℝ → ℝ) (w : Metric.ball (0 : ℂ) 1)
     (K : WeightedHardySpace φ) :
-    K = weightedHardyKernel φ w ↔ ∀ F : WeightedHardySpace φ, ⟪K, F⟫_ℂ = F.1 w :=
+    K = weightedHardyKernel φ w ↔ ∀ F : WeightedHardySpace φ, ⟪K, F⟫_ℂ = F.val w :=
   ⟨by rintro rfl F; exact inner_weightedHardyKernel φ w F,
     fun hK ↦ ext_inner_right ℂ fun F ↦ (hK F).trans (inner_weightedHardyKernel φ w F).symm⟩
 /-- Explicit outer-function kernel formula:
 `K_{φ, w}(z) = ψ_φ(z) conj(ψ_φ(w)) / (1 - z conj(w))`. -/
 theorem weightedHardyKernel_val (φ : ℝ → ℝ) (w z : Metric.ball (0 : ℂ) 1) :
-    (weightedHardyKernel φ w).1 z =
+    (weightedHardyKernel φ w).val z =
       (Complex.invSzegoOuter φ z * starRingEnd ℂ (Complex.invSzegoOuter φ w)) /
         (1 - (z : ℂ) * starRingEnd ℂ (w : ℂ)) := by
   rw [weightedHardyKernel_def, weightedHardyEquiv_apply, HardySpace.diskFunction_smul,
-    HardySpace.diskFunction_reproducingKernel w (mem_ball_zero_iff.mp z.2),
+    HardySpace.diskFunction_reproducingKernel w (mem_ball_zero_iff.mp z.property),
     mul_comm (starRingEnd ℂ (w : ℂ)) (z : ℂ), div_eq_mul_inv, mul_assoc]
-/-- Exact norm of the weighted Hardy reproducing kernel:
-`‖K_{φ, w}‖ = ‖ψ_φ(w)‖ / √(1 - ‖w‖^2)`. -/
+/-- Exact norm of the weighted Hardy reproducing kernel: `‖K_{φ, w}‖ = ‖ψ_φ(w)‖ / √(1 - ‖w‖^2)`. -/
 theorem norm_weightedHardyKernel (φ : ℝ → ℝ) (w : Metric.ball (0 : ℂ) 1) :
     ‖weightedHardyKernel φ w‖ =
       ‖Complex.invSzegoOuter φ w‖ / Real.sqrt (1 - ‖(w : ℂ)‖ ^ 2) := by
@@ -1469,7 +1451,7 @@ theorem norm_weightedHardyKernel (φ : ℝ → ℝ) (w : Metric.ball (0 : ℂ) 1
 /-- Absolute summability of `(b n).1 z * conj((b n).1 w)` for every Hilbert basis `b`. -/
 theorem summable_norm_hilbertBasis_eval_mul_conj_eval (φ : ℝ → ℝ)
     (b : HilbertBasis ℕ ℂ (WeightedHardySpace φ)) (z w : Metric.ball (0 : ℂ) 1) :
-    Summable fun n : ℕ ↦ ‖(b n).1 z * starRingEnd ℂ ((b n).1 w)‖ :=
+    Summable fun n : ℕ ↦ ‖(b n).val z * starRingEnd ℂ ((b n).val w)‖ :=
   (Polynomial.summable_norm_inner_mul_inner b (weightedHardyKernel φ z)
     (weightedHardyKernel φ w)).congr fun n ↦ by
       rw [inner_weightedHardyKernel, ← inner_conj_symm (b n) (weightedHardyKernel φ w),
@@ -1477,8 +1459,8 @@ theorem summable_norm_hilbertBasis_eval_mul_conj_eval (φ : ℝ → ℝ)
 /-- **Hilbert-basis invariance of the reproducing kernel.** -/
 theorem hasSum_hilbertBasis_eval_mul_conj_eval (φ : ℝ → ℝ)
     (b : HilbertBasis ℕ ℂ (WeightedHardySpace φ)) (z w : Metric.ball (0 : ℂ) 1) :
-    HasSum (fun n : ℕ ↦ (b n).1 z * starRingEnd ℂ ((b n).1 w))
-      ((weightedHardyKernel φ w).1 z) := by
+    HasSum (fun n : ℕ ↦ (b n).val z * starRingEnd ℂ ((b n).val w))
+      ((weightedHardyKernel φ w).val z) := by
   have h := b.hasSum_inner_mul_inner (weightedHardyKernel φ z) (weightedHardyKernel φ w)
   rw [inner_weightedHardyKernel] at h
   exact h.congr_fun fun n ↦ by
@@ -1487,7 +1469,7 @@ theorem hasSum_hilbertBasis_eval_mul_conj_eval (φ : ℝ → ℝ)
 /-- Closed form for the Hilbert-basis reproducing kernel expansion on `B(0, 1) × B(0, 1)`. -/
 theorem hasSum_hilbertBasis_eval_mul_conj_eval_eq (φ : ℝ → ℝ)
     (b : HilbertBasis ℕ ℂ (WeightedHardySpace φ)) (z w : Metric.ball (0 : ℂ) 1) :
-    HasSum (fun n : ℕ ↦ (b n).1 z * starRingEnd ℂ ((b n).1 w))
+    HasSum (fun n : ℕ ↦ (b n).val z * starRingEnd ℂ ((b n).val w))
       ((Complex.invSzegoOuter φ z * starRingEnd ℂ (Complex.invSzegoOuter φ w)) /
         (1 - (z : ℂ) * starRingEnd ℂ (w : ℂ))) := by
   simpa only [weightedHardyKernel_val] using hasSum_hilbertBasis_eval_mul_conj_eval φ b z w

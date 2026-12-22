@@ -9,17 +9,17 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.GaussBonnet
 /-!
 # Filling Systems of Simple Closed Curves and Transverse Axis Intersections
 
-Unconditional standard-Lean-axioms proof that every nontrivial `a : Orientable g 0` (`g ≥ 2`) on a
+Unconditional standard-Lean-axioms proof that every nontrivial `a: Orientable g 0` (`g ≥ 2`) on a
 closed orientable hyperbolic surface transversely intersects some essential simple closed curve
 (`exists_simpleElt_axesIntersect_of_ne_one`).
 
 ## Main results
 
 * `PaperLib.Fuchsian.TeichmullerSpace.exists_simpleElt_axesIntersect_of_ne_one`: filling-network
-  intersection theorem at any marked hyperbolic structure `X : TeichmullerSpace hg`.
+  intersection theorem at any marked hyperbolic structure `X: TeichmullerSpace hg`.
 
 *
-  (`\label{sec:simple-curve-intersection}`, `\label{subsec:filling-network}`).
+.
 
 ## References
 
@@ -27,6 +27,8 @@ closed orientable hyperbolic surface transversely intersects some essential simp
   Mathematics 106, Birkhäuser Boston, Ch. 1 and Ch. 4. DOI: `10.1007/978-0-8176-4992-0`.
 * B. Farb and D. Margalit (2012), *A Primer on Mapping Class Groups*, Princeton Mathematical
   Series 49, Princeton Univ. Press, Ch. 1 (Sec. 1.2). DOI: `10.1515/9781400839049`.
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +107,7 @@ private lemma subgroup_eq_top_of_cuff_dual {g : ℕ} (hg : 2 ≤ g)
   rw [eq_top_iff]; intro γ _
   have hmem : (γ : PSL(2, ℝ)) ∈
       Subgroup.closure (Set.range (regularSurfaceSidePairing hg).map) := by
-    rw [← hyperbolicSurfaceGroup_def hg]; exact γ.2
+    rw [← hyperbolicSurfaceGroup_def hg]; exact γ.property
   have hsub : Subgroup.closure (Set.range (regularSurfaceSidePairing hg).map) ≤
       H.map (hyperbolicSurfaceGroup hg).subtype := by
     rw [Subgroup.closure_le]; rintro _ ⟨k, rfl⟩

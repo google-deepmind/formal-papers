@@ -39,8 +39,8 @@ universe u v w
     (hdiscBd : discBd (closure Λ) = subBd Λ)
     (hOrder_v : GM12.IsListedInOrderOn (subBd Λ) (List.ofFn v)) :
     ∃ p_circ : Circle ≃ₜ ↥(subBd Λ),
-      (∀ i : Fin (2 * k), (p_circ (Circle.exp (parallelModelAngle k i.1))).1 = v i) ∧
-      ∃ (h : S → ℂ) (g : ℂ → S), IsChart (closure Λ) h g ∧ ∀ w : Circle, g w = (p_circ w).1 := by
+      (∀ i : Fin (2 * k), (p_circ (Circle.exp (parallelModelAngle k i.val))).val = v i) ∧
+      ∃ (h : S → ℂ) (g : ℂ → S), IsChart (closure Λ) h g ∧ ∀ w : Circle, g w = (p_circ w).val := by
   obtain ⟨f_v, t_v, ht_v_mono, ht_v_bd, ht_v_val⟩ := hOrder_v
   obtain ⟨h_circ, hh_circ⟩ :=
     exists_circle_homeo_matching_angles (2 * k) (by omega)
@@ -50,11 +50,11 @@ universe u v w
       (fun i hi => ht_v_bd i (by simp [hi]))
   let p_circ : Circle ≃ₜ ↥(subBd Λ) := h_circ.trans f_v
   have hp_circ_v : ∀ i : Fin (2 * k),
-      (p_circ (Circle.exp (parallelModelAngle k i.1))).1 = v i := by
+      (p_circ (Circle.exp (parallelModelAngle k i.val))).val = v i := by
     intro i
-    change (f_v (h_circ (Circle.exp (parallelModelAngle k i.1)))).1 = v i
-    rw [hh_circ i.1 i.2]
-    exact (ht_v_val i.1 (by simp [i.2])).trans (by simp)
+    change (f_v (h_circ (Circle.exp (parallelModelAngle k i.val)))).val = v i
+    rw [hh_circ i.val i.isLt]
+    exact (ht_v_val i.val (by simp [i.isLt])).trans (by simp)
   let p_discBd : Circle ≃ₜ ↥(discBd (closure Λ)) :=
     p_circ.trans (Homeomorph.setCongr hdiscBd.symm)
   obtain ⟨h, g, c, hg_discBd⟩ := exists_isChart_with_bd hCD p_discBd
@@ -65,15 +65,16 @@ theorem isLineWithEnds_image {S T : Type*} [TopologicalSpace S] [TopologicalSpac
     {L : Set S} {a b : S} (hL : IsLineWithEnds L a b) {φ : S → T} (hc : ContinuousOn φ L)
     (hi : InjOn φ L) : IsLineWithEnds (φ '' L) (φ a) (φ b) := by
   obtain ⟨f, hf0, hf1⟩ := hL
-  let e : unitInterval → T := fun t => φ (f t).1
+  let e : unitInterval → T := fun t => φ (f t).val
   have he : Continuous e :=
-    hc.comp_continuous (continuous_subtype_val.comp f.continuous) fun t => (f t).2
-  have hei : Injective e := fun s t hst => f.injective (Subtype.ext (hi (f s).2 (f t).2 hst))
+    hc.comp_continuous (continuous_subtypeVal.comp f.continuous) fun t => (f t).property
+  have hei : Injective e :=
+      fun s t hst => f.injective (Subtype.ext (hi (f s).property (f t).property hst))
   have hr : range e = φ '' L := by
     ext y
     constructor
     · rintro ⟨t, rfl⟩
-      exact ⟨_, (f t).2, rfl⟩
+      exact ⟨_, (f t).property, rfl⟩
     · rintro ⟨x, hx, rfl⟩
       exact ⟨f.symm ⟨x, hx⟩, by simp [e]⟩
   have h := GM11.isLine_range he hei
@@ -130,8 +131,8 @@ theorem theorem_3_4_proof : GM15Theorem34Statement.{u, v, w} := by
     exact union_subset (inter_subset_left.trans H.V_subset_U)
       (iUnion₂_subset fun e he => H.closure_subset_U he.1)
   obtain ⟨p_circ, hp_circ_v, h, g, c, hg_circ⟩ := exists_chart_3_4 hk1 hCD hdiscBd hOrder_v
-  let a : Fin (k - 1) → S := fun j => v ⟨j.1, by omega⟩
-  let b : Fin (k - 1) → S := fun j => v ⟨2 * k - 2 - j.1, by omega⟩
+  let a : Fin (k - 1) → S := fun j => v ⟨j.val, by omega⟩
+  let b : Fin (k - 1) → S := fun j => v ⟨2 * k - 2 - j.val, by omega⟩
   have hK : IsClosed (univ \ Λ) := isClosed_univ.sdiff hΛ_open
   -- `H` and each `P j` are subdrawings of `H'`.
   have hP_sub : ∀ j, (P j).IsSubdrawing H' := fun j => by
@@ -193,15 +194,15 @@ theorem theorem_3_4_proof : GM15Theorem34Statement.{u, v, w} := by
           exact heH x hxe (H.closure_subset_U heHE (subset_closure hxe))
     · rintro _ (rfl | rfl)
       · refine ⟨(P j).V_subset_U (hab_V j).1, mem_univ _, fun hΛa => ?_⟩
-        have := (hv_mem ⟨j.1, by omega⟩).2
+        have := (hv_mem ⟨j.val, by omega⟩).2
         rw [hsubBd_eq_sdiff] at this
         exact this.2 hΛa
       · refine ⟨(P j).V_subset_U (hab_V j).2, mem_univ _, fun hΛb => ?_⟩
-        have := (hv_mem ⟨2 * k - 2 - j.1, by omega⟩).2
+        have := (hv_mem ⟨2 * k - 2 - j.val, by omega⟩).2
         rw [hsubBd_eq_sdiff] at this
         exact this.2 hΛb
   have hab_subBd : ∀ j, a j ∈ subBd Λ ∧ b j ∈ subBd Λ := fun j =>
-    ⟨(hv_mem ⟨j.1, by omega⟩).2, (hv_mem ⟨2 * k - 2 - j.1, by omega⟩).2⟩
+    ⟨(hv_mem ⟨j.val, by omega⟩).2, (hv_mem ⟨2 * k - 2 - j.val, by omega⟩).2⟩
   have hL_cl : ∀ j, (P j).U ⊆ closure Λ := fun j x hx => by
     by_cases hxΛ : x ∈ Λ
     · exact subset_closure hxΛ
@@ -217,9 +218,9 @@ theorem theorem_3_4_proof : GM15Theorem34Statement.{u, v, w} := by
       fun ⟨hx, _, hxΛ⟩ => ⟨hx, hL_cl j hx, hxΛ⟩⟩
   -- The lines in the chart.
   have hg_a : ∀ j : Fin (k - 1), g ⟨parallelX k j, parallelY k j⟩ = a j := fun j => by
-    rw [← circle_exp_parallelModelAngle_top j, hg_circ, hp_circ_v ⟨j.1, by omega⟩]
+    rw [← circle_exp_parallelModelAngle_top j, hg_circ, hp_circ_v ⟨j.val, by omega⟩]
   have hg_b : ∀ j : Fin (k - 1), g ⟨parallelX k j, -parallelY k j⟩ = b j := fun j => by
-    rw [← circle_exp_parallelModelAngle_bot j, hg_circ, hp_circ_v ⟨2 * k - 2 - j.1, by omega⟩]
+    rw [← circle_exp_parallelModelAngle_bot j, hg_circ, hp_circ_v ⟨2 * k - 2 - j.val, by omega⟩]
   have hsph : ∀ j : Fin (k - 1), (⟨parallelX k j, parallelY k j⟩ : ℂ) ∈ closedBall (0 : ℂ) 1 ∧
       (⟨parallelX k j, -parallelY k j⟩ : ℂ) ∈ closedBall (0 : ℂ) 1 := fun j => by
     have := parallelX_sq_add_parallelY_sq j
@@ -248,7 +249,7 @@ theorem theorem_3_4_proof : GM15Theorem34Statement.{u, v, w} := by
     parallelX_sq_add_parallelY_sq parallelY_pos hMB hM hMs hMdisj
   -- The new chart `g ∘ Φ`, in which `P j` is the chord at `parallelX k j`.
   have c' := isChart_comp_ballHomeo c hΦ
-  have hg'_circ : ∀ w : Circle, (g ∘ Φ) w = (p_circ w).1 := fun w => by
+  have hg'_circ : ∀ w : Circle, (g ∘ Φ) w = (p_circ w).val := fun w => by
     simp only [Function.comp_apply]
     rw [hΦ.fix w (by simp), hg_circ]
   have hchord : ∀ j : Fin (k - 1), (g ∘ Φ) '' vertChord (parallelX k j) = (P j).U := fun j => by
@@ -274,9 +275,9 @@ theorem theorem_3_4_proof : GM15Theorem34Statement.{u, v, w} := by
     · exact union_subset (isSubdrawing_U_subset hSub_H)
         (iUnion_subset fun j => isSubdrawing_U_subset (hP_sub j))
   have hP' : ∀ j : Fin (k - 1), (P j).U = (g ∘ Φ) '' vertChord (parallelX k j) ∧
-      (P j).IsPathBetween (v ⟨j.1, by omega⟩) (v ⟨2 * k - 2 - j.1, by omega⟩) ∧
-      (P j).IsSubdrawing H' ∧ v ⟨j.1, by omega⟩ ∈ (P j).V ∧
-      v ⟨2 * k - 2 - j.1, by omega⟩ ∈ (P j).V := fun j =>
+      (P j).IsPathBetween (v ⟨j.val, by omega⟩) (v ⟨2 * k - 2 - j.val, by omega⟩) ∧
+      (P j).IsSubdrawing H' ∧ v ⟨j.val, by omega⟩ ∈ (P j).V ∧
+      v ⟨2 * k - 2 - j.val, by omega⟩ ∈ (P j).V := fun j =>
     ⟨(hchord j).symm, hP_path j, hP_sub j, (hab_V j).1, (hab_V j).2⟩
   obtain ⟨T', d', r₁, r₂, h₁, h₂, h₃, h₄, h₅, h₆, -, h₈, h₉, h₁₀, h₁₁, h₁₂, h₁₃, h₁₄, h₁₅, h₁₆,
       h₁₇, h₁₈, h₁₉, h₂₀⟩ :=
@@ -320,12 +321,12 @@ theorem theorem_3_4_drawn : GM15Theorem34DrawnStatement.{u, v, w} := by
   have hHU_compl : H.U ⊆ univ \ Λ :=
     fun x hxU => ⟨mem_univ x, fun hxΛ => GM11.region_subset hΛ hxΛ hxU⟩
   obtain ⟨p_circ, hp_circ_v, h, g, c, hg_circ⟩ := exists_chart_3_4 hk1 hCD hdiscBd hOrder_v
-  let a : Fin (k - 1) → S := fun j => v ⟨j.1, by omega⟩
-  let b : Fin (k - 1) → S := fun j => v ⟨2 * k - 2 - j.1, by omega⟩
+  let a : Fin (k - 1) → S := fun j => v ⟨j.val, by omega⟩
+  let b : Fin (k - 1) → S := fun j => v ⟨2 * k - 2 - j.val, by omega⟩
   have hg_a : ∀ j : Fin (k - 1), g ⟨parallelX k j, parallelY k j⟩ = a j := fun j => by
-    rw [← circle_exp_parallelModelAngle_top j, hg_circ, hp_circ_v ⟨j.1, by omega⟩]
+    rw [← circle_exp_parallelModelAngle_top j, hg_circ, hp_circ_v ⟨j.val, by omega⟩]
   have hg_b : ∀ j : Fin (k - 1), g ⟨parallelX k j, -parallelY k j⟩ = b j := fun j => by
-    rw [← circle_exp_parallelModelAngle_bot j, hg_circ, hp_circ_v ⟨2 * k - 2 - j.1, by omega⟩]
+    rw [← circle_exp_parallelModelAngle_bot j, hg_circ, hp_circ_v ⟨2 * k - 2 - j.val, by omega⟩]
   -- The paths are drawn along the vertical chords `L j` of the chart.
   let L : Fin (k - 1) → Set S := fun j => g '' vertChord (parallelX k j)
   have hL_props : ∀ j : Fin (k - 1),
@@ -354,9 +355,9 @@ theorem theorem_3_4_drawn : GM15Theorem34DrawnStatement.{u, v, w} := by
     exact Set.disjoint_left.mp
       (vertChord_disjoint ((strictAnti_parallelX hk1).injective.ne hj))
       hz₁ (c.injOn hz₁.1 hz₂.1 h_eq.symm ▸ hz₂)
-  have ha_mem : ∀ j : Fin (k - 1), a j ∈ H.V ∩ subBd Λ := fun j => hv_mem ⟨j.1, by omega⟩
+  have ha_mem : ∀ j : Fin (k - 1), a j ∈ H.V ∩ subBd Λ := fun j => hv_mem ⟨j.val, by omega⟩
   have hb_mem : ∀ j : Fin (k - 1), b j ∈ H.V ∩ subBd Λ := fun j =>
-      hv_mem ⟨2 * k - 2 - j.1, by omega⟩
+      hv_mem ⟨2 * k - 2 - j.val, by omega⟩
   have ha_V : ∀ j : Fin (k - 1), a j ∈ H.V := fun j => (ha_mem j).1
   have hb_V : ∀ j : Fin (k - 1), b j ∈ H.V := fun j => (hb_mem j).1
   have hcl_inter_compl : closure Λ ∩ (univ \ Λ) = subBd Λ := by
@@ -379,8 +380,8 @@ theorem theorem_3_4_drawn : GM15Theorem34DrawnStatement.{u, v, w} := by
       IsHPathWithEnds G η.imageGraph (P j) (η.vMap (a j)) (η.vMap (b j)) := by
     intro j
     obtain ⟨i₁, i₂, hi₁, hi₂, hPj⟩ := hP_ex j
-    have hi₁_eq : i₁ = ⟨j.1, by omega⟩ := Fin.ext hi₁
-    have hi₂_eq : i₂ = ⟨2 * k - 2 - j.1, by omega⟩ := Fin.ext hi₂
+    have hi₁_eq : i₁ = ⟨j.val, by omega⟩ := Fin.ext hi₁
+    have hi₂_eq : i₂ = ⟨2 * k - 2 - j.val, by omega⟩ := Fin.ext hi₂
     rwa [hi₁_eq, hi₂_eq] at hPj
   obtain ⟨P', H', η', hH'_U, hH'_V, hH'_E, hSub_H, hP', hP'_disj, hImG, hvm_H, hem_H, _, _⟩ :=
     exists_glued_span_of_lines H η a b P L ha_V hb_V hP_ab hP_disj hL_line hL_disj hL_inter_HU

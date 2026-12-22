@@ -346,7 +346,7 @@ theorem exists_pos_ball_span_subset_intrinsicInterior_normalCone {Ω : Set H} {g
   have hmem_aff : -gStar + v ∈ affineSpan ℝ (normalCone Ω xStar) := by
     rw [hspan_eq]; exact Submodule.add_mem _ (Submodule.subset_span hnd.neg_mem_normalCone) hv
   refine mem_intrinsicInterior.mpr ⟨⟨-gStar + v, hmem_aff⟩, hball ?_, rfl⟩
-  rw [Metric.mem_ball]; change dist (-gStar + v) y₀.1 < ρ
+  rw [Metric.mem_ball]; change dist (-gStar + v) y₀.val < ρ
   simpa [hy₀_eq, dist_eq_norm, add_sub_cancel_left] using hnorm
 
 /-- At any non-degenerate critical point `xStar` for `(Ω, gStar)`, there is `ρ > 0` such that
@@ -479,7 +479,7 @@ theorem exists_eps_mem_intrinsicInterior_activeFace_of_normalCone (R : Polyhedra
       _ = ⟪v - (-gStar), y - xStar⟫_ℝ := by rw [sub_neg_eq_add]
       _ ≤ ‖v - (-gStar)‖ * ‖y - xStar‖ := real_inner_le_norm _ _
   choose m hm_pos hm_bound using hmargin
-  let margins : Finset ℝ := properReal.attach.image fun A ↦ m A.1 A.2
+  let margins : Finset ℝ := properReal.attach.image fun A ↦ m A.val A.property
   have hε_exists : ∃ ε > 0, ε ≤ δ ∧ ∀ A (hA : A ∈ properReal), ε ≤ m A hA := by
     by_cases hne : margins.Nonempty
     · refine ⟨min δ (margins.min' hne), lt_min hδ_pos ?_, min_le_left _ _, fun A hA ↦

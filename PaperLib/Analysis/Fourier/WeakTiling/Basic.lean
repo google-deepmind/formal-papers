@@ -29,6 +29,11 @@ spectral sets, weak pd-tilings, and functional pd-tilings:
 * `Finset.IsAddTiling`, `Finset.IsAddTile`, `Finset.IsCharSpectrum`, `Finset.IsSpectral`.
 * `Finset.IsWeakPdTiling`, `Finset.IsWeakPdTile`, `AddChar.IsFunctionalPdTiling`,
   `AddCommGroup.IsPdFlat`.
+
+## References
+
+* Gergely Kiss, Dávid Matolcsi, Máté Matolcsi, Gábor Somlai, *Tiling and weak tiling in
+  $(\mathbb{Z}_p)^d$*, arXiv:2212.05513 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,7 +311,7 @@ theorem isAddTiling_comm (A B : Finset G) : A.IsAddTiling B ↔ B.IsAddTiling A 
 
 /-- The left factor of a translational tiling is nonempty. -/
 theorem IsAddTiling.nonempty_left {A B : Finset G} (h : A.IsAddTiling B) : A.Nonempty := by
-  obtain ⟨⟨a, _⟩, -, -⟩ := h 0; exact ⟨a.1, a.2⟩
+  obtain ⟨⟨a, _⟩, -, -⟩ := h 0; exact ⟨a.val, a.property⟩
 
 /-- The right factor of a translational tiling is nonempty. -/
 theorem IsAddTiling.nonempty_right {A B : Finset G} (h : A.IsAddTiling B) : B.Nonempty :=
@@ -319,7 +324,7 @@ private lemma isAddTiling_image_add_right_of [DecidableEq G] {A B : Finset G} (t
     by change a + t + b = g; rw [add_right_comm, show a + b = g - t from hab, sub_add_cancel],
     fun ⟨⟨x', hx'⟩, ⟨b', hb'⟩⟩ h' ↦ ?_⟩
   rcases Finset.mem_image.mp hx' with ⟨a', ha', rfl⟩
-  have hsum' : (⟨a', ha'⟩ : ↥A).1 + (⟨b', hb'⟩ : ↥B).1 = g - t :=
+  have hsum' : (⟨a', ha'⟩ : ↥A).val + (⟨b', hb'⟩ : ↥B).val = g - t :=
     eq_sub_of_add_eq (by rw [← h']; change a' + b' + t = a' + t + b'; abel)
   rcases Prod.ext_iff.mp (huniq (⟨a', ha'⟩, ⟨b', hb'⟩) hsum') with ⟨h1, h2⟩
   have ha'_eq : a' = a := Subtype.ext_iff.mp h1
@@ -425,7 +430,7 @@ private lemma isAddTile_image_addEquiv_of {X Y : Type*} [AddCommGroup X] [AddCom
     fun ⟨⟨x', hx'⟩, ⟨y', hy'⟩⟩ hxy' ↦ ?_⟩
   rcases Finset.mem_image.mp hx' with ⟨a', ha', rfl⟩
   rcases Finset.mem_image.mp hy' with ⟨b', hb', rfl⟩
-  have hsum' : (⟨a', ha'⟩ : ↥S).1 + (⟨b', hb'⟩ : ↥B).1 = f.symm y := f.injective (by
+  have hsum' : (⟨a', ha'⟩ : ↥S).val + (⟨b', hb'⟩ : ↥B).val = f.symm y := f.injective (by
     change f (a' + b') = f (f.symm y); rw [map_add, f.apply_symm_apply]; exact hxy')
   rcases Prod.ext_iff.mp (huniq (⟨a', ha'⟩, ⟨b', hb'⟩) hsum') with ⟨h1, h2⟩
   exact Prod.ext (Subtype.ext (congrArg f (Subtype.ext_iff.mp h1)))
@@ -543,10 +548,10 @@ theorem IsCharSpectrum.linearIndependent_and_span [Finite G] {A : Finset G}
         rw [h1, Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul, mul_one]
       · intro γ _ hne; rw [(Finset.sum_coe_sort A
           (fun a ↦ (γ : AddChar G ℂ) a * star ((γ₀ : AddChar G ℂ) a))).trans
-          (hS.2 γ.1 γ.2 γ₀.1 γ₀.2 (fun h ↦ hne (Subtype.ext h))), mul_zero]
+          (hS.2 γ.val γ.property γ₀.val γ₀.property (fun h ↦ hne (Subtype.ext h))), mul_zero]
       · intro hnot; exact absurd (Finset.mem_univ γ₀) hnot
     rw [hexp, hdiag] at hpair
-    have hSc : 0 < S.card := Finset.card_pos.mpr ⟨γ₀.1, γ₀.2⟩
+    have hSc : 0 < S.card := Finset.card_pos.mpr ⟨γ₀.val, γ₀.property⟩
     rw [hS.1] at hSc; exact (mul_eq_zero.mp hpair).resolve_right (Nat.cast_ne_zero.mpr hSc.ne')
   refine ⟨hlin, ?_⟩
   rcases S.eq_empty_or_nonempty with rfl | hSne

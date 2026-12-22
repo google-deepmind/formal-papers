@@ -49,6 +49,11 @@ weighted Bergman subspace `Complex.weightedBergmanSubmodule` and orthogonal proj
   `Complex.weightedBergmanProj_idempotent`, `Complex.weightedBergmanProj_isSelfAdjoint`,
   `Complex.norm_weightedBergmanProj`, `Complex.weightedBergmanProjSpace_apply_of_mem`,
   `Complex.weightedBergmanProj_ae_eq_integral`.
+
+## References
+
+* Aakriti Sharma, *Complex symmetric generalized product type operators on weighted Bergman
+  spaces*, arXiv:2606.25633 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,7 +234,7 @@ theorem inner_monomial_monomial (m n : ℕ) :
           Complex.exp (-(θ * Complex.I)) := by rw [← Complex.exp_conj]; simp
       simp only [circleMap, zero_add, mul_pow, star_mul', star_pow, Complex.star_def,
         Complex.conj_ofReal, hexp]
-      rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul,
+      rw [← exp_natCast_mul, ← exp_natCast_mul,
         show ((r : ℂ) ^ m * Complex.exp (m * -(θ * Complex.I))) *
               ((r : ℂ) ^ n * Complex.exp (n * (θ * Complex.I))) =
             ((r : ℂ) ^ m * (r : ℂ) ^ n) *

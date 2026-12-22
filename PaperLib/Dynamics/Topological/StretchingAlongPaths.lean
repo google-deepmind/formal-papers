@@ -85,6 +85,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * A. Ruiz-Herrera and F. Zanolin, *An example of chaotic dynamics in 3D systems via stretching
   along paths*, Ann. Mat. Pura Appl. (4) **193** (2014), no. 1, 163–185,
   `doi:10.1007/s10231-012-0271-0`.
+* Julián López-Gómez, Eduardo Muñoz-Hernández, Fabio Zanolin, *Subharmonic solutions for a class
+  of predator-prey models with degenerate weights in periodic environments*, arXiv:2212.11280
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -183,7 +186,7 @@ private lemma primalPt_mem {n : ℕ} (hn : 1 ≤ n) {v : ℤ × ℤ} (hv : v ∈
       (div_le_one hn_pos).mpr (by linarith [show (v.2 : ℝ) + 1 ≤ n by exact_mod_cast hv2n])⟩⟩
 
 private lemma primal_walk_path {n : ℕ} (hn : 1 ≤ n) {Z : Set (ℝ × ℝ)}
-    {ω : gridGraphZ2.edgeSet → Bool} (hω : ∀ e, ω e = true → Disjoint (edgeSeg n e.1) Z) :
+    {ω : gridGraphZ2.edgeSet → Bool} (hω : ∀ e, ω e = true → Disjoint (edgeSeg n e.val) Z) :
     ∀ {u v : ℤ × ℤ} (w : (gridGraphZ2.bondOpenGraph ω).Walk u v), ¬ w.Nil →
       (∀ e ∈ w.edges, ∃ he : e ∈ gridGraphZ2.edgeSet, ⟨e, he⟩ ∈ rectPrimalEdges n) →
       ∃ γ : ℝ → ℝ × ℝ, Continuous γ ∧ γ 0 = primalPt n u ∧ γ 1 = primalPt n v ∧
@@ -214,7 +217,7 @@ private lemma primal_walk_path {n : ℕ} (hn : 1 ≤ n) {Z : Set (ℝ × ℝ)}
       exacts [hγ₁m _ ⟨by linarith [ht.1], by linarith⟩, hγ₂m _ ⟨by linarith, by linarith [ht.2]⟩]
 
 private lemma dual_edge_hit {n : ℕ} (hn : 1 ≤ n) {Z : Set (ℝ × ℝ)} {ω : gridGraphZ2.edgeSet → Bool}
-    (hω : ∀ e, ω e = false → (edgeSeg n e.1 ∩ Z).Nonempty) {u v : ℤ × ℤ}
+    (hω : ∀ e, ω e = false → (edgeSeg n e.val ∩ Z).Nonempty) {u v : ℤ × ℤ}
     (hadj : (gridGraphZ2.bondOpenGraph (planarDualConfigEquiv ω)).Adj u v)
     (he_dual : ⟨s(u, v), gridGraphZ2.mem_edgeSet.mpr hadj.1⟩ ∈ rectDualEdges n) :
     ∃ z ∈ Z, dist z (dualPt n u) ≤ 1 / (n : ℝ) ∧ dist z (dualPt n v) ≤ 1 / (n : ℝ) := by
@@ -239,7 +242,7 @@ private lemma dual_edge_hit {n : ℕ} (hn : 1 ≤ n) {Z : Set (ℝ × ℝ)} {ω 
 private lemma dual_walk_part {n : ℕ} (hn : 1 ≤ n) {Z K_A K_B : Set (ℝ × ℝ)}
     (hZ_cov : Z ⊆ K_A ∪ K_B) {δ : ℝ} (hstep_lt : 2 / (n : ℝ) < δ)
     (hsep : ∀ p ∈ K_A, ∀ q ∈ K_B, δ < dist p q) {ω : gridGraphZ2.edgeSet → Bool}
-    (hω : ∀ e, ω e = false → (edgeSeg n e.1 ∩ Z).Nonempty) :
+    (hω : ∀ e, ω e = false → (edgeSeg n e.val ∩ Z).Nonempty) :
     ∀ {u v : ℤ × ℤ} (w : (gridGraphZ2.bondOpenGraph (planarDualConfigEquiv ω)).Walk u v),
       (∀ e ∈ w.edges, ∃ he : e ∈ gridGraphZ2.edgeSet, ⟨e, he⟩ ∈ rectDualEdges n) →
       (∃ z ∈ K_A, dist z (dualPt n u) ≤ 1 / n) → ∃ z' ∈ K_A, dist z' (dualPt n v) ≤ 1 / n
@@ -275,21 +278,22 @@ theorem exists_continuum_crossing_of_bdy_avoid {Z : Set (ℝ × ℝ)}
   by_contra hno
   have : CompactSpace ↥Z := isCompact_iff_compactSpace.mp
     ((isCompact_Icc.prod isCompact_Icc).of_isClosed_subset hZ_closed hZ_sub)
-  let B₀ : Set ↥Z := {z | z.1.2 = 0}
-  let T₀ : Set ↥Z := {z | z.1.2 = 1}
+  let B₀ : Set ↥Z := {z | z.val.2 = 0}
+  let T₀ : Set ↥Z := {z | z.val.2 = 1}
   have hpoint : ∀ z ∈ B₀, ∃ U : Set ↥Z, IsClopen U ∧ z ∈ U ∧ Disjoint U T₀ := fun z hz ↦ by
     have hdisj : Disjoint T₀ (connectedComponent z) := disjoint_left.mpr fun w hwT hwC ↦ hno
       ⟨Subtype.val '' connectedComponent z, Subtype.coe_image_subset Z _,
         TopologicalSpace.IsContinuum.image ⟨⟨z, mem_connectedComponent⟩,
           isClosed_connectedComponent.isCompact, isConnected_connectedComponent⟩
-          continuous_subtype_val.continuousOn,
-        ⟨z.1, mem_image_of_mem _ mem_connectedComponent, hz⟩, ⟨w.1, mem_image_of_mem _ hwC, hwT⟩⟩
+          continuous_subtypeVal.continuousOn,
+        ⟨z.val, mem_image_of_mem _ mem_connectedComponent, hz⟩, ⟨w.val, mem_image_of_mem _ hwC,
+            hwT⟩⟩
     rw [connectedComponent_eq_iInter_isClopen z] at hdisj
     obtain ⟨fin_z, hfin_z⟩ := (isClosed_eq (by fun_prop)
       continuous_const).isCompact.elim_finite_subfamily_closed
-      (fun s : { s : Set ↥Z // IsClopen s ∧ z ∈ s } ↦ s.1) (fun s ↦ s.2.1.isClosed) hdisj
-    exact ⟨⋂ s ∈ fin_z, s.1, isClopen_biInter_finset fun s _ ↦ s.2.1,
-      mem_iInter₂.mpr fun s _ ↦ s.2.2, hfin_z.symm⟩
+      (fun s : { s : Set ↥Z // IsClopen s ∧ z ∈ s } ↦ s.val) (fun s ↦ s.property.1.isClosed) hdisj
+    exact ⟨⋂ s ∈ fin_z, s.val, isClopen_biInter_finset fun s _ ↦ s.property.1,
+      mem_iInter₂.mpr fun s _ ↦ s.property.2, hfin_z.symm⟩
   choose! U hU_clopen hzU hU_disj using hpoint
   obtain ⟨t, ht_sub, ht_fin, ht_cov⟩ := (isClosed_eq (by fun_prop)
     continuous_const).isCompact.elim_finite_subcover_image
@@ -299,17 +303,17 @@ theorem exists_continuum_crossing_of_bdy_avoid {Z : Set (ℝ × ℝ)}
   have hUd : Disjoint U_A T₀ := disjoint_iUnion₂_left.mpr fun z hz ↦ hU_disj z (ht_sub hz)
   let K_A : Set (ℝ × ℝ) := Subtype.val '' U_A
   let K_B : Set (ℝ × ℝ) := Subtype.val '' U_Aᶜ
-  have hKA_comp : IsCompact K_A := hUA_clopen.isClosed.isCompact.image continuous_subtype_val
-  have hKB_comp : IsCompact K_B := hUA_clopen.compl.isClosed.isCompact.image continuous_subtype_val
+  have hKA_comp : IsCompact K_A := hUA_clopen.isClosed.isCompact.image continuous_subtypeVal
+  have hKB_comp : IsCompact K_B := hUA_clopen.compl.isClosed.isCompact.image continuous_subtypeVal
   have hZ_cov : Z ⊆ K_A ∪ K_B := fun p hp ↦
     if hpA : (⟨p, hp⟩ : ↥Z) ∈ U_A then Or.inl ⟨⟨p, hp⟩, hpA, rfl⟩ else Or.inr ⟨⟨p, hp⟩, hpA, rfl⟩
   -- Step 2: Obtain a positive separation margin `δ` and a grid mesh `n` with `4 / n < δ`.
   obtain ⟨δ₁, hδ₁_pos, hδ₁⟩ := exists_pos_lt hKA_comp (f := fun p ↦ 1 - p.2) (by fun_prop) <| by
     rintro _ ⟨z, h, rfl⟩
-    exact sub_pos.mpr ((hZ_sub z.2).2.2.lt_of_ne (disjoint_left.mp hUd h))
+    exact sub_pos.mpr ((hZ_sub z.property).2.2.lt_of_ne (disjoint_left.mp hUd h))
   obtain ⟨δ₂, hδ₂_pos, hδ₂⟩ := exists_pos_lt hKB_comp (f := Prod.snd) continuous_snd <| by
     rintro _ ⟨z, hz, rfl⟩
-    exact (hZ_sub z.2).2.1.lt_of_ne fun h0 ↦ hz (ht_cov h0.symm)
+    exact (hZ_sub z.property).2.1.lt_of_ne fun h0 ↦ hz (ht_cov h0.symm)
   obtain ⟨δ₃, hδ₃_pos, hδ₃⟩ := exists_pos_lt (hKA_comp.prod hKB_comp) (f := fun pq ↦ dist pq.1 pq.2)
     continuous_dist fun ⟨_, _⟩ ⟨⟨z₁, hz₁, h₁⟩, ⟨z₂, hz₂, h₂⟩⟩ ↦
       dist_pos.mpr fun heq ↦ hz₂ (Subtype.val_injective (h₁.trans (heq.trans h₂.symm)) ▸ hz₁)
@@ -322,7 +326,7 @@ theorem exists_continuum_crossing_of_bdy_avoid {Z : Set (ℝ × ℝ)}
   have h4n_lt : 4 / (n : ℝ) < δ := (div_lt_iff₀ hn_pos).mpr
     (by simpa [mul_comm] using (div_lt_iff₀ hδ_pos).mp ((le_max_right 2 _).trans_lt hn_gt))
   -- Step 3: Apply planar primal-dual crossing complementarity on the `n × (n - 1)` grid.
-  let ω : gridGraphZ2.edgeSet → Bool := fun e ↦ decide (Disjoint (edgeSeg n e.1) Z)
+  let ω : gridGraphZ2.edgeSet → Bool := fun e ↦ decide (Disjoint (edgeSeg n e.val) Z)
   rcases rectLRCrossing_or_planarDualConfigEquiv_rectDualTBCrossing hn1 ω with
     ⟨_, _, _, _, _, _, w, hw⟩ | ⟨x₁, x₂, _, _, _, _, w, hw⟩
   · obtain ⟨γ, hγc, hγ0, hγ1, hγm⟩ := primal_walk_path hn1 (fun _ ↦ of_decide_eq_true) w
@@ -454,7 +458,7 @@ theorem ne_of_joinsSides {R : OrientedRect X} {a b : X} (h : R.JoinsSides a b) :
 
 /-- Evaluation of `OrientedRect.homeomorphUnitSquare` at a point of $[0, 1]^2$. -/
 @[simp] theorem coe_homeomorphUnitSquare_apply [T2Space X] (R : OrientedRect X)
-    (q : ↥(Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) : (R.homeomorphUnitSquare q : X) = R.param q.1 := rfl
+    (q : ↥(Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) : (R.homeomorphUnitSquare q : X) = R.param q.val := rfl
 
 end General
 
@@ -487,10 +491,10 @@ private lemma isCompact_sep {X Y : Type*} [TopologicalSpace X] [TopologicalSpace
     (hK : IsCompact K) {f : X → Y} (hf : ContinuousOn f K) {C : Set Y} (hC : IsClosed C) :
     IsCompact {x ∈ K | f x ∈ C} := by
   have : CompactSpace ↥K := isCompact_iff_compactSpace.mp hK
-  have heq : {x ∈ K | f x ∈ C} = Subtype.val '' {q : ↥K | f q.1 ∈ C} :=
+  have heq : {x ∈ K | f x ∈ C} = Subtype.val '' {q : ↥K | f q.val ∈ C} :=
     ext fun x ↦ ⟨fun ⟨hxK, hfx⟩ ↦ ⟨⟨x, hxK⟩, hfx, rfl⟩, fun ⟨⟨_, hxK⟩, hfx, rfl⟩ ↦ ⟨hxK, hfx⟩⟩
-  exact heq ▸ (hC.preimage (hf.comp_continuous continuous_subtype_val
-    Subtype.prop)).isCompact.image continuous_subtype_val
+  exact heq ▸ (hC.preimage (hf.comp_continuous continuous_subtypeVal
+    Subtype.prop)).isCompact.image continuous_subtypeVal
 
 section TopologicalSAP
 
@@ -631,18 +635,20 @@ theorem exists_fixedPoint_of_stretchesAlongOn [T2Space X] {K : Set X} {ψ : X �
   have hK₀ : IsCompact K₀ := isCompact_sep (isCompact_Icc.prod isCompact_Icc) R.continuousOn_param
     (isCompact_sep h.2.1 h.2.2.1 R.isCompact_carrier.isClosed).isClosed
   let e := R.homeomorphUnitSquare
-  let F : ℝ × ℝ → ℝ × ℝ := fun p ↦ if hp : ψ (R.param p) ∈ R.carrier then (e.symm ⟨_, hp⟩).1 else 0
+  let F : ℝ × ℝ → ℝ × ℝ :=
+      fun p ↦ if hp : ψ (R.param p) ∈ R.carrier then (e.symm ⟨_, hp⟩).val else 0
   have hFc : ContinuousOn F K₀ := by
     rw [continuousOn_iff_continuous_domRestrict, show K₀.domRestrict F =
-      fun q : ↥K₀ ↦ (e.symm ⟨ψ (R.param q.1), q.2.2.2⟩).1 from funext fun q ↦ by
-        dsimp [Set.domRestrict, F]; split_ifs with hp; exacts [rfl, (hp q.2.2.2).elim]]
-    exact continuous_subtype_val.comp (e.symm.continuous.comp ((h.2.2.1.comp_continuous
-      (R.continuousOn_param.comp_continuous continuous_subtype_val fun q ↦ q.2.1)
-      fun q ↦ q.2.2.1).subtype_mk fun q ↦ q.2.2.2))
+      fun q : ↥K₀ ↦ (e.symm ⟨ψ (R.param q.val), q.property.2.2⟩).val from funext fun q ↦ by
+        dsimp [Set.domRestrict, F]; split_ifs with hp; exacts [rfl, (hp q.property.2.2).elim]]
+    exact continuous_subtypeVal.comp (e.symm.continuous.comp ((h.2.2.1.comp_continuous
+      (R.continuousOn_param.comp_continuous continuous_subtypeVal fun q ↦ q.property.1)
+      fun q ↦ q.property.2.1).subtype_mk fun q ↦ q.property.2.2))
   have hFm : ∀ p ∈ K₀, F p ∈ sq01 ∧ R.param (F p) = ψ (R.param p) := fun p hp ↦ by
     dsimp only [F]
     split_ifs with hp'
-    exacts [⟨(e.symm _).2, congrArg Subtype.val (e.apply_symm_apply ⟨_, hp'⟩)⟩, (hp' hp.2.2).elim]
+    exacts [⟨(e.symm _).property, congrArg Subtype.val (e.apply_symm_apply ⟨_, hp'⟩)⟩,
+        (hp' hp.2.2).elim]
   -- Step 2: Show the first-coordinate fixed locus `Z₁` blocks every horizontal path in `[0, 1]^2`.
   let Z₁ : Set (ℝ × ℝ) := {p ∈ K₀ | ((F p).1, p.1) ∈ {q : ℝ × ℝ | q.1 = q.2}}
   have hZ₁_cl : IsClosed Z₁ := (isCompact_sep hK₀ ((continuous_fst.comp_continuousOn hFc).prodMk
@@ -886,7 +892,7 @@ private lemma sub_crossing {a b u v : ℝ} (hab : a ≤ b) (huv : u ≤ v) {φ :
 
 /-- Disjoint vertical strips $K_0 = [0, 3/8] \times [0, 1]$, $K_1 = [5/8, 1] \times [0, 1]$. -/
 @[expose] noncomputable def henonHorseshoeStrip (i : Fin 2) : Set (ℝ × ℝ) :=
-  if i.1 = 0 then Icc (0 : ℝ) (3 / 8) ×ˢ Icc (0 : ℝ) 1 else Icc (5 / 8 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
+  if i.val = 0 then Icc (0 : ℝ) (3 / 8) ×ˢ Icc (0 : ℝ) 1 else Icc (5 / 8 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
 
 /-- Formula for the zeroth Hénon horseshoe strip `henonHorseshoeStrip 0`. -/
 @[simp] theorem henonHorseshoeStrip_zero : henonHorseshoeStrip 0 = Icc 0 (3 / 8) ×ˢ Icc 0 1 := rfl

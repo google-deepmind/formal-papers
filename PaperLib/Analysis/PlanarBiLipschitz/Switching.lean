@@ -23,6 +23,11 @@ disjoint open segment thickenings on `ℝ²` under standard Lean axioms.
 - `Metric.exists_homeomorph_glue_disjoint_isOpen`, `Metric.exists_simultaneousSwitch_family`,
   `Metric.exists_simultaneousSwitch`, `Metric.exists_simultaneousSwitch_sSup`: simultaneous
   point-switching bi-Lipschitz homeomorphisms in pairwise disjoint open segment thickenings.
+
+## References
+
+* Michael Dymond, Vojtěch Kaluža, *Planar bilipschitz extension from separated nets*,
+  arXiv:2410.22294 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1048,14 +1053,14 @@ theorem exists_simultaneousSwitch_family {ι : Type*}
       (∀ z ∉ ⋃ i, segmentThickening (x i) (y i) (r i), Φ z = z) := by
   let ι' := {i : ι // y i ≠ x i}
   let U : ι' → Set (EuclideanSpace ℝ (Fin 2)) :=
-    fun j ↦ segmentThickening (x j.1) (y j.1) (r j.1)
+    fun j ↦ segmentThickening (x j.val) (y j.val) (r j.val)
   have hsingle : ∀ j : ι', ∃ Ψ : EuclideanSpace ℝ (Fin 2) ≃ₜ EuclideanSpace ℝ (Fin 2),
-      Ψ (x j.1) = y j.1 ∧ Ψ (y j.1) = x j.1 ∧
+      Ψ (x j.val) = y j.val ∧ Ψ (y j.val) = x j.val ∧
       (∀ z ∉ U j, Ψ z = z) ∧ SymmBiLipschitzWith M Ψ := by
     intro j
     obtain ⟨_, Ψ, hx_eq, hy_eq, _, hfix, hbiLip, -⟩ :=
-      exists_singlePairSwitch (hr_pos j.1) (hr_le j.1 j.2)
-    exact ⟨Ψ, hx_eq, hy_eq, fun z hz ↦ (hfix z hz).1, hbiLip.mono (hM j.1 j.2)⟩
+      exists_singlePairSwitch (hr_pos j.val) (hr_le j.val j.property)
+    exact ⟨Ψ, hx_eq, hy_eq, fun z hz ↦ (hfix z hz).1, hbiLip.mono (hM j.val j.property)⟩
   choose Ψ hΨ_x hΨ_y hΨ_fix hΨ_biLip using hsingle
   have hU_disj : Pairwise (Disjoint on U) := fun _ _ hj ↦
     hdisj (fun hval ↦ hj (Subtype.ext hval))
@@ -1076,14 +1081,14 @@ theorem exists_simultaneousSwitch_family {ι : Type*}
       have hxi_not : x i ∉ ⋃ j : ι', U j := by
         intro hmem
         obtain ⟨j, hj⟩ := mem_iUnion.mp hmem
-        have hji : j.1 ≠ i := fun heq ↦ j.2 (by rwa [heq])
+        have hji : j.val ≠ i := fun heq ↦ j.property (by rwa [heq])
         exact disjoint_left.mp (hdisj hji) hj (left_mem_segmentThickening (hr_pos i))
       rw [hne, (hΦ_fix (x i) hxi_not).1]
       exact ⟨rfl, rfl⟩
   · intro z hz
     refine (hΦ_fix z fun hmem ↦ hz ?_).1
     obtain ⟨j, hj⟩ := mem_iUnion.mp hmem
-    exact mem_iUnion.mpr ⟨j.1, hj⟩
+    exact mem_iUnion.mpr ⟨j.val, hj⟩
 
 /-- **Simultaneous point switching in pairwise disjoint open segment thickenings**
 (`thm:pbl-sw-simultaneous`). For `X ⊆ ℝ²`, target family `y : ℝ² → ℝ²`, and positive radii
@@ -1108,12 +1113,12 @@ theorem exists_simultaneousSwitch {X : Set (EuclideanSpace ℝ (Fin 2))}
         Φ '' segmentThickening x (y x) (r x) = segmentThickening x (y x) (r x)) ∧
       (∀ z ∉ ⋃ x ∈ {x ∈ X | y x ≠ x}, segmentThickening x (y x) (r x), Φ z = z) ∧
       (∀ z ∉ ⋃ x ∈ X, segmentThickening x (y x) (r x), Φ z = z) := by
-  have hdisj' : Pairwise (Disjoint on fun p : X ↦ segmentThickening p.1 (y p.1) (r p.1)) :=
-    fun p₁ p₂ hp ↦ hdisj p₁.2 p₂.2 (fun hval ↦ hp (Subtype.ext hval))
+  have hdisj' : Pairwise (Disjoint on fun p : X ↦ segmentThickening p.val (y p.val) (r p.val)) :=
+    fun p₁ p₂ hp ↦ hdisj p₁.property p₂.property (fun hval ↦ hp (Subtype.ext hval))
   obtain ⟨Φ, hΦ_biLip, hΦsymm_biLip, hswap, himg, hfix_act, hfix_all⟩ :=
-    exists_simultaneousSwitch_family (ι := X) (x := Subtype.val) (y := fun p ↦ y p.1)
-      (r := fun p ↦ r p.1) (fun p ↦ hr_pos p.1 p.2) hdisj'
-      (fun p hp ↦ hr_le p.1 p.2 hp) hM_one (fun p hp ↦ hM p.1 p.2 hp)
+    exists_simultaneousSwitch_family (ι := X) (x := Subtype.val) (y := fun p ↦ y p.val)
+      (r := fun p ↦ r p.val) (fun p ↦ hr_pos p.val p.property) hdisj'
+      (fun p hp ↦ hr_le p.val p.property hp) hM_one (fun p hp ↦ hM p.val p.property hp)
   refine ⟨Φ, hΦ_biLip, hΦsymm_biLip, fun x hx ↦ hswap ⟨x, hx⟩,
     fun x hx hne ↦ himg ⟨x, hx⟩ hne, ?_, ?_⟩
   · intro z hz

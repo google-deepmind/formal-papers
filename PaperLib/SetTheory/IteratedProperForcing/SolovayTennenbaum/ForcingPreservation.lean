@@ -113,7 +113,7 @@ theorem upairFormula_def {n : ℕ} (a b u : Fin n) :
 @[simp]
 theorem realize_upairFormula (hM : M.IsTransitiveClass) {n : ℕ} (a b u : Fin n) (xs : Fin n → M) :
     (upairFormula a b u).Realize Empty.elim xs ↔
-      (xs u).1 = ({(xs a).1, (xs b).1} : ZFSet.{u}) := by
+      (xs u).val = ({(xs a).val, (xs b).val} : ZFSet.{u}) := by
   simp only [upairFormula_def, BoundedFormula.realize_inf, BoundedFormula.realize_all,
     BoundedFormula.realize_imp, BoundedFormula.realize_sup, BoundedFormula.realize_bdEqual,
     Term.realize_bdMem, relMap_memSymb, Term.realize_var, Sum.elim_inr,
@@ -121,7 +121,7 @@ theorem realize_upairFormula (hM : M.IsTransitiveClass) {n : ℕ} (a b u : Fin n
   constructor
   · rintro ⟨⟨ha, hb⟩, hall⟩
     refine ZFSet.ext fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
-    · rcases hall ⟨z, hM.mem_of_mem (xs u).2 hz⟩ hz with rfl | rfl
+    · rcases hall ⟨z, hM.mem_of_mem (xs u).property hz⟩ hz with rfl | rfl
       · exact ZFSet.mem_insert_iff.mpr (.inl rfl)
       · exact ZFSet.mem_insert_iff.mpr (.inr (ZFSet.mem_singleton.mpr rfl))
     · rcases ZFSet.mem_insert_iff.mp hz with rfl | h
@@ -140,7 +140,7 @@ theorem realize_upairFormula (hM : M.IsTransitiveClass) {n : ℕ} (a b u : Fin n
 theorem forces_upairFormula_iff (hM : M.IsTransitiveClass) {pSet leSet one p : ZFSet.{u}}
     (hP : ZFSet.IsZFForcingPoset pSet leSet one) {n : ℕ} (a b u : Fin n) (xs : Fin n → M) :
     M.StFrcs pSet leSet Empty.elim (upairFormula a b u) p xs ↔
-      ZFSet.StFrcsEq pSet leSet p (xs u).1 (ZFSet.upairName one (xs a).1 (xs b).1) := by
+      ZFSet.StFrcsEq pSet leSet p (xs u).val (ZFSet.upairName one (xs a).val (xs b).val) := by
   rw [upairFormula_def, stFrcs_inf_iff hP, stFrcs_inf_iff hP, forces_bdMem, forces_bdMem,
     stFrcs_all]
   simp only [eval_setVar, stFrcs_imp, forces_bdMem, forces_sup_iff hP, forces_equal,
@@ -149,16 +149,16 @@ theorem forces_upairFormula_iff (hM : M.IsTransitiveClass) {pSet leSet one p : Z
   · rintro ⟨⟨ha, hb⟩, hp, hall⟩
     rw [ZFSet.stFrcsEq_iff]
     refine ⟨hp, fun σ s hmem hsP q hq hqp hqs ↦ ?_, fun σ s hmem _ q hq hqp _ ↦ ?_⟩
-    · have hσM : σ ∈ M := pair_left_mem hM (hM.mem_of_mem (xs u).2 hmem)
-      have hσu : ZFSet.StFrcsMem pSet leSet q σ (xs u).1 :=
+    · have hσM : σ ∈ M := pair_left_mem hM (hM.mem_of_mem (xs u).property hmem)
+      have hσu : ZFSet.StFrcsMem pSet leSet q σ (xs u).val :=
         ZFSet.StFrcsMem.of_pair_mem hP hq hmem hsP hqs (ZFSet.StFrcsEq.refl hP hq σ)
       obtain ⟨r, hr, hrq, hdisj⟩ :=
         ((hall ⟨σ, hσM⟩).2 q hq hqp hσu).2 q hq (hP.2.2.1 q hq)
       rcases hdisj with hEq | hEq
-      · exact ⟨r, hr, hrq, (xs a).1, one,
+      · exact ⟨r, hr, hrq, (xs a).val, one,
           by rw [ZFSet.upairName_def]; exact ZFSet.mem_insert_iff.mpr (.inl rfl),
           hP.1, hP.2.2.2.2 r hr, hEq⟩
-      · exact ⟨r, hr, hrq, (xs b).1, one,
+      · exact ⟨r, hr, hrq, (xs b).val, one,
           by rw [ZFSet.upairName_def]
              exact ZFSet.mem_insert_iff.mpr (.inr (ZFSet.mem_singleton.mpr rfl)),
           hP.1, hP.2.2.2.2 r hr, hEq⟩
@@ -170,17 +170,17 @@ theorem forces_upairFormula_iff (hM : M.IsTransitiveClass) {pSet leSet one p : Z
         exact (ZFSet.stFrcsMem_iff.mp hb).2 q hq hqp
   · intro hEq
     have hp : p ∈ pSet := hEq.mem_poset
-    have ha : ZFSet.StFrcsMem pSet leSet p (xs a).1 (xs u).1 :=
+    have ha : ZFSet.StFrcsMem pSet leSet p (xs a).val (xs u).val :=
       (ZFSet.StFrcsMem.of_pair_mem hP hp
         (by rw [ZFSet.upairName_def]; exact ZFSet.mem_insert_iff.mpr (.inl rfl))
         hP.1 (hP.2.2.2.2 p hp) (ZFSet.StFrcsEq.refl hP hp _)).congr_right hP hEq.symm
-    have hb : ZFSet.StFrcsMem pSet leSet p (xs b).1 (xs u).1 :=
+    have hb : ZFSet.StFrcsMem pSet leSet p (xs b).val (xs u).val :=
       (ZFSet.StFrcsMem.of_pair_mem hP hp
         (by rw [ZFSet.upairName_def]
             exact ZFSet.mem_insert_iff.mpr (.inr (ZFSet.mem_singleton.mpr rfl)))
         hP.1 (hP.2.2.2.2 p hp) (ZFSet.StFrcsEq.refl hP hp _)).congr_right hP hEq.symm
     refine ⟨⟨ha, hb⟩, hp, fun τ ↦ ⟨hp, fun q hq hqp hτu ↦ ⟨hq, fun r hr hrq ↦ ?_⟩⟩⟩
-    have hτup : ZFSet.StFrcsMem pSet leSet q τ.1 (ZFSet.upairName one (xs a).1 (xs b).1) :=
+    have hτup : ZFSet.StFrcsMem pSet leSet q τ.val (ZFSet.upairName one (xs a).val (xs b).val) :=
       hτu.congr_right hP (hEq.mono hP hq hqp)
     obtain ⟨w, hw, hwr, σ, s, hmem, _, _, hEqτ⟩ := (ZFSet.stFrcsMem_iff.mp hτup).2 r hr hrq
     rw [ZFSet.upairName_def] at hmem
@@ -207,7 +207,7 @@ theorem pairFormula_def {n : ℕ} (a b z : Fin n) :
 theorem realize_pairFormula (hM : M.IsTransitiveClass) (hrud : M.IsRudimentaryClosed)
     {n : ℕ} (a b z : Fin n) (xs : Fin n → M) :
     (pairFormula a b z).Realize Empty.elim xs ↔
-      (xs z).1 = ZFSet.pair (xs a).1 (xs b).1 := by
+      (xs z).val = ZFSet.pair (xs a).val (xs b).val := by
   simp only [pairFormula_def, BoundedFormula.realize_ex, BoundedFormula.realize_inf,
     realize_upairFormula hM, Fin.snoc_castSucc, Fin.snoc_last]
   constructor
@@ -215,8 +215,9 @@ theorem realize_pairFormula (hM : M.IsTransitiveClass) (hrud : M.IsRudimentaryCl
     rw [hz, hs, ht, ZFSet.pair]
     ext w; simp
   · intro hz
-    refine ⟨⟨{(xs a).1}, hrud.singleton_mem (xs a).2⟩,
-      ⟨{(xs a).1, (xs b).1}, hrud.insert_mem (xs a).2 (hrud.singleton_mem (xs b).2)⟩,
+    refine ⟨⟨{(xs a).val}, hrud.singleton_mem (xs a).property⟩,
+      ⟨{(xs a).val, (xs b).val}, hrud.insert_mem (xs a).property (hrud.singleton_mem
+          (xs b).property)⟩,
       ⟨by ext w; simp, rfl⟩, ?_⟩
     rw [hz, ZFSet.pair]
 
@@ -225,7 +226,7 @@ theorem forces_pairFormula_iff (hM : M.IsTransitiveClass) (hrud : M.IsRudimentar
     {pSet leSet one p : ZFSet.{u}} (hP : ZFSet.IsZFForcingPoset pSet leSet one)
     (honeM : one ∈ M) {n : ℕ} (a b z : Fin n) (xs : Fin n → M) :
     M.StFrcs pSet leSet Empty.elim (pairFormula a b z) p xs ↔
-      ZFSet.StFrcsEq pSet leSet p (xs z).1 (ZFSet.stPairNm one (xs a).1 (xs b).1) := by
+      ZFSet.StFrcsEq pSet leSet p (xs z).val (ZFSet.stPairNm one (xs a).val (xs b).val) := by
   rw [pairFormula_def, stFrcs_ex_iff]
   constructor
   · rintro ⟨hp, hex⟩
@@ -242,10 +243,10 @@ theorem forces_pairFormula_iff (hM : M.IsTransitiveClass) (hrud : M.IsRudimentar
     exact ⟨r, hr, hP.2.2.2.1 r hr r₁ hr₁ q hq hrr₁ hr₁q, hEqz.trans hP hEqUp⟩
   · intro hEq
     have hp : p ∈ pSet := hEq.mem_poset
-    let s : M := ⟨ZFSet.upairName one (xs a).1 (xs a).1,
-      hrud.upairName_mem honeM (xs a).2 (xs a).2⟩
-    let t : M := ⟨ZFSet.upairName one (xs a).1 (xs b).1,
-      hrud.upairName_mem honeM (xs a).2 (xs b).2⟩
+    let s : M := ⟨ZFSet.upairName one (xs a).val (xs a).val,
+      hrud.upairName_mem honeM (xs a).property (xs a).property⟩
+    let t : M := ⟨ZFSet.upairName one (xs a).val (xs b).val,
+      hrud.upairName_mem honeM (xs a).property (xs b).property⟩
     refine ⟨hp, fun q hq hqp ↦ ⟨q, hq, hP.2.2.1 q hq, s, stFrcs_ex_iff.mpr
       ⟨hq, fun r hr hrq ↦ ⟨r, hr, hP.2.2.1 r hr, t, ?_⟩⟩⟩⟩
     rw [stFrcs_inf_iff hP, stFrcs_inf_iff hP,
@@ -272,19 +273,20 @@ theorem pairMemFormula_def {n : ℕ} (a b R : Fin n) :
 theorem realize_pairMemFormula (hM : M.IsTransitiveClass) (hrud : M.IsRudimentaryClosed)
     {n : ℕ} (a b R : Fin n) (xs : Fin n → M) :
     (pairMemFormula a b R).Realize Empty.elim xs ↔
-      ZFSet.pair (xs a).1 (xs b).1 ∈ (xs R).1 := by
+      ZFSet.pair (xs a).val (xs b).val ∈ (xs R).val := by
   simp only [pairMemFormula_def, BoundedFormula.realize_ex, BoundedFormula.realize_inf,
     realize_pairFormula hM hrud, Term.realize_bdMem, relMap_memSymb, Term.realize_var,
     Sum.elim_inr, Matrix.cons_val_zero, Matrix.cons_val_one, Fin.snoc_last, Fin.snoc_castSucc]
   exact ⟨fun ⟨z, hz, hmem⟩ ↦ hz ▸ hmem,
-    fun hmem ↦ ⟨⟨ZFSet.pair (xs a).1 (xs b).1, hrud.pair_mem (xs a).2 (xs b).2⟩, rfl, hmem⟩⟩
+    fun hmem ↦ ⟨⟨ZFSet.pair (xs a).val (xs b).val, hrud.pair_mem (xs a).property
+        (xs b).property⟩, rfl, hmem⟩⟩
 
 /-- Kunen forcing characterization of `pairMemFormula`. -/
 theorem forces_pairMemFormula_iff (hM : M.IsTransitiveClass) (hrud : M.IsRudimentaryClosed)
     {pSet leSet one p : ZFSet.{u}} (hP : ZFSet.IsZFForcingPoset pSet leSet one)
     (honeM : one ∈ M) {n : ℕ} (a b R : Fin n) (xs : Fin n → M) :
     M.StFrcs pSet leSet Empty.elim (pairMemFormula a b R) p xs ↔
-      ZFSet.StFrcsMem pSet leSet p (ZFSet.stPairNm one (xs a).1 (xs b).1) (xs R).1 := by
+      ZFSet.StFrcsMem pSet leSet p (ZFSet.stPairNm one (xs a).val (xs b).val) (xs R).val := by
   rw [pairMemFormula_def, stFrcs_ex_iff]
   constructor
   · rintro ⟨hp, hex⟩
@@ -295,8 +297,8 @@ theorem forces_pairMemFormula_iff (hM : M.IsTransitiveClass) (hrud : M.IsRudimen
     exact ⟨r, hr, hrq, hz.2.congr_left hP hz.1⟩
   · intro hMem
     have hp : p ∈ pSet := hMem.mem_poset
-    let z : M := ⟨ZFSet.stPairNm one (xs a).1 (xs b).1,
-      hrud.stPairNm_mem honeM (xs a).2 (xs b).2⟩
+    let z : M := ⟨ZFSet.stPairNm one (xs a).val (xs b).val,
+      hrud.stPairNm_mem honeM (xs a).property (xs b).property⟩
     refine ⟨hp, fun q hq hqp ↦ ⟨q, hq, hP.2.2.1 q hq, z, ?_⟩⟩
     rw [stFrcs_inf_iff hP, forces_pairFormula_iff hM hrud hP honeM, forces_bdMem]
     simp only [eval_setVar, Fin.snoc_castSucc, Fin.snoc_last]
@@ -307,9 +309,9 @@ theorem forces_pairMemFormula_checkName_iff (hM : M.IsTransitiveClass)
     (hrud : M.IsRudimentaryClosed)
     {pSet leSet one p x y : ZFSet.{u}} (hP : ZFSet.IsZFForcingPoset pSet leSet one)
     (honeM : one ∈ M) {n : ℕ} (a b R : Fin n) (xs : Fin n → M)
-    (ha : (xs a).1 = ZFSet.checkName one x) (hb : (xs b).1 = ZFSet.checkName one y) :
+    (ha : (xs a).val = ZFSet.checkName one x) (hb : (xs b).val = ZFSet.checkName one y) :
     M.StFrcs pSet leSet Empty.elim (pairMemFormula a b R) p xs ↔
-      ZFSet.StFrcsMem pSet leSet p (ZFSet.checkName one (ZFSet.pair x y)) (xs R).1 := by
+      ZFSet.StFrcsMem pSet leSet p (ZFSet.checkName one (ZFSet.pair x y)) (xs R).val := by
   rw [forces_pairMemFormula_iff hM hrud hP honeM, ha, hb]
   constructor
   · intro h
@@ -336,18 +338,18 @@ theorem realize_singleValFormula (hM : M.IsTransitiveClass) (hrud : M.IsRudiment
     (xs : Fin 1 → M) :
     singleValFormula.Realize Empty.elim xs ↔
       ∀ x y₁ y₂ : ZFSet.{u},
-        ZFSet.pair x y₁ ∈ (xs 0).1 → ZFSet.pair x y₂ ∈ (xs 0).1 → y₁ = y₂ := by
+        ZFSet.pair x y₁ ∈ (xs 0).val → ZFSet.pair x y₂ ∈ (xs 0).val → y₁ = y₂ := by
   simp only [singleValFormula_def, BoundedFormula.realize_all, BoundedFormula.realize_imp,
     realize_pairMemFormula hM hrud, BoundedFormula.realize_bdEqual, Term.realize_var,
     Sum.elim_inr, Subtype.ext_iff]
   constructor
   · intro h x y₁ y₂ h1 h2
-    have hxM : x ∈ M := pair_left_mem hM (hM.mem_of_mem (xs 0).2 h1)
-    have hy1M : y₁ ∈ M := pair_right_mem hM (hM.mem_of_mem (xs 0).2 h1)
-    have hy2M : y₂ ∈ M := pair_right_mem hM (hM.mem_of_mem (xs 0).2 h2)
+    have hxM : x ∈ M := pair_left_mem hM (hM.mem_of_mem (xs 0).property h1)
+    have hy1M : y₁ ∈ M := pair_right_mem hM (hM.mem_of_mem (xs 0).property h1)
+    have hy2M : y₂ ∈ M := pair_right_mem hM (hM.mem_of_mem (xs 0).property h2)
     exact h ⟨x, hxM⟩ ⟨y₁, hy1M⟩ ⟨y₂, hy2M⟩ h1 h2
   · intro h x y₁ y₂ h1 h2
-    exact h x.1 y₁.1 y₂.1 h1 h2
+    exact h x.val y₁.val y₂.val h1 h2
 
 /-- If `p ⊩ singleValFormula ![ρ]` and `q ≤ p` forces both `(check x, check y₁) ∈ ρ` and
 `(check x, check y₂) ∈ ρ`, then `y₁ = y₂`. -/
@@ -357,8 +359,8 @@ theorem forces_singleValFormula_checkName (hZF : M.IsZFModel)
     (hxM : x ∈ M) (hy1M : y₁ ∈ M) (hy2M : y₂ ∈ M) {ρ : M}
     (hF : M.StFrcs pSet leSet Empty.elim singleValFormula p ![ρ])
     (hq : q ∈ pSet) (hqp : ZFSet.pair q p ∈ leSet)
-    (h1 : ZFSet.StFrcsMem pSet leSet q (ZFSet.checkName one (ZFSet.pair x y₁)) ρ.1)
-    (h2 : ZFSet.StFrcsMem pSet leSet q (ZFSet.checkName one (ZFSet.pair x y₂)) ρ.1) :
+    (h1 : ZFSet.StFrcsMem pSet leSet q (ZFSet.checkName one (ZFSet.pair x y₁)) ρ.val)
+    (h2 : ZFSet.StFrcsMem pSet leSet q (ZFSet.checkName one (ZFSet.pair x y₂)) ρ.val) :
     y₁ = y₂ := by
   have htr := hZF.isTransitiveClass
   have hrud := hZF.isRudimentaryClosed
@@ -438,27 +440,28 @@ theorem posetFormula_def {n : ℕ} (P R one : Fin n) :
 theorem realize_posetFormula (hM : M.IsTransitiveClass) (hrud : M.IsRudimentaryClosed)
     {n : ℕ} (P R one : Fin n) (xs : Fin n → M) :
     (posetFormula P R one).Realize Empty.elim xs ↔
-      ZFSet.IsZFForcingPoset (xs P).1 (xs R).1 (xs one).1 := by
+      ZFSet.IsZFForcingPoset (xs P).val (xs R).val (xs one).val := by
   simp only [posetFormula_def, BoundedFormula.realize_inf, BoundedFormula.realize_all,
     BoundedFormula.realize_imp, BoundedFormula.realize_ex, realize_pairFormula hM hrud,
     realize_pairMemFormula hM hrud, Term.realize_bdMem, relMap_memSymb, Term.realize_var,
     Sum.elim_inr, Matrix.cons_val_zero, Matrix.cons_val_one, Fin.snoc_last, Fin.snoc_castSucc]
   constructor
   · rintro ⟨⟨⟨⟨h1, hsub⟩, hrefl⟩, htrans⟩, htop⟩
-    refine ⟨h1, fun z hz ↦ ?_, fun p hp ↦ hrefl ⟨p, hM.mem_of_mem (xs P).2 hp⟩ hp,
+    refine ⟨h1, fun z hz ↦ ?_, fun p hp ↦ hrefl ⟨p, hM.mem_of_mem (xs P).property hp⟩ hp,
       fun p hp q hq r hr hpq hqr ↦
-        htrans ⟨p, hM.mem_of_mem (xs P).2 hp⟩ ⟨q, hM.mem_of_mem (xs P).2 hq⟩
-          ⟨r, hM.mem_of_mem (xs P).2 hr⟩ hp hq hr hpq hqr,
-      fun p hp ↦ htop ⟨p, hM.mem_of_mem (xs P).2 hp⟩ hp⟩
-    obtain ⟨x, y, ⟨hx, hy⟩, hzEq⟩ := hsub ⟨z, hM.mem_of_mem (xs R).2 hz⟩ hz
-    change z = ZFSet.pair x.1 y.1 at hzEq
+        htrans ⟨p, hM.mem_of_mem (xs P).property hp⟩ ⟨q, hM.mem_of_mem (xs P).property hq⟩
+          ⟨r, hM.mem_of_mem (xs P).property hr⟩ hp hq hr hpq hqr,
+      fun p hp ↦ htop ⟨p, hM.mem_of_mem (xs P).property hp⟩ hp⟩
+    obtain ⟨x, y, ⟨hx, hy⟩, hzEq⟩ := hsub ⟨z, hM.mem_of_mem (xs R).property hz⟩ hz
+    change z = ZFSet.pair x.val y.val at hzEq
     rw [hzEq]; exact ZFSet.pair_mem_prod.mpr ⟨hx, hy⟩
   · rintro ⟨h1, hsub, hrefl, htrans, htop⟩
-    refine ⟨⟨⟨⟨h1, fun z hz ↦ ?_⟩, fun p hp ↦ hrefl p.1 hp⟩,
-      fun p q r hp hq hr hpq hqr ↦ htrans p.1 hp q.1 hq r.1 hr hpq hqr⟩,
-      fun p hp ↦ htop p.1 hp⟩
+    refine ⟨⟨⟨⟨h1, fun z hz ↦ ?_⟩, fun p hp ↦ hrefl p.val hp⟩,
+      fun p q r hp hq hr hpq hqr ↦ htrans p.val hp q.val hq r.val hr hpq hqr⟩,
+      fun p hp ↦ htop p.val hp⟩
     obtain ⟨x, hx, y, hy, hzEq⟩ := ZFSet.mem_prod.mp (hsub hz)
-    exact ⟨⟨x, hM.mem_of_mem (xs P).2 hx⟩, ⟨y, hM.mem_of_mem (xs P).2 hy⟩, ⟨hx, hy⟩, hzEq⟩
+    exact ⟨⟨x, hM.mem_of_mem (xs P).property hx⟩, ⟨y, hM.mem_of_mem
+        (xs P).property hy⟩, ⟨hx, hy⟩, hzEq⟩
 
 /-- Parameter-free formula asserting `ZFSet.IsFunc A B f`. -/
 def funcFormula {n : ℕ} (A B f : Fin n) : Language.set.BoundedFormula Empty n :=
@@ -505,7 +508,7 @@ theorem funcFormula_def {n : ℕ} (A B f : Fin n) :
 @[simp]
 theorem realize_funcFormula (hM : M.IsTransitiveClass) (hrud : M.IsRudimentaryClosed)
     {n : ℕ} (A B f : Fin n) (xs : Fin n → M) :
-    (funcFormula A B f).Realize Empty.elim xs ↔ ZFSet.IsFunc (xs A).1 (xs B).1 (xs f).1 := by
+    (funcFormula A B f).Realize Empty.elim xs ↔ ZFSet.IsFunc (xs A).val (xs B).val (xs f).val := by
   simp only [funcFormula_def, BoundedFormula.realize_inf, BoundedFormula.realize_all,
     BoundedFormula.realize_imp, BoundedFormula.realize_ex, realize_pairFormula hM hrud,
     realize_pairMemFormula hM hrud, BoundedFormula.realize_bdEqual, Term.realize_bdMem,
@@ -514,22 +517,24 @@ theorem realize_funcFormula (hM : M.IsTransitiveClass) (hrud : M.IsRudimentaryCl
   constructor
   · rintro ⟨⟨hsub, htot⟩, huniq⟩
     refine ⟨fun z hz ↦ ?_, fun x hx ↦ ?_⟩
-    · obtain ⟨a, b, ⟨ha, hb⟩, hzEq⟩ := hsub ⟨z, hM.mem_of_mem (xs f).2 hz⟩ hz
-      change z = ZFSet.pair a.1 b.1 at hzEq
+    · obtain ⟨a, b, ⟨ha, hb⟩, hzEq⟩ := hsub ⟨z, hM.mem_of_mem (xs f).property hz⟩ hz
+      change z = ZFSet.pair a.val b.val at hzEq
       rw [hzEq]; exact ZFSet.pair_mem_prod.mpr ⟨ha, hb⟩
-    · obtain ⟨b, _, hxb⟩ := htot ⟨x, hM.mem_of_mem (xs A).2 hx⟩ hx
-      exact ⟨b.1, hxb, fun c hxc ↦
-        huniq ⟨x, hM.mem_of_mem (xs A).2 hx⟩ ⟨c, pair_right_mem hM (hM.mem_of_mem (xs f).2 hxc)⟩
+    · obtain ⟨b, _, hxb⟩ := htot ⟨x, hM.mem_of_mem (xs A).property hx⟩ hx
+      exact ⟨b.val, hxb, fun c hxc ↦
+        huniq ⟨x, hM.mem_of_mem (xs A).property hx⟩ ⟨c, pair_right_mem hM (hM.mem_of_mem
+            (xs f).property hxc)⟩
           b hxc hxb⟩
   · rintro ⟨hsub, htot⟩
     refine ⟨⟨fun z hz ↦ ?_, fun x hx ↦ ?_⟩, fun x y₁ y₂ h1 h2 ↦ ?_⟩
     · obtain ⟨a, ha, b, hb, hzEq⟩ := ZFSet.mem_prod.mp (hsub hz)
-      exact ⟨⟨a, hM.mem_of_mem (xs A).2 ha⟩, ⟨b, hM.mem_of_mem (xs B).2 hb⟩, ⟨ha, hb⟩, hzEq⟩
-    · obtain ⟨b, hxb, _⟩ := htot x.1 hx
+      exact ⟨⟨a, hM.mem_of_mem (xs A).property ha⟩, ⟨b, hM.mem_of_mem
+          (xs B).property hb⟩, ⟨ha, hb⟩, hzEq⟩
+    · obtain ⟨b, hxb, _⟩ := htot x.val hx
       have hbB := (ZFSet.pair_mem_prod.mp (hsub hxb)).2
-      exact ⟨⟨b, hM.mem_of_mem (xs B).2 hbB⟩, hbB, hxb⟩
+      exact ⟨⟨b, hM.mem_of_mem (xs B).property hbB⟩, hbB, hxb⟩
     · have hxA := (ZFSet.pair_mem_prod.mp (hsub h1)).1
-      exact (htot x.1 hxA).unique h1 h2
+      exact (htot x.val hxA).unique h1 h2
 
 /-- Parameter-free formula asserting `ZFSet.IsZFInjection A B f`. -/
 def injFormula {n : ℕ} (A B f : Fin n) : Language.set.BoundedFormula Empty n :=
@@ -555,7 +560,8 @@ theorem injFormula_def {n : ℕ} (A B f : Fin n) :
 @[simp]
 theorem realize_injFormula (hM : M.IsTransitiveClass) (hrud : M.IsRudimentaryClosed)
     {n : ℕ} (A B f : Fin n) (xs : Fin n → M) :
-    (injFormula A B f).Realize Empty.elim xs ↔ ZFSet.IsZFInjection (xs A).1 (xs B).1 (xs f).1 := by
+    (injFormula A B f).Realize Empty.elim xs ↔
+        ZFSet.IsZFInjection (xs A).val (xs B).val (xs f).val := by
   simp only [injFormula_def, BoundedFormula.realize_inf, realize_funcFormula hM hrud,
     BoundedFormula.realize_all, BoundedFormula.realize_imp, realize_pairMemFormula hM hrud,
     BoundedFormula.realize_bdEqual, Term.realize_var, Sum.elim_inr, Fin.snoc_last,
@@ -563,12 +569,12 @@ theorem realize_injFormula (hM : M.IsTransitiveClass) (hrud : M.IsRudimentaryClo
   constructor
   · rintro ⟨hf, hinj⟩
     refine ⟨hf, fun a₁ ha₁ a₂ ha₂ b h1 h2 ↦
-      hinj ⟨a₁, hM.mem_of_mem (xs A).2 ha₁⟩ ⟨a₂, hM.mem_of_mem (xs A).2 ha₂⟩
-        ⟨b, pair_right_mem hM (hM.mem_of_mem (xs f).2 h1)⟩ h1 h2⟩
+      hinj ⟨a₁, hM.mem_of_mem (xs A).property ha₁⟩ ⟨a₂, hM.mem_of_mem (xs A).property ha₂⟩
+        ⟨b, pair_right_mem hM (hM.mem_of_mem (xs f).property h1)⟩ h1 h2⟩
   · rintro ⟨hf, hinj⟩
     refine ⟨hf, fun a₁ a₂ b h1 h2 ↦
-      hinj a₁.1 (ZFSet.pair_mem_prod.mp (hf.1 h1)).1
-        a₂.1 (ZFSet.pair_mem_prod.mp (hf.1 h2)).1 b.1 h1 h2⟩
+      hinj a₁.val (ZFSet.pair_mem_prod.mp (hf.1 h1)).1
+        a₂.val (ZFSet.pair_mem_prod.mp (hf.1 h2)).1 b.val h1 h2⟩
 
 /-- Parameter-free formula asserting that `A ⊆ P` is an antichain in `(P, R)`. -/
 def antichainFormula {n : ℕ} (P R A : Fin n) : Language.set.BoundedFormula Empty n :=
@@ -606,9 +612,9 @@ theorem antichainFormula_def {n : ℕ} (P R A : Fin n) :
 theorem realize_antichainFormula (hM : M.IsTransitiveClass) (hrud : M.IsRudimentaryClosed)
     {n : ℕ} (P R A : Fin n) (xs : Fin n → M) :
     (antichainFormula P R A).Realize Empty.elim xs ↔
-      (xs A).1 ⊆ (xs P).1 ∧
-      ∀ p ∈ (xs A).1, ∀ q ∈ (xs A).1, p ≠ q →
-        ¬ ∃ r ∈ (xs P).1, ZFSet.pair r p ∈ (xs R).1 ∧ ZFSet.pair r q ∈ (xs R).1 := by
+      (xs A).val ⊆ (xs P).val ∧
+      ∀ p ∈ (xs A).val, ∀ q ∈ (xs A).val, p ≠ q →
+        ¬ ∃ r ∈ (xs P).val, ZFSet.pair r p ∈ (xs R).val ∧ ZFSet.pair r q ∈ (xs R).val := by
   simp only [antichainFormula_def, BoundedFormula.realize_inf, BoundedFormula.realize_all,
     BoundedFormula.realize_imp, BoundedFormula.realize_not, BoundedFormula.realize_ex,
     BoundedFormula.realize_bdEqual, realize_pairMemFormula hM hrud, Term.realize_bdMem,
@@ -616,13 +622,13 @@ theorem realize_antichainFormula (hM : M.IsTransitiveClass) (hrud : M.IsRudiment
     Fin.snoc_last, Fin.snoc_castSucc, Subtype.ext_iff]
   constructor
   · rintro ⟨hsub, hanti⟩
-    refine ⟨fun x hx ↦ hsub ⟨x, hM.mem_of_mem (xs A).2 hx⟩ hx,
+    refine ⟨fun x hx ↦ hsub ⟨x, hM.mem_of_mem (xs A).property hx⟩ hx,
       fun p hp q hq hne ⟨r, hr, hrp, hrq⟩ ↦
-        hanti ⟨p, hM.mem_of_mem (xs A).2 hp⟩ ⟨q, hM.mem_of_mem (xs A).2 hq⟩ hp hq hne
-          ⟨⟨r, hM.mem_of_mem (xs P).2 hr⟩, ⟨hr, hrp⟩, hrq⟩⟩
+        hanti ⟨p, hM.mem_of_mem (xs A).property hp⟩ ⟨q, hM.mem_of_mem (xs A).property hq⟩ hp hq hne
+          ⟨⟨r, hM.mem_of_mem (xs P).property hr⟩, ⟨hr, hrp⟩, hrq⟩⟩
   · rintro ⟨hsub, hanti⟩
     refine ⟨fun x hx ↦ hsub hx,
-      fun p q hp hq hne ⟨r, ⟨hr, hrp⟩, hrq⟩ ↦ hanti p.1 hp q.1 hq hne ⟨r.1, hr, hrp, hrq⟩⟩
+      fun p q hp hq hne ⟨r, ⟨hr, hrp⟩, hrq⟩ ↦ hanti p.val hp q.val hq hne ⟨r.val, hr, hrp, hrq⟩⟩
 
 /-- Parameter-free formula with variables `(0: P, 1: R, 2: one, 3: ω)` asserting that `(P, R, one)`
 is a forcing poset every antichain of which injects into `ω`. -/
@@ -641,8 +647,8 @@ theorem cccFormula_def :
 
 @[simp]
 theorem realize_cccFormula (hM : M.IsZFCModel) (xs : Fin 4 → M)
-    (hω : (xs 3).1 = Ordinal.omega0.toZFSet) :
-    cccFormula.Realize Empty.elim xs ↔ M.HasModelCCC (xs 0).1 (xs 1).1 (xs 2).1 := by
+    (hω : (xs 3).val = Ordinal.omega0.toZFSet) :
+    cccFormula.Realize Empty.elim xs ↔ M.HasModelCCC (xs 0).val (xs 1).val (xs 2).val := by
   have htr := hM.isZFModel.isTransitiveClass
   have hrud := hM.isZFModel.isRudimentaryClosed
   simp only [cccFormula_def, BoundedFormula.realize_inf, realize_posetFormula htr hrud,
@@ -651,19 +657,19 @@ theorem realize_cccFormula (hM : M.IsZFCModel) (xs : Fin 4 → M)
   rw [hM.hasModelCCC_iff_countable]
   constructor
   · rintro ⟨hpos, hall⟩
-    refine ⟨hpos, (xs 0).2, (xs 1).2, (xs 2).2, fun A hAM hAsub hanti ↦ ?_⟩
+    refine ⟨hpos, (xs 0).property, (xs 1).property, (xs 2).property, fun A hAM hAsub hanti ↦ ?_⟩
     obtain ⟨f, hf⟩ := hall ⟨A, hAM⟩ ⟨hAsub, hanti⟩
-    exact ⟨hAM, f.1, f.2, hω ▸ hf⟩
+    exact ⟨hAM, f.val, f.property, hω ▸ hf⟩
   · rintro ⟨hpos, _, _, _, hall⟩
     refine ⟨hpos, fun A ⟨hAsub, hanti⟩ ↦ ?_⟩
-    obtain ⟨_, f, hfM, hf⟩ := hall A.1 A.2 hAsub hanti
+    obtain ⟨_, f, hfM, hf⟩ := hall A.val A.property hAsub hanti
     let fM : M := ⟨f, hfM⟩
     refine ⟨fM, ?_⟩
     change ZFSet.IsZFInjection
-      (Fin.snoc (α := fun _ ↦ M) (Fin.snoc (α := fun _ ↦ M) xs A) fM (Fin.last 4).castSucc).1
+      (Fin.snoc (α := fun _ ↦ M) (Fin.snoc (α := fun _ ↦ M) xs A) fM (Fin.last 4).castSucc).val
       (Fin.snoc (α := fun _ ↦ M) (Fin.snoc (α := fun _ ↦ M) xs A) fM
-        (3 : Fin 4).castSucc.castSucc).1
-      (Fin.snoc (α := fun _ ↦ M) (Fin.snoc (α := fun _ ↦ M) xs A) fM (Fin.last 5)).1
+        (3 : Fin 4).castSucc.castSucc).val
+      (Fin.snoc (α := fun _ ↦ M) (Fin.snoc (α := fun _ ↦ M) xs A) fM (Fin.last 5)).val
     simp only [Fin.snoc_last, Fin.snoc_castSucc, hω]
     exact hf
 
@@ -708,29 +714,30 @@ theorem ccc_covering_func (hM : M.IsZFCModel) {pSet leSet one : ZFSet.{u}}
       ∃ q ∈ pSet, ZFSet.pair q p₀ ∈ leSet ∧
         ZFSet.StFrcsMem pSet leSet q (ZFSet.checkName one (ZFSet.pair a b)) ρ
   have hFMDef : M.StDef (n := 1) fun xs ↦
-      ∃ a b : M, (xs 0).1 = ZFSet.pair a.1 b.1 ∧
-        ∃ q : M, q.1 ∈ pSet ∧ ZFSet.pair q.1 p₀ ∈ leSet ∧
-          ZFSet.StFrcsMem pSet leSet q.1 (ZFSet.checkName one (ZFSet.pair a.1 b.1)) ρ := by
+      ∃ a b : M, (xs 0).val = ZFSet.pair a.val b.val ∧
+        ∃ q : M, q.val ∈ pSet ∧ ZFSet.pair q.val p₀ ∈ leSet ∧
+          ZFSet.StFrcsMem pSet leSet q.val (ZFSet.checkName one (ZFSet.pair a.val b.val)) ρ := by
     have hPpair : M.StDef (n := 3) fun xs ↦
-        (xs 2).1 = ZFSet.pair (xs 1).1 (xs 0).1 ∧
-          ∃ q : M, q.1 ∈ pSet ∧ ZFSet.pair q.1 p₀ ∈ leSet ∧
-            ZFSet.StFrcsMem pSet leSet q.1 (ZFSet.checkName one (xs 2).1) ρ := by
+        (xs 2).val = ZFSet.pair (xs 1).val (xs 0).val ∧
+          ∃ q : M, q.val ∈ pSet ∧ ZFSet.pair q.val p₀ ∈ leSet ∧
+            ZFSet.StFrcsMem pSet leSet q.val (ZFSet.checkName one (xs 2).val) ρ := by
       have hFmem : M.StDef (n := 2) fun ys ↦
-          ZFSet.StFrcsMem pSet leSet (ys 0).1 (ZFSet.checkName one (ys 1).1) ρ := by
+          ZFSet.StFrcsMem pSet leSet (ys 0).val (ZFSet.checkName one (ys 1).val) ρ := by
         have hstep : M.StDef (n := 3) fun zs ↦
-            (zs 0).1 = ZFSet.checkName one (zs 2).1 ∧
-            ZFSet.StFrcsMem pSet leSet (zs 1).1 (zs 0).1 ρ := by
+            (zs 0).val = ZFSet.checkName one (zs 2).val ∧
+            ZFSet.StFrcsMem pSet leSet (zs 1).val (zs 0).val ρ := by
           have hc := ((isDef_isCheckName hZF).fix ⟨one, honeM⟩).relabel (n := 3) ![2, 0]
           have hm := ((((isDef_forcesMem hZF).fix ⟨pSet, hpM⟩).fix ⟨leSet, hleM⟩).relabel
             (n := 3) ![1, 2, 0]).fix ⟨ρ, hρM⟩
           have hm' := hm.relabel (n := 3) ![1, 0]
           exact hc.and hm'
         exact hstep.ex.congr fun ys ↦
-          ⟨fun hFm ↦ ⟨⟨ZFSet.checkName one (ys 1).1, hZF.stChckNam_mem honeM (ys 1).2⟩, rfl, hFm⟩,
+          ⟨fun hFm ↦ ⟨⟨ZFSet.checkName one (ys 1).val, hZF.stChckNam_mem honeM
+              (ys 1).property⟩, rfl, hFm⟩,
            fun ⟨_, hEq, hFm⟩ ↦ hEq ▸ hFm⟩
       have hq : M.StDef (n := 2) fun zs ↦
-          (zs 0).1 ∈ pSet ∧ ZFSet.pair (zs 0).1 p₀ ∈ leSet ∧
-          ZFSet.StFrcsMem pSet leSet (zs 0).1 (ZFSet.checkName one (zs 1).1) ρ :=
+          (zs 0).val ∈ pSet ∧ ZFSet.pair (zs 0).val p₀ ∈ leSet ∧
+          ZFSet.StFrcsMem pSet leSet (zs 0).val (ZFSet.checkName one (zs 1).val) ρ :=
         (StDef.of_mem_const 0 ⟨pSet, hpM⟩).and <|
           ((((stDef_pairMem_const htr ⟨leSet, hleM⟩ 0 1).relabel (n := 2) ![1, 0]).fix
             ⟨p₀, hp₀M⟩).relabel (n := 2) ![0]).and hFmem
@@ -741,13 +748,13 @@ theorem ccc_covering_func (hM : M.IsZFCModel) {pSet leSet one : ZFSet.{u}}
        fun ⟨a, b, hEq, hq⟩ ↦ ⟨a, b, hEq, hEq ▸ hq⟩⟩
   have hFM : F ∈ M := by
     have hEqF : F = (A.prod B).sep (fun z ↦
-        ∃ a b : M, z = ZFSet.pair a.1 b.1 ∧
-          ∃ q : M, q.1 ∈ pSet ∧ ZFSet.pair q.1 p₀ ∈ leSet ∧
-            ZFSet.StFrcsMem pSet leSet q.1 (ZFSet.checkName one (ZFSet.pair a.1 b.1)) ρ) := by
+        ∃ a b : M, z = ZFSet.pair a.val b.val ∧
+          ∃ q : M, q.val ∈ pSet ∧ ZFSet.pair q.val p₀ ∈ leSet ∧
+            ZFSet.StFrcsMem pSet leSet q.val (ZFSet.checkName one (ZFSet.pair a.val b.val)) ρ) := by
       refine ZFSet.ext fun z ↦ ?_
       simp only [F, ZFSet.mem_sep]
       refine and_congr_right fun hzAB ↦ ⟨fun ⟨a, b, hEq, q, hqP, hqp, hFm⟩ ↦ ?_,
-        fun ⟨a, b, hEq, q, hqP, hqp, hFm⟩ ↦ ⟨a.1, b.1, hEq, q.1, hqP, hqp, hFm⟩⟩
+        fun ⟨a, b, hEq, q, hqP, hqp, hFm⟩ ↦ ⟨a.val, b.val, hEq, q.val, hqP, hqp, hFm⟩⟩
       have hzM : z ∈ M := htr.mem_of_mem (hrud.prod_mem hAM hBM) hzAB
       exact ⟨⟨a, pair_left_mem htr (hEq ▸ hzM)⟩, ⟨b, pair_right_mem htr (hEq ▸ hzM)⟩,
         hEq, ⟨q, htr.mem_of_mem hpM hqP⟩, hqP, hqp, hFm⟩
@@ -771,7 +778,7 @@ theorem ccc_covering_func (hM : M.IsZFCModel) {pSet leSet one : ZFSet.{u}}
   have haM : a ∈ M := htr.mem_of_mem hAM ha
   let Fa : ZFSet.{u} := B.sep fun b ↦ ZFSet.pair a b ∈ F
   have hFaM : Fa ∈ M := by
-    have hD : M.StDef (n := 1) fun xs ↦ ZFSet.pair a (xs 0).1 ∈ F :=
+    have hD : M.StDef (n := 1) fun xs ↦ ZFSet.pair a (xs 0).val ∈ F :=
       ((stDef_pairMem_const htr ⟨F, hFM⟩ 0 1).fix ⟨a, haM⟩).relabel ![0]
     exact hD.sep_mem htr hcomp hBM
   let R : ZFSet.{u} := (Fa.prod pSet).sep fun z ↦
@@ -779,39 +786,41 @@ theorem ccc_covering_func (hM : M.IsZFCModel) {pSet leSet one : ZFSet.{u}}
       ZFSet.StFrcsMem pSet leSet q (ZFSet.checkName one (ZFSet.pair a b)) ρ
   have hRM : R ∈ M := by
     have hFm2 : M.StDef (n := 2) fun xs ↦
-        ZFSet.StFrcsMem pSet leSet (xs 1).1 (ZFSet.checkName one (ZFSet.pair a (xs 0).1)) ρ := by
+        ZFSet.StFrcsMem pSet leSet (xs 1).val (ZFSet.checkName one (ZFSet.pair a
+            (xs 0).val)) ρ := by
       have hstep : M.StDef (n := 4) fun zs ↦
-          (zs 0).1 = ZFSet.pair a (zs 2).1 ∧
-          (zs 1).1 = ZFSet.checkName one (zs 0).1 ∧
-          ZFSet.StFrcsMem pSet leSet (zs 3).1 (zs 1).1 ρ := by
+          (zs 0).val = ZFSet.pair a (zs 2).val ∧
+          (zs 1).val = ZFSet.checkName one (zs 0).val ∧
+          ZFSet.StFrcsMem pSet leSet (zs 3).val (zs 1).val ρ := by
         have hp' := ((isDef_isPair htr).fix ⟨a, haM⟩).relabel (n := 4) ![2, 0]
         have hc' := ((isDef_isCheckName hZF).fix ⟨one, honeM⟩).relabel (n := 4) ![0, 1]
         have hm' := (((((isDef_forcesMem hZF).fix ⟨pSet, hpM⟩).fix ⟨leSet, hleM⟩).relabel
           (n := 3) ![1, 2, 0]).fix ⟨ρ, hρM⟩).relabel (n := 4) ![3, 1]
         exact hp'.and (hc'.and hm')
       exact hstep.ex.ex.congr fun xs ↦
-        ⟨fun hm ↦ ⟨⟨ZFSet.checkName one (ZFSet.pair a (xs 0).1),
-              hZF.stChckNam_mem honeM (hrud.pair_mem haM (xs 0).2)⟩,
-            ⟨ZFSet.pair a (xs 0).1, hrud.pair_mem haM (xs 0).2⟩, rfl, rfl, hm⟩,
+        ⟨fun hm ↦ ⟨⟨ZFSet.checkName one (ZFSet.pair a (xs 0).val),
+              hZF.stChckNam_mem honeM (hrud.pair_mem haM (xs 0).property)⟩,
+            ⟨ZFSet.pair a (xs 0).val, hrud.pair_mem haM (xs 0).property⟩, rfl, rfl, hm⟩,
          fun ⟨_, _, hpr, hc, hm⟩ ↦ by rw [hc, hpr] at hm; exact hm⟩
     have hD : M.StDef (n := 1) fun xs ↦
-        ∃ b q : M, (xs 0).1 = ZFSet.pair b.1 q.1 ∧ ZFSet.pair q.1 p₀ ∈ leSet ∧
-          ZFSet.StFrcsMem pSet leSet q.1 (ZFSet.checkName one (ZFSet.pair a b.1)) ρ := by
+        ∃ b q : M, (xs 0).val = ZFSet.pair b.val q.val ∧ ZFSet.pair q.val p₀ ∈ leSet ∧
+          ZFSet.StFrcsMem pSet leSet q.val (ZFSet.checkName one (ZFSet.pair a b.val)) ρ := by
       have h3 : M.StDef (n := 3) fun zs ↦
-          (zs 2).1 = ZFSet.pair (zs 1).1 (zs 0).1 ∧ ZFSet.pair (zs 0).1 p₀ ∈ leSet ∧
-            ZFSet.StFrcsMem pSet leSet (zs 0).1 (ZFSet.checkName one (ZFSet.pair a (zs 1).1)) ρ :=
+          (zs 2).val = ZFSet.pair (zs 1).val (zs 0).val ∧ ZFSet.pair (zs 0).val p₀ ∈ leSet ∧
+            ZFSet.StFrcsMem pSet leSet (zs 0).val (ZFSet.checkName one (ZFSet.pair a
+                (zs 1).val)) ρ :=
         ((isDef_isPair htr).relabel (n := 3) ![1, 0, 2]).and
           (((((stDef_pairMem_const htr ⟨leSet, hleM⟩ 0 1).relabel (n := 2) ![1, 0]).fix
             ⟨p₀, hp₀M⟩).relabel (n := 3) ![0]).and
             (hFm2.relabel (n := 3) ![1, 0]))
       exact h3.ex.ex
     have hEqR : R = (Fa.prod pSet).sep (fun z ↦
-        ∃ b q : M, z = ZFSet.pair b.1 q.1 ∧ ZFSet.pair q.1 p₀ ∈ leSet ∧
-          ZFSet.StFrcsMem pSet leSet q.1 (ZFSet.checkName one (ZFSet.pair a b.1)) ρ) := by
+        ∃ b q : M, z = ZFSet.pair b.val q.val ∧ ZFSet.pair q.val p₀ ∈ leSet ∧
+          ZFSet.StFrcsMem pSet leSet q.val (ZFSet.checkName one (ZFSet.pair a b.val)) ρ) := by
       refine ZFSet.ext fun z ↦ ?_
       simp only [R, ZFSet.mem_sep]
       refine and_congr_right fun hz ↦ ⟨fun ⟨b, q, hEq, hle, hFm⟩ ↦ ?_,
-        fun ⟨b, q, hEq, hle, hFm⟩ ↦ ⟨b.1, q.1, hEq, hle, hFm⟩⟩
+        fun ⟨b, q, hEq, hle, hFm⟩ ↦ ⟨b.val, q.val, hEq, hle, hFm⟩⟩
       have hzM : z ∈ M := htr.mem_of_mem (hrud.prod_mem hFaM hpM) hz
       exact ⟨⟨b, pair_left_mem htr (hEq ▸ hzM)⟩, ⟨q, pair_right_mem htr (hEq ▸ hzM)⟩,
         hEq, hle, hFm⟩
@@ -867,10 +876,10 @@ private lemma not_cofinal_nat_omega0 {n : ℕ} {f : ZFSet.{u}}
     ¬ ∀ b ∈ Ordinal.omega0.toZFSet, ∃ a ∈ (n : Ordinal.{u}).toZFSet,
       ∃ c ∈ Ordinal.omega0.toZFSet, ZFSet.pair a c ∈ f ∧ (b = c ∨ b ∈ c) := by
   classical
-  have hval : ∀ k : Fin n, ∃ m : ℕ, ZFSet.pair (k.1 : Ordinal.{u}).toZFSet
+  have hval : ∀ k : Fin n, ∃ m : ℕ, ZFSet.pair (k.val : Ordinal.{u}).toZFSet
       (m : Ordinal.{u}).toZFSet ∈ f := fun k ↦ by
-    have hk : (k.1 : Ordinal.{u}).toZFSet ∈ (n : Ordinal.{u}).toZFSet :=
-      Ordinal.toZFSet_mem_toZFSet_iff.mpr (Nat.cast_lt.mpr k.2)
+    have hk : (k.val : Ordinal.{u}).toZFSet ∈ (n : Ordinal.{u}).toZFSet :=
+      Ordinal.toZFSet_mem_toZFSet_iff.mpr (Nat.cast_lt.mpr k.isLt)
     obtain ⟨c, hkc, _⟩ := hf.2 _ hk
     obtain ⟨α, hα, rfl⟩ := Ordinal.mem_toZFSet_iff.mp (ZFSet.pair_mem_prod.mp (hf.1 hkc)).2
     obtain ⟨m, rfl⟩ := Ordinal.lt_omega0.mp hα
@@ -942,14 +951,14 @@ private lemma ccc_not_cofinal_of_gt_omega0 (hM : M.IsZFCModel) {pSet leSet one :
       ZFSet.IsZFInjection (α.toZFSet.sep fun b ↦ ZFSet.pair a b ∈ F) Ordinal.omega0.toZFSet h
   have hRselM : Rsel ∈ M := by
     have hD : M.StDef (n := 1) fun xs ↦
-        ∃ a h : M, (xs 0).1 = ZFSet.pair a.1 h.1 ∧
-          ZFSet.IsZFInjection (α.toZFSet.sep fun b ↦ ZFSet.pair a.1 b ∈ F)
-            Ordinal.omega0.toZFSet h.1 := by
+        ∃ a h : M, (xs 0).val = ZFSet.pair a.val h.val ∧
+          ZFSet.IsZFInjection (α.toZFSet.sep fun b ↦ ZFSet.pair a.val b ∈ F)
+            Ordinal.omega0.toZFSet h.val := by
       have hFa : M.StDef (n := 2) fun ys ↦
-          (ys 0).1 = α.toZFSet.sep (fun b ↦ ZFSet.pair (ys 1).1 b ∈ F) := by
+          (ys 0).val = α.toZFSet.sep (fun b ↦ ZFSet.pair (ys 1).val b ∈ F) := by
         have h1 : M.StDef (n := 3) fun zs ↦
-            ((zs 0).1 ∈ (zs 1).1 ↔
-              (zs 0).1 ∈ α.toZFSet ∧ ZFSet.pair (zs 2).1 (zs 0).1 ∈ F) :=
+            ((zs 0).val ∈ (zs 1).val ↔
+              (zs 0).val ∈ α.toZFSet ∧ ZFSet.pair (zs 2).val (zs 0).val ∈ F) :=
           (StDef.of_mem 0 1).iff
             ((StDef.of_mem_const 0 ⟨α.toZFSet, hαM⟩).and
               ((stDef_pairMem_const htr ⟨F, hFM⟩ 0 1).relabel (n := 3) ![2, 0]))
@@ -959,31 +968,31 @@ private lemma ccc_not_cofinal_of_gt_omega0 (hM : M.IsZFCModel) {pSet leSet one :
             rw [hEq, ZFSet.mem_sep]; rfl,
            fun hall ↦ ZFSet.ext fun z ↦ by
             rw [ZFSet.mem_sep]
-            exact ⟨fun hz ↦ (hall ⟨z, htr.mem_of_mem (ys 0).2 hz⟩).mp hz,
+            exact ⟨fun hz ↦ (hall ⟨z, htr.mem_of_mem (ys 0).property hz⟩).mp hz,
               fun hz ↦ (hall ⟨z, htr.mem_of_mem hαM hz.1⟩).mpr hz⟩⟩
       have hInj : M.StDef (n := 2) fun ys ↦
-          ZFSet.IsZFInjection (ys 0).1 Ordinal.omega0.toZFSet (ys 1).1 :=
+          ZFSet.IsZFInjection (ys 0).val Ordinal.omega0.toZFSet (ys 1).val :=
         ((isDef_isInj htr).relabel (n := 3) ![1, 0, 2]).fix ⟨Ordinal.omega0.toZFSet, hωM⟩
       have hstep : M.StDef (n := 4) fun zs ↦
-          (zs 3).1 = ZFSet.pair (zs 1).1 (zs 2).1 ∧
-          (zs 0).1 = α.toZFSet.sep (fun b ↦ ZFSet.pair (zs 1).1 b ∈ F) ∧
-          ZFSet.IsZFInjection (zs 0).1 Ordinal.omega0.toZFSet (zs 2).1 :=
+          (zs 3).val = ZFSet.pair (zs 1).val (zs 2).val ∧
+          (zs 0).val = α.toZFSet.sep (fun b ↦ ZFSet.pair (zs 1).val b ∈ F) ∧
+          ZFSet.IsZFInjection (zs 0).val Ordinal.omega0.toZFSet (zs 2).val :=
         ((isDef_isPair htr).relabel (n := 4) ![1, 2, 3]).and
           ((hFa.relabel (n := 4) ![0, 1]).and (hInj.relabel (n := 4) ![0, 2]))
       exact hstep.ex.ex.ex.congr fun xs ↦
         ⟨fun ⟨a, h, hEq, hinj⟩ ↦ by
-          have hFaM : α.toZFSet.sep (fun b ↦ ZFSet.pair a.1 b ∈ F) ∈ M :=
+          have hFaM : α.toZFSet.sep (fun b ↦ ZFSet.pair a.val b ∈ F) ∈ M :=
             (((stDef_pairMem_const htr ⟨F, hFM⟩ 0 1).fix a).relabel ![0]).sep_mem htr hcomp hαM
           exact ⟨h, a, ⟨_, hFaM⟩, hEq, rfl, hinj⟩,
          fun ⟨h, a, _, hEq, hFaEq, hinj⟩ ↦ ⟨a, h, hEq, hFaEq ▸ hinj⟩⟩
     have hEqR : Rsel = (γ.toZFSet.prod Pω).sep (fun z ↦
-        ∃ a h : M, z = ZFSet.pair a.1 h.1 ∧
-          ZFSet.IsZFInjection (α.toZFSet.sep fun b ↦ ZFSet.pair a.1 b ∈ F)
-            Ordinal.omega0.toZFSet h.1) := by
+        ∃ a h : M, z = ZFSet.pair a.val h.val ∧
+          ZFSet.IsZFInjection (α.toZFSet.sep fun b ↦ ZFSet.pair a.val b ∈ F)
+            Ordinal.omega0.toZFSet h.val) := by
       refine ZFSet.ext fun z ↦ ?_
       simp only [Rsel, ZFSet.mem_sep]
       refine and_congr_right fun hz ↦ ⟨fun ⟨a, h, hEq, hinj⟩ ↦ ?_,
-        fun ⟨a, h, hEq, hinj⟩ ↦ ⟨a.1, h.1, hEq, hinj⟩⟩
+        fun ⟨a, h, hEq, hinj⟩ ↦ ⟨a.val, h.val, hEq, hinj⟩⟩
       have hzM := htr.mem_of_mem (hrud.prod_mem hγM hPωM) hz
       exact ⟨⟨a, pair_left_mem htr (hEq ▸ hzM)⟩, ⟨h, pair_right_mem htr (hEq ▸ hzM)⟩,
         hEq, hinj⟩
@@ -1004,21 +1013,21 @@ private lemma ccc_not_cofinal_of_gt_omega0 (hM : M.IsZFCModel) {pSet leSet one :
       ZFSet.pair a h ∈ sel ∧ ZFSet.pair b n ∈ h
   have hψM : ψ ∈ M := by
     have hD : M.StDef (n := 1) fun xs ↦
-        ∃ b a n h : M, (xs 0).1 = ZFSet.pair b.1 (ZFSet.pair a.1 n.1) ∧
-          ZFSet.pair a.1 b.1 ∈ F ∧
-          (∀ a' : M, a'.1 ∈ a.1 → ZFSet.pair a'.1 b.1 ∉ F) ∧
-          ZFSet.pair a.1 h.1 ∈ sel ∧ ZFSet.pair b.1 n.1 ∈ h.1 := by
+        ∃ b a n h : M, (xs 0).val = ZFSet.pair b.val (ZFSet.pair a.val n.val) ∧
+          ZFSet.pair a.val b.val ∈ F ∧
+          (∀ a' : M, a'.val ∈ a.val → ZFSet.pair a'.val b.val ∉ F) ∧
+          ZFSet.pair a.val h.val ∈ sel ∧ ZFSet.pair b.val n.val ∈ h.val := by
       have hmin : M.StDef (n := 2) fun ys ↦
-          ∀ a' : M, a'.1 ∈ (ys 0).1 → ZFSet.pair a'.1 (ys 1).1 ∉ F :=
+          ∀ a' : M, a'.val ∈ (ys 0).val → ZFSet.pair a'.val (ys 1).val ∉ F :=
         ((StDef.of_mem 0 1).imp
           ((stDef_pairMem_const htr ⟨F, hFM⟩ 0 1).relabel (n := 3) ![0, 2]).not).all
       have h5 : M.StDef (n := 6) fun zs ↦
-          (zs 0).1 = ZFSet.pair (zs 2).1 (zs 3).1 ∧
-          (zs 5).1 = ZFSet.pair (zs 1).1 (zs 0).1 ∧
-          ZFSet.pair (zs 2).1 (zs 1).1 ∈ F ∧
-          (∀ a' : M, a'.1 ∈ (zs 2).1 → ZFSet.pair a'.1 (zs 1).1 ∉ F) ∧
-          ZFSet.pair (zs 2).1 (zs 4).1 ∈ sel ∧
-          ZFSet.pair (zs 1).1 (zs 3).1 ∈ (zs 4).1 :=
+          (zs 0).val = ZFSet.pair (zs 2).val (zs 3).val ∧
+          (zs 5).val = ZFSet.pair (zs 1).val (zs 0).val ∧
+          ZFSet.pair (zs 2).val (zs 1).val ∈ F ∧
+          (∀ a' : M, a'.val ∈ (zs 2).val → ZFSet.pair a'.val (zs 1).val ∉ F) ∧
+          ZFSet.pair (zs 2).val (zs 4).val ∈ sel ∧
+          ZFSet.pair (zs 1).val (zs 3).val ∈ (zs 4).val :=
         ((isDef_isPair htr).relabel (n := 6) ![2, 3, 0]).and <|
         ((isDef_isPair htr).relabel (n := 6) ![1, 0, 5]).and <|
         ((stDef_pairMem_const htr ⟨F, hFM⟩ 0 1).relabel (n := 6) ![2, 1]).and <|
@@ -1027,19 +1036,21 @@ private lemma ccc_not_cofinal_of_gt_omega0 (hM : M.IsZFCModel) {pSet leSet one :
         ((isDef_pairMem htr).relabel (n := 6) ![1, 3, 4])
       exact h5.ex.ex.ex.ex.ex.congr fun xs ↦
         ⟨fun ⟨b, a, n, h, hEq, hF1, hM1, hS1, hH1⟩ ↦
-          ⟨h, n, a, b, ⟨ZFSet.pair a.1 n.1, hrud.pair_mem a.2 n.2⟩, rfl, hEq, hF1, hM1, hS1, hH1⟩,
+          ⟨h, n, a, b, ⟨ZFSet.pair a.val n.val, hrud.pair_mem a.property n.property⟩, rfl, hEq,
+              hF1, hM1, hS1, hH1⟩,
          fun ⟨h, n, a, b, _, hp, hEq, hF1, hM1, hS1, hH1⟩ ↦
           ⟨b, a, n, h, hp ▸ hEq, hF1, hM1, hS1, hH1⟩⟩
     have hEqψ : ψ = (U.prod (γ.toZFSet.prod Ordinal.omega0.toZFSet)).sep (fun z ↦
-        ∃ b a n h : M, z = ZFSet.pair b.1 (ZFSet.pair a.1 n.1) ∧
-          ZFSet.pair a.1 b.1 ∈ F ∧
-          (∀ a' : M, a'.1 ∈ a.1 → ZFSet.pair a'.1 b.1 ∉ F) ∧
-          ZFSet.pair a.1 h.1 ∈ sel ∧ ZFSet.pair b.1 n.1 ∈ h.1) := by
+        ∃ b a n h : M, z = ZFSet.pair b.val (ZFSet.pair a.val n.val) ∧
+          ZFSet.pair a.val b.val ∈ F ∧
+          (∀ a' : M, a'.val ∈ a.val → ZFSet.pair a'.val b.val ∉ F) ∧
+          ZFSet.pair a.val h.val ∈ sel ∧ ZFSet.pair b.val n.val ∈ h.val) := by
       refine ZFSet.ext fun z ↦ ?_
       simp only [ψ, ZFSet.mem_sep]
       refine and_congr_right fun hz ↦ ⟨fun ⟨b, a, n, h, hEq, hF1, hmin, hsel, hbn⟩ ↦ ?_,
         fun ⟨b, a, n, h, hEq, hF1, hmin, hsel, hbn⟩ ↦
-          ⟨b.1, a.1, n.1, h.1, hEq, hF1, fun a' ha' ↦ hmin ⟨a', htr.mem_of_mem a.2 ha'⟩ ha',
+          ⟨b.val, a.val, n.val, h.val, hEq, hF1, fun a' ha' ↦ hmin ⟨a', htr.mem_of_mem a.property
+              ha'⟩ ha',
             hsel, hbn⟩⟩
       have hzM := htr.mem_of_mem (hrud.prod_mem hUM (hrud.prod_mem hγM hωM)) hz
       have hbM := pair_left_mem htr (hEq ▸ hzM)
@@ -1048,7 +1059,7 @@ private lemma ccc_not_cofinal_of_gt_omega0 (hM : M.IsZFCModel) {pSet leSet one :
       have hnM := pair_right_mem htr hanM
       have hhM := pair_right_mem htr (htr.mem_of_mem hselM hsel)
       exact ⟨⟨b, hbM⟩, ⟨a, haM⟩, ⟨n, hnM⟩, ⟨h, hhM⟩, hEq, hF1,
-        fun a' ha' ↦ hmin a'.1 ha', hsel, hbn⟩
+        fun a' ha' ↦ hmin a'.val ha', hsel, hbn⟩
     rw [hEqψ]
     exact hD.sep_mem htr hcomp (hrud.prod_mem hUM (hrud.prod_mem hγM hωM))
   have hψInj : ZFSet.IsZFInjection U (γ.toZFSet.prod Ordinal.omega0.toZFSet) ψ := by
@@ -1105,13 +1116,13 @@ private lemma ccc_not_cofinal_of_gt_omega0 (hM : M.IsZFCModel) {pSet leSet one :
       ZFSet.pair a u ∈ e ∧ ZFSet.pair n v ∈ e
   have heProdM : eProd ∈ M := by
     have hD : M.StDef (n := 1) fun xs ↦
-        ∃ a n u v : M, (xs 0).1 = ZFSet.pair (ZFSet.pair a.1 n.1) (ZFSet.pair u.1 v.1) ∧
-          ZFSet.pair a.1 u.1 ∈ e ∧ ZFSet.pair n.1 v.1 ∈ e := by
+        ∃ a n u v : M, (xs 0).val = ZFSet.pair (ZFSet.pair a.val n.val) (ZFSet.pair u.val v.val) ∧
+          ZFSet.pair a.val u.val ∈ e ∧ ZFSet.pair n.val v.val ∈ e := by
       have h7 : M.StDef (n := 7) fun zs ↦
-          (zs 0).1 = ZFSet.pair (zs 2).1 (zs 3).1 ∧
-          (zs 1).1 = ZFSet.pair (zs 4).1 (zs 5).1 ∧
-          (zs 6).1 = ZFSet.pair (zs 0).1 (zs 1).1 ∧
-          ZFSet.pair (zs 2).1 (zs 4).1 ∈ e ∧ ZFSet.pair (zs 3).1 (zs 5).1 ∈ e :=
+          (zs 0).val = ZFSet.pair (zs 2).val (zs 3).val ∧
+          (zs 1).val = ZFSet.pair (zs 4).val (zs 5).val ∧
+          (zs 6).val = ZFSet.pair (zs 0).val (zs 1).val ∧
+          ZFSet.pair (zs 2).val (zs 4).val ∈ e ∧ ZFSet.pair (zs 3).val (zs 5).val ∈ e :=
         ((isDef_isPair htr).relabel (n := 7) ![2, 3, 0]).and <|
         ((isDef_isPair htr).relabel (n := 7) ![4, 5, 1]).and <|
         ((isDef_isPair htr).relabel (n := 7) ![0, 1, 6]).and <|
@@ -1119,18 +1130,18 @@ private lemma ccc_not_cofinal_of_gt_omega0 (hM : M.IsZFCModel) {pSet leSet one :
         ((stDef_pairMem_const htr ⟨e, heM⟩ 0 1).relabel (n := 7) ![3, 5])
       exact h7.ex.ex.ex.ex.ex.ex.congr fun xs ↦
         ⟨fun ⟨a, n, u, v, hEq, he1, he2⟩ ↦
-          ⟨v, u, n, a, ⟨ZFSet.pair u.1 v.1, hrud.pair_mem u.2 v.2⟩,
-            ⟨ZFSet.pair a.1 n.1, hrud.pair_mem a.2 n.2⟩, rfl, rfl, hEq, he1, he2⟩,
+          ⟨v, u, n, a, ⟨ZFSet.pair u.val v.val, hrud.pair_mem u.property v.property⟩,
+            ⟨ZFSet.pair a.val n.val, hrud.pair_mem a.property n.property⟩, rfl, rfl, hEq, he1, he2⟩,
          fun ⟨v, u, n, a, _, _, hp1, hp2, hEq, he1, he2⟩ ↦
           ⟨a, n, u, v, hp1 ▸ hp2 ▸ hEq, he1, he2⟩⟩
     have hEqE : eProd = ((γ.toZFSet.prod Ordinal.omega0.toZFSet).prod
         (θ.toZFSet.prod θ.toZFSet)).sep (fun z ↦
-          ∃ a n u v : M, z = ZFSet.pair (ZFSet.pair a.1 n.1) (ZFSet.pair u.1 v.1) ∧
-            ZFSet.pair a.1 u.1 ∈ e ∧ ZFSet.pair n.1 v.1 ∈ e) := by
+          ∃ a n u v : M, z = ZFSet.pair (ZFSet.pair a.val n.val) (ZFSet.pair u.val v.val) ∧
+            ZFSet.pair a.val u.val ∈ e ∧ ZFSet.pair n.val v.val ∈ e) := by
       refine ZFSet.ext fun z ↦ ?_
       simp only [eProd, ZFSet.mem_sep]
       refine and_congr_right fun hz ↦ ⟨fun ⟨a, n, u, v, hEq, h1, h2⟩ ↦ ?_,
-        fun ⟨a, n, u, v, hEq, h1, h2⟩ ↦ ⟨a.1, n.1, u.1, v.1, hEq, h1, h2⟩⟩
+        fun ⟨a, n, u, v, hEq, h1, h2⟩ ↦ ⟨a.val, n.val, u.val, v.val, hEq, h1, h2⟩⟩
       have hzM := htr.mem_of_mem
         (hrud.prod_mem (hrud.prod_mem hγM hωM) (hrud.prod_mem hθM hθM)) hz
       have hlM := pair_left_mem htr (hEq ▸ hzM)
@@ -1185,16 +1196,17 @@ private lemma ccc_not_cofinal_of_gt_omega0 (hM : M.IsZFCModel) {pSet leSet one :
       (ZFSet.pair b ξ ∈ ι ∨ (b = ∅ ∧ ¬ ∃ b' ∈ U, ZFSet.pair b' ξ ∈ ι))
   have hgM : g ∈ M := by
     have hD : M.StDef (n := 1) fun xs ↦
-        ∃ ξ b : M, (xs 0).1 = ZFSet.pair ξ.1 b.1 ∧
-          (ZFSet.pair b.1 ξ.1 ∈ ι ∨
-            (b.1 = ∅ ∧ ¬ ∃ b' : M, b'.1 ∈ U ∧ ZFSet.pair b'.1 ξ.1 ∈ ι)) := by
-      have hno : M.StDef (n := 1) fun ys ↦ ¬ ∃ b' : M, b'.1 ∈ U ∧ ZFSet.pair b'.1 (ys 0).1 ∈ ι :=
+        ∃ ξ b : M, (xs 0).val = ZFSet.pair ξ.val b.val ∧
+          (ZFSet.pair b.val ξ.val ∈ ι ∨
+            (b.val = ∅ ∧ ¬ ∃ b' : M, b'.val ∈ U ∧ ZFSet.pair b'.val ξ.val ∈ ι)) := by
+      have hno : M.StDef (n :=
+          1) fun ys ↦ ¬ ∃ b' : M, b'.val ∈ U ∧ ZFSet.pair b'.val (ys 0).val ∈ ι :=
         (((StDef.of_mem_const 0 ⟨U, hUM⟩).and
           ((stDef_pairMem_const htr ⟨ι, hιM⟩ 0 1).relabel (n := 2) ![0, 1])).ex).not
       have h3 : M.StDef (n := 3) fun zs ↦
-          (zs 2).1 = ZFSet.pair (zs 0).1 (zs 1).1 ∧
-          (ZFSet.pair (zs 1).1 (zs 0).1 ∈ ι ∨
-            ((zs 1).1 = ∅ ∧ ¬ ∃ b' : M, b'.1 ∈ U ∧ ZFSet.pair b'.1 (zs 0).1 ∈ ι)) :=
+          (zs 2).val = ZFSet.pair (zs 0).val (zs 1).val ∧
+          (ZFSet.pair (zs 1).val (zs 0).val ∈ ι ∨
+            ((zs 1).val = ∅ ∧ ¬ ∃ b' : M, b'.val ∈ U ∧ ZFSet.pair b'.val (zs 0).val ∈ ι)) :=
         ((isDef_isPair htr).relabel (n := 3) ![0, 1, 2]).and <|
           ((stDef_pairMem_const htr ⟨ι, hιM⟩ 0 1).relabel (n := 3) ![1, 0]).or <|
             (((StDef.of_const_eq 1 ⟨∅, hrud.empty_mem⟩).congr fun zs ↦ Subtype.ext_iff.symm).and
@@ -1203,17 +1215,17 @@ private lemma ccc_not_cofinal_of_gt_omega0 (hM : M.IsZFCModel) {pSet leSet one :
         ⟨fun ⟨b, ξ, hEq, hdisj⟩ ↦ ⟨ξ, b, hEq, hdisj⟩,
          fun ⟨ξ, b, hEq, hdisj⟩ ↦ ⟨b, ξ, hEq, hdisj⟩⟩
     have hEqg : g = (θ.toZFSet.prod α.toZFSet).sep (fun z ↦
-        ∃ ξ b : M, z = ZFSet.pair ξ.1 b.1 ∧
-          (ZFSet.pair b.1 ξ.1 ∈ ι ∨
-            (b.1 = ∅ ∧ ¬ ∃ b' : M, b'.1 ∈ U ∧ ZFSet.pair b'.1 ξ.1 ∈ ι))) := by
+        ∃ ξ b : M, z = ZFSet.pair ξ.val b.val ∧
+          (ZFSet.pair b.val ξ.val ∈ ι ∨
+            (b.val = ∅ ∧ ¬ ∃ b' : M, b'.val ∈ U ∧ ZFSet.pair b'.val ξ.val ∈ ι))) := by
       refine ZFSet.ext fun z ↦ ?_
       simp only [g, ZFSet.mem_sep]
       refine and_congr_right fun hz ↦ ⟨fun ⟨ξ, b, hEq, hdisj⟩ ↦ ?_,
-        fun ⟨ξ, b, hEq, hdisj⟩ ↦ ⟨ξ.1, b.1, hEq, hdisj.imp id fun ⟨hb0, hno⟩ ↦
+        fun ⟨ξ, b, hEq, hdisj⟩ ↦ ⟨ξ.val, b.val, hEq, hdisj.imp id fun ⟨hb0, hno⟩ ↦
           ⟨hb0, fun ⟨b', hb'U, hb'ι⟩ ↦ hno ⟨⟨b', htr.mem_of_mem hUM hb'U⟩, hb'U, hb'ι⟩⟩⟩⟩
       have hzM := htr.mem_of_mem (hrud.prod_mem hθM hαM) hz
       exact ⟨⟨ξ, pair_left_mem htr (hEq ▸ hzM)⟩, ⟨b, pair_right_mem htr (hEq ▸ hzM)⟩, hEq,
-        hdisj.imp id fun ⟨hb0, hno⟩ ↦ ⟨hb0, fun ⟨b', hb'U, hb'ι⟩ ↦ hno ⟨b'.1, hb'U, hb'ι⟩⟩⟩
+        hdisj.imp id fun ⟨hb0, hno⟩ ↦ ⟨hb0, fun ⟨b', hb'U, hb'ι⟩ ↦ hno ⟨b'.val, hb'U, hb'ι⟩⟩⟩
     rw [hEqg]
     exact hD.sep_mem htr hcomp (hrud.prod_mem hθM hαM)
   have h0α : (∅ : ZFSet.{u}) ∈ α.toZFSet := by

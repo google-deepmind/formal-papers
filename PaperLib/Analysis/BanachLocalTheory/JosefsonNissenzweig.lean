@@ -43,6 +43,8 @@ continuous linear functionals.
 - A. Nissenzweig, *$w^*$ sequential convergence*, Israel J. Math. 22 (1975), 266–272.
 - H. P. Rosenthal, *A characterization of Banach spaces containing `ℓ¹`*, Proc. Nat. Acad. Sci.
   U.S.A. 71 (1974), 2411–2413.
+* Damian Sobota, *A small remark on small-dimensional normed barrelled spaces*, arXiv:2511.13355
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 open Filter Topology PaperLib.NormedSpace
@@ -121,7 +123,7 @@ private theorem exists_unit_half_separated_seq
   let prefixSeq : ∀ n : ℕ, Fin n → F :=
     Nat.rec Fin.elim0 (fun n prev ↦ Fin.snoc prev (nextVec n prev))
   let g : ℕ → F := fun n ↦ nextVec n (prefixSeq n)
-  have hprefix : ∀ (n : ℕ) (i : Fin n), prefixSeq n i = g i.1 := by
+  have hprefix : ∀ (n : ℕ) (i : Fin n), prefixSeq n i = g i.val := by
     intro n
     induction n with
     | zero => intro i; exact Fin.elim0 i
@@ -186,7 +188,8 @@ theorem exists_isWeakStarNullUnitDualSeq_of_separableSpace
       inv_mul_cancel₀ hhm_pos.ne']
   · intro x
     have hweak_x : Tendsto (fun k ↦ g (φ k) x) atTop (𝓝 (g₀' x)) := by
-      exact (WeakDual.eval_continuous (𝕜 := 𝕜) x).continuousAt.tendsto.comp hφ_tendsto
+      exact (WeakDual.continuous_eval (𝕜 := 𝕜) continuous_id x).continuousAt.tendsto.comp
+        hφ_tendsto
     have hh_x : Tendsto (fun m ↦ h m x) atTop (𝓝 0) := by
       have hsub : Tendsto (fun m ↦ g (φ (ψ m)) x - g₀' x) atTop (𝓝 (g₀' x - g₀' x)) :=
         (hweak_x.comp hψ_mono.tendsto_atTop).sub_const (g₀' x)
@@ -288,16 +291,16 @@ private theorem josefson_nissenzweig_real
     ∃ f : ℕ → StrongDual ℝ E, IsWeakStarNullUnitDualSeq f := by
   obtain ⟨g, hg_norm, hg_sep⟩ :=
     exists_unit_half_separated_seq (not_finiteDimensional_strongDual hinf)
-  have hg_bdd : ∀ (n : ℕ) (x : Metric.closedBall (0 : E) 1), |g n x.1| ≤ 1 := by
+  have hg_bdd : ∀ (n : ℕ) (x : Metric.closedBall (0 : E) 1), |g n x.val| ≤ 1 := by
     intro n x
     calc
-      |g n x.1| = ‖g n x.1‖ := (Real.norm_eq_abs _).symm
-      _ ≤ ‖g n‖ * ‖x.1‖ := (g n).le_opNorm x.1
-      _ ≤ 1 * 1 := mul_le_mul (hg_norm n).le (norm_le_one_of_mem_closedBall x.2)
+      |g n x.val| = ‖g n x.val‖ := (Real.norm_eq_abs _).symm
+      _ ≤ ‖g n‖ * ‖x.val‖ := (g n).le_opNorm x.val
+      _ ≤ 1 * 1 := mul_le_mul (hg_norm n).le (norm_le_one_of_mem_closedBall x.property)
           (norm_nonneg _) zero_le_one
       _ = 1 := one_mul 1
   rcases PaperLib.Set.exists_subseq_cauchySeq_or_pairIndependent
-      (fun n (x : Metric.closedBall (0 : E) 1) ↦ g n x.1) hg_bdd with
+      (fun n (x : Metric.closedBall (0 : E) 1) ↦ g n x.val) hg_bdd with
       ⟨φ, hφ_mono, hφ_cauchy⟩ | ⟨φ, r, s, -, hrs, hind⟩
   · -- Branch 1: `(g ∘ φ)` is weak*-Cauchy, so consecutive differences give a weak*-null sequence.
     let h : ℕ → StrongDual ℝ E := fun k ↦ g (φ (2 * k + 1)) - g (φ (2 * k))
@@ -311,15 +314,15 @@ private theorem josefson_nissenzweig_real
         let y : Metric.closedBall (0 : E) 1 := ⟨‖x‖⁻¹ • x, by
           simp [Metric.mem_closedBall, dist_zero_right, norm_smul, inv_mul_cancel₀ hx_pos.ne']⟩
         obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete (hφ_cauchy y)
-        have h1 : Tendsto (fun k ↦ g (φ (2 * k + 1)) y.1) atTop (𝓝 L) :=
+        have h1 : Tendsto (fun k ↦ g (φ (2 * k + 1)) y.val) atTop (𝓝 L) :=
           hL.comp (strictMono_nat_of_lt_succ fun k ↦ by omega).tendsto_atTop
-        have h2 : Tendsto (fun k ↦ g (φ (2 * k)) y.1) atTop (𝓝 L) :=
+        have h2 : Tendsto (fun k ↦ g (φ (2 * k)) y.val) atTop (𝓝 L) :=
           hL.comp (strictMono_nat_of_lt_succ fun k ↦ by omega).tendsto_atTop
-        have hdiff : Tendsto (fun k ↦ h k y.1) atTop (𝓝 0) := by
+        have hdiff : Tendsto (fun k ↦ h k y.val) atTop (𝓝 0) := by
           simpa [h, sub_self] using h1.sub h2
-        have hscale : ∀ k, h k x = ‖x‖ * h k y.1 := by
+        have hscale : ∀ k, h k x = ‖x‖ * h k y.val := by
           intro k
-          have : x = ‖x‖ • y.1 := by
+          have : x = ‖x‖ • y.val := by
             simp [y, smul_smul, mul_inv_cancel₀ hx_pos.ne']
           conv_lhs => rw [this]
           simp [map_smul, smul_eq_mul]
@@ -358,19 +361,19 @@ private theorem josefson_nissenzweig_real
         · have : k₁ = k₂ := by omega
           subst this; linarith
       obtain ⟨x, hxI, hxJ⟩ := hind I J hIJ
-      have hx_norm : ‖x.1‖ ≤ 1 := norm_le_one_of_mem_closedBall x.2
-      have hterm : ∀ k ∈ c.support, δ * |c k| ≤ c k * u k x.1 := by
+      have hx_norm : ‖x.val‖ ≤ 1 := norm_le_one_of_mem_closedBall x.property
+      have hterm : ∀ k ∈ c.support, δ * |c k| ≤ c k * u k x.val := by
         intro k hk
         by_cases hck : 0 ≤ c k
         · have hkP : k ∈ P := Finset.mem_filter.mpr ⟨hk, hck⟩
           have h2k : 2 * k ∈ J := Finset.mem_union_left _ (Finset.mem_image_of_mem _ hkP)
           have h2k1 : 2 * k + 1 ∈ I := Finset.mem_union_right _ (Finset.mem_image_of_mem _ hkP)
-          have hs_le : s ≤ g (φ (2 * k)) x.1 := by
+          have hs_le : s ≤ g (φ (2 * k)) x.val := by
             simpa using Set.mem_iInter.mp (Set.mem_iInter.mp hxJ (2 * k)) h2k
-          have hr_ge : g (φ (2 * k + 1)) x.1 ≤ r := by
+          have hr_ge : g (φ (2 * k + 1)) x.val ≤ r := by
             simpa using Set.mem_iInter.mp (Set.mem_iInter.mp hxI (2 * k + 1)) h2k1
-          have huk : δ ≤ u k x.1 := by
-            change (s - r) / 2 ≤ (1 / 2 : ℝ) * (g (φ (2 * k)) x.1 - g (φ (2 * k + 1)) x.1)
+          have huk : δ ≤ u k x.val := by
+            change (s - r) / 2 ≤ (1 / 2 : ℝ) * (g (φ (2 * k)) x.val - g (φ (2 * k + 1)) x.val)
             linarith
           rw [abs_of_nonneg hck, mul_comm]
           exact mul_le_mul_of_nonneg_left huk hck
@@ -378,22 +381,22 @@ private theorem josefson_nissenzweig_real
           have hkQ : k ∈ Q := Finset.mem_filter.mpr ⟨hk, hck_lt⟩
           have h2k : 2 * k ∈ I := Finset.mem_union_left _ (Finset.mem_image_of_mem _ hkQ)
           have h2k1 : 2 * k + 1 ∈ J := Finset.mem_union_right _ (Finset.mem_image_of_mem _ hkQ)
-          have hr_ge : g (φ (2 * k)) x.1 ≤ r := by
+          have hr_ge : g (φ (2 * k)) x.val ≤ r := by
             simpa using Set.mem_iInter.mp (Set.mem_iInter.mp hxI (2 * k)) h2k
-          have hs_le : s ≤ g (φ (2 * k + 1)) x.1 := by
+          have hs_le : s ≤ g (φ (2 * k + 1)) x.val := by
             simpa using Set.mem_iInter.mp (Set.mem_iInter.mp hxJ (2 * k + 1)) h2k1
-          have huk : u k x.1 ≤ -δ := by
-            change (1 / 2 : ℝ) * (g (φ (2 * k)) x.1 - g (φ (2 * k + 1)) x.1) ≤ -((s - r) / 2)
+          have huk : u k x.val ≤ -δ := by
+            change (1 / 2 : ℝ) * (g (φ (2 * k)) x.val - g (φ (2 * k + 1)) x.val) ≤ -((s - r) / 2)
             linarith
           rw [abs_of_neg hck_lt]
           nlinarith
       calc
         δ * (c.support.sum fun k ↦ |c k|) = c.support.sum fun k ↦ δ * |c k| := Finset.mul_sum _ _ _
-        _ ≤ c.support.sum fun k ↦ c k * u k x.1 := Finset.sum_le_sum hterm
-        _ = (c.support.sum fun k ↦ c k • u k) x.1 := by simp [smul_eq_mul]
-        _ ≤ ‖(c.support.sum fun k ↦ c k • u k) x.1‖ := le_abs_self _
-        _ ≤ ‖c.support.sum fun k ↦ c k • u k‖ * ‖x.1‖ :=
-          (c.support.sum fun k ↦ c k • u k).le_opNorm x.1
+        _ ≤ c.support.sum fun k ↦ c k * u k x.val := Finset.sum_le_sum hterm
+        _ = (c.support.sum fun k ↦ c k • u k) x.val := by simp [smul_eq_mul]
+        _ ≤ ‖(c.support.sum fun k ↦ c k • u k) x.val‖ := le_abs_self _
+        _ ≤ ‖c.support.sum fun k ↦ c k • u k‖ * ‖x.val‖ :=
+          (c.support.sum fun k ↦ c k • u k).le_opNorm x.val
         _ ≤ ‖c.support.sum fun k ↦ c k • u k‖ * 1 :=
           mul_le_mul_of_nonneg_left hx_norm (norm_nonneg _)
         _ = ‖c.support.sum fun k ↦ c k • u k‖ := mul_one _
@@ -418,23 +421,23 @@ private theorem josefson_nissenzweig_real
           let y : Metric.closedBall (0 : E) 1 := ⟨‖x‖⁻¹ • x, by
             simp [Metric.mem_closedBall, dist_zero_right, norm_smul, inv_mul_cancel₀ hx_pos.ne']⟩
           have hbdd : BddAbove (Set.range fun z : Metric.closedBall (0 : E) 1 ↦
-              Filter.limsup (fun k ↦ |d.evalBlock u k z.1|) atTop) :=
+              Filter.limsup (fun k ↦ |d.evalBlock u k z.val|) atTop) :=
             ⟨1, by rintro _ ⟨z, rfl⟩; exact d.limsup_abs_evalBlock_le_one hu_le z⟩
-          have hlim_le : Filter.limsup (fun k ↦ |d.evalBlock u k y.1|) atTop ≤ 0 := by
+          have hlim_le : Filter.limsup (fun k ↦ |d.evalBlock u k y.val|) atTop ≤ 0 := by
             have hle := le_csSup hbdd ⟨y, rfl⟩
             rw [← L1BlockSeq.asympNorm_def u d] at hle
             linarith
-          have hy_tendsto : Tendsto (fun k ↦ d.evalBlock u k y.1) atTop (𝓝 0) := by
+          have hy_tendsto : Tendsto (fun k ↦ d.evalBlock u k y.val) atTop (𝓝 0) := by
             rw [Metric.tendsto_atTop]
             intro ε hε
             have hev := Filter.eventually_lt_of_limsup_lt (lt_of_le_of_lt hlim_le hε)
-              (Filter.isBoundedUnder_of ⟨1, fun k ↦ d.abs_evalBlock_le_one hu_le k y.2⟩)
+              (Filter.isBoundedUnder_of ⟨1, fun k ↦ d.abs_evalBlock_le_one hu_le k y.property⟩)
             obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev
             refine ⟨N, fun k hk ↦ ?_⟩
             simpa [Real.dist_eq] using hN k hk
-          have hscale : ∀ k, d.evalBlock u k x = ‖x‖ * d.evalBlock u k y.1 := by
+          have hscale : ∀ k, d.evalBlock u k x = ‖x‖ * d.evalBlock u k y.val := by
             intro k
-            have : x = ‖x‖ • y.1 := by simp [y, smul_smul, mul_inv_cancel₀ hx_pos.ne']
+            have : x = ‖x‖ • y.val := by simp [y, smul_smul, mul_inv_cancel₀ hx_pos.ne']
             conv_lhs => rw [this]
             simp [map_smul, smul_eq_mul]
           simpa [hscale] using hy_tendsto.const_mul ‖x‖
@@ -466,7 +469,7 @@ private theorem josefson_nissenzweig_real
             exact inv_mul_cancel₀ h2k_pos.ne'
       have hshrink : ∀ (i : ℕ) (S : Set ℕ), S.Infinite →
           ∃ (x : Metric.closedBall (0 : E) 1) (S' : Set ℕ),
-            S' ⊆ S ∧ S'.Infinite ∧ ∀ k ∈ S', i < k ∧ γ₀ / 2 < |R i k x.1| := by
+            S' ⊆ S ∧ S'.Infinite ∧ ∀ k ∈ S', i < k ∧ γ₀ / 2 < |R i k x.val| := by
         intro i S hS_inf
         let T : Set ℕ := S ∩ Set.Ioi i
         have hT_inf : T.Infinite :=
@@ -474,57 +477,58 @@ private theorem josefson_nissenzweig_real
             (show S \ {k : ℕ | k ≤ i} ⊆ T from
               fun k hk ↦ ⟨hk.1, Set.mem_Ioi.mpr (not_le.mp hk.2)⟩)
         have : Infinite T := hT_inf.to_subtype
-        let s : ℕ → ℕ := fun m ↦ (Nat.Subtype.orderIsoOfNat T m).1
+        let s : ℕ → ℕ := fun m ↦ (Nat.Subtype.orderIsoOfNat T m).val
         have hs_mono : StrictMono s := fun _ _ h ↦ (Nat.Subtype.orderIsoOfNat T).strictMono h
-        have hs_mem : ∀ m, s m ∈ T := fun m ↦ (Nat.Subtype.orderIsoOfNat T m).2
+        have hs_mem : ∀ m, s m ∈ T := fun m ↦ (Nat.Subtype.orderIsoOfNat T m).property
         let w : L1BlockSeq := d.compose (radBlockSeq i hs_mono)
         have hw_asymp : w.asympNorm u = γ₀ :=
           hd_stab w (L1BlockSeq.isSubseq_iff.mpr ⟨radBlockSeq i hs_mono, rfl⟩)
         have hlt : γ₀ / 2 < w.asympNorm u := by rw [hw_asymp]; linarith
         rw [L1BlockSeq.asympNorm_def] at hlt
         have hne : (Set.range fun z : Metric.closedBall (0 : E) 1 ↦
-            Filter.limsup (fun m ↦ |w.evalBlock u m z.1|) atTop).Nonempty :=
+            Filter.limsup (fun m ↦ |w.evalBlock u m z.val|) atTop).Nonempty :=
           ⟨_, ⟨⟨0, by simp⟩, rfl⟩⟩
         obtain ⟨_, ⟨x, rfl⟩, hx_gt⟩ := exists_lt_of_lt_csSup hne hlt
-        have hfreq : ∃ᶠ m in atTop, γ₀ / 2 < |w.evalBlock u m x.1| :=
+        have hfreq : ∃ᶠ m in atTop, γ₀ / 2 < |w.evalBlock u m x.val| :=
           Filter.frequently_lt_of_lt_limsup
             (Filter.isCoboundedUnder_le_of_le atTop (fun m ↦ abs_nonneg _)) hx_gt
-        let S' : Set ℕ := {k ∈ T | γ₀ / 2 < |R i k x.1|}
+        let S' : Set ℕ := {k ∈ T | γ₀ / 2 < |R i k x.val|}
         refine ⟨x, S', fun k hk ↦ hk.1.1, ?_, fun k hk ↦ ⟨hk.1.2, hk.2⟩⟩
         rw [Set.infinite_iff_exists_gt]
         intro N
         obtain ⟨m, hmN, hm_gt⟩ := Filter.frequently_atTop.mp hfreq (N + 1)
-        have heq : w.evalBlock u m x.1 = R i (s m) x.1 := by
+        have heq : w.evalBlock u m x.val = R i (s m) x.val := by
           rw [evalBlock_radBlockSeq, hR_apply]
         rw [heq] at hm_gt
         refine ⟨s m, ⟨hs_mem m, hm_gt⟩, ?_⟩
         have hms : m ≤ s m := hs_mono.id_le m
         omega
       let Kstep : ℕ → {S : Set ℕ // S.Infinite} → {S : Set ℕ // S.Infinite} :=
-        fun i S ↦ ⟨(hshrink i S.1 S.2).choose_spec.choose,
-          (hshrink i S.1 S.2).choose_spec.choose_spec.2.1⟩
+        fun i S ↦ ⟨(hshrink i S.val S.property).choose_spec.choose,
+          (hshrink i S.val S.property).choose_spec.choose_spec.2.1⟩
       let K : ℕ → {S : Set ℕ // S.Infinite} :=
         Nat.rec ⟨Set.univ, Set.infinite_univ⟩ (fun i prev ↦ Kstep i prev)
       let xVec : ℕ → Metric.closedBall (0 : E) 1 :=
-        fun i ↦ (hshrink i (K i).1 (K i).2).choose
-      have hK_sub : ∀ i, (K (i + 1)).1 ⊆ (K i).1 :=
-        fun i ↦ (hshrink i (K i).1 (K i).2).choose_spec.choose_spec.1
-      have hK_prop : ∀ i k, k ∈ (K (i + 1)).1 → i < k ∧ γ₀ / 2 < |R i k (xVec i).1| :=
-        fun i k hk ↦ (hshrink i (K i).1 (K i).2).choose_spec.choose_spec.2.2 k hk
-      have hK_anti : ∀ {i j}, i ≤ j → (K j).1 ⊆ (K i).1 := by
+        fun i ↦ (hshrink i (K i).val (K i).property).choose
+      have hK_sub : ∀ i, (K (i + 1)).val ⊆ (K i).val :=
+        fun i ↦ (hshrink i (K i).val (K i).property).choose_spec.choose_spec.1
+      have hK_prop : ∀ i k, k ∈ (K (i + 1)).val → i < k ∧ γ₀ / 2 < |R i k (xVec i).val| :=
+        fun i k hk ↦ (hshrink i (K i).val (K i).property).choose_spec.choose_spec.2.2 k hk
+      have hK_anti : ∀ {i j}, i ≤ j → (K j).val ⊆ (K i).val := by
         intro i j hij
         induction hij with
         | refl => exact Set.Subset.rfl
         | step _ ih => exact (hK_sub _).trans ih
       let kSeq : ℕ → ℕ := Nat.rec
-        (K 1).2.nonempty.some
-        (fun m prev ↦ (Set.infinite_iff_exists_gt.mp (K (m + 2)).2 prev).choose)
-      have hkSeq_mem : ∀ m, kSeq m ∈ (K (m + 1)).1 := by
+        (K 1).property.nonempty.some
+        (fun m prev ↦ (Set.infinite_iff_exists_gt.mp (K (m + 2)).property prev).choose)
+      have hkSeq_mem : ∀ m, kSeq m ∈ (K (m + 1)).val := by
         intro m
         cases m with
-        | zero => exact (K 1).2.nonempty.some_mem
-        | succ m => exact (Set.infinite_iff_exists_gt.mp (K (m + 2)).2 (kSeq m)).choose_spec.1
-      have hkSeq_gt : ∀ {i m}, i ≤ m → i < kSeq m ∧ γ₀ / 2 < |R i (kSeq m) (xVec i).1| := by
+        | zero => exact (K 1).property.nonempty.some_mem
+        | succ m =>
+          exact (Set.infinite_iff_exists_gt.mp (K (m + 2)).property (kSeq m)).choose_spec.1
+      have hkSeq_gt : ∀ {i m}, i ≤ m → i < kSeq m ∧ γ₀ / 2 < |R i (kSeq m) (xVec i).val| := by
         intro i m him
         exact hK_prop i (kSeq m) (hK_anti (Nat.succ_le_succ him) (hkSeq_mem m))
       have hkSeq_id_lt : ∀ m, m < kSeq m := fun m ↦ (hkSeq_gt le_rfl).1
@@ -577,15 +581,15 @@ private theorem josefson_nissenzweig_real
         fun i x ↦ hFun_tendsto i x
       refine normalize_weakStarNull_of_lowerBound (h := h) (c := γ₀ / 2) (by linarith) ?_ ?_
       · intro i
-        have hev : ∀ᶠ m in (𝒰 : Filter ℕ), γ₀ / 2 ≤ |R i (kSeq m) (xVec i).1| :=
+        have hev : ∀ᶠ m in (𝒰 : Filter ℕ), γ₀ / 2 ≤ |R i (kSeq m) (xVec i).val| :=
           h𝒰_le (Filter.eventually_atTop.mpr ⟨i, fun m hm ↦ (hkSeq_gt hm).2.le⟩)
-        have habs_lim : Tendsto (fun m ↦ |R i (kSeq m) (xVec i).1|) (𝒰 : Filter ℕ)
-            (𝓝 |h i (xVec i).1|) := (hh_tendsto i (xVec i).1).abs
-        have hge : γ₀ / 2 ≤ |h i (xVec i).1| := ge_of_tendsto habs_lim hev
-        have hx_norm : ‖(xVec i).1‖ ≤ 1 := norm_le_one_of_mem_closedBall (xVec i).2
+        have habs_lim : Tendsto (fun m ↦ |R i (kSeq m) (xVec i).val|) (𝒰 : Filter ℕ)
+            (𝓝 |h i (xVec i).val|) := (hh_tendsto i (xVec i).val).abs
+        have hge : γ₀ / 2 ≤ |h i (xVec i).val| := ge_of_tendsto habs_lim hev
+        have hx_norm : ‖(xVec i).val‖ ≤ 1 := norm_le_one_of_mem_closedBall (xVec i).property
         calc
-          γ₀ / 2 ≤ ‖h i (xVec i).1‖ := hge
-          _ ≤ ‖h i‖ * ‖(xVec i).1‖ := (h i).le_opNorm (xVec i).1
+          γ₀ / 2 ≤ ‖h i (xVec i).val‖ := hge
+          _ ≤ ‖h i‖ * ‖(xVec i).val‖ := (h i).le_opNorm (xVec i).val
           _ ≤ ‖h i‖ * 1 := mul_le_mul_of_nonneg_left hx_norm (norm_nonneg _)
           _ = ‖h i‖ := mul_one _
       · intro x

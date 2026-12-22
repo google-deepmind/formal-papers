@@ -73,7 +73,7 @@ private lemma contDiffOn_intervalIntegral_of_contDiffOn {E G : Type*}
   have := isFiniteMeasure_comap_Icc a b
   simp_rw [intervalIntegral_eq_comap hab]
   exact TauCeti.contDiffOn_integral_smul_of_contDiffOn (integrable_const (1 : ℝ))
-    continuous_subtype_val hW hF fun x hx y ↦ hUW x hx y.1 y.2
+    continuous_subtypeVal hW hF fun x hx y ↦ hUW x hx y.val y.property
 
 private lemma hasFDerivAt_intervalIntegral_of_contDiffOn {E G : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℝ G]
@@ -85,7 +85,7 @@ private lemma hasFDerivAt_intervalIntegral_of_contDiffOn {E G : Type*}
   have := isFiniteMeasure_comap_Icc a b
   simp_rw [intervalIntegral_eq_comap hab]
   exact TauCeti.hasFDerivAt_integral_smul_of_contDiffOn (integrable_const (1 : ℝ))
-    continuous_subtype_val hW hF fun y ↦ hx₀ y.1 y.2
+    continuous_subtypeVal hW hF fun y ↦ hx₀ y.val y.property
 
 private lemma hasDerivAt_intervalIntegral_of_contDiffOn {a b : ℝ} (hab : a ≤ b)
     {W : Set (ℝ × ℝ)} (hW : IsOpen W) {F : ℝ × ℝ → ℝ} (hF : ContDiffOn ℝ 1 F W)
@@ -714,7 +714,7 @@ private lemma frobenius_norm_sq {N : ℕ} (X : Matrix (Fin N) (Fin N) ℂ) :
       ‖X‖ ^ 2 := by
     rw [htr, htr]
     have hU'U : star (U : Matrix (Fin N) (Fin N) ℂ) * (U : Matrix (Fin N) (Fin N) ℂ) = 1 :=
-      (Matrix.mem_unitaryGroup_iff'.mp U.2)
+      (Matrix.mem_unitaryGroup_iff'.mp U.property)
     have hprod : ((U : Matrix (Fin N) (Fin N) ℂ) * X * star (U : Matrix (Fin N) (Fin N) ℂ)) *
         ((U : Matrix (Fin N) (Fin N) ℂ) * X * star (U : Matrix (Fin N) (Fin N) ℂ))ᴴ =
         (U : Matrix (Fin N) (Fin N) ℂ) * (X * Xᴴ) * star (U : Matrix (Fin N) (Fin N) ℂ) := by
@@ -835,7 +835,7 @@ theorem det_hermiteGenocchi_eq_det_div_vandermonde {N : ℕ}
       (fun l hl ↦ by
         rw [Finset.mem_Iio]
         have hne : l ≠ ⟨m, Nat.lt_succ_self _⟩ := (Finset.mem_erase.mp hl).1
-        have hlt : (l : ℕ) < (m : ℕ) + 1 := l.2
+        have hlt : (l : ℕ) < (m : ℕ) + 1 := l.isLt
         exact Fin.mk_lt_mk.mpr (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hlt)
           (fun h ↦ hne (Fin.ext h))))
       (fun l₁ _ l₂ _ h ↦ Fin.ext (by simpa using congr_arg Fin.val h))
@@ -860,7 +860,7 @@ theorem hgDet_def (φ : ℝ → ℝ) (N : ℕ) (t : ℝ) (a : Fin N → ℝ) :
     hgDet φ N t a =
       (Matrix.of fun k m : Fin N ↦
         Lagrange.hermiteGenocchi (m : ℕ) (fun x : ℝ ↦ (heatMoment φ N k t (x : ℂ)).re)
-          (fun i : Fin ((m : ℕ) + 1) ↦ a ⟨i.1, Nat.lt_of_lt_of_le i.2 m.2⟩)).det := (rfl)
+          (fun i : Fin ((m : ℕ) + 1) ↦ a ⟨i.val, Nat.lt_of_lt_of_le i.isLt m.isLt⟩)).det := (rfl)
 
 /-- Smoothness of the real heat-flow moment `x ↦ (heatMoment φ N k t x).re`. -/
 theorem contDiff_heatMoment_re {φ : ℝ → ℝ} (hφ : Continuous φ)
@@ -1045,7 +1045,7 @@ theorem contDiffOn_contourDet {L : ℝ} (hL : 0 < L) {φ : ℝ → ℝ}
         (U : Matrix (Fin N) (Fin N) ℂ) * X * star (U : Matrix (Fin N) (Fin N) ℂ)).det =
       (z • (1 : Matrix (Fin N) (Fin N) ℂ) - X).det := by
     have hUU : (U : Matrix (Fin N) (Fin N) ℂ) * star (U : Matrix (Fin N) (Fin N) ℂ) = 1 :=
-      Matrix.mem_unitaryGroup_iff.mp U.2
+      Matrix.mem_unitaryGroup_iff.mp U.property
     have hrew : z • (1 : Matrix (Fin N) (Fin N) ℂ) -
         (U : Matrix (Fin N) (Fin N) ℂ) * X * star (U : Matrix (Fin N) (Fin N) ℂ) =
         (U : Matrix (Fin N) (Fin N) ℂ) * (z • 1 - X) * star (U : Matrix (Fin N) (Fin N) ℂ) := by

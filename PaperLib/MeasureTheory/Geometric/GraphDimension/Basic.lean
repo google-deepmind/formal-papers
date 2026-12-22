@@ -34,6 +34,11 @@ identities in `EuclideanSpace ℝ (Fin M)`.
   `MeasureTheory.biLipschitzOnWith_graphOn_to_coord`,
   `MeasureTheory.biLipschitzOnWith_graphOn_coord_to_sum`, `MeasureTheory.dimH_graphOn_eq_coord`,
   `MeasureTheory.dimH_graphOn_sum_eq_coord`: component and sum graph dimension identities.
+
+## References
+
+* Manuj Verma, Amit Priyadarshi, Saurabh Verma, *Vector-valued fractal functions: Fractal
+  dimension and Fractional calculus*, arXiv:2205.00892 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,7 +58,7 @@ theorem AntilipschitzOnWith.le_dimH_image [EMetricSpace X] [EMetricSpace Y]
   have hf_img : s.domRestrict f '' univ = f '' s := by ext y; simp [Set.domRestrict]
   rw [hf_img] at hle
   calc dimH s = dimH ((Subtype.val : s → X) '' univ) := by rw [Subtype.coe_image_univ]
-    _ = dimH (univ : Set s) := isometry_subtype_coe.dimH_image univ
+    _ = dimH (univ : Set s) := isometry_subtypeVal.dimH_image univ
     _ ≤ dimH (f '' s) := hle
 
 /-- A $(K_1, K_2)$-bi-Lipschitz map on $s \subseteq X$ preserves Hausdorff dimension. -/

@@ -448,7 +448,7 @@ lemma IsHyperbolicGIFSWith.dist_le_mul [PseudoMetricSpace X] {r : ℝ≥0} {f : 
 lemma isHyperbolicGIFSWith_of_dist_le [PseudoMetricSpace X] {r : ℝ} {f : ι → (Fin m → X) → X}
     (hr₀ : 0 ≤ r) (hr₁ : r < 1) (h : ∀ i x y, dist (f i x) (f i y) ≤ r * dist x y) :
     IsHyperbolicGIFSWith ⟨r, hr₀⟩ f :=
-  ⟨Subtype.mk_lt_mk.mpr hr₁, fun i ↦ LipschitzWith.of_dist_le_mul (h i)⟩
+  ⟨NNReal.coe_lt_coe.mp hr₁, fun i ↦ LipschitzWith.of_dist_le_mul (h i)⟩
 
 /-- An $m$-ary family $f : \iota \to (\mathrm{Fin}\,m \to X) \to X$ is *hyperbolic* if it is
 hyperbolic with some contraction factor $r < 1$. -/

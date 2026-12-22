@@ -2,15 +2,14 @@ module
 
 public import PaperLib.Optimization.ADMM.Basic
 
-import TauCeti.Analysis.Convex.EffectiveDomain
-
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 /-!
 # Alternating Direction Method of Multipliers: Ergodic Convergence
 
-Global ergodic convergence theory and perturbation analysis for the Alternating Direction Method of
-Multipliers (ADMM) on real inner product and Hilbert spaces `H₁`, `H₂`, `H₃` with bounded linear
-operators `A : H₁ →L[ℝ] H₃`, `B : H₂ →L[ℝ] H₃`, right-hand side `c : H₃`, and penalty parameter
-`ρ > 0`:
+Global ergodic convergence theory and perturbation analysis for the Alternating Direction Method
+of Multipliers (ADMM) on real inner product and Hilbert spaces `H₁`, `H₂`, `H₃` with bounded
+linear operators `A : H₁ →L[ℝ] H₃`, `B : H₂ →L[ℝ] H₃`,
+vector `c : H₃`, and penalty `ρ > 0`:
 
 - **Ergodic averages**: `ADMM.ergodicAvg`, `ADMM.map_ergodicAvg`, `ADMM.ergodicAvg_mem_of_convex`,
   and `ADMM.convexOn_eval_ergodicAvg`.
@@ -23,8 +22,8 @@ operators `A : H₁ →L[ℝ] H₃`, `B : H₂ →L[ℝ] H₃`, right-hand side 
 - **Lyapunov stability and $O(1/N)$ ergodic convergence under summable perturbations**:
   `ADMM.admmLyapunovEnergy`, `ADMM.sqrt_admmLyapunovEnergy_succ_le`, and
   `ADMM.summable_inexact_admm_rate`.
-- **Concrete witnesses and sharpness**: `ADMM.quadIci_exact_admm_witness`,
-  `ADMM.exists_hilbert_exact_admm_traj`, and `ADMM.const_err_inexact_admm_witness`.
+- **Concrete trajectories and witnesses**: `ADMM.exists_hilbert_exact_admm_traj` (plus
+  concrete exact and constant-error `example` trajectories).
 
 ## Main declarations
 
@@ -35,11 +34,16 @@ operators `A : H₁ →L[ℝ] H₃`, `B : H₂ →L[ℝ] H₃`, right-hand side 
 - `ADMM.inexact_admm_bounded_rate`, `ADMM.inexact_admm_actual_lagrangian_le`.
 - `ADMM.admmLyapunovEnergy`, `ADMM.sqrt_admmLyapunovEnergy_succ_le`,
   `ADMM.summable_inexact_admm_rate`.
-- `ADMM.quadIci_exact_admm_witness`, `ADMM.exists_hilbert_exact_admm_traj`,
-  `ADMM.const_err_inexact_admm_witness`.
+- `ADMM.exists_hilbert_exact_admm_traj`.
+
+## References
+
+* Apostolos I. Rikos, Wei Jiang, Themistoklis Charalambous, Karl H. Johansson, *Asynchronous
+  Distributed Optimization via ADMM with Efficient Communication*, arXiv:2309.04585 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace
 
@@ -51,9 +55,9 @@ section ErgodicAvg
 
 variable {H H' : Type*} [AddCommMonoid H] [Module ℝ H] [AddCommMonoid H'] [Module ℝ H']
 
-/-- The `1`-shifted `N`-step ergodic average `((N : ℝ)⁻¹) • ∑ k ∈ Finset.range N, u (k + 1)`
-of an iterate sequence `u : ℕ → H`. -/
-noncomputable def ergodicAvg (u : ℕ → H) (N : ℕ) : H :=
+/-- The `1`-shifted `N`-step ergodic average
+`((N : ℝ)⁻¹) • ∑ k ∈ Finset.range N, u (k + 1)` of a sequence `u : ℕ → H`. -/
+@[expose] noncomputable def ergodicAvg (u : ℕ → H) (N : ℕ) : H :=
   (N : ℝ)⁻¹ • ∑ k ∈ Finset.range N, u (k + 1)
 
 /-- Definitional unfolding of `ADMM.ergodicAvg`. -/
@@ -72,7 +76,8 @@ theorem ergodicAvg_one (u : ℕ → H) : ergodicAvg u 1 = u 1 := by
 /-- The `N`-step ergodic average of a constant sequence equals the constant whenever `0 < N`. -/
 theorem ergodicAvg_const {N : ℕ} (hN : 0 < N) (v : H) :
     ergodicAvg (fun _ ↦ v) N = v := by
-  rw [ergodicAvg_def, Finset.sum_const, Finset.card_range, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
+  rw [ergodicAvg_def, Finset.sum_const, Finset.card_range,
+    ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
     inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hN.ne'), one_smul]
 
 /-- Additivity of `ADMM.ergodicAvg` in the sequence argument. -/
@@ -106,8 +111,8 @@ theorem ergodicAvg_sub (u v : ℕ → H) (N : ℕ) :
   rw [ergodicAvg_def, Finset.sum_sub_distrib, smul_sub, ← ergodicAvg_def, ← ergodicAvg_def]
 
 /-- Convex sets are closed under `ADMM.ergodicAvg` for `0 < N`. -/
-theorem ergodicAvg_mem_of_convex {s : Set H} (hs : Convex ℝ s) {u : ℕ → H} {N : ℕ} (hN : 0 < N)
-    (hu : ∀ k < N, u (k + 1) ∈ s) :
+theorem ergodicAvg_mem_of_convex {s : Set H} (hs : Convex ℝ s) {u : ℕ → H}
+    {N : ℕ} (hN : 0 < N) (hu : ∀ k < N, u (k + 1) ∈ s) :
     ergodicAvg u N ∈ s := by
   have hw_sum : ∑ _k ∈ Finset.range N, (N : ℝ)⁻¹ = 1 := by
     rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul,
@@ -145,7 +150,7 @@ variable [SeminormedAddCommGroup H₃] [InnerProductSpace ℝ H₃]
 /-- Trajectory predicate for ADMM with inexact `z`-updates: at every step `k`, `x (k + 1)` solves
 the `x`-subproblem at `(z k, lam k)`, `(z (k + 1), zTilde (k + 1), e (k + 1))` is an inexact
 `z`-update at `(x (k + 1), lam k)`, and `lam (k + 1)` is the dual ascent update. -/
-def IsInexactAdmmTraj (f : H₁ → ℝ) (g : H₂ → EReal)
+@[expose] def IsInexactAdmmTraj (f : H₁ → ℝ) (g : H₂ → EReal)
     (A : H₁ →L[ℝ] H₃) (B : H₂ →L[ℝ] H₃) (c : H₃) (ρ : ℝ)
     (x : ℕ → H₁) (zTilde z e : ℕ → H₂) (lam : ℕ → H₃) : Prop :=
   ∀ k : ℕ,
@@ -242,7 +247,8 @@ theorem IsInexactAdmmTraj.ergodicAvg_z_eq_of_zero_err {f : H₁ → ℝ} {g : H�
   ergodicAvg_congr fun k _ ↦ by rw [htraj.z_succ_eq k, he k, add_zero]
 
 private lemma admm_step_inner_identity {ρ : ℝ} (hρ : ρ ≠ 0) (v μ r q d w : H₃) :
-    ⟪(v + μ) - ρ • d, q - r⟫_ℝ + ⟪(v + μ) - ρ • w, w - q⟫_ℝ + ⟪μ, r - w⟫_ℝ =
+    ⟪(v + μ) - ρ • d, q - r⟫_ℝ + ⟪(v + μ) - ρ • w, w - q⟫_ℝ +
+        ⟪μ, r - w⟫_ℝ =
       (1 / (2 * ρ)) * (‖v - ρ • r‖ ^ 2 - ‖v‖ ^ 2) +
         (ρ / 2) * (‖q - d‖ ^ 2 - ‖q‖ ^ 2) -
         (ρ / 2) * ‖r - d‖ ^ 2 +
@@ -260,9 +266,9 @@ private lemma admm_step_inner_identity {ρ : ℝ} (hρ : ρ ≠ 0) (v μ r q d w
 
 /-- **One-step ADMM variational inequality**: along an inexact ADMM trajectory with `0 < ρ`, convex
 `f`, and proper convex-epigraph `g`, for any primally feasible reference `(xStar, zStar)` with
-`g zStar ≠ ⊤` and any dual vector `μ : H₃`, the one-step Lagrangian directional residual is bounded
-by the telescoping Lyapunov difference, the primal augmentation damping term, and the perturbation
-inner product. -/
+`g zStar ≠ ⊤` and any dual vector `μ : H₃`, the one-step Lagrangian directional residual is
+bounded by the telescoping Lyapunov difference, the primal augmentation damping term, and the
+perturbation inner product. -/
 theorem admm_step_variational_le {f : H₁ → ℝ} {g : H₂ → EReal}
     {A : H₁ →L[ℝ] H₃} {B : H₂ →L[ℝ] H₃} {c : H₃} {ρ : ℝ} (hρ : 0 < ρ)
     (hf : ConvexOn ℝ Set.univ f)
@@ -321,11 +327,13 @@ theorem admm_step_variational_le {f : H₁ → ℝ} {g : H₂ → EReal}
   rw [hlam_z, hBz_star] at hz_sub
   have hsum : f (x (k + 1)) - f xStar + (g (zTilde (k + 1))).toReal - (g zStar).toReal +
       ⟪μ, A (x (k + 1)) + B (zTilde (k + 1)) - c⟫_ℝ ≤
-      ⟪(v + μ) - ρ • d, q - r⟫_ℝ + ⟪(v + μ) - ρ • w, w - q⟫_ℝ + ⟪μ, r - w⟫_ℝ := by
+      ⟪(v + μ) - ρ • d, q - r⟫_ℝ +
+        ⟪(v + μ) - ρ • w, w - q⟫_ℝ + ⟪μ, r - w⟫_ℝ := by
     rw [hr_tilde]
     linarith
   refine hsum.trans_eq ?_
-  rw [admm_step_inner_identity hρ.ne' v μ r q d w, ← hv_sub, ← hq_sub, ← hr_zk, ← hBz_tilde]
+  rw [admm_step_inner_identity hρ.ne' v μ r q d w,
+    ← hv_sub, ← hq_sub, ← hr_zk, ← hBz_tilde]
 
 /-- Summed ergodic upper bound prior to applying Jensen's inequality on `g`, keeping the average
 `(N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, (g (zTilde (k + 1))).toReal` explicit. -/
@@ -339,14 +347,16 @@ private lemma ergodic_telescoping_sum_g_le {f : H₁ → ℝ} {g : H₂ → ERea
     {xStar : H₁} {zStar : H₂} (hfeas : A xStar + B zStar = c) (hzStar_top : g zStar ≠ ⊤)
     (μ : H₃) {N : ℕ} (hN : 0 < N) :
     f (ergodicAvg x N) - f xStar +
-        ((N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, (g (zTilde (k + 1))).toReal) - (g zStar).toReal +
+        ((N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, (g (zTilde (k + 1))).toReal) -
+          (g zStar).toReal +
         ⟪μ, A (ergodicAvg x N) + B (ergodicAvg zTilde N) - c⟫_ℝ ≤
       ((1 / (2 * ρ)) * ‖lam 0 - μ‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2 +
           ∑ k ∈ Finset.range N,
             ⟪lam (k + 1) - μ + ρ • B (zTilde (k + 1) - zStar), B (e (k + 1))⟫_ℝ) /
         (N : ℝ) := by
   have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
-  set φ : ℕ → ℝ := fun k ↦ (1 / (2 * ρ)) * ‖lam k - μ‖ ^ 2 + (ρ / 2) * ‖B (z k - zStar)‖ ^ 2
+  set φ : ℕ → ℝ :=
+    fun k ↦ (1 / (2 * ρ)) * ‖lam k - μ‖ ^ 2 + (ρ / 2) * ‖B (z k - zStar)‖ ^ 2
   have hstep : ∀ k ∈ Finset.range N,
       f (x (k + 1)) - f xStar + (g (zTilde (k + 1))).toReal - (g zStar).toReal +
           ⟪μ, A (x (k + 1)) + B (zTilde (k + 1)) - c⟫_ℝ ≤
@@ -372,10 +382,12 @@ private lemma ergodic_telescoping_sum_g_le {f : H₁ → ℝ} {g : H₂ → ERea
       φ 0 + ∑ k ∈ Finset.range N,
         ⟪lam (k + 1) - μ + ρ • B (zTilde (k + 1) - zStar), B (e (k + 1))⟫_ℝ := by
     linarith
-  have hf_jensen : f (ergodicAvg x N) ≤ (N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, f (x (k + 1)) :=
+  have hf_jensen :
+      f (ergodicAvg x N) ≤ (N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, f (x (k + 1)) :=
     convexOn_eval_ergodicAvg hf hN fun _ _ ↦ Set.mem_univ _
   have hinner_avg : ⟪μ, A (ergodicAvg x N) + B (ergodicAvg zTilde N) - c⟫_ℝ =
-      (N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, ⟪μ, A (x (k + 1)) + B (zTilde (k + 1)) - c⟫_ℝ := by
+      (N : ℝ)⁻¹ *
+        ∑ k ∈ Finset.range N, ⟪μ, A (x (k + 1)) + B (zTilde (k + 1)) - c⟫_ℝ := by
     conv_lhs =>
       rw [map_ergodicAvg A, map_ergodicAvg B, ← ergodicAvg_const hN c, ← ergodicAvg_add,
         ← ergodicAvg_sub, ergodicAvg_def, real_inner_smul_right, inner_sum]
@@ -386,7 +398,8 @@ private lemma ergodic_telescoping_sum_g_le {f : H₁ → ℝ} {g : H₂ → ERea
       (f (x (k + 1)) - f xStar + (g (zTilde (k + 1))).toReal - (g zStar).toReal +
         ⟪μ, A (x (k + 1)) + B (zTilde (k + 1)) - c⟫_ℝ) =
       ((N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, f (x (k + 1))) - f xStar +
-        ((N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, (g (zTilde (k + 1))).toReal) - (g zStar).toReal +
+        ((N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, (g (zTilde (k + 1))).toReal) -
+          (g zStar).toReal +
         ⟪μ, A (ergodicAvg x N) + B (ergodicAvg zTilde N) - c⟫_ℝ := by
     simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, mul_add, mul_sub, hconst_avg,
       hinner_avg]
@@ -397,8 +410,8 @@ private lemma ergodic_telescoping_sum_g_le {f : H₁ → ℝ} {g : H₂ → ERea
   linarith
 
 /-- **Ergodic ADMM telescoping bound**: for every `0 < N`, any feasible reference `(xStar, zStar)`
-with `g zStar ≠ ⊤`, and any dual multiplier `μ : H₃`, the ergodic averages `ergodicAvg x N` and
-`ergodicAvg zTilde N` satisfy the $1/N$-telescoped variational inequality. -/
+with `g zStar ≠ ⊤`, and any dual multiplier `μ : H₃`, the ergodic averages `ergodicAvg x N`
+and `ergodicAvg zTilde N` satisfy the $1/N$-telescoped variational inequality. -/
 theorem ergodic_telescoping_le {f : H₁ → ℝ} {g : H₂ → EReal}
     {A : H₁ →L[ℝ] H₃} {B : H₂ →L[ℝ] H₃} {c : H₃} {ρ : ℝ} (hρ : 0 < ρ)
     (hf : ConvexOn ℝ Set.univ f)
@@ -473,8 +486,9 @@ private lemma saddle_ergodic_bounds_of_dual_le {f : H₁ → ℝ} {g : H₂ → 
     |f xBar + (g zBar).toReal - f xStar - (g zStar).toReal| ≤ K₀ + ‖lamStar‖ * K₁ := by
   set rBar : H₃ := A xBar + B zBar - c
   have hnonneg := lagrangian_gap_nonneg_of_saddle hg_bot hg_dom hsad xBar hzBar_top
-  have hupper : f xBar + (g zBar).toReal + ⟪lamStar, rBar⟫_ℝ - (f xStar + (g zStar).toReal) ≤ K₀ :=
-    by dsimp only [rBar]; linarith
+  have hupper : f xBar + (g zBar).toReal + ⟪lamStar, rBar⟫_ℝ -
+      (f xStar + (g zStar).toReal) ≤ K₀ := by
+    dsimp only [rBar]; linarith
   have hK₀ : 0 ≤ K₀ := hnonneg.trans hupper
   have hres : ‖rBar‖ ≤ K₁ := by
     by_cases hr : rBar = 0
@@ -494,13 +508,15 @@ private lemma saddle_ergodic_bounds_of_dual_le {f : H₁ → ℝ} {g : H₂ → 
       linarith
   have hcs1 : -⟪lamStar, rBar⟫_ℝ ≤ ‖lamStar‖ * ‖rBar‖ :=
     (neg_le_abs _).trans (abs_real_inner_le_norm lamStar rBar)
-  have hcs2 : ⟪lamStar, rBar⟫_ℝ ≤ ‖lamStar‖ * ‖rBar‖ := real_inner_le_norm lamStar rBar
+  have hcs2 : ⟪lamStar, rBar⟫_ℝ ≤ ‖lamStar‖ * ‖rBar‖ :=
+    real_inner_le_norm lamStar rBar
   have hmul : ‖lamStar‖ * ‖rBar‖ ≤ ‖lamStar‖ * K₁ :=
     mul_le_mul_of_nonneg_left hres (norm_nonneg lamStar)
   exact ⟨⟨hnonneg, hupper⟩, hres, abs_le.mpr ⟨by linarith, by linarith⟩⟩
 
 omit [InnerProductSpace ℝ H₃] in
-private lemma norm_sub_sq_le_add_one_sq {lam₀ lamStar μ : H₃} (hμ : ‖μ - lamStar‖ ≤ 1) :
+private lemma norm_sub_sq_le_add_one_sq {lam₀ lamStar μ : H₃}
+    (hμ : ‖μ - lamStar‖ ≤ 1) :
     ‖lam₀ - μ‖ ^ 2 ≤ (‖lam₀ - lamStar‖ + 1) ^ 2 := by
   have htri : ‖lam₀ - μ‖ ≤ ‖lam₀ - lamStar‖ + 1 := by
     calc ‖lam₀ - μ‖ = ‖(lam₀ - lamStar) - (μ - lamStar)‖ := by congr 1; abel
@@ -523,7 +539,8 @@ private lemma inexact_err_inner_le (B : H₂ →L[ℝ] H₃) {ρ : ℝ} (hρ : 0
   have htri : ‖(lamNext - lamStar) - (μ - lamStar) + ρ • B (z - zStar)‖ ≤
       ‖lamNext - lamStar‖ + ρ * ‖B (z - zStar)‖ + ‖μ - lamStar‖ := by
     calc ‖(lamNext - lamStar) - (μ - lamStar) + ρ • B (z - zStar)‖
-        ≤ ‖(lamNext - lamStar) - (μ - lamStar)‖ + ‖ρ • B (z - zStar)‖ := norm_add_le _ _
+        ≤ ‖(lamNext - lamStar) - (μ - lamStar)‖ +
+            ‖ρ • B (z - zStar)‖ := norm_add_le _ _
       _ ≤ ‖lamNext - lamStar‖ + ‖μ - lamStar‖ + ρ * ‖B (z - zStar)‖ := by
           rw [norm_smul, Real.norm_of_nonneg hρ]
           linarith [norm_sub_le (lamNext - lamStar) (μ - lamStar)]
@@ -545,7 +562,8 @@ theorem exact_admm_ergodic_rate {f : H₁ → ℝ} {g : H₂ → EReal}
     {xStar : H₁} {zStar : H₂} {lamStar : H₃}
     (hsad : IsAdmmSaddlePoint (fun u ↦ (f u : EReal)) g A B c xStar zStar lamStar)
     {N : ℕ} (hN : 0 < N) :
-    let D₀ : ℝ := (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
+    let D₀ : ℝ :=
+      (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
     let D₀Plus : ℝ :=
       (1 / (2 * ρ)) * (‖lam 0 - lamStar‖ + 1) ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
     let gap : ℝ :=
@@ -565,7 +583,8 @@ theorem exact_admm_ergodic_rate {f : H₁ → ℝ} {g : H₂ → EReal}
   have hz_top : g (ergodicAvg z N) ≠ ⊤ := by
     rw [hz_eq]
     exact htraj.ergodicAvg_zTilde_ne_top hg_conv hpf.2.2.2.1 hN
-  set D₀ : ℝ := (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
+  set D₀ : ℝ :=
+    (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
   set D₀Plus : ℝ :=
     (1 / (2 * ρ)) * (‖lam 0 - lamStar‖ + 1) ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
   have hD₀Plus_nonneg : 0 ≤ D₀Plus / (N : ℝ) := by
@@ -573,7 +592,8 @@ theorem exact_admm_ergodic_rate {f : H₁ → ℝ} {g : H₂ → EReal}
   have htele : ∀ μ : H₃,
       f (ergodicAvg x N) - f xStar + (g (ergodicAvg z N)).toReal - (g zStar).toReal +
           ⟪μ, A (ergodicAvg x N) + B (ergodicAvg z N) - c⟫_ℝ ≤
-        ((1 / (2 * ρ)) * ‖lam 0 - μ‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2) / (N : ℝ) := by
+        ((1 / (2 * ρ)) * ‖lam 0 - μ‖ ^ 2 +
+            (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2) / (N : ℝ) := by
     intro μ
     rw [hz_eq]
     have ht := ergodic_telescoping_le hρ hf hg_conv hg_bot htraj hpf.2.2.2.2 hpf.2.2.2.1 μ hN
@@ -583,7 +603,8 @@ theorem exact_admm_ergodic_rate {f : H₁ → ℝ} {g : H₂ → EReal}
       rw [he k, map_zero, inner_zero_right]
     rw [herr, add_zero] at ht
     exact ht
-  have hbnds := saddle_ergodic_bounds_of_dual_le hg_bot ⟨z₀, hz₀⟩ hsad hz_top hD₀Plus_nonneg
+  have hbnds :=
+    saddle_ergodic_bounds_of_dual_le hg_bot ⟨z₀, hz₀⟩ hsad hz_top hD₀Plus_nonneg
     (htele lamStar) fun μ hμ ↦ (htele μ).trans <| by
       refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg N)
       have hsq := norm_sub_sq_le_add_one_sq (lam₀ := lam 0) hμ
@@ -607,9 +628,11 @@ theorem exact_admm_admmLagrangian_le {f : H₁ → ℝ} {g : H₂ → EReal}
     {xStar : H₁} {zStar : H₂} {lamStar : H₃}
     (hsad : IsAdmmSaddlePoint (fun u ↦ (f u : EReal)) g A B c xStar zStar lamStar)
     {N : ℕ} (hN : 0 < N) :
-    let D₀ : ℝ := (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
+    let D₀ : ℝ :=
+      (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
     admmLagrangian (fun u ↦ (f u : EReal)) g A B c xStar zStar lamStar ≤
-        admmLagrangian (fun u ↦ (f u : EReal)) g A B c (ergodicAvg x N) (ergodicAvg z N) lamStar ∧
+        admmLagrangian (fun u ↦ (f u : EReal)) g A B c
+          (ergodicAvg x N) (ergodicAvg z N) lamStar ∧
       admmLagrangian (fun u ↦ (f u : EReal)) g A B c (ergodicAvg x N) (ergodicAvg z N) lamStar ≤
         admmLagrangian (fun u ↦ (f u : EReal)) g A B c xStar zStar lamStar +
           ((D₀ / (N : ℝ) : ℝ) : EReal) := by
@@ -625,7 +648,7 @@ theorem exact_admm_admmLagrangian_le {f : H₁ → ℝ} {g : H₂ → EReal}
   linarith [hrate.2.1.2]
 
 /-- **Bounded-inexactness ergodic ADMM rate**: when `‖B (e (k + 1))‖ ≤ ε` and
-`‖lam (k + 1) - lamStar‖ + ρ * ‖B (z (k + 1) - zStar)‖ ≤ R` along an inexact ADMM trajectory
+`‖lam (k + 1) - lamStar‖ + ρ * ‖B (z (k + 1) - zStar)‖ ≤ R` along a trajectory
 with `0 ≤ ε` and `0 ≤ R`, for every `0 < N` the ergodic averages `(ergodicAvg x N,
 ergodicAvg zTilde N)` achieve $O(1/N) + O(ε)$ bounds in Lagrangian gap, primal residual, and
 objective value gap. -/
@@ -642,7 +665,8 @@ theorem inexact_admm_bounded_rate {f : H₁ → ℝ} {g : H₂ → EReal}
     (herr : ∀ k, ‖B (e (k + 1))‖ ≤ ε)
     (hbdd : ∀ k, ‖lam (k + 1) - lamStar‖ + ρ * ‖B (z (k + 1) - zStar)‖ ≤ R)
     {N : ℕ} (hN : 0 < N) :
-    let D₀ : ℝ := (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
+    let D₀ : ℝ :=
+      (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
     let D₀Plus : ℝ :=
       (1 / (2 * ρ)) * (‖lam 0 - lamStar‖ + 1) ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
     let gap : ℝ :=
@@ -651,7 +675,8 @@ theorem inexact_admm_bounded_rate {f : H₁ → ℝ} {g : H₂ → EReal}
         (f xStar + (g zStar).toReal)
     g (ergodicAvg zTilde N) ≠ ⊤ ∧
       (0 ≤ gap ∧ gap ≤ D₀ / (N : ℝ) + R * ε) ∧
-      ‖A (ergodicAvg x N) + B (ergodicAvg zTilde N) - c‖ ≤ D₀Plus / (N : ℝ) + (R + 1) * ε ∧
+      ‖A (ergodicAvg x N) + B (ergodicAvg zTilde N) - c‖ ≤
+        D₀Plus / (N : ℝ) + (R + 1) * ε ∧
       |f (ergodicAvg x N) + (g (ergodicAvg zTilde N)).toReal - f xStar - (g zStar).toReal| ≤
         (D₀ + ‖lamStar‖ * D₀Plus) / (N : ℝ) + (R + ‖lamStar‖ * (R + 1)) * ε := by
   dsimp only
@@ -660,7 +685,8 @@ theorem inexact_admm_bounded_rate {f : H₁ → ℝ} {g : H₂ → EReal}
     ⟨xStar, z₀, EReal.coe_ne_top _, hz₀⟩
   have hz_top := htraj.ergodicAvg_zTilde_ne_top hg_conv hpf.2.2.2.1 hN
   have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
-  set D₀ : ℝ := (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
+  set D₀ : ℝ :=
+    (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
   set D₀Plus : ℝ :=
     (1 / (2 * ρ)) * (‖lam 0 - lamStar‖ + 1) ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
   have hK₁_nonneg : 0 ≤ D₀Plus / (N : ℝ) + (R + 1) * ε := by
@@ -681,8 +707,10 @@ theorem inexact_admm_bounded_rate {f : H₁ → ℝ} {g : H₂ → EReal}
             refine Finset.sum_le_sum fun k _ ↦ ?_
             have h1 := inexact_err_inner_le B hρ.le zStar (htraj.z_succ_eq k) (lam (k + 1))
               lamStar μ
-            have h2 : (‖lam (k + 1) - lamStar‖ + ρ * ‖B (z (k + 1) - zStar)‖ + ‖μ - lamStar‖) *
-                ‖B (e (k + 1))‖ ≤ (R + ‖μ - lamStar‖) * ε :=
+            have h2 :
+                (‖lam (k + 1) - lamStar‖ +
+                  ρ * ‖B (z (k + 1) - zStar)‖ + ‖μ - lamStar‖) *
+                  ‖B (e (k + 1))‖ ≤ (R + ‖μ - lamStar‖) * ε :=
               mul_le_mul (by linarith [hbdd k]) (herr k) (norm_nonneg _)
                 (by positivity)
             exact h1.trans h2
@@ -691,7 +719,8 @@ theorem inexact_admm_bounded_rate {f : H₁ → ℝ} {g : H₂ → EReal}
     refine ht.trans ?_
     rw [add_div]
     have herr_div : (∑ k ∈ Finset.range N,
-        ⟪lam (k + 1) - μ + ρ • B (zTilde (k + 1) - zStar), B (e (k + 1))⟫_ℝ) / (N : ℝ) ≤
+        ⟪lam (k + 1) - μ + ρ • B (zTilde (k + 1) - zStar),
+          B (e (k + 1))⟫_ℝ) / (N : ℝ) ≤
         (R + ‖μ - lamStar‖) * ε := by
       rw [div_le_iff₀ hN_pos]
       linarith
@@ -704,8 +733,10 @@ theorem inexact_admm_bounded_rate {f : H₁ → ℝ} {g : H₂ → EReal}
     h_star fun μ hμ ↦ (htele μ).trans <| by
       have hsq := norm_sub_sq_le_add_one_sq (lam₀ := lam 0) hμ
       have hcoeff : 0 ≤ 1 / (2 * ρ) := by positivity
-      have hdiv : ((1 / (2 * ρ)) * ‖lam 0 - μ‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2) / (N : ℝ) ≤
-          D₀Plus / (N : ℝ) := by
+      have hdiv :
+          ((1 / (2 * ρ)) * ‖lam 0 - μ‖ ^ 2 +
+            (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2) / (N : ℝ) ≤
+            D₀Plus / (N : ℝ) := by
         refine div_le_div_of_nonneg_right ?_ hN_pos.le
         dsimp only [D₀Plus]; nlinarith
       have herr_μ : (R + ‖μ - lamStar‖) * ε ≤ (R + 1) * ε :=
@@ -733,7 +764,8 @@ theorem inexact_admm_actual_lagrangian_le {f : H₁ → ℝ} {g : H₂ → EReal
     (herr : ∀ k, ‖B (e (k + 1))‖ ≤ ε)
     (hbdd : ∀ k, ‖lam (k + 1) - lamStar‖ + ρ * ‖B (z (k + 1) - zStar)‖ ≤ R)
     {N : ℕ} (hN : 0 < N) :
-    let D₀ : ℝ := (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
+    let D₀ : ℝ :=
+      (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
     g (ergodicAvg z N) ≠ ⊤ ∧
       0 ≤ f (ergodicAvg x N) + (g (ergodicAvg z N)).toReal +
           ⟪lamStar, A (ergodicAvg x N) + B (ergodicAvg z N) - c⟫_ℝ -
@@ -751,7 +783,8 @@ theorem inexact_admm_actual_lagrangian_le {f : H₁ → ℝ} {g : H₂ → EReal
     ne_top_of_le_ne_top (htraj.zTilde_ne_top hpf.2.2.2.1 k) (hgz_le k)
   have hz_avg_top : g (ergodicAvg z N) ≠ ⊤ :=
     ergodicAvg_mem_of_convex (TauCeti.convex_setOf_ne_top hg_conv) hN fun k _ ↦ hz_k_top k
-  have hnonneg := lagrangian_gap_nonneg_of_saddle hg_bot ⟨z₀, hz₀⟩ hsad (ergodicAvg x N) hz_avg_top
+  have hnonneg :=
+    lagrangian_gap_nonneg_of_saddle hg_bot ⟨z₀, hz₀⟩ hsad (ergodicAvg x N) hz_avg_top
   have hg_jensen_z : (g (ergodicAvg z N)).toReal ≤
       (N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, (g (z (k + 1))).toReal :=
     convexOn_eval_ergodicAvg (TauCeti.convexOn_toReal hg_conv hg_bot) hN fun k _ ↦ hz_k_top k
@@ -784,7 +817,8 @@ theorem inexact_admm_actual_lagrangian_le {f : H₁ → ℝ} {g : H₂ → EReal
         ≤ (N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, ‖B (e (k + 1))‖ :=
           mul_le_mul_of_nonneg_left (norm_sum_le _ _) (inv_nonneg.mpr hN_pos.le)
       _ ≤ (N : ℝ)⁻¹ * ∑ _k ∈ Finset.range N, ε :=
-          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k _ ↦ herr k) (inv_nonneg.mpr hN_pos.le)
+          mul_le_mul_of_nonneg_left
+            (Finset.sum_le_sum fun k _ ↦ herr k) (inv_nonneg.mpr hN_pos.le)
       _ = ε := by
           rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← mul_assoc,
             inv_mul_cancel₀ hN_pos.ne', one_mul]
@@ -797,13 +831,16 @@ theorem inexact_admm_actual_lagrangian_le {f : H₁ → ℝ} {g : H₂ → EReal
       inner_add_right]
   have hinner_err : ⟪lamStar, B (ergodicAvg e N)⟫_ℝ ≤ ‖lamStar‖ * ε :=
     (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left hBe_norm (norm_nonneg _))
-  set D₀ : ℝ := (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
+  set D₀ : ℝ :=
+    (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
   have hdiv_bound : (D₀ + ∑ k ∈ Finset.range N,
-      ⟪lam (k + 1) - lamStar + ρ • B (zTilde (k + 1) - zStar), B (e (k + 1))⟫_ℝ) / (N : ℝ) ≤
+      ⟪lam (k + 1) - lamStar + ρ • B (zTilde (k + 1) - zStar),
+        B (e (k + 1))⟫_ℝ) / (N : ℝ) ≤
       D₀ / (N : ℝ) + R * ε := by
     rw [add_div]
     have herr_div : (∑ k ∈ Finset.range N,
-        ⟪lam (k + 1) - lamStar + ρ • B (zTilde (k + 1) - zStar), B (e (k + 1))⟫_ℝ) / (N : ℝ) ≤
+        ⟪lam (k + 1) - lamStar + ρ • B (zTilde (k + 1) - zStar),
+          B (e (k + 1))⟫_ℝ) / (N : ℝ) ≤
         R * ε := by
       rw [div_le_iff₀ hN_pos]
       linarith
@@ -824,7 +861,7 @@ variable [SeminormedAddCommGroup H₃] [InnerProductSpace ℝ H₃]
 
 /-- Quadratic ADMM Lyapunov energy
 `V(z, lam) = (1 / ρ) * ‖lam - lamStar‖ ^ 2 + ρ * ‖B (z - zStar)‖ ^ 2`. -/
-noncomputable def admmLyapunovEnergy (B : H₂ →L[ℝ] H₃) (ρ : ℝ)
+@[expose] noncomputable def admmLyapunovEnergy (B : H₂ →L[ℝ] H₃) (ρ : ℝ)
     (zStar : H₂) (lamStar : H₃) (z : H₂) (lam : H₃) : ℝ :=
   (1 / ρ) * ‖lam - lamStar‖ ^ 2 + ρ * ‖B (z - zStar)‖ ^ 2
 
@@ -836,7 +873,8 @@ theorem admmLyapunovEnergy_def (B : H₂ →L[ℝ] H₃) (ρ : ℝ)
   rfl
 
 @[simp, grind =]
-theorem admmLyapunovEnergy_self (B : H₂ →L[ℝ] H₃) (ρ : ℝ) (zStar : H₂) (lamStar : H₃) :
+theorem admmLyapunovEnergy_self (B : H₂ →L[ℝ] H₃) (ρ : ℝ)
+    (zStar : H₂) (lamStar : H₃) :
     admmLyapunovEnergy B ρ zStar lamStar zStar lamStar = 0 := by
   simp [admmLyapunovEnergy_def]
 
@@ -918,10 +956,12 @@ theorem sqrt_admmLyapunovEnergy_succ_le {f : H₁ → ℝ} {g : H₂ → EReal}
   rw [sub_self, norm_zero, add_zero] at herr
   have hcs := norm_add_mul_norm_le_sqrt_admmLyapunovEnergy hρ B zStar lamStar
     (z (k + 1)) (lam (k + 1))
-  have herr_sqrt : ⟪lam (k + 1) - lamStar + ρ • B (zTilde (k + 1) - zStar), B (e (k + 1))⟫_ℝ ≤
+  have herr_sqrt :
+      ⟪lam (k + 1) - lamStar + ρ • B (zTilde (k + 1) - zStar), B (e (k + 1))⟫_ℝ ≤
       (√(2 * ρ) * ‖B (e (k + 1))‖) * √V₁ := by
-    have hmul : (‖lam (k + 1) - lamStar‖ + ρ * ‖B (z (k + 1) - zStar)‖) * ‖B (e (k + 1))‖ ≤
-        (√(2 * ρ) * √V₁) * ‖B (e (k + 1))‖ :=
+    have hmul :
+        (‖lam (k + 1) - lamStar‖ + ρ * ‖B (z (k + 1) - zStar)‖) * ‖B (e (k + 1))‖ ≤
+          (√(2 * ρ) * √V₁) * ‖B (e (k + 1))‖ :=
       mul_le_mul_of_nonneg_right hcs (norm_nonneg _)
     linarith [herr.trans hmul]
   set a₀ : ℝ := √V₀
@@ -964,11 +1004,11 @@ theorem sqrt_admmLyapunovEnergy_le_sum {f : H₁ → ℝ} {g : H₂ → EReal}
       linarith
 
 /-- **Lyapunov boundedness and full $O(1/N)$ ergodic convergence under summable inexactness**:
-if `Summable (fun k ↦ ‖B (e (k + 1))‖)` with sum `S = ∑' k, ‖B (e (k + 1))‖`, then the Lyapunov
-energy `V_k = admmLyapunovEnergy B ρ zStar lamStar (z k) (lam k)` satisfies `√V_k ≤ M` and
-`‖lam k - lamStar‖ + ρ * ‖B (z k - zStar)‖ ≤ √(2 * ρ) * M` uniformly for all `k`, and the ergodic
-averages achieve full $O(1/N)$ convergence in Lagrangian gap, primal residual, and objective gap.
--/
+if `Summable (fun k ↦ ‖B (e (k + 1))‖)` with sum `S = ∑' k, ‖B (e (k + 1))‖`, then the
+Lyapunov energy `V_k = admmLyapunovEnergy B ρ zStar lamStar (z k) (lam k)` satisfies `√V_k ≤ M`
+and `‖lam k - lamStar‖ + ρ * ‖B (z k - zStar)‖ ≤ √(2 * ρ) * M` uniformly for all `k`,
+and the ergodic averages achieve full $O(1/N)$ convergence in Lagrangian gap, primal residual, and
+objective gap. -/
 theorem summable_inexact_admm_rate {f : H₁ → ℝ} {g : H₂ → EReal}
     {A : H₁ →L[ℝ] H₃} {B : H₂ →L[ℝ] H₃} {c : H₃} {ρ : ℝ} (hρ : 0 < ρ)
     (hf : ConvexOn ℝ Set.univ f)
@@ -982,10 +1022,13 @@ theorem summable_inexact_admm_rate {f : H₁ → ℝ} {g : H₂ → EReal}
     let S : ℝ := ∑' k, ‖B (e (k + 1))‖
     let V : ℕ → ℝ := fun k ↦ admmLyapunovEnergy B ρ zStar lamStar (z k) (lam k)
     let M : ℝ := √(V 0) + 2 * √(2 * ρ) * S
-    let D₀ : ℝ := (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
+    let D₀ : ℝ :=
+      (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
     let D₀Plus : ℝ :=
       (1 / (2 * ρ)) * (‖lam 0 - lamStar‖ + 1) ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
-    (∀ k : ℕ, √(V k) ≤ M ∧ ‖lam k - lamStar‖ + ρ * ‖B (z k - zStar)‖ ≤ √(2 * ρ) * M) ∧
+    (∀ k : ℕ,
+        √(V k) ≤ M ∧
+          ‖lam k - lamStar‖ + ρ * ‖B (z k - zStar)‖ ≤ √(2 * ρ) * M) ∧
       (∀ {N : ℕ}, 0 < N →
         let gap : ℝ :=
           f (ergodicAvg x N) + (g (ergodicAvg zTilde N)).toReal +
@@ -1005,7 +1048,8 @@ theorem summable_inexact_admm_rate {f : H₁ → ℝ} {g : H₂ → EReal}
   set S : ℝ := ∑' k, ‖B (e (k + 1))‖
   set V : ℕ → ℝ := fun k ↦ admmLyapunovEnergy B ρ zStar lamStar (z k) (lam k)
   set M : ℝ := √(V 0) + 2 * √(2 * ρ) * S
-  set D₀ : ℝ := (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
+  set D₀ : ℝ :=
+    (1 / (2 * ρ)) * ‖lam 0 - lamStar‖ ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
   set D₀Plus : ℝ :=
     (1 / (2 * ρ)) * (‖lam 0 - lamStar‖ + 1) ^ 2 + (ρ / 2) * ‖B (z 0 - zStar)‖ ^ 2
   have hS_nonneg : 0 ≤ S := tsum_nonneg fun k ↦ norm_nonneg _
@@ -1016,8 +1060,10 @@ theorem summable_inexact_admm_rate {f : H₁ → ℝ} {g : H₂ → EReal}
       ‖lam k - lamStar‖ + ρ * ‖B (z k - zStar)‖ ≤ √(2 * ρ) * M := by
     intro k
     have hVk : √(V k) ≤ M := by
-      have hunroll := sqrt_admmLyapunovEnergy_le_sum hρ hf hg_conv hg_bot ⟨z₀, hz₀⟩ htraj hsad k
-      have hmul : 2 * √(2 * ρ) * ∑ j ∈ Finset.range k, ‖B (e (j + 1))‖ ≤ 2 * √(2 * ρ) * S :=
+      have hunroll :=
+        sqrt_admmLyapunovEnergy_le_sum hρ hf hg_conv hg_bot ⟨z₀, hz₀⟩ htraj hsad k
+      have hmul :
+          2 * √(2 * ρ) * ∑ j ∈ Finset.range k, ‖B (e (j + 1))‖ ≤ 2 * √(2 * ρ) * S :=
         mul_le_mul_of_nonneg_left (hpart_sum k) (by positivity)
       dsimp only [V, M] at hunroll ⊢
       linarith
@@ -1041,13 +1087,15 @@ theorem summable_inexact_admm_rate {f : H₁ → ℝ} {g : H₂ → EReal}
         (√(2 * ρ) * M + ‖μ - lamStar‖) * S := by
       calc ∑ k ∈ Finset.range N,
             ⟪lam (k + 1) - μ + ρ • B (zTilde (k + 1) - zStar), B (e (k + 1))⟫_ℝ
-          ≤ ∑ k ∈ Finset.range N, (√(2 * ρ) * M + ‖μ - lamStar‖) * ‖B (e (k + 1))‖ := by
+          ≤ ∑ k ∈ Finset.range N,
+              (√(2 * ρ) * M + ‖μ - lamStar‖) * ‖B (e (k + 1))‖ := by
             refine Finset.sum_le_sum fun k _ ↦ ?_
             have h1 := inexact_err_inner_le B hρ.le zStar (htraj.z_succ_eq k) (lam (k + 1))
               lamStar μ
             have h2 := (hunif (k + 1)).2
             exact h1.trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _))
-        _ = (√(2 * ρ) * M + ‖μ - lamStar‖) * ∑ k ∈ Finset.range N, ‖B (e (k + 1))‖ := by
+        _ = (√(2 * ρ) * M + ‖μ - lamStar‖) *
+              ∑ k ∈ Finset.range N, ‖B (e (k + 1))‖ := by
             rw [← Finset.mul_sum]
         _ ≤ (√(2 * ρ) * M + ‖μ - lamStar‖) * S :=
             mul_le_mul_of_nonneg_left (hpart_sum N) (by positivity)
@@ -1124,7 +1172,8 @@ theorem exists_hilbert_exact_admm_traj (H : Type*) [NormedAddCommGroup H]
       module
     rw [hgrad]
     set xk := (1 / 3 : ℝ) • (zk - lamk)
-    have hsq : ‖y‖ ^ 2 - ‖xk‖ ^ 2 - ⟪(2 : ℝ) • xk, y - xk⟫_ℝ = ‖y - xk‖ ^ 2 := by
+    have hsq :
+        ‖y‖ ^ 2 - ‖xk‖ ^ 2 - ⟪(2 : ℝ) • xk, y - xk⟫_ℝ = ‖y - xk‖ ^ 2 := by
       rw [real_inner_smul_left, inner_sub_right, norm_sub_sq_real, real_inner_self_eq_norm_sq,
         real_inner_comm xk y]
       ring
@@ -1135,11 +1184,9 @@ theorem exists_hilbert_exact_admm_traj (H : Type*) [NormedAddCommGroup H]
     simp only [ContinuousLinearMap.id_apply, inv_one, one_smul]
     exact hz_succ
 
-/-- Concrete infinite-horizon exact ADMM witness on `ℝ` for `f t = t ^ 2` and
-`g = VariationalAnalysis.charIndicator (Set.Ici 1)` starting from `(z₀, lam₀) = (0, 0)` with
-`ρ = 1`: `(1, 1, -2)` is a saddle point with initial Lyapunov half-energy `D₀ = 5 / 2`, and the
-ergodic averages satisfy the $O(1/N)$ convergence bounds of `exact_admm_ergodic_rate`. -/
-theorem quadIci_exact_admm_witness :
+/- Concrete infinite-horizon exact ADMM trajectory on `ℝ` for `f t = t ^ 2` and
+`g = VariationalAnalysis.charIndicator (Set.Ici 1)` starting from `(z₀, lam₀) = (0, 0)`. -/
+example :
     let A := ContinuousLinearMap.id ℝ ℝ
     let B := -ContinuousLinearMap.id ℝ ℝ
     let g := VariationalAnalysis.charIndicator (Set.Ici (1 : ℝ))
@@ -1183,7 +1230,8 @@ theorem quadIci_exact_admm_witness :
             fun h ↦ absurd h.1 hp⟩
       rw [hepi]
       exact (convex_Ici 1).prod (convex_Ici 0)
-    have hg_dom : ∃ z₀ : ℝ, VariationalAnalysis.charIndicator (Set.Ici (1 : ℝ)) z₀ ≠ ⊤ :=
+    have hg_dom :
+        ∃ z₀ : ℝ, VariationalAnalysis.charIndicator (Set.Ici (1 : ℝ)) z₀ ≠ ⊤ :=
       ⟨1, by rw [VariationalAnalysis.charIndicator_of_mem (Set.mem_Ici.mpr le_rfl)]; simp⟩
     have hrate := exact_admm_ergodic_rate one_pos hconv_f hconv_g
       (VariationalAnalysis.charIndicator_ne_bot _) hg_dom htraj (fun _ ↦ rfl)
@@ -1206,12 +1254,9 @@ theorem quadIci_exact_admm_witness :
     rw [hg1, sub_zero, one_pow, hD0, hD0Plus, hlamStar_norm] at hobj
     exact hobj.trans_eq (by norm_num)
 
-/-- **Sharpness of the inexact error floor and summability hypothesis**: on `ℝ` with `f = 0`,
-`g = 0`, `A = id`, `B = -id`, `c = 0`, `ρ = 1`, `z 0 = 0`, `lam 0 = -ε`, and constant perturbation
-`e (k + 1) = ε` (`0 < ε`), `(0, 0, 0)` is a saddle point and `(x, zTilde, z, e, lam)` is an
-inexact ADMM trajectory whose ergodic feasibility residual equals `ε` for every `0 < N` and whose
-primal iterate norm `‖B (z k - 0)‖ = k * ε` grows linearly without bound. -/
-theorem const_err_inexact_admm_witness {ε : ℝ} (hε : 0 < ε) :
+/- Sharpness of the inexact error floor and summability hypothesis on `ℝ` with `f = 0`,
+`g = 0`, `A = id`, `B = -id`, `c = 0`, `ρ = 1`, and constant perturbation `e (k + 1) = ε`. -/
+example {ε : ℝ} (hε : 0 < ε) :
     let A := ContinuousLinearMap.id ℝ ℝ
     let B := -ContinuousLinearMap.id ℝ ℝ
     let x : ℕ → ℝ := fun k ↦ (k : ℝ) * ε
@@ -1221,7 +1266,8 @@ theorem const_err_inexact_admm_witness {ε : ℝ} (hε : 0 < ε) :
     let lam : ℕ → ℝ := fun _ ↦ -ε
     z 0 = 0 ∧ lam 0 = -ε ∧ (∀ k, e (k + 1) = ε) ∧
       IsAdmmSaddlePoint (fun _ : ℝ ↦ (0 : EReal)) (fun _ : ℝ ↦ (0 : EReal)) A B 0 0 0 0 ∧
-      IsInexactAdmmTraj (fun _ : ℝ ↦ 0) (fun _ : ℝ ↦ (0 : EReal)) A B 0 1 x zTilde z e lam ∧
+      IsInexactAdmmTraj (fun _ : ℝ ↦ 0) (fun _ : ℝ ↦ (0 : EReal))
+        A B 0 1 x zTilde z e lam ∧
       (∀ {N : ℕ}, 0 < N → ‖A (ergodicAvg x N) + B (ergodicAvg zTilde N) - 0‖ = ε) ∧
       (∀ k : ℕ, ‖B (z k - 0)‖ = (k : ℝ) * ε) := by
   dsimp only

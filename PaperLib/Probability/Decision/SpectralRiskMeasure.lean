@@ -42,6 +42,11 @@ lower-triangular Kusuoka transition matrix.
 * `ProbabilityTheory.stepSpectrum`, `ProbabilityTheory.kusuokaTransitionMatrix`,
   `ProbabilityTheory.kusuokaWeight`: piecewise-constant step risk spectra, Kusuoka transition
   matrix, and exact finite Kusuoka representation of step spectra.
+
+## References
+
+* Tobias Fissler, Hajo Holzmann, *Measurability of functionals and of ideal point forecasts*,
+  arXiv:2203.08635 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -544,62 +549,64 @@ lemma discreteOrderSRM_def (a : Fin K → ℝ) :
 /-- **Discrete $\mathrm{CVaR}$** at rank `k : Fin K`: the tail average of the `K - k` largest
 order statistics of `x : Fin K → ℝ`. -/
 noncomputable def discreteCVaR (k : Fin K) (x : Fin K → ℝ) : ℝ :=
-  ((K : ℝ) - (k.1 : ℝ))⁻¹ * ∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x else 0
+  ((K : ℝ) - (k.val : ℝ))⁻¹ * ∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x else 0
 
 /-- Definitional equality for `ProbabilityTheory.discreteCVaR`. -/
 lemma discreteCVaR_def (k : Fin K) :
     discreteCVaR k = fun x ↦
-      ((K : ℝ) - (k.1 : ℝ))⁻¹ * ∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x else 0 := by
+      ((K : ℝ) - (k.val : ℝ))⁻¹ * ∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x else 0 := by
   rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.discreteCVaR`. -/
 @[simp, grind =] lemma discreteCVaR_apply (k : Fin K) (x : Fin K → ℝ) :
     discreteCVaR k x =
-      ((K : ℝ) - (k.1 : ℝ))⁻¹ * ∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x else 0 := by
+      ((K : ℝ) - (k.val : ℝ))⁻¹ * ∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x else 0 := by
   rfl
 
 /-- **Discrete Rockafellar–Uryasev excess-loss objective** at rank `k : Fin K` and threshold `η`. -/
 noncomputable def discreteRUObj (k : Fin K) (x : Fin K → ℝ) (η : ℝ) : ℝ :=
-  η + ((K : ℝ) - (k.1 : ℝ))⁻¹ * ∑ j : Fin K, max (x j - η) 0
+  η + ((K : ℝ) - (k.val : ℝ))⁻¹ * ∑ j : Fin K, max (x j - η) 0
 
 /-- Definitional equality for `ProbabilityTheory.discreteRUObj`. -/
 lemma discreteRUObj_def (k : Fin K) (x : Fin K → ℝ) :
-    discreteRUObj k x = fun η ↦ η + ((K : ℝ) - (k.1 : ℝ))⁻¹ * ∑ j : Fin K, max (x j - η) 0 := by
+    discreteRUObj k x = fun η ↦ η + ((K : ℝ) - (k.val : ℝ))⁻¹ * ∑ j : Fin K, max (x j - η) 0 := by
   rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.discreteRUObj`. -/
 @[simp, grind =] lemma discreteRUObj_apply (k : Fin K) (x : Fin K → ℝ) (η : ℝ) :
-    discreteRUObj k x η = η + ((K : ℝ) - (k.1 : ℝ))⁻¹ * ∑ j : Fin K, max (x j - η) 0 := by rfl
+    discreteRUObj k x η = η + ((K : ℝ) - (k.val : ℝ))⁻¹ * ∑ j : Fin K, max (x j - η) 0 := by rfl
 
 /-- **Summation-by-parts $\mathrm{CVaR}$ weight** converting order-statistic weights `a : Fin K → ℝ`
 into weights on `discreteCVaR k`. -/
 def cvarWeight (a : Fin K → ℝ) (k : Fin K) : ℝ :=
-  ((K : ℝ) - (k.1 : ℝ)) * (a k - if h : 0 < k.1 then a ⟨k.1 - 1, by omega⟩ else 0)
+  ((K : ℝ) - (k.val : ℝ)) * (a k - if h : 0 < k.val then a ⟨k.val - 1, by omega⟩ else 0)
 
 /-- Definitional equality for `ProbabilityTheory.cvarWeight`. -/
 lemma cvarWeight_def (a : Fin K → ℝ) :
     cvarWeight a = fun k ↦
-      ((K : ℝ) - (k.1 : ℝ)) * (a k - if h : 0 < k.1 then a ⟨k.1 - 1, by omega⟩ else 0) := by rfl
+      ((K : ℝ) - (k.val : ℝ)) * (a k - if h : 0 < k.val then a ⟨k.val - 1, by omega⟩ else 0) :=
+          by rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.cvarWeight`. -/
 @[simp, grind =] lemma cvarWeight_apply (a : Fin K → ℝ) (k : Fin K) :
     cvarWeight a k =
-      ((K : ℝ) - (k.1 : ℝ)) * (a k - if h : 0 < k.1 then a ⟨k.1 - 1, by omega⟩ else 0) := by rfl
+      ((K : ℝ) - (k.val : ℝ)) * (a k - if h : 0 < k.val then a ⟨k.val - 1, by omega⟩ else 0) :=
+          by rfl
 
-private lemma sub_fin_val_pos (k : Fin K) : 0 < (K : ℝ) - (k.1 : ℝ) :=
-  sub_pos.mpr (Nat.cast_lt.mpr k.2)
+private lemma sub_fin_val_pos (k : Fin K) : 0 < (K : ℝ) - (k.val : ℝ) :=
+  sub_pos.mpr (Nat.cast_lt.mpr k.isLt)
 
 private lemma sum_ite_le_one (k : Fin K) :
-    (∑ j : Fin K, if k ≤ j then (1 : ℝ) else 0) = (K : ℝ) - (k.1 : ℝ) := by
+    (∑ j : Fin K, if k ≤ j then (1 : ℝ) else 0) = (K : ℝ) - (k.val : ℝ) := by
   rw [Finset.sum_boole]
-  have hcard : (Finset.univ.filter fun j : Fin K ↦ k ≤ j).card = K - k.1 := by
-    rw [← Nat.card_Ico k.1 K]
-    refine Finset.card_bij (fun j _ ↦ j.1)
-      (fun j hj ↦ Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hj).2, j.2⟩)
+  have hcard : (Finset.univ.filter fun j : Fin K ↦ k ≤ j).card = K - k.val := by
+    rw [← Nat.card_Ico k.val K]
+    refine Finset.card_bij (fun j _ ↦ j.val)
+      (fun j hj ↦ Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hj).2, j.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun m hm ↦ ⟨⟨m, (Finset.mem_Ico.mp hm).2⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_Ico.mp hm).1⟩, rfl⟩)
-  rw [hcard, Nat.cast_sub k.2.le]
+  rw [hcard, Nat.cast_sub k.isLt.le]
 
 private lemma sum_comp_orderStatistic (x : Fin K → ℝ) (f : ℝ → ℝ) :
     ∑ j : Fin K, f (x j) = ∑ j : Fin K, f (TauCeti.orderStatistic j x) := by
@@ -621,13 +628,13 @@ private lemma orderStatistic_monotone_tuple (k : Fin K) :
 private lemma sum_tail_sub_const (k : Fin K) (x : Fin K → ℝ) (η : ℝ) :
     (∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x - η else 0) =
       (∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x else 0) -
-        ((K : ℝ) - (k.1 : ℝ)) * η := by
+        ((K : ℝ) - (k.val : ℝ)) * η := by
   have h1 : (∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x - η else 0) =
       (∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x else 0) -
         ∑ j : Fin K, if k ≤ j then η else 0 := by
     rw [← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> ring
-  have h2 : (∑ j : Fin K, if k ≤ j then η else 0) = ((K : ℝ) - (k.1 : ℝ)) * η := by
+  have h2 : (∑ j : Fin K, if k ≤ j then η else 0) = ((K : ℝ) - (k.val : ℝ)) * η := by
     rw [← sum_ite_le_one k, Finset.sum_mul]
     exact Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> ring
   rw [h1, h2]
@@ -684,7 +691,7 @@ linear program `η + (K - k)⁻¹ * ∑ j, u j` subject to `0 ≤ u j` and `x j 
 theorem isLeast_epigraph_discreteCVaR (k : Fin K) (x : Fin K → ℝ) :
     IsLeast {v : ℝ | ∃ (η : ℝ) (u : Fin K → ℝ),
       (∀ j, 0 ≤ u j) ∧ (∀ j, x j - η ≤ u j) ∧
-        v = η + ((K : ℝ) - (k.1 : ℝ))⁻¹ * ∑ j : Fin K, u j} (discreteCVaR k x) := by
+        v = η + ((K : ℝ) - (k.val : ℝ))⁻¹ * ∑ j : Fin K, u j} (discreteCVaR k x) := by
   refine ⟨⟨TauCeti.orderStatistic k x, fun j ↦ max (x j - TauCeti.orderStatistic k x) 0,
       fun _ ↦ le_max_right _ _, fun _ ↦ le_max_left _ _,
       (discreteRUObj_orderStatistic_eq_discreteCVaR k x).symm⟩, ?_⟩
@@ -699,7 +706,7 @@ theorem discreteCVaR_eq_sInf_epigraph (k : Fin K) (x : Fin K → ℝ) :
     discreteCVaR k x =
       sInf {v : ℝ | ∃ (η : ℝ) (u : Fin K → ℝ),
         (∀ j, 0 ≤ u j) ∧ (∀ j, x j - η ≤ u j) ∧
-          v = η + ((K : ℝ) - (k.1 : ℝ))⁻¹ * ∑ j : Fin K, u j} :=
+          v = η + ((K : ℝ) - (k.val : ℝ))⁻¹ * ∑ j : Fin K, u j} :=
   (isLeast_epigraph_discreteCVaR k x).csInf_eq.symm
 
 /-- `discreteCVaR k` is permutation-invariant (law-invariant on uniform empirical samples). -/
@@ -725,7 +732,7 @@ theorem isCoherentRiskMeasure_discreteCVaR (k : Fin K) :
         TauCeti.orderStatistic_comp_of_monotone (· + c) (fun _ _ h ↦ add_le_add_left h c) j x
     have hsum : (∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x + c else 0) =
         (∑ j : Fin K, if k ≤ j then TauCeti.orderStatistic j x else 0) +
-          ((K : ℝ) - (k.1 : ℝ)) * c := by
+          ((K : ℝ) - (k.val : ℝ)) * c := by
       simpa only [sub_neg_eq_add, mul_neg] using sum_tail_sub_const k x (-c)
     rw [discreteCVaR_apply, discreteCVaR_apply]
     simp_rw [hshift]
@@ -763,7 +770,7 @@ theorem isConvexRiskMeasure_discreteCVaR (k : Fin K) :
 
 private lemma sum_fin_diff_le (a : Fin K → ℝ) (j : Fin K) :
     (∑ k : Fin K, if k ≤ j then
-      (a k - if h : 0 < k.1 then a ⟨k.1 - 1, by omega⟩ else 0) else 0) = a j := by
+      (a k - if h : 0 < k.val then a ⟨k.val - 1, by omega⟩ else 0) else 0) = a j := by
   obtain ⟨m, hm⟩ := j
   induction m with
   | zero =>
@@ -775,31 +782,32 @@ private lemma sum_fin_diff_le (a : Fin K → ℝ) (j : Fin K) :
   | succ m ih =>
     have hsplit : ∀ k : Fin K,
         (if k ≤ (⟨m + 1, hm⟩ : Fin K) then
-          (a k - if h : 0 < k.1 then a ⟨k.1 - 1, by omega⟩ else 0) else 0) =
+          (a k - if h : 0 < k.val then a ⟨k.val - 1, by omega⟩ else 0) else 0) =
         (if k ≤ (⟨m, by omega⟩ : Fin K) then
-          (a k - if h : 0 < k.1 then a ⟨k.1 - 1, by omega⟩ else 0) else 0) +
+          (a k - if h : 0 < k.val then a ⟨k.val - 1, by omega⟩ else 0) else 0) +
         (if k = ⟨m + 1, hm⟩ then
-          (a k - if h : 0 < k.1 then a ⟨k.1 - 1, by omega⟩ else 0) else 0) := fun k ↦ by
+          (a k - if h : 0 < k.val then a ⟨k.val - 1, by omega⟩ else 0) else 0) := fun k ↦ by
       by_cases hkeq : k = ⟨m + 1, hm⟩
       · subst hkeq; simp [Fin.le_def]
       · have hiff : k ≤ (⟨m + 1, hm⟩ : Fin K) ↔ k ≤ (⟨m, by omega⟩ : Fin K) := by
-          simp only [Fin.le_def]; have hne : k.1 ≠ m + 1 := fun h ↦ hkeq (Fin.ext h); omega
+          simp only [Fin.le_def]; have hne : k.val ≠ m + 1 := fun h ↦ hkeq (Fin.ext h); omega
         simp [hkeq, hiff]
     simp_rw [hsplit]
     rw [Finset.sum_add_distrib, ih (by omega), Finset.sum_ite_eq']; simp
 
 private lemma sum_cvarWeight_mul_tail_avg (a y : Fin K → ℝ) :
     (∑ k : Fin K, cvarWeight a k *
-      (((K : ℝ) - (k.1 : ℝ))⁻¹ * ∑ j : Fin K, if k ≤ j then y j else 0)) =
+      (((K : ℝ) - (k.val : ℝ))⁻¹ * ∑ j : Fin K, if k ≤ j then y j else 0)) =
       ∑ j : Fin K, a j * y j := by
   have hcancel : ∀ k : Fin K, cvarWeight a k *
-      (((K : ℝ) - (k.1 : ℝ))⁻¹ * ∑ j : Fin K, if k ≤ j then y j else 0) =
+      (((K : ℝ) - (k.val : ℝ))⁻¹ * ∑ j : Fin K, if k ≤ j then y j else 0) =
       ∑ j : Fin K, if k ≤ j then
-        (a k - if h : 0 < k.1 then a ⟨k.1 - 1, by omega⟩ else 0) * y j else 0 := fun k ↦ by
-    have hne : (K : ℝ) - (k.1 : ℝ) ≠ 0 := (sub_fin_val_pos k).ne'
-    have hmul : cvarWeight a k * ((K : ℝ) - (k.1 : ℝ))⁻¹ =
-        a k - if h : 0 < k.1 then a ⟨k.1 - 1, by omega⟩ else 0 := by
-      rw [cvarWeight_apply, mul_comm ((K : ℝ) - (k.1 : ℝ)), mul_assoc, mul_inv_cancel₀ hne, mul_one]
+        (a k - if h : 0 < k.val then a ⟨k.val - 1, by omega⟩ else 0) * y j else 0 := fun k ↦ by
+    have hne : (K : ℝ) - (k.val : ℝ) ≠ 0 := (sub_fin_val_pos k).ne'
+    have hmul : cvarWeight a k * ((K : ℝ) - (k.val : ℝ))⁻¹ =
+        a k - if h : 0 < k.val then a ⟨k.val - 1, by omega⟩ else 0 := by
+      rw [cvarWeight_apply, mul_comm ((K : ℝ) -
+          (k.val : ℝ)), mul_assoc, mul_inv_cancel₀ hne, mul_one]
     rw [← mul_assoc, hmul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> ring
   simp_rw [hcancel]
@@ -823,7 +831,7 @@ theorem sum_cvarWeight_eq_sum (a : Fin K → ℝ) :
     ∑ k : Fin K, cvarWeight a k = ∑ k : Fin K, a k := by
   have h := sum_cvarWeight_mul_tail_avg a (fun _ ↦ 1)
   simp_rw [sum_ite_le_one, mul_one] at h
-  have h1 : ∀ k : Fin K, cvarWeight a k * (((K : ℝ) - (k.1 : ℝ))⁻¹ * ((K : ℝ) - (k.1 : ℝ))) =
+  have h1 : ∀ k : Fin K, cvarWeight a k * (((K : ℝ) - (k.val : ℝ))⁻¹ * ((K : ℝ) - (k.val : ℝ))) =
       cvarWeight a k := fun k ↦ by rw [inv_mul_cancel₀ (sub_fin_val_pos k).ne', mul_one]
   simpa only [h1] using h
 
@@ -940,18 +948,18 @@ lemma kusuokaTransitionMatrix_def {N : ℕ} (α : Fin N → ℝ) :
 /-- **Inverse Kusuoka weights** recovering the finite $\mathrm{CVaR}$ mixture weights on levels
 `t j.castSucc` from step-spectrum values `σ : Fin (M + 1) → ℝ`. -/
 def kusuokaWeight {M : ℕ} (t : Fin (M + 2) → ℝ) (σ : Fin (M + 1) → ℝ) (j : Fin (M + 1)) : ℝ :=
-  (1 - t j.castSucc) * (σ j - if h : 0 < j.1 then σ ⟨j.1 - 1, by omega⟩ else 0)
+  (1 - t j.castSucc) * (σ j - if h : 0 < j.val then σ ⟨j.val - 1, by omega⟩ else 0)
 
 /-- Definitional equality for `ProbabilityTheory.kusuokaWeight`. -/
 lemma kusuokaWeight_def {M : ℕ} (t : Fin (M + 2) → ℝ) (σ : Fin (M + 1) → ℝ) :
     kusuokaWeight t σ = fun j ↦
-      (1 - t j.castSucc) * (σ j - if h : 0 < j.1 then σ ⟨j.1 - 1, by omega⟩ else 0) := by rfl
+      (1 - t j.castSucc) * (σ j - if h : 0 < j.val then σ ⟨j.val - 1, by omega⟩ else 0) := by rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.kusuokaWeight`. -/
 @[simp, grind =] lemma kusuokaWeight_apply {M : ℕ} (t : Fin (M + 2) → ℝ)
     (σ : Fin (M + 1) → ℝ) (j : Fin (M + 1)) :
     kusuokaWeight t σ j =
-      (1 - t j.castSucc) * (σ j - if h : 0 < j.1 then σ ⟨j.1 - 1, by omega⟩ else 0) := by rfl
+      (1 - t j.castSucc) * (σ j - if h : 0 < j.val then σ ⟨j.val - 1, by omega⟩ else 0) := by rfl
 
 private lemma step_interval_disjoint {M : ℕ} {t : Fin (M + 2) → ℝ} (ht : StrictMono t)
     {i j : Fin (M + 1)} (hij : i ≠ j) :
@@ -976,8 +984,8 @@ private lemma exists_mem_step_interval {M : ℕ} {t : Fin (M + 2) → ℝ}
   refine ⟨i, (Finset.mem_filter.mp (s.max'_mem hs)).2, ?_⟩
   by_cases hlast : i = Fin.last M
   · rw [hlast, Fin.succ_last]; exact hu.2
-  · have hlt : i.1 + 1 < M + 1 := by have hne : i.1 ≠ M := fun h ↦ hlast (Fin.ext h); omega
-    let i' : Fin (M + 1) := ⟨i.1 + 1, hlt⟩
+  · have hlt : i.val + 1 < M + 1 := by have hne : i.val ≠ M := fun h ↦ hlast (Fin.ext h); omega
+    let i' : Fin (M + 1) := ⟨i.val + 1, hlt⟩
     have hi'_not : i' ∉ s := fun hmem ↦ by
       have hle : i' ≤ i := s.le_max' i' hmem
       simp only [Fin.le_def, i'] at hle; omega
@@ -1242,7 +1250,8 @@ theorem kusuokaTransitionMatrix_mulVec_kusuokaWeight {M : ℕ} {t : Fin (M + 2) 
       kusuokaTransitionMatrix (fun k ↦ t k.castSucc) i j * kusuokaWeight t σ j = σ i := by
   have hterm : ∀ j : Fin (M + 1),
       kusuokaTransitionMatrix (fun k ↦ t k.castSucc) i j * kusuokaWeight t σ j =
-      if j ≤ i then (σ j - if h : 0 < j.1 then σ ⟨j.1 - 1, by omega⟩ else 0) else 0 := fun j ↦ by
+      if j ≤ i then (σ j - if h : 0 < j.val then σ ⟨j.val - 1, by omega⟩ else 0) else 0 :=
+          fun j ↦ by
     rw [kusuokaTransitionMatrix_apply, kusuokaWeight_apply]
     by_cases hji : j ≤ i
     · simp only [hji, ↓reduceIte]

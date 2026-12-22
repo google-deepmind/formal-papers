@@ -411,24 +411,24 @@ theorem finite_setOf_mem_and_conj_mem_of_isFine_conedOffCayleyGraph {S : Set G}
   have hadj_c₂_g : (conedOffCayleyGraph S H).Adj (.inr p₂) (.inl g) :=
     (conedOffCayleyGraph_adj_inr_inl S H p₂ g).mpr rfl
   let Kset : Set G := {x : G | x ∈ H k ∧ g⁻¹ * x * g ∈ H m}
-  have hadj_xg_c₂ (x : Kset) : (conedOffCayleyGraph S H).Adj (.inl (x.1 * g)) (.inr p₂) :=
-    (conedOffCayleyGraph_adj_inl_inr S H (x.1 * g) p₂).mpr
-      (QuotientGroup.eq.mpr (by simpa [mul_inv_rev, mul_assoc] using (H m).inv_mem x.2.2))
-  let tailOf (x : Kset) : (conedOffCayleyGraph S H).Walk (.inl x.1) (.inl 1) :=
-    (inlGeodesicWalk hS H x.1 (x.1 * g)).append
+  have hadj_xg_c₂ (x : Kset) : (conedOffCayleyGraph S H).Adj (.inl (x.val * g)) (.inr p₂) :=
+    (conedOffCayleyGraph_adj_inl_inr S H (x.val * g) p₂).mpr
+      (QuotientGroup.eq.mpr (by simpa [mul_inv_rev, mul_assoc] using (H m).inv_mem x.property.2))
+  let tailOf (x : Kset) : (conedOffCayleyGraph S H).Walk (.inl x.val) (.inl 1) :=
+    (inlGeodesicWalk hS H x.val (x.val * g)).append
       (.cons (hadj_xg_c₂ x) (.cons hadj_c₂_g (inlGeodesicWalk hS H 1 g).reverse))
-  have hadj_c₁_x (x : Kset) : (conedOffCayleyGraph S H).Adj (.inr p₁) (.inl x.1) :=
-    (conedOffCayleyGraph_adj_inr_inl S H p₁ x.1).mpr
-      (QuotientGroup.eq.mpr (by simpa using (H k).inv_mem x.2.1))
+  have hadj_c₁_x (x : Kset) : (conedOffCayleyGraph S H).Adj (.inr p₁) (.inl x.val) :=
+    (conedOffCayleyGraph_adj_inr_inl S H p₁ x.val).mpr
+      (QuotientGroup.eq.mpr (by simpa using (H k).inv_mem x.property.1))
   let pathOf (x : Kset) : (conedOffCayleyGraph S H).Walk (.inr p₁) (.inl 1) :=
-    SimpleGraph.Walk.cons (hadj_c₁_x x) (tailOf x).toPath.1
+    SimpleGraph.Walk.cons (hadj_c₁_x x) (tailOf x).toPath.val
   have hmem (x : Kset) : pathOf x ∈ {q : (conedOffCayleyGraph S H).Walk (.inr p₁) (.inl 1) |
       q.IsPath ∧ q.length ≤ 2 * signedWordDist S 1 g + 3} := by
     have hc₁_not_tail : Sum.inr p₁ ∉ (tailOf x).support := by
       intro hmem_supp; dsimp only [tailOf] at hmem_supp
       rw [SimpleGraph.Walk.support_append] at hmem_supp
       rcases List.mem_append.mp hmem_supp with h₁ | h₂
-      · exact inr_notMem_inlGeodesicWalk hS H x.1 (x.1 * g) p₁ h₁
+      · exact inr_notMem_inlGeodesicWalk hS H x.val (x.val * g) p₁ h₁
       · have h₂' := List.tail_subset _ h₂
         rw [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_cons,
           SimpleGraph.Walk.support_reverse] at h₂'
@@ -437,18 +437,18 @@ theorem finite_setOf_mem_and_conj_mem_of_isFine_conedOffCayleyGraph {S : Set G}
         · rcases List.mem_cons.mp h₃ with heq_c | hw₀
           · exact hp_ne heq_c
           · exact inr_notMem_inlGeodesicWalk hS H 1 g p₁ (List.mem_reverse.mp hw₀)
-    have hc₁_not_tp : Sum.inr p₁ ∉ (tailOf x).toPath.1.support :=
+    have hc₁_not_tp : Sum.inr p₁ ∉ (tailOf x).toPath.val.support :=
       fun h ↦ hc₁_not_tail (SimpleGraph.Walk.support_toPath_subset_support _ h)
-    refine ⟨SimpleGraph.Walk.IsPath.cons (tailOf x).toPath.2 hc₁_not_tp, ?_⟩
-    have hwx_len : (inlGeodesicWalk hS H x.1 (x.1 * g)).length = signedWordDist S 1 g := by
-      rw [inlGeodesicWalk_length]; simpa using signedWordDist_mul_left S x.1 1 g
+    refine ⟨SimpleGraph.Walk.IsPath.cons (tailOf x).toPath.property hc₁_not_tp, ?_⟩
+    have hwx_len : (inlGeodesicWalk hS H x.val (x.val * g)).length = signedWordDist S 1 g := by
+      rw [inlGeodesicWalk_length]; simpa using signedWordDist_mul_left S x.val 1 g
     have hlen_tail : (tailOf x).length = 2 * signedWordDist S 1 g + 2 := by
       dsimp only [tailOf]
       rw [SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_cons,
         SimpleGraph.Walk.length_cons, SimpleGraph.Walk.length_reverse, hwx_len,
         inlGeodesicWalk_length]
       omega
-    have htp : (tailOf x).toPath.1.length ≤ (tailOf x).length :=
+    have htp : (tailOf x).toPath.val.length ≤ (tailOf x).length :=
       SimpleGraph.Walk.length_bypass_le_length (tailOf x)
     dsimp only [pathOf]; rw [SimpleGraph.Walk.length_cons]; omega
   have hinj : Function.Injective pathOf := fun x₁ x₂ heq ↦ by

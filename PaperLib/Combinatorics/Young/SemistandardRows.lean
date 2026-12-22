@@ -28,6 +28,8 @@ alphabet-bounded `TauCeti.BoundedSSYT n μ`.
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Chapters 1--2.
 * M. Lothaire, *Algebraic Combinatorics on Words*, Encyclopedia of Mathematics and its
   Applications 90, Cambridge University Press (2002), Chapter 5.
+* Daniel Turaev, *Principal ideals in a plactic monoid always intersect*, arXiv:2410.11047
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,17 +94,17 @@ private lemma mem_tableauShape_iff_getElem {α : Type*} [Preorder α] {T : List 
     simp [hi]
 
 private def toSSYT {μ : YoungDiagram} (T : {T : List (List ℕ) // T.IsTableauRows})
-    (hμ : T.1.tableauShape T.2 = μ) : SemistandardYoungTableau μ where
-  entry i j := if (i, j) ∈ μ then (T.1.getD i []).getD j 0 else 0
+    (hμ : T.val.tableauShape T.property = μ) : SemistandardYoungTableau μ where
+  entry i j := if (i, j) ∈ μ then (T.val.getD i []).getD j 0 else 0
   row_weak' {i j₁ j₂} hj hmem := by
     have hm1 : (i, j₁) ∈ μ := μ.up_left_mem le_rfl hj.le hmem
     simp only [hm1, hmem, ite_true]
     subst hμ
     obtain ⟨hi, hj₂⟩ := mem_tableauShape_iff_getElem.mp hmem
-    have hj₁ : j₁ < T.1[i].length := hj.trans hj₂
+    have hj₁ : j₁ < T.val[i].length := hj.trans hj₂
     rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hj₁,
       List.getD_eq_getElem _ _ hj₂]
-    exact (T.2.sortedLE T.1[i] (List.getElem_mem hi)).getElem_le_getElem_of_le hj.le
+    exact (T.property.sortedLE T.val[i] (List.getElem_mem hi)).getElem_le_getElem_of_le hj.le
   col_strict' {i₁ i₂ j} hi hmem := by
     have hm1 : (i₁, j) ∈ μ := μ.up_left_mem hi.le le_rfl hmem
     simp only [hm1, hmem, ite_true]
@@ -111,21 +113,21 @@ private def toSSYT {μ : YoungDiagram} (T : {T : List (List ℕ) // T.IsTableauR
     obtain ⟨hi₁, hj₁⟩ := mem_tableauShape_iff_getElem.mp hm1
     rw [List.getD_eq_getElem _ _ hi₁, List.getD_eq_getElem _ _ hi₂,
       List.getD_eq_getElem _ _ hj₁, List.getD_eq_getElem _ _ hj₂]
-    have hchain : ∀ (k a : ℕ) (hb : a + k + 1 < T.1.length),
-        (T.1[a]'(by omega)).IsRowAbove T.1[a + k + 1] := by
+    have hchain : ∀ (k a : ℕ) (hb : a + k + 1 < T.val.length),
+        (T.val[a]'(by omega)).IsRowAbove T.val[a + k + 1] := by
       intro k
       induction k with
       | zero =>
         intro a hb
-        have hstep := T.2.isRowAbove_getD a
+        have hstep := T.property.isRowAbove_getD a
         rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ hb] at hstep
         exact hstep
       | succ k ih =>
         intro a hb
         have h1 := ih a (by omega)
-        have h2 := T.2.isRowAbove_getD (a + k + 1)
+        have h2 := T.property.isRowAbove_getD (a + k + 1)
         rw [List.getD_eq_getElem _ _ (by omega),
-          List.getD_eq_getElem _ _ (by omega : a + k + 1 + 1 < T.1.length)] at h2
+          List.getD_eq_getElem _ _ (by omega : a + k + 1 + 1 < T.val.length)] at h2
         simpa only [Nat.add_assoc] using h1.trans h2
     obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt hi
     have hik : i₂ = i₁ + k + 1 := by omega
@@ -134,8 +136,8 @@ private def toSSYT {μ : YoungDiagram} (T : {T : List (List ℕ) // T.IsTableauR
   zeros' {_ _} hmem := by simp [hmem]
 
 private lemma toSSYT_apply {μ : YoungDiagram} (T : {T : List (List ℕ) // T.IsTableauRows})
-    (hμ : T.1.tableauShape T.2 = μ) (i j : ℕ) :
-    toSSYT T hμ i j = if (i, j) ∈ μ then (T.1.getD i []).getD j 0 else 0 := rfl
+    (hμ : T.val.tableauShape T.property = μ) (i j : ℕ) :
+    toSSYT T hμ i j = if (i, j) ∈ μ then (T.val.getD i []).getD j 0 else 0 := rfl
 
 private def ofSSYT (μ : YoungDiagram) (S : SemistandardYoungTableau μ) :
     {T : List (List ℕ) // T.IsTableauRows} :=
@@ -166,7 +168,7 @@ private def ofSSYT (μ : YoungDiagram) (S : SemistandardYoungTableau μ) :
       exact S.col_strict (Nat.lt_succ_self i) (YoungDiagram.mem_iff_lt_rowLen.mpr hl)⟩
 
 private lemma tableauShape_ofSSYT {μ : YoungDiagram} (S : SemistandardYoungTableau μ) :
-    (ofSSYT μ S).1.tableauShape (ofSSYT μ S).2 = μ := by
+    (ofSSYT μ S).val.tableauShape (ofSSYT μ S).property = μ := by
   apply YoungDiagram.rowLen_injective
   funext i
   rw [rowLen_tableauShape]
@@ -174,7 +176,7 @@ private lemma tableauShape_ofSSYT {μ : YoungDiagram} (S : SemistandardYoungTabl
   · rw [List.getD_eq_getElem _ _ (by simp [ofSSYT, hi])]
     simp [ofSSYT]
   · rw [List.getD_eq_default _ _ (by simp [ofSSYT, Nat.le_of_not_lt hi]), List.length_nil]
-    exact (YoungDiagram.rowLen_eq_zero_of_colLen_le (Nat.le_of_not_lt hi)).symm
+    exact (YoungDiagram.rowLen_eq_zero_iff.mpr (Nat.le_of_not_lt hi)).symm
 
 private lemma ssyt_heq {μ₁ μ₂ : YoungDiagram} (h : μ₁ = μ₂)
     {S₁ : SemistandardYoungTableau μ₁} {S₂ : SemistandardYoungTableau μ₂}
@@ -186,19 +188,20 @@ private lemma ssyt_heq {μ₁ μ₂ : YoungDiagram} (h : μ₁ = μ₂)
 `⟨μ, S⟩` of a Young diagram and a Mathlib `SemistandardYoungTableau μ`. -/
 def tableauRowsEquivSSYT :
     {T : List (List ℕ) // T.IsTableauRows} ≃ Σ μ : YoungDiagram, SemistandardYoungTableau μ where
-  toFun T := ⟨T.1.tableauShape T.2, toSSYT T rfl⟩
+  toFun T := ⟨T.val.tableauShape T.property, toSSYT T rfl⟩
   invFun p := ofSSYT p.1 p.2
   left_inv T := by
     apply Subtype.ext
-    have hlen : (T.1.tableauShape T.2).colLen 0 = T.1.length := colLen_zero_tableauShape T.2
+    have hlen : (T.val.tableauShape T.property).colLen 0 = T.val.length :=
+      colLen_zero_tableauShape T.property
     refine List.ext_get (by simp [ofSSYT, hlen]) fun i hi₁ hi₂ => ?_
-    have hrlen : (T.1.tableauShape T.2).rowLen i = T.1[i].length := by
+    have hrlen : (T.val.tableauShape T.property).rowLen i = T.val[i].length := by
       rw [rowLen_tableauShape, List.getD_eq_getElem _ _ hi₂]
     refine List.ext_get (by simp [ofSSYT, hrlen]) fun j hj₁ hj₂ => ?_
-    have hjlt : j < (T.1.tableauShape T.2).rowLen i := by simpa [ofSSYT] using hj₁
-    have hmem : (i, j) ∈ T.1.tableauShape T.2 := YoungDiagram.mem_iff_lt_rowLen.mpr hjlt
-    have hj₂' : j < T.1[i].length := by simpa [List.get_eq_getElem] using hj₂
-    change (ofSSYT (T.1.tableauShape T.2) (toSSYT T rfl)).1[i][j] = T.1[i][j]
+    have hjlt : j < (T.val.tableauShape T.property).rowLen i := by simpa [ofSSYT] using hj₁
+    have hmem : (i, j) ∈ T.val.tableauShape T.property := YoungDiagram.mem_iff_lt_rowLen.mpr hjlt
+    have hj₂' : j < T.val[i].length := by simpa [List.get_eq_getElem] using hj₂
+    change (ofSSYT (T.val.tableauShape T.property) (toSSYT T rfl)).val[i][j] = T.val[i][j]
     simp only [ofSSYT, List.getElem_map, List.getElem_range]
     rw [toSSYT_apply, ite_eq_left hmem, List.getD_eq_getElem _ _ hi₂,
       List.getD_eq_getElem _ _ hj₂']
@@ -208,27 +211,27 @@ def tableauRowsEquivSSYT :
     refine Sigma.ext hsh (ssyt_heq hsh fun i j => ?_)
     rw [toSSYT_apply]
     by_cases hij : (i, j) ∈ μ
-    · have hij' : (i, j) ∈ (ofSSYT μ S).1.tableauShape (ofSSYT μ S).2 := by rwa [hsh]
+    · have hij' : (i, j) ∈ (ofSSYT μ S).val.tableauShape (ofSSYT μ S).property := by rwa [hsh]
       have hi : i < μ.colLen 0 := YoungDiagram.lt_colLen_zero_of_mem hij
       have hj : j < μ.rowLen i := YoungDiagram.mem_iff_lt_rowLen.mp hij
-      have hi' : i < (ofSSYT μ S).1.length := by simp [ofSSYT, hi]
-      have hj' : j < ((ofSSYT μ S).1[i]).length := by simp [ofSSYT, hj]
+      have hi' : i < (ofSSYT μ S).val.length := by simp [ofSSYT, hi]
+      have hj' : j < ((ofSSYT μ S).val[i]).length := by simp [ofSSYT, hj]
       rw [ite_eq_left hij', List.getD_eq_getElem _ _ hi', List.getD_eq_getElem _ _ hj']
       simp [ofSSYT]
-    · have hij' : (i, j) ∉ (ofSSYT μ S).1.tableauShape (ofSSYT μ S).2 := by rwa [hsh]
+    · have hij' : (i, j) ∉ (ofSSYT μ S).val.tableauShape (ofSSYT μ S).property := by rwa [hsh]
       rw [ite_eq_right hij', S.zeros hij]
 
 /-- The Young diagram component of `List.tableauRowsEquivSSYT T` equals `T.1.tableauShape T.2`. -/
 @[simp]
 theorem tableauRowsEquivSSYT_fst (T : {T : List (List ℕ) // T.IsTableauRows}) :
-    (tableauRowsEquivSSYT T).1 = T.1.tableauShape T.2 := by
+    (tableauRowsEquivSSYT T).1 = T.val.tableauShape T.property := by
   dsimp only [tableauRowsEquivSSYT]
   rfl
 
 /-- Entry evaluation for `(List.tableauRowsEquivSSYT T).2`. -/
 theorem tableauRowsEquivSSYT_entry (T : {T : List (List ℕ) // T.IsTableauRows}) (i j : ℕ) :
     (tableauRowsEquivSSYT T).2 i j =
-      if (i, j) ∈ T.1.tableauShape T.2 then (T.1.getD i []).getD j 0 else 0 := by
+      if (i, j) ∈ T.val.tableauShape T.property then (T.val.getD i []).getD j 0 else 0 := by
   dsimp only [tableauRowsEquivSSYT]
   rfl
 
@@ -244,12 +247,13 @@ private lemma card_filter_getD_eq_count (row : List ℕ) (x : ℕ) :
 /-- The multiplicity of `x : ℕ` in `T.1.flatten` equals `SemistandardYoungTableau.content` of
 `(List.tableauRowsEquivSSYT T).2` at `x`. -/
 theorem count_flatten_tableauRowsEquivSSYT (T : {T : List (List ℕ) // T.IsTableauRows}) (x : ℕ) :
-    (tableauRowsEquivSSYT T).2.content x = T.1.flatten.count x := by
+    (tableauRowsEquivSSYT T).2.content x = T.val.flatten.count x := by
   classical
   rw [SemistandardYoungTableau.content_apply]
-  change ((T.1.tableauShape T.2).cells.filter fun c => toSSYT T rfl c.1 c.2 = x).card =
-    T.1.flatten.count x
-  have hflat : T.1.flatten.count x = ∑ i ∈ Finset.range T.1.length, (T.1.getD i []).count x := by
+  change ((T.val.tableauShape T.property).cells.filter fun c => toSSYT T rfl c.1 c.2 = x).card =
+    T.val.flatten.count x
+  have hflat : T.val.flatten.count x =
+    ∑ i ∈ Finset.range T.val.length, (T.val.getD i []).count x := by
     have go : ∀ (rows : List (List ℕ)),
         rows.flatten.count x = ∑ i ∈ Finset.range rows.length, (rows.getD i []).count x := by
       intro rows
@@ -259,18 +263,18 @@ theorem count_flatten_tableauRowsEquivSSYT (T : {T : List (List ℕ) // T.IsTabl
         simp only [List.flatten_cons, List.count_append, List.length_cons,
           Finset.sum_range_succ', List.getD_cons_zero, List.getD_cons_succ]
         rw [ih, Nat.add_comm]
-    exact go T.1
+    exact go T.val
   rw [hflat]
-  have hcells : ((T.1.tableauShape T.2).cells.filter fun c =>
+  have hcells : ((T.val.tableauShape T.property).cells.filter fun c =>
       toSSYT T rfl c.1 c.2 = x).card =
-      ∑ i ∈ Finset.range T.1.length,
-        ((Finset.range (T.1.getD i []).length).filter fun j =>
-          (T.1.getD i []).getD j 0 = x).card := by
-    have hinj : (T.1.tableauShape T.2).cells.filter
+      ∑ i ∈ Finset.range T.val.length,
+        ((Finset.range (T.val.getD i []).length).filter fun j =>
+          (T.val.getD i []).getD j 0 = x).card := by
+    have hinj : (T.val.tableauShape T.property).cells.filter
         (fun c => toSSYT T rfl c.1 c.2 = x) =
-        (Finset.range T.1.length).biUnion fun i =>
-          ((Finset.range (T.1.getD i []).length).filter
-            (fun j => (T.1.getD i []).getD j 0 = x)).map
+        (Finset.range T.val.length).biUnion fun i =>
+          ((Finset.range (T.val.getD i []).length).filter
+            (fun j => (T.val.getD i []).getD j 0 = x)).map
             ⟨fun j => (i, j), fun _ _ h => (Prod.ext_iff.mp h).2⟩ := by
       ext ⟨i, j⟩
       simp only [Finset.mem_filter, YoungDiagram.mem_cells, Finset.mem_biUnion,
@@ -278,7 +282,7 @@ theorem count_flatten_tableauRowsEquivSSYT (T : {T : List (List ℕ) // T.IsTabl
       constructor
       · rintro ⟨hm, heq⟩
         obtain ⟨hi, hj⟩ := mem_tableauShape_iff_getElem.mp hm
-        have hj' : j < (T.1.getD i []).length := by
+        have hj' : j < (T.val.getD i []).length := by
           rw [List.getD_eq_getElem _ _ hi]
           exact hj
         refine ⟨i, hi, j, ⟨hj', ?_⟩, rfl⟩
@@ -287,10 +291,10 @@ theorem count_flatten_tableauRowsEquivSSYT (T : {T : List (List ℕ) // T.IsTabl
       · rintro ⟨i', hi', j', ⟨hj', heq⟩, hpair⟩
         change (i', j') = (i, j) at hpair
         obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp hpair
-        have hj'' : j' < T.1[i'].length := by
+        have hj'' : j' < T.val[i'].length := by
           rw [List.getD_eq_getElem _ _ hi'] at hj'
           exact hj'
-        have hm : (i', j') ∈ T.1.tableauShape T.2 :=
+        have hm : (i', j') ∈ T.val.tableauShape T.property :=
           mem_tableauShape_iff_getElem.mpr ⟨hi', hj''⟩
         refine ⟨hm, ?_⟩
         rw [toSSYT_apply, ite_eq_left hm]
@@ -304,13 +308,13 @@ theorem count_flatten_tableauRowsEquivSSYT (T : {T : List (List ℕ) // T.IsTabl
       rcases hjs with ⟨_, _, hpair2⟩
       exact hij ((Prod.ext_iff.mp hpair1).1.trans (Prod.ext_iff.mp hpair2).1.symm)
   rw [hcells]
-  refine Finset.sum_congr rfl fun i _ => card_filter_getD_eq_count (T.1.getD i []) x
+  refine Finset.sum_congr rfl fun i _ => card_filter_getD_eq_count (T.val.getD i []) x
 
 private def ofBoundedSSYT {n : ℕ} (μ : YoungDiagram) (S : TauCeti.BoundedSSYT n μ) :
     {T : List (List (Fin n)) // T.IsTableauRows} :=
   ⟨(List.range (μ.colLen 0)).map (fun i =>
     (List.finRange (μ.rowLen i)).map (fun j : Fin (μ.rowLen i) =>
-      ⟨S.1 i j, S.2 i j (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt)⟩)), by
+      ⟨S.val i j, S.property i j (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt)⟩)), by
     refine ⟨?_, ?_, ?_⟩
     · intro hmem
       obtain ⟨i, hi, heq⟩ := List.mem_map.mp hmem
@@ -326,7 +330,7 @@ private def ofBoundedSSYT {n : ℕ} (μ : YoungDiagram) (S : TauCeti.BoundedSSYT
       intro j₁ j₂ hj₁ hj₂ hle
       simp only [List.length_map, List.length_finRange] at hj₂
       simp only [List.getElem_map, List.getElem_finRange]
-      exact Fin.mk_le_mk.mpr (S.1.row_weak_of_le hle (YoungDiagram.mem_iff_lt_rowLen.mpr hj₂))
+      exact Fin.mk_le_mk.mpr (S.val.row_weak_of_le hle (YoungDiagram.mem_iff_lt_rowLen.mpr hj₂))
     · rw [List.isChain_iff_getElem]
       intro i hi
       simp only [List.length_map, List.length_range] at hi
@@ -334,12 +338,12 @@ private def ofBoundedSSYT {n : ℕ} (μ : YoungDiagram) (S : TauCeti.BoundedSSYT
       refine ⟨by simpa using μ.rowLen_anti i (i + 1) (Nat.le_succ i), fun j hu hl => ?_⟩
       simp only [List.length_map, List.length_finRange] at hu hl
       simp only [List.getElem_map, List.getElem_finRange]
-      exact Fin.mk_lt_mk.mpr (S.1.col_strict (Nat.lt_succ_self i)
+      exact Fin.mk_lt_mk.mpr (S.val.col_strict (Nat.lt_succ_self i)
         (YoungDiagram.mem_iff_lt_rowLen.mpr (by simpa [List.getElem_range] using hl)))⟩
 
 private lemma boundedSSYT_heq {n : ℕ} {μ₁ μ₂ : YoungDiagram} (h : μ₁ = μ₂)
     {b₁ : TauCeti.BoundedSSYT n μ₁} {b₂ : TauCeti.BoundedSSYT n μ₂}
-    (heq : ∀ i j, b₁.1 i j = b₂.1 i j) : b₁ ≍ b₂ := by
+    (heq : ∀ i j, b₁.val i j = b₂.val i j) : b₁ ≍ b₂ := by
   subst h
   exact heq_of_eq (Subtype.ext (SemistandardYoungTableau.ext heq))
 
@@ -367,8 +371,8 @@ def tableauRowsEquivBoundedSSYT (n : ℕ) :
       Σ μ : YoungDiagram, TauCeti.BoundedSSYT n μ where
   toFun T :=
     let Tnat : {T : List (List ℕ) // T.IsTableauRows} :=
-      ⟨T.1.map (List.map Fin.val), isTableauRows_map_finVal T.2⟩
-    ⟨Tnat.1.tableauShape Tnat.2, ⟨toSSYT Tnat rfl, fun i j hij => by
+      ⟨T.val.map (List.map Fin.val), isTableauRows_map_finVal T.property⟩
+    ⟨Tnat.val.tableauShape Tnat.property, ⟨toSSYT Tnat rfl, fun i j hij => by
       obtain ⟨hi, hj⟩ := mem_tableauShape_iff_getElem.mp hij
       rw [toSSYT_apply, ite_eq_left hij, List.getD_eq_getElem _ _ hi,
         List.getD_eq_getElem _ _ hj]
@@ -377,83 +381,85 @@ def tableauRowsEquivBoundedSSYT (n : ℕ) :
   invFun p := ofBoundedSSYT p.1 p.2
   left_inv T := by
     apply Subtype.ext
-    have hlen : ((T.1.map (List.map Fin.val)).tableauShape
-        (isTableauRows_map_finVal T.2)).colLen 0 = T.1.length := by
+    have hlen : ((T.val.map (List.map Fin.val)).tableauShape
+        (isTableauRows_map_finVal T.property)).colLen 0 = T.val.length := by
       rw [colLen_zero_tableauShape, List.length_map]
     refine List.ext_get (by simp [ofBoundedSSYT, hlen]) fun i hi₁ hi₂ => ?_
-    have hrlen : ((T.1.map (List.map Fin.val)).tableauShape
-        (isTableauRows_map_finVal T.2)).rowLen i = T.1[i].length := by
+    have hrlen : ((T.val.map (List.map Fin.val)).tableauShape
+        (isTableauRows_map_finVal T.property)).rowLen i = T.val[i].length := by
       rw [rowLen_tableauShape, List.getD_eq_getElem _ _ (by simp [hi₂]), List.getElem_map,
         List.length_map]
     refine List.ext_get (by simp [ofBoundedSSYT, hrlen]) fun j hj₁ hj₂ => ?_
-    have hjlt : j < ((T.1.map (List.map Fin.val)).tableauShape
-        (isTableauRows_map_finVal T.2)).rowLen i := by
+    have hjlt : j < ((T.val.map (List.map Fin.val)).tableauShape
+        (isTableauRows_map_finVal T.property)).rowLen i := by
       simpa [ofBoundedSSYT] using hj₁
-    have hmem : (i, j) ∈ (T.1.map (List.map Fin.val)).tableauShape
-        (isTableauRows_map_finVal T.2) :=
+    have hmem : (i, j) ∈ (T.val.map (List.map Fin.val)).tableauShape
+        (isTableauRows_map_finVal T.property) :=
       YoungDiagram.mem_iff_lt_rowLen.mpr hjlt
-    have hi' : i < (T.1.map (List.map Fin.val)).length := by simp [hi₂]
-    have hj' : j < ((T.1.map (List.map Fin.val))[i]).length := by
+    have hi' : i < (T.val.map (List.map Fin.val)).length := by simp [hi₂]
+    have hj' : j < ((T.val.map (List.map Fin.val))[i]).length := by
       simpa [List.get_eq_getElem] using hj₂
     apply Fin.ext
-    change (ofBoundedSSYT _ _).1[i][j].val = T.1[i][j].val
+    change (ofBoundedSSYT _ _).val[i][j].val = T.val[i][j].val
     simp only [ofBoundedSSYT, List.getElem_map, List.getElem_range, List.getElem_finRange]
-    change (toSSYT ⟨T.1.map (List.map Fin.val), isTableauRows_map_finVal T.2⟩ rfl) i j =
-      (T.1[i][j]).val
+    change (toSSYT ⟨T.val.map (List.map Fin.val), isTableauRows_map_finVal T.property⟩ rfl) i j =
+      (T.val[i][j]).val
     rw [toSSYT_apply, ite_eq_left hmem, List.getD_eq_getElem _ _ hi', List.getD_eq_getElem _ _ hj']
     simp
   right_inv := by
     rintro ⟨μ, S⟩
-    have hnat : ((ofBoundedSSYT μ S).1.map (List.map Fin.val)) = (ofSSYT μ S.1).1 := by
+    have hnat : ((ofBoundedSSYT μ S).val.map (List.map Fin.val)) = (ofSSYT μ S.val).val := by
       refine List.ext_get (by simp [ofBoundedSSYT, ofSSYT]) fun i hi₁ hi₂ => ?_
       refine List.ext_get (by simp [ofBoundedSSYT, ofSSYT]) fun j hj₁ hj₂ => ?_
       simp [ofBoundedSSYT, ofSSYT]
-    have hsh : ((ofBoundedSSYT μ S).1.map (List.map Fin.val)).tableauShape
-        (isTableauRows_map_finVal (ofBoundedSSYT μ S).2) = μ := by
+    have hsh : ((ofBoundedSSYT μ S).val.map (List.map Fin.val)).tableauShape
+        (isTableauRows_map_finVal (ofBoundedSSYT μ S).property) = μ := by
       apply YoungDiagram.rowLen_injective
       funext i
       rw [rowLen_tableauShape]
       simp only [hnat]
-      rw [← rowLen_tableauShape (ofSSYT μ S.1).2 i, tableauShape_ofSSYT S.1]
+      rw [← rowLen_tableauShape (ofSSYT μ S.val).property i, tableauShape_ofSSYT S.val]
     refine Sigma.ext hsh (boundedSSYT_heq hsh fun i j => ?_)
-    change (toSSYT ⟨(ofBoundedSSYT μ S).1.map (List.map Fin.val),
-      isTableauRows_map_finVal (ofBoundedSSYT μ S).2⟩ rfl) i j = S.1 i j
+    change (toSSYT ⟨(ofBoundedSSYT μ S).val.map (List.map Fin.val),
+      isTableauRows_map_finVal (ofBoundedSSYT μ S).property⟩ rfl) i j = S.val i j
     rw [toSSYT_apply]
     by_cases hij : (i, j) ∈ μ
-    · have hij' : (i, j) ∈ ((ofBoundedSSYT μ S).1.map (List.map Fin.val)).tableauShape
-          (isTableauRows_map_finVal (ofBoundedSSYT μ S).2) := by rwa [hsh]
+    · have hij' : (i, j) ∈ ((ofBoundedSSYT μ S).val.map (List.map Fin.val)).tableauShape
+          (isTableauRows_map_finVal (ofBoundedSSYT μ S).property) := by rwa [hsh]
       have hi : i < μ.colLen 0 := YoungDiagram.lt_colLen_zero_of_mem hij
       have hj : j < μ.rowLen i := YoungDiagram.mem_iff_lt_rowLen.mp hij
-      have hi' : i < ((ofBoundedSSYT μ S).1.map (List.map Fin.val)).length := by
+      have hi' : i < ((ofBoundedSSYT μ S).val.map (List.map Fin.val)).length := by
         simp [ofBoundedSSYT, hi]
-      have hj' : j < (((ofBoundedSSYT μ S).1.map (List.map Fin.val))[i]).length := by
+      have hj' : j < (((ofBoundedSSYT μ S).val.map (List.map Fin.val))[i]).length := by
         simp [ofBoundedSSYT, hj]
       rw [ite_eq_left hij', List.getD_eq_getElem _ _ hi', List.getD_eq_getElem _ _ hj']
       simp [ofBoundedSSYT]
-    · have hij' : (i, j) ∉ ((ofBoundedSSYT μ S).1.map (List.map Fin.val)).tableauShape
-          (isTableauRows_map_finVal (ofBoundedSSYT μ S).2) := by rwa [hsh]
-      rw [ite_eq_right hij', S.1.zeros hij]
+    · have hij' : (i, j) ∉ ((ofBoundedSSYT μ S).val.map (List.map Fin.val)).tableauShape
+          (isTableauRows_map_finVal (ofBoundedSSYT μ S).property) := by rwa [hsh]
+      rw [ite_eq_right hij', S.val.zeros hij]
 
 /-- The Young diagram component of `List.tableauRowsEquivBoundedSSYT n T` equals
 `T.1.tableauShape T.2`. -/
 @[simp]
 theorem tableauRowsEquivBoundedSSYT_fst (n : ℕ)
     (T : {T : List (List (Fin n)) // T.IsTableauRows}) :
-    (tableauRowsEquivBoundedSSYT n T).1 = T.1.tableauShape T.2 := by
+    (tableauRowsEquivBoundedSSYT n T).1 = T.val.tableauShape T.property := by
   dsimp only [tableauRowsEquivBoundedSSYT]
-  exact tableauShape_map_finVal T.2
+  exact tableauShape_map_finVal T.property
 
 /-- Entry evaluation for `(List.tableauRowsEquivBoundedSSYT n T).2`. -/
 theorem tableauRowsEquivBoundedSSYT_entry (n : ℕ)
     (T : {T : List (List (Fin n)) // T.IsTableauRows}) (i j : ℕ) :
-    (tableauRowsEquivBoundedSSYT n T).2.1 i j =
-      if (i, j) ∈ T.1.tableauShape T.2 then ((T.1.getD i []).map Fin.val).getD j 0 else 0 := by
-  change (toSSYT ⟨T.1.map (List.map Fin.val), isTableauRows_map_finVal T.2⟩ rfl) i j = _
-  rw [toSSYT_apply, tableauShape_map_finVal T.2]
-  by_cases hm : (i, j) ∈ T.1.tableauShape T.2
+    (tableauRowsEquivBoundedSSYT n T).2.val i j =
+      if (i,
+        j) ∈ T.val.tableauShape T.property then ((T.val.getD i []).map Fin.val).getD j 0 else 0 :=
+        by
+  change (toSSYT ⟨T.val.map (List.map Fin.val), isTableauRows_map_finVal T.property⟩ rfl) i j = _
+  rw [toSSYT_apply, tableauShape_map_finVal T.property]
+  by_cases hm : (i, j) ∈ T.val.tableauShape T.property
   · rw [ite_eq_left hm, ite_eq_left hm]
     obtain ⟨hi, _⟩ := mem_tableauShape_iff_getElem.mp hm
-    have hrow : (T.1.map (List.map Fin.val)).getD i [] = (T.1.getD i []).map Fin.val := by
+    have hrow : (T.val.map (List.map Fin.val)).getD i [] = (T.val.getD i []).map Fin.val := by
       rw [List.getD_eq_getElem _ _ (by simp [hi]), List.getD_eq_getElem _ _ hi, List.getElem_map]
     rw [hrow]
   · rw [ite_eq_right hm, ite_eq_right hm]

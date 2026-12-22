@@ -39,6 +39,12 @@ interlacing, and extremal coweight characterizations.
   `InformationTheory.generalizedCoweight_finrank_eq_zero_of_one_mem`,
   `InformationTheory.generalizedCoweight_finrank_sub_one_eq_one`: codimension-one interlacing and
   extremal coweight formulas for codes containing the all-ones word.
+
+## References
+
+* Eliseo Sarmiento-Rosales, José Alberto Guzmán-Vega, Juan Carlos Jiménez-Cervantes,
+  *Generalized Hamming Weights of AJ-Gorenstein One-Point Codes*, arXiv:2608.29508 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -594,7 +600,7 @@ private lemma finrank_shorten_scaledDual (C : LinearCode F ι) (v : ι → Fˣ) 
     Module.finrank F (shorten (scaledDual C v) T) =
       Module.finrank F (shorten (Submodule.euclideanDual C) T) := by
   classical
-  let vT : ↥T → Fˣ := fun j ↦ v j.1
+  let vT : ↥T → Fˣ := fun j ↦ v j.val
   let e : (↥T → F) ≃ₗ[F] (↥T → F) := monomialEquiv vT⁻¹ (Equiv.refl ↥T)
   have hmap : shorten (scaledDual C v) T =
       (shorten (Submodule.euclideanDual C) T).map e.toLinearMap := by
@@ -860,11 +866,11 @@ theorem generalizedCoweight_finrank_sub_one_eq_one [Finite ι] {C : LinearCode F
       Submodule.eq_top_of_finrank_eq hsup_dim
     have hker_le : D' ⊔ Submodule.span F ({v₁} : Set C) ≤ LinearMap.ker (f₀ - f₁) := by
       refine sup_le (fun u hu ↦ ?_) (by simp [Submodule.span_singleton_le_iff_mem, f₀, f₁, v₁])
-      have huD : u.1 ∈ D := by
+      have huD : u.val ∈ D := by
         rw [← hD'map]
         exact ⟨u, hu, rfl⟩
       rw [LinearMap.mem_ker, LinearMap.sub_apply]
-      simp [f₀, f₁, hi u.1 huD, hj u.1 huD]
+      simp [f₀, f₁, hi u.val huD, hj u.val huD]
     have hf_eq : f₀ = f₁ := by
       ext u
       have hu : u ∈ LinearMap.ker (f₀ - f₁) := hker_le (hsup_top ▸ Submodule.mem_top)

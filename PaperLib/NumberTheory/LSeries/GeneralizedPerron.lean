@@ -48,6 +48,11 @@ logarithmic-asymptotic results under nonnegative quadratic summatory growth.
   $\log A(x) / (2 \log x) \to 1$.
 - `LSeries.quadraticGrowth_natCast_succ`: benchmark quadratic-growth witness $t_n = n + 1$,
   $a_n = n + 1$.
+
+## References
+
+* Michael Montoro, *The Hlawka Zeta Function as a Respectable Object*, arXiv:1810.00382 (2018)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ noncomputable def orderIsoNatOfNoAccPtIci {S : Set ℝ} (hS0 : S ⊆ Set.Ici (0 
     exists_least_of_no_accPt_Ici hS0 hinf.nonempty hacc
   let _ : OrderBot S :=
     { bot := ⟨hleast.choose, hleast.choose_spec.1⟩
-      bot_le := fun y ↦ hleast.choose_spec.2 y.1 y.2 }
+      bot_le := fun y ↦ hleast.choose_spec.2 y.val y.property }
   let _ : NoMaxOrder S := by
     refine ⟨fun a ↦ ?_⟩
     have hfin : (S ∩ Set.Iic (a : ℝ)).Finite :=
@@ -124,7 +129,7 @@ noncomputable def orderIsoNatOfNoAccPtIci {S : Set ℝ} (hS0 : S ⊆ Set.Ici (0 
     have hfin : (S ∩ Set.Iic (b : ℝ)).Finite :=
       finite_inter_Iic_of_no_accPt_Ici hS0 hacc (b : ℝ)
     have himg : ((Subtype.val : S → ℝ) '' Set.Icc a b).Finite :=
-      hfin.subset fun y ⟨x, hx, hxy⟩ ↦ hxy ▸ ⟨x.2, hx.2⟩
+      hfin.subset fun y ⟨x, hx, hxy⟩ ↦ hxy ▸ ⟨x.property, hx.2⟩
     exact himg.of_finite_image Subtype.val_injective.injOn
   let _ : SuccOrder S := LinearLocallyFiniteOrder.succOrder S
   let _ : PredOrder S := LinearLocallyFiniteOrder.predOrder S
@@ -144,7 +149,7 @@ theorem range_coe_orderIsoNatOfNoAccPtIci {S : Set ℝ} (hS0 : S ⊆ Set.Ici (0 
   ext y
   constructor
   · rintro ⟨n, rfl⟩
-    exact (orderIsoNatOfNoAccPtIci hS0 hinf hacc n).2
+    exact (orderIsoNatOfNoAccPtIci hS0 hinf hacc n).property
   · intro hy
     obtain ⟨n, hn⟩ := (orderIsoNatOfNoAccPtIci hS0 hinf hacc).surjective ⟨y, hy⟩
     exact ⟨n, congrArg Subtype.val hn⟩

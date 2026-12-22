@@ -33,6 +33,11 @@ isomorphism, and concrete witnesses on `Fin 2` over `ℤ`.
   `TauCeti.WordSeries.coeff_shInv_pi`.
 - `TauCeti.WordSeries.X_zero_shuffleMul_X_one`, `TauCeti.WordSeries.X_zero_shuffleMul_X_one_ne_mul`,
   `TauCeti.WordSeries.shInvOneSub_X_zero_coeff_zero_zero`.
+
+## References
+
+* G. S. Venkatesh, *A Formal Power Series Approach to Multiplicative Dynamic and Static Output
+  Feedback*, arXiv:2207.08300 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -927,10 +932,7 @@ def piShuffleEquiv : ShuffleWordSeries ι (κ → S) ≃ₐ[S] (κ → ShuffleWo
   map_mul' _ _ := by
     funext k; apply ShuffleWordSeries.ext; ext w; simp [coeff_shuffleMul_pi, coeff_shuffleMul]
   map_add' _ _ := by funext k; apply ShuffleWordSeries.ext; ext w; simp
-  commutes' _ := by
-    funext k; apply ShuffleWordSeries.ext; ext w; classical
-    simp only [ofShuffle_toShuffle, coeff_mk, ofShuffle_algebraMap, Pi.algebraMap_apply, coeff_C]
-    split_ifs <;> rfl
+  map_smul' _ _ := by funext k; apply ShuffleWordSeries.ext; ext w; simp
 
 /-- Definitional characterization of `piShuffleEquiv`. -/
 theorem piShuffleEquiv_def :
@@ -945,8 +947,8 @@ theorem piShuffleEquiv_def :
           ShuffleWordSeries ι (κ → S) ≃ₐ[S] (κ → ShuffleWordSeries ι S)).map_mul'
         map_add' := (piShuffleEquiv :
           ShuffleWordSeries ι (κ → S) ≃ₐ[S] (κ → ShuffleWordSeries ι S)).map_add'
-        commutes' := (piShuffleEquiv :
-          ShuffleWordSeries ι (κ → S) ≃ₐ[S] (κ → ShuffleWordSeries ι S)).commutes' } := rfl
+        map_smul' := (piShuffleEquiv :
+          ShuffleWordSeries ι (κ → S) ≃ₐ[S] (κ → ShuffleWordSeries ι S)).map_smul' } := rfl
 
 @[simp] theorem piShuffleEquiv_apply (x : ShuffleWordSeries ι (κ → S)) (k : κ) :
     piShuffleEquiv x k = toShuffle (mk fun w ↦ coeff w x.ofShuffle k) := rfl
@@ -973,7 +975,7 @@ section PiCommRing
 variable {S : Type*} [CommRing S]
 
 private lemma pi_isUnit_iff_aux (a : κ → S) : IsUnit a ↔ ∀ k, IsUnit (a k) := by
-  refine ⟨fun ⟨u, hu⟩ k ↦ ⟨⟨u.1 k, u.2 k, congrFun u.mul_inv k, congrFun u.inv_mul k⟩,
+  refine ⟨fun ⟨u, hu⟩ k ↦ ⟨⟨u.val k, u.inv k, congrFun u.mul_inv k, congrFun u.inv_mul k⟩,
     congrFun hu k⟩, fun h ↦ ?_⟩
   exact ⟨⟨fun k ↦ (h k).unit, fun k ↦ ((h k).unit⁻¹ : Sˣ),
     funext fun k ↦ (h k).unit.mul_inv, funext fun k ↦ (h k).unit.inv_mul⟩,

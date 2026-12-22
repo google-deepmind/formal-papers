@@ -13,6 +13,7 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -33,9 +34,9 @@ probability measure `volume`.
 * `UnitAddTorus.besselWeightedBlock_eq_smul_besselPotentialSmooth_lpBlock`,
   `UnitAddTorus.besselWeightedBlock_neg_besselPotentialSmooth`: commutation identities linking
   `besselWeightedBlock` and `besselPotentialSmooth`.
-* `UnitAddTorus.mFourierCoeff_mul_eq_tsum`, `UnitAddTorus.bonyLowHigh`,
-  `UnitAddTorus.bonyResonant`, `UnitAddTorus.lpPartial_mul_lpPartial_eq_bony`: Fourier convolution
-  formula, frequency localization of low-high and resonant interactions, and exact Bony partition.
+* `UnitAddTorus.bonyLowHigh`, `UnitAddTorus.bonyResonant`,
+  `UnitAddTorus.lpPartial_mul_lpPartial_eq_bony`: frequency localization of low-high and resonant
+  interactions and exact Bony partition.
 * `UnitAddTorus.eLpNorm_le_of_forall_integral_mul_star_le`: `L^r` duality on `UnitAddTorus (Fin n)`
   against `smoothFunctions (Fin n)`.
 * `UnitAddTorus.katoPonce_periodic`: multidimensional periodic Kato–Ponce (fractional Leibniz)
@@ -47,6 +48,12 @@ probability measure `volume`.
   `UnitAddTorus (Fin 1)`.
 
 * Outline:.
+
+## References
+
+* Alexei A. Belyaev, Andrei A. Shkalikov, *Multipliers in the scale of periodic Bessel potential
+  spaces with smoothness indices of different signs*, arXiv:2212.05681 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -62,13 +69,19 @@ private abbrev Tor (n : ℕ) := UnitAddTorus (Fin n)
 
 private theorem summable_mFourierCoeff_smooth {n : ℕ} (f : smoothFunctions (Fin n)) :
     Summable fun k : Fin n → ℤ ↦ ‖mFourierCoeff (f : Tor n → ℂ) k‖ := by
-  simpa using summable_norm_mFourierCoeff_mul_pow f.2 le_rfl 0
+  simpa using summable_norm_mFourierCoeff_mul_pow f.property le_rfl 0
 
 private theorem hasSum_smooth_apply {n : ℕ} (f : smoothFunctions (Fin n)) (z : Tor n) :
     HasSum (fun k : Fin n → ℤ ↦ mFourierCoeff (f : Tor n → ℂ) k * mFourier k z)
       ((f : Tor n → ℂ) z) := by
   simpa only [Pi.smul_apply, smul_eq_mul] using
-    Pi.hasSum.1 (hasSum_mFourierCoeff_smul_mFourier f.2) z
+    Pi.hasSum.1 (hasSum_mFourierCoeff_smul_mFourier f.property) z
+
+private theorem smooth_eq_of_mFourierCoeff_eq {n : ℕ} {f g : Tor n → ℂ}
+    (hf : f ∈ smoothFunctions (Fin n)) (hg : g ∈ smoothFunctions (Fin n))
+    (h : ∀ k, mFourierCoeff f k = mFourierCoeff g k) : f = g :=
+  ((hasSum_mFourierCoeff_smul_mFourier hf).tsum_eq.symm.trans
+    (tsum_congr fun k ↦ by rw [h k])).trans (hasSum_mFourierCoeff_smul_mFourier hg).tsum_eq
 
 private theorem norm_sq_freqVec_eq_besselFreqSq {n : ℕ} (k : Fin n → ℤ) :
     ‖freqVec k‖ ^ 2 = besselFreqSq k := by
@@ -131,12 +144,12 @@ theorem mul_mem_smoothFunctions {n : ℕ} {f g : UnitAddTorus (Fin n) → ℂ}
 /-- Pointwise multiplication of smooth functions on `UnitAddTorus (Fin n)`. -/
 def smoothMul {n : ℕ} (f g : smoothFunctions (Fin n)) : smoothFunctions (Fin n) :=
   ⟨(f : UnitAddTorus (Fin n) → ℂ) * (g : UnitAddTorus (Fin n) → ℂ),
-    mul_mem_smoothFunctions f.2 g.2⟩
+    mul_mem_smoothFunctions f.property g.property⟩
 
 /-- Definitional formula for `UnitAddTorus.smoothMul`. -/
 theorem smoothMul_def {n : ℕ} (f g : smoothFunctions (Fin n)) :
     smoothMul f g = ⟨(f : UnitAddTorus (Fin n) → ℂ) * (g : UnitAddTorus (Fin n) → ℂ),
-      mul_mem_smoothFunctions f.2 g.2⟩ := by rfl
+      mul_mem_smoothFunctions f.property g.property⟩ := by rfl
 
 /-- Coercion of `smoothMul f g` to a function on `UnitAddTorus (Fin n)`. -/
 @[simp, grind =]
@@ -164,7 +177,7 @@ theorem integral_mul_star_eq_tsum_mFourierCoeff (n : ℕ) (f h : smoothFunctions
         (f : UnitAddTorus (Fin n) → ℂ) z * star ((h : UnitAddTorus (Fin n) → ℂ) z) =
       ∑' k : Fin n → ℤ, mFourierCoeff (f : UnitAddTorus (Fin n) → ℂ) k *
         star (mFourierCoeff (h : UnitAddTorus (Fin n) → ℂ) k) := by
-  have hh_cont := continuous_of_mem_smoothFunctions h.2
+  have hh_cont := continuous_of_mem_smoothFunctions h.property
   obtain ⟨Bh, hBh⟩ := isCompact_univ.exists_bound_of_continuousOn hh_cont.continuousOn
   have hterm_int (k : Fin n → ℤ) : Integrable (fun z : Tor n ↦
       mFourierCoeff (f : Tor n → ℂ) k * mFourier k z * star ((h : Tor n → ℂ) z)) volume :=
@@ -221,8 +234,8 @@ theorem besselWeightedBlock_eq_smul_besselPotentialSmooth_lpBlock (n : ℕ) (s :
       (((2 : ℝ) ^ (-(j : ℝ) * s) : ℝ) : ℂ) •
         (besselPotentialSmooth n s ⟨lpBlock n j (h : UnitAddTorus (Fin n) → ℂ),
           lpBlock_mem_smoothFunctions n j _⟩ : UnitAddTorus (Fin n) → ℂ) := by
-  refine eq_of_mFourierCoeff_eq (besselWeightedBlock_mem_smoothFunctions n s j _)
-    ((smoothFunctions (Fin n)).smul_mem _ (besselPotentialSmooth n s _).2) fun k ↦ ?_
+  refine smooth_eq_of_mFourierCoeff_eq (besselWeightedBlock_mem_smoothFunctions n s j _)
+    ((smoothFunctions (Fin n)).smul_mem _ (besselPotentialSmooth n s _).property) fun k ↦ ?_
   rw [mFourierCoeff_besselWeightedBlock, mFourierCoeff_smul, mFourierCoeff_besselPotentialSmooth,
     mFourierCoeff_lpBlock, norm_sq_freqVec_eq_besselFreqSq, smul_eq_mul, Complex.ofReal_mul]
   ring
@@ -234,7 +247,7 @@ theorem besselWeightedBlock_neg_besselPotentialSmooth (n : ℕ) (s : ℝ) (j : �
         (besselPotentialSmooth n s g : UnitAddTorus (Fin n) → ℂ) =
       (((2 : ℝ) ^ ((j : ℝ) * s) : ℝ) : ℂ) •
         lpBlock n j (g : UnitAddTorus (Fin n) → ℂ) := by
-  refine eq_of_mFourierCoeff_eq (besselWeightedBlock_mem_smoothFunctions n (-s) j _)
+  refine smooth_eq_of_mFourierCoeff_eq (besselWeightedBlock_mem_smoothFunctions n (-s) j _)
     ((smoothFunctions (Fin n)).smul_mem _ (lpBlock_mem_smoothFunctions n j _)) fun k ↦ ?_
   have h1 : 0 < 1 + besselFreqSq k := by linarith [besselFreqSq_nonneg k]
   rw [mFourierCoeff_besselWeightedBlock, mFourierCoeff_besselPotentialSmooth, mFourierCoeff_smul,
@@ -253,60 +266,18 @@ theorem besselWeightedBlock_neg_besselPotentialSmooth (n : ℕ) (s : ℝ) (j : �
 
 /-! ### 3. Frequency Localization and Bony Paraproduct Decomposition -/
 
-/-- Fourier coefficients of the pointwise product of two smooth periodic functions equal the
-discrete convolution of their Fourier coefficients. -/
-theorem mFourierCoeff_mul_eq_tsum (n : ℕ) (f g : smoothFunctions (Fin n)) (ξ : Fin n → ℤ) :
-    mFourierCoeff ((f : UnitAddTorus (Fin n) → ℂ) * (g : UnitAddTorus (Fin n) → ℂ)) ξ =
-      ∑' η : Fin n → ℤ,
-        mFourierCoeff (f : UnitAddTorus (Fin n) → ℂ) η *
-          mFourierCoeff (g : UnitAddTorus (Fin n) → ℂ) (ξ - η) := by
-  have hg_cont := continuous_of_mem_smoothFunctions g.2
-  obtain ⟨Bg, hBg⟩ := isCompact_univ.exists_bound_of_continuousOn hg_cont.continuousOn
-  have hterm_int (η : Fin n → ℤ) : Integrable (fun z : Tor n ↦
-      mFourierCoeff (f : Tor n → ℂ) η * (mFourier (-ξ) z * mFourier η z * (g : Tor n → ℂ) z))
-      volume :=
-    integrable_of_cont (continuous_const.mul
-      (((mFourier (-ξ)).continuous.mul (mFourier η).continuous).mul hg_cont))
-  have hterm_sum : Summable fun η : Fin n → ℤ ↦ ∫ z : Tor n,
-      ‖mFourierCoeff (f : Tor n → ℂ) η *
-        (mFourier (-ξ) z * mFourier η z * (g : Tor n → ℂ) z)‖ := by
-    refine ((summable_mFourierCoeff_smooth f).mul_right (max Bg 0)).of_nonneg_of_le
-      (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) fun η ↦ ?_
-    calc ∫ z : Tor n, ‖mFourierCoeff (f : Tor n → ℂ) η *
-            (mFourier (-ξ) z * mFourier η z * (g : Tor n → ℂ) z)‖
-        ≤ ∫ _z : Tor n, ‖mFourierCoeff (f : Tor n → ℂ) η‖ * max Bg 0 := by
-          refine integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
-            (integrable_const _) (.of_forall fun z ↦ ?_)
-          dsimp only
-          rw [norm_mul, norm_mul, norm_mul, norm_mFourier_apply, norm_mFourier_apply, one_mul,
-            one_mul]
-          exact mul_le_mul_of_nonneg_left ((hBg z (mem_univ _)).trans (le_max_left _ _))
-            (norm_nonneg _)
-      _ = ‖mFourierCoeff (f : Tor n → ℂ) η‖ * max Bg 0 := by simp
-  rw [mFourierCoeff_eq_integral_volume]
-  have hrew (z : Tor n) : mFourier (-ξ) z • ((f : Tor n → ℂ) * (g : Tor n → ℂ)) z =
-      ∑' η : Fin n → ℤ, mFourierCoeff (f : Tor n → ℂ) η *
-        (mFourier (-ξ) z * mFourier η z * (g : Tor n → ℂ) z) := by
-    rw [Pi.mul_apply, smul_eq_mul, ← (hasSum_smooth_apply f z).tsum_eq,
-      ← tsum_mul_right, ← tsum_mul_left]
-    exact tsum_congr fun η ↦ by ring
-  rw [integral_congr_ae (.of_forall hrew),
-    ← MeasureTheory.integral_tsum_of_summable_integral_norm hterm_int hterm_sum]
-  refine tsum_congr fun η ↦ ?_
-  rw [integral_const_mul, mFourierCoeff_eq_integral_volume (g : Tor n → ℂ)]
-  congr 1; refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  dsimp only; rw [← mFourier_add, show -ξ + η = -(ξ - η) by abel, smul_eq_mul]
-
 /-- **Low-high frequency localization**: for `k ≥ 3`, the product `S_{k-3} f * Δ_k g` has Fourier
 support strictly inside the dyadic annulus `2^{k-2} < ‖freqVec ξ‖ < 2^{k+2}`. -/
 theorem mFourierCoeff_lpPartial_mul_lpBlock_eq_zero (n : ℕ) {k : ℕ} (hk : 3 ≤ k)
     (f g : UnitAddTorus (Fin n) → ℂ) {ξ : Fin n → ℤ}
     (hξ : ‖freqVec ξ‖ ≤ (2 : ℝ) ^ (k - 2) ∨ (2 : ℝ) ^ (k + 2) ≤ ‖freqVec ξ‖) :
     mFourierCoeff (lpPartial n (k - 3) f * lpBlock n k g) ξ = 0 := by
-  let f' : smoothFunctions (Fin n) := ⟨lpPartial n (k - 3) f, lpPartial_mem_smoothFunctions n _ f⟩
-  let g' : smoothFunctions (Fin n) := ⟨lpBlock n k g, lpBlock_mem_smoothFunctions n k g⟩
-  change mFourierCoeff ((f' : Tor n → ℂ) * (g' : Tor n → ℂ)) ξ = 0
-  rw [mFourierCoeff_mul_eq_tsum]
+  let f' : C(Tor n, ℂ) := ⟨lpPartial n (k - 3) f,
+    continuous_of_mem_smoothFunctions (lpPartial_mem_smoothFunctions n _ f)⟩
+  rw [show lpPartial n (k - 3) f * lpBlock n k g = fun z ↦ f' z * lpBlock n k g z from rfl,
+    ← (hasSum_mFourierCoeff_mul (g := f')
+      (summable_mFourierCoeff_smooth ⟨_, lpPartial_mem_smoothFunctions n _ f⟩).of_norm
+      (integrable_of_mem_smoothFunctions (lpBlock_mem_smoothFunctions n k g)) ξ).tsum_eq]
   refine (tsum_congr fun η ↦ ?_).trans tsum_zero
   by_cases hη : (2 : ℝ) ^ (k - 2) ≤ ‖freqVec η‖
   · have h0 : mFourierCoeff (f' : Tor n → ℂ) η = 0 := by
@@ -316,12 +287,12 @@ theorem mFourierCoeff_lpPartial_mul_lpBlock_eq_zero (n : ℕ) {k : ℕ} (hk : 3 
     simp [h0]
   · push Not at hη
     by_cases hlow : ‖freqVec (ξ - η)‖ ≤ (2 : ℝ) ^ (k - 1)
-    · have h0 : mFourierCoeff (g' : Tor n → ℂ) (ξ - η) = 0 := by
+    · have h0 : mFourierCoeff (lpBlock n k g) (ξ - η) = 0 := by
         have := mFourierCoeff_lpBlock_eq_zero_of_lt n (k - 1) g hlow
         rwa [show k - 1 + 1 = k by omega] at this
       simp [h0]
     · by_cases hhigh : (2 : ℝ) ^ (k + 1) ≤ ‖freqVec (ξ - η)‖
-      · simp [g', mFourierCoeff_lpBlock_eq_zero_of_gt n k g hhigh]
+      · simp [mFourierCoeff_lpBlock_eq_zero_of_gt n k g hhigh]
       · push Not at hlow hhigh; exfalso
         have heq : freqVec ξ = freqVec η + freqVec (ξ - η) := by rw [← freqVec_add, add_sub_cancel]
         rcases hξ with hξ_le | hξ_ge
@@ -378,15 +349,17 @@ theorem mFourierCoeff_lpBlock_mul_lpBlock_eq_zero (n : ℕ) {j k : ℕ} (hjk : j
     (f g : UnitAddTorus (Fin n) → ℂ) {ξ : Fin n → ℤ}
     (hξ : (2 : ℝ) ^ (k + 4) ≤ ‖freqVec ξ‖) :
     mFourierCoeff (lpBlock n j f * lpBlock n k g) ξ = 0 := by
-  let f' : smoothFunctions (Fin n) := ⟨lpBlock n j f, lpBlock_mem_smoothFunctions n j f⟩
-  let g' : smoothFunctions (Fin n) := ⟨lpBlock n k g, lpBlock_mem_smoothFunctions n k g⟩
-  change mFourierCoeff ((f' : Tor n → ℂ) * (g' : Tor n → ℂ)) ξ = 0
-  rw [mFourierCoeff_mul_eq_tsum]
+  let f' : C(Tor n, ℂ) := ⟨lpBlock n j f,
+    continuous_of_mem_smoothFunctions (lpBlock_mem_smoothFunctions n j f)⟩
+  rw [show lpBlock n j f * lpBlock n k g = fun z ↦ f' z * lpBlock n k g z from rfl,
+    ← (hasSum_mFourierCoeff_mul (g := f')
+      (summable_mFourierCoeff_smooth ⟨_, lpBlock_mem_smoothFunctions n j f⟩).of_norm
+      (integrable_of_mem_smoothFunctions (lpBlock_mem_smoothFunctions n k g)) ξ).tsum_eq]
   refine (tsum_congr fun η ↦ ?_).trans tsum_zero
   by_cases hη : (2 : ℝ) ^ (j + 1) ≤ ‖freqVec η‖
   · simp [f', mFourierCoeff_lpBlock_eq_zero_of_gt n j f hη]
   · by_cases hsub : (2 : ℝ) ^ (k + 1) ≤ ‖freqVec (ξ - η)‖
-    · simp [g', mFourierCoeff_lpBlock_eq_zero_of_gt n k g hsub]
+    · simp [mFourierCoeff_lpBlock_eq_zero_of_gt n k g hsub]
     · push Not at hη hsub; exfalso
       have heq : freqVec ξ = freqVec η + freqVec (ξ - η) := by rw [← freqVec_add, add_sub_cancel]
       have htri : ‖freqVec ξ‖ ≤ ‖freqVec η‖ + ‖freqVec (ξ - η)‖ := heq ▸ norm_add_le _ _
@@ -625,13 +598,15 @@ theorem eLpNorm_le_of_forall_integral_mul_star_le (n : ℕ)
         exact ((hF.norm.rpow_const fun _ ↦ Or.inr hp0.le).integrable_of_hasCompactSupport
           (.of_compactSpace _)).ofReal
       have hInt2 : Integrable (fun z ↦ F z * star ((h : Tor n → ℂ) z)) volume :=
-        integrable_of_cont (hF.mul (continuous_star.comp (continuous_of_mem_smoothFunctions h.2)))
+        integrable_of_cont (hF.mul (continuous_star.comp
+            (continuous_of_mem_smoothFunctions h.property)))
       rw [← integral_sub hInt1 hInt2,
         show (fun z ↦ F z * star (G z) - F z * star ((h : Tor n → ℂ) z)) =
           fun z ↦ F z * star ((G - (h : Tor n → ℂ)) z) from funext fun z ↦ by
             simp [Pi.sub_apply, mul_sub]]
       have h_aesm_d : AEStronglyMeasurable (G - (h : Tor n → ℂ)) volume :=
-        hG_mem.aestronglyMeasurable.sub (continuous_of_mem_smoothFunctions h.2).aestronglyMeasurable
+        hG_mem.aestronglyMeasurable.sub
+            (continuous_of_mem_smoothFunctions h.property).aestronglyMeasurable
       have h_prod : eLpNorm (fun z ↦ ‖F z‖ₑ * ‖(G - (h : Tor n → ℂ)) z‖ₑ) 1 volume ≤
           N * eLpNorm (G - (h : Tor n → ℂ)) r' volume := by
         have : ENNReal.HolderTriple r r' 1 := hr
@@ -718,8 +693,9 @@ private theorem integral_mul_star_besselPotentialSmooth_eq_sum_lpBlock (n : ℕ)
   rw [hEq, hsum, map_sum, Submodule.coe_sum]
   simp_rw [Finset.sum_apply, star_sum, Finset.mul_sum]
   exact integral_sum_torus _ fun l _ ↦
-    (continuous_of_mem_smoothFunctions u.2).mul
-      (continuous_star.comp (continuous_of_mem_smoothFunctions (besselPotentialSmooth n s _).2))
+    (continuous_of_mem_smoothFunctions u.property).mul
+      (continuous_star.comp (continuous_of_mem_smoothFunctions
+          (besselPotentialSmooth n s _).property))
 
 /-- Shared weighted-block Cauchy–Schwarz and 3-factor Hölder bound used by both the low-high and
 resonant Bony paraproduct estimates. -/
@@ -887,7 +863,7 @@ private theorem enorm_integral_bonyLowHigh_le (n : ℕ) {s : ℝ} (hs : 0 ≤ s)
           lpPartial n (k - 3) fc z * lpBlock n k gc z * star ((Jsh : Tor n → ℂ) z)) fun k _ ↦
         ((continuous_of_mem_smoothFunctions (lpPartial_mem_smoothFunctions n _ fc)).mul
           (continuous_of_mem_smoothFunctions (lpBlock_mem_smoothFunctions n k gc))).mul
-          (continuous_star.comp (continuous_of_mem_smoothFunctions Jsh.2)),
+          (continuous_star.comp (continuous_of_mem_smoothFunctions Jsh.property)),
       Finset.sum_congr rfl h_term, Finset.sum_comm]
   rw [hrew]; refine (eNorm_sum_le _ _).trans ?_
   have hU_m : AEStronglyMeasurable (fun z ↦ ⨆ m : ℕ, ‖lpPartial n m fc z‖ₑ) volume :=
@@ -992,14 +968,14 @@ private theorem enorm_integral_bonyResonant_le (n : ℕ) (s : ℝ)
         lpBlock n (k + d - 2) fc z * lpBlock n k gc z * star ((Jsh : Tor n → ℂ) z) :=
       ((continuous_of_mem_smoothFunctions (lpBlock_mem_smoothFunctions n _ fc)).mul
         (continuous_of_mem_smoothFunctions (lpBlock_mem_smoothFunctions n k gc))).mul
-        (continuous_star.comp (continuous_of_mem_smoothFunctions Jsh.2))
+        (continuous_star.comp (continuous_of_mem_smoothFunctions Jsh.property))
     rw [integral_congr_ae (.of_forall fun z ↦ by rw [hres_eq z, Finset.sum_mul]),
       integral_sum_torus (Finset.range 5) (f := fun d z ↦
           (∑ k ∈ Kd d, lpBlock n (k + d - 2) fc z * lpBlock n k gc z) * star ((Jsh : Tor n → ℂ) z))
         fun d _ ↦ (continuous_sum_torus _ fun k _ ↦
           (continuous_of_mem_smoothFunctions (lpBlock_mem_smoothFunctions n _ fc)).mul
             (continuous_of_mem_smoothFunctions (lpBlock_mem_smoothFunctions n k gc))).mul
-          (continuous_star.comp (continuous_of_mem_smoothFunctions Jsh.2))]
+          (continuous_star.comp (continuous_of_mem_smoothFunctions Jsh.property))]
     refine Finset.sum_congr rfl fun d hd ↦ ?_
     simp_rw [Finset.sum_mul]
     rw [integral_sum_torus (Kd d) (f := fun k z ↦
@@ -1076,11 +1052,11 @@ private theorem tendsto_integral_lpPartial_mul_lpPartial_star (n : ℕ) (s : ℝ
   let fc : Tor n → ℂ := f; let gc : Tor n → ℂ := g
   let Jsh : Tor n → ℂ := besselPotentialSmooth n s h
   obtain ⟨Bf, hBf⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (continuous_of_mem_smoothFunctions f.2).continuousOn
+    (continuous_of_mem_smoothFunctions f.property).continuousOn
   obtain ⟨Bg, hBg⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (continuous_of_mem_smoothFunctions g.2).continuousOn
+    (continuous_of_mem_smoothFunctions g.property).continuousOn
   obtain ⟨Bh, hBh⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (continuous_of_mem_smoothFunctions (besselPotentialSmooth n s h).2).continuousOn
+    (continuous_of_mem_smoothFunctions (besselPotentialSmooth n s h).property).continuousOn
   set Mf := max Bf 0; set Mg := max Bg 0; set Mh := max Bh 0
   rw [Metric.tendsto_atTop]; intro ε hε
   set D : ℝ := (Mg + 1 + Mf) * Mh + 1; have hD : 0 < D := by positivity
@@ -1096,11 +1072,14 @@ private theorem tendsto_integral_lpPartial_mul_lpPartial_star (n : ℕ) (s : ℝ
     integrable_of_cont <|
       ((continuous_of_mem_smoothFunctions (lpPartial_mem_smoothFunctions n M fc)).mul
         (continuous_of_mem_smoothFunctions (lpPartial_mem_smoothFunctions n M gc))).mul
-        (continuous_star.comp (continuous_of_mem_smoothFunctions (besselPotentialSmooth n s h).2))
+        (continuous_star.comp (continuous_of_mem_smoothFunctions
+            (besselPotentialSmooth n s h).property))
   have hInt2 : Integrable (fun z : Tor n ↦ (fc z * gc z) * star (Jsh z)) volume :=
     integrable_of_cont <|
-      ((continuous_of_mem_smoothFunctions f.2).mul (continuous_of_mem_smoothFunctions g.2)).mul
-        (continuous_star.comp (continuous_of_mem_smoothFunctions (besselPotentialSmooth n s h).2))
+      ((continuous_of_mem_smoothFunctions f.property).mul
+          (continuous_of_mem_smoothFunctions g.property)).mul
+        (continuous_star.comp (continuous_of_mem_smoothFunctions
+            (besselPotentialSmooth n s h).property))
   rw [dist_eq_norm, ← integral_sub hInt1 hInt2]
   have hpt (z : Tor n) :
       ‖(lpPartial n M fc z * lpPartial n M gc z) * star (Jsh z) - (fc z * gc z) * star (Jsh z)‖ ≤
@@ -1166,8 +1145,8 @@ theorem katoPonce_periodic (n : ℕ) {s : ℝ} (hs : 0 ≤ s)
         eLpNorm (f : Tor n → ℂ) p₁ volume * eLpNorm (g : Tor n → ℂ) q₁ volume := by
       simpa only [one_mul] using eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm (μ := volume)
         (p := p₁) (q := q₁) (r := r) (· * ·) 1 (fun ha hb ↦ ha.mul hb)
-        (continuous_of_mem_smoothFunctions f.2).aestronglyMeasurable
-        (continuous_of_mem_smoothFunctions g.2).aestronglyMeasurable
+        (continuous_of_mem_smoothFunctions f.property).aestronglyMeasurable
+        (continuous_of_mem_smoothFunctions g.property).aestronglyMeasurable
         (.of_forall fun _ ↦ by simp [eNorm_mul])
     exact hmul.trans le_self_add
   set r' : ℝ≥0∞ := (1 - r⁻¹)⁻¹
@@ -1198,7 +1177,7 @@ theorem katoPonce_periodic (n : ℕ) {s : ℝ} (hs : 0 ≤ s)
   refine ⟨K.toNNReal, fun f g ↦ ?_⟩
   rw [ENNReal.coe_toNNReal hK_top]
   refine eLpNorm_le_of_forall_integral_mul_star_le n (r' := r')
-    (continuous_of_mem_smoothFunctions (besselPotentialSmooth n s (smoothMul f g)).2)
+    (continuous_of_mem_smoothFunctions (besselPotentialSmooth n s (smoothMul f g)).property)
     hr1 hr_top fun h ↦ ?_
   rw [integral_besselPotentialSmooth_mul_star n s (smoothMul f g) h]
   set RHS : ℝ≥0∞ :=
@@ -1216,7 +1195,8 @@ theorem katoPonce_periodic (n : ℕ) {s : ℝ} (hs : 0 ≤ s)
       integrable_of_cont <| (continuous_sum_torus _ fun k _ ↦
         (continuous_of_mem_smoothFunctions (lpPartial_mem_smoothFunctions n _ u)).mul
           (continuous_of_mem_smoothFunctions (lpBlock_mem_smoothFunctions n k v))).mul
-        (continuous_star.comp (continuous_of_mem_smoothFunctions (besselPotentialSmooth n s h).2))
+        (continuous_star.comp (continuous_of_mem_smoothFunctions
+            (besselPotentialSmooth n s h).property))
     have hInt_res : Integrable (fun z : Tor n ↦
         bonyResonant n M (f : Tor n → ℂ) (g : Tor n → ℂ) z *
           star ((besselPotentialSmooth n s h : Tor n → ℂ) z)) volume :=
@@ -1224,7 +1204,8 @@ theorem katoPonce_periodic (n : ℕ) {s : ℝ} (hs : 0 ≤ s)
         continuous_sum_torus _ fun j _ ↦
           (continuous_of_mem_smoothFunctions (lpBlock_mem_smoothFunctions n j _)).mul
             (continuous_of_mem_smoothFunctions (lpBlock_mem_smoothFunctions n k _))).mul
-        (continuous_star.comp (continuous_of_mem_smoothFunctions (besselPotentialSmooth n s h).2))
+        (continuous_star.comp (continuous_of_mem_smoothFunctions
+            (besselPotentialSmooth n s h).property))
     have hInt_lh2 : Integrable (fun z : Tor n ↦
         bonyLowHigh n M (f : Tor n → ℂ) (g : Tor n → ℂ) z *
           star ((besselPotentialSmooth n s h : Tor n → ℂ) z) +
@@ -1298,8 +1279,8 @@ theorem strichartzRunstSickel_periodic (n : ℕ) {s t : ℝ} (ht : 0 ≤ t) (hts
   · refine ⟨1, fun f g ↦ ?_⟩
     have hid (r : ℝ) : besselPotentialSmooth 0 r = LinearMap.id := by
       ext u : 1; apply Subtype.ext
-      refine eq_of_mFourierCoeff_eq (besselPotentialSmooth 0 r u).2 u.2 fun k ↦ by
-        simp [besselFreqSq_def]
+      refine smooth_eq_of_mFourierCoeff_eq (besselPotentialSmooth 0 r u).property u.property
+        fun k ↦ by simp [besselFreqSq_def]
     have hconst (u : smoothFunctions (Fin 0)) {e : ℝ≥0∞} (he : e ≠ 0) :
         eLpNorm (u : Tor 0 → ℂ) e volume = ‖(u : Tor 0 → ℂ) 0‖ₑ := by
       rw [show (u : Tor 0 → ℂ) = fun _ ↦ (u : Tor 0 → ℂ) 0 from
@@ -1319,8 +1300,8 @@ theorem strichartzRunstSickel_periodic (n : ℕ) {s t : ℝ} (ht : 0 ≤ t) (hts
         eLpNorm (f : Tor n → ℂ) ⊤ volume * eLpNorm (g : Tor n → ℂ) q volume := by
       simpa only [one_mul] using eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm (μ := volume)
         (p := ⊤) (q := q) (r := q) (· * ·) 1 (fun ha hb ↦ ha.mul hb)
-        (continuous_of_mem_smoothFunctions f.2).aestronglyMeasurable
-        (continuous_of_mem_smoothFunctions g.2).aestronglyMeasurable
+        (continuous_of_mem_smoothFunctions f.property).aestronglyMeasurable
+        (continuous_of_mem_smoothFunctions g.property).aestronglyMeasurable
         (.of_forall fun _ ↦ by simp [eNorm_mul])
     exact hmul.trans (mul_le_mul_left (hC₁ f) _)
   obtain ⟨C₁, hC₁⟩ := exists_eLpNorm_top_le_besselPotentialSmooth n hp1 hp_top hs

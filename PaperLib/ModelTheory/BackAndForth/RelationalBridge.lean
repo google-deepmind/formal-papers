@@ -67,9 +67,14 @@ language (`FirstOrder.Language.graphLanguage`):
   `FirstOrder.Language.countable_infEquivAt_nat_iff_nonempty_equiv`,
   `TauCeti.PotentialIso.finite_of_finite`,
   `FirstOrder.Language.finite_potentialIso_iff_nonempty_equiv`
+
+## References
+
+* Juvenal Murwanashyaka, *A non-sequential arithmetical theory with pairing*, arXiv:2509.15191
+  (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace FirstOrder.Language
 
@@ -114,6 +119,7 @@ theorem elementarilyEquivalent_graphExpanded_iff {M : Type w} {N : Type w'}
 
 /-- When `L` has finitely many function symbols and finitely many relation symbols across all
 arities, `L.graphLanguage` has finitely many relation symbols across all arities. -/
+@[expose]
 instance instFiniteRelationsGraphLanguage [Finite (Σ l, L.Functions l)]
     [Finite (Σ l, L.Relations l)] : Finite (Σ l, L.graphLanguage.Relations l) := by
   refine Finite.of_surjective (Sum.elim (baseRelSym (L := L)) graphRelSym) fun S ↦ ?_
@@ -124,6 +130,7 @@ instance instFiniteRelationsGraphLanguage [Finite (Σ l, L.Functions l)]
 /-- Unnested rank-`k` equivalence of `n`-tuples `a` in `M` and `b` in `N`: agreement on every
 unnested bounded `L`-formula with no free variables, `n` bound-variable slots, and quantifier rank
 at most `k`. -/
+@[expose]
 def UnnestedBoundedRankEquiv (L : Language.{u, v}) {M : Type w} {N : Type w'}
     [L.Structure M] [L.Structure N] (k : ℕ) {n : ℕ} (a : Fin n → M) (b : Fin n → N) : Prop :=
   ∀ φ : L.BoundedFormula Empty n, φ.IsUnnested → φ.quantifierRank ≤ k →
@@ -280,6 +287,7 @@ section SuccCycleCounterexample
 universe o
 
 /-- `succLanguage` has finitely many function symbols across all arities. -/
+@[expose]
 instance instFiniteFunctionsSuccLanguage : Finite (Σ l, succLanguage.Functions l) := by
   refine Finite.of_surjective (fun e : Unit ↦
     Function.const Unit (⟨1, SuccFunc.succ⟩ : Σ l, succLanguage.Functions l) e) fun ⟨_, f⟩ ↦ ?_
@@ -287,23 +295,28 @@ instance instFiniteFunctionsSuccLanguage : Finite (Σ l, succLanguage.Functions 
   exact ⟨(), rfl⟩
 
 /-- `succLanguage` has finitely many relation symbols across all arities. -/
+@[expose]
 instance instFiniteRelationsSuccLanguage : Finite (Σ l, succLanguage.Relations l) := by
   have : IsEmpty (Σ l, succLanguage.Relations l) := ⟨fun ⟨_, r⟩ ↦ r.elim⟩
   infer_instance
 
 /-- Nontrivial disjoint-two-`2`-cycles carrier `(ℤ/2ℤ) × Fin 2` equipped with
 `succ(x, b) = (x + 1, b)`. -/
+@[expose]
 def SuccModTwoPair : Type := ZMod 2 × Fin 2
 
 namespace SuccModTwoPair
 
 /-- Canonical bijection from `SuccModTwoPair` onto `ZMod 2 × Fin 2`. -/
+@[expose]
 def toPair : SuccModTwoPair ≃ ZMod 2 × Fin 2 := _root_.Equiv.refl (ZMod 2 × Fin 2)
 
 /-- Canonical bijection from `ZMod 2 × Fin 2` onto `SuccModTwoPair`. -/
+@[expose]
 def ofPair : ZMod 2 × Fin 2 ≃ SuccModTwoPair := _root_.Equiv.refl (ZMod 2 × Fin 2)
 
 /-- Base element `(0, 0)` of `SuccModTwoPair`. -/
+@[expose]
 def base : SuccModTwoPair := ofPair (0, 0)
 
 /-- Decidable equality on `SuccModTwoPair`. -/
@@ -311,9 +324,11 @@ instance instDecidableEq : DecidableEq SuccModTwoPair :=
   inferInstanceAs (DecidableEq (ZMod 2 × Fin 2))
 
 /-- `SuccModTwoPair` is nontrivial (`(0, 0) ≠ (1, 0)`). -/
+@[expose]
 instance instNontrivial : Nontrivial SuccModTwoPair := ⟨ofPair (0, 0), ofPair (1, 0), by decide⟩
 
 /-- `SuccModTwoPair` is finite. -/
+@[expose]
 instance instFinite : Finite SuccModTwoPair := inferInstanceAs (Finite (ZMod 2 × Fin 2))
 
 /-- Canonical `succLanguage`-structure on `SuccModTwoPair` acting on the first coordinate. -/
@@ -428,8 +443,8 @@ theorem not_unnestedBoundedRankEquiv_one_succModFour_succModTwoPair :
   revert hy₂
   decide
 
-/-- Positive and negative `[Nontrivial]` witnesses for `UnnestedBoundedRankEquiv`. -/
-theorem exists_nontrivial_unnestedBoundedRankEquiv_witnesses :
+/- Positive and negative `[Nontrivial]` witnesses for `UnnestedBoundedRankEquiv`. -/
+example :
     ∃ (L : Language.{0, 0}) (M N : Type) (_ : Nontrivial M) (_ : Nontrivial N)
       (_ : L.Structure M) (_ : L.Structure N) (a : Fin 1 → M) (b : Fin 1 → N),
       L.UnnestedBoundedRankEquiv 0 a b ∧ ¬ L.UnnestedBoundedRankEquiv 1 a b :=
@@ -476,11 +491,11 @@ private noncomputable def tupleClosureEmbedding {M : Type w} {N : Type w'}
         Structure.RelMap R (fun i ↦ (ts i).realize b)) :
     Substructure.closure L (Set.range a) ↪[L] N := by
   let witnessTerm (z : Substructure.closure L (Set.range a)) : L.Term (Fin n) :=
-    (mem_closure_range_iff_exists_fin_term.mp z.2).choose
-  have hwit (z : Substructure.closure L (Set.range a)) : (witnessTerm z).realize a = z.1 :=
-    (mem_closure_range_iff_exists_fin_term.mp z.2).choose_spec
+    (mem_closure_range_iff_exists_fin_term.mp z.property).choose
+  have hwit (z : Substructure.closure L (Set.range a)) : (witnessTerm z).realize a = z.val :=
+    (mem_closure_range_iff_exists_fin_term.mp z.property).choose_spec
   have hval (z : Substructure.closure L (Set.range a)) (t : L.Term (Fin n))
-      (ht : t.realize a = z.1) : (witnessTerm z).realize b = t.realize b :=
+      (ht : t.realize a = z.val) : (witnessTerm z).realize b = t.realize b :=
     (heq (witnessTerm z) t).mp ((hwit z).trans ht.symm)
   refine
     { toFun := fun z ↦ (witnessTerm z).realize b
@@ -489,7 +504,7 @@ private noncomputable def tupleClosureEmbedding {M : Type w} {N : Type w'}
       map_rel' := fun {l} R zs ↦ ?_ }
   · have hfa :
         (Term.func f fun i ↦ witnessTerm (zs i)).realize a =
-          (Structure.funMap f zs : Substructure.closure L (Set.range a)).1 := by
+          (Structure.funMap f zs : Substructure.closure L (Set.range a)).val := by
       simp only [Term.realize_func, hwit]
       exact ((Substructure.closure L (Set.range a)).subtype.map_fun f zs).symm
     exact (hval (Structure.funMap f zs) (Term.func f fun i ↦ witnessTerm (zs i)) hfa).trans
@@ -505,10 +520,11 @@ private theorem tupleClosureEmbedding_apply_term {M : Type w} {N : Type w'}
     (hrel : ∀ {l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (Fin n)),
       Structure.RelMap R (fun i ↦ (ts i).realize a) ↔
         Structure.RelMap R (fun i ↦ (ts i).realize b))
-    (t : L.Term (Fin n)) (z : Substructure.closure L (Set.range a)) (ht : t.realize a = z.1) :
+    (t : L.Term (Fin n)) (z : Substructure.closure L (Set.range a)) (ht : t.realize a = z.val) :
     tupleClosureEmbedding heq hrel z = t.realize b := by
-  change ((mem_closure_range_iff_exists_fin_term.mp z.2).choose).realize b = t.realize b
-  exact (heq _ t).mp (((mem_closure_range_iff_exists_fin_term.mp z.2).choose_spec).trans ht.symm)
+  change ((mem_closure_range_iff_exists_fin_term.mp z.property).choose).realize b = t.realize b
+  exact (heq _ t).mp (((mem_closure_range_iff_exists_fin_term.mp z.property).choose_spec).trans
+      ht.symm)
 
 private theorem range_tupleClosureEmbedding {M : Type w} {N : Type w'}
     [L.Structure M] [L.Structure N] {n : ℕ} {a : Fin n → M} {b : Fin n → N}
@@ -521,7 +537,7 @@ private theorem range_tupleClosureEmbedding {M : Type w} {N : Type w'}
   rw [Hom.mem_range, mem_closure_range_iff_exists_fin_term]
   constructor
   · rintro ⟨z, rfl⟩
-    obtain ⟨t, ht⟩ := mem_closure_range_iff_exists_fin_term.mp z.2
+    obtain ⟨t, ht⟩ := mem_closure_range_iff_exists_fin_term.mp z.property
     exact ⟨t, (tupleClosureEmbedding_apply_term heq hrel t z ht).symm⟩
   · rintro ⟨t, rfl⟩
     have hz : t.realize a ∈ Substructure.closure L (Set.range a) :=
@@ -555,12 +571,12 @@ private theorem tupleFGEquiv_le_of_comp {M : Type w} {N : Type w'}
   have hsub : Set.range a ⊆ Set.range a' := by
     rintro _ ⟨i, rfl⟩
     exact ⟨g i, congr_fun ha i⟩
-  have hle : (tupleFGEquiv heq hrel).1.dom ≤ (tupleFGEquiv heq' hrel').1.dom :=
+  have hle : (tupleFGEquiv heq hrel).val.dom ≤ (tupleFGEquiv heq' hrel').val.dom :=
     Substructure.closure_mono hsub
   refine (PartialEquiv.le_def _ _).mpr ⟨hle, ?_⟩
   ext z
-  obtain ⟨t, ht⟩ := mem_closure_range_iff_exists_fin_term.mp z.2
-  have ht_a' : (t.relabel g).realize a' = z.1 := by rw [Term.realize_relabel, ha, ht]
+  obtain ⟨t, ht⟩ := mem_closure_range_iff_exists_fin_term.mp z.property
+  have ht_a' : (t.relabel g).realize a' = z.val := by rw [Term.realize_relabel, ha, ht]
   have ht_b' : (t.relabel g).realize b' = t.realize b := by rw [Term.realize_relabel, hb]
   change (tupleClosureEmbedding heq' hrel' (Substructure.inclusion hle z) : N) =
     (tupleClosureEmbedding heq hrel z : N)
@@ -603,14 +619,14 @@ theorem potentialIso_iff_graphExpanded {M : Type w} {N : Type w'}
   · intro h
     obtain ⟨T, ⟨f₀, hf₀⟩, hforth, hback⟩ := TauCeti.potentialIso_def.mp h
     let S : Set (Σ n, (Fin n → L.GraphExpanded M) × (Fin n → L.GraphExpanded N)) :=
-      {p | ∃ f ∈ T, ∃ a' : Fin p.1 → f.1.dom,
+      {p | ∃ f ∈ T, ∃ a' : Fin p.1 → f.val.dom,
         (∀ i, L.toGraphExpanded (a' i : M) = p.2.1 i) ∧
-          (∀ i, L.toGraphExpanded (f.1.toEmbedding (a' i)) = p.2.2 i)}
+          (∀ i, L.toGraphExpanded (f.val.toEmbedding (a' i)) = p.2.2 i)}
     have extend {f g : L.FGEquiv M N} (hfg : f ≤ g) {n : ℕ}
-        (a' : Fin n → f.1.dom) {b : Fin n → L.GraphExpanded N}
-        (hb : ∀ i, L.toGraphExpanded (f.1.toEmbedding (a' i)) = b i) (i : Fin n) :
+        (a' : Fin n → f.val.dom) {b : Fin n → L.GraphExpanded N}
+        (hb : ∀ i, L.toGraphExpanded (f.val.toEmbedding (a' i)) = b i) (i : Fin n) :
         L.toGraphExpanded
-          (g.1.toEmbedding
+          (g.val.toEmbedding
             (Substructure.inclusion (PartialEquiv.dom_le_dom hfg) (a' i))) = b i := by
       rw [← hb i]
       exact congrArg L.toGraphExpanded
@@ -621,29 +637,29 @@ theorem potentialIso_iff_graphExpanded {M : Type w} {N : Type w'}
           rintro n a b ⟨f, _, a', ha, hb⟩
           have ha_eq : a = L.toGraphExpanded ∘ fun i ↦ (a' i : M) :=
             funext fun i ↦ (ha i).symm
-          have hb_eq : b = L.toGraphExpanded ∘ fun i ↦ f.1.toEmbedding (a' i) :=
+          have hb_eq : b = L.toGraphExpanded ∘ fun i ↦ f.val.toEmbedding (a' i) :=
             funext fun i ↦ (hb i).symm
           rw [ha_eq, hb_eq, sameAtomicType_graphExpanded_iff]
           refine ⟨fun i j ↦ ?_, fun {k} fn g r ↦ ?_, fun {l} R g ↦ ?_⟩
-          · exact ⟨fun hij ↦ congrArg f.1.toEmbedding (Subtype.ext hij),
-              fun hij ↦ congrArg Subtype.val (f.1.toEmbedding.injective hij)⟩
+          · exact ⟨fun hij ↦ congrArg f.val.toEmbedding (Subtype.ext hij),
+              fun hij ↦ congrArg Subtype.val (f.val.toEmbedding.injective hij)⟩
           · have hsub :
                 Structure.funMap (L := L) fn ((fun i ↦ (a' i : M)) ∘ g) =
-                  (Structure.funMap fn (a' ∘ g) : f.1.dom) :=
-              (f.1.dom.subtype.map_fun fn (a' ∘ g)).symm
+                  (Structure.funMap fn (a' ∘ g) : f.val.dom) :=
+              (f.val.dom.subtype.map_fun fn (a' ∘ g)).symm
             have hemb :
-                Structure.funMap (L := L) fn ((fun i ↦ f.1.toEmbedding (a' i)) ∘ g) =
-                  f.1.toEmbedding (Structure.funMap fn (a' ∘ g)) :=
-              (f.1.toEmbedding.map_fun fn (a' ∘ g)).symm
+                Structure.funMap (L := L) fn ((fun i ↦ f.val.toEmbedding (a' i)) ∘ g) =
+                  f.val.toEmbedding (Structure.funMap fn (a' ∘ g)) :=
+              (f.val.toEmbedding.map_fun fn (a' ∘ g)).symm
             rw [hsub, hemb]
-            exact Subtype.ext_iff.symm.trans f.1.toEmbedding.injective.eq_iff.symm
-          · exact (f.1.dom.subtype.map_rel R (a' ∘ g)).trans
-              (f.1.toEmbedding.map_rel R (a' ∘ g)).symm
+            exact Subtype.ext_iff.symm.trans f.val.toEmbedding.injective.eq_iff.symm
+          · exact (f.val.dom.subtype.map_rel R (a' ∘ g)).trans
+              (f.val.toEmbedding.map_rel R (a' ∘ g)).symm
         forth := by
           rintro n a b ⟨f, hf, a', ha, hb⟩ x
           obtain ⟨g, hg, hx, hfg⟩ := hforth f hf (L.ofGraphExpanded x)
           let c := Substructure.inclusion (PartialEquiv.dom_le_dom hfg) ∘ a'
-          refine ⟨L.toGraphExpanded (g.1.toEmbedding ⟨L.ofGraphExpanded x, hx⟩),
+          refine ⟨L.toGraphExpanded (g.val.toEmbedding ⟨L.ofGraphExpanded x, hx⟩),
             g, hg, Fin.snoc c ⟨L.ofGraphExpanded x, hx⟩, ?_, ?_⟩
           · exact fun i ↦ Fin.lastCases (by simp) (fun j ↦ by simpa [c] using ha j) i
           · exact fun i ↦ Fin.lastCases (by simp) (fun j ↦ by simpa [c] using extend hfg a' hb j) i
@@ -651,7 +667,7 @@ theorem potentialIso_iff_graphExpanded {M : Type w} {N : Type w'}
           rintro n a b ⟨f, hf, a', ha, hb⟩ y
           obtain ⟨g, hg, hy, hfg⟩ := hback f hf (L.ofGraphExpanded y)
           let c := Substructure.inclusion (PartialEquiv.dom_le_dom hfg) ∘ a'
-          let x := g.1.toEquiv.symm ⟨L.ofGraphExpanded y, hy⟩
+          let x := g.val.toEquiv.symm ⟨L.ofGraphExpanded y, hy⟩
           refine ⟨L.toGraphExpanded (x : M), g, hg, Fin.snoc c x, ?_, ?_⟩
           · exact fun i ↦ Fin.lastCases (by simp) (fun j ↦ by simpa [c] using ha j) i
           · exact fun i ↦ Fin.lastCases (by simp [x])
@@ -712,6 +728,7 @@ namespace BoundedFormulaInf
 
 /-- Carrier-polymorphic translation of an `L_{∞ω}` bounded formula at an arbitrary branching
 carrier `κ` into `(L.graphLanguage)_{∞ω}` at the exact same branching carrier `κ`. -/
+@[expose]
 def toGraphFormulaInf {κ : Type uκ} {α : Type u'} :
     ∀ {n : ℕ}, L.BoundedFormulaInf κ α n → L.graphLanguage.BoundedFormulaInf κ α n
   | _, .falsum => .falsum

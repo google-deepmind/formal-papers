@@ -41,6 +41,11 @@ couplings (`TauCeti.Coupling`), and exhibits nontrivial positive and negative co
   `ProbabilityTheory.dobrushinProbabilityCoupling`,
   `ProbabilityTheory.tvDist_eq_two_mul_iInf_coupling`: optimality of Dobrushin's plan, three-way
   characterization of maximal couplings, and exact infimum duality over `TauCeti.Coupling μ ν`.
+
+## References
+
+* Bastien Dubail, Laurent Massoulié, *Accelerating Abelian Random Walks with Hyperbolic
+  Dynamics*, arXiv:2106.10079 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -717,7 +722,7 @@ def dobrushinProbabilityCoupling (μ ν : ProbabilityMeasure X) : Coupling μ ν
 /-- Underlying measure coercion of `dobrushinProbabilityCoupling`. -/
 @[simp]
 theorem coe_dobrushinProbabilityCoupling (μ ν : ProbabilityMeasure X) :
-    ((dobrushinProbabilityCoupling μ ν).1 : Measure (X × X)) =
+    ((dobrushinProbabilityCoupling μ ν).val : Measure (X × X)) =
       dobrushinCoupling μ.toMeasure ν.toMeasure := by
   rfl
 
@@ -737,30 +742,30 @@ variable [MeasurableEq X]
 
 /-- The bundled Dobrushin coupling is a maximal coupling of `μ.toMeasure` and `ν.toMeasure`. -/
 theorem isMaximalCoupling_dobrushinProbabilityCoupling (μ ν : ProbabilityMeasure X) :
-    IsMaximalCoupling ((dobrushinProbabilityCoupling μ ν).1 : Measure (X × X))
+    IsMaximalCoupling ((dobrushinProbabilityCoupling μ ν).val : Measure (X × X))
       μ.toMeasure ν.toMeasure :=
   isMaximalCoupling_dobrushinCoupling (by simp)
 
 /-- `dobrushinProbabilityCoupling μ ν` attains the least off-diagonal `ℝ≥0∞`-mass over all
 bundled probability couplings `π : TauCeti.Coupling μ ν`. -/
 theorem isLeast_dobrushinProbabilityCoupling_compl_diagonal (μ ν : ProbabilityMeasure X) :
-    IsLeast (range fun π : Coupling μ ν ↦ (π.1 : Measure (X × X)) (diagonal X)ᶜ)
-      (((dobrushinProbabilityCoupling μ ν).1 : Measure (X × X)) (diagonal X)ᶜ) := by
+    IsLeast (range fun π : Coupling μ ν ↦ (π.val : Measure (X × X)) (diagonal X)ᶜ)
+      (((dobrushinProbabilityCoupling μ ν).val : Measure (X × X)) (diagonal X)ᶜ) := by
   refine ⟨⟨dobrushinProbabilityCoupling μ ν, rfl⟩, ?_⟩
   rintro _ ⟨π, rfl⟩
   rw [← ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top,
     coe_dobrushinProbabilityCoupling, two_mul_dobrushinCoupling_compl_diagonal (by simp)]
-  exact etvDist_le_two_mul_measure_compl_diagonal π.2
+  exact etvDist_le_two_mul_measure_compl_diagonal π.property
 
 /-- `dobrushinProbabilityCoupling μ ν` attains the least off-diagonal real probability over all
 bundled probability couplings `π : TauCeti.Coupling μ ν`. -/
 theorem isLeast_dobrushinProbabilityCoupling_real_compl_diagonal (μ ν : ProbabilityMeasure X) :
-    IsLeast (range fun π : Coupling μ ν ↦ (π.1 : Measure (X × X)).real (diagonal X)ᶜ)
-      (((dobrushinProbabilityCoupling μ ν).1 : Measure (X × X)).real (diagonal X)ᶜ) := by
+    IsLeast (range fun π : Coupling μ ν ↦ (π.val : Measure (X × X)).real (diagonal X)ᶜ)
+      (((dobrushinProbabilityCoupling μ ν).val : Measure (X × X)).real (diagonal X)ᶜ) := by
   refine ⟨⟨dobrushinProbabilityCoupling μ ν, rfl⟩, ?_⟩
   rintro _ ⟨π, rfl⟩
-  have hle := tvDist_le_two_mul_measureReal_compl_diagonal π.2
-  have heq : 2 * ((dobrushinProbabilityCoupling μ ν).1 : Measure (X × X)).real (diagonal X)ᶜ =
+  have hle := tvDist_le_two_mul_measureReal_compl_diagonal π.property
+  have heq : 2 * ((dobrushinProbabilityCoupling μ ν).val : Measure (X × X)).real (diagonal X)ᶜ =
       tvDist μ.toMeasure ν.toMeasure := by
     rw [coe_dobrushinProbabilityCoupling]
     exact two_mul_dobrushinCoupling_real_compl_diagonal (by simp)
@@ -772,9 +777,9 @@ space with measurable diagonal,
 -/
 theorem etvDist_eq_two_mul_iInf_coupling (μ ν : ProbabilityMeasure X) :
     etvDist μ.toMeasure ν.toMeasure =
-      2 * ⨅ π : Coupling μ ν, (π.1 : Measure (X × X)) (diagonal X)ᶜ := by
+      2 * ⨅ π : Coupling μ ν, (π.val : Measure (X × X)) (diagonal X)ᶜ := by
   have hleast := isLeast_dobrushinProbabilityCoupling_compl_diagonal μ ν
-  have hiInf : (⨅ π : Coupling μ ν, (π.1 : Measure (X × X)) (diagonal X)ᶜ) =
+  have hiInf : (⨅ π : Coupling μ ν, (π.val : Measure (X × X)) (diagonal X)ᶜ) =
       dobrushinCoupling μ.toMeasure ν.toMeasure (diagonal X)ᶜ :=
     le_antisymm (iInf_le _ (dobrushinProbabilityCoupling μ ν))
       (le_iInf fun π ↦ hleast.2 ⟨π, rfl⟩)
@@ -786,11 +791,11 @@ space with measurable diagonal,
 `2 * ⨅ π : Coupling μ ν, (π.1 : Measure (X × X)).real (diagonal X)ᶜ`. -/
 theorem tvDist_eq_two_mul_iInf_coupling (μ ν : ProbabilityMeasure X) :
     tvDist μ.toMeasure ν.toMeasure =
-      2 * ⨅ π : Coupling μ ν, (π.1 : Measure (X × X)).real (diagonal X)ᶜ := by
+      2 * ⨅ π : Coupling μ ν, (π.val : Measure (X × X)).real (diagonal X)ᶜ := by
   have hleast := isLeast_dobrushinProbabilityCoupling_real_compl_diagonal μ ν
-  have hiInf : (⨅ π : Coupling μ ν, (π.1 : Measure (X × X)).real (diagonal X)ᶜ) =
+  have hiInf : (⨅ π : Coupling μ ν, (π.val : Measure (X × X)).real (diagonal X)ᶜ) =
       (dobrushinCoupling μ.toMeasure ν.toMeasure).real (diagonal X)ᶜ := by
-    change sInf (range fun π : Coupling μ ν ↦ (π.1 : Measure (X × X)).real (diagonal X)ᶜ) = _
+    change sInf (range fun π : Coupling μ ν ↦ (π.val : Measure (X × X)).real (diagonal X)ᶜ) = _
     rw [← coe_dobrushinProbabilityCoupling]
     exact le_antisymm (csInf_le ⟨_, hleast.2⟩ hleast.1) (le_csInf ⟨_, hleast.1⟩ hleast.2)
   rw [hiInf, two_mul_dobrushinCoupling_real_compl_diagonal (by simp)]

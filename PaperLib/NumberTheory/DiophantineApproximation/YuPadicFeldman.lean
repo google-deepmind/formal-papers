@@ -726,7 +726,7 @@ private theorem choose_add_le_exp_pow (s k : ℕ) (hk : 1 ≤ k) :
       (Real.exp 1 * ((s : ℝ) + (k : ℝ)) / (k : ℝ)) ^ k := by
   have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk
   have hexp : (k : ℝ) ^ k / (k.factorial : ℝ) ≤ Real.exp 1 ^ k := by
-    rw [← Real.exp_nat_mul, mul_one]
+    rw [← Real.exp_natCast_mul, mul_one]
     exact pow_div_factorial_le_exp (Nat.cast_nonneg k) k
   have h1 := choose_le_pow_div_factorial (s + k) k
   rw [Nat.cast_add] at h1
@@ -858,7 +858,7 @@ theorem prod_abs_intChoose_le {m T₀ : ℕ} (hT₀ : 1 ≤ T₀) {W : ℝ} (hW 
     · simp only [h0, ↓reduceIte]
       have hta_pos : (0 : ℝ) < (τ a : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero h0)
       have hexp : (τ a : ℝ) ^ (τ a) / ((τ a).factorial : ℝ) ≤ Real.exp 1 ^ (τ a) := by
-        rw [← Real.exp_nat_mul, mul_one]
+        rw [← Real.exp_natCast_mul, mul_one]
         exact pow_div_factorial_le_exp (Nat.cast_nonneg _) (τ a)
       calc |(intChoose (w a) (τ a) : ℝ)|
           ≤ (|(w a : ℝ)| + (τ a : ℝ)) ^ (τ a) / ((τ a).factorial : ℝ) :=

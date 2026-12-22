@@ -7,6 +7,7 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.KonigRay
 public import PaperLib.Combinatorics.SimpleGraph.UnlabeledAsymptotics
 
+import Mathlib.Data.FunLike.Fintype
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 
 /-!
@@ -59,6 +60,11 @@ rigidity, and sharp infinite counterexamples.
   `SimpleGraph.connected_halfChordLineGraph`, `SimpleGraph.not_isAcyclic_halfChordLineGraph`,
   `SimpleGraph.halfChordShiftBimorphism`, `SimpleGraph.not_isBimorphismRigid_halfChordLineGraph`,
   `SimpleGraph.isRigid_halfChordLineGraph`.
+
+## References
+
+* Thomas D. H. Coleman, Isaac K. Dilley, *Every group-embeddable monoid arises as the bimorphism
+  monoid of some graph*, arXiv:2401.02775 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -864,12 +870,12 @@ def Hom.toEmbeddingOfPreconnectedOfIsAcyclic {G : SimpleGraph V} {H : SimpleGrap
     classical
     obtain ⟨w⟩ := hG u v
     let p : G.Walk u v := w.toPath
-    have hp : p.IsPath := w.toPath.2
+    have hp : p.IsPath := w.toPath.property
     have hmap : (p.map f).IsPath := hp.map hf
     have heq : (⟨p.map f, hmap⟩ : H.Path (f u) (f v)) = ⟨hadj.toWalk, hadj.isPath_toWalk⟩ :=
       (hH.subsingleton_path (f u) (f v)).elim _ _
     have hlen : p.length = 1 := by
-      have h1 := congrArg (fun q : H.Path (f u) (f v) ↦ q.1.length) heq
+      have h1 := congrArg (fun q : H.Path (f u) (f v) ↦ q.val.length) heq
       simpa only [Walk.length_map, Walk.length_cons, Walk.length_nil] using h1
     match p, hlen with
     | .cons h .nil, _ => exact h

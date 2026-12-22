@@ -73,6 +73,8 @@ non-vacuity witnesses.
 * M. Reed and B. Simon, *Methods of Modern Mathematical Physics I: Functional Analysis*,
   Academic Press (1980), Chapter VIII.
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Springer (2012), Chapters 4–5.
+* Hongrui Yuan, *The Casimir on the $K$-fixed tensor square of the minimal representation of
+  $G_{2(2)}$*, arXiv:2610.24656 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -307,15 +309,16 @@ theorem mulRealLpDomain_def (μ : Measure X) (f : X → ℝ) :
 def mulRealLp (μ : Measure X) (f : X → ℝ) : Lp ℂ 2 μ →ₗ.[ℂ] Lp ℂ 2 μ where
   domain := mulRealLpDomain μ f
   toFun :=
-    { toFun := fun g ↦ g.2.toLp (fun x ↦ (f x : ℂ) * (g : Lp ℂ 2 μ) x)
+    { toFun := fun g ↦ g.property.toLp (fun x ↦ (f x : ℂ) * (g : Lp ℂ 2 μ) x)
       map_add' := fun g₁ g₂ ↦ Lp.ext (by
-        filter_upwards [(g₁ + g₂).2.coeFn_toLp, Lp.coeFn_add (g₁ : Lp ℂ 2 μ) (g₂ : Lp ℂ 2 μ),
-          Lp.coeFn_add (g₁.2.toLp _) (g₂.2.toLp _), g₁.2.coeFn_toLp, g₂.2.coeFn_toLp]
+        filter_upwards [(g₁ + g₂).property.coeFn_toLp, Lp.coeFn_add (g₁ : Lp ℂ 2 μ) (g₂ : Lp ℂ 2 μ),
+          Lp.coeFn_add (g₁.property.toLp _)
+              (g₂.property.toLp _), g₁.property.coeFn_toLp, g₂.property.coeFn_toLp]
           with x h1 h2 h3 h4 h5
         rw [h1, h3, Pi.add_apply, h4, h5, Submodule.coe_add, h2, Pi.add_apply, mul_add])
       map_smul' := fun c g ↦ Lp.ext (by
-        filter_upwards [(c • g).2.coeFn_toLp, Lp.coeFn_smul c (g : Lp ℂ 2 μ),
-          Lp.coeFn_smul c (g.2.toLp _), g.2.coeFn_toLp] with x h1 h2 h3 h4
+        filter_upwards [(c • g).property.coeFn_toLp, Lp.coeFn_smul c (g : Lp ℂ 2 μ),
+          Lp.coeFn_smul c (g.property.toLp _), g.property.coeFn_toLp] with x h1 h2 h3 h4
         simp only [RingHom.id_apply] at h3 ⊢
         rw [h1, h3, Pi.smul_apply, smul_eq_mul, h4, Submodule.coe_smul, h2, Pi.smul_apply,
           smul_eq_mul]; ring) }
@@ -330,7 +333,7 @@ theorem mulRealLp_domain_eq (μ : Measure X) (f : X → ℝ) :
 /-- Almost-everywhere evaluation formula for `mulRealLp μ f`. -/
 theorem coeFn_mulRealLp_apply (μ : Measure X) (f : X → ℝ) (g : (mulRealLp μ f).domain) :
     ⇑(mulRealLp μ f g) =ᵐ[μ] fun x ↦ (f x : ℂ) * (g : Lp ℂ 2 μ) x :=
-  g.2.coeFn_toLp
+  g.property.coeFn_toLp
 
 private def cutoffSet {μ : Measure X} {f : X → ℝ} (hf : AEMeasurable f μ) (N : ℕ) : Set X :=
   {x | |hf.mk f x| ≤ (N : ℝ)}
@@ -545,9 +548,9 @@ private lemma isResolventAt_invShift {μ : Measure X} {f : X → ℝ} (hf : AEMe
 `mulRealLp μ f`. -/
 theorem mem_resolventSet_mulRealLp_of_ae_lower_bound (μ : Measure X) (f : X → ℝ)
     (hf : AEMeasurable f μ) {z : ℂ} (h : ∃ c > 0, ∀ᵐ x ∂μ, c ≤ ‖z - (f x : ℂ)‖) :
-    z ∈ (mulRealLp μ f).resolventSet := by
+    z ∈ (mulRealLp μ f).continuousResolventSet := by
   obtain ⟨c, hc, hbound⟩ := h
-  exact (isResolventAt_invShift hf hc hbound).mem_resolventSet
+  exact (isResolventAt_invShift hf hc hbound).mem_continuousResolventSet
 
 /-- Explicit almost-everywhere resolvent formula under an almost-everywhere lower bound on
 `‖z - f x‖`. -/
@@ -572,7 +575,7 @@ theorem resolvent_mulRealLp_apply_ae_of_im_ne_zero (μ : Measure X) (f : X → �
 `z ∈ ρ(mulRealLp μ f)` if and only if `‖z - f x‖` is bounded away from `0` almost everywhere. -/
 theorem mem_resolventSet_mulRealLp_iff (μ : Measure X) [SigmaFinite μ] (f : X → ℝ)
     (hf : AEMeasurable f μ) (z : ℂ) :
-    z ∈ (mulRealLp μ f).resolventSet ↔ ∃ c > 0, ∀ᵐ x ∂μ, c ≤ ‖z - (f x : ℂ)‖ := by
+    z ∈ (mulRealLp μ f).continuousResolventSet ↔ ∃ c > 0, ∀ᵐ x ∂μ, c ≤ ‖z - (f x : ℂ)‖ := by
   refine ⟨fun hz ↦ ?_, mem_resolventSet_mulRealLp_of_ae_lower_bound μ f hf⟩
   let M : ℝ := ‖(mulRealLp μ f).resolvent z‖ + 1
   have hM_pos : 0 < M := by positivity
@@ -657,7 +660,8 @@ theorem mem_resolventSet_mulRealLp_iff (μ : Measure X) [SigmaFinite μ] (f : X 
 /-- Explicit almost-everywhere resolvent formula at every resolvent point on a `SigmaFinite`
 measure space. -/
 theorem resolvent_mulRealLp_apply_ae (μ : Measure X) [SigmaFinite μ] (f : X → ℝ)
-    (hf : AEMeasurable f μ) {z : ℂ} (hz : z ∈ (mulRealLp μ f).resolventSet) (g : Lp ℂ 2 μ) :
+    (hf : AEMeasurable f μ) {z : ℂ} (hz : z ∈ (mulRealLp μ f).continuousResolventSet)
+    (g : Lp ℂ 2 μ) :
     ⇑((mulRealLp μ f).resolvent z g) =ᵐ[μ] fun x ↦ (z - (f x : ℂ))⁻¹ * g x :=
   resolvent_mulRealLp_apply_ae_of_ae_lower_bound μ f hf
     ((mem_resolventSet_mulRealLp_iff μ f hf z).mp hz) g
@@ -839,9 +843,9 @@ private lemma mulIndicator_proj_apply_ae (μ : Measure X) {A : Set X} (hA : Meas
       (ENNReal.ofReal_eq_zero.mp (hx hxS)).antisymm (sq_nonneg _)
     exact norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp hsq0)
   have hu0 : ∀ᵐ x ∂μ, x ∈ Aᶜ → (u : X → ℂ) x = 0 := hvanish Aᶜ hA.compl u (by
-    rw [P.diag_proj hA g, Measure.restrict_apply hA.compl, compl_inter_self, measure_empty])
+    rw [P.diag_proj A hA g, Measure.restrict_apply hA.compl, compl_inter_self, measure_empty])
   have hv0 : ∀ᵐ x ∂μ, x ∈ A → (v : X → ℂ) x = 0 := hvanish A hA v (by
-    rw [P.diag_proj hA.compl g, Measure.restrict_apply hA, inter_compl_self, measure_empty])
+    rw [P.diag_proj Aᶜ hA.compl g, Measure.restrict_apply hA, inter_compl_self, measure_empty])
   have hsub : (v : X → ℂ) =ᵐ[μ] (g : X → ℂ) - (u : X → ℂ) := by rw [huv]; exact Lp.coeFn_sub g u
   filter_upwards [hu0, hv0, hsub] with x hux hvx hvu
   by_cases hx : x ∈ A
@@ -873,14 +877,14 @@ private lemma mulIndicator_integral_eq (μ : Measure X) (m : TauCeti.BoundedBore
     filter_upwards [coeFn_mulBoundedBorelCLM μ (m₁ + m₂) g,
       Lp.coeFn_add (mulBoundedBorelCLM μ m₁ g) (mulBoundedBorelCLM μ m₂ g),
       coeFn_mulBoundedBorelCLM μ m₁ g, coeFn_mulBoundedBorelCLM μ m₂ g] with x h1 h2 h3 h4
-    rw [h1, TauCeti.BoundedBorelFunction.add_apply, add_mul, h2, Pi.add_apply, h3, h4]
+    rw [h1, add_apply, add_mul, h2, Pi.add_apply, h3, h4]
   have hsmul (c : ℂ) (m₁ : TauCeti.BoundedBorelFunction X) :
       mulBoundedBorelCLM μ (c • m₁) = c • mulBoundedBorelCLM μ m₁ := by
     ext1 g; refine Lp.ext ?_; rw [smul_apply]
     filter_upwards [coeFn_mulBoundedBorelCLM μ (c • m₁) g,
       Lp.coeFn_smul c (mulBoundedBorelCLM μ m₁ g),
       coeFn_mulBoundedBorelCLM μ m₁ g] with x h1 h2 h3
-    rw [h1, TauCeti.BoundedBorelFunction.smul_apply, h2, Pi.smul_apply, smul_eq_mul, h3, mul_assoc]
+    rw [h1, smul_apply, smul_eq_mul, h2, Pi.smul_apply, smul_eq_mul, h3, mul_assoc]
   have hcont : Continuous (mulBoundedBorelCLM μ) := by
     let L : TauCeti.BoundedBorelFunction X →ₗ[ℂ] (Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) :=
       { toFun := mulBoundedBorelCLM μ, map_add' := hadd, map_smul' := hsmul }
@@ -1126,7 +1130,7 @@ theorem map_restrict_volume_absolutelyContinuous_of_leftInverse {s : Set ℝ} {f
 
 end SpectralPVM
 
-/-! ### Non-vacuity witnesses (`\label{prop:unbounded-mul-witnesses}`) -/
+/-! ### Non-vacuity witnesses -/
 
 section Witnesses
 
@@ -1212,7 +1216,7 @@ theorem exists_unbounded_mulRealLp_witness :
     rw [memLp_two_iff_integrable_sq_norm hmeas]
     have hsq : (fun x : ℝ ↦ ‖(Real.exp (-x) : ℂ)‖ ^ 2) = fun x : ℝ ↦ Real.exp ((-2 : ℝ) * x) := by
       ext x
-      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_nat_mul]
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_natCast_mul]
       ring_nf
     rw [hsq]; exact integrableOn_exp_mul_Ioi (by norm_num : (-2 : ℝ) < 0) 0
   have hv_cyc : (mulRealLpPVM μ₀ f₀ hf₀).IsCyclicVector (hv_mem.toLp _) := by

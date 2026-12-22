@@ -39,6 +39,11 @@ This module establishes three results in Banach-lattice duality and spectral app
   `BanachLattice.smul_principalBandProj_le_of_le_posPart`,
   `BanachLattice.principalBandProj_le_smul_of_le_sub_posPart`,
   `BanachLattice.exists_fin_disjoint_approx_of_nonneg`
+
+## References
+
+* Stefano Ciaci, *Locally almost square Banach lattices*, arXiv:2210.13306 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,24 +148,29 @@ noncomputable scoped instance instConditionallyCompleteLattice {Z : Type*}
   sInf S := -(@dite _ ((Neg.neg '' S).Nonempty ∧ BddAbove (Neg.neg '' S))
     (Classical.propDecidable _)
     (fun h ↦ Classical.choose (exists_isLUB_of_bddAbove h.1 h.2)) (fun _ ↦ 0))
-  isLUB_csSup S hne hbdd := by
+  isLUB_sSup_of_isLUB S a ha := by
     split_ifs with h
     · exact Classical.choose_spec (exists_isLUB_of_bddAbove h.1 h.2)
-    · exact absurd ⟨hne, hbdd⟩ h
-  isGLB_csInf S hne hbdd := by
-    obtain ⟨b, hb⟩ := hbdd
-    have hne' : (Neg.neg '' S).Nonempty := hne.image Neg.neg
-    have hbdd' : BddAbove (Neg.neg '' S) :=
-      ⟨-b, by rintro _ ⟨s, hs, rfl⟩; exact neg_le_neg (hb hs)⟩
-    have hlub : IsLUB (Neg.neg '' S)
-        (@dite _ ((Neg.neg '' S).Nonempty ∧ BddAbove (Neg.neg '' S))
-          (Classical.propDecidable _)
-          (fun h ↦ Classical.choose (exists_isLUB_of_bddAbove h.1 h.2)) (fun _ ↦ 0)) := by
-      split_ifs with h
-      · exact Classical.choose_spec (exists_isLUB_of_bddAbove h.1 h.2)
-      · exact absurd ⟨hne', hbdd'⟩ h
-    refine ⟨fun s hs ↦ neg_le.mp (hlub.1 ⟨s, hs, rfl⟩), fun l hl ↦ le_neg.mpr ?_⟩
-    exact hlub.2 (by rintro _ ⟨s, hs, rfl⟩; exact neg_le_neg (hl hs))
+    · have hS : S = ∅ := Set.not_nonempty_iff_eq_empty.mp fun hne ↦ h ⟨hne, a, ha.1⟩
+      subst hS
+      have hbot : ∀ x : OrderedDual Z, a ≤ x := fun x ↦ ha.2 (by simp)
+      have ha0 : a = 0 :=
+        le_antisymm (hbot 0) (by simpa using sub_le_sub_right (hbot (a + a)) a)
+      rwa [← ha0]
+  isGLB_sInf_of_isGLB S a ha := by
+    split_ifs with h
+    · have hlub := Classical.choose_spec (exists_isLUB_of_bddAbove h.1 h.2)
+      refine ⟨fun s hs ↦ neg_le.mp (hlub.1 ⟨s, hs, rfl⟩), fun l hl ↦ le_neg.mpr ?_⟩
+      exact hlub.2 (by rintro _ ⟨s, hs, rfl⟩; exact neg_le_neg (hl hs))
+    · have hS : S = ∅ := Set.not_nonempty_iff_eq_empty.mp fun hne ↦
+        h ⟨hne.image Neg.neg, -a, by rintro _ ⟨s, hs, rfl⟩; exact neg_le_neg (ha.1 hs)⟩
+      subst hS
+      have htop : ∀ x : OrderedDual Z, x ≤ a := fun x ↦ ha.2 (by simp)
+      have ha0 : a = 0 :=
+        le_antisymm (by simpa using sub_le_sub_right (htop (a + a)) a) (htop 0)
+      simpa [ha0] using ha
+  exists_isLUB_of_nonempty_bddAbove _ hne hbdd := exists_isLUB_of_bddAbove hne hbdd
+  exists_isGLB_of_nonempty_bddBelow _ hne hbdd := exists_isGLB_of_bddBelow hne hbdd
 
 end Dedekind
 
@@ -659,8 +669,8 @@ theorem exists_fin_disjoint_approx_of_nonneg {r : ℕ} (d : Fin r → E) (hd : �
       choose q hq_comp hq_sum hq_le_c hq_le_bc hP_sum using fun s : Fin (m + 1) ↦
         exists_slice_partition hb hn fun k ↦ isComponent_principalBandProj_posPart (hd s)
           (Finset.single_le_sum (fun t _ ↦ hd t) (Finset.mem_univ s)) ((k : ℝ) / (n : ℝ))
-      let p : Fin (m + 1) → Fin n → E := fun s k ↦ q s k.1
-      have hp_comp : ∀ s k, IsComponent b (p s k) := fun s k ↦ hq_comp s k.1
+      let p : Fin (m + 1) → Fin n → E := fun s k ↦ q s k.val
+      have hp_comp : ∀ s k, IsComponent b (p s k) := fun s k ↦ hq_comp s k.val
       have hp0 : ∀ s k, 0 ≤ p s k := fun s k ↦ (hp_comp s k).1
       have hpb : ∀ s k, p s k ≤ b := fun s k ↦ (hp_comp s k).2.1
       have hp_sum : ∀ s, ∑ k : Fin n, p s k = b := fun s ↦ by
@@ -731,13 +741,13 @@ theorem exists_fin_disjoint_approx_of_nonneg {r : ℕ} (d : Fin r → E) (hd : �
         rcases eq_or_ne (k : ℕ) 0 with hk0 | hk0
         · simp [hk0, principalBandProj_nonneg (hp0 s k) (hd s)]
         · have h1 := smul_principalBandProj_le_of_le_posPart hb (hp0 s k)
-            (((k : ℕ) : ℝ) / (n : ℝ)) (hq_le_c s k.1 k.2 hk0)
+            (((k : ℕ) : ℝ) / (n : ℝ)) (hq_le_c s k.val k.isLt hk0)
           rwa [principalBandProj_apply_of_isComponent (hp_comp s k)] at h1
       have hupper : ∀ k : Fin n, principalBandProj (hp0 s k) (d s) ≤
           ((((k : ℕ) + 1 : ℕ) : ℝ) / (n : ℝ)) • p s k := fun k ↦ by
         by_cases hk1 : (k : ℕ) + 1 < n
         · have h1 := principalBandProj_le_smul_of_le_sub_posPart hb (hp0 s k)
-            ((((k : ℕ) + 1 : ℕ) : ℝ) / (n : ℝ)) (hq_le_bc s k.1 hk1)
+            ((((k : ℕ) + 1 : ℕ) : ℝ) / (n : ℝ)) (hq_le_bc s k.val hk1)
           rwa [principalBandProj_apply_of_isComponent (hp_comp s k)] at h1
         · have hkeq : (k : ℕ) + 1 = n := by omega
           rw [hkeq, div_self hn_real.ne', one_smul]

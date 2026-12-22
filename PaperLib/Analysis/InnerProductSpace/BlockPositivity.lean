@@ -34,7 +34,7 @@ under congruence and operator norms, and the contraction modulus chain
   `blockOp (B† ∘L B) (B† ∘L A) (A† ∘L B) (A† ∘L A)` and contraction factorization
   `A† ∘L B = A.modulus ∘L K ∘L B.modulus`.
 * `ContinuousLinearMap.re_inner_le_of_le`, `ContinuousLinearMap.re_inner_right_le_of_le`,
-  `ContinuousLinearMap.conj_le_conj_of_le`, `ContinuousLinearMap.norm_le_norm_of_nonneg_le`,
+  `ContinuousLinearMap.conj_le_conj_of_le`,
   `ContinuousLinearMap.modulus_le_one_of_norm_le_one`,
   `ContinuousLinearMap.adjoint_modulus_le_one_of_norm_le_one`,
   `ContinuousLinearMap.modulus_le_sqrt_modulus_of_norm_le_one`,
@@ -371,10 +371,10 @@ theorem blockOp_adjoint_comp_nonneg (A : E₂ →L[𝕜] G) (B : E₁ →L[𝕜]
   have hgram : M† ∘L M = blockOp (B† ∘L B) (B† ∘L A) (A† ∘L B) (A† ∘L A) := by
     ext x
     refine WithLp.ofLp_injective 2 <| Prod.ext ?_ ?_ <;>
-    · simp only [M, map_add, adjoint_comp, WithLp.adjoint_fstL, WithLp.adjoint_sndL,
-        add_comp, comp_add, comp_apply, add_apply, WithLp.inlL_apply, WithLp.inrL_apply,
-        WithLp.fstL_apply, WithLp.sndL_apply, blockOp_apply, WithLp.ofLp_add, Prod.fst_add,
-        Prod.snd_add, WithLp.ofLp_toLp, add_zero, zero_add]
+    · simp only [M, map_add, adjoint_comp, WithLp.adjoint_fstL, WithLp.adjoint_sndL, add_comp,
+      comp_add, comp_apply, add_apply, WithLp.inlL2_apply, WithLp.inrL2_apply, WithLp.fstL_apply,
+      WithLp.sndL_apply, blockOp_apply, WithLp.ofLp_add, Prod.fst_add, Prod.snd_add,
+      WithLp.ofLp_toLp, add_zero, zero_add]
   rw [← hgram]
   exact nonneg_iff_isPositive.mpr (isPositive_adjoint_comp_self M)
 
@@ -426,24 +426,6 @@ theorem conj_le_conj_of_le [CompleteSpace E₁] [CompleteSpace E₂]
     ext x; simp [sub_apply]
   rw [hsub]
   exact (le_def.mp h).adjoint_conj P
-
-/-- Operator-norm monotonicity for positive operators: if `0 ≤ S` and `S ≤ T`, then `‖S‖ ≤ ‖T‖`. -/
-theorem norm_le_norm_of_nonneg_le {S T : E →L[𝕜] E} (hS : 0 ≤ S) (hST : S ≤ T) :
-    ‖S‖ ≤ ‖T‖ := by
-  have hSpos := nonneg_iff_isPositive.mp hS
-  rw [S.norm_eq_iSup_rayleighQuotient hSpos.isSymmetric]
-  refine ciSup_le fun x ↦ ?_
-  have hSx : 0 ≤ S.rayleighQuotient x := by
-    rw [rayleighQuotient, reApplyInnerSelf_apply]
-    exact div_nonneg (hSpos.re_inner_nonneg_left x) (sq_nonneg _)
-  have hSTx : S.rayleighQuotient x ≤ T.rayleighQuotient x := by
-    rw [rayleighQuotient, rayleighQuotient, reApplyInnerSelf_apply, reApplyInnerSelf_apply]
-    exact div_le_div_of_nonneg_right (re_inner_le_of_le hST x) (sq_nonneg _)
-  calc |S.rayleighQuotient x|
-      = S.rayleighQuotient x := abs_of_nonneg hSx
-    _ ≤ T.rayleighQuotient x := hSTx
-    _ ≤ |T.rayleighQuotient x| := le_abs_self _
-    _ ≤ ‖T‖ := T.rayleighQuotient_le_norm x
 
 section ContractionModulus
 

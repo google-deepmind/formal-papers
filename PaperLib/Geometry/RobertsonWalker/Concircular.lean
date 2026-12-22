@@ -459,7 +459,7 @@ theorem mvfderiv_concircularFactor_eq_zero_of_ortho
   have hW₀_on : ContMDiffOn I I.tangent ∞ (T% W₀) ((Subtype.val : U₀ → M) ⁻¹' (U₀ : Set M)) :=
     (hs.mono interior_subset).mpullback_vectorField_preimage hiso.contMDiff
       (fun q _ ↦ hiso.isInvertible_mfderiv q) le_rfl
-  have hpre : (Subtype.val : U₀ → M) ⁻¹' (U₀ : Set M) = univ := eq_univ_of_forall fun q ↦ q.2
+  have hpre : (Subtype.val : U₀ → M) ⁻¹' (U₀ : Set M) = univ := eq_univ_of_forall fun q ↦ q.property
   have hW₀_s : ContMDiff I I.tangent ∞ (T% W₀) := contMDiffOn_univ.mp (hpre ▸ hW₀_on)
   have hv₀ : IsTimelikeConcircularVectorField g₀ v₀ (μ ∘ Subtype.val) := hv.restrictOpen U₀
   have hvs₀ := hv₀.2.1
@@ -480,11 +480,9 @@ theorem mvfderiv_concircularFactor_eq_zero_of_ortho
   have hmv₀ : mvfderiv I (μ ∘ (Subtype.val : U₀ → M)) p₀ (W₀ p₀) = 0 :=
     (mul_eq_zero.mp hzero).resolve_right hvt₀.ne
   have hchain : mvfderiv I (μ ∘ (Subtype.val : U₀ → M)) p₀ (W₀ p₀) = mvfderiv I μ x w := by
-    rw [mvfderiv_apply_eq_mfderiv_apply,
-      mfderiv_comp p₀ ((hv.contMDiff_factor x).mdifferentiableAt (by simp))
+    rw [mvfderiv_comp_apply p₀ ((hv.contMDiff_factor x).mdifferentiableAt (by simp))
         ((hiso.contMDiff p₀).mdifferentiableAt (by simp)),
-      ContinuousLinearMap.comp_apply, hiso.mfderiv_apply_mpullback (extend E w) p₀,
-      extend_apply_self E w, ← mvfderiv_apply_eq_mfderiv_apply]
+      hiso.mfderiv_apply_mpullback (extend E w) p₀, extend_apply_self E w]
   exact hchain.symm.trans hmv₀
 
 /-- **Gradient of $\mu$ is parallel to $v$**: the metric-sharp gradient of `μ` at `x` equals

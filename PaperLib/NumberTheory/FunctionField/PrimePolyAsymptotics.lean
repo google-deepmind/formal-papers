@@ -41,6 +41,12 @@ together with concrete witnesses over `ZMod 3`.
   `Polynomial.monicIrreducibleCountLe_asymp`, `Polynomial.monicIrreducibleCountLe_isBigO`,
   `Polynomial.sum_monicIrreduciblesLeFinset_inv_polyNorm_sub_log_bound`,
   `Polynomial.sum_monicIrreducibles_gt_inv_polyNorm_rpow_le`.
+
+## References
+
+* Ahammad Mostafa Hossain, *Extreme Values of Quadratic Dirichlet $L$-functions over Monic
+  Irreducible Polynomials in $\mathbb{F}_q[t]$*, arXiv:2609.18452 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -503,7 +509,7 @@ private lemma exists_nat_mul_pow_le_div_sq {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
   have hexp := Real.pow_div_factorial_le_exp (Real.log r⁻¹ * (n : ℝ))
     (mul_nonneg hlog.le hn_pos.le) 3
   have ha_eq : Real.exp (Real.log r⁻¹ * (n : ℝ)) = (r ^ n)⁻¹ := by
-    rw [mul_comm, Real.exp_nat_mul, Real.exp_log (by linarith), inv_pow]
+    rw [mul_comm, Real.exp_natCast_mul, Real.exp_log (by linarith), inv_pow]
   rw [ha_eq, mul_pow, show ((3 : ℕ).factorial : ℝ) = 6 by norm_num,
     div_le_iff₀ (by norm_num)] at hexp
   have hrnp : 0 < r ^ n := pow_pos hr0 n

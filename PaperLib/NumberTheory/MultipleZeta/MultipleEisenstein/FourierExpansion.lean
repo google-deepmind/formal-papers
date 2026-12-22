@@ -14,8 +14,6 @@ $q = \exp(2\pi i \tau)$) for depth-$1$ (`PaperLib.MultipleEisenstein.singleEisen
 depth-$2$ (`PaperLib.MultipleEisenstein.doubleEisenstein`) multiple Eisenstein series on the upper
 half-plane $\mathbb{H}$ under standard Lean axioms:
 
-- `PaperLib.MultipleEisenstein.norm_cexp_two_pi_mul_I_mul_lt_one`: unit-disk bound
-  $\|\exp(2\pi i \tau)\| < 1$ for $\tau \in \mathbb{H}$.
 - `PaperLib.MultipleEisenstein.multipleZeta_two_coe` and
   `PaperLib.MultipleEisenstein.multipleZeta_four_coe`: explicit evaluations $\zeta(2) = \pi^2 / 6$
   and $\zeta(4) = \pi^4 / 90$ in $\mathbb{C}$.
@@ -31,7 +29,6 @@ half-plane $\mathbb{H}$ under standard Lean axioms:
 
 ## Main declarations
 
-- `PaperLib.MultipleEisenstein.norm_cexp_two_pi_mul_I_mul_lt_one`
 - `PaperLib.MultipleEisenstein.multipleZeta_two_coe`,
   `PaperLib.MultipleEisenstein.multipleZeta_four_coe`
 - `PaperLib.MultipleEisenstein.singleEisenstein_eq_fourier`
@@ -48,6 +45,8 @@ half-plane $\mathbb{H}$ under standard Lean axioms:
   Mathematics, Springer New York, 1990, `doi:10.1007/978-1-4612-0999-7`.
 * Jianqiang Zhao, *Multiple Zeta Functions, Multiple Polylogarithms and Their Special Values*,
   Series on Number Theory and Its Applications, World Scientific, 2015, `doi:10.1142/9634`.
+* Henrik Bachmann, *A Weighted Sum Formula for Double Eisenstein Series*, arXiv:2607.21358
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,12 +56,7 @@ open scoped Topology UpperHalfPlane
 
 namespace PaperLib.MultipleEisenstein
 
-/-! ### Section 1: Unit Disk Bound and Special Zeta Values -/
-
-/-- For every $\tau \in \mathbb{H}$, the nome $q = \exp(2\pi i \tau)$ satisfies $\|q\| < 1$. -/
-theorem norm_cexp_two_pi_mul_I_mul_lt_one (τ : ℍ) :
-    ‖Complex.exp (2 * Real.pi * Complex.I * τ)‖ < 1 :=
-  UpperHalfPlane.norm_exp_two_pi_I_lt_one τ
+/-! ### Section 1: Special Zeta Values -/
 
 /-- Explicit complex evaluation $\zeta(2) = \pi^2 / 6$. -/
 theorem multipleZeta_two_coe :
@@ -80,7 +74,7 @@ theorem multipleZeta_four_coe :
 
 private def natSuccPNatEquiv : ℕ ≃ ℕ+ where
   toFun n := ⟨n + 1, Nat.succ_pos n⟩
-  invFun n := n.1 - 1
+  invFun n := n.val - 1
   left_inv _ := rfl
   right_inv n := PNat.eq (Nat.sub_add_cancel n.pos)
 
@@ -143,7 +137,7 @@ private lemma tsum_row_eq_qExpansion {k : ℕ} (hk : 2 ≤ k) (m : ℕ+) (τ : �
   refine congrArg _ (tsum_congr fun n ↦ ?_)
   have hexp : Complex.exp (2 * Real.pi * Complex.I * ((m : ℂ) * (τ : ℂ))) ^ (n : ℕ) =
       Complex.exp (2 * Real.pi * Complex.I * τ) ^ ((m : ℕ) * (n : ℕ)) := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul, ← exp_natCast_mul]; congr 1; push_cast; ring
   change (((k - 1).factorial : ℕ) : ℂ)⁻¹ * ((n : ℂ) ^ (k - 1) *
       Complex.exp (2 * Real.pi * Complex.I * ((m : ℂ) * (τ : ℂ))) ^ (n : ℕ)) = _
   rw [hexp, div_eq_mul_inv]; ring
@@ -151,14 +145,14 @@ private lemma tsum_row_eq_qExpansion {k : ℕ} (hk : 2 ≤ k) (m : ℕ+) (τ : �
 private lemma summable_pnat_tsum_int {k : ℕ} (hk : 2 ≤ k) (τ : ℍ) :
     Summable (fun m : ℕ+ ↦ ∑' n : ℤ, 1 / ((m : ℂ) * (τ : ℂ) + (n : ℂ)) ^ k) :=
   ((summable_singleGSeries_pnat k (by omega)
-    (norm_cexp_two_pi_mul_I_mul_lt_one τ)).prod.mul_left
+    (UpperHalfPlane.norm_exp_two_pi_I_lt_one τ)).prod.mul_left
     ((-2 * Real.pi * Complex.I) ^ k)).congr fun m ↦ (tsum_row_eq_qExpansion hk m τ).symm
 
 private lemma tsum_pnat_tsum_int_eq_singleGSeries {k : ℕ} (hk : 2 ≤ k) (τ : ℍ) :
     (∑' m : ℕ+, ∑' n : ℤ, 1 / ((m : ℂ) * (τ : ℂ) + (n : ℂ)) ^ k) =
       (-2 * Real.pi * Complex.I) ^ k *
         singleGSeries k (Complex.exp (2 * Real.pi * Complex.I * τ)) := by
-  rw [singleGSeries_eq_tsum_pnat k (by omega) (norm_cexp_two_pi_mul_I_mul_lt_one τ),
+  rw [singleGSeries_eq_tsum_pnat k (by omega) (UpperHalfPlane.norm_exp_two_pi_I_lt_one τ),
     ← tsum_mul_left]
   exact tsum_congr fun m ↦ tsum_row_eq_qExpansion hk m τ
 
@@ -412,14 +406,15 @@ private def singleDomainEquiv (τ : ℍ) :
       (∀ ⦃i j : Fin 1⦄, i < j → latticeGt (eisLattice τ (p i)) (eisLattice τ (p j))) ∧
         ∀ i : Fin 1, isPosCone (eisLattice τ (p i))} ≃
       {p : ℤ × ℤ // isPosCone (eisLattice τ p)} where
-  toFun p := ⟨p.1 0, p.2.2 0⟩
-  invFun q := ⟨fun _ ↦ q.1, fun i j hij ↦ absurd (Subsingleton.elim i j) hij.ne, fun _ ↦ q.2⟩
+  toFun p := ⟨p.val 0, p.property.2 0⟩
+  invFun q := ⟨fun _ ↦ q.val, fun i j hij ↦ absurd
+      (Subsingleton.elim i j) hij.ne, fun _ ↦ q.property⟩
   left_inv p := Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i])
   right_inv _ := rfl
 
 private lemma summable_singleEisenstein_tsum {k : ℕ} (hk : 3 ≤ k) (τ : ℍ) :
     Summable (fun p : {p : ℤ × ℤ // isPosCone (eisLattice τ p)} ↦
-      1 / (eisLattice τ p.1) ^ k) := by
+      1 / (eisLattice τ p.val) ^ k) := by
   have hbase := summable_multipleEisensteinSeries (k := [k])
     (fun _ ↦ hk) (fun _ hc ↦ by simp at hc) τ
   refine ((singleDomainEquiv τ).symm.summable_iff.mpr hbase).congr fun p ↦ ?_
@@ -428,21 +423,21 @@ private lemma summable_singleEisenstein_tsum {k : ℕ} (hk : 3 ≤ k) (τ : ℍ)
 private def posConeSingleEquiv (τ : ℍ) :
     {p : ℤ × ℤ // isPosCone (eisLattice τ p)} ≃ ℕ ⊕ (ℕ+ × ℤ) where
   toFun p :=
-    let hp := (isPosCone_eisLattice_iff τ p.1).mp p.2
-    if h0 : p.1.1 = 0 then Sum.inl (p.1.2 - 1).toNat
-    else Sum.inr (⟨p.1.1.toNat, by
+    let hp := (isPosCone_eisLattice_iff τ p.val).mp p.property
+    if h0 : p.val.1 = 0 then Sum.inl (p.val.2 - 1).toNat
+    else Sum.inr (⟨p.val.1.toNat, by
       rcases Prod.Lex.toLex_lt_toLex.mp hp with hpos | ⟨hzero, _⟩
       · omega
-      · exact absurd hzero.symm h0⟩, p.1.2)
+      · exact absurd hzero.symm h0⟩, p.val.2)
   invFun
     | .inl n => ⟨(0, (n + 1 : ℤ)), (isPosCone_eisLattice_iff τ _).mpr
         (Prod.Lex.toLex_lt_toLex.mpr (Or.inr ⟨rfl, by omega⟩))⟩
     | .inr mn => ⟨((mn.1 : ℤ), mn.2), (isPosCone_eisLattice_iff τ _).mpr
         (Prod.Lex.toLex_lt_toLex.mpr (Or.inl (Int.natCast_pos.mpr mn.1.pos)))⟩
   left_inv p := by
-    have hlex := Prod.Lex.toLex_lt_toLex.mp ((isPosCone_eisLattice_iff τ p.1).mp p.2)
+    have hlex := Prod.Lex.toLex_lt_toLex.mp ((isPosCone_eisLattice_iff τ p.val).mp p.property)
     apply Subtype.ext
-    by_cases h0 : p.1.1 = 0
+    by_cases h0 : p.val.1 = 0
     · simp only [h0, ↓reduceDIte]
       rcases hlex with hpos | ⟨_, hn⟩
       · omega
@@ -460,10 +455,10 @@ private def posConeSingleEquiv (τ : ℍ) :
       simp only [hm, ↓reduceDIte]; congr 1
 
 private lemma posConeSingleEquiv_symm_inl_val (τ : ℍ) (n : ℕ) :
-    ((posConeSingleEquiv τ).symm (.inl n)).1 = (0, (n + 1 : ℤ)) := rfl
+    ((posConeSingleEquiv τ).symm (.inl n)).val = (0, (n + 1 : ℤ)) := rfl
 
 private lemma posConeSingleEquiv_symm_inr_val (τ : ℍ) (mn : ℕ+ × ℤ) :
-    ((posConeSingleEquiv τ).symm (.inr mn)).1 = ((mn.1 : ℤ), mn.2) := rfl
+    ((posConeSingleEquiv τ).symm (.inr mn)).val = ((mn.1 : ℤ), mn.2) := rfl
 
 /-- Fourier expansion ($q$-expansion) of the depth-$1$ multiple Eisenstein series:
 $$G_k(\tau) = \zeta(k) + (-2\pi i)^k g_k(q), \qquad q = \exp(2\pi i \tau),$$
@@ -475,7 +470,7 @@ theorem singleEisenstein_eq_fourier {k : ℕ} (hk : 3 ≤ k) (τ : ℍ) :
           singleGSeries k (Complex.exp (2 * Real.pi * Complex.I * τ)) := by
   rw [singleEisenstein_eq_tsum k τ, ← (posConeSingleEquiv τ).symm.tsum_eq]
   have hsum : Summable (fun x : ℕ ⊕ (ℕ+ × ℤ) ↦
-      1 / (eisLattice τ ((posConeSingleEquiv τ).symm x).1) ^ k) :=
+      1 / (eisLattice τ ((posConeSingleEquiv τ).symm x).val) ^ k) :=
     (posConeSingleEquiv τ).symm.summable_iff.mpr (summable_singleEisenstein_tsum hk τ)
   have hsum_inl := hsum.comp_injective Sum.inl_injective
   have hsum_inr := hsum.comp_injective Sum.inr_injective
@@ -488,7 +483,7 @@ theorem singleEisenstein_eq_fourier {k : ℕ} (hk : 3 ≤ k) (τ : ℍ) :
   · rw [multipleZeta_singleton_coe_eq_tsum_nat k]
     exact tsum_congr fun n ↦ by rw [posConeSingleEquiv_symm_inl_val, eisLattice_apply]; simp
   · have hinr :
-        (∑' mn : ℕ+ × ℤ, 1 / (eisLattice τ ((posConeSingleEquiv τ).symm (.inr mn)).1) ^ k) =
+        (∑' mn : ℕ+ × ℤ, 1 / (eisLattice τ ((posConeSingleEquiv τ).symm (.inr mn)).val) ^ k) =
           ∑' mn : ℕ+ × ℤ, 1 / ((mn.1 : ℂ) * (τ : ℂ) + (mn.2 : ℂ)) ^ k :=
       tsum_congr fun mn ↦ by
         rw [posConeSingleEquiv_symm_inr_val, eisLattice_apply, Int.cast_natCast]
@@ -510,28 +505,33 @@ private def doubleListDomainEquiv (τ : ℍ) :
       (∀ ⦃i j : Fin 2⦄, i < j → latticeGt (eisLattice τ (p i)) (eisLattice τ (p j))) ∧
         ∀ i : Fin 2, isPosCone (eisLattice τ (p i))} ≃
       DoubleDomain τ where
-  toFun p := ⟨(p.1 0, p.1 1), p.2.1 (by decide : (0 : Fin 2) < 1), p.2.2 1⟩
+  toFun p := ⟨(p.val 0, p.val 1), p.property.1 (by decide : (0 : Fin 2) < 1), p.property.2 1⟩
   invFun pq :=
-    ⟨![pq.1.1, pq.1.2],
-      fun i j hij ↦ by
+    ⟨![pq.val.1, pq.val.2],
+      by
+        intro i j hij
         fin_cases i <;> fin_cases j <;>
-          first | exact absurd hij (lt_irrefl _) | exact pq.2.1 | exact absurd hij (by decide),
-      fun i ↦ by
+          first
+          | exact absurd hij (lt_irrefl _)
+          | exact pq.property.1
+          | exact absurd hij (by decide),
+      by
+        intro i
         fin_cases i
-        · change isPosCone (eisLattice τ pq.1.1)
+        · change isPosCone (eisLattice τ pq.val.1)
           simpa only [sub_add_cancel] using
-            isPosCone_add ((latticeGt_iff _ _).mp pq.2.1) pq.2.2
-        · exact pq.2.2⟩
+            isPosCone_add ((latticeGt_iff _ _).mp pq.property.1) pq.property.2
+        · exact pq.property.2⟩
   left_inv p := Subtype.ext (funext fun i ↦ by fin_cases i <;> rfl)
   right_inv _ := rfl
 
 private lemma doubleListDomainEquiv_symm_apply (τ : ℍ) (pq : DoubleDomain τ) :
-    ((doubleListDomainEquiv τ).symm pq).1 = ![pq.1.1, pq.1.2] := rfl
+    ((doubleListDomainEquiv τ).symm pq).val = ![pq.val.1, pq.val.2] := rfl
 
 private lemma summable_norm_doubleEisenstein_tsum {a b : ℕ} (ha : 3 ≤ a) (hb : 2 ≤ b)
     (τ : ℍ) :
     Summable (fun pq : DoubleDomain τ ↦
-      ‖1 / ((eisLattice τ pq.1.1) ^ a * (eisLattice τ pq.1.2) ^ b)‖) := by
+      ‖1 / ((eisLattice τ pq.val.1) ^ a * (eisLattice τ pq.val.2) ^ b)‖) := by
   have hhead : ∀ hne : ([a, b] : List ℕ) ≠ [], 3 ≤ ([a, b] : List ℕ).head hne := fun _ ↦ ha
   have htail : ∀ c ∈ ([a, b] : List ℕ).tail, 2 ≤ c := by
     intro c hc; simp only [List.tail_cons, List.mem_singleton] at hc; simpa [hc] using hb
@@ -541,31 +541,31 @@ private lemma summable_norm_doubleEisenstein_tsum {a b : ℕ} (ha : 3 ≤ a) (hb
   rw [Fin.prod_univ_two, doubleListDomainEquiv_symm_apply]; simp [mul_comm]
 
 private def doubleSplitVal : DoubleSplit → (ℤ × ℤ) × (ℤ × ℤ)
-  | .inl (.inl n) => ((0, (n.1 0 + 1 : ℤ)), (0, (n.1 1 + 1 : ℤ)))
+  | .inl (.inl n) => ((0, (n.val 0 + 1 : ℤ)), (0, (n.val 1 + 1 : ℤ)))
   | .inl (.inr x) => (((x.1.1 : ℤ), x.1.2), (0, (x.2 + 1 : ℤ)))
-  | .inr (.inl x) => (((x.1.1.1 : ℤ), x.2.1), ((x.1.1.2 : ℤ), x.2.2))
+  | .inr (.inl x) => (((x.1.val.1 : ℤ), x.2.1), ((x.1.val.2 : ℤ), x.2.2))
   | .inr (.inr x) => (((x.1 : ℤ), x.2.2 + (x.2.1 : ℤ)), ((x.1 : ℤ), x.2.2))
 
 private def doubleDomainSplitEquiv (τ : ℍ) : DoubleDomain τ ≃ DoubleSplit where
   toFun pq :=
-    let hgt := Prod.Lex.toLex_lt_toLex.mp ((latticeGt_eisLattice_iff τ _ _).mp pq.2.1)
-    let hpos := Prod.Lex.toLex_lt_toLex.mp ((isPosCone_eisLattice_iff τ _).mp pq.2.2)
-    if hm1 : pq.1.1.1 = 0 then
-      Sum.inl (Sum.inl ⟨![(pq.1.1.2 - 1).toNat, (pq.1.2.2 - 1).toNat], fun i j hij ↦ by
+    let hgt := Prod.Lex.toLex_lt_toLex.mp ((latticeGt_eisLattice_iff τ _ _).mp pq.property.1)
+    let hpos := Prod.Lex.toLex_lt_toLex.mp ((isPosCone_eisLattice_iff τ _).mp pq.property.2)
+    if hm1 : pq.val.1.1 = 0 then
+      Sum.inl (Sum.inl ⟨![(pq.val.1.2 - 1).toNat, (pq.val.2.2 - 1).toNat], fun i j hij ↦ by
         fin_cases i <;> fin_cases j <;>
           first | exact absurd hij (lt_irrefl _) | (dsimp; omega) | exact absurd hij (by decide)⟩)
-    else if hm2 : pq.1.2.1 = 0 then
-      Sum.inl (Sum.inr ((⟨pq.1.1.1.toNat, by omega⟩, pq.1.1.2), (pq.1.2.2 - 1).toNat))
-    else if hlt : pq.1.2.1 < pq.1.1.1 then
-      Sum.inr (Sum.inl (⟨(⟨pq.1.1.1.toNat, by omega⟩, ⟨pq.1.2.1.toNat, by omega⟩),
-        by change pq.1.2.1.toNat < pq.1.1.1.toNat; omega⟩, (pq.1.1.2, pq.1.2.2)))
+    else if hm2 : pq.val.2.1 = 0 then
+      Sum.inl (Sum.inr ((⟨pq.val.1.1.toNat, by omega⟩, pq.val.1.2), (pq.val.2.2 - 1).toNat))
+    else if hlt : pq.val.2.1 < pq.val.1.1 then
+      Sum.inr (Sum.inl (⟨(⟨pq.val.1.1.toNat, by omega⟩, ⟨pq.val.2.1.toNat, by omega⟩),
+        by change pq.val.2.1.toNat < pq.val.1.1.toNat; omega⟩, (pq.val.1.2, pq.val.2.2)))
     else
-      Sum.inr (Sum.inr (⟨pq.1.1.1.toNat, by omega⟩,
-        (⟨(pq.1.1.2 - pq.1.2.2).toNat, by omega⟩, pq.1.2.2)))
+      Sum.inr (Sum.inr (⟨pq.val.1.1.toNat, by omega⟩,
+        (⟨(pq.val.1.2 - pq.val.2.2).toNat, by omega⟩, pq.val.2.2)))
   invFun
-    | .inl (.inl n) => ⟨((0, (n.1 0 + 1 : ℤ)), (0, (n.1 1 + 1 : ℤ))),
+    | .inl (.inl n) => ⟨((0, (n.val 0 + 1 : ℤ)), (0, (n.val 1 + 1 : ℤ))),
         (latticeGt_eisLattice_iff τ _ _).mpr (Prod.Lex.toLex_lt_toLex.mpr
-          (Or.inr ⟨rfl, by have := n.2 (by decide : (0 : Fin 2) < 1); dsimp only; omega⟩)),
+          (Or.inr ⟨rfl, by have := n.property (by decide : (0 : Fin 2) < 1); dsimp only; omega⟩)),
         (isPosCone_eisLattice_iff τ _).mpr (Prod.Lex.toLex_lt_toLex.mpr
           (Or.inr ⟨rfl, by dsimp only; omega⟩))⟩
     | .inl (.inr x) => ⟨(((x.1.1 : ℤ), x.1.2), (0, (x.2 + 1 : ℤ))),
@@ -573,29 +573,29 @@ private def doubleDomainSplitEquiv (τ : ℍ) : DoubleDomain τ ≃ DoubleSplit 
           (Or.inl (Int.natCast_pos.mpr x.1.1.pos))),
         (isPosCone_eisLattice_iff τ _).mpr (Prod.Lex.toLex_lt_toLex.mpr
           (Or.inr ⟨rfl, by dsimp only; omega⟩))⟩
-    | .inr (.inl x) => ⟨(((x.1.1.1 : ℤ), x.2.1), ((x.1.1.2 : ℤ), x.2.2)),
+    | .inr (.inl x) => ⟨(((x.1.val.1 : ℤ), x.2.1), ((x.1.val.2 : ℤ), x.2.2)),
         (latticeGt_eisLattice_iff τ _ _).mpr (Prod.Lex.toLex_lt_toLex.mpr
-          (Or.inl (Int.ofNat_lt.mpr x.1.2))),
+          (Or.inl (Int.ofNat_lt.mpr x.1.property))),
         (isPosCone_eisLattice_iff τ _).mpr (Prod.Lex.toLex_lt_toLex.mpr
-          (Or.inl (Int.natCast_pos.mpr x.1.1.2.pos)))⟩
+          (Or.inl (Int.natCast_pos.mpr x.1.val.2.pos)))⟩
     | .inr (.inr x) => ⟨(((x.1 : ℤ), x.2.2 + (x.2.1 : ℤ)), ((x.1 : ℤ), x.2.2)),
         (latticeGt_eisLattice_iff τ _ _).mpr (Prod.Lex.toLex_lt_toLex.mpr
           (Or.inr ⟨rfl, by have := x.2.1.pos; dsimp only; omega⟩)),
         (isPosCone_eisLattice_iff τ _).mpr (Prod.Lex.toLex_lt_toLex.mpr
           (Or.inl (Int.natCast_pos.mpr x.1.pos)))⟩
   left_inv pq := by
-    have hgt := Prod.Lex.toLex_lt_toLex.mp ((latticeGt_eisLattice_iff τ _ _).mp pq.2.1)
-    have hpos := Prod.Lex.toLex_lt_toLex.mp ((isPosCone_eisLattice_iff τ _).mp pq.2.2)
+    have hgt := Prod.Lex.toLex_lt_toLex.mp ((latticeGt_eisLattice_iff τ _ _).mp pq.property.1)
+    have hpos := Prod.Lex.toLex_lt_toLex.mp ((isPosCone_eisLattice_iff τ _).mp pq.property.2)
     apply Subtype.ext
-    by_cases hm1 : pq.1.1.1 = 0
+    by_cases hm1 : pq.val.1.1 = 0
     · simp only [hm1, ↓reduceDIte]
       ext <;> dsimp only <;> (try simp only [Matrix.cons_val_zero, Matrix.cons_val_one]) <;> omega
     · simp only [hm1, ↓reduceDIte]
-      by_cases hm2 : pq.1.2.1 = 0
+      by_cases hm2 : pq.val.2.1 = 0
       · simp only [hm2, ↓reduceDIte]
         ext <;> dsimp only <;> (try simp only [PNat.mk_coe]) <;> omega
       · simp only [hm2, ↓reduceDIte]
-        by_cases hlt : pq.1.2.1 < pq.1.1.1
+        by_cases hlt : pq.val.2.1 < pq.val.1.1
         · simp only [hlt, ↓reduceDIte]; ext <;> dsimp only <;> simp only [PNat.mk_coe] <;> omega
         · simp only [hlt, ↓reduceDIte]; ext <;> dsimp only <;> simp only [PNat.mk_coe] <;> omega
   right_inv
@@ -607,9 +607,9 @@ private def doubleDomainSplitEquiv (τ : ℍ) : DoubleDomain τ ≃ DoubleSplit 
       simp only [hm1, ↓reduceDIte, Int.toNat_natCast, add_sub_cancel_right]
       exact congrArg (Sum.inl ∘ Sum.inr) (Prod.ext (Prod.ext (PNat.eq rfl) rfl) rfl)
     | .inr (.inl ⟨m, _⟩) => by
-      have hm1 : (m.1.1 : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr m.1.1.pos.ne'
-      have hm2 : (m.1.2 : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr m.1.2.pos.ne'
-      have hlt : (m.1.2 : ℤ) < (m.1.1 : ℤ) := Int.ofNat_lt.mpr m.2
+      have hm1 : (m.val.1 : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr m.val.1.pos.ne'
+      have hm2 : (m.val.2 : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr m.val.2.pos.ne'
+      have hlt : (m.val.2 : ℤ) < (m.val.1 : ℤ) := Int.ofNat_lt.mpr m.property
       simp only [hm1, hm2, hlt, ↓reduceDIte]
       exact congrArg (Sum.inr ∘ Sum.inl)
         (Prod.ext (Subtype.ext (Prod.ext (PNat.eq (by simp)) (PNat.eq (by simp)))) rfl)
@@ -620,7 +620,7 @@ private def doubleDomainSplitEquiv (τ : ℍ) : DoubleDomain τ ≃ DoubleSplit 
         (Prod.ext (PNat.eq (by simp)) (Prod.ext (PNat.eq (by simp)) rfl))
 
 private lemma doubleDomainSplitEquiv_symm_val (τ : ℍ) (x : DoubleSplit) :
-    ((doubleDomainSplitEquiv τ).symm x).1 = doubleSplitVal x := by
+    ((doubleDomainSplitEquiv τ).symm x).val = doubleSplitVal x := by
   rcases x with (n | x) | (x | x) <;> rfl
 
 private lemma tsum_double_piece1 (a b : ℕ) (τ : ℍ) :
@@ -677,20 +677,20 @@ private lemma tsum_double_piece3 {a b : ℕ} (ha : 3 ≤ a) (hb : 2 ≤ b) (τ :
         doubleGSeries a b (Complex.exp (2 * Real.pi * Complex.I * τ)) := by
   rw [hsum3.tsum_prod' hsum3.prod_factor,
     doubleGSeries_eq_tsum_pnat a b (by omega) (by omega)
-      (norm_cexp_two_pi_mul_I_mul_lt_one τ),
+      (UpperHalfPlane.norm_exp_two_pi_I_lt_one τ),
     ← tsum_mul_left]
   refine tsum_congr fun m ↦ ?_
   have hinner :
       (∑' n : ℤ × ℤ,
         1 / ((eisLattice τ (doubleSplitVal (.inr (.inl (m, n)))).1) ^ a *
           (eisLattice τ (doubleSplitVal (.inr (.inl (m, n)))).2) ^ b)) =
-      (∑' n₁ : ℤ, 1 / ((m.1.1 : ℂ) * (τ : ℂ) + (n₁ : ℂ)) ^ a) *
-        (∑' n₂ : ℤ, 1 / ((m.1.2 : ℂ) * (τ : ℂ) + (n₂ : ℂ)) ^ b) := by
+      (∑' n₁ : ℤ, 1 / ((m.val.1 : ℂ) * (τ : ℂ) + (n₁ : ℂ)) ^ a) *
+        (∑' n₂ : ℤ, 1 / ((m.val.2 : ℂ) * (τ : ℂ) + (n₂ : ℂ)) ^ b) := by
     rw [tsum_mul_tsum_of_summable_norm
-      (summable_row_norm (by omega : 2 ≤ a) m.1.1 τ) (summable_row_norm hb m.1.2 τ)]
+      (summable_row_norm (by omega : 2 ≤ a) m.val.1 τ) (summable_row_norm hb m.val.2 τ)]
     refine tsum_congr fun n ↦ ?_
     dsimp only [doubleSplitVal]; simp only [eisLattice_apply, Int.cast_natCast]; ring
-  rw [hinner, tsum_row_eq_qExpansion (by omega) m.1.1 τ, tsum_row_eq_qExpansion hb m.1.2 τ,
+  rw [hinner, tsum_row_eq_qExpansion (by omega) m.val.1 τ, tsum_row_eq_qExpansion hb m.val.2 τ,
     pow_add]
   ring
 
@@ -870,8 +870,8 @@ theorem doubleEisenstein_eq_fourier {a b : ℕ} (ha : 3 ≤ a) (hb : 2 ≤ b) (�
   have hsum_norm : Summable (fun x : DoubleSplit ↦ ‖f x‖) := by
     refine ((doubleDomainSplitEquiv τ).symm.summable_iff.mpr
       (summable_norm_doubleEisenstein_tsum ha hb τ)).congr fun x ↦ ?_
-    change ‖1 / ((eisLattice τ ((doubleDomainSplitEquiv τ).symm x).1.1) ^ a *
-      (eisLattice τ ((doubleDomainSplitEquiv τ).symm x).1.2) ^ b)‖ = ‖f x‖
+    change ‖1 / ((eisLattice τ ((doubleDomainSplitEquiv τ).symm x).val.1) ^ a *
+      (eisLattice τ ((doubleDomainSplitEquiv τ).symm x).val.2) ^ b)‖ = ‖f x‖
     rw [doubleDomainSplitEquiv_symm_val]
   have hsum := hsum_norm.of_norm
   have hsum_inl := hsum.comp_injective Sum.inl_injective
@@ -888,8 +888,8 @@ theorem doubleEisenstein_eq_fourier {a b : ℕ} (ha : 3 ≤ a) (hb : 2 ≤ b) (�
     · exact hsum1.tsum_sum hsum2
     · exact hsum3.tsum_sum hsum4
   rw [show (∑' x : DoubleSplit,
-        1 / ((eisLattice τ ((doubleDomainSplitEquiv τ).symm x).1.1) ^ a *
-          (eisLattice τ ((doubleDomainSplitEquiv τ).symm x).1.2) ^ b)) = ∑' x : DoubleSplit, f x
+        1 / ((eisLattice τ ((doubleDomainSplitEquiv τ).symm x).val.1) ^ a *
+          (eisLattice τ ((doubleDomainSplitEquiv τ).symm x).val.2) ^ b)) = ∑' x : DoubleSplit, f x
       from tsum_congr fun x ↦ by rw [doubleDomainSplitEquiv_symm_val],
     hsplit, tsum_double_piece1 a b τ,
     tsum_double_piece2 ha hb τ

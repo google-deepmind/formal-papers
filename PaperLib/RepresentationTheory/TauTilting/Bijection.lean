@@ -21,7 +21,7 @@ This module establishes the Adachi–Iyama–Reiten (AIR) bijection between isom
 basic $\tau$-tilting pairs and functorially finite torsion classes over an arbitrary field `k` and
 finite-dimensional `k`-algebra `Λ`:
 
-1. **Adachi–Iyama–Reiten Bijection (`\label{thm:tt-air-torsion}`)**:
+1. **Adachi–Iyama–Reiten Bijection**:
    * `ModuleCat.functoriallyFiniteTorsionClass_facClass_of_isTauRigidPair` (Part (i)):
      `Fac(M)` is a functorially finite torsion class for every $\tau$-rigid pair `(M, P)`.
    * `ModuleCat.basicTauTiltingPairProp`,
@@ -43,6 +43,11 @@ finite-dimensional `k`-algebra `Λ`:
 * `ModuleCat.isExtProjectiveIn_facClass_iff_nonempty_retract_of_indecomposable`
 * `ModuleCat.nonempty_iso_proj_facClass_of_isBasicTauTiltingPair`
 * `ModuleCat.basicTauTiltingPairEquivTorsionClass`
+
+## References
+
+* Peigen Cao, *Modules determined by their Newton polytopes*, arXiv:2501.07310 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -207,7 +212,7 @@ private lemma isTauRigid_biproduct_of_pairwise {ι : Type} [Finite ι] (F : ι �
         have := hFfin i; Module.Finite.of_restrictScalars_finite k Λ (F i)
       let : Module.Finite Λ (F j) :=
         have := hFfin j; Module.Finite.of_restrictScalars_finite k Λ (F j)
-      Subsingleton (F i ⟶ arTranslate k (F j))) :
+      Subsingleton (F i ⟶ arTranslate k k (F j))) :
     let : FiniteDimensional k (biproduct F : ModuleCat.{u} Λ) :=
       finiteDimensional_biproduct_air (k := k) hFfin
     let : Module.Finite Λ (biproduct F : ModuleCat.{u} Λ) :=
@@ -225,7 +230,7 @@ private lemma isTauRigid_biproduct_of_pairwise {ι : Type} [Finite ι] (F : ι �
       let : Module.Finite Λ (F i) := Module.Finite.of_restrictScalars_finite k Λ (F i)
       ∀ Y : ModuleCat.{u} Λ, facClass k (biproduct F) Y → IsExtOneSplit (F i) Y := by
     intro i _ _ Y hY
-    have hsub : Subsingleton (biproduct F ⟶ arTranslate k (F i)) := ⟨fun a b ↦ by
+    have hsub : Subsingleton (biproduct F ⟶ arTranslate k k (F i)) := ⟨fun a b ↦ by
       apply biproduct.hom_ext'; intro j
       have := hFfin j
       exact (hFpair j i).elim _ _⟩
@@ -245,9 +250,9 @@ private lemma isTauRigid_biprod_of_isTauRigid {M U : ModuleCat.{u} Λ}
     (hUtau : let : Module.Finite Λ U := Module.Finite.of_restrictScalars_finite k Λ U
       IsTauRigid k U)
     (hMU : let : Module.Finite Λ U := Module.Finite.of_restrictScalars_finite k Λ U
-      Subsingleton (M ⟶ arTranslate k U))
+      Subsingleton (M ⟶ arTranslate k k U))
     (hUM : let : Module.Finite Λ M := Module.Finite.of_restrictScalars_finite k Λ M
-      Subsingleton (U ⟶ arTranslate k M)) :
+      Subsingleton (U ⟶ arTranslate k k M)) :
     let : FiniteDimensional k (M ⊞ U : ModuleCat.{u} Λ) :=
       (finDimProp_iff k Λ _).mp ((finDimProp k Λ).prop_biprod
         ((finDimProp_iff k Λ M).mpr inferInstance) ((finDimProp_iff k Λ U).mpr inferInstance))
@@ -268,7 +273,7 @@ private lemma isTauRigid_biprod_of_isTauRigid {M U : ModuleCat.{u} Λ}
         have := hFfin b₁; Module.Finite.of_restrictScalars_finite k Λ (F b₁)
       let : Module.Finite Λ (F b₂) :=
         have := hFfin b₂; Module.Finite.of_restrictScalars_finite k Λ (F b₂)
-      Subsingleton (F b₁ ⟶ arTranslate k (F b₂)) := by
+      Subsingleton (F b₁ ⟶ arTranslate k k (F b₂)) := by
     rintro (_ | _) (_ | _) <;> [exact hUtau; exact hUM; exact hMU; exact hMtau]
   have e : M ⊞ U ≅ biproduct F :=
     { hom := biproduct.lift fun | true => biprod.fst | false => biprod.snd
@@ -301,38 +306,38 @@ private lemma numIndecSummands_biprod_succ_air {M U : ModuleCat.{u} Λ}
   have hFfin : ∀ i, FiniteDimensional k (F i) := fun i ↦
     finiteDimensional_of_retract_air (k := k)
       { i := biproduct.ι F i ≫ eM.inv, r := eM.hom ≫ biproduct.π F i, retract := by simp }
-  let G : Fin (r + 1) → ModuleCat.{u} Λ := fun i ↦ if h : i.1 < r then F ⟨i.1, h⟩ else U
-  have hGcast : ∀ i : Fin r, G i.castSucc = F i := fun i ↦ dite_eq_left i.2
+  let G : Fin (r + 1) → ModuleCat.{u} Λ := fun i ↦ if h : i.val < r then F ⟨i.val, h⟩ else U
+  have hGcast : ∀ i : Fin r, G i.castSucc = F i := fun i ↦ dite_eq_left i.isLt
   have hGlast : G (Fin.last r) = U := dite_eq_right (Nat.lt_irrefl r)
   have hGfin : ∀ i, FiniteDimensional k (G i) := fun i ↦ by
-    by_cases h : i.1 < r
-    · have hEq : G i = F ⟨i.1, h⟩ := dite_eq_left h
-      rw [hEq]; exact hFfin ⟨i.1, h⟩
+    by_cases h : i.val < r
+    · have hEq : G i = F ⟨i.val, h⟩ := dite_eq_left h
+      rw [hEq]; exact hFfin ⟨i.val, h⟩
     · have hEq : G i = U := dite_eq_right h
       rw [hEq]; infer_instance
   have hGind : ∀ i, Indecomposable (G i) := fun i ↦ by
-    by_cases h : i.1 < r
-    · have hEq : G i = F ⟨i.1, h⟩ := dite_eq_left h
-      rw [hEq]; exact hFind ⟨i.1, h⟩
+    by_cases h : i.val < r
+    · have hEq : G i = F ⟨i.val, h⟩ := dite_eq_left h
+      rw [hEq]; exact hFind ⟨i.val, h⟩
     · have hEq : G i = U := dite_eq_right h
       rw [hEq]; exact hUind
   have hGneq : ∀ i j, i ≠ j → ¬ Nonempty (G i ≅ G j) := fun i j hij ⟨eij⟩ ↦ by
-    by_cases hi : i.1 < r <;> by_cases hj : j.1 < r
-    · have hGi : G i = F ⟨i.1, hi⟩ := dite_eq_left hi
-      have hGj : G j = F ⟨j.1, hj⟩ := dite_eq_left hj
-      exact hFneq ⟨i.1, hi⟩ ⟨j.1, hj⟩
+    by_cases hi : i.val < r <;> by_cases hj : j.val < r
+    · have hGi : G i = F ⟨i.val, hi⟩ := dite_eq_left hi
+      have hGj : G j = F ⟨j.val, hj⟩ := dite_eq_left hj
+      exact hFneq ⟨i.val, hi⟩ ⟨j.val, hj⟩
         (fun h ↦ hij (Fin.ext (congrArg (Fin.val (n := r)) h)))
         ⟨(eqToIso hGi).symm ≪≫ eij ≪≫ eqToIso hGj⟩
-    · have hGi : G i = F ⟨i.1, hi⟩ := dite_eq_left hi
+    · have hGi : G i = F ⟨i.val, hi⟩ := dite_eq_left hi
       have hGj : G j = U := dite_eq_right hj
-      exact hU_neq ⟨i.1, hi⟩ ⟨(eqToIso hGi).symm ≪≫ eij ≪≫ eqToIso hGj⟩
+      exact hU_neq ⟨i.val, hi⟩ ⟨(eqToIso hGi).symm ≪≫ eij ≪≫ eqToIso hGj⟩
     · have hGi : G i = U := dite_eq_right hi
-      have hGj : G j = F ⟨j.1, hj⟩ := dite_eq_left hj
-      exact hU_neq ⟨j.1, hj⟩ ⟨(eqToIso hGj).symm ≪≫ eij.symm ≪≫ eqToIso hGi⟩
+      have hGj : G j = F ⟨j.val, hj⟩ := dite_eq_left hj
+      exact hU_neq ⟨j.val, hj⟩ ⟨(eqToIso hGj).symm ≪≫ eij.symm ≪≫ eqToIso hGi⟩
     · exact hij (Fin.ext (by omega))
   let invComp : ∀ a : Fin (r + 1), G a ⟶ M ⊞ U := fun a ↦
-    if h : a.1 < r then
-      eqToHom (dite_eq_left h : G a = F ⟨a.1, h⟩) ≫ biproduct.ι F ⟨a.1, h⟩ ≫ eM.inv ≫ biprod.inl
+    if h : a.val < r then
+      eqToHom (dite_eq_left h : G a = F ⟨a.val, h⟩) ≫ biproduct.ι F ⟨a.val, h⟩ ≫ eM.inv ≫ biprod.inl
     else
       eqToHom (dite_eq_right h : G a = U) ≫ biprod.inr
   have eMU : M ⊞ U ≅ biproduct G :=
@@ -349,14 +354,14 @@ private lemma numIndecSummands_biprod_succ_air {M U : ModuleCat.{u} Λ}
               biproduct.desc invComp = eM.inv ≫ biprod.inl := by
             apply biproduct.hom_ext'; intro i
             rw [biproduct.ι_desc_assoc, Category.assoc, biproduct.ι_desc]
-            have hi : i.castSucc.1 < r := i.2
+            have hi : i.castSucc.val < r := i.isLt
             have hinv : invComp i.castSucc =
                 eqToHom (dite_eq_left hi : G i.castSucc = F i) ≫ biproduct.ι F i ≫
                   eM.inv ≫ biprod.inl := dite_eq_left hi
             rw [hinv, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
           rw [hleft, Iso.hom_inv_id_assoc, Category.comp_id]
         · rw [biprod.inr_desc_assoc, Category.assoc, biproduct.ι_desc]
-          have hlast : ¬ (Fin.last r).1 < r := Nat.lt_irrefl r
+          have hlast : ¬ (Fin.last r).val < r := Nat.lt_irrefl r
           have hinv : invComp (Fin.last r) =
               eqToHom (dite_eq_right hlast : G (Fin.last r) = U) ≫ biprod.inr :=
             dite_eq_right hlast
@@ -364,9 +369,9 @@ private lemma numIndecSummands_biprod_succ_air {M U : ModuleCat.{u} Λ}
       inv_hom_id := by
         apply biproduct.hom_ext'; intro a
         rw [Category.comp_id, biproduct.ι_desc_assoc]
-        by_cases ha : a.1 < r
+        by_cases ha : a.val < r
         · have hinv : invComp a =
-              eqToHom (dite_eq_left ha : G a = F ⟨a.1, ha⟩) ≫ biproduct.ι F ⟨a.1, ha⟩ ≫
+              eqToHom (dite_eq_left ha : G a = F ⟨a.val, ha⟩) ≫ biproduct.ι F ⟨a.val, ha⟩ ≫
                 eM.inv ≫ biprod.inl := dite_eq_left ha
           rw [hinv, Category.assoc, Category.assoc, Category.assoc, biprod.inl_desc,
             Iso.inv_hom_id_assoc, biproduct.ι_desc, ← Category.assoc, eqToHom_trans,
@@ -374,7 +379,7 @@ private lemma numIndecSummands_biprod_succ_air {M U : ModuleCat.{u} Λ}
           rfl
         · have hinv : invComp a = eqToHom (dite_eq_right ha : G a = U) ≫ biprod.inr :=
             dite_eq_right ha
-          have ha_eq : Fin.last r = a := Fin.ext (by change r = a.1; omega)
+          have ha_eq : Fin.last r = a := Fin.ext (by change r = a.val; omega)
           rw [hinv, Category.assoc, biprod.inr_desc, ← Category.assoc, eqToHom_trans]
           cases ha_eq
           rw [eqToHom_refl, Category.id_comp] }
@@ -489,7 +494,7 @@ variable {k : Type u} [Field k] {Λ : Type u} [Ring Λ] [Algebra k Λ] [FiniteDi
 attribute [local instance] ModuleCat.moduleOfAlgebraModule
   ModuleCat.isScalarTower_of_algebra_moduleCat
 
-/-- **Adachi–Iyama–Reiten Theorem (Part (i))** (`\label{thm:tt-air-torsion}`(i)):
+/-- **Adachi–Iyama–Reiten Theorem (Part (i))** ( (i)):
 for every $\tau$-rigid pair `(M, P)` in `mod(Λ)`, `facClass k M` is a functorially finite torsion
 class. -/
 theorem functoriallyFiniteTorsionClass_facClass_of_isTauRigidPair
@@ -500,7 +505,7 @@ theorem functoriallyFiniteTorsionClass_facClass_of_isTauRigidPair
   ⟨isFinDimTorsionClass_fac_of_isTauRigid (k := k) M hMP.2.1, M, inferInstance, rfl⟩
 
 /-- **Adachi–Iyama–Reiten Theorem (Part (iii) — Additive Closure Form)**
-(`\label{thm:tt-air-torsion}`(iii)): for any $\tau$-tilting pair `(M, P)` in `mod(Λ)` and any
+( (iii)): for any $\tau$-tilting pair `(M, P)` in `mod(Λ)` and any
 finite-dimensional `Λ`-module `X`, `X` is Ext-projective in `facClass k M` if and only if
 `X ∈ additiveClosure M` (equivalently, `add(P(Fac M)) = add(M)`). -/
 theorem isExtProjectiveIn_facClass_iff_mem_additiveClosure
@@ -544,10 +549,10 @@ theorem isExtProjectiveIn_facClass_iff_mem_additiveClosure
         (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) M₀ M₀).mp hM₀_tau
       have hMU_orth :
           let : Module.Finite Λ U := Module.Finite.of_restrictScalars_finite k Λ U
-          Subsingleton (M₀ ⟶ arTranslate k U) :=
+          Subsingleton (M₀ ⟶ arTranslate k k U) :=
         (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) U M₀).mpr
           fun Y hY ↦ hUext.2 Y hY
-      have hUM_orth : Subsingleton (U ⟶ arTranslate k M₀) :=
+      have hUM_orth : Subsingleton (U ⟶ arTranslate k k M₀) :=
         (subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (k := k) M₀ U).mpr
           fun Y hY ↦ hM₀_split Y ((facClass_le_iff k (isFinDimTorsionClass_fac_of_isTauRigid
             (k := k) M₀ hM₀_tau) U).mpr hUext.1 Y hY)
@@ -619,7 +624,7 @@ theorem isExtProjectiveIn_facClass_iff_mem_additiveClosure
       (isExtOneSplit_biproduct (fun _ : Fin d ↦ M) Y fun _ ↦ hMsplit)
 
 /-- **Adachi–Iyama–Reiten Theorem (Part (iii) — Indecomposable Direct Summands)**
-(`\label{thm:tt-air-torsion}`(iii)): for any $\tau$-tilting pair `(M, P)` in `mod(Λ)`, a
+( (iii)): for any $\tau$-tilting pair `(M, P)` in `mod(Λ)`, a
 finite-dimensional indecomposable `Λ`-module `U` is Ext-projective in `facClass k M` if and only
 if `U` is isomorphic to a direct summand of `M` (`Nonempty (Retract U M)`). -/
 theorem isExtProjectiveIn_facClass_iff_nonempty_retract_of_indecomposable
@@ -658,7 +663,7 @@ theorem isExtProjectiveIn_facClass_iff_nonempty_retract_of_indecomposable
   · rintro ⟨r⟩
     exact (TauCeti.additiveClosure M).prop_of_retract r (TauCeti.additiveClosure_self M)
 
-/-- **Adachi–Iyama–Reiten Theorem (Part (ii) — Injectivity)** (`\label{thm:tt-air-torsion}`(ii)):
+/-- **Adachi–Iyama–Reiten Theorem (Part (ii) — Injectivity)** ( (ii)):
 if `(M, P)` and `(M', P')` are basic $\tau$-tilting pairs with `facClass k M = facClass k M'`,
 then `M ≅ M'` and `P ≅ P'`. -/
 theorem nonempty_iso_proj_facClass_of_isBasicTauTiltingPair
@@ -683,10 +688,12 @@ theorem nonempty_iso_proj_facClass_of_isBasicTauTiltingPair
   let : IsNoetherian Λ M' := isNoetherian_of_tower k inferInstance
   let : IsArtinian Λ M' := isArtinian_of_tower k inferInstance
   let : IsArtinian Λ P' := isArtinian_of_tower k inferInstance
+  obtain ⟨hMP_tilt, hM_basic, -⟩ := (isBasicTauTiltingPair_iff k M P).mp hMP
+  obtain ⟨hMP'_tilt, hM'_basic, -⟩ := (isBasicTauTiltingPair_iff k M' P').mp hMP'
   have heM : Nonempty (M ≅ M') := by
-    obtain ⟨r, F, hFind, hFneq, ⟨eM⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) M).mp hMP.2.1
+    obtain ⟨r, F, hFind, hFneq, ⟨eM⟩⟩ := (isBasicModule_iff_exists_biproduct (k := k) M).mp hM_basic
     obtain ⟨s, F', hF'ind, hF'neq, ⟨eM'⟩⟩ :=
-      (isBasicModule_iff_exists_biproduct (k := k) M').mp hMP'.2.1
+      (isBasicModule_iff_exists_biproduct (k := k) M').mp hM'_basic
     have hFfin : ∀ i, FiniteDimensional k (F i) := fun i ↦ finiteDimensional_of_retract_air (k := k)
       { i := biproduct.ι F i ≫ eM.inv, r := eM.hom ≫ biproduct.π F i, retract := by simp }
     have hF'fin : ∀ j, FiniteDimensional k (F' j) := fun j ↦
@@ -699,9 +706,9 @@ theorem nonempty_iso_proj_facClass_of_isBasicTauTiltingPair
           { i := biproduct.ι F i ≫ eM.inv, r := eM.hom ≫ biproduct.π F i, retract := by simp }
           (TauCeti.additiveClosure_self M)
       have hFi_ext : IsExtProjectiveIn (facClass k M) (F i) :=
-        (isExtProjectiveIn_facClass_iff_mem_additiveClosure hMP.1).mpr hFi_add
+        (isExtProjectiveIn_facClass_iff_mem_additiveClosure hMP_tilt).mpr hFi_add
       have hFi_add' : TauCeti.additiveClosure M' (F i) :=
-        (isExtProjectiveIn_facClass_iff_mem_additiveClosure hMP'.1).mp (hfac ▸ hFi_ext)
+        (isExtProjectiveIn_facClass_iff_mem_additiveClosure hMP'_tilt).mp (hfac ▸ hFi_ext)
       have hFi_addB : TauCeti.additiveClosure (biproduct F') (F i) := by
         obtain ⟨d, ⟨r⟩⟩ := TauCeti.additiveClosure_iff.mp hFi_add'
         exact TauCeti.additiveClosure_iff.mpr
@@ -724,9 +731,9 @@ theorem nonempty_iso_proj_facClass_of_isBasicTauTiltingPair
           { i := biproduct.ι F' j ≫ eM'.inv, r := eM'.hom ≫ biproduct.π F' j, retract := by simp }
           (TauCeti.additiveClosure_self M')
       have hFj_ext' : IsExtProjectiveIn (facClass k M') (F' j) :=
-        (isExtProjectiveIn_facClass_iff_mem_additiveClosure hMP'.1).mpr hFj_add'
+        (isExtProjectiveIn_facClass_iff_mem_additiveClosure hMP'_tilt).mpr hFj_add'
       have hFj_add : TauCeti.additiveClosure M (F' j) :=
-        (isExtProjectiveIn_facClass_iff_mem_additiveClosure hMP.1).mp (hfac.symm ▸ hFj_ext')
+        (isExtProjectiveIn_facClass_iff_mem_additiveClosure hMP_tilt).mp (hfac.symm ▸ hFj_ext')
       have hFj_addB : TauCeti.additiveClosure (biproduct F) (F' j) := by
         obtain ⟨d, ⟨r⟩⟩ := TauCeti.additiveClosure_iff.mp hFj_add
         exact TauCeti.additiveClosure_iff.mpr
@@ -761,7 +768,7 @@ section AIRBijectionEquiv
 
 attribute [local instance] ModuleCat.moduleOfAlgebraModule
   ModuleCat.isScalarTower_of_algebra_moduleCat in
-/-- **Adachi–Iyama–Reiten Bijection** (`\label{thm:tt-air-torsion}`(ii)):
+/-- **Adachi–Iyama–Reiten Bijection** ( (ii)):
 the assignment `(M, P) ↦ facClass k M` induces a bijection between isomorphism classes of basic
 $\tau$-tilting pairs in `mod(Λ)` and functorially finite torsion classes in `mod(Λ)`. -/
 noncomputable def basicTauTiltingPairEquivTorsionClass (k Λ : Type u) [Field k] [Ring Λ]
@@ -774,8 +781,13 @@ noncomputable def basicTauTiltingPairEquivTorsionClass (k Λ : Type u) [Field k]
       (fun X ↦
         have hX := (basicTauTiltingPairProp_iff k Λ X.obj).mp X.property
         have := hX.1
+        have := hX.2.1
+        let : Module.Finite Λ X.obj.fst := Module.Finite.of_restrictScalars_finite k Λ X.obj.fst
+        let : IsArtinian Λ X.obj.fst := isArtinian_of_tower k inferInstance
+        let : IsArtinian Λ X.obj.snd := isArtinian_of_tower k inferInstance
         ⟨facClass k X.obj.fst,
-          functoriallyFiniteTorsionClass_facClass_of_isTauRigidPair hX.2.2.1.1⟩)
+          functoriallyFiniteTorsionClass_facClass_of_isTauRigidPair
+            ((isBasicTauTiltingPair_iff k X.obj.fst X.obj.snd).mp hX.2.2).1.1⟩)
       (fun X Y ⟨e⟩ ↦ Subtype.ext (facClass_of_iso k
         { hom := e.hom.1, inv := e.inv.1,
           hom_inv_id := congrArg Prod.fst e.hom_inv_id,
@@ -798,7 +810,7 @@ noncomputable def basicTauTiltingPairEquivTorsionClass (k Λ : Type u) [Field k]
       rwa [toSkeleton_fromSkeleton_obj, toSkeleton_fromSkeleton_obj] at hcls,
     fun W ↦ by
       obtain ⟨M, P, hMfin, hPfin, hMP, hW_eq⟩ :=
-        exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass W.2
+        exists_basicTauTiltingPair_of_isFunctoriallyFiniteTorsionClass W.property
       refine ⟨toSkeleton ⟨⟨M, P⟩, (basicTauTiltingPairProp_iff k Λ ⟨M, P⟩).mpr
         ⟨hMfin, hPfin, hMP⟩⟩, ?_⟩
       dsimp only [fwd]

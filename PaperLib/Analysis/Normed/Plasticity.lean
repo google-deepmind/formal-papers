@@ -72,6 +72,11 @@ positive and sharpness witnesses.
   `Metric.exists_injective_lipschitzWith_one_not_isometry_Icc_zero_one`,
   `Metric.exists_bijective_continuous_not_isometry_Icc_zero_one`: concrete non-vacuity and
   hypothesis-sharpness witnesses.
+
+## References
+
+* Olesia Zavarzina, *Plasticity of the unit sphere of the space $c_0$*, arXiv:2610.27855 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -490,7 +495,7 @@ real normed space `E`, every bijective `1`-Lipschitz self-map of `Metric.closedB
 theorem existsUnique_linearIsometryEquiv_of_closedBall_bijective_lipschitzWith_one {r : ℝ}
     (hr : 0 < r) {F : Metric.closedBall (0 : E) r → Metric.closedBall (0 : E) r}
     (hbij : Bijective F) (hlip : LipschitzWith 1 F) :
-    ∃! T : E ≃ₗᵢ[ℝ] E, ∀ x : Metric.closedBall (0 : E) r, T x.1 = (F x).1 :=
+    ∃! T : E ≃ₗᵢ[ℝ] E, ∀ x : Metric.closedBall (0 : E) r, T x.val = (F x).val :=
   ((isExpandContractPlastic_closedBall_of_finiteDimensional (0 : E) r).isometryEquivOfBijective
     hbij hlip).existsUnique_linearIsometryEquiv_of_closedBall hr
 
@@ -500,7 +505,7 @@ closed unit ball `Metric.closedBall (0 : E) 1` extends uniquely to a surjective 
 theorem existsUnique_linearIsometryEquiv_of_closedUnitBall_bijective_lipschitzWith_one
     {F : Metric.closedBall (0 : E) 1 → Metric.closedBall (0 : E) 1} (hbij : Bijective F)
     (hlip : LipschitzWith 1 F) :
-    ∃! T : E ≃ₗᵢ[ℝ] E, ∀ x : Metric.closedBall (0 : E) 1, T x.1 = (F x).1 :=
+    ∃! T : E ≃ₗᵢ[ℝ] E, ∀ x : Metric.closedBall (0 : E) 1, T x.val = (F x).val :=
   existsUnique_linearIsometryEquiv_of_closedBall_bijective_lipschitzWith_one zero_lt_one hbij hlip
 
 end FiniteDimensional
@@ -537,7 +542,7 @@ theorem UnitBallPlasticityConjecture.existsUnique_linearIsometryEquiv.{u}
     {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
     {F : Metric.closedBall (0 : X) 1 → Metric.closedBall (0 : X) 1}
     (hbij : Bijective F) (hlip : LipschitzWith 1 F) :
-    ∃! T : X ≃ₗᵢ[ℝ] X, ∀ x : Metric.closedBall (0 : X) 1, T x.1 = (F x).1 :=
+    ∃! T : X ≃ₗᵢ[ℝ] X, ∀ x : Metric.closedBall (0 : X) 1, T x.val = (F x).val :=
   ((hconj X).isometryEquivOfBijective hbij hlip).existsUnique_linearIsometryEquiv_of_closedUnitBall
 
 /-- **Tingley's Problem** (D. Tingley, *Isometries of the unit sphere*, Geom. Dedicata 22 (1987),
@@ -548,7 +553,7 @@ def TingleyProblem.{u, v} : Prop :=
   ∀ (X : Type u) [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
     (Y : Type v) [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
     (f : Metric.sphere (0 : X) 1 ≃ᵢ Metric.sphere (0 : Y) 1),
-    ∃ T : X ≃ₗᵢ[ℝ] Y, ∀ x : Metric.sphere (0 : X) 1, T x.1 = (f x).1
+    ∃ T : X ≃ₗᵢ[ℝ] Y, ∀ x : Metric.sphere (0 : X) 1, T x.val = (f x).val
 
 /-- Definitional characterization of `NormedSpace.TingleyProblem`. -/
 theorem tingleyProblem_def.{u, v} :
@@ -556,7 +561,7 @@ theorem tingleyProblem_def.{u, v} :
       ∀ (X : Type u) [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
         (Y : Type v) [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
         (f : Metric.sphere (0 : X) 1 ≃ᵢ Metric.sphere (0 : Y) 1),
-        ∃ T : X ≃ₗᵢ[ℝ] Y, ∀ x : Metric.sphere (0 : X) 1, T x.1 = (f x).1 :=
+        ∃ T : X ≃ₗᵢ[ℝ] Y, ∀ x : Metric.sphere (0 : X) 1, T x.val = (f x).val :=
   Iff.rfl
 
 /-- Unfolding characterization of `NormedSpace.TingleyProblem`. -/
@@ -565,7 +570,7 @@ theorem tingleyProblem_iff.{u, v} :
       ∀ (X : Type u) [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
         (Y : Type v) [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
         (f : Metric.sphere (0 : X) 1 ≃ᵢ Metric.sphere (0 : Y) 1),
-        ∃ T : X ≃ₗᵢ[ℝ] Y, ∀ x : Metric.sphere (0 : X) 1, T x.1 = (f x).1 :=
+        ∃ T : X ≃ₗᵢ[ℝ] Y, ∀ x : Metric.sphere (0 : X) 1, T x.val = (f x).val :=
   Iff.rfl
 
 /-- If every real Banach space in universe `u` has the Mazur--Ulam property for targets in universe
@@ -583,7 +588,7 @@ theorem TingleyProblem.existsUnique_linearIsometryEquiv.{u, v}
     {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
     {Y : Type v} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
     (f : Metric.sphere (0 : X) 1 ≃ᵢ Metric.sphere (0 : Y) 1) :
-    ∃! T : X ≃ₗᵢ[ℝ] Y, ∀ x : Metric.sphere (0 : X) 1, T x.1 = (f x).1 := by
+    ∃! T : X ≃ₗᵢ[ℝ] Y, ∀ x : Metric.sphere (0 : X) 1, T x.val = (f x).val := by
   obtain ⟨T, hTf⟩ := hT X Y f
   exact ⟨T, hTf, fun T' hT' ↦ LinearIsometryEquiv.eq_of_eqOn_sphere fun u ↦ by rw [hT' u, hTf u]⟩
 
@@ -617,7 +622,7 @@ theorem UnitSpherePlasticityConjecture.existsUnique_linearIsometryEquiv_of_tingl
     {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
     {F : Metric.sphere (0 : X) 1 → Metric.sphere (0 : X) 1}
     (hbij : Bijective F) (hlip : LipschitzWith 1 F) :
-    ∃! T : X ≃ₗᵢ[ℝ] X, ∀ x : Metric.sphere (0 : X) 1, T x.1 = (F x).1 :=
+    ∃! T : X ≃ₗᵢ[ℝ] X, ∀ x : Metric.sphere (0 : X) 1, T x.val = (F x).val :=
   hT.existsUnique_linearIsometryEquiv ((hS X).isometryEquivOfBijective hbij hlip)
 
 end OpenConjectures
@@ -666,17 +671,19 @@ metric space that is not expand-contract plastic, witnessed by `x ↦ x / 2`. -/
 theorem Metric.not_isExpandContractPlastic_Ici_zero :
     ¬ Metric.IsExpandContractPlastic (Set.Ici (0 : ℝ)) := by
   intro hpl
-  let F : Set.Ici (0 : ℝ) → Set.Ici (0 : ℝ) := fun x ↦ ⟨x.1 / 2, div_nonneg x.2 (by norm_num)⟩
+  let F : Set.Ici (0 : ℝ) → Set.Ici (0 : ℝ) :=
+      fun x ↦ ⟨x.val / 2, div_nonneg x.property (by norm_num)⟩
   have hbij : Bijective F := by
-    refine ⟨fun x y h ↦ Subtype.ext ?_, fun y ↦ ⟨⟨2 * y.1, mul_nonneg (by norm_num) y.2⟩, ?_⟩⟩
-    · have hv : x.1 / 2 = y.1 / 2 := congrArg Subtype.val h
+    refine ⟨fun x y h ↦ Subtype.ext ?_, fun y ↦ ⟨⟨2 * y.val, mul_nonneg
+        (by norm_num) y.property⟩, ?_⟩⟩
+    · have hv : x.val / 2 = y.val / 2 := congrArg Subtype.val h
       linarith
     · exact Subtype.ext (by dsimp only [F]; ring)
   have hlip : LipschitzWith 1 F := LipschitzWith.of_dist_le_mul fun x y ↦ by
     simp only [F, NNReal.coe_one, one_mul, Subtype.dist_eq, Real.dist_eq]
-    rw [show x.1 / 2 - y.1 / 2 = (x.1 - y.1) / 2 by ring, abs_div,
+    rw [show x.val / 2 - y.val / 2 = (x.val - y.val) / 2 by ring, abs_div,
       abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-    linarith [abs_nonneg (x.1 - y.1)]
+    linarith [abs_nonneg (x.val - y.val)]
   have hiso := (hpl.isometry hbij hlip).dist_eq ⟨1, by norm_num⟩ ⟨0, by norm_num⟩
   simp only [F, Subtype.dist_eq, Real.dist_eq] at hiso
   norm_num at hiso
@@ -688,14 +695,14 @@ theorem Metric.exists_injective_lipschitzWith_one_not_isometry_Icc_zero_one :
     ∃ F : Set.Icc (0 : ℝ) 1 → Set.Icc (0 : ℝ) 1,
       Injective F ∧ LipschitzWith 1 F ∧ ¬ Isometry F := by
   let F : Set.Icc (0 : ℝ) 1 → Set.Icc (0 : ℝ) 1 := fun x ↦
-    ⟨x.1 / 2, ⟨div_nonneg x.2.1 (by norm_num), by linarith [x.2.2]⟩⟩
+    ⟨x.val / 2, ⟨div_nonneg x.property.1 (by norm_num), by linarith [x.property.2]⟩⟩
   refine ⟨F, fun x y h ↦ Subtype.ext ?_, LipschitzWith.of_dist_le_mul fun x y ↦ ?_, fun hiso ↦ ?_⟩
-  · have hv : x.1 / 2 = y.1 / 2 := congrArg Subtype.val h
+  · have hv : x.val / 2 = y.val / 2 := congrArg Subtype.val h
     linarith
   · simp only [F, NNReal.coe_one, one_mul, Subtype.dist_eq, Real.dist_eq]
-    rw [show x.1 / 2 - y.1 / 2 = (x.1 - y.1) / 2 by ring, abs_div,
+    rw [show x.val / 2 - y.val / 2 = (x.val - y.val) / 2 by ring, abs_div,
       abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-    linarith [abs_nonneg (x.1 - y.1)]
+    linarith [abs_nonneg (x.val - y.val)]
   · have hd := hiso.dist_eq ⟨1, by norm_num⟩ ⟨0, by norm_num⟩
     simp only [F, Subtype.dist_eq, Real.dist_eq] at hd
     norm_num at hd
@@ -706,13 +713,13 @@ theorem Metric.exists_bijective_continuous_not_isometry_Icc_zero_one :
     ∃ H : Set.Icc (0 : ℝ) 1 → Set.Icc (0 : ℝ) 1,
       Bijective H ∧ Continuous H ∧ ¬ Isometry H := by
   let H : Set.Icc (0 : ℝ) 1 → Set.Icc (0 : ℝ) 1 := fun x ↦
-    ⟨x.1 ^ 2, ⟨sq_nonneg x.1, by nlinarith [x.2.1, x.2.2]⟩⟩
+    ⟨x.val ^ 2, ⟨sq_nonneg x.val, by nlinarith [x.property.1, x.property.2]⟩⟩
   refine ⟨H, ⟨fun x y h ↦ Subtype.ext ?_, fun y ↦ ?_⟩, ?_, fun hiso ↦ ?_⟩
-  · have hv : x.1 ^ 2 = y.1 ^ 2 := congrArg Subtype.val h
-    nlinarith [x.2.1, y.2.1]
-  · refine ⟨⟨√y.1, ⟨Real.sqrt_nonneg y.1, Real.sqrt_le_one.mpr y.2.2⟩⟩, Subtype.ext ?_⟩
-    exact Real.sq_sqrt y.2.1
-  · exact Continuous.subtype_mk (continuous_subtype_val.pow 2) _
+  · have hv : x.val ^ 2 = y.val ^ 2 := congrArg Subtype.val h
+    nlinarith [x.property.1, y.property.1]
+  · refine ⟨⟨√y.val, ⟨Real.sqrt_nonneg y.val, Real.sqrt_le_one.mpr y.property.2⟩⟩, Subtype.ext ?_⟩
+    exact Real.sq_sqrt y.property.1
+  · exact Continuous.subtype_mk (continuous_subtypeVal.pow 2) _
   · have hd := hiso.dist_eq ⟨1 / 2, by norm_num⟩ ⟨0, by norm_num⟩
     simp only [H, Subtype.dist_eq, Real.dist_eq] at hd
     norm_num at hd

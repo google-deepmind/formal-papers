@@ -64,11 +64,13 @@ private lemma smeval_descPochhammer_rat (x : ℚ) :
       prod_range_succ, Polynomial.smeval_sub, Polynomial.smeval_X, Polynomial.smeval_natCast]
     simp
 
-private lemma ringChoose_eq_prod (x : ℚ) (k : ℕ) :
+/-- Product-over-factorial formula for rational binomial coefficients `Ring.choose x k`. -/
+theorem ringChoose_eq_prod (x : ℚ) (k : ℕ) :
     Ring.choose x k = ((k.factorial : ℚ)⁻¹) * ∏ j ∈ range k, (x - (j : ℚ)) := by
   rw [Ring.choose_eq_smul, smul_eq_mul, smeval_descPochhammer_rat]
 
-private lemma ringChoose_succ_right (x : ℚ) (k : ℕ) :
+/-- Step-right recurrence for rational binomial coefficients `Ring.choose x (k + 1)`. -/
+theorem ringChoose_succ_right (x : ℚ) (k : ℕ) :
     Ring.choose x (k + 1) = Ring.choose x k * (x - (k : ℚ)) / ((k + 1 : ℕ) : ℚ) := by
   rw [ringChoose_eq_prod, ringChoose_eq_prod, prod_range_succ, Nat.factorial_succ, Nat.cast_mul]
   field_simp [Nat.cast_ne_zero.mpr k.factorial_ne_zero, Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)]
@@ -124,7 +126,8 @@ private lemma norm_fourthRoot_term_le (z : ℂ) (n : ℕ) :
       ≤ 1 * ‖z‖ ^ n := mul_le_mul_of_nonneg_right h1 (by positivity)
     _ = ‖z‖ ^ n := one_mul _
 
-private lemma summable_norm_fourthRoot_term {z : ℂ} (hz : ‖z‖ < 1) :
+/-- Absolute summability of the fourth-root binomial series on the open unit disk `‖z‖ < 1`. -/
+theorem summable_norm_fourthRoot_term {z : ℂ} (hz : ‖z‖ < 1) :
     Summable fun n : ℕ ↦ ‖(-1 : ℂ) ^ n * ((Ring.choose (1 / 4 : ℚ) n : ℚ) : ℂ) * z ^ n‖ :=
   Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (norm_fourthRoot_term_le z)
     (summable_geometric_of_lt_one (norm_nonneg z) hz)
@@ -428,20 +431,8 @@ private lemma X_pow_dvd_jacobiPade_sub_int (p q : ℕ) {z : ℤ}
         by ring]
     exact dvd_mul_of_dvd_left hprod _
 
-private noncomputable def choosePoly (k : ℕ) : Polynomial ℚ :=
-  Polynomial.C ((k.factorial : ℚ)⁻¹) * ∏ j ∈ range k, (Polynomial.X - Polynomial.C (j : ℚ))
-
-private lemma eval_choosePoly (k : ℕ) (x : ℚ) : (choosePoly k).eval x = Ring.choose x k := by
-  rw [choosePoly, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod, ringChoose_eq_prod]
-  simp
-
-private lemma natDegree_choosePoly_le (k : ℕ) : (choosePoly k).natDegree ≤ k := by
-  rw [choosePoly]
-  refine (Polynomial.natDegree_C_mul_le _ _).trans ((Polynomial.natDegree_prod_le _ _).trans ?_)
-  exact (sum_le_card_nsmul _ _ 1 fun j _ ↦ (Polynomial.natDegree_sub_le _ _).trans (by simp)).trans
-    (by simp)
-
-private lemma natDegree_comp_linear_le (P : Polynomial ℚ) (a b : ℚ) :
+/-- Degree preservation under composition with a linear polynomial `C a * X + C b`. -/
+theorem natDegree_comp_linear_le (P : Polynomial ℚ) (a b : ℚ) :
     (P.comp (Polynomial.C a * Polynomial.X + Polynomial.C b)).natDegree ≤ P.natDegree :=
   (Polynomial.natDegree_comp_le).trans ((Nat.mul_le_mul_left P.natDegree
     ((Polynomial.natDegree_add_le _ _).trans
@@ -453,17 +444,35 @@ private lemma X_pow_dvd_jacobiPade_sub (p q : ℕ) (ν : ℚ) :
       jacobiPadeNum p q ν - jacobiTrunc (p + q) ν * jacobiPadeDen p q ν := by
   rw [Polynomial.X_pow_dvd_iff]
   intro n hn
+  have heval (k : ℕ) (x : ℚ) :
+      (Ring.choose (Polynomial.X : Polynomial ℚ) k).eval x = Ring.choose x k := by
+    simpa using Ring.map_choose (Polynomial.evalRingHom x) Polynomial.X k
+  have hdeg (k : ℕ) : (Ring.choose (Polynomial.X : Polynomial ℚ) k).natDegree ≤ k := by
+    have hsmeval : (descPochhammer ℤ k).smeval (Polynomial.X : Polynomial ℚ) =
+        descPochhammer ℚ k := by
+      induction k with
+      | zero => simp
+      | succ m ih =>
+        rw [descPochhammer_succ_right, descPochhammer_succ_right, Polynomial.smeval_mul, ih,
+          Polynomial.smeval_sub, Polynomial.smeval_X, Polynomial.smeval_natCast]
+        simp
+    have hsmul := Ring.descPochhammer_eq_factorial_smul_choose (Polynomial.X : Polynomial ℚ) k
+    rw [nsmul_eq_mul, ← Polynomial.C_eq_natCast] at hsmul
+    rw [← Polynomial.natDegree_C_mul (Nat.cast_ne_zero.mpr k.factorial_ne_zero), ← hsmul, hsmeval]
+    exact (descPochhammer_natDegree ℚ k).le
   let F_num : Polynomial ℚ :=
     if n ≤ p then
       Polynomial.C (((p + q - n).choose q : ℚ)) *
-        (choosePoly n).comp (Polynomial.C 1 * Polynomial.X + Polynomial.C (q : ℚ))
+        (Ring.choose (Polynomial.X : Polynomial ℚ) n).comp
+          (Polynomial.C 1 * Polynomial.X + Polynomial.C (q : ℚ))
     else 0
   let F_den : Polynomial ℚ :=
     ∑ ij ∈ antidiagonal n,
       if ij.2 ≤ q then
         Polynomial.C (((p + q - ij.2).choose p : ℚ)) *
-          (choosePoly ij.1 *
-            (choosePoly ij.2).comp (Polynomial.C (-1) * Polynomial.X + Polynomial.C (p : ℚ)))
+          (Ring.choose (Polynomial.X : Polynomial ℚ) ij.1 *
+            (Ring.choose (Polynomial.X : Polynomial ℚ) ij.2).comp
+              (Polynomial.C (-1) * Polynomial.X + Polynomial.C (p : ℚ)))
       else 0
   let F : Polynomial ℚ := F_num - F_den
   have hF_eval (x : ℚ) :
@@ -472,7 +481,7 @@ private lemma X_pow_dvd_jacobiPade_sub (p q : ℕ) (ν : ℚ) :
     simp only [F, F_num, F_den, Polynomial.eval_sub, Polynomial.eval_finsetSum]
     congr 1
     · split_ifs with hnp
-      · simp [eval_choosePoly, add_comm]
+      · simp [heval, add_comm]
       · simp
     · refine sum_congr rfl fun ij hij ↦ ?_
       have hij_eq := mem_antidiagonal.mp hij
@@ -480,14 +489,14 @@ private lemma X_pow_dvd_jacobiPade_sub (p q : ℕ) (ν : ℚ) :
       rw [coeff_jacobiTrunc, coeff_jacobiPadeDen]
       simp only [h1, ↓reduceIte]
       split_ifs with h2
-      · simp [eval_choosePoly, sub_eq_add_neg, add_comm]; ring
+      · simp [heval, sub_eq_add_neg, add_comm]; ring
       · simp
   have hF_deg : F.natDegree ≤ p + q := by
     refine (Polynomial.natDegree_sub_le _ _).trans (max_le ?_ ?_)
     · dsimp only [F_num]
       split_ifs with hnp
       · exact ((Polynomial.natDegree_C_mul_le _ _).trans (natDegree_comp_linear_le _ _ _)).trans
-          ((natDegree_choosePoly_le n).trans (by omega))
+          ((hdeg n).trans (by omega))
       · simp
     · refine (Polynomial.natDegree_sum_le _ _).trans ?_
       rw [Finset.fold_max_le]
@@ -495,9 +504,10 @@ private lemma X_pow_dvd_jacobiPade_sub (p q : ℕ) (ν : ℚ) :
       dsimp only [Function.comp_apply]
       split_ifs with h2
       · refine (Polynomial.natDegree_C_mul_le _ _).trans (Polynomial.natDegree_mul_le.trans ?_)
-        have hd1 := natDegree_choosePoly_le ij.1
-        have hd2 := (natDegree_comp_linear_le (choosePoly ij.2) (-1) (p : ℚ)).trans
-          (natDegree_choosePoly_le ij.2)
+        have hd1 := hdeg ij.1
+        have hd2 :=
+          (natDegree_comp_linear_le (Ring.choose (Polynomial.X : Polynomial ℚ) ij.2) (-1)
+            (p : ℚ)).trans (hdeg ij.2)
         have hsum := mem_antidiagonal.mp hij
         omega
       · simp
@@ -604,11 +614,13 @@ private lemma padeDenQ_eq_comp (r : ℕ) :
   · rw [two_mul]; ring
   · simp
 
-private lemma natDegree_padeNumQ_le (r : ℕ) : (padeNumQ r).natDegree ≤ r := by
+/-- Degree bound `(padeNumQ r).natDegree ≤ r`. -/
+theorem natDegree_padeNumQ_le (r : ℕ) : (padeNumQ r).natDegree ≤ r := by
   rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
   intro n hn; rw [coeff_padeNumQ]; simp [show ¬ n ≤ r by omega]
 
-private lemma natDegree_padeDenQ_le (r : ℕ) : (padeDenQ r).natDegree ≤ r := by
+/-- Degree bound `(padeDenQ r).natDegree ≤ r`. -/
+theorem natDegree_padeDenQ_le (r : ℕ) : (padeDenQ r).natDegree ≤ r := by
   rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
   intro n hn; rw [coeff_padeDenQ]; simp [show ¬ n ≤ r by omega]
 
@@ -815,7 +827,10 @@ private lemma eight_pow_mul_ringChoose_quarter_mem_int (k : ℕ) :
     _ = ((8 ^ k : ℕ) : ℚ) * ((P : ℚ) / ((4 : ℚ) ^ k * (k.factorial : ℚ))) := by
         rw [Nat.cast_pow, Nat.cast_ofNat, show (8 : ℚ) = 4 * 2 by norm_num, mul_pow]; ring
 
-private lemma eight_pow_mul_ringChoose_shift_mem_int (m : ℤ) (k : ℕ) :
+/-- Dyadic integrality of shifted quarter-integer binomial coefficients: for every `m : ℤ` and
+`k : ℕ`, both `8 ^ k * Ring.choose (m + 1 / 4) k` and `8 ^ k * Ring.choose (m - 1 / 4) k` are
+integers. -/
+theorem eight_pow_mul_ringChoose_shift_mem_int (m : ℤ) (k : ℕ) :
     (∃ z : ℤ, (z : ℚ) = ((8 ^ k : ℕ) : ℚ) * Ring.choose ((m : ℚ) + 1 / 4) k) ∧
       (∃ z : ℤ, (z : ℚ) = ((8 ^ k : ℕ) : ℚ) * Ring.choose ((m : ℚ) - 1 / 4) k) := by
   let D : ℕ := 8 ^ k
@@ -900,7 +915,8 @@ theorem padeDenInt_def (r : ℕ) (A : GaussianInt) :
         A ^ (r - k) := by
   rfl
 
-private lemma aeval_eq_sum_range_of_natDegree_le {P : Polynomial ℚ} {r : ℕ}
+/-- Finite-sum evaluation formula for a rational polynomial `P` of degree at most `r` at `z : ℂ`. -/
+theorem aeval_eq_sum_range_of_natDegree_le {P : Polynomial ℚ} {r : ℕ}
     (hdeg : P.natDegree ≤ r) (z : ℂ) :
     Polynomial.aeval z P = ∑ k ∈ range (r + 1), (P.coeff k : ℂ) * z ^ k := by
   rw [Polynomial.aeval_eq_sum_range' (lt_of_le_of_lt hdeg (Nat.lt_succ_self r))]
@@ -991,7 +1007,7 @@ theorem pade_wronskian (r : ℕ) :
   ext n; rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
   rcases lt_trichotomy n (2 * r + 1) with hlt | rfl | hgt
   · simp [hlt.ne, (Polynomial.X_pow_dvd_iff.mp hdvd) n hlt]
-  · simp only [↓reduceIte, mul_one]; dsimp [W]
+  · simp only [↓reduceIte, mul_one]; dsimp only [W]
     have hc1 : (padeNumQ r * padeDenQ (r + 1)).coeff (2 * r + 1) =
         (padeNumQ r).coeff r * (padeDenQ (r + 1)).coeff (r + 1) := by
       rw [show 2 * r + 1 = r + (r + 1) by omega]
@@ -1002,7 +1018,8 @@ theorem pade_wronskian (r : ℕ) :
       rw [show 2 * r + 1 = (r + 1) + r by omega]
       exact Polynomial.coeff_mul_add_eq_of_natDegree_le (natDegree_padeNumQ_le (r + 1))
         (natDegree_padeDenQ_le r)
-    rw [hc1, hc2, coeff_padeNumQ, coeff_padeDenQ, coeff_padeNumQ, coeff_padeDenQ]
+    rw [Polynomial.coeff_sub, hc1, hc2, coeff_padeNumQ, coeff_padeDenQ, coeff_padeNumQ,
+      coeff_padeDenQ]
     simp only [le_refl, ↓reduceIte, show 2 * r - r = r by omega,
       show 2 * (r + 1) - (r + 1) = r + 1 by omega, Nat.choose_self, Nat.cast_one, mul_one,
       show ((r + 1 : ℕ) : ℚ) + 1 / 4 = ((r : ℚ) + 1 / 4) + 1 by push_cast; ring,
@@ -1025,14 +1042,16 @@ theorem pade_wronskian (r : ℕ) :
             Ring.choose ((r : ℚ) - 1 / 4) r := by rw [hneg]; field_simp [hden_ne]; ring
   · simp [hgt.ne', Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hW_deg hgt)]
 
-private lemma ringChoose_add_quarter_pos (r k : ℕ) (hk : k ≤ r) :
+/-- Positivity of `Ring.choose (r + 1 / 4) k` for `k ≤ r`. -/
+theorem ringChoose_add_quarter_pos (r k : ℕ) (hk : k ≤ r) :
     0 < Ring.choose ((r : ℚ) + 1 / 4) k := by
   rw [ringChoose_eq_prod]
   refine mul_pos (inv_pos.mpr (by positivity)) (prod_pos fun j hj ↦ ?_)
   have : (j : ℚ) < (r : ℚ) := by exact_mod_cast lt_of_lt_of_le (mem_range.mp hj) hk
   linarith
 
-private lemma ringChoose_sub_quarter_pos (r k : ℕ) (hk : k ≤ r) :
+/-- Positivity of `Ring.choose (r - 1 / 4) k` for `k ≤ r`. -/
+theorem ringChoose_sub_quarter_pos (r k : ℕ) (hk : k ≤ r) :
     0 < Ring.choose ((r : ℚ) - 1 / 4) k := by
   rw [ringChoose_eq_prod]
   refine mul_pos (inv_pos.mpr (by positivity)) (prod_pos fun j hj ↦ ?_)

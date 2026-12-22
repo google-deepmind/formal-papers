@@ -119,8 +119,8 @@ private lemma exists_path_length_of_deg_le {β : Type*} [Fintype β]
     by_contra hlt'
     apply hz₀_not
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, wmin, by omega⟩
-  have hpath_ge : ℓ ≤ wmin.toPath.1.length := by
-    have hle := Nat.find_min' hex_len ⟨wmin.toPath.1, rfl⟩
+  have hpath_ge : ℓ ≤ wmin.toPath.val.length := by
+    have hle := Nat.find_min' hex_len ⟨wmin.toPath.val, rfl⟩
     omega
   have hprefix_sub : ∀ {u v : β} (p : G.Walk u v), p.IsPath → ∀ k ≤ p.length,
       ∃ (z : β) (q : G.Walk u z), q.IsPath ∧ q.length = k ∧
@@ -150,7 +150,7 @@ private lemma exists_path_length_of_deg_le {β : Type*} [Fintype β]
                 rcases List.mem_cons.mp hx with rfl | hx'
                 · exact List.mem_cons_self ..
                 · exact List.mem_cons_of_mem _ (hqsub x hx')⟩
-  obtain ⟨z, q, hq, hqlen, -⟩ := hprefix_sub wmin.toPath.1 wmin.toPath.2 ℓ hpath_ge
+  obtain ⟨z, q, hq, hqlen, -⟩ := hprefix_sub wmin.toPath.val wmin.toPath.property ℓ hpath_ge
   exact ⟨z, q, hq, hqlen⟩
 
 /-- In any simple path `p`, every vertex `v` is incident to at most `2` edges in `p.edges`. -/
@@ -244,7 +244,7 @@ private lemma card_fun_agree_on {γ : Type*} [Fintype γ] [DecidableEq γ]
   classical
   let A : Finset (γ → Fin ℓ) := Finset.univ.filter fun c : γ → Fin ℓ ↦ ∀ y ∈ I, c y = r
   let f : {c : γ → Fin ℓ // c ∈ A} → ({y : γ // y ∉ I} → Fin ℓ) :=
-    fun c y ↦ c.1 y.1
+    fun c y ↦ c.val y.val
   let g : ({y : γ // y ∉ I} → Fin ℓ) → {c : γ → Fin ℓ // c ∈ A} :=
     fun d ↦ ⟨fun y ↦ if hy : y ∈ I then r else d ⟨y, hy⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun y hy ↦ by simp [hy]⟩⟩
@@ -280,20 +280,20 @@ flow below `flowValue F / (2 * ℓ ^ (m - 1))`. -/
 private lemma card_bad_colorings_le {U : Finset (Finset V)} [DecidableEq V]
     {ℓ m : ℕ} {θ : ℝ} {F : ClusterFlow (Finset V)} {r : Fin ℓ}
     (hℓ : 1 ≤ ℓ) (hm : 1 ≤ m) (hθ : 0 ≤ θ) (hnn : IsNonnegFlow F) (hpos : 0 < flowValue F)
-    (hint_len : ∀ pw ∈ F, #(Finset.univ.filter fun y : U ↦ y.1 ∈ pw.1) ≤ m - 1)
-    (hlight : ∀ y : U, walkLoad F y.1 ≤ θ * flowValue F) :
+    (hint_len : ∀ pw ∈ F, #(Finset.univ.filter fun y : U ↦ y.val ∈ pw.1) ≤ m - 1)
+    (hlight : ∀ y : U, walkLoad F y.val ≤ θ * flowValue F) :
     (#(Finset.univ.filter fun c : U → Fin ℓ ↦
-        flowValue (F.filter fun pw ↦ decide (∀ y : U, y.1 ∈ pw.1 → c y = r)) <
+        flowValue (F.filter fun pw ↦ decide (∀ y : U, y.val ∈ pw.1 → c y = r)) <
           flowValue F / (2 * (ℓ : ℝ) ^ (m - 1))) : ℝ) ≤
       (4 * θ * (m : ℝ) * (ℓ : ℝ) ^ (2 * (m - 1))) * ((ℓ : ℝ) ^ #U) := by
   classical
   let n : ℕ := F.length
   let w : Fin n → ℝ := fun i ↦ (F[i]).2
-  let I : Fin n → Finset U := fun i ↦ Finset.univ.filter fun y : U ↦ y.1 ∈ (F[i]).1
+  let I : Fin n → Finset U := fun i ↦ Finset.univ.filter fun y : U ↦ y.val ∈ (F[i]).1
   let X : (U → Fin ℓ) → ℝ := fun c ↦
-    flowValue (F.filter fun pw ↦ decide (∀ y : U, y.1 ∈ pw.1 → c y = r))
-  have hw_nn : ∀ i : Fin n, 0 ≤ w i := fun i ↦ hnn (F[i]) (List.getElem_mem i.2)
-  have hI_le : ∀ i : Fin n, #(I i) ≤ m - 1 := fun i ↦ hint_len (F[i]) (List.getElem_mem i.2)
+    flowValue (F.filter fun pw ↦ decide (∀ y : U, y.val ∈ pw.1 → c y = r))
+  have hw_nn : ∀ i : Fin n, 0 ≤ w i := fun i ↦ hnn (F[i]) (List.getElem_mem i.isLt)
+  have hI_le : ∀ i : Fin n, #(I i) ≤ m - 1 := fun i ↦ hint_len (F[i]) (List.getElem_mem i.isLt)
   have hval_eq : flowValue F = ∑ i : Fin n, w i := flowValue_eq_sum_fin F
   have hX_eq : ∀ c : U → Fin ℓ,
       X c = ∑ i : Fin n, if (∀ y ∈ I i, c y = r) then w i else 0 := by
@@ -301,7 +301,7 @@ private lemma card_bad_colorings_le {U : Finset (Finset V)} [DecidableEq V]
     dsimp only [X]
     rw [flowValue_filter_eq_sum_fin]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hiff : (∀ y : U, y.1 ∈ (F[i]).1 → c y = r) ↔ (∀ y ∈ I i, c y = r) := by
+    have hiff : (∀ y : U, y.val ∈ (F[i]).1 → c y = r) ↔ (∀ y ∈ I i, c y = r) := by
       simp [I]
     dsimp only [w]
     simp only [decide_eq_true_eq, hiff]
@@ -406,9 +406,9 @@ private lemma card_bad_colorings_le {U : Finset (Finset V)} [DecidableEq V]
     field_simp [hNpos.ne']
     ring
   -- Covariance upper bound: `∑ c, (X c - μ)^2 ≤ N * ∑ y : U, (walkLoad F y.1)^2`.
-  have hvar_le : ∑ c : U → Fin ℓ, (X c - μ) ^ 2 ≤ N * ∑ y : U, (walkLoad F y.1) ^ 2 := by
+  have hvar_le : ∑ c : U → Fin ℓ, (X c - μ) ^ 2 ≤ N * ∑ y : U, (walkLoad F y.val) ^ 2 := by
     have hNvar : N * (∑ c : U → Fin ℓ, (X c - μ) ^ 2) ≤
-        N * (N * ∑ y : U, (walkLoad F y.1) ^ 2) := by
+        N * (N * ∑ y : U, (walkLoad F y.val) ^ 2) := by
       rw [hvar_id, hsumX2, hsumX, sq, Finset.sum_mul_sum, Finset.mul_sum]
       have hsub_sum :
           (∑ i : Fin n, N * ∑ j : Fin n, w i * w j * (ℓ : ℝ) ^ (#U - #(I i ∪ I j))) -
@@ -422,19 +422,19 @@ private lemma card_bad_colorings_le {U : Finset (Finset V)} [DecidableEq V]
         rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ by ring
       rw [hsub_sum]
-      have hrhs : N * (N * ∑ y : U, (walkLoad F y.1) ^ 2) =
+      have hrhs : N * (N * ∑ y : U, (walkLoad F y.val) ^ 2) =
           ∑ i : Fin n, ∑ j : Fin n,
             w i * w j * (N * N *
               ∑ y : U, (if y ∈ I i then (1 : ℝ) else 0) * (if y ∈ I j then (1 : ℝ) else 0)) := by
-        have hwl : ∀ y : U, walkLoad F y.1 = ∑ i : Fin n, if y ∈ I i then w i else 0 := by
+        have hwl : ∀ y : U, walkLoad F y.val = ∑ i : Fin n, if y ∈ I i then w i else 0 := by
           intro y
           rw [walkLoad_eq_sum_fin]
           refine Finset.sum_congr rfl fun i _ ↦ by simp [I, w]
-        have hsq : ∑ y : U, (walkLoad F y.1) ^ 2 =
+        have hsq : ∑ y : U, (walkLoad F y.val) ^ 2 =
             ∑ i : Fin n, ∑ j : Fin n,
               w i * w j * ∑ y : U,
                 (if y ∈ I i then (1 : ℝ) else 0) * (if y ∈ I j then (1 : ℝ) else 0) := by
-          calc ∑ y : U, (walkLoad F y.1) ^ 2
+          calc ∑ y : U, (walkLoad F y.val) ^ 2
               = ∑ y : U, ∑ i : Fin n, ∑ j : Fin n,
                   (if y ∈ I i then w i else 0) * (if y ∈ I j then w j else 0) := by
                 refine Finset.sum_congr rfl fun y _ ↦ ?_
@@ -490,13 +490,13 @@ private lemma card_bad_colorings_le {U : Finset (Finset V)} [DecidableEq V]
         nlinarith [mul_nonneg hNpos.le hNpos.le]
     exact le_of_mul_le_mul_left hNvar hNpos
   -- Bound `∑ y : U, (walkLoad F y.1)^2 ≤ θ * m * (flowValue F)^2`.
-  have hsum_wl2 : ∑ y : U, (walkLoad F y.1) ^ 2 ≤ θ * (m : ℝ) * (flowValue F) ^ 2 := by
-    have hsum_wl : ∑ y : U, walkLoad F y.1 ≤ (m : ℝ) * flowValue F := by
-      have hwl : ∀ y : U, walkLoad F y.1 = ∑ i : Fin n, if y ∈ I i then w i else 0 := by
+  have hsum_wl2 : ∑ y : U, (walkLoad F y.val) ^ 2 ≤ θ * (m : ℝ) * (flowValue F) ^ 2 := by
+    have hsum_wl : ∑ y : U, walkLoad F y.val ≤ (m : ℝ) * flowValue F := by
+      have hwl : ∀ y : U, walkLoad F y.val = ∑ i : Fin n, if y ∈ I i then w i else 0 := by
         intro y
         rw [walkLoad_eq_sum_fin]
         refine Finset.sum_congr rfl fun i _ ↦ by simp [I, w]
-      calc ∑ y : U, walkLoad F y.1
+      calc ∑ y : U, walkLoad F y.val
           = ∑ y : U, ∑ i : Fin n, if y ∈ I i then w i else 0 :=
             Finset.sum_congr rfl fun y _ ↦ hwl y
         _ = ∑ i : Fin n, ∑ y : U, if y ∈ I i then w i else 0 := Finset.sum_comm
@@ -510,12 +510,12 @@ private lemma card_bad_colorings_le {U : Finset (Finset V)} [DecidableEq V]
             have := hI_le i
             exact_mod_cast (by omega : #(I i) ≤ m)
         _ = (m : ℝ) * flowValue F := by rw [← Finset.mul_sum, ← hval_eq]
-    calc ∑ y : U, (walkLoad F y.1) ^ 2
-        = ∑ y : U, walkLoad F y.1 * walkLoad F y.1 := Finset.sum_congr rfl fun _ _ ↦ sq _
-      _ ≤ ∑ y : U, (θ * flowValue F) * walkLoad F y.1 :=
+    calc ∑ y : U, (walkLoad F y.val) ^ 2
+        = ∑ y : U, walkLoad F y.val * walkLoad F y.val := Finset.sum_congr rfl fun _ _ ↦ sq _
+      _ ≤ ∑ y : U, (θ * flowValue F) * walkLoad F y.val :=
           Finset.sum_le_sum fun y _ ↦
-            mul_le_mul_of_nonneg_right (hlight y) (walkLoad_nonneg hnn y.1)
-      _ = (θ * flowValue F) * ∑ y : U, walkLoad F y.1 := (Finset.mul_sum ..).symm
+            mul_le_mul_of_nonneg_right (hlight y) (walkLoad_nonneg hnn y.val)
+      _ = (θ * flowValue F) * ∑ y : U, walkLoad F y.val := (Finset.mul_sum ..).symm
       _ ≤ (θ * flowValue F) * ((m : ℝ) * flowValue F) :=
           mul_le_mul_of_nonneg_left hsum_wl (mul_nonneg hθ hpos.le)
       _ = θ * (m : ℝ) * (flowValue F) ^ 2 := by ring
@@ -554,7 +554,7 @@ private lemma card_bad_colorings_le {U : Finset (Finset V)} [DecidableEq V]
     calc (#Bad : ℝ) * ((flowValue F) ^ 2 / (4 * (ℓ : ℝ) ^ (2 * (m - 1))))
         ≤ (#Bad : ℝ) * (μ / 2) ^ 2 := mul_le_mul_of_nonneg_left hμ2_ge (Nat.cast_nonneg _)
       _ ≤ ∑ c : U → Fin ℓ, (X c - μ) ^ 2 := hbad_sq
-      _ ≤ N * ∑ y : U, (walkLoad F y.1) ^ 2 := hvar_le
+      _ ≤ N * ∑ y : U, (walkLoad F y.val) ^ 2 := hvar_le
       _ ≤ N * (θ * (m : ℝ) * (flowValue F) ^ 2) := mul_le_mul_of_nonneg_left hsum_wl2 hNpos.le
   have hdenom_pos : (0 : ℝ) < (flowValue F) ^ 2 / (4 * (ℓ : ℝ) ^ (2 * (m - 1))) := by
     positivity
@@ -812,27 +812,27 @@ theorem exists_disjointClusterFlows_of_clusterPath
   -- Step 3: Pick a simple path `R j` in `colorGraph st.E j` from `P0[j]` to `P0[j+1]` and build
   -- the bounded-degree union graph `G*` on `st.S`.
   have hex_R : ∀ j : Fin (D + 1),
-      ∃ R : (colorGraph st.E j.1).Walk (P0.getD j.1 ∅) (P0.getD (j.1 + 1) ∅), R.IsPath := by
+      ∃ R : (colorGraph st.E j.val).Walk (P0.getD j.val ∅) (P0.getD (j.val + 1) ∅), R.IsPath := by
     intro j
-    obtain ⟨w⟩ := st.color_reach j.1 (by omega)
-    exact ⟨w.toPath.1, w.toPath.2⟩
+    obtain ⟨w⟩ := st.color_reach j.val (by omega)
+    exact ⟨w.toPath.val, w.toPath.property⟩
   choose R hR_path using hex_R
   let Gstar : SimpleGraph st.S := {
-    Adj a b := a ≠ b ∧ ∃ j : Fin (D + 1), s(a.1, b.1) ∈ (R j).edges
+    Adj a b := a ≠ b ∧ ∃ j : Fin (D + 1), s(a.val, b.val) ∈ (R j).edges
     symm := ⟨fun a b ⟨hne, j, hj⟩ ↦ ⟨hne.symm, j, by rwa [Sym2.eq_swap]⟩⟩
     loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
   }
   -- Support membership of `R j`: every vertex of `R j` is `P0[j]`, `P0[j+1]`, or in `origSupp j`.
   have hR_supp : ∀ (j : Fin (D + 1)) (v : Finset V), v ∈ (R j).support →
-      v = P0.getD j.1 ∅ ∨ v = P0.getD (j.1 + 1) ∅ ∨ v ∈ origSupp j.1 := by
+      v = P0.getD j.val ∅ ∨ v = P0.getD (j.val + 1) ∅ ∨ v ∈ origSupp j.val := by
     intro j v hv
-    by_cases h1 : v = P0.getD j.1 ∅
+    by_cases h1 : v = P0.getD j.val ∅
     · exact Or.inl h1
-    · by_cases h2 : v = P0.getD (j.1 + 1) ∅
+    · by_cases h2 : v = P0.getD (j.val + 1) ∅
       · exact Or.inr (Or.inl h2)
-      · have hex_e : ∃ u : Finset V, (colorGraph st.E j.1).Adj v u := by
-          have haux : ∀ {x y : Finset V} (q : (colorGraph st.E j.1).Walk x y),
-              v ∈ q.support → v ≠ y → ∃ u, (colorGraph st.E j.1).Adj v u := by
+      · have hex_e : ∃ u : Finset V, (colorGraph st.E j.val).Adj v u := by
+          have haux : ∀ {x y : Finset V} (q : (colorGraph st.E j.val).Walk x y),
+              v ∈ q.support → v ≠ y → ∃ u, (colorGraph st.E j.val).Adj v u := by
             intro x y q
             induction q with
             | nil =>
@@ -856,38 +856,39 @@ theorem exists_disjointClusterFlows_of_clusterPath
   -- Every vertex of `Gstar` has degree `≤ 2 * B`.
   have hGstar_deg : ∀ v : st.S, #(Gstar.neighborFinset v) ≤ 2 * B := by
     intro v
-    let Jv : Finset (Fin (D + 1)) := Finset.univ.filter fun j : Fin (D + 1) ↦ v.1 ∈ (R j).support
+    let Jv : Finset (Fin (D + 1)) := Finset.univ.filter fun j : Fin (D + 1) ↦ v.val ∈ (R j).support
     have hJv_card : #Jv ≤ B := by
-      by_cases hvP : v.1 ∈ P0
+      by_cases hvP : v.val ∈ P0
       · obtain ⟨k, hk_lt, hvk⟩ := List.getElem_of_mem hvP
-        have hsub : Jv ⊆ (Finset.univ.filter fun j : Fin (D + 1) ↦ j.1 = k ∨ j.1 + 1 = k) := by
+        have hsub : Jv ⊆ (Finset.univ.filter fun j : Fin (D + 1) ↦ j.val = k ∨ j.val + 1 = k) := by
           intro j hj
           have hvR := (Finset.mem_filter.mp hj).2
-          rcases hR_supp j v.1 hvR with h1 | h2 | h3
-          · have hk1 : j.1 < P0.length := by omega
+          rcases hR_supp j v.val hvR with h1 | h2 | h3
+          · have hk1 : j.val < P0.length := by omega
             rw [getD_eq_getElem_of_lt P0 ∅ hk1] at h1
             have heq := eq_of_nodup_getElem_eq hP0_nd hk1 hk_lt (h1.symm.trans hvk.symm)
             exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl heq⟩
-          · have hk2 : j.1 + 1 < P0.length := by omega
+          · have hk2 : j.val + 1 < P0.length := by omega
             rw [getD_eq_getElem_of_lt P0 ∅ hk2] at h2
             have heq := eq_of_nodup_getElem_eq hP0_nd hk2 hk_lt (h2.symm.trans hvk.symm)
             exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr heq⟩
           · exfalso
-            have hvsm : degM H v.1 < w := (Finset.mem_filter.mp (Finset.mem_filter.mp h3).1).2
-            have hvgd : w ≤ degM H v.1 := (hP_good v.1 (hP0_sub v.1 hvP)).2
+            have hvsm : degM H v.val < w := (Finset.mem_filter.mp (Finset.mem_filter.mp h3).1).2
+            have hvgd : w ≤ degM H v.val := (hP_good v.val (hP0_sub v.val hvP)).2
             omega
-        have hcard2 : #(Finset.univ.filter fun j : Fin (D + 1) ↦ j.1 = k ∨ j.1 + 1 = k) ≤ 2 := by
-          have h1 : #(Finset.univ.filter fun j : Fin (D + 1) ↦ j.1 = k) ≤ 1 :=
+        have hcard2 : #(Finset.univ.filter fun j : Fin (D + 1) ↦ j.val = k ∨
+            j.val + 1 = k) ≤ 2 := by
+          have h1 : #(Finset.univ.filter fun j : Fin (D + 1) ↦ j.val = k) ≤ 1 :=
             Finset.card_le_one.mpr fun a ha b hb ↦
               Fin.ext ((Finset.mem_filter.mp ha).2.trans (Finset.mem_filter.mp hb).2.symm)
-          have h2 : #(Finset.univ.filter fun j : Fin (D + 1) ↦ j.1 + 1 = k) ≤ 1 :=
+          have h2 : #(Finset.univ.filter fun j : Fin (D + 1) ↦ j.val + 1 = k) ≤ 1 :=
             Finset.card_le_one.mpr fun a ha b hb ↦ by
               have ha' := (Finset.mem_filter.mp ha).2
               have hb' := (Finset.mem_filter.mp hb).2
               exact Fin.ext (by omega)
-          have hu : (Finset.univ.filter fun j : Fin (D + 1) ↦ j.1 = k ∨ j.1 + 1 = k) =
-              (Finset.univ.filter fun j : Fin (D + 1) ↦ j.1 = k) ∪
-              (Finset.univ.filter fun j : Fin (D + 1) ↦ j.1 + 1 = k) := by
+          have hu : (Finset.univ.filter fun j : Fin (D + 1) ↦ j.val = k ∨ j.val + 1 = k) =
+              (Finset.univ.filter fun j : Fin (D + 1) ↦ j.val = k) ∪
+              (Finset.univ.filter fun j : Fin (D + 1) ↦ j.val + 1 = k) := by
             ext j; simp
           rw [hu]
           exact (Finset.card_union_le _ _).trans (by omega)
@@ -897,16 +898,16 @@ theorem exists_disjointClusterFlows_of_clusterPath
         exact (Finset.card_le_card hsub).trans (hcard2.trans h2B)
       · by_cases hJv_ne : Jv.Nonempty
         · obtain ⟨j₀, hj₀⟩ := hJv_ne
-          have hv_orig0 : v.1 ∈ origSupp j₀.1 := by
-            rcases hR_supp j₀ v.1 (Finset.mem_filter.mp hj₀).2 with h1 | h2 | h3
-            · exact (hvP (h1 ▸ (getD_eq_getElem_of_lt P0 ∅ (by omega : j₀.1 < P0.length) ▸
+          have hv_orig0 : v.val ∈ origSupp j₀.val := by
+            rcases hR_supp j₀ v.val (Finset.mem_filter.mp hj₀).2 with h1 | h2 | h3
+            · exact (hvP (h1 ▸ (getD_eq_getElem_of_lt P0 ∅ (by omega : j₀.val < P0.length) ▸
                 List.getElem_mem (by omega)))).elim
-            · exact (hvP (h2 ▸ (getD_eq_getElem_of_lt P0 ∅ (by omega : j₀.1 + 1 < P0.length) ▸
+            · exact (hvP (h2 ▸ (getD_eq_getElem_of_lt P0 ∅ (by omega : j₀.val + 1 < P0.length) ▸
                 List.getElem_mem (by omega)))).elim
             · exact h3
-          have hvπ : v.1 ∈ π := (Finset.mem_filter.mp (Finset.mem_filter.mp hv_orig0).1).1
-          have hvsm : degM H v.1 < w := (Finset.mem_filter.mp (Finset.mem_filter.mp hv_orig0).1).2
-          have hbd := hP0_overlap v.1 hvπ hvsm
+          have hvπ : v.val ∈ π := (Finset.mem_filter.mp (Finset.mem_filter.mp hv_orig0).1).1
+          have hvsm : degM H v.val < w := (Finset.mem_filter.mp (Finset.mem_filter.mp hv_orig0).1).2
+          have hbd := hP0_overlap v.val hvπ hvsm
           have hpe_map : BuildTree.pathEdges P0 =
               (List.range (D + 1)).map fun j ↦ (P0.getD j ∅, P0.getD (j + 1) ∅) := by
             have haux : ∀ (L : List (Finset V)),
@@ -928,24 +929,24 @@ theorem exists_disjointClusterFlows_of_clusterPath
           rw [hpe_map, List.countP_map] at hbd
           have hcard_le : #Jv ≤ (List.range (D + 1)).countP
               (fun j ↦ (stepF (P0.getD j ∅) (P0.getD (j + 1) ∅)).any
-                fun pw ↦ decide (v.1 ∈ pw.1)) := by
+                fun pw ↦ decide (v.val ∈ pw.1)) := by
             rw [List.countP_eq_length_filter]
             have hnd_r : ((List.range (D + 1)).filter fun j ↦
                 (stepF (P0.getD j ∅) (P0.getD (j + 1) ∅)).any
-                  fun pw ↦ decide (v.1 ∈ pw.1)).Nodup := (List.nodup_range).filter _
+                  fun pw ↦ decide (v.val ∈ pw.1)).Nodup := (List.nodup_range).filter _
             rw [← List.toFinset_card_of_nodup hnd_r]
             have hsub_img : Jv.image Fin.val ⊆
                 ((List.range (D + 1)).filter fun j ↦
                   (stepF (P0.getD j ∅) (P0.getD (j + 1) ∅)).any
-                    fun pw ↦ decide (v.1 ∈ pw.1)).toFinset := by
+                    fun pw ↦ decide (v.val ∈ pw.1)).toFinset := by
               intro n hn
               obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hn
               rw [List.mem_toFinset, List.mem_filter]
-              refine ⟨List.mem_range.mpr j.2, ?_⟩
-              rcases hR_supp j v.1 (Finset.mem_filter.mp hj).2 with h1 | h2 | h3
-              · exact (hvP (h1 ▸ (getD_eq_getElem_of_lt P0 ∅ (by omega : j.1 < P0.length) ▸
+              refine ⟨List.mem_range.mpr j.isLt, ?_⟩
+              rcases hR_supp j v.val (Finset.mem_filter.mp hj).2 with h1 | h2 | h3
+              · exact (hvP (h1 ▸ (getD_eq_getElem_of_lt P0 ∅ (by omega : j.val < P0.length) ▸
                   List.getElem_mem (by omega)))).elim
-              · exact (hvP (h2 ▸ (getD_eq_getElem_of_lt P0 ∅ (by omega : j.1 + 1 < P0.length) ▸
+              · exact (hvP (h2 ▸ (getD_eq_getElem_of_lt P0 ∅ (by omega : j.val + 1 < P0.length) ▸
                   List.getElem_mem (by omega)))).elim
               · exact (Finset.mem_filter.mp h3).2
             rw [← Finset.card_image_of_injective Jv Fin.val_injective]
@@ -953,34 +954,34 @@ theorem exists_disjointClusterFlows_of_clusterPath
           exact hcard_le.trans hbd
         · rw [Finset.not_nonempty_iff_eq_empty.mp hJv_ne]; simp
     have hnb_sub : Gstar.neighborFinset v ⊆
-        Jv.biUnion fun j ↦ Finset.univ.filter fun u : st.S ↦ s(v.1, u.1) ∈ (R j).edges := by
+        Jv.biUnion fun j ↦ Finset.univ.filter fun u : st.S ↦ s(v.val, u.val) ∈ (R j).edges := by
       intro u hu
       obtain ⟨_, j, hj⟩ := (mem_neighborFinset Gstar v u).mp hu
       refine Finset.mem_biUnion.mpr ⟨j, ?_, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩⟩
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Walk.fst_mem_support_of_mem_edges (R j) hj⟩
     calc #(Gstar.neighborFinset v)
-        ≤ #(Jv.biUnion fun j ↦ Finset.univ.filter fun u : st.S ↦ s(v.1, u.1) ∈ (R j).edges) :=
+        ≤ #(Jv.biUnion fun j ↦ Finset.univ.filter fun u : st.S ↦ s(v.val, u.val) ∈ (R j).edges) :=
           Finset.card_le_card hnb_sub
-      _ ≤ ∑ j ∈ Jv, #(Finset.univ.filter fun u : st.S ↦ s(v.1, u.1) ∈ (R j).edges) :=
+      _ ≤ ∑ j ∈ Jv, #(Finset.univ.filter fun u : st.S ↦ s(v.val, u.val) ∈ (R j).edges) :=
           Finset.card_biUnion_le
       _ ≤ ∑ _j ∈ Jv, 2 := by
           refine Finset.sum_le_sum fun j _ ↦ ?_
-          have hcard_img : #(Finset.univ.filter fun u : st.S ↦ s(v.1, u.1) ∈ (R j).edges) ≤
-              #(Finset.univ.filter fun u : Finset V ↦ s(v.1, u) ∈ (R j).edges) := by
+          have hcard_img : #(Finset.univ.filter fun u : st.S ↦ s(v.val, u.val) ∈ (R j).edges) ≤
+              #(Finset.univ.filter fun u : Finset V ↦ s(v.val, u) ∈ (R j).edges) := by
             rw [← Finset.card_image_of_injective _ Subtype.val_injective]
             refine Finset.card_le_card fun x hx ↦ ?_
             obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hx
             exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hu).2⟩
-          exact hcard_img.trans (card_neighbors_of_path_edges_le (R j) (hR_path j) v.1)
+          exact hcard_img.trans (card_neighbors_of_path_edges_le (R j) (hR_path j) v.val)
       _ = #Jv * 2 := by simp
       _ ≤ B * 2 := Nat.mul_le_mul_right 2 hJv_card
       _ = 2 * B := by ring
   -- Every `P0[i]` (`i < D + 2`) is reachable from `r₀ := P0[0]` in `Gstar`.
-  have hP0_memS : ∀ i : Fin (D + 2), P0[i.1]'(by omega) ∈ st.S := fun i ↦
+  have hP0_memS : ∀ i : Fin (D + 2), P0[i.val]'(by omega) ∈ st.S := fun i ↦
     st.P_sub _ (List.getElem_mem (by omega))
-  let pV : Fin (D + 2) → st.S := fun i ↦ ⟨P0[i.1]'(by omega), hP0_memS i⟩
+  let pV : Fin (D + 2) → st.S := fun i ↦ ⟨P0[i.val]'(by omega), hP0_memS i⟩
   have hpV_inj : Function.Injective pV := fun i j heq ↦ by
-    have hval : P0[i.1]'(by omega) = P0[j.1]'(by omega) := congrArg Subtype.val heq
+    have hval : P0[i.val]'(by omega) = P0[j.val]'(by omega) := congrArg Subtype.val heq
     exact Fin.ext (eq_of_nodup_getElem_eq hP0_nd (by omega) (by omega) hval)
   have hreach_pV : ∀ i : Fin (D + 2), Gstar.Reachable (pV ⟨0, by omega⟩) (pV i) := by
     intro ⟨i, hi⟩
@@ -989,7 +990,7 @@ theorem exists_disjointClusterFlows_of_clusterPath
     | succ i ih =>
         have hr_prev := ih (by omega)
         let j : Fin (D + 1) := ⟨i, by omega⟩
-        have hlift_R : ∀ {x y : Finset V} (q : (colorGraph st.E j.1).Walk x y),
+        have hlift_R : ∀ {x y : Finset V} (q : (colorGraph st.E j.val).Walk x y),
             (∀ e ∈ q.edges, e ∈ (R j).edges) →
             (hx : x ∈ st.S) → (hy : y ∈ st.S) →
             Gstar.Reachable ⟨x, hx⟩ ⟨y, hy⟩ := by
@@ -1014,10 +1015,10 @@ theorem exists_disjointClusterFlows_of_clusterPath
         have hstep := hlift_R (R j) (fun _ h ↦ h)
           (by rw [getD_eq_getElem_of_lt P0 ∅ (by omega)]; exact hP0_memS ⟨i, by omega⟩)
           (by rw [getD_eq_getElem_of_lt P0 ∅ (by omega)]; exact hP0_memS ⟨i + 1, hi⟩)
-        have heq1 : (⟨P0.getD j.1 ∅, by
+        have heq1 : (⟨P0.getD j.val ∅, by
               rw [getD_eq_getElem_of_lt P0 ∅ (by omega)]; exact hP0_memS ⟨i, by omega⟩⟩ : st.S) =
             pV ⟨i, by omega⟩ := Subtype.ext (getD_eq_getElem_of_lt P0 ∅ (by omega))
-        have heq2 : (⟨P0.getD (j.1 + 1) ∅, by
+        have heq2 : (⟨P0.getD (j.val + 1) ∅, by
               rw [getD_eq_getElem_of_lt P0 ∅ (by omega)]; exact hP0_memS ⟨i + 1, hi⟩⟩ : st.S) =
             pV ⟨i + 1, hi⟩ := Subtype.ext (getD_eq_getElem_of_lt P0 ∅ (by omega))
         rw [heq1, heq2] at hstep
@@ -1038,18 +1039,18 @@ theorem exists_disjointClusterFlows_of_clusterPath
   obtain ⟨z, qpath, hqpath, hqlen⟩ :=
     exists_path_length_of_deg_le h2B2 hℓ hGstar_deg Sreach hSreach_ok hreach_card
   -- Extract the `ℓ + 1` distinct clusters `Q` and light flows `F_light r` (`Q r → Q (r + 1)`).
-  let Q : Fin (ℓ + 1) → Finset V := fun r ↦ (qpath.getVert r.1).1
+  let Q : Fin (ℓ + 1) → Finset V := fun r ↦ (qpath.getVert r.val).val
   have hQ_inj : Function.Injective Q := by
     intro r₁ r₂ heq
-    have hst_eq : qpath.getVert r₁.1 = qpath.getVert r₂.1 := Subtype.ext heq
+    have hst_eq : qpath.getVert r₁.val = qpath.getVert r₂.val := Subtype.ext heq
     have hlen_s : qpath.support.length = ℓ + 1 := by rw [Walk.length_support, hqlen]
-    have h1 : qpath.support[r₁.1]'(by omega) = qpath.getVert r₁.1 :=
+    have h1 : qpath.support[r₁.val]'(by omega) = qpath.getVert r₁.val :=
       (Walk.getVert_eq_support_getElem qpath (by omega)).symm
-    have h2 : qpath.support[r₂.1]'(by omega) = qpath.getVert r₂.1 :=
+    have h2 : qpath.support[r₂.val]'(by omega) = qpath.getVert r₂.val :=
       (Walk.getVert_eq_support_getElem qpath (by omega)).symm
     exact Fin.ext (eq_of_nodup_getElem_eq hqpath.support_nodup (by omega) (by omega)
       (h1.trans (hst_eq.trans h2.symm)))
-  have hQ_memS : ∀ r : Fin (ℓ + 1), Q r ∈ st.S := fun r ↦ (qpath.getVert r.1).2
+  have hQ_memS : ∀ r : Fin (ℓ + 1), Q r ∈ st.S := fun r ↦ (qpath.getVert r.val).property
   have hQ_memπ : ∀ r : Fin (ℓ + 1), Q r ∈ π := fun r ↦ st.S_sub (hQ_memS r)
   have hex_step : ∀ r : Fin ℓ,
       ∃ F_r : ClusterFlow (Finset V),
@@ -1065,10 +1066,10 @@ theorem exists_disjointClusterFlows_of_clusterPath
           (∀ ab ∈ BuildTree.pathEdges pw.1, ab.1 ≠ ab.2 ∧ (edgeBetween H ab.1 ab.2).Nonempty) ∧
           (∀ c ∈ pw.1, c = Q r.castSucc ∨ c = Q r.succ ∨ c ∈ π \ st.S)) := by
     intro r
-    have hadj : Gstar.Adj (qpath.getVert r.1) (qpath.getVert (r.1 + 1)) :=
+    have hadj : Gstar.Adj (qpath.getVert r.val) (qpath.getVert (r.val + 1)) :=
       qpath.adj_getVert_succ (by omega)
     obtain ⟨_, j, hj_edge⟩ := hadj
-    have hcg_adj : (colorGraph st.E j.1).Adj (Q r.castSucc) (Q r.succ) :=
+    have hcg_adj : (colorGraph st.E j.val).Adj (Q r.castSucc) (Q r.succ) :=
       Walk.adj_of_mem_edges (R j) hj_edge
     obtain ⟨-, e, heE, -, hor⟩ := hcg_adj
     obtain ⟨-, -, -, -, -, hhopm, hnn, hval, hcap, hwalk, -, -⟩ := st.edge_inv e heE
@@ -1105,26 +1106,27 @@ theorem exists_disjointClusterFlows_of_clusterPath
   let Uall : Finset (Finset V) := π \ st.S
   have hbad_bound : ∀ r : Fin ℓ,
       (#(Finset.univ.filter fun c : Uall → Fin ℓ ↦
-          flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.1 ∈ pw.1 → c y = r)) <
+          flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.val ∈ pw.1 → c y = r)) <
             flowValue (F_light r) / (2 * (ℓ : ℝ) ^ (m - 1))) : ℝ) ≤
         ((ℓ : ℝ) ^ #Uall) / (2 * (ℓ : ℝ)) := by
     intro r
     obtain ⟨hnn, hval, -, hlr, hwalk⟩ := hF_light r
     have hpos : 0 < flowValue (F_light r) := lt_of_lt_of_le hWfin_pos hval
-    have hint_len : ∀ pw ∈ F_light r, #(Finset.univ.filter fun y : Uall ↦ y.1 ∈ pw.1) ≤ m - 1 := by
+    have hint_len : ∀ pw ∈ F_light r, #(Finset.univ.filter fun y : Uall ↦ y.val ∈ pw.1) ≤
+        m - 1 := by
       intro pw hpw
       obtain ⟨hh, hl, hnd, hlen, -, -⟩ := hwalk pw hpw
       have hne_end : Q r.castSucc ≠ Q r.succ :=
         hQ_inj.ne (Fin.ne_of_lt Fin.castSucc_lt_succ)
       have hu_in : Q r.castSucc ∈ pw.1.toFinset := List.mem_toFinset.mpr (List.mem_of_head? hh)
       have hv_in : Q r.succ ∈ pw.1.toFinset := List.mem_toFinset.mpr (List.mem_of_getLast? hl)
-      have hsub_img : (Finset.univ.filter fun y : Uall ↦ y.1 ∈ pw.1).image Subtype.val ⊆
+      have hsub_img : (Finset.univ.filter fun y : Uall ↦ y.val ∈ pw.1).image Subtype.val ⊆
           pw.1.toFinset \ {Q r.castSucc, Q r.succ} := by
         intro c hc
         obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hc
         refine Finset.mem_sdiff.mpr ⟨List.mem_toFinset.mpr (Finset.mem_filter.mp hy).2, ?_⟩
         intro hmem2
-        have hnotS := (Finset.mem_sdiff.mp y.2).2
+        have hnotS := (Finset.mem_sdiff.mp y.property).2
         rcases Finset.mem_insert.mp hmem2 with heq | hmem1
         · exact hnotS (heq ▸ hQ_memS r.castSucc)
         · exact hnotS ((Finset.mem_singleton.mp hmem1) ▸ hQ_memS r.succ)
@@ -1135,8 +1137,8 @@ theorem exists_disjointClusterFlows_of_clusterPath
         rcases Finset.mem_insert.mp hc with rfl | hc'
         · exact hu_in
         · rw [Finset.mem_singleton.mp hc']; exact hv_in
-      calc #(Finset.univ.filter fun y : Uall ↦ y.1 ∈ pw.1)
-          = #((Finset.univ.filter fun y : Uall ↦ y.1 ∈ pw.1).image Subtype.val) :=
+      calc #(Finset.univ.filter fun y : Uall ↦ y.val ∈ pw.1)
+          = #((Finset.univ.filter fun y : Uall ↦ y.val ∈ pw.1).image Subtype.val) :=
             (Finset.card_image_of_injective _ Subtype.val_injective).symm
         _ ≤ #(pw.1.toFinset \ {Q r.castSucc, Q r.succ}) := Finset.card_le_card hsub_img
         _ = #pw.1.toFinset - 2 := by
@@ -1144,7 +1146,7 @@ theorem exists_disjointClusterFlows_of_clusterPath
         _ = pw.1.length - 2 := by rw [List.toFinset_card_of_nodup hnd]
         _ ≤ m - 1 := by omega
     have hch := card_bad_colorings_le (U := Uall) (r := r) hℓ hm hθpos.le hnn hpos hint_len
-      (fun y ↦ hlr y.1 y.2)
+      (fun y ↦ hlr y.val y.property)
     have hcoeff : 4 * θ * (m : ℝ) * (ℓ : ℝ) ^ (2 * (m - 1)) = 1 / (2 * (ℓ : ℝ)) := by
       dsimp only [θ]
       have hexp : 2 * m - 1 = 2 * (m - 1) + 1 := by omega
@@ -1159,32 +1161,32 @@ theorem exists_disjointClusterFlows_of_clusterPath
     linarith
   have hex_col : ∃ c : Uall → Fin ℓ, ∀ r : Fin ℓ,
       flowValue (F_light r) / (2 * (ℓ : ℝ) ^ (m - 1)) ≤
-        flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.1 ∈ pw.1 → c y = r)) := by
+        flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.val ∈ pw.1 → c y = r)) := by
     let BadAll : Finset (Uall → Fin ℓ) :=
       Finset.univ.biUnion fun r : Fin ℓ ↦
         Finset.univ.filter fun c : Uall → Fin ℓ ↦
-          flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.1 ∈ pw.1 → c y = r)) <
+          flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.val ∈ pw.1 → c y = r)) <
             flowValue (F_light r) / (2 * (ℓ : ℝ) ^ (m - 1))
     have hcard_bad : (#BadAll : ℝ) < (Fintype.card (Uall → Fin ℓ) : ℝ) := by
       have hle1 : (#BadAll : ℝ) ≤ ∑ r : Fin ℓ,
           (#(Finset.univ.filter fun c : Uall → Fin ℓ ↦
-            flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.1 ∈ pw.1 → c y = r)) <
+            flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.val ∈ pw.1 → c y = r)) <
               flowValue (F_light r) / (2 * (ℓ : ℝ) ^ (m - 1))) : ℝ) := by
         have hnat : #BadAll ≤ ∑ r : Fin ℓ,
             #(Finset.univ.filter fun c : Uall → Fin ℓ ↦
-              flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.1 ∈ pw.1 → c y = r)) <
+              flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.val ∈ pw.1 → c y = r)) <
                 flowValue (F_light r) / (2 * (ℓ : ℝ) ^ (m - 1))) := Finset.card_biUnion_le
         calc (#BadAll : ℝ)
             ≤ ((∑ r : Fin ℓ,
                 #(Finset.univ.filter fun c : Uall → Fin ℓ ↦
                   flowValue ((F_light r).filter fun pw ↦
-                      decide (∀ y : Uall, y.1 ∈ pw.1 → c y = r)) <
+                      decide (∀ y : Uall, y.val ∈ pw.1 → c y = r)) <
                     flowValue (F_light r) / (2 * (ℓ : ℝ) ^ (m - 1))) : ℕ) : ℝ) :=
               Nat.cast_le.mpr hnat
           _ = _ := by push_cast; rfl
       have hle2 : (∑ r : Fin ℓ,
           (#(Finset.univ.filter fun c : Uall → Fin ℓ ↦
-            flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.1 ∈ pw.1 → c y = r)) <
+            flowValue ((F_light r).filter fun pw ↦ decide (∀ y : Uall, y.val ∈ pw.1 → c y = r)) <
               flowValue (F_light r) / (2 * (ℓ : ℝ) ^ (m - 1))) : ℝ)) ≤
           ((ℓ : ℝ) ^ #Uall) / 2 := by
         calc _ ≤ ∑ _r : Fin ℓ, ((ℓ : ℝ) ^ #Uall) / (2 * (ℓ : ℝ)) :=
@@ -1208,11 +1210,11 @@ theorem exists_disjointClusterFlows_of_clusterPath
   let U : Fin ℓ → Finset (Finset V) := fun r ↦
     (Finset.univ.filter fun y : Uall ↦ col y = r).image Subtype.val
   let F_out : Fin ℓ → ClusterFlow (Finset V) := fun r ↦
-    (F_light r).filter fun pw ↦ decide (∀ y : Uall, y.1 ∈ pw.1 → col y = r)
+    (F_light r).filter fun pw ↦ decide (∀ y : Uall, y.val ∈ pw.1 → col y = r)
   refine ⟨Q, U, F_out, hQ_inj, hQ_memπ, ?_, ?_, ?_, ?_⟩
   · intro r c hc
     obtain ⟨y, -, rfl⟩ := Finset.mem_image.mp hc
-    exact (Finset.mem_sdiff.mp y.2).1
+    exact (Finset.mem_sdiff.mp y.property).1
   · intro r₁ r₂ hne
     refine Finset.disjoint_left.mpr fun c hc1 hc2 ↦ ?_
     obtain ⟨y₁, hy₁, rfl⟩ := Finset.mem_image.mp hc1
@@ -1222,7 +1224,7 @@ theorem exists_disjointClusterFlows_of_clusterPath
     exact hne ((Finset.mem_filter.mp hy₁).2.symm.trans (Finset.mem_filter.mp hy₂).2)
   · intro r s hmem
     obtain ⟨y, -, heq⟩ := Finset.mem_image.mp hmem
-    exact (Finset.mem_sdiff.mp y.2).2 (heq.symm ▸ hQ_memS s)
+    exact (Finset.mem_sdiff.mp y.property).2 (heq.symm ▸ hQ_memS s)
   · intro r
     obtain ⟨hnn, hval, hcap, -, hwalk⟩ := hF_light r
     refine ⟨isNonnegFlow_filter hnn _, ?_, respectsCap_filter hnn hcap _, fun pw hpw ↦ ?_⟩
@@ -1234,7 +1236,7 @@ theorem exists_disjointClusterFlows_of_clusterPath
         ring
       linarith
     · have hpw_l : pw ∈ F_light r := (List.mem_filter.mp hpw).1
-      have hcol_pw : ∀ y : Uall, y.1 ∈ pw.1 → col y = r :=
+      have hcol_pw : ∀ y : Uall, y.val ∈ pw.1 → col y = r :=
         of_decide_eq_true (List.mem_filter.mp hpw).2
       obtain ⟨hh, hl, hnd, -, hadj_e, hmem⟩ := hwalk pw hpw_l
       refine ⟨hh, hl, hnd, hadj_e, fun c hc ↦ ?_⟩

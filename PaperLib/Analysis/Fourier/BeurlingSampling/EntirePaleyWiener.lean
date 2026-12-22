@@ -35,6 +35,11 @@ $\mathrm{PW}_B^1$ (`MeasureTheory.IsPaleyWienerLp B 1`):
   with $(1 + |z|^2)^{-1}$ decay belong to $\mathrm{PW}_B^1$.
 * `Real.exists_double_zero_quotient_isPaleyWienerLp`: symmetric double-zero quotient of an
   entire function of exponential type $2\pi B$ belongs to $\mathrm{PW}_B^1$.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -55,6 +55,11 @@ empty-index boundary isomorphism, and the Wintner–Wielandt trace obstruction:
   `charTwoMatrixFin2D`, `isWeylPair_charTwoMatrixFin2`, `IsWeylPair.not_zero`,
   `not_isWeylPair_zero_int`: explicit nontrivial $2 \times 2$ and multi-index $4 \times 4$ matrix
   Weyl pairs in characteristic $2$ and zero-pair non-Weyl witnesses.
+
+## References
+
+* K. R. W. Jones, *On Quantization, the Generalized Schr\"odinger Equation and Classical
+  Mechanics*, arXiv:1212.6784 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -414,18 +419,19 @@ def lift :
     {p : (σ → A) × (σ → A) // IsWeylPair p.1 p.2} ≃ (WeylAlgebra k σ →ₐ[k] A) where
   toFun p :=
     RingQuot.liftAlgHom k
-      ⟨FreeAlgebra.lift k (Sum.elim p.1.1 p.1.2), fun _ _ hrel ↦ lift_freeAlgebra_rel p.2 hrel⟩
+      ⟨FreeAlgebra.lift k (Sum.elim p.val.1 p.val.2),
+        fun _ _ hrel ↦ lift_freeAlgebra_rel p.property hrel⟩
   invFun F :=
     ⟨(F ∘ X k, F ∘ D k), (isWeylPair_X_D k σ).map F.toRingHom⟩
   left_inv p := by
     ext i
     · exact (RingQuot.liftAlgHom_mkAlgHom_apply (S := k) (s := Rel k σ)
-        (FreeAlgebra.lift k (Sum.elim p.1.1 p.1.2))
-        (fun _ _ hrel ↦ lift_freeAlgebra_rel p.2 hrel)
+        (FreeAlgebra.lift k (Sum.elim p.val.1 p.val.2))
+        (fun _ _ hrel ↦ lift_freeAlgebra_rel p.property hrel)
         (FreeAlgebra.ι k (Sum.inl i))).trans (by simp)
     · exact (RingQuot.liftAlgHom_mkAlgHom_apply (S := k) (s := Rel k σ)
-        (FreeAlgebra.lift k (Sum.elim p.1.1 p.1.2))
-        (fun _ _ hrel ↦ lift_freeAlgebra_rel p.2 hrel)
+        (FreeAlgebra.lift k (Sum.elim p.val.1 p.val.2))
+        (fun _ _ hrel ↦ lift_freeAlgebra_rel p.property hrel)
         (FreeAlgebra.ι k (Sum.inr i))).trans (by simp)
   right_inv F := by
     let F' : RingQuot (Rel k σ) →ₐ[k] A := F
@@ -451,28 +457,28 @@ terms of `RingQuot.liftAlgHom` and `FreeAlgebra.lift`. -/
 theorem lift_def (p : {p : (σ → A) × (σ → A) // IsWeylPair p.1 p.2}) :
     lift k p =
       RingQuot.liftAlgHom k
-        ⟨FreeAlgebra.lift k (Sum.elim p.1.1 p.1.2),
-          fun _ _ hrel ↦ lift_freeAlgebra_rel p.2 hrel⟩ :=
+        ⟨FreeAlgebra.lift k (Sum.elim p.val.1 p.val.2),
+          fun _ _ hrel ↦ lift_freeAlgebra_rel p.property hrel⟩ :=
   rfl
 
 /-- Evaluating `WeylAlgebra.lift k p` (`[CommSemiring k] [Semiring A] [Algebra k A]`) on the
 coordinate generator `X k i` returns `p.1.1 i`. -/
 @[simp, grind =]
 theorem lift_X (p : {p : (σ → A) × (σ → A) // IsWeylPair p.1 p.2}) (i : σ) :
-    lift k p (X k i) = p.1.1 i := by
+    lift k p (X k i) = p.val.1 i := by
   exact (RingQuot.liftAlgHom_mkAlgHom_apply (S := k) (s := Rel k σ)
-    (FreeAlgebra.lift k (Sum.elim p.1.1 p.1.2))
-    (fun _ _ hrel ↦ lift_freeAlgebra_rel p.2 hrel)
+    (FreeAlgebra.lift k (Sum.elim p.val.1 p.val.2))
+    (fun _ _ hrel ↦ lift_freeAlgebra_rel p.property hrel)
     (FreeAlgebra.ι k (Sum.inl i))).trans (by simp)
 
 /-- Evaluating `WeylAlgebra.lift k p` (`[CommSemiring k] [Semiring A] [Algebra k A]`) on the
 differential generator `D k i` returns `p.1.2 i`. -/
 @[simp, grind =]
 theorem lift_D (p : {p : (σ → A) × (σ → A) // IsWeylPair p.1 p.2}) (i : σ) :
-    lift k p (D k i) = p.1.2 i := by
+    lift k p (D k i) = p.val.2 i := by
   exact (RingQuot.liftAlgHom_mkAlgHom_apply (S := k) (s := Rel k σ)
-    (FreeAlgebra.lift k (Sum.elim p.1.1 p.1.2))
-    (fun _ _ hrel ↦ lift_freeAlgebra_rel p.2 hrel)
+    (FreeAlgebra.lift k (Sum.elim p.val.1 p.val.2))
+    (fun _ _ hrel ↦ lift_freeAlgebra_rel p.property hrel)
     (FreeAlgebra.ι k (Sum.inr i))).trans (by simp)
 
 /-- Applying `(WeylAlgebra.lift k).symm` (`[CommSemiring k] [Semiring A] [Algebra k A]`) to a

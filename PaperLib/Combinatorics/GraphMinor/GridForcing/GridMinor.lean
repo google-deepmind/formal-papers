@@ -61,17 +61,17 @@ private lemma exists_nat_mul_pow_le_two_pow :
 private lemma isMinor_of_le_induce {V : Type*} {G : SimpleGraph V} {C : Set V}
     {H : SimpleGraph C} (hle : H ≤ G.induce C) :
     IsMinor H G := by
-  refine (isMinor_iff _ _).mpr ⟨fun x ↦ {x.1}, (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩⟩
-  · intro x; exact ⟨x.1, Set.mem_singleton _⟩
+  refine (isMinor_iff _ _).mpr ⟨fun x ↦ {x.val}, (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩⟩
+  · intro x; exact ⟨x.val, Set.mem_singleton _⟩
   · intro x
-    refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨x.1, Set.mem_singleton _⟩⟩⟩
+    refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨x.val, Set.mem_singleton _⟩⟩⟩
     have hab : a = b := Subtype.ext (by
-      rw [Set.mem_singleton_iff.mp a.2, Set.mem_singleton_iff.mp b.2])
+      rw [Set.mem_singleton_iff.mp a.property, Set.mem_singleton_iff.mp b.property])
     rw [hab]
   · intro x y hne
     exact Set.disjoint_singleton.mpr (Subtype.val_injective.ne hne)
   · intro x y hadj
-    exact ⟨x.1, Set.mem_singleton _, y.1, Set.mem_singleton _, hle hadj⟩
+    exact ⟨x.val, Set.mem_singleton _, y.val, Set.mem_singleton _, hle hadj⟩
 
 private lemma card_edgeCut_singleton_eq_ncard_neighborSet {V : Type*} [Fintype V] [DecidableEq V]
     {H : SimpleGraph V} [DecidableRel H.Adj] (v : V) :
@@ -518,9 +518,9 @@ theorem exists_treewidth_bound_of_not_isMinor_rectGridGraph (r : ℕ) :
       hP_path hP_disj
       (fun i j ↦ hab i (eL j))
       (fun i j hj ↦ by
-        have hj' : (eL j).1 + 1 < ℓ - 1 := by
+        have hj' : (eL j).val + 1 < ℓ - 1 := by
           simp only [eL, finCongr_apply, Fin.val_cast]; omega
-        have heq : (⟨(eL j).1 + 1, hj'⟩ : Fin (ℓ - 1)) = eL ⟨j.1 + 1, hj⟩ := by
+        have heq : (⟨(eL j).val + 1, hj'⟩ : Fin (ℓ - 1)) = eL ⟨j.val + 1, hj⟩ := by
           apply Fin.ext; simp only [eL, finCongr_apply, Fin.val_cast]
         simpa only [heq] using hord i (eL j) hj')
       (fun i j idx hidx ↦ hmem i (eL j) idx hidx)

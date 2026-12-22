@@ -33,6 +33,11 @@ inequality and operator concavity, and their finite-dimensional Hilbert-space fo
   `Matrix.IsOperatorMonotone.smul_cfc_add_smul_cfc_le`, `Matrix.IsOperatorMonotone.concaveOn`,
   `Matrix.IsOperatorMonotone.scalar_concaveOn`, `Matrix.IsOperatorMonotone.adjoint_comp_cfc_le`,
   `Matrix.IsOperatorMonotone.adjoint_comp_cfc_le_of_smul`.
+
+## References
+
+* Florentin Münch, Melchior Wirth, Haonan Zhang, *Intertwining Curvature Bounds for Graphs and
+  Quantum Markov Semigroups*, arXiv:2401.05179 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -30,25 +30,25 @@ invariance, and nontrivial separation witnesses.
 
 ## Source correspondence
 
-- `\label{def:relative_tukey_quotient}`: `PaperLib.Order.IsRelativeTukeyQuotient`,
+- `PaperLib.Order.IsRelativeTukeyQuotient`,
   `PaperLib.Order.IsTukeyQuotient`,
   `PaperLib.Order.isTukeyQuotient_iff_isRelativeTukeyQuotient_univ`.
-- `\label{lem:relative_cofinality_calculus}`: `PaperLib.Order.isCofinalFor_empty_iff` (together with
+- `PaperLib.Order.isCofinalFor_empty_iff` (together with
   Mathlib's `IsCofinalFor.rfl`, `IsCofinalFor.of_subset`, `IsCofinalFor.mono_left`,
   `IsCofinalFor.mono_right`, `IsCofinalFor.trans`).
-- `\label{def:tukey_map_and_galois_tukey}`: `PaperLib.Order.IsRelativeTukeyMap`,
+- `PaperLib.Order.IsRelativeTukeyMap`,
   `PaperLib.Order.IsTukeyMap`, `PaperLib.Order.isTukeyMap_iff_isRelativeTukeyMap_univ`,
   `PaperLib.Order.IsRelativeGaloisTukeyConnection`, `PaperLib.Order.IsGaloisTukeyConnection`,
   `PaperLib.Order.isGaloisTukeyConnection_iff_isRelativeGaloisTukeyConnection_univ`.
-- `\label{def:relative_tukey_order}`: `PaperLib.Order.RelTukeyGe`, `PaperLib.Order.RelTukeyLe`,
+- `PaperLib.Order.RelTukeyGe`, `PaperLib.Order.RelTukeyLe`,
   `PaperLib.Order.RelTukeyEquiv`, `PaperLib.Order.RelTukeyLt`, `PaperLib.Order.TukeyGe`,
   `PaperLib.Order.TukeyLe`, `PaperLib.Order.TukeyEquiv`, `PaperLib.Order.TukeyLt`.
-- `\label{thm:pointwise_tukey_quotient}`:
+-
   `PaperLib.Order.isRelativeTukeyQuotient_iff_forall_exists_le`,
   `PaperLib.Order.isTukeyQuotient_iff_forall_exists_le`,
   `PaperLib.Order.relTukeyGe_iff_exists_forall_exists_le`,
   `PaperLib.Order.tukeyGe_iff_exists_forall_exists_le`.
-- `\label{thm:schmidt_galois_tukey_duality}`:
+-
   `PaperLib.Order.IsRelativeGaloisTukeyConnection.isRelativeTukeyQuotient`,
   `PaperLib.Order.IsRelativeGaloisTukeyConnection.isRelativeTukeyMap`,
   `PaperLib.Order.IsGaloisTukeyConnection.isTukeyQuotient`,
@@ -64,10 +64,10 @@ invariance, and nontrivial separation witnesses.
   `PaperLib.Order.tukeyGe_iff_exists_isGaloisTukeyConnection`,
   `PaperLib.Order.tukeyGe_iff_exists_isTukeyMap`, `PaperLib.Order.tukeyGe_tfae`,
   `PaperLib.Order.GaloisConnection.isGaloisTukeyConnection`, `PaperLib.Order.OrderIso.tukeyEquiv`.
-- `\label{rem:relative_empty_domain}`:
+-
   `PaperLib.Order.relTukeyGe_empty_and_not_exists_isRelativeTukeyMap`,
   `PaperLib.Order.isEmpty_of_tukeyGe`, `PaperLib.Order.tukeyGe_tfae`.
-- `\label{prop:tukey_preorder_laws}`: `PaperLib.Order.IsRelativeTukeyQuotient.id`,
+- `PaperLib.Order.IsRelativeTukeyQuotient.id`,
   `PaperLib.Order.IsRelativeTukeyQuotient.comp`, `PaperLib.Order.IsRelativeTukeyMap.id`,
   `PaperLib.Order.IsRelativeTukeyMap.comp`, `PaperLib.Order.IsRelativeGaloisTukeyConnection.id`,
   `PaperLib.Order.IsRelativeGaloisTukeyConnection.comp`, `PaperLib.Order.RelTukeyGe.refl`,
@@ -79,13 +79,18 @@ invariance, and nontrivial separation witnesses.
   `PaperLib.Order.TukeyGe.trans`, `PaperLib.Order.TukeyEquiv.refl`,
   `PaperLib.Order.TukeyEquiv.symm`, `PaperLib.Order.TukeyEquiv.trans`,
   `PaperLib.Order.TukeyLt.irrefl`, `PaperLib.Order.TukeyLt.asymm`, `PaperLib.Order.TukeyLt.trans`.
-- `\label{prop:tukey_cofinality_and_top}`: `PaperLib.Order.IsTukeyQuotient.cof_le_lift`,
+- `PaperLib.Order.IsTukeyQuotient.cof_le_lift`,
   `PaperLib.Order.TukeyGe.cof_le_lift`, `PaperLib.Order.TukeyGe.cof_le`,
   `PaperLib.Order.TukeyEquiv.lift_cof_congr`, `PaperLib.Order.TukeyEquiv.cof_congr`,
   `PaperLib.Order.RelTukeyGe.of_bddAbove`, `PaperLib.Order.BddAbove.of_relTukeyGe`,
   `PaperLib.Order.tukeyGe_of_orderTop`, `PaperLib.Order.tukeyEquiv_of_orderTop`,
   `PaperLib.Order.not_tukeyGe_of_orderTop_of_noTopOrder`,
   `PaperLib.Order.tukeyLt_of_orderTop_of_noTopOrder`.
+
+## References
+
+* Boriša Kuzeljević, Stepan Milošević, Stevo Todorčević, *Topological groups from matrices of
+  sets*, arXiv:2506.17716 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

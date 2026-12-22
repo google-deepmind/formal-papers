@@ -35,6 +35,11 @@ constructions (`Order.POGHom`, `Order.UnitalPOGHomInterval`), proved under stand
 - `Order.POGHom`, `Order.UnitalPOGroupHom.toPOGHom`, `Order.UnitalPOGHomInterval`,
   `Order.UnitalPOGHomInterval.isGreatest_boundedSubgroup`: the ordered group `[A, B]` of additive
   homomorphisms and the unital interval group `[A, B]_h` relative to `h : A → B`.
+
+## References
+
+* Dominik Lachman, *Tensor Product in the Category of Effect Algebras*, arXiv:2503.01365 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -583,7 +588,7 @@ order unit. -/
 theorem isGreatest_boundedSubgroup (P : PointedPOGroup.{u}) :
     IsGreatest { H : AddSubgroup P | ∃ hP : P.point ∈ H, Order.IsOrderUnit (⟨P.point, hP⟩ : H) }
       P.boundedSubgroup := by
-  refine ⟨⟨P.boundedUnit.2, P.isOrderUnit_boundedUnit⟩, ?_⟩
+  refine ⟨⟨P.boundedUnit.property, P.isOrderUnit_boundedUnit⟩, ?_⟩
   rintro H ⟨hP, hUnit⟩ a ha
   obtain ⟨n, hlo, hhi⟩ := hUnit.2 ⟨a, ha⟩
   exact ⟨n, hlo, hhi⟩
@@ -603,21 +608,21 @@ end PointedPOGroup
 def PointedPOGroupHom.maxUnitSubgroupMap {P Q : PointedPOGroup.{u}} (f : PointedPOGroupHom P Q) :
     UnitalPOGroupHom P.maxUnitSubgroup Q.maxUnitSubgroup where
   toOrderAddMonoidHom :=
-    { toFun := fun a ↦ ⟨f a.1, by
-        obtain ⟨n, hlo, hhi⟩ := a.2
+    { toFun := fun a ↦ ⟨f a.val, by
+        obtain ⟨n, hlo, hhi⟩ := a.property
         exact ⟨n,
           (by calc -(n • Q.point) = f (-(n • P.point)) := by simp [map_neg, map_nsmul]
-              _ ≤ f a.1 := OrderHomClass.mono f hlo),
-          (by calc f a.1 ≤ f (n • P.point) := OrderHomClass.mono f hhi
+              _ ≤ f a.val := OrderHomClass.mono f hlo),
+          (by calc f a.val ≤ f (n • P.point) := OrderHomClass.mono f hhi
               _ = n • Q.point := by simp [map_nsmul])⟩⟩
       map_zero' := Subtype.ext (map_zero f)
-      map_add' := fun a b ↦ Subtype.ext (map_add f a.1 b.1)
+      map_add' := fun a b ↦ Subtype.ext (map_add f a.val b.val)
       monotone' := fun _ _ hab ↦ OrderHomClass.mono f hab }
   map_unit' := Subtype.ext f.map_point
 
 @[simp, grind =] theorem PointedPOGroupHom.coe_maxUnitSubgroupMap_apply
     {P Q : PointedPOGroup.{u}} (f : PointedPOGroupHom P Q) (a : P.maxUnitSubgroup) :
-    ((f.maxUnitSubgroupMap a).val : Q) = f a.1 := (rfl)
+    ((f.maxUnitSubgroupMap a).val : Q) = f a.val := (rfl)
 
 @[simp] theorem PointedPOGroupHom.maxUnitSubgroupMap_id (P : PointedPOGroup.{u}) :
     (PointedPOGroupHom.id P).maxUnitSubgroupMap = UnitalPOGroupHom.id P.maxUnitSubgroup := by
@@ -658,7 +663,7 @@ subgroup `{ a : A | ∃ n : ℕ, -(n • x) ≤ a ∧ a ≤ n • x }` with orde
 
 @[simp, grind =] theorem maxUnitSubgroup_map_apply {P Q : POGPointedCat.{u}} (f : P ⟶ Q)
     (a : P.maxUnitSubgroup) :
-    ((maxUnitSubgroup.map f : P.maxUnitSubgroup ⟶ Q.maxUnitSubgroup) a).val = f a.1 := (rfl)
+    ((maxUnitSubgroup.map f : P.maxUnitSubgroup ⟶ Q.maxUnitSubgroup) a).val = f a.val := (rfl)
 
 private def inclusionHomEquiv (U : POGUnitCat.{u}) (P : POGPointedCat.{u}) :
     (inclusion.obj U ⟶ P) ≃ (U ⟶ maxUnitSubgroup.obj P) where
@@ -679,7 +684,7 @@ private def inclusionHomEquiv (U : POGUnitCat.{u}) (P : POGPointedCat.{u}) :
       map_unit' := Subtype.ext f.hom.map_point } : U ⟶ P.maxUnitSubgroup)
   invFun (g : U ⟶ P.maxUnitSubgroup) := (POGPointedCat.ofHom
     { toOrderAddMonoidHom :=
-        { toFun := fun (a : U) ↦ (g a).1
+        { toFun := fun (a : U) ↦ (g a).val
           map_zero' := congrArg Subtype.val (map_zero g.hom)
           map_add' := fun a b ↦ congrArg Subtype.val (map_add g.hom a b)
           monotone' := fun _ _ hab ↦ OrderHomClass.mono g.hom hab }

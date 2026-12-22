@@ -48,6 +48,8 @@ All proofs use standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`
 
 * R. E. Megginson, *An Introduction to Banach Space Theory*, Graduate Texts in Mathematics,
   vol. 183, Springer, 1998, Theorem 1.11.16 and §2.6.
+* Alan Stoneham, *Constructing Well-bounded Operators not of type (B) on a Class of Inductive
+  Limits*, arXiv:2208.08633 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

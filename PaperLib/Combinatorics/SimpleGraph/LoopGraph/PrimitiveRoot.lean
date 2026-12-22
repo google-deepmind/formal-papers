@@ -56,6 +56,8 @@ minimal-length primitive roots in the fundamental groupoid $\pi(H)$:
   doi:10.1017/cbo9780511566097.
 - R. C. Lyndon and P. E. Schupp, *Combinatorial Group Theory*, Springer, 2001,
   doi:10.1007/978-3-642-61896-3.
+* Marcin Wrochna, *Homomorphism Reconfiguration via Homotopy*, arXiv:1408.2812 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

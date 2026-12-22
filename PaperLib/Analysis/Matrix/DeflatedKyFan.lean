@@ -30,6 +30,11 @@ For real symmetric (`Matrix.IsHermitian`) matrices over an arbitrary finite inde
 * `Matrix.p3LapMatrix`, `Matrix.isPosSemidef_p3LapMatrix`, `Matrix.eigenvaluesInc_p3LapMatrix`,
   `Matrix.deflated_trace_min_p3Lap_witness`, `Matrix.deflated_sharpness_p3Lap_witness`:
   three-dimensional path-Laplacian attainment and deflation-sharpness witnesses.
+
+## References
+
+* Alaeddine Zahir, Khalide Jbilou, Ahmed Ratnani, *Higher order multi-dimension reduction
+  methods via Einstein product*, arXiv:2403.18171 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,7 +245,8 @@ theorem sum_eigenvaluesInc_succ_le_trace_of_mulVec_eq_zero {d : ℕ}
     (hd : d + 1 ≤ Fintype.card ι) {M : Matrix ι ι ℝ} (hM : M.PosSemidef) {u : ι → ℝ}
     (hu : u ≠ 0) (hMu : M *ᵥ u = 0) {Y : Matrix (Fin d) ι ℝ} (hY : Y * Yᵀ = 1)
     (hYu : Y *ᵥ u = 0) :
-    ∑ r : Fin d, hM.isHermitian.eigenvaluesInc ⟨r.1 + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.2) hd⟩ ≤
+    ∑ r : Fin d, hM.isHermitian.eigenvaluesInc ⟨r.val +
+        1, lt_of_lt_of_le (Nat.succ_lt_succ r.isLt) hd⟩ ≤
       (Y * M * Yᵀ).trace := by
   have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
   obtain ⟨c, hvdot⟩ := exists_unit_smul_of_ne_zero hu
@@ -289,10 +295,10 @@ theorem exists_orth_rowOrthonormal_trace_eq_sum_eigenvaluesInc_succ {d : ℕ}
     ∃ Y : Matrix (Fin d) ι ℝ, Y * Yᵀ = 1 ∧ Y *ᵥ u = 0 ∧
       (∀ r : Fin d, M *ᵥ Y r =
         hM.isHermitian.eigenvaluesInc
-          ⟨r.1 + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.2) hd⟩ • Y r) ∧
+          ⟨r.val + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.isLt) hd⟩ • Y r) ∧
       (Y * M * Yᵀ).trace =
         ∑ r : Fin d, hM.isHermitian.eigenvaluesInc
-          ⟨r.1 + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.2) hd⟩ := by
+          ⟨r.val + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.isLt) hd⟩ := by
   let uE : EuclideanSpace ℝ ι := WithLp.toLp 2 u
   have huE : uE ≠ 0 := fun h ↦ hu (by ext i; simpa [uE] using congrArg (fun x ↦ x.ofLp i) h)
   have hnorm : ‖uE‖ ≠ 0 := norm_ne_zero_iff.mpr huE
@@ -303,7 +309,7 @@ theorem exists_orth_rowOrthonormal_trace_eq_sum_eigenvaluesInc_succ {d : ℕ}
     simp [W, Submodule.mem_orthogonal_singleton_iff_inner_right]
   let TW : W →ₗ[ℝ] W := M.toEuclideanLin.restrict fun x hx ↦ by
     rw [hmemW] at hx ⊢; rw [← hT uE x, hTu, inner_zero_left]
-  have hTW : TW.IsSymmetric := fun x y ↦ hT x.1 y.1
+  have hTW : TW.IsSymmetric := fun x y ↦ hT x.val y.val
   have hW_dim : Module.finrank ℝ W = Fintype.card ι - 1 := by
     have hadd : Module.finrank ℝ (Submodule.span ℝ {uE}) + Module.finrank ℝ W =
         Module.finrank ℝ (EuclideanSpace ℝ ι) :=
@@ -318,31 +324,31 @@ theorem exists_orth_rowOrthonormal_trace_eq_sum_eigenvaluesInc_succ {d : ℕ}
       rw [hTW.apply_eigenvectorBasis hW_dim j, inner_smul_left, real_inner_self_eq_norm_sq,
         bW.orthonormal.1 j]
       simp [μ]
-    have hdot : ⟪TW (bW j), bW j⟫_ℝ = (bW j).1.ofLp ⬝ᵥ (M *ᵥ (bW j).1.ofLp) := by
-      change ⟪M.toEuclideanLin (bW j).1, (bW j).1⟫_ℝ = _
-      rw [show (bW j).1 = WithLp.toLp 2 (bW j).1.ofLp from rfl, toEuclideanLin_toLp_eq,
+    have hdot : ⟪TW (bW j), bW j⟫_ℝ = (bW j).val.ofLp ⬝ᵥ (M *ᵥ (bW j).val.ofLp) := by
+      change ⟪M.toEuclideanLin (bW j).val, (bW j).val⟫_ℝ = _
+      rw [show (bW j).val = WithLp.toLp 2 (bW j).val.ofLp from rfl, toEuclideanLin_toLp_eq,
         inner_toLp_eq_dotProduct, dotProduct_comm]
-    rw [← hinner, hdot]; simpa using hM.dotProduct_mulVec_nonneg (bW j).1.ofLp
+    rw [← hinner, hdot]; simpa using hM.dotProduct_mulVec_nonneg (bW j).val.ofLp
   let vE : EuclideanSpace ℝ ι := ‖uE‖⁻¹ • uE
   have hvE_norm : ‖vE‖ = 1 := by
     rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr (norm_nonneg uE)),
       inv_mul_cancel₀ hnorm]
   have hvE_orth : ∀ w : W, ⟪(w : EuclideanSpace ℝ ι), vE⟫_ℝ = 0 := fun w ↦ by
-    rw [inner_smul_right, real_inner_comm, (hmemW w.1).mp w.2, mul_zero]
+    rw [inner_smul_right, real_inner_comm, (hmemW w.val).mp w.property, mul_zero]
   let eFun : Fin (Fintype.card ι) → EuclideanSpace ℝ ι :=
-    fun i ↦ if hi : i.1 < Fintype.card ι - 1 then (bW ⟨i.1, hi⟩ : EuclideanSpace ℝ ι) else vE
+    fun i ↦ if hi : i.val < Fintype.card ι - 1 then (bW ⟨i.val, hi⟩ : EuclideanSpace ℝ ι) else vE
   let μFull : Fin (Fintype.card ι) → ℝ :=
-    fun i ↦ if hi : i.1 < Fintype.card ι - 1 then μ ⟨i.1, hi⟩ else 0
+    fun i ↦ if hi : i.val < Fintype.card ι - 1 then μ ⟨i.val, hi⟩ else 0
   have heFun : Orthonormal ℝ eFun := by
     refine orthonormal_iff_ite.mpr fun i j ↦ ?_
-    by_cases hi : i.1 < Fintype.card ι - 1 <;> by_cases hj : j.1 < Fintype.card ι - 1
+    by_cases hi : i.val < Fintype.card ι - 1 <;> by_cases hj : j.val < Fintype.card ι - 1
     · simp only [eFun, hi, hj, ↓reduceDIte]
-      have hbw := (orthonormal_iff_ite.mp bW.orthonormal) ⟨i.1, hi⟩ ⟨j.1, hj⟩
-      change ⟪bW ⟨i.1, hi⟩, bW ⟨j.1, hj⟩⟫_ℝ = _
+      have hbw := (orthonormal_iff_ite.mp bW.orthonormal) ⟨i.val, hi⟩ ⟨j.val, hj⟩
+      change ⟪bW ⟨i.val, hi⟩, bW ⟨j.val, hj⟩⟫_ℝ = _
       rw [hbw]
       by_cases hij : i = j
       · subst hij; simp
-      · simp [hij, show (⟨i.1, hi⟩ : Fin (Fintype.card ι - 1)) ≠ ⟨j.1, hj⟩ from
+      · simp [hij, show (⟨i.val, hi⟩ : Fin (Fintype.card ι - 1)) ≠ ⟨j.val, hj⟩ from
           fun h ↦ hij (Fin.ext (Fin.mk.inj h))]
     · simp [eFun, hi, hj, show i ≠ j from fun h ↦ hj (h ▸ hi), hvE_orth]
     · simp only [eFun, hi, hj, show i ≠ j from fun h ↦ hi (h.symm ▸ hj), ↓reduceDIte, ↓reduceIte]
@@ -356,29 +362,29 @@ theorem exists_orth_rowOrthonormal_trace_eq_sum_eigenvaluesInc_succ {d : ℕ}
   let bFull : OrthonormalBasis (Fin (Fintype.card ι)) ℝ (EuclideanSpace ℝ ι) :=
     OrthonormalBasis.mk heFun hspan
   have hμFull_anti : Antitone μFull := fun i j hij ↦ by
-    by_cases hi : i.1 < Fintype.card ι - 1 <;> by_cases hj : j.1 < Fintype.card ι - 1
+    by_cases hi : i.val < Fintype.card ι - 1 <;> by_cases hj : j.val < Fintype.card ι - 1
     · simp only [μFull, hi, hj, ↓reduceDIte]; exact hTW.eigenvalues_antitone hW_dim hij
-    · simp only [μFull, hi, hj, ↓reduceDIte]; exact hμ_nonneg ⟨i.1, hi⟩
+    · simp only [μFull, hi, hj, ↓reduceDIte]; exact hμ_nonneg ⟨i.val, hi⟩
     · exfalso; omega
     · simp [μFull, hi, hj]
   have hFull_eig : ∀ i : Fin (Fintype.card ι),
       M.toEuclideanLin (bFull i) = (μFull i : ℝ) • bFull i := fun i ↦ by
     simp only [bFull, OrthonormalBasis.coe_mk]
-    by_cases hi : i.1 < Fintype.card ι - 1
+    by_cases hi : i.val < Fintype.card ι - 1
     · simp only [eFun, μFull, hi, ↓reduceDIte]
-      exact congrArg Subtype.val (hTW.apply_eigenvectorBasis hW_dim ⟨i.1, hi⟩)
+      exact congrArg Subtype.val (hTW.apply_eigenvectorBasis hW_dim ⟨i.val, hi⟩)
     · simp only [eFun, μFull, hi, ↓reduceDIte, zero_smul, vE, map_smul, hTu, smul_zero]
   have hspec :=
-    hT.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace bFull hμFull_anti hFull_eig
+    hT.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace bFull.toBasis hμFull_anti hFull_eig
   let idx : Fin d → Fin (Fintype.card ι) :=
-    fun r ↦ Fin.rev ⟨r.1 + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.2) hd⟩
-  have hidx_lt : ∀ r : Fin d, (idx r).1 < Fintype.card ι - 1 := fun r ↦ by
+    fun r ↦ Fin.rev ⟨r.val + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.isLt) hd⟩
+  have hidx_lt : ∀ r : Fin d, (idx r).val < Fintype.card ι - 1 := fun r ↦ by
     simp only [idx, Fin.val_rev]; omega
   have hidx_inj : Function.Injective idx := fun r s hrs ↦ by
-    have h : (⟨r.1 + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.2) hd⟩ : Fin (Fintype.card ι)) =
-        ⟨s.1 + 1, lt_of_lt_of_le (Nat.succ_lt_succ s.2) hd⟩ :=
+    have h : (⟨r.val + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.isLt) hd⟩ : Fin (Fintype.card ι)) =
+        ⟨s.val + 1, lt_of_lt_of_le (Nat.succ_lt_succ s.isLt) hd⟩ :=
       Fin.rev_injective hrs
-    have hv : r.1 + 1 = s.1 + 1 := congrArg Fin.val h
+    have hv : r.val + 1 = s.val + 1 := congrArg Fin.val h
     exact Fin.ext (by omega)
   let Y : Matrix (Fin d) ι ℝ := Matrix.of fun r j ↦ (bFull (idx r)).ofLp j
   have hY : Y * Yᵀ = 1 := by
@@ -394,16 +400,17 @@ theorem exists_orth_rowOrthonormal_trace_eq_sum_eigenvaluesInc_succ {d : ℕ}
     ext r
     have hmem : bFull (idx r) ∈ W := by
       simp only [bFull, OrthonormalBasis.coe_mk, eFun, hidx_lt r, ↓reduceDIte]
-      exact (bW ⟨(idx r).1, hidx_lt r⟩).2
+      exact (bW ⟨(idx r).val, hidx_lt r⟩).property
     have hdot : (Y *ᵥ u) r = ⟪uE, bFull (idx r)⟫_ℝ := by
       rw [PiLp.inner_apply]
       simp only [mulVec, dotProduct, Y, of_apply, uE, RCLike.inner_apply, conj_trivial]
     rw [hdot, (hmemW (bFull (idx r))).mp hmem]; rfl
   have hYeig : ∀ r : Fin d, M *ᵥ Y r =
-      hM.isHermitian.eigenvaluesInc ⟨r.1 + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.2) hd⟩ • Y r :=
+      hM.isHermitian.eigenvaluesInc ⟨r.val +
+          1, lt_of_lt_of_le (Nat.succ_lt_succ r.isLt) hd⟩ • Y r :=
       fun r ↦ by
     have hval : μFull (idx r) = hM.isHermitian.eigenvaluesInc
-        ⟨r.1 + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.2) hd⟩ := by
+        ⟨r.val + 1, lt_of_lt_of_le (Nat.succ_lt_succ r.isLt) hd⟩ := by
       rw [IsHermitian.eigenvaluesInc_def, IsHermitian.eigenvalues₀]
       exact (congr_fun hspec (idx r)).symm
     have hm := hFull_eig (idx r)
@@ -432,23 +439,23 @@ private lemma onesFinThree_ne_zero : (fun _ : Fin 3 ↦ (1 : ℝ)) ≠ 0 := by
 /-- Path graph `P₃` combinatorial Laplacian `[[1, -1, 0], [-1, 2, -1], [0, -1, 1]]`. -/
 def p3LapMatrix : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j ↦
-    if i = j then (if i.1 = 1 then 2 else 1)
-    else if (i.1 : ℤ) - j.1 = 1 ∨ (j.1 : ℤ) - i.1 = 1 then -1
+    if i = j then (if i.val = 1 then 2 else 1)
+    else if (i.val : ℤ) - j.val = 1 ∨ (j.val : ℤ) - i.val = 1 then -1
     else 0
 
 /-- Definitional expansion of `Matrix.p3LapMatrix`. -/
 theorem p3LapMatrix_def :
     p3LapMatrix = Matrix.of fun i j ↦
-      if i = j then (if i.1 = 1 then (2 : ℝ) else 1)
-      else if (i.1 : ℤ) - j.1 = 1 ∨ (j.1 : ℤ) - i.1 = 1 then -1
+      if i = j then (if i.val = 1 then (2 : ℝ) else 1)
+      else if (i.val : ℤ) - j.val = 1 ∨ (j.val : ℤ) - i.val = 1 then -1
       else 0 := by rfl
 
 /-- Entrywise evaluation of `Matrix.p3LapMatrix`. -/
 @[simp, grind =]
 theorem p3LapMatrix_apply (i j : Fin 3) :
     p3LapMatrix i j =
-      if i = j then (if i.1 = 1 then (2 : ℝ) else 1)
-      else if (i.1 : ℤ) - j.1 = 1 ∨ (j.1 : ℤ) - i.1 = 1 then -1
+      if i = j then (if i.val = 1 then (2 : ℝ) else 1)
+      else if (i.val : ℤ) - j.val = 1 ∨ (j.val : ℤ) - i.val = 1 then -1
       else 0 := by rfl
 
 /-- `Matrix.p3LapMatrix` is positive semidefinite and annihilates the all-ones vector. -/
@@ -521,7 +528,7 @@ theorem eigenvaluesInc_p3LapMatrix (k : Fin (Fintype.card (Fin 3))) :
     OrthonormalBasis.mk hqOrth hspan
   let μFin : Fin 3 → ℝ := ![3, 1, 0]
   have hμFin_anti : Antitone μFin := fun a b' hab ↦ by
-    change a.1 ≤ b'.1 at hab
+    change a.val ≤ b'.val at hab
     fin_cases a <;> fin_cases b' <;> dsimp only at hab ⊢
     all_goals first
       | (norm_num [μFin]; done)
@@ -544,7 +551,7 @@ theorem eigenvaluesInc_p3LapMatrix (k : Fin (Fintype.card (Fin 3))) :
     · simpa [qVec, μFin, toEuclideanLin_toLp_eq] using congrArg (WithLp.toLp 2) hv1_eig
     · simpa [qVec, μFin, toEuclideanLin_toLp_eq] using congrArg (WithLp.toLp 2) hv0_eig
   have hT := isSymmetric_toEuclideanLin_iff.mpr isPosSemidef_p3LapMatrix.1.isHermitian
-  have hspec := hT.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace b hμ_anti heig
+  have hspec := hT.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace b.toBasis hμ_anti heig
   rw [IsHermitian.eigenvaluesInc_def, IsHermitian.eigenvalues₀, congr_fun hspec k.rev]
   obtain ⟨a, rfl⟩ := e.symm.surjective k
   have hrev : e (e.symm a).rev = a.rev := Fin.ext (by simp [e])

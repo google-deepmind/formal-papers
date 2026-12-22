@@ -446,7 +446,7 @@ private lemma measurable_indicator_of_continuousOn {α : Type*} [TopologicalSpac
       · exact (hp hq).elim
       · simpa [indicator_of_notMem hp] using h0
   rw [hpre]
-  exact ((MeasurableEmbedding.subtype_coe hQ).measurableSet_image.mpr (hsub_meas hs)).union
+  exact ((MeasurableEmbedding.subtypeVal hQ).measurableSet_image.mpr (hsub_meas hs)).union
     (hQ.compl.inter (MeasurableSet.const _))
 
 private lemma measurable_ite_pos_quadrant {g : ℝ → ℝ} (hg : ContinuousOn g (Set.Ioi 0)) :
@@ -895,7 +895,8 @@ private lemma clayton_eq_ofStrictLaplace {θ : ℝ} (hθ : 0 < θ) :
   · have hv_eq : v = 0 := Subtype.ext hv0.symm; subst hv_eq; simp
   rw [Copula.clayton_apply_of_pos hθ hu hv,
     Copula.ofStrictLaplace_apply_of_pos (isStrictLaplaceGenerator_claytonGen hθ) hu hv,
-    strictLaplaceInv_claytonGen hθ ⟨hu, u.2.2⟩, strictLaplaceInv_claytonGen hθ ⟨hv, v.2.2⟩,
+    strictLaplaceInv_claytonGen hθ ⟨hu, u.property.2⟩, strictLaplaceInv_claytonGen hθ ⟨hv,
+        v.property.2⟩,
     claytonGen_apply]
   congr 1; field_simp [hθ.ne']; ring
 

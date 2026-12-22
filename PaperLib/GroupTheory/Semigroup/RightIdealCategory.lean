@@ -82,6 +82,11 @@ regular-monoid isomorphism $M \simeq^* \widehat{\mathbb{L}(M)}$:
 - `Semigroup.leftZeroSemigroup_bool_rightIdealCat_witnesses`,
   `Semigroup.not_injective_principalRightConeHom_rightZeroSemigroup_bool`,
   `Semigroup.multiplicative_int_regularMonoid_witnesses`.
+
+## References
+
+* P. A. Azeef Muhammed, Gracinda M. S. Gomes, *Left reductive regular semigroups*,
+  arXiv:2501.06676 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -170,9 +175,9 @@ noncomputable def genMem (I : RightIdealCat S) : I.carrier :=
 @[simp, grind =] theorem coe_genMem (I : RightIdealCat S) : (I.genMem : S) = I.gen := rfl
 
 /-- Left multiplication by `I.gen` acts as the identity on every element of `I.carrier`. -/
-theorem gen_mul_eq (I : RightIdealCat S) (x : I.carrier) : I.gen * x.1 = x.1 :=
+theorem gen_mul_eq (I : RightIdealCat S) (x : I.carrier) : I.gen * x.val = x.val :=
   I.isIdempotentElem_gen.mul_eq_right_of_greenRLE
-    (mem_rightPrincipalIdeal_iff.mp (I.carrier_eq_gen ▸ x.2))
+    (mem_rightPrincipalIdeal_iff.mp (I.carrier_eq_gen ▸ x.property))
 
 /-- A morphism $I \to J$ in $\mathbb{R}(S)$ is a map $I \to J$ given by left multiplication
 $x \mapsto u x$ for some $u \in S$. -/
@@ -181,16 +186,16 @@ structure Hom (I J : RightIdealCat S) where
   /-- Underlying map between the carriers of $I$ and $J$. -/
   toFun : I.carrier → J.carrier
   /-- Existence of $u \in S$ representing `toFun` by left multiplication $x \mapsto u x$. -/
-  exists_mul_left' : ∃ u : S, ∀ x : I.carrier, (toFun x).1 = u * x.1
+  exists_mul_left' : ∃ u : S, ∀ x : I.carrier, (toFun x).val = u * x.val
 
 /-- Every morphism in `RightIdealCat S` is induced by left multiplication by some element of $S$.
 -/
 theorem Hom.exists_mul_left {I J : RightIdealCat S} (f : Hom I J) :
-    ∃ u : S, ∀ x : I.carrier, (f.toFun x).1 = u * x.1 := f.exists_mul_left'
+    ∃ u : S, ∀ x : I.carrier, (f.toFun x).val = u * x.val := f.exists_mul_left'
 
 /-- Extensionality for morphisms in `RightIdealCat S` by underlying values in $S$. -/
 theorem Hom.ext_val {I J : RightIdealCat S} {f g : Hom I J}
-    (h : ∀ x : I.carrier, (f.toFun x).1 = (g.toFun x).1) : f = g :=
+    (h : ∀ x : I.carrier, (f.toFun x).val = (g.toFun x).val) : f = g :=
   Hom.ext (funext fun x ↦ Subtype.ext (h x))
 
 end GeneratorsAndHom
@@ -201,7 +206,8 @@ section CategoryInstances
 instance instSmallCategory (S : Type u) [Semigroup S] : SmallCategory (RightIdealCat S) where
   Hom := Hom
   id I := ⟨id, let ⟨e, he, hI⟩ := I.exists_idempotent
-    ⟨e, fun x ↦ (he.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp (hI ▸ x.2))).symm⟩⟩
+    ⟨e, fun x ↦ (he.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp
+        (hI ▸ x.property))).symm⟩⟩
   comp f g := ⟨g.toFun ∘ f.toFun,
     let ⟨u, hu⟩ := f.exists_mul_left; let ⟨v, hv⟩ := g.exists_mul_left
     ⟨v * u, fun x ↦ by rw [Function.comp_apply, hv, hu, mul_assoc]⟩⟩
@@ -213,18 +219,19 @@ instance instSubobjectCategory (S : Type u) [Semigroup S] :
   subLE_refl _ := Set.Subset.rfl
   subLE_trans h1 h2 := Set.Subset.trans h1 h2
   subLE_antisymm h1 h2 := RightIdealCat.ext (Set.Subset.antisymm h1 h2)
-  incl {I _} h := ⟨fun x ↦ ⟨x.1, h x.2⟩, let ⟨e, he, hI⟩ := I.exists_idempotent
-    ⟨e, fun x ↦ (he.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp (hI ▸ x.2))).symm⟩⟩
+  incl {I _} h := ⟨fun x ↦ ⟨x.val, h x.property⟩, let ⟨e, he, hI⟩ := I.exists_idempotent
+    ⟨e, fun x ↦ (he.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp
+        (hI ▸ x.property))).symm⟩⟩
   incl_refl _ := rfl
   incl_comp _ _ := rfl
   mono_incl _ := ⟨fun _ _ hEq ↦ Hom.ext_val fun x ↦ by
     have h0 := congrArg Subtype.val (congrFun (congrArg Hom.toFun hEq) x); exact h0⟩
   incl_of_comp {I _ _} _ _ k hk := by
-    have hval : ∀ x : I.carrier, (k.toFun x).1 = x.1 := fun x ↦ by
+    have hval : ∀ x : I.carrier, (k.toFun x).val = x.val := fun x ↦ by
       have h0 := congrArg Subtype.val (congrFun (congrArg Hom.toFun hk) x); exact h0
     refine ⟨fun s hs ↦ ?_, Hom.ext_val hval⟩
-    have hs_eq : (k.toFun ⟨s, hs⟩).1 = s := hval ⟨s, hs⟩
-    exact hs_eq ▸ (k.toFun ⟨s, hs⟩).2
+    have hs_eq : (k.toFun ⟨s, hs⟩).val = s := hval ⟨s, hs⟩
+    exact hs_eq ▸ (k.toFun ⟨s, hs⟩).property
 
 end CategoryInstances
 
@@ -240,11 +247,11 @@ variable {S : Type u} [Semigroup S]
 
 /-- Underlying value of `eqToHom h` on an element of `I.carrier`. -/
 theorem eqToHom_toFun_coe {I J : RightIdealCat S} (h : I = J) (x : I.carrier) :
-    ((eqToHom h).toFun x).1 = x.1 := by cases h; rfl
+    ((eqToHom h).toFun x).val = x.val := by cases h; rfl
 
 /-- Any morphism `f : I ⟶ J` in `RightIdealCat S` acts by left multiplication by `f(I.gen)`. -/
 theorem toFun_coe_eq_genMem_mul {I J : RightIdealCat S} (f : I ⟶ J) (x : I.carrier) :
-    (f.toFun x).1 = (f.toFun I.genMem).1 * x.1 := by
+    (f.toFun x).val = (f.toFun I.genMem).val * x.val := by
   obtain ⟨u, hu⟩ := f.exists_mul_left
   rw [hu x, hu I.genMem, coe_genMem, mul_assoc, I.gen_mul_eq x]
 
@@ -252,7 +259,7 @@ theorem toFun_coe_eq_genMem_mul {I J : RightIdealCat S} (f : I ⟶ J) (x : I.car
     subLE I J ↔ I.carrier ⊆ J.carrier := Iff.rfl
 
 @[simp, grind =] theorem incl_toFun_coe {I J : RightIdealCat S} (h : subLE I J) (x : I.carrier) :
-    ((incl h).toFun x).1 = x.1 := rfl
+    ((incl h).toFun x).val = x.val := rfl
 
 /-- Object $e S \in \mathbb{R}(S)$ associated to an idempotent $e \in E(S)$. -/
 def mkObj {e : S} (he : IsIdempotentElem e) : RightIdealCat S :=
@@ -283,19 +290,19 @@ theorem subLE_mkObj_iff {e f : S} (he : IsIdempotentElem e)
 $f u e = u$, acting by $x \mapsto u x$. -/
 def lMor {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f) (u : S)
     (hu : f * u * e = u) : mkObj he ⟶ mkObj hf where
-  toFun x := ⟨u * x.1, mem_rightPrincipalIdeal_iff.mpr <| by
-    have hmul : f * (u * x.1) = u * x.1 := by rw [← mul_assoc, mul_left_of_idem_mul_idem' hf hu]
-    exact hmul ▸ greenRLE_mul_right f (u * x.1)⟩
+  toFun x := ⟨u * x.val, mem_rightPrincipalIdeal_iff.mpr <| by
+    have hmul : f * (u * x.val) = u * x.val := by rw [← mul_assoc, mul_left_of_idem_mul_idem' hf hu]
+    exact hmul ▸ greenRLE_mul_right f (u * x.val)⟩
   exists_mul_left' := ⟨u, fun _ ↦ rfl⟩
 
 @[simp, grind =] theorem lMor_toFun_coe {e f : S} (he : IsIdempotentElem e)
     (hf : IsIdempotentElem f) (u : S) (hu : f * u * e = u) (x : (mkObj he).carrier) :
-    ((lMor he hf u hu).toFun x).1 = u * x.1 := rfl
+    ((lMor he hf u hu).toFun x).val = u * x.val := rfl
 
 /-- The identity morphism on `mkObj he` is $l(e, e, e)$. -/
 theorem lMor_self {e : S} (he : IsIdempotentElem e) :
     lMor he he e (by rw [he.eq, he.eq]) = 𝟙 (mkObj he) :=
-  Hom.ext_val fun x ↦ he.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp x.2)
+  Hom.ext_val fun x ↦ he.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp x.property)
 
 /-- Composition formula $l(e, u, f) \gg l(f, v, h) = l(e, v u, h)$ in `RightIdealCat S`. -/
 theorem lMor_comp_lMor {e f h : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
@@ -309,12 +316,12 @@ theorem lMor_comp_lMor {e f h : S} (he : IsIdempotentElem e) (hf : IsIdempotentE
 theorem incl_mkObj_eq_lMor {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (h : subLE (mkObj he) (mkObj hf)) : incl h = lMor he hf e
       (by rw [hf.mul_eq_right_of_greenRLE ((subLE_mkObj_iff he hf).mp h), he.eq]) :=
-  Hom.ext_val fun x ↦ (he.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp x.2)).symm
+  Hom.ext_val fun x ↦ (he.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp x.property)).symm
 
 /-- Canonical multiplier $u = \varphi(e) \in f S e$ representing $\varphi : e S \to f S$. -/
 def homVal {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (φ : mkObj he ⟶ mkObj hf) : S :=
-  (φ.toFun ⟨e, mem_rightPrincipalIdeal_iff.mpr (GreenRLE.refl e)⟩).1
+  (φ.toFun ⟨e, mem_rightPrincipalIdeal_iff.mpr (GreenRLE.refl e)⟩).val
 
 /-- The canonical multiplier `homVal he hf φ` lies in $f S e$. -/
 theorem homVal_spec {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
@@ -322,9 +329,9 @@ theorem homVal_spec {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f
   let xe : (mkObj he).carrier := ⟨e, mem_rightPrincipalIdeal_iff.mpr (GreenRLE.refl e)⟩
   obtain ⟨u₀, hu₀⟩ := φ.exists_mul_left
   have hf_l : f * homVal he hf φ = homVal he hf φ :=
-    hf.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp (φ.toFun xe).2)
+    hf.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp (φ.toFun xe).property)
   have he_r : homVal he hf φ * e = homVal he hf φ := by
-    change (φ.toFun xe).1 * e = (φ.toFun xe).1; rw [hu₀ xe, mul_assoc, he.eq]
+    change (φ.toFun xe).val * e = (φ.toFun xe).val; rw [hu₀ xe, mul_assoc, he.eq]
   rw [hf_l, he_r]
 
 /-- Every morphism `φ : mkObj he ⟶ mkObj hf` is represented by `lMor` via `homVal`. -/
@@ -334,7 +341,7 @@ theorem lMor_homVal {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f
   obtain ⟨u₀, hu₀⟩ := φ.exists_mul_left
   exact Hom.ext_val fun x ↦ by
     rw [lMor_toFun_coe, homVal, hu₀ xe, mul_assoc,
-      he.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp x.2), hu₀ x]
+      he.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp x.property), hu₀ x]
 
 @[simp, grind =] theorem homVal_lMor {e f : S} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (u : S) (hu : f * u * e = u) : homVal he hf (lMor he hf u hu) = u :=
@@ -358,7 +365,7 @@ theorem lMor_eq_iff {e f g h : S} (he : IsIdempotentElem e) (hf : IsIdempotentEl
   · refine ⟨(mkObj_eq_mkObj_iff he hg).mpr hReg, (mkObj_eq_mkObj_iff hf hh).mpr hRfh,
       Hom.ext_val fun x ↦ ?_⟩
     simp only [comp_toFun, eqToHom_toFun_coe, lMor_toFun_coe]
-    rw [hv_eq, mul_assoc, hg.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp x.2)]
+    rw [hv_eq, mul_assoc, hg.mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp x.property)]
 
 @[simp, grind =] theorem lMor_eq_lMor_same_iff {e f : S} (he : IsIdempotentElem e)
     (hf : IsIdempotentElem f) {u v : S} (hu : f * u * e = u) (hv : f * v * e = v) :
@@ -469,11 +476,12 @@ def rightIdealCatNormalCatIsoLeftOp (S : Type u) [Semigroup S] :
         refine ⟨MulOpposite.op e, congrArg MulOpposite.op he.eq, Set.ext fun y ↦ ?_⟩
         rw [Set.mem_ofPred_eq, hI, mem_rightPrincipalIdeal_iff, mem_leftPrincipalIdeal_iff,
           ← greenLLE_op_iff_greenRLE, MulOpposite.op_unop]⟩
-      map := fun f ↦ ⟨fun y ↦ ⟨MulOpposite.op (f.toFun ⟨y.1.unop, y.2⟩).1, (f.toFun _).2⟩,
+      map := fun f ↦ ⟨fun y ↦ ⟨MulOpposite.op (f.toFun ⟨y.val.unop, y.property⟩).val,
+          (f.toFun _).property⟩,
         let ⟨u, hu⟩ := f.exists_mul_left
         ⟨MulOpposite.op u, fun y ↦ by
-          change MulOpposite.op (f.toFun ⟨y.1.unop, y.2⟩).1 = y.1 * MulOpposite.op u
-          rw [hu ⟨y.1.unop, y.2⟩, MulOpposite.op_mul, MulOpposite.op_unop]⟩⟩
+          change MulOpposite.op (f.toFun ⟨y.val.unop, y.property⟩).val = y.val * MulOpposite.op u
+          rw [hu ⟨y.val.unop, y.property⟩, MulOpposite.op_mul, MulOpposite.op_unop]⟩⟩
       map_id := fun _ ↦ LeftIdealCat.Hom.ext_val fun _ ↦ MulOpposite.op_unop _
       map_comp := fun _ _ ↦ LeftIdealCat.Hom.ext_val fun _ ↦ rfl }
   inverse :=
@@ -484,13 +492,13 @@ def rightIdealCatNormalCatIsoLeftOp (S : Type u) [Semigroup S] :
         refine ⟨e.unop, he', Set.ext fun x ↦ ?_⟩
         rw [Set.mem_ofPred_eq, hJ, mem_leftPrincipalIdeal_iff, mem_rightPrincipalIdeal_iff,
           ← greenLLE_op_iff_greenRLE, MulOpposite.op_unop]⟩
-      map := fun g ↦ ⟨fun x ↦ ⟨(g.toFun ⟨MulOpposite.op x.1, x.2⟩).1.unop, by
+      map := fun g ↦ ⟨fun x ↦ ⟨(g.toFun ⟨MulOpposite.op x.val, x.property⟩).val.unop, by
           simpa only [Set.mem_ofPred_eq, MulOpposite.op_unop] using
-            (g.toFun ⟨MulOpposite.op x.1, x.2⟩).2⟩,
+            (g.toFun ⟨MulOpposite.op x.val, x.property⟩).property⟩,
         let ⟨v, hv⟩ := g.exists_mul_right
         ⟨v.unop, fun x ↦ by
-          change (g.toFun ⟨MulOpposite.op x.1, x.2⟩).1.unop = v.unop * x.1
-          rw [hv ⟨MulOpposite.op x.1, x.2⟩, MulOpposite.unop_mul, MulOpposite.unop_op]⟩⟩
+          change (g.toFun ⟨MulOpposite.op x.val, x.property⟩).val.unop = v.unop * x.val
+          rw [hv ⟨MulOpposite.op x.val, x.property⟩, MulOpposite.unop_mul, MulOpposite.unop_op]⟩⟩
       map_id := fun _ ↦ RightIdealCat.Hom.ext_val fun _ ↦ rfl
       map_comp := fun _ _ ↦ RightIdealCat.Hom.ext_val fun _ ↦ rfl }
   inv_obj_functor _ := rfl
@@ -498,12 +506,13 @@ def rightIdealCatNormalCatIsoLeftOp (S : Type u) [Semigroup S] :
   inv_map_functor _ := RightIdealCat.Hom.ext_val fun _ ↦ rfl
   functor_map_inv {I _} g := LeftIdealCat.Hom.ext_val fun y ↦ by
     simp only [LeftIdealCat.comp_toFun, LeftIdealCat.eqToHom_toFun_coe]
-    have hy : (⟨MulOpposite.op y.1.unop, y.2⟩ : I.carrier) = y :=
-      Subtype.ext (MulOpposite.op_unop y.1)
-    change MulOpposite.op (g.toFun ⟨MulOpposite.op y.1.unop, y.2⟩).1.unop = (g.toFun y).1
+    have hy : (⟨MulOpposite.op y.val.unop, y.property⟩ : I.carrier) = y :=
+      Subtype.ext (MulOpposite.op_unop y.val)
+    change MulOpposite.op (g.toFun ⟨MulOpposite.op y.val.unop, y.property⟩).val.unop =
+        (g.toFun y).val
     rw [hy, MulOpposite.op_unop]
   isInclusionPreserving_functor := ⟨fun hIJ ↦
-    ⟨fun _ hy ↦ hIJ hy, LeftIdealCat.Hom.ext_val fun y ↦ MulOpposite.op_unop y.1⟩⟩
+    ⟨fun _ hy ↦ hIJ hy, LeftIdealCat.Hom.ext_val fun y ↦ MulOpposite.op_unop y.val⟩⟩
   isInclusionPreserving_inverse := ⟨fun hIJ ↦
     ⟨fun _ hx ↦ hIJ hx, RightIdealCat.Hom.ext_val fun _ ↦ rfl⟩⟩
 
@@ -554,17 +563,17 @@ def principalRightCone (a : S) : Cone (RightIdealCat S) :=
     greenLLE_op_iff_greenRLE]
 
 @[simp, grind =] theorem principalRightCone_app_toFun_coe (a : S) (I : RightIdealCat S)
-    (x : I.carrier) : (((principalRightCone a).app I).toFun x).1 = a * x.1 := by
+    (x : I.carrier) : (((principalRightCone a).app I).toFun x).val = a * x.val := by
   rw [principalRightCone, NormalCatIso.mapCone_app, RightIdealCat.comp_toFun]
   let k : I ⟶ (leftIdealCatOpNormalCatIsoRight S).functor.obj
       ((leftIdealCatOpNormalCatIsoRight S).inverse.obj I) :=
     eqToHom ((leftIdealCatOpNormalCatIsoRight S).functor_obj_inv I).symm
-  have hcoe : (k.toFun x).1 = x.1 := RightIdealCat.eqToHom_toFun_coe _ x
+  have hcoe : (k.toFun x).val = x.val := RightIdealCat.eqToHom_toFun_coe _ x
   change (((principalCone (MulOpposite.op a)).app
     ((leftIdealCatOpNormalCatIsoRight S).inverse.obj I)).toFun
-    ⟨MulOpposite.op (k.toFun x).1, _⟩).1.unop = a * x.1
+    ⟨MulOpposite.op (k.toFun x).val, _⟩).val.unop = a * x.val
   rw [principalCone_app_toFun_coe]
-  change (MulOpposite.op (k.toFun x).1 * MulOpposite.op a).unop = a * x.1
+  change (MulOpposite.op (k.toFun x).val * MulOpposite.op a).unop = a * x.val
   rw [hcoe, MulOpposite.unop_mul, MulOpposite.unop_op, MulOpposite.unop_op]
 
 /-- Anti-multiplicativity of dual principal cones: $\lambda^{a b} = \lambda^b \cdot \lambda^a$. -/
@@ -671,8 +680,8 @@ theorem principalRightCone_greenL_iff (hRR : IsRightReductive S) {a b : S} :
 `(Cone (RightIdealCat S))ᵐᵒᵖ` for a right reductive regular semigroup $S$. -/
 noncomputable def principalRightConeGreenLClassEquiv (hRR : IsRightReductive S) (a : S) :
     greenLClass a ≃ greenLClass (MulOpposite.op (principalRightCone a)) :=
-  Equiv.ofBijective (fun x ↦ ⟨MulOpposite.op (principalRightCone x.1),
-      mem_greenLClass_iff.mpr ((mem_greenLClass_iff.mp x.2).map principalRightConeHom)⟩)
+  Equiv.ofBijective (fun x ↦ ⟨MulOpposite.op (principalRightCone x.val),
+      mem_greenLClass_iff.mpr ((mem_greenLClass_iff.mp x.property).map principalRightConeHom)⟩)
     ⟨fun _ _ hxy ↦ Subtype.ext
         (principalRightConeHom_injective_iff_isRightReductive.mpr hRR
           (congrArg Subtype.val hxy)),
@@ -683,7 +692,7 @@ noncomputable def principalRightConeGreenLClassEquiv (hRR : IsRightReductive S) 
 @[simp] theorem coe_principalRightConeGreenLClassEquiv_apply (hRR : IsRightReductive S) (a : S)
     (x : greenLClass a) :
     (principalRightConeGreenLClassEquiv hRR a x : (Cone (RightIdealCat S))ᵐᵒᵖ) =
-      MulOpposite.op (principalRightCone x.1) := rfl
+      MulOpposite.op (principalRightCone x.val) := rfl
 
 /-- Order embedding $S / \mathcal{L} \hookrightarrow_o
 \widehat{\mathbb{R}(S)}^{\mathrm{op}} / \mathcal{L}$ induced by `principalRightConeHom` for a
@@ -802,10 +811,11 @@ theorem mapFunctor_map_lMor {S : Type u₁} {S' : Type u₂} [Semigroup S] [Semi
   have hval : homVal I.isIdempotentElem_gen J.isIdempotentElem_gen c = u * I.gen := by
     simp only [c, homVal, comp_toFun, eqToHom_toFun_coe, lMor_toFun_coe]
   refine Hom.ext_val fun x ↦ ?_
-  change φ (homVal I.isIdempotentElem_gen J.isIdempotentElem_gen c) * x.1 = _
+  change φ (homVal I.isIdempotentElem_gen J.isIdempotentElem_gen c) * x.val = _
   simp only [comp_toFun, eqToHom_toFun_coe, lMor_toFun_coe, hval, map_mul, mul_assoc]
-  have hx : φ I.gen * x.1 = x.1 :=
-    (I.isIdempotentElem_gen.map φ).mul_eq_right_of_greenRLE (mem_rightPrincipalIdeal_iff.mp x.2)
+  have hx : φ I.gen * x.val = x.val :=
+    (I.isIdempotentElem_gen.map φ).mul_eq_right_of_greenRLE
+        (mem_rightPrincipalIdeal_iff.mp x.property)
   rw [hx]
 
 /-- Functoriality of `RightIdealCat.mapFunctor` on the identity semigroup homomorphism. -/
@@ -913,7 +923,7 @@ private lemma leftIdealCat_mapNormalCatIso_mapCone_principalCone {S : Type u₁}
     have hu_left : φ.symm f * u = u :=
       mul_left_of_idem_mul_idem' (hf.map φ.symm.toMulHom) (LeftIdealCat.homVal_spec _ hg ψ)
     have h1 : (ψ.toFun ⟨φ.symm f, by
-        rw [LeftIdealCat.mkObj_carrier, mem_leftPrincipalIdeal_iff]; exact GreenLLE.refl _⟩).1 =
+        rw [LeftIdealCat.mkObj_carrier, mem_leftPrincipalIdeal_iff]; exact GreenLLE.refl _⟩).val =
         u := by
       conv_lhs => rw [← LeftIdealCat.rMor_homVal (hf.map φ.symm.toMulHom) hg ψ]
       rw [LeftIdealCat.rMor_toFun_coe]
@@ -932,14 +942,14 @@ private lemma leftIdealCat_mapNormalCatIso_mapCone_principalCone {S : Type u₁}
       (LeftIdealCat.mkObj (hf.map φ.symm.toMulHom))).carrier,
       (((LeftIdealCat.mapFunctor φ.toMulHom).map
         (LeftIdealCat.rMor (hf.map φ.symm.toMulHom) hg u
-          (LeftIdealCat.homVal_spec _ hg ψ))).toFun w).1 = w.1 * φ.toMulHom u := fun w ↦ by
+          (LeftIdealCat.homVal_spec _ hg ψ))).toFun w).val = w.val * φ.toMulHom u := fun w ↦ by
     rw [LeftIdealCat.mapFunctor_map_rMor, LeftIdealCat.comp_toFun, LeftIdealCat.comp_toFun,
       LeftIdealCat.eqToHom_toFun_coe, LeftIdealCat.rMor_toFun_coe, LeftIdealCat.eqToHom_toFun_coe]
   have hmap_val' : ∀ w₀ : ((LeftIdealCat.mapNormalCatIso φ).functor.obj
       (LeftIdealCat.mkObj (hf.map φ.symm.toMulHom))).carrier,
       (((LeftIdealCat.mapNormalCatIso φ).functor.map
         (LeftIdealCat.rMor (hf.map φ.symm.toMulHom) hg u
-          (LeftIdealCat.homVal_spec _ hg ψ))).toFun w₀).1 = w₀.1 * φ.toMulHom u :=
+          (LeftIdealCat.homVal_spec _ hg ψ))).toFun w₀).val = w₀.val * φ.toMulHom u :=
     fun w₀ ↦ hmap_val w₀
   rw [LeftIdealCat.comp_toFun, LeftIdealCat.eqToHom_toFun_coe, principalCone_app_toFun_coe,
     NormalCatIso.mapCone_app, LeftIdealCat.comp_toFun, hψ_app, Functor.map_comp,
@@ -947,7 +957,7 @@ private lemma leftIdealCat_mapNormalCatIso_mapCone_principalCone {S : Type u₁}
     LeftIdealCat.comp_toFun, LeftIdealCat.comp_toFun, LeftIdealCat.eqToHom_toFun_coe,
     hmap_val', LeftIdealCat.eqToHom_toFun_coe, LeftIdealCat.eqToHom_toFun_coe, hu]
   simp only [MulEquiv.toMulHom_eq_coe, MulHom.coe_coe, map_mul, φ.apply_symm_apply, ← mul_assoc,
-    hf.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.2)]
+    hf.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp x.property)]
 
 /-- Dual cone characterization: for any normal category $C$, `RightIdealCat (Cone C)ᵐᵒᵖ` is
 isomorphic as a normal category to $C$. -/
@@ -1125,15 +1135,16 @@ def inverseLeftRightNormalCatIso (S : Type u) [InverseSemigroup S] :
         refine ⟨e, he, Set.ext fun x ↦ ?_⟩
         rw [Set.mem_ofPred_eq, hI, mem_leftPrincipalIdeal_iff, mem_rightPrincipalIdeal_iff,
           ← he_s, greenLLE_star_iff_greenRLE, he_s]⟩
-      map := fun φ ↦ ⟨fun y ↦ ⟨star (φ.toFun ⟨star y.1, y.2⟩).1, by
-          simpa only [Set.mem_ofPred_eq, star_star] using (φ.toFun ⟨star y.1, y.2⟩).2⟩,
+      map := fun φ ↦ ⟨fun y ↦ ⟨star (φ.toFun ⟨star y.val, y.property⟩).val, by
+          simpa only [Set.mem_ofPred_eq, star_star] using
+              (φ.toFun ⟨star y.val, y.property⟩).property⟩,
         let ⟨u, hu⟩ := φ.exists_mul_right
         ⟨star u, fun y ↦ by
-          change star (φ.toFun ⟨star y.1, y.2⟩).1 = star u * y.1
-          rw [hu ⟨star y.1, y.2⟩, star_mul, star_star]⟩⟩
-      map_id := fun _ ↦ RightIdealCat.Hom.ext_val fun y ↦ star_star y.1
+          change star (φ.toFun ⟨star y.val, y.property⟩).val = star u * y.val
+          rw [hu ⟨star y.val, y.property⟩, star_mul, star_star]⟩⟩
+      map_id := fun _ ↦ RightIdealCat.Hom.ext_val fun y ↦ star_star y.val
       map_comp := fun _ φ₂ ↦ RightIdealCat.Hom.ext_val fun _ ↦
-        congrArg (fun z ↦ star (φ₂.toFun z).1) (Subtype.ext (star_star _).symm) }
+        congrArg (fun z ↦ star (φ₂.toFun z).val) (Subtype.ext (star_star _).symm) }
   inverse :=
     { obj := fun J ↦ ⟨{x : S | star x ∈ J.carrier}, by
         obtain ⟨e, he, hJ⟩ := J.exists_idempotent
@@ -1142,29 +1153,30 @@ def inverseLeftRightNormalCatIso (S : Type u) [InverseSemigroup S] :
         rw [Set.mem_ofPred_eq, hJ, mem_rightPrincipalIdeal_iff, mem_leftPrincipalIdeal_iff]
         have hiff := greenLLE_star_iff_greenRLE (x := star x) (a := e)
         rw [star_star, he_s] at hiff; exact hiff.symm⟩
-      map := fun ψ ↦ ⟨fun x ↦ ⟨star (ψ.toFun ⟨star x.1, x.2⟩).1, by
-          simpa only [Set.mem_ofPred_eq, star_star] using (ψ.toFun ⟨star x.1, x.2⟩).2⟩,
+      map := fun ψ ↦ ⟨fun x ↦ ⟨star (ψ.toFun ⟨star x.val, x.property⟩).val, by
+          simpa only [Set.mem_ofPred_eq, star_star] using
+              (ψ.toFun ⟨star x.val, x.property⟩).property⟩,
         let ⟨v, hv⟩ := ψ.exists_mul_left
         ⟨star v, fun x ↦ by
-          change star (ψ.toFun ⟨star x.1, x.2⟩).1 = x.1 * star v
-          rw [hv ⟨star x.1, x.2⟩, star_mul, star_star]⟩⟩
-      map_id := fun _ ↦ LeftIdealCat.Hom.ext_val fun x ↦ star_star x.1
+          change star (ψ.toFun ⟨star x.val, x.property⟩).val = x.val * star v
+          rw [hv ⟨star x.val, x.property⟩, star_mul, star_star]⟩⟩
+      map_id := fun _ ↦ LeftIdealCat.Hom.ext_val fun x ↦ star_star x.val
       map_comp := fun _ ψ₂ ↦ LeftIdealCat.Hom.ext_val fun _ ↦
-        congrArg (fun z ↦ star (ψ₂.toFun z).1) (Subtype.ext (star_star _).symm) }
+        congrArg (fun z ↦ star (ψ₂.toFun z).val) (Subtype.ext (star_star _).symm) }
   inv_obj_functor _ := LeftIdealCat.ext (Set.ext fun _ ↦ by simp)
   functor_obj_inv _ := RightIdealCat.ext (Set.ext fun _ ↦ by simp)
   inv_map_functor {I _} φ := LeftIdealCat.Hom.ext_val fun x ↦ by
     simp only [LeftIdealCat.comp_toFun, LeftIdealCat.eqToHom_toFun_coe]
-    have hx : (⟨star (star x.1), by simp⟩ : I.carrier) = x := Subtype.ext (star_star x.1)
-    change star (star (φ.toFun ⟨star (star x.1), _⟩).1) = (φ.toFun x).1; rw [star_star, hx]
+    have hx : (⟨star (star x.val), by simp⟩ : I.carrier) = x := Subtype.ext (star_star x.val)
+    change star (star (φ.toFun ⟨star (star x.val), _⟩).val) = (φ.toFun x).val; rw [star_star, hx]
   functor_map_inv {I _} ψ := RightIdealCat.Hom.ext_val fun y ↦ by
     simp only [RightIdealCat.comp_toFun, RightIdealCat.eqToHom_toFun_coe]
-    have hy : (⟨star (star y.1), by simp⟩ : I.carrier) = y := Subtype.ext (star_star y.1)
-    change star (star (ψ.toFun ⟨star (star y.1), _⟩).1) = (ψ.toFun y).1; rw [star_star, hy]
+    have hy : (⟨star (star y.val), by simp⟩ : I.carrier) = y := Subtype.ext (star_star y.val)
+    change star (star (ψ.toFun ⟨star (star y.val), _⟩).val) = (ψ.toFun y).val; rw [star_star, hy]
   isInclusionPreserving_functor := ⟨fun hIJ ↦
-    ⟨fun _ hy ↦ hIJ hy, RightIdealCat.Hom.ext_val fun y ↦ star_star y.1⟩⟩
+    ⟨fun _ hy ↦ hIJ hy, RightIdealCat.Hom.ext_val fun y ↦ star_star y.val⟩⟩
   isInclusionPreserving_inverse := ⟨fun hIJ ↦
-    ⟨fun _ hx ↦ hIJ hx, LeftIdealCat.Hom.ext_val fun x ↦ star_star x.1⟩⟩
+    ⟨fun _ hx ↦ hIJ hx, LeftIdealCat.Hom.ext_val fun x ↦ star_star x.val⟩⟩
 
 @[simp] theorem inverseLeftRightNormalCatIso_functor_obj_mkObj {S : Type u} [InverseSemigroup S]
     {e : S} (he : IsIdempotentElem e) :

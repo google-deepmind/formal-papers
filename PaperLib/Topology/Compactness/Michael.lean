@@ -110,7 +110,7 @@ theorem IsSigmaLocallyFinite.comp_injective {f : ι → Set X} {g : ι' → ι}
   rcases hf with ⟨S, hcov, hlf⟩
   refine ⟨fun n ↦ g ⁻¹' S n, ?_, fun n ↦ ?_⟩
   · rw [← preimage_iUnion, hcov, preimage_univ]
-  · let φ : (g ⁻¹' S n) → S n := fun j ↦ ⟨g j.1, j.2⟩
+  · let φ : (g ⁻¹' S n) → S n := fun j ↦ ⟨g j.val, j.property⟩
     have hφ : Injective φ := fun a b hab ↦ Subtype.ext (hg (congr_arg Subtype.val hab))
     exact (hlf n).comp_injective hφ
 
@@ -198,7 +198,7 @@ theorem isSigmaLocallyFiniteCollection_iff_isSigmaLocallyFinite {B : Set (Set X)
     · ext ⟨U, hU⟩
       simp only [mem_iUnion, mem_preimage, mem_univ, iff_true]
       exact mem_iUnion.mp (hFcov.symm ▸ hU)
-    · let φ : (Subtype.val ⁻¹' F n : Set B) → F n := fun U ↦ ⟨U.1.1, U.2⟩
+    · let φ : (Subtype.val ⁻¹' F n : Set B) → F n := fun U ↦ ⟨U.val.val, U.property⟩
       have hφ : Injective φ := fun a b hab ↦
         Subtype.ext (Subtype.ext (congr_arg (fun z : F n ↦ (z : Set X)) hab))
       exact (hF n).2.comp_injective hφ
@@ -212,7 +212,7 @@ theorem isSigmaLocallyFiniteCollection_iff_isSigmaLocallyFinite {B : Set (Set X)
     · rintro U ⟨⟨V, hVB⟩, _, rfl⟩
       exact hVB
     · let ψ : S n → (Subtype.val '' S n) :=
-        fun U ↦ ⟨U.1.1, mem_image_of_mem Subtype.val U.2⟩
+        fun U ↦ ⟨U.val.val, mem_image_of_mem Subtype.val U.property⟩
       have hψ : Surjective ψ := by
         rintro ⟨U, ⟨V, hVB⟩, hVS, rfl⟩
         exact ⟨⟨⟨V, hVB⟩, hVS⟩, rfl⟩
@@ -247,7 +247,7 @@ theorem _root_.Homeomorph.isSigmaLocallyFiniteCollection_image (e : X ≃ₜ Y) 
   rw [isSigmaLocallyFiniteCollection_iff_isSigmaLocallyFinite] at hB ⊢
   have hpre : IsSigmaLocallyFinite (fun U : B ↦ e.symm ⁻¹' (U : Set X)) :=
     hB.preimage_continuous e.symm.continuous
-  let ψ : B → (Set.image e) '' B := fun U ↦ ⟨e '' U.1, mem_image_of_mem (Set.image e) U.2⟩
+  let ψ : B → (Set.image e) '' B := fun U ↦ ⟨e '' U.val, mem_image_of_mem (Set.image e) U.property⟩
   have hψ_bij : Bijective ψ := by
     refine ⟨fun U₁ U₂ h ↦ ?_, ?_⟩
     · exact Subtype.ext (e.injective.image_injective (congr_arg Subtype.val h))
@@ -256,7 +256,7 @@ theorem _root_.Homeomorph.isSigmaLocallyFiniteCollection_image (e : X ≃ₜ Y) 
   refine (Equiv.ofBijective ψ hψ_bij).isSigmaLocallyFinite_comp_iff.mp ?_
   convert hpre using 1
   ext U y
-  exact e.image_eq_preimage_symm U.1 ▸ Iff.rfl
+  exact e.image_eq_preimage_symm U.val ▸ Iff.rfl
 
 /-- Direct image under a homeomorphism $e : X \simeq_t Y$ preserves and reflects $\sigma$-locally
 finite collections of subsets. -/
@@ -345,9 +345,9 @@ theorem paracompactSpace_of_closed_locallyFinite_refinement
     choose ξ hξ using hEref
     have hΦfin : ∀ c : γ, {b : β | (F b ∩ E c).Nonempty}.Finite := fun c ↦
       (hGfin (ξ c)).subset fun b ⟨y, hyF, hyE⟩ ↦ ⟨y, hyF, hξ c hyE⟩
-    let H : β → Set X := fun b ↦ ⋃ (c : {c : γ // F b ∩ E c = ∅}), E c.1
+    let H : β → Set X := fun b ↦ ⋃ (c : {c : γ // F b ∩ E c = ∅}), E c.val
     have hHc : ∀ b : β, IsClosed (H b) := fun b ↦
-      (hElf.comp_injective Subtype.val_injective).isClosed_iUnion fun c ↦ hEc c.1
+      (hElf.comp_injective Subtype.val_injective).isClosed_iUnion fun c ↦ hEc c.val
     let W : β → Set X := fun b ↦ U (ind b) ∩ (H b)ᶜ
     have hFW : ∀ b : β, F b ⊆ W b := fun b x hxF ↦ by
       refine ⟨hind b hxF, ?_⟩
@@ -457,7 +457,7 @@ theorem paracompactSpace_of_regularSpace_isSigmaLocallyFinite_basis {B : Set (Se
   have hR_slf : IsSigmaLocallyFinite (fun V : R ↦ (V : Set X)) :=
     TopologicalSpace.isSigmaLocallyFiniteCollection_iff_isSigmaLocallyFinite.mp
       (hBslf.subset hR_sub)
-  refine ⟨R, fun V ↦ (V : Set X), fun V ↦ hB.isOpen V.2.1, ?_, hR_slf, fun V ↦ V.2.2⟩
+  refine ⟨R, fun V ↦ (V : Set X), fun V ↦ hB.isOpen V.property.1, ?_, hR_slf, fun V ↦ V.property.2⟩
   refine iUnion_eq_univ_iff.mpr fun x ↦ ?_
   obtain ⟨a, ha⟩ := iUnion_eq_univ_iff.mp hUcov x
   obtain ⟨V, hVB, hxV, hVU⟩ := hB.exists_subset_of_mem_open ha (hUo a)
@@ -652,7 +652,7 @@ theorem not_isSigmaLocallyFiniteCollection_open_nonempty_cocountableSetNat :
       finite_of_locallyFinite_open_nonempty_cocountableSetNat (hF n).2
     have heq : {U : F n | IsOpen (U : Set CocountableSetNat) ∧
         (U : Set CocountableSetNat).Nonempty} = univ :=
-      eq_univ_iff_forall.mpr fun U ↦ (hF n).1 U.2
+      eq_univ_iff_forall.mpr fun U ↦ (hF n).1 U.property
     rw [heq] at hfin
     have : Finite (F n) := finite_univ_iff.mp hfin
     exact toFinite (F n)
@@ -736,7 +736,7 @@ theorem _root_.exists_nontrivial_not_isSigmaLocallyFinite :
   ⟨CocountableSetNat, {U : Set CocountableSetNat | IsOpen U ∧ U.Nonempty}, inferInstance,
     fun U ↦ (U : Set CocountableSetNat), inferInstance,
     nontrivial_open_nonempty_cocountableSetNat.coe_sort,
-    fun U ↦ U.2, not_isSigmaLocallyFinite_open_nonempty_cocountableSetNat⟩
+    fun U ↦ U.property, not_isSigmaLocallyFinite_open_nonempty_cocountableSetNat⟩
 
 /-- Non-vacuity witness for `TopologicalSpace.IsSigmaLocallyFiniteCollection`: there exist a
 nontrivial topological space $X$ and a nontrivial collection $\mathcal{B}$ of subsets of $X$ that

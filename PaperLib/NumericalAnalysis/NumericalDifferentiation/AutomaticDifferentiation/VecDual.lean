@@ -90,6 +90,9 @@ differentiation and forward-over-reverse second-order adjoints in
 - A. Griewank and A. Walther, *Evaluating Derivatives: Principles and Techniques of Algorithmic
   Differentiation*, 2nd ed., SIAM, Philadelphia, PA, 2008, doi:10.1137/1.9780898717761,
   ISBN 978-0-89871-659-7.
+* François Pacaud, Michel Schanen, Sungho Shin, Daniel Adrian Maldonado, Mihai Anitescu,
+  *Parallel Interior-Point Solver for Block-Structured Nonlinear Programs on SIMD/GPU
+  Architectures*, arXiv:2301.04869 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

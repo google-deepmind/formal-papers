@@ -41,6 +41,12 @@ lengths $2$, $3$, and $4$ are proved in
 - `Matrix.alternatingUpperShearWord`, `Matrix.alternatingLowerShearWord`,
   `Matrix.hasSymplecticShearFactorization_iff_alternating`: alternating shear words and normal-form
   equivalence for $k \ge 1$, unpacked at $k = 2, 3, 4, 5$.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -675,7 +681,7 @@ block is symmetric. -/
 @[simp, grind =]
 lemma upperSymplecticShear_mem_symplecticGroup_iff {B : Matrix l l R} :
     upperSymplecticShear B ∈ symplecticGroup l R ↔ B.IsSymm := by
-  refine ⟨fun h ↦ ?_, fun hB ↦ SymplecticGroup.fromBlocks_upper_mem hB.eq⟩
+  refine ⟨fun h ↦ ?_, fun hB ↦ SymplecticGroup.fromBlocks_upper_mem_iff.mpr hB.eq⟩
   rw [upperSymplecticShear_def, SymplecticGroup.fromBlocks_mem_iff] at h
   simpa [Matrix.IsSymm] using h.2.1
 
@@ -684,7 +690,7 @@ block is symmetric. -/
 @[simp, grind =]
 lemma lowerSymplecticShear_mem_symplecticGroup_iff {C : Matrix l l R} :
     lowerSymplecticShear C ∈ symplecticGroup l R ↔ C.IsSymm := by
-  refine ⟨fun h ↦ ?_, fun hC ↦ SymplecticGroup.fromBlocks_lower_mem hC.eq⟩
+  refine ⟨fun h ↦ ?_, fun hC ↦ SymplecticGroup.fromBlocks_lower_mem_iff.mpr hC.eq⟩
   rw [lowerSymplecticShear_def, SymplecticGroup.fromBlocks_mem_iff] at h
   simpa [Matrix.IsSymm] using h.1.symm
 

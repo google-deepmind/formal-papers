@@ -308,6 +308,7 @@ lemma leftInner_right_smul [ImprimitivityBimodule B A E] (a : A) (x y : E) :
 end General
 
 section Self
+open scoped WithCStarModule
 variable (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
 /-- Every complex $C^*$-algebra `A` is canonically an $A$--$A$ imprimitivity bimodule over
@@ -1056,7 +1057,7 @@ noncomputable instance instCStarModuleLeftCompletion : CStarModule B P.Completio
   inner_self {z} := by
     refine ⟨fun h ↦ norm_eq_zero.mp ?_, fun h ↦ by subst h; simp⟩
     rw [P.norm_eq_sqrt_complLeftInner, h, norm_zero, Real.sqrt_zero]
-  inner_op_smul_right {b x y} := by
+  inner_smul_right {b x y} := by
     exact dense_eq₃ P.denseRange_B₀ P.denseRange_toCompletion P.denseRange_toCompletion
       (f := fun b x y ↦ P.complLeftInnerCLM x (P.complLeftActionCLM b y))
       (g := fun b x y ↦ b * P.complLeftInnerCLM x y)
@@ -1095,7 +1096,7 @@ noncomputable instance instCStarModuleRightCompletion : CStarModule Aᵐᵒᵖ P
   inner_self {z} := by
     refine ⟨fun h ↦ norm_eq_zero.mp ?_, fun h ↦ by subst h; simp⟩
     rw [P.norm_eq_sqrt_complRightInner, h, norm_zero, Real.sqrt_zero]
-  inner_op_smul_right {a x y} := by
+  inner_smul_right {a x y} := by
     rcases MulOpposite.op_surjective a with ⟨a, rfl⟩
     change op (P.complRightInnerCLM x (P.complRightActionCLM a y)) =
       op a * op (P.complRightInnerCLM x y)
@@ -1412,6 +1413,7 @@ theorem orderedK0_map_k0Class [ImprimitivityBimodule B A E] [ImprimitivityBimodu
 end Naturality
 
 section SelfWitnesses
+open scoped WithCStarModule
 
 /-- The $K_0$-class of the self-imprimitivity bimodule `A` over a unital $C^*$-algebra `A`
 equals the canonical unit class `StarProjection.k0Unit A`. -/

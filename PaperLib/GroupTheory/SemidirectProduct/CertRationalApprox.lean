@@ -241,7 +241,7 @@ private lemma foldl_qAdd_val' {α : Type*} (l : List α) (f : α → QPair) (ini
     ring
 
 private lemma list_map_range_sum_real' (r : ℕ) (f : ℕ → ℝ) :
-    ((List.range r).map f).sum = ∑ k : Fin r, f k.1 := by
+    ((List.range r).map f).sum = ∑ k : Fin r, f k.val := by
   induction r with
   | zero => simp
   | succ r ih =>
@@ -255,7 +255,7 @@ theorem exists_invCert {r : ℕ} (M : _root_.Matrix (Fin r) (Fin r) ℝ) (hdet :
       ∀ logBounds : List (List LogEntryCert),
         (∀ i j : Fin r,
           let defLE : LogEntryCert := (((1, 1), (1, 1)), ((0, 1), (0, 1)), 1)
-          let le := (logBounds.getD i.1 []).getD j.1 defLE
+          let le := (logBounds.getD i.val []).getD j.val defLE
           qValid le.2.1.1 ∧ qValid le.2.1.2 ∧
             |qVal le.2.1.1 - M i j| < η ∧ |qVal le.2.1.2 - M i j| < η) →
         InvCertValid r logBounds ic := by
@@ -422,13 +422,14 @@ theorem exists_invCert {r : ℕ} (M : _root_.Matrix (Fin r) (Fin r) ℝ) (hdet :
     List.ofFn fun i : Fin r ↦ List.ofFn fun j : Fin r ↦ qPairOfRat (Q_ratM i j)
   let Qil : List (List QPair) :=
     List.ofFn fun i : Fin r ↦ List.ofFn fun j : Fin r ↦ qPairOfRat (Qi_rat i j)
-  have hQl_get : ∀ i j : Fin r, (Ql.getD i.1 []).getD j.1 (0, 1) = qPairOfRat (Q_ratM i j) := by
+  have hQl_get : ∀ i j : Fin r, (Ql.getD i.val []).getD j.val (0, 1) = qPairOfRat (Q_ratM i j) := by
     intro i j
-    simp only [Ql, List.getD_eq_getElem?_getD, List.getElem?_ofFn, i.2, j.2, ↓reduceDIte,
+    simp only [Ql, List.getD_eq_getElem?_getD, List.getElem?_ofFn, i.isLt, j.isLt, ↓reduceDIte,
       Option.getD_some]
-  have hQil_get : ∀ i j : Fin r, (Qil.getD i.1 []).getD j.1 (0, 1) = qPairOfRat (Qi_rat i j) := by
+  have hQil_get : ∀ i j : Fin r, (Qil.getD i.val []).getD j.val (0, 1) =
+      qPairOfRat (Qi_rat i j) := by
     intro i j
-    simp only [Qil, List.getD_eq_getElem?_getD, List.getElem?_ofFn, i.2, j.2, ↓reduceDIte,
+    simp only [Qil, List.getD_eq_getElem?_getD, List.getElem?_ofFn, i.isLt, j.isLt, ↓reduceDIte,
       Option.getD_some]
   refine ⟨η, ((Ql, Qil), ε_q), hη_pos, fun logBounds hlb ↦ ?_⟩
   refine ⟨hε_v, (qLt_iff (qValid_qInt 0) hε_v).mpr (by simpa [qVal_qInt] using hε_pos),
@@ -461,7 +462,7 @@ theorem exists_invCert {r : ℕ} (M : _root_.Matrix (Fin r) (Fin r) ℝ) (hdet :
     have h0 : qVal ((0 : ℤ), (1 : ℕ)) = 0 := by simp [qVal_def]
     rw [h0, zero_add, list_map_range_sum_real']
     have hsum : ∑ k : Fin r,
-        qVal (qMul ((Qil.getD i []).getD k.1 (0, 1)) ((Ql.getD k.1 []).getD j (0, 1))) =
+        qVal (qMul ((Qil.getD i []).getD k.val (0, 1)) ((Ql.getD k.val []).getD j (0, 1))) =
         (Qi_real * Q_real) fi fj := by
       rw [_root_.Matrix.mul_apply]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -523,7 +524,7 @@ theorem exists_invCert {r : ℕ} (M : _root_.Matrix (Fin r) (Fin r) ℝ) (hdet :
         exact qValid_qAbs (qValid_qPairOfRat _))]
     have h0 : qVal ((0 : ℤ), (1 : ℕ)) = 0 := by simp [qVal_def]
     rw [h0, zero_add, list_map_range_sum_real']
-    have hsum : ∑ k : Fin r, qVal (qAbs ((Qil.getD i []).getD k.1 (0, 1))) =
+    have hsum : ∑ k : Fin r, qVal (qAbs ((Qil.getD i []).getD k.val (0, 1))) =
         ∑ k : Fin r, |Qi_real fi k| := by
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [hQil_get fi k, qVal_qAbs, qVal_qPairOfRat]
@@ -572,13 +573,13 @@ theorem exists_factorCert {p : Polynomial ℤ} (hp : p.Monic) (hd : 1 ≤ p.natD
   -- Positive lower bound on all Im(w) for w ∈ cx and all pairwise distances in allR
   have hex_sep : ∃ s : ℝ, 0 < s ∧ s ≤ 1 ∧ s < δ_max ∧
       (∀ w ∈ cx, 2 * s ≤ w.im) ∧
-      (∀ i : Fin d, ∀ j : Fin d, i.1 < j.1 →
-        4 * s ≤ ‖allR[i.1]'(by omega) - allR[j.1]'(by omega)‖) := by
+      (∀ i : Fin d, ∀ j : Fin d, i.val < j.val →
+        4 * s ≤ ‖allR[i.val]'(by omega) - allR[j.val]'(by omega)‖) := by
     let ims : List ℝ := cx.map (fun w ↦ w.im / 2)
     let pairs : List ℝ :=
       (List.finRange d).flatMap fun i ↦
-        ((List.finRange d).filter fun j ↦ i.1 < j.1).map fun j ↦
-          ‖allR[i.1]'(by omega) - allR[j.1]'(by omega)‖ / 4
+        ((List.finRange d).filter fun j ↦ i.val < j.val).map fun j ↦
+          ‖allR[i.val]'(by omega) - allR[j.val]'(by omega)‖ / 4
     let cands : List ℝ := 1 :: (δ_max / 2) :: (ims ++ pairs)
     have hcands_pos : ∀ x ∈ cands, 0 < x := by
       intro x hx
@@ -590,11 +591,11 @@ theorem exists_factorCert {p : Polynomial ℤ} (hp : p.Monic) (hd : 1 ≤ p.natD
         exact half_pos (hcx_im w hw)
       · rcases List.mem_flatMap.mp hx with ⟨i, _, hi⟩
         rcases List.mem_map.mp hi with ⟨j, hj, rfl⟩
-        have hlt : i.1 < j.1 := by simpa using (List.mem_filter.mp hj).2
-        have hne_z : allR[i.1]'(by omega) ≠ allR[j.1]'(by omega) := by
+        have hlt : i.val < j.val := by simpa using (List.mem_filter.mp hj).2
+        have hne_z : allR[i.val]'(by omega) ≠ allR[j.val]'(by omega) := by
           intro heq
           have hinj := (List.nodup_iff_injective_getElem.mp hnodup)
-            (a₁ := ⟨i.1, by omega⟩) (a₂ := ⟨j.1, by omega⟩) heq
+            (a₁ := ⟨i.val, by omega⟩) (a₂ := ⟨j.val, by omega⟩) heq
           simp at hinj
           omega
         exact div_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hne_z)) (by norm_num)
@@ -622,7 +623,7 @@ theorem exists_factorCert {p : Polynomial ℤ} (hp : p.Monic) (hd : 1 ≤ p.natD
         right; right; left; exact List.mem_map.mpr ⟨w, hw, rfl⟩)
       linarith
     · intro i j hlt
-      have h := hs_le (‖allR[i.1]'(by omega) - allR[j.1]'(by omega)‖ / 4) (by
+      have h := hs_le (‖allR[i.val]'(by omega) - allR[j.val]'(by omega)‖ / 4) (by
         simp only [cands, List.mem_cons, List.mem_append, pairs]
         right; right; right
         refine List.mem_flatMap.mpr ⟨i, List.mem_finRange i, List.mem_map.mpr ⟨j, ?_, rfl⟩⟩
@@ -635,11 +636,11 @@ theorem exists_factorCert {p : Polynomial ℤ} (hp : p.Monic) (hd : 1 ≤ p.natD
   set η_r : ℝ := min (qVal δ / 2) ((qVal δ) ^ d / (Lip + 1))
   have hη_pos : 0 < η_r := lt_min (half_pos hδ_gt) (div_pos (pow_pos hδ_gt d) (by positivity))
   -- Approximate reals and cx within η_r
-  have hex_re : ∀ k : Fin reals.length, ∃ q : QPair, qValid q ∧ |qVal q - reals[k.1]| < η_r :=
-    fun k ↦ exists_qPair_near reals[k.1] hη_pos
+  have hex_re : ∀ k : Fin reals.length, ∃ q : QPair, qValid q ∧ |qVal q - reals[k.val]| < η_r :=
+    fun k ↦ exists_qPair_near reals[k.val] hη_pos
   choose reQ hreQ_v hreQ_near using hex_re
-  have hex_cx : ∀ k : Fin cx.length, ∃ c : CQPair, cqValid c ∧ ‖cqVal c - cx[k.1]‖ < η_r :=
-    fun k ↦ exists_cqPair_near cx[k.1] hη_pos
+  have hex_cx : ∀ k : Fin cx.length, ∃ c : CQPair, cqValid c ∧ ‖cqVal c - cx[k.val]‖ < η_r :=
+    fun k ↦ exists_cqPair_near cx[k.val] hη_pos
   choose cxQ hcxQ_v hcxQ_near using hex_cx
   let reL : List QPair := List.ofFn reQ
   let cxL : List CQPair := List.ofFn cxQ
@@ -650,51 +651,51 @@ theorem exists_factorCert {p : Polynomial ℤ} (hp : p.Monic) (hd : 1 ≤ p.natD
     omega
   -- Every center i < d is within η_r of allR[i]
   have hall_close : ∀ i : Fin d,
-      cqValid ((factorAllCenters fc)[i.1]'(by omega)) ∧
-      ‖cqVal ((factorAllCenters fc)[i.1]'(by omega)) - allR[i.1]'(by omega)‖ < η_r := by
+      cqValid ((factorAllCenters fc)[i.val]'(by omega)) ∧
+      ‖cqVal ((factorAllCenters fc)[i.val]'(by omega)) - allR[i.val]'(by omega)‖ < η_r := by
     intro i
-    by_cases h1 : i.1 < reals.length
-    · have hc_eq : (factorAllCenters fc)[i.1]'(by omega) = cqOfReal (reQ ⟨i.1, h1⟩) := by
+    by_cases h1 : i.val < reals.length
+    · have hc_eq : (factorAllCenters fc)[i.val]'(by omega) = cqOfReal (reQ ⟨i.val, h1⟩) := by
         simp only [fc, factorAllCenters_def, reL, cxL]
         rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega),
           List.getElem_map, List.getElem_ofFn]
-      have hr_eq : allR[i.1]'(by omega) = (reals[i.1]'h1 : ℂ) := by
+      have hr_eq : allR[i.val]'(by omega) = (reals[i.val]'h1 : ℂ) := by
         simp only [allR]
         rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega),
           List.getElem_map]
       rw [hc_eq, hr_eq, cqVal_cqOfReal, ← Complex.ofReal_sub, Complex.norm_real]
-      exact ⟨cqValid_cqOfReal (hreQ_v ⟨i.1, h1⟩), hreQ_near ⟨i.1, h1⟩⟩
-    · by_cases h2 : i.1 < reals.length + cx.length
-      · have hk : i.1 - reals.length < cx.length := by omega
-        have hc_eq : (factorAllCenters fc)[i.1]'(by omega) = cxQ ⟨i.1 - reals.length, hk⟩ := by
+      exact ⟨cqValid_cqOfReal (hreQ_v ⟨i.val, h1⟩), hreQ_near ⟨i.val, h1⟩⟩
+    · by_cases h2 : i.val < reals.length + cx.length
+      · have hk : i.val - reals.length < cx.length := by omega
+        have hc_eq : (factorAllCenters fc)[i.val]'(by omega) = cxQ ⟨i.val - reals.length, hk⟩ := by
           simp only [fc, factorAllCenters_def, reL, cxL]
           rw [List.getElem_append_left (by simp; omega),
             List.getElem_append_right (by simp; omega)]
           simp [List.getElem_ofFn]
-        have hr_eq : allR[i.1]'(by omega) = cx[i.1 - reals.length]'hk := by
+        have hr_eq : allR[i.val]'(by omega) = cx[i.val - reals.length]'hk := by
           simp only [allR]
           rw [List.getElem_append_left (by simp; omega),
             List.getElem_append_right (by simp; omega)]
           simp
         rw [hc_eq, hr_eq]
-        exact ⟨hcxQ_v ⟨i.1 - reals.length, hk⟩, hcxQ_near ⟨i.1 - reals.length, hk⟩⟩
-      · have hk : i.1 - (reals.length + cx.length) < cx.length := by omega
-        have hc_eq : (factorAllCenters fc)[i.1]'(by omega) =
-            cqConj (cxQ ⟨i.1 - (reals.length + cx.length), hk⟩) := by
+        exact ⟨hcxQ_v ⟨i.val - reals.length, hk⟩, hcxQ_near ⟨i.val - reals.length, hk⟩⟩
+      · have hk : i.val - (reals.length + cx.length) < cx.length := by omega
+        have hc_eq : (factorAllCenters fc)[i.val]'(by omega) =
+            cqConj (cxQ ⟨i.val - (reals.length + cx.length), hk⟩) := by
           simp only [fc, factorAllCenters_def, reL, cxL]
           rw [List.getElem_append_right (by simp; omega)]
           simp [List.getElem_ofFn]
-        have hr_eq : allR[i.1]'(by omega) = star (cx[i.1 - (reals.length + cx.length)]'hk) := by
+        have hr_eq : allR[i.val]'(by omega) = star (cx[i.val - (reals.length + cx.length)]'hk) := by
           simp only [allR]
           rw [List.getElem_append_right (by simp; omega)]
           simp
         rw [hc_eq, hr_eq, cqVal_cqConj, ← star_sub, norm_star]
-        exact ⟨cqValid_cqConj (hcxQ_v ⟨i.1 - (reals.length + cx.length), hk⟩),
-          hcxQ_near ⟨i.1 - (reals.length + cx.length), hk⟩⟩
+        exact ⟨cqValid_cqConj (hcxQ_v ⟨i.val - (reals.length + cx.length), hk⟩),
+          hcxQ_near ⟨i.val - (reals.length + cx.length), hk⟩⟩
   have hallR_root : ∀ i : Fin d,
-      Polynomial.eval (allR[i.1]'(by omega)) (p.map (Int.castRingHom ℂ)) = 0 := by
+      Polynomial.eval (allR[i.val]'(by omega)) (p.map (Int.castRingHom ℂ)) = 0 := by
     intro i
-    have hmem : allR[i.1]'(by omega) ∈ allR := List.getElem_mem _
+    have hmem : allR[i.val]'(by omega) ∈ allR := List.getElem_mem _
     simp only [allR, List.mem_append, List.mem_map] at hmem
     rcases hmem with (⟨x, hx, hx_eq⟩ | hw) | ⟨w, hw, hw_eq⟩
     · rw [← hx_eq]; exact hre_root x hx
@@ -725,10 +726,10 @@ theorem exists_factorCert {p : Polynomial ℤ} (hp : p.Monic) (hd : 1 ≤ p.natD
     · intro w hw
       rcases List.mem_ofFn.mp hw with ⟨k, rfl⟩
       refine ⟨hcxQ_v k, (qLe_iff hδv (hcxQ_v k).2).mpr ?_⟩
-      have h1 : |qVal (cxQ k).2 - (cx[k.1]).im| ≤ ‖cqVal (cxQ k) - cx[k.1]‖ := by
-        simpa [cqVal_def] using Complex.abs_im_le_norm (cqVal (cxQ k) - cx[k.1])
+      have h1 : |qVal (cxQ k).2 - (cx[k.val]).im| ≤ ‖cqVal (cxQ k) - cx[k.val]‖ := by
+        simpa [cqVal_def] using Complex.abs_im_le_norm (cqVal (cxQ k) - cx[k.val])
       have h2 := hcxQ_near k
-      have h3 := hs_im cx[k.1] (List.getElem_mem k.2)
+      have h3 := hs_im cx[k.val] (List.getElem_mem k.isLt)
       have h4 : η_r ≤ qVal δ / 2 := min_le_left _ _
       linarith [(abs_le.mp (h1.trans h2.le)).1]
     · intro i hi j hj hlt

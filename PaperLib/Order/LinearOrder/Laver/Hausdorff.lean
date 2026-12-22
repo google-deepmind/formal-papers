@@ -73,14 +73,15 @@ private noncomputable def sigmaIsoUnion {L : Type u} [LinearOrder L] (W : Type u
     (P : W → Set L) (hlt : ∀ w w', w < w' → ∀ x ∈ P w, ∀ y ∈ P w', x < y) :
     (Σₗ w, P w) ≃o (⋃ w, P w : Set L) :=
   StrictMono.orderIsoOfSurjective
-    (fun a : Σₗ w, P w ↦ (⟨(ofLex a).2.1, Set.mem_iUnion_of_mem (ofLex a).1 (ofLex a).2.2⟩ :
+    (fun a : Σₗ w, P w ↦ (⟨(ofLex a).2.val, Set.mem_iUnion_of_mem (ofLex a).1
+        (ofLex a).2.property⟩ :
       (⋃ w, P w : Set L)))
     (by
       intro a b hab
       rcases a with ⟨i, x⟩
       rcases b with ⟨j, y⟩
       rcases (Sigma.Lex.lt_def).1 hab with h | ⟨h, h'⟩
-      · exact hlt i j h x.1 x.2 y.1 y.2
+      · exact hlt i j h x.val x.property y.val y.property
       · dsimp only at h
         subst h
         exact h')

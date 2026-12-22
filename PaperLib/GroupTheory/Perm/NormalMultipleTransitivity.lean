@@ -126,7 +126,7 @@ private def embFinTwoLocal {β : Type*} {a b : β} (hab : a ≠ b) : Fin 2 ↪ �
 
 private def embFinThree {β : Type*} {x y z : β} (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) :
     Fin 3 ↪ β where
-  toFun i := match i.1 with | 0 => x | 1 => y | _ => z
+  toFun i := match i.val with | 0 => x | 1 => y | _ => z
   inj' i j hij := by
     fin_cases i <;> fin_cases j
     · rfl
@@ -141,13 +141,13 @@ private def embFinThree {β : Type*} {x y z : β} (hxy : x ≠ y) (hxz : x ≠ z
 
 private def snocZeroEmb {N α : Type*} [Group N] (e : N ≃ α)
     (u : Fin 3 ↪ {x : N // x ≠ 1}) : Fin 4 ↪ α where
-  toFun i := if h : i.1 = 0 then e 1 else e (u ⟨i.1 - 1, by omega⟩).1
+  toFun i := if h : i.val = 0 then e 1 else e (u ⟨i.val - 1, by omega⟩).val
   inj' i j hij := by
     fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.isValue, ↓reduceDIte,
       Nat.succ_ne_zero, Nat.add_one_sub_one] at hij ⊢
     all_goals first
-      | exact absurd (e.injective hij).symm (u _).2
-      | exact absurd (e.injective hij) (u _).2
+      | exact absurd (e.injective hij).symm (u _).property
+      | exact absurd (e.injective hij) (u _).property
       | (have heq := u.injective (Subtype.ext (e.injective hij));
          exact absurd (congrArg Fin.val heq) (by decide))
 
@@ -155,7 +155,7 @@ private lemma snocZeroEmb_zero {N α : Type*} [Group N] (e : N ≃ α)
     (u : Fin 3 ↪ {x : N // x ≠ 1}) : snocZeroEmb e u 0 = e 1 := rfl
 
 private lemma snocZeroEmb_succ {N α : Type*} [Group N] (e : N ≃ α)
-    (u : Fin 3 ↪ {x : N // x ≠ 1}) (i : Fin 3) : snocZeroEmb e u i.succ = e (u i).1 := by
+    (u : Fin 3 ↪ {x : N // x ≠ 1}) (i : Fin 3) : snocZeroEmb e u i.succ = e (u i).val := by
   simp [snocZeroEmb]
 
 /-- In a $4$-pretransitive action of `G` on a carrier `α` admitting at least $5$ distinct elements
@@ -178,22 +178,22 @@ theorem not_regular_normal_of_isMultiplyPretransitive_four_of_emb
   have he1 : e 1 = a₀ := one_smul G a₀
   let fN : Fin 5 ↪ N := f₅.trans e.symm.toEmbedding
   have h3aut : ∀ u v : Fin 3 ↪ {x : N // x ≠ 1},
-      ∃ ψ : MulAut N, ∀ i : Fin 3, ψ (u i).1 = (v i).1 := by
+      ∃ ψ : MulAut N, ∀ i : Fin 3, ψ (u i).val = (v i).val := by
     intro u v
     obtain ⟨g, hg⟩ := (isMultiplyPretransitive_iff.mp h4) (snocZeroEmb e u) (snocZeroEmb e v)
     have hg0 : g • a₀ = a₀ := by
       have h0 := DFunLike.congr_fun hg 0
       simpa only [smul_apply, snocZeroEmb_zero, he1] using h0
     refine ⟨MulAut.conjNormal g, fun i ↦ e.injective ?_⟩
-    have hgi : g • e (u i).1 = e (v i).1 := by
+    have hgi : g • e (u i).val = e (v i).val := by
       have hi := DFunLike.congr_fun hg i.succ
       rw [smul_apply, snocZeroEmb_succ, snocZeroEmb_succ] at hi
       exact hi
-    calc e (MulAut.conjNormal g (u i).1)
-        = ((g * ((u i).1 : G) * g⁻¹) • a₀) := rfl
-      _ = g • (((u i).1 : G) • (g⁻¹ • a₀)) := by rw [mul_smul, mul_smul]
-      _ = g • e (u i).1 := by rw [inv_smul_eq_iff.mpr hg0.symm]; rfl
-      _ = e (v i).1 := hgi
+    calc e (MulAut.conjNormal g (u i).val)
+        = ((g * ((u i).val : G) * g⁻¹) • a₀) := rfl
+      _ = g • (((u i).val : G) • (g⁻¹ • a₀)) := by rw [mul_smul, mul_smul]
+      _ = g • e (u i).val := by rw [inv_smul_eq_iff.mpr hg0.symm]; rfl
+      _ = e (v i).val := hgi
   have hinv_self : ∀ x : N, x⁻¹ = x := fun x ↦ by
     by_cases hx1 : x = 1
     · rw [hx1, inv_one]
@@ -327,7 +327,7 @@ private lemma faithful_stabilizer_ofStabilizer {G α : Type*} [Group G] [MulActi
     FaithfulSMul (stabilizer G a₀) (SubMulAction.ofStabilizer G a₀) := by
   refine ⟨fun {g₁ g₂} hEq ↦ Subtype.ext (eq_of_smul_eq_smul (α := α) fun x ↦ ?_)⟩
   by_cases hx : x = a₀
-  · rw [hx, mem_stabilizer_iff.mp g₁.2, mem_stabilizer_iff.mp g₂.2]
+  · rw [hx, mem_stabilizer_iff.mp g₁.property, mem_stabilizer_iff.mp g₂.property]
   · exact congrArg Subtype.val (hEq ⟨x, hx⟩)
 
 private lemma isMultiplyPretransitive_stabilizer_iff_subgroupOf {G α : Type*} [Group G]
@@ -335,16 +335,17 @@ private lemma isMultiplyPretransitive_stabilizer_iff_subgroupOf {G α : Type*} [
     IsMultiplyPretransitive (N.subgroupOf (stabilizer G a₀)) (SubMulAction.ofStabilizer G a₀) m ↔
       IsMultiplyPretransitive (stabilizer N a₀) (SubMulAction.ofStabilizer N a₀) m := by
   let φ : N.subgroupOf (stabilizer G a₀) ≃* stabilizer N a₀ :=
-    { toFun := fun g ↦ ⟨⟨g.1.1, g.2⟩, g.1.2⟩
-      invFun := fun h ↦ ⟨⟨h.1.1, h.2⟩, h.1.2⟩
+    { toFun := fun g ↦ ⟨⟨g.val.val, g.property⟩, g.val.property⟩
+      invFun := fun h ↦ ⟨⟨h.val.val, h.property⟩, h.val.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }
   let f : SubMulAction.ofStabilizer G a₀ →ₑ[φ] SubMulAction.ofStabilizer N a₀ :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
       map_smul' := fun _ _ ↦ rfl }
   refine IsPretransitive.of_embedding_congr (f := f) φ.surjective
-    ⟨fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h), fun x ↦ ⟨⟨x.1, x.2⟩, Subtype.ext rfl⟩⟩
+    ⟨fun _ _ h ↦ Subtype.ext
+        (congrArg Subtype.val h), fun x ↦ ⟨⟨x.val, x.property⟩, Subtype.ext rfl⟩⟩
 
 /-- **Jordan–Wielandt normal descent theorem** (general embedding form): if a group `G` acts
 faithfully and $(k + 2)$-pretransitively ($k \ge 2$) on a carrier `α` admitting at least $k + 3$
@@ -377,7 +378,7 @@ theorem isMultiplyPretransitive_normal_of_add_two_of_emb {k : ℕ} (hk : 2 ≤ k
     let α₁ := SubMulAction.ofStabilizer G a₀
     let N₁ := N.subgroupOf G₁
     have hN₁_ne : N₁ ≠ ⊥ := fun hbot ↦ hstab_ne <| eq_bot_iff.mpr fun h hh ↦ by
-      have hm : (⟨h.1, hh⟩ : G₁) ∈ N₁ := h.2
+      have hm : (⟨h.val, hh⟩ : G₁) ∈ N₁ := h.property
       rw [hbot, Subgroup.mem_bot] at hm
       exact Subgroup.mem_bot.mpr (Subtype.ext (congrArg (Subtype.val : G₁ → G) hm))
     obtain ⟨f₄⟩ := emb_ofStabilizer_of_succ (G := G) a₀ f₅
@@ -416,7 +417,7 @@ theorem isMultiplyPretransitive_normal_of_add_two_of_emb {k : ℕ} (hk : 2 ≤ k
     let α₁ := SubMulAction.ofStabilizer G a₀
     let N₁ := N.subgroupOf G₁
     have hN₁_ne : N₁ ≠ ⊥ := fun hbot ↦ hstab_ne <| eq_bot_iff.mpr fun h hh ↦ by
-      have hm : (⟨h.1, hh⟩ : G₁) ∈ N₁ := h.2
+      have hm : (⟨h.val, hh⟩ : G₁) ∈ N₁ := h.property
       rw [hbot, Subgroup.mem_bot] at hm
       exact Subgroup.mem_bot.mpr (Subtype.ext (congrArg (Subtype.val : G₁ → G) hm))
     have : FaithfulSMul G₁ α₁ := faithful_stabilizer_ofStabilizer a₀
@@ -464,7 +465,7 @@ theorem descFactorial_le_natCard_of_isMultiplyPretransitive
 
 private def embFinFour {β : Type*} {a b c d : β} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d)
     (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d) : Fin 4 ↪ β where
-  toFun i := match i.1 with | 0 => a | 1 => b | 2 => c | _ => d
+  toFun i := match i.val with | 0 => a | 1 => b | 2 => c | _ => d
   inj' i j hij := by
     fin_cases i <;> fin_cases j
     · rfl
@@ -519,18 +520,18 @@ theorem le_natCard_conj_of_involution_of_isMultiplyPretransitive_four
       exact ha₂b₁ this.symm
     have hb₁b₂ : b₁ ≠ b₂ := fun h ↦ ha₂a₁ ((MulAction.injective t) h).symm
     let u₀ : Fin 4 ↪ α := embFinFour hab₁ ha₂a₁.symm ha₁b₂ ha₂b₁.symm hb₁b₂ hab₂
-    let F : C → Type _ := fun s ↦ {u : Fin 4 ↪ α // s.1 • u 0 = u 1 ∧ s.1 • u 2 = u 3}
-    have hsurj : Function.Surjective (fun (p : Σ s : C, F s) ↦ p.2.1) := fun u ↦ by
+    let F : C → Type _ := fun s ↦ {u : Fin 4 ↪ α // s.val • u 0 = u 1 ∧ s.val • u 2 = u 3}
+    have hsurj : Function.Surjective (fun (p : Σ s : C, F s) ↦ p.2.val) := fun u ↦ by
       obtain ⟨g, hg⟩ := (isMultiplyPretransitive_iff.mp h4) u₀ u
       have hg0 : g • a₁ = u 0 := DFunLike.congr_fun hg 0
       have hg1 : g • b₁ = u 1 := DFunLike.congr_fun hg 1
       have hg2 : g • a₂ = u 2 := DFunLike.congr_fun hg 2
       have hg3 : g • b₂ = u 3 := DFunLike.congr_fun hg 3
       let s : C := ⟨g * t * g⁻¹, ⟨g, rfl⟩⟩
-      have hs0 : s.1 • u 0 = u 1 := by
+      have hs0 : s.val • u 0 = u 1 := by
         rw [← hg0, ← hg1]; change (g * t * g⁻¹) • (g • a₁) = g • b₁
         rw [mul_smul, mul_smul, inv_smul_smul]
-      have hs2 : s.1 • u 2 = u 3 := by
+      have hs2 : s.val • u 2 = u 3 := by
         rw [← hg2, ← hg3]; change (g * t * g⁻¹) • (g • a₂) = g • b₂
         rw [mul_smul, mul_smul, inv_smul_smul]
       exact ⟨⟨s, ⟨u, hs0, hs2⟩⟩, rfl⟩
@@ -538,16 +539,16 @@ theorem le_natCard_conj_of_involution_of_isMultiplyPretransitive_four
       let proj : F s → (Fin 2 ↪ α) := fun u ↦
         ({ toFun := fun i ↦ if i = 0 then (0 : Fin 4) else 2
            inj' := fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp at hij ⊢ } :
-            Fin 2 ↪ Fin 4).trans u.1
+            Fin 2 ↪ Fin 4).trans u.val
       refine Nat.card_le_card_of_injective proj fun u v huv ↦ Subtype.ext <|
         Function.Embedding.ext fun k ↦ ?_
-      have h0 : u.1 0 = v.1 0 := DFunLike.congr_fun huv 0
-      have h2 : u.1 2 = v.1 2 := DFunLike.congr_fun huv 1
+      have h0 : u.val 0 = v.val 0 := DFunLike.congr_fun huv 0
+      have h2 : u.val 2 = v.val 2 := DFunLike.congr_fun huv 1
       fin_cases k
       · exact h0
-      · change u.1 1 = v.1 1; rw [← u.2.1, ← v.2.1, h0]
+      · change u.val 1 = v.val 1; rw [← u.property.1, ← v.property.1, h0]
       · exact h2
-      · change u.1 3 = v.1 3; rw [← u.2.2, ← v.2.2, h2]
+      · change u.val 3 = v.val 3; rw [← u.property.2, ← v.property.2, h2]
     have hcard_le : Nat.card (Fin 4 ↪ α) ≤ Nat.card C * Nat.card (Fin 2 ↪ α) := by
       calc Nat.card (Fin 4 ↪ α)
           ≤ Nat.card (Σ s : C, F s) := Nat.card_le_card_of_surjective _ hsurj
@@ -569,8 +570,8 @@ theorem le_natCard_conj_of_involution_of_isMultiplyPretransitive_four
     have h2G : IsMultiplyPretransitive G α 2 :=
       isMultiplyPretransitive_of_le (n := 4) (by decide) hα
     let u₀ : Fin 2 ↪ α := embFinTwoLocal hab₁
-    let F₂ : C → Type _ := fun s ↦ {u : Fin 2 ↪ α // s.1 • u 0 = u 1}
-    have hsurj : Function.Surjective (fun (p : Σ s : C, F₂ s) ↦ p.2.1) := fun u ↦ by
+    let F₂ : C → Type _ := fun s ↦ {u : Fin 2 ↪ α // s.val • u 0 = u 1}
+    have hsurj : Function.Surjective (fun (p : Σ s : C, F₂ s) ↦ p.2.val) := fun u ↦ by
       obtain ⟨g, hg⟩ := (isMultiplyPretransitive_iff.mp h2G) u₀ u
       have hg0 : g • a₁ = u 0 := DFunLike.congr_fun hg 0
       have hg1 : g • b₁ = u 1 := DFunLike.congr_fun hg 1
@@ -579,8 +580,8 @@ theorem le_natCard_conj_of_involution_of_isMultiplyPretransitive_four
       rw [← hg0, ← hg1]; change (g * t * g⁻¹) • (g • a₁) = g • b₁
       rw [mul_smul, mul_smul, inv_smul_smul]
     have hfib : ∀ s : C, Nat.card (F₂ s) ≤ 2 := fun s ↦ by
-      obtain ⟨g, hgs⟩ := s.2
-      have hmove : ∀ x : α, s.1 • x ≠ x → x = g • a₁ ∨ x = g • b₁ := fun x hsx ↦ by
+      obtain ⟨g, hgs⟩ := s.property
+      have hmove : ∀ x : α, s.val • x ≠ x → x = g • a₁ ∨ x = g • b₁ := fun x hsx ↦ by
         have htx : t • (g⁻¹ • x) ≠ g⁻¹ • x := fun hEq ↦ hsx <| by
           rw [← hgs, mul_smul, mul_smul, hEq, smul_inv_smul]
         by_contra hne
@@ -588,11 +589,13 @@ theorem le_natCard_conj_of_involution_of_isMultiplyPretransitive_four
         have h1 : g⁻¹ • x ≠ a₁ := fun h ↦ hne.1 (by rw [← h, smul_inv_smul])
         have h2 : g⁻¹ • x ≠ b₁ := fun h ↦ hne.2 (by rw [← h, smul_inv_smul])
         exact htx (hother (g⁻¹ • x) h1 h2)
-      let f0 : F₂ s → Fin 2 := fun u ↦ if u.1 0 = g • a₁ then 0 else 1
+      let f0 : F₂ s → Fin 2 := fun u ↦ if u.val 0 = g • a₁ then 0 else 1
       have hinj : Function.Injective f0 := fun u v huv ↦ by
-        have hu0 : s.1 • u.1 0 ≠ u.1 0 := by rw [u.2]; exact (u.1.injective.ne (by decide)).symm
-        have hv0 : s.1 • v.1 0 ≠ v.1 0 := by rw [v.2]; exact (v.1.injective.ne (by decide)).symm
-        have heq0 : u.1 0 = v.1 0 := by
+        have hu0 : s.val • u.val 0 ≠ u.val 0 := by
+            rw [u.property]; exact (u.val.injective.ne (by decide)).symm
+        have hv0 : s.val • v.val 0 ≠ v.val 0 := by
+            rw [v.property]; exact (v.val.injective.ne (by decide)).symm
+        have heq0 : u.val 0 = v.val 0 := by
           rcases hmove _ hu0 with hu | hu <;> rcases hmove _ hv0 with hv | hv
           · exact hu.trans hv.symm
           · have hga_ne : g • a₁ ≠ g • b₁ := (MulAction.injective g).ne hab₁
@@ -605,8 +608,8 @@ theorem le_natCard_conj_of_involution_of_isMultiplyPretransitive_four
         refine Subtype.ext (Function.Embedding.ext fun i ↦ ?_)
         fin_cases i
         · exact heq0
-        · change u.1 1 = v.1 1
-          rw [← u.2, ← v.2, heq0]
+        · change u.val 1 = v.val 1
+          rw [← u.property, ← v.property, heq0]
       simpa only [Nat.card_fin] using Nat.card_le_card_of_injective f0 hinj
     have hcard_le : Nat.card (Fin 2 ↪ α) ≤ 2 * Nat.card C := by
       calc Nat.card (Fin 2 ↪ α)
@@ -661,7 +664,7 @@ theorem alternatingGroup_le_of_isMultiplyPretransitive_of_prime_dvd_descFactoria
     have hlt2 : Multiset.card g.cycleType < 2 := by nlinarith
     omega
   have hcyc : g.IsCycle := card_cycleType_eq_one.mp hcard_one
-  have hsupp : g.support.card = p := by
+  have hsupp : g.supportFinset.card = p := by
     rw [← sum_cycleType, hrep, hcard_one, Multiset.replicate_one, Multiset.sum_singleton]
   have h2G : MulAction.IsMultiplyPretransitive G α 2 :=
     MulAction.isMultiplyPretransitive_of_le (n := k) hk2 hk_nat
@@ -679,12 +682,12 @@ namespace MulAction
 private def fixedByFinEmbEquiv {G X : Type*} [Group G] [MulAction G X] (g : G) (t : ℕ) :
     fixedBy (Fin t ↪ X) g ≃ (Fin t ↪ fixedBy X g) where
   toFun u :=
-    { toFun := fun i ↦ ⟨u.1 i, DFunLike.congr_fun u.2 i⟩
-      inj' := fun _ _ h ↦ u.1.injective (congrArg Subtype.val h) }
+    { toFun := fun i ↦ ⟨u.val i, DFunLike.congr_fun u.property i⟩
+      inj' := fun _ _ h ↦ u.val.injective (congrArg Subtype.val h) }
   invFun v :=
-    ⟨{ toFun := fun i ↦ (v i).1
+    ⟨{ toFun := fun i ↦ (v i).val
        inj' := fun _ _ h ↦ v.injective (Subtype.ext h) },
-     Function.Embedding.ext fun i ↦ (v i).2⟩
+     Function.Embedding.ext fun i ↦ (v i).property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 

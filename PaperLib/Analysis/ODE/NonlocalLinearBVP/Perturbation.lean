@@ -53,6 +53,9 @@ homogeneous Green's function for the resonant periodic problem `u'' = 0` on `[0,
 * U. M. Ascher, R. M. M. Mattheij, and R. D. Russell, *Numerical Solution of Boundary Value
   Problems for Ordinary Differential Equations*, SIAM, 1995, ISBN 978-0-89871-354-1,
   `doi:10.1137/1.9781611971231`.
+* Alberto Cabada, Lucía López-Somoza, Mouhcine Yousfi, *Constant sign Green's function of a
+  second order perturbed periodic problem*, arXiv:2201.09843 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -71,8 +74,8 @@ private noncomputable def clampFunOn {a b : ℝ} (hab : a ≤ b) (f : ℝ → �
 
 private lemma continuous_clampFunOn {a b : ℝ} (hab : a ≤ b) {f : ℝ → ℝ}
     (hf : ContinuousOn f (Icc a b)) : Continuous (clampFunOn hab f) :=
-  hf.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-    fun _ ↦ (Set.projIcc a b hab _).2
+  hf.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+    fun _ ↦ (Set.projIcc a b hab _).property
 
 private lemma clampFunOn_eq_of_mem {a b t : ℝ} (hab : a ≤ b) (f : ℝ → ℝ) (ht : t ∈ Icc a b) :
     clampFunOn hab f t = f t := by
@@ -83,11 +86,11 @@ private lemma continuous_greenSliceOn {a b : ℝ} (hab : a ≤ b) {G : ℝ → �
     Continuous (fun s : ℝ ↦
       restrictIccContinuous (fun τ ↦ G τ (Set.projIcc a b hab s))
         (hGc.comp (continuousOn_id.prodMk continuousOn_const) fun _ hτ ↦
-          ⟨hτ, (Set.projIcc a b hab s).2⟩)) := by
+          ⟨hτ, (Set.projIcc a b hab s).property⟩)) := by
   refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
   have hp : Continuous (fun p : ℝ × Icc a b ↦ ((p.2 : ℝ), (Set.projIcc a b hab p.1 : ℝ))) :=
-    continuous_snd.subtype_val.prodMk (continuous_projIcc.comp continuous_fst).subtype_val
-  exact hGc.comp_continuous hp fun p ↦ ⟨p.2.2, (Set.projIcc a b hab p.1).2⟩
+    continuous_snd.subtypeVal.prodMk (continuous_projIcc.comp continuous_fst).subtypeVal
+  exact hGc.comp_continuous hp fun p ↦ ⟨p.2.property, (Set.projIcc a b hab p.1).property⟩
 
 private lemma map_greenIntegral_eq_integral_map {a b : ℝ} (hab : a < b) {G : ℝ → ℝ → ℝ}
     (hGc : ContinuousOn (Function.uncurry G) (Icc a b ×ˢ Icc a b))
@@ -97,11 +100,11 @@ private lemma map_greenIntegral_eq_integral_map {a b : ℝ} (hab : a < b) {G : �
     C (restrictIccContinuous (fun t ↦ ∫ s in a..b, G t s * σ s) hu₀) =
       ∫ s in a..b, σ s * C (restrictIccContinuous (fun τ ↦ G τ (Set.projIcc a b hab.le s))
         (hGc.comp (continuousOn_id.prodMk continuousOn_const) fun _ hτ ↦
-          ⟨hτ, (Set.projIcc a b hab.le s).2⟩)) := by
+          ⟨hτ, (Set.projIcc a b hab.le s).property⟩)) := by
   let gSlice : ℝ → C(Icc a b, ℝ) := fun s ↦
     restrictIccContinuous (fun τ ↦ G τ (Set.projIcc a b hab.le s))
       (hGc.comp (continuousOn_id.prodMk continuousOn_const) fun _ hτ ↦
-        ⟨hτ, (Set.projIcc a b hab.le s).2⟩)
+        ⟨hτ, (Set.projIcc a b hab.le s).property⟩)
   let F : ℝ → C(Icc a b, ℝ) := fun s ↦ clampFunOn hab.le σ s • gSlice s
   have hF_int : IntervalIntegrable F volume a b :=
     ((continuous_clampFunOn hab.le hσ).smul (continuous_greenSliceOn hab.le hGc)).intervalIntegrable
@@ -171,8 +174,8 @@ private lemma map_restrictIccContinuous_of_eqOn_add_smul_sum {a b : ℝ} {n : �
       restrictIccContinuous u₀ hu₀ +
         ∑ i : Fin n, (c * δ i) • restrictIccContinuous (ω i) (hωc i) := by
     ext ⟨t, ht⟩
-    simp only [restrictIccContinuous_apply, ContinuousMap.add_apply, ContinuousMap.coe_sum,
-      Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul]
+    simp only [restrictIccContinuous_apply, add_apply, FunLike.coe_sum,
+      Finset.sum_apply, smul_apply, smul_eq_mul]
     rw [heq ht]
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
     refine congrArg (u₀ t + ·) (Finset.sum_congr rfl fun i _ ↦ by ring)
@@ -263,7 +266,7 @@ theorem existsUnique_isNonlocalTwoPointBVPSol {a b : ℝ} (hab : a < b) {n : ℕ
     let kFn : ℝ → ℝ := fun s ↦
       σ s * C (restrictIccContinuous (fun τ ↦ G τ (Set.projIcc a b hab.le s))
         (hGc.comp (continuousOn_id.prodMk continuousOn_const) fun _ hτ ↦
-          ⟨hτ, (Set.projIcc a b hab.le s).2⟩))
+          ⟨hτ, (Set.projIcc a b hab.le s).property⟩))
     have hk_int : IntervalIntegrable kFn volume a b :=
       (hσ.mul (C.continuous.comp (continuous_greenSliceOn hab.le hGc)).continuousOn)
         |>.intervalIntegrable_of_Icc hab.le
@@ -282,7 +285,7 @@ theorem existsUnique_isNonlocalTwoPointBVPSol {a b : ℝ} (hab : a < b) {n : ℕ
             (hGc.comp (continuousOn_id.prodMk continuousOn_const) fun _ hτ ↦ ⟨hτ, hs⟩)) =
           C (restrictIccContinuous (fun τ ↦ G τ (Set.projIcc a b hab.le s))
             (hGc.comp (continuousOn_id.prodMk continuousOn_const) fun _ hτ ↦
-              ⟨hτ, (Set.projIcc a b hab.le s).2⟩)) := by
+              ⟨hτ, (Set.projIcc a b hab.le s).property⟩)) := by
         congr 1; ext ⟨τ, _⟩
         exact congrArg (G τ) hproj.symm
       rw [hCeq]

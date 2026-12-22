@@ -51,6 +51,11 @@ graph-covering theorems via the Lusin–Souslin injective image theorem
   `Descriptive.eq_iUnion_graph_borelSectionFn`: vertical sections, ordered $k$-tuple section sets,
   bounded-section Lusin–Novikov domain measurability, measurable section selectors, and finite Borel
   graph decomposition.
+
+## References
+
+* Riccardo Camerlo, Carla Massaza, *Reducibility by polynomial functions*, arXiv:2301.12771
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,11 +335,11 @@ theorem injective_finsetBorelCode : Function.Injective (finsetBorelCode X) := by
     have hmem : x ∈ Set.range (a.toFinset.orderEmbOfFin rfl) := by
       rw [Finset.range_orderEmbOfFin]; exact hx
     obtain ⟨i, rfl⟩ := Set.mem_range.mp hmem
-    have hi := hf i.1
-    have hib : i.1 < b.toFinset.card := hc ▸ i.2
-    simp only [finsetBorelCode, i.2, hib, ↓reduceDIte] at hi
+    have hi := hf i.val
+    have hib : i.val < b.toFinset.card := hc ▸ i.isLt
+    simp only [finsetBorelCode, i.isLt, hib, ↓reduceDIte] at hi
     rw [(measurableEmbedding_embeddingReal X).injective hi]
-    exact Finset.orderEmbOfFin_mem b.toFinset rfl ⟨i.1, hib⟩
+    exact Finset.orderEmbOfFin_mem b.toFinset rfl ⟨i.val, hib⟩
   exact BorelFinset.ext (Finset.Subset.antisymm (hsub hcard hfun)
     (hsub hcard.symm fun i ↦ (hfun i).symm))
 
@@ -360,9 +365,9 @@ theorem range_finsetBorelCode_eq :
     · have his : ¬ i < s.toFinset.card := by omega
       rw [← hu i]; simp [finsetBorelCode, his]
   · rintro ⟨hmem, hmono, hzero⟩
-    choose f hf using fun i : Fin k ↦ hmem i.1 i.2
+    choose f hf using fun i : Fin k ↦ hmem i.val i.isLt
     have hstrict : StrictMono f := fun i j hij ↦
-      borelLT_iff.mpr (by rw [hf i, hf j]; exact hmono i.1 j.1 hij j.2)
+      borelLT_iff.mpr (by rw [hf i, hf j]; exact hmono i.val j.val hij j.isLt)
     let s : Finset X := Finset.univ.map ⟨f, hstrict.injective⟩
     have hcard : s.card = k := by simp [s]
     have hord : ∀ i : Fin k, s.orderEmbOfFin hcard i = f i := fun i ↦
@@ -693,7 +698,7 @@ private lemma borelSectionSelector_eq_of_mem_orderedSectionTupleSet [Nonempty Y]
   refine borelMin_eq_of_mem_of_forall_borelLE (hp.1 ⟨0, hk⟩) fun y hy ↦ ?_
   rw [← range_snd_eq_verticalSection_of_encard_le hp hle] at hy
   rcases hy with ⟨j, rfl⟩
-  rcases eq_or_lt_of_le (Nat.zero_le j.1 : (⟨0, hk⟩ : Fin k) ≤ j) with heq | hlt
+  rcases eq_or_lt_of_le (Nat.zero_le j.val : (⟨0, hk⟩ : Fin k) ≤ j) with heq | hlt
   · rw [show (⟨0, hk⟩ : Fin k) = j from Fin.ext heq]; exact borelLE_refl _
   · exact borelLE_of_borelLT (hp.2 ⟨0, hk⟩ j hlt)
 
@@ -706,7 +711,7 @@ noncomputable def borelSectionFn [Nonempty Y] (R : Set (X × Y)) (M : ℕ) (i : 
     (fun h ↦
       @Finset.orderEmbOfFin Y (borelLinearOrder Y)
         (Set.finite_of_encard_le_coe h.2).toFinset _ rfl
-        ⟨min i.1 ((Set.finite_of_encard_le_coe h.2).toFinset.card - 1),
+        ⟨min i.val ((Set.finite_of_encard_le_coe h.2).toFinset.card - 1),
           Nat.lt_of_le_of_lt (Nat.min_le_right _ _)
             (Nat.sub_lt (Finset.card_pos.mpr
               ((Set.finite_of_encard_le_coe h.2).toFinset_nonempty.mpr h.1)) Nat.one_pos)⟩)
@@ -723,7 +728,7 @@ theorem borelSectionFn_of_notMem_fst_image [Nonempty Y] {R : Set (X × Y)} {M : 
 private lemma borelSectionFn_eq_of_mem_orderedSectionTupleSet [Nonempty Y] {R : Set (X × Y)}
     {M k : ℕ} (hk : 0 < k) (hkM : k ≤ M) (i : Fin M) {p : X × (Fin k → Y)}
     (hp : p ∈ orderedSectionTupleSet R k) (hle : (verticalSection R p.1).encard ≤ k) :
-    borelSectionFn R M i p.1 = p.2 ⟨min i.1 (k - 1), by omega⟩ := by
+    borelSectionFn R M i p.1 = p.2 ⟨min i.val (k - 1), by omega⟩ := by
   let _ : LinearOrder Y := borelLinearOrder Y
   have hne : (verticalSection R p.1).Nonempty := ⟨p.2 ⟨0, hk⟩, hp.1 ⟨0, hk⟩⟩
   have hleM : (verticalSection R p.1).encard ≤ M := le_trans hle (ENat.natCast_le_natCast.mpr hkM)
@@ -761,9 +766,9 @@ theorem range_borelSectionFn_eq_verticalSection [Nonempty Y] {R : Set (X × Y)} 
     have hyfin : y ∈ Set.range (hfin.toFinset.orderEmbOfFin rfl) := by
       rw [Finset.range_orderEmbOfFin]; exact hfin.mem_toFinset.mpr hy
     obtain ⟨j, rfl⟩ := Set.mem_range.mp hyfin
-    refine ⟨⟨j.1, lt_of_lt_of_le j.2 hcard_le⟩, ?_⟩
+    refine ⟨⟨j.val, lt_of_lt_of_le j.isLt hcard_le⟩, ?_⟩
     dsimp only [borelSectionFn]; split_ifs
-    congr!; exact Nat.min_eq_left (Nat.le_sub_one_of_lt j.2)
+    congr!; exact Nat.min_eq_left (Nat.le_sub_one_of_lt j.isLt)
 
 /-- When every vertical section of `R` has cardinality at most `M`, `R` is the union over
 `i : Fin M` of the images `(fun x ↦ (x, borelSectionFn R M i x)) '' (Prod.fst '' R)`. -/
@@ -793,9 +798,9 @@ theorem eq_iUnion_graph_borelSectionFn [Nonempty Y] {R : Set (X × Y)} {M : ℕ}
 
 private lemma exists_pos_card_orderedSectionTupleSet_of_mem_fst_image {R : Set (X × Y)} {M : ℕ}
     (hM : ∀ x : X, (verticalSection R x).encard ≤ M) {x : X} (hx : x ∈ Prod.fst '' R) :
-    ∃ (k : Fin M) (t : Fin (k.1 + 1) → Y),
-      (x, t) ∈ orderedSectionTupleSet R (k.1 + 1) ∧
-      (verticalSection R x).encard ≤ (k.1 + 1 : ℕ) := by
+    ∃ (k : Fin M) (t : Fin (k.val + 1) → Y),
+      (x, t) ∈ orderedSectionTupleSet R (k.val + 1) ∧
+      (verticalSection R x).encard ≤ (k.val + 1 : ℕ) := by
   have hne : (verticalSection R x).Nonempty := verticalSection_nonempty_iff.mpr hx
   have hle : (verticalSection R x).encard ≤ M := hM x
   have hfin : (verticalSection R x).Finite := Set.finite_of_encard_le_coe hle
@@ -991,7 +996,7 @@ theorem _root_.MeasurableSet.fst_image_of_encard_verticalSection_le {R : Set (X 
   have heq : Prod.fst '' R = {x : X | (verticalSection R x).encard ≤ (0 : ℕ)}ᶜ := by
     ext x
     rw [← verticalSection_nonempty_iff, Set.mem_compl_iff, Set.mem_ofPred_eq, Nat.cast_zero,
-      nonpos_iff_eq_zero, Set.encard_eq_zero, Set.nonempty_iff_ne_empty]
+      nonpos_iff_eq_zero, Set.encard_eq_zero, ← Set.ne_empty_iff_nonempty]
   exact heq ▸ (hR.setOf_encard_verticalSection_le hM 0).compl
 
 private lemma measurableSet_preimage_coord_orderedSectionTupleSet {R : Set (X × Y)}
@@ -1008,13 +1013,13 @@ private lemma measurableSet_preimage_coord_orderedSectionTupleSet {R : Set (X ×
 
 private lemma measurableSet_union_preimage_orderedSectionTupleSet [Nonempty Y] {R : Set (X × Y)}
     (hR : MeasurableSet R) {M : ℕ} (hM : ∀ x : X, (verticalSection R x).encard ≤ M)
-    (idx : (k : Fin M) → Fin (k.1 + 1)) {B : Set Y} (hB : MeasurableSet B) :
+    (idx : (k : Fin M) → Fin (k.val + 1)) {B : Set Y} (hB : MeasurableSet B) :
     MeasurableSet
-      ((⋃ k : Fin M, Prod.fst '' {p : X × (Fin (k.1 + 1) → Y) |
-        p ∈ orderedSectionTupleSet R (k.1 + 1) ∧
-          (verticalSection R p.1).encard ≤ (k.1 + 1 : ℕ) ∧ p.2 (idx k) ∈ B}) ∪
+      ((⋃ k : Fin M, Prod.fst '' {p : X × (Fin (k.val + 1) → Y) |
+        p ∈ orderedSectionTupleSet R (k.val + 1) ∧
+          (verticalSection R p.1).encard ≤ (k.val + 1 : ℕ) ∧ p.2 (idx k) ∈ B}) ∪
       ((Prod.fst '' R)ᶜ ∩ {_x : X | borelMin (∅ : Set Y) ∈ B})) := (MeasurableSet.iUnion fun k ↦
-    measurableSet_preimage_coord_orderedSectionTupleSet hR hM (k.1 + 1) (idx k) hB).union
+    measurableSet_preimage_coord_orderedSectionTupleSet hR hM (k.val + 1) (idx k) hB).union
     ((hR.fst_image_of_encard_verticalSection_le hM).compl.inter (MeasurableSet.const _))
 
 /-- **Bounded-section Lusin–Novikov uniformization**: if `R : Set (X × Y)` is measurable on a
@@ -1024,10 +1029,10 @@ theorem _root_.MeasurableSet.measurable_borelSectionSelector [Nonempty Y] {R : S
     (hR : MeasurableSet R) {M : ℕ} (hM : ∀ x : X, (verticalSection R x).encard ≤ M) :
     Measurable (borelSectionSelector R) := fun B hB ↦ by
   have hpre : borelSectionSelector R ⁻¹' B =
-      (⋃ k : Fin M, Prod.fst '' {p : X × (Fin (k.1 + 1) → Y) |
-        p ∈ orderedSectionTupleSet R (k.1 + 1) ∧
-          (verticalSection R p.1).encard ≤ (k.1 + 1 : ℕ) ∧
-          p.2 ⟨0, Nat.succ_pos k.1⟩ ∈ B}) ∪
+      (⋃ k : Fin M, Prod.fst '' {p : X × (Fin (k.val + 1) → Y) |
+        p ∈ orderedSectionTupleSet R (k.val + 1) ∧
+          (verticalSection R p.1).encard ≤ (k.val + 1 : ℕ) ∧
+          p.2 ⟨0, Nat.succ_pos k.val⟩ ∈ B}) ∪
       ((Prod.fst '' R)ᶜ ∩ {_x : X | borelMin (∅ : Set Y) ∈ B}) := by
     ext x; simp only [Set.mem_preimage, Set.mem_union, Set.mem_iUnion, Set.mem_inter_iff,
       Set.mem_compl_iff]
@@ -1037,15 +1042,15 @@ theorem _root_.MeasurableSet.measurable_borelSectionSelector [Nonempty Y] {R : S
       · obtain ⟨k, t, hp, hle⟩ := exists_pos_card_orderedSectionTupleSet_of_mem_fst_image hM hx
         exact Or.inl ⟨k, (x, t), ⟨hp, hle,
           borelSectionSelector_eq_of_mem_orderedSectionTupleSet
-            (Nat.succ_pos k.1) hp hle ▸ hxB⟩, rfl⟩
+            (Nat.succ_pos k.val) hp hle ▸ hxB⟩, rfl⟩
       · refine Or.inr ⟨hx, ?_⟩
         rw [Set.mem_ofPred_eq]
         rwa [borelSectionSelector, verticalSection_eq_empty_of_notMem_fst_image hx] at hxB
     · rintro (⟨k, ⟨x', t⟩, ⟨hp, hle, htB⟩, rfl⟩ | ⟨hx, h0B⟩)
-      · rwa [borelSectionSelector_eq_of_mem_orderedSectionTupleSet (Nat.succ_pos k.1) hp hle]
+      · rwa [borelSectionSelector_eq_of_mem_orderedSectionTupleSet (Nat.succ_pos k.val) hp hle]
       · rw [borelSectionSelector, verticalSection_eq_empty_of_notMem_fst_image hx]; exact h0B
   exact hpre ▸ measurableSet_union_preimage_orderedSectionTupleSet hR hM
-    (fun k ↦ ⟨0, Nat.succ_pos k.1⟩) hB
+    (fun k ↦ ⟨0, Nat.succ_pos k.val⟩) hB
 
 /-- **Bounded-section Lusin–Novikov section enumeration**: if `R : Set (X × Y)` is measurable on a
 product of standard Borel spaces with `[Nonempty Y]` and every vertical section has cardinality at
@@ -1054,10 +1059,10 @@ theorem _root_.MeasurableSet.measurable_borelSectionFn [Nonempty Y] {R : Set (X 
     (hR : MeasurableSet R) {M : ℕ} (hM : ∀ x : X, (verticalSection R x).encard ≤ M) (i : Fin M) :
     Measurable (borelSectionFn R M i) := fun B hB ↦ by
   have hpre : borelSectionFn R M i ⁻¹' B =
-      (⋃ k : Fin M, Prod.fst '' {p : X × (Fin (k.1 + 1) → Y) |
-        p ∈ orderedSectionTupleSet R (k.1 + 1) ∧
-          (verticalSection R p.1).encard ≤ (k.1 + 1 : ℕ) ∧
-          p.2 ⟨min i.1 (k.1 + 1 - 1), by omega⟩ ∈ B}) ∪
+      (⋃ k : Fin M, Prod.fst '' {p : X × (Fin (k.val + 1) → Y) |
+        p ∈ orderedSectionTupleSet R (k.val + 1) ∧
+          (verticalSection R p.1).encard ≤ (k.val + 1 : ℕ) ∧
+          p.2 ⟨min i.val (k.val + 1 - 1), by omega⟩ ∈ B}) ∪
       ((Prod.fst '' R)ᶜ ∩ {_x : X | borelMin (∅ : Set Y) ∈ B}) := by
     ext x; simp only [Set.mem_preimage, Set.mem_union, Set.mem_iUnion, Set.mem_inter_iff,
       Set.mem_compl_iff]
@@ -1065,18 +1070,18 @@ theorem _root_.MeasurableSet.measurable_borelSectionFn [Nonempty Y] {R : Set (X 
     · intro hxB
       by_cases hx : x ∈ Prod.fst '' R
       · obtain ⟨k, t, hp, hle⟩ := exists_pos_card_orderedSectionTupleSet_of_mem_fst_image hM hx
-        have hfn := borelSectionFn_eq_of_mem_orderedSectionTupleSet (Nat.succ_pos k.1)
+        have hfn := borelSectionFn_eq_of_mem_orderedSectionTupleSet (Nat.succ_pos k.val)
           (by omega) i hp hle
         exact Or.inl ⟨k, (x, t), ⟨hp, hle, hfn ▸ hxB⟩, rfl⟩
       · refine Or.inr ⟨hx, ?_⟩
         rw [Set.mem_ofPred_eq]; rwa [borelSectionFn_of_notMem_fst_image i hx] at hxB
     · rintro (⟨k, ⟨x', t⟩, ⟨hp, hle, htB⟩, rfl⟩ | ⟨hx, h0B⟩)
-      · have hfn := borelSectionFn_eq_of_mem_orderedSectionTupleSet (Nat.succ_pos k.1)
+      · have hfn := borelSectionFn_eq_of_mem_orderedSectionTupleSet (Nat.succ_pos k.val)
           (by omega) i hp hle
         rwa [hfn]
       · rwa [borelSectionFn_of_notMem_fst_image i hx]
   exact hpre ▸ measurableSet_union_preimage_orderedSectionTupleSet hR hM
-    (fun k ↦ ⟨min i.1 (k.1 + 1 - 1), by omega⟩) hB
+    (fun k ↦ ⟨min i.val (k.val + 1 - 1), by omega⟩) hB
 
 /-- Each piece `{p : X × Y | p.1 ∈ Prod.fst '' R ∧ p.2 = borelSectionFn R M i p.1}` in the
 bounded-section Lusin–Novikov decomposition is a measurable subset of `X × Y`. -/

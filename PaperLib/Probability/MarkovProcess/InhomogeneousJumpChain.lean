@@ -44,6 +44,12 @@ one-step row selector `ProbabilityTheory.selectFromRow`, discrete post-jump stat
   `ProbabilityTheory.inhomogeneousJumpChain_of_nonpos`,
   `ProbabilityTheory.measurable_inhomogeneousJumpChain`,
   `ProbabilityTheory.exists_Ico_inhomogeneousJumpChain_eq`.
+
+## References
+
+* Bernd Heidergott, Frank den Hollander, Ines Lindner, Azadeh Parvaneh, *Optimal Structure of
+  Signal Networks for Efficient Information Aggregation*, arXiv:2505.21350 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -295,7 +301,7 @@ private lemma measurableSet_dite_fin_find {α : Type*} [MeasurableSpace α] {n :
       (by classical exact if h : ∃ r : Fin n, P x r then Fin.find (P x) h else fb x) = k} := by
   have hset : {x |
       (by classical exact if h : ∃ r : Fin n, P x r then Fin.find (P x) h else fb x) = k} =
-      ({x | P x k} ∩ ⋂ j : {j : Fin n // j < k}, {x | P x j.1}ᶜ) ∪
+      ({x | P x k} ∩ ⋂ j : {j : Fin n // j < k}, {x | P x j.val}ᶜ) ∪
         ((⋂ r : Fin n, {x | P x r}ᶜ) ∩ {x | fb x = k}) := by
     ext x; classical
     simp only [mem_ofPred_eq, mem_union, mem_inter_iff, mem_iInter, mem_compl_iff, Subtype.forall]
@@ -306,7 +312,7 @@ private lemma measurableSet_dite_fin_find {α : Type*} [MeasurableSpace α] {n :
       exact ⟨fun h ↦ Or.inr ⟨hall, h⟩,
         fun h ↦ h.elim (fun ⟨hPk, _⟩ ↦ absurd hPk (hall k)) And.right⟩
   rw [hset]
-  exact ((hP k).inter (MeasurableSet.iInter fun j : {j : Fin n // j < k} ↦ (hP j.1).compl)).union
+  exact ((hP k).inter (MeasurableSet.iInter fun j : {j : Fin n // j < k} ↦ (hP j.val).compl)).union
     ((MeasurableSet.iInter fun r ↦ (hP r).compl).inter (hfb k))
 
 variable {S : Type*} [Fintype S] [Nonempty S]
@@ -370,12 +376,12 @@ theorem selectFromRow_of_dirac {row : S → ℝ} {i : S} (hi : row i = 1)
       ⟨k₀, by simpa [hcum] using hu1⟩
     rw [dite_eq_left hlt, Fin.find_eq_iff]
     refine ⟨by simpa [hcum] using hu1, fun j hjk ↦ ?_⟩
-    rw [hcum, ite_eq_right (not_le.mpr hjk)]; exact not_lt.mpr u.2.1
+    rw [hcum, ite_eq_right (not_le.mpr hjk)]; exact not_lt.mpr u.property.1
   · have hnlt : ¬ ∃ k,
         (u : ℝ) < ∑ j ∈ Finset.univ.filter (· ≤ k), row ((Fintype.equivFin S).symm j) := by
       rintro ⟨k, hk⟩; rw [hcum] at hk; by_cases hk₀ : k₀ ≤ k
       · rw [ite_eq_left hk₀] at hk; exact hu1 hk
-      · rw [ite_eq_right hk₀] at hk; exact not_lt.mpr u.2.1 hk
+      · rw [ite_eq_right hk₀] at hk; exact not_lt.mpr u.property.1 hk
     rw [dite_eq_right hnlt, dite_eq_left hpos, hfb]
 
 /-- For any probability vector `row` (`0 ≤ row j` and `∑ j, row j = 1`), `selectFromRow row` pushes
@@ -403,7 +409,7 @@ theorem volume_real_selectFromRow_eq {row : S → ℝ} (hnn : ∀ j, 0 ≤ row j
       Ico ⟨a_val, ha0, hab.trans hb1⟩ ⟨b_val, ha0.trans hab, hb1⟩ := by
     filter_upwards [show ∀ᵐ u : unitInterval ∂volume, u ≠ (1 : unitInterval) by
       rw [ae_iff]; simp] with u hu1
-    have hu_lt1 : (u : ℝ) < 1 := lt_of_le_of_ne u.2.2 fun h ↦ hu1 (Subtype.ext h)
+    have hu_lt1 : (u : ℝ) < 1 := lt_of_le_of_ne u.property.2 fun h ↦ hu1 (Subtype.ext h)
     have hlt_ex : ∃ r : Fin (Fintype.card S),
         (u : ℝ) < ∑ m ∈ Finset.univ.filter (· ≤ r), row ((Fintype.equivFin S).symm m) := by
       refine ⟨⟨Fintype.card S - 1, Nat.sub_lt Fintype.card_pos zero_lt_one⟩, ?_⟩
@@ -426,7 +432,7 @@ theorem volume_real_selectFromRow_eq {row : S → ℝ} (hnn : ∀ j, 0 ≤ row j
     refine ⟨fun ⟨huk, hmin⟩ ↦ ⟨?_, huk⟩, fun ⟨hau, hub⟩ ↦ ⟨hub, fun r hrk ↦ ?_⟩⟩
     · rcases Nat.eq_zero_or_pos k.val with hk0 | hkpos
       · have hempty : Finset.univ.filter (· < k) = ∅ := by ext m; simp [Fin.lt_def, hk0]
-        change a_val ≤ (u : ℝ); dsimp [a_val]; rw [hempty, Finset.sum_empty]; exact u.2.1
+        change a_val ≤ (u : ℝ); dsimp [a_val]; rw [hempty, Finset.sum_empty]; exact u.property.1
       · let k' : Fin (Fintype.card S) := ⟨k.val - 1, by omega⟩
         have hnPk' := not_lt.mp (hmin k' (by rw [Fin.lt_def]; dsimp [k']; omega))
         have hflt : Finset.univ.filter (· ≤ k') = Finset.univ.filter (· < k) := by
@@ -467,7 +473,7 @@ theorem measurableSet_selectFromRow_eq (j : S) :
       (fun r ↦ measurableSet_lt measurable_const
         ((measurable_pi_apply ((Fintype.equivFin S).symm r)).comp measurable_fst)) hconst_meas
   have hmain := measurableSet_dite_fin_find (P := P₂) (fb := fb₁)
-    (fun r ↦ measurableSet_lt (measurable_subtype_coe.comp measurable_snd)
+    (fun r ↦ measurableSet_lt (measurable_subtypeVal.comp measurable_snd)
       (Finset.measurable_sum _ fun m _ ↦
         (measurable_pi_apply ((Fintype.equivFin S).symm m)).comp measurable_fst))
     hfb_meas (Fintype.equivFin S j)

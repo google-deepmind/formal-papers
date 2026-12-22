@@ -46,6 +46,11 @@ isomorphisms along $K$-conjugates in $H$, and their $(H, K)$-swap characterizati
 - `Subgroup.mem_tensorCentralizer_comm_iff`, `Subgroup.mem_exteriorCentralizer_comm_iff`,
   `Subgroup.mem_centralizer_comm_iff`, `Subgroup.tensorCentralizer_bot_left`,
   `Subgroup.exteriorCentralizer_bot_left`.
+
+## References
+
+* Ahmad M. A. Alghamdi, Francesco G. Russo, *Remarks on the tensor degree of finite groups*,
+  arXiv:1309.5983 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -236,12 +241,12 @@ instance instNormalExteriorCentralizer : (H.exteriorCentralizer K).Normal :=
 -/
 def tensorCentralizerElemConjEquiv (h : H) (k₀ : K) :
     H.tensorCentralizerElem K h ≃* H.tensorCentralizerElem K (K.conjActionOn H k₀ h) where
-  toFun k := ⟨k₀ * k.1 * k₀⁻¹, by
+  toFun k := ⟨k₀ * k.val * k₀⁻¹, by
     rw [mem_tensorCentralizerElem_iff, ← NonabelianTensorProduct.actionRight_tprod,
-      (mem_tensorCentralizerElem_iff H K).mp k.2, map_one]⟩
-  invFun k := ⟨k₀⁻¹ * k.1 * k₀, by
+      (mem_tensorCentralizerElem_iff H K).mp k.property, map_one]⟩
+  invFun k := ⟨k₀⁻¹ * k.val * k₀, by
     rw [mem_tensorCentralizerElem_iff]
-    have hk' := (mem_tensorCentralizerElem_iff H K).mp k.2
+    have hk' := (mem_tensorCentralizerElem_iff H K).mp k.property
     have hact := congrArg (NonabelianTensorProduct.actionRight (H.conjActionOn K)
       (K.conjActionOn H) k₀⁻¹) hk'
     rw [NonabelianTensorProduct.actionRight_tprod, map_one, ← MulAut.mul_apply, ← map_mul,
@@ -277,12 +282,12 @@ theorem natCard_tensorCentralizerElem_conj (h : H) (k₀ : K) :
 def exteriorCentralizerElemConjEquiv (h : H) (k₀ : K) :
     H.exteriorCentralizerElem K h ≃*
       H.exteriorCentralizerElem K (K.conjActionOn H k₀ h) where
-  toFun k := ⟨k₀ * k.1 * k₀⁻¹, by
+  toFun k := ⟨k₀ * k.val * k₀⁻¹, by
     rw [mem_exteriorCentralizerElem_iff, ← NonabelianExterior.actionRight_wedge,
-      (mem_exteriorCentralizerElem_iff H K).mp k.2, map_one]⟩
-  invFun k := ⟨k₀⁻¹ * k.1 * k₀, by
+      (mem_exteriorCentralizerElem_iff H K).mp k.property, map_one]⟩
+  invFun k := ⟨k₀⁻¹ * k.val * k₀, by
     rw [mem_exteriorCentralizerElem_iff]
-    have hk' := (mem_exteriorCentralizerElem_iff H K).mp k.2
+    have hk' := (mem_exteriorCentralizerElem_iff H K).mp k.property
     have hact := congrArg (NonabelianExterior.actionRight H K k₀⁻¹) hk'
     rw [NonabelianExterior.actionRight_wedge, map_one, ← MulAut.mul_apply, ← map_mul,
       inv_mul_cancel, map_one, MulAut.one_apply] at hact
@@ -323,26 +328,26 @@ variable {G : Type*} [Group G] (H K : Subgroup G) [H.Normal]
 def centralizerElemConjEquiv (h : H) (k₀ : K) :
     ↥((Subgroup.centralizer {(h : G)}).subgroupOf K) ≃*
       ↥((Subgroup.centralizer {((K.conjActionOn H k₀ h : H) : G)}).subgroupOf K) where
-  toFun k := ⟨k₀ * k.1 * k₀⁻¹, by
+  toFun k := ⟨k₀ * k.val * k₀⁻¹, by
     rw [Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_singleton_iff,
       coe_conjActionOn_apply, Subgroup.coe_mul, Subgroup.coe_mul, InvMemClass.coe_inv]
-    have hc : (k.1 : G) * (h : G) = (h : G) * (k.1 : G) :=
-      Subgroup.mem_centralizer_singleton_iff.mp k.2
-    calc (k₀ : G) * (k.1 : G) * (k₀ : G)⁻¹ * ((k₀ : G) * (h : G) * (k₀ : G)⁻¹)
-        = (k₀ : G) * ((k.1 : G) * (h : G)) * (k₀ : G)⁻¹ := by group
-      _ = (k₀ : G) * ((h : G) * (k.1 : G)) * (k₀ : G)⁻¹ := by rw [hc]
-      _ = (k₀ : G) * (h : G) * (k₀ : G)⁻¹ * ((k₀ : G) * (k.1 : G) * (k₀ : G)⁻¹) := by group⟩
-  invFun k := ⟨k₀⁻¹ * k.1 * k₀, by
+    have hc : (k.val : G) * (h : G) = (h : G) * (k.val : G) :=
+      Subgroup.mem_centralizer_singleton_iff.mp k.property
+    calc (k₀ : G) * (k.val : G) * (k₀ : G)⁻¹ * ((k₀ : G) * (h : G) * (k₀ : G)⁻¹)
+        = (k₀ : G) * ((k.val : G) * (h : G)) * (k₀ : G)⁻¹ := by group
+      _ = (k₀ : G) * ((h : G) * (k.val : G)) * (k₀ : G)⁻¹ := by rw [hc]
+      _ = (k₀ : G) * (h : G) * (k₀ : G)⁻¹ * ((k₀ : G) * (k.val : G) * (k₀ : G)⁻¹) := by group⟩
+  invFun k := ⟨k₀⁻¹ * k.val * k₀, by
     rw [Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_singleton_iff]
-    have hk2 := k.2
+    have hk2 := k.property
     simp only [Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_singleton_iff,
       coe_conjActionOn_apply] at hk2
     have hc' := congrArg (fun x ↦ (k₀ : G)⁻¹ * x * (k₀ : G)) hk2
     simp only [Subgroup.coe_mul, InvMemClass.coe_inv] at hc' ⊢
-    calc ((k₀ : G)⁻¹ * (k.1 : G) * (k₀ : G)) * (h : G)
-        = (k₀ : G)⁻¹ * ((k.1 : G) * ((k₀ : G) * (h : G) * (k₀ : G)⁻¹)) * (k₀ : G) := by group
-      _ = (k₀ : G)⁻¹ * (((k₀ : G) * (h : G) * (k₀ : G)⁻¹) * (k.1 : G)) * (k₀ : G) := hc'
-      _ = (h : G) * ((k₀ : G)⁻¹ * (k.1 : G) * (k₀ : G)) := by group⟩
+    calc ((k₀ : G)⁻¹ * (k.val : G) * (k₀ : G)) * (h : G)
+        = (k₀ : G)⁻¹ * ((k.val : G) * ((k₀ : G) * (h : G) * (k₀ : G)⁻¹)) * (k₀ : G) := by group
+      _ = (k₀ : G)⁻¹ * (((k₀ : G) * (h : G) * (k₀ : G)⁻¹) * (k.val : G)) * (k₀ : G) := hc'
+      _ = (h : G) * ((k₀ : G)⁻¹ * (k.val : G) * (k₀ : G)) := by group⟩
   left_inv k :=
     Subtype.ext (Subtype.ext (by simp only [Subgroup.coe_mul, InvMemClass.coe_inv]; group))
   right_inv k :=
@@ -396,7 +401,7 @@ theorem tensorCentralizer_bot_left (K : Subgroup G) [K.Normal] :
   intro k
   rw [mem_tensorCentralizer_iff]
   intro h
-  have hh : h = 1 := Subtype.ext (Subgroup.mem_bot.mp h.2)
+  have hh : h = 1 := Subtype.ext (Subgroup.mem_bot.mp h.property)
   rw [hh, NonabelianTensorProduct.tprod_one_left]
 
 @[simp]
@@ -406,7 +411,7 @@ theorem exteriorCentralizer_bot_left (K : Subgroup G) [K.Normal] :
   intro k
   rw [mem_exteriorCentralizer_iff]
   intro h
-  have hh : h = 1 := Subtype.ext (Subgroup.mem_bot.mp h.2)
+  have hh : h = 1 := Subtype.ext (Subgroup.mem_bot.mp h.property)
   rw [hh, NonabelianExterior.wedge_one_left]
 
 end CentralizerSymmetry
@@ -421,7 +426,7 @@ theorem mem_centralizer_comm_iff {h : H} :
       (Subgroup.centralizer {(h : G)}).subgroupOf K = ⊤ := by
   rw [Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_iff, Subgroup.eq_top_iff']
   refine ⟨fun hk k ↦ ?_, fun hk k hkK ↦ ?_⟩
-  · rw [Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_singleton_iff]; exact hk k.1 k.2
+  · rw [Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_singleton_iff]; exact hk k.val k.property
   · have h' := hk ⟨k, hkK⟩
     rw [Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_singleton_iff] at h'; exact h'
 

@@ -27,6 +27,12 @@ bound `QMC.norm_walshCoeff_le`.
 - `QMC.norm_walshPeelCoeff_le`, `QMC.norm_walshPeelKernel_le`: `O(b ^ (-dickWeight b α k))` bounds.
 - `QMC.walshCoeffC_eq_peel_sum`, `QMC.walshCoeff_eq_peel_sum`, `QMC.norm_walshCoeff_le`:
   1D peeling representation and Dick's higher-order Walsh coefficient decay bound.
+
+## References
+
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -648,13 +654,13 @@ noncomputable def walshPeelCoeff (b : ℕ) : ℕ → ℕ → ℕ → ℂ
         if 1 ≤ τ ∧ τ < α + 1 then (-1 : ℂ) ^ τ * peelMean b κ d (τ - 1) else 0
       else
         ∑ m ∈ (Finset.Ico 1 (α + 1)).attach,
-          if m.1 < τ then
-            (-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1) *
-              walshPeelCoeff b (α + 1 - m.1) k' (τ - m.1)
+          if m.val < τ then
+            (-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1) *
+              walshPeelCoeff b (α + 1 - m.val) k' (τ - m.val)
           else 0
 termination_by α _ _ => α
 decreasing_by
-  have := (Finset.mem_Ico.1 m.2).1
+  have := (Finset.mem_Ico.1 m.property).1
   omega
 
 /-- Linear peeling kernel `K_{b, α, k}(x)` multiplying `f^{(α)}(x)` in Dick's 1D Walsh coefficient
@@ -672,10 +678,10 @@ noncomputable def walshPeelKernel (b : ℕ) : ℕ → ℕ → ℝ → ℂ
       else
         (-1 : ℂ) ^ (α + 1) * peelAntideriv b κ d α x * star (walsh b k' x) +
           ∑ m ∈ (Finset.Ico 1 (α + 1)).attach,
-            (-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1) * walshPeelKernel b (α + 1 - m.1) k' x
+            (-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1) * walshPeelKernel b (α + 1 - m.val) k' x
 termination_by α _ _ => α
 decreasing_by
-  have := (Finset.mem_Ico.1 m.2).1
+  have := (Finset.mem_Ico.1 m.property).1
   omega
 
 @[simp, grind =]
@@ -702,8 +708,8 @@ lemma walshPeelCoeff_self_eq_zero (b α k : ℕ) : walshPeelCoeff b α k α = 0 
         · simp only [hk', ↓reduceIte]
           refine Finset.sum_eq_zero fun m _ ↦ ?_
           split_ifs with hlt
-          · have hm1 : 1 ≤ m.1 := (Finset.mem_Ico.1 m.2).1
-            rw [ih (β + 1 - m.1) (by omega) _, mul_zero]
+          · have hm1 : 1 ≤ m.val := (Finset.mem_Ico.1 m.property).1
+            rw [ih (β + 1 - m.val) (by omega) _, mul_zero]
           · rfl
 
 @[simp, grind =]
@@ -795,34 +801,35 @@ theorem walshPeel_bounds {b : ℕ} (hb : 1 < b) :
           rwa [uIcc_of_le (zero_le_one' ℝ)]
         exact hcont_u.intervalIntegrable.const_mul _
     · have hm_term : ∀ m ∈ (Finset.Ico 1 (β + 1)).attach,
-          ‖(-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1)‖ *
-            (dickConst b (β + 1 - m.1) * (b : ℝ) ^ (-(dickWeight b (β + 1 - m.1) k' : ℤ))) ≤
+          ‖(-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1)‖ *
+            (dickConst b (β + 1 - m.val) * (b : ℝ) ^ (-(dickWeight b (β + 1 - m.val) k' : ℤ))) ≤
           (2 : ℝ) ^ β * (b : ℝ) ^ (β + 1) * dickConst b β *
             (b : ℝ) ^ (-(dickWeight b (β + 1) k : ℤ)) := by
         intro m _
-        have hm1 : 1 ≤ m.1 := (Finset.mem_Ico.1 m.2).1
-        have hm2 : m.1 < β + 1 := (Finset.mem_Ico.1 m.2).2
+        have hm1 : 1 ≤ m.val := (Finset.mem_Ico.1 m.property).1
+        have hm2 : m.val < β + 1 := (Finset.mem_Ico.1 m.property).2
         rw [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-        have hmean := norm_peelMean_le (b := b) (κ := κ) (d := d) (m := m.1 - 1) hb hκ0 hκ
+        have hmean := norm_peelMean_le (b := b) (κ := κ) (d := d) (m := m.val - 1) hb hκ0 hκ
         rw [Nat.sub_add_cancel hm1] at hmean
-        have h2le : (2 : ℝ) ^ (m.1 - 1) * (b : ℝ) ^ m.1 ≤ (2 : ℝ) ^ β * (b : ℝ) ^ (β + 1) :=
+        have h2le : (2 : ℝ) ^ (m.val - 1) * (b : ℝ) ^ m.val ≤ (2 : ℝ) ^ β * (b : ℝ) ^ (β + 1) :=
           mul_le_mul (pow_le_pow_right₀ (by norm_num) (by omega))
             (pow_le_pow_right₀ hb1 (by omega)) (by positivity) (by positivity)
-        have hdcle : dickConst b (β + 1 - m.1) ≤ dickConst b β := dickConst_mono hb (by omega)
-        have hpeel : dickWeight b (β + 1) k ≤ m.1 * (d + 1) + dickWeight b (β + 1 - m.1) k' :=
+        have hdcle : dickConst b (β + 1 - m.val) ≤ dickConst b β := dickConst_mono hb (by omega)
+        have hpeel : dickWeight b (β + 1) k ≤ m.val * (d + 1) + dickWeight b (β + 1 - m.val) k' :=
           dickWeight_peel_le hb hm1 (by omega) hk
-        have hzpow : (b : ℝ) ^ (-((m.1 * (d + 1) : ℕ) : ℤ)) *
-            (b : ℝ) ^ (-(dickWeight b (β + 1 - m.1) k' : ℤ)) ≤
+        have hzpow : (b : ℝ) ^ (-((m.val * (d + 1) : ℕ) : ℤ)) *
+            (b : ℝ) ^ (-(dickWeight b (β + 1 - m.val) k' : ℤ)) ≤
             (b : ℝ) ^ (-(dickWeight b (β + 1) k : ℤ)) := by
           rw [← zpow_add₀ hbpos.ne']; exact zpow_le_zpow_right₀ hb1 (by omega)
-        calc ‖peelMean b κ d (m.1 - 1)‖ *
-              (dickConst b (β + 1 - m.1) * (b : ℝ) ^ (-(dickWeight b (β + 1 - m.1) k' : ℤ)))
-            ≤ ((2 : ℝ) ^ (m.1 - 1) * (b : ℝ) ^ m.1 * (b : ℝ) ^ (-((m.1 * (d + 1) : ℕ) : ℤ))) *
-                (dickConst b (β + 1 - m.1) * (b : ℝ) ^ (-(dickWeight b (β + 1 - m.1) k' : ℤ))) :=
+        calc ‖peelMean b κ d (m.val - 1)‖ *
+              (dickConst b (β + 1 - m.val) * (b : ℝ) ^ (-(dickWeight b (β + 1 - m.val) k' : ℤ)))
+            ≤ ((2 : ℝ) ^ (m.val - 1) * (b : ℝ) ^ m.val * (b : ℝ) ^ (-((m.val * (d + 1) : ℕ) : ℤ))) *
+                (dickConst b (β + 1 - m.val) * (b : ℝ) ^ (-(dickWeight b (β +
+                    1 - m.val) k' : ℤ))) :=
               mul_le_mul_of_nonneg_right hmean (mul_nonneg (dickConst_pos hb _).le (by positivity))
-          _ = ((2 : ℝ) ^ (m.1 - 1) * (b : ℝ) ^ m.1 * dickConst b (β + 1 - m.1)) *
-                ((b : ℝ) ^ (-((m.1 * (d + 1) : ℕ) : ℤ)) *
-                  (b : ℝ) ^ (-(dickWeight b (β + 1 - m.1) k' : ℤ))) := by ring
+          _ = ((2 : ℝ) ^ (m.val - 1) * (b : ℝ) ^ m.val * dickConst b (β + 1 - m.val)) *
+                ((b : ℝ) ^ (-((m.val * (d + 1) : ℕ) : ℤ)) *
+                  (b : ℝ) ^ (-(dickWeight b (β + 1 - m.val) k' : ℤ))) := by ring
           _ ≤ ((2 : ℝ) ^ β * (b : ℝ) ^ (β + 1) * dickConst b β) *
                 (b : ℝ) ^ (-(dickWeight b (β + 1) k : ℤ)) :=
               mul_le_mul (mul_le_mul h2le hdcle (dickConst_pos hb _).le (by positivity))
@@ -831,19 +838,19 @@ theorem walshPeel_bounds {b : ℕ} (hb : 1 < b) :
       refine ⟨fun τ ↦ ?_, fun x hx ↦ ?_, ?_⟩
       · simp only [walshPeelCoeff, hnot, ↓reduceIte, d, k', hk'0]
         calc ‖∑ m ∈ (Finset.Ico 1 (β + 1)).attach,
-                if m.1 < τ then (-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1) *
-                  walshPeelCoeff b (β + 1 - m.1) k' (τ - m.1) else 0‖
+                if m.val < τ then (-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1) *
+                  walshPeelCoeff b (β + 1 - m.val) k' (τ - m.val) else 0‖
             ≤ ∑ m ∈ (Finset.Ico 1 (β + 1)).attach,
-                ‖if m.1 < τ then (-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1) *
-                  walshPeelCoeff b (β + 1 - m.1) k' (τ - m.1) else 0‖ := norm_sum_le _ _
+                ‖if m.val < τ then (-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1) *
+                  walshPeelCoeff b (β + 1 - m.val) k' (τ - m.val) else 0‖ := norm_sum_le _ _
           _ ≤ ∑ m ∈ (Finset.Ico 1 (β + 1)).attach,
                 (2 : ℝ) ^ β * (b : ℝ) ^ (β + 1) * dickConst b β *
                   (b : ℝ) ^ (-(dickWeight b (β + 1) k : ℤ)) := by
               refine Finset.sum_le_sum fun m _ ↦ ?_
               split_ifs
               · rw [norm_mul]
-                have hih := (ih (β + 1 - m.1) (by have := (Finset.mem_Ico.1 m.2).1; omega)
-                  (by have := (Finset.mem_Ico.1 m.2).2; omega) hk'0).1 (τ - m.1)
+                have hih := (ih (β + 1 - m.val) (by have := (Finset.mem_Ico.1 m.property).1; omega)
+                  (by have := (Finset.mem_Ico.1 m.property).2; omega) hk'0).1 (τ - m.val)
                 exact (mul_le_mul_of_nonneg_left hih (norm_nonneg _)).trans
                   (hm_term m (Finset.mem_attach _ _))
               · rw [norm_zero]; have := dickConst_pos hb β; positivity
@@ -861,34 +868,35 @@ theorem walshPeel_bounds {b : ℕ} (hb : 1 < b) :
             norm_star, norm_walsh, mul_one]
           exact hanti_bd x hx
         have htail : ‖∑ m ∈ (Finset.Ico 1 (β + 1)).attach,
-            (-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1) * walshPeelKernel b (β + 1 - m.1) k' x‖ ≤
+            (-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1) * walshPeelKernel b (β +
+                1 - m.val) k' x‖ ≤
             (β : ℝ) * ((2 : ℝ) ^ β * (b : ℝ) ^ (β + 1) * dickConst b β *
               (b : ℝ) ^ (-(dickWeight b (β + 1) k : ℤ))) := by
           calc _ ≤ ∑ m ∈ (Finset.Ico 1 (β + 1)).attach,
-                ‖(-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1) *
-                  walshPeelKernel b (β + 1 - m.1) k' x‖ := norm_sum_le _ _
+                ‖(-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1) *
+                  walshPeelKernel b (β + 1 - m.val) k' x‖ := norm_sum_le _ _
             _ ≤ ∑ m ∈ (Finset.Ico 1 (β + 1)).attach,
                   (2 : ℝ) ^ β * (b : ℝ) ^ (β + 1) * dickConst b β *
                     (b : ℝ) ^ (-(dickWeight b (β + 1) k : ℤ)) := by
                 refine Finset.sum_le_sum fun m _ ↦ ?_
                 rw [norm_mul]
-                have hih := (ih (β + 1 - m.1) (by have := (Finset.mem_Ico.1 m.2).1; omega)
-                  (by have := (Finset.mem_Ico.1 m.2).2; omega) hk'0).2.1 x hx
+                have hih := (ih (β + 1 - m.val) (by have := (Finset.mem_Ico.1 m.property).1; omega)
+                  (by have := (Finset.mem_Ico.1 m.property).2; omega) hk'0).2.1 x hx
                 exact (mul_le_mul_of_nonneg_left hih (norm_nonneg _)).trans
                   (hm_term m (Finset.mem_attach _ _))
             _ = _ := by rw [Finset.sum_const, nsmul_eq_mul, hcard_Ico]
         calc _ ≤ ‖(-1 : ℂ) ^ (β + 1) * peelAntideriv b κ d β x * star (walsh b k' x)‖ +
               ‖∑ m ∈ (Finset.Ico 1 (β + 1)).attach,
-                (-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1) *
-                  walshPeelKernel b (β + 1 - m.1) k' x‖ := norm_add_le _ _
+                (-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1) *
+                  walshPeelKernel b (β + 1 - m.val) k' x‖ := norm_add_le _ _
           _ ≤ _ := add_le_add hlead htail
           _ = dickConst b (β + 1) * (b : ℝ) ^ (-(dickWeight b (β + 1) k : ℤ)) := by
               rw [dickConst]; ring
       · have hfun : walshPeelKernel b (β + 1) k = fun x ↦
             ((-1 : ℂ) ^ (β + 1) * peelAntideriv b κ d β x) * star (walsh b k' x) +
               ∑ m ∈ (Finset.Ico 1 (β + 1)).attach,
-                ((-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1)) *
-                  walshPeelKernel b (β + 1 - m.1) k' x := by
+                ((-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1)) *
+                  walshPeelKernel b (β + 1 - m.val) k' x := by
           ext x; simp only [walshPeelKernel, hnot, ↓reduceIte, d, κ, k', hk'0]
         rw [hfun]
         have hcont_lead : ContinuousOn (fun x ↦ (-1 : ℂ) ^ (β + 1) * peelAntideriv b κ d β x)
@@ -897,11 +905,11 @@ theorem walshPeel_bounds {b : ℕ} (hb : 1 < b) :
         refine IntervalIntegrable.add
           ((intervalIntegrable_star_walsh hb).continuousOn_mul hcont_lead) ?_
         have hsum_int := IntervalIntegrable.sum (Finset.Ico 1 (β + 1)).attach
-          (f := fun m x ↦ ((-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1)) *
-            walshPeelKernel b (β + 1 - m.1) k' x)
+          (f := fun m x ↦ ((-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1)) *
+            walshPeelKernel b (β + 1 - m.val) k' x)
           (μ := volume) (a := 0) (b := 1) fun m _ ↦
-            (ih (β + 1 - m.1) (by have := (Finset.mem_Ico.1 m.2).1; omega)
-              (by have := (Finset.mem_Ico.1 m.2).2; omega) hk'0).2.2.const_mul _
+            (ih (β + 1 - m.val) (by have := (Finset.mem_Ico.1 m.property).1; omega)
+              (by have := (Finset.mem_Ico.1 m.property).2; omega) hk'0).2.2.const_mul _
         exact ⟨hsum_int.1.congr (Filter.Eventually.of_forall fun x ↦ Finset.sum_apply x _ _),
           hsum_int.2.congr (Filter.Eventually.of_forall fun x ↦ Finset.sum_apply x _ _)⟩
 
@@ -1053,8 +1061,8 @@ theorem walshCoeffC_eq_peel_sum_jet {b : ℕ} (hb : 1 < b) :
             (-1 : ℂ) ^ (β + 1) *
               (g (β + 1) x * peelAntideriv b κ d β x * star (walsh b k' x)) +
             ∑ m ∈ (Finset.Ico 1 (β + 1)).attach,
-              (-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1) *
-                (g (β + 1) x * walshPeelKernel b (β + 1 - m.1) k' x) := fun x ↦ by
+              (-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1) *
+                (g (β + 1) x * walshPeelKernel b (β + 1 - m.val) k' x) := fun x ↦ by
           simp only [walshPeelKernel, hnot, ↓reduceIte, d, κ, k', hk'0, mul_add, Finset.mul_sum]
           congr 1
           · ring
@@ -1070,16 +1078,16 @@ theorem walshCoeffC_eq_peel_sum_jet {b : ℕ} (hb : 1 < b) :
             (g (β + 1) x * peelAntideriv b κ d β x * star (walsh b k' x))) volume 0 1 :=
           ((intervalIntegrable_star_walsh hb).continuousOn_mul hcont_ga).const_mul _
         have hint_each : ∀ m ∈ (Finset.Ico 1 (β + 1)).attach,
-            IntervalIntegrable (fun x ↦ (-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1) *
-              (g (β + 1) x * walshPeelKernel b (β + 1 - m.1) k' x)) volume 0 1 := by
+            IntervalIntegrable (fun x ↦ (-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1) *
+              (g (β + 1) x * walshPeelKernel b (β + 1 - m.val) k' x)) volume 0 1 := by
           intro m _
-          exact ((walshPeel_bounds hb (β + 1 - m.1)
-            (by have := (Finset.mem_Ico.1 m.2).2; omega) hk'0).2.2.continuousOn_mul
+          exact ((walshPeel_bounds hb (β + 1 - m.val)
+            (by have := (Finset.mem_Ico.1 m.property).2; omega) hk'0).2.2.continuousOn_mul
               hcont_g).const_mul _
         have hsum_raw := IntervalIntegrable.sum (Finset.Ico 1 (β + 1)).attach hint_each
         have hint_sum : IntervalIntegrable (fun x ↦ ∑ m ∈ (Finset.Ico 1 (β + 1)).attach,
-            (-1 : ℂ) ^ m.1 * peelMean b κ d (m.1 - 1) *
-              (g (β + 1) x * walshPeelKernel b (β + 1 - m.1) k' x)) volume 0 1 :=
+            (-1 : ℂ) ^ m.val * peelMean b κ d (m.val - 1) *
+              (g (β + 1) x * walshPeelKernel b (β + 1 - m.val) k' x)) volume 0 1 :=
           ⟨hsum_raw.1.congr (Filter.Eventually.of_forall fun x ↦ Finset.sum_apply x _ _),
             hsum_raw.2.congr (Filter.Eventually.of_forall fun x ↦ Finset.sum_apply x _ _)⟩
         rw [intervalIntegral.integral_add hint_lead hint_sum,

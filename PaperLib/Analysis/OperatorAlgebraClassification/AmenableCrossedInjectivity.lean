@@ -71,9 +71,9 @@ private lemma crossedRightAct_inv_mul {G K : Type*} [Group G] [NormedAddCommGrou
 private lemma finsetTrunc_norm_sq {G K : Type*} [DecidableEq G] [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] (E : Finset G) (ζ : CrossedSpace G K) :
     ‖∑ a ∈ E, crossedIncl a (ζ a)‖ ^ 2 = ∑ a ∈ E, ‖ζ a‖ ^ 2 := by
-  have h1 := norm_sq_crossedSpace (∑ a ∈ E, crossedIncl a (ζ a))
+  have h1 := lp.hasSum_norm_sq (∑ a ∈ E, crossedIncl a (ζ a))
   have hcoeff (g : G) : (∑ a ∈ E, crossedIncl a (ζ a)) g = if g ∈ E then ζ g else 0 := by
-    rw [lp.coeFn_sum, Finset.sum_apply]
+    rw [FunLike.coe_sum, Finset.sum_apply]
     by_cases hg : g ∈ E
     · rw [Finset.sum_eq_single g]
       · simp [hg]
@@ -94,8 +94,8 @@ private lemma finsetTrunc_norm_le {G K : Type*} [DecidableEq G] [NormedAddCommGr
     ‖∑ a ∈ E, crossedIncl a (ζ a)‖ ≤ ‖ζ‖ := by
   have hsq : ‖∑ a ∈ E, crossedIncl a (ζ a)‖ ^ 2 ≤ ‖ζ‖ ^ 2 := by
     rw [finsetTrunc_norm_sq]
-    exact ((norm_sq_crossedSpace ζ).summable.sum_le_tsum E
-      (fun _ _ ↦ sq_nonneg _)).trans_eq (norm_sq_crossedSpace ζ).tsum_eq
+    exact ((lp.hasSum_norm_sq ζ).summable.sum_le_tsum E
+      (fun _ _ ↦ sq_nonneg _)).trans_eq (lp.hasSum_norm_sq ζ).tsum_eq
   nlinarith [norm_nonneg (∑ a ∈ E, crossedIncl a (ζ a)), norm_nonneg ζ]
 
 private lemma tendsto_finsetTrunc {G K : Type*} [DecidableEq G] [NormedAddCommGroup K]
@@ -327,11 +327,11 @@ private lemma crossedAvgF_norm_le {G K : Type*} [Group G] [DecidableEq G]
       have hE_eq (z : G) :
           ‖P z (∑ a ∈ E, crossedIncl a (ζ a))‖ ^ 2 =
             ∑ a ∈ E, if a * z ∈ F then ‖ζ a‖ ^ 2 else 0 := by
-        have h1 := norm_sq_crossedSpace (P z (∑ a ∈ E, crossedIncl a (ζ a)))
+        have h1 := lp.hasSum_norm_sq (P z (∑ a ∈ E, crossedIncl a (ζ a)))
         have hcoeff (g : G) :
             (P z (∑ a ∈ E, crossedIncl a (ζ a))) g =
               if g ∈ E ∧ g * z ∈ F then ζ g else 0 := by
-          rw [hP_sum, lp.coeFn_sum, Finset.sum_apply]
+          rw [hP_sum, FunLike.coe_sum, Finset.sum_apply]
           by_cases hg : g ∈ E
           · rw [Finset.sum_eq_single g]
             · by_cases hgz : g * z ∈ F <;> simp [hg, hgz]
@@ -643,8 +643,8 @@ private lemma isInjective_of_clm_exp {H' : Type*} [NormedAddCommGroup H']
         map_smul' := fun c T ↦ Subtype.ext (hE_smul c T) }
       fun _ hT ↦ Subtype.coe_le_coe.mp (by simpa [ZeroMemClass.coe_zero] using hE_pos _ hT)
     map_one' := Subtype.ext hE_one
-    map_mul_left' := fun b T ↦ Subtype.ext (hE_left b.1 b.2 T)
-    map_mul_right' := fun T b ↦ Subtype.ext (hE_right T b.1 b.2) }⟩
+    map_mul_left' := fun b T ↦ Subtype.ext (hE_left b.val b.property T)
+    map_mul_right' := fun T b ↦ Subtype.ext (hE_right T b.val b.property) }⟩
 
 private lemma orb_norm_bound {G K : Type*} [Group G] [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] [CompleteSpace K]
@@ -1014,11 +1014,11 @@ theorem IsInjective.unitaryCrossedVNA {G K : Type*} [Group G] [TopologicalSpace 
   let avgOp := crossedAvgOp μ U hU_one hU_mul hU_star
   refine isInjective_of_clm_exp
     (VonNeumannAlgebra.unitaryCrossedVNA M U hU_one hU_mul hU_star)
-    (fun T ↦ avgOp (E_plm T).1)
+    (fun T ↦ avgOp (E_plm T).val)
     (fun T ↦ mem_unitaryCrossedVNA_of_mem_crossedBlockVNA_of_comm_crossedRightAct
       M U hU_one hU_mul hU_star hU_M
-      (crossedAvgOp_block μ M U hU_one hU_mul hU_star hU_M (E_plm T).2)
-      (crossedAvgOp_comm hμ U hU_one hU_mul hU_star (E_plm T).1))
+      (crossedAvgOp_block μ M U hU_one hU_mul hU_star hU_M (E_plm T).property)
+      (crossedAvgOp_comm hμ U hU_one hU_mul hU_star (E_plm T).val))
     (fun T S ↦ by
       rw [congrArg Subtype.val (map_add E_plm T S)]
       exact crossedAvgOp_add μ U hU_one hU_mul hU_star _ _)
@@ -1033,7 +1033,7 @@ theorem IsInjective.unitaryCrossedVNA {G K : Type*} [Group G] [TopologicalSpace 
     (fun b hb T ↦ by
       let b_blk : VonNeumannAlgebra.crossedBlockVNA (G := G) M :=
         ⟨b, unitaryCrossedVNA_le_crossedBlockVNA M U hU_one hU_mul hU_star hU_M hb⟩
-      have hEb : (E_plm (b * T)).1 = b * (E_plm T).1 :=
+      have hEb : (E_plm (b * T)).val = b * (E_plm T).val :=
         congrArg Subtype.val (hEleft b_blk T)
       rw [hEb]
       exact crossedAvgOp_mul_left μ U hU_one hU_mul hU_star fun k ↦
@@ -1043,7 +1043,7 @@ theorem IsInjective.unitaryCrossedVNA {G K : Type*} [Group G] [TopologicalSpace 
     (fun T b hb ↦ by
       let b_blk : VonNeumannAlgebra.crossedBlockVNA (G := G) M :=
         ⟨b, unitaryCrossedVNA_le_crossedBlockVNA M U hU_one hU_mul hU_star hU_M hb⟩
-      have hEb : (E_plm (T * b)).1 = (E_plm T).1 * b :=
+      have hEb : (E_plm (T * b)).val = (E_plm T).val * b :=
         congrArg Subtype.val (hEright T b_blk)
       rw [hEb]
       exact crossedAvgOp_mul_right μ U hU_one hU_mul hU_star fun k ↦
@@ -1080,8 +1080,8 @@ private noncomputable def crossedToHaagerupEquiv (K : Type) [NormedAddCommGroup 
           ((lp.memℓp ξ).summable (by norm_num)))⟩
     change ‖η‖ = ‖ξ‖
     have hsq : ‖η‖ ^ 2 = ‖ξ‖ ^ 2 :=
-      (norm_sq_haagerupSpace η).unique
-        (Multiplicative.toAdd.symm.hasSum_iff.mpr (norm_sq_crossedSpace ξ))
+      (lp.hasSum_norm_sq η).unique
+        (Multiplicative.toAdd.symm.hasSum_iff.mpr (lp.hasSum_norm_sq ξ))
     nlinarith [norm_nonneg η, norm_nonneg ξ]
 
 /-- Injectivity is preserved by Haagerup's dyadic crossed product `crossedVNA`. -/

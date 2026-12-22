@@ -38,6 +38,11 @@ Gallagher's 1D Sobolev inequality (`PaperLib.NumberTheory.Sieve.ContinuousLargeS
 - `DirichletCharacter.sum_integral_norm_divisor_dirichletPoly_sq_le`,
   `DirichletCharacter.exists_sum_integral_norm_divisor_dirichletPoly_sq_le`: mean-square bounds
   for divisor-weighted Dirichlet polynomials on vertical lines $\sigma + i t$.
+
+## References
+
+* Wei Zhang, *On an exponential sum related to the Möbius function*, arXiv:2204.04613 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

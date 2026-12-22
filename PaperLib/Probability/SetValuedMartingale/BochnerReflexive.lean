@@ -1,25 +1,23 @@
 module
 
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondexpL1
-public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.MeasureTheory.Function.Holder
 
-import PaperLib.Analysis.Noncompactness.Separability
 import PaperLib.Analysis.NormedSpace.SuperReflexive
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-import Mathlib.MeasureTheory.Function.LpOrder
-import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Normed.Lp.Reflexive
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
-import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.Analysis.Normed.Module.Dual.Separable
+import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Dual
-import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -29,19 +27,18 @@ This module establishes two pillars of infinite-dimensional set-valued martingal
 standard Lean axioms:
 
 1. **Bochner–Phillips `L²` duality and reflexivity**:
-   - Pointwise evaluation pairing
-     `MeasureTheory.Lp.toDualBochnerL2 : Lp (StrongDual ℝ F) 2 μ →ₗᵢ[ℝ] StrongDual ℝ (Lp F 2 μ)`
-     is a linear isometry for arbitrary `(α, μ)` and real normed spaces `F`.
-   - When `μ` is `σ`-finite and `F` is a separable real normed space whose continuous dual
-     `StrongDual ℝ F` is also separable, `MeasureTheory.Lp.toDualBochnerL2_surjective` yields
-     `MeasureTheory.Lp.dualBochnerL2Equiv`.
+   - Building on `TauCeti`'s isometric pairing
+     `TauCeti.bochnerDualMap ℝ F μ 2 2 : Lp (StrongDual ℝ F) 2 μ →L[ℝ] StrongDual ℝ (Lp F 2 μ)`,
+     when `μ` is `σ`-finite and `F` is a separable real normed space whose continuous dual
+     `StrongDual ℝ F` is also separable, `MeasureTheory.Lp.bochnerDualMap_two_surjective` yields
+     the isometric isomorphism `MeasureTheory.Lp.dualBochnerL2Equiv`.
    - When `E` is a separable reflexive real Banach space and `μ` is `σ`-finite, `StrongDual ℝ E` is
-     separable via `NormedSpace.separableSpace_of_separableSpace_strongDual`, and iterating
+     separable via `TauCeti.separableSpace_of_separableSpace_strongDual`, and iterating
      `dualBochnerL2Equiv` proves reflexivity of `Lp E 2 μ`
      (`MeasureTheory.Lp.surjective_inclusionInDoubleDual_two_of_separable_reflexive`).
 2. **Weak compactness and Assani–Klei conditional-expectation closedness in `Lp E 1 P`**:
-   - Weak compactness of closed, convex, bounded sets in reflexive real normed spaces and
-     norm-closedness of convex weakly compact images under continuous linear maps.
+   - Weak compactness and norm-closedness of convex weakly compact images under continuous linear
+     maps.
    - **Assani–Klei theorem**: on a finite measure space `(Ω, P)` with values in a separable
      reflexive real Banach space `E`, for any integrable `ρ : Ω → ℝ`, a.e. closed, convex,
      `ρ`-bounded `F : Ω → Set E`, and `𝒜, ℬ ≤ mΩ`, the `𝒜`-measurable selection set is weakly
@@ -49,16 +46,14 @@ standard Lean axioms:
 
 ## Main declarations
 
-* `MeasureTheory.Lp.toDualBochnerL2`, `MeasureTheory.Lp.toDualBochnerL2_def`,
-  `MeasureTheory.Lp.toDualBochnerL2_apply`, `MeasureTheory.Lp.toDualBochnerL2_surjective`.
-* `MeasureTheory.Lp.dualBochnerL2Equiv`, `MeasureTheory.Lp.dualBochnerL2Equiv_def`,
-  `MeasureTheory.Lp.dualBochnerL2Equiv_apply`, `MeasureTheory.Lp.coe_dualBochnerL2Equiv`,
-  `MeasureTheory.Lp.dualBochnerL2Equiv_symm_toDualBochnerL2`,
-  `MeasureTheory.Lp.toDualBochnerL2_dualBochnerL2Equiv_symm`,
+* `MeasureTheory.Lp.bochnerDualMap_two_surjective`.
+* `MeasureTheory.Lp.dualBochnerL2Equiv`, `MeasureTheory.Lp.dualBochnerL2Equiv_apply`,
+  `MeasureTheory.Lp.coe_dualBochnerL2Equiv`,
+  `MeasureTheory.Lp.dualBochnerL2Equiv_symm_bochnerDualMap`,
+  `MeasureTheory.Lp.bochnerDualMap_dualBochnerL2Equiv_symm`,
   `MeasureTheory.Lp.integral_dualBochnerL2Equiv_symm_apply`.
 * `MeasureTheory.Lp.surjective_inclusionInDoubleDual_two_of_separable_reflexive`.
-* `NormedSpace.isCompact_toWeakSpace_of_surjective_inclusionInDoubleDual`,
-  `ContinuousLinearMap.continuous_weakSpace`, `ContinuousLinearMap.isCompact_toWeakSpace_image`,
+* `ContinuousLinearMap.isCompact_toWeakSpace_image`,
   `ContinuousLinearMap.isClosed_image_of_isCompact_toWeakSpace`.
 * `MeasureTheory.Lp.isCompact_toWeakSpace_ae_mem`,
   `MeasureTheory.Lp.isCompact_toWeakSpace_aestronglyMeasurable_ae_mem`,
@@ -67,6 +62,11 @@ standard Lean axioms:
 * `MeasureTheory.Lp.surjective_inclusionInDoubleDual_Lp_two_pi_fin_two_Icc`,
   `MeasureTheory.Lp.nontrivial_and_not_uniformConvexSpace_pi_fin_two_witness`,
   `MeasureTheory.Lp.not_surjective_inclusionInDoubleDual_Lp_two_lp_one_dirac`.
+
+## References
+
+* Luc Tri Tuyen, Vu Thai Luan, *A representation theorem for set-valued submartingales*,
+  arXiv:2312.04006 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,79 +90,6 @@ private lemma measurable_sup'_range_succ {α : Type*} {mα : MeasurableSpace α}
     funext fun x ↦ (Finset.sup'_apply Finset.nonempty_range_add_one q x).symm
   rw [heq]
   exact Finset.measurable_sup' _ fun k _ ↦ hq k
-
-/-- Every strongly measurable map into `StrongDual ℝ F` admits a single sequence in the closed unit
-ball of `F` norming all of its values simultaneously, without assuming separability of `F`. -/
-private lemma exists_seq_norm_le_one_opNorm_eq_ciSup_of_stronglyMeasurable
-    {α F : Type*} {mα : MeasurableSpace α} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {g : α → StrongDual ℝ F} (hg : StronglyMeasurable g) :
-    ∃ w : ℕ → F, (∀ k, ‖w k‖ ≤ 1) ∧ ∀ x : α, ‖g x‖ = ⨆ k : ℕ, |g x (w k)| := by
-  obtain ⟨c, -, hc_cnt, hc_dense⟩ := hg.isSeparable_range.exists_countable_dense_subset
-  obtain ⟨φ, hφ_range⟩ := (hc_cnt.insert 0).exists_eq_range (Set.insert_nonempty 0 c)
-  have hrange_sub : Set.range g ⊆ closure (Set.range φ) := by
-    rw [← hφ_range]
-    exact hc_dense.trans (closure_mono (Set.subset_insert 0 c))
-  have hex_vec : ∀ (m j : ℕ), ∃ u : F, ‖u‖ ≤ 1 ∧ ‖φ m‖ - 1 / ((j : ℝ) + 1) ≤ |φ m u| := by
-    intro m j
-    let t : ℝ := ‖φ m‖ - 1 / (2 * ((j : ℝ) + 1))
-    by_cases ht : t < 0
-    · refine ⟨0, by simp, ?_⟩
-      have h1 : 1 / (2 * ((j : ℝ) + 1)) ≤ 1 / ((j : ℝ) + 1) := by gcongr; linarith
-      simp only [map_zero, abs_zero]
-      linarith
-    · push Not at ht
-      have hnot_all : ¬ ∀ y : F, |φ m y| ≤ t * ‖y‖ := by
-        intro hall
-        have hle : ‖φ m‖ ≤ t := (φ m).opNorm_le_bound ht fun y ↦ by
-          rw [Real.norm_eq_abs]; exact hall y
-        have hpos : 0 < 1 / (2 * ((j : ℝ) + 1)) := by positivity
-        linarith
-      push Not at hnot_all
-      obtain ⟨y, hy⟩ := hnot_all
-      have hy_pos : 0 < ‖y‖ := by
-        by_contra hnp
-        push Not at hnp
-        simp [norm_le_zero_iff.mp hnp] at hy
-      refine ⟨‖y‖⁻¹ • y, ?_, ?_⟩
-      · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hy_pos.le), inv_mul_cancel₀ hy_pos.ne']
-      · rw [map_smul, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.mpr hy_pos)]
-        have hlt : t < ‖y‖⁻¹ * |φ m y| := (lt_inv_mul_iff₀ hy_pos).mpr (by linarith)
-        have h1 : 1 / (2 * ((j : ℝ) + 1)) ≤ 1 / ((j : ℝ) + 1) := by gcongr; linarith
-        linarith
-  choose u hu_norm hu_eval using hex_vec
-  let w : ℕ → F := fun k ↦ u k.unpair.1 k.unpair.2
-  have hw_norm : ∀ k, ‖w k‖ ≤ 1 := fun k ↦ hu_norm k.unpair.1 k.unpair.2
-  refine ⟨w, hw_norm, fun x ↦ ?_⟩
-  have hle_gx : ∀ k, |g x (w k)| ≤ ‖g x‖ := fun k ↦ by
-    calc |g x (w k)| = ‖g x (w k)‖ := (Real.norm_eq_abs _).symm
-      _ ≤ ‖g x‖ * ‖w k‖ := (g x).le_opNorm (w k)
-      _ ≤ ‖g x‖ * 1 := mul_le_mul_of_nonneg_left (hw_norm k) (norm_nonneg _)
-      _ = ‖g x‖ := mul_one _
-  have hbdd : BddAbove (Set.range fun k : ℕ ↦ |g x (w k)|) :=
-    ⟨‖g x‖, by rintro _ ⟨k, rfl⟩; exact hle_gx k⟩
-  refine le_antisymm ?_ (ciSup_le hle_gx)
-  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  obtain ⟨m, hm⟩ := Metric.mem_closure_range_iff.mp (hrange_sub (Set.mem_range_self x))
-    (ε / 3) (by positivity)
-  rw [_root_.dist_eq_norm] at hm
-  obtain ⟨j, hj⟩ := exists_nat_one_div_lt (show (0 : ℝ) < ε / 3 by positivity)
-  let k : ℕ := Nat.pair m j
-  have hwk : w k = u m j := by simp [w, k]
-  have hle_sup : |g x (w k)| ≤ ⨆ n : ℕ, |g x (w n)| := le_ciSup hbdd k
-  have hdiff_eval : |φ m (w k) - g x (w k)| ≤ ε / 3 := by
-    calc |φ m (w k) - g x (w k)| = ‖(φ m - g x) (w k)‖ := by rw [Real.norm_eq_abs]; rfl
-      _ ≤ ‖φ m - g x‖ * ‖w k‖ := (φ m - g x).le_opNorm (w k)
-      _ ≤ ‖φ m - g x‖ * 1 := mul_le_mul_of_nonneg_left (hw_norm k) (norm_nonneg _)
-      _ = ‖g x - φ m‖ := by rw [mul_one, norm_sub_rev]
-      _ ≤ ε / 3 := hm.le
-  have hnorm_gx : ‖g x‖ ≤ ‖φ m‖ + ε / 3 := by
-    calc ‖g x‖ = ‖φ m + (g x - φ m)‖ := by abel_nf
-      _ ≤ ‖φ m‖ + ‖g x - φ m‖ := norm_add_le _ _
-      _ ≤ ‖φ m‖ + ε / 3 := by linarith
-  have hφ_eval : ‖φ m‖ - 1 / ((j : ℝ) + 1) ≤ |φ m (w k)| := hwk ▸ hu_eval m j
-  have habs_tri : |φ m (w k)| ≤ |g x (w k)| + |φ m (w k) - g x (w k)| := by
-    simpa using abs_add_le (g x (w k)) (φ m (w k) - g x (w k))
-  linarith
 
 /-- On a separable real normed space `F`, there is a sequence in the closed unit ball norming every
 continuous linear functional in `StrongDual ℝ F`. -/
@@ -441,117 +368,6 @@ end NormingHelpers
 
 section BochnerDuality
 
-/-- The Bochner–Phillips integral pairing `g ↦ (f ↦ ∫ x, g x (f x) ∂μ)` is a linear isometry from
-`Lp (StrongDual ℝ F) 2 μ` into `StrongDual ℝ (Lp F 2 μ)` for every measure `μ` and real normed
-space `F`. -/
-noncomputable def toDualBochnerL2 {α F : Type*} {mα : MeasurableSpace α} (μ : Measure α)
-    [NormedAddCommGroup F] [NormedSpace ℝ F] :
-    Lp (StrongDual ℝ F) 2 μ →ₗᵢ[ℝ] StrongDual ℝ (Lp F 2 μ) where
-  toLinearMap := ((ContinuousLinearMap.id ℝ (StrongDual ℝ F)).lpPairing μ 2 2).toLinearMap
-  norm_map' g := by
-    let Λ : StrongDual ℝ (Lp F 2 μ) :=
-      (ContinuousLinearMap.id ℝ (StrongDual ℝ F)).lpPairing μ 2 2 g
-    change ‖Λ‖ = ‖g‖
-    have hupper : ‖Λ‖ ≤ ‖g‖ := by
-      refine Λ.opNorm_le_bound (norm_nonneg g) fun f ↦ ?_
-      have hpair : Λ f = ∫ x, g x (f x) ∂μ := by
-        simpa [Λ] using
-          ContinuousLinearMap.lpPairing_eq_integral
-            (ContinuousLinearMap.id ℝ (StrongDual ℝ F)) g f
-      rw [hpair, Real.norm_eq_abs]
-      have hint_app : Integrable (fun x ↦ g x (f x)) μ :=
-        (Lp.memLp g).integrable_apply (Lp.memLp f)
-      have hint_mul : Integrable (fun x ↦ ‖g x‖ * ‖f x‖) μ :=
-        memLp_one_iff_integrable.mp ((Lp.memLp g).norm.mul (Lp.memLp f).norm)
-      have h1 : |∫ x, g x (f x) ∂μ| ≤ ∫ x, ‖g x‖ * ‖f x‖ ∂μ :=
-        abs_integral_le_integral_abs.trans
-          (integral_mono hint_app.abs hint_mul fun x ↦ (g x).le_opNorm (f x))
-      have hnn : 0 ≤ ∫ x, ‖g x‖ * ‖f x‖ ∂μ :=
-        integral_nonneg fun _ ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)
-      have hle_e := TauCeti.enorm_integral_mul_le (μ := μ) (p := 2) (q := 2)
-        (u := fun x ↦ ‖g x‖) (v := fun x ↦ ‖f x‖)
-      have htop_g : eLpNorm (fun x ↦ ‖g x‖) 2 μ ≠ ∞ := (Lp.memLp g).norm.eLpNorm_lt_top.ne
-      have htop_f : eLpNorm (fun x ↦ ‖f x‖) 2 μ ≠ ∞ := (Lp.memLp f).norm.eLpNorm_lt_top.ne
-      have h2 := ENNReal.toReal_mono (ENNReal.mul_ne_top htop_g htop_f) hle_e
-      rw [ENNReal.toReal_mul, ← ofReal_norm, Real.norm_of_nonneg hnn,
-        ENNReal.toReal_ofReal hnn, eLpNorm_norm _ (Lp.aestronglyMeasurable g),
-        eLpNorm_norm _ (Lp.aestronglyMeasurable f), ← Lp.norm_def, ← Lp.norm_def] at h2
-      exact h1.trans h2
-    refine le_antisymm hupper ?_
-    obtain ⟨w, hw_norm, hw_sup⟩ :=
-      exists_seq_norm_le_one_opNorm_eq_ciSup_of_stronglyMeasurable (Lp.stronglyMeasurable g)
-    let φ : ℕ → α → ℝ := fun k x ↦ g x (w k)
-    have hφ_meas : ∀ k, Measurable (φ k) := fun k ↦
-      ((ContinuousLinearMap.apply ℝ ℝ (w k)).continuous.comp_stronglyMeasurable
-        (Lp.stronglyMeasurable g)).measurable
-    have hφ_lp : ∀ k, MemLp (φ k) 2 μ := fun k ↦
-      (ContinuousLinearMap.apply ℝ ℝ (w k)).comp_memLp' (Lp.memLp g)
-    have hpair : ∀ (k : ℕ) (s : α → ℝ) (hs : MemLp s 2 μ),
-        Λ ((((ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).flip).compLpL₂ 2 μ) (w k)
-          (hs.toLp s)) = ∫ x, φ k x * s x ∂μ := by
-      intro k s hs
-      let smulWk : ℝ →L[ℝ] F :=
-        (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).flip (w k)
-      have h1 : Λ ((((ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).flip).compLpL₂ 2 μ) (w k)
-          (hs.toLp s)) = ∫ x, g x ((smulWk.compLp (hs.toLp s)) x) ∂μ := by
-        simpa [Λ, smulWk] using ContinuousLinearMap.lpPairing_eq_integral
-          (ContinuousLinearMap.id ℝ (StrongDual ℝ F)) g _
-      rw [h1]; refine integral_congr_ae ?_
-      filter_upwards [smulWk.coeFn_compLp (hs.toLp s), hs.coeFn_toLp] with x hcomp hsx
-      rw [hcomp, hsx]; change (g x) (s x • w k) = φ k x * s x
-      rw [map_smul, smul_eq_mul, mul_comm]
-    let m : ℕ → α → ℝ := fun N x ↦
-      (Finset.range (N + 1)).sup' Finset.nonempty_range_add_one (fun k ↦ |φ k x|)
-    have hm_bound : ∀ N, eLpNorm (m N) 2 μ ≤ ENNReal.ofReal ‖Λ‖ := fun N ↦
-      (eLpNorm_sup_abs_le_of_pairing Λ w hw_norm φ hφ_meas hφ_lp hpair N).2
-    have hm_tendsto : ∀ x, Tendsto (fun N ↦ m N x) atTop (𝓝 ‖g x‖) := by
-      intro x
-      have hle_gx : ∀ k, |φ k x| ≤ ‖g x‖ := fun k ↦ by
-        calc |g x (w k)| = ‖g x (w k)‖ := (Real.norm_eq_abs _).symm
-          _ ≤ ‖g x‖ * ‖w k‖ := (g x).le_opNorm (w k)
-          _ ≤ ‖g x‖ * 1 := mul_le_mul_of_nonneg_left (hw_norm k) (norm_nonneg _)
-          _ = ‖g x‖ := mul_one _
-      have hbdd : BddAbove (Set.range fun k : ℕ ↦ |φ k x|) :=
-        ⟨‖g x‖, by rintro _ ⟨k, rfl⟩; exact hle_gx k⟩
-      have hmono_m : Monotone (fun N ↦ m N x) := fun i j hij ↦
-        Finset.sup'_mono (fun k ↦ |φ k x|)
-          (Finset.range_mono (Nat.add_le_add_right hij 1)) Finset.nonempty_range_add_one
-      have hbdd_m : BddAbove (Set.range fun N : ℕ ↦ m N x) :=
-        ⟨‖g x‖, by rintro _ ⟨N, rfl⟩; exact Finset.sup'_le _ _ fun j _ ↦ hle_gx j⟩
-      have hlim_m : Tendsto (fun N ↦ m N x) atTop (𝓝 (⨆ N : ℕ, m N x)) :=
-        tendsto_atTop_ciSup hmono_m hbdd_m
-      have hsup_eq : (⨆ N : ℕ, m N x) = ⨆ k : ℕ, |φ k x| :=
-        le_antisymm
-          (ciSup_le fun N ↦ Finset.sup'_le _ _ fun k _ ↦ le_ciSup hbdd k)
-          (ciSup_le fun k ↦ le_ciSup_of_le hbdd_m k
-            (Finset.le_sup' (fun j ↦ |φ j x|) (Finset.mem_range.mpr (Nat.lt_succ_self k))))
-      rwa [hsup_eq, ← hw_sup x] at hlim_m
-    have heLp_le : eLpNorm (fun x ↦ ‖g x‖) 2 μ ≤ ENNReal.ofReal ‖Λ‖ :=
-      Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hm_bound)
-        (fun N ↦ (measurable_sup'_range_succ (fun k x ↦ |φ k x|)
-          (fun k ↦ continuous_abs.measurable.comp (hφ_meas k)) N).aestronglyMeasurable)
-        (Lp.aestronglyMeasurable g).norm (Eventually.of_forall hm_tendsto)
-    rw [eLpNorm_norm _ (Lp.aestronglyMeasurable g)] at heLp_le
-    rw [Lp.norm_def]
-    exact ENNReal.toReal_le_of_le_ofReal (norm_nonneg Λ) heLp_le
-
-/-- Definitional characterization of `MeasureTheory.Lp.toDualBochnerL2` on underlying linear
-maps. -/
-theorem toDualBochnerL2_def {α F : Type*} {mα : MeasurableSpace α} (μ : Measure α)
-    [NormedAddCommGroup F] [NormedSpace ℝ F] :
-    (toDualBochnerL2 (F := F) μ).toLinearMap =
-      ((ContinuousLinearMap.id ℝ (StrongDual ℝ F)).lpPairing μ 2 2).toLinearMap := by
-  rfl
-
-/-- Evaluation of `MeasureTheory.Lp.toDualBochnerL2` as a pointwise pairing integral. -/
-@[simp, grind =]
-theorem toDualBochnerL2_apply {α F : Type*} {mα : MeasurableSpace α} (μ : Measure α)
-    [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (g : Lp (StrongDual ℝ F) 2 μ) (f : Lp F 2 μ) :
-    toDualBochnerL2 μ g f = ∫ x, g x (f x) ∂μ := by
-  simpa [toDualBochnerL2] using
-    ContinuousLinearMap.lpPairing_eq_integral (ContinuousLinearMap.id ℝ (StrongDual ℝ F)) g f
-
 /-- Every map into a separable dual space `StrongDual ℝ F` whose evaluations at vectors of `F` are
 all measurable is strongly measurable. -/
 private lemma stronglyMeasurable_strongDual_of_forall_eval_measurable
@@ -614,27 +430,26 @@ private lemma stronglyMeasurable_strongDual_of_forall_eval_measurable
 
 /-- **Bochner–Phillips `L²` duality theorem.** On a `σ`-finite measure space `(α, μ)`, when `F` is
 a separable real normed space whose continuous dual `StrongDual ℝ F` is also separable, every
-continuous linear functional on `Lp F 2 μ` is represented by `toDualBochnerL2 μ g` for some
-`g : Lp (StrongDual ℝ F) 2 μ`. -/
-theorem toDualBochnerL2_surjective {α F : Type*} {mα : MeasurableSpace α} {μ : Measure α}
+continuous linear functional on `Lp F 2 μ` is represented by `TauCeti.bochnerDualMap ℝ F μ 2 2 g`
+for some `g : Lp (StrongDual ℝ F) 2 μ`. -/
+theorem bochnerDualMap_two_surjective {α F : Type*} {mα : MeasurableSpace α} {μ : Measure α}
     [SigmaFinite μ] [NormedAddCommGroup F] [NormedSpace ℝ F]
     [TopologicalSpace.SeparableSpace F] [TopologicalSpace.SeparableSpace (StrongDual ℝ F)] :
-    Function.Surjective (toDualBochnerL2 (F := F) μ) := by
+    Function.Surjective (TauCeti.bochnerDualMap ℝ F μ 2 2) := by
   intro Λ
   classical
   let S : F →L[ℝ] Lp ℝ 2 μ →L[ℝ] Lp F 2 μ :=
     ((ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).flip).compLpL₂ 2 μ
   have hS_ae : ∀ (v : F) (h : Lp ℝ 2 μ), S v h =ᵐ[μ] fun x ↦ h x • v := fun v h ↦
     (((ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).flip) v).coeFn_compLp h
-  have h1lt2 : (1 : ℝ≥0∞) < 2 := by norm_num
-  let D_scal := dualEquiv ℝ μ 2 2 h1lt2 ENNReal.ofNat_ne_top
+  let D_scal := dualEquiv ℝ μ 2 2 ENNReal.ofNat_ne_top
   let Φ : F →ₗ[ℝ] Lp ℝ 2 μ :=
     { toFun := fun v ↦ D_scal.symm (Λ.comp (S v))
       map_add' := fun v₁ v₂ ↦ by rw [S.map_add, ContinuousLinearMap.comp_add, map_add]
       map_smul' := fun r v ↦ by
         rw [S.map_smul, ContinuousLinearMap.comp_smul, map_smul, RingHom.id_apply] }
   have hΦ_int : ∀ (v : F) (h : Lp ℝ 2 μ), ∫ x, Φ v x * h x ∂μ = Λ (S v h) := fun v h ↦
-    integral_dualEquiv_symm_mul h1lt2 ENNReal.ofNat_ne_top (Λ.comp (S v)) h
+    integral_dualEquiv_symm_mul ENNReal.ofNat_ne_top (Λ.comp (S v)) h
   let e : ℕ → F := TopologicalSpace.denseSeq F
   have he_dense : DenseRange e := TopologicalSpace.denseRange_denseSeq F
   let qComb : List (ℚ × ℕ) → F := fun l ↦ (l.map fun p ↦ (p.1 : ℝ) • e p.2).sum
@@ -971,15 +786,17 @@ theorem toDualBochnerL2_surjective {α F : Type*} {mα : MeasurableSpace α} {μ
         _ = Mₑ x := ENNReal.ofReal_toReal hx.2.ne
     · simp [hg_bad x hx]
   have hg_lp : MemLp g 2 μ := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-      hg_sm.aestronglyMeasurable, ENNReal.toReal_ofNat]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+        hg_sm.aestronglyMeasurable,
+      ENNReal.toReal_ofNat]
     have hle : ∫⁻ x, ‖g x‖ₑ ^ (2 : ℝ) ∂μ ≤ ENNReal.ofReal ‖Λ‖ ^ (2 : ℝ) :=
       (lintegral_mono fun x ↦ ENNReal.rpow_le_rpow (hg_enorm x) zero_le_two).trans hlint_le
     exact (ENNReal.rpow_le_rpow hle (by positivity)).trans_lt
       (ENNReal.rpow_lt_top_of_nonneg (by positivity)
         (ENNReal.rpow_lt_top_of_nonneg zero_le_two ENNReal.ofReal_ne_top).ne)
   refine ⟨hg_lp.toLp g, ?_⟩
-  let Λ' : StrongDual ℝ (Lp F 2 μ) := toDualBochnerL2 μ (hg_lp.toLp g)
+  let Λ' : StrongDual ℝ (Lp F 2 μ) := TauCeti.bochnerDualMap ℝ F μ 2 2 (hg_lp.toLp g)
   have hagree_S : ∀ (w : F) (h : Lp ℝ 2 μ), Λ' (S w h) = Λ (S w h) := fun w h ↦ by
     have hcont' : Continuous fun z : F ↦ Λ' (S z h) :=
       Λ'.continuous.comp ((ContinuousLinearMap.apply ℝ (Lp F 2 μ) h).continuous.comp S.continuous)
@@ -988,8 +805,8 @@ theorem toDualBochnerL2_surjective {α F : Type*} {mα : MeasurableSpace α} {μ
     refine hqComb_dense.induction ?_ (isClosed_eq hcont' hcont) w
     rintro _ ⟨l, rfl⟩
     rw [← hΦ_int (qComb l) h]
-    change toDualBochnerL2 μ (hg_lp.toLp g) (S (qComb l) h) = _
-    rw [toDualBochnerL2_apply]; refine integral_congr_ae ?_
+    change TauCeti.bochnerDualMap ℝ F μ 2 2 (hg_lp.toLp g) (S (qComb l) h) = _
+    rw [TauCeti.bochnerDualMap_apply]; refine integral_congr_ae ?_
     filter_upwards [hg_lp.coeFn_toLp, hS_ae (qComb l) h, hΩ₁_ae] with x hgx hsx hx
     rw [hgx, hsx, map_smul, smul_eq_mul, (hg_good x hx).1 (qComb l), hgFun_qComb x hx l, mul_comm]
   refine ContinuousLinearMap.ext fun f ↦ ?_
@@ -1010,55 +827,46 @@ theorem toDualBochnerL2_surjective {α F : Type*} {mα : MeasurableSpace α} {μ
 section DualBochnerL2EquivAPI
 
 variable {α F : Type*} {mα : MeasurableSpace α} {μ : Measure α} [SigmaFinite μ]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace.SeparableSpace F] [TopologicalSpace.SeparableSpace (StrongDual ℝ F)]
 
 variable (F μ) in
 /-- Bundled Bochner–Phillips linear isometric equivalence
 `Lp (StrongDual ℝ F) 2 μ ≃ₗᵢ[ℝ] StrongDual ℝ (Lp F 2 μ)` when `μ` is `σ`-finite and both `F` and
-`StrongDual ℝ F` are separable real Banach spaces. -/
+`StrongDual ℝ F` are separable real normed spaces. -/
 noncomputable def dualBochnerL2Equiv :
     Lp (StrongDual ℝ F) 2 μ ≃ₗᵢ[ℝ] StrongDual ℝ (Lp F 2 μ) :=
-  LinearIsometryEquiv.ofSurjective (toDualBochnerL2 μ) (toDualBochnerL2_surjective (F := F))
+  LinearIsometryEquiv.ofSurjective
+    { toLinearMap := (TauCeti.bochnerDualMap ℝ F μ 2 2).toLinearMap
+      norm_map' := TauCeti.norm_bochnerDualMap_of_ne_top ENNReal.ofNat_ne_top }
+    (bochnerDualMap_two_surjective (F := F))
 
-omit [CompleteSpace F] in
-variable (F μ) in
-/-- Definitional characterization of `MeasureTheory.Lp.dualBochnerL2Equiv`. -/
-theorem dualBochnerL2Equiv_def :
-    dualBochnerL2Equiv F μ =
-      LinearIsometryEquiv.ofSurjective (toDualBochnerL2 μ)
-        (toDualBochnerL2_surjective (F := F)) := by
-  rfl
-
-omit [CompleteSpace F] in
 /-- Pointwise integral evaluation of `MeasureTheory.Lp.dualBochnerL2Equiv`. -/
 @[grind =]
 theorem dualBochnerL2Equiv_apply (g : Lp (StrongDual ℝ F) 2 μ) (f : Lp F 2 μ) :
     dualBochnerL2Equiv F μ g f = ∫ x, g x (f x) ∂μ :=
-  toDualBochnerL2_apply μ g f
+  TauCeti.bochnerDualMap_apply g f
 
-omit [CompleteSpace F] in
 /-- Coercion of `MeasureTheory.Lp.dualBochnerL2Equiv` to a function agrees with
-`toDualBochnerL2`. -/
+`TauCeti.bochnerDualMap`. -/
 @[simp]
-theorem coe_dualBochnerL2Equiv : ⇑(dualBochnerL2Equiv F μ) = toDualBochnerL2 μ :=
+theorem coe_dualBochnerL2Equiv :
+    ⇑(dualBochnerL2Equiv F μ) = TauCeti.bochnerDualMap ℝ F μ 2 2 :=
   LinearIsometryEquiv.coe_ofSurjective _ _
 
-omit [CompleteSpace F] in
-/-- Left inverse identity for `MeasureTheory.Lp.dualBochnerL2Equiv` on `toDualBochnerL2`. -/
+/-- Left inverse identity for `MeasureTheory.Lp.dualBochnerL2Equiv` on `TauCeti.bochnerDualMap`. -/
 @[simp, grind =]
-theorem dualBochnerL2Equiv_symm_toDualBochnerL2 (g : Lp (StrongDual ℝ F) 2 μ) :
-    (dualBochnerL2Equiv F μ).symm (toDualBochnerL2 μ g) = g := by
+theorem dualBochnerL2Equiv_symm_bochnerDualMap (g : Lp (StrongDual ℝ F) 2 μ) :
+    (dualBochnerL2Equiv F μ).symm (TauCeti.bochnerDualMap ℝ F μ 2 2 g) = g := by
   rw [← coe_dualBochnerL2Equiv, LinearIsometryEquiv.symm_apply_apply]
 
-omit [CompleteSpace F] in
-/-- Right inverse identity for `MeasureTheory.Lp.dualBochnerL2Equiv` and `toDualBochnerL2`. -/
+/-- Right inverse identity for `MeasureTheory.Lp.dualBochnerL2Equiv` and
+`TauCeti.bochnerDualMap`. -/
 @[simp, grind =]
-theorem toDualBochnerL2_dualBochnerL2Equiv_symm (Λ : StrongDual ℝ (Lp F 2 μ)) :
-    toDualBochnerL2 μ ((dualBochnerL2Equiv F μ).symm Λ) = Λ := by
+theorem bochnerDualMap_dualBochnerL2Equiv_symm (Λ : StrongDual ℝ (Lp F 2 μ)) :
+    TauCeti.bochnerDualMap ℝ F μ 2 2 ((dualBochnerL2Equiv F μ).symm Λ) = Λ := by
   rw [← coe_dualBochnerL2Equiv, LinearIsometryEquiv.apply_symm_apply]
 
-omit [CompleteSpace F] in
 /-- Integral pairing against `(dualBochnerL2Equiv F μ).symm Λ` reproduces `Λ f`. -/
 @[simp]
 theorem integral_dualBochnerL2Equiv_symm_apply
@@ -1084,7 +892,7 @@ theorem surjective_inclusionInDoubleDual_two_of_separable_reflexive
     exact (TopologicalSpace.IsSeparable.of_separableSpace Set.univ).image J.continuous
   have : TopologicalSpace.SeparableSpace (StrongDual ℝ (StrongDual ℝ E)) := hsep_dd
   have : TopologicalSpace.SeparableSpace (StrongDual ℝ E) :=
-    NormedSpace.separableSpace_of_separableSpace_strongDual hsep_dd
+    TauCeti.separableSpace_of_separableSpace_strongDual ℝ (StrongDual ℝ E)
   let D₁ := dualBochnerL2Equiv E μ
   let D₂ := dualBochnerL2Equiv (StrongDual ℝ E) μ
   intro Ψ
@@ -1118,23 +926,6 @@ end MeasureTheory.Lp
 
 section WeakCompactnessAndLinearImages
 
-/-- In any reflexive real normed space `X`, every norm-closed, convex, norm-bounded subset `K` has
-compact image in `WeakSpace ℝ X`. -/
-theorem NormedSpace.isCompact_toWeakSpace_of_surjective_inclusionInDoubleDual
-    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    (hX : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ X))
-    {K : Set X} (hclosed : IsClosed K) (hconv : Convex ℝ K) (hbdd : Bornology.IsBounded K) :
-    IsCompact (toWeakSpace ℝ X '' K) :=
-  TauCeti.isCompact_toWeakSpace_of_isClosed_of_convex_of_isBounded hX hclosed hconv hbdd
-
-/-- Every continuous linear map `T : X →L[ℝ] Y` between real normed spaces is continuous with
-respect to their weak topologies `WeakSpace ℝ X` and `WeakSpace ℝ Y`. -/
-theorem ContinuousLinearMap.continuous_weakSpace
-    {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] (T : X →L[ℝ] Y) :
-    Continuous (fun w : WeakSpace ℝ X ↦ toWeakSpace ℝ Y (T ((toWeakSpace ℝ X).symm w))) :=
-  (WeakSpace.map T).continuous
-
 /-- Continuous linear maps between real normed spaces send weakly compact sets to weakly compact
 sets. -/
 theorem ContinuousLinearMap.isCompact_toWeakSpace_image
@@ -1142,12 +933,11 @@ theorem ContinuousLinearMap.isCompact_toWeakSpace_image
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] (T : X →L[ℝ] Y) {K : Set X}
     (hK : IsCompact (toWeakSpace ℝ X '' K)) :
     IsCompact (toWeakSpace ℝ Y '' (T '' K)) := by
-  have himg : (fun w : WeakSpace ℝ X ↦ toWeakSpace ℝ Y (T ((toWeakSpace ℝ X).symm w))) ''
-      (toWeakSpace ℝ X '' K) = toWeakSpace ℝ Y '' (T '' K) := by
+  have himg : WeakSpace.map T '' (toWeakSpace ℝ X '' K) = toWeakSpace ℝ Y '' (T '' K) := by
     rw [Set.image_image, Set.image_image]
     rfl
   rw [← himg]
-  exact hK.image T.continuous_weakSpace
+  exact hK.image (WeakSpace.map T).continuous
 
 /-- If `K` is a convex weakly compact subset of a real normed space `X`, then for any continuous
 linear map `T : X →L[ℝ] Y` into a real normed space `Y`, the image `T '' K` is norm-closed in
@@ -1206,7 +996,7 @@ theorem isCompact_toWeakSpace_ae_mem
   have hσ_aesm : AEStronglyMeasurable σ P :=
     Real.continuous_sqrt.comp_aestronglyMeasurable hw_int.aestronglyMeasurable
   have hσ_lp : MemLp σ 2 P := by
-    rw [memLp_iff,
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
       eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hσ_aesm,
       ENNReal.toReal_ofNat]
     have hlint_eq : ∫⁻ ω, ‖σ ω‖ₑ ^ (2 : ℝ) ∂P = ∫⁻ ω, ‖w ω‖ₑ ∂P := by
@@ -1305,7 +1095,7 @@ theorem isCompact_toWeakSpace_ae_mem
   have hrefl2 : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ (Lp E 2 P)) :=
     surjective_inclusionInDoubleDual_two_of_separable_reflexive hE
   have hcomp2 : IsCompact (toWeakSpace ℝ (Lp E 2 P) '' K₂) :=
-    NormedSpace.isCompact_toWeakSpace_of_surjective_inclusionInDoubleDual hrefl2
+    TauCeti.isCompact_toWeakSpace_of_isClosed_of_convex_of_isBounded hrefl2
       hK₂_closed hK₂_conv hK₂_bdd
   rw [← hΦ_img]
   exact Φ.isCompact_toWeakSpace_image hcomp2

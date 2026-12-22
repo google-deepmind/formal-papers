@@ -49,6 +49,11 @@ The proof proceeds in three stages:
 * `ProbabilityTheory.exists_ne_isMartingaleCouplingMeasure_of_convexOrder`,
   `ProbabilityTheory.not_exists_isMartingaleCouplingMeasure_dirac_of_ne`: positive and negative
   non-vacuity / sharpness witnesses on `ℝ`.
+
+## References
+
+* Joshua Habiger, Pratyaydipta Rudra, *Minimally Discrete and Minimally Randomized p-Values*,
+  arXiv:2602.18656 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,7 +237,7 @@ private lemma dyadicCell_subset_Ioo (n : ℕ) (k : Fin (2 ^ n)) :
   intro u hu
   have h2pos : (0 : ℝ) < (2 ^ n : ℝ) := by positivity
   have hk_lt : (k : ℝ) + 1 ≤ (2 ^ n : ℝ) := by exact_mod_cast Nat.succ_le_of_lt k.isLt
-  exact ⟨(div_nonneg (Nat.cast_nonneg k.1) h2pos.le).trans_lt hu.1,
+  exact ⟨(div_nonneg (Nat.cast_nonneg k.val) h2pos.le).trans_lt hu.1,
     hu.2.trans_le ((div_le_one h2pos).mpr hk_lt)⟩
 
 private lemma volume_real_dyadicCell (n : ℕ) (k : Fin (2 ^ n)) :
@@ -245,18 +250,18 @@ private lemma volume_real_dyadicCell (n : ℕ) (k : Fin (2 ^ n)) :
 private lemma setIntegral_dyadic_eq_sum (n : ℕ) {g : ℝ → ℝ}
     (hg : IntegrableOn g (Set.Ioo (0 : ℝ) 1)) {m : ℕ} (hm : m ≤ 2 ^ n) :
     ∫ u in Set.Ioo (0 : ℝ) ((m : ℝ) / (2 ^ n : ℝ)), g u =
-      ∑ k : Fin (2 ^ n) with k.1 < m, ∫ u in dyadicCell n k, g u := by
+      ∑ k : Fin (2 ^ n) with k.val < m, ∫ u in dyadicCell n k, g u := by
   have h2pos : (0 : ℝ) < (2 ^ n : ℝ) := by positivity
   induction m with
   | zero => simp
   | succ r ih =>
     have hr_lt : r < 2 ^ n := Nat.lt_of_succ_le hm
     let kr : Fin (2 ^ n) := ⟨r, hr_lt⟩
-    have hfilt : (Finset.univ.filter fun k : Fin (2 ^ n) ↦ k.1 < r + 1) =
-        insert kr (Finset.univ.filter fun k : Fin (2 ^ n) ↦ k.1 < r) := by
+    have hfilt : (Finset.univ.filter fun k : Fin (2 ^ n) ↦ k.val < r + 1) =
+        insert kr (Finset.univ.filter fun k : Fin (2 ^ n) ↦ k.val < r) := by
       ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Fin.ext_iff, kr]; omega
-    have hnm : kr ∉ Finset.univ.filter fun k : Fin (2 ^ n) ↦ k.1 < r := by simp [kr]
+    have hnm : kr ∉ Finset.univ.filter fun k : Fin (2 ^ n) ↦ k.val < r := by simp [kr]
     rw [hfilt, Finset.sum_insert hnm, ← ih hr_lt.le]
     rcases Nat.eq_zero_or_pos r with rfl | hr_pos
     · simp [dyadicCell, kr]
@@ -281,7 +286,7 @@ private lemma setIntegral_Ioo_zero_one_eq_sum_dyadicCell (n : ℕ) {g : ℝ → 
     ∫ u in Set.Ioo (0 : ℝ) 1, g u = ∑ k : Fin (2 ^ n), ∫ u in dyadicCell n k, g u := by
   have h2pos : (0 : ℝ) < (2 ^ n : ℝ) := by positivity
   have hfull := setIntegral_dyadic_eq_sum n hg le_rfl
-  have hfilt : (Finset.univ.filter fun k : Fin (2 ^ n) ↦ k.1 < 2 ^ n) = Finset.univ := by
+  have hfilt : (Finset.univ.filter fun k : Fin (2 ^ n) ↦ k.val < 2 ^ n) = Finset.univ := by
     ext k; simp
   have hcast : ((2 ^ n : ℕ) : ℝ) / (2 ^ n : ℝ) = 1 := by push_cast; exact div_self h2pos.ne'
   rwa [hcast, hfilt] at hfull
@@ -299,7 +304,7 @@ private lemma antitone_dyadicQuantileAvg {μ : Measure ℝ} [IsProbabilityMeasur
   let m : ℝ := (((j : ℝ) + 1) / (2 ^ n : ℝ))
   have hm_mem : m ∈ Set.Ioo (0 : ℝ) 1 := by
     have hj1 : (j : ℝ) + 1 < (2 ^ n : ℝ) := by
-      have : j.1 + 1 ≤ k.1 := hlt
+      have : j.val + 1 ≤ k.val := hlt
       exact_mod_cast lt_of_le_of_lt this k.isLt
     exact ⟨by positivity, (div_lt_one h2pos).mpr hj1⟩
   have hle_j : ∀ u ∈ dyadicCell n j, survivalQuantile μ m ≤ survivalQuantile μ u := fun u hu ↦
@@ -327,7 +332,7 @@ private lemma antitone_dyadicQuantileAvg {μ : Measure ℝ} [IsProbabilityMeasur
 private lemma setIntegral_Ioo_dyadic_eq_sum {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : Integrable id μ) (n : ℕ) {m : ℕ} (hm : m ≤ 2 ^ n) :
     ∫ u in Set.Ioo (0 : ℝ) ((m : ℝ) / (2 ^ n : ℝ)), survivalQuantile μ u =
-      (2 ^ n : ℝ)⁻¹ * ∑ k : Fin (2 ^ n) with k.1 < m, dyadicQuantileAvg μ n k := by
+      (2 ^ n : ℝ)⁻¹ * ∑ k : Fin (2 ^ n) with k.val < m, dyadicQuantileAvg μ n k := by
   have h2pos : (0 : ℝ) < (2 ^ n : ℝ) := by positivity
   rw [setIntegral_dyadic_eq_sum n ((integrableOn_survivalQuantile_iff μ).mpr hμ) hm,
     Finset.mul_sum]
@@ -351,7 +356,7 @@ private lemma convexOn_subgradient_rightDeriv {g : ℝ → ℝ} (hg : ConvexOn �
 private lemma sum_convexOn_le_of_prefix_sum_le {N : ℕ} [NeZero N] {x y : Fin N → ℝ}
     (hx : Antitone x)
     (hpref : ∀ m : ℕ, m ≤ N →
-      ∑ k : Fin N with k.1 < m, x k ≤ ∑ k : Fin N with k.1 < m, y k)
+      ∑ k : Fin N with k.val < m, x k ≤ ∑ k : Fin N with k.val < m, y k)
     (htot : ∑ k : Fin N, x k = ∑ k : Fin N, y k)
     {g : ℝ → ℝ} (hg : ConvexOn ℝ Set.univ g) :
     ∑ k : Fin N, g (x k) ≤ ∑ k : Fin N, g (y k) := by
@@ -359,18 +364,18 @@ private lemma sum_convexOn_le_of_prefix_sum_le {N : ℕ} [NeZero N] {x y : Fin N
   have hd_anti : Antitone d := fun i j hij ↦
     hg.monotoneOn_rightDeriv (by rw [interior_univ]; exact mem_univ _)
       (by rw [interior_univ]; exact mem_univ _) (hx hij)
-  let S : ℕ → ℝ := fun m ↦ ∑ k : Fin N with k.1 < m, (y k - x k)
+  let S : ℕ → ℝ := fun m ↦ ∑ k : Fin N with k.val < m, (y k - x k)
   have hS_nonneg : ∀ m : ℕ, m ≤ N → 0 ≤ S m := fun m hm ↦ by
     dsimp only [S]; rw [Finset.sum_sub_distrib, sub_nonneg]; exact hpref m hm
   have hS_zero : S 0 = 0 := by simp [S]
   have hS_N : S N = 0 := by
     dsimp only [S]
-    have hfilt : (Finset.univ.filter fun k : Fin N ↦ k.1 < N) = Finset.univ := by ext k; simp
+    have hfilt : (Finset.univ.filter fun k : Fin N ↦ k.val < N) = Finset.univ := by ext k; simp
     rw [hfilt, Finset.sum_sub_distrib, htot, sub_self]
-  have hS_step : ∀ k : Fin N, S (k.1 + 1) - S k.1 = y k - x k := fun k ↦ by
+  have hS_step : ∀ k : Fin N, S (k.val + 1) - S k.val = y k - x k := fun k ↦ by
     dsimp only [S]
-    have hfilt : (Finset.univ.filter fun j : Fin N ↦ j.1 < k.1 + 1) =
-        insert k (Finset.univ.filter fun j : Fin N ↦ j.1 < k.1) := by
+    have hfilt : (Finset.univ.filter fun j : Fin N ↦ j.val < k.val + 1) =
+        insert k (Finset.univ.filter fun j : Fin N ↦ j.val < k.val) := by
       ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Fin.ext_iff]; omega
     rw [hfilt, Finset.sum_insert (by simp), add_sub_cancel_right]
@@ -414,8 +419,8 @@ private lemma convexOrder_dyadicQuantileAvg {μ ν : Measure ℝ}
       ∫ u in Set.Ioo 0 p, survivalQuantile μ u ≤ ∫ u in Set.Ioo 0 p, survivalQuantile ν u :=
     ((tfae_isIncreasingConvexOrder_real hμ hν).out 1 5).mp h.isIncreasingConvexOrder
   have hpref : ∀ m : ℕ, m ≤ 2 ^ n →
-      ∑ k : Fin (2 ^ n) with k.1 < m, dyadicQuantileAvg μ n k ≤
-        ∑ k : Fin (2 ^ n) with k.1 < m, dyadicQuantileAvg ν n k := fun m hm ↦ by
+      ∑ k : Fin (2 ^ n) with k.val < m, dyadicQuantileAvg μ n k ≤
+        ∑ k : Fin (2 ^ n) with k.val < m, dyadicQuantileAvg ν n k := fun m hm ↦ by
     have hscale : ∀ {a b : ℝ}, (2 ^ n : ℝ)⁻¹ * a ≤ (2 ^ n : ℝ)⁻¹ * b → a ≤ b := fun hab ↦ by
       have := mul_le_mul_of_nonneg_left hab h2pos.le
       rwa [mul_inv_cancel_left₀ h2pos.ne', mul_inv_cancel_left₀ h2pos.ne'] at this
@@ -431,7 +436,7 @@ private lemma convexOrder_dyadicQuantileAvg {μ ν : Measure ℝ}
           ⟨by positivity, (div_lt_one h2pos).mpr (by exact_mod_cast hm_lt)⟩
   have htot : ∑ k : Fin (2 ^ n), dyadicQuantileAvg μ n k =
       ∑ k : Fin (2 ^ n), dyadicQuantileAvg ν n k := by
-    have hfilt : (Finset.univ.filter fun k : Fin (2 ^ n) ↦ k.1 < 2 ^ n) = Finset.univ := by
+    have hfilt : (Finset.univ.filter fun k : Fin (2 ^ n) ↦ k.val < 2 ^ n) = Finset.univ := by
       ext k; simp
     have hcast : ((2 ^ n : ℕ) : ℝ) / (2 ^ n : ℝ) = 1 := by push_cast; exact div_self h2pos.ne'
     have h1 := setIntegral_Ioo_dyadic_eq_sum hμ n (le_refl (2 ^ n))
@@ -514,7 +519,7 @@ private lemma integral_unifEmpMeasure_dyadic_eq_setIntegral {μ : Measure ℝ} (
   have hstep_on_cell : ∀ (k : Fin (2 ^ n)) (u : ℝ), u ∈ dyadicCell n k →
       dyadicStepFun μ n u = dyadicQuantileAvg μ n k := fun k u hu ↦ by
     have hu01 := dyadicCell_subset_Ioo n k hu
-    have hfl : Nat.floor ((2 ^ n : ℝ) * u) = k.1 :=
+    have hfl : Nat.floor ((2 ^ n : ℝ) * u) = k.val :=
       (Nat.floor_eq_iff (mul_nonneg h2pos.le hu01.1.le)).mpr
         ⟨(div_le_iff₀' h2pos).mp hu.1.le, (lt_div_iff₀' h2pos).mp hu.2⟩
     simp only [dyadicStepFun, hu01.1, hu01.2, and_self, dite_true]

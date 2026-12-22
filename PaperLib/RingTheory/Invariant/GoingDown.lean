@@ -24,19 +24,19 @@ finite-group invariant extensions without normality or domain assumptions, and e
 non-normal cuspidal polynomial invariant extension separating invariant Going-Down from classical
 normal Going-Down:
 
-1. **Integral closedness (`\label{prop:inv-normality}`)**: Relative integral closedness descends to
+1. **Integral closedness**: Relative integral closedness descends to
    fixed subrings and subalgebras along injective equivariant or semilinear maps
    (`SMulDistribClass`), specializing to `M`-stable subrings and characterizing when `C^M` is
    integrally closed in `C`. For any group `G` acting on an integrally closed domain `B`, extending
    `G` to `FractionRing B` proves `IsIntegrallyClosed` for `B^G` and for any injective
    `G`-invariant base `A` via explicit isomorphisms `A ≃+* B^G` and `A ≃ₐ[R] B^G`.
-2. **Going-Down, heights, and Krull dimension (`\label{thm:inv-going-down}`)**: For a finite group
+2. **Going-Down, heights, and Krull dimension**: For a finite group
    `G` and `G`-invariant extension `A → B` with `G` commuting with `A`, `Spec(B) → Spec(A)` is
    surjective iff `ker(algebraMap A B) ≤ nilradical A` (sharp on `ℤ → ZMod 2`), under which
    lying-over, going-up, and transitive `G`-orbits yield `Algebra.HasGoingDown A B`, prime and
    ideal height preservation, and `ringKrullDim B = ringKrullDim A` (hence unconditionally for
    `B^G ↪ B`).
-3. **Non-normal cuspidal witness (`\label{prop:inv-going-down-nonnormal-witness}`)**: Equipping
+3. **Non-normal cuspidal witness**: Equipping
    `B = (ℚ[X^2, X^3])[Y]` with the involutive `Multiplicative (ZMod 2)` negation `Y ↦ -Y` gives a
    nontrivial domain whose proper invariant subring `B^G ≠ ⊤` satisfies `Algebra.HasGoingDown`
    even though neither `B` nor `B^G` is integrally closed.
@@ -116,7 +116,7 @@ restricts to an algebra structure of `FixedPoints.subring C M` over `FixedPoints
 instance instAlgebraSubring [SMulDistribClass M B C] :
     Algebra (FixedPoints.subring B M) (FixedPoints.subring C M) :=
   (((algebraMap B C).comp (FixedPoints.subring B M).subtype).codRestrict _
-    fun b m ↦ by simp [← algebraMap.smul' m b.1 C, b.2 m]).toAlgebra
+    fun b m ↦ by simp [← algebraMap.smul' m b.val C, b.property m]).toAlgebra
 
 /-- Coercion of `algebraMap (FixedPoints.subring B M) (FixedPoints.subring C M)` to `C`. -/
 @[simp, grind =]
@@ -151,7 +151,7 @@ theorem isIntegrallyClosedIn_subring_of_equivariant [FaithfulSMul B C] [IsIntegr
     hy.map_of_comp_eq (FixedPoints.subring B M).subtype (FixedPoints.subring C M).subtype rfl
   obtain ⟨x, hx⟩ := IsIntegrallyClosedIn.algebraMap_eq_of_integral hyC
   have hxM : x ∈ FixedPoints.subring B M := fun m ↦
-    FaithfulSMul.algebraMap_injective B C (by rw [heq, hx, y.2 m])
+    FaithfulSMul.algebraMap_injective B C (by rw [heq, hx, y.property m])
   exact ⟨⟨x, hxM⟩, Subtype.ext hx⟩
 
 /-- **Relative integral closedness of fixed subrings.** For any monoid `M` acting compatibly on an
@@ -190,7 +190,8 @@ structure of `FixedPoints.subalgebra R C M` over `FixedPoints.subalgebra R B M`.
 instance instAlgebraSubalgebra [SMulDistribClass M B C] :
     Algebra (FixedPoints.subalgebra R B M) (FixedPoints.subalgebra R C M) :=
   (((algebraMap B C).comp (FixedPoints.subalgebra R B M).val.toRingHom).codRestrict _
-    fun b m ↦ by simp [← algebraMap.smul' m b.1 C, FixedPoints.mem_subalgebra.mp b.2 m]).toAlgebra
+    fun b m ↦ by simp [← algebraMap.smul' m b.val C,
+      FixedPoints.mem_subalgebra.mp b.property m]).toAlgebra
 
 /-- Coercion of `algebraMap (FixedPoints.subalgebra R B M) (FixedPoints.subalgebra R C M)` to `C`.
 -/
@@ -235,7 +236,8 @@ theorem isIntegrallyClosedIn_subalgebra_of_equivariant [FaithfulSMul B C] [IsInt
       (FixedPoints.subalgebra R C M).val.toRingHom rfl
   obtain ⟨x, hx⟩ := IsIntegrallyClosedIn.algebraMap_eq_of_integral hyC
   have hxM : x ∈ FixedPoints.subalgebra R B M := fun m ↦
-    FaithfulSMul.algebraMap_injective B C (by rw [heq, hx, FixedPoints.mem_subalgebra.mp y.2 m])
+    FaithfulSMul.algebraMap_injective B C (by rw [heq, hx,
+      FixedPoints.mem_subalgebra.mp y.property m])
   exact ⟨⟨x, hxM⟩, Subtype.ext hx⟩
 
 /-- **Relative integral closedness of fixed subalgebras.** For any monoid `M` acting compatibly on
@@ -323,7 +325,7 @@ noncomputable def equivFixedSubring : A ≃+* FixedPoints.subring B G :=
   RingEquiv.ofBijective
     ((algebraMap A B).codRestrict (FixedPoints.subring B G) fun a g ↦ smul_algebraMap g a)
     ⟨fun _ _ hxy ↦ FaithfulSMul.algebraMap_injective A B (congrArg Subtype.val hxy), fun b ↦ by
-      obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := A) (b : B) b.2
+      obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := A) (b : B) b.property
       exact ⟨a, Subtype.ext ha⟩⟩
 
 /-- Explicit unfolding of `Algebra.IsInvariant.equivFixedSubring`. -/
@@ -332,7 +334,7 @@ theorem equivFixedSubring_def :
       RingEquiv.ofBijective
         ((algebraMap A B).codRestrict (FixedPoints.subring B G) fun a g ↦ smul_algebraMap g a)
         ⟨fun _ _ hxy ↦ FaithfulSMul.algebraMap_injective A B (congrArg Subtype.val hxy), fun b ↦ by
-          obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := A) (b : B) b.2
+          obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := A) (b : B) b.property
           exact ⟨a, Subtype.ext ha⟩⟩ :=
   rfl
 
@@ -370,7 +372,7 @@ noncomputable def algEquivFixedSubalgebra (R : Type*) [CommRing R] [Algebra R A]
     ((IsScalarTower.toAlgHom R A B).codRestrict (FixedPoints.subalgebra R B G)
       fun a g ↦ smul_algebraMap g a)
     ⟨fun _ _ hxy ↦ FaithfulSMul.algebraMap_injective A B (congrArg Subtype.val hxy), fun b ↦ by
-      obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := A) (b : B) b.2
+      obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := A) (b : B) b.property
       exact ⟨a, Subtype.ext ha⟩⟩
 
 /-- Explicit unfolding of `Algebra.IsInvariant.algEquivFixedSubalgebra`. -/
@@ -381,7 +383,7 @@ theorem algEquivFixedSubalgebra_def (R : Type*) [CommRing R] [Algebra R A] [Alge
         ((IsScalarTower.toAlgHom R A B).codRestrict (FixedPoints.subalgebra R B G)
           fun a g ↦ smul_algebraMap g a)
         ⟨fun _ _ hxy ↦ FaithfulSMul.algebraMap_injective A B (congrArg Subtype.val hxy), fun b ↦ by
-          obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := A) (b : B) b.2
+          obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := A) (b : B) b.property
           exact ⟨a, Subtype.ext ha⟩⟩ :=
   rfl
 
@@ -856,10 +858,10 @@ private lemma cuspidal_X_sq_not_dvd_X_cube :
   rintro ⟨c, hc⟩
   have hmul : (X : ℚ[X]) ^ 2 * (c : ℚ[X]) = X ^ 2 * X := by
     calc (X : ℚ[X]) ^ 2 * (c : ℚ[X]) =
-          ((⟨X ^ 2, X_pow_mem_cuspidalSubalgebra (by decide)⟩ : cuspidalSubalgebra) * c).1 := rfl
+          ((⟨X ^ 2, X_pow_mem_cuspidalSubalgebra (by decide)⟩ : cuspidalSubalgebra) * c).val := rfl
       _ = (X : ℚ[X]) ^ 3 := congrArg Subtype.val hc.symm
       _ = X ^ 2 * X := by ring
-  exact X_notMem_cuspidalSubalgebra (mul_left_cancel₀ (pow_ne_zero 2 X_ne_zero) hmul ▸ c.2)
+  exact X_notMem_cuspidalSubalgebra (mul_left_cancel₀ (pow_ne_zero 2 X_ne_zero) hmul ▸ c.property)
 
 /-- The cuspidal subring `cuspidalSubalgebra = ℚ[X^2, X^3]` is not integrally closed. -/
 theorem not_isIntegrallyClosed_cuspidalSubalgebra : ¬ IsIntegrallyClosed cuspidalSubalgebra := by
@@ -901,7 +903,7 @@ theorem not_isIntegrallyClosed_fixedPoints_polynomial_cuspidalSubalgebra :
     change (C b₀ : Polynomial cuspidalSubalgebra) ^ 2 = (C a₀) ^ 2 * C a₀
     rw [← C_pow, ← C_pow, ← C_mul, hab]
   · rintro ⟨h, hh⟩
-    exact cuspidal_X_sq_not_dvd_X_cube ⟨h.1.coeff 0, by
+    exact cuspidal_X_sq_not_dvd_X_cube ⟨h.val.coeff 0, by
       simpa [a, b] using
         congrArg (fun p : Polynomial cuspidalSubalgebra ↦ p.coeff 0) (congrArg Subtype.val hh)⟩
 

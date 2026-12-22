@@ -490,19 +490,19 @@ noncomputable def abFlowLeft (m : ℕ) :
     RoutingFlow (network (m + 1)) (fun h => match h with | Sum.inl () => (2 : ℝ) ^ m | _ => 0) where
   fwd h e := match h with
     | Sum.inl () =>
-        if e.1 = 0 then (stFlow m).1.2 e.2 else if e.1 = 2 then (stFlow m).1.1 e.2 else 0
+        if e.1 = 0 then (stFlow m).val.2 e.2 else if e.1 = 2 then (stFlow m).val.1 e.2 else 0
     | Sum.inr _ => 0
   bwd h e := match h with
     | Sum.inl () =>
-        if e.1 = 0 then (stFlow m).1.1 e.2 else if e.1 = 2 then (stFlow m).1.2 e.2 else 0
+        if e.1 = 0 then (stFlow m).val.1 e.2 else if e.1 = 2 then (stFlow m).val.2 e.2 else 0
     | Sum.inr _ => 0
   fwd_nonneg h e := by
     rcases h with u | ⟨k, h⟩
     · cases u
       dsimp only
       split_ifs
-      · exact (stFlow m).2.2.1 e.2
-      · exact (stFlow m).2.1 e.2
+      · exact (stFlow m).property.2.1 e.2
+      · exact (stFlow m).property.1 e.2
       · exact le_rfl
     · exact le_rfl
   bwd_nonneg h e := by
@@ -510,8 +510,8 @@ noncomputable def abFlowLeft (m : ℕ) :
     · cases u
       dsimp only
       split_ifs
-      · exact (stFlow m).2.1 e.2
-      · exact (stFlow m).2.2.1 e.2
+      · exact (stFlow m).property.1 e.2
+      · exact (stFlow m).property.2.1 e.2
       · exact le_rfl
     · exact le_rfl
   conserve h v := by
@@ -522,27 +522,27 @@ noncomputable def abFlowLeft (m : ℕ) :
         network_succ_commDst_inl]
       rw [Fin.sum_univ_four]
       simp only [↓reduceIte, Fin.reduceEq, sub_self, mul_zero, Finset.sum_const_zero, add_zero]
-      have hcons := (stFlow m).2.2.2.2
+      have hcons := (stFlow m).property.2.2.2
       have h0 : (∑ e : Edge m, ((if embedVert 0 ((network m).edgeSrc e) = v then (1 : ℝ) else 0) -
           (if embedVert 0 ((network m).edgeDst e) = v then (1 : ℝ) else 0)) *
-          ((stFlow m).1.2 e - (stFlow m).1.1 e)) =
+          ((stFlow m).val.2 e - (stFlow m).val.1 e)) =
         -(∑ e : Edge m, ((if embedVert 0 ((network m).edgeSrc e) = v then (1 : ℝ) else 0) -
           (if embedVert 0 ((network m).edgeDst e) = v then (1 : ℝ) else 0)) *
-          ((stFlow m).1.1 e - (stFlow m).1.2 e)) := by
+          ((stFlow m).val.1 e - (stFlow m).val.2 e)) := by
         rw [← Finset.sum_neg_distrib]
         exact Finset.sum_congr rfl fun e _ => by ring
       rw [h0]
       have hterm (k : Fin 4) (u : Vert m) (hvu : ∀ w : Vert m, embedVert k w = v ↔ w = u) :
           (∑ e : Edge m, ((if embedVert k ((network m).edgeSrc e) = v then (1 : ℝ) else 0) -
             (if embedVert k ((network m).edgeDst e) = v then (1 : ℝ) else 0)) *
-            ((stFlow m).1.1 e - (stFlow m).1.2 e)) =
+            ((stFlow m).val.1 e - (stFlow m).val.2 e)) =
           (if srcVert m = u then (2 : ℝ) ^ m else 0) - (if dstVert m =
             u then (2 : ℝ) ^ m else 0) := by
         simpa only [hvu] using hcons u
       have hzero (k : Fin 4) (hno : ∀ w : Vert m, embedVert k w ≠ v) :
           (∑ e : Edge m, ((if embedVert k ((network m).edgeSrc e) = v then (1 : ℝ) else 0) -
             (if embedVert k ((network m).edgeDst e) = v then (1 : ℝ) else 0)) *
-            ((stFlow m).1.1 e - (stFlow m).1.2 e)) = 0 := by
+            ((stFlow m).val.1 e - (stFlow m).val.2 e)) = 0 := by
         simp [hno]
       rcases v with (_ | _) | ((_ | _) | ⟨k₀, v₀⟩)
       · rw [hterm 0 (srcVert m) (fun w => by
@@ -600,19 +600,19 @@ noncomputable def abFlowRight (m : ℕ) :
     RoutingFlow (network (m + 1)) (fun h => match h with | Sum.inl () => (2 : ℝ) ^ m | _ => 0) where
   fwd h e := match h with
     | Sum.inl () =>
-        if e.1 = 1 then (stFlow m).1.1 e.2 else if e.1 = 3 then (stFlow m).1.2 e.2 else 0
+        if e.1 = 1 then (stFlow m).val.1 e.2 else if e.1 = 3 then (stFlow m).val.2 e.2 else 0
     | Sum.inr _ => 0
   bwd h e := match h with
     | Sum.inl () =>
-        if e.1 = 1 then (stFlow m).1.2 e.2 else if e.1 = 3 then (stFlow m).1.1 e.2 else 0
+        if e.1 = 1 then (stFlow m).val.2 e.2 else if e.1 = 3 then (stFlow m).val.1 e.2 else 0
     | Sum.inr _ => 0
   fwd_nonneg h e := by
     rcases h with u | ⟨k, h⟩
     · cases u
       dsimp only
       split_ifs
-      · exact (stFlow m).2.1 e.2
-      · exact (stFlow m).2.2.1 e.2
+      · exact (stFlow m).property.1 e.2
+      · exact (stFlow m).property.2.1 e.2
       · exact le_rfl
     · exact le_rfl
   bwd_nonneg h e := by
@@ -620,8 +620,8 @@ noncomputable def abFlowRight (m : ℕ) :
     · cases u
       dsimp only
       split_ifs
-      · exact (stFlow m).2.2.1 e.2
-      · exact (stFlow m).2.1 e.2
+      · exact (stFlow m).property.2.1 e.2
+      · exact (stFlow m).property.1 e.2
       · exact le_rfl
     · exact le_rfl
   conserve h v := by
@@ -632,27 +632,27 @@ noncomputable def abFlowRight (m : ℕ) :
         network_succ_commDst_inl]
       rw [Fin.sum_univ_four]
       simp only [↓reduceIte, Fin.reduceEq, sub_self, mul_zero, Finset.sum_const_zero, zero_add]
-      have hcons := (stFlow m).2.2.2.2
+      have hcons := (stFlow m).property.2.2.2
       have h3 : (∑ e : Edge m, ((if embedVert 3 ((network m).edgeSrc e) = v then (1 : ℝ) else 0) -
           (if embedVert 3 ((network m).edgeDst e) = v then (1 : ℝ) else 0)) *
-          ((stFlow m).1.2 e - (stFlow m).1.1 e)) =
+          ((stFlow m).val.2 e - (stFlow m).val.1 e)) =
         -(∑ e : Edge m, ((if embedVert 3 ((network m).edgeSrc e) = v then (1 : ℝ) else 0) -
           (if embedVert 3 ((network m).edgeDst e) = v then (1 : ℝ) else 0)) *
-          ((stFlow m).1.1 e - (stFlow m).1.2 e)) := by
+          ((stFlow m).val.1 e - (stFlow m).val.2 e)) := by
         rw [← Finset.sum_neg_distrib]
         exact Finset.sum_congr rfl fun e _ => by ring
       rw [h3]
       have hterm (k : Fin 4) (u : Vert m) (hvu : ∀ w : Vert m, embedVert k w = v ↔ w = u) :
           (∑ e : Edge m, ((if embedVert k ((network m).edgeSrc e) = v then (1 : ℝ) else 0) -
             (if embedVert k ((network m).edgeDst e) = v then (1 : ℝ) else 0)) *
-            ((stFlow m).1.1 e - (stFlow m).1.2 e)) =
+            ((stFlow m).val.1 e - (stFlow m).val.2 e)) =
           (if srcVert m = u then (2 : ℝ) ^ m else 0) - (if dstVert m =
             u then (2 : ℝ) ^ m else 0) := by
         simpa only [hvu] using hcons u
       have hzero (k : Fin 4) (hno : ∀ w : Vert m, embedVert k w ≠ v) :
           (∑ e : Edge m, ((if embedVert k ((network m).edgeSrc e) = v then (1 : ℝ) else 0) -
             (if embedVert k ((network m).edgeDst e) = v then (1 : ℝ) else 0)) *
-            ((stFlow m).1.1 e - (stFlow m).1.2 e)) = 0 := by
+            ((stFlow m).val.1 e - (stFlow m).val.2 e)) = 0 := by
         simp [hno]
       rcases v with (_ | _) | ((_ | _) | ⟨k₀, v₀⟩)
       · rw [hzero 1 (fun w => by rcases w with (_ | _) | w <;> intro h <;> cases h),
@@ -702,7 +702,7 @@ noncomputable def abFlowRight (m : ℕ) :
 
 theorem abFlowLeft_edgeLoad_le (m : ℕ) (e : Edge (m + 1)) :
     (abFlowLeft m).edgeLoad e ≤ 1 := by
-  have hload := (stFlow m).2.2.2.1
+  have hload := (stFlow m).property.2.2.1
   rw [RoutingFlow.edgeLoad_eq_sum, sum_comm_succ]
   simp only [abFlowLeft, add_zero, Finset.sum_const_zero]
   rcases e with ⟨k, e'⟩
@@ -720,7 +720,7 @@ theorem abFlowLeft_edgeLoad_eq_zero_right (m : ℕ) (k : Fin 4) (hk : k = 1 ∨ 
 
 theorem abFlowRight_edgeLoad_le (m : ℕ) (e : Edge (m + 1)) :
     (abFlowRight m).edgeLoad e ≤ 1 := by
-  have hload := (stFlow m).2.2.2.1
+  have hload := (stFlow m).property.2.2.1
   rw [RoutingFlow.edgeLoad_eq_sum, sum_comm_succ]
   simp only [abFlowRight, add_zero, Finset.sum_const_zero]
   rcases e with ⟨k, e'⟩

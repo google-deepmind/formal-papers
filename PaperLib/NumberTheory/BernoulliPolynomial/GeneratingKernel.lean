@@ -45,6 +45,12 @@ and uniform convergence on closed subdisks, following:
   `Bernoulli.tendstoUniformlyOn_bernoulliFun_gen`,
   `Bernoulli.tendstoUniformlyOn_bernoulliFun_fract_gen`: sharp $4 / (2\pi)^k$ factorial decay on
   $[0, 1]$ and uniform convergence on closed subdisks of radius $R < 2\pi$
+
+## References
+
+* Dae San Kim, Hye Kyun Kim, Taekyun Kim, Hyunseok Lee, Seongho Park, *Multi-Lah numbers and
+  multi-Stirling numbers of the first kind*, arXiv:2106.10917 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -462,27 +468,27 @@ theorem abs_bernoulliFun_div_factorial_le_of_mem_Icc (k : ℕ) {y : ℝ} (hy : y
     have hsum := hasSum_one_div_nat_pow_mul_fourier hk2 hy
     let u : ℕ → ℂ := fun n ↦
       (1 : ℂ) / (n : ℂ) ^ (k + 2) *
-        (fourier (n : ℤ) (y : UnitAddCircle) + (-1 : ℂ) ^ (k + 2) *
-          fourier (-(n : ℤ)) (y : UnitAddCircle))
+        (AddCircle.fourier (n : ℤ) (y : UnitAddCircle) + (-1 : ℂ) ^ (k + 2) *
+          AddCircle.fourier (-(n : ℤ)) (y : UnitAddCircle))
     have hu_norm : ∀ n : ℕ, ‖u n‖ ≤ 2 * (1 / (n : ℝ) ^ 2) := fun n ↦ by
       rcases eq_or_ne n 0 with rfl | hn
       · simp [u]
       · have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
         have hpow : (1 : ℝ) / (n : ℝ) ^ (k + 2) ≤ 1 / (n : ℝ) ^ 2 :=
           one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ hn1 hk2)
-        have hf1 : ‖fourier (n : ℤ) (y : UnitAddCircle)‖ = 1 := by
-          rw [fourier_coe_apply]; simp only [ofReal_one, div_one, Int.cast_natCast]
+        have hf1 : ‖AddCircle.fourier (n : ℤ) (y : UnitAddCircle)‖ = 1 := by
+          rw [AddCircle.fourier_coe_apply]; simp only [ofReal_one, div_one, Int.cast_natCast]
           rw [show 2 * (Real.pi : ℂ) * I * (n : ℂ) * (y : ℂ) =
             2 * (Real.pi : ℂ) * I * (((n : ℝ) * y : ℝ) : ℂ) by push_cast; ring]
           exact Complex.norm_exp_two_pi_mul_I_mul_ofReal _
-        have hf2 : ‖fourier (-(n : ℤ)) (y : UnitAddCircle)‖ = 1 := by
-          rw [fourier_coe_apply]
+        have hf2 : ‖AddCircle.fourier (-(n : ℤ)) (y : UnitAddCircle)‖ = 1 := by
+          rw [AddCircle.fourier_coe_apply]
           simp only [ofReal_one, div_one, Int.cast_neg, Int.cast_natCast]
           rw [show 2 * (Real.pi : ℂ) * I * -(n : ℂ) * (y : ℂ) =
             2 * (Real.pi : ℂ) * I * ((-((n : ℝ) * y) : ℝ) : ℂ) by push_cast; ring]
           exact Complex.norm_exp_two_pi_mul_I_mul_ofReal _
-        have htri : ‖fourier (n : ℤ) (y : UnitAddCircle) +
-            (-1 : ℂ) ^ (k + 2) * fourier (-(n : ℤ)) (y : UnitAddCircle)‖ ≤ 2 := by
+        have htri : ‖AddCircle.fourier (n : ℤ) (y : UnitAddCircle) +
+            (-1 : ℂ) ^ (k + 2) * AddCircle.fourier (-(n : ℤ)) (y : UnitAddCircle)‖ ≤ 2 := by
           refine (norm_add_le _ _).trans ?_
           rw [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, hf1, hf2]; norm_num
         dsimp [u]; rw [norm_mul, norm_div, norm_one, norm_pow, Complex.norm_natCast]

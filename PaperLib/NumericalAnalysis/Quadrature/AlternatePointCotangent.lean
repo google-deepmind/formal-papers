@@ -36,6 +36,8 @@ Shelley (1992), *J. Fluid Mech.* 244, 493–526.
   vortex method*, J. Fluid Mech. **244** (1992), 493–526.
 
 All theorems in this module are proved under standard Lean axioms.
+* Laurent Duchemin, Jens Eggers, *MARS : a Method for the Adaptive Removal of Stiffness in
+  PDEs*, arXiv:2207.10646 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +93,7 @@ private lemma oddRootSq_ne_zero (M : ℕ) (r : Fin M) : oddRootSq M r ≠ 0 :=
 private lemma oddRootSq_pow_self {M : ℕ} (hM : 1 ≤ M) (r : Fin M) :
     oddRootSq M r ^ M = -1 := by
   have hM0 : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [oddRootSq, ← Complex.exp_nat_mul]
+  rw [oddRootSq, ← Complex.exp_natCast_mul]
   have harg : (M : ℂ) * (Complex.I * ((2 * (r : ℕ) + 1 : ℕ) : ℂ) * (Real.pi : ℂ) / (M : ℂ)) =
       ((2 * (r : ℕ) + 1 : ℕ) : ℂ) * (Real.pi : ℂ) * Complex.I := by
     field_simp [hM0]
@@ -154,7 +156,7 @@ private lemma cotangentOddRootSum_summand_eq {M : ℕ} (hM : 1 ≤ M) (k : ℤ) 
     oddRootSq M r ^ (-k) * (Complex.I * ((oddRootSq M r + 1) / (oddRootSq M r - 1))) := by
   rw [cot_odd_half_angle hM r]
   congr 1
-  rw [oddRootSq, ← Complex.exp_int_mul]
+  rw [oddRootSq, ← Complex.exp_intCast_mul]
   congr 1; push_cast; ring
 
 /-- Odd reflection symmetry $S_M(-k) = -S_M(k)$ via index reversal $r \mapsto M - 1 - r$. -/
@@ -205,13 +207,13 @@ private lemma sum_oddRootSq_zpow_eq_zero {M m : ℕ} (hm0 : 1 ≤ m) (hmM : m < 
     intro r
     rw [zpow_natCast, oddRootSq]
     dsimp [w₀, ζ]
-    simp only [← Complex.exp_nat_mul, ← Complex.exp_add]
+    simp only [← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1; push_cast; field_simp [hM0]; ring
   simp_rw [hr_eq, ← Finset.mul_sum, Fin.sum_univ_eq_sum_range]
   have hζm_ne_one : ζ ^ m ≠ 1 := by
     intro heq
     have hre := congrArg Complex.re heq
-    rw [← Complex.exp_nat_mul] at hre
+    rw [← Complex.exp_natCast_mul] at hre
     have harg : (m : ℂ) * (2 * Complex.I * (Real.pi : ℂ) / (M : ℂ)) =
         ((2 * Real.pi * (m : ℝ) / (M : ℝ) : ℝ) : ℂ) * Complex.I := by
       push_cast; ring
@@ -236,7 +238,7 @@ private lemma sum_oddRootSq_zpow_eq_zero {M m : ℕ} (hm0 : 1 ≤ m) (hmM : m < 
     omega
   rw [geom_sum_eq hζm_ne_one M, ← pow_mul, mul_comm m M, pow_mul]
   have hζM : ζ ^ M = 1 := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have harg : (M : ℂ) * (2 * Complex.I * (Real.pi : ℂ) / (M : ℂ)) =
         2 * (Real.pi : ℂ) * Complex.I := by field_simp [hM0]
     rw [harg, Complex.exp_two_pi_mul_I]
@@ -417,7 +419,7 @@ private noncomputable def unitMode (N : ℕ) (m : ℤ) (i : ZMod N) : ℂ :=
 
 private lemma exp_int_mul_two_pi_mul_I (n : ℤ) :
     Complex.exp ((n : ℂ) * (2 * (Real.pi : ℂ) * Complex.I)) = 1 := by
-  rw [Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]
+  rw [Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow]
 
 private lemma unitMode_add_nat {N : ℕ} [NeZero N] (m : ℤ) (i : ZMod N) (d : ℕ) :
     unitMode N m (i + (d : ZMod N)) =

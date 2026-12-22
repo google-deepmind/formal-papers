@@ -100,7 +100,7 @@ theorem dense_domain_of_surjective_sub_smul [CompleteSpace H] {A : H →ₗ.[�
       _ = ⟪A x - (μ : 𝕜) • (x : H), (u : H)⟫_𝕜 := by
           rw [inner_sub_left, inner_smul_left]
       _ = ⟪y, (u : H)⟫_𝕜 := by rw [hx]
-      _ = 0 := (Submodule.mem_orthogonal' _ y).mp hy (u : H) u.2
+      _ = 0 := (Submodule.mem_orthogonal' _ y).mp hy (u : H) u.property
   have hx0 : x = 0 := Subtype.ext (inner_self_eq_zero.mp hxx)
   rw [hx0, map_zero, Submodule.coe_zero, smul_zero, sub_zero] at hx
   exact hx.symm
@@ -135,7 +135,7 @@ theorem isSelfAdjoint_of_surjective_sub_smul [CompleteSpace H] {A : H →ₗ.[�
             rw [inner_sub_right, inner_smul_right, inner_sub_right, inner_smul_right]
         _ = 0 := by rw [hx, sub_self]
     have hyx : y = (x : H) := sub_eq_zero.mp (inner_self_eq_zero.mp hdiff)
-    exact hyx ▸ x.2
+    exact hyx ▸ x.property
   rw [LinearPMap.isSelfAdjoint_def]
   exact (eq_of_le_of_domain_eq hle hdom).symm
 
@@ -173,7 +173,7 @@ private theorem range_sub_smul_eq_range_smul_sub (T : H →ₗ.[𝕜] H) (c : �
       Set.range (fun x : T.domain ↦ c • (x : H) - T x) := by
   ext y
   constructor <;> rintro ⟨x, rfl⟩ <;> refine ⟨-x, ?_⟩ <;>
-    simp only [map_neg, Submodule.coe_neg, smul_neg] <;> abel
+    simp only [map_neg, Submodule.coe_neg, _root_.smul_neg] <;> abel
 
 /-- For a closed operator `T` with lower bound `γ` and `μ < γ`, the range of `T - μ I` is closed
 in `H`. -/
@@ -207,7 +207,8 @@ theorem forall_inner_sub_smul_eq_zero_iff [CompleteSpace H] {T : H →ₗ.[𝕜]
   · intro h
     have h' : ∀ x : T.domain, ⟪y, (μ : 𝕜) • (x : H) - T x⟫_𝕜 = 0 := fun x ↦ by
       rw [← neg_sub (T x), inner_neg_right, h x, neg_zero]
-    obtain ⟨hy, hTy⟩ := exists_adjoint_apply_eq_of_inner_smul_sub_eq_zero hd h'
+    obtain ⟨hy, hTy⟩ :=
+      (forall_inner_smul_sub_eq_zero_iff_exists_adjoint_apply_eq hd).mp h'
     exact ⟨hy, by rwa [RCLike.conj_ofReal] at hTy⟩
   · rintro ⟨hy, hTy⟩ x
     rw [inner_sub_right, inner_smul_right, ← adjoint_isFormalAdjoint hd ⟨y, hy⟩ x, hTy,
@@ -227,7 +228,7 @@ theorem denseRange_sub_smul_iff_forall_adjoint_apply_eq_smul [CompleteSpace H]
     refine hbot (y : H) ((Submodule.mem_orthogonal' _ (y : H)).mpr fun v hv ↦ ?_)
     obtain ⟨x, rfl⟩ := LinearMap.mem_range.mp hv
     rw [T.smulSub_apply, ← neg_sub (T x), inner_neg_right,
-      (forall_inner_sub_smul_eq_zero_iff hd μ (y : H)).mpr ⟨y.2, hy⟩ x, neg_zero]
+      (forall_inner_sub_smul_eq_zero_iff hd μ (y : H)).mpr ⟨y.property, hy⟩ x, neg_zero]
   · intro hker y hy
     have hortho : ∀ x : T.domain, ⟪y, T x - (μ : 𝕜) • (x : H)⟫_𝕜 = 0 := fun x ↦ by
       have h0 := (Submodule.mem_orthogonal' _ y).mp hy _
@@ -445,7 +446,7 @@ theorem friedrichsExtension_apply (T : H →ₗ.[𝕜] H) {γ : ℝ}
     (hsym : T.IsFormalAdjoint T) (hbound : T.HasLowerBound γ)
     (x : (friedrichsExtension T hsym hbound).domain) :
     friedrichsExtension T hsym hbound x =
-      T† ⟨(x : H), (friedrichsExtension_le_adjoint T hsym hbound).1 x.2⟩ :=
+      T† ⟨(x : H), (friedrichsExtension_le_adjoint T hsym hbound).1 x.property⟩ :=
   (friedrichsExtension_le_adjoint T hsym hbound).2 rfl
 
 /-- The Friedrichs extension extends `T` when `T` is densely defined. -/
@@ -473,12 +474,12 @@ theorem isFormalAdjoint_friedrichsExtension (T : H →ₗ.[𝕜] H) {γ : ℝ}
     (friedrichsExtension T hsym hbound).IsFormalAdjoint
       (friedrichsExtension T hsym hbound) := by
   intro x y
-  obtain ⟨ex, hex⟩ := (Submodule.mem_inf.mp x.2).1
-  obtain ⟨ey, hey⟩ := (Submodule.mem_inf.mp y.2).1
+  obtain ⟨ex, hex⟩ := (Submodule.mem_inf.mp x.property).1
+  obtain ⟨ey, hey⟩ := (Submodule.mem_inf.mp y.property).1
   change energyEmbed T hsym hbound ex = (x : H) at hex
   change energyEmbed T hsym hbound ey = (y : H) at hey
-  have hmx : energyEmbed T hsym hbound ex ∈ T†.domain := hex ▸ (Submodule.mem_inf.mp x.2).2
-  have hmy : energyEmbed T hsym hbound ey ∈ T†.domain := hey ▸ (Submodule.mem_inf.mp y.2).2
+  have hmx : energyEmbed T hsym hbound ex ∈ T†.domain := hex ▸ (Submodule.mem_inf.mp x.property).2
+  have hmy : energyEmbed T hsym hbound ey ∈ T†.domain := hey ▸ (Submodule.mem_inf.mp y.property).2
   have h1 := inner_energyEmbed_eq_of_mem_adjoint hd ex ey hmy
   have h2 := inner_energyEmbed_eq_of_mem_adjoint hd ey ex hmx
   have hconj : ⟪ex, ey⟫_𝕜 = starRingEnd 𝕜 ⟪ey, ex⟫_𝕜 :=
@@ -501,9 +502,9 @@ theorem hasLowerBound_friedrichsExtension (T : H →ₗ.[𝕜] H) {γ : ℝ}
     (hd : Dense (T.domain : Set H)) (hsym : T.IsFormalAdjoint T) (hbound : T.HasLowerBound γ) :
     (friedrichsExtension T hsym hbound).HasLowerBound γ := by
   intro x
-  obtain ⟨ex, hex⟩ := (Submodule.mem_inf.mp x.2).1
+  obtain ⟨ex, hex⟩ := (Submodule.mem_inf.mp x.property).1
   change energyEmbed T hsym hbound ex = (x : H) at hex
-  have hmx : energyEmbed T hsym hbound ex ∈ T†.domain := hex ▸ (Submodule.mem_inf.mp x.2).2
+  have hmx : energyEmbed T hsym hbound ex ∈ T†.domain := hex ▸ (Submodule.mem_inf.mp x.property).2
   have hfx : T† ⟨energyEmbed T hsym hbound ex, hmx⟩ =
       friedrichsExtension T hsym hbound x := by
     rw [friedrichsExtension_apply]
@@ -559,7 +560,7 @@ theorem surjective_friedrichsExtension_sub_smul (T : H →ₗ.[𝕜] H) {γ : �
   rw [friedrichsExtension_apply, hadjEq]
   have hc : ((γ - 1 : ℝ) : 𝕜) = -((1 - γ : ℝ) : 𝕜) := by
     rw [← _root_.map_neg, neg_sub]
-  rw [hc, neg_smul, sub_neg_eq_add, sub_add_cancel]
+  rw [hc, _root_.neg_smul, sub_neg_eq_add, sub_add_cancel]
 
 /-- **Friedrichs extension theorem.** For every densely defined symmetric operator `T` with lower
 bound `γ`, its Friedrichs extension `friedrichsExtension T hsym hbound` is self-adjoint. -/
@@ -574,7 +575,8 @@ theorem isSelfAdjoint_friedrichsExtension (T : H →ₗ.[𝕜] H) {γ : ℝ}
 theorem friedrichsExtension_eq_of_isSelfAdjoint (T : H →ₗ.[𝕜] H) {γ : ℝ}
     (hT : IsSelfAdjoint T) (hbound : T.HasLowerBound γ) :
     friedrichsExtension T hT.isFormalAdjoint hbound = T :=
-  (hT.eq_of_le (isSelfAdjoint_friedrichsExtension T hT.dense_domain hT.isFormalAdjoint hbound)
+  (eq_of_le_of_isSelfAdjoint hT
+    (isSelfAdjoint_friedrichsExtension T hT.dense_domain hT.isFormalAdjoint hbound)
     (le_friedrichsExtension T hT.dense_domain hT.isFormalAdjoint hbound)).symm
 
 /-- Every densely defined symmetric operator with lower bound `γ` admits a self-adjoint extension
@@ -603,9 +605,9 @@ theorem exists_seq_tendsto_energy_friedrichsExtension (T : H →ₗ.[𝕜] H) {�
           (1 - γ) * ‖((x p.1 - x p.2 : T.domain) : H)‖ ^ 2)
         (Filter.atTop ×ˢ Filter.atTop) (nhds 0) := by
   let E := UniformSpace.Completion (EnergyDom T hsym hbound)
-  obtain ⟨e, he⟩ := (Submodule.mem_inf.mp y.2).1
+  obtain ⟨e, he⟩ := (Submodule.mem_inf.mp y.property).1
   change energyEmbed T hsym hbound e = (y : H) at he
-  have hmem : energyEmbed T hsym hbound e ∈ T†.domain := he ▸ (Submodule.mem_inf.mp y.2).2
+  have hmem : energyEmbed T hsym hbound e ∈ T†.domain := he ▸ (Submodule.mem_inf.mp y.property).2
   have hdenseE : DenseRange (fun u : EnergyDom T hsym hbound ↦ (u : E)) :=
     UniformSpace.Completion.denseRange_coe
   have hmemCl : e ∈ _root_.closure (Set.range (fun u : EnergyDom T hsym hbound ↦ (u : E))) :=
@@ -697,21 +699,21 @@ private theorem eq_zero_of_hasUniqueSelfAdjointExtension_of_adjoint_apply_eq_smu
   let T₁ : H →ₗ.[𝕜] H := (T†).domRestrict D₁
   have hle : T ≤ T† := hsym.le_adjoint hd
   have hD₁_le : D₁ ≤ T†.domain :=
-    sup_le hle.1 ((Submodule.span_singleton_le_iff_mem _ _).mpr y.2)
+    sup_le hle.1 ((Submodule.span_singleton_le_iff_mem _ _).mpr y.property)
   have hTT₁ : T ≤ T₁ :=
     ⟨le_sup_left.trans (le_inf le_rfl hD₁_le), fun _ _ hxz ↦ hle.2 hxz⟩
   have hd₁ : Dense (T₁.domain : Set H) := hd.mono hTT₁.1
   have hyD₁ : (y : H) ∈ T₁.domain :=
-    ⟨Submodule.mem_sup_right (Submodule.subset_span (Set.mem_singleton _)), y.2⟩
+    ⟨Submodule.mem_sup_right (Submodule.subset_span (Set.mem_singleton _)), y.property⟩
   have hdecomp : ∀ z : T₁.domain, ∃ (x : T.domain) (α : 𝕜),
       (z : H) = (x : H) + α • (y : H) ∧
         T₁ z = T x + α • ((μ : 𝕜) • (y : H)) := fun z ↦ by
-    obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp (Submodule.mem_inf.mp z.2).1
+    obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp (Submodule.mem_inf.mp z.property).1
     obtain ⟨α, rfl⟩ := Submodule.mem_span_singleton.mp hv
     refine ⟨⟨u, hu⟩, α, huv.symm, ?_⟩
-    have hz_eq : (⟨(z : H), (Submodule.mem_inf.mp z.2).2⟩ : T†.domain) =
+    have hz_eq : (⟨(z : H), (Submodule.mem_inf.mp z.property).2⟩ : T†.domain) =
         ⟨u, hle.1 hu⟩ + α • y := Subtype.ext huv.symm
-    change T† ⟨(z : H), (Submodule.mem_inf.mp z.2).2⟩ =
+    change T† ⟨(z : H), (Submodule.mem_inf.mp z.property).2⟩ =
       T ⟨u, hu⟩ + α • ((μ : 𝕜) • (y : H))
     rw [hz_eq, map_add, map_smul, hy]
     congr 1
@@ -789,9 +791,9 @@ theorem isEssentiallySelfAdjoint_tfae_of_hasLowerBound {T : H →ₗ.[𝕜] H} {
         DenseRange (fun x : T.closure.domain ↦ T.closure x - (μ : 𝕜) • (x : H)) := by
       refine hdense.mono ?_
       rintro _ ⟨x, rfl⟩
-      refine ⟨⟨(x : H), T.le_closure.1 x.2⟩, ?_⟩
+      refine ⟨⟨(x : H), T.le_closure.1 x.property⟩, ?_⟩
       dsimp only
-      rw [← T.le_closure.2 (y := ⟨x, T.le_closure.1 x.2⟩) rfl]
+      rw [← T.le_closure.2 (y := ⟨x, T.le_closure.1 x.property⟩) rfl]
     have hsurj := hbound.closure.surjective_sub_smul_of_denseRange hcl.closure_isClosed hμ hdenseCl
     exact ⟨hd, hcl, isSelfAdjoint_of_surjective_sub_smul hsym.closure hsurj⟩
   tfae_have 1 → 5 := fun hT ↦
@@ -854,7 +856,7 @@ theorem isEssentiallySelfAdjoint_iff_forall_adjoint_apply_add_eq_zero_of_isNonne
   rw [isEssentiallySelfAdjoint_iff_forall_adjoint_apply_eq_smul_of_hasLowerBound hd hsym hpos
     (neg_lt_zero.mpr hlam)]
   refine forall_congr' fun y ↦ imp_congr_left ?_
-  rw [RCLike.ofReal_neg, neg_smul, eq_neg_iff_add_eq_zero]
+  rw [RCLike.ofReal_neg, _root_.neg_smul, eq_neg_iff_add_eq_zero]
 
 /-- A densely defined nonnegative symmetric operator is essentially self-adjoint if and only if
 `T† y + y = 0` implies `y = 0`. -/

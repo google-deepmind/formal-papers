@@ -33,6 +33,12 @@ versus Type I parity theory for additive codes,
   `TauCeti.AdditiveCode.IsTypeII.even_card`, `TauCeti.AdditiveCode.quaternaryK2Code`,
   `TauCeti.AdditiveCode.quaternaryTypeIFinOne`, `TauCeti.AdditiveCode.quaternaryTypeIFinTwo`,
   `TauCeti.AdditiveCode.quaternaryProperSelfOrthCode`.
+
+## References
+
+* Padmapani Seneviratne, Hannah Cuff, Alexandra Koletsos, Kerry Seekamp, Adrian Thananopavarn,
+  *New Qubit Codes from Multidimensional Circulant Graphs*, arXiv:2309.01798 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -735,11 +741,11 @@ theorem IsTypeII.even_card {F ι : Type*} [Field F] [CharP F 2] [Fintype ι] [De
     rw [← hinj.eq_iff, map_zero, algebraMap_sum_trace_mul_sq_eq_traceInnerProd hF]
   have hsign_even {c : ι → F} (hc : c ∈ C) : (-1 : ℤ) ^ hammingNorm c = 1 := (hC2 c hc).neg_one_pow
   have hsign_shift (u : ι → F) (c : C) :
-      (-1 : ℤ) ^ hammingNorm (u + c.1) = (-1 : ℤ) ^ hammingNorm u * zmodTwoSign (B u c.1) := by
-    rw [neg_one_pow_eq_zmodTwoSign (hammingNorm (u + c.1)),
-      hammingNorm_cast_zmod_two_add hF u c.1, zmodTwoSign_add, zmodTwoSign_add,
+      (-1 : ℤ) ^ hammingNorm (u + c.val) = (-1 : ℤ) ^ hammingNorm u * zmodTwoSign (B u c.val) := by
+    rw [neg_one_pow_eq_zmodTwoSign (hammingNorm (u + c.val)),
+      hammingNorm_cast_zmod_two_add hF u c.val, zmodTwoSign_add, zmodTwoSign_add,
       ← neg_one_pow_eq_zmodTwoSign (hammingNorm u),
-      ← neg_one_pow_eq_zmodTwoSign (hammingNorm c.1), hsign_even c.2, mul_one]
+      ← neg_one_pow_eq_zmodTwoSign (hammingNorm c.val), hsign_even c.property, mul_one]
   have hamb_sum : (∑ u : ι → F, (-1 : ℤ) ^ hammingNorm u) = (-2 : ℤ) ^ Fintype.card ι := by
     have hterm (u : ι → F) :
         (-1 : ℤ) ^ hammingNorm u = ∏ i : ι, if u i = 0 then (1 : ℤ) else -1 := by simp
@@ -753,12 +759,13 @@ theorem IsTypeII.even_card {F ι : Type*} [Field F] [CharP F 2] [Fintype ι] [De
         Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]; norm_num
     rw [Finset.prod_const, Finset.card_univ, hcoord]
   have hchar_sum (u : ι → F) :
-      (∑ c : C, zmodTwoSign (B u c.1)) = if u ∈ C then (Fintype.card C : ℤ) else 0 := by
+      (∑ c : C, zmodTwoSign (B u c.val)) = if u ∈ C then (Fintype.card C : ℤ) else 0 := by
     by_cases hu : u ∈ C
     · simp only [hu, ↓reduceIte]
       have hu_dual : u ∈ symplecticDual C := by rwa [← isSymplecticSelfDual_iff.mp hC1]
-      have hzero : ∀ c : C, zmodTwoSign (B u c.1) = 1 := fun c ↦ by
-        simp [zmodTwoSign, (hB_zero_iff u c.1).mpr (mem_symplecticDual_iff.mp hu_dual c.1 c.2)]
+      have hzero : ∀ c : C, zmodTwoSign (B u c.val) = 1 := fun c ↦ by
+        simp [zmodTwoSign, (hB_zero_iff u c.val).mpr
+            (mem_symplecticDual_iff.mp hu_dual c.val c.property)]
       simp [hzero]
     · simp only [hu, ↓reduceIte]
       have hu_not_dual : u ∉ symplecticDual C := by rwa [← isSymplecticSelfDual_iff.mp hC1]
@@ -768,29 +775,30 @@ theorem IsTypeII.even_card {F ι : Type*} [Field F] [CharP F 2] [Fintype ι] [De
         rcases (by decide : ∀ z : ZMod 2, z = 0 ∨ z = 1) (B u c₀) with h0 | h1
         · exact absurd h0 (mt (hB_zero_iff u c₀).mp hc₀_ne)
         · exact h1
-      let S : ℤ := ∑ c : C, zmodTwoSign (B u c.1)
+      let S : ℤ := ∑ c : C, zmodTwoSign (B u c.val)
       have hneg : S = -S := by
         calc
-          S = ∑ c : C, zmodTwoSign (B u (c + ⟨c₀, hc₀C⟩).1) :=
+          S = ∑ c : C, zmodTwoSign (B u (c + ⟨c₀, hc₀C⟩).val) :=
             (Equiv.sum_comp (Equiv.addRight (⟨c₀, hc₀C⟩ : C))
-              (fun c : C ↦ zmodTwoSign (B u c.1))).symm
-          _ = ∑ c : C, zmodTwoSign (B u c.1) * (-1) := Finset.sum_congr rfl fun c _ ↦ by
-              change zmodTwoSign (B u (c.1 + c₀)) = zmodTwoSign (B u c.1) * (-1)
+              (fun c : C ↦ zmodTwoSign (B u c.val))).symm
+          _ = ∑ c : C, zmodTwoSign (B u c.val) * (-1) := Finset.sum_congr rfl fun c _ ↦ by
+              change zmodTwoSign (B u (c.val + c₀)) = zmodTwoSign (B u c.val) * (-1)
               rw [hB_add_right, zmodTwoSign_add, hBc₀]; rfl
           _ = -S := by rw [← Finset.sum_mul]; ring
       omega
-  have hdouble_lhs : (∑ c : C, ∑ u : ι → F, (-1 : ℤ) ^ hammingNorm (u + c.1)) =
+  have hdouble_lhs : (∑ c : C, ∑ u : ι → F, (-1 : ℤ) ^ hammingNorm (u + c.val)) =
       (Fintype.card C : ℤ) * (-2 : ℤ) ^ Fintype.card ι := by
     have hshift_u (c : C) :
-        (∑ u : ι → F, (-1 : ℤ) ^ hammingNorm (u + c.1)) = (-2 : ℤ) ^ Fintype.card ι := by
-      rw [← hamb_sum]; exact Equiv.sum_comp (Equiv.addRight c.1) (fun u ↦ (-1 : ℤ) ^ hammingNorm u)
+        (∑ u : ι → F, (-1 : ℤ) ^ hammingNorm (u + c.val)) = (-2 : ℤ) ^ Fintype.card ι := by
+      rw [← hamb_sum]; exact Equiv.sum_comp (Equiv.addRight c.val) (fun u ↦
+          (-1 : ℤ) ^ hammingNorm u)
     simp [hshift_u]
-  have hdouble_rhs : (∑ c : C, ∑ u : ι → F, (-1 : ℤ) ^ hammingNorm (u + c.1)) =
+  have hdouble_rhs : (∑ c : C, ∑ u : ι → F, (-1 : ℤ) ^ hammingNorm (u + c.val)) =
       (Fintype.card C : ℤ) * (Fintype.card C : ℤ) := by
     rw [Finset.sum_comm]
     calc
-      (∑ u : ι → F, ∑ c : C, (-1 : ℤ) ^ hammingNorm (u + c.1))
-          = ∑ u : ι → F, (-1 : ℤ) ^ hammingNorm u * ∑ c : C, zmodTwoSign (B u c.1) :=
+      (∑ u : ι → F, ∑ c : C, (-1 : ℤ) ^ hammingNorm (u + c.val))
+          = ∑ u : ι → F, (-1 : ℤ) ^ hammingNorm u * ∑ c : C, zmodTwoSign (B u c.val) :=
             Finset.sum_congr rfl fun u _ ↦ by
               rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun c _ ↦ hsign_shift u c
       _ = ∑ u : ι → F, if u ∈ C then (Fintype.card C : ℤ) else 0 :=

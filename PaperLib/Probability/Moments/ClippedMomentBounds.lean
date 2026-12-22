@@ -5,7 +5,7 @@ public import PaperLib.InformationTheory.FisherInformation.Multivariate.LinearTi
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Integral.Average
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 
 /-!
 # Moment, Bias, and Variance Bounds for Radial Ball Clipping
@@ -51,6 +51,12 @@ Reusable probability-theoretic and analytic bounds for the radial ball-clipping 
 - `MeasureTheory.exists_bool_ballClip_radius_threshold_sharp`,
   `MeasureTheory.exists_bool_ballClip_unbounded_mean_counterexample`: two-point threshold
   counterexamples.
+
+## References
+
+* Abdurakhmon Sadiev, Peter Richtárik, Ilyas Fatkhullin, *Second-order Optimization under
+  Heavy-Tailed Noise: Hessian Clipping and Sample Complexity Limits*, arXiv:2510.10690 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

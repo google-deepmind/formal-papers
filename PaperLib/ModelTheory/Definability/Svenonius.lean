@@ -28,6 +28,11 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   of $R \subseteq M^n$ in $M$ via invariance of $S$ under all $L$-automorphisms of all
   $(L \cup \{P\})$-elementarily equivalent models $(N, S) \equiv_{L \cup \{P\}} (M, R)$ in
   $\mathrm{Type}\,(\max u\,v\,w)$.
+
+## References
+
+* Mike Stannett, *Definability from Factorised Symmetry in Ultrapowers*, arXiv:2607.29366 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +69,7 @@ def addRelStructure (L : Language.{u, v}) (M : Type w) [L.Structure M] {n : ℕ}
   RelMap {_} r xs :=
     match r with
     | Sum.inl r₀ => Structure.RelMap r₀ xs
-    | Sum.inr u => (xs ∘ Fin.cast u.down.2.symm) ∈ R
+    | Sum.inr u => (xs ∘ Fin.cast u.down.property.symm) ∈ R
 
 /-- The predicate interpreting `addRelSymb L n` in an `(addRelLang L n)`-structure `N`. -/
 @[expose] def addRelPred (L : Language.{u, v}) {n : ℕ} (N : Type*)
@@ -368,7 +373,7 @@ private theorem exists_fin_type_split_of_not_empty_definable {L : Language.{u, v
     obtain ⟨F, hFsub, hFunsat⟩ := hUnsat
     let F_eq := F.filter fun σ ↦ ∃ φ : L.Formula (Fin n), eqSent φ = σ
     let s : Finset (L.Formula (Fin n)) := F_eq.attach.image fun p ↦
-      (Finset.mem_filter.mp p.2).2.choose
+      (Finset.mem_filter.mp p.property).2.choose
     have hs_mem : ∀ {σ : Lcd.Sentence} {φ : L.Formula (Fin n)}, σ ∈ F → eqSent φ = σ →
         ∃ ψ ∈ s, eqSent ψ = σ := by
       intro σ φ hσF hφ
@@ -567,7 +572,7 @@ theorem exists_mixed_elementary_amalgamation {L : Language.{u, v}} {n : ℕ}
     intro F hFsub
     let F₂_raw := F.filter fun σ ↦ ∃ τ ∈ L.elementaryDiagram M₂, ι₂.onSentence τ = σ
     let tauList : List L[[M₂]].Sentence :=
-      F₂_raw.attach.toList.map fun p ↦ (Finset.mem_filter.mp p.2).2.choose
+      F₂_raw.attach.toList.map fun p ↦ (Finset.mem_filter.mp p.property).2.choose
     let τ_conj : L[[M₂]].Sentence := tauList.foldr (· ⊓ ·) ⊤
     have hτ_conj_M₂ : M₂ ⊨ τ_conj := by
       have hfold : ∀ (l : List L[[M₂]].Sentence), (∀ τ ∈ l, M₂ ⊨ τ) → M₂ ⊨ l.foldr (· ⊓ ·) ⊤ := by
@@ -607,7 +612,7 @@ theorem exists_mixed_elementary_amalgamation {L : Language.{u, v}} {n : ℕ}
       rw [← hτ'_eq]
       exact hfold_mem tauList hτ'_mem hN
     let F_eq := F.filter fun σ ↦ ∃ j : J, eqSent j = σ
-    let s : Finset J := F_eq.attach.image fun p ↦ (Finset.mem_filter.mp p.2).2.choose
+    let s : Finset J := F_eq.attach.image fun p ↦ (Finset.mem_filter.mp p.property).2.choose
     have hs_mem : ∀ {σ : L_am.Sentence} {j : J}, σ ∈ F → eqSent j = σ →
         ∃ j' ∈ s, eqSent j' = σ := by
       intro σ j hσF hj
@@ -625,7 +630,7 @@ theorem exists_mixed_elementary_amalgamation {L : Language.{u, v}} {n : ℕ}
       else Sum.inr (Fin.last r)
     let val₂ : J ⊕ Fin (r + 1) → M₂ :=
       Sum.elim b fun k ↦
-        if hk : k.1 < r then (e_ex.symm ⟨k.1, hk⟩).1 else Classical.arbitrary M₂
+        if hk : k.val < r then (e_ex.symm ⟨k.val, hk⟩).val else Classical.arbitrary M₂
     have hval₂_pick : ∀ m ∈ supp, val₂ (pick m) = m := by
       intro m hm
       dsimp only [pick]

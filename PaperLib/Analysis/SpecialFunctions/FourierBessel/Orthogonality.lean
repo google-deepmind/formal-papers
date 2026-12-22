@@ -38,6 +38,11 @@ Kronecker-delta orthonormality on `(0, 1)`.
   `Real.integral_diniBesselMode_mul_self_weight`, `Real.integral_diniBesselEnvelope_mul`:
   real-order pure-Neumann Dini–Bessel spectral roots, modes, envelopes, and Kronecker-delta
   orthonormality.
+
+## References
+
+* Nikolay Filonov, Michael Levitin, Iosif Polterovich, David A. Sher, *P\'olya's conjecture for
+  Euclidean balls*, arXiv:2203.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

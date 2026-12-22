@@ -31,6 +31,11 @@ piecewise-linear Fourier–Motzkin transfer over `ℚ`.
   `forall_eval_eq_iff_ratStandardMVStar`: 4-way universe-polymorphic `List.TFAE` standard
   completeness theorem and iff corollaries, plus witnesses `forall_eval_add_neg_eq_zero`,
   `forall_eval_posPart_add_negPart`, and `not_forall_eval_add_assoc`.
+
+## References
+
+* Lei Cai, Wenjuan Chen, *Strong quasi-MV* algebras and their logics*, arXiv:2503.13887 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,30 +306,33 @@ private lemma mapOrthogonalPair_surjective_of_chain {A C : Type*} [MVAlgebra A] 
     {f : MVHom A C} (hf : Function.Surjective f) (hchain : IsMVChain C) :
     Function.Surjective f.mapOrthogonalPair := by
   intro r
-  have hsplit : r.1.1 = mvZero ∨ r.1.2 = mvZero := by
-    rcases (MVAlgebra.isMVChain_iff.mp hchain).2 r.1.1 r.1.2 with hle | hle
-    · left; exact (mvLe_antisymm (mvInf_le_left _ _) (le_mvInf (mvLe_refl _) hle)).symm.trans r.2
-    · right; exact (mvLe_antisymm (mvInf_le_right _ _) (le_mvInf hle (mvLe_refl _))).symm.trans r.2
+  have hsplit : r.val.1 = mvZero ∨ r.val.2 = mvZero := by
+    rcases (MVAlgebra.isMVChain_iff.mp hchain).2 r.val.1 r.val.2 with hle | hle
+    · left
+      exact (mvLe_antisymm (mvInf_le_left _ _) (le_mvInf (mvLe_refl _) hle)).symm.trans r.property
+    · right
+      exact (mvLe_antisymm (mvInf_le_right _ _) (le_mvInf hle (mvLe_refl _))).symm.trans r.property
   rcases hsplit with h1 | h2
-  · obtain ⟨y, hy⟩ := hf r.1.2
+  · obtain ⟨y, hy⟩ := hf r.val.2
     exact ⟨⟨(mvZero, y), mvLe_zero_iff.mp (mvInf_le_left mvZero y)⟩,
       Subtype.ext (Prod.ext (by simp [h1]) (by simpa using hy))⟩
-  · obtain ⟨x, hx⟩ := hf r.1.1
+  · obtain ⟨x, hx⟩ := hf r.val.1
     exact ⟨⟨(x, mvZero), mvLe_zero_iff.mp (mvInf_le_right x mvZero)⟩,
       Subtype.ext (Prod.ext (by simpa using hx) (by simp [h2]))⟩
 
 private lemma mapOrthogonalPair_surjective_of_equiv {A C : Type*} [MVAlgebra A] [MVAlgebra C]
     {f : MVHom A C} (e : A ≃ C) (hfe : ⇑f = e) : Function.Surjective f.mapOrthogonalPair := fun r ↦
-  ⟨⟨(e.symm r.1.1, e.symm r.1.2), e.injective <| by
-      have h1 := f.map_mvInf (e.symm r.1.1) (e.symm r.1.2)
-      rw [← hfe, h1, f.map_mvZero, hfe, e.apply_symm_apply, e.apply_symm_apply, r.2]⟩,
+  ⟨⟨(e.symm r.val.1, e.symm r.val.2), e.injective <| by
+      have h1 := f.map_mvInf (e.symm r.val.1) (e.symm r.val.2)
+      rw [← hfe, h1, f.map_mvZero, hfe, e.apply_symm_apply, e.apply_symm_apply, r.property]⟩,
     Subtype.ext (Prod.ext (by simp [hfe]) (by simp [hfe]))⟩
 
 private lemma primeNormalQuotient_addComm {M : Type*} [PseudoMVAlgebra M]
     (hcomm : ∀ x y : M, x + y = y + x) (P : {P : PseudoMVIdeal M // P.IsPrime ∧ P.IsNormal}) :
-    ∀ x y : P.1.Quotient, x + y = y + x := fun x y ↦ by
-  obtain ⟨a, rfl⟩ := P.1.quotientMk_surjective x; obtain ⟨b, rfl⟩ := P.1.quotientMk_surjective y
-  rw [← P.1.quotientMk_add, ← P.1.quotientMk_add]; exact congrArg P.1.quotientMk (hcomm a b)
+    ∀ x y : P.val.Quotient, x + y = y + x := fun x y ↦ by
+  obtain ⟨a, rfl⟩ := P.val.quotientMk_surjective x
+  obtain ⟨b, rfl⟩ := P.val.quotientMk_surjective y
+  rw [← P.val.quotientMk_add, ← P.val.quotientMk_add]; exact congrArg P.val.quotientMk (hcomm a b)
 
 /-- **Subdirect representation theorem for MV*-algebras**: every MV*-algebra `B : Type u` embeds
 as a subdirect product into an indexed product of symmetric intervals `Set.Icc (-u i) (u i)` of
@@ -339,31 +347,32 @@ theorem exists_subdirect_symmIcc_embedding.{u} (B : Type u) [MVStarAlgebra B] :
         Function.Injective φ ∧ ∀ i : ι, Function.Surjective (fun x ↦ φ x i) := by
   let A := MVStarPosCone B; let _ : PseudoMVAlgebra A := MVAlgebra.toPseudoMVAlgebra A
   let ι := {P : PseudoMVIdeal A // P.IsPrime ∧ P.IsNormal}
-  let G : ι → Type u := fun P ↦ UniversalGroup P.1.Quotient
+  let G : ι → Type u := fun P ↦ UniversalGroup P.val.Quotient
   let hcomm (P : ι) := primeNormalQuotient_addComm MVAlgebra.mvAdd_comm P
   let hpc (P : ι) := isPseudoMVChain_primeNormalQuotient P
   let iA (P : ι) : AddCommGroup (G P) := UniversalGroup.toAddCommGroup (hcomm P)
   let iL (P : ι) : LinearOrder (G P) := UniversalGroup.toLinearOrder (hpc P)
   let iO (P : ι) : IsOrderedAddMonoid (G P) := UniversalGroup.toIsOrderedAddMonoid (hcomm P) (hpc P)
-  let u (P : ι) : G P := universalUnit P.1.Quotient
+  let u (P : ι) : G P := universalUnit P.val.Quotient
   have hu (P : ι) : 0 < u P := UniversalGroup.universalUnit_pos_of_isPseudoMVChain (hpc P)
   let hf (P : ι) : Fact (0 ≤ u P) := ⟨(hu P).le⟩
   let _ := iA; let _ := iL; let _ := iO; let _ := hf; let e₀ := equivOrthogonalPairPosCone B
-  let instC (P : ι) : MVAlgebra P.1.Quotient := toMVAlgebraOfAddComm P.1.Quotient (hcomm P)
-  let qHom (P : ι) : @MVHom A P.1.Quotient _ (instC P) :=
-    ⟨P.1.quotientMk, rfl, fun _ ↦ rfl, fun _ _ ↦ rfl⟩
-  let ev (P : ι) := universalUnitIntervalEquiv P.1.Quotient
+  let instC (P : ι) : MVAlgebra P.val.Quotient := toMVAlgebraOfAddComm P.val.Quotient (hcomm P)
+  let qHom (P : ι) : @MVHom A P.val.Quotient _ (instC P) :=
+    ⟨P.val.quotientMk, rfl, fun _ ↦ rfl, fun _ _ ↦ rfl⟩
+  let ev (P : ι) := universalUnitIntervalEquiv P.val.Quotient
   let f (P : ι) := UnitIntervalPseudoMV.iccMVHom (G := G P) (u := u P)
-  let eEq (P : ι) : P.1.Quotient ≃ Set.Icc (0 : G P) (u P) :=
+  let eEq (P : ι) : P.val.Quotient ≃ Set.Icc (0 : G P) (u P) :=
     (ev P).toEquiv.trans UnitIntervalPseudoMV.iccEquiv
-  let eHom (P : ι) : @MVHom P.1.Quotient (Set.Icc (0 : G P) (u P)) (instC P) _ :=
+  let eHom (P : ι) : @MVHom P.val.Quotient (Set.Icc (0 : G P) (u P)) (instC P) _ :=
     ⟨eEq P, by change f P (ev P 0) = mvZero; rw [map_zero]; exact (f P).map_mvZero,
      fun x ↦ by change f P (ev P (pNegL x)) = _; rw [map_pNegL]; exact (f P).map_mvNeg _,
      fun x y ↦ by change f P (ev P (x + y)) = _; rw [map_add]; exact (f P).map_mvAdd _ _⟩
   let coord (P : ι) : MVStarHom B (Set.Icc (-u P) (u P)) :=
     ((MVStarOrthogonalPair.equivSymmInterval (u P)).toMVStarHom.comp
-      (@MVHom.mapOrthogonalPair P.1.Quotient (Set.Icc (0 : G P) (u P)) (instC P) _ (eHom P))).comp
-      ((@MVHom.mapOrthogonalPair A P.1.Quotient _ (instC P) (qHom P)).comp e₀.toMVStarHom)
+      (@MVHom.mapOrthogonalPair P.val.Quotient (Set.Icc (0 : G P) (u P)) (instC P) _
+        (eHom P))).comp
+      ((@MVHom.mapOrthogonalPair A P.val.Quotient _ (instC P) (qHom P)).comp e₀.toMVStarHom)
   let φ : MVStarHom B (∀ P : ι, Set.Icc (-u P) (u P)) :=
     ⟨fun x P ↦ coord P x, funext fun P ↦ (coord P).map_msZero, funext fun P ↦ (coord P).map_msOne,
      fun x ↦ funext fun P ↦ (coord P).map_msNeg x, fun x y ↦ funext fun P ↦ (coord P).map_msAdd x y⟩
@@ -372,21 +381,22 @@ theorem exists_subdirect_symmIcc_embedding.{u} (B : Type u) [MVStarAlgebra B] :
       (by rw [ker_primeNormalQuotientPi]; exact MVAlgebra.isRepresentablePseudoMV A)
   refine ⟨ι, G, iA, iL, iO, u, hf, hu, φ, fun a b hab ↦ ?_, fun P ↦ ?_⟩
   · apply EquivLike.injective e₀
-    have hP (P : ι) : P.1.quotientMk (e₀ a).1.1 = P.1.quotientMk (e₀ b).1.1 ∧
-        P.1.quotientMk (e₀ a).1.2 = P.1.quotientMk (e₀ b).1.2 := by
+    have hP (P : ι) : P.val.quotientMk (e₀ a).val.1 = P.val.quotientMk (e₀ b).val.1 ∧
+        P.val.quotientMk (e₀ a).val.2 = P.val.quotientMk (e₀ b).val.2 := by
       have hp := EquivLike.injective (MVStarOrthogonalPair.equivSymmInterval (u P)) (congrFun hab P)
-      exact ⟨(eEq P).injective (congrArg (fun p : MVStarOrthogonalPair _ ↦ p.1.1) hp),
-        (eEq P).injective (congrArg (fun p : MVStarOrthogonalPair _ ↦ p.1.2) hp)⟩
+      exact ⟨(eEq P).injective (congrArg (fun p : MVStarOrthogonalPair _ ↦ p.val.1) hp),
+        (eEq P).injective (congrArg (fun p : MVStarOrthogonalPair _ ↦ p.val.2) hp)⟩
     exact Subtype.ext (Prod.ext (hinj_pi (funext fun P ↦ (hP P).1))
       (hinj_pi (funext fun P ↦ (hP P).2)))
-  · have hchainC : @IsMVChain P.1.Quotient (instC P) := by
-      let _ : MVAlgebra P.1.Quotient := instC P; rw [MVAlgebra.isMVChain_iff]
+  · have hchainC : @IsMVChain P.val.Quotient (instC P) := by
+      let _ : MVAlgebra P.val.Quotient := instC P; rw [MVAlgebra.isMVChain_iff]
       exact ⟨(hpc P).nontrivial, fun x y ↦ ((hpc P).le_total x y).imp
         (le_iff_pNegL_add_eq_one x y).mp (le_iff_pNegL_add_eq_one y x).mp⟩
     exact ((MVStarOrthogonalPair.equivSymmInterval (u P)).surjective.comp
-      (@mapOrthogonalPair_surjective_of_equiv P.1.Quotient _ (instC P) _ (eHom P) (eEq P) rfl)).comp
-      ((@mapOrthogonalPair_surjective_of_chain A P.1.Quotient _ (instC P) (qHom P)
-        P.1.quotientMk_surjective hchainC).comp e₀.surjective)
+      (@mapOrthogonalPair_surjective_of_equiv P.val.Quotient _ (instC P) _
+        (eHom P) (eEq P) rfl)).comp
+      ((@mapOrthogonalPair_surjective_of_chain A P.val.Quotient _ (instC P) (qHom P)
+        P.val.quotientMk_surjective hchainC).comp e₀.surjective)
 
 /-- **Separation by symmetric intervals**: for any two distinct elements `a ≠ b` of an MV*-algebra
 `B : Type u`, there exist a nontrivial totally ordered abelian group `(G, u)` in `Type u` with
@@ -481,17 +491,17 @@ private lemma clamp_rat_hi {a b : ℚ} (h : 0 ≤ a + b - 1) : (-1 : ℚ) ⊔ (1
 private lemma exists_linear_cone_of_eval {V G : Type*} [AddCommGroup G] [LinearOrder G]
     [IsOrderedAddMonoid G] {u : G} [Fact (0 ≤ u)] (vs : List V) (v : V → Set.Icc (-u) u)
     (r : MVStarTerm V) (hr : ∀ a ∈ vars r, a ∈ vs) :
-    let x : Fin (vs.length + 1) → G := Fin.cons u fun i ↦ (v (vs.get i)).1
+    let x : Fin (vs.length + 1) → G := Fin.cons u fun i ↦ (v (vs.get i)).val
     ∃ (c : Fin (vs.length + 1) → ℤ) (ges : List (Fin (vs.length + 1) → ℤ)),
-      ∑ i, c i • x i = (r.eval v).1 ∧ (∀ b ∈ ges, 0 ≤ ∑ i, b i • x i) ∧
+      ∑ i, c i • x i = (r.eval v).val ∧ (∀ b ∈ ges, 0 ≤ ∑ i, b i • x i) ∧
       ∀ (q : Fin (vs.length + 1) → ℚ) (w : V → Set.Icc (-1 : ℚ) 1),
-        q 0 = 1 → (∀ i : Fin vs.length, (w (vs.get i)).1 = q i.succ) →
-        (∀ b ∈ ges, 0 ≤ ∑ i, b i • q i) → (r.eval w).1 = ∑ i, c i • q i := by
+        q 0 = 1 → (∀ i : Fin vs.length, (w (vs.get i)).val = q i.succ) →
+        (∀ b ∈ ges, 0 ≤ ∑ i, b i • q i) → (r.eval w).val = ∑ i, c i • q i := by
   intro x; have hu : 0 ≤ u := Fact.out
   induction r with
   | var a =>
     obtain ⟨i, hi⟩ := List.mem_iff_get.mp (hr a (by simp [vars]))
-    exact ⟨basisVec i.succ, [], by rw [sum_basisVec]; exact congrArg (fun a ↦ (v a).1) hi,
+    exact ⟨basisVec i.succ, [], by rw [sum_basisVec]; exact congrArg (fun a ↦ (v a).val) hi,
       by simp, fun q w _ hw _ ↦ by rw [sum_basisVec, eval_var, ← hi, hw i]⟩
   | zero => exact ⟨0, [], by simp [coe_msZero_symmIcc], by simp,
       fun _ _ _ _ _ ↦ by simp [coe_msZero_symmIcc]⟩
@@ -504,7 +514,7 @@ private lemma exists_linear_cone_of_eval {V G : Type*} [AddCommGroup G] [LinearO
   | add a b iha ihb =>
     obtain ⟨ca, gea, hca, hgea, hqa⟩ := iha fun _ hz ↦ hr _ (mem_append_left _ hz)
     obtain ⟨cb, geb, hcb, hgeb, hqb⟩ := ihb fun _ hz ↦ hr _ (mem_append_right _ hz)
-    by_cases hlo : (a.eval v).1 + (b.eval v).1 ≤ -u
+    by_cases hlo : (a.eval v).val + (b.eval v).val ≤ -u
     · refine ⟨-basisVec 0, (-basisVec 0 - ca - cb) :: (gea ++ geb),
         by rw [sum_neg, sum_basisVec, eval_add, coe_msAdd_symmIcc, clamp_eq_neg_of_le hu hlo]; rfl,
         fun _ hd ↦ mem_cons_elim (by
@@ -515,8 +525,8 @@ private lemma exists_linear_cone_of_eval {V G : Type*} [AddCommGroup G] [LinearO
       have hb := hge _ mem_cons_self
       rw [sum_sub, sum_sub, sum_neg, sum_basisVec, hq0, ← hwa, ← hwb] at hb
       rw [eval_add, coe_msAdd_symmIcc, clamp_rat_lo hb, sum_neg, sum_basisVec, hq0]
-    · by_cases hhi : (a.eval v).1 + (b.eval v).1 ≤ u
-      · have hlo' : -u ≤ (a.eval v).1 + (b.eval v).1 := le_of_not_ge hlo
+    · by_cases hhi : (a.eval v).val + (b.eval v).val ≤ u
+      · have hlo' : -u ≤ (a.eval v).val + (b.eval v).val := le_of_not_ge hlo
         refine ⟨ca + cb, (ca + cb + basisVec 0) :: (basisVec 0 - ca - cb) :: (gea ++ geb),
           by rw [sum_add, hca, hcb, eval_add, coe_msAdd_symmIcc, clamp_eq_self_of_mem hlo' hhi],
           fun _ hd ↦ (mem_cons.mp hd).elim
@@ -533,7 +543,7 @@ private lemma exists_linear_cone_of_eval {V G : Type*} [AddCommGroup G] [LinearO
         rw [sum_add, sum_add, sum_basisVec, hq0, ← hwa, ← hwb] at hb₁
         rw [sum_sub, sum_sub, sum_basisVec, hq0, ← hwa, ← hwb] at hb₂
         rw [eval_add, coe_msAdd_symmIcc, clamp_rat_mid hb₁ hb₂, sum_add, hwa, hwb]
-      · have hhi' : u ≤ (a.eval v).1 + (b.eval v).1 := le_of_not_ge hhi
+      · have hhi' : u ≤ (a.eval v).val + (b.eval v).val := le_of_not_ge hhi
         refine ⟨basisVec 0, (ca + cb - basisVec 0) :: (gea ++ geb),
           by rw [sum_basisVec, eval_add, coe_msAdd_symmIcc, clamp_eq_pos_of_le hu hhi']; rfl,
           fun _ hd ↦ mem_cons_elim (by
@@ -555,9 +565,9 @@ private lemma exists_rat_symmIcc_ne_of_orderedGroup_ne {V G : Type*}
     exists_linear_cone_of_eval vs v t fun _ ha ↦ mem_dedup.mpr (mem_append_left _ ha)
   obtain ⟨cs, ges_, hcs, hges_, hqs⟩ :=
     exists_linear_cone_of_eval vs v s fun _ ha ↦ mem_dedup.mpr (mem_append_right _ ha)
-  let x : Fin (vs.length + 1) → G := Fin.cons u fun i ↦ (v (vs.get i)).1
-  have hne_val : (t.eval v).1 ≠ (s.eval v).1 := fun h ↦ hne (Subtype.ext h)
-  let sep := if (s.eval v).1 < (t.eval v).1 then ct - cs else cs - ct
+  let x : Fin (vs.length + 1) → G := Fin.cons u fun i ↦ (v (vs.get i)).val
+  have hne_val : (t.eval v).val ≠ (s.eval v).val := fun h ↦ hne (Subtype.ext h)
+  let sep := if (s.eval v).val < (t.eval v).val then ct - cs else cs - ct
   let bndLo := List.ofFn (fun i : Fin vs.length ↦ basisVec 0 + basisVec i.succ)
   let bndHi := List.ofFn (fun i : Fin vs.length ↦ basisVec 0 - basisVec i.succ)
   obtain ⟨q, hq0, _, hq_ge, hq_gt⟩ :=
@@ -567,9 +577,9 @@ private lemma exists_rat_symmIcc_ne_of_orderedGroup_ne {V G : Type*}
           simp only [mem_append] at hb; rcases hb with ((h | h) | h) | h
           · obtain ⟨_, rfl⟩ := mem_ofFn.mp h
             rw [sum_add, sum_basisVec, sum_basisVec, add_comm]
-            exact neg_le_iff_add_nonneg.mp (v _).2.1
+            exact neg_le_iff_add_nonneg.mp (v _).property.1
           · obtain ⟨_, rfl⟩ := mem_ofFn.mp h
-            rw [sum_sub, sum_basisVec, sum_basisVec]; exact sub_nonneg.mpr (v _).2.2
+            rw [sum_sub, sum_basisVec, sum_basisVec]; exact sub_nonneg.mpr (v _).property.2
           · exact hget b h
           · exact hges_ b h,
         fun d hd ↦ by
@@ -586,13 +596,13 @@ private lemma exists_rat_symmIcc_ne_of_orderedGroup_ne {V G : Type*}
   let w : V → Set.Icc (-1 : ℚ) 1 := fun a ↦
     if h : ∃ i : Fin vs.length, vs.get i = a then ⟨q (Classical.choose h).succ, hlo _, hhi _⟩
     else MVStarAlgebra.msZero
-  have hw (i : Fin vs.length) : (w (vs.get i)).1 = q i.succ := by
+  have hw (i : Fin vs.length) : (w (vs.get i)).val = q i.succ := by
     have hex : ∃ j : Fin vs.length, vs.get j = vs.get i := ⟨i, rfl⟩
     simp only [w, hex, ↓reduceDIte]; rw [hnd.get_inj_iff.mp (Classical.choose_spec hex)]
   have hwt := hqt q w hq0 hw fun b hb ↦ hq_ge b (by simp [hb])
   have hws := hqs q w hq0 hw fun b hb ↦ hq_ge b (by simp [hb])
   refine ⟨w, fun heq ↦ ?_⟩
-  have hcoe : (t.eval w).1 = (s.eval w).1 := congrArg Subtype.val heq
+  have hcoe : (t.eval w).val = (s.eval w).val := congrArg Subtype.val heq
   rw [hwt, hws] at hcoe; have hsep := hq_gt sep mem_cons_self; dsimp only [sep] at hsep
   split_ifs at hsep <;> (rw [sum_sub] at hsep; linarith)
 
@@ -600,13 +610,13 @@ end PiecewiseLinearCone
 
 section CompletenessTheorems
 private def ratSymmIccToStandard : MVStarHom (Set.Icc (-1 : ℚ) 1) StandardMVStar where
-  toFun x := ⟨(x.1 : ℝ), by exact_mod_cast x.2.1, by exact_mod_cast x.2.2⟩
+  toFun x := ⟨(x.val : ℝ), by exact_mod_cast x.property.1, by exact_mod_cast x.property.2⟩
   map_msZero' := Subtype.ext (by simp)
   map_msOne' := Subtype.ext (by simp)
   map_msNeg' _ := Subtype.ext (by simp)
   map_msAdd' x y := Subtype.ext (by
-    change (((-1 : ℚ) ⊔ ((1 : ℚ) ⊓ (x.1 + y.1)) : ℚ) : ℝ) =
-      (-1 : ℝ) ⊔ ((1 : ℝ) ⊓ ((x.1 : ℝ) + (y.1 : ℝ)))
+    change (((-1 : ℚ) ⊔ ((1 : ℚ) ⊓ (x.val + y.val)) : ℚ) : ℝ) =
+      (-1 : ℝ) ⊔ ((1 : ℝ) ⊓ ((x.val : ℝ) + (y.val : ℝ)))
     simp [Rat.cast_max, Rat.cast_min])
 
 @[instance_reducible]
@@ -638,7 +648,7 @@ theorem eval_eq_tfae.{u, v} {V : Type v} (t s : MVStarTerm V) :
     let _ : IsOrderedAddMonoid (ULift.{u} ℝ) := uliftRealIsOrderedAddMonoid.{u}
     let u₁ : ULift.{u} ℝ := ULift.up (1 : ℝ); let _ : Fact (0 ≤ u₁) := ⟨(zero_le_one : (0 : ℝ) ≤ 1)⟩
     let upHom : MVStarHom StandardMVStar (Set.Icc (-u₁) u₁) :=
-      ⟨fun x ↦ ⟨ULift.up x.1, x.2.1, x.2.2⟩,
+      ⟨fun x ↦ ⟨ULift.up x.val, x.property.1, x.property.2⟩,
        Subtype.ext rfl, Subtype.ext rfl, fun _ ↦ Subtype.ext rfl, fun _ _ ↦ Subtype.ext rfl⟩
     have hEq : upHom (t.eval v) = upHom (s.eval v) := by
       rw [MVStarHom.map_eval, MVStarHom.map_eval]; exact h (ULift.{u} ℝ) u₁ (upHom ∘ v)

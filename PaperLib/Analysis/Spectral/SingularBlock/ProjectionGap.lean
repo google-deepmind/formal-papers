@@ -20,6 +20,11 @@ cut-cell block-matrix families `Matrix.SingularBlockFamily`:
 * `Matrix.SingularBlockFamily.norm_starProjection_unboundedSubspace_sub_isBigO` and
   `Matrix.SingularBlockFamily.norm_starProjection_unboundedSubspace_sub_isBigO_half`: operator-norm
   convergence `‖P_{V_u(α)} - P_cut‖ = O(α ^ p)` and `O(α ^ (p / 2))` as `α → 0⁺`.
+
+## References
+
+* Justo E. Karell, *Spectral Analysis and Redistribution Thresholds for Cut-Cell Finite-Volume
+  Methods*, arXiv:2607.28808 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,9 +118,11 @@ theorem projectionGap_unboundedSubspace_isBigO (hS : S.IsAsymptoticCutCell)
   have hC_C : 0 ≤ C_C := le_max_right _ _
   let C_gap : ℝ := 8 * K * C_C
   have hC_gap : 0 ≤ C_gap := by positivity
+  have hrpow : Filter.Tendsto (fun α : ℝ ↦ α ^ p) (𝓝[>] 0) (𝓝 0) :=
+    (Filter.tendsto_id.rpow_const_nhds_zero hS.p_pos).mono_left nhdsWithin_le_nhds
   have hQ_small : ∀ᶠ α in 𝓝[>] 0, C_Q * α ^ p ≤ r / 2 := by
     have ht : Filter.Tendsto (fun α : ℝ ↦ C_Q * α ^ p) (𝓝[>] 0) (𝓝 0) := by
-      simpa using (tendsto_rpow_nhdsGT_zero hS.p_pos).const_mul C_Q
+      simpa using hrpow.const_mul C_Q
     exact (ht.eventually (gt_mem_nhds (half_pos hr_pos))).mono fun _ h ↦ h.le
   have hE_small : ∀ᶠ α in 𝓝[>] 0,
       ‖((α ^ p : ℝ) : ℂ) • S.R α‖ + C_B * (2 / r) * (C_C * α ^ p) ≤ 1 / (2 * K) := by
@@ -124,7 +131,7 @@ theorem projectionGap_unboundedSubspace_isBigO (hS : S.IsAsymptoticCutCell)
         (𝓝[>] 0) (𝓝 0) := by
       have h1 := hS.tendsto_R
       have h2 : Filter.Tendsto (fun α : ℝ ↦ C_B * (2 / r) * (C_C * α ^ p)) (𝓝[>] 0) (𝓝 0) := by
-        simpa using ((tendsto_rpow_nhdsGT_zero hS.p_pos).const_mul C_C).const_mul (C_B * (2 / r))
+        simpa using (hrpow.const_mul C_C).const_mul (C_B * (2 / r))
       simpa using h1.add h2
     exact (ht.eventually (gt_mem_nhds (by positivity : (0 : ℝ) < 1 / (2 * K)))).mono
       fun _ h ↦ h.le
@@ -136,7 +143,7 @@ theorem projectionGap_unboundedSubspace_isBigO (hS : S.IsAsymptoticCutCell)
         (𝓝[>] 0) (𝓝 0) := by
       have h1 := hS.tendsto_R
       have h2 : Filter.Tendsto (fun α : ℝ ↦ C_B * (2 / r) * (C_C * α ^ p)) (𝓝[>] 0) (𝓝 0) := by
-        simpa using ((tendsto_rpow_nhdsGT_zero hS.p_pos).const_mul C_C).const_mul (C_B * (2 / r))
+        simpa using (hrpow.const_mul C_C).const_mul (C_B * (2 / r))
       simpa using ((h1.add h2).const_mul (2 * K ^ 2)).const_mul r
     exact (ht.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))).mono fun _ h ↦ h.le
   refine Asymptotics.isBigO_iff.mpr ⟨C_gap, ?_⟩

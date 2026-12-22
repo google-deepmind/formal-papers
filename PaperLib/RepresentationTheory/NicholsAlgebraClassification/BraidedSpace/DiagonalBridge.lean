@@ -64,9 +64,9 @@ private theorem equivFreeAlgebra_braidedSkewDeriv (b : Module.Basis I K V)
       TensorProduct.assoc_tmul, LinearMap.lTensor_tmul, mulLeftV_tmul, evalDual_tmul,
       Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, E,
       TensorAlgebra.equivFreeAlgebra_ι_apply, colTwist_ι]
-    by_cases hdk : d = k
-    · subst hdk; simp [Algebra.smul_mul_assoc]
-    · simp [hdk]
+    by_cases hkd : k = d
+    · subst hkd; simp [Algebra.smul_mul_assoc]
+    · simp [hkd]
   have hshift : ∀ (x : TensorAlgebra K V) (ξ : V ⊗[K] TensorAlgebra K V),
       E (evalDual (b.coord k) (braidShift K V x ξ)) =
         colTwist q k (E x) * E (evalDual (b.coord k) ξ) := fun x ↦ by
@@ -176,8 +176,9 @@ if and only if `NicholsAlgebra q` is finite-dimensional over `K`. -/
 theorem finite_braidedNicholsAlgebra_iff_finite_diagonal (b : Module.Basis I K V)
     (q : Matrix I I K) (hdiag : IsDiagonalBraiding b q) :
     Module.Finite K (BraidedNicholsAlgebra K V) ↔ Module.Finite K (NicholsAlgebra q) :=
-  let e := (BraidedNicholsAlgebra.equivDiagonalNichols b q hdiag).toLinearEquiv
-  ⟨fun _ ↦ Module.Finite.equiv e, fun _ ↦ Module.Finite.equiv e.symm⟩
+  let e := BraidedNicholsAlgebra.equivDiagonalNichols b q hdiag
+  ⟨fun _ ↦ Module.Finite.of_surjective e.toAlgHom.toLinearMap e.surjective,
+    fun _ ↦ Module.Finite.of_surjective e.symm.toAlgHom.toLinearMap e.symm.surjective⟩
 end DiagonalBridge
 
 /-! ### 2. Base cases (under standard Lean axioms) and rank-2 affine $A_1^{(1)}$ obstruction -/
@@ -358,7 +359,8 @@ theorem not_finite_diagonal_of_cartanA11_ne_sq_one [CharZero K] {q : Matrix (Fin
             DirectSum.decompose_of_mem_ne _ (hpow_hom n) (by omega : 2 * n ≠ 2 * k), smul_zero])
         (fun h ↦ False.elim (h hk)), nicholsHomogeneousProj_def, GradedAlgebra.proj_apply,
         DirectSum.decompose_of_mem_same _ (hpow_hom k)] at hp
-      exact (smul_eq_zero.mp hp).resolve_right (hpow_ne k)
+      exact by_contra fun h ↦ hpow_ne k <| by
+        rw [← inv_smul_smul₀ h (NicholsAlgebra.mk q u ^ k), hp, smul_zero]
     · exact Finsupp.notMem_support_iff.mp hk
   exact fun _ ↦ Module.Finite.not_linearIndependent_of_infinite _ hli
 

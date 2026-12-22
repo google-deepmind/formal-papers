@@ -39,6 +39,12 @@ standard Lean axioms:
   `MeasureTheory.halfDiracZeroOne_Icc_compl_eq_zero`,
   `MeasureTheory.halfDiracZeroOne_ae_mem_zero_one`,
   `MeasureTheory.not_wassersteinEDist_two_empirical_sqrtN_rate`.
+
+## References
+
+* Panayotis P. Papavassilopoulos, Grani A. Hanasusanto, Yijie Wang, *A Distributionally Robust
+  Optimization Approach to Quick Response Models under Demand Uncertainty*, arXiv:2508.00541
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +208,7 @@ private lemma large_dev_w2_exp_rpow_tail {P : Measure ℝ} [IsProbabilityMeasure
       _ ≤ A ^ N := pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) hint_le N
       _ = Real.exp ((N : ℝ) * Real.log A) := by
           conv_lhs => rw [← Real.exp_log (by positivity : 0 < A)]
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
   have hmarkov : Real.exp ((N : ℝ) * (ε / 2) ^ α) * P_N.real Bad ≤ ∫ d, F d ∂P_N := by
     calc Real.exp ((N : ℝ) * (ε / 2) ^ α) * P_N.real Bad
         = ∫ _d in Bad, Real.exp ((N : ℝ) * (ε / 2) ^ α) ∂P_N := by
@@ -578,7 +584,7 @@ private lemma rademacher_finset_moments {N : ℕ} (s : Finset (Fin N)) :
       have hfs := h_indep.indepFun_finset {a} t (Finset.disjoint_singleton_left.2 hat) hY_meas
       have hc := hfs.comp (measurable_pi_apply ⟨a, Finset.mem_singleton_self a⟩)
         (Finset.measurable_sum Finset.univ fun j : t ↦ fun _ ↦ measurable_pi_apply j)
-      simpa only [Function.comp_def, show (fun d ↦ ∑ j : t, Y j.1 d) = Z from
+      simpa only [Function.comp_def, show (fun d ↦ ∑ j : t, Y j.val d) = Z from
         funext fun d ↦ Finset.sum_attach t fun k ↦ Y k d] using hc
     have hind_mul : ∀ (p q : ℕ),
         Integrable (fun d ↦ (Y a d) ^ p * (Z d) ^ q) P_N ∧

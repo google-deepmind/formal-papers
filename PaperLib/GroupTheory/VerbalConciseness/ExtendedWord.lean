@@ -37,6 +37,12 @@ outer commutator terms (`Group.OuterCommutatorTerm`) for substituting tuples of 
   `Group.OuterCommutatorTerm.evalSet_subset_subsetPow_of_mem_range`.
 * **Concrete witness**:
   `Group.ExtendedWord.extendedWord_solvable_witness`.
+
+## References
+
+* Gustavo A. Fernández-Alcober, Matteo Pintonello, *Conciseness on normal subgroups and new
+  concise words from outer commutator words*, arXiv:2404.00023 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

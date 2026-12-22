@@ -33,6 +33,11 @@ convolution derivatives $\mathcal{D}_t^f u$ and $\mathbb{D}_t^f u$.
   `MeasureTheory.bernsteinRLDeriv`, `MeasureTheory.bernsteinRLDeriv_def`: generalized
   Caputo–Bernstein and Riemann–Liouville–Bernstein convolution derivatives with linearity and
   scaling API.
+
+## References
+
+* Fabrizio Cinque, Enzo Orsingher, *Interacting point processes*, arXiv:2510.12531 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,7 +181,7 @@ private lemma lintegral_Ioc_tail_eq {ν : Measure ℝ≥0} (hν : IsBernsteinLev
   have : SigmaFinite ν := sigmaFinite_of_isBernsteinLevyMeasure hν
   let K : ℝ → ℝ≥0 → ℝ≥0∞ := fun t w ↦ if t < (w : ℝ) then 1 else 0
   have hlt_meas : MeasurableSet {p : ℝ × ℝ≥0 | p.1 < (p.2 : ℝ)} :=
-    measurableSet_lt measurable_fst (measurable_subtype_coe.comp measurable_snd)
+    measurableSet_lt measurable_fst (by fun_prop)
   have hK_meas : Measurable (Function.uncurry K) :=
     Measurable.ite hlt_meas measurable_const measurable_const
   have hinner_t : ∀ t ∈ Ioc (0 : ℝ) T, ν (Ioi t.toNNReal) = ∫⁻ w : ℝ≥0, K t w ∂ν := by
@@ -185,7 +190,7 @@ private lemma lintegral_Ioc_tail_eq {ν : Measure ℝ≥0} (hν : IsBernsteinLev
       ext w
       rw [mem_Ioi, ← NNReal.coe_lt_coe, Real.coe_toNNReal t ht.1.le, Set.mem_ofPred_eq]
     have hset : MeasurableSet {w : ℝ≥0 | t < (w : ℝ)} :=
-      measurableSet_lt measurable_const measurable_subtype_coe
+      measurableSet_lt measurable_const (by fun_prop)
     rw [heq, ← lintegral_indicator_one hset]
     refine lintegral_congr fun w ↦ ?_
     by_cases htw : t < (w : ℝ) <;> simp [K, htw]
@@ -299,7 +304,7 @@ private lemma lintegral_Ioi_exp_neg_mul_tail_eq {ν : Measure ℝ≥0}
   let K : ℝ → ℝ≥0 → ℝ≥0∞ := fun s w ↦
     if s < (w : ℝ) then ENNReal.ofReal (Real.exp (-(x * s))) else 0
   have hlt_meas : MeasurableSet {p : ℝ × ℝ≥0 | p.1 < (p.2 : ℝ)} :=
-    measurableSet_lt measurable_fst (measurable_subtype_coe.comp measurable_snd)
+    measurableSet_lt measurable_fst (by fun_prop)
   have hK_meas : Measurable (Function.uncurry K) :=
     Measurable.ite hlt_meas (ENNReal.measurable_ofReal.comp (by fun_prop)) measurable_const
   have hinner_s : ∀ s ∈ Ioi (0 : ℝ),

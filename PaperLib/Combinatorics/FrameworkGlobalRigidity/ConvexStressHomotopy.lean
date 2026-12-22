@@ -35,20 +35,25 @@ of Connelly's convex polygon stress-matrix theorem:
   `EuclideanGeometry.not_exists_pos_boundary_equilibriumStress_three`.
 
 *
-  (`\label{sec:fgr-convex-stress-homotopy}`), Steps 2 and 3 of Connelly (1982), *Invent. Math.* 66,
+, Steps 2 and 3 of Connelly (1982), *Invent. Math.* 66,
   Theorem 5:
-  * `\label{def:fgr-quad-k4-stress}`: `quadK4StressVec`, `quadK4StressVec_def`,
+  * `quadK4StressVec`, `quadK4StressVec_def`,
     `quadK4StressVec_zero`, `quadK4StressVec_one`, `quadK4StressVec_two`, `quadK4StressVec_three`,
     `quadK4Stress`, `quadK4Stress_def`, `quadK4Stress_apply`.
-  * `\label{prop:fgr-model-psd-stress}`: `sum_quadK4StressVec_eq_zero`,
+  * `sum_quadK4StressVec_eq_zero`,
     `sum_quadK4StressVec_smul_eq_zero`, `quadK4Stress_diag`, `quadK4Stress_symm`,
     `stressMatrix_quadK4Stress_eq_vecMulVec`, `posSemidef_stressMatrix_quadK4Stress`,
     `isEquilibriumStress_quadK4Stress`, `exists_posSemidef_stressMatrix_of_isStrictlyPosConvex`.
-  * `\label{thm:fgr-convex-stress-homotopy}`:
+  *
     `posSemidef_and_rank_stressMatrix_of_isStrictlyPosConvex`,
     `posSemidef_and_rank_stressMatrix_of_isStrictlyPosConvex_graph_nonpos`,
     `posSemidef_and_rank_stressMatrix_of_isStrictlyPosConvex_graph`,
     `not_exists_pos_boundary_equilibriumStress_three`.
+
+## References
+
+* Bryan Chen, Robert Connelly, Anthony Nixon, Louis Theran, *Universal rigidity on the line,
+  point order*, arXiv:2104.01892 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

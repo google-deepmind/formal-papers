@@ -81,6 +81,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   no. 1, 123–134, `doi:10.1007/bf01294464`.
 * T. Kaiser, *Transversals of $d$-intervals*, Discrete & Computational Geometry 18 (1997), no. 2,
   195–203, `doi:10.1007/pl00009315`.
+* Shira Zerbib, *Bounds on piercing and line-piercing numbers in families of convex sets in the
+  plane*, arXiv:2303.16240 (2023) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -198,7 +200,7 @@ theorem matchingNumber_pullbackDIntervalFamily_le {d : ℕ} {pt dir : Fin d → 
     matchingNumber (pullbackDIntervalFamily pt dir ℱ) ≤ matchingNumber ℱ := by
   classical
   rw [matchingNumber_le_iff]; intro ℳ hℳ hdisj
-  choose g hg_mem hg_eq using fun M : ℳ ↦ mem_pullbackDIntervalFamily_iff.mp (hℳ M.2)
+  choose g hg_mem hg_eq using fun M : ℳ ↦ mem_pullbackDIntervalFamily_iff.mp (hℳ M.property)
   have hinj : Function.Injective g := fun M₁ M₂ hEq ↦
     Subtype.ext (by rw [← hg_eq M₁, ← hg_eq M₂, hEq])
   let 𝒩 : Finset (Set E) := ℳ.attach.image g
@@ -212,7 +214,7 @@ theorem matchingNumber_pullbackDIntervalFamily_le {d : ℕ} {pt dir : Fin d → 
       (mem_pairwiseIntersections_iff.mpr ⟨g M₁, hg_mem M₁, g M₂, hg_mem M₂, hneS, hnd, rfl⟩)
     exact Set.not_disjoint_iff_nonempty_inter.mpr
       ⟨q, hg_eq M₁ ▸ hx₁, hg_eq M₂ ▸ hx₂⟩
-      (hdisj M₁.2 M₂.2 fun hv ↦ hneS (congrArg g (Subtype.ext hv)))
+      (hdisj M₁.property M₂.property fun hv ↦ hneS (congrArg g (Subtype.ext hv)))
   have hcard : 𝒩.card = ℳ.card := by
     rw [Finset.card_image_of_injective _ hinj, Finset.card_attach]
   exact hcard ▸ card_le_matchingNumber_of_pairwiseDisjoint h𝒩_sub h𝒩_disj
@@ -282,14 +284,14 @@ theorem exists_isSeparatedDInterval_of_isPiercedByLines_pairwiseIntersections
   obtain ⟨ℒ, hcard, hℒ_lines, hhit⟩ := isPiercedByLines_iff.mp hlines
   let e : Fin d ≃ ℒ := (Finset.equivFinOfCardEq hcard).symm
   choose pt dir hdir_ne hℓ_eq using fun j : Fin d ↦
-    isAffineLine_iff_exists_mk'_span_singleton.mp (hℒ_lines (e j).1 (e j).2)
+    isAffineLine_iff_exists_mk'_span_singleton.mp (hℒ_lines (e j).val (e j).property)
   have hrange_hit :
       ∀ T ∈ pairwiseIntersections ℱ, (T ∩ Set.range (lineUnionParam pt dir)).Nonempty :=
     fun T hT ↦ by
       obtain ⟨x, hxT, hxU⟩ := hhit T hT
       obtain ⟨L, hL, hxL⟩ := Set.mem_iUnion₂.mp hxU
       let j : Fin d := e.symm ⟨L, hL⟩
-      have hj_eq : (e j).1 = L := congrArg Subtype.val (e.apply_symm_apply ⟨L, hL⟩)
+      have hj_eq : (e j).val = L := congrArg Subtype.val (e.apply_symm_apply ⟨L, hL⟩)
       rw [range_lineUnionParam]
       exact ⟨x, hxT, Set.mem_iUnion.mpr ⟨j, by rwa [← hℓ_eq j, hj_eq]⟩⟩
   exact ⟨pullbackDIntervalFamily pt dir ℱ,

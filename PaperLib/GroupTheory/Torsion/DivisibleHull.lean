@@ -34,6 +34,11 @@ across arbitrary Cartesian powers.
 - `Group.exists_orderOf_fun_iff`, `AddCommGroup.exists_addOrderOf_fun_essentialDivisibleHull_iff`,
   `CommGroup.isPrimeToPTorsionFree_fun_essentialDivisibleHull_iff`: Cartesian-power invariants and
   `[Nontrivial]` witnesses on `ZMod 30` and `ZMod 2`.
+
+## References
+
+* Mikhail A. Mikheenko, *On $p$-nonsingular systems of equations over solvable groups*,
+  arXiv:2309.09096 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -622,7 +627,11 @@ theorem subsingleton_essentialDivisibleHull_iff (A : Type u) [AddCommGroup A] :
     rintro _ ⟨a, rfl⟩
     rw [Subsingleton.elim a 0, map_zero]
   have hess := (isInjectiveEnvelope_toEssentialDivisibleHull A).isEssential_range
-  rwa [hr, TauCeti.isEssential_bot_iff] at hess
+  rw [hr, TauCeti.isEssential_bot_iff] at hess
+  exact ⟨fun x y ↦ by
+    have hxy : Submodule.span ℤ ({x - y} : Set (EssentialDivisibleHull A)) = ⊥ :=
+      Subsingleton.elim _ _
+    exact sub_eq_zero.mp ((Submodule.mem_bot ℤ).mp (hxy ▸ Submodule.subset_span rfl))⟩
 
 /-- `EssentialDivisibleHull A` is subsingleton whenever `A` is subsingleton. -/
 instance instSubsingletonEssentialDivisibleHull (A : Type u) [AddCommGroup A] [Subsingleton A] :
@@ -693,18 +702,17 @@ lemma isDivisible_iff (G : Type*) [Group G] :
     IsDivisible G ↔ ∀ (g : G) (n : ℕ), 0 < n → ∃ h : G, h ^ n = g :=
   ⟨fun h ↦ h.exists_pow_eq, fun h ↦ ⟨h⟩⟩
 
-/-- A group satisfies `CommGroup.IsDivisible` if and only if it admits a `RootableBy` structure
-over `ℕ`. -/
+/-- A group satisfies `CommGroup.IsDivisible` if and only if it satisfies `IsRootableBy G ℕ`. -/
 theorem isDivisible_iff_rootableByNat (G : Type*) [Group G] :
-    IsDivisible G ↔ Nonempty (RootableBy G ℕ) :=
-  ⟨fun h ↦ ⟨rootableByOfPowLeftSurj G ℕ fun hn g ↦
-      h.exists_pow_eq g _ (Nat.pos_of_ne_zero hn)⟩,
-    fun ⟨_⟩ ↦ ⟨fun g _ hn ↦ RootableBy.surjective_pow G ℕ hn.ne' g⟩⟩
+    IsDivisible G ↔ IsRootableBy G ℕ :=
+  ⟨fun h ↦ (isRootableBy_iff_pow_surjective G ℕ).mpr fun hn g ↦
+      h.exists_pow_eq g _ (Nat.pos_of_ne_zero hn),
+    fun _ ↦ ⟨fun g _ hn ↦ IsRootableBy.surjective_pow G ℕ hn.ne' g⟩⟩
 
-/-- Every `RootableBy G ℕ` group satisfies `CommGroup.IsDivisible`. -/
-instance instIsDivisibleOfRootableByNat (G : Type*) [Group G] [RootableBy G ℕ] :
+/-- Every `IsRootableBy G ℕ` group satisfies `CommGroup.IsDivisible`. -/
+instance instIsDivisibleOfRootableByNat (G : Type*) [Group G] [IsRootableBy G ℕ] :
     IsDivisible G :=
-  (isDivisible_iff_rootableByNat G).mpr ⟨inferInstance⟩
+  (isDivisible_iff_rootableByNat G).mpr inferInstance
 
 /-- Divisibility of groups is invariant under multiplicative group isomorphisms. -/
 theorem isDivisible_congr {G H : Type*} [Group G] [Group H] (e : G ≃* H) :

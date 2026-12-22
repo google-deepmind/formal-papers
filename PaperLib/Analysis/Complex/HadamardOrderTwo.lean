@@ -74,6 +74,12 @@ with global quadratic Gaussian lower bounds outside summably small excluded disk
   `Complex.exists_norm_ge_exp_neg_sq_of_orderLE_two`: Hermitian-symmetric and real-bounded
   characteristic-function specialization with `p₁, p₂ ∈ ℝ`, `0 ≤ p₂`, and global Gaussian lower
   bound `c * exp (-c_pi * ‖z‖ ^ 2) ≤ ‖f z‖` outside summably small excluded disks.
+
+## References
+
+* Chiara Amorino, Denis Belomestny, Vytautė Pilipauskaitė, Mark Podolskij, Shi-Yuan Zhou,
+  *Polynomial rates via deconvolution for nonparametric estimation in McKean-Vlasov SDEs*,
+  arXiv:2401.04667 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,7 +191,8 @@ private theorem divisor_univ_pos_of_differentiable {f : ℂ → ℂ} (hf : Diffe
     (ρ : (MeromorphicOn.divisor f Set.univ).support) :
     0 < (MeromorphicOn.divisor f Set.univ ρ : ℝ) := by
   have han : AnalyticOnNhd ℂ f Set.univ := fun z _ ↦ hf.analyticAt z
-  exact_mod_cast lt_of_le_of_ne (MeromorphicOn.AnalyticOnNhd.divisor_nonneg han (ρ : ℂ)) ρ.2.symm
+  exact_mod_cast lt_of_le_of_ne (MeromorphicOn.AnalyticOnNhd.divisor_nonneg han
+    (ρ : ℂ)) ρ.property.symm
 
 private theorem divisor_eq_zero_of_ne_zero {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     {z : ℂ} (hz : f z ≠ 0) : MeromorphicOn.divisor f Set.univ z = 0 := by
@@ -233,7 +240,7 @@ private theorem summable_norm_rpow_of_summable_divisor {f : ℂ → ℂ} (hf : D
   refine hsum.of_nonneg_of_le (fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _) fun ρ ↦ ?_
   have hpos : (1 : ℤ) ≤ MeromorphicOn.divisor f Set.univ (ρ : ℂ) :=
     lt_of_le_of_ne (MeromorphicOn.AnalyticOnNhd.divisor_nonneg (fun w _ ↦ hf.analyticAt w) _)
-      ρ.2.symm
+      ρ.property.symm
   have hm1 : (1 : ℝ) ≤ (MeromorphicOn.divisor f Set.univ ρ : ℝ) := by exact_mod_cast hpos
   simpa using mul_le_mul_of_nonneg_right hm1 (Real.rpow_nonneg (norm_nonneg _) _)
 
@@ -363,7 +370,7 @@ private theorem norm_pow_sub_one_le_two_mul {u : ℂ} {m : ℕ} (hum : (m : ℝ)
 
 private theorem divisor_support_ne_zero {f : ℂ → ℂ} (hf : Differentiable ℂ f) (hf0 : f 0 ≠ 0)
     (ρ : (MeromorphicOn.divisor f Set.univ).support) : (ρ : ℂ) ≠ 0 :=
-  fun h0 ↦ ρ.2 (h0.symm ▸ divisor_eq_zero_of_ne_zero hf hf0)
+  fun h0 ↦ ρ.property (h0.symm ▸ divisor_eq_zero_of_ne_zero hf hf0)
 
 private theorem divisor_toNat_eq_coe {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     (ρ : (MeromorphicOn.divisor f Set.univ).support) :
@@ -557,7 +564,7 @@ theorem canonicalProductGenusOne_ne_zero_of_ne_zero {f : ℂ → ℂ}
     rw [add_sub_cancel, genusOneTerm]
     refine pow_ne_zero _ ((Complex.weierstrassFactor_eq_zero_iff 1).not.mpr fun hdiv ↦ ?_)
     have hzρ : z = (ρ : ℂ) := (div_eq_one_iff_eq (divisor_support_ne_zero hf hf0 ρ)).mp hdiv
-    exact ρ.2 (hzρ ▸ divisor_eq_zero_of_ne_zero hf hz)
+    exact ρ.property (hzρ ▸ divisor_eq_zero_of_ne_zero hf hz)
   simpa only [canonicalProductGenusOne_def, genusOneTerm, add_sub_cancel] using
     tprod_one_add_ne_zero_of_summable hne_all (summable_norm_genusOneTerm_sub_one hf hf0 hsum2 z)
 
@@ -609,8 +616,10 @@ theorem analyticOrderNatAt_canonicalProductGenusOne {f : ℂ → ℂ}
 private theorem norm_weierstrassFactorOne_le_exp_rpow_of_le_two {r : ℝ} (hr1 : 1 ≤ r) (hr2 : r ≤ 2)
     (w : ℂ) : ‖Complex.weierstrassFactor 1 w‖ ≤ Real.exp (3 * ‖w‖ ^ r) := by
   rcases le_or_gt ‖w‖ 1 with hw | hw
-  · refine (Complex.norm_weierstrassFactor_one_le_exp_sq w).trans (Real.exp_le_exp.mpr ?_)
-    gcongr
+  · refine (Complex.norm_weierstrassFactor_le_exp 1 w).trans (Real.exp_le_exp.mpr ?_)
+    have hexp : ((1 : ℕ) + 1 : ℝ) * ‖w‖ ^ (1 + 1) = 2 * ‖w‖ ^ 2 := by norm_num
+    rw [hexp]
+    refine mul_le_mul (by norm_num) ?_ (by positivity) (by positivity)
     rcases eq_or_ne w 0 with rfl | hw0
     · simp [show r ≠ 0 by linarith]
     · rw [← Real.rpow_two]
@@ -654,7 +663,7 @@ theorem orderLE_canonicalProductGenusOne {f : ℂ → ℂ} (hf : Differentiable 
               (norm_weierstrassFactorOne_le_exp_rpow_of_le_two hr1 hr2 (z / (ρ : ℂ))) _
         _ = Real.exp (3 * ‖z‖ ^ r *
               ((MeromorphicOn.divisor f Set.univ ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r))) := by
-            rw [← Real.exp_nat_mul, norm_div_rpow, divisor_toNat_eq_coe hf ρ]; congr 1; ring
+            rw [← Real.exp_natCast_mul, norm_div_rpow, divisor_toNat_eq_coe hf ρ]; congr 1; ring
     calc ∏ ρ ∈ s, ‖genusOneTerm f ρ z‖
         ≤ ∏ ρ ∈ s, Real.exp (3 * ‖z‖ ^ r *
             ((MeromorphicOn.divisor f Set.univ ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r))) :=
@@ -776,7 +785,8 @@ theorem exists_norm_canonicalProductGenusOne_ge_exp_neg_rpow {f : ℂ → ℂ}
           Real.exp (-6 * ‖z‖ ^ r *
             ((MeromorphicOn.divisor f Set.univ (ρ : S) : ℝ) * ‖((ρ : S) : ℂ)‖ ^ (-r))) ≤
             ‖genusOneTerm f (ρ : S) z‖ := by
-        have hρ_gt : 4 * ‖z‖ < ‖((ρ : S) : ℂ)‖ := lt_of_not_ge (fun hle ↦ ρ.2 (hSin_mem.mpr hle))
+        have hρ_gt : 4 * ‖z‖ < ‖((ρ : S) : ℂ)‖ :=
+          lt_of_not_ge (fun hle ↦ ρ.property (hSin_mem.mpr hle))
         have hρpos : 0 < ‖((ρ : S) : ℂ)‖ := by linarith
         have hw14 : ‖z / ((ρ : S) : ℂ)‖ ≤ 1 / 4 := by
           rw [norm_div, div_le_div_iff₀ hρpos (by norm_num : (0 : ℝ) < 4)]; linarith
@@ -793,7 +803,7 @@ theorem exists_norm_canonicalProductGenusOne_ge_exp_neg_rpow {f : ℂ → ℂ}
                 ((MeromorphicOn.divisor f Set.univ (ρ : S) : ℝ) * ‖((ρ : S) : ℂ)‖ ^ (-r)))
             = (Real.exp (-6 * (‖z‖ ^ r * ‖((ρ : S) : ℂ)‖ ^ (-r)))) ^
                 (MeromorphicOn.divisor f Set.univ (ρ : S)).toNat := by
-              rw [← Real.exp_nat_mul, divisor_toNat_eq_coe hf (ρ : S)]; congr 1; ring
+              rw [← Real.exp_natCast_mul, divisor_toNat_eq_coe hf (ρ : S)]; congr 1; ring
           _ ≤ ‖Complex.weierstrassFactor 1 (z / ((ρ : S) : ℂ))‖ ^
                 (MeromorphicOn.divisor f Set.univ (ρ : S)).toNat :=
               pow_le_pow_left₀ (Real.exp_nonneg _) hwf _
@@ -892,7 +902,7 @@ theorem exists_norm_canonicalProductGenusOne_ge_exp_neg_rpow {f : ℂ → ℂ}
           = (Real.exp (-(4 ^ (r - 1) * ‖z‖ ^ r * ‖(ρ : ℂ)‖ ^ (-r) +
               Real.log (A_log * ‖z‖ ^ (r + 1))))) ^
               (MeromorphicOn.divisor f Set.univ ρ).toNat := by
-            rw [← Real.exp_nat_mul, divisor_toNat_eq_coe hf ρ]; congr 1; ring
+            rw [← Real.exp_natCast_mul, divisor_toNat_eq_coe hf ρ]; congr 1; ring
         _ ≤ ‖Complex.weierstrassFactor 1 (z / (ρ : ℂ))‖ ^
               (MeromorphicOn.divisor f Set.univ ρ).toNat :=
             pow_le_pow_left₀ (Real.exp_nonneg _) hwf _
@@ -1141,7 +1151,7 @@ private theorem canonicalProductGenusOne_neg_conj {f : ℂ → ℂ} (hf : Differ
     exact h1.symm
   set S := (MeromorphicOn.divisor f Set.univ).support
   let f_inv : S → S := fun ρ ↦ ⟨-starRingEnd ℂ (ρ : ℂ), by
-    rw [Function.mem_support, hdiv_sym (ρ : ℂ)]; exact ρ.2⟩
+    rw [Function.mem_support, hdiv_sym (ρ : ℂ)]; exact ρ.property⟩
   let e : S ≃ S :=
     { toFun := f_inv, invFun := f_inv
       left_inv := fun _ ↦ Subtype.ext (by simp [f_inv])

@@ -47,6 +47,11 @@ This module constructs and verifies two genuine multivalued families of commutat
   `NaryHyper.exists_proper_multivalued_commKrasnerMnHyperring`,
   `NaryHyper.exists_nonunital_krasnerHyperring_not_unital`: non-vacuity and separation
   witnesses for all `m, n ≥ 2`.
+
+## References
+
+* Mahdi Anbarloei, *Merging N-hyperideals and J-hyperideals in one frame*, arXiv:2405.01294
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -293,10 +298,10 @@ section Core
 variable {α : ℝ}
 
 /-- Underlying real number of an element of `IciOrZero α`. -/
-def val (x : IciOrZero α) : ℝ := x.toSubtype.1
+def val (x : IciOrZero α) : ℝ := x.toSubtype.val
 
 /-- Membership invariant `x.val = 0 ∨ α ≤ x.val` for every `x : IciOrZero α`. -/
-theorem property (x : IciOrZero α) : x.val = 0 ∨ α ≤ x.val := x.toSubtype.2
+theorem property (x : IciOrZero α) : x.val = 0 ∨ α ≤ x.val := x.toSubtype.property
 
 /-- Construct an element of `IciOrZero α` from `x : ℝ` satisfying `x = 0 ∨ α ≤ x`. -/
 def ofReal (α : ℝ) (x : ℝ) (hx : x = 0 ∨ α ≤ x) : IciOrZero α := ⟨⟨x, hx⟩⟩
@@ -906,13 +911,13 @@ section Core
 variable {a : ℝ}
 
 /-- Underlying real number of an element of `IccUnit a`. -/
-def val (p : IccUnit a) : ℝ := p.toSubtype.1
+def val (p : IccUnit a) : ℝ := p.toSubtype.val
 
 /-- Nonnegativity invariant `0 ≤ p.val` for every `p : IccUnit a`. -/
-theorem nonneg (p : IccUnit a) : 0 ≤ p.val := p.toSubtype.2.1
+theorem nonneg (p : IccUnit a) : 0 ≤ p.val := p.toSubtype.property.1
 
 /-- Upper bound invariant `p.val ≤ a` for every `p : IccUnit a`. -/
-theorem le_bound (p : IccUnit a) : p.val ≤ a := p.toSubtype.2.2
+theorem le_bound (p : IccUnit a) : p.val ≤ a := p.toSubtype.property.2
 
 /-- Construct an element of `IccUnit a` from `p : ℝ` satisfying `0 ≤ p` and `p ≤ a`. -/
 def ofReal (a : ℝ) (p : ℝ) (hp0 : 0 ≤ p) (hpa : p ≤ a) : IccUnit a := ⟨⟨p, hp0, hpa⟩⟩

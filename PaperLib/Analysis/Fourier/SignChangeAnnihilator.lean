@@ -852,7 +852,7 @@ theorem exists_signAnnihilator_mul_nonneg {f : ℝ → ℝ} (hf_cont : Continuou
     intro i hi1 hi2
     have hi0 : i ≠ 0 := by omega
     simp only [z, hi0, hi2, ↓reduceDIte]
-    exact hZ'_fin.mem_toFinset.mp (e ⟨i - 1, by omega⟩).2
+    exact hZ'_fin.mem_toFinset.mp (e ⟨i - 1, by omega⟩).property
   have hz_step : ∀ i ≤ s, z i < z (i + 1) := by
     intro i hi
     by_cases hi0 : i = 0
@@ -1014,7 +1014,7 @@ theorem exists_signAnnihilator_mul_nonneg {f : ℝ → ℝ} (hf_cont : Continuou
   let e_sc : Fin (2 * m) ≃o I_sc := I_sc.orderIsoOfFin hm_card
   let α : Fin (2 * m) → ℝ := fun r ↦ z (e_sc r : ℕ)
   have hα_idx : ∀ r : Fin (2 * m), 1 ≤ (e_sc r : ℕ) ∧ (e_sc r : ℕ) ≤ s := fun r ↦
-    Finset.mem_Icc.mp (Finset.mem_filter.mp (e_sc r).2).1
+    Finset.mem_Icc.mp (Finset.mem_filter.mp (e_sc r).property).1
   have hα_lo : ∀ r, θ₀ < α r := fun r ↦ (hz_mem _ (hα_idx r).1 (hα_idx r).2).1.1
   have hα_hi : ∀ r, α r < θ₀ + 2 * Real.pi := fun r ↦ (hz_mem _ (hα_idx r).1 (hα_idx r).2).1.2
   have hα_Icc : ∀ r, α r ∈ Set.Icc (0 : ℝ) (4 * Real.pi) := fun r ↦
@@ -1055,7 +1055,7 @@ theorem exists_signAnnihilator_mul_nonneg {f : ℝ → ℝ} (hf_cont : Continuou
           refine Finset.card_bij (fun r _ ↦ (e_sc r : ℕ)) ?_ ?_ ?_
           · intro r hr
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
-            exact Finset.mem_filter.mpr ⟨(e_sc r).2, hr⟩
+            exact Finset.mem_filter.mpr ⟨(e_sc r).property, hr⟩
           · intro r₁ _ r₂ _ heq
             exact e_sc.injective (Subtype.ext heq)
           · intro x hx

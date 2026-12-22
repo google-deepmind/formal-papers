@@ -48,6 +48,13 @@ variational discretization error analysis and contractive projected-adjoint fixe
   `OptimalControl.witness_not_isReducedOptimalControl_skewPlanar`,
   `OptimalControl.witness_coupledOptimality_planarSkewAdvection`,
   `OptimalControl.witness_lpBoxAdmissible_dirac`.
+
+## References
+
+* Aleš Wodecki, Pavel Strachota, Tomáš Oberhuber, Kateřina Škardová, Monika Balázsová,
+  *Numerical Optimization of the Dirichlet Boundary Condition in the Phase Field Model with an
+  Application to Pure Substance Solidification*, arXiv:2208.13910 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

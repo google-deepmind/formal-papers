@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Sobolev.Duality.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Sobolev.W1p.ContDiff
 public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
@@ -18,7 +19,10 @@ import TauCeti.Analysis.Sobolev.W1p.SobolevEmbedding
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import TauCeti.Topology.Algebra.UnitaryGroup
 
 /-!
@@ -88,8 +92,7 @@ private lemma value_sub_ae_vol (u v : H¹ℝ³) :
 
 private lemma gradient_sub_ae_vol (u v : H¹ℝ³) :
     ∀ᵐ x ∂(volume : Measure ℝ³), W1p.gradient (u - v) x = W1p.gradient u x - W1p.gradient v x := by
-  have h : W1p.gradient (u - v) = W1p.gradient u - W1p.gradient v := by
-    rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply]
+  have h : W1p.gradient (u - v) = W1p.gradient u - W1p.gradient v := map_sub W1p.gradient u v
   exact ae_top_iff.mp (h ▸ Lp.coeFn_sub (W1p.gradient u) (W1p.gradient v))
 
 private lemma hasCompactSupport_of_eq_zero_outside {E : Type*} [SeminormedAddCommGroup E]
@@ -197,7 +200,7 @@ theorem isRadialW1p_w1pOfC1Compact {φ : ℝ³ → ℝ} (hφ : ContDiff ℝ 1 φ
 
 private abbrev O3 := Matrix.unitaryGroup (Fin 3) ℝ
 
-private abbrev o3Equiv : O3 →* (ℝ³ ≃ₗᵢ[ℝ] ℝ³) := Matrix.UnitaryGroup.toLinearIsometryEquiv
+private abbrev o3Equiv : O3 ≃* (ℝ³ ≃ₗᵢ[ℝ] ℝ³) := Matrix.UnitaryGroup.toLinearIsometryEquiv
 
 private local instance instMeasurableSpaceO3 : MeasurableSpace O3 := borel O3
 
@@ -213,7 +216,7 @@ private def radialAvg (ψ : ℝ³ → ℝ) (x : ℝ³) : ℝ := ∫ U : O3, ψ (
 
 private lemma radialAvg_invariant (ψ : ℝ³ → ℝ) (Q : ℝ³ ≃ₗᵢ[ℝ] ℝ³) (x : ℝ³) :
     radialAvg ψ (Q x) = radialAvg ψ x := by
-  obtain ⟨V, rfl⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective Q
+  obtain ⟨V, rfl⟩ := o3Equiv.surjective Q
   have hrew : ∀ U : O3, ψ (o3Equiv U⁻¹ (o3Equiv V x)) = ψ (o3Equiv (V⁻¹ * U)⁻¹ x) := fun U ↦ by
     rw [← Matrix.UnitaryGroup.toLinearIsometryEquiv_mul_apply, mul_inv_rev, inv_inv]
   unfold radialAvg; simp_rw [hrew]
@@ -466,11 +469,12 @@ theorem strauss_radial_c1_le {φ : ℝ³ → ℝ} (hφ : ContDiff ℝ 1 φ) (hsu
       rw [norm_smul, Real.norm_of_nonneg (norm_nonneg _), he₀, mul_one]
     exact ((hrad (Submodule.reflection (ℝ ∙ (‖y‖ • e₀ - y))ᗮ) (‖y‖ • e₀)).symm.trans
       (by rw [Submodule.reflection_sub hnorm])).symm
-  have hrad_grad : ∀ (t : ℝ) (ω : sphere (0 : ℝ³) 1), ‖∇ φ (t • ω.1)‖ = ‖∇ φ (t • e₀)‖ :=
+  have hrad_grad : ∀ (t : ℝ) (ω : sphere (0 : ℝ³) 1), ‖∇ φ (t • ω.val)‖ = ‖∇ φ (t • e₀)‖ :=
     fun t ω ↦ by
-      let Q : ℝ³ ≃ₗᵢ[ℝ] ℝ³ := Submodule.reflection (ℝ ∙ (e₀ - ω.1))ᗮ
-      have hQt : Q (t • e₀) = t • ω.1 := by
-        rw [map_smul, Submodule.reflection_sub (by rw [he₀, mem_sphere_zero_iff_norm.mp ω.2])]
+      let Q : ℝ³ ≃ₗᵢ[ℝ] ℝ³ := Submodule.reflection (ℝ ∙ (e₀ - ω.val))ᗮ
+      have hQt : Q (t • e₀) = t • ω.val := by
+        rw [map_smul, Submodule.reflection_sub
+            (by rw [he₀, mem_sphere_zero_iff_norm.mp ω.property])]
       have h1 := ((hφ.differentiable one_ne_zero (Q (t • e₀))).hasFDerivAt).comp (t • e₀)
         Q.toContinuousLinearMap.hasFDerivAt
       rw [show φ ∘ Q = φ from funext (hrad Q)] at h1
@@ -544,9 +548,10 @@ theorem strauss_radial_c1_le {φ : ℝ³ → ℝ} (hφ : ContDiff ℝ 1 φ) (hsu
       finrank_euclideanSpace_fin, ← integral_const_mul]
     refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
     have hconst : ∀ ω : sphere (0 : ℝ³) 1,
-        φ (t • ω.1) ^ 2 + ‖∇ φ (t • ω.1)‖ ^ 2 = g t ^ 2 + ‖∇ φ (t • e₀)‖ ^ 2 := fun ω ↦ by
-      rw [hrad_pt (t • ω.1), show ‖t • ω.1‖ = t by
-        rw [norm_smul, Real.norm_of_nonneg ht.out.le, mem_sphere_zero_iff_norm.mp ω.2, mul_one],
+        φ (t • ω.val) ^ 2 + ‖∇ φ (t • ω.val)‖ ^ 2 = g t ^ 2 + ‖∇ φ (t • e₀)‖ ^ 2 := fun ω ↦ by
+      rw [hrad_pt (t • ω.val), show ‖t • ω.val‖ = t by
+        rw [norm_smul, Real.norm_of_nonneg ht.out.le, mem_sphere_zero_iff_norm.mp ω.property,
+            mul_one],
         hrad_grad t ω]
     simp_rw [hconst]; rw [integral_const, smul_eq_mul, smul_eq_mul, hsph]; ring
   have hsq_final : (‖x‖ * |φ x|) ^ 2 ≤ (straussConst * ‖w1pOfC1Compact hφ hsupp‖) ^ 2 := by
@@ -568,11 +573,11 @@ theorem strauss_radial_ae_le {u : H¹ℝ³} (hu : IsRadialW1p u) :
     exact (hdist n).trans ((inv_anti₀ (by positivity)
       (by exact_mod_cast Nat.add_le_add_right hn 1)).trans_lt hN)
   obtain ⟨ns, hmono, hns⟩ := (tendstoInMeasure_of_tendsto_Lp
-    ((W1p.valueL.continuous.tendsto u).comp hlim)).exists_seq_tendsto_ae
+    ((W1p.value.continuous.tendsto u).comp hlim)).exists_seq_tendsto_ae
   have hns' : ∀ᵐ x ∂(volume : Measure ℝ³),
       Tendsto (fun k ↦ W1p.value (w1pOfC1Compact (hφ (ns k)) (hsupp (ns k))) x)
         atTop (𝓝 (W1p.value u x)) := by
-    simpa only [Function.comp_apply, W1p.valueL_apply] using ae_top_iff.mp hns
+    simpa only [Function.comp_apply] using ae_top_iff.mp hns
   filter_upwards [hns', ae_all_iff.2 fun k ↦ w1pOfC1Compact_value_ae (hφ k) (hsupp k)] with x hx hv
   exact le_of_tendsto_of_tendsto' (by simpa only [hv] using tendsto_const_nhds.mul hx.abs)
     (tendsto_const_nhds.mul ((hlim.comp hmono.tendsto_atTop).norm))
@@ -659,7 +664,7 @@ private lemma exists_toReal_eLpNorm_value_le {p : ℝ} (hp2 : 2 ≤ p) (hp6 : p 
   have h1θ0 : 0 ≤ 1 - θ := sub_nonneg.2 (by rw [div_le_one (by positivity)]; linarith)
   refine ⟨Cs ^ θ, by positivity, fun u ↦ ?_⟩; rcases eq_or_ne u 0 with rfl | hu
   · have h0 : (W1p.value (0 : H¹ℝ³) : ℝ³ → ℝ) =ᵐ[volume] 0 := by
-      simpa only [← W1p.valueL_apply, map_zero] using ae_eq_top_iff.mp (Lp.coeFn_zero ℝ 2 _)
+      simpa only [map_zero] using ae_eq_top_iff.mp (Lp.coeFn_zero ℝ 2 _)
     rw [eLpNorm_congr_ae h0]; simp
   have hv2 : (eLpNorm (W1p.value u : ℝ³ → ℝ) 2 volume).toReal ≤ ‖u‖ := by
     have hn : ‖W1p.value u‖ = (eLpNorm (W1p.value u : ℝ³ → ℝ) 2 volume).toReal := by
@@ -777,9 +782,9 @@ theorem tendsto_integral_rpow_sub_of_weak_isRadialW1p {u : ℕ → H¹ℝ³} {u�
       atTop (𝓝 0) := by
     let B : Opens ℝ³ := ⟨ball 0 R, isOpen_ball⟩
     obtain ⟨resL, hres_def⟩ : ∃ resL : H¹ℝ³ →L[ℝ] Lp ℝ 2 (volume.restrict (B : Set ℝ³)),
-        resL = (W1p.valueL (mu := volume) (Omega := B) (p := 2)).comp
+        resL = (W1p.value (mu := volume) (Omega := B) (p := 2)).comp
           (W1p.restrictL (le_top : B ≤ ⊤)) := ⟨_, rfl⟩
-    have hres_c : IsCompactOperator resL := hres_def ▸ W1p.isCompactOperator_valueL_restrictL
+    have hres_c : IsCompactOperator resL := hres_def ▸ W1p.isCompactOperator_value_restrictL
       (mu := volume) (p := 2) ((isCompact_closedBall (0 : ℝ³) R).of_isClosed_subset
         isClosed_closure closure_ball_subset_closedBall) (subset_univ _)
     obtain ⟨K, hK, hKsub⟩ := hres_c.image_closedBall_subset_compact M
@@ -793,7 +798,7 @@ theorem tendsto_integral_rpow_sub_of_weak_isRadialW1p {u : ℕ → H¹ℝ³} {u�
       fun n ↦ by
         rw [← Lp.integral_norm_sq_eq_norm_sq (resL (d n))]
         exact integral_congr_ae ((W1p.value_restrictL_ae (le_top : B ≤ ⊤) (d n)).symm.mono
-          fun _ hx ↦ by dsimp only; rw [hres_def, ContinuousLinearMap.comp_apply, W1p.valueL_apply,
+          fun _ hx ↦ by dsimp only; rw [hres_def, ContinuousLinearMap.comp_apply,
             ← hx, Real.norm_eq_abs, Real.rpow_two])
     simp_rw [hne]; simpa only [norm_zero, zero_pow two_ne_zero] using (hrt.norm).pow 2
   have hθ : 0 < (6 - p) / 4 := by linarith
@@ -879,42 +884,42 @@ independent radial functions in `H¹(ℝ³)`, supported on pairwise disjoint sph
 theorem exists_linearIndependent_radialW1p (m : ℕ) :
     ∃ v : Fin m → H¹ℝ³, (∀ i, IsRadialW1p (v i)) ∧ LinearIndependent ℝ v := by
   let v : Fin m → H¹ℝ³ := fun i ↦
-    w1pOfC1Compact (contDiff_radialShellBump i.1) (hasCompactSupport_radialShellBump i.1)
+    w1pOfC1Compact (contDiff_radialShellBump i.val) (hasCompactSupport_radialShellBump i.val)
   refine ⟨v, fun i ↦ isRadialW1p_w1pOfC1Compact _ _
     (fun Q x ↦ by simp [radialShellBump, Q.norm_map]),
     Fintype.linearIndependent_iff.mpr fun c hc j ↦ ?_⟩
-  have hsum_ae : ∀ᵐ x ∂(volume : Measure ℝ³), ∑ i : Fin m, c i * radialShellBump i.1 x = 0 := by
+  have hsum_ae : ∀ᵐ x ∂(volume : Measure ℝ³), ∑ i : Fin m, c i * radialShellBump i.val x = 0 := by
     have h0_ae : ((∑ i : Fin m, c i • W1p.value (v i) : Lp ℝ 2 _) : ℝ³ → ℝ) =ᵐ[volume] 0 := by
       rw [show ∑ i : Fin m, c i • W1p.value (v i) = 0 by
-        simp only [← W1p.valueL_apply, ← map_smul, ← map_sum, hc, map_zero]]
+        simp only [← map_smul, ← map_sum, hc, map_zero]]
       exact ae_eq_top_iff.mp (Lp.coeFn_zero ℝ 2 _)
     have h2 : ∀ᵐ x ∂(volume : Measure ℝ³), ∀ i : Fin m,
-        (c i • W1p.value (v i)) x = c i * radialShellBump i.1 x := ae_all_iff.2 fun i ↦ by
+        (c i • W1p.value (v i)) x = c i * radialShellBump i.val x := ae_all_iff.2 fun i ↦ by
       filter_upwards [ae_eq_top_iff.mp (Lp.coeFn_smul (c i) (W1p.value (v i))),
-        w1pOfC1Compact_value_ae (contDiff_radialShellBump i.1)
-          (hasCompactSupport_radialShellBump i.1)] with x hsx hvx
+        w1pOfC1Compact_value_ae (contDiff_radialShellBump i.val)
+          (hasCompactSupport_radialShellBump i.val)] with x hsx hvx
       rw [hsx, Pi.smul_apply, smul_eq_mul, hvx]
     filter_upwards [h0_ae, lp_coeFn_sum Finset.univ (fun i : Fin m ↦ c i • W1p.value (v i)), h2]
       with x hx0 hx1 hx2
     rw [← Finset.sum_congr rfl fun i _ ↦ hx2 i, ← hx1, hx0]; rfl
-  have hU_ne : {x : ℝ³ | 2 * (j.1 : ℝ) + 1 < ‖x‖ ∧ ‖x‖ < 2 * (j.1 : ℝ) + 3}.Nonempty :=
-    ⟨(2 * (j.1 : ℝ) + 2) • EuclideanSpace.single 0 (1 : ℝ), by
-      have hn : ‖(2 * (j.1 : ℝ) + 2) • (EuclideanSpace.single 0 (1 : ℝ) : ℝ³)‖ =
-          2 * (j.1 : ℝ) + 2 := by
+  have hU_ne : {x : ℝ³ | 2 * (j.val : ℝ) + 1 < ‖x‖ ∧ ‖x‖ < 2 * (j.val : ℝ) + 3}.Nonempty :=
+    ⟨(2 * (j.val : ℝ) + 2) • EuclideanSpace.single 0 (1 : ℝ), by
+      have hn : ‖(2 * (j.val : ℝ) + 2) • (EuclideanSpace.single 0 (1 : ℝ) : ℝ³)‖ =
+          2 * (j.val : ℝ) + 2 := by
         rw [norm_smul, Real.norm_of_nonneg (by positivity), PiLp.norm_single, norm_one, mul_one]
       exact ⟨by linarith, by linarith⟩⟩
   obtain ⟨x, ⟨hx1, hx2⟩, hxsum⟩ := exists_mem_of_open_ae
     ((isOpen_lt continuous_const continuous_norm).inter
       (isOpen_lt continuous_norm continuous_const)) hU_ne hsum_ae
-  have hx1' : 2 * (j.1 : ℝ) + 1 < ‖x‖ := hx1; have hx2' : ‖x‖ < 2 * (j.1 : ℝ) + 3 := hx2
-  have hoff : ∀ i : Fin m, i ≠ j → radialShellBump i.1 x = 0 := fun i hij ↦ by
+  have hx1' : 2 * (j.val : ℝ) + 1 < ‖x‖ := hx1; have hx2' : ‖x‖ < 2 * (j.val : ℝ) + 3 := hx2
+  have hoff : ∀ i : Fin m, i ≠ j → radialShellBump i.val x = 0 := fun i hij ↦ by
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-    · have : (i.1 : ℝ) + 1 ≤ j.1 := by exact_mod_cast hlt
+    · have : (i.val : ℝ) + 1 ≤ j.val := by exact_mod_cast hlt
       simp [radialShellBump, Real.smoothTransition.zero_of_nonpos
-        (show (2 * (i.1 : ℝ) + 3) ^ 2 - ‖x‖ ^ 2 ≤ 0 by nlinarith [norm_nonneg x])]
-    · have : (j.1 : ℝ) + 1 ≤ i.1 := by exact_mod_cast hgt
+        (show (2 * (i.val : ℝ) + 3) ^ 2 - ‖x‖ ^ 2 ≤ 0 by nlinarith [norm_nonneg x])]
+    · have : (j.val : ℝ) + 1 ≤ i.val := by exact_mod_cast hgt
       simp [radialShellBump, Real.smoothTransition.zero_of_nonpos
-        (show ‖x‖ ^ 2 - (2 * (i.1 : ℝ) + 1) ^ 2 ≤ 0 by nlinarith [norm_nonneg x])]
+        (show ‖x‖ ^ 2 - (2 * (i.val : ℝ) + 1) ^ 2 ≤ 0 by nlinarith [norm_nonneg x])]
   rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [hoff i hij, mul_zero])
     (fun h ↦ absurd (Finset.mem_univ j) h)] at hxsum
   exact (mul_eq_zero.mp hxsum).resolve_right (mul_pos

@@ -44,6 +44,11 @@ $\mathbb{E}$-triangles `ETriangle`, isomorphism invariance, $R$-linearity (`IsLi
   `ExtriangulatedStructure.exists_mono_not_split_isInflation_nontrivial`,
   `ExtriangulatedStructure.exists_split_isDeflation_nontrivial`,
   `ExtriangulatedStructure.exists_epi_not_split_isDeflation_nontrivial`.
+
+## References
+
+* Panyue Zhou, Bin Zhu, *Triangulated quotient categories revisited*, arXiv:1608.00297 (2016)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,7 +154,7 @@ variable [E.Additive]
 @[simp] lemma extPullback_zsmul {C₀ C' A : C} (n : ℤ) (c : C' ⟶ C₀)
     (δ : (E.obj (Opposite.op C₀)).obj A) :
     extPullback E (n • c) δ = n • extPullback E c δ := by
-  simp [extPullback_def, Functor.map_zsmul]
+  simp [extPullback_def, Functor.map_zsmul, NatTrans.app_zsmul]
 end Contravariant
 end Additivity
 

@@ -32,6 +32,8 @@ witnesses proved under standard Lean axioms.
   *Algebr. Represent. Theory* **11** (2008), 115–132; *Adv. Math.* **220** (2009), 59–124.
 * I. Angiono, *J. Reine Angew. Math.* **683** (2013), 189–251.
 * W. Wu, S. Zhang, Y.-Z. Zhang, *Int. J. Math.* **26** (2015), 1550082.
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,32 +116,33 @@ section ClassicalAndTableC
 
 /-- Right-extension of `simpleChainGDD (n - 1) q S` on `{0, …, n - 2}` by attaching vertex
 `n - 1` (with vertex label `dR`) to vertex `n - 2` via edge label `eR`. -/
+@[expose]
 noncomputable def chainAttachRight {K : Type*} [CommRing K] (n : ℕ) (q : Kˣ)
     (S : Finset (Fin (n - 1))) (eR dR : Kˣ) : GeneralizedDynkinDiagram (Fin n) Kˣ where
   vertexLabel k :=
-    if hk : k.1 < n - 1 then (simpleChainGDD (n - 1) q S).vertexLabel ⟨k.1, hk⟩ else dR
+    if hk : k.val < n - 1 then (simpleChainGDD (n - 1) q S).vertexLabel ⟨k.val, hk⟩ else dR
   edgeLabel i j :=
-    if hi : i.1 < n - 1 then
-      if hj : j.1 < n - 1 then (simpleChainGDD (n - 1) q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩
-      else if i.1 = n - 2 ∧ j.1 = n - 1 then eR else 1
-    else if j.1 < n - 1 then if j.1 = n - 2 ∧ i.1 = n - 1 then eR else 1 else 1
+    if hi : i.val < n - 1 then
+      if hj : j.val < n - 1 then (simpleChainGDD (n - 1) q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩
+      else if i.val = n - 2 ∧ j.val = n - 1 then eR else 1
+    else if j.val < n - 1 then if j.val = n - 2 ∧ i.val = n - 1 then eR else 1 else 1
   edgeLabel_self i := by split_ifs <;> [exact (simpleChainGDD (n - 1) q S).edgeLabel_self _; rfl]
-  edgeLabel_symm i j := by by_cases hi : i.1 < n - 1 <;> by_cases hj : j.1 < n - 1 <;>
+  edgeLabel_symm i j := by by_cases hi : i.val < n - 1 <;> by_cases hj : j.val < n - 1 <;>
     simp [hi, hj, (simpleChainGDD (n - 1) q S).edgeLabel_symm]
 
 @[simp] theorem chainAttachRight_vertexLabel_of_lt {K : Type*} [CommRing K] {n : ℕ} (q : Kˣ)
-    (S : Finset (Fin (n - 1))) (eR dR : Kˣ) {k : Fin n} (hk : k.1 < n - 1) :
+    (S : Finset (Fin (n - 1))) (eR dR : Kˣ) {k : Fin n} (hk : k.val < n - 1) :
     (chainAttachRight n q S eR dR).vertexLabel k =
-      (simpleChainGDD (n - 1) q S).vertexLabel ⟨k.1, hk⟩ := by simp [chainAttachRight, hk]
+      (simpleChainGDD (n - 1) q S).vertexLabel ⟨k.val, hk⟩ := by simp [chainAttachRight, hk]
 
 @[simp] theorem chainAttachRight_vertexLabel_of_not_lt {K : Type*} [CommRing K] {n : ℕ} (q : Kˣ)
-    (S : Finset (Fin (n - 1))) (eR dR : Kˣ) {k : Fin n} (hk : ¬ k.1 < n - 1) :
+    (S : Finset (Fin (n - 1))) (eR dR : Kˣ) {k : Fin n} (hk : ¬ k.val < n - 1) :
     (chainAttachRight n q S eR dR).vertexLabel k = dR := by simp [chainAttachRight, hk]
 
 @[simp] theorem chainAttachRight_edgeLabel_lt {K : Type*} [CommRing K] {n : ℕ} (q : Kˣ)
-    (S : Finset (Fin (n - 1))) (eR dR : Kˣ) {i j : Fin n} (hi : i.1 < n - 1)
-    (hj : j.1 < n - 1) : (chainAttachRight n q S eR dR).edgeLabel i j =
-      (simpleChainGDD (n - 1) q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩ := by
+    (S : Finset (Fin (n - 1))) (eR dR : Kˣ) {i j : Fin n} (hi : i.val < n - 1)
+    (hj : j.val < n - 1) : (chainAttachRight n q S eR dR).edgeLabel i j =
+      (simpleChainGDD (n - 1) q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩ := by
   simp [chainAttachRight, hi, hj]
 
 @[simp] theorem chainAttachRight_edgeLabel_attach {K : Type*} [CommRing K] {n : ℕ} (hn : 2 ≤ n)
@@ -150,32 +153,33 @@ noncomputable def chainAttachRight {K : Type*} [CommRing K] (n : ℕ) (q : Kˣ)
 /-- Fork-extension of `simpleChainGDD (n - 2) q S` on `{0, …, n - 3}` by attaching vertices
 `n - 2` (label `dF₁`, edge `eF₁` to `n - 3`) and `n - 1` (label `dF₂`, edge `eF₂` to `n - 3`),
 with mutual edge `eL` between `n - 2` and `n - 1`. -/
+@[expose]
 noncomputable def chainAttachFork {K : Type*} [CommRing K] (n : ℕ) (q : Kˣ)
     (S : Finset (Fin (n - 2))) (eF₁ eF₂ dF₁ dF₂ eL : Kˣ) :
     GeneralizedDynkinDiagram (Fin n) Kˣ where
   vertexLabel k :=
-    if hk : k.1 < n - 2 then (simpleChainGDD (n - 2) q S).vertexLabel ⟨k.1, hk⟩
-    else if k.1 = n - 2 then dF₁ else dF₂
+    if hk : k.val < n - 2 then (simpleChainGDD (n - 2) q S).vertexLabel ⟨k.val, hk⟩
+    else if k.val = n - 2 then dF₁ else dF₂
   edgeLabel i j :=
-    if i = j then 1 else if hi : i.1 < n - 2 then
-      if hj : j.1 < n - 2 then (simpleChainGDD (n - 2) q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩
-      else if i.1 = n - 3 ∧ j.1 = n - 2 then eF₁
-      else if i.1 = n - 3 ∧ j.1 = n - 1 then eF₂ else 1
-    else if j.1 < n - 2 then
-      if j.1 = n - 3 ∧ i.1 = n - 2 then eF₁
-      else if j.1 = n - 3 ∧ i.1 = n - 1 then eF₂ else 1
+    if i = j then 1 else if hi : i.val < n - 2 then
+      if hj : j.val < n - 2 then (simpleChainGDD (n - 2) q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩
+      else if i.val = n - 3 ∧ j.val = n - 2 then eF₁
+      else if i.val = n - 3 ∧ j.val = n - 1 then eF₂ else 1
+    else if j.val < n - 2 then
+      if j.val = n - 3 ∧ i.val = n - 2 then eF₁
+      else if j.val = n - 3 ∧ i.val = n - 1 then eF₂ else 1
     else eL
   edgeLabel_self _ := by simp
   edgeLabel_symm i j := by
     by_cases hij : i = j
     · subst hij; simp
-    · by_cases hi : i.1 < n - 2 <;> by_cases hj : j.1 < n - 2 <;>
+    · by_cases hi : i.val < n - 2 <;> by_cases hj : j.val < n - 2 <;>
         simp [hij, Ne.symm hij, hi, hj, (simpleChainGDD (n - 2) q S).edgeLabel_symm]
 
 @[simp] theorem chainAttachFork_vertexLabel_of_lt {K : Type*} [CommRing K] {n : ℕ} (q : Kˣ)
-    (S : Finset (Fin (n - 2))) (eF₁ eF₂ dF₁ dF₂ eL : Kˣ) {k : Fin n} (hk : k.1 < n - 2) :
+    (S : Finset (Fin (n - 2))) (eF₁ eF₂ dF₁ dF₂ eL : Kˣ) {k : Fin n} (hk : k.val < n - 2) :
     (chainAttachFork n q S eF₁ eF₂ dF₁ dF₂ eL).vertexLabel k =
-      (simpleChainGDD (n - 2) q S).vertexLabel ⟨k.1, hk⟩ := by simp [chainAttachFork, hk]
+      (simpleChainGDD (n - 2) q S).vertexLabel ⟨k.val, hk⟩ := by simp [chainAttachFork, hk]
 
 @[simp] theorem chainAttachFork_vertexLabel_first {K : Type*} [CommRing K] {n : ℕ} (hn : 2 ≤ n)
     (q : Kˣ) (S : Finset (Fin (n - 2))) (eF₁ eF₂ dF₁ dF₂ eL : Kˣ) :
@@ -676,14 +680,15 @@ theorem heckenberger_classical_isArithmetic
     | exact chainAttachFork_vertexLabel_second (by omega) _ _ _ _ _ _ _
     | exact chainAttachFork_edgeLabel_first (by omega) _ _ _ _ _ _ _
     | exact chainAttachFork_edgeLabel_leaves (by omega) _ _ _ _ _ _ _
-    | (intro i hi; simp [chainAttachRight, show i.1 < m - 1 by omega, show i.1 ≠ m - 2 by omega])
+    | (intro i hi; simp [chainAttachRight, show i.val < m - 1 by omega, show i.val ≠ m -
+        2 by omega])
     | (intro i j a b; by_cases h : i = j <;> [subst h; simp [chainAttachFork, h, a, b]]; simp)
     | simp [chainAttachFork, Fin.ext_iff, show m - 3 ≠ m - 1 by omega,
         show m - 3 < m - 2 by omega, show ¬ m - 1 < m - 2 by omega, show m - 1 ≠ m - 2 by omega]
-    | (intro i hi; simp [chainAttachFork, Fin.ext_iff, show i.1 ≠ m - 2 by omega,
-        show i.1 < m - 2 by omega, show i.1 ≠ m - 3 by omega])
-    | (intro i hi; simp [chainAttachFork, Fin.ext_iff, show i.1 ≠ m - 1 by omega,
-        show i.1 < m - 2 by omega, show ¬ m - 1 < m - 2 by omega, show i.1 ≠ m - 3 by omega])
+    | (intro i hi; simp [chainAttachFork, Fin.ext_iff, show i.val ≠ m - 2 by omega,
+        show i.val < m - 2 by omega, show i.val ≠ m - 3 by omega])
+    | (intro i hi; simp [chainAttachFork, Fin.ext_iff, show i.val ≠ m - 1 by omega,
+        show i.val < m - 2 by omega, show ¬ m - 1 < m - 2 by omega, show i.val ≠ m - 3 by omega])
 
 private lemma chainAttachRight_two {K : Type*} [CommRing K] (q : Kˣ)
     (S : Finset (Fin 1)) (eR dR : Kˣ) :
@@ -1168,7 +1173,7 @@ theorem disconnected_arithmetic_not_rankTwo_table :
       exact hq2 (by simpa using congrArg Units.val he));
      exact no_prim_rat (by decide) q hq3; omega; omega;
      (have he := hc h
-      rw [simpleChainGDD_edgeLabel_succ q⁻¹ S (rfl : (1 : Fin 3).1 = (0 : Fin 3).1 + 1)] at he
+      rw [simpleChainGDD_edgeLabel_succ q⁻¹ S (rfl : (1 : Fin 3).val = (0 : Fin 3).val + 1)] at he
       by_cases hm : (1 : Fin 2) ∈ S <;> exact hq1 (by simpa [hm] using he))]
   · exact inv_ne_one.mpr hq1 (by simpa using hc hiso)
   · exact hq3 (by simpa using congrArg Units.val (by simpa using hc hiso : q ^ 3 = 1))
@@ -1393,7 +1398,7 @@ private lemma not_two_mem_signedSqSub : (Units.mk0 2 (by decide) : ℚˣ) ∉ si
       simpa [Int.natAbs_pow, Int.natAbs_mul] using congrArg Int.natAbs hq
     have hfac := congrArg (fun n : ℕ ↦ n.factorization 2) habs
     rw [Nat.factorization_pow, Nat.factorization_mul (by decide) (pow_ne_zero 2 (Rat.den_nz _)),
-      Nat.factorization_pow, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.smul_apply,
+      Nat.factorization_pow, add_apply, smul_apply, smul_apply,
       smul_eq_mul, smul_eq_mul, Nat.prime_two.factorization_self] at hfac; omega
   · have hv : (2 : ℚ) = -((s : ℚ) ^ 2) := by simpa using congrArg Units.val hs
     nlinarith [sq_nonneg (s : ℚ)]
@@ -1463,7 +1468,8 @@ theorem permuted_chain3_not_arithmetic_and_not_rankThree_table :
         · exact (chainAttachFork_vertexLabel_second h23 (-1 : ℚˣ) S _ _ _ _ _).symm ▸ hneg
       · exact hno_sq h (chainAttachFork_edgeLabel_leaves h23 q S _ _ _ _ _) (pow_val_ne_one hq2)
       · have hpm := hedges_pm1 _ h 0 1
-        rw [simpleChainGDD_edgeLabel_succ q⁻¹ S (rfl : (1 : Fin 3).1 = (0 : Fin 3).1 + 1)] at hpm
+        rw [simpleChainGDD_edgeLabel_succ q⁻¹ S (rfl : (1 : Fin 3).val =
+            (0 : Fin 3).val + 1)] at hpm
         obtain rfl : q = -1 := by
           by_cases h1S : (1 : Fin 3) ∈ S <;> simp only [h1S, ↓reduceIte, inv_inv] at hpm
           · exact hpm.elim (fun h1 ↦ absurd (inv_eq_one.mp h1) hq1)

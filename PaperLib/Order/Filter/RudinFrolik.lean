@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Order.Filter.BoundedUltralimit
+public import PaperLib.Order.Filter.Character.Uniform
 public import PaperLib.Order.Filter.RudinKeisler
 public import Mathlib.SetTheory.Cardinal.Ordinal
 public import Mathlib.Topology.Compactification.StoneCech
@@ -9,13 +10,14 @@ public import Mathlib.Topology.Compactification.StoneCech
 # Uniform Ultrafilters, Frolík Sums, and the Rudin--Frolík Order
 
 This module develops generalized Fréchet filters (`Filter.uniformFilter`), uniform filters and
-ultrafilters (`Filter.IsUniform`, `Ultrafilter.IsUniform`), $\kappa$-discrete families of
-ultrafilters (`Ultrafilter.IsKappaDiscrete`), Frolík sums and closure homeomorphisms
-(`Ultrafilter.frolikSum`, `Ultrafilter.frolikSumHomeomorphClosure`), the Rudin--Frolík order on
-`Ultrafilter α` (`Ultrafilter.RudinFrolikLe`, `Ultrafilter.RudinFrolikLt`), and the corresponding
-`StoneCech` identification for discrete spaces (`StoneCech.ultrafilterHomeomorph`,
-`StoneCech.IsKappaDiscrete`, `StoneCech.frolikSum`, `StoneCech.RudinFrolikLe`,
-`StoneCech.RudinFrolikLt`).
+ultrafilters (`Filter.IsUniform`, `Ultrafilter.IsUniform`, factored onto the canonical
+`PaperLib.Filter.IsProperUniform` and `PaperLib.Ultrafilter.IsUniform` from
+`PaperLib.Order.Filter.Character.Uniform`), $\kappa$-discrete families of ultrafilters
+(`Ultrafilter.IsKappaDiscrete`), Frolík sums and closure homeomorphisms (`Ultrafilter.frolikSum`,
+`Ultrafilter.frolikSumHomeomorphClosure`), the Rudin--Frolík order on `Ultrafilter α`
+(`Ultrafilter.RudinFrolikLe`, `Ultrafilter.RudinFrolikLt`), and the corresponding `StoneCech`
+identification for discrete spaces (`StoneCech.ultrafilterHomeomorph`, `StoneCech.IsKappaDiscrete`,
+`StoneCech.frolikSum`, `StoneCech.RudinFrolikLe`, `StoneCech.RudinFrolikLt`).
 
 ## Main declarations
 
@@ -47,9 +49,14 @@ ultrafilters (`Ultrafilter.IsKappaDiscrete`), Frolík sums and closure homeomorp
   `StoneCech.isClosedEmbedding_frolikSum_of_isKappaDiscrete`:
   identification of `Ultrafilter α` with `StoneCech α` for discrete `α` and transfer of
   $\kappa$-discreteness, Frolík sums, closed embeddings, and the Rudin--Frolík order.
+
+## References
+
+* Klaas Pieter Hart, *Long chains in the Rudin-Frol\'ik order for uncountable cardinals*,
+  arXiv:2303.14252 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Cardinal Function Set Topology
 
@@ -61,6 +68,7 @@ section UniformFilter
 
 /-- The generalized Fréchet (uniform) filter on an infinite type `α`, consisting of all subsets
 whose complement has cardinality strictly less than `#α`. -/
+@[expose]
 def uniformFilter (α : Type*) [Infinite α] : Filter α :=
   Filter.comk (fun s : Set α ↦ #(s : Set α) < #α)
     (by
@@ -96,14 +104,14 @@ theorem uniformFilter_le_cofinite (α : Type*) [Infinite α] :
     uniformFilter α ≤ Filter.cofinite := by
   intro s hs
   rw [mem_uniformFilter_iff]
-  exact ((Filter.mem_cofinite.mp hs).lt_aleph0).trans_le (Cardinal.aleph0_le_mk α)
+  exact ((Filter.mem_cofinite.mp hs).mk_lt_aleph0).trans_le (Cardinal.aleph0_le_mk α)
 
 /-- On any infinite type `α` of cardinality `ℵ₀`, `Filter.uniformFilter α` equals
 `Filter.cofinite`. -/
 theorem uniformFilter_eq_cofinite_of_card_eq_aleph0 [Infinite α] (hcard : #α = ℵ₀) :
     uniformFilter α = Filter.cofinite := by
   refine le_antisymm (uniformFilter_le_cofinite α) fun s hs ↦ ?_
-  rw [mem_uniformFilter_iff, hcard, Cardinal.lt_aleph0_iff_set_finite] at hs
+  rw [mem_uniformFilter_iff, hcard, mk_set_lt_aleph0_iff] at hs
   exact Filter.mem_cofinite.mpr hs
 
 /-- On `ℕ`, `Filter.uniformFilter ℕ` coincides with `Filter.cofinite`. -/
@@ -119,28 +127,28 @@ variable {α : Type*}
 
 /-- A filter `F` on `α` is *uniform* if `F` is proper (`F.NeBot`) and every member `s ∈ F` has
 cardinality `#α`. -/
-def IsUniform (F : Filter α) : Prop :=
-  F.NeBot ∧ ∀ s ∈ F, #(s : Set α) = #α
+abbrev IsUniform (F : Filter α) : Prop :=
+  PaperLib.Filter.IsProperUniform F
 
 /-- Definitional equality characterizing `Filter.IsUniform`. -/
 theorem isUniform_def (F : Filter α) :
     F.IsUniform = (F.NeBot ∧ ∀ s ∈ F, #(s : Set α) = #α) :=
-  rfl
+  PaperLib.Filter.isProperUniform_def F
 
 /-- Logical equivalence unfolding `Filter.IsUniform`. -/
-@[simp, grind =]
+@[grind =]
 theorem isUniform_iff {F : Filter α} :
     F.IsUniform ↔ F.NeBot ∧ ∀ s ∈ F, #(s : Set α) = #α :=
-  Iff.rfl
+  PaperLib.Filter.isProperUniform_iff
 
 /-- Every uniform filter is proper (`NeBot`). -/
 lemma IsUniform.neBot {F : Filter α} (hF : F.IsUniform) : F.NeBot :=
-  hF.1
+  PaperLib.Filter.IsProperUniform.neBot hF
 
 /-- Every member of a uniform filter on `α` has cardinality `#α`. -/
 theorem IsUniform.mk_mem {F : Filter α} (hF : F.IsUniform) {s : Set α} (hs : s ∈ F) :
     #(s : Set α) = #α :=
-  hF.2 s hs
+  PaperLib.Filter.IsProperUniform.card_eq hF hs
 
 /-- On an infinite type `α`, every member of a uniform filter is infinite. -/
 theorem IsUniform.infinite_of_mem [Infinite α] {F : Filter α} (hF : F.IsUniform)
@@ -226,29 +234,29 @@ section UltrafilterIsUniform
 variable {α : Type*}
 
 /-- An ultrafilter `U` on `α` is *uniform* if every member `s ∈ U` has cardinality `#α`. -/
-def IsUniform (U : Ultrafilter α) : Prop :=
-  ∀ s ∈ U, #(s : Set α) = #α
+abbrev IsUniform (U : Ultrafilter α) : Prop :=
+  PaperLib.Ultrafilter.IsUniform U
 
 /-- Definitional equality characterizing `Ultrafilter.IsUniform`. -/
 theorem isUniform_def (U : Ultrafilter α) :
     U.IsUniform = (∀ s ∈ U, #(s : Set α) = #α) :=
-  rfl
+  PaperLib.Ultrafilter.isUniform_def U
 
 /-- Logical equivalence unfolding `Ultrafilter.IsUniform`. -/
-@[simp, grind =]
+@[grind =]
 theorem isUniform_iff {U : Ultrafilter α} :
     U.IsUniform ↔ ∀ s ∈ U, #(s : Set α) = #α :=
-  Iff.rfl
+  PaperLib.Ultrafilter.isUniform_iff
 
 /-- Every uniform ultrafilter has a uniform underlying filter (`Filter.IsUniform`). -/
 theorem IsUniform.filter_isUniform {U : Ultrafilter α} (hU : U.IsUniform) :
     (U : Filter α).IsUniform :=
-  ⟨U.neBot, hU⟩
+  PaperLib.Ultrafilter.isUniform_coe_iff.mpr hU
 
 /-- An ultrafilter `U` is uniform if and only if its underlying filter is uniform. -/
 theorem isUniform_iff_filter_isUniform (U : Ultrafilter α) :
     U.IsUniform ↔ (U : Filter α).IsUniform :=
-  ⟨fun h ↦ h.filter_isUniform, fun h ↦ h.2⟩
+  PaperLib.Ultrafilter.isUniform_coe_iff.symm
 
 /-- On an infinite type `α`, an ultrafilter `U` is uniform if and only if it refines
 `Filter.uniformFilter α`. -/
@@ -275,17 +283,16 @@ theorem _root_.Filter.IsUniform.exists_ultrafilter_le_isUniform [Infinite α] {F
 /-- On an infinite type `α`, every uniform ultrafilter is free (`Ultrafilter.IsFree`). -/
 theorem IsUniform.isFree [Infinite α] {U : Ultrafilter α} (hU : U.IsUniform) :
     U.IsFree :=
-  (isFree_iff U).mpr (((isUniform_iff_le_uniformFilter U).mp hU).trans
-    (Filter.uniformFilter_le_cofinite α))
+  PaperLib.Ultrafilter.IsUniform.isFree hU
 
 /-- On an infinite type `α` of cardinality `ℵ₀`, an ultrafilter is uniform if and only if it is
 free. -/
 theorem isUniform_iff_isFree_of_card_eq_aleph0 {α : Type*} (hcard : #α = ℵ₀)
     (U : Ultrafilter α) :
     U.IsUniform ↔ U.IsFree := by
-  have hinf : Infinite α := Cardinal.infinite_iff.mpr hcard.ge
-  rw [isUniform_iff_le_uniformFilter, Filter.uniformFilter_eq_cofinite_of_card_eq_aleph0 hcard,
-    isFree_iff]
+  have : Infinite α := Cardinal.infinite_iff.mpr hcard.ge
+  have : Countable α := Cardinal.mk_le_aleph0_iff.mp hcard.le
+  exact PaperLib.Ultrafilter.isUniform_iff_isFree
 
 /-- On an infinite type `α`, every subset `s` of cardinality `#α` belongs to some uniform
 ultrafilter `U`. -/
@@ -311,16 +318,15 @@ theorem exists_isUniform_of_mem [Infinite α] {s : Set α} (hs : #(s : Set α) =
 /-- Every infinite type admits a uniform ultrafilter. -/
 theorem exists_isUniform (α : Type*) [Infinite α] :
     ∃ U : Ultrafilter α, U.IsUniform :=
-  let ⟨U, hU, _⟩ := exists_isUniform_of_mem (Cardinal.mk_univ (α := α))
-  ⟨U, hU⟩
+  PaperLib.Ultrafilter.exists_isUniform α
 
 /-- Positive witness: `Filter.hyperfilter ℕ` is a uniform ultrafilter on `ℕ`. -/
 theorem isUniform_hyperfilter_nat : (Filter.hyperfilter ℕ).IsUniform :=
-  (isUniform_iff_isFree_of_card_eq_aleph0 Cardinal.mk_nat _).mpr (isFree_hyperfilter ℕ)
+  PaperLib.Ultrafilter.isUniform_iff_isFree.mpr (isFree_hyperfilter ℕ)
 
 /-- Negative witness: `pure 0` is not a uniform ultrafilter on `ℕ`. -/
 theorem not_isUniform_pure_nat : ¬ (pure 0 : Ultrafilter ℕ).IsUniform :=
-  fun h ↦ not_isFree_pure 0 h.isFree
+  PaperLib.Ultrafilter.not_isUniform_pure_nat
 
 /-- Sharpness witness for `[Infinite α]` in `IsUniform.isFree`: on `Unit`, `pure ()` is uniform
 but not free. -/
@@ -371,6 +377,7 @@ variable {α β : Type*}
 /-- A family `X : α → Ultrafilter α` is *`κ`-discrete* (with `κ = #α`) if there exists a
 partition `U : α → Set α` of `α` into pairwise disjoint subsets of cardinality `#α` such that
 `U i ∈ X i` for every `i : α`. -/
+@[expose]
 def IsKappaDiscrete (X : α → Ultrafilter α) : Prop :=
   ∃ U : α → Set α,
     Pairwise (Disjoint on U) ∧ (⋃ i, U i) = Set.univ ∧ (∀ i, #(U i : Set α) = #α) ∧
@@ -433,7 +440,7 @@ private lemma exists_partition_of_card_eq {α : Type u} {ι : Type u} [Infinite 
     simp only [Set.mem_iUnion, Set.mem_range, W]
     refine ⟨?_, fun hx ↦ ?_⟩
     · rintro ⟨i, j, rfl⟩
-      exact (e (i, j)).2
+      exact (e (i, j)).property
     · exact ⟨(e.symm ⟨x, hx⟩).1, (e.symm ⟨x, hx⟩).2,
         congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)⟩
   · intro i
@@ -461,6 +468,7 @@ variable {α β γ : Type*}
 
 /-- The Frolík sum `Ultrafilter.frolikSum X u` of a family `X : α → Ultrafilter β` along an
 ultrafilter `u : Ultrafilter α`, defined by `u.bind X`. -/
+@[expose]
 def frolikSum (X : α → Ultrafilter β) (u : Ultrafilter α) : Ultrafilter β :=
   u.bind X
 
@@ -558,14 +566,15 @@ theorem frolikSum_isUniform_of_pairwise_disjoint {α : Type u} {β : Type v}
   have hne : ∀ i ∈ ({i : α | s ∈ X i} : Set α), (s ∩ U i).Nonempty := fun i hi ↦
     Filter.nonempty_of_mem (Filter.inter_mem hi (hmem i))
   let f : ({i : α | s ∈ X i} : Set α) → s := fun i ↦
-    ⟨(hne i.1 i.2).choose, (hne i.1 i.2).choose_spec.1⟩
+    ⟨(hne i.val i.property).choose, (hne i.val i.property).choose_spec.1⟩
   have hfinj : Function.Injective f := by
     intro i₁ i₂ hEq
-    have hx₁ : (hne i₁.1 i₁.2).choose ∈ U i₁.1 := (hne i₁.1 i₁.2).choose_spec.2
-    have hx₂ : (hne i₂.1 i₂.2).choose ∈ U i₂.1 := (hne i₂.1 i₂.2).choose_spec.2
-    have hval : (hne i₁.1 i₁.2).choose = (hne i₂.1 i₂.2).choose := congrArg Subtype.val hEq
+    have hx₁ : (hne i₁.val i₁.property).choose ∈ U i₁.val := (hne i₁.val i₁.property).choose_spec.2
+    have hx₂ : (hne i₂.val i₂.property).choose ∈ U i₂.val := (hne i₂.val i₂.property).choose_spec.2
+    have hval : (hne i₁.val i₁.property).choose = (hne i₂.val i₂.property).choose :=
+        congrArg Subtype.val hEq
     by_contra hne_i
-    have hne_val : i₁.1 ≠ i₂.1 := fun h ↦ hne_i (Subtype.ext h)
+    have hne_val : i₁.val ≠ i₂.val := fun h ↦ hne_i (Subtype.ext h)
     exact Set.disjoint_left.mp (hdisj hne_val) hx₁ (hval ▸ hx₂)
   have hle : Cardinal.lift.{u, v} #β ≤ Cardinal.lift.{u, v} #(s : Set β) :=
     calc
@@ -647,6 +656,7 @@ theorem range_frolikSum_eq_closure (X : α → Ultrafilter β) :
 /-- Given a family `X : α → Ultrafilter β` separated by pairwise disjoint member sets `U i ∈ X i`,
 `Ultrafilter.frolikSum X` induces a homeomorphism from `Ultrafilter α` onto
 `closure (Set.range X)`. -/
+@[expose]
 noncomputable def frolikSumHomeomorphClosure {X : α → Ultrafilter β}
     (hU : ∃ U : α → Set β, Pairwise (Disjoint on U) ∧ ∀ i, U i ∈ X i) :
     Ultrafilter α ≃ₜ closure (Set.range X) :=
@@ -683,6 +693,7 @@ theorem IsKappaDiscrete.isClosedEmbedding_frolikSum {X : α → Ultrafilter α}
 
 /-- Homeomorphism `Ultrafilter α ≃ₜ closure (Set.range X)` induced by a `κ`-discrete family
 `X : α → Ultrafilter α`. -/
+@[expose]
 noncomputable def IsKappaDiscrete.frolikSumHomeomorphClosure {X : α → Ultrafilter α}
     (hX : IsKappaDiscrete X) :
     Ultrafilter α ≃ₜ closure (Set.range X) :=
@@ -712,6 +723,7 @@ variable {α : Type*}
 
 /-- The Rudin--Frolík preorder `u ≤_RF v` on `Ultrafilter α`: there exists a `κ`-discrete family
 `X : α → Ultrafilter α` such that `v = frolikSum X u`. -/
+@[expose]
 def RudinFrolikLe (u v : Ultrafilter α) : Prop :=
   ∃ X : α → Ultrafilter α, IsKappaDiscrete X ∧ v = frolikSum X u
 
@@ -728,6 +740,7 @@ theorem rudinFrolikLe_iff {u v : Ultrafilter α} :
 
 /-- The strict Rudin--Frolík order `u <_RF v` on `Ultrafilter α`: `u.RudinFrolikLe v` and
 `¬ v.RudinFrolikLe u`. -/
+@[expose]
 def RudinFrolikLt (u v : Ultrafilter α) : Prop :=
   u.RudinFrolikLe v ∧ ¬ v.RudinFrolikLe u
 
@@ -1047,9 +1060,9 @@ theorem rudinFrolikLe_pure_of_infinite [Infinite α] (a : α) (v : Ultrafilter �
     by_cases hx : x ∈ S
     · exact ⟨a, by change x ∈ if h : a = a then S else _; rw [dite_eq_left rfl]; exact hx⟩
     · rcases Set.mem_iUnion.mp (hW_union ▸ hx : x ∈ ⋃ k, W k) with ⟨k, hk⟩
-      have hk_ne : k.1 ≠ a := Set.mem_compl_singleton_iff.mp k.2
-      refine ⟨k.1, ?_⟩
-      change x ∈ if h : k.1 = a then S else W ⟨k.1, Set.mem_compl_singleton_iff.mpr h⟩
+      have hk_ne : k.val ≠ a := Set.mem_compl_singleton_iff.mp k.property
+      refine ⟨k.val, ?_⟩
+      change x ∈ if h : k.val = a then S else W ⟨k.val, Set.mem_compl_singleton_iff.mpr h⟩
       rw [dite_eq_right hk_ne]
       exact hk
   have hU_card : ∀ i, #(U i : Set α) = #α := fun i ↦ by
@@ -1132,6 +1145,7 @@ variable {α : Type*} [TopologicalSpace α] [DiscreteTopology α]
 
 /-- Canonical homeomorphism `Ultrafilter α ≃ₜ StoneCech α` for a discrete topological space `α`.
 -/
+@[expose]
 noncomputable def ultrafilterHomeomorph : Ultrafilter α ≃ₜ StoneCech α where
   toFun := Ultrafilter.extend stoneCechUnit
   invFun := stoneCechExtend (continuous_of_discreteTopology (f := (pure : α → Ultrafilter α)))
@@ -1231,6 +1245,7 @@ variable {α : Type*} [TopologicalSpace α]
 /-- A family `X : α → StoneCech α` in the Stone--Čech compactification of `α` is *`κ`-discrete*
 if there exists a partition `U : α → Set α` of `α` into pairwise disjoint sets of cardinality `#α`
 such that `X i ∈ closure (stoneCechUnit '' U i)` for every `i : α`. -/
+@[expose]
 def IsKappaDiscrete (X : α → StoneCech α) : Prop :=
   ∃ U : α → Set α,
     Pairwise (Disjoint on U) ∧ (⋃ i, U i) = Set.univ ∧ (∀ i, #(U i : Set α) = #α) ∧
@@ -1261,6 +1276,7 @@ variable {α : Type*} [TopologicalSpace α] [DiscreteTopology α]
 
 /-- The Frolík sum `StoneCech.frolikSum X u` on `StoneCech α` for a discrete space `α`, defined
 via the Stone--Čech universal extension `stoneCechExtend`. -/
+@[expose]
 noncomputable def frolikSum (X : α → StoneCech α) (u : StoneCech α) : StoneCech α :=
   stoneCechExtend (continuous_of_discreteTopology (f := X)) u
 
@@ -1282,6 +1298,7 @@ theorem continuous_frolikSum (X : α → StoneCech α) :
   continuous_stoneCechExtend _
 
 /-- The Rudin--Frolík preorder on `StoneCech α` for a discrete space `α`. -/
+@[expose]
 def RudinFrolikLe (u v : StoneCech α) : Prop :=
   ∃ X : α → StoneCech α, IsKappaDiscrete X ∧ v = frolikSum X u
 
@@ -1297,6 +1314,7 @@ theorem rudinFrolikLe_iff {u v : StoneCech α} :
   Iff.rfl
 
 /-- The strict Rudin--Frolík order on `StoneCech α` for a discrete space `α`. -/
+@[expose]
 def RudinFrolikLt (u v : StoneCech α) : Prop :=
   u.RudinFrolikLe v ∧ ¬ v.RudinFrolikLe u
 

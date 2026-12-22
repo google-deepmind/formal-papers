@@ -194,8 +194,8 @@ private lemma isStrongDependencyGraph_map {V Ω Ω' : Type*} [MeasurableSpace Ω
     (h : IsStrongDependencyGraph G (fun v ↦ X v ∘ φ) ν) :
     IsStrongDependencyGraph G X (ν.map φ) := by
   refine isStrongDependencyGraph_iff.mpr ⟨hX, fun A B hAB hadj ↦ ?_⟩
-  have hfA : Measurable (fun ω' (a : A) ↦ X a.1 ω') := Measurable.of_eval fun a ↦ hX a.1
-  have hfB : Measurable (fun ω' (b : B) ↦ X b.1 ω') := Measurable.of_eval fun b ↦ hX b.1
+  have hfA : Measurable (fun ω' (a : A) ↦ X a.val ω') := Measurable.of_eval fun a ↦ hX a.val
+  have hfB : Measurable (fun ω' (b : B) ↦ X b.val ω') := Measurable.of_eval fun b ↦ hX b.val
   rw [indepFun_iff_measure_inter_preimage_eq_mul]; intro s t hs ht
   rw [Measure.map_apply hφ ((hfA hs).inter (hfB ht)), Measure.map_apply hφ (hfA hs),
     Measure.map_apply hφ (hfB ht), Set.preimage_inter]
@@ -243,7 +243,7 @@ theorem shearerFunction_singleton (G : SimpleGraph V) (v : V) (p : ℝ) :
     ext T; simp only [Finset.mem_filter, Finset.mem_powerset, Finset.subset_singleton_iff,
       Finset.mem_insert, Finset.mem_singleton]
     exact ⟨And.left, fun h ↦ ⟨h, by rcases h with rfl | rfl <;> simp [SimpleGraph.isIndepSet_iff]⟩⟩,
-    Finset.sum_pair (Finset.empty_ne_singleton v)]
+    Finset.sum_pair (Finset.singleton_nonempty v).ne_empty.symm]
   simp
 
 @[simp, grind =]
@@ -251,7 +251,7 @@ theorem shearerFunction_one (G : SimpleGraph V) (W : Finset V) : shearerFunction
   classical
   rw [shearerFunction_def, Finset.sum_eq_single ∅]
   · simp
-  · intro T _ hT; simp [zero_pow (Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hT))]
+  · intro T _ hT; simp [zero_pow (Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hT))]
   · exact fun h ↦ absurd (Finset.mem_filter.mpr ⟨Finset.empty_mem_powerset W,
       by simp [SimpleGraph.isIndepSet_iff]⟩) h
 
@@ -743,11 +743,11 @@ theorem IsShearerMeasure.measureReal_allFalse_of_isIndepSet {G : SimpleGraph V} 
   have _ : IsProbabilityMeasure μ := h.isProbabilityMeasure
   rw [measureReal_def, show {σ : V → Bool | ∀ v ∈ B, σ v = false} =
       ⋂ x ∈ (Finset.univ : Finset (B : Set V)),
-        (fun σ : V → Bool ↦ σ x.1) ⁻¹' ({false} : Set Bool) by ext σ; simp,
+        (fun σ : V → Bool ↦ σ x.val) ⁻¹' ({false} : Set Bool) by ext σ; simp,
     (iIndepFun_iff_measure_inter_preimage_eq_mul.mp
       (h.isStrongDependencyGraph.iIndepFun_indepSet hB)) Finset.univ
       (sets := fun _ ↦ {false}) (fun _ _ ↦ measurableSet_singleton false),
-    ENNReal.toReal_prod, Finset.prod_congr rfl (fun x _ ↦ h.measureReal_eval_false x.1),
+    ENNReal.toReal_prod, Finset.prod_congr rfl (fun x _ ↦ h.measureReal_eval_false x.val),
     Finset.prod_const, Finset.card_univ]
   simp
 
@@ -814,10 +814,10 @@ theorem IsShearerMeasure.eq_shearerFinMeasure [Fintype V] {G : SimpleGraph V} {p
 marginal on a finite subset $W \subseteq V$ equals the finite Shearer weight of `G.induce W`. -/
 theorem IsShearerMeasure.measureReal_restrict_singleton {G : SimpleGraph V} {p : ℝ}
     {μ : Measure (V → Bool)} (h : IsShearerMeasure G p μ) (W : Finset V) (τ : W → Bool) :
-    μ.real {σ | ∀ v : W, σ v.1 = τ v} = shearerWeight (G.induce (W : Set V)) p τ := by
+    μ.real {σ | ∀ v : W, σ v.val = τ v} = shearerWeight (G.induce (W : Set V)) p τ := by
   have _ : IsProbabilityMeasure μ := h.isProbabilityMeasure
-  let res : (V → Bool) → (W → Bool) := fun σ w ↦ σ w.1
-  have hres : Measurable res := Measurable.of_eval fun w ↦ measurable_pi_apply w.1
+  let res : (V → Bool) → (W → Bool) := fun σ w ↦ σ w.val
+  have hres : Measurable res := Measurable.of_eval fun w ↦ measurable_pi_apply w.val
   have hmap : IsShearerMeasure (G.induce (W : Set V)) p (μ.map res) :=
     ⟨h.mem_Icc,
       ⟨by rw [Measure.map_apply hres MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩,
@@ -825,7 +825,7 @@ theorem IsShearerMeasure.measureReal_restrict_singleton {G : SimpleGraph V} {p :
         (h.isStrongDependencyGraph.comap Subtype.val_injective),
       fun w ↦ by
         rw [measureReal_def, Measure.map_apply hres (measurableSet_eval w true), ← measureReal_def]
-        exact h.measureReal_eval_true w.1,
+        exact h.measureReal_eval_true w.val,
       fun u v hadj ↦ by
         rw [Measure.map_apply hres (measurableSet_pair_false u v)]; exact h.measure_adj_false hadj⟩
   rw [← hmap.measureReal_singleton_eq_shearerWeight τ, measureReal_def, measureReal_def,
@@ -842,7 +842,7 @@ private lemma isShearerMeasure_shearerFinMeasure_of_nonneg [Fintype V] (G : Simp
       if G.IsIndepSet (B : Set V) then (1 - p) ^ B.card else 0 := fun B ↦ by
     rw [shearerFinMeasure_real_apply G p hw]; exact sum_shearerWeight_allFalse_eq G p B
   have hpre_eq : ∀ {C : Finset V} (τ : C → Bool),
-      (fun σ : V → Bool ↦ fun c : C ↦ σ c.1) ⁻¹' {τ} =
+      (fun σ : V → Bool ↦ fun c : C ↦ σ c.val) ⁻¹' {τ} =
         {σ | (∀ v ∈ C.filter (fun v ↦ ∃ hv : v ∈ C, τ ⟨v, hv⟩ = false), σ v = false) ∧
              (∀ v ∈ C.filter (fun v ↦ ∃ hv : v ∈ C, τ ⟨v, hv⟩ = true), σ v = true)} := fun τ ↦ by
     ext σ; simp only [Set.mem_preimage, Set.mem_singleton_iff, funext_iff, Set.mem_ofPred_eq,
@@ -852,11 +852,11 @@ private lemma isShearerMeasure_shearerFinMeasure_of_nonneg [Fintype V] (G : Simp
         cases hτ : τ ⟨v, hv⟩ <;> [exact h0 v ⟨hv, hv, hτ⟩; exact h1 v ⟨hv, hv, hτ⟩]⟩
   refine ⟨hp, hprob, isStrongDependencyGraph_iff.mpr ⟨fun v ↦ measurable_pi_apply v,
     fun A B hAB hadj ↦ ?_⟩, fun v ↦ ?_, fun u v hadj ↦ ?_⟩
-  · let fA : (V → Bool) → (A → Bool) := fun σ a ↦ σ a.1
-    let fB : (V → Bool) → (B → Bool) := fun σ b ↦ σ b.1
+  · let fA : (V → Bool) → (A → Bool) := fun σ a ↦ σ a.val
+    let fB : (V → Bool) → (B → Bool) := fun σ b ↦ σ b.val
     refine indepFun_of_finite_singleton
-      (Measurable.of_eval fun a : A ↦ measurable_pi_apply a.1)
-      (Measurable.of_eval fun b : B ↦ measurable_pi_apply b.1) fun τA τB ↦ ?_
+      (Measurable.of_eval fun a : A ↦ measurable_pi_apply a.val)
+      (Measurable.of_eval fun b : B ↦ measurable_pi_apply b.val) fun τA τB ↦ ?_
     suffices hreal_eq : μ.real (fA ⁻¹' {τA} ∩ fB ⁻¹' {τB}) =
         μ.real (fA ⁻¹' {τA}) * μ.real (fB ⁻¹' {τB}) by
       rw [← ENNReal.ofReal_toReal (measure_ne_top μ _),
@@ -987,7 +987,7 @@ private lemma measureReal_insert_allTrue_ge {G : SimpleGraph V} {μ : Measure (V
   have hle_sub : μ.real {σ | σ v = false ∧ ∀ w ∈ U, σ w = true} ≤
       μ.real {σ | σ v = false ∧ ∀ w ∈ U₀, σ w = true} :=
     measureReal_mono fun σ ⟨h1, h2⟩ ↦ ⟨h1, fun w hw ↦ h2 w (hU₀_sub hw)⟩
-  have hind : IndepFun (fun σ : V → Bool ↦ σ v) (fun σ (u : U₀) ↦ σ u.1) μ :=
+  have hind : IndepFun (fun σ : V → Bool ↦ σ v) (fun σ (u : U₀) ↦ σ u.val) μ :=
     (hdep.indepFun_finset (Finset.disjoint_singleton_left.mpr fun h ↦ hv (hU₀_sub h))
       fun a ha b hb ↦ (Finset.mem_singleton.mp ha) ▸ (Finset.mem_filter.mp hb).2).comp
       (measurable_pi_apply (⟨v, Finset.mem_singleton_self v⟩ : ({v} : Finset V))) measurable_id
@@ -995,11 +995,11 @@ private lemma measureReal_insert_allTrue_ge {G : SimpleGraph V} {μ : Measure (V
       μ.real {σ | σ v = false} * μ.real {σ | ∀ w ∈ U₀, σ w = true} := by
     rw [measureReal_def, show {σ : V → Bool | σ v = false ∧ ∀ w ∈ U₀, σ w = true} =
         (fun σ : V → Bool ↦ σ v) ⁻¹' {false} ∩
-          (fun σ (u : U₀) ↦ σ u.1) ⁻¹' (Set.univ.pi fun _ : U₀ ↦ ({true} : Set Bool)) by
+          (fun σ (u : U₀) ↦ σ u.val) ⁻¹' (Set.univ.pi fun _ : U₀ ↦ ({true} : Set Bool)) by
         ext σ; simp,
       hind.measure_inter_preimage_eq_mul _ _ (measurableSet_singleton false)
         (MeasurableSet.univ_pi fun _ ↦ measurableSet_singleton true),
-      show (fun σ (u : U₀) ↦ σ u.1) ⁻¹' (Set.univ.pi fun _ : U₀ ↦ ({true} : Set Bool)) =
+      show (fun σ (u : U₀) ↦ σ u.val) ⁻¹' (Set.univ.pi fun _ : U₀ ↦ ({true} : Set Bool)) =
         {σ : V → Bool | ∀ w ∈ U₀, σ w = true} by ext σ; simp,
       ENNReal.toReal_mul, ← measureReal_def, ← measureReal_def]; rfl
   have hfalse_le : μ.real {σ | σ v = false} ≤ 1 - p := by
@@ -1303,10 +1303,10 @@ private lemma shearerFunction_pos_of_isShearerMeasure_lt {G : SimpleGraph V} {p 
     refine isStrongDependencyGraph_map hφ (fun v ↦ measurable_pi_apply v)
       (isStrongDependencyGraph_iff.mpr ⟨fun v ↦ (measurable_pi_apply v).comp hφ,
         fun A B hAB hadj ↦ ?_⟩)
-    let fA : (V → Bool) → (A → Bool) := fun σ a ↦ σ a.1
-    let fB : (V → Bool) → (B → Bool) := fun σ b ↦ σ b.1
-    have hfA : Measurable fA := Measurable.of_eval fun a ↦ measurable_pi_apply a.1
-    have hfB : Measurable fB := Measurable.of_eval fun b ↦ measurable_pi_apply b.1
+    let fA : (V → Bool) → (A → Bool) := fun σ a ↦ σ a.val
+    let fB : (V → Bool) → (B → Bool) := fun σ b ↦ σ b.val
+    have hfA : Measurable fA := Measurable.of_eval fun a ↦ measurable_pi_apply a.val
+    have hfB : Measurable fB := Measurable.of_eval fun b ↦ measurable_pi_apply b.val
     have hInd_g : IndepFun (fun z : (V → Bool) × (V → Bool) ↦ (fA z.1, fA z.2))
         (fun z : (V → Bool) × (V → Bool) ↦ (fB z.1, fB z.2)) ν := by
       refine indepFun_of_finite_singleton

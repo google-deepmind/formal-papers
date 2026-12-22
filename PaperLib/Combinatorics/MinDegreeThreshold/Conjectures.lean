@@ -74,7 +74,7 @@ open scoped Finset
 
 namespace SimpleGraph
 
-/-! ### 1. Structural Threshold Value Formulas (under standard Lean axioms)-/
+/-! ### 1. Structural Threshold Value Formulas (under standard Lean axioms) -/
 
 section ValueFormulas
 

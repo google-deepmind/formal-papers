@@ -54,6 +54,8 @@ $\binom{n}{k}$ via `ProbabilityTheory.binomialGenPoly n (1 / 2)`.
   410–414.
 - E. R. Canfield, *Central and local limit theorems for the coefficients of polynomials of binomial
   type*, J. Combinatorial Theory Ser. A **23** (1977), 275–290.
+* Huyile Liang, Yaling Wang, Yi Wang, *Analytic aspects of generalized central trinomial
+  coefficients*, arXiv:2303.06922 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -137,7 +139,7 @@ private lemma integral_aeval_polyOfCoeff_mul_cexp (a : ℕ → ℕ → ℝ) (n :
     rw [polyOfCoeff_def, map_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [map_mul, aeval_C, RCLike.algebraMap_eq_ofReal, map_pow, aeval_X, mul_assoc,
-      ← Complex.exp_nat_mul, ← Complex.exp_add]
+      ← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 2
     push_cast
     ring

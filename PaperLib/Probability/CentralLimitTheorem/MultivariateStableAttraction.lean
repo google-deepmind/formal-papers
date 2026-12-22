@@ -53,6 +53,12 @@ strict stability characterization on a finite-dimensional real inner product spa
   `ProbabilityTheory.isStrictlyStable_multivariateStableMeasure_iff`.
 * `ProbabilityTheory.exists_twoDim_discrete_multivariateStable_attraction`,
   `ProbabilityTheory.not_tendstoInDistribution_uncentered_cauchy_dirac`.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -142,20 +148,20 @@ theorem isSymmetricAmbientSpectralMeasure_of_hasMultivariateStableTail
         linarith)
     have : Countable D := hD_count.to_subtype
     let idx := fun p : D × {q : ℚ // 0 < q} ↦
-      Metric.ball p.1.1 (hrad p.1.1 p.2.1 p.2.2).choose
+      Metric.ball p.1.val (hrad p.1.val p.2.val p.2.property).choose
     have hB_sub : Set.range idx ⊆ C := by
       rintro _ ⟨p, rfl⟩
-      obtain ⟨_, hρ_null⟩ := (hrad p.1.1 p.2.1 p.2.2).choose_spec
-      have hfront : ι '' frontier (ι ⁻¹' Metric.ball p.1.1
-          (hrad p.1.1 p.2.1 p.2.2).choose) ⊆
-          Metric.sphere p.1.1 (hrad p.1.1 p.2.1 p.2.2).choose := by
+      obtain ⟨_, hρ_null⟩ := (hrad p.1.val p.2.val p.2.property).choose_spec
+      have hfront : ι '' frontier (ι ⁻¹' Metric.ball p.1.val
+          (hrad p.1.val p.2.val p.2.property).choose) ⊆
+          Metric.sphere p.1.val (hrad p.1.val p.2.val p.2.property).choose := by
         rintro _ ⟨s, hs, rfl⟩
         exact Metric.frontier_ball_subset_sphere
-          ⟨continuous_subtype_val.closure_preimage_subset _ hs.1, fun hint ↦ hs.2
-            (preimage_interior_subset_interior_preimage continuous_subtype_val hint)⟩
+          ⟨continuous_subtypeVal.closure_preimage_subset _ hs.1, fun hint ↦ hs.2
+            (preimage_interior_subset_interior_preimage continuous_subtypeVal hint)⟩
       exact ⟨Metric.isOpen_ball,
-        le_zero_iff.mp ((measure_mono hfront).trans (le_self_add.trans hρ_null.le)),
-        le_zero_iff.mp ((measure_mono hfront).trans (le_add_self.trans hρ_null.le))⟩
+        nonpos_iff_eq_zero.mp ((measure_mono hfront).trans (le_self_add.trans hρ_null.le)),
+        nonpos_iff_eq_zero.mp ((measure_mono hfront).trans (le_add_self.trans hρ_null.le))⟩
     have hW_eq : W = ⋃ B ∈ {B ∈ Set.range idx | B ⊆ W}, B := by
       ext x; refine ⟨fun hxW ↦ ?_, fun hxU ↦ ?_⟩
       · obtain ⟨ε, hε, hεW⟩ := Metric.isOpen_iff.mp hW x hxW
@@ -177,17 +183,17 @@ theorem isSymmetricAmbientSpectralMeasure_of_hasMultivariateStableTail
   have hC_eq : ∀ U ∈ C, Γn U = Γ U := by
     intro U hU
     let σ : Metric.sphere (0 : E) 1 ≃ₜ Metric.sphere (0 : E) 1 :=
-      { toFun := fun s ↦ ⟨-s.1, by simp⟩, invFun := fun s ↦ ⟨-s.1, by simp⟩,
-        left_inv := fun s ↦ Subtype.ext (neg_neg s.1),
-        right_inv := fun s ↦ Subtype.ext (neg_neg s.1),
-        continuous_toFun := continuous_subtype_val.neg.subtype_mk (fun s ↦ by simp),
-        continuous_invFun := continuous_subtype_val.neg.subtype_mk (fun s ↦ by simp) }
+      { toFun := fun s ↦ ⟨-s.val, by simp⟩, invFun := fun s ↦ ⟨-s.val, by simp⟩,
+        left_inv := fun s ↦ Subtype.ext (neg_neg s.val),
+        right_inv := fun s ↦ Subtype.ext (neg_neg s.val),
+        continuous_toFun := continuous_subtypeVal.neg.subtype_mk (fun s ↦ by simp),
+        continuous_invFun := continuous_subtypeVal.neg.subtype_mk (fun s ↦ by simp) }
     have hfront_neg : ι '' frontier (ι ⁻¹' (-U)) = Neg.neg ⁻¹' (ι '' frontier (ι ⁻¹' U)) := by
       rw [show ι ⁻¹' (-U) = σ ⁻¹' (ι ⁻¹' U) from by ext s; simp [ι, σ], ← σ.preimage_frontier]
       ext x; refine ⟨?_, ?_⟩
       · rintro ⟨s, hs, rfl⟩; exact ⟨σ s, hs, by simp [ι, σ]⟩
       · rintro ⟨s, hs, hxs⟩; refine ⟨σ.symm s, by simpa using hs, ?_⟩
-        rw [show ι (σ.symm s) = -s.1 from rfl, ← neg_neg x, ← hxs]
+        rw [show ι (σ.symm s) = -s.val from rfl, ← neg_neg x, ← hxs]
     have hUneg_front : Γ (ι '' frontier (ι ⁻¹' (-U))) = 0 := by
       have hmF : MeasurableSet (ι '' frontier (ι ⁻¹' U)) :=
         (Metric.isClosed_sphere.isClosedEmbedding_subtypeVal.isClosedMap _
@@ -238,34 +244,13 @@ private lemma tendstoInDistribution_iso_iff {E F : Type*}
     (e : E ≃ₜ F) {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
     {P : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (P n)]
     {Ω₀ : Type*} [MeasurableSpace Ω₀] {P₀ : Measure Ω₀} [IsProbabilityMeasure P₀]
-    {X : ∀ n, Ω n → E} (hX : ∀ n, AEMeasurable (X n) (P n))
-    {Z : Ω₀ → E} (hZ : AEMeasurable Z P₀) :
+    {X : ∀ n, Ω n → E} {Z : Ω₀ → E} :
     TendstoInDistribution X atTop Z P P₀ ↔
       TendstoInDistribution (fun n ω ↦ e (X n ω)) atTop (e ∘ Z) P P₀ := by
   refine ⟨fun h ↦ h.continuous_comp e.continuous, fun h ↦ ?_⟩
-  have hcomp := h.continuous_comp e.symm.continuous
-  refine ⟨hX, hZ, ?_⟩
-  have h_eq1 : (fun n ↦ (⟨(P n).map (X n),
-        (Measure.isProbabilityMeasure_map_iff (hX n)).mpr inferInstance⟩ :
-          ProbabilityMeasure E)) =
-      fun n ↦ ⟨(P n).map (e.symm ∘ fun ω ↦ e (X n ω)),
-        (Measure.isProbabilityMeasure_map_iff (e.symm.continuous.measurable.comp_aemeasurable
-          (e.continuous.measurable.comp_aemeasurable (hX n)))).mpr inferInstance⟩ :=
-    funext fun n ↦ ProbabilityMeasure.toMeasure_injective (by
-      change (P n).map (X n) = (P n).map (e.symm ∘ fun ω ↦ e (X n ω))
-      have he : (e.symm ∘ fun ω ↦ e (X n ω)) = X n := by ext ω; simp
-      rw [he])
-  have h_eq2 : (⟨P₀.map Z, (Measure.isProbabilityMeasure_map_iff hZ).mpr inferInstance⟩ :
-        ProbabilityMeasure E) =
-      ⟨P₀.map (e.symm ∘ (e ∘ Z)),
-        (Measure.isProbabilityMeasure_map_iff (e.symm.continuous.measurable.comp_aemeasurable
-          (e.continuous.measurable.comp_aemeasurable hZ))).mpr inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (by
-      change P₀.map Z = P₀.map (e.symm ∘ (e ∘ Z))
-      have he : (e.symm ∘ (e ∘ Z)) = Z := by ext ω; simp
-      rw [he])
-  rw [h_eq1, h_eq2]
-  exact hcomp.tendsto
+  exact (h.continuous_comp e.symm.continuous).congr
+    (fun n ↦ ae_of_all _ fun ω ↦ e.symm_apply_apply (X n ω))
+    (ae_of_all _ fun ω ↦ e.symm_apply_apply (Z ω))
 
 private lemma tendstoInDistribution_iff_of_eventuallyEq {F : Type*}
     [TopologicalSpace F] [MeasurableSpace F] [OpensMeasurableSpace F]
@@ -363,7 +348,7 @@ private lemma tendstoInDistribution_sum_inv_rpow_sub_shift_iff_charConditions
   have hc_cont : c.levyMeasure {x | ‖x‖ = 1} = 0 := by
     rw [stableInfDivChar_levyMeasure]
     exact radialLevyMeasure_sphere_eq_zero hΓ 1
-  rw [tendstoInDistribution_iso_iff iso.toHomeomorph hX_meas hZ.aemeasurable]
+  rw [tendstoInDistribution_iso_iff iso.toHomeomorph]
   change TendstoInDistribution (fun n ω ↦ iso (X n ω)) atTop (iso ∘ Z) P P₀ ↔ _
   rw [tendstoInDistribution_iff_of_eventuallyEq h_iso_sum_meas hη_sum_meas h_iso_eq
       (iso.continuous.measurable.comp_aemeasurable hZ.aemeasurable)]
@@ -516,10 +501,6 @@ private lemma tendstoInDistribution_sum_inv_rpow_of_drift
   let c := stableInfDivChar α Γ hΓ
   let η : ∀ n, Fin n → Ω n → Euc (Module.finrank ℝ E) :=
     fun n j ω ↦ scaledIsoMap (E := E) α n (ξ n j ω)
-  have hX_meas : ∀ n : ℕ,
-      AEMeasurable (fun ω ↦ (n : ℝ) ^ (-(1 / α)) • ∑ j : Fin n, ξ n j ω) (P n) :=
-    fun n ↦ (Finset.aemeasurable_fun_sum Finset.univ fun j _ ↦
-      (hξ_law n j).aemeasurable).const_smul _
   have hη_meas : ∀ n j, AEMeasurable (η n j) (P n) := fun n j ↦
     (measurable_scaledIsoMap (E := E) α n).comp_aemeasurable (hξ_law n j).aemeasurable
   have hη_indep : ∀ n, iIndepFun (η n) (P n) := fun n ↦
@@ -559,7 +540,7 @@ private lemma tendstoInDistribution_sum_inv_rpow_of_drift
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     change (n : ℝ) ^ (-(1 / α)) • iso (ξ n j ω) = iso ((n : ℝ) ^ (-(1 / α)) • ξ n j ω)
     rw [map_smul]
-  rw [tendstoInDistribution_iso_iff iso.toHomeomorph hX_meas hZ.aemeasurable]
+  rw [tendstoInDistribution_iso_iff iso.toHomeomorph]
   change TendstoInDistribution (fun (n : ℕ) ω ↦ iso ((n : ℝ) ^ (-(1 / α)) • ∑ j : Fin n, ξ n j ω))
     atTop (iso ∘ Z) P P₀
   rw [heq]
@@ -797,7 +778,7 @@ private lemma convolutionPower_two_ne_map_two_of_one {E : Type*}
         (real_inner_smul_right x u 2).symm
     rw [harg, ← charFun_apply]
     exact charFun_multivariateStableMeasure hα hΓ ((2 : ℝ) • u)
-  rw [hmap_cf, ← Complex.exp_nat_mul] at hcf
+  rw [hmap_cf, ← Complex.exp_natCast_mul] at hcf
   have hexp : Complex.exp (multivariateStableExponent 1 Γ ((2 : ℝ) • u) -
       2 * multivariateStableExponent 1 Γ u) = 1 := by
     rw [Complex.exp_sub, ← hcf, Nat.cast_ofNat, div_self (Complex.exp_ne_zero _)]
@@ -850,7 +831,7 @@ theorem convolutionPower_multivariateStableMeasure_eq_map_iff
     refine (eq_multivariateStableMeasure_of_charFun hα (hΓ.smul n) fun u ↦ ?_).trans
       (eq_multivariateStableMeasure_of_charFun hα (hΓ.smul n) fun u ↦ ?_).symm
     · rw [Measure.charFun_convolutionPower, charFun_multivariateStableMeasure hα hΓ u,
-        ← Complex.exp_nat_mul, multivariateStableExponent_smul_spectral]
+        ← Complex.exp_natCast_mul, multivariateStableExponent_smul_spectral]
       simp
     · have hm : Measurable (fun x : E ↦ ((n : ℝ) ^ (1 / α)) • x) :=
         (continuous_const.smul continuous_id).measurable
@@ -1342,29 +1323,29 @@ theorem not_tendstoInDistribution_uncentered_cauchy_dirac :
     ((eventually_ge_atTop 2).and (hR₁.and (hR₂.and hlog_ev))).exists
   let S_n : (Fin n → Euc 1) → Euc 1 := fun ω ↦ (n : ℝ) ^ (-(1 : ℝ)) • ∑ j : Fin n, ω j
   let Y_n : (Fin n → Euc 1) → Euc 1 := fun ω ↦ S_n ω - stableAttractionCentering μ 1 Γ n
-  have hS_bd : P n {ω : Fin n → Euc 1 | (R₁ : ℝ≥0) ≤ nndist 0 (S_n ω)} ≤ 1 / 4 := by
-    have hm : ((P n).map S_n) {y : Euc 1 | R₁ ≤ nndist (0 : Euc 1) y} =
-        P n (S_n ⁻¹' {y : Euc 1 | R₁ ≤ nndist (0 : Euc 1) y}) :=
+  have hS_bd : P n {ω : Fin n → Euc 1 | (R₁ : ℝ≥0) ≤ nnDist 0 (S_n ω)} ≤ 1 / 4 := by
+    have hm : ((P n).map S_n) {y : Euc 1 | R₁ ≤ nnDist (0 : Euc 1) y} =
+        P n (S_n ⁻¹' {y : Euc 1 | R₁ ≤ nnDist (0 : Euc 1) y}) :=
       Measure.map_apply (by fun_prop : Measurable S_n)
         (isClosed_le (continuous_const : Continuous fun _ : Euc 1 ↦ R₁)
-          ((continuous_const : Continuous fun _ : Euc 1 ↦ (0 : Euc 1)).nndist
+          ((continuous_const : Continuous fun _ : Euc 1 ↦ (0 : Euc 1)).nnDist
             continuous_id)).measurableSet
-    change (P n).map S_n {y | R₁ ≤ nndist 0 y} ≤ 1 / 4 at hn1
+    change (P n).map S_n {y | R₁ ≤ nnDist 0 y} ≤ 1 / 4 at hn1
     exact hm ▸ hn1
-  have hY_bd : P n {ω : Fin n → Euc 1 | (R₂ : ℝ≥0) ≤ nndist 0 (Y_n ω)} ≤ 1 / 4 := by
-    have hm : ((P n).map Y_n) {y : Euc 1 | R₂ ≤ nndist (0 : Euc 1) y} =
-        P n (Y_n ⁻¹' {y : Euc 1 | R₂ ≤ nndist (0 : Euc 1) y}) :=
+  have hY_bd : P n {ω : Fin n → Euc 1 | (R₂ : ℝ≥0) ≤ nnDist 0 (Y_n ω)} ≤ 1 / 4 := by
+    have hm : ((P n).map Y_n) {y : Euc 1 | R₂ ≤ nnDist (0 : Euc 1) y} =
+        P n (Y_n ⁻¹' {y : Euc 1 | R₂ ≤ nnDist (0 : Euc 1) y}) :=
       Measure.map_apply (by fun_prop : Measurable Y_n)
         (isClosed_le (continuous_const : Continuous fun _ : Euc 1 ↦ R₂)
-          ((continuous_const : Continuous fun _ : Euc 1 ↦ (0 : Euc 1)).nndist
+          ((continuous_const : Continuous fun _ : Euc 1 ↦ (0 : Euc 1)).nnDist
             continuous_id)).measurableSet
     simp only [div_one] at hn2'
-    change (P n).map Y_n {y | R₂ ≤ nndist 0 y} ≤ 1 / 4 at hn2'
+    change (P n).map Y_n {y | R₂ ≤ nnDist 0 y} ≤ 1 / 4 at hn2'
     exact hm ▸ hn2'
   have hunion_lt :
-      P n ({ω | (R₁ : ℝ≥0) ≤ nndist 0 (S_n ω)} ∪ {ω | (R₂ : ℝ≥0) ≤ nndist 0 (Y_n ω)}) < 1 := by
+      P n ({ω | (R₁ : ℝ≥0) ≤ nnDist 0 (S_n ω)} ∪ {ω | (R₂ : ℝ≥0) ≤ nnDist 0 (Y_n ω)}) < 1 := by
     have hadd :
-        P n ({ω | (R₁ : ℝ≥0) ≤ nndist 0 (S_n ω)} ∪ {ω | (R₂ : ℝ≥0) ≤ nndist 0 (Y_n ω)}) ≤
+        P n ({ω | (R₁ : ℝ≥0) ≤ nnDist 0 (S_n ω)} ∪ {ω | (R₂ : ℝ≥0) ≤ nnDist 0 (Y_n ω)}) ≤
           (1 / 4 : ℝ≥0∞) + 1 / 4 :=
       (measure_union_le _ _).trans (add_le_add hS_bd hY_bd)
     refine hadd.trans_lt ?_
@@ -1372,8 +1353,8 @@ theorem not_tendstoInDistribution_uncentered_cauchy_dirac :
       ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_div, ENNReal.toReal_one,
       ENNReal.toReal_ofNat]
     norm_num
-  have hcompl_ne : ({ω : Fin n → Euc 1 | (R₁ : ℝ≥0) ≤ nndist 0 (S_n ω)} ∪
-      {ω | (R₂ : ℝ≥0) ≤ nndist 0 (Y_n ω)})ᶜ.Nonempty := by
+  have hcompl_ne : ({ω : Fin n → Euc 1 | (R₁ : ℝ≥0) ≤ nnDist 0 (S_n ω)} ∪
+      {ω | (R₂ : ℝ≥0) ≤ nnDist 0 (Y_n ω)})ᶜ.Nonempty := by
     by_contra hemp
     rw [Set.not_nonempty_iff_eq_empty, Set.compl_empty_iff] at hemp
     rw [hemp, measure_univ] at hunion_lt
@@ -1381,9 +1362,9 @@ theorem not_tendstoInDistribution_uncentered_cauchy_dirac :
   obtain ⟨ω, hω⟩ := hcompl_ne
   simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at hω
   have hS_norm : ‖S_n ω‖ < (R₁ : ℝ) := by
-    simpa [nndist_zero_right, ← NNReal.coe_lt_coe] using hω.1
+    simpa [nnDist_zero_right, ← NNReal.coe_lt_coe] using hω.1
   have hY_norm : ‖Y_n ω‖ < (R₂ : ℝ) := by
-    simpa [nndist_zero_right, ← NNReal.coe_lt_coe] using hω.2
+    simpa [nnDist_zero_right, ← NNReal.coe_lt_coe] using hω.2
   have hc_lt : Real.log n - κ₁ * (Real.pi / 2) < (R₁ : ℝ) + (R₂ : ℝ) := by
     calc Real.log n - κ₁ * (Real.pi / 2)
         = ⟪stableAttractionCentering μ 1 Γ n, e₀⟫_ℝ := (hcenter n hn2).symm

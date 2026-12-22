@@ -56,6 +56,11 @@ actions.
   `ProbabilityTheory.essentialEquivSet_bool_top_eq_univ`,
   `ProbabilityTheory.essentialEquivSet_bool_biased_bot_eq_empty`: nontrivial separation witnesses
   on `Bool`.
+
+## References
+
+* Florent Ygouf, *Isoperiodic dynamics in rank 1 affine invariant orbifolds*, arXiv:2101.01436
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,9 +110,9 @@ theorem measurable_integral_probabilityMeasure {Ω : Type*} [MeasurableSpace Ω]
     exact integral_eq_lintegral_pos_part_sub_lintegral_neg_part hint
   rw [heq]
   exact (((Measure.measurable_lintegral (ENNReal.measurable_ofReal.comp hf)).comp
-      measurable_subtype_coe).ennreal_toReal).sub
+      measurable_subtypeVal).ennreal_toReal).sub
     (((Measure.measurable_lintegral (ENNReal.measurable_ofReal.comp hf.neg)).comp
-      measurable_subtype_coe).ennreal_toReal)
+      measurable_subtypeVal).ennreal_toReal)
 
 section MapSMul
 
@@ -117,13 +122,14 @@ variable {G Ω : Type*} [SMul G Ω] [MeasurableSpace Ω] [MeasurableConstSMul G 
 a measurable action. -/
 noncomputable def mapSMulProb (g : G) (ν : ProbabilityMeasure Ω) : ProbabilityMeasure Ω :=
   ⟨(ν : Measure Ω).map (g • ·),
-    (Measure.isProbabilityMeasure_map_iff (measurable_const_smul g).aemeasurable).mpr ν.2⟩
+    (Measure.isProbabilityMeasure_map_iff (measurable_const_smul g).aemeasurable).mpr ν.property⟩
 
 /-- Definitional equation for `ProbabilityTheory.mapSMulProb`. -/
 theorem mapSMulProb_def (g : G) (ν : ProbabilityMeasure Ω) :
     mapSMulProb g ν =
       ⟨(ν : Measure Ω).map (g • ·),
-        (Measure.isProbabilityMeasure_map_iff (measurable_const_smul g).aemeasurable).mpr ν.2⟩ :=
+        (Measure.isProbabilityMeasure_map_iff
+            (measurable_const_smul g).aemeasurable).mpr ν.property⟩ :=
   rfl
 
 @[simp, grind =]
@@ -278,7 +284,7 @@ private theorem measurableEmbedding_arctan : MeasurableEmbedding Real.arctan := 
       ((↑) : Set.Ioo (-(Real.pi / 2)) (Real.pi / 2) → ℝ) ∘ Real.tanOrderIso.toHomeomorph.symm :=
     rfl
   rw [heq]
-  exact (MeasurableEmbedding.subtype_coe measurableSet_Ioo).comp
+  exact (MeasurableEmbedding.subtypeVal measurableSet_Ioo).comp
     Real.tanOrderIso.toHomeomorph.symm.toMeasurableEquiv.measurableEmbedding
 
 /-- **Universal standard-Borel factorization through regular conditional probabilities**: on a
@@ -335,7 +341,7 @@ theorem ae_map_condExpProba_eq_comp_measureEquiv {Ω : Type*} {m : MeasurableSpa
     ∀ᵐ x ∂μ,
       (⟨(condExpProba μ m x : Measure Ω).map e,
         (Measure.isProbabilityMeasure_map_iff e.measurable.aemeasurable).mpr
-          (condExpProba μ m x).2⟩ : ProbabilityMeasure Ω) =
+          (condExpProba μ m x).property⟩ : ProbabilityMeasure Ω) =
         condExpProba μ m (e x) := by
   classical
   set 𝒜 : Set (Set Ω) := generateSetAlgebra (MeasurableSpace.countableGeneratingSet Ω) with h𝒜
@@ -497,7 +503,7 @@ theorem measurable_inv_smul_condExpProba_slice {G Ω : Type*} [Group G] [Measura
   have hpair : Measurable fun g : G ↦ (g⁻¹, condExpProba μ m (g • x)) :=
     measurable_inv.prodMk
       (((measurable_condExpProba_inf μ).mono inf_le_right le_rfl).comp (measurable_smul_const x))
-  exact measurable_subtype_coe.comp (measurable_uncurry_mapSMulProb.comp hpair)
+  exact measurable_subtypeVal.comp (measurable_uncurry_mapSMulProb.comp hpair)
 
 /-- The Mackey--Zimmer averaged regular conditional probability obtained by integrating
 $g \mapsto (g^{-1})_* \mathrm{condExpProba}\,\mu\,m\,(g \cdot x)$ against a probability measure
@@ -513,7 +519,7 @@ noncomputable def averagedCondExpProba {G Ω : Type*} [Group G] [MeasurableSpace
         (@mapSMulProb G Ω _ mΩ _ g⁻¹ (@condExpProba Ω mΩ _ μ _ m (g • x)) : @Measure Ω mΩ))
       (@measurable_inv_smul_condExpProba_slice G Ω _ _ _ _ m mΩ _ _ μ _ x).aemeasurable
       (Eventually.of_forall fun g ↦
-        (@mapSMulProb G Ω _ mΩ _ g⁻¹ (@condExpProba Ω mΩ _ μ _ m (g • x))).2)⟩
+        (@mapSMulProb G Ω _ mΩ _ g⁻¹ (@condExpProba Ω mΩ _ μ _ m (g • x))).property)⟩
 
 section AveragedCondExpProbaAPI
 
@@ -526,7 +532,7 @@ theorem averagedCondExpProba_def (mG' : Measure G) [IsProbabilityMeasure mG'] (�
     averagedCondExpProba mG' μ m x =
       ⟨mG'.bind (fun g ↦ (mapSMulProb g⁻¹ (condExpProba μ m (g • x)) : Measure Ω)),
         isProbabilityMeasure_bind (measurable_inv_smul_condExpProba_slice μ x).aemeasurable
-          (Eventually.of_forall fun g ↦ (mapSMulProb g⁻¹ (condExpProba μ m (g • x))).2)⟩ :=
+          (Eventually.of_forall fun g ↦ (mapSMulProb g⁻¹ (condExpProba μ m (g • x))).property)⟩ :=
   rfl
 
 @[simp, grind =]
@@ -562,7 +568,7 @@ theorem measurable_averagedCondExpProba (mG' : Measure G) [IsProbabilityMeasure 
       (measurable_inv.comp measurable_snd).prodMk
         (((measurable_condExpProba_inf μ).mono inf_le_right le_rfl).comp hact)
     exact (Measure.measurable_coe hs).comp
-      (measurable_subtype_coe.comp (measurable_uncurry_mapSMulProb.comp hpair))
+      (measurable_subtypeVal.comp (measurable_uncurry_mapSMulProb.comp hpair))
   exact hjoint.lintegral_prod_right'
 
 /-- If $g \mapsto (g^{-1})_* \mathrm{condExpProba}\,\mu\,m\,(g \cdot x)$ is `mG`-almost

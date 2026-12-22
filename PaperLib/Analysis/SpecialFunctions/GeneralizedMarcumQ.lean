@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Probability.Distributions.Gamma
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
@@ -35,6 +35,11 @@ hypergeometric function `₁F₁(a; b; x)` and Humbert's bivariate confluent hyp
   `Real.integral_one_sub_marcumQ_mul_gammaPDFReal_one_one_witness`: series expansion, closed-form
   Sofotasios–Muhaidat–Karagiannidis–Sharif formula in terms of `Φ₁` and `₁F₁`, complementary
   identity, and exact unit-parameter evaluation of the Gamma-weighted Marcum Q integral.
+
+## References
+
+* Ibrahim Al-Nahhal, Ertugrul Basar, Octavia A. Dobre, Salama Ikki, *Optimum Low-Complexity
+  Decoder for Spatial Modulation*, arXiv:1905.09401 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -653,7 +658,7 @@ theorem humbertPhi1_zero_zero (a b c : ℝ) : humbertPhi1 a b c 0 0 = 1 := by
   rw [humbertPhi1_zero_left, kummer1F1_zero_right]
 
 private def antiDiagEquiv : (Σ p : ℕ, Finset.range (p + 1)) ≃ ℕ × ℕ where
-  toFun s := (s.1 - s.2.1, s.2.1)
+  toFun s := (s.1 - s.2.val, s.2.val)
   invFun mn := ⟨mn.1 + mn.2, ⟨mn.2, Finset.mem_range.mpr (by omega)⟩⟩
   left_inv s := by
     rcases s with ⟨p, ⟨n, hn⟩⟩
@@ -664,7 +669,7 @@ private def antiDiagEquiv : (Σ p : ℕ, Finset.range (p + 1)) ≃ ℕ × ℕ wh
     ext <;> simp
 
 private lemma antiDiagEquiv_apply (p : ℕ) (n : Finset.range (p + 1)) :
-    antiDiagEquiv ⟨p, n⟩ = (p - n.1, n.1) := by
+    antiDiagEquiv ⟨p, n⟩ = (p - n.val, n.val) := by
   rfl
 
 /-- Diagonal homogeneous expansion of `Real.humbertPhi1 a 1 1 x y` for `0 ≤ x < 1` and `0 ≤ y`. -/

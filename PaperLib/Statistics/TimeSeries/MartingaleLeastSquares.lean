@@ -29,6 +29,11 @@ Tu, Jordan, and Recht, 2018), proved under standard Lean axioms by combining
   `ProbabilityTheory.exists_counterexample_lse_without_gram_dominance`: Rademacher witness and
   sharpness counterexample without $(\bar{\Gamma} - \Gamma_{\mathrm{sb}})$-positive
   semidefiniteness.
+
+## References
+
+* Negin Musavi, Ziyao Guo, Geir E. Dullerud, Yingying Li, *Finite Sample Identification of
+  Analytic Nonlinear Systems*, arXiv:2608.29908 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

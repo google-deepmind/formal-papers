@@ -24,6 +24,12 @@ Canonical Frobenius power-series theory for the Ronveaux biconfluent Heun ODE
 $$x y''(x) + (1 + \alpha - \beta x - 2 x^2) y'(x) +
 \left((\gamma - \alpha - 2) x - \frac{\delta + (1 + \alpha)\beta}{2}\right) y(x) = 0$$
 over general fields, normed fields, and `[RCLike 𝕜]`.
+
+## References
+
+* Edilberto O. Silva, *Ground state of a bosonic massive charged particle in the presence of
+  external fields in a G\"odel-type spacetime*, arXiv:1807.02838 (2018) (source licensed under
+  CC0 1.0).
 -/
 
 public section

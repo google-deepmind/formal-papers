@@ -52,6 +52,11 @@ discontinuity.
   `upperRiemannStieltjesIntegral_indicator_Ici_half`,
   `not_riemannStieltjesIntegrableOn_indicator_Ici_half`:
   persistent unit Darboux gap and non-integrability of `1_{[1/2, ∞)}` against itself on `[0, 1]`.
+
+## References
+
+* Milan Pasteka, *On statistical independence and density independence*, arXiv:2411.02357 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

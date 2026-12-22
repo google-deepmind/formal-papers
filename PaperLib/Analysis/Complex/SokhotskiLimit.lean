@@ -339,7 +339,7 @@ theorem tendsto_integral_symm_sokhotskiKernelSub {ε : ℝ} (hε : 0 < ε) :
     rw [intervalIntegral.integral_congr fun ω _ ↦ sokhotskiKernelSub_eq_add ε ω,
       intervalIntegral.integral_add (h1.intervalIntegrable (-R) R) (h2.intervalIntegrable (-R) R),
       intervalIntegral.integral_ofReal,
-      intervalIntegral.integral_eq_zero_of_odd (Real.odd_sokhotskiRealKernel ε) R,
+      intervalIntegral.integral_eq_zero_of_odd (.of_forall (Real.odd_sokhotskiRealKernel ε)) R,
       Complex.ofReal_zero, zero_add, intervalIntegral.integral_const_mul,
       intervalIntegral.integral_ofReal, Real.integral_sokhotskiDeltaKernel hε (-R) R]
   have hreal : Tendsto (fun R : ℝ ↦ Real.arctan (R / ε) - Real.arctan (-R / ε))
@@ -394,7 +394,7 @@ private theorem fourierCauchySub_eq_real {ε : ℝ} (hε : 0 < ε) (x R : ℝ) :
     intervalIntegral.integral_add (hre_c.intervalIntegrable (-R) R)
       (him_c.intervalIntegrable (-R) R),
     intervalIntegral.integral_ofReal,
-    intervalIntegral.integral_eq_zero_of_odd (fun ω ↦ by simp [Kr, Kd, neg_mul]; ring) R,
+    intervalIntegral.integral_eq_zero_of_odd (.of_forall fun ω ↦ by simp [Kr, Kd, neg_mul]; ring) R,
     Complex.ofReal_zero, zero_add, intervalIntegral.integral_const_mul,
     intervalIntegral.integral_ofReal,
     intervalIntegral.integral_add (him1.intervalIntegrable (-R) R) (him2.intervalIntegrable (-R) R),

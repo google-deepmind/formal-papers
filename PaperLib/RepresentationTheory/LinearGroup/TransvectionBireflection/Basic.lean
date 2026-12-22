@@ -45,6 +45,8 @@ the `ZMod 2` plus/minus quadratic-form type dichotomy, and the concrete exceptio
   *Some subgroups of $\mathrm{SL}_n(\mathbb{F}_2)$*, Illinois J. Math. 13 (1969), 108–115.
 - R. M. Guralnick and J. Saxl, *Generation of finite almost simple groups by conjugates*,
   J. Algebra 268 (2003), 519–571.
+* Coen del Valle, Nick Gill, Pablo Spiga, *On the maximum relational complexity of affine
+  groups*, arXiv:2610.20077 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -317,9 +319,9 @@ theorem IsTransvection.conj {A : GL (Fin d) K} (hA : IsTransvection A) (P : GL (
       (P : _root_.Matrix (Fin d) (Fin d) K) = 1 := P.inv_val
   have hPPi : (P : _root_.Matrix (Fin d) (Fin d) K) *
       ((P⁻¹ : GL (Fin d) K) : _root_.Matrix (Fin d) (Fin d) K) = 1 := P.val_inv
-  let Pm : _root_.Matrix (Fin d) (Fin d) K := P.1
-  let Pim : _root_.Matrix (Fin d) (Fin d) K := (P⁻¹ : GL (Fin d) K).1
-  let Am : _root_.Matrix (Fin d) (Fin d) K := A.1
+  let Pm : _root_.Matrix (Fin d) (Fin d) K := P.val
+  let Pim : _root_.Matrix (Fin d) (Fin d) K := (P⁻¹ : GL (Fin d) K).val
+  let Am : _root_.Matrix (Fin d) (Fin d) K := A.val
   have hsub : ((P * A * P⁻¹ : GL (Fin d) K) : _root_.Matrix (Fin d) (Fin d) K) - 1 =
       Pm * (Am - 1) * Pim := by
     change Pm * Am * Pim - 1 = Pm * (Am - 1) * Pim
@@ -436,10 +438,10 @@ def HasStandardBireflectionFixedSpaces (hd : 3 ≤ d)
     (B₀ : GL (Fin d) K) (B : Fin (d - 1) → GL (Fin d) K) : Prop :=
   (∀ (i : Fin (d - 1)) (x : Fin d → K),
     (B i : _root_.Matrix (Fin d) (Fin d) K).mulVec x = x ↔
-      x ⟨i.1, by omega⟩ = 0 ∧ x ⟨d - 1, by omega⟩ = 0) ∧
+      x ⟨i.val, by omega⟩ = 0 ∧ x ⟨d - 1, by omega⟩ = 0) ∧
   (∀ x : Fin d → K,
     (B₀ : _root_.Matrix (Fin d) (Fin d) K).mulVec x = x ↔
-      x ⟨d - 1, by omega⟩ = 0 ∧ ∑ j : Fin (d - 1), x ⟨j.1, by omega⟩ = 0)
+      x ⟨d - 1, by omega⟩ = 0 ∧ ∑ j : Fin (d - 1), x ⟨j.val, by omega⟩ = 0)
 
 /-- Characterization of `PaperLib.Matrix.GeneralLinearGroup.HasStandardBireflectionFixedSpaces`. -/
 theorem hasStandardBireflectionFixedSpaces_def (hd : 3 ≤ d)
@@ -447,10 +449,10 @@ theorem hasStandardBireflectionFixedSpaces_def (hd : 3 ≤ d)
     HasStandardBireflectionFixedSpaces hd B₀ B ↔
       (∀ (i : Fin (d - 1)) (x : Fin d → K),
         (B i : _root_.Matrix (Fin d) (Fin d) K).mulVec x = x ↔
-          x ⟨i.1, by omega⟩ = 0 ∧ x ⟨d - 1, by omega⟩ = 0) ∧
+          x ⟨i.val, by omega⟩ = 0 ∧ x ⟨d - 1, by omega⟩ = 0) ∧
       (∀ x : Fin d → K,
         (B₀ : _root_.Matrix (Fin d) (Fin d) K).mulVec x = x ↔
-          x ⟨d - 1, by omega⟩ = 0 ∧ ∑ j : Fin (d - 1), x ⟨j.1, by omega⟩ = 0) :=
+          x ⟨d - 1, by omega⟩ = 0 ∧ ∑ j : Fin (d - 1), x ⟨j.val, by omega⟩ = 0) :=
   Iff.rfl
 
 end FieldCore
@@ -564,7 +566,7 @@ theorem mem_symplecticSubgroup_iff {K : Type*} [CommRing K] {d : ℕ}
     A ∈ symplecticSubgroup B ↔
       ∀ x y : Fin d → K, B (toLinearEquiv K d A x) (toLinearEquiv K d A y) = B x y := by
   rw [symplecticSubgroup_def, mem_linearSubgroupToGL_iff,
-    LinearMap.BilinForm.mem_isometryGroup_iff]
+    LinearMap.mem_isometryGroup_iff]
 
 /-- Over any field `K`, if `B` is alternating and nondegenerate on `Fin d → K`, then every
 element of `symplecticSubgroup B` has determinant `1`. -/
@@ -574,14 +576,14 @@ theorem symplecticSubgroup_le_specialLinearSubgroup_of_isAlt {K : Type*} [Field 
   intro A hA
   rw [mem_symplecticSubgroup_iff] at hA
   have hmem : toLinearEquiv K d A ∈ B.isometryGroup :=
-    LinearMap.BilinForm.mem_isometryGroup_iff.mpr hA
+    LinearMap.mem_isometryGroup_iff.mpr hA
   have hdet_lin : LinearEquiv.det (toLinearEquiv K d A) = 1 :=
     LinearMap.BilinForm.det_eq_one_of_mem_isometryGroup_of_isAlt hB hnd hmem
   rw [mem_specialLinearSubgroup_iff]
   have hdet_mat : (LinearEquiv.det (toLinearEquiv K d A) : K) =
       (A : _root_.Matrix (Fin d) (Fin d) K).det := by
     rw [LinearEquiv.coe_det]
-    exact LinearMap.det_toLin' (A : _root_.Matrix (Fin d) (Fin d) K)
+    exact _root_.Matrix.det_mulVecLin (A : _root_.Matrix (Fin d) (Fin d) K)
   rw [← hdet_mat, hdet_lin, Units.val_one]
 
 /-- The orthogonal subgroup `O(Q) ≤ GL (Fin d) K` preserving a quadratic form `Q` on `Fin d → K`.

@@ -45,6 +45,12 @@ scrambled-set machinery of `PaperLib.Dynamics.Interval.Horseshoe.LiYorke`.
   the Li--Yorke triple inequality.
 * `Dynamics.exists_isLiYorkeChaosOn_real`, `Dynamics.exists_not_isLiYorkeChaosOn_real`:
   `[Nontrivial]` positive and negative witnesses on $[0, 1] \subseteq \mathbb{R}$.
+
+## References
+
+* Stefanos Leonardos, Barnabé Monnot, Daniël Reijsbergen, Stratis Skoulakis, Georgios Piliouras,
+  *Dynamical Analysis of the EIP-1559 Ethereum Fee Market*, arXiv:2102.10567 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -48,6 +48,11 @@ Macdonald's modified Bessel function of the second kind `Real.besselK ν z` as `
 * `Real.besselK_largeOrder_bounds_witness`, `Real.besselK_neg_one_half_gt_Gamma_witness`,
   `Real.besselK_one_half_lt_sub_mul_Gamma_witness`: concrete numerical bracket and order-threshold
   sharpness witnesses.
+
+## References
+
+* Leonid V. Bogachev, Ruheyan Nuermaimaiti, Jochen Voss, *Limit Shape of the Generalized Inverse
+  Gaussian-Poisson Distribution*, arXiv:2303.08139 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

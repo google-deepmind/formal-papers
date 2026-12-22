@@ -135,33 +135,33 @@ private theorem arcDist_between_fwd {L : ℕ} {a b c : Fin L}
   have htri := arcDist_tri h2
   omega
 
-private theorem arcIdx_fin_add {L : ℕ} (a : Fin L) (k : ℕ) (hk : a.1 + k < L) :
-    arcIdx a k = ⟨a.1 + k, hk⟩ := by
-  have h0 : arcIdx ⟨0, by omega⟩ (a.1 + k) = ⟨a.1 + k, hk⟩ := by
+private theorem arcIdx_fin_add {L : ℕ} (a : Fin L) (k : ℕ) (hk : a.val + k < L) :
+    arcIdx a k = ⟨a.val + k, hk⟩ := by
+  have h0 : arcIdx ⟨0, by omega⟩ (a.val + k) = ⟨a.val + k, hk⟩ := by
     apply Fin.ext
-    have h1 : arcIdx (⟨0, by omega⟩ : Fin L) (a.1 + k) =
-        ⟨(0 + (a.1 + k)) % L, Nat.mod_lt _ (by omega)⟩ := rfl
+    have h1 : arcIdx (⟨0, by omega⟩ : Fin L) (a.val + k) =
+        ⟨(0 + (a.val + k)) % L, Nat.mod_lt _ (by omega)⟩ := rfl
     rw [h1]; dsimp only; rw [zero_add, Nat.mod_eq_of_lt hk]
-  have ha0 : arcIdx ⟨0, by omega⟩ a.1 = a := by
+  have ha0 : arcIdx ⟨0, by omega⟩ a.val = a := by
     apply Fin.ext
-    have h1 : arcIdx (⟨0, by omega⟩ : Fin L) a.1 =
-        ⟨(0 + a.1) % L, Nat.mod_lt _ (by omega)⟩ := rfl
-    rw [h1]; dsimp only; rw [zero_add, Nat.mod_eq_of_lt a.2]
+    have h1 : arcIdx (⟨0, by omega⟩ : Fin L) a.val =
+        ⟨(0 + a.val) % L, Nat.mod_lt _ (by omega)⟩ := rfl
+    rw [h1]; dsimp only; rw [zero_add, Nat.mod_eq_of_lt a.isLt]
   conv_lhs => rw [← ha0]
   rw [arcIdx_add, h0]
 
-private theorem arcDist_fin_le {L : ℕ} {a b : Fin L} (hle : a.1 ≤ b.1) :
-    arcDist a b = b.1 - a.1 := by
-  have hlt : b.1 - a.1 < L := by have := b.2; omega
-  have heq : arcIdx a (b.1 - a.1) = b := by
-    rw [arcIdx_fin_add a (b.1 - a.1) (by have := b.2; omega)]
+private theorem arcDist_fin_le {L : ℕ} {a b : Fin L} (hle : a.val ≤ b.val) :
+    arcDist a b = b.val - a.val := by
+  have hlt : b.val - a.val < L := by have := b.isLt; omega
+  have heq : arcIdx a (b.val - a.val) = b := by
+    rw [arcIdx_fin_add a (b.val - a.val) (by have := b.isLt; omega)]
     exact Fin.ext (by dsimp only; omega)
   have h := arcDist_arcIdx a hlt
   rwa [heq] at h
 
-private theorem arcDist_fin_gt {L : ℕ} {a b : Fin L} (hgt : b.1 < a.1) :
-    arcDist a b = L - a.1 + b.1 := by
-  have hba : arcDist b a = a.1 - b.1 := arcDist_fin_le (le_of_lt hgt)
+private theorem arcDist_fin_gt {L : ℕ} {a b : Fin L} (hgt : b.val < a.val) :
+    arcDist a b = L - a.val + b.val := by
+  have hba : arcDist b a = a.val - b.val := arcDist_fin_le (le_of_lt hgt)
   have hsum : arcDist a b + arcDist b a = L :=
     arcDist_add_symm (fun h ↦ by rw [h] at hgt; exact lt_irrefl _ hgt)
   omega
@@ -196,32 +196,32 @@ theorem exists_isLens (M : PolyhedralMap D) :
     fun a b hab hbT hEq ↦ Nat.find_min hex hbT ⟨by omega, a, hab, hEq⟩
   set L : ℕ := T - s
   have hLpos : 0 < L := by omega
-  let γ : Fin L → D × Bool := fun i ↦ seq (s + i.1)
+  let γ : Fin L → D × Bool := fun i ↦ seq (s + i.val)
   have hγ_inj : Function.Injective (fun i : Fin L ↦ dartVertMk (medialRot M) (γ i)) := by
     intro i j hEq
     dsimp only [γ] at hEq
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · exact hT_min (s + i.1) (s + j.1) (by omega) (by omega) hEq
-    · exact hT_min (s + j.1) (s + i.1) (by omega) (by omega) hEq.symm
-  have hγ_step_lt : ∀ i : Fin L, i.1 + 1 < L → γ (cycleNext i) = medialStep M (γ i) :=
+    · exact hT_min (s + i.val) (s + j.val) (by omega) (by omega) hEq
+    · exact hT_min (s + j.val) (s + i.val) (by omega) (by omega) hEq.symm
+  have hγ_step_lt : ∀ i : Fin L, i.val + 1 < L → γ (cycleNext i) = medialStep M (γ i) :=
     fun i hi ↦ by
-      have hn : (cycleNext i).1 = i.1 + 1 := by rw [cycleNext_val]; exact Nat.mod_eq_of_lt hi
+      have hn : (cycleNext i).val = i.val + 1 := by rw [cycleNext_val]; exact Nat.mod_eq_of_lt hi
       dsimp only [γ]; rw [hn, ← add_assoc, hseq_succ]
   have hγ_step : ∀ i : Fin L,
       dartVertMk (medialRot M) (medialInv M (γ i)) =
         dartVertMk (medialRot M) (γ (cycleNext i)) := fun i ↦ by
-    by_cases hi : i.1 + 1 < L
+    by_cases hi : i.val + 1 < L
     · rw [hγ_step_lt i hi, medialStep_eq]; exact (dartVertMk_pow (medialRot M) 2 _).symm
-    · have hlast : i.1 + 1 = L := by omega
-      have hn0 : (cycleNext i).1 = 0 := by rw [cycleNext_val, hlast, Nat.mod_self]
-      have hEq : s + i.1 + 1 = T := by omega
-      dsimp only [γ]; rw [hseq_v (s + i.1), hEq, ← hsEq, hn0, add_zero]
+    · have hlast : i.val + 1 = L := by omega
+      have hn0 : (cycleNext i).val = 0 := by rw [cycleNext_val, hlast, Nat.mod_self]
+      have hEq : s + i.val + 1 = T := by omega
+      dsimp only [γ]; rw [hseq_v (s + i.val), hEq, ← hsEq, hn0, add_zero]
   have hL3 : 3 ≤ L := three_le_of_straight_loop M hLpos hγ_step hγ_step_lt
   have hγ_cyc : IsMedialSimpleCycle M γ := ⟨hL3, hγ_inj, hγ_step⟩
   obtain ⟨S, hS_ne, hS_prop, hS_sides, hS_out, hS_vout, hS_turns, hS_pinch, _, hS_bd, hS_χ,
     _, _, hC_χ⟩ := simple_cycle_separates_medial M hγ_cyc
-  have hstr : ∀ i : Fin L, i.1 ≠ 0 →
+  have hstr : ∀ i : Fin L, i.val ≠ 0 →
       γ i = (medialRot M ^ 2) (medialInv M (γ (cyclePrev i))) :=
     fun _ hi0 ↦ straight_of_step_lt M hγ_step_lt hi0
   set i₀ : Fin L := ⟨0, hLpos⟩
@@ -489,9 +489,9 @@ private theorem exists_pinnedTri_of_minimal_lens (M : PolyhedralMap D)
     fun h ↦ by have := congrArg Fin.val h; dsimp only [x₁, y₁] at this; omega,
     fun h ↦ by have := congrArg Fin.val h; dsimp only [y₁, z₁] at this; omega,
     fun h ↦ by have := congrArg Fin.val h; dsimp only [z₁, x₁] at this; omega, ?_, ?_, ?_, ?_⟩
-  · rw [arcDist_fin_le (show x₁.1 ≤ y₁.1 by dsimp only [x₁, y₁]; omega),
-      arcDist_fin_le (show y₁.1 ≤ z₁.1 by dsimp only [y₁, z₁]; omega),
-      arcDist_fin_gt (show x₁.1 < z₁.1 by dsimp only [x₁, z₁]; omega)]
+  · rw [arcDist_fin_le (show x₁.val ≤ y₁.val by dsimp only [x₁, y₁]; omega),
+      arcDist_fin_le (show y₁.val ≤ z₁.val by dsimp only [y₁, z₁]; omega),
+      arcDist_fin_gt (show x₁.val < z₁.val by dsimp only [x₁, z₁]; omega)]
     dsimp only [x₁, y₁, z₁, L₁, d₁]; omega
   · intro i
     rw [hU₁_corn i]
@@ -500,16 +500,16 @@ private theorem exists_pinnedTri_of_minimal_lens (M : PolyhedralMap D)
       · left; exact Fin.ext h0
       · right; left; exact Fin.ext hm'
       · right; right
-        have hi2 := i.2
-        have hlt_d₁ : i.1 - m < d₁ := by omega
+        have hi2 := i.isLt
+        have hlt_d₁ : i.val - m < d₁ := by omega
         rcases (hall_corn _).mp hc with h1 | h2
         · apply Fin.ext; dsimp only [z₁]
-          have hdist : arcDist b (arcIdx b (i.1 - m)) = i.1 - m :=
+          have hdist : arcDist b (arcIdx b (i.val - m)) = i.val - m :=
             arcDist_arcIdx b (lt_trans hlt_d₁ (arcDist_lt b a))
           rw [h1] at hdist; omega
         · exfalso
           rw [hcR_eq] at hcR_pos hcR_lt
-          have hdist : arcDist b c₂ = i.1 - m := by
+          have hdist : arcDist b c₂ = i.val - m := by
             rw [← h2]; exact arcDist_arcIdx b (lt_trans hlt_d₁ (arcDist_lt b a))
           have := arcDist_between_rev (a := a) (b := b) (c := c₂) (by omega) (by omega)
           omega
@@ -518,11 +518,11 @@ private theorem exists_pinnedTri_of_minimal_lens (M : PolyhedralMap D)
       · right; left; rfl
       · right; right
         refine ⟨by dsimp only [z₁]; omega, ?_⟩
-        have hsub : z₁.1 - m = arcDist b c₁ := by dsimp only [z₁]; omega
+        have hsub : z₁.val - m = arcDist b c₁ := by dsimp only [z₁]; omega
         rw [hsub, arcIdx_arcDist]; exact hc₁_corn
   · intro t ht
     have hyz : arcDist y₁ z₁ = arcDist b c₁ := by
-      rw [arcDist_fin_le (show y₁.1 ≤ z₁.1 by dsimp only [y₁, z₁]; omega)]
+      rw [arcDist_fin_le (show y₁.val ≤ z₁.val by dsimp only [y₁, z₁]; omega)]
       dsimp only [y₁, z₁]; omega
     rw [hyz] at ht
     have hidx : arcIdx y₁ t = ⟨m + t, by omega⟩ := by
@@ -531,7 +531,7 @@ private theorem exists_pinnedTri_of_minimal_lens (M : PolyhedralMap D)
     dsimp only [γ₁]
     rw [concatArcs_right _ _ _ (by dsimp only; omega), subArc_apply]
     exact (hγ_sides _).2
-  · rw [arcDist_fin_gt (show x₁.1 < z₁.1 by dsimp only [x₁, z₁]; omega)]
+  · rw [arcDist_fin_gt (show x₁.val < z₁.val by dsimp only [x₁, z₁]; omega)]
     dsimp only [x₁, z₁, L₁, d₁]; omega
 
 private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
@@ -613,17 +613,17 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
     subst hL3
     refine ⟨γ, hγ, hγ_sides, hγ_out, fun i ↦ ?_, y, ?_⟩
     · rw [hcorn]
-      have hx := x.2; have hy := y.2; have hz := z.2; have hi := i.2
-      have h1 : x.1 ≠ y.1 := Fin.val_ne_of_ne hxy
-      have h2 : y.1 ≠ z.1 := Fin.val_ne_of_ne hyz
-      have h3 : z.1 ≠ x.1 := Fin.val_ne_of_ne hzx
+      have hx := x.isLt; have hy := y.isLt; have hz := z.isLt; have hi := i.isLt
+      have h1 : x.val ≠ y.val := Fin.val_ne_of_ne hxy
+      have h2 : y.val ≠ z.val := Fin.val_ne_of_ne hyz
+      have h3 : z.val ≠ x.val := Fin.val_ne_of_ne hzx
       by_cases hix : i = x
       · exact Or.inl hix
       · by_cases hiy : i = y
         · exact Or.inr (Or.inl hiy)
         · right; right; apply Fin.ext
-          have h4 : i.1 ≠ x.1 := Fin.val_ne_of_ne hix
-          have h5 : i.1 ≠ y.1 := Fin.val_ne_of_ne hiy
+          have h4 : i.val ≠ x.val := Fin.val_ne_of_ne hix
+          have h5 : i.val ≠ y.val := Fin.val_ne_of_ne hiy
           omega
     · have h0 := hbdR 0 (by omega)
       rwa [arcIdx_zero] at h0
@@ -704,10 +704,10 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
         · right; right; exact Fin.ext h0
         · left; exact Fin.ext hm'
         · right; left
-          have hi2 := i.2
-          have hdist : arcDist b (arcIdx b (i.1 - m)) = i.1 - m :=
+          have hi2 := i.isLt
+          have hdist : arcDist b (arcIdx b (i.val - m)) = i.val - m :=
             arcDist_arcIdx b (lt_trans (by omega) (arcDist_lt b a))
-          have hgt_d₂ : d₂ < arcDist a (arcIdx b (i.1 - m)) :=
+          have hgt_d₂ : d₂ < arcDist a (arcIdx b (i.val - m)) :=
             arcDist_between_rev (by omega) (by omega)
           rcases (hcorn _).mp hc with h1 | h2 | h3
           · rw [h1] at hgt_d₂; omega
@@ -717,7 +717,7 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
         · right; left; rfl
         · right; right
           refine ⟨by dsimp only [y₁]; omega, ?_⟩
-          have hsub : y₁.1 - m = arcDist b y := by dsimp only [y₁]; omega
+          have hsub : y₁.val - m = arcDist b y := by dsimp only [y₁]; omega
           rw [hsub, arcIdx_arcDist, hcorn]; exact Or.inr (Or.inl rfl)
         · left; rfl
     by_cases hm1 : m = 1
@@ -728,13 +728,13 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
           fun h ↦ by have := congrArg Fin.val h; dsimp only [y₁, z₁] at this; omega,
           fun h ↦ by have := congrArg Fin.val h; dsimp only [z₁, x₁] at this; omega,
           ?_, hU₁_corn3, ?_, ?_⟩
-        · rw [arcDist_fin_le (show x₁.1 ≤ y₁.1 by dsimp only [x₁, y₁]; omega),
-            arcDist_fin_gt (show z₁.1 < y₁.1 by dsimp only [y₁, z₁]; omega),
-            arcDist_fin_le (show z₁.1 ≤ x₁.1 by dsimp only [x₁, z₁]; omega)]
+        · rw [arcDist_fin_le (show x₁.val ≤ y₁.val by dsimp only [x₁, y₁]; omega),
+            arcDist_fin_gt (show z₁.val < y₁.val by dsimp only [y₁, z₁]; omega),
+            arcDist_fin_le (show z₁.val ≤ x₁.val by dsimp only [x₁, z₁]; omega)]
           dsimp only [x₁, y₁, z₁, L₁]; omega
         · intro t ht
           have hyz₁ : arcDist y₁ z₁ = arcDist y a := by
-            rw [arcDist_fin_gt (show z₁.1 < y₁.1 by dsimp only [y₁, z₁]; omega)]
+            rw [arcDist_fin_gt (show z₁.val < y₁.val by dsimp only [y₁, z₁]; omega)]
             dsimp only [y₁, z₁, L₁]; omega
           rw [hyz₁] at ht
           have hidx : arcIdx y₁ t = ⟨m + arcDist b y + t, by omega⟩ :=
@@ -745,12 +745,12 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
           have hsub : m + arcDist b y + t - m = arcDist b y + t := by omega
           rw [hsub, ← arcIdx_add, arcIdx_arcDist]
           exact hbdR t (by omega)
-        · rw [arcDist_fin_le (show z₁.1 ≤ x₁.1 by dsimp only [x₁, z₁]; omega)]
+        · rw [arcDist_fin_le (show z₁.val ≤ x₁.val by dsimp only [x₁, z₁]; omega)]
           dsimp only [x₁, z₁]; omega
       have := hΔmin U₁ hU₁_pin; omega
     · -- Subcase `2 ≤ m`: shoot the perpendicular ray from `w = σ 1` into `U₂` and `U₁`.
       have hm2 : 2 ≤ m := by omega
-      let σRev : Fin m → D × Bool := fun k ↦ medialInv M (σ ⟨m - 1 - k.1, by omega⟩)
+      let σRev : Fin m → D × Bool := fun k ↦ medialInv M (σ ⟨m - 1 - k.val, by omega⟩)
       let γ₂ := concatArcs (subArc γ a b) σRev
       let L₂ := d₂ + m
       let w₂ : Fin L₂ := ⟨d₂ + m - 1, by omega⟩
@@ -767,25 +767,25 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
       have hc₂_nc : ¬ IsMedCorner M U₂ (dartVertMk (medialRot M) (γ₂ c₂)) := fun hc ↦ by
         obtain ⟨p, hp, h0, h1, h2, h3⟩ := hc₂_str
         rw [← hp, (medVert_char_pred M U₂ p).1] at hc; tauto
-      have hc₂_ne0 : c₂.1 ≠ 0 := fun h ↦ hc₂_nc ((hU₂_corn c₂).mpr (Or.inl h))
-      have hc₂_ned : c₂.1 ≠ d₂ := fun h ↦ hc₂_nc ((hU₂_corn c₂).mpr (Or.inr (Or.inl h)))
-      have hc₂_lt_d₂ : c₂.1 < d₂ := by
+      have hc₂_ne0 : c₂.val ≠ 0 := fun h ↦ hc₂_nc ((hU₂_corn c₂).mpr (Or.inl h))
+      have hc₂_ned : c₂.val ≠ d₂ := fun h ↦ hc₂_nc ((hU₂_corn c₂).mpr (Or.inr (Or.inl h)))
+      have hc₂_lt_d₂ : c₂.val < d₂ := by
         by_contra hge
-        have hc₂_lt_w₂ : c₂.1 < w₂.1 := by
-          have hc₂2 := c₂.2; have hne : c₂.1 ≠ w₂.1 := Fin.val_ne_of_ne hc₂w₂
+        have hc₂_lt_w₂ : c₂.val < w₂.val := by
+          have hc₂2 := c₂.isLt; have hne : c₂.val ≠ w₂.val := Fin.val_ne_of_ne hc₂w₂
           dsimp only [w₂, L₂] at hne hc₂2 ⊢; omega
-        have hdist_c₂w₂ : arcDist c₂ w₂ = w₂.1 - c₂.1 := arcDist_fin_le (le_of_lt hc₂_lt_w₂)
-        have hcuL_val : cuL.1 = c₂.1 + arcDist c₂ cuL := by
+        have hdist_c₂w₂ : arcDist c₂ w₂ = w₂.val - c₂.val := arcDist_fin_le (le_of_lt hc₂_lt_w₂)
+        have hcuL_val : cuL.val = c₂.val + arcDist c₂ cuL := by
           have hidx := arcIdx_arcDist c₂ cuL
-          have hw₂2 := w₂.2
+          have hw₂2 := w₂.isLt
           rw [arcIdx_fin_add c₂ (arcDist c₂ cuL) (by omega)] at hidx
           exact congrArg Fin.val hidx.symm
         rw [hU₂_corn cuL] at hcuL_corn
         omega
-      have hc₂_gt2 : 2 < c₂.1 := by
-        have hne1 : c₂.1 ≠ 1 := fun h ↦ hc₂_nc ((hU₂_corn c₂).mpr (Or.inr (Or.inr ⟨by omega,
+      have hc₂_gt2 : 2 < c₂.val := by
+        have hne1 : c₂.val ≠ 1 := fun h ↦ hc₂_nc ((hU₂_corn c₂).mpr (Or.inr (Or.inr ⟨by omega,
           hc₂_lt_d₂, by rw [h, ← haz, arcIdx_arcDist, hcorn]; exact Or.inr (Or.inr rfl)⟩)))
-        have hne2 : c₂.1 ≠ 2 := fun h ↦ hc₂_nc ((hU₂_corn c₂).mpr (Or.inr (Or.inr ⟨by omega,
+        have hne2 : c₂.val ≠ 2 := fun h ↦ hc₂_nc ((hU₂_corn c₂).mpr (Or.inr (Or.inr ⟨by omega,
           hc₂_lt_d₂, by rw [h, ← hax, arcIdx_arcDist, hcorn]; exact Or.inl rfl⟩)))
         omega
       -- Shoot from `w₁ := ⟨1, _⟩` in `U₁`.
@@ -804,35 +804,35 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
       have hc₁_nc : ¬ IsMedCorner M U₁ (dartVertMk (medialRot M) (γ₁ c₁)) := fun hc ↦ by
         obtain ⟨p, hp, h0, h1, h2, h3⟩ := hc₁_str
         rw [← hp, (medVert_char_pred M U₁ p).1] at hc; tauto
-      have hc₁_ne : c₁.1 ≠ 0 ∧ c₁.1 ≠ m ∧ c₁.1 ≠ m + arcDist b y := by
+      have hc₁_ne : c₁.val ≠ 0 ∧ c₁.val ≠ m ∧ c₁.val ≠ m + arcDist b y := by
         rw [hU₁_corn3 c₁] at hc₁_nc; push Not at hc₁_nc
         exact ⟨Fin.val_ne_of_ne hc₁_nc.2.2, Fin.val_ne_of_ne hc₁_nc.1, Fin.val_ne_of_ne hc₁_nc.2.1⟩
-      have hc₁_gt_m : m < c₁.1 := by
+      have hc₁_gt_m : m < c₁.val := by
         by_contra hle
-        have hw₁_lt_c₁ : w₁.1 < c₁.1 := by
-          have hne : c₁.1 ≠ w₁.1 := Fin.val_ne_of_ne hc₁w₁
+        have hw₁_lt_c₁ : w₁.val < c₁.val := by
+          have hne : c₁.val ≠ w₁.val := Fin.val_ne_of_ne hc₁w₁
           dsimp only [w₁] at hne ⊢; omega
-        have hdist_w₁c₁ : arcDist w₁ c₁ = c₁.1 - 1 := arcDist_fin_le (le_of_lt hw₁_lt_c₁)
-        have hcdR_val : cdR.1 = 1 + arcDist w₁ cdR := by
+        have hdist_w₁c₁ : arcDist w₁ c₁ = c₁.val - 1 := arcDist_fin_le (le_of_lt hw₁_lt_c₁)
+        have hcdR_val : cdR.val = 1 + arcDist w₁ cdR := by
           have hidx := arcIdx_arcDist w₁ cdR
-          have hc₁2 := c₁.2
-          have hw₁_val : w₁.1 = 1 := rfl
+          have hc₁2 := c₁.isLt
+          have hw₁_val : w₁.val = 1 := rfl
           rw [arcIdx_fin_add w₁ (arcDist w₁ cdR) (by omega)] at hidx
           exact congrArg Fin.val hidx.symm
         rw [hU₁_corn3 cdR] at hcdR_corn
         rcases hcdR_corn with h | h | h <;>
           (have := congrArg Fin.val h; dsimp only [x₁, y₁, z₁] at this; omega)
-      by_cases hc₁_bd : m + arcDist b y < c₁.1
+      by_cases hc₁_bd : m + arcDist b y < c₁.val
       · -- Case 1: `c₁` lands on `(y₁, z₁) ⊂ ∂R`: `V₁` is a strictly smaller pinned triangle!
         let dV := arcDist c₁ w₁
-        have hc₁2 := c₁.2
-        have hdV_eq : dV = L₁ - c₁.1 + 1 :=
-          arcDist_fin_gt (show w₁.1 < c₁.1 by dsimp only [w₁]; omega)
+        have hc₁2 := c₁.isLt
+        have hdV_eq : dV = L₁ - c₁.val + 1 :=
+          arcDist_fin_gt (show w₁.val < c₁.val by dsimp only [w₁]; omega)
         let γV := concatArcs σD (subArc γ₁ c₁ w₁)
         let LV := mD + dV
         let xV : Fin LV := ⟨0, by omega⟩
         let yV : Fin LV := ⟨mD, by omega⟩
-        let zV : Fin LV := ⟨mD + (L₁ - c₁.1), by omega⟩
+        let zV : Fin LV := ⟨mD + (L₁ - c₁.val), by omega⟩
         have hV₁_pin : IsPinnedTri M R V₁ := by
           refine ⟨hV₁_conv, hV₁_sub.trans (hU₁_sub.trans hΔR), LV, γV, xV, yV, zV,
             hγV₁_cyc, hV₁_sides, hV₁_out,
@@ -840,9 +840,9 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
             fun h ↦ by have := congrArg Fin.val h; dsimp only [yV, zV] at this; omega,
             fun h ↦ by have := congrArg Fin.val h; dsimp only [zV, xV] at this; omega,
             ?_, ?_, ?_, ?_⟩
-          · rw [arcDist_fin_le (show xV.1 ≤ yV.1 by dsimp only [xV, yV]; omega),
-              arcDist_fin_le (show yV.1 ≤ zV.1 by dsimp only [yV, zV]; omega),
-              arcDist_fin_gt (show xV.1 < zV.1 by dsimp only [xV, zV]; omega)]
+          · rw [arcDist_fin_le (show xV.val ≤ yV.val by dsimp only [xV, yV]; omega),
+              arcDist_fin_le (show yV.val ≤ zV.val by dsimp only [yV, zV]; omega),
+              arcDist_fin_gt (show xV.val < zV.val by dsimp only [xV, zV]; omega)]
             dsimp only [xV, yV, zV, LV]; omega
           · intro i
             rw [hV₁_corn i]
@@ -851,16 +851,16 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
               · left; exact Fin.ext h0
               · right; left; exact Fin.ext hm'
               · right; right
-                have hi2 := i.2
-                have hdist : arcDist c₁ (arcIdx c₁ (i.1 - mD)) = i.1 - mD :=
+                have hi2 := i.isLt
+                have hdist : arcDist c₁ (arcIdx c₁ (i.val - mD)) = i.val - mD :=
                   arcDist_arcIdx c₁ (lt_trans (by omega) (arcDist_lt c₁ w₁))
                 rw [hU₁_corn3] at hc
                 rcases hc with h1 | h2 | h3
-                · rw [h1, arcDist_fin_gt (show x₁.1 < c₁.1 by dsimp only [x₁]; omega)] at hdist
+                · rw [h1, arcDist_fin_gt (show x₁.val < c₁.val by dsimp only [x₁]; omega)] at hdist
                   dsimp only [x₁] at hdist; omega
-                · rw [h2, arcDist_fin_gt (show y₁.1 < c₁.1 by dsimp only [y₁]; omega)] at hdist
+                · rw [h2, arcDist_fin_gt (show y₁.val < c₁.val by dsimp only [y₁]; omega)] at hdist
                   dsimp only [y₁] at hdist; omega
-                · rw [h3, arcDist_fin_gt (show z₁.1 < c₁.1 by dsimp only [z₁]; omega)] at hdist
+                · rw [h3, arcDist_fin_gt (show z₁.val < c₁.val by dsimp only [z₁]; omega)] at hdist
                   dsimp only [z₁] at hdist
                   exact Fin.ext (by dsimp only [zV]; omega)
             · rintro (rfl | rfl | rfl)
@@ -868,13 +868,13 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
               · right; left; rfl
               · right; right
                 refine ⟨by dsimp only [zV]; omega, ?_⟩
-                have hsub : zV.1 - mD = arcDist c₁ z₁ := by
-                  rw [arcDist_fin_gt (show z₁.1 < c₁.1 by dsimp only [z₁]; omega)]
+                have hsub : zV.val - mD = arcDist c₁ z₁ := by
+                  rw [arcDist_fin_gt (show z₁.val < c₁.val by dsimp only [z₁]; omega)]
                   dsimp only [zV, z₁]; omega
                 rw [hsub, arcIdx_arcDist, hU₁_corn3]; exact Or.inr (Or.inr rfl)
           · intro t ht
-            have hyzV : arcDist yV zV = L₁ - c₁.1 := by
-              rw [arcDist_fin_le (show yV.1 ≤ zV.1 by dsimp only [yV, zV]; omega)]
+            have hyzV : arcDist yV zV = L₁ - c₁.val := by
+              rw [arcDist_fin_le (show yV.val ≤ zV.val by dsimp only [yV, zV]; omega)]
               dsimp only [yV, zV]; omega
             rw [hyzV] at ht
             have hidx : arcIdx yV t = ⟨mD + t, by omega⟩ :=
@@ -887,22 +887,22 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
             dsimp only [γ₁]
             rw [concatArcs_right _ _ _ (by dsimp only; omega), subArc_apply]
             dsimp only
-            have hsub2 : c₁.1 + t - m = arcDist b y + (c₁.1 - m - arcDist b y + t) := by omega
+            have hsub2 : c₁.val + t - m = arcDist b y + (c₁.val - m - arcDist b y + t) := by omega
             rw [hsub2, ← arcIdx_add, arcIdx_arcDist]
             exact hbdR _ (by omega)
-          · rw [arcDist_fin_gt (show xV.1 < zV.1 by dsimp only [xV, zV]; omega)]
+          · rw [arcDist_fin_gt (show xV.val < zV.val by dsimp only [xV, zV]; omega)]
             dsimp only [xV, zV, LV]; omega
         have := hΔmin V₁ hV₁_pin; omega
       · -- Case 2: `m < c₁.1 < m + arcDist b y`: straight geodesic through `w` hits `(x, y)` twice!
-        have hc₁_lt_y₁ : c₁.1 < m + arcDist b y := by omega
-        let b'' : Fin L := arcIdx a c₂.1
-        let b' : Fin L := arcIdx b (c₁.1 - m)
-        have hab'' : arcDist a b'' = c₂.1 := arcDist_arcIdx a (by omega)
-        have hbb' : arcDist b b' = c₁.1 - m := arcDist_arcIdx b (by omega)
-        have hab' : arcDist a b' = d₂ + (c₁.1 - m) := by
-          have h1 : arcIdx a (d₂ + (c₁.1 - m)) = b' := by
+        have hc₁_lt_y₁ : c₁.val < m + arcDist b y := by omega
+        let b'' : Fin L := arcIdx a c₂.val
+        let b' : Fin L := arcIdx b (c₁.val - m)
+        have hab'' : arcDist a b'' = c₂.val := arcDist_arcIdx a (by omega)
+        have hbb' : arcDist b b' = c₁.val - m := arcDist_arcIdx b (by omega)
+        have hab' : arcDist a b' = d₂ + (c₁.val - m) := by
+          have h1 : arcIdx a (d₂ + (c₁.val - m)) = b' := by
             rw [← arcIdx_add, arcIdx_arcDist]
-          have h2 := arcDist_arcIdx a (show d₂ + (c₁.1 - m) < L by omega)
+          have h2 := arcDist_arcIdx a (show d₂ + (c₁.val - m) < L by omega)
           rwa [h1] at h2
         have hb''_str : IsMedStraight M Δ (dartVertMk (medialRot M) (γ b'')) :=
           isMedStraight_of_not_corner M hΔ_conv hγ hγ_sides hγ_out fun hc ↦ by
@@ -949,7 +949,7 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
                   (medialStep M ^ ((mU - 1 - t) + 1)) (medialRot M (γ₂ w₂)) := by
                 rw [hσU_eq ⟨mU - t, by omega⟩]
                 exact congrArg (fun k ↦ (medialStep M ^ k) (medialRot M (γ₂ w₂)))
-                  (show (⟨mU - t, by omega⟩ : Fin mU).1 = (mU - 1 - t) + 1 by dsimp only; omega)
+                  (show (⟨mU - t, by omega⟩ : Fin mU).val = (mU - 1 - t) + 1 by dsimp only; omega)
               rw [hstep_u, pow_succ', Perm.mul_apply, medialStep_eq]
               exact (dartVertMk_pow (medialRot M) 2 _).symm
             rw [hv]
@@ -1009,7 +1009,7 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
           le_of_lt (lt_trans (hab''.symm ▸ hc₂_lt_d₂)
             (hab'.symm ▸ Nat.lt_add_of_pos_right (Nat.sub_pos_of_lt hc₁_gt_m)))
         have hc₃_lo : 2 < arcDist a c₃ :=
-          calc 2 < c₂.1 := hc₂_gt2
+          calc 2 < c₂.val := hc₂_gt2
             _ = arcDist a b'' := hab''.symm
             _ < arcDist a b'' + arcDist b'' c₃ := Nat.lt_add_of_pos_right hc₃_pos
             _ = arcDist a c₃ := hc₃_val.symm
@@ -1017,7 +1017,7 @@ private theorem pinnedTri_length_three_of_minimal (M : PolyhedralMap D)
           calc arcDist a c₃ = arcDist a b'' + arcDist b'' c₃ := hc₃_val
             _ < arcDist a b'' + arcDist b'' b' := Nat.add_lt_add_left hc₃_lt _
             _ = arcDist a b' := by rw [hb''b', Nat.add_sub_of_le hab''_le]
-            _ = d₂ + (c₁.1 - m) := hab'
+            _ = d₂ + (c₁.val - m) := hab'
             _ < d₂ + arcDist b y := Nat.add_lt_add_left
                 (Nat.sub_lt_left_of_lt_add (le_of_lt hc₁_gt_m) hc₁_lt_y₁) _
             _ = 2 + arcDist x y := by rw [hby, Nat.add_sub_of_le (le_of_lt hd₂_range.2)]

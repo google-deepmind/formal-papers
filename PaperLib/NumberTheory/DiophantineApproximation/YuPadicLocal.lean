@@ -719,7 +719,7 @@ theorem valued_pow_prime_sub_one_le (v : HeightOneSpectrum (𝓞 K)) {p : ℕ} (
   rw [Finset.mem_Icc] at hj
   rcases eq_or_ne j p with rfl | hjp
   · rw [Nat.choose_self, Nat.cast_one, one_mul, map_pow]
-    calc Valued.v y ^ j ≤ WithZero.exp (-(r : ℤ)) ^ j := pow_le_pow_left' hu j
+    calc Valued.v y ^ j ≤ WithZero.exp (-(r : ℤ)) ^ j := pow_le_pow_left hu j
       _ = WithZero.exp (-((j * r : ℕ) : ℤ)) := by
           rw [← WithZero.exp_nsmul]; push_cast; ring_nf
       _ ≤ WithZero.exp (-((min (j * r) (r + v.asIdeal.ramificationIdx ℤ) : ℕ) : ℤ)) := by
@@ -739,7 +739,7 @@ theorem valued_pow_prime_sub_one_le (v : HeightOneSpectrum (𝓞 K)) {p : ℕ} (
       exact mul_le_of_le_one_right zero_le (valued_natCast_le_one v c)
     have hyj : Valued.v (y ^ j) ≤ WithZero.exp (-(r : ℤ)) := by
       rw [map_pow]
-      calc Valued.v y ^ j ≤ WithZero.exp (-(r : ℤ)) ^ j := pow_le_pow_left' hu j
+      calc Valued.v y ^ j ≤ WithZero.exp (-(r : ℤ)) ^ j := pow_le_pow_left hu j
         _ = WithZero.exp (-((j * r : ℕ) : ℤ)) := by
             rw [← WithZero.exp_nsmul]; push_cast; ring_nf
         _ ≤ WithZero.exp (-(r : ℤ)) := by

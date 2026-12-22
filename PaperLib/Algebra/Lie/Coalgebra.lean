@@ -698,16 +698,16 @@ def homEquiv (D : Type w) [AddCommGroup D] [Module R D] [LieCoalgebraStruct R D]
     ((C ⧸ I) →ₗ⁅R⁆ᶜ D) ≃ { f : C →ₗ⁅R⁆ᶜ D // I ≤ f.ker } where
   toFun g := ⟨g.comp (mkQ I), fun x hx ↦ by
     rw [LieCoalgHom.mem_ker, LieCoalgHom.comp_apply, (mkQ_eq_zero_iff I).mpr hx, map_zero]⟩
-  invFun f := liftQ I f.1 f.2
+  invFun f := liftQ I f.val f.property
   left_inv _ := (liftQ_unique I rfl).symm
-  right_inv f := Subtype.ext (liftQ_comp_mkQ I f.1 f.2)
+  right_inv f := Subtype.ext (liftQ_comp_mkQ I f.val f.property)
 
 @[simp, grind =] theorem homEquiv_apply {D : Type w} [AddCommGroup D] [Module R D]
     [LieCoalgebraStruct R D] (g : (C ⧸ I) →ₗ⁅R⁆ᶜ D) :
     (homEquiv I D g : C →ₗ⁅R⁆ᶜ D) = g.comp (mkQ I) := by rfl
 @[simp, grind =] theorem homEquiv_symm_apply {D : Type w} [AddCommGroup D] [Module R D]
     [LieCoalgebraStruct R D] (f : { f : C →ₗ⁅R⁆ᶜ D // I ≤ f.ker }) :
-    (homEquiv I D).symm f = liftQ I f.1 f.2 := by rfl
+    (homEquiv I D).symm f = liftQ I f.val f.property := by rfl
 
 instance instIsAlternating [LieCoalgebra.IsAlternating R C] :
     LieCoalgebra.IsAlternating R (C ⧸ I) where

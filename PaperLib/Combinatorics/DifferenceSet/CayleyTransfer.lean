@@ -34,6 +34,12 @@ and Type II PDSs), relative difference sets, and external (partial) difference f
    EPDFs.
 5. **Equivariant cyclic and index-2 subgroup constructors & witnesses**: `cyclicExtensionSubgroup`,
    `indexTwoSubgroup`, regularity/non-commutativity criteria, and `[Nontrivial]` witnesses.
+
+## References
+
+* Eric Swartz, James A. Davis, John Polhill, Ken W. Smith, *Combinatorial transfer: a new method
+  for constructing infinite families of nonabelian difference sets, partial difference sets, and
+  relative difference sets*, arXiv:2407.18385 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -163,7 +169,7 @@ theorem mulRight_mem_autSubgroup_rightCayley (S : Set G) (g : G) :
 as `b * Equiv.mulRight g` with `b ∈ rightCayleyBaseStabilizer G S` and `g : G`. -/
 theorem frattini_factorization_rightCayley {S : Set G} {a : Equiv.Perm G}
     (ha : a ∈ autSubgroup (rightCayley G S)) :
-    ∃! p : rightCayleyBaseStabilizer G S × G, a = p.1.1 * Equiv.mulRight p.2 := by
+    ∃! p : rightCayleyBaseStabilizer G S × G, a = p.1.val * Equiv.mulRight p.2 := by
   let b : Equiv.Perm G := a * Equiv.mulRight (a⁻¹ 1)
   have hb : b ∈ rightCayleyBaseStabilizer G S :=
     ⟨(autSubgroup _).mul_mem ha (mulRight_mem_autSubgroup_rightCayley S _), by
@@ -503,7 +509,7 @@ lemma translationSubgroup_def (G : Type*) [Group G] :
 /-- Canonical group isomorphism `G ≃* RightAutSemidirect.translationSubgroup G`. -/
 def translationEquiv (G : Type*) [Group G] : G ≃* translationSubgroup G where
   toFun g := ⟨translationHom G g, g, rfl⟩
-  invFun z := z.1.elem
+  invFun z := z.val.elem
   left_inv _ := rfl
   right_inv z := by rcases z with ⟨z, g, rfl⟩; rfl
   map_mul' _ _ := Subtype.ext (map_mul (translationHom G) _ _)
@@ -549,7 +555,7 @@ theorem mem_translationSubgroup_iff {z : RightAutSemidirect G} :
     (translationEquiv G g : RightAutSemidirect G) = translationHom G g := rfl
 
 @[simp, grind =] theorem translationEquiv_symm_apply (z : translationSubgroup G) :
-    (translationEquiv G).symm z = z.1.elem := rfl
+    (translationEquiv G).symm z = z.val.elem := rfl
 
 /-- Conjugation formula `(φ, g)⁻¹ * (1, x) * (φ, g) = (1, g⁻¹ * φ x * g)`. -/
 theorem conj_translationHom (z : RightAutSemidirect G) (x : G) :
@@ -679,16 +685,16 @@ theorem aut_mem_translationCore {calG : Subgroup (RightAutSemidirect G)}
 def actCoset (calG : Subgroup (RightAutSemidirect G))
     [hN : (translationCore calG).Normal]
     (c : G ⧸ translationCore calG) (z : calG) : G ⧸ translationCore calG :=
-  Quotient.liftOn' c (fun h ↦ QuotientGroup.mk (act z.1 h)) fun a b hab ↦ by
+  Quotient.liftOn' c (fun h ↦ QuotientGroup.mk (act z.val h)) fun a b hab ↦ by
     rw [QuotientGroup.leftRel_apply] at hab
     rw [QuotientGroup.eq]
-    have haut := aut_mem_translationCore z.2 (hN.mem_comm_iff.mp hab)
-    rw [← act_mul_act_inv z.1 a b] at haut
+    have haut := aut_mem_translationCore z.property (hN.mem_comm_iff.mp hab)
+    rw [← act_mul_act_inv z.val a b] at haut
     exact hN.mem_comm_iff.mp haut
 
 @[simp, grind =] theorem actCoset_mk (calG : Subgroup (RightAutSemidirect G))
     [(translationCore calG).Normal] (h : G) (z : calG) :
-    actCoset calG (QuotientGroup.mk h) z = QuotientGroup.mk (act z.1 h) := rfl
+    actCoset calG (QuotientGroup.mk h) z = QuotientGroup.mk (act z.val h) := rfl
 
 @[simp, grind =] theorem actCoset_one (calG : Subgroup (RightAutSemidirect G))
     [(translationCore calG).Normal] (c : G ⧸ translationCore calG) :
@@ -732,29 +738,29 @@ theorem isTransitiveRightCosetAction_iff_forall_coset (calG : Subgroup (RightAut
 /-- Regularity of the base orbit of `1 : G` under `calG`: `z ↦ z.1.elem` is a bijection `calG → G`.
 -/
 def IsRegularBaseOrbit (calG : Subgroup (RightAutSemidirect G)) : Prop :=
-  Function.Bijective (fun z : calG ↦ z.1.elem)
+  Function.Bijective (fun z : calG ↦ z.val.elem)
 
 /-- Definitional unfolding of `RightAutSemidirect.IsRegularBaseOrbit`. -/
 lemma isRegularBaseOrbit_def (calG : Subgroup (RightAutSemidirect G)) :
-    IsRegularBaseOrbit calG = Function.Bijective (fun z : calG ↦ z.1.elem) := rfl
+    IsRegularBaseOrbit calG = Function.Bijective (fun z : calG ↦ z.val.elem) := rfl
 
 @[simp, grind =] theorem isRegularBaseOrbit_iff (calG : Subgroup (RightAutSemidirect G)) :
-    IsRegularBaseOrbit calG ↔ Function.Bijective (fun z : calG ↦ z.1.elem) := Iff.rfl
+    IsRegularBaseOrbit calG ↔ Function.Bijective (fun z : calG ↦ z.val.elem) := Iff.rfl
 
 /-- The orbit bijection `calG ≃ G` induced by `IsRegularBaseOrbit calG`. -/
 noncomputable def IsRegularBaseOrbit.equiv {calG : Subgroup (RightAutSemidirect G)}
     (hreg : IsRegularBaseOrbit calG) : calG ≃ G :=
-  Equiv.ofBijective (fun z : calG ↦ z.1.elem) hreg
+  Equiv.ofBijective (fun z : calG ↦ z.val.elem) hreg
 
 @[simp, grind =] theorem IsRegularBaseOrbit.equiv_apply {calG : Subgroup (RightAutSemidirect G)}
-    (hreg : IsRegularBaseOrbit calG) (z : calG) : hreg.equiv z = z.1.elem := rfl
+    (hreg : IsRegularBaseOrbit calG) (z : calG) : hreg.equiv z = z.val.elem := rfl
 
 @[simp] theorem IsRegularBaseOrbit.equiv_one {calG : Subgroup (RightAutSemidirect G)}
     (hreg : IsRegularBaseOrbit calG) : hreg.equiv 1 = 1 := rfl
 
 /-- In a regular base-orbit subgroup, `z = 1` if and only if `z.1.elem = 1`. -/
 theorem IsRegularBaseOrbit.eq_one_iff_elem_eq_one {calG : Subgroup (RightAutSemidirect G)}
-    (hreg : IsRegularBaseOrbit calG) (z : calG) : z = 1 ↔ z.1.elem = 1 :=
+    (hreg : IsRegularBaseOrbit calG) (z : calG) : z = 1 ↔ z.val.elem = 1 :=
   ⟨fun h ↦ h ▸ rfl, fun h ↦ hreg.1 h⟩
 
 /-- A regular base-orbit subgroup has the same cardinality as `G`. -/
@@ -767,7 +773,7 @@ theorem IsRegularBaseOrbit.card_eq [Fintype G] {calG : Subgroup (RightAutSemidir
 theorem isRegularBaseOrbit_iff_card_and_surjective [Fintype G]
     (calG : Subgroup (RightAutSemidirect G)) [Fintype calG] :
     IsRegularBaseOrbit calG ↔
-      Fintype.card calG = Fintype.card G ∧ Function.Surjective (fun z : calG ↦ z.1.elem) :=
+      Fintype.card calG = Fintype.card G ∧ Function.Surjective (fun z : calG ↦ z.val.elem) :=
   ⟨fun h ↦ ⟨h.card_eq, h.2⟩,
     fun ⟨hc, hs⟩ ↦ (Fintype.bijective_iff_surjective_and_card _).mpr ⟨hs, hc⟩⟩
 
@@ -775,17 +781,17 @@ theorem isRegularBaseOrbit_iff_card_and_surjective [Fintype G]
 `z ↦ z.1.elem` is surjective onto `G`. -/
 theorem surjective_elem_of_isTransitiveRightCosetAction {calG : Subgroup (RightAutSemidirect G)}
     [(translationCore calG).Normal] (htrans : IsTransitiveRightCosetAction calG) :
-    Function.Surjective (fun z : calG ↦ z.1.elem) := by
+    Function.Surjective (fun z : calG ↦ z.val.elem) := by
   intro g
   obtain ⟨z, hz⟩ := htrans (QuotientGroup.mk g)
   rw [actCoset_mk, act_one_right, QuotientGroup.eq] at hz
-  exact ⟨⟨z.1 * translationHom G (z.1.elem⁻¹ * g),
-    calG.mul_mem z.2 (mem_translationCore_iff.mp hz)⟩, by simp⟩
+  exact ⟨⟨z.val * translationHom G (z.val.elem⁻¹ * g),
+    calG.mul_mem z.property (mem_translationCore_iff.mp hz)⟩, by simp⟩
 
 /-- Conversely, if `z ↦ z.1.elem` is surjective and `translationCore calG` is normal, then
 `calG` acts transitively on `G ⧸ translationCore calG`. -/
 theorem isTransitiveRightCosetAction_of_surjective_elem {calG : Subgroup (RightAutSemidirect G)}
-    [(translationCore calG).Normal] (hsurj : Function.Surjective (fun z : calG ↦ z.1.elem)) :
+    [(translationCore calG).Normal] (hsurj : Function.Surjective (fun z : calG ↦ z.val.elem)) :
     IsTransitiveRightCosetAction calG := fun c ↦
   QuotientGroup.induction_on c fun g ↦ by
     obtain ⟨z, hz⟩ := hsurj g
@@ -828,47 +834,47 @@ variable {G : Type*} [Group G]
 `calG ≤ RightAutSemidirect G`. -/
 def transferFinset [DecidableEq G] (D : Finset G) (calG : Subgroup (RightAutSemidirect G))
     [Fintype calG] : Finset calG :=
-  univ.filter fun z : calG ↦ z.1.elem ∈ D
+  univ.filter fun z : calG ↦ z.val.elem ∈ D
 
 /-- Definitional unfolding of `RightAutSemidirect.transferFinset`. -/
 lemma transferFinset_def [DecidableEq G] (D : Finset G) (calG : Subgroup (RightAutSemidirect G))
     [Fintype calG] :
-    transferFinset D calG = univ.filter fun z : calG ↦ z.1.elem ∈ D := rfl
+    transferFinset D calG = univ.filter fun z : calG ↦ z.val.elem ∈ D := rfl
 
 @[simp, grind =] theorem mem_transferFinset_iff [DecidableEq G] {D : Finset G}
     {calG : Subgroup (RightAutSemidirect G)} [Fintype calG] {z : calG} :
-    z ∈ transferFinset D calG ↔ z.1.elem ∈ D := by simp [transferFinset]
+    z ∈ transferFinset D calG ↔ z.val.elem ∈ D := by simp [transferFinset]
 
 /-- An element `z : calG` lies in `transferFinset D calG` iff `1 → toPerm z.1 1` in
 `Digraph.rightCayley G D`. -/
 theorem mem_transferFinset_iff_rightCayley_adj [DecidableEq G] (D : Finset G)
     (calG : Subgroup (RightAutSemidirect G)) [Fintype calG] (z : calG) :
-    z ∈ transferFinset D calG ↔ (Digraph.rightCayley G (D : Set G)).Adj 1 (toPerm z.1 1) := by
+    z ∈ transferFinset D calG ↔ (Digraph.rightCayley G (D : Set G)).Adj 1 (toPerm z.val 1) := by
   simp
 
 /-- The transferred subgroup `𝒰 = {z ∈ calG | z.1.elem ∈ U} ≤ calG` for `U ≤ G` stabilized by
 the automorphism components of `calG`. -/
 def transferSubgroup (U : Subgroup G) (calG : Subgroup (RightAutSemidirect G))
     (hU : ∀ z ∈ calG, ∀ u ∈ U, z.aut u ∈ U) : Subgroup calG where
-  carrier := {z : calG | z.1.elem ∈ U}
+  carrier := {z : calG | z.val.elem ∈ U}
   one_mem' := U.one_mem
-  mul_mem' {x y} hx hy := U.mul_mem (hU y.1 y.2 x.1.elem hx) hy
-  inv_mem' {x} hx := hU x.1⁻¹ (calG.inv_mem x.2) x.1.elem⁻¹ (U.inv_mem hx)
+  mul_mem' {x y} hx hy := U.mul_mem (hU y.val y.property x.val.elem hx) hy
+  inv_mem' {x} hx := hU x.val⁻¹ (calG.inv_mem x.property) x.val.elem⁻¹ (U.inv_mem hx)
 
 /-- Carrier equality unfolding `RightAutSemidirect.transferSubgroup`. -/
 lemma transferSubgroup_def (U : Subgroup G) (calG : Subgroup (RightAutSemidirect G))
     (hU : ∀ z ∈ calG, ∀ u ∈ U, z.aut u ∈ U) :
-    (transferSubgroup U calG hU : Set calG) = {z : calG | z.1.elem ∈ U} := rfl
+    (transferSubgroup U calG hU : Set calG) = {z : calG | z.val.elem ∈ U} := rfl
 
 @[simp, grind =] theorem mem_transferSubgroup_iff {U : Subgroup G}
     {calG : Subgroup (RightAutSemidirect G)} (hU : ∀ z ∈ calG, ∀ u ∈ U, z.aut u ∈ U) {z : calG} :
-    z ∈ transferSubgroup U calG hU ↔ z.1.elem ∈ U := Iff.rfl
+    z ∈ transferSubgroup U calG hU ↔ z.val.elem ∈ U := Iff.rfl
 
 /-- Under `IsRegularBaseOrbit calG`, `transferFinset D calG` has the same cardinality as `D`. -/
 theorem IsRegularBaseOrbit.card_transferFinset [DecidableEq G] (D : Finset G)
     {calG : Subgroup (RightAutSemidirect G)} [Fintype calG] (hreg : IsRegularBaseOrbit calG) :
     #(transferFinset D calG) = #D :=
-  Finset.card_bij (fun z _ ↦ z.1.elem) (fun _ hz ↦ mem_transferFinset_iff.mp hz)
+  Finset.card_bij (fun z _ ↦ z.val.elem) (fun _ hz ↦ mem_transferFinset_iff.mp hz)
     (fun _ _ _ _ h ↦ hreg.1 h) fun d hd ↦ by
       obtain ⟨z, hz⟩ := hreg.2 d
       dsimp only at hz
@@ -881,11 +887,12 @@ theorem IsRegularBaseOrbit.natCard_transferSubgroup (U : Subgroup G)
     (hU : ∀ z ∈ calG, ∀ u ∈ U, z.aut u ∈ U) :
     Nat.card (transferSubgroup U calG hU) = Nat.card U :=
   Nat.card_congr
-    { toFun := fun z ↦ ⟨z.1.1.elem, z.2⟩
-      invFun := fun u ↦ ⟨hreg.equiv.symm u.1, by
-        rw [mem_transferSubgroup_iff, ← hreg.equiv_apply, hreg.equiv.apply_symm_apply]; exact u.2⟩
-      left_inv := fun z ↦ Subtype.ext (hreg.equiv.symm_apply_apply z.1)
-      right_inv := fun u ↦ Subtype.ext (hreg.equiv.apply_symm_apply u.1) }
+    { toFun := fun z ↦ ⟨z.val.val.elem, z.property⟩
+      invFun := fun u ↦ ⟨hreg.equiv.symm u.val, by
+        rw [mem_transferSubgroup_iff, ← hreg.equiv_apply, hreg.equiv.apply_symm_apply]; exact
+            u.property⟩
+      left_inv := fun z ↦ Subtype.ext (hreg.equiv.symm_apply_apply z.val)
+      right_inv := fun u ↦ Subtype.ext (hreg.equiv.apply_symm_apply u.val) }
 
 /-- Under `IsRegularBaseOrbit calG`, `transferFinset A calG` and `transferFinset B calG` are
 disjoint iff `A` and `B` are disjoint. -/
@@ -907,10 +914,12 @@ theorem IsRegularBaseOrbit.isInvClosed_transferFinset_iff [DecidableEq G] (D : F
   constructor
   · intro h d hd
     obtain ⟨z, rfl⟩ := hreg.2 d
-    exact (mem_mulAutStabilizer_iff.mp (D.mulAutStabilizer.inv_mem (hsub z.2)) z.1.elem⁻¹).mp
+    exact (mem_mulAutStabilizer_iff.mp (D.mulAutStabilizer.inv_mem
+        (hsub z.property)) z.val.elem⁻¹).mp
       (h hd)
   · intro h z hz
-    exact (mem_mulAutStabilizer_iff.mp (D.mulAutStabilizer.inv_mem (hsub z.2)) z.1.elem⁻¹).mpr
+    exact (mem_mulAutStabilizer_iff.mp (D.mulAutStabilizer.inv_mem
+        (hsub z.property)) z.val.elem⁻¹).mpr
       (h hz)
 
 /-- **Cayley isomorphism**: if `calG ≤ stabilizerSubgroup D` has a regular base orbit, then
@@ -926,10 +935,11 @@ noncomputable def IsRegularBaseOrbit.rightCayleyIso [DecidableEq G] (D : Finset 
     intro x y
     simp only [IsRegularBaseOrbit.equiv_apply, Digraph.rightCayley_adj, mem_coe,
       mem_transferFinset_iff, Subgroup.coe_mul, Subgroup.coe_inv, mul_elem, inv_aut, inv_elem]
-    have hinv : x.1.aut⁻¹ y.1.elem * x.1.aut⁻¹ x.1.elem⁻¹ = x.1.aut⁻¹ (y.1.elem * x.1.elem⁻¹) := by
+    have hinv : x.val.aut⁻¹ y.val.elem * x.val.aut⁻¹ x.val.elem⁻¹ =
+        x.val.aut⁻¹ (y.val.elem * x.val.elem⁻¹) := by
       rw [map_mul, map_inv]
     rw [hinv]
-    exact (mem_mulAutStabilizer_iff.mp (D.mulAutStabilizer.inv_mem (hsub x.2)) _).symm
+    exact (mem_mulAutStabilizer_iff.mp (D.mulAutStabilizer.inv_mem (hsub x.property)) _).symm
 
 private lemma mulDiffCount_eq_card_filter_right {H : Type*} [Group H] [Fintype H] [DecidableEq H]
     (A B : Finset H) (g : H) :
@@ -956,20 +966,22 @@ theorem IsRegularBaseOrbit.mulDiffCount_transferFinset [Fintype G] [DecidableEq 
     (hreg : IsRegularBaseOrbit calG)
     (hA : calG ≤ stabilizerSubgroup A) (hB : calG ≤ stabilizerSubgroup B) (w : calG) :
     mulDiffCount (transferFinset A calG) (transferFinset B calG) w =
-      mulDiffCount A B w.1.elem := by
+      mulDiffCount A B w.val.elem := by
   rw [mulDiffCount_eq_card_filter_right, mulDiffCount_eq_card_filter_right]
-  refine Finset.card_bij (fun b _ ↦ b.1.aut⁻¹ b.1.elem) ?_ ?_ ?_
+  refine Finset.card_bij (fun b _ ↦ b.val.aut⁻¹ b.val.elem) ?_ ?_ ?_
   · intro b hb
     rw [mem_filter] at hb ⊢
     refine ⟨mem_univ _, ?_, ?_⟩
-    · exact (mem_mulAutStabilizer_iff.mp (B.mulAutStabilizer.inv_mem (hB b.2)) b.1.elem).mpr
+    · exact (mem_mulAutStabilizer_iff.mp (B.mulAutStabilizer.inv_mem
+        (hB b.property)) b.val.elem).mpr
         (mem_transferFinset_iff.mp hb.2.1)
-    · have hwb : b.1.aut w.1.elem * b.1.elem ∈ A := by
+    · have hwb : b.val.aut w.val.elem * b.val.elem ∈ A := by
         simpa [mem_transferFinset_iff, Subgroup.coe_mul] using hb.2.2
-      have himg := (mem_mulAutStabilizer_iff.mp (A.mulAutStabilizer.inv_mem (hA b.2)) _).mpr hwb
+      have himg := (mem_mulAutStabilizer_iff.mp (A.mulAutStabilizer.inv_mem
+          (hA b.property)) _).mpr hwb
       simpa [map_mul] using himg
   · intro b₁ _ b₂ _ heq
-    have hinv : (b₁⁻¹).1.elem = (b₂⁻¹).1.elem := by
+    have hinv : (b₁⁻¹).val.elem = (b₂⁻¹).val.elem := by
       simp only [Subgroup.coe_inv, inv_elem, map_inv, inv_inj]; exact heq
     exact inv_injective (hreg.1 hinv)
   · intro y hy
@@ -977,17 +989,17 @@ theorem IsRegularBaseOrbit.mulDiffCount_transferFinset [Fintype G] [DecidableEq 
     obtain ⟨c, hc⟩ := hreg.2 y⁻¹
     dsimp only at hc
     let b : calG := c⁻¹
-    have hbelem : b.1.aut⁻¹ b.1.elem = y := by
+    have hbelem : b.val.aut⁻¹ b.val.elem = y := by
       simp only [b, Subgroup.coe_inv, inv_aut, inv_elem, inv_inv, MulAut.apply_inv_self, hc]
     refine ⟨b, mem_filter.mpr ⟨mem_univ _, ?_, ?_⟩, hbelem⟩
-    · have hbB := B.mulAutStabilizer.inv_mem (hB b.2)
+    · have hbB := B.mulAutStabilizer.inv_mem (hB b.property)
       rw [mem_transferFinset_iff]
-      exact (mem_mulAutStabilizer_iff.mp hbB b.1.elem).mp (by rw [hbelem]; exact hy.2.1)
-    · have hbA := A.mulAutStabilizer.inv_mem (hA b.2)
-      have himg : b.1.aut⁻¹ (w * b).1.elem = w.1.elem * y := by
+      exact (mem_mulAutStabilizer_iff.mp hbB b.val.elem).mp (by rw [hbelem]; exact hy.2.1)
+    · have hbA := A.mulAutStabilizer.inv_mem (hA b.property)
+      have himg : b.val.aut⁻¹ (w * b).val.elem = w.val.elem * y := by
         simp only [Subgroup.coe_mul, mul_elem, map_mul, MulAut.inv_apply_self, hbelem]
       rw [mem_transferFinset_iff]
-      exact (mem_mulAutStabilizer_iff.mp hbA (w * b).1.elem).mp (by rw [himg]; exact hy.2.2)
+      exact (mem_mulAutStabilizer_iff.mp hbA (w * b).val.elem).mp (by rw [himg]; exact hy.2.2)
 
 /-- **Bidirectional combinatorial transfer for difference sets** (regular base-orbit form). -/
 theorem isMulDifferenceSet_transferFinset_iff [Fintype G] [DecidableEq G] (D : Finset G)
@@ -1000,7 +1012,7 @@ theorem isMulDifferenceSet_transferFinset_iff [Fintype G] [DecidableEq G] (D : F
     rw [← hreg.mulDiffCount_transferFinset D D hsub hsub w]
     exact h w fun hw1 ↦ hg (hw1 ▸ rfl)
   · rw [hreg.mulDiffCount_transferFinset D D hsub hsub w]
-    exact h w.1.elem fun h1 ↦ hw ((hreg.eq_one_iff_elem_eq_one w).mpr h1)
+    exact h w.val.elem fun h1 ↦ hw ((hreg.eq_one_iff_elem_eq_one w).mpr h1)
 
 /-- **Bidirectional combinatorial transfer for partial difference sets** (regular base-orbit
 form). -/
@@ -1016,7 +1028,7 @@ theorem isMulPartialDifferenceSet_transferFinset_iff [Fintype G] [DecidableEq G]
     simpa [mem_transferFinset_iff] using h w fun hw1 ↦ hg (hw1 ▸ rfl)
   · rw [hreg.mulDiffCount_transferFinset D D hsub hsub w]
     simpa [mem_transferFinset_iff] using
-      h w.1.elem fun h1 ↦ hw ((hreg.eq_one_iff_elem_eq_one w).mpr h1)
+      h w.val.elem fun h1 ↦ hw ((hreg.eq_one_iff_elem_eq_one w).mpr h1)
 
 /-- **Bidirectional combinatorial transfer for regular PDSs** (regular base-orbit form). -/
 theorem isRegularMulPDS_transferFinset_iff [Fintype G] [DecidableEq G] (D : Finset G)
@@ -1051,7 +1063,7 @@ theorem isMulRelativeDifferenceSet_transferFinset_iff [Fintype G] [DecidableEq G
     simpa [mem_transferSubgroup_iff] using h w fun hw1 ↦ hg (hw1 ▸ rfl)
   · rw [hreg.mulDiffCount_transferFinset R R hsub hsub w]
     simpa [mem_transferSubgroup_iff] using
-      h w.1.elem fun h1 ↦ hw ((hreg.eq_one_iff_elem_eq_one w).mpr h1)
+      h w.val.elem fun h1 ↦ hw ((hreg.eq_one_iff_elem_eq_one w).mpr h1)
 
 /-- **Unconditional forward RDS transfer when `l ≠ 0`** (regular base-orbit form). -/
 theorem isMulRelativeDifferenceSet_transferFinset_of_ne_zero [Fintype G] [DecidableEq G]
@@ -1081,16 +1093,16 @@ theorem isMulExternalDifferenceFamily_transferFinset_iff [Fintype G] [DecidableE
   · obtain ⟨w, rfl⟩ := hreg.2 g
     have hsum : ∀ i : ι, ∀ j ∈ (univ : Finset ι).erase i,
         mulDiffCount (transferFinset (F i) calG) (transferFinset (F j) calG) w =
-          mulDiffCount (F i) (F j) w.1.elem :=
+          mulDiffCount (F i) (F j) w.val.elem :=
       fun i j _ ↦ hreg.mulDiffCount_transferFinset (F i) (F j) (hsub i) (hsub j) w
     simpa only [Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl (hsum i)] using
       h w fun hw1 ↦ hg (hw1 ▸ rfl)
   · have hsum : ∀ i : ι, ∀ j ∈ (univ : Finset ι).erase i,
         mulDiffCount (transferFinset (F i) calG) (transferFinset (F j) calG) w =
-          mulDiffCount (F i) (F j) w.1.elem :=
+          mulDiffCount (F i) (F j) w.val.elem :=
       fun i j _ ↦ hreg.mulDiffCount_transferFinset (F i) (F j) (hsub i) (hsub j) w
     rw [Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl (hsum i)]
-    exact h w.1.elem fun h1 ↦ hw ((hreg.eq_one_iff_elem_eq_one w).mpr h1)
+    exact h w.val.elem fun h1 ↦ hw ((hreg.eq_one_iff_elem_eq_one w).mpr h1)
 
 /-- **Bidirectional combinatorial transfer for external partial difference families** (regular
 base-orbit form). -/
@@ -1110,21 +1122,21 @@ theorem isMulExternalPartialDifferenceFamily_transferFinset_iff [Fintype G] [Dec
     and_congr_right fun _ ↦ ⟨fun h g hg ↦ ?_, fun h w hw ↦ ?_⟩
   · obtain ⟨w, rfl⟩ := hreg.2 g
     have hmem : w ∈ univ.biUnion (fun i ↦ transferFinset (F i) calG) ↔
-        w.1.elem ∈ univ.biUnion F := by simp [mem_biUnion]
+        w.val.elem ∈ univ.biUnion F := by simp [mem_biUnion]
     have hsum : ∀ i : ι, ∀ j ∈ (univ : Finset ι).erase i,
         mulDiffCount (transferFinset (F i) calG) (transferFinset (F j) calG) w =
-          mulDiffCount (F i) (F j) w.1.elem :=
+          mulDiffCount (F i) (F j) w.val.elem :=
       fun i j _ ↦ hreg.mulDiffCount_transferFinset (F i) (F j) (hsub i) (hsub j) w
     simpa only [hmem, Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl (hsum i)] using
       h w fun hw1 ↦ hg (hw1 ▸ rfl)
   · have hmem : w ∈ univ.biUnion (fun i ↦ transferFinset (F i) calG) ↔
-        w.1.elem ∈ univ.biUnion F := by simp [mem_biUnion]
+        w.val.elem ∈ univ.biUnion F := by simp [mem_biUnion]
     have hsum : ∀ i : ι, ∀ j ∈ (univ : Finset ι).erase i,
         mulDiffCount (transferFinset (F i) calG) (transferFinset (F j) calG) w =
-          mulDiffCount (F i) (F j) w.1.elem :=
+          mulDiffCount (F i) (F j) w.val.elem :=
       fun i j _ ↦ hreg.mulDiffCount_transferFinset (F i) (F j) (hsub i) (hsub j) w
     rw [hmem, Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl (hsum i)]
-    exact h w.1.elem fun h1 ↦ hw ((hreg.eq_one_iff_elem_eq_one w).mpr h1)
+    exact h w.val.elem fun h1 ↦ hw ((hreg.eq_one_iff_elem_eq_one w).mpr h1)
 
 /-! #### Coset-transitivity forms of combinatorial transfer -/
 
@@ -1287,8 +1299,8 @@ theorem isRegularBaseOrbit_cyclicExtensionSubgroup {m : ℕ} [NeZero m]
   refine ⟨fun x y hxy ↦ Subtype.ext ?_, fun g ↦ ⟨⟨⟨φ ^ (π g).toAdd.val, g⟩, rfl⟩, rfl⟩⟩
   dsimp only at hxy
   refine RightAutSemidirect.ext ?_ hxy
-  rw [(mem_cyclicExtensionSubgroup_iff π φ hφm hπφ).mp x.2,
-    (mem_cyclicExtensionSubgroup_iff π φ hφm hπφ).mp y.2, hxy]
+  rw [(mem_cyclicExtensionSubgroup_iff π φ hφm hπφ).mp x.property,
+    (mem_cyclicExtensionSubgroup_iff π φ hφm hπφ).mp y.property, hxy]
 
 /-- If `φ ∈ D.mulAutStabilizer`, then `cyclicExtensionSubgroup π φ hφm hπφ ≤ stabilizerSubgroup D`.
 -/
@@ -1319,7 +1331,7 @@ theorem not_commute_cyclicExtensionSubgroup {m : ℕ} [NeZero m]
   let a : cyclicExtensionSubgroup π φ hφm hπφ :=
     ⟨translationHom G x, ker_le_translationCore_cyclicExtensionSubgroup π φ hφm hπφ hx⟩
   let b : cyclicExtensionSubgroup π φ hφm hπφ := ⟨⟨φ ^ (π g).toAdd.val, g⟩, rfl⟩
-  have hab := congrArg (fun z : cyclicExtensionSubgroup π φ hφm hπφ ↦ z.1.elem) (hcomm a b)
+  have hab := congrArg (fun z : cyclicExtensionSubgroup π φ hφm hπφ ↦ z.val.elem) (hcomm a b)
   simp only [Subgroup.coe_mul, mul_elem, a, b, translationHom_aut, translationHom_elem,
     MulAut.one_apply] at hab
   exact hne hab

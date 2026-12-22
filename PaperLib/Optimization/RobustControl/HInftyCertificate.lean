@@ -42,6 +42,11 @@ upper bounds, interval-splitting refinement monotonicity, and approximate local 
   `approx_local_min_of_approx_certified_grid`, `certified_grid_localMin_chain`.
 - `[Nontrivial]` witnesses `isFirstOrderBound_linear`, `not_isFirstOrderBound_linear`,
   `isApproxLocalMin_sq_zero`, `not_isApproxLocalMin_stepDrop`.
+
+## References
+
+* P. Apkarian, D. Noll, L. Ravanbod, *Non-smooth optimization for robust control of
+  infinite-dimensional systems*, arXiv:1804.11320 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -593,7 +598,7 @@ private theorem contDiffAt_two_of_piecewise_eq {u v g : ℝ → ℝ} {ω₀ δ :
     (fun x hx ↦ (contDiffAt_two_deriv_props (hcd x hx).2).2.1) hdgL hdgR
   have hddg_c := continuousAt_of_piecewise_eq hδ' (contDiffAt_two_deriv_props hu).2.2
     (contDiffAt_two_deriv_props hv).2.2 hddgL hddgR
-  let smul1 := ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)
+  let smul1 := ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)
   have hIoo : Set.Ioo (ω₀ - δ') (ω₀ + δ') ∈ 𝓝 ω₀ := Ioo_mem_nhds (by linarith) (by linarith)
   have hc1 : ContDiffAt ℝ 1 (deriv g) ω₀ :=
     (contDiffAt_succ_iff_hasFDerivAt (n := 0)).mpr ⟨fun x ↦ smul1 (deriv (deriv g) x),

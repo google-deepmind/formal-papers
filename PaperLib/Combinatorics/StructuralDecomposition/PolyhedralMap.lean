@@ -248,18 +248,18 @@ theorem sameOrbit_closure_of_induce_preconnected [Finite D] {ρ ρ' α : Perm D}
   obtain ⟨w⟩ := hpre ⟨dartVertMk ρ d₁, hd₁⟩ ⟨dartVertMk ρ d₂, hd₂⟩
   have hwalk : ∀ {u v : {x : dartVert ρ // x ∈ Sᶜ}},
       ((dartGraph ρ α).induce Sᶜ).Walk u v →
-        ∀ {x y : D}, dartVertMk ρ x = u.1 → dartVertMk ρ y = v.1 →
+        ∀ {x y : D}, dartVertMk ρ x = u.val → dartVertMk ρ y = v.val →
           MulAction.orbitRel G D x y := by
     intro u v p
     induction p with
     | @nil u =>
       intro x y hx hy
-      exact hsame_v (hx.symm ▸ u.2) (dartVertMk_eq_iff.mp (hx.trans hy.symm))
+      exact hsame_v (hx.symm ▸ u.property) (dartVertMk_eq_iff.mp (hx.trans hy.symm))
     | @cons u v w hadj q ih =>
       intro x y hx hy
       obtain ⟨_, d, hdu, hdv⟩ := (dartGraph_adj_iff hα).mp hadj
       have h1 : MulAction.orbitRel G D x d :=
-        hsame_v (hx.symm ▸ u.2) (dartVertMk_eq_iff.mp (hx.trans hdu.symm))
+        hsame_v (hx.symm ▸ u.property) (dartVertMk_eq_iff.mp (hx.trans hdu.symm))
       have h2 : MulAction.orbitRel G D d (α d) :=
         ⟨⟨α, hα_mem⟩, by change α (α d) = d; exact hα d⟩
       have h3 : MulAction.orbitRel G D (α d) y := ih hdv hy
@@ -1077,55 +1077,55 @@ theorem dualGraph_isVertexConnected_three : M.dualGraph.IsVertexConnected 3 := b
       obtain ⟨v, hvF, hvB⟩ := Finset.not_subset.mp hnot_sub
       obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hvF
       exact ⟨d, (Finset.mem_filter.mp hd).2, fun h ↦ hvB (hBfin.mem_toFinset.mpr h)⟩
-    obtain ⟨d₁, hd₁f, hd₁B⟩ := hex_vert f₁.1
-    obtain ⟨d₂, hd₂f, hd₂B⟩ := hex_vert f₂.1
+    obtain ⟨d₁, hd₁f, hd₁B⟩ := hex_vert f₁.val
+    obtain ⟨d₂, hd₂f, hd₂B⟩ := hex_vert f₂.val
     have hpre_B : (M.graph.induce Bᶜ).Preconnected :=
       (isVertexConnected_iff.mp M.vertexConnected_three).2 hBcard
     obtain ⟨w⟩ := hpre_B ⟨M.vertOf d₁, hd₁B⟩ ⟨M.vertOf d₂, hd₂B⟩
     have hlift : ∀ {u v : {x : M.Vert // x ∈ Bᶜ}}, ((M.graph.induce Bᶜ).Walk u v) →
-        ∀ {x y : D}, M.vertOf x = u.1 → M.vertOf y = v.1 →
+        ∀ {x y : D}, M.vertOf x = u.val → M.vertOf y = v.val →
           (hxS : M.faceOf x ∈ Sᶜ) → (hyS : M.faceOf y ∈ Sᶜ) →
             (M.dualGraph.induce Sᶜ).Reachable ⟨M.faceOf x, hxS⟩ ⟨M.faceOf y, hyS⟩ := by
       intro u v p
       induction p with
       | @nil u =>
         intro x y hx hy hxS hyS
-        exact hstar_reach u.1 u.2 x y hx hy hxS hyS
+        exact hstar_reach u.val u.property x y hx hy hxS hyS
       | @cons u v w hadj q ih =>
         intro x y hx hy hxS hyS
         obtain ⟨_, e, heu, hev⟩ := M.graph_adj_iff.mp hadj
-        change M.vertOf e = u.1 at heu
-        change M.vertOf (M.inv e) = v.1 at hev
+        change M.vertOf e = u.val at heu
+        change M.vertOf (M.inv e) = v.val at hev
         have he_or : M.faceOf e ∈ Sᶜ ∨ M.faceOf (M.inv e) ∈ Sᶜ := by
           by_contra hboth
           push Not at hboth
           rw [Set.notMem_compl_iff, Set.notMem_compl_iff] at hboth
-          exact u.2 ⟨M.faceOf e, hboth.1, M.faceOf (M.inv e), hboth.2,
+          exact u.property ⟨M.faceOf e, hboth.1, M.faceOf (M.inv e), hboth.2,
             fun hEq ↦ M.dual_no_loops e (M.faceOf_eq_iff.mp hEq),
             heu ▸ M.incident_vertOf_faceOf e, heu ▸ M.incident_vertOf_faceOf_inv e⟩
         rcases he_or with heS | heiS
         · let e' := M.rot⁻¹ (M.inv e)
-          have he'v : M.vertOf e' = v.1 := (M.vertOf_rot_inv (M.inv e)).trans hev
+          have he'v : M.vertOf e' = v.val := (M.vertOf_rot_inv (M.inv e)).trans hev
           have he'f : M.faceOf e' = M.faceOf e := by
             calc M.faceOf e' = M.faceOf (M.faceRot e') := (M.faceOf_faceRot _).symm
               _ = M.faceOf e := by simp [e', faceRot]
-          have h1 := hstar_reach u.1 u.2 x e hx heu hxS heS
+          have h1 := hstar_reach u.val u.property x e hx heu hxS heS
           have h2 := ih he'v hy (he'f ▸ heS) hyS
           have h2' : (M.dualGraph.induce Sᶜ).Reachable ⟨M.faceOf e, heS⟩ ⟨M.faceOf y, hyS⟩ := by
             simpa [he'f] using h2
           exact h1.trans h2'
         · let e' := M.rot⁻¹ e
-          have he'u : M.vertOf e' = u.1 := (M.vertOf_rot_inv e).trans heu
+          have he'u : M.vertOf e' = u.val := (M.vertOf_rot_inv e).trans heu
           have he'f : M.faceOf e' = M.faceOf (M.inv e) := by
             calc M.faceOf e' = M.faceOf (M.faceRot e') := (M.faceOf_faceRot _).symm
               _ = M.faceOf (M.inv e) := by simp [e', faceRot]
-          have h1 := hstar_reach u.1 u.2 x e' hx he'u hxS (he'f ▸ heiS)
+          have h1 := hstar_reach u.val u.property x e' hx he'u hxS (he'f ▸ heiS)
           have h1' :
               (M.dualGraph.induce Sᶜ).Reachable ⟨M.faceOf x, hxS⟩ ⟨M.faceOf (M.inv e), heiS⟩ := by
             simpa [he'f] using h1
           have h2 := ih hev hy heiS hyS
           exact h1'.trans h2
-    have hr := hlift w rfl rfl (hd₁f ▸ f₁.2) (hd₂f ▸ f₂.2)
+    have hr := hlift w rfl rfl (hd₁f ▸ f₁.property) (hd₂f ▸ f₂.property)
     simpa [hd₁f, hd₂f] using hr
 
 /-- **Poincaré Dual Polyhedral Map**: exchanges vertices (`rot`) and faces (`inv * rot`) while

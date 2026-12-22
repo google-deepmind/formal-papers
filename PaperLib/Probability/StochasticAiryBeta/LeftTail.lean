@@ -31,6 +31,11 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `ProbabilityTheory.tendsto_inv_pow_three_mul_log_twBetaLaw_Iic`,
   `ProbabilityTheory.tendsto_rpow_neg_three_mul_log_twBetaLaw_Iic`: exact `-((1 / 24 : ℝ) * β)`
   left-tail convergence theorems.
+
+## References
+
+* Virginia Pedreira, *Stochastic comparisons of Tracy-Widom β distributions*, arXiv:2209.09386
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,7 +493,7 @@ private lemma canonicalWienerMeasure_hasLaw_wienerAiryQuadIntegral_pi_of_endpoin
       iIndepFun_increments_of_pairwise_disjoint (N := N) A B hAB hdisj
     have hdW_law (p : Fin K × Fin (N + 1)) :
         HasLaw (dW p)
-          (gaussianReal 0 (nndist (τ N p.1 (p.2.val + 1) : ℝ) (τ N p.1 p.2.val : ℝ))) μ :=
+          (gaussianReal 0 (nnDist (τ N p.1 (p.2.val + 1) : ℝ) (τ N p.1 p.2.val : ℝ))) μ :=
       hW.hasLaw_sub (τ N p.1 (p.2.val + 1)) (τ N p.1 p.2.val)
     have hvec_gauss : HasGaussianLaw (fun (γ : C(ℝ≥0, ℝ)) p ↦ dW p γ) μ :=
       hind_dW.hasGaussianLaw fun p ↦ (hdW_law p).hasGaussianLaw
@@ -540,7 +545,7 @@ private lemma canonicalWienerMeasure_hasLaw_wienerAiryQuadIntegral_pi_of_endpoin
             w p ^ 2 * (t N p.1 (p.2.val + 1) - t N p.1 p.2.val) := by
         rw [covariance_self (hmem2 p).aemeasurable,
           variance_const_mul, (hdW_law p).variance_eq, variance_id_gaussianReal,
-          coe_nndist, Real.dist_eq, hτ_coe, hτ_coe,
+          coe_nnDist, Real.dist_eq, hτ_coe, hτ_coe,
           abs_of_nonneg (sub_nonneg.mpr (ht_lt N p.1 p.2).le)]
       have hsum1 : ∑ p₁ : Fin K × Fin (N + 1), ∑ p₂ : Fin K × Fin (N + 1),
           cov[fun γ ↦ w p₁ * dW p₁ γ, fun γ ↦ w p₂ * dW p₂ γ; μ] =

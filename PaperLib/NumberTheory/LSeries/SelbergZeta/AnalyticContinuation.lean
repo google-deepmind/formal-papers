@@ -49,6 +49,8 @@ Selberg's phase-integral functional equation on `0 < Re(s) < 1`.
 - D. A. Hejhal, *The Selberg Trace Formula for $\mathrm{PSL}(2, \mathbb{R})$, Vol. 1*,
   Lecture Notes in Mathematics **548**, Springer (1976), Chapter 2, Theorems 4.11–4.12.
 - M. Kurokawa and S. Koyama, *Multiple sine functions*, Forum Math. **15** (2003), 839–876.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,7 +288,7 @@ private theorem spectralEigenOpt_eq_none {Γ : Subgroup PSL(2, ℝ)} [IsCocompac
 private noncomputable def spectralTerm {Γ : Subgroup PSL(2, ℝ)} [IsCocompactTorsionFree Γ]
     (spec : AutomorphicSpectrum Γ) (n : ℕ) (s : ℂ) : ℂ :=
   match spectralEigenOpt spec n with
-  | some j => spectralFactor (spec.eigenvalue j.1) s
+  | some j => spectralFactor (spec.eigenvalue j.val) s
   | none => 1
 
 private theorem differentiable_spectralTerm {Γ : Subgroup PSL(2, ℝ)} [IsCocompactTorsionFree Γ]
@@ -294,7 +296,7 @@ private theorem differentiable_spectralTerm {Γ : Subgroup PSL(2, ℝ)} [IsCocom
     Differentiable ℂ (spectralTerm spec n) := by
   unfold spectralTerm
   cases spectralEigenOpt spec n with
-  | some j => exact differentiable_spectralFactor (spec.eigenvalue j.1)
+  | some j => exact differentiable_spectralFactor (spec.eigenvalue j.val)
   | none => exact differentiable_const 1
 
 private theorem spectralTerm_one_sub {Γ : Subgroup PSL(2, ℝ)} [IsCocompactTorsionFree Γ]
@@ -302,7 +304,7 @@ private theorem spectralTerm_one_sub {Γ : Subgroup PSL(2, ℝ)} [IsCocompactTor
     spectralTerm spec n (1 - s) = spectralTerm spec n s := by
   unfold spectralTerm
   cases spectralEigenOpt spec n with
-  | some j => exact spectralFactor_one_sub (spec.eigenvalue j.1) s
+  | some j => exact spectralFactor_one_sub (spec.eigenvalue j.val) s
   | none => rfl
 
 private theorem spectralTerm_locally_summable {Γ : Subgroup PSL(2, ℝ)} [IsCocompactTorsionFree Γ]
@@ -316,11 +318,11 @@ private theorem spectralTerm_locally_summable {Γ : Subgroup PSL(2, ℝ)} [IsCoc
   set C : ℝ := M ^ 2 * Real.exp (M / δ)
   let uBase : ℕ → ℝ := fun n ↦
     match spectralEigenOpt spec n with
-    | some j => (spec.eigenvalue j.1)⁻¹ ^ 2
+    | some j => (spec.eigenvalue j.val)⁻¹ ^ 2
     | none => 0
   have huBase_sum : Summable uBase := by
     have hcomp : (uBase ∘ spectralIdxEmb spec) =
-        fun j : {i : spec.Index // i ≠ spec.zeroIdx} ↦ (spec.eigenvalue j.1)⁻¹ ^ 2 := by
+        fun j : {i : spec.Index // i ≠ spec.zeroIdx} ↦ (spec.eigenvalue j.val)⁻¹ ^ 2 := by
       funext j
       dsimp only [Function.comp_apply, uBase]
       rw [spectralEigenOpt_apply_emb spec j]
@@ -336,8 +338,8 @@ private theorem spectralTerm_locally_summable {Γ : Subgroup PSL(2, ℝ)} [IsCoc
   cases h : spectralEigenOpt spec n with
   | none => simp
   | some j =>
-    set lam : ℝ := spec.eigenvalue j.1
-    have hlam_ge : δ ≤ lam := hδ j.1 j.2
+    set lam : ℝ := spec.eigenvalue j.val
+    have hlam_ge : δ ≤ lam := hδ j.val j.property
     have hlam_pos : 0 < lam := lt_of_lt_of_le hδ_pos hlam_ge
     have hq_le : ‖z * (z - 1)‖ ≤ M := by
       have hz1 : ‖z - 1‖ ≤ R + 1 := by
@@ -395,8 +397,8 @@ private theorem spectralTerm_ne_zero_ofReal {Γ : Subgroup PSL(2, ℝ)} [IsCocom
   | none => exact one_ne_zero
   | some j =>
     unfold spectralFactor
-    set lam : ℝ := spec.eigenvalue j.1
-    have hlam : 0 < lam := spec.eigenvalue_pos_of_ne j.2
+    set lam : ℝ := spec.eigenvalue j.val
+    have hlam : 0 < lam := spec.eigenvalue_pos_of_ne j.property
     have hpos : 0 < 1 + s * (s - 1) / lam := by
       have h1 : 0 ≤ s * (s - 1) / lam := div_nonneg (mul_nonneg (by linarith) (by linarith)) hlam.le
       linarith
@@ -457,10 +459,10 @@ private theorem logDeriv_spectralFactor_ofReal {lam s : ℝ} (hlam : 0 < lam) (h
 private theorem summable_inv_add_sub_inv_ne {Γ : Subgroup PSL(2, ℝ)} [IsCocompactTorsionFree Γ]
     (spec : AutomorphicSpectrum Γ) {s : ℝ} (hs : 1 ≤ s) :
     Summable fun j : {i : spec.Index // i ≠ spec.zeroIdx} ↦
-      (spec.eigenvalue j.1 + s * (s - 1))⁻¹ - (spec.eigenvalue j.1)⁻¹ := by
+      (spec.eigenvalue j.val + s * (s - 1))⁻¹ - (spec.eigenvalue j.val)⁻¹ := by
   refine (spec.summable_inv_sq_ne.mul_left (s * (s - 1))).of_norm_bounded fun j ↦ ?_
-  set lam : ℝ := spec.eigenvalue j.1
-  have hlam : 0 < lam := spec.eigenvalue_pos_of_ne j.2
+  set lam : ℝ := spec.eigenvalue j.val
+  have hlam : 0 < lam := spec.eigenvalue_pos_of_ne j.property
   have hq : 0 ≤ s * (s - 1) := mul_nonneg (by linarith) (by linarith)
   have hden : 0 < lam + s * (s - 1) := by linarith
   have hsub : (lam + s * (s - 1))⁻¹ - lam⁻¹ = -(s * (s - 1)) / (lam * (lam + s * (s - 1))) := by
@@ -480,21 +482,21 @@ private theorem logDeriv_spectralProduct_ofReal {Γ : Subgroup PSL(2, ℝ)} [IsC
     logDeriv (spectralProduct spec) (s : ℂ) =
       (((2 * s - 1) *
         ∑' j : {i : spec.Index // i ≠ spec.zeroIdx},
-          ((spec.eigenvalue j.1 + s * (s - 1))⁻¹ - (spec.eigenvalue j.1)⁻¹) : ℝ) : ℂ) := by
+          ((spec.eigenvalue j.val + s * (s - 1))⁻¹ - (spec.eigenvalue j.val)⁻¹) : ℝ) : ℂ) := by
   have hs1 : 1 ≤ s := hs.le
   have hterm_ld : ∀ n : ℕ, logDeriv (spectralTerm spec n) (s : ℂ) =
       match spectralEigenOpt spec n with
       | some j =>
         (((2 * s - 1) *
-          ((spec.eigenvalue j.1 + s * (s - 1))⁻¹ - (spec.eigenvalue j.1)⁻¹) : ℝ) : ℂ)
+          ((spec.eigenvalue j.val + s * (s - 1))⁻¹ - (spec.eigenvalue j.val)⁻¹) : ℝ) : ℂ)
       | none => 0 := fun n ↦ by
     unfold spectralTerm
     cases spectralEigenOpt spec n with
     | none => simp only [logDeriv_const, Pi.zero_apply]
-    | some j => exact logDeriv_spectralFactor_ofReal (spec.eigenvalue_pos_of_ne j.2) hs1
+    | some j => exact logDeriv_spectralFactor_ofReal (spec.eigenvalue_pos_of_ne j.property) hs1
   have hsum_j : Summable fun j : {i : spec.Index // i ≠ spec.zeroIdx} ↦
       (((2 * s - 1) *
-        ((spec.eigenvalue j.1 + s * (s - 1))⁻¹ - (spec.eigenvalue j.1)⁻¹) : ℝ) : ℂ) :=
+        ((spec.eigenvalue j.val + s * (s - 1))⁻¹ - (spec.eigenvalue j.val)⁻¹) : ℝ) : ℂ) :=
     Complex.ofRealCLM.summable ((summable_inv_add_sub_inv_ne spec hs1).mul_left (2 * s - 1))
   have hzero : ∀ n ∉ Set.range (spectralIdxEmb spec),
       logDeriv (spectralTerm spec n) (s : ℂ) = 0 := fun n hn ↦ by
@@ -502,7 +504,7 @@ private theorem logDeriv_spectralProduct_ofReal {Γ : Subgroup PSL(2, ℝ)} [IsC
   have hcomp : (fun n ↦ logDeriv (spectralTerm spec n) (s : ℂ)) ∘ spectralIdxEmb spec =
       fun j : {i : spec.Index // i ≠ spec.zeroIdx} ↦
         (((2 * s - 1) *
-          ((spec.eigenvalue j.1 + s * (s - 1))⁻¹ - (spec.eigenvalue j.1)⁻¹) : ℝ) : ℂ) := by
+          ((spec.eigenvalue j.val + s * (s - 1))⁻¹ - (spec.eigenvalue j.val)⁻¹) : ℝ) : ℂ) := by
     funext j
     dsimp only [Function.comp_apply]
     rw [hterm_ld, spectralEigenOpt_apply_emb spec j]
@@ -529,7 +531,7 @@ private noncomputable def selbergQuadConst (Γ : Subgroup PSL(2, ℝ)) [IsCocomp
   (3 : ℝ)⁻¹ * (logDeriv (selbergEulerProduct Γ) (2 : ℂ)).re +
     (2 * (surfaceGenus Γ : ℝ) - 2) * (1 - Real.digamma 2) - (2 : ℝ)⁻¹ -
     ∑' j : {i : spec.Index // i ≠ spec.zeroIdx},
-      ((spec.eigenvalue j.1 + 2)⁻¹ - (spec.eigenvalue j.1)⁻¹)
+      ((spec.eigenvalue j.val + 2)⁻¹ - (spec.eigenvalue j.val)⁻¹)
 
 private noncomputable def selbergRawCandidate (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFree Γ]
     (spec : AutomorphicSpectrum Γ) (s : ℂ) : ℂ :=
@@ -577,9 +579,9 @@ private theorem tsum_resolvent_diff_split {Γ : Subgroup PSL(2, ℝ)} [IsCocompa
     (∑' i : spec.Index, ((spec.eigenvalue i + s * (s - 1))⁻¹ - (spec.eigenvalue i + 2)⁻¹)) =
       ((s * (s - 1))⁻¹ - (2 : ℝ)⁻¹) +
         (∑' j : {i : spec.Index // i ≠ spec.zeroIdx},
-          ((spec.eigenvalue j.1 + s * (s - 1))⁻¹ - (spec.eigenvalue j.1)⁻¹)) -
+          ((spec.eigenvalue j.val + s * (s - 1))⁻¹ - (spec.eigenvalue j.val)⁻¹)) -
         (∑' j : {i : spec.Index // i ≠ spec.zeroIdx},
-          ((spec.eigenvalue j.1 + 2)⁻¹ - (spec.eigenvalue j.1)⁻¹)) := by
+          ((spec.eigenvalue j.val + 2)⁻¹ - (spec.eigenvalue j.val)⁻¹)) := by
   set f : spec.Index → ℝ := fun i ↦
     (spec.eigenvalue i + s * (s - 1))⁻¹ - (spec.eigenvalue i + 2)⁻¹
   have hf_sum : Summable f := by
@@ -598,7 +600,7 @@ private theorem tsum_resolvent_diff_split {Γ : Subgroup PSL(2, ℝ)} [IsCocompa
   have hs1 : Summable (f ∘ (↑) : ({spec.zeroIdx} : Set spec.Index) → ℝ) := hf_sum.subtype _
   have hs2 : Summable (f ∘ (↑) : ↑({spec.zeroIdx} : Set spec.Index)ᶜ → ℝ) := hf_sum.subtype _
   have hsplit : (∑' i : spec.Index, f i) =
-      f spec.zeroIdx + ∑' j : {i : spec.Index // i ≠ spec.zeroIdx}, f j.1 := by
+      f spec.zeroIdx + ∑' j : {i : spec.Index // i ≠ spec.zeroIdx}, f j.val := by
     have hadd := hs1.tsum_add_tsum_compl hs2
     rw [← hadd]
     congr 1
@@ -606,13 +608,13 @@ private theorem tsum_resolvent_diff_split {Γ : Subgroup PSL(2, ℝ)} [IsCocompa
   have hf0 : f spec.zeroIdx = (s * (s - 1))⁻¹ - (2 : ℝ)⁻¹ := by
     dsimp only [f]
     rw [spec.eigenvalue_zeroIdx, zero_add, zero_add]
-  have hne_congr : (fun j : {i : spec.Index // i ≠ spec.zeroIdx} ↦ f j.1) =
+  have hne_congr : (fun j : {i : spec.Index // i ≠ spec.zeroIdx} ↦ f j.val) =
       fun j : {i : spec.Index // i ≠ spec.zeroIdx} ↦
-        ((spec.eigenvalue j.1 + s * (s - 1))⁻¹ - (spec.eigenvalue j.1)⁻¹) -
-          ((spec.eigenvalue j.1 + 2)⁻¹ - (spec.eigenvalue j.1)⁻¹) := funext fun j ↦ by
+        ((spec.eigenvalue j.val + s * (s - 1))⁻¹ - (spec.eigenvalue j.val)⁻¹) -
+          ((spec.eigenvalue j.val + 2)⁻¹ - (spec.eigenvalue j.val)⁻¹) := funext fun j ↦ by
     dsimp only [f]; ring
   have h2_sum : Summable (fun j : {i : spec.Index // i ≠ spec.zeroIdx} ↦
-      (spec.eigenvalue j.1 + 2)⁻¹ - (spec.eigenvalue j.1)⁻¹) :=
+      (spec.eigenvalue j.val + 2)⁻¹ - (spec.eigenvalue j.val)⁻¹) :=
     (summable_inv_add_sub_inv_ne spec (by norm_num : (1 : ℝ) ≤ 2)).congr fun j ↦ by norm_num
   rw [hsplit, hf0, hne_congr,
     Summable.tsum_sub (summable_inv_add_sub_inv_ne spec hs.le) h2_sum]
@@ -691,7 +693,7 @@ private theorem logDeriv_selbergCandidate_ofReal (Γ : Subgroup PSL(2, ℝ))
   have hld₄ : logDeriv f₄ (s : ℂ) =
       (((2 * s - 1) *
         ∑' j : {i : spec.Index // i ≠ spec.zeroIdx},
-          ((spec.eigenvalue j.1 + s * (s - 1))⁻¹ - (spec.eigenvalue j.1)⁻¹) : ℝ) : ℂ) :=
+          ((spec.eigenvalue j.val + s * (s - 1))⁻¹ - (spec.eigenvalue j.val)⁻¹) : ℝ) : ℂ) :=
     logDeriv_spectralProduct_ofReal spec hs
   rw [hld₁, hld₂, hld₃, hld₄, Complex.digamma_ofReal]
   have hg2 : 2 ≤ surfaceGenus Γ := two_le_surfaceGenus_of_isCocompactTorsionFree Γ
@@ -711,13 +713,13 @@ private theorem logDeriv_selbergCandidate_ofReal (Γ : Subgroup PSL(2, ℝ))
             (2 * (surfaceGenus Γ : ℝ) - 2) * (Real.digamma s - 1) +
             (s * (s - 1))⁻¹ +
             ∑' j : {i : spec.Index // i ≠ spec.zeroIdx},
-              ((spec.eigenvalue j.1 + s * (s - 1))⁻¹ - (spec.eigenvalue j.1)⁻¹)) := by
+              ((spec.eigenvalue j.val + s * (s - 1))⁻¹ - (spec.eigenvalue j.val)⁻¹)) := by
     have h1 : (2 * s - 1)⁻¹ * (logDeriv (selbergEulerProduct Γ) (s : ℂ)).re =
         selbergQuadConst Γ spec +
           (2 * (surfaceGenus Γ : ℝ) - 2) * (Real.digamma s - 1) +
           (s * (s - 1))⁻¹ +
           ∑' j : {i : spec.Index // i ≠ spec.zeroIdx},
-            ((spec.eigenvalue j.1 + s * (s - 1))⁻¹ - (spec.eigenvalue j.1)⁻¹) := by
+            ((spec.eigenvalue j.val + s * (s - 1))⁻¹ - (spec.eigenvalue j.val)⁻¹) := by
       unfold selbergQuadConst
       rw [hsplit] at htrace
       linarith

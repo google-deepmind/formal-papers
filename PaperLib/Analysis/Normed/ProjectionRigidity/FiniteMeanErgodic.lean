@@ -48,6 +48,11 @@ bounds greater than `1` on projection norms onto families of non-`1`-complemente
   `PaperLib.NormedSpace.not_isOneComplemented_zeroSum_piLp_one_fin_three`,
   `PaperLib.ContinuousLinearMap.tendsto_cesaroMean_swap_fin_two`: concrete positive and negative
   witnesses.
+
+## References
+
+* Tomasz Kobos, *Finite-dimensional normed spaces without small-norm hyperplane projections*,
+  arXiv:2610.09113 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ private theorem isIdempotentElem_subtypeL_comp {M : Submodule 𝕜 X} {P : X →
     exact congrArg Subtype.val (hP (P x))
   · ext x
     rw [LinearMap.mem_range]
-    exact ⟨fun ⟨z, hz⟩ ↦ hz ▸ (P z).2, fun hx ↦ ⟨x, congrArg Subtype.val (hP ⟨x, hx⟩)⟩⟩
+    exact ⟨fun ⟨z, hz⟩ ↦ hz ▸ (P z).property, fun hx ↦ ⟨x, congrArg Subtype.val (hP ⟨x, hx⟩)⟩⟩
   · refine (ContinuousLinearMap.opNorm_comp_le M.subtypeL P).trans ?_
     have hsub : ‖M.subtypeL‖ ≤ 1 :=
       ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ by rw [one_mul]; exact le_rfl
@@ -94,7 +99,7 @@ theorem isOneComplemented_iff_exists_isIdempotentElem {M : Submodule 𝕜 X} :
     let P : X →L[𝕜] M :=
       Q.codRestrict M fun x ↦ hrange ▸ LinearMap.mem_range_self Q.toLinearMap x
     refine _root_.Submodule.isOneComplemented_iff.2 ⟨P, fun y ↦ Subtype.ext ?_, ?_⟩
-    · obtain ⟨z, hz⟩ := (hrange.symm ▸ y.2 : (y : X) ∈ LinearMap.range Q.toLinearMap)
+    · obtain ⟨z, hz⟩ := (hrange.symm ▸ y.property : (y : X) ∈ LinearMap.range Q.toLinearMap)
       change Q (y : X) = (y : X)
       rw [← hz]
       exact congrArg (fun f : X →L[𝕜] X ↦ f z) hQ.eq
@@ -193,7 +198,7 @@ theorem isOneComplemented_map_iff {𝕜 X Y : Type*} [NontriviallyNormedField �
   refine ⟨fun h ↦ ?_, fun h ↦ isOneComplemented_map h U⟩
   have hback : (M.map U.toLinearEquiv.toLinearMap).map U.symm.toLinearEquiv.toLinearMap = M := by
     ext x
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe,
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap,
       _root_.LinearIsometryEquiv.coe_toLinearEquiv]
     constructor
     · rintro ⟨_, ⟨a, ha, rfl⟩, rfl⟩
@@ -499,18 +504,18 @@ theorem isCompact_idempotent_norm_le_finrank_eq {𝕜 E : Type*} [RCLike 𝕜]
   let Idem : Set (E →L[𝕜] E) := {P : E →L[𝕜] E | IsIdempotentElem P}
   have hIdem_closed : IsClosed Idem :=
     isClosed_eq (continuous_id.mul continuous_id) continuous_id
-  have hlc : IsLocallyConstant (fun P : Idem ↦ Module.finrank 𝕜 (P.1.range)) :=
-    TauCeti.isLocallyConstant_finrank_range continuous_subtype_val fun P ↦ P.2
-  have hfiber_closed : IsClosed {P : Idem | Module.finrank 𝕜 P.1.range = d} :=
+  have hlc : IsLocallyConstant (fun P : Idem ↦ Module.finrank 𝕜 (P.val.range)) :=
+    TauCeti.isLocallyConstant_finrank_range continuous_subtypeVal fun P ↦ P.property
+  have hfiber_closed : IsClosed {P : Idem | Module.finrank 𝕜 P.val.range = d} :=
     hlc.isClosed_fiber d
   have himg_closed :
-      IsClosed (Subtype.val '' {P : Idem | Module.finrank 𝕜 P.1.range = d}) :=
+      IsClosed (Subtype.val '' {P : Idem | Module.finrank 𝕜 P.val.range = d}) :=
     (hIdem_closed.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed).1 hfiber_closed
   have htarget_eq :
       {P : E →L[𝕜] E |
         IsIdempotentElem P ∧ ‖P‖ ≤ C ∧ Module.finrank 𝕜 (LinearMap.range P.toLinearMap) = d} =
         Metric.closedBall (0 : E →L[𝕜] E) C ∩
-          (Subtype.val '' {P : Idem | Module.finrank 𝕜 P.1.range = d}) := by
+          (Subtype.val '' {P : Idem | Module.finrank 𝕜 P.val.range = d}) := by
     ext P
     simp only [Set.mem_ofPred_eq, mem_inter_iff, Metric.mem_closedBall, dist_zero_right,
       mem_image, Subtype.exists]
@@ -555,7 +560,7 @@ private theorem exists_one_lt_norm_projection_of_finrank_eq {𝕜 X : Type*} [RC
       obtain ⟨y, hy⟩ := exists_ne (0 : LinearMap.range Q₀.toLinearMap)
       have hy_pos : 0 < ‖(y : X)‖ := norm_pos_iff.2 (Subtype.coe_ne_coe.2 hy)
       have hQ₀y : Q₀ (y : X) = (y : X) := by
-        obtain ⟨z, hz⟩ := y.2
+        obtain ⟨z, hz⟩ := y.property
         rw [← hz]
         exact congrArg (fun f : X →L[𝕜] X ↦ f z) hQ₀_idem.eq
       have h1_le : 1 ≤ ‖Q₀‖ := by
@@ -606,7 +611,7 @@ theorem exists_one_lt_norm_projection_of_not_isOneComplemented {𝕜 X : Type*} 
       exact hS ⊥ (by simpa using hdS) Submodule.isOneComplemented_bot
     have hchoice : ∀ d : {d : ℕ // d ∈ D},
         ∃ c : ℝ, 1 < c ∧
-          ∀ (M : Submodule 𝕜 X), Module.finrank 𝕜 M = d.1 →
+          ∀ (M : Submodule 𝕜 X), Module.finrank 𝕜 M = d.val →
             ∀ (P : X →L[𝕜] M), (∀ y : M, P y = y) → c ≤ ‖P‖ := by
       rintro ⟨d, hd⟩
       exact exists_one_lt_norm_projection_of_finrank_eq d (hd_pos d hd)
@@ -678,19 +683,19 @@ theorem not_isOneComplemented_zeroSum_piLp_one_fin_three :
   have he₂ : ‖e₂‖ = 1 := by rw [PiLp.norm_eq_of_L1, Fin.sum_univ_three]; norm_num [e₂]
   have hdiff01 : e₀ - e₁ ∈ M := by rw [hmem]; norm_num [e₀, e₁]
   have hdiff02 : e₀ - e₂ ∈ M := by rw [hmem]; norm_num [e₀, e₂]
-  have hP01 : (P e₀).1 - (P e₁).1 = e₀ - e₁ := by
+  have hP01 : (P e₀).val - (P e₁).val = e₀ - e₁ := by
     have hsub := congrArg Subtype.val (hP ⟨e₀ - e₁, hdiff01⟩)
     rwa [map_sub, Submodule.coe_sub] at hsub
-  have hP02 : (P e₀).1 - (P e₂).1 = e₀ - e₂ := by
+  have hP02 : (P e₀).val - (P e₂).val = e₀ - e₂ := by
     have hsub := congrArg Subtype.val (hP ⟨e₀ - e₂, hdiff02⟩)
     rwa [map_sub, Submodule.coe_sub] at hsub
-  set u₀ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₀).1
-  set u₁ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₁).1
-  set u₂ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₂).1
+  set u₀ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₀).val
+  set u₁ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₁).val
+  set u₂ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₂).val
   set a := u₀.ofLp 0
   set b := u₀.ofLp 1
   set c := u₀.ofLp 2
-  have habc : a + b + c = 0 := (hmem u₀).1 (P e₀).2
+  have habc : a + b + c = 0 := (hmem u₀).1 (P e₀).property
   have hu₁0 : u₁.ofLp 0 = a - 1 := by
     have h0 := congrArg (fun z : PiLp 1 (fun _ : Fin 3 ↦ ℝ) ↦ z.ofLp 0) hP01
     change a - u₁.ofLp 0 = 1 - 0 at h0

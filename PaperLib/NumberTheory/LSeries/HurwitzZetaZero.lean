@@ -3,7 +3,9 @@ module
 public import PaperLib.NumberTheory.LSeries.LerchZeta
 
 import PaperLib.NumberTheory.BernoulliPolynomial.LerchFourier
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.NumberTheory.LSeries.HurwitzZeta.Values
 
 /-!
 # Special Value of the Hurwitz Zeta Function at Zero
@@ -48,9 +50,8 @@ The proof proceeds in four elementary steps:
   `HurwitzZeta.tendsto_sum_Icc_expZeta_one_of_mem_Ioo`: ordered partial-sum convergence of
   `lerchZeta` and `expZeta` on $\mathrm{Re}(s) > 0$ and at $s = 1$ for non-integer parameters.
 - `HurwitzZeta.sinZeta_zero_left`, `HurwitzZeta.tendsto_sum_Icc_sinZeta_one`,
-  `HurwitzZeta.sinZeta_one_eq_of_mem_Ioo`, `HurwitzZeta.sinZeta_one_eq`,
-  `HurwitzZeta.cosZeta_half_one`: exact evaluation of `sinZeta a 1` (and ordered sine-series
-  limit) for all $a \in \mathbb{R}$, plus `cosZeta (1 / 2) 1 = -log 2`.
+  `HurwitzZeta.sinZeta_one_eq`, `HurwitzZeta.cosZeta_half_one`: exact evaluation of `sinZeta a 1`
+  (and ordered sine-series limit) for all $a \in \mathbb{R}$, plus `cosZeta (1 / 2) 1 = -log 2`.
 - `HurwitzZeta.hurwitzZetaOdd_zero_left`, `HurwitzZeta.hurwitzZetaOdd_apply_zero`,
   `HurwitzZeta.hurwitzZetaOdd_zero_of_mem_Ioo`, `HurwitzZeta.hurwitzZetaOdd_zero_eq`:
   exact evaluation of the odd Hurwitz zeta function at $s = 0$.
@@ -63,6 +64,11 @@ The proof proceeds in four elementary steps:
   `HurwitzZeta.hurwitzZeta_zero_three_fourths`, `HurwitzZeta.hurwitzZeta_zero_apply_zero`,
   `HurwitzZeta.hurwitzZeta_zero_apply_zero_ne_one_half`: reflection identities, concrete rational
   values, and endpoint sharpness at $a = 0$.
+
+## References
+
+* Anik Chakraborty, *Pin Equivariance and Local Dirac Boundary Problems on the Flat Mobius
+  Band*, arXiv:2610.03745 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -254,7 +260,7 @@ theorem tendsto_sum_range_lerchZeta_of_re_pos {a : ℝ} (ha : ∀ k : ℤ, a ≠
       rw [Finset.sum_range_succ, Finset.sum_range_succ, ih]
       have hpow : Complex.exp (2 * (π : ℂ) * I * (N : ℂ) * (a : ℂ)) = ζ ^ N := by
         dsimp only [ζ]
-        rw [← Complex.exp_nat_mul]
+        rw [← Complex.exp_natCast_mul]
         congr 1
         ring
       have hS : lerchExpSum a (N + 1) = lerchExpSum a N + ζ ^ N := by
@@ -315,32 +321,6 @@ theorem tendsto_sum_Icc_expZeta_one_of_mem_Ioo {a : ℝ} (ha : a ∈ Ioo (0 : �
 
 /-! ### 3. Exact evaluation of `sinZeta` at `s = 1` -/
 
-private lemma exp_two_pi_I_mul_one_sub (m : ℕ) (a : ℝ) :
-    Complex.exp (2 * (π : ℂ) * I * (m : ℂ) * ((1 - a : ℝ) : ℂ)) =
-      Complex.exp (-(2 * (π : ℂ) * I * (m : ℂ) * (a : ℂ))) := by
-  rw [show 2 * (π : ℂ) * I * (m : ℂ) * ((1 - a : ℝ) : ℂ) =
-      (m : ℂ) * (2 * (π : ℂ) * I) + -(2 * (π : ℂ) * I * (m : ℂ) * (a : ℂ)) by push_cast; ring,
-    Complex.exp_add, Complex.exp_nat_mul_two_pi_mul_I, one_mul]
-
-private lemma sum_Icc_exp_sub_one_sub_div_two_I (M : ℕ) (a : ℝ) :
-    ((∑ m ∈ Finset.Icc 1 M,
-        Complex.exp (2 * (π : ℂ) * I * (m : ℂ) * (a : ℂ)) / (m : ℂ)) -
-      (∑ m ∈ Finset.Icc 1 M,
-        Complex.exp (2 * (π : ℂ) * I * (m : ℂ) * ((1 - a : ℝ) : ℂ)) / (m : ℂ))) / (2 * I) =
-      ∑ m ∈ Finset.Icc 1 M, (Real.sin (2 * π * (m : ℝ) * a) : ℂ) / (m : ℂ) := by
-  rw [← Finset.sum_sub_distrib, Finset.sum_div]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [exp_two_pi_I_mul_one_sub, ← sub_div, Complex.ofReal_sin, Complex.sin]
-  have harg : ((2 * π * (m : ℝ) * a : ℝ) : ℂ) * I = 2 * (π : ℂ) * I * (m : ℂ) * (a : ℂ) := by
-    push_cast; ring
-  have hneg : -((2 * π * (m : ℝ) * a : ℝ) : ℂ) * I = -(2 * (π : ℂ) * I * (m : ℂ) * (a : ℂ)) := by
-    rw [neg_mul, harg]
-  rw [hneg, harg]
-  have h2I : (2 : ℂ) * I ≠ 0 := mul_ne_zero (two_ne_zero' ℂ) I_ne_zero
-  field_simp [h2I]
-  rw [I_sq]
-  ring
-
 private lemma neg_pi_mul_lerchFourierSymmSum (M : ℕ) (a : ℝ) :
     -(π : ℂ) * Bernoulli.lerchFourierSymmSum M a =
       ∑ m ∈ Finset.Icc 1 M, (Real.sin (2 * π * (m : ℝ) * a) : ℂ) / (m : ℂ) := by
@@ -351,31 +331,6 @@ private lemma neg_pi_mul_lerchFourierSymmSum (M : ℕ) (a : ℝ) :
   have hpi : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   field_simp [hpi]
 
-/-- For every $a \in (0, 1)$, the sine zeta function at $s = 1$ equals $\pi (1 / 2 - a)$. -/
-theorem sinZeta_one_eq_of_mem_Ioo {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
-    sinZeta (a : UnitAddCircle) 1 = (π : ℂ) * (1 / 2 - (a : ℂ)) := by
-  have ha1 : 1 - a ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [ha.2], by linarith [ha.1]⟩
-  have hlim_exp : Tendsto
-      (fun M : ℕ ↦ ∑ m ∈ Finset.Icc 1 M, (Real.sin (2 * π * (m : ℝ) * a) : ℂ) / (m : ℂ))
-      atTop (𝓝 (sinZeta (a : UnitAddCircle) 1)) := by
-    have hdiff := ((tendsto_sum_Icc_expZeta_one_of_mem_Ioo ha).sub
-      (tendsto_sum_Icc_expZeta_one_of_mem_Ioo ha1)).div_const (2 * I)
-    rw [coe_one_sub_unitAddCircle, ← sinZeta_eq] at hdiff
-    exact hdiff.congr fun M ↦ sum_Icc_exp_sub_one_sub_div_two_I M a
-  have hfr : Int.fract a = a := Int.fract_eq_self.mpr ⟨ha.1.le, ha.2⟩
-  have hfr_ne : Int.fract a ≠ 0 := by rw [hfr]; exact ha.1.ne'
-  have hlim_fourier : Tendsto
-      (fun M : ℕ ↦ ∑ m ∈ Finset.Icc 1 M, (Real.sin (2 * π * (m : ℝ) * a) : ℂ) / (m : ℂ))
-      atTop (𝓝 ((π : ℂ) * (1 / 2 - (a : ℂ)))) := by
-    have hfour := (Bernoulli.tendsto_lerchFourierSymmSum_of_fract_ne_zero hfr_ne).const_mul
-      (-(π : ℂ))
-    rw [hfr, bernoulliFun_one] at hfour
-    have htarget : -(π : ℂ) * (((a - 1 / 2 : ℝ) : ℂ)) = (π : ℂ) * (1 / 2 - (a : ℂ)) := by
-      push_cast; ring
-    rw [htarget] at hfour
-    exact hfour.congr fun M ↦ neg_pi_mul_lerchFourierSymmSum M a
-  exact tendsto_nhds_unique hlim_exp hlim_fourier
-
 /-- Exact formula for `sinZeta (a : UnitAddCircle) 1` valid for all $a \in \mathbb{R}$: it equals
 $0$ when $a \in \mathbb{Z}$ ($\{a\} = 0$) and $\pi (1 / 2 - \{a\})$ otherwise. -/
 theorem sinZeta_one_eq (a : ℝ) :
@@ -384,7 +339,7 @@ theorem sinZeta_one_eq (a : ℝ) :
   rw [← coe_fract_unitAddCircle a]
   split_ifs with hfr
   · rw [hfr, QuotientAddGroup.mk_zero, sinZeta_zero_left]
-  · exact sinZeta_one_eq_of_mem_Ioo
+  · exact sinZeta_one_of_mem_Ioo
       ⟨lt_of_le_of_ne (Int.fract_nonneg a) (Ne.symm hfr), Int.fract_lt_one a⟩
 
 /-- Ordered convergence of the Fourier sine series $\sum_{m=1}^{M} \sin(2\pi m a) / m$ to
@@ -415,7 +370,7 @@ theorem tendsto_sum_Icc_sinZeta_one (a : ℝ) :
 theorem cosZeta_half_one :
     cosZeta ((1 / 2 : ℝ) : UnitAddCircle) 1 = -(Real.log 2 : ℂ) := by
   have hsin : sinZeta ((1 / 2 : ℝ) : UnitAddCircle) 1 = 0 := by
-    rw [sinZeta_one_eq_of_mem_Ioo ⟨by norm_num, by norm_num⟩]
+    rw [sinZeta_one_of_mem_Ioo ⟨by norm_num, by norm_num⟩]
     push_cast
     ring
   have hexp := expZeta_half_one
@@ -447,9 +402,8 @@ theorem hurwitzZetaOdd_apply_zero (a : UnitAddCircle) :
 
 /-- For every $a \in (0, 1)$, `hurwitzZetaOdd (a : UnitAddCircle) 0 = 1 / 2 - a`. -/
 theorem hurwitzZetaOdd_zero_of_mem_Ioo {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
-    hurwitzZetaOdd (a : UnitAddCircle) 0 = 1 / 2 - (a : ℂ) := by
-  rw [hurwitzZetaOdd_apply_zero, sinZeta_one_eq_of_mem_Ioo ha,
-    mul_div_cancel_left₀ _ (ofReal_ne_zero.mpr Real.pi_ne_zero)]
+    hurwitzZetaOdd (a : UnitAddCircle) 0 = 1 / 2 - (a : ℂ) :=
+  hurwitzZetaOdd_apply_zero_of_mem_Ioo ha
 
 /-- Exact formula for `hurwitzZetaOdd (a : UnitAddCircle) 0` valid for all $a \in \mathbb{R}$:
 it equals $0$ when $\{a\} = 0$ and $1 / 2 - \{a\}$ otherwise. -/
@@ -464,22 +418,14 @@ theorem hurwitzZetaOdd_zero_eq (a : ℝ) :
 /-- **Special value of the Hurwitz zeta function at $s = 0$**: for every $a \in (0, 1]$,
 $\zeta(0, a) = \frac{1}{2} - a$. -/
 theorem hurwitzZeta_zero_eq {a : ℝ} (ha : a ∈ Ioc (0 : ℝ) 1) :
-    hurwitzZeta (a : UnitAddCircle) 0 = 1 / 2 - (a : ℂ) := by
-  rcases ha.2.eq_or_lt with rfl | hlt
-  · rw [show ((1 : ℝ) : UnitAddCircle) = 0 by simp, hurwitzZeta_zero, riemannZeta_zero]
-    push_cast
-    ring
-  · have ha_oo : a ∈ Ioo (0 : ℝ) 1 := ⟨ha.1, hlt⟩
-    have ha_ne : (a : UnitAddCircle) ≠ 0 :=
-      unitAddCircle_ne_zero_of_not_int (not_int_of_mem_Ioo ha_oo)
-    rw [hurwitzZeta, hurwitzZetaEven_apply_zero, ite_eq_right ha_ne, zero_add,
-      hurwitzZetaOdd_zero_of_mem_Ioo ha_oo]
+    hurwitzZeta (a : UnitAddCircle) 0 = 1 / 2 - (a : ℂ) :=
+  hurwitzZeta_apply_zero_of_mem_Ioc ha
 
 /-- Open-interval specialization: for every $a \in (0, 1)$,
 `hurwitzZeta (a : UnitAddCircle) 0 = 1 / 2 - a`. -/
 theorem hurwitzZeta_zero_of_mem_Ioo {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
     hurwitzZeta (a : UnitAddCircle) 0 = 1 / 2 - (a : ℂ) :=
-  hurwitzZeta_zero_eq ⟨ha.1, ha.2.le⟩
+  hurwitzZeta_apply_zero_of_mem_Ioc ⟨ha.1, ha.2.le⟩
 
 /-- Left-closed interval formula on $[0, 1)$: `hurwitzZeta (a : UnitAddCircle) 0` equals $-1 / 2$
 at $a = 0$ and $1 / 2 - a$ for $a \in (0, 1)$. -/
@@ -520,21 +466,21 @@ theorem hurwitzZeta_zero_add_one_sub {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
 /-- Concrete evaluation at $a = 1 / 2$: $\zeta(0, 1 / 2) = 0$. -/
 theorem hurwitzZeta_zero_one_half :
     hurwitzZeta ((1 / 2 : ℝ) : UnitAddCircle) 0 = 0 := by
-  rw [hurwitzZeta_zero_eq ⟨by norm_num, by norm_num⟩]
+  rw [hurwitzZeta_apply_zero_of_mem_Ioc ⟨by norm_num, by norm_num⟩]
   push_cast
   ring
 
 /-- Concrete evaluation at $a = 1 / 4$: $\zeta(0, 1 / 4) = 1 / 4$. -/
 theorem hurwitzZeta_zero_one_fourth :
     hurwitzZeta ((1 / 4 : ℝ) : UnitAddCircle) 0 = 1 / 4 := by
-  rw [hurwitzZeta_zero_eq ⟨by norm_num, by norm_num⟩]
+  rw [hurwitzZeta_apply_zero_of_mem_Ioc ⟨by norm_num, by norm_num⟩]
   push_cast
   ring
 
 /-- Concrete evaluation at $a = 3 / 4$: $\zeta(0, 3 / 4) = -1 / 4$. -/
 theorem hurwitzZeta_zero_three_fourths :
     hurwitzZeta ((3 / 4 : ℝ) : UnitAddCircle) 0 = -1 / 4 := by
-  rw [hurwitzZeta_zero_eq ⟨by norm_num, by norm_num⟩]
+  rw [hurwitzZeta_apply_zero_of_mem_Ioc ⟨by norm_num, by norm_num⟩]
   push_cast
   ring
 

@@ -227,7 +227,7 @@ theorem IsMonomialIdeal.mul_X_pow_colon_X_pow {I : Ideal (MvPolynomial V R)}
     have hβ'I : β' ∈ monomialUpperSet I := (monomialUpperSet I).upper le_self_add hβ
     have hsum_eq : Finsupp.single v a + β' = α + β := by
       ext x
-      simp only [β', Finsupp.add_apply, Finsupp.tsub_apply]
+      simp only [β', add_apply, Finsupp.tsub_apply]
       have hax : Finsupp.single v a x ≤ α x := ha_le x
       omega
     have hle' : Finsupp.single v a + β' ≤ Finsupp.single v b + δ := hsum_eq.trans_le hle
@@ -235,10 +235,10 @@ theorem IsMonomialIdeal.mul_X_pow_colon_X_pow {I : Ideal (MvPolynomial V R)}
       β' - Finsupp.single v (b - a), ?_, ?_⟩
     · rw [mem_monomialUpperSet_iff, mem_colon_singleton_monomial_iff]
       exact (monomialUpperSet I).upper
-        (fun x ↦ by simp only [Finsupp.add_apply, Finsupp.tsub_apply]; omega) hβ'I
+        (fun x ↦ by simp only [add_apply, Finsupp.tsub_apply]; omega) hβ'I
     · intro x
       have hx := hle' x
-      simp only [Finsupp.add_apply, Finsupp.tsub_apply] at hx ⊢
+      simp only [add_apply, Finsupp.tsub_apply] at hx ⊢
       by_cases hxv : x = v
       · subst hxv
         rw [Finsupp.single_eq_same, Finsupp.single_eq_same] at hx
@@ -256,7 +256,7 @@ theorem IsMonomialIdeal.mul_X_pow_colon_X_pow {I : Ideal (MvPolynomial V R)}
     intro x
     have hx := hle x
     have habx := hab_le x
-    simp only [Finsupp.add_apply] at hx ⊢
+    simp only [add_apply] at hx ⊢
     by_cases hxv : x = v
     · subst hxv
       rw [Finsupp.single_eq_same] at habx
@@ -285,24 +285,24 @@ lemma weightedEdgeExponent_def (w : V → ℕ) (u v : V) :
 /-- Coordinatewise evaluation of `weightedEdgeExponent w u v` at `x : V`. -/
 @[simp, grind =] theorem weightedEdgeExponent_apply [DecidableEq V] (w : V → ℕ) (u v x : V) :
     weightedEdgeExponent w u v x = (if u = x then 1 else 0) + (if v = x then w v else 0) := by
-  simp [weightedEdgeExponent_def, Finsupp.single_apply]
+  simp [weightedEdgeExponent_def, Finsupp.single_apply, eq_comm]
 
 /-- At distinct endpoints `u ≠ v`, `(weightedEdgeExponent w u v) u = 1`. -/
 theorem weightedEdgeExponent_apply_left {w : V → ℕ} {u v : V} (hne : u ≠ v) :
     weightedEdgeExponent w u v u = 1 := by
-  rw [weightedEdgeExponent_def, Finsupp.add_apply, Finsupp.single_eq_same,
+  rw [weightedEdgeExponent_def, add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne hne, add_zero]
 
 /-- At distinct endpoints `u ≠ v`, `(weightedEdgeExponent w u v) v = w v`. -/
 theorem weightedEdgeExponent_apply_right {w : V → ℕ} {u v : V} (hne : u ≠ v) :
     weightedEdgeExponent w u v v = w v := by
-  rw [weightedEdgeExponent_def, Finsupp.add_apply, Finsupp.single_eq_of_ne hne.symm,
+  rw [weightedEdgeExponent_def, add_apply, Finsupp.single_eq_of_ne hne.symm,
     Finsupp.single_eq_same, zero_add]
 
 /-- Outside `{u, v}`, `weightedEdgeExponent w u v` vanishes. -/
 theorem weightedEdgeExponent_apply_of_ne (w : V → ℕ) {u v x : V} (hxu : x ≠ u) (hxv : x ≠ v) :
     weightedEdgeExponent w u v x = 0 := by
-  rw [weightedEdgeExponent_def, Finsupp.add_apply, Finsupp.single_eq_of_ne hxu,
+  rw [weightedEdgeExponent_def, add_apply, Finsupp.single_eq_of_ne hxu,
     Finsupp.single_eq_of_ne hxv, add_zero]
 
 /-- For distinct `u ≠ v` with `1 ≤ w v`, the support of `weightedEdgeExponent w u v` is `{u, v}`.
@@ -322,7 +322,7 @@ theorem weightedEdgeExponent_ne_zero (w : V → ℕ) (u v : V) :
     weightedEdgeExponent w u v ≠ 0 := by
   intro h
   have hu : weightedEdgeExponent w u v u = 0 := by rw [h]; rfl
-  rw [weightedEdgeExponent_def, Finsupp.add_apply, Finsupp.single_eq_same] at hu
+  rw [weightedEdgeExponent_def, add_apply, Finsupp.single_eq_same] at hu
   omega
 
 section Semiring

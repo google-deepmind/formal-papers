@@ -38,6 +38,12 @@ uncertainty bound for formally self-adjoint (and self-adjoint) unbounded partial
 * `LinearPMap.exists_robertson_schrodinger_eq_with_nonzero_cov_fin_two`,
   `LinearPMap.exists_not_robertson_schrodinger_of_not_isFormalAdjoint`:
   nontrivial equality and hypothesis-sharpness witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Dong-Xiao Zhang, Hu Lou, Jun-Jie Zhang, Jun Zhu, Deyu Meng, *Neural Uncertainty Principle: A
+  Unified View of Adversarial Fragility and LLM Hallucination*, arXiv:2603.19562 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -451,10 +457,10 @@ private lemma isFormalAdjoint_qubitOpFromMatrix {M : Matrix (Fin 2) (Fin 2) ℂ}
     (hM : M.IsHermitian) :
     (qubitOpFromMatrix M).IsFormalAdjoint (qubitOpFromMatrix M) := by
   intro x y
-  have hx : ∀ i : Fin 2, ((qubitOpFromMatrix M) x) i = ∑ j : Fin 2, M i j * x.1 j :=
-    qubitOpFromMatrix_apply M x.1 x.2
-  have hy : ∀ i : Fin 2, ((qubitOpFromMatrix M) y) i = ∑ j : Fin 2, M i j * y.1 j :=
-    qubitOpFromMatrix_apply M y.1 y.2
+  have hx : ∀ i : Fin 2, ((qubitOpFromMatrix M) x) i = ∑ j : Fin 2, M i j * x.val j :=
+    qubitOpFromMatrix_apply M x.val x.property
+  have hy : ∀ i : Fin 2, ((qubitOpFromMatrix M) y) i = ∑ j : Fin 2, M i j * y.val j :=
+    qubitOpFromMatrix_apply M y.val y.property
   simp only [PiLp.inner_apply, hx, hy, RCLike.inner_apply, starRingEnd_apply,
     Fin.sum_univ_two, star_add, star_mul]
   have h00 : star (M 0 0) = M 0 0 := hM.apply 0 0

@@ -37,6 +37,11 @@ and the complex-Hermitian Kraus transfer.
 - `Matrix.posDef_neg_integral_of_isControllable`,
   `Matrix.neumann_series_generalizedLyapunov_sym`,
   `Matrix.tfae_positiveLyapunov_sym`.
+
+## References
+
+* Heike Faßbender, Serkan Gugercin, Till Peters, *Bilinear Quadratic Output Systems and Balanced
+  Truncation*, arXiv:2507.03684 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,7 +219,7 @@ private lemma exp_add_mem_cone_of_nonneg {F : Type*} [NormedAddCommGroup F] [Nor
           rw [norm_smul, Real.norm_of_nonneg (by positivity)]
           exact mul_le_mul_of_nonneg_left (norm_add_le U V) (by positivity))
     have hr_pow : r ^ (k + 1) = M := by
-      dsimp [r, M]; rw [← Real.exp_nat_mul]; congr 1; push_cast; field_simp
+      dsimp [r, M]; rw [← Real.exp_natCast_mul]; congr 1; push_cast; field_simp
     calc ‖(A_k k ^ (k + 1)) x₀ - NormedSpace.exp (t • (U + V)) x₀‖
         = ‖(A_k k ^ (k + 1) - B_k k ^ (k + 1)) x₀‖ := by rw [← hBk_pow k]; rfl
       _ ≤ ‖A_k k ^ (k + 1) - B_k k ^ (k + 1)‖ * ‖x₀‖ := ContinuousLinearMap.le_opNorm _ _
@@ -257,8 +262,7 @@ private lemma isHermitian_norm_smul_one_sandwich {n 𝕜 : Type*} [Fintype n] [D
     fun v ↦ by
       let x : EuclideanSpace 𝕜 n := WithLp.toLp 2 v
       have hinner : star v ⬝ᵥ H *ᵥ v = ⟪x, Matrix.toEuclideanCLM (𝕜 := 𝕜) H x⟫_𝕜 := by
-        simp [x, PiLp.inner_apply, dotProduct, Matrix.toEuclideanCLM_toLp, RCLike.inner_apply,
-          mul_comm]
+        simp [x, PiLp.inner_apply, dotProduct, RCLike.inner_apply, mul_comm]
       have hnorm_sq : RCLike.re (star v ⬝ᵥ v) = ‖x‖ ^ 2 := by
         rw [EuclideanSpace.norm_sq_eq]
         simp only [x, dotProduct, Pi.star_apply, RCLike.star_def, map_sum, RCLike.conj_mul,
@@ -358,7 +362,7 @@ private lemma isHermitian_l2_opNorm_le_of_posSemidef_sandwich {n 𝕜 : Type*} [
   have hM_le : RCLike.re (star v ⬝ᵥ M *ᵥ v) ≤ ‖M‖ := by
     have hid : star v ⬝ᵥ M *ᵥ v =
         ⟪WithLp.toLp 2 v, Matrix.toEuclideanCLM (𝕜 := 𝕜) M (WithLp.toLp 2 v)⟫_𝕜 := by
-      simp [PiLp.inner_apply, dotProduct, Matrix.toEuclideanCLM_toLp, RCLike.inner_apply, mul_comm]
+      simp [PiLp.inner_apply, dotProduct, RCLike.inner_apply, mul_comm]
     rw [hid]
     refine (RCLike.re_le_norm _).trans <| (norm_inner_le_norm _ _).trans ?_
     rw [hv_norm, one_mul, ← Matrix.l2_opNorm_toEuclideanCLM]
@@ -399,41 +403,42 @@ private def hermProjCLM {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike �
     (Continuous.const_smul (continuous_id.add continuous_id.matrix_conjTranspose) (1 / 2 : ℝ)) _
 
 private lemma hermProjCLM_coe {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
-    (H : hermSubmodule n 𝕜) : hermProjCLM H.1 = H := Subtype.ext <| by
-  change (1 / 2 : ℝ) • (H.1 + H.1ᴴ) = H.1; rw [H.2.eq, ← two_smul ℝ, smul_smul]; norm_num
+    (H : hermSubmodule n 𝕜) : hermProjCLM H.val = H := Subtype.ext <| by
+  change (1 / 2 : ℝ) • (H.val + H.valᴴ) =
+      H.val; rw [H.property.eq, ← two_smul ℝ, smul_smul]; norm_num
 
 private lemma herm_opNorm_le_of_posDef_orderUnit {n 𝕜 : Type*} [Fintype n] [DecidableEq n]
     [RCLike 𝕜] {T : hermSubmodule n 𝕜 →L[ℝ] hermSubmodule n 𝕜}
-    (hT_pos : ∀ M : hermSubmodule n 𝕜, M.1.PosSemidef → (T M).1.PosSemidef)
+    (hT_pos : ∀ M : hermSubmodule n 𝕜, M.val.PosSemidef → (T M).val.PosSemidef)
     {X : hermSubmodule n 𝕜} {aX : ℝ} (haX_pos : 0 < aX)
-    (haX_le : (X.1 - (aX : 𝕜) • (1 : Matrix n n 𝕜)).PosSemidef) {r : ℝ} (hr : 0 ≤ r)
-    (hTX : (r • X - T X).1.PosSemidef) :
-    ‖T‖ ≤ aX⁻¹ * ‖X.1‖ * r := by
+    (haX_le : (X.val - (aX : 𝕜) • (1 : Matrix n n 𝕜)).PosSemidef) {r : ℝ} (hr : 0 ≤ r)
+    (hTX : (r • X - T X).val.PosSemidef) :
+    ‖T‖ ≤ aX⁻¹ * ‖X.val‖ * r := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun Z ↦ ?_
-  have hZ_sand := isHermitian_norm_smul_one_sandwich Z.2
-  let cZ : ℝ := aX⁻¹ * ‖Z.1‖; have hcZ_nn : 0 ≤ cZ := by positivity
-  have hZ_up : (cZ • X - Z).1.PosSemidef := by
-    have hde : cZ • X.1 - Z.1 = cZ • (X.1 - (aX : 𝕜) • 1) + ((‖Z.1‖ : 𝕜) • 1 - Z.1) := by
+  have hZ_sand := isHermitian_norm_smul_one_sandwich Z.property
+  let cZ : ℝ := aX⁻¹ * ‖Z.val‖; have hcZ_nn : 0 ≤ cZ := by positivity
+  have hZ_up : (cZ • X - Z).val.PosSemidef := by
+    have hde : cZ • X.val - Z.val = cZ • (X.val - (aX : 𝕜) • 1) + ((‖Z.val‖ : 𝕜) • 1 - Z.val) := by
       rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) cZ, RCLike.real_smul_eq_coe_smul (K := 𝕜) cZ,
-        smul_sub, smul_smul, ← RCLike.ofReal_mul, show cZ * aX = ‖Z.1‖ by dsimp [cZ]; field_simp]
+        smul_sub, smul_smul, ← RCLike.ofReal_mul, show cZ * aX = ‖Z.val‖ by dsimp [cZ]; field_simp]
       abel
-    change (cZ • X.1 - Z.1).PosSemidef; rw [hde]; exact (haX_le.smul hcZ_nn).add hZ_sand.1
-  have hZ_lo : (cZ • X + Z).1.PosSemidef := by
-    have hde : cZ • X.1 + Z.1 = cZ • (X.1 - (aX : 𝕜) • 1) + ((‖Z.1‖ : 𝕜) • 1 + Z.1) := by
+    change (cZ • X.val - Z.val).PosSemidef; rw [hde]; exact (haX_le.smul hcZ_nn).add hZ_sand.1
+  have hZ_lo : (cZ • X + Z).val.PosSemidef := by
+    have hde : cZ • X.val + Z.val = cZ • (X.val - (aX : 𝕜) • 1) + ((‖Z.val‖ : 𝕜) • 1 + Z.val) := by
       rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) cZ, RCLike.real_smul_eq_coe_smul (K := 𝕜) cZ,
-        smul_sub, smul_smul, ← RCLike.ofReal_mul, show cZ * aX = ‖Z.1‖ by dsimp [cZ]; field_simp]
+        smul_sub, smul_smul, ← RCLike.ofReal_mul, show cZ * aX = ‖Z.val‖ by dsimp [cZ]; field_simp]
       abel
-    change (cZ • X.1 + Z.1).PosSemidef; rw [hde]; exact (haX_le.smul hcZ_nn).add hZ_sand.2
-  have hTZ_up : (cZ • r • X.1 - (T Z).1).PosSemidef := by
-    rw [show cZ • r • X.1 - (T Z).1 = (T (cZ • X - Z)).1 + cZ • (r • X - T X).1 by
+    change (cZ • X.val + Z.val).PosSemidef; rw [hde]; exact (haX_le.smul hcZ_nn).add hZ_sand.2
+  have hTZ_up : (cZ • r • X.val - (T Z).val).PosSemidef := by
+    rw [show cZ • r • X.val - (T Z).val = (T (cZ • X - Z)).val + cZ • (r • X - T X).val by
       simp only [map_sub, map_smul, Submodule.coe_sub, Submodule.coe_smul, smul_sub]; abel]
     exact (hT_pos _ hZ_up).add (hTX.smul hcZ_nn)
-  have hTZ_lo : (cZ • r • X.1 + (T Z).1).PosSemidef := by
-    rw [show cZ • r • X.1 + (T Z).1 = (T (cZ • X + Z)).1 + cZ • (r • X - T X).1 by
+  have hTZ_lo : (cZ • r • X.val + (T Z).val).PosSemidef := by
+    rw [show cZ • r • X.val + (T Z).val = (T (cZ • X + Z)).val + cZ • (r • X - T X).val by
       simp only [map_add, map_smul, Submodule.coe_add, Submodule.coe_sub, Submodule.coe_smul,
         smul_sub]; abel]
     exact (hT_pos _ hZ_lo).add (hTX.smul hcZ_nn)
-  refine (isHermitian_l2_opNorm_le_of_posSemidef_sandwich (T Z).2 hTZ_up hTZ_lo).trans_eq ?_
+  refine (isHermitian_l2_opNorm_le_of_posSemidef_sandwich (T Z).property hTZ_up hTZ_lo).trans_eq ?_
   rw [norm_smul, norm_smul, Real.norm_of_nonneg hcZ_nn, Real.norm_of_nonneg hr]; dsimp [cZ]; ring
 
 end ConeAndOrderUnit
@@ -449,27 +454,28 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 /-- The real-linear Lyapunov operator `H ↦ A_𝕜 * H + H * A_𝕜ᴴ` on `hermSubmodule n 𝕜`. -/
 def hermLyapunovCLM (𝕜 : Type*) [RCLike 𝕜] (A : Matrix n n ℝ) :
     hermSubmodule n 𝕜 →L[ℝ] hermSubmodule n 𝕜 where
-  toFun H := ⟨A.map (algebraMap ℝ 𝕜) * H.1 + H.1 * (A.map (algebraMap ℝ 𝕜))ᴴ, by
-    change (A.map (algebraMap ℝ 𝕜) * H.1 + H.1 * (A.map (algebraMap ℝ 𝕜))ᴴ).IsHermitian
+  toFun H := ⟨A.map (algebraMap ℝ 𝕜) * H.val + H.val * (A.map (algebraMap ℝ 𝕜))ᴴ, by
+    change (A.map (algebraMap ℝ 𝕜) * H.val + H.val * (A.map (algebraMap ℝ 𝕜))ᴴ).IsHermitian
     rw [IsHermitian, Matrix.conjTranspose_add, Matrix.conjTranspose_mul,
-      Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, H.2.eq, add_comm]⟩
+      Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, H.property.eq, add_comm]⟩
   map_add' X Y := Subtype.ext <| by
-    change A.map (algebraMap ℝ 𝕜) * (X.1 + Y.1) + (X.1 + Y.1) * (A.map (algebraMap ℝ 𝕜))ᴴ = _
+    change A.map (algebraMap ℝ 𝕜) * (X.val + Y.val) + (X.val +
+        Y.val) * (A.map (algebraMap ℝ 𝕜))ᴴ = _
     rw [Matrix.mul_add, Matrix.add_mul]; exact add_add_add_comm _ _ _ _
   map_smul' c X := Subtype.ext <| by
-    change A.map (algebraMap ℝ 𝕜) * (c • X.1) + (c • X.1) * (A.map (algebraMap ℝ 𝕜))ᴴ =
-      c • (A.map (algebraMap ℝ 𝕜) * X.1 + X.1 * (A.map (algebraMap ℝ 𝕜))ᴴ)
+    change A.map (algebraMap ℝ 𝕜) * (c • X.val) + (c • X.val) * (A.map (algebraMap ℝ 𝕜))ᴴ =
+      c • (A.map (algebraMap ℝ 𝕜) * X.val + X.val * (A.map (algebraMap ℝ 𝕜))ᴴ)
     rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) c, Matrix.mul_smul, Matrix.smul_mul, ← smul_add,
       ← RCLike.real_smul_eq_coe_smul (K := 𝕜) c]
   cont := by
     let A𝕜 : Matrix n n 𝕜 := A.map (algebraMap ℝ 𝕜)
-    exact Continuous.subtype_mk ((continuous_const.mul continuous_subtype_val).add
-      (continuous_subtype_val.mul continuous_const)) _
+    exact Continuous.subtype_mk ((continuous_const.mul continuous_subtypeVal).add
+      (continuous_subtypeVal.mul continuous_const)) _
 
 private lemma exp_smul_hermLyapunovCLM_apply {𝕜 : Type*} [RCLike 𝕜]
     (A : Matrix n n ℝ) (H : hermSubmodule n 𝕜) {t : ℝ} (ht : 0 ≤ t) :
-    (NormedSpace.exp (t • hermLyapunovCLM 𝕜 A) H).1 =
-      ((NormedSpace.exp (t • A)).map (algebraMap ℝ 𝕜)) * H.1 *
+    (NormedSpace.exp (t • hermLyapunovCLM 𝕜 A) H).val =
+      ((NormedSpace.exp (t • A)).map (algebraMap ℝ 𝕜)) * H.val *
         ((NormedSpace.exp (t • A)).map (algebraMap ℝ 𝕜))ᴴ := by
   have : CompleteSpace (hermSubmodule n 𝕜) := (isClosed_hermSubmodule n 𝕜).completeSpace_coe
   let A𝕜 : Matrix n n 𝕜 := A.map (algebraMap ℝ 𝕜)
@@ -494,10 +500,10 @@ private lemma exp_smul_hermLyapunovCLM_apply {𝕜 : Type*} [RCLike 𝕜]
       ← hexp_map Aᵀ s, ← Matrix.transpose_smul, Matrix.exp_transpose]
     ext i j; simp [Matrix.conjTranspose_apply]
   let z : ℝ → hermSubmodule n 𝕜 := fun s ↦
-    ⟨NormedSpace.exp (s • A𝕜) * H.1 * (NormedSpace.exp (s • A𝕜))ᴴ, by
-      change (NormedSpace.exp (s • A𝕜) * H.1 * (NormedSpace.exp (s • A𝕜))ᴴ).IsHermitian
+    ⟨NormedSpace.exp (s • A𝕜) * H.val * (NormedSpace.exp (s • A𝕜))ᴴ, by
+      change (NormedSpace.exp (s • A𝕜) * H.val * (NormedSpace.exp (s • A𝕜))ᴴ).IsHermitian
       rw [IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
-        Matrix.conjTranspose_conjTranspose, H.2.eq, Matrix.mul_assoc]⟩
+        Matrix.conjTranspose_conjTranspose, H.property.eq, Matrix.mul_assoc]⟩
   have hz_cont : Continuous z := by
     let : NormedAlgebra ℚ (Matrix n n 𝕜) := .restrictScalars ℚ ℝ _
     exact Continuous.subtype_mk (((NormedSpace.exp_continuous.comp
@@ -512,12 +518,12 @@ private lemma exp_smul_hermLyapunovCLM_apply {𝕜 : Type*} [RCLike 𝕜]
     have hR : HasDerivAt (fun r : ℝ ↦ (NormedSpace.exp (r • A𝕜))ᴴ)
         ((NormedSpace.exp (s • A𝕜))ᴴ * A𝕜ᴴ) s := by
       simpa only [← hconj_exp] using hasDerivAt_exp_smul_const A𝕜ᴴ s
-    have hval : HasDerivAt (fun r : ℝ ↦ (z r).1) (hermLyapunovCLM 𝕜 A (z s)).1 s := by
-      refine ((hL.mul_const H.1).mul hR).congr_deriv ?_
-      change A𝕜 * NormedSpace.exp (s • A𝕜) * H.1 * (NormedSpace.exp (s • A𝕜))ᴴ +
-        NormedSpace.exp (s • A𝕜) * H.1 * ((NormedSpace.exp (s • A𝕜))ᴴ * A𝕜ᴴ) =
-        A𝕜 * (NormedSpace.exp (s • A𝕜) * H.1 * (NormedSpace.exp (s • A𝕜))ᴴ) +
-        NormedSpace.exp (s • A𝕜) * H.1 * (NormedSpace.exp (s • A𝕜))ᴴ * A𝕜ᴴ
+    have hval : HasDerivAt (fun r : ℝ ↦ (z r).val) (hermLyapunovCLM 𝕜 A (z s)).val s := by
+      refine ((hL.mul_const H.val).mul hR).congr_deriv ?_
+      change A𝕜 * NormedSpace.exp (s • A𝕜) * H.val * (NormedSpace.exp (s • A𝕜))ᴴ +
+        NormedSpace.exp (s • A𝕜) * H.val * ((NormedSpace.exp (s • A𝕜))ᴴ * A𝕜ᴴ) =
+        A𝕜 * (NormedSpace.exp (s • A𝕜) * H.val * (NormedSpace.exp (s • A𝕜))ᴴ) +
+        NormedSpace.exp (s • A𝕜) * H.val * (NormedSpace.exp (s • A𝕜))ᴴ * A𝕜ᴴ
       simp only [Matrix.mul_assoc]
     have hsub : HasDerivAt z (hermLyapunovCLM 𝕜 A (z s)) s := by
       rw [hasDerivAt_iff_tendsto_slope_zero, tendsto_subtype_rng]
@@ -530,39 +536,41 @@ private lemma exp_smul_hermLyapunovCLM_apply {𝕜 : Type*} [RCLike 𝕜]
 
 private lemma exp_add_herm_posSemidef {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n ℝ}
     {Φ : hermSubmodule n 𝕜 →L[ℝ] hermSubmodule n 𝕜}
-    (hΦ : ∀ M : hermSubmodule n 𝕜, M.1.PosSemidef → (Φ M).1.PosSemidef)
-    {t : ℝ} (ht : 0 ≤ t) {X : hermSubmodule n 𝕜} (hX : X.1.PosSemidef) :
-    (NormedSpace.exp (t • (hermLyapunovCLM 𝕜 A + Φ)) X).1.PosSemidef ∧ (1 : Matrix n n ℝ) = 1 := by
+    (hΦ : ∀ M : hermSubmodule n 𝕜, M.val.PosSemidef → (Φ M).val.PosSemidef)
+    {t : ℝ} (ht : 0 ≤ t) {X : hermSubmodule n 𝕜} (hX : X.val.PosSemidef) :
+    (NormedSpace.exp (t • (hermLyapunovCLM 𝕜 A + Φ)) X).val.PosSemidef ∧
+        (1 : Matrix n n ℝ) = 1 := by
   refine ⟨?_, rfl⟩
   have : CompleteSpace (hermSubmodule n 𝕜) := (isClosed_hermSubmodule n 𝕜).completeSpace_coe
-  let K : Set (hermSubmodule n 𝕜) := {M | M.1.PosSemidef}
+  let K : Set (hermSubmodule n 𝕜) := {M | M.val.PosSemidef}
   exact exp_add_mem_cone_of_nonneg (K := K)
-    (_root_.isClosed_setOfPred_posSemidef.preimage continuous_subtype_val)
+    (_root_.isClosed_setOfPred_posSemidef.preimage continuous_subtypeVal)
     PosSemidef.zero (fun _ hx _ hy ↦ hx.add hy)
-    (fun c hc M hM ↦ show (c • M.1).PosSemidef from hM.smul hc)
+    (fun c hc M hM ↦ show (c • M.val).PosSemidef from hM.smul hc)
     (fun s hs M hM ↦ by
-      change (NormedSpace.exp (s • hermLyapunovCLM 𝕜 A) M).1.PosSemidef
+      change (NormedSpace.exp (s • hermLyapunovCLM 𝕜 A) M).val.PosSemidef
       rw [exp_smul_hermLyapunovCLM_apply A M hs]; exact hM.mul_mul_conjTranspose_same _)
     (fun M hM ↦ hΦ M hM) ht hX
 
 private lemma posSemidef_setIntegral_herm {𝕜 : Type*} [RCLike 𝕜]
     {g : ℝ → hermSubmodule n 𝕜} {s : Set ℝ} (hs : MeasurableSet s) (hg_int : IntegrableOn g s)
-    (hg_psd : ∀ t ∈ s, (g t).1.PosSemidef) : (∫ t in s, g t).1.PosSemidef := by
+    (hg_psd : ∀ t ∈ s, (g t).val.PosSemidef) : (∫ t in s, g t).val.PosSemidef := by
   have : CompleteSpace (hermSubmodule n 𝕜) := (isClosed_hermSubmodule n 𝕜).completeSpace_coe
   let Q (v : n → 𝕜) : hermSubmodule n 𝕜 →L[ℝ] ℝ :=
-    { toFun := fun M ↦ RCLike.re (star v ⬝ᵥ M.1 *ᵥ v)
+    { toFun := fun M ↦ RCLike.re (star v ⬝ᵥ M.val *ᵥ v)
       map_add' := fun M N ↦ by
-        change RCLike.re (star v ⬝ᵥ (M.1 + N.1) *ᵥ v) = _
+        change RCLike.re (star v ⬝ᵥ (M.val + N.val) *ᵥ v) = _
         rw [Matrix.add_mulVec, dotProduct_add, map_add]
       map_smul' := fun c M ↦ by
-        change RCLike.re (star v ⬝ᵥ (c • M.1) *ᵥ v) = _
+        change RCLike.re (star v ⬝ᵥ (c • M.val) *ᵥ v) = _
         rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) c, Matrix.smul_mulVec, dotProduct_smul,
           smul_eq_mul, RCLike.mul_re, RCLike.ofReal_re, RCLike.ofReal_im, zero_mul, sub_zero,
           RingHom.id_apply, smul_eq_mul]
       cont := RCLike.continuous_re.comp (Continuous.dotProduct continuous_const
-        (continuous_subtype_val.matrix_mulVec continuous_const)) }
-  refine PosSemidef.of_dotProduct_mulVec_nonneg (∫ t in s, g t).2 fun v ↦ RCLike.nonneg_iff.mpr
-    ⟨?_, RCLike.conj_eq_iff_im.mp ((∫ t in s, g t).2.star_dotProduct_mulVec_comm v v)⟩
+        (continuous_subtypeVal.matrix_mulVec continuous_const)) }
+  refine PosSemidef.of_dotProduct_mulVec_nonneg
+      (∫ t in s, g t).property fun v ↦ RCLike.nonneg_iff.mpr
+    ⟨?_, RCLike.conj_eq_iff_im.mp ((∫ t in s, g t).property.star_dotProduct_mulVec_comm v v)⟩
   change 0 ≤ Q v (∫ t in s, g t)
   rw [← (Q v).integral_comp_comm hg_int]
   exact setIntegral_nonneg hs fun t ht ↦ (hg_psd t ht).re_dotProduct_nonneg v
@@ -579,22 +587,22 @@ theorem isHurwitzOp_hermLyapunovCLM_of_isHurwitzStable {𝕜 : Type*} [RCLike �
       cont := continuous_id.matrix_map RCLike.continuous_ofReal }
   refine isHurwitzOp_of_exp_decay (K := ‖cmatL‖ ^ 2 * K ^ 2) (α := 2 * α) (by positivity)
     fun t ht ↦ ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun H ↦ ?_
-  change ‖(NormedSpace.exp (t • hermLyapunovCLM 𝕜 A) H).1‖ ≤ _
+  change ‖(NormedSpace.exp (t • hermLyapunovCLM 𝕜 A) H).val‖ ≤ _
   rw [exp_smul_hermLyapunovCLM_apply A H ht]
   have hn1 : ‖cmatL (NormedSpace.exp (t • A))‖ ≤ ‖cmatL‖ * (K * Real.exp (-α * t)) :=
     (cmatL.le_opNorm _).trans (mul_le_mul_of_nonneg_left (hdecay t ht) (norm_nonneg _))
   have hexp2 : Real.exp (-α * t) * Real.exp (-α * t) = Real.exp (-(2 * α) * t) := by
     rw [← Real.exp_add]; congr 1; ring
-  calc ‖cmatL (NormedSpace.exp (t • A)) * H.1 * (cmatL (NormedSpace.exp (t • A)))ᴴ‖
-      ≤ ‖cmatL (NormedSpace.exp (t • A))‖ * ‖H.1‖ * ‖(cmatL (NormedSpace.exp (t • A)))ᴴ‖ :=
+  calc ‖cmatL (NormedSpace.exp (t • A)) * H.val * (cmatL (NormedSpace.exp (t • A)))ᴴ‖
+      ≤ ‖cmatL (NormedSpace.exp (t • A))‖ * ‖H.val‖ * ‖(cmatL (NormedSpace.exp (t • A)))ᴴ‖ :=
         (Matrix.l2_opNorm_mul _ _).trans
           (mul_le_mul_of_nonneg_right (Matrix.l2_opNorm_mul _ _) (norm_nonneg _))
-    _ = ‖cmatL (NormedSpace.exp (t • A))‖ * ‖H.1‖ * ‖cmatL (NormedSpace.exp (t • A))‖ := by
+    _ = ‖cmatL (NormedSpace.exp (t • A))‖ * ‖H.val‖ * ‖cmatL (NormedSpace.exp (t • A))‖ := by
         rw [Matrix.l2_opNorm_conjTranspose]
-    _ ≤ (‖cmatL‖ * (K * Real.exp (-α * t))) * ‖H.1‖ * (‖cmatL‖ * (K * Real.exp (-α * t))) :=
+    _ ≤ (‖cmatL‖ * (K * Real.exp (-α * t))) * ‖H.val‖ * (‖cmatL‖ * (K * Real.exp (-α * t))) :=
         mul_le_mul (mul_le_mul_of_nonneg_right hn1 (norm_nonneg _)) hn1 (norm_nonneg _)
           (by positivity)
-    _ = ‖cmatL‖ ^ 2 * K ^ 2 * Real.exp (-(2 * α) * t) * ‖H.1‖ := by rw [← hexp2]; ring
+    _ = ‖cmatL‖ ^ 2 * K ^ 2 * Real.exp (-(2 * α) * t) * ‖H.val‖ := by rw [← hexp2]; ring
 
 private lemma neg_ringInverse_hermLyapunovCLM_eq_integral {𝕜 : Type*} [RCLike 𝕜]
     {A : Matrix n n ℝ} (hA : A.IsHurwitzStable) (H : hermSubmodule n 𝕜) :
@@ -647,14 +655,15 @@ private lemma neg_ringInverse_hermLyapunovCLM_eq_integral {𝕜 : Type*} [RCLike
 `hermLyapunovCLM 𝕜 A X + Φ X = -Y` with `X, Y > 0`, then `hermLyapunovCLM 𝕜 A + Φ` is Hurwitz. -/
 theorem isHurwitzOp_add_of_posDef_dissipation_herm {𝕜 : Type*} [RCLike 𝕜]
     {A : Matrix n n ℝ} {Φ : hermSubmodule n 𝕜 →L[ℝ] hermSubmodule n 𝕜}
-    (hΦ : ∀ M : hermSubmodule n 𝕜, M.1.PosSemidef → (Φ M).1.PosSemidef)
-    {Y X : hermSubmodule n 𝕜} (hY : Y.1.PosDef) (hX : X.1.PosDef)
+    (hΦ : ∀ M : hermSubmodule n 𝕜, M.val.PosSemidef → (Φ M).val.PosSemidef)
+    {Y X : hermSubmodule n 𝕜} (hY : Y.val.PosDef) (hX : X.val.PosDef)
     (hEq : hermLyapunovCLM 𝕜 A X + Φ X = -Y) :
     IsHurwitzOp (hermLyapunovCLM 𝕜 A + Φ) := by
   have : CompleteSpace (hermSubmodule n 𝕜) := (isClosed_hermSubmodule n 𝕜).completeSpace_coe
   let T : hermSubmodule n 𝕜 →L[ℝ] hermSubmodule n 𝕜 := hermLyapunovCLM 𝕜 A + Φ
   rcases isEmpty_or_nonempty n with hne | hne
-  · have : Subsingleton (hermSubmodule n 𝕜) := ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.1 b.1)⟩
+  · have : Subsingleton (hermSubmodule n 𝕜) :=
+      ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.val b.val)⟩
     exact isHurwitzOp_of_exp_decay (K := 1) (α := 1) zero_lt_one fun t _ ↦ by
       rw [Subsingleton.elim (NormedSpace.exp (t • T)) 0, norm_zero]; positivity
   obtain ⟨ε, hε, hYε⟩ := posDef_exists_pos_smul_le hX hY
@@ -662,10 +671,11 @@ theorem isHurwitzOp_add_of_posDef_dissipation_herm {𝕜 : Type*} [RCLike 𝕜]
   let T' : hermSubmodule n 𝕜 →L[ℝ] hermSubmodule n 𝕜 := T + ε • ContinuousLinearMap.id ℝ _
   have hT'_eq : T' = hermLyapunovCLM 𝕜 A' + Φ := by
     ext M i j
-    change (A.map (algebraMap ℝ 𝕜) * M.1 + M.1 * (A.map (algebraMap ℝ 𝕜))ᴴ) i j + (Φ M).1 i j +
-        ε • M.1 i j =
-      ((A + (ε / 2 : ℝ) • 1).map (algebraMap ℝ 𝕜) * M.1 +
-        M.1 * ((A + (ε / 2 : ℝ) • 1).map (algebraMap ℝ 𝕜))ᴴ) i j + (Φ M).1 i j
+    change (A.map (algebraMap ℝ 𝕜) * M.val + M.val * (A.map (algebraMap ℝ 𝕜))ᴴ) i j +
+        (Φ M).val i j +
+        ε • M.val i j =
+      ((A + (ε / 2 : ℝ) • 1).map (algebraMap ℝ 𝕜) * M.val +
+        M.val * ((A + (ε / 2 : ℝ) • 1).map (algebraMap ℝ 𝕜))ᴴ) i j + (Φ M).val i j
     have hmap : (A + (ε / 2 : ℝ) • 1).map (algebraMap ℝ 𝕜) =
         A.map (algebraMap ℝ 𝕜) + ((ε / 2 : ℝ) : 𝕜) • (1 : Matrix n n 𝕜) := by
       ext a b; by_cases h : a = b <;> simp [h]
@@ -675,7 +685,7 @@ theorem isHurwitzOp_add_of_posDef_dissipation_herm {𝕜 : Type*} [RCLike 𝕜]
     simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, RCLike.ofReal_div,
       RCLike.ofReal_ofNat]; ring
   have hT_exp_X : ∀ t : ℝ, 0 ≤ t →
-      (Real.exp (-ε * t) • X - NormedSpace.exp (t • T) X).1.PosSemidef := fun t ht ↦ by
+      (Real.exp (-ε * t) • X - NormedSpace.exp (t • T) X).val.PosSemidef := fun t ht ↦ by
     let : NormedAlgebra ℚ (hermSubmodule n 𝕜 →L[ℝ] hermSubmodule n 𝕜) := .restrictScalars ℚ ℝ _
     have hexp_mul : NormedSpace.exp (t • T') = Real.exp (ε * t) • NormedSpace.exp (t • T) := by
       have hcomm : Commute (t • T) ((t * ε) • (1 : hermSubmodule n 𝕜 →L[ℝ] _)) :=
@@ -684,7 +694,7 @@ theorem isHurwitzOp_add_of_posDef_dissipation_herm {𝕜 : Type*} [RCLike 𝕜]
         dsimp [T']; rw [smul_add, smul_smul, ContinuousLinearMap.one_def]
       rw [hsplit, NormedSpace.exp_add_of_commute hcomm, NormedSpace.exp_real_smul_one,
         mul_comm t ε, mul_smul_comm, mul_one]
-    have hsub : (X - NormedSpace.exp (t • T') X).1.PosSemidef := by
+    have hsub : (X - NormedSpace.exp (t • T') X).val.PosSemidef := by
       have hduhamel : X - NormedSpace.exp (t • T') X =
           ∫ s in (0 : ℝ)..t, NormedSpace.exp (s • T') (-T' X) := by
         have hftc := ContinuousLinearMap.exp_smul_apply_sub_eq_intervalIntegral T' t X
@@ -696,9 +706,9 @@ theorem isHurwitzOp_add_of_posDef_dissipation_herm {𝕜 : Type*} [RCLike 𝕜]
         (((differentiable_exp_smul_const ℝ T').continuous.clm_apply
           continuous_const).integrableOn_Ioc)
         fun s hs ↦ ?_
-      have heq1 : (-T' X).1 = Y.1 - (ε : 𝕜) • X.1 := by
+      have heq1 : (-T' X).val = Y.val - (ε : 𝕜) • X.val := by
         have hTX : T X = -Y := hEq
-        change (-(T X + ε • X)).1 = Y.1 - (ε : 𝕜) • X.1
+        change (-(T X + ε • X)).val = Y.val - (ε : 𝕜) • X.val
         rw [hTX, Submodule.coe_neg, Submodule.coe_add, Submodule.coe_neg, Submodule.coe_smul,
           RCLike.real_smul_eq_coe_smul (K := 𝕜) ε]; abel
       rw [hT'_eq]
@@ -709,7 +719,7 @@ theorem isHurwitzOp_add_of_posDef_dissipation_herm {𝕜 : Type*} [RCLike 𝕜]
       rw [hexp_mul, smul_apply, smul_sub, smul_smul, ← Real.exp_add]; simp [mul_comm ε t]
     rw [hscale, Submodule.coe_smul]; exact hsub.smul (Real.exp_nonneg _)
   obtain ⟨aX, haX_pos, haX_le⟩ := posDef_exists_pos_smul_one_le hX
-  exact isHurwitzOp_of_exp_decay (K := aX⁻¹ * ‖X.1‖) (α := ε) hε fun t ht ↦
+  exact isHurwitzOp_of_exp_decay (K := aX⁻¹ * ‖X.val‖) (α := ε) hε fun t ht ↦
     herm_opNorm_le_of_posDef_orderUnit (fun _ hM ↦ (exp_add_herm_posSemidef hΦ ht hM).1)
       haX_pos haX_le (Real.exp_nonneg _) (hT_exp_X t ht)
 
@@ -720,19 +730,20 @@ theorem isHurwitzOp_add_of_posDef_dissipation_herm {𝕜 : Type*} [RCLike 𝕜]
 theorem spectralRadius_lt_one_of_posDef_dissipation_herm {𝕜 : Type*} [RCLike 𝕜]
     {A : Matrix n n ℝ} (hA : A.IsHurwitzStable)
     {Φ : hermSubmodule n 𝕜 →L[ℝ] hermSubmodule n 𝕜}
-    (hΦ : ∀ M : hermSubmodule n 𝕜, M.1.PosSemidef → (Φ M).1.PosSemidef)
-    {Y X : hermSubmodule n 𝕜} (hX : X.1.PosDef)
-    (hW : (-(Ring.inverse (hermLyapunovCLM 𝕜 A) Y)).1.PosDef)
+    (hΦ : ∀ M : hermSubmodule n 𝕜, M.val.PosSemidef → (Φ M).val.PosSemidef)
+    {Y X : hermSubmodule n 𝕜} (hX : X.val.PosDef)
+    (hW : (-(Ring.inverse (hermLyapunovCLM 𝕜 A) Y)).val.PosDef)
     (hEq : hermLyapunovCLM 𝕜 A X + Φ X = -Y) :
     spectralRadius ℂ ((Ring.inverse (hermLyapunovCLM 𝕜 A)).comp Φ).complexify < 1 := by
   have : CompleteSpace (hermSubmodule n 𝕜) := (isClosed_hermSubmodule n 𝕜).completeSpace_coe
   rcases isEmpty_or_nonempty n with hne | hne
   · have h0 : ((Ring.inverse (hermLyapunovCLM 𝕜 A)).comp Φ).complexify = 0 := by
       ext z i j <;> exact isEmptyElim i
-    rw [h0, spectrum.spectralRadius_zero]; exact zero_lt_one
+    rw [h0, spectralRadius_zero]; exact zero_lt_one
   let L := hermLyapunovCLM 𝕜 A
   let S : hermSubmodule n 𝕜 →L[ℝ] hermSubmodule n 𝕜 := -((Ring.inverse L).comp Φ)
-  have hLinv_pos : ∀ M : hermSubmodule n 𝕜, M.1.PosSemidef → (-(Ring.inverse L M)).1.PosSemidef :=
+  have hLinv_pos : ∀ M : hermSubmodule n 𝕜, M.val.PosSemidef →
+      (-(Ring.inverse L M)).val.PosSemidef :=
     fun M hM ↦ by
       rw [neg_ringInverse_hermLyapunovCLM_eq_integral hA M]
       obtain ⟨K, α, hK, hα, hdecay⟩ :=
@@ -750,7 +761,7 @@ theorem spectralRadius_lt_one_of_posDef_dissipation_herm {𝕜 : Type*} [RCLike 
                   have := mul_le_mul_of_nonneg_right (hdecay t ht) (norm_nonneg M); linarith)
       exact posSemidef_setIntegral_herm measurableSet_Ici hf_int fun t ht ↦ by
         rw [exp_smul_hermLyapunovCLM_apply A M ht]; exact hM.mul_mul_conjTranspose_same _
-  have hS_pos : ∀ M : hermSubmodule n 𝕜, M.1.PosSemidef → (S M).1.PosSemidef :=
+  have hS_pos : ∀ M : hermSubmodule n 𝕜, M.val.PosSemidef → (S M).val.PosSemidef :=
     fun M hM ↦ hLinv_pos (Φ M) (hΦ M hM)
   let W : hermSubmodule n 𝕜 := -(Ring.inverse L Y)
   have hSX : X - S X = W := by
@@ -767,12 +778,12 @@ theorem spectralRadius_lt_one_of_posDef_dissipation_herm {𝕜 : Type*} [RCLike 
   let ε : ℝ := min (1 / 2) ε₀
   have hε_pos : 0 < ε := lt_min (by norm_num) hε₀_pos
   have hε_lt : ε < 1 := (min_le_left _ _).trans_lt (by norm_num)
-  have hSX_le : ((1 - ε) • X - S X).1.PosSemidef := by
-    have h1 : ((1 - ε) • X - S X).1 = (W.1 - (ε₀ : 𝕜) • X.1) + (ε₀ - ε) • X.1 := by
+  have hSX_le : ((1 - ε) • X - S X).val.PosSemidef := by
+    have h1 : ((1 - ε) • X - S X).val = (W.val - (ε₀ : 𝕜) • X.val) + (ε₀ - ε) • X.val := by
       have hcoe := congrArg Subtype.val hSX; simp only [Submodule.coe_sub] at hcoe
       rw [← hcoe, ← RCLike.real_smul_eq_coe_smul (K := 𝕜) ε₀]; simp [sub_smul]; abel
     rw [h1]; exact hε₀_le.add (hX.posSemidef.smul (sub_nonneg.mpr (min_le_right _ _)))
-  have hpow_X : ∀ k : ℕ, ((1 - ε) ^ k • X - (S ^ k) X).1.PosSemidef := fun k ↦ by
+  have hpow_X : ∀ k : ℕ, ((1 - ε) ^ k • X - (S ^ k) X).val.PosSemidef := fun k ↦ by
     induction k with
     | zero => simp [PosSemidef.zero]
     | succ k ih =>
@@ -782,7 +793,7 @@ theorem spectralRadius_lt_one_of_posDef_dissipation_herm {𝕜 : Type*} [RCLike 
           map_smul, smul_sub, pow_succ (1 - ε), mul_smul]; abel
       rw [h1, Submodule.coe_add, Submodule.coe_smul]
       exact (hS_pos _ ih).add (hSX_le.smul (pow_nonneg (by linarith) k))
-  have hSk_pos : ∀ k : ℕ, ∀ M : hermSubmodule n 𝕜, M.1.PosSemidef → ((S ^ k) M).1.PosSemidef :=
+  have hSk_pos : ∀ k : ℕ, ∀ M : hermSubmodule n 𝕜, M.val.PosSemidef → ((S ^ k) M).val.PosSemidef :=
     fun k ↦ by
       induction k with
       | zero => intro M hM; simpa using hM
@@ -809,24 +820,24 @@ open scoped Matrix.Norms.L2Operator MatrixOrder
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 private def quadFormSymCLM (v : n → ℝ) : symMatrixSubmodule n ℝ →L[ℝ] ℝ where
-  toFun M := v ⬝ᵥ M.1 *ᵥ v
+  toFun M := v ⬝ᵥ M.val *ᵥ v
   map_add' M N := by
-    change v ⬝ᵥ (M.1 + N.1) *ᵥ v = _; rw [Matrix.add_mulVec, dotProduct_add]
+    change v ⬝ᵥ (M.val + N.val) *ᵥ v = _; rw [Matrix.add_mulVec, dotProduct_add]
   map_smul' c M := by
-    change v ⬝ᵥ (c • M.1) *ᵥ v = _; simp [Matrix.smul_mulVec, dotProduct_smul]
+    change v ⬝ᵥ (c • M.val) *ᵥ v = _; simp [Matrix.smul_mulVec, dotProduct_smul]
   cont := Continuous.dotProduct continuous_const
-    (continuous_subtype_val.matrix_mulVec continuous_const)
+    (continuous_subtypeVal.matrix_mulVec continuous_const)
 
 private def symToHermRealEquiv :
     symMatrixSubmodule n ℝ ≃L[ℝ] hermSubmodule n ℝ where
-  toFun X := ⟨X.1, isHermitian_iff_isSymm.mpr X.2⟩
-  invFun H := ⟨H.1, H.2.isSymm⟩
+  toFun X := ⟨X.val, isHermitian_iff_isSymm.mpr X.property⟩
+  invFun H := ⟨H.val, H.property.isSymm⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := Continuous.subtype_mk continuous_subtype_val _
-  continuous_invFun := Continuous.subtype_mk continuous_subtype_val _
+  continuous_toFun := Continuous.subtype_mk continuous_subtypeVal _
+  continuous_invFun := Continuous.subtype_mk continuous_subtypeVal _
 
 /-- For Hurwitz-stable `A`, `Y ≥ 0`, and `(A, Y)` controllable, the improper Gramian integral
 `∫₀^∞ exp(t A) Y exp(t Aᵀ) dt` is positive definite. -/
@@ -852,8 +863,8 @@ theorem posDef_neg_integral_of_isControllable {A Y : Matrix n n ℝ} (hA : A.IsH
 
 private lemma isHurwitzStable_of_lyapunov_dissipation {A : Matrix n n ℝ}
     {Φ : symMatrixSubmodule n ℝ →ₗ[ℝ] symMatrixSubmodule n ℝ} (hΦ : IsPositiveSymOp Φ)
-    {Y X : symMatrixSubmodule n ℝ} (hY : Y.1.PosSemidef) (hctrl : A.IsControllable Y.1)
-    (hX : X.1.PosDef) (heq : lyapunovSymMap A X + Φ X = -Y) : A.IsHurwitzStable := by
+    {Y X : symMatrixSubmodule n ℝ} (hY : Y.val.PosSemidef) (hctrl : A.IsControllable Y.val)
+    (hX : X.val.PosDef) (heq : lyapunovSymMap A X + Φ X = -Y) : A.IsHurwitzStable := by
   rw [← isHurwitzStable_transpose_iff, isHurwitzStable_iff_forall_eigenvector]
   intro z w hw hMw
   let u : n → ℝ := fun i ↦ (w i).re; let v : n → ℝ := fun i ↦ (w i).im
@@ -868,69 +879,69 @@ private lemma isHurwitzStable_of_lyapunov_dissipation {A : Matrix n n ℝ}
       simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Complex.coe_algebraMap,
         Pi.smul_apply, smul_eq_mul, Complex.im_sum, Complex.mul_im, Complex.ofReal_re,
         Complex.ofReal_im, zero_mul, add_zero, Pi.add_apply] at him ⊢; linarith [him]
-  have hcross : u ⬝ᵥ X.1 *ᵥ v = v ⬝ᵥ X.1 *ᵥ u := by
-    rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, X.2.eq, dotProduct_comm]
-  have hrate : u ⬝ᵥ X.1 *ᵥ (Aᵀ *ᵥ u) + v ⬝ᵥ X.1 *ᵥ (Aᵀ *ᵥ v) =
-      z.re * (u ⬝ᵥ X.1 *ᵥ u + v ⬝ᵥ X.1 *ᵥ v) := by
+  have hcross : u ⬝ᵥ X.val *ᵥ v = v ⬝ᵥ X.val *ᵥ u := by
+    rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, X.property.eq, dotProduct_comm]
+  have hrate : u ⬝ᵥ X.val *ᵥ (Aᵀ *ᵥ u) + v ⬝ᵥ X.val *ᵥ (Aᵀ *ᵥ v) =
+      z.re * (u ⬝ᵥ X.val *ᵥ u + v ⬝ᵥ X.val *ᵥ v) := by
     rw [hsplit.1, hsplit.2, Matrix.mulVec_sub, Matrix.mulVec_add, Matrix.mulVec_smul,
       Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_smul, dotProduct_sub, dotProduct_add,
       dotProduct_smul, dotProduct_smul, dotProduct_smul, dotProduct_smul, smul_eq_mul,
       smul_eq_mul, smul_eq_mul, smul_eq_mul, hcross]; ring
-  have hdiss : ∀ x : n → ℝ, 2 * (x ⬝ᵥ X.1 *ᵥ (Aᵀ *ᵥ x)) =
-      -(x ⬝ᵥ Y.1 *ᵥ x + x ⬝ᵥ (Φ X).1 *ᵥ x) := fun x ↦ by
-    have heq_mat : A * X.1 + X.1 * Aᵀ = -(Y.1 + (Φ X).1) := by
+  have hdiss : ∀ x : n → ℝ, 2 * (x ⬝ᵥ X.val *ᵥ (Aᵀ *ᵥ x)) =
+      -(x ⬝ᵥ Y.val *ᵥ x + x ⬝ᵥ (Φ X).val *ᵥ x) := fun x ↦ by
+    have heq_mat : A * X.val + X.val * Aᵀ = -(Y.val + (Φ X).val) := by
       have hcoe := congrArg Subtype.val heq
       simp only [Submodule.coe_add, coe_lyapunovSymMap_apply, Submodule.coe_neg] at hcoe
       exact eq_neg_of_add_eq_zero_left
-        (by rw [add_comm Y.1, ← add_assoc, hcoe, neg_add_cancel])
-    have hcomm_ax : x ⬝ᵥ (A * X.1) *ᵥ x = x ⬝ᵥ X.1 *ᵥ (Aᵀ *ᵥ x) := by
-      calc x ⬝ᵥ (A * X.1) *ᵥ x = (Aᵀ *ᵥ x) ⬝ᵥ (X.1 *ᵥ x) := by
+        (by rw [add_comm Y.val, ← add_assoc, hcoe, neg_add_cancel])
+    have hcomm_ax : x ⬝ᵥ (A * X.val) *ᵥ x = x ⬝ᵥ X.val *ᵥ (Aᵀ *ᵥ x) := by
+      calc x ⬝ᵥ (A * X.val) *ᵥ x = (Aᵀ *ᵥ x) ⬝ᵥ (X.val *ᵥ x) := by
             rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose]
-        _ = x ⬝ᵥ X.1 *ᵥ (Aᵀ *ᵥ x) := by
-            rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, X.2.eq, dotProduct_comm]
-    calc 2 * (x ⬝ᵥ X.1 *ᵥ (Aᵀ *ᵥ x))
-        = x ⬝ᵥ (A * X.1 + X.1 * Aᵀ) *ᵥ x := by
+        _ = x ⬝ᵥ X.val *ᵥ (Aᵀ *ᵥ x) := by
+            rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, X.property.eq, dotProduct_comm]
+    calc 2 * (x ⬝ᵥ X.val *ᵥ (Aᵀ *ᵥ x))
+        = x ⬝ᵥ (A * X.val + X.val * Aᵀ) *ᵥ x := by
             rw [Matrix.add_mulVec, dotProduct_add, hcomm_ax, ← Matrix.mulVec_mulVec]; ring
-      _ = -(x ⬝ᵥ Y.1 *ᵥ x + x ⬝ᵥ (Φ X).1 *ᵥ x) := by
+      _ = -(x ⬝ᵥ Y.val *ᵥ x + x ⬝ᵥ (Φ X).val *ᵥ x) := by
             rw [heq_mat, Matrix.neg_mulVec, dotProduct_neg, Matrix.add_mulVec, dotProduct_add]
-  have hunnX : 0 ≤ u ⬝ᵥ X.1 *ᵥ u := by
+  have hunnX : 0 ≤ u ⬝ᵥ X.val *ᵥ u := by
     simpa [star_trivial] using hX.posSemidef.dotProduct_mulVec_nonneg u
-  have hvnnX : 0 ≤ v ⬝ᵥ X.1 *ᵥ v := by
+  have hvnnX : 0 ≤ v ⬝ᵥ X.val *ᵥ v := by
     simpa [star_trivial] using hX.posSemidef.dotProduct_mulVec_nonneg v
-  have hE_pos : 0 < u ⬝ᵥ X.1 *ᵥ u + v ⬝ᵥ X.1 *ᵥ v := by
+  have hE_pos : 0 < u ⬝ᵥ X.val *ᵥ u + v ⬝ᵥ X.val *ᵥ v := by
     rcases huv with hu | hv
     · exact add_pos_of_pos_of_nonneg (by simpa [star_trivial] using hX.dotProduct_mulVec_pos hu)
         hvnnX
     · exact add_pos_of_nonneg_of_pos hunnX
         (by simpa [star_trivial] using hX.dotProduct_mulVec_pos hv)
-  have hle_sum : 2 * z.re * (u ⬝ᵥ X.1 *ᵥ u + v ⬝ᵥ X.1 *ᵥ v) ≤
-      -(u ⬝ᵥ Y.1 *ᵥ u + v ⬝ᵥ Y.1 *ᵥ v) := by
+  have hle_sum : 2 * z.re * (u ⬝ᵥ X.val *ᵥ u + v ⬝ᵥ X.val *ᵥ v) ≤
+      -(u ⬝ᵥ Y.val *ᵥ u + v ⬝ᵥ Y.val *ᵥ v) := by
     have hp := hΦ X hX.posSemidef
     linarith [hdiss u, hdiss v, (by simpa [star_trivial] using hp.dotProduct_mulVec_nonneg u :
-      0 ≤ u ⬝ᵥ (Φ X).1 *ᵥ u), (by simpa [star_trivial] using hp.dotProduct_mulVec_nonneg v :
-      0 ≤ v ⬝ᵥ (Φ X).1 *ᵥ v)]
-  have hunnY : 0 ≤ u ⬝ᵥ Y.1 *ᵥ u := by simpa [star_trivial] using hY.dotProduct_mulVec_nonneg u
-  have hvnnY : 0 ≤ v ⬝ᵥ Y.1 *ᵥ v := by simpa [star_trivial] using hY.dotProduct_mulVec_nonneg v
+      0 ≤ u ⬝ᵥ (Φ X).val *ᵥ u), (by simpa [star_trivial] using hp.dotProduct_mulVec_nonneg v :
+      0 ≤ v ⬝ᵥ (Φ X).val *ᵥ v)]
+  have hunnY : 0 ≤ u ⬝ᵥ Y.val *ᵥ u := by simpa [star_trivial] using hY.dotProduct_mulVec_nonneg u
+  have hvnnY : 0 ≤ v ⬝ᵥ Y.val *ᵥ v := by simpa [star_trivial] using hY.dotProduct_mulVec_nonneg v
   refine lt_of_le_of_ne (by nlinarith) fun hz0 ↦ ?_
   rw [hz0, mul_zero, zero_mul] at hle_sum
-  have hYu : Y.1 *ᵥ u = 0 := hY.dotProduct_mulVec_zero_iff.mp
-    (by simpa [star_trivial] using show u ⬝ᵥ Y.1 *ᵥ u = 0 by linarith)
-  have hYv : Y.1 *ᵥ v = 0 := hY.dotProduct_mulVec_zero_iff.mp
-    (by simpa [star_trivial] using show v ⬝ᵥ Y.1 *ᵥ v = 0 by linarith)
-  have hYw : (Y.1.map (algebraMap ℝ ℂ)) *ᵥ w = 0 := by
+  have hYu : Y.val *ᵥ u = 0 := hY.dotProduct_mulVec_zero_iff.mp
+    (by simpa [star_trivial] using show u ⬝ᵥ Y.val *ᵥ u = 0 by linarith)
+  have hYv : Y.val *ᵥ v = 0 := hY.dotProduct_mulVec_zero_iff.mp
+    (by simpa [star_trivial] using show v ⬝ᵥ Y.val *ᵥ v = 0 by linarith)
+  have hYw : (Y.val.map (algebraMap ℝ ℂ)) *ᵥ w = 0 := by
     ext i; exact Complex.ext
       (by simpa [u, Matrix.mulVec, dotProduct, Complex.re_sum, Complex.mul_re] using congrFun hYu i)
       (by simpa [v, Matrix.mulVec, dotProduct, Complex.im_sum, Complex.mul_im] using congrFun hYv i)
-  have hpow_w : ∀ k : ℕ, ((Y.1 * Aᵀ ^ k).map (algebraMap ℝ ℂ)) *ᵥ w = 0 := fun k ↦ by
+  have hpow_w : ∀ k : ℕ, ((Y.val * Aᵀ ^ k).map (algebraMap ℝ ℂ)) *ᵥ w = 0 := fun k ↦ by
     induction k with
     | zero => simpa [Matrix.mul_one] using hYw
     | succ k ih =>
-      have hmap_k : (Y.1 * Aᵀ ^ (k + 1)).map (algebraMap ℝ ℂ) =
-          (Y.1 * Aᵀ ^ k).map (algebraMap ℝ ℂ) * Aᵀ.map (algebraMap ℝ ℂ) := by
+      have hmap_k : (Y.val * Aᵀ ^ (k + 1)).map (algebraMap ℝ ℂ) =
+          (Y.val * Aᵀ ^ k).map (algebraMap ℝ ℂ) * Aᵀ.map (algebraMap ℝ ℂ) := by
         ext i j; simp [pow_succ, ← Matrix.mul_assoc, Matrix.mul_apply]
       rw [hmap_k, ← Matrix.mulVec_mulVec, hMw, Matrix.mulVec_smul, ih, smul_zero]
-  have hobs : Aᵀ.IsObservable Y.1 := by
-    have h0 := Matrix.isControllable_iff_isObservable_transpose.mp hctrl; rwa [Y.2.eq] at h0
+  have hobs : Aᵀ.IsObservable Y.val := by
+    have h0 := Matrix.isControllable_iff_isObservable_transpose.mp hctrl; rwa [Y.property.eq] at h0
   exact huv.elim
     (fun h ↦ h ((Matrix.isObservable_iff_forall_eq_zero.mp hobs) u fun k ↦ by
       ext i; simpa [u, Matrix.mulVec, dotProduct, Complex.re_sum, Complex.mul_re] using
@@ -948,9 +959,10 @@ theorem neumann_series_generalizedLyapunov_sym {A : Matrix n n ℝ}
     (hA : A.IsHurwitzStable)
     (hsr : spectralRadius ℂ
       ((Ring.inverse (lyapunovSymCLM A)).comp Φ.toContinuousLinearMap).complexify < 1)
-    (Y : symMatrixSubmodule n ℝ) (hY : Y.1.PosSemidef) :
+    (Y : symMatrixSubmodule n ℝ) (hY : Y.val.PosSemidef) :
     ∃ X : symMatrixSubmodule n ℝ,
-      X.1.PosSemidef ∧ lyapunovSymMap A X + Φ X = -Y ∧ (A.IsControllable Y.1 → X.1.PosDef) := by
+      X.val.PosSemidef ∧ lyapunovSymMap A X + Φ X = -Y ∧ (A.IsControllable Y.val →
+          X.val.PosDef) := by
   have : CompleteSpace (Matrix n n ℝ) := FiniteDimensional.completeSpace ℝ _
   have : CompleteSpace (symMatrixSubmodule n ℝ) :=
     (isClosed_symMatrixSubmodule n ℝ).completeSpace_coe
@@ -969,7 +981,7 @@ theorem neumann_series_generalizedLyapunov_sym {A : Matrix n n ℝ}
       (by linarith)).mul_left Cγ) hpow_γ
   let W : symMatrixSubmodule n ℝ := (-(Ring.inverse L)) Y
   have hS_neg_pos := isPositiveSymOp_neg_ringInverse_lyapunovSymCLM hA
-  have hW_psd : W.1.PosSemidef := hS_neg_pos Y hY
+  have hW_psd : W.val.PosSemidef := hS_neg_pos Y hY
   have hsum_W : Summable (fun k : ℕ ↦ (S ^ k) W) :=
     hsum_op.mapL (ContinuousLinearMap.apply ℝ _ W)
   let X : symMatrixSubmodule n ℝ := ∑' k : ℕ, (S ^ k) W
@@ -977,14 +989,14 @@ theorem neumann_series_generalizedLyapunov_sym {A : Matrix n n ℝ}
   have hS_pos : IsPositiveSymOp S.toLinearMap := by
     have hEq : S = (-(Ring.inverse L)).comp Φ.toContinuousLinearMap := by ext; rfl
     rw [hEq]; exact hS_neg_pos.comp hΦ
-  have hSk_psd : ∀ k : ℕ, ((S ^ k) W).1.PosSemidef := fun k ↦ by
+  have hSk_psd : ∀ k : ℕ, ((S ^ k) W).val.PosSemidef := fun k ↦ by
     induction k with
     | zero => simpa using hW_psd
     | succ k ih =>
       rw [pow_succ', ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]; exact hS_pos _ ih
-  have htail_psd : (∑' k : ℕ, (S ^ (k + 1)) W).1.PosSemidef := by
+  have htail_psd : (∑' k : ℕ, (S ^ (k + 1)) W).val.PosSemidef := by
     let ι : symMatrixSubmodule n ℝ →L[ℝ] Matrix n n ℝ := (symMatrixSubmodule n ℝ).subtypeL
-    have h_tsum : (∑' k : ℕ, (S ^ (k + 1)) W).1 = ∑' k : ℕ, ((S ^ (k + 1)) W).1 :=
+    have h_tsum : (∑' k : ℕ, (S ^ (k + 1)) W).val = ∑' k : ℕ, ((S ^ (k + 1)) W).val :=
       ι.map_tsum (hsum_W.comp_injective Nat.succ_injective)
     rw [h_tsum]; exact PosSemidef.tsum fun k ↦ hSk_psd (k + 1)
   have hSX : X - S X = W := by
@@ -1003,27 +1015,27 @@ theorem neumann_series_generalizedLyapunov_sym {A : Matrix n n ℝ}
       change L (-(Ring.inverse L (Φ X))) = -(Φ X); rw [map_neg, hL_inv]
     rwa [map_sub, hLW, hLS, sub_neg_eq_add] at h1
   refine ⟨X, by rw [hX_split, Submodule.coe_add]; exact hW_psd.add htail_psd, hEq, fun hctrl ↦ ?_⟩
-  have hW_pos : W.1.PosDef := by
-    have hW_coe : W.1 =
-        ∫ t in Set.Ici (0 : ℝ), NormedSpace.exp (t • A) * Y.1 * NormedSpace.exp (t • Aᵀ) := by
-      change (-(Ring.inverse L Y)).1 = _
+  have hW_pos : W.val.PosDef := by
+    have hW_coe : W.val =
+        ∫ t in Set.Ici (0 : ℝ), NormedSpace.exp (t • A) * Y.val * NormedSpace.exp (t • Aᵀ) := by
+      change (-(Ring.inverse L Y)).val = _
       rw [Submodule.coe_neg, coe_ringInverse_lyapunovSymCLM_eq hA Y,
-        ringInverse_lyapunovLeftRightCLM_eq_neg_integral hA Y.1, neg_neg]
+        ringInverse_lyapunovLeftRightCLM_eq_neg_integral hA Y.val, neg_neg]
     rw [hW_coe]; exact posDef_neg_integral_of_isControllable hA hY hctrl
   rw [hX_split, Submodule.coe_add]; exact hW_pos.add_posSemidef htail_psd
 
 private lemma positiveLyapunov_sym_four_to_one {A : Matrix n n ℝ}
     {Φ : symMatrixSubmodule n ℝ →ₗ[ℝ] symMatrixSubmodule n ℝ} (hΦ : IsPositiveSymOp Φ)
     (hT : IsHurwitzOp (lyapunovSymCLM A + Φ.toContinuousLinearMap))
-    (Y : symMatrixSubmodule n ℝ) (hY : Y.1.PosDef) :
-    ∃ X : symMatrixSubmodule n ℝ, X.1.PosDef ∧ lyapunovSymMap A X + Φ X = -Y := by
+    (Y : symMatrixSubmodule n ℝ) (hY : Y.val.PosDef) :
+    ∃ X : symMatrixSubmodule n ℝ, X.val.PosDef ∧ lyapunovSymMap A X + Φ X = -Y := by
   have : CompleteSpace (Matrix n n ℝ) := FiniteDimensional.completeSpace ℝ _
   have : CompleteSpace (symMatrixSubmodule n ℝ) :=
     (isClosed_symMatrixSubmodule n ℝ).completeSpace_coe
   let e := symToHermRealEquiv (n := n)
   let ΦH : hermSubmodule n ℝ →L[ℝ] hermSubmodule n ℝ :=
     e.toContinuousLinearMap.comp (Φ.toContinuousLinearMap.comp e.symm.toContinuousLinearMap)
-  have hΦH : ∀ M : hermSubmodule n ℝ, M.1.PosSemidef → (ΦH M).1.PosSemidef := fun M hM ↦
+  have hΦH : ∀ M : hermSubmodule n ℝ, M.val.PosSemidef → (ΦH M).val.PosSemidef := fun M hM ↦
     hΦ (e.symm M) hM
   let T : symMatrixSubmodule n ℝ →L[ℝ] symMatrixSubmodule n ℝ :=
     lyapunovSymCLM A + Φ.toContinuousLinearMap
@@ -1063,29 +1075,31 @@ private lemma positiveLyapunov_sym_four_to_one {A : Matrix n n ℝ}
           (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.mpr hα))).const_mul K).mul_const ‖Y‖)
     exact tendsto_nhds_unique ((T.continuous.continuousAt.tendsto.comp hlim_int).congr hftc)
       (by simpa [zero_sub] using hf_lim.sub tendsto_const_nhds)
-  have hf_psd : ∀ t : ℝ, 0 ≤ t → (f t).1.PosSemidef := fun t ht ↦ by
+  have hf_psd : ∀ t : ℝ, 0 ≤ t → (f t).val.PosSemidef := fun t ht ↦ by
     let : NormedAlgebra ℝ (Matrix n n ℝ) := Matrix.l2OpNormedAlgebraReal
     have : CompleteSpace (hermSubmodule n ℝ) := (isClosed_hermSubmodule n ℝ).completeSpace_coe
     have hcomm : ∀ M : symMatrixSubmodule n ℝ, (hermLyapunovCLM ℝ A + ΦH) (e M) = e (T M) :=
       fun M ↦ Subtype.ext <| by
-        change A.map (algebraMap ℝ ℝ) * M.1 + M.1 * (A.map (algebraMap ℝ ℝ))ᴴ + (Φ M).1 =
-          A * M.1 + M.1 * Aᵀ + (Φ M).1
+        change A.map (algebraMap ℝ ℝ) * M.val + M.val * (A.map (algebraMap ℝ ℝ))ᴴ + (Φ M).val =
+          A * M.val + M.val * Aᵀ + (Φ M).val
         simp [Matrix.conjTranspose_eq_transpose_of_trivial]
     have hinter : NormedSpace.exp (t • (hermLyapunovCLM ℝ A + ΦH)) (e Y) = e (f t) :=
       exp_smul_intertwine e.toContinuousLinearMap hcomm t Y
     have hpos := (exp_add_herm_posSemidef (A := A) hΦH ht (X := e Y) hY.posSemidef).1
     rw [hinter] at hpos; exact hpos
-  have hX_pos : X.1.PosDef := by
+  have hX_pos : X.val.PosDef := by
     refine Matrix.PosDef.of_dotProduct_mulVec_pos
-      (by simpa [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using X.2.eq)
+      (by simpa [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using
+          X.property.eq)
       fun v hv ↦ ?_
     rw [star_trivial]
     let Q := quadFormSymCLM v
-    let g : ℝ → ℝ := fun t ↦ v ⬝ᵥ (f t).1 *ᵥ v
+    let g : ℝ → ℝ := fun t ↦ v ⬝ᵥ (f t).val *ᵥ v
     have hg_nn : ∀ t : ℝ, 0 ≤ t → 0 ≤ g t := fun t ht ↦ by
       simpa [g, star_trivial] using (hf_psd t ht).dotProduct_mulVec_nonneg v
-    have h01_le : ∫ t in (0 : ℝ)..1, g t ≤ v ⬝ᵥ X.1 *ᵥ v := by
-      rw [show v ⬝ᵥ X.1 *ᵥ v = ∫ t in Set.Ici (0 : ℝ), g t from (Q.integral_comp_comm hf_int).symm,
+    have h01_le : ∫ t in (0 : ℝ)..1, g t ≤ v ⬝ᵥ X.val *ᵥ v := by
+      rw [show v ⬝ᵥ X.val *ᵥ v =
+          ∫ t in Set.Ici (0 : ℝ), g t from (Q.integral_comp_comm hf_int).symm,
         intervalIntegral.integral_of_le zero_le_one]
       exact setIntegral_mono_set (Q.integrable_comp hf_int)
         (ae_restrict_of_forall_mem measurableSet_Ici hg_nn) (ae_of_all _ fun _ h ↦ h.1.le)
@@ -1103,11 +1117,11 @@ theorem tfae_positiveLyapunov_sym
     (A : Matrix n n ℝ) (Φ : symMatrixSubmodule n ℝ →ₗ[ℝ] symMatrixSubmodule n ℝ)
     (hΦ : IsPositiveSymOp Φ) :
     List.TFAE [
-      ∀ Y : symMatrixSubmodule n ℝ, Y.1.PosDef →
-        ∃ X : symMatrixSubmodule n ℝ, X.1.PosDef ∧ lyapunovSymMap A X + Φ X = -Y,
-      ∃ Y X : symMatrixSubmodule n ℝ, Y.1.PosDef ∧ X.1.PosDef ∧ lyapunovSymMap A X + Φ X = -Y,
+      ∀ Y : symMatrixSubmodule n ℝ, Y.val.PosDef →
+        ∃ X : symMatrixSubmodule n ℝ, X.val.PosDef ∧ lyapunovSymMap A X + Φ X = -Y,
+      ∃ Y X : symMatrixSubmodule n ℝ, Y.val.PosDef ∧ X.val.PosDef ∧ lyapunovSymMap A X + Φ X = -Y,
       ∃ Y X : symMatrixSubmodule n ℝ,
-        Y.1.PosSemidef ∧ A.IsControllable Y.1 ∧ X.1.PosDef ∧ lyapunovSymMap A X + Φ X = -Y,
+        Y.val.PosSemidef ∧ A.IsControllable Y.val ∧ X.val.PosDef ∧ lyapunovSymMap A X + Φ X = -Y,
       IsHurwitzOp (lyapunovSymCLM A + Φ.toContinuousLinearMap),
       IsHurwitzOp (lyapunovSymCLM A) ∧
         spectralRadius ℂ
@@ -1116,18 +1130,19 @@ theorem tfae_positiveLyapunov_sym
   let e := symToHermRealEquiv (n := n)
   let ΦH : hermSubmodule n ℝ →L[ℝ] hermSubmodule n ℝ :=
     e.toContinuousLinearMap.comp (Φ.toContinuousLinearMap.comp e.symm.toContinuousLinearMap)
-  have hΦH : ∀ M : hermSubmodule n ℝ, M.1.PosSemidef → (ΦH M).1.PosSemidef := fun M hM ↦
+  have hΦH : ∀ M : hermSubmodule n ℝ, M.val.PosSemidef → (ΦH M).val.PosSemidef := fun M hM ↦
     hΦ (e.symm M) hM
   have hcomm_L (M : symMatrixSubmodule n ℝ) : hermLyapunovCLM ℝ A (e M) = e (lyapunovSymCLM A M) :=
     Subtype.ext <| by
-      change A.map (algebraMap ℝ ℝ) * M.1 + M.1 * (A.map (algebraMap ℝ ℝ))ᴴ = A * M.1 + M.1 * Aᵀ
+      change A.map (algebraMap ℝ ℝ) * M.val + M.val * (A.map (algebraMap ℝ ℝ))ᴴ =
+          A * M.val + M.val * Aᵀ
       simp [Matrix.conjTranspose_eq_transpose_of_trivial]
   tfae_have 1 → 2 := fun h1 ↦ let ⟨X, hX, hEq⟩ := h1 ⟨1, isSymm_one⟩ Matrix.PosDef.one
     ⟨⟨1, isSymm_one⟩, X, Matrix.PosDef.one, hX, hEq⟩
   tfae_have 2 → 3 := fun ⟨Y, X, hY, hX, hEq⟩ ↦ ⟨Y, X, hY.posSemidef, by
     rw [Matrix.isControllable_iff, eq_top_iff]; intro v _
     obtain ⟨w, hw⟩ := (Matrix.mulVec_surjective_iff_isUnit).mpr hY.isUnit v
-    simpa [← hw] using Matrix.mulVec_mem_reachableSubmodule A Y.1 w, hX, hEq⟩
+    simpa [← hw] using Matrix.mulVec_mem_reachableSubmodule A Y.val w, hX, hEq⟩
   tfae_have 3 → 5 := fun ⟨Y, X, hY, hctrl, hX, hEq⟩ ↦ by
     have hA := isHurwitzStable_of_lyapunov_dissipation hΦ hY hctrl hX hEq
     refine ⟨(isHurwitzOp_lyapunovSymCLM_iff_isHurwitzStable A).mpr hA, ?_⟩
@@ -1145,11 +1160,11 @@ theorem tfae_positiveLyapunov_sym
           (isHurwitzOp_hermLyapunovCLM_of_isHurwitzStable (𝕜 := ℝ) hA).isUnit)
       simpa [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, one_apply_eq_self, hL]
         using hinv
-    have hW_pos : (-(Ring.inverse (hermLyapunovCLM ℝ A) (e Y))).1.PosDef := by
+    have hW_pos : (-(Ring.inverse (hermLyapunovCLM ℝ A) (e Y))).val.PosDef := by
       rw [hcomm_inv Y]
-      change (-(Ring.inverse (lyapunovSymCLM A) Y)).1.PosDef
+      change (-(Ring.inverse (lyapunovSymCLM A) Y)).val.PosDef
       rw [Submodule.coe_neg, coe_ringInverse_lyapunovSymCLM_eq hA Y,
-        ringInverse_lyapunovLeftRightCLM_eq_neg_integral hA Y.1, neg_neg]
+        ringInverse_lyapunovLeftRightCLM_eq_neg_integral hA Y.val, neg_neg]
       exact posDef_neg_integral_of_isControllable hA hY hctrl
     have hEqH : hermLyapunovCLM ℝ A (e X) + ΦH (e X) = -(e Y) := by
       rw [hcomm_L]; exact Subtype.ext (congrArg Subtype.val hEq)
@@ -1165,7 +1180,7 @@ theorem tfae_positiveLyapunov_sym
     ⟨X, hpd (by
       rw [Matrix.isControllable_iff, eq_top_iff]; intro v _
       obtain ⟨w, hw⟩ := (Matrix.mulVec_surjective_iff_isUnit).mpr hY.isUnit v
-      simpa [← hw] using Matrix.mulVec_mem_reachableSubmodule A Y.1 w), hEq⟩
+      simpa [← hw] using Matrix.mulVec_mem_reachableSubmodule A Y.val w), hEq⟩
   tfae_have 2 → 4 := fun ⟨Y, X, hY, hX, hEq⟩ ↦ by
     have hEqH : hermLyapunovCLM ℝ A (e X) + ΦH (e X) = -(e Y) := by
       rw [hcomm_L]; exact Subtype.ext (congrArg Subtype.val hEq)

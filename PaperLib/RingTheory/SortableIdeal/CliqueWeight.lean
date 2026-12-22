@@ -21,6 +21,11 @@ For `d`-sortable exponent sets `B : Finset (Fin n →₀ ℕ)` and their sorted 
   (`Finsupp.IsSortableExpFinset.existsUnique_isClique_sum_smul_eq`,
   `Finsupp.IsSortableExpFinset.exists_unique_isClique_sum_smul_eq_and_weight_le`), together with
   the concrete `Fin 3` degree-`3` witness `Finsupp.sortQuadWeight_benchExp_lt`.
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -49,20 +54,21 @@ lemma prefixExpSum_le_of_isSortedExpPair_of_sum_le {α β : Fin n →₀ ℕ}
 theorem linearIndependent_prefixExpSum_of_pairwise_isSortedExpPair {d : ℕ} (hn : 0 < n)
     (hd : 1 ≤ d) {C : Finset (Fin n →₀ ℕ)} (hdeg : ∀ α ∈ C, α.degree = d)
     (hsort : (C : Set (Fin n →₀ ℕ)).Pairwise IsSortedExpPair) :
-    LinearIndependent ℚ (fun x : ↥C ↦ (fun r : Fin n ↦ (prefixExpSum x.1 r : ℚ))) := by
+    LinearIndependent ℚ (fun x : ↥C ↦ (fun r : Fin n ↦ (prefixExpSum x.val r : ℚ))) := by
   classical
   rw [Fintype.linearIndependent_iff]
   intro c hc x₀
-  have hpair : ∀ x y : ↥C, IsSortedExpPair x.1 y.1 := fun x y ↦
-    if hxy : x.1 = y.1 then hxy ▸ isSortedExpPair_self x.1 else hsort x.2 y.2 hxy
-  have hval : ∀ r : Fin n, ∑ x : ↥C, c x * (prefixExpSum x.1 r : ℚ) = 0 := fun r ↦ by
+  have hpair : ∀ x y : ↥C, IsSortedExpPair x.val y.val := fun x y ↦
+    if hxy : x.val =
+        y.val then hxy ▸ isSortedExpPair_self x.val else hsort x.property y.property hxy
+  have hval : ∀ r : Fin n, ∑ x : ↥C, c x * (prefixExpSum x.val r : ℚ) = 0 := fun r ↦ by
     simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using congrFun hc r
   have hsum_c : ∑ x : ↥C, c x = 0 := by
     have hlast := hval ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩
-    have hcongr : (∑ x : ↥C, c x * (prefixExpSum x.1 ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ : ℚ)) =
+    have hcongr : (∑ x : ↥C, c x * (prefixExpSum x.val ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ : ℚ)) =
         (∑ x : ↥C, c x) * (d : ℚ) := by
       rw [Finset.sum_mul]
-      exact Finset.sum_congr rfl fun x _ ↦ by rw [prefixExpSum_last x.1 hn, hdeg x.1 x.2]
+      exact Finset.sum_congr rfl fun x _ ↦ by rw [prefixExpSum_last x.val hn, hdeg x.val x.property]
     rw [hcongr, mul_eq_zero] at hlast
     exact hlast.resolve_right (Nat.cast_ne_zero.mpr (by omega))
   by_contra hx₀
@@ -70,12 +76,12 @@ theorem linearIndependent_prefixExpSum_of_pairwise_isSortedExpPair {d : ℕ} (hn
   have hS_sum : ∑ x ∈ S, c x = 0 := by
     rw [← hsum_c]
     exact Finset.sum_subset (Finset.subset_univ S) fun x _ hx ↦ by simpa [S] using hx
-  have hS_val : ∀ r : Fin n, ∑ x ∈ S, c x * (prefixExpSum x.1 r : ℚ) = 0 := fun r ↦ by
+  have hS_val : ∀ r : Fin n, ∑ x ∈ S, c x * (prefixExpSum x.val r : ℚ) = 0 := fun r ↦ by
     rw [← hval r]
     exact Finset.sum_subset (Finset.subset_univ S) fun x _ hx ↦ by
       have hx0 : c x = 0 := by simpa [S] using hx
       simp [hx0]
-  let key : ↥C → ℕ := fun x ↦ ∑ r : Fin n, prefixExpSum x.1 r
+  let key : ↥C → ℕ := fun x ↦ ∑ r : Fin n, prefixExpSum x.val r
   obtain ⟨u₁, hu₁S, hu₁_max⟩ := S.exists_max_image key ⟨x₀, by simp [S, hx₀]⟩
   have hu₁_ne : c u₁ ≠ 0 := by simpa [S] using hu₁S
   let S' : Finset ↥C := S.erase u₁
@@ -86,25 +92,25 @@ theorem linearIndependent_prefixExpSum_of_pairwise_isSortedExpPair {d : ℕ} (hn
         Finset.mem_erase.mpr ⟨hxu₁, hx⟩), fun hx ↦ hx ▸ hu₁S⟩
     rw [hSu₁, Finset.sum_singleton] at hS_sum; exact hu₁_ne hS_sum
   · obtain ⟨u₂, hu₂S', hu₂_max⟩ := S'.exists_max_image key
-      (Finset.nonempty_iff_ne_empty.mpr hS'_emp)
-    have hu₂_ne_u₁ : u₂.1 ≠ u₁.1 := fun heq ↦ (Finset.mem_erase.mp hu₂S').1 (Subtype.ext heq)
+      (Finset.ne_empty_iff_nonempty.mp hS'_emp)
+    have hu₂_ne_u₁ : u₂.val ≠ u₁.val := fun heq ↦ (Finset.mem_erase.mp hu₂S').1 (Subtype.ext heq)
     have hdom₁₂ := prefixExpSum_le_of_isSortedExpPair_of_sum_le (hpair u₁ u₂)
       (hu₁_max u₂ (Finset.mem_of_mem_erase hu₂S'))
-    have hex_r : ∃ r : Fin n, prefixExpSum u₂.1 r ≠ prefixExpSum u₁.1 r := by
+    have hex_r : ∃ r : Fin n, prefixExpSum u₂.val r ≠ prefixExpSum u₁.val r := by
       by_contra! hall; exact hu₂_ne_u₁ (prefixExpSum_eq_iff.mp hall)
     obtain ⟨r₀, hr₀_ne⟩ := hex_r
-    have hr₀_eq : prefixExpSum u₁.1 r₀ = prefixExpSum u₂.1 r₀ + 1 := by have := hdom₁₂ r₀; omega
-    have hS'_const : ∀ v ∈ S', prefixExpSum v.1 r₀ = prefixExpSum u₂.1 r₀ := fun v hv ↦ by
+    have hr₀_eq : prefixExpSum u₁.val r₀ = prefixExpSum u₂.val r₀ + 1 := by have := hdom₁₂ r₀; omega
+    have hS'_const : ∀ v ∈ S', prefixExpSum v.val r₀ = prefixExpSum u₂.val r₀ := fun v hv ↦ by
       have h1 := (prefixExpSum_le_of_isSortedExpPair_of_sum_le (hpair u₁ v)
         (hu₁_max v (Finset.mem_of_mem_erase hv)) r₀).2
       have h2 := (prefixExpSum_le_of_isSortedExpPair_of_sum_le (hpair u₂ v) (hu₂_max v hv) r₀).1
       omega
     have heval := hS_val r₀
     rw [← Finset.add_sum_erase S _ hu₁S] at heval hS_sum
-    have hsum_S' : ∑ x ∈ S', c x * (prefixExpSum x.1 r₀ : ℚ) =
-        (∑ x ∈ S', c x) * (prefixExpSum u₂.1 r₀ : ℚ) := by
+    have hsum_S' : ∑ x ∈ S', c x * (prefixExpSum x.val r₀ : ℚ) =
+        (∑ x ∈ S', c x) * (prefixExpSum u₂.val r₀ : ℚ) := by
       rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun v hv ↦ by rw [hS'_const v hv]
-    change c u₁ * (prefixExpSum u₁.1 r₀ : ℚ) + ∑ x ∈ S', c x * (prefixExpSum x.1 r₀ : ℚ) = 0
+    change c u₁ * (prefixExpSum u₁.val r₀ : ℚ) + ∑ x ∈ S', c x * (prefixExpSum x.val r₀ : ℚ) = 0
       at heval
     change c u₁ + ∑ x ∈ S', c x = 0 at hS_sum
     rw [hr₀_eq, hsum_S'] at heval
@@ -121,10 +127,10 @@ private def prefixRatLinearMap : (Fin n → ℚ) →ₗ[ℚ] (Fin n → ℚ) whe
 theorem linearIndependent_coe_rat_of_pairwise_isSortedExpPair {d : ℕ} (hn : 0 < n) (hd : 1 ≤ d)
     {C : Finset (Fin n →₀ ℕ)} (hdeg : ∀ α ∈ C, α.degree = d)
     (hsort : (C : Set (Fin n →₀ ℕ)).Pairwise IsSortedExpPair) :
-    LinearIndependent ℚ (fun x : ↥C ↦ (fun i : Fin n ↦ (x.1 i : ℚ))) := by
+    LinearIndependent ℚ (fun x : ↥C ↦ (fun i : Fin n ↦ (x.val i : ℚ))) := by
   refine LinearIndependent.of_comp prefixRatLinearMap ?_
-  have hcomp : (prefixRatLinearMap ∘ fun x : ↥C ↦ (fun i : Fin n ↦ (x.1 i : ℚ))) =
-      fun x : ↥C ↦ (fun r : Fin n ↦ (prefixExpSum x.1 r : ℚ)) := by
+  have hcomp : (prefixRatLinearMap ∘ fun x : ↥C ↦ (fun i : Fin n ↦ (x.val i : ℚ))) =
+      fun x : ↥C ↦ (fun r : Fin n ↦ (prefixExpSum x.val r : ℚ)) := by
     funext x r; simp [prefixRatLinearMap, prefixExpSum_def]
   rw [hcomp]; exact linearIndependent_prefixExpSum_of_pairwise_isSortedExpPair hn hd hdeg hsort
 
@@ -133,17 +139,17 @@ theorem linearIndependent_coe_rat_of_pairwise_isSortedExpPair {d : ℕ} (hn : 0 
 theorem linearIndependent_prefixExpSum_of_isClique {d : ℕ} (hn : 0 < n) (hd : 1 ≤ d)
     {B : Finset (Fin n →₀ ℕ)} (hdeg : ∀ α ∈ B, α.degree = d)
     {C : Finset ↥B} (hclique : (sortedExpGraph B).IsClique (C : Set ↥B)) :
-    LinearIndependent ℚ (fun x : ↥C ↦ (fun r : Fin n ↦ (prefixExpSum x.1.1 r : ℚ))) := by
+    LinearIndependent ℚ (fun x : ↥C ↦ (fun r : Fin n ↦ (prefixExpSum x.val.val r : ℚ))) := by
   let emb : ↥B ↪ (Fin n →₀ ℕ) := ⟨Subtype.val, Subtype.val_injective⟩
   have hdeg' : ∀ α ∈ C.map emb, α.degree = d := fun α hα ↦ by
-    obtain ⟨b, _, rfl⟩ := Finset.mem_map.mp hα; exact hdeg b.1 b.2
+    obtain ⟨b, _, rfl⟩ := Finset.mem_map.mp hα; exact hdeg b.val b.property
   have hsort' : ((C.map emb : Finset (Fin n →₀ ℕ)) : Set (Fin n →₀ ℕ)).Pairwise IsSortedExpPair :=
     fun α hα β hβ hne ↦ by
     obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hα
     obtain ⟨v, hv, rfl⟩ := Finset.mem_map.mp hβ
     exact (hclique hu hv (fun huv ↦ hne (congrArg Subtype.val huv))).2
   have hli := linearIndependent_prefixExpSum_of_pairwise_isSortedExpPair hn hd hdeg' hsort'
-  let f : ↥C → ↥(C.map emb) := fun x ↦ ⟨x.1.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
+  let f : ↥C → ↥(C.map emb) := fun x ↦ ⟨x.val.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
   have hf_inj : Function.Injective f := fun x y hxy ↦
     Subtype.ext (Subtype.ext (by simpa [f] using congrArg Subtype.val hxy))
   exact hli.comp f hf_inj
@@ -153,43 +159,44 @@ theorem linearIndependent_prefixExpSum_of_isClique {d : ℕ} (hn : 0 < n) (hd : 
 theorem linearIndependent_coe_rat_of_isClique {d : ℕ} (hn : 0 < n) (hd : 1 ≤ d)
     {B : Finset (Fin n →₀ ℕ)} (hdeg : ∀ α ∈ B, α.degree = d)
     {C : Finset ↥B} (hclique : (sortedExpGraph B).IsClique (C : Set ↥B)) :
-    LinearIndependent ℚ (fun x : ↥C ↦ (fun i : Fin n ↦ (x.1.1 i : ℚ))) := by
+    LinearIndependent ℚ (fun x : ↥C ↦ (fun i : Fin n ↦ (x.val.val i : ℚ))) := by
   refine LinearIndependent.of_comp prefixRatLinearMap ?_
-  have hcomp : (prefixRatLinearMap ∘ fun x : ↥C ↦ (fun i : Fin n ↦ (x.1.1 i : ℚ))) =
-      fun x : ↥C ↦ (fun r : Fin n ↦ (prefixExpSum x.1.1 r : ℚ)) := by
+  have hcomp : (prefixRatLinearMap ∘ fun x : ↥C ↦ (fun i : Fin n ↦ (x.val.val i : ℚ))) =
+      fun x : ↥C ↦ (fun r : Fin n ↦ (prefixExpSum x.val.val r : ℚ)) := by
     funext x r; simp [prefixRatLinearMap, prefixExpSum_def]
   rw [hcomp]; exact linearIndependent_prefixExpSum_of_isClique hn hd hdeg hclique
 
 /-- Additivity of the weighted exponent sum `∑ b ∈ a.support, a b • b.1` on `↥B →₀ ℕ`. -/
 lemma sum_support_smul_add {B : Finset (Fin n →₀ ℕ)} (x y : ↥B →₀ ℕ) :
-    (∑ b ∈ (x + y).support, (x + y) b • b.1) =
-      (∑ b ∈ x.support, x b • b.1) + ∑ b ∈ y.support, y b • b.1 :=
-  Finsupp.sum_add_index' (f := x) (g := y) (h := fun b m ↦ m • b.1)
+    (∑ b ∈ (x + y).support, (x + y) b • b.val) =
+      (∑ b ∈ x.support, x b • b.val) + ∑ b ∈ y.support, y b • b.val :=
+  Finsupp.sum_add_index' (f := x) (g := y) (h := fun b m ↦ m • b.val)
     (fun _ ↦ zero_smul ℕ _) (fun _ _ _ ↦ add_smul _ _ _)
 
 /-- Weighted exponent sum evaluation on a single generator `Finsupp.single u 1`. -/
 lemma sum_support_smul_single {B : Finset (Fin n →₀ ℕ)} (u : ↥B) :
-    (∑ b ∈ (Finsupp.single u (1 : ℕ)).support, (Finsupp.single u (1 : ℕ)) b • b.1) = u.1 :=
+    (∑ b ∈ (Finsupp.single u (1 : ℕ)).support, (Finsupp.single u (1 : ℕ)) b • b.val) = u.val :=
   (Finsupp.sum_single_index (a := u) (b := (1 : ℕ))
-    (h := fun b m ↦ m • b.1) (zero_smul ℕ _)).trans (one_smul ℕ u.1)
+    (h := fun b m ↦ m • b.val) (zero_smul ℕ _)).trans (one_smul ℕ u.val)
 
 private lemma max_clique_prefixExpSum_eq {B : Finset (Fin n →₀ ℕ)} {a : ↥B →₀ ℕ} {k : ℕ}
     (hk : a.degree = k) (hk1 : 1 ≤ k) (hc : (sortedExpGraph B).IsClique (a.support : Set ↥B)) :
     ∃ u ∈ a.support, ∀ r : Fin n,
-      prefixExpSum u.1 r = (prefixExpSum (∑ b ∈ a.support, a b • b.1) r + (k - 1)) / k := by
+      prefixExpSum u.val r = (prefixExpSum (∑ b ∈ a.support, a b • b.val) r + (k - 1)) / k := by
   have hne : a.support.Nonempty := Finsupp.support_nonempty_iff.mpr fun ha0 ↦ by
     rw [ha0, map_zero] at hk; omega
   obtain ⟨u, hu_mem, hu_max⟩ := a.support.exists_max_image
-    (fun b : ↥B ↦ ∑ r : Fin n, prefixExpSum b.1 r) hne
+    (fun b : ↥B ↦ ∑ r : Fin n, prefixExpSum b.val r) hne
   refine ⟨u, hu_mem, fun r ↦ ?_⟩
   have hpair : ∀ v ∈ a.support,
-      prefixExpSum v.1 r ≤ prefixExpSum u.1 r ∧ prefixExpSum u.1 r ≤ prefixExpSum v.1 r + 1 :=
+      prefixExpSum v.val r ≤ prefixExpSum u.val r ∧
+          prefixExpSum u.val r ≤ prefixExpSum v.val r + 1 :=
     fun v hv ↦ prefixExpSum_le_of_isSortedExpPair_of_sum_le
-      (if huv : u = v then huv ▸ isSortedExpPair_self u.1 else (hc hu_mem hv huv).2)
+      (if huv : u = v then huv ▸ isSortedExpPair_self u.val else (hc hu_mem hv huv).2)
       (hu_max v hv) r
-  set M := prefixExpSum u.1 r
-  set PΓ := prefixExpSum (∑ b ∈ a.support, a b • b.1) r
-  have hPΓ : PΓ = ∑ b ∈ a.support, a b * prefixExpSum b.1 r := by simp [PΓ, prefixExpSum_sum]
+  set M := prefixExpSum u.val r
+  set PΓ := prefixExpSum (∑ b ∈ a.support, a b • b.val) r
+  have hPΓ : PΓ = ∑ b ∈ a.support, a b * prefixExpSum b.val r := by simp [PΓ, prefixExpSum_sum]
   have hk_sum : ∑ b ∈ a.support, a b = k := hk ▸ Finsupp.degree_apply a
   have hupper : PΓ ≤ k * M := by
     rw [hPΓ, ← hk_sum, Finset.sum_mul]
@@ -197,15 +204,15 @@ private lemma max_clique_prefixExpSum_eq {B : Finset (Fin n →₀ ℕ)} {a : �
   have hu_pos : 1 ≤ a u := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hu_mem)
   have hlower : k * M ≤ PΓ + (k - 1) := by
     have hrest : ∑ v ∈ a.support.erase u, a v * M ≤
-        (∑ v ∈ a.support.erase u, a v * prefixExpSum v.1 r) + ∑ v ∈ a.support.erase u, a v := by
+        (∑ v ∈ a.support.erase u, a v * prefixExpSum v.val r) + ∑ v ∈ a.support.erase u, a v := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_le_sum fun v hv ↦ ?_
       have hv_le := (hpair v (Finset.mem_of_mem_erase hv)).2
-      calc a v * M ≤ a v * (prefixExpSum v.1 r + 1) := Nat.mul_le_mul_left _ hv_le
-        _ = a v * prefixExpSum v.1 r + a v := by ring
+      calc a v * M ≤ a v * (prefixExpSum v.val r + 1) := Nat.mul_le_mul_left _ hv_le
+        _ = a v * prefixExpSum v.val r + a v := by ring
     have hsplit_M : k * M = a u * M + ∑ v ∈ a.support.erase u, a v * M := by
       rw [← hk_sum, Finset.sum_mul, ← Finset.add_sum_erase _ _ hu_mem]
-    have hsplit_P : PΓ = a u * M + ∑ v ∈ a.support.erase u, a v * prefixExpSum v.1 r := by
+    have hsplit_P : PΓ = a u * M + ∑ v ∈ a.support.erase u, a v * prefixExpSum v.val r := by
       rw [hPΓ, ← Finset.add_sum_erase _ _ hu_mem]
     have hsplit_k : k = a u + ∑ v ∈ a.support.erase u, a v := by
       rw [← hk_sum, ← Finset.add_sum_erase _ _ hu_mem]
@@ -223,11 +230,11 @@ theorem eq_of_isClique_of_degree_eq_of_sum_smul_eq {B : Finset (Fin n →₀ ℕ
     {a₁ a₂ : ↥B →₀ ℕ} (hdeg : a₁.degree = a₂.degree)
     (hc₁ : (sortedExpGraph B).IsClique (a₁.support : Set ↥B))
     (hc₂ : (sortedExpGraph B).IsClique (a₂.support : Set ↥B))
-    (hsum : ∑ b ∈ a₁.support, a₁ b • b.1 = ∑ b ∈ a₂.support, a₂ b • b.1) : a₁ = a₂ := by
+    (hsum : ∑ b ∈ a₁.support, a₁ b • b.val = ∑ b ∈ a₂.support, a₂ b • b.val) : a₁ = a₂ := by
   suffices ∀ (k : ℕ) (x₁ x₂ : ↥B →₀ ℕ), x₁.degree = k → x₂.degree = k →
       (sortedExpGraph B).IsClique (x₁.support : Set ↥B) →
       (sortedExpGraph B).IsClique (x₂.support : Set ↥B) →
-      (∑ b ∈ x₁.support, x₁ b • b.1) = (∑ b ∈ x₂.support, x₂ b • b.1) → x₁ = x₂ from
+      (∑ b ∈ x₁.support, x₁ b • b.val) = (∑ b ∈ x₂.support, x₂ b • b.val) → x₁ = x₂ from
     this a₁.degree a₁ a₂ rfl hdeg.symm hc₁ hc₂ hsum
   intro k
   induction k with
@@ -248,7 +255,7 @@ theorem eq_of_isClique_of_degree_eq_of_sum_smul_eq {B : Finset (Fin n →₀ ℕ
     have hsub : ∀ c : ↥B →₀ ℕ,
         (c.support : Set ↥B) ⊆ ((Finsupp.single u₁ 1 + c).support : Set ↥B) := fun c x hx ↦ by
       rw [Finset.mem_coe, Finsupp.mem_support_iff] at hx ⊢
-      have := Finsupp.add_apply (Finsupp.single u₁ 1) c x; omega
+      have := add_apply (Finsupp.single u₁ 1) c x; omega
     have hdeg₁' : x₁'.degree = k' := by rw [map_add, Finsupp.degree_single] at hx₁; omega
     have hdeg₂' : x₂'.degree = k' := by rw [map_add, Finsupp.degree_single] at hx₂; omega
     rw [sum_support_smul_add, sum_support_smul_add, sum_support_smul_single] at hx_sum
@@ -261,10 +268,10 @@ theorem eq_of_isClique_of_sum_smul_eq {d : ℕ} (hd : 1 ≤ d) {B : Finset (Fin 
     (hB : ∀ α ∈ B, α.degree = d) {a₁ a₂ : ↥B →₀ ℕ}
     (hc₁ : (sortedExpGraph B).IsClique (a₁.support : Set ↥B))
     (hc₂ : (sortedExpGraph B).IsClique (a₂.support : Set ↥B))
-    (hsum : ∑ b ∈ a₁.support, a₁ b • b.1 = ∑ b ∈ a₂.support, a₂ b • b.1) : a₁ = a₂ := by
-  have hdeg_sum : ∀ a : ↥B →₀ ℕ, (∑ b ∈ a.support, a b • b.1).degree = a.degree * d := fun a ↦ by
+    (hsum : ∑ b ∈ a₁.support, a₁ b • b.val = ∑ b ∈ a₂.support, a₂ b • b.val) : a₁ = a₂ := by
+  have hdeg_sum : ∀ a : ↥B →₀ ℕ, (∑ b ∈ a.support, a b • b.val).degree = a.degree * d := fun a ↦ by
     rw [map_sum, Finsupp.degree_apply, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun b _ ↦ by rw [map_nsmul, smul_eq_mul, hB b.1 b.2]
+    exact Finset.sum_congr rfl fun b _ ↦ by rw [map_nsmul, smul_eq_mul, hB b.val b.property]
   have hmul : a₁.degree * d = a₂.degree * d := by rw [← hdeg_sum a₁, ← hdeg_sum a₂, hsum]
   exact eq_of_isClique_of_degree_eq_of_sum_smul_eq (Nat.eq_of_mul_eq_mul_right hd hmul) hc₁ hc₂ hsum
 
@@ -439,52 +446,52 @@ theorem sortQuadWeight_sortExpPair_lt {d : ℕ} {α β : Fin n →₀ ℕ}
     linarith
 
 private lemma sum_support_weight_add (d : ℕ) {B : Finset (Fin n →₀ ℕ)} (x y : ↥B →₀ ℕ) :
-    (∑ b ∈ (x + y).support, (x + y) b * sortQuadWeight n d b.1) =
-      (∑ b ∈ x.support, x b * sortQuadWeight n d b.1) +
-        ∑ b ∈ y.support, y b * sortQuadWeight n d b.1 :=
-  Finsupp.sum_add_index' (f := x) (g := y) (h := fun b m ↦ m * sortQuadWeight n d b.1)
+    (∑ b ∈ (x + y).support, (x + y) b * sortQuadWeight n d b.val) =
+      (∑ b ∈ x.support, x b * sortQuadWeight n d b.val) +
+        ∑ b ∈ y.support, y b * sortQuadWeight n d b.val :=
+  Finsupp.sum_add_index' (f := x) (g := y) (h := fun b m ↦ m * sortQuadWeight n d b.val)
     (fun _ ↦ zero_mul _) (fun _ _ _ ↦ add_mul _ _ _)
 
 private lemma sum_support_weight_single (d : ℕ) {B : Finset (Fin n →₀ ℕ)} (u : ↥B) :
     (∑ b ∈ (Finsupp.single u (1 : ℕ)).support,
-        (Finsupp.single u (1 : ℕ)) b * sortQuadWeight n d b.1) = sortQuadWeight n d u.1 :=
+        (Finsupp.single u (1 : ℕ)) b * sortQuadWeight n d b.val) = sortQuadWeight n d u.val :=
   (Finsupp.sum_single_index (a := u) (b := (1 : ℕ))
-    (h := fun b m ↦ m * sortQuadWeight n d b.1) (zero_mul _)).trans (one_mul _)
+    (h := fun b m ↦ m * sortQuadWeight n d b.val) (zero_mul _)).trans (one_mul _)
 
 private lemma exists_smaller_weight_of_not_isClique {d : ℕ} {B : Finset (Fin n →₀ ℕ)}
     (hB : IsSortableExpFinset d B) {c : ↥B →₀ ℕ}
     (hnot : ¬ (sortedExpGraph B).IsClique (c.support : Set ↥B)) :
     ∃ c' : ↥B →₀ ℕ,
-      (∑ b ∈ c'.support, c' b • b.1) = (∑ b ∈ c.support, c b • b.1) ∧
-      (∑ b ∈ c'.support, c' b * sortQuadWeight n d b.1) <
-        ∑ b ∈ c.support, c b * sortQuadWeight n d b.1 := by
+      (∑ b ∈ c'.support, c' b • b.val) = (∑ b ∈ c.support, c b • b.val) ∧
+      (∑ b ∈ c'.support, c' b * sortQuadWeight n d b.val) <
+        ∑ b ∈ c.support, c b * sortQuadWeight n d b.val := by
   unfold SimpleGraph.IsClique Set.Pairwise at hnot
   push Not at hnot
   obtain ⟨u, hu, v, hv, hne, hnadj⟩ := hnot
   rw [Finset.mem_coe] at hu hv
-  have hunsort : ¬ IsSortedExpPair u.1 v.1 := fun hs ↦ hnadj ⟨hne, hs⟩
+  have hunsort : ¬ IsSortedExpPair u.val v.val := fun hs ↦ hnadj ⟨hne, hs⟩
   have hle : Finsupp.single u 1 + Finsupp.single v 1 ≤ c := fun x ↦ by
-    rw [Finsupp.add_apply, Finsupp.single_apply, Finsupp.single_apply]
+    rw [add_apply, Finsupp.single_apply, Finsupp.single_apply]
     split_ifs with hxu hxv hxv
-    · exact False.elim (hne (hxu.trans hxv.symm))
+    · exact False.elim (hne (hxu.symm.trans hxv))
     · subst hxu; rw [add_zero]; exact Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hu)
     · subst hxv; rw [zero_add]; exact Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hv)
     · simp
   obtain ⟨c₀, rfl⟩ := exists_add_of_le hle
-  let u' : ↥B := ⟨(sortExpPair u.1 v.1).1, hB.fst_mem u.2 v.2⟩
-  let v' : ↥B := ⟨(sortExpPair u.1 v.1).2, hB.snd_mem u.2 v.2⟩
+  let u' : ↥B := ⟨(sortExpPair u.val v.val).1, hB.fst_mem u.property v.property⟩
+  let v' : ↥B := ⟨(sortExpPair u.val v.val).2, hB.snd_mem u.property v.property⟩
   refine ⟨Finsupp.single u' 1 + Finsupp.single v' 1 + c₀, ?_, ?_⟩
   · simp only [sum_support_smul_add, sum_support_smul_single]
     dsimp only [u', v']; rw [fst_add_snd_sortExpPair]
   · simp only [sum_support_weight_add, sum_support_weight_single]
     exact Nat.add_lt_add_right
-      (sortQuadWeight_sortExpPair_lt (hB.degree_eq u.2) (hB.degree_eq v.2) hunsort) _
+      (sortQuadWeight_sortExpPair_lt (hB.degree_eq u.property) (hB.degree_eq v.property) hunsort) _
 
 private lemma exists_min_weight_same_sum (d : ℕ) {B : Finset (Fin n →₀ ℕ)} (a : ↥B →₀ ℕ) :
     ∃ w : ℕ, ∃ c : ↥B →₀ ℕ,
-      (∑ b ∈ c.support, c b • b.1) = (∑ b ∈ a.support, a b • b.1) ∧
-      (∑ b ∈ c.support, c b * sortQuadWeight n d b.1) = w :=
-  ⟨∑ b ∈ a.support, a b * sortQuadWeight n d b.1, a, rfl, rfl⟩
+      (∑ b ∈ c.support, c b • b.val) = (∑ b ∈ a.support, a b • b.val) ∧
+      (∑ b ∈ c.support, c b * sortQuadWeight n d b.val) = w :=
+  ⟨∑ b ∈ a.support, a b * sortQuadWeight n d b.val, a, rfl, rfl⟩
 
 /-- Minimum-weight representative `a* : ↥B →₀ ℕ` having the same exponent sum as `a`; when
 `IsSortableExpFinset d B`, its support is a clique in `sortedExpGraph B`. -/
@@ -493,12 +500,12 @@ private lemma exists_min_weight_same_sum (d : ℕ) {B : Finset (Fin n →₀ ℕ
   classical exact (Nat.find_spec (exists_min_weight_same_sum d a)).choose
 
 private lemma cliqueSort_spec (d : ℕ) {B : Finset (Fin n →₀ ℕ)} (a : ↥B →₀ ℕ) :
-    (∑ b ∈ (cliqueSort d a).support, (cliqueSort d a) b • b.1) =
-      (∑ b ∈ a.support, a b • b.1) ∧
+    (∑ b ∈ (cliqueSort d a).support, (cliqueSort d a) b • b.val) =
+      (∑ b ∈ a.support, a b • b.val) ∧
     ∀ c : ↥B →₀ ℕ,
-      (∑ b ∈ c.support, c b • b.1) = (∑ b ∈ a.support, a b • b.1) →
-      (∑ b ∈ (cliqueSort d a).support, (cliqueSort d a) b * sortQuadWeight n d b.1) ≤
-        ∑ b ∈ c.support, c b * sortQuadWeight n d b.1 := by
+      (∑ b ∈ c.support, c b • b.val) = (∑ b ∈ a.support, a b • b.val) →
+      (∑ b ∈ (cliqueSort d a).support, (cliqueSort d a) b * sortQuadWeight n d b.val) ≤
+        ∑ b ∈ c.support, c b * sortQuadWeight n d b.val := by
   classical
   unfold cliqueSort
   have hspec := (Nat.find_spec (exists_min_weight_same_sum d a)).choose_spec
@@ -507,8 +514,8 @@ private lemma cliqueSort_spec (d : ℕ) {B : Finset (Fin n →₀ ℕ)} (a : ↥
 
 /-- `cliqueSort d a` preserves the weighted exponent sum `∑ b, a b • b.1`. -/
 @[simp, grind =] theorem sum_smul_cliqueSort (d : ℕ) {B : Finset (Fin n →₀ ℕ)} (a : ↥B →₀ ℕ) :
-    (∑ b ∈ (cliqueSort d a).support, (cliqueSort d a) b • b.1) =
-      ∑ b ∈ a.support, a b • b.1 := (cliqueSort_spec d a).1
+    (∑ b ∈ (cliqueSort d a).support, (cliqueSort d a) b • b.val) =
+      ∑ b ∈ a.support, a b • b.val := (cliqueSort_spec d a).1
 
 /-- For `IsSortableExpFinset d B`, `(cliqueSort d a).support` is a clique in `sortedExpGraph B`. -/
 theorem IsSortableExpFinset.isClique_support_cliqueSort {d : ℕ} {B : Finset (Fin n →₀ ℕ)}
@@ -521,16 +528,16 @@ theorem IsSortableExpFinset.isClique_support_cliqueSort {d : ℕ} {B : Finset (F
 
 /-- Total `sortQuadWeight` of `cliqueSort d a` is at most that of `a`. -/
 theorem sum_sortQuadWeight_cliqueSort_le (d : ℕ) {B : Finset (Fin n →₀ ℕ)} (a : ↥B →₀ ℕ) :
-    (∑ b ∈ (cliqueSort d a).support, (cliqueSort d a) b * sortQuadWeight n d b.1) ≤
-      ∑ b ∈ a.support, a b * sortQuadWeight n d b.1 := (cliqueSort_spec d a).2 a rfl
+    (∑ b ∈ (cliqueSort d a).support, (cliqueSort d a) b * sortQuadWeight n d b.val) ≤
+      ∑ b ∈ a.support, a b * sortQuadWeight n d b.val := (cliqueSort_spec d a).2 a rfl
 
 /-- When `a.support` is not a clique in `sortedExpGraph B`, `cliqueSort d a` has strictly smaller
 total `sortQuadWeight` than `a`. -/
 theorem IsSortableExpFinset.sum_sortQuadWeight_cliqueSort_lt_of_not_isClique {d : ℕ}
     {B : Finset (Fin n →₀ ℕ)} (hB : IsSortableExpFinset d B) {a : ↥B →₀ ℕ}
     (hnot : ¬ (sortedExpGraph B).IsClique (a.support : Set ↥B)) :
-    (∑ b ∈ (cliqueSort d a).support, (cliqueSort d a) b * sortQuadWeight n d b.1) <
-      ∑ b ∈ a.support, a b * sortQuadWeight n d b.1 := by
+    (∑ b ∈ (cliqueSort d a).support, (cliqueSort d a) b * sortQuadWeight n d b.val) <
+      ∑ b ∈ a.support, a b * sortQuadWeight n d b.val := by
   obtain ⟨c', hc'_sum, hc'_lt⟩ := exists_smaller_weight_of_not_isClique hB hnot
   exact lt_of_le_of_lt ((cliqueSort_spec d a).2 c' hc'_sum) hc'_lt
 
@@ -541,7 +548,7 @@ theorem IsSortableExpFinset.existsUnique_isClique_sum_smul_eq {d : ℕ} (hd : 1 
     {B : Finset (Fin n →₀ ℕ)} (hB : IsSortableExpFinset d B) (a : ↥B →₀ ℕ) :
     ∃! aStar : ↥B →₀ ℕ,
       (sortedExpGraph B).IsClique (aStar.support : Set ↥B) ∧
-        (∑ b ∈ aStar.support, aStar b • b.1) = ∑ b ∈ a.support, a b • b.1 :=
+        (∑ b ∈ aStar.support, aStar b • b.val) = ∑ b ∈ a.support, a b • b.val :=
   ⟨cliqueSort d a, ⟨hB.isClique_support_cliqueSort a, sum_smul_cliqueSort d a⟩,
     fun _ ⟨hc, hsum⟩ ↦ eq_of_isClique_of_sum_smul_eq hd hB.1 hc
       (hB.isClique_support_cliqueSort a) (hsum.trans (sum_smul_cliqueSort d a).symm)⟩
@@ -552,15 +559,15 @@ theorem IsSortableExpFinset.exists_unique_isClique_sum_smul_eq_and_weight_le {d 
     {B : Finset (Fin n →₀ ℕ)} (hB : IsSortableExpFinset d B) (a : ↥B →₀ ℕ) :
     ∃ aStar : ↥B →₀ ℕ,
       ((sortedExpGraph B).IsClique (aStar.support : Set ↥B) ∧
-        (∑ b ∈ aStar.support, aStar b • b.1) = ∑ b ∈ a.support, a b • b.1) ∧
+        (∑ b ∈ aStar.support, aStar b • b.val) = ∑ b ∈ a.support, a b • b.val) ∧
       (∀ c : ↥B →₀ ℕ,
         (sortedExpGraph B).IsClique (c.support : Set ↥B) →
-        (∑ b ∈ c.support, c b • b.1) = ∑ b ∈ a.support, a b • b.1 → c = aStar) ∧
-      (∑ b ∈ aStar.support, aStar b * sortQuadWeight n d b.1 ≤
-        ∑ b ∈ a.support, a b * sortQuadWeight n d b.1) ∧
+        (∑ b ∈ c.support, c b • b.val) = ∑ b ∈ a.support, a b • b.val → c = aStar) ∧
+      (∑ b ∈ aStar.support, aStar b * sortQuadWeight n d b.val ≤
+        ∑ b ∈ a.support, a b * sortQuadWeight n d b.val) ∧
       (¬ (sortedExpGraph B).IsClique (a.support : Set ↥B) →
-        ∑ b ∈ aStar.support, aStar b * sortQuadWeight n d b.1 <
-          ∑ b ∈ a.support, a b * sortQuadWeight n d b.1) :=
+        ∑ b ∈ aStar.support, aStar b * sortQuadWeight n d b.val <
+          ∑ b ∈ a.support, a b * sortQuadWeight n d b.val) :=
   ⟨cliqueSort d a, ⟨hB.isClique_support_cliqueSort a, sum_smul_cliqueSort d a⟩,
     fun _ hc hsum ↦ eq_of_isClique_of_sum_smul_eq hd hB.1 hc
       (hB.isClique_support_cliqueSort a) (hsum.trans (sum_smul_cliqueSort d a).symm),

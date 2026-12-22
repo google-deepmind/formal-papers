@@ -188,7 +188,7 @@ theorem mappingSpaceConstContinuousMonoidHom_def (B : Type*) [TopologicalSpace B
 
 @[simp, grind =] theorem coe_toContinuousMap_mappingSpaceConstContinuousMonoidHom
     (B : Type*) [TopologicalSpace B] :
-    (mappingSpaceConstContinuousMonoidHom (G := G) B : C(G, C(B, G))) =
+    (mappingSpaceConstContinuousMonoidHom (G := G) B).toContinuousMap =
       _root_.ContinuousMap.const' := by rfl
 end ConstMonoidHom
 
@@ -241,7 +241,7 @@ theorem mappingSpaceEvalContinuousMonoidHom_def (b₀ : B) :
       mappingSpaceEvalMonoidHom b₀ := by rfl
 
 @[simp, grind =] theorem coe_toContinuousMap_mappingSpaceEvalContinuousMonoidHom (b₀ : B) :
-    (mappingSpaceEvalContinuousMonoidHom (G := G) b₀ : C(C(B, G), G)) = mappingSpaceEval b₀ := by
+    (mappingSpaceEvalContinuousMonoidHom (G := G) b₀).toContinuousMap = mappingSpaceEval b₀ := by
   ext f; simp
 
 /-- Constant maps split evaluation at `b₀` as continuous monoid homomorphisms. -/
@@ -294,7 +294,7 @@ variable {B G : Type*} [TopologicalSpace B] [TopologicalSpace G] [One G] {b₀ :
 /-- Identity element of `TauCeti.BasedMap B G b₀ 1`, given by the constant map at `1`. -/
 scoped instance instOne : One (TauCeti.BasedMap B G b₀ 1) := ⟨⟨1, rfl⟩⟩
 
-@[simp] theorem val_one : (1 : TauCeti.BasedMap B G b₀ 1).1 = 1 := by rfl
+@[simp] theorem val_one : (1 : TauCeti.BasedMap B G b₀ 1).val = 1 := by rfl
 end One
 
 section Group
@@ -303,36 +303,37 @@ variable {B G : Type*} [TopologicalSpace B] [TopologicalSpace G] [Group G] [IsTo
 
 /-- Pointwise multiplication on `TauCeti.BasedMap B G b₀ 1`. -/
 scoped instance instMul : Mul (TauCeti.BasedMap B G b₀ 1) :=
-  ⟨fun f g ↦ ⟨f.1 * g.1, by simp [f.2, g.2]⟩⟩
+  ⟨fun f g ↦ ⟨f.val * g.val, by simp [f.property, g.property]⟩⟩
 
 /-- Pointwise inversion on `TauCeti.BasedMap B G b₀ 1`. -/
-scoped instance instInv : Inv (TauCeti.BasedMap B G b₀ 1) := ⟨fun f ↦ ⟨f.1⁻¹, by simp [f.2]⟩⟩
+scoped instance instInv : Inv (TauCeti.BasedMap B G b₀ 1) :=
+    ⟨fun f ↦ ⟨f.val⁻¹, by simp [f.property]⟩⟩
 
 /-- Pointwise division on `TauCeti.BasedMap B G b₀ 1`. -/
 scoped instance instDiv : Div (TauCeti.BasedMap B G b₀ 1) :=
-  ⟨fun f g ↦ ⟨f.1 / g.1, by simp [f.2, g.2]⟩⟩
+  ⟨fun f g ↦ ⟨f.val / g.val, by simp [f.property, g.property]⟩⟩
 
 /-- Pointwise natural-number power on `TauCeti.BasedMap B G b₀ 1`. -/
 scoped instance instPow : Pow (TauCeti.BasedMap B G b₀ 1) ℕ :=
-  ⟨fun f n ↦ ⟨f.1 ^ n, by simp [f.2]⟩⟩
+  ⟨fun f n ↦ ⟨f.val ^ n, by simp [f.property]⟩⟩
 
 /-- Pointwise integer power on `TauCeti.BasedMap B G b₀ 1`. -/
 scoped instance instZPow : Pow (TauCeti.BasedMap B G b₀ 1) ℤ :=
-  ⟨fun f z ↦ ⟨f.1 ^ z, by simp [f.2]⟩⟩
+  ⟨fun f z ↦ ⟨f.val ^ z, by simp [f.property]⟩⟩
 
 @[simp, grind =] theorem val_mul (f g : TauCeti.BasedMap B G b₀ 1) :
-    (f * g).1 = f.1 * g.1 := by rfl
+    (f * g).val = f.val * g.val := by rfl
 
-@[simp, grind =] theorem val_inv (f : TauCeti.BasedMap B G b₀ 1) : (f⁻¹).1 = f.1⁻¹ := by rfl
+@[simp, grind =] theorem val_inv (f : TauCeti.BasedMap B G b₀ 1) : (f⁻¹).val = f.val⁻¹ := by rfl
 
 @[simp, grind =] theorem val_div (f g : TauCeti.BasedMap B G b₀ 1) :
-    (f / g).1 = f.1 / g.1 := by rfl
+    (f / g).val = f.val / g.val := by rfl
 
 @[simp, grind =] theorem val_pow (f : TauCeti.BasedMap B G b₀ 1) (n : ℕ) :
-    (f ^ n).1 = f.1 ^ n := by rfl
+    (f ^ n).val = f.val ^ n := by rfl
 
 @[simp, grind =] theorem val_zpow (f : TauCeti.BasedMap B G b₀ 1) (z : ℤ) :
-    (f ^ z).1 = f.1 ^ z := by rfl
+    (f ^ z).val = f.val ^ z := by rfl
 
 /-- Pointwise group structure on `TauCeti.BasedMap B G b₀ 1`. -/
 scoped instance instGroup : Group (TauCeti.BasedMap B G b₀ 1) :=
@@ -342,7 +343,7 @@ scoped instance instGroup : Group (TauCeti.BasedMap B G b₀ 1) :=
 /-- Pointwise inversion on `TauCeti.BasedMap B G b₀ 1` is continuous for every topological space
 `B`. -/
 scoped instance instContinuousInv : ContinuousInv (TauCeti.BasedMap B G b₀ 1) where
-  continuous_inv := (continuous_inv.comp continuous_subtype_val).subtype_mk _
+  continuous_inv := (continuous_inv.comp continuous_subtypeVal).subtype_mk _
 
 /-- Pointwise inversion as an involutive self-homeomorphism of `TauCeti.BasedMap B G b₀ 1` for any
 topological space `B`. -/
@@ -368,7 +369,7 @@ theorem invHomeomorph_def :
 continuous. -/
 scoped instance instContinuousMulOfRegularSpace [RegularSpace B] :
     ContinuousMul (TauCeti.BasedMap B G b₀ 1) where
-  continuous_mul := (continuous_fst.subtype_val.mul continuous_snd.subtype_val).subtype_mk _
+  continuous_mul := (continuous_fst.subtypeVal.mul continuous_snd.subtypeVal).subtype_mk _
 
 /-- When the source space `B` is regular, `TauCeti.BasedMap B G b₀ 1` is a topological group. -/
 scoped instance instIsTopologicalGroupOfRegularSpace [RegularSpace B] :
@@ -382,12 +383,12 @@ variable {B G : Type*} [TopologicalSpace B] [TopologicalSpace G] [CommGroup G]
 /-- Pointwise commutative group structure on `TauCeti.BasedMap B G b₀ 1` when `G` is
 commutative. -/
 scoped instance instCommGroup : CommGroup (TauCeti.BasedMap B G b₀ 1) :=
-  { instGroup with mul_comm f g := Subtype.ext <| mul_comm f.1 g.1 }
+  { instGroup with mul_comm f g := Subtype.ext <| mul_comm f.val g.val }
 
 /-- When `G` is a commutative topological group, multiplication on `TauCeti.BasedMap B G b₀ 1` is
 continuous for every topological space `B`. -/
 scoped instance instContinuousMulOfCommGroup : ContinuousMul (TauCeti.BasedMap B G b₀ 1) where
-  continuous_mul := (continuous_fst.subtype_val.mul continuous_snd.subtype_val).subtype_mk _
+  continuous_mul := (continuous_fst.subtypeVal.mul continuous_snd.subtypeVal).subtype_mk _
 
 /-- When `G` is a commutative topological group, `TauCeti.BasedMap B G b₀ 1` is a topological group
 for every topological space `B`. -/
@@ -416,7 +417,7 @@ theorem mapContinuousMonoidHom_def (φ : G →ₜ* H) :
       TauCeti.BasedMap.map φ.toContinuousMap (map_one φ) := by rfl
 
 @[simp, grind =] theorem val_mapContinuousMonoidHom (φ : G →ₜ* H) (f : TauCeti.BasedMap B G b₀ 1) :
-    (mapContinuousMonoidHom φ f).1 = φ.toContinuousMap.comp f.1 := by
+    (mapContinuousMonoidHom φ f).val = φ.toContinuousMap.comp f.val := by
   ext b; exact TauCeti.BasedMap.map_apply φ.toContinuousMap (map_one φ) f b
 
 @[simp, grind =] theorem mapContinuousMonoidHom_id :
@@ -439,29 +440,29 @@ variable {B G : Type*} [TopologicalSpace B] [TopologicalSpace G] [Group G] [IsTo
 homeomorphically with `TauCeti.BasedMap B G b₀ g₂` for any space `B` and topological group `G`. -/
 def leftTranslateHomeomorph (b₀ : B) (g₁ g₂ : G) :
     TauCeti.BasedMap B G b₀ g₁ ≃ₜ TauCeti.BasedMap B G b₀ g₂ where
-  toFun f := ⟨_root_.ContinuousMap.const B (g₂ * g₁⁻¹) * f.1, by simp [f.2]⟩
-  invFun f := ⟨_root_.ContinuousMap.const B (g₁ * g₂⁻¹) * f.1, by simp [f.2]⟩
+  toFun f := ⟨_root_.ContinuousMap.const B (g₂ * g₁⁻¹) * f.val, by simp [f.property]⟩
+  invFun f := ⟨_root_.ContinuousMap.const B (g₁ * g₂⁻¹) * f.val, by simp [f.property]⟩
   left_inv f := by apply Subtype.ext; ext b; simp [mul_assoc]
   right_inv f := by apply Subtype.ext; ext b; simp [mul_assoc]
   continuous_toFun :=
     ((_root_.ContinuousMap.continuous_postcomp
       ⟨fun x ↦ g₂ * g₁⁻¹ * x, continuous_const.mul continuous_id⟩).comp
-      continuous_subtype_val).subtype_mk fun f ↦ by simp [f.2]
+      continuous_subtypeVal).subtype_mk fun f ↦ by simp [f.property]
   continuous_invFun :=
     ((_root_.ContinuousMap.continuous_postcomp
       ⟨fun x ↦ g₁ * g₂⁻¹ * x, continuous_const.mul continuous_id⟩).comp
-      continuous_subtype_val).subtype_mk fun f ↦ by simp [f.2]
+      continuous_subtypeVal).subtype_mk fun f ↦ by simp [f.property]
 
 /-- Underlying-function formula for `PaperLib.BasedMap.leftTranslateHomeomorph`. -/
 theorem leftTranslateHomeomorph_def (b₀ : B) (g₁ g₂ : G) :
     (leftTranslateHomeomorph b₀ g₁ g₂ :
         TauCeti.BasedMap B G b₀ g₁ → TauCeti.BasedMap B G b₀ g₂) =
-      fun f ↦ ⟨_root_.ContinuousMap.const B (g₂ * g₁⁻¹) * f.1, by simp [f.2]⟩ := by rfl
+      fun f ↦ ⟨_root_.ContinuousMap.const B (g₂ * g₁⁻¹) * f.val, by simp [f.property]⟩ := by rfl
 
 @[simp, grind =] theorem leftTranslateHomeomorph_apply
     (b₀ : B) (g₁ g₂ : G) (f : TauCeti.BasedMap B G b₀ g₁) :
-    (leftTranslateHomeomorph b₀ g₁ g₂ f).1 =
-      _root_.ContinuousMap.const B (g₂ * g₁⁻¹) * f.1 := by rfl
+    (leftTranslateHomeomorph b₀ g₁ g₂ f).val =
+      _root_.ContinuousMap.const B (g₂ * g₁⁻¹) * f.val := by rfl
 
 /-- Inverting `PaperLib.BasedMap.leftTranslateHomeomorph b₀ g₁ g₂` swaps `g₁` and `g₂`. -/
 @[simp, grind =] theorem leftTranslateHomeomorph_symm (b₀ : B) (g₁ g₂ : G) :
@@ -523,7 +524,8 @@ continuous map `h : C(Y, B)` with `h y₀ = b₀`. -/
 theorem mappingSpaceGroupHomeomorph_comp (b₀ : B) (y₀ : Y) (h : C(Y, B)) (hh : h y₀ = b₀)
     (p : G × TauCeti.BasedMap B G b₀ 1) :
     (mappingSpaceGroupHomeomorph b₀ p).comp h =
-      mappingSpaceGroupHomeomorph y₀ (p.1, ⟨p.2.1.comp h, by simp [hh, p.2.2]⟩) := by ext y; simp
+      mappingSpaceGroupHomeomorph y₀ (p.1, ⟨p.2.val.comp h, by simp [hh, p.2.property]⟩) := by
+          ext y; simp
 
 /-- Forward naturality of `TauCeti.mappingSpaceGroupHomeomorph` under postcomposition by a
 continuous group homomorphism `φ : G →ₜ* H`. -/
@@ -539,9 +541,9 @@ the right. -/
 theorem mappingSpaceGroupHomeomorph_mul (b₀ : B) (p q : G × TauCeti.BasedMap B G b₀ 1) :
     mappingSpaceGroupHomeomorph b₀ p * mappingSpaceGroupHomeomorph b₀ q =
       mappingSpaceGroupHomeomorph b₀
-        (p.1 * q.1, ⟨_root_.ContinuousMap.const B q.1⁻¹ * p.2.1 *
-          _root_.ContinuousMap.const B q.1 * q.2.1,
-          by simp [p.2.2, q.2.2]⟩) := by ext b; simp [mul_assoc]
+        (p.1 * q.1, ⟨_root_.ContinuousMap.const B q.1⁻¹ * p.2.val *
+          _root_.ContinuousMap.const B q.1 * q.2.val,
+          by simp [p.2.property, q.2.property]⟩) := by ext b; simp [mul_assoc]
 
 /-- `TauCeti.mappingSpaceGroupHomeomorph b₀` preserves multiplication on all pairs if and only if
 every element of `G` commutes with every value taken by every map in `TauCeti.BasedMap B G b₀ 1`. -/
@@ -549,16 +551,16 @@ theorem mappingSpaceGroupHomeomorph_map_mul_iff (b₀ : B) :
     (∀ p q : G × TauCeti.BasedMap B G b₀ 1,
       mappingSpaceGroupHomeomorph b₀ (p * q) =
         mappingSpaceGroupHomeomorph b₀ p * mappingSpaceGroupHomeomorph b₀ q) ↔
-      ∀ (g : G) (f : TauCeti.BasedMap B G b₀ 1) (b : B), f.1 b * g = g * f.1 b := by
+      ∀ (g : G) (f : TauCeti.BasedMap B G b₀ 1) (b : B), f.val b * g = g * f.val b := by
   refine ⟨fun hmul g f b ↦ ?_, fun hcomm p q ↦ ?_⟩
   · simpa using (DFunLike.congr_fun (hmul (1, f) (g, 1)) b).symm
   · ext b
     simp only [Prod.fst_mul, Prod.snd_mul, mappingSpaceGroupHomeomorph_apply,
-      BasedMap.val_mul, _root_.ContinuousMap.mul_apply, _root_.ContinuousMap.const_apply]
+      BasedMap.val_mul, mul_apply, _root_.ContinuousMap.const_apply]
     calc
-      p.1 * q.1 * (p.2.1 b * q.2.1 b) = p.1 * (q.1 * p.2.1 b) * q.2.1 b := by group
-      _ = p.1 * (p.2.1 b * q.1) * q.2.1 b := by rw [hcomm q.1 p.2 b]
-      _ = p.1 * p.2.1 b * (q.1 * q.2.1 b) := by group
+      p.1 * q.1 * (p.2.val b * q.2.val b) = p.1 * (q.1 * p.2.val b) * q.2.val b := by group
+      _ = p.1 * (p.2.val b * q.1) * q.2.val b := by rw [hcomm q.1 p.2 b]
+      _ = p.1 * p.2.val b * (q.1 * q.2.val b) := by group
 end EvaluationAndSemidirect
 
 section CommGroupEquiv
@@ -585,7 +587,7 @@ theorem mappingSpaceCommGroupContinuousMulEquiv_def (b₀ : B) :
 @[simp, grind =] theorem mappingSpaceCommGroupContinuousMulEquiv_apply
     (b₀ : B) (p : G × TauCeti.BasedMap B G b₀ 1) :
     mappingSpaceCommGroupContinuousMulEquiv b₀ p =
-      _root_.ContinuousMap.const B p.1 * p.2.1 := by
+      _root_.ContinuousMap.const B p.1 * p.2.val := by
   simp [mappingSpaceCommGroupContinuousMulEquiv]
 
 @[simp, grind =] theorem mappingSpaceCommGroupContinuousMulEquiv_symm_fst
@@ -595,9 +597,9 @@ theorem mappingSpaceCommGroupContinuousMulEquiv_def (b₀ : B) :
 
 @[simp, grind =] theorem mappingSpaceCommGroupContinuousMulEquiv_symm_snd_val
     (b₀ : B) (f : C(B, G)) :
-    ((mappingSpaceCommGroupContinuousMulEquiv b₀).symm f).2.1 =
+    ((mappingSpaceCommGroupContinuousMulEquiv b₀).symm f).2.val =
       _root_.ContinuousMap.const B (f b₀)⁻¹ * f := by
-  change ((mappingSpaceGroupHomeomorph b₀).symm f).2.1 =
+  change ((mappingSpaceGroupHomeomorph b₀).symm f).2.val =
     _root_.ContinuousMap.const B (f b₀)⁻¹ * f; simp
 end CommGroupEquiv
 
@@ -637,11 +639,11 @@ noncomputable instance instOne : One PosRealAffine := ⟨(⟨1, zero_lt_one⟩, 
 
 /-- Semidirect affine multiplication `(a₁, b₁) * (a₂, b₂) = (a₁ * a₂, b₁ + a₁ * b₂)`. -/
 noncomputable instance instMul : Mul PosRealAffine :=
-  ⟨fun p q ↦ (⟨p.1.1 * q.1.1, mul_pos p.1.2 q.1.2⟩, p.2 + p.1.1 * q.2)⟩
+  ⟨fun p q ↦ (⟨p.1.val * q.1.val, mul_pos p.1.property q.1.property⟩, p.2 + p.1.val * q.2)⟩
 
 /-- Affine group inverse `(a, b)⁻¹ = (a⁻¹, -a⁻¹ * b)`. -/
 noncomputable instance instInv : Inv PosRealAffine :=
-  ⟨fun p ↦ (⟨p.1.1⁻¹, inv_pos.mpr p.1.2⟩, -p.1.1⁻¹ * p.2)⟩
+  ⟨fun p ↦ (⟨p.1.val⁻¹, inv_pos.mpr p.1.property⟩, -p.1.val⁻¹ * p.2)⟩
 
 @[simp, grind =] theorem one_fst_val : ((1 : PosRealAffine).1 : ℝ) = 1 := by rfl
 
@@ -671,8 +673,8 @@ noncomputable instance instGroup : Group PosRealAffine where
     · rw [mul_snd, one_snd]; ring
   inv_mul_cancel p := by
     ext
-    · rw [mul_fst_val, inv_fst_val, one_fst_val, inv_mul_cancel₀ p.1.2.ne']
-    · have hp : (p.1 : ℝ) ≠ 0 := p.1.2.ne'
+    · rw [mul_fst_val, inv_fst_val, one_fst_val, inv_mul_cancel₀ p.1.property.ne']
+    · have hp : (p.1 : ℝ) ≠ 0 := p.1.property.ne'
       rw [mul_snd, inv_snd, inv_fst_val, one_snd]; field_simp [hp]; ring
 
 /-- `PaperLib.PosRealAffine` is a topological group under the product topology on
@@ -681,10 +683,10 @@ instance instIsTopologicalGroup : IsTopologicalGroup PosRealAffine where
   continuous_mul := by
     rw [homeomorphProd.isInducing.continuous_iff]
     have ha₁ : Continuous (fun pq : PosRealAffine × PosRealAffine ↦ (pq.1.1 : ℝ)) :=
-      continuous_subtype_val.comp (continuous_fst.comp
+      continuous_subtypeVal.comp (continuous_fst.comp
         (homeomorphProd.continuous.comp continuous_fst))
     have ha₂ : Continuous (fun pq : PosRealAffine × PosRealAffine ↦ (pq.2.1 : ℝ)) :=
-      continuous_subtype_val.comp (continuous_fst.comp
+      continuous_subtypeVal.comp (continuous_fst.comp
         (homeomorphProd.continuous.comp continuous_snd))
     have hb₁ : Continuous (fun pq : PosRealAffine × PosRealAffine ↦ pq.1.2) :=
       continuous_snd.comp (homeomorphProd.continuous.comp continuous_fst)
@@ -694,9 +696,9 @@ instance instIsTopologicalGroup : IsTopologicalGroup PosRealAffine where
   continuous_inv := by
     rw [homeomorphProd.isInducing.continuous_iff]
     have ha : Continuous (fun p : PosRealAffine ↦ (p.1 : ℝ)) :=
-      continuous_subtype_val.comp (continuous_fst.comp homeomorphProd.continuous)
+      continuous_subtypeVal.comp (continuous_fst.comp homeomorphProd.continuous)
     have ha_inv : Continuous (fun p : PosRealAffine ↦ (p.1 : ℝ)⁻¹) :=
-      ha.inv₀ fun p ↦ p.1.2.ne'
+      ha.inv₀ fun p ↦ p.1.property.ne'
     exact (ha_inv.subtype_mk _).prodMk
       (ha_inv.neg.mul (continuous_snd.comp homeomorphProd.continuous))
 
@@ -705,11 +707,11 @@ instance instPathConnectedSpace : PathConnectedSpace PosRealAffine := by
   let _ : PathConnectedSpace {a : ℝ // 0 < a} :=
     { nonempty := ⟨⟨1, zero_lt_one⟩⟩
       joined x y := ⟨{
-        toFun t := ⟨(1 - (t : ℝ)) * x.1 + (t : ℝ) * y.1, by
-          rcases eq_or_lt_of_le t.2.1 with ht | ht
-          · simp [← ht, x.2]
+        toFun t := ⟨(1 - (t : ℝ)) * x.val + (t : ℝ) * y.val, by
+          rcases eq_or_lt_of_le t.property.1 with ht | ht
+          · simp [← ht, x.property]
           · exact add_pos_of_nonneg_of_pos
-              (mul_nonneg (sub_nonneg.mpr t.2.2) x.2.le) (mul_pos ht y.2)⟩
+              (mul_nonneg (sub_nonneg.mpr t.property.2) x.property.le) (mul_pos ht y.property)⟩
         continuous_toFun := by fun_prop
         source' := by ext; simp
         target' := by ext; simp }⟩ }
@@ -730,14 +732,14 @@ noncomputable def circleLoop : TauCeti.BasedMap Circle PosRealAffine 1 1 :=
 
 /-- Underlying-function formula for `PaperLib.PosRealAffine.circleLoop`. -/
 theorem circleLoop_def :
-    (circleLoop.1 : Circle → PosRealAffine) =
+    (circleLoop.val : Circle → PosRealAffine) =
       fun z : Circle ↦ ((⟨1, zero_lt_one⟩, 1 - (z : ℂ).re) : PosRealAffine) := by rfl
 
 @[simp, grind =] theorem circleLoop_fst_val (z : Circle) :
-    ((circleLoop.1 z).1 : ℝ) = 1 := by rfl
+    ((circleLoop.val z).1 : ℝ) = 1 := by rfl
 
 @[simp, grind =] theorem circleLoop_snd (z : Circle) :
-    (circleLoop.1 z).2 = 1 - (z : ℂ).re := by rfl
+    (circleLoop.val z).2 = 1 - (z : ℂ).re := by rfl
 
 /-- Pure scaling element `(2, 0) ∈ PaperLib.PosRealAffine`. -/
 noncomputable def scaleTwo : PosRealAffine := (⟨2, two_pos⟩, 0)
@@ -934,7 +936,7 @@ theorem zerothHomotopySphereGroupEquiv_def (k : ℕ) [NeZero k] (G : Type*)
       .mk (mappingSpaceGroupHomeomorph s₀ (g, (basedMapSphereHomeomorph k (1 : G) s₀).symm p)) :=
   (Equiv.symm_apply_eq _).2 <| by
     rw [zerothHomotopySphereGroupEquiv_mk]
-    refine Prod.ext (by simp [((basedMapSphereHomeomorph k (1 : G) s₀).symm p).2]) ?_
+    refine Prod.ext (by simp [((basedMapSphereHomeomorph k (1 : G) s₀).symm p).property]) ?_
     rw [Homeomorph.symm_apply_apply, Homeomorph.apply_symm_apply]
 
 /-- Naturality of `TauCeti.sphereGroupHomeomorphIteratedLoopSpace` along a continuous group
@@ -959,8 +961,8 @@ theorem sphereGroupHomeomorphIteratedLoopSpace_postcomp (k : ℕ) [NeZero k]
       BasedTopologicalSpace.basedMapSphereHomeomorphIteratedLoopSpace_map k φHom s₀ (eG.symm γ),
       eG.apply_symm_apply]
   rw [sphereGroupHomeomorphIteratedLoopSpace_apply, sphereGroupHomeomorphIteratedLoopSpace_apply]
-  change φ.toContinuousMap.comp (_root_.ContinuousMap.const _ g * (eG.symm γ).1) =
-    _root_.ContinuousMap.const _ (φ g) * (eH.symm (φHom.iteratedLoopSpace k γ)).1
+  change φ.toContinuousMap.comp (_root_.ContinuousMap.const _ g * (eG.symm γ).val) =
+    _root_.ContinuousMap.const _ (φ g) * (eH.symm (φHom.iteratedLoopSpace k γ)).val
   rw [hloop]; ext x; simp
 
 /-- Inverse naturality of `TauCeti.sphereGroupHomeomorphIteratedLoopSpace` along a continuous group

@@ -57,6 +57,11 @@ simple graph `G : SimpleGraph V`, together with the inclusion chain, fingerprint
   `SimpleGraph.container_witness_pathFour`,
   `SimpleGraph.container_witness_twoEdges_and_zero_div_sharpness`,
   `SimpleGraph.not_subset_containerSet_top_fin_four`.
+
+## References
+
+* Eric Blais, Cameron Seth, *Testing Graph Properties with the Container Method*,
+  arXiv:2308.03289 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,7 +103,7 @@ lemma inducedDeg_eq_ncard_neighborSet (G : SimpleGraph V) (C : Finset V) {v : V}
     G.inducedDeg C v = ((G.induce (C : Set V)).neighborSet ⟨v, hv⟩).ncard := by
   classical
   let _ : Fintype ((G.induce (C : Set V)).neighborSet ⟨v, hv⟩) := by
-    refine Fintype.ofInjective (fun w ↦ (⟨w.1.1, w.1.2⟩ : C)) ?_
+    refine Fintype.ofInjective (fun w ↦ (⟨w.val.val, w.val.property⟩ : C)) ?_
     intro a b hab
     exact Subtype.ext (Subtype.ext (congrArg Subtype.val hab))
   rw [inducedDeg_eq_degree_induce G C hv, ncard_neighborSet]
@@ -699,8 +704,8 @@ set `I` in `G`, every `t : ℕ`, and every `w : C_t(I)`,
 theorem mul_ncard_neighborSet_induce_containerSet_le_card {I : Finset V}
     (hI : G.IsIndepSet (I : Set V)) (t : ℕ) (w : (G.containerSet I t : Set V)) :
     t * ((G.induce (G.containerSet I t : Set V)).neighborSet w).ncard ≤ Fintype.card V := by
-  rw [← inducedDeg_eq_ncard_neighborSet G (G.containerSet I t) w.2]
-  exact mul_inducedDeg_containerSet_le_card G hI t w.2
+  rw [← inducedDeg_eq_ncard_neighborSet G (G.containerSet I t) w.property]
+  exact mul_inducedDeg_containerSet_le_card G hI t w.property
 
 /-- **Container degree bound (division `ℕ` form via `Set.ncard`):** for every independent set
 `I` in `G`, every `t ≥ 1`, and every `w : C_t(I)`,
@@ -708,8 +713,8 @@ theorem mul_ncard_neighborSet_induce_containerSet_le_card {I : Finset V}
 theorem ncard_neighborSet_induce_containerSet_le_div {I : Finset V}
     (hI : G.IsIndepSet (I : Set V)) {t : ℕ} (ht : 1 ≤ t) (w : (G.containerSet I t : Set V)) :
     ((G.induce (G.containerSet I t : Set V)).neighborSet w).ncard ≤ Fintype.card V / t := by
-  rw [← inducedDeg_eq_ncard_neighborSet G (G.containerSet I t) w.2]
-  exact inducedDeg_containerSet_le_div G hI ht w.2
+  rw [← inducedDeg_eq_ncard_neighborSet G (G.containerSet I t) w.property]
+  exact inducedDeg_containerSet_le_div G hI ht w.property
 
 /-- **Container degree bound (multiplicative `ℝ` form via `Set.ncard`):** for every independent
 set `I` in `G`, every `t : ℕ`, and every `w : C_t(I)`,
@@ -727,8 +732,8 @@ theorem ncard_neighborSet_induce_containerSet_le_div_real {I : Finset V}
     (hI : G.IsIndepSet (I : Set V)) {t : ℕ} (ht : 1 ≤ t) (w : (G.containerSet I t : Set V)) :
     (((G.induce (G.containerSet I t : Set V)).neighborSet w).ncard : ℝ) ≤
       (Fintype.card V : ℝ) / (t : ℝ) := by
-  rw [← inducedDeg_eq_ncard_neighborSet G (G.containerSet I t) w.2]
-  exact inducedDeg_containerSet_le_div_real G hI ht w.2
+  rw [← inducedDeg_eq_ncard_neighborSet G (G.containerSet I t) w.property]
+  exact inducedDeg_containerSet_le_div_real G hI ht w.property
 
 /-- **Container degree bound (multiplicative `ℕ` form via `SimpleGraph.degree`):** for every
 independent set `I` in `G`, every `t : ℕ`, and every `w ∈ C_t(I)`,
@@ -783,14 +788,14 @@ section Witnesses
 for the independent set `I = {0, 2}`, step `1` selects `v_1 = 2`, giving `F_1(I) = {2}`,
 `C_1(I) = {0, 2}`, and `C_1(F_1(I)) = C_1(I)`. -/
 theorem container_witness_pathFour :
-    let G : SimpleGraph (Fin 4) := SimpleGraph.fromRel (fun a b ↦ a.1 + 1 = b.1)
+    let G : SimpleGraph (Fin 4) := SimpleGraph.fromRel (fun a b ↦ a.val + 1 = b.val)
     let I : Finset (Fin 4) := {0, 2}
     G.IsIndepSet (I : Set (Fin 4)) ∧
       G.containerFingerprint I 1 = {2} ∧
       G.containerSet I 1 = {0, 2} ∧
       G.containerSet (G.containerFingerprint I 1) 1 = G.containerSet I 1 := by
   classical
-  let G : SimpleGraph (Fin 4) := SimpleGraph.fromRel (fun a b ↦ a.1 + 1 = b.1)
+  let G : SimpleGraph (Fin 4) := SimpleGraph.fromRel (fun a b ↦ a.val + 1 = b.val)
   let I : Finset (Fin 4) := {0, 2}
   have hI : G.IsIndepSet (I : Set (Fin 4)) := by
     intro a ha b hb hab

@@ -5,7 +5,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 
-import PaperLib.GroupTheory.FiniteAbelian.InvariantFactors
 import PaperLib.GroupTheory.FiniteAbelian.Olson
 import PaperLib.NumberTheory.ArithmeticFunction.Carmichael
 import Mathlib.Algebra.Polynomial.Roots
@@ -13,6 +12,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import Mathlib.Data.Finset.Powerset
 import Mathlib.RingTheory.ZMod.UnitsCyclic
+import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
 
 /-!
 # Zero-Sum Subsequence Counting and Logarithmic Exponent Bounds for Davenport's Constant
@@ -49,6 +49,8 @@ constant $D(G)$ of a finite abelian group $G$:
 * R. Meshulam (1990), *An uncertainty inequality and zero subsums*, Discrete Math. 84(2), 197--200.
 * W. R. Alford, A. Granville, and C. Pomerance (1994), *There are infinitely many Carmichael
   numbers*, Ann. of Math. (2) 139(3), 703--722.
+* Thomas Wright, *Carmichael numbers and least common multiples of $p-1$*, arXiv:2409.16397
+  (2024) (source licensed under CC BY 4.0).
 
 ## Main declarations
 
@@ -117,14 +119,14 @@ private lemma exists_zeroSum_subset_card_sdiff_lt [Finite G] {v : ℕ} (g : Fin 
     · exact ⟨∅, Finset.empty_subset T, Finset.sum_empty, by simpa using hlt⟩
     · have hle : davenportConstant G ≤ T.card := Nat.not_lt.mp hlt
       let e : Fin T.card ≃ T := (Finset.equivFin T).symm
-      have hnot := not_isZeroSumFree_of_davenportConstant_le hle (fun j ↦ g (e j).1)
+      have hnot := not_isZeroSumFree_of_davenportConstant_le hle (fun j ↦ g (e j).val)
       obtain ⟨S, hSne, hSsum⟩ := AddCommMonoid.not_isZeroSumFree_iff.mp hnot
-      let emb : Fin T.card ↪ Fin v := ⟨fun j ↦ (e j).1, Subtype.val_injective.comp e.injective⟩
+      let emb : Fin T.card ↪ Fin v := ⟨fun j ↦ (e j).val, Subtype.val_injective.comp e.injective⟩
       let I₁ : Finset (Fin v) := S.map emb
       have hI₁_sub : I₁ ⊆ T := by
         intro i hi
         rcases Finset.mem_map.mp hi with ⟨j, _, rfl⟩
-        exact (e j).2
+        exact (e j).property
       have hI₁_ne : I₁.Nonempty := Finset.map_nonempty.mpr hSne
       have hI₁_sum : ∑ i ∈ I₁, g i = 0 := by
         simpa [I₁, emb, Finset.sum_map] using hSsum
@@ -698,11 +700,11 @@ private lemma zeroSumFree_length_le_harmonic_sub {G : Type*} [AddCommGroup G] [F
         rw [Finset.sum_eq_single ∅]
         · simp
         · intro I hI hIne
-          have hIne' : I.Nonempty := Finset.nonempty_iff_ne_empty.mpr hIne
+          have hIne' : I.Nonempty := Finset.ne_empty_iff_nonempty.mp hIne
           have hI_sub : I ⊆ Finset.range r := Finset.mem_powerset.mp hI
           have hsum_ne : ∑ j ∈ I, g' j ≠ 0 := by
             let J : Finset (Fin k) := I.attach.image fun j ↦
-              ⟨j.1, lt_trans (Finset.mem_range.mp (hI_sub j.2)) hr⟩
+              ⟨j.val, lt_trans (Finset.mem_range.mp (hI_sub j.property)) hr⟩
             have hJ_ne : J.Nonempty := by
               obtain ⟨j, hj⟩ := hIne'
               exact ⟨⟨j, lt_trans (Finset.mem_range.mp (hI_sub hj)) hr⟩,
@@ -711,7 +713,7 @@ private lemma zeroSumFree_length_le_harmonic_sub {G : Type*} [AddCommGroup G] [F
               rw [Finset.sum_image]
               · refine (Finset.sum_attach I (fun j ↦ g' j)).symm ▸
                   Finset.sum_congr rfl fun j _ ↦ ?_
-                have hjk : j.1 < k := lt_trans (Finset.mem_range.mp (hI_sub j.2)) hr
+                have hjk : j.val < k := lt_trans (Finset.mem_range.mp (hI_sub j.property)) hr
                 simp [g', Nat.mod_eq_of_lt hjk]
               · intro a _ b _ hab
                 exact Subtype.ext (congrArg Fin.val hab)
@@ -727,12 +729,12 @@ private lemma zeroSumFree_length_le_harmonic_sub {G : Type*} [AddCommGroup G] [F
         have hsum_ne : ∑ j ∈ I, g' j ≠ -g ⟨r, hr⟩ := by
           intro heq
           let J₀ : Finset (Fin k) := I.attach.image fun j ↦
-            ⟨j.1, lt_trans (Finset.mem_range.mp (hI_sub j.2)) hr⟩
+            ⟨j.val, lt_trans (Finset.mem_range.mp (hI_sub j.property)) hr⟩
           have hr_not : ⟨r, hr⟩ ∉ J₀ := by
             intro hmem
             rcases Finset.mem_image.mp hmem with ⟨j, _, hjeq⟩
-            have hjr := Finset.mem_range.mp (hI_sub j.2)
-            have : j.1 = r := congrArg Fin.val hjeq
+            have hjr := Finset.mem_range.mp (hI_sub j.property)
+            have : j.val = r := congrArg Fin.val hjeq
             omega
           let J : Finset (Fin k) := insert ⟨r, hr⟩ J₀
           have hJ_ne : J.Nonempty := ⟨⟨r, hr⟩, Finset.mem_insert_self _ _⟩
@@ -740,7 +742,7 @@ private lemma zeroSumFree_length_le_harmonic_sub {G : Type*} [AddCommGroup G] [F
             rw [Finset.sum_image]
             · refine (Finset.sum_attach I (fun j ↦ g' j)).symm ▸
                 Finset.sum_congr rfl fun j _ ↦ ?_
-              have hjk : j.1 < k := lt_trans (Finset.mem_range.mp (hI_sub j.2)) hr
+              have hjk : j.val < k := lt_trans (Finset.mem_range.mp (hI_sub j.property)) hr
               simp [g', Nat.mod_eq_of_lt hjk]
             · intro a _ b _ hab
               exact Subtype.ext (congrArg Fin.val hab)
@@ -825,9 +827,9 @@ private lemma harmonic_sum_gap_three_le {q : ℕ} (hq : 3 ≤ q) :
         linarith [Real.exp_one_lt_d9]
       have h13 : (Real.exp (13 / 12 : ℝ)) ^ 12 ≤ (3 : ℝ) ^ 12 := by
         calc (Real.exp (13 / 12 : ℝ)) ^ 12
-            = Real.exp ((12 : ℕ) * (13 / 12 : ℝ)) := (Real.exp_nat_mul _ _).symm
+            = Real.exp ((12 : ℕ) * (13 / 12 : ℝ)) := (Real.exp_natCast_mul _ _).symm
           _ = Real.exp ((13 : ℕ) * (1 : ℝ)) := by norm_num
-          _ = (Real.exp 1) ^ 13 := Real.exp_nat_mul 1 13
+          _ = (Real.exp 1) ^ 13 := Real.exp_natCast_mul 13 1
           _ ≤ (27182818286 / 10000000000 : ℝ) ^ 13 :=
               pow_le_pow_left₀ (Real.exp_pos 1).le hexp1 13
           _ ≤ (3 : ℝ) ^ 12 := by norm_num
@@ -852,20 +854,6 @@ private lemma harmonic_sum_gap_three_le {q : ℕ} (hq : 3 ≤ q) :
     rw [hsplit, Finset.sum_insert hnot]
     linarith
 
-private lemma list_getLastD_dvd_prod : ∀ (l : List ℕ) (a : ℕ), l ≠ [] → l.getLastD a ∣ l.prod
-  | [], _, h => absurd rfl h
-  | [x], _, _ => by simp
-  | x :: y :: xs, a, _ => by
-    simp only [List.getLastD, List.prod_cons]
-    exact dvd_mul_of_dvd_right (list_getLastD_dvd_prod (y :: xs) a (List.cons_ne_nil y xs)) x
-
-private lemma list_getLast_eq_getLastD : ∀ (l : List ℕ) (h : l ≠ []) (a : ℕ),
-    l.getLast h = l.getLastD a
-  | [], h, _ => absurd rfl h
-  | [x], _, _ => by simp
-  | x :: y :: xs, _, a => by
-    simp only [List.getLast_cons (List.cons_ne_nil y xs), List.getLastD]
-
 private lemma davenportConstant_lt_of_prime_exponent_not_isAddCyclic
     {p : ℕ} (hp : p.Prime) {G : Type*} [AddCommGroup G] [Finite G]
     (hm : AddMonoid.exponent G = p) (hnc : ¬ IsAddCyclic G)
@@ -879,17 +867,30 @@ private lemma davenportConstant_lt_of_prime_exponent_not_isAddCyclic
     obtain ⟨k, _, hk⟩ := (Nat.dvd_prime_pow hp).mp
       ((hm ▸ addOrderOf_dvd_exponent' x : addOrderOf x ∣ p) |>.trans (dvd_pow_self p one_ne_zero))
     exact ⟨k, hk ▸ addOrderOf_nsmul_eq_zero x⟩
-  have hr_ge2 : 2 ≤ (invariantFactors G).length := by
+  set d := TauCeti.AddCommGroup.invariantFactors G
+  have hr_ge2 : 2 ≤ d.length := by
     by_contra hlt
-    exact hnc (isAddCyclic_iff_length_invariantFactors_le_one.mpr (by omega))
-  set d := invariantFactors G
-  have hd_chain := isInvariantFactorChain_invariantFactors G
+    rcases hEq : TauCeti.AddCommGroup.invariantFactors G with _ | ⟨a, _ | ⟨b, rest⟩⟩
+    · have : Subsingleton G := TauCeti.AddCommGroup.invariantFactors_eq_nil_iff.mp hEq
+      exact hnc inferInstance
+    · have h1 := TauCeti.AddCommGroup.prod_invariantFactors (A := G)
+      have h2 := TauCeti.AddCommGroup.getLast_invariantFactors (A := G) (by simp [hEq])
+      simp only [hEq, List.prod_cons, List.prod_nil, mul_one, List.getLast_singleton] at h1 h2
+      exact hnc (IsAddCyclic.of_exponent_eq_card (h2.symm.trans h1))
+    · simp [d, hEq] at hlt
+  have hd_pw : List.Pairwise (· ∣ ·) d :=
+    TauCeti.AddCommGroup.pairwise_dvd_invariantFactors (A := G)
   have hd_ne : d ≠ [] := List.ne_nil_of_length_pos (by omega)
   have hd_eq_p : ∀ i : Fin d.length, d[i] = p := by
     intro i
-    have hdvd_last : d[i] ∣ d.getLast hd_ne := hd_chain.dvd_getLast hd_ne (List.getElem_mem i.2)
-    rw [list_getLast_eq_getLastD d hd_ne 1, getLastD_invariantFactors_eq_exponent, hm] at hdvd_last
-    have hgt1 : 1 < d[i] := hd_chain.one_lt (List.getElem_mem i.2)
+    have hdvd_last : d[i] ∣ d.getLast hd_ne := by
+      rw [List.getLast_eq_getElem]
+      rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt i.isLt) with hi_eq | hi_lt
+      · simp [hi_eq]
+      · exact List.pairwise_iff_getElem.mp hd_pw i (d.length - 1) i.isLt (by omega) hi_lt
+    rw [TauCeti.AddCommGroup.getLast_invariantFactors hd_ne, hm] at hdvd_last
+    have hgt1 : 1 < d[i] :=
+      TauCeti.AddCommGroup.one_lt_of_mem_invariantFactors (List.getElem_mem i.isLt)
     exact (hp.eq_one_or_self_of_dvd d[i] hdvd_last).resolve_left (by omega)
   have hdi : ∀ (i : ℕ) (hi : i < d.length), d[i] = p := fun i hi ↦ hd_eq_p ⟨i, hi⟩
   have hD_eq : davenportConstant G = 1 + d.length * (p - 1) := by
@@ -905,7 +906,7 @@ private lemma davenportConstant_lt_of_prime_exponent_not_isAddCyclic
     have hd_rep : d = List.replicate d.length p :=
       List.ext_getElem (by simp) fun i hi1 _ ↦ by
         rw [List.getElem_replicate, hdi i hi1]
-    rw [← prod_invariantFactors G]
+    rw [← TauCeti.AddCommGroup.prod_invariantFactors (A := G)]
     change d.prod = p ^ d.length
     conv_lhs => rw [hd_rep]
     rw [List.prod_replicate]
@@ -951,41 +952,7 @@ theorem davenportConstant_lt_exponent_mul_one_add_log_of_not_isAddCyclic
     have hmn : m = n := by
       have : m * 1 = n := hq1 ▸ hmq_eq
       omega
-    have hd_len : (invariantFactors G).length ≤ 1 := by
-      by_contra hgt
-      have hgt' : 2 ≤ (invariantFactors G).length := by omega
-      have hchain := isInvariantFactorChain_invariantFactors G
-      set d := invariantFactors G
-      have hd_ne : d ≠ [] := List.ne_nil_of_length_pos (by omega)
-      have h0_gt1 : 1 < d[0] := hchain.one_lt (List.getElem_mem (by omega : 0 < d.length))
-      have hprod_ge : d[0] * d.getLastD 1 ≤ d.prod := by
-        have hsplit : d = d[0] :: d.tail := by
-          have hhead : d.head hd_ne = d[0] := List.head_eq_getElem_zero hd_ne
-          rw [← hhead]
-          exact (List.cons_head_tail hd_ne).symm
-        have htail_ne : d.tail ≠ [] := by
-          intro heq
-          have := congrArg List.length hsplit
-          simp [heq] at this
-          omega
-        have hlast_tail : d.getLastD 1 = d.tail.getLastD 1 := by
-          conv_lhs => rw [hsplit]
-          cases htail : d.tail with
-          | nil => exact absurd htail htail_ne
-          | cons b bs => simp
-        have hcons_prod : d.prod = d[0] * d.tail.prod := by
-          conv_lhs => rw [hsplit]
-          rw [List.prod_cons]
-        rw [hcons_prod, hlast_tail]
-        exact Nat.mul_le_mul_left _
-          (Nat.le_of_dvd (List.prod_pos fun x hx ↦
-            by have := hchain.one_lt (List.mem_of_mem_tail hx); omega)
-            (list_getLastD_dvd_prod d.tail 1 htail_ne))
-      have hprod_d : d.prod = n := prod_invariantFactors G
-      have hlast_d : d.getLastD 1 = m := getLastD_invariantFactors_eq_exponent G
-      rw [hprod_d, hlast_d] at hprod_ge
-      nlinarith
-    exact hnc (isAddCyclic_iff_length_invariantFactors_le_one.mpr hd_len)
+    exact hnc (IsAddCyclic.of_exponent_eq_card hmn)
   have hm_ne1 : m ≠ 1 := by
     intro hm1
     have hall0 : ∀ x : G, x = 0 := fun x ↦ by

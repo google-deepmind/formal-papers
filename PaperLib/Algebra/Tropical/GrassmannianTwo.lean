@@ -60,6 +60,12 @@ This module formalizes the rank-two Plücker map, the Plücker ideal of `2 × 2`
   `MvPolynomial.caterpillarWeightFinFour_mem_tropicalGrassmannianTwo`,
   `MvPolynomial.singleEdgeWeightFinFour`,
   `MvPolynomial.singleEdgeWeightFinFour_notMem_tropicalGrassmannianTwo`
+
+## References
+
+* Franklin Ashworth, Oliver Clarke, Jeffrey Giansiracusa, Jackson Jones, Julio Quijas-Aceves, et
+  al., *The phylogenetic rank of a graph*, arXiv:2609.19372 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -139,10 +145,10 @@ theorem sym2OffDiagExtend_comm {ι α : Type*} [Zero α] (w : Sym2OffDiag ι →
 `Sym2OffDiag ι → α` via `Sym2.lift`. -/
 def sym2OffDiagRestrict {ι α : Type*} (d : ι → ι → α) (hd : ∀ i j, d i j = d j i)
     (e : Sym2OffDiag ι) : α :=
-  Sym2.lift ⟨d, hd⟩ e.1
+  Sym2.lift ⟨d, hd⟩ e.val
 
 theorem sym2OffDiagRestrict_def {ι α : Type*} (d : ι → ι → α) (hd : ∀ i j, d i j = d j i) :
-    sym2OffDiagRestrict d hd = fun e ↦ Sym2.lift ⟨d, hd⟩ e.1 := by rfl
+    sym2OffDiagRestrict d hd = fun e ↦ Sym2.lift ⟨d, hd⟩ e.val := by rfl
 
 @[simp, grind =]
 theorem sym2OffDiagRestrict_mk {ι α : Type*} (d : ι → ι → α) (hd : ∀ i j, d i j = d j i)
@@ -176,7 +182,7 @@ private theorem pluckerTwoMinorAux_symm (k : Type*) [CommRing k] {ι : Type*} [L
 `MvPolynomial (Fin 2 × ι) k` indexed by an unordered off-diagonal pair `e : Sym2OffDiag ι`. -/
 noncomputable def pluckerTwoGen (k : Type*) [CommRing k] {ι : Type*} [LinearOrder ι]
     (e : Sym2OffDiag ι) : MvPolynomial (Fin 2 × ι) k :=
-  Sym2.lift ⟨pluckerTwoMinorAux k, pluckerTwoMinorAux_symm k⟩ e.1
+  Sym2.lift ⟨pluckerTwoMinorAux k, pluckerTwoMinorAux_symm k⟩ e.val
 
 /-- Explicit `Sym2.lift` characterization of `MvPolynomial.pluckerTwoGen` on `sym2OffDiagMk`. -/
 theorem pluckerTwoGen_mk (k : Type*) [CommRing k] {ι : Type*} [LinearOrder ι] {i j : ι}
@@ -308,7 +314,7 @@ private theorem coeff_X_mul_X {R σ : Type*} [CommRing R] [DecidableEq (σ →�
   have hmon : (X a * X b : MvPolynomial σ R) =
       monomial (Finsupp.single a 1 + Finsupp.single b 1) 1 := by
     rw [X, X, monomial_mul_monomial, one_mul]
-  rw [hmon, coeff_monomial]; congr 1; exact propext eq_comm
+  rw [hmon, coeff_monomial]; congr 1
 
 /-- Bending-locus characterization of `pluckerTwoQuadric` on finite real weights over any
 nontrivial commutative ring `k`: `toMaxTropicalDual w` lies in the tropical bending locus of
@@ -350,8 +356,8 @@ theorem mem_tropBendingLocus_pluckerTwoQuadric_iff (k : Type*) [CommRing k] [Non
     simp [m₂, m₃, he13_24.symm, he13_14.symm, he13_23.symm] at h'
   have hsupp : (pluckerTwoQuadric k hij hjl hlm).support = {m₁, m₂, m₃} := by
     ext n
-    rw [mem_support_iff, pluckerTwoQuadric_def, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_X_mul_X e₁₂ e₃₄, coeff_X_mul_X e₁₃ e₂₄,
+    rw [mem_support_iff, pluckerTwoQuadric_def, AddMonoidAlgebra.coeff_add, add_apply,
+      AddMonoidAlgebra.coeff_sub, sub_apply, coeff_X_mul_X e₁₂ e₃₄, coeff_X_mul_X e₁₃ e₂₄,
       coeff_X_mul_X e₁₄ e₂₃, show Finsupp.single e₁₂ 1 + Finsupp.single e₃₄ 1 = m₁ from rfl,
       show Finsupp.single e₁₃ 1 + Finsupp.single e₂₄ 1 = m₂ from rfl,
       show Finsupp.single e₁₄ 1 + Finsupp.single e₂₃ 1 = m₃ from rfl,
@@ -697,7 +703,7 @@ private theorem mem_tropicalGrassmannianTwo_of_pairwise_fourPoint
     let P : ι → AddMonoidAlgebra k ℝ := fun i ↦
       ∑ s ∈ S, AddMonoidAlgebra.single (-2 * s) (α (cls s i))
     have hsum_apply : ∀ (g : ℝ → ℝ →₀ k) (x : ℝ), (∑ s ∈ S, g s) x = ∑ s ∈ S, g s x :=
-      fun g x ↦ map_sum (Finsupp.lapply (R := ℕ) x) g S
+      fun g x ↦ map_sum (FunLike.evalLinearMap ℕ (ℝ →₀ k) x) g S
     have hval_diff : ∀ {i j : ι}, i ≠ j →
         v (P j - P i) = OrderDual.toDual (MaxTropical.trop (↑(-2 * u i j) : WithBot ℝ)) := by
       intro i j hij

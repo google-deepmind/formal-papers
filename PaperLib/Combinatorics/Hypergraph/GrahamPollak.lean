@@ -22,6 +22,11 @@ and odd covers of complete graphs and complete uniform hypergraphs:
 * **Graham–Pollak theorem (1971)**: `f_2(n) = n - 1` for all `n ≥ 1`.
 * **Alon's hypergraph partition bounds (1986)**: `f_3(n) = n - 2` for all `n ≥ 2` and
   `n * (n - 3) ≤ 6 * f_4(n)` (i.e., `f_4(n) ≥ (1 / 3) * (n.choose 2 - n)`) for all `n : ℕ`.
+
+## References
+
+* Imre Leader, Ta Sheng Tan, *Odd Covers of Complete Graphs and Hypergraphs*, arXiv:2408.05053
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -557,15 +562,15 @@ theorem grahamPollak_bicliquePartitionNumber {n : ℕ} (hn : 1 ≤ n) :
     · have hmin :
           Finset.univ.filter
               (fun i : Fin k ↦ (u ∈ A i ∧ v ∈ B i) ∨ (v ∈ A i ∧ u ∈ B i)) =
-            {⟨(min u v).1, by
-              have hlt_max : (min u v).1 < (max u v).1 := by
+            {⟨(min u v).val, by
+              have hlt_max : (min u v).val < (max u v).val := by
                 rcases lt_trichotomy u v with hlt | rfl | hgt
                 · rw [min_eq_left hlt.le, max_eq_right hlt.le]
                   exact hlt
                 · exact absurd rfl huv
                 · rw [min_eq_right hgt.le, max_eq_left hgt.le]
                   exact hgt
-              have hmax_lt : (max u v).1 < k + 1 := (max u v).2
+              have hmax_lt : (max u v).val < k + 1 := (max u v).isLt
               omega⟩} := by
         ext i
         simp only [A, B, Finset.mem_filter, Finset.mem_univ, Finset.mem_singleton, true_and,
@@ -624,13 +629,13 @@ theorem threeUniform_oddCoverNumber_ge_half {n : ℕ} (hn : 3 ≤ n) :
 /-- Complete `3`-partite `3`-graph on `Fin (m + 2)` splitting vertices around pivot `i + 1`. -/
 private def middlePartitionParts {m : ℕ} (i : Fin m) : Fin 3 → Finset (Fin (m + 2)) :=
   fun j ↦
-    if j = 0 then Finset.univ.filter (fun x : Fin (m + 2) ↦ x.1 < i.1 + 1)
-    else if j = 1 then {⟨i.1 + 1, by omega⟩}
-    else Finset.univ.filter (fun x : Fin (m + 2) ↦ i.1 + 1 < x.1)
+    if j = 0 then Finset.univ.filter (fun x : Fin (m + 2) ↦ x.val < i.val + 1)
+    else if j = 1 then {⟨i.val + 1, by omega⟩}
+    else Finset.univ.filter (fun x : Fin (m + 2) ↦ i.val + 1 < x.val)
 
 private lemma mem_middlePartitionParts_iff {m : ℕ} (i : Fin m) (j : Fin 3) (x : Fin (m + 2)) :
     x ∈ middlePartitionParts i j ↔
-      (j = 0 ∧ x.1 < i.1 + 1) ∨ (j = 1 ∧ x.1 = i.1 + 1) ∨ (j = 2 ∧ i.1 + 1 < x.1) := by
+      (j = 0 ∧ x.val < i.val + 1) ∨ (j = 1 ∧ x.val = i.val + 1) ∨ (j = 2 ∧ i.val + 1 < x.val) := by
   fin_cases j <;> simp [middlePartitionParts, Fin.ext_iff]
 
 private lemma pairwise_disjoint_middlePartitionParts {m : ℕ} (i : Fin m) :
@@ -676,14 +681,14 @@ theorem alon_threeUniform_partitionNumber {n : ℕ} (hn : 2 ≤ n) :
         rw [h1, hs_eq]
         ext w
         simp
-      have hy_lo : 1 ≤ y.1 := by
-        have hx0 : 0 ≤ x.1 := Nat.zero_le _
+      have hy_lo : 1 ≤ y.val := by
+        have hx0 : 0 ≤ x.val := Nat.zero_le _
         exact Nat.succ_le_of_lt (hx0.trans_lt hxy)
-      have hy_hi : y.1 ≤ m := by
-        have hz_lt : z.1 < m + 2 := z.2
-        have hyz' : y.1 < z.1 := hyz
+      have hy_hi : y.val ≤ m := by
+        have hz_lt : z.val < m + 2 := z.isLt
+        have hyz' : y.val < z.val := hyz
         omega
-      let i₀ : Fin m := ⟨y.1 - 1, by omega⟩
+      let i₀ : Fin m := ⟨y.val - 1, by omega⟩
       have hset :
           Finset.univ.filter (fun i : Fin m ↦
             ({a, b, c} : Finset (Fin (m + 2))) ∈
@@ -699,8 +704,8 @@ theorem alon_threeUniform_partitionNumber {n : ℕ} (hn : 2 ≤ n) :
           rw [mem_middlePartitionParts_iff] at hw1
           have h10 : (1 : Fin 3) ≠ 0 := by decide
           simp only [h10, false_and, true_and, Fin.reduceEq, or_false, false_or] at hw1
-          have hxy' : x.1 < y.1 := hxy
-          have hyz' : y.1 < z.1 := hyz
+          have hxy' : x.val < y.val := hxy
+          have hyz' : y.val < z.val := hyz
           simp only [Finset.mem_insert, Finset.mem_singleton] at hwmem
           rcases hwmem with rfl | rfl | rfl
           · obtain ⟨u, hu⟩ := hall 0
@@ -719,8 +724,8 @@ theorem alon_threeUniform_partitionNumber {n : ℕ} (hn : 2 ≤ n) :
         · rintro rfl
           refine ⟨Finset.card_eq_three.mpr ⟨x, y, z, hxy.ne, (hxy.trans hyz).ne, hyz.ne, rfl⟩,
             pairwise_disjoint_middlePartitionParts i₀, fun j ↦ ?_⟩
-          have hxy' : x.1 < y.1 := hxy
-          have hyz' : y.1 < z.1 := hyz
+          have hxy' : x.val < y.val := hxy
+          have hyz' : y.val < z.val := hyz
           fin_cases j
           · refine ⟨x, Finset.mem_inter.mpr ⟨by simp, ?_⟩⟩
             rw [mem_middlePartitionParts_iff]
@@ -759,14 +764,14 @@ private abbrev VertexPair (n : ℕ) := {e : Finset (Fin n) // e.card = 2}
 /-- Sum of `z` over pairs meeting parts `a` and `b` of a `4`-tuple `P : Fin 4 → Finset (Fin n)`. -/
 private def partPairSum {n : ℕ} (P : Fin 4 → Finset (Fin n)) (a b : Fin 4)
     (z : VertexPair n → ℚ) : ℚ :=
-  ∑ e : VertexPair n with (e.1 ∩ P a).Nonempty ∧ (e.1 ∩ P b).Nonempty, z e
+  ∑ e : VertexPair n with (e.val ∩ P a).Nonempty ∧ (e.val ∩ P b).Nonempty, z e
 
 /-- The `ℚ`-linear map used in Alon's lower bound for `f_4(n)`, combining the `n` vertex-star
 sums with the `3 * m` balanced pair-product sums of a `4`-partite partition `(P_i)_{i ∈ Fin m}`. -/
 private def fourUniformRatMap {n m : ℕ} (P : Fin m → Fin 4 → Finset (Fin n)) :
     (VertexPair n → ℚ) →ₗ[ℚ] ((Fin n ⊕ (Fin m × Fin 3)) → ℚ) where
   toFun z := Sum.elim
-    (fun v ↦ ∑ e : VertexPair n with v ∈ e.1, z e)
+    (fun v ↦ ∑ e : VertexPair n with v ∈ e.val, z e)
     (fun p ↦
       if p.2 = 0 then partPairSum (P p.1) 0 1 z + partPairSum (P p.1) 2 3 z
       else if p.2 = 1 then partPairSum (P p.1) 0 2 z + partPairSum (P p.1) 1 3 z
@@ -787,14 +792,14 @@ private def fourUniformRatMap {n m : ℕ} (P : Fin m → Fin 4 → Finset (Fin n
         exact (mul_add c _ _).symm
 
 private lemma disjoint_pair_union_card_four {n : ℕ} {e₁ e₂ : VertexPair n}
-    (hdisj : Disjoint e₁.1 e₂.1) : (e₁.1 ∪ e₂.1).card = 4 := by
-  rw [Finset.card_union_of_disjoint hdisj, e₁.2, e₂.2]
+    (hdisj : Disjoint e₁.val e₂.val) : (e₁.val ∪ e₂.val).card = 4 := by
+  rw [Finset.card_union_of_disjoint hdisj, e₁.property, e₂.property]
 
 private lemma pair_hits_two_parts_iff {n : ℕ} {P : Fin 4 → Finset (Fin n)}
     (hdisj : Pairwise (Function.onFun Disjoint P))
     {e : VertexPair n} {a b : Fin 4} (hab : a ≠ b) :
-    ((e.1 ∩ P a).Nonempty ∧ (e.1 ∩ P b).Nonempty) ↔
-      ∃ u v, u ≠ v ∧ e.1 = {u, v} ∧ u ∈ P a ∧ v ∈ P b := by
+    ((e.val ∩ P a).Nonempty ∧ (e.val ∩ P b).Nonempty) ↔
+      ∃ u v, u ≠ v ∧ e.val = {u, v} ∧ u ∈ P a ∧ v ∈ P b := by
   have hpab := Finset.disjoint_left.mp (hdisj hab)
   constructor
   · rintro ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
@@ -802,28 +807,28 @@ private lemma pair_hits_two_parts_iff {n : ℕ} {P : Fin 4 → Finset (Fin n)}
     rcases Finset.mem_inter.mp hv with ⟨hve, hvb⟩
     have huv : u ≠ v := fun h ↦ hpab (h ▸ hua) hvb
     refine ⟨u, v, huv, ?_, hua, hvb⟩
-    have hsub : {u, v} ⊆ e.1 := Finset.insert_subset hue (Finset.singleton_subset_iff.mpr hve)
-    exact (Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_pair huv, e.2])).symm
+    have hsub : {u, v} ⊆ e.val := Finset.insert_subset hue (Finset.singleton_subset_iff.mpr hve)
+    exact (Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_pair huv, e.property])).symm
   · rintro ⟨u, v, _, he, hua, hvb⟩
     rw [he]
     exact ⟨⟨u, Finset.mem_inter.mpr ⟨by simp, hua⟩⟩, ⟨v, Finset.mem_inter.mpr ⟨by simp, hvb⟩⟩⟩
 
 private lemma split_four_tuple_iff {n : ℕ} {P : Fin 4 → Finset (Fin n)}
     (hdisjP : Pairwise (Function.onFun Disjoint P))
-    {e₁ e₂ : VertexPair n} (hdisj : Disjoint e₁.1 e₂.1) :
-    (e₁.1 ∪ e₂.1) ∈ (completePartiteOfParts P).edges ↔
-      (((e₁.1 ∩ P 0).Nonempty ∧ (e₁.1 ∩ P 1).Nonempty) ∧
-        ((e₂.1 ∩ P 2).Nonempty ∧ (e₂.1 ∩ P 3).Nonempty)) ∨
-      (((e₁.1 ∩ P 2).Nonempty ∧ (e₁.1 ∩ P 3).Nonempty) ∧
-        ((e₂.1 ∩ P 0).Nonempty ∧ (e₂.1 ∩ P 1).Nonempty)) ∨
-      (((e₁.1 ∩ P 0).Nonempty ∧ (e₁.1 ∩ P 2).Nonempty) ∧
-        ((e₂.1 ∩ P 1).Nonempty ∧ (e₂.1 ∩ P 3).Nonempty)) ∨
-      (((e₁.1 ∩ P 1).Nonempty ∧ (e₁.1 ∩ P 3).Nonempty) ∧
-        ((e₂.1 ∩ P 0).Nonempty ∧ (e₂.1 ∩ P 2).Nonempty)) ∨
-      (((e₁.1 ∩ P 0).Nonempty ∧ (e₁.1 ∩ P 3).Nonempty) ∧
-        ((e₂.1 ∩ P 1).Nonempty ∧ (e₂.1 ∩ P 2).Nonempty)) ∨
-      (((e₁.1 ∩ P 1).Nonempty ∧ (e₁.1 ∩ P 2).Nonempty) ∧
-        ((e₂.1 ∩ P 0).Nonempty ∧ (e₂.1 ∩ P 3).Nonempty)) := by
+    {e₁ e₂ : VertexPair n} (hdisj : Disjoint e₁.val e₂.val) :
+    (e₁.val ∪ e₂.val) ∈ (completePartiteOfParts P).edges ↔
+      (((e₁.val ∩ P 0).Nonempty ∧ (e₁.val ∩ P 1).Nonempty) ∧
+        ((e₂.val ∩ P 2).Nonempty ∧ (e₂.val ∩ P 3).Nonempty)) ∨
+      (((e₁.val ∩ P 2).Nonempty ∧ (e₁.val ∩ P 3).Nonempty) ∧
+        ((e₂.val ∩ P 0).Nonempty ∧ (e₂.val ∩ P 1).Nonempty)) ∨
+      (((e₁.val ∩ P 0).Nonempty ∧ (e₁.val ∩ P 2).Nonempty) ∧
+        ((e₂.val ∩ P 1).Nonempty ∧ (e₂.val ∩ P 3).Nonempty)) ∨
+      (((e₁.val ∩ P 1).Nonempty ∧ (e₁.val ∩ P 3).Nonempty) ∧
+        ((e₂.val ∩ P 0).Nonempty ∧ (e₂.val ∩ P 2).Nonempty)) ∨
+      (((e₁.val ∩ P 0).Nonempty ∧ (e₁.val ∩ P 3).Nonempty) ∧
+        ((e₂.val ∩ P 1).Nonempty ∧ (e₂.val ∩ P 2).Nonempty)) ∨
+      (((e₁.val ∩ P 1).Nonempty ∧ (e₁.val ∩ P 2).Nonempty) ∧
+        ((e₂.val ∩ P 0).Nonempty ∧ (e₂.val ∩ P 3).Nonempty)) := by
   rw [mem_completePartiteOfParts_edges]
   constructor
   · rintro ⟨_, _, hall⟩
@@ -854,76 +859,76 @@ private lemma split_four_tuple_iff {n : ℕ} {P : Fin 4 → Finset (Fin n)}
     rcases Finset.mem_union.mp hw₃u with h3_1 | h3_2
     all_goals
       try (exfalso
-           have hsub : {w₀, w₁, w₂} ⊆ e₁.1 := by
+           have hsub : {w₀, w₁, w₂} ⊆ e₁.val := by
              intro x hx
              simp only [Finset.mem_insert, Finset.mem_singleton] at hx
              rcases hx with rfl | rfl | rfl <;> assumption
            have hcard := Finset.card_le_card hsub
            rw [Finset.card_insert_of_notMem (by simp [hd01, hd02]),
-             Finset.card_pair hd12, e₁.2] at hcard
+             Finset.card_pair hd12, e₁.property] at hcard
            omega)
       try (exfalso
-           have hsub : {w₀, w₁, w₃} ⊆ e₁.1 := by
+           have hsub : {w₀, w₁, w₃} ⊆ e₁.val := by
              intro x hx
              simp only [Finset.mem_insert, Finset.mem_singleton] at hx
              rcases hx with rfl | rfl | rfl <;> assumption
            have hcard := Finset.card_le_card hsub
            rw [Finset.card_insert_of_notMem (by simp [hd01, hd03]),
-             Finset.card_pair hd13, e₁.2] at hcard
+             Finset.card_pair hd13, e₁.property] at hcard
            omega)
       try (exfalso
-           have hsub : {w₀, w₂, w₃} ⊆ e₁.1 := by
+           have hsub : {w₀, w₂, w₃} ⊆ e₁.val := by
              intro x hx
              simp only [Finset.mem_insert, Finset.mem_singleton] at hx
              rcases hx with rfl | rfl | rfl <;> assumption
            have hcard := Finset.card_le_card hsub
            rw [Finset.card_insert_of_notMem (by simp [hd02, hd03]),
-             Finset.card_pair hd23, e₁.2] at hcard
+             Finset.card_pair hd23, e₁.property] at hcard
            omega)
       try (exfalso
-           have hsub : {w₁, w₂, w₃} ⊆ e₁.1 := by
+           have hsub : {w₁, w₂, w₃} ⊆ e₁.val := by
              intro x hx
              simp only [Finset.mem_insert, Finset.mem_singleton] at hx
              rcases hx with rfl | rfl | rfl <;> assumption
            have hcard := Finset.card_le_card hsub
            rw [Finset.card_insert_of_notMem (by simp [hd12, hd13]),
-             Finset.card_pair hd23, e₁.2] at hcard
+             Finset.card_pair hd23, e₁.property] at hcard
            omega)
       try (exfalso
-           have hsub : {w₀, w₁, w₂} ⊆ e₂.1 := by
+           have hsub : {w₀, w₁, w₂} ⊆ e₂.val := by
              intro x hx
              simp only [Finset.mem_insert, Finset.mem_singleton] at hx
              rcases hx with rfl | rfl | rfl <;> assumption
            have hcard := Finset.card_le_card hsub
            rw [Finset.card_insert_of_notMem (by simp [hd01, hd02]),
-             Finset.card_pair hd12, e₂.2] at hcard
+             Finset.card_pair hd12, e₂.property] at hcard
            omega)
       try (exfalso
-           have hsub : {w₀, w₁, w₃} ⊆ e₂.1 := by
+           have hsub : {w₀, w₁, w₃} ⊆ e₂.val := by
              intro x hx
              simp only [Finset.mem_insert, Finset.mem_singleton] at hx
              rcases hx with rfl | rfl | rfl <;> assumption
            have hcard := Finset.card_le_card hsub
            rw [Finset.card_insert_of_notMem (by simp [hd01, hd03]),
-             Finset.card_pair hd13, e₂.2] at hcard
+             Finset.card_pair hd13, e₂.property] at hcard
            omega)
       try (exfalso
-           have hsub : {w₀, w₂, w₃} ⊆ e₂.1 := by
+           have hsub : {w₀, w₂, w₃} ⊆ e₂.val := by
              intro x hx
              simp only [Finset.mem_insert, Finset.mem_singleton] at hx
              rcases hx with rfl | rfl | rfl <;> assumption
            have hcard := Finset.card_le_card hsub
            rw [Finset.card_insert_of_notMem (by simp [hd02, hd03]),
-             Finset.card_pair hd23, e₂.2] at hcard
+             Finset.card_pair hd23, e₂.property] at hcard
            omega)
       try (exfalso
-           have hsub : {w₁, w₂, w₃} ⊆ e₂.1 := by
+           have hsub : {w₁, w₂, w₃} ⊆ e₂.val := by
              intro x hx
              simp only [Finset.mem_insert, Finset.mem_singleton] at hx
              rcases hx with rfl | rfl | rfl <;> assumption
            have hcard := Finset.card_le_card hsub
            rw [Finset.card_insert_of_notMem (by simp [hd12, hd13]),
-             Finset.card_pair hd23, e₂.2] at hcard
+             Finset.card_pair hd23, e₂.property] at hcard
            omega)
     · exact Or.inl ⟨⟨⟨w₀, Finset.mem_inter.mpr ⟨h0_1, hw₀p⟩⟩,
         ⟨w₁, Finset.mem_inter.mpr ⟨h1_1, hw₁p⟩⟩⟩,
@@ -1009,7 +1014,7 @@ private lemma ker_fourUniformRatMap_eq_bot {n m : ℕ} {P : Fin m → Fin 4 → 
   rw [Submodule.eq_bot_iff]
   intro z hz
   rw [LinearMap.mem_ker] at hz
-  have hstar : ∀ v : Fin n, ∑ e : VertexPair n with v ∈ e.1, z e = 0 := by
+  have hstar : ∀ v : Fin n, ∑ e : VertexPair n with v ∈ e.val, z e = 0 := by
     intro v
     simpa [fourUniformRatMap] using congr_fun hz (Sum.inl v)
   have hb0 : ∀ i : Fin m, partPairSum (P i) 0 1 z + partPairSum (P i) 2 3 z = 0 := by
@@ -1023,49 +1028,49 @@ private lemma ker_fourUniformRatMap_eq_bot {n m : ℕ} {P : Fin m → Fin 4 → 
     simpa [fourUniformRatMap] using congr_fun hz (Sum.inr (i, 2))
   have htot : ∑ e : VertexPair n, z e = 0 := by
     have h2 : (2 : ℚ) * ∑ e : VertexPair n, z e = 0 := by
-      have hsum_v : ∑ v : Fin n, ∑ e : VertexPair n, (if v ∈ e.1 then z e else 0) = 0 := by
+      have hsum_v : ∑ v : Fin n, ∑ e : VertexPair n, (if v ∈ e.val then z e else 0) = 0 := by
         simp only [← Finset.sum_filter, hstar, Finset.sum_const_zero]
       rw [← hsum_v, Finset.sum_comm]
       simp_rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       rw [← Finset.sum_filter]
-      have hcnt : #{v : Fin n | v ∈ e.1} = 2 := by
-        have hfilt : Finset.univ.filter (fun v : Fin n ↦ v ∈ e.1) = e.1 := by
+      have hcnt : #{v : Fin n | v ∈ e.val} = 2 := by
+        have hfilt : Finset.univ.filter (fun v : Fin n ↦ v ∈ e.val) = e.val := by
           ext v; simp
-        rw [hfilt, e.2]
+        rw [hfilt, e.property]
       rw [Finset.sum_const, hcnt, nsmul_eq_mul, Nat.cast_ofNat]
     exact (mul_eq_zero.mp h2).resolve_left (by norm_num)
   have hdisj_self :
-      ∀ e₀ : VertexPair n, ∑ e : VertexPair n with Disjoint e.1 e₀.1, z e = z e₀ := by
+      ∀ e₀ : VertexPair n, ∑ e : VertexPair n with Disjoint e.val e₀.val, z e = z e₀ := by
     intro e₀
-    obtain ⟨u, v, huv, he₀⟩ := Finset.card_eq_two.mp e₀.2
-    have hdisj_iff : ∀ e : VertexPair n, Disjoint e.1 e₀.1 ↔ u ∉ e.1 ∧ v ∉ e.1 := by
+    obtain ⟨u, v, huv, he₀⟩ := Finset.card_eq_two.mp e₀.property
+    have hdisj_iff : ∀ e : VertexPair n, Disjoint e.val e₀.val ↔ u ∉ e.val ∧ v ∉ e.val := by
       intro e
       rw [he₀, Finset.disjoint_right]
       simp
     have h1 :
-        (Finset.univ.filter fun e : VertexPair n ↦ Disjoint e.1 e₀.1) ∪
-          (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.1) =
-          Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.1 ∨ v ∉ e.1 := by
+        (Finset.univ.filter fun e : VertexPair n ↦ Disjoint e.val e₀.val) ∪
+          (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.val) =
+          Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.val ∨ v ∉ e.val := by
       ext e
       simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, hdisj_iff]
-      by_cases hu : u ∈ e.1 <;> by_cases hv : v ∈ e.1 <;> simp [hu, hv]
+      by_cases hu : u ∈ e.val <;> by_cases hv : v ∈ e.val <;> simp [hu, hv]
     have hd1 :
-        Disjoint (Finset.univ.filter fun e : VertexPair n ↦ Disjoint e.1 e₀.1)
-          (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.1) := by
+        Disjoint (Finset.univ.filter fun e : VertexPair n ↦ Disjoint e.val e₀.val)
+          (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.val) := by
       rw [Finset.disjoint_left]
       intro e he1 he2
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, hdisj_iff] at he1 he2
       exact he1.1 he2
     have h2 :
-        (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.1 ∨ v ∉ e.1) ∪
-          (Finset.univ.filter fun e : VertexPair n ↦ u ∉ e.1 ∧ v ∈ e.1) = Finset.univ := by
+        (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.val ∨ v ∉ e.val) ∪
+          (Finset.univ.filter fun e : VertexPair n ↦ u ∉ e.val ∧ v ∈ e.val) = Finset.univ := by
       ext e
       simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-      by_cases hu : u ∈ e.1 <;> by_cases hv : v ∈ e.1 <;> simp [hu, hv]
+      by_cases hu : u ∈ e.val <;> by_cases hv : v ∈ e.val <;> simp [hu, hv]
     have hd2 :
-        Disjoint (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.1 ∨ v ∉ e.1)
-          (Finset.univ.filter fun e : VertexPair n ↦ u ∉ e.1 ∧ v ∈ e.1) := by
+        Disjoint (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.val ∨ v ∉ e.val)
+          (Finset.univ.filter fun e : VertexPair n ↦ u ∉ e.val ∧ v ∈ e.val) := by
       rw [Finset.disjoint_left]
       intro e he1 he2
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he1 he2
@@ -1073,15 +1078,15 @@ private lemma ker_fourUniformRatMap_eq_bot {n m : ℕ} {P : Fin m → Fin 4 → 
       · exact he2.1 hu
       · exact hv he2.2
     have h3 :
-        (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.1 ∧ v ∈ e.1) ∪
-          (Finset.univ.filter fun e : VertexPair n ↦ u ∉ e.1 ∧ v ∈ e.1) =
-          Finset.univ.filter fun e : VertexPair n ↦ v ∈ e.1 := by
+        (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.val ∧ v ∈ e.val) ∪
+          (Finset.univ.filter fun e : VertexPair n ↦ u ∉ e.val ∧ v ∈ e.val) =
+          Finset.univ.filter fun e : VertexPair n ↦ v ∈ e.val := by
       ext e
       simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-      by_cases hu : u ∈ e.1 <;> by_cases hv : v ∈ e.1 <;> simp [hu, hv]
+      by_cases hu : u ∈ e.val <;> by_cases hv : v ∈ e.val <;> simp [hu, hv]
     have hd3 :
-        Disjoint (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.1 ∧ v ∈ e.1)
-          (Finset.univ.filter fun e : VertexPair n ↦ u ∉ e.1 ∧ v ∈ e.1) := by
+        Disjoint (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.val ∧ v ∈ e.val)
+          (Finset.univ.filter fun e : VertexPair n ↦ u ∉ e.val ∧ v ∈ e.val) := by
       rw [Finset.disjoint_left]
       intro e he1 he2
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he1 he2
@@ -1093,16 +1098,17 @@ private lemma ker_fourUniformRatMap_eq_bot {n m : ℕ} {P : Fin m → Fin 4 → 
     have hs3 := Finset.sum_union hd3 (f := z)
     rw [h3] at hs3
     have hb_single :
-        (∑ e : VertexPair n with u ∈ e.1 ∧ v ∈ e.1, z e) = z e₀ := by
-      have hset : (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.1 ∧ v ∈ e.1) = {e₀} := by
+        (∑ e : VertexPair n with u ∈ e.val ∧ v ∈ e.val, z e) = z e₀ := by
+      have hset : (Finset.univ.filter fun e : VertexPair n ↦ u ∈ e.val ∧ v ∈ e.val) = {e₀} := by
         ext e
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
         constructor
         · rintro ⟨hu, hv⟩
           apply Subtype.ext
-          have hsub : {u, v} ⊆ e.1 := Finset.insert_subset hu (Finset.singleton_subset_iff.mpr hv)
+          have hsub : {u, v} ⊆ e.val := Finset.insert_subset hu (Finset.singleton_subset_iff.mpr hv)
           rw [he₀]
-          exact (Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_pair huv, e.2])).symm
+          exact (Finset.eq_of_subset_of_card_le hsub
+              (by rw [Finset.card_pair huv, e.property])).symm
         · rintro rfl
           rw [he₀]
           simp
@@ -1111,9 +1117,9 @@ private lemma ker_fourUniformRatMap_eq_bot {n m : ℕ} {P : Fin m → Fin 4 → 
     rw [hstar v, hb_single] at hs3
     linarith
   have hnonpos :
-      ∑ e₁ : VertexPair n, ∑ e₂ : VertexPair n with Disjoint e₁.1 e₂.1, z e₁ * z e₂ ≤ 0 := by
+      ∑ e₁ : VertexPair n, ∑ e₂ : VertexPair n with Disjoint e₁.val e₂.val, z e₁ * z e₂ ≤ 0 := by
     have hidentity :
-        ∑ e₁ : VertexPair n, ∑ e₂ : VertexPair n with Disjoint e₁.1 e₂.1, z e₁ * z e₂ =
+        ∑ e₁ : VertexPair n, ∑ e₂ : VertexPair n with Disjoint e₁.val e₂.val, z e₁ * z e₂ =
           ∑ i : Fin m,
             2 * (partPairSum (P i) 0 1 z * partPairSum (P i) 2 3 z +
                  partPairSum (P i) 0 2 z * partPairSum (P i) 1 3 z +
@@ -1123,9 +1129,9 @@ private lemma ker_fourUniformRatMap_eq_bot {n m : ℕ} {P : Fin m → Fin 4 → 
             Disjoint ({a, b} : Finset (Fin 4)) {c, d} →
             a ≠ b → c ≠ d →
             partPairSum (P i) a b z * partPairSum (P i) c d z =
-              ∑ e₁ : VertexPair n, ∑ e₂ : VertexPair n with Disjoint e₁.1 e₂.1,
-                (if ((e₁.1 ∩ P i a).Nonempty ∧ (e₁.1 ∩ P i b).Nonempty) ∧
-                    ((e₂.1 ∩ P i c).Nonempty ∧ (e₂.1 ∩ P i d).Nonempty)
+              ∑ e₁ : VertexPair n, ∑ e₂ : VertexPair n with Disjoint e₁.val e₂.val,
+                (if ((e₁.val ∩ P i a).Nonempty ∧ (e₁.val ∩ P i b).Nonempty) ∧
+                    ((e₂.val ∩ P i c).Nonempty ∧ (e₂.val ∩ P i d).Nonempty)
                  then z e₁ * z e₂ else 0) := by
         intro i a b c d habcd hab hcd
         have hdisjPi := hpart.1 i (Finset.mem_univ i)
@@ -1133,9 +1139,9 @@ private lemma ker_fourUniformRatMap_eq_bot {n m : ℕ} {P : Fin m → Fin 4 → 
         rw [Finset.sum_mul_sum]
         refine Finset.sum_congr rfl fun e₁ _ ↦ ?_
         refine Finset.sum_congr rfl fun e₂ _ ↦ ?_
-        by_cases h1 : (e₁.1 ∩ P i a).Nonempty ∧ (e₁.1 ∩ P i b).Nonempty
-        · by_cases h2 : (e₂.1 ∩ P i c).Nonempty ∧ (e₂.1 ∩ P i d).Nonempty
-          · have hdisj_e : Disjoint e₁.1 e₂.1 := by
+        by_cases h1 : (e₁.val ∩ P i a).Nonempty ∧ (e₁.val ∩ P i b).Nonempty
+        · by_cases h2 : (e₂.val ∩ P i c).Nonempty ∧ (e₂.val ∩ P i d).Nonempty
+          · have hdisj_e : Disjoint e₁.val e₂.val := by
               obtain ⟨u₁, v₁, _, he₁_eq, hu₁, hv₁⟩ :=
                 (pair_hits_two_parts_iff hdisjPi hab).mp h1
               obtain ⟨u₂, v₂, _, he₂_eq, hu₂, hv₂⟩ :=
@@ -1185,10 +1191,10 @@ private lemma ker_fourUniformRatMap_eq_bot {n m : ℕ} {P : Fin m → Fin 4 → 
       refine Finset.sum_congr rfl fun e₁ _ ↦ ?_
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun e₂ he₂ ↦ ?_
-      have hdisj : Disjoint e₁.1 e₂.1 := (Finset.mem_filter.mp he₂).2
-      have hcard4 : (e₁.1 ∪ e₂.1) ∈ (complete 4 (Fin n)).edges :=
+      have hdisj : Disjoint e₁.val e₂.val := (Finset.mem_filter.mp he₂).2
+      have hcard4 : (e₁.val ∪ e₂.val) ∈ (complete 4 (Fin n)).edges :=
         mem_edges_complete.mpr (disjoint_pair_union_card_four hdisj)
-      have hcov1 := hpart.2 (e₁.1 ∪ e₂.1)
+      have hcov1 := hpart.2 (e₁.val ∪ e₂.val)
       simp only [hcard4, ↓reduceIte] at hcov1
       conv_lhs =>
         rw [← one_mul (z e₁ * z e₂), ← Nat.cast_one (R := ℚ), ← hcov1,
@@ -1196,7 +1202,7 @@ private lemma ker_fourUniformRatMap_eq_bot {n m : ℕ} {P : Fin m → Fin 4 → 
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       have hdisjPi := hpart.1 i (Finset.mem_univ i)
       have hsplit := split_four_tuple_iff hdisjPi hdisj
-      by_cases hmem : (e₁.1 ∪ e₂.1) ∈ (completePartiteOfParts (P i)).edges
+      by_cases hmem : (e₁.val ∪ e₂.val) ∈ (completePartiteOfParts (P i)).edges
       · simp only [hmem, ↓reduceIte]
         have hor := hsplit.mp hmem
         have h_no_third :
@@ -1219,7 +1225,7 @@ private lemma ker_fourUniformRatMap_eq_bot {n m : ℕ} {P : Fin m → Fin 4 → 
             rcases hx with rfl | rfl | rfl <;> assumption
           have hle := Finset.card_le_card hsub
           rw [Finset.card_insert_of_notMem (by simp [hdca, hdcb]),
-            Finset.card_pair hdab, e.2] at hle
+            Finset.card_pair hdab, e.property] at hle
           omega
         rcases hor with ⟨h01', h23'⟩ | ⟨h23', h01'⟩ | ⟨h02', h13'⟩ |
           ⟨h13', h02'⟩ | ⟨h03', h12'⟩ | ⟨h12', h03'⟩
@@ -1279,11 +1285,11 @@ private lemma ker_fourUniformRatMap_eq_bot {n m : ℕ} {P : Fin m → Fin 4 → 
       sq_nonneg (partPairSum (P i) 0 3 z)]
   have hsq : ∑ e₀ : VertexPair n, z e₀ ^ 2 ≤ 0 := by
     have heq : ∑ e₀ : VertexPair n, z e₀ ^ 2 =
-        ∑ e₁ : VertexPair n, ∑ e₂ : VertexPair n with Disjoint e₁.1 e₂.1, z e₁ * z e₂ := by
+        ∑ e₁ : VertexPair n, ∑ e₂ : VertexPair n with Disjoint e₁.val e₂.val, z e₁ * z e₂ := by
       refine Finset.sum_congr rfl fun e₀ _ ↦ ?_
       have hcomm :
-          ∑ e₂ : VertexPair n with Disjoint e₀.1 e₂.1, z e₂ =
-            ∑ e : VertexPair n with Disjoint e.1 e₀.1, z e := by
+          ∑ e₂ : VertexPair n with Disjoint e₀.val e₂.val, z e₂ =
+            ∑ e : VertexPair n with Disjoint e.val e₀.val, z e := by
         congr 1
         ext e
         simp [disjoint_comm]

@@ -52,44 +52,44 @@ structure CycleCut {V : Type u} {G : SimpleGraph V} (Φ : G.SurfaceEmbedding.{u,
     Pairwise fun i j ↦ Disjoint {v | v ∈ (cyc i).support} {v | v ∈ (cyc j).support}
   /-- The first cycle germ at each cycle vertex. -/
   germA : (v : {v : V // v ∈ cycleFamilyVertices base cyc Set.univ}) →
-    (Φ.toSurfaceModel.vertexLink v.1).V
+    (Φ.toSurfaceModel.vertexLink v.val).V
   /-- The second cycle germ at each cycle vertex. -/
   germB : (v : {v : V // v ∈ cycleFamilyVertices base cyc Set.univ}) →
-    (Φ.toSurfaceModel.vertexLink v.1).V
+    (Φ.toSurfaceModel.vertexLink v.val).V
   /-- The arc side bit assigned to each corner at a cycle vertex. -/
   side : (v : {v : V // v ∈ cycleFamilyVertices base cyc Set.univ}) →
-    {c : Φ.toSurfaceModel.Corner // Φ.toSurfaceModel.cornerVertex c = v.1} → Bool
+    {c : Φ.toSurfaceModel.Corner // Φ.toSurfaceModel.cornerVertex c = v.val} → Bool
   /-- The two cycle germs at each cycle vertex are distinct. -/
   germA_ne_germB : ∀ v, germA v ≠ germB v
   /-- `germA v` lies on a cycle edge. -/
-  germA_mem : ∀ v, ((germA v).1 : G.Dart).edge ∈ cycleFamilyEdges base cyc Set.univ
+  germA_mem : ∀ v, ((germA v).val : G.Dart).edge ∈ cycleFamilyEdges base cyc Set.univ
   /-- `germB v` lies on a cycle edge. -/
-  germB_mem : ∀ v, ((germB v).1 : G.Dart).edge ∈ cycleFamilyEdges base cyc Set.univ
+  germB_mem : ∀ v, ((germB v).val : G.Dart).edge ∈ cycleFamilyEdges base cyc Set.univ
   /-- Every cycle germ at `v` is either `germA v` or `germB v`. -/
   germ_eq_or : ∀ (v : {v : V // v ∈ cycleFamilyVertices base cyc Set.univ}) (d : G.Dart),
-    d.fst = v.1 → d.edge ∈ cycleFamilyEdges base cyc Set.univ →
-      d = (germA v).1 ∨ d = (germB v).1
+    d.fst = v.val → d.edge ∈ cycleFamilyEdges base cyc Set.univ →
+      d = (germA v).val ∨ d = (germB v).val
   /-- Exactly one link dart at `germA v` lies on each side `s`. -/
   card_germA_side : ∀ v (s : Bool),
-    Nat.card {d : (Φ.toSurfaceModel.vertexLink v.1).E //
-      (Φ.toSurfaceModel.vertexLink v.1).src d = germA v ∧ side v d.1 = s} = 1
+    Nat.card {d : (Φ.toSurfaceModel.vertexLink v.val).E //
+      (Φ.toSurfaceModel.vertexLink v.val).src d = germA v ∧ side v d.1 = s} = 1
   /-- Exactly one link dart at `germB v` lies on each side `s`. -/
   card_germB_side : ∀ v (s : Bool),
-    Nat.card {d : (Φ.toSurfaceModel.vertexLink v.1).E //
-      (Φ.toSurfaceModel.vertexLink v.1).src d = germB v ∧ side v d.1 = s} = 1
+    Nat.card {d : (Φ.toSurfaceModel.vertexLink v.val).E //
+      (Φ.toSurfaceModel.vertexLink v.val).src d = germB v ∧ side v d.1 = s} = 1
   /-- All link darts at any non-cycle germ at `v` share the same side bit. -/
-  side_eq_of_ne_germs : ∀ v (x : (Φ.toSurfaceModel.vertexLink v.1).V),
+  side_eq_of_ne_germs : ∀ v (x : (Φ.toSurfaceModel.vertexLink v.val).V),
     x ≠ germA v → x ≠ germB v →
-    ∀ d₁ d₂ : (Φ.toSurfaceModel.vertexLink v.1).E,
-      (Φ.toSurfaceModel.vertexLink v.1).src d₁ = x →
-      (Φ.toSurfaceModel.vertexLink v.1).src d₂ = x → side v d₁.1 = side v d₂.1
+    ∀ d₁ d₂ : (Φ.toSurfaceModel.vertexLink v.val).E,
+      (Φ.toSurfaceModel.vertexLink v.val).src d₁ = x →
+      (Φ.toSurfaceModel.vertexLink v.val).src d₂ = x → side v d₁.1 = side v d₂.1
   /-- Every corner of side `s` at `v` is reachable from `germA v` along side-`s` corners. -/
   arc_connected : ∀ v (s : Bool)
-    (c : {c : Φ.toSurfaceModel.Corner // Φ.toSurfaceModel.cornerVertex c = v.1}),
+    (c : {c : Φ.toSurfaceModel.Corner // Φ.toSurfaceModel.cornerVertex c = v.val}),
     side v c = s → ∀ ep : Bool,
-      Nonempty (((Φ.toSurfaceModel.vertexLink v.1).restrict
-        {d : (Φ.toSurfaceModel.vertexLink v.1).E | side v d.1 = s}
-        fun _ hd ↦ hd).Path (germA v) ((Φ.toSurfaceModel.vertexLink v.1).src (c, ep)))
+      Nonempty (((Φ.toSurfaceModel.vertexLink v.val).restrict
+        {d : (Φ.toSurfaceModel.vertexLink v.val).E | side v d.1 = s}
+        fun _ hd ↦ hd).Path (germA v) ((Φ.toSurfaceModel.vertexLink v.val).src (c, ep)))
 
 namespace CycleCut
 
@@ -105,40 +105,40 @@ noncomputable def build (Φ : G.SurfaceEmbedding.{u, w})
   let S := Φ.toSurfaceModel
   let cv := cycleFamilyVertices base cyc Set.univ
   let ce := cycleFamilyEdges base cyc Set.univ
-  have hcyc_uniq : ∀ v : cv, ∃! i : ι, v.1 ∈ (cyc i).support := by
+  have hcyc_uniq : ∀ v : cv, ∃! i : ι, v.val ∈ (cyc i).support := by
     rintro ⟨v, hv⟩
     obtain ⟨i, _, hvi⟩ := mem_cycleFamilyVertices_iff.mp hv
     exact ⟨i, hvi, fun j hvj ↦ by
       by_contra hne
       exact Set.disjoint_left.mp (hdisj hne) hvj hvi⟩
   have hsplit : ∀ v : cv,
-      ∃ (a b : (S.vertexLink v.1).V) (side : {c : S.Corner // S.cornerVertex c = v.1} → Bool),
-        a ≠ b ∧ (a.1 : G.Dart).edge ∈ ce ∧ (b.1 : G.Dart).edge ∈ ce ∧
-        (∀ d : G.Dart, d.fst = v.1 → d.edge ∈ ce → d = a.1 ∨ d = b.1) ∧
-        (∀ s : Bool, Nat.card {d : (S.vertexLink v.1).E //
-            (S.vertexLink v.1).src d = a ∧ side d.1 = s} = 1) ∧
-        (∀ s : Bool, Nat.card {d : (S.vertexLink v.1).E //
-            (S.vertexLink v.1).src d = b ∧ side d.1 = s} = 1) ∧
-        (∀ x : (S.vertexLink v.1).V, x ≠ a → x ≠ b →
-          ∀ d₁ d₂ : (S.vertexLink v.1).E, (S.vertexLink v.1).src d₁ = x →
-            (S.vertexLink v.1).src d₂ = x → side d₁.1 = side d₂.1) ∧
-        (∀ (s : Bool) (c : {c : S.Corner // S.cornerVertex c = v.1}), side c = s →
+      ∃ (a b : (S.vertexLink v.val).V) (side : {c : S.Corner // S.cornerVertex c = v.val} → Bool),
+        a ≠ b ∧ (a.val : G.Dart).edge ∈ ce ∧ (b.val : G.Dart).edge ∈ ce ∧
+        (∀ d : G.Dart, d.fst = v.val → d.edge ∈ ce → d = a.val ∨ d = b.val) ∧
+        (∀ s : Bool, Nat.card {d : (S.vertexLink v.val).E //
+            (S.vertexLink v.val).src d = a ∧ side d.1 = s} = 1) ∧
+        (∀ s : Bool, Nat.card {d : (S.vertexLink v.val).E //
+            (S.vertexLink v.val).src d = b ∧ side d.1 = s} = 1) ∧
+        (∀ x : (S.vertexLink v.val).V, x ≠ a → x ≠ b →
+          ∀ d₁ d₂ : (S.vertexLink v.val).E, (S.vertexLink v.val).src d₁ = x →
+            (S.vertexLink v.val).src d₂ = x → side d₁.1 = side d₂.1) ∧
+        (∀ (s : Bool) (c : {c : S.Corner // S.cornerVertex c = v.val}), side c = s →
           ∀ ep : Bool,
-            Nonempty (((S.vertexLink v.1).restrict {d : (S.vertexLink v.1).E | side d.1 = s}
-              fun _ hd ↦ hd).Path a ((S.vertexLink v.1).src (c, ep)))) := by
+            Nonempty (((S.vertexLink v.val).restrict {d : (S.vertexLink v.val).E | side d.1 = s}
+              fun _ hd ↦ hd).Path a ((S.vertexLink v.val).src (c, ep)))) := by
     intro v
     obtain ⟨i, hvi, hi_uniq⟩ := hcyc_uniq v
     obtain ⟨d₁, d₂, hne, hf₁, hf₂, _, _, he₁, he₂, hall⟩ := exists_unique_cycle_germs (hcyc i) hvi
-    let a : (S.vertexLink v.1).V := ⟨d₁, hf₁⟩
-    let b : (S.vertexLink v.1).V := ⟨d₂, hf₂⟩
+    let a : (S.vertexLink v.val).V := ⟨d₁, hf₁⟩
+    let b : (S.vertexLink v.val).V := ⟨d₂, hf₂⟩
     have hab : a ≠ b := fun h ↦ hne (congrArg Subtype.val h)
     obtain ⟨side, ha1, hb1, hint, hconn⟩ :=
-      exists_link_arc_split S Φ.toSurfaceModel_isClosed v.1 a b hab
+      exists_link_arc_split S Φ.toSurfaceModel_isClosed v.val a b hab
     refine ⟨a, b, side, hab, mem_cycleFamilyEdges_iff.mpr ⟨i, trivial, he₁⟩,
       mem_cycleFamilyEdges_iff.mpr ⟨i, trivial, he₂⟩, ?_, ha1, hb1, hint, hconn⟩
     intro d hdf hde
     obtain ⟨j, _, hdj⟩ := mem_cycleFamilyEdges_iff.mp hde
-    have hvj : v.1 ∈ (cyc j).support := hdf ▸ Walk.fst_mem_support_of_mem_edges (cyc j) hdj
+    have hvj : v.val ∈ (cyc j).support := hdf ▸ Walk.fst_mem_support_of_mem_edges (cyc j) hdj
     have hji : j = i := hi_uniq j hvj
     subst hji
     exact hall d hdf hdj
@@ -187,8 +187,8 @@ abbrev Vcut : Type u := {v : V // v ∉ K.cv} ⊕ K.BVert
 abbrev Ecut : Type (max u w) := {d : G.Dart // d.edge ∉ K.ce} ⊕ K.BDart
 
 theorem side_cast {w₁ w₂ : K.cv} (hw : w₁ = w₂) (c₁ c₂ : Φ.toSurfaceModel.Corner) (hc : c₁ = c₂)
-    (h₁ : Φ.toSurfaceModel.cornerVertex c₁ = w₁.1)
-    (h₂ : Φ.toSurfaceModel.cornerVertex c₂ = w₂.1) :
+    (h₁ : Φ.toSurfaceModel.cornerVertex c₁ = w₁.val)
+    (h₂ : Φ.toSurfaceModel.cornerVertex c₂ = w₂.val) :
     K.side w₁ ⟨c₁, h₁⟩ = K.side w₂ ⟨c₂, h₂⟩ := by
   subst hw; subst hc; rfl
 
@@ -200,25 +200,25 @@ theorem snd_mem_cv {d : G.Dart} (hd : d.edge ∈ K.ce) : d.snd ∈ K.cv := by
   obtain ⟨i, _, hi⟩ := mem_cycleFamilyEdges_iff.mp hd
   exact mem_cycleFamilyVertices_iff.mpr ⟨i, trivial, Walk.snd_mem_support_of_mem_edges (cyc i) hi⟩
 
-theorem exists_noncycle_germ_side (v : K.cv) (d : G.Dart) (hd : d.fst = v.1)
+theorem exists_noncycle_germ_side (v : K.cv) (d : G.Dart) (hd : d.fst = v.val)
     (hnot : d.edge ∉ K.ce) :
-    ∃ s : Bool, ∀ e : (Φ.toSurfaceModel.vertexLink v.1).E,
-      (Φ.toSurfaceModel.vertexLink v.1).src e = ⟨d, hd⟩ → K.side v e.1 = s := by
-  have hna : (⟨d, hd⟩ : (Φ.toSurfaceModel.vertexLink v.1).V) ≠ K.germA v := fun h ↦
-    hnot (congrArg (fun x : (Φ.toSurfaceModel.vertexLink v.1).V ↦ (x.1 : G.Dart).edge) h ▸
+    ∃ s : Bool, ∀ e : (Φ.toSurfaceModel.vertexLink v.val).E,
+      (Φ.toSurfaceModel.vertexLink v.val).src e = ⟨d, hd⟩ → K.side v e.1 = s := by
+  have hna : (⟨d, hd⟩ : (Φ.toSurfaceModel.vertexLink v.val).V) ≠ K.germA v := fun h ↦
+    hnot (congrArg (fun x : (Φ.toSurfaceModel.vertexLink v.val).V ↦ (x.val : G.Dart).edge) h ▸
       K.germA_mem v)
-  have hnb : (⟨d, hd⟩ : (Φ.toSurfaceModel.vertexLink v.1).V) ≠ K.germB v := fun h ↦
-    hnot (congrArg (fun x : (Φ.toSurfaceModel.vertexLink v.1).V ↦ (x.1 : G.Dart).edge) h ▸
+  have hnb : (⟨d, hd⟩ : (Φ.toSurfaceModel.vertexLink v.val).V) ≠ K.germB v := fun h ↦
+    hnot (congrArg (fun x : (Φ.toSurfaceModel.vertexLink v.val).V ↦ (x.val : G.Dart).edge) h ▸
       K.germB_mem v)
   let d' : Φ.toSurfaceModel.graph.E := d
   have hdeg := isClosed_iff_forall_linkDegree_eq_two.mp Φ.toSurfaceModel_isClosed d'
   have hpos : 0 < Nat.card {e : (Φ.toSurfaceModel.vertexLink (Φ.toSurfaceModel.graph.src d')).E //
-      ((Φ.toSurfaceModel.vertexLink (Φ.toSurfaceModel.graph.src d')).src e).1 = d'} := by
+      ((Φ.toSurfaceModel.vertexLink (Φ.toSurfaceModel.graph.src d')).src e).val = d'} := by
     rw [← Φ.toSurfaceModel.linkDegree_def d', hdeg]; omega
   obtain ⟨⟨e₀, he₀⟩⟩ := (Nat.card_pos_iff.mp hpos).1
-  have hsrc_v : Φ.toSurfaceModel.graph.src d' = v.1 := hd
-  have hex_at_v : ∃ e : (Φ.toSurfaceModel.vertexLink v.1).E,
-      ((Φ.toSurfaceModel.vertexLink v.1).src e).1 = d' := by
+  have hsrc_v : Φ.toSurfaceModel.graph.src d' = v.val := hd
+  have hex_at_v : ∃ e : (Φ.toSurfaceModel.vertexLink v.val).E,
+      ((Φ.toSurfaceModel.vertexLink v.val).src e).val = d' := by
     rcases v with ⟨v0, hv0⟩
     change Φ.toSurfaceModel.graph.src d' = v0 at hsrc_v
     subst hsrc_v
@@ -228,13 +228,13 @@ theorem exists_noncycle_germ_side (v : K.cv) (d : G.Dart) (hd : d.fst = v.1)
     K.side_eq_of_ne_germs v ⟨d, hd⟩ hna hnb e e₁ he (Subtype.ext he₁)⟩
 
 /-- The unique side bit of a non-cycle germ `d` starting at `v : K.cv`. -/
-noncomputable def noncycleGermSide (v : K.cv) (d : G.Dart) (hd : d.fst = v.1)
+noncomputable def noncycleGermSide (v : K.cv) (d : G.Dart) (hd : d.fst = v.val)
     (hnot : d.edge ∉ K.ce) : Bool :=
   (K.exists_noncycle_germ_side v d hd hnot).choose
 
-theorem noncycleGermSide_spec (v : K.cv) (d : G.Dart) (hd : d.fst = v.1) (hnot : d.edge ∉ K.ce)
-    (e : (Φ.toSurfaceModel.vertexLink v.1).E)
-    (he : (Φ.toSurfaceModel.vertexLink v.1).src e = ⟨d, hd⟩) :
+theorem noncycleGermSide_spec (v : K.cv) (d : G.Dart) (hd : d.fst = v.val) (hnot : d.edge ∉ K.ce)
+    (e : (Φ.toSurfaceModel.vertexLink v.val).E)
+    (he : (Φ.toSurfaceModel.vertexLink v.val).src e = ⟨d, hd⟩) :
     K.side v e.1 = K.noncycleGermSide v d hd hnot :=
   (K.exists_noncycle_germ_side v d hd hnot).choose_spec e he
 
@@ -248,10 +248,10 @@ noncomputable def vOfCorner (c : Φ.toSurfaceModel.Corner) : K.Vcut := by
     .inl ⟨Φ.toSurfaceModel.cornerVertex c, h⟩
 
 theorem vOfCorner_of_mem {c : Φ.toSurfaceModel.Corner} {v : K.cv}
-    (hv : Φ.toSurfaceModel.cornerVertex c = v.1) :
+    (hv : Φ.toSurfaceModel.cornerVertex c = v.val) :
     K.vOfCorner c = .inr (v, K.side v ⟨c, hv⟩) := by
   dsimp only [vOfCorner]
-  have hmem : Φ.toSurfaceModel.cornerVertex c ∈ K.cv := hv.symm ▸ v.2
+  have hmem : Φ.toSurfaceModel.cornerVertex c ∈ K.cv := hv.symm ▸ v.property
   rw [dite_eq_left hmem]
   have hv1 : (⟨Φ.toSurfaceModel.cornerVertex c, hmem⟩ : K.cv) = v := Subtype.ext hv
   exact congrArg Sum.inr (Prod.ext hv1 (K.side_cast hv1 c c rfl rfl hv))
@@ -266,13 +266,13 @@ theorem vOfCorner_of_notMem {c : Φ.toSurfaceModel.Corner}
 def bSrc (d : K.BDart) : K.BVert :=
   match d.2 with
   | false =>
-    let v : K.cv := ⟨Φ.toSurfaceModel.cornerVertex d.1.1,
-      (Φ.toSurfaceModel.src_outgoing d.1.1) ▸ K.fst_mem_cv d.1.2⟩
-    (v, K.side v ⟨d.1.1, rfl⟩)
+    let v : K.cv := ⟨Φ.toSurfaceModel.cornerVertex d.1.val,
+      (Φ.toSurfaceModel.src_outgoing d.1.val) ▸ K.fst_mem_cv d.1.property⟩
+    (v, K.side v ⟨d.1.val, rfl⟩)
   | true =>
-    let v : K.cv := ⟨Φ.toSurfaceModel.cornerVertex (Φ.toSurfaceModel.nextCorner d.1.1),
-      (Φ.toSurfaceModel.tgt_outgoing d.1.1) ▸ K.snd_mem_cv d.1.2⟩
-    (v, K.side v ⟨Φ.toSurfaceModel.nextCorner d.1.1, rfl⟩)
+    let v : K.cv := ⟨Φ.toSurfaceModel.cornerVertex (Φ.toSurfaceModel.nextCorner d.1.val),
+      (Φ.toSurfaceModel.tgt_outgoing d.1.val) ▸ K.snd_mem_cv d.1.property⟩
+    (v, K.side v ⟨Φ.toSurfaceModel.nextCorner d.1.val, rfl⟩)
 
 /-- Reversing a boundary dart flips its `Bool` direction bit. -/
 @[expose] def bRev (d : K.BDart) : K.BDart := (d.1, !d.2)
@@ -289,16 +289,16 @@ theorem bRev_ne (d : K.BDart) : K.bRev d ≠ d := by
 /-- The underlying `G.Dart` represented by a boundary dart `d : K.BDart`. -/
 @[expose] def bDartVal (d : K.BDart) : G.Dart :=
   match d.2 with
-  | false => Φ.toSurfaceModel.outgoing d.1.1
-  | true => (Φ.toSurfaceModel.outgoing d.1.1).symm
+  | false => Φ.toSurfaceModel.outgoing d.1.val
+  | true => (Φ.toSurfaceModel.outgoing d.1.val).symm
 
 @[simp]
 theorem bDartVal_bRev (d : K.BDart) : K.bDartVal (K.bRev d) = (K.bDartVal d).symm := by
   rcases d with ⟨c, false | true⟩
   · rfl
-  · exact (Dart.symm_symm (Φ.toSurfaceModel.outgoing c.1 : G.Dart)).symm
+  · exact (Dart.symm_symm (Φ.toSurfaceModel.outgoing c.val : G.Dart)).symm
 
-theorem bDartVal_fst (d : K.BDart) : (K.bDartVal d).fst = (K.bSrc d).1.1 := by
+theorem bDartVal_fst (d : K.BDart) : (K.bDartVal d).fst = (K.bSrc d).1.val := by
   rcases d with ⟨⟨c, hc⟩, false | true⟩
   · exact Φ.toSurfaceModel.src_outgoing c
   · exact Φ.toSurfaceModel.tgt_outgoing c
@@ -407,7 +407,7 @@ theorem liftOut_tgt (c : Φ.toSurfaceModel.Corner) :
       let v : K.cv := ⟨dout.symm.fst, hv⟩
       rw [K.vOfCorner_of_mem (v := v) hsnd.symm]
       refine congrArg Sum.inr (Prod.ext rfl ?_)
-      have hsrc_f : (Φ.toSurfaceModel.vertexLink v.1).src
+      have hsrc_f : (Φ.toSurfaceModel.vertexLink v.val).src
           (⟨Φ.toSurfaceModel.nextCorner c, hsnd.symm⟩, false) = ⟨dout.symm, rfl⟩ :=
         Subtype.ext ((Φ.toSurfaceModel.vertexLink_src_false _).trans
           (congrArg Dart.symm (Φ.toSurfaceModel.incoming_nextCorner c)))
@@ -423,24 +423,24 @@ theorem liftOut_tgt (c : Φ.toSurfaceModel.Corner) :
 /-- Map a boundary dart `d` starting at `(v, s)` to its corresponding link dart at `v.1` of side
 `s`. -/
 def bDartToLink {v : K.cv} {s : Bool} (d : K.BDart) (hd : K.bSrc d = (v, s)) :
-    (Φ.toSurfaceModel.vertexLink v.1).E :=
+    (Φ.toSurfaceModel.vertexLink v.val).E :=
   match d with
-  | (⟨c, _⟩, false) => (⟨c, congrArg (fun p : K.BVert ↦ p.1.1) hd⟩, true)
+  | (⟨c, _⟩, false) => (⟨c, congrArg (fun p : K.BVert ↦ p.1.val) hd⟩, true)
   | (⟨c, _⟩, true) =>
-    (⟨Φ.toSurfaceModel.nextCorner c, congrArg (fun p : K.BVert ↦ p.1.1) hd⟩, false)
+    (⟨Φ.toSurfaceModel.nextCorner c, congrArg (fun p : K.BVert ↦ p.1.val) hd⟩, false)
 
 theorem bDartToLink_snd {v : K.cv} {s : Bool} (d : K.BDart) (hd : K.bSrc d = (v, s)) :
     (K.bDartToLink d hd).2 = !(d.2) := by
   rcases d with ⟨⟨c, _⟩, false | true⟩ <;> rfl
 
 theorem bDartToLink_corner_face {v : K.cv} {s : Bool} (d : K.BDart) (hd : K.bSrc d = (v, s)) :
-    (K.bDartToLink d hd).1.1.1 = d.1.1.1 := by
+    (K.bDartToLink d hd).1.val.1 = d.1.val.1 := by
   rcases d with ⟨⟨c, _⟩, false | true⟩
   · rfl
   · exact Φ.toSurfaceModel.nextCorner_fst c
 
 theorem bDartToLink_src {v : K.cv} {s : Bool} (d : K.BDart) (hd : K.bSrc d = (v, s)) :
-    ((Φ.toSurfaceModel.vertexLink v.1).src (K.bDartToLink d hd)).1 = K.bDartVal d := by
+    ((Φ.toSurfaceModel.vertexLink v.val).src (K.bDartToLink d hd)).val = K.bDartVal d := by
   rcases d with ⟨⟨c, hc⟩, false | true⟩
   · exact Φ.toSurfaceModel.vertexLink_src_true _
   · exact (Φ.toSurfaceModel.vertexLink_src_false _).trans
@@ -460,12 +460,12 @@ theorem bDartToLink_injective {v : K.cv} {s : Bool} {x y : K.BDart}
     (hx : K.bSrc x = (v, s)) (hy : K.bSrc y = (v, s))
     (heq : K.bDartToLink x hx = K.bDartToLink y hy) : x = y := by
   rcases x with ⟨⟨cx, hcx⟩, false | true⟩ <;> rcases y with ⟨⟨cy, hcy⟩, false | true⟩
-  · have hc : cx = cy := congrArg (fun e : (Φ.toSurfaceModel.vertexLink v.1).E ↦ e.1.1) heq
+  · have hc : cx = cy := congrArg (fun e : (Φ.toSurfaceModel.vertexLink v.val).E ↦ e.1.val) heq
     subst hc; rfl
   · exact Bool.noConfusion (congrArg Prod.snd heq)
   · exact Bool.noConfusion (congrArg Prod.snd heq)
   · have hnc : Φ.toSurfaceModel.nextCorner cx = Φ.toSurfaceModel.nextCorner cy :=
-      congrArg (fun e : (Φ.toSurfaceModel.vertexLink v.1).E ↦ e.1.1) heq
+      congrArg (fun e : (Φ.toSurfaceModel.vertexLink v.val).E ↦ e.1.val) heq
     have hc : cx = cy := by
       have h := congrArg Φ.toSurfaceModel.prevCorner hnc
       rwa [Φ.toSurfaceModel.prevCorner_nextCorner, Φ.toSurfaceModel.prevCorner_nextCorner] at h
@@ -478,31 +478,31 @@ theorem bDart_eq_of_bDartVal_eq {v : K.cv} {s : Bool} {x y : K.BDart}
     (hval : K.bDartVal x = K.bDartVal y) : x = y := by
   let ex := K.bDartToLink x hx
   let ey := K.bDartToLink y hy
-  have hsrc : (Φ.toSurfaceModel.vertexLink v.1).src ex =
-      (Φ.toSurfaceModel.vertexLink v.1).src ey :=
+  have hsrc : (Φ.toSurfaceModel.vertexLink v.val).src ex =
+      (Φ.toSurfaceModel.vertexLink v.val).src ey :=
     Subtype.ext ((K.bDartToLink_src x hx).trans (hval.trans (K.bDartToLink_src y hy).symm))
-  have hCE : ((Φ.toSurfaceModel.vertexLink v.1).src ex).1.edge ∈ K.ce := by
+  have hCE : ((Φ.toSurfaceModel.vertexLink v.val).src ex).val.edge ∈ K.ce := by
     rw [K.bDartToLink_src x hx]; exact K.bDartVal_edge_mem x
   have heq : ex = ey := by
-    rcases K.germ_eq_or v ((Φ.toSurfaceModel.vertexLink v.1).src ex).1
-        ((Φ.toSurfaceModel.vertexLink v.1).src ex).2 hCE with hA | hB
-    · have hsub : Subsingleton {e : (Φ.toSurfaceModel.vertexLink v.1).E //
-          (Φ.toSurfaceModel.vertexLink v.1).src e = K.germA v ∧ K.side v e.1 = s} :=
+    rcases K.germ_eq_or v ((Φ.toSurfaceModel.vertexLink v.val).src ex).val
+        ((Φ.toSurfaceModel.vertexLink v.val).src ex).property hCE with hA | hB
+    · have hsub : Subsingleton {e : (Φ.toSurfaceModel.vertexLink v.val).E //
+          (Φ.toSurfaceModel.vertexLink v.val).src e = K.germA v ∧ K.side v e.1 = s} :=
         (Nat.card_eq_one_iff_exists.mp (K.card_germA_side v s)).elim fun a ha ↦
           ⟨fun p q ↦ (ha p).trans (ha q).symm⟩
       exact congrArg Subtype.val (Subsingleton.elim
         (⟨ex, Subtype.ext hA, K.bDartToLink_side x hx⟩ :
-          {e : (Φ.toSurfaceModel.vertexLink v.1).E //
-            (Φ.toSurfaceModel.vertexLink v.1).src e = K.germA v ∧ K.side v e.1 = s})
+          {e : (Φ.toSurfaceModel.vertexLink v.val).E //
+            (Φ.toSurfaceModel.vertexLink v.val).src e = K.germA v ∧ K.side v e.1 = s})
         ⟨ey, hsrc.symm.trans (Subtype.ext hA), K.bDartToLink_side y hy⟩)
-    · have hsub : Subsingleton {e : (Φ.toSurfaceModel.vertexLink v.1).E //
-          (Φ.toSurfaceModel.vertexLink v.1).src e = K.germB v ∧ K.side v e.1 = s} :=
+    · have hsub : Subsingleton {e : (Φ.toSurfaceModel.vertexLink v.val).E //
+          (Φ.toSurfaceModel.vertexLink v.val).src e = K.germB v ∧ K.side v e.1 = s} :=
         (Nat.card_eq_one_iff_exists.mp (K.card_germB_side v s)).elim fun a ha ↦
           ⟨fun p q ↦ (ha p).trans (ha q).symm⟩
       exact congrArg Subtype.val (Subsingleton.elim
         (⟨ex, Subtype.ext hB, K.bDartToLink_side x hx⟩ :
-          {e : (Φ.toSurfaceModel.vertexLink v.1).E //
-            (Φ.toSurfaceModel.vertexLink v.1).src e = K.germB v ∧ K.side v e.1 = s})
+          {e : (Φ.toSurfaceModel.vertexLink v.val).E //
+            (Φ.toSurfaceModel.vertexLink v.val).src e = K.germB v ∧ K.side v e.1 = s})
         ⟨ey, hsrc.symm.trans (Subtype.ext hB), K.bDartToLink_side y hy⟩)
   exact K.bDartToLink_injective hx hy heq
 
@@ -512,23 +512,23 @@ theorem exists_bDart_pair (u : K.BVert) :
     ∃ d₁ d₂ : K.BDart, d₁ ≠ d₂ ∧ K.bSrc d₁ = u ∧ K.bSrc d₂ = u ∧
       ∀ d : K.BDart, K.bSrc d = u → d = d₁ ∨ d = d₂ := by
   rcases u with ⟨v, s⟩
-  have hlink_to_b : ∀ (g : (Φ.toSurfaceModel.vertexLink v.1).V),
-      ((g.1 : G.Dart).edge ∈ K.ce) →
-      (Nat.card {e : (Φ.toSurfaceModel.vertexLink v.1).E //
-          (Φ.toSurfaceModel.vertexLink v.1).src e = g ∧ K.side v e.1 = s} = 1) →
-      ∃ d : K.BDart, K.bSrc d = (v, s) ∧ K.bDartVal d = g.1 := by
+  have hlink_to_b : ∀ (g : (Φ.toSurfaceModel.vertexLink v.val).V),
+      ((g.val : G.Dart).edge ∈ K.ce) →
+      (Nat.card {e : (Φ.toSurfaceModel.vertexLink v.val).E //
+          (Φ.toSurfaceModel.vertexLink v.val).src e = g ∧ K.side v e.1 = s} = 1) →
+      ∃ d : K.BDart, K.bSrc d = (v, s) ∧ K.bDartVal d = g.val := by
     intro g hg hcard1
     obtain ⟨⟨⟨⟨c, hc⟩, false | true⟩, he_src, he_side⟩, _⟩ := Nat.card_eq_one_iff_exists.mp hcard1
-    · have hinc : (Φ.toSurfaceModel.incoming c : G.Dart).symm = g.1 :=
+    · have hinc : (Φ.toSurfaceModel.incoming c : G.Dart).symm = g.val :=
         (Φ.toSurfaceModel.vertexLink_src_false ⟨c, hc⟩).symm.trans (congrArg Subtype.val he_src)
       let dinc : G.Dart := Φ.toSurfaceModel.incoming c
       have hprev_out : (Φ.toSurfaceModel.outgoing (Φ.toSurfaceModel.prevCorner c) : G.Dart) =
-          (g.1 : G.Dart).symm := by
+          (g.val : G.Dart).symm := by
         have h1 : (Φ.toSurfaceModel.outgoing (Φ.toSurfaceModel.prevCorner c) : G.Dart) = dinc :=
           (Φ.toSurfaceModel.incoming_eq_outgoing_prevCorner c).symm
         exact h1.trans ((Dart.symm_symm dinc).symm.trans (congrArg Dart.symm hinc))
       have hprev_CE : (Φ.toSurfaceModel.outgoing (Φ.toSurfaceModel.prevCorner c)).edge ∈ K.ce := by
-        let dg : G.Dart := g.1
+        let dg : G.Dart := g.val
         change (Φ.toSurfaceModel.outgoing (Φ.toSurfaceModel.prevCorner c) : G.Dart).edge ∈ K.ce
         rw [hprev_out]
         exact (dg.edge_symm).symm ▸ hg
@@ -536,12 +536,12 @@ theorem exists_bDart_pair (u : K.BVert) :
       · have hnc : Φ.toSurfaceModel.nextCorner (Φ.toSurfaceModel.prevCorner c) = c :=
           Φ.toSurfaceModel.nextCorner_prevCorner c
         have hv1 : (K.bSrc (⟨Φ.toSurfaceModel.prevCorner c, hprev_CE⟩, true)).1 = v :=
-          Subtype.ext (by change Φ.toSurfaceModel.cornerVertex _ = v.1; rw [hnc]; exact hc)
+          Subtype.ext (by change Φ.toSurfaceModel.cornerVertex _ = v.val; rw [hnc]; exact hc)
         exact Prod.ext hv1 ((K.side_cast hv1 _ _ hnc rfl hc).trans he_side)
-      · change (Φ.toSurfaceModel.outgoing (Φ.toSurfaceModel.prevCorner c) : G.Dart).symm = g.1
+      · change (Φ.toSurfaceModel.outgoing (Φ.toSurfaceModel.prevCorner c) : G.Dart).symm = g.val
         rw [hprev_out]
-        exact Dart.symm_symm (g.1 : G.Dart)
-    · have hout : Φ.toSurfaceModel.outgoing c = g.1 :=
+        exact Dart.symm_symm (g.val : G.Dart)
+    · have hout : Φ.toSurfaceModel.outgoing c = g.val :=
         (Φ.toSurfaceModel.vertexLink_src_true ⟨c, hc⟩).symm.trans (congrArg Subtype.val he_src)
       have hc_CE : (Φ.toSurfaceModel.outgoing c).edge ∈ K.ce := hout.symm ▸ hg
       refine ⟨(⟨c, hc_CE⟩, false), ?_, hout⟩
@@ -553,7 +553,7 @@ theorem exists_bDart_pair (u : K.BVert) :
     K.germA_ne_germB v (Subtype.ext (hd₁_g.symm.trans (h ▸ hd₂_g)))
   refine ⟨d₁, d₂, hd_ne, hd₁_src, hd₂_src, fun d hd ↦ ?_⟩
   rcases K.germ_eq_or v (K.bDartVal d)
-      ((K.bDartVal_fst d).trans (congrArg (fun p : K.BVert ↦ p.1.1) hd))
+      ((K.bDartVal_fst d).trans (congrArg (fun p : K.BVert ↦ p.1.val) hd))
       (K.bDartVal_edge_mem d) with hA | hB
   · exact .inl (K.bDart_eq_of_bDartVal_eq hd hd₁_src (hA.trans hd₁_g.symm))
   · exact .inr (K.bDart_eq_of_bDartVal_eq hd hd₂_src (hB.trans hd₂_g.symm))
@@ -758,8 +758,8 @@ theorem existsUnique_capSide (d : K.BDart) :
       have hle : K.lenB q' ≤ j - i := Function.IsPeriodicPt.minimalPeriod_le (by omega) hper
       omega
     rcases Nat.lt_or_gt_of_ne hval_ne with hlt | hgt
-    · exact hdiff hlt k₂.2 h
-    · exact hdiff hgt k₁.2 h.symm
+    · exact hdiff hlt k₂.isLt h
+    · exact hdiff hgt k₁.isLt h.symm
   have hex : ∃ k : Fin (K.lenB q),
       (K.bStep ^ (k : ℕ)) (K.repB q) = d ∨ (K.bStep ^ (k : ℕ)) (K.repB q) = K.bRev d := by
     rcases hrel with hsame | ⟨z, hz⟩
@@ -786,14 +786,16 @@ theorem existsUnique_capSide (d : K.BDart) :
     rcases hk with h1 | h1 <;> rcases hk' with h2 | h2
     · exact huniq_k q (h2.trans h1.symm)
     · exfalso
-      have hs1 : Equiv.Perm.SameCycle K.bStep (K.repB q) d := ⟨k.1, by rw [zpow_natCast]; exact h1⟩
+      have hs1 : Equiv.Perm.SameCycle K.bStep (K.repB q) d :=
+          ⟨k.val, by rw [zpow_natCast]; exact h1⟩
       have hs2 : Equiv.Perm.SameCycle K.bStep (K.repB q) (K.bRev d) :=
-        ⟨k'.1, by rw [zpow_natCast]; exact h2⟩
+        ⟨k'.val, by rw [zpow_natCast]; exact h2⟩
       exact K.not_bStep_sameCycle_bRev d (hs1.symm.trans hs2)
     · exfalso
-      have hs1 : Equiv.Perm.SameCycle K.bStep (K.repB q) d := ⟨k'.1, by rw [zpow_natCast]; exact h2⟩
+      have hs1 : Equiv.Perm.SameCycle K.bStep (K.repB q) d :=
+          ⟨k'.val, by rw [zpow_natCast]; exact h2⟩
       have hs2 : Equiv.Perm.SameCycle K.bStep (K.repB q) (K.bRev d) :=
-        ⟨k.1, by rw [zpow_natCast]; exact h1⟩
+        ⟨k.val, by rw [zpow_natCast]; exact h1⟩
       exact K.not_bStep_sameCycle_bRev d (hs1.symm.trans hs2)
     · exact huniq_k q (h2.trans h1.symm)
   exact Sigma.ext rfl (heq_of_eq hk_eq)

@@ -59,6 +59,12 @@ conserved spatial angular momentum along the $z$-axis onto principal body axes.
 - **Witnesses**: `Dynamics.bodyAngularVel_eulerZXZ_witness`,
   `Dynamics.eulerZXZ_nonidentity_witness`, `Dynamics.rotMatZ_mul_rotMatX_ne_comm`,
   `Dynamics.eulerZXZ_zero_pi_div_two_zero_ne_one`.
+
+## References
+
+* Toshiaki Fujiwara, Ernesto Pérez-Chavela, Shuqiang Zhu, *Equivalence of Rigid Motions and
+  Relative Equilibria in the N-Body Problem on the Two-Sphere*, arXiv:2409.16545 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

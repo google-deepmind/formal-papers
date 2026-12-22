@@ -303,9 +303,9 @@ private lemma pw_formula_on_cyl {α : ℝ≥0} (hα1 : α ≤ 1)
     (hu_cd : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1 ×ˢ Icc (-1 : ℝ) 0,
       ContDiffAt ℝ 3 (uncurry u) z)
     (hext : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      (p.1.space, p.1.time) ∈ closedBall 0 (3 / 4) ×ˢ Icc (-(3 / 4 : ℝ) ^ 2) 0 →
-      (∀ i j, a_ext i j p = a i j p.1.space p.1.time) ∧
-      (∀ i, b_ext i p = b i p.1.space p.1.time) ∧ c_ext p = c p.1.space p.1.time)
+      (p.val.space, p.val.time) ∈ closedBall 0 (3 / 4) ×ˢ Icc (-(3 / 4 : ℝ) ^ 2) 0 →
+      (∀ i j, a_ext i j p = a i j p.val.space p.val.time) ∧
+      (∀ i, b_ext i p = b i p.val.space p.val.time) ∧ c_ext p = c p.val.space p.val.time)
     (hpde : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (3 / 4),
       ∀ t ∈ Icc (-(3 / 4 : ℝ) ^ 2) 0,
       deriv (u x) t -
@@ -313,102 +313,103 @@ private lemma pw_formula_on_cyl {α : ℝ≥0} (hα1 : α ≤ 1)
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) +
          (∑ i, b i x t * fderiv ℝ (fun y ↦ u y t) x (EuclideanSpace.single i 1)) +
          c x t * u x t) = f x t)
-    (hw : ∀ p, w p = if ‖p.1.space‖ < r_b
-      then parabolicCutoff r_a r_b p.1.space p.1.time * u p.1.space p.1.time else 0)
+    (hw : ∀ p, w p = if ‖p.val.space‖ < r_b
+      then parabolicCutoff r_a r_b p.val.space p.val.time * u p.val.space p.val.time else 0)
     (p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0)
-    (hx : ‖p.1.space‖ ≤ r_b) (ht : -r_b ^ 2 ≤ p.1.time) :
+    (hx : ‖p.val.space‖ ≤ r_b) (ht : -r_b ^ 2 ≤ p.val.time) :
     ParabolicC2HolderSpace.euclideanParabolicOperatorL hα1 a_ext b_ext c_ext w p =
-      spatialCutoff r_a r_b p.1.space * timeCutoff r_a r_b p.1.time * f p.1.space p.1.time +
-      spatialCutoff r_a r_b p.1.space * deriv (timeCutoff r_a r_b) p.1.time * u p.1.space p.1.time -
-      (∑ i, ∑ j, a i j p.1.space p.1.time * timeCutoff r_a r_b p.1.time *
-        (fderiv ℝ (fderiv ℝ (spatialCutoff r_a r_b)) p.1.space (EuclideanSpace.single i 1)
-            (EuclideanSpace.single j 1) * u p.1.space p.1.time +
-         fderiv ℝ (spatialCutoff r_a r_b) p.1.space (EuclideanSpace.single j 1) *
-          fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single i 1) +
-         fderiv ℝ (spatialCutoff r_a r_b) p.1.space (EuclideanSpace.single i 1) *
-          fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single j 1))) -
-      (∑ i, b i p.1.space p.1.time * timeCutoff r_a r_b p.1.time *
-        (fderiv ℝ (spatialCutoff r_a r_b) p.1.space (EuclideanSpace.single i 1) *
-          u p.1.space p.1.time)) := by
+      spatialCutoff r_a r_b p.val.space * timeCutoff r_a r_b p.val.time * f p.val.space p.val.time +
+      spatialCutoff r_a r_b p.val.space * deriv
+          (timeCutoff r_a r_b) p.val.time * u p.val.space p.val.time -
+      (∑ i, ∑ j, a i j p.val.space p.val.time * timeCutoff r_a r_b p.val.time *
+        (fderiv ℝ (fderiv ℝ (spatialCutoff r_a r_b)) p.val.space (EuclideanSpace.single i 1)
+            (EuclideanSpace.single j 1) * u p.val.space p.val.time +
+         fderiv ℝ (spatialCutoff r_a r_b) p.val.space (EuclideanSpace.single j 1) *
+          fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single i 1) +
+         fderiv ℝ (spatialCutoff r_a r_b) p.val.space (EuclideanSpace.single i 1) *
+          fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single j 1))) -
+      (∑ i, b i p.val.space p.val.time * timeCutoff r_a r_b p.val.time *
+        (fderiv ℝ (spatialCutoff r_a r_b) p.val.space (EuclideanSpace.single i 1) *
+          u p.val.space p.val.time)) := by
   let φ := spatialCutoff (n := n) r_a r_b
   let ψ := timeCutoff r_a r_b
   have hrb_lt_1 : r_b < 1 := by linarith
   have hrb_sq34 : r_b ^ 2 ≤ (3 / 4 : ℝ) ^ 2 := by
     rw [sq, sq]; exact mul_le_mul hrb hrb (by linarith) (by norm_num)
-  by_cases hx_lt : ‖p.1.space‖ < r_b
-  · have hp_Q34 : (p.1.space, p.1.time) ∈
+  by_cases hx_lt : ‖p.val.space‖ < r_b
+  · have hp_Q34 : (p.val.space, p.val.time) ∈
         closedBall (0 : EuclideanSpace ℝ (Fin n)) (3 / 4) ×ˢ Icc (-(3 / 4 : ℝ) ^ 2) 0 :=
-      ⟨mem_closedBall_zero_iff.mpr (hx.trans hrb), ⟨by linarith, (mem_slab.mp p.2).2⟩⟩
+      ⟨mem_closedBall_zero_iff.mpr (hx.trans hrb), ⟨by linarith, (mem_slab.mp p.property).2⟩⟩
     obtain ⟨ha_eq, hb_eq, hc_eq⟩ := hext p hp_Q34
     obtain ⟨h1, h2, h3⟩ := localizeInterior_derivs_of_ball hrb_lt_1 hu_cd hw p hx_lt
-    have hw_p : w p = φ p.1.space * ψ p.1.time * u p.1.space p.1.time := by
+    have hw_p : w p = φ p.val.space * ψ p.val.time * u p.val.space p.val.time := by
       rw [hw p]; simp only [hx_lt, ↓reduceIte, parabolicCutoff_apply, φ, ψ]
-    have hpde_p := hpde p.1.space hp_Q34.1 p.1.time hp_Q34.2
-    have hsum2 : (∑ i, ∑ j, a i j p.1.space p.1.time *
-        (ψ p.1.time *
-          (fderiv ℝ (fderiv ℝ φ) p.1.space (EuclideanSpace.single i 1)
-              (EuclideanSpace.single j 1) * u p.1.space p.1.time +
-           fderiv ℝ φ p.1.space (EuclideanSpace.single j 1) *
-            fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single i 1) +
-           fderiv ℝ φ p.1.space (EuclideanSpace.single i 1) *
-            fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single j 1) +
-           φ p.1.space * fderiv ℝ (fderiv ℝ (fun y ↦ u y p.1.time)) p.1.space
+    have hpde_p := hpde p.val.space hp_Q34.1 p.val.time hp_Q34.2
+    have hsum2 : (∑ i, ∑ j, a i j p.val.space p.val.time *
+        (ψ p.val.time *
+          (fderiv ℝ (fderiv ℝ φ) p.val.space (EuclideanSpace.single i 1)
+              (EuclideanSpace.single j 1) * u p.val.space p.val.time +
+           fderiv ℝ φ p.val.space (EuclideanSpace.single j 1) *
+            fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single i 1) +
+           fderiv ℝ φ p.val.space (EuclideanSpace.single i 1) *
+            fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single j 1) +
+           φ p.val.space * fderiv ℝ (fderiv ℝ (fun y ↦ u y p.val.time)) p.val.space
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)))) =
-        (∑ i, ∑ j, a i j p.1.space p.1.time * ψ p.1.time *
-          (fderiv ℝ (fderiv ℝ φ) p.1.space (EuclideanSpace.single i 1)
-              (EuclideanSpace.single j 1) * u p.1.space p.1.time +
-           fderiv ℝ φ p.1.space (EuclideanSpace.single j 1) *
-            fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single i 1) +
-           fderiv ℝ φ p.1.space (EuclideanSpace.single i 1) *
-            fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single j 1))) +
-        φ p.1.space * ψ p.1.time *
-          (∑ i, ∑ j, a i j p.1.space p.1.time *
-            fderiv ℝ (fderiv ℝ (fun y ↦ u y p.1.time)) p.1.space
+        (∑ i, ∑ j, a i j p.val.space p.val.time * ψ p.val.time *
+          (fderiv ℝ (fderiv ℝ φ) p.val.space (EuclideanSpace.single i 1)
+              (EuclideanSpace.single j 1) * u p.val.space p.val.time +
+           fderiv ℝ φ p.val.space (EuclideanSpace.single j 1) *
+            fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single i 1) +
+           fderiv ℝ φ p.val.space (EuclideanSpace.single i 1) *
+            fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single j 1))) +
+        φ p.val.space * ψ p.val.time *
+          (∑ i, ∑ j, a i j p.val.space p.val.time *
+            fderiv ℝ (fderiv ℝ (fun y ↦ u y p.val.time)) p.val.space
               (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) := by
       simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-    have hsum1 : (∑ i, b i p.1.space p.1.time *
-        (ψ p.1.time *
-          (fderiv ℝ φ p.1.space (EuclideanSpace.single i 1) * u p.1.space p.1.time +
-           φ p.1.space *
-            fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single i 1)))) =
-        (∑ i, b i p.1.space p.1.time * ψ p.1.time *
-          (fderiv ℝ φ p.1.space (EuclideanSpace.single i 1) * u p.1.space p.1.time)) +
-        φ p.1.space * ψ p.1.time *
-          (∑ i, b i p.1.space p.1.time *
-            fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single i 1)) := by
+    have hsum1 : (∑ i, b i p.val.space p.val.time *
+        (ψ p.val.time *
+          (fderiv ℝ φ p.val.space (EuclideanSpace.single i 1) * u p.val.space p.val.time +
+           φ p.val.space *
+            fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single i 1)))) =
+        (∑ i, b i p.val.space p.val.time * ψ p.val.time *
+          (fderiv ℝ φ p.val.space (EuclideanSpace.single i 1) * u p.val.space p.val.time)) +
+        φ p.val.space * ψ p.val.time *
+          (∑ i, b i p.val.space p.val.time *
+            fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single i 1)) := by
       simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
     rw [ParabolicC2HolderSpace.euclideanParabolicOperatorL_apply, h3, hw_p, hc_eq]
     simp_rw [ha_eq, hb_eq, h1, h2]
-    change φ p.1.space * deriv ψ p.1.time * u p.1.space p.1.time +
-        φ p.1.space * ψ p.1.time * deriv (u p.1.space) p.1.time - _ = _
+    change φ p.val.space * deriv ψ p.val.time * u p.val.space p.val.time +
+        φ p.val.space * ψ p.val.time * deriv (u p.val.space) p.val.time - _ = _
     rw [hsum2, hsum1, ← hpde_p]
     ring
-  · have hout : (r_a + r_b) / 2 < ‖p.1.space‖ := (by linarith : (r_a + r_b) / 2 < r_b).trans_le
+  · have hout : (r_a + r_b) / 2 < ‖p.val.space‖ := (by linarith : (r_a + r_b) / 2 < r_b).trans_le
       (le_of_not_gt hx_lt)
     obtain ⟨hw0, h10, h20, h30⟩ := localizeInterior_eq_zero_of_out hra hrab hw p (Or.inl hout)
-    have hφ_ev : φ =ᶠ[𝓝 p.1.space] fun _ ↦ (0 : ℝ) :=
+    have hφ_ev : φ =ᶠ[𝓝 p.val.space] fun _ ↦ (0 : ℝ) :=
       Filter.eventually_of_mem ((isOpen_lt continuous_const continuous_norm).mem_nhds hout)
         fun y hy ↦ spatialCutoff_eq_zero hra hrab (le_of_lt hy)
-    have hφ0 : φ p.1.space = 0 := hφ_ev.eq_of_nhds
-    have hDφ0 : fderiv ℝ φ p.1.space = 0 := by rw [hφ_ev.fderiv_eq, fderiv_const_apply]
-    have hD2φ0 : fderiv ℝ (fderiv ℝ φ) p.1.space = 0 := by
-      have hev1 : fderiv ℝ φ =ᶠ[𝓝 p.1.space] fun _ ↦ 0 :=
+    have hφ0 : φ p.val.space = 0 := hφ_ev.eq_of_nhds
+    have hDφ0 : fderiv ℝ φ p.val.space = 0 := by rw [hφ_ev.fderiv_eq, fderiv_const_apply]
+    have hD2φ0 : fderiv ℝ (fderiv ℝ φ) p.val.space = 0 := by
+      have hev1 : fderiv ℝ φ =ᶠ[𝓝 p.val.space] fun _ ↦ 0 :=
         hφ_ev.fderiv.mono fun y hy ↦ by rw [hy, fderiv_const_apply]
       rw [hev1.fderiv_eq, fderiv_const_apply]
     rw [euclideanParabolicOperatorL_eq_zero_of_derivs_zero hα1 hw0 h10 h20 h30]
-    change (0 : ℝ) = φ p.1.space * ψ p.1.time * f p.1.space p.1.time +
-      φ p.1.space * deriv ψ p.1.time * u p.1.space p.1.time -
-      (∑ i, ∑ j, a i j p.1.space p.1.time * ψ p.1.time *
-        (fderiv ℝ (fderiv ℝ φ) p.1.space (EuclideanSpace.single i 1)
-            (EuclideanSpace.single j 1) * u p.1.space p.1.time +
-         fderiv ℝ φ p.1.space (EuclideanSpace.single j 1) *
-          fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single i 1) +
-         fderiv ℝ φ p.1.space (EuclideanSpace.single i 1) *
-          fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single j 1))) -
-      (∑ i, b i p.1.space p.1.time * ψ p.1.time *
-        (fderiv ℝ φ p.1.space (EuclideanSpace.single i 1) * u p.1.space p.1.time))
+    change (0 : ℝ) = φ p.val.space * ψ p.val.time * f p.val.space p.val.time +
+      φ p.val.space * deriv ψ p.val.time * u p.val.space p.val.time -
+      (∑ i, ∑ j, a i j p.val.space p.val.time * ψ p.val.time *
+        (fderiv ℝ (fderiv ℝ φ) p.val.space (EuclideanSpace.single i 1)
+            (EuclideanSpace.single j 1) * u p.val.space p.val.time +
+         fderiv ℝ φ p.val.space (EuclideanSpace.single j 1) *
+          fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single i 1) +
+         fderiv ℝ φ p.val.space (EuclideanSpace.single i 1) *
+          fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single j 1))) -
+      (∑ i, b i p.val.space p.val.time * ψ p.val.time *
+        (fderiv ℝ φ p.val.space (EuclideanSpace.single i 1) * u p.val.space p.val.time))
     rw [hφ0, hDφ0, hD2φ0]
     simp
 
@@ -826,10 +827,10 @@ private lemma norm_op_localized_le {α : ℝ≥0} (hα1 : α < 1)
         let r_b := r + δ / 2
         (∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1 ×ˢ Icc (-1 : ℝ) 0,
           ContDiffAt ℝ 3 (uncurry u) z) →
-        (∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0, (p.1.space, p.1.time) ∈ Q34 →
-          (∀ i j, a_ext i j p = a i j p.1.space p.1.time) ∧
-          (∀ i, b_ext i p = b i p.1.space p.1.time) ∧
-          c_ext p = c p.1.space p.1.time) →
+        (∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0, (p.val.space, p.val.time) ∈ Q34 →
+          (∀ i j, a_ext i j p = a i j p.val.space p.val.time) ∧
+          (∀ i, b_ext i p = b i p.val.space p.val.time) ∧
+          c_ext p = c p.val.space p.val.time) →
         (∀ i j, ∀ z ∈ Q34, |a i j z.1 z.2| ≤ M_c) →
         (∀ i j, ∀ z₁ ∈ Q34, ∀ z₂ ∈ Q34,
           |a i j z₁.1 z₁.2 - a i j z₂.1 z₂.2| ≤ M_c * parabolicDist z₁ z₂ ^ (α : ℝ)) →
@@ -852,8 +853,8 @@ private lemma norm_op_localized_le {α : ℝ≥0} (hα1 : α < 1)
             fderiv ℝ (fderiv ℝ (fun y ↦ u y z₂.2)) z₂.1‖ ≤ H₂_R * parabolicDist z₁ z₂ ^ (α : ℝ)) →
         (∀ z₁ ∈ QR, ∀ z₂ ∈ QR,
           |deriv (u z₁.1) z₁.2 - deriv (u z₂.1) z₂.2| ≤ H_t_R * parabolicDist z₁ z₂ ^ (α : ℝ)) →
-        (∀ p, w p = if ‖p.1.space‖ < r_b
-          then parabolicCutoff r_a r_b p.1.space p.1.time * u p.1.space p.1.time else 0) →
+        (∀ p, w p = if ‖p.val.space‖ < r_b
+          then parabolicCutoff r_a r_b p.val.space p.val.time * u p.val.space p.val.time else 0) →
         ‖ParabolicC2HolderSpace.euclideanParabolicOperatorL hα1.le a_ext b_ext c_ext w‖ ≤
           C_ε * ε * (H₂_R + H_t_R) +
             C_rem * (M₀ + M_f + H_f) / (ε ^ 2 * δ ^ (2 + (α : ℝ))) := by
@@ -971,18 +972,18 @@ private lemma norm_op_localized_le {α : ℝ≥0} (hα1 : α < 1)
   let ρ_ab : ℝ := (r_a + r_b) / 2
   have hρab_lt_rb : ρ_ab < r_b := by dsimp only [ρ_ab]; linarith
   have hPw_formula : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      ‖p.1.space‖ ≤ r_b → -r_b ^ 2 ≤ p.1.time →
-      Pw p = φ p.1.space * ψ p.1.time * f p.1.space p.1.time +
-        φ p.1.space * deriv ψ p.1.time * u p.1.space p.1.time -
-        (∑ i, ∑ j, a i j p.1.space p.1.time * ψ p.1.time *
-          (fderiv ℝ (fderiv ℝ φ) p.1.space (EuclideanSpace.single i 1)
-              (EuclideanSpace.single j 1) * u p.1.space p.1.time +
-           fderiv ℝ φ p.1.space (EuclideanSpace.single j 1) *
-            fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single i 1) +
-           fderiv ℝ φ p.1.space (EuclideanSpace.single i 1) *
-            fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single j 1))) -
-        (∑ i, b i p.1.space p.1.time * ψ p.1.time *
-          (fderiv ℝ φ p.1.space (EuclideanSpace.single i 1) * u p.1.space p.1.time)) :=
+      ‖p.val.space‖ ≤ r_b → -r_b ^ 2 ≤ p.val.time →
+      Pw p = φ p.val.space * ψ p.val.time * f p.val.space p.val.time +
+        φ p.val.space * deriv ψ p.val.time * u p.val.space p.val.time -
+        (∑ i, ∑ j, a i j p.val.space p.val.time * ψ p.val.time *
+          (fderiv ℝ (fderiv ℝ φ) p.val.space (EuclideanSpace.single i 1)
+              (EuclideanSpace.single j 1) * u p.val.space p.val.time +
+           fderiv ℝ φ p.val.space (EuclideanSpace.single j 1) *
+            fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single i 1) +
+           fderiv ℝ φ p.val.space (EuclideanSpace.single i 1) *
+            fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single j 1))) -
+        (∑ i, b i p.val.space p.val.time * ψ p.val.time *
+          (fderiv ℝ φ p.val.space (EuclideanSpace.single i 1) * u p.val.space p.val.time)) :=
     fun p hx ht ↦ pw_formula_on_cyl hα1.le (by linarith) hrab_lt (by linarith)
       hu_cd hext hpde hw p hx ht
   -- Step 4: Sup bound `M_P` and `α`-Hölder bound `H_P` for `Pw` on `Q_{r_b}`.
@@ -995,13 +996,13 @@ private lemma norm_op_localized_le {α : ℝ≥0} (hα1 : α < 1)
     rw [Real.norm_eq_abs, norm_euclideanSingle, mul_one] at h1
     exact h1.trans (hDu_rb z ⟨⟨hz.1, mem_univ _⟩, hz.2⟩)
   have hPw_bd : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      ‖p.1.space‖ ≤ r_b → -r_b ^ 2 ≤ p.1.time → |Pw p| ≤ M_P := fun p hx ht ↦ by
+      ‖p.val.space‖ ≤ r_b → -r_b ^ 2 ≤ p.val.time → |Pw p| ≤ M_P := fun p hx ht ↦ by
     rw [hPw_formula p hx ht]
-    have hp_rb : (p.1.space, p.1.time) ∈ closedBall 0 r_b ×ˢ Icc (-r_b ^ 2) 0 :=
-      ⟨mem_closedBall_zero_iff.mpr hx, ⟨ht, (mem_slab.mp p.2).2⟩⟩
-    have hp_Q34 : (p.1.space, p.1.time) ∈ Q34 := hQrb_sub_Q34 hp_rb
+    have hp_rb : (p.val.space, p.val.time) ∈ closedBall 0 r_b ×ˢ Icc (-r_b ^ 2) 0 :=
+      ⟨mem_closedBall_zero_iff.mpr hx, ⟨ht, (mem_slab.mp p.property).2⟩⟩
+    have hp_Q34 : (p.val.space, p.val.time) ∈ Q34 := hQrb_sub_Q34 hp_rb
     exact commutator_sup_point hδ_pos (by linarith) hM_c
-      (φ := φ) (ψ := ψ) (a := a) (b := b) (f := f) (u := u) (z := (p.1.space, p.1.time))
+      (φ := φ) (ψ := ψ) (a := a) (b := b) (f := f) (u := u) (z := (p.val.space, p.val.time))
       (hφ_bd _) (hψ_bd _) (fun i ↦ hD1_bd i _) (fun i j ↦ hD2_bd i j _) (hdt1_bd _)
       (fun i j ↦ ha_bd i j _ hp_Q34) (fun i ↦ hb_bd i _ hp_Q34) (hf_bd _ hp_Q34)
       (hu_bd _ (hQrb_sub_QR hp_rb)) (hDu_e_pt _ hp_rb)
@@ -1015,25 +1016,25 @@ private lemma norm_op_localized_le {α : ℝ≥0} (hα1 : α < 1)
       (M_c * (1 + K / δ ^ (α : ℝ))) * (K * M₀ / δ))
   have hHP_nn : 0 ≤ H_P := by positivity
   have hPw_hold : ∀ p q : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      ‖p.1.space‖ ≤ r_b → -r_b ^ 2 ≤ p.1.time →
-      ‖q.1.space‖ ≤ r_b → -r_b ^ 2 ≤ q.1.time →
+      ‖p.val.space‖ ≤ r_b → -r_b ^ 2 ≤ p.val.time →
+      ‖q.val.space‖ ≤ r_b → -r_b ^ 2 ≤ q.val.time →
       |Pw p - Pw q| ≤ H_P * dist p q ^ (α : ℝ) := by
     intro p q hxp htp hxq htq
     rw [hPw_formula p hxp htp, hPw_formula q hxq htq, dist_slab_eq_parabolicDist]
-    let zp := (p.1.space, p.1.time)
-    let zq := (q.1.space, q.1.time)
+    let zp := (p.val.space, p.val.time)
+    let zq := (q.val.space, q.val.time)
     have hzp_rb : zp ∈ closedBall 0 r_b ×ˢ Icc (-r_b ^ 2) 0 :=
-      ⟨mem_closedBall_zero_iff.mpr hxp, ⟨htp, (mem_slab.mp p.2).2⟩⟩
+      ⟨mem_closedBall_zero_iff.mpr hxp, ⟨htp, (mem_slab.mp p.property).2⟩⟩
     have hzq_rb : zq ∈ closedBall 0 r_b ×ˢ Icc (-r_b ^ 2) 0 :=
-      ⟨mem_closedBall_zero_iff.mpr hxq, ⟨htq, (mem_slab.mp q.2).2⟩⟩
+      ⟨mem_closedBall_zero_iff.mpr hxq, ⟨htq, (mem_slab.mp q.property).2⟩⟩
     have hzp_Q34 : zp ∈ Q34 := hQrb_sub_Q34 hzp_rb
     have hzq_Q34 : zq ∈ Q34 := hQrb_sub_Q34 hzq_rb
     have hzq_QR : zq ∈ QR := hQrb_sub_QR hzq_rb
-    have hDu_e_h : ∀ i, |fderiv ℝ (fun y ↦ u y p.1.time) p.1.space (EuclideanSpace.single i 1) -
-        fderiv ℝ (fun y ↦ u y q.1.time) q.1.space (EuclideanSpace.single i 1)| ≤
+    have hDu_e_h : ∀ i, |fderiv ℝ (fun y ↦ u y p.val.time) p.val.space (EuclideanSpace.single i 1) -
+        fderiv ℝ (fun y ↦ u y q.val.time) q.val.space (EuclideanSpace.single i 1)| ≤
         H₁ * parabolicDist zp zq ^ (α : ℝ) := fun i ↦ by
-      have h1 := (fderiv ℝ (fun y ↦ u y p.1.time) p.1.space -
-        fderiv ℝ (fun y ↦ u y q.1.time) q.1.space).le_opNorm (EuclideanSpace.single i (1 : ℝ))
+      have h1 := (fderiv ℝ (fun y ↦ u y p.val.time) p.val.space -
+        fderiv ℝ (fun y ↦ u y q.val.time) q.val.space).le_opNorm (EuclideanSpace.single i (1 : ℝ))
       rw [sub_apply, Real.norm_eq_abs, norm_euclideanSingle, mul_one] at h1
       exact h1.trans
         (hDu_h_rb zp ⟨⟨hzp_rb.1, mem_univ _⟩, hzp_rb.2⟩ zq ⟨⟨hzq_rb.1, mem_univ _⟩, hzq_rb.2⟩)
@@ -1048,9 +1049,9 @@ private lemma norm_op_localized_le {α : ℝ≥0} (hα1 : α < 1)
       (hDu_e_pt zq hzq_rb) hDu_e_h
   -- Step 5: Extend from `Q_{r_b}` to the whole slab and collapse algebraically.
   have hPw_supp : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      ((ρ_ab + r_b) / 2 ≤ ‖p.1.space‖ ∨ p.1.time ≤ -((ρ_ab + r_b) / 2) ^ 2) → Pw p = 0 := by
+      ((ρ_ab + r_b) / 2 ≤ ‖p.val.space‖ ∨ p.val.time ≤ -((ρ_ab + r_b) / 2) ^ 2) → Pw p = 0 := by
     intro p hp
-    have hout : ρ_ab < ‖p.1.space‖ ∨ p.1.time < -ρ_ab ^ 2 := by
+    have hout : ρ_ab < ‖p.val.space‖ ∨ p.val.time < -ρ_ab ^ 2 := by
       rcases hp with hx | ht
       · exact Or.inl (by linarith)
       · have hρab_pos : 0 < ρ_ab := by dsimp only [ρ_ab]; linarith
@@ -1063,7 +1064,7 @@ private lemma norm_op_localized_le {α : ℝ≥0} (hα1 : α < 1)
     exact euclideanParabolicOperatorL_eq_zero_of_derivs_zero hα1.le hw0 h10 h20 h30
   have hPw_global_bd : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0, ‖Pw p‖ ≤ M_P := fun p ↦ by
     rw [Real.norm_eq_abs]
-    by_cases hp : ‖p.1.space‖ ≤ r_b ∧ -r_b ^ 2 ≤ p.1.time
+    by_cases hp : ‖p.val.space‖ ≤ r_b ∧ -r_b ^ 2 ≤ p.val.time
     · exact hPw_bd p hp.1 hp.2
     · rw [hPw_supp p (by
         rcases not_and_or.mp hp with hx | ht
@@ -1197,20 +1198,21 @@ theorem linear_parabolic_schauder_interior {α : ℝ≥0} (hα : 0 < α) (hα1 :
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a_ext i j p).toQuadraticForm' ξ := fun p ξ ↦ by
     rw [toQuadraticForm'_eq_doubleSum]
     simp only [Matrix.of_apply, a_ext, extendHolderToSlab_apply]
-    exact (hellip (π p.1.space, max (-(3 / 4 : ℝ) ^ 2) (min p.1.time 0))
+    exact (hellip (π p.val.space, max (-(3 / 4 : ℝ) ^ 2) (min p.val.time 0))
       ⟨hπ_mem _, ⟨le_max_left _ _, max_le (by norm_num) (min_le_right _ _)⟩⟩ ξ).1
   have ha_ext_high : ∀ p (ξ : EuclideanSpace ℝ (Fin n)),
       (Matrix.of fun i j ↦ a_ext i j p).toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2 := fun p ξ ↦ by
     rw [toQuadraticForm'_eq_doubleSum]
     simp only [Matrix.of_apply, a_ext, extendHolderToSlab_apply]
-    exact (hellip (π p.1.space, max (-(3 / 4 : ℝ) ^ 2) (min p.1.time 0))
+    exact (hellip (π p.val.space, max (-(3 / 4 : ℝ) ^ 2) (min p.val.time 0))
       ⟨hπ_mem _, ⟨le_max_left _ _, max_le (by norm_num) (min_le_right _ _)⟩⟩ ξ).2
-  have hext_eq : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0, (p.1.space, p.1.time) ∈ Q34 →
-      (∀ i j, a_ext i j p = a i j p.1.space p.1.time) ∧
-      (∀ i, b_ext i p = b i p.1.space p.1.time) ∧
-      c_ext p = c p.1.space p.1.time := fun p hp ↦ by
-    have hπx : π p.1.space = p.1.space := radialProjBall_of_mem hp.1
-    have hcl : max (-(3 / 4 : ℝ) ^ 2) (min p.1.time 0) = p.1.time := by
+  have hext_eq : ∀ p : slab (E :=
+      EuclideanSpace ℝ (Fin n)) (-1) 0, (p.val.space, p.val.time) ∈ Q34 →
+      (∀ i j, a_ext i j p = a i j p.val.space p.val.time) ∧
+      (∀ i, b_ext i p = b i p.val.space p.val.time) ∧
+      c_ext p = c p.val.space p.val.time := fun p hp ↦ by
+    have hπx : π p.val.space = p.val.space := radialProjBall_of_mem hp.1
+    have hcl : max (-(3 / 4 : ℝ) ^ 2) (min p.val.time 0) = p.val.time := by
       rw [min_eq_left hp.2.2, max_eq_right hp.2.1]
     refine ⟨fun i j ↦ ?_, fun i ↦ ?_, ?_⟩
     · simp only [a_ext, extendHolderToSlab_apply, hπx, hcl]
@@ -1230,8 +1232,8 @@ theorem linear_parabolic_schauder_interior {α : ℝ≥0} (hα : 0 < α) (hα1 :
   have hS_le_w : ∀ {ρ r_a r_b : ℝ}
       {w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ (by norm_num : (-1 : ℝ) < 0)},
       0 < r_a → r_a < r_b → r_b < 1 → 0 ≤ ρ → ρ < r_a →
-      (∀ p, w p = if ‖p.1.space‖ < r_b
-        then parabolicCutoff r_a r_b p.1.space p.1.time * u p.1.space p.1.time else 0) →
+      (∀ p, w p = if ‖p.val.space‖ < r_b
+        then parabolicCutoff r_a r_b p.val.space p.val.time * u p.val.space p.val.time else 0) →
       (∀ q ∈ S2 ρ, q ≤ ‖ParabolicC2HolderSpace.spatialSecondFDerivL w‖) ∧
       (∀ q ∈ St ρ, q ≤ ‖ParabolicC2HolderSpace.timeDerivL w‖) := by
     intro ρ r_a r_b w hra hrab hrb hρ0 hρa hw
@@ -1328,17 +1330,17 @@ theorem linear_parabolic_schauder_interior {α : ℝ≥0} (hα : 0 < α) (hα1 :
       refine (BoundedContinuousFunction.norm_le hM₀).2 fun p ↦ ?_
       rw [ParabolicC2HolderSpace.valueL_apply, Real.norm_eq_abs, hw_eq p]
       split_ifs with hx
-      · by_cases ht : -r_b ^ 2 ≤ p.1.time
+      · by_cases ht : -r_b ^ 2 ≤ p.val.time
         · rw [abs_mul]
-          have hχ1 : |parabolicCutoff r_a r_b p.1.space p.1.time| ≤ 1 := by
+          have hχ1 : |parabolicCutoff r_a r_b p.val.space p.val.time| ≤ 1 := by
             rw [abs_of_nonneg (parabolicCutoff_mem_Icc r_a r_b _ _).1]
             exact (parabolicCutoff_mem_Icc r_a r_b _ _).2
-          have hp34 : (p.1.space, p.1.time) ∈ Q34 :=
+          have hp34 : (p.val.space, p.val.time) ∈ Q34 :=
             ⟨mem_closedBall_zero_iff.mpr (by linarith [hrb_le34]),
-              ⟨by linarith [ht, hrb_sq34], (mem_slab.mp p.2).2⟩⟩
+              ⟨by linarith [ht, hrb_sq34], (mem_slab.mp p.property).2⟩⟩
           exact (mul_le_mul hχ1 (hu_bd _ hp34) (abs_nonneg _) zero_le_one).trans (by rw [one_mul])
         · rw [parabolicCutoff_eq_zero_of_time (by dsimp only [r_a]; linarith [hr.1])
-            (by dsimp only [r_a, r_b]; linarith) p.1.space
+            (by dsimp only [r_a, r_b]; linarith) p.val.space
             (by linarith [lt_of_not_ge ht, hmid_sq]),
             zero_mul, abs_zero]
           exact hM₀

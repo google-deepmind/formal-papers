@@ -68,6 +68,8 @@ cardinality formula.
   `doi:10.1017/cbo9781316257449`.
 - T. Tao and V. H. Vu, *Additive Combinatorics*, Cambridge Univ. Press, 2006,
   `doi:10.1017/cbo9780511755149`.
+* Benedek Kovács, *A superlinear improvement on line-free sets in $\mathbb{F}_p^3$*,
+  arXiv:2605.23437 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -472,7 +474,7 @@ theorem maxAPFreeCard_le_iff {k n m : ℕ} {F : Type*} [Field F] [Fintype F] :
   · rw [Set.not_nonempty_iff_eq_empty] at hne
     rw [maxAPFreeCard_def]
     change sSup s ≤ m
-    rw [hne, csSup_empty]
+    rw [hne, sSup_empty]
     exact Nat.zero_le m
 
 /-- For `1 ≤ k`, `m ≤ maxAPFreeCard k n F` iff there exists a finite `k`-AP-free set in

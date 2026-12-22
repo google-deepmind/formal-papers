@@ -36,6 +36,11 @@ alphabet bijections, and concrete positive and negative witnesses.
   `InfiniteWord.not_isNormal_alternating_bool`,
   `InfiniteWord.not_isNormal_fin2_castSucc_fin3`:
   concrete normality and non-normality witnesses.
+
+## References
+
+* Shalom Eliahou, Jean-Louis Verger-Gaugry, *The number system in rational base $3/2$ and the
+  $3x+1$ problem*, arXiv:2504.13716 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -58,6 +58,12 @@ axioms:
   `ProbabilityTheory.exists_isRingStronglyLumpable_fin_three`,
   `Matrix.exists_not_stationary_cross_mul_eq_fin_two`,
   `MvPolynomial.isPrimitiveStationaryPoly_fin_two_witness`.
+
+## References
+
+* Yuhan Jiang, *The doubly asymmetric simple exclusion process, the colored Boolean process, and
+  the restricted random growth model*, arXiv:2312.09427 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -109,13 +115,13 @@ semiring $R$. -/
 noncomputable def ringTreeWeightSum [Fintype S] [DecidableEq S] [CommSemiring R]
     (P : Matrix S S R) (r : S) : R := by
   classical
-  exact ∑ f : {f : S → S // IsInArborescence r f}, ringArborescenceWeight P r f.1
+  exact ∑ f : {f : S → S // IsInArborescence r f}, ringArborescenceWeight P r f.val
 
 lemma ringTreeWeightSum_def [Fintype S] [DecidableEq S] [CommSemiring R]
     (P : Matrix S S R) (r : S) :
     ringTreeWeightSum P r =
       let _ := Classical.decPred (IsInArborescence r)
-      ∑ f : {f : S → S // IsInArborescence r f}, ringArborescenceWeight P r f.1 := by
+      ∑ f : {f : S → S // IsInArborescence r f}, ringArborescenceWeight P r f.val := by
   classical
   unfold ringTreeWeightSum
   congr 1
@@ -127,7 +133,7 @@ theorem ringTreeWeightSum_eq_treeWeightSum [Fintype S] [DecidableEq S] (P : Matr
   classical
   rw [ringTreeWeightSum_def, treeWeightSum_def]
   refine Finset.sum_congr rfl fun f _ ↦ ?_
-  exact ringArborescenceWeight_eq_arborescenceWeight P r f.1
+  exact ringArborescenceWeight_eq_arborescenceWeight P r f.val
 
 /-- Entrywise nonnegativity of $P$ implies nonnegativity of `Matrix.ringTreeWeightSum P`. -/
 lemma ringTreeWeightSum_nonneg [Fintype S] [DecidableEq S] [CommSemiring R]
@@ -135,7 +141,7 @@ lemma ringTreeWeightSum_nonneg [Fintype S] [DecidableEq S] [CommSemiring R]
     0 ≤ ringTreeWeightSum P r := by
   classical
   rw [ringTreeWeightSum_def]
-  exact sum_nonneg fun f _ ↦ ringArborescenceWeight_nonneg hP r f.1
+  exact sum_nonneg fun f _ ↦ ringArborescenceWeight_nonneg hP r f.val
 
 /-- Scalar homogeneity of degree $|S| - 1$ for `Matrix.ringTreeWeightSum`:
 $\tau_{c P}(r) = c^{|S| - 1} \tau_P(r)$. -/
@@ -144,7 +150,7 @@ theorem ringTreeWeightSum_smul [Fintype S] [DecidableEq S] [CommSemiring R]
     ringTreeWeightSum (c • P) r = c ^ (Fintype.card S - 1) * ringTreeWeightSum P r := by
   classical
   rw [ringTreeWeightSum_def, ringTreeWeightSum_def, mul_sum]
-  exact sum_congr rfl fun f _ ↦ ringArborescenceWeight_smul c P r f.1
+  exact sum_congr rfl fun f _ ↦ ringArborescenceWeight_smul c P r f.val
 
 end RingTreeWeights
 
@@ -166,7 +172,7 @@ theorem map_ringTreeWeightSum {S R R' : Type*} [Fintype S] [DecidableEq S]
     φ (Matrix.ringTreeWeightSum P r) = Matrix.ringTreeWeightSum (P.map φ) r := by
   classical
   rw [Matrix.ringTreeWeightSum_def, Matrix.ringTreeWeightSum_def, map_sum]
-  exact Finset.sum_congr rfl fun f _ ↦ φ.map_ringArborescenceWeight P r f.1
+  exact Finset.sum_congr rfl fun f _ ↦ φ.map_ringArborescenceWeight P r f.val
 
 /-- Ring homomorphisms preserve stationary measures of matrices. -/
 theorem map_isStationaryMeasure {S R R' : Type*} [Fintype S] [Semiring R] [Semiring R']
@@ -289,7 +295,7 @@ private lemma ringCyclePred_eq_of_reach {j : S} {g : S → S} (hg : RingIsCycleA
 private noncomputable def ringCycleWeightSum {R : Type*} [Fintype S] [DecidableEq S]
     [CommSemiring R] (P : Matrix S S R) (j : S) : R := by
   classical
-  exact ∑ g : {g : S → S // RingIsCycleAt j g}, (∏ x : S, P x (g.1 x))
+  exact ∑ g : {g : S → S // RingIsCycleAt j g}, (∏ x : S, P x (g.val x))
 
 private lemma prod_update_eq_ringArborescenceWeight_mul {R : Type*} [Fintype S] [DecidableEq S]
     [CommSemiring R] (P : Matrix S S R) (a b : S) (f : S → S) :
@@ -305,7 +311,7 @@ private lemma sum_ringCycle_eq_left {R : Type*} [Fintype S] [DecidableEq S] [Com
     ringCycleWeightSum P j = ∑ i ∈ univ.erase j, ringTreeWeightSum P i * P i j := by
   classical
   unfold ringCycleWeightSum
-  let L := Σ i : {i : S // i ≠ j}, {f : S → S // IsInArborescence i.1 f}
+  let L := Σ i : {i : S // i ≠ j}, {f : S → S // IsInArborescence i.val f}
   let C := {g : S → S // RingIsCycleAt j g}
   let e : L ≃ C :=
     { toFun := fun ⟨⟨i, hij⟩, ⟨f, hf⟩⟩ ↦ ⟨Function.update f i j, ringIsCycleAt_update_left hij hf⟩
@@ -338,15 +344,15 @@ private lemma sum_ringCycle_eq_left {R : Type*} [Fintype S] [DecidableEq S] [Com
         by_cases hxi : x = ringCyclePred hg
         · subst hxi; rw [Function.update_self, (ringCyclePred_spec hg).2.1]
         · rw [Function.update_of_ne hxi] }
-  have hsum : ∑ g : C, (∏ x : S, P x (g.1 x)) = ∑ p : L, (∏ x : S, P x ((e p).1 x)) :=
-    (Fintype.sum_equiv e (fun p : L ↦ ∏ x : S, P x ((e p).1 x))
-      (fun g : C ↦ ∏ x : S, P x (g.1 x)) (fun _ ↦ rfl)).symm
+  have hsum : ∑ g : C, (∏ x : S, P x (g.val x)) = ∑ p : L, (∏ x : S, P x ((e p).val x)) :=
+    (Fintype.sum_equiv e (fun p : L ↦ ∏ x : S, P x ((e p).val x))
+      (fun g : C ↦ ∏ x : S, P x (g.val x)) (fun _ ↦ rfl)).symm
   have hinner (i : {i : S // i ≠ j}) :
-      ∑ f : {f : S → S // IsInArborescence i.1 f}, (∏ x : S, P x ((e ⟨i, f⟩).1 x)) =
-        ringTreeWeightSum P i.1 * P i.1 j := by
+      ∑ f : {f : S → S // IsInArborescence i.val f}, (∏ x : S, P x ((e ⟨i, f⟩).val x)) =
+        ringTreeWeightSum P i.val * P i.val j := by
     rw [ringTreeWeightSum_def, sum_mul]
     exact sum_congr rfl fun ⟨f, _⟩ _ ↦
-      prod_update_eq_ringArborescenceWeight_mul P i.1 j f
+      prod_update_eq_ringArborescenceWeight_mul P i.val j f
   refine Eq.trans (by convert rfl) (hsum.trans ?_)
   rw [Fintype.sum_sigma, sum_congr rfl fun i _ ↦ hinner i]
   exact (Finset.sum_subtype (univ.erase j) (fun x ↦ by simp [mem_erase])
@@ -375,15 +381,15 @@ private lemma sum_ringCycle_eq_right {R : Type*} [Fintype S] [DecidableEq S] [Co
         by_cases hxj : x = j
         · subst hxj; rw [Function.update_self]
         · rw [Function.update_of_ne hxj] }
-  have hsum : ∑ g : C, (∏ x : S, P x (g.1 x)) = ∑ p : R', (∏ x : S, P x ((e p).1 x)) :=
-    (Fintype.sum_equiv e (fun p : R' ↦ ∏ x : S, P x ((e p).1 x))
-      (fun g : C ↦ ∏ x : S, P x (g.1 x)) (fun _ ↦ rfl)).symm
+  have hsum : ∑ g : C, (∏ x : S, P x (g.val x)) = ∑ p : R', (∏ x : S, P x ((e p).val x)) :=
+    (Fintype.sum_equiv e (fun p : R' ↦ ∏ x : S, P x ((e p).val x))
+      (fun g : C ↦ ∏ x : S, P x (g.val x)) (fun _ ↦ rfl)).symm
   have hinner (k : {k : S // k ≠ j}) :
-      ∑ h : {h : S → S // IsInArborescence j h}, (∏ x : S, P x ((e (k, h)).1 x)) =
-        ringTreeWeightSum P j * P j k.1 := by
+      ∑ h : {h : S → S // IsInArborescence j h}, (∏ x : S, P x ((e (k, h)).val x)) =
+        ringTreeWeightSum P j * P j k.val := by
     rw [ringTreeWeightSum_def, sum_mul]
     exact sum_congr rfl fun ⟨h, _⟩ _ ↦
-      prod_update_eq_ringArborescenceWeight_mul P j k.1 h
+      prod_update_eq_ringArborescenceWeight_mul P j k.val h
   refine Eq.trans (by convert rfl) (hsum.trans ?_)
   rw [Fintype.sum_prod_type, sum_congr rfl fun k _ ↦ hinner k]
   exact (Finset.sum_subtype (univ.erase j) (fun x ↦ by simp [mem_erase])

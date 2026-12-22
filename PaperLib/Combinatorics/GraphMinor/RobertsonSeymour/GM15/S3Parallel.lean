@@ -41,20 +41,20 @@ theorem theorem_3_4_of_chart {S : Type w} [TopologicalSpace S] [T2Space S] {α :
     (hΛ : Λ ∈ H.R) (hOArc : IsOArc (subBd Λ)) (hk : 3 ≤ k)
     (hNodup_v : (List.ofFn v).Nodup) (hv_mem : ∀ i : Fin (2 * k), v i ∈ H.V ∩ subBd Λ)
     (hFree_v : IsFreeSet H.toHypergraph T θ (range v))
-    (hik : i_k.1 = k - 1) (hilast : i_last.1 = 2 * k - 1)
+    (hik : i_k.val = k - 1) (hilast : i_last.val = 2 * k - 1)
     (p_circ : Circle ≃ₜ ↥(subBd Λ))
-    (hp_circ_v : ∀ i : Fin (2 * k), (p_circ (Circle.exp (parallelModelAngle k i.1))).1 = v i)
+    (hp_circ_v : ∀ i : Fin (2 * k), (p_circ (Circle.exp (parallelModelAngle k i.val))).val = v i)
     {h : S → ℂ} {g : ℂ → S} (c : IsChart (closure Λ) h g)
-    (hg_circ : ∀ w : Circle, g w = (p_circ w).1)
+    (hg_circ : ∀ w : Circle, g w = (p_circ w).val)
     (H' : Drawing S) (η' : SpanEmbedding H' G) (P' : Fin (k - 1) → Drawing S)
     (hH'_U : H'.U = H.U ∪ ⋃ j : Fin (k - 1), g '' vertChord (parallelX k j))
     (hH'_V : H'.V = H.V ∪ ⋃ j : Fin (k - 1), (P' j).V)
     (hH'_E : H'.E = H.E ∪ ⋃ j : Fin (k - 1), (P' j).E)
     (hSub_H : H.IsSubdrawing H')
     (hP' : ∀ j : Fin (k - 1), (P' j).U = g '' vertChord (parallelX k j) ∧
-      (P' j).IsPathBetween (v ⟨j.1, by omega⟩) (v ⟨2 * k - 2 - j.1, by omega⟩) ∧
-      (P' j).IsSubdrawing H' ∧ v ⟨j.1, by omega⟩ ∈ (P' j).V ∧
-      v ⟨2 * k - 2 - j.1, by omega⟩ ∈ (P' j).V)
+      (P' j).IsPathBetween (v ⟨j.val, by omega⟩) (v ⟨2 * k - 2 - j.val, by omega⟩) ∧
+      (P' j).IsSubdrawing H' ∧ v ⟨j.val, by omega⟩ ∈ (P' j).V ∧
+      v ⟨2 * k - 2 - j.val, by omega⟩ ∈ (P' j).V)
     (hP'_disj : Pairwise (fun i j => Disjoint (P' i).U (P' j).U))
     (hvm_H : ∀ x ∈ H.V, η'.vMap x = η.vMap x) (hem_H : ∀ e ∈ H.E, η'.eMap e = η.eMap e) :
     ∃ (T' : Set (Hypergraph S (Set S) × Hypergraph S (Set S)))
@@ -72,20 +72,20 @@ theorem theorem_3_4_of_chart {S : Type w} [TopologicalSpace S] [T2Space S] {α :
       (∀ w₁ w₂ w₃ w₄ : S,
         w₁ ∈ H.V ∩ subBd Λ → w₂ ∈ H.V ∩ subBd Λ →
         w₃ ∈ H.V ∩ subBd Λ → w₄ ∈ H.V ∩ subBd Λ →
-        (List.ofFn (fun j : Fin (k - 1) => v ⟨j.1, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
-          List.ofFn (fun j : Fin k => v ⟨k + j.1, by omega⟩)).Nodup →
+        (List.ofFn (fun j : Fin (k - 1) => v ⟨j.val, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
+          List.ofFn (fun j : Fin k => v ⟨k + j.val, by omega⟩)).Nodup →
         GM12.IsListedInOrderOn (subBd Λ)
-          (List.ofFn (fun j : Fin (k - 1) => v ⟨j.1, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
-            List.ofFn (fun j : Fin k => v ⟨k + j.1, by omega⟩)) →
+          (List.ofFn (fun j : Fin (k - 1) => v ⟨j.val, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
+            List.ofFn (fun j : Fin k => v ⟨k + j.val, by omega⟩)) →
         w₁ ∈ (H'.interSet (subBd r₁)).V ∧ w₂ ∈ (H'.interSet (subBd r₁)).V ∧
         w₃ ∈ (H'.interSet (subBd r₁)).V ∧ w₄ ∈ (H'.interSet (subBd r₁)).V ∧
         OccurInCircuitOrder (H'.interSet (subBd r₁)) w₁ w₂ w₃ w₄) ∧
       (∀ u₁ u₂ u₃ u₄ : S,
         u₁ ∈ H.V ∩ subBd Λ → u₂ ∈ H.V ∩ subBd Λ →
         u₃ ∈ H.V ∩ subBd Λ → u₄ ∈ H.V ∩ subBd Λ →
-        (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.1, by omega⟩) ++ [u₁, u₂, u₃, u₄]).Nodup →
+        (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.val, by omega⟩) ++ [u₁, u₂, u₃, u₄]).Nodup →
         GM12.IsListedInOrderOn (subBd Λ)
-          (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.1, by omega⟩) ++ [u₁, u₂, u₃, u₄]) →
+          (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.val, by omega⟩) ++ [u₁, u₂, u₃, u₄]) →
         u₁ ∈ (H'.interSet (subBd r₂)).V ∧ u₂ ∈ (H'.interSet (subBd r₂)).V ∧
         u₃ ∈ (H'.interSet (subBd r₂)).V ∧ u₄ ∈ (H'.interSet (subBd r₂)).V ∧
         OccurInCircuitOrder (H'.interSet (subBd r₂)) u₁ u₂ u₃ u₄) ∧
@@ -121,12 +121,12 @@ theorem theorem_3_4_of_chart {S : Type w} [TopologicalSpace S] [T2Space S] {α :
       (iUnion₂_subset fun e he => H.closure_subset_U he.1)
   have hHU_compl : H.U ⊆ univ \ Λ :=
     fun x hxU => ⟨mem_univ x, fun hxΛ => GM11.region_subset hΛ hxΛ hxU⟩
-  let a : Fin (k - 1) → S := fun j => v ⟨j.1, by omega⟩
-  let b : Fin (k - 1) → S := fun j => v ⟨2 * k - 2 - j.1, by omega⟩
+  let a : Fin (k - 1) → S := fun j => v ⟨j.val, by omega⟩
+  let b : Fin (k - 1) → S := fun j => v ⟨2 * k - 2 - j.val, by omega⟩
   have hg_a : ∀ j : Fin (k - 1), g ⟨parallelX k j, parallelY k j⟩ = a j := fun j => by
-    rw [← circle_exp_parallelModelAngle_top j, hg_circ, hp_circ_v ⟨j.1, by omega⟩]
+    rw [← circle_exp_parallelModelAngle_top j, hg_circ, hp_circ_v ⟨j.val, by omega⟩]
   have hg_b : ∀ j : Fin (k - 1), g ⟨parallelX k j, -parallelY k j⟩ = b j := fun j => by
-    rw [← circle_exp_parallelModelAngle_bot j, hg_circ, hp_circ_v ⟨2 * k - 2 - j.1, by omega⟩]
+    rw [← circle_exp_parallelModelAngle_bot j, hg_circ, hp_circ_v ⟨2 * k - 2 - j.val, by omega⟩]
   have hik_eq : i_k = ⟨k - 1, by omega⟩ := Fin.ext hik
   have hilast_eq : i_last = ⟨2 * k - 1, by omega⟩ := Fin.ext hilast
   have hg_ik : g ⟨-1, 0⟩ = v i_k := by
@@ -166,9 +166,9 @@ theorem theorem_3_4_of_chart {S : Type w} [TopologicalSpace S] [T2Space S] {α :
     exact Set.disjoint_left.mp
       (vertChord_disjoint ((strictAnti_parallelX hk1).injective.ne hj))
       hz₁ (c.injOn hz₁.1 hz₂.1 h_eq.symm ▸ hz₂)
-  have ha_mem : ∀ j : Fin (k - 1), a j ∈ H.V ∩ subBd Λ := fun j => hv_mem ⟨j.1, by omega⟩
+  have ha_mem : ∀ j : Fin (k - 1), a j ∈ H.V ∩ subBd Λ := fun j => hv_mem ⟨j.val, by omega⟩
   have hb_mem : ∀ j : Fin (k - 1), b j ∈ H.V ∩ subBd Λ := fun j =>
-      hv_mem ⟨2 * k - 2 - j.1, by omega⟩
+      hv_mem ⟨2 * k - 2 - j.val, by omega⟩
   have ha_V : ∀ j : Fin (k - 1), a j ∈ H.V := fun j => (ha_mem j).1
   have hb_V : ∀ j : Fin (k - 1), b j ∈ H.V := fun j => (hb_mem j).1
   have hcl_inter_compl : closure Λ ∩ (univ \ Λ) = subBd Λ := by
@@ -501,8 +501,8 @@ theorem theorem_3_4_of_chart {S : Type w} [TopologicalSpace S] [T2Space S] {α :
       have hx_ab : x ∈ range a ∪ range b :=
         hNorm_and_V_FΔ.2 ▸ ⟨hSub_H.1 hxHV, hxF⟩
       rcases hx_ab with ⟨j, rfl⟩ | ⟨j, rfl⟩
-      · exact ⟨⟨j.1, by omega⟩, rfl⟩
-      · exact ⟨⟨2 * k - 2 - j.1, by omega⟩, rfl⟩
+      · exact ⟨⟨j.val, by omega⟩, rfl⟩
+      · exact ⟨⟨2 * k - 2 - j.val, by omega⟩, rfl⟩
     have hcard_le : (F_Δ ∩ H.V).ncard ≤ θ :=
       le_trans (Set.ncard_le_ncard hsub_v (Set.finite_range v)) hFree_v.2.1
     have hFree_trunc := theorem_3_3_claim_2 hT hFree_v hsub_v hcard_le

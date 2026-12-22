@@ -2,6 +2,7 @@ module
 
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 
+import Mathlib.GroupTheory.IndexNormal
 import PaperLib.GroupTheory.Commutator.CommutingProbability
 import PaperLib.GroupTheory.QuotientGroup.CentralQuotient
 import TauCeti.GroupTheory.Perm.FinThree.Basic
@@ -42,6 +43,11 @@ Wiegold in 1957).
   `Group.natCard_commutator_mulInt_prod_dihedral_four`,
   `Equiv.Perm.forall_index_centralizer_le_three_fin_three`,
   `Equiv.Perm.natCard_commutator_fin_three`.
+
+## References
+
+* Pavel Shumyatsky, Matteo Vannacci, *Commuting and product-zero probability in finite rings*,
+  arXiv:2307.12633 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +222,7 @@ theorem finite_and_natCard_closure_le_of_conjInvariant_pow_eq_one {S : Set G}
     ⟨(List.ofFn (fun i ↦ (f i : G))).prod,
       list_prod_mem fun x hx ↦ by
         obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
-        exact subset_closure (f i).2⟩
+        exact subset_closure (f i).property⟩
   have hsurj : Function.Surjective psi := by
     rintro ⟨w, hw⟩
     obtain ⟨l, hlS, hprod, hlen⟩ := hshort w hw
@@ -459,14 +465,14 @@ private lemma commutatorElement_pow_factorial_sq_eq_one {n : ℕ}
     intro u hu
     rw [Subgroup.mem_center_iff]
     intro v
-    have hsub : H ≤ Subgroup.centralizer ({u.1} : Set G) := by
+    have hsub : H ≤ Subgroup.centralizer ({u.val} : Set G) := by
       rw [Subgroup.closure_le]
       intro y hy
       rw [SetLike.mem_coe, Subgroup.mem_centralizer_singleton_iff]
       rcases hy with rfl | rfl
       · exact (Subgroup.mem_centralizer_singleton_iff.mp hu.1).symm
       · exact (Subgroup.mem_centralizer_singleton_iff.mp hu.2).symm
-    exact Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp (hsub v.2))
+    exact Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp (hsub v.property))
   have hZH_fi : (Subgroup.center H).FiniteIndex := Subgroup.finiteIndex_of_le hMH_le_Z
   have hM_rel_top : M.relIndex ⊤ ≠ 0 := by
     rw [Subgroup.relIndex_top_right]
@@ -552,9 +558,9 @@ private lemma exists_conj_reps (a : G) [(Subgroup.centralizer ({a} : Set G)).Fin
     rw [← Nat.card_eq_fintype_card, ← Nat.card_congr (conjQuotientEquiv a),
       ← Subgroup.index_eq_card]
   let e : Fin m ≃ K := (Fintype.equivFinOfCardEq hcardK).symm
-  let b : Fin m → G := fun i ↦ (e i).2.choose
+  let b : Fin m → G := fun i ↦ (e i).property.choose
   have hb_eq : ∀ i : Fin m, b i * a * (b i)⁻¹ = (e i : G) :=
-    fun i ↦ (e i).2.choose_spec
+    fun i ↦ (e i).property.choose_spec
   refine ⟨b, ?_, ?_⟩
   · intro i j hij
     dsimp only at hij
@@ -563,7 +569,7 @@ private lemma exists_conj_reps (a : G) [(Subgroup.centralizer ({a} : Set G)).Fin
     rw [← hb_eq i, ← hb_eq j, hij]
   · ext z
     simp only [Set.mem_range, hb_eq]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hz ↦ ⟨e.symm ⟨z, hz⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hz ↦ ⟨e.symm ⟨z, hz⟩, by simp⟩⟩
 
 private lemma maximal_conj_commutator_factorization {a : G}
     (hmax : ∀ x : G, (Subgroup.centralizer ({x} : Set G)).FiniteIndex ∧
@@ -759,16 +765,16 @@ theorem finite_and_natCard_commutator_le_of_forall_index_centralizer_le {n : ℕ
   have hrange_res : res.range = _root_.commutator (G ⧸ N) := by
     rw [MonoidHom.range_comp, Subgroup.range_subtype, map_commutator_of_surjective hsurj]
   have hfin_range : Finite ↥res.range := hrange_res ▸ hcommQ_fin
-  have hker_le : ∀ u : ↥res.ker, u.1.1 ∈ N := by
+  have hker_le : ∀ u : ↥res.ker, u.val.val ∈ N := by
     intro u
-    have hu := u.2
+    have hu := u.property
     rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype,
       QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at hu
     exact hu
-  let embKer : ↥res.ker → ↥N := fun u ↦ ⟨u.1.1, hker_le u⟩
+  let embKer : ↥res.ker → ↥N := fun u ↦ ⟨u.val.val, hker_le u⟩
   have hembKer_inj : Function.Injective embKer := by
     intro u v huv
-    have hval : u.1.1 = v.1.1 := congrArg (Subtype.val : ↥N → G) huv
+    have hval : u.val.val = v.val.val := congrArg (Subtype.val : ↥N → G) huv
     exact Subtype.ext (Subtype.ext hval)
   have hker_fin : Finite ↥res.ker := Finite.of_injective embKer hembKer_inj
   have hker_card : Nat.card ↥res.ker ≤ Nat.card ↥N :=
@@ -809,15 +815,15 @@ theorem forall_finiteIndex_and_index_centralizer_le_of_finite_commutator
     (Subgroup.centralizer ({x} : Set G)).FiniteIndex ∧
       (Subgroup.centralizer ({x} : Set G)).index ≤ Nat.card ↥(_root_.commutator G) := by
   let toComm : {z : G | ∃ g : G, g * x * g⁻¹ = z} → ↥(_root_.commutator G) := fun z ↦
-    ⟨z.1 * x⁻¹, by
-      obtain ⟨g, hg⟩ := z.2
-      have heq : z.1 * x⁻¹ = ⁅g, x⁆ := by
+    ⟨z.val * x⁻¹, by
+      obtain ⟨g, hg⟩ := z.property
+      have heq : z.val * x⁻¹ = ⁅g, x⁆ := by
         rw [← hg, commutatorElement_def]
       rw [heq]
       exact Subgroup.commutator_mem_commutator (Subgroup.mem_top g) (Subgroup.mem_top x)⟩
   have hinj : Function.Injective toComm := by
     intro u v huv
-    have hval : u.1 * x⁻¹ = v.1 * x⁻¹ := congrArg Subtype.val huv
+    have hval : u.val * x⁻¹ = v.val * x⁻¹ := congrArg Subtype.val huv
     exact Subtype.ext (mul_right_cancel hval)
   let embQ : G ⧸ Subgroup.centralizer ({x} : Set G) → ↥(_root_.commutator G) :=
     toComm ∘ conjQuotientEquiv x

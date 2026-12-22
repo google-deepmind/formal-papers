@@ -52,7 +52,7 @@ trace determinant.
   `TwoDimAlgebra.StructMatrix.traceDet`, and their `GL₂`-covariance theorems
 -/
 
-@[expose] public section
+public section
 
 open scoped NonUnitalAlgEquiv
 
@@ -64,7 +64,7 @@ section LinearEquivHelper
 variable {R A B : Type*} [Semiring R] [NonUnitalNonAssocSemiring A] [NonUnitalNonAssocSemiring B]
   [Module R A] [Module R B]
 /-- The underlying `R`-linear equivalence of `e : A ≃ₙₐ[R] B`. -/
-def toLinearEquiv (e : A ≃ₙₐ[R] B) : A ≃ₗ[R] B where
+@[expose] def toLinearEquiv (e : A ≃ₙₐ[R] B) : A ≃ₗ[R] B where
   toFun := e; invFun := e.symm; left_inv := e.symm_apply_apply; right_inv := e.apply_symm_apply
   map_add' := map_add e; map_smul' := map_smul e
 
@@ -79,7 +79,7 @@ section NontrivialSubalgebras
 variable (R A : Type*) [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R A]
   [IsScalarTower R A A] [SMulCommClass R A A]
 /-- The set of proper nonzero non-unital `R`-subalgebras of `A`. -/
-def nontrivialSubalgebras : Set (NonUnitalSubalgebra R A) := {S | S ≠ ⊥ ∧ S ≠ ⊤}
+@[expose] def nontrivialSubalgebras : Set (NonUnitalSubalgebra R A) := {S | S ≠ ⊥ ∧ S ≠ ⊤}
 
 theorem nontrivialSubalgebras_def :
     nontrivialSubalgebras R A = {S : NonUnitalSubalgebra R A | S ≠ ⊥ ∧ S ≠ ⊤} := rfl
@@ -90,7 +90,7 @@ variable {B : Type*} [NonUnitalNonAssocSemiring B] [Module R B]
   [IsScalarTower R B B] [SMulCommClass R B B]
 
 /-- Transport of nontrivial non-unital subalgebras along `e : A ≃ₙₐ[R] B`. -/
-def nontrivialSubalgebrasEquiv (e : A ≃ₙₐ[R] B) :
+@[expose] def nontrivialSubalgebrasEquiv (e : A ≃ₙₐ[R] B) :
     nontrivialSubalgebras R A ≃ nontrivialSubalgebras R B :=
   have hcomp : ∀ S : NonUnitalSubalgebra R A,
       (S.map e.toNonUnitalAlgHom).map e.symm.toNonUnitalAlgHom = S := fun _ ↦
@@ -114,12 +114,13 @@ def nontrivialSubalgebrasEquiv (e : A ≃ₙₐ[R] B) :
 
 @[simp, grind =] theorem nontrivialSubalgebrasEquiv_apply (e : A ≃ₙₐ[R] B)
     (S : nontrivialSubalgebras R A) :
-    (nontrivialSubalgebrasEquiv e S : NonUnitalSubalgebra R B) = S.1.map e.toNonUnitalAlgHom := rfl
+    (nontrivialSubalgebrasEquiv e S : NonUnitalSubalgebra R B) =
+        S.val.map e.toNonUnitalAlgHom := rfl
 
 @[simp, grind =] theorem nontrivialSubalgebrasEquiv_symm_apply (e : A ≃ₙₐ[R] B)
     (T : nontrivialSubalgebras R B) :
     ((nontrivialSubalgebrasEquiv e).symm T : NonUnitalSubalgebra R A) =
-      T.1.map e.symm.toNonUnitalAlgHom := rfl
+      T.val.map e.symm.toNonUnitalAlgHom := rfl
 
 /-- Isomorphic algebras have the same extended cardinality of nontrivial subalgebras. -/
 theorem encard_nontrivialSubalgebras_congr (e : A ≃ₙₐ[R] B) :
@@ -132,7 +133,7 @@ end NontrivialSubalgebras
 section NonzeroIdempotents
 variable {A : Type*} [Mul A] [Zero A]
 /-- An element `u` is a nonzero idempotent if `u ≠ 0` and `u * u = u`. -/
-def IsNonzeroIdempotent (u : A) : Prop := u ≠ 0 ∧ u * u = u
+@[expose] def IsNonzeroIdempotent (u : A) : Prop := u ≠ 0 ∧ u * u = u
 
 theorem isNonzeroIdempotent_def (u : A) : IsNonzeroIdempotent u = (u ≠ 0 ∧ u * u = u) := rfl
 
@@ -141,7 +142,7 @@ theorem isNonzeroIdempotent_def (u : A) : IsNonzeroIdempotent u = (u ≠ 0 ∧ u
 
 variable (A) in
 /-- The set of nonzero idempotents of `A`. -/
-def nonzeroIdempotents : Set A := {u | IsNonzeroIdempotent u}
+@[expose] def nonzeroIdempotents : Set A := {u | IsNonzeroIdempotent u}
 
 variable (A) in
 theorem nonzeroIdempotents_def : nonzeroIdempotents A = {u : A | IsNonzeroIdempotent u} := rfl
@@ -159,14 +160,15 @@ theorem isNonzeroIdempotent_map_iff (e : A ≃ₙₐ[R] B) (u : A) :
     EmbeddingLike.apply_eq_iff_eq]
 
 /-- Transport of nonzero idempotents along `e : A ≃ₙₐ[R] B`. -/
-def nonzeroIdempotentsEquiv (e : A ≃ₙₐ[R] B) : nonzeroIdempotents A ≃ nonzeroIdempotents B :=
+@[expose] def nonzeroIdempotentsEquiv (e : A ≃ₙₐ[R] B) :
+    nonzeroIdempotents A ≃ nonzeroIdempotents B :=
   Equiv.subtypeEquiv e.toEquiv fun u ↦ (isNonzeroIdempotent_map_iff e u).symm
 
 @[simp, grind =] theorem nonzeroIdempotentsEquiv_apply (e : A ≃ₙₐ[R] B)
-    (u : nonzeroIdempotents A) : (nonzeroIdempotentsEquiv e u : B) = e u.1 := rfl
+    (u : nonzeroIdempotents A) : (nonzeroIdempotentsEquiv e u : B) = e u.val := rfl
 
 @[simp, grind =] theorem nonzeroIdempotentsEquiv_symm_apply (e : A ≃ₙₐ[R] B)
-    (v : nonzeroIdempotents B) : ((nonzeroIdempotentsEquiv e).symm v : A) = e.symm v.1 := rfl
+    (v : nonzeroIdempotents B) : ((nonzeroIdempotentsEquiv e).symm v : A) = e.symm v.val := rfl
 
 /-- Isomorphic non-unital algebras have the same extended cardinality of nonzero idempotents. -/
 theorem encard_nonzeroIdempotents_congr (e : A ≃ₙₐ[R] B) :
@@ -179,13 +181,13 @@ end NonzeroIdempotentsEquiv
 section IdealSubmodules
 variable (R : Type*) {A : Type*} [Semiring R] [NonUnitalNonAssocSemiring A] [Module R A]
 /-- A submodule `I` of `A` is a left ideal submodule if `a * x ∈ I` for all `a : A`, `x ∈ I`. -/
-def IsLeftIdealSubmodule (I : Submodule R A) : Prop := ∀ a : A, ∀ x ∈ I, a * x ∈ I
+@[expose] def IsLeftIdealSubmodule (I : Submodule R A) : Prop := ∀ a : A, ∀ x ∈ I, a * x ∈ I
 
 /-- A submodule `I` of `A` is a right ideal submodule if `x * a ∈ I` for all `x ∈ I`, `a : A`. -/
-def IsRightIdealSubmodule (I : Submodule R A) : Prop := ∀ x ∈ I, ∀ a : A, x * a ∈ I
+@[expose] def IsRightIdealSubmodule (I : Submodule R A) : Prop := ∀ x ∈ I, ∀ a : A, x * a ∈ I
 
 /-- A submodule `I` of `A` is a two-sided ideal submodule if it is both left and right. -/
-def IsTwoSidedIdealSubmodule (I : Submodule R A) : Prop :=
+@[expose] def IsTwoSidedIdealSubmodule (I : Submodule R A) : Prop :=
   IsLeftIdealSubmodule R I ∧ IsRightIdealSubmodule R I
 
 theorem isLeftIdealSubmodule_def (I : Submodule R A) :
@@ -244,14 +246,15 @@ theorem isTwoSidedIdealSubmodule_span_singleton_iff
     isRightIdealSubmodule_span_singleton_iff]
 variable (A)
 /-- The set of proper nonzero left ideal submodules of `A`. -/
-def nontrivialLeftIdeals : Set (Submodule R A) := {I | IsLeftIdealSubmodule R I ∧ I ≠ ⊥ ∧ I ≠ ⊤}
+@[expose] def nontrivialLeftIdeals : Set (Submodule R A) :=
+  {I | IsLeftIdealSubmodule R I ∧ I ≠ ⊥ ∧ I ≠ ⊤}
 
 /-- The set of proper nonzero right ideal submodules of `A`. -/
-def nontrivialRightIdeals : Set (Submodule R A) :=
+@[expose] def nontrivialRightIdeals : Set (Submodule R A) :=
   {I | IsRightIdealSubmodule R I ∧ I ≠ ⊥ ∧ I ≠ ⊤}
 
 /-- The set of proper nonzero two-sided ideal submodules of `A`. -/
-def nontrivialTwoSidedIdeals : Set (Submodule R A) :=
+@[expose] def nontrivialTwoSidedIdeals : Set (Submodule R A) :=
   {I | IsTwoSidedIdealSubmodule R I ∧ I ≠ ⊥ ∧ I ≠ ⊤}
 
 theorem nontrivialLeftIdeals_def :
@@ -307,14 +310,14 @@ theorem isTwoSidedIdealSubmodule_map_iff (e : A ≃ₙₐ[R] B) (I : Submodule R
     isLeftIdealSubmodule_map_iff, isRightIdealSubmodule_map_iff]
 
 /-- Transport of nontrivial left ideal submodules along `e : A ≃ₙₐ[R] B`. -/
-def nontrivialLeftIdealsEquiv (e : A ≃ₙₐ[R] B) :
+@[expose] def nontrivialLeftIdealsEquiv (e : A ≃ₙₐ[R] B) :
     nontrivialLeftIdeals R A ≃ nontrivialLeftIdeals R B :=
   Equiv.subtypeEquiv (Submodule.orderIsoMapComap (toLinearEquiv e)).toEquiv fun _ ↦ by
     simp only [mem_nontrivialLeftIdeals_iff, OrderIso.coe_toEquiv, Submodule.orderIsoMapComap_apply,
       isLeftIdealSubmodule_map_iff, ne_eq, Submodule.map_eq_bot_iff, Submodule.map_eq_top_iff]
 
 /-- Transport of nontrivial right ideal submodules along `e : A ≃ₙₐ[R] B`. -/
-def nontrivialRightIdealsEquiv (e : A ≃ₙₐ[R] B) :
+@[expose] def nontrivialRightIdealsEquiv (e : A ≃ₙₐ[R] B) :
     nontrivialRightIdeals R A ≃ nontrivialRightIdeals R B :=
   Equiv.subtypeEquiv (Submodule.orderIsoMapComap (toLinearEquiv e)).toEquiv fun _ ↦ by
     simp only [mem_nontrivialRightIdeals_iff, OrderIso.coe_toEquiv,
@@ -322,7 +325,7 @@ def nontrivialRightIdealsEquiv (e : A ≃ₙₐ[R] B) :
       Submodule.map_eq_bot_iff, Submodule.map_eq_top_iff]
 
 /-- Transport of nontrivial two-sided ideal submodules along `e : A ≃ₙₐ[R] B`. -/
-def nontrivialTwoSidedIdealsEquiv (e : A ≃ₙₐ[R] B) :
+@[expose] def nontrivialTwoSidedIdealsEquiv (e : A ≃ₙₐ[R] B) :
     nontrivialTwoSidedIdeals R A ≃ nontrivialTwoSidedIdeals R B :=
   Equiv.subtypeEquiv (Submodule.orderIsoMapComap (toLinearEquiv e)).toEquiv fun _ ↦ by
     simp only [mem_nontrivialTwoSidedIdeals_iff, OrderIso.coe_toEquiv,
@@ -331,16 +334,17 @@ def nontrivialTwoSidedIdealsEquiv (e : A ≃ₙₐ[R] B) :
 
 @[simp, grind =] theorem nontrivialLeftIdealsEquiv_apply (e : A ≃ₙₐ[R] B)
     (I : nontrivialLeftIdeals R A) :
-    (nontrivialLeftIdealsEquiv e I : Submodule R B) = I.1.map (toLinearEquiv e).toLinearMap := rfl
+    (nontrivialLeftIdealsEquiv e I : Submodule R B) = I.val.map (toLinearEquiv e).toLinearMap := rfl
 
 @[simp, grind =] theorem nontrivialRightIdealsEquiv_apply (e : A ≃ₙₐ[R] B)
     (I : nontrivialRightIdeals R A) :
-    (nontrivialRightIdealsEquiv e I : Submodule R B) = I.1.map (toLinearEquiv e).toLinearMap := rfl
+    (nontrivialRightIdealsEquiv e I : Submodule R B) =
+        I.val.map (toLinearEquiv e).toLinearMap := rfl
 
 @[simp, grind =] theorem nontrivialTwoSidedIdealsEquiv_apply (e : A ≃ₙₐ[R] B)
     (I : nontrivialTwoSidedIdeals R A) :
     (nontrivialTwoSidedIdealsEquiv e I : Submodule R B) =
-      I.1.map (toLinearEquiv e).toLinearMap := rfl
+      I.val.map (toLinearEquiv e).toLinearMap := rfl
 
 /-- Isomorphic algebras have the same extended cardinality of nontrivial left ideals. -/
 theorem encard_nontrivialLeftIdeals_congr (e : A ≃ₙₐ[R] B) :
@@ -362,7 +366,7 @@ end IdealSubmodulesEquiv
 
 section Simple
 /-- A magma with zero has nonzero multiplication if there exist `x, y` with `x * y ≠ 0`. -/
-def IsNonZeroMul (A : Type*) [Mul A] [Zero A] : Prop := ∃ x y : A, x * y ≠ 0
+@[expose] def IsNonZeroMul (A : Type*) [Mul A] [Zero A] : Prop := ∃ x y : A, x * y ≠ 0
 
 theorem isNonZeroMul_def (A : Type*) [Mul A] [Zero A] :
     IsNonZeroMul A = (∃ x y : A, x * y ≠ 0) := rfl
@@ -372,7 +376,8 @@ theorem isNonZeroMul_def (A : Type*) [Mul A] [Zero A] :
 
 /-- A non-unital `R`-algebra `A` is simple if its multiplication is nonzero and its only two-sided
 ideal submodules are `⊥` and `⊤`. -/
-def IsSimple (R A : Type*) [Semiring R] [NonUnitalNonAssocSemiring A] [Module R A] : Prop :=
+@[expose] def IsSimple (R A : Type*) [Semiring R] [NonUnitalNonAssocSemiring A] [Module R A] :
+    Prop :=
   IsNonZeroMul A ∧ ∀ I : Submodule R A, IsTwoSidedIdealSubmodule R I → I = ⊥ ∨ I = ⊤
 
 theorem isSimple_def (R A : Type*) [Semiring R] [NonUnitalNonAssocSemiring A] [Module R A] :
@@ -441,7 +446,7 @@ end Simple
 section LeftQuasiunits
 variable {A : Type*} [NonUnitalNonAssocRing A]
 /-- An element `e` is a left quasiunit if `e * (u * v) = (e * u) * v + u * (e * v) - u * v`. -/
-def IsLeftQuasiunit (e : A) : Prop :=
+@[expose] def IsLeftQuasiunit (e : A) : Prop :=
   ∀ u v : A, e * (u * v) = (e * u) * v + u * (e * v) - u * v
 
 theorem isLeftQuasiunit_def (e : A) :
@@ -452,7 +457,7 @@ theorem isLeftQuasiunit_def (e : A) :
 
 variable (A) in
 /-- The set of left quasiunits of `A`. -/
-def leftQuasiunits : Set A := {e | IsLeftQuasiunit e}
+@[expose] def leftQuasiunits : Set A := {e | IsLeftQuasiunit e}
 
 variable (A) in
 theorem leftQuasiunits_def : leftQuasiunits A = {e : A | IsLeftQuasiunit e} := rfl
@@ -470,14 +475,14 @@ theorem isLeftQuasiunit_map_iff (e : A ≃ₙₐ[R] B) (x : A) :
         NonUnitalAlgEquiv.apply_symm_apply] using congrArg e (hx (e.symm u) (e.symm v))⟩
 
 /-- Transport of left quasiunits along `e : A ≃ₙₐ[R] B`. -/
-def leftQuasiunitsEquiv (e : A ≃ₙₐ[R] B) : leftQuasiunits A ≃ leftQuasiunits B :=
+@[expose] def leftQuasiunitsEquiv (e : A ≃ₙₐ[R] B) : leftQuasiunits A ≃ leftQuasiunits B :=
   Equiv.subtypeEquiv e.toEquiv fun x ↦ (isLeftQuasiunit_map_iff e x).symm
 
 @[simp, grind =] theorem leftQuasiunitsEquiv_apply (e : A ≃ₙₐ[R] B) (x : leftQuasiunits A) :
-    (leftQuasiunitsEquiv e x : B) = e x.1 := rfl
+    (leftQuasiunitsEquiv e x : B) = e x.val := rfl
 
 @[simp, grind =] theorem leftQuasiunitsEquiv_symm_apply (e : A ≃ₙₐ[R] B) (y : leftQuasiunits B) :
-    ((leftQuasiunitsEquiv e).symm y : A) = e.symm y.1 := rfl
+    ((leftQuasiunitsEquiv e).symm y : A) = e.symm y.val := rfl
 
 /-- Isomorphic non-unital rings have the same extended cardinality of left quasiunits. -/
 theorem encard_leftQuasiunits_congr (e : A ≃ₙₐ[R] B) :
@@ -511,7 +516,7 @@ structure StructMatrix (R : Type*) where
   /-- Second coordinate of `e₂ * e₂`. -/ β₄ : R
 
 /-- The Kronecker product vector `![u 0 * v 0, u 0 * v 1, u 1 * v 0, u 1 * v 1]`. -/
-def kronPairVec {R : Type*} [Mul R] (u v : Fin 2 → R) : Fin 4 → R :=
+@[expose] def kronPairVec {R : Type*} [Mul R] (u v : Fin 2 → R) : Fin 4 → R :=
   ![u 0 * v 0, u 0 * v 1, u 1 * v 0, u 1 * v 1]
 section Kron
 variable {R : Type*} [Mul R] (u v : Fin 2 → R)
@@ -529,10 +534,13 @@ end Kron
 namespace StructMatrix
 
 /-- The zero structure-constants matrix. -/
-def zero (R : Type*) [Zero R] : StructMatrix R := ⟨0, 0, 0, 0, 0, 0, 0, 0⟩
+@[expose] def zero (R : Type*) [Zero R] : StructMatrix R := ⟨0, 0, 0, 0, 0, 0, 0, 0⟩
+
+/-- Zero structure-constants matrix instance on `StructMatrix R`. -/
+instance instZero {R : Type*} [Zero R] : Zero (StructMatrix R) := ⟨zero R⟩
 
 /-- The `2 × 4` matrix of structure constants of `M`. -/
-def toMatrix2x4 {R : Type*} (M : StructMatrix R) : Matrix (Fin 2) (Fin 4) R :=
+@[expose] def toMatrix2x4 {R : Type*} (M : StructMatrix R) : Matrix (Fin 2) (Fin 4) R :=
   Matrix.of fun i j ↦ match i, j with
     | 0, 0 => M.α₁ | 0, 1 => M.α₂ | 0, 2 => M.α₃ | 0, 3 => M.α₄
     | 1, 0 => M.β₁ | 1, 1 => M.β₂ | 1, 2 => M.β₃ | 1, 3 => M.β₄
@@ -544,16 +552,16 @@ structure Alg {R : Type*} (M : StructMatrix R) where
   /-- Second coordinate with respect to `(e₁, e₂)`. -/ snd : R
 
 /-- Construct an element of `M.Alg` from coordinates `(x, y)`. -/
-def mkVec {R : Type*} (M : StructMatrix R) (x y : R) : M.Alg := ⟨x, y⟩
+@[expose] def mkVec {R : Type*} (M : StructMatrix R) (x y : R) : M.Alg := ⟨x, y⟩
 
 /-- Coordinate vector `![u.fst, u.snd]` of an element `u : M.Alg`. -/
-def coords {R : Type*} (M : StructMatrix R) (u : M.Alg) : Fin 2 → R := ![u.fst, u.snd]
+@[expose] def coords {R : Type*} (M : StructMatrix R) (u : M.Alg) : Fin 2 → R := ![u.fst, u.snd]
 
 /-- First standard basis vector `(1, 0)` of `M.Alg`. -/
-def e₁ {R : Type*} [Zero R] [One R] (M : StructMatrix R) : M.Alg := M.mkVec 1 0
+@[expose] def e₁ {R : Type*} [Zero R] [One R] (M : StructMatrix R) : M.Alg := M.mkVec 1 0
 
 /-- Second standard basis vector `(0, 1)` of `M.Alg`. -/
-def e₂ {R : Type*} [Zero R] [One R] (M : StructMatrix R) : M.Alg := M.mkVec 0 1
+@[expose] def e₂ {R : Type*} [Zero R] [One R] (M : StructMatrix R) : M.Alg := M.mkVec 0 1
 
 section BasicAPI
 variable {R : Type*} (M : StructMatrix R)
@@ -595,6 +603,9 @@ variable {R : Type*} [CommRing R] (M : StructMatrix R)
 
 /-- Zero element of `M.Alg`. -/
 instance instZeroAlg : Zero M.Alg := ⟨⟨0, 0⟩⟩
+
+/-- Inhabited instance on `M.Alg`. -/
+instance instInhabitedAlg : Inhabited M.Alg := ⟨0⟩
 
 /-- Addition on `M.Alg`. -/
 instance instAddAlg : Add M.Alg := ⟨fun u v ↦ ⟨u.fst + v.fst, u.snd + v.snd⟩⟩
@@ -693,7 +704,7 @@ theorem coords_mul_eq_toMatrix2x4_mulVec (u v : M.Alg) :
   ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, coords, kronPairVec]
 
 /-- The standard `R`-basis `(e₁, e₂)` of `M.Alg`. -/
-noncomputable def stdBasis : Module.Basis (Fin 2) R M.Alg :=
+@[expose] noncomputable def stdBasis : Module.Basis (Fin 2) R M.Alg :=
   Module.Basis.ofEquivFun
     { toFun := M.coords, invFun := fun f ↦ M.mkVec (f 0) (f 1)
       left_inv := fun _ ↦ by ext <;> simp
@@ -732,10 +743,10 @@ theorem isCommutative_alg_iff :
     fun ⟨hα, hβ⟩ _ _ ↦ by ext <;> simp [hα, hβ] <;> ring⟩
 
 /-- The vertical line submodule `R · e₂` in `M.Alg`. -/
-def spanE2 : Submodule R M.Alg := Submodule.span R {M.e₂}
+@[expose] def spanE2 : Submodule R M.Alg := Submodule.span R {M.e₂}
 
 /-- The sloped line submodule `R · (1, y)` in `M.Alg`. -/
-def spanVec (y : R) : Submodule R M.Alg := Submodule.span R {M.mkVec 1 y}
+@[expose] def spanVec (y : R) : Submodule R M.Alg := Submodule.span R {M.mkVec 1 y}
 
 @[simp, grind =] theorem mem_spanE2_iff (u : M.Alg) : u ∈ M.spanE2 ↔ u.fst = 0 := by
   rw [spanE2, Submodule.mem_span_singleton]
@@ -767,19 +778,19 @@ theorem spanVec_injective : Function.Injective M.spanVec := fun y₁ y₂ h ↦ 
   have hmem : M.mkVec 1 y₁ ∈ M.spanVec y₂ := h ▸ (by simp); simpa using hmem
 
 /-- First component of the left trace vector `tr(L_{e₁}) = α₁ + β₂`. -/
-def leftTrace₁ : R := M.α₁ + M.β₂
+@[expose] def leftTrace₁ : R := M.α₁ + M.β₂
 
 /-- Second component of the left trace vector `tr(L_{e₂}) = α₃ + β₄`. -/
-def leftTrace₂ : R := M.α₃ + M.β₄
+@[expose] def leftTrace₂ : R := M.α₃ + M.β₄
 
 /-- First component of the right trace vector `tr(R_{e₁}) = α₁ + β₃`. -/
-def rightTrace₁ : R := M.α₁ + M.β₃
+@[expose] def rightTrace₁ : R := M.α₁ + M.β₃
 
 /-- Second component of the right trace vector `tr(R_{e₂}) = α₂ + β₄`. -/
-def rightTrace₂ : R := M.α₂ + M.β₄
+@[expose] def rightTrace₂ : R := M.α₂ + M.β₄
 
 /-- Determinant of the `2 × 2` matrix formed by the left and right trace vectors. -/
-def traceDet : R := M.leftTrace₁ * M.rightTrace₂ - M.leftTrace₂ * M.rightTrace₁
+@[expose] def traceDet : R := M.leftTrace₁ * M.rightTrace₂ - M.leftTrace₂ * M.rightTrace₁
 
 theorem leftTrace₁_def : M.leftTrace₁ = M.α₁ + M.β₂ := rfl
 
@@ -839,7 +850,7 @@ theorem eq_spanE2_or_spanVec_of_finrank_eq_one {I : Submodule F M.Alg}
         · simp only [smul_snd, hu]; field_simp [hfst]⟩⟩
 
 /-- Structure-constants matrix of a two-dimensional algebra `A` in a basis `b`. -/
-noncomputable def ofBasis {A : Type*} [NonUnitalNonAssocRing A] [Module F A]
+@[expose] noncomputable def ofBasis {A : Type*} [NonUnitalNonAssocRing A] [Module F A]
     (b : Module.Basis (Fin 2) F A) : StructMatrix F where
   α₁ := b.repr (b 0 * b 0) 0; α₂ := b.repr (b 0 * b 1) 0
   α₃ := b.repr (b 1 * b 0) 0; α₄ := b.repr (b 1 * b 1) 0
@@ -850,7 +861,7 @@ section OfBasisEquiv
 variable {A : Type*} [NonUnitalNonAssocRing A] [Module F A]
   [IsScalarTower F A A] [SMulCommClass F A A] (b : Module.Basis (Fin 2) F A)
 /-- The canonical non-unital algebra equivalence `A ≃ₙₐ[F] (ofBasis b).Alg`. -/
-noncomputable def ofBasisAlgEquiv : A ≃ₙₐ[F] (ofBasis b).Alg where
+@[expose] noncomputable def ofBasisAlgEquiv : A ≃ₙₐ[F] (ofBasis b).Alg where
   toFun a := ⟨b.repr a 0, b.repr a 1⟩
   invFun u := u.fst • b 0 + u.snd • b 1
   left_inv a := by have h := b.sum_repr a; rwa [Fin.sum_univ_two] at h
@@ -860,7 +871,7 @@ noncomputable def ofBasisAlgEquiv : A ≃ₙₐ[F] (ofBasis b).Alg where
     have hy := b.sum_repr y; rw [Fin.sum_univ_two] at hy
     conv_lhs => rw [← hx, ← hy]
     simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, map_add, map_smul,
-      Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     ext
     · change _ = (ofBasis b).α₁ * _ + (ofBasis b).α₂ * _ + (ofBasis b).α₃ * _ + (ofBasis b).α₄ * _
       simp only [ofBasis]; ring
@@ -896,7 +907,7 @@ section GL2
 variable {F : Type*} [Field F]
 
 /-- Construct an element of `GL (Fin 2) F` from four entries with `a * d - b * c ≠ 0`. -/
-def gl2Mk (a b c d : F) (hdet : a * d - b * c ≠ 0) : GL (Fin 2) F where
+@[expose] def gl2Mk (a b c d : F) (hdet : a * d - b * c ≠ 0) : GL (Fin 2) F where
   val := Matrix.of fun i j : Fin 2 ↦ match i, j with
     | 0, 0 => a | 0, 1 => b | 1, 0 => c | 1, 1 => d
   inv := Matrix.of fun i j : Fin 2 ↦ match i, j with
@@ -973,7 +984,7 @@ namespace StructMatrix
 
 /-- Change of basis of `M` by `g : GL (Fin 2) F`, with new basis
 `e'₁ = g 0 0 • e₁ + g 1 0 • e₂`, `e'₂ = g 0 1 • e₁ + g 1 1 • e₂`. -/
-def changeBasis (M : StructMatrix F) (g : GL (Fin 2) F) : StructMatrix F :=
+@[expose] def changeBasis (M : StructMatrix F) (g : GL (Fin 2) F) : StructMatrix F :=
   let e'₁ : M.Alg := M.mkVec (g 0 0) (g 1 0); let e'₂ : M.Alg := M.mkVec (g 0 1) (g 1 1)
   let p₁₁ := e'₁ * e'₁; let p₁₂ := e'₁ * e'₂; let p₂₁ := e'₂ * e'₁; let p₂₂ := e'₂ * e'₂
   { α₁ := g⁻¹ 0 0 * p₁₁.fst + g⁻¹ 0 1 * p₁₁.snd, α₂ := g⁻¹ 0 0 * p₁₂.fst + g⁻¹ 0 1 * p₁₂.snd
@@ -982,7 +993,7 @@ def changeBasis (M : StructMatrix F) (g : GL (Fin 2) F) : StructMatrix F :=
     β₃ := g⁻¹ 1 0 * p₂₁.fst + g⁻¹ 1 1 * p₂₁.snd, β₄ := g⁻¹ 1 0 * p₂₂.fst + g⁻¹ 1 1 * p₂₂.snd }
 
 /-- The non-unital algebra equivalence `M.Alg ≃ₙₐ[F] (M.changeBasis g).Alg` induced by `g`. -/
-def changeBasisAlgEquiv (M : StructMatrix F) (g : GL (Fin 2) F) :
+@[expose] def changeBasisAlgEquiv (M : StructMatrix F) (g : GL (Fin 2) F) :
     M.Alg ≃ₙₐ[F] (M.changeBasis g).Alg where
   toFun u := ⟨g⁻¹ 0 0 * u.fst + g⁻¹ 0 1 * u.snd, g⁻¹ 1 0 * u.fst + g⁻¹ 1 1 * u.snd⟩
   invFun v := ⟨g 0 0 * v.fst + g 0 1 * v.snd, g 1 0 * v.fst + g 1 1 * v.snd⟩

@@ -44,6 +44,11 @@ residual graph, and Andrásfai's 1962 theorem determining `ramseyTuranNumber 3 n
   - `SimpleGraph.ramseyTuranDensity_three_eq_of_mem_pentagon`,
   - `SimpleGraph.ramseyTuranDensity_three_eq_andrasfaiDensity_of_two_fifths_le`,
   - `SimpleGraph.ramseyTuranNumber_three_seven_three` (`ex_3(7, 3) = 10`).
+
+## References
+
+* Tomasz Łuczak, Joanna Polcyn, Christian Reiher, *On the Ramsey-Turán density of triangles*,
+  arXiv:2001.11474 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -201,7 +206,7 @@ theorem IsRamseyTuranExtremal.exists_disjoint_isIndepSet_card_eq {V : Type*} [Fi
     have hG₀_eq : G₀ = G.isolateSet (({b} : Finset V) : Set V) := by
       dsimp [G₀]; rw [Finset.coe_empty, G.genZykovSymm_empty_left]
     have hG₀_le : G₀ ≤ G := hG₀_eq ▸ G.isolateSet_le _
-    have hcf₀ : G₀.CliqueFree 3 := fun t ht ↦ hcf t ⟨ht.1.mono hG₀_le, ht.2⟩
+    have hcf₀ : G₀.CliqueFree 3 := fun t ht ↦ hcf t ⟨ht.isClique.mono hG₀_le, ht.card_eq⟩
     have hYb_ind : G₀.IsIndepSet ((insert b Y : Finset V) : Set V) := by
       intro u hu v hv huv hadj
       rw [hG₀_eq, isolateSet_adj, Finset.coe_singleton, Set.mem_singleton_iff] at hadj
@@ -536,7 +541,7 @@ theorem card_edgeFinset_eq_sum_degree_add_induce {V : Type*} [Fintype V] [Decida
     induction e using Sym2.ind with | _ x y =>
       rw [Sym2.map_mk] at heq
       rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      exacts [⟨x.2, y.2, he⟩, ⟨y.2, x.2, he.symm⟩]
+      exacts [⟨x.property, y.property, he⟩, ⟨y.property, x.property, he.symm⟩]
   have hpart : G.edgeFinset = E_A ∪ E_R := by
     ext e
     induction e using Sym2.ind with | _ u v =>

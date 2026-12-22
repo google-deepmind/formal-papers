@@ -5,7 +5,14 @@ public import Mathlib.Algebra.Group.End
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 public import Mathlib.Order.Lattice.Nat
-public import TauCeti.GroupTheory.FreeGroup.Nielsen
+public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Generators
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.RankOne
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Reduction
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Theorem
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Tuple
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Tuple.Examples
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -17,14 +24,15 @@ import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
 # Cyclically Reduced Word Norms, Whitehead Cuts, and the Weighted Rose Norm on $\mathrm{Aut}(F_g)$
 
 This module develops the conjugacy-invariant cyclically reduced word length `FreeGroup.cyclicNorm`
-and generator exponent-sum homomorphisms `FreeGroup.expSum` on arbitrary free groups `FreeGroup α`
-(bridging `FreeGroup.IsCyclicallyReduced`, `FreeGroup.reduceCyclically`, and `TauCeti`'s conjugacy
-and power-length theorems), constructs signed-permutation automorphisms `FreeGroup.signedPermAut`
-and Whitehead cut automorphisms `FreeGroup.whiteheadAut` on `FreeGroup (Fin g)` (bridging
-`TauCeti.FreeGroup.generatorInversion` and `TauCeti.FreeGroup.nielsenMul`), and defines the
-weighted test-word norm `FreeGroup.roseNorm` on `MulAut (FreeGroup (Fin g))`, proving that for
-every $g \ge 2$ its global minimum uniquely characterizes signed-permutation automorphisms up to
-inner conjugation.
+and endomorphism/conjugacy lemmas for the upstream generator exponent-sum homomorphism
+`FreeGroup.expSum` (`TauCeti.GroupTheory.FreeGroup.Abelianization.Basic`) on arbitrary free groups
+`FreeGroup α` (bridging `FreeGroup.IsCyclicallyReduced`, `FreeGroup.reduceCyclically`, and
+`TauCeti`'s conjugacy and power-length theorems), constructs signed-permutation automorphisms
+`FreeGroup.signedPermAut` and Whitehead cut automorphisms `FreeGroup.whiteheadAut` on
+`FreeGroup (Fin g)` (bridging `TauCeti.FreeGroup.generatorInversion` and
+`TauCeti.FreeGroup.nielsenMul`), and defines the weighted test-word norm `FreeGroup.roseNorm` on
+`MulAut (FreeGroup (Fin g))`, proving that for every $g \ge 2$ its global minimum uniquely
+characterizes signed-permutation automorphisms up to inner conjugation.
 
 ## Main declarations
 
@@ -35,8 +43,8 @@ inner conjugation.
 - `FreeGroup.cyclicNorm`, `FreeGroup.cyclicNorm_conj`, `FreeGroup.exists_isCyclicallyReduced_conj`,
   `FreeGroup.cyclicNorm_mk_of_isCyclicallyReduced`,
   `FreeGroup.cyclicNorm_eq_length_reduceCyclically`, `FreeGroup.cyclicNorm_pow`,
-  `FreeGroup.expSum`, `FreeGroup.expSum_map_end`: cyclically reduced word length and abelianized
-  generator exponent sums on `FreeGroup α`.
+  `FreeGroup.expSum_conj`, `FreeGroup.expSum_map_end`: cyclically reduced word length and
+  conjugacy/endomorphism lemmas for `FreeGroup.expSum` on `FreeGroup α`.
 - `FreeGroup.mulAut_ext_of`, `FreeGroup.signedPermAut`,
   `FreeGroup.signedPermAut_refl_false_eq_generatorInversion`, `FreeGroup.IsWhiteheadCut`,
   `FreeGroup.IsGeometricWhiteheadCut`, `FreeGroup.whiteheadGenImg`, `FreeGroup.whiteheadAut`,
@@ -319,82 +327,30 @@ end CyclicWordNorm
 
 section ExponentSum
 
-variable {α : Type*}
-
-/-- Exponent sum of generator $a \in \alpha$ in $x \in \mathrm{FreeGroup}(\alpha)$, induced by the
-universal abelianization character sending $a \mapsto 1 \in \mathbb{Z}$ and $b \mapsto 0$ for
-$b \ne a$. -/
-noncomputable def expSum (a : α) (x : FreeGroup α) : ℤ :=
-  Multiplicative.toAdd
-    (lift (fun b ↦ by classical exact if b = a then Multiplicative.ofAdd (1 : ℤ) else 1) x)
-
-/-- Definitional formula for `FreeGroup.expSum`. -/
-lemma expSum_def (a : α) (x : FreeGroup α) :
-    expSum a x = Multiplicative.toAdd
-      (lift (fun b ↦ by classical exact if b = a then Multiplicative.ofAdd (1 : ℤ) else 1) x) :=
-  rfl
-
-/-- The generator exponent sum of the identity element is `0`. -/
-@[simp, grind =] lemma expSum_one (a : α) : expSum a (1 : FreeGroup α) = 0 := by simp [expSum]
-
-/-- `FreeGroup.expSum` is additive on products in `FreeGroup α`. -/
-@[simp, grind =] lemma expSum_mul (a : α) (x y : FreeGroup α) :
-    expSum a (x * y) = expSum a x + expSum a y := by simp [expSum, toAdd_mul]
-
-/-- `FreeGroup.expSum` negates under group inversion in `FreeGroup α`. -/
-@[simp, grind =] lemma expSum_inv (a : α) (x : FreeGroup α) :
-    expSum a x⁻¹ = -expSum a x := by simp [expSum, toAdd_inv]
-
-/-- `FreeGroup.expSum` scales homogeneously under natural-number powers in `FreeGroup α`. -/
-@[simp, grind =] lemma expSum_pow (a : α) (x : FreeGroup α) (n : ℕ) :
-    expSum a (x ^ n) = n * expSum a x := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, expSum_mul, ih]; push_cast; ring
-
-/-- `FreeGroup.expSum` scales homogeneously under integer powers in `FreeGroup α`. -/
-@[simp, grind =] lemma expSum_zpow (a : α) (x : FreeGroup α) (n : ℤ) :
-    expSum a (x ^ n) = n * expSum a x := by
-  cases n with
-  | ofNat k => simp
-  | negSucc k => rw [zpow_negSucc, expSum_inv, expSum_pow, Int.negSucc_eq]; push_cast; ring
-
-/-- The exponent sum of generator `a` in `of a` equals `1`. -/
-@[simp, grind =] lemma expSum_of_self (a : α) : expSum a (of a) = 1 := by simp [expSum]
-
-/-- The exponent sum of generator `a` in `of b` equals `0` whenever `b ≠ a`. -/
-@[simp, grind =] lemma expSum_of_ne {a b : α} (h : b ≠ a) : expSum a (of b) = 0 := by
-  simp [expSum, h]
-
-/-- Evaluation of `FreeGroup.expSum` on a free generator when `[DecidableEq α]` is available. -/
-lemma expSum_of [DecidableEq α] (a b : α) :
-    expSum a (of b) = if b = a then 1 else 0 := by
-  by_cases h : b = a
-  · subst h; simp
-  · simp [h]
+variable {α : Type*} [DecidableEq α]
 
 /-- Conjugacy invariance of `FreeGroup.expSum`. -/
-@[grind =] lemma expSum_conj (a : α) (u x : FreeGroup α) :
-    expSum a (u * x * u⁻¹) = expSum a x := by simp
+@[grind =] lemma expSum_conj (u x : FreeGroup α) :
+    expSum (u * x * u⁻¹) = expSum x := by
+  simp
 
 /-- Matrix-coefficient expansion of `FreeGroup.expSum` along an endomorphism of a finitely
 generated free group `FreeGroup α`. -/
 theorem expSum_map_end [Fintype α] (f : FreeGroup α →* FreeGroup α) (a : α) (x : FreeGroup α) :
-    expSum a (f x) = ∑ b : α, expSum a (f (of b)) * expSum b x := by
+    (expSum (f x)).toAdd a =
+      ∑ b : α, (expSum (f (of b))).toAdd a * (expSum x).toAdd b := by
   induction x using FreeGroup.induction_on with
   | one => simp
   | of c =>
-    classical
     rw [Finset.sum_eq_single c]
     · simp
-    · intro b _ hbc; rw [expSum_of_ne hbc.symm, mul_zero]
+    · intro b _ hbc; simp [Pi.single_eq_of_ne hbc]
     · intro hc; exact (hc (Finset.mem_univ c)).elim
   | inv_of c ih =>
-    rw [_root_.map_inv, expSum_inv, ih, ← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun b _ ↦ by rw [expSum_inv, mul_neg]
+    simp only [_root_.map_inv, toAdd_inv, Pi.neg_apply, ih, ← Finset.sum_neg_distrib, mul_neg]
   | mul x y ihx ihy =>
-    rw [_root_.map_mul, expSum_mul, ihx, ihy, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun b _ ↦ by rw [expSum_mul, mul_add]
+    simp only [_root_.map_mul, toAdd_mul, Pi.add_apply, ihx, ihy, ← Finset.sum_add_distrib,
+      mul_add]
 
 end ExponentSum
 
@@ -689,22 +645,24 @@ private lemma conj_mul_zpow_mk {α : Type*} (v : FreeGroup α) (k : α) (b : Boo
     _ = v * mk [(k, b)] * v⁻¹ := by rw [hc]; group
 
 private lemma cyclicNorm_ge_two_of_expSum_ne_zero {g : ℕ} {x : FreeGroup (Fin g)}
-    {k₁ k₂ : Fin g} (hne : k₁ ≠ k₂) (h1 : expSum k₁ x ≠ 0) (h2 : expSum k₂ x ≠ 0) :
+    {k₁ k₂ : Fin g} (hne : k₁ ≠ k₂)
+    (h1 : (expSum x).toAdd k₁ ≠ 0) (h2 : (expSum x).toAdd k₂ ≠ 0) :
     2 ≤ x.cyclicNorm := by
   obtain ⟨w, u, _, hlen, hux⟩ := exists_isCyclicallyReduced_conj x
-  have hexp : ∀ k : Fin g, expSum k (mk w) = expSum k x := fun k ↦ by
-    rw [← hux, expSum_mul, expSum_mul, expSum_inv]; omega
+  have hexp : ∀ k : Fin g, (expSum (mk w)).toAdd k = (expSum x).toAdd k := fun k ↦ by
+    rw [← hux, expSum_conj]
   have hmem : ∀ (L : List (Fin g × Bool)) (k : Fin g),
-      expSum k (mk L) ≠ 0 → ∃ b, (k, b) ∈ L := by
+      (expSum (mk L)).toAdd k ≠ 0 → ∃ b, (k, b) ∈ L := by
     intro L k hk
     induction L with
     | nil => simp [← one_eq_mk] at hk
     | cons s rest ih =>
       rw [show mk (s :: rest) = mk [s] * mk rest by rw [mul_mk, List.singleton_append],
-        expSum_mul] at hk
+        _root_.map_mul, toAdd_mul, Pi.add_apply] at hk
       by_cases hs : s.1 = k
       · exact ⟨s.2, hs ▸ List.mem_cons_self⟩
-      · have hs0 : expSum k (mk [s]) = 0 := by rw [mk_singleton_eq]; cases s.2 <;> simp [hs]
+      · have hs0 : (expSum (mk [s])).toAdd k = 0 := by
+          rw [mk_singleton_eq]; cases s.2 <;> simp [Pi.single_eq_of_ne (Ne.symm hs)]
         obtain ⟨b, hb⟩ := ih (by rwa [hs0, zero_add] at hk)
         exact ⟨b, List.mem_cons_of_mem s hb⟩
   obtain ⟨b₁, hb₁⟩ := hmem w k₁ ((hexp k₁).symm ▸ h1)
@@ -853,9 +811,10 @@ private lemma exists_common_conjugator_of_double_cosets {g : ℕ} (hg : 2 ≤ g)
       have hne01 : σ i₀ ≠ σ i₁ := fun heq ↦
         absurd (congrArg Fin.val (σ.injective heq)) (by simp [i₀, i₁])
       have hne0k : σ i₀ ≠ σ k := fun heq ↦ hk0 (σ.injective heq).symm
-      have hexp0 := congrArg (expSum (σ i₀)) heq01
-      simp only [expSum_mul, expSum_zpow, expSum_of_self, expSum_of_ne hne0k.symm,
-        expSum_of_ne hne01.symm, mul_one, mul_zero, add_zero] at hexp0
+      have hexp0 := congrArg (fun y ↦ (expSum y).toAdd (σ i₀)) heq01
+      simp only [_root_.map_mul, _root_.map_zpow, toAdd_mul, toAdd_zpow, Pi.add_apply,
+        Pi.smul_apply, smul_eq_mul, expSum_of, toAdd_ofAdd, Pi.single_eq_same,
+        Pi.single_eq_of_ne hne0k, Pi.single_eq_of_ne hne01, mul_one, mul_zero, add_zero] at hexp0
       rw [hh_eq k, show h k = u * of (σ k) ^ q₀k by rw [hhk_0, hexp0, zpow_zero, mul_one]]
       exact conj_mul_zpow_mk u (σ k) (ε k) q₀k
 
@@ -893,16 +852,18 @@ theorem roseNorm_le_refl_iff {g : ℕ} (hg : 2 ≤ g) (Φ : MulAut (FreeGroup (F
     choose σf ε h hh_eq using hex_single
     have hσ_surj : Function.Surjective σf := by
       intro k; by_contra hnot
-      have hexp0 : ∀ i : Fin g, expSum k (Φ (of i)) = 0 := fun i ↦ by
+      have hexp0 : ∀ i : Fin g, (expSum (Φ (of i))).toAdd k = 0 := fun i ↦ by
         have hne_k : σf i ≠ k := fun heq ↦ hnot ⟨i, heq⟩
-        rw [hh_eq i, expSum_mul, expSum_mul, expSum_inv, mk_singleton_eq]
-        cases ε i <;> simp [hne_k]
+        rw [hh_eq i, expSum_conj, mk_singleton_eq]
+        cases ε i <;> simp [Pi.single_eq_of_ne hne_k.symm]
       have hall0 := expSum_map_end Φ.toMonoidHom k (Φ.symm (of k))
-      have hLHS : expSum k (Φ.toMonoidHom (Φ.symm (of k))) = 1 := by
-        change expSum k (Φ (Φ.symm (of k))) = 1; rw [MulEquiv.apply_symm_apply, expSum_of_self]
-      have hRHS : (∑ j : Fin g, expSum k (Φ.toMonoidHom (of j)) *
-          expSum j (Φ.symm (of k))) = 0 :=
-        Finset.sum_eq_zero fun j _ ↦ by change expSum k (Φ (of j)) * _ = 0; rw [hexp0 j, zero_mul]
+      have hLHS : (expSum (Φ.toMonoidHom (Φ.symm (of k)))).toAdd k = 1 := by
+        change (expSum (Φ (Φ.symm (of k)))).toAdd k = 1
+        rw [MulEquiv.apply_symm_apply]; simp
+      have hRHS : (∑ j : Fin g, (expSum (Φ.toMonoidHom (of j))).toAdd k *
+          (expSum (Φ.symm (of k))).toAdd j) = 0 :=
+        Finset.sum_eq_zero fun j _ ↦ by
+          change (expSum (Φ (of j))).toAdd k * _ = 0; rw [hexp0 j, zero_mul]
       omega
     let σ : Equiv.Perm (Fin g) :=
       Equiv.ofBijective σf ⟨Finite.injective_iff_surjective.mpr hσ_surj, hσ_surj⟩
@@ -912,9 +873,10 @@ theorem roseNorm_le_refl_iff {g : ℕ} (hg : 2 ≤ g) (Φ : MulAut (FreeGroup (F
       have hne : σ p.1 ≠ σ p.2 := fun heq ↦
         Nat.ne_of_lt (mem_rosePairs.mp hp) (congrArg Fin.val (σ.injective heq))
       refine cyclicNorm_ge_two_of_expSum_ne_zero hne ?_ ?_ <;>
-        (rw [_root_.map_mul, expSum_mul, hh_eq p.1, hh_eq p.2]
-         simp only [expSum_mul, expSum_inv, mk_singleton_eq, ← hσ_apply]
-         cases ε p.1 <;> cases ε p.2 <;> simp [hne, hne.symm])
+        (rw [_root_.map_mul, _root_.map_mul, toAdd_mul, Pi.add_apply, hh_eq p.1, hh_eq p.2,
+           expSum_conj, expSum_conj, ← hσ_apply, ← hσ_apply, mk_singleton_eq, mk_singleton_eq]
+         cases ε p.1 <;> cases ε p.2 <;>
+           simp [Pi.single_eq_of_ne hne, Pi.single_eq_of_ne hne.symm])
     have hpairs_eq2 : ∀ p ∈ rosePairs g, (Φ (of p.1 * of p.2)).cyclicNorm = 2 := by
       have hsum_le : ∑ p ∈ rosePairs g, (Φ (of p.1 * of p.2)).cyclicNorm ≤
           2 * (rosePairs g).card := by dsimp only [roseNorm] at hle; rw [hsum1_eq] at hle; omega
@@ -950,7 +912,7 @@ theorem roseNorm_generatorInversion_fin_two_eq_refl :
   refine ⟨fun h ↦ ?_, ?_⟩
   · have h0 := DFunLike.congr_fun h (of (0 : Fin 2))
     rw [TauCeti.FreeGroup.generatorInversion_of] at h0
-    have hexp := congrArg (expSum (0 : Fin 2)) h0
+    have hexp := congrArg (fun y ↦ (expSum y).toAdd (0 : Fin 2)) h0
     simp at hexp
   · rw [← signedPermAut_refl_false_eq_generatorInversion 2, roseNorm_signedPermAut, roseNorm_refl]
 

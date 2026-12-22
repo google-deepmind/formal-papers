@@ -816,7 +816,7 @@ theorem exists_isTiling_three_prime_factors_satisfiesT2 :
       Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_pow Nat.prime_three,
       Nat.Prime.factorization hp5]
   have hsq : ((180 : ℕ).primeFactors.filter fun p ↦ 2 ≤ (180 : ℕ).factorization p).card = 2 := by
-    rw [hpf180]; simp_rw [hfact180, Finsupp.add_apply, Finsupp.single_apply]; decide
+    rw [hpf180]; simp_rw [hfact180, add_apply, Finsupp.single_apply]; decide
   have hT2 := htil.satisfiesT2_of_card_primeFactors_gcd_le_two hpfGcd.le
   exact ⟨A, B, htil, hpfA, hpfM, hpfGcd, hsq, hT2.1, hT2.2⟩
 

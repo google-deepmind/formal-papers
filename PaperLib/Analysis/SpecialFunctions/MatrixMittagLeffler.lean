@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Envelope
 
 /-!
 # Banach-Algebra and Matrix Mittag-Leffler Functions
@@ -43,6 +43,12 @@ s^{\alpha-\beta}(s^\alpha I - A)^{-1}$, matrix peeling, growth order
   `Matrix.integral_exp_neg_mul_mittagLefflerOne`.
 - `Complex.toMatrixFinTwo`, `Complex.orderLE_mittagLefflerOne`,
   `Complex.exists_mittagLefflerOne_eq_zero`, `Matrix.exists_mittagLefflerOne_fin_two_eq_zero`.
+
+## References
+
+* Ilyasse Lamrani, Hanaa Zitane, Delfim F. M. Torres, *Controllability and observability of
+  tempered fractional differential systems*, arXiv:2412.05349 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -915,16 +921,11 @@ private lemma gamma_alpha_mul_add_one_ge {α : ℝ} (hα : 0 < α) {k : ℕ} (hk
   set u : ℝ := α * k + 1
   have hu_ge1 : 1 ≤ u := by dsimp [u]; linarith [mul_nonneg hα.le (Nat.cast_nonneg (α := ℝ) k)]
   have hu_pos : 0 < u := lt_of_lt_of_le zero_lt_one hu_ge1
-  have harg : |((u : ℂ)).arg| ≤ Real.pi - Real.pi / 2 := by
-    rw [Complex.arg_ofReal_of_nonneg hu_pos.le, abs_zero]; linarith [Real.pi_pos]
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg (Complex.ofReal_ne_zero.mpr hu_pos.ne')
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul, Complex.ofReal_re, Complex.ofReal_im,
-    zero_mul, sub_zero, Complex.Gamma_ofReal, Complex.norm_real, Complex.norm_real,
-    Real.norm_of_nonneg (Real.Gamma_pos_of_pos hu_pos).le, Real.norm_of_nonneg hu_pos.le] at hst
+  have hst : 0 < Real.log (Real.Gamma u) -
+      ((u - 1 / 2) * Real.log u - u + Real.log (2 * Real.pi) / 2) := by
+    simpa using TauCeti.sum_stirlingTerm_lt_log_Gamma_sub 0 hu_pos
   have hlog2pi : 0 ≤ Real.log (2 * Real.pi) / 2 :=
     div_nonneg (Real.log_nonneg (by linarith [Real.two_le_pi])) zero_le_two
-  have herr : 2 / u ≤ 2 := by rw [div_le_iff₀ hu_pos]; linarith
   have hlog_ge : (α * k) * Real.log (α * k) - α * k - 3 ≤ Real.log (Real.Gamma u) := by
     have hk_pos : 0 < α * k := mul_pos hα (by exact_mod_cast hk)
     have h1 : (α * k) * Real.log (α * k) ≤ (u - 1 / 2) * Real.log u := calc
@@ -932,8 +933,7 @@ private lemma gamma_alpha_mul_add_one_ge {α : ℝ} (hα : 0 < α) {k : ℕ} (hk
         mul_le_mul_of_nonneg_left (Real.log_le_log hk_pos (by dsimp [u]; linarith)) hk_pos.le
       _ ≤ (u - 1 / 2) * Real.log u :=
         mul_le_mul_of_nonneg_right (by dsimp [u]; linarith) (Real.log_nonneg hu_ge1)
-    have hlow := (abs_le.mp hst).1
-    dsimp [u] at hlow ⊢; linarith
+    dsimp [u] at hst ⊢; linarith
   have hexp := Real.exp_le_exp.mpr hlog_ge
   rw [Real.exp_log (Real.Gamma_pos_of_pos hu_pos), sub_eq_add_neg ((α * k) * Real.log _ - _),
     Real.exp_add, mul_comm] at hexp
@@ -983,7 +983,7 @@ private lemma norm_mittagLefflerOne_le {α : ℝ} (hα : 0 < α) {z : ℂ} (hz1 
     have hexp_eq : Real.exp ((α * k) * Real.log (α * k) - α * k) =
         ((α * k) ^ α / Real.exp α) ^ k := by
       symm; rw [div_pow, ← Real.rpow_natCast ((α * k) ^ α), ← Real.rpow_mul hk0.le,
-        Real.rpow_def_of_pos hk0, ← Real.exp_nat_mul, ← Real.exp_sub]; congr 1; ring
+        Real.rpow_def_of_pos hk0, ← Real.exp_natCast_mul, ← Real.exp_sub]; congr 1; ring
     rw [hexp_eq] at hst
     calc
       r ^ k / Real.Gamma (α * k + 1) ≤ r ^ k / (Real.exp (-3) * ((α * k) ^ α / Real.exp α) ^ k) :=
@@ -1117,7 +1117,7 @@ theorem exists_mittagLefflerOne_eq_zero {α : ℝ} (hα0 : 1 / 2 < α) (hα1 : �
     let w : ℂ := Complex.exp (-(Complex.I * ((q₂.arg / 2 : ℝ) : ℂ)))
     have hw_sq : q₂ * w ^ 2 = (‖q₂‖ : ℂ) := by
       dsimp [w]
-      rw [← Complex.exp_nat_mul, show (2 : ℕ) * -(Complex.I * ((q₂.arg / 2 : ℝ) : ℂ)) =
+      rw [← exp_natCast_mul, show (2 : ℕ) * -(Complex.I * ((q₂.arg / 2 : ℝ) : ℂ)) =
           -(Complex.I * (q₂.arg : ℂ)) by push_cast; ring]
       nth_rw 1 [← Complex.norm_mul_exp_arg_mul_I q₂]
       rw [mul_assoc, ← Complex.exp_add, mul_comm (q₂.arg : ℂ) Complex.I, add_neg_cancel,

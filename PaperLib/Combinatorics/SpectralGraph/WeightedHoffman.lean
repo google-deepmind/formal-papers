@@ -60,6 +60,11 @@ having constant row sum `r`:
   `SimpleGraph.sum_eq_ite_of_weighted_hoffman_cross_eq`.
 * `SimpleGraph.weighted_hoffman_sharp_top_fin_three`,
   `SimpleGraph.exists_weightedAdjSet_mulVec_one_and_lt_sqrt_fin_six`.
+
+## References
+
+* Jiaqi Liao, Guiying Yan, *An Erdős-Ko-Rado result for some principal series representations*,
+  arXiv:2604.01953 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -44,8 +44,8 @@ alternating binomial finite-difference identities over arbitrary commutative rin
   `Nat.Partition.largestPart_eq_zero_iff`, `Nat.Partition.largestPart_pos`,
   `Nat.Partition.largestPart_mem_parts`, `Nat.Partition.le_largestPart_of_mem`,
   `Nat.Partition.largestPart_le`, `Nat.Partition.smallestPart_le_largestPart`,
-  `Nat.Partition.largestPart_eq_iff`, `Nat.Partition.largestPart_eq_rowLen_zero`,
-  `Nat.Partition.largestPart_conjugate`, `Nat.Partition.card_conjugate_parts`,
+  `Nat.Partition.largestPart_eq_iff`, `Nat.Partition.largestPart_eq_sup`,
+  `Nat.Partition.largestPart_eq_rowLen_zero`, `Nat.Partition.largestPart_conjugate`,
   `Nat.Partition.largestPart_indiscrete`, `Nat.Partition.largestPart_ones`: largest part and
   conjugation duality with the number of parts.
 - `Nat.Partition.numDistinctParts`, `Nat.Partition.numDistinctParts_def`,
@@ -67,6 +67,11 @@ alternating binomial finite-difference identities over arbitrary commutative rin
   `Polynomial.sum_neg_one_pow_choose_mul_eval_sub_of_natDegree_lt`,
   `Nat.alternating_choose_witnesses`, `Polynomial.alternating_eval_witnesses`: alternating
   binomial finite-difference identities and sharpness witnesses.
+
+## References
+
+* Isaac Konan, *A Bijective Proof of a Generalization of the Non-Negative Crank-Odd Mex
+  Identity*, arXiv:2203.04267 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,7 +84,7 @@ namespace Nat.Partition
 
 private theorem parts_toFinset_nonempty_iff {n : ℕ} (p : n.Partition) :
     p.parts.toFinset.Nonempty ↔ 0 < n := by
-  rw [Finset.nonempty_iff_ne_empty, ne_eq, Multiset.toFinset_eq_empty]
+  rw [← Finset.ne_empty_iff_nonempty, ne_eq, Multiset.toFinset_eq_empty]
   constructor
   · intro hne
     obtain ⟨a, ha⟩ := Multiset.exists_mem_of_ne_zero hne
@@ -268,12 +273,14 @@ theorem largestPart_conjugate {n : ℕ} (p : n.Partition) :
   rw [largestPart_eq_rowLen_zero, YoungDiagram.ofPartition_conjugate,
     YoungDiagram.rowLen_transpose, YoungDiagram.colLen_zero_ofPartition]
 
--- Not `@[simp]`: `Nat.Partition.conjugate_parts` already rewrites `p.conjugate.parts` in the
--- default `simp` set, so `p.conjugate.parts.card` is not in `simp` normal form.
-/-- The number of parts of the conjugate partition equals the largest part of `p`. -/
-theorem card_conjugate_parts {n : ℕ} (p : n.Partition) :
-    p.conjugate.parts.card = p.largestPart := by
-  rw [← largestPart_conjugate p.conjugate, conjugate_conjugate]
+/-- The largest part of `p` equals `p.parts.sup`. -/
+theorem largestPart_eq_sup {n : ℕ} (p : n.Partition) :
+    p.largestPart = p.parts.sup := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [partition_zero_parts]
+  · exact le_antisymm
+      (Multiset.le_sup (largestPart_mem_parts hn p))
+      (Multiset.sup_le.mpr fun a ha ↦ le_largestPart_of_mem ha)
 
 @[simp]
 theorem largestPart_indiscrete (n : ℕ) : (indiscrete n).largestPart = n := by

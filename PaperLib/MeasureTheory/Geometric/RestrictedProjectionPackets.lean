@@ -60,11 +60,11 @@ section BandLimitedBumps
 
 private noncomputable def scaleCLE (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     {a : ℝ} (ha : a ≠ 0) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (a • ContinuousLinearMap.id ℝ E)
     (a⁻¹ • ContinuousLinearMap.id ℝ E)
-    (fun x ↦ by simp [smul_smul, mul_inv_cancel₀ ha])
-    (fun x ↦ by simp [smul_smul, inv_mul_cancel₀ ha])
+    (by ext x; simp [smul_smul, inv_mul_cancel₀ ha])
+    (by ext x; simp [smul_smul, mul_inv_cancel₀ ha])
 
 private lemma scaleCLE_apply (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     {a : ℝ} (ha : a ≠ 0) (x : E) : scaleCLE E ha x = a • x := rfl
@@ -1045,7 +1045,8 @@ theorem exists_eLpNorm_two_slabPacket_le :
     simp
   -- Change of variables x = U y, then split ℝ³ = ℝ × ℝ².
   have hint_sq : Integrable (fun x : EuclideanSpace ℝ (Fin 3) ↦ ‖slabPacket v A δ x‖ ^ 2) volume :=
-    ((slabPacket v A δ).memLp 2 volume).integrable_norm_rpow (by norm_num) (by norm_num) |>.congr
+    (((slabPacket v A δ).memLp 2 (by norm_num) volume).integrable_norm_rpow
+      (by norm_num) (by norm_num)).congr
       (Filter.Eventually.of_forall fun x ↦ by simp)
   have hU_mp : MeasurePreserving U.toHomeomorph.toMeasurableEquiv volume volume :=
     U.measurePreserving
@@ -1102,7 +1103,8 @@ theorem exists_eLpNorm_two_slabPacket_le :
     (C_χ ^ 2 * ‖(slabProfile1D A hδ : ℝ → ℂ) p.1‖ ^ 2) *
       ((1 : ℝ) / (1 + |p.2 0|) ^ 2 * ((1 : ℝ) / (1 + |p.2 1|) ^ 2))
   have hint_g2 : Integrable (fun u : ℝ ↦ ‖(slabProfile1D A hδ : ℝ → ℂ) u‖ ^ 2) volume :=
-    ((slabProfile1D A hδ).memLp 2 volume).integrable_norm_rpow (by norm_num) (by norm_num) |>.congr
+    (((slabProfile1D A hδ).memLp 2 (by norm_num) volume).integrable_norm_rpow
+      (by norm_num) (by norm_num)).congr
       (Filter.Eventually.of_forall fun u ↦ by simp)
   have hint_w : Integrable (fun w : Fin 2 → ℝ ↦
       (1 : ℝ) / (1 + |w 0|) ^ 2 * ((1 : ℝ) / (1 + |w 1|) ^ 2)) volume := by

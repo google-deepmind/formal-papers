@@ -85,6 +85,9 @@ commutative, local, and finite prime-power rings, proved under standard Lean axi
 * N. Bourbaki, *Algebra. I. Chapters 1–3*, Springer-Verlag, Berlin, 1998, ISBN 3-540-64243-9.
 * T. Y. Lam, *Lectures on Modules and Rings*, Graduate Texts in Mathematics, vol. 189,
   Springer-Verlag, New York, 1999, DOI `10.1007/978-1-4612-0525-8`.
+* Catherine Falvey, Heewon Hah, William Sheppard, Brian Sittinger, Rico Vicente, *Enumerating
+  Diagonalizable Matrices over $\mathbb{Z}_{p^k}$*, arXiv:2412.11358 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -337,15 +340,15 @@ theorem mem_centralizerGL_iff {A : Matrix ι ι R} {P : GL ι R} :
 
 private noncomputable def centralizerGLEquivStabilizer (A : Matrix ι ι R) :
     Matrix.centralizerGL A ≃ MulAction.stabilizer (ConjAct (GL ι R)) A where
-  toFun P := ⟨ConjAct.toConjAct P.1, by
+  toFun P := ⟨ConjAct.toConjAct P.val, by
     rw [MulAction.mem_stabilizer_iff, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct,
-      mem_centralizerGL_iff.mp P.2, Matrix.mul_assoc]
+      mem_centralizerGL_iff.mp P.property, Matrix.mul_assoc]
     simp⟩
-  invFun g := ⟨ConjAct.ofConjAct g.1, by
+  invFun g := ⟨ConjAct.ofConjAct g.val, by
     rw [mem_centralizerGL_iff]
-    let u : GL ι R := ConjAct.ofConjAct g.1
+    let u : GL ι R := ConjAct.ofConjAct g.val
     have hsmul : (u : Matrix ι ι R) * A * (↑u⁻¹ : Matrix ι ι R) = A := by
-      simpa [u, ConjAct.units_smul_def] using MulAction.mem_stabilizer_iff.mp g.2
+      simpa [u, ConjAct.units_smul_def] using MulAction.mem_stabilizer_iff.mp g.property
     calc
       (u : Matrix ι ι R) * A =
           (u : Matrix ι ι R) * A * ((↑u⁻¹ : Matrix ι ι R) * (u : Matrix ι ι R)) := by simp
@@ -425,7 +428,7 @@ theorem zmodCastHom_surjective (ι : Type*) [Fintype ι] [DecidableEq ι] (p : �
     rw [hdet_eq, hMmap]
     exact g.det_ne_zero
   have hdet_unit : IsUnit M.det :=
-    (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p k hk M.det).mpr hdet_ne
+    (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p k (Nat.ne_of_gt hk) M.det).mpr hdet_ne
   refine ⟨mk'' M hdet_unit, ext fun i j ↦ ?_⟩
   rw [zmodCastHom_apply, ← ZMod.castHom_apply (h := dvd_pow_self p (Nat.ne_of_gt hk)) (R := ZMod p)]
   change φ (((mk'' M hdet_unit : GL ι (ZMod (p ^ k))) : Matrix ι ι (ZMod (p ^ k))) i j) = _
@@ -450,7 +453,7 @@ theorem isUnit_det_one_add_p_mul (ι : Type*) [Fintype ι] [DecidableEq ι] (p :
       rw [← RingHom.mapMatrix_apply, RingHom.map_det]
     rw [hdet_eq, hBmap, Matrix.det_one]
     exact one_ne_zero
-  exact (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p k hk B.det).mpr hdet_ne
+  exact (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p k (Nat.ne_of_gt hk) B.det).mpr hdet_ne
 
 /-- Every matrix unit `1 + p * A` lies in the kernel of `zmodCastHom ι p hk`. -/
 theorem mem_ker_mk_one_add_p_mul (ι : Type*) [Fintype ι] [DecidableEq ι] (p : ℕ) {k : ℕ}
@@ -516,27 +519,27 @@ GL ι (ZMod p)` is in explicit bijection with `Matrix ι ι (ZMod (p ^ (k - 1)))
     apply Subtype.ext
     refine ext fun i j ↦ ?_
     change ((mk'' _ _ : GL ι (ZMod (p ^ k))) : Matrix ι ι (ZMod (p ^ k))) i j =
-      (g.1 : Matrix ι ι (ZMod (p ^ k))) i j
+      (g.val : Matrix ι ι (ZMod (p ^ k))) i j
     rw [val_mk'']
     simp only [Matrix.add_apply, Matrix.map_apply, Matrix.of_apply]
     set y : ZMod (p ^ k) :=
-      (g.1 : Matrix ι ι (ZMod (p ^ k))) i j - (1 : Matrix ι ι (ZMod (p ^ k))) i j
+      (g.val : Matrix ι ι (ZMod (p ^ k))) i j - (1 : Matrix ι ι (ZMod (p ^ k))) i j
     have hy0 : (ZMod.cast y : ZMod p) = 0 := by
-      have hmem : (zmodCastHom ι p hk g.1 : Matrix ι ι (ZMod p)) i j =
+      have hmem : (zmodCastHom ι p hk g.val : Matrix ι ι (ZMod p)) i j =
           (1 : Matrix ι ι (ZMod p)) i j :=
         congr_fun₂ (congrArg (fun x : GL ι (ZMod p) ↦ (x : Matrix ι ι (ZMod p)))
-          (MonoidHom.mem_ker.mp g.2)) i j
+          (MonoidHom.mem_ker.mp g.property)) i j
       have h1cast : (ZMod.cast ((1 : Matrix ι ι (ZMod (p ^ k))) i j) : ZMod p) =
           (1 : Matrix ι ι (ZMod p)) i j := by
         by_cases hij : i = j
         · simp [Matrix.one_apply, hij, ZMod.cast_one (dvd_pow_self p (Nat.ne_of_gt hk))]
         · simp [hij]
       have hcast : ZMod.cast y =
-          (ZMod.cast ((g.1 : Matrix ι ι (ZMod (p ^ k))) i j) : ZMod p) -
+          (ZMod.cast ((g.val : Matrix ι ι (ZMod (p ^ k))) i j) : ZMod p) -
             (ZMod.cast ((1 : Matrix ι ι (ZMod (p ^ k))) i j) : ZMod p) := by
         simpa [y] using (ZMod.castHom (dvd_pow_self p (Nat.ne_of_gt hk)) (ZMod p)).map_sub
-          ((g.1 : Matrix ι ι (ZMod (p ^ k))) i j) ((1 : Matrix ι ι (ZMod (p ^ k))) i j)
-      rw [hcast, show (ZMod.cast ((g.1 : Matrix ι ι (ZMod (p ^ k))) i j) : ZMod p) =
+          ((g.val : Matrix ι ι (ZMod (p ^ k))) i j) ((1 : Matrix ι ι (ZMod (p ^ k))) i j)
+      rw [hcast, show (ZMod.cast ((g.val : Matrix ι ι (ZMod (p ^ k))) i j) : ZMod p) =
         (1 : Matrix ι ι (ZMod p)) i j from hmem, h1cast, sub_self]
     rw [zmod_mul_div_p_of_cast_eq_zero p hk hy0]
     simp [y]
@@ -650,14 +653,14 @@ theorem natCard_centralizerGL_diag_zero_one_zmod_four :
     Nat.card (Matrix.centralizerGL (Matrix.diagonal ![(0 : ZMod 4), 1])) = 4 := by
   let D : Matrix (Fin 2) (Fin 2) (ZMod 4) := Matrix.diagonal ![(0 : ZMod 4), 1]
   have h01 : ∀ P : Matrix.centralizerGL D,
-      (P.1 : Matrix (Fin 2) (Fin 2) (ZMod 4)) 0 1 = 0 := by
+      (P.val : Matrix (Fin 2) (Fin 2) (ZMod 4)) 0 1 = 0 := by
     intro P
-    have h := congr_fun₂ (mem_centralizerGL_iff.mp P.2) 0 1
+    have h := congr_fun₂ (mem_centralizerGL_iff.mp P.property) 0 1
     simpa [D] using h
   have h10 : ∀ P : Matrix.centralizerGL D,
-      (P.1 : Matrix (Fin 2) (Fin 2) (ZMod 4)) 1 0 = 0 := by
+      (P.val : Matrix (Fin 2) (Fin 2) (ZMod 4)) 1 0 = 0 := by
     intro P
-    have h := congr_fun₂ (mem_centralizerGL_iff.mp P.2) 1 0
+    have h := congr_fun₂ (mem_centralizerGL_iff.mp P.property) 1 0
     simpa [D] using h.symm
   have hmul_inv : ∀ P : GL (Fin 2) (ZMod 4),
       (P : Matrix (Fin 2) (Fin 2) (ZMod 4)) * (↑P⁻¹ : Matrix (Fin 2) (Fin 2) (ZMod 4)) = 1 :=
@@ -667,24 +670,24 @@ theorem natCard_centralizerGL_diag_zero_one_zmod_four :
     fun P ↦ by simp
   let e : Matrix.centralizerGL D ≃ (ZMod 4)ˣ × (ZMod 4)ˣ :=
     { toFun := fun P ↦
-        (⟨(P.1 : Matrix (Fin 2) (Fin 2) (ZMod 4)) 0 0,
-            (↑P.1⁻¹ : Matrix (Fin 2) (Fin 2) (ZMod 4)) 0 0, by
-            have hm := congr_fun₂ (hmul_inv P.1) 0 0
+        (⟨(P.val : Matrix (Fin 2) (Fin 2) (ZMod 4)) 0 0,
+            (↑P.val⁻¹ : Matrix (Fin 2) (Fin 2) (ZMod 4)) 0 0, by
+            have hm := congr_fun₂ (hmul_inv P.val) 0 0
             rw [Matrix.mul_apply, Fin.sum_univ_two, h01 P, zero_mul, add_zero] at hm
             simpa using hm, by
-            have hm := congr_fun₂ (hinv_mul P.1) 0 0
+            have hm := congr_fun₂ (hinv_mul P.val) 0 0
             rw [Matrix.mul_apply, Fin.sum_univ_two, h10 P, mul_zero, add_zero] at hm
             simpa using hm⟩,
-         ⟨(P.1 : Matrix (Fin 2) (Fin 2) (ZMod 4)) 1 1,
-            (↑P.1⁻¹ : Matrix (Fin 2) (Fin 2) (ZMod 4)) 1 1, by
-            have hm := congr_fun₂ (hmul_inv P.1) 1 1
+         ⟨(P.val : Matrix (Fin 2) (Fin 2) (ZMod 4)) 1 1,
+            (↑P.val⁻¹ : Matrix (Fin 2) (Fin 2) (ZMod 4)) 1 1, by
+            have hm := congr_fun₂ (hmul_inv P.val) 1 1
             rw [Matrix.mul_apply, Fin.sum_univ_two, h10 P, zero_mul, zero_add] at hm
             simpa using hm, by
-            have hm := congr_fun₂ (hinv_mul P.1) 1 1
+            have hm := congr_fun₂ (hinv_mul P.val) 1 1
             rw [Matrix.mul_apply, Fin.sum_univ_two, h01 P, mul_zero, zero_add] at hm
             simpa using hm⟩)
       invFun := fun uv ↦
-        ⟨⟨Matrix.diagonal ![uv.1.1, uv.2.1], Matrix.diagonal ![uv.1.inv, uv.2.inv],
+        ⟨⟨Matrix.diagonal ![uv.1.val, uv.2.val], Matrix.diagonal ![uv.1.inv, uv.2.inv],
           by ext i j; fin_cases i <;> fin_cases j <;> simp,
           by ext i j; fin_cases i <;> fin_cases j <;> simp⟩,
          by

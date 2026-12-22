@@ -47,6 +47,11 @@ monic pointwise non-negative and monic strictly positive real polynomials in `â„
   `Polynomial.existsUnique_multiset_monic_irreducible_quadratic`,
   `Polynomial.monicNonnegQuadraticFactors`: unique multiset quadratic factorizations for monic
   non-negative and monic strictly positive real polynomials.
+
+## References
+
+* Yisheng Song, *Positive definiteness of a class of cyclic symmetric tensors*, arXiv:2409.01747
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -43,6 +43,11 @@ through reversal closure and Rauzy-graph reversal orbits for one-sided infinite 
   $P_w(n) + P_w(n + 1) \le p_w(n + 1) - p_w(n) + 2$.
 * Concrete witnesses (`const_false`, `alternating`, `impulse`, `mod_three`, `pow_two`) verifying
   non-vacuity, BMP equality attainment, and hypothesis sharpness.
+
+## References
+
+* Jeffrey Shallit, *Palindrome complexity versus factor complexity*, arXiv:2606.08127 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -333,7 +338,7 @@ private lemma take_drop_infSlice_add {w : ℕ → α} {i d n k : ℕ} (hdk : d �
 private lemma finite_setOf_length_eq [Finite α] (P : List α → Prop) (n : ℕ) :
     {u : List α | u.length = n ∧ P u}.Finite :=
   (Set.finite_range (List.ofFn : (Fin n → α) → List α)).subset fun u ⟨hlen, _⟩ ↦
-    ⟨fun i ↦ u[i.1]'(hlen ▸ i.2), List.ext_getElem (by simp [hlen]) fun j hj₁ hj₂ ↦ by
+    ⟨fun i ↦ u[i.val]'(hlen ▸ i.isLt), List.ext_getElem (by simp [hlen]) fun j hj₁ hj₂ ↦ by
       simp [List.getElem_ofFn]⟩
 
 private lemma abcd_fiber_injOn [DecidableEq α] (w : ℕ → α) (n k : ℕ)

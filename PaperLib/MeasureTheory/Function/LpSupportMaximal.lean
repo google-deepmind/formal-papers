@@ -57,6 +57,11 @@ measure-restriction or change-of-density decompositions on Lebesgue spaces `Meas
   `x ↦ ‖w x‖ₑ ^ p.toReal`.
 * `MeasureTheory.Lp.exists_isClosed_maximal_support_count_fin_two`: concrete nontriviality and
   maximal-support witness on `Lp ℝ 2 (Measure.count : Measure (Fin 2))`.
+
+## References
+
+* Arian Bërdëllima, Gabriele Steidl, *On $α$-Firmly Nonexpansive Operators in $r$-Uniformly
+  Convex Spaces*, arXiv:2104.05304 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -305,7 +310,7 @@ private noncomputable def maximalSupportSeq {α : Type*} [MeasurableSpace α]
     ℕ → {q : Lp ℝ p μ × ℝ // q.1 ∈ S ∧ 0 < q.2} :=
   Nat.rec ⟨(0, 1), S.zero_mem, zero_lt_one⟩ fun n st ↦
     let hex := exists_step_maximal_support hμ₀_le hμ₀μ hp_top S mSup hmSup n
-      st.1.1 st.2.1 st.2.2
+      st.val.1 st.property.1 st.property.2
     ⟨(Classical.choose hex, Classical.choose (Classical.choose_spec hex)),
       (Classical.choose_spec (Classical.choose_spec hex)).1,
       (Classical.choose_spec (Classical.choose_spec hex)).2.1⟩
@@ -317,8 +322,8 @@ private lemma maximalSupportSeq_succ_spec {α : Type*} [MeasurableSpace α]
     (hmSup : ∀ n : ℕ, ∃ u ∈ S, mSup - 1 / (n + 1 : ℝ) < μ₀.real {x | (u : α → ℝ) x ≠ 0})
     (n : ℕ) :
     let seq := maximalSupportSeq hμ₀_le hμ₀μ hp_top S mSup hmSup
-    let s : ℕ → Lp ℝ p μ := fun k ↦ (seq k).1.1
-    let d : ℕ → ℝ := fun k ↦ (seq k).1.2
+    let s : ℕ → Lp ℝ p μ := fun k ↦ (seq k).val.1
+    let d : ℕ → ℝ := fun k ↦ (seq k).val.2
     d (n + 1) ≤ d n ∧
       μ₀.real {x | (s n : α → ℝ) x ≠ 0 ∧ |(s n : α → ℝ) x| < d (n + 1)} ≤ (1 / 2 : ℝ) ^ (n + 1) ∧
       mSup - 1 / (n + 1 : ℝ) ≤ μ₀.real {x | (s (n + 1) : α → ℝ) x ≠ 0} ∧
@@ -328,9 +333,9 @@ private lemma maximalSupportSeq_succ_spec {α : Type*} [MeasurableSpace α]
   dsimp only [maximalSupportSeq]
   exact (Classical.choose_spec (Classical.choose_spec
     (exists_step_maximal_support hμ₀_le hμ₀μ hp_top S mSup hmSup n
-      (maximalSupportSeq hμ₀_le hμ₀μ hp_top S mSup hmSup n).1.1
-      (maximalSupportSeq hμ₀_le hμ₀μ hp_top S mSup hmSup n).2.1
-      (maximalSupportSeq hμ₀_le hμ₀μ hp_top S mSup hmSup n).2.2))).2.2
+      (maximalSupportSeq hμ₀_le hμ₀μ hp_top S mSup hmSup n).val.1
+      (maximalSupportSeq hμ₀_le hμ₀μ hp_top S mSup hmSup n).property.1
+      (maximalSupportSeq hμ₀_le hμ₀μ hp_top S mSup hmSup n).property.2))).2.2
 
 /-- **Maximal-support subspace element**: if `μ` is `σ`-finite, `1 ≤ p < ∞`, and `S` is a
 norm-closed real linear subspace of `Lp ℝ p μ`, then there exist a measurable set `A` and an
@@ -366,8 +371,8 @@ theorem exists_maximal_support_of_isClosed {α : Type*} [MeasurableSpace α] {μ
   have hμμ₀ : μ ≪ μ₀ :=
     withDensity_absolutelyContinuous' hg₀_meas.ennreal_ofReal.aemeasurable
       (Eventually.of_forall fun x ↦ (ENNReal.ofReal_pos.mpr (hg₀_pos x)).ne')
-  let mSup : ℝ := ⨆ u : S, μ₀.real {x | (u.1 : α → ℝ) x ≠ 0}
-  have hbdd : BddAbove (range fun u : S ↦ μ₀.real {x | (u.1 : α → ℝ) x ≠ 0}) :=
+  let mSup : ℝ := ⨆ u : S, μ₀.real {x | (u.val : α → ℝ) x ≠ 0}
+  have hbdd : BddAbove (range fun u : S ↦ μ₀.real {x | (u.val : α → ℝ) x ≠ 0}) :=
     ⟨μ₀.real univ, by rintro _ ⟨u, rfl⟩; exact measureReal_mono (subset_univ _)⟩
   have hmSup_le : ∀ u ∈ S, μ₀.real {x | (u : α → ℝ) x ≠ 0} ≤ mSup := fun u hu ↦
     le_ciSup hbdd ⟨u, hu⟩
@@ -378,10 +383,10 @@ theorem exists_maximal_support_of_isClosed {α : Type*} [MeasurableSpace α] {μ
       obtain ⟨⟨u, hu⟩, h⟩ := exists_lt_of_lt_ciSup hlt
       exact ⟨u, hu, h⟩
   let seq := maximalSupportSeq hμ₀_le hμ₀μ hp_top S mSup hmSup_approx
-  let s : ℕ → Lp ℝ p μ := fun n ↦ (seq n).1.1
-  let d : ℕ → ℝ := fun n ↦ (seq n).1.2
-  have hs_mem : ∀ n, s n ∈ S := fun n ↦ (seq n).2.1
-  have hd_pos : ∀ n, 0 < d n := fun n ↦ (seq n).2.2
+  let s : ℕ → Lp ℝ p μ := fun n ↦ (seq n).val.1
+  let d : ℕ → ℝ := fun n ↦ (seq n).val.2
+  have hs_mem : ∀ n, s n ∈ S := fun n ↦ (seq n).property.1
+  have hd_pos : ∀ n, 0 < d n := fun n ↦ (seq n).property.2
   have hstep_spec : ∀ n, d (n + 1) ≤ d n ∧
       μ₀.real {x | (s n : α → ℝ) x ≠ 0 ∧ |(s n : α → ℝ) x| < d (n + 1)} ≤ (1 / 2 : ℝ) ^ (n + 1) ∧
       mSup - 1 / (n + 1 : ℝ) ≤ μ₀.real {x | (s (n + 1) : α → ℝ) x ≠ 0} ∧
@@ -853,11 +858,12 @@ private lemma eLpNorm_smul_withDensity {μ : Measure α} {p : ℝ≥0∞} [hp₁
   refine lintegral_congr fun x ↦ ?_
   simp only [Pi.mul_apply, eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ hp_pos.le]
 
-private lemma memLp_smul_of_memLp_withDensity {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+private lemma memLp_smul_of_memLp_withDensity {μ : Measure α} {p : ℝ≥0∞} [hp₁ : Fact (1 ≤ p)]
     (hp_top : p ≠ ∞) {w : α → ℝ} (hwm : Measurable w)
     (g : Lp E p (μ.withDensity (fun x ↦ ‖w x‖ₑ ^ p.toReal))) :
     MemLp (fun x ↦ w x • (g : α → E) x) p μ :=
-  (eLpNorm_smul_withDensity hp_top hwm g).trans_lt (Lp.eLpNorm_lt_top g)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp₁.out)).2
+    ((eLpNorm_smul_withDensity hp_top hwm g).trans_lt (Lp.eLpNorm_lt_top g))
 
 private lemma eLpNorm_inv_smul_withDensity {μ : Measure α} {p : ℝ≥0∞} [hp₁ : Fact (1 ≤ p)]
     (hp_top : p ≠ ∞) {w : α → ℝ} (hwm : Measurable w) (hw_nz : ∀ᵐ x ∂μ, w x ≠ 0)
@@ -884,11 +890,12 @@ private lemma eLpNorm_inv_smul_withDensity {μ : Measure α} {p : ℝ≥0∞} [h
     ENNReal.rpow_ne_top_of_nonneg hp_pos.le eNorm_ne_top
   rw [← mul_assoc, ENNReal.mul_inv_cancel hw_pos hw_ne_top, one_mul]
 
-private lemma memLp_inv_smul_withDensity {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+private lemma memLp_inv_smul_withDensity {μ : Measure α} {p : ℝ≥0∞} [hp₁ : Fact (1 ≤ p)]
     (hp_top : p ≠ ∞) {w : α → ℝ} (hwm : Measurable w) (hw_nz : ∀ᵐ x ∂μ, w x ≠ 0)
     (f : Lp E p μ) :
     MemLp (fun x ↦ (w x)⁻¹ • (f : α → E) x) p (μ.withDensity (fun x ↦ ‖w x‖ₑ ^ p.toReal)) :=
-  (eLpNorm_inv_smul_withDensity hp_top hwm hw_nz f).trans_lt (Lp.eLpNorm_lt_top f)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp₁.out)).2
+    ((eLpNorm_inv_smul_withDensity hp_top hwm hw_nz f).trans_lt (Lp.eLpNorm_lt_top f))
 
 private lemma ac_withDensity_enorm_rpow {μ : Measure α} {p : ℝ≥0∞}
     {w : α → ℝ} (hwm : Measurable w) (hw_nz : ∀ᵐ x ∂μ, w x ≠ 0) :

@@ -17,8 +17,8 @@ additivity, mirror/reversal symmetries, and blackboard framing on `FramedOriente
 - `OrientedPDCode.instDecidableEqCrossingComponent`, `OrientedPDCode.instFintypeCrossingComponent`:
   canonical decidable equality and finiteness on `CrossingComponent` (inducing `Component`).
 - `OrientedPDCode.componentOfHalfEdge`, `overComponent`, `underComponent`,
-  `disjointUnionOutgoingEquiv`, `disjointUnionComponentEquiv`, `reverseComponentEquiv`:
-  component projections and canonical outgoing/component bijections.
+  `reverseComponentEquiv`:
+  component projections and canonical orientation-reversal bijection.
 - `OrientedPDCode.componentWrithe`, `totalSelfWrithe`, `overLinkingNumber`, `doubledLinkingNumber`,
   `doubledTotalLinkingNumber`, `overLinkingMultiset`, `doubledLinkingMultiset`.
 - `OrientedPDCode.writhe_eq_totalSelfWrithe_add_doubledTotalLinkingNumber`, `finsum_*`,
@@ -357,165 +357,46 @@ private theorem ou_eq_of_crossing {D : OrientedPDCode n} {E : OrientedPDCode m}
    by rw [underComponent_eq_crossing, underComponent_eq_crossing, hp]
       exact h01 _ (by cases D.overPair i <;> simp)⟩
 
-/-- Canonical equivalence between outgoing half-edges of `D`, `E` and `D.disjointUnion E`. -/
-def disjointUnionOutgoingEquiv (D : OrientedPDCode n) (E : OrientedPDCode m) :
-    {h : Fin (4 * n) // D.orientation h = true} ⊕ {h : Fin (4 * m) // E.orientation h = true} ≃
-      {h : Fin (4 * (n + m)) // (D.disjointUnion E).orientation h = true} :=
-  (Equiv.subtypeSum (p := Sum.elim (D.orientation · = true) (E.orientation · = true))).symm.trans
-    ((disjointUnionHalfEdgeEquiv n m).subtypeEquiv fun x ↦ by rcases x with x | x <;> simp)
-
-/-- Defining equation for `TauCeti.OrientedPDCode.disjointUnionOutgoingEquiv`. -/
-theorem disjointUnionOutgoingEquiv_def (D : OrientedPDCode n) (E : OrientedPDCode m) :
-    D.disjointUnionOutgoingEquiv E = (Equiv.subtypeSum (p := Sum.elim (D.orientation · = true)
-      (E.orientation · = true))).symm.trans ((disjointUnionHalfEdgeEquiv n m).subtypeEquiv
-        fun x ↦ by rcases x with x | x <;> simp) := (rfl)
-
-/-- `disjointUnionOutgoingEquiv` embeds outgoing half-edges of `D` into the left block. -/
-@[simp] theorem disjointUnionOutgoingEquiv_inl (D : OrientedPDCode n) (E : OrientedPDCode m)
-    (x : {h : Fin (4 * n) // D.orientation h = true}) :
-    D.disjointUnionOutgoingEquiv E (.inl x) =
-      ⟨disjointUnionHalfEdgeEquiv n m (.inl x.val), by simp [x.property]⟩ := (rfl)
-
-/-- `disjointUnionOutgoingEquiv` embeds outgoing half-edges of `E` into the right block. -/
-@[simp] theorem disjointUnionOutgoingEquiv_inr (D : OrientedPDCode n) (E : OrientedPDCode m)
-    (y : {h : Fin (4 * m) // E.orientation h = true}) :
-    D.disjointUnionOutgoingEquiv E (.inr y) =
-      ⟨disjointUnionHalfEdgeEquiv n m (.inr y.val), by simp [y.property]⟩ := (rfl)
-
-/-- Inverse of `disjointUnionOutgoingEquiv` on left-block outgoing half-edges. -/
-@[simp] theorem disjointUnionOutgoingEquiv_symm_inl (D : OrientedPDCode n) (E : OrientedPDCode m)
-    (x : Fin (4 * n))
-    (hx : (D.disjointUnion E).orientation (disjointUnionHalfEdgeEquiv n m (.inl x)) = true) :
-    (D.disjointUnionOutgoingEquiv E).symm ⟨disjointUnionHalfEdgeEquiv n m (.inl x), hx⟩ =
-      .inl ⟨x, by simpa using hx⟩ := (D.disjointUnionOutgoingEquiv E).symm_apply_eq.mpr rfl
-
-/-- Inverse of `disjointUnionOutgoingEquiv` on right-block outgoing half-edges. -/
-@[simp] theorem disjointUnionOutgoingEquiv_symm_inr (D : OrientedPDCode n) (E : OrientedPDCode m)
-    (y : Fin (4 * m))
-    (hy : (D.disjointUnion E).orientation (disjointUnionHalfEdgeEquiv n m (.inr y)) = true) :
-    (D.disjointUnionOutgoingEquiv E).symm ⟨disjointUnionHalfEdgeEquiv n m (.inr y), hy⟩ =
-      .inr ⟨y, by simpa using hy⟩ := (D.disjointUnionOutgoingEquiv E).symm_apply_eq.mpr rfl
-
-/-- Outgoing component traversal on `D.disjointUnion E` via `disjointUnionOutgoingEquiv`. -/
-@[simp] theorem componentPermOutgoing_disjointUnion (D : OrientedPDCode n) (E : OrientedPDCode m) :
-    (D.disjointUnion E).componentPermOutgoing = (D.disjointUnionOutgoingEquiv E).permCongr
-      (Perm.sumCongr D.componentPermOutgoing E.componentPermOutgoing) := by
-  ext z; obtain ⟨x | y, rfl⟩ := (D.disjointUnionOutgoingEquiv E).surjective z <;> simp
-
-/-- Canonical decomposition of `(D.disjointUnion E).Component` as `D.Component ⊕ E.Component`. -/
-noncomputable def disjointUnionComponentEquiv (D : OrientedPDCode n) (E : OrientedPDCode m) :
-    D.Component ⊕ E.Component ≃ (D.disjointUnion E).Component :=
-  (Equiv.sumSumSumComm _ _ _ _).trans (Equiv.sumCongr
-    ((sameCycleQuotientSumCongrEquiv D.componentPermOutgoing E.componentPermOutgoing).symm.trans
-      ((D.disjointUnionOutgoingEquiv E).sameCycleQuotientCongr
-        (D.componentPermOutgoing_disjointUnion E))) (finSumFinEquiv.trans (finCongr (by simp))))
-
-/-- Defining equation for `TauCeti.OrientedPDCode.disjointUnionComponentEquiv`. -/
-theorem disjointUnionComponentEquiv_def (D : OrientedPDCode n) (E : OrientedPDCode m) :
-    D.disjointUnionComponentEquiv E = (Equiv.sumSumSumComm _ _ _ _).trans (Equiv.sumCongr
-      ((sameCycleQuotientSumCongrEquiv D.componentPermOutgoing E.componentPermOutgoing).symm.trans
-        ((D.disjointUnionOutgoingEquiv E).sameCycleQuotientCongr
-          (D.componentPermOutgoing_disjointUnion E)))
-      (finSumFinEquiv.trans (finCongr (by simp)))) := (rfl)
-
-/-- `disjointUnionComponentEquiv` maps left crossing components via `componentOfOutgoing`. -/
-@[simp] theorem disjointUnionComponentEquiv_inl_componentOfOutgoing (D : OrientedPDCode n)
-    (E : OrientedPDCode m) (x : {h : Fin (4 * n) // D.orientation h = true}) :
-    D.disjointUnionComponentEquiv E (.inl (D.componentOfOutgoing x)) = (D.disjointUnion
-      E).componentOfOutgoing ⟨disjointUnionHalfEdgeEquiv n m (.inl x.val), by simp [x.property]⟩ :=
-  by simp [disjointUnionComponentEquiv_def, componentOfOutgoing_def]
-
-/-- `disjointUnionComponentEquiv` maps right crossing components via `componentOfOutgoing`. -/
-@[simp] theorem disjointUnionComponentEquiv_inr_componentOfOutgoing (D : OrientedPDCode n)
-    (E : OrientedPDCode m) (y : {h : Fin (4 * m) // E.orientation h = true}) :
-    D.disjointUnionComponentEquiv E (.inr (E.componentOfOutgoing y)) = (D.disjointUnion
-      E).componentOfOutgoing ⟨disjointUnionHalfEdgeEquiv n m (.inr y.val), by simp [y.property]⟩ :=
-  by simp [disjointUnionComponentEquiv_def, componentOfOutgoing_def]
-
-/-- `disjointUnionComponentEquiv` maps left crossing-free circle components via `Fin.castAdd`. -/
-@[simp] theorem disjointUnionComponentEquiv_inl_inr (D : OrientedPDCode n) (E : OrientedPDCode m)
-    (i : Fin D.crossinglessComponentCount) : D.disjointUnionComponentEquiv E (.inl (.inr i)) =
-      .inr (Fin.cast (by simp) (Fin.castAdd E.crossinglessComponentCount i)) := (rfl)
-
-/-- `disjointUnionComponentEquiv` maps right crossing-free circle components via `Fin.natAdd`. -/
-@[simp] theorem disjointUnionComponentEquiv_inr_inr (D : OrientedPDCode n) (E : OrientedPDCode m)
-    (j : Fin E.crossinglessComponentCount) : D.disjointUnionComponentEquiv E (.inr (.inr j)) =
-      .inr (Fin.cast (by simp) (Fin.natAdd D.crossinglessComponentCount j)) := (rfl)
-
-/-- Inverse of `disjointUnionComponentEquiv` on left-block `componentOfOutgoing` classes. -/
-@[simp] theorem disjointUnionComponentEquiv_symm_componentOfOutgoing_inl (D : OrientedPDCode n)
-    (E : OrientedPDCode m) (x : Fin (4 * n))
-    (hx : (D.disjointUnion E).orientation (disjointUnionHalfEdgeEquiv n m (.inl x)) = true) :
-    (D.disjointUnionComponentEquiv E).symm ((D.disjointUnion E).componentOfOutgoing
-      ⟨disjointUnionHalfEdgeEquiv n m (.inl x), hx⟩) =
-      .inl (D.componentOfOutgoing ⟨x, by simpa using hx⟩) :=
-  (D.disjointUnionComponentEquiv E).symm_apply_eq.mpr
-    (D.disjointUnionComponentEquiv_inl_componentOfOutgoing E ⟨x, by simpa using hx⟩).symm
-
-/-- Inverse of `disjointUnionComponentEquiv` on right-block `componentOfOutgoing` classes. -/
-@[simp] theorem disjointUnionComponentEquiv_symm_componentOfOutgoing_inr (D : OrientedPDCode n)
-    (E : OrientedPDCode m) (y : Fin (4 * m))
-    (hy : (D.disjointUnion E).orientation (disjointUnionHalfEdgeEquiv n m (.inr y)) = true) :
-    (D.disjointUnionComponentEquiv E).symm ((D.disjointUnion E).componentOfOutgoing
-      ⟨disjointUnionHalfEdgeEquiv n m (.inr y), hy⟩) =
-      .inr (E.componentOfOutgoing ⟨y, by simpa using hy⟩) :=
-  (D.disjointUnionComponentEquiv E).symm_apply_eq.mpr
-    (D.disjointUnionComponentEquiv_inr_componentOfOutgoing E ⟨y, by simpa using hy⟩).symm
-
-/-- Inverse of `disjointUnionComponentEquiv` on left crossing-free circle components. -/
-@[simp] theorem disjointUnionComponentEquiv_symm_inr_castAdd (D : OrientedPDCode n)
-    (E : OrientedPDCode m) (i : Fin D.crossinglessComponentCount) :
-    (D.disjointUnionComponentEquiv E).symm
-      (.inr (Fin.cast (by simp) (Fin.castAdd E.crossinglessComponentCount i))) = .inl (.inr i) :=
-  (D.disjointUnionComponentEquiv E).symm_apply_eq.mpr
-    (D.disjointUnionComponentEquiv_inl_inr E i).symm
-
-/-- Inverse of `disjointUnionComponentEquiv` on right crossing-free circle components. -/
-@[simp] theorem disjointUnionComponentEquiv_symm_inr_natAdd (D : OrientedPDCode n)
-    (E : OrientedPDCode m) (j : Fin E.crossinglessComponentCount) :
-    (D.disjointUnionComponentEquiv E).symm
-      (.inr (Fin.cast (by simp) (Fin.natAdd D.crossinglessComponentCount j))) = .inr (.inr j) :=
-  (D.disjointUnionComponentEquiv E).symm_apply_eq.mpr
-    (D.disjointUnionComponentEquiv_inr_inr E j).symm
-
-/-- Left-summand half-edges in `D.disjointUnion E` map to `.inl (D.componentOfHalfEdge x)`. -/
+/-- Left-summand half-edges in `D.disjointUnion E` map to `.inl (D.componentOfHalfEdge x)` under
+`D.disjointUnionComponentEquiv E`. -/
 @[simp] theorem componentOfHalfEdge_disjointUnion_inl (D : OrientedPDCode n) (E : OrientedPDCode m)
     (x : Fin (4 * n)) : (D.disjointUnion E).componentOfHalfEdge (disjointUnionHalfEdgeEquiv n m
-      (.inl x)) = D.disjointUnionComponentEquiv E (.inl (D.componentOfHalfEdge x)) :=
-  hEdge_eq_map (D.disjointUnionComponentEquiv E ∘ Sum.inl)
+      (.inl x)) = (D.disjointUnionComponentEquiv E).symm (.inl (D.componentOfHalfEdge x)) :=
+  hEdge_eq_map ((D.disjointUnionComponentEquiv E).symm ∘ Sum.inl)
     (fun z ↦ disjointUnionHalfEdgeEquiv n m (.inl z)) (fun _ ↦ by simp) (fun _ ↦ by simp)
-    (disjointUnionComponentEquiv_inl_componentOfOutgoing D E) x
+    (fun h ↦ D.disjointUnionComponentEquiv_symm_inl_componentOfOutgoing E h) x
 
-/-- Right-summand half-edges in `D.disjointUnion E` map to `.inr (E.componentOfHalfEdge y)`. -/
+/-- Right-summand half-edges in `D.disjointUnion E` map to `.inr (E.componentOfHalfEdge y)` under
+`D.disjointUnionComponentEquiv E`. -/
 @[simp] theorem componentOfHalfEdge_disjointUnion_inr (D : OrientedPDCode n) (E : OrientedPDCode m)
     (y : Fin (4 * m)) : (D.disjointUnion E).componentOfHalfEdge (disjointUnionHalfEdgeEquiv n m
-      (.inr y)) = D.disjointUnionComponentEquiv E (.inr (E.componentOfHalfEdge y)) :=
-  hEdge_eq_map (D.disjointUnionComponentEquiv E ∘ Sum.inr)
+      (.inr y)) = (D.disjointUnionComponentEquiv E).symm (.inr (E.componentOfHalfEdge y)) :=
+  hEdge_eq_map ((D.disjointUnionComponentEquiv E).symm ∘ Sum.inr)
     (fun z ↦ disjointUnionHalfEdgeEquiv n m (.inr z)) (fun _ ↦ by simp) (fun _ ↦ by simp)
-    (disjointUnionComponentEquiv_inr_componentOfOutgoing D E) y
+    (fun h ↦ D.disjointUnionComponentEquiv_symm_inr_componentOfOutgoing E h) y
 
 /-- Over-component at left crossing `Fin.castAdd m i` in `D.disjointUnion E`. -/
 @[simp] theorem overComponent_disjointUnion_castAdd (D : OrientedPDCode n) (E : OrientedPDCode m)
     (i : Fin n) : (D.disjointUnion E).overComponent (Fin.castAdd m i) =
-      D.disjointUnionComponentEquiv E (.inl (D.overComponent i)) :=
+      (D.disjointUnionComponentEquiv E).symm (.inl (D.overComponent i)) :=
   (ou_eq_of_crossing (_ ∘ Sum.inl) i _ (by simp) fun _ _ ↦ by simp).1
 
 /-- Under-component at left crossing `Fin.castAdd m i` in `D.disjointUnion E`. -/
 @[simp] theorem underComponent_disjointUnion_castAdd (D : OrientedPDCode n) (E : OrientedPDCode m)
     (i : Fin n) : (D.disjointUnion E).underComponent (Fin.castAdd m i) =
-      D.disjointUnionComponentEquiv E (.inl (D.underComponent i)) :=
+      (D.disjointUnionComponentEquiv E).symm (.inl (D.underComponent i)) :=
   (ou_eq_of_crossing (_ ∘ Sum.inl) i _ (by simp) fun _ _ ↦ by simp).2
 
 /-- Over-component at right crossing `Fin.natAdd n j` in `D.disjointUnion E`. -/
 @[simp] theorem overComponent_disjointUnion_natAdd (D : OrientedPDCode n) (E : OrientedPDCode m)
     (j : Fin m) : (D.disjointUnion E).overComponent (Fin.natAdd n j) =
-      D.disjointUnionComponentEquiv E (.inr (E.overComponent j)) :=
+      (D.disjointUnionComponentEquiv E).symm (.inr (E.overComponent j)) :=
   (ou_eq_of_crossing (_ ∘ Sum.inr) j _ (by simp) fun _ _ ↦ by simp).1
 
 /-- Under-component at right crossing `Fin.natAdd n j` in `D.disjointUnion E`. -/
 @[simp] theorem underComponent_disjointUnion_natAdd (D : OrientedPDCode n) (E : OrientedPDCode m)
     (j : Fin m) : (D.disjointUnion E).underComponent (Fin.natAdd n j) =
-      D.disjointUnionComponentEquiv E (.inr (E.underComponent j)) :=
+      (D.disjointUnionComponentEquiv E).symm (.inr (E.underComponent j)) :=
   (ou_eq_of_crossing (_ ∘ Sum.inr) j _ (by simp) fun _ _ ↦ by simp).2
 
 /-- Total self-writhe is additive under oriented disjoint union. -/

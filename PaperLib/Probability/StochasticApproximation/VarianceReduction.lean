@@ -90,6 +90,12 @@ recursive error process on filtered measure spaces:
   `ProbabilityTheory.spider_ae_tendsto_norm_zero_of_step_bound`.
 * `ProbabilityTheory.exists_nontrivial_miniBatchAvg_strict_fpc`,
   `ProbabilityTheory.exists_nontrivial_spider_refresh_window`.
+
+## References
+
+* Camille Castera, Jérôme Bolte, Cédric Févotte, Edouard Pauwels, *Second-order step-size tuning
+  of SGD for non-convex optimization*, arXiv:2103.03570 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

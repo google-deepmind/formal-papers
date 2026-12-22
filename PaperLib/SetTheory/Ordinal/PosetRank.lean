@@ -75,7 +75,7 @@ variable {A B : Type u} [Preorder A] [WellFoundedLT A] [Preorder B] [WellFounded
 $\mathrm{rank}_{(A, \le)}(a) = \bigsqcup_{b < a} (\mathrm{rank}_{(A, \le)}(b) + 1)$. -/
 theorem rank_eq_iSup_add_one (a : A) :
     WellFounded.rank (α := A) (· < ·) a =
-      ⨆ b : {b : A // b < a}, (WellFounded.rank (α := A) (· < ·) b.1 + 1) := by
+      ⨆ b : {b : A // b < a}, (WellFounded.rank (α := A) (· < ·) b.val + 1) := by
   rw [WellFounded.rank_eq]
   simp_rw [Order.succ_eq_add_one]
 
@@ -415,7 +415,7 @@ $\beta \in \mathrm{Set.Iio}\;\alpha$, its element rank in $\mathrm{Set.Iio}\;\al
 $\mathrm{Ordinal.lift}(\beta)$. -/
 @[simp, grind =]
 theorem rank_Iio_ordinal (α : Ordinal.{u}) (β : Set.Iio α) :
-    WellFounded.rank (· < ·) β = Ordinal.lift.{u + 1, u} β.1 := by
+    WellFounded.rank (· < ·) β = Ordinal.lift.{u + 1, u} β.val := by
   obtain ⟨β, hβ⟩ := β
   induction β using WellFoundedLT.induction with
   | ind β ih =>
@@ -453,7 +453,7 @@ theorem posetRank_Iio_ordinal (α : Ordinal.{u}) :
 $\mathrm{rank}_{\mathrm{Fin}\;n}(i) = i$. -/
 @[simp, grind =]
 theorem rank_fin (n : ℕ) (i : Fin n) :
-    WellFounded.rank (· < ·) i = (i.1 : Ordinal.{0}) := by
+    WellFounded.rank (· < ·) i = (i.val : Ordinal.{0}) := by
   obtain ⟨k, hk⟩ := i
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -535,24 +535,24 @@ theorem countable_Iio_omega0_opow_nat (n : ℕ) :
     have hpow : Ordinal.omega0 ^ ((n + 1 : ℕ) : Ordinal.{0}) = d * Ordinal.omega0 := by
       rw [Nat.cast_add, Nat.cast_one, Ordinal.opow_add, Ordinal.opow_one]
     have hdiv_lt : ∀ x : Set.Iio (Ordinal.omega0 ^ ((n + 1 : ℕ) : Ordinal.{0})),
-        x.1 / d < Ordinal.omega0 := by
+        x.val / d < Ordinal.omega0 := by
       intro x
       by_contra! hle
-      have h1 : d * Ordinal.omega0 ≤ d * (x.1 / d) :=
+      have h1 : d * Ordinal.omega0 ≤ d * (x.val / d) :=
         (Ordinal.isNormal_mul_right hd_pos).monotone hle
-      have h2 : d * (x.1 / d) ≤ x.1 := by
-        conv_rhs => rw [← Ordinal.div_add_mod x.1 d]
+      have h2 : d * (x.val / d) ≤ x.val := by
+        conv_rhs => rw [← Ordinal.div_add_mod x.val d]
         exact le_self_add
-      have hx : x.1 < d * Ordinal.omega0 := hpow ▸ x.2
+      have hx : x.val < d * Ordinal.omega0 := hpow ▸ x.property
       exact hx.not_ge (h1.trans h2)
     let f : Set.Iio (Ordinal.omega0 ^ ((n + 1 : ℕ) : Ordinal.{0})) →
         Set.Iio (Ordinal.omega0 : Ordinal.{0}) × Set.Iio d :=
-      fun x ↦ ⟨⟨x.1 / d, hdiv_lt x⟩, ⟨x.1 % d, Ordinal.mod_lt x.1 hd_ne⟩⟩
+      fun x ↦ ⟨⟨x.val / d, hdiv_lt x⟩, ⟨x.val % d, Ordinal.mod_lt x.val hd_ne⟩⟩
     have hf : Function.Injective f := by
       intro x y hxy
-      have hdiv : x.1 / d = y.1 / d := congrArg (fun p ↦ p.1.1) hxy
-      have hmod : x.1 % d = y.1 % d := congrArg (fun p ↦ p.2.1) hxy
-      exact Subtype.ext ((Ordinal.div_add_mod x.1 d).symm.trans
+      have hdiv : x.val / d = y.val / d := congrArg (fun p ↦ p.1.val) hxy
+      have hmod : x.val % d = y.val % d := congrArg (fun p ↦ p.2.val) hxy
+      exact Subtype.ext ((Ordinal.div_add_mod x.val d).symm.trans
         (by rw [hdiv, hmod, Ordinal.div_add_mod]))
     exact hf.countable
 
@@ -655,10 +655,10 @@ theorem rank_orderIso_lift {A : Type u} {B : Type (max u v)} [Preorder A] [Preor
         _ = Ordinal.lift.{v} (Order.succ (WellFounded.rank (α := A) (· < ·) (e.symm b))) := by
               rw [Order.succ_eq_add_one, Order.succ_eq_add_one, Ordinal.lift_add_one]
         _ ≤ ⨆ c : { c : A // c < a },
-              Ordinal.lift.{v} (Order.succ (WellFounded.rank (α := A) (· < ·) c.1)) :=
+              Ordinal.lift.{v} (Order.succ (WellFounded.rank (α := A) (· < ·) c.val)) :=
               Ordinal.le_iSup
                 (fun c : { c : A // c < a } ↦
-                  Ordinal.lift.{v} (Order.succ (WellFounded.rank (α := A) (· < ·) c.1)))
+                  Ordinal.lift.{v} (Order.succ (WellFounded.rank (α := A) (· < ·) c.val)))
                 ⟨e.symm b, hba⟩
     · rw [Ordinal.iSup_le_iff]
       rintro ⟨c, hc⟩
@@ -668,10 +668,10 @@ theorem rank_orderIso_lift {A : Type u} {B : Type (max u v)} [Preorder A] [Preor
               rw [Order.succ_eq_add_one, Order.succ_eq_add_one, Ordinal.lift_add_one]
         _ = Order.succ (WellFounded.rank (α := B) (· < ·) (e c)) := by rw [ih c hc]
         _ ≤ ⨆ b : { b : B // b < e a },
-              Order.succ (WellFounded.rank (α := B) (· < ·) b.1) :=
+              Order.succ (WellFounded.rank (α := B) (· < ·) b.val) :=
               Ordinal.le_iSup
                 (fun b : { b : B // b < e a } ↦
-                  Order.succ (WellFounded.rank (α := B) (· < ·) b.1))
+                  Order.succ (WellFounded.rank (α := B) (· < ·) b.val))
                 ⟨e c, hce⟩
 
 /-- For any universe-lifted order-isomorphic copy $e : A \simeq_o B$ with $A : \mathrm{Type}\;u$
@@ -730,7 +730,7 @@ theorem posetRank_lt_omega_one_of_countable [Countable A] :
     | ind a ih =>
       rw [WellFounded.rank_eq]
       exact Ordinal.iSup_lt_omega_one fun b ↦
-        (Cardinal.isSuccLimit_omega 1).succ_lt (ih b.1 b.2)
+        (Cardinal.isSuccLimit_omega 1).succ_lt (ih b.val b.property)
   rw [posetRank_def]
   exact Ordinal.iSup_lt_omega_one fun a ↦
     (Cardinal.isSuccLimit_omega 1).succ_lt (hrank a)

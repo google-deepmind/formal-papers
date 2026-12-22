@@ -7,14 +7,15 @@ public import Mathlib.LinearAlgebra.Matrix.Symmetric
 
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Data.Fin.SuccPred
-import TauCeti.LinearAlgebra.Matrix.Divisibility
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
 # Weighted Grounded Laplacians, Kirchhoff's Matrix-Tree Theorem, and Single-Cofactor Identity
 
 Over an arbitrary commutative ring `R`, this module develops `SimpleGraph.weightedLapMatrix`,
 `SimpleGraph.groundedLapMatrix`, `SimpleGraph.coneWeight`, and `SimpleGraph.edgeFinsetClassical`,
-proving via Cauchy–Binet (`TauCeti.LinearAlgebra.Matrix.Divisibility`) and integer unimodularity:
+proving via Cauchy–Binet (`TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular`) and integer
+unimodularity:
 1. Weighted & grounded Laplacians: entrywise API, symmetry, column/row sums,
    `eq_groundedLapMatrix_of_support`, `submatrix_weightedLapMatrix_coneGraph_some`.
 2. Kirchhoff's Weighted Matrix-Tree Theorem (`det_groundedLapMatrix_eq_sum_spanningTree_cone`,
@@ -246,7 +247,7 @@ private lemma det_mul_diag_mul_t {ι m R : Type*} [Fintype ι] [DecidableEq ι]
         if hs : s.card = Fintype.card ι then
           let φ : ι ≃ s := Fintype.equivOfCardEq (by simp [hs])
           (∏ x ∈ s, w x) *
-            ((A.submatrix id (fun i ↦ (φ i).1)).det * (B.submatrix id (fun i ↦ (φ i).1)).det)
+            ((A.submatrix id (fun i ↦ (φ i).val)).det * (B.submatrix id (fun i ↦ (φ i).val)).det)
         else 0 := by
   classical
   rw [Matrix.det_mul_eq_sum_prod_mul_det_submatrix,
@@ -262,7 +263,7 @@ private lemma det_mul_diag_mul_t {ι m R : Type*} [Fintype ι] [DecidableEq ι]
   have hscard : s.card = Fintype.card ι := (Finset.mem_powersetCard.mp hs).2
   simp only [hscard, ↓reduceDIte]
   let φ : ι ≃ s := Fintype.equivOfCardEq (by simp [hscard])
-  let e : ι → m := fun i ↦ (φ i).1
+  let e : ι → m := fun i ↦ (φ i).val
   have hsum_eq : (∑ f ∈ (Finset.univ.filter (Function.Injective : (ι → m) → Prop)).filter
         (fun f ↦ Finset.univ.image f = s),
           (∏ i : ι, (A * Matrix.diagonal w) i (f i)) * (Bᵀ.submatrix f id).det) =
@@ -272,7 +273,8 @@ private lemma det_mul_diag_mul_t {ι m R : Type*} [Fintype ι] [DecidableEq ι]
     · intro σ _; rw [Finset.mem_filter, Finset.mem_filter]
       refine ⟨⟨Finset.mem_univ _, (Subtype.val_injective.comp φ.injective).comp σ.injective⟩, ?_⟩
       ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and, Function.comp_apply, e]
-      exact ⟨by rintro ⟨i, rfl⟩; exact (φ (σ i)).2, fun hx ↦ ⟨σ.symm (φ.symm ⟨x, hx⟩), by simp⟩⟩
+      exact ⟨by rintro ⟨i, rfl⟩; exact (φ (σ i)).property,
+        fun hx ↦ ⟨σ.symm (φ.symm ⟨x, hx⟩), by simp⟩⟩
     · intro σ₁ _ σ₂ _ h; ext i; exact φ.injective (Subtype.ext (congrFun h i))
     · intro f hf; rw [Finset.mem_filter, Finset.mem_filter] at hf
       let g : ι → ι := fun i ↦ φ.symm ⟨f i, hf.2 ▸ Finset.mem_image_of_mem f (Finset.mem_univ i)⟩
@@ -287,7 +289,7 @@ private lemma det_mul_diag_mul_t {ι m R : Type*} [Fintype ι] [DecidableEq ι]
           (((Equiv.Perm.sign σ : ℤ) : R) * ∏ i : ι, A i (e (σ i))) := fun σ ↦ by
     simp_rw [Matrix.mul_diagonal, Finset.prod_mul_distrib]
     have hw : (∏ i : ι, w (e (σ i))) = ∏ x ∈ s, w x := by
-      rw [Equiv.prod_comp σ (fun i ↦ w (e i)), Equiv.prod_comp φ (fun x : s ↦ w x.1),
+      rw [Equiv.prod_comp σ (fun i ↦ w (e i)), Equiv.prod_comp φ (fun x : s ↦ w x.val),
         Finset.prod_coe_sort]
     have hdetB : (Bᵀ.submatrix (e ∘ σ) id).det =
         ((Equiv.Perm.sign σ : ℤ) : R) * (B.submatrix id e).det := by
@@ -325,7 +327,7 @@ private lemma det_col_single {V R : Type*} [Fintype V] [DecidableEq V] [CommRing
       show M (Equiv.Perm.ofSubtype τ y) y = 1 by simp [Equiv.Perm.ofSubtype_apply_of_not_mem, hcol],
       one_mul, Finset.prod_subtype (p := (· ≠ y)) (Finset.univ.erase y) (by simp)]
     exact Finset.prod_congr rfl fun i _ ↦ by
-      simp [Equiv.Perm.ofSubtype_apply_of_mem, show i.1 ≠ y from i.2]
+      simp [Equiv.Perm.ofSubtype_apply_of_mem, show i.val ≠ y from i.property]
 
 variable {V : Type*}
 
@@ -383,14 +385,14 @@ private noncomputable def walkVec {H : SimpleGraph (Option V)} {ι : Type*} [Dec
 private lemma sum_walkVec_mul_incCol {H : SimpleGraph (Option V)} {ι : Type*}
     [Fintype ι] [DecidableEq ι] (φ : ι ≃ H.edgeSet) {u v : Option V}
     (w : H.Walk u v) (i : V) :
-    ∑ j : ι, walkVec φ w j * incCol (φ j).1 i = deltaVec v i - deltaVec u i := by
+    ∑ j : ι, walkVec φ w j * incCol (φ j).val i = deltaVec v i - deltaVec u i := by
   induction w with
   | nil => simp [walkVec]
   | @cons a b c h w ih =>
     simp only [walkVec, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul, Finset.sum_add_distrib]
     rw [ih, show (∑ j : ι,
         (edgeSign a b * ((Pi.single (φ.symm ⟨s(a, b), h⟩) (1 : ℤ) : ι → ℤ) j)) *
-          incCol (φ j).1 i) = edgeSign a b * incCol s(a, b) i by
+          incCol (φ j).val i) = edgeSign a b * incCol s(a, b) i by
       rw [Finset.sum_eq_single (φ.symm ⟨s(a, b), h⟩)
         (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (fun hm ↦ absurd (Finset.mem_univ _) hm)]
       simp, edgeSign_mul_incCol]; ring
@@ -427,8 +429,8 @@ private lemma le_of_insert_apex {G : SimpleGraph V} (S : Finset (Sym2 (Option V)
   fun _ _ huv ↦ (mem_edgeFinsetClassical _ _).mp (insert_apex_sub G S hSsub y huv.1)
 
 private lemma det_inc_sq_one {H : SimpleGraph (Option V)} (hconn : H.Connected)
-    (φ : V ≃ H.edgeSet) : (Matrix.of fun i j ↦ incCol (φ j).1 i).det ^ 2 = 1 := by
-  let M : Matrix V V ℤ := Matrix.of fun i j ↦ incCol (φ j).1 i
+    (φ : V ≃ H.edgeSet) : (Matrix.of fun i j ↦ incCol (φ j).val i).det ^ 2 = 1 := by
+  let M : Matrix V V ℤ := Matrix.of fun i j ↦ incCol (φ j).val i
   let Q : Matrix V V ℤ := Matrix.of fun x j ↦ walkVec φ (hconn none (some x)).some j
   have hQM : Q * Mᵀ = 1 := by
     ext x i; rw [Matrix.mul_apply]
@@ -440,9 +442,9 @@ private lemma det_inc_sq_one {H : SimpleGraph (Option V)} (hconn : H.Connected)
   rcases Int.isUnit_iff.mp (isUnit_iff_exists_inv'.mpr ⟨Q.det, hdet⟩) with h1 | h1 <;> simp [M, h1]
 
 private lemma det_inc_zero {H : SimpleGraph (Option V)} (hnc : ¬H.Connected)
-    (φ : V ≃ H.edgeSet) : (Matrix.of fun i j ↦ incCol (φ j).1 i).det = 0 := by
+    (φ : V ≃ H.edgeSet) : (Matrix.of fun i j ↦ incCol (φ j).val i).det = 0 := by
   classical
-  let M : Matrix V V ℤ := Matrix.of fun i j ↦ incCol (φ j).1 i
+  let M : Matrix V V ℤ := Matrix.of fun i j ↦ incCol (φ j).val i
   obtain ⟨v₀, hv₀⟩ : ∃ v₀ : Option V, ¬H.Reachable none v₀ := by
     by_contra hall; push Not at hall; exact hnc ⟨fun u v ↦ (hall u).symm.trans (hall v)⟩
   cases v₀ with
@@ -452,9 +454,10 @@ private lemma det_inc_zero {H : SimpleGraph (Option V)} (hnc : ¬H.Connected)
     let c : V → ℤ := fun i ↦ if i ∈ C then 1 else 0
     have hsum0 : (∑ i : V, (c i) • M i) = 0 := by
       ext j; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-      have hpair : H.Adj (φ j).1.out.1 (φ j).1.out.2 := by
-        have hmem : (φ j).1 ∈ H.edgeSet := (φ j).2; rwa [← mem_edgeSet, Sym2.mk_fst_out_snd_out]
-      have hreach : H.Reachable (φ j).1.out.1 (some x₀) ↔ H.Reachable (φ j).1.out.2 (some x₀) :=
+      have hpair : H.Adj (φ j).val.out.1 (φ j).val.out.2 := by
+        have hmem : (φ j).val ∈ H.edgeSet :=
+            (φ j).property; rwa [← mem_edgeSet, Sym2.mk_fst_out_snd_out]
+      have hreach : H.Reachable (φ j).val.out.1 (some x₀) ↔ H.Reachable (φ j).val.out.2 (some x₀) :=
         ⟨fun h ↦ hpair.symm.reachable.trans h, fun h ↦ hpair.reachable.trans h⟩
       have hsum_d : ∀ u : Option V,
           (∑ i : V, c i * deltaVec u i) = if H.Reachable u (some x₀) then 1 else 0 := fun u ↦ by
@@ -463,8 +466,8 @@ private lemma det_inc_zero {H : SimpleGraph (Option V)} (hnc : ¬H.Connected)
         | some a =>
           rw [Finset.sum_eq_single a (fun _ _ hia ↦ by simp [deltaVec_some, hia])
             (fun hm ↦ absurd (Finset.mem_univ a) hm)]; simp [c, C, deltaVec_some]
-      calc ∑ i : V, c i * M i j = (∑ i : V, c i * deltaVec (φ j).1.out.1 i) -
-              (∑ i : V, c i * deltaVec (φ j).1.out.2 i) := by
+      calc ∑ i : V, c i * M i j = (∑ i : V, c i * deltaVec (φ j).val.out.1 i) -
+              (∑ i : V, c i * deltaVec (φ j).val.out.2 i) := by
             rw [← Finset.sum_sub_distrib]
             exact Finset.sum_congr rfl fun i _ ↦ by simp [M, incCol, mul_sub]
         _ = 0 := by rw [hsum_d, hsum_d]; simp [hreach]
@@ -476,9 +479,9 @@ private lemma det_inc_tree_dichotomy (G : SimpleGraph V) (S : Finset (Sym2 (Opti
     (hSsub : S ⊆ (coneGraph G).edgeFinsetClassical) (hScard : S.card = Fintype.card V)
     (φ : V ≃ S) :
     ((fromEdgeSet (S : Set (Sym2 (Option V)))).IsTree →
-      (Matrix.of fun i j ↦ incCol (φ j).1 i).det ^ 2 = 1) ∧
+      (Matrix.of fun i j ↦ incCol (φ j).val i).det ^ 2 = 1) ∧
     (¬(fromEdgeSet (S : Set (Sym2 (Option V)))).IsTree →
-      (Matrix.of fun i j ↦ incCol (φ j).1 i).det = 0) := by
+      (Matrix.of fun i j ↦ incCol (φ j).val i).det = 0) := by
   have hedge := fromEdgeSet_eq_of_sub G S hSsub
   refine ⟨fun hT ↦ det_inc_sq_one hT.connected (φ.trans (Set.equivOfEq hedge.symm)), fun hnT ↦ ?_⟩
   have hnc : ¬(fromEdgeSet (S : Set (Sym2 (Option V)))).Connected := fun hconn ↦ by
@@ -626,8 +629,8 @@ theorem det_groundedLapMatrix_eq_sum_spanningTree_cone (G : SimpleGraph V) {w : 
           if hs : S.card = Fintype.card V then
             let φ : V ≃ S := Fintype.equivOfCardEq (by simp [hs])
             (∏ x ∈ S, coneEW G w d x) *
-              (((incMat V R).submatrix id (fun i ↦ (φ i).1)).det *
-                ((incMat V R).submatrix id (fun i ↦ (φ i).1)).det)
+              (((incMat V R).submatrix id (fun i ↦ (φ i).val)).det *
+                ((incMat V R).submatrix id (fun i ↦ (φ i).val)).det)
           else 0) =
         ∑ S ∈ ((coneGraph G).edgeFinsetClassical.powersetCard (Fintype.card V)).filter
             (fun S : Finset (Sym2 (Option V)) ↦
@@ -636,8 +639,8 @@ theorem det_groundedLapMatrix_eq_sum_spanningTree_cone (G : SimpleGraph V) {w : 
       rw [Finset.sum_filter]; refine Finset.sum_congr rfl fun S hS ↦ ?_
       obtain ⟨hSsub, hScard⟩ := Finset.mem_powersetCard.mp hS; simp only [hScard, ↓reduceDIte]
       let φ : V ≃ S := Fintype.equivOfCardEq (by simp [hScard])
-      let Mℤ : Matrix V V ℤ := Matrix.of fun i j ↦ incCol (φ j).1 i
-      have hMR : (incMat V R).submatrix id (fun i ↦ (φ i).1) = Mℤ.map (fun x : ℤ ↦ (x : R)) := by
+      let Mℤ : Matrix V V ℤ := Matrix.of fun i j ↦ incCol (φ j).val i
+      have hMR : (incMat V R).submatrix id (fun i ↦ (φ i).val) = Mℤ.map (fun x : ℤ ↦ (x : R)) := by
         ext i j; simp [incMat, Mℤ]
       have hprod : (∏ e ∈ S, coneEW G w d e) = ∏ e ∈ S, sym2Weight (coneWeight w d) e :=
         Finset.prod_congr rfl fun e he ↦ by
@@ -726,34 +729,34 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 private lemma det_single_zero_of_mem (S : Finset (Sym2 (Option V))) (z y : V)
     (ψ : {j : V // j ≠ y} ≃ S) (hmem : s(some z, (none : Option V)) ∈ S) :
     (Matrix.of fun i j ↦
-      if hj : j = y then deltaVec (some z) i else incCol (ψ ⟨j, hj⟩).1 i).det = 0 := by
+      if hj : j = y then deltaVec (some z) i else incCol (ψ ⟨j, hj⟩).val i).det = 0 := by
   let M : Matrix V V ℤ := Matrix.of fun i j ↦
-    if hj : j = y then deltaVec (some z) i else incCol (ψ ⟨j, hj⟩).1 i
+    if hj : j = y then deltaVec (some z) i else incCol (ψ ⟨j, hj⟩).val i
   let j₀ : {j : V // j ≠ y} := ψ.symm ⟨s(some z, none), hmem⟩
   obtain ⟨s, -, hs⟩ := incCol_apex_pm z
-  have hcol : ∀ i, M i j₀.1 = s * M i y := fun i ↦ by
-    simp only [M, of_apply, j₀.2, ↓reduceDIte]
+  have hcol : ∀ i, M i j₀.val = s * M i y := fun i ↦ by
+    simp only [M, of_apply, j₀.property, ↓reduceDIte]
     exact (congrArg (fun e ↦ incCol e i) (congrArg Subtype.val (ψ.apply_symm_apply _))).trans (hs i)
-  let c : V → ℤ := fun j ↦ if j = j₀.1 then 1 else if j = y then -s else 0
+  let c : V → ℤ := fun j ↦ if j = j₀.val then 1 else if j = y then -s else 0
   have hzero : ∀ i, ∑ j : V, (c j) • M i j = 0 := fun i ↦ by
     have hc : ∀ j : V, (c j) • M i j =
-        (if j = j₀.1 then M i j else 0) + (if j = y then (-s) * M i j else 0) := fun j ↦ by
-      have hne : j₀.1 ≠ y := j₀.2
-      by_cases h1 : j = j₀.1
+        (if j = j₀.val then M i j else 0) + (if j = y then (-s) * M i j else 0) := fun j ↦ by
+      have hne : j₀.val ≠ y := j₀.property
+      by_cases h1 : j = j₀.val
       · subst h1; simp [c, hne]
       · by_cases h2 : j = y
         · subst h2; simp [c, h1]
         · simp [c, h1, h2]
     simp_rw [hc, Finset.sum_add_distrib, Finset.sum_ite_eq']
     simp only [Finset.mem_univ, ite_true]; rw [hcol i]; ring
-  have hdet := Matrix.det_updateCol_sum M j₀.1 c
-  have hupd : M.updateCol j₀.1 (fun i ↦ ∑ j : V, (c j) • M i j) = M.updateCol j₀.1 0 := by
-    ext i j; by_cases h : j = j₀.1
+  have hdet := Matrix.det_updateCol_sum M j₀.val c
+  have hupd : M.updateCol j₀.val (fun i ↦ ∑ j : V, (c j) • M i j) = M.updateCol j₀.val 0 := by
+    ext i j; by_cases h : j = j₀.val
     · subst h; simp only [updateCol_self, Pi.zero_apply]; exact hzero i
     · simp [updateCol_ne h]
-  rw [hupd, show (M.updateCol j₀.1 0).det = 0 by
+  rw [hupd, show (M.updateCol j₀.val 0).det = 0 by
     rw [← det_transpose, ← updateRow_transpose]
-    exact Matrix.det_eq_zero_of_row_eq_zero j₀.1 fun _ ↦ by simp] at hdet
+    exact Matrix.det_eq_zero_of_row_eq_zero j₀.val fun _ ↦ by simp] at hdet
   simpa [c, M] using hdet.symm
 
 private lemma det_single_dichotomy (G : SimpleGraph V) (S : Finset (Sym2 (Option V)))
@@ -761,7 +764,7 @@ private lemma det_single_dichotomy (G : SimpleGraph V) (S : Finset (Sym2 (Option
     (ψ : {j : V // j ≠ y} ≃ S) (hnot : s(some z, (none : Option V)) ∉ S) :
     let Sz : Finset (Sym2 (Option V)) := insert s(some z, none) S
     let M : Matrix V V ℤ := Matrix.of fun i j ↦
-      if hj : j = y then deltaVec (some z) i else incCol (ψ ⟨j, hj⟩).1 i
+      if hj : j = y then deltaVec (some z) i else incCol (ψ ⟨j, hj⟩).val i
     ((fromEdgeSet (Sz : Set (Sym2 (Option V)))).IsTree → M.det ^ 2 = 1) ∧
     (¬(fromEdgeSet (Sz : Set (Sym2 (Option V)))).IsTree → M.det = 0) := by
   intro Sz M
@@ -775,22 +778,22 @@ private lemma det_single_dichotomy (G : SimpleGraph V) (S : Finset (Sym2 (Option
     rw [Finset.card_insert_of_notMem hnot, hScard]; omega
   let φ : V ≃ Sz :=
     { toFun := fun j ↦ if hj : j = y then ⟨ez, Finset.mem_insert_self _ _⟩
-        else ⟨(ψ ⟨j, hj⟩).1, Finset.mem_insert_of_mem (ψ ⟨j, hj⟩).2⟩
-      invFun := fun e ↦ if he : e.1 = ez then y
-        else (ψ.symm ⟨e.1, (Finset.mem_insert.mp e.2).resolve_left he⟩).1
+        else ⟨(ψ ⟨j, hj⟩).val, Finset.mem_insert_of_mem (ψ ⟨j, hj⟩).property⟩
+      invFun := fun e ↦ if he : e.val = ez then y
+        else (ψ.symm ⟨e.val, (Finset.mem_insert.mp e.property).resolve_left he⟩).val
       left_inv := fun j ↦ by
         by_cases hj : j = y
         · simp [hj]
-        · have hne : (ψ ⟨j, hj⟩).1 ≠ ez := fun hc ↦ by
-            have hm := (ψ ⟨j, hj⟩).2; rw [hc] at hm; exact hnot hm
+        · have hne : (ψ ⟨j, hj⟩).val ≠ ez := fun hc ↦ by
+            have hm := (ψ ⟨j, hj⟩).property; rw [hc] at hm; exact hnot hm
           simp [hj, hne]
       right_inv := fun e ↦ by
-        by_cases he : e.1 = ez
+        by_cases he : e.val = ez
         · exact Subtype.ext (by simp [he])
-        · have hmem := (Finset.mem_insert.mp e.2).resolve_left he
-          exact Subtype.ext (by simp [he, (ψ.symm ⟨e.1, hmem⟩).2]) }
+        · have hmem := (Finset.mem_insert.mp e.property).resolve_left he
+          exact Subtype.ext (by simp [he, (ψ.symm ⟨e.val, hmem⟩).property]) }
   obtain ⟨sgn, hsgn, hcol⟩ := incCol_apex_pm z
-  let Minc : Matrix V V ℤ := Matrix.of fun i j ↦ incCol (φ j).1 i
+  let Minc : Matrix V V ℤ := Matrix.of fun i j ↦ incCol (φ j).val i
   have hdet : Minc.det = sgn * M.det := by
     have hMinc : Minc = M.updateCol y (fun i ↦ sgn * M i y) := by
       ext i j; by_cases hj : j = y
@@ -802,10 +805,10 @@ private lemma det_single_dichotomy (G : SimpleGraph V) (S : Finset (Sym2 (Option
   have hd := det_inc_tree_dichotomy G Sz (insert_apex_sub G S hSsub z) hSzCard φ
   refine ⟨fun hT ↦ ?_, fun hnT ↦ ?_⟩
   · have h1 := hd.1 hT
-    rw [show (Matrix.of fun i j ↦ incCol (φ j).1 i).det = sgn * M.det from hdet, mul_pow] at h1
+    rw [show (Matrix.of fun i j ↦ incCol (φ j).val i).det = sgn * M.det from hdet, mul_pow] at h1
     rcases hsgn with rfl | rfl <;> simpa using h1
   · have h0 := hd.2 hnT
-    rw [show (Matrix.of fun i j ↦ incCol (φ j).1 i).det = sgn * M.det from hdet] at h0
+    rw [show (Matrix.of fun i j ↦ incCol (φ j).val i).det = sgn * M.det from hdet] at h0
     rcases hsgn with rfl | rfl <;> simpa using h0
 
 private lemma lift_walk_avoid_none {G : SimpleGraph V} (T : (coneGraph G).SpanningTree)
@@ -946,7 +949,7 @@ theorem adjugate_groundedLapMatrix_eq_sum_forestConnectedRootTrees
   have hσ_sq : ((Equiv.Perm.sign σ : ℤ) : R) * ((Equiv.Perm.sign σ : ℤ) : R) = 1 := by
     rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
   let M := groundedLapMatrix G w d
-  let Msub : Matrix {i : V // i ≠ y} {i : V // i ≠ y} R := M.submatrix Subtype.val (fun j ↦ σ j.1)
+  let Msub : Matrix {i : V // i ≠ y} {i : V // i ≠ y} R := M.submatrix Subtype.val (fun j ↦ σ j.val)
   have hMsub_det : Msub.det = ((Equiv.Perm.sign σ : ℤ) : R) * M.adjugate x y := by
     have hupd : (M.submatrix id σ).updateRow y (Pi.single y 1) =
         (M.updateRow y (Pi.single x 1)).submatrix id σ := by
@@ -962,19 +965,19 @@ theorem adjugate_groundedLapMatrix_eq_sum_forestConnectedRootTrees
     rw [det_transpose] at hrow
     have hsub_eq : (((M.submatrix id σ).updateRow y (Pi.single y 1))ᵀ.submatrix
         (Subtype.val : {i : V // i ≠ y} → V) Subtype.val) = Msubᵀ := by
-      ext i j; simp [Msub, updateRow_ne j.2]
+      ext i j; simp [Msub, updateRow_ne j.property]
     rw [hsub_eq, det_transpose, hupd] at hrow
     rw [← hrow, Matrix.adjugate_apply, ← det_transpose, transpose_submatrix,
       det_permute σ (M.updateRow y (Pi.single x 1))ᵀ, det_transpose]
   have hMsub_fac : Msub = ((incMat V R).submatrix Subtype.val id) * Matrix.diagonal (coneEW G w d) *
-      ((incMat V R).submatrix (fun j : {i : V // i ≠ y} ↦ σ j.1) id)ᵀ := by
+      ((incMat V R).submatrix (fun j : {i : V // i ≠ y} ↦ σ j.val) id)ᵀ := by
     have hfac := groundedLapMatrix_factor G hw d
-    ext i j; change groundedLapMatrix G w d i.1 (σ j.1) = _; rw [hfac]; simp [Matrix.mul_apply]
+    ext i j; change groundedLapMatrix G w d i.val (σ j.val) = _; rw [hfac]; simp [Matrix.mul_apply]
   have hcard_sub : Fintype.card {i : V // i ≠ y} = Fintype.card V - 1 := by
     rw [Fintype.card_subtype_compl]; have : Fintype.card {i : V // i = y} = 1 := by simp
     omega
   have hCB := det_mul_diag_mul_t ((incMat V R).submatrix Subtype.val id)
-    ((incMat V R).submatrix (fun j : {i : V // i ≠ y} ↦ σ j.1) id) (coneEW G w d)
+    ((incMat V R).submatrix (fun j : {i : V // i ≠ y} ↦ σ j.val) id) (coneEW G w d)
   rw [← hMsub_fac, hMsub_det] at hCB
   let P := fun S : Finset (Sym2 (Option V)) ↦
     s(some y, (none : Option V)) ∉ S ∧ s(some x, (none : Option V)) ∉ S ∧
@@ -985,9 +988,9 @@ theorem adjugate_groundedLapMatrix_eq_sum_forestConnectedRootTrees
   have hpair : ∀ (S : Finset (Sym2 (Option V))) (hSsub : S ⊆ (coneGraph G).edgeFinsetClassical)
       (ψ : {j : V // j ≠ y} ≃ S),
       let Cy : Matrix V V ℤ := Matrix.of fun i j ↦
-        if hj : j = y then deltaVec (some y) i else incCol (ψ ⟨j, hj⟩).1 i
+        if hj : j = y then deltaVec (some y) i else incCol (ψ ⟨j, hj⟩).val i
       let Cx : Matrix V V ℤ := Matrix.of fun i j ↦
-        if hj : j = y then deltaVec (some x) i else incCol (ψ ⟨j, hj⟩).1 i
+        if hj : j = y then deltaVec (some x) i else incCol (ψ ⟨j, hj⟩).val i
       (P S → Cy.det * Cx.det = 1) ∧ (¬P S → Cy.det * Cx.det = 0) := by
     intro S hSsub ψ Cy Cx; refine ⟨fun ⟨hny, _, hTy, hTx⟩ ↦ ?_, fun hnc ↦ ?_⟩
     · let T : (coneGraph G).SpanningTree :=
@@ -1011,10 +1014,10 @@ theorem adjugate_groundedLapMatrix_eq_sum_forestConnectedRootTrees
           rw [← Finset.add_sum_erase _ _ (Finset.mem_univ y)]
           have h1 : (c y) • Cy i y = deltaVec (some y) i := by simp [c, Cy]
           have h2 : (∑ k ∈ Finset.univ.erase y, (c k) • Cy i k) =
-              ∑ k : {j : V // j ≠ y}, walkVec ψ' p k * incCol (ψ' k).1 i := by
+              ∑ k : {j : V // j ≠ y}, walkVec ψ' p k * incCol (ψ' k).val i := by
             rw [Finset.sum_subtype (p := (· ≠ y)) (Finset.univ.erase y) (by simp)]
             exact Finset.sum_congr rfl fun k _ ↦ by
-              simp only [c, Cy, k.2, ↓reduceDIte, of_apply, smul_eq_mul]; rfl
+              simp only [c, Cy, k.property, ↓reduceDIte, of_apply, smul_eq_mul]; rfl
           rw [h1, h2, sum_walkVec_mul_incCol ψ' p i]; simp [Cx]
         · rw [updateCol_ne hj]; simp [Cy, Cx, hj]
       have hCyCx : Cx.det = Cy.det := by
@@ -1044,20 +1047,20 @@ theorem adjugate_groundedLapMatrix_eq_sum_forestConnectedRootTrees
       simp only [hSc, ↓reduceDIte]
       let ψ : {i : V // i ≠ y} ≃ S := Fintype.equivOfCardEq (by simp [hSc])
       let Cy : Matrix V V ℤ := Matrix.of fun i j ↦
-        if hj : j = y then deltaVec (some y) i else incCol (ψ ⟨j, hj⟩).1 i
+        if hj : j = y then deltaVec (some y) i else incCol (ψ ⟨j, hj⟩).val i
       let Cx : Matrix V V ℤ := Matrix.of fun i j ↦
-        if hj : j = y then deltaVec (some x) i else incCol (ψ ⟨j, hj⟩).1 i
+        if hj : j = y then deltaVec (some x) i else incCol (ψ ⟨j, hj⟩).val i
       have hBy : (((incMat V R).submatrix (Subtype.val : {i : V // i ≠ y} → V) id).submatrix id
-          (fun i ↦ (ψ i).1)).det = (Cy.det : R) := by
+          (fun i ↦ (ψ i).val)).det = (Cy.det : R) := by
         have ha := det_col_single Cy y (fun i ↦ by simp [Cy, deltaVec_some])
         have hb : ((incMat V R).submatrix (Subtype.val : {i : V // i ≠ y} → V) id).submatrix id
-            (fun i ↦ (ψ i).1) =
+            (fun i ↦ (ψ i).val) =
             (Cy.submatrix (Subtype.val : {i : V // i ≠ y} → V) Subtype.val).map
               (fun a : ℤ ↦ (a : R)) := by
-          ext i j; simp [incMat, Cy, j.2]
+          ext i j; simp [incMat, Cy, j.property]
         rw [hb, ← Int.cast_det, ← ha]
-      have hBx : (((incMat V R).submatrix (fun j : {i : V // i ≠ y} ↦ σ j.1) id).submatrix id
-          (fun i ↦ (ψ i).1)).det = ((Equiv.Perm.sign σ : ℤ) : R) * (Cx.det : R) := by
+      have hBx : (((incMat V R).submatrix (fun j : {i : V // i ≠ y} ↦ σ j.val) id).submatrix id
+          (fun i ↦ (ψ i).val)).det = ((Equiv.Perm.sign σ : ℤ) : R) * (Cx.det : R) := by
         have hcol : ∀ i, (Cx.submatrix σ id) i y = if i = y then 1 else 0 := fun i ↦ by
           simp only [submatrix_apply, id_eq, Cx, of_apply, dite_true, deltaVec_some]
           have : σ i = x ↔ i = y :=
@@ -1065,10 +1068,10 @@ theorem adjugate_groundedLapMatrix_eq_sum_forestConnectedRootTrees
               fun h ↦ h ▸ Equiv.swap_apply_right x y⟩
           simp [this]
         have ha := det_col_single (Cx.submatrix σ id) y hcol
-        have hb : ((incMat V R).submatrix (fun j : {i : V // i ≠ y} ↦ σ j.1) id).submatrix id
-            (fun i ↦ (ψ i).1) =
+        have hb : ((incMat V R).submatrix (fun j : {i : V // i ≠ y} ↦ σ j.val) id).submatrix id
+            (fun i ↦ (ψ i).val) =
             ((Cx.submatrix σ id).submatrix Subtype.val Subtype.val).map (fun a : ℤ ↦ (a : R)) := by
-          ext i j; simp [incMat, Cx, j.2]
+          ext i j; simp [incMat, Cx, j.property]
         rw [hb, ← Int.cast_det, ← ha, det_permute σ Cx]; simp
       have hprod : (∏ e ∈ S, coneEW G w d e) = ∏ e ∈ S, sym2Weight (coneWeight w d) e :=
         Finset.prod_congr rfl fun e he ↦ by
@@ -1246,10 +1249,10 @@ theorem adjugate_weightedLapMatrix_eq_sum_spanningTree {R : Type*} [CommRing R]
   · intro _ _ _ _ heq
     exact congrArg Subtype.val ((coneSingleRootEquivSpanningTree G y).injective heq)
   · intro F _; let T := (coneSingleRootEquivSpanningTree G y).symm F
-    refine ⟨T.1, ?_, (coneSingleRootEquivSpanningTree G y).apply_symm_apply F⟩
+    refine ⟨T.val, ?_, (coneSingleRootEquivSpanningTree G y).apply_symm_apply F⟩
     rw [Finset.mem_filter, mem_forestConnectedRootTrees_iff_coneRoot_eq]
-    have hr := coneRoot_mem_coneRootSet T.1 x; rw [T.2, Set.mem_singleton_iff] at hr
-    exact ⟨hr, T.2⟩
+    have hr := coneRoot_mem_coneRootSet T.val x; rw [T.property, Set.mem_singleton_iff] at hr
+    exact ⟨hr, T.property⟩
 end SingleCofactor
 
 /-! ### Order-Preserving Deleted Minor Signs (`ordRank`, `eraseOrderEmb`) -/

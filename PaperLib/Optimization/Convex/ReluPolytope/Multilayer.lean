@@ -69,6 +69,9 @@ are proved under standard Lean axioms:
   DOI `10.1007/s10107-020-01474-5`.
 - B. Grimstad, H. Andersson, *ReLU networks as surrogate models in mixed-integer linear programs*,
   Comput. Chem. Eng. (2019), DOI `10.1016/j.compchemeng.2019.106580`.
+* Shaojie Xu, Joel Vaughan, Jie Chen, Aijun Zhang, Agus Sudjianto, *Traversing the Local
+  Polytopes of ReLU Neural Networks: A Unified Approach for Network Verification*,
+  arXiv:2111.08922 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Matrix Set
@@ -150,7 +153,7 @@ section HierarchicalCodes
 `d : Fin (L + 2) → ℕ`. -/
 @[expose]
 public def ReluPrefixCode {L : ℕ} (d : Fin (L + 2) → ℕ) (l : ℕ) : Type :=
-  (k : Fin l) → Fin (d ⟨min (k.1 + 1) (L + 1), Nat.lt_succ_of_le (min_le_right _ _)⟩) → Bool
+  (k : Fin l) → Fin (d ⟨min (k.val + 1) (L + 1), Nat.lt_succ_of_le (min_le_right _ _)⟩) → Bool
 
 /-- Full binary activation code across all `L` hidden layers of `reluSpec d`. -/
 public abbrev ReluCode {L : ℕ} (d : Fin (L + 2) → ℕ) : Type :=
@@ -163,7 +166,7 @@ public instance instFintypeReluPrefixCode {L : ℕ} (d : Fin (L + 2) → ℕ) (l
 public instance instDecidableEqReluPrefixCode {L : ℕ} (d : Fin (L + 2) → ℕ) (l : ℕ) :
     DecidableEq (ReluPrefixCode d l) :=
   inferInstanceAs (DecidableEq ((k : Fin l) →
-    Fin (d ⟨min (k.1 + 1) (L + 1), Nat.lt_succ_of_le (min_le_right _ _)⟩) → Bool))
+    Fin (d ⟨min (k.val + 1) (L + 1), Nat.lt_succ_of_le (min_le_right _ _)⟩) → Bool))
 
 @[ext]
 public theorem ReluPrefixCode.ext {L l : ℕ} {d : Fin (L + 2) → ℕ}
@@ -188,7 +191,7 @@ public def lastCode {L l : ℕ} {d : Fin (L + 2) → ℕ} (hl : l + 1 ≤ L + 1)
     (p : ReluPrefixCode d (l + 1)) :
     Fin (d ⟨l + 1, Nat.lt_succ_of_le hl⟩) → Bool :=
   fun j ↦
-    p (Fin.last l) ⟨j.1, lt_of_lt_of_eq j.2 (congrArg d (Fin.ext (by simp [min_eq_left hl])))⟩
+    p (Fin.last l) ⟨j.val, lt_of_lt_of_eq j.isLt (congrArg d (Fin.ext (by simp [min_eq_left hl])))⟩
 
 /-- Append one hidden layer bit-vector `c` onto a length-`l` prefix code `p`. -/
 @[expose]
@@ -196,13 +199,13 @@ public def snocCode {L l : ℕ} {d : Fin (L + 2) → ℕ} (hl : l + 1 ≤ L + 1)
     (p : ReluPrefixCode d l) (c : Fin (d ⟨l + 1, Nat.lt_succ_of_le hl⟩) → Bool) :
     ReluPrefixCode d (l + 1) :=
   fun k ↦
-    if hk : k.1 < l then
-      p ⟨k.1, hk⟩
+    if hk : k.val < l then
+      p ⟨k.val, hk⟩
     else
-      fun j ↦ c ⟨j.1, by
+      fun j ↦ c ⟨j.val, by
         have hk_lt := k.isLt
-        have hk_eq : k.1 = l := by omega
-        exact lt_of_lt_of_eq j.2 (congrArg d (Fin.ext (by simp [hk_eq, min_eq_left hl])))⟩
+        have hk_eq : k.val = l := by omega
+        exact lt_of_lt_of_eq j.isLt (congrArg d (Fin.ext (by simp [hk_eq, min_eq_left hl])))⟩
 
 @[simp]
 public lemma initCode_snocCode {L l : ℕ} {d : Fin (L + 2) → ℕ} (hl : l + 1 ≤ L + 1)
@@ -223,11 +226,11 @@ public lemma snocCode_initCode_lastCode {L l : ℕ} {d : Fin (L + 2) → ℕ} (h
     (p : ReluPrefixCode d (l + 1)) :
     snocCode hl (initCode p) (lastCode hl p) = p := by
   ext k j
-  by_cases hk : k.1 < l
+  by_cases hk : k.val < l
   · simp only [snocCode, hk, ↓reduceDIte, initCode]
     rfl
   · have hlt := k.isLt
-    have hk_val : k.1 = l := by omega
+    have hk_val : k.val = l := by omega
     have hk_eq : k = Fin.last l := Fin.ext (hk_val.trans (Fin.val_last l).symm)
     subst hk_eq
     simp [snocCode, lastCode]
@@ -236,7 +239,7 @@ public lemma snocCode_initCode_lastCode {L l : ℕ} {d : Fin (L + 2) → ℕ} (h
 @[expose]
 public def castPrefix {L l₁ l₂ : ℕ} {d : Fin (L + 2) → ℕ} (h : l₁ = l₂)
     (p : ReluPrefixCode d l₁) : ReluPrefixCode d l₂ :=
-  fun k ↦ p ⟨k.1, h ▸ k.2⟩
+  fun k ↦ p ⟨k.val, h ▸ k.isLt⟩
 
 @[simp]
 public lemma castPrefix_rfl {L l : ℕ} {d : Fin (L + 2) → ℕ} (p : ReluPrefixCode d l) :
@@ -798,7 +801,7 @@ public noncomputable def hierarchicalTraverse {L : ℕ} (d : Fin (L + 2) → ℕ
 
 private def HasPrefix {L l : ℕ} {d : Fin (L + 2) → ℕ} (hl : l ≤ L)
     (p : ReluPrefixCode d l) (q : ReluCode d) : Prop :=
-  ∀ (k : Fin l), q ⟨k.1, Nat.lt_of_lt_of_le k.2 hl⟩ = p k
+  ∀ (k : Fin l), q ⟨k.val, Nat.lt_of_lt_of_le k.isLt hl⟩ = p k
 
 private lemma hasPrefix_zero {L : ℕ} {d : Fin (L + 2) → ℕ} (p : ReluPrefixCode d 0)
     (q : ReluCode d) : HasPrefix (Nat.zero_le L) p q :=
@@ -809,7 +812,7 @@ private lemma hasPrefix_cast {L l : ℕ} {d : Fin (L + 2) → ℕ} (hl : l + 0 =
     HasPrefix (by omega : l ≤ L) p q ↔ q = castPrefix hl p := by
   refine ⟨fun hp ↦ ?_, fun hq k ↦ ?_⟩
   · ext k j
-    exact congrFun (hp ⟨k.1, by omega⟩) j
+    exact congrFun (hp ⟨k.val, by omega⟩) j
   · subst hq
     rfl
 
@@ -820,19 +823,19 @@ private lemma hasPrefix_snoc_iff {L l : ℕ} {d : Fin (L + 2) → ℕ} (hl : l +
     HasPrefix hl (snocCode (Nat.succ_le_succ (Nat.le_of_succ_le hl)) p cl) q ↔
       HasPrefix (Nat.le_of_succ_le hl) p q ∧
       cl = (fun j ↦ q ⟨l, Nat.lt_of_lt_of_le (Nat.lt_succ_self l) hl⟩
-        ⟨j.1, by simp [min_eq_left (Nat.le_succ_of_le hl)]⟩) := by
+        ⟨j.val, by simp [min_eq_left (Nat.le_succ_of_le hl)]⟩) := by
   refine ⟨fun hp ↦ ⟨fun k ↦ ?_, ?_⟩, fun ⟨hp, hcl⟩ k ↦ ?_⟩
   · have hk := hp k.castSucc
     simpa [snocCode, k.isLt] using hk
   · ext j
     have hl_mem := congrFun (hp (Fin.last l))
-      ⟨j.1, by simp [min_eq_left (Nat.le_succ_of_le hl)]⟩
+      ⟨j.val, by simp [min_eq_left (Nat.le_succ_of_le hl)]⟩
     simpa [snocCode] using hl_mem.symm
-  · by_cases hk : k.1 < l
-    · have hp' := hp ⟨k.1, hk⟩
+  · by_cases hk : k.val < l
+    · have hp' := hp ⟨k.val, hk⟩
       simpa [snocCode, hk] using hp'
     · have hlt := k.isLt
-      have hk_val : k.1 = l := by omega
+      have hk_val : k.val = l := by omega
       have hk_eq : k = Fin.last l := Fin.ext (hk_val.trans (Fin.val_last l).symm)
       subst hk_eq
       subst hcl
@@ -844,7 +847,7 @@ private lemma localPolytope_subset_of_hasPrefix {L l : ℕ} (d : Fin (L + 2) →
     (q : ReluCode d) (hpq : HasPrefix hl p q) :
     localPolytope d θ L le_rfl q ⊆ localPolytope d θ l hl p := by
   have hgen : ∀ (m : ℕ) (hm : m ≤ L) (hlm : l ≤ m),
-      ∀ (r : ReluPrefixCode d m), (∀ k : Fin l, ∀ hk : k.1 < m, r ⟨k.1, hk⟩ = p k) →
+      ∀ (r : ReluPrefixCode d m), (∀ k : Fin l, ∀ hk : k.val < m, r ⟨k.val, hk⟩ = p k) →
         localPolytope d θ m hm r ⊆ localPolytope d θ l hl p := by
     intro m
     induction m with
@@ -910,7 +913,7 @@ private lemma mem_hierarchicalTraverseAux_iff {L : ℕ} (d : Fin (L + 2) → ℕ
     · rintro ⟨hpq, hq_ne⟩
       let cl : Fin (d ⟨l + 1, Nat.lt_succ_of_le (Nat.succ_le_succ hl')⟩) → Bool :=
         fun j ↦ q ⟨l, Nat.lt_of_lt_of_le (Nat.lt_succ_self l) hsucc⟩
-          ⟨j.1, by simp [min_eq_left (Nat.le_succ_of_le hsucc)]⟩
+          ⟨j.val, by simp [min_eq_left (Nat.le_succ_of_le hsucc)]⟩
       have hp_snoc : HasPrefix hsucc (snocCode (Nat.succ_le_succ hl') p cl) q :=
         (hasPrefix_snoc_iff hsucc p cl q).mpr ⟨hpq, rfl⟩
       have hsub_q : localPolytope d θ L le_rfl q ⊆

@@ -73,6 +73,8 @@ circulant matrices and concrete witnesses in degree $3$:
   (1933), doi:10.1090/s0002-9947-1933-1501703-0.
 * R. Lidl, G. L. Mullen, and G. Turnwald, *Dickson Polynomials*, Longman Scientific & Technical,
   Harlow, 1993, ISBN:0-582-09119-5.
+* João Paulo Guardieiro, Adler Marques, Luciane Quoos, Guilherme Tizziotti, *On planar functions
+  over $\mathbb{F}_{q^3}$*, arXiv:2605.26263 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -131,7 +133,7 @@ theorem coeff_qLinearizedFin_pow {q : ℕ} (hq : 1 < q) {n : ℕ} (c : Fin n →
   rw [Finset.sum_eq_single i]
   · simp
   · intro j _ hji
-    exact ite_eq_right fun hval ↦ hji (Fin.ext hval)
+    exact ite_eq_right fun hval ↦ hji (Fin.ext hval.symm)
   · intro hi
     exact False.elim (hi (Finset.mem_univ i))
 
@@ -196,7 +198,7 @@ section MooreAndDickson
 
 /-- The $n \times n$ Dickson ($q$-circulant) matrix $D(c) = (c_{j - i}^{q^i})_{i,j}$ associated
 to a coefficient tuple $c : \mathrm{Fin}\, n \to E$. -/
-noncomputable def dicksonMatrix (q : ℕ) {E : Type*} [Semiring E]
+@[expose] noncomputable def dicksonMatrix (q : ℕ) {E : Type*} [Semiring E]
     {n : ℕ} (c : Fin n → E) : Matrix (Fin n) (Fin n) E :=
   Matrix.of fun i j : Fin n ↦ c (j - i) ^ (q ^ (i : ℕ))
 
@@ -424,7 +426,7 @@ private theorem finrank_zmod_three_galoisField_three_three :
 
 /-- Concrete positive witness on `GaloisField 3 3` over `ZMod 3`: the Dickson matrix of
 `![1, -1, 1]` has nonzero determinant. -/
-theorem dicksonMatrix_det_witness_galoisField_three_three_ne_zero :
+private theorem dicksonMatrix_det_witness_galoisField_three_three_ne_zero :
     (dicksonMatrix (Nat.card (ZMod 3))
       (fun i : Fin 3 ↦ algebraMap (ZMod 3) (GaloisField 3 3) (![1, -1, 1] i))).det ≠ 0 := by
   rw [det_dicksonMatrix_algebraMap_fin_three_of, ne_eq,
@@ -434,7 +436,7 @@ theorem dicksonMatrix_det_witness_galoisField_three_three_ne_zero :
 
 /-- Concrete positive witness on `GaloisField 3 3` over `ZMod 3`: $X^9 - X^3 + X$ is a permutation
 polynomial of `GaloisField 3 3`. -/
-theorem isPermutation_qLinearizedFin_witness_galoisField_three_three :
+private theorem isPermutation_qLinearizedFin_witness_galoisField_three_three :
     (Polynomial.qLinearizedFin (Nat.card (ZMod 3))
       (fun i : Fin 3 ↦ algebraMap (ZMod 3) (GaloisField 3 3) (![1, -1, 1] i))).IsPermutation :=
   (isPermutation_qLinearizedFin_iff_det_dicksonMatrix_ne_zero
@@ -443,7 +445,7 @@ theorem isPermutation_qLinearizedFin_witness_galoisField_three_three :
 
 /-- Concrete positive witness on `GaloisField 3 3`: the trinomial $x^9 - x^3 + x$ has $0$ as its
 sole root in `GaloisField 3 3`. -/
-theorem forall_eval_witness_galoisField_three_three_eq_zero :
+private theorem forall_eval_witness_galoisField_three_three_eq_zero :
     ∀ x : GaloisField 3 3, x ^ 9 - x ^ 3 + x = 0 → x = 0 := by
   have hne : ∀ x : GaloisField 3 3, x ≠ 0 →
       algebraMap (ZMod 3) (GaloisField 3 3) 1 * x ^ (Nat.card (ZMod 3) ^ 2) +
@@ -458,7 +460,7 @@ theorem forall_eval_witness_galoisField_three_three_eq_zero :
 
 /-- Concrete negative witness on `GaloisField 3 3` over `ZMod 3`: the Dickson matrix of
 `![1, 1, 1]` has determinant $0$. -/
-theorem dicksonMatrix_det_witness_galoisField_three_three_eq_zero :
+private theorem dicksonMatrix_det_witness_galoisField_three_three_eq_zero :
     (dicksonMatrix (Nat.card (ZMod 3))
       (fun i : Fin 3 ↦ algebraMap (ZMod 3) (GaloisField 3 3) (![1, 1, 1] i))).det = 0 := by
   rw [det_dicksonMatrix_algebraMap_fin_three_of]
@@ -467,7 +469,7 @@ theorem dicksonMatrix_det_witness_galoisField_three_three_eq_zero :
 
 /-- Concrete negative witness on `GaloisField 3 3` over `ZMod 3`: $X^9 + X^3 + X$ is not a
 permutation polynomial of `GaloisField 3 3`. -/
-theorem not_isPermutation_qLinearizedFin_witness_galoisField_three_three :
+private theorem not_isPermutation_qLinearizedFin_witness_galoisField_three_three :
     ¬ (Polynomial.qLinearizedFin (Nat.card (ZMod 3))
       (fun i : Fin 3 ↦ algebraMap (ZMod 3) (GaloisField 3 3) (![1, 1, 1] i))).IsPermutation := by
   rw [isPermutation_qLinearizedFin_iff_det_dicksonMatrix_ne_zero

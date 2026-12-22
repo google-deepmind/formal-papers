@@ -2,14 +2,14 @@ module
 
 public import PaperLib.Dynamics.IteratedFunctionSystem.TopologicalFractal
 public import PaperLib.Topology.Connected.TopologicalArc
-public import PaperLib.Topology.Path.ArcConnected
 public import Mathlib.Topology.Connected.PathConnected
-public import Mathlib.Topology.UniformSpace.Cauchy
 
+import PaperLib.Topology.Path.ArcConnected
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Topology.MetricSpace.Basic
 import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Topology.UniformSpace.Cauchy
 
 /-!
 # The Moore–Mazurkiewicz Theorem and Arcwise Connectedness of Peano Continua
@@ -18,7 +18,8 @@ This module establishes the Moore–Mazurkiewicz theorem: every open connected s
 locally connected metric space is path-connected
 (`LocallyConnectedSpace.isPathConnected_of_isOpen_isConnected_of_complete`), and hence every open
 connected subset of a compact, locally connected metrizable space is path-connected
-(`LocallyConnectedSpace.isPathConnected_of_isOpen_isConnected`).
+(`LocallyConnectedSpace.isPathConnected_of_isOpen_isConnected`) and arcwise connected
+(`LocallyConnectedSpace.exists_isArcBetween_of_isOpen_isConnected`).
 
 Applying this to Peano continua (`TopologicalSpace.IsPeanoContinuum` from
 `PaperLib.Dynamics.IteratedFunctionSystem.TopologicalFractal`) yields path-connectedness of
@@ -36,12 +37,15 @@ and globally (`TopologicalSpace.IsPeanoContinuum.exists_isArcBetween`).
   of complete locally connected metric spaces are path-connected (Moore's theorem).
 - `LocallyConnectedSpace.isPathConnected_of_isOpen_isConnected`: open connected subsets of compact
   locally connected metrizable spaces are path-connected.
+- `LocallyConnectedSpace.exists_isArcBetween_of_isOpen_isConnected`: any two distinct points in an
+  open connected subset of a compact locally connected metrizable space are joined by an embedded
+  arc inside that subset.
 - `TopologicalSpace.IsPeanoContinuum.pathConnectedSpace`: every Peano continuum is
   path-connected.
 - `TopologicalSpace.IsPeanoContinuum.isPathConnected_of_isOpen_isConnected`: every open connected
   subset of a Peano continuum is path-connected.
 - `TopologicalSpace.IsPeanoContinuum.exists_isArcBetween_of_isOpen_isConnected`: any two distinct
-  points of an open connected subset of a Peano continuum are joined by an embedded arc inside
+  points in an open connected subset of a Peano continuum are joined by an embedded arc inside
   that subset.
 - `TopologicalSpace.IsPeanoContinuum.exists_isArcBetween`: any two distinct points of a Peano
   continuum are joined by an embedded arc.
@@ -53,7 +57,8 @@ and globally (`TopologicalSpace.IsPeanoContinuum.exists_isArcBetween`).
 - `sec:peano-continuum`: module overview.
 - `thm:moore-open-connected-path`:
   `LocallyConnectedSpace.isPathConnected_of_isOpen_isConnected_of_complete`,
-  `LocallyConnectedSpace.isPathConnected_of_isOpen_isConnected`.
+  `LocallyConnectedSpace.isPathConnected_of_isOpen_isConnected`,
+  `LocallyConnectedSpace.exists_isArcBetween_of_isOpen_isConnected`.
 - `thm:peano-continuum-arcwise`: `TopologicalSpace.IsPeanoContinuum.pathConnectedSpace`,
   `TopologicalSpace.IsPeanoContinuum.isPathConnected_of_isOpen_isConnected`,
   `TopologicalSpace.IsPeanoContinuum.exists_isArcBetween_of_isOpen_isConnected`,
@@ -62,6 +67,12 @@ and globally (`TopologicalSpace.IsPeanoContinuum.exists_isArcBetween`).
   `TopologicalSpace.exists_isArcBetween_circle`,
   `TopologicalSpace.not_isPathConnected_Iio_union_Ioi_real`,
   `TopologicalSpace.exists_compact_connected_metrizable_not_pathConnected`.
+
+## References
+
+* Jorge M. Martínez-Montejano, Héctor Méndez, Yajaida N. Velázquez-Inzunza, *The hyperspace ω(f)
+  when f is a transitive dendrite mapping*, arXiv:2502.02778 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -213,9 +224,9 @@ private lemma pad_mesh_chain {X : Type*} [MetricSpace X] {U : Set X} {r : ℝ} {
       q' 0 = a ∧ q' (Fin.last M) = b ∧
       ∀ i : Fin M, IsOpen (W' i) ∧ IsConnected (W' i) ∧ W' i ⊆ U ∧
         (∀ x ∈ W' i, ∀ y ∈ W' i, dist x y ≤ r) ∧ q' i.castSucc ∈ W' i ∧ q' i.succ ∈ W' i := by
-  let q' : Fin (M + 1) → X := fun i ↦ if hi : i.1 ≤ m then q ⟨i.1, Nat.lt_succ_of_le hi⟩ else b
+  let q' : Fin (M + 1) → X := fun i ↦ if hi : i.val ≤ m then q ⟨i.val, Nat.lt_succ_of_le hi⟩ else b
   let W' : Fin M → Set X :=
-    fun i ↦ if hi : i.1 < m then W ⟨i.1, hi⟩ else W ⟨m - 1, Nat.sub_lt hm zero_lt_one⟩
+    fun i ↦ if hi : i.val < m then W ⟨i.val, hi⟩ else W ⟨m - 1, Nat.sub_lt hm zero_lt_one⟩
   refine ⟨q', W', ?_, ?_, fun i ↦ ?_⟩
   · simp only [q', Fin.val_zero, Nat.zero_le, ↓reduceDIte]
     exact hq0
@@ -225,23 +236,23 @@ private lemma pad_mesh_chain {X : Type*} [MetricSpace X] {U : Set X} {r : ℝ} {
       subst hEq
       exact hqm
     · rfl
-  · by_cases hi : i.1 < m
-    · have hW'i : W' i = W ⟨i.1, hi⟩ := dite_eq_left hi
-      have hcast : q' i.castSucc = q (Fin.castSucc ⟨i.1, hi⟩) := by
+  · by_cases hi : i.val < m
+    · have hW'i : W' i = W ⟨i.val, hi⟩ := dite_eq_left hi
+      have hcast : q' i.castSucc = q (Fin.castSucc ⟨i.val, hi⟩) := by
         dsimp only [q']
         simp only [Fin.val_castSucc]
         rw [dite_eq_left hi.le]
         rfl
-      have hsucc : q' i.succ = q (Fin.succ ⟨i.1, hi⟩) := by
+      have hsucc : q' i.succ = q (Fin.succ ⟨i.val, hi⟩) := by
         dsimp only [q']
         simp only [Fin.val_succ]
-        rw [dite_eq_left (by omega : i.1 + 1 ≤ m)]
+        rw [dite_eq_left (by omega : i.val + 1 ≤ m)]
         rfl
       rw [hW'i, hcast, hsucc]
-      exact hW ⟨i.1, hi⟩
+      exact hW ⟨i.val, hi⟩
     · have hW'i : W' i = W ⟨m - 1, Nat.sub_lt hm zero_lt_one⟩ := dite_eq_right hi
-      have hm_le : m ≤ i.1 := Nat.not_lt.mp hi
-      have hnot_succ : ¬ i.1 + 1 ≤ m := by omega
+      have hm_le : m ≤ i.val := Nat.not_lt.mp hi
+      have hnot_succ : ¬ i.val + 1 ≤ m := by omega
       have hlast_eq : q (Fin.succ ⟨m - 1, Nat.sub_lt hm zero_lt_one⟩) = b := by
         rw [← hqm]
         congr 1
@@ -252,7 +263,7 @@ private lemma pad_mesh_chain {X : Type*} [MetricSpace X] {U : Set X} {r : ℝ} {
         dsimp only [q']
         simp only [Fin.val_castSucc]
         split_ifs with h
-        · have heq : i.1 = m := Nat.le_antisymm h hm_le
+        · have heq : i.val = m := Nat.le_antisymm h hm_le
           rw [← hqm]
           congr 1
           ext
@@ -283,7 +294,7 @@ private structure RefinedMeshStage (X : Type*) [MetricSpace X] (U₀ : Set X) (a
   next : MeshStage X U₀ a b r'
   hN_eq : next.N = s.N * M
   hV_sub : ∀ i : Fin next.N,
-    next.V i ⊆ s.V ⟨i.1 / M, Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ hN_eq ▸ i.2)⟩
+    next.V i ⊆ s.V ⟨i.val / M, Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ hN_eq ▸ i.isLt)⟩
 
 private noncomputable def initialMeshStage {X : Type*} [MetricSpace X] [LocallyConnectedSpace X]
     {U₀ : Set X} (hU₀o : IsOpen U₀) (hU₀c : IsConnected U₀)
@@ -328,13 +339,13 @@ private noncomputable def refineMeshStage {X : Type*} [MetricSpace X] [LocallyCo
   let N' : ℕ := s.N * M
   have hN' : 0 < N' := Nat.mul_pos s.hN hM
   let p' : Fin (N' + 1) → X := fun i ↦
-    if hi : i.1 < N' then
-      (padded ⟨i.1 / M, Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ hi)⟩).1
-        ⟨i.1 % M, Nat.lt_succ_of_lt (Nat.mod_lt i.1 hM)⟩
+    if hi : i.val < N' then
+      (padded ⟨i.val / M, Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ hi)⟩).1
+        ⟨i.val % M, Nat.lt_succ_of_lt (Nat.mod_lt i.val hM)⟩
     else b
   let V' : Fin N' → Set X := fun i ↦
-    (padded ⟨i.1 / M, Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ i.2)⟩).2.1
-      ⟨i.1 % M, Nat.mod_lt i.1 hM⟩
+    (padded ⟨i.val / M, Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ i.isLt)⟩).2.1
+      ⟨i.val % M, Nat.mod_lt i.val hM⟩
   have hp'0 : p' 0 = a := by
     dsimp only [p']
     split_ifs with h0
@@ -349,86 +360,86 @@ private noncomputable def refineMeshStage {X : Type*} [MetricSpace X] [LocallyCo
   have hV' : ∀ i : Fin N', IsOpen (V' i) ∧ IsConnected (V' i) ∧ V' i ⊆ U₀ ∧
       (∀ x ∈ V' i, ∀ y ∈ V' i, dist x y ≤ r') ∧ p' i.castSucc ∈ V' i ∧ p' i.succ ∈ V' i := by
     intro i
-    let j : Fin s.N := ⟨i.1 / M, Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ i.2)⟩
-    let k : Fin M := ⟨i.1 % M, Nat.mod_lt i.1 hM⟩
+    let j : Fin s.N := ⟨i.val / M, Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ i.isLt)⟩
+    let k : Fin M := ⟨i.val % M, Nat.mod_lt i.val hM⟩
     have hjk := (padded j).2.2.2.2 k
     refine ⟨hjk.1, hjk.2.1, hjk.2.2.1.trans (s.hV j).2.2.1, hjk.2.2.2.1, ?_, ?_⟩
     · have hcast : p' i.castSucc = (padded j).1 k.castSucc := by
         dsimp only [p']
         split_ifs with hi
         · rfl
-        · exact absurd i.2 hi
+        · exact absurd i.isLt hi
       rw [hcast]
       exact hjk.2.2.2.2.1
     · have hsucc : p' i.succ = (padded j).1 k.succ := by
-        have hi_lt : i.1 < s.N * M := i.2
-        have hmod_lt : i.1 % M < M := Nat.mod_lt i.1 hM
-        by_cases hk : i.1 % M + 1 < M
-        · have hi1_lt : i.1 + 1 < N' := by
-            have hdiv : i.1 = M * (i.1 / M) + i.1 % M := (Nat.div_add_mod i.1 M).symm
-            have hj_lt : i.1 / M + 1 ≤ s.N :=
+        have hi_lt : i.val < s.N * M := i.isLt
+        have hmod_lt : i.val % M < M := Nat.mod_lt i.val hM
+        by_cases hk : i.val % M + 1 < M
+        · have hi1_lt : i.val + 1 < N' := by
+            have hdiv : i.val = M * (i.val / M) + i.val % M := (Nat.div_add_mod i.val M).symm
+            have hj_lt : i.val / M + 1 ≤ s.N :=
               Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ hi_lt)
-            change i.1 + 1 < s.N * M
+            change i.val + 1 < s.N * M
             nlinarith
-          have hdiv1 : (i.1 + 1) / M = i.1 / M := by
-            have hdiv : i.1 = M * (i.1 / M) + i.1 % M := (Nat.div_add_mod i.1 M).symm
-            calc (i.1 + 1) / M = (M * (i.1 / M) + (i.1 % M + 1)) / M := by
+          have hdiv1 : (i.val + 1) / M = i.val / M := by
+            have hdiv : i.val = M * (i.val / M) + i.val % M := (Nat.div_add_mod i.val M).symm
+            calc (i.val + 1) / M = (M * (i.val / M) + (i.val % M + 1)) / M := by
                   congr 1; omega
-              _ = i.1 / M := by
+              _ = i.val / M := by
                   rw [Nat.mul_add_div hM, Nat.div_eq_of_lt hk, add_zero]
-          have hmod1 : (i.1 + 1) % M = i.1 % M + 1 := by
-            have hdiv : i.1 = M * (i.1 / M) + i.1 % M := (Nat.div_add_mod i.1 M).symm
-            calc (i.1 + 1) % M = (M * (i.1 / M) + (i.1 % M + 1)) % M := by
+          have hmod1 : (i.val + 1) % M = i.val % M + 1 := by
+            have hdiv : i.val = M * (i.val / M) + i.val % M := (Nat.div_add_mod i.val M).symm
+            calc (i.val + 1) % M = (M * (i.val / M) + (i.val % M + 1)) % M := by
                   congr 1; omega
-              _ = (i.1 % M + 1) % M := Nat.mul_add_mod_self_left _ _ _
-              _ = i.1 % M + 1 := Nat.mod_eq_of_lt hk
+              _ = (i.val % M + 1) % M := Nat.mul_add_mod_self_left _ _ _
+              _ = i.val % M + 1 := Nat.mod_eq_of_lt hk
           dsimp only [p']
           split_ifs with hi1
-          · have hj_eq : (⟨(i.succ).1 / M, Nat.div_lt_of_lt_mul
+          · have hj_eq : (⟨(i.succ).val / M, Nat.div_lt_of_lt_mul
                 (mul_comm s.N M ▸ hi1)⟩ : Fin s.N) = j := by
               ext; simpa [Fin.val_succ] using hdiv1
-            have hk_eq : (⟨(i.succ).1 % M, Nat.lt_succ_of_lt
-                (Nat.mod_lt (i.succ).1 hM)⟩ : Fin (M + 1)) = k.succ := by
+            have hk_eq : (⟨(i.succ).val % M, Nat.lt_succ_of_lt
+                (Nat.mod_lt (i.succ).val hM)⟩ : Fin (M + 1)) = k.succ := by
               ext; simpa [Fin.val_succ] using hmod1
             rw [hj_eq, hk_eq]
           · exact absurd (by simpa [Fin.val_succ] using hi1_lt) hi1
-        · have hk_eq : i.1 % M + 1 = M := by omega
+        · have hk_eq : i.val % M + 1 = M := by omega
           have hlast_val : k.succ = Fin.last M := Fin.ext hk_eq
           rw [hlast_val, (padded j).2.2.2.1]
-          have hi1_eq : i.1 + 1 = (i.1 / M + 1) * M := by
-            have hdiv : i.1 = (i.1 / M) * M + i.1 % M := by
-              rw [mul_comm]; exact (Nat.div_add_mod i.1 M).symm
+          have hi1_eq : i.val + 1 = (i.val / M + 1) * M := by
+            have hdiv : i.val = (i.val / M) * M + i.val % M := by
+              rw [mul_comm]; exact (Nat.div_add_mod i.val M).symm
             nlinarith
-          by_cases htop : i.1 + 1 = N'
+          by_cases htop : i.val + 1 = N'
           · have hjsucc : j.succ = Fin.last s.N := by
               ext
               dsimp [j, Fin.succ, Fin.last]
-              have : (i.1 / M + 1) * M = s.N * M := hi1_eq.symm.trans htop
+              have : (i.val / M + 1) * M = s.N * M := hi1_eq.symm.trans htop
               exact Nat.mul_right_cancel hM this
             dsimp only [p']
             split_ifs with hi1
             · exfalso
-              have hval : (i.succ).1 = i.1 + 1 := Fin.val_succ i
+              have hval : (i.succ).val = i.val + 1 := Fin.val_succ i
               omega
             · rw [hjsucc, s.hpN]
-          · have hi1_lt : i.1 + 1 < N' := by
-              have hdiv : i.1 = (i.1 / M) * M + i.1 % M := by
-                rw [mul_comm]; exact (Nat.div_add_mod i.1 M).symm
-              have hj_lt : i.1 / M + 1 ≤ s.N :=
+          · have hi1_lt : i.val + 1 < N' := by
+              have hdiv : i.val = (i.val / M) * M + i.val % M := by
+                rw [mul_comm]; exact (Nat.div_add_mod i.val M).symm
+              have hj_lt : i.val / M + 1 ≤ s.N :=
                 Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ hi_lt)
-              have hle : i.1 + 1 ≤ s.N * M := by nlinarith
+              have hle : i.val + 1 ≤ s.N * M := by nlinarith
               exact lt_of_le_of_ne hle htop
-            have hdiv1 : (i.1 + 1) / M = i.1 / M + 1 := by
+            have hdiv1 : (i.val + 1) / M = i.val / M + 1 := by
               rw [hi1_eq, Nat.mul_div_cancel _ hM]
-            have hmod1 : (i.1 + 1) % M = 0 := by
+            have hmod1 : (i.val + 1) % M = 0 := by
               rw [hi1_eq, Nat.mul_mod_left]
             dsimp only [p']
             split_ifs with hi1
-            · have h0 : (⟨(i.succ).1 % M, Nat.lt_succ_of_lt
-                  (Nat.mod_lt (i.succ).1 hM)⟩ : Fin (M + 1)) = 0 := by
+            · have h0 : (⟨(i.succ).val % M, Nat.lt_succ_of_lt
+                  (Nat.mod_lt (i.succ).val hM)⟩ : Fin (M + 1)) = 0 := by
                 ext; simpa [Fin.val_succ] using hmod1
               rw [h0, (padded _).2.2.1]
-              have hj_eq : (⟨(i.succ).1 / M, Nat.div_lt_of_lt_mul
+              have hj_eq : (⟨(i.succ).val / M, Nat.div_lt_of_lt_mul
                   (mul_comm s.N M ▸ hi1)⟩ : Fin s.N).castSucc = j.succ := by
                 ext; simpa [Fin.val_succ] using hdiv1
               rw [hj_eq]
@@ -440,8 +451,8 @@ private noncomputable def refineMeshStage {X : Type*} [MetricSpace X] [LocallyCo
       hM := hM
       next := ⟨N', hN', p', V', hp'0, hp'N, hV'⟩
       hN_eq := rfl
-      hV_sub := fun i ↦ (padded ⟨i.1 / M, Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ i.2)⟩).2.2.2.2
-        ⟨i.1 % M, Nat.mod_lt i.1 hM⟩ |>.2.2.1 }
+      hV_sub := fun i ↦ (padded ⟨i.val / M, Nat.div_lt_of_lt_mul (mul_comm s.N M ▸ i.isLt)⟩).2.2.2.2
+        ⟨i.val % M, Nat.mod_lt i.val hM⟩ |>.2.2.1 }
 
 private lemma half_pow_pos (k : ℕ) : (0 : ℝ) < (1 / 2 : ℝ) ^ (k + 1) := by positivity
 
@@ -465,24 +476,24 @@ private lemma unitIdx_one {N : ℕ} (hN : 0 < N) :
   simp [unitIdx]
 
 private lemma unitIdx_mul_div {N M : ℕ} (hN : 0 < N) (hM : 0 < M) (t : unitInterval) :
-    (unitIdx (N * M) (Nat.mul_pos hN hM) t).1 / M = (unitIdx N hN t).1 := by
-  rcases lt_or_eq_of_le t.2.2 with ht1 | ht1
+    (unitIdx (N * M) (Nat.mul_pos hN hM) t).val / M = (unitIdx N hN t).val := by
+  rcases lt_or_eq_of_le t.property.2 with ht1 | ht1
   · have hfloor1 : ⌊(N : ℝ) * t⌋₊ < N := by
-      refine (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg N) t.2.1)).mpr ?_
+      refine (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg N) t.property.1)).mpr ?_
       have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
       nlinarith
     have hNM_pos : 0 < N * M := Nat.mul_pos hN hM
     have hfloor2 : ⌊((N * M : ℕ) : ℝ) * t⌋₊ < N * M := by
-      refine (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg (N * M)) t.2.1)).mpr ?_
+      refine (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg (N * M)) t.property.1)).mpr ?_
       have hpos : (0 : ℝ) < (N * M : ℕ) := Nat.cast_pos.mpr hNM_pos
       nlinarith
-    have h1 : (unitIdx N hN t).1 = ⌊(N : ℝ) * t⌋₊ := min_eq_right (by omega)
-    have h2 : (unitIdx (N * M) hNM_pos t).1 = ⌊((N * M : ℕ) : ℝ) * t⌋₊ :=
+    have h1 : (unitIdx N hN t).val = ⌊(N : ℝ) * t⌋₊ := min_eq_right (by omega)
+    have h2 : (unitIdx (N * M) hNM_pos t).val = ⌊((N * M : ℕ) : ℝ) * t⌋₊ :=
       min_eq_right (by omega)
     rw [h1, h2]
     set a := ⌊(N : ℝ) * t⌋₊
     set b := ⌊((N * M : ℕ) : ℝ) * t⌋₊
-    have ha_le : (a : ℝ) ≤ (N : ℝ) * t := Nat.floor_le (mul_nonneg (Nat.cast_nonneg N) t.2.1)
+    have ha_le : (a : ℝ) ≤ (N : ℝ) * t := Nat.floor_le (mul_nonneg (Nat.cast_nonneg N) t.property.1)
     have hlt_a1 : (N : ℝ) * t < (a : ℝ) + 1 := Nat.lt_floor_add_one _
     have hMpos : (0 : ℝ) < M := Nat.cast_pos.mpr hM
     have hlo_R : ((a * M : ℕ) : ℝ) ≤ ((N * M : ℕ) : ℝ) * t := by
@@ -493,7 +504,7 @@ private lemma unitIdx_mul_div {N M : ℕ} (hN : 0 < N) (hM : 0 < M) (t : unitInt
       nlinarith
     have hlo : a * M ≤ b := Nat.le_floor hlo_R
     have hhi : b < a * M + M :=
-      (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg (N * M)) t.2.1)).mpr hhi_R
+      (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg (N * M)) t.property.1)).mpr hhi_R
     have hb_eq : b = M * a + (b - a * M) := by rw [mul_comm]; omega
     rw [hb_eq, Nat.mul_add_div hM, Nat.div_eq_of_lt (by omega), add_zero]
   · have ht_one : t = 1 := Subtype.ext ht1
@@ -511,11 +522,12 @@ private lemma unitIdx_mul_div {N M : ℕ} (hN : 0 < N) (hM : 0 < M) (t : unitInt
 
 private lemma unitIdx_adj {N : ℕ} (hN : 0 < N) {s t : unitInterval} (hst : (s : ℝ) ≤ (t : ℝ))
     (hdiff : (t : ℝ) - (s : ℝ) < 1 / (N : ℝ)) :
-    (unitIdx N hN s).1 ≤ (unitIdx N hN t).1 ∧ (unitIdx N hN t).1 ≤ (unitIdx N hN s).1 + 1 := by
+    (unitIdx N hN s).val ≤ (unitIdx N hN t).val ∧
+        (unitIdx N hN t).val ≤ (unitIdx N hN s).val + 1 := by
   refine ⟨?_, ?_⟩
   · refine min_le_min le_rfl (Nat.floor_mono ?_)
     exact mul_le_mul_of_nonneg_left hst (Nat.cast_nonneg N)
-  · by_cases hs : (unitIdx N hN s).1 = N - 1
+  · by_cases hs : (unitIdx N hN s).val = N - 1
     · rw [hs]
       exact le_trans (min_le_left _ _) (Nat.le_succ _)
     · have hfl_lt : ⌊(N : ℝ) * s⌋₊ < N - 1 := by
@@ -525,7 +537,7 @@ private lemma unitIdx_adj {N : ℕ} (hN : 0 < N) {s t : unitInterval} (hst : (s 
         rcases min_cases (N - 1) ⌊(N : ℝ) * s⌋₊ with ⟨heq, _⟩ | ⟨heq, _⟩
         · omega
         · omega
-      have hs_eq : (unitIdx N hN s).1 = ⌊(N : ℝ) * s⌋₊ := min_eq_right hfl_lt.le
+      have hs_eq : (unitIdx N hN s).val = ⌊(N : ℝ) * s⌋₊ := min_eq_right hfl_lt.le
       have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
       have hNt_lt : (N : ℝ) * t < (⌊(N : ℝ) * s⌋₊ : ℝ) + 2 := by
         have h1 : (N : ℝ) * s < (⌊(N : ℝ) * s⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one _
@@ -535,12 +547,12 @@ private lemma unitIdx_adj {N : ℕ} (hN : 0 < N) {s t : unitInterval} (hst : (s 
             _ = 1 := mul_one_div_cancel hNpos.ne'
         linarith
       have hfl_t : ⌊(N : ℝ) * t⌋₊ < ⌊(N : ℝ) * s⌋₊ + 2 := by
-        refine (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg N) t.2.1)).mpr ?_
+        refine (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg N) t.property.1)).mpr ?_
         push_cast
         exact hNt_lt
-      calc (unitIdx N hN t).1 ≤ ⌊(N : ℝ) * t⌋₊ := min_le_right _ _
+      calc (unitIdx N hN t).val ≤ ⌊(N : ℝ) * t⌋₊ := min_le_right _ _
         _ ≤ ⌊(N : ℝ) * s⌋₊ + 1 := by omega
-        _ = (unitIdx N hN s).1 + 1 := by rw [hs_eq]
+        _ = (unitIdx N hN s).val + 1 := by rw [hs_eq]
 
 /-- **Moore's Theorem**: every open connected subset of a complete, locally connected metric space
 is path-connected. -/
@@ -561,16 +573,16 @@ theorem isPathConnected_of_isOpen_isConnected_of_complete
     intro k t
     let step := refineMeshStage (stage k) (half_pow_pos (k + 1))
     have hsub := step.hV_sub (idx (k + 1) t)
-    have hdiv : (idx (k + 1) t).1 / step.M = (idx k t).1 := by
+    have hdiv : (idx (k + 1) t).val / step.M = (idx k t).val := by
       dsimp only [idx]
       have hNeq : (stage (k + 1)).N = (stage k).N * step.M := step.hN_eq
-      have hidx_eq : (unitIdx (stage (k + 1)).N (stage (k + 1)).hN t).1 =
-          (unitIdx ((stage k).N * step.M) (Nat.mul_pos (stage k).hN step.hM) t).1 := by
+      have hidx_eq : (unitIdx (stage (k + 1)).N (stage (k + 1)).hN t).val =
+          (unitIdx ((stage k).N * step.M) (Nat.mul_pos (stage k).hN step.hM) t).val := by
         simp only [unitIdx, hNeq]
       rw [hidx_eq]
       exact unitIdx_mul_div (stage k).hN step.hM t
-    have hfin : (⟨(idx (k + 1) t).1 / step.M,
-        Nat.div_lt_of_lt_mul (mul_comm (stage k).N step.M ▸ step.hN_eq ▸ (idx (k + 1) t).2)⟩ :
+    have hfin : (⟨(idx (k + 1) t).val / step.M,
+        Nat.div_lt_of_lt_mul (mul_comm (stage k).N step.M ▸ step.hN_eq ▸ (idx (k + 1) t).isLt)⟩ :
         Fin (stage k).N) = idx k t :=
       Fin.ext hdiv
     rw [hfin] at hsub
@@ -644,8 +656,8 @@ theorem isPathConnected_of_isOpen_isConnected_of_complete
           dist (f m u) (f m v) ≤ (1 / 2) ^ k := by
         intro u v huv hvud
         obtain ⟨hle, hadj1⟩ := unitIdx_adj (stage k).hN huv hvud
-        change (idx k u).1 ≤ (idx k v).1 at hle
-        change (idx k v).1 ≤ (idx k u).1 + 1 at hadj1
+        change (idx k u).val ≤ (idx k v).val at hle
+        change (idx k v).val ≤ (idx k u).val + 1 at hadj1
         rcases eq_or_lt_of_le hle with heq | hlt
         · have hidx_eq : idx k u = idx k v := Fin.ext heq
           have huV := hnest k m u hm
@@ -655,8 +667,8 @@ theorem isPathConnected_of_isOpen_isConnected_of_complete
                 ((stage k).hV (idx k v)).2.2.2.1 _ huV _ hvV
             _ ≤ (1 / 2 : ℝ) ^ k :=
                 pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.le_succ k)
-        · have hlt_val : (idx k u).1 < (idx k v).1 := hlt
-          have hsucc_eq : (idx k v).1 = (idx k u).1 + 1 := by omega
+        · have hlt_val : (idx k u).val < (idx k v).val := hlt
+          have hsucc_eq : (idx k v).val = (idx k u).val + 1 := by omega
           let z : X := (stage k).p (idx k u).succ
           have hz_u : z ∈ (stage k).V (idx k u) := ((stage k).hV (idx k u)).2.2.2.2.2
           have hz_v : z ∈ (stage k).V (idx k v) := by
@@ -701,6 +713,19 @@ theorem isPathConnected_of_isOpen_isConnected
     (@complete_of_compact X m.toUniformSpace ‹CompactSpace X›)
     ‹LocallyConnectedSpace X› W hWo hWc
 
+/-- **Moore–Mazurkiewicz Theorem** (embedded arc form): any two distinct points in an open
+connected subset of a compact, locally connected metrizable space are joined by an embedded arc
+contained in that subset. -/
+theorem exists_isArcBetween_of_isOpen_isConnected
+    {X : Type*} [TopologicalSpace X] [CompactSpace X] [TopologicalSpace.MetrizableSpace X]
+    [LocallyConnectedSpace X] {W : Set X} (hWo : IsOpen W) (hWc : IsConnected W)
+    {x y : X} (hx : x ∈ W) (hy : y ∈ W) (hxy : x ≠ y) :
+    ∃ A ⊆ W, TopologicalSpace.IsArcBetween A x y := by
+  have hWpc := isPathConnected_of_isOpen_isConnected hWo hWc
+  obtain ⟨α, hα_inj, hα_sub⟩ := hWpc.exists_injective_path hx hy hxy
+  exact ⟨range α, hα_sub, α, (α.continuous.isClosedEmbedding hα_inj).isEmbedding,
+    rfl, α.source, α.target⟩
+
 end LocallyConnectedSpace
 
 end MooreTheorem
@@ -735,11 +760,10 @@ theorem IsPeanoContinuum.exists_isArcBetween_of_isOpen_isConnected
     {W : Set X} (hWo : IsOpen W) (hWc : IsConnected W)
     {x y : X} (hx : x ∈ W) (hy : y ∈ W) (hxy : x ≠ y) :
     ∃ A ⊆ W, IsArcBetween A x y := by
+  have := hX.compactSpace
+  have := hX.locallyConnectedSpace
   have := hX.metrizableSpace
-  have hWpc := hX.isPathConnected_of_isOpen_isConnected hWo hWc
-  obtain ⟨α, hα_inj, hα_sub⟩ := hWpc.exists_injective_path hx hy hxy
-  exact ⟨range α, hα_sub, α, (α.continuous.isClosedEmbedding hα_inj).isEmbedding,
-    rfl, α.source, α.target⟩
+  exact LocallyConnectedSpace.exists_isArcBetween_of_isOpen_isConnected hWo hWc hx hy hxy
 
 /-- Any two distinct points of a Peano continuum are joined by an embedded arc. -/
 theorem IsPeanoContinuum.exists_isArcBetween
@@ -887,18 +911,18 @@ theorem exists_compact_connected_metrizable_not_pathConnected :
   let p₀ : topologistSineSet := ⟨(0, 0), Or.inl ⟨rfl, by norm_num, by norm_num⟩⟩
   let p₁ : topologistSineSet := ⟨(1, 0), Or.inr ⟨⟨zero_lt_one, le_rfl⟩, by simp [Real.sin_pi]⟩⟩
   obtain ⟨γ⟩ := hpc.joined p₀ p₁
-  let f : unitInterval → ℝ := fun t ↦ (γ t).1.1
-  let g : unitInterval → ℝ := fun t ↦ (γ t).1.2
+  let f : unitInterval → ℝ := fun t ↦ (γ t).val.1
+  let g : unitInterval → ℝ := fun t ↦ (γ t).val.2
   have hf_cont : Continuous f :=
-    continuous_fst.comp (continuous_subtype_val.comp γ.continuous)
+    continuous_fst.comp (continuous_subtypeVal.comp γ.continuous)
   have hg_cont : Continuous g :=
-    continuous_snd.comp (continuous_subtype_val.comp γ.continuous)
+    continuous_snd.comp (continuous_subtypeVal.comp γ.continuous)
   let K : Set unitInterval := f ⁻¹' {0}
   have hK_closed : IsClosed K := isClosed_singleton.preimage hf_cont
   have hK_ne : K.Nonempty := ⟨0, show f 0 = 0 by simp [f, p₀]⟩
   obtain ⟨t₀, ht₀K, ht₀_max⟩ := hK_closed.isCompact.exists_isGreatest hK_ne
   have ht₀_val : f t₀ = 0 := ht₀K
-  have ht₀_lt_one : t₀ < 1 := lt_of_le_of_ne t₀.2.2 fun h1 ↦ by
+  have ht₀_lt_one : t₀ < 1 := lt_of_le_of_ne t₀.property.2 fun h1 ↦ by
     have h1K : (1 : unitInterval) ∈ K := h1 ▸ ht₀K
     have hf1 : f 1 = 1 := by simp [f, p₁]
     have h01 : (1 : ℝ) = 0 := hf1.symm.trans h1K
@@ -906,11 +930,11 @@ theorem exists_compact_connected_metrizable_not_pathConnected :
   obtain ⟨δ, hδ_pos, hδ⟩ := Metric.continuous_iff.mp hg_cont t₀ (1 / 2) (by norm_num)
   let m : ℝ := min 1 ((t₀ : ℝ) + δ / 2)
   have hm_gt : (t₀ : ℝ) < m := lt_min ht₀_lt_one (by linarith)
-  have hm_mem : m ∈ unitInterval := ⟨t₀.2.1.trans hm_gt.le, min_le_left _ _⟩
+  have hm_mem : m ∈ unitInterval := ⟨t₀.property.1.trans hm_gt.le, min_le_left _ _⟩
   let t₁ : unitInterval := ⟨m, hm_mem⟩
   have ht₀_lt_t₁ : t₀ < t₁ := hm_gt
   have hft₁_pos : 0 < f t₁ := by
-    rcases (γ t₁).2 with ⟨h0, _⟩ | ⟨⟨hpos, _⟩, _⟩
+    rcases (γ t₁).property with ⟨h0, _⟩ | ⟨⟨hpos, _⟩, _⟩
     · exact absurd (ht₀_max h0) ht₀_lt_t₁.not_ge
     · exact hpos
   obtain ⟨n, hn⟩ := exists_nat_gt (1 / f t₁)
@@ -941,11 +965,11 @@ theorem exists_compact_connected_metrizable_not_pathConnected :
       linarith
     simpa [Real.dist_eq] using hδ s hdist_st₀
   have hg₁ : g s₁ = 1 := by
-    rcases (γ s₁).2 with ⟨h0, _⟩ | ⟨_, hsin⟩
+    rcases (γ s₁).property with ⟨h0, _⟩ | ⟨_, hsin⟩
     · have : f s₁ = 0 := h0
       linarith [hs₁_eq, hx₁_pos]
-    · have hfx : (γ s₁).1.1 = x₁ := hs₁_eq
-      change g s₁ = Real.sin (Real.pi / (γ s₁).1.1) at hsin
+    · have hfx : (γ s₁).val.1 = x₁ := hs₁_eq
+      change g s₁ = Real.sin (Real.pi / (γ s₁).val.1) at hsin
       rw [hsin, hfx]
       have harg : Real.pi / x₁ = Real.pi / 2 + (n : ℝ) * (2 * Real.pi) := by
         dsimp only [x₁]
@@ -953,11 +977,11 @@ theorem exists_compact_connected_metrizable_not_pathConnected :
         ring
       rw [harg, Real.sin_add_nat_mul_two_pi, Real.sin_pi_div_two]
   have hg₂ : g s₂ = -1 := by
-    rcases (γ s₂).2 with ⟨h0, _⟩ | ⟨_, hsin⟩
+    rcases (γ s₂).property with ⟨h0, _⟩ | ⟨_, hsin⟩
     · have : f s₂ = 0 := h0
       linarith [hs₂_eq, hx₂_pos]
-    · have hfx : (γ s₂).1.1 = x₂ := hs₂_eq
-      change g s₂ = Real.sin (Real.pi / (γ s₂).1.1) at hsin
+    · have hfx : (γ s₂).val.1 = x₂ := hs₂_eq
+      change g s₂ = Real.sin (Real.pi / (γ s₂).val.1) at hsin
       rw [hsin, hfx]
       have harg : Real.pi / x₂ = (3 * Real.pi / 2) + (n : ℝ) * (2 * Real.pi) := by
         dsimp only [x₂]

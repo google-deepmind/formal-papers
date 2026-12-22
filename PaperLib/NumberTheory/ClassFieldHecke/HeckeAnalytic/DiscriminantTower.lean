@@ -167,15 +167,10 @@ private theorem natAbs_discr_dvd_pow_of_normalClosure_eq_top
           Nat.card (w.asIdeal.ramificationGroup G i ⊓ Hq q : Subgroup G)) := by
       let Fq := IntermediateField.fixedField (Hq q); let u := w.under (𝓞 ↥Fq)
       let _ : w.asIdeal.LiesOver u.asIdeal := ⟨rfl⟩; let _ : w.asIdeal.IsPrime := w.isPrime
-      have hdiff_ne : differentIdeal ℤ (𝓞 ↥Fq) ≠ ⊥ := differentIdeal_ne_bot
-      have he := Ideal.IsDedekindDomain.emultiplicity_map_eq_ramificationIdx'_mul
-        (R := 𝓞 ↥Fq) (S := 𝓞 N) hdiff_ne u.irreducible w.irreducible w.ne_bot
-      rw [(FiniteMultiplicity.of_prime_left hP (hIq_ne q)).emultiplicity_eq_multiplicity,
-        (FiniteMultiplicity.of_prime_left
-          (Ideal.prime_of_isPrime u.ne_bot u.isPrime) hdiff_ne).emultiplicity_eq_multiplicity,
-        u.asIdeal.ramificationIdx'_eq_ramificationIdx w.asIdeal u.ne_bot] at he
       rw [show multiplicity P (Iq q) = w.asIdeal.ramificationIdx (𝓞 ↥Fq) *
-          multiplicity u.asIdeal (differentIdeal ℤ (𝓞 ↥Fq)) by exact_mod_cast he,
+          multiplicity u.asIdeal (differentIdeal ℤ (𝓞 ↥Fq)) from
+          Ideal.IsDedekindDomain.multiplicity_map_eq_ramificationIdx_mul
+            u.asIdeal w.asIdeal w.ne_bot (differentIdeal ℤ (𝓞 ↥Fq)),
         ← TauCeti.differentIdeal_ringOfIntegers_rat_eq_int]
       exact w.ramificationIdx_mul_multiplicity_differentIdeal_fixedField (K := ℚ) (Hq q)
     rw [hmult_prod, ← TauCeti.differentIdeal_ringOfIntegers_rat_eq_int,
@@ -222,13 +217,14 @@ private theorem natAbs_discr_dvd_pow_of_normalClosure_eq_top
         simpa [MulAut.conj_apply] using hy ⟨_, ⟨h, hh, rfl⟩⟩
       rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, AlgEquiv.aut_inv] at h1; exact h1
     let eEq : E ≃ₐ[ℚ] Fq :=
-      { toFun := fun x ↦ ⟨rep q x.1, hmem_Fq x.1 x.2⟩
-        invFun := fun y ↦ ⟨(rep q).symm y.1, hmem_E y.1 y.2⟩
-        left_inv := fun x ↦ Subtype.ext ((rep q).symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext ((rep q).apply_symm_apply y.1)
-        map_mul' := fun x y ↦ Subtype.ext (map_mul (rep q) x.1 y.1)
-        map_add' := fun x y ↦ Subtype.ext (map_add (rep q) x.1 y.1)
-        commutes' := fun r ↦ Subtype.ext ((rep q).commutes r) }
+      AlgEquiv.ofCommutes
+        { toFun := fun x ↦ ⟨rep q x.val, hmem_Fq x.val x.property⟩
+          invFun := fun y ↦ ⟨(rep q).symm y.val, hmem_E y.val y.property⟩
+          left_inv := fun x ↦ Subtype.ext ((rep q).symm_apply_apply x.val)
+          right_inv := fun y ↦ Subtype.ext ((rep q).apply_symm_apply y.val)
+          map_mul' := fun x y ↦ Subtype.ext (map_mul (rep q) x.val y.val)
+          map_add' := fun x y ↦ Subtype.ext (map_add (rep q) x.val y.val) }
+        fun r ↦ Subtype.ext ((rep q).commutes r)
     have hdeg_eq : Module.finrank Fq N = Module.finrank E N := by
       have := Module.finrank_mul_finrank ℚ E N; have := Module.finrank_mul_finrank ℚ Fq N
       have := eEq.toLinearEquiv.finrank_eq; have : 0 < Module.finrank ℚ E := Module.finrank_pos

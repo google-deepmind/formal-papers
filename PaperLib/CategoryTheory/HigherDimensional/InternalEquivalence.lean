@@ -34,7 +34,7 @@ functor bicategories `B ⥤ᵖ C`.
   `CategoryTheory.Pseudofunctor.IsLocalEquivalence`,
   `CategoryTheory.Pseudofunctor.IsBiessSurj`,
   `CategoryTheory.Pseudofunctor.IsBiequivalence`: local and global Whitehead conditions on a
-  pseudofunctor `F : B ⥤ᵖ C` (disjoint from Grothendieck-topology local predicates on `1`-functors),
+  pseudofunctor `F: B ⥤ᵖ C` (disjoint from Grothendieck-topology local predicates on `1`-functors),
   with closure under `Pseudofunctor.id` and `Pseudofunctor.comp`.
 * `CategoryTheory.Pseudofunctor.isEquivalence_of_map`,
   `CategoryTheory.Pseudofunctor.isEquivalence_map_iff`,
@@ -58,10 +58,10 @@ functor bicategories `B ⥤ᵖ C`.
 
 ## Source correspondence
 
-* `\label{rem:hd-bicategory-foundations}` — conventions on `CategoryTheory.Pseudofunctor`,
+* — conventions on `CategoryTheory.Pseudofunctor`,
   `CategoryTheory.Pseudofunctor.StrongTrans`, `CategoryTheory.Bicategory.Adjunction`,
   `CategoryTheory.Bicategory.Equivalence`, and `TauCeti.Biequivalence`.
-* `\label{def:hd-biequivalence-local}` — `CategoryTheory.Bicategory.IsEquivalence` (imported from
+* — `CategoryTheory.Bicategory.IsEquivalence` (imported from
   `PaperLib.CategoryTheory.Bicategory.Homotopy`),
   `CategoryTheory.Pseudofunctor.IsLocallyFaithful`,
   `CategoryTheory.Pseudofunctor.IsLocallyFull`,
@@ -69,7 +69,7 @@ functor bicategories `B ⥤ᵖ C`.
   `CategoryTheory.Pseudofunctor.IsLocalEquivalence`,
   `CategoryTheory.Pseudofunctor.IsBiessSurj`,
   `CategoryTheory.Pseudofunctor.IsBiequivalence`.
-* `\label{prop:hd-internal-equivalence-calculus}` —
+* —
   Part (1): `CategoryTheory.Bicategory.isEquivalence_id`,
   `CategoryTheory.Bicategory.isEquivalence_of_iso`,
   `CategoryTheory.Bicategory.isEquivalence_congr`,

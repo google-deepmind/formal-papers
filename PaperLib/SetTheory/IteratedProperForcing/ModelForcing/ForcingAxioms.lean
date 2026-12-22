@@ -256,10 +256,10 @@ theorem isModelProper_univ_of_isModelCountable {pSet leSet one : ZFSet.{u}}
           simp
         rw [← hsum]
         let fsum : ↥(Y ∪ pSet) → ↥Y ⊕ ↥pSet := fun z ↦
-          if hz : z.1 ∈ Y then Sum.inl ⟨z.1, hz⟩
-          else Sum.inr ⟨z.1, (ZFSet.mem_union.mp z.2).resolve_left hz⟩
+          if hz : z.val ∈ Y then Sum.inl ⟨z.val, hz⟩
+          else Sum.inr ⟨z.val, (ZFSet.mem_union.mp z.property).resolve_left hz⟩
         refine Cardinal.mk_le_of_injective (f := fsum) fun a b hab ↦ ?_
-        by_cases ha : a.1 ∈ Y <;> by_cases hb : b.1 ∈ Y
+        by_cases ha : a.val ∈ Y <;> by_cases hb : b.val ∈ Y
         · simp only [fsum, ha, hb, ↓reduceDIte, Sum.inl.injEq, Subtype.mk.injEq] at hab
           exact Subtype.ext hab
         · simp [fsum, ha, hb] at hab
@@ -284,17 +284,17 @@ theorem isModelProper_univ_of_isModelCountable {pSet leSet one : ZFSet.{u}}
       have hXfC : ∀ n : ℕ, Xf n ∈ C := fun n ↦ (Classical.choose_spec (hXex n)).1
       have hXfp : ∀ n : ℕ, ZFSet.pair (n : Ordinal.{u}).toZFSet (Xf n) ∈ f :=
         fun n ↦ (Classical.choose_spec (hXex n)).2
-      have hUmem : ∀ z : U, ∃ n : ℕ, z.1 ∈ Xf n := fun z ↦ by
-        obtain ⟨_, n, X, hpair, hzX⟩ := ZFSet.mem_sep.mp z.2
+      have hUmem : ∀ z : U, ∃ n : ℕ, z.val ∈ Xf n := fun z ↦ by
+        obtain ⟨_, n, X, hpair, hzX⟩ := ZFSet.mem_sep.mp z.property
         obtain ⟨Y, _, huniq⟩ := hf.2 (n : Ordinal.{u}).toZFSet
           (Ordinal.toZFSet_mem_toZFSet_iff.mpr (Ordinal.natCast_lt_omega0 n))
         have hEq : X = Xf n := (huniq X hpair).trans (huniq (Xf n) (hXfp n)).symm
         exact ⟨n, hEq ▸ hzX⟩
       have hcard_le : Cardinal.mk U ≤ Cardinal.mk (Σ n : ℕ, Xf n) := by
         refine Cardinal.mk_le_of_injective
-          (f := fun z : U ↦ ⟨Classical.choose (hUmem z), ⟨z.1, Classical.choose_spec (hUmem z)⟩⟩)
+          (f := fun z : U ↦ ⟨Classical.choose (hUmem z), ⟨z.val, Classical.choose_spec (hUmem z)⟩⟩)
           fun a b hab ↦ ?_
-        exact Subtype.ext (congrArg (fun p : Σ n : ℕ, Xf n ↦ p.2.1) hab)
+        exact Subtype.ext (congrArg (fun p : Σ n : ℕ, Xf n ↦ p.2.val) hab)
       have hsum_le : Cardinal.mk (Σ n : ℕ, Xf n) ≤ Cardinal.lift.{u + 1} (ℵ₀ : Cardinal.{u}) := by
         rw [Cardinal.mk_sigma]
         calc Cardinal.sum (fun n : ℕ ↦ Cardinal.mk (Xf n))
@@ -361,10 +361,10 @@ theorem nontrivial_isModelProper_univ :
       rw [← Cardinal.lift_le.{u + 1}, ← ZFSet.cardinalMk_coe_sort]
       have hfin : Cardinal.mk pSet ≤ Cardinal.mk (ULift.{u + 1} Bool) := by
         refine Cardinal.mk_le_of_injective
-          (f := fun z : pSet ↦ ULift.up (decide (z.1 = ∅))) fun a b hab ↦ ?_
-        have hbool : decide (a.1 = ∅) = decide (b.1 = ∅) := congrArg ULift.down hab
-        have ha := ZFSet.mem_insert_iff.mp a.2
-        have hb := ZFSet.mem_insert_iff.mp b.2
+          (f := fun z : pSet ↦ ULift.up (decide (z.val = ∅))) fun a b hab ↦ ?_
+        have hbool : decide (a.val = ∅) = decide (b.val = ∅) := congrArg ULift.down hab
+        have ha := ZFSet.mem_insert_iff.mp a.property
+        have hb := ZFSet.mem_insert_iff.mp b.property
         rcases ha with ha0 | ha1 <;> rcases hb with hb0 | hb1
         · exact Subtype.ext (ha0.trans hb0.symm)
         · rw [ZFSet.mem_singleton] at hb1

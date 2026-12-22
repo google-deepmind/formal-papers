@@ -34,6 +34,11 @@ Lemma 2.1), and automatic dilation position for origin-symmetric bodies.
 - `ConvexBody.inDilationPosition_smul_unitBall`,
   `ConvexBody.relativeInradius_smul_self`, `ConvexBody.relativeOutradius_smul_self`: explicit
   witnesses and scaling evaluations.
+
+## References
+
+* Dongmeng Xi, *A very short unified proof of Dar's conjecture and Log-Brunn--Minkowski in the
+  plane*, arXiv:2609.08495 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -826,19 +831,23 @@ end RelativeRadiiNormed
 /-- Explicit non-vacuity witness: for any $c > 0$, the dilated planar unit disk $c B^2$ and $B^2$
 are in dilation position with $r(c B^2, B^2) = R(c B^2, B^2) = c$. -/
 theorem inDilationPosition_smul_unitBall_fin_two {c : ℝ} (hc : 0 < c) :
-    InDilationPosition (c • unitBall 2) (unitBall 2) ∧
-      relativeInradius (c • unitBall 2) (unitBall 2) = c ∧
-      relativeOutradius (c • unitBall 2) (unitBall 2) = c := by
-  have hB : (interior (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2)))).Nonempty :=
-    interior_unitBall_nonempty 2
-  have hr : relativeInradius (c • unitBall 2) (unitBall 2) = c :=
+    InDilationPosition (c • closedUnitBall (EuclideanSpace ℝ (Fin 2)))
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2))) ∧
+      relativeInradius (c • closedUnitBall (EuclideanSpace ℝ (Fin 2)))
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2))) = c ∧
+      relativeOutradius (c • closedUnitBall (EuclideanSpace ℝ (Fin 2)))
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2))) = c := by
+  let B := closedUnitBall (EuclideanSpace ℝ (Fin 2))
+  have hB : (interior (B : Set (EuclideanSpace ℝ (Fin 2)))).Nonempty :=
+    interior_closedUnitBall_nonempty
+  have hr : relativeInradius (c • B) B = c :=
     relativeInradius_smul_self hB hc
-  have hR : relativeOutradius (c • unitBall 2) (unitBall 2) = c :=
+  have hR : relativeOutradius (c • B) B = c :=
     relativeOutradius_smul_self hB hc
   refine ⟨?_, hr, hR⟩
   rw [inDilationPosition_def, hr, hR, ConvexBody.coe_smul]
-  have h0B : (0 : EuclideanSpace ℝ (Fin 2)) ∈ (unitBall 2 : Set _) := by
-    rw [coe_unitBall]; simp
+  have h0B : (0 : EuclideanSpace ℝ (Fin 2)) ∈ (B : Set _) := by
+    rw [coe_closedUnitBall]; simp
   exact ⟨⟨0, h0B, smul_zero c⟩, h0B, Subset.rfl, Subset.rfl⟩
 
 end ConvexBody

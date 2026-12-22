@@ -36,6 +36,12 @@ lemma (`SimpleGraph.not_isUniquelyHamiltonian_of_redGreen`).
 * Witnesses: `SimpleGraph.three_lt_abbasiJamshedLambda_mul_two`,
   `SimpleGraph.abbasiJamshed_top_fin_three`, `SimpleGraph.abbasiJamshed_cycleGraph_five`, and
   `SimpleGraph.not_isUniquelyHamiltonian_top_fin_sixteen`.
+
+## References
+
+* Jorik Jooken, Carol T. Zamfirescu, *Counting Hamiltonian paths between prescribed vertices in
+  traceable graphs with a forbidden induced subgraph*, arXiv:2606.02279 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -479,8 +485,7 @@ private lemma cycle_adj_only_step {V : Type*} {G : SimpleGraph V} {u : V}
   have hpair : s(c.getVert k, c.getVert (k + 1)) = s(c.getVert i, c.getVert j) :=
     hdart.symm.trans hk
   have hinj : ∀ a b, a < c.length → b < c.length → c.getVert a = c.getVert b → a = b :=
-    fun a b ha hb hab ↦ hc.getVert_injOn' (by rw [Set.mem_ofPred_eq]; omega)
-      (by rw [Set.mem_ofPred_eq]; omega) hab
+    fun a b ha hb hab ↦ hc.getVert_injOn' (Set.mem_Iio.mpr ha) (Set.mem_Iio.mpr hb) hab
   have hkp1 : (k + 1) % c.length < c.length := Nat.mod_lt _ (by omega)
   have hvert_kp1 : c.getVert (k + 1) = c.getVert ((k + 1) % c.length) := by
     by_cases hlast : k + 1 = c.length
@@ -567,11 +572,11 @@ theorem exists_two_degree_le_of_isUniquelyHamiltonian {V : Type*} [Fintype V]
       have hclen : c.length = n := hc.length_eq
       let m : ℕ := n - 3
       have hm_add : m + 3 = n := by omega
-      have hget_inj : Function.Injective (fun i : Fin n ↦ c.getVert i.1) := fun i j hij ↦
+      have hget_inj : Function.Injective (fun i : Fin n ↦ c.getVert i.val) := fun i j hij ↦
         Fin.ext (hc.isCycle.getVert_injOn'
-          (by rw [Set.mem_ofPred_eq, hclen]; have := i.isLt; omega)
-          (by rw [Set.mem_ofPred_eq, hclen]; have := j.isLt; omega) hij)
-      have hget_surj : ∀ w : V, ∃ i : Fin n, c.getVert i.1 = w :=
+          (Set.mem_Iio.mpr (by rw [hclen]; exact i.isLt))
+          (Set.mem_Iio.mpr (by rw [hclen]; exact j.isLt)) hij)
+      have hget_surj : ∀ w : V, ∃ i : Fin n, c.getVert i.val = w :=
         (Fintype.bijective_iff_injective_and_card _).mpr ⟨hget_inj, Fintype.card_fin n⟩ |>.2
       have hred_pair : ∀ {i j : ℕ}, i < n → j < n → s(c.getVert i, c.getVert j) ∈ c.edges →
           (i + 1) % n = j ∨ (j + 1) % n = i := fun hi hj he ↦ by
@@ -579,8 +584,8 @@ theorem exists_two_degree_le_of_isUniquelyHamiltonian {V : Type*} [Fintype V]
       have hred_card : ∀ y : V, (Finset.univ.filter fun w : V ↦ s(y, w) ∈ c.edges).card ≤ 2 := by
         intro y
         obtain ⟨k, hk⟩ := hget_surj y
-        let a₁ : V := c.getVert ((k.1 + 1) % n)
-        let a₂ : V := c.getVert (if k.1 = 0 then n - 1 else k.1 - 1)
+        let a₁ : V := c.getVert ((k.val + 1) % n)
+        let a₂ : V := c.getVert (if k.val = 0 then n - 1 else k.val - 1)
         have hsub : (Finset.univ.filter fun w : V ↦ s(y, w) ∈ c.edges) ⊆ {a₁, a₂} := by
           intro w hw
           rw [Finset.mem_filter] at hw
@@ -590,18 +595,18 @@ theorem exists_two_degree_le_of_isUniquelyHamiltonian {V : Type*} [Fintype V]
           rcases hpair with h1 | h2
           · left; rw [← hj, ← h1]
           · right
-            have hj_eq : j.1 = if k.1 = 0 then n - 1 else k.1 - 1 := by
-              by_cases hjlast : j.1 + 1 = n
-              · have hk0 : k.1 = 0 := by rw [← h2, hjlast, Nat.mod_self]
+            have hj_eq : j.val = if k.val = 0 then n - 1 else k.val - 1 := by
+              by_cases hjlast : j.val + 1 = n
+              · have hk0 : k.val = 0 := by rw [← h2, hjlast, Nat.mod_self]
                 simp [hk0]; omega
-              · have hlt : j.1 + 1 < n := by omega
+              · have hlt : j.val + 1 < n := by omega
                 rw [Nat.mod_eq_of_lt hlt] at h2
-                have hk0 : k.1 ≠ 0 := by omega
+                have hk0 : k.val ≠ 0 := by omega
                 simp [hk0]; omega
             rw [← hj, hj_eq]
         exact (Finset.card_le_card hsub).trans Finset.card_le_two
       let greenNb (y : V) : Finset (Fin m) := Finset.univ.filter fun t : Fin m ↦
-        G.Adj y (c.getVert (t.1 + 2)) ∧ s(y, c.getVert (t.1 + 2)) ∉ c.edges
+        G.Adj y (c.getVert (t.val + 2)) ∧ s(y, c.getVert (t.val + 2)) ∉ c.edges
       let badVerts : Finset V := Finset.univ.filter fun y : V ↦
         y ≠ v₀ ∧ ¬ (G.Adj v₀ y ∧ s(v₀, y) ∉ c.edges)
       have hbad_lt_n : badVerts.card < n := by
@@ -615,28 +620,28 @@ theorem exists_two_degree_le_of_isUniquelyHamiltonian {V : Type*} [Fintype V]
         have hsub : G.neighborFinset y ⊆
             (Finset.univ.filter fun w : V ↦ s(y, w) ∈ c.edges) ∪
               {c.getVert 1, c.getVert (m + 2)} ∪
-              (greenNb y).image (fun t : Fin m ↦ c.getVert (t.1 + 2)) := by
+              (greenNb y).image (fun t : Fin m ↦ c.getVert (t.val + 2)) := by
           intro w hw
           rw [mem_neighborFinset] at hw
           by_cases hred : s(y, w) ∈ c.edges
           · exact Finset.mem_union_left _ (Finset.mem_union_left _
               (Finset.mem_filter.mpr ⟨Finset.mem_univ w, hred⟩))
           · obtain ⟨j, hj⟩ := hget_surj w
-            by_cases hj0 : j.1 = 0
+            by_cases hj0 : j.val = 0
             · exfalso
               have hwv₀ : w = v₀ := by rw [← hj, hj0, Walk.getVert_zero]
               have hybad := (Finset.mem_filter.mp hy).2.2
               rw [hwv₀] at hw hred
               exact hybad ⟨hw.symm, by rwa [Sym2.eq_swap]⟩
-            · by_cases hj1 : j.1 = 1
+            · by_cases hj1 : j.val = 1
               · refine Finset.mem_union_left _ (Finset.mem_union_right _ ?_)
                 rw [Finset.mem_insert]; left; rw [← hj, hj1]
-              · by_cases hjm : j.1 = m + 2
+              · by_cases hjm : j.val = m + 2
                 · refine Finset.mem_union_left _ (Finset.mem_union_right _ ?_)
                   rw [Finset.mem_insert, Finset.mem_singleton]; right; rw [← hj, hjm]
                 · refine Finset.mem_union_right _ (Finset.mem_image.mpr ?_)
-                  let t : Fin m := ⟨j.1 - 2, by omega⟩
-                  have ht_eq : t.1 + 2 = j.1 := by dsimp only [t]; omega
+                  let t : Fin m := ⟨j.val - 2, by omega⟩
+                  have ht_eq : t.val + 2 = j.val := by dsimp only [t]; omega
                   refine ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, ?_, ?_⟩, ?_⟩
                   · rwa [ht_eq, hj]
                   · rwa [ht_eq, hj]
@@ -649,7 +654,7 @@ theorem exists_two_degree_le_of_isUniquelyHamiltonian {V : Type*} [Fintype V]
           ({c.getVert 1, c.getVert (m + 2)} : Finset V)
         have h4c := hred_card y
         have h5c : ({c.getVert 1, c.getVert (m + 2)} : Finset V).card ≤ 2 := Finset.card_le_two
-        have h6c : ((greenNb y).image (fun t : Fin m ↦ c.getVert (t.1 + 2))).card ≤
+        have h6c : ((greenNb y).image (fun t : Fin m ↦ c.getVert (t.val + 2))).card ≤
             (greenNb y).card := Finset.card_image_le
         omega
       let avoid (y : V) : Finset (Fin (m + 1) → Fin 3) :=
@@ -719,11 +724,11 @@ theorem exists_two_degree_le_of_isUniquelyHamiltonian {V : Type*} [Fintype V]
         linarith
       obtain ⟨σ, hσ_pos, hσ_cov⟩ := hex_good
       have hcp_pos : 0 < chainProd m σ := chainProd_pos_of_chainWeight_pos hσ_pos
-      let X : Set V := insert v₀ {w : V | ∃ t : Fin m, σ t.succ = 0 ∧ w = c.getVert (t.1 + 2)}
+      let X : Set V := insert v₀ {w : V | ∃ t : Fin m, σ t.succ = 0 ∧ w = c.getVert (t.val + 2)}
       have hXne : X.Nonempty := ⟨v₀, Set.mem_insert _ _⟩
-      have hno_edge_v0 : ∀ t : Fin m, s(v₀, c.getVert (t.1 + 2)) ∉ c.edges := fun t he ↦ by
+      have hno_edge_v0 : ∀ t : Fin m, s(v₀, c.getVert (t.val + 2)) ∉ c.edges := fun t he ↦ by
         have hv0 : c.getVert 0 = v₀ := Walk.getVert_zero c
-        have he0 : s(c.getVert 0, c.getVert (t.1 + 2)) ∈ c.edges := by rwa [hv0]
+        have he0 : s(c.getVert 0, c.getVert (t.val + 2)) ∈ c.edges := by rwa [hv0]
         rcases hred_pair (by omega) (by omega) he0 with h1 | h2
         · rw [Nat.mod_eq_of_lt (by omega)] at h1; omega
         · rw [Nat.mod_eq_of_lt (by omega)] at h2; omega
@@ -737,12 +742,12 @@ theorem exists_two_degree_le_of_isUniquelyHamiltonian {V : Type*} [Fintype V]
           · exact hno_edge_v0 t₁ (Sym2.eq_swap ▸ hmem)
           · rcases hred_pair (by omega) (by omega) hmem with h1 | h2
             · rw [Nat.mod_eq_of_lt (by omega)] at h1
-              let s : Fin m := ⟨t₁.1 + 1, by omega⟩
+              let s : Fin m := ⟨t₁.val + 1, by omega⟩
               have hsc : s.castSucc = t₁.succ := Fin.ext rfl
               have hss : s.succ = t₂.succ := Fin.ext (by simp only [Fin.val_succ, s]; omega)
               exact chainProd_pos_not_zero_zero m σ hcp_pos s ⟨hsc ▸ hσ₁, hss ▸ hσ₂⟩
             · rw [Nat.mod_eq_of_lt (by omega)] at h2
-              let s : Fin m := ⟨t₂.1 + 1, by omega⟩
+              let s : Fin m := ⟨t₂.val + 1, by omega⟩
               have hsc : s.castSucc = t₂.succ := Fin.ext rfl
               have hss : s.succ = t₁.succ := Fin.ext (by simp only [Fin.val_succ, s]; omega)
               exact chainProd_pos_not_zero_zero m σ hcp_pos s ⟨hsc ▸ hσ₂, hss ▸ hσ₁⟩
@@ -761,7 +766,7 @@ theorem exists_two_degree_le_of_isUniquelyHamiltonian {V : Type*} [Fintype V]
             not_not] at hnot_av
           obtain ⟨t, ht_green, hσt⟩ := hnot_av
           have ht_spec := (Finset.mem_filter.mp ht_green).2
-          exact ⟨c.getVert (t.1 + 2), Set.mem_insert_of_mem _ ⟨t, hσt, rfl⟩,
+          exact ⟨c.getVert (t.val + 2), Set.mem_insert_of_mem _ ⟨t, hσt, rfl⟩,
             ht_spec.1, ht_spec.2⟩
       exact absurd hG (not_isUniquelyHamiltonian_of_redGreen hc.isCycle hc.mem_support
         hXne hred hgreen)

@@ -190,43 +190,43 @@ section GraphTopology
 variable {Es Eu : Type*} [TopologicalSpace Es] [TopologicalSpace Eu]
 /-- Canonical coordinate homeomorphism $E_u \simeq_t \Gamma^u(\sigma)$ for continuous $\sigma$. -/
 def unstableLipGraphHomeomorph {σ : Eu → Es} (hσ : Continuous σ) : Eu ≃ₜ unstableLipGraph σ :=
-  { toFun := fun y ↦ ⟨(σ y, y), rfl⟩, invFun := fun z ↦ z.1.2, left_inv := fun _ ↦ rfl
-    right_inv := fun z ↦ Subtype.ext (Prod.ext z.2.symm rfl)
+  { toFun := fun y ↦ ⟨(σ y, y), rfl⟩, invFun := fun z ↦ z.val.2, left_inv := fun _ ↦ rfl
+    right_inv := fun z ↦ Subtype.ext (Prod.ext z.property.symm rfl)
     continuous_toFun := (hσ.prodMk continuous_id).subtype_mk fun _ ↦ rfl
-    continuous_invFun := continuous_snd.comp continuous_subtype_val }
+    continuous_invFun := continuous_snd.comp continuous_subtypeVal }
 
 lemma unstableLipGraphHomeomorph_def {σ : Eu → Es} (hσ : Continuous σ) :
     unstableLipGraphHomeomorph hσ =
-      { toFun := fun y ↦ ⟨(σ y, y), rfl⟩, invFun := fun z ↦ z.1.2, left_inv := fun _ ↦ rfl
-        right_inv := fun z ↦ Subtype.ext (Prod.ext z.2.symm rfl)
+      { toFun := fun y ↦ ⟨(σ y, y), rfl⟩, invFun := fun z ↦ z.val.2, left_inv := fun _ ↦ rfl
+        right_inv := fun z ↦ Subtype.ext (Prod.ext z.property.symm rfl)
         continuous_toFun := (hσ.prodMk continuous_id).subtype_mk fun _ ↦ rfl
-        continuous_invFun := continuous_snd.comp continuous_subtype_val } := rfl
+        continuous_invFun := continuous_snd.comp continuous_subtypeVal } := rfl
 
 @[simp, grind =] lemma coe_unstableLipGraphHomeomorph_apply {σ : Eu → Es} (hσ : Continuous σ)
     (y : Eu) : (unstableLipGraphHomeomorph hσ y : Es × Eu) = (σ y, y) := rfl
 
 @[simp, grind =] lemma unstableLipGraphHomeomorph_symm_apply {σ : Eu → Es} (hσ : Continuous σ)
-    (z : unstableLipGraph σ) : (unstableLipGraphHomeomorph hσ).symm z = z.1.2 := rfl
+    (z : unstableLipGraph σ) : (unstableLipGraphHomeomorph hσ).symm z = z.val.2 := rfl
 
 /-- Canonical coordinate homeomorphism $E_s \simeq_t \Gamma^s(\tau)$ for continuous $\tau$. -/
 def stableLipGraphHomeomorph {τ : Es → Eu} (hτ : Continuous τ) : Es ≃ₜ stableLipGraph τ :=
-  { toFun := fun x ↦ ⟨(x, τ x), rfl⟩, invFun := fun z ↦ z.1.1, left_inv := fun _ ↦ rfl
-    right_inv := fun z ↦ Subtype.ext (Prod.ext rfl z.2.symm)
+  { toFun := fun x ↦ ⟨(x, τ x), rfl⟩, invFun := fun z ↦ z.val.1, left_inv := fun _ ↦ rfl
+    right_inv := fun z ↦ Subtype.ext (Prod.ext rfl z.property.symm)
     continuous_toFun := (continuous_id.prodMk hτ).subtype_mk fun _ ↦ rfl
-    continuous_invFun := continuous_fst.comp continuous_subtype_val }
+    continuous_invFun := continuous_fst.comp continuous_subtypeVal }
 
 lemma stableLipGraphHomeomorph_def {τ : Es → Eu} (hτ : Continuous τ) :
     stableLipGraphHomeomorph hτ =
-      { toFun := fun x ↦ ⟨(x, τ x), rfl⟩, invFun := fun z ↦ z.1.1, left_inv := fun _ ↦ rfl
-        right_inv := fun z ↦ Subtype.ext (Prod.ext rfl z.2.symm)
+      { toFun := fun x ↦ ⟨(x, τ x), rfl⟩, invFun := fun z ↦ z.val.1, left_inv := fun _ ↦ rfl
+        right_inv := fun z ↦ Subtype.ext (Prod.ext rfl z.property.symm)
         continuous_toFun := (continuous_id.prodMk hτ).subtype_mk fun _ ↦ rfl
-        continuous_invFun := continuous_fst.comp continuous_subtype_val } := rfl
+        continuous_invFun := continuous_fst.comp continuous_subtypeVal } := rfl
 
 @[simp, grind =] lemma coe_stableLipGraphHomeomorph_apply {τ : Es → Eu} (hτ : Continuous τ)
     (x : Es) : (stableLipGraphHomeomorph hτ x : Es × Eu) = (x, τ x) := rfl
 
 @[simp, grind =] lemma stableLipGraphHomeomorph_symm_apply {τ : Es → Eu} (hτ : Continuous τ)
-    (z : stableLipGraph τ) : (stableLipGraphHomeomorph hτ).symm z = z.1.1 := rfl
+    (z : stableLipGraph τ) : (stableLipGraphHomeomorph hτ).symm z = z.val.1 := rfl
 end GraphTopology
 
 section SlopeCharacterization
@@ -277,12 +277,12 @@ include hσ hτ hK
 $K_1 K_2 < 1$. -/
 noncomputable def transverseGraphInter : Es × Eu :=
   let hc : ContractingWith (K₂ * K₁) (τ ∘ σ) :=
-    ⟨Subtype.mk_lt_mk.mpr (by change (K₂ : ℝ) * K₁ < 1; linarith), hτ.comp hσ⟩
+    ⟨NNReal.coe_lt_coe.mp (by push_cast; linarith), hτ.comp hσ⟩
   let y := hc.fixedPoint (τ ∘ σ); (σ y, y)
 
 lemma transverseGraphInter_def : transverseGraphInter hσ hτ hK =
     let hc : ContractingWith (K₂ * K₁) (τ ∘ σ) :=
-      ⟨Subtype.mk_lt_mk.mpr (by change (K₂ : ℝ) * K₁ < 1; linarith), hτ.comp hσ⟩
+      ⟨NNReal.coe_lt_coe.mp (by push_cast; linarith), hτ.comp hσ⟩
     (σ (hc.fixedPoint (τ ∘ σ)), hc.fixedPoint (τ ∘ σ)) := rfl
 
 @[simp] lemma fst_transverseGraphInter :
@@ -291,7 +291,7 @@ lemma transverseGraphInter_def : transverseGraphInter hσ hτ hK =
 lemma transverseGraphInter_mem_inter :
     transverseGraphInter hσ hτ hK ∈ unstableLipGraph σ ∩ stableLipGraph τ :=
   let hc : ContractingWith (K₂ * K₁) (τ ∘ σ) :=
-    ⟨Subtype.mk_lt_mk.mpr (by change (K₂ : ℝ) * K₁ < 1; linarith), hτ.comp hσ⟩
+    ⟨NNReal.coe_lt_coe.mp (by push_cast; linarith), hτ.comp hσ⟩
   ⟨rfl, hc.fixedPoint_isFixedPt.symm⟩
 
 /-- Pointwise characterization of $\Gamma^u(\sigma) \cap \Gamma^s(\tau)$ when $K_1 K_2 < 1$. -/
@@ -300,7 +300,7 @@ theorem mem_inter_unstableLipGraph_stableLipGraph_iff {z : Es × Eu} :
   refine ⟨fun ⟨hu, hs⟩ ↦ ?_, fun hz ↦ hz ▸ transverseGraphInter_mem_inter hσ hτ hK⟩
   rw [mem_unstableLipGraph_iff] at hu; rw [mem_stableLipGraph_iff, hu] at hs
   let hc : ContractingWith (K₂ * K₁) (τ ∘ σ) :=
-    ⟨Subtype.mk_lt_mk.mpr (by change (K₂ : ℝ) * K₁ < 1; linarith), hτ.comp hσ⟩
+    ⟨NNReal.coe_lt_coe.mp (by push_cast; linarith), hτ.comp hσ⟩
   have hy : z.2 = (transverseGraphInter hσ hτ hK).2 := hc.fixedPoint_unique hs.symm
   exact Prod.ext (by rw [hu, hy, fst_transverseGraphInter]) hy
 
@@ -616,7 +616,7 @@ theorem bijective_unstableGraphBaseMap : Bijective (unstableGraphBaseMap Au N σ
   let K : ℝ≥0 := ⟨β⁻¹ * (ε : ℝ), by positivity⟩
   let Φ : Eu → Eu := fun y ↦ Au.symm (w - (N (σ y, y)).2)
   have hΦ : ContractingWith K Φ :=
-    ⟨Subtype.mk_lt_mk.mpr hK_lt, lipschitzWith_iff_dist_le_mul.mpr fun y₁ y₂ ↦ by
+    ⟨NNReal.coe_lt_coe.mp hK_lt, lipschitzWith_iff_dist_le_mul.mpr fun y₁ y₂ ↦ by
       dsimp only [Φ, K]; rw [dist_eq_norm, dist_eq_norm, ← map_sub, sub_sub_sub_cancel_left]
       have hN_le : ‖(N (σ y₂, y₂)).2 - (N (σ y₁, y₁)).2‖ ≤ (ε : ℝ) * ‖y₁ - y₂‖ := by
         rw [norm_sub_rev]; exact norm_snd_comp_graphMk_sub_le hN hσ hγ1 y₁ y₂
@@ -741,45 +741,45 @@ defined by $(\mathcal{T}_F \sigma)(w) = A_s(\sigma(g_\sigma^{-1}(w))) +
 N_s(\sigma(g_\sigma^{-1}(w)), g_\sigma^{-1}(w))$. -/
 noncomputable def unstableHadamardTransform (σ : boundedUnstableGraphSet Es Eu γ) :
     boundedUnstableGraphSet Es Eu γ :=
-  let hlip := lipschitzWith_unstableHadamardAux hAs hAu hN hγ1 hεβ hcone σ.2
-  ⟨BoundedContinuousFunction.ofNormedAddCommGroup _ hlip.continuous (α * ‖σ.1‖ + ‖N‖)
-    (fun w ↦ norm_unstableHadamardAux_le hAs σ.1
-      ((unstableGraphBaseHomeomorph hAu hN σ.2 hγ1 hεβ).symm w)), hlip⟩
+  let hlip := lipschitzWith_unstableHadamardAux hAs hAu hN hγ1 hεβ hcone σ.property
+  ⟨BoundedContinuousFunction.ofNormedAddCommGroup _ hlip.continuous (α * ‖σ.val‖ + ‖N‖)
+    (fun w ↦ norm_unstableHadamardAux_le hAs σ.val
+      ((unstableGraphBaseHomeomorph hAu hN σ.property hγ1 hεβ).symm w)), hlip⟩
 
 lemma unstableHadamardTransform_def (σ : boundedUnstableGraphSet Es Eu γ) :
     (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone σ : Eu →ᵇ Es) =
       BoundedContinuousFunction.ofNormedAddCommGroup _
-        (lipschitzWith_unstableHadamardAux hAs hAu hN hγ1 hεβ hcone σ.2).continuous
-        (α * ‖σ.1‖ + ‖N‖) (fun w ↦ norm_unstableHadamardAux_le hAs σ.1
-          ((unstableGraphBaseHomeomorph hAu hN σ.2 hγ1 hεβ).symm w)) := rfl
+        (lipschitzWith_unstableHadamardAux hAs hAu hN hγ1 hεβ hcone σ.property).continuous
+        (α * ‖σ.val‖ + ‖N‖) (fun w ↦ norm_unstableHadamardAux_le hAs σ.val
+          ((unstableGraphBaseHomeomorph hAu hN σ.property hγ1 hεβ).symm w)) := rfl
 
 @[simp, grind =] lemma unstableHadamardTransform_apply (σ : boundedUnstableGraphSet Es Eu γ)
     (w : Eu) :
     (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone σ : Eu →ᵇ Es) w =
-      As (σ.1 ((unstableGraphBaseHomeomorph hAu hN σ.2 hγ1 hεβ).symm w)) +
-        (N (σ.1 ((unstableGraphBaseHomeomorph hAu hN σ.2 hγ1 hεβ).symm w),
-          (unstableGraphBaseHomeomorph hAu hN σ.2 hγ1 hεβ).symm w)).1 := rfl
+      As (σ.val ((unstableGraphBaseHomeomorph hAu hN σ.property hγ1 hεβ).symm w)) +
+        (N (σ.val ((unstableGraphBaseHomeomorph hAu hN σ.property hγ1 hεβ).symm w),
+          (unstableGraphBaseHomeomorph hAu hN σ.property hγ1 hεβ).symm w)).1 := rfl
 
 private lemma blockPerturbedMap_graph_eq (σ : boundedUnstableGraphSet Es Eu γ) (y : Eu) :
-    blockPerturbedMap As Au N (σ.1 y, y) =
+    blockPerturbedMap As Au N (σ.val y, y) =
       ((unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone σ : Eu →ᵇ Es)
-        (unstableGraphBaseMap Au N σ.1 y), unstableGraphBaseMap Au N σ.1 y) :=
-  let hinv := symm_unstableGraphBaseHomeomorph_apply_map hAu hN σ.2 hγ1 hεβ y
+        (unstableGraphBaseMap Au N σ.val y), unstableGraphBaseMap Au N σ.val y) :=
+  let hinv := symm_unstableGraphBaseHomeomorph_apply_map hAu hN σ.property hγ1 hεβ y
   Prod.ext (by simp only [blockPerturbedMap_apply, unstableHadamardTransform_apply, hinv]) rfl
 
 /-- **Graph image identity**: $F(\Gamma^u(\sigma)) = \Gamma^u(\mathcal{T}_F \sigma)$ for every
 $\sigma \in \mathcal{G}_\gamma$. -/
 theorem image_unstableLipGraph_eq_unstableHadamardTransform (σ : boundedUnstableGraphSet Es Eu γ) :
-    blockPerturbedMap As Au N '' unstableLipGraph ⇑σ.1 =
-      unstableLipGraph ⇑(unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone σ).1 := by
+    blockPerturbedMap As Au N '' unstableLipGraph ⇑σ.val =
+      unstableLipGraph ⇑(unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone σ).val := by
   ext ⟨x, w⟩; constructor
-  · rintro ⟨⟨x₀, y⟩, hy, heq⟩; change x₀ = σ.1 y at hy; subst hy
+  · rintro ⟨⟨x₀, y⟩, hy, heq⟩; change x₀ = σ.val y at hy; subst hy
     rw [blockPerturbedMap_graph_eq hAs hAu hN hγ1 hεβ hcone σ y] at heq
     cases heq; rfl
   · intro hw; change x = (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone σ : Eu →ᵇ Es) w at hw
-    subst hw; let y : Eu := (unstableGraphBaseHomeomorph hAu hN σ.2 hγ1 hεβ).symm w
-    have hy_eq := unstableGraphBaseMap_symm_apply hAu hN σ.2 hγ1 hεβ w
-    exact ⟨(σ.1 y, y), rfl, by
+    subst hw; let y : Eu := (unstableGraphBaseHomeomorph hAu hN σ.property hγ1 hεβ).symm w
+    have hy_eq := unstableGraphBaseMap_symm_apply hAu hN σ.property hγ1 hεβ w
+    exact ⟨(σ.val y, y), rfl, by
       rw [blockPerturbedMap_graph_eq hAs hAu hN hγ1 hεβ hcone σ y,
         hy_eq]⟩
 
@@ -787,7 +787,7 @@ theorem image_unstableLipGraph_eq_unstableHadamardTransform (σ : boundedUnstabl
 $F(\Gamma^u(\sigma)) \subseteq \Gamma^u(\sigma)$ if and only if $\mathcal{T}_F \sigma = \sigma$. -/
 theorem image_unstableLipGraph_subset_iff_unstableHadamardTransform_eq
     (σ : boundedUnstableGraphSet Es Eu γ) :
-    blockPerturbedMap As Au N '' unstableLipGraph ⇑σ.1 ⊆ unstableLipGraph ⇑σ.1 ↔
+    blockPerturbedMap As Au N '' unstableLipGraph ⇑σ.val ⊆ unstableLipGraph ⇑σ.val ↔
       unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone σ = σ := by
   rw [image_unstableLipGraph_eq_unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone σ]
   exact ⟨fun hsub ↦ Subtype.ext (BoundedContinuousFunction.ext fun w ↦
@@ -804,30 +804,31 @@ theorem norm_unstableHadamardTransform_sub_le (σ₁ σ₂ : boundedUnstableGrap
   have hα0 : 0 ≤ α := (norm_nonneg As).trans hAs
   rw [BoundedContinuousFunction.norm_le (by positivity)]; intro w
   rw [sub_apply, unstableHadamardTransform_apply, unstableHadamardTransform_apply]
-  let y₁ : Eu := (unstableGraphBaseHomeomorph hAu hN σ₁.2 hγ1 hεβ).symm w
-  let y₂ : Eu := (unstableGraphBaseHomeomorph hAu hN σ₂.2 hγ1 hεβ).symm w
-  rcases graph_pair_sub_bounds σ₁.2 hγ1 y₁ y₂ with ⟨hσ_diff, hprod_dist⟩
-  have hAu_eq : Au (y₁ - y₂) = (N (σ₂.1 y₂, y₂)).2 - (N (σ₁.1 y₁, y₁)).2 := by
-    have hg₁ := unstableGraphBaseMap_symm_apply hAu hN σ₁.2 hγ1 hεβ w
-    have hg₂ := unstableGraphBaseMap_symm_apply hAu hN σ₂.2 hγ1 hεβ w
+  let y₁ : Eu := (unstableGraphBaseHomeomorph hAu hN σ₁.property hγ1 hεβ).symm w
+  let y₂ : Eu := (unstableGraphBaseHomeomorph hAu hN σ₂.property hγ1 hεβ).symm w
+  rcases graph_pair_sub_bounds σ₁.property hγ1 y₁ y₂ with ⟨hσ_diff, hprod_dist⟩
+  have hAu_eq : Au (y₁ - y₂) = (N (σ₂.val y₂, y₂)).2 - (N (σ₁.val y₁, y₁)).2 := by
+    have hg₁ := unstableGraphBaseMap_symm_apply hAu hN σ₁.property hγ1 hεβ w
+    have hg₂ := unstableGraphBaseMap_symm_apply hAu hN σ₂.property hγ1 hεβ w
     rw [unstableGraphBaseMap_apply] at hg₁ hg₂
     calc Au (y₁ - y₂)
-        = (Au y₁ + (N (σ₁.1 y₁, y₁)).2) - (Au y₂ + (N (σ₂.1 y₂, y₂)).2) +
-            ((N (σ₂.1 y₂, y₂)).2 - (N (σ₁.1 y₁, y₁)).2) := by rw [map_sub]; abel
-      _ = (N (σ₂.1 y₂, y₂)).2 - (N (σ₁.1 y₁, y₁)).2 := by rw [hg₁, hg₂, sub_self, zero_add]
-  have hy_sub : (β - (ε : ℝ)) * ‖y₁ - y₂‖ ≤ (ε : ℝ) * ‖σ₁.1 - σ₂.1‖ := by
-    have hN₂ : ‖(N (σ₂.1 y₂, y₂)).2 - (N (σ₁.1 y₁, y₁)).2‖ ≤
-        (ε : ℝ) * (‖y₁ - y₂‖ + ‖σ₁.1 - σ₂.1‖) :=
-      (norm_snd_le (N (σ₂.1 y₂, y₂) - N (σ₁.1 y₁, y₁))).trans <|
-        (dist_eq_norm (N (σ₂.1 y₂, y₂)) _ ▸ hN.dist_le_mul _ _).trans
-          (mul_le_mul_of_nonneg_left (dist_comm (σ₁.1 y₁, y₁) _ ▸ hprod_dist) ε.coe_nonneg)
+        = (Au y₁ + (N (σ₁.val y₁, y₁)).2) - (Au y₂ + (N (σ₂.val y₂, y₂)).2) +
+            ((N (σ₂.val y₂, y₂)).2 - (N (σ₁.val y₁, y₁)).2) := by rw [map_sub]; abel
+      _ = (N (σ₂.val y₂, y₂)).2 - (N (σ₁.val y₁, y₁)).2 := by rw [hg₁, hg₂, sub_self, zero_add]
+  have hy_sub : (β - (ε : ℝ)) * ‖y₁ - y₂‖ ≤ (ε : ℝ) * ‖σ₁.val - σ₂.val‖ := by
+    have hN₂ : ‖(N (σ₂.val y₂, y₂)).2 - (N (σ₁.val y₁, y₁)).2‖ ≤
+        (ε : ℝ) * (‖y₁ - y₂‖ + ‖σ₁.val - σ₂.val‖) :=
+      (norm_snd_le (N (σ₂.val y₂, y₂) - N (σ₁.val y₁, y₁))).trans <|
+        (dist_eq_norm (N (σ₂.val y₂, y₂)) _ ▸ hN.dist_le_mul _ _).trans
+          (mul_le_mul_of_nonneg_left (dist_comm (σ₁.val y₁, y₁) _ ▸ hprod_dist) ε.coe_nonneg)
     linarith [(mul_norm_le_apply_of_norm_symm_le (ε.coe_nonneg.trans_lt hεβ) hAu (y₁ - y₂)).trans
       (hAu_eq ▸ hN₂)]
-  have hcone_y : (α * (γ : ℝ) + (ε : ℝ)) * ‖y₁ - y₂‖ ≤ (γ : ℝ) * ((ε : ℝ) * ‖σ₁.1 - σ₂.1‖) :=
+  have hcone_y : (α * (γ : ℝ) + (ε : ℝ)) * ‖y₁ - y₂‖ ≤ (γ : ℝ) * ((ε : ℝ) * ‖σ₁.val - σ₂.val‖) :=
     (mul_le_mul_of_nonneg_right hcone (norm_nonneg (y₁ - y₂))).trans <|
       (mul_assoc (γ : ℝ) (β - (ε : ℝ)) ‖y₁ - y₂‖).trans_le
         (mul_le_mul_of_nonneg_left hy_sub γ.coe_nonneg)
-  have hfst := norm_clm_add_fst_sub_le hAs hN (σ₁.1 y₁) (σ₂.1 y₂) (σ₁.1 y₁, y₁) (σ₂.1 y₂, y₂)
+  have hfst := norm_clm_add_fst_sub_le hAs hN (σ₁.val y₁) (σ₂.val y₂) (σ₁.val y₁, y₁) (σ₂.val y₂,
+    y₂)
   linarith [mul_le_mul_of_nonneg_left hσ_diff hα0,
     mul_le_mul_of_nonneg_left hprod_dist ε.coe_nonneg]
 end HadamardOperator
@@ -846,7 +847,7 @@ theorem contractingWith_unstableHadamardTransform {Es Eu : Type*} [NormedAddComm
     ContractingWith (⟨α + (ε : ℝ) * (1 + (γ : ℝ)), by
         have := (norm_nonneg As).trans hAs; positivity⟩ : ℝ≥0)
       (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone) := by
-  refine ⟨Subtype.mk_lt_mk.mpr hθ, lipschitzWith_iff_dist_le_mul.mpr fun σ₁ σ₂ ↦ ?_⟩
+  refine ⟨NNReal.coe_lt_coe.mp hθ, lipschitzWith_iff_dist_le_mul.mpr fun σ₁ σ₂ ↦ ?_⟩
   change dist (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone σ₁ : Eu →ᵇ Es)
       (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone σ₂ : Eu →ᵇ Es) ≤
     (α + (ε : ℝ) * (1 + (γ : ℝ))) * dist (σ₁ : Eu →ᵇ Es) (σ₂ : Eu →ᵇ Es)
@@ -868,16 +869,16 @@ include hAs hAu hN hγ1 hεβ hcone hθ
 `unstableHadamardTransform`. -/
 noncomputable def unstableHadamardFixedPt : Eu →ᵇ Es :=
   ((contractingWith_unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone hθ).fixedPoint
-    (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone)).1
+    (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone)).val
 
 lemma unstableHadamardFixedPt_def : unstableHadamardFixedPt hAs hAu hN hγ1 hεβ hcone hθ =
     ((contractingWith_unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone hθ).fixedPoint
-      (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone)).1 := rfl
+      (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone)).val := rfl
 
 lemma unstableHadamardFixedPt_mem :
     unstableHadamardFixedPt hAs hAu hN hγ1 hεβ hcone hθ ∈ boundedUnstableGraphSet Es Eu γ :=
   ((contractingWith_unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone hθ).fixedPoint
-    (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone)).2
+    (unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone)).property
 
 @[simp] lemma unstableHadamardTransform_fixedPt :
     unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone
@@ -928,18 +929,19 @@ $\sigma_*(0) = 0$. -/
 theorem unstableHadamardFixedPt_zero_of_map_zero (hN0 : N (0, 0) = (0, 0)) :
     unstableHadamardFixedPt hAs hAu hN hγ1 hεβ hcone hθ 0 = 0 := by
   let T := unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone
-  have hstep : ∀ σ : boundedUnstableGraphSet Es Eu γ, σ.1 0 = 0 → (T σ).1 0 = 0 := fun σ hσ0 ↦ by
-    have hg0 : unstableGraphBaseMap Au N σ.1 0 = 0 := by simp [hσ0, hN0]
-    have hsymm0 : (unstableGraphBaseHomeomorph hAu hN σ.2 hγ1 hεβ).symm 0 = 0 := by
-      simpa only [hg0] using symm_unstableGraphBaseHomeomorph_apply_map hAu hN σ.2 hγ1 hεβ 0
+  have hstep : ∀ σ : boundedUnstableGraphSet Es Eu γ, σ.val 0 = 0 → (T σ).val 0 = 0 :=
+    fun σ hσ0 ↦ by
+    have hg0 : unstableGraphBaseMap Au N σ.val 0 = 0 := by simp [hσ0, hN0]
+    have hsymm0 : (unstableGraphBaseHomeomorph hAu hN σ.property hγ1 hεβ).symm 0 = 0 := by
+      simpa only [hg0] using symm_unstableGraphBaseHomeomorph_apply_map hAu hN σ.property hγ1 hεβ 0
     simp [T, hsymm0, hσ0, hN0]
   let z₀ : boundedUnstableGraphSet Es Eu γ := ⟨0, zero_mem_boundedUnstableGraphSet γ⟩
-  have hiter : ∀ n : ℕ, (T^[n] z₀).1 0 = 0 := fun n ↦ by
+  have hiter : ∀ n : ℕ, (T^[n] z₀).val 0 = 0 := fun n ↦ by
     induction n with
     | zero => rfl
     | succ k ih => rw [Function.iterate_succ_apply']; exact hstep _ ih
   have hlim := (((BoundedContinuousFunction.lipschitz_eval_const (0 : Eu)).continuous.comp
-    continuous_subtype_val).tendsto _).comp
+    continuous_subtypeVal).tendsto _).comp
       ((contractingWith_unstableHadamardTransform hAs hAu hN hγ1 hεβ hcone hθ
         ).tendsto_iterate_fixedPoint z₀)
   exact tendsto_nhds_unique hlim (tendsto_const_nhds.congr fun n ↦ (hiter n).symm)

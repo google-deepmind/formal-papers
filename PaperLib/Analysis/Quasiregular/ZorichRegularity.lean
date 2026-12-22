@@ -33,6 +33,11 @@ $K_{\mathcal{Z}}(h)$-quasiregularity on $\mathbb{R}^3$.
 - `MeasureTheory.zorichMap_ae_fderiv_equiv`, `MeasureTheory.isQuasiregularOn_zorichMap`:
   almost-everywhere invertible Fréchet derivative with uniform dilatation bounds and analytic
   $K_{\mathcal{Z}}(h)$-quasiregularity on $\mathbb{R}^3$.
+
+## References
+
+* Jack Burkart, Alastair N. Fletcher, Daniel A. Nicks, *Interpolating quasiregular power
+  mappings*, arXiv:2411.10190 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

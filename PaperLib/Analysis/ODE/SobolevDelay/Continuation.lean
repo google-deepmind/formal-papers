@@ -39,6 +39,12 @@ witness.
   `ODE.exists_global_isH1FDESolution_of_apriori`,
   `ODE.existsUnique_global_isH1FDESolution_of_apriori`.
 * Finite-time blowup witness: `ODE.exists_finiteTimeBlowup_isLocallyAlmostUniformlyLipschitz`.
+
+## References
+
+* Bernhard Aigner, Marcus Waurick, *A simple way to well-posedness in $H^{1}$ of a delay
+  differential equation from cell biology*, arXiv:2406.06630 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -269,17 +275,17 @@ private lemma gradient_shiftIntervalH1_ae {h T₁ T₂ : ℝ} (hT₁ : 0 ≤ T�
     (hT₂' : -h < T₂) (hT₁ : 0 ≤ T₁) (u : IntervalH1Vec ι (-h) (T₁ + T₂)) (s : Icc (-h) T₂) :
     intervalH1VecRepL hT₂' (shiftIntervalH1Vec hT₁ u) s =
       intervalH1VecRepL (lt_add_of_nonneg_of_lt hT₁ hT₂' : -h < T₁ + T₂) u
-        ⟨s.1 + T₁, mem_Icc.mpr ⟨le_add_of_le_of_nonneg (mem_Icc.mp s.2).1 hT₁,
-          (add_le_add_left (mem_Icc.mp s.2).2 T₁).trans_eq (add_comm T₂ T₁)⟩⟩ := by
+        ⟨s.val + T₁, mem_Icc.mpr ⟨le_add_of_le_of_nonneg (mem_Icc.mp s.property).1 hT₁,
+          (add_le_add_left (mem_Icc.mp s.property).2 T₁).trans_eq (add_comm T₂ T₁)⟩⟩ := by
   have hT₁₂ : -h < T₁ + T₂ := lt_add_of_nonneg_of_lt hT₁ hT₂'
   ext i
   rw [intervalH1VecRepL_apply, shiftIntervalH1Vec_apply, intervalH1VecRepL_apply]
   let w : C(Icc (-h) T₂, ℝ) :=
     ⟨fun r ↦ TauCeti.W1p.intervalRepresentativeL hT₁₂ (u i)
-        ⟨r.1 + T₁, mem_Icc.mpr ⟨le_add_of_le_of_nonneg (mem_Icc.mp r.2).1 hT₁,
-          (add_le_add_left (mem_Icc.mp r.2).2 T₁).trans_eq (add_comm T₂ T₁)⟩⟩,
+        ⟨r.val + T₁, mem_Icc.mpr ⟨le_add_of_le_of_nonneg (mem_Icc.mp r.property).1 hT₁,
+          (add_le_add_left (mem_Icc.mp r.property).2 T₁).trans_eq (add_comm T₂ T₁)⟩⟩,
       (TauCeti.W1p.intervalRepresentativeL hT₁₂ (u i)).continuous.comp
-        ((continuous_subtype_val.add continuous_const).subtype_mk _)⟩
+        ((continuous_subtypeVal.add continuous_const).subtype_mk _)⟩
   have heq : TauCeti.W1p.intervalRepresentativeL hT₂' (shiftIntervalH1 hT₁ (u i)) = w := by
     rw [TauCeti.W1p.intervalRepresentativeL_eq_iff]
     filter_upwards [value_shiftIntervalH1_ae hT₁ (u i),
@@ -349,8 +355,8 @@ private lemma intervalH1VecRepL_translate_sub {ι : Type*} [Fintype ι] {h T₁ 
         (V := ⟨Ioo T₁ (T₁ + T₂), isOpen_Ioo⟩) (h := -T₁) (mapsTo_Ioo_sub_shift hneg) (x₂ i)
     intervalH1VecRepL (lt_add_of_pos_right T₁ hT₂) z₂ t =
       intervalH1VecRepL (hneg.trans hT₂) x₂
-        ⟨t.1 - T₁, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp t.2).1],
-          by linarith [(mem_Icc.mp t.2).2]⟩⟩ := by
+        ⟨t.val - T₁, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp t.property).1],
+          by linarith [(mem_Icc.mp t.property).2]⟩⟩ := by
   intro z₂
   have hsub : T₁ < T₁ + T₂ := lt_add_of_pos_right T₁ hT₂
   have hx₂' : -h < T₂ := hneg.trans hT₂
@@ -358,10 +364,10 @@ private lemma intervalH1VecRepL_translate_sub {ι : Type*} [Fintype ι] {h T₁ 
   rw [intervalH1VecRepL_apply, intervalH1VecRepL_apply]
   let w : C(Icc T₁ (T₁ + T₂), ℝ) :=
     ⟨fun r ↦ TauCeti.W1p.intervalRepresentativeL hx₂' (x₂ i)
-        ⟨r.1 - T₁, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp r.2).1],
-          by linarith [(mem_Icc.mp r.2).2]⟩⟩,
+        ⟨r.val - T₁, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp r.property).1],
+          by linarith [(mem_Icc.mp r.property).2]⟩⟩,
       (TauCeti.W1p.intervalRepresentativeL hx₂' (x₂ i)).continuous.comp
-        ((continuous_subtype_val.sub continuous_const).subtype_mk _)⟩
+        ((continuous_subtypeVal.sub continuous_const).subtype_mk _)⟩
   have heq : TauCeti.W1p.intervalRepresentativeL hsub (z₂ i) = w := by
     rw [TauCeti.W1p.intervalRepresentativeL_eq_iff]
     have hval := TauCeti.W1p.value_translate_ae (Omega := ⟨Ioo (-h) T₂, isOpen_Ioo⟩)
@@ -429,19 +435,19 @@ theorem glue_isH1FDESolutionOn {ι : Type*} [Finite ι] {h T₁ T₂ : ℝ}
     refine intervalH1VecRepL_injective hx₂' ?_
     ext s i
     rw [intervalH1VecRepL_shiftIntervalH1Vec hx₂' hT₁.le x s]
-    rcases le_or_gt s.1 0 with hs0 | hs_pos
-    · have hs_le : s.1 + T₁ ≤ T₁ := by linarith
+    rcases le_or_gt s.val 0 with hs0 | hs_pos
+    · have hs_le : s.val + T₁ ≤ T₁ := by linarith
       rw [show x = glueIntervalH1Vec hx₁' hT₁₂ x₁ z₂ hmatch from rfl,
         intervalH1VecRepL_glueIntervalH1Vec_of_le hx₁' hT₁₂ x₁ z₂ hfull hmatch hs_le]
-      have hs_neg : s.1 ∈ Icc (-h) 0 := mem_Icc.mpr ⟨(mem_Icc.mp s.2).1, hs0⟩
+      have hs_neg : s.val ∈ Icc (-h) 0 := mem_Icc.mpr ⟨(mem_Icc.mp s.property).1, hs0⟩
       have h1 := intervalH1VecRepL_historyH1VecSegment hneg x₁ (right_mem_Icc.mpr hT₁.le)
-        ⟨s.1, hs_neg⟩
+        ⟨s.val, hs_neg⟩
       have h2 := intervalH1VecRepL_historyH1VecSegment hneg x₂ (left_mem_Icc.mpr hT₂.le)
-        ⟨s.1, hs_neg⟩
+        ⟨s.val, hs_neg⟩
       rw [hx₂.1] at h2
-      have hsub2 : (⟨s.1, hs_neg.1, hs_neg.2.trans hT₂.le⟩ : Icc (-h) T₂) = s := Subtype.ext rfl
+      have hsub2 : (⟨s.val, hs_neg.1, hs_neg.2.trans hT₂.le⟩ : Icc (-h) T₂) = s := Subtype.ext rfl
       simpa only [add_zero, hsub2] using congrFun (h1.symm.trans h2) i
-    · have hs_ge : T₁ ≤ s.1 + T₁ := by linarith
+    · have hs_ge : T₁ ≤ s.val + T₁ := by linarith
       rw [show x = glueIntervalH1Vec hx₁' hT₁₂ x₁ z₂ hmatch from rfl,
         intervalH1VecRepL_glueIntervalH1Vec_of_ge hx₁' hT₁₂ x₁ z₂ hfull hmatch hs_ge,
         intervalH1VecRepL_translate_sub hneg hT₂ x₂]
@@ -489,20 +495,21 @@ theorem glue_isH1FDESolutionOn {ι : Type*} [Finite ι] {h T₁ T₂ : ℝ}
           ((hx_h2 (t + (-T₁)) hs).symm.trans (by congr 1))) i
   · refine intervalH1VecRepL_injective hfull ?_
     ext t i
-    rcases le_or_gt t.1 T₁ with ht1 | ht1
-    · have ht_cc : t.1 ∈ Icc (-h) T₁ := mem_Icc.mpr ⟨(mem_Icc.mp t.2).1, ht1⟩
+    rcases le_or_gt t.val T₁ with ht1 | ht1
+    · have ht_cc : t.val ∈ Icc (-h) T₁ := mem_Icc.mpr ⟨(mem_Icc.mp t.property).1, ht1⟩
       have h1 := congrFun (intervalH1VecRepL_restrictIntervalH1Vec
-        hx₁' (le_add_of_nonneg_right hT₂.le) y ⟨t.1, ht_cc⟩) i
+        hx₁' (le_add_of_nonneg_right hT₂.le) y ⟨t.val, ht_cc⟩) i
       have h2 := congrFun (intervalH1VecRepL_restrictIntervalH1Vec
-        hx₁' (le_add_of_nonneg_right hT₂.le) x ⟨t.1, ht_cc⟩) i
+        hx₁' (le_add_of_nonneg_right hT₂.le) x ⟨t.val, ht_cc⟩) i
       rw [hy_res] at h1; rw [hx_res] at h2; exact h1.symm.trans h2
-    · have ht_cc : t.1 - T₁ ∈ Icc (-h) T₂ :=
-        mem_Icc.mpr ⟨by linarith, by linarith [(mem_Icc.mp t.2).2]⟩
-      have h1 := congrFun (intervalH1VecRepL_shiftIntervalH1Vec hx₂' hT₁.le y ⟨t.1 - T₁, ht_cc⟩) i
-      have h2 := congrFun (intervalH1VecRepL_shiftIntervalH1Vec hx₂' hT₁.le x ⟨t.1 - T₁, ht_cc⟩) i
+    · have ht_cc : t.val - T₁ ∈ Icc (-h) T₂ :=
+        mem_Icc.mpr ⟨by linarith, by linarith [(mem_Icc.mp t.property).2]⟩
+      have h1 := congrFun (intervalH1VecRepL_shiftIntervalH1Vec hx₂' hT₁.le y ⟨t.val - T₁, ht_cc⟩) i
+      have h2 := congrFun (intervalH1VecRepL_shiftIntervalH1Vec hx₂' hT₁.le x ⟨t.val - T₁, ht_cc⟩) i
       rw [hy_shift] at h1; rw [hx_shift] at h2
-      have hsub : (⟨t.1 - T₁ + T₁, mem_Icc.mpr ⟨by linarith,
-          by linarith [(mem_Icc.mp t.2).2]⟩⟩ : Icc (-h) (T₁ + T₂)) = t := Subtype.ext (by ring)
+      have hsub : (⟨t.val - T₁ + T₁, mem_Icc.mpr ⟨by linarith,
+          by linarith [(mem_Icc.mp t.property).2]⟩⟩ : Icc (-h) (T₁ + T₂)) = t :=
+        Subtype.ext (by ring)
       rw [hsub] at h1 h2; exact h1.symm.trans h2
 
 end ShiftAndGlue
@@ -527,15 +534,16 @@ private lemma isH1FDESolutionOn_contDiffOn_of_U {ι : Type*} [Fintype ι] {h T�
         (fun r ↦ intervalH1VecRepL (hneg.trans hT₁) x
           (projIcc (-h) T₁ (hneg.trans hT₁).le r)) (Icc 0 T₁) := by
   let G_tilde : ℝ → IntervalH1Vec ι (-h) 0 → ι → ℝ := fun t _ ↦
-    G (projIcc 0 T₁ hT₁.le t).1 (historyH1VecSegment x (projIcc 0 T₁ hT₁.le t).2)
+    G (projIcc 0 T₁ hT₁.le t).val (historyH1VecSegment x (projIcc 0 T₁ hT₁.le t).property)
   have hG_tilde_cont : ContinuousOn (Function.uncurry G_tilde) (Icc 0 T₁ ×ˢ univ) := by
     have hp : Continuous (fun p : ℝ × IntervalH1Vec ι (-h) 0 ↦
-        ((projIcc 0 T₁ hT₁.le p.1).1,
-          historyH1VecSegment x (projIcc 0 T₁ hT₁.le p.1).2)) :=
-      (continuous_subtype_val.comp (continuous_projIcc.comp continuous_fst)).prodMk
+        ((projIcc 0 T₁ hT₁.le p.1).val,
+          historyH1VecSegment x (projIcc 0 T₁ hT₁.le p.1).property)) :=
+      (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_fst)).prodMk
         ((continuous_historyH1VecSegment x).comp (continuous_projIcc.comp continuous_fst))
     exact (hG_cont.comp hp.continuousOn fun p _ ↦
-      mk_mem_prod (projIcc 0 T₁ hT₁.le p.1).2 (hxU _ (projIcc 0 T₁ hT₁.le p.1).2)).mono
+      mk_mem_prod (projIcc 0 T₁ hT₁.le p.1).property
+        (hxU _ (projIcc 0 T₁ hT₁.le p.1).property)).mono
       (subset_univ _)
   have hx_tilde : IsH1FDESolutionOn hT₁.le G_tilde Φ x :=
     hx.congr_field fun t ht ↦ by simp only [G_tilde, projIcc_of_mem hT₁.le ht]
@@ -569,7 +577,7 @@ private lemma historyH1VecSegment_shift_restrict_mem_ball {ι : Type*} {h T₂ t
     (ht_star : t_star ∈ Icc 0 T₂) (hηT : t_star + η ≤ T₂) (hηr : η < r)
     {U₀ : Set (IntervalH1Vec ι (-h) 0)} (x : IntervalH1Vec ι (-h) T₂)
     (hrx : Metric.ball (⟨t_star, ht_star⟩ : Icc 0 T₂) r ⊆
-      (fun t : Icc 0 T₂ ↦ historyH1VecSegment x t.2) ⁻¹' U₀) :
+      (fun t : Icc 0 T₂ ↦ historyH1VecSegment x t.property) ⁻¹' U₀) :
     ∀ (s : ℝ) (hs : s ∈ Icc 0 η),
       historyH1VecSegment (shiftIntervalH1Vec ht_star.1 (restrictIntervalH1Vec hηT x)) hs ∈ U₀ :=
   fun s hs ↦ by
@@ -620,22 +628,22 @@ theorem eq_of_isH1FDESolutionOn_locally {ι : Type*} [Fintype ι] {h T T₂ : �
         intervalH1VecRepL (hneg.trans_le ht_star_Icc.1)
           (restrictIntervalH1Vec ht_star_Icc.2 y) s := by
     intro s
-    have hlt_eq : ∀ r : Icc (-h) t_star, r.1 < t_star →
+    have hlt_eq : ∀ r : Icc (-h) t_star, r.val < t_star →
         intervalH1VecRepL (hneg.trans_le ht_star_Icc.1) (restrictIntervalH1Vec ht_star_Icc.2 x) r =
           intervalH1VecRepL (hneg.trans_le ht_star_Icc.1)
             (restrictIntervalH1Vec ht_star_Icc.2 y) r := fun r hr ↦ by
       obtain ⟨t, htS, hrt⟩ := exists_lt_of_lt_csSup hS_ne (hr.trans_eq ht_star_def)
-      have hr_t : r.1 ∈ Icc (-h) t := mem_Icc.mpr ⟨(mem_Icc.mp r.2).1, hrt.le⟩
+      have hr_t : r.val ∈ Icc (-h) t := mem_Icc.mpr ⟨(mem_Icc.mp r.property).1, hrt.le⟩
       have hx_r := intervalH1VecRepL_restrictIntervalH1Vec (hneg.trans_le htS.1.1) htS.1.2 x
-        ⟨r.1, hr_t⟩
+        ⟨r.val, hr_t⟩
       have hy_r := intervalH1VecRepL_restrictIntervalH1Vec (hneg.trans_le htS.1.1) htS.1.2 y
-        ⟨r.1, hr_t⟩
-      have hres := congrArg (fun u ↦ intervalH1VecRepL (hneg.trans_le htS.1.1) u ⟨r.1, hr_t⟩)
+        ⟨r.val, hr_t⟩
+      have hres := congrArg (fun u ↦ intervalH1VecRepL (hneg.trans_le htS.1.1) u ⟨r.val, hr_t⟩)
         htS.2.choose_spec
       rw [hx_r, hy_r] at hres
       simpa only [intervalH1VecRepL_restrictIntervalH1Vec (hneg.trans_le ht_star_Icc.1)
         ht_star_Icc.2] using hres
-    rcases (mem_Icc.mp s.2).2.eq_or_lt with hs_eq | hs_lt
+    rcases (mem_Icc.mp s.property).2.eq_or_lt with hs_eq | hs_lt
     · have hclosed : IsClosed {r : Icc (-h) t_star |
           intervalH1VecRepL (hneg.trans_le ht_star_Icc.1)
             (restrictIntervalH1Vec ht_star_Icc.2 x) r =
@@ -645,7 +653,7 @@ theorem eq_of_isH1FDESolutionOn_locally {ι : Type*} [Fintype ι] {h T T₂ : �
           (restrictIntervalH1Vec ht_star_Icc.2 x)).continuous
           (intervalH1VecRepL (hneg.trans_le ht_star_Icc.1)
             (restrictIntervalH1Vec ht_star_Icc.2 y)).continuous
-      have ht_cl : s ∈ closure {r : Icc (-h) t_star | r.1 < t_star} := by
+      have ht_cl : s ∈ closure {r : Icc (-h) t_star | r.val < t_star} := by
         rw [Metric.mem_closure_iff]
         intro ε hε
         let δ : ℝ := min ((t_star - (-h)) / 2) (ε / 2)
@@ -676,12 +684,12 @@ theorem eq_of_isH1FDESolutionOn_locally {ι : Type*} [Fintype ι] {h T T₂ : �
       hasBoundedWeakDerivVec_historyH1VecSegment hx_bd ht_star_Icc
     obtain ⟨δ, hδ_pos, -, hG_ball⟩ := hG2.2 Φ_star (hxU t_star ht_star_Icc)
     have hx_nhds :
-        (fun t : Icc 0 T₂ ↦ historyH1VecSegment x t.2) ⁻¹' c0Ball hneg Φ_star δ ∈
+        (fun t : Icc 0 T₂ ↦ historyH1VecSegment x t.property) ⁻¹' c0Ball hneg Φ_star δ ∈
           𝓝 (⟨t_star, ht_star_Icc⟩ : Icc 0 T₂) :=
       (continuous_historyH1VecSegment x).continuousAt.preimage_mem_nhds
         (c0Ball_mem_nhds hneg Φ_star hδ_pos)
     have hy_nhds :
-        (fun t : Icc 0 T₂ ↦ historyH1VecSegment y t.2) ⁻¹' c0Ball hneg Φ_star δ ∈
+        (fun t : Icc 0 T₂ ↦ historyH1VecSegment y t.property) ⁻¹' c0Ball hneg Φ_star δ ∈
           𝓝 (⟨t_star, ht_star_Icc⟩ : Icc 0 T₂) := by
       refine (continuous_historyH1VecSegment y).continuousAt.preimage_mem_nhds ?_
       rw [hΦ_star_y]; exact c0Ball_mem_nhds hneg Φ_star hδ_pos
@@ -725,29 +733,30 @@ theorem eq_of_isH1FDESolutionOn_locally {ι : Type*} [Fintype ι] {h T T₂ : �
     have hpre_eq : x_pre = y_pre := by
       refine intervalH1VecRepL_injective (hneg.trans_le hη_mem.1) ?_
       ext r i
-      rcases le_or_gt r.1 t_star with hr_le | hr_gt
-      · have hr_ts : r.1 ∈ Icc (-h) t_star := mem_Icc.mpr ⟨(mem_Icc.mp r.2).1, hr_le⟩
+      rcases le_or_gt r.val t_star with hr_le | hr_gt
+      · have hr_ts : r.val ∈ Icc (-h) t_star := mem_Icc.mpr ⟨(mem_Icc.mp r.property).1, hr_le⟩
         have hx0 := congrFun (intervalH1VecRepL_restrictIntervalH1Vec
           (hneg.trans_le hη_mem.1) hηT x r) i
         have hy0 := congrFun (intervalH1VecRepL_restrictIntervalH1Vec
           (hneg.trans_le hη_mem.1) hηT y r) i
         have hx1 := congrFun (intervalH1VecRepL_restrictIntervalH1Vec
-          (hneg.trans_le htw.1) htw.2 x ⟨r.1, hr_ts⟩) i
+          (hneg.trans_le htw.1) htw.2 x ⟨r.val, hr_ts⟩) i
         have hy1 := congrFun (intervalH1VecRepL_restrictIntervalH1Vec
-          (hneg.trans_le htw.1) htw.2 y ⟨r.1, hr_ts⟩) i
+          (hneg.trans_le htw.1) htw.2 y ⟨r.val, hr_ts⟩) i
         have hres := congrFun (congrArg (fun u ↦ intervalH1VecRepL (hneg.trans_le htw.1) u
-          ⟨r.1, hr_ts⟩) hres_xy) i
+          ⟨r.val, hr_ts⟩) hres_xy) i
         rw [hx1, hy1] at hres; exact hx0.trans (hres.trans hy0.symm)
-      · have hr_sh : r.1 - t_star ∈ Icc (-h) η :=
-          mem_Icc.mpr ⟨by linarith, by linarith [(mem_Icc.mp r.2).2]⟩
+      · have hr_sh : r.val - t_star ∈ Icc (-h) η :=
+          mem_Icc.mpr ⟨by linarith, by linarith [(mem_Icc.mp r.property).2]⟩
         have h1 := congrFun (intervalH1VecRepL_shiftIntervalH1Vec (hneg.trans hη_pos)
-          ht_star_Icc.1 x_pre ⟨r.1 - t_star, hr_sh⟩) i
+          ht_star_Icc.1 x_pre ⟨r.val - t_star, hr_sh⟩) i
         have h2 := congrFun (intervalH1VecRepL_shiftIntervalH1Vec (hneg.trans hη_pos)
-          ht_star_Icc.1 y_pre ⟨r.1 - t_star, hr_sh⟩) i
+          ht_star_Icc.1 y_pre ⟨r.val - t_star, hr_sh⟩) i
         have hsh_r := congrFun (congrArg (fun u ↦ intervalH1VecRepL (hneg.trans hη_pos) u
-          ⟨r.1 - t_star, hr_sh⟩) hsh_eq) i
-        have hsub : (⟨r.1 - t_star + t_star, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp r.2).1],
-            by linarith [(mem_Icc.mp r.2).2]⟩⟩ : Icc (-h) (t_star + η)) = r := Subtype.ext (by ring)
+          ⟨r.val - t_star, hr_sh⟩) hsh_eq) i
+        have hsub : (⟨r.val - t_star + t_star, mem_Icc.mpr ⟨by linarith [(mem_Icc.mp r.property).1],
+            by linarith [(mem_Icc.mp r.property).2]⟩⟩ : Icc (-h) (t_star + η)) = r :=
+          Subtype.ext (by ring)
         rw [hsub] at h1 h2; exact h1.symm.trans (hsh_r.trans h2)
     have hmem_S : t_star + η ∈ S := ⟨hη_mem, hη_mem, hpre_eq⟩
     have hle_sup : t_star + η ≤ sSup S := le_csSup hS_bdd hmem_S
@@ -779,7 +788,7 @@ theorem exists_isH1FDESolutionOn_of_locally {ι : Type*} [Fintype ι] {h T : ℝ
   obtain ⟨T₀, hT₀_pos, hT₀T, α, xhat, hα_pos, hxhat_bd, hxhat_sol⟩ :=
     exists_isH1FDESolutionOn hneg hT hGhat hΦ
   have h0_nhds :
-      (fun t : Icc 0 T₀ ↦ historyH1VecSegment xhat t.2) ⁻¹' c0Ball hneg Φ (δ / 2) ∈
+      (fun t : Icc 0 T₀ ↦ historyH1VecSegment xhat t.property) ⁻¹' c0Ball hneg Φ (δ / 2) ∈
         𝓝 (⟨0, left_mem_Icc.mpr hT₀_pos.le⟩ : Icc 0 T₀) := by
     refine (continuous_historyH1VecSegment xhat).continuousAt.preimage_mem_nhds ?_
     rw [hxhat_sol.1]; exact c0Ball_mem_nhds hneg Φ (half_pos hδ_pos)
@@ -839,14 +848,14 @@ private lemma intervalH1Vec_extension_of_seq {ι : Type*} [Fintype ι] {h t_star
     (hu_lip : ∀ r₁ ∈ Icc (-h) t_star, ∀ r₂ ∈ Icc (-h) t_star, ∀ i : ι,
       |u_star r₁ i - u_star r₂ i| ≤ α_star * |r₁ - r₂|) :
     ∃ x : IntervalH1Vec ι (-h) t_star,
-      ∀ s : Icc (-h) t_star, intervalH1VecRepL (hneg.trans ht_pos) x s = u_star s.1 := by
+      ∀ s : Icc (-h) t_star, intervalH1VecRepL (hneg.trans ht_pos) x s = u_star s.val := by
   have ht' : -h < t_star := hneg.trans ht_pos
-  let v : ℝ → ι → ℝ := fun r ↦ u_star (projIcc (-h) t_star ht'.le r).1
+  let v : ℝ → ι → ℝ := fun r ↦ u_star (projIcc (-h) t_star ht'.le r).val
   have hv_lip : ∀ i : ι, LipschitzWith ⟨α_star, hα_nn⟩ (fun r ↦ v r i) := fun i ↦ by
     refine LipschitzWith.of_dist_le_mul fun r₁ r₂ ↦ ?_
     rw [Real.dist_eq]
-    refine (hu_lip _ (projIcc (-h) t_star ht'.le r₁).2
-      _ (projIcc (-h) t_star ht'.le r₂).2 i).trans ?_
+    refine (hu_lip _ (projIcc (-h) t_star ht'.le r₁).property
+      _ (projIcc (-h) t_star ht'.le r₂).property i).trans ?_
     have hp := (LipschitzWith.projIcc ht'.le).dist_le_mul r₁ r₂
     rw [NNReal.coe_one, one_mul, Subtype.dist_eq, Real.dist_eq] at hp
     exact mul_le_mul_of_nonneg_left hp hα_nn
@@ -857,7 +866,7 @@ private lemma intervalH1Vec_extension_of_seq {ι : Type*} [Fintype ι] {h t_star
     MemLp.of_bound (measurable_deriv _).aestronglyMeasurable α_star
       (Eventually.of_forall fun r ↦ norm_deriv_le_of_lipschitz (𝕜 := ℝ) (x₀ := r) (hv_lip i))
   obtain ⟨x, hx_rep, -⟩ := existsUnique_intervalH1VecRepL_eq ht' hv_ac hv_memLp
-  exact ⟨x, fun s ↦ by rw [hx_rep s]; dsimp only [v]; rw [projIcc_of_mem ht'.le s.2]⟩
+  exact ⟨x, fun s ↦ by rw [hx_rep s]; dsimp only [v]; rw [projIcc_of_mem ht'.le s.property]⟩
 
 private lemma ae_restrict_Ioo_of_seq {a t_star : ℝ} {seq : ℕ → ℝ}
     (hseq_lim : ∀ r : ℝ, r < t_star → ∃ n : ℕ, r < seq n)
@@ -1047,9 +1056,9 @@ theorem exists_isH1FDESolutionOn_of_apriori {ι : Type*} [Fintype ι] {h T : ℝ
       ext s i
       rw [intervalH1VecRepL_restrictIntervalH1Vec (hneg.trans (hseq_pos n)) (hseq_lt n).le x_star s,
         hx_star_rep]
-      have hs_lt : s.1 < t_star := (mem_Icc.mp s.2).2.trans_lt (hseq_lt n)
+      have hs_lt : s.val < t_star := (mem_Icc.mp s.property).2.trans_lt (hseq_lt n)
       simp only [u_star, hs_lt, ↓reduceIte]
-      rw [hu_eq_rep (hseq_pos n) (hseq_S n).1.2 (sol n) (hsol_spec n).1 (hsol_spec n).2 s.2]
+      rw [hu_eq_rep (hseq_pos n) (hseq_S n).1.2 (sol n) (hsol_spec n).1 (hsol_spec n).2 s.property]
     have hx_star_sol : IsH1FDESolutionOn ht_star_pos.le G Φ x_star := by
       refine ⟨?_, fun i ↦ ?_⟩
       · have h0 : (0 : ℝ) ∈ Icc 0 (seq 0) := left_mem_Icc.mpr (hseq_pos 0).le
@@ -1331,21 +1340,21 @@ theorem existsUnique_global_isH1FDESolution_of_apriori {ι : Type*} [Fintype ι]
                 x ⟨s, hs.1⟩ = intervalH1VecRepL (hneg.trans_le hT) u ⟨s, hs⟩ := by
   obtain ⟨x_amb, hx_cont, hx_cd, hx_init, hx_T⟩ :=
     exists_global_isH1FDESolution_of_apriori hneg hKU hKc hG hΦ hΦK hapriori
-  let x : Ici (-h) → ι → ℝ := fun s ↦ x_amb s.1
+  let x : Ici (-h) → ι → ℝ := fun s ↦ x_amb s.val
   have hx_eq_amb : EqOn (fun r ↦ x ⟨max r (-h), le_max_right _ _⟩) x_amb (Ici 0) :=
     fun r hr ↦ by dsimp only [x]; rw [max_eq_left (hneg.le.trans hr)]
-  refine ⟨x, ⟨hx_cont.comp_continuous continuous_subtype_val fun s ↦ s.2,
+  refine ⟨x, ⟨hx_cont.comp_continuous continuous_subtypeVal fun s ↦ s.property,
     hx_cd.congr fun r hr ↦ hx_eq_amb hr, hx_init, fun T hT ↦ ?_⟩, fun y hy ↦ ?_⟩
   · obtain ⟨u, hu_sol, huU, hx_u, -⟩ := hx_T T hT; exact ⟨u, hu_sol, huU, hx_u⟩
   · ext s i
-    let T : ℝ := max s.1 0
+    let T : ℝ := max s.val 0
     obtain ⟨ux, hux_sol, huxU, hx_ux, -⟩ := hx_T T (le_max_right _ _)
     obtain ⟨uy, huy_sol, huyU, hy_uy⟩ := hy.2.2.2 T (le_max_right _ _)
     have hu_eq : uy = ux := eq_of_isH1FDESolutionOn_locally hneg (le_max_right _ _) le_rfl
       (hG (T + 1) (by positivity) |>.mono (by linarith)) hΦ huy_sol hux_sol huyU
-    have hs_mem : s.1 ∈ Icc (-h) T := ⟨s.2, le_max_left _ _⟩
-    have hx_s := congrFun (hx_ux s.1 hs_mem) i
-    have hy_s := congrFun (hy_uy s.1 hs_mem) i
+    have hs_mem : s.val ∈ Icc (-h) T := ⟨s.property, le_max_left _ _⟩
+    have hx_s := congrFun (hx_ux s.val hs_mem) i
+    have hy_s := congrFun (hy_uy s.val hs_mem) i
     rw [hu_eq] at hy_s; exact hy_s.trans hx_s.symm
 
 end MaximalContinuation
@@ -1396,7 +1405,7 @@ theorem exists_finiteTimeBlowup_isLocallyAlmostUniformlyLipschitz {ι : Type*} [
         TauCeti.sobolevIntervalConst 1 * ‖u - v‖ := by
       have hemb := TauCeti.W1p.abs_intervalRepresentativeL_le_sobolevIntervalConst hneg
         ((u - v) i₀) t0
-      rw [show (0 : ℝ) - (-1 : ℝ) = 1 by ring, PiLp.sub_apply, map_sub, ContinuousMap.sub_apply,
+      rw [show (0 : ℝ) - (-1 : ℝ) = 1 by ring, PiLp.sub_apply, map_sub, sub_apply,
         ← intervalH1VecRepL_apply, ← intervalH1VecRepL_apply] at hemb
       exact hemb.trans (mul_le_mul_of_nonneg_left (PiLp.norm_apply_le (u - v) i₀)
         (TauCeti.sobolevIntervalConst_nonneg 1))

@@ -42,6 +42,11 @@ descent.
 * `ModularForm.isBigO_sum_gramReprCount_sq_binary`: unconditional proof of W. Müller's binary
   mean-square theorem (`m = 2`) for every primitive even positive-definite symmetric integer Gram
   matrix `Q : Matrix (Fin 2) (Fin 2) ℤ`.
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -63,7 +68,7 @@ private noncomputable def idealCountInClass (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 
   #(@Finset.filter _ (fun J : (Ideal (𝓞 K))⁰ ↦
       ∃ hJ : (J : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo O.conductorModulus,
         O.picClass ⟨(J : Ideal (𝓞 K)), hJ⟩ = g)
-    (Classical.decPred _) (normFiber K n))
+    (Classical.decPred _) (Ideal.absNormFiber (𝓞 K) n))
 
 private theorem idealCountInClass_eq_zero_of_not_coprime {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
     [Fact (¬ IsSquare D)] (g : Pic (numberFieldOrder D hD)) {n : ℕ}
@@ -74,7 +79,7 @@ private theorem idealCountInClass_eq_zero_of_not_coprime {D : ℤ} (hD : D % 4 =
   intro J hJ
   obtain ⟨hJf, hJmem, _⟩ := (@Finset.mem_filter _ _ (Classical.decPred _) _ _).mp hJ
   have hnorm : Ideal.absNorm (J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))) = n :=
-    (mem_normFiber (QuadraticAlgebra ℚ (D : ℚ) 0)).mp hJf
+    Ideal.mem_absNormFiber.mp hJf
   have hcop' : n.Coprime D.conductorPart := by
     rw [← hnorm]
     exact (mem_integralIdealsPrimeTo_conductorModulus_iff_coprime hD J).mp hJmem
@@ -160,9 +165,9 @@ private theorem isBigO_sum_idealCountInClass_sub {q : ℕ} [NeZero q]
   have hc0 : c ≠ 0 := Int.conductorPart_ne_zero (Int.isQuadraticDiscr_iff.mpr hq4) hD0
   obtain ⟨cls, hcls⟩ := posDefProperClassToPic_surjective q hq4 g⁻¹
   refine Quotient.inductionOn cls (fun fsub hcls ↦ ?_) hcls
-  set f : TauCeti.BinaryQuadraticForm ℤ := fsub.1
-  have hpos : f ∈ posDef q := fsub.2.1
-  have hprimMem : f ∈ primitiveForms D := fsub.2.2
+  set f : TauCeti.BinaryQuadraticForm ℤ := fsub.val
+  have hpos : f ∈ posDef q := fsub.property.1
+  have hprimMem : f ∈ primitiveForms D := fsub.property.2
   have hfD : f.discrim = D := (mem_posDef.mp hpos).1
   have ha : 0 < f.a := (mem_posDef.mp hpos).2
   have hprim : f.IsPrimitive := (mem_primitiveForms D f).mp hprimMem |>.2
@@ -217,7 +222,8 @@ private theorem isBigO_sum_idealCountInClass_sub {q : ℕ} [NeZero q]
               integralIdealsPrimeTo (numberFieldOrder D hq4).conductorModulus,
               (numberFieldOrder D hq4).picClass ⟨(J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))),
                 hJ⟩ = (picClass D hq4 ⟨f, (mem_primitiveForms D f).mpr ⟨hfD, hprim⟩⟩)⁻¹)
-            (Classical.decPred _) (normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) n)) =
+            (Classical.decPred _)
+            (Ideal.absNormFiber (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) n)) =
             idealCountInClass D hq4 g n := by
         dsimp only [idealCountInClass]
         congr 1
@@ -250,7 +256,7 @@ private theorem picCharCoeff_eq_sum_idealCountInClass {D : ℤ} (hD : D % 4 = 0 
   rw [picCharCoeff_apply]
   have hrhs : ∀ g : Pic O,
       ((χ g : ℂˣ) : ℂ) * (idealCountInClass D hD g n : ℂ) =
-        ∑ J ∈ (normFiber K n).filter (fun J : (Ideal (𝓞 K))⁰ ↦
+        ∑ J ∈ (Ideal.absNormFiber (𝓞 K) n).filter (fun J : (Ideal (𝓞 K))⁰ ↦
           ∃ hJ : (J : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo O.conductorModulus,
             O.picClass ⟨(J : Ideal (𝓞 K)), hJ⟩ = g),
           @dite ℂ ((J : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo O.conductorModulus)
@@ -259,7 +265,7 @@ private theorem picCharCoeff_eq_sum_idealCountInClass {D : ℤ} (hD : D % 4 = 0 
     intro g
     have hcard :
         (idealCountInClass D hD g n : ℂ) =
-          (#((normFiber K n).filter (fun J : (Ideal (𝓞 K))⁰ ↦
+          (#((Ideal.absNormFiber (𝓞 K) n).filter (fun J : (Ideal (𝓞 K))⁰ ↦
             ∃ hJ : (J : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo O.conductorModulus,
               O.picClass ⟨(J : Ideal (𝓞 K)), hJ⟩ = g)) : ℂ) := by
       dsimp only [idealCountInClass]
@@ -524,7 +530,8 @@ theorem isBigO_sum_reprCount_sq_coprime_conductor {q : ℕ} [NeZero q]
           ∃ hJ : (J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))) ∈
             integralIdealsPrimeTo O.conductorModulus,
             O.picClass ⟨(J : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))), hJ⟩ = g₀)
-          (Classical.decPred _) (normFiber (QuadraticAlgebra ℚ (D : ℚ) 0) n)) =
+          (Classical.decPred _)
+          (Ideal.absNormFiber (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) n)) =
           idealCountInClass D hq4 g₀ n := rfl
     rw [hsum_eq, hrep, hcount, Nat.cast_mul, Complex.ofReal_mul]
     have hh_ne : (h : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hh_pos.ne'

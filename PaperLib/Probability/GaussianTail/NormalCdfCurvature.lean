@@ -55,6 +55,12 @@ Reusable textbook infrastructure on top of
   `ProbabilityTheory.sub_secant_le_of_concaveOn`.
 - `ProbabilityTheory.one_sub_cdf_le_of_sqrt_two_log`,
   `ProbabilityTheory.cdf_neg_le_of_sqrt_two_log`.
+
+## References
+
+* Shibshankar Dey, Sanjay Mehrotra, Anirudh Subramanyam, *On Solving Chance-Constrained Models
+  with Gaussian Mixture Distribution*, arXiv:2511.16960 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -135,7 +141,7 @@ theorem continuous_normalCdfSecondDeriv : Continuous normalCdfSecondDeriv :=
 theorem bddAbove_abs_normalCdfSecondDeriv_Icc (a b : ℝ) :
     BddAbove (Set.range fun z : Set.Icc a b ↦ |normalCdfSecondDeriv z|) := by
   have hcont : Continuous (fun z : Set.Icc a b ↦ |normalCdfSecondDeriv z|) :=
-    continuous_normalCdfSecondDeriv.abs.comp continuous_subtype_val
+    continuous_normalCdfSecondDeriv.abs.comp continuous_subtypeVal
   exact isCompact_range hcont |>.bddAbove
 
 /-- Pointwise bound `|Φ''(z)| ≤ normalCdfCurvatureBound a b` for `z ∈ [a, b]`. -/
@@ -147,7 +153,7 @@ theorem abs_normalCdfSecondDeriv_le_curvatureBound {a b z : ℝ} (hz : z ∈ Set
 theorem normalCdfCurvatureBound_nonneg (a b : ℝ) : 0 ≤ normalCdfCurvatureBound a b := by
   by_cases hne : a ≤ b
   · exact le_trans (abs_nonneg _) (abs_normalCdfSecondDeriv_le_curvatureBound ⟨le_rfl, hne⟩)
-  · have : IsEmpty (Set.Icc a b) := ⟨fun z ↦ hne (z.2.1.trans z.2.2)⟩
+  · have : IsEmpty (Set.Icc a b) := ⟨fun z ↦ hne (z.property.1.trans z.property.2)⟩
     simp [normalCdfCurvatureBound_def]
 
 /-- Upper bound for `ProbabilityTheory.normalCdfCurvatureBound` from a pointwise bound on `[a, b]`.
@@ -157,8 +163,8 @@ theorem normalCdfCurvatureBound_le_of_forall {a b M : ℝ} (hM : 0 ≤ M)
     normalCdfCurvatureBound a b ≤ M := by
   by_cases hne : a ≤ b
   · have : Nonempty (Set.Icc a b) := ⟨⟨a, le_rfl, hne⟩⟩
-    exact ciSup_le fun z ↦ h z.1 z.2
-  · have : IsEmpty (Set.Icc a b) := ⟨fun z ↦ hne (z.2.1.trans z.2.2)⟩
+    exact ciSup_le fun z ↦ h z.val z.property
+  · have : IsEmpty (Set.Icc a b) := ⟨fun z ↦ hne (z.property.1.trans z.property.2)⟩
     simpa [normalCdfCurvatureBound_def] using hM
 
 end SecondDeriv

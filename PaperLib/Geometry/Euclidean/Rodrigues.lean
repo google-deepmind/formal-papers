@@ -1,47 +1,54 @@
 module
 
 public import PaperLib.Dynamics.RigidBody.EulerAngles
-public import PaperLib.Geometry.Euclidean.CayleyTransform
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
-# Rodrigues' Formula, Eigenaxis Extraction, and Unit Quaternions on $\mathrm{SO}(3)$
+# Rodrigues' Formula, Eigenaxis Extraction, Angle-Vector Chart, and Quaternions on $\mathrm{SO}(3)$
 
 Under standard Lean axioms, this module develops the Lie-algebraic, exponential, spectral-axis,
-and quaternionic geometry of three-dimensional rotations, building on `TauCeti.crossProductMatrix`,
-`Dynamics.skewAxialVec`, `Dynamics.exists_eulerZXZ_eq`, and `Matrix.mem_skewAdjoint_matrix_iff`:
+angle-vector, and quaternionic geometry of three-dimensional rotations, building on
+`TauCeti.crossProductMatrix`, `TauCeti.soThreeEquiv`, `Dynamics.skewAxialVec`, and
+`Dynamics.exists_eulerZXZ_eq`:
 
-1. **Hat isomorphism on $\mathfrak{so}(3)$ and quadratic/cubic identities**:
-   `Matrix.skewAdjointLinearEquivFin3` identifying `skewAdjoint (Matrix (Fin 3) (Fin 3) ℝ)` with
-   `Fin 3 → ℝ`, together with the ring-general identities for `TauCeti.crossProductMatrix R x ^ 2`,
-   its vector action, cube, and trace.
+1. **Quadratic and cubic identities for hat matrices**: ring-general identities for
+   `TauCeti.crossProductMatrix R x ^ 2`, its vector action, cube, and trace.
 2. **Rodrigues' exponential formula**: closed-form trigonometric expansion of
    `NormedSpace.exp (θ • TauCeti.crossProductMatrix ℝ n)` and its inverse/transpose for unit axes
    `n`, proved via `Dynamics.eq_exp_mul_of_deriv_eq_const_mul`, along with its trace formula
-   `1 + 2 * Real.cos θ`.
+   `1 + 2 * Real.cos θ`, fixed-axis characterization, and axis–angle uniqueness.
 3. **Trace bounds, eigenangle, and eigenaxis on $\mathrm{SO}(3)$**: trace range `[-1, 3]` and
    identity characterization `R.trace = 3 ↔ R = 1` via `Dynamics.exists_eulerZXZ_eq`,
    `Matrix.eigenangle`, `Matrix.eigenaxis`, Cayley–Hamilton skew-norm identity, axis preservation,
    and global exponential surjectivity onto `Matrix.specialOrthogonalGroup (Fin 3) ℝ` including
    the symmetric half-turn locus `R.trace = -1`.
-4. **Unit quaternions to $\mathrm{SO}(3)$**: `Quaternion.imVec` and `Quaternion.toSO3` over any
+4. **Angle-vector chart `Matrix.angleVectorRot`**: continuous surjection from the closed ball
+   `v ⬝ᵥ v ≤ π ^ 2` onto `Matrix.specialOrthogonalGroup (Fin 3) ℝ`, injective on the open ball
+   `v ⬝ᵥ v < π ^ 2`, identifying antipodal boundary points `±(π • n)`.
+5. **Unit quaternions to $\mathrm{SO}(3)$**: `Quaternion.imVec` and `Quaternion.toSO3` over any
    commutative ring, conjugation action on pure imaginary quaternions, unit-quaternion
    anti-homomorphism and `SO(3)` membership, and identification with `exp (-θ • n̂)` over `ℝ`.
-5. **Positive and negative witnesses**: Rodrigues specialization to `Dynamics.rotMatZ`, eigenaxis
+6. **Positive and negative witnesses**: Rodrigues specialization to `Dynamics.rotMatZ`, eigenaxis
    extraction on `Dynamics.rotMatZ (Real.pi / 2)`, nontrivial cyclic-permutation unit-quaternion
    matrix, and non-orthogonality of `Quaternion.toSO3` on non-unit imaginary quaternions.
 
 ## Main declarations
 
-* `Matrix.skewAdjointLinearEquivFin3`, `Matrix.crossProductMatrix_sq`,
+* `Matrix.trace_crossProductMatrix`, `Matrix.crossProductMatrix_sq`,
   `Matrix.crossProductMatrix_sq_mulVec`, `Matrix.crossProductMatrix_cube`,
   `Matrix.trace_crossProductMatrix_sq`.
 * `Matrix.exp_smul_crossProductMatrix_of_unit`, `Matrix.exp_neg_smul_crossProductMatrix_of_unit`,
-  `Matrix.trace_exp_smul_crossProductMatrix_of_unit`.
+  `Matrix.trace_exp_smul_crossProductMatrix_of_unit`,
+  `Matrix.exp_smul_crossProductMatrix_mulVec_of_unit`,
+  `Matrix.exp_smul_crossProductMatrix_eq_one_iff`,
+  `Matrix.exp_smul_crossProductMatrix_mulVec_eq_self_iff`,
+  `Matrix.exp_smul_crossProductMatrix_eq_iff`.
 * `Matrix.neg_one_le_trace_of_mem_specialOrthogonalGroup`,
   `Matrix.trace_le_three_of_mem_specialOrthogonalGroup`,
   `Matrix.trace_eq_three_iff_eq_one_of_mem_specialOrthogonalGroup`, `Matrix.eigenangle`,
@@ -51,13 +58,23 @@ and quaternionic geometry of three-dimensional rotations, building on `TauCeti.c
   `Matrix.eigenaxis_dotProduct_self_eq_one`, `Matrix.mulVec_eigenaxis_eq`,
   `Matrix.exp_eigenangle_smul_crossProductMatrix_eigenaxis`,
   `Matrix.exists_exp_crossProductMatrix_eq_of_mem_specialOrthogonalGroup`.
+* `Matrix.angleVectorRot`, `Matrix.angleVectorRot_zero`, `Matrix.angleVectorRot_eq_exp`,
+  `Matrix.angleVectorRot_smul_exp`, `Matrix.angleVectorRot_neg_pi`,
+  `Matrix.angleVectorRot_mem_specialOrthogonalGroup`, `Matrix.angleVectorRot_injOn_openBall`,
+  `Matrix.continuous_angleVectorRot`, `Matrix.exists_angleVectorRot_eq`.
 * `Quaternion.imVec`, `Quaternion.imVec_star`, `Quaternion.normSq_eq_re_sq_add_dotProduct_imVec`,
   `Quaternion.toSO3`, `Quaternion.toSO3_star`, `Quaternion.toSO3_mul_of_normSq_eq_one`,
   `Quaternion.toSO3_mem_specialOrthogonalGroup`, `Quaternion.toSO3_mulVec_eq_imVec_conj`,
   `Quaternion.toSO3_cos_sin_half`.
+
+## References
+
+* Parham Oveissi, Mohammad Mirtaba, Ankit Goel, *Learning-based Attitude Estimation with Noisy
+  Measurements and Unknown Gyro Bias*, arXiv:2401.13092 (2024) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix
 
@@ -65,52 +82,9 @@ open PaperLib
 
 namespace Matrix
 
-/-! ### 1. Hat isomorphism on `so(3)` and polynomial identities -/
+/-! ### 1. Hat-matrix polynomial identities -/
 
 section HatAlgebra
-
-/-- Explicit $\mathbb{R}$-linear isomorphism between skew-symmetric $3 \times 3$ real matrices
-`skewAdjoint (Matrix (Fin 3) (Fin 3) ℝ)` and `Fin 3 → ℝ`, given by `Dynamics.skewAxialVec` with
-inverse `TauCeti.crossProductMatrix ℝ`. -/
-def skewAdjointLinearEquivFin3 :
-    skewAdjoint (Matrix (Fin 3) (Fin 3) ℝ) ≃ₗ[ℝ] (Fin 3 → ℝ) where
-  toFun A := Dynamics.skewAxialVec (A : Matrix (Fin 3) (Fin 3) ℝ)
-  map_add' A B := Dynamics.skewAxialVec_add (A : Matrix (Fin 3) (Fin 3) ℝ) B
-  map_smul' c A := by
-    ext i
-    fin_cases i <;> simp [Dynamics.skewAxialVec_def]
-  invFun v := ⟨TauCeti.crossProductMatrix ℝ v,
-    mem_skewAdjoint_matrix_iff.mpr (TauCeti.transpose_crossProductMatrix v)⟩
-  left_inv A := Subtype.ext
-    (Dynamics.crossProductMatrix_skewAxialVec_of_transpose_eq_neg
-      (mem_skewAdjoint_matrix_iff.mp A.2)).symm
-  right_inv v := Dynamics.skewAxialVec_crossProductMatrix v
-
-/-- Definitional unfolding of `Matrix.skewAdjointLinearEquivFin3`. -/
-theorem skewAdjointLinearEquivFin3_def :
-    skewAdjointLinearEquivFin3 =
-      { toFun := fun A ↦ Dynamics.skewAxialVec (A : Matrix (Fin 3) (Fin 3) ℝ)
-        map_add' := skewAdjointLinearEquivFin3.map_add'
-        map_smul' := skewAdjointLinearEquivFin3.map_smul'
-        invFun := fun v ↦ ⟨TauCeti.crossProductMatrix ℝ v,
-          mem_skewAdjoint_matrix_iff.mpr (TauCeti.transpose_crossProductMatrix v)⟩
-        left_inv := skewAdjointLinearEquivFin3.left_inv
-        right_inv := skewAdjointLinearEquivFin3.right_inv } :=
-  rfl
-
-/-- Evaluation of `Matrix.skewAdjointLinearEquivFin3` returns `Dynamics.skewAxialVec`. -/
-@[simp, grind =]
-theorem skewAdjointLinearEquivFin3_apply (A : skewAdjoint (Matrix (Fin 3) (Fin 3) ℝ)) :
-    skewAdjointLinearEquivFin3 A = Dynamics.skewAxialVec (A : Matrix (Fin 3) (Fin 3) ℝ) :=
-  rfl
-
-/-- The underlying matrix of `skewAdjointLinearEquivFin3.symm v` is
-`TauCeti.crossProductMatrix ℝ v`. -/
-@[simp, grind =]
-theorem skewAdjointLinearEquivFin3_symm_apply (v : Fin 3 → ℝ) :
-    ((skewAdjointLinearEquivFin3.symm v : skewAdjoint (Matrix (Fin 3) (Fin 3) ℝ)) :
-      Matrix (Fin 3) (Fin 3) ℝ) = TauCeti.crossProductMatrix ℝ v :=
-  rfl
 
 variable {R : Type*} [CommRing R]
 
@@ -139,11 +113,11 @@ theorem crossProductMatrix_sq_mulVec (x v : Fin 3 → R) :
 /-- Cubic identity for the hat matrix: $\widehat{x}^3 = -(x \cdot x) \widehat{x}$. -/
 theorem crossProductMatrix_cube (x : Fin 3 → R) :
     TauCeti.crossProductMatrix R x ^ 3 = -((x ⬝ᵥ x) • TauCeti.crossProductMatrix R x) := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun v ↦ ?_)
+  refine Matrix.mulVecLin_inj.mp (LinearMap.ext fun v ↦ ?_)
   have h3 : TauCeti.crossProductMatrix R x ^ 3 =
       TauCeti.crossProductMatrix R x ^ 2 * TauCeti.crossProductMatrix R x :=
     pow_succ _ 2
-  rw [h3, Matrix.toLin'_apply, Matrix.toLin'_apply, ← Matrix.mulVec_mulVec,
+  rw [h3, Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec,
     crossProductMatrix_sq_mulVec, TauCeti.crossProductMatrix_mulVec, dot_self_cross, zero_smul,
     zero_sub, Matrix.neg_mulVec, Matrix.smul_mulVec, TauCeti.crossProductMatrix_mulVec]
 
@@ -238,6 +212,137 @@ theorem exp_smul_crossProductMatrix_mulVec_of_unit {n : Fin 3 → ℝ} (hn : n �
   simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
+/-- A unit rotation axis `n` is fixed by `NormedSpace.exp (θ • TauCeti.crossProductMatrix ℝ n)`.
+-/
+theorem exp_smul_crossProductMatrix_self {n : Fin 3 → ℝ} (hn : n ⬝ᵥ n = 1) (θ : ℝ) :
+    NormedSpace.exp (θ • TauCeti.crossProductMatrix ℝ n) *ᵥ n = n := by
+  rw [exp_smul_crossProductMatrix_mulVec_of_unit hn θ n, hn, cross_self]
+  ext i
+  simp only [Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul, mul_zero, add_zero, mul_one]
+  ring
+
+/-- For a unit vector `n`, `NormedSpace.exp (θ • TauCeti.crossProductMatrix ℝ n) = 1` if and only
+if `Real.cos θ = 1`. -/
+theorem exp_smul_crossProductMatrix_eq_one_iff {n : Fin 3 → ℝ} (hn : n ⬝ᵥ n = 1) (θ : ℝ) :
+    NormedSpace.exp (θ • TauCeti.crossProductMatrix ℝ n) = 1 ↔ Real.cos θ = 1 := by
+  constructor
+  · intro h
+    have ht := congrArg Matrix.trace h
+    rw [trace_exp_smul_crossProductMatrix_of_unit hn θ] at ht
+    have h1 : (1 : Matrix (Fin 3) (Fin 3) ℝ).trace = 3 := by simp [Matrix.trace]
+    linarith
+  · intro hcos
+    have hsin : Real.sin θ = 0 := by
+      have hsc := Real.sin_sq_add_cos_sq θ
+      rw [hcos] at hsc
+      nlinarith
+    rw [exp_smul_crossProductMatrix_of_unit hn θ, hcos, hsin]
+    simp
+
+/-- For a unit vector `n` and `Real.cos θ ≠ 1`, the `1`-eigenspace of
+`NormedSpace.exp (θ • TauCeti.crossProductMatrix ℝ n)` is spanned by `n`. -/
+theorem exp_smul_crossProductMatrix_mulVec_eq_self_iff {n : Fin 3 → ℝ} (hn : n ⬝ᵥ n = 1)
+    {θ : ℝ} (hθ : Real.cos θ ≠ 1) (v : Fin 3 → ℝ) :
+    NormedSpace.exp (θ • TauCeti.crossProductMatrix ℝ n) *ᵥ v = v ↔ ∃ c : ℝ, v = c • n := by
+  constructor
+  · intro hv
+    refine ⟨n ⬝ᵥ v, ?_⟩
+    set w : Fin 3 → ℝ := v - (n ⬝ᵥ v) • n
+    have hnw : n ⬝ᵥ w = 0 := by
+      simp only [w, dotProduct_sub, dotProduct_smul, hn, smul_eq_mul, mul_one, sub_self]
+    have hRw : NormedSpace.exp (θ • TauCeti.crossProductMatrix ℝ n) *ᵥ w = w := by
+      simp only [w, mulVec_sub, mulVec_smul, hv, exp_smul_crossProductMatrix_self hn]
+    have hw_eq :
+        Real.cos θ • w + Real.sin θ • (n ⨯₃ w) + ((1 - Real.cos θ) * (n ⬝ᵥ w)) • n = w := by
+      rw [← exp_smul_crossProductMatrix_mulVec_of_unit hn θ w, hRw]
+    rw [hnw, mul_zero, zero_smul, add_zero] at hw_eq
+    have hw_norm : w ⬝ᵥ w = 0 := by
+      have hdot := congrArg (fun u => w ⬝ᵥ u) hw_eq
+      simp only [dotProduct_add, dotProduct_smul, dot_cross_self, smul_eq_mul, mul_zero,
+        add_zero] at hdot
+      have h1c : 1 - Real.cos θ ≠ 0 := sub_ne_zero.mpr hθ.symm
+      have hmul : (1 - Real.cos θ) * (w ⬝ᵥ w) = 0 := by linarith
+      exact (mul_eq_zero.mp hmul).resolve_left h1c
+    exact sub_eq_zero.mp (dotProduct_self_eq_zero.mp hw_norm)
+  · rintro ⟨c, rfl⟩
+    rw [mulVec_smul, exp_smul_crossProductMatrix_self hn]
+
+/-- Exact characterization of equality between two nontrivial Rodrigues exponentials: for unit axes
+`n₁, n₂` and `Real.cos θ₁ ≠ 1`, `exp (θ₁ • n₁^) = exp (θ₂ • n₂^)` holds if and only if either
+`(n₂ = n₁ ∧ cos θ₂ = cos θ₁ ∧ sin θ₂ = sin θ₁)` or
+`(n₂ = -n₁ ∧ cos θ₂ = cos θ₁ ∧ sin θ₂ = -sin θ₁)`. -/
+theorem exp_smul_crossProductMatrix_eq_iff {n₁ n₂ : Fin 3 → ℝ} (hn₁ : n₁ ⬝ᵥ n₁ = 1)
+    (hn₂ : n₂ ⬝ᵥ n₂ = 1) {θ₁ θ₂ : ℝ} (hθ₁ : Real.cos θ₁ ≠ 1) :
+    NormedSpace.exp (θ₁ • TauCeti.crossProductMatrix ℝ n₁) =
+        NormedSpace.exp (θ₂ • TauCeti.crossProductMatrix ℝ n₂) ↔
+      (n₂ = n₁ ∧ Real.cos θ₂ = Real.cos θ₁ ∧ Real.sin θ₂ = Real.sin θ₁) ∨
+      (n₂ = -n₁ ∧ Real.cos θ₂ = Real.cos θ₁ ∧ Real.sin θ₂ = -Real.sin θ₁) := by
+  have hhat_ne : TauCeti.crossProductMatrix ℝ n₁ ≠ 0 := by
+    intro h0
+    have hn0 : n₁ = 0 := by
+      ext i
+      fin_cases i
+      · simpa [TauCeti.crossProductMatrix_apply] using congrFun₂ h0 2 1
+      · simpa [TauCeti.crossProductMatrix_apply] using congrFun₂ h0 0 2
+      · simpa [TauCeti.crossProductMatrix_apply] using congrFun₂ h0 1 0
+    rw [hn0, zero_dotProduct] at hn₁
+    norm_num at hn₁
+  constructor
+  · intro heq
+    have hcos : Real.cos θ₂ = Real.cos θ₁ := by
+      have ht := congrArg Matrix.trace heq
+      rw [trace_exp_smul_crossProductMatrix_of_unit hn₁,
+        trace_exp_smul_crossProductMatrix_of_unit hn₂] at ht
+      linarith
+    have hfix : NormedSpace.exp (θ₁ • TauCeti.crossProductMatrix ℝ n₁) *ᵥ n₂ = n₂ := by
+      rw [heq, exp_smul_crossProductMatrix_self hn₂]
+    obtain ⟨c, hc⟩ := (exp_smul_crossProductMatrix_mulVec_eq_self_iff hn₁ hθ₁ n₂).mp hfix
+    have hc_sq : c ^ 2 = 1 := by
+      have h2 := hn₂
+      rw [hc, dotProduct_smul, smul_dotProduct, hn₁, smul_eq_mul, smul_eq_mul, mul_one] at h2
+      nlinarith
+    rcases sq_eq_one_iff.mp hc_sq with rfl | rfl
+    · left
+      rw [one_smul] at hc
+      rw [hc] at heq
+      refine ⟨hc, hcos, ?_⟩
+      have hsub : (Real.sin θ₁ - Real.sin θ₂) • TauCeti.crossProductMatrix ℝ n₁ = 0 := by
+        let H := TauCeti.crossProductMatrix ℝ n₁
+        have hdiff := congrArg (fun M => M - 1 - (1 - Real.cos θ₁) • (H ^ 2)) heq
+        simp only [exp_smul_crossProductMatrix_of_unit hn₁, hcos, H] at hdiff
+        ext i j
+        have hij := congrFun₂ hdiff i j
+        simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] at hij
+        change (Real.sin θ₁ - Real.sin θ₂) * TauCeti.crossProductMatrix ℝ n₁ i j = 0
+        linarith
+      rcases smul_eq_zero.mp hsub with hs | hh
+      · linarith
+      · exact False.elim (hhat_ne hh)
+    · right
+      rw [neg_one_smul] at hc
+      have heq' : NormedSpace.exp (θ₁ • TauCeti.crossProductMatrix ℝ n₁) =
+          NormedSpace.exp ((-θ₂) • TauCeti.crossProductMatrix ℝ n₁) := by
+        rw [heq, hc, map_neg, smul_neg, neg_smul]
+      refine ⟨hc, hcos, ?_⟩
+      have hsub : (Real.sin θ₁ - Real.sin (-θ₂)) • TauCeti.crossProductMatrix ℝ n₁ = 0 := by
+        let H := TauCeti.crossProductMatrix ℝ n₁
+        have hdiff := congrArg (fun M => M - 1 - (1 - Real.cos θ₁) • (H ^ 2)) heq'
+        simp only [exp_smul_crossProductMatrix_of_unit hn₁, Real.cos_neg, hcos, H] at hdiff
+        ext i j
+        have hij := congrFun₂ hdiff i j
+        simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] at hij
+        change (Real.sin θ₁ - Real.sin (-θ₂)) * TauCeti.crossProductMatrix ℝ n₁ i j = 0
+        linarith
+      rcases smul_eq_zero.mp hsub with hs | hh
+      · rw [Real.sin_neg] at hs
+        linarith
+      · exact False.elim (hhat_ne hh)
+  · rintro (⟨rfl, hcos, hsin⟩ | ⟨rfl, hcos, hsin⟩)
+    · rw [exp_smul_crossProductMatrix_of_unit hn₁, exp_smul_crossProductMatrix_of_unit hn₁,
+        hcos, hsin]
+    · rw [exp_smul_crossProductMatrix_of_unit hn₁, exp_smul_crossProductMatrix_of_unit hn₂,
+        map_neg, neg_sq, hcos, hsin, smul_neg, neg_smul, neg_neg]
+
 end RodriguesExp
 
 /-! ### 3. Trace bounds, eigenangle, eigenaxis, and surjectivity on `SO(3)` -/
@@ -294,7 +399,7 @@ theorem trace_eq_three_iff_eq_one_of_mem_specialOrthogonalGroup {R : Matrix (Fin
 
 /-- Principal rotation angle $\theta(R) = \arccos((\mathrm{tr}(R) - 1) / 2) \in [0, \pi]$ of a
 $3 \times 3$ real matrix `R`. -/
-noncomputable def eigenangle (R : Matrix (Fin 3) (Fin 3) ℝ) : ℝ :=
+@[expose] noncomputable def eigenangle (R : Matrix (Fin 3) (Fin 3) ℝ) : ℝ :=
   Real.arccos ((R.trace - 1) / 2)
 
 /-- Definitional unfolding of `Matrix.eigenangle`. -/
@@ -423,7 +528,7 @@ theorem sin_eigenangle_pos_of_mem_specialOrthogonalGroup {R : Matrix (Fin 3) (Fi
 
 /-- Canonical eigenaxis extracted from the skew-symmetric part of `R`:
 $n(R) = (2\sin\theta(R))^{-1}(R - R^\top)^\vee$. -/
-noncomputable def eigenaxis (R : Matrix (Fin 3) (Fin 3) ℝ) : Fin 3 → ℝ :=
+@[expose] noncomputable def eigenaxis (R : Matrix (Fin 3) (Fin 3) ℝ) : Fin 3 → ℝ :=
   (2 * Real.sin (eigenangle R))⁻¹ • Dynamics.skewAxialVec (R - Rᵀ)
 
 /-- Definitional unfolding of `Matrix.eigenaxis`. -/
@@ -662,7 +767,248 @@ theorem exists_exp_crossProductMatrix_eq_of_mem_specialOrthogonalGroup
 
 end EigenangleAndAxis
 
-/-! ### 4. Concrete matrix Rodrigues and eigenaxis witnesses -/
+/-! ### 4. Angle-vector parameterization on the 3-ball of radius `π` -/
+
+section AngleVectorRot
+
+private lemma unit_of_ne_zero {v : Fin 3 → ℝ} (hv : v ≠ 0) :
+    ((Real.sqrt (v ⬝ᵥ v))⁻¹ • v) ⬝ᵥ ((Real.sqrt (v ⬝ᵥ v))⁻¹ • v) = 1 := by
+  have hpos : 0 < v ⬝ᵥ v :=
+    lt_of_le_of_ne (Matrix.dotProduct_self_nonneg v) (Ne.symm (mt dotProduct_self_eq_zero.mp hv))
+  simp only [dotProduct_smul, smul_dotProduct, smul_eq_mul]
+  have hsq : Real.sqrt (v ⬝ᵥ v) * Real.sqrt (v ⬝ᵥ v) = v ⬝ᵥ v := Real.mul_self_sqrt hpos.le
+  field_simp [hpos.ne', (Real.sqrt_pos.mpr hpos).ne']
+  linarith
+
+private lemma cos_lt_one_of_pos_lt_pi {x : ℝ} (hx0 : 0 < x) (hxpi : x < Real.pi) :
+    Real.cos x < 1 := by
+  have h := Real.cos_lt_cos_of_nonneg_of_le_pi le_rfl hxpi.le hx0
+  simpa [Real.cos_zero] using h
+
+/-- The angle-vector rotation map `v ↦ R(v / ‖v‖, ‖v‖)` on `Fin 3 → ℝ` (sending `0` to `1`). -/
+@[expose] noncomputable def angleVectorRot (v : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+  if v = 0 then 1
+  else
+    1 + Real.sin (Real.sqrt (v ⬝ᵥ v)) •
+        TauCeti.crossProductMatrix ℝ ((Real.sqrt (v ⬝ᵥ v))⁻¹ • v) +
+      (1 - Real.cos (Real.sqrt (v ⬝ᵥ v))) •
+        (TauCeti.crossProductMatrix ℝ ((Real.sqrt (v ⬝ᵥ v))⁻¹ • v) *
+          TauCeti.crossProductMatrix ℝ ((Real.sqrt (v ⬝ᵥ v))⁻¹ • v))
+
+/-- Definitional unfolding of `Matrix.angleVectorRot`. -/
+theorem angleVectorRot_def (v : Fin 3 → ℝ) :
+    angleVectorRot v =
+      if v = 0 then 1
+      else
+        1 + Real.sin (Real.sqrt (v ⬝ᵥ v)) •
+            TauCeti.crossProductMatrix ℝ ((Real.sqrt (v ⬝ᵥ v))⁻¹ • v) +
+          (1 - Real.cos (Real.sqrt (v ⬝ᵥ v))) •
+            (TauCeti.crossProductMatrix ℝ ((Real.sqrt (v ⬝ᵥ v))⁻¹ • v) *
+              TauCeti.crossProductMatrix ℝ ((Real.sqrt (v ⬝ᵥ v))⁻¹ • v)) :=
+  rfl
+
+/-- `angleVectorRot 0 = 1`. -/
+@[simp]
+theorem angleVectorRot_zero : angleVectorRot 0 = 1 := by
+  simp [angleVectorRot]
+
+/-- Identification of `angleVectorRot v` with the Lie exponential
+`NormedSpace.exp (TauCeti.crossProductMatrix ℝ v)` for every `v : Fin 3 → ℝ`. -/
+theorem angleVectorRot_eq_exp (v : Fin 3 → ℝ) :
+    angleVectorRot v = NormedSpace.exp (TauCeti.crossProductMatrix ℝ v) := by
+  by_cases hv : v = 0
+  · subst hv
+    simp [angleVectorRot]
+  · have hpos : 0 < v ⬝ᵥ v :=
+      lt_of_le_of_ne (Matrix.dotProduct_self_nonneg v) (Ne.symm (mt dotProduct_self_eq_zero.mp hv))
+    set r := Real.sqrt (v ⬝ᵥ v)
+    have hr_pos : 0 < r := Real.sqrt_pos.mpr hpos
+    have hu : (r⁻¹ • v) ⬝ᵥ (r⁻¹ • v) = 1 := unit_of_ne_zero hv
+    have hru : r • (r⁻¹ • v) = v := by
+      rw [smul_smul, mul_inv_cancel₀ hr_pos.ne', one_smul]
+    simp only [angleVectorRot, hv, reduceIte]
+    change 1 + Real.sin r • TauCeti.crossProductMatrix ℝ (r⁻¹ • v) +
+        (1 - Real.cos r) •
+          (TauCeti.crossProductMatrix ℝ (r⁻¹ • v) * TauCeti.crossProductMatrix ℝ (r⁻¹ • v)) = _
+    rw [← pow_two, ← exp_smul_crossProductMatrix_of_unit hu r, ← map_smul, hru]
+
+/-- Evaluation of `angleVectorRot` on `t • n`. -/
+theorem angleVectorRot_smul_exp (n : Fin 3 → ℝ) (t : ℝ) :
+    angleVectorRot (t • n) = NormedSpace.exp (t • TauCeti.crossProductMatrix ℝ n) := by
+  rw [angleVectorRot_eq_exp, map_smul]
+
+/-- Antipodal points `±(π • n)` on the boundary sphere of radius `π` map to the same rotation
+matrix. -/
+theorem angleVectorRot_neg_pi {n : Fin 3 → ℝ} (hn : n ⬝ᵥ n = 1) :
+    angleVectorRot (-(Real.pi • n)) = angleVectorRot (Real.pi • n) := by
+  have hn_neg : (-n) ⬝ᵥ (-n) = 1 := by simp [hn]
+  rw [← smul_neg, angleVectorRot_smul_exp (-n) Real.pi, angleVectorRot_smul_exp n Real.pi,
+    exp_smul_crossProductMatrix_of_unit hn_neg Real.pi,
+    exp_smul_crossProductMatrix_of_unit hn Real.pi]
+  simp [Real.sin_pi]
+
+/-- Every angle vector `v : Fin 3 → ℝ` maps into `specialOrthogonalGroup (Fin 3) ℝ`. -/
+theorem angleVectorRot_mem_specialOrthogonalGroup (v : Fin 3 → ℝ) :
+    angleVectorRot v ∈ specialOrthogonalGroup (Fin 3) ℝ := by
+  rw [angleVectorRot_eq_exp]
+  simpa using Dynamics.exp_crossProductMatrix_mem_specialOrthogonalGroup 1 v
+
+/-- `angleVectorRot` is injective on the open ball `{v | v ⬝ᵥ v < π ^ 2}`. -/
+theorem angleVectorRot_injOn_openBall :
+    Set.InjOn angleVectorRot {v : Fin 3 → ℝ | v ⬝ᵥ v < Real.pi ^ 2} := by
+  intro v₁ hv₁ v₂ hv₂ heq
+  set r₁ := Real.sqrt (v₁ ⬝ᵥ v₁)
+  set r₂ := Real.sqrt (v₂ ⬝ᵥ v₂)
+  have hr₁_nonneg : 0 ≤ r₁ := Real.sqrt_nonneg _
+  have hr₂_nonneg : 0 ≤ r₂ := Real.sqrt_nonneg _
+  have hr₁_lt : r₁ < Real.pi := by
+    rw [← Real.sqrt_sq Real.pi_pos.le]
+    exact Real.sqrt_lt_sqrt (Matrix.dotProduct_self_nonneg v₁) hv₁
+  have hr₂_lt : r₂ < Real.pi := by
+    rw [← Real.sqrt_sq Real.pi_pos.le]
+    exact Real.sqrt_lt_sqrt (Matrix.dotProduct_self_nonneg v₂) hv₂
+  by_cases hv₁0 : v₁ = 0
+  · rw [hv₁0, angleVectorRot_zero] at heq
+    by_contra hv₂_ne
+    have hv₂0 : v₂ ≠ 0 := fun h => hv₂_ne (hv₁0.trans h.symm)
+    have hpos₂ : 0 < v₂ ⬝ᵥ v₂ :=
+      lt_of_le_of_ne (Matrix.dotProduct_self_nonneg v₂)
+        (Ne.symm (mt dotProduct_self_eq_zero.mp hv₂0))
+    have hr₂_pos : 0 < r₂ := Real.sqrt_pos.mpr hpos₂
+    have hu₂ : (r₂⁻¹ • v₂) ⬝ᵥ (r₂⁻¹ • v₂) = 1 := unit_of_ne_zero hv₂0
+    have heq' : NormedSpace.exp (r₂ • TauCeti.crossProductMatrix ℝ (r₂⁻¹ • v₂)) = 1 := by
+      rw [← map_smul, smul_smul, mul_inv_cancel₀ hr₂_pos.ne', one_smul, ← angleVectorRot_eq_exp,
+        ← heq]
+    have hcos := (exp_smul_crossProductMatrix_eq_one_iff hu₂ r₂).mp heq'
+    have hlt1 : Real.cos r₂ < 1 := cos_lt_one_of_pos_lt_pi hr₂_pos hr₂_lt
+    linarith
+  · by_cases hv₂0 : v₂ = 0
+    · rw [hv₂0, angleVectorRot_zero] at heq
+      have hpos₁ : 0 < v₁ ⬝ᵥ v₁ :=
+        lt_of_le_of_ne (Matrix.dotProduct_self_nonneg v₁)
+          (Ne.symm (mt dotProduct_self_eq_zero.mp hv₁0))
+      have hr₁_pos : 0 < r₁ := Real.sqrt_pos.mpr hpos₁
+      have hu₁ : (r₁⁻¹ • v₁) ⬝ᵥ (r₁⁻¹ • v₁) = 1 := unit_of_ne_zero hv₁0
+      have heq' : NormedSpace.exp (r₁ • TauCeti.crossProductMatrix ℝ (r₁⁻¹ • v₁)) = 1 := by
+        rw [← map_smul, smul_smul, mul_inv_cancel₀ hr₁_pos.ne', one_smul,
+          ← angleVectorRot_eq_exp, heq]
+      have hcos := (exp_smul_crossProductMatrix_eq_one_iff hu₁ r₁).mp heq'
+      have hlt1 : Real.cos r₁ < 1 := cos_lt_one_of_pos_lt_pi hr₁_pos hr₁_lt
+      linarith
+    · have hpos₁ : 0 < v₁ ⬝ᵥ v₁ :=
+        lt_of_le_of_ne (Matrix.dotProduct_self_nonneg v₁)
+          (Ne.symm (mt dotProduct_self_eq_zero.mp hv₁0))
+      have hpos₂ : 0 < v₂ ⬝ᵥ v₂ :=
+        lt_of_le_of_ne (Matrix.dotProduct_self_nonneg v₂)
+          (Ne.symm (mt dotProduct_self_eq_zero.mp hv₂0))
+      have hr₁_pos : 0 < r₁ := Real.sqrt_pos.mpr hpos₁
+      have hr₂_pos : 0 < r₂ := Real.sqrt_pos.mpr hpos₂
+      have hu₁ : (r₁⁻¹ • v₁) ⬝ᵥ (r₁⁻¹ • v₁) = 1 := unit_of_ne_zero hv₁0
+      have hu₂ : (r₂⁻¹ • v₂) ⬝ᵥ (r₂⁻¹ • v₂) = 1 := unit_of_ne_zero hv₂0
+      have hcos₁_ne : Real.cos r₁ ≠ 1 := (cos_lt_one_of_pos_lt_pi hr₁_pos hr₁_lt).ne
+      have heq' :
+          NormedSpace.exp (r₁ • TauCeti.crossProductMatrix ℝ (r₁⁻¹ • v₁)) =
+            NormedSpace.exp (r₂ • TauCeti.crossProductMatrix ℝ (r₂⁻¹ • v₂)) := by
+        rw [← map_smul, ← map_smul, smul_smul, smul_smul, mul_inv_cancel₀ hr₁_pos.ne',
+          mul_inv_cancel₀ hr₂_pos.ne', one_smul, one_smul,
+          ← angleVectorRot_eq_exp, ← angleVectorRot_eq_exp, heq]
+      rcases (exp_smul_crossProductMatrix_eq_iff hu₁ hu₂ hcos₁_ne).mp heq' with
+        ⟨hu_eq, hcos, _⟩ | ⟨_, _, hsin⟩
+      · have hr_eq : r₂ = r₁ :=
+          Real.injOn_cos ⟨hr₂_nonneg, hr₂_lt.le⟩ ⟨hr₁_nonneg, hr₁_lt.le⟩ hcos
+        calc v₁ = r₁ • (r₁⁻¹ • v₁) := by
+              rw [smul_smul, mul_inv_cancel₀ hr₁_pos.ne', one_smul]
+          _ = r₁ • (r₂⁻¹ • v₂) := by rw [hu_eq]
+          _ = r₂ • (r₂⁻¹ • v₂) := by rw [hr_eq]
+          _ = v₂ := by
+              rw [smul_smul, mul_inv_cancel₀ hr₂_pos.ne', one_smul]
+      · have hsin₁ : 0 < Real.sin r₁ := Real.sin_pos_of_pos_of_lt_pi hr₁_pos hr₁_lt
+        have hsin₂ : 0 < Real.sin r₂ := Real.sin_pos_of_pos_of_lt_pi hr₂_pos hr₂_lt
+        linarith
+
+/-- Continuity of `angleVectorRot` everywhere on `Fin 3 → ℝ`, including at the origin. -/
+theorem continuous_angleVectorRot : Continuous angleVectorRot := by
+  have hform : angleVectorRot = fun v : Fin 3 → ℝ ↦
+      1 + Real.sinc (Real.sqrt (v ⬝ᵥ v)) • TauCeti.crossProductMatrix ℝ v +
+        ((1 / 2 : ℝ) * Real.sinc (Real.sqrt (v ⬝ᵥ v) / 2) ^ 2) •
+          (TauCeti.crossProductMatrix ℝ v * TauCeti.crossProductMatrix ℝ v) := by
+    funext v
+    by_cases hv : v = 0
+    · subst hv; simp [angleVectorRot]
+    · set r := Real.sqrt (v ⬝ᵥ v)
+      have hr_pos : 0 < r := Real.sqrt_pos.mpr
+        (lt_of_le_of_ne (Matrix.dotProduct_self_nonneg v)
+          (Ne.symm (mt dotProduct_self_eq_zero.mp hv)))
+      have hr_ne : r ≠ 0 := hr_pos.ne'
+      have hr2_ne : r / 2 ≠ 0 := div_ne_zero hr_ne two_ne_zero
+      have h1cos : 1 - Real.cos r = 2 * Real.sin (r / 2) ^ 2 := by
+        have h := Real.cos_two_mul' (r / 2)
+        rw [show 2 * (r / 2) = r by ring] at h
+        linarith [Real.cos_sq_add_sin_sq (r / 2)]
+      have hc1 : Real.sin r * r⁻¹ = Real.sinc r := by
+        rw [Real.sinc_of_ne_zero hr_ne, div_eq_mul_inv]
+      have hc2 : (1 - Real.cos r) * (r⁻¹ * r⁻¹) = (1 / 2 : ℝ) * Real.sinc (r / 2) ^ 2 := by
+        rw [Real.sinc_of_ne_zero hr2_ne, h1cos]
+        field_simp [hr_ne]
+      simp only [angleVectorRot, hv, reduceIte, map_smul, Matrix.smul_mul, Matrix.mul_smul,
+        smul_smul]
+      change 1 + (Real.sin r * r⁻¹) • TauCeti.crossProductMatrix ℝ v +
+          ((1 - Real.cos r) * (r⁻¹ * r⁻¹)) •
+            (TauCeti.crossProductMatrix ℝ v * TauCeti.crossProductMatrix ℝ v) =
+        1 + Real.sinc r • TauCeti.crossProductMatrix ℝ v +
+          ((1 / 2 : ℝ) * Real.sinc (r / 2) ^ 2) •
+            (TauCeti.crossProductMatrix ℝ v * TauCeti.crossProductMatrix ℝ v)
+      rw [hc1, hc2]
+  have hdot_cont : Continuous (fun v : Fin 3 → ℝ ↦ v ⬝ᵥ v) := by
+    simp only [dotProduct, Fin.sum_univ_three]
+    fun_prop
+  have hhat_cont : Continuous (fun v : Fin 3 → ℝ ↦ TauCeti.crossProductMatrix ℝ v) := by
+    change Continuous (fun (v : Fin 3 → ℝ) (i j : Fin 3) ↦ TauCeti.crossProductMatrix ℝ v i j)
+    rw [continuous_pi_iff]
+    intro i
+    rw [continuous_pi_iff]
+    intro j
+    fin_cases i <;> fin_cases j <;>
+      simp only [TauCeti.crossProductMatrix_apply, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+        Fin.isValue] <;>
+      fun_prop
+  have hr_cont : Continuous (fun v : Fin 3 → ℝ ↦ Real.sqrt (v ⬝ᵥ v)) :=
+    Real.continuous_sqrt.comp hdot_cont
+  have hsinc1 : Continuous (fun v : Fin 3 → ℝ ↦ Real.sinc (Real.sqrt (v ⬝ᵥ v))) :=
+    Real.continuous_sinc.comp hr_cont
+  have hsinc2 : Continuous (fun v : Fin 3 → ℝ ↦
+      (1 / 2 : ℝ) * Real.sinc (Real.sqrt (v ⬝ᵥ v) / 2) ^ 2) :=
+    continuous_const.mul ((Real.continuous_sinc.comp (hr_cont.div_const 2)).pow 2)
+  have hmul_cont : Continuous (fun v : Fin 3 → ℝ ↦
+      TauCeti.crossProductMatrix ℝ v * TauCeti.crossProductMatrix ℝ v) := by
+    change Continuous (fun (v : Fin 3 → ℝ) (i j : Fin 3) ↦
+      (TauCeti.crossProductMatrix ℝ v * TauCeti.crossProductMatrix ℝ v) i j)
+    rw [continuous_pi_iff]
+    intro i
+    rw [continuous_pi_iff]
+    intro j
+    simp only [Matrix.mul_apply, Fin.sum_univ_three]
+    have hentry : ∀ a b : Fin 3, Continuous (fun v : Fin 3 → ℝ ↦
+        TauCeti.crossProductMatrix ℝ v a b) := fun a b ↦
+      ((continuous_apply b).comp ((continuous_apply a).comp hhat_cont))
+    fun_prop
+  rw [hform]
+  exact ((continuous_const.add (hsinc1.smul hhat_cont)).add (hsinc2.smul hmul_cont))
+
+/-- Surjectivity of `angleVectorRot` from the closed ball `{v | v ⬝ᵥ v ≤ π ^ 2}` onto
+`specialOrthogonalGroup (Fin 3) ℝ`. -/
+theorem exists_angleVectorRot_eq (R : specialOrthogonalGroup (Fin 3) ℝ) :
+    ∃ v : Fin 3 → ℝ, v ⬝ᵥ v ≤ Real.pi ^ 2 ∧ angleVectorRot v = (R : Matrix (Fin 3) (Fin 3) ℝ) := by
+  obtain ⟨n, θ, hn, hθ0, hθπ, hexp⟩ :=
+    exists_exp_crossProductMatrix_eq_of_mem_specialOrthogonalGroup R.property
+  refine ⟨θ • n, ?_, ?_⟩
+  · simp only [dotProduct_smul, smul_dotProduct, hn, smul_eq_mul, mul_one, ← sq]
+    exact sq_le_sq.mpr (by rw [abs_of_nonneg hθ0, abs_of_pos Real.pi_pos]; exact hθπ)
+  · rw [angleVectorRot_smul_exp n θ, hexp]
+
+end AngleVectorRot
+
+/-! ### 5. Concrete matrix Rodrigues and eigenaxis witnesses -/
 
 section MatrixWitnesses
 
@@ -705,12 +1051,12 @@ end Matrix
 
 namespace Quaternion
 
-/-! ### 5. Unit quaternion to `SO(3)` representation -/
+/-! ### 6. Unit quaternion to `SO(3)` representation -/
 
 section QuaternionSO3
 
 /-- The imaginary 3-vector `![q.imI, q.imJ, q.imK]` of a quaternion `q : Quaternion R`. -/
-def imVec {R : Type*} [Zero R] [One R] [Neg R] (q : Quaternion R) : Fin 3 → R :=
+@[expose] def imVec {R : Type*} [Zero R] [One R] [Neg R] (q : Quaternion R) : Fin 3 → R :=
   ![q.imI, q.imJ, q.imK]
 
 /-- Definitional unfolding of `Quaternion.imVec`. -/
@@ -755,7 +1101,7 @@ theorem normSq_eq_re_sq_add_dotProduct_imVec (q : Quaternion R) :
 /-- The $3 \times 3$ rotation matrix associated to a quaternion `q : Quaternion R`:
 `1 - (2 * q.re) • (imVec q)^ + 2 • (imVec q)^ ^ 2`. On unit quaternions this represents the
 conjugation action `v ↦ (star q * pure(v) * q).im`. -/
-def toSO3 (q : Quaternion R) : Matrix (Fin 3) (Fin 3) R :=
+@[expose] def toSO3 (q : Quaternion R) : Matrix (Fin 3) (Fin 3) R :=
   1 - (2 * q.re) • TauCeti.crossProductMatrix R (imVec q) +
     2 • TauCeti.crossProductMatrix R (imVec q) ^ 2
 
@@ -929,13 +1275,13 @@ theorem exists_toSO3_eq_of_mem_specialOrthogonalGroup {R : Matrix (Fin 3) (Fin 3
 
 end QuaternionSO3
 
-/-! ### 6. Concrete quaternion positive and negative witnesses -/
+/-! ### 7. Concrete quaternion positive and negative witnesses -/
 
 section QuaternionWitnesses
 
 /-- Positive nontrivial witness: the unit quaternion `(1 + i + j + k) / 2` lies on the unit sphere
 and maps to the non-identity cyclic permutation matrix in `SO(3)`. -/
-theorem toSO3_cyclic_perm_witness :
+private theorem toSO3_cyclic_perm_witness :
     let q : Quaternion ℝ := ⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩
     q.normSq = 1 ∧
       toSO3 q = !![0, 1, 0; 0, 0, 1; 1, 0, 0] ∧

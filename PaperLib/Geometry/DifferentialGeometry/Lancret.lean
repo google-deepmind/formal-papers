@@ -44,10 +44,10 @@ canonical space-curve witnesses:
 
 ## Source correspondence
 
-- `\label{sec:frenet_serret}`:
+-
   `InnerProductGeometry.IsGeneralizedHelixOn`,
   `InnerProductGeometry.isGeneralizedHelixOn_Ioo_iff_torsion_div_curvature_const`
-- `\label{thm:planarity_and_lancret}`:
+-
   `InnerProductGeometry.frenetTorsion_eq_zero_on_Ioo_iff_planar`,
   `InnerProductGeometry.IsGeneralizedHelixOn`, `InnerProductGeometry.isGeneralizedHelixOn_def`,
   `InnerProductGeometry.isGeneralizedHelixOn_iff`, `InnerProductGeometry.IsGeneralizedHelixOn.mono`,
@@ -71,6 +71,12 @@ canonical space-curve witnesses:
   `InnerProductGeometry.not_isGeneralizedHelixOn_twistedCubicCurve`,
   `InnerProductGeometry.exists_isGeneralizedHelixOn_nonplanar`,
   `InnerProductGeometry.exists_not_isGeneralizedHelixOn`
+
+## References
+
+* Dmitry Fuchs, Ivan Izmestiev, Matteo Raffaelli, Gudrun Szewieczek, Serge Tabachnikov,
+  *Differential geometry of space curves: Forgotten chapters*, arXiv:2212.09716 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -37,7 +37,7 @@ Singleton-optimal linear locally repairable codes.
   parameter identities for distances $3$ and $4$.
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -50,6 +50,7 @@ section BlockCodeLocality
 variable {ι A : Type*}
 
 /-- The slice `C(i, a) = {c ∈ C | c i = a}` of codewords taking value `a` at coordinate `i`. -/
+@[expose]
 def codeSlice (C : Set (ι → A)) (i : ι) (a : A) : Set (ι → A) :=
   {c ∈ C | c i = a}
 
@@ -63,6 +64,7 @@ theorem mem_codeSlice_iff {C : Set (ι → A)} {i : ι} {a : A} {c : ι → A} :
     c ∈ codeSlice C i a ↔ c ∈ C ∧ c i = a := Iff.rfl
 
 /-- The projection `C_I(i, a)` of `codeSlice C i a` onto a coordinate subset `I : Set ι`. -/
+@[expose]
 def codeProjSlice (C : Set (ι → A)) (I : Set ι) (i : ι) (a : A) : Set (I → A) :=
   I.domRestrict '' codeSlice C i a
 
@@ -71,7 +73,7 @@ theorem codeProjSlice_def (C : Set (ι → A)) (I : Set ι) (i : ι) (a : A) :
     codeProjSlice C I i a = I.domRestrict '' codeSlice C i a := rfl
 
 /-- Membership characterization for `codeProjSlice`. -/
-@[simp, grind =]
+@[grind =]
 theorem mem_codeProjSlice_iff {C : Set (ι → A)} {I : Set ι} {i : ι} {a : A} {w : I → A} :
     w ∈ codeProjSlice C I i a ↔ ∃ c ∈ C, c i = a ∧ I.domRestrict c = w := by
   simp only [codeProjSlice, Set.mem_image, mem_codeSlice_iff, and_assoc]
@@ -79,6 +81,7 @@ theorem mem_codeProjSlice_iff {C : Set (ι → A)} {I : Set ι} {i : ι} {a : A}
 /-- A block code `C : Set (ι → A)` has **locality `r`** if for every coordinate `i : ι` there is a
 finite subset `I : Finset ι` with `i ∉ I` and `I.card ≤ r` such that the projected slices
 `codeProjSlice C I i a` and `codeProjSlice C I i b` are disjoint whenever `a ≠ b`. -/
+@[expose]
 def HasLocality (C : Set (ι → A)) (r : ℕ) : Prop :=
   ∀ i : ι, ∃ I : Finset ι, i ∉ I ∧ I.card ≤ r ∧
     ∀ ⦃a b : A⦄, a ≠ b → Disjoint (codeProjSlice C (I : Set ι) i a)
@@ -213,7 +216,7 @@ variable {F ι : Type*} [Field F]
 
 /-- Coordinate restriction linear map from a linear code `C` to `S → F`. -/
 private def codeRestrictLinearMap (C : LinearCode F ι) (S : Finset ι) : C →ₗ[F] (S → F) where
-  toFun x j := x.1 j.1
+  toFun x j := x.val j.val
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -239,9 +242,9 @@ private lemma projRank_insert_le [DecidableEq ι] (C : LinearCode F ι) (S : Fin
     projRank C (insert a S) ≤ projRank C S + 1 := by
   let res : LinearMap.range (codeRestrictLinearMap C (insert a S)) →ₗ[F]
       LinearMap.range (codeRestrictLinearMap C S) :=
-    { toFun := fun w ↦ ⟨fun j ↦ w.1 ⟨j.1, Finset.mem_insert_of_mem j.2⟩, by
-        obtain ⟨x, hx⟩ := w.2
-        exact ⟨x, funext fun j ↦ congrFun hx ⟨j.1, Finset.mem_insert_of_mem j.2⟩⟩⟩
+    { toFun := fun w ↦ ⟨fun j ↦ w.val ⟨j.val, Finset.mem_insert_of_mem j.property⟩, by
+        obtain ⟨x, hx⟩ := w.property
+        exact ⟨x, funext fun j ↦ congrFun hx ⟨j.val, Finset.mem_insert_of_mem j.property⟩⟩⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hsurj : Function.Surjective res := by
@@ -250,7 +253,7 @@ private lemma projRank_insert_le [DecidableEq ι] (C : LinearCode F ι) (S : Fin
   have hrr := LinearMap.finrank_range_add_finrank_ker res
   rw [LinearMap.range_eq_top.mpr hsurj, finrank_top] at hrr
   let ev : LinearMap.ker res →ₗ[F] F :=
-    { toFun := fun z ↦ z.1.1 ⟨a, Finset.mem_insert_self a S⟩
+    { toFun := fun z ↦ z.val.val ⟨a, Finset.mem_insert_self a S⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hev_inj : Function.Injective ev := by
@@ -258,8 +261,10 @@ private lemma projRank_insert_le [DecidableEq ι] (C : LinearCode F ι) (S : Fin
     ext ⟨j, hj⟩
     rcases Finset.mem_insert.mp hj with rfl | hjS
     · exact hz
-    · have h₁ : (res z₁.1).1 ⟨j, hjS⟩ = 0 := congrFun (congrArg Subtype.val z₁.2) ⟨j, hjS⟩
-      have h₂ : (res z₂.1).1 ⟨j, hjS⟩ = 0 := congrFun (congrArg Subtype.val z₂.2) ⟨j, hjS⟩
+    · have h₁ : (res z₁.val).val ⟨j, hjS⟩ = 0 :=
+      congrFun (congrArg Subtype.val z₁.property) ⟨j, hjS⟩
+      have h₂ : (res z₂.val).val ⟨j, hjS⟩ = 0 :=
+        congrFun (congrArg Subtype.val z₂.property) ⟨j, hjS⟩
       exact h₁.trans h₂.symm
   have hker : Module.finrank F (LinearMap.ker res) ≤ 1 := by
     simpa using LinearMap.finrank_le_finrank_of_injective hev_inj
@@ -281,30 +286,30 @@ private lemma projRank_insert_eq_of_repair [DecidableEq ι] (C : LinearCode F ι
     projRank C (insert i T) = projRank C T := by
   let res : LinearMap.range (codeRestrictLinearMap C (insert i T)) →ₗ[F]
       LinearMap.range (codeRestrictLinearMap C T) :=
-    { toFun := fun w ↦ ⟨fun j ↦ w.1 ⟨j.1, Finset.mem_insert_of_mem j.2⟩, by
-        obtain ⟨x, hx⟩ := w.2
-        exact ⟨x, funext fun j ↦ congrFun hx ⟨j.1, Finset.mem_insert_of_mem j.2⟩⟩⟩
+    { toFun := fun w ↦ ⟨fun j ↦ w.val ⟨j.val, Finset.mem_insert_of_mem j.property⟩, by
+        obtain ⟨x, hx⟩ := w.property
+        exact ⟨x, funext fun j ↦ congrFun hx ⟨j.val, Finset.mem_insert_of_mem j.property⟩⟩⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hbij : Function.Bijective res := by
     refine ⟨fun w₁ w₂ hw ↦ ?_, ?_⟩
-    · obtain ⟨x₁, hx₁⟩ := w₁.2
-      obtain ⟨x₂, hx₂⟩ := w₂.2
-      have hT : ∀ j ∈ I, (x₁.1 - x₂.1) j = 0 := fun j hj ↦ by
+    · obtain ⟨x₁, hx₁⟩ := w₁.property
+      obtain ⟨x₂, hx₂⟩ := w₂.property
+      have hT : ∀ j ∈ I, (x₁.val - x₂.val) j = 0 := fun j hj ↦ by
         have hjT : j ∈ T := hIT hj
         have hval := congrFun (congrArg Subtype.val hw) ⟨j, hjT⟩
         have hv₁ := congrFun hx₁ ⟨j, Finset.mem_insert_of_mem hjT⟩
         have hv₂ := congrFun hx₂ ⟨j, Finset.mem_insert_of_mem hjT⟩
-        change w₁.1 ⟨j, Finset.mem_insert_of_mem hjT⟩ =
-          w₂.1 ⟨j, Finset.mem_insert_of_mem hjT⟩ at hval
-        change x₁.1 j = w₁.1 ⟨j, Finset.mem_insert_of_mem hjT⟩ at hv₁
-        change x₂.1 j = w₂.1 ⟨j, Finset.mem_insert_of_mem hjT⟩ at hv₂
+        change w₁.val ⟨j, Finset.mem_insert_of_mem hjT⟩ =
+          w₂.val ⟨j, Finset.mem_insert_of_mem hjT⟩ at hval
+        change x₁.val j = w₁.val ⟨j, Finset.mem_insert_of_mem hjT⟩ at hv₁
+        change x₂.val j = w₂.val ⟨j, Finset.mem_insert_of_mem hjT⟩ at hv₂
         rw [Pi.sub_apply, hv₁, hv₂, hval, sub_self]
-      have hi0 : (x₁.1 - x₂.1) i = 0 := hrep _ (C.sub_mem x₁.2 x₂.2) hT
+      have hi0 : (x₁.val - x₂.val) i = 0 := hrep _ (C.sub_mem x₁.property x₂.property) hT
       ext ⟨j, hj⟩
       rcases Finset.mem_insert.mp hj with rfl | hjT
-      · have hv₁ : x₁.1 j = w₁.1 ⟨j, hj⟩ := congrFun hx₁ ⟨j, hj⟩
-        have hv₂ : x₂.1 j = w₂.1 ⟨j, hj⟩ := congrFun hx₂ ⟨j, hj⟩
+      · have hv₁ : x₁.val j = w₁.val ⟨j, hj⟩ := congrFun hx₁ ⟨j, hj⟩
+        have hv₂ : x₂.val j = w₂.val ⟨j, hj⟩ := congrFun hx₂ ⟨j, hj⟩
         exact hv₁.symm.trans ((sub_eq_zero.mp hi0).trans hv₂)
       · exact congrFun (congrArg Subtype.val hw) ⟨j, hjT⟩
     · rintro ⟨u, x, rfl⟩
@@ -327,9 +332,9 @@ private lemma exists_insert_projRank_eq_succ [DecidableEq ι] (C : LinearCode F 
         omega
       let res : LinearMap.range (codeRestrictLinearMap C (insert i S)) →ₗ[F]
           LinearMap.range (codeRestrictLinearMap C S) :=
-        { toFun := fun w ↦ ⟨fun j ↦ w.1 ⟨j.1, Finset.mem_insert_of_mem j.2⟩, by
-            obtain ⟨z, hz⟩ := w.2
-            exact ⟨z, funext fun j ↦ congrFun hz ⟨j.1, Finset.mem_insert_of_mem j.2⟩⟩⟩
+        { toFun := fun w ↦ ⟨fun j ↦ w.val ⟨j.val, Finset.mem_insert_of_mem j.property⟩, by
+            obtain ⟨z, hz⟩ := w.property
+            exact ⟨z, funext fun j ↦ congrFun hz ⟨j.val, Finset.mem_insert_of_mem j.property⟩⟩⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
       have hsurj : Function.Surjective res := by
@@ -481,7 +486,7 @@ theorem hammingMinDist_add_finrank_add_ceil_le [DecidableEq F] [Fintype ι]
     ext j
     exact congrFun hx_ker ⟨j, heq ▸ Finset.mem_univ j⟩
   have hd_le : (C : Set (ι → F)).hammingMinDist ≤ hammingNorm (x : ι → F) :=
-    Set.hammingMinDist_le_hammingNorm C.zero_mem x.2 hx0
+    Set.hammingMinDist_le_hammingNorm C.zero_mem x.property hx0
   rw [nat_ceil_div_eq_pred_div_add_one hk_pos hr]
   omega
 
@@ -536,6 +541,7 @@ theorem hammingMinDist_le_singletonLRCBound_int [DecidableEq F] [Fintype ι]
 /-- A linear code `C : LinearCode F ι` is an **optimal locally repairable code** with locality `r`
 if `C ≠ ⊥`, `1 ≤ r`, `C` has locality `r`, and `C` achieves equality in the Singleton-type bound:
 `dim_F C + d(C) + ⌈dim_F C / r⌉₊ = |ι| + 2`. -/
+@[expose]
 def IsOptimalLRC [DecidableEq F] [Fintype ι] (C : LinearCode F ι) (r : ℕ) : Prop :=
   C ≠ ⊥ ∧ 1 ≤ r ∧ HasLocality (C : Set (ι → F)) r ∧
     Module.finrank F C + (C : Set (ι → F)).hammingMinDist +

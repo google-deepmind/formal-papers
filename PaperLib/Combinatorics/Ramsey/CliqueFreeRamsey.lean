@@ -45,6 +45,11 @@ arrow.
   edge-Ramsey theorem.
 - `SimpleGraph.exists_nontrivial_cliqueFree_isEdgeRamsey₂_witness`: nontrivial separation and
   sharpness witnesses.
+
+## References
+
+* Simona Boyadzhiyska, Dennis Clemens, Pranshu Gupta, Jonathan Rollin, *Ramsey Equivalence for
+  Asymmetric Pairs of Graphs*, arXiv:2206.03898 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,35 +274,35 @@ private lemma finTwo_pi_eq_orderIso {P : Type} {instP : graphRelLang.Structure P
     {S : Finset (Fin N)} (hS : S.card = 2)
     (f : @Language.Embedding graphRelLang (Fin 2) P graphFinTwoStructure instP)
     (himg : Finset.univ.image (π ∘ f) = S) :
-    ∀ a : Fin 2, π (f a) = (S.orderIsoOfFin hS a).1 := by
+    ∀ a : Fin 2, π (f a) = (S.orderIsoOfFin hS a).val := by
   let αS : Fin 2 ≃o S := S.orderIsoOfFin hS
   have hf_lt : graphRelMap instP GraphRel.lt ![f 0, f 1] :=
     (emb_map_rel_pair f GraphRel.lt 0 1).mpr Nat.zero_lt_one
-  have hpi_lt : (π (f 0)).1 < (π (f 1)).1 := hGood.lt_π (f 0) (f 1) hf_lt
-  have hS_lt : (αS 0).1.1 < (αS 1).1.1 := αS.strictMono (by decide : (0 : Fin 2) < 1)
+  have hpi_lt : (π (f 0)).val < (π (f 1)).val := hGood.lt_π (f 0) (f 1) hf_lt
+  have hS_lt : (αS 0).val.val < (αS 1).val.val := αS.strictMono (by decide : (0 : Fin 2) < 1)
   have hmem0 : π (f 0) ∈ S := himg ▸ Finset.mem_image.mpr ⟨0, Finset.mem_univ _, rfl⟩
   have hmem1 : π (f 1) ∈ S := himg ▸ Finset.mem_image.mpr ⟨1, Finset.mem_univ _, rfl⟩
-  have hS_mem : ∀ s ∈ S, s.1 = (αS 0).1.1 ∨ s.1 = (αS 1).1.1 := fun s hs ↦ by
+  have hS_mem : ∀ s ∈ S, s.val = (αS 0).val.val ∨ s.val = (αS 1).val.val := fun s hs ↦ by
     rcases fin2_cases (αS.symm ⟨s, hs⟩) with h0 | h1
-    · left; simpa [h0] using congrArg (fun x : S ↦ x.1.1) (αS.apply_symm_apply ⟨s, hs⟩).symm
-    · right; simpa [h1] using congrArg (fun x : S ↦ x.1.1) (αS.apply_symm_apply ⟨s, hs⟩).symm
-  have hpi_mem : ∀ s ∈ S, s.1 = (π (f 0)).1 ∨ s.1 = (π (f 1)).1 := fun s hs ↦ by
+    · left; simpa [h0] using congrArg (fun x : S ↦ x.val.val) (αS.apply_symm_apply ⟨s, hs⟩).symm
+    · right; simpa [h1] using congrArg (fun x : S ↦ x.val.val) (αS.apply_symm_apply ⟨s, hs⟩).symm
+  have hpi_mem : ∀ s ∈ S, s.val = (π (f 0)).val ∨ s.val = (π (f 1)).val := fun s hs ↦ by
     rw [← himg, Finset.mem_image] at hs
     obtain ⟨a, _, rfl⟩ := hs
     rcases fin2_cases a with rfl | rfl
     · exact Or.inl rfl
     · exact Or.inr rfl
-  have h0 : π (f 0) = (αS 0).1 := by
+  have h0 : π (f 0) = (αS 0).val := by
     apply Fin.ext
     rcases hS_mem _ hmem0 with h00 | h01
     · exact h00
-    · rcases hpi_mem _ (αS 0).2 with k00 | k01
+    · rcases hpi_mem _ (αS 0).property with k00 | k01
       · exfalso; omega
       · exfalso; omega
-  have h1 : π (f 1) = (αS 1).1 := by
+  have h1 : π (f 1) = (αS 1).val := by
     apply Fin.ext
     rcases hS_mem _ hmem1 with h10 | h11
-    · rcases hpi_mem _ (αS 1).2 with k10 | k11
+    · rcases hpi_mem _ (αS 1).property with k10 | k11
       · exfalso; omega
       · exfalso; omega
     · exact h11
@@ -482,36 +487,36 @@ private lemma exists_cliqueFree_partite_step
     { funMap := fun {_} ↦ isEmptyElim
       RelMap := fun {n} R y ↦ @RelMap graphRelLang P instP n R (Subtype.val ∘ y) }
   have hBS_rel : ∀ (R : GraphRel 2) (a b : BS),
-      graphRelMap instBS R ![a, b] ↔ graphRelMap instP R ![a.1, b.1] := fun R a b ↦ by
+      graphRelMap instBS R ![a, b] ↔ graphRelMap instP R ![a.val, b.val] := fun R a b ↦ by
     change @RelMap graphRelLang P instP 2 R (Subtype.val ∘ ![a, b]) ↔ _
     rw [fun_fin2_eq (Subtype.val ∘ ![a, b])]
     rfl
-  let πB : BS → Fin 2 := fun x ↦ αS.symm ⟨π x.1, x.2⟩
+  let πB : BS → Fin 2 := fun x ↦ αS.symm ⟨π x.val, x.property⟩
   have hπB : ∀ b₁ b₂ : BS,
       graphRelMap instBS GraphRel.lt ![b₁, b₂] →
       graphRelMap graphFinTwoStructure GraphRel.lt ![πB b₁, πB b₂] := fun b₁ b₂ hrel ↦
-    αS.symm.strictMono (hGood.lt_π b₁.1 b₂.1 ((hBS_rel GraphRel.lt b₁ b₂).mp hrel))
+    αS.symm.strictMono (hGood.lt_π b₁.val b₂.val ((hBS_rel GraphRel.lt b₁ b₂).mp hrel))
   have hBS_symm : ∀ a b : BS, graphRelMap instBS GraphRel.adj ![a, b] →
       graphRelMap instBS GraphRel.adj ![b, a] := fun a b h ↦
-    (hBS_rel GraphRel.adj b a).mpr (hGood.adj_symm a.1 b.1 ((hBS_rel GraphRel.adj a b).mp h))
+    (hBS_rel GraphRel.adj b a).mpr (hGood.adj_symm a.val b.val ((hBS_rel GraphRel.adj a b).mp h))
   have hBS_irrefl : ∀ a : BS, ¬ graphRelMap instBS GraphRel.adj ![a, a] := fun a h ↦
-    hGood.adj_irrefl a.1 ((hBS_rel GraphRel.adj a a).mp h)
+    hGood.adj_irrefl a.val ((hBS_rel GraphRel.adj a a).mp h)
   have hBS_adj_lt : ∀ a b : BS, graphRelMap instBS GraphRel.adj ![a, b] →
       graphRelMap instBS GraphRel.lt ![a, b] ∨ graphRelMap instBS GraphRel.lt ![b, a] :=
     fun a b h ↦ by
-      rcases hGood.adj_lt a.1 b.1 ((hBS_rel GraphRel.adj a b).mp h) with hlt | hlt
+      rcases hGood.adj_lt a.val b.val ((hBS_rel GraphRel.adj a b).mp h) with hlt | hlt
       · exact Or.inl ((hBS_rel GraphRel.lt a b).mpr hlt)
       · exact Or.inr ((hBS_rel GraphRel.lt b a).mpr hlt)
   obtain ⟨D, _, instD', πD, Λ, _, _, φ', hD'_symm, hD'_irrefl, hD'_adj_lt, hπD, hφπ, hmono⟩ :=
     exists_cleaned_partite_lemma BS instBS πB hπB hBS_symm hBS_irrefl hBS_adj_lt r
   let P' : Type := D ⊕ (Λ × {x : P // π x ∉ S})
-  let π' : P' → Fin N := Sum.elim (fun d ↦ (αS (πD d)).1) (fun p ↦ π p.2.1)
+  let π' : P' → Fin N := Sum.elim (fun d ↦ (αS (πD d)).val) (fun p ↦ π p.2.val)
   let γFun (l : Λ) (x : P) : P' :=
     if h : π x ∈ S then Sum.inl (φ' l ⟨x, h⟩) else Sum.inr (l, ⟨x, h⟩)
   have hπ'_γ : ∀ l x, π' (γFun l x) = π x := fun l x ↦ by
     by_cases hx : π x ∈ S
     · simp only [γFun, π', hx, dite_true, Sum.elim_inl]
-      change (αS (πD (φ' l ⟨x, hx⟩))).1 = π x
+      change (αS (πD (φ' l ⟨x, hx⟩))).val = π x
       rw [hφπ l ⟨x, hx⟩]
       exact congrArg Subtype.val (αS.apply_symm_apply ⟨π x, hx⟩)
     · simp [γFun, π', hx]
@@ -577,8 +582,8 @@ private lemma exists_cliqueFree_partite_step
           rw [h0, h1]; funext i; fin_cases i <;> rfl
     have hlt_π' : ∀ u v : P', graphRelMap instP' GraphRel.lt ![u, v] → π' u < π' v := by
       rintro u v (⟨d, hd, hEq⟩ | ⟨l, y, hy, hEq⟩)
-      · have hu : π' u = (αS (πD (d 0))).1 := by simpa [π'] using congrArg π' (congrFun hEq 0)
-        have hv : π' v = (αS (πD (d 1))).1 := by simpa [π'] using congrArg π' (congrFun hEq 1)
+      · have hu : π' u = (αS (πD (d 0))).val := by simpa [π'] using congrArg π' (congrFun hEq 0)
+        have hv : π' v = (αS (πD (d 1))).val := by simpa [π'] using congrArg π' (congrFun hEq 1)
         rw [hu, hv]
         exact αS.strictMono (hπD (d 0) (d 1) (fun_fin2_eq d ▸ hd))
       · have hu : π' u = π (y 0) := by simpa [hπ'_γ] using congrArg π' (congrFun hEq 0)
@@ -601,7 +606,7 @@ private lemma exists_cliqueFree_partite_step
         intro s hs
         obtain ⟨z, hzK, rfl⟩ := Finset.mem_image.mp hs
         obtain ⟨d, rfl⟩ := hAllInl z hzK
-        exact (αS (πD d)).2
+        exact (αS (πD d)).property
       have hcard_le : K.card ≤ 2 := by
         calc K.card = (K.image π').card := (Finset.card_image_of_injOn hinj_pi).symm
           _ ≤ S.card := Finset.card_le_card himg_sub
@@ -615,9 +620,9 @@ private lemma exists_cliqueFree_partite_step
       · have hK_range : ∀ z ∈ K, ∃ y : P, γFun l₀ y = z := by
           intro z hzK
           by_cases hzz₀ : z = z₀
-          · refine ⟨x₀.1, ?_⟩
+          · refine ⟨x₀.val, ?_⟩
             subst hzz₀
-            simp [γFun, x₀.2, hz₀_eq]
+            simp [γFun, x₀.property, hz₀_eq]
           · have hadjK : (@toSimpleGraph P' instP').Adj z₀ z :=
               hK.isClique hz₀K hzK (Ne.symm hzz₀)
             have hadjRel : graphRelMap instP' GraphRel.adj ![z₀, z] :=
@@ -664,8 +669,8 @@ private lemma exists_cliqueFree_partite_step
   refine ⟨γEmb l, hπ'_γ l, fun f₁ f₂ hf₁ hf₂ ↦ ?_⟩
   have hf₁_eq := finTwo_pi_eq_orderIso hGood hS f₁ hf₁
   have hf₂_eq := finTwo_pi_eq_orderIso hGood hS f₂ hf₂
-  have hf₁_mem : ∀ a : Fin 2, π (f₁ a) ∈ S := fun a ↦ by rw [hf₁_eq a]; exact (αS a).2
-  have hf₂_mem : ∀ a : Fin 2, π (f₂ a) ∈ S := fun a ↦ by rw [hf₂_eq a]; exact (αS a).2
+  have hf₁_mem : ∀ a : Fin 2, π (f₁ a) ∈ S := fun a ↦ by rw [hf₁_eq a]; exact (αS a).property
+  have hf₂_mem : ∀ a : Fin 2, π (f₂ a) ∈ S := fun a ↦ by rw [hf₂_eq a]; exact (αS a).property
   let t₁ : @Language.Embedding graphRelLang (Fin 2) BS graphFinTwoStructure instBS :=
     @Language.Embedding.mk graphRelLang (Fin 2) BS graphFinTwoStructure instBS
       ⟨fun a ↦ ⟨f₁ a, hf₁_mem a⟩, fun _ _ h ↦ f₁.inj' (congrArg Subtype.val h)⟩
@@ -704,7 +709,7 @@ private lemma exists_cliqueFree_partite_list
             (∀ x : P₀, π (γ x) = π₀ x) ∧
             ∀ S ∈ sets,
               ∀ f₁ f₂ : @Language.Embedding graphRelLang (Fin 2) P₀ graphFinTwoStructure instP₀,
-                Finset.univ.image (π₀ ∘ f₁) = S.1 → Finset.univ.image (π₀ ∘ f₂) = S.1 →
+                Finset.univ.image (π₀ ∘ f₁) = S.val → Finset.univ.image (π₀ ∘ f₂) = S.val →
                 χ (embComp γ f₁) = χ (embComp γ f₂)
   | [] =>
     ⟨P₀, Fintype.ofFinite P₀, instP₀, π₀, hGood₀,
@@ -713,7 +718,7 @@ private lemma exists_cliqueFree_partite_list
     obtain ⟨P, _, instP, π, hGood, hrest⟩ :=
       exists_cliqueFree_partite_list hk P₀ instP₀ π₀ hGood₀ r rest
     obtain ⟨P', hP'fin, instP', π', hGood', hstep⟩ :=
-      exists_cliqueFree_partite_step hk P instP π hGood S.1 S.2 r
+      exists_cliqueFree_partite_step hk P instP π hGood S.val S.property r
     refine ⟨P', hP'fin, instP', π', hGood', fun χ ↦ ?_⟩
     obtain ⟨γ₁, hγ₁π, hγ₁mono⟩ := hstep χ
     obtain ⟨γ₀, hγ₀π, hγ₀mono⟩ := hrest (fun g ↦ χ (embComp γ₁ g))
@@ -726,9 +731,9 @@ private lemma exists_cliqueFree_partite_list
       rw [hassoc f₁, hassoc f₂]
       rcases List.mem_cons.mp hT with hTS | hTrest
       · subst hTS
-        have hπ_f₁ : Finset.univ.image (π ∘ (embComp γ₀ f₁)) = T.1 := by
+        have hπ_f₁ : Finset.univ.image (π ∘ (embComp γ₀ f₁)) = T.val := by
           rw [show π ∘ (embComp γ₀ f₁) = π₀ ∘ f₁ from funext fun a ↦ hγ₀π (f₁ a), hf₁]
-        have hπ_f₂ : Finset.univ.image (π ∘ (embComp γ₀ f₂)) = T.1 := by
+        have hπ_f₂ : Finset.univ.image (π ∘ (embComp γ₀ f₂)) = T.val := by
           rw [show π ∘ (embComp γ₀ f₂) = π₀ ∘ f₂ from funext fun a ↦ hγ₀π (f₂ a), hf₂]
         exact hγ₁mono (embComp γ₀ f₁) (embComp γ₀ f₂) hπ_f₁ hπ_f₂
       · exact hγ₀mono T hTrest f₁ f₂ hf₁ hf₂
@@ -765,7 +770,7 @@ private lemma exists_cliqueFree_single_edgeRamsey
       RelMap := fun {n} R x ↦
         ∃ (M : {M : Finset (Fin N) // M.card = m}) (y : Fin n → U),
           @RelMap graphRelLang U instB n R y ∧ x = fun i ↦ (M, y i) }
-  let π₀ : P₀ → Fin N := fun p ↦ (p.1.1.orderIsoOfFin p.1.2 (eU p.2)).1
+  let π₀ : P₀ → Fin N := fun p ↦ (p.1.val.orderIsoOfFin p.1.property (eU p.2)).val
   have hGood₀ : GoodPartite P₀ instP₀ N π₀ k := by
     have hadj_symm₀ : ∀ u v : P₀,
         graphRelMap instP₀ GraphRel.adj ![u, v] → graphRelMap instP₀ GraphRel.adj ![v, u] := by
@@ -802,7 +807,7 @@ private lemma exists_cliqueFree_single_edgeRamsey
       have hu : u = (M, y 0) := congrFun hEq 0
       have hv : v = (M, y 1) := congrFun hEq 1
       rw [hu, hv]
-      exact (M.1.orderIsoOfFin M.2).strictMono hy
+      exact (M.val.orderIsoOfFin M.property).strictMono hy
     refine ⟨hadj_symm₀, hadj_irrefl₀, hadj_lt₀, hlt_π₀, ?_⟩
     intro t ht
     have ht_ne : t.Nonempty := Finset.card_pos.mp (by rw [ht.card_eq]; omega)
@@ -861,7 +866,7 @@ private lemma exists_cliqueFree_single_edgeRamsey
     obtain ⟨γ, _, hγmono⟩ := hP χ
     let col : {S : Finset (Fin N) // S.card = 2} → Fin r := fun S ↦
       if h : ∃ f : @Language.Embedding graphRelLang (Fin 2) P₀ graphFinTwoStructure instP₀,
-          Finset.univ.image (π₀ ∘ f) = S.1 then
+          Finset.univ.image (π₀ ∘ f) = S.val then
         χ (embComp γ h.choose)
       else ⟨0, hr⟩
     obtain ⟨c, M, hMcard, hMmono⟩ := Finset.isHypergraphRamsey_iff.mp hN col
@@ -892,7 +897,7 @@ private lemma exists_cliqueFree_single_edgeRamsey
       have hSsub : S ⊆ M := fun x hx ↦ by
         obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hx
         change π₀ (⟨M, hMcard⟩, f a) ∈ M
-        exact ((M.orderIsoOfFin hMcard) (eU (f a))).2
+        exact ((M.orderIsoOfFin hMcard) (eU (f a))).property
       have hex : ∃ h : @Language.Embedding graphRelLang (Fin 2) P₀ graphFinTwoStructure instP₀,
           Finset.univ.image (π₀ ∘ h) = S := ⟨g, rfl⟩
       have hcol_eq : col ⟨S, hScard⟩ = χ (embComp γ hex.choose) := by simp [col, hex]
@@ -1002,7 +1007,7 @@ private lemma sum_cliqueNum_eq {V W : Type*} [Finite V] [Finite W]
     by_cases hcard : s.card ≤ 1
     · by_cases hse : s = ∅
       · simp [hse]
-      · obtain ⟨z₀, hz₀⟩ := Finset.nonempty_iff_ne_empty.mpr hse
+      · obtain ⟨z₀, hz₀⟩ := Finset.ne_empty_iff_nonempty.mp hse
         have h1 : s.card = 1 := by
           have : 1 ≤ s.card := Finset.card_pos.mpr ⟨z₀, hz₀⟩
           omega

@@ -2,11 +2,11 @@ module
 
 public import PaperLib.Analysis.Sobolev.Duality.Basic
 
-import TauCeti.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
+import TauCeti.Analysis.Normed.Module.HahnBanach.Nonarchimedean
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Dual
-import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 
 /-!
 # Brezis Divergence Representation of Negative-Order Sobolev Spaces
@@ -47,164 +47,33 @@ attribute [local instance] W1p0.instNormedAddCommGroup
 
 section HilbertFiberDuality
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {α : Type*} [MeasurableSpace α] {ν : Measure α}
 
-/-- Reconstruct a continuous linear functional on `L^p(ν; H)` from its scalar coordinate densities
-`h i ∈ L^q(ν; ℝ)` along the standard orthonormal basis of `H`. -/
-private lemma integral_sum_stdOrthonormalBasis_eq {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    [p.HolderConjugate q] (Λ : StrongDual ℝ (Lp H p ν))
-    (h : Fin (Module.finrank ℝ H) → Lp ℝ q ν)
-    (hcoord_eq : ∀ (i : Fin (Module.finrank ℝ H)) (f : Lp ℝ p ν),
-      Λ ((ContinuousLinearMap.toSpanSingleton ℝ
-          ((stdOrthonormalBasis ℝ H).toBasis i)).compLpL p ν f) =
-        ∫ x, h i x * f x ∂ν)
-    (W : Lp H p ν) :
-    Λ W = ∫ x, ⟪(∑ i, (ContinuousLinearMap.toSpanSingleton ℝ
-        ((stdOrthonormalBasis ℝ H).toBasis i)).compLpL q ν (h i)) x, W x⟫_ℝ ∂ν := by
-  let b := stdOrthonormalBasis ℝ H
-  conv_lhs => rw [TauCeti.eq_sum_basis_compLpL b.toBasis W]
-  rw [map_sum]
-  have hsum : ∑ i, Λ ((ContinuousLinearMap.toSpanSingleton ℝ (b.toBasis i)).compLpL p ν
-      ((b.toBasis.coord i).toContinuousLinearMap.compLpL p ν W)) =
-      ∑ i, ∫ x, h i x * ((b.toBasis.coord i).toContinuousLinearMap.compLpL p ν W) x ∂ν :=
-    Finset.sum_congr rfl fun i _ ↦ hcoord_eq i _
-  rw [hsum]
-  have hqp : q.HolderConjugate p := ENNReal.HolderConjugate.symm
-  have hint : ∀ i, Integrable (fun x ↦
-      h i x * ((b.toBasis.coord i).toContinuousLinearMap.compLpL p ν W) x) ν := fun i ↦
-    (Lp.memLp (h i)).integrable_mul (Lp.memLp _)
-  rw [← integral_finsetSum Finset.univ (fun i _ ↦ hint i)]
-  refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-      (fun i ↦ (ContinuousLinearMap.toSpanSingleton ℝ (b.toBasis i)).compLpL q ν (h i)),
-    ae_all_iff.mpr (fun i ↦
-      (ContinuousLinearMap.toSpanSingleton ℝ (b.toBasis i)).coeFn_compLpL (h i)),
-    ae_all_iff.mpr (fun i ↦ (b.toBasis.coord i).toContinuousLinearMap.coeFn_compLpL W)]
-    with x hH hvec hcoord
-  rw [hH, sum_inner]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [hvec i, hcoord i, ContinuousLinearMap.toSpanSingleton_apply, real_inner_smul_left]
-  congr 1
-  rw [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply,
-    OrthonormalBasis.coe_toBasis, OrthonormalBasis.coe_toBasis_repr_apply,
-    OrthonormalBasis.repr_apply_apply]
-
-/-- Riesz–Lebesgue representation on `L^p(ν; H)` for `1 < p < ∞` and finite-dimensional real
-Hilbert fiber `H`, with exact equality of norms `‖H_fn‖ = ‖Λ‖`. -/
-private lemma exists_lp_inner_eq_of_lt {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    [p.HolderConjugate q] [SigmaFinite ν] (hp : 1 < p) (hp_top : p ≠ ∞)
+/-- Riesz–Lebesgue representation on `L^p(ν; H)` for `1 ≤ p < ∞` and a real Hilbert fiber `H`,
+with exact equality of norms `‖H_fn‖ = ‖Λ‖`. -/
+private lemma exists_lp_inner_eq {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    [p.HolderConjugate q] [SigmaFinite ν] (hp_top : p ≠ ∞)
     (Λ : StrongDual ℝ (Lp H p ν)) :
     ∃ H_fn : Lp H q ν,
       (∀ W : Lp H p ν, Λ W = ∫ x, ⟪H_fn x, W x⟫_ℝ ∂ν) ∧ ‖H_fn‖ = ‖Λ‖ := by
-  have hqp : q.HolderConjugate p := ENNReal.HolderConjugate.symm
-  have hq_top : q ≠ ∞ := fun hq ↦
-    hp.ne' ((ENNReal.HolderConjugate.eq_top_iff_eq_one q p).mp hq)
-  let b := stdOrthonormalBasis ℝ H
-  let ι := fun i ↦ (ContinuousLinearMap.toSpanSingleton ℝ (b.toBasis i)).compLpL p ν
-  let h : Fin (Module.finrank ℝ H) → Lp ℝ q ν :=
-    fun i ↦ (Lp.dualEquiv ℝ ν q p hp hp_top).symm (Λ.comp (ι i))
-  let H_fn : Lp H q ν :=
-    ∑ i, (ContinuousLinearMap.toSpanSingleton ℝ (b.toBasis i)).compLpL q ν (h i)
-  have h_repr : ∀ W : Lp H p ν, Λ W = ∫ x, ⟪H_fn x, W x⟫_ℝ ∂ν :=
-    integral_sum_stdOrthonormalBasis_eq Λ h
-      (fun i f ↦ (Lp.integral_dualEquiv_symm_mul hp hp_top (Λ.comp (ι i)) f).symm)
-  refine ⟨H_fn, h_repr, ?_⟩
-  apply le_antisymm
-  · rw [Lp.norm_def, ← toReal_eNorm Λ]
-    refine ENNReal.toReal_mono eNorm_ne_top ?_
-    refine (Lp.aestronglyMeasurable H_fn).eLpNorm_le_of_forall_enorm_integral_inner_le
-      (𝕜 := ℝ) (q' := p) hq_top fun g s hs hgs hgtop ↦ ?_
-    have hg_mem : MemLp g p ν :=
-      hgtop.mono_exponent_of_measure_support_ne_top hgs hs le_top
-    let W := hg_mem.toLp g
-    have hint : ∫ x, ⟪H_fn x, g x⟫_ℝ ∂ν = Λ W :=
-      (integral_congr_ae (hg_mem.coeFn_toLp.symm.mono fun x hx ↦ by rw [hx])).trans (h_repr W).symm
-    rw [hint]
-    calc ‖Λ W‖ₑ ≤ ‖Λ‖ₑ * ‖W‖ₑ := Λ.le_opENorm W
-      _ = ‖Λ‖ₑ * eLpNorm g p ν := by rw [Lp.eNorm_def, eLpNorm_congr_ae hg_mem.coeFn_toLp]
-  · refine Λ.opNorm_le_bound (norm_nonneg H_fn) fun W ↦ ?_
-    rw [h_repr W, ← toReal_eNorm, Lp.norm_def H_fn, Lp.norm_def W, ← ENNReal.toReal_mul]
-    exact ENNReal.toReal_mono
-      (ENNReal.mul_ne_top (Lp.eLpNorm_lt_top H_fn).ne (Lp.eLpNorm_lt_top W).ne)
-      (TauCeti.enorm_integral_inner_le (𝕜 := ℝ) (p := q) (q := p))
-
-/-- Riesz–Lebesgue representation on `L^1(ν; H)` for a finite measure `ν` and finite-dimensional
-real Hilbert fiber `H`, with exact equality of norms `‖H_fn‖ = ‖Λ‖`. -/
-private lemma exists_lp_inner_eq_one [IsFiniteMeasure ν] (Λ : StrongDual ℝ (Lp H 1 ν)) :
-    ∃ H_fn : Lp H ∞ ν,
-      (∀ W : Lp H 1 ν, Λ W = ∫ x, ⟪H_fn x, W x⟫_ℝ ∂ν) ∧ ‖H_fn‖ = ‖Λ‖ := by
-  let b := stdOrthonormalBasis ℝ H
-  let ι := fun i ↦ (ContinuousLinearMap.toSpanSingleton ℝ (b.toBasis i)).compLpL 1 ν
-  let h : Fin (Module.finrank ℝ H) → Lp ℝ ∞ ν :=
-    fun i ↦ (Lp.dualOneEquiv ℝ ν).symm (Λ.comp (ι i))
-  let H_fn : Lp H ∞ ν :=
-    ∑ i, (ContinuousLinearMap.toSpanSingleton ℝ (b.toBasis i)).compLpL ∞ ν (h i)
-  have h_repr : ∀ W : Lp H 1 ν, Λ W = ∫ x, ⟪H_fn x, W x⟫_ℝ ∂ν :=
-    integral_sum_stdOrthonormalBasis_eq Λ h
-      (fun i f ↦ (Lp.integral_dualOneEquiv_symm_mul (Λ.comp (ι i)) f).symm)
-  refine ⟨H_fn, h_repr, ?_⟩
-  apply le_antisymm
-  · rw [Lp.norm_def, ← toReal_eNorm Λ]
-    refine ENNReal.toReal_mono eNorm_ne_top ?_
-    rw [eLpNorm_exponent_top (Lp.aestronglyMeasurable H_fn)]
-    obtain ⟨D, hDU, hDc, hDd⟩ :=
-      (isCompact_closedBall (0 : H) 1).exists_countable_dense_subset
-    have h_each : ∀ z ∈ D, ∀ᵐ x ∂ν, ‖⟪H_fn x, z⟫_ℝ‖ₑ ≤ ‖Λ‖ₑ := by
-      intro z hz
-      have hz_norm : ‖z‖ ≤ 1 := mem_closedBall_zero_iff.mp (hDU hz)
-      have hmeas : AEStronglyMeasurable (fun x ↦ ⟪H_fn x, z⟫_ℝ) ν :=
-        (Lp.aestronglyMeasurable H_fn).inner aestronglyMeasurable_const
-      have htop : eLpNorm (fun x ↦ ⟪H_fn x, z⟫_ℝ) ∞ ν ≤ ‖Λ‖ₑ := by
-        refine hmeas.eLpNorm_top_le_of_forall_enorm_integral_mul_le fun σ hσ ↦ ?_
-        let W : Lp H 1 ν :=
-          (ContinuousLinearMap.toSpanSingleton ℝ z).compLpL 1 ν (hσ.toLp σ)
-        have hint : ∫ x, ⟪H_fn x, z⟫_ℝ * σ x ∂ν = Λ W := by
-          rw [h_repr W]
-          refine integral_congr_ae ?_
-          filter_upwards [(ContinuousLinearMap.toSpanSingleton ℝ z).coeFn_compLpL (hσ.toLp σ),
-            hσ.coeFn_toLp] with x hW hσx
-          rw [hW, hσx, ContinuousLinearMap.toSpanSingleton_apply, real_inner_smul_right, mul_comm]
-        rw [hint]
-        have hW_norm : ‖W‖ ≤ ‖hσ.toLp σ‖ := by
-          have hspan : ‖ContinuousLinearMap.toSpanSingleton ℝ z‖ ≤ 1 :=
-            ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun c ↦ by
-              rw [ContinuousLinearMap.toSpanSingleton_apply, norm_smul, one_mul]
-              exact mul_le_of_le_one_right (norm_nonneg c) hz_norm
-          calc ‖W‖ ≤ ‖(ContinuousLinearMap.toSpanSingleton ℝ z).compLpL 1 ν‖ * ‖hσ.toLp σ‖ :=
-                ContinuousLinearMap.le_opNorm _ _
-            _ ≤ ‖ContinuousLinearMap.toSpanSingleton ℝ z‖ * ‖hσ.toLp σ‖ :=
-                mul_le_mul_of_nonneg_right (ContinuousLinearMap.norm_compLpL_le _) (norm_nonneg _)
-            _ ≤ 1 * ‖hσ.toLp σ‖ := mul_le_mul_of_nonneg_right hspan (norm_nonneg _)
-            _ = ‖hσ.toLp σ‖ := one_mul _
-        have hW_le : ‖W‖ₑ ≤ eLpNorm σ 1 ν := by
-          rw [← ofReal_norm, ← eLpNorm_congr_ae hσ.coeFn_toLp, ← Lp.eNorm_def, ← ofReal_norm]
-          exact ENNReal.ofReal_le_ofReal hW_norm
-        exact (Λ.le_opENorm W).trans (by gcongr)
-      exact (eNorm_ae_le_eLpNormEssSup _ ν).mono fun x hx ↦
-        hx.trans (eLpNormEssSup_le_eLpNorm_top.trans htop)
-    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-    filter_upwards [(ae_ball_iff hDc).mpr h_each] with x hx
-    by_cases h0 : H_fn x = 0
-    · simp [h0]
-    · set y := ‖H_fn x‖⁻¹ • H_fn x
-      have hy : y ∈ closedBall (0 : H) 1 := by
-        rw [mem_closedBall_zero_iff, norm_smul, norm_inv, norm_norm,
-          inv_mul_cancel₀ (norm_ne_zero_iff.mpr h0)]
-      have hcont : Continuous (fun z : H ↦ ‖⟪H_fn x, z⟫_ℝ‖ₑ) := by fun_prop
-      have hclosed : IsClosed {z : H | ‖⟪H_fn x, z⟫_ℝ‖ₑ ≤ ‖Λ‖ₑ} :=
-        isClosed_le hcont continuous_const
-      have hy_le : ‖⟪H_fn x, y⟫_ℝ‖ₑ ≤ ‖Λ‖ₑ :=
-        closure_minimal (fun z hz ↦ hx z hz) hclosed (hDd hy)
-      have hy_eq : ⟪H_fn x, y⟫_ℝ = ‖H_fn x‖ := by
-        rw [real_inner_smul_right, real_inner_self_eq_norm_sq, sq,
-          inv_mul_cancel_left₀ (norm_ne_zero_iff.mpr h0)]
-      simpa [hy_eq] using hy_le
-  · refine Λ.opNorm_le_bound (norm_nonneg H_fn) fun W ↦ ?_
-    rw [h_repr W, ← toReal_eNorm, Lp.norm_def H_fn, Lp.norm_def W, ← ENNReal.toReal_mul]
-    exact ENNReal.toReal_mono
-      (ENNReal.mul_ne_top (Lp.eLpNorm_lt_top H_fn).ne (Lp.eLpNorm_lt_top W).ne)
-      (TauCeti.enorm_integral_inner_le (𝕜 := ℝ) (p := ∞) (q := 1))
+  have : q.HolderConjugate p := ENNReal.HolderConjugate.symm
+  obtain ⟨G, rfl⟩ := TauCeti.bochnerDualMap_surjective (𝕜 := ℝ) (H := H) (p := q) (q := p) hp_top Λ
+  let e := (InnerProductSpace.toDual ℝ H).symm
+  let eL : StrongDual ℝ H →L[ℝ] H := e.toContinuousLinearEquiv.toContinuousLinearMap
+  let H_fn : Lp H q ν := eL.compLp G
+  refine ⟨H_fn, fun W ↦ ?_, ?_⟩
+  · rw [TauCeti.bochnerDualMap_apply]
+    refine integral_congr_ae ?_
+    filter_upwards [eL.coeFn_compLp' G] with x hx
+    rw [hx]
+    exact InnerProductSpace.toDual_symm_apply.symm
+  · rw [TauCeti.norm_bochnerDualMap, Lp.norm_def, Lp.norm_def]
+    congr 1
+    refine eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable H_fn) (Lp.aestronglyMeasurable G) ?_
+    filter_upwards [eL.coeFn_compLp' G] with x hx
+    rw [hx]
+    exact e.norm_map (G x)
 
 end HilbertFiberDuality
 
@@ -295,9 +164,10 @@ theorem W1p0.exists_divergencePairing_eq {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fa
       W1p0.divergencePairing p q (f₀, F) = T ∧
         ‖assembleJetLp mu Omega q (f₀, F)‖ = ‖T‖ ∧
         ‖f₀‖ ≤ ‖T‖ ∧ ‖F‖ ≤ ‖T‖ := by
+  have _ := hp
   obtain ⟨Λ, hΛ_comp, hΛ_norm⟩ :=
     (W1p0.jetₗᵢ (mu := mu) (Omega := Omega) (p := p)).exists_extension_norm_eq T
-  obtain ⟨H, hH_repr, hH_norm⟩ := exists_lp_inner_eq_of_lt (q := q) hp hp_top Λ
+  obtain ⟨H, hH_repr, hH_norm⟩ := exists_lp_inner_eq (q := q) hp_top Λ
   exact divergencePairing_of_jet_extension T Λ hΛ_comp hΛ_norm H hH_repr hH_norm
 
 /-- **Brezis exact isometric divergence representation (`p = 1, q = ∞`).** On an open set `Ω ⊆ E`
@@ -313,7 +183,7 @@ theorem W1p0.exists_divergencePairing_eq_one [IsFiniteMeasure (mu.restrict Omega
         ‖f₀‖ ≤ ‖T‖ ∧ ‖F‖ ≤ ‖T‖ := by
   obtain ⟨Λ, hΛ_comp, hΛ_norm⟩ :=
     (W1p0.jetₗᵢ (mu := mu) (Omega := Omega) (p := 1)).exists_extension_norm_eq T
-  obtain ⟨H, hH_repr, hH_norm⟩ := exists_lp_inner_eq_one Λ
+  obtain ⟨H, hH_repr, hH_norm⟩ := exists_lp_inner_eq (p := 1) (q := ∞) ENNReal.one_ne_top Λ
   exact divergencePairing_of_jet_extension T Λ hΛ_comp hΛ_norm H hH_repr hH_norm
 
 end GeneralDomain
@@ -387,9 +257,10 @@ theorem W1p0.exists_pure_divergence_eq_of_poincare
     intro v
     rw [W1p0.gradientL_apply, ← Submodule.norm_coe]
     exact (W1p.norm_le_norm_value_add_norm_gradient _).trans (real_add_le_one_add_mul (hpoinc v))
+  have _ := hp
   obtain ⟨Λ, hΛ_app, hΛ_norm⟩ :=
     exists_dual_comp_eq_of_norm_le W1p0.gradientL (add_nonneg zero_le_one hP) hgrad_bound T
-  obtain ⟨G, hG_repr, hG_norm⟩ := exists_lp_inner_eq_of_lt (q := q) hp hp_top Λ
+  obtain ⟨G, hG_repr, hG_norm⟩ := exists_lp_inner_eq (q := q) hp_top Λ
   refine ⟨G, fun v ↦ ?_, hG_norm.le.trans hΛ_norm⟩
   rw [← hΛ_app v, W1p0.gradientL_apply]
   exact hG_repr (W1p.gradient (v : W1p mu Omega p))
@@ -410,7 +281,7 @@ theorem W1p0.exists_pure_divergence_eq_of_subset_slab {d : ℕ}
         T v = ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega p) x⟫_ℝ ∂volume) ∧
         ‖G‖ ≤ (1 + max (b - a) 0) * ‖T‖ :=
   W1p0.exists_pure_divergence_eq_of_poincare hp hp_top (le_max_right _ _)
-    (fun v ↦ (W1p.norm_value_le_mul_norm_gradient_of_subset_slab hOmega v.2).trans
+    (fun v ↦ (W1p.norm_value_le_mul_norm_gradient_of_subset_slab hOmega v.property).trans
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))
     T
 

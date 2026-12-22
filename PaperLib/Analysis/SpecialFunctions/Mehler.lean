@@ -8,7 +8,9 @@ import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Probability.Distributions.Gaussian.Hermite.Parseval
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
@@ -180,11 +182,12 @@ theorem mehler_exp_sub_half_sq {t : ℝ} (ht : 0 ≤ t) (u x : ℝ) :
       fun y : ℝ ↦ Real.exp (u * Real.exp (-t) * x - u ^ 2 / 2) *
         Real.exp ((u * Real.sqrt (1 - Real.exp (-2 * t))) * y) := by
     funext y; rw [← Real.exp_add]; congr 1; ring
-  rw [hrew, integral_const_mul, gaussian_exp_integral, ← Real.exp_add]
+  rw [hrew, integral_const_mul, integral_exp_mul_gaussianReal, ← Real.exp_add]
   congr 1
   have hexp : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
     rw [sq, ← Real.exp_add]; congr 1; ring
   rw [mul_pow, Real.sq_sqrt ht1, mul_pow, hexp]
+  simp only [zero_mul, zero_add, NNReal.coe_one, one_mul]
   ring
 
 private lemma mehler_aeval_hermite_pair (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
@@ -225,8 +228,8 @@ private lemma mehler_aeval_hermite_pair (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
       have haff : HasDerivAt (fun y : ℝ ↦ a * x + b * y) b y := by
         simpa using ((hasDerivAt_id y).const_mul b).const_add (a * x)
       refine (((hermite (n + 1)).hasDerivAt_aeval (a * x + b * y)).comp y haff).congr_deriv ?_
-      rw [Polynomial.derivative_hermite_succ]
-      simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one, map_add, map_mul, map_natCast, map_one]
+      rw [Polynomial.derivative_hermite_add_one]
+      simp only [Nat.cast_add, Nat.cast_one, map_add, map_mul, map_natCast, map_one]
       ring
     have hderiv_eq : deriv q = fun y ↦ ((n + 1 : ℕ) : ℝ) * b * aeval (a * x + b * y) (hermite n) :=
       funext fun y ↦ (hq_deriv y).deriv
@@ -239,7 +242,8 @@ private lemma mehler_aeval_hermite_pair (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
         (a * x) * q y + b * (y * q y) - ((n + 1 : ℕ) : ℝ) * aeval (a * x + b * y) (hermite n) :=
       funext fun y ↦ by
         rw [show n + 1 + 1 = n + 2 from rfl, Polynomial.hermite_add_two]
-        simp only [q, map_sub, map_mul, aeval_X, map_nsmul, Nat.cast_add, Nat.cast_one]; ring
+        simp only [q, map_sub, map_add, map_mul, map_one, map_natCast, aeval_X]
+        push_cast; ring
     have h12 : Integrable (fun y ↦ (a * x) * q y + b * (y * q y)) (gaussianReal 0 1) :=
       (hq_int.const_mul (a * x)).add (hyq_int.const_mul b)
     rw [mehler_def, hrec_fn, integral_sub h12
@@ -258,8 +262,8 @@ private lemma mehler_aeval_hermite_pair (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
     have hx_rec : aeval x (hermite (n + 1 + 1)) =
         x * aeval x (hermite (n + 1)) - ((n + 1 : ℕ) : ℝ) * aeval x (hermite n) := by
       rw [show n + 1 + 1 = n + 2 from rfl, Polynomial.hermite_add_two]
-      simp only [map_sub, map_mul, aeval_X, map_nsmul, Nat.cast_add, Nat.cast_one]
-      ring
+      simp only [map_sub, map_add, map_mul, map_one, map_natCast, aeval_X]
+      push_cast; ring
     rw [hx_rec]
     calc
       a * x * (Real.exp (-((n + 1 : ℕ) : ℝ) * t) * aeval x (hermite (n + 1))) +
@@ -424,7 +428,7 @@ private lemma hasSum_hermite_bilinear_of_pos {w : ℝ} (hw0 : 0 < w) (hw1 : w < 
       simp only [TauCeti.Probability.mehler_def, hexp_t, hexp_2t]
     rw [hint_eq, TauCeti.Probability.mehler_aeval_hermite n ht z]
     have hrn : Real.exp (-(n : ℝ) * t) = r ^ n := by
-      rw [show -(n : ℝ) * t = (n : ℕ) * (-t) by ring, Real.exp_nat_mul, hexp_t]
+      rw [show -(n : ℝ) * t = (n : ℕ) * (-t) by ring, exp_natCast_mul, hexp_t]
     rw [hrn]; ring
   have hinner : inner ℝ Fx Fy =
       1 / Real.sqrt (1 - w ^ 2) *

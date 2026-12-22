@@ -2,6 +2,7 @@ module
 
 public import
   PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.DomainParametrix
+public import TauCeti.Analysis.Holder.Algebra
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Bilinear
 
 import Mathlib.Analysis.Calculus.MeanValue
@@ -16,8 +17,6 @@ localized interior and flattened boundary parabolic parametrix pieces on smooth 
 
 ## Main declarations
 
-* `PaperLib.Analysis.PDE.ParabolicParametrix.mulH`,
-  `PaperLib.Analysis.PDE.ParabolicParametrix.mulH_apply`: pointwise product in `HolderSpace α X ℝ`.
 * `PaperLib.Analysis.PDE.ParabolicParametrix.mkRealHolder`,
   `PaperLib.Analysis.PDE.ParabolicParametrix.mkRealHolder_apply`,
   `PaperLib.Analysis.PDE.ParabolicParametrix.norm_mkRealHolder_le`: explicit constructor and norm
@@ -61,26 +60,6 @@ private lemma half_pos_nn : (0 : ℝ≥0) < 1 / 2 := by norm_num
 private lemma half_lt_one_nn : (1 / 2 : ℝ≥0) < 1 := by norm_num
 
 private lemma half_le_one_nn : (1 / 2 : ℝ≥0) ≤ 1 := by norm_num
-
-/-- Pointwise product of real-valued `α`-Hölder functions on a metric space `X`. -/
-def mulH {α : ℝ≥0} {X : Type*} [MetricSpace X] (φ ψ : HolderSpace α X ℝ) :
-    HolderSpace α X ℝ :=
-  (ContinuousLinearMap.mul ℝ ℝ).compHolder₂ φ ψ
-
-/-- Pointwise evaluation of `mulH`. -/
-@[simp] lemma mulH_apply {α : ℝ≥0} {X : Type*} [MetricSpace X]
-    (φ ψ : HolderSpace α X ℝ) (x : X) : mulH φ ψ x = φ x * ψ x := by simp [mulH]
-
-private lemma norm_mulCLM_le : ‖ContinuousLinearMap.mul ℝ ℝ‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound₂ _ zero_le_one fun a b ↦ by
-    rw [one_mul]; exact norm_mul_le a b
-
-private lemma norm_mulH_le {α : ℝ≥0} {X : Type*} [MetricSpace X]
-    (φ ψ : HolderSpace α X ℝ) :
-    ‖mulH φ ψ‖ ≤ ‖φ‖ * ‖ψ‖ :=
-  ((ContinuousLinearMap.mul ℝ ℝ).norm_compHolder₂_apply_le φ ψ).trans <|
-    (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right norm_mulCLM_le (norm_nonneg _))
-      (norm_nonneg _)).trans_eq (by ring)
 
 private def gradEntry {τ : ℝ} (i : Fin n)
     (G : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ)
@@ -127,27 +106,19 @@ private lemma norm_hessEntry_le {τ : ℝ} (i l : Fin n)
     (H : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ)
       (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)) :
     ‖hessEntry i l H‖ ≤ ‖H‖ := by
-  have hb : ∀ L : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ,
-      ‖L (EuclideanSpace.single i 1) (EuclideanSpace.single l 1)‖ ≤ ‖L‖ := fun L ↦
-    calc ‖L (EuclideanSpace.single i 1) (EuclideanSpace.single l 1)‖
-        ≤ ‖L‖ * ‖EuclideanSpace.single (𝕜 := ℝ) i 1‖ * ‖EuclideanSpace.single (𝕜 := ℝ) l 1‖ :=
-          L.le_opNorm₂ _ _
-      _ ≤ ‖L‖ * 1 * 1 := by gcongr; exacts [norm_euc_single_one i, norm_euc_single_one l]
-      _ = ‖L‖ := by ring
-  have hw : HolderWith (nnHolderNorm (1 / 2 : ℝ≥0) (H : _ → _)) (1 / 2 : ℝ≥0)
-      (hessEntry i l H : _ → _) := fun p q ↦ by
-    have hp := H.holderWith p q
-    rw [edist_dist, edist_dist] at hp ⊢
-    refine (ENNReal.ofReal_le_ofReal ?_).trans hp
-    rw [Real.dist_eq, dist_eq_norm, hessEntry_apply, hessEntry_apply]
-    exact hb (H p - H q)
-  refine (HolderSpace.norm_le_of_norm_le_of_holderWith (norm_nonneg H.toBoundedContinuousFunction)
-    (fun p ↦ ?_) hw).trans ?_
-  · rw [hessEntry_apply]
-    exact (hb (H p)).trans <| by
-      simpa only [HolderSpace.coe_toBoundedContinuousFunction] using
-        H.toBoundedContinuousFunction.norm_coe_le_norm p
-  · simpa only [HolderSpace.coe_toBoundedContinuousFunction] using (HolderSpace.norm_def H).symm.le
+  have h1 : ‖ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single l (1 : ℝ))‖ ≤ 1 :=
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun L ↦ by
+      rw [one_mul, ContinuousLinearMap.apply_apply]
+      exact (L.le_opNorm _).trans (mul_le_of_le_one_right (norm_nonneg L) (norm_euc_single_one l))
+  have h2 : ‖ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)
+      (EuclideanSpace.single i (1 : ℝ))‖ ≤ 1 :=
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun L ↦ by
+      rw [one_mul, ContinuousLinearMap.apply_apply]
+      exact (L.le_opNorm _).trans (mul_le_of_le_one_right (norm_nonneg L) (norm_euc_single_one i))
+  exact (((HolderSpace.compLeftL _).le_of_opNorm_le (HolderSpace.norm_compLeftL_le _) _).trans
+    ((mul_le_mul_of_nonneg_right h1 (norm_nonneg _)).trans_eq (one_mul _))).trans <|
+    ((HolderSpace.compLeftL _).le_of_opNorm_le (HolderSpace.norm_compLeftL_le _) H).trans
+      ((mul_le_mul_of_nonneg_right h2 (norm_nonneg H)).trans_eq (one_mul _))
 
 private lemma norm_hessEntry_bcf_le {τ : ℝ} (i l : Fin n)
     (H : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ)
@@ -189,15 +160,10 @@ def mkRealHolder {α : ℝ≥0} (hα : 0 < α) {X : Type*} [MetricSpace X] (f : 
 lemma norm_mkRealHolder_le {α : ℝ≥0} (hα : 0 < α) {X : Type*} [MetricSpace X] (f : X → ℝ)
     {M H : ℝ} (hM : 0 ≤ M) (hH : 0 ≤ H) (hbd : ∀ x, |f x| ≤ M)
     (hhold : ∀ x y, |f x - f y| ≤ H * dist x y ^ (α : ℝ)) :
-    ‖mkRealHolder hα f hH hbd hhold‖ ≤ M + H := by
-  have hw : HolderWith H.toNNReal α (mkRealHolder hα f hH hbd hhold : _ → _) := fun x y ↦ by
-    rw [mkRealHolder_apply, mkRealHolder_apply, edist_dist, edist_dist, Real.dist_eq,
-      ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal H hH,
-      ENNReal.ofReal_rpow_of_nonneg dist_nonneg α.coe_nonneg, ← ENNReal.ofReal_mul hH]
-    exact ENNReal.ofReal_le_ofReal (hhold x y)
-  refine (HolderSpace.norm_le_of_norm_le_of_holderWith hM (fun x ↦ by
-    rw [mkRealHolder_apply, Real.norm_eq_abs]; exact hbd x) hw).trans ?_
-  rw [Real.coe_toNNReal H hH]
+    ‖mkRealHolder hα f hH hbd hhold‖ ≤ M + H :=
+  HolderSpace.norm_le_of_norm_le_of_norm_sub_le hM hH
+    (fun x ↦ by simpa [Real.norm_eq_abs] using hbd x)
+    (fun x y ↦ by simpa [Real.norm_eq_abs] using hhold x y)
 
 /-- Interpolates a bounded spatial Lipschitz bound into a slab `α`-Hölder bound for `α ∈ (0, 1]`. -/
 lemma spatialLip_holder_bound {α : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α ≤ 1)
@@ -205,39 +171,49 @@ lemma spatialLip_holder_bound {α : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α ≤ 
     {M L : ℝ} (hM : 0 ≤ M) (hbd : ∀ x, |f x| ≤ M)
     (hlip : ∀ x y, |f x - f y| ≤ L * ‖x - y‖) :
     ∀ p q : slab (E := E) a b,
-      |f p.1.space - f q.1.space| ≤ (2 * max M L) * dist p q ^ (α : ℝ) :=
+      |f p.val.space - f q.val.space| ≤ (2 * max M L) * dist p q ^ (α : ℝ) :=
   fun p q ↦ by
-    have hsup : |f p.1.space - f q.1.space| ≤ 2 * max M L :=
-      (abs_sub _ _).trans (by linarith [hbd p.1.space, hbd q.1.space, le_max_left M L])
-    have hlip' : |f p.1.space - f q.1.space| ≤
-        max M L * (1 : ℝ)⁻¹ * ‖p.1.space - q.1.space‖ := by
-      rw [inv_one, mul_one]
-      exact (hlip p.1.space q.1.space).trans
-        (mul_le_mul_of_nonneg_right (le_max_right M L) (norm_nonneg _))
-    have hi := pcRpowInterpBound (show (0 : ℝ) < (α : ℝ) from hα₀)
-      (show (α : ℝ) ≤ 1 from hα₁) one_pos (by positivity)
-      (norm_nonneg (p.1.space - q.1.space)) hlip' hsup
-    have hsp : ‖p.1.space - q.1.space‖ ≤ dist p q := by
-      simpa [Subtype.dist_eq, dist_eq_norm] using dist_space_le p.1 q.1
-    have hpow := Real.rpow_le_rpow (norm_nonneg _) hsp α.coe_nonneg
-    rw [show (1 : ℝ)⁻¹ ^ (α : ℝ) = 1 by simp, mul_one] at hi
-    exact hi.trans (mul_le_mul_of_nonneg_left hpow (by positivity))
+    set d := ‖p.val.space - q.val.space‖
+    have hA : 0 ≤ max M L := hM.trans (le_max_left M L)
+    have hd : 0 ≤ d := norm_nonneg _
+    have hsup : |f p.val.space - f q.val.space| ≤ 2 * max M L :=
+      (abs_sub _ _).trans (by linarith [hbd p.val.space, hbd q.val.space, le_max_left M L])
+    have hlip' : |f p.val.space - f q.val.space| ≤ max M L * d :=
+      (hlip p.val.space q.val.space).trans (mul_le_mul_of_nonneg_right (le_max_right M L) hd)
+    have hi : |f p.val.space - f q.val.space| ≤ 2 * max M L * d ^ (α : ℝ) := by
+      rcases le_or_gt d 1 with hle | hgt
+      · rcases eq_or_lt_of_le hd with hd0 | hd_pos
+        · rw [← hd0, mul_zero] at hlip'; exact hlip'.trans (by positivity)
+        · have hpow : d ≤ d ^ (α : ℝ) := by
+            simpa [Real.rpow_one] using
+              Real.rpow_le_rpow_of_exponent_ge hd_pos hle (show (α : ℝ) ≤ 1 from hα₁)
+          have hnn : 0 ≤ d ^ (α : ℝ) := Real.rpow_nonneg hd _
+          nlinarith [mul_le_mul_of_nonneg_left hpow hA]
+      · have hpow : 1 ≤ d ^ (α : ℝ) :=
+          Real.one_le_rpow hgt.le (show (0 : ℝ) ≤ (α : ℝ) from hα₀.le)
+        nlinarith [mul_le_mul_of_nonneg_left hpow (show 0 ≤ 2 * max M L by positivity)]
+    have hsp : d ≤ dist p q := by
+      simpa [d, Subtype.dist_eq, dist_eq_norm] using dist_space_le p.val q.val
+    exact hi.trans
+      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hd hsp α.coe_nonneg) (by positivity))
 
-private lemma norm_mulH_sub_const_cutoff_le {τ : ℝ}
+private lemma norm_mul_sub_const_cutoff_le {τ : ℝ}
     (φ : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (φ₀ : ℝ) (η M : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     {S : Set (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ)} {δ : ℝ} (hδ : 0 ≤ δ)
     (hη_le : ∀ p, |η p| ≤ 1) (hη_supp : ∀ p ∉ S, η p = 0)
     (hφ_S : ∀ p ∈ S, |φ p - φ₀| ≤ δ) :
-    ‖mulH (HolderSpace.const φ₀ - φ) (mulH η M)‖ ≤
+    ‖(HolderSpace.const φ₀ - φ) * (η * M)‖ ≤
       δ * (‖M‖ + (nnHolderNorm (1 / 2 : ℝ≥0) (η : _ → _) : ℝ) *
           ‖M.toBoundedContinuousFunction‖) +
         ‖φ‖ * ‖M.toBoundedContinuousFunction‖ := by
-  have heq : mulH (HolderSpace.const φ₀ - φ) (mulH η M) =
+  have heq : (HolderSpace.const φ₀ - φ) * (η * M) =
       -((ContinuousLinearMap.mul ℝ ℝ).compHolder₂ (φ - HolderSpace.const φ₀)
-        ((ContinuousLinearMap.lsmul ℝ ℝ (E := ℝ)).compHolder₂ η M)) := by ext p; simp [mulH]
+        ((ContinuousLinearMap.lsmul ℝ ℝ (E := ℝ)).compHolder₂ η M)) := by
+    ext p; simp; ring
   rw [heq, norm_neg]
-  exact (norm_lsmul_cutoff_sub_const_compHolder₂_le (ContinuousLinearMap.mul ℝ ℝ) norm_mulCLM_le
+  exact (norm_lsmul_cutoff_sub_const_compHolder₂_le (ContinuousLinearMap.mul ℝ ℝ)
+    (ContinuousLinearMap.opNorm_mul_le ℝ ℝ)
     φ φ₀ η M hδ (fun p ↦ by simpa [Real.norm_eq_abs] using hη_le p) hη_supp
     (fun p hp ↦ by simpa [Real.norm_eq_abs] using hφ_S p hp)).trans_eq (one_mul _)
 
@@ -256,12 +232,12 @@ private lemma holderSpace_diff_le_slab {α : ℝ≥0} {τ : ℝ}
 
 private lemma parabolic_dist_slabMk_le_tau {τ_max τ : ℝ} (hτ : 0 < τ) (hτ_le : τ ≤ τ_max)
     (x p₀ : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) :
-    dist (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_le⟩)
+    dist (slabMk x ⟨t.val, t.property.1, t.property.2.trans hτ_le⟩)
         (slabMk p₀ ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩) ≤
       ‖x - p₀‖ + Real.sqrt τ := by
   rw [Subtype.dist_eq, ParabolicSpaceTime.dist_eq, space_slabMk, space_slabMk,
-    time_slabMk, time_slabMk, sub_zero, dist_eq_norm, abs_of_nonneg t.2.1]
-  exact add_le_add le_rfl (by rw [Real.sqrt_le_sqrt_iff hτ.le]; exact t.2.2)
+    time_slabMk, time_slabMk, sub_zero, dist_eq_norm, abs_of_nonneg t.property.1]
+  exact add_le_add le_rfl (by rw [Real.sqrt_le_sqrt_iff hτ.le]; exact t.property.2)
 
 /-- Time derivative vanishes along any ray `{x} × [a, b]` where `u` is identically zero. -/
 lemma timeDerivL_eq_zero_of_const_zero {α : ℝ≥0} {E F : Type*}
@@ -270,11 +246,11 @@ lemma timeDerivL_eq_zero_of_const_zero {α : ℝ≥0} {E F : Type*}
     {x : E} (hu : ∀ s : Icc a b, u (slabMk x s) = 0) (t : Icc a b) :
     timeDerivL u (slabMk x t) = 0 := by
   have hd := u.hasTimeDerivWithinAt x t
-  have hconst : HasDerivWithinAt (timeExtension hab.le (valueL u) x) (0 : F) (Icc a b) t.1 := by
-    refine (hasDerivWithinAt_const t.1 (Icc a b) (0 : F)).congr (fun s hs ↦ ?_) ?_
+  have hconst : HasDerivWithinAt (timeExtension hab.le (valueL u) x) (0 : F) (Icc a b) t.val := by
+    refine (hasDerivWithinAt_const t.val (Icc a b) (0 : F)).congr (fun s hs ↦ ?_) ?_
     · rw [timeExtension_of_mem hab.le (valueL u) x ⟨s, hs⟩, valueL_apply, hu ⟨s, hs⟩]
     · rw [timeExtension_of_mem hab.le (valueL u) x t, valueL_apply, hu t]
-  have huniq : UniqueDiffWithinAt ℝ (Icc a b) t.1 := (uniqueDiffOn_Icc hab) t.1 t.2
+  have huniq : UniqueDiffWithinAt ℝ (Icc a b) t.val := (uniqueDiffOn_Icc hab) t.val t.property
   have heq := huniq.eq hd hconst.hasFDerivWithinAt
   simpa using congrArg (fun L : ℝ →L[ℝ] F ↦ L 1) heq
 
@@ -318,59 +294,54 @@ private lemma coeff_freezing_err_bound {τ r : ℝ} (hτ : 0 < τ) (hτ1 : τ �
     (hφ_n : ∀ i l, ‖φ i l‖ ≤ C_φ) (hφ₀_bd : ∀ i l, |φ₀ i l| ≤ C_φ)
     (hη_abs : ∀ p, |ηH p| ≤ 1) (hη_supp : ∀ p ∉ S, ηH p = 0)
     (hη_nn : (nnHolderNorm (1 / 2 : ℝ≥0) (ηH : _ → _) : ℝ) ≤
-      2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ))
+      2 * domainLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ))
     (hφ_S : ∀ i l, ∀ p ∈ S, |φ i l p - φ₀ i l| ≤ C_r * r ^ (1 / 2 : ℝ) + C_τ * τ ^ (1 / 4 : ℝ))
     (hM_n : ∀ i l, ‖M i l‖ ≤ K_M * V)
     (hM_bcf : ∀ i l, ‖(M i l).toBoundedContinuousFunction‖ ≤ τ ^ (1 / 4 : ℝ) * V) :
-    let err₁ := ∑ i : Fin n, ∑ l : Fin n, mulH (HolderSpace.const (φ₀ i l) - φ i l)
-      (mulH ηH (M i l))
+    let err₁ := ∑ i : Fin n, ∑ l : Fin n, (HolderSpace.const (φ₀ i l) - φ i l) * (ηH * M i l)
     ‖err₁‖ ≤ ((n : ℝ) ^ 2 * C_r * K_M * r ^ (1 / 2 : ℝ) +
-        (n : ℝ) ^ 2 * (2 * pcLatticeBumpConst n * C_r +
-          C_τ * (K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) + C_φ) *
+        (n : ℝ) ^ 2 * (2 * domainLatticeBumpConst n * C_r +
+          C_τ * (K_M + 2 * domainLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) + C_φ) *
           τ ^ (1 / 4 : ℝ)) * V ∧
       ‖err₁.toBoundedContinuousFunction‖ ≤
         (n : ℝ) ^ 2 * (2 * C_φ) * τ ^ (1 / 4 : ℝ) * V := by
   intro err₁
-  have hB_nn : 0 ≤ pcLatticeBumpConst n := by linarith [one_le_pcLatticeBumpConst n]
+  set B := domainLatticeBumpConst n
+  have hB_nn : 0 ≤ B := by linarith [one_le_domainLatticeBumpConst n]
   have hτ_le1 : τ ^ (1 / 4 : ℝ) ≤ 1 := Real.rpow_le_one hτ.le hτ1 (by norm_num)
   have hrr : r ^ (1 / 2 : ℝ) * r⁻¹ ^ (1 / 2 : ℝ) = 1 := by
     rw [← Real.mul_rpow hr.le (inv_nonneg.mpr hr.le), mul_inv_cancel₀ hr.ne', Real.one_rpow]
   refine ⟨?_, ?_⟩
   · have hterm : ∀ i l : Fin n,
-        ‖mulH (HolderSpace.const (φ₀ i l) - φ i l) (mulH ηH (M i l))‖ ≤
+        ‖(HolderSpace.const (φ₀ i l) - φ i l) * (ηH * M i l)‖ ≤
           (C_r * K_M * r ^ (1 / 2 : ℝ) +
-            (2 * pcLatticeBumpConst n * C_r +
-              C_τ * (K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) + C_φ) *
+            (2 * B * C_r + C_τ * (K_M + 2 * B * r⁻¹ ^ (1 / 2 : ℝ)) + C_φ) *
               τ ^ (1 / 4 : ℝ)) * V := fun i l ↦ by
-      have hm := norm_mulH_sub_const_cutoff_le (φ i l) (φ₀ i l) ηH (M i l) (S := S)
+      have hm := norm_mul_sub_const_cutoff_le (φ i l) (φ₀ i l) ηH (M i l) (S := S)
         (δ := C_r * r ^ (1 / 2 : ℝ) + C_τ * τ ^ (1 / 4 : ℝ)) (by positivity) hη_abs hη_supp
         (hφ_S i l)
       have hM1 : ‖M i l‖ + (nnHolderNorm (1 / 2 : ℝ≥0) (ηH : _ → _) : ℝ) *
           ‖(M i l).toBoundedContinuousFunction‖ ≤
-          (K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V := by
+          (K_M + 2 * B * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V := by
         have h1 := mul_le_mul hη_nn (hM_bcf i l) (norm_nonneg _) (by positivity)
         linarith [hM_n i l]
-      have hlt : K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ) ≤
-          K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ) := by
-        have := mul_le_mul_of_nonneg_left hτ_le1 (by positivity :
-          0 ≤ 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ))
+      have hlt : K_M + 2 * B * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ) ≤
+          K_M + 2 * B * r⁻¹ ^ (1 / 2 : ℝ) := by
+        have := mul_le_mul_of_nonneg_left hτ_le1 (by positivity : 0 ≤ 2 * B * r⁻¹ ^ (1 / 2 : ℝ))
         linarith
       have h1 : (C_r * r ^ (1 / 2 : ℝ)) *
-          (K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V =
+          (K_M + 2 * B * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V =
           C_r * K_M * r ^ (1 / 2 : ℝ) * V +
-            2 * pcLatticeBumpConst n * C_r * (r ^ (1 / 2 : ℝ) * r⁻¹ ^ (1 / 2 : ℝ)) *
-              τ ^ (1 / 4 : ℝ) * V := by ring
+            2 * B * C_r * (r ^ (1 / 2 : ℝ) * r⁻¹ ^ (1 / 2 : ℝ)) * τ ^ (1 / 4 : ℝ) * V := by ring
       have hcross : (C_r * r ^ (1 / 2 : ℝ) + C_τ * τ ^ (1 / 4 : ℝ)) *
-          ((K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V) ≤
+          ((K_M + 2 * B * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V) ≤
           C_r * K_M * r ^ (1 / 2 : ℝ) * V +
-            (2 * pcLatticeBumpConst n * C_r +
-              C_τ * (K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ))) *
-              τ ^ (1 / 4 : ℝ) * V := by
+            (2 * B * C_r + C_τ * (K_M + 2 * B * r⁻¹ ^ (1 / 2 : ℝ))) * τ ^ (1 / 4 : ℝ) * V := by
         rw [show (C_r * r ^ (1 / 2 : ℝ) + C_τ * τ ^ (1 / 4 : ℝ)) *
-            ((K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V) =
+            ((K_M + 2 * B * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V) =
             (C_r * r ^ (1 / 2 : ℝ)) *
-              (K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V +
-            C_τ * (K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) *
+              (K_M + 2 * B * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V +
+            C_τ * (K_M + 2 * B * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) *
               τ ^ (1 / 4 : ℝ) * V by ring, h1, hrr, mul_one]
         have h2 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hlt hCτ)
           (mul_nonneg (Real.rpow_nonneg hτ.le (1 / 4 : ℝ)) hV)
@@ -378,9 +349,9 @@ private lemma coeff_freezing_err_bound {τ r : ℝ} (hτ : 0 < τ) (hτ1 : τ �
       have hφ_t : ‖φ i l‖ * ‖(M i l).toBoundedContinuousFunction‖ ≤ C_φ * τ ^ (1 / 4 : ℝ) * V :=
         (mul_le_mul (hφ_n i l) (hM_bcf i l) (norm_nonneg (M i l).toBoundedContinuousFunction)
           hCφ).trans_eq (by ring)
-      calc ‖mulH (HolderSpace.const (φ₀ i l) - φ i l) (mulH ηH (M i l))‖
+      calc ‖(HolderSpace.const (φ₀ i l) - φ i l) * (ηH * M i l)‖
           ≤ (C_r * r ^ (1 / 2 : ℝ) + C_τ * τ ^ (1 / 4 : ℝ)) *
-              ((K_M + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V) +
+              ((K_M + 2 * B * r⁻¹ ^ (1 / 2 : ℝ) * τ ^ (1 / 4 : ℝ)) * V) +
               C_φ * τ ^ (1 / 4 : ℝ) * V :=
             hm.trans (add_le_add (mul_le_mul_of_nonneg_left hM1 (by positivity)) hφ_t)
         _ ≤ _ := by linarith
@@ -388,7 +359,7 @@ private lemma coeff_freezing_err_bound {τ r : ℝ} (hτ : 0 < τ) (hτ1 : τ �
       (norm_sum_double_le _ hterm).trans_eq (by simp [Fintype.card_fin]; ring)
   · refine (BoundedContinuousFunction.norm_le (by positivity)).mpr fun p ↦ ?_
     rw [HolderSpace.coe_toBoundedContinuousFunction]
-    simp only [err₁, HolderSpace.sum_apply, mulH_apply, HolderSpace.sub_apply,
+    simp only [err₁, HolderSpace.sum_apply, HolderSpace.mul_apply, HolderSpace.sub_apply,
       HolderSpace.const_apply]
     have hterm : ∀ i l : Fin n,
         ‖(φ₀ i l - φ i l p) * (ηH p * M i l p)‖ ≤ 2 * C_φ * τ ^ (1 / 4 : ℝ) * V := fun i l ↦ by
@@ -443,7 +414,7 @@ lemma domainBump_zero_outside {r : ℝ} (hr : 0 < r) (j : Fin n → ℤ)
 
 private lemma err_zero_outside_bump {τ r : ℝ} (hτ : 0 < τ) (hr : 0 < r) (j : Fin n → ℤ) :
     ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ,
-      p.1.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
+      p.val.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
       valueHolderL half_le_one_nn (domainBumpC2 hτ hr j) p = 0 ∧
       (∀ i, gradEntry i (spatialFDerivHolderL half_le_one_nn (domainBumpC2 hτ hr j)) p = 0) ∧
       (∀ i l, hessEntry i l (spatialSecondFDerivL (domainBumpC2 hτ hr j)) p = 0) := by
@@ -468,13 +439,49 @@ private lemma sum_norm_grad_bound {τ : ℝ} (hτ : 0 < τ) (hτ1 : τ ≤ 1)
     (∀ i l : Fin n, ‖hessEntry i l (spatialSecondFDerivL v)‖ ≤ ‖v‖) ∧
     (∀ i l : Fin n, ‖(hessEntry i l (spatialSecondFDerivL v)).toBoundedContinuousFunction‖ ≤
       τ ^ (1 / 4 : ℝ) * ‖v‖) := by
-  have hlow := norm_valueHolderL_add_spatialFDerivHolderL_le_rpow_of_zero_init half_le_one_nn
-    hτ hτ1 v hv0
-  have hcoe : (1 - ((1 / 2 : ℝ≥0) : ℝ)) / 2 = 1 / 4 := by norm_num
-  rw [hcoe] at hlow
-  refine ⟨by linarith [hlow.2, norm_nonneg (spatialFDerivHolderL half_le_one_nn v)],
+  have hval : ‖valueL v‖ ≤ τ * ‖v‖ := by
+    refine (BoundedContinuousFunction.norm_le (by positivity)).mpr fun p ↦ ?_
+    obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
+    have hmvt := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
+      (f := timeExtension hτ.le (valueL v) x)
+      (f' := fun s ↦ timeExtension hτ.le (timeDerivL v) x s)
+      (s := Icc (0 : ℝ) τ) (C := ‖v‖)
+      (fun s hs ↦ by
+        simpa only [timeExtension_def, projIcc_of_mem hτ.le hs, valueL_apply] using
+          v.hasTimeDerivWithinAt x ⟨s, hs⟩)
+      (fun s _ ↦ by
+        rw [timeExtension_def]
+        exact ((timeDerivL v).norm_apply_le _).trans (norm_timeDerivL_le v))
+      (convex_Icc 0 τ) (left_mem_Icc.mpr hτ.le) t.property
+    rw [timeExtension_of_mem hτ.le (valueL v) x t,
+      timeExtension_of_mem hτ.le (valueL v) x ⟨0, left_mem_Icc.mpr hτ.le⟩,
+      valueL_apply, valueL_apply, hv0 x, sub_zero, sub_zero,
+      Real.norm_of_nonneg t.property.1] at hmvt
+    exact hmvt.trans ((mul_le_mul_of_nonneg_left t.property.2 (norm_nonneg v)).trans_eq
+      (mul_comm _ _))
+  let ε : ℝ := Real.sqrt τ
+  have hε : 0 < ε := Real.sqrt_pos.mpr hτ
+  have habs := norm_valueHolderL_add_norm_spatialFDerivHolderL_le half_le_one_nn v hε
+    (Real.sqrt_le_one.mpr hτ1)
+  have hpow1 : ε ^ (1 - ((1 / 2 : ℝ≥0) : ℝ)) = τ ^ (1 / 4 : ℝ) := by
+    dsimp only [ε]; rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hτ.le]; congr 1; norm_num
+  have hpow2 : ε ^ (-(1 + ((1 / 2 : ℝ≥0) : ℝ))) * τ = τ ^ (1 / 4 : ℝ) := by
+    dsimp only [ε]; rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hτ.le]
+    conv_lhs => rhs; rw [← Real.rpow_one τ]
+    rw [← Real.rpow_add hτ]; congr 1; norm_num
+  have hlow : ‖valueHolderL half_le_one_nn v‖ + ‖spatialFDerivHolderL half_le_one_nn v‖ ≤
+      24 * τ ^ (1 / 4 : ℝ) * ‖v‖ := by
+    have hmul := mul_le_mul_of_nonneg_left hval
+      (by positivity : 0 ≤ 17 * ε ^ (-(1 + ((1 / 2 : ℝ≥0) : ℝ))))
+    calc ‖valueHolderL half_le_one_nn v‖ + ‖spatialFDerivHolderL half_le_one_nn v‖
+        ≤ 7 * ε ^ (1 - ((1 / 2 : ℝ≥0) : ℝ)) * ‖v‖ +
+            17 * ε ^ (-(1 + ((1 / 2 : ℝ≥0) : ℝ))) * (τ * ‖v‖) := by linarith
+      _ = 7 * ε ^ (1 - ((1 / 2 : ℝ≥0) : ℝ)) * ‖v‖ +
+            17 * (ε ^ (-(1 + ((1 / 2 : ℝ≥0) : ℝ))) * τ) * ‖v‖ := by ring
+      _ = 24 * τ ^ (1 / 4 : ℝ) * ‖v‖ := by rw [hpow1, hpow2]; ring
+  refine ⟨by linarith [norm_nonneg (spatialFDerivHolderL half_le_one_nn v)],
     fun i ↦ (norm_gradEntry_le i _).trans
-      (by linarith [hlow.2, norm_nonneg (valueHolderL half_le_one_nn v)]),
+      (by linarith [norm_nonneg (valueHolderL half_le_one_nn v)]),
     fun i l ↦ (norm_hessEntry_le i l _).trans (norm_spatialSecondFDerivL_le v),
     fun i l ↦ (norm_hessEntry_bcf_le i l _).trans (by
       convert norm_spatialSecondFDerivL_bcf_le_of_zero_init hτ v hv0 using 2
@@ -489,18 +496,12 @@ private lemma bump_holder_bounds {τ r : ℝ} (hτ : 0 < τ) (hr : 0 < r) (j : F
         1 + 3 * domainBumpBound n r) ∧
     (nnHolderNorm (1 / 2 : ℝ≥0)
         (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j) : _ → _) : ℝ) ≤
-      2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ) := by
-  refine ⟨norm_valueHolderL_domainBumpC2_le hτ hr j,
+      2 * domainLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ) :=
+  ⟨norm_valueHolderL_domainBumpC2_le hτ hr j,
     fun i ↦ (norm_gradEntry_le i _).trans (norm_spatialFDerivHolderL_domainBumpC2_le hτ hr j),
-    fun i l ↦ (norm_hessEntry_le i l _).trans ?_,
+    fun i l ↦ (norm_hessEntry_le i l _).trans
+      ((norm_spatialSecondFDerivL_le _).trans (norm_domainBumpC2_le hτ hr j)),
     nnHolderNorm_domainBumpC2_le hτ hr j⟩
-  have hnv := ParabolicC2HolderSpace.norm_eq (domainBumpC2 hτ hr j)
-  have hle := norm_domainBumpC2_le hτ hr j
-  have h1 : ‖spatialSecondFDerivL (domainBumpC2 hτ hr j)‖ ≤ ‖domainBumpC2 hτ hr j‖ := by
-    linarith only [hnv, norm_nonneg (valueL (domainBumpC2 hτ hr j)),
-      norm_nonneg (spatialFDerivL (domainBumpC2 hτ hr j)),
-      norm_nonneg (timeDerivL (domainBumpC2 hτ hr j))]
-  exact h1.trans hle
 
 private lemma commutator_lower_order_bound {τ r : ℝ} (hτ : 0 < τ) (hτ1 : τ ≤ 1) (hr : 0 < r)
     (aτ : Fin n → Fin n → HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
@@ -517,10 +518,10 @@ private lemma commutator_lower_order_bound {τ r : ℝ} (hτ : 0 < τ) (hτ1 : �
     let D2η := fun i l ↦ hessEntry i l (spatialSecondFDerivL ηC2)
     let Dw := fun i ↦ gradEntry i (spatialFDerivHolderL half_le_one_nn w)
     let wH := valueHolderL half_le_one_nn w
-    ‖-(∑ i : Fin n, ∑ l : Fin n, mulH (aτ i l)
-          (mulH (Dη i) (Dw l) + mulH (Dη l) (Dw i) + mulH (D2η i l) wH)) -
-        (∑ i : Fin n, mulH (bτ i) (mulH ηH (Dw i) + mulH (Dη i) wH)) -
-        mulH cτ (mulH ηH wH)‖ ≤
+    ‖-(∑ i : Fin n, ∑ l : Fin n, aτ i l *
+          (Dη i * Dw l + Dη l * Dw i + D2η i l * wH)) -
+        (∑ i : Fin n, bτ i * (ηH * Dw i + Dη i * wH)) -
+        cτ * (ηH * wH)‖ ≤
       ((n : ℝ) ^ 2 * M_a0 * 24 *
           (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) +
         (M_b + M_c) * 24 *
@@ -530,82 +531,99 @@ private lemma commutator_lower_order_bound {τ r : ℝ} (hτ : 0 < τ) (hτ1 : �
   obtain ⟨hwH_n, hDw_n, _, _⟩ := sum_norm_grad_bound hτ hτ1 w hw0
   obtain ⟨hη_n, hDη_n, hD2η_n, _⟩ := bump_holder_bounds hτ hr j
   have hDB_nn : 0 ≤ domainBumpBound n r := domainBumpBound_nonneg hr
-  have ha_t : ‖∑ i : Fin n, ∑ l : Fin n, mulH (aτ i l)
-      (mulH (Dη i) (Dw l) + mulH (Dη l) (Dw i) + mulH (D2η i l) wH)‖ ≤
+  have ha_t : ‖∑ i : Fin n, ∑ l : Fin n, aτ i l *
+      (Dη i * Dw l + Dη l * Dw i + D2η i l * wH)‖ ≤
       (n : ℝ) ^ 2 * M_a0 * 24 * (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) *
         τ ^ (1 / 4 : ℝ) * ‖w‖ := by
     have hterm : ∀ i l : Fin n,
-        ‖mulH (aτ i l) (mulH (Dη i) (Dw l) + mulH (Dη l) (Dw i) + mulH (D2η i l) wH)‖ ≤
+        ‖aτ i l * (Dη i * Dw l + Dη l * Dw i + D2η i l * wH)‖ ≤
           M_a0 * 24 * (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) *
             τ ^ (1 / 4 : ℝ) * ‖w‖ := fun i l ↦ by
-      have h1a : ‖mulH (Dη i) (Dw l)‖ ≤
+      have h1a : ‖Dη i * Dw l‖ ≤
           (3 * domainBumpBound n r) * (24 * τ ^ (1 / 4 : ℝ) * ‖w‖) :=
-        (norm_mulH_le _ _).trans
+        (norm_mul_le _ _).trans
           (mul_le_mul (hDη_n i) (hDw_n l) (norm_nonneg (Dw l)) (mul_nonneg (by norm_num) hDB_nn))
-      have h1b : ‖mulH (Dη l) (Dw i)‖ ≤
+      have h1b : ‖Dη l * Dw i‖ ≤
           (3 * domainBumpBound n r) * (24 * τ ^ (1 / 4 : ℝ) * ‖w‖) :=
-        (norm_mulH_le _ _).trans
+        (norm_mul_le _ _).trans
           (mul_le_mul (hDη_n l) (hDw_n i) (norm_nonneg (Dw i)) (mul_nonneg (by norm_num) hDB_nn))
-      have h2 : ‖mulH (D2η i l) wH‖ ≤
+      have h2 : ‖D2η i l * wH‖ ≤
           (1 + 3 * domainBumpBound n r) * (24 * τ ^ (1 / 4 : ℝ) * ‖w‖) :=
-        (norm_mulH_le _ _).trans (mul_le_mul (hD2η_n i l) hwH_n (norm_nonneg wH) (by positivity))
-      have h12 : ‖mulH (Dη i) (Dw l) + mulH (Dη l) (Dw i) + mulH (D2η i l) wH‖ ≤
+        (norm_mul_le _ _).trans (mul_le_mul (hD2η_n i l) hwH_n (norm_nonneg wH) (by positivity))
+      have h12 : ‖Dη i * Dw l + Dη l * Dw i + D2η i l * wH‖ ≤
           24 * (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) *
             τ ^ (1 / 4 : ℝ) * ‖w‖ :=
         ((norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)).trans (by linarith)
-      exact (norm_mulH_le _ _).trans
+      exact (norm_mul_le _ _).trans
         ((mul_le_mul (ha_bd i l) h12
-          (norm_nonneg (mulH (Dη i) (Dw l) + mulH (Dη l) (Dw i) + mulH (D2η i l) wH))
+          (norm_nonneg (Dη i * Dw l + Dη l * Dw i + D2η i l * wH))
           hMa0).trans_eq (by ring))
     simpa [Fintype.card_fin, sq] using
       (norm_sum_double_le _ hterm).trans_eq (by simp [Fintype.card_fin]; ring)
-  have hb_t : ‖∑ i : Fin n, mulH (bτ i) (mulH ηH (Dw i) + mulH (Dη i) wH)‖ ≤
+  have hb_t : ‖∑ i : Fin n, bτ i * (ηH * Dw i + Dη i * wH)‖ ≤
       M_b * 24 * (1 + 2 * max 1 (domainBumpBound n r) + 3 * domainBumpBound n r) *
         τ ^ (1 / 4 : ℝ) * ‖w‖ := by
     refine (norm_sum_le _ _).trans ?_
-    have hterm : ∀ i : Fin n, ‖mulH (bτ i) (mulH ηH (Dw i) + mulH (Dη i) wH)‖ ≤
+    have hterm : ∀ i : Fin n, ‖bτ i * (ηH * Dw i + Dη i * wH)‖ ≤
         ‖bτ i‖ * (24 * (1 + 2 * max 1 (domainBumpBound n r) + 3 * domainBumpBound n r) *
           τ ^ (1 / 4 : ℝ) * ‖w‖) := fun i ↦ by
-      have h1 : ‖mulH ηH (Dw i)‖ ≤
+      have h1 : ‖ηH * Dw i‖ ≤
           (1 + 2 * max 1 (domainBumpBound n r)) * (24 * τ ^ (1 / 4 : ℝ) * ‖w‖) :=
-        (norm_mulH_le _ _).trans (mul_le_mul hη_n (hDw_n i) (norm_nonneg (Dw i)) (by positivity))
-      have h2 : ‖mulH (Dη i) wH‖ ≤
+        (norm_mul_le _ _).trans (mul_le_mul hη_n (hDw_n i) (norm_nonneg (Dw i)) (by positivity))
+      have h2 : ‖Dη i * wH‖ ≤
           (3 * domainBumpBound n r) * (24 * τ ^ (1 / 4 : ℝ) * ‖w‖) :=
-        (norm_mulH_le _ _).trans
+        (norm_mul_le _ _).trans
           (mul_le_mul (hDη_n i) hwH_n (norm_nonneg wH) (mul_nonneg (by norm_num) hDB_nn))
-      exact (norm_mulH_le _ _).trans
+      exact (norm_mul_le _ _).trans
         (mul_le_mul le_rfl ((norm_add_le _ _).trans (by linarith)) (norm_nonneg _) (norm_nonneg _))
     refine (Finset.sum_le_sum fun i _ ↦ hterm i).trans ?_
     rw [← Finset.sum_mul]
     exact (mul_le_mul_of_nonneg_right hb_bd (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num)
       (by linarith [hDB_nn, le_max_left 1 (domainBumpBound n r)]))
       (Real.rpow_nonneg hτ.le _)) (norm_nonneg w))).trans_eq (by ring)
-  have hc_t : ‖mulH cτ (mulH ηH wH)‖ ≤
+  have hc_t : ‖cτ * (ηH * wH)‖ ≤
       M_c * 24 * (1 + 2 * max 1 (domainBumpBound n r) + 3 * domainBumpBound n r) *
         τ ^ (1 / 4 : ℝ) * ‖w‖ := by
-    have h1 := (norm_mulH_le ηH wH).trans
+    have h1 := (norm_mul_le ηH wH).trans
       (mul_le_mul hη_n hwH_n (norm_nonneg wH) (by positivity))
-    have h2 : ‖mulH cτ (mulH ηH wH)‖ ≤
+    have h2 : ‖cτ * (ηH * wH)‖ ≤
         M_c * ((1 + 2 * max 1 (domainBumpBound n r)) * (24 * τ ^ (1 / 4 : ℝ) * ‖w‖)) :=
-      (norm_mulH_le cτ (mulH ηH wH)).trans (mul_le_mul hc_bd h1 (norm_nonneg _) hMc)
+      (norm_mul_le cτ (ηH * wH)).trans (mul_le_mul hc_bd h1 (norm_nonneg _) hMc)
     have h3 : 1 + 2 * max 1 (domainBumpBound n r) ≤
         1 + 2 * max 1 (domainBumpBound n r) + 3 * domainBumpBound n r :=
       le_add_of_nonneg_right (by positivity)
     exact (h2.trans (mul_le_mul_of_nonneg_left
       (mul_le_mul_of_nonneg_right h3 (by positivity)) hMc)).trans_eq (by ring)
-  have htri : ‖-(∑ i : Fin n, ∑ l : Fin n, mulH (aτ i l)
-          (mulH (Dη i) (Dw l) + mulH (Dη l) (Dw i) + mulH (D2η i l) wH)) -
-        (∑ i : Fin n, mulH (bτ i) (mulH ηH (Dw i) + mulH (Dη i) wH)) -
-        mulH cτ (mulH ηH wH)‖ ≤
-      ‖∑ i : Fin n, ∑ l : Fin n, mulH (aτ i l)
-          (mulH (Dη i) (Dw l) + mulH (Dη l) (Dw i) + mulH (D2η i l) wH)‖ +
-        ‖∑ i : Fin n, mulH (bτ i) (mulH ηH (Dw i) + mulH (Dη i) wH)‖ +
-        ‖mulH cτ (mulH ηH wH)‖ := by
-    refine (norm_sub_le _ _).trans (add_le_add ?_ le_rfl)
-    simpa only [norm_neg] using norm_sub_le (-(∑ i : Fin n, ∑ l : Fin n, mulH (aτ i l)
-      (mulH (Dη i) (Dw l) + mulH (Dη l) (Dw i) + mulH (D2η i l) wH)))
-      (∑ i : Fin n, mulH (bτ i) (mulH ηH (Dw i) + mulH (Dη i) wH))
-  linarith
+  exact ((norm_sub_le _ _).trans <| add_le_add
+    ((norm_sub_le _ _).trans <| add_le_add ((norm_neg _).le.trans ha_t) hb_t)
+    hc_t).trans_eq (by ring)
+
+private lemma coeff_err_apply {α : ℝ≥0} {X : Type*} [MetricSpace X]
+    (a M : Fin n → Fin n → HolderSpace α X ℝ) (A : Fin n → Fin n → ℝ)
+    (η : HolderSpace α X ℝ) (p : X) :
+    (∑ i : Fin n, ∑ l : Fin n,
+      (HolderSpace.const (α := α) (X := X) (A i l) - a i l) * (η * M i l)) p =
+      ∑ i : Fin n, ∑ l : Fin n, (A i l - a i l p) * (η p * M i l p) := by
+  simp only [HolderSpace.sum_apply, HolderSpace.mul_apply, HolderSpace.sub_apply,
+    HolderSpace.const_apply]
+
+private lemma commutator_err_apply {α : ℝ≥0} {X : Type*} [MetricSpace X]
+    (a D2η : Fin n → Fin n → HolderSpace α X ℝ) (b Dη Dv : Fin n → HolderSpace α X ℝ)
+    (c η v : HolderSpace α X ℝ) (p : X) :
+    (-(∑ i : Fin n, ∑ l : Fin n, a i l * (Dη i * Dv l + Dη l * Dv i + D2η i l * v)) -
+      (∑ i : Fin n, b i * (η * Dv i + Dη i * v)) - c * (η * v)) p =
+      -(∑ i : Fin n, ∑ l : Fin n, a i l p *
+        (Dη i p * Dv l p + Dη l p * Dv i p + D2η i l p * v p)) -
+        (∑ i : Fin n, b i p * (η p * Dv i p + Dη i p * v p)) - c p * (η p * v p) := by
+  simp only [HolderSpace.sub_apply, HolderSpace.neg_apply, HolderSpace.sum_apply,
+    HolderSpace.add_apply, HolderSpace.mul_apply]
+
+private lemma hess_err_apply {α : ℝ≥0} {X : Type*} [MetricSpace X]
+    (a : Fin n → Fin n → HolderSpace α X ℝ) (η : HolderSpace α X ℝ)
+    (H : Fin n → Fin n → Fin n → HolderSpace α X ℝ) (Dv : Fin n → HolderSpace α X ℝ) (p : X) :
+    (-(∑ i : Fin n, ∑ l : Fin n, a i l * (η * ∑ m : Fin n, H i l m * Dv m))) p =
+      -(∑ i : Fin n, ∑ l : Fin n, a i l p * (η p * ∑ m : Fin n, H i l m p * Dv m p)) := by
+  simp only [HolderSpace.neg_apply, HolderSpace.sum_apply, HolderSpace.mul_apply]
 
 private lemma int_pde_split {τ : ℝ} (hτ : 0 < τ)
     (aτ : Fin n → Fin n → HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
@@ -634,7 +652,7 @@ private lemma int_pde_split {τ : ℝ} (hτ : 0 < τ)
       cτ p * (valueL ηC2 p * valueL v p)) :
     (euclideanParabolicOperatorL half_le_one_nn aτ bτ cτ
         ((ContinuousLinearMap.mul ℝ ℝ).compParabolicC2Holder₂ half_le_one_nn ηC2 v) -
-      mulH (valueHolderL half_le_one_nn ηC2) g) p = (err₁ + err₂) p := by
+      valueHolderL half_le_one_nn ηC2 * g) p = (err₁ + err₂) p := by
   have hv_p := congrArg (fun φ : HolderSpace _ _ _ ↦ φ p) hv_pde
   rw [euclideanParabolicOperatorL_apply] at hv_p
   simp only [HolderSpace.const_apply, Pi.zero_apply, HolderSpace.zero_apply, zero_mul,
@@ -676,7 +694,7 @@ private lemma int_pde_split {τ : ℝ} (hτ : 0 < τ)
   have h_alg : ∀ x0 x1 x2 x3 x4 x5 x6 : ℝ,
       x0 * x1 - (x2 + x3 + x4 + x5) - x0 * (x1 - x6) = (x0 * x6 - x2) + (-x3 - x4 - x5) :=
     fun _ _ _ _ _ _ _ ↦ by ring
-  rw [HolderSpace.sub_apply, euclideanParabolicOperatorL_apply, mulH_apply, ← hv_p,
+  rw [HolderSpace.sub_apply, euclideanParabolicOperatorL_apply, HolderSpace.mul_apply, ← hv_p,
     valueHolderL_apply]
   simp only [ContinuousLinearMap.timeDerivL_compParabolicC2Holder₂,
     ContinuousLinearMap.spatialFDerivL_compParabolicC2Holder₂,
@@ -705,17 +723,17 @@ lemma int_piece_estimate {τ_max τ r : ℝ} (hτ_max : τ_max ≤ 1)
       0 0 v = g) :
     ∃ err : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
       (∀ p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ,
-        p.1.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) → err p = 0) ∧
+        p.val.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) → err p = 0) ∧
       (euclideanParabolicOperatorL (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)
           (fun i l ↦ restrictSlabHolder hτ_le (a i l))
           (fun i ↦ restrictSlabHolder hτ_le (b i))
           (restrictSlabHolder hτ_le c)
           ((ContinuousLinearMap.mul ℝ ℝ).compParabolicC2Holder₂ (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)
             (domainBumpC2 hτ hr j) v) -
-        mulH (valueHolderL (by norm_num : (1 / 2 : ℝ≥0) ≤ 1) (domainBumpC2 hτ hr j)) g = err) ∧
+        valueHolderL (by norm_num : (1 / 2 : ℝ≥0) ≤ 1) (domainBumpC2 hτ hr j) * g = err) ∧
       ‖err‖ ≤ ((n : ℝ) ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ) * r ^ (1 / 2 : ℝ) +
-        ((n : ℝ) ^ 2 * (2 * pcLatticeBumpConst n * (M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) +
-            M_a0 * (1 + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) + M_a0) +
+        ((n : ℝ) ^ 2 * (2 * domainLatticeBumpConst n * (M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) +
+            M_a0 * (1 + 2 * domainLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) + M_a0) +
           (n : ℝ) ^ 2 * M_a0 * 24 * (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) +
           (M_b + M_c) * 24 * (1 + 2 * max 1 (domainBumpBound n r) + 3 * domainBumpBound n r)) *
           τ ^ (1 / 4 : ℝ)) * ‖v‖ ∧
@@ -737,12 +755,12 @@ lemma int_piece_estimate {τ_max τ r : ℝ} (hτ_max : τ_max ≤ 1)
   let D2η := fun i l ↦ hessEntry i l (spatialSecondFDerivL ηC2)
   let A₀ := fun i l ↦ a i l (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩)
   let err₁ : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ :=
-    ∑ i : Fin n, ∑ l : Fin n, mulH (HolderSpace.const (A₀ i l) - aτ i l) (mulH ηH (D2v i l))
+    ∑ i : Fin n, ∑ l : Fin n, (HolderSpace.const (A₀ i l) - aτ i l) * (ηH * D2v i l)
   let err₂ : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ :=
-    -(∑ i : Fin n, ∑ l : Fin n, mulH (aτ i l)
-        (mulH (Dη i) (Dv l) + mulH (Dη l) (Dv i) + mulH (D2η i l) vH)) -
-      (∑ i : Fin n, mulH (bτ i) (mulH ηH (Dv i) + mulH (Dη i) vH)) -
-      mulH cτ (mulH ηH vH)
+    -(∑ i : Fin n, ∑ l : Fin n, aτ i l *
+        (Dη i * Dv l + Dη l * Dv i + D2η i l * vH)) -
+      (∑ i : Fin n, bτ i * (ηH * Dv i + Dη i * vH)) -
+      cτ * (ηH * vH)
   have haτ_n : ∀ i l, ‖aτ i l‖ ≤ M_a0 := fun i l ↦
     (norm_restrictSlabHolder_le hτ_le (a i l)).trans (ha_bd i l)
   have hbτ_n : (∑ i : Fin n, ‖bτ i‖) ≤ M_b :=
@@ -753,63 +771,51 @@ lemma int_piece_estimate {τ_max τ r : ℝ} (hτ_max : τ_max ≤ 1)
   obtain ⟨_, _, hD2_n, hD2_bcf⟩ := sum_norm_grad_bound hτ hτ1 v hv0
   obtain ⟨_, _, _, hη_nn⟩ := bump_holder_bounds hτ hr j
   have ha_diff : ∀ i l, ∀ p ∈ {p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ |
-        p.1.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n)},
+        p.val.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n)},
       |aτ i l p - A₀ i l| ≤
         M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ) * r ^ (1 / 2 : ℝ) + M_a0 * τ ^ (1 / 4 : ℝ) := by
     intro i l p hp
     obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
-    change (slabMk x t).1.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) at hp
+    change (slabMk x t).val.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) at hp
     rw [space_slabMk, mem_closedBall, dist_eq_norm] at hp
-    have hxp : ‖x - p_j‖ ≤ 3 * r * Real.sqrt n := calc
-      ‖x - p_j‖ ≤ ‖x - domainLatticeCenter r j‖ + ‖domainLatticeCenter r j - p_j‖ := by
-        simpa [sub_eq_add_neg, add_assoc] using
-          norm_add_le (x - domainLatticeCenter r j) (domainLatticeCenter r j - p_j)
-      _ ≤ 2 * r * Real.sqrt n + r * Real.sqrt n := by
-          rw [norm_sub_rev (domainLatticeCenter r j) p_j]; exact add_le_add hp hpj
-      _ = 3 * r * Real.sqrt n := by ring
-    have hdist : dist (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_le⟩)
-        (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩) ≤
+    have hxp : ‖x - p_j‖ ≤ 3 * r * Real.sqrt n :=
+      ((norm_add_le (x - domainLatticeCenter r j) (domainLatticeCenter r j - p_j)).trans'
+        (by simp [sub_eq_add_neg, add_assoc])).trans
+        (by rw [norm_sub_rev (domainLatticeCenter r j) p_j]; linarith)
+    let t' : Icc (0 : ℝ) τ_max := ⟨t.val, t.property.1, t.property.2.trans hτ_le⟩
+    have hdist : dist (slabMk x t') (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩) ≤
         3 * r * Real.sqrt n + Real.sqrt τ :=
       (parabolic_dist_slabMk_le_tau hτ hτ_le x p_j t).trans (add_le_add hxp le_rfl)
-    have hd := holderSpace_diff_le_slab (a i l) (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_le⟩)
+    have hd := holderSpace_diff_le_slab (a i l) (slabMk x t')
       (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩)
     simp only [restrictSlabHolder_apply, A₀, aτ]
-    have hcoe : ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
-    rw [hcoe] at hd
+    rw [show ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 by norm_num] at hd
     exact (hd.trans (mul_le_mul (ha_bd i l) (rpow_dist_split_le hτ hr dist_nonneg hdist)
       (Real.rpow_nonneg dist_nonneg _) hMa0)).trans_eq (by ring)
   obtain ⟨herr1_n, herr1_sup⟩ := coeff_freezing_err_bound hτ hτ1 hr aτ A₀ ηH D2v
-    (S := {p | p.1.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n)})
+    (S := {p | p.val.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n)})
     (C_φ := M_a0) (C_r := M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) (C_τ := M_a0) (K_M := 1)
     hMa0 (by positivity) hMa0 (norm_nonneg v) haτ_n
     (fun i l ↦ by simpa [Real.norm_eq_abs] using ((a i l).norm_apply_le _).trans (ha_bd i l))
     (fun p ↦ by
       simp only [ηH, ηC2, valueHolderL_apply, domainBumpC2_apply]
-      exact abs_le.mpr ⟨by linarith [domainLatticeBump_nonneg r j p.1.space],
-        domainLatticeBump_le_one r j p.1.space⟩)
+      exact abs_le.mpr ⟨by linarith [domainLatticeBump_nonneg r j p.val.space],
+        domainLatticeBump_le_one r j p.val.space⟩)
     (fun p hp ↦ (err_zero_outside_bump hτ hr j p hp).1) hη_nn ha_diff
     (fun i l ↦ (hD2_n i l).trans_eq (one_mul _).symm) hD2_bcf
   refine ⟨err₁ + err₂, fun p hp ↦ ?_, ?_, ?_, ?_⟩
   · obtain ⟨hηp, hD1p, hD2p⟩ := err_zero_outside_bump hτ hr j p hp
-    simp [err₁, err₂, ηH, Dη, D2η, ηC2, hηp, hD1p, hD2p]
+    rw [HolderSpace.add_apply, coeff_err_apply, commutator_err_apply]
+    simp [ηH, Dη, D2η, ηC2, hηp, hD1p, hD2p]
   · ext p
     refine int_pde_split hτ aτ bτ cτ A₀ ηC2 v g err₁ err₂ p hv_pde
       (by simp [ηC2, timeDerivL_domainBumpC2])
-      (by simp only [err₁, HolderSpace.sum_apply, mulH_apply, HolderSpace.sub_apply,
-        HolderSpace.const_apply, ηH, D2v, valueHolderL_apply, hessEntry_apply])
-      (by simp only [err₂, HolderSpace.sub_apply, HolderSpace.neg_apply, HolderSpace.sum_apply,
-        HolderSpace.add_apply, mulH_apply, ηH, Dη, D2η, Dv, vH, valueHolderL_apply,
+      (by rw [coeff_err_apply]; simp only [ηH, D2v, valueHolderL_apply, hessEntry_apply])
+      (by rw [commutator_err_apply]; simp only [ηH, Dη, D2η, Dv, vH, valueHolderL_apply,
         spatialFDerivHolderL_apply, gradEntry_apply, hessEntry_apply])
   · exact ((norm_add_le err₁ err₂).trans (add_le_add herr1_n herr2_n)).trans_eq (by ring)
-  · have hadd : (err₁ + err₂).toBoundedContinuousFunction =
-        err₁.toBoundedContinuousFunction + err₂.toBoundedContinuousFunction := by
-      ext x
-      simp only [_root_.add_apply, HolderSpace.coe_toBoundedContinuousFunction,
-        HolderSpace.add_apply]
-    have hsup : ‖(err₁ + err₂).toBoundedContinuousFunction‖ ≤
-        ‖err₁.toBoundedContinuousFunction‖ + ‖err₂.toBoundedContinuousFunction‖ := by
-      rw [hadd]; exact norm_add_le _ _
-    exact (hsup.trans (add_le_add herr1_sup
+  · rw [HolderSpace.toBoundedContinuousFunction_add]
+    exact ((norm_add_le _ _).trans (add_le_add herr1_sup
       (err₂.norm_toBoundedContinuousFunction_le.trans herr2_n))).trans_eq (by ring)
 
 private lemma bdry_pde_split {τ : ℝ} (hτ : 0 < τ)
@@ -860,7 +866,7 @@ private lemma bdry_pde_split {τ : ℝ} (hτ : 0 < τ)
       cτ (slabMk x t) * (valueL ηC2 (slabMk x t) * valueL w (slabMk x t))) :
     (euclideanParabolicOperatorL half_le_one_nn aτ bτ cτ
         ((ContinuousLinearMap.mul ℝ ℝ).compParabolicC2Holder₂ half_le_one_nn ηC2 w) -
-      mulH (valueHolderL half_le_one_nn ηC2) g) (slabMk x t) =
+      valueHolderL half_le_one_nn ηC2 * g) (slabMk x t) =
       (err₁ + err_hess + err₂) (slabMk x t) := by
   have hmain : valueL ηC2 (slabMk x t) * (∑ m : Fin n, ∑ q : Fin n, A_flat m q *
       spatialSecondFDerivL v (slabMk y t) (EuclideanSpace.single m 1)
@@ -885,7 +891,7 @@ private lemma bdry_pde_split {τ : ℝ} (hτ : 0 < τ)
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     ring
-  rw [HolderSpace.sub_apply, euclideanParabolicOperatorL_apply, mulH_apply, ← hv_p,
+  rw [HolderSpace.sub_apply, euclideanParabolicOperatorL_apply, HolderSpace.mul_apply, ← hv_p,
     valueHolderL_apply]
   simp only [ContinuousLinearMap.timeDerivL_compParabolicC2Holder₂,
     ContinuousLinearMap.spatialFDerivL_compParabolicC2Holder₂,
@@ -935,11 +941,11 @@ private lemma bdry_outside_zero {τ r : ℝ} (hτ : 0 < τ) (hr : 0 < r) (j : Fi
     (euclideanParabolicOperatorL half_le_one_nn aτ bτ cτ
         ((ContinuousLinearMap.mul ℝ ℝ).compParabolicC2Holder₂ half_le_one_nn
           (domainBumpC2 hτ hr j) w) -
-      mulH (valueHolderL half_le_one_nn (domainBumpC2 hτ hr j)) g) (slabMk x t) =
+      valueHolderL half_le_one_nn (domainBumpC2 hτ hr j) * g) (slabMk x t) =
       err (slabMk x t) := by
   have hηx : valueL (domainBumpC2 hτ hr j) (slabMk x t) = 0 := by
     rw [valueL_apply, domainBumpC2_apply, space_slabMk, hη0]
-  rw [herr_z, HolderSpace.sub_apply, euclideanParabolicOperatorL_apply, mulH_apply]
+  rw [herr_z, HolderSpace.sub_apply, euclideanParabolicOperatorL_apply, HolderSpace.mul_apply]
   simp [ContinuousLinearMap.timeDerivL_compParabolicC2Holder₂,
     ContinuousLinearMap.spatialFDerivL_compParabolicC2Holder₂,
     ContinuousLinearMap.spatialSecondFDerivL_compParabolicC2Holder₂,
@@ -983,13 +989,13 @@ private lemma bdry_a_eff_diff_bound {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (F
     (hball : closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) ⊆ ball k (2 * cov.rad k))
     (J_mat : Fin n → Fin n →
       HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
-    (hJ_eval : ∀ m i p, J_mat m i p = (fderiv ℝ (cov.fwdMap k hk) p.1.space
+    (hJ_eval : ∀ m i p, J_mat m i p = (fderiv ℝ (cov.fwdMap k hk) p.val.space
       (EuclideanSpace.single i 1)) m)
     (hJ_bd : ∀ m i p, |J_mat m i p| ≤ K_fwd) :
     ∀ m q, ∀ p ∈ {p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ |
-        p.1.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n)},
-      |(∑ i : Fin n, ∑ l : Fin n, mulH (J_mat m i) (mulH (restrictSlabHolder hτ_le (a i l))
-          (J_mat q l))) p -
+        p.val.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n)},
+      |(∑ i : Fin n, ∑ l : Fin n, J_mat m i * (restrictSlabHolder hτ_le (a i l) *
+          J_mat q l)) p -
         (∑ i : Fin n, ∑ l : Fin n, chartJ (cov.chart k hk) ((cov.chart k hk).e p_j) m i *
           a i l (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩) *
           chartJ (cov.chart k hk) ((cov.chart k hk).e p_j) q l)| ≤
@@ -1001,8 +1007,9 @@ private lemma bdry_a_eff_diff_bound {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (F
     rw [hJ_eval, space_slabMk, bdry_chartJ_eq_fderiv cov k hk hr p_j j hpj hball m' i']
   intro m q p hp
   obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
-  change (slabMk x t).1.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) at hp
+  change (slabMk x t).val.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) at hp
   rw [space_slabMk, mem_closedBall, dist_eq_norm] at hp
+  let t' : Icc (0 : ℝ) τ_max := ⟨t.val, t.property.1, t.property.2.trans hτ_le⟩
   have hxp : ‖x - p_j‖ ≤ 3 * r * Real.sqrt n :=
     ((norm_add_le (x - domainLatticeCenter r j) (domainLatticeCenter r j - p_j)).trans'
       (by simp [sub_eq_add_neg, add_assoc])).trans
@@ -1016,14 +1023,13 @@ private lemma bdry_a_eff_diff_bound {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (F
     exact h1.trans_eq (by
       rw [show 3 * r * Real.sqrt n = (3 * Real.sqrt n) * r by ring,
         Real.mul_rpow (by positivity) hr.le])
-  have hdist : dist (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_le⟩)
-      (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩) ≤
+  have hdist : dist (slabMk x t') (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩) ≤
       3 * r * Real.sqrt n + Real.sqrt τ :=
     (parabolic_dist_slabMk_le_tau hτ hτ_le x p_j t).trans (add_le_add hxp le_rfl)
-  have ha_d : ∀ i l, |a i l (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_le⟩) -
+  have ha_d : ∀ i l, |a i l (slabMk x t') -
         a i l (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩)| ≤
       M_a0 * ((3 * Real.sqrt n) ^ (1 / 2 : ℝ) * r ^ (1 / 2 : ℝ) + τ ^ (1 / 4 : ℝ)) := fun i l ↦ by
-    have hd := holderSpace_diff_le_slab (a i l) (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_le⟩)
+    have hd := holderSpace_diff_le_slab (a i l) (slabMk x t')
       (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩)
     rw [show ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 by norm_num] at hd
     exact hd.trans (mul_le_mul (ha_bd i l) (rpow_dist_split_le hτ hr dist_nonneg hdist)
@@ -1041,15 +1047,14 @@ private lemma bdry_a_eff_diff_bound {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (F
       simpa [PiLp.norm_single] using hD1_lip x p_j))).trans
       (mul_le_mul_of_nonneg_left hxp_pow (by positivity))
   have hterm : ∀ i l : Fin n,
-      |J_mat m i (slabMk x t) * (a i l (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_le⟩) *
-            J_mat q l (slabMk x t)) -
+      |J_mat m i (slabMk x t) * (a i l (slabMk x t') * J_mat q l (slabMk x t)) -
           chartJ C (C.e p_j) m i *
             a i l (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩) *
             chartJ C (C.e p_j) q l| ≤
         3 * K_fwd ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ) * r ^ (1 / 2 : ℝ) +
           K_fwd ^ 2 * M_a0 * τ ^ (1 / 4 : ℝ) := fun i l ↦ by
     set x₁ := J_mat m i (slabMk x t)
-    set y₁ := a i l (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_le⟩)
+    set y₁ := a i l (slabMk x t')
     set z₁ := J_mat q l (slabMk x t)
     set x₀ := chartJ C (C.e p_j) m i
     set y₀ := a i l (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩)
@@ -1084,12 +1089,12 @@ private lemma bdry_a_eff_diff_bound {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (F
         |(x₁ - x₀) * (y₁ * z₁)| + |x₀ * (y₁ - y₀) * z₁| + |x₀ * y₀ * (z₁ - z₀)| :=
       (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
     linarith [hadd12, h1, h2, h3]
-  simp only [HolderSpace.sum_apply, mulH_apply, restrictSlabHolder_apply]
+  simp only [HolderSpace.sum_apply, HolderSpace.mul_apply, restrictSlabHolder_apply]
   rw [← Finset.sum_sub_distrib]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
   calc ∑ i : Fin n, |∑ l : Fin n, _ - ∑ l : Fin n, _|
       ≤ ∑ i : Fin n, ∑ l : Fin n, |J_mat m i (slabMk x t) *
-          (a i l (slabMk x ⟨t.1, t.2.1, t.2.2.trans hτ_le⟩) * J_mat q l (slabMk x t)) -
+          (a i l (slabMk x t') * J_mat q l (slabMk x t)) -
           chartJ C (C.e p_j) m i *
             a i l (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩) *
             chartJ C (C.e p_j) q l| := Finset.sum_le_sum fun i _ ↦ by
@@ -1115,10 +1120,10 @@ private lemma bdry_herr2_bound {τ r C_pb : ℝ} (hτ : 0 < τ) (hτ1 : τ ≤ 1
     let D2η := fun i l ↦ hessEntry i l (spatialSecondFDerivL ηC2)
     let Dw := fun i ↦ gradEntry i (spatialFDerivHolderL half_le_one_nn w)
     let wH := valueHolderL half_le_one_nn w
-    ‖-(∑ i : Fin n, ∑ l : Fin n, mulH (aτ i l)
-          (mulH (Dη i) (Dw l) + mulH (Dη l) (Dw i) + mulH (D2η i l) wH)) -
-        (∑ i : Fin n, mulH (bτ i) (mulH ηH (Dw i) + mulH (Dη i) wH)) -
-        mulH cτ (mulH ηH wH)‖ ≤
+    ‖-(∑ i : Fin n, ∑ l : Fin n, aτ i l *
+          (Dη i * Dw l + Dη l * Dw i + D2η i l * wH)) -
+        (∑ i : Fin n, bτ i * (ηH * Dw i + Dη i * wH)) -
+        cτ * (ηH * wH)‖ ≤
       ((n : ℝ) ^ 2 * M_a0 * 24 *
           (6 * domainBumpBound n r + (1 + 3 * domainBumpBound n r)) +
         (M_b + M_c) * 24 *
@@ -1142,18 +1147,9 @@ private lemma norm_bcf_sum3_le {τ : ℝ} {M1 M2 M3 M : ℝ} (hM : M1 + M2 + M3 
     (e1 e2 e3 : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (h1 : ‖e1.toBoundedContinuousFunction‖ ≤ M1) (h2 : ‖e2‖ ≤ M2) (h3 : ‖e3‖ ≤ M3) :
     ‖(e1 + e2 + e3).toBoundedContinuousFunction‖ ≤ M := by
-  have hnn : 0 ≤ M1 + M2 + M3 := by
-    linarith [norm_nonneg e1.toBoundedContinuousFunction, norm_nonneg e2, norm_nonneg e3]
-  refine ((BoundedContinuousFunction.norm_le hnn).mpr fun z ↦ ?_).trans_eq hM
-  have hb : ∀ (f : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ),
-      ‖f z‖ ≤ ‖f.toBoundedContinuousFunction‖ := fun f ↦ by
-    simpa [HolderSpace.coe_toBoundedContinuousFunction] using
-      f.toBoundedContinuousFunction.norm_coe_le_norm z
-  rw [HolderSpace.coe_toBoundedContinuousFunction, HolderSpace.add_apply, HolderSpace.add_apply]
-  exact (((norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)).trans
-    (add_le_add (add_le_add (hb e1) ((hb e2).trans e2.norm_toBoundedContinuousFunction_le))
-      ((hb e3).trans e3.norm_toBoundedContinuousFunction_le))).trans
-    (add_le_add (add_le_add h1 h2) h3)
+  rw [HolderSpace.toBoundedContinuousFunction_add, HolderSpace.toBoundedContinuousFunction_add]
+  exact ((norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)).trans
+    (by linarith [e2.norm_toBoundedContinuousFunction_le, e3.norm_toBoundedContinuousFunction_le])
 
 /-- Residual error decomposition and norm bounds for a flattened boundary parametrix piece. -/
 lemma bdry_piece_estimate {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
@@ -1194,7 +1190,7 @@ lemma bdry_piece_estimate {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
         g_tilde (slabMk y t)) :
     ∃ err : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
       (∀ p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ,
-        p.1.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) → err p = 0) ∧
+        p.val.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) → err p = 0) ∧
       (∀ p : QSlab Q τ,
         (euclideanParabolicOperatorL (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)
             (fun i l ↦ restrictSlabHolder hτ_le (a i l)) (fun i ↦ restrictSlabHolder hτ_le (b i))
@@ -1203,14 +1199,14 @@ lemma bdry_piece_estimate {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
               (domainBumpC2 hτ hr j) (compSmoothC2 (by norm_num : (0 : ℝ≥0) < 1 / 2)
                 (by norm_num : (1 / 2 : ℝ≥0) < 1) (cov.fwdMap k hk)
                 (cov.contDiff_fwdMap k hk) (cov.hasCompactSupport_fwdMap k hk) hτ v)) -
-          mulH (valueHolderL (by norm_num : (1 / 2 : ℝ≥0) ≤ 1) (domainBumpC2 hτ hr j)) g) p.1 =
-        err p.1) ∧
+          valueHolderL (by norm_num : (1 / 2 : ℝ≥0) ≤ 1) (domainBumpC2 hτ hr j) * g)
+          p.val = err p.val) ∧
       ‖err‖ ≤ ((n : ℝ) ^ 4 * (3 * K_fwd ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)) * K_fwd *
           r ^ (1 / 2 : ℝ) +
-        ((n : ℝ) ^ 2 * (2 * pcLatticeBumpConst n *
+        ((n : ℝ) ^ 2 * (2 * domainLatticeBumpConst n *
               ((n : ℝ) ^ 2 * (3 * K_fwd ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ))) +
             (n : ℝ) ^ 2 * (K_fwd ^ 2 * M_a0) *
-              (K_fwd + 2 * pcLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) +
+              (K_fwd + 2 * domainLatticeBumpConst n * r⁻¹ ^ (1 / 2 : ℝ)) +
             (n : ℝ) ^ 2 * (9 * K_fwd ^ 2 * M_a0)) +
           (n : ℝ) ^ 3 * M_a0 * (1 + 2 * max 1 (domainBumpBound n r)) * (72 * K_fwd ^ 2) +
           ((n : ℝ) ^ 2 * M_a0 * 24 *
@@ -1268,8 +1264,8 @@ lemma bdry_piece_estimate {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
   let J_mat : Fin n → Fin n →
       HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ :=
     fun m i ↦ mkRealHolder half_pos_nn
-      (fun p ↦ (fderiv ℝ Φ p.1.space (EuclideanSpace.single i 1)) m)
-      (by positivity) (fun p ↦ hJ_bd m i p.1.space)
+      (fun p ↦ (fderiv ℝ Φ p.val.space (EuclideanSpace.single i 1)) m)
+      (by positivity) (fun p ↦ hJ_bd m i p.val.space)
       (spatialLip_holder_bound half_pos_nn half_le_one_nn
         (fun x ↦ fderiv ℝ Φ x (EuclideanSpace.single i 1) m)
         (by linarith only [hKfwd1]) (hJ_bd m i) (hJ_lip m i))
@@ -1289,23 +1285,23 @@ lemma bdry_piece_estimate {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
   let H_vec : Fin n → Fin n → Fin n →
       HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ :=
     fun i l m ↦ mkRealHolder half_pos_nn
-      (fun p ↦ (fderiv ℝ (fderiv ℝ Φ) p.1.space (EuclideanSpace.single i 1)
-        (EuclideanSpace.single l 1)) m) (by positivity) (fun p ↦ hH_bd i l m p.1.space)
+      (fun p ↦ (fderiv ℝ (fderiv ℝ Φ) p.val.space (EuclideanSpace.single i 1)
+        (EuclideanSpace.single l 1)) m) (by positivity) (fun p ↦ hH_bd i l m p.val.space)
       (spatialLip_holder_bound half_pos_nn half_le_one_nn
         (fun x ↦ fderiv ℝ (fderiv ℝ Φ) x (EuclideanSpace.single i 1)
           (EuclideanSpace.single l 1) m)
         (by linarith only [hKfwd1]) (hH_bd i l m) (hH_lip i l m))
-  let a_eff := fun m q ↦ ∑ i : Fin n, ∑ l : Fin n, mulH (J_mat m i) (mulH (aτ i l) (J_mat q l))
+  let a_eff := fun m q ↦ ∑ i : Fin n, ∑ l : Fin n, J_mat m i * (aτ i l * J_mat q l)
   let A_flat := fun m q ↦ ∑ i : Fin n, ∑ l : Fin n,
     chartJ C (C.e p_j) m i * a i l (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩) *
       chartJ C (C.e p_j) q l
   let err₁ := ∑ m : Fin n, ∑ q : Fin n,
-    mulH (HolderSpace.const (A_flat m q) - a_eff m q) (mulH ηH (D2v_m m q))
+    (HolderSpace.const (A_flat m q) - a_eff m q) * (ηH * D2v_m m q)
   let err_hess := -(∑ i : Fin n, ∑ l : Fin n,
-    mulH (aτ i l) (mulH ηH (∑ m : Fin n, mulH (H_vec i l m) (Dv_m m))))
-  let err₂ := -(∑ i : Fin n, ∑ l : Fin n, mulH (aτ i l)
-      (mulH (Dη i) (Dw l) + mulH (Dη l) (Dw i) + mulH (D2η i l) wH)) -
-    (∑ i : Fin n, mulH (bτ i) (mulH ηH (Dw i) + mulH (Dη i) wH)) - mulH cτ (mulH ηH wH)
+    aτ i l * (ηH * ∑ m : Fin n, H_vec i l m * Dv_m m))
+  let err₂ := -(∑ i : Fin n, ∑ l : Fin n, aτ i l *
+      (Dη i * Dw l + Dη l * Dw i + D2η i l * wH)) -
+    (∑ i : Fin n, bτ i * (ηH * Dw i + Dη i * wH)) - cτ * (ηH * wH)
   have haτ_n : ∀ i l, ‖aτ i l‖ ≤ M_a0 := fun i l ↦
     (norm_restrictSlabHolder_le hτ_le (a i l)).trans (ha_bd i l)
   have hbτ_n : (∑ i : Fin n, ‖bτ i‖) ≤ M_b :=
@@ -1354,38 +1350,38 @@ lemma bdry_piece_estimate {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
       (1 + 2 * max 1 (domainBumpBound n r)) * (72 * K_fwd ^ 2) * τ ^ (1 / 4 : ℝ) * ‖v‖ := by
     dsimp only [err_hess]; rw [norm_neg]
     have hterm : ∀ i l : Fin n,
-        ‖mulH (aτ i l) (mulH ηH (∑ m : Fin n, mulH (H_vec i l m) (Dv_m m)))‖ ≤
+        ‖aτ i l * (ηH * ∑ m : Fin n, H_vec i l m * Dv_m m)‖ ≤
           (n : ℝ) * M_a0 * (1 + 2 * max 1 (domainBumpBound n r)) * (72 * K_fwd ^ 2) *
             τ ^ (1 / 4 : ℝ) * ‖v‖ := fun i l ↦ by
-      have h1 : ∀ m : Fin n, ‖mulH (H_vec i l m) (Dv_m m)‖ ≤
+      have h1 : ∀ m : Fin n, ‖H_vec i l m * Dv_m m‖ ≤
           72 * K_fwd ^ 2 * τ ^ (1 / 4 : ℝ) * ‖v‖ := fun m ↦
-        (norm_mulH_le _ _).trans <| (mul_le_mul (hH_n i l m) (hDvm_n m) (norm_nonneg _)
+        (norm_mul_le _ _).trans <| (mul_le_mul (hH_n i l m) (hDvm_n m) (norm_nonneg _)
           (by positivity)).trans_eq (by ring)
-      have hs : ‖∑ m : Fin n, mulH (H_vec i l m) (Dv_m m)‖ ≤
+      have hs : ‖∑ m : Fin n, H_vec i l m * Dv_m m‖ ≤
           (n : ℝ) * (72 * K_fwd ^ 2 * τ ^ (1 / 4 : ℝ) * ‖v‖) :=
         (norm_sum_le _ _).trans <| ((Finset.sum_le_sum fun m _ ↦ h1 m).trans_eq
           (by rw [Finset.sum_const, Finset.card_fin, nsmul_eq_mul]))
-      have hηs : ‖mulH ηH (∑ m : Fin n, mulH (H_vec i l m) (Dv_m m))‖ ≤
+      have hηs : ‖ηH * ∑ m : Fin n, H_vec i l m * Dv_m m‖ ≤
           (1 + 2 * max 1 (domainBumpBound n r)) *
             ((n : ℝ) * (72 * K_fwd ^ 2 * τ ^ (1 / 4 : ℝ) * ‖v‖)) :=
-        (norm_mulH_le ηH _).trans (mul_le_mul hη_n hs (norm_nonneg _)
+        (norm_mul_le ηH _).trans (mul_le_mul hη_n hs (norm_nonneg _)
           (by linarith [hDB_nn, le_max_left 1 (domainBumpBound n r)]))
-      exact ((norm_mulH_le (aτ i l) _).trans
+      exact ((norm_mul_le (aτ i l) _).trans
         (mul_le_mul (haτ_n i l) hηs (norm_nonneg _) hMa0)).trans_eq (by ring)
     have hsum := norm_sum_double_le
-      (fun i l : Fin n ↦ mulH (aτ i l) (mulH ηH (∑ m : Fin n, mulH (H_vec i l m) (Dv_m m)))) hterm
+      (fun i l : Fin n ↦ aτ i l * (ηH * ∑ m : Fin n, H_vec i l m * Dv_m m)) hterm
     rw [Fintype.card_fin] at hsum; exact hsum.trans_eq (by ring)
   have ha_eff_n : ∀ m q, ‖a_eff m q‖ ≤ (n : ℝ) ^ 2 * (9 * K_fwd ^ 2 * M_a0) := fun m q ↦ by
-    have hterm : ∀ i l : Fin n, ‖mulH (J_mat m i) (mulH (aτ i l) (J_mat q l))‖ ≤
+    have hterm : ∀ i l : Fin n, ‖J_mat m i * (aτ i l * J_mat q l)‖ ≤
         9 * K_fwd ^ 2 * M_a0 := fun i l ↦
-      (norm_mulH_le _ _).trans <| (mul_le_mul (hJ_n m i) ((norm_mulH_le _ _).trans
+      (norm_mul_le _ _).trans <| (mul_le_mul (hJ_n m i) ((norm_mul_le _ _).trans
         (mul_le_mul (haτ_n i l) (hJ_n q l) (norm_nonneg _) hMa0))
         (norm_nonneg _) (by positivity)).trans_eq (by ring)
     simpa [Fintype.card_fin, sq] using norm_sum_double_le
-      (fun i l : Fin n ↦ mulH (J_mat m i) (mulH (aτ i l) (J_mat q l))) hterm
+      (fun i l : Fin n ↦ J_mat m i * (aτ i l * J_mat q l)) hterm
   have ha_eff_diff := bdry_a_eff_diff_bound cov k hk hKfwd1 hD1_lip hτ hτ_le hr hr1 a hMa0
     ha_bd p_j j hpj hball J_mat (fun m i p ↦ by simp [J_mat]; rfl) (fun m i p ↦ by
-      simpa [J_mat] using hJ_bd m i p.1.space)
+      simpa [J_mat] using hJ_bd m i p.val.space)
   have hAflat_bd : ∀ m q, |A_flat m q| ≤ (n : ℝ) ^ 2 * (9 * K_fwd ^ 2 * M_a0) := fun m q ↦ by
     have hterm : ∀ i l : Fin n, |chartJ C (C.e p_j) m i *
         a i l (slabMk p_j ⟨0, left_mem_Icc.mpr (hτ.trans_le hτ_le).le⟩) *
@@ -1404,22 +1400,24 @@ lemma bdry_piece_estimate {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
         chartJ C (C.e p_j) q l) (fun i l ↦ by simpa [Real.norm_eq_abs] using hterm i l)
     rw [Real.norm_eq_abs] at hsum; simpa [Fintype.card_fin, sq] using hsum
   obtain ⟨herr1_n, herr1_sup⟩ := coeff_freezing_err_bound hτ hτ1 hr a_eff A_flat ηH D2v_m
-    (S := {p | p.1.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n)})
+    (S := {p | p.val.space ∈ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n)})
     (C_φ := (n : ℝ) ^ 2 * (9 * K_fwd ^ 2 * M_a0))
     (C_r := (n : ℝ) ^ 2 * (3 * K_fwd ^ 2 * M_a0 * (3 * Real.sqrt n) ^ (1 / 2 : ℝ)))
     (C_τ := (n : ℝ) ^ 2 * (K_fwd ^ 2 * M_a0)) (K_M := K_fwd)
     (by positivity) (by positivity) (by positivity) (norm_nonneg v) ha_eff_n hAflat_bd
     (fun p ↦ by
       simp only [ηH, ηC2, valueHolderL_apply, domainBumpC2_apply]
-      exact abs_le.mpr ⟨by linarith [domainLatticeBump_nonneg r j p.1.space],
-        domainLatticeBump_le_one r j p.1.space⟩)
+      exact abs_le.mpr ⟨by linarith [domainLatticeBump_nonneg r j p.val.space],
+        domainLatticeBump_le_one r j p.val.space⟩)
     (fun p hp ↦ (err_zero_outside_bump hτ hr j p hp).1) hη_nn
     (fun m q p hp ↦ by simpa [a_eff, A_flat] using ha_eff_diff m q p hp) hD2m_n hD2m_bcf
   have herr_outside : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ,
-      p.1.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
+      p.val.space ∉ closedBall (domainLatticeCenter r j) (2 * r * Real.sqrt n) →
       (err₁ + err_hess + err₂) p = 0 := fun p hp ↦ by
     obtain ⟨hηp, hD1p, hD2p⟩ := err_zero_outside_bump hτ hr j p hp
-    simp [err₁, err_hess, err₂, ηH, Dη, D2η, ηC2, hηp, hD1p, hD2p]
+    rw [HolderSpace.add_apply, HolderSpace.add_apply, coeff_err_apply, hess_err_apply,
+      commutator_err_apply]
+    simp [ηH, Dη, D2η, ηC2, hηp, hD1p, hD2p]
   refine ⟨err₁ + err_hess + err₂, herr_outside, fun p ↦ ?_, ?_, ?_⟩
   · obtain ⟨p1, hp2⟩ := p
     obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p1 := ⟨_, _, slabMk_space_slabTime p1⟩
@@ -1466,7 +1464,7 @@ lemma bdry_piece_estimate {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
       have hcomm : ∑ m : Fin n, ∑ q : Fin n, a_eff m q (slabMk x t) * D2v_m m q (slabMk x t) =
           ∑ i : Fin n, ∑ l : Fin n, aτ i l (slabMk x t) * ∑ m : Fin n, ∑ q : Fin n,
             J_mat m i (slabMk x t) * J_mat q l (slabMk x t) * D2v_m m q (slabMk x t) := by
-        simp only [a_eff, HolderSpace.sum_apply, mulH_apply, Finset.sum_mul]
+        simp only [a_eff, HolderSpace.sum_apply, HolderSpace.mul_apply, Finset.sum_mul]
         calc ∑ m, ∑ q, ∑ i, ∑ l, (J_mat m i (slabMk x t) *
               (aτ i l (slabMk x t) * J_mat q l (slabMk x t))) * D2v_m m q (slabMk x t)
             = ∑ m, ∑ i, ∑ q, ∑ l, _ := Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
@@ -1481,13 +1479,10 @@ lemma bdry_piece_estimate {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
         err₁ err_hess err₂ x (Φ x) t (by rw [timeDerivL_domainBumpC2, HolderSpace.zero_apply])
         (by rw [timeDerivL_compSmoothC2, slabSpaceMap_slabMk]) hD2_exp hcomm
         (fun m q ↦ by simp [D2v_m]) hv_p
-        (by simp only [err₁, HolderSpace.sum_apply, mulH_apply, HolderSpace.sub_apply,
-          HolderSpace.const_apply, ηH, valueHolderL_apply])
-        (by simp only [err_hess, HolderSpace.neg_apply, HolderSpace.sum_apply, mulH_apply, ηH,
-          valueHolderL_apply])
-        (by simp only [err₂, HolderSpace.sub_apply, HolderSpace.neg_apply, HolderSpace.sum_apply,
-          HolderSpace.add_apply, mulH_apply, ηH, Dη, D2η, Dw, wH, valueHolderL_apply,
-          spatialFDerivHolderL_apply, gradEntry_apply, hessEntry_apply])
+        (by rw [coeff_err_apply]; simp only [ηH, valueHolderL_apply])
+        (by rw [hess_err_apply]; simp only [ηH, valueHolderL_apply])
+        (by rw [commutator_err_apply]; simp only [ηH, Dη, D2η, Dw, wH,
+          valueHolderL_apply, spatialFDerivHolderL_apply, gradEntry_apply, hessEntry_apply])
     · obtain ⟨hη0, hD10, hD20⟩ := domainBump_zero_outside hr j hx_mem
       exact bdry_outside_zero hτ hr j aτ bτ cτ g (err₁ + err_hess + err₂) w x t
         (herr_outside (slabMk x t) (by simpa [space_slabMk] using hx_mem)) hη0 hD10 hD20

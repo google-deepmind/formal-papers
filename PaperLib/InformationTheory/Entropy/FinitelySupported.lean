@@ -44,6 +44,11 @@ without global `Fintype` hypotheses on the ambient sample or alphabet types.
   `InformationTheory.mutualInfoRV_comp_le_of_isFinitelySupported`,
   `InformationTheory.shannonEntropyRV_comp_le_of_isFinitelySupported`,
   `InformationTheory.condEntropyRVSupport_bool_eq_sum_binEntropy`.
+
+## References
+
+* Nikolaos Nikolaou, Henry Reeve, Gavin Brown, *Margin Maximization as Lossless Maximal
+  Compression*, arXiv:2001.10318 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,7 +211,7 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
 private lemma measurableEmbedding_subtypeVal {α : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] (S : Finset α) :
     MeasurableEmbedding (Subtype.val : ↥S → α) :=
-  MeasurableEmbedding.subtype_coe S.measurableSet
+  MeasurableEmbedding.subtypeVal S.measurableSet
 
 private def prodSubtypeEmb (SX : Finset X) (SY : Finset Y) :
     ↥SX × ↥SY → X × Y :=
@@ -247,7 +252,7 @@ private lemma isProbabilityMeasure_map_of_aemeasurable {α β : Type*} [Measurab
 
 private lemma comap_prodSubtypeEmb_real_singleton (ρ : Measure (X × Y)) (SX : Finset X)
     (SY : Finset Y) (x : ↥SX) (y : ↥SY) :
-    (ρ.comap (prodSubtypeEmb SX SY)).real {(x, y)} = ρ.real {(x.1, y.1)} := by
+    (ρ.comap (prodSubtypeEmb SX SY)).real {(x, y)} = ρ.real {(x.val, y.val)} := by
   have hemb := measurableEmbedding_prodSubtypeEmb SX SY
   rw [Measure.real, Measure.real, hemb.comap_apply, Set.image_singleton, prodSubtypeEmb,
     Prod.map_apply]
@@ -256,35 +261,35 @@ private lemma comap_prodSubtypeEmb_fst_real_singleton (ρ : Measure (X × Y))
     (SX : Finset X) (SY : Finset Y)
     (hprod : ρ ((SX ×ˢ SY : Finset (X × Y)) : Set (X × Y))ᶜ = 0)
     (x : ↥SX) :
-    (ρ.comap (prodSubtypeEmb SX SY)).fst.real {x} = ρ.fst.real {x.1} := by
+    (ρ.comap (prodSubtypeEmb SX SY)).fst.real {x} = ρ.fst.real {x.val} := by
   have hemb := measurableEmbedding_prodSubtypeEmb SX SY
   have hmap : (ρ.comap (prodSubtypeEmb SX SY)).fst.map Subtype.val = ρ.fst := by
-    rw [Measure.fst, Measure.map_map measurable_subtype_coe measurable_fst,
+    rw [Measure.fst, Measure.map_map measurable_subtypeVal measurable_fst,
       show (Subtype.val ∘ Prod.fst : ↥SX × ↥SY → X) = Prod.fst ∘ prodSubtypeEmb SX SY from rfl,
       ← Measure.map_map measurable_fst hemb.measurable,
       map_comap_prodSubtypeEmb ρ SX SY hprod, Measure.fst]
-  have hpre : (Subtype.val ⁻¹' ({x.1} : Set X) : Set ↥SX) = {x} := by
+  have hpre : (Subtype.val ⁻¹' ({x.val} : Set X) : Set ↥SX) = {x} := by
     ext z
     exact Subtype.val_injective.eq_iff
   rw [← hmap, Measure.real, Measure.real,
-    Measure.map_apply measurable_subtype_coe (measurableSet_singleton x.1), hpre]
+    Measure.map_apply measurable_subtypeVal (measurableSet_singleton x.val), hpre]
 
 private lemma comap_prodSubtypeEmb_snd_real_singleton (ρ : Measure (X × Y))
     (SX : Finset X) (SY : Finset Y)
     (hprod : ρ ((SX ×ˢ SY : Finset (X × Y)) : Set (X × Y))ᶜ = 0)
     (y : ↥SY) :
-    (ρ.comap (prodSubtypeEmb SX SY)).snd.real {y} = ρ.snd.real {y.1} := by
+    (ρ.comap (prodSubtypeEmb SX SY)).snd.real {y} = ρ.snd.real {y.val} := by
   have hemb := measurableEmbedding_prodSubtypeEmb SX SY
   have hmap : (ρ.comap (prodSubtypeEmb SX SY)).snd.map Subtype.val = ρ.snd := by
-    rw [Measure.snd, Measure.map_map measurable_subtype_coe measurable_snd,
+    rw [Measure.snd, Measure.map_map measurable_subtypeVal measurable_snd,
       show (Subtype.val ∘ Prod.snd : ↥SX × ↥SY → Y) = Prod.snd ∘ prodSubtypeEmb SX SY from rfl,
       ← Measure.map_map measurable_snd hemb.measurable,
       map_comap_prodSubtypeEmb ρ SX SY hprod, Measure.snd]
-  have hpre : (Subtype.val ⁻¹' ({y.1} : Set Y) : Set ↥SY) = {y} := by
+  have hpre : (Subtype.val ⁻¹' ({y.val} : Set Y) : Set ↥SY) = {y} := by
     ext z
     exact Subtype.val_injective.eq_iff
   rw [← hmap, Measure.real, Measure.real,
-    Measure.map_apply measurable_subtype_coe (measurableSet_singleton y.1), hpre]
+    Measure.map_apply measurable_subtypeVal (measurableSet_singleton y.val), hpre]
 
 private lemma measurable_leftInverse_of_finite {α β : Type*} [Finite α] [Nonempty α]
     [MeasurableSpace α] [MeasurableSpace β] [MeasurableSingletonClass β]
@@ -448,9 +453,9 @@ private lemma condEntropySupport_eq_sub {ρ : Measure (X × Y)}
   rw [tsum_eq_sum hy_out, ← Finset.sum_coe_sort SY]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   have hx_out : ∀ x : X, x ∉ SX →
-      ρ.real {(x, y.1)} * Real.log (ρ.snd.real {y.1} / ρ.real {(x, y.1)}) = 0 :=
+      ρ.real {(x, y.val)} * Real.log (ρ.snd.real {y.val} / ρ.real {(x, y.val)}) = 0 :=
     fun x hx ↦ by
-      have hxy : (x, y.1) ∉ SX ×ˢ SY := by simp [hx]
+      have hxy : (x, y.val) ∉ SX ×ˢ SY := by simp [hx]
       rw [measureReal_singleton_eq_zero_of_compl_null hprod hxy, zero_mul]
   rw [tsum_eq_sum hx_out, ← Finset.sum_coe_sort SX]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
@@ -529,10 +534,10 @@ theorem toReal_shannonEntropyRV_eq_sum {U : Ω → X} {P : Measure Ω}
     ENNReal.toReal_ofReal (shannonEntropyReal_nonneg μSub),
     shannonEntropyReal_def, ← Finset.sum_coe_sort S]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  have hpre : (Subtype.val ⁻¹' ({x.1} : Set X) : Set ↥S) = {x} := by
+  have hpre : (Subtype.val ⁻¹' ({x.val} : Set X) : Set ↥S) = {x} := by
     ext z
     exact Subtype.val_injective.eq_iff
-  rw [Measure.real, Measure.real, Measure.map_apply hemb.measurable (measurableSet_singleton x.1),
+  rw [Measure.real, Measure.real, Measure.map_apply hemb.measurable (measurableSet_singleton x.val),
     hpre]
 
 omit [MeasurableSingletonClass X] [MeasurableSingletonClass Y] Z [MeasurableSpace Z]
@@ -755,7 +760,7 @@ theorem condEntropyRVSupport_le_comp_right {U : Ω → X} {V : Ω → Y} {P : Me
   obtain ⟨SX, SY, hprod⟩ := exists_prod_finset_of_isFinitelySupported hUV
   classical
   let SZ : Finset Z := SY.image h
-  let hSub : ↥SY → ↥SZ := fun y ↦ ⟨h y.1, Finset.mem_image_of_mem h y.2⟩
+  let hSub : ↥SY → ↥SZ := fun y ↦ ⟨h y.val, Finset.mem_image_of_mem h y.property⟩
   set ρ := P.map fun ω ↦ (U ω, V ω)
   have := isProbabilityMeasure_map_pair P hU_meas hV_meas
   set ρSub := ρ.comap (prodSubtypeEmb SX SY)

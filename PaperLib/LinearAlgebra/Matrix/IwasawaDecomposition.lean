@@ -53,6 +53,12 @@ along smooth flows `Q'(t) = A(t) Q(t)`.
 * `Matrix.IsIwasawaDecomposition.hasDerivAt_diag`: variational formula
   `d' i = ((R t)ᵀ * A t * R t) i i * d t i` when `HasDerivAt Q (A t * Q t) t` and `Z'` is strictly
   upper-triangular.
+
+## References
+
+* A. S. Il'yn, A. V. Kopyev, V. A. Sirota, K. P. Zybin, *Material surfaces in stochastic flows:
+  integrals of motion and intermittency*, arXiv:2212.10253 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -412,12 +418,12 @@ private lemma eq_one_of_isUpperTriangular_of_diag_pos_of_transpose_mul_self_eq_o
           rw [hUorth, Matrix.one_apply_ne hij.ne]
         rw [Matrix.mul_apply, Finset.sum_eq_single i] at horth_ij
         · have hii : U i i = 1 := by
-            have := ih i.1 hij i.2 i
+            have := ih i.val hij i.isLt i
             simpa using this
           simpa [hii] using horth_ij
         · intro s _ hsi
           have hsi_eq : U s i = 0 := by
-            have := ih i.1 hij i.2 s
+            have := ih i.val hij i.isLt s
             simpa [Matrix.one_apply_ne hsi] using this
           simp [hsi_eq]
         · intro hi
@@ -445,7 +451,7 @@ private lemma eq_one_of_isUpperTriangular_of_diag_pos_of_transpose_mul_self_eq_o
         simpa [j] using hjj
       · simpa [j, Matrix.one_apply_ne hrj] using hoff r hrj
   ext r j
-  exact hcol j.1 j.2 r
+  exact hcol j.val j.isLt r
 
 /-- **Uniqueness of the Iwasawa decomposition**: if `Q = R₁ * diagonal d₁ * Z₁` and
 `Q = R₂ * diagonal d₂ * Z₂` are two Iwasawa decompositions of the same real matrix `Q`, then
@@ -655,24 +661,24 @@ theorem IsIwasawaDecomposition.gram_leading_det {n k : ℕ}
     rw [hQtQ_ab, hQtQ]
     simp only [Matrix.mul_apply, Matrix.transpose_apply]
     have hfilter : ∑ r : Fin n, B r (f a) * B r (f b) =
-        ∑ r ∈ Finset.univ.filter (fun r : Fin n ↦ r.1 < k), B r (f a) * B r (f b) := by
+        ∑ r ∈ Finset.univ.filter (fun r : Fin n ↦ r.val < k), B r (f a) * B r (f b) := by
       refine (Finset.sum_subset (Finset.filter_subset _ _) fun r _ hr ↦ ?_).symm
-      have hr_ge : k ≤ r.1 := by
+      have hr_ge : k ≤ r.val := by
         by_contra hlt
         exact hr (Finset.mem_filter.mpr ⟨Finset.mem_univ r, Nat.lt_of_not_le hlt⟩)
       have hfa_lt : f a < r := by
-        change a.1 < r.1
+        change a.val < r.val
         omega
       have hB_zero : B r (Fin.castLE hk a) = 0 := hBtri hfa_lt
       rw [hB_zero, zero_mul]
     rw [hfilter]
     refine (Finset.sum_bij (fun (c : Fin k) _ ↦ f c)
-      (fun c _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ (f c), c.2⟩)
+      (fun c _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ (f c), c.isLt⟩)
       (fun c₁ _ c₂ _ hcc ↦ Fin.castLE_injective hk hcc)
       (fun r hr ↦ ?_)
       (fun c _ ↦ by simp [Bk])).symm
     obtain ⟨_, hr_lt⟩ := Finset.mem_filter.mp hr
-    exact ⟨⟨r.1, hr_lt⟩, Finset.mem_univ _, Fin.ext rfl⟩
+    exact ⟨⟨r.val, hr_lt⟩, Finset.mem_univ _, Fin.ext rfl⟩
   have hBktri : Bk.IsUpperTriangular := fun a b hab ↦ hBtri (show f b < f a from hab)
   have hBkdet : Bk.det = ∏ i : Fin k, d (f i) := by
     rw [Matrix.det_of_isUpperTriangular hBktri]

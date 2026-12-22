@@ -83,14 +83,14 @@ theorem exists_monotone_uniform_grid {φ : ℝ → ℝ} {a b : ℝ} (hφ_mono : 
   have hm1 : (0 : ℝ) < (m : ℝ) + 1 := by positivity
   let s : ℝ := (v - u) / ((m : ℝ) + 1)
   have hs_pos : 0 < s := div_pos (sub_pos.mpr huv) hm1
-  let t : Fin (m + 2) → ℝ := fun k ↦ u + (k.1 : ℝ) * s
+  let t : Fin (m + 2) → ℝ := fun k ↦ u + (k.val : ℝ) * s
   let kTop : Fin (m + 2) := Fin.last (m + 1)
   have ht0 : t 0 = u := by simp [t]
   have htn : t kTop = v := by dsimp [t, kTop, s]; push_cast; rw [mul_div_cancel₀ _ hm1.ne']; ring
   have ht_mem (k : Fin (m + 2)) : t k ∈ Icc u v := by
-    have hk_le : (k.1 : ℝ) ≤ (m : ℝ) + 1 := by exact_mod_cast Nat.lt_succ_iff.mp k.2
+    have hk_le : (k.val : ℝ) ≤ (m : ℝ) + 1 := by exact_mod_cast Nat.lt_succ_iff.mp k.isLt
     have hmul := (mul_le_mul_of_nonneg_right hk_le hs_pos.le).trans_eq (mul_div_cancel₀ _ hm1.ne')
-    exact ⟨le_add_of_nonneg_right (mul_nonneg k.1.cast_nonneg hs_pos.le), by dsimp [t]; linarith⟩
+    exact ⟨le_add_of_nonneg_right (mul_nonneg k.val.cast_nonneg hs_pos.le), by dsimp [t]; linarith⟩
   have ht_step {k : ℕ} (hk : k < m + 1) :
       φ (t ⟨k + 1, Nat.succ_lt_succ hk⟩) - φ (t ⟨k, Nat.lt_succ_of_lt hk⟩) ≤ η := by
     let k₀ : Fin (m + 2) := ⟨k, Nat.lt_succ_of_lt hk⟩

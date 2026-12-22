@@ -32,6 +32,11 @@ topological `Tor` groups `tor` with independence of admissible free resolution
   admissible free resolutions.
 - `LocallyConvex.BarFactor`, `LocallyConvex.barResolution`, `LocallyConvex.tor`,
   `LocallyConvex.torEquivOfAdmissibleFree`: bar resolution and topological `Tor`.
+
+## References
+
+* Anar Dosi, *Taylor spectrum of a Banach module over the quantum plane*, arXiv:2412.04824
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,11 +204,11 @@ def mapH0 {C : LCChainComplex 𝕜 P} {D : LCChainComplex 𝕜 Q} (φ : LCChainM
 
 private theorem mapHKerMem {C : LCChainComplex 𝕜 P} {D : LCChainComplex 𝕜 Q}
     (φ : LCChainMap C D) (n : ℕ) (x : LinearMap.ker (C.d n).toLinearMap) :
-    φ.f (n + 1) x.1 ∈ LinearMap.ker (D.d n).toLinearMap := by
+    φ.f (n + 1) x.val ∈ LinearMap.ker (D.d n).toLinearMap := by
   simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-  have hc := DFunLike.congr_fun (φ.comm n) x.1
+  have hc := DFunLike.congr_fun (φ.comm n) x.val
   simp only [ContinuousLinearMap.comp_apply] at hc
-  rw [hc, show C.d n x.1 = 0 from x.2, map_zero]
+  rw [hc, show C.d n x.val = 0 from x.property, map_zero]
 
 /-- Induced continuous `𝕜`-linear map on `HSucc n`. -/
 def mapHSucc {C : LCChainComplex 𝕜 P} {D : LCChainComplex 𝕜 Q} (φ : LCChainMap C D) (n : ℕ) :
@@ -211,9 +216,9 @@ def mapHSucc {C : LCChainComplex 𝕜 P} {D : LCChainComplex 𝕜 Q} (φ : LCCha
   toLinearMap :=
     Submodule.liftQ _
       ((Submodule.mkQ _).comp
-        ({ toFun := fun x ↦ ⟨φ.f (n + 1) x.1, mapHKerMem φ n x⟩
-           map_add' := fun x y ↦ Subtype.ext ((φ.f (n + 1)).map_add x.1 y.1)
-           map_smul' := fun c x ↦ Subtype.ext ((φ.f (n + 1)).map_smul c x.1) } :
+        ({ toFun := fun x ↦ ⟨φ.f (n + 1) x.val, mapHKerMem φ n x⟩
+           map_add' := fun x y ↦ Subtype.ext ((φ.f (n + 1)).map_add x.val y.val)
+           map_smul' := fun c x ↦ Subtype.ext ((φ.f (n + 1)).map_smul c x.val) } :
           LinearMap.ker (C.d n).toLinearMap →ₗ[𝕜] LinearMap.ker (D.d n).toLinearMap))
       (by
         rintro x ⟨y, hy⟩
@@ -223,22 +228,22 @@ def mapHSucc {C : LCChainComplex 𝕜 P} {D : LCChainComplex 𝕜 Q} (φ : LCCha
         refine ⟨φ.f (n + 2) y, ?_⟩
         have hc := DFunLike.congr_fun (φ.comm (n + 1)) y
         simp only [ContinuousLinearMap.comp_apply] at hc
-        rw [hc, show C.d (n + 1) y = x.1 from hy])
+        rw [hc, show C.d (n + 1) y = x.val from hy])
   cont :=
     (Topology.IsQuotientMap.continuous_iff
       (⟨⟨rfl⟩, Submodule.Quotient.mk_surjective _⟩ :
         Topology.IsQuotientMap
           (Submodule.Quotient.mk : LinearMap.ker (C.d n).toLinearMap → C.HSucc n))).mpr
       (continuous_quot_mk.comp
-        (((φ.f (n + 1)).continuous.comp continuous_subtype_val).subtype_mk _))
+        (((φ.f (n + 1)).continuous.comp continuous_subtypeVal).subtype_mk _))
 
 /-- Action of `mapHSucc` on quotient classes. -/
 @[grind =] theorem mapHSucc_mk {C : LCChainComplex 𝕜 P} {D : LCChainComplex 𝕜 Q}
     (φ : LCChainMap C D) (n : ℕ) (x : LinearMap.ker (C.d n).toLinearMap) :
     φ.mapHSucc n (Submodule.Quotient.mk x) = Submodule.Quotient.mk
-      ⟨φ.f (n + 1) x.1, by
-        have hx : C.d n x.1 = 0 := x.2
-        have hc := DFunLike.congr_fun (φ.comm n) x.1
+      ⟨φ.f (n + 1) x.val, by
+        have hx : C.d n x.val = 0 := x.property
+        have hc := DFunLike.congr_fun (φ.comm n) x.val
         simpa [hx] using hc⟩ := by
   unfold mapHSucc; exact Submodule.liftQ_apply _ _ x
 
@@ -315,9 +320,9 @@ theorem mapH_eq_of_homotopy [∀ n, IsTopologicalAddGroup (Q n)]
     rw [mapHSucc_mk, mapHSucc_mk]
     refine (Submodule.Quotient.eq _).mpr ?_
     rw [Submodule.mem_comap, Submodule.coe_subtype, LinearMap.mem_range]
-    refine ⟨ht.h (n + 1) x.1, ?_⟩
-    have hx : C.d n x.1 = 0 := x.2
-    have hs := DFunLike.congr_fun (ht.succ n) x.1
+    refine ⟨ht.h (n + 1) x.val, ?_⟩
+    have hx : C.d n x.val = 0 := x.property
+    have hs := DFunLike.congr_fun (ht.succ n) x.val
     simp only [add_apply, ContinuousLinearMap.comp_apply, sub_apply, hx, map_zero, add_zero] at hs
     simpa [ContinuousLinearMap.coe_coe] using hs
 

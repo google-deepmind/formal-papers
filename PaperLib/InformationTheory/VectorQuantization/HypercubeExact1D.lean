@@ -30,6 +30,8 @@ quantization constant $Q_r([0, 1], |\cdot|) = \frac{1}{2^r (r + 1)}$.
   dimension*, IEEE Trans. Inform. Theory **28** (1982), 139–149.
 - S. Graf and H. Luschgy, *Foundations of Quantization for Probability Distributions*,
   Lecture Notes in Math. **1730**, Springer, 2000, Section 6.2.
+* Guillaume Boutoille, Gilles Pagès, *Zador Theorem for optimal quantization with respect to
+  Bregman divergences*, arXiv:2604.02354 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -751,7 +753,7 @@ theorem eq_stdQuantizer1D_of_integral_eq {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr 
     let k0 : Fin n := ⟨k, Nat.lt_of_succ_lt hk⟩
     let k1 : Fin n := ⟨k + 1, hk⟩
     have hlt : (g k0 : ℝ) < (g k1 : ℝ) := hg_mono (Nat.lt_succ_self k)
-    have hsep := hdisj _ (g k0).2 _ (g k1).2 hlt.ne
+    have hsep := hdisj _ (g k0).property _ (g k1).property hlt.ne
     rw [abs_of_neg (sub_neg.mpr hlt)] at hsep
     linarith
   have hg_lo : ∀ k : ℕ, (hk : k < n) →
@@ -759,7 +761,7 @@ theorem eq_stdQuantizer1D_of_integral_eq {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr 
     intro k hk
     induction k with
     | zero =>
-      have h0 := (hbounds _ (g ⟨0, hk⟩).2).1
+      have h0 := (hbounds _ (g ⟨0, hk⟩).property).1
       have h_eq : ((2 * ((0 : ℕ) : ℝ) + 1) / (2 * (n : ℝ))) = t0 := by dsimp [t0]; simp
       linarith
     | succ k ih =>
@@ -775,7 +777,7 @@ theorem eq_stdQuantizer1D_of_integral_eq {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr 
     intro m hm
     induction m with
     | zero =>
-      have h1 := (hbounds _ (g ⟨n - 1 - 0, by omega⟩).2).2
+      have h1 := (hbounds _ (g ⟨n - 1 - 0, by omega⟩).property).2
       have hcast : ((n - 1 - 0 : ℕ) : ℝ) = (n : ℝ) - 1 := by
         rw [Nat.sub_zero, Nat.cast_sub hn, Nat.cast_one]
       have h_eq : 1 - t0 = (2 * ((n - 1 - 0 : ℕ) : ℝ) + 1) / (2 * (n : ℝ)) := by
@@ -798,9 +800,9 @@ theorem eq_stdQuantizer1D_of_integral_eq {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr 
       linarith
   have hg_eq : ∀ k : Fin n, (g k : ℝ) = (2 * (k : ℝ) + 1) / (2 * (n : ℝ)) := by
     intro k
-    have hlo := hg_lo k.1 k.2
-    have hhi_raw := hg_hi (n - 1 - k.1) (by omega)
-    have hk_eq : n - 1 - (n - 1 - k.1) = k.1 := by omega
+    have hlo := hg_lo k.val k.isLt
+    have hhi_raw := hg_hi (n - 1 - k.val) (by omega)
+    have hk_eq : n - 1 - (n - 1 - k.val) = k.val := by omega
     have hhi : (g k : ℝ) ≤ (2 * (k : ℝ) + 1) / (2 * (n : ℝ)) := by
       simpa [hk_eq] using hhi_raw
     exact le_antisymm hhi hlo
@@ -814,7 +816,7 @@ theorem eq_stdQuantizer1D_of_integral_eq {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr 
     exact (hg_eq k).symm.trans this
   · rintro ⟨k, _, rfl⟩
     rw [← hg_eq k]
-    exact (g k).2
+    exact (g k).property
 
 /-- Exact value of the 1D hypercube quantization constant:
 `hypercubeConstant 1 absSeminorm1 r = 1 / (2 ^ r * (r + 1))` for all `r > 0`. -/

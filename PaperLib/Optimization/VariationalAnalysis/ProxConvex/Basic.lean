@@ -8,11 +8,11 @@ public import PaperLib.Analysis.Convex.StrongQuasiconvexProjection
 public import PaperLib.Analysis.Variational.DirectMethod
 public import PaperLib.Optimization.VariationalAnalysis.InfimalConvolution
 public import PaperLib.Optimization.VariationalAnalysis.StrongConvexityDuality
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import TauCeti.Analysis.GradientFlow.MoreauYosida.Basic
 
 import Mathlib.Topology.Algebra.Order.LiminfLimsup
-import TauCeti.Analysis.Convex.EffectiveDomain
 
 /-!
 # Strong Quasiconvexity, Coercivity Hierarchies, and Prox-Convexity
@@ -69,6 +69,8 @@ separable $\ell^2$-product preservation of prox-convexity.
   mathematischen Wissenschaften, Springer, 1998, doi:10.1007/978-3-642-02431-3.
 - Constantin Zălinescu, *Convex Analysis in General Vector Spaces*, World Scientific, 2002,
   doi:10.1142/5021.
+* José de Brito, Felipe Lara, Tran Van Thang, *Splitting Proximal Point Algorithms for the Sum
+  of Prox-Convex Functions*, arXiv:2601.06970 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -152,6 +154,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem IsStronglyQuasiconvexERealOn.to_isStronglyQuasiconvex {γ : ℝ} {g : E → ℝ}
     (hγ : 0 < γ) (hg : IsStronglyQuasiconvexERealOn γ (fun x ↦ (g x : EReal)) univ) :
     Convex.IsStronglyQuasiconvex g := by
+  rw [Convex.isStronglyQuasiconvex_iff]
   intro x y hxy t ht0 ht1
   have hineq := (isStronglyQuasiconvexERealOn_coe_iff.mp hg).2.2 (mem_univ y) (mem_univ x)
     ht0.le ht1.le

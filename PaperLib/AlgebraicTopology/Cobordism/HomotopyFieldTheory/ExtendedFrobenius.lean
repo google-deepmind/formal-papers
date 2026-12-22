@@ -71,6 +71,8 @@ to the untwisted Dijkgraaf--Witten partition function of closed orientable surfa
   Society (2010), DOI: 10.4171/086.
 - R. Dijkgraaf and E. Witten, *Topological gauge theories and group cohomology*,
   Comm. Math. Phys. 129 (1990), 393--429, DOI: 10.1007/bf02096988.
+* Gabriel Wong, *Edge modes, extended TQFT, and measurement based quantum computation*,
+  arXiv:2312.00605 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

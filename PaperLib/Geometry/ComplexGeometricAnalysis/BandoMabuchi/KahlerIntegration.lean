@@ -12,10 +12,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.WithMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
-import TauCeti.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 
 /-!
 # Top-Form Integration, Kähler `WithMetric` Volume, and Laplacian
@@ -45,157 +44,17 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
 
-attribute [local instance] TauCeti.extChartAtMeasurableSpaceE TauCeti.extChartAtBorelSpaceE
-
-private lemma isSmoothForm_zero_smul_riemannianVolumeForm
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
-    {m : ℕ} (o : Manifold.Orientation I M (Fin m)) {f : M → ℝ} (hf : Continuous f) :
-    IsSmoothForm I 0 (fun x ↦ f x • riemannianVolumeForm o x) := by
-  rw [isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply]
-  intro x v
-  have hvol : IsSmoothForm I 0 (riemannianVolumeForm o) := by
-    have : IsManifold I ((0 : WithTop ℕ∞) + 1) M := by
-      simpa using (inferInstance : IsManifold I 1 M)
-    exact isSmoothForm_riemannianVolumeForm (n := 0) o
-  have hv := (isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply.mp hvol) x v
-  have hf' : ContMDiffAt I 𝓘(ℝ) 0 f x := (contMDiff_zero_iff.mpr hf).contMDiffAt
-  refine (hf'.mul hv).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
-  simp [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
-
-private lemma signedInChartAt_smul_riemannianVolumeForm
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    {m : ℕ} (l : Manifold.OrientationLift I M (Fin m))
-    (e_idx : Fin (Module.finrank ℝ E) ≃ Fin m)
-    (hl : l.modelOrientation = ((Module.finBasis ℝ E).reindex e_idx).orientation)
-    (f : M → ℝ) (α : M) {x : M} (hx : x ∈ (extChartAt I α).source) :
-    let o := Manifold.Orientation.mk l
-    let b := (Module.finBasis ℝ E).reindex e_idx
-    RoughForm.signedInChartAt (fun z ↦ f z • riemannianVolumeForm o z) b α
-        (fun z ↦ l.signAt α z) (extChartAt I α x) =
-      chartVolumeDensity (I := I) α x * f x := by
-  intro o b
-  have hx_src : x ∈ (chartAt H α).source := by rwa [extChartAt_source] at hx
-  have hx_base : x ∈ (trivializationAt E (TangentSpace I) α).baseSet := by
-    simpa only [TangentBundle.trivializationAt_baseSet] using hx_src
-  rw [RoughForm.signedInChartAt_apply_of_mem_source _ _ _ _ hx,
-    ← RoughForm.inCoordinates_eq_inChartAt _ hx]
-  simp only [ContinuousAlternatingMap.inCoordinates,
-    Bundle.Trivial.eq_trivialization M ℝ (trivializationAt ℝ (Trivial M ℝ) α),
-    Bundle.Trivial.continuousLinearMapAt_trivialization,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply,
-    ContinuousLinearMap.id_apply]
-  have hframe : ⇑((trivializationAt E (TangentSpace I) α).symmL ℝ x) ∘ ⇑b =
-      (trivializationAt E (TangentSpace I) α).basisAt b hx_base := by
-    funext i
-    rw [Function.comp_apply, Trivialization.symmL_apply _ hx_base, Trivialization.basisAt,
-      Module.Basis.map_apply, Trivialization.linearEquivAt_symm_apply]
-  rw [hframe, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
-  let _ := o.fact_finrank_tangentSpace x
-  set e := trivializationAt E (TangentSpace I) α
-  have hdet : (Matrix.gram ℝ (e.basisAt b hx_base)).det =
-      (Riemannian.Tensor.chartGramMatrix (I := I) α x).det := by
-    rw [Riemannian.Tensor.gram_basisAt_finBasis_reindex, Matrix.det_submatrix_equiv_self]
-  have hor_iff : (e.basisAt b hx_base).orientation = o.orientationAt x ↔
-      b.orientation = e.mapOrientation (Fin m) hx_base (o.orientationAt x) := by
-    rw [Trivialization.basisAt, Module.Basis.orientation_map, Trivialization.mapOrientation_apply,
-      ← Orientation.map_symm, Equiv.symm_apply_eq]
-  have hmap : e.mapOrientation (Fin m) hx_base (o.orientationAt x) =
-      l.chartOrientation α ⟨x, hx_src⟩ := by
-    simpa only [o, Manifold.Orientation.orientationAt_mk] using
-      l.mapOrientation_orientationAt hx_src
-  rw [riemannianVolumeForm_apply, chartVolumeDensity_def, ← hdet, l.signAt_of_mem hx_src]
-  rcases Int.units_eq_one_or (l.sign α ⟨x, hx_src⟩) with hs | hs
-  · have hor : (e.basisAt b hx_base).orientation = o.orientationAt x := by
-      rw [hor_iff, hmap, l.chartOrientation_eq_ite, hs]
-      simp only [↓reduceIte, hl]
-      rfl
-    rw [hs, (o.orientationAt x).volumeForm_apply_eq_sqrt_det_gram _ hor]
-    simp [mul_comm]
-  · have hor : (e.basisAt b hx_base).orientation ≠ o.orientationAt x := by
-      rw [ne_eq, hor_iff, hmap, l.chartOrientation_eq_ite, hs, hl]
-      have hne : (-1 : ℤˣ) ≠ 1 := by decide
-      simp only [hne, ↓reduceIte]
-      exact Module.Ray.ne_neg_self b.orientation
-    rw [hs, (o.orientationAt x).volumeForm_apply_eq_neg_sqrt_det_gram _ hor]
-    simp [mul_comm]
-
 /-- **Top-form integral of `f • dV_g` equals Bochner integral against `riemannianVolume`**:
 on any compact oriented manifold with a continuous Riemannian metric, integrating `f • dV_g`
 as a top differential form coincides with the Riemannian volume integral of `f`. -/
 theorem integralTopForm_smul_riemannianVolumeForm [CompactSpace M]
     [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     {m : ℕ} (o : Manifold.Orientation I M (Fin m)) {f : M → ℝ} (hf : Continuous f) :
     integralTopForm o (fun x ↦ f x • riemannianVolumeForm o x) =
-      ∫ x, f x ∂riemannianVolume I M := by
-  have hm : Module.finrank ℝ E = m := by simpa using o.card_eq.symm
-  let e_idx : Fin (Module.finrank ℝ E) ≃ Fin m := finCongr hm
-  let b : Module.Basis (Fin m) ℝ E := (Module.finBasis ℝ E).reindex e_idx
-  obtain ⟨l, rfl, hl⟩ := o.exists_lift_modelOrientation_eq b.orientation
-  obtain ⟨r, α, s, hcm, hsub, hdisj, hcover, hform⟩ :=
-    exists_chart_partition_integralTopForm l b
-  let φ : RoughForm I M ℝ m := fun x ↦ f x • riemannianVolumeForm (Manifold.Orientation.mk l) x
-  have hsm : IsSmoothForm I 0 φ := isSmoothForm_zero_smul_riemannianVolumeForm _ hf
-  have hint_top : IntegrableTopForm φ := hsm.integrableTopForm (isCompact_univ.of_isClosed_subset
-    (isClosed_tsupport _) (subset_univ _)) b
-  have hsign : (Orientation.signBasis l.modelOrientation b : ℝ) = 1 := by
-    rw [hl, Orientation.signBasis_orientation]; simp
-  rw [hform φ hint_top, hsign, one_mul]
-  have hs_meas : ∀ i, MeasurableSet (s i) := fun i ↦ by
-    have hcm_i : MeasurableSet ((extChartAt I (α i)) '' s i) := by
-      have h1 := (isChartMeasurable_iff (s i)).mp (hcm i) (α i)
-      rwa [inter_eq_right.mpr (hsub i)] at h1
-    have heq : s i = (extChartAt I (α i)).source ∩
-        (extChartAt I (α i)) ⁻¹' ((extChartAt I (α i)) '' s i) := by
-      ext x
-      constructor
-      · intro hx; exact ⟨hsub i hx, ⟨x, hx, rfl⟩⟩
-      · rintro ⟨hx_src, ⟨y, hy, hyx⟩⟩
-        have hxy : y = x := (extChartAt I (α i)).injOn (hsub i hy) hx_src hyx
-        rwa [← hxy]
-    rw [heq]
-    have hopen : IsOpen (extChartAt I (α i)).source := isOpen_extChartAt_source (α i)
-    have hcont : ContinuousOn (extChartAt I (α i)) (extChartAt I (α i)).source :=
-      continuousOn_extChartAt (α i)
-    have hsub_meas : Measurable (fun z : (extChartAt I (α i)).source ↦ extChartAt I (α i) z) :=
-      hcont.domRestrict.measurable
-    have hpre : MeasurableSet
-        (Subtype.val '' ((fun z : (extChartAt I (α i)).source ↦ extChartAt I (α i) z) ⁻¹'
-          ((extChartAt I (α i)) '' s i))) :=
-      (MeasurableEmbedding.subtype_coe hopen.measurableSet).measurableSet_image.mpr
-        (hsub_meas hcm_i)
-    convert hpre using 1
-    ext x
-    simp only [mem_inter_iff, mem_preimage, mem_image, Subtype.exists, exists_and_right,
-      exists_eq_right]
-    exact ⟨fun ⟨hx, hy⟩ ↦ ⟨hx, hy⟩, fun ⟨hx, hy⟩ ↦ ⟨hx, hy⟩⟩
-  have hpiece : ∀ i,
-      ∫ y in (extChartAt I (α i)) '' s i,
-          φ.signedInChartAt b (α i) (fun x ↦ l.signAt (α i) x) y ∂b.addHaar =
-        ∫ x in s i, f x ∂riemannianVolume I M := fun i ↦ by
-    have hsub' : s i ⊆ (chartAt H (α i)).source := by
-      simpa only [extChartAt_source] using hsub i
-    rw [setIntegral_riemannianVolume_of_subset hsub' (hs_meas i) f]
-    have hhaar : b.addHaar = (Module.finBasis ℝ E).addHaar := Module.Basis.addHaar_reindex _ _
-    rw [hhaar]
-    have himg_meas : MeasurableSet ((extChartAt I (α i)) '' s i) := by
-      have h1 := (isChartMeasurable_iff (s i)).mp (hcm i) (α i)
-      rwa [inter_eq_right.mpr (hsub i)] at h1
-    refine setIntegral_congr_fun himg_meas fun y hy ↦ ?_
-    rcases hy with ⟨x, hx, rfl⟩
-    have hx_src : x ∈ (extChartAt I (α i)).source := hsub i hx
-    rw [(extChartAt I (α i)).left_inv hx_src, smul_eq_mul]
-    exact signedInChartAt_smul_riemannianVolumeForm l e_idx hl f (α i) hx_src
-  simp_rw [hpiece]
-  have hf_int : Integrable f (riemannianVolume I M) := hf.integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace f)
-  rw [← integral_biUnion_finset (Finset.univ) (fun i _ ↦ hs_meas i)
-    (fun i _ j _ hij ↦ hdisj hij) (fun i _ ↦ hf_int.integrableOn)]
-  simp only [Finset.mem_univ, iUnion_true, hcover, Measure.restrict_univ]
+      ∫ x, f x ∂riemannianVolume I M :=
+  TauCeti.integralTopForm_smul_riemannianVolumeForm o hf (HasCompactSupport.of_compactSpace f)
 
 end TopFormMeasureBridge
 
@@ -369,22 +228,20 @@ theorem integralTopForm_smul_volumeForm_eq_integral_withMetric [CompactSpace M]
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     {f : M → ℝ} (hf : Continuous f) :
     integralTopForm (complexOrientationFin E M hn)
-        (fun x ↦ f x • (σ.volumeForm n).1 x) =
+        (fun x ↦ f x • (σ.volumeForm n).val x) =
       ∫ x : KahlerSpace hσ, f x.ofWithMetric ∂kahlerVolume hσ := by
   let _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let _ : MeasurableSpace M := borel M
   let _ : BorelSpace M := ⟨rfl⟩
   let _ := kahlerRiemannianBundleLocal hσ
-  let _ := kahlerContMDiffRiemannianBundleLocal hσ
-  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) 0 E (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   let _ : IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
     Bundle.instIsContinuousRiemannianBundle
       hσ.toContMDiffRiemannianMetric.toContinuousRiemannianMetric
-  have hvol : (fun x ↦ f x • (σ.volumeForm n).1 x) =
+  have hvol : (fun x ↦ f x • (σ.volumeForm n).val x) =
       fun x ↦ f x • riemannianVolumeForm (complexOrientationFin E M hn) x :=
     funext fun x ↦ congrArg (f x • ·) (volumeForm_eq_riemannianVolumeForm hσ hn x)
-  rw [hvol, integralTopForm_smul_riemannianVolumeForm _ hf,
+  rw [hvol, TauCeti.integralTopForm_smul_riemannianVolumeForm _ hf
+      (HasCompactSupport.of_compactSpace f),
     WithMetric.integral_comp_ofWithMetric hσ.toContMDiffRiemannianMetric f]
 
 /-- Smooth-function specialization of `integralTopForm_smul_volumeForm_eq_integral_withMetric`. -/
@@ -392,7 +249,7 @@ theorem integralTopForm_funSMul_volumeForm_eq_integral_withMetric [CompactSpace 
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     integralTopForm (complexOrientationFin E M hn)
-        (SmoothForm.funSMulₗ f (σ.volumeForm n)).1 =
+        (SmoothForm.funSMulₗ f (σ.volumeForm n)).val =
       ∫ x : KahlerSpace hσ, f x.ofWithMetric ∂kahlerVolume hσ := by
   rw [SmoothForm.coe_funSMulₗ]
   exact integralTopForm_smul_volumeForm_eq_integral_withMetric hσ hn f.contMDiff.continuous
@@ -408,7 +265,7 @@ theorem mongeAmpereTotalVolume_eq_riemannianTotalVolume [CompactSpace M]
     (f := fun _ ↦ (1 : ℝ)) continuous_const
   simp only [one_smul, integral_const, smul_eq_mul, mul_one, ← riemannianTotalVolume_def] at h1
   rw [SmoothTwoForm.mongeAmpereTotalVolume_def, ← integralTopForm_smul]
-  have hvf : ((n.factorial : ℝ)⁻¹ • (σ.wedgePow n).1) = (σ.volumeForm n).1 := by
+  have hvf : ((n.factorial : ℝ)⁻¹ • (σ.wedgePow n).val) = (σ.volumeForm n).val := by
     funext x
     rw [Pi.smul_apply, SmoothForm.wedgePow_apply, SmoothTwoForm.volumeForm_apply]
   rw [hvf, h1]
@@ -500,15 +357,15 @@ theorem realIDelDelBar_eval₂_apply_J {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ 
         (CovariantDerivative.leviCivitaConnection 𝓘(ℝ, E) M) hX_md hY_md
       rw [h0] at ht
       exact sub_eq_zero.mp ht.symm
-    have hsmulY : mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E u).1 y ![Y y]) x (X x) =
+    have hsmulY : mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E u).val y ![Y y]) x (X x) =
         -(2⁻¹ : ℝ) * mvfderiv 𝓘(ℝ, E) (fun y ↦ mvfderiv 𝓘(ℝ, E) u y (J y (Y y))) x (X x) := by
-      have hfn : (fun y ↦ (realHalfDC E u).1 y ![Y y]) =
+      have hfn : (fun y ↦ (realHalfDC E u).val y ![Y y]) =
           (-(2⁻¹ : ℝ)) • fun y ↦ mvfderiv 𝓘(ℝ, E) u y (J y (Y y)) := by
         funext y; exact realHalfDC_apply u y (Y y)
       rw [hfn, mvfderiv_const_smul_field]; rfl
-    have hsmulX : mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E u).1 y ![X y]) x (Y x) =
+    have hsmulX : mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E u).val y ![X y]) x (Y x) =
         -(2⁻¹ : ℝ) * mvfderiv 𝓘(ℝ, E) (fun y ↦ mvfderiv 𝓘(ℝ, E) u y (J y (X y))) x (Y x) := by
-      have hfn : (fun y ↦ (realHalfDC E u).1 y ![X y]) =
+      have hfn : (fun y ↦ (realHalfDC E u).val y ![X y]) =
           (-(2⁻¹ : ℝ)) • fun y ↦ mvfderiv 𝓘(ℝ, E) u y (J y (X y)) := by
         funext y; exact realHalfDC_apply u y (X y)
       rw [hfn, mvfderiv_const_smul_field]; rfl
@@ -521,9 +378,9 @@ theorem realIDelDelBar_eval₂_apply_J {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ 
       dsimp only
       rw [(J.toEndomorphism x).map_sub, (mvfderiv 𝓘(ℝ, E) u x).map_sub]
     have hd_eq : (realIDelDelBar E u).eval₂ x (X x) (Y x) =
-        mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E u).1 y ![Y y]) x (X x) -
-        mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E u).1 y ![X y]) x (Y x) -
-        (realHalfDC E u).1 x ![mlieBracket 𝓘(ℝ, E) X Y x] := by
+        mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E u).val y ![Y y]) x (X x) -
+        mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E u).val y ![X y]) x (Y x) -
+        (realHalfDC E u).val x ![mlieBracket 𝓘(ℝ, E) X Y x] := by
       rw [SmoothBundleForm.eval₂_apply, coe_realIDelDelBar]
       exact SmoothForm.mextDeriv_apply_one (φ := realHalfDC E u) hX_md hY_md
     rw [← hXx, ← hYx, hd_eq, hsmulY, hsmulX, realHalfDC_apply]

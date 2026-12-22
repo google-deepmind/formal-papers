@@ -66,6 +66,8 @@ assumptions):
   Ch. 1, doi:10.1007/978-3-662-70107-2.
 * J. M. Howie, *Fundamentals of Semigroup Theory* (1995), London Mathematical Society Monographs,
   New Series **12**, Oxford University Press, Ch. 1, ISBN 0-19-851194-9.
+* Anagha Khiste, Ganesh Tarte, Vinayak Joshi, *A Proof of the Conjecture on complemented
+  zero-divisor graphs of semigroups*, arXiv:2604.15535 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -108,14 +110,14 @@ private lemma cycle_shorten_eq_start {n : ℕ}
     {q : (Semigroup.zeroDivisorGraph S).Walk z' w₃}
     (hnod : (v :: y :: (q.support.reverse ++ [z, u])).Nodup)
     (hlen_q : q.length + 5 = n)
-    (huz' : u ≠ z') (hc_val : y.1 * z.1 = u.1) :
+    (huz' : u ≠ z') (hc_val : y.val * z.val = u.val) :
     ∃ (p' : (Semigroup.zeroDivisorGraph S).Walk v u),
       (SimpleGraph.Walk.cons huv p').IsCycle ∧ (SimpleGraph.Walk.cons huv p').length = n - 1 := by
-  have hu_z' : u.1 * z'.1 = 0 := by
-    have hzz'0 : z.1 * z'.1 = 0 := (zeroDivisorGraph_adj.mp hzz').2
+  have hu_z' : u.val * z'.val = 0 := by
+    have hzz'0 : z.val * z'.val = 0 := (zeroDivisorGraph_adj.mp hzz').2
     rw [← hc_val, mul_assoc, hzz'0, mul_zero]
   have hz'u : (Semigroup.zeroDivisorGraph S).Adj z' u :=
-    ⟨huz'.symm, mul_comm' u.1 z'.1 ▸ hu_z'⟩
+    ⟨huz'.symm, mul_comm' u.val z'.val ▸ hu_z'⟩
   let q' : (Semigroup.zeroDivisorGraph S).Walk w₃ u :=
     (SimpleGraph.Walk.cons hz'u.symm q).reverse
   let p' : (Semigroup.zeroDivisorGraph S).Walk v u :=
@@ -151,7 +153,7 @@ private lemma cycle_shorten_eq_snd {n : ℕ} (hn5 : 5 ≤ n)
     (hw : (SimpleGraph.Walk.cons huv
       (SimpleGraph.Walk.cons hvy (SimpleGraph.Walk.cons hyw₃ p₂))).IsCycle)
     (hp₂_len : p₂.length + 3 = n) (hvw₃ : v ≠ w₃)
-    (hvw₃_mul : v.1 * w₃.1 = 0) :
+    (hvw₃_mul : v.val * w₃.val = 0) :
     ∃ (p' : (Semigroup.zeroDivisorGraph S).Walk v u),
       (SimpleGraph.Walk.cons huv p').IsCycle ∧ (SimpleGraph.Walk.cons huv p').length = n - 1 := by
   have hvw₃_adj : (Semigroup.zeroDivisorGraph S).Adj v w₃ := ⟨hvw₃, hvw₃_mul⟩
@@ -243,19 +245,20 @@ private lemma triangle_or_fourCycle_of_cons_isCycle :
             have huz' : u ≠ z' := fun h ↦
               List.disjoint_of_nodup_append hnod_rest hz'_mem (h ▸ by simp)
             -- Step 3: case split on `y * z = 0` vs `y * z ≠ 0`.
-            rcases eq_or_ne (y.1 * z.1) 0 with hyz0 | hyz_ne0
+            rcases eq_or_ne (y.val * z.val) 0 with hyz0 | hyz_ne0
             · have hyz_adj : (Semigroup.zeroDivisorGraph S).Adj y z := ⟨hyz, hyz0⟩
               refine ⟨SimpleGraph.Walk.cons huv (SimpleGraph.Walk.cons hvy
                 (SimpleGraph.Walk.cons hyz_adj (SimpleGraph.Walk.cons huz.symm .nil))),
                 isCycle_four hyu.symm hvz huv hvy hyz_adj huz.symm, Or.inr rfl, by simp⟩
-            · have hcz_u : (y.1 * z.1) * u.1 = 0 := by
-                have hzu0 : z.1 * u.1 = 0 := (zeroDivisorGraph_adj.mp huz.symm).2
+            · have hcz_u : (y.val * z.val) * u.val = 0 := by
+                have hzu0 : z.val * u.val = 0 := (zeroDivisorGraph_adj.mp huz.symm).2
                 rw [mul_assoc, hzu0, mul_zero]
-              have hcz_v : (y.1 * z.1) * v.1 = 0 := by
-                have hyv0 : y.1 * v.1 = 0 := (zeroDivisorGraph_adj.mp hvy.symm).2
-                rw [mul_comm' (y.1 * z.1) v.1, ← mul_assoc, mul_comm' v.1 y.1, hyv0, zero_mul]
+              have hcz_v : (y.val * z.val) * v.val = 0 := by
+                have hyv0 : y.val * v.val = 0 := (zeroDivisorGraph_adj.mp hvy.symm).2
+                rw [mul_comm' (y.val * z.val) v.val, ← mul_assoc, mul_comm' v.val y.val, hyv0,
+                    zero_mul]
               let c : Semigroup.nonZeroZeroDivisors S :=
-                ⟨y.1 * z.1, mem_nonZeroZeroDivisors_of_mul_eq_zero hyz_ne0 u.2.1 hcz_u⟩
+                ⟨y.val * z.val, mem_nonZeroZeroDivisors_of_mul_eq_zero hyz_ne0 u.property.1 hcz_u⟩
               by_cases hcu : c = u
               · have hlen_q : q.length + 5 = n := by
                   have hp₂_len' : p₂.length = 2 + q.length := by
@@ -267,17 +270,17 @@ private lemma triangle_or_fourCycle_of_cons_isCycle :
                   huv hvy hyw₃ hzz' hnod hlen_q huz' (congrArg Subtype.val hcu)
                 exact ih (n - 1) (by omega) huv p' hw'_cyc hw'_len
               · by_cases hcv : c = v
-                · have hvw₃_mul : v.1 * w₃.1 = 0 := by
-                    have hcv_val : c.1 = v.1 := congrArg Subtype.val hcv
-                    have hyw₃0 : y.1 * w₃.1 = 0 := (zeroDivisorGraph_adj.mp hyw₃).2
+                · have hvw₃_mul : v.val * w₃.val = 0 := by
+                    have hcv_val : c.val = v.val := congrArg Subtype.val hcv
+                    have hyw₃0 : y.val * w₃.val = 0 := (zeroDivisorGraph_adj.mp hyw₃).2
                     rw [← hcv_val]
-                    change (y.1 * z.1) * w₃.1 = 0
-                    rw [mul_comm' y.1 z.1, mul_assoc, hyw₃0, mul_zero]
+                    change (y.val * z.val) * w₃.val = 0
+                    rw [mul_comm' y.val z.val, mul_assoc, hyw₃0, mul_zero]
                   obtain ⟨p', hw'_cyc, hw'_len⟩ := cycle_shorten_eq_snd
                     hn5 huv hvy hyw₃ hw hp₂_len hvw₃ hvw₃_mul
                   exact ih (n - 1) (by omega) huv p' hw'_cyc hw'_len
                 · have hvc : (Semigroup.zeroDivisorGraph S).Adj v c :=
-                    ⟨Ne.symm hcv, mul_comm' c.1 v.1 ▸ hcz_v⟩
+                    ⟨Ne.symm hcv, mul_comm' c.val v.val ▸ hcz_v⟩
                   have hcu_adj : (Semigroup.zeroDivisorGraph S).Adj c u := ⟨hcu, hcz_u⟩
                   refine ⟨SimpleGraph.Walk.cons huv (SimpleGraph.Walk.cons hvc
                     (SimpleGraph.Walk.cons hcu_adj .nil)),
@@ -473,74 +476,75 @@ or $4$-cycle in `Semigroup.zeroDivisorGraph S`. -/
 theorem exists_triangle_or_fourCycle_of_core_adj
     {u v : (Semigroup.zeroDivisorGraph S).coreSet}
     (huv : (Semigroup.zeroDivisorGraph S).core.Adj u v) :
-    ∃ w : (Semigroup.zeroDivisorGraph S).Walk u.1 u.1,
-      w.IsCycle ∧ (w.length = 3 ∨ w.length = 4) ∧ s(u.1, v.1) ∈ w.edges := by
+    ∃ w : (Semigroup.zeroDivisorGraph S).Walk u.val u.val,
+      w.IsCycle ∧ (w.length = 3 ∨ w.length = 4) ∧ s(u.val, v.val) ∈ w.edges := by
   classical
-  have huv' : (Semigroup.zeroDivisorGraph S).Adj u.1 v.1 := huv
+  have huv' : (Semigroup.zeroDivisorGraph S).Adj u.val v.val := huv
   -- Step 1: Extract two-step cycle starts from `u` and `v`.
   obtain ⟨wu, u₁, u₂, hwu, hlu, _, _, hu02, hu01, hu12, huedge⟩ :=
-    exists_cycle_two_step_from_coreSet u.2
+    exists_cycle_two_step_from_coreSet u.property
   obtain ⟨wv, v₁, v₂, hwv, hlv, _, _, hv02, hv01, hv12, hvedge⟩ :=
-    exists_cycle_two_step_from_coreSet v.2
+    exists_cycle_two_step_from_coreSet v.property
   -- Step 2: Handle degenerate overlaps among `{u, v, u₁, v₁}` or `u₁ * v₁ = 0`.
-  by_cases hu1v : u₁ = v.1
+  by_cases hu1v : u₁ = v.val
   · exact ⟨wu, hwu, hlu, hu1v ▸ huedge⟩
-  by_cases hv1u : v₁ = u.1
-  · have hmem : u.1 ∈ wv.support := hv1u ▸ SimpleGraph.Walk.snd_mem_support_of_mem_edges _ hvedge
-    refine ⟨wv.rotate u.1 hmem, hwv.rotate hmem, ?_, ?_⟩
+  by_cases hv1u : v₁ = u.val
+  · have hmem : u.val ∈ wv.support := hv1u ▸ SimpleGraph.Walk.snd_mem_support_of_mem_edges _ hvedge
+    refine ⟨wv.rotate u.val hmem, hwv.rotate hmem, ?_, ?_⟩
     · simpa only [SimpleGraph.Walk.length_rotate] using hlv
-    · rw [(SimpleGraph.Walk.rotate_edges wv u.1 hmem).mem_iff, Sym2.eq_swap]
+    · rw [(SimpleGraph.Walk.rotate_edges wv u.val hmem).mem_iff, Sym2.eq_swap]
       exact hv1u ▸ hvedge
   by_cases hu1v1 : u₁ = v₁
   · exact ⟨SimpleGraph.Walk.cons huv' (SimpleGraph.Walk.cons hv01
       (SimpleGraph.Walk.cons (hu1v1 ▸ hu01.symm) .nil)),
       isCycle_triangle huv' hv01 (hu1v1 ▸ hu01.symm), Or.inl rfl, by simp⟩
-  by_cases hmul : u₁.1 * v₁.1 = 0
+  by_cases hmul : u₁.val * v₁.val = 0
   · have hu1v1_adj : (Semigroup.zeroDivisorGraph S).Adj v₁ u₁ :=
-      ⟨Ne.symm hu1v1, mul_comm' v₁.1 u₁.1 ▸ hmul⟩
+      ⟨Ne.symm hu1v1, mul_comm' v₁.val u₁.val ▸ hmul⟩
     exact ⟨SimpleGraph.Walk.cons huv' (SimpleGraph.Walk.cons hv01
       (SimpleGraph.Walk.cons hu1v1_adj (SimpleGraph.Walk.cons hu01.symm .nil))),
       isCycle_four (Ne.symm hv1u) (Ne.symm hu1v) huv' hv01 hu1v1_adj hu01.symm, Or.inr rfl,
       by simp⟩
   -- Step 3: When `c = u₁ * v₁ ≠ 0`, build a 3-cycle unless `c = u` or `c = v` (giving a 3/4-cycle
   -- via `v₂` or `u₂`).
-  have hcu0 : (u₁.1 * v₁.1) * u.1.1 = 0 := by
-    have huu10 : u₁.1 * u.1.1 = 0 := (zeroDivisorGraph_adj.mp hu01.symm).2
-    rw [mul_comm' u₁.1 v₁.1, mul_assoc, huu10, mul_zero]
-  have hcv0 : (u₁.1 * v₁.1) * v.1.1 = 0 := by
-    have hvv10 : v₁.1 * v.1.1 = 0 := (zeroDivisorGraph_adj.mp hv01.symm).2
+  have hcu0 : (u₁.val * v₁.val) * u.val.val = 0 := by
+    have huu10 : u₁.val * u.val.val = 0 := (zeroDivisorGraph_adj.mp hu01.symm).2
+    rw [mul_comm' u₁.val v₁.val, mul_assoc, huu10, mul_zero]
+  have hcv0 : (u₁.val * v₁.val) * v.val.val = 0 := by
+    have hvv10 : v₁.val * v.val.val = 0 := (zeroDivisorGraph_adj.mp hv01.symm).2
     rw [mul_assoc, hvv10, mul_zero]
   let c : Semigroup.nonZeroZeroDivisors S :=
-    ⟨u₁.1 * v₁.1, mem_nonZeroZeroDivisors_of_mul_eq_zero hmul u.1.2.1 hcu0⟩
-  by_cases hcu : c = u.1
-  · have hv2u0 : v₂.1 * u.1.1 = 0 := by
-      have hcval : u.1.1 = u₁.1 * v₁.1 := (congrArg Subtype.val hcu).symm
-      have hv120 : v₁.1 * v₂.1 = 0 := (zeroDivisorGraph_adj.mp hv12).2
-      rw [mul_comm' v₂.1 u.1.1, hcval, mul_assoc, hv120, mul_zero]
-    by_cases hv2u : v₂ = u.1
+    ⟨u₁.val * v₁.val, mem_nonZeroZeroDivisors_of_mul_eq_zero hmul u.val.property.1 hcu0⟩
+  by_cases hcu : c = u.val
+  · have hv2u0 : v₂.val * u.val.val = 0 := by
+      have hcval : u.val.val = u₁.val * v₁.val := (congrArg Subtype.val hcu).symm
+      have hv120 : v₁.val * v₂.val = 0 := (zeroDivisorGraph_adj.mp hv12).2
+      rw [mul_comm' v₂.val u.val.val, hcval, mul_assoc, hv120, mul_zero]
+    by_cases hv2u : v₂ = u.val
     · exact ⟨SimpleGraph.Walk.cons huv' (SimpleGraph.Walk.cons hv01
         (SimpleGraph.Walk.cons (hv2u ▸ hv12) .nil)),
         isCycle_triangle huv' hv01 (hv2u ▸ hv12), Or.inl rfl, by simp⟩
-    · have hv2u_adj : (Semigroup.zeroDivisorGraph S).Adj v₂ u.1 := ⟨hv2u, hv2u0⟩
+    · have hv2u_adj : (Semigroup.zeroDivisorGraph S).Adj v₂ u.val := ⟨hv2u, hv2u0⟩
       exact ⟨SimpleGraph.Walk.cons huv' (SimpleGraph.Walk.cons hv01
         (SimpleGraph.Walk.cons hv12 (SimpleGraph.Walk.cons hv2u_adj .nil))),
         isCycle_four (Ne.symm hv1u) hv02 huv' hv01 hv12 hv2u_adj, Or.inr rfl, by simp⟩
-  by_cases hcv : c = v.1
-  · have hu2v0 : v.1.1 * u₂.1 = 0 := by
-      have hcval : v.1.1 = u₁.1 * v₁.1 := (congrArg Subtype.val hcv).symm
-      have hu120 : u₁.1 * u₂.1 = 0 := (zeroDivisorGraph_adj.mp hu12).2
-      rw [hcval, mul_comm' u₁.1 v₁.1, mul_assoc, hu120, mul_zero]
-    by_cases hu2v : u₂ = v.1
+  by_cases hcv : c = v.val
+  · have hu2v0 : v.val.val * u₂.val = 0 := by
+      have hcval : v.val.val = u₁.val * v₁.val := (congrArg Subtype.val hcv).symm
+      have hu120 : u₁.val * u₂.val = 0 := (zeroDivisorGraph_adj.mp hu12).2
+      rw [hcval, mul_comm' u₁.val v₁.val, mul_assoc, hu120, mul_zero]
+    by_cases hu2v : u₂ = v.val
     · exact ⟨SimpleGraph.Walk.cons huv' (SimpleGraph.Walk.cons (hu2v ▸ hu12.symm)
         (SimpleGraph.Walk.cons hu01.symm .nil)),
         isCycle_triangle huv' (hu2v ▸ hu12.symm) hu01.symm, Or.inl rfl, by simp⟩
-    · have hvu2_adj : (Semigroup.zeroDivisorGraph S).Adj v.1 u₂ := ⟨Ne.symm hu2v, hu2v0⟩
+    · have hvu2_adj : (Semigroup.zeroDivisorGraph S).Adj v.val u₂ := ⟨Ne.symm hu2v, hu2v0⟩
       exact ⟨SimpleGraph.Walk.cons huv' (SimpleGraph.Walk.cons hvu2_adj
         (SimpleGraph.Walk.cons hu12.symm (SimpleGraph.Walk.cons hu01.symm .nil))),
         isCycle_four hu02 (Ne.symm hu1v) huv' hvu2_adj hu12.symm hu01.symm, Or.inr rfl,
         by simp⟩
-  have hvc : (Semigroup.zeroDivisorGraph S).Adj v.1 c := ⟨Ne.symm hcv, mul_comm' c.1 v.1.1 ▸ hcv0⟩
-  have hcu_adj : (Semigroup.zeroDivisorGraph S).Adj c u.1 := ⟨hcu, hcu0⟩
+  have hvc : (Semigroup.zeroDivisorGraph S).Adj v.val c :=
+      ⟨Ne.symm hcv, mul_comm' c.val v.val.val ▸ hcv0⟩
+  have hcu_adj : (Semigroup.zeroDivisorGraph S).Adj c u.val := ⟨hcu, hcu0⟩
   exact ⟨SimpleGraph.Walk.cons huv'
       (SimpleGraph.Walk.cons hvc (SimpleGraph.Walk.cons hcu_adj .nil)),
     isCycle_triangle huv' hvc hcu_adj, Or.inl rfl, by simp⟩
@@ -551,8 +555,8 @@ simple $3$-cycles or $4$-cycles in `Semigroup.zeroDivisorGraph S`. -/
 theorem core_adj_iff_exists_triangle_or_fourCycle
     {u v : (Semigroup.zeroDivisorGraph S).coreSet} :
     (Semigroup.zeroDivisorGraph S).core.Adj u v ↔
-      ∃ w : (Semigroup.zeroDivisorGraph S).Walk u.1 u.1,
-        w.IsCycle ∧ (w.length = 3 ∨ w.length = 4) ∧ s(u.1, v.1) ∈ w.edges :=
+      ∃ w : (Semigroup.zeroDivisorGraph S).Walk u.val u.val,
+        w.IsCycle ∧ (w.length = 3 ∨ w.length = 4) ∧ s(u.val, v.val) ∈ w.edges :=
   ⟨exists_triangle_or_fourCycle_of_core_adj S,
     fun ⟨w, _, _, hedge⟩ ↦ w.adj_of_mem_edges hedge⟩
 
@@ -585,27 +589,27 @@ theorem neighborSet_eq_singleton_of_adj_coreSet_of_notMem_coreSet
   by_contra hyc₀
   -- Step 1: Rule out triangles on `x` and pick a 3/4-cycle start `c₀ - c₁ - c₂` from `c₀`.
   have hxy' : (Semigroup.zeroDivisorGraph S).Adj x y := hxy
-  have hxy0 : x.1 * y.1 = 0 := (zeroDivisorGraph_adj.mp hxy').2
+  have hxy0 : x.val * y.val = 0 := (zeroDivisorGraph_adj.mp hxy').2
   have hc₀y_nadj : ¬ (Semigroup.zeroDivisorGraph S).Adj c₀ y := fun hc₀y ↦
     hx (SimpleGraph.mem_coreSet_of_triangle hxc₀ hc₀y hxy'.symm)
   obtain ⟨c₁, c₂, hc₁, hc₂, hc₀₂, hc₀₁, hc₁₂⟩ := exists_two_step_from_coreSet hc₀
   have hxc₁_nadj : ¬ (Semigroup.zeroDivisorGraph S).Adj x c₁ := fun hxc₁ ↦
     hx (SimpleGraph.mem_coreSet_of_triangle hxc₀ hc₀₁ hxc₁.symm)
   -- Step 2: Construct `u = x * c₁ ∈ Z*(S)` and check its annihilations with `c₀`, `c₂`, and `y`.
-  have hu_ne0 : x.1 * c₁.1 ≠ 0 := fun hmul ↦
+  have hu_ne0 : x.val * c₁.val ≠ 0 := fun hmul ↦
     hxc₁_nadj ⟨fun heq ↦ hx (heq ▸ hc₁), hmul⟩
-  have huc₀0 : (x.1 * c₁.1) * c₀.1 = 0 := by
-    have hc₁₀0 : c₁.1 * c₀.1 = 0 := (zeroDivisorGraph_adj.mp hc₀₁.symm).2
+  have huc₀0 : (x.val * c₁.val) * c₀.val = 0 := by
+    have hc₁₀0 : c₁.val * c₀.val = 0 := (zeroDivisorGraph_adj.mp hc₀₁.symm).2
     rw [mul_assoc, hc₁₀0, mul_zero]
-  have huc₂0 : (x.1 * c₁.1) * c₂.1 = 0 := by
-    have hc₁₂0 : c₁.1 * c₂.1 = 0 := (zeroDivisorGraph_adj.mp hc₁₂).2
+  have huc₂0 : (x.val * c₁.val) * c₂.val = 0 := by
+    have hc₁₂0 : c₁.val * c₂.val = 0 := (zeroDivisorGraph_adj.mp hc₁₂).2
     rw [mul_assoc, hc₁₂0, mul_zero]
-  have huy0 : (x.1 * c₁.1) * y.1 = 0 := by
-    calc (x.1 * c₁.1) * y.1 = (x.1 * y.1) * c₁.1 := by
-          rw [mul_assoc, mul_comm' c₁.1 y.1, ← mul_assoc]
+  have huy0 : (x.val * c₁.val) * y.val = 0 := by
+    calc (x.val * c₁.val) * y.val = (x.val * y.val) * c₁.val := by
+          rw [mul_assoc, mul_comm' c₁.val y.val, ← mul_assoc]
       _ = 0 := by rw [hxy0, zero_mul]
   let u : Semigroup.nonZeroZeroDivisors S :=
-    ⟨x.1 * c₁.1, mem_nonZeroZeroDivisors_of_mul_eq_zero hu_ne0 c₀.2.1 huc₀0⟩
+    ⟨x.val * c₁.val, mem_nonZeroZeroDivisors_of_mul_eq_zero hu_ne0 c₀.property.1 huc₀0⟩
   -- Step 3: Show `u ∉ {c₀, y, x}`, yielding the 4-cycle `x - c₀ - u - y - x` through `x`.
   have huc₀_ne : u ≠ c₀ := fun heq ↦
     hc₀y_nadj ⟨Ne.symm hyc₀, (congrArg Subtype.val heq) ▸ huy0⟩
@@ -617,7 +621,7 @@ theorem neighborSet_eq_singleton_of_adj_coreSet_of_notMem_coreSet
     exact hx (SimpleGraph.mem_coreSet_of_four_cycle (fun h ↦ hx (h ▸ hc₁)) hc₀₂
       hxc₀ hc₀₁ hc₁₂ hxc₂.symm)
   have hc₀u : (Semigroup.zeroDivisorGraph S).Adj c₀ u :=
-    ⟨huc₀_ne.symm, mul_comm' u.1 c₀.1 ▸ huc₀0⟩
+    ⟨huc₀_ne.symm, mul_comm' u.val c₀.val ▸ huc₀0⟩
   have huy_adj : (Semigroup.zeroDivisorGraph S).Adj u y := ⟨huy_ne, huy0⟩
   exact hx (SimpleGraph.mem_coreSet_of_four_cycle hux_ne.symm (Ne.symm hyc₀)
     hxc₀ hc₀u huy_adj hxy'.symm)
@@ -755,7 +759,7 @@ triangle inside `coreSet`, while every coatom lies outside `coreSet` and has deg
 theorem InfSemigroup.finThree_coreSet_and_degree_one_witness :
     let G := Semigroup.zeroDivisorGraph (Semigroup.InfSemigroup (Set (Fin 3)))
     ∃ v0 ∈ G.coreSet, ∃ v01 : Semigroup.nonZeroZeroDivisors (Semigroup.InfSemigroup (Set (Fin 3))),
-      v0.1.val = {0} ∧ v01.1.val = ({2}ᶜ : Set (Fin 3)) ∧
+      v0.val.val = {0} ∧ v01.val.val = ({2}ᶜ : Set (Fin 3)) ∧
       v01 ∉ G.coreSet ∧ Nat.card (G.neighborSet v01) = 1 ∧
       ∀ [Fintype (G.neighborSet v01)], G.degree v01 = 1 := by
   have hsing : ∀ i : Fin 3, ({i} : Set (Fin 3)) ≠ Set.univ := fun i hu ↦ by
@@ -795,10 +799,10 @@ theorem InfSemigroup.finThree_coreSet_and_degree_one_witness :
     refine ⟨fun hdj ↦ Subtype.ext (InfSemigroup.ext ?_), fun hu ↦ ?_⟩
     · ext x
       refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-      · change Disjoint ({2}ᶜ : Set (Fin 3)) u.1.val at hdj
+      · change Disjoint ({2}ᶜ : Set (Fin 3)) u.val.val at hdj
         by_contra hx2
         exact Set.disjoint_left.mp hdj hx2 hx
-      · obtain ⟨y, hy⟩ := (InfSemigroup.mem_nonZeroZeroDivisors_set_iff.mp u.2).1
+      · obtain ⟨y, hy⟩ := (InfSemigroup.mem_nonZeroZeroDivisors_set_iff.mp u.property).1
         have hy2 : y = 2 := by
           by_contra hy2
           exact Set.disjoint_left.mp hdj hy2 hy

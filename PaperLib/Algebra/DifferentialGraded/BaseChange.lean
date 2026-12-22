@@ -58,6 +58,11 @@ model zig-zag invariance, and the cohomology-injective reconstruction property
   `TauCeti.IsInjCohomReconstruction.comp_dgAlgEquiv`.
 * `TauCeti.exists_cohomologyInjective_trivSqZeroExt_witness`,
   `TauCeti.exists_not_cohomologyMap_injective_witness`.
+
+## References
+
+* Michael Wemyss, *The taming of 3-fold flops*, arXiv:2610.31079 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,7 +102,7 @@ noncomputable def DGAlgHom.baseChangeRight (S : Type uS) [CommRing S] [Algebra R
         induction y with
         | tmul s a =>
           simpa [Submodule.coe_toBaseChange_tmul, mul_one] using
-            Submodule.tmul_mem_baseChange_of_mem s (GradedFunLike.map_mem f a.2)
+            Submodule.tmul_mem_baseChange_of_mem s (GradedFunLike.map_mem f a.property)
         | add x₁ x₂ hx₁ hx₂ =>
           simp only [Submodule.coe_add, map_add]
           exact add_mem hx₁ hx₂ }
@@ -195,18 +200,18 @@ noncomputable def restrictGoodTruncation (f : DGAlgHom hA hB) :
   toGradedAlgHom :=
     { toAlgHom :=
         (f.toGradedAlgHom.toAlgHom.comp hA.goodTruncation.val).codRestrict hB.goodTruncation
-          (fun x ↦ map_mem_goodTruncation f x.2)
+          (fun x ↦ map_mem_goodTruncation f x.property)
       map_mem := fun {p x} hx ↦
         (Subalgebra.mem_grading_iff _ ℬ).mpr
           (GradedFunLike.map_mem f ((Subalgebra.mem_grading_iff _ 𝒜).mp hx)) }
   map_d' x := by
     apply Subtype.ext
-    exact f.map_d x.1
+    exact f.map_d x.val
 
 /-- Underlying value of `restrictGoodTruncation f`. -/
 @[simp, grind =]
 theorem coe_restrictGoodTruncation_apply (f : DGAlgHom hA hB) (x : hA.goodTruncation) :
-    (restrictGoodTruncation f x : B) = f x.1 :=
+    (restrictGoodTruncation f x : B) = f x.val :=
   rfl
 
 /-- Naturality of the canonical inclusion `goodTruncationIncl`:
@@ -267,19 +272,19 @@ theorem isQuasiIso_restrictGoodTruncation_of_isQuasiIso (f : DGAlgHom hA hB)
       rcases lt_or_ge 0 p with hp | hp
       · have hc0 : (c : hB.isDGAlgebra_goodTruncation.Cohomology) = 0 :=
           (Submodule.eq_bot_iff _).mp
-            (hB.cohomologyGrading_goodTruncation_eq_bot_of_pos hp) c.1 c.2
+            (hB.cohomologyGrading_goodTruncation_eq_bot_of_pos hp) c.val c.property
         rw [hc0]
         exact zero_mem _
-      · let yB : hB.Cohomology := hB.goodTruncationIncl.cohomologyMap c.1
+      · let yB : hB.Cohomology := hB.goodTruncationIncl.cohomologyMap c.val
         have hyB_deg : yB ∈ hB.cohomologyGrading p :=
-          GradedFunLike.map_mem hB.goodTruncationIncl.cohomologyMap c.2
+          GradedFunLike.map_mem hB.goodTruncationIncl.cohomologyMap c.property
         obtain ⟨xA, hxA⟩ := hf.2 yB
         have hxA_deg : xA ∈ hA.cohomologyGrading p := by
           have hdec : f.cohomologyMap (DirectSum.decompose hA.cohomologyGrading xA p : _) =
               f.cohomologyMap xA := by
             rw [map_directSumDecompose, hxA, DirectSum.decompose_of_mem_same _ hyB_deg]
           rw [← hf.1 hdec]
-          exact (DirectSum.decompose hA.cohomologyGrading xA p).2
+          exact (DirectSum.decompose hA.cohomologyGrading xA p).property
         obtain ⟨xT, _, hxT⟩ := hA.cohomologyGrading_le_map_goodTruncationIncl_of_nonpos hp hxA_deg
         refine ⟨xT, ?_⟩
         apply hB.cohomologyMap_goodTruncationIncl_injective
@@ -634,17 +639,17 @@ private noncomputable def gradedAlgebraTsze (R : Type uR) [CommRing R] :
     | add x y hx hy => simp [map_add, hx, hy]
     | of k x =>
       rcases eq_or_ne k 0 with rfl | hk0
-      · have hx0 := mem_tszePiece_zero.mp x.2
-        have hp0 : proj0 x.1 = x := by apply Subtype.ext; ext <;> simp [proj0, hx0]
-        have hp1 : proj1 x.1 = 0 := by apply Subtype.ext; ext <;> simp [proj1, hx0]
+      · have hx0 := mem_tszePiece_zero.mp x.property
+        have hp0 : proj0 x.val = x := by apply Subtype.ext; ext <;> simp [proj0, hx0]
+        have hp1 : proj1 x.val = 0 := by apply Subtype.ext; ext <;> simp [proj1, hx0]
         simp [dec, DirectSum.lof_eq_of, hp0, hp1]
       · rcases eq_or_ne k 1 with rfl | hk1
-        · have hx1 := mem_tszePiece_one.mp x.2
-          have hp0 : proj0 x.1 = 0 := by apply Subtype.ext; ext <;> simp [proj0, hx1]
-          have hp1 : proj1 x.1 = x := by apply Subtype.ext; ext <;> simp [proj1, hx1]
+        · have hx1 := mem_tszePiece_one.mp x.property
+          have hp0 : proj0 x.val = 0 := by apply Subtype.ext; ext <;> simp [proj0, hx1]
+          have hp1 : proj1 x.val = x := by apply Subtype.ext; ext <;> simp [proj1, hx1]
           simp [dec, DirectSum.lof_eq_of, hp0, hp1]
         · have hx_bot : x = 0 := Subtype.ext
-            ((Submodule.eq_bot_iff _).mp (tszePiece_eq_bot hk0 hk1) x.1 x.2)
+            ((Submodule.eq_bot_iff _).mp (tszePiece_eq_bot hk0 hk1) x.val x.property)
           subst hx_bot; simp
 
 private def tszeNegPiece (R : Type uR) [CommRing R] (p : ℤ) : Submodule R (tszeCarrier R) :=
@@ -713,17 +718,17 @@ private noncomputable def gradedAlgebraTszeNeg (R : Type uR) [CommRing R] :
     | add x y hx hy => simp [map_add, hx, hy]
     | of k x =>
       rcases eq_or_ne k 0 with rfl | hk0
-      · have hx0 := mem_tszeNegPiece_zero.mp x.2
-        have hp0 : proj0 x.1 = x := by apply Subtype.ext; ext <;> simp [proj0, hx0]
-        have hp1 : projm1 x.1 = 0 := by apply Subtype.ext; ext <;> simp [projm1, hx0]
+      · have hx0 := mem_tszeNegPiece_zero.mp x.property
+        have hp0 : proj0 x.val = x := by apply Subtype.ext; ext <;> simp [proj0, hx0]
+        have hp1 : projm1 x.val = 0 := by apply Subtype.ext; ext <;> simp [projm1, hx0]
         simp [dec, DirectSum.lof_eq_of, hp0, hp1]
       · rcases eq_or_ne k (-1) with rfl | hk1
-        · have hx1 := mem_tszeNegPiece_neg_one.mp x.2
-          have hp0 : proj0 x.1 = 0 := by apply Subtype.ext; ext <;> simp [proj0, hx1]
-          have hp1 : projm1 x.1 = x := by apply Subtype.ext; ext <;> simp [projm1, hx1]
+        · have hx1 := mem_tszeNegPiece_neg_one.mp x.property
+          have hp0 : proj0 x.val = 0 := by apply Subtype.ext; ext <;> simp [proj0, hx1]
+          have hp1 : projm1 x.val = x := by apply Subtype.ext; ext <;> simp [projm1, hx1]
           simp [dec, DirectSum.lof_eq_of, hp0, hp1]
         · have hx_bot : x = 0 := Subtype.ext
-            ((Submodule.eq_bot_iff _).mp (tszeNegPiece_eq_bot hk0 hk1) x.1 x.2)
+            ((Submodule.eq_bot_iff _).mp (tszeNegPiece_eq_bot hk0 hk1) x.val x.property)
           subst hx_bot; simp
 
 private def tszeContractDiff (R : Type uR) [CommRing R] : tszeCarrier R →ₗ[R] tszeCarrier R where
@@ -820,9 +825,9 @@ theorem exists_not_cohomologyMap_injective_witness (K : Type uK) [Field K] :
     obtain ⟨v, rfl⟩ := Ideal.Quotient.mk_surjective y
     have hkill : ∀ z : hB.cycles, Ideal.Quotient.mk hB.boundaries.asIdeal z = 0 := fun z ↦ by
       rw [hB.quotientMk_eq_zero_iff, hB.mem_boundaries]
-      have hdz : tszeContractDiff K z.1 = 0 := hB.mem_cycles.mp z.2
-      have hsnd : z.1.snd = 0 := by simpa [tszeContractDiff] using congrArg TrivSqZeroExt.fst hdz
-      exact ⟨TrivSqZeroExt.inr z.1.fst, by ext <;> simp [tszeContractDiff, hsnd]⟩
+      have hdz : tszeContractDiff K z.val = 0 := hB.mem_cycles.mp z.property
+      have hsnd : z.val.snd = 0 := by simpa [tszeContractDiff] using congrArg TrivSqZeroExt.fst hdz
+      exact ⟨TrivSqZeroExt.inr z.val.fst, by ext <;> simp [tszeContractDiff, hsnd]⟩
     rw [hkill u, hkill v]
   have hnot_ntB : ¬ Nontrivial hB.Cohomology := not_nontrivial_iff_subsingleton.mpr hsubB
   have hnot_inj : ¬ Function.Injective φ.cohomologyMap := fun hinj ↦

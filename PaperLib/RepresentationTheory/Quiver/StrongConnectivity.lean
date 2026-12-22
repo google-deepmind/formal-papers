@@ -58,6 +58,11 @@ of simple quiver representations:
 
 * L. Le Bruyn and C. Procesi, *Semisimple representations of quivers*, Trans. Amer. Math. Soc.
   **317** (1990), no. 2, 585--598, Theorem 1 (combinatorial reduction).
+
+## References
+
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,17 +112,17 @@ section FullSubquiverAPI
 -/
 def fullSubquiverEquivSubtype {Q : Type v} (S : Set Q) : FullSubquiver S ≃ {x : Q // x ∈ S} where
   toFun x := ⟨x.val, x.property⟩
-  invFun x := ⟨x.1, x.2⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =]
 theorem fullSubquiverEquivSubtype_apply {Q : Type v} (S : Set Q) (x : FullSubquiver S) :
-    (fullSubquiverEquivSubtype S x).1 = x.val := by rfl
+    (fullSubquiverEquivSubtype S x).val = x.val := by rfl
 
 @[simp, grind =]
 theorem fullSubquiverEquivSubtype_symm_apply {Q : Type v} (S : Set Q) (x : {x : Q // x ∈ S}) :
-    ((fullSubquiverEquivSubtype S).symm x).val = x.1 := by rfl
+    ((fullSubquiverEquivSubtype S).symm x).val = x.val := by rfl
 
 /-- Canonical prefunctor embedding the full subquiver on `S` into `Q`. -/
 @[expose] def fullSubquiverIncl {Q : Type v} [Quiver.{w} Q] (S : Set Q) :
@@ -255,7 +260,7 @@ private theorem sum_fullSubquiver_eq_filter {Q : Type v} [Fintype Q] {S : Set Q}
   intro _
   calc
     ∑ x : FullSubquiver S, f x.val
-        = ∑ z : {z : Q // z ∈ S}, f z.1 :=
+        = ∑ z : {z : Q // z ∈ S}, f z.val :=
           Fintype.sum_equiv (fullSubquiverEquivSubtype S) _ _ fun _ ↦ rfl
     _ = ∑ j ∈ Finset.univ.filter (· ∈ S), f j :=
           (Finset.sum_subtype (Finset.univ.filter (· ∈ S)) (fun z ↦ by simp) f).symm
@@ -617,19 +622,19 @@ private theorem period_min {S : Set Q} (hcyc : IsOrientedCycleOn Q S) (x₀ : Fu
 /-- Cyclic enumeration `Fin (hcyc.period x₀) ≃ FullSubquiver S` sending `r ↦ next^[r] x₀`. -/
 noncomputable def cycleEquiv {S : Set Q} (hcyc : IsOrientedCycleOn Q S)
     (x₀ : FullSubquiver S) : Fin (hcyc.period x₀) ≃ FullSubquiver S := by
-  refine Equiv.ofBijective (fun r : Fin (hcyc.period x₀) ↦ hcyc.next^[r.1] x₀) ⟨?_, ?_⟩
+  refine Equiv.ofBijective (fun r : Fin (hcyc.period x₀) ↦ hcyc.next^[r.val] x₀) ⟨?_, ?_⟩
   · intro r₁ r₂ hr
     by_contra hne
-    have hval : r₁.1 ≠ r₂.1 := fun h ↦ hne (Fin.ext h)
+    have hval : r₁.val ≠ r₂.val := fun h ↦ hne (Fin.ext h)
     rcases lt_or_gt_of_ne hval with hlt | hgt
-    · have h1 : hcyc.next^[r₁.1] (hcyc.next^[r₂.1 - r₁.1] x₀) = hcyc.next^[r₁.1] x₀ := by
-        rw [← Function.iterate_add_apply, show r₁.1 + (r₂.1 - r₁.1) = r₂.1 by omega]
+    · have h1 : hcyc.next^[r₁.val] (hcyc.next^[r₂.val - r₁.val] x₀) = hcyc.next^[r₁.val] x₀ := by
+        rw [← Function.iterate_add_apply, show r₁.val + (r₂.val - r₁.val) = r₂.val by omega]
         exact hr.symm
-      exact hcyc.period_min x₀ (by omega) (by omega) (hcyc.next_injective.iterate r₁.1 h1)
-    · have h1 : hcyc.next^[r₂.1] (hcyc.next^[r₁.1 - r₂.1] x₀) = hcyc.next^[r₂.1] x₀ := by
-        rw [← Function.iterate_add_apply, show r₂.1 + (r₁.1 - r₂.1) = r₁.1 by omega]
+      exact hcyc.period_min x₀ (by omega) (by omega) (hcyc.next_injective.iterate r₁.val h1)
+    · have h1 : hcyc.next^[r₂.val] (hcyc.next^[r₁.val - r₂.val] x₀) = hcyc.next^[r₂.val] x₀ := by
+        rw [← Function.iterate_add_apply, show r₂.val + (r₁.val - r₂.val) = r₁.val by omega]
         exact hr
-      exact hcyc.period_min x₀ (by omega) (by omega) (hcyc.next_injective.iterate r₂.1 h1)
+      exact hcyc.period_min x₀ (by omega) (by omega) (hcyc.next_injective.iterate r₂.val h1)
   · intro y
     have hsc : IsStronglyConnectedOn Q S := hcyc.2.1
     obtain ⟨p⟩ := hsc x₀.val x₀.property y.val y.property
@@ -654,7 +659,7 @@ noncomputable def cycleEquiv {S : Set Q} (hcyc : IsOrientedCycleOn Q S)
 @[simp, grind =]
 theorem cycleEquiv_apply {S : Set Q} (hcyc : IsOrientedCycleOn Q S)
     (x₀ : FullSubquiver S) (r : Fin (hcyc.period x₀)) :
-    hcyc.cycleEquiv x₀ r = hcyc.next^[r.1] x₀ := by rfl
+    hcyc.cycleEquiv x₀ r = hcyc.next^[r.val] x₀ := by rfl
 
 /-- Any function `d : Q → ℕ` satisfying `d i ≤ ∑_{j ∈ S} |i ⟶ j| · d j` on an oriented cycle `S`
 is constant on `S`. -/
@@ -1105,32 +1110,34 @@ theorem combinatorial_dichotomy_of_isSimpleDimVector {d : Q → ℕ}
   · let State := {p : Q × Q // p.1 ≠ p.2 ∧ d p.1 = M ∧ d p.2 = M ∧
       Fintype.card (p.1 ⟶ p.2) = 1 ∧ ∀ x : Q, x ≠ p.1 → Fintype.card (x ⟶ p.2) = 0}
     let nextS : State → State := fun s ↦
-      let h := hfwd_next s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2
-      ⟨(s.1.2, h.choose), h.choose_spec.1.symm, s.2.2.2.1, h.choose_spec.2.1,
+      let h := hfwd_next s.property.1 s.property.2.1 s.property.2.2.1 s.property.2.2.2.1
+          s.property.2.2.2.2
+      ⟨(s.val.2, h.choose), h.choose_spec.1.symm, s.property.2.2.1, h.choose_spec.2.1,
         h.choose_spec.2.2.1, h.choose_spec.2.2.2⟩
     let s₀ : State := ⟨(v₀, v₁), hv₁ne.symm, hv₀_max.symm, hv₁M, hv₁c, hv₁in⟩
-    let f : ℕ → Q := fun r ↦ (nextS^[r] s₀).1.1
+    let f : ℕ → Q := fun r ↦ (nextS^[r] s₀).val.1
     have hf_step : ∀ r : ℕ, Fintype.card (f r ⟶ f (r + 1)) = 1 ∧
         ∀ x : Q, x ≠ f r → Fintype.card (x ⟶ f (r + 1)) = 0 := fun r ↦ by
-      have hsucc : f (r + 1) = (nextS^[r] s₀).1.2 := by
+      have hsucc : f (r + 1) = (nextS^[r] s₀).val.2 := by
         simp only [f, Function.iterate_succ_apply', nextS]
       rw [hsucc]
-      exact ⟨(nextS^[r] s₀).2.2.2.2.1, (nextS^[r] s₀).2.2.2.2.2⟩
+      exact ⟨(nextS^[r] s₀).property.2.2.2.1, (nextS^[r] s₀).property.2.2.2.2⟩
     exact hnc (isOrientedCycleOn_of_unique_in_chain hsc hf_step)
   · let State := {p : Q × Q // p.1 ≠ p.2 ∧ d p.1 = M ∧ d p.2 = M ∧
       Fintype.card (p.1 ⟶ p.2) = 1 ∧ ∀ y : Q, y ≠ p.2 → Fintype.card (p.1 ⟶ y) = 0}
     let nextS : State → State := fun s ↦
-      let h := hbwd_next s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2
-      ⟨(h.choose, s.1.1), h.choose_spec.1, h.choose_spec.2.1, s.2.2.1,
+      let h := hbwd_next s.property.1 s.property.2.1 s.property.2.2.1 s.property.2.2.2.1
+          s.property.2.2.2.2
+      ⟨(h.choose, s.val.1), h.choose_spec.1, h.choose_spec.2.1, s.property.2.1,
         h.choose_spec.2.2.1, h.choose_spec.2.2.2⟩
     let s₀ : State := ⟨(v₁, v₀), hv₁ne, hv₁M, hv₀_max.symm, hv₁c, hv₁out⟩
-    let g : ℕ → Q := fun r ↦ (nextS^[r] s₀).1.2
+    let g : ℕ → Q := fun r ↦ (nextS^[r] s₀).val.2
     have hg_step : ∀ r : ℕ, Fintype.card (g (r + 1) ⟶ g r) = 1 ∧
         ∀ y : Q, y ≠ g r → Fintype.card (g (r + 1) ⟶ y) = 0 := fun r ↦ by
-      have hsucc : g (r + 1) = (nextS^[r] s₀).1.1 := by
+      have hsucc : g (r + 1) = (nextS^[r] s₀).val.1 := by
         simp only [g, Function.iterate_succ_apply', nextS]
       rw [hsucc]
-      exact ⟨(nextS^[r] s₀).2.2.2.2.1, (nextS^[r] s₀).2.2.2.2.2⟩
+      exact ⟨(nextS^[r] s₀).property.2.2.2.1, (nextS^[r] s₀).property.2.2.2.2⟩
     exact hnc (isOrientedCycleOn_of_unique_out_chain hsc hg_step)
 
 end CombinatorialDichotomy
@@ -1155,7 +1162,7 @@ variable {Q : Type v}
 /-- Equivalence identifying `ContractedQuiver u v` with `{x : Q // x ≠ v}`. -/
 def equivSubtype (u v : Q) : ContractedQuiver u v ≃ {x : Q // x ≠ v} where
   toFun x := ⟨x.val, x.ne_tgt⟩
-  invFun x := ⟨x.1, x.2⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -1182,7 +1189,7 @@ private theorem sum_eq_erase [Fintype Q] [DecidableEq Q] (u v : Q) (f : Q → �
     (∑ x : ContractedQuiver u v, f x.val) = ∑ a ∈ Finset.univ.erase v, f a := by
   calc
     ∑ x : ContractedQuiver u v, f x.val
-        = ∑ z : {z : Q // z ≠ v}, f z.1 :=
+        = ∑ z : {z : Q // z ≠ v}, f z.val :=
           Fintype.sum_equiv (equivSubtype u v) _ _ fun _ ↦ rfl
     _ = ∑ a ∈ Finset.univ.erase v, f a :=
           (Finset.sum_subtype (Finset.univ.erase v) (fun a ↦ by simp) f).symm

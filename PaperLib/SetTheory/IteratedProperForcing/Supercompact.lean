@@ -80,16 +80,16 @@ abbrev SmallSubsets (κ lam : Cardinal.{u}) : Type u :=
 $\mathcal{P}_\kappa(\lambda)$. -/
 def smallSubsetsDiagInter {κ lam : Cardinal.{u}}
     (A : lam.ord.ToType → Set (SmallSubsets κ lam)) : Set (SmallSubsets κ lam) :=
-  {x | ∀ a ∈ x.1, x ∈ A a}
+  {x | ∀ a ∈ x.val, x ∈ A a}
 
 theorem smallSubsetsDiagInter_def {κ lam : Cardinal.{u}}
     (A : lam.ord.ToType → Set (SmallSubsets κ lam)) :
-    smallSubsetsDiagInter A = {x | ∀ a ∈ x.1, x ∈ A a} := rfl
+    smallSubsetsDiagInter A = {x | ∀ a ∈ x.val, x ∈ A a} := rfl
 
 @[simp, grind =]
 theorem mem_smallSubsetsDiagInter_iff {κ lam : Cardinal.{u}}
     {A : lam.ord.ToType → Set (SmallSubsets κ lam)} {x : SmallSubsets κ lam} :
-    x ∈ smallSubsetsDiagInter A ↔ ∀ a ∈ x.1, x ∈ A a := Iff.rfl
+    x ∈ smallSubsetsDiagInter A ↔ ∀ a ∈ x.val, x ∈ A a := Iff.rfl
 
 end Cardinal
 
@@ -103,7 +103,7 @@ namespace Ultrafilter
 def IsFineNormalOnSmallSubsets {κ lam : Cardinal.{u}}
     (U : Ultrafilter (Cardinal.SmallSubsets κ lam)) : Prop :=
   (U : Filter (Cardinal.SmallSubsets κ lam)).IsKappaComplete κ ∧
-  (∀ a : lam.ord.ToType, {x : Cardinal.SmallSubsets κ lam | a ∈ x.1} ∈ U) ∧
+  (∀ a : lam.ord.ToType, {x : Cardinal.SmallSubsets κ lam | a ∈ x.val} ∈ U) ∧
   (∀ A : lam.ord.ToType → Set (Cardinal.SmallSubsets κ lam),
     (∀ a, A a ∈ U) → Cardinal.smallSubsetsDiagInter A ∈ U)
 
@@ -111,7 +111,7 @@ theorem isFineNormalOnSmallSubsets_def {κ lam : Cardinal.{u}}
     (U : Ultrafilter (Cardinal.SmallSubsets κ lam)) :
     U.IsFineNormalOnSmallSubsets =
       ((U : Filter (Cardinal.SmallSubsets κ lam)).IsKappaComplete κ ∧
-        (∀ a : lam.ord.ToType, {x : Cardinal.SmallSubsets κ lam | a ∈ x.1} ∈ U) ∧
+        (∀ a : lam.ord.ToType, {x : Cardinal.SmallSubsets κ lam | a ∈ x.val} ∈ U) ∧
         (∀ A : lam.ord.ToType → Set (Cardinal.SmallSubsets κ lam),
           (∀ a, A a ∈ U) → Cardinal.smallSubsetsDiagInter A ∈ U)) := rfl
 
@@ -120,7 +120,7 @@ theorem isFineNormalOnSmallSubsets_iff {κ lam : Cardinal.{u}}
     {U : Ultrafilter (Cardinal.SmallSubsets κ lam)} :
     U.IsFineNormalOnSmallSubsets ↔
       (U : Filter (Cardinal.SmallSubsets κ lam)).IsKappaComplete κ ∧
-      (∀ a : lam.ord.ToType, {x : Cardinal.SmallSubsets κ lam | a ∈ x.1} ∈ U) ∧
+      (∀ a : lam.ord.ToType, {x : Cardinal.SmallSubsets κ lam | a ∈ x.val} ∈ U) ∧
       (∀ A : lam.ord.ToType → Set (Cardinal.SmallSubsets κ lam),
         (∀ a, A a ∈ U) → Cardinal.smallSubsetsDiagInter A ∈ U) := Iff.rfl
 
@@ -131,18 +131,18 @@ theorem isFineNormalOnSmallSubsets_iff_regressive {κ lam : Cardinal.{u}}
     {U : Ultrafilter (Cardinal.SmallSubsets κ lam)} :
     U.IsFineNormalOnSmallSubsets ↔
       (U : Filter (Cardinal.SmallSubsets κ lam)).IsKappaComplete κ ∧
-      (∀ a : lam.ord.ToType, {x : Cardinal.SmallSubsets κ lam | a ∈ x.1} ∈ U) ∧
+      (∀ a : lam.ord.ToType, {x : Cardinal.SmallSubsets κ lam | a ∈ x.val} ∈ U) ∧
       (∀ f : Cardinal.SmallSubsets κ lam → lam.ord.ToType,
-        {x | f x ∈ x.1} ∈ U → ∃ a : lam.ord.ToType, {x | f x = a} ∈ U) := by
+        {x | f x ∈ x.val} ∈ U → ∃ a : lam.ord.ToType, {x | f x = a} ∈ U) := by
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun hnorm f hf ↦ ?_, fun hreg A hA ↦ ?_⟩
   · by_contra! hnot
     have hA : ∀ a : lam.ord.ToType, {x : Cardinal.SmallSubsets κ lam | f x ≠ a} ∈ U := fun a ↦
       Ultrafilter.compl_mem_iff_notMem.mpr (hnot a)
     have hdiag := hnorm _ hA
-    have hinter : ({x : Cardinal.SmallSubsets κ lam | f x ∈ x.1} ∩
+    have hinter : ({x : Cardinal.SmallSubsets κ lam | f x ∈ x.val} ∩
         Cardinal.smallSubsetsDiagInter (fun a ↦ {x | f x ≠ a})) ∈ U :=
       Filter.inter_mem hf hdiag
-    have hemp : ({x : Cardinal.SmallSubsets κ lam | f x ∈ x.1} ∩
+    have hemp : ({x : Cardinal.SmallSubsets κ lam | f x ∈ x.val} ∩
         Cardinal.smallSubsetsDiagInter (fun a ↦ {x | f x ≠ a})) = ∅ := by
       ext x
       simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Cardinal.mem_smallSubsetsDiagInter_iff,
@@ -154,7 +154,7 @@ theorem isFineNormalOnSmallSubsets_iff_regressive {κ lam : Cardinal.{u}}
     have hcompl : (Cardinal.smallSubsetsDiagInter A)ᶜ ∈ U :=
       Ultrafilter.compl_mem_iff_notMem.mpr hnot
     have hex : ∀ x : Cardinal.SmallSubsets κ lam,
-        x ∈ (Cardinal.smallSubsetsDiagInter A)ᶜ → ∃ a ∈ x.1, x ∉ A a := fun x hx ↦ by
+        x ∈ (Cardinal.smallSubsetsDiagInter A)ᶜ → ∃ a ∈ x.val, x ∉ A a := fun x hx ↦ by
       by_contra! hall
       exact hx hall
     classical
@@ -162,10 +162,10 @@ theorem isFineNormalOnSmallSubsets_iff_regressive {κ lam : Cardinal.{u}}
     obtain ⟨a₀, _, _⟩ := hex x₀ hx₀
     let f : Cardinal.SmallSubsets κ lam → lam.ord.ToType := fun x ↦
       if h : x ∈ (Cardinal.smallSubsetsDiagInter A)ᶜ then Classical.choose (hex x h) else a₀
-    have hf_mem : {x | f x ∈ x.1} ∈ U := by
+    have hf_mem : {x | f x ∈ x.val} ∈ U := by
       refine Filter.mem_of_superset hcompl fun x hx ↦ ?_
       change (if h : x ∈ (Cardinal.smallSubsetsDiagInter A)ᶜ then Classical.choose (hex x h)
-        else a₀) ∈ x.1
+        else a₀) ∈ x.val
       rw [dite_eq_left hx]
       exact (Classical.choose_spec (hex x hx)).1
     obtain ⟨a, ha⟩ := hreg f hf_mem
@@ -185,12 +185,12 @@ theorem not_isFineNormalOnSmallSubsets_pure {κ lam : Cardinal.{u}} (hκlam : κ
     (x : Cardinal.SmallSubsets κ lam) :
     ¬ (pure x : Ultrafilter (Cardinal.SmallSubsets κ lam)).IsFineNormalOnSmallSubsets := by
   intro ⟨_, hfine, _⟩
-  have hlt : #x.1 < #lam.ord.ToType := by
+  have hlt : #x.val < #lam.ord.ToType := by
     rw [Cardinal.mk_ord_toType]
-    exact x.2.trans_le hκlam
-  have hne : (Set.univ \ x.1).Nonempty := by
+    exact x.property.trans_le hκlam
+  have hne : (Set.univ \ x.val).Nonempty := by
     by_contra! hEmpty
-    have huniv : x.1 = Set.univ := by
+    have huniv : x.val = Set.univ := by
       ext a
       simp only [Set.mem_univ, iff_true]
       by_contra hnot
@@ -219,18 +219,18 @@ theorem IsFineNormalOnSmallSubsets.exists_isMeasurable_ultrafilter {κ lam : Car
   obtain ⟨hcomp, hfine, _⟩ := hU
   obtain ⟨ι⟩ := (Cardinal.le_def _ _).mp
     (show #κ.ord.ToType ≤ #lam.ord.ToType by simpa [Cardinal.mk_ord_toType] using hκlam)
-  have hex : ∀ x : Cardinal.SmallSubsets κ lam, ∃ α : κ.ord.ToType, ι α ∉ x.1 := fun x ↦ by
+  have hex : ∀ x : Cardinal.SmallSubsets κ lam, ∃ α : κ.ord.ToType, ι α ∉ x.val := fun x ↦ by
     by_contra! hall
-    have hle : #κ.ord.ToType ≤ #x.1 := by
-      refine Cardinal.mk_le_of_injective (f := fun α : κ.ord.ToType ↦ (⟨ι α, hall α⟩ : x.1)) ?_
+    have hle : #κ.ord.ToType ≤ #x.val := by
+      refine Cardinal.mk_le_of_injective (f := fun α : κ.ord.ToType ↦ (⟨ι α, hall α⟩ : x.val)) ?_
       intro α β h
       exact ι.injective (congrArg Subtype.val h)
     rw [Cardinal.mk_ord_toType] at hle
-    exact not_lt_of_ge hle x.2
+    exact not_lt_of_ge hle x.property
   let g : Cardinal.SmallSubsets κ lam → κ.ord.ToType := fun x ↦
-    WellFounded.min wellFounded_lt {α : κ.ord.ToType | ι α ∉ x.1} (hex x)
-  have hg_notMem : ∀ x, ι (g x) ∉ x.1 := fun x ↦
-    WellFounded.min_mem wellFounded_lt {α : κ.ord.ToType | ι α ∉ x.1} (hex x)
+    WellFounded.min wellFounded_lt {α : κ.ord.ToType | ι α ∉ x.val} (hex x)
+  have hg_notMem : ∀ x, ι (g x) ∉ x.val := fun x ↦
+    WellFounded.min_mem wellFounded_lt {α : κ.ord.ToType | ι α ∉ x.val} (hex x)
   refine ⟨U.map g, ?_, ?_⟩
   · rw [Ultrafilter.coe_map]
     exact isKappaComplete_map hcomp g
@@ -341,7 +341,7 @@ def IsLambdaSupercompactEmbedding (κ lam : Cardinal.{u}) (M : ZFClass.{u})
   lam.ord.toZFSet ∈ j κ.ord.toZFSet ∧
   ∀ f : lam.ord.ToType → ZFSet.{u}, (∀ i, f i ∈ M) →
     (ZFSet.iUnion fun i : lam.ord.ToType ↦
-      {ZFSet.pair ((Ordinal.ToType.mk (o := lam.ord)).symm i).1.toZFSet (f i)}) ∈ M
+      {ZFSet.pair ((Ordinal.ToType.mk (o := lam.ord)).symm i).val.toZFSet (f i)}) ∈ M
 
 theorem isLambdaSupercompactEmbedding_def (κ lam : Cardinal.{u}) (M : ZFClass.{u})
     (j : ZFSet.{u} → ZFSet.{u}) :
@@ -351,7 +351,7 @@ theorem isLambdaSupercompactEmbedding_def (κ lam : Cardinal.{u}) (M : ZFClass.{
         lam.ord.toZFSet ∈ j κ.ord.toZFSet ∧
         ∀ f : lam.ord.ToType → ZFSet.{u}, (∀ i, f i ∈ M) →
           (ZFSet.iUnion fun i : lam.ord.ToType ↦
-            {ZFSet.pair ((Ordinal.ToType.mk (o := lam.ord)).symm i).1.toZFSet (f i)}) ∈ M) :=
+            {ZFSet.pair ((Ordinal.ToType.mk (o := lam.ord)).symm i).val.toZFSet (f i)}) ∈ M) :=
   rfl
 
 @[simp, grind =]
@@ -363,7 +363,7 @@ theorem isLambdaSupercompactEmbedding_iff {κ lam : Cardinal.{u}} {M : ZFClass.{
       lam.ord.toZFSet ∈ j κ.ord.toZFSet ∧
       ∀ f : lam.ord.ToType → ZFSet.{u}, (∀ i, f i ∈ M) →
         (ZFSet.iUnion fun i : lam.ord.ToType ↦
-          {ZFSet.pair ((Ordinal.ToType.mk (o := lam.ord)).symm i).1.toZFSet (f i)}) ∈ M :=
+          {ZFSet.pair ((Ordinal.ToType.mk (o := lam.ord)).symm i).val.toZFSet (f i)}) ∈ M :=
   Iff.rfl
 
 /-- Every $\lambda$-supercompact embedding witnesses that its critical point $\kappa$ is
@@ -386,19 +386,19 @@ namespace Cardinal
 function `ℓ : Ordinal.{u} → ZFSet.{u}` restricted to `κ.ord`. -/
 noncomputable def laverGraph (κ : Cardinal.{u}) (ℓ : Ordinal.{u} → ZFSet.{u}) : ZFSet.{u} :=
   ZFSet.iUnion fun a : κ.ord.ToType ↦
-    {ZFSet.pair ((Ordinal.ToType.mk (o := κ.ord)).symm a).1.toZFSet
-      (ℓ ((Ordinal.ToType.mk (o := κ.ord)).symm a).1)}
+    {ZFSet.pair ((Ordinal.ToType.mk (o := κ.ord)).symm a).val.toZFSet
+      (ℓ ((Ordinal.ToType.mk (o := κ.ord)).symm a).val)}
 
 theorem laverGraph_def (κ : Cardinal.{u}) (ℓ : Ordinal.{u} → ZFSet.{u}) :
     laverGraph κ ℓ = ZFSet.iUnion fun a : κ.ord.ToType ↦
-      {ZFSet.pair ((Ordinal.ToType.mk (o := κ.ord)).symm a).1.toZFSet
-        (ℓ ((Ordinal.ToType.mk (o := κ.ord)).symm a).1)} := rfl
+      {ZFSet.pair ((Ordinal.ToType.mk (o := κ.ord)).symm a).val.toZFSet
+        (ℓ ((Ordinal.ToType.mk (o := κ.ord)).symm a).val)} := rfl
 
 @[simp, grind =]
 theorem mem_laverGraph_iff {κ : Cardinal.{u}} {ℓ : Ordinal.{u} → ZFSet.{u}} {z : ZFSet.{u}} :
     z ∈ laverGraph κ ℓ ↔ ∃ α < κ.ord, z = ZFSet.pair α.toZFSet (ℓ α) := by
   simp only [laverGraph, ZFSet.mem_iUnion, ZFSet.mem_singleton]
-  exact ⟨fun ⟨a, hEq⟩ ↦ ⟨_, ((Ordinal.ToType.mk (o := κ.ord)).symm a).2, hEq⟩,
+  exact ⟨fun ⟨a, hEq⟩ ↦ ⟨_, ((Ordinal.ToType.mk (o := κ.ord)).symm a).property, hEq⟩,
     fun ⟨α, hα, hEq⟩ ↦ ⟨Ordinal.ToType.mk ⟨α, hα⟩, by simpa using hEq⟩⟩
 
 /-- **Laver's universal guessing function** on a supercompact cardinal $\kappa$:

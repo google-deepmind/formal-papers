@@ -38,6 +38,11 @@ theorems for equilateral simple and convex polygons with vertices in an additive
   `Polygon.maehara_weaklyPosConvex_equilateral_iff_exists_vectors`.
 * `Polygon.latticeTwoByOneVecs`, `Polygon.latticeTwoByOneVecs_witness`,
   `Polygon.collinearFourVecs`, `Polygon.collinearFourVecs_not_isSimple`.
+
+## References
+
+* Ghaura Mahabaduge, *Equilateral n-gons in planar integer lattices*, arXiv:2512.07839 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -123,7 +128,7 @@ theorem polarAngle_unique {v : EuclideanSpace ℝ (Fin 2)} (hv : v ≠ 0) {θ : 
       simp [him, Complex.exp_ofReal_mul_I_im]
   have harg : Complex.arg (planeToComplexL2 v / 1) =
       Complex.arg (Complex.exp ((θ : ℂ) * Complex.I)) := by
-    rw [div_one, hz_eq, Complex.arg_real_mul _ hnorm]
+    rw [div_one, hz_eq, Complex.arg_ofReal_mul hnorm]
   rw [polarAngle_def, ccwAngle_def, harg]
   by_cases hpi : θ ≤ π
   · rw [Complex.exp_mul_I, Complex.arg_cos_add_sin_mul_I ⟨by linarith [Real.pi_pos], hpi⟩]

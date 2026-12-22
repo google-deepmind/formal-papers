@@ -71,6 +71,11 @@ theorems:
   `PeriodicSeq.IsLegendrePair.psd_le_right`, `PeriodicSeq.not_exists_isLegendrePair_of_lt_psd`,
   `PeriodicSeq.isLegendrePair_iff_psd_add_psd_eq`.
 - `PeriodicSeq.psd_eq_zmod_psd`, `PeriodicSeq.isLegendrePair_iff_zmod_psd`.
+
+## References
+
+* Ilias Kotsireas, Christoph Koutschan, *Legendre pairs of lengths $\ell \equiv 0$ (mod $3$)*,
+  arXiv:2101.03116 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -508,7 +513,7 @@ theorem psd_eq_sum_paf_mul_cos {R : Type*} [CommSemiring R] [Algebra R ℝ]
   refine h.trans (Finset.sum_congr rfl fun r _ ↦ ?_)
   have harg :
       (primitiveRoot ℓ ^ (s * r.val)).re = Real.cos (2 * Real.pi * s * r.val / ℓ) := by
-    rw [primitiveRoot_def, ← Complex.exp_nat_mul]
+    rw [primitiveRoot_def, ← Complex.exp_natCast_mul]
     have hmul : ((s * r.val : ℕ) : ℂ) * (2 * Real.pi * Complex.I / (ℓ : ℂ)) =
         ((2 * Real.pi * s * r.val / ℓ : ℝ) : ℂ) * Complex.I := by
       push_cast; ring

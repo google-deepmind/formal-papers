@@ -28,6 +28,11 @@ the three boundary components (the two vertical rays and the horizontal base seg
   `PhragmenLindelof.eq_zero_on_vertical_half_strip_lower`,
   `PhragmenLindelof.eqOn_vertical_half_strip_lower`: analogous principles on a closed lower
   vertical half-strip, deduced by reflection `z ↦ -z`.
+
+## References
+
+* João Fontinha, Jorge Buescu, Jaouen Ramalho, *Laplace measure transitions and ghosts for
+  meromorphic functions*, arXiv:2604.04162 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

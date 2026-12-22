@@ -8,7 +8,8 @@ import PaperLib.Probability.FunctionalLimit.Donsker
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Brownian Bridges, Pinning Orthogonality, and Projective Time-Change Duality
@@ -395,7 +396,7 @@ theorem hasLaw_brownianBridge_of_le (hW : IsPreBrownianReal W P) {T t : ℝ≥0}
         mul_nonneg t.coe_nonneg
           (sub_nonneg.mpr ((div_le_one (NNReal.coe_pos.mpr hT)).mpr
             (NNReal.coe_le_coe.mpr ht)))⟩ := by
-    apply Subtype.ext
+    apply Nonneg.ext
     rw [hvar]
     exact Real.coe_toNNReal _ (mul_nonneg t.coe_nonneg
       (sub_nonneg.mpr ((div_le_one (NNReal.coe_pos.mpr hT)).mpr (NNReal.coe_le_coe.mpr ht))))
@@ -985,7 +986,7 @@ theorem isBrownianReal_projectiveBrownian (hW : IsBrownianReal W P) {T : ℝ≥0
     simp_rw [projectiveBrownian_of_pos hT]
     have hτ_cont : Continuous (fun u : ℝ≥0 ↦
         (⟨(T : ℝ) * (u : ℝ) / ((T : ℝ) + (u : ℝ)), by positivity⟩ : ℝ≥0)) :=
-      Continuous.subtype_mk
+      Continuous.nonnegMk
         ((continuous_const.mul NNReal.continuous_coe).div
           (continuous_const.add NNReal.continuous_coe)
           fun u ↦ (add_pos_of_pos_of_nonneg hT_pos u.coe_nonneg).ne') _

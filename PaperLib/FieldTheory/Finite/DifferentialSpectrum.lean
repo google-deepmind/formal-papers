@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Field.ZMod
 
+import Mathlib.Algebra.GroupWithZero.Units.Equiv
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -96,6 +97,9 @@ fields:
   doi:10.1016/j.ffa.2013.01.002.
 * T. Helleseth, C. Rong, and D. Sandberg, *New families of almost perfect nonlinear power
   mappings*, IEEE Trans. Inf. Theory 45(2) (1999), 475–485, doi:10.1109/18.748997.
+* Haode Yan, Yongbo Xia, Chunlei Li, Tor Helleseth, Maosheng Xiong, et al., *The Differential
+  Spectrum of the Power Mapping x^{p^n-3}*, arXiv:2108.03088 (2022) (source licensed under CC0
+  1.0).
 
 ## Tags
 
@@ -203,14 +207,14 @@ theorem diffEntry_neg_of_even {F : G → G} (hF : ∀ x, F (-x) = F x) (a b : G)
     diffEntry F a (-b) = diffEntry F a b := by
   rw [diffEntry_def, diffEntry_def]
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨-x.1 - a, ?_⟩
-      invFun := fun x ↦ ⟨-x.1 - a, ?_⟩
+    { toFun := fun x ↦ ⟨-x.val - a, ?_⟩
+      invFun := fun x ↦ ⟨-x.val - a, ?_⟩
       left_inv := fun x ↦ Subtype.ext (by
         dsimp only; rw [neg_sub, sub_neg_eq_add, add_sub_cancel_left])
       right_inv := fun x ↦ Subtype.ext (by
         dsimp only; rw [neg_sub, sub_neg_eq_add, add_sub_cancel_left]) }
-  · rw [discreteDeriv_neg_sub_of_even hF, x.2, neg_neg]
-  · rw [discreteDeriv_neg_sub_of_even hF, x.2]
+  · rw [discreteDeriv_neg_sub_of_even hF, x.property, neg_neg]
+  · rw [discreteDeriv_neg_sub_of_even hF, x.property]
 
 /-- If $F : G \to G$ is even ($F(-x) = F(x)$) on a commutative additive group $G$, then
 $\mathbb{D}_{-a} F(-x) = \mathbb{D}_a F(x)$. -/
@@ -227,14 +231,14 @@ theorem diffEntry_neg_left_of_even {F : G → G} (hF : ∀ x, F (-x) = F x) (a b
     diffEntry F (-a) b = diffEntry F a b := by
   rw [diffEntry_def, diffEntry_def]
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨-x.1, ?_⟩
-      invFun := fun x ↦ ⟨-x.1, ?_⟩
-      left_inv := fun x ↦ Subtype.ext (neg_neg x.1)
-      right_inv := fun x ↦ Subtype.ext (neg_neg x.1) }
-  · have h := discreteDeriv_neg_left_of_even hF (-a) x.1
+    { toFun := fun x ↦ ⟨-x.val, ?_⟩
+      invFun := fun x ↦ ⟨-x.val, ?_⟩
+      left_inv := fun x ↦ Subtype.ext (neg_neg x.val)
+      right_inv := fun x ↦ Subtype.ext (neg_neg x.val) }
+  · have h := discreteDeriv_neg_left_of_even hF (-a) x.val
     rw [neg_neg] at h
-    exact h.trans x.2
-  · rw [discreteDeriv_neg_left_of_even hF, x.2]
+    exact h.trans x.property
+  · rw [discreteDeriv_neg_left_of_even hF, x.property]
 
 /-- If $F : G \to G$ is odd ($F(-x) = -F(x)$) on a commutative additive group $G$, then
 $\mathbb{D}_a F(-x - a) = \mathbb{D}_a F(x)$. -/
@@ -263,14 +267,14 @@ theorem diffEntry_neg_neg_of_odd {F : G → G} (hF : ∀ x, F (-x) = -F x) (a b 
     diffEntry F (-a) (-b) = diffEntry F a b := by
   rw [diffEntry_def, diffEntry_def]
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨-x.1, ?_⟩
-      invFun := fun x ↦ ⟨-x.1, ?_⟩
-      left_inv := fun x ↦ Subtype.ext (neg_neg x.1)
-      right_inv := fun x ↦ Subtype.ext (neg_neg x.1) }
-  · have h := discreteDeriv_neg_of_odd hF (-a) x.1
+    { toFun := fun x ↦ ⟨-x.val, ?_⟩
+      invFun := fun x ↦ ⟨-x.val, ?_⟩
+      left_inv := fun x ↦ Subtype.ext (neg_neg x.val)
+      right_inv := fun x ↦ Subtype.ext (neg_neg x.val) }
+  · have h := discreteDeriv_neg_of_odd hF (-a) x.val
     rw [neg_neg] at h
-    rw [h, x.2, neg_neg]
-  · rw [discreteDeriv_neg_of_odd hF, x.2]
+    rw [h, x.property, neg_neg]
+  · rw [discreteDeriv_neg_of_odd hF, x.property]
 
 end AddCommGroupParity
 
@@ -295,7 +299,7 @@ theorem diffUniformity_of_subsingleton [Subsingleton G] (F : G → G) : diffUnif
   rw [diffUniformity_def]
   have hEmpty : {n : ℕ | ∃ a : G, a ≠ 0 ∧ ∃ b : G, diffEntry F a b = n} = ∅ := by
     ext n; simp [Subsingleton.elim _ (0 : G)]
-  rw [hEmpty, csSup_empty]; rfl
+  rw [hEmpty, sSup_empty]; rfl
 
 /-- Predicate asserting that $F : G \to G$ is differentially $\delta$-uniform, i.e.,
 $\delta(F) = \delta$. -/
@@ -559,16 +563,16 @@ theorem diffEntry_eq_diffEntry_one_div {F : K → K} {a c : K} (ha : a ≠ 0) (h
       _ = c * discreteDeriv F 1 u := (mul_sub c (F (u + 1)) (F u)).symm
   rw [diffEntry_def, diffEntry_def]
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨a⁻¹ * x.1, ?_⟩
-      invFun := fun u ↦ ⟨a * u.1, ?_⟩
-      left_inv := fun x ↦ Subtype.ext (mul_inv_cancel_left₀ ha x.1)
-      right_inv := fun u ↦ Subtype.ext (inv_mul_cancel_left₀ ha u.1) }
-  · have hx : discreteDeriv F a (a * (a⁻¹ * x.1)) = b := by
+    { toFun := fun x ↦ ⟨a⁻¹ * x.val, ?_⟩
+      invFun := fun u ↦ ⟨a * u.val, ?_⟩
+      left_inv := fun x ↦ Subtype.ext (mul_inv_cancel_left₀ ha x.val)
+      right_inv := fun u ↦ Subtype.ext (inv_mul_cancel_left₀ ha u.val) }
+  · have hx : discreteDeriv F a (a * (a⁻¹ * x.val)) = b := by
       rw [mul_inv_cancel_left₀ ha]
-      exact x.2
+      exact x.property
     rw [hderiv] at hx
     exact eq_div_iff hc |>.mpr (mul_comm c _ ▸ hx)
-  · rw [hderiv, u.2, mul_div_cancel₀ b hc]
+  · rw [hderiv, u.property, mul_div_cancel₀ b hc]
 
 /-- Scaling reduction for natural-number power maps:
 $\delta_{x \mapsto x^d}(a, b) = \delta_{x \mapsto x^d}(1, b / a^d)$ for $a \in K^\times$. -/
@@ -653,24 +657,24 @@ theorem count_fullDiffSpectrum_eq {F : K → K} (hF : IsMulHomogeneous F) (i : �
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype,
       Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
   rw [← hcard_nz, ← Nat.card_prod]
-  let cOf : {a : K // a ≠ 0} → K := fun a ↦ (hF a.1 a.2).choose
-  have hcOf_ne : ∀ a : {a : K // a ≠ 0}, cOf a ≠ 0 := fun a ↦ (hF a.1 a.2).choose_spec.1
-  have hcOf_eq : ∀ (a : {a : K // a ≠ 0}) (x : K), F (a.1 * x) = cOf a * F x :=
-    fun a ↦ (hF a.1 a.2).choose_spec.2
+  let cOf : {a : K // a ≠ 0} → K := fun a ↦ (hF a.val a.property).choose
+  have hcOf_ne : ∀ a : {a : K // a ≠ 0}, cOf a ≠ 0 := fun a ↦ (hF a.val a.property).choose_spec.1
+  have hcOf_eq : ∀ (a : {a : K // a ≠ 0}) (x : K), F (a.val * x) = cOf a * F x :=
+    fun a ↦ (hF a.val a.property).choose_spec.2
   refine Nat.card_congr
     { toFun := fun p ↦
-        let a : {a : K // a ≠ 0} := ⟨p.1.1, p.2.1⟩
-        (a, ⟨p.1.2 / cOf a, ?_⟩)
-      invFun := fun q ↦ ⟨(q.1.1, q.2.1 * cOf q.1), q.1.2, ?_⟩
-      left_inv := fun p ↦ Subtype.ext (Prod.ext rfl (div_mul_cancel₀ p.1.2 (hcOf_ne _)))
+        let a : {a : K // a ≠ 0} := ⟨p.val.1, p.property.1⟩
+        (a, ⟨p.val.2 / cOf a, ?_⟩)
+      invFun := fun q ↦ ⟨(q.1.val, q.2.val * cOf q.1), q.1.property, ?_⟩
+      left_inv := fun p ↦ Subtype.ext (Prod.ext rfl (div_mul_cancel₀ p.val.2 (hcOf_ne _)))
       right_inv := fun q ↦ Prod.ext (Subtype.ext rfl)
-        (Subtype.ext (mul_div_cancel_right₀ q.2.1 (hcOf_ne q.1))) }
-  · let a : {a : K // a ≠ 0} := ⟨p.1.1, p.2.1⟩
-    rw [← diffEntry_eq_diffEntry_one_div a.2 (hcOf_ne a) (hcOf_eq a) p.1.2]
-    exact p.2.2
-  · rw [diffEntry_eq_diffEntry_one_div q.1.2 (hcOf_ne q.1) (hcOf_eq q.1),
-      mul_div_cancel_right₀ q.2.1 (hcOf_ne q.1)]
-    exact q.2.2
+        (Subtype.ext (mul_div_cancel_right₀ q.2.val (hcOf_ne q.1))) }
+  · let a : {a : K // a ≠ 0} := ⟨p.val.1, p.property.1⟩
+    rw [← diffEntry_eq_diffEntry_one_div a.property (hcOf_ne a) (hcOf_eq a) p.val.2]
+    exact p.property.2
+  · rw [diffEntry_eq_diffEntry_one_div q.1.property (hcOf_ne q.1) (hcOf_eq q.1),
+      mul_div_cancel_right₀ q.2.val (hcOf_ne q.1)]
+    exact q.2.property
 
 end MulHomogeneousFiniteField
 
@@ -714,13 +718,13 @@ theorem alternatingDiffCount_eq_natCard_prod (F : R → R) :
           F x.1 - F x.2.1 + F x.2.2.1 - F x.2.2.2 = 0} := by
   rw [alternatingDiffCount_def]
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨(x.1 0, x.1 1, x.1 2, x.1 3), x.2⟩
+    { toFun := fun x ↦ ⟨(x.val 0, x.val 1, x.val 2, x.val 3), x.property⟩
       invFun := fun y ↦
         ⟨fun i ↦ match i with
-          | ⟨0, _⟩ => y.1.1
-          | ⟨1, _⟩ => y.1.2.1
-          | ⟨2, _⟩ => y.1.2.2.1
-          | ⟨3, _⟩ => y.1.2.2.2, y.2⟩
+          | ⟨0, _⟩ => y.val.1
+          | ⟨1, _⟩ => y.val.2.1
+          | ⟨2, _⟩ => y.val.2.2.1
+          | ⟨3, _⟩ => y.val.2.2.2, y.property⟩
       left_inv := fun x ↦ Subtype.ext (funext fun i ↦ by fin_cases i <;> rfl)
       right_inv := fun y ↦ Subtype.ext rfl }
 
@@ -733,42 +737,47 @@ variable {G : Type*} [AddCommGroup G]
 private def alternatingDiffEquivTriples (F : G → G) :
     alternatingDiffSet F ≃
       {t : G × G × G // discreteDeriv F t.1 t.2.1 = discreteDeriv F t.1 t.2.2} where
-  toFun x := ⟨(x.1 1 - x.1 0, x.1 0, x.1 3), by
-    have hx1 : x.1 0 - x.1 1 + x.1 2 - x.1 3 = 0 := x.2.1
-    have hx2 : F (x.1 0) - F (x.1 1) + F (x.1 2) - F (x.1 3) = 0 := x.2.2
-    have h01 : x.1 0 + (x.1 1 - x.1 0) = x.1 1 := by abel
-    have h32 : x.1 3 + (x.1 1 - x.1 0) = x.1 2 := by
+  toFun x := ⟨(x.val 1 - x.val 0, x.val 0, x.val 3), by
+    have hx1 : x.val 0 - x.val 1 + x.val 2 - x.val 3 = 0 := x.property.1
+    have hx2 : F (x.val 0) - F (x.val 1) + F (x.val 2) - F (x.val 3) = 0 := x.property.2
+    have h01 : x.val 0 + (x.val 1 - x.val 0) = x.val 1 := by abel
+    have h32 : x.val 3 + (x.val 1 - x.val 0) = x.val 2 := by
       calc
-        x.1 3 + (x.1 1 - x.1 0) = x.1 2 - (x.1 0 - x.1 1 + x.1 2 - x.1 3) := by abel
-        _ = x.1 2 := by rw [hx1, sub_zero]
+        x.val 3 + (x.val 1 - x.val 0) = x.val 2 - (x.val 0 - x.val 1 + x.val 2 - x.val 3) := by abel
+        _ = x.val 2 := by rw [hx1, sub_zero]
     rw [discreteDeriv_def, discreteDeriv_def, h01, h32]
     calc
-      F (x.1 1) - F (x.1 0)
-        = (F (x.1 2) - F (x.1 3)) - (F (x.1 0) - F (x.1 1) + F (x.1 2) - F (x.1 3)) := by abel
-      _ = F (x.1 2) - F (x.1 3) := by rw [hx2, sub_zero]⟩
+      F (x.val 1) - F (x.val 0)
+        = (F (x.val 2) - F (x.val 3)) - (F (x.val 0) - F (x.val 1) + F (x.val 2) - F (x.val 3)) :=
+          by
+          abel
+      _ = F (x.val 2) - F (x.val 3) := by rw [hx2, sub_zero]⟩
   invFun t :=
     ⟨fun i ↦ match i with
-      | ⟨0, _⟩ => t.1.2.1
-      | ⟨1, _⟩ => t.1.2.1 + t.1.1
-      | ⟨2, _⟩ => t.1.2.2 + t.1.1
-      | ⟨3, _⟩ => t.1.2.2,
+      | ⟨0, _⟩ => t.val.2.1
+      | ⟨1, _⟩ => t.val.2.1 + t.val.1
+      | ⟨2, _⟩ => t.val.2.2 + t.val.1
+      | ⟨3, _⟩ => t.val.2.2,
       by
         refine ⟨by dsimp; abel, ?_⟩
         dsimp
-        have ht : F (t.1.2.1 + t.1.1) - F t.1.2.1 = F (t.1.2.2 + t.1.1) - F t.1.2.2 := t.2
+        have ht : F (t.val.2.1 + t.val.1) - F t.val.2.1 = F (t.val.2.2 + t.val.1) - F t.val.2.2 :=
+          t.property
         calc
-          F t.1.2.1 - F (t.1.2.1 + t.1.1) + F (t.1.2.2 + t.1.1) - F t.1.2.2
-            = (F (t.1.2.2 + t.1.1) - F t.1.2.2) - (F (t.1.2.1 + t.1.1) - F t.1.2.1) := by abel
+          F t.val.2.1 - F (t.val.2.1 + t.val.1) + F (t.val.2.2 + t.val.1) - F t.val.2.2
+            = (F (t.val.2.2 + t.val.1) - F t.val.2.2) - (F (t.val.2.1 + t.val.1) - F t.val.2.1) :=
+              by
+              abel
           _ = 0 := sub_eq_zero.mpr ht.symm⟩
   left_inv x := Subtype.ext <| funext fun i ↦ by
-    have hx1 : x.1 0 - x.1 1 + x.1 2 - x.1 3 = 0 := x.2.1
+    have hx1 : x.val 0 - x.val 1 + x.val 2 - x.val 3 = 0 := x.property.1
     fin_cases i
     · rfl
     · dsimp; abel
     · dsimp
       calc
-        x.1 3 + (x.1 1 - x.1 0) = x.1 2 - (x.1 0 - x.1 1 + x.1 2 - x.1 3) := by abel
-        _ = x.1 2 := by rw [hx1, sub_zero]
+        x.val 3 + (x.val 1 - x.val 0) = x.val 2 - (x.val 0 - x.val 1 + x.val 2 - x.val 3) := by abel
+        _ = x.val 2 := by rw [hx1, sub_zero]
     · rfl
   right_inv t := Subtype.ext <| Prod.ext (by dsimp; abel) (Prod.ext rfl rfl)
 
@@ -776,8 +785,9 @@ private def triplesEquivSigmaFibers (F : G → G) :
     {t : G × G × G // discreteDeriv F t.1 t.2.1 = discreteDeriv F t.1 t.2.2} ≃
       Σ (a : G) (b : G), {u : G // discreteDeriv F a u = b} ×
         {v : G // discreteDeriv F a v = b} where
-  toFun t := ⟨t.1.1, discreteDeriv F t.1.1 t.1.2.1, (⟨t.1.2.1, rfl⟩, ⟨t.1.2.2, t.2.symm⟩)⟩
-  invFun s := ⟨(s.1, s.2.2.1.1, s.2.2.2.1), s.2.2.1.2.trans s.2.2.2.2.symm⟩
+  toFun t := ⟨t.val.1, discreteDeriv F t.val.1 t.val.2.1, (⟨t.val.2.1, rfl⟩, ⟨t.val.2.2,
+    t.property.symm⟩)⟩
+  invFun s := ⟨(s.1, s.2.2.1.val, s.2.2.2.val), s.2.2.1.property.trans s.2.2.2.property.symm⟩
   left_inv _ := Subtype.ext rfl
   right_inv := fun ⟨a, b, (⟨u, hu⟩, ⟨v, hv⟩)⟩ ↦ by subst hu; rfl
 

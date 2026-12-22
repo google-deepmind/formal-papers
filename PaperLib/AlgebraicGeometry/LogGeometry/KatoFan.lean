@@ -285,7 +285,7 @@ theorem canonicalLogHom_def (ι : R →+* K) :
 
 /-- Evaluation of `RingHom.canonicalLogHom` as the subtype coercion into `R`. -/
 @[simp, grind =] theorem canonicalLogHom_apply (ι : R →+* K) (m : ι.canonicalLogSubmonoid) :
-    ι.canonicalLogHom m = m.1 := rfl
+    ι.canonicalLogHom m = m.val := rfl
 
 /-- **Compactifying logarithmic structure**: for every homomorphism `ι : R →+* K` of commutative
 semirings, `ι.canonicalLogHom : ι.canonicalLogSubmonoid →* R` is a Kato logarithmic structure. -/
@@ -497,7 +497,7 @@ def mk (𝔭 : Set M) (h𝔭 : Monoid.IsPrimeMonoidIdeal 𝔭) : KatoSpectrum M 
 
 /-- `SetLike` instance viewing each point `𝔭 : KatoSpectrum M` as a subset of `M`. -/
 instance instSetLike : SetLike (KatoSpectrum M) M where
-  coe 𝔭 := 𝔭.1
+  coe 𝔭 := 𝔭.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Partial order on `KatoSpectrum M` by subset inclusion of prime monoid ideals. -/
@@ -512,7 +512,8 @@ instance instPartialOrder : PartialOrder (KatoSpectrum M) :=
 @[ext] theorem ext {𝔭 𝔮 : KatoSpectrum M} (h : ∀ m : M, m ∈ 𝔭 ↔ m ∈ 𝔮) : 𝔭 = 𝔮 := SetLike.ext h
 
 /-- The underlying subset of a point `𝔭 : KatoSpectrum M` is a prime monoid ideal. -/
-theorem isPrimeMonoidIdeal (𝔭 : KatoSpectrum M) : Monoid.IsPrimeMonoidIdeal (𝔭 : Set M) := 𝔭.2
+theorem isPrimeMonoidIdeal (𝔭 : KatoSpectrum M) : Monoid.IsPrimeMonoidIdeal (𝔭 : Set M) :=
+    𝔭.property
 
 /-- The underlying subset of a point `𝔭 : KatoSpectrum M` is a monoid ideal. -/
 theorem isMonoidIdeal (𝔭 : KatoSpectrum M) : Monoid.IsMonoidIdeal (𝔭 : Set M) :=
@@ -636,12 +637,12 @@ theorem stalkMk_apply (𝔭 : KatoSpectrum M) (m : M) :
     rcases hmul_u with ⟨v, hv⟩
     obtain ⟨z, hz⟩ := (Localization.monoidOf 𝔭.faceSubmonoid).surj v⁻¹.val
     have heq : Localization.monoidOf 𝔭.faceSubmonoid (z.1 * m) =
-        Localization.monoidOf 𝔭.faceSubmonoid z.2.1 := by
+        Localization.monoidOf 𝔭.faceSubmonoid z.2.val := by
       rw [map_mul, ← hz, ← hv, mul_right_comm, Units.inv_mul, one_mul]
     obtain ⟨c, hc⟩ := (Localization.monoidOf 𝔭.faceSubmonoid).eq_iff_exists.mp heq
-    have hnot : c.1 * (z.1 * m) ∉ 𝔭 := by
-      rw [← mem_faceSubmonoid_iff, hc]; exact 𝔭.faceSubmonoid.mul_mem c.2 z.2.2
-    exact fun hm ↦ hnot (mul_assoc c.1 z.1 m ▸ 𝔭.mul_mem_left (c.1 * z.1) hm)
+    have hnot : c.val * (z.1 * m) ∉ 𝔭 := by
+      rw [← mem_faceSubmonoid_iff, hc]; exact 𝔭.faceSubmonoid.mul_mem c.property z.2.property
+    exact fun hm ↦ hnot (mul_assoc c.val z.1 m ▸ 𝔭.mul_mem_left (c.val * z.1) hm)
   · rcases (Localization.monoidOf 𝔭.faceSubmonoid).map_units ⟨m, hm⟩ with ⟨v, hv⟩
     exact ⟨⟨Additive.ofMul v.val, Additive.ofMul v.inv,
       congrArg Additive.ofMul v.val_inv, congrArg Additive.ofMul v.inv_val⟩,

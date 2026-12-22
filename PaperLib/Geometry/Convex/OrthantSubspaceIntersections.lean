@@ -65,6 +65,11 @@ hyperplane characterizations:
   `Geometry.orthantIntersectionCount_eq_max_of_subspaceInGeneralPosition`,
   `Geometry.orthantIntersectionCount_range_eq_max_of_matrixRowsInGeneralPosition`,
   `Geometry.orthantIntersectionCount_hyperplane_eq_max`
+
+## References
+
+* Ewout van den Berg, Michael P. Friedlander, *Joint-sparse recovery from multiple
+  measurements*, arXiv:0904.2051 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -613,7 +618,7 @@ private lemma exists_nonzero_mem_with_zeros {n : ℕ} (S : Submodule ℝ (Fin n 
     (Z : Finset (Fin n)) (hZ : Z.card < Module.finrank ℝ S) :
     ∃ x ∈ S, x ≠ 0 ∧ ∀ j ∈ Z, x j = 0 := by
   let f : S →ₗ[ℝ] (Z → ℝ) :=
-    { toFun := fun x j ↦ x.1 j.1
+    { toFun := fun x j ↦ x.val j.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hker_ne : LinearMap.ker f ≠ ⊥ := by
@@ -930,7 +935,8 @@ theorem orthantIntersectionCount_eq_coverOrthantCount_of_subspaceInGeneralPositi
             (LinearEquiv.ofInjective
               ((dropLastLinear (m + 1)).comp (zeroLastSubmodule S).subtype)
               (fun a b hab ↦ Subtype.ext (sub_eq_zero.mp
-                (hdrop_zero_inj (a.1 - b.1) ((zeroLastSubmodule S).sub_mem a.2 b.2)
+                (hdrop_zero_inj (a.val -
+                    b.val) ((zeroLastSubmodule S).sub_mem a.property b.property)
                   (by rw [map_sub, sub_eq_zero]; exact hab)))))
           have hrange_eq : LinearMap.range
               ((dropLastLinear (m + 1)).comp (zeroLastSubmodule S).subtype) = T := by
@@ -979,7 +985,7 @@ theorem orthantIntersectionCount_eq_coverOrthantCount_of_subspaceInGeneralPositi
             (LinearEquiv.ofInjective
               ((dropLastLinear (m + 1)).comp S.subtype)
               (fun a b hab ↦ Subtype.ext (sub_eq_zero.mp
-                (hdrop_S_inj (a.1 - b.1) (S.sub_mem a.2 b.2)
+                (hdrop_S_inj (a.val - b.val) (S.sub_mem a.property b.property)
                   (by rw [map_sub, sub_eq_zero]; exact hab)))))
           have hrange_eq : LinearMap.range ((dropLastLinear (m + 1)).comp S.subtype) = S' := by
             ext y
@@ -1019,7 +1025,7 @@ theorem subspaceInGeneralPosition_range_of_matrixRowsInGeneralPosition {n d : �
     intro c hc
     rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hc
     obtain ⟨r, hr_inj⟩ : ∃ r : Fin d → Fin n, Function.Injective r := by
-      refine ⟨fun i ↦ ⟨i.1, Nat.lt_of_lt_of_le i.2 hdn⟩, fun i j hij ↦ ?_⟩
+      refine ⟨fun i ↦ ⟨i.val, Nat.lt_of_lt_of_le i.isLt hdn⟩, fun i j hij ↦ ?_⟩
       exact Fin.ext (Fin.mk.inj hij)
     have hsub_mul : (V.submatrix r id).mulVec c = 0 := by
       ext i
@@ -1036,14 +1042,14 @@ theorem subspaceInGeneralPosition_range_of_matrixRowsInGeneralPosition {n d : �
   push Not at hle
   obtain ⟨Z₀, hZ₀_sub, hZ₀_card⟩ := Finset.exists_subset_card_eq hle
   let e : Fin d ≃ Z₀ := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hZ₀_card])).symm
-  let r : Fin d → Fin n := fun i ↦ (e i).1
+  let r : Fin d → Fin n := fun i ↦ (e i).val
   have hr_inj : Function.Injective r := fun i j hij ↦ e.injective (Subtype.ext hij)
   obtain ⟨c, rfl⟩ := hx
   change Matrix.mulVec V c ≠ 0 at hx0
   change ∀ j ∈ Z, Matrix.mulVec V c j = 0 at hZx
   have hsub_mul : (V.submatrix r id).mulVec c = 0 := by
     ext i
-    have hmem : r i ∈ Z := hZ₀_sub (e i).2
+    have hmem : r i ∈ Z := hZ₀_sub (e i).property
     simpa [Matrix.mulVec, dotProduct, Matrix.submatrix_apply] using hZx (r i) hmem
   have hc0 : c = 0 := Matrix.eq_zero_of_mulVec_eq_zero (hgp r hr_inj) hsub_mul
   exact hx0 (by simp [hc0])
@@ -1070,11 +1076,11 @@ theorem maxOrthantIntersections_eq_coverOrthantCount (n d : ℕ) :
         refine ⟨⊥, by simp, ?_⟩
         rw [orthantIntersectionCount_bot n hnd, coverOrthantCount_zero_right n hnd]
       · have hd1 : 1 ≤ d := by omega
-        let V : Matrix (Fin n) (Fin d) ℝ := Matrix.of fun j i ↦ (j.1 : ℝ) ^ i.1
+        let V : Matrix (Fin n) (Fin d) ℝ := Matrix.of fun j i ↦ (j.val : ℝ) ^ i.val
         have hV_gp : MatrixRowsInGeneralPosition V := by
           intro r hr_inj
           have hsub_eq : V.submatrix r id =
-              Matrix.vandermonde (fun i : Fin d ↦ ((r i).1 : ℝ)) := by
+              Matrix.vandermonde (fun i : Fin d ↦ ((r i).val : ℝ)) := by
             ext i j
             simp [V, Matrix.vandermonde_apply]
           rw [hsub_eq, Matrix.det_vandermonde_ne_zero_iff]

@@ -128,8 +128,8 @@ lemma homEvalDeg_mul {R : Type*} [CommSemiring R] {n₁ n₂ : ℕ}
   have hd₂ : s₂ 0 + s₂ 1 ≤ n₂ := (add_le_totalDegree_of_mem_support hs₂).trans h₂
   have hexp : n₁ + n₂ - ((s₁ + s₂) 0 + (s₁ + s₂) 1) =
       (n₁ - (s₁ 0 + s₁ 1)) + (n₂ - (s₂ 0 + s₂ 1)) := by
-    simp only [Finsupp.add_apply]; omega
-  rw [hexp, Finsupp.add_apply, Finsupp.add_apply, pow_add, pow_add, pow_add]
+    simp only [add_apply]; omega
+  rw [hexp, add_apply, add_apply, pow_add, pow_add, pow_add]
   ring
 
 lemma homEvalDeg_map {R S : Type*} [CommSemiring R] [CommSemiring S]
@@ -293,7 +293,7 @@ theorem card_projZeroFinset_inf_le {F : Type*} [Field F] [Fintype F] [DecidableE
         · intro hnot
           exfalso
           apply hnot
-          simp only [Finset.mem_filter, hs₀, true_and, s₀, Finsupp.add_apply,
+          simp only [Finset.mem_filter, hs₀, true_and, s₀, add_apply,
             Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
             Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add]
           omega
@@ -438,7 +438,7 @@ private lemma not_dvd_aeval_X_zero_of_isAbsolutelyIrreducible {F : Type u} [Fiel
   rintro ⟨g, hfg⟩
   set L := AlgebraicClosure F
   let ι : F →+* L := algebraMap F L
-  have hirr : Irreducible (f.map ι) := hf.1
+  have hirr : Irreducible (f.map ι) := hf.irreducible_map_algebraicClosure
   have hfgL : f.map ι * g.map ι =
       Polynomial.aeval (X 0 : MvPolynomial (Fin 2) L) (p.map ι) := by
     rw [← map_mul, ← hfg]
@@ -475,8 +475,8 @@ private lemma not_dvd_aeval_X_zero_of_isAbsolutelyIrreducible {F : Type u} [Fiel
     have hCq_irr : Irreducible (Polynomial.C q) := by
       rw [hq]
       exact (MulEquiv.irreducible_iff e.symm.toMulEquiv).mpr hirr
-    refine ⟨fun hu ↦ hCq_irr.1 (hu.map Polynomial.C), fun a b hab ↦ ?_⟩
-    rcases hCq_irr.2 (by rw [← map_mul, hab] :
+    refine ⟨fun hu ↦ hCq_irr.not_isUnit (hu.map Polynomial.C), fun a b hab ↦ ?_⟩
+    rcases hCq_irr.isUnit_or_isUnit (by rw [← map_mul, hab] :
         Polynomial.C q = Polynomial.C a * Polynomial.C b) with ha | hb
     · exact Or.inl (Polynomial.isUnit_C.mp ha)
     · exact Or.inr (Polynomial.isUnit_C.mp hb)
@@ -535,7 +535,7 @@ theorem curveFunctionField_data {F : Type u} [Field F]
     let x : K := π (X 0)
     let y : K := π (X 1)
     (∀ p : MvPolynomial (Fin 2) F, aeval ![x, y] p = π p) ∧
-    (RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K) = Ideal.span {f}) ∧
+    (RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K).toRingHom = Ideal.span {f}) ∧
     (F⟮x, y⟯ = ⊤) ∧
     Transcendental F x ∧ Transcendental F y ∧
     TauCeti.IsFunctionField F K ∧ IsIntegrallyClosedIn F K := by
@@ -552,7 +552,7 @@ theorem curveFunctionField_data {F : Type u} [Field F]
       intro i
       fin_cases i <;> simp [x, y]
     exact DFunLike.congr_fun heq p
-  have hker : RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K) =
+  have hker : RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K).toRingHom =
       Ideal.span {f} := by
     ext p
     rw [RingHom.mem_ker]
@@ -581,7 +581,7 @@ theorem curveFunctionField_data {F : Type u} [Field F]
   have hx_tr : Transcendental F x := by
     rintro ⟨p, hp, hpx⟩
     have hmem : Polynomial.aeval (X 0 : MvPolynomial (Fin 2) F) p ∈
-        RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K) := by
+        RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K).toRingHom := by
       rw [RingHom.mem_ker]
       change aeval ![x, y] (Polynomial.aeval (X 0 : MvPolynomial (Fin 2) F) p) = 0
       have hcomp : aeval ![x, y] (Polynomial.aeval (X 0 : MvPolynomial (Fin 2) F) p) =
@@ -594,7 +594,7 @@ theorem curveFunctionField_data {F : Type u} [Field F]
   have hy_tr : Transcendental F y := by
     rintro ⟨p, hp, hpy⟩
     have hmem : Polynomial.aeval (X 1 : MvPolynomial (Fin 2) F) p ∈
-        RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K) := by
+        RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K).toRingHom := by
       rw [RingHom.mem_ker]
       change aeval ![x, y] (Polynomial.aeval (X 1 : MvPolynomial (Fin 2) F) p) = 0
       have hcomp : aeval ![x, y] (Polynomial.aeval (X 1 : MvPolynomial (Fin 2) F) p) =
@@ -605,7 +605,7 @@ theorem curveFunctionField_data {F : Type u} [Field F]
     rw [hker, Ideal.mem_span_singleton] at hmem
     exact not_dvd_aeval_X_one_of_isAbsolutelyIrreducible hf hd hp hmem
   have hfxy : aeval ![x, y] f = 0 := by
-    have : f ∈ RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K) := by
+    have : f ∈ RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K).toRingHom := by
       rw [hker]; exact Ideal.subset_span rfl
     exact this
   have hK : TauCeti.IsFunctionField F K :=
@@ -613,7 +613,8 @@ theorem curveFunctionField_data {F : Type u} [Field F]
   have hex : IsIntegrallyClosedIn F K := by
     rw [← TauCeti.algebraicClosure_eq_bot_iff_isIntegrallyClosedIn]
     have _ : IsDomain (TensorProduct F K (AlgebraicClosure F)) :=
-      TauCeti.isDomain_tensorProduct_of_irreducible_map (AlgebraicClosure F) hf.1 hx_tr hgen hfxy
+      TauCeti.isDomain_tensorProduct_of_irreducible_map (AlgebraicClosure F)
+        hf.irreducible_map_algebraicClosure hx_tr hgen hfxy
     exact TauCeti.algebraicClosure_eq_bot_of_isDomain_tensorProduct (AlgebraicClosure F)
   exact ⟨haeval, hker, hgen, hx_tr, hy_tr, hK, hex⟩
 
@@ -908,9 +909,9 @@ private lemma exists_place_valuation_sub_lt_one_of_ker_le {F K : Type*} [Field F
   have hmem_iff : ∀ r : K, r ∈ R ↔ ∃ p : MvPolynomial (Fin 2) F, φ p = r :=
     fun _ ↦ Iff.rfl
   have hwell : ∀ r : R, ∃ c : F,
-      ∀ p : MvPolynomial (Fin 2) F, φ p = r.1 → eval ![c₀, c₁] p = c := by
+      ∀ p : MvPolynomial (Fin 2) F, φ p = r.val → eval ![c₀, c₁] p = c := by
     intro r
-    obtain ⟨p, hp⟩ := (hmem_iff r.1).mp r.2
+    obtain ⟨p, hp⟩ := (hmem_iff r.val).mp r.property
     refine ⟨eval ![c₀, c₁] p, fun q hq ↦ ?_⟩
     have hdiff : φ (q - p) = 0 := by rw [map_sub, hq, hp, sub_self]
     have hev := hker_le (q - p) hdiff
@@ -920,21 +921,21 @@ private lemma exists_place_valuation_sub_lt_one_of_ker_le {F K : Type*} [Field F
     { toFun := fun r ↦ Classical.choose (hwell r)
       map_one' := Classical.choose_spec (hwell 1) 1 (map_one φ) |>.symm.trans (map_one _)
       map_mul' := fun r₁ r₂ ↦ by
-        obtain ⟨p₁, hp₁⟩ := (hmem_iff r₁.1).mp r₁.2
-        obtain ⟨p₂, hp₂⟩ := (hmem_iff r₂.1).mp r₂.2
+        obtain ⟨p₁, hp₁⟩ := (hmem_iff r₁.val).mp r₁.property
+        obtain ⟨p₂, hp₂⟩ := (hmem_iff r₂.val).mp r₂.property
         have h1 := Classical.choose_spec (hwell r₁) p₁ hp₁
         have h2 := Classical.choose_spec (hwell r₂) p₂ hp₂
         have h12 := Classical.choose_spec (hwell (r₁ * r₂)) (p₁ * p₂) (by
-          change φ (p₁ * p₂) = r₁.1 * r₂.1; rw [map_mul, hp₁, hp₂])
+          change φ (p₁ * p₂) = r₁.val * r₂.val; rw [map_mul, hp₁, hp₂])
         rw [← h12, ← h1, ← h2, map_mul]
       map_zero' := Classical.choose_spec (hwell 0) 0 (map_zero φ) |>.symm.trans (map_zero _)
       map_add' := fun r₁ r₂ ↦ by
-        obtain ⟨p₁, hp₁⟩ := (hmem_iff r₁.1).mp r₁.2
-        obtain ⟨p₂, hp₂⟩ := (hmem_iff r₂.1).mp r₂.2
+        obtain ⟨p₁, hp₁⟩ := (hmem_iff r₁.val).mp r₁.property
+        obtain ⟨p₂, hp₂⟩ := (hmem_iff r₂.val).mp r₂.property
         have h1 := Classical.choose_spec (hwell r₁) p₁ hp₁
         have h2 := Classical.choose_spec (hwell r₂) p₂ hp₂
         have h12 := Classical.choose_spec (hwell (r₁ + r₂)) (p₁ + p₂) (by
-          change φ (p₁ + p₂) = r₁.1 + r₂.1; rw [map_add, hp₁, hp₂])
+          change φ (p₁ + p₂) = r₁.val + r₂.val; rw [map_add, hp₁, hp₂])
         rw [← h12, ← h1, ← h2, map_add] }
   have hevR_eq : ∀ p : MvPolynomial (Fin 2) F, evR ⟨φ p, hmemR p⟩ = eval ![c₀, c₁] p :=
     fun p ↦ (Classical.choose_spec (hwell ⟨φ p, hmemR p⟩) p rfl).symm
@@ -969,7 +970,8 @@ $K / F$. -/
 theorem exists_place_isPlaceCenterAt {F K : Type*} [Field F] [Field K] [Algebra F K]
     (hK : TauCeti.IsFunctionField F K) {f : MvPolynomial (Fin 2) F} (hf0 : f ≠ 0)
     {x y : K} (hx : Transcendental F x) (hy : Transcendental F y)
-    (hker : RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K) = Ideal.span {f})
+    (hker : RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) F →ₐ[F] K).toRingHom =
+      Ideal.span {f})
     {a : Fin 3 → F} (hnorm : IsNormalizedProj a) (ha : homEval f a = 0) :
     ∃ P : TauCeti.Place F K, IsPlaceCenterAt x y P a := by
   have hx0 : x ≠ 0 := fun h ↦ hx (h ▸ isAlgebraic_zero)
@@ -1001,7 +1003,7 @@ theorem exists_place_isPlaceCenterAt {F K : Type*} [Field F] [Field K] [Algebra 
         refine Finset.sum_congr rfl fun t ht ↦ ?_
         have htm : t 0 + t 1 ≤ m := add_le_totalDegree_of_mem_support ht
         rw [aeval_monomial_fin_two]
-        simp only [Finsupp.add_apply, Finsupp.single_eq_same,
+        simp only [add_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
           Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add]
         have hexp : m = t 0 + t 1 + (m - (t 0 + t 1)) := by omega
@@ -1023,7 +1025,7 @@ theorem exists_place_isPlaceCenterAt {F K : Type*} [Field F] [Field K] [Algebra 
         have htm : t 0 + t 1 ≤ m := add_le_totalDegree_of_mem_support ht
         rw [homEvalDeg_monomial]
         simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-          Matrix.tail_cons, Matrix.head_cons, Finsupp.add_apply, Finsupp.single_eq_same,
+          Matrix.tail_cons, Matrix.head_cons, add_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
           Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add,
           one_pow, mul_one, Fin.prod_univ_two]
@@ -1040,7 +1042,7 @@ theorem exists_place_isPlaceCenterAt {F K : Type*} [Field F] [Field K] [Algebra 
           have htm : t 0 + t 1 ≤ m := add_le_totalDegree_of_mem_support ht
           refine (totalDegree_monomial_le _ _).trans ?_
           rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
-          simp only [id_eq, Finsupp.add_apply,
+          simp only [id_eq, add_apply,
             Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
             Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add]
           omega
@@ -1072,7 +1074,7 @@ theorem exists_place_isPlaceCenterAt {F K : Type*} [Field F] [Field K] [Algebra 
         refine Finset.sum_congr rfl fun t ht ↦ ?_
         have htm : t 0 + t 1 ≤ m := add_le_totalDegree_of_mem_support ht
         rw [aeval_monomial_fin_two]
-        simp only [Finsupp.add_apply, Finsupp.single_eq_same,
+        simp only [add_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
           Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add]
         have hexp : m = t 0 + t 1 + (m - (t 0 + t 1)) := by omega
@@ -1094,7 +1096,7 @@ theorem exists_place_isPlaceCenterAt {F K : Type*} [Field F] [Field K] [Algebra 
         have htm : t 0 + t 1 ≤ m := add_le_totalDegree_of_mem_support ht
         rw [homEvalDeg_monomial]
         simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-          Matrix.tail_cons, Matrix.head_cons, Finsupp.add_apply, Finsupp.single_eq_same,
+          Matrix.tail_cons, Matrix.head_cons, add_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
           Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add,
           one_pow, one_mul, Fin.prod_univ_two]
@@ -1111,7 +1113,7 @@ theorem exists_place_isPlaceCenterAt {F K : Type*} [Field F] [Field K] [Algebra 
           have htm : t 0 + t 1 ≤ m := add_le_totalDegree_of_mem_support ht
           refine (totalDegree_monomial_le _ _).trans ?_
           rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
-          simp only [id_eq, Finsupp.add_apply,
+          simp only [id_eq, add_apply,
             Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
             Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add]
           omega

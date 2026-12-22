@@ -34,9 +34,14 @@ cardinality of each outcome fiber of classical parking functions, proved under s
   `Combinatorics.prod_spiroSpan_spiroCyclePerm4`,
   `Combinatorics.prod_spiroSpan_symm_ne_prod_spiroSpan_spiroCyclePerm4`,
   `Combinatorics.card_parkingFunctions_outcome_eq_spiroCyclePerm4`.
+
+## References
+
+* Spencer Daugherty, Pamela E. Harris, Ian Klein, Matt McClinton, *Metered Parking Functions*,
+  arXiv:2406.12941 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Combinatorics
 
@@ -49,7 +54,8 @@ variable {n : ℕ}
 /-- The outcome permutation `parkingOutcomePerm x hx : Equiv.Perm (Fin n)` of a parking function
 `x : Fin n → Fin n`, sending each car `i : Fin n` to the unique spot where it parks under
 `classicalOutcome x`. -/
-def parkingOutcomePerm (x : Fin n → Fin n) (hx : IsParkingFunction x) : Equiv.Perm (Fin n) where
+@[expose] def parkingOutcomePerm (x : Fin n → Fin n) (hx : IsParkingFunction x) :
+    Equiv.Perm (Fin n) where
   toFun i := (classicalOutcome x i).get
     ((forall_classicalOutcome_isSome_iff_isParkingFunction x).mpr hx i)
   invFun p :=
@@ -137,29 +143,29 @@ theorem classicalOccupiedBefore_eq_image_parkingOutcomePerm (x : Fin n → Fin n
 /-- **Spiro's left-weak-record span** `spiroSpan σ s` of a permutation `σ : Equiv.Perm (Fin n)` at
 position `s : Fin n`: the largest `j ∈ {1, …, s.1 + 1}` such that `σ r ≤ σ s` for every `r : Fin n`
 with `s.1 + 1 - j ≤ r.1 ≤ s.1`. -/
-def spiroSpan (σ : Equiv.Perm (Fin n)) (s : Fin n) : ℕ :=
-  ((Finset.Icc 1 (s.1 + 1)).filter fun j : ℕ ↦
-    ∀ r : Fin n, s.1 + 1 - j ≤ r.1 → r.1 ≤ s.1 → σ r ≤ σ s).max'
+@[expose] def spiroSpan (σ : Equiv.Perm (Fin n)) (s : Fin n) : ℕ :=
+  ((Finset.Icc 1 (s.val + 1)).filter fun j : ℕ ↦
+    ∀ r : Fin n, s.val + 1 - j ≤ r.val → r.val ≤ s.val → σ r ≤ σ s).max'
     ⟨1, Finset.mem_filter.mpr
-      ⟨Finset.mem_Icc.mpr ⟨le_rfl, Nat.le_add_left 1 s.1⟩, fun r hr₁ hr₂ ↦ by
+      ⟨Finset.mem_Icc.mpr ⟨le_rfl, Nat.le_add_left 1 s.val⟩, fun r hr₁ hr₂ ↦ by
         have hrs : r = s := Fin.ext (Nat.le_antisymm hr₂ (by omega))
         rw [hrs]⟩⟩
 
 /-- Definitional unfolding of `Combinatorics.spiroSpan`. -/
 theorem spiroSpan_def (σ : Equiv.Perm (Fin n)) (s : Fin n) :
     spiroSpan σ s =
-      ((Finset.Icc 1 (s.1 + 1)).filter fun j : ℕ ↦
-        ∀ r : Fin n, s.1 + 1 - j ≤ r.1 → r.1 ≤ s.1 → σ r ≤ σ s).max'
+      ((Finset.Icc 1 (s.val + 1)).filter fun j : ℕ ↦
+        ∀ r : Fin n, s.val + 1 - j ≤ r.val → r.val ≤ s.val → σ r ≤ σ s).max'
         ⟨1, Finset.mem_filter.mpr
-          ⟨Finset.mem_Icc.mpr ⟨le_rfl, Nat.le_add_left 1 s.1⟩, fun r hr₁ hr₂ ↦ by
+          ⟨Finset.mem_Icc.mpr ⟨le_rfl, Nat.le_add_left 1 s.val⟩, fun r hr₁ hr₂ ↦ by
             have hrs : r = s := Fin.ext (Nat.le_antisymm hr₂ (by omega))
             rw [hrs]⟩⟩ :=
   rfl
 
 private lemma spiroSpan_mem_filter (σ : Equiv.Perm (Fin n)) (s : Fin n) :
     spiroSpan σ s ∈
-      (Finset.Icc 1 (s.1 + 1)).filter fun j : ℕ ↦
-        ∀ r : Fin n, s.1 + 1 - j ≤ r.1 → r.1 ≤ s.1 → σ r ≤ σ s := by
+      (Finset.Icc 1 (s.val + 1)).filter fun j : ℕ ↦
+        ∀ r : Fin n, s.val + 1 - j ≤ r.val → r.val ≤ s.val → σ r ≤ σ s := by
   rw [spiroSpan_def]
   exact Finset.max'_mem _ _
 
@@ -170,7 +176,7 @@ theorem one_le_spiroSpan (σ : Equiv.Perm (Fin n)) (s : Fin n) :
 
 /-- Every Spiro span at position `s` is at most `s.1 + 1`. -/
 theorem spiroSpan_le (σ : Equiv.Perm (Fin n)) (s : Fin n) :
-    spiroSpan σ s ≤ s.1 + 1 :=
+    spiroSpan σ s ≤ s.val + 1 :=
   (Finset.mem_Icc.mp (Finset.mem_filter.mp (spiroSpan_mem_filter σ s)).1).2
 
 /-- At spot `0`, `spiroSpan` is always `1`. -/
@@ -183,7 +189,7 @@ theorem spiroSpan_zero (σ : Equiv.Perm (Fin n)) (hn : 0 < n) :
 `j ≤ s.1 + 1` guarding natural-number subtraction. -/
 theorem le_spiroSpan_iff {σ : Equiv.Perm (Fin n)} {s : Fin n} {j : ℕ} :
     j ≤ spiroSpan σ s ↔
-      j ≤ s.1 + 1 ∧ ∀ r : Fin n, s.1 + 1 - j ≤ r.1 → r.1 ≤ s.1 → σ r ≤ σ s := by
+      j ≤ s.val + 1 ∧ ∀ r : Fin n, s.val + 1 - j ≤ r.val → r.val ≤ s.val → σ r ≤ σ s := by
   constructor
   · intro hj
     have hmax := Finset.mem_filter.mp (spiroSpan_mem_filter σ s)
@@ -199,17 +205,17 @@ theorem le_spiroSpan_iff {σ : Equiv.Perm (Fin n)} {s : Fin n} {j : ℕ} :
 /-- Rewriting the preference-box interval `s.1 + 1 - spiroSpan σ s ≤ a.1 ∧ a ≤ s` as the
 suffix-dominance condition `a ≤ s ∧ ∀ q : Fin n, a ≤ q → q < s → σ q < σ s`. -/
 theorem sub_spiroSpan_le_iff {σ : Equiv.Perm (Fin n)} {a s : Fin n} :
-    (s.1 + 1 - spiroSpan σ s ≤ a.1 ∧ a ≤ s) ↔
+    (s.val + 1 - spiroSpan σ s ≤ a.val ∧ a ≤ s) ↔
       (a ≤ s ∧ ∀ q : Fin n, a ≤ q → q < s → σ q < σ s) := by
   constructor
   · rintro ⟨hlo, has⟩
-    have hspan_ub : spiroSpan σ s ≤ s.1 + 1 := spiroSpan_le σ s
-    have hj_le : s.1 + 1 - a.1 ≤ spiroSpan σ s := by omega
+    have hspan_ub : spiroSpan σ s ≤ s.val + 1 := spiroSpan_le σ s
+    have hj_le : s.val + 1 - a.val ≤ spiroSpan σ s := by omega
     have hcond := (le_spiroSpan_iff.mp hj_le).2
     refine ⟨has, fun q haq hqs ↦ lt_of_le_of_ne (hcond q (by omega) (le_of_lt hqs)) fun heq ↦ ?_⟩
     exact ne_of_lt hqs (σ.injective heq)
   · rintro ⟨has, hlt⟩
-    have hj_le : s.1 + 1 - a.1 ≤ spiroSpan σ s := by
+    have hj_le : s.val + 1 - a.val ≤ spiroSpan σ s := by
       refine le_spiroSpan_iff.mpr ⟨by omega, fun q hqa hqs ↦ ?_⟩
       have haq : a ≤ q := by
         rw [Fin.le_def]
@@ -224,7 +230,7 @@ function with `parkingOutcomePerm x hx = π` if and only if each coordinate `x i
 contiguous interval `[(π i).1 + 1 - spiroSpan π.symm (π i), π i]`. -/
 theorem exists_parkingOutcomePerm_eq_iff (x : Fin n → Fin n) (π : Equiv.Perm (Fin n)) :
     (∃ hx : IsParkingFunction x, parkingOutcomePerm x hx = π) ↔
-      ∀ i : Fin n, (π i).1 + 1 - spiroSpan π.symm (π i) ≤ (x i).1 ∧ x i ≤ π i := by
+      ∀ i : Fin n, (π i).val + 1 - spiroSpan π.symm (π i) ≤ (x i).val ∧ x i ≤ π i := by
   constructor
   · rintro ⟨hx, rfl⟩ i
     rw [sub_spiroSpan_le_iff]
@@ -246,36 +252,36 @@ theorem exists_parkingOutcomePerm_eq_iff (x : Fin n → Fin n) (π : Equiv.Perm 
       have hi := sub_spiroSpan_le_iff.mp (hbox i)
       simpa only [Equiv.symm_apply_apply] using hi
     have hout : ∀ i : Fin n, classicalOutcome x i = some (π i) := fun i ↦ by
-      induction hd : i.1 using Nat.strong_induction_on generalizing i with
+      induction hd : i.val using Nat.strong_induction_on generalizing i with
       | _ d ih =>
         subst hd
         refine classicalOutcome_eq_some_iff.mpr ⟨(hdom i).1, ?_, ?_⟩
         · rintro hp_mem
           obtain ⟨k, hki, hkp⟩ := mem_classicalOccupiedBefore.mp hp_mem
-          have hk_out := ih k.1 hki k rfl
+          have hk_out := ih k.val hki k rfl
           rw [hk_out, Option.some.injEq] at hkp
           exact absurd (π.injective hkp) (ne_of_lt hki)
         · intro q hxq hqlt
           have hklt : π.symm q < i := (hdom i).2 q hxq hqlt
           refine mem_classicalOccupiedBefore.mpr ⟨π.symm q, hklt, ?_⟩
-          rw [ih (π.symm q).1 hklt (π.symm q) rfl, Equiv.apply_symm_apply]
+          rw [ih (π.symm q).val hklt (π.symm q) rfl, Equiv.apply_symm_apply]
     have hx : IsParkingFunction x :=
       (forall_classicalOutcome_isSome_iff_isParkingFunction x).mp fun i ↦ by
         rw [hout i]; rfl
     exact ⟨hx, (parkingOutcomePerm_eq_iff x hx π).mpr hout⟩
 
-private lemma card_preference_interval {n : ℕ} (s : Fin n) {L : ℕ} (hL : L ≤ s.1 + 1) :
-    (Finset.univ.filter fun a : Fin n ↦ s.1 + 1 - L ≤ a.1 ∧ a ≤ s).card = L := by
-  have hbij : (Finset.univ.filter fun a : Fin n ↦ s.1 + 1 - L ≤ a.1 ∧ a ≤ s).card =
-      (Finset.Ico (s.1 + 1 - L) (s.1 + 1)).card := by
-    refine Finset.card_bij (fun a _ ↦ a.1)
+private lemma card_preference_interval {n : ℕ} (s : Fin n) {L : ℕ} (hL : L ≤ s.val + 1) :
+    (Finset.univ.filter fun a : Fin n ↦ s.val + 1 - L ≤ a.val ∧ a ≤ s).card = L := by
+  have hbij : (Finset.univ.filter fun a : Fin n ↦ s.val + 1 - L ≤ a.val ∧ a ≤ s).card =
+      (Finset.Ico (s.val + 1 - L) (s.val + 1)).card := by
+    refine Finset.card_bij (fun a _ ↦ a.val)
       (fun a ha ↦ by
         obtain ⟨h₁, h₂⟩ := (Finset.mem_filter.mp ha).2
         exact Finset.mem_Ico.mpr ⟨h₁, Nat.lt_succ_of_le h₂⟩)
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun k hk ↦ by
         obtain ⟨h₁, h₂⟩ := Finset.mem_Ico.mp hk
-        exact ⟨⟨k, lt_of_lt_of_le h₂ s.2⟩,
+        exact ⟨⟨k, lt_of_lt_of_le h₂ s.isLt⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, h₁, Nat.lt_succ_iff.mp h₂⟩, rfl⟩)
   rw [hbij, Nat.card_Ico]
   omega
@@ -285,26 +291,26 @@ whose sequential outcome permutation `parkingOutcomePerm x hx` equals `π` is
 `∏ s : Fin n, spiroSpan π.symm s`. -/
 theorem card_parkingFunctions_outcome_eq (π : Equiv.Perm (Fin n)) :
     ((parkingFunctions n).attach.filter fun x ↦
-      parkingOutcomePerm x.1 (mem_parkingFunctions.mp x.2) = π).card =
+      parkingOutcomePerm x.val (mem_parkingFunctions.mp x.property) = π).card =
       ∏ s : Fin n, spiroSpan π.symm s := by
   let I : Fin n → Finset (Fin n) := fun i ↦
     Finset.univ.filter fun a : Fin n ↦
-      (π i).1 + 1 - spiroSpan π.symm (π i) ≤ a.1 ∧ a ≤ π i
+      (π i).val + 1 - spiroSpan π.symm (π i) ≤ a.val ∧ a ≤ π i
   have hbij :
       ((parkingFunctions n).attach.filter fun x ↦
-        parkingOutcomePerm x.1 (mem_parkingFunctions.mp x.2) = π).card =
+        parkingOutcomePerm x.val (mem_parkingFunctions.mp x.property) = π).card =
       (Fintype.piFinset I).card := by
-    refine Finset.card_bij (fun x _ ↦ x.1)
+    refine Finset.card_bij (fun x _ ↦ x.val)
       (fun x hx ↦ ?_)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun y hy ↦ ?_)
-    · have hπ : parkingOutcomePerm x.1 (mem_parkingFunctions.mp x.2) = π :=
+    · have hπ : parkingOutcomePerm x.val (mem_parkingFunctions.mp x.property) = π :=
         (Finset.mem_filter.mp hx).2
-      have hbox := (exists_parkingOutcomePerm_eq_iff x.1 π).mp
-        ⟨mem_parkingFunctions.mp x.2, hπ⟩
+      have hbox := (exists_parkingOutcomePerm_eq_iff x.val π).mp
+        ⟨mem_parkingFunctions.mp x.property, hπ⟩
       exact Fintype.mem_piFinset.mpr fun i ↦
-        Finset.mem_filter.mpr ⟨Finset.mem_univ (x.1 i), hbox i⟩
-    · have hbox : ∀ i : Fin n, (π i).1 + 1 - spiroSpan π.symm (π i) ≤ (y i).1 ∧ y i ≤ π i :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ (x.val i), hbox i⟩
+    · have hbox : ∀ i : Fin n, (π i).val + 1 - spiroSpan π.symm (π i) ≤ (y i).val ∧ y i ≤ π i :=
         fun i ↦ (Finset.mem_filter.mp (Fintype.mem_piFinset.mp hy i)).2
       obtain ⟨hy_pf, hy_perm⟩ := (exists_parkingOutcomePerm_eq_iff y π).mpr hbox
       refine ⟨⟨y, mem_parkingFunctions.mpr hy_pf⟩,
@@ -322,7 +328,7 @@ theorem sum_prod_spiroSpan_symm_eq_card_parkingFunctions (n : ℕ) :
   simp only [← card_parkingFunctions_outcome_eq]
   have hpart := Finset.card_eq_sum_card_fiberwise
     (f := fun x : {x // x ∈ parkingFunctions n} ↦
-      parkingOutcomePerm x.1 (mem_parkingFunctions.mp x.2))
+      parkingOutcomePerm x.val (mem_parkingFunctions.mp x.property))
     (s := (parkingFunctions n).attach) (t := Finset.univ)
     (fun _ _ ↦ Finset.mem_univ _)
   rw [Finset.card_attach] at hpart
@@ -343,7 +349,7 @@ section SpiroExample
 
 /-- Outcome permutation on `Fin 4` fixing `0` and cycling `1 ↦ 2 ↦ 3 ↦ 1`, i.e. mapping
 `![0, 1, 2, 3] ↦ ![0, 2, 3, 1]`. -/
-def spiroCyclePerm4 : Equiv.Perm (Fin 4) :=
+@[expose] def spiroCyclePerm4 : Equiv.Perm (Fin 4) :=
   Equiv.swap 1 2 * Equiv.swap 2 3
 
 /-- One-line values of `spiroCyclePerm4`: `![0, 2, 3, 1]`. -/
@@ -381,7 +387,8 @@ length `4` with outcome `![0, 2, 3, 1]` (namely `![0, 2, 2, 0]`, `![0, 2, 2, 1]`
 and `![0, 2, 3, 1]`). -/
 theorem card_parkingFunctions_outcome_eq_spiroCyclePerm4 :
     ((parkingFunctions 4).attach.filter fun x ↦
-      parkingOutcomePerm x.1 (mem_parkingFunctions.mp x.2) = spiroCyclePerm4).card = 4 := by
+      parkingOutcomePerm x.val (mem_parkingFunctions.mp x.property) = spiroCyclePerm4).card =
+          4 := by
   rw [card_parkingFunctions_outcome_eq, prod_spiroSpan_symm_spiroCyclePerm4]
 
 

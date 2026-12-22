@@ -187,7 +187,7 @@ theorem courantMinimax_eq_sSup_fin_span_orthogonal (T : H →L[ℂ] H) (n : ℕ)
   have hmap := Submodule.apply_mem_span_image_of_mem_span L.subtype
     (show (⟨x, hx⟩ : L) ∈ Submodule.span ℂ (Set.range b) by rw [b.span_eq]; trivial)
   refine Submodule.span_mono ?_ hmap
-  rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩; exact ⟨⟨j.1, lt_of_lt_of_le j.2 hdim⟩, by simp [v, j.2]⟩
+  rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩; exact ⟨⟨j.val, lt_of_lt_of_le j.isLt hdim⟩, by simp [v, j.isLt]⟩
 
 private lemma exists_orthonormal_fin_span_ge (hH : ¬ FiniteDimensional ℂ H) (n : ℕ)
     (L : Submodule ℂ H) [FiniteDimensional ℂ L] (hdim : Module.finrank ℂ L ≤ n) :
@@ -287,13 +287,13 @@ theorem courantMinimax_lt_of_finrank_le (T : H →L[ℂ] H) {V : Submodule ℂ H
     (fun h ↦ by rw [h, finrank_bot] at hdim; omega)
   let f : V → ℝ := fun v ↦ (⟪T (v : H), (v : H)⟫_ℂ).re
   have hf_cont : Continuous f := Complex.continuous_re.comp
-    ((T.continuous.comp continuous_subtype_val).inner continuous_subtype_val)
+    ((T.continuous.comp continuous_subtypeVal).inner continuous_subtypeVal)
   obtain ⟨v₀, hv₀S, hv₀max⟩ := (isCompact_sphere (0 : V) 1).exists_isMaxOn
     ⟨⟨x₁, hx₁V⟩, by simpa using hx₁1⟩ hf_cont.continuousOn
   have hv₀_norm : ‖(v₀ : H)‖ = 1 := by simpa using hv₀S
   have hv₀_ne : (v₀ : H) ≠ 0 := fun h ↦ by rw [h, norm_zero] at hv₀_norm; norm_num at hv₀_norm
   refine lt_of_le_of_lt (courantMinimax_le_of_finrank_le T hV hdim (c := f v₀) fun x hxV ↦ ?_)
-    (by simpa [f, hv₀_norm] using hc v₀ v₀.2 hv₀_ne)
+    (by simpa [f, hv₀_norm] using hc v₀ v₀.property hv₀_ne)
   by_cases hx0 : x = 0
   · simp [hx0]
   · have hpos : 0 < ‖x‖ := norm_pos_iff.mpr hx0
@@ -340,14 +340,13 @@ private lemma subspaceRayleighInf_smul_of_nonneg (T : H →L[ℂ] H) (L : Submod
         ext r; simp only [zero_apply, inner_zero_left, Complex.zero_re, mem_ofPred_eq,
           mem_singleton_iff]
         exact ⟨fun ⟨_, _, _, hr⟩ ↦ hr, fun hr ↦ ⟨x₀, hx₀L, hx₀, hr⟩⟩, csInf_singleton]
-    · refine le_antisymm ?_ (le_subspaceRayleighInf hL fun x hxL hx ↦ by
-        rw [show (⟪((c : ℂ) • T) x, x⟫_ℂ).re = c * (⟪T x, x⟫_ℂ).re by simp]
-        exact mul_le_mul_of_nonneg_left (subspaceRayleighInf_le hxL hx) hpos.le)
+    · have hre (x : H) : (⟪((c : ℂ) • T) x, x⟫_ℂ).re = c * (⟪T x, x⟫_ℂ).re := by
+        rw [smul_apply, inner_smul_left, Complex.conj_ofReal, Complex.re_ofReal_mul]
+      refine le_antisymm ?_ (le_subspaceRayleighInf hL fun x hxL hx ↦
+        (hre x).symm ▸ mul_le_mul_of_nonneg_left (subspaceRayleighInf_le hxL hx) hpos.le)
       rw [← div_le_iff₀' hpos]
       exact le_subspaceRayleighInf hL fun x hxL hx ↦ (div_le_iff₀' hpos).mpr <| by
-        have hle := subspaceRayleighInf_le (T := (c : ℂ) • T) hxL hx
-        have heq : (⟪((c : ℂ) • T) x, x⟫_ℂ).re = c * (⟪T x, x⟫_ℂ).re := by simp
-        linarith
+        linarith [subspaceRayleighInf_le (T := (c : ℂ) • T) hxL hx, hre x]
 
 /-- Nonnegative real scaling of `courantMinimax`. -/
 theorem courantMinimax_smul_of_nonneg (T : H →L[ℂ] H) {c : ℝ} (hc : 0 ≤ c) (n : ℕ) :
@@ -469,19 +468,19 @@ theorem discreteEigenvaluesBelow_conj (e : H ≃ₗᵢ[ℂ] H') (T : H →L[ℂ]
 /-- Total geometric multiplicity (in `ℕ∞`) of discrete eigenvalues strictly below
 `essentialInf T`. -/
 def eigenvalueCountBelow (T : H →L[ℂ] H) (hT : IsSelfAdjoint T) : ℕ∞ :=
-  ⨆ a : {a : ℝ // a < essentialInf T}, (Module.finrank ℂ (spectralSubspaceBelow T hT a.1) : ℕ∞)
+  ⨆ a : {a : ℝ // a < essentialInf T}, (Module.finrank ℂ (spectralSubspaceBelow T hT a.val) : ℕ∞)
 
 /-- Definitional unfolding of `ContinuousLinearMap.eigenvalueCountBelow`. -/
 theorem eigenvalueCountBelow_def (T : H →L[ℂ] H) (hT : IsSelfAdjoint T) :
     eigenvalueCountBelow T hT = ⨆ a : {a : ℝ // a < essentialInf T},
-      (Module.finrank ℂ (spectralSubspaceBelow T hT a.1) : ℕ∞) := (rfl)
+      (Module.finrank ℂ (spectralSubspaceBelow T hT a.val) : ℕ∞) := (rfl)
 
 /-- For `a < essentialInf T`, `finrank (spectralSubspaceBelow T hT a) ≤ eigenvalueCountBelow`. -/
 theorem finrank_spectralSubspaceBelow_le_eigenvalueCountBelow (T : H →L[ℂ] H)
     (hT : IsSelfAdjoint T) {a : ℝ} (ha : a < essentialInf T) :
     (Module.finrank ℂ (spectralSubspaceBelow T hT a) : ℕ∞) ≤ eigenvalueCountBelow T hT :=
   le_iSup (fun b : {b : ℝ // b < essentialInf T} ↦
-    (Module.finrank ℂ (spectralSubspaceBelow T hT b.1) : ℕ∞)) ⟨a, ha⟩
+    (Module.finrank ℂ (spectralSubspaceBelow T hT b.val) : ℕ∞)) ⟨a, ha⟩
 
 /-- Characterization of `eigenvalueCountBelow T hT ≤ n` for `n : ℕ`. -/
 theorem eigenvalueCountBelow_le_iff (T : H →L[ℂ] H) (hT : IsSelfAdjoint T) (n : ℕ) :
@@ -498,7 +497,8 @@ private lemma realSpectralPVM_proj_eq_of_eq_inter {T : H →L[ℂ] H} (hT : IsSe
   rw [realSpectralPVM_proj T hT B₁ hB₁, realSpectralPVM_proj T hT B₂ hB₂]
   refine T.spectralPVM.proj_congr ?_ _ _
   ext z; simp only [mem_preimage]
-  exact heq (z : ℂ).re (by rw [mem_realSpectrum_iff, ← hT.mem_spectrum_eq_re z.2]; exact z.2)
+  exact heq (z : ℂ).re
+      (by rw [mem_realSpectrum_iff, ← hT.mem_spectrum_eq_re z.property]; exact z.property)
 
 private lemma gap_of_lt_essentialInf (hH : ¬ FiniteDimensional ℂ H) {T : H →L[ℂ] H}
     (hT : IsSelfAdjoint T) {a : ℝ} (ha : a < essentialInf T) :
@@ -531,7 +531,7 @@ private lemma one_le_finrank_ker_of_mem_discrete {T : H →L[ℂ] H} (hT : IsSel
 theorem eigenvalueCountBelow_eq_tsum_finrank_ker (hH : ¬ FiniteDimensional ℂ H)
     {T : H →L[ℂ] H} (hT : IsSelfAdjoint T) :
     eigenvalueCountBelow T hT = ∑' μ : discreteEigenvaluesBelow T,
-      (Module.finrank ℂ (T - (μ.1 : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞) := by
+      (Module.finrank ℂ (T - (μ.val : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞) := by
   classical
   rw [tsum_eq_iSup_sum]
   refine le_antisymm ?_ (iSup_le fun F ↦ ?_)
@@ -545,20 +545,20 @@ theorem eigenvalueCountBelow_eq_tsum_finrank_ker (hH : ¬ FiniteDimensional ℂ 
       let ⟨hspec, hlt⟩ := hfin'.mem_toFinset.mp hμ
       ⟨mem_realDiscreteSpectrum_of_lt_essentialInf hH hT hspec (lt_trans hlt ha), lt_trans hlt ha⟩
     let G : Finset (discreteEigenvaluesBelow T) := hfin'.toFinset.attach.map
-      ⟨fun x ↦ ⟨x.1, hsub x.1 x.2⟩, fun x y h ↦ Subtype.ext (by injection h)⟩
+      ⟨fun x ↦ ⟨x.val, hsub x.val x.property⟩, fun x y h ↦ Subtype.ext (by injection h)⟩
     have hsum_eq : (∑ μ ∈ hfin'.toFinset,
         (Module.finrank ℂ (T - (μ : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞)) =
-        ∑ μ ∈ G, (Module.finrank ℂ (T - (μ.1 : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞) := by
+        ∑ μ ∈ G, (Module.finrank ℂ (T - (μ.val : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞) := by
       rw [Finset.sum_map, ← Finset.sum_attach]; rfl
     exact hsum_eq ▸ le_iSup (fun s : Finset (discreteEigenvaluesBelow T) ↦
-      ∑ μ ∈ s, (Module.finrank ℂ (T - (μ.1 : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞)) G
+      ∑ μ ∈ s, (Module.finrank ℂ (T - (μ.val : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞)) G
   · by_cases hF : F.Nonempty
     · let S : Finset ℝ := F.image Subtype.val
       have hSne : S.Nonempty := hF.image _
       let m := S.max' hSne
       have hm_lt : m < essentialInf T := by
         obtain ⟨μ, _, hμ⟩ := Finset.mem_image.mp (Finset.max'_mem S hSne)
-        rw [show m = μ.1 from hμ.symm]; exact μ.2.2
+        rw [show m = μ.val from hμ.symm]; exact μ.property.2
       let a := (m + essentialInf T) / 2
       have ha_lt : a < essentialInf T := by dsimp [a]; linarith
       have hgap := gap_of_lt_essentialInf hH hT ha_lt
@@ -567,10 +567,10 @@ theorem eigenvalueCountBelow_eq_tsum_finrank_ker (hH : ¬ FiniteDimensional ℂ 
           (Set.inter_subset_inter_right _ Set.Iio_subset_Iic_self)
       have hS_sub : S ⊆ hfin'.toFinset := fun x hx ↦ by
         rw [Set.Finite.mem_toFinset]; obtain ⟨μ, hμF, rfl⟩ := Finset.mem_image.mp hx
-        have hle : μ.1 ≤ m := Finset.le_max' S μ.1 (Finset.mem_image_of_mem _ hμF)
-        exact ⟨realDiscreteSpectrum_subset_realSpectrum T μ.2.1,
+        have hle : μ.val ≤ m := Finset.le_max' S μ.val (Finset.mem_image_of_mem _ hμF)
+        exact ⟨realDiscreteSpectrum_subset_realSpectrum T μ.property.1,
           Set.mem_Iio.mpr (by dsimp [a]; linarith)⟩
-      calc ∑ μ ∈ F, (Module.finrank ℂ (T - (μ.1 : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞)
+      calc ∑ μ ∈ F, (Module.finrank ℂ (T - (μ.val : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞)
           = ∑ x ∈ S, (Module.finrank ℂ (T - (x : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞) := by
             rw [Finset.sum_image fun _ _ _ _ h ↦ Subtype.ext h]
         _ ≤ ∑ x ∈ hfin'.toFinset,
@@ -592,7 +592,7 @@ theorem eigenvalueCountBelow_eq_sum_of_finite (hH : ¬ FiniteDimensional ℂ H)
   rw [eigenvalueCountBelow_eq_tsum_finrank_ker hH hT]
   have : Fintype (discreteEigenvaluesBelow T) := hfin.fintype
   rw [tsum_fintype, Nat.cast_sum]
-  exact Finset.sum_bij (fun x _ ↦ x.1) (fun x _ ↦ hfin.mem_toFinset.mpr x.2)
+  exact Finset.sum_bij (fun x _ ↦ x.val) (fun x _ ↦ hfin.mem_toFinset.mpr x.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun x hx ↦ ⟨⟨x, hfin.mem_toFinset.mp hx⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 
@@ -607,11 +607,12 @@ theorem eigenvalueCountBelow_eq_top_iff_infinite (hH : ¬ FiniteDimensional ℂ 
   intro b hb; obtain ⟨n, rfl⟩ := ENat.ne_top_iff_exists.mp hb.ne
   obtain ⟨S, hS_sub, hScard⟩ := hinf.exists_subset_card_eq (n + 1)
   let F : Finset (discreteEigenvaluesBelow T) := S.attach.map
-    ⟨fun x ↦ ⟨x.1, hS_sub x.2⟩, fun x y h ↦ Subtype.ext (by injection h)⟩
+    ⟨fun x ↦ ⟨x.val, hS_sub x.property⟩, fun x y h ↦ Subtype.ext (by injection h)⟩
   refine ⟨F, lt_of_lt_of_le (b := ((n + 1 : ℕ) : ℕ∞)) (Nat.cast_lt.mpr (Nat.lt_succ_self n)) ?_⟩
   calc ((n + 1 : ℕ) : ℕ∞) = ∑ _μ ∈ F, (1 : ℕ∞) := by simp [F, hScard]
-    _ ≤ ∑ μ ∈ F, (Module.finrank ℂ (T - (μ.1 : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞) :=
-        Finset.sum_le_sum fun μ _ ↦ Nat.cast_le.mpr (one_le_finrank_ker_of_mem_discrete hT μ.2.1)
+    _ ≤ ∑ μ ∈ F, (Module.finrank ℂ (T - (μ.val : ℂ) • (1 : H →L[ℂ] H)).ker : ℕ∞) :=
+        Finset.sum_le_sum fun μ _ ↦ Nat.cast_le.mpr
+            (one_le_finrank_ker_of_mem_discrete hT μ.property.1)
 
 /-- `spectralSubspaceBelow T hT (essentialInf T)` is finite-dimensional if and only if
 `discreteEigenvaluesBelow T` is finite. -/
@@ -626,17 +627,17 @@ theorem finiteDimensional_spectralSubspaceBelow_essentialInf_iff (hH : ¬ Finite
     let seq : ℕ ↪ discreteEigenvaluesBelow T := Infinite.natEmbedding _
     choose u hu_ker hu_norm using fun k : ℕ ↦ exists_unit_of_ne_bot
       (Submodule.nontrivial_iff_ne_bot.mp
-        (nontrivial_ker_of_mem_realDiscreteSpectrum hT (seq k).2.1))
+        (nontrivial_ker_of_mem_realDiscreteSpectrum hT (seq k).property.1))
     have hu_orth : Orthonormal ℂ u := ⟨hu_norm, fun {m n} hmn ↦
       inner_eq_zero_of_distinct_eigenvalues hT (fun h ↦ hmn (seq.injective (Subtype.ext h)))
         (sub_eq_zero.mp (by simpa using hu_ker m)) (sub_eq_zero.mp (by simpa using hu_ker n))⟩
     have hu_mem (k : ℕ) : u k ∈ spectralSubspaceBelow T hT (essentialInf T) := by
       rw [spectralSubspaceBelow_def]
-      have hker : (T - ((seq k).1 : ℂ) • (1 : H →L[ℂ] H)).ker =
-          ((T.realSpectralPVM hT).proj {(seq k).1} (measurableSet_singleton _)).range := by
+      have hker : (T - ((seq k).val : ℂ) • (1 : H →L[ℂ] H)).ker =
+          ((T.realSpectralPVM hT).proj {(seq k).val} (measurableSet_singleton _)).range := by
         simpa only [ContinuousLinearMap.one_def] using
-          ker_sub_smul_eq_range_realSpectralPVM_singleton T hT (seq k).1
-      exact (T.realSpectralPVM hT).range_proj_mono (Set.singleton_subset_iff.mpr (seq k).2.2)
+          ker_sub_smul_eq_range_realSpectralPVM_singleton T hT (seq k).val
+      exact (T.realSpectralPVM hT).range_proj_mono (Set.singleton_subset_iff.mpr (seq k).property.2)
         (measurableSet_singleton _) measurableSet_Iio (hker ▸ hu_ker k)
     have hli : LinearIndependent ℂ
         (fun k ↦ (⟨u k, hu_mem k⟩ : spectralSubspaceBelow T hT (essentialInf T))) :=
@@ -690,13 +691,13 @@ theorem courantMinimax_le_essentialInf (hH : ¬ FiniteDimensional ℂ H) {T : H 
     have : FiniteDimensional ℂ (⊤ : Submodule ℂ W) := hsp_top ▸ hsp_fin
     exact hinf (Module.Finite.equiv (Submodule.topEquiv (R := ℂ) (M := W)))
   let emb : ℕ ↪ w := Infinite.natEmbedding w
-  let v : Fin (n + 1) → H := fun i ↦ (b (emb i.1) : H)
-  have hv_orth : Orthonormal ℂ v := ⟨fun i ↦ b.orthonormal.1 (emb i.1),
+  let v : Fin (n + 1) → H := fun i ↦ (b (emb i.val) : H)
+  have hv_orth : Orthonormal ℂ v := ⟨fun i ↦ b.orthonormal.1 (emb i.val),
     fun {i j} hij ↦ b.orthonormal.2 (emb.injective.ne (Fin.val_ne_of_ne hij))⟩
   have hV_dim : Module.finrank ℂ (Submodule.span ℂ (Set.range v)) = n + 1 := by
     rw [finrank_span_eq_card hv_orth.linearIndependent, Fintype.card_fin]
   have hV_le : Submodule.span ℂ (Set.range v) ≤ W :=
-    Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (b (emb i.1)).2)
+    Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (b (emb i.val)).property)
   exact courantMinimax_le_of_finrank_le T (FiniteDimensional.span_of_finite ℂ (Set.finite_range v))
     hV_dim.ge fun x hxV ↦ re_inner_le_of_mem_spectralSubspaceBelow T hT a (hV_le hxV)
 
@@ -888,17 +889,18 @@ theorem exists_orthonormal_eigenvectors_courantMinimax (hH : ¬ FiniteDimensiona
       have hle := le_finrank_spectralSubspaceLE_courantMinimax hH hT hn
       have hsplit := finrank_spectralSubspaceLE_eq_add_finrank_ker hH hT hn
       let k := Module.finrank ℂ (spectralSubspaceBelow T hT μ)
-      have hsub : idxEq ⊆ Finset.univ.filter fun i : Fin (n + 1) ↦ k ≤ i.1 := by
+      have hsub : idxEq ⊆ Finset.univ.filter fun i : Fin (n + 1) ↦ k ≤ i.val := by
         intro i hi; simp only [idxEq, Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
         by_contra hlt; push Not at hlt
-        have hlt_μ := (courantMinimax_lt_iff_lt_finrank_spectralSubspaceBelow hH hT hn i.1).mpr hlt
+        have hlt_μ := (courantMinimax_lt_iff_lt_finrank_spectralSubspaceBelow hH hT hn i.val).mpr
+            hlt
         linarith
-      have hcard_le : (Finset.univ.filter fun i : Fin (n + 1) ↦ k ≤ i.1).card = n + 1 - k := by
-        have himg : (Finset.univ.filter fun i : Fin (n + 1) ↦ k ≤ i.1).image Fin.val =
+      have hcard_le : (Finset.univ.filter fun i : Fin (n + 1) ↦ k ≤ i.val).card = n + 1 - k := by
+        have himg : (Finset.univ.filter fun i : Fin (n + 1) ↦ k ≤ i.val).image Fin.val =
             Finset.Ico k (n + 1) := by
           ext m; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
             Finset.mem_Ico]
-          exact ⟨fun ⟨i, hki, hi⟩ ↦ hi ▸ ⟨hki, i.2⟩, fun ⟨hkm, hmn⟩ ↦ ⟨⟨m, hmn⟩, hkm, rfl⟩⟩
+          exact ⟨fun ⟨i, hki, hi⟩ ↦ hi ▸ ⟨hki, i.isLt⟩, fun ⟨hkm, hmn⟩ ↦ ⟨⟨m, hmn⟩, hkm, rfl⟩⟩
         rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, Nat.card_Ico]
       have hcard_idx : idxEq.card ≤ n + 1 - k := (Finset.card_le_card hsub).trans_eq hcard_le
       dsimp only [K, k, μ] at *; omega
@@ -1304,7 +1306,7 @@ private lemma norm_sq_lp_eq_tsum (x : lp (fun _ : ℕ ↦ ℂ) 2) : ‖x‖ ^ 2 
 theorem courantMinimax_neg_harmonicDiagOp (n : ℕ) :
     courantMinimax (-harmonicDiagOp) n = -(1 / ((n : ℝ) + 1)) := by
   refine le_antisymm ?_ ?_
-  · let e : Fin (n + 1) → lp (fun _ : ℕ ↦ ℂ) 2 := fun i ↦ lp.single 2 i.1 (1 : ℂ)
+  · let e : Fin (n + 1) → lp (fun _ : ℕ ↦ ℂ) 2 := fun i ↦ lp.single 2 i.val (1 : ℂ)
     have he_orth : Orthonormal ℂ e := orthonormal_lp_single.comp Fin.val Fin.val_injective
     have hV_dim : Module.finrank ℂ (Submodule.span ℂ (Set.range e)) = n + 1 := by
       rw [finrank_span_eq_card he_orth.linearIndependent, Fintype.card_fin]
@@ -1312,9 +1314,9 @@ theorem courantMinimax_neg_harmonicDiagOp (n : ℕ) :
       (FiniteDimensional.span_of_finite ℂ (Set.finite_range e)) hV_dim.ge fun x hxV ↦ ?_
     obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).mp hxV
     have hx_zero (k : ℕ) (hk : k ≥ n + 1) : (∑ i : Fin (n + 1), c i • e i) k = 0 := by
-      rw [lp.coeFn_sum, Finset.sum_apply]
+      rw [FunLike.coe_sum, Finset.sum_apply]
       exact Finset.sum_eq_zero fun j _ ↦ by
-        simp [e, lp.single_apply, show k ≠ j.1 from fun h ↦ not_lt.mpr hk (h ▸ j.2)]
+        simp [e, lp.single_apply, show k ≠ j.val from fun h ↦ not_lt.mpr hk (h ▸ j.isLt)]
     rw [re_inner_neg_harmonicDiagOp, norm_sq_lp_eq_tsum,
       tsum_eq_sum (s := Finset.range (n + 1)) fun k hk ↦ by
         rw [hx_zero k (not_lt.mp (Finset.mem_range.not.mp hk))]; simp,
@@ -1325,7 +1327,7 @@ theorem courantMinimax_neg_harmonicDiagOp (n : ℕ) :
       (one_div_le_one_div_of_le (by positivity)
         (by exact_mod_cast Nat.add_le_add_right (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) 1))
       (sq_nonneg _)
-  · let e : Fin n → lp (fun _ : ℕ ↦ ℂ) 2 := fun i ↦ lp.single 2 i.1 (1 : ℂ)
+  · let e : Fin n → lp (fun _ : ℕ ↦ ℂ) 2 := fun i ↦ lp.single 2 i.val (1 : ℂ)
     let L := Submodule.span ℂ (Set.range e)
     have hL_fd : FiniteDimensional ℂ L := FiniteDimensional.span_of_finite ℂ (Set.finite_range e)
     refine (le_subspaceRayleighInf (orthogonal_ne_bot_of_finiteDimensional not_finiteDimensional_l2
@@ -1358,8 +1360,7 @@ theorem courantMinimax_neg_harmonicDiagOp (n : ℕ) :
 theorem courantMinimax_neg_harmonicDiagOp_lt_essentialInf (n : ℕ) :
     courantMinimax (-harmonicDiagOp) n < essentialInf (-harmonicDiagOp) := by
   rw [courantMinimax_neg_harmonicDiagOp, essentialInf_neg_harmonicDiagOp]
-  have : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
-  linarith
+  exact neg_lt_zero.mpr (by positivity)
 
 /-- `-harmonicDiagOp` has infinitely many discrete eigenvalues below `essentialInf`. -/
 theorem infinite_discreteEigenvaluesBelow_neg_harmonicDiagOp :
@@ -1488,8 +1489,7 @@ theorem not_forall_infinite_discreteEigenvaluesBelow_of_orthonormal_lt :
   (hall negGeomRankOneOp isSelfAdjoint_negGeomRankOneOp
     (fun k ↦ lp.single 2 k (1 : ℂ)) orthonormal_lp_single fun k ↦ by
       rw [re_inner_negGeomRankOneOp_single k, essentialInf_negGeomRankOneOp]
-      have : (0 : ℝ) < (1 / 4 : ℝ) ^ (k + 1) := by positivity
-      linarith)
+      exact neg_lt_zero.mpr (by positivity))
     finite_discreteEigenvaluesBelow_negGeomRankOneOp
 
 end Witnesses

@@ -43,6 +43,11 @@ $\mathbb{C}$):
   `Matrix.IsHermitian.schurComplement₂₂_le_of_rank_convex_combo_const`.
 - `Matrix.exists_rankDrop_obstruction_signedPrincipalPivot`,
   `Matrix.exists_degenerate_kernel_mismatch_signedPrincipalPivot`.
+
+## References
+
+* Kenneth Beard, Aaron Welters, *Matrix monotonicity and concavity of the principal pivot
+  transform*, arXiv:2302.04293 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,16 +75,11 @@ theorem IsHermitian.posSemidef_iff_toBlocks₂₂_and_ker_le_and_schurComplement
         LinearMap.ker A.toBlocks₂₂.mulVecLin ≤ LinearMap.ker A.toBlocks₁₂.mulVecLin ∧
         A.schurComplement₂₂.PosSemidef := by
   classical
-  have hA₂₁ : A.toBlocks₂₁ = A.toBlocks₁₂ᴴ := by
-    ext i j
-    exact (hA.apply (Sum.inr i) (Sum.inl j)).symm
   have hA₂₂ : A.toBlocks₂₂.IsHermitian :=
     IsHermitian.ext fun i j ↦ hA.apply (Sum.inr i) (Sum.inr j)
-  have hAeq : A = Matrix.fromBlocks A.toBlocks₁₁ A.toBlocks₁₂ A.toBlocks₁₂ᴴ A.toBlocks₂₂ := by
-    rw [← hA₂₁, fromBlocks_toBlocks]
-  conv_lhs => rw [hAeq]
+  conv_lhs => rw [← hA.fromBlocks_toBlocks]
   rw [posSemidef_fromBlocks_iff_hermitianPseudoInverse₂₂, ← hA₂₂.pinv_eq_hermitianPseudoInverse,
-    hA₂₂.isEP.eq, ← ker_mulVecLin_le_iff_mul_one_sub_pinv_mul_eq_zero, ← hA₂₁,
+    hA₂₂.isEP.eq, ← ker_mulVecLin_le_iff_mul_one_sub_pinv_mul_eq_zero, ← hA.toBlocks₂₁_eq,
     ← schurComplement₂₂_def]
 
 /-- **Difference criterion for `Matrix.signedPrincipalPivot`**: for Hermitian `A` and `B`,

@@ -29,17 +29,20 @@ expectation envelope differentiability over weakly compact ambiguity sets.
   `Optimization.hasFDerivAt_sSup_of_isMaxOn` and `Optimization.hasGradientAt_sSup_of_isMaxOn`.
 * `Optimization.hasGradientAt_integral_probabilityMeasure`: dominated differentiation under a
   probability-measure Bochner integral.
-* `Optimization.continuous_integral_probabilityMeasure_of_finiteDimensional`: weak continuity of
-  bounded continuous finite-dimensional expectations `Q ↦ ∫ y, g y ∂Q` on `ProbabilityMeasure 𝒴`.
 * `Optimization.hasGradientAt_sSup_integral_probabilityMeasure`: Danskin gradient formula for
   suprema of expectations over nonempty weakly compact sets of probability measures with a unique
   maximizer at `w₀`.
+
+## References
+
+* Yves Rychener, Daniel Kuhn, Tobias Sutter, *End-to-End Learning for Stochastic Optimization: A
+  Bayesian Perspective*, arXiv:2306.04174 (2023) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
 
 open Filter MeasureTheory Metric Set Topology
-open scoped BoundedContinuousFunction InnerProductSpace
+open scoped InnerProductSpace
 
 namespace Optimization
 
@@ -194,52 +197,6 @@ public theorem hasGradientAt_integral_probabilityMeasure {X 𝒴 : Type*}
   rw [ContinuousLinearMap.integral_comp_comm (innerSL ℝ) hgx_int] at hfderiv
   exact hasGradientAt_iff_hasFDerivAt_innerSL.2 hfderiv
 
-/-- Weak continuity of bounded continuous finite-dimensional expectations: if `X` is a
-finite-dimensional real normed space and `g : 𝒴 → X` is continuous and bounded (`‖g y‖ ≤ M`),
-then `Q ↦ ∫ y, g y ∂(Q : Measure 𝒴)` is continuous on `ProbabilityMeasure 𝒴`. -/
-public theorem continuous_integral_probabilityMeasure_of_finiteDimensional {X 𝒴 : Type*}
-    [TopologicalSpace 𝒴] [MeasurableSpace 𝒴] [OpensMeasurableSpace 𝒴]
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
-    {g : 𝒴 → X} {M : ℝ} (hg_cont : Continuous g) (hg_bound : ∀ y : 𝒴, ‖g y‖ ≤ M) :
-    Continuous (fun Q : ProbabilityMeasure 𝒴 ↦ ∫ y, g y ∂(Q : Measure 𝒴)) := by
-  classical
-  let b := Module.Basis.ofVectorSpace ℝ X
-  have hg_meas : StronglyMeasurable g := hg_cont.stronglyMeasurable
-  have hg_int : ∀ Q : ProbabilityMeasure 𝒴, Integrable g (Q : Measure 𝒴) := fun Q ↦
-    (integrable_const (max M 0)).mono' hg_meas.aestronglyMeasurable
-      (Eventually.of_forall fun y ↦ (hg_bound y).trans (le_max_left M 0))
-  have hcoord : ∀ i : Module.Basis.ofVectorSpaceIndex ℝ X,
-      Continuous (fun Q : ProbabilityMeasure 𝒴 ↦
-        ∫ y, (b.coord i).toContinuousLinearMap (g y) ∂(Q : Measure 𝒴)) := by
-    intro i
-    let φi : X →L[ℝ] ℝ := (b.coord i).toContinuousLinearMap
-    let gi : 𝒴 →ᵇ ℝ :=
-      BoundedContinuousFunction.mkOfBound ⟨fun y ↦ φi (g y), φi.continuous.comp hg_cont⟩
-        (2 * (‖φi‖ * max M 0)) fun x y ↦ by
-          have hbx : ‖φi (g x)‖ ≤ ‖φi‖ * max M 0 := (φi.le_opNorm (g x)).trans
-            (mul_le_mul_of_nonneg_left ((hg_bound x).trans (le_max_left M 0)) (norm_nonneg φi))
-          have hby : ‖φi (g y)‖ ≤ ‖φi‖ * max M 0 := (φi.le_opNorm (g y)).trans
-            (mul_le_mul_of_nonneg_left ((hg_bound y).trans (le_max_left M 0)) (norm_nonneg φi))
-          change dist (φi (g x)) (φi (g y)) ≤ 2 * (‖φi‖ * max M 0)
-          rw [dist_eq_norm]
-          exact (norm_sub_le _ _).trans (by linarith)
-    simpa [gi, φi] using ProbabilityMeasure.continuous_integral_boundedContinuousFunction gi
-  have heq : (fun Q : ProbabilityMeasure 𝒴 ↦ ∫ y, g y ∂(Q : Measure 𝒴)) =
-      fun Q : ProbabilityMeasure 𝒴 ↦
-        ∑ i : Module.Basis.ofVectorSpaceIndex ℝ X,
-          (∫ y, (b.coord i).toContinuousLinearMap (g y) ∂(Q : Measure 𝒴)) • b i := by
-    funext Q
-    have hsum := (b.sum_repr (∫ y, g y ∂(Q : Measure 𝒴))).symm
-    refine hsum.trans ?_
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    congr 1
-    change (b.coord i).toContinuousLinearMap (∫ y, g y ∂(Q : Measure 𝒴)) =
-      ∫ y, (b.coord i).toContinuousLinearMap (g y) ∂(Q : Measure 𝒴)
-    exact (ContinuousLinearMap.integral_comp_comm ((b.coord i).toContinuousLinearMap)
-      (hg_int Q)).symm
-  rw [heq]
-  fun_prop
-
 private lemma stronglyMeasurable_of_hasGradientAt_ball {X 𝒴 : Type*}
     [TopologicalSpace 𝒴] [MeasurableSpace 𝒴] [OpensMeasurableSpace 𝒴]
     [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
@@ -369,13 +326,8 @@ public theorem hasGradientAt_sSup_integral_probabilityMeasure {X 𝒴 : Type*}
   have hφ_cont : ∀ᶠ w in 𝓝 w₀,
       ContinuousOn (fun Q : ProbabilityMeasure 𝒴 ↦ ∫ y, f w y ∂Q) U := by
     filter_upwards [Metric.ball_mem_nhds w₀ hδ_pos] with w hw
-    let fw_b : 𝒴 →ᵇ ℝ := BoundedContinuousFunction.mkOfBound ⟨f w, (hδ hw).1⟩
-      (2 * max (B + M * δ) 0) fun x y ↦ by
-        have hx : |f w x| ≤ max (B + M * δ) 0 := (hf_bdd_ball w hw x).trans (le_max_left _ _)
-        have hy : |f w y| ≤ max (B + M * δ) 0 := (hf_bdd_ball w hw y).trans (le_max_left _ _)
-        change |f w x - f w y| ≤ 2 * max (B + M * δ) 0
-        exact (abs_sub _ _).trans (by linarith)
-    exact (ProbabilityMeasure.continuous_integral_boundedContinuousFunction fw_b).continuousOn
+    exact (ProbabilityMeasure.continuous_integral_of_continuous_of_norm_le (B + M * δ) (hδ hw).1
+      fun y ↦ by simpa [Real.norm_eq_abs] using hf_bdd_ball w hw y).continuousOn
   have hφ_unif : ∀ ε > 0, ∀ᶠ w in 𝓝 w₀,
       ∀ Q ∈ U, |∫ y, f w y ∂Q - ∫ y, f w₀ y ∂Q| ≤ ε := by
     intro ε hε
@@ -420,7 +372,7 @@ public theorem hasGradientAt_sSup_integral_probabilityMeasure {X 𝒴 : Type*}
     rw [ContinuousAt, Metric.tendsto_nhds]
     intro ε hε
     have hcontQ : ContinuousAt (fun Q : ProbabilityMeasure 𝒴 ↦ ∫ y, gx w₀ y ∂Q) Q₀ :=
-      (continuous_integral_probabilityMeasure_of_finiteDimensional hgx₀_cont
+      (ProbabilityMeasure.continuous_integral_of_continuous_of_norm_le M hgx₀_cont
         (hδ (Metric.mem_ball_self hδ_pos)).2.1).continuousAt
     have hQ_ev : ∀ᶠ Q : ProbabilityMeasure 𝒴 in 𝓝 Q₀,
         ‖∫ y, gx w₀ y ∂Q - ∫ y, gx w₀ y ∂Q₀‖ < ε / 2 := by

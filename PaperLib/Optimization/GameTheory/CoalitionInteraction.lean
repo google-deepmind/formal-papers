@@ -47,6 +47,12 @@ interaction indices, and Shapley values and interaction indices.
   `GameTheory.Coalition.shapleyValue_eq_zero_of_forall_insert_eq`,
   `GameTheory.Coalition.shapleyValue_comp_equiv`,
   `GameTheory.Coalition.shapleyValue_ne_banzhafValue_fin_three`.
+
+## References
+
+* Justin Singh Kang, Landon Butler, Abhineet Agarwal, Yigit Efe Erginbas, Ramtin Pedarsani, et
+  al., *SPEX: Scaling Feature Interaction Explanations for LLMs*, arXiv:2502.13870 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +82,7 @@ private lemma sum_powerset_neg_one_pow_card {ι : Type*} [DecidableEq ι] (D : F
   induction D using Finset.induction_on with
   | empty => simp
   | insert a D ha ih =>
-    have hne : insert a D ≠ ∅ := Finset.insert_ne_empty a D
+    have hne : insert a D ≠ ∅ := (Finset.insert_nonempty a D).ne_empty
     rw [ite_eq_right_iff.mpr fun h ↦ (hne h).elim, Finset.powerset_insert,
       Finset.sum_union (Finset.disjoint_left.mpr fun W hW hWa ↦ by
         rcases Finset.mem_image.mp hWa with ⟨V, _, rfl⟩
@@ -365,9 +371,6 @@ theorem unanimityBasis_apply [Fintype ι] [DecidableEq ι] (T : Finset ι) :
   apply (unanimityBasis ι).repr.injective; ext S
   rw [Module.Basis.repr_self, unanimityBasis_repr_apply, harsanyiDividend_unanimityGame,
     Finsupp.single_apply]
-  by_cases h : S = T
-  · subst h; simp
-  · simp [h, Ne.symm h]
 
 end UnanimityAndDividends
 

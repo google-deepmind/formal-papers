@@ -40,6 +40,11 @@ groups `ZMod N`, together with concrete base-case and small-radius sharpness wit
   `AddChar.bohrFinset_singleton_zmod_four_eq_zero`, `AddChar.bohrFinset_singleton_one_eq_zero`,
   `AddChar.not_exists_uniform_bohrFinset_card_lower_bound`: base-case and radius-sharpness
   witnesses showing why the cardinality factor depends on `ρ`.
+
+## References
+
+* D. Krachun, F. Petrov, *Tight lower bound on $|A+\lambda A|$ for algebraic integer $\lambda$*,
+  arXiv:2311.09399 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,7 +262,7 @@ theorem exists_kProper_centeredProgression_subset_bohrFinset
   classical
   set r : ℕ := #Γ
   let eΓ : Fin r ≃ Γ := (Fintype.equivFinOfCardEq (Fintype.card_coe Γ)).symm
-  let ξInt : Fin r → ℤ := fun j ↦ ((zmodAddEquiv (n := N)).symm (eΓ j).1).val
+  let ξInt : Fin r → ℤ := fun j ↦ ((zmodAddEquiv (n := N)).symm (eΓ j).val).val
   let ξ : Fin r → ℝ := fun j ↦ (ξInt j : ℝ)
   have hNpos_nat : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
   have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hNpos_nat
@@ -483,7 +488,7 @@ theorem exists_kProper_centeredProgression_subset_bohrFinset
     set z : Fin (r + 1) → ℤ := fun m ↦ ∑ i, ℓ i * c i m
     intro ψ hψ
     let j : Fin r := eΓ.symm ⟨ψ, hψ⟩
-    have hj_eq : (eΓ j).1 = ψ := by
+    have hj_eq : (eΓ j).val = ψ := by
       have := congr_arg Subtype.val (eΓ.apply_symm_apply ⟨ψ, hψ⟩)
       exact this
     have hpe : (P.dilate k).eval ℓ = (z 0 : ZMod N) := by

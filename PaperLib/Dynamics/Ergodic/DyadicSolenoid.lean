@@ -40,6 +40,11 @@ $$X_2 \cong (\mathbb{R} \times \mathbb{Z}_2) / \delta_{\mathbb{Z}}(\mathbb{Z}) \
   `Dynamics.dyadicSolenoidEquivAdelic`, `Dynamics.dyadicSolenoidEquivAdelic_semiconj`:
   continuous additive group isomorphisms identifying the dyadic solenoid with the compact adelic
   quotients and conjugating `dyadicSolenoidShift` to multiplication by $2$.
+
+## References
+
+* Mauricio Chacón-Tirado, César Piceno, *Connectivity degrees of complements of closed sets in
+  continua*, arXiv:2403.15595 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +108,7 @@ private noncomputable def dyadicSolenoidNontrivialPoint : dyadicSolenoid :=
 /-- The dyadic solenoid is nontrivial, witnessed by `(2^(k - 1) mod 1)_{k ∈ ℤ} ≠ 0`. -/
 instance : Nontrivial dyadicSolenoid := by
   refine ⟨⟨dyadicSolenoidNontrivialPoint, 0, fun h ↦ ?_⟩⟩
-  have h0 : dyadicSolenoidNontrivialPoint.1 0 = 0 := congr_fun (congrArg Subtype.val h) 0
+  have h0 : dyadicSolenoidNontrivialPoint.val 0 = 0 := congr_fun (congrArg Subtype.val h) 0
   change (((2 : ℝ) ^ ((0 : ℤ) - 1) : ℝ) : UnitAddCircle) = 0 at h0
   rw [AddCircle.coe_eq_zero_iff] at h0
   rcases h0 with ⟨m, hm⟩
@@ -115,11 +120,11 @@ instance : Nontrivial dyadicSolenoid := by
 /-- The invertible shift automorphism on the dyadic solenoid, shifting coordinates by `+1`
 (equivalently, multiplying every coordinate by `2`). -/
 def dyadicSolenoidShift : dyadicSolenoid ≃ₜ+ dyadicSolenoid where
-  toFun x := ⟨fun k ↦ x.1 (k + 1), fun k ↦ (mem_dyadicSolenoid_iff.mp x.2) (k + 1)⟩
-  invFun x := ⟨fun k ↦ x.1 (k - 1), fun k ↦ by
-    change x.1 (k + 1 - 1) = 2 • x.1 (k - 1)
+  toFun x := ⟨fun k ↦ x.val (k + 1), fun k ↦ (mem_dyadicSolenoid_iff.mp x.property) (k + 1)⟩
+  invFun x := ⟨fun k ↦ x.val (k - 1), fun k ↦ by
+    change x.val (k + 1 - 1) = 2 • x.val (k - 1)
     rw [add_sub_cancel_right]
-    have h := (mem_dyadicSolenoid_iff.mp x.2) (k - 1)
+    have h := (mem_dyadicSolenoid_iff.mp x.property) (k - 1)
     rwa [sub_add_cancel] at h⟩
   left_inv x := by
     ext k
@@ -132,46 +137,46 @@ def dyadicSolenoidShift : dyadicSolenoid ≃ₜ+ dyadicSolenoid where
     rfl
   continuous_toFun := by
     refine Continuous.subtype_mk (continuous_pi fun k ↦ ?_) _
-    exact (continuous_apply (k + 1)).comp continuous_subtype_val
+    exact (continuous_apply (k + 1)).comp continuous_subtypeVal
   continuous_invFun := by
     refine Continuous.subtype_mk (continuous_pi fun k ↦ ?_) _
-    exact (continuous_apply (k - 1)).comp continuous_subtype_val
+    exact (continuous_apply (k - 1)).comp continuous_subtypeVal
 
 theorem dyadicSolenoidShift_def (x : dyadicSolenoid) :
     dyadicSolenoidShift x =
-      ⟨fun k ↦ x.1 (k + 1), mem_dyadicSolenoid_iff.mpr fun k ↦
-        (mem_dyadicSolenoid_iff.mp x.2) (k + 1)⟩ := by rfl
+      ⟨fun k ↦ x.val (k + 1), mem_dyadicSolenoid_iff.mpr fun k ↦
+        (mem_dyadicSolenoid_iff.mp x.property) (k + 1)⟩ := by rfl
 
 @[simp, grind =]
 theorem dyadicSolenoidShift_apply_coe (x : dyadicSolenoid) (k : ℤ) :
-    (dyadicSolenoidShift x).1 k = x.1 (k + 1) := by rfl
+    (dyadicSolenoidShift x).val k = x.val (k + 1) := by rfl
 
 @[simp, grind =]
 theorem dyadicSolenoidShift_symm_apply_coe (x : dyadicSolenoid) (k : ℤ) :
-    (dyadicSolenoidShift.symm x).1 k = x.1 (k - 1) := by rfl
+    (dyadicSolenoidShift.symm x).val k = x.val (k - 1) := by rfl
 
 /-- On the dyadic solenoid, the left shift equals coordinatewise doubling `x ↦ 2 • x`. -/
 theorem dyadicSolenoidShift_eq_two_nsmul (x : dyadicSolenoid) :
     dyadicSolenoidShift x = 2 • x := by
   ext k
-  exact (mem_dyadicSolenoid_iff.mp x.2) k
+  exact (mem_dyadicSolenoid_iff.mp x.property) k
 
 /-- Coordinate-zero factor projection `π₀ : X₂ →+ UnitAddCircle`. -/
 def dyadicSolenoidProj : dyadicSolenoid →+ UnitAddCircle where
-  toFun x := x.1 0
+  toFun x := x.val 0
   map_zero' := rfl
   map_add' _ _ := rfl
 
 theorem dyadicSolenoidProj_def (x : dyadicSolenoid) :
-    dyadicSolenoidProj x = x.1 0 := by rfl
+    dyadicSolenoidProj x = x.val 0 := by rfl
 
 @[simp, grind =]
 theorem dyadicSolenoidProj_apply (x : dyadicSolenoid) :
-    dyadicSolenoidProj x = x.1 0 := by rfl
+    dyadicSolenoidProj x = x.val 0 := by rfl
 
 /-- The coordinate-zero projection `dyadicSolenoidProj` is continuous. -/
 theorem continuous_dyadicSolenoidProj : Continuous dyadicSolenoidProj :=
-  (continuous_apply (0 : ℤ)).comp continuous_subtype_val
+  (continuous_apply (0 : ℤ)).comp continuous_subtypeVal
 
 /-- The coordinate-zero projection `dyadicSolenoidProj` is surjective onto `UnitAddCircle`. -/
 theorem surjective_dyadicSolenoidProj : Function.Surjective dyadicSolenoidProj := by
@@ -191,7 +196,7 @@ theorem surjective_dyadicSolenoidProj : Function.Surjective dyadicSolenoidProj :
 circle doubling `t ↦ 2 • t`. -/
 theorem dyadicSolenoidProj_semiconj :
     Function.Semiconj dyadicSolenoidProj dyadicSolenoidShift (fun t : UnitAddCircle ↦ 2 • t) :=
-  fun x ↦ (mem_dyadicSolenoid_iff.mp x.2) 0
+  fun x ↦ (mem_dyadicSolenoid_iff.mp x.property) 0
 
 /-- Iterated factor semiconjugacy between `dyadicSolenoidShift^[n]` and circle doubling
 `(2 • ·)^[n]`. -/
@@ -202,12 +207,12 @@ theorem dyadicSolenoidProj_semiconj_iterate (n : ℕ) :
 
 /-- Action of the `n`-th backward iterate `dyadicSolenoidShift.symm^[n]` on coordinate `k`. -/
 theorem dyadicSolenoidShift_symm_iterate_apply_coe (n : ℕ) (x : dyadicSolenoid) (k : ℤ) :
-    (dyadicSolenoidShift.symm^[n] x).1 k = x.1 (k - n) := by
+    (dyadicSolenoidShift.symm^[n] x).val k = x.val (k - n) := by
   induction n generalizing x k with
   | zero => simp
   | succ n ih =>
     rw [Function.iterate_succ', Function.comp_apply, dyadicSolenoidShift_symm_apply_coe, ih]
-    exact congrArg x.1 (by push_cast; ring)
+    exact congrArg x.val (by push_cast; ring)
 
 /-- **Past coordinates separate points of the solenoid.** Two points of `dyadicSolenoid` coincide
 if all backward projections `dyadicSolenoidProj (dyadicSolenoidShift.symm^[n] x)` coincide. -/
@@ -218,11 +223,12 @@ theorem dyadicSolenoid_ext_of_proj_symm_iterate_eq {x y : dyadicSolenoid}
   ext k
   cases k with
   | ofNat m =>
-    change x.1 (m : ℤ) = y.1 (m : ℤ)
+    change x.val (m : ℤ) = y.val (m : ℤ)
     induction m with
     | zero => simpa [dyadicSolenoidProj_apply] using h 0
     | succ m ih =>
-      rw [Nat.cast_succ, (mem_dyadicSolenoid_iff.mp x.2) m, (mem_dyadicSolenoid_iff.mp y.2) m, ih]
+      rw [Nat.cast_succ, (mem_dyadicSolenoid_iff.mp x.property) m,
+        (mem_dyadicSolenoid_iff.mp y.property) m, ih]
   | negSucc m =>
     have hm := h (m + 1)
     simp only [dyadicSolenoidProj_apply, dyadicSolenoidShift_symm_iterate_apply_coe,
@@ -356,7 +362,7 @@ theorem dyadicDiagHom_def :
 
 @[simp, grind =]
 theorem dyadicDiagHom_apply (q : dyadicRationals) :
-    dyadicDiagHom q = ((q.1 : ℝ), (q.1 : ℚ_[2])) := by rfl
+    dyadicDiagHom q = ((q.val : ℝ), (q.val : ℚ_[2])) := by rfl
 
 /-- Diagonal embedding $\delta_{\mathbb{Z}} : \mathbb{Z} \to \mathbb{R} \times \mathbb{Z}_2$. -/
 noncomputable def intDyadicDiagHom : ℤ →+ ℝ × ℤ_[2] :=
@@ -410,12 +416,12 @@ theorem discreteTopology_dyadicDiagHom_range : DiscreteTopology dyadicDiagHom.ra
   ext ⟨_, ⟨q, rfl⟩⟩
   simp only [mem_preimage, mem_prod, mem_Ioo, Metric.mem_ball, dist_zero_right,
     mem_singleton_iff, Subtype.ext_iff]
-  change (-1 < (q.1 : ℝ) ∧ (q.1 : ℝ) < 1) ∧ ‖(q.1 : ℚ_[2])‖ < 1 ↔ dyadicDiagHom q = 0
+  change (-1 < (q.val : ℝ) ∧ (q.val : ℝ) < 1) ∧ ‖(q.val : ℚ_[2])‖ < 1 ↔ dyadicDiagHom q = 0
   constructor
   · rintro ⟨⟨h1, h2⟩, h3⟩
-    obtain ⟨a, n, hq⟩ := mem_dyadicRationals_iff.mp q.2
-    obtain ⟨m, hm⟩ := exists_int_eq_of_dyadic_norm_le_one a n q.1 hq h3.le
-    have hq_real : (q.1 : ℝ) = (m : ℝ) := by exact_mod_cast hm
+    obtain ⟨a, n, hq⟩ := mem_dyadicRationals_iff.mp q.property
+    obtain ⟨m, hm⟩ := exists_int_eq_of_dyadic_norm_le_one a n q.val hq h3.le
+    have hq_real : (q.val : ℝ) = (m : ℝ) := by exact_mod_cast hm
     have hm1 : ((-1 : ℤ) : ℝ) < (m : ℝ) := by simpa [hq_real] using h1
     have hm2 : (m : ℝ) < ((1 : ℤ) : ℝ) := by simpa [hq_real] using h2
     have hm0 : m = 0 := by
@@ -467,7 +473,7 @@ private noncomputable def quotMapIntToRat :
 private lemma continuous_quotMapIntToRat : Continuous quotMapIntToRat := by
   rw [(QuotientAddGroup.isQuotientMap_mk intDyadicDiagHom.range).continuous_iff]
   exact QuotientAddGroup.continuous_mk.comp
-    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
 
 private lemma injective_quotMapIntToRat : Function.Injective quotMapIntToRat := by
   rw [injective_iff_map_eq_zero]
@@ -476,13 +482,13 @@ private lemma injective_quotMapIntToRat : Function.Injective quotMapIntToRat := 
   change QuotientAddGroup.mk (inclRealPadicInt (s, z)) = 0 at hq
   rw [QuotientAddGroup.eq_zero_iff] at hq
   obtain ⟨r, hr⟩ := hq
-  have hs : (r.1 : ℝ) = s := congrArg Prod.fst hr
-  have hz : (r.1 : ℚ_[2]) = (z : ℚ_[2]) := congrArg Prod.snd hr
-  obtain ⟨a, n, hr_eq⟩ := mem_dyadicRationals_iff.mp r.2
-  have hnorm : ‖(r.1 : ℚ_[2])‖ ≤ 1 := by
+  have hs : (r.val : ℝ) = s := congrArg Prod.fst hr
+  have hz : (r.val : ℚ_[2]) = (z : ℚ_[2]) := congrArg Prod.snd hr
+  obtain ⟨a, n, hr_eq⟩ := mem_dyadicRationals_iff.mp r.property
+  have hnorm : ‖(r.val : ℚ_[2])‖ ≤ 1 := by
     rw [hz]
     exact PadicInt.norm_le_one z
-  obtain ⟨m, hm⟩ := exists_int_eq_of_dyadic_norm_le_one a n r.1 hr_eq hnorm
+  obtain ⟨m, hm⟩ := exists_int_eq_of_dyadic_norm_le_one a n r.val hr_eq hnorm
   rw [QuotientAddGroup.eq_zero_iff]
   refine ⟨m, ?_⟩
   ext
@@ -507,9 +513,9 @@ private lemma surjective_quotMapIntToRat : Function.Surjective quotMapIntToRat :
   obtain ⟨z, hz⟩ := Ideal.mem_span_singleton.mp (PadicInt.appr_spec n y)
   let q_dyad : dyadicRationals := ⟨(y.appr n : ℚ) / (2 : ℚ) ^ n,
     mem_dyadicRationals_iff.mpr ⟨y.appr n, n, by push_cast; rfl⟩⟩
-  have hr_eq : r - (q_dyad.1 : ℚ_[2]) = (z : ℚ_[2]) := by
+  have hr_eq : r - (q_dyad.val : ℚ_[2]) = (z : ℚ_[2]) := by
     apply mul_left_cancel₀ (pow_ne_zero n (Nat.cast_ne_zero.mpr (by decide : (2 : ℕ) ≠ 0)))
-    calc ((2 : ℕ) : ℚ_[2]) ^ n * (r - (q_dyad.1 : ℚ_[2]))
+    calc ((2 : ℕ) : ℚ_[2]) ^ n * (r - (q_dyad.val : ℚ_[2]))
       _ = ((2 : ℕ) : ℚ_[2]) ^ n * r -
           ((2 : ℕ) : ℚ_[2]) ^ n * ((y.appr n : ℚ) / (2 : ℚ) ^ n : ℚ_[2]) := by
         simp [q_dyad, mul_sub]
@@ -520,13 +526,13 @@ private lemma surjective_quotMapIntToRat : Function.Surjective quotMapIntToRat :
         exact_mod_cast this
       _ = (((y - (y.appr n : ℤ_[2])) : ℤ_[2]) : ℚ_[2]) := by push_cast; rfl
       _ = ((2 : ℕ) : ℚ_[2]) ^ n * (z : ℚ_[2]) := by rw [hz]; push_cast; rfl
-  refine ⟨QuotientAddGroup.mk (s - q_dyad.1, z), ?_⟩
-  change QuotientAddGroup.mk (inclRealPadicInt (s - q_dyad.1, z)) = QuotientAddGroup.mk (s, r)
+  refine ⟨QuotientAddGroup.mk (s - q_dyad.val, z), ?_⟩
+  change QuotientAddGroup.mk (inclRealPadicInt (s - q_dyad.val, z)) = QuotientAddGroup.mk (s, r)
   rw [QuotientAddGroup.eq]
   refine ⟨q_dyad, ?_⟩
   ext
   · simp [dyadicDiagHom_apply, inclRealPadicInt]
-  · change (q_dyad.1 : ℚ_[2]) = -(z : ℚ_[2]) + r
+  · change (q_dyad.val : ℚ_[2]) = -(z : ℚ_[2]) + r
     linear_combination -hr_eq
 
 /-- Continuous additive group isomorphism
@@ -776,27 +782,27 @@ private lemma injective_quotAdelicIntToSolenoid :
 private lemma surjective_quotAdelicIntToSolenoid :
     Function.Surjective quotAdelicIntToSolenoid := by
   intro x
-  obtain ⟨s, hs⟩ := QuotientAddGroup.mk_surjective (x.1 0)
-  have hx_ofNat : ∀ n : ℕ, x.1 (n : ℤ) = (((2 : ℝ) ^ n * s : ℝ) : UnitAddCircle) := by
+  obtain ⟨s, hs⟩ := QuotientAddGroup.mk_surjective (x.val 0)
+  have hx_ofNat : ∀ n : ℕ, x.val (n : ℤ) = (((2 : ℝ) ^ n * s : ℝ) : UnitAddCircle) := by
     intro n
     induction n with
     | zero =>
       rw [Nat.cast_zero, pow_zero, one_mul]
       exact hs.symm
     | succ n ih =>
-      rw [Nat.cast_succ, (mem_dyadicSolenoid_iff.mp x.2) (n : ℤ), ih,
+      rw [Nat.cast_succ, (mem_dyadicSolenoid_iff.mp x.property) (n : ℤ), ih,
         ← QuotientAddGroup.mk_nsmul, nsmul_eq_mul]
       congr 1
       push_cast
       ring
   let d : ℕ → UnitAddCircle :=
-    fun n ↦ ((((2 : ℝ) ^ n)⁻¹ * s : ℝ) : UnitAddCircle) - x.1 (-(n : ℤ))
+    fun n ↦ ((((2 : ℝ) ^ n)⁻¹ * s : ℝ) : UnitAddCircle) - x.val (-(n : ℤ))
   have hd_zero : d 0 = 0 := by
     simp [d, hs]
   have hd_step : ∀ n : ℕ, 2 • d (n + 1) = d n := by
     intro n
-    have hx_neg : x.1 (-(n : ℤ)) = 2 • x.1 (-((n + 1 : ℕ) : ℤ)) := by
-      have := (mem_dyadicSolenoid_iff.mp x.2) (-((n + 1 : ℕ) : ℤ))
+    have hx_neg : x.val (-(n : ℤ)) = 2 • x.val (-((n + 1 : ℕ) : ℤ)) := by
+      have := (mem_dyadicSolenoid_iff.mp x.property) (-((n + 1 : ℕ) : ℤ))
       have hidx : (-((n + 1 : ℕ) : ℤ)) + 1 = -(n : ℤ) := by omega
       rwa [hidx] at this
     dsimp only [d]
@@ -836,13 +842,13 @@ private lemma surjective_quotAdelicIntToSolenoid :
     rw [PadicInt.toZModPow_ofIntSeq_of_pow_dvd_sub f 2 hdvd n, zmodPowToCircle_intCast, hf n]
   refine ⟨QuotientAddGroup.mk (s, z), ?_⟩
   ext k
-  change solenoidCoordHom k (s, z) = x.1 k
+  change solenoidCoordHom k (s, z) = x.val k
   cases k with
   | ofNat n =>
-    change solenoidCoordHom (n : ℤ) (s, z) = x.1 (n : ℤ)
+    change solenoidCoordHom (n : ℤ) (s, z) = x.val (n : ℤ)
     rw [solenoidCoordHom_ofNat, hx_ofNat n]
   | negSucc m =>
-    change solenoidCoordHom (-((m + 1 : ℕ) : ℤ)) (s, z) = x.1 (-((m + 1 : ℕ) : ℤ))
+    change solenoidCoordHom (-((m + 1 : ℕ) : ℤ)) (s, z) = x.val (-((m + 1 : ℕ) : ℤ))
     rw [solenoidCoordHom_neg_nat, hψ (m + 1)]
     dsimp [d]
     abel
@@ -864,14 +870,14 @@ noncomputable def dyadicSolenoidEquivAdelicInt :
 coordinates `n : ℕ`. -/
 @[simp]
 theorem dyadicSolenoidEquivAdelicInt_symm_mk_apply_nat (s : ℝ) (z : ℤ_[2]) (n : ℕ) :
-    (dyadicSolenoidEquivAdelicInt.symm (QuotientAddGroup.mk (s, z))).1 (n : ℤ) =
+    (dyadicSolenoidEquivAdelicInt.symm (QuotientAddGroup.mk (s, z))).val (n : ℤ) =
       (((2 : ℝ) ^ n * s : ℝ) : UnitAddCircle) := by rfl
 
 /-- Evaluation of `dyadicSolenoidEquivAdelicInt.symm` on cosets `[(s, z)]` at nonpositive
 coordinates `-(n : ℤ)`. -/
 @[simp]
 theorem dyadicSolenoidEquivAdelicInt_symm_mk_apply_neg_nat (s : ℝ) (z : ℤ_[2]) (n : ℕ) :
-    (dyadicSolenoidEquivAdelicInt.symm (QuotientAddGroup.mk (s, z))).1 (-(n : ℤ)) =
+    (dyadicSolenoidEquivAdelicInt.symm (QuotientAddGroup.mk (s, z))).val (-(n : ℤ)) =
       (((s - ((PadicInt.toZModPow n z).val : ℝ)) / (2 : ℝ) ^ n : ℝ) : UnitAddCircle) := by
   change solenoidCoordHom (-(n : ℤ)) (s, z) = _
   rw [solenoidCoordHom_neg_nat]
@@ -889,7 +895,7 @@ theorem dyadicSolenoidEquivAdelicInt_symm_mk_apply_neg_nat (s : ℝ) (z : ℤ_[2
 /-- Coordinate `0` of `dyadicSolenoidEquivAdelicInt.symm [(s, z)]` is `s mod 1`. -/
 @[simp]
 theorem dyadicSolenoidEquivAdelicInt_symm_mk_apply_zero (s : ℝ) (z : ℤ_[2]) :
-    (dyadicSolenoidEquivAdelicInt.symm (QuotientAddGroup.mk (s, z))).1 0 =
+    (dyadicSolenoidEquivAdelicInt.symm (QuotientAddGroup.mk (s, z))).val 0 =
       (s : UnitAddCircle) := by
   rw [← Nat.cast_zero, dyadicSolenoidEquivAdelicInt_symm_mk_apply_nat]
   simp
@@ -903,8 +909,8 @@ theorem dyadicSolenoidProj_dyadicSolenoidEquivAdelicInt_symm_mk (s : ℝ) (z : �
 /-- Definitional characterization of `dyadicSolenoidEquivAdelicInt` on cosets `[(s, z)]`. -/
 theorem dyadicSolenoidEquivAdelicInt_def (x : dyadicSolenoid) (s : ℝ) (z : ℤ_[2]) :
     dyadicSolenoidEquivAdelicInt x = QuotientAddGroup.mk (s, z) ↔
-      (∀ n : ℕ, x.1 (n : ℤ) = (((2 : ℝ) ^ n * s : ℝ) : UnitAddCircle)) ∧
-      (∀ n : ℕ, x.1 (-(n : ℤ)) =
+      (∀ n : ℕ, x.val (n : ℤ) = (((2 : ℝ) ^ n * s : ℝ) : UnitAddCircle)) ∧
+      (∀ n : ℕ, x.val (-(n : ℤ)) =
         (((s - ((PadicInt.toZModPow n z).val : ℝ)) / (2 : ℝ) ^ n : ℝ) : UnitAddCircle)) := by
   rw [← ContinuousAddEquiv.eq_symm_apply]
   constructor
@@ -917,8 +923,8 @@ theorem dyadicSolenoidEquivAdelicInt_def (x : dyadicSolenoid) (s : ℝ) (z : ℤ
     | ofNat n =>
       exact (hpos n).trans (dyadicSolenoidEquivAdelicInt_symm_mk_apply_nat s z n).symm
     | negSucc m =>
-      change x.1 (-((m + 1 : ℕ) : ℤ)) =
-        (dyadicSolenoidEquivAdelicInt.symm (QuotientAddGroup.mk (s, z))).1 (-((m + 1 : ℕ) : ℤ))
+      change x.val (-((m + 1 : ℕ) : ℤ)) =
+        (dyadicSolenoidEquivAdelicInt.symm (QuotientAddGroup.mk (s, z))).val (-((m + 1 : ℕ) : ℤ))
       exact (hneg (m + 1)).trans
         (dyadicSolenoidEquivAdelicInt_symm_mk_apply_neg_nat s z (m + 1)).symm
 

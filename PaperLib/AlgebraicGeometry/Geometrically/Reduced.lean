@@ -9,7 +9,13 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.FieldTheory.RatFunc.Degree
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorial
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
+import TauCeti.AlgebraicGeometry.AffineScheme.PrimesOver
+import TauCeti.AlgebraicGeometry.AffineScheme.PullbackOpen
+import TauCeti.AlgebraicGeometry.AffineScheme.RelativeHom
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.FiniteType.Tensor.Product
 import TauCeti.RingTheory.MvPolynomial.Noetherian
@@ -417,8 +423,8 @@ open subscheme `U : X.affineOpens`, the coordinate algebra `Γ(X, U.1)` is a geo
 theorem geometricallyReduced_iff_forall_affineOpens {R : Type u} [CommRing R] {X : Scheme.{u}}
     (f : X ⟶ Spec (.of R)) :
     GeometricallyReduced f ↔
-      ∀ U : X.affineOpens, @Algebra.IsGeometricallyReduced R Γ(X, U.1) _ _
-        ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appLE ⊤ U.1 le_top).hom.toAlgebra := by
+      ∀ U : X.affineOpens, @Algebra.IsGeometricallyReduced R Γ(X, U.val) _ _
+        ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appLE ⊤ U.val le_top).hom.toAlgebra := by
   refine ⟨fun _ U ↦ ?_, fun h ↦ ?_⟩
   · rcases U with ⟨U, hU⟩
     let _ : Algebra R Γ(X, U) :=
@@ -452,8 +458,8 @@ structure-sheaf action `(X.baseRingToStructurePresheaf R).app (op U.1)`. -/
 theorem geometricallyReduced_over_iff_forall_affineOpens (R : Type u) [CommRing R]
     (X : Scheme.{u}) [X.Over (Spec (.of R))] :
     GeometricallyReduced (X ↘ Spec (.of R)) ↔
-      ∀ U : X.affineOpens, @Algebra.IsGeometricallyReduced R Γ(X, U.1) _ _
-        ((X.baseRingToStructurePresheaf R).app (op U.1)).hom.toAlgebra := by
+      ∀ U : X.affineOpens, @Algebra.IsGeometricallyReduced R Γ(X, U.val) _ _
+        ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra := by
   rw [geometricallyReduced_iff_forall_affineOpens (X ↘ Spec (.of R))]
   refine forall_congr' fun U ↦ ?_
   rw [Scheme.baseRingToStructurePresheaf_app_eq_appLE]

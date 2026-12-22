@@ -105,7 +105,7 @@ produces an integral primitive element of $L$. -/
     rw [hcoe, eq_top_iff]
     rintro y -
     have hy : φ.symm y ∈ Algebra.adjoin ℚ {((θ : 𝓞 K) : K)} := by
-      rw [θ.2]
+      rw [θ.property]
       exact Algebra.mem_top
     have hmem : φ (φ.symm y) ∈ (Algebra.adjoin ℚ {((θ : 𝓞 K) : K)}).map φ.toAlgHom :=
       ⟨φ.symm y, hy, rfl⟩
@@ -510,7 +510,7 @@ private theorem adjoin_pair_gen_eq_top (x y : ℝ) :
   have hmaptop : (⊤ : IntermediateField ℚ F).map F.val = F := by
     ext z
     simp only [IntermediateField.mem_map, IntermediateField.mem_top, true_and]
-    exact ⟨fun ⟨w, hw⟩ => hw ▸ w.2, fun hz => ⟨⟨z, hz⟩, rfl⟩⟩
+    exact ⟨fun ⟨w, hw⟩ => hw ▸ w.property, fun hz => ⟨⟨z, hz⟩, rfl⟩⟩
   rw [IntermediateField.adjoin_map, hmaptop]
   congr 1
   ext z
@@ -795,7 +795,7 @@ theorem adjoin_I_sqrt_two_eq_adjoin_exp_eight :
   have hζ : IsPrimitiveRoot ζ 8 := by
     simpa using Complex.isPrimitiveRoot_exp 8 (by norm_num)
   have : IsCyclotomicExtension {8} ℚ (adjoin ℚ {ζ}) :=
-    hζ.isCyclotomicExtension_adjoin_singleton
+    hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
   have : FiniteDimensional ℚ (adjoin ℚ {ζ}) :=
     IsCyclotomicExtension.finiteDimensional {8} ℚ (adjoin ℚ {ζ})
   apply IntermediateField.eq_of_le_of_finrank_eq
@@ -817,7 +817,7 @@ noncomputable scoped instance isCyclotomicExtension_adjoin_I_sqrt_two :
   have hζ : IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / 8)) 8 := by
     simpa using Complex.isPrimitiveRoot_exp 8 (by norm_num)
   rw [adjoin_I_sqrt_two_eq_adjoin_exp_eight]
-  exact hζ.isCyclotomicExtension_adjoin_singleton
+  exact hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
 
 /-- The biquadratic CM field $\mathbb{Q}(i, \sqrt{2})$ is a `NumberField`. -/
 noncomputable scoped instance numberField_adjoin_I_sqrt_two :

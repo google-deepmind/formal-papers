@@ -47,6 +47,11 @@ real intervals:
 * `ConvexOn.lipschitzOn_Icc`
 * `Convex.exists_int_exhaustion`
 * `MeasureTheory.exists_mem_of_measure_sdiff_lt`
+
+## References
+
+* Paweł Goldstein, Piotr Hajłasz, *$\mathbf{C^2}$-Lusin approximation of convex functions: one
+  variable case*, arXiv:2505.22975 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

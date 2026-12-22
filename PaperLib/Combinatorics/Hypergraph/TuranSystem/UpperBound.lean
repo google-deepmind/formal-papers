@@ -23,6 +23,12 @@ asymptotic upper bounds on the Turán system densities `turanSystemDensity (r + 
 - `TauCeti.UniformHypergraph.turanSystemDensity_succ_le_4911`
 - `TauCeti.UniformHypergraph.turanSystemDensity_succ_le_6239`
 - `TauCeti.UniformHypergraph.eventually_turanSystemDensity_succ_le_4911`
+
+## References
+
+* Oleg Pikhurko, Oleg Verbitsky, Maksim Zhukovskii, *New Bounds for the Optimal Density of
+  Covering Single-Insertion Codes via the Turán Density*, arXiv:2409.06425 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -748,7 +754,7 @@ private lemma exp_neg_2512_bounds :
   have hhi_q : Real.exp (-(628 / 1000 : ℝ)) ≤ (533659 : ℝ) / 1000000 := by
     have h1 := (abs_sub_le_iff.mp hb).1; norm_num at h1; linarith
   rw [show Real.exp (-(2512 / 1000 : ℝ)) = Real.exp (-(628 / 1000 : ℝ)) ^ 4 by
-    rw [← Real.exp_nat_mul]; congr 1; norm_num]
+    rw [← Real.exp_natCast_mul]; congr 1; norm_num]
   refine ⟨?_, ?_⟩
   · have hpow := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 53365 / 100000) hlo_q 4
     linarith [show (811 : ℝ) / 10000 ≤ (53365 / 100000 : ℝ) ^ 4 by norm_num]
@@ -781,7 +787,7 @@ private lemma one_sub_pikhurkoProbVal_pow {k : ℕ} (hk : 1 ≤ k) :
   have hk0 : k ≠ 0 := by omega
   dsimp only [pikhurkoProbVal]; split_ifs with h
   · exact absurd h hk0
-  · rw [sub_sub_cancel, ← Real.exp_nat_mul]; congr 1
+  · rw [sub_sub_cancel, ← Real.exp_natCast_mul]; congr 1
     have hden : (k : ℝ) + 1 ≠ 0 := by positivity
     push_cast; field_simp [hden]
 

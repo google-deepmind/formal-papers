@@ -53,6 +53,11 @@ over arbitrary finite alphabets `α` and finite coordinate sets `ι`:
   `InformationTheory.IsNonlinearMDSCode.partitionWeightCount_minDist`.
 * `InformationTheory.isNonlinearMDSCode_singleParityCheckCode_fin_three`,
   `InformationTheory.not_isNonlinearMDSCode_singleton_fin_two`.
+
+## References
+
+* Jiansheng Yang, Yunying Zhang, *On the Upper Bounds of MDS Codes*, arXiv:0904.4094 (2009)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -283,7 +288,7 @@ variable {ι α : Type*} [Fintype ι] [Fintype α] [DecidableEq α]
 `k`-element coordinate subset `s`, restriction `c ↦ c|_s` is a bijection `C → (s → α)`. -/
 theorem IsNonlinearMDSCode.bijective_restrict {C : Finset (ι → α)} {k : ℕ}
     (hC : IsNonlinearMDSCode C k) (s : Finset ι) (hs : s.card = k) :
-    Function.Bijective (fun c : C ↦ fun i : s ↦ c.1 i) := by
+    Function.Bijective (fun c : C ↦ fun i : s ↦ c.val i) := by
   classical
   have hle : k ≤ Fintype.card ι := hC.dim_le_length
   have hsc : (s : Set ι)ᶜ.ncard < (C : Set (ι → α)).hammingMinDist := by
@@ -305,15 +310,15 @@ theorem IsNonlinearMDSCode.card_filter_vanish_on {C : Finset (ι → α)} {k : �
   have hbij := hC.bijective_restrict s hs_card
   let e : C ≃ (s → α) := Equiv.ofBijective _ hbij
   have hcard1 : (C.filter fun c ↦ ∀ i ∈ t, c i = 0).card =
-      (Finset.univ.filter fun c : C ↦ ∀ i ∈ t, c.1 i = 0).card := by
+      (Finset.univ.filter fun c : C ↦ ∀ i ∈ t, c.val i = 0).card := by
     refine Finset.card_bij (fun c hc ↦ ⟨c, (Finset.mem_filter.mp hc).1⟩) ?_ ?_ ?_
     · intro c hc
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hc).2⟩
     · intro _ _ _ _ h
       exact congrArg Subtype.val h
     · intro c hc
-      exact ⟨c.1, Finset.mem_filter.mpr ⟨c.2, (Finset.mem_filter.mp hc).2⟩, rfl⟩
-  have hcard2 : (Finset.univ.filter fun c : C ↦ ∀ i ∈ t, c.1 i = 0).card =
+      exact ⟨c.val, Finset.mem_filter.mpr ⟨c.property, (Finset.mem_filter.mp hc).2⟩, rfl⟩
+  have hcard2 : (Finset.univ.filter fun c : C ↦ ∀ i ∈ t, c.val i = 0).card =
       (Finset.univ.filter fun f : s → α ↦ ∀ i ∈ t, ∀ hi : i ∈ s, f ⟨i, hi⟩ = 0).card := by
     refine Finset.card_bij (fun c _ ↦ e c) ?_ ?_ ?_
     · intro c hc
@@ -328,11 +333,11 @@ theorem IsNonlinearMDSCode.card_filter_vanish_on {C : Finset (ι → α)} {k : �
         e.apply_symm_apply f⟩
       have heval : e (e.symm f) ⟨i, hts hit⟩ = f ⟨i, hts hit⟩ :=
         congrFun (e.apply_symm_apply f) ⟨i, hts hit⟩
-      change (e.symm f).1 i = f ⟨i, hts hit⟩ at heval
+      change (e.symm f).val i = f ⟨i, hts hit⟩ at heval
       exact heval.trans (hf i hit (hts hit))
-  let t' : Finset s := s.attach.filter fun i ↦ i.1 ∈ t
+  let t' : Finset s := s.attach.filter fun i ↦ i.val ∈ t
   have hcard_t' : t'.card = t.card := by
-    refine Finset.card_bij (fun i _ ↦ i.1) ?_ ?_ ?_
+    refine Finset.card_bij (fun i _ ↦ i.val) ?_ ?_ ?_
     · intro i hi
       exact (Finset.mem_filter.mp hi).2
     · intro i₁ _ i₂ _ h
@@ -342,7 +347,7 @@ theorem IsNonlinearMDSCode.card_filter_vanish_on {C : Finset (ι → α)} {k : �
   let P : (s → α) → Prop := fun f ↦ ∀ i ∈ t, ∀ hi : i ∈ s, f ⟨i, hi⟩ = 0
   have hcard3 : (Finset.univ.filter P).card = Fintype.card ((t'ᶜ : Finset s) → α) := by
     let φ : {f : s → α // f ∈ Finset.univ.filter P} ≃ ((t'ᶜ : Finset s) → α) :=
-      { toFun := fun f j ↦ f.1 j.1
+      { toFun := fun f j ↦ f.val j.val
         invFun := fun g ↦ ⟨fun i ↦ if hi : i ∈ (t'ᶜ : Finset s) then g ⟨i, hi⟩ else 0, by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, P]
           intro i hit hi
@@ -354,11 +359,11 @@ theorem IsNonlinearMDSCode.card_filter_vanish_on {C : Finset (ι → α)} {k : �
           · simp [hi]
           · simp only [Finset.mem_compl, not_not, t', Finset.mem_filter,
               Finset.mem_attach, true_and] at hi
-            have hf : P f.1 := (Finset.mem_filter.mp f.2).2
-            simp [Finset.mem_compl, hf i.1 hi i.2]
+            have hf : P f.val := (Finset.mem_filter.mp f.property).2
+            simp [Finset.mem_compl, hf i.val hi i.property]
         right_inv := fun g ↦ by
           ext j
-          simp [j.2] }
+          simp [j.property] }
     rw [← Fintype.card_coe]
     exact Fintype.card_congr φ
   have htot := hcard1.trans (hcard2.trans hcard3)
@@ -371,12 +376,12 @@ theorem IsNonlinearMDSCode.card_filter_vanish_on {C : Finset (ι → α)} {k : �
 theorem IsNonlinearMDSCode.puncture [DecidableEq ι] {C : Finset (ι → α)} {k : ℕ}
     (hC : IsNonlinearMDSCode C k) (hlt : k < Fintype.card ι) (i₀ : ι) :
     IsNonlinearMDSCode
-      (C.image fun c : ι → α ↦ fun i : {j : ι // j ≠ i₀} ↦ c i.1) k := by
+      (C.image fun c : ι → α ↦ fun i : {j : ι // j ≠ i₀} ↦ c i.val) k := by
   classical
   have hd : 2 ≤ (C : Set (ι → α)).hammingMinDist := by
     rw [hC.hammingMinDist_eq]
     omega
-  let proj : (ι → α) → ({j : ι // j ≠ i₀} → α) := fun c i ↦ c i.1
+  let proj : (ι → α) → ({j : ι // j ≠ i₀} → α) := fun c i ↦ c i.val
   let C' : Finset ({j : ι // j ≠ i₀} → α) := C.image proj
   have hinj : Set.InjOn proj (C : Set (ι → α)) := by
     intro x hx y hy hxy
@@ -442,15 +447,15 @@ theorem IsNonlinearMDSCode.puncture [DecidableEq ι] {C : Finset (ι → α)} {k
         exact (Finset.mem_filter.mp hj2).2.2 (Finset.mem_filter.mp hj1).2.2
       rw [h1, Finset.card_union_of_disjoint hdisj]
       have hA : (Finset.univ.filter fun j : ι ↦ x j ≠ y j ∧ j ≠ i₀).card =
-          (Finset.univ.filter fun j : {j : ι // j ≠ i₀} ↦ x j.1 ≠ y j.1).card := by
+          (Finset.univ.filter fun j : {j : ι // j ≠ i₀} ↦ x j.val ≠ y j.val).card := by
         refine Finset.card_bij (fun j hj ↦ ⟨j, (Finset.mem_filter.mp hj).2.2⟩) ?_ ?_ ?_
         · intro j hj
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2.1⟩
         · intro _ _ _ _ h
           exact congrArg Subtype.val h
         · intro j hj
-          exact ⟨j.1,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2, j.2⟩, rfl⟩
+          exact ⟨j.val,
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2, j.property⟩, rfl⟩
       have hB : (Finset.univ.filter fun j : ι ↦ x j ≠ y j ∧ ¬ (j ≠ i₀)).card =
           if x i₀ = y i₀ then 0 else 1 := by
         by_cases hi₀ : x i₀ = y i₀
@@ -513,31 +518,31 @@ private lemma length_le_add_sub_one_card_eq [Zero α] {C₀ : Finset (ι → α)
     Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hi)
   let S₁ : Finset (ι → α) := C₀.filter fun c ↦ (∀ i ∈ t, c i = 0) ∧ c i₁ = a₁
   let φ : S₁ ≃ α :=
-    { toFun := fun c ↦ c.1 j₀
+    { toFun := fun c ↦ c.val j₀
       invFun := fun b ↦
-        let f : s₀ → α := fun u ↦ if u.1 = i₁ then a₁ else if u.1 = j₀ then b else 0
-        ⟨(e₀.symm f).1, Finset.mem_filter.mpr ⟨(e₀.symm f).2, by
+        let f : s₀ → α := fun u ↦ if u.val = i₁ then a₁ else if u.val = j₀ then b else 0
+        ⟨(e₀.symm f).val, Finset.mem_filter.mpr ⟨(e₀.symm f).property, by
           have hf := e₀.apply_symm_apply f
           refine ⟨fun i hi ↦ ?_, ?_⟩
-          · have hev : (e₀.symm f).1 i = f ⟨i, ht_s₀ i hi⟩ :=
+          · have hev : (e₀.symm f).val i = f ⟨i, ht_s₀ i hi⟩ :=
               congrFun hf ⟨i, ht_s₀ i hi⟩
             have hne1 : i ≠ i₁ := fun h ↦ hi₁_notin (h ▸ hi)
             have hne2 : i ≠ j₀ := fun h ↦ hj₀_not (Finset.mem_insert_of_mem (h ▸ hi))
             simpa [f, hne1, hne2] using hev
-          · have hev : (e₀.symm f).1 i₁ = f ⟨i₁, hi₁_s₀⟩ :=
+          · have hev : (e₀.symm f).val i₁ = f ⟨i₁, hi₁_s₀⟩ :=
               congrFun hf ⟨i₁, hi₁_s₀⟩
             simpa [f] using hev⟩⟩
       left_inv := fun c ↦ by
         apply Subtype.ext
-        have hc := (Finset.mem_filter.mp c.2).2
-        have hmem : c.1 ∈ C₀ := (Finset.mem_filter.mp c.2).1
-        let f₀ : s₀ → α := fun v ↦ if v.1 = i₁ then a₁ else if v.1 = j₀ then c.1 j₀ else 0
-        change (e₀.symm f₀).1 = c.1
-        have heq : e₀.symm f₀ = ⟨c.1, hmem⟩ := e₀.injective (by
+        have hc := (Finset.mem_filter.mp c.property).2
+        have hmem : c.val ∈ C₀ := (Finset.mem_filter.mp c.property).1
+        let f₀ : s₀ → α := fun v ↦ if v.val = i₁ then a₁ else if v.val = j₀ then c.val j₀ else 0
+        change (e₀.symm f₀).val = c.val
+        have heq : e₀.symm f₀ = ⟨c.val, hmem⟩ := e₀.injective (by
           ext ⟨u, hu⟩
-          have hev : (e₀.symm f₀).1 u = f₀ ⟨u, hu⟩ :=
+          have hev : (e₀.symm f₀).val u = f₀ ⟨u, hu⟩ :=
             congrFun (e₀.apply_symm_apply f₀) ⟨u, hu⟩
-          change (e₀.symm f₀).1 u = c.1 u
+          change (e₀.symm f₀).val u = c.val u
           rw [hev]
           rcases Finset.mem_insert.mp hu with huj₀ | hu'
           · have hne1 : j₀ ≠ i₁ := fun h ↦ hj₀_not (h ▸ Finset.mem_insert_self i₁ t)
@@ -550,8 +555,8 @@ private lemma length_le_add_sub_one_card_eq [Zero α] {C₀ : Finset (ι → α)
         exact congrArg Subtype.val heq
       right_inv := fun b ↦ by
         have hne : j₀ ≠ i₁ := fun h ↦ hj₀_not (h ▸ Finset.mem_insert_self i₁ t)
-        let f : s₀ → α := fun u ↦ if u.1 = i₁ then a₁ else if u.1 = j₀ then b else 0
-        have hf : (e₀.symm f).1 j₀ = f ⟨j₀, hj₀_s₀⟩ :=
+        let f : s₀ → α := fun u ↦ if u.val = i₁ then a₁ else if u.val = j₀ then b else 0
+        have hf : (e₀.symm f).val j₀ = f ⟨j₀, hj₀_s₀⟩ :=
           congrFun (e₀.apply_symm_apply f) ⟨j₀, hj₀_s₀⟩
         simpa [f, hne] using hf }
   change S₁.card = Fintype.card α
@@ -588,18 +593,18 @@ private lemma length_le_add_sub_one_of_zero [Zero α] {C : Finset (ι → α)} {
       rw [Finset.card_insert_of_notMem hj_not, Finset.card_insert_of_notMem hi₁_notin, ht_card]
       omega
     let e : C₀ ≃ (s → α) := Equiv.ofBijective _ (hC₀.bijective_restrict s hs_card)
-    let f : s → α := fun u ↦ if u.1 = i₁ then a₁ else 0
-    refine ⟨(e.symm f).1, Finset.mem_filter.mpr ⟨(e.symm f).2, ?_, ?_⟩, ?_⟩
+    let f : s → α := fun u ↦ if u.val = i₁ then a₁ else 0
+    refine ⟨(e.symm f).val, Finset.mem_filter.mpr ⟨(e.symm f).property, ?_, ?_⟩, ?_⟩
     · intro i hi
       have his : i ∈ s := Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hi)
-      have hev : (e.symm f).1 i = f ⟨i, his⟩ := congrFun (e.apply_symm_apply f) ⟨i, his⟩
+      have hev : (e.symm f).val i = f ⟨i, his⟩ := congrFun (e.apply_symm_apply f) ⟨i, his⟩
       have hne1 : i ≠ i₁ := fun h ↦ hi₁_notin (h ▸ hi)
       simpa [f, hne1] using hev
     · have his : i₁ ∈ s := Finset.mem_insert_of_mem (Finset.mem_insert_self i₁ t)
-      have hev : (e.symm f).1 i₁ = f ⟨i₁, his⟩ := congrFun (e.apply_symm_apply f) ⟨i₁, his⟩
+      have hev : (e.symm f).val i₁ = f ⟨i₁, his⟩ := congrFun (e.apply_symm_apply f) ⟨i₁, his⟩
       simpa [f] using hev
     · have hjs : j ∈ s := Finset.mem_insert_self j _
-      have hev : (e.symm f).1 j = f ⟨j, hjs⟩ := congrFun (e.apply_symm_apply f) ⟨j, hjs⟩
+      have hev : (e.symm f).val j = f ⟨j, hjs⟩ := congrFun (e.apply_symm_apply f) ⟨j, hjs⟩
       have hne : j ≠ i₁ := fun h ↦ hj_not (h ▸ Finset.mem_insert_self i₁ t)
       simpa [f, hne] using hev
   have huniq_zero : ∀ c ∈ S₁, ((insert i₁ t)ᶜ.filter fun j ↦ c j = 0).card ≤ 1 := by
@@ -895,7 +900,7 @@ private lemma sum_powerset_neg_one_pow {κ : Type*} [DecidableEq κ] (A : Finset
       rw [Finset.card_insert_of_notMem ha,
         show A.card + 1 - U.card = (A.card - U.card) + 1 by omega, pow_succ']
       ring
-    simp [himg, hplain, Finset.insert_ne_empty a A]
+    simp [himg, hplain, (Finset.insert_nonempty a A).ne_empty]
 
 private lemma sum_powerset_filter_superset_neg_one_pow {κ : Type*} [DecidableEq κ]
     (R S : Finset κ) (hRS : R ⊆ S) :
@@ -1311,8 +1316,8 @@ private lemma partitionWeightCount_mul_choose_eq_of_le
       rw [Int.toNat_of_nonneg hm_nonneg]
     exact Int.ofNat.inj hcoe
   let T := (i : Fin p) → (N i).powersetCard (w i)
-  let unionSup : T → Finset ι := fun f ↦ Finset.univ.biUnion fun i ↦ (f i).1
-  have hinter : ∀ f : T, ∀ i : Fin p, unionSup f ∩ N i = (f i).1 := by
+  let unionSup : T → Finset ι := fun f ↦ Finset.univ.biUnion fun i ↦ (f i).val
+  have hinter : ∀ f : T, ∀ i : Fin p, unionSup f ∩ N i = (f i).val := by
     intro f i
     ext x
     simp only [unionSup, Finset.mem_inter, Finset.mem_biUnion, Finset.mem_univ, true_and]
@@ -1321,10 +1326,10 @@ private lemma partitionWeightCount_mul_choose_eq_of_le
       by_cases hij : j = i
       · subst hij; exact hxj
       · exfalso
-        have hsub : (f j).1 ⊆ N j := (Finset.mem_powersetCard.mp (f j).2).1
+        have hsub : (f j).val ⊆ N j := (Finset.mem_powersetCard.mp (f j).property).1
         exact (Finset.disjoint_left.mp (hN.1 hij)) (hsub hxj) hxi
     · intro hx
-      exact ⟨⟨i, hx⟩, (Finset.mem_powersetCard.mp (f i).2).1 hx⟩
+      exact ⟨⟨i, hx⟩, (Finset.mem_powersetCard.mp (f i).property).1 hx⟩
   have hunion_inj : Function.Injective unionSup := by
     intro f g hfg
     funext i
@@ -1335,7 +1340,7 @@ private lemma partitionWeightCount_mul_choose_eq_of_le
     rw [hN.card_eq_sum_inter (unionSup f)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [hinter f i]
-    exact (Finset.mem_powersetCard.mp (f i).2).2
+    exact (Finset.mem_powersetCard.mp (f i).property).2
   have hpart : (C.filter fun c ↦ ∀ i, (supportFinset c ∩ N i).card = w i) =
       (Finset.univ : Finset T).biUnion fun f ↦
         C.filter fun c ↦ supportFinset c = unionSup f := by
@@ -1358,7 +1363,7 @@ private lemma partitionWeightCount_mul_choose_eq_of_le
     · rintro ⟨f, hc, hsup⟩
       refine ⟨hc, fun i ↦ ?_⟩
       rw [hsup, hinter f i]
-      exact (Finset.mem_powersetCard.mp (f i).2).2
+      exact (Finset.mem_powersetCard.mp (f i).property).2
   have hdisj : ((Finset.univ : Finset T) : Set T).PairwiseDisjoint
       fun f ↦ C.filter fun c ↦ supportFinset c = unionSup f := by
     intro f _ g _ hne
@@ -1451,7 +1456,7 @@ theorem isNonlinearMDSCode_singleParityCheckCode_fin_three
       (C : Set (Fin 3 → F)) = singleParityCheckCode F (Fin 3) ∧
       IsNonlinearMDSCode C 2 := by
   have hmds := isMDS_singleParityCheckCode (F := F) (ι := Fin 3) (by simp)
-  have hdim := finrank_singleParityCheckCode (F := F) (ι := Fin 3)
+  have hdim := finrank_singleParityCheckCode (R := F) (ι := Fin 3)
   rw [Fintype.card_fin] at hdim
   rw [LinearCode.isMDS_iff_isNonlinearMDSCode, hdim] at hmds
   exact hmds

@@ -7,6 +7,10 @@ module
 public import PaperLib.Combinatorics.WeightedGraph.FormalOperator
 public import PaperLib.Combinatorics.WeightedGraph.HardyRellich
 public import PaperLib.Combinatorics.WeightedGraph.Metric
+public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Metric
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Intrinsic Pseudometrics, Normalized Operators, and Lipschitz Cutoffs on Weighted Graphs
@@ -18,8 +22,8 @@ Wojciechowski, we formalize subset vertex measures, normalized weighted vertex d
 measure-normalized formal Laplacian and pointwise squared gradient, weighted Green's formulas,
 single-vertex indicator Rayleigh identities, intrinsic pseudometrics, jump sizes, intrinsic balls
 and set-distance neighborhoods, canonical walk-metric constructions (including the normalizing
-combinatorial metric and the degree-weighted path metric), and the Lipschitz distance-cutoff
-energy estimate together with sharp half-line benchmarks.
+combinatorial metric and the degree-weighted path metric), locally finite `SimpleGraph` bridges,
+and the Lipschitz distance-cutoff energy estimate together with sharp half-line benchmarks.
 
 ## Main declarations
 
@@ -33,17 +37,26 @@ energy estimate together with sharp half-line benchmarks.
   `WeightedGraph.tsum_mul_pointwiseGradSq_indicator_singleton`,
   `WeightedGraph.tsum_mul_pointwiseGradSq_indicator_singleton_div`.
 - **Intrinsic pseudometrics, jump size, balls, and diameter**: `WeightedGraph.IsPseudometric`,
-  `WeightedGraph.IsIntrinsicPseudometric`, `WeightedGraph.HasFiniteJumpSize`,
+  `WeightedGraph.pseudoMetricSpaceOfIsPseudometric`, `WeightedGraph.isPseudometric_dist`,
+  `WeightedGraph.isPseudometric_combDist`, `WeightedGraph.IsIntrinsicPseudometric`,
+  `WeightedGraph.isIntrinsicPseudometric_iff_finset_sum_le`,
+  `WeightedGraph.convex_setOf_isIntrinsicPseudometric`,
+  `WeightedGraph.isIntrinsicPseudometric_of_tendsto`,
+  `WeightedGraph.pointwiseGradSq_le_of_lipschitz`, `WeightedGraph.HasFiniteJumpSize`,
   `WeightedGraph.jumpSize`, `WeightedGraph.intrinsicBall`, `WeightedGraph.infDistToSet`,
   `WeightedGraph.abs_infDistToSet_sub_le`, `WeightedGraph.intrinsicNeighborhood`,
   `WeightedGraph.intrinsicDiam`, `WeightedGraph.exists_gt_of_lt_intrinsicDiam`.
-- **Path-metric bridges**: `WeightedGraph.isPseudometric_weightedDist`,
-  `WeightedGraph.isIntrinsicPseudometric_weightedDist`,
+- **Path-metric and locally finite `SimpleGraph` bridges**:
+  `WeightedGraph.isPseudometric_weightedDist_of_nonneg`,
+  `WeightedGraph.isPseudometric_weightedDist`, `WeightedGraph.isIntrinsicPseudometric_weightedDist`,
   `WeightedGraph.isIntrinsicPseudometric_weightedDist_of_locallyFinite`,
   `WeightedGraph.isIntrinsicPseudometric_weightedDist_one`,
   `WeightedGraph.jumpSize_weightedDist_one_eq_one`, `WeightedGraph.degreePathWeight`,
   `WeightedGraph.isPosEdgeWeight_degreePathWeight`,
-  `WeightedGraph.isIntrinsicPseudometric_degreePathWeight`.
+  `WeightedGraph.isIntrinsicPseudometric_degreePathWeight`,
+  `WeightedGraph.simpleGraphEdgeWeight`,
+  `WeightedGraph.isIntrinsicPseudometric_simpleGraphEdgeWeight_iff`,
+  `WeightedGraph.isIntrinsicPseudometric_simpleGraphEdgeWeight_combDist`.
 - **Lipschitz distance-cutoff and benchmarks**: `WeightedGraph.intrinsicCutoff`,
   `WeightedGraph.intrinsicCutoff_bounds`, `WeightedGraph.intrinsicCutoff_eq_one_of_mem`,
   `WeightedGraph.indicator_le_intrinsicCutoff`,
@@ -62,9 +75,11 @@ energy estimate together with sharp half-line benchmarks.
 - X. Huang, *On Stochastic Completeness of Weighted Graphs*, Ph.D. thesis, Universität Jena, 2011.
 - M. Folz, *Volume growth and stochastic completeness of graphs*, Trans. Amer. Math. Soc. 366
   (2014), 2089–2119.
+* Christian Rose, *Gaussian upper heat kernel bounds and Faber-Krahn inequalities on graphs*,
+  arXiv:2410.11715 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped ENNReal
 
@@ -78,7 +93,7 @@ variable {X : Type*}
 
 /-- A function $m : X \to \mathbb{R}$ is a positive vertex measure if $m(x) > 0$ at every vertex
 $x \in X$. -/
-def IsVertexMeasure (m : X → ℝ) : Prop := ∀ x, 0 < m x
+@[expose] def IsVertexMeasure (m : X → ℝ) : Prop := ∀ x, 0 < m x
 
 lemma isVertexMeasure_def (m : X → ℝ) : IsVertexMeasure m = ∀ x, 0 < m x := rfl
 
@@ -95,7 +110,7 @@ lemma IsVertexMeasure.ne_zero {m : X → ℝ} (hm : IsVertexMeasure m) (x : X) :
 theorem isVertexMeasure_const {c : ℝ} (hc : 0 < c) : IsVertexMeasure (fun _ : X ↦ c) := fun _ ↦ hc
 
 /-- The vertex measure $m(U) = \sum_{x \in U} m(x)$ of a subset $U \subseteq X$. -/
-noncomputable def subsetMeasure (m : X → ℝ) (U : Set X) : ℝ := ∑' x : U, m x
+@[expose] noncomputable def subsetMeasure (m : X → ℝ) (U : Set X) : ℝ := ∑' x : U, m x
 
 lemma subsetMeasure_def (m : X → ℝ) (U : Set X) : subsetMeasure m U = ∑' x : U, m x := rfl
 
@@ -113,7 +128,7 @@ lemma subsetMeasure_def (m : X → ℝ) (U : Set X) : subsetMeasure m U = ∑' x
 
 /-- For a nonnegative weight $m \ge 0$, every subset $U \subseteq X$ has nonnegative measure. -/
 theorem subsetMeasure_nonneg {m : X → ℝ} (hm : ∀ x, 0 ≤ m x) (U : Set X) :
-    0 ≤ subsetMeasure m U := tsum_nonneg fun x ↦ hm x.1
+    0 ≤ subsetMeasure m U := tsum_nonneg fun x ↦ hm x.val
 
 /-- Under a positive vertex measure $m$, every nonempty finite subset $U \subseteq X$ has strictly
 positive subset measure $m(U) > 0$. -/
@@ -132,7 +147,7 @@ theorem subsetMeasure_mono_of_finite {m : X → ℝ} (hm : ∀ x, 0 ≤ m x) {U 
   exact Finset.sum_le_sum_of_subset_of_nonneg hsub fun x _ _ ↦ hm x
 
 /-- The normalized weighted vertex degree $\deg_{b, m}(x) = \deg_b(x) / m(x)$. -/
-noncomputable def normWeightedDegree (b : X → X → ℝ) (m : X → ℝ) (x : X) : ℝ :=
+@[expose] noncomputable def normWeightedDegree (b : X → X → ℝ) (m : X → ℝ) (x : X) : ℝ :=
   weightedDegree b x / m x
 
 lemma normWeightedDegree_def (b : X → X → ℝ) (m : X → ℝ) :
@@ -154,7 +169,8 @@ theorem normWeightedDegree_self_eq_one {b : X → X → ℝ} {x : X} (hx : 0 < w
 
 /-- The measure-normalized formal Laplacian
 $(\mathcal{L}_{b, m} f)(x) = m(x)^{-1} \sum_{y \in X} b(x, y)(f(x) - f(y))$. -/
-noncomputable def weightedFormalLaplacian (b : X → X → ℝ) (m : X → ℝ) (f : X → ℝ) (x : X) : ℝ :=
+@[expose] noncomputable def weightedFormalLaplacian (b : X → X → ℝ) (m : X → ℝ)
+    (f : X → ℝ) (x : X) : ℝ :=
   (m x)⁻¹ * formalLaplacian b f x
 
 lemma weightedFormalLaplacian_def (b : X → X → ℝ) (m : X → ℝ) :
@@ -279,7 +295,8 @@ theorem weighted_green_formula_finset_sum {b : X → X → ℝ} (hb : IsGraphWei
 
 /-- The measure-normalized pointwise squared gradient
 $|\nabla_{b, m} f|^2(x) = m(x)^{-1} \sum_{y \in X} b(x, y)(f(x) - f(y))^2$. -/
-noncomputable def pointwiseGradSq (b : X → X → ℝ) (m : X → ℝ) (f : X → ℝ) (x : X) : ℝ :=
+@[expose] noncomputable def pointwiseGradSq (b : X → X → ℝ) (m : X → ℝ)
+    (f : X → ℝ) (x : X) : ℝ :=
   (m x)⁻¹ * ∑' y, b x y * (f x - f y) ^ 2
 
 lemma pointwiseGradSq_def (b : X → X → ℝ) (m : X → ℝ) :
@@ -379,7 +396,7 @@ variable {X : Type*}
 
 /-- A function $\rho : X \to X \to \mathbb{R}$ is a pseudometric on $X$ if it is nonnegative,
 vanishes on the diagonal, is symmetric, and satisfies the triangle inequality. -/
-def IsPseudometric (ρ : X → X → ℝ) : Prop :=
+@[expose] def IsPseudometric (ρ : X → X → ℝ) : Prop :=
   (∀ x y, 0 ≤ ρ x y) ∧ (∀ x, ρ x x = 0) ∧ (∀ x y, ρ x y = ρ y x) ∧
     ∀ x y z, ρ x z ≤ ρ x y + ρ y z
 
@@ -416,9 +433,94 @@ theorem IsPseudometric.abs_sub_le_right {ρ : X → X → ℝ} (hρ : IsPseudome
 theorem isPseudometric_zero : IsPseudometric (fun _ _ : X ↦ (0 : ℝ)) :=
   ⟨fun _ _ ↦ le_rfl, fun _ ↦ rfl, fun _ _ ↦ rfl, fun _ _ _ ↦ by norm_num⟩
 
+/-- Pointwise sum of two pseudometrics is a pseudometric. -/
+theorem IsPseudometric.add {ρ σ : X → X → ℝ} (hρ : IsPseudometric ρ) (hσ : IsPseudometric σ) :
+    IsPseudometric (ρ + σ) :=
+  ⟨fun x y ↦ add_nonneg (hρ.nonneg x y) (hσ.nonneg x y),
+   fun x ↦ by simp [hρ.self x, hσ.self x],
+   fun x y ↦ by simp [hρ.symm x y, hσ.symm x y],
+   fun x y z ↦ by
+     simp only [Pi.add_apply]
+     linarith [hρ.triangle x y z, hσ.triangle x y z]⟩
+
+/-- Nonnegative scalar multiple of a pseudometric is a pseudometric. -/
+theorem IsPseudometric.smul {ρ : X → X → ℝ} (hρ : IsPseudometric ρ) {c : ℝ} (hc : 0 ≤ c) :
+    IsPseudometric (c • ρ) :=
+  ⟨fun x y ↦ mul_nonneg hc (hρ.nonneg x y),
+   fun x ↦ by simp [hρ.self x],
+   fun x y ↦ by simp [hρ.symm x y],
+   fun x y z ↦ by
+     simp only [Pi.smul_apply, smul_eq_mul, ← mul_add]
+     exact mul_le_mul_of_nonneg_left (hρ.triangle x y z) hc⟩
+
+/-- Convex combination $t \rho + (1 - t) \sigma$ ($0 \le t \le 1$) of two pseudometrics. -/
+theorem IsPseudometric.convex_comb {ρ σ : X → X → ℝ} (hρ : IsPseudometric ρ)
+    (hσ : IsPseudometric σ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    IsPseudometric (t • ρ + (1 - t) • σ) :=
+  (hρ.smul ht0).add (hσ.smul (sub_nonneg.mpr ht1))
+
+/-- Pointwise maximum of two pseudometrics is a pseudometric. -/
+theorem IsPseudometric.sup {ρ σ : X → X → ℝ} (hρ : IsPseudometric ρ) (hσ : IsPseudometric σ) :
+    IsPseudometric (fun x y ↦ max (ρ x y) (σ x y)) :=
+  ⟨fun x y ↦ le_max_of_le_left (hρ.nonneg x y),
+   fun x ↦ by simp [hρ.self x, hσ.self x],
+   fun x y ↦ by dsimp only; rw [hρ.symm x y, hσ.symm x y],
+   fun x y z ↦ max_le
+     ((hρ.triangle x y z).trans (add_le_add (le_max_left _ _) (le_max_left _ _)))
+     ((hσ.triangle x y z).trans (add_le_add (le_max_right _ _) (le_max_right _ _)))⟩
+
+/-- A pointwise limit of pseudometrics along a nontrivial filter is a pseudometric. -/
+theorem isPseudometric_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {ρseq : ι → X → X → ℝ} {ρ : X → X → ℝ} (hseq : ∀ n, IsPseudometric (ρseq n))
+    (htend : ∀ x y, Filter.Tendsto (fun n ↦ ρseq n x y) l (nhds (ρ x y))) :
+    IsPseudometric ρ := by
+  refine ⟨fun x y ↦ ?_, fun x ↦ ?_, fun x y ↦ ?_, fun x y z ↦ ?_⟩
+  · exact ge_of_tendsto (htend x y) (Filter.Eventually.of_forall fun n ↦ (hseq n).nonneg x y)
+  · have h0 : Filter.Tendsto (fun n ↦ ρseq n x x) l (nhds 0) := by
+      simp [fun n ↦ (hseq n).self x]
+    exact tendsto_nhds_unique (htend x x) h0
+  · have hsymm : Filter.Tendsto (fun n ↦ ρseq n x y) l (nhds (ρ y x)) := by
+      simpa [fun n ↦ (hseq n).symm x y] using htend y x
+    exact tendsto_nhds_unique (htend x y) hsymm
+  · exact le_of_tendsto_of_tendsto (htend x z) ((htend x y).add (htend y z))
+      (Filter.Eventually.of_forall fun n ↦ (hseq n).triangle x y z)
+
+/-- The `PseudoMetricSpace` structure on $X$ induced by a pseudometric $\rho$. -/
+@[expose, instance_reducible]
+noncomputable def pseudoMetricSpaceOfIsPseudometric {ρ : X → X → ℝ} (hρ : IsPseudometric ρ) :
+    PseudoMetricSpace X where
+  dist := ρ
+  dist_self := hρ.self
+  dist_comm := hρ.symm
+  dist_triangle := hρ.triangle
+
+@[simp]
+lemma pseudoMetricSpaceOfIsPseudometric_dist_eq {ρ : X → X → ℝ} (hρ : IsPseudometric ρ)
+    (x y : X) : @dist X (pseudoMetricSpaceOfIsPseudometric hρ).toDist x y = ρ x y := rfl
+
+/-- The distance function of any `PseudoMetricSpace` satisfies `WeightedGraph.IsPseudometric`. -/
+theorem isPseudometric_dist [PseudoMetricSpace X] : IsPseudometric (Dist.dist : X → X → ℝ) :=
+  ⟨fun _ _ ↦ dist_nonneg, _root_.dist_self, _root_.dist_comm, dist_triangle⟩
+
+/-- The real-valued combinatorial graph distance on a connected simple graph is a pseudometric. -/
+theorem isPseudometric_combDist {G : SimpleGraph X} (hG : G.Connected) :
+    IsPseudometric (fun x y ↦ (G.dist x y : ℝ)) := by
+  refine ⟨fun x y ↦ Nat.cast_nonneg _, fun x ↦ by simp,
+    fun x y ↦ by dsimp only; rw [G.dist_comm], fun x y z ↦ ?_⟩
+  dsimp only
+  exact_mod_cast hG.dist_triangle (u := x) (v := y) (w := z)
+
+/-- Any nonnegative symmetric edge weight on a connected simple graph induces a pseudometric via
+`SimpleGraph.weightedDist`. -/
+theorem isPseudometric_weightedDist_of_nonneg {G : SimpleGraph X} (hG : G.Connected)
+    {w : X → X → ℝ} (hw : ∀ ⦃x y : X⦄, G.Adj x y → 0 ≤ w x y) (hsymm : ∀ x y, w x y = w y x) :
+    IsPseudometric (G.weightedDist w) :=
+  ⟨G.weightedDist_nonneg hw, G.weightedDist_self hw,
+    G.weightedDist_symm hsymm, G.weightedDist_triangle hG hw⟩
+
 /-- A pseudometric $\rho$ on $X$ is an intrinsic pseudometric for $(b, m)$ if at every vertex
 $x \in X$ the series $y \mapsto b(x, y) \rho(x, y)^2$ is summable and bounded above by $m(x)$. -/
-def IsIntrinsicPseudometric (b : X → X → ℝ) (m : X → ℝ) (ρ : X → X → ℝ) : Prop :=
+@[expose] def IsIntrinsicPseudometric (b : X → X → ℝ) (m : X → ℝ) (ρ : X → X → ℝ) : Prop :=
   IsPseudometric ρ ∧ ∀ x, Summable (fun y ↦ b x y * (ρ x y) ^ 2) ∧ ∑' y, b x y * (ρ x y) ^ 2 ≤ m x
 
 lemma isIntrinsicPseudometric_def (b : X → X → ℝ) (m : X → ℝ) (ρ : X → X → ℝ) :
@@ -445,8 +547,130 @@ theorem isIntrinsicPseudometric_zero (b : X → X → ℝ) {m : X → ℝ} (hm :
     IsIntrinsicPseudometric b m (fun _ _ ↦ 0) :=
   ⟨isPseudometric_zero, fun x ↦ ⟨by simp, by simpa using hm x⟩⟩
 
+/-- Finite-subset partial-sum characterization of `IsIntrinsicPseudometric` for a graph weight
+$b$. -/
+theorem isIntrinsicPseudometric_iff_finset_sum_le {b : X → X → ℝ} (hb : IsGraphWeight b)
+    (m : X → ℝ) (ρ : X → X → ℝ) :
+    IsIntrinsicPseudometric b m ρ ↔
+      IsPseudometric ρ ∧ ∀ x (s : Finset X), ∑ y ∈ s, b x y * ρ x y ^ 2 ≤ m x := by
+  refine ⟨fun hρ ↦ ⟨hρ.isPseudometric, fun x s ↦ ?_⟩, fun ⟨hρ, hfin⟩ ↦ ⟨hρ, fun x ↦ ?_⟩⟩
+  · exact ((hρ.summable x).sum_le_tsum s fun y _ ↦
+      mul_nonneg (hb.nonneg x y) (sq_nonneg _)).trans (hρ.sum_le x)
+  · have hsum : Summable (fun y ↦ b x y * ρ x y ^ 2) :=
+      summable_of_sum_le (fun y ↦ mul_nonneg (hb.nonneg x y) (sq_nonneg _)) (hfin x)
+    exact ⟨hsum, hsum.tsum_le_of_sum_le (hfin x)⟩
+
+/-- Comparison criterion for `IsIntrinsicPseudometric`: any pseudometric bounded on positive-weight
+edges by a weight $w$ satisfying the intrinsic sum bound is itself intrinsic. -/
+theorem isIntrinsicPseudometric_of_adj_le {b : X → X → ℝ} (hb : IsGraphWeight b) (m : X → ℝ)
+    {ρ w : X → X → ℝ} (hρ : IsPseudometric ρ) (hadj : ∀ x y, 0 < b x y → ρ x y ≤ w x y)
+    (hsum : ∀ x, Summable (fun y ↦ b x y * w x y ^ 2))
+    (hle : ∀ x, ∑' y, b x y * w x y ^ 2 ≤ m x) :
+    IsIntrinsicPseudometric b m ρ := by
+  have hterm : ∀ x y, b x y * ρ x y ^ 2 ≤ b x y * w x y ^ 2 := fun x y ↦ by
+    rcases eq_or_lt_of_le (hb.nonneg x y) with h0 | hpos
+    · simp [← h0]
+    · exact mul_le_mul_of_nonneg_left
+        (pow_le_pow_left₀ (hρ.nonneg x y) (hadj x y hpos) 2) hpos.le
+  have hsum_ρ : ∀ x, Summable (fun y ↦ b x y * ρ x y ^ 2) := fun x ↦
+    Summable.of_nonneg_of_le (fun y ↦ mul_nonneg (hb.nonneg x y) (sq_nonneg _))
+      (hterm x) (hsum x)
+  exact ⟨hρ, fun x ↦ ⟨hsum_ρ x, ((hsum_ρ x).tsum_le_tsum (hterm x) (hsum x)).trans (hle x)⟩⟩
+
+/-- The set of intrinsic pseudometrics on $(X, b, m)$ is convex. -/
+theorem convex_setOf_isIntrinsicPseudometric {b : X → X → ℝ} (hb : IsGraphWeight b) (m : X → ℝ) :
+    Convex ℝ {ρ : X → X → ℝ | IsIntrinsicPseudometric b m ρ} := by
+  intro ρ hρ σ hσ a c ha hc hac
+  rw [Set.mem_ofPred_eq, isIntrinsicPseudometric_iff_finset_sum_le hb m] at hρ hσ ⊢
+  refine ⟨(hρ.1.smul ha).add (hσ.1.smul hc), fun x s ↦ ?_⟩
+  have hterm : ∀ y ∈ s, b x y * ((a • ρ + c • σ) x y) ^ 2 ≤
+      a * (b x y * ρ x y ^ 2) + c * (b x y * σ x y ^ 2) := fun y _ ↦ by
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    have hconv : (a * ρ x y + c * σ x y) ^ 2 ≤ a * ρ x y ^ 2 + c * σ x y ^ 2 := by
+      nlinarith [mul_nonneg ha hc, sq_nonneg (ρ x y - σ x y)]
+    calc b x y * (a * ρ x y + c * σ x y) ^ 2
+        ≤ b x y * (a * ρ x y ^ 2 + c * σ x y ^ 2) :=
+          mul_le_mul_of_nonneg_left hconv (hb.nonneg x y)
+      _ = a * (b x y * ρ x y ^ 2) + c * (b x y * σ x y ^ 2) := by ring
+  calc ∑ y ∈ s, b x y * ((a • ρ + c • σ) x y) ^ 2
+      ≤ ∑ y ∈ s, (a * (b x y * ρ x y ^ 2) + c * (b x y * σ x y ^ 2)) :=
+        Finset.sum_le_sum hterm
+    _ = a * (∑ y ∈ s, b x y * ρ x y ^ 2) + c * (∑ y ∈ s, b x y * σ x y ^ 2) := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+    _ ≤ a * m x + c * m x :=
+        add_le_add (mul_le_mul_of_nonneg_left (hρ.2 x s) ha)
+          (mul_le_mul_of_nonneg_left (hσ.2 x s) hc)
+    _ = m x := by rw [← add_mul, hac, one_mul]
+
+/-- A pointwise limit of intrinsic pseudometrics along a nontrivial filter is intrinsic. -/
+theorem isIntrinsicPseudometric_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {b : X → X → ℝ} (hb : IsGraphWeight b) (m : X → ℝ)
+    {ρseq : ι → X → X → ℝ} {ρ : X → X → ℝ}
+    (hseq : ∀ n, IsIntrinsicPseudometric b m (ρseq n))
+    (htend : ∀ x y, Filter.Tendsto (fun n ↦ ρseq n x y) l (nhds (ρ x y))) :
+    IsIntrinsicPseudometric b m ρ := by
+  rw [isIntrinsicPseudometric_iff_finset_sum_le hb m]
+  refine ⟨isPseudometric_of_tendsto (fun n ↦ (hseq n).isPseudometric) htend, fun x s ↦ ?_⟩
+  have hlim : Filter.Tendsto (fun n ↦ ∑ y ∈ s, b x y * ρseq n x y ^ 2) l
+      (nhds (∑ y ∈ s, b x y * ρ x y ^ 2)) := by
+    classical
+    induction s using Finset.induction_on with
+    | empty => simp only [Finset.sum_empty]; exact tendsto_const_nhds
+    | @insert a s' ha ih =>
+      simp only [Finset.sum_insert ha]
+      exact (((htend x a).pow 2).const_mul (b x a)).add ih
+  exact le_of_tendsto hlim (Filter.Eventually.of_forall fun n ↦
+    ((isIntrinsicPseudometric_iff_finset_sum_le hb m (ρseq n)).mp (hseq n)).2 x s)
+
+/-- Summability of edge-weighted squared differences for an edge-Lipschitz function with respect
+to an intrinsic pseudometric. -/
+theorem summable_mul_sq_of_lipschitz {b : X → X → ℝ} {m : X → ℝ} {ρ : X → X → ℝ}
+    (hρ : IsIntrinsicPseudometric b m ρ) {x : X} (hb : ∀ y, 0 ≤ b x y) {f : X → ℝ} {L : ℝ}
+    (hf : ∀ y, 0 < b x y → |f x - f y| ≤ L * ρ x y) :
+    Summable (fun y ↦ b x y * (f x - f y) ^ 2) := by
+  refine Summable.of_nonneg_of_le (fun y ↦ mul_nonneg (hb y) (sq_nonneg _)) (fun y ↦ ?_)
+    ((hρ.summable x).mul_left (L ^ 2))
+  rcases eq_or_lt_of_le (hb y) with h0 | hpos
+  · simp [← h0]
+  · have hsq : (f x - f y) ^ 2 ≤ L ^ 2 * (ρ x y) ^ 2 := by
+      calc (f x - f y) ^ 2 = |f x - f y| ^ 2 := (sq_abs _).symm
+        _ ≤ (L * ρ x y) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (hf y hpos) 2
+        _ = L ^ 2 * (ρ x y) ^ 2 := mul_pow L (ρ x y) 2
+    calc b x y * (f x - f y) ^ 2 ≤ b x y * (L ^ 2 * (ρ x y) ^ 2) :=
+          mul_le_mul_of_nonneg_left hsq hpos.le
+      _ = L ^ 2 * (b x y * (ρ x y) ^ 2) := by ring
+
+/-- **Discrete Rademacher Property** for `pointwiseGradSq`: if $\rho$ is an intrinsic pseudometric
+for $(b, m)$, $m(x) > 0$, $b(x, \cdot) \ge 0$, and $|f(x) - f(y)| \le L \rho(x, y)$ on edges
+$b(x, y) > 0$, then $|\nabla_{b, m} f|^2(x) \le L^2$. -/
+theorem pointwiseGradSq_le_of_lipschitz {b : X → X → ℝ} {m : X → ℝ} {ρ : X → X → ℝ}
+    (hρ : IsIntrinsicPseudometric b m ρ) {x : X} (hm : 0 < m x) (hb : ∀ y, 0 ≤ b x y)
+    {f : X → ℝ} {L : ℝ} (hf : ∀ y, 0 < b x y → |f x - f y| ≤ L * ρ x y) :
+    pointwiseGradSq b m f x ≤ L ^ 2 := by
+  have hterm : ∀ y, b x y * (f x - f y) ^ 2 ≤ L ^ 2 * (b x y * (ρ x y) ^ 2) := fun y ↦ by
+    rcases eq_or_lt_of_le (hb y) with h0 | hpos
+    · simp [← h0]
+    · have hsq : (f x - f y) ^ 2 ≤ L ^ 2 * (ρ x y) ^ 2 := by
+        calc (f x - f y) ^ 2 = |f x - f y| ^ 2 := (sq_abs _).symm
+          _ ≤ (L * ρ x y) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (hf y hpos) 2
+          _ = L ^ 2 * (ρ x y) ^ 2 := mul_pow L (ρ x y) 2
+      calc b x y * (f x - f y) ^ 2 ≤ b x y * (L ^ 2 * (ρ x y) ^ 2) :=
+            mul_le_mul_of_nonneg_left hsq hpos.le
+        _ = L ^ 2 * (b x y * (ρ x y) ^ 2) := by ring
+  have hs := summable_mul_sq_of_lipschitz hρ hb hf
+  have hdom := (hρ.summable x).mul_left (L ^ 2)
+  rw [pointwiseGradSq_apply]
+  calc (m x)⁻¹ * ∑' y, b x y * (f x - f y) ^ 2
+      ≤ (m x)⁻¹ * ∑' y, L ^ 2 * (b x y * (ρ x y) ^ 2) :=
+        mul_le_mul_of_nonneg_left (hs.tsum_le_tsum hterm hdom) (inv_nonneg.mpr hm.le)
+    _ = (m x)⁻¹ * (L ^ 2 * ∑' y, b x y * (ρ x y) ^ 2) := by rw [tsum_mul_left]
+    _ ≤ (m x)⁻¹ * (L ^ 2 * m x) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hρ.sum_le x) (sq_nonneg L))
+          (inv_nonneg.mpr hm.le)
+    _ = L ^ 2 := by rw [mul_comm (L ^ 2) (m x), inv_mul_cancel_left₀ hm.ne']
+
 /-- Predicate that $\rho$ has uniformly bounded jump length across edges with $b(x, y) > 0$. -/
-def HasFiniteJumpSize (b : X → X → ℝ) (ρ : X → X → ℝ) : Prop :=
+@[expose] def HasFiniteJumpSize (b : X → X → ℝ) (ρ : X → X → ℝ) : Prop :=
   BddAbove {r : ℝ | ∃ x y, 0 < b x y ∧ ρ x y = r}
 
 lemma hasFiniteJumpSize_def (b : X → X → ℝ) (ρ : X → X → ℝ) :
@@ -456,7 +680,7 @@ lemma hasFiniteJumpSize_def (b : X → X → ℝ) (ρ : X → X → ℝ) :
     HasFiniteJumpSize b ρ ↔ BddAbove {r : ℝ | ∃ x y, 0 < b x y ∧ ρ x y = r} := Iff.rfl
 
 /-- The jump size $s(b, \rho) = \sup (\{0\} \cup \{\rho(x, y) \mid b(x, y) > 0\})$. -/
-noncomputable def jumpSize (b : X → X → ℝ) (ρ : X → X → ℝ) : ℝ :=
+@[expose] noncomputable def jumpSize (b : X → X → ℝ) (ρ : X → X → ℝ) : ℝ :=
   sSup ({0} ∪ {r : ℝ | ∃ x y, 0 < b x y ∧ ρ x y = r})
 
 lemma jumpSize_def (b : X → X → ℝ) (ρ : X → X → ℝ) :
@@ -490,7 +714,7 @@ theorem jumpSize_le_iff {b : X → X → ℝ} {ρ : X → X → ℝ} (h : HasFin
   · exact hle x y hxy
 
 /-- The closed intrinsic ball $B_\rho(x, r) = \{y \in X \mid \rho(x, y) \le r\}$. -/
-def intrinsicBall (ρ : X → X → ℝ) (x : X) (r : ℝ) : Set X := {y | ρ x y ≤ r}
+@[expose] def intrinsicBall (ρ : X → X → ℝ) (x : X) (r : ℝ) : Set X := {y | ρ x y ≤ r}
 
 lemma intrinsicBall_def (ρ : X → X → ℝ) (x : X) (r : ℝ) :
     intrinsicBall ρ x r = {y | ρ x y ≤ r} := rfl
@@ -513,7 +737,7 @@ theorem intrinsicBall_subset_of_le {ρ : X → X → ℝ} (hρ : IsPseudometric 
   intro z hz; rw [mem_intrinsicBall] at hz ⊢; linarith [hρ.triangle y x z, hρ.symm x y]
 
 /-- The infimum distance $\rho(x, A) = \inf \{\rho(x, a) \mid a \in A\}$ from $x$ to $A$. -/
-noncomputable def infDistToSet (ρ : X → X → ℝ) (x : X) (A : Set X) : ℝ := sInf (ρ x '' A)
+@[expose] noncomputable def infDistToSet (ρ : X → X → ℝ) (x : X) (A : Set X) : ℝ := sInf (ρ x '' A)
 
 lemma infDistToSet_def (ρ : X → X → ℝ) (x : X) (A : Set X) :
     infDistToSet ρ x A = sInf (ρ x '' A) := rfl
@@ -552,7 +776,7 @@ theorem abs_infDistToSet_sub_le {ρ : X → X → ℝ} (hρ : IsPseudometric ρ)
   exact abs_sub_le_iff.mpr ⟨by linarith [hbound x y], by linarith [hbound y x, hρ.symm x y]⟩
 
 /-- The closed $R$-neighborhood $\mathcal{N}_\rho(A, R) = \{x \in X \mid \rho(x, A) \le R\}$. -/
-def intrinsicNeighborhood (ρ : X → X → ℝ) (A : Set X) (R : ℝ) : Set X :=
+@[expose] def intrinsicNeighborhood (ρ : X → X → ℝ) (A : Set X) (R : ℝ) : Set X :=
   {x | infDistToSet ρ x A ≤ R}
 
 lemma intrinsicNeighborhood_def (ρ : X → X → ℝ) (A : Set X) (R : ℝ) :
@@ -573,7 +797,7 @@ theorem intrinsicNeighborhood_singleton {ρ : X → X → ℝ} (hρ : IsPseudome
 
 /-- The extended-nonnegative-real diameter
 $\mathrm{diam}(\rho) = \sup_{x, y \in X} \mathrm{ofReal}(\rho(x, y)) \in [0, \infty]$. -/
-noncomputable def intrinsicDiam (ρ : X → X → ℝ) : ℝ≥0∞ :=
+@[expose] noncomputable def intrinsicDiam (ρ : X → X → ℝ) : ℝ≥0∞ :=
   ⨆ (x : X) (y : X), ENNReal.ofReal (ρ x y)
 
 lemma intrinsicDiam_def (ρ : X → X → ℝ) :
@@ -597,10 +821,7 @@ theorem exists_gt_of_lt_intrinsicDiam {ρ : X → X → ℝ} {r : ℝ}
 distance `G.weightedDist w` is a pseudometric on $X$. -/
 theorem isPseudometric_weightedDist {G : SimpleGraph X} (hG : G.Connected) {w : X → X → ℝ}
     (hw : G.IsPosEdgeWeight w) : IsPseudometric (G.weightedDist w) :=
-  ⟨G.weightedDist_nonneg fun _ _ h ↦ hw.nonneg h,
-    G.weightedDist_self fun _ _ h ↦ hw.nonneg h,
-    G.weightedDist_symm hw.symm,
-    G.weightedDist_triangle hG fun _ _ h ↦ hw.nonneg h⟩
+  isPseudometric_weightedDist_of_nonneg hG (fun _ _ h ↦ hw.nonneg h) hw.symm
 
 /-- On a connected locally summable weighted graph $(X, b)$, a positive symmetric edge weight $w$
 on `supportGraph b hb` satisfying $\sum_y b(x, y) w(x, y)^2 \le m(x)$ (with summable majorant)
@@ -684,7 +905,7 @@ theorem jumpSize_weightedDist_one_eq_one {b : X → X → ℝ} (hb : IsGraphWeig
 /-- The canonical degree-path edge weight
 $w_{b, m}(x, y) = \bigl(\max(\deg_{b, m}(x), \deg_{b, m}(y))\bigr)^{-1/2}$ inducing an intrinsic
 walk metric on arbitrary connected weighted graphs with positive vertex measure. -/
-noncomputable def degreePathWeight (b : X → X → ℝ) (m : X → ℝ) (x y : X) : ℝ :=
+@[expose] noncomputable def degreePathWeight (b : X → X → ℝ) (m : X → ℝ) (x y : X) : ℝ :=
   (max (normWeightedDegree b m x) (normWeightedDegree b m y)) ^ (-(1 / 2 : ℝ))
 
 lemma degreePathWeight_def (b : X → X → ℝ) (m : X → ℝ) :
@@ -748,6 +969,118 @@ theorem isIntrinsicPseudometric_degreePathWeight {b : X → X → ℝ} (hb : IsG
       (hdom x).1 ((hb.summable x).mul_right _)
   exact (hs.tsum_le_tsum (hdom x).1 ((hb.summable x).mul_right _)).trans (hdom x).2
 
+/-! ### Locally Finite `SimpleGraph` Bridges -/
+
+section SimpleGraphBridges
+
+/-- Edge weight $b_G(x, y) = \mathbf{1}_{G.\mathrm{Adj}\ x\ y}\, b(x, y)$ obtained by restricting a
+weight function $b : X \to X \to \mathbb{R}$ to the edges of a `SimpleGraph` $G$. -/
+@[expose] noncomputable def simpleGraphEdgeWeight (G : SimpleGraph X)
+    (b : X → X → ℝ) (x y : X) : ℝ := by
+  classical exact if G.Adj x y then b x y else 0
+
+lemma simpleGraphEdgeWeight_def (G : SimpleGraph X) (b : X → X → ℝ) :
+    simpleGraphEdgeWeight G b = fun x y ↦ by
+      classical exact if G.Adj x y then b x y else 0 := rfl
+
+lemma simpleGraphEdgeWeight_apply (G : SimpleGraph X) (b : X → X → ℝ) (x y : X) :
+    simpleGraphEdgeWeight G b x y = by
+      classical exact if G.Adj x y then b x y else 0 := rfl
+
+lemma simpleGraphEdgeWeight_eq_ite (G : SimpleGraph X) [DecidableRel G.Adj]
+    (b : X → X → ℝ) (x y : X) :
+    simpleGraphEdgeWeight G b x y = if G.Adj x y then b x y else 0 := by
+  classical rw [simpleGraphEdgeWeight_apply]; split_ifs <;> rfl
+
+@[simp, grind =] lemma simpleGraphEdgeWeight_of_adj {G : SimpleGraph X} {b : X → X → ℝ}
+    {x y : X} (h : G.Adj x y) : simpleGraphEdgeWeight G b x y = b x y := by
+  classical simp [simpleGraphEdgeWeight_eq_ite, h]
+
+@[simp, grind =] lemma simpleGraphEdgeWeight_of_not_adj {G : SimpleGraph X} {b : X → X → ℝ}
+    {x y : X} (h : ¬ G.Adj x y) : simpleGraphEdgeWeight G b x y = 0 := by
+  classical simp [simpleGraphEdgeWeight_eq_ite, h]
+
+theorem tsum_simpleGraphEdgeWeight_mul_eq_sum (G : SimpleGraph X) [G.LocallyFinite]
+    (b : X → X → ℝ) (f : X → ℝ) (x : X) :
+    (∑' y, simpleGraphEdgeWeight G b x y * f y) = ∑ y ∈ G.neighborFinset x, b x y * f y := by
+  rw [tsum_eq_sum (s := G.neighborFinset x)]
+  · exact Finset.sum_congr rfl fun y hy ↦ by
+      rw [simpleGraphEdgeWeight_of_adj ((G.mem_neighborFinset x y).mp hy)]
+  · intro y hy
+    rw [simpleGraphEdgeWeight_of_not_adj (fun h ↦ hy ((G.mem_neighborFinset x y).mpr h)), zero_mul]
+
+theorem summable_simpleGraphEdgeWeight_mul (G : SimpleGraph X) [G.LocallyFinite]
+    (b : X → X → ℝ) (f : X → ℝ) (x : X) :
+    Summable (fun y ↦ simpleGraphEdgeWeight G b x y * f y) := by
+  refine summable_of_ne_finset_zero (s := G.neighborFinset x) fun y hy ↦ ?_
+  rw [simpleGraphEdgeWeight_of_not_adj (fun h ↦ hy ((G.mem_neighborFinset x y).mpr h)), zero_mul]
+
+theorem isGraphWeight_simpleGraphEdgeWeight {G : SimpleGraph X} [G.LocallyFinite]
+    {b : X → X → ℝ} (hb_nonneg : ∀ ⦃x y⦄, G.Adj x y → 0 ≤ b x y)
+    (hb_symm : ∀ ⦃x y⦄, G.Adj x y → b x y = b y x) :
+    IsGraphWeight (simpleGraphEdgeWeight G b) := by
+  classical
+  refine ⟨fun x y ↦ ?_, fun x y ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
+  · by_cases h : G.Adj x y
+    · rw [simpleGraphEdgeWeight_of_adj h]; exact hb_nonneg h
+    · rw [simpleGraphEdgeWeight_of_not_adj h]
+  · by_cases h : G.Adj x y
+    · rw [simpleGraphEdgeWeight_of_adj h, simpleGraphEdgeWeight_of_adj h.symm]; exact hb_symm h
+    · rw [simpleGraphEdgeWeight_of_not_adj h,
+        simpleGraphEdgeWeight_of_not_adj (fun h' ↦ h h'.symm)]
+  · rw [simpleGraphEdgeWeight_of_not_adj (G.loopless.irrefl x)]
+  · exact (summable_simpleGraphEdgeWeight_mul G b (fun _ ↦ 1) x).congr fun y ↦ mul_one _
+
+theorem normWeightedDegree_simpleGraphEdgeWeight (G : SimpleGraph X) [G.LocallyFinite]
+    (b : X → X → ℝ) (m : X → ℝ) (x : X) :
+    normWeightedDegree (simpleGraphEdgeWeight G b) m x =
+      (1 / m x) * ∑ y ∈ G.neighborFinset x, b x y := by
+  rw [normWeightedDegree_apply, weightedDegree_def]
+  have hsum : (∑' y, simpleGraphEdgeWeight G b x y) = ∑ y ∈ G.neighborFinset x, b x y := by
+    have h := tsum_simpleGraphEdgeWeight_mul_eq_sum G b (fun _ ↦ 1) x
+    simpa only [mul_one] using h
+  rw [hsum, one_div, div_eq_inv_mul]
+
+theorem pointwiseGradSq_simpleGraphEdgeWeight (G : SimpleGraph X) [G.LocallyFinite]
+    (b : X → X → ℝ) (m : X → ℝ) (f : X → ℝ) (x : X) :
+    pointwiseGradSq (simpleGraphEdgeWeight G b) m f x =
+      (m x)⁻¹ * ∑ y ∈ G.neighborFinset x, b x y * (f x - f y) ^ 2 := by
+  rw [pointwiseGradSq_apply, tsum_simpleGraphEdgeWeight_mul_eq_sum]
+
+/-- Equivalence between the `WeightedGraph.IsIntrinsicPseudometric` condition for the restricted
+weight `simpleGraphEdgeWeight G b` and the finite neighbor-sum inequality on a locally finite
+`SimpleGraph` $G$. -/
+theorem isIntrinsicPseudometric_simpleGraphEdgeWeight_iff (G : SimpleGraph X) [G.LocallyFinite]
+    (b : X → X → ℝ) (m : X → ℝ) (ρ : X → X → ℝ) :
+    IsIntrinsicPseudometric (simpleGraphEdgeWeight G b) m ρ ↔
+      IsPseudometric ρ ∧ ∀ x : X, ∑ y ∈ G.neighborFinset x, b x y * (ρ x y) ^ 2 ≤ m x := by
+  constructor
+  · intro hρ
+    refine ⟨hρ.isPseudometric, fun x ↦ ?_⟩
+    have hsum := hρ.sum_le x
+    rwa [tsum_simpleGraphEdgeWeight_mul_eq_sum] at hsum
+  · rintro ⟨hρ, hsum⟩
+    refine ⟨hρ, fun x ↦ ⟨summable_simpleGraphEdgeWeight_mul G b (fun y ↦ (ρ x y) ^ 2) x, ?_⟩⟩
+    rw [tsum_simpleGraphEdgeWeight_mul_eq_sum]
+    exact hsum x
+
+/-- On a connected locally finite `SimpleGraph` $G$, the combinatorial graph distance `G.dist`
+is an intrinsic pseudometric for `(simpleGraphEdgeWeight G b, m)` whenever
+$\sum_{y \in N(x)} b(x, y) \le m(x)$ at every vertex $x$. -/
+theorem isIntrinsicPseudometric_simpleGraphEdgeWeight_combDist {G : SimpleGraph X}
+    [G.LocallyFinite] (hG : G.Connected) {b : X → X → ℝ} {m : X → ℝ}
+    (hm : ∀ x : X, ∑ y ∈ G.neighborFinset x, b x y ≤ m x) :
+    IsIntrinsicPseudometric (simpleGraphEdgeWeight G b) m (fun x y ↦ (G.dist x y : ℝ)) := by
+  rw [isIntrinsicPseudometric_simpleGraphEdgeWeight_iff]
+  refine ⟨isPseudometric_combDist hG, fun x ↦ ?_⟩
+  have hsum : (∑ y ∈ G.neighborFinset x, b x y * (G.dist x y : ℝ) ^ 2) =
+      ∑ y ∈ G.neighborFinset x, b x y :=
+    Finset.sum_congr rfl fun y hy ↦ by
+      simp [G.dist_eq_one_iff_adj.mpr ((G.mem_neighborFinset x y).mp hy)]
+  rw [hsum]; exact hm x
+
+end SimpleGraphBridges
+
 end IntrinsicMetrics
 
 /-! ### Lipschitz Distance-Cutoff Function and Concrete Half-Line Benchmarks -/
@@ -759,7 +1092,7 @@ variable {X : Type*}
 /-- The intrinsic Lipschitz distance-cutoff function
 $\eta_{A, R}(x) = \max\bigl(1 - \rho(x, A) / R,\, 0\bigr)$ for a subset $A \subseteq X$ and scale
 $R \in \mathbb{R}$. -/
-noncomputable def intrinsicCutoff (ρ : X → X → ℝ) (A : Set X) (R : ℝ) (x : X) : ℝ :=
+@[expose] noncomputable def intrinsicCutoff (ρ : X → X → ℝ) (A : Set X) (R : ℝ) (x : X) : ℝ :=
   max (1 - infDistToSet ρ x A / R) 0
 
 lemma intrinsicCutoff_def (ρ : X → X → ℝ) (A : Set X) (R : ℝ) :
@@ -850,27 +1183,10 @@ theorem pointwiseGradSq_intrinsicCutoff_le {b : X → X → ℝ} (hb : IsGraphWe
     (hm : IsVertexMeasure m) {ρ : X → X → ℝ} (hρ : IsIntrinsicPseudometric b m ρ) {A : Set X}
     (hA : A.Nonempty) {R : ℝ} (hR : 0 < R) (x : X) :
     pointwiseGradSq b m (intrinsicCutoff ρ A R) x ≤ 1 / R ^ 2 := by
-  have hterm : ∀ y, b x y * (intrinsicCutoff ρ A R x - intrinsicCutoff ρ A R y) ^ 2 ≤
-      (1 / R ^ 2) * (b x y * (ρ x y) ^ 2) := fun y ↦ by
-    have hlip := abs_intrinsicCutoff_sub_le hρ.isPseudometric hA hR x y
-    have hsq : (intrinsicCutoff ρ A R x - intrinsicCutoff ρ A R y) ^ 2 ≤ (ρ x y / R) ^ 2 := by
-      rw [← sq_abs (intrinsicCutoff ρ A R x - intrinsicCutoff ρ A R y)]
-      exact pow_le_pow_left₀ (abs_nonneg _) hlip 2
-    exact (mul_le_mul_of_nonneg_left hsq (hb.nonneg x y)).trans_eq (by ring)
-  have hdom : Summable (fun y ↦ (1 / R ^ 2) * (b x y * (ρ x y) ^ 2)) :=
-    (hρ.summable x).mul_left (1 / R ^ 2)
-  have hs : Summable (fun y ↦ b x y * (intrinsicCutoff ρ A R x - intrinsicCutoff ρ A R y) ^ 2) :=
-    Summable.of_nonneg_of_le (fun y ↦ mul_nonneg (hb.nonneg x y) (sq_nonneg _)) hterm hdom
-  rw [pointwiseGradSq_apply]
-  calc (m x)⁻¹ * ∑' y, b x y * (intrinsicCutoff ρ A R x - intrinsicCutoff ρ A R y) ^ 2
-      ≤ (m x)⁻¹ * ∑' y, (1 / R ^ 2) * (b x y * (ρ x y) ^ 2) :=
-        mul_le_mul_of_nonneg_left (hs.tsum_le_tsum hterm hdom) (inv_nonneg.mpr (hm.nonneg x))
-    _ = (m x)⁻¹ * ((1 / R ^ 2) * ∑' y, b x y * (ρ x y) ^ 2) := by rw [tsum_mul_left]
-    _ ≤ (m x)⁻¹ * ((1 / R ^ 2) * m x) :=
-        mul_le_mul_of_nonneg_left
-          (mul_le_mul_of_nonneg_left (hρ.sum_le x) (by positivity))
-          (inv_nonneg.mpr (hm.nonneg x))
-    _ = 1 / R ^ 2 := by rw [mul_comm (1 / R ^ 2) (m x), inv_mul_cancel_left₀ (hm.ne_zero x)]
+  have h := pointwiseGradSq_le_of_lipschitz hρ (hm.pos x) (hb.nonneg x) (L := 1 / R)
+    (fun y _ ↦ by
+      simpa [one_div, inv_mul_eq_div] using abs_intrinsicCutoff_sub_le hρ.isPseudometric hA hR x y)
+  exact h.trans_eq (by ring)
 
 private lemma isPseudometric_scale_nat_abs {c : ℝ} (hc : 0 ≤ c) :
     IsPseudometric (fun k l : ℕ ↦ c * |(k : ℝ) - (l : ℝ)|) := by

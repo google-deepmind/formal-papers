@@ -7,10 +7,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Star
 public import Mathlib.Data.Nat.Dist
+public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 import PaperLib.Combinatorics.SimpleGraph.GraphBurning
 import Mathlib.SetTheory.Cardinal.Arithmetic
-import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Metric Bridges, Standard Graph Constructions, and Radii for Vertex Span
@@ -34,14 +34,13 @@ Hamming graphs, complete bipartite graphs, and complete graphs.
   `SimpleGraph.Connected.diam_eq_sSup_range_toNat_eccent`, `SimpleGraph.Iso.eccent_eq`,
   `SimpleGraph.Iso.radius_eq`, `SimpleGraph.Iso.toNat_radius_eq`, `SimpleGraph.Iso.ediam_eq`,
   `SimpleGraph.Iso.diam_eq`, `SimpleGraph.IsUniversal.eccent_eq_one`,
-  `SimpleGraph.IsUniversal.radius_eq_one`, `SimpleGraph.IsUniversal.toNat_radius_eq_one`,
-  `SimpleGraph.degree_eq_card_sub_one_iff_isUniversal`.
+  `SimpleGraph.IsUniversal.radius_eq_one`, `SimpleGraph.IsUniversal.toNat_radius_eq_one`.
 * Constructions: `SimpleGraph.IsWheel`, `SimpleGraph.isStar_iff_exists_starGraph`,
   `SimpleGraph.coronaK1`, `SimpleGraph.radius_coronaK1`,
   `SimpleGraph.Connected.toNat_radius_coronaK1`.
 * Standard classes: `SimpleGraph.dist_pathGraph_eq_natDist`, `SimpleGraph.eccent_pathGraph`,
   `SimpleGraph.radius_pathGraph`, `SimpleGraph.cycleDist`, `SimpleGraph.dist_cycleGraph`,
-  `SimpleGraph.cycleAntipodeIso`, `SimpleGraph.dist_cycleGraph_cycleAntipodeIso`,
+  `SimpleGraph.dist_cycleGraph_cycleGraphAddRightIso_half`,
   `SimpleGraph.eccent_cycleGraph`, `SimpleGraph.radius_cycleGraph`,
   `SimpleGraph.hypercubeComplementIso`, `SimpleGraph.dist_hypercubeGraph_complement`,
   `SimpleGraph.radius_hypercubeGraph`, `SimpleGraph.uniformHammingTwoComplementIso`,
@@ -49,7 +48,13 @@ Hamming graphs, complete bipartite graphs, and complete graphs.
   `SimpleGraph.radius_uniformHammingGraph_two`, `SimpleGraph.connected_completeBipartiteGraph`,
   `SimpleGraph.eccent_completeBipartiteGraph`, `SimpleGraph.radius_completeBipartiteGraph`,
   `SimpleGraph.completeBipartiteShiftIso`, `SimpleGraph.dist_completeBipartiteGraph_shiftIso`,
-  `SimpleGraph.radius_top_eq_one`, `SimpleGraph.toNat_radius_top_eq_one`.
+  `SimpleGraph.toNat_radius_top_eq_one`.
+
+## References
+
+* Jan Dreier, Philipp Kuinke, Ba Le Xuan, Peter Rossmanith, *Local Structure Theorems for
+  Erdős–Rényi Graphs and their Algorithmic Applications*, arXiv:1709.09152 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,24 +187,6 @@ theorem IsUniversal.radius_eq_one [Nontrivial V] {u : V} (hu : G.IsUniversal u) 
 theorem IsUniversal.toNat_radius_eq_one [Nontrivial V] {u : V} (hu : G.IsUniversal u) :
     G.radius.toNat = 1 := by
   rw [hu.radius_eq_one, ENat.toNat_one]
-
-/-- On a finite graph, a vertex has degree `|V| - 1` if and only if it is universal. -/
-theorem degree_eq_card_sub_one_iff_isUniversal [Fintype V] [DecidableRel G.Adj] {v : V} :
-    G.degree v = Fintype.card V - 1 ↔ G.IsUniversal v := by
-  classical
-  have hsub : G.neighborFinset v ⊆ Finset.univ.erase v := fun w hw ↦
-    Finset.mem_erase.mpr ⟨((G.mem_neighborFinset v w).mp hw).ne.symm, Finset.mem_univ w⟩
-  have hcard : (Finset.univ.erase v : Finset V).card = Fintype.card V - 1 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ]
-  rw [← card_neighborFinset_eq_degree, ← hcard]
-  refine ⟨fun heq w hne ↦ ?_, fun huniv ↦ ?_⟩
-  · have hfin : G.neighborFinset v = Finset.univ.erase v :=
-      Finset.eq_of_subset_of_card_le hsub heq.ge
-    exact (G.mem_neighborFinset v w).mp <|
-      hfin ▸ Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ w⟩
-  · congr 1; ext w
-    simp only [mem_neighborFinset, Finset.mem_erase, Finset.mem_univ, and_true]
-    exact ⟨fun h ↦ h.ne.symm, fun h ↦ huniv h.symm⟩
 
 end MetricBridges
 
@@ -636,131 +623,32 @@ theorem cycleDist_le_half {n : ℕ} (i j : Fin n) : cycleDist n i j ≤ n / 2 :=
     · have h1 := Fin.coe_sub_iff_le.mpr hlt.le; have h2 := Fin.coe_sub_iff_lt.mpr hlt; omega
     · have h1 := Fin.coe_sub_iff_le.mpr hgt.le; have h2 := Fin.coe_sub_iff_lt.mpr hgt; omega
 
-/-- For `1 ≤ n`, the cycle graph `SimpleGraph.cycleGraph n` is connected. -/
-theorem connected_cycleGraph {n : ℕ} (hn : 1 ≤ n) : (cycleGraph n).Connected := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  exact connected_cycleGraph_add_one
-
-private lemma cycleDist_zero_step_le {n : ℕ} [NeZero n] (x : Fin n) :
-    min (x + 1).val (-(x + 1)).val ≤ min x.val (-x).val + 1 ∧
-      min x.val (-x).val ≤ min (x + 1).val (-(x + 1)).val + 1 := by
-  have hn : 0 < n := NeZero.pos n
-  by_cases hn1 : n = 1
-  · subst hn1; simp [Subsingleton.elim x 0]
-  · have h2 : 1 < n := by omega
-    have hneg : ∀ y : Fin n, (-y).val = if y.val = 0 then 0 else n - y.val := fun y ↦ by
-      rw [Fin.val_neg]; split_ifs with h1 h2 h2
-      · rfl
-      · exact (h2 (by simp [h1])).elim
-      · exact (h1 (Fin.ext h2)).elim
-      · rfl
-    have hadd : (x + 1).val = if x.val + 1 < n then x.val + 1 else 0 := by
-      rw [Fin.val_add, Fin.val_one' n, Nat.mod_eq_of_lt h2]
-      by_cases h : x.val + 1 < n
-      · simp [h, Nat.mod_eq_of_lt h]
-      · have hlast : x.val + 1 = n := by omega
-        simp [hlast]
-    rw [hneg x, hneg (x + 1), hadd]
-    by_cases h : x.val + 1 < n
-    · have hne : x.val + 1 ≠ 0 := by omega
-      simp only [h, hne, ↓reduceIte]
-      by_cases hx0 : x.val = 0 <;> simp only [hx0, ↓reduceIte] <;> omega
-    · have hlast : x.val + 1 = n := by omega
-      have hx0 : x.val ≠ 0 := by omega
-      simp only [h, hx0, ↓reduceIte]
-      omega
-
-private lemma cycleDist_le_walk_length {n : ℕ} {i j : Fin n} (w : (cycleGraph n).Walk i j) :
-    cycleDist n i j ≤ w.length := by
-  have : NeZero n := i.neZero
-  induction w with
-  | nil => simp
-  | @cons a b c hadj w' ih =>
-    rw [Walk.length_cons]
-    rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | rfl
-    · have h := (cycleDist_zero_step_le (c - (a + 1))).1
-      have hsub : c - (a + 1) + 1 = c - a := by abel
-      have hneg1 : -(c - a) = a - c := by abel
-      have hneg2 : -(c - (a + 1)) = a + 1 - c := by abel
-      rw [hsub, hneg1, hneg2] at h
-      exact h.trans (Nat.add_le_add_right ih 1)
-    · have h := (cycleDist_zero_step_le (c - (b + 1))).2
-      have hsub : c - (b + 1) + 1 = c - b := by abel
-      have hneg1 : -(c - b) = b - c := by abel
-      have hneg2 : -(c - (b + 1)) = b + 1 - c := by abel
-      rw [hsub, hneg1, hneg2] at h
-      exact h.trans (Nat.add_le_add_right ih 1)
-
-private lemma exists_walk_cycleGraph_add_nat {n : ℕ} [NeZero n] (hn : 3 ≤ n) :
-    ∀ (k : ℕ) (i : Fin n), ∃ w : (cycleGraph n).Walk i (i + Fin.ofNat n k), w.length = k
-  | 0, i => ⟨Walk.nil.copy rfl (by ext; simp), by simp⟩
-  | k + 1, i => by
-    obtain ⟨w', hw'⟩ := exists_walk_cycleGraph_add_nat hn k (i + 1)
-    have hadj : (cycleGraph n).Adj i (i + 1) := TauCeti.cycleGraph_adj_add_one hn i
-    have hEq : i + 1 + Fin.ofNat n k = i + Fin.ofNat n (k + 1) := by
-      rw [add_assoc]; congr 1; ext
-      simp only [Fin.val_add, Fin.val_ofNat, Fin.val_one' n, Nat.mod_eq_of_lt (by omega : 1 < n),
-        Nat.add_mod_mod, Nat.add_comm 1 k]
-    exact ⟨(Walk.cons hadj w').copy rfl hEq, by simp [hw']⟩
+/-- Exact `ℕ`-valued shortest-path distance in `SimpleGraph.cycleGraph n`. -/
+@[simp, grind =] theorem dist_cycleGraph {n : ℕ} (i j : Fin n) :
+    (cycleGraph n).dist i j = cycleDist n i j := by
+  rw [cycleGraph_dist, cycleDist]
+  rcases eq_or_ne i j with rfl | hne
+  · have : NeZero n := i.neZero; simp
+  · rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have h1 := Fin.coe_sub_iff_le.mpr hlt.le
+      have h2 := Fin.coe_sub_iff_lt.mpr hlt
+      rw [Nat.dist]; omega
+    · have h1 := Fin.coe_sub_iff_le.mpr hgt.le
+      have h2 := Fin.coe_sub_iff_lt.mpr hgt
+      rw [Nat.dist]; omega
 
 /-- Exact extended shortest-path distance in `SimpleGraph.cycleGraph n`. -/
 @[simp, grind =] theorem edist_cycleGraph {n : ℕ} (i j : Fin n) :
     (cycleGraph n).edist i j = cycleDist n i j := by
-  refine le_antisymm ?_ (le_iInf fun w ↦ Nat.cast_le.mpr (cycleDist_le_walk_length w))
-  match n with
-  | 0 => exact i.elim0
-  | 1 => obtain rfl := Subsingleton.elim i j; simp
-  | 2 =>
-    rw [cycleGraph_two_eq_top]
-    rcases eq_or_ne i j with rfl | hne
-    · simp
-    · rw [edist_top_of_ne hne, cycleDist]; fin_cases i <;> fin_cases j <;> simp_all
-  | m + 3 =>
-    have hn : 3 ≤ m + 3 := by omega
-    have h1 : (cycleGraph (m + 3)).edist i j ≤ (j - i).val := by
-      obtain ⟨w, hw⟩ := exists_walk_cycleGraph_add_nat hn (j - i).val i
-      have hEq : i + Fin.ofNat (m + 3) (j - i).val = j := by
-        have hfin : Fin.ofNat (m + 3) (j - i).val = j - i := by ext; simp
-        rw [hfin, add_sub_cancel]
-      exact (edist_le (w.copy rfl hEq)).trans_eq (by simp [hw])
-    have h2 : (cycleGraph (m + 3)).edist i j ≤ (i - j).val := by
-      obtain ⟨w, hw⟩ := exists_walk_cycleGraph_add_nat hn (i - j).val j
-      have hEq : j + Fin.ofNat (m + 3) (i - j).val = i := by
-        have hfin : Fin.ofNat (m + 3) (i - j).val = i - j := by ext; simp
-        rw [hfin, add_sub_cancel]
-      exact (edist_le (w.copy rfl hEq).reverse).trans_eq (by simp [hw])
-    exact le_min h1 h2
-
-/-- Exact `ℕ`-valued shortest-path distance in `SimpleGraph.cycleGraph n`. -/
-@[simp, grind =] theorem dist_cycleGraph {n : ℕ} (i j : Fin n) :
-    (cycleGraph n).dist i j = cycleDist n i j := by
-  rw [dist, edist_cycleGraph, ENat.toNat_natCast]
-
-/-- Antipodal rotation automorphism of `SimpleGraph.cycleGraph n`, shifting each vertex by
-`Fin.ofNat n (n / 2)`. -/
-def cycleAntipodeIso (n : ℕ) [NeZero n] : cycleGraph n ≃g cycleGraph n where
-  toFun i := i + Fin.ofNat n (n / 2)
-  invFun i := i - Fin.ofNat n (n / 2)
-  left_inv i := add_sub_cancel_right i _
-  right_inv i := sub_add_cancel i _
-  map_rel_iff' {a b} := by
-    by_cases hn1 : n = 1
-    · subst hn1; simp [cycleGraph_one_eq_bot]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by have := NeZero.ne n; omega⟩
-      simp only [Equiv.coe_fn_mk, cycleGraph_adj, add_sub_add_right_eq_sub]
-
-@[simp, grind =] theorem cycleAntipodeIso_apply (n : ℕ) [NeZero n] (i : Fin n) :
-    cycleAntipodeIso n i = i + Fin.ofNat n (n / 2) := rfl
-
-@[simp, grind =] theorem cycleAntipodeIso_symm_apply (n : ℕ) [NeZero n] (i : Fin n) :
-    (cycleAntipodeIso n).symm i = i - Fin.ofNat n (n / 2) := rfl
+  have : NeZero n := i.neZero
+  rw [← (connected_cycleGraph i j).coe_dist_eq_edist, dist_cycleGraph]
 
 /-- Every vertex in `SimpleGraph.cycleGraph n` is at distance `n / 2` from its image under
-`SimpleGraph.cycleAntipodeIso n`. -/
-theorem dist_cycleGraph_cycleAntipodeIso {n : ℕ} [NeZero n] (i : Fin n) :
-    (cycleGraph n).dist i (cycleAntipodeIso n i) = n / 2 := by
+the antipodal rotation `TauCeti.cycleGraphAddRightIso (Fin.ofNat n (n / 2))`. -/
+theorem dist_cycleGraph_cycleGraphAddRightIso_half {n : ℕ} [NeZero n] (i : Fin n) :
+    (cycleGraph n).dist i (TauCeti.cycleGraphAddRightIso (Fin.ofNat n (n / 2)) i) = n / 2 := by
   have hn : 0 < n := NeZero.pos n
-  rw [dist_cycleGraph, cycleDist, cycleAntipodeIso_apply]
+  rw [dist_cycleGraph, cycleDist, TauCeti.cycleGraphAddRightIso_apply]
   have h1 : (i + Fin.ofNat n (n / 2) - i).val = n / 2 := by
     rw [add_sub_cancel_left, Fin.val_ofNat, Nat.mod_eq_of_lt (by omega)]
   have h2 : (i - (i + Fin.ofNat n (n / 2))).val = (-Fin.ofNat n (n / 2)).val := by
@@ -777,9 +665,10 @@ theorem eccent_cycleGraph {n : ℕ} (i : Fin n) : (cycleGraph n).eccent i = ↑(
   have : NeZero n := i.neZero
   refine le_antisymm (eccent_le_iff _ _ |>.mpr fun j ↦ by
     rw [edist_cycleGraph, Nat.cast_le]; exact cycleDist_le_half i j) ?_
-  calc (↑(n / 2) : ℕ∞) = ↑((cycleGraph n).dist i (cycleAntipodeIso n i)) := by
-        rw [dist_cycleGraph_cycleAntipodeIso]
-    _ = (cycleGraph n).edist i (cycleAntipodeIso n i) := by rw [dist_cycleGraph, edist_cycleGraph]
+  let j := TauCeti.cycleGraphAddRightIso (Fin.ofNat n (n / 2)) i
+  calc (↑(n / 2) : ℕ∞) = ↑((cycleGraph n).dist i j) := by
+        rw [dist_cycleGraph_cycleGraphAddRightIso_half]
+    _ = (cycleGraph n).edist i j := by rw [dist_cycleGraph, edist_cycleGraph]
     _ ≤ (cycleGraph n).eccent i := (cycleGraph n).edist_le_eccent
 
 /-- For `1 ≤ n`, the cycle graph `SimpleGraph.cycleGraph n` has radius `⌊n / 2⌋`. -/
@@ -982,15 +871,10 @@ theorem toNat_radius_completeBipartiteGraph {α β : Type*} [Nontrivial α] [Non
     (completeBipartiteGraph α β).radius.toNat = 2 := by
   rw [radius_completeBipartiteGraph]; rfl
 
-/-- On a nontrivial vertex type, the complete graph `⊤` has radius `1`. -/
-theorem radius_top_eq_one {V : Type*} [Nontrivial V] : (⊤ : SimpleGraph V).radius = 1 := by
-  obtain ⟨v⟩ := ‹Nontrivial V›.to_nonempty
-  exact (IsUniversal.top (v := v)).radius_eq_one
-
 /-- On a nontrivial vertex type, the complete graph `⊤` has `ℕ`-valued radius `1`. -/
 theorem toNat_radius_top_eq_one {V : Type*} [Nontrivial V] :
     (⊤ : SimpleGraph V).radius.toNat = 1 := by
-  rw [radius_top_eq_one, ENat.toNat_one]
+  rw [radius_top, ENat.toNat_one]
 
 end CompleteBipartiteAndTop
 

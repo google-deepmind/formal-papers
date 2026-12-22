@@ -39,6 +39,11 @@ witnesses over $\mathbb{Q}$, proved under standard Lean axioms.
 - `WeierstrassCurve.even_frobeniusTrace_frey_one_neg_one_five`
 - `WeierstrassCurve.not_isModPIrreducible_frey_two`
 - `WeierstrassCurve.exists_isogenous_same_frobeniusTrace_not_areModPTorsionIso_two`
+
+## References
+
+* Narasimha Kumar, Satyabrat Sahoo, *On the solutions of $x^2= By^p+Cz^p$ and $2x^2= By^p+Cz^p$
+  over totally real fields*, arXiv:2301.09263 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -350,7 +355,7 @@ private lemma no_twoTorsion_root_of_frob {K L : Type u} [Field K] [NumberField K
     rw [map_mul, hloc, hloc] at hmul
     have hφ := congrArg φS hmul; rw [map_mul, AlgHom.commutes, AlgHom.commutes] at hφ
     exact mul_left_cancel₀ (fun h0 ↦
-      (nonZeroDivisors.ne_zero (Ideal.primeCompl_le_nonZeroDivisors v.asIdeal b.2))
+      (nonZeroDivisors.ne_zero (Ideal.primeCompl_le_nonZeroDivisors v.asIdeal b.property))
         (FaithfulSMul.algebraMap_injective (𝓞 K) (𝓞 L) (FaithfulSMul.algebraMap_injective
           (𝓞 L) S (by simpa [IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) S] using h0))))
       (hφ.trans hmul.symm)
@@ -366,7 +371,7 @@ private lemma no_twoTorsion_root_of_frob {K L : Type u} [Field K] [NumberField K
     rw [map_mul, map_mul, ← IsScalarTower.algebraMap_apply (𝓞 L) S L,
       ← IsScalarTower.algebraMap_apply (𝓞 L) S L] at hσ
     exact mul_left_cancel₀ (fun h0 ↦
-      (nonZeroDivisors.ne_zero (Ideal.primeCompl_le_nonZeroDivisors w t.2))
+      (nonZeroDivisors.ne_zero (Ideal.primeCompl_le_nonZeroDivisors w t.property))
         (FaithfulSMul.algebraMap_injective (𝓞 L) L
           (σ.injective (h0.trans (map_zero σ).symm))))
       (hφ.trans hσ.symm)
@@ -650,7 +655,7 @@ theorem not_isModPIrreducible_frey_two (K : Type*) [Field K] [CharZero K]
         AddSubgroup.zsmul_mem H (AddSubgroup.mem_zmultiples P) _⟩ : H)) := by
       rintro ⟨Q, hQ⟩; obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hQ
       refine ⟨⟨(k % 2).toNat, by omega⟩, Subtype.ext ?_⟩
-      have h2P : (2 : ℤ) • P = 0 := Subtype.ext (AddSubgroup.torsionBy.nsmul_iff.mp P.2)
+      have h2P : (2 : ℤ) • P = 0 := Subtype.ext (AddSubgroup.torsionBy.nsmul_iff.mp P.property)
       dsimp only; rw [Int.toNat_of_nonneg (Int.emod_nonneg _ (by norm_num))]
       conv_rhs => rw [(Int.mul_ediv_add_emod k 2).symm]
       rw [add_zsmul, mul_zsmul, zsmul_comm, h2P, zsmul_zero, zero_add]
@@ -666,11 +671,11 @@ private lemma frobeniusTrace_map_ringEquiv {F₁ F₂ : Type*} [Field F₁] [Fie
   have hcardF : Nat.card F₂ = Nat.card F₁ := Nat.card_congr e.symm.toEquiv
   have hcardEq : Nat.card {p : F₂ × F₂ // (W.map e.toRingHom).toAffine.Equation p.1 p.2} =
       Nat.card {p : F₁ × F₁ // W.toAffine.Equation p.1 p.2} := by
-    refine Nat.card_congr ⟨fun p ↦ ⟨(e.symm p.1.1, e.symm p.1.2), ?_⟩,
-      fun p ↦ ⟨(e p.1.1, e p.1.2), ?_⟩, fun ⟨⟨x, y⟩, _⟩ ↦ by simp, fun ⟨⟨x, y⟩, _⟩ ↦ by simp⟩
-    · have hp := p.2; rw [Affine.equation_iff] at hp ⊢
+    refine Nat.card_congr ⟨fun p ↦ ⟨(e.symm p.val.1, e.symm p.val.2), ?_⟩,
+      fun p ↦ ⟨(e p.val.1, e p.val.2), ?_⟩, fun ⟨⟨x, y⟩, _⟩ ↦ by simp, fun ⟨⟨x, y⟩, _⟩ ↦ by simp⟩
+    · have hp := p.property; rw [Affine.equation_iff] at hp ⊢
       simpa [map_add, map_sub, map_mul, map_pow, map_ofNat] using congrArg e.symm hp
-    · have hp := p.2; rw [Affine.equation_iff] at hp ⊢
+    · have hp := p.property; rw [Affine.equation_iff] at hp ⊢
       simpa [map_add, map_sub, map_mul, map_pow, map_ofNat] using congrArg e hp
   rw [hcardF, hcardEq]
 
@@ -801,16 +806,16 @@ theorem exists_isogenous_same_frobeniusTrace_not_areModPTorsionIso_two
       exact hmem01 Q
     have hveluX_eq : Affine.veluX E₁.toAffine Φ = x + Affine.translation E₁.toAffine P₀ x := by
       rw [Affine.veluX_def, huniv, Finset.sum_pair h0P0, Finset.sum_pair h0P0,
-        show Affine.translation E₁.toAffine (0 : Φ).1 x = x by
+        show Affine.translation E₁.toAffine (0 : Φ).val x = x by
           change Affine.translation E₁.toAffine 0 x = x; rw [Affine.translation_zero]; rfl,
-        show Affine.Point.xCoord (0 : Φ).1 + Affine.Point.xCoord P₀'.1 = 0 by
+        show Affine.Point.xCoord (0 : Φ).val + Affine.Point.xCoord P₀'.val = 0 by
           change Affine.Point.xCoord (0 : _) + Affine.Point.xCoord P₀ = 0; simp [P₀],
         map_zero, sub_zero]
     have hveluY_eq : Affine.veluY E₁.toAffine Φ = y + Affine.translation E₁.toAffine P₀ y := by
       rw [Affine.veluY_def, huniv, Finset.sum_pair h0P0, Finset.sum_pair h0P0,
-        show Affine.translation E₁.toAffine (0 : Φ).1 y = y by
+        show Affine.translation E₁.toAffine (0 : Φ).val y = y by
           change Affine.translation E₁.toAffine 0 y = y; rw [Affine.translation_zero]; rfl,
-        show Affine.Point.yCoord (0 : Φ).1 + Affine.Point.yCoord P₀'.1 = 0 by
+        show Affine.Point.yCoord (0 : Φ).val + Affine.Point.yCoord P₀'.val = 0 by
           change Affine.Point.yCoord (0 : _) + Affine.Point.yCoord P₀ = 0; simp [P₀],
         map_zero, sub_zero]
     have hsl : (E₁.toAffine⁄E₁.toAffine.FunctionField).toAffine.slope x (algebraMap K _ 0)
@@ -854,7 +859,7 @@ theorem exists_isogenous_same_frobeniusTrace_not_areModPTorsionIso_two
     have hfix₁ : ∀ σ : Field.absoluteGaloisGroup K, ∀ P : E₁.torsionPoints K 2,
         Multiplicative.toAdd (E₁.modPGaloisRep K 2 σ) P = P := fun σ P ↦ Subtype.ext (by
       have hP2 : (2 : ℤ) • (P : (E₁⁄Kbar).toAffine.Point) = 0 :=
-        AddSubgroup.torsionBy.nsmul_iff.mp P.2
+        AddSubgroup.torsionBy.nsmul_iff.mp P.property
       cases hP : (P : (E₁⁄Kbar).toAffine.Point) with
       | zero => rw [coe_modPGaloisRep_apply, hP]; rfl
       | some x y hns =>

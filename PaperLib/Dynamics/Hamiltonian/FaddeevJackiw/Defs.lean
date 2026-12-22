@@ -23,6 +23,12 @@ zero modes on `Fin n → ℝ`.
   `Dynamics.liaoHuangMatrix`, `Dynamics.liaoHuangVec`, `Dynamics.bnwPhys`, `Dynamics.bnwMult`,
   `Dynamics.bnwLift`, `Dynamics.bnwExtendedOneForm`, `Dynamics.antiDiagSkewMatrix`,
   `Dynamics.IsGaugeZeroMode`.
+
+## References
+
+* Jorge Mauricio Paulin Fuentes, Carlos Manuel López Arellano, Jaime Manuel Cabrera, *Singular
+  Lagrangians and the Faddeev-Jackiw Formalism in Classical Mechanics*, arXiv:2311.09407 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

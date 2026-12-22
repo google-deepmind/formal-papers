@@ -25,6 +25,11 @@ radix-2 precision-`p` floating-point numbers, together with the faithful roundin
   `FloatingPoint.IsFaithfulRound.abs_sub_lt_ulp`,
   `FloatingPoint.isFaithfulRound_rnBinade_of_dist_lt_half_ulp`,
   `FloatingPoint.exists_isFaithfulRound`, `FloatingPoint.exists_not_isFaithfulRound`.
+
+## References
+
+* Carlos F. Borges, *A Correctly Rounded Newton Step for the Reciprocal Square Root*,
+  arXiv:2112.14321 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

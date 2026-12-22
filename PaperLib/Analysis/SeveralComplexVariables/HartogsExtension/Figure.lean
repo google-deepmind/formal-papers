@@ -2,6 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Complex.Annulus.Basic

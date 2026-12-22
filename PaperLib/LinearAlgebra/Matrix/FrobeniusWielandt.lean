@@ -54,6 +54,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   2013, Chapter 8, DOI `10.1017/cbo9781139020411`.
 * Helmut Wielandt, *Unzerlegbare, nicht negative Matrizen*, Math. Z. **52** (1950), 642–648,
   DOI `10.1007/bf02230720`.
+* Aniruddha Biswas, Jihun Hwang, Hemanta K. Maji, Ilya D. Shkredov, Xiuyu Ye, *Energy Estimation
+  of the Hamming Slice and its Applications*, arXiv:2609.08056 (2026) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -110,7 +113,7 @@ theorem IsIrreducible.spectralRadius_le_of_norm_le {A : Matrix ι ι ℝ} (hA : 
   classical
   rw [← spectralRadius_map_ofReal_eq_ofReal_perronRoot A, spectralRadius_eq_of_unital]
   refine iSup₂_le fun γ hγ ↦ ?_
-  rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+  rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (hA.norm_mem_spectrum_le_perronRoot hBA hγ)
 
 /-- If `A` is irreducible and `‖B i j‖ ≤ A i j` entrywise, then `(spectralRadius ℂ B).toReal ≤
@@ -196,8 +199,8 @@ theorem exists_mem_spectrum_norm_eq_toReal_spectralRadius [Nonempty ι] (B : Mat
   have hρ : spectralRadius ℂ B = ENNReal.ofReal ‖γ‖ := by
     rw [spectralRadius_eq_of_unital]
     refine le_antisymm (iSup₂_le fun μ hμ ↦ ?_)
-      (le_iSup₂_of_le γ hγ_spec (by rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]))
-    rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+      (le_iSup₂_of_le γ hγ_spec (ofReal_norm γ).le)
+    rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal (hγmax μ ((mem_roots_charpoly_iff_mem_spectrum B μ).mpr hμ))
   exact ⟨γ, hγ_spec, by rw [hρ, ENNReal.toReal_ofReal (norm_nonneg γ)], hρ⟩
 
@@ -206,7 +209,7 @@ private lemma norm_le_toReal_spectralRadius_of_mem_spectrum [Nonempty ι] {B : M
   obtain ⟨γ, _, hγ_norm, hρ_eq⟩ := exists_mem_spectrum_norm_eq_toReal_spectralRadius B
   have h1 : ENNReal.ofReal ‖μ‖ ≤ spectralRadius ℂ B := by
     rw [spectralRadius_eq_of_unital]
-    exact le_iSup₂_of_le μ hμ (by rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm])
+    exact le_iSup₂_of_le μ hμ (ofReal_norm μ).le
   rw [hρ_eq] at h1
   exact ((ENNReal.ofReal_le_ofReal_iff (norm_nonneg γ)).mp h1).trans_eq hγ_norm
 

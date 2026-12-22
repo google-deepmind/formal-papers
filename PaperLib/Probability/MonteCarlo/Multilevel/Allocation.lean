@@ -30,6 +30,11 @@ sample allocation for Multi-Level Monte Carlo (MLMC) estimators:
   `ProbabilityTheory.mlmcTotalCost_mlmcOptimalSampleCount_le`,
   `ProbabilityTheory.sq_sum_sqrt_mul_le_mlmcTotalVariance_mul_mlmcTotalCost`,
   `ProbabilityTheory.mlmcTotalCost_mlmcOptimalSampleReal_le`
+
+## References
+
+* Daniel Schaden, Elisabeth Ullmann, *Asymptotic Analysis of Multilevel Best Linear Unbiased
+  Estimators*, arXiv:2012.03658 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

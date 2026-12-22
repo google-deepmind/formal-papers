@@ -705,16 +705,16 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 private noncomputable def matrixToCLMAlgEquiv :
     Matrix n n ℝ ≃ₐ[ℝ] ((n → ℝ) →L[ℝ] (n → ℝ)) where
-  toFun M := (Matrix.toLin' M).toContinuousLinearMap
+  toFun M := M.mulVecLin.toContinuousLinearMap
   invFun T := LinearMap.toMatrix' (T : (n → ℝ) →ₗ[ℝ] (n → ℝ))
-  left_inv M := LinearMap.toMatrix'_toLin' M
+  left_inv M := Matrix.toMatrix'_mulVecLin M
   right_inv T := by
     ext x i
-    change (Matrix.toLin' (LinearMap.toMatrix' (T : (n → ℝ) →ₗ[ℝ] (n → ℝ))) x) i = T x i
-    rw [Matrix.toLin'_toMatrix']; rfl
+    change (LinearMap.toMatrix' (T : (n → ℝ) →ₗ[ℝ] (n → ℝ))).mulVecLin x i = T x i
+    rw [LinearMap.mulVecLin_toMatrix']; rfl
   map_mul' A B := by ext x i; simp [Matrix.mulVec_mulVec]
   map_add' A B := by ext x i; simp
-  commutes' r := by ext x i; simp [Algebra.algebraMap_eq_smul_one]
+  map_smul' r A := by ext x i; simp
 
 private lemma matrixToCLMAlgEquiv_apply (M : Matrix n n ℝ) (x : n → ℝ) :
     matrixToCLMAlgEquiv M x = M *ᵥ x := rfl

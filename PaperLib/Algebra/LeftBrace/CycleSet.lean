@@ -95,6 +95,12 @@ separation witnesses.
 - `rem:cycleset-infinite-congruence`: two-sided congruence requirements (`sigma_rel` and
   `sigma_symm_rel` in `YangBaxter.CycleSet.IsCongruence`) across infinite versus finite cycle sets
   (`YangBaxter.CycleSet.IsCongruence.of_finite`).
+
+## References
+
+* Valeriy Bardakov, Mahender Singh, *A Wells type exact sequence for non-degenerate unitary
+  solutions of the Yang--Baxter equation*, arXiv:2102.12709 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

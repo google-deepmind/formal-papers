@@ -33,6 +33,11 @@ decomposition, and codimension-one infimum representation.
   `IsStarProjection.exists_sum_rankOneProj`,
   `IsStarProjection.projISup_eq_sum_of_pairwise_mul_eq_zero`,
   `IsStarProjection.exists_eq_projIInf_codimOne`.
+
+## References
+
+* Wenhua Qian, Dandan Xiao, Tanghong Tao, Wenming Wu, Xin Yi, *Joint spectrum shrinking maps on
+  projections*, arXiv:2212.12895 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -683,7 +688,7 @@ theorem exists_sum_rankOneProj {P : H →L[ℂ] H}
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hnorm : ‖(b i : H)‖ = 1 := b.orthonormal.1 i
     have hinner : ⟪(b i : H), x⟫_ℂ = ⟪b i, (⟨P x, hx_mem⟩ : P.projRange)⟫_ℂ := by
-      have hbi : P (b i : H) = (b i : H) := (hP.mem_projRange_iff (b i : H)).mp (b i).2
+      have hbi : P (b i : H) = (b i : H) := (hP.mem_projRange_iff (b i : H)).mp (b i).property
       calc
         ⟪(b i : H), x⟫_ℂ = ⟪P (b i : H), x⟫_ℂ := by rw [hbi]
         _ = ⟪(b i : H), (star P) x⟫_ℂ := by

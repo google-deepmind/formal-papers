@@ -6,9 +6,11 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 
 import Mathlib.Analysis.Normed.Operator.Extend
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Yosida
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Yosida.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Yosida.Uniform
 import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 import TauCeti.LinearAlgebra.LinearPMap.Basic
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
 
 /-!
 # Operator-Lipschitz Calculus and Extended Commutators for Unbounded Operators
@@ -93,7 +95,7 @@ private theorem commutatorCLM_eq_extend [CompleteSpace H] (D : H →ₗ.[ℂ] H)
     (hd : Dense (D.domain : Set H)) (hT : D.IsOperatorLipschitz T) (x : D.domain) :
     D.commutatorCLM hd hT (x : H) = D ⟨T x, hT.map_mem_domain x⟩ - T (D x) := by
   rw [commutatorCLM_eq_extend]; exact ContinuousLinearMap.extend_eq (commutatorDomainCLM hT)
-    hd.denseRange_val isUniformEmbedding_subtype_val.isUniformInducing x
+    hd.denseRange_subtypeVal isUniformEmbedding_subtypeVal.isUniformInducing x
 
 /-- Uniqueness of `D.commutatorCLM hd hT` on a dense domain. -/
 theorem commutatorCLM_unique [CompleteSpace H] (D : H →ₗ.[ℂ] H) {T K : H →L[ℂ] H}
@@ -101,7 +103,8 @@ theorem commutatorCLM_unique [CompleteSpace H] (D : H →ₗ.[ℂ] H) {T K : H �
     (hK : ∀ x : D.domain, K (x : H) = D ⟨T x, hT.map_mem_domain x⟩ - T (D x)) :
     D.commutatorCLM hd hT = K := by
   rw [commutatorCLM_eq_extend]; exact ContinuousLinearMap.extend_unique (commutatorDomainCLM hT)
-    hd.denseRange_val isUniformEmbedding_subtype_val.isUniformInducing K (by ext x; exact hK x)
+    hd.denseRange_subtypeVal isUniformEmbedding_subtypeVal.isUniformInducing K
+      (by ext x; exact hK x)
 
 /-- Congruence of `D.commutatorCLM` in the bounded operator argument. -/
 theorem commutatorCLM_congr [CompleteSpace H] {D : H →ₗ.[ℂ] H} {S T : H →L[ℂ] H}
@@ -113,7 +116,7 @@ theorem norm_commutatorCLM_le_of_bound [CompleteSpace H] {D : H →ₗ.[ℂ] H} 
     (hd : Dense (D.domain : Set H)) (hT : D.IsOperatorLipschitz T) {C : ℝ} (hC : 0 ≤ C)
     (hb : ∀ x : D.domain, ‖D ⟨T x, hT.map_mem_domain x⟩ - T (D x)‖ ≤ C * ‖(x : H)‖) :
     ‖D.commutatorCLM hd hT‖ ≤ C :=
-  (D.commutatorCLM hd hT).opNorm_le_bound hC <| isClosed_property hd.denseRange_val
+  (D.commutatorCLM hd hT).opNorm_le_bound hC <| isClosed_property hd.denseRange_subtypeVal
     (isClosed_le (by fun_prop) (by fun_prop)) fun x ↦ by simpa using hb x
 
 /-- Zero is `D`-Lipschitz for every partial linear operator `D`. -/
@@ -123,8 +126,8 @@ theorem IsOperatorLipschitz.zero (D : H →ₗ.[ℂ] H) : D.IsOperatorLipschitz 
 
 /-- The identity bounded operator `1` is `D`-Lipschitz. -/
 theorem IsOperatorLipschitz.one (D : H →ₗ.[ℂ] H) : D.IsOperatorLipschitz (1 : H →L[ℂ] H) :=
-  ⟨fun x ↦ x.2, 0, le_rfl, fun x ↦ by
-    rw [show (⟨(1 : H →L[ℂ] H) x, x.2⟩ : D.domain) = x from Subtype.ext (by simp)]; simp⟩
+  ⟨fun x ↦ x.property, 0, le_rfl, fun x ↦ by
+    rw [show (⟨(1 : H →L[ℂ] H) x, x.property⟩ : D.domain) = x from Subtype.ext (by simp)]; simp⟩
 
 /-- The identity `ContinuousLinearMap.id ℂ H` is `D`-Lipschitz. -/
 theorem IsOperatorLipschitz.id (D : H →ₗ.[ℂ] H) :
@@ -250,7 +253,7 @@ theorem commutatorCLM_eq_zero_of_intertwines (hd : Dense (D.domain : Set H))
 
 /-- **Exact resolvent commutator identity**: `T R_z - R_z T = -R_z [D, T]_ext R_z`. -/
 theorem mul_resolvent_sub_resolvent_mul (hd : Dense (D.domain : Set H))
-    (hT : D.IsOperatorLipschitz T) {z : ℂ} (hz : z ∈ D.resolventSet) :
+    (hT : D.IsOperatorLipschitz T) {z : ℂ} (hz : z ∈ D.continuousResolventSet) :
     T * D.resolvent z - D.resolvent z * T =
       -(D.resolvent z * D.commutatorCLM hd hT * D.resolvent z) := by
   ext y; set x : D.domain := ⟨D.resolvent z y, D.resolvent_mem_domain hz y⟩
@@ -263,7 +266,7 @@ theorem mul_resolvent_sub_resolvent_mul (hd : Dense (D.domain : Set H))
 
 /-- Symmetric resolvent commutator identity: `R_z T - T R_z = R_z [D, T]_ext R_z`. -/
 theorem resolvent_mul_sub_mul_resolvent (hd : Dense (D.domain : Set H))
-    (hT : D.IsOperatorLipschitz T) {z : ℂ} (hz : z ∈ D.resolventSet) :
+    (hT : D.IsOperatorLipschitz T) {z : ℂ} (hz : z ∈ D.continuousResolventSet) :
     D.resolvent z * T - T * D.resolvent z =
       D.resolvent z * D.commutatorCLM hd hT * D.resolvent z := by
   rw [← neg_sub, mul_resolvent_sub_resolvent_mul hd hT hz, neg_neg]
@@ -347,7 +350,8 @@ private theorem inner_units_inv_commutator_pair (hD : IsSelfAdjoint D) (u : (H �
       D.imaginaryYosidaApproximation r * S - S * D.imaginaryYosidaApproximation r =
         -(S * N r * K * N r * S) := by
     set R := D.resolvent (I * r)
-    have hRcomm := mul_resolvent_sub_resolvent_mul hD.dense_domain hu (hD.mem_resolventSet_I_mul hr)
+    have hRcomm :=
+      mul_resolvent_sub_resolvent_mul hD.dense_domain hu (hD.mem_continuousResolventSet_I_mul hr)
     have hSR : R * S - S * R = -(S * R * K * R * S) := by
       calc R * S - S * R = S * (T * R - R * T) * S := by
             simp only [mul_sub, sub_mul, ← mul_assoc, hST, one_mul]
@@ -435,45 +439,30 @@ end SelfAdjointCalculus
 section PermanenceHelpers
 variable {H H' : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   [NormedAddCommGroup H'] [InnerProductSpace ℂ H'] [CompleteSpace H']
-private theorem unitaryConj_apply_conjStarAlgEquiv {D : H →ₗ.[ℂ] H} {T : H →L[ℂ] H}
-    (U : H ≃ₗᵢ[ℂ] H') (x : H') (hx : U.conjStarAlgEquiv T x ∈ (LinearPMap.unitaryConj U D).domain)
-    (hy : T (U.symm x) ∈ D.domain) :
-    LinearPMap.unitaryConj U D ⟨U.conjStarAlgEquiv T x, hx⟩ = U (D ⟨T (U.symm x), hy⟩) := by
-  rw [unitaryConj_apply]; exact congrArg U (congrArg D (Subtype.ext (by simp)))
 
-/-- Unitary conjugation transports `IsOperatorLipschitz` to `LinearPMap.unitaryConj U D`. -/
+/-- Unitary conjugation transports `IsOperatorLipschitz` to
+`D.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')`. -/
 theorem IsOperatorLipschitz.unitaryConj {D : H →ₗ.[ℂ] H} {T : H →L[ℂ] H} (U : H ≃ₗᵢ[ℂ] H')
     (hT : D.IsOperatorLipschitz T) :
-    (LinearPMap.unitaryConj U D).IsOperatorLipschitz (U.conjStarAlgEquiv T) := by
+    (D.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).IsOperatorLipschitz (U.conjStarAlgEquiv T) := by
   obtain ⟨C, hC0, hC⟩ := hT.exists_norm_sub_le
-  have hdom (x : (LinearPMap.unitaryConj U D).domain) :
-      U.conjStarAlgEquiv T x ∈ (LinearPMap.unitaryConj U D).domain := by
-    rw [mem_unitaryConj_domain_iff, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply,
-      U.symm_apply_apply]; exact hT.map_mem_domain ⟨U.symm x, (mem_unitaryConj_domain_iff).mp x.2⟩
+  have hdom' : ∀ {x : H}, x ∈ D.domain → T x ∈ D.domain := fun hx ↦ hT.map_mem_domain ⟨_, hx⟩
+  have hdom (x : (D.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).domain) :
+      U.conjStarAlgEquiv T x ∈ (D.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).domain :=
+    conjStarAlgEquiv_mem_conj_domain U D hdom' x.property
   refine ⟨hdom, C, hC0, fun x ↦ ?_⟩
-  set y : D.domain := ⟨U.symm x, (mem_unitaryConj_domain_iff).mp x.2⟩
-  rw [unitaryConj_apply_conjStarAlgEquiv U x (hdom x) (hT.map_mem_domain y), unitaryConj_apply,
-    LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, U.symm_apply_apply, ← U.map_sub, U.norm_map]
-  simpa [y] using hC y
+  rw [conj_apply_conjStarAlgEquiv U D hdom' x (hdom x), conjStarAlgEquiv_apply_conj U D T x,
+    ← U.map_sub, U.norm_map]
+  simpa using hC ⟨U.symm x, by
+    simpa using (mem_conj_domain_iff (e := ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H'))).1 x.property⟩
 
 /-- Unitary conjugation transports the resolvent operator via `U.conjStarAlgEquiv`. -/
 theorem resolvent_unitaryConj_eq_conjStarAlgEquiv {D : H →ₗ.[ℂ] H} {z : ℂ} (U : H ≃ₗᵢ[ℂ] H')
-    (hz : z ∈ D.resolventSet) :
-    (LinearPMap.unitaryConj U D).resolvent z = U.conjStarAlgEquiv (D.resolvent z) := by
-  have hR := D.isResolventAt_resolvent hz
-  have hdom (y : H') : U.conjStarAlgEquiv (D.resolvent z) y ∈
-      (LinearPMap.unitaryConj U D).domain := by
-    rw [mem_unitaryConj_domain_iff, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply,
-      U.symm_apply_apply]; exact hR.mem_domain (U.symm y)
-  refine resolvent_eq_of_isResolventAt ⟨hdom, fun y ↦ ?_, fun x ↦ ?_⟩
-  · rw [unitaryConj_apply_conjStarAlgEquiv U y (hdom y) (hR.mem_domain (U.symm y)),
-      LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, ← U.map_smul, ← U.map_sub,
-      hR.smul_sub_apply (U.symm y), U.apply_symm_apply]
-  · set y : D.domain := ⟨U.symm x, (mem_unitaryConj_domain_iff).mp x.2⟩
-    rw [unitaryConj_apply, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, U.symm.map_sub,
-      U.symm.map_smul, U.symm_apply_apply]
-    change U (D.resolvent z (z • (y : H) - D y)) = (x : H')
-    rw [hR.apply_smul_sub y, U.apply_symm_apply]
+    (hz : z ∈ D.continuousResolventSet) :
+    (D.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).resolvent z = U.conjStarAlgEquiv (D.resolvent z) := by
+  rw [resolvent_conj (U : H ≃L[ℂ] H') hz]
+  ext y
+  simp [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply]
 end PermanenceHelpers
 
 section VaddPermanence
@@ -503,7 +492,8 @@ theorem commutatorCLM_vadd [CompleteSpace H] {D : H →ₗ.[ℂ] H} {T : H →L[
 
 /-- **Second resolvent identity** `R(z, V + D) = R(z, D) (1 + V R(z, V + D))`. -/
 theorem resolvent_vadd_eq_resolvent_mul {D : H →ₗ.[ℂ] H} {z : ℂ} (V : H →L[ℂ] H)
-    (hz : z ∈ D.resolventSet) (hz' : z ∈ ((V : H →ₗ[ℂ] H) +ᵥ D).resolventSet) :
+    (hz : z ∈ D.continuousResolventSet)
+    (hz' : z ∈ ((V : H →ₗ[ℂ] H) +ᵥ D).continuousResolventSet) :
     ((V : H →ₗ[ℂ] H) +ᵥ D).resolvent z =
       D.resolvent z * (1 + V * ((V : H →ₗ[ℂ] H) +ᵥ D).resolvent z) := by
   ext y; set x : H := ((V : H →ₗ[ℂ] H) +ᵥ D).resolvent z y
@@ -531,11 +521,12 @@ private def expDiagPMap : l2Nat →ₗ.[ℂ] l2Nat where
         rw [Set.mem_ofPred_eq] at hx ⊢
         convert hx.const_smul c using 1; ext n; simp [mul_left_comm] }
   toFun :=
-    { toFun x := ⟨fun n : ℕ ↦ ((2 ^ n : ℕ) : ℂ) * (x : l2Nat) n, x.2⟩
-      map_add' x y := by ext n; simp only [Submodule.coe_add, lp.coeFn_add, Pi.add_apply, mul_add]
+    { toFun x := ⟨fun n : ℕ ↦ ((2 ^ n : ℕ) : ℂ) * (x : l2Nat) n, x.property⟩
+      map_add' x y := by
+        ext n; simp only [Submodule.coe_add, FunLike.coe_add, Pi.add_apply, lp.coe_mk, mul_add]
       map_smul' c x := by
-        ext n; simp only [SetLike.val_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-          RingHom.id_apply, mul_left_comm] }
+        ext n; simp only [SetLike.val_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+          RingHom.id_apply, lp.coe_mk, mul_left_comm] }
 
 @[simp] private theorem expDiagPMap_apply_coe (x : expDiagPMap.domain) (n : ℕ) :
     (expDiagPMap x : l2Nat) n = ((2 ^ n : ℕ) : ℂ) * (x : l2Nat) n := rfl
@@ -560,7 +551,7 @@ private theorem exp_shift_surjective (s : ℂ) (hs : |s.im| = 1) (φ : l2Nat) :
         _ = φ n - s * ((((2 ^ n : ℕ) : ℂ) + s)⁻¹ * φ n) := by rw [mul_inv_cancel₀ (hne n), one_mul]]
     exact (lp.memℓp φ).sub ((lp.memℓp ψ₀).const_smul s)
   refine ⟨⟨ψ₀, hdom⟩, ?_⟩
-  ext n; simp only [lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  ext n; simp only [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     expDiagPMap_apply_coe, ψ₀, lp.diagonalCLM_apply]
   calc ((2 ^ n : ℕ) : ℂ) * ((((2 ^ n : ℕ) : ℂ) + s)⁻¹ * φ n) +
         s * ((((2 ^ n : ℕ) : ℂ) + s)⁻¹ * φ n)

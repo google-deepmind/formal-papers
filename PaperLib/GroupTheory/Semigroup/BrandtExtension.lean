@@ -53,6 +53,8 @@ $\mathcal{R}$-height on Brandt extensions $\mathcal{B}^0(S, I)$ over an arbitrar
   Series **12**, Oxford University Press, Oxford (1995), Chapters 2, 3, and 5, ISBN 0-19-851194-9.
 - A. H. Clifford and G. B. Preston, *The Algebraic Theory of Semigroups*, Vol. I, Mathematical
   Surveys **7**, American Mathematical Society, Providence, RI (1961), Chapters 2 and 3.
+* Craig Miller, *The $\mathcal{R}$-height of semigroups and their bi-ideals*, arXiv:2204.03377
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -208,48 +210,48 @@ private lemma zero_lt_mk_in_principal {S I : Type*} [Semigroup S] {i₀ : I} {a 
     ext; change mk i₀ y j * 0 = 0; rw [mul_zero]
   · rcases greenRLE_iff_eq_or_exists_mul.mp h with hEq | ⟨z, hmul⟩
     · exact mk_ne_zero i₀ y j (congrArg Subtype.val hEq)
-    · have hmul' : (0 : BrandtSemigroup S I) * z.1 = mk i₀ y j := congrArg Subtype.val hmul
+    · have hmul' : (0 : BrandtSemigroup S I) * z.val = mk i₀ y j := congrArg Subtype.val hmul
       rw [zero_mul] at hmul'
       exact zero_ne_mk i₀ y j hmul'
 
 private lemma principal_mk_greenRLE_mk {S I : Type*} [Semigroup S] {i₀ : I} {a : S}
     {x y : RightIdeal.principal a} (hxy : GreenRLE x y) :
     GreenRLE
-      (⟨mk i₀ x.1 i₀, mk_mem_principal_mk_of_mem i₀ x.2⟩ :
+      (⟨mk i₀ x.val i₀, mk_mem_principal_mk_of_mem i₀ x.property⟩ :
         RightIdeal.principal (mk i₀ a i₀ : BrandtSemigroup S I))
-      ⟨mk i₀ y.1 i₀, mk_mem_principal_mk_of_mem i₀ y.2⟩ := by
+      ⟨mk i₀ y.val i₀, mk_mem_principal_mk_of_mem i₀ y.property⟩ := by
   rcases greenRLE_iff_eq_or_exists_mul.mp hxy with hEq | ⟨w, hw⟩
   · exact (congrArg (fun z : RightIdeal.principal a ↦
-      (⟨mk i₀ z.1 i₀, mk_mem_principal_mk_of_mem i₀ z.2⟩ :
+      (⟨mk i₀ z.val i₀, mk_mem_principal_mk_of_mem i₀ z.property⟩ :
         RightIdeal.principal (mk i₀ a i₀ : BrandtSemigroup S I))) hEq) ▸
       GreenRLE.refl _
   · refine greenRLE_iff.mpr
-      ⟨(⟨mk i₀ w.1 i₀, mk_mem_principal_mk_of_mem i₀ w.2⟩ :
+      ⟨(⟨mk i₀ w.val i₀, mk_mem_principal_mk_of_mem i₀ w.property⟩ :
         RightIdeal.principal (mk i₀ a i₀ : BrandtSemigroup S I)), ?_⟩
     rw [← WithOne.coe_mul, WithOne.coe_inj]
     ext
-    change mk i₀ y.1 i₀ * mk i₀ w.1 i₀ = mk i₀ x.1 i₀
+    change mk i₀ y.val i₀ * mk i₀ w.val i₀ = mk i₀ x.val i₀
     rw [mk_mul_mk_same]
     exact congrArg (fun z ↦ mk i₀ z i₀) (congrArg Subtype.val hw)
 
 private lemma principal_mk_greenRLT_mk {S I : Type*} [Semigroup S] {i₀ : I} {a : S}
     {x y : RightIdeal.principal a} (hlt : GreenRLE x y ∧ ¬ GreenRLE y x) :
     let B := RightIdeal.principal (mk i₀ a i₀ : BrandtSemigroup S I)
-    GreenRLE (⟨mk i₀ x.1 i₀, mk_mem_principal_mk_of_mem i₀ x.2⟩ : B)
-        ⟨mk i₀ y.1 i₀, mk_mem_principal_mk_of_mem i₀ y.2⟩ ∧
-      ¬ GreenRLE (⟨mk i₀ y.1 i₀, mk_mem_principal_mk_of_mem i₀ y.2⟩ : B)
-        ⟨mk i₀ x.1 i₀, mk_mem_principal_mk_of_mem i₀ x.2⟩ := by
+    GreenRLE (⟨mk i₀ x.val i₀, mk_mem_principal_mk_of_mem i₀ x.property⟩ : B)
+        ⟨mk i₀ y.val i₀, mk_mem_principal_mk_of_mem i₀ y.property⟩ ∧
+      ¬ GreenRLE (⟨mk i₀ y.val i₀, mk_mem_principal_mk_of_mem i₀ y.property⟩ : B)
+        ⟨mk i₀ x.val i₀, mk_mem_principal_mk_of_mem i₀ x.property⟩ := by
   refine ⟨principal_mk_greenRLE_mk hlt.1, fun hback ↦ hlt.2 ?_⟩
   rcases greenRLE_iff_eq_or_exists_mul.mp hback with hEq | ⟨z, hmul⟩
   · have hxy : y = x := Subtype.ext ((mk.injEq _ _ _ _ _ _).mp (congrArg Subtype.val hEq)).2.1
     exact hxy ▸ GreenRLE.refl _
-  · have hmul' : mk i₀ x.1 i₀ * z.1 = mk i₀ y.1 i₀ := congrArg Subtype.val hmul
-    have hz0 : z.1 ≠ 0 := fun hz ↦ by
+  · have hmul' : mk i₀ x.val i₀ * z.val = mk i₀ y.val i₀ := congrArg Subtype.val hmul
+    have hz0 : z.val ≠ 0 := fun hz ↦ by
       rw [hz, mul_zero] at hmul'
-      exact mk_ne_zero i₀ y.1 i₀ hmul'.symm
-    obtain ⟨w, hwA, r, hzr⟩ := exists_mem_principal_mk_of_ne_zero z.2 hz0
+      exact mk_ne_zero i₀ y.val i₀ hmul'.symm
+    obtain ⟨w, hwA, r, hzr⟩ := exists_mem_principal_mk_of_ne_zero z.property hz0
     rw [hzr, mk_mul_mk_same] at hmul'
-    have hw_eq : x.1 * w = y.1 := ((mk.injEq _ _ _ _ _ _).mp hmul').2.1
+    have hw_eq : x.val * w = y.val := ((mk.injEq _ _ _ _ _ _).mp hmul').2.1
     exact greenRLE_iff.mpr ⟨(⟨w, hwA⟩ : RightIdeal.principal a),
       by rw [← WithOne.coe_mul, WithOne.coe_inj]; exact Subtype.ext hw_eq⟩
 
@@ -276,10 +278,10 @@ private lemma rHeight_principal_mk_le {S I : Type*} [Semigroup S] (i₀ : I) (a 
         refine h0k.2 (greenRLE_iff.mpr ⟨(⟨0, h0B⟩ : B), ?_⟩)
         rw [← WithOne.coe_mul, WithOne.coe_inj]
         ext
-        change (d 0).1 * 0 = (d k.succ).1
+        change (d 0).val * 0 = (d k.succ).val
         rw [mul_zero, hk0]
       choose c hcA j hj using
-        fun k : Fin (m + 2) ↦ exists_mem_principal_mk_of_ne_zero (d k.succ).2 (hd_ne k)
+        fun k : Fin (m + 2) ↦ exists_mem_principal_mk_of_ne_zero (d k.succ).property (hd_ne k)
       let cA : Fin (m + 2) → A := fun k ↦ ⟨c k, hcA k⟩
       -- Step 2: Strict steps `k₁ < k₂` in `B` force `j k₂ = i₀` and `cA k₁ ≤_R_A cA k₂`.
       have hstep : ∀ ⦃k₁ k₂ : Fin (m + 2)⦄, k₁ < k₂ →
@@ -287,11 +289,11 @@ private lemma rHeight_principal_mk_le {S I : Type*} [Semigroup S] (i₀ : I) (a 
         have hlt := hd (Fin.succ_lt_succ_iff.mpr hk)
         rcases greenRLE_iff_eq_or_exists_mul.mp hlt.1 with hEq | ⟨z, hmul⟩
         · exact False.elim (hlt.2 (hEq ▸ GreenRLE.refl _))
-        · have hmul' : (d k₂.succ).1 * z.1 = (d k₁.succ).1 := congrArg Subtype.val hmul
-          have hz0 : z.1 ≠ 0 := fun hz ↦ by
+        · have hmul' : (d k₂.succ).val * z.val = (d k₁.succ).val := congrArg Subtype.val hmul
+          have hz0 : z.val ≠ 0 := fun hz ↦ by
             rw [hz, mul_zero] at hmul'
             exact hd_ne k₁ hmul'.symm
-          obtain ⟨w, hwA, r, hzr⟩ := exists_mem_principal_mk_of_ne_zero z.2 hz0
+          obtain ⟨w, hwA, r, hzr⟩ := exists_mem_principal_mk_of_ne_zero z.property hz0
           rw [hj k₂, hzr, hj k₁] at hmul'
           by_cases hj2 : j k₂ = i₀
           · rw [hj2, mk_mul_mk_same] at hmul'
@@ -320,11 +322,11 @@ private lemma rHeight_principal_mk_le {S I : Type*} [Semigroup S] (i₀ : I) (a 
       have hback : GreenRLE (d k₂.succ.succ) (d k₁.succ.succ) := by
         have hlift := principal_mk_greenRLE_mk (i₀ := i₀) hleA
         have hd₁ : d k₁.succ.succ =
-            ⟨mk i₀ (e k₁).1 i₀, mk_mem_principal_mk_of_mem i₀ (e k₁).2⟩ :=
-          Subtype.ext ((hj k₁.succ).trans (congrArg (mk i₀ (e k₁).1) (hj_eq k₁)))
+            ⟨mk i₀ (e k₁).val i₀, mk_mem_principal_mk_of_mem i₀ (e k₁).property⟩ :=
+          Subtype.ext ((hj k₁.succ).trans (congrArg (mk i₀ (e k₁).val) (hj_eq k₁)))
         have hd₂ : d k₂.succ.succ =
-            ⟨mk i₀ (e k₂).1 i₀, mk_mem_principal_mk_of_mem i₀ (e k₂).2⟩ :=
-          Subtype.ext ((hj k₂.succ).trans (congrArg (mk i₀ (e k₂).1) (hj_eq k₂)))
+            ⟨mk i₀ (e k₂).val i₀, mk_mem_principal_mk_of_mem i₀ (e k₂).property⟩ :=
+          Subtype.ext ((hj k₂.succ).trans (congrArg (mk i₀ (e k₂).val) (hj_eq k₂)))
         rwa [hd₁, hd₂]
       exact hltB.2 hback
     have hltB : rHeight B < ((m + 3 : ℕ) : ℕ∞) := lt_of_not_ge hnot
@@ -341,46 +343,47 @@ private lemma rHeight_principal_mk_step_up {S I : Type*} [Semigroup S] [Nontrivi
   have hm_pos : 0 < m := by omega
   let z₀ : Fin m := ⟨0, hm_pos⟩
   obtain ⟨j₁, hj₁⟩ := exists_ne i₀
-  let b0 : BrandtSemigroup S I := mk i₀ ((c z₀).1 * (a * a)) j₁
+  let b0 : BrandtSemigroup S I := mk i₀ ((c z₀).val * (a * a)) j₁
   have hb0_mem : b0 ∈ B := by
-    have hprod : mk i₀ (c z₀).1 i₀ * mk i₀ (a * a) j₁ ∈ B :=
-      B.mul_mem' (mk_mem_principal_mk_of_mem i₀ (c z₀).2) (mk_mul_mem_principal_mk i₀ j₁ a a)
+    have hprod : mk i₀ (c z₀).val i₀ * mk i₀ (a * a) j₁ ∈ B :=
+      B.mul_mem' (mk_mem_principal_mk_of_mem i₀ (c z₀).property) (mk_mul_mem_principal_mk i₀ j₁ a a)
     rwa [mk_mul_mk_same] at hprod
   -- Step 1: Show `b0 <_{R_B} (i₀, c k, i₀)` for every `k : Fin m` since `j₁ ≠ i₀`.
   have hb0_lt_c : ∀ k : Fin m,
-      GreenRLE (⟨b0, hb0_mem⟩ : B) ⟨mk i₀ (c k).1 i₀, mk_mem_principal_mk_of_mem i₀ (c k).2⟩ ∧
-        ¬ GreenRLE (⟨mk i₀ (c k).1 i₀, mk_mem_principal_mk_of_mem i₀ (c k).2⟩ : B)
+      GreenRLE (⟨b0, hb0_mem⟩ : B) ⟨mk i₀ (c k).val i₀, mk_mem_principal_mk_of_mem i₀
+          (c k).property⟩ ∧
+        ¬ GreenRLE (⟨mk i₀ (c k).val i₀, mk_mem_principal_mk_of_mem i₀ (c k).property⟩ : B)
           ⟨b0, hb0_mem⟩ := by
     intro k
     have hb0_z₀ : GreenRLE (⟨b0, hb0_mem⟩ : B)
-        ⟨mk i₀ (c z₀).1 i₀, mk_mem_principal_mk_of_mem i₀ (c z₀).2⟩ := by
+        ⟨mk i₀ (c z₀).val i₀, mk_mem_principal_mk_of_mem i₀ (c z₀).property⟩ := by
       refine greenRLE_iff.mpr ⟨(⟨mk i₀ (a * a) j₁, mk_mul_mem_principal_mk i₀ j₁ a a⟩ : B), ?_⟩
       rw [← WithOne.coe_mul, WithOne.coe_inj]
       apply Subtype.ext
-      change mk i₀ (c z₀).1 i₀ * mk i₀ (a * a) j₁ = b0
+      change mk i₀ (c z₀).val i₀ * mk i₀ (a * a) j₁ = b0
       rw [mk_mul_mk_same]
     have h_z₀_k : GreenRLE
-        (⟨mk i₀ (c z₀).1 i₀, mk_mem_principal_mk_of_mem i₀ (c z₀).2⟩ : B)
-        ⟨mk i₀ (c k).1 i₀, mk_mem_principal_mk_of_mem i₀ (c k).2⟩ := by
+        (⟨mk i₀ (c z₀).val i₀, mk_mem_principal_mk_of_mem i₀ (c z₀).property⟩ : B)
+        ⟨mk i₀ (c k).val i₀, mk_mem_principal_mk_of_mem i₀ (c k).property⟩ := by
       by_cases hk0 : k = z₀
       · subst hk0; exact GreenRLE.refl _
       · exact principal_mk_greenRLE_mk (hc (Nat.pos_of_ne_zero fun h ↦ hk0 (Fin.ext h))).1
     refine ⟨hb0_z₀.trans h_z₀_k, fun hback ↦ ?_⟩
     rcases greenRLE_iff_eq_or_exists_mul.mp hback with hEq | ⟨z, hmul⟩
     · exact hj₁ ((mk.injEq _ _ _ _ _ _).mp (congrArg Subtype.val hEq)).2.2.symm
-    · have hmul' : b0 * z.1 = mk i₀ (c k).1 i₀ := congrArg Subtype.val hmul
-      have hz0 : z.1 ≠ 0 := fun hz ↦ by
+    · have hmul' : b0 * z.val = mk i₀ (c k).val i₀ := congrArg Subtype.val hmul
+      have hz0 : z.val ≠ 0 := fun hz ↦ by
         rw [hz, mul_zero] at hmul'
-        exact mk_ne_zero i₀ (c k).1 i₀ hmul'.symm
-      obtain ⟨w, -, r, hzr⟩ := exists_mem_principal_mk_of_ne_zero z.2 hz0
+        exact mk_ne_zero i₀ (c k).val i₀ hmul'.symm
+      obtain ⟨w, -, r, hzr⟩ := exists_mem_principal_mk_of_ne_zero z.property hz0
       rw [hzr] at hmul'
-      change mk i₀ ((c z₀).1 * (a * a)) j₁ * mk i₀ w r = mk i₀ (c k).1 i₀ at hmul'
+      change mk i₀ ((c z₀).val * (a * a)) j₁ * mk i₀ w r = mk i₀ (c k).val i₀ at hmul'
       rw [mk_mul_mk_of_ne hj₁] at hmul'
-      exact mk_ne_zero i₀ (c k).1 i₀ hmul'.symm
+      exact mk_ne_zero i₀ (c k).val i₀ hmul'.symm
   -- Step 2: Assemble the strict chain `0 < b0 < (i₀, c 0, i₀) < ... < (i₀, c (m - 1), i₀)`.
   let fB : Fin (m + 2) → B :=
     Fin.cons ⟨0, h0B⟩ (Fin.cons ⟨b0, hb0_mem⟩
-      fun k ↦ (⟨mk i₀ (c k).1 i₀, mk_mem_principal_mk_of_mem i₀ (c k).2⟩ : B))
+      fun k ↦ (⟨mk i₀ (c k).val i₀, mk_mem_principal_mk_of_mem i₀ (c k).property⟩ : B))
   refine le_rHeight_iff.mpr ⟨fB, fun i j hij ↦ ?_⟩
   induction i using Fin.cases with
   | zero =>
@@ -389,7 +392,7 @@ private lemma rHeight_principal_mk_step_up {S I : Type*} [Semigroup S] [Nontrivi
     | succ j' =>
       induction j' using Fin.cases with
       | zero => exact zero_lt_mk_in_principal h0B hb0_mem
-      | succ k => exact zero_lt_mk_in_principal h0B (mk_mem_principal_mk_of_mem i₀ (c k).2)
+      | succ k => exact zero_lt_mk_in_principal h0B (mk_mem_principal_mk_of_mem i₀ (c k).property)
   | succ i' =>
     induction j using Fin.cases with
     | zero => exact absurd hij (Fin.succ_pos _).not_gt
@@ -493,7 +496,7 @@ theorem not_greenRLE_mk_finMonogenic_two_one :
   intro h
   rcases greenRLE_mk_iff.mp h with ⟨-, ⟨-, hcol⟩ | ⟨v, hv⟩⟩
   · exact absurd hcol (by decide)
-  · have hval := congrArg (fun a : FinMonogenic 2 1 ↦ a.val.1) hv
+  · have hval := congrArg (fun a : FinMonogenic 2 1 ↦ a.val.val) hv
     rw [FinMonogenic.val_mul, FinMonogenic.val_gen, finMonogenicClamp_def] at hval
     simp at hval
 

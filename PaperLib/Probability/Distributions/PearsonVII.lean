@@ -7,6 +7,7 @@ public import TauCeti.Probability.Distributions.StudentT.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Affine
 
 /-!
@@ -32,6 +33,11 @@ Outside `1 / 2 < m ∧ 0 < σ`, the density is totalized to `0` and the measure 
   `pearsonVIIMeasure_Icc_pos`, `integral_div_one_add_sq_pearsonVIIMeasure`,
   `integral_sq_div_one_add_sq_sq_pearsonVIIMeasure`,
   `integral_sq_sub_one_div_one_add_sq_sq_pearsonVIIMeasure`.
+
+## References
+
+* Kazuki Okamura, *Asymptotics of the maximum likelihood estimator of the location parameter of
+  Pearson Type VII distribution*, arXiv:2511.03535 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,7 +283,7 @@ theorem integrable_pearsonVIIMeasure_iff {F : Type*} [NormedAddCommGroup F] [Nor
     Integrable f (pearsonVIIMeasure m μ σ) ↔
       Integrable (fun x ↦ pearsonVIIPDFReal m μ σ x • f x) := by
   rw [pearsonVIIMeasure_def, funext (pearsonVIIPDF_eq_ofReal m μ σ)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_pearsonVIIPDFReal m μ σ).aemeasurable
     (ae_of_all _ (pearsonVIIPDFReal_nonneg m μ σ))
 
@@ -286,7 +292,7 @@ theorem integral_pearsonVIIMeasure_eq {F : Type*} [NormedAddCommGroup F] [Normed
     (m μ σ : ℝ) (f : ℝ → F) :
     ∫ x, f x ∂pearsonVIIMeasure m μ σ = ∫ x, pearsonVIIPDFReal m μ σ x • f x := by
   rw [pearsonVIIMeasure_def, funext (pearsonVIIPDF_eq_ofReal m μ σ)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_pearsonVIIPDFReal m μ σ).aemeasurable
     (ae_of_all _ (pearsonVIIPDFReal_nonneg m μ σ)) f
 

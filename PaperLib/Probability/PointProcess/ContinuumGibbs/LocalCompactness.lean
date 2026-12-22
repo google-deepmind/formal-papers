@@ -58,8 +58,8 @@ private noncomputable def diagonalBuild (P : ℕ → (ℕ → ℕ) → Prop)
   | 0 => let h := hstep 0 id strictMono_id; ⟨h.choose, h.choose_spec.1⟩
   | n + 1 =>
     let prev := diagonalBuild P hstep n
-    let h := hstep (n + 1) prev.1 prev.2
-    ⟨prev.1 ∘ h.choose, prev.2.comp h.choose_spec.1⟩
+    let h := hstep (n + 1) prev.val prev.property
+    ⟨prev.val ∘ h.choose, prev.property.comp h.choose_spec.1⟩
 
 /-- **Abstract Cantor diagonalization**: if a family `P : ℕ → (ℕ → ℕ) → Prop` is closed under
 passing to strictly increasing subsequences and shifting by `k`, and every strictly increasing `ψ`
@@ -71,31 +71,32 @@ theorem exists_strictMono_diagonal (P : ℕ → (ℕ → ℕ) → Prop)
     (hshift : ∀ k {ψ : ℕ → ℕ}, P k (fun j ↦ ψ (k + j)) → P k ψ) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ k : ℕ, P k φ := by
   let build := diagonalBuild P hstep
-  have hbuild_P : ∀ k, P k (build k).1 := fun k ↦ by
+  have hbuild_P : ∀ k, P k (build k).val := fun k ↦ by
     cases k with
     | zero => exact (hstep 0 id strictMono_id).choose_spec.2
-    | succ n => exact (hstep (n + 1) (build n).1 (build n).2).choose_spec.2
-  have hfactor : ∀ k m, k ≤ m → ∃ α, StrictMono α ∧ (build m).1 = (build k).1 ∘ α := by
+    | succ n => exact (hstep (n + 1) (build n).val (build n).property).choose_spec.2
+  have hfactor : ∀ k m, k ≤ m → ∃ α, StrictMono α ∧ (build m).val = (build k).val ∘ α := by
     intro k m hkm; induction hkm with
     | refl => exact ⟨id, strictMono_id, rfl⟩
     | @step m _ ih =>
       rcases ih with ⟨α, hα, hcomp⟩
-      let θ := (hstep (m + 1) (build m).1 (build m).2).choose
-      have hθ : StrictMono θ := (hstep (m + 1) (build m).1 (build m).2).choose_spec.1
-      have hsucc : (build (m + 1)).1 = (build m).1 ∘ θ := rfl
+      let θ := (hstep (m + 1) (build m).val (build m).property).choose
+      have hθ : StrictMono θ := (hstep (m + 1) (build m).val (build m).property).choose_spec.1
+      have hsucc : (build (m + 1)).val = (build m).val ∘ θ := rfl
       exact ⟨α ∘ θ, hα.comp hθ, by rw [hsucc, hcomp, Function.comp_assoc]⟩
-  let φ : ℕ → ℕ := fun n ↦ (build n).1 n
+  let φ : ℕ → ℕ := fun n ↦ (build n).val n
   have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun n ↦ by
-    let θ := (hstep (n + 1) (build n).1 (build n).2).choose
-    have hθ : StrictMono θ := (hstep (n + 1) (build n).1 (build n).2).choose_spec.1
-    exact ((build n).2 (Nat.lt_succ_self n)).trans_le ((build n).2.monotone (hθ.id_le (n + 1)))
+    let θ := (hstep (n + 1) (build n).val (build n).property).choose
+    have hθ : StrictMono θ := (hstep (n + 1) (build n).val (build n).property).choose_spec.1
+    exact ((build n).property (Nat.lt_succ_self n)).trans_le ((build n).property.monotone
+        (hθ.id_le (n + 1)))
   refine ⟨φ, hφ_mono, fun k ↦ hshift k ?_⟩
   let β : ℕ → ℕ := fun j ↦ (hfactor k (k + j) (Nat.le_add_right k j)).choose (k + j)
-  have heq : (fun j ↦ φ (k + j)) = (build k).1 ∘ β := funext fun j ↦
+  have heq : (fun j ↦ φ (k + j)) = (build k).val ∘ β := funext fun j ↦
     congrFun (hfactor k (k + j) (Nat.le_add_right k j)).choose_spec.2 (k + j)
   have hβ_mono : StrictMono β := fun j₁ j₂ hj ↦ by
     have hlt : φ (k + j₁) < φ (k + j₂) := hφ_mono (Nat.add_lt_add_left hj k)
-    rw [congrFun heq j₁, congrFun heq j₂] at hlt; exact ((build k).2.lt_iff_lt).mp hlt
+    rw [congrFun heq j₁, congrFun heq j₂] at hlt; exact ((build k).property.lt_iff_lt).mp hlt
   rw [heq]; exact hsub k hβ_mono (hbuild_P k)
 
 end CantorDiagonal
@@ -365,32 +366,32 @@ private def prefixStepEquiv (X : ℕ → Type*) [∀ n, MeasurableSpace (X n)] (
     (∀ i : Finset.Iic (n + 1), X i) ≃ᵐ ((∀ i : Finset.Iic n, X i) × X (n + 1)) where
   toFun η := (frestrictLe₂ (Nat.le_succ n) η, η ⟨n + 1, Finset.mem_Iic.mpr le_rfl⟩)
   invFun p i :=
-    if h : i.1 ≤ n then p.1 ⟨i.1, Finset.mem_Iic.mpr h⟩
-    else cast (congrArg X (Nat.le_antisymm (Finset.mem_Iic.mp i.2)
+    if h : i.val ≤ n then p.1 ⟨i.val, Finset.mem_Iic.mpr h⟩
+    else cast (congrArg X (Nat.le_antisymm (Finset.mem_Iic.mp i.property)
       (Nat.succ_le_of_lt (Nat.lt_of_not_ge h))).symm) p.2
   left_inv η := by
-    funext i; by_cases h : i.1 ≤ n
+    funext i; by_cases h : i.val ≤ n
     · simp only [dite_eq_left h, frestrictLe₂_apply]
-    · have hi : i.1 = n + 1 := Nat.le_antisymm (Finset.mem_Iic.mp i.2)
+    · have hi : i.val = n + 1 := Nat.le_antisymm (Finset.mem_Iic.mp i.property)
         (Nat.succ_le_of_lt (Nat.lt_of_not_ge h))
       cases i with | mk k hk => subst hi; simp only [dite_eq_right h]; rfl
   right_inv p := by
     ext i
-    · dsimp only [frestrictLe₂_apply]; rw [dite_eq_left (Finset.mem_Iic.mp i.2)]
+    · dsimp only [frestrictLe₂_apply]; rw [dite_eq_left (Finset.mem_Iic.mp i.property)]
     · dsimp only; rw [dite_eq_right (Nat.not_succ_le_self n)]; rfl
   measurable_toFun :=
     (measurable_pi_iff.mpr fun i : Finset.Iic n ↦
-      measurable_pi_apply (a := (⟨i.1, Finset.Iic_subset_Iic.mpr (Nat.le_succ n) i.2⟩ :
+      measurable_pi_apply (a := (⟨i.val, Finset.Iic_subset_Iic.mpr (Nat.le_succ n) i.property⟩ :
         Finset.Iic (n + 1))))
       |>.prodMk (measurable_pi_apply (a := (⟨n + 1, Finset.mem_Iic.mpr le_rfl⟩ :
         Finset.Iic (n + 1))))
   measurable_invFun := by
     rw [measurable_pi_iff]; intro i; simp only [Equiv.coe_fn_symm_mk]
-    by_cases h : i.1 ≤ n
+    by_cases h : i.val ≤ n
     · simp only [dite_eq_left h]
-      exact (measurable_pi_apply (a := (⟨i.1, Finset.mem_Iic.mpr h⟩ : Finset.Iic n))).comp
+      exact (measurable_pi_apply (a := (⟨i.val, Finset.mem_Iic.mpr h⟩ : Finset.Iic n))).comp
         measurable_fst
-    · have hi : i.1 = n + 1 := Nat.le_antisymm (Finset.mem_Iic.mp i.2)
+    · have hi : i.val = n + 1 := Nat.le_antisymm (Finset.mem_Iic.mp i.property)
         (Nat.succ_le_of_lt (Nat.lt_of_not_ge h))
       cases i with
       | mk k hk => subst hi; simp only [dite_eq_right h, cast_eq]; exact measurable_snd
@@ -524,14 +525,14 @@ theorem iUnion_shell_eq_univ (x₀ : S) : (⋃ k : ℕ, shell x₀ k) = univ := 
 def ShellSpinSpace (x₀ : S) (k : ℕ) : Type _ := {η : PointConfig S // η.pts ⊆ shell x₀ k}
 
 /-- Underlying `PointConfig S` of a shell spin. -/
-def ShellSpinSpace.cfg {x₀ : S} {k : ℕ} (η : ShellSpinSpace x₀ k) : PointConfig S := η.1
+def ShellSpinSpace.cfg {x₀ : S} {k : ℕ} (η : ShellSpinSpace x₀ k) : PointConfig S := η.val
 
 /-- Definitional unfolding of `ShellSpinSpace.cfg`. -/
-theorem ShellSpinSpace.cfg_def {x₀ : S} {k : ℕ} (η : ShellSpinSpace x₀ k) : η.cfg = η.1 := rfl
+theorem ShellSpinSpace.cfg_def {x₀ : S} {k : ℕ} (η : ShellSpinSpace x₀ k) : η.cfg = η.val := rfl
 
 /-- Every point of `η : ShellSpinSpace x₀ k` lies in `shell x₀ k`. -/
 theorem ShellSpinSpace.pts_subset {x₀ : S} {k : ℕ} (η : ShellSpinSpace x₀ k) :
-    η.cfg.pts ⊆ shell x₀ k := η.2
+    η.cfg.pts ⊆ shell x₀ k := η.property
 
 /-- Extensionality for `ShellSpinSpace x₀ k`. -/
 @[ext] theorem ShellSpinSpace.ext {x₀ : S} {k : ℕ} {η₁ η₂ : ShellSpinSpace x₀ k}
@@ -618,7 +619,7 @@ noncomputable instance instMeasurableSpaceShellSpinSpace (x₀ : S) (k : ℕ) :
 
 /-- Coercion `ShellSpinSpace.cfg` is measurable. -/
 theorem measurable_shellSpinSpace_cfg (x₀ : S) (k : ℕ) :
-    Measurable (ShellSpinSpace.cfg (x₀ := x₀) (k := k)) := measurable_subtype_coe
+    Measurable (ShellSpinSpace.cfg (x₀ := x₀) (k := k)) := measurable_subtypeVal
 
 variable [BorelSpace S]
 
@@ -748,14 +749,14 @@ theorem measurable_shellPrefixReassemble (x₀ : S) (k : ℕ) :
   simp only [shellPrefix, frestrictLe_apply, shellDecompEquiv_apply, cfg_shellDecomp,
     PointConfig.pts_window, mem_inter_iff]
   refine ⟨fun ⟨⟨hxω, _⟩, hxs⟩ ↦ ⟨hxω, hxs⟩, fun ⟨hxω, hxs⟩ ↦ ⟨⟨hxω, ?_⟩, hxs⟩⟩
-  exact shellBall_mono x₀ (Finset.mem_Iic.mp i.2) (shell_subset_shellBall x₀ i.1 hxs)
+  exact shellBall_mono x₀ (Finset.mem_Iic.mp i.property) (shell_subset_shellBall x₀ i.val hxs)
 
 /-- Prefix projection after prefix reassembly recovers the prefix. -/
 @[simp, grind =] theorem shellPrefix_shellPrefixReassemble (x₀ : S) (k : ℕ)
     (η : ∀ i : Finset.Iic k, ShellSpinSpace x₀ i) :
     shellPrefix x₀ k (shellPrefixReassemble x₀ k η) = η := by
   funext i; apply ShellSpinSpace.ext
-  simp [shellPrefix, shellPrefixReassemble, Finset.mem_Iic.mp i.2]
+  simp [shellPrefix, shellPrefixReassemble, Finset.mem_Iic.mp i.property]
 
 /-- Consistency of `shellPrefix` with `frestrictLe₂`. -/
 theorem frestrictLe₂_shellPrefix (x₀ : S) {k m : ℕ} (hkm : k ≤ m) (ω : PointConfig S) :
@@ -838,7 +839,7 @@ theorem exists_subseq_tendsto_setwise_of_eventually_le_smul (x₀ : S)
     intro k; ext s hs
     have hm_res : Measurable (frestrictLe₂ (π := ShellSpinSpace x₀) (Nat.le_succ k)) :=
       measurable_pi_iff.mpr fun i : Finset.Iic k ↦
-        measurable_pi_apply (a := (⟨i.1, Finset.Iic_subset_Iic.mpr (Nat.le_succ k) i.2⟩ :
+        measurable_pi_apply (a := (⟨i.val, Finset.Iic_subset_Iic.mpr (Nat.le_succ k) i.property⟩ :
           Finset.Iic (k + 1)))
     let g : (∀ i : Finset.Iic k, ShellSpinSpace x₀ i) → ℝ := s.indicator 1
     have hg : Measurable g := measurable_const.indicator hs
@@ -955,7 +956,8 @@ theorem exists_nontrivial_localCompactness_witness :
   let ω₁ : PointConfig ℝ := PointConfig.singleton 0
   have hne : ω₀ ≠ ω₁ := fun h ↦ by
     have := congrArg PointConfig.pts h
-    simp [ω₀, ω₁, PointConfig.pts_empty, PointConfig.pts_singleton] at this
+    simp only [ω₀, ω₁, PointConfig.pts_empty, PointConfig.pts_singleton] at this
+    exact (Set.singleton_nonempty (0 : ℝ)).ne_empty this.symm
   let ρ : Measure (PointConfig ℝ) :=
     (1 / 2 : ℝ≥0∞) • Measure.dirac ω₀ + (1 / 2 : ℝ≥0∞) • Measure.dirac ω₁
   have hρ_prob : IsProbabilityMeasure ρ := ⟨by

@@ -37,6 +37,11 @@ normalization specialization:
 - `FreeLieAlgebra.IsLieGrobnerShirshovBasis.basisQuotient`,
   `FreeLieAlgebra.IsLieGrobnerShirshovBasis.isCompl_span_lieIrr`.
 - `FreeLieAlgebra.normalizeLieSet`, `FreeLieAlgebra.composition_diamond_field_tfae`.
+
+## References
+
+* Yuqun Chen, Yu Li, Qingyan Tang, *Gröbner-Shirshov bases for some Lie algebras*,
+  arXiv:1305.4546 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -267,18 +272,22 @@ theorem composition_diamond_tfae (K : Type*) [CommRing K] {X : Type*} [LinearOrd
       obtain ⟨s, hsS, hs, a, b, hEq⟩ := hlead g hgI hg_ma
       refine hlc ?_
       simp only [g, Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul,
-        Finsupp.finsetSum_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+        sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       refine Finset.sum_eq_zero fun u _ ↦ ?_
-      have hne_sub : (⟨u.1, u.2.1⟩ : {w : FreeMonoid X // FreeMonoid.IsALSW w}) ≠ ⟨w₀, hw₀_al⟩ :=
-        fun hsub ↦ mem_shirshovIrreducibles_image_toMonoidAlgebra_iff.mp u.2.2 s hsS hs a b
+      have hne_sub : (⟨u.val, u.property.1⟩ : {w : FreeMonoid X // FreeMonoid.IsALSW w}) ≠ ⟨w₀,
+          hw₀_al⟩ :=
+        fun hsub ↦ mem_shirshovIrreducibles_image_toMonoidAlgebra_iff.mp u.property.2 s hsS hs a b
           ((congrArg Subtype.val hsub).trans hEq)
-      rw [show lieIrrElem K S u = lyndonShirshovBasis K X ⟨u.1, u.2.1⟩ by simp [lieIrrElem_def],
+      rw [show lieIrrElem K S u =
+          lyndonShirshovBasis K X ⟨u.val, u.property.1⟩ by simp [lieIrrElem_def],
         Module.Basis.repr_self, Finsupp.single_apply,
-        ite_eq_right_iff.mpr (fun h ↦ False.elim (hne_sub h)), mul_zero]
+        ite_eq_right_iff.mpr (fun h ↦ False.elim (hne_sub h.symm)), mul_zero]
     have hli_elem : LinearIndependent K (lieIrrElem K S) := by
-      rw [show lieIrrElem K S = fun u : lieIrrIdx K S ↦ lyndonShirshovWord K u.1 u.2.1.ne_one by
+      rw [show lieIrrElem K S =
+          fun u : lieIrrIdx K S ↦ lyndonShirshovWord K u.val u.property.1.ne_one by
         ext u; simp [lieIrrElem_def]]
-      exact (linearIndependent_lyndonShirshovWord K X).comp (fun u : lieIrrIdx K S ↦ ⟨u.1, u.2.1⟩)
+      exact (linearIndependent_lyndonShirshovWord K X).comp
+          (fun u : lieIrrIdx K S ↦ ⟨u.val, u.property.1⟩)
         (fun x₁ x₂ huv ↦ Subtype.ext (congrArg
           (Subtype.val : {w : FreeMonoid X // FreeMonoid.IsALSW w} → FreeMonoid X) huv))
     exact hli_elem.finsuppLinearCombination_injective (hg0.trans (map_zero _).symm)
@@ -326,7 +335,7 @@ theorem composition_diamond_tfae (K : Type*) [CommRing K] {X : Type*} [LinearOrd
         have hne_w : z ≠ w := by
           rintro rfl
           exact Finsupp.mem_support_iff.mp hz (by
-            rw [MonoidAlgebra.coeff_sub, Finsupp.coe_sub, Pi.sub_apply,
+            rw [MonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply,
               ← lwA, ← MonoidAlgebra.leadingCoeff_def, hA.leadingCoeff_eq_one hA.ne_zero, lwA,
               ← lwB, ← MonoidAlgebra.leadingCoeff_def, hB.leadingCoeff_eq_one hB.ne_zero, sub_self])
         have hle : z ≤ w := (Finset.mem_union.mp (Finsupp.support_sub hz)).elim
@@ -458,14 +467,14 @@ private lemma leadingWord_inv_smul {k X : Type*} [Field k] [LinearOrder X]
       (toMonoidAlgebra k s).leadingWord hs := by
     rw [MonoidAlgebra.leadingWord_eq_iff]
     refine ⟨Finsupp.mem_support_iff.mpr ?_, fun z hz ↦ ?_⟩
-    · rw [map_smul, MonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    · rw [map_smul, MonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         ← MonoidAlgebra.leadingCoeff_def, inv_mul_cancel₀ hc0]
       exact one_ne_zero
     · rw [map_smul] at hz
       exact (toMonoidAlgebra k s).le_leadingWord_of_mem_support hs (Finsupp.support_smul hz)
   refine ⟨MonoidAlgebra.isMonicPoly_iff.mpr ⟨ht, ?_⟩, hlw⟩
   rw [MonoidAlgebra.leadingCoeff_def, hlw, map_smul, MonoidAlgebra.coeff_smul,
-    Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, ← MonoidAlgebra.leadingCoeff_def,
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← MonoidAlgebra.leadingCoeff_def,
     inv_mul_cancel₀ hc0]
 
 /-- Every element of `normalizeLieSet k S` is `DegLex`-monic. -/

@@ -44,6 +44,11 @@ without atomless marginal assumptions.
   `ProbabilityTheory.rademacher_self_charFunDiff_eq`,
   `ProbabilityTheory.not_integrable_rademacher_self_charFunDiff_div`,
   `ProbabilityTheory.cov_indicator_gt_rademacher_self_pos`.
+
+## References
+
+* Vitaly Makogin, Evgeny Spodarev, *A short memory condition for infinitely divisible random
+  fields*, arXiv:2407.09205 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

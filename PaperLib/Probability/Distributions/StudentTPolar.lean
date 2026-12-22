@@ -94,7 +94,6 @@ private lemma integral_rpow_half_one_sub_half {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x
   have hint : IntervalIntegrable
       (fun t : ℝ ↦ t ^ (1 / 2 - 1 : ℝ) * (1 - t) ^ (1 / 2 - 1 : ℝ)) volume 0 x :=
     TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (by norm_num) (by norm_num)
-      ⟨le_rfl, zero_le_one⟩ ⟨hx0, hx1⟩
   have heq := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hx0 hcont hderiv hint
   simp only [F, Real.sqrt_zero, Real.arcsin_zero, mul_zero, sub_zero] at heq
   exact heq

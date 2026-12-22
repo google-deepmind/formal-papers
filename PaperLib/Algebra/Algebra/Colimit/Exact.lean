@@ -160,7 +160,7 @@ private lemma eq_top_of_forall_of_mem {S : Submodule R (_root_.Module.DirectLimi
     (hS : ∀ i (x : G i), of R ι G f i x ∈ S) : S = ⊤ := by
   rw [Submodule.eq_top_iff']
   intro z
-  refine Quotient.inductionOn' z fun d ↦
+  refine Quotient.inductionOn z fun d ↦
     DirectSum.induction_on d S.zero_mem (fun i x ↦ hS i x) fun p q hp hq ↦ ?_
   change AddCon.mk' (moduleCon f).toAddCon (p + q) ∈ S
   rw [map_add]
@@ -402,8 +402,8 @@ scoped instance instDirectedSystemRestrict [DirectedSystem G (f · · ·)]
     {N : ∀ i, Submodule R (G i)}
     (hN : ∀ i j (hij : i ≤ j), N i ≤ (N j).comap (f i j hij)) :
     DirectedSystem (fun i ↦ N i) (fun i j hij ↦ (f i j hij).restrict (hN i j hij)) where
-  map_self _ x := Subtype.ext (DirectedSystem.map_self' f x.1)
-  map_map _ _ _ hij hjk x := Subtype.ext (DirectedSystem.map_map' f hij hjk x.1)
+  map_self _ x := Subtype.ext (DirectedSystem.map_self' f x.val)
+  map_map _ _ _ hij hjk x := Subtype.ext (DirectedSystem.map_map' f hij hjk x.val)
 
 end SubmoduleRestrictSystem
 

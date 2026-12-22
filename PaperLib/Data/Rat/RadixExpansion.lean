@@ -90,6 +90,8 @@ All results are proved under standard Lean axioms.
   `doi:10.1093/oso/9780199219858.001.0001`, `ISBN 978-0-19-921986-5`.
 * D. E. Knuth, *The Art of Computer Programming, Vol. 2: Seminumerical Algorithms*, 2nd ed.,
   Addison-Wesley, 1981, Section 4.1.
+* Siqiong Yao, Akira Toyohara, *The length of the repeating decimal*, arXiv:2507.01295 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -446,7 +448,7 @@ private lemma radixSmoothPart_mul (b m n : ℕ) (hm : m ≠ 0) (hn : n ≠ 0) :
     radixSmoothPart b (m * n) = radixSmoothPart b m * radixSmoothPart b n := by
   simp only [radixSmoothPart, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun p _ ↦ ?_
-  rw [Nat.factorization_mul hm hn, Finsupp.coe_add, Pi.add_apply, pow_add]
+  rw [Nat.factorization_mul hm hn, FunLike.coe_add, Pi.add_apply, pow_add]
 
 /-- For every positive natural number $n > 0$, its $b$-coprime part `radixCoprimePart b n` is
 strictly positive. -/
@@ -473,7 +475,7 @@ theorem radixCoprimePart_coprime {b n : ℕ} (hb : 0 < b) (hn : 0 < n) :
   have hvn : n.factorization p =
       (radixSmoothPart b n).factorization p + (radixCoprimePart b n).factorization p := by
     conv_lhs => rw [← radixSmoothPart_mul_radixCoprimePart b n]
-    rw [Nat.factorization_mul hs_pos.ne' hc_pos.ne', Finsupp.coe_add, Pi.add_apply]
+    rw [Nat.factorization_mul hs_pos.ne' hc_pos.ne', FunLike.coe_add, Pi.add_apply]
   omega
 
 /-- Every natural number $n$ divides $b^s \cdot \mathrm{radixCoprimePart}(b, n)$ for some

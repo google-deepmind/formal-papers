@@ -42,6 +42,11 @@ with $\ell \nmid |F|$:
   `FiniteField.iSup_cyclotomicSubspace_eq_top`, `FiniteField.iSupIndep_cyclotomicSubspace`,
   `FiniteField.finrank_cyclotomicSubspace`, `FiniteField.natDegree_dvd_cyclotomic_prime_pow`.
 - `FiniteField.exists_isCompletelyNormalElement_of_finrank_eq_prime_pow_coprime`.
+
+## References
+
+* Patrik Lundström, *An infinite completely normal basis theorem*, arXiv:2610.22247 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -602,7 +607,7 @@ theorem exists_isCompletelyNormalElement_of_finrank_eq_prime_pow_coprime (F : Ty
     IntermediateField.finrank_frobeniusPow_of_dvd (hfin ▸ Nat.pow_dvd_pow ℓ hb)
   choose αc hαc_mem hαc_zero hαc_gen using fun c (hc : c ≤ a) ↦
     choose_cyclotomic_generator F hℓ hndvd hfin hc
-  let α : E := ∑ c : Fin (a + 1), αc c.1 (Nat.le_of_lt_succ c.2)
+  let α : E := ∑ c : Fin (a + 1), αc c.val (Nat.le_of_lt_succ c.isLt)
   refine ⟨α, (isCompletelyNormalElement_iff_frobeniusPow F α).mpr fun d hd ↦ ?_⟩
   obtain ⟨b, hba, rfl⟩ := (Nat.dvd_prime_pow hℓ).mp (hfin ▸ hd)
   let _ := Fintype.ofFinite (M b)
@@ -633,26 +638,26 @@ theorem exists_isCompletelyNormalElement_of_finrank_eq_prime_pow_coprime (F : Ty
       one_apply_eq_self, sub_eq_zero] at hxpow
     change x ∈ IntermediateField.frobeniusPow F E (ℓ ^ b)
     rw [IntermediateField.mem_frobeniusPow, Nat.card_eq_fintype_card]; exact hxpow
-  let α_le := ∑ c : Fin (a + 1), if c.1 ≤ b then αc c.1 (Nat.le_of_lt_succ c.2) else 0
-  let α_gt := ∑ c : Fin (a + 1), if b < c.1 then αc c.1 (Nat.le_of_lt_succ c.2) else 0
+  let α_le := ∑ c : Fin (a + 1), if c.val ≤ b then αc c.val (Nat.le_of_lt_succ c.isLt) else 0
+  let α_gt := ∑ c : Fin (a + 1), if b < c.val then αc c.val (Nat.le_of_lt_succ c.isLt) else 0
   have hα_split : α = α_le + α_gt := by
     change ∑ c : Fin (a + 1), _ = _
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun c _ ↦ by
-      by_cases hcb : c.1 ≤ b
-      · simp [hcb, show ¬ b < c.1 by omega]
-      · simp [hcb, show b < c.1 by omega]
+      by_cases hcb : c.val ≤ b
+      · simp [hcb, show ¬ b < c.val by omega]
+      · simp [hcb, show b < c.val by omega]
   have hα_le_mem : α_le ∈ M b := sum_mem fun c _ ↦ by
-    by_cases hcb : c.1 ≤ b
-    · simp only [hcb, ite_true]; exact hmem_Mb c.1 hcb (hαc_mem c.1 (Nat.le_of_lt_succ c.2))
+    by_cases hcb : c.val ≤ b
+    · simp only [hcb, ite_true]; exact hmem_Mb c.val hcb (hαc_mem c.val (Nat.le_of_lt_succ c.isLt))
     · simp only [hcb, ite_false]; exact zero_mem _
   have hα_le_ne0 : α_le ≠ 0 := fun h0 ↦ by
     have hind := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp
       (iSupIndep_cyclotomicSubspace F (a := a) hℓ hndvd) Finset.univ
-      (fun c ↦ if c.1 ≤ b then αc c.1 (Nat.le_of_lt_succ c.2) else 0)
+      (fun c ↦ if c.val ≤ b then αc c.val (Nat.le_of_lt_succ c.isLt) else 0)
       (fun c _ ↦ by
-        by_cases hcb : c.1 ≤ b
-        · simp only [hcb, ite_true]; exact hαc_mem c.1 (Nat.le_of_lt_succ c.2)
+        by_cases hcb : c.val ≤ b
+        · simp only [hcb, ite_true]; exact hαc_mem c.val (Nat.le_of_lt_succ c.isLt)
         · simp only [hcb, ite_false]; exact zero_mem _)
       (by simpa [α_le] using h0) ⟨0, Nat.zero_lt_succ a⟩ (Finset.mem_univ _)
     simp only [Nat.zero_le, ite_true, hαc_zero 0 (Nat.zero_le a) rfl] at hind
@@ -667,13 +672,13 @@ theorem exists_isCompletelyNormalElement_of_finrank_eq_prime_pow_coprime (F : Ty
   have hP₀_gt : aeval φb P₀ α_gt = 0 := by
     rw [map_sum]
     refine Finset.sum_eq_zero fun c _ ↦ ?_
-    by_cases hbc : b < c.1
+    by_cases hbc : b < c.val
     · simp only [hbc, ite_true]
-      have hmem : c.1 ∈ Finset.Ico (b + 1) (a + 1) := Finset.mem_Ico.mpr ⟨by omega, c.2⟩
+      have hmem : c.val ∈ Finset.Ico (b + 1) (a + 1) := Finset.mem_Ico.mpr ⟨by omega, c.isLt⟩
       obtain ⟨r, hr⟩ := Finset.dvd_prod_of_mem g hmem
       change aeval φb (∏ i ∈ Finset.Ico (b + 1) (a + 1), g i) _ = 0
       rw [hr, mul_comm, map_mul, mul_apply_eq_comp,
-        haeval_gt0 c.1 hmem (Nat.le_of_lt_succ c.2), map_zero]
+        haeval_gt0 c.val hmem (Nat.le_of_lt_succ c.isLt), map_zero]
     · simp only [hbc, ite_false, map_zero]
   have hP₀_le : aeval φb P₀ α_le = (P₀.eval 1) • α_le := by
     have hfix : ∀ (p : (M b)[X]) (x : E), x ∈ M b → aeval φb p x = (p.eval 1) • x := by
@@ -724,30 +729,31 @@ theorem exists_isCompletelyNormalElement_of_finrank_eq_prime_pow_coprime (F : Ty
     (show α - α_le = α_gt by rw [hα_split, add_sub_cancel_left]) ▸
       sub_mem (φb.mem_krylovSubmodule_self α) (hMb_le_K α_le hα_le_mem)
   have hcop_Mb := pairwise_isCoprime_cyclotomic_prime_pow (M b) hℓ hndvd_Mb
-  have hαc_mem_K : ∀ c : Fin (a + 1), αc c.1 (Nat.le_of_lt_succ c.2) ∈ K := fun c ↦ by
-    by_cases hcb : c.1 ≤ b
-    · exact hMb_le_K _ (hmem_Mb c.1 hcb (hαc_mem c.1 (Nat.le_of_lt_succ c.2)))
-    · have hbc : b < c.1 := by omega
-      have hmem : c.1 ∈ Finset.Ico (b + 1) (a + 1) := Finset.mem_Ico.mpr ⟨by omega, c.2⟩
-      set Q := ∏ c' ∈ (Finset.Ico (b + 1) (a + 1)).erase c.1, g c'
-      obtain ⟨A, B, hbez⟩ : IsCoprime (g c.1) Q := IsCoprime.prod_right fun c' hc' ↦ hcop_Mb (by
+  have hαc_mem_K : ∀ c : Fin (a + 1), αc c.val (Nat.le_of_lt_succ c.isLt) ∈ K := fun c ↦ by
+    by_cases hcb : c.val ≤ b
+    · exact hMb_le_K _ (hmem_Mb c.val hcb (hαc_mem c.val (Nat.le_of_lt_succ c.isLt)))
+    · have hbc : b < c.val := by omega
+      have hmem : c.val ∈ Finset.Ico (b + 1) (a + 1) := Finset.mem_Ico.mpr ⟨by omega, c.isLt⟩
+      set Q := ∏ c' ∈ (Finset.Ico (b + 1) (a + 1)).erase c.val, g c'
+      obtain ⟨A, B, hbez⟩ : IsCoprime (g c.val) Q := IsCoprime.prod_right fun c' hc' ↦ hcop_Mb (by
         have hne := (Finset.mem_erase.mp hc').1
         have hc'1 := (Finset.mem_Ico.mp (Finset.mem_erase.mp hc').2).1; omega)
-      have hBQ_eq : aeval φb (B * Q) α_gt = αc c.1 (Nat.le_of_lt_succ c.2) := by
+      have hBQ_eq : aeval φb (B * Q) α_gt = αc c.val (Nat.le_of_lt_succ c.isLt) := by
         rw [map_sum, Finset.sum_eq_single c]
         · simp only [hbc, ite_true]
           rw [eq_sub_of_add_eq' hbez, map_sub, map_one, map_mul, LinearMap.sub_apply,
-            one_apply_eq_self, mul_apply_eq_comp, haeval_gt0 c.1 hmem (Nat.le_of_lt_succ c.2),
+            one_apply_eq_self, mul_apply_eq_comp, haeval_gt0 c.val hmem (Nat.le_of_lt_succ c.isLt),
             map_zero, sub_zero]
         · intro c' _ hc'ne
-          by_cases hbc' : b < c'.1
+          by_cases hbc' : b < c'.val
           · simp only [hbc', ite_true]
-            have hc'mem : c'.1 ∈ (Finset.Ico (b + 1) (a + 1)).erase c.1 :=
-              Finset.mem_erase.mpr ⟨Fin.val_ne_of_ne hc'ne, Finset.mem_Ico.mpr ⟨by omega, c'.2⟩⟩
+            have hc'mem : c'.val ∈ (Finset.Ico (b + 1) (a + 1)).erase c.val :=
+              Finset.mem_erase.mpr ⟨Fin.val_ne_of_ne hc'ne, Finset.mem_Ico.mpr ⟨by omega, c'.isLt⟩⟩
             obtain ⟨r, hr⟩ := Finset.dvd_prod_of_mem g hc'mem
-            have hQ_eq : Q = g c'.1 * r := hr
-            rw [hQ_eq, mul_comm (g c'.1) r, ← mul_assoc, map_mul, mul_apply_eq_comp,
-              haeval_gt0 c'.1 (Finset.mem_Ico.mpr ⟨by omega, c'.2⟩) (Nat.le_of_lt_succ c'.2),
+            have hQ_eq : Q = g c'.val * r := hr
+            rw [hQ_eq, mul_comm (g c'.val) r, ← mul_assoc, map_mul, mul_apply_eq_comp,
+              haeval_gt0 c'.val (Finset.mem_Ico.mpr ⟨by omega, c'.isLt⟩)
+                  (Nat.le_of_lt_succ c'.isLt),
               map_zero]
           · simp only [hbc', ite_false, map_zero]
         · intro hnot; exact (hnot (Finset.mem_univ c)).elim
@@ -755,9 +761,9 @@ theorem exists_isCompletelyNormalElement_of_finrank_eq_prime_pow_coprime (F : Ty
   have htop : (⊤ : Submodule F E) ≤ K.restrictScalars F := by
     rw [← iSup_cyclotomicSubspace_eq_top F (a := a) hℓ hndvd hfin]
     refine iSup_le fun c ↦ ?_
-    by_cases hcb : c.1 ≤ b
-    · exact fun y hy ↦ hMb_le_K y (hmem_Mb c.1 hcb hy)
-    · exact (hαc_gen c.1 (Nat.le_of_lt_succ c.2) b (by omega)).trans
+    by_cases hcb : c.val ≤ b
+    · exact fun y hy ↦ hMb_le_K y (hmem_Mb c.val hcb hy)
+    · exact (hαc_gen c.val (Nat.le_of_lt_succ c.isLt) b (by omega)).trans
         ((φb.krylovSubmodule_le_iff_mem hK_invt).mpr (hαc_mem_K c))
   exact eq_top_iff.mpr fun x _ ↦ htop Submodule.mem_top
 

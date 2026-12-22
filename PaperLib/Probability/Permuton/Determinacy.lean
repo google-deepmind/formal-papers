@@ -3,6 +3,7 @@ module
 public import PaperLib.Probability.Permuton.Convergence
 public import Mathlib.MeasureTheory.Constructions.Pi
 
+import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Measure.FiniteMeasurePi
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -38,6 +39,11 @@ sampled permutation law of `Permuton.indep` to separate `Permuton.id ≠ Permuto
 * `ProbabilityTheory.Permuton.sampledPermLaw_indep_two`,
   `ProbabilityTheory.Permuton.id_ne_indep_of_sampledPermLaw`: evaluation of `sampledPermLaw 2` on
   `Permuton.indep` and separation witness `Permuton.id ≠ Permuton.indep`.
+
+## References
+
+* Jacopo Borga, Sourav Chatterjee, Persi Diaconis, *Permuton and local limits for the Luce
+  model*, arXiv:2509.07729 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -290,7 +296,7 @@ private lemma card_fiber_injective_eq {k n : ℕ} (S : Finset (Fin n)) (hS_card 
         Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i j hij ↦
           τ.injective (iso.injective (Subtype.ext hij))⟩, by
             ext s; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-            exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (iso (τ i)).2,
+            exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (iso (τ i)).property,
               fun hs ↦ ⟨τ.symm (iso.symm ⟨s, hs⟩), by simp⟩⟩⟩⟩
       invFun := fun ⟨a, ha⟩ ↦
         have ha_inj : Function.Injective a := (Finset.mem_filter.mp (Finset.mem_filter.mp ha).1).2
@@ -507,7 +513,7 @@ theorem abs_sampledPermLaw_empiricalPermuton_sub_patternDensity_le
       intro ⟨r, s⟩ hrs
       have hrs_ne : r ≠ s := (Finset.mem_filter.mp hrs).2
       let injMap : {a : Fin k → Fin n // a ∈ Finset.univ.filter (fun a ↦ a r = a s)} →
-          ({i : Fin k // i ≠ s} → Fin n) := fun ⟨a, _⟩ i ↦ a i.1
+          ({i : Fin k // i ≠ s} → Fin n) := fun ⟨a, _⟩ i ↦ a i.val
       have hinj : Function.Injective injMap :=
         fun ⟨a, ha⟩ ⟨b, hb⟩ hab ↦ Subtype.ext <| funext fun i ↦ by
           by_cases his : i = s
@@ -826,7 +832,7 @@ private lemma measureReal_pi_coord_rank_dev_le (μ : Permuton) {m : ℕ} (hm : 0
     have hind : g = {q | coord q ≤ u}.indicator (fun _ ↦ (1 : ℝ)) := by
       ext q; simp [g, Set.indicator]
     rw [hind, integral_indicator_const (1 : ℝ) hs, smul_eq_mul, mul_one, hprob u hu]
-  have hdev := TauCeti.measureReal_pi_deviation_le (ν := μ.toMeasure) (ι := Fin m)
+  have hdev := TauCeti.measureReal_pi_deviation_le (ν := μ.toMeasure) (ι := Fin m) (a := 0) (b := 1)
     hg_meas.aemeasurable (Eventually.of_forall fun q ↦ by dsimp [g]; split_ifs <;> norm_num)
     (half_pos hδ)
   rw [Fintype.card_fin, hint] at hdev

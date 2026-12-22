@@ -7,6 +7,7 @@ public import Mathlib.Topology.TietzeExtension
 import PaperLib.Topology.Dimension.MetricCompactification
 import PaperLib.Topology.Dimension.TotallyNormal
 import Mathlib.Analysis.Complex.Tietze
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # The Nöbeling–Pontryagin and Finite-Group Mostow Embedding Theorems
@@ -18,8 +19,8 @@ equivariant embedding and Mostow–Tietze extension theorems via left-regular co
 1. **Nerve maps and $\delta$-injective sets**: `Metric.openCoverNerveMap`, continuity, convex-hull
    membership, norm bounds, general-position $\delta$-separation, and openness and Baire density of
    `Metric.deltaInjectiveSet`.
-2. **Nöbeling–Pontryagin and sphere embeddings**: $\varepsilon$-approximation of continuous maps on
-   compact metrizable spaces by closed embeddings into `EuclideanSpace ℝ (Fin (2 * k + 1))`,
+2. **Nöbeling–Pontryagin and sphere embeddings**: $\varepsilon$-approximation of continuous maps
+   on compact metrizable spaces by closed embeddings into `EuclideanSpace ℝ (Fin (2 * k + 1))`,
    general separable metrizable embeddings, inverse stereographic projection `invStereographic`,
    sphere embeddings, and $\dim(S^k) = k$.
 3. **Finite-group Mostow embedding**: the orthogonal left-regular Hilbert space
@@ -46,7 +47,7 @@ equivariant embedding and Mostow–Tietze extension theorems via left-regular co
   `HasCoveringDimLE.exists_continuous_extension_equivariant_isEmbedding`.
 -/
 
-@[expose] public section
+public section
 
 open Function Set Filter Metric Topology TopologicalSpace
 open scoped BoundedContinuousFunction
@@ -62,7 +63,7 @@ variable {X E : Type*} [PseudoMetricSpace X]
 /-- The barycentric open-cover nerve map $\nu_{U, p} : X \to E$ associated to a finite family
 $U : \mathrm{Fin}\,r \to \mathcal{P}(X)$ and vertices $p : \mathrm{Fin}\,r \to E$, defined by
 $\nu_{U, p}(x) = \sum_{i=0}^{r-1} \varphi_{U, i}(x) p_i$. -/
-noncomputable def openCoverNerveMap [AddCommMonoid E] [Module ℝ E] {r : ℕ}
+@[expose] noncomputable def openCoverNerveMap [AddCommMonoid E] [Module ℝ E] {r : ℕ}
     (U : Fin r → Set X) (p : Fin r → E) (x : X) : E :=
   ∑ i : Fin r, openCoverPartition U i x • p i
 
@@ -89,7 +90,8 @@ theorem continuous_openCoverNerveMap [NormedAddCommGroup E] [NormedSpace ℝ E] 
 every $i$ and $y \in U_i$, then $\|\nu_{U, p}(x) - f(x)\| \le M$ for every $x \in X$. -/
 theorem norm_openCoverNerveMap_sub_le [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ}
     {U : Fin r → Set X} (hU_open : ∀ i, IsOpen (U i)) (hU_cov : (⋃ i, U i) = univ)
-    {p : Fin r → E} {f : X → E} {M : ℝ} (hp : ∀ i, ∀ y ∈ U i, ‖p i - f y‖ ≤ M) (x : X) :
+    {p : Fin r → E} {f : X → E} {M : ℝ} (hp : ∀ i, ∀ y ∈ U i, ‖p i - f y‖ ≤ M)
+    (x : X) :
     ‖openCoverNerveMap U p x - f x‖ ≤ M := by
   have hsum := sum_openCoverPartition hU_open hU_cov x
   have hdiff : openCoverNerveMap U p x - f x =
@@ -159,18 +161,20 @@ section DeltaInjectiveSet
 
 /-- The $\delta$-injective set $\mathcal{G}_\delta \subseteq C_b(X, \mathbb{R}^{2k+1})$ consisting
 of bounded continuous maps separating all pairs of points at distance at least $\delta$. -/
-def deltaInjectiveSet (X : Type*) [PseudoMetricSpace X] (k : ℕ) (δ : ℝ) :
+@[expose] def deltaInjectiveSet (X : Type*) [PseudoMetricSpace X] (k : ℕ) (δ : ℝ) :
     Set (X →ᵇ EuclideanSpace ℝ (Fin (2 * k + 1))) :=
   {f | ∀ x₁ x₂ : X, δ ≤ dist x₁ x₂ → f x₁ ≠ f x₂}
 
 /-- Definitional formula for `Metric.deltaInjectiveSet`. -/
 theorem deltaInjectiveSet_def (X : Type*) [PseudoMetricSpace X] (k : ℕ) (δ : ℝ) :
-    deltaInjectiveSet X k δ = {f | ∀ x₁ x₂ : X, δ ≤ dist x₁ x₂ → f x₁ ≠ f x₂} := rfl
+    deltaInjectiveSet X k δ =
+      {f | ∀ x₁ x₂ : X, δ ≤ dist x₁ x₂ → f x₁ ≠ f x₂} := rfl
 
 /-- Membership characterization of `Metric.deltaInjectiveSet`. -/
 @[grind =] theorem mem_deltaInjectiveSet_iff {X : Type*} [PseudoMetricSpace X] {k : ℕ}
     {δ : ℝ} {f : X →ᵇ EuclideanSpace ℝ (Fin (2 * k + 1))} :
-    f ∈ deltaInjectiveSet X k δ ↔ ∀ x₁ x₂ : X, δ ≤ dist x₁ x₂ → f x₁ ≠ f x₂ := Iff.rfl
+    f ∈ deltaInjectiveSet X k δ ↔
+      ∀ x₁ x₂ : X, δ ≤ dist x₁ x₂ → f x₁ ≠ f x₂ := Iff.rfl
 
 /-- On a compact pseudometric space $X$, `Metric.deltaInjectiveSet X k δ` is open in
 `X →ᵇ EuclideanSpace ℝ (Fin (2 * k + 1))`. -/
@@ -187,21 +191,24 @@ theorem isOpen_deltaInjectiveSet (X : Type*) [PseudoMetricSpace X] [CompactSpace
         (f.continuous.comp continuous_snd))).continuousOn
     obtain ⟨q₀, hq₀K, hmin⟩ := hK_comp.exists_isMinOn hK_ne hcont
     have hη_pos : 0 < ‖f q₀.1 - f q₀.2‖ := norm_sub_pos_iff.mpr (hf q₀.1 q₀.2 hq₀K)
-    refine ⟨‖f q₀.1 - f q₀.2‖ / 2, half_pos hη_pos, fun g hg x₁ x₂ hdist heq ↦ ?_⟩
+    refine ⟨‖f q₀.1 - f q₀.2‖ / 2, half_pos hη_pos,
+      fun g hg x₁ x₂ hdist heq ↦ ?_⟩
     have hdgf : dist g f < ‖f q₀.1 - f q₀.2‖ / 2 := Metric.mem_ball.mp hg
-    have hlow : ‖f q₀.1 - f q₀.2‖ ≤ ‖f x₁ - f x₂‖ := isMinOn_iff.mp hmin (x₁, x₂) hdist
+    have hlow : ‖f q₀.1 - f q₀.2‖ ≤ ‖f x₁ - f x₂‖ :=
+      isMinOn_iff.mp hmin (x₁, x₂) hdist
     have hd₁ : ‖g x₁ - f x₁‖ < ‖f q₀.1 - f q₀.2‖ / 2 := by
       rw [← dist_eq_norm]; exact (BoundedContinuousFunction.dist_coe_le_dist x₁).trans_lt hdgf
     have hd₂ : ‖g x₂ - f x₂‖ < ‖f q₀.1 - f q₀.2‖ / 2 := by
       rw [← dist_eq_norm]; exact (BoundedContinuousFunction.dist_coe_le_dist x₂).trans_lt hdgf
     have htri : ‖f x₁ - f x₂‖ ≤ ‖f x₁ - g x₁‖ + ‖g x₂ - f x₂‖ :=
-      calc ‖f x₁ - f x₂‖ = ‖(f x₁ - g x₁) + (g x₂ - f x₂)‖ := by rw [heq]; abel_nf
+      calc ‖f x₁ - f x₂‖ = ‖(f x₁ - g x₁) + (g x₂ - f x₂)‖ := by
+            rw [heq]; abel_nf
         _ ≤ ‖f x₁ - g x₁‖ + ‖g x₂ - f x₂‖ := norm_add_le _ _
     rw [norm_sub_rev (f x₁) (g x₁)] at htri; linarith
 
 /-- On a compact pseudometric space $X$ satisfying `HasCoveringDimLE X k`,
-`Metric.deltaInjectiveSet X k δ` is dense in `X →ᵇ EuclideanSpace ℝ (Fin (2 * k + 1))` for every
-$\delta > 0$. -/
+`Metric.deltaInjectiveSet X k δ` is dense in
+`X →ᵇ EuclideanSpace ℝ (Fin (2 * k + 1))` for every $\delta > 0$. -/
 theorem dense_deltaInjectiveSet {X : Type*} [PseudoMetricSpace X] [CompactSpace X] {k : ℕ}
     (hdim : HasCoveringDimLE X k) {δ : ℝ} (hδ : 0 < δ) :
     Dense (deltaInjectiveSet X k δ) := by
@@ -211,18 +218,21 @@ theorem dense_deltaInjectiveSet {X : Type*} [PseudoMetricSpace X] [CompactSpace 
   · obtain ⟨δ₁, hδ₁_pos, huc⟩ := Metric.uniformContinuous_iff.mp
       (CompactSpace.uniformContinuous_of_continuous f.continuous) (ε / 3) (by positivity)
     obtain ⟨r, U, hU_open, hU_cov, hU_mult, hU_diam⟩ :=
-      hasCoveringDimLE_iff_forall_pos_exists_isOpen_cover.mp hdim (min δ δ₁) (lt_min hδ hδ₁_pos)
+      hasCoveringDimLE_iff_forall_pos_exists_isOpen_cover.mp hdim (min δ δ₁)
+        (lt_min hδ hδ₁_pos)
     classical
     let p₀ : Fin r → EuclideanSpace ℝ (Fin (2 * k + 1)) :=
       fun i ↦ if h : (U i).Nonempty then f h.some else f hX.some
     obtain ⟨p, hp_gp, hp_dist⟩ :=
       EuclideanSpace.exists_inGeneralPosition_dist_lt p₀ (by positivity : 0 < ε / 3)
-    have hp_bound : ∀ i : Fin r, ∀ y ∈ U i, ‖p i - f y‖ ≤ 2 * ε / 3 := fun i y hy ↦ by
+    have hp_bound : ∀ i : Fin r, ∀ y ∈ U i, ‖p i - f y‖ ≤ 2 * ε / 3 :=
+      fun i y hy ↦ by
       have hne : (U i).Nonempty := ⟨y, hy⟩
       have hp₀_eq : p₀ i = f hne.some := by simp [p₀, hne]
       have hd_y : dist hne.some y < δ₁ :=
         (hU_diam i hne.some hne.some_mem y hy).trans_le (min_le_right _ _)
-      have hfp₀ : ‖p₀ i - f y‖ < ε / 3 := by rw [hp₀_eq, ← dist_eq_norm]; exact huc hd_y
+      have hfp₀ : ‖p₀ i - f y‖ < ε / 3 := by
+        rw [hp₀_eq, ← dist_eq_norm]; exact huc hd_y
       have hpp₀ : ‖p i - p₀ i‖ < ε / 3 := by rw [← dist_eq_norm]; exact hp_dist i
       calc ‖p i - f y‖ = ‖(p i - p₀ i) + (p₀ i - f y)‖ := by abel_nf
         _ ≤ ‖p i - p₀ i‖ + ‖p₀ i - f y‖ := norm_add_le _ _
@@ -244,7 +254,7 @@ theorem exists_mem_deltaInjectiveSet_Icc :
       f ∈ deltaInjectiveSet (Icc (0 : ℝ) 1) 0 (1 / 2) := by
   refine ⟨BoundedContinuousFunction.mkOfCompact
     ⟨fun x ↦ WithLp.toLp 2 (fun _ : Fin 1 ↦ (x : ℝ)),
-      (PiLp.continuous_toLp 2 _).comp (continuous_pi fun _ ↦ continuous_subtype_val)⟩,
+      (PiLp.continuous_toLp 2 _).comp (continuous_pi fun _ ↦ continuous_subtypeVal)⟩,
     fun x₁ x₂ hdist heq ↦ ?_⟩
   have hx : x₁ = x₂ := Subtype.ext (congr_fun (congr_arg WithLp.ofLp heq) 0)
   subst hx; simp at hdist; linarith
@@ -321,7 +331,7 @@ end NobelingPontryaginTheorem
 section StereographicAndSphereDimension
 
 /-- The north pole $e_0 = (1, 0, \dots, 0)$ of the unit sphere $S^n \subseteq \mathbb{R}^{n+1}$. -/
-noncomputable def sphereNorthPole (n : ℕ) :
+@[expose] noncomputable def sphereNorthPole (n : ℕ) :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 :=
   ⟨EuclideanSpace.single 0 1, by simp⟩
 
@@ -335,29 +345,30 @@ theorem sphereNorthPole_def (n : ℕ) :
 
 private lemma sphere_apply_zero_sq_add_sum_succ_sq {n : ℕ}
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
-    (x.1 0) ^ 2 + ∑ i : Fin n, (x.1 i.succ) ^ 2 = 1 := by
-  have hnorm : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
-  have hsq : ∑ j : Fin (n + 1), (x.1 j) ^ 2 = 1 := by
+    (x.val 0) ^ 2 + ∑ i : Fin n, (x.val i.succ) ^ 2 = 1 := by
+  have hnorm : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
+  have hsq : ∑ j : Fin (n + 1), (x.val j) ^ 2 = 1 := by
     rw [← EuclideanSpace.real_norm_sq_eq, hnorm, one_pow]
   rwa [Fin.sum_univ_succ] at hsq
 
 private lemma sphere_eq_northPole_iff {n : ℕ}
     {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1} :
-    x = sphereNorthPole n ↔ x.1 0 = 1 := by
-  refine ⟨fun h ↦ by subst h; simp, fun hx0 ↦ Subtype.ext <| PiLp.ext <| Fin.cases (by simp [hx0])
-    fun i ↦ ?_⟩
-  have hsum : ∑ j : Fin n, (x.1 j.succ) ^ 2 = 0 := by
-    linarith [sphere_apply_zero_sq_add_sum_succ_sq x, show (x.1 0) ^ 2 = 1 by rw [hx0]; ring]
-  have hi0 : (x.1 i.succ) ^ 2 = 0 :=
+    x = sphereNorthPole n ↔ x.val 0 = 1 := by
+  refine ⟨fun h ↦ by subst h; simp, fun hx0 ↦ Subtype.ext <| PiLp.ext <|
+    Fin.cases (by simp [hx0]) fun i ↦ ?_⟩
+  have hsum : ∑ j : Fin n, (x.val j.succ) ^ 2 = 0 := by
+    linarith [sphere_apply_zero_sq_add_sum_succ_sq x, show (x.val 0) ^ 2 = 1 by rw [hx0]; ring]
+  have hi0 : (x.val i.succ) ^ 2 = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp hsum i (Finset.mem_univ i)
   simp [sq_eq_zero_iff.mp hi0]
 
 private lemma one_sub_apply_zero_pos_of_ne_northPole {n : ℕ}
     {x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1} (hx : x ≠ sphereNorthPole n) :
-    0 < 1 - x.1 0 := by
-  have hne : x.1 0 ≠ 1 := sphere_eq_northPole_iff.not.mp hx
-  have hle : (x.1 0) ^ 2 ≤ 1 := by
-    have hnonneg : 0 ≤ ∑ i : Fin n, (x.1 i.succ) ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+    0 < 1 - x.val 0 := by
+  have hne : x.val 0 ≠ 1 := sphere_eq_northPole_iff.not.mp hx
+  have hle : (x.val 0) ^ 2 ≤ 1 := by
+    have hnonneg : 0 ≤ ∑ i : Fin n, (x.val i.succ) ^ 2 :=
+      Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     linarith [sphere_apply_zero_sq_add_sum_succ_sq x]
   exact sub_pos.mpr (lt_of_le_of_ne (by nlinarith) hne)
 
@@ -386,7 +397,7 @@ theorem invStereographicAux_mem_sphere {n : ℕ} (y : EuclideanSpace ℝ (Fin n)
 /-- Explicit inverse stereographic projection $\mathbb{R}^n \to S^n$ from the north pole
 $e_0 = (1, 0, \dots, 0)$, sending $y \in \mathbb{R}^n$ to
 $\bigl(\frac{\|y\|^2 - 1}{\|y\|^2 + 1}, \frac{2 y}{\|y\|^2 + 1}\bigr) \in S^n$. -/
-noncomputable def invStereographic (n : ℕ) (y : EuclideanSpace ℝ (Fin n)) :
+@[expose] noncomputable def invStereographic (n : ℕ) (y : EuclideanSpace ℝ (Fin n)) :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 :=
   ⟨WithLp.toLp 2 (Fin.cons ((‖y‖ ^ 2 - 1) / (‖y‖ ^ 2 + 1))
     (fun i : Fin n ↦ 2 * y i / (‖y‖ ^ 2 + 1))), invStereographicAux_mem_sphere y⟩
@@ -425,43 +436,47 @@ theorem continuous_invStereographic (n : ℕ) : Continuous (invStereographic n) 
 
 /-- Explicit homeomorphism between `EuclideanSpace ℝ (Fin n)` and the punctured unit sphere
 $S^n \setminus \{e_0\}$ induced by inverse stereographic projection. -/
-noncomputable def invStereographicHomeomorph (n : ℕ) :
+@[expose] noncomputable def invStereographicHomeomorph (n : ℕ) :
     EuclideanSpace ℝ (Fin n) ≃ₜ
       ({sphereNorthPole n}ᶜ : Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) where
   toFun y := ⟨invStereographic n y, invStereographic_ne_sphereNorthPole n y⟩
-  invFun x := WithLp.toLp 2 fun i : Fin n ↦ x.1.1 i.succ / (1 - x.1.1 0)
+  invFun x := WithLp.toLp 2 fun i : Fin n ↦ x.val.val i.succ / (1 - x.val.val 0)
   left_inv y := by
     ext i; have hd : 0 < ‖y‖ ^ 2 + 1 := by positivity
     change (2 * y i / (‖y‖ ^ 2 + 1)) / (1 - (‖y‖ ^ 2 - 1) / (‖y‖ ^ 2 + 1)) = y i
     field_simp; ring
   right_inv x := by
     ext1; ext1
-    let y : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 fun i : Fin n ↦ x.1.1 i.succ / (1 - x.1.1 0)
-    have hpos : 0 < 1 - x.1.1 0 := one_sub_apply_zero_pos_of_ne_northPole x.2
-    have hne : 1 - x.1.1 0 ≠ 0 := hpos.ne'
-    have hy_sq : ‖y‖ ^ 2 = (1 + x.1.1 0) / (1 - x.1.1 0) := by
+    let y : EuclideanSpace ℝ (Fin n) :=
+      WithLp.toLp 2 fun i : Fin n ↦ x.val.val i.succ / (1 - x.val.val 0)
+    have hpos : 0 < 1 - x.val.val 0 := one_sub_apply_zero_pos_of_ne_northPole x.property
+    have hne : 1 - x.val.val 0 ≠ 0 := hpos.ne'
+    have hy_sq : ‖y‖ ^ 2 = (1 + x.val.val 0) / (1 - x.val.val 0) := by
       rw [EuclideanSpace.real_norm_sq_eq]
       have hsum :
-          ∑ i : Fin n, (y i) ^ 2 = (∑ i : Fin n, (x.1.1 i.succ) ^ 2) / (1 - x.1.1 0) ^ 2 := by
+          ∑ i : Fin n, (y i) ^ 2 =
+              (∑ i : Fin n, (x.val.val i.succ) ^ 2) / (1 - x.val.val 0) ^ 2 := by
         rw [Finset.sum_div]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-        change (x.1.1 i.succ / (1 - x.1.1 0)) ^ 2 = (x.1.1 i.succ) ^ 2 / (1 - x.1.1 0) ^ 2
+        change (x.val.val i.succ / (1 - x.val.val 0)) ^ 2 =
+            (x.val.val i.succ) ^ 2 / (1 - x.val.val 0) ^ 2
         rw [div_pow]
-      have hnum : ∑ i : Fin n, (x.1.1 i.succ) ^ 2 = 1 - (x.1.1 0) ^ 2 := by
-        linarith [sphere_apply_zero_sq_add_sum_succ_sq x.1]
+      have hnum : ∑ i : Fin n, (x.val.val i.succ) ^ 2 = 1 - (x.val.val 0) ^ 2 := by
+        linarith [sphere_apply_zero_sq_add_sum_succ_sq x.val]
       rw [hsum, hnum]; field_simp; ring
-    have hd : ‖y‖ ^ 2 + 1 = 2 / (1 - x.1.1 0) := by rw [hy_sq]; field_simp; ring
+    have hd : ‖y‖ ^ 2 + 1 = 2 / (1 - x.val.val 0) := by rw [hy_sq]; field_simp; ring
     refine PiLp.ext (Fin.cases ?_ fun i ↦ ?_)
-    · change (‖y‖ ^ 2 - 1) / (‖y‖ ^ 2 + 1) = x.1.1 0; rw [hd, hy_sq]; field_simp; ring
-    · change 2 * (x.1.1 i.succ / (1 - x.1.1 0)) / (‖y‖ ^ 2 + 1) = x.1.1 i.succ; rw [hd]; field_simp
+    · change (‖y‖ ^ 2 - 1) / (‖y‖ ^ 2 + 1) = x.val.val 0; rw [hd, hy_sq]; field_simp; ring
+    · change 2 * (x.val.val i.succ / (1 - x.val.val 0)) / (‖y‖ ^ 2 + 1) = x.val.val i.succ
+      rw [hd]; field_simp
   continuous_toFun := (continuous_invStereographic n).subtype_mk _
   continuous_invFun := by
     refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
     have hval : Continuous (fun x : ({sphereNorthPole n}ᶜ :
-        Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) ↦ x.1.1) :=
-      continuous_subtype_val.comp continuous_subtype_val
+        Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) ↦ x.val.val) :=
+      continuous_subtypeVal.comp continuous_subtypeVal
     exact ((PiLp.continuous_apply 2 _ i.succ).comp hval).div
       (continuous_const.sub ((PiLp.continuous_apply 2 _ 0).comp hval))
-      fun x ↦ (one_sub_apply_zero_pos_of_ne_northPole x.2).ne'
+      fun x ↦ (one_sub_apply_zero_pos_of_ne_northPole x.property).ne'
 
 /-- Coercion of `invStereographicHomeomorph n y` to the unit sphere equals
 `invStereographic n y`. -/
@@ -474,7 +489,7 @@ noncomputable def invStereographicHomeomorph (n : ℕ) :
 @[simp, grind =] theorem invStereographicHomeomorph_symm_apply (n : ℕ)
     (x : ({sphereNorthPole n}ᶜ : Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)))
     (i : Fin n) :
-    (invStereographicHomeomorph n).symm x i = x.1.1 i.succ / (1 - x.1.1 0) := rfl
+    (invStereographicHomeomorph n).symm x i = x.val.val i.succ / (1 - x.val.val 0) := rfl
 
 /-- Inverse stereographic projection `invStereographic n` is an open topological embedding of
 `EuclideanSpace ℝ (Fin n)` into $S^n$. -/
@@ -495,7 +510,8 @@ embedding into the $(2k + 1)$-sphere $S^{2k+1} \subseteq \mathbb{R}^{2k+2}$. -/
 theorem HasCoveringDimLE.exists_isClosedEmbedding_sphere {X : Type*}
     [TopologicalSpace X] [MetrizableSpace X] [CompactSpace X] {k : ℕ}
     (hdim : HasCoveringDimLE X k) :
-    ∃ f : X → Metric.sphere (0 : EuclideanSpace ℝ (Fin (2 * k + 2))) 1, IsClosedEmbedding f := by
+    ∃ f : X → Metric.sphere (0 : EuclideanSpace ℝ (Fin (2 * k + 2))) 1,
+      IsClosedEmbedding f := by
   obtain ⟨g, hg⟩ := hdim.exists_isClosedEmbedding_euclideanSpace
   exact ⟨invStereographic (2 * k + 1) ∘ g,
     ((continuous_invStereographic (2 * k + 1)).comp hg.continuous).isClosedEmbedding
@@ -569,19 +585,21 @@ end StereographicAndSphereDimension
 section MostowEquivariantEmbedding
 
 /-- The orthogonal left-regular representation space $V_{G, \alpha} := \ell^2(G \times \alpha,
-\mathbb{R})$ modeled on `EuclideanSpace ℝ (G × α)`, carrying the isometric left-regular $G$-action
-$(g \cdot v)(h, i) = v(g^{-1} h, i)$. -/
-def MostowRegularSpace (G : Type u) (α : Type v) : Type (max u v) :=
+\mathbb{R})$ modeled on `EuclideanSpace ℝ (G × α)`, carrying the isometric left-regular
+$G$-action $(g \cdot v)(h, i) = v(g^{-1} h, i)$. -/
+@[expose] def MostowRegularSpace (G : Type u) (α : Type v) : Type (max u v) :=
   EuclideanSpace ℝ (G × α)
 
 namespace MostowRegularSpace
 
 /-- Coordinate evaluation on `MostowRegularSpace G α`. -/
-instance instCoeFun (G α : Type*) : CoeFun (MostowRegularSpace G α) (fun _ ↦ G × α → ℝ) where
+instance instCoeFun (G α : Type*) :
+    CoeFun (MostowRegularSpace G α) (fun _ ↦ G × α → ℝ) where
   coe v := WithLp.ofLp (p := 2) (V := G × α → ℝ) v
 
-/-- Constructs a vector in `MostowRegularSpace G α` from a coordinate function `G × α → ℝ`. -/
-def ofFn {G α : Type*} (f : G × α → ℝ) : MostowRegularSpace G α := WithLp.toLp 2 f
+/-- Constructs a vector in `MostowRegularSpace G α` from a coordinate function
+`G × α → ℝ`. -/
+@[expose] def ofFn {G α : Type*} (f : G × α → ℝ) : MostowRegularSpace G α := WithLp.toLp 2 f
 
 /-- Definitional formula for `MostowRegularSpace.ofFn`. -/
 theorem ofFn_def {G α : Type*} (f : G × α → ℝ) : ofFn f = WithLp.toLp 2 f := rfl
@@ -626,7 +644,7 @@ instance instTietzeExtension (G α : Type*) [Fintype G] [Fintype α] :
 
 /-- Left-regular group action $(g \cdot v)(h, i) = v(g^{-1} h, i)$ of `G` on
 `MostowRegularSpace G α`. -/
-instance (priority := high) instMulAction (G α : Type*) [Group G] :
+instance instMulAction (G α : Type*) [Group G] :
     MulAction G (MostowRegularSpace G α) where
   smul g v := ofFn fun p ↦ v (g⁻¹ * p.1, p.2)
   one_smul v := MostowRegularSpace.ext fun p ↦ by change v (1⁻¹ * p.1, p.2) = v p; simp
@@ -655,7 +673,7 @@ theorem smul_apply_mk {G α : Type*} [Group G] (g h : G) (v : MostowRegularSpace
     (v : MostowRegularSpace G α) (p : G × α) : (c • v) p = c * v p := rfl
 
 /-- Distributive left-regular action of `G` on `MostowRegularSpace G α`. -/
-instance (priority := high) instDistribMulAction (G α : Type*) [Group G] [Fintype G] [Fintype α] :
+instance instDistribMulAction (G α : Type*) [Group G] [Fintype G] [Fintype α] :
     DistribMulAction G (MostowRegularSpace G α) where
   smul_zero _ := MostowRegularSpace.ext fun _ ↦ rfl
   smul_add _ _ _ := MostowRegularSpace.ext fun _ ↦ rfl
@@ -669,6 +687,7 @@ instance instSMulCommClass (G α : Type*) [Group G] [Fintype G] [Fintype α] :
 end MostowRegularSpace
 
 /-- Each $g \in G$ acts on `MostowRegularSpace G α` as a real linear isometry equivalence. -/
+@[expose]
 noncomputable def mostowRegularActionEquiv {G α : Type*} [Group G] [Fintype G] [Fintype α]
     (g : G) : MostowRegularSpace G α ≃ₗᵢ[ℝ] MostowRegularSpace G α :=
   LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ ((Equiv.mulLeft g).prodCongr (Equiv.refl α))
@@ -676,7 +695,8 @@ noncomputable def mostowRegularActionEquiv {G α : Type*} [Group G] [Fintype G] 
 /-- Definitional formula for `mostowRegularActionEquiv`. -/
 theorem mostowRegularActionEquiv_def {G α : Type*} [Group G] [Fintype G] [Fintype α] (g : G) :
     mostowRegularActionEquiv (α := α) g =
-      LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ ((Equiv.mulLeft g).prodCongr (Equiv.refl α)) := rfl
+      LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
+        ((Equiv.mulLeft g).prodCongr (Equiv.refl α)) := rfl
 
 /-- `mostowRegularActionEquiv g` evaluates as left-regular scalar multiplication by `g`. -/
 @[simp, grind =] theorem mostowRegularActionEquiv_apply {G α : Type*} [Group G] [Fintype G]
@@ -718,8 +738,10 @@ end MostowRegularSpace
 
 /-- Canonical linear isometry equivalence identifying `MostowRegularSpace G α` with
 `EuclideanSpace ℝ (Fin (Fintype.card G * Fintype.card α))`. -/
+@[expose]
 noncomputable def mostowRegularSpaceEquivEuclidean (G α : Type*) [Fintype G] [Fintype α] :
-    MostowRegularSpace G α ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (Fintype.card G * Fintype.card α)) :=
+    MostowRegularSpace G α ≃ₗᵢ[ℝ]
+      EuclideanSpace ℝ (Fin (Fintype.card G * Fintype.card α)) :=
   LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
     ((Fintype.equivFin (G × α)).trans (finCongr (Fintype.card_prod G α)))
 
@@ -749,7 +771,7 @@ theorem hasCoveringDimLE_mostowRegularSpace (G α : Type*) [Fintype G] [Fintype 
 /-- The orbit-coinduced map $\Phi_{G, f} : X_0 \to V_{G, \alpha}$ associated to a $G$-set $X_0$ and
 a map $f : X_0 \to \ell^2(\alpha, \mathbb{R})$, defined by $\Phi_{G, f}(x)(h, i) = f(h^{-1} \cdot
 x)_i$. -/
-def mostowCoinducedMap (G : Type*) [Group G] {α X₀ : Type*} [MulAction G X₀]
+@[expose] def mostowCoinducedMap (G : Type*) [Group G] {α X₀ : Type*} [MulAction G X₀]
     (f : X₀ → EuclideanSpace ℝ α) (x : X₀) : MostowRegularSpace G α :=
   MostowRegularSpace.ofFn fun p ↦ f (p.1⁻¹ • x) p.2
 
@@ -847,10 +869,11 @@ theorem HasCoveringDimLE.exists_continuous_extension_equivariant_isEmbedding {G 
     (hdim : HasCoveringDimLE s k) :
     ∃ φ : X → MostowRegularSpace G (Fin (2 * k + 1)),
       Continuous φ ∧ IsEmbedding (s.domRestrict φ) ∧
-        ∀ (g : G) (x : s), φ (g • x).1 = g • φ x.1 := by
+        ∀ (g : G) (x : s), φ (g • x).val = g • φ x.val := by
   obtain ⟨Φ, hΦ_eq, hΦ_emb⟩ := hdim.exists_equivariant_isEmbedding (G := G)
   obtain ⟨φ, hφ_rest⟩ := ContinuousMap.exists_restrict_eq hs ⟨Φ, hΦ_emb.continuous⟩
-  have hrest : s.domRestrict φ = Φ := funext fun x ↦ congr_fun (congr_arg DFunLike.coe hφ_rest) x
+  have hrest : s.domRestrict φ = Φ :=
+    funext fun x ↦ congr_fun (congr_arg DFunLike.coe hφ_rest) x
   refine ⟨φ, φ.continuous, hrest ▸ hΦ_emb, fun g x ↦ ?_⟩
   change s.domRestrict φ (g • x) = g • s.domRestrict φ x
   rw [hrest, hΦ_eq]
@@ -865,7 +888,8 @@ theorem exists_smul_ne_perm_fin_two :
     MostowRegularSpace.ofFn fun p ↦ if p.1 = 1 then 1 else 0
   refine ⟨Equiv.swap 0 1, v, fun h ↦ ?_⟩
   have heval : (Equiv.swap (0 : Fin 2) 1 • v) (1, 0) = v (1, 0) :=
-    congr_fun (congr_arg (fun w : MostowRegularSpace (Equiv.Perm (Fin 2)) (Fin 1) ↦ (w : _ → ℝ)) h)
+    congr_fun
+      (congr_arg (fun w : MostowRegularSpace (Equiv.Perm (Fin 2)) (Fin 1) ↦ (w : _ → ℝ)) h)
       (1, 0)
   have hne : (Equiv.swap (0 : Fin 2) 1)⁻¹ * 1 ≠ 1 := by decide
   change (if (Equiv.swap (0 : Fin 2) 1)⁻¹ * 1 = 1 then (1 : ℝ) else 0) =

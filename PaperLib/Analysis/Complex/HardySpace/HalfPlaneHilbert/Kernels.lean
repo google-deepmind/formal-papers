@@ -38,6 +38,11 @@ rational basis elements `Hardy.halfPlaneRationalPower` on `Hardy.HalfPlaneHardy`
   `Hardy.halfPlaneFunction_halfPlaneRationalPower`, `Hardy.ae_halfPlaneRationalPower`,
   `Hardy.diskFunction_cayleyHardyEquiv_symm_rationalPower`,
   `Hardy.norm_halfPlaneRationalPower_zero_sq`.
+
+## References
+
+* Yuxia Liang, Jonathan R. Partington, *Cyclic nearly invariant subspaces for semigroups of
+  isometries*, arXiv:2309.08306 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,7 +64,7 @@ private abbrev LinfT := Lp ℂ ∞ μT
 
 private abbrev toC (t : UnitAddCircle) : ℂ := (AddCircle.toCircle t : ℂ)
 
-private lemma cont_toC : Continuous toC := continuous_subtype_val.comp AddCircle.continuous_toCircle
+private lemma cont_toC : Continuous toC := continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 private lemma add_conj_ne_zero {s w : ℂ} (hs : 0 ≤ s.re) (hw : 0 < w.re) :
     s + starRingEnd ℂ w ≠ 0 := fun h ↦ by

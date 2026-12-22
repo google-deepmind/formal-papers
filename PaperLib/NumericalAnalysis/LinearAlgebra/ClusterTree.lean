@@ -61,6 +61,11 @@ Foundational geometric and combinatorial infrastructure for hierarchical
   `ClusterTree.card_leaves_bisectClusterTree`,
   `ClusterTree.sum_card_indexSet_at_level_bisectClusterTree`,
   `ClusterTree.mem_boxOf_of_mem_indexSet`.
+
+## References
+
+* Abraham Khan, Chao Chen, Vishwas Rao, Arvind K. Saibaba, *Parametric Hierarchical Matrix
+  Approximations to Kernel Matrices*, arXiv:2511.03109 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -372,15 +377,15 @@ theorem existsUnique_bisectMem {d : ℕ} {B : Box d} {x : EuclideanSpace ℝ (Fi
     by_cases hlt : x i < (B.lo i + B.hi i) / 2
     · simp only [hlt, ↓reduceIte]
       by_contra hne
-      have hne_val : (c i).1 ≠ 0 := fun h ↦ hne (Fin.ext h)
-      have hlt2 := (c i).2
+      have hne_val : (c i).val ≠ 0 := fun h ↦ hne (Fin.ext h)
+      have hlt2 := (c i).isLt
       have h1 : c i = 1 := Fin.ext (by omega)
       simp only [h1, one_ne_zero, ↓reduceIte] at hci
       linarith [hci.1]
     · simp only [hlt, ↓reduceIte]
       by_contra hne
-      have hne_val : (c i).1 ≠ 1 := fun h ↦ hne (Fin.ext h)
-      have hlt2 := (c i).2
+      have hne_val : (c i).val ≠ 1 := fun h ↦ hne (Fin.ext h)
+      have hlt2 := (c i).isLt
       have h0 : c i = 0 := Fin.ext (by omega)
       simp only [h0, ↓reduceIte] at hci
       exact hlt hci.2
@@ -402,14 +407,14 @@ private lemma tail_snoc {α : Type*} {l : ℕ} (p : Fin (l + 1) → α) (c : α)
     (fun j : Fin (l + 1) ↦ (Fin.snoc (α := fun _ ↦ α) p c) j.succ) =
       Fin.snoc (α := fun _ ↦ α) (fun j : Fin l ↦ p j.succ) c := by
   funext j
-  by_cases hj : j.1 < l
-  · let j' : Fin l := ⟨j.1, hj⟩
+  by_cases hj : j.val < l
+  · let j' : Fin l := ⟨j.val, hj⟩
     have h1 : (Fin.snoc (α := fun _ ↦ α) p c) j.succ = p j'.succ := by
       rw [show j.succ = j'.succ.castSucc from Fin.ext rfl, Fin.snoc_castSucc]
     have h2 : (Fin.snoc (α := fun _ ↦ α) (fun k : Fin l ↦ p k.succ) c) j = p j'.succ := by
       rw [show j = j'.castSucc from Fin.ext rfl, Fin.snoc_castSucc]
     exact h1.trans h2.symm
-  · have hjl : j.1 = l := by omega
+  · have hjl : j.val = l := by omega
     have h1 : (Fin.snoc (α := fun _ ↦ α) p c) j.succ = c := by
       rw [show j.succ = Fin.last (l + 1) from Fin.ext (by simp [hjl]), Fin.snoc_last]
     have h2 : (Fin.snoc (α := fun _ ↦ α) (fun k : Fin l ↦ p k.succ) c) j = c := by
@@ -563,7 +568,7 @@ section GridCoord
 length-`l` bisection path `p`. -/
 def gridCoord {d : ℕ} : {l : ℕ} → (Fin l → (Fin d → Fin 2)) → Fin d → ℕ
   | 0, _, _ => 0
-  | l + 1, p, i => (p 0 i).1 * 2 ^ l + gridCoord (fun j ↦ p j.succ) i
+  | l + 1, p, i => (p 0 i).val * 2 ^ l + gridCoord (fun j ↦ p j.succ) i
 
 @[simp, grind =]
 theorem gridCoord_zero {d : ℕ} (p : Fin 0 → (Fin d → Fin 2)) (i : Fin d) :
@@ -572,13 +577,13 @@ theorem gridCoord_zero {d : ℕ} (p : Fin 0 → (Fin d → Fin 2)) (i : Fin d) :
 
 /-- Recursive step for `gridCoord` at successor depth. -/
 theorem gridCoord_succ {d l : ℕ} (p : Fin (l + 1) → (Fin d → Fin 2)) (i : Fin d) :
-    gridCoord p i = (p 0 i).1 * 2 ^ l + gridCoord (fun j ↦ p j.succ) i :=
+    gridCoord p i = (p 0 i).val * 2 ^ l + gridCoord (fun j ↦ p j.succ) i :=
   rfl
 
 /-- Appending a bisection choice `c` at the end doubles `gridCoord` and adds `(c i).1`. -/
 @[simp, grind =]
 theorem gridCoord_snoc {d l : ℕ} (p : Fin l → (Fin d → Fin 2)) (c : Fin d → Fin 2) (i : Fin d) :
-    gridCoord (Fin.snoc p c) i = 2 * gridCoord p i + (c i).1 := by
+    gridCoord (Fin.snoc p c) i = 2 * gridCoord p i + (c i).val := by
   induction l with
   | zero =>
     rw [gridCoord_succ, gridCoord_zero, gridCoord_zero,
@@ -597,7 +602,7 @@ theorem gridCoord_lt {d l : ℕ} (p : Fin l → (Fin d → Fin 2)) (i : Fin d) :
   | zero => simp
   | succ l ih =>
     rw [gridCoord_succ, pow_succ']
-    have hp0 : (p 0 i).1 ≤ 1 := Nat.le_of_lt_succ (p 0 i).2
+    have hp0 : (p 0 i).val ≤ 1 := Nat.le_of_lt_succ (p 0 i).isLt
     nlinarith [ih (fun j ↦ p j.succ)]
 
 /-- The coordinate map `p ↦ gridCoord p` is injective on paths of fixed depth `l`. -/
@@ -607,22 +612,22 @@ theorem gridCoord_injective (d l : ℕ) :
   induction l with
   | zero => exact funext fun j ↦ Fin.elim0 j
   | succ l ih =>
-    have hcoord : ∀ i, (p 0 i).1 * 2 ^ l + gridCoord (fun j ↦ p j.succ) i =
-        (q 0 i).1 * 2 ^ l + gridCoord (fun j ↦ q j.succ) i := fun i ↦ by
+    have hcoord : ∀ i, (p 0 i).val * 2 ^ l + gridCoord (fun j ↦ p j.succ) i =
+        (q 0 i).val * 2 ^ l + gridCoord (fun j ↦ q j.succ) i := fun i ↦ by
       simpa only [gridCoord_succ] using congrFun hpq i
     have hpow : 0 < 2 ^ l := Nat.two_pow_pos l
     have h0 : p 0 = q 0 := by
       funext i
       have hp_lt := gridCoord_lt (fun j ↦ p j.succ) i
       have hq_lt := gridCoord_lt (fun j ↦ q j.succ) i
-      have hp_le : (p 0 i).1 ≤ 1 := Nat.le_of_lt_succ (p 0 i).2
-      have hq_le : (q 0 i).1 ≤ 1 := Nat.le_of_lt_succ (q 0 i).2
+      have hp_le : (p 0 i).val ≤ 1 := Nat.le_of_lt_succ (p 0 i).isLt
+      have hq_le : (q 0 i).val ≤ 1 := Nat.le_of_lt_succ (q 0 i).isLt
       have hci := hcoord i
       exact Fin.ext (by nlinarith)
     have htail : (fun j : Fin l ↦ p j.succ) = (fun j : Fin l ↦ q j.succ) := by
       refine ih (funext fun i ↦ ?_)
       have hci := hcoord i
-      have h0i : (p 0 i).1 = (q 0 i).1 := congrArg Fin.val (congrFun h0 i)
+      have h0i : (p 0 i).val = (q 0 i).val := congrArg Fin.val (congrFun h0 i)
       rw [h0i] at hci
       exact Nat.add_left_cancel hci
     funext j
@@ -650,9 +655,9 @@ private lemma iterBisect_endpoints {d l : ℕ} (B : Box d) (p : Fin l → (Fin d
     simp only [bisectChild_lo]
     by_cases hp0 : p 0 i = 0
     · simp [hp0]
-    · have hp1 : (p 0 i).1 = 1 := by
-        have hlt := (p 0 i).2
-        have hne : (p 0 i).1 ≠ 0 := fun h ↦ hp0 (Fin.ext h)
+    · have hp1 : (p 0 i).val = 1 := by
+        have hlt := (p 0 i).isLt
+        have hne : (p 0 i).val ≠ 0 := fun h ↦ hp0 (Fin.ext h)
         omega
       simp only [hp0, ↓reduceIte, hp1, Nat.cast_one, one_mul]
       have h2pow : (2 : ℝ) ^ (l + 1) = 2 * (2 : ℝ) ^ l := by rw [pow_succ']
@@ -890,9 +895,9 @@ instance instDecidableEq (d lmax : ℕ) : DecidableEq (DyadicNode d lmax)
 /-- Canonical bijection between `DyadicNode d lmax` and the finite dependent sum over levels
 `0 ≤ l ≤ lmax`. -/
 def equivSigma (d lmax : ℕ) :
-    DyadicNode d lmax ≃ Σ l : Fin (lmax + 1), (Fin l.1 → (Fin d → Fin 2)) where
+    DyadicNode d lmax ≃ Σ l : Fin (lmax + 1), (Fin l.val → (Fin d → Fin 2)) where
   toFun σ := ⟨⟨σ.level, Nat.lt_succ_of_le σ.le_lmax⟩, σ.path⟩
-  invFun x := ⟨x.1.1, Nat.le_of_lt_succ x.1.2, x.2⟩
+  invFun x := ⟨x.1.val, Nat.le_of_lt_succ x.1.isLt, x.2⟩
   left_inv σ := by cases σ; rfl
   right_inv x := by rcases x with ⟨⟨_, _⟩, _⟩; rfl
 
@@ -1042,13 +1047,13 @@ theorem bisectParent_some_iff {d lmax : ℕ} {σ p : DyadicNode d lmax} :
         (Fin.snoc (α := fun _ ↦ Fin d → Fin 2)
           (σ.ancestor (σ.level - 1) (Nat.sub_le _ 1)).path
           (σ.path ⟨σ.level - 1, by omega⟩)) (Fin.cast hlev j)
-      by_cases hj : j.1 < σ.level - 1
+      by_cases hj : j.val < σ.level - 1
       · have hcast :
             (Fin.cast hlev j : Fin ((σ.ancestor (σ.level - 1) (Nat.sub_le _ 1)).level + 1)) =
-            (⟨j.1, hj⟩ : Fin (σ.ancestor (σ.level - 1) (Nat.sub_le _ 1)).level).castSucc :=
+            (⟨j.val, hj⟩ : Fin (σ.ancestor (σ.level - 1) (Nat.sub_le _ 1)).level).castSucc :=
           Fin.ext rfl
         rw [hcast, Fin.snoc_castSucc]; rfl
-      · have hjl : j.1 = σ.level - 1 := by omega
+      · have hjl : j.val = σ.level - 1 := by omega
         have hcast :
             (Fin.cast hlev j : Fin ((σ.ancestor (σ.level - 1) (Nat.sub_le _ 1)).level + 1)) =
             Fin.last (σ.ancestor (σ.level - 1) (Nat.sub_le _ 1)).level :=
@@ -1062,12 +1067,12 @@ theorem bisectParent_some_iff {d lmax : ℕ} {σ p : DyadicNode d lmax} :
     congr 1
     apply DyadicNode.ext (by simp)
     intro j
-    have hj : j.1 < p.level := by simp only [DyadicNode.ancestor_level] at j; exact j.2
+    have hj : j.val < p.level := by simp only [DyadicNode.ancestor_level] at j; exact j.isLt
     change (Fin.snoc (α := fun _ ↦ Fin d → Fin 2) p.path c)
         (Fin.castLE (Nat.sub_le (p.level + 1) 1) (Fin.cast (by simp) j)) =
       p.path (Fin.cast (by simp) j)
     rw [show Fin.castLE (Nat.sub_le (p.level + 1) 1) (Fin.cast (by simp) j) =
-        (⟨j.1, hj⟩ : Fin p.level).castSucc from Fin.ext rfl, Fin.snoc_castSucc]
+        (⟨j.val, hj⟩ : Fin p.level).castSucc from Fin.ext rfl, Fin.snoc_castSucc]
     rfl
 
 /-- Characterization of `bisectParent σ = none` as `σ = DyadicNode.root d lmax`. -/
@@ -1284,9 +1289,9 @@ private lemma quadrantNode2D_indexSet (a b : Fin 2) (k : Fin 4)
     have hm := (hk i).mp h; exact ⟨hm, Box.bisectMem_implies_mem_bisectChild hm⟩⟩
 
 private lemma cornerPath2D_endpoints (a : Fin 2) (i : Fin 2) :
-    (unitSquare2D.iterBisect (cornerPath2D a)).lo i = (a.1 : ℝ) * 3 / 4 ∧
-    (unitSquare2D.iterBisect (cornerPath2D a)).hi i = (a.1 : ℝ) * 3 / 4 + 1 / 4 := by
-  have hg : gridCoord (cornerPath2D a) i = a.1 * 2 + a.1 := by simp [gridCoord, cornerPath2D]
+    (unitSquare2D.iterBisect (cornerPath2D a)).lo i = (a.val : ℝ) * 3 / 4 ∧
+    (unitSquare2D.iterBisect (cornerPath2D a)).hi i = (a.val : ℝ) * 3 / 4 + 1 / 4 := by
+  have hg : gridCoord (cornerPath2D a) i = a.val * 2 + a.val := by simp [gridCoord, cornerPath2D]
   rw [unitSquare2D, Box.iterBisect_cube_lo, Box.iterBisect_cube_hi, hg]
   fin_cases a <;> constructor <;> norm_num
 
@@ -1394,9 +1399,9 @@ theorem not_isAdmissible_unitSquare2D_witnesses :
     have hdiam : ((quadrantNode2D 0 0).boxOf unitSquare2D).diam = Real.sqrt 2 / 2 := by
       rw [DyadicNode.diam_boxOf, unitSquare2D, Box.diam_cube]; norm_num [quadrantNode2D]
     have hq_lo_hi : ∀ (a : Fin 2) (i : Fin 2),
-        ((quadrantNode2D a a).boxOf unitSquare2D).lo i = (a.1 : ℝ) / 2 ∧
-        ((quadrantNode2D a a).boxOf unitSquare2D).hi i = (a.1 : ℝ) / 2 + 1 / 2 := fun a i ↦ by
-      have hg : gridCoord (quadrantNode2D a a).path i = a.1 := by
+        ((quadrantNode2D a a).boxOf unitSquare2D).lo i = (a.val : ℝ) / 2 ∧
+        ((quadrantNode2D a a).boxOf unitSquare2D).hi i = (a.val : ℝ) / 2 + 1 / 2 := fun a i ↦ by
+      have hg : gridCoord (quadrantNode2D a a).path i = a.val := by
         fin_cases i <;> simp [gridCoord, quadrantNode2D]
       rw [DyadicNode.boxOf_def, unitSquare2D, Box.iterBisect_cube_lo, Box.iterBisect_cube_hi, hg]
       fin_cases a <;> simp [quadrantNode2D]; norm_num

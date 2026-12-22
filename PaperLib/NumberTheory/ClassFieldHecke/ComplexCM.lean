@@ -280,9 +280,9 @@ private theorem isAlgebraic_j_of_cm {b c : ℤ} (hdisc : b ^ 2 - 4 * c < 0)
       (AlgebraicIndependent.aevalEquiv hB_ind).trans
         (Subalgebra.equivOfEq _ _ (by simp [R₀]))
     let shift : B → MvPolynomial B ℚ := fun x ↦
-      if x.1 = W.j then MvPolynomial.X x + MvPolynomial.C (n : ℚ) else MvPolynomial.X x
+      if x.val = W.j then MvPolynomial.X x + MvPolynomial.C (n : ℚ) else MvPolynomial.X x
     let unshift : B → MvPolynomial B ℚ := fun x ↦
-      if x.1 = W.j then MvPolynomial.X x - MvPolynomial.C (n : ℚ) else MvPolynomial.X x
+      if x.val = W.j then MvPolynomial.X x - MvPolynomial.C (n : ℚ) else MvPolynomial.X x
     let τ_eq : MvPolynomial B ℚ ≃ₐ[ℚ] MvPolynomial B ℚ :=
       AlgEquiv.ofAlgHom (MvPolynomial.aeval shift) (MvPolynomial.aeval unshift)
         (by
@@ -712,10 +712,10 @@ private theorem descend_cm_to_algClosure {L₀ : Type} [Field L₀] [CharZero L�
       (hcard₁ ▸ pow_ne_zero 2 (Int.natAbs_ne_zero.mpr hc_ne))
     have hfin₂ : S₂.Finite := Nat.finite_of_card_ne_zero
       (hcard₂ ▸ pow_ne_zero 2 (Int.natAbs_ne_zero.mpr hc_ne))
-    let ftor : S₁ → S₂ := fun Q ↦ ⟨e_map Q.1, by
-      change c • e_map Q.1 = 0
+    let ftor : S₁ → S₂ := fun Q ↦ ⟨e_map Q.val, by
+      change c • e_map Q.val = 0
       rw [← map_zsmul]
-      have hQ : c • Q.1 = 0 := Q.2
+      have hQ : c • Q.val = 0 := Q.property
       rw [hQ, map_zero]⟩
     have hftor_inj : Function.Injective ftor := fun a b h ↦
       Subtype.ext (he_map_inj (congrArg Subtype.val h))
@@ -753,18 +753,18 @@ private theorem descend_cm_to_algClosure {L₀ : Type} [Field L₀] [CharZero L�
   let Φ : AddSubgroup ((W₀⁄Lbar)⁄Lbar).toAffine.Point := ψ₁.ker.comap e_bc
   have hΦ_fin : Finite Φ := by
     have : Finite ψ₁.ker := Isogeny.finite_ker ψ₁
-    exact Finite.of_injective (fun x : Φ ↦ (⟨e_bc x.1, x.2⟩ : ψ₁.ker)) fun a b h ↦
+    exact Finite.of_injective (fun x : Φ ↦ (⟨e_bc x.val, x.property⟩ : ψ₁.ker)) fun a b h ↦
       Subtype.ext (he_bc_inj (congrArg Subtype.val h))
   have hΦ_card : Nat.card Φ = Nat.card ψ₁.ker := by
-    let g : Φ → ψ₁.ker := fun x ↦ ⟨e_bc x.1, x.2⟩
+    let g : Φ → ψ₁.ker := fun x ↦ ⟨e_bc x.val, x.property⟩
     have hg_bij : Function.Bijective g := by
       refine ⟨fun a b h ↦ Subtype.ext (he_bc_inj (congrArg Subtype.val h)), fun y ↦ ?_⟩
-      obtain ⟨Q, hQ⟩ := he_map_tor_surj _ (hker_tor y.1 y.2)
+      obtain ⟨Q, hQ⟩ := he_map_tor_surj _ (hker_tor y.val y.property)
       refine ⟨⟨Point.equivBaseChangeSelf _ Q, ?_⟩, Subtype.ext ?_⟩
       · change e_bc (Point.equivBaseChangeSelf _ Q) ∈ ψ₁.ker
         simp only [e_bc, AddMonoidHom.coe_comp, Function.comp_apply, AddEquiv.coe_toAddMonoidHom,
           AddEquiv.symm_apply_apply, hQ, AddEquiv.apply_symm_apply]
-        exact y.2
+        exact y.property
       · simp only [g, e_bc, AddMonoidHom.coe_comp, Function.comp_apply,
           AddEquiv.coe_toAddMonoidHom, AddEquiv.symm_apply_apply, hQ, AddEquiv.apply_symm_apply]
     exact Nat.card_congr (Equiv.ofBijective g hg_bij)
@@ -953,8 +953,8 @@ public theorem exists_numberField_ellipticCurve_with_quadratic_endomorphism
   let Lbar := AlgebraicClosure L₀
   let coords : Set Lbar :=
     {(D₀.u : Lbar), D₀.r, D₀.s, D₀.t} ∪
-      (Set.range fun Q : Φ ↦ Point.xCoord Q.1) ∪
-      (Set.range fun Q : Φ ↦ Point.yCoord Q.1)
+      (Set.range fun Q : Φ ↦ Point.xCoord Q.val) ∪
+      (Set.range fun Q : Φ ↦ Point.yCoord Q.val)
   have hcoords_fin : coords.Finite :=
     (((Set.finite_singleton _).insert _ |>.insert _ |>.insert _).union
       (Set.finite_range _)).union (Set.finite_range _)

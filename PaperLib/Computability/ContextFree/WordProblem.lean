@@ -44,6 +44,12 @@ problem of finitely generated free groups (`FreeGroup.isCoContextFreeGroup`,
   `FreeGroup.language_coWordProblemOneCFG`, `FreeGroup.isContextFree_coWordProblemOne`,
   `FreeGroup.isContextFree_coWordProblem`, `FreeGroup.isCoContextFree_symmWordProblem`,
   `FreeGroup.isCoContextFreeGroup`, `FreeGroup.isCoContextFreeMonoid`.
+
+## References
+
+* Tara Macalister Brough, Marianne Johnson, Mark Kambites, Carl-Fredrik Nyberg-Brodda, *Free
+  inverse monoids are co-context-free*, arXiv:2511.00566 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -984,7 +990,7 @@ theorem isCoContextFreeGroup_iff_isCoContextFreeMonoid {G : Type*} [Group G] :
     exact ⟨A, inferInstance, gen, hsurjG, isContextFree_coWordProblemOne_of_coWordProblem gen hco⟩
 end Equivalences
 end Group
-/-! ### Free groups have context-free co-word problem (`\label{thm:free_group_cocf}`) -/
+/-! ### Free groups have context-free co-word problem -/
 
 namespace FreeGroup
 

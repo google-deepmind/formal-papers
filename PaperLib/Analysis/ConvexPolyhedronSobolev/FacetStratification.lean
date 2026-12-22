@@ -394,7 +394,7 @@ theorem exists_ball_inter_openPolyhedron_eq_halfSpace [Finite ι] {ν : ι → F
   have hopen_rest : IsOpen (⋂ (j : ι) (_ : j ≠ i), {z : F | ⟪z, ν j⟫ < c j}) := by
     have : Finite {j : ι // j ≠ i} := Subtype.finite
     have heq : (⋂ (j : ι) (_ : j ≠ i), {z : F | ⟪z, ν j⟫ < c j}) =
-        ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.1⟫ < c j.1} := by ext z; simp
+        ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.val⟫ < c j.val} := by ext z; simp
     rw [heq]
     exact isOpen_iInter_of_finite fun j =>
       isOpen_lt (continuous_id.inner continuous_const) continuous_const
@@ -470,7 +470,7 @@ theorem euclideanHausdorffMeasure_inter_hyperplanes_eq_zero {ν₁ ν₂ : F} (h
   · obtain ⟨q, hq₁, hq₂⟩ := hne_set
     let W : Submodule ℝ F := (ℝ ∙ ν₁)ᗮ ⊓ (ℝ ∙ ν₂)ᗮ
     have hι : Isometry (fun w : W => q + (w : F)) :=
-      (isometry_add_left q).comp isometry_subtype_coe
+      (isometry_add_left q).comp isometry_subtypeVal
     have hs : {x : F | ⟪x, ν₁⟫ = c₁} ∩ {x : F | ⟪x, ν₂⟫ = c₂} =
         (fun w : W => q + (w : F)) '' univ := by
       ext x
@@ -483,7 +483,7 @@ theorem euclideanHausdorffMeasure_inter_hyperplanes_eq_zero {ν₁ ν₂ : F} (h
           exact ⟨rfl, rfl⟩
         exact ⟨⟨x - q, hw⟩, mem_univ _, by simp⟩
       · rintro ⟨w, -, rfl⟩
-        obtain ⟨hw₁, hw₂⟩ := Submodule.mem_inf.1 w.2
+        obtain ⟨hw₁, hw₂⟩ := Submodule.mem_inf.1 w.property
         rw [Submodule.mem_orthogonal_singleton_iff_inner_left] at hw₁ hw₂
         exact ⟨by simp [inner_add_left, hq₁.out, hw₁], by simp [inner_add_left, hq₂.out, hw₂]⟩
     have hν₁0 : ν₁ ≠ 0 := norm_ne_zero_iff.1 (hν₁ ▸ one_ne_zero)
@@ -546,7 +546,7 @@ theorem euclideanHausdorffMeasure_polyhedronRidgeLocus_eq_zero [Finite ι] {ν :
   refine measure_iUnion_null fun i => ?_
   have : Countable {j : ι // j ≠ i} := Subtype.countable
   have heq : (⋃ (j : ι) (_ : j ≠ i), polyhedronRidge ν c i j) =
-      ⋃ j : {j : ι // j ≠ i}, polyhedronRidge ν c i j.1 := by ext x; simp
+      ⋃ j : {j : ι // j ≠ i}, polyhedronRidge ν c i j.val := by ext x; simp
   rw [heq]
   exact measure_iUnion_null fun ⟨j, hji⟩ =>
     euclideanHausdorffMeasure_polyhedronRidge_eq_zero hν hdist c hji.symm

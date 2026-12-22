@@ -169,7 +169,7 @@ lemma nonempty_of_mem_isSensitiveBlockFamily {ι : Type*} [DecidableEq ι] {α :
     {f : (ι → Bool) → α} {x : ι → Bool} {ℬ : Finset (Finset ι)}
     (hℬ : IsSensitiveBlockFamily f x ℬ) {B : Finset ι} (hB : B ∈ ℬ) :
     B.Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   rintro rfl
   exact hℬ.1 ∅ hB (by simp)
 

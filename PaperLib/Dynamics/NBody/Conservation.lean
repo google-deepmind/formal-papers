@@ -69,6 +69,10 @@ Newtonian $N$-body problem on real normed and inner-product spaces:
   `Dynamics.mem_submodule_of_isNewtonianSolutionOn`,
   `Dynamics.deriv_mem_submodule_of_isNewtonianSolutionOn`,
   `Dynamics.mem_submodule_zero_of_isNewtonianSolutionOn`.
+
+## References
+
+* Richard Montgomery, *Dropping Bodies*, arXiv:2207.02582 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

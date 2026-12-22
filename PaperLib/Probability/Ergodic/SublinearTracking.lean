@@ -10,7 +10,8 @@ public import TauCeti.Probability.Process.PathLaw.Basic
 import PaperLib.Analysis.LectureErgodicTransformations.PointwiseErgodic
 import PaperLib.Dynamics.Birkhoff.FlowErgodic.ErgodicTheorem
 import PaperLib.Probability.Ergodic.KingmanSubadditive
-import TauCeti.Probability.Ergodic.BernoulliShift
+import TauCeti.Probability.Ergodic.Bernoulli.Action
+import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
 /-!
 # Sublinear Tracking, Monotone Ergodic Divergence, Filtered Singularity, and Group Random Walks
@@ -1110,7 +1111,7 @@ private lemma map_prod_consSeq_eq_infinitePi {G : Type*} [MeasurableSpace G]
   let P : Measure (ℕ → G) := Measure.infinitePi fun _ : ℕ ↦ μ
   refine Measure.eq_infinitePi (fun _ : ℕ ↦ μ) fun s t ht ↦ ?_
   rw [Measure.map_apply measurable_consSeq
-    (MeasurableSet.pi (Finset.countable_toSet s) fun i _ ↦ ht i)]
+    (MeasurableSet.pi (Finset.countable_toSet s) fun i hi ↦ ht i hi)]
   let A : Set G := if 0 ∈ s then t 0 else Set.univ
   let s' : Finset ℕ := s.preimage (fun k : ℕ ↦ k + 1) (fun _ _ _ _ h ↦ Nat.succ.inj h)
   let B : Set (ℕ → G) := (s' : Set ℕ).pi (fun k ↦ t (k + 1))
@@ -1127,7 +1128,7 @@ private lemma map_prod_consSeq_eq_infinitePi {G : Type*} [MeasurableSpace G]
       cases n with
       | zero => change g ∈ t 0; rwa [ite_eq_left (c := 0 ∈ s) hn] at hg
       | succ k => exact hω k ((hmem_s' k).mpr hn)
-  rw [hpre, Measure.prod_prod, Measure.infinitePi_pi _ fun k _ ↦ ht (k + 1)]
+  rw [hpre, Measure.prod_prod, Measure.infinitePi_pi _ fun k hk ↦ ht (k + 1) ((hmem_s' k).mp hk)]
   have hprod_s' : ∏ k ∈ s', μ (t (k + 1)) = ∏ i ∈ s.erase 0, μ (t i) := by
     classical
     refine Finset.prod_bij (fun k _ ↦ k + 1)

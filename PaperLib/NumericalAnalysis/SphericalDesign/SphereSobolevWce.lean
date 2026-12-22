@@ -34,6 +34,11 @@ Sobolev spaces $H^s(S^d)$ (`Quadrature.sphereSobolevWceSq`), and root-mean-squar
 * `Quadrature.bddAbove_sphereSobolevWceSqSet`, `Quadrature.le_sphereSobolevWceSq_of_mem`,
   `Quadrature.continuous_sphereSobolevWceSq`, `Quadrature.integrable_sphereSobolevWceSq`,
   `Quadrature.exists_mem_pi_sphereSobolevWceSq_le`.
+
+## References
+
+* Weibo Fu, Guanyang Wang, Jun Yan, *On the Minimax Spherical Designs*, arXiv:2102.04599 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -631,7 +636,7 @@ private lemma sum_harmonicPiece_apply_eq {d : ℕ} (M : ℕ) (g : C(UnitSphere d
           harmonicBasisPiece d p z := by
   calc (∑ m ∈ Finset.range M, harmonicPiece g m) z
       = ∑ m ∈ Finset.range M, harmonicPiece g m z := by
-          simp only [ContinuousMap.coe_sum, Finset.sum_apply]
+          simp only [FunLike.coe_sum, Finset.sum_apply]
     _ = ∑ m ∈ Finset.range M, ∑ j : Fin (Module.finrank ℝ
           (MvPolynomial.sphericalHarmonicLpSubmodule (Fin (d + 1)) m)),
           MvPolynomial.sphericalHarmonicHilbertBasis.repr
@@ -641,7 +646,7 @@ private lemma sum_harmonicPiece_apply_eq {d : ℕ} (M : ℕ) (g : C(UnitSphere d
           refine Finset.sum_congr rfl fun m _ ↦ ?_
           refine (congrArg (fun h : C(UnitSphere d, ℝ) ↦ h z)
             (harmonicPiece_eq_sum_hilbertBasis g m)).trans ?_
-          refine (congrFun (ContinuousMap.coe_sum _ _) z).trans
+          refine (congrFun (FunLike.coe_sum _ _) z).trans
             ((Finset.sum_apply z _ _).trans ?_)
           exact Finset.sum_congr rfl fun j _ ↦ rfl
     _ = _ :=

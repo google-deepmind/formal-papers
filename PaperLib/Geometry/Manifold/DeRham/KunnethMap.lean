@@ -44,6 +44,11 @@ for arbitrary `C^∞` manifolds (possibly with boundary or corners) under standa
 * `Manifold.DeRham.kunnethAlgHom`, `Manifold.DeRham.kunnethAlgHom_tmul`,
   `Manifold.DeRham.kunnethAlgHom_bijective_of_degreewise`: graded-tensor Künneth algebra
   homomorphism and reduction of its bijectivity to degreewise bijectivity.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -213,24 +218,25 @@ theorem map_prodMap_crossWedge {E₁ H₁ E₂ H₂ E₃ H₃ E₄ H₄ M₁ M�
 def kunnethDegreeMap (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ E' H')
     (M N : Type*) [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N] (k : ℕ) :
-    (⨁ p : Fin (k + 1), deRhamCohomology I M p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1)) →ₗ[ℝ]
+    (⨁ p : Fin (k + 1), deRhamCohomology I M p.val ⊗[ℝ] deRhamCohomology J N (k - p.val)) →ₗ[ℝ]
       deRhamCohomology (I.prod J) (M × N) k :=
   DirectSum.toModule ℝ (Fin (k + 1)) _ fun p ↦
     (LinearEquiv.cast (R := ℝ) (M := deRhamCohomology (I.prod J) (M × N))
-      (Nat.add_sub_of_le (Nat.le_of_lt_succ p.2))).toLinearMap.comp
-      (TensorProduct.lift (crossWedge I J M N p.1 (k - p.1)))
+      (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt))).toLinearMap.comp
+      (TensorProduct.lift (crossWedge I J M N p.val (k - p.val)))
 
 /-- Action of `kunnethDegreeMap` on a pure tensor in the `p`-th direct summand. -/
 @[simp]
 theorem kunnethDegreeMap_lof_tmul (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ E' H')
     (M N : Type*) [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N] (k : ℕ) (p : Fin (k + 1))
-    (a : deRhamCohomology I M p.1) (b : deRhamCohomology J N (k - p.1)) :
+    (a : deRhamCohomology I M p.val) (b : deRhamCohomology J N (k - p.val)) :
     kunnethDegreeMap I J M N k (DirectSum.lof ℝ (Fin (k + 1)) _ p (a ⊗ₜ[ℝ] b)) =
       LinearEquiv.cast (R := ℝ) (M := deRhamCohomology (I.prod J) (M × N))
-        (Nat.add_sub_of_le (Nat.le_of_lt_succ p.2)) (crossWedge I J M N p.1 (k - p.1) a b) := by
+        (Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)) (crossWedge I J M N p.val (k -
+          p.val) a b) := by
   rw [kunnethDegreeMap, DirectSum.toModule_lof, LinearMap.comp_apply,
-    TensorProduct.lift.tmul, LinearEquiv.coe_coe]
+    TensorProduct.lift.tmul, LinearEquiv.coe_toLinearMap]
 
 /-- Naturality of the degree-`k` Künneth map under products of smooth maps. -/
 theorem map_prodMap_kunnethDegreeMap {E₁ H₁ E₂ H₂ E₃ H₃ E₄ H₄ M₁ M₂ N₁ N₂ : Type*}
@@ -248,19 +254,19 @@ theorem map_prodMap_kunnethDegreeMap {E₁ H₁ E₂ H₂ E₃ H₃ E₄ H₄ M�
     [TopologicalSpace N₂] [ChartedSpace H₄ N₂] [IsManifold J₂ 2 N₂]
     (f : M₁ → M₂) (hf : ContMDiff I₁ I₂ ∞ f) (g : N₁ → N₂) (hg : ContMDiff J₁ J₂ ∞ g) (k : ℕ)
     (x : ⨁ p : Fin (k + 1),
-      deRhamCohomology I₂ M₂ p.1 ⊗[ℝ] deRhamCohomology J₂ N₂ (k - p.1)) :
+      deRhamCohomology I₂ M₂ p.val ⊗[ℝ] deRhamCohomology J₂ N₂ (k - p.val)) :
     deRhamCohomology.map (Prod.map f g) (hf.prodMap hg) k (kunnethDegreeMap I₂ J₂ M₂ N₂ k x) =
       kunnethDegreeMap I₁ J₁ M₁ N₁ k
         (DirectSum.lmap (fun p : Fin (k + 1) ↦
-          TensorProduct.map (deRhamCohomology.map f hf p.1)
-            (deRhamCohomology.map g hg (k - p.1))) x) := by
+          TensorProduct.map (deRhamCohomology.map f hf p.val)
+            (deRhamCohomology.map g hg (k - p.val))) x) := by
   have hcomp :
       (deRhamCohomology.map (Prod.map f g) (hf.prodMap hg) k).comp
           (kunnethDegreeMap I₂ J₂ M₂ N₂ k) =
         (kunnethDegreeMap I₁ J₁ M₁ N₁ k).comp
           (DirectSum.lmap fun p : Fin (k + 1) ↦
-            TensorProduct.map (deRhamCohomology.map f hf p.1)
-              (deRhamCohomology.map g hg (k - p.1))) := by
+            TensorProduct.map (deRhamCohomology.map f hf p.val)
+              (deRhamCohomology.map g hg (k - p.val))) := by
     refine DirectSum.linearMap_ext ℝ fun p ↦ TensorProduct.ext' fun a b ↦ ?_
     simp only [LinearMap.comp_apply, DirectSum.lmap_lof, TensorProduct.map_tmul,
       kunnethDegreeMap_lof_tmul, deRhamCohomology_map_cast]
@@ -270,16 +276,16 @@ theorem map_prodMap_kunnethDegreeMap {E₁ H₁ E₂ H₂ E₃ H₃ E₄ H₄ M�
 private def kunnethSwapMap (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ E' H')
     (M N : Type*) [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N] (k : ℕ) :
-    (⨁ p : Fin (k + 1), deRhamCohomology I M p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1)) →ₗ[ℝ]
-      (⨁ q : Fin (k + 1), deRhamCohomology J N q.1 ⊗[ℝ] deRhamCohomology I M (k - q.1)) :=
+    (⨁ p : Fin (k + 1), deRhamCohomology I M p.val ⊗[ℝ] deRhamCohomology J N (k - p.val)) →ₗ[ℝ]
+      (⨁ q : Fin (k + 1), deRhamCohomology J N q.val ⊗[ℝ] deRhamCohomology I M (k - q.val)) :=
   DirectSum.toModule ℝ (Fin (k + 1)) _ fun p ↦
-    ((-1 : ℝ) ^ (p.1 * (k - p.1))) •
+    ((-1 : ℝ) ^ (p.val * (k - p.val))) •
       (DirectSum.lof ℝ (Fin (k + 1)) _ p.rev).comp
         ((TensorProduct.map
             (LinearEquiv.cast (R := ℝ) (M := deRhamCohomology J N)
-              (show k - p.1 = p.rev.1 by simp [Fin.val_rev])).toLinearMap
+              (show k - p.val = p.rev.val by simp [Fin.val_rev])).toLinearMap
             (LinearEquiv.cast (R := ℝ) (M := deRhamCohomology I M)
-              (show p.1 = k - p.rev.1 by simp [Fin.val_rev]; omega)).toLinearMap).comp
+              (show p.val = k - p.rev.val by simp [Fin.val_rev]; omega)).toLinearMap).comp
           (TensorProduct.comm ℝ _ _).toLinearMap)
 
 private theorem kunnethSwapMap_comp_swapMap (I : ModelWithCorners ℝ E H)
@@ -288,12 +294,13 @@ private theorem kunnethSwapMap_comp_swapMap (I : ModelWithCorners ℝ E H)
     (kunnethSwapMap J I N M k).comp (kunnethSwapMap I J M N k) = LinearMap.id := by
   refine DirectSum.linearMap_ext ℝ fun p ↦ TensorProduct.ext' fun a b ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.id_apply, kunnethSwapMap, DirectSum.toModule_lof,
-    LinearMap.smul_apply, map_smul, LinearEquiv.coe_coe, TensorProduct.comm_tmul,
+    LinearMap.smul_apply, map_smul, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
     TensorProduct.map_tmul, smul_smul, linearEquiv_cast_trans]
-  have hsign : (-1 : ℝ) ^ (p.1 * (k - p.1)) * (-1 : ℝ) ^ (p.rev.1 * (k - p.rev.1)) = 1 := by
-    have hp : p.rev.1 = k - p.1 := by simp [Fin.val_rev]
-    have hp' : k - p.rev.1 = p.1 := by omega
-    rw [← pow_add, show p.1 * (k - p.1) + p.rev.1 * (k - p.rev.1) = 2 * (p.1 * (k - p.1)) by
+  have hsign : (-1 : ℝ) ^ (p.val * (k - p.val)) * (-1 : ℝ) ^ (p.rev.val * (k - p.rev.val)) = 1 := by
+    have hp : p.rev.val = k - p.val := by simp [Fin.val_rev]
+    have hp' : k - p.rev.val = p.val := by omega
+    rw [← pow_add, show p.val * (k - p.val) + p.rev.val * (k - p.rev.val) =
+      2 * (p.val * (k - p.val)) by
       rw [hp', hp]; ring, pow_mul]
     norm_num
   rw [hsign, one_smul]
@@ -305,8 +312,8 @@ private theorem kunnethSwapMap_comp_swapMap (I : ModelWithCorners ℝ E H)
 def kunnethSwapEquiv (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ E' H')
     (M N : Type*) [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N] (k : ℕ) :
-    (⨁ p : Fin (k + 1), deRhamCohomology I M p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1)) ≃ₗ[ℝ]
-      (⨁ q : Fin (k + 1), deRhamCohomology J N q.1 ⊗[ℝ] deRhamCohomology I M (k - q.1)) :=
+    (⨁ p : Fin (k + 1), deRhamCohomology I M p.val ⊗[ℝ] deRhamCohomology J N (k - p.val)) ≃ₗ[ℝ]
+      (⨁ q : Fin (k + 1), deRhamCohomology J N q.val ⊗[ℝ] deRhamCohomology I M (k - q.val)) :=
   LinearEquiv.ofLinearMap (kunnethSwapMap I J M N k) (kunnethSwapMap J I N M k)
     (kunnethSwapMap_comp_swapMap J I N M k) (kunnethSwapMap_comp_swapMap I J M N k)
 
@@ -315,14 +322,14 @@ def kunnethSwapEquiv (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ E'
 theorem kunnethSwapEquiv_lof_tmul (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ E' H')
     (M N : Type*) [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N] (k : ℕ) (p : Fin (k + 1))
-    (a : deRhamCohomology I M p.1) (b : deRhamCohomology J N (k - p.1)) :
+    (a : deRhamCohomology I M p.val) (b : deRhamCohomology J N (k - p.val)) :
     kunnethSwapEquiv I J M N k (DirectSum.lof ℝ (Fin (k + 1)) _ p (a ⊗ₜ[ℝ] b)) =
-      ((-1 : ℝ) ^ (p.1 * (k - p.1))) •
+      ((-1 : ℝ) ^ (p.val * (k - p.val))) •
         DirectSum.lof ℝ (Fin (k + 1)) _ p.rev
           (LinearEquiv.cast (R := ℝ) (M := deRhamCohomology J N)
-              (show k - p.1 = p.rev.1 by simp [Fin.val_rev]) b ⊗ₜ[ℝ]
+              (show k - p.val = p.rev.val by simp [Fin.val_rev]) b ⊗ₜ[ℝ]
             LinearEquiv.cast (R := ℝ) (M := deRhamCohomology I M)
-              (show p.1 = k - p.rev.1 by simp [Fin.val_rev]; omega) a) := by
+              (show p.val = k - p.rev.val by simp [Fin.val_rev]; omega) a) := by
   rw [kunnethSwapEquiv, LinearEquiv.coe_ofLinearMap, kunnethSwapMap, DirectSum.toModule_lof]
   simp
 
@@ -331,7 +338,7 @@ by `kunnethSwapEquiv`. -/
 theorem equivOfDiffeomorph_prodComm_kunnethDegreeMap (I : ModelWithCorners ℝ E H)
     (J : ModelWithCorners ℝ E' H') (M N : Type*) [TopologicalSpace M] [ChartedSpace H M]
     [IsManifold I 2 M] [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N] (k : ℕ)
-    (x : ⨁ p : Fin (k + 1), deRhamCohomology I M p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1)) :
+    (x : ⨁ p : Fin (k + 1), deRhamCohomology I M p.val ⊗[ℝ] deRhamCohomology J N (k - p.val)) :
     deRhamCohomology.equivOfDiffeomorph (Diffeomorph.prodComm J I N M ∞) k
         (kunnethDegreeMap I J M N k x) =
       kunnethDegreeMap J I N M k (kunnethSwapEquiv I J M N k x) := by
@@ -340,23 +347,23 @@ theorem equivOfDiffeomorph_prodComm_kunnethDegreeMap (I : ModelWithCorners ℝ E
           (kunnethDegreeMap I J M N k) =
         (kunnethDegreeMap J I N M k).comp (kunnethSwapEquiv I J M N k).toLinearMap := by
     refine DirectSum.linearMap_ext ℝ fun p ↦ TensorProduct.ext' fun a b ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, kunnethDegreeMap_lof_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, kunnethDegreeMap_lof_tmul,
       kunnethSwapEquiv_lof_tmul, map_smul, deRhamCohomology.equivOfDiffeomorph_apply,
       deRhamCohomology_map_cast, crossWedge_apply, deRhamCohomology_map_wedge]
     have h1 : deRhamCohomology.map (Diffeomorph.prodComm J I N M ∞)
-          (Diffeomorph.prodComm J I N M ∞).contMDiff p.1
-          (deRhamCohomology.map Prod.fst contMDiff_fst p.1 a) =
-        deRhamCohomology.map Prod.snd contMDiff_snd p.1 a := by
+          (Diffeomorph.prodComm J I N M ∞).contMDiff p.val
+          (deRhamCohomology.map Prod.fst contMDiff_fst p.val a) =
+        deRhamCohomology.map Prod.snd contMDiff_snd p.val a := by
       rw [← LinearMap.comp_apply, ← deRhamCohomology.map_comp]
       exact congrFun (congrArg DFunLike.coe
-        (deRhamCohomology_map_congr (I := J.prod I) (I' := I) rfl _ _ p.1)) a
+        (deRhamCohomology_map_congr (I := J.prod I) (I' := I) rfl _ _ p.val)) a
     have h2 : deRhamCohomology.map (Diffeomorph.prodComm J I N M ∞)
-          (Diffeomorph.prodComm J I N M ∞).contMDiff (k - p.1)
-          (deRhamCohomology.map Prod.snd contMDiff_snd (k - p.1) b) =
-        deRhamCohomology.map Prod.fst contMDiff_fst (k - p.1) b := by
+          (Diffeomorph.prodComm J I N M ∞).contMDiff (k - p.val)
+          (deRhamCohomology.map Prod.snd contMDiff_snd (k - p.val) b) =
+        deRhamCohomology.map Prod.fst contMDiff_fst (k - p.val) b := by
       rw [← LinearMap.comp_apply, ← deRhamCohomology.map_comp]
       exact congrFun (congrArg DFunLike.coe
-        (deRhamCohomology_map_congr (I := J.prod I) (I' := J) rfl _ _ (k - p.1))) b
+        (deRhamCohomology_map_congr (I := J.prod I) (I' := J) rfl _ _ (k - p.val))) b
     have hcastW : ∀ {a₁ a₂ b₁ b₂ : ℕ} (ha : a₁ = a₂) (hb : b₁ = b₂)
         (u : deRhamCohomology (J.prod I) (N × M) a₁)
         (v : deRhamCohomology (J.prod I) (N × M) b₁),
@@ -474,8 +481,8 @@ def kunnethAlgHom (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ E' H'
     (deRhamAlgebraMap (I := I.prod J) (I' := I) Prod.fst contMDiff_fst)
     (deRhamAlgebraMap (I := I.prod J) (I' := J) Prod.snd contMDiff_snd)
     fun i j a b ↦ by
-      obtain ⟨a₀, ha₀⟩ := DirectSum.mem_summand.mp a.2
-      obtain ⟨b₀, hb₀⟩ := DirectSum.mem_summand.mp b.2
+      obtain ⟨a₀, ha₀⟩ := DirectSum.mem_summand.mp a.property
+      obtain ⟨b₀, hb₀⟩ := DirectSum.mem_summand.mp b.property
       rw [← ha₀, ← hb₀, deRhamAlgebraMap_of, deRhamAlgebraMap_of,
         deRhamAlgebra.of_mul_of_comm, mul_comm i j, Units.smul_def,
         ← Int.cast_smul_eq_zsmul ℝ, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one,
@@ -497,60 +504,60 @@ private def directSumProdEquivSigmaFin (A B : ℕ → Type*)
     [∀ i, AddCommMonoid (A i)] [∀ i, Module ℝ (A i)]
     [∀ i, AddCommMonoid (B i)] [∀ i, Module ℝ (B i)] :
     (⨁ pq : ℕ × ℕ, A pq.1 ⊗[ℝ] B pq.2) ≃ₗ[ℝ]
-      ⨁ k : ℕ, ⨁ p : Fin (k + 1), A p.1 ⊗[ℝ] B (k - p.1) :=
+      ⨁ k : ℕ, ⨁ p : Fin (k + 1), A p.val ⊗[ℝ] B (k - p.val) :=
   let toSum : (⨁ pq : ℕ × ℕ, A pq.1 ⊗[ℝ] B pq.2) →ₗ[ℝ]
-      ⨁ k : ℕ, ⨁ p : Fin (k + 1), A p.1 ⊗[ℝ] B (k - p.1) :=
+      ⨁ k : ℕ, ⨁ p : Fin (k + 1), A p.val ⊗[ℝ] B (k - p.val) :=
     DirectSum.toModule ℝ (ℕ × ℕ) _ fun pq ↦
-      (DirectSum.lof ℝ ℕ (fun k ↦ ⨁ p : Fin (k + 1), A p.1 ⊗[ℝ] B (k - p.1))
+      (DirectSum.lof ℝ ℕ (fun k ↦ ⨁ p : Fin (k + 1), A p.val ⊗[ℝ] B (k - p.val))
           (pq.1 + pq.2)).comp <|
         (DirectSum.lof ℝ (Fin (pq.1 + pq.2 + 1))
-          (fun p : Fin (pq.1 + pq.2 + 1) ↦ A p.1 ⊗[ℝ] B (pq.1 + pq.2 - p.1))
+          (fun p : Fin (pq.1 + pq.2 + 1) ↦ A p.val ⊗[ℝ] B (pq.1 + pq.2 - p.val))
           ⟨pq.1, Nat.lt_succ_of_le (Nat.le_add_right pq.1 pq.2)⟩).comp
           ((LinearEquiv.cast (R := ℝ) (M := B)
             (Nat.add_sub_cancel_left pq.1 pq.2).symm).toLinearMap.lTensor (A pq.1))
-  let fromSum : (⨁ k : ℕ, ⨁ p : Fin (k + 1), A p.1 ⊗[ℝ] B (k - p.1)) →ₗ[ℝ]
+  let fromSum : (⨁ k : ℕ, ⨁ p : Fin (k + 1), A p.val ⊗[ℝ] B (k - p.val)) →ₗ[ℝ]
       ⨁ pq : ℕ × ℕ, A pq.1 ⊗[ℝ] B pq.2 :=
     DirectSum.toModule ℝ ℕ _ fun k ↦
       DirectSum.toModule ℝ (Fin (k + 1)) _ fun p ↦
-        DirectSum.lof ℝ (ℕ × ℕ) (fun pq : ℕ × ℕ ↦ A pq.1 ⊗[ℝ] B pq.2) (p.1, k - p.1)
+        DirectSum.lof ℝ (ℕ × ℕ) (fun pq : ℕ × ℕ ↦ A pq.1 ⊗[ℝ] B pq.2) (p.val, k - p.val)
   LinearEquiv.ofLinearMap toSum fromSum
     (DirectSum.linearMap_ext ℝ fun k ↦ DirectSum.linearMap_ext ℝ fun p ↦
       TensorProduct.ext' fun a b ↦ by
         simp only [LinearMap.comp_apply, LinearMap.id_apply, toSum, fromSum,
-          DirectSum.toModule_lof, LinearMap.lTensor_tmul, LinearEquiv.coe_coe]
-        have hadd : p.1 + (k - p.1) = k := Nat.add_sub_of_le (Nat.le_of_lt_succ p.2)
+          DirectSum.toModule_lof, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap]
+        have hadd : p.val + (k - p.val) = k := Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)
         refine directSum_lof_eq_of_heq hadd ?_
-        have hinner : ∀ {m : ℕ} (hm : p.1 + (k - p.1) = m) (q : Fin (m + 1))
-            (hq : p.1 = q.1) (hsub : k - p.1 = m - q.1),
-            HEq (DirectSum.lof ℝ (Fin (p.1 + (k - p.1) + 1))
-                  (fun i ↦ A i.1 ⊗[ℝ] B (p.1 + (k - p.1) - i.1))
-                  ⟨p.1, Nat.lt_succ_of_le (Nat.le_add_right p.1 (k - p.1))⟩
+        have hinner : ∀ {m : ℕ} (hm : p.val + (k - p.val) = m) (q : Fin (m + 1))
+            (hq : p.val = q.val) (hsub : k - p.val = m - q.val),
+            HEq (DirectSum.lof ℝ (Fin (p.val + (k - p.val) + 1))
+                  (fun i ↦ A i.val ⊗[ℝ] B (p.val + (k - p.val) - i.val))
+                  ⟨p.val, Nat.lt_succ_of_le (Nat.le_add_right p.val (k - p.val))⟩
                   (a ⊗ₜ[ℝ] LinearEquiv.cast (R := ℝ) (M := B)
-                    (Nat.add_sub_cancel_left p.1 (k - p.1)).symm b))
-              (DirectSum.lof ℝ (Fin (m + 1)) (fun i ↦ A i.1 ⊗[ℝ] B (m - i.1)) q
+                    (Nat.add_sub_cancel_left p.val (k - p.val)).symm b))
+              (DirectSum.lof ℝ (Fin (m + 1)) (fun i ↦ A i.val ⊗[ℝ] B (m - i.val)) q
                 (LinearEquiv.cast (R := ℝ) (M := A) hq a ⊗ₜ[ℝ]
                   LinearEquiv.cast (R := ℝ) (M := B) hsub b)) := by
           rintro m rfl q hq hsub
-          have hqe : (⟨p.1, Nat.lt_succ_of_le (Nat.le_add_right p.1 (k - p.1))⟩ :
-              Fin (p.1 + (k - p.1) + 1)) = q := Fin.ext hq
+          have hqe : (⟨p.val, Nat.lt_succ_of_le (Nat.le_add_right p.val (k - p.val))⟩ :
+              Fin (p.val + (k - p.val) + 1)) = q := Fin.ext hq
           subst hqe
           exact heq_of_eq (congrArg _ (by rfl))
         simpa using hinner hadd p rfl rfl)
     (DirectSum.linearMap_ext ℝ fun ⟨p, q⟩ ↦ TensorProduct.ext' fun a b ↦ by
       simp only [LinearMap.comp_apply, LinearMap.id_apply, toSum, fromSum,
-        DirectSum.toModule_lof, LinearMap.lTensor_tmul, LinearEquiv.coe_coe]
+        DirectSum.toModule_lof, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap]
       refine directSum_lof_eq_of_heq (Prod.ext (rfl : p = p) (Nat.add_sub_cancel_left p q)) ?_
       exact tmul_cast_heq (A := A) (B := B) rfl (Nat.add_sub_cancel_left p q).symm a b)
 
 private theorem directSumProdEquivSigmaFin_symm_lof (A B : ℕ → Type*)
     [∀ i, AddCommMonoid (A i)] [∀ i, Module ℝ (A i)]
     [∀ i, AddCommMonoid (B i)] [∀ i, Module ℝ (B i)]
-    (k : ℕ) (p : Fin (k + 1)) (x : A p.1 ⊗[ℝ] B (k - p.1)) :
+    (k : ℕ) (p : Fin (k + 1)) (x : A p.val ⊗[ℝ] B (k - p.val)) :
     (directSumProdEquivSigmaFin A B).symm
         (DirectSum.lof ℝ ℕ _ k (DirectSum.lof ℝ (Fin (k + 1)) _ p x)) =
-      DirectSum.lof ℝ (ℕ × ℕ) (fun pq : ℕ × ℕ ↦ A pq.1 ⊗[ℝ] B pq.2) (p.1, k - p.1) x := by
+      DirectSum.lof ℝ (ℕ × ℕ) (fun pq : ℕ × ℕ ↦ A pq.1 ⊗[ℝ] B pq.2) (p.val, k - p.val) x := by
   change DirectSum.toModule ℝ ℕ _ (fun k ↦ DirectSum.toModule ℝ (Fin (k + 1)) _ fun p ↦
-      DirectSum.lof ℝ (ℕ × ℕ) (fun pq : ℕ × ℕ ↦ A pq.1 ⊗[ℝ] B pq.2) (p.1, k - p.1))
+      DirectSum.lof ℝ (ℕ × ℕ) (fun pq : ℕ × ℕ ↦ A pq.1 ⊗[ℝ] B pq.2) (p.val, k - p.val))
     (DirectSum.lof ℝ ℕ _ k (DirectSum.lof ℝ (Fin (k + 1)) _ p x)) = _
   rw [DirectSum.toModule_lof, DirectSum.toModule_lof]
 
@@ -559,7 +566,7 @@ private def gradedTensorEquivDirectSum (I : ModelWithCorners ℝ E H) (J : Model
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N] :
     GradedTensorProduct ℝ (deRhamSubmodule I M) (deRhamSubmodule J N) ≃ₗ[ℝ]
       ⨁ k : ℕ, ⨁ p : Fin (k + 1),
-        deRhamCohomology I M p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1) :=
+        deRhamCohomology I M p.val ⊗[ℝ] deRhamCohomology J N (k - p.val) :=
   (GradedTensorProduct.of ℝ (deRhamSubmodule I M) (deRhamSubmodule J N)).symm.trans <|
     (TensorProduct.directSum ℝ ℝ (deRhamCohomology I M) (deRhamCohomology J N)).trans
       (directSumProdEquivSigmaFin (deRhamCohomology I M) (deRhamCohomology J N))
@@ -573,20 +580,20 @@ private theorem kunnethAlgHom_comp_gradedTensorEquivDirectSum_symm
       DirectSum.lmap fun k ↦ kunnethDegreeMap I J M N k := by
   refine DirectSum.linearMap_ext ℝ fun k ↦ DirectSum.linearMap_ext ℝ fun p ↦
     TensorProduct.ext' fun a b ↦ ?_
-  simp only [LinearMap.comp_apply, DirectSum.lmap_lof, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, DirectSum.lmap_lof, LinearEquiv.coe_toLinearMap,
     AlgHom.toLinearMap_apply]
   have hsymm : (gradedTensorEquivDirectSum I J M N).symm
         (DirectSum.lof ℝ ℕ _ k (DirectSum.lof ℝ (Fin (k + 1)) _ p (a ⊗ₜ[ℝ] b))) =
       GradedTensorProduct.tmul (R := ℝ) (𝒜 := deRhamSubmodule I M) (ℬ := deRhamSubmodule J N)
-        (DirectSum.of (deRhamCohomology I M) p.1 a)
-        (DirectSum.of (deRhamCohomology J N) (k - p.1) b) := by
+        (DirectSum.of (deRhamCohomology I M) p.val a)
+        (DirectSum.of (deRhamCohomology J N) (k - p.val) b) := by
     rw [gradedTensorEquivDirectSum, LinearEquiv.trans_symm, LinearEquiv.trans_symm,
       LinearEquiv.trans_apply, LinearEquiv.trans_apply, directSumProdEquivSigmaFin_symm_lof,
       TensorProduct.directSum_symm_lof_tmul, LinearEquiv.symm_symm]
     rfl
   rw [hsymm, kunnethAlgHom_tmul, deRhamAlgebraMap_of, deRhamAlgebraMap_of, DirectSum.of_mul_of,
     deRhamAlgebra.gMul_mul, kunnethDegreeMap_lof_tmul, crossWedge_apply]
-  have hadd : p.1 + (k - p.1) = k := Nat.add_sub_of_le (Nat.le_of_lt_succ p.2)
+  have hadd : p.val + (k - p.val) = k := Nat.add_sub_of_le (Nat.le_of_lt_succ p.isLt)
   have hcast : ∀ {n₁ n₂ : ℕ} (h : n₁ = n₂) (x : deRhamCohomology (I.prod J) (M × N) n₁),
       HEq x (LinearEquiv.cast (R := ℝ) (M := deRhamCohomology (I.prod J) (M × N)) h x) := by
     rintro _ _ rfl _; rfl

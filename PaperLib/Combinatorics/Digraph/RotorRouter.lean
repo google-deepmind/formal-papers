@@ -38,6 +38,12 @@ finite directed graphs (`Digraph V`, permitting self-loops) on universe-polymorp
   `Digraph.rotorRunList_eq_rotorRun`
 - `Digraph.exists_fin_three_rotorRun_visits_all_le_two`,
   `Digraph.exists_stronglyConnected_rotorRun_coverTime_gt_arcCount_sq`
+
+## References
+
+* Apostolos I. Rikos, Themistoklis Charalambous, Karl H. Johansson, Christoforos N. Hadjicostis,
+  *Distributed Event-Triggered Algorithms for Finite-Time Privacy-Preserving Quantized Average
+  Consensus*, arXiv:2102.06778 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,21 +104,21 @@ walker moves along port `ptr v` to `(P v (ptr v)).1`, while `ptr` advances cycli
 `D.outDegree v` at `v` and stays unchanged at every `w ≠ v`. -/
 noncomputable def rotorStep [Fintype V] [DecidableEq V] {D : Digraph V}
     (P : D.OutNeighborOrdering) (s : V × D.RotorPtr) : V × D.RotorPtr :=
-  ((P s.1 (s.2 s.1)).1,
+  ((P s.1 (s.2 s.1)).val,
     Function.update s.2 s.1 ⟨((s.2 s.1).val + 1) % D.outDegree s.1, Nat.mod_lt _ (s.2 s.1).pos⟩)
 
 /-- Definitional unfolding of `Digraph.rotorStep`. -/
 lemma rotorStep_def [Fintype V] [DecidableEq V] {D : Digraph V} (P : D.OutNeighborOrdering)
     (s : V × D.RotorPtr) :
     D.rotorStep P s =
-      ((P s.1 (s.2 s.1)).1,
+      ((P s.1 (s.2 s.1)).val,
         Function.update s.2 s.1
           ⟨((s.2 s.1).val + 1) % D.outDegree s.1, Nat.mod_lt _ (s.2 s.1).pos⟩) := by rfl
 
 /-- The walker vertex after one rotor step `D.rotorStep P s` is `(P s.1 (s.2 s.1)).1`. -/
 @[simp] theorem rotorStep_fst [Fintype V] [DecidableEq V] {D : Digraph V}
     (P : D.OutNeighborOrdering) (s : V × D.RotorPtr) :
-    (D.rotorStep P s).1 = (P s.1 (s.2 s.1)).1 := by rfl
+    (D.rotorStep P s).1 = (P s.1 (s.2 s.1)).val := by rfl
 
 /-- At the occupied vertex `s.1`, `D.rotorStep P s` increments the pointer modulo `D.outDegree s.1`.
 -/
@@ -132,7 +138,7 @@ lemma rotorStep_def [Fintype V] [DecidableEq V] {D : Digraph V} (P : D.OutNeighb
 theorem adj_rotorStep_fst [Fintype V] [DecidableEq V] {D : Digraph V}
     (P : D.OutNeighborOrdering) (s : V × D.RotorPtr) :
     D.Adj s.1 (D.rotorStep P s).1 :=
-  mem_outNeighborSet_iff.mp (P s.1 (s.2 s.1)).2
+  mem_outNeighborSet_iff.mp (P s.1 (s.2 s.1)).property
 
 /-- The rotor-router state after `t` steps from initial state `s₀`. -/
 noncomputable def rotorRun [Fintype V] [DecidableEq V] {D : Digraph V}
@@ -188,12 +194,13 @@ theorem rotorRun_eventually_periodic [Fintype V] [DecidableEq V] {D : Digraph V}
     rw [card_state_eq_rotorCoverBound, Fintype.card_fin]
     exact Nat.lt_succ_self _
   obtain ⟨i, j, hne, hij⟩ :=
-    Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (D.rotorCoverBound + 1) ↦ D.rotorRun P s₀ k.1)
+    Fintype.exists_ne_map_eq_of_card_lt (fun k : Fin (D.rotorCoverBound +
+        1) ↦ D.rotorRun P s₀ k.val)
       hlt
-  rcases lt_trichotomy i.1 j.1 with h1 | h1 | h1
-  · exact ⟨i.1, j.1, h1, Nat.lt_succ_iff.mp j.isLt, hij⟩
+  rcases lt_trichotomy i.val j.val with h1 | h1 | h1
+  · exact ⟨i.val, j.val, h1, Nat.lt_succ_iff.mp j.isLt, hij⟩
   · exact (hne (Fin.ext h1)).elim
-  · exact ⟨j.1, i.1, h1, Nat.lt_succ_iff.mp i.isLt, hij.symm⟩
+  · exact ⟨j.val, i.val, h1, Nat.lt_succ_iff.mp i.isLt, hij.symm⟩
 
 private noncomputable def visitCount [Fintype V] [DecidableEq V] {D : Digraph V}
     (P : D.OutNeighborOrdering) (s₀ : V × D.RotorPtr) (u : V) (t₁ : ℕ) : ℕ → ℕ
@@ -305,7 +312,7 @@ theorem IsStronglyConnected.rotorRun_visits_all [Fintype V] [DecidableEq V] {D :
           Nat.add_mod_right, Nat.mod_eq_of_lt p.isLt]
       exact hmod
     have hstep_eq : ∀ (x : V) (_ : x = u₀) (ptr : D.RotorPtr),
-        (ptr u₀).val = p.val → (P x (ptr x)).1 = v := by
+        (ptr u₀).val = p.val → (P x (ptr x)).val = v := by
       rintro _ rfl ptr hval
       have hptr : ptr u₀ = p := Fin.ext hval
       rw [hptr]
@@ -417,7 +424,7 @@ theorem rotorRunList_eq_rotorRun [Fintype V] [DecidableEq V] {D : Digraph V}
     (P : D.OutNeighborOrdering) (adjList : V → List V)
     (hlen : ∀ v : V, (adjList v).length = D.outDegree v)
     (helem : ∀ (v : V) (i : Fin (D.outDegree v)),
-      (adjList v)[i.val]'(Nat.lt_of_lt_of_eq i.isLt (hlen v).symm) = (P v i).1)
+      (adjList v)[i.val]'(Nat.lt_of_lt_of_eq i.isLt (hlen v).symm) = (P v i).val)
     (s₀ : V × D.RotorPtr) :
     ∀ t : ℕ, rotorRunList adjList (s₀.1, fun v ↦ (s₀.2 v).val) t =
       ((D.rotorRun P s₀ t).1, fun v ↦ ((D.rotorRun P s₀ t).2 v).val)
@@ -730,7 +737,7 @@ theorem exists_stronglyConnected_rotorRun_coverTime_gt_arcCount_sq :
     ext w
     simp [cliqueSink0_adj_iff]
   have helem : ∀ (v : Fin 6) (i : Fin (cliqueSink0.outDegree v)),
-      (cliqueSink0Adj v)[i.val]'(Nat.lt_of_lt_of_eq i.isLt (hlen v).symm) = (P v i).1 :=
+      (cliqueSink0Adj v)[i.val]'(Nat.lt_of_lt_of_eq i.isLt (hlen v).symm) = (P v i).val :=
     fun _ _ ↦ rfl
   have hinit : state6Decode ⟨0, 0, 0, 0, 0, 0, 0⟩ = (s₀.1, fun v ↦ (s₀.2 v).val) := by
     refine Prod.ext rfl (funext fun v ↦ ?_)

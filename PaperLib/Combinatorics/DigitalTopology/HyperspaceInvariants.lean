@@ -52,6 +52,11 @@ graphs `SimpleGraph V`:
 - `connectedHyperspace_dist_le_add_eccent`, `diam_connectedHyperspace_lt`,
   `diam_connectedHyperspace_le`, `not_diam_connectedHyperspace_lt_singleton_witness`.
 - `connectedHyperspace_invariants_pathGraph_three_witness`.
+
+## References
+
+* Laurence Boxer, *Hyperspaces and Function Graphs in Digital Topology*, arXiv:2108.13310 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,7 +216,8 @@ private lemma isCycle_six {W : Type*} {H : SimpleGraph W} {a₀ a₁ a₂ a₃ a
       · exact ha₁₅ rfl
 
 private lemma adj_of_eq_insert_connectedSubset {G : SimpleGraph V} {Q R : G.connectedSubset}
-    {q z : V} (hq : q ∈ Q.1) (hz : z ∉ Q.1) (hqz : G.Adj q z) (hR : R.1 = Insert.insert z Q.1) :
+    {q z : V} (hq : q ∈ Q.val) (hz : z ∉ Q.val) (hqz : G.Adj q z) (hR : R.val =
+        Insert.insert z Q.val) :
     G.connectedHyperspace.Adj Q R := by
   rw [connectedHyperspace_adj, hyperspaceGraph_adj, hyperspaceAdj_iff]
   refine ⟨fun hEq ↦ hz ?_, fun a ha ↦ ⟨a, ?_, adjOrEq_refl G a⟩, fun b hb ↦ ?_⟩
@@ -361,7 +367,7 @@ theorem exists_isCycle_length_six_connectedHyperspace {G : SimpleGraph V} {x u v
   have h50 : G.connectedHyperspace.Adj A₅ A₀ :=
     connectedHyperspace_adj.mpr (hyperspaceGraph_singleton_adj_iff.mpr hxu)
   let tag : G.connectedSubset → Bool × Bool × Bool :=
-    fun A ↦ (decide (u ∈ A.1), decide (x ∈ A.1), decide (v ∈ A.1))
+    fun A ↦ (decide (u ∈ A.val), decide (x ∈ A.val), decide (v ∈ A.val))
   have hmap : [A₀, A₁, A₂, A₃, A₄, A₅].map tag =
       [(true, false, false), (true, true, false), (true, true, true),
         (false, true, true), (false, false, true), (false, true, false)] := by
@@ -457,9 +463,9 @@ private def singletonConnectedHyperspaceHom (G : SimpleGraph V) : G →g G.conne
 `G.connectedHyperspace`. -/
 theorem connectedHyperspace_dist_le_add_eccent {G : SimpleGraph V} (hG : G.Connected)
     {x₀ : V} {r : ℕ} (hx₀ : G.eccent x₀ = (r : ℕ∞)) (A₀ A₁ : G.connectedSubset) :
-    G.connectedHyperspace.dist A₀ A₁ ≤ (A₀.1.card - 1) + 2 * r + (A₁.1.card - 1) := by
-  obtain ⟨y₀, hy₀⟩ := A₀.1.exists_mem
-  obtain ⟨y₁, hy₁⟩ := A₁.1.exists_mem
+    G.connectedHyperspace.dist A₀ A₁ ≤ (A₀.val.card - 1) + 2 * r + (A₁.val.card - 1) := by
+  obtain ⟨y₀, hy₀⟩ := A₀.val.exists_mem
+  obtain ⟨y₁, hy₁⟩ := A₁.val.exists_mem
   obtain ⟨w₀, hw₀⟩ := exists_walk_singleton_connectedHyperspace A₀ hy₀
   obtain ⟨w₁, hw₁⟩ := exists_walk_singleton_connectedHyperspace A₁ hy₁
   obtain ⟨p₀, hp₀⟩ := hG.exists_walk_length_eq_edist x₀ y₀
@@ -476,7 +482,7 @@ theorem connectedHyperspace_dist_le_add_eccent {G : SimpleGraph V} (hG : G.Conne
     change ((p₀.reverse.append p₁).map (singletonConnectedHyperspaceHom G)).length = _
     rw [Walk.length_map, Walk.length_append, Walk.length_reverse]
   let w : G.connectedHyperspace.Walk A₀ A₁ := w₀.reverse.append (wMid.append w₁)
-  have hlen : w.length ≤ (A₀.1.card - 1) + 2 * r + (A₁.1.card - 1) := by
+  have hlen : w.length ≤ (A₀.val.card - 1) + 2 * r + (A₁.val.card - 1) := by
     change (w₀.reverse.append (wMid.append w₁)).length ≤ _
     rw [Walk.length_append, Walk.length_reverse, Walk.length_append, hwMid, hw₀, hw₁]
     omega
@@ -498,22 +504,22 @@ theorem diam_connectedHyperspace_lt [Fintype V] [Nontrivial V] {G : SimpleGraph 
     rw [dist_self]
     omega
   · have hdist := connectedHyperspace_dist_le_add_eccent hG hx₀' A₀ A₁
-    have hc₀ : A₀.1.card ≤ Fintype.card V :=
-      NonemptyFinset.card_def A₀.1 ▸ Finset.card_le_univ A₀.1.val
-    have hc₁ : A₁.1.card ≤ Fintype.card V :=
-      NonemptyFinset.card_def A₁.1 ▸ Finset.card_le_univ A₁.1.val
-    have hpos₀ : 1 ≤ A₀.1.card := A₀.1.one_le_card
-    have hpos₁ : 1 ≤ A₁.1.card := A₁.1.one_le_card
-    have hsum : A₀.1.card + A₁.1.card < 2 * Fintype.card V := by
+    have hc₀ : A₀.val.card ≤ Fintype.card V :=
+      NonemptyFinset.card_def A₀.val ▸ Finset.card_le_univ A₀.val.val
+    have hc₁ : A₁.val.card ≤ Fintype.card V :=
+      NonemptyFinset.card_def A₁.val ▸ Finset.card_le_univ A₁.val.val
+    have hpos₀ : 1 ≤ A₀.val.card := A₀.val.one_le_card
+    have hpos₁ : 1 ≤ A₁.val.card := A₁.val.one_le_card
+    have hsum : A₀.val.card + A₁.val.card < 2 * Fintype.card V := by
       by_contra hge
-      have hc₀' : A₀.1.val.card ≤ Fintype.card V := Finset.card_le_univ A₀.1.val
-      have hc₁' : A₁.1.val.card ≤ Fintype.card V := Finset.card_le_univ A₁.1.val
+      have hc₀' : A₀.val.val.card ≤ Fintype.card V := Finset.card_le_univ A₀.val.val
+      have hc₁' : A₁.val.val.card ≤ Fintype.card V := Finset.card_le_univ A₁.val.val
       rw [NonemptyFinset.card_def, NonemptyFinset.card_def] at hge
-      have heq₀ : A₀.1.val.card = Fintype.card V := by omega
-      have heq₁ : A₁.1.val.card = Fintype.card V := by omega
+      have heq₀ : A₀.val.val.card = Fintype.card V := by omega
+      have heq₁ : A₁.val.val.card = Fintype.card V := by omega
       exact hA (Subtype.ext (NonemptyFinset.val_injective
-        ((Finset.eq_univ_of_card A₀.1.val heq₀).trans
-          (Finset.eq_univ_of_card A₁.1.val heq₁).symm)))
+        ((Finset.eq_univ_of_card A₀.val.val heq₀).trans
+          (Finset.eq_univ_of_card A₁.val.val heq₁).symm)))
     omega
 
 /-- For any finite nonempty connected simple graph `G` with `G.radius = r` (including the
@@ -528,10 +534,10 @@ theorem diam_connectedHyperspace_le [Fintype V] [Nonempty V] {G : SimpleGraph V}
   obtain ⟨A₀, A₁, hdiam⟩ := G.connectedHyperspace.exists_dist_eq_diam
   rw [← hdiam]
   have hdist := connectedHyperspace_dist_le_add_eccent hG hx₀' A₀ A₁
-  have hc₀ : A₀.1.card ≤ Fintype.card V :=
-    NonemptyFinset.card_def A₀.1 ▸ Finset.card_le_univ A₀.1.val
-  have hc₁ : A₁.1.card ≤ Fintype.card V :=
-    NonemptyFinset.card_def A₁.1 ▸ Finset.card_le_univ A₁.1.val
+  have hc₀ : A₀.val.card ≤ Fintype.card V :=
+    NonemptyFinset.card_def A₀.val ▸ Finset.card_le_univ A₀.val.val
+  have hc₁ : A₁.val.card ≤ Fintype.card V :=
+    NonemptyFinset.card_def A₁.val ▸ Finset.card_le_univ A₁.val.val
   have hpos : 1 ≤ Fintype.card V := Fintype.card_pos
   omega
 

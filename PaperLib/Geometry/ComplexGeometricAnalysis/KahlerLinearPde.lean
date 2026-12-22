@@ -295,7 +295,7 @@ theorem chartInvRealCoeff_smooth_elliptic (𝒜 : FiniteHolomorphicAtlas b M)
   choose lam_k Lam_k L_k hlam_k hle_k hcd_k hell_k hhol_k using hchart
   by_cases hN : 𝒜.N = 0
   · refine ⟨1, 1, 0, one_pos, le_rfl,
-      fun k ↦ False.elim (Nat.not_lt_zero k.1 (by simpa [hN] using k.2))⟩
+      fun k ↦ False.elim (Nat.not_lt_zero k.val (by simpa [hN] using k.isLt))⟩
   · have hne : (Finset.univ : Finset (Fin 𝒜.N)).Nonempty :=
       ⟨⟨0, Nat.pos_of_ne_zero hN⟩, Finset.mem_univ _⟩
     let lam : ℝ := Finset.univ.inf' hne lam_k
@@ -803,12 +803,12 @@ private lemma exists_smooth_mollify_seq (𝒜 : FiniteHolomorphicAtlas b M)
       fun ε hε ↦ ⟨0, fun _ _ x ↦ ?_⟩⟩
     · rw [ManifoldHolder.norm_eq]
       exact le_of_eq (Finset.sum_eq_zero fun k _ ↦
-        False.elim (Nat.not_lt_zero k.1 (by simpa [hN] using k.2)))
+        False.elim (Nat.not_lt_zero k.val (by simpa [hN] using k.isLt)))
     · have hfx : f x = 0 := by
         change 𝒜.reconstruct (fun k ↦ f.comp k) x = 0
         rw [𝒜.reconstruct_apply]
         exact Finset.sum_eq_zero fun k _ ↦
-          False.elim (Nat.not_lt_zero k.1 (by simpa [hN] using k.2))
+          False.elim (Nat.not_lt_zero k.val (by simpa [hN] using k.isLt))
       simp [hfx, hε.le]
   · have hne : (Finset.univ : Finset (Fin 𝒜.N)).Nonempty :=
       ⟨⟨0, Nat.pos_of_ne_zero hN⟩, Finset.mem_univ _⟩
@@ -843,10 +843,10 @@ private lemma exists_smooth_mollify_seq (𝒜 : FiniteHolomorphicAtlas b M)
     have hg_bdd (k : Fin 𝒜.N) (n : ℕ) (ξ : RealModel m) : |g k n ξ| ≤ ‖f.comp k‖₊ := by
       simpa [Real.norm_eq_abs] using
         (ρ n).norm_normed_convolution_le (μ := μ)
-          (fun η ↦ (f.comp k).norm_apply_le η) ξ
+          (Filter.Eventually.of_forall fun η ↦ (f.comp k).norm_apply_le η) ξ
     have hg_hol (k : Fin 𝒜.N) (n : ℕ) : HolderWith ‖f.comp k‖₊ α (g k n) := by
       refine holderOnWith_univ.1 (HolderOnWith.of_dist_le fun x _ y _ ↦
-        (ρ n).dist_normed_convolution_le_of_dist_sub_le (f.comp k).continuous fun t ↦ ?_)
+        (ρ n).dist_normed_convolution_le_of_dist_sub_le (f.comp k).continuous fun t _ ↦ ?_)
       simpa only [dist_sub_right] using (f.comp k).holderWith_nnnorm.dist_le (x - t) (y - t)
     have hg_approx (k : Fin 𝒜.N) (n : ℕ) (ξ : RealModel m) :
         |g k n ξ - (f.comp k) ξ| ≤ ‖f.comp k‖ * (ρ n).rOut ^ (α : ℝ) := by

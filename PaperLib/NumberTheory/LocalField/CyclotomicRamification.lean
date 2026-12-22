@@ -63,6 +63,11 @@ criteria for $\mathfrak{m}_K^N$, $U_K^{(1)}$, and $U_K^{(1)} \setminus U_K^{(2)}
   `TauCeti.exists_localField_cyclotomicField_three`,
   `TauCeti.exists_localField_cyclotomicField_two`: concrete local-field realizations on
   `CyclotomicField p ℚ_[p]` and witnesses at $p = 3$ and $p = 2$.
+
+## References
+
+* Mabud Ali Sarkar, *On the Image of the $p$-adic Logarithm on Annuli of Principal Units*,
+  arXiv:2601.18187 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -705,7 +710,7 @@ theorem summable_coe_natCast_mul_pow (hπ : Irreducible π) (c : ℕ → Fin p) 
     Summable (fun n ↦ ((c n : ℕ) : K) * (π : K) ^ n) := by
   simpa only [Function.comp_def, Subring.coe_subtype, Subring.coe_mul, SubmonoidClass.coe_pow,
     Subring.coe_natCast] using (summable_natCast_mul_pow hπ c).map (Subring.subtype 𝒪[K])
-    continuous_subtype_val
+    continuous_subtypeVal
 
 private theorem tsum_sub_sum_natCast_mul_pow_mem_maximalIdeal_pow (hπ : Irreducible π)
     (c : ℕ → Fin p) (N : ℕ) :
@@ -769,7 +774,7 @@ theorem hasSum_coe_padicDigit (hcard : Nat.card 𝓀[K] = p) (hπ : Irreducible 
     HasSum (fun n ↦ ((padicDigit hcard hπ n x : ℕ) : K) * (π : K) ^ n) (x : K) := by
   simpa only [Function.comp_def, Subring.coe_subtype, Subring.coe_mul, SubmonoidClass.coe_pow,
     Subring.coe_natCast] using (hasSum_padicDigit hcard hπ x).map (Subring.subtype 𝒪[K])
-    continuous_subtype_val
+    continuous_subtypeVal
 
 /-- Coerced to `K`, the infinite `π`-adic series of `x ∈ 𝒪[K]` evaluates to `(x : K)`. -/
 @[simp]
@@ -825,7 +830,7 @@ theorem eq_padicDigit_of_hasSum_coe (hcard : Nat.card 𝓀[K] = p) (hπ : Irredu
       ((∑' m, ((c m : ℕ) : 𝒪[K]) * π ^ m : 𝒪[K]) : K) := by
     simpa only [Function.comp_def, Subring.coe_subtype, Subring.coe_mul, SubmonoidClass.coe_pow,
       Subring.coe_natCast] using (summable_natCast_mul_pow hπ c).hasSum.map (Subring.subtype 𝒪[K])
-      continuous_subtype_val
+      continuous_subtypeVal
   rw [← Subtype.ext (hsum_coe.unique h), padicDigit_tsum_natCast_mul_pow]
 
 /-- Two `Fin p`-digit sequences have equal `π`-adic series in `𝒪[K]` if and only if they are
@@ -917,7 +922,7 @@ theorem toEquiv_padicDigitSeriesHomeomorph (hcard : Nat.card 𝓀[K] = p) (hπ :
 private lemma residue_unitFiltrationToIntegerUnits_one (u : unitFiltration K 1) :
     residue 𝒪[K] ((unitFiltrationToIntegerUnits 1 u : 𝒪[K]ˣ) : 𝒪[K]) = 1 :=
   (mem_unitFiltration_one_iff_residue_eq_one _).mp
-    (by rw [unitsMap_subtype_unitFiltrationToIntegerUnits]; exact u.2)
+    (by rw [unitsMap_subtype_unitFiltrationToIntegerUnits]; exact u.property)
 
 /-- An element `x ∈ 𝒪[K]` lies in `𝓂[K] ^ N` if and only if its first `N` `π`-adic digits vanish.
 -/
@@ -973,7 +978,7 @@ theorem mem_unitFiltration_one_iff_padicDigit_zero (hcard : Nat.card 𝓀[K] = p
     have hy_sum : HasSum (fun n ↦ ((a n : ℕ) : K) * (π : K) ^ n) (y : K) := by
       simpa only [Function.comp_def, Subring.coe_subtype, Subring.coe_mul, SubmonoidClass.coe_pow,
         Subring.coe_natCast] using (summable_natCast_mul_pow hπ a).hasSum.map
-        (Subring.subtype 𝒪[K]) continuous_subtype_val
+        (Subring.subtype 𝒪[K]) continuous_subtypeVal
     have hy_eq : (y : K) = (u : K) := hy_sum.unique ha
     have hy_res : residue 𝒪[K] y = 1 := by
       rw [residue_tsum_natCast_mul_pow hπ a, ha0, val_one_fin, Nat.cast_one]

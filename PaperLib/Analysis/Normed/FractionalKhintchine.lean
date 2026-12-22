@@ -75,6 +75,12 @@ Rademacher type and cotype across the entire positive range `0 < p < ∞`:
   `NormedSpace.not_exists_uniform_const_rademacherSecondMoment_le_rademacherMoment`,
   `NormedSpace.not_exists_const_rademacherSecondMoment_le_rademacherMoment_zero`:
   two-coordinate sharpness witnesses and endpoint obstructions.
+
+## References
+
+* Stephen Dilworth, Denka Kutzarova, Mikhail Ostrovskii, Thomas Speckhofer, *Quotients of $L_1$
+  by subsequences of the Haar system have cotype 2*, arXiv:2609.31542 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -715,7 +721,7 @@ theorem hasCotype_of_rademacherMoment_of_le_two {q : ℝ≥0∞} {p : ℝ} (hp0 
   intro n y
   refine (h n y).trans ?_
   rw [← rademacherMoment_two_eq_rademacherSecondMoment]
-  exact mul_le_mul_of_nonneg_left (rademacherMoment_mono hp0 hp2 y) C.2
+  exact mul_le_mul_of_nonneg_left (rademacherMoment_mono hp0 hp2 y) C.val_nonneg
 
 /-- **Zero-loss first-moment Rademacher cotype criterion.** In any seminormed additive commutative
 group `E`, if `‖WithLp.toLp q y‖ ≤ C * rademacherMomentKhintchine 1 y` holds for all finite families
@@ -750,7 +756,7 @@ theorem norm_toLp_le_rademacherMoment_of_hasCotype {ι : Type*} [Fintype ι] [De
     ‖WithLp.toLp q y‖ ≤ C * kahaneFractionalConst p * rademacherMomentKhintchine p y := by
   rw [mul_assoc]
   exact (h.norm_toLp_le y).trans (mul_le_mul_of_nonneg_left
-    (rademacherSecondMoment_le_kahaneFractionalConst_mul_rademacherMoment hp y) C.2)
+    (rademacherSecondMoment_le_kahaneFractionalConst_mul_rademacherMoment hp y) C.val_nonneg)
 
 /-- **Quantitative `L^p`-Rademacher-moment criterion for cotype (`0 < p`).** If every finite family
 `y : Fin n → E` in a real seminormed space satisfies
@@ -765,7 +771,7 @@ theorem hasCotype_of_rademacherMoment_const {q : ℝ≥0∞} {p : ℝ} (hp : 0 <
   calc (C : ℝ) * rademacherMomentKhintchine p y
       ≤ (C : ℝ) * (khintchineUpperConst p * rademacherSecondMoment y) :=
         mul_le_mul_of_nonneg_left
-          (rademacherMoment_le_khintchineUpperConst_mul_rademacherSecondMoment hp y) C.2
+          (rademacherMoment_le_khintchineUpperConst_mul_rademacherSecondMoment hp y) C.val_nonneg
     _ = ((C * Real.toNNReal (khintchineUpperConst p) : ℝ≥0) : ℝ) *
           rademacherSecondMoment y := by
           rw [NNReal.coe_mul, Real.coe_toNNReal _ (khintchineUpperConst_pos p).le, mul_assoc]

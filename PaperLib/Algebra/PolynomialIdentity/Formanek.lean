@@ -217,34 +217,34 @@ namespace MvPolynomial
 $$c_n(t_0, \dots, t_n) = \prod_{i=1}^{n-1} (t_0 - t_i)(t_n - t_i)
   \prod_{1 \le i < j < n} (t_i - t_j)^2 \in \mathbb{Z}[t_0, \dots, t_n].$$ -/
 noncomputable def formanekCommPoly (n : ℕ) : MvPolynomial (Fin (n + 1)) ℤ :=
-  (∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.1 ∧ i.1 < n),
+  (∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.val ∧ i.val < n),
       (X 0 - X i) * (X (Fin.last n) - X i)) *
-    ∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.1 ∧ i.1 < n),
-      ∏ j ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ i.1 < j.1 ∧ j.1 < n),
+    ∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.val ∧ i.val < n),
+      ∏ j ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ i.val < j.val ∧ j.val < n),
         (X i - X j) ^ 2
 
 /-- Definitional expansion of `MvPolynomial.formanekCommPoly`. -/
 theorem formanekCommPoly_def (n : ℕ) :
     formanekCommPoly n =
-      (∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.1 ∧ i.1 < n),
+      (∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.val ∧ i.val < n),
           (X 0 - X i) * (X (Fin.last n) - X i)) *
-        ∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.1 ∧ i.1 < n),
-          ∏ j ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ i.1 < j.1 ∧ j.1 < n),
+        ∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.val ∧ i.val < n),
+          ∏ j ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ i.val < j.val ∧ j.val < n),
             (X i - X j) ^ 2 := rfl
 
 /-- For `n = 1`, Formanek's commutative polynomial is `1`. -/
 @[simp]
 theorem formanekCommPoly_one : formanekCommPoly 1 = 1 := by
-  have h0 : Finset.univ.filter (fun i : Fin 2 ↦ 1 ≤ i.1 ∧ i.1 < 1) = ∅ := by
+  have h0 : Finset.univ.filter (fun i : Fin 2 ↦ 1 ≤ i.val ∧ i.val < 1) = ∅ := by
     ext i; simp; omega
   rw [formanekCommPoly, h0]
   simp
 
 private lemma card_filter_lt_of_shift {N a b : ℕ} (hb : b ≤ N) :
-    (Finset.univ.filter (fun i : Fin N ↦ a ≤ i.1 ∧ i.1 < b)).card = b - a := by
-  have hcard : (Finset.univ.filter (fun i : Fin N ↦ a ≤ i.1 ∧ i.1 < b)).card =
+    (Finset.univ.filter (fun i : Fin N ↦ a ≤ i.val ∧ i.val < b)).card = b - a := by
+  have hcard : (Finset.univ.filter (fun i : Fin N ↦ a ≤ i.val ∧ i.val < b)).card =
       (Finset.Ico a b).card := by
-    refine Finset.card_bij (fun i _ ↦ i.1) (fun i hi ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h)
+    refine Finset.card_bij (fun i _ ↦ i.val) (fun i hi ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h)
       (fun k hk ↦ ?_)
     · rw [Finset.mem_filter] at hi; exact Finset.mem_Ico.mpr hi.2
     · rw [Finset.mem_Ico] at hk
@@ -255,11 +255,11 @@ private lemma card_filter_lt_of_shift {N a b : ℕ} (hb : b ≤ N) :
 theorem isHomogeneous_formanekCommPoly (n : ℕ) :
     (formanekCommPoly n).IsHomogeneous (n ^ 2 - n) := by
   rcases n with _ | m
-  · have h0 : Finset.univ.filter (fun i : Fin 1 ↦ 1 ≤ i.1 ∧ i.1 < 0) = ∅ := by ext i; simp
+  · have h0 : Finset.univ.filter (fun i : Fin 1 ↦ 1 ≤ i.val ∧ i.val < 0) = ∅ := by ext i; simp
     rw [formanekCommPoly, h0]
     simpa using isHomogeneous_one (Fin 1) ℤ
   · let S : Finset (Fin (m + 2)) :=
-      Finset.univ.filter (fun i : Fin (m + 2) ↦ 1 ≤ i.1 ∧ i.1 < m + 1)
+      Finset.univ.filter (fun i : Fin (m + 2) ↦ 1 ≤ i.val ∧ i.val < m + 1)
     have hS_card : S.card = m := by
       have h := card_filter_lt_of_shift (N := m + 2) (a := 1) (b := m + 1) (by omega)
       change S.card = m + 1 - 1 at h
@@ -270,29 +270,30 @@ theorem isHomogeneous_formanekCommPoly (n : ℕ) :
         ((isHomogeneous_X ℤ _).sub (isHomogeneous_X ℤ _)).mul
           ((isHomogeneous_X ℤ _).sub (isHomogeneous_X ℤ _))
     have h2 : (∏ i ∈ S,
-        ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 2) ↦ i.1 < j.1 ∧ j.1 < m + 1),
+        ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 2) ↦ i.val < j.val ∧ j.val < m + 1),
           (X (R := ℤ) i - X j) ^ 2).IsHomogeneous
         (∑ i ∈ S,
-          ∑ _j ∈ Finset.univ.filter (fun j : Fin (m + 2) ↦ i.1 < j.1 ∧ j.1 < m + 1), 2) :=
+          ∑ _j ∈ Finset.univ.filter (fun j : Fin (m + 2) ↦ i.val < j.val ∧ j.val < m + 1), 2) :=
       IsHomogeneous.prod S _ _ fun i _ ↦ IsHomogeneous.prod _ _ (fun _ ↦ 2) fun j _ ↦ by
         simpa using ((isHomogeneous_X ℤ i).sub (isHomogeneous_X ℤ j)).pow 2
     have hdeg1 : (∑ _i ∈ S, 2) = 2 * m := by
       rw [Finset.sum_const, hS_card, smul_eq_mul, mul_comm]
     have hdeg2 : (∑ i ∈ S,
-        ∑ _j ∈ Finset.univ.filter (fun j : Fin (m + 2) ↦ i.1 < j.1 ∧ j.1 < m + 1), 2) =
+        ∑ _j ∈ Finset.univ.filter (fun j : Fin (m + 2) ↦ i.val < j.val ∧ j.val < m + 1), 2) =
         m * (m - 1) := by
       have hinner : ∀ i ∈ S,
-          (Finset.univ.filter (fun j : Fin (m + 2) ↦ i.1 < j.1 ∧ j.1 < m + 1)).card = m - i.1 := by
+          (Finset.univ.filter (fun j : Fin (m + 2) ↦ i.val < j.val ∧
+              j.val < m + 1)).card = m - i.val := by
         intro i hi
         rw [Finset.mem_filter] at hi
-        have hEq : Finset.univ.filter (fun j : Fin (m + 2) ↦ i.1 < j.1 ∧ j.1 < m + 1) =
-            Finset.univ.filter (fun j : Fin (m + 2) ↦ i.1 + 1 ≤ j.1 ∧ j.1 < m + 1) := by
+        have hEq : Finset.univ.filter (fun j : Fin (m + 2) ↦ i.val < j.val ∧ j.val < m + 1) =
+            Finset.univ.filter (fun j : Fin (m + 2) ↦ i.val + 1 ≤ j.val ∧ j.val < m + 1) := by
           ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
         rw [hEq, card_filter_lt_of_shift (by omega)]; omega
       have hsum : ∑ i ∈ S,
-          (Finset.univ.filter (fun j : Fin (m + 2) ↦ i.1 < j.1 ∧ j.1 < m + 1)).card * 2 =
+          (Finset.univ.filter (fun j : Fin (m + 2) ↦ i.val < j.val ∧ j.val < m + 1)).card * 2 =
           ∑ k ∈ Finset.range m, k * 2 := by
-        refine Finset.sum_bij (fun i _ ↦ m - i.1) (fun i hi ↦ ?_) (fun i₁ hi₁ i₂ hi₂ hEq ↦ ?_)
+        refine Finset.sum_bij (fun i _ ↦ m - i.val) (fun i hi ↦ ?_) (fun i₁ hi₁ i₂ hi₂ hEq ↦ ?_)
           (fun k hk ↦ ?_) (fun i hi ↦ by rw [hinner i hi])
         · rw [Finset.mem_filter] at hi; rw [Finset.mem_range]; omega
         · rw [Finset.mem_filter] at hi₁ hi₂; exact Fin.ext (by omega)
@@ -303,7 +304,7 @@ theorem isHomogeneous_formanekCommPoly (n : ℕ) :
         hsum.trans (by rw [← Finset.sum_mul, Finset.sum_range_id_mul_two])
     have htot : (∑ _i ∈ S, 2) +
         (∑ i ∈ S,
-          ∑ _j ∈ Finset.univ.filter (fun j : Fin (m + 2) ↦ i.1 < j.1 ∧ j.1 < m + 1), 2) =
+          ∑ _j ∈ Finset.univ.filter (fun j : Fin (m + 2) ↦ i.val < j.val ∧ j.val < m + 1), 2) =
         (m + 1) ^ 2 - (m + 1) := by
       rw [hdeg1, hdeg2]
       rcases m with _ | m'
@@ -318,10 +319,10 @@ theorem isHomogeneous_formanekCommPoly (n : ℕ) :
 ring `R`. -/
 theorem aeval_formanekCommPoly {R : Type*} [CommRing R] (n : ℕ) (t : Fin (n + 1) → R) :
     aeval t (formanekCommPoly n) =
-      (∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.1 ∧ i.1 < n),
+      (∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.val ∧ i.val < n),
           (t 0 - t i) * (t (Fin.last n) - t i)) *
-        ∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.1 ∧ i.1 < n),
-          ∏ j ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ i.1 < j.1 ∧ j.1 < n),
+        ∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.val ∧ i.val < n),
+          ∏ j ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ i.val < j.val ∧ j.val < n),
             (t i - t j) ^ 2 := by
   simp [formanekCommPoly]
 
@@ -424,7 +425,7 @@ namespace Algebra
 section MultilinearFormanek
 
 private lemma fin_add_eq_iff_eq_sub {n : ℕ} (j k i : Fin n) : j + k = i ↔ j = i - k := by
-  have : NeZero n := ⟨Nat.ne_of_gt (Nat.zero_lt_of_lt i.2)⟩
+  have : NeZero n := ⟨Nat.ne_of_gt (Nat.zero_lt_of_lt i.isLt)⟩
   exact ⟨fun h ↦ by rw [← h, add_sub_cancel_right], fun h ↦ by rw [h, sub_add_cancel]⟩
 
 private lemma cyclicShift_update {α : Type*} {n : ℕ} [DecidableEq (Fin n)] (k : Fin n)
@@ -588,7 +589,7 @@ private lemma count_zero_formanekMonomialWord (n : ℕ) (k : Fin n) (e : Fin (n 
 private lemma count_succ_formanekMonomialWord (n : ℕ) (k : Fin n) (e : Fin (n + 1) →₀ ℕ)
     (j : Fin n) :
     (formanekMonomialWord n k e).count j.succ = 1 := by
-  have : NeZero n := ⟨Nat.ne_of_gt (Nat.zero_lt_of_lt j.2)⟩
+  have : NeZero n := ⟨Nat.ne_of_gt (Nat.zero_lt_of_lt j.isLt)⟩
   have hrep0 : ∀ m : ℕ, (List.replicate m (0 : Fin (n + 1))).count j.succ = 0 := fun m ↦
     List.count_eq_zero.mpr (fun h ↦ Fin.succ_ne_zero j (List.eq_of_mem_replicate h))
   rw [formanekMonomialWord, List.count_append, hrep0, zero_add, List.count_flatten, List.map_ofFn,
@@ -735,16 +736,16 @@ private lemma formanekPolyEval_diagonal_single {R : Type*} [CommRing R] {m n : �
     (p : MvPolynomial (Fin (n + 1)) ℤ) (d : Fin m → R) (a b : Fin n → Fin m) :
     Algebra.formanekPolyEval n p (Matrix.diagonal d)
         (fun i ↦ Matrix.single (a i) (b i) (1 : R)) =
-      if ∀ i : Fin (n - 1), b ⟨i.1, by omega⟩ = a ⟨i.1 + 1, by omega⟩ then
+      if ∀ i : Fin (n - 1), b ⟨i.val, by omega⟩ = a ⟨i.val + 1, by omega⟩ then
         MvPolynomial.aeval
           (Fin.cons (d (a ⟨0, by omega⟩)) (fun i : Fin n ↦ d (b i))) p •
           Matrix.single (a ⟨0, by omega⟩) (b ⟨n - 1, by omega⟩) (1 : R)
       else 0 := by
   obtain ⟨n', rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [Algebra.formanekPolyEval_def]
-  have hcond : (∀ i : Fin (n' + 1 - 1), b ⟨i.1, by omega⟩ = a ⟨i.1 + 1, by omega⟩) ↔
+  have hcond : (∀ i : Fin (n' + 1 - 1), b ⟨i.val, by omega⟩ = a ⟨i.val + 1, by omega⟩) ↔
       (∀ i : Fin n', b i.castSucc = a i.succ) :=
-    ⟨fun h i ↦ h ⟨i.1, by omega⟩, fun h i ↦ h ⟨i.1, by omega⟩⟩
+    ⟨fun h i ↦ h ⟨i.val, by omega⟩, fun h i ↦ h ⟨i.val, by omega⟩⟩
   by_cases hchain : ∀ i : Fin n', b i.castSucc = a i.succ
   · rw [ite_eq_left_iff.mpr (fun h ↦ absurd (hcond.mpr hchain) h)]
     have hmon : ∀ e : Fin (n' + 2) →₀ ℕ,
@@ -774,30 +775,30 @@ private lemma formanekPolyEval_diagonal_single {R : Type*} [CommRing R] {m n : �
 
 private lemma aeval_formanekCommPoly_eq_zero_of_pair {R : Type*} [CommRing R] {m n : ℕ}
     (d : Fin m → R) (t : Fin (n + 1) → Fin m) {u v : Fin (n + 1)}
-    (huv_lt : u.1 < v.1) (huv_eq : t u = t v) (hnot_ends : ¬ (u.1 = 0 ∧ v.1 = n)) :
+    (huv_lt : u.val < v.val) (huv_eq : t u = t v) (hnot_ends : ¬ (u.val = 0 ∧ v.val = n)) :
     MvPolynomial.aeval (d ∘ t) (MvPolynomial.formanekCommPoly n) = 0 := by
   rw [MvPolynomial.aeval_formanekCommPoly]
-  by_cases hu0 : u.1 = 0
+  by_cases hu0 : u.val = 0
   · have hu_zero : u = 0 := Fin.ext hu0
-    have hv_mem : v ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.1 ∧ i.1 < n) :=
+    have hv_mem : v ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.val ∧ i.val < n) :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega, by omega⟩
     have hfac : ((d ∘ t) 0 - (d ∘ t) v) * ((d ∘ t) (Fin.last n) - (d ∘ t) v) = 0 := by
       rw [← hu_zero]; simp [huv_eq]
     rw [Finset.prod_eq_zero hv_mem hfac, zero_mul]
-  · by_cases hvn : v.1 = n
+  · by_cases hvn : v.val = n
     · have hv_last : v = Fin.last n := Fin.ext hvn
-      have hu_mem : u ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.1 ∧ i.1 < n) :=
+      have hu_mem : u ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.val ∧ i.val < n) :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega, by omega⟩
       have hfac : ((d ∘ t) 0 - (d ∘ t) u) * ((d ∘ t) (Fin.last n) - (d ∘ t) u) = 0 := by
         rw [← hv_last]; simp [huv_eq]
       rw [Finset.prod_eq_zero hu_mem hfac, zero_mul]
-    · have hu_mem : u ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.1 ∧ i.1 < n) :=
+    · have hu_mem : u ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.val ∧ i.val < n) :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega, by omega⟩
-      have hv_mem : v ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ u.1 < j.1 ∧ j.1 < n) :=
+      have hv_mem : v ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ u.val < j.val ∧ j.val < n) :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv_lt, by omega⟩
       have houter :
-          (∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.1 ∧ i.1 < n),
-            ∏ j ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ i.1 < j.1 ∧ j.1 < n),
+          (∏ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ 1 ≤ i.val ∧ i.val < n),
+            ∏ j ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ i.val < j.val ∧ j.val < n),
               ((d ∘ t) i - (d ∘ t) j) ^ 2) = 0 :=
         Finset.prod_eq_zero hu_mem (Finset.prod_eq_zero hv_mem (by simp [huv_eq]))
       rw [houter, mul_zero]
@@ -816,12 +817,14 @@ private lemma aeval_formanekCommPoly_eq_zero_of_not_inj {R : Type*} [CommRing R]
 
 private lemma prod_lt_sq_perm {R : Type*} [CommRing R] {n : ℕ} (d : Fin n → R)
     (σ : Equiv.Perm (Fin n)) :
-    (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.1 < j.1), (d (σ i) - d (σ j)) ^ 2) =
-      ∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.1 < j.1), (d i - d j) ^ 2 := by
+    (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.val < j.val), (d (σ i) -
+        d (σ j)) ^ 2) =
+      ∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.val < j.val), (d i - d j) ^ 2 := by
   classical
-  let P : Finset (Fin n × Fin n) := Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1.1 < p.2.1)
+  let P : Finset (Fin n × Fin n) := Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1.val < p.2.val)
   have hflat : ∀ g : Fin n → Fin n,
-      (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.1 < j.1), (d (g i) - d (g j)) ^ 2) =
+      (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.val < j.val), (d (g i) -
+          d (g j)) ^ 2) =
         ∏ p ∈ P, (d (g p.1) - d (g p.2)) ^ 2 := fun g ↦ by
     rw [Finset.prod_sigma']
     refine Finset.prod_bij (fun s _ ↦ (s.1, s.2))
@@ -833,15 +836,15 @@ private lemma prod_lt_sq_perm {R : Type*} [CommRing R] {n : ℕ} (d : Fin n → 
         Finset.mem_sigma.mpr ⟨Finset.mem_univ _,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hp).2⟩⟩, rfl⟩)
       (fun _ _ ↦ rfl)
-  rw [hflat σ, show (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.1 < j.1),
+  rw [hflat σ, show (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.val < j.val),
       (d i - d j) ^ 2) = ∏ p ∈ P, (d p.1 - d p.2) ^ 2 from hflat id]
   let mapP : Fin n × Fin n → Fin n × Fin n := fun p ↦
-    if (σ p.1).1 < (σ p.2).1 then (σ p.1, σ p.2) else (σ p.2, σ p.1)
+    if (σ p.1).val < (σ p.2).val then (σ p.1, σ p.2) else (σ p.2, σ p.1)
   refine Finset.prod_bij (fun p _ ↦ mapP p) (fun p hp ↦ ?_) (fun p₁ hp₁ p₂ hp₂ hEq ↦ ?_)
     (fun q hq ↦ ?_) (fun p _ ↦ ?_)
   · rw [Finset.mem_filter] at hp ⊢
     refine ⟨Finset.mem_univ _, ?_⟩
-    have hne : (σ p.1).1 ≠ (σ p.2).1 :=
+    have hne : (σ p.1).val ≠ (σ p.2).val :=
       Fin.val_ne_of_ne (fun h ↦ absurd (σ.injective h) (Fin.ne_of_lt hp.2))
     dsimp only [mapP]; split_ifs with h
     · exact h
@@ -858,10 +861,10 @@ private lemma prod_lt_sq_perm {R : Type*} [CommRing R] {n : ℕ} (d : Fin n → 
       omega
     · exact Prod.ext (σ.injective (congrArg Prod.snd hEq)) (σ.injective (congrArg Prod.fst hEq))
   · rw [Finset.mem_filter] at hq
-    have hqlt : q.1.1 < q.2.1 := hq.2
-    have hne : (σ.symm q.1).1 ≠ (σ.symm q.2).1 :=
+    have hqlt : q.1.val < q.2.val := hq.2
+    have hne : (σ.symm q.1).val ≠ (σ.symm q.2).val :=
       Fin.val_ne_of_ne (fun h ↦ absurd (σ.symm.injective h) (Fin.ne_of_lt hqlt))
-    by_cases hlt : (σ.symm q.1).1 < (σ.symm q.2).1
+    by_cases hlt : (σ.symm q.1).val < (σ.symm q.2).val
     · refine ⟨(σ.symm q.1, σ.symm q.2), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩, ?_⟩
       dsimp only [mapP]
       rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply,
@@ -879,7 +882,7 @@ private lemma aeval_formanekCommPoly_of_bijective {R : Type*} [CommRing R] {n : 
     (d : Fin n → R) (t : Fin (n + 1) → Fin n) (h0n : t 0 = t (Fin.last n))
     (hinj : Function.Injective (fun i : Fin n ↦ t i.castSucc)) :
     MvPolynomial.aeval (d ∘ t) (MvPolynomial.formanekCommPoly n) =
-      ∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.1 < j.1), (d i - d j) ^ 2 := by
+      ∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.val < j.val), (d i - d j) ^ 2 := by
   classical
   rw [MvPolynomial.aeval_formanekCommPoly]
   let σ : Equiv.Perm (Fin n) :=
@@ -888,62 +891,64 @@ private lemma aeval_formanekCommPoly_of_bijective {R : Type*} [CommRing R] {n : 
   rcases n with _ | m
   · simp
   · have hpart1 :
-        ∏ i ∈ Finset.univ.filter (fun i : Fin (m + 2) ↦ 1 ≤ i.1 ∧ i.1 < m + 1),
+        ∏ i ∈ Finset.univ.filter (fun i : Fin (m + 2) ↦ 1 ≤ i.val ∧ i.val < m + 1),
           ((d ∘ t) 0 - (d ∘ t) i) * ((d ∘ t) (Fin.last (m + 1)) - (d ∘ t) i) =
-        ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 1) ↦ 0 < j.1), (d (σ 0) - d (σ j)) ^ 2 := by
-      refine Finset.prod_bij (fun i hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2.2⟩)
+        ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 1) ↦ 0 < j.val), (d (σ 0) - d (σ j)) ^ 2 := by
+      refine Finset.prod_bij (fun i hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2.2⟩)
         (fun i hi ↦ Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, by have := (Finset.mem_filter.mp hi).2; dsimp; omega⟩)
         (fun _ _ _ _ hEq ↦ Fin.ext (by simpa using congrArg Fin.val hEq))
         (fun j hj ↦ ⟨j.castSucc, Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, by have := (Finset.mem_filter.mp hj).2; simp; omega⟩, Fin.ext rfl⟩)
         (fun i hi ↦ ?_)
-      have hti : t i = σ ⟨i.1, (Finset.mem_filter.mp hi).2.2⟩ := by rw [← hσ]; congr 1
+      have hti : t i = σ ⟨i.val, (Finset.mem_filter.mp hi).2.2⟩ := by rw [← hσ]; congr 1
       have ht0 : t 0 = σ 0 := hσ 0
       simp only [Function.comp_apply, ← h0n, ht0, hti, sq]
     have hpart2 :
-        ∏ i ∈ Finset.univ.filter (fun i : Fin (m + 2) ↦ 1 ≤ i.1 ∧ i.1 < m + 1),
-          ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 2) ↦ i.1 < j.1 ∧ j.1 < m + 1),
+        ∏ i ∈ Finset.univ.filter (fun i : Fin (m + 2) ↦ 1 ≤ i.val ∧ i.val < m + 1),
+          ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 2) ↦ i.val < j.val ∧ j.val < m + 1),
             ((d ∘ t) i - (d ∘ t) j) ^ 2 =
-        ∏ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ 0 < i.1),
-          ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 1) ↦ i.1 < j.1),
+        ∏ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ 0 < i.val),
+          ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 1) ↦ i.val < j.val),
             (d (σ i) - d (σ j)) ^ 2 := by
-      refine Finset.prod_bij (fun i hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2.2⟩)
+      refine Finset.prod_bij (fun i hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2.2⟩)
         (fun i hi ↦ Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, by have := (Finset.mem_filter.mp hi).2; dsimp; omega⟩)
         (fun _ _ _ _ hEq ↦ Fin.ext (by simpa using congrArg Fin.val hEq))
         (fun i hi ↦ ⟨i.castSucc, Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, by have := (Finset.mem_filter.mp hi).2; simp; omega⟩, Fin.ext rfl⟩)
         (fun i hi ↦ ?_)
-      refine Finset.prod_bij (fun j hj ↦ ⟨j.1, (Finset.mem_filter.mp hj).2.2⟩)
+      refine Finset.prod_bij (fun j hj ↦ ⟨j.val, (Finset.mem_filter.mp hj).2.2⟩)
         (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2.1⟩)
         (fun _ _ _ _ hEq ↦ Fin.ext (by simpa using congrArg Fin.val hEq))
         (fun j hj ↦ ⟨j.castSucc,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2, j.2⟩, Fin.ext rfl⟩)
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+              (Finset.mem_filter.mp hj).2, j.isLt⟩, Fin.ext rfl⟩)
         (fun j hj ↦ ?_)
-      have hti : t i = σ ⟨i.1, (Finset.mem_filter.mp hi).2.2⟩ := by rw [← hσ]; congr 1
-      have htj : t j = σ ⟨j.1, (Finset.mem_filter.mp hj).2.2⟩ := by rw [← hσ]; congr 1
+      have hti : t i = σ ⟨i.val, (Finset.mem_filter.mp hi).2.2⟩ := by rw [← hσ]; congr 1
+      have htj : t j = σ ⟨j.val, (Finset.mem_filter.mp hj).2.2⟩ := by rw [← hσ]; congr 1
       simp only [Function.comp_apply, hti, htj]
     rw [hpart1, hpart2]
     have hmerge :
-        (∏ j ∈ Finset.univ.filter (fun j : Fin (m + 1) ↦ 0 < j.1), (d (σ 0) - d (σ j)) ^ 2) *
-          (∏ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ 0 < i.1),
-            ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 1) ↦ i.1 < j.1), (d (σ i) - d (σ j)) ^ 2) =
-        ∏ i : Fin (m + 1), ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 1) ↦ i.1 < j.1),
+        (∏ j ∈ Finset.univ.filter (fun j : Fin (m + 1) ↦ 0 < j.val), (d (σ 0) - d (σ j)) ^ 2) *
+          (∏ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ 0 < i.val),
+            ∏ j ∈ Finset.univ.filter (fun j : Fin (m +
+                1) ↦ i.val < j.val), (d (σ i) - d (σ j)) ^ 2) =
+        ∏ i : Fin (m + 1), ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 1) ↦ i.val < j.val),
           (d (σ i) - d (σ j)) ^ 2 := by
       let F : Fin (m + 1) → R := fun i ↦
-        ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 1) ↦ i.1 < j.1), (d (σ i) - d (σ j)) ^ 2
+        ∏ j ∈ Finset.univ.filter (fun j : Fin (m + 1) ↦ i.val < j.val), (d (σ i) - d (σ j)) ^ 2
       have hsplit : (Finset.univ : Finset (Fin (m + 1))) =
-          insert 0 (Finset.univ.filter (fun i : Fin (m + 1) ↦ 0 < i.1)) := by
+          insert 0 (Finset.univ.filter (fun i : Fin (m + 1) ↦ 0 < i.val)) := by
         ext i; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_filter, true_and,
           true_iff, Fin.ext_iff, Fin.val_zero]; omega
-      change F 0 * ∏ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ 0 < i.1), F i =
+      change F 0 * ∏ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ 0 < i.val), F i =
         ∏ i ∈ (Finset.univ : Finset (Fin (m + 1))), F i
       conv_rhs => rw [hsplit, Finset.prod_insert (by simp)]
     rw [hmerge, prod_lt_sq_perm]
 
-private lemma fin_add_one_val_lt {n : ℕ} [NeZero n] (r : Fin n) (hr : r.1 + 1 < n) :
-    r + 1 = ⟨r.1 + 1, hr⟩ := by
+private lemma fin_add_one_val_lt {n : ℕ} [NeZero n] (r : Fin n) (hr : r.val + 1 < n) :
+    r + 1 = ⟨r.val + 1, hr⟩ := by
   ext
   simp only [Fin.val_add, Fin.val_one']
   rw [Nat.mod_eq_of_lt (show 1 < n by omega), Nat.mod_eq_of_lt hr]
@@ -960,19 +965,19 @@ private lemma fin_last_add_one {n : ℕ} [NeZero n] :
 private lemma cons_castSucc_eq_shift {n : ℕ} [NeZero n] {a b : Fin n → Fin n} (k : Fin n)
     (hchain : ∀ r : Fin n, b r = a (r + 1)) (i : Fin n) :
     Fin.cons (α := fun _ ↦ Fin n) (a k) (fun r : Fin n ↦ b (r + k)) i.castSucc = a (i + k) := by
-  rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+  rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
   · have hi : i = 0 := Fin.ext hi0
     subst hi; simp
-  · have hi_succ : i.castSucc = (⟨i.1 - 1, by omega⟩ : Fin n).succ := by ext; simp; omega
+  · have hi_succ : i.castSucc = (⟨i.val - 1, by omega⟩ : Fin n).succ := by ext; simp; omega
     rw [hi_succ, Fin.cons_succ, hchain, add_right_comm,
-      fin_add_one_val_lt ⟨i.1 - 1, by omega⟩ (by dsimp; omega)]
+      fin_add_one_val_lt ⟨i.val - 1, by omega⟩ (by dsimp; omega)]
     congr 2; ext; dsimp; omega
 
 private lemma formanekEval_diagonal_single_cycle {R : Type*} [CommRing R] {n : ℕ} [NeZero n]
     (d : Fin n → R) (a b : Fin n → Fin n)
     (hchain : ∀ r : Fin n, b r = a (r + 1)) (hainj : Function.Injective a) :
     Algebra.formanekEval n (Matrix.diagonal d) (fun r ↦ Matrix.single (a r) (b r) (1 : R)) =
-      (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.1 < j.1), (d i - d j) ^ 2) •
+      (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.val < j.val), (d i - d j) ^ 2) •
         (1 : Matrix (Fin n) (Fin n) R) := by
   classical
   have hn1 : 1 ≤ n := NeZero.pos n
@@ -980,14 +985,14 @@ private lemma formanekEval_diagonal_single_cycle {R : Type*} [CommRing R] {n : �
   have hterm : ∀ k : Fin n,
       Algebra.formanekPolyEval n (MvPolynomial.formanekCommPoly n) (Matrix.diagonal d)
         (Algebra.cyclicShift k fun r ↦ Matrix.single (a r) (b r) (1 : R)) =
-      (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.1 < j.1), (d i - d j) ^ 2) •
+      (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.val < j.val), (d i - d j) ^ 2) •
         Matrix.single (a k) (a k) (1 : R) := fun k ↦ by
     have hfun : (Algebra.cyclicShift k fun r ↦ Matrix.single (a r) (b r) (1 : R)) =
         fun r ↦ Matrix.single (a (r + k)) (b (r + k)) (1 : R) := rfl
     rw [hfun, formanekPolyEval_diagonal_single hn1]
     have hstep : ∀ i : Fin (n - 1),
-        b (⟨i.1, by omega⟩ + k) = a (⟨i.1 + 1, by omega⟩ + k) := fun i ↦ by
-      rw [hchain, add_right_comm, fin_add_one_val_lt ⟨i.1, by omega⟩ (by dsimp; omega)]
+        b (⟨i.val, by omega⟩ + k) = a (⟨i.val + 1, by omega⟩ + k) := fun i ↦ by
+      rw [hchain, add_right_comm, fin_add_one_val_lt ⟨i.val, by omega⟩ (by dsimp; omega)]
     rw [ite_eq_left_iff.mpr (fun h ↦ absurd hstep h)]
     have hlast : b (⟨n - 1, by omega⟩ + k) = a k := by
       rw [hchain, add_right_comm, fin_last_add_one, zero_add]
@@ -1049,9 +1054,9 @@ private lemma formanekEval_diagonal_single_is_scalar {R : Type*} [CommRing R] {n
             let s : Fin n := r - k
             have hrs : s + k = r := sub_add_cancel r k
             rw [← hrs]
-            by_cases hs : s.1 < n - 1
-            · have h1 := hstep ⟨s.1, hs⟩
-              rw [show (⟨s.1, by omega⟩ : Fin n) = s from Fin.ext rfl,
+            by_cases hs : s.val < n - 1
+            · have h1 := hstep ⟨s.val, hs⟩
+              rw [show (⟨s.val, by omega⟩ : Fin n) = s from Fin.ext rfl,
                 ← fin_add_one_val_lt s (by omega), ← add_right_comm] at h1
               exact h1
             · have hslast : s = ⟨n - 1, by omega⟩ := Fin.ext (by dsimp; omega)
@@ -1069,7 +1074,7 @@ private lemma formanekEval_diagonal_single_is_scalar {R : Type*} [CommRing R] {n
             have hle := Fintype.card_le_of_injective t hinj; simp at hle
           rw [Function.Injective] at hnotinj; push Not at hnotinj
           obtain ⟨u, v, huv_eq, huv_ne⟩ := hnotinj
-          have hnot_ends : ∀ {x y : Fin (n + 1)}, t x = t y → ¬ (x.1 = 0 ∧ y.1 = n) := by
+          have hnot_ends : ∀ {x y : Fin (n + 1)}, t x = t y → ¬ (x.val = 0 ∧ y.val = n) := by
             rintro x y hxy ⟨hx0, hyn⟩
             have hx : x = 0 := Fin.ext hx0
             have hy : y = Fin.last n := Fin.ext hyn
@@ -1090,7 +1095,7 @@ theorem formanekEval_diagonal_cycle {R : Type*} [CommRing R] {n : ℕ} [NeZero n
     (d : Fin n → R) :
     Algebra.formanekEval n (Matrix.diagonal d)
         (fun r : Fin n ↦ Matrix.single r (r + 1) (1 : R)) =
-      (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.1 < j.1), (d i - d j) ^ 2) •
+      (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.val < j.val), (d i - d j) ^ 2) •
         (1 : Matrix (Fin n) (Fin n) R) :=
   formanekEval_diagonal_single_cycle d id (fun r ↦ r + 1) (fun _ ↦ rfl) Function.injective_id
 
@@ -1160,25 +1165,25 @@ private lemma formanekEval_diagonal_eq_zero_of_lt {R : Type*} [CommRing R] {k n 
 private lemma formanekEval_conj {R : Type*} [CommRing R] {m n : ℕ}
     (P : Matrix.GeneralLinearGroup (Fin m) R) (X : Matrix (Fin m) (Fin m) R)
     (Y : Fin n → Matrix (Fin m) (Fin m) R) :
-    Algebra.formanekEval n (P.1 * X * P⁻¹.1) (fun r ↦ P.1 * Y r * P⁻¹.1) =
-      P.1 * Algebra.formanekEval n X Y * P⁻¹.1 := by
+    Algebra.formanekEval n (P.val * X * P⁻¹.val) (fun r ↦ P.val * Y r * P⁻¹.val) =
+      P.val * Algebra.formanekEval n X Y * P⁻¹.val := by
   let conjHom : Matrix (Fin m) (Fin m) R →+* Matrix (Fin m) (Fin m) R :=
-    { toFun := fun M ↦ P.1 * M * P⁻¹.1
+    { toFun := fun M ↦ P.val * M * P⁻¹.val
       map_one' := by simp
       map_mul' := fun A B ↦ by
-        calc P.1 * (A * B) * P⁻¹.1
-            = P.1 * A * ((P⁻¹.1 * P.1) * B) * P⁻¹.1 := by
+        calc P.val * (A * B) * P⁻¹.val
+            = P.val * A * ((P⁻¹.val * P.val) * B) * P⁻¹.val := by
               rw [Units.inv_mul P, one_mul]; simp only [mul_assoc]
-          _ = (P.1 * A * P⁻¹.1) * (P.1 * B * P⁻¹.1) := by simp only [mul_assoc]
+          _ = (P.val * A * P⁻¹.val) * (P.val * B * P⁻¹.val) := by simp only [mul_assoc]
       map_zero' := by simp
       map_add' := fun A B ↦ by rw [mul_add, add_mul] }
   exact (conjHom.map_formanekEval n X Y).symm
 
 private lemma conj_inv_cancel {R : Type*} [CommRing R] {m : ℕ}
     (Q : Matrix.GeneralLinearGroup (Fin m) R) (M : Matrix (Fin m) (Fin m) R) :
-    Q⁻¹.1 * (Q.1 * M * Q⁻¹.1) * Q.1 = M := by
-  calc Q⁻¹.1 * (Q.1 * M * Q⁻¹.1) * Q.1
-      = (Q⁻¹.1 * Q.1) * M * (Q⁻¹.1 * Q.1) := by simp only [mul_assoc]
+    Q⁻¹.val * (Q.val * M * Q⁻¹.val) * Q.val = M := by
+  calc Q⁻¹.val * (Q.val * M * Q⁻¹.val) * Q.val
+      = (Q⁻¹.val * Q.val) * M * (Q⁻¹.val * Q.val) := by simp only [mul_assoc]
     _ = M := by rw [Units.inv_mul Q, one_mul, mul_one]
 
 private lemma map_formanekEval_matrix {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
@@ -1219,7 +1224,7 @@ private lemma generic_matrix_diag (k n : ℕ) :
     ∃ (L : Type) (_ : Field L) (φ : GenericPoly k n →+* L),
       Function.Injective φ ∧
         ∃ (Q : Matrix.GeneralLinearGroup (Fin k) L) (d : Fin k → L),
-          Q.1 * (genericU k n).map φ * Q⁻¹.1 = Matrix.diagonal d := by
+          Q.val * (genericU k n).map φ * Q⁻¹.val = Matrix.diagonal d := by
   classical
   let L := AlgebraicClosure (FractionRing (GenericPoly k n))
   let φ : GenericPoly k n →+* L :=
@@ -1253,12 +1258,12 @@ theorem exists_formanekEval_eq_smul_one {R : Type*} [CommRing R] {n : ℕ}
   · exact ⟨0, Subsingleton.elim _ _⟩
   · obtain ⟨L, _, φ, hφ, Q, d, hQ⟩ := generic_matrix_diag n n
     obtain ⟨c, hc⟩ :=
-      formanekEval_diagonal_is_scalar d (fun r ↦ Q.1 * (genericV n n r).map φ * Q⁻¹.1)
+      formanekEval_diagonal_is_scalar d (fun r ↦ Q.val * (genericV n n r).map φ * Q⁻¹.val)
     have hconj : Algebra.formanekEval n ((genericU n n).map φ) (fun r ↦ (genericV n n r).map φ) =
         c • (1 : Matrix (Fin n) (Fin n) L) := by
       have h1 := formanekEval_conj Q ((genericU n n).map φ) (fun r ↦ (genericV n n r).map φ)
       rw [hQ, hc] at h1
-      have hmul := congrArg (fun M ↦ Q⁻¹.1 * M * Q.1) h1
+      have hmul := congrArg (fun M ↦ Q⁻¹.val * M * Q.val) h1
       rw [conj_inv_cancel, Algebra.mul_smul_comm, mul_one, Algebra.smul_mul_assoc,
         Units.inv_mul Q] at hmul
       exact hmul.symm
@@ -1306,7 +1311,7 @@ theorem formanekEval_eq_zero_of_lt {R : Type*} [CommRing R] {k n : ℕ} (hkn : k
   obtain ⟨L, _, φ, hφ, Q, d, hQ⟩ := generic_matrix_diag k n
   have hconj := formanekEval_conj Q ((genericU k n).map φ) (fun r ↦ (genericV k n r).map φ)
   rw [hQ, formanekEval_diagonal_eq_zero_of_lt hkn d _] at hconj
-  have hmul := congrArg (fun M ↦ Q⁻¹.1 * M * Q.1) hconj.symm
+  have hmul := congrArg (fun M ↦ Q⁻¹.val * M * Q.val) hconj.symm
   rw [conj_inv_cancel, mul_zero, zero_mul] at hmul
   have hgen : Algebra.formanekEval n (genericU k n) (genericV k n) = 0 := by
     refine Matrix.ext fun i j ↦ hφ ?_
@@ -1363,7 +1368,7 @@ theorem exists_separable_charpoly_field (K : Type*) [Field K] {n : ℕ} (hn : 1 
     refine ⟨LinearMap.toMatrix b b (Algebra.lmul K L α), ?_⟩
     rw [charpoly_toMatrix_lmul_eq_minpoly b α hdeg_min]
     exact Algebra.IsSeparable.isSeparable K α
-  · let d : Fin n → K := fun i ↦ Infinite.natEmbedding K i.1
+  · let d : Fin n → K := fun i ↦ Infinite.natEmbedding K i.val
     have hd : Function.Injective d := fun i j hij ↦
       Fin.ext ((Infinite.natEmbedding K).injective hij)
     refine ⟨Matrix.diagonal d, ?_⟩
@@ -1410,14 +1415,14 @@ theorem exists_formanekEval_ne_zero (K : Type*) [Field K] {n : ℕ} (hn : 1 ≤ 
       exact hmap.symm
     rw [hbase, smul_zero]
   let Z : Fin n → Matrix (Fin n) (Fin n) L :=
-    fun r ↦ P⁻¹.1 * Matrix.single r (r + 1) (1 : L) * P.1
+    fun r ↦ P⁻¹.val * Matrix.single r (r + 1) (1 : L) * P.val
   have hconj : Algebra.formanekEval n (Matrix.diagonal d)
       (fun r ↦ Matrix.single r (r + 1) (1 : L)) = 0 := by
-    have hPZ : (fun r ↦ P.1 * Z r * P⁻¹.1) = fun r ↦ Matrix.single r (r + 1) (1 : L) := by
+    have hPZ : (fun r ↦ P.val * Z r * P⁻¹.val) = fun r ↦ Matrix.single r (r + 1) (1 : L) := by
       ext r i j
-      have hmul : P.1 * Z r * P⁻¹.1 = Matrix.single r (r + 1) (1 : L) := by
-        calc P.1 * (P⁻¹.1 * Matrix.single r (r + 1) (1 : L) * P.1) * P⁻¹.1
-            = (P.1 * P⁻¹.1) * Matrix.single r (r + 1) (1 : L) * (P.1 * P⁻¹.1) := by
+      have hmul : P.val * Z r * P⁻¹.val = Matrix.single r (r + 1) (1 : L) := by
+        calc P.val * (P⁻¹.val * Matrix.single r (r + 1) (1 : L) * P.val) * P⁻¹.val
+            = (P.val * P⁻¹.val) * Matrix.single r (r + 1) (1 : L) * (P.val * P⁻¹.val) := by
               simp only [mul_assoc]
           _ = Matrix.single r (r + 1) (1 : L) := by rw [Units.mul_inv P, one_mul, mul_one]
       exact congrArg (fun M : Matrix (Fin n) (Fin n) L ↦ M i j) hmul
@@ -1428,7 +1433,7 @@ theorem exists_formanekEval_ne_zero (K : Type*) [Field K] {n : ℕ} (hn : 1 ≤ 
   have hentry := congrArg (fun M : Matrix (Fin n) (Fin n) L ↦ M ⟨0, by omega⟩ ⟨0, by omega⟩) hconj
   simp only [Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one, Matrix.zero_apply]
     at hentry
-  have hne : (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.1 < j.1),
+  have hne : (∏ i : Fin n, ∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ i.val < j.val),
       (d i - d j) ^ 2) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun i _ ↦ Finset.prod_ne_zero_iff.mpr fun j hj ↦
       pow_ne_zero 2 (sub_ne_zero.mpr (fun h ↦ absurd (hd_inj h)

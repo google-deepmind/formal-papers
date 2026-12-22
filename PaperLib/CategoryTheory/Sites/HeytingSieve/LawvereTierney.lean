@@ -1,6 +1,8 @@
 module
 
+public import PaperLib.CategoryTheory.Logic.ClassifierAlgebra
 public import PaperLib.CategoryTheory.Sites.HeytingSieve.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import Mathlib.CategoryTheory.Topos.Sheaf
 
 /-!
@@ -9,7 +11,9 @@ public import Mathlib.CategoryTheory.Topos.Sheaf
 This module builds on the bi-Heyting structure of `Sieve X` from
 `PaperLib.CategoryTheory.Sites.HeytingSieve.Basic` to establish the order-isomorphic triality
 between Grothendieck topologies, universal closure operators on sieves, and Lawvere–Tierney
-topologies on the subobject classifier presheaf `Functor.sieves C`:
+topologies on the subobject classifier presheaf `Functor.sieves C`, together with the canonical
+bridge to `Subobject.LawvereTierneyModality (Presheaf.classifier C)` and
+`Subobject.UniversalSubobjectClosure`:
 
 - **Dense characterization and `Functor.sieves` instances**:
   `Sieve.compl_eq_bot_iff_mem_dense` identifies `Sᶜ = ⊥` with membership in
@@ -23,12 +27,15 @@ topologies on the subobject classifier presheaf `Functor.sieves C`:
   `GrothendieckTopology.ClosedSieve J X` an `Order.Frame` with Galois insertion
   `GrothendieckTopology.giClose J X` and surjective frame homomorphism
   `GrothendieckTopology.closeFrameHom J X`.
-- **Lawvere–Tierney topologies and triality**:
+- **Lawvere–Tierney topologies, triality, and classifier bridge**:
   `Presheaf.LawvereTierney C` axiomatizes Lawvere–Tierney modalities on `Functor.sieves C` via truth
   preservation, idempotence, and binary-meet preservation, deduces monotonicity and inflationarity
-  automatically (`Presheaf.LawvereTierney.monotone_app`, `Presheaf.LawvereTierney.le_app`), and
+  automatically (`Presheaf.LawvereTierney.monotone_app`, `Presheaf.LawvereTierney.le_app`),
   establishes `GrothendieckTopology.UniversalClosureOperator.orderIsoLawvereTierney C` and
-  `GrothendieckTopology.orderIsoLawvereTierney C`, with `[Nontrivial]` witnesses on `Fin 2`.
+  `GrothendieckTopology.orderIsoLawvereTierney C`, bridges to `Subobject.LawvereTierneyModality`
+  via `Presheaf.LawvereTierney.orderIsoLawvereTierneyModality C` and
+  `GrothendieckTopology.UniversalClosureOperator.orderIsoUniversalSubobjectClosure C`, with
+  `[Nontrivial]` witnesses on `Fin 2`.
 
 ## Main declarations
 
@@ -49,11 +56,13 @@ topologies on the subobject classifier presheaf `Functor.sieves C`:
   `CategoryTheory.Presheaf.LawvereTierney.le_app`,
   `CategoryTheory.GrothendieckTopology.UniversalClosureOperator.orderIsoLawvereTierney`,
   `CategoryTheory.GrothendieckTopology.orderIsoLawvereTierney`,
+  `CategoryTheory.Presheaf.LawvereTierney.orderIsoLawvereTierneyModality`,
+  `CategoryTheory.GrothendieckTopology.UniversalClosureOperator.orderIsoUniversalSubobjectClosure`,
   `CategoryTheory.GrothendieckTopology.instNontrivial`: Lawvere–Tierney topologies, triality order
-  isomorphisms, and nontriviality of `GrothendieckTopology C` on nonempty categories.
+  isomorphisms, classifier-algebra bridge, and nontriviality of `GrothendieckTopology C`.
 -/
 
-@[expose] public section
+public section
 
 universe w v u
 
@@ -145,6 +154,7 @@ as a consequence of pullback stability together with closure axioms. -/
 
 /-- The Grothendieck topology induced by a universal closure operator `c`, where `S ∈ J X` iff
 `c.cl X S = ⊤`. -/
+@[expose]
 def toGrothendieckTopology (c : UniversalClosureOperator C) : GrothendieckTopology C :=
   topologyOfClosureOperator c.cl c.pullback_cl
 
@@ -160,6 +170,7 @@ theorem mem_toGrothendieckTopology_iff (c : UniversalClosureOperator C) {X : C} 
 end UniversalClosureOperator
 
 /-- The universal closure operator associated to a Grothendieck topology `J`. -/
+@[expose]
 def toUniversalClosureOperator (J : GrothendieckTopology C) : UniversalClosureOperator C where
   cl := J.closureOperator
   pullback_cl _ _ f S := J.pullback_close f S
@@ -176,6 +187,7 @@ theorem toUniversalClosureOperator_cl_apply (J : GrothendieckTopology C) (X : C)
 variable (C) in
 /-- Order isomorphism between Grothendieck topologies on `C` and universal closure operators on
 sieves in `C`. -/
+@[expose]
 def orderIsoUniversalClosureOperator :
     GrothendieckTopology C ≃o UniversalClosureOperator C where
   toFun := toUniversalClosureOperator
@@ -264,6 +276,7 @@ theorem IsClosed.himp {J : GrothendieckTopology C} {X : C} {S T : Sieve X}
     J.close (S ⊓ T) = J.close S ⊓ J.close T := J.toUniversalClosureOperator.cl_inf S T
 
 /-- The type of `J`-closed sieves on an object `X : C`. -/
+@[expose]
 def ClosedSieve (J : GrothendieckTopology C) (X : C) : Type (max u v) :=
   { S : Sieve X // J.IsClosed S }
 
@@ -273,11 +286,12 @@ theorem ClosedSieve_def (J : GrothendieckTopology C) (X : C) :
 
 /-- Galois insertion between all sieves on `X` and `J`-closed sieves on `X`, sending `S` to
 `⟨J.close S, J.close_isClosed S⟩` and forgetting closedness via `Subtype.val`. -/
+@[expose]
 def giClose (J : GrothendieckTopology C) (X : C) :
     GaloisInsertion (fun S ↦ (⟨J.close S, J.close_isClosed S⟩ : J.ClosedSieve X)) Subtype.val where
   choice S hS := ⟨S, (J.isClosed_iff_close_eq_self S).2 (hS.antisymm (J.le_close S))⟩
-  gc _ T := ⟨fun h ↦ (J.le_close _).trans h, fun h ↦ J.le_close_of_isClosed h T.2⟩
-  le_l_u S := J.le_close S.1
+  gc _ T := ⟨fun h ↦ (J.le_close _).trans h, fun h ↦ J.le_close_of_isClosed h T.property⟩
+  le_l_u S := J.le_close S.val
   choice_eq S hS := Subtype.ext (hS.antisymm (J.le_close S)).symm
 
 namespace ClosedSieve
@@ -292,7 +306,7 @@ instance instCoeOut : CoeOut (J.ClosedSieve X) (Sieve X) := ⟨Subtype.val⟩
     ((⟨S, hS⟩ : J.ClosedSieve X) : Sieve X) = S := rfl
 
 /-- Every `S : J.ClosedSieve X` has a `J`-closed underlying sieve. -/
-theorem isClosed (S : J.ClosedSieve X) : J.IsClosed (S : Sieve X) := S.2
+theorem isClosed (S : J.ClosedSieve X) : J.IsClosed (S : Sieve X) := S.property
 
 /-- Extensionality for `J`-closed sieves via their underlying sieves. -/
 @[ext] theorem ext {S T : J.ClosedSieve X} (h : (S : Sieve X) = (T : Sieve X)) : S = T :=
@@ -312,29 +326,29 @@ instance instCompleteLattice : CompleteLattice (J.ClosedSieve X) where
   __ := (inferInstance : PartialOrder (J.ClosedSieve X))
   top := ⟨⊤, J.isClosed_top⟩
   bot := ⟨J.close ⊥, J.close_isClosed ⊥⟩
-  inf S T := ⟨S.1 ⊓ T.1, S.2.inf T.2⟩
-  sup S T := ⟨J.close (S.1 ⊔ T.1), J.close_isClosed _⟩
-  sInf 𝒮 := ⟨sInf (Subtype.val '' 𝒮), J.isClosed_sInf (by rintro _ ⟨S, _, rfl⟩; exact S.2)⟩
+  inf S T := ⟨S.val ⊓ T.val, S.property.inf T.property⟩
+  sup S T := ⟨J.close (S.val ⊔ T.val), J.close_isClosed _⟩
+  sInf 𝒮 := ⟨sInf (Subtype.val '' 𝒮), J.isClosed_sInf (by rintro _ ⟨S, _, rfl⟩; exact S.property)⟩
   sSup 𝒮 := ⟨J.close (sSup (Subtype.val '' 𝒮)), J.close_isClosed _⟩
-  le_top S := le_top (a := S.1)
-  bot_le S := J.le_close_of_isClosed bot_le S.2
-  inf_le_left S T := inf_le_left (a := S.1) (b := T.1)
-  inf_le_right S T := inf_le_right (a := S.1) (b := T.1)
+  le_top S := le_top (a := S.val)
+  bot_le S := J.le_close_of_isClosed bot_le S.property
+  inf_le_left S T := inf_le_left (a := S.val) (b := T.val)
+  inf_le_right S T := inf_le_right (a := S.val) (b := T.val)
   le_inf _ _ _ hS hT := le_inf (α := Sieve X) hS hT
-  le_sup_left S T := le_sup_left.trans (J.le_close (S.1 ⊔ T.1))
-  le_sup_right S T := le_sup_right.trans (J.le_close (S.1 ⊔ T.1))
-  sup_le _ _ R hS hT := J.le_close_of_isClosed (sup_le hS hT) R.2
+  le_sup_left S T := le_sup_left.trans (J.le_close (S.val ⊔ T.val))
+  le_sup_right S T := le_sup_right.trans (J.le_close (S.val ⊔ T.val))
+  sup_le _ _ R hS hT := J.le_close_of_isClosed (sup_le hS hT) R.property
   isGLB_sInf 𝒮 := ⟨fun S hS ↦ sInf_le (Set.mem_image_of_mem Subtype.val hS),
     fun _ hR ↦ le_sInf (α := Sieve X) (by rintro _ ⟨S, hS, rfl⟩; exact hR hS)⟩
   isLUB_sSup 𝒮 := ⟨fun S hS ↦ (le_sSup (Set.mem_image_of_mem Subtype.val hS)).trans (J.le_close _),
-    fun R hR ↦ J.le_close_of_isClosed (sSup_le (by rintro _ ⟨S, hS, rfl⟩; exact hR hS)) R.2⟩
+    fun R hR ↦ J.le_close_of_isClosed (sSup_le (by rintro _ ⟨S, hS, rfl⟩; exact hR hS)) R.property⟩
 
 /-- `J`-closed sieves on `X` form a frame (`Order.Frame`), with Heyting implication inherited
 directly from `Sieve X` (`(S ⇨ T : J.ClosedSieve X)` has underlying sieve `S.1 ⇨ T.1`). -/
 instance instFrame : Order.Frame (J.ClosedSieve X) where
   __ := (inferInstance : CompleteLattice (J.ClosedSieve X))
-  himp S T := ⟨S.1 ⇨ T.1, T.2.himp⟩
-  compl S := ⟨S.1 ⇨ J.close ⊥, (J.close_isClosed ⊥).himp⟩
+  himp S T := ⟨S.val ⇨ T.val, T.property.himp⟩
+  compl S := ⟨S.val ⇨ J.close ⊥, (J.close_isClosed ⊥).himp⟩
   le_himp_iff _ _ _ := le_himp_iff (α := Sieve X)
   himp_bot _ := rfl
 
@@ -374,6 +388,7 @@ instance instInhabited : Inhabited (J.ClosedSieve X) := ⟨⊤⟩
 end ClosedSieve
 
 /-- Sieve `J`-closure packaged as a frame homomorphism `FrameHom (Sieve X) (J.ClosedSieve X)`. -/
+@[expose]
 def closeFrameHom (J : GrothendieckTopology C) (X : C) : FrameHom (Sieve X) (J.ClosedSieve X) where
   toFun S := (⟨J.close S, J.close_isClosed S⟩ : J.ClosedSieve X)
   map_inf' S T := ClosedSieve.ext (J.close_inf S T)
@@ -400,7 +415,7 @@ theorem coe_closeFrameHom_apply (J : GrothendieckTopology C) (X : C) (S : Sieve 
 /-- `GrothendieckTopology.closeFrameHom J X` is surjective onto `J.ClosedSieve X`. -/
 theorem closeFrameHom_surjective (J : GrothendieckTopology C) (X : C) :
     Function.Surjective (J.closeFrameHom X) :=
-  fun S ↦ ⟨S.1, ClosedSieve.ext ((J.isClosed_iff_close_eq_self S.1).1 S.2)⟩
+  fun S ↦ ⟨S.val, ClosedSieve.ext ((J.isClosed_iff_close_eq_self S.val).1 S.property)⟩
 
 end ClosedSieve
 
@@ -484,6 +499,7 @@ theorem le_def {j₁ j₂ : LawvereTierney C} :
     j₁ ≤ j₂ ↔ ∀ {X : Cᵒᵖ} (S : Sieve X.unop), j₁.hom.app X S ≤ j₂.hom.app X S := Iff.rfl
 
 /-- The universal closure operator induced by a Lawvere–Tierney topology `j`. -/
+@[expose]
 def toUniversalClosureOperator (j : LawvereTierney C) :
     GrothendieckTopology.UniversalClosureOperator C where
   cl X :=
@@ -520,6 +536,7 @@ namespace UniversalClosureOperator
 
 /-- The Lawvere–Tierney topology on `Functor.sieves C` induced by a universal closure operator `c`.
 -/
+@[expose]
 def toLawvereTierney (c : UniversalClosureOperator C) : Presheaf.LawvereTierney C where
   hom :=
     { app X := ↾fun S ↦ c.cl X.unop S
@@ -540,6 +557,7 @@ theorem toLawvereTierney_hom_app (c : UniversalClosureOperator C) (X : Cᵒᵖ) 
 variable (C) in
 /-- Order isomorphism between universal closure operators on sieves in `C` and Lawvere–Tierney
 topologies on `Functor.sieves C`. -/
+@[expose]
 def orderIsoLawvereTierney :
     UniversalClosureOperator C ≃o Presheaf.LawvereTierney C where
   toFun := toLawvereTierney
@@ -559,6 +577,7 @@ def orderIsoLawvereTierney :
 end UniversalClosureOperator
 
 /-- The Lawvere–Tierney topology on `Functor.sieves C` associated to a Grothendieck topology `J`. -/
+@[expose]
 def toLawvereTierney (J : GrothendieckTopology C) : Presheaf.LawvereTierney C :=
   J.toUniversalClosureOperator.toLawvereTierney
 
@@ -574,6 +593,7 @@ theorem toLawvereTierney_hom_app (J : GrothendieckTopology C) (X : Cᵒᵖ) (S :
 variable (C) in
 /-- Order isomorphism between Grothendieck topologies on `C` and Lawvere–Tierney topologies on the
 presheaf subobject classifier `Functor.sieves C`. -/
+@[expose]
 def orderIsoLawvereTierney :
     GrothendieckTopology C ≃o Presheaf.LawvereTierney C :=
   (orderIsoUniversalClosureOperator C).trans (UniversalClosureOperator.orderIsoLawvereTierney C)
@@ -655,6 +675,7 @@ instance instNontrivial [Nonempty C] : Nontrivial (LawvereTierney C) :=
 /-- Constant-`⊥` natural endomorphism of `Functor.sieves (Fin 2)`, serving as an explicit
 non-example of a Lawvere–Tierney topology (it is idempotent and preserves binary meets, but fails
 to preserve `Presheaf.truth (Fin 2)`). -/
+@[expose]
 def constBotSievesEndFinTwo : Functor.sieves (Fin 2) ⟶ Functor.sieves (Fin 2) where
   app _ := ↾fun _ ↦ ⊥
   naturality _ _ _ := rfl
@@ -679,5 +700,248 @@ theorem exists_natTrans_not_lawvereTierney :
 end CompleteLatticeAndWitnesses
 
 end Presheaf.LawvereTierney
+
+/-! ### 4. Bridge to `Subobject.LawvereTierneyModality` and `Subobject.UniversalSubobjectClosure` -/
+
+section ClassifierBridge
+
+variable {C : Type u} [Category.{v} C]
+
+/-- At each object `X : Cᵒᵖ`, `(Presheaf.classifier C).conjHom.app X` evaluates on
+`FunctorToTypes.prodMk S₁ S₂` as the sieve intersection `S₁ ⊓ S₂`. -/
+@[simp]
+theorem Presheaf.conjHom_classifier_app (X : Cᵒᵖ) (S₁ S₂ : Sieve X.unop) :
+    ((Presheaf.classifier C).conjHom.app X
+        (FunctorToTypes.prodMk (F := (Presheaf.classifier C).Ω)
+          (G := (Presheaf.classifier C).Ω)
+          (S₁ : (Presheaf.classifier C).Ω.obj X)
+          (S₂ : (Presheaf.classifier C).Ω.obj X)) : Sieve X.unop) =
+      S₁ ⊓ S₂ := by
+  let Ω := (Presheaf.classifier C).Ω
+  let fst : Ω ⨯ Ω ⟶ Ω := Limits.prod.fst
+  let snd : Ω ⨯ Ω ⟶ Ω := Limits.prod.snd
+  let x : (Ω ⨯ Ω).obj X :=
+    FunctorToTypes.prodMk (F := Ω) (G := Ω) (S₁ : Ω.obj X) (S₂ : Ω.obj X)
+  have hx₁ : (fst.app X x : Sieve X.unop) = S₁ :=
+    FunctorToTypes.prodMk_fst (F := Ω) (G := Ω) (S₁ : Ω.obj X) (S₂ : Ω.obj X)
+  have hx₂ : (snd.app X x : Sieve X.unop) = S₂ :=
+    FunctorToTypes.prodMk_snd (F := Ω) (G := Ω) (S₁ : Ω.obj X) (S₂ : Ω.obj X)
+  refine Sieve.ext fun {Y} f ↦ ?_
+  rw [Subobject.Classifier.conjHom, Presheaf.classifier_χ, Presheaf.χ]
+  dsimp only [TypeCat.Fun.toFun_apply]
+  have hnat₁ : (fst.app (op Y) ((Ω ⨯ Ω).map f.op x) : Sieve Y) = S₁.pullback f := by
+    have hn : (fst.app (op Y) ((Ω ⨯ Ω).map f.op x) : Sieve Y) =
+        (Ω.map f.op (fst.app X x) : Sieve Y) := by
+      simp
+    rw [hn, hx₁]; rfl
+  have hnat₂ : (snd.app (op Y) ((Ω ⨯ Ω).map f.op x) : Sieve Y) = S₂.pullback f := by
+    have hn : (snd.app (op Y) ((Ω ⨯ Ω).map f.op x) : Sieve Y) =
+        (Ω.map f.op (snd.app X x) : Sieve Y) := by
+      simp
+    rw [hn, hx₂]; rfl
+  have htruth₁ : (fst.app (op Y) ((Limits.prod.lift (Presheaf.classifier C).truth
+      (Presheaf.classifier C).truth).app (op Y) PUnit.unit) : Sieve Y) = (⊤ : Sieve Y) := by
+    have ht : (fst.app (op Y) ((Limits.prod.lift (Presheaf.classifier C).truth
+        (Presheaf.classifier C).truth).app (op Y) PUnit.unit) : Sieve Y) =
+        ((Presheaf.classifier C).truth.app (op Y) PUnit.unit : Sieve Y) := by
+      have hc := ConcreteCategory.congr_hom (NatTrans.congr_app
+        (Limits.prod.lift_fst (Presheaf.classifier C).truth (Presheaf.classifier C).truth)
+        (op Y)) PUnit.unit
+      exact hc
+    exact ht.trans (by rw [Presheaf.classifier_truth]; rfl)
+  have htruth₂ : (snd.app (op Y) ((Limits.prod.lift (Presheaf.classifier C).truth
+      (Presheaf.classifier C).truth).app (op Y) PUnit.unit) : Sieve Y) = (⊤ : Sieve Y) := by
+    have ht : (snd.app (op Y) ((Limits.prod.lift (Presheaf.classifier C).truth
+        (Presheaf.classifier C).truth).app (op Y) PUnit.unit) : Sieve Y) =
+        ((Presheaf.classifier C).truth.app (op Y) PUnit.unit : Sieve Y) := by
+      have hc := ConcreteCategory.congr_hom (NatTrans.congr_app
+        (Limits.prod.lift_snd (Presheaf.classifier C).truth (Presheaf.classifier C).truth)
+        (op Y)) PUnit.unit
+      exact hc
+    exact ht.trans (by rw [Presheaf.classifier_truth]; rfl)
+  constructor
+  · rintro ⟨_, hx⟩
+    have hfst := (congrArg (fun z ↦ (fst.app (op Y) z : Sieve Y)) hx).trans htruth₁
+    have hsnd := (congrArg (fun z ↦ (snd.app (op Y) z : Sieve Y)) hx).trans htruth₂
+    exact ⟨(Sieve.mem_iff_pullback_eq_top f).2 (hnat₁.symm.trans hfst),
+      (Sieve.mem_iff_pullback_eq_top f).2 (hnat₂.symm.trans hsnd)⟩
+  · rintro ⟨hf₁, hf₂⟩
+    refine ⟨PUnit.unit, FunctorToTypes.prod_ext' Ω Ω (op Y) _ _ ?_ ?_⟩
+    · exact hnat₁.trans (((Sieve.mem_iff_pullback_eq_top f).1 hf₁).trans htruth₁.symm)
+    · exact hnat₂.trans (((Sieve.mem_iff_pullback_eq_top f).1 hf₂).trans htruth₂.symm)
+
+namespace Presheaf.LawvereTierney
+
+/-- Convert a `Presheaf.LawvereTierney C` topology into an internal
+`Subobject.LawvereTierneyModality (Presheaf.classifier C)`. -/
+@[expose]
+noncomputable def toLawvereTierneyModality (j : LawvereTierney C) :
+    Subobject.LawvereTierneyModality (Presheaf.classifier C) where
+  hom := j.hom
+  truth_comp := j.comp_truth
+  idem := j.idem
+  conjHom_comp := by
+    let Ω := (Presheaf.classifier C).Ω
+    let fst : Ω ⨯ Ω ⟶ Ω := Limits.prod.fst
+    let snd : Ω ⨯ Ω ⟶ Ω := Limits.prod.snd
+    let jhom : Ω ⟶ Ω := j.hom
+    ext X x
+    let s₁ : Sieve X.unop := fst.app X x
+    let s₂ : Sieve X.unop := snd.app X x
+    let js₁ : Sieve X.unop := jhom.app X (fst.app X x)
+    let js₂ : Sieve X.unop := jhom.app X (snd.app X x)
+    have hx : x = FunctorToTypes.prodMk (F := Ω) (G := Ω) (fst.app X x) (snd.app X x) :=
+      FunctorToTypes.prod_ext' Ω Ω X _ _
+        (FunctorToTypes.prodMk_fst (F := Ω) (G := Ω) _ _).symm
+        (FunctorToTypes.prodMk_snd (F := Ω) (G := Ω) _ _).symm
+    have hmap : (Limits.prod.map jhom jhom).app X x =
+        FunctorToTypes.prodMk (F := Ω) (G := Ω)
+          (jhom.app X (fst.app X x)) (jhom.app X (snd.app X x)) := by
+      refine FunctorToTypes.prod_ext' Ω Ω X _ _ ?_ ?_
+      · rw [FunctorToTypes.prodMk_fst]
+        exact ConcreteCategory.congr_hom
+          (NatTrans.congr_app (Limits.prod.map_fst jhom jhom) X) x
+      · rw [FunctorToTypes.prodMk_snd]
+        exact ConcreteCategory.congr_hom
+          (NatTrans.congr_app (Limits.prod.map_snd jhom jhom) X) x
+    have hlhs : ((Presheaf.classifier C).conjHom.app X x : Sieve X.unop) = s₁ ⊓ s₂ :=
+      (congrArg (fun z ↦ ((Presheaf.classifier C).conjHom.app X z : Sieve X.unop)) hx).trans
+        (Presheaf.conjHom_classifier_app X s₁ s₂)
+    have hrhs : ((Presheaf.classifier C).conjHom.app X
+          ((Limits.prod.map jhom jhom).app X x) : Sieve X.unop) = js₁ ⊓ js₂ :=
+      (congrArg (fun z ↦ ((Presheaf.classifier C).conjHom.app X z : Sieve X.unop)) hmap).trans
+        (Presheaf.conjHom_classifier_app X js₁ js₂)
+    change (j.hom.app X ((Presheaf.classifier C).conjHom.app X x) : Sieve X.unop) =
+      ((Presheaf.classifier C).conjHom.app X ((Limits.prod.map jhom jhom).app X x) :
+        Sieve X.unop)
+    exact (congrArg (j.hom.app X) hlhs).trans ((j.app_inf s₁ s₂).trans hrhs.symm)
+
+/-- Underlying endomorphism of `j.toLawvereTierneyModality`. -/
+@[simp] theorem toLawvereTierneyModality_hom (j : LawvereTierney C) :
+    j.toLawvereTierneyModality.hom = j.hom := rfl
+
+/-- Reconstruct a `Presheaf.LawvereTierney C` topology from an internal
+`Subobject.LawvereTierneyModality (Presheaf.classifier C)`. -/
+@[expose]
+noncomputable def ofLawvereTierneyModality
+    (j : Subobject.LawvereTierneyModality (Presheaf.classifier C)) : LawvereTierney C where
+  hom := j.hom
+  comp_truth := j.truth_comp
+  idem := j.idem
+  map_inf {X} S T := by
+    let Ω := (Presheaf.classifier C).Ω
+    let fst : Ω ⨯ Ω ⟶ Ω := Limits.prod.fst
+    let snd : Ω ⨯ Ω ⟶ Ω := Limits.prod.snd
+    let x : (Ω ⨯ Ω).obj X :=
+      FunctorToTypes.prodMk (F := Ω) (G := Ω) (S : Ω.obj X) (T : Ω.obj X)
+    let jS : Sieve X.unop := j.hom.app X (S : Ω.obj X)
+    let jT : Sieve X.unop := j.hom.app X (T : Ω.obj X)
+    have hmap : (Limits.prod.map j.hom j.hom).app X x =
+        FunctorToTypes.prodMk (F := Ω) (G := Ω)
+          (j.hom.app X (S : Ω.obj X)) (j.hom.app X (T : Ω.obj X)) := by
+      refine FunctorToTypes.prod_ext' Ω Ω X _ _ ?_ ?_
+      · rw [FunctorToTypes.prodMk_fst]
+        have h1 : (fst.app X ((Limits.prod.map j.hom j.hom).app X x) : Sieve X.unop) =
+            (j.hom.app X (fst.app X x) : Sieve X.unop) :=
+          ConcreteCategory.congr_hom (NatTrans.congr_app (Limits.prod.map_fst j.hom j.hom) X) x
+        have hx₁ : fst.app X x = (S : Ω.obj X) :=
+          FunctorToTypes.prodMk_fst (F := Ω) (G := Ω) (S : Ω.obj X) (T : Ω.obj X)
+        exact h1.trans (congrArg (j.hom.app X) hx₁)
+      · rw [FunctorToTypes.prodMk_snd]
+        have h2 : (snd.app X ((Limits.prod.map j.hom j.hom).app X x) : Sieve X.unop) =
+            (j.hom.app X (snd.app X x) : Sieve X.unop) :=
+          ConcreteCategory.congr_hom (NatTrans.congr_app (Limits.prod.map_snd j.hom j.hom) X) x
+        have hx₂ : snd.app X x = (T : Ω.obj X) :=
+          FunctorToTypes.prodMk_snd (F := Ω) (G := Ω) (S : Ω.obj X) (T : Ω.obj X)
+        exact h2.trans (congrArg (j.hom.app X) hx₂)
+    have hlhs : ((Presheaf.classifier C).conjHom.app X x : Sieve X.unop) = S ⊓ T :=
+      Presheaf.conjHom_classifier_app X S T
+    have hrhs : ((Presheaf.classifier C).conjHom.app X
+          ((Limits.prod.map j.hom j.hom).app X x) : Sieve X.unop) = jS ⊓ jT :=
+      (congrArg (fun z ↦ ((Presheaf.classifier C).conjHom.app X z : Sieve X.unop)) hmap).trans
+        (Presheaf.conjHom_classifier_app X jS jT)
+    have hcomp : (j.hom.app X ((Presheaf.classifier C).conjHom.app X x) : Sieve X.unop) =
+        ((Presheaf.classifier C).conjHom.app X ((Limits.prod.map j.hom j.hom).app X x) :
+          Sieve X.unop) :=
+      ConcreteCategory.congr_hom (NatTrans.congr_app j.conjHom_comp X) x
+    exact (congrArg (j.hom.app X) hlhs).symm.trans (hcomp.trans hrhs)
+
+/-- Underlying endomorphism of `ofLawvereTierneyModality j`. -/
+@[simp] theorem ofLawvereTierneyModality_hom
+    (j : Subobject.LawvereTierneyModality (Presheaf.classifier C)) :
+    (ofLawvereTierneyModality j).hom = j.hom := rfl
+
+variable (C) in
+/-- Canonical order isomorphism between `Presheaf.LawvereTierney C` and internal Lawvere–Tierney
+modalities `Subobject.LawvereTierneyModality (Presheaf.classifier C)`. -/
+@[expose]
+noncomputable def orderIsoLawvereTierneyModality :
+    LawvereTierney C ≃o Subobject.LawvereTierneyModality (Presheaf.classifier C) where
+  toFun := toLawvereTierneyModality
+  invFun := ofLawvereTierneyModality
+  left_inv _ := ext fun _ ↦ rfl
+  right_inv _ := Subobject.LawvereTierneyModality.ext rfl
+  map_rel_iff' {j₁ j₂} := by
+    rw [Subobject.LawvereTierneyModality.le_iff_conjHom]
+    let Ω := (Presheaf.classifier C).Ω
+    let j₁hom : Ω ⟶ Ω := j₁.hom
+    let j₂hom : Ω ⟶ Ω := j₂.hom
+    have hconj_lift : ∀ (X : Cᵒᵖ) (S : Sieve X.unop),
+        ((Presheaf.classifier C).conjHom.app X
+            ((Limits.prod.lift j₁hom j₂hom).app X (S : Ω.obj X)) : Sieve X.unop) =
+          (j₁.hom.app X S : Sieve X.unop) ⊓ (j₂.hom.app X S : Sieve X.unop) := fun X S ↦ by
+      let s₁ : Sieve X.unop := j₁.hom.app X S
+      let s₂ : Sieve X.unop := j₂.hom.app X S
+      have hlift : (Limits.prod.lift j₁hom j₂hom).app X (S : Ω.obj X) =
+          FunctorToTypes.prodMk (F := Ω) (G := Ω) (s₁ : Ω.obj X) (s₂ : Ω.obj X) := by
+        refine FunctorToTypes.prod_ext' Ω Ω X _ _ ?_ ?_
+        · exact (ConcreteCategory.congr_hom
+            (NatTrans.congr_app (Limits.prod.lift_fst j₁hom j₂hom) X) (S : Ω.obj X)).trans
+            (FunctorToTypes.prodMk_fst (F := Ω) (G := Ω) (s₁ : Ω.obj X) (s₂ : Ω.obj X)).symm
+        · exact (ConcreteCategory.congr_hom
+            (NatTrans.congr_app (Limits.prod.lift_snd j₁hom j₂hom) X) (S : Ω.obj X)).trans
+            (FunctorToTypes.prodMk_snd (F := Ω) (G := Ω) (s₁ : Ω.obj X) (s₂ : Ω.obj X)).symm
+      exact (congrArg (fun z ↦ ((Presheaf.classifier C).conjHom.app X z : Sieve X.unop))
+        hlift).trans (Presheaf.conjHom_classifier_app X s₁ s₂)
+    refine ⟨fun h {X} S ↦ ?_, fun h ↦ ?_⟩
+    · have hconj : ((Presheaf.classifier C).conjHom.app X
+          ((Limits.prod.lift j₁hom j₂hom).app X (S : Ω.obj X)) : Sieve X.unop) =
+          (j₁.hom.app X S : Sieve X.unop) :=
+        ConcreteCategory.congr_hom (NatTrans.congr_app h X) (S : Ω.obj X)
+      exact inf_eq_left.1 ((hconj_lift X S).symm.trans hconj)
+    · ext X S
+      let S' : Sieve X.unop := S
+      have hcomp : (j₁.hom.app X S' : Sieve X.unop) ⊓ (j₂.hom.app X S' : Sieve X.unop) =
+          (j₁.hom.app X S' : Sieve X.unop) := inf_eq_left.2 (h S')
+      change ((Limits.prod.lift j₁hom j₂hom ≫ (Presheaf.classifier C).conjHom).app X S :
+          Sieve X.unop) = (j₁.hom.app X S' : Sieve X.unop)
+      exact (hconj_lift X S').trans hcomp
+
+/-- Forward evaluation of `Presheaf.LawvereTierney.orderIsoLawvereTierneyModality C`. -/
+@[simp] theorem orderIsoLawvereTierneyModality_apply (j : LawvereTierney C) :
+    orderIsoLawvereTierneyModality C j = j.toLawvereTierneyModality := rfl
+
+/-- Inverse evaluation of `Presheaf.LawvereTierney.orderIsoLawvereTierneyModality C`. -/
+@[simp] theorem orderIsoLawvereTierneyModality_symm_apply
+    (j : Subobject.LawvereTierneyModality (Presheaf.classifier C)) :
+    (orderIsoLawvereTierneyModality C).symm j = ofLawvereTierneyModality j := rfl
+
+end Presheaf.LawvereTierney
+
+namespace GrothendieckTopology.UniversalClosureOperator
+
+variable (C) in
+/-- Canonical order isomorphism between universal closure operators on sieves in `C` and
+universal subobject closure operators on the presheaf category `Cᵒᵖ ⥤ Type (max u v)`. -/
+@[expose]
+noncomputable def orderIsoUniversalSubobjectClosure :
+    UniversalClosureOperator C ≃o Subobject.UniversalSubobjectClosure (Cᵒᵖ ⥤ Type (max u v)) :=
+  (orderIsoLawvereTierney C).trans
+    ((Presheaf.LawvereTierney.orderIsoLawvereTierneyModality C).trans
+      (Subobject.LawvereTierneyModality.orderIsoUniversalClosure (Presheaf.classifier C)))
+
+end GrothendieckTopology.UniversalClosureOperator
+
+end ClassifierBridge
 
 end CategoryTheory

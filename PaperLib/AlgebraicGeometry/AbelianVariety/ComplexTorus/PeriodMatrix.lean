@@ -65,6 +65,11 @@ under standard Lean axioms, establishing:
   `PaperLib.AlgebraicGeometry.ComplexTorus.Hom.dual`,
   `PaperLib.AlgebraicGeometry.ComplexTorus.HasPeriodMatrix.dual`.
 - `PaperLib.AlgebraicGeometry.ComplexTorus.hasComplexMultiplication_iff_degree_two`.
+
+## References
+
+* Robert Auffarth, Jorge Duque Franco, *On the Picard number and the extension degree of period
+  matrices of complex tori*, arXiv:2503.21642 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -351,11 +356,11 @@ theorem hasPeriodMatrix_ofPeriodMatrix {g : ℕ} (τ : Matrix (Fin g) (Fin g) �
   let v : Module.Basis (Fin g) ℂ (Fin g → ℂ) := Pi.basisFun ℂ (Fin g)
   let b : Module.Basis (Fin g ⊕ Fin g) ℤ (periodLattice τ) :=
     Module.Basis.span (R := ℤ) (M := Fin g → ℂ) hliZ
-  have h_inr : ∀ i : Fin g, ((b (Sum.inr i)).1 : Fin g → ℂ) = v i := fun i ↦
+  have h_inr : ∀ i : Fin g, ((b (Sum.inr i)).val : Fin g → ℂ) = v i := fun i ↦
     (congrArg Subtype.val (Module.Basis.span_apply hliZ (Sum.inr i))).trans
       (Pi.basisFun_apply ℂ (Fin g) i).symm
   have h_inl : ∀ j : Fin g,
-      ((b (Sum.inl j)).1 : Fin g → ℂ) = ∑ m : Fin g, τ m j • v m := fun j ↦
+      ((b (Sum.inl j)).val : Fin g → ℂ) = ∑ m : Fin g, τ m j • v m := fun j ↦
     (congrArg Subtype.val (Module.Basis.span_apply hliZ (Sum.inl j))).trans <| funext fun k ↦ by
       simp [v, Pi.basisFun_apply, Pi.single_apply]
   exact ⟨v, b, h_inr, h_inl⟩
@@ -450,14 +455,15 @@ theorem exists_hasPeriodMatrix (X : ComplexTorus.{u}) :
   rw [hspanC] at ht_span
   let S : Finset (Fin (2 * g)) := Finset.univ.filter fun k ↦ u k ∈ t
   let eSt : S ≃ t :=
-    { toFun k := ⟨u k.1, (Finset.mem_filter.mp k.2).2⟩
-      invFun y := ⟨(ht_sub y.2).choose,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, (ht_sub y.2).choose_spec.symm ▸ y.2⟩⟩
-      left_inv k := Subtype.ext (hu_inj (ht_sub (Finset.mem_filter.mp k.2).2).choose_spec)
-      right_inv y := Subtype.ext (ht_sub y.2).choose_spec }
-  have hliS : LinearIndependent ℂ (fun k : S ↦ u k.1) := by
+    { toFun k := ⟨u k.val, (Finset.mem_filter.mp k.property).2⟩
+      invFun y := ⟨(ht_sub y.property).choose,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            (ht_sub y.property).choose_spec.symm ▸ y.property⟩⟩
+      left_inv k := Subtype.ext (hu_inj (ht_sub (Finset.mem_filter.mp k.property).2).choose_spec)
+      right_inv y := Subtype.ext (ht_sub y.property).choose_spec }
+  have hliS : LinearIndependent ℂ (fun k : S ↦ u k.val) := by
     simpa [Function.comp_def, eSt] using hli_t.comp eSt eSt.injective
-  have hrangeS : Set.range (fun k : S ↦ u k.1) = t := by
+  have hrangeS : Set.range (fun k : S ↦ u k.val) = t := by
     ext x
     simp only [S, Set.mem_range, Subtype.exists, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨by rintro ⟨k, hk, rfl⟩; exact hk, fun hx ↦ ⟨(ht_sub hx).choose,
@@ -474,15 +480,16 @@ theorem exists_hasPeriodMatrix (X : ComplexTorus.{u}) :
   let eCompl : {k : Fin (2 * g) // k ∈ S} ⊕ {k : Fin (2 * g) // k ∉ S} ≃ Fin (2 * g) :=
     Equiv.sumCompl (· ∈ S)
   let eNot : (Sᶜ : Finset (Fin (2 * g))) ≃ {k : Fin (2 * g) // k ∉ S} :=
-    { toFun k := ⟨k.1, Finset.mem_compl.mp k.2⟩, invFun k := ⟨k.1, Finset.mem_compl.mpr k.2⟩
+    { toFun k := ⟨k.val, Finset.mem_compl.mp k.property⟩, invFun k :=
+        ⟨k.val, Finset.mem_compl.mpr k.property⟩
       left_inv _ := rfl, right_inv _ := rfl }
   let eSum : Fin (2 * g) ≃ Fin g ⊕ Fin g :=
     eCompl.symm.trans ((eR.sumCongr (eNot.symm.trans eL)).trans (Equiv.sumComm _ _))
   let v : Module.Basis (Fin g) ℂ X.space := vS.reindex eR
   let b : Module.Basis (Fin g ⊕ Fin g) ℤ X.lattice := w.reindex eSum
   refine ⟨fun k j ↦ v.repr (b (Sum.inl j) : X.space) k, v, b, fun i ↦ ?_, fun j ↦ by simp⟩
-  rw [show b (Sum.inr i) = w (eR.symm i).1 by simp [b, eSum, eCompl],
-    show v i = u (eR.symm i).1 by simp [v, vS]]
+  rw [show b (Sum.inr i) = w (eR.symm i).val by simp [b, eSum, eCompl],
+    show v i = u (eR.symm i).val by simp [v, vS]]
 
 /-- Binary product of normalized period matrices yields the block-diagonal period matrix
 `diag(τ₁, τ₂)`. -/
@@ -495,8 +502,8 @@ theorem HasPeriodMatrix.prod {X₁ X₂ : ComplexTorus.{u}} {g₁ g₂ : ℕ}
   let v : Module.Basis (Fin (g₁ + g₂)) ℂ (X₁.space × X₂.space) :=
     (v₁.prod v₂).reindex finSumFinEquiv
   let eLat : (X₁.lattice × X₂.lattice) ≃ₗ[ℤ] (X₁.prod X₂).lattice :=
-    { toFun x := ⟨(x.1.1, x.2.1), ⟨x.1.2, x.2.2⟩⟩
-      invFun y := (⟨y.1.1, y.2.1⟩, ⟨y.1.2, y.2.2⟩)
+    { toFun x := ⟨(x.1.val, x.2.val), ⟨x.1.property, x.2.property⟩⟩
+      invFun y := (⟨y.val.1, y.property.1⟩, ⟨y.val.2, y.property.2⟩)
       left_inv _ := rfl, right_inv _ := rfl, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   let eIdx : (Fin g₁ ⊕ Fin g₁) ⊕ (Fin g₂ ⊕ Fin g₂) ≃ Fin (g₁ + g₂) ⊕ Fin (g₁ + g₂) :=
     (Equiv.sumSumSumComm (Fin g₁) (Fin g₁) (Fin g₂) (Fin g₂)).trans
@@ -510,28 +517,28 @@ theorem HasPeriodMatrix.prod {X₁ X₂ : ComplexTorus.{u}} {g₁ g₂ : ℕ}
     rw [← finSumFinEquiv_apply_right]; dsimp only [v]
     rw [Module.Basis.reindex_apply, Equiv.symm_apply_apply]; simp
   have hb_inl : ∀ s₁ : Fin g₁ ⊕ Fin g₁,
-      ((b (eIdx (Sum.inl s₁))).1 : X₁.space × X₂.space) = ((b₁ s₁).1, 0) := fun s₁ ↦ by
+      ((b (eIdx (Sum.inl s₁))).val : X₁.space × X₂.space) = ((b₁ s₁).val, 0) := fun s₁ ↦ by
     have h1 : b (eIdx (Sum.inl s₁)) = eLat ((b₁.prod b₂) (Sum.inl s₁)) := by
       dsimp only [b]
       rw [Module.Basis.reindex_apply, Equiv.symm_apply_apply, Module.Basis.map_apply]
     rw [h1, show (b₁.prod b₂) (Sum.inl s₁) = (b₁ s₁, 0) by simp]; rfl
   have hb_inr : ∀ s₂ : Fin g₂ ⊕ Fin g₂,
-      ((b (eIdx (Sum.inr s₂))).1 : X₁.space × X₂.space) = (0, (b₂ s₂).1) := fun s₂ ↦ by
+      ((b (eIdx (Sum.inr s₂))).val : X₁.space × X₂.space) = (0, (b₂ s₂).val) := fun s₂ ↦ by
     have h1 : b (eIdx (Sum.inr s₂)) = eLat ((b₁.prod b₂) (Sum.inr s₂)) := by
       dsimp only [b]
       rw [Module.Basis.reindex_apply, Equiv.symm_apply_apply, Module.Basis.map_apply]
     rw [h1, show (b₁.prod b₂) (Sum.inr s₂) = (0, b₂ s₂) by simp]; rfl
-  have h_inr : ∀ i : Fin (g₁ + g₂), ((b (Sum.inr i)).1 : X₁.space × X₂.space) = v i := fun i ↦ by
+  have h_inr : ∀ i : Fin (g₁ + g₂), ((b (Sum.inr i)).val : X₁.space × X₂.space) = v i := fun i ↦ by
     obtain ⟨s, rfl⟩ := finSumFinEquiv.surjective i
     cases s with
     | inl i₁ =>
-      change ((b (eIdx (Sum.inl (Sum.inr i₁)))).1 : X₁.space × X₂.space) = _
+      change ((b (eIdx (Sum.inl (Sum.inr i₁)))).val : X₁.space × X₂.space) = _
       rw [hb_inl, hinr₁, finSumFinEquiv_apply_left, hv_inl]
     | inr i₂ =>
-      change ((b (eIdx (Sum.inr (Sum.inr i₂)))).1 : X₁.space × X₂.space) = _
+      change ((b (eIdx (Sum.inr (Sum.inr i₂)))).val : X₁.space × X₂.space) = _
       rw [hb_inr, hinr₂, finSumFinEquiv_apply_right, hv_inr]
   have h_inl : ∀ j : Fin (g₁ + g₂),
-      ((b (Sum.inl j)).1 : X₁.space × X₂.space) =
+      ((b (Sum.inl j)).val : X₁.space × X₂.space) =
         ∑ k : Fin (g₁ + g₂),
           ((Matrix.fromBlocks τ₁ 0 0 τ₂).reindex finSumFinEquiv finSumFinEquiv) k j • v k :=
     fun j ↦ by
@@ -566,7 +573,8 @@ theorem HasPeriodMatrix.finPi_one {g : ℕ} {E : Fin g → ComplexTorus.{u}} {σ
         left_inv f := funext fun i ↦ funext fun k ↦ by fin_cases k; rfl
         right_inv _ := rfl, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   let eSub : (finPi E).lattice ≃ₗ[ℤ] ∀ i : Fin g, (E i).lattice :=
-    { toFun x i := ⟨x.1 i, x.2 i trivial⟩, invFun y := ⟨fun i ↦ (y i).1, fun i _ ↦ (y i).2⟩
+    { toFun x i := ⟨x.val i, x.property i trivial⟩, invFun y :=
+        ⟨fun i ↦ (y i).val, fun i _ ↦ (y i).property⟩
       left_inv _ := rfl, right_inv _ := rfl, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   let eSumZ : (Fin g → Fin 1 ⊕ Fin 1 → ℤ) ≃ₗ[ℤ] (Fin g ⊕ Fin g → ℤ) :=
     { toFun f := Sum.elim (fun i ↦ f i (Sum.inl 0)) (fun i ↦ f i (Sum.inr 0))
@@ -586,7 +594,7 @@ theorem HasPeriodMatrix.finPi_one {g : ℕ} {E : Fin g → ComplexTorus.{u}} {σ
     · subst hmi; simp [eV, LinearEquiv.piCongrRight, Module.Basis.equivFun_symm_apply]
     · simp [eV, LinearEquiv.piCongrRight, Module.Basis.equivFun_symm_apply, hmi]
   have hb_inr : ∀ (i m : Fin g),
-      ((b (Sum.inr i)).1 : ∀ k, (E k).space) m = if m = i then vE m 0 else 0 := fun i m ↦ by
+      ((b (Sum.inr i)).val : ∀ k, (E k).space) m = if m = i then vE m 0 else 0 := fun i m ↦ by
     have hb_eq : b (Sum.inr i) = eL.symm (Pi.single (Sum.inr i) 1) := by
       dsimp only [b]; rw [Module.Basis.map_apply, Pi.basisFun_apply]
     rw [hb_eq]; by_cases hmi : m = i
@@ -596,7 +604,7 @@ theorem HasPeriodMatrix.finPi_one {g : ℕ} {E : Fin g → ComplexTorus.{u}} {σ
     · simp [eL, eSub, eSumZ, LinearEquiv.piCongrRight, Module.Basis.equivFun_symm_apply,
         Fintype.sum_sum_type, Pi.single_apply, hmi]
   have hb_inl : ∀ (j m : Fin g),
-      ((b (Sum.inl j)).1 : ∀ k, (E k).space) m =
+      ((b (Sum.inl j)).val : ∀ k, (E k).space) m =
         if m = j then σ m • vE m 0 else 0 := fun j m ↦ by
     have hb_eq : b (Sum.inl j) = eL.symm (Pi.single (Sum.inl j) 1) := by
       dsimp only [b]; rw [Module.Basis.map_apply, Pi.basisFun_apply]
@@ -606,9 +614,9 @@ theorem HasPeriodMatrix.finPi_one {g : ℕ} {E : Fin g → ComplexTorus.{u}} {σ
         Fintype.sum_sum_type, hinl]
     · simp [eL, eSub, eSumZ, LinearEquiv.piCongrRight, Module.Basis.equivFun_symm_apply,
         Fintype.sum_sum_type, Pi.single_apply, hmj]
-  have h_inr : ∀ i : Fin g, ((b (Sum.inr i)).1 : ∀ k, (E k).space) = v i :=
+  have h_inr : ∀ i : Fin g, ((b (Sum.inr i)).val : ∀ k, (E k).space) = v i :=
     fun i ↦ funext fun m ↦ (hb_inr i m).trans (hv_apply i m).symm
-  have h_inl : ∀ j : Fin g, ((b (Sum.inl j)).1 : ∀ k, (E k).space) =
+  have h_inl : ∀ j : Fin g, ((b (Sum.inl j)).val : ∀ k, (E k).space) =
       ∑ k : Fin g, Matrix.diagonal σ k j • v k := fun j ↦ funext fun m ↦ by
     rw [hb_inl j m, Finset.sum_apply, Finset.sum_eq_single j]
     · simp only [Pi.smul_apply, Matrix.diagonal_apply_eq, hv_apply j m]
@@ -639,8 +647,8 @@ theorem Hom.finite_ker_iff_injective_analyticRep {X Y : ComplexTorus.{u}} (f : X
       obtain ⟨w, rfl⟩ := K.mk_surjective z
       change f (ι (K.mk w)) = 0
       let w' : LinearMap.ker A := w
-      have hw : A w'.1 = 0 := w'.2
-      have hmk : ι (K.mk w) = X.mk w'.1 := rfl
+      have hw : A w'.val = 0 := w'.property
+      have hmk : ι (K.mk w) = X.mk w'.val := rfl
       rw [hmk, ← mk_analyticRep]
       simp [A, hw]
     let toKer : K → AddMonoidHom.ker f.toAddMonoidHom := fun z ↦ ⟨ι z, hι_ker z⟩
@@ -919,7 +927,7 @@ private lemma dualLattice_eq_span_dualRealBasis (X : ComplexTorus.{u}) :
     rw [bZ.ofZLatticeBasis_apply ℝ X.lattice i]; rfl
   apply le_antisymm
   · intro ℓ hℓ
-    choose n hn using fun i ↦ hℓ (bZ i : X.space) (bZ i).2
+    choose n hn using fun i ↦ hℓ (bZ i : X.space) (bZ i).property
     have hsum : ℓ = ∑ i, n i • bDual i := by
       conv_lhs => rw [← bDual.sum_repr ℓ]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [hrepr ℓ i, hn i, Int.cast_smul_eq_zsmul ℝ]
@@ -932,9 +940,9 @@ private lemma dualLattice_eq_span_dualRealBasis (X : ComplexTorus.{u}) :
       calc v = ((∑ i, c i • bZ i : X.lattice) : X.space) :=
               congrArg Subtype.val (bZ.sum_repr ⟨v, hv⟩).symm
         _ = ∑ i, c i • (bZ i : X.space) := by simp
-    have him_basis : ∀ i, (bDual j (bZ i : X.space)).im = if j = i then (1 : ℝ) else 0 :=
+    have him_basis : ∀ i, (bDual j (bZ i : X.space)).im = if i = j then (1 : ℝ) else 0 :=
       fun i ↦ by rw [← hrepr (bDual j) i, bDual.repr_self, Finsupp.single_apply]
-    refine ⟨∑ i, c i * (if j = i then 1 else 0), ?_⟩
+    refine ⟨∑ i, c i * (if i = j then 1 else 0), ?_⟩
     let α := antilinearImEquiv X.space (bDual j)
     change α v = _
     rw [hv_eq, map_sum]
@@ -1050,7 +1058,10 @@ theorem HasPeriodMatrix.dual {X : ComplexTorus.{u}} {g : ℕ} {τ : Matrix (Fin 
     fun k ↦ conjSL.comp (LinearMap.toContinuousLinearMap (v.coord k))
   have hℓ_apply : ∀ (k : Fin g) (x : X.space), ℓ k x = starRingEnd ℂ (v.repr x k) := fun _ _ ↦ rfl
   have hℓ_v : ∀ k m : Fin g, ℓ k (v m) = if m = k then 1 else 0 := fun k m ↦ by
-    rw [hℓ_apply, v.repr_self, Finsupp.single_apply]; split_ifs <;> simp
+    rw [hℓ_apply, v.repr_self, Finsupp.single_apply]
+    by_cases h : m = k
+    · subst h; simp
+    · simp [h, Ne.symm h]
   have hℓ_u : ∀ k m : Fin g,
       ℓ k (b (Sum.inl m) : X.space) = (R k m : ℂ) - (Y k m : ℂ) * Complex.I := fun k m ↦ by
     have hcoord : (v.coord k) (b (Sum.inl m) : X.space) = τ k m := by
@@ -1234,8 +1245,8 @@ theorem HasPeriodMatrix.dual {X : ComplexTorus.{u}} {g : ℕ} {τ : Matrix (Fin 
       simp only [Submodule.coe_zero, zero_apply, Complex.zero_im, zero_eq_neg] at hm
       exact Int.cast_eq_zero.mp hm
   have hspan_w : Submodule.span ℤ (Set.range wDual) = ⊤ := eq_top_iff.mpr fun ⟨ω, hω⟩ _ ↦ by
-    choose nv hnv using fun m ↦ hb_inr m ▸ hω (b (Sum.inr m) : X.space) (b (Sum.inr m)).2
-    choose nu hnu using fun m ↦ hω (b (Sum.inl m) : X.space) (b (Sum.inl m)).2
+    choose nv hnv using fun m ↦ hb_inr m ▸ hω (b (Sum.inr m) : X.space) (b (Sum.inr m)).property
+    choose nu hnu using fun m ↦ hω (b (Sum.inl m) : X.space) (b (Sum.inl m)).property
     let c : Fin g ⊕ Fin g → ℤ := Sum.elim nv (fun m ↦ -nu m)
     have hEq : (⟨ω, hω⟩ : dualLattice X) = ∑ s : Fin g ⊕ Fin g, c s • wDual s :=
       Subtype.ext <| hext_im ω _ fun
@@ -1244,10 +1255,10 @@ theorem HasPeriodMatrix.dual {X : ComplexTorus.{u}} {g : ℕ} {τ : Matrix (Fin 
     rw [hEq]
     exact sum_mem fun s _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨s, rfl⟩)
   let bDual : Module.Basis (Fin g ⊕ Fin g) ℤ (dualLattice X) := Module.Basis.mk hli_w hspan_w.ge
-  have h_inr : ∀ i : Fin g, ((bDual (Sum.inr i)).1 : AntilinearDual X.space) = vDual i :=
+  have h_inr : ∀ i : Fin g, ((bDual (Sum.inr i)).val : AntilinearDual X.space) = vDual i :=
     fun i ↦ by simp [bDual, wDual, vDual]
   have h_inl : ∀ j : Fin g,
-      ((bDual (Sum.inl j)).1 : AntilinearDual X.space) =
+      ((bDual (Sum.inl j)).val : AntilinearDual X.space) =
         ∑ k : Fin g, τ.transpose k j • vDual k := fun j ↦ by simp [bDual, wDual, vDual, ψ]
   exact ⟨vDual, bDual, h_inr, h_inl⟩
 
@@ -1406,8 +1417,8 @@ theorem hasComplexMultiplication_iff_degree_two {E : ComplexTorus.{u}}
           _ = ((r₁ : ℂ) * (a : ℂ) + (r₂ : ℂ) * (m : ℂ)) * τ₀ + (r₁ : ℂ) * (c : ℂ) := by
                 rw [hmul_τ₀]; ring
       rw [hexp]
-      exact add_mem (Submodule.smul_mem _ _ (b (Sum.inl 0)).2)
-        (Submodule.smul_mem _ _ (b (Sum.inr 0)).2)
+      exact add_mem (Submodule.smul_mem _ _ (b (Sum.inl 0)).property)
+        (Submodule.smul_mem _ _ (b (Sum.inr 0)).property)
     let f : E.End := Hom.ofAnalytic A hA_lat
     refine ⟨hE, le_antisymm hE.finrank_end_le_two ?_⟩
     let φ : (Fin 2 → ℤ) →ₗ[ℤ] E.End :=

@@ -54,6 +54,8 @@ $\lambda_n = \sqrt{\frac{3}{2} \log \log n}$, all under standard Lean axioms.
 * G. R. Shorack and J. A. Wellner, *Empirical Processes with Applications to Statistics*,
   Wiley Series in Probability and Mathematical Statistics, John Wiley & Sons, New York, 1986,
   Chapters 10 and 16.
+* Dietmar Ferger, *On the supremum and its location of the standardized uniform empirical
+  process*, arXiv:2512.17674 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,9 +221,9 @@ private lemma exp_mul_measureReal_exists_empiricalMartingale_ge_pi
         {x : Fin n → ℝ | ∀ j : Fin (m + 1), j < k → θ * empiricalMartingale n x (t j) < c} := by
       rw [show {x : Fin n → ℝ | ∀ j : Fin (m + 1), j < k → θ * empiricalMartingale n x (t j) < c} =
         ⋂ j : {j : Fin (m + 1) // j < k},
-          {x : Fin n → ℝ | θ * empiricalMartingale n x (t j.1) < c} by ext x; simp]
+          {x : Fin n → ℝ | θ * empiricalMartingale n x (t j.val) < c} by ext x; simp]
       exact MeasurableSet.iInter fun j ↦
-        measurableSet_lt (measurable_const.mul (measurable_empiricalMartingale n (t j.1)))
+        measurableSet_lt (measurable_const.mul (measurable_empiricalMartingale n (t j.val)))
           measurable_const
     exact h1.inter (measurableSet_le measurable_const
       (measurable_const.mul (measurable_empiricalMartingale n (t k))))
@@ -302,7 +304,7 @@ private lemma exp_mul_measureReal_exists_empiricalMartingale_ge_pi
         have hmem_iff : ∀ x : Fin n → ℝ,
             x ∈ Ek k ∩ AS S ↔ (e x).1 ∈ BS ∧ ∀ i : {i : Fin n // ¬ p i}, t k < (e x).2 i := by
           intro x
-          have hpad_eq : ∀ (j : Fin (m + 1)), j ≤ k → (∀ i : {i : Fin n // ¬ p i}, t k < x i.1) →
+          have hpad_eq : ∀ (j : Fin (m + 1)), j ≤ k → (∀ i : {i : Fin n // ¬ p i}, t k < x i.val) →
               empiricalMartingale n x (t j) = empiricalMartingale n (pad (e x).1) (t j) := by
             intro j hjk hgt; unfold empiricalMartingale; congr 2
             refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -313,9 +315,9 @@ private lemma exp_mul_measureReal_exists_empiricalMartingale_ge_pi
                 have := ht_mono hjk; simp only [pad, dite_eq_right hi]; linarith
               simp [h1, h2]
           refine ⟨fun ⟨hxE, hxA1, hxA2⟩ ↦ ?_, fun ⟨⟨hpadE, hle⟩, hgt⟩ ↦ ?_⟩
-          · have hgt : ∀ i : {i : Fin n // ¬ p i}, t k < x i.1 := fun i ↦ hxA2 i.1 i.2
+          · have hgt : ∀ i : {i : Fin n // ¬ p i}, t k < x i.val := fun i ↦ hxA2 i.val i.property
             exact ⟨⟨⟨fun j hjk ↦ by rw [← hpad_eq j hjk.le hgt]; exact hxE.1 j hjk,
-              by rw [← hpad_eq k le_rfl hgt]; exact hxE.2⟩, fun i ↦ hxA1 i.1 i.2⟩, hgt⟩
+              by rw [← hpad_eq k le_rfl hgt]; exact hxE.2⟩, fun i ↦ hxA1 i.val i.property⟩, hgt⟩
           · exact ⟨⟨fun j hjk ↦ by rw [hpad_eq j hjk.le hgt]; exact hpadE.1 j hjk,
               by rw [hpad_eq k le_rfl hgt]; exact hpadE.2⟩,
               fun i hi ↦ hle ⟨i, hi⟩, fun i hi ↦ hgt ⟨i, hi⟩⟩
@@ -363,8 +365,8 @@ private lemma exp_mul_measureReal_exists_empiricalMartingale_ge_pi
                     simp [le_trans (hx.2.1 i (Finset.mem_filter.mp hi).2) htkm]
                   rw [Finset.sum_congr rfl h1, Finset.sum_const, nsmul_eq_mul, mul_one,
                     show Finset.univ.filter p = S by ext i; simp [p]]
-                · symm; exact Finset.sum_bij (fun i _ ↦ i.1)
-                    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+                · symm; exact Finset.sum_bij (fun i _ ↦ i.val)
+                    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.property⟩)
                     (fun _ _ _ _ h ↦ Subtype.ext h)
                     (fun i hi ↦ ⟨⟨i, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, rfl⟩)
                     (fun _ _ ↦ rfl)
@@ -425,7 +427,7 @@ private lemma exp_mul_measureReal_exists_empiricalMartingale_ge_pi
           linarith
         have hpref_mul : pref * (Real.exp (q * a)) ^ Fintype.card {i : Fin n // ¬ p i} =
             Real.exp (θ * (((S.card : ℝ) - (n : ℝ) * t k) / (1 - t k))) := by
-          dsimp only [pref]; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1
+          dsimp only [pref]; rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1
           rw [hcard_c]; dsimp only [q, a]
           field_simp [(sub_pos.mpr htk1).ne', (sub_pos.mpr ht1).ne']; ring
         rw [hint_eq, hg_int, hmeas_eq]
@@ -567,7 +569,8 @@ theorem mgf_empiricalMartingale_le
       ≤ (Real.exp (p * (Real.exp τ - 1 - τ))) ^ n := pow_le_pow_left₀
         (add_nonneg (mul_nonneg hp.1 (Real.exp_pos _).le)
           (mul_nonneg (sub_nonneg.mpr hp.2.le) (Real.exp_pos _).le)) hone n
-    _ = Real.exp ((n : ℝ) * p * (Real.exp τ - 1 - τ)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+    _ = Real.exp ((n : ℝ) * p * (Real.exp τ - 1 - τ)) := by
+        rw [← Real.exp_natCast_mul]; congr 1; ring
 
 private lemma measureReal_exists_empiricalMartingale_gt_le
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
@@ -578,7 +581,7 @@ private lemma measureReal_exists_empiricalMartingale_gt_le
     P.real {ω | ∃ t ∈ Set.Icc (0 : ℝ) p, c < θ * empiricalMartingale n (fun i ↦ X i ω) t} ≤
       Real.exp (-c) *
         ∫ ω, Real.exp (θ * empiricalMartingale n (fun i ↦ X i ω) p) ∂P := by
-  let grid : (r : ℕ) → Fin (2 ^ r + 1) → ℝ := fun r j ↦ p * (j.1 : ℝ) / ((2 ^ r : ℕ) : ℝ)
+  let grid : (r : ℕ) → Fin (2 ^ r + 1) → ℝ := fun r j ↦ p * (j.val : ℝ) / ((2 ^ r : ℕ) : ℝ)
   let F : ℕ → Set Ω := fun r ↦
     {ω | ∃ j : Fin (2 ^ r + 1), c ≤ θ * empiricalMartingale n (fun i ↦ X i ω) (grid r j)}
   have hsub : {ω | ∃ t ∈ Set.Icc (0 : ℝ) p, c < θ * empiricalMartingale n (fun i ↦ X i ω) t} ⊆
@@ -630,11 +633,11 @@ private lemma measureReal_exists_empiricalMartingale_gt_le
       rw [Metric.mem_ball, Real.dist_eq, abs_of_pos (sub_pos.mpr ht_lt_u)]
       linarith [min_le_left ε (p - t)]
   have hF_mono : Monotone F := fun r₁ r₂ hr ω ⟨j, hj⟩ ↦ by
-    have hj_bound : j.1 * 2 ^ (r₂ - r₁) < 2 ^ r₂ + 1 := by
-      have h2 := Nat.mul_le_mul_right (2 ^ (r₂ - r₁)) (Nat.le_of_lt_succ j.2)
+    have hj_bound : j.val * 2 ^ (r₂ - r₁) < 2 ^ r₂ + 1 := by
+      have h2 := Nat.mul_le_mul_right (2 ^ (r₂ - r₁)) (Nat.le_of_lt_succ j.isLt)
       rw [← pow_add, Nat.add_sub_of_le hr] at h2; exact Nat.lt_succ_of_le h2
-    refine ⟨⟨j.1 * 2 ^ (r₂ - r₁), hj_bound⟩, ?_⟩
-    rwa [show grid r₂ ⟨j.1 * 2 ^ (r₂ - r₁), hj_bound⟩ = grid r₁ j by
+    refine ⟨⟨j.val * 2 ^ (r₂ - r₁), hj_bound⟩, ?_⟩
+    rwa [show grid r₂ ⟨j.val * 2 ^ (r₂ - r₁), hj_bound⟩ = grid r₁ j by
       dsimp only [grid]
       rw [Nat.cast_mul, show ((2 ^ r₂ : ℕ) : ℝ) = ((2 ^ r₁ : ℕ) : ℝ) * ((2 ^ (r₂ - r₁) : ℕ) : ℝ)
         by norm_cast; rw [← pow_add, Nat.add_sub_of_le hr]]
@@ -643,7 +646,8 @@ private lemma measureReal_exists_empiricalMartingale_gt_le
   have hF_bound : ∀ r : ℕ, P.real (F r) ≤
       Real.exp (-c) * ∫ ω, Real.exp (θ * empiricalMartingale n (fun i ↦ X i ω) p) ∂P := fun r ↦ by
     have hmono_g : Monotone (grid r) := fun i j hij ↦ by
-      dsimp only [grid]; have : (i.1 : ℝ) ≤ (j.1 : ℝ) := Nat.cast_le.mpr hij; gcongr; exact hp.1.le
+      dsimp only [grid]; have : (i.val : ℝ) ≤ (j.val : ℝ) :=
+          Nat.cast_le.mpr hij; gcongr; exact hp.1.le
     have hglast : grid r (Fin.last (2 ^ r)) = p := by
       dsimp only [grid, Fin.val_last]; field_simp [(by positivity : ((2 ^ r : ℕ) : ℝ) ≠ 0)]
     have hdoob := exp_mul_measureReal_exists_empiricalMartingale_ge hX_indep hX_law hmono_g
@@ -1398,7 +1402,7 @@ theorem tendsto_measureReal_stdUniformEmpiricalSup_boundary :
       have hm : 2 * Real.log (Real.log (n : ℝ)) ≤ (m₄ : ℝ) := Nat.le_ceil _
       calc Real.log (n : ℝ) = Real.exp (Real.log (Real.log (n : ℝ))) := (Real.exp_log hln_pos).symm
         _ ≤ Real.exp ((m₄ : ℝ) * Real.log 2) := Real.exp_le_exp.mpr (by nlinarith)
-        _ = (2 : ℝ) ^ m₄ := by rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+        _ = (2 : ℝ) ^ m₄ := by rw [Real.exp_natCast_mul, Real.exp_log (by norm_num)]
     have hpow4 : (Real.log (n : ℝ)) ^ 4 ≤ (2 : ℝ) ^ J₄ :=
       le_trans (by simpa [← pow_mul, mul_comm] using pow_le_pow_left₀ hln_pos.le h2m 4)
         (pow_le_pow_right₀ (by norm_num) (Nat.le_succ _))

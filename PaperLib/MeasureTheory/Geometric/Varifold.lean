@@ -6,7 +6,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Density
-import TauCeti.Geometry.MeasureTheory.Rectifiable.MeasurableTangent
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Measurable
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Uniqueness
 
 /-!
 # General, Rectifiable, and Stationary Varifolds
@@ -132,10 +133,10 @@ theorem isVarifoldOn_iff_exists_ball_lt_top :
     exact ⟨r, hr, lt_of_le_of_lt (measure_mono (prod_mono ball_subset_closedBall Subset.rfl))
       (hV.measure_prod_univ_lt_top (isCompact_closedBall x r) hrΩ)⟩
   · intro K hK hKΩ
-    choose r hr_pos hr_fin using fun x : K ↦ hloc x.1 (hKΩ x.2)
-    obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (r x))
+    choose r hr_pos hr_fin using fun x : K ↦ hloc x.val (hKΩ x.property)
+    obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (r x))
       (fun _ ↦ isOpen_ball) (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr_pos ⟨x, hx⟩)⟩)
-    have hsub : K ×ˢ projectionGrassmannian E k ⊆ ⋃ x ∈ s, ball x.1 (r x) ×ˢ univ := by
+    have hsub : K ×ˢ projectionGrassmannian E k ⊆ ⋃ x ∈ s, ball x.val (r x) ×ˢ univ := by
       rintro ⟨y, _⟩ ⟨hyK, _⟩
       obtain ⟨x, hxs, hyx⟩ := mem_iUnion₂.mp (hs hyK)
       exact mem_iUnion₂.mpr ⟨x, hxs, hyx, trivial⟩
@@ -480,7 +481,7 @@ theorem isApproximateTangentPlaneAt_submodule {k : ℕ} (W : Submodule ℝ E)
         (W : Set E) ∩ closedBall x r := by
       ext z; constructor
       · rintro ⟨u, hu, rfl⟩
-        refine ⟨W.add_mem hx (eW u).2, ?_⟩
+        refine ⟨W.add_mem hx (eW u).property, ?_⟩
         rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, Φ.norm_map]
         exact mem_closedBall_zero_iff.mp hu
       · rintro ⟨hzW, hzB⟩
@@ -523,7 +524,8 @@ theorem exists_measurable_approximateTangentProjection {k : ℕ} {M : Set E}
   refine ⟨Q, hQm, ?_⟩
   filter_upwards [hQ, hdens] with x hx hd hxM
   obtain ⟨P, hdim, hproj, hcone⟩ := hx hxM
-  exact ⟨P, ⟨hdim, by rw [(hd hxM).limsup_eq]; exact zero_lt_one, hcone⟩, hproj⟩
+  exact ⟨P, ⟨hdim, by rw [(hd hxM).limsup_eq]; exact zero_lt_one,
+    TauCeti.densityZeroOutsideCones_iff.mp hcone⟩, hproj⟩
 
 /-- A `k`-varifold `V` on `Ω` is rectifiable on `Ω` if it arises as the `(id, Q)` pushforward of
 `(μHE[k].restrict M).withDensity θ` for Borel countably `k`-rectifiable `M ⊆ Ω`, Borel locally
@@ -887,7 +889,7 @@ private lemma euclideanHausdorffMeasure_restrict_submodule_eq_map {k : ℕ} (W :
     ((stdOrthonormalBasis ℝ W).reindex (finCongr hW)).repr.symm
   let Φ : EuclideanSpace ℝ (Fin k) →ₗᵢ[ℝ] E := W.subtypeₗᵢ.comp eW.toLinearIsometry
   have hrange : range Φ = (W : Set E) := Set.ext fun x ↦
-    ⟨by rintro ⟨u, rfl⟩; exact (eW u).2, fun hx ↦ ⟨eW.symm ⟨x, hx⟩, by simp [Φ]⟩⟩
+    ⟨by rintro ⟨u, rfl⟩; exact (eW u).property, fun hx ↦ ⟨eW.symm ⟨x, hx⟩, by simp [Φ]⟩⟩
   refine ⟨Φ, hrange, ?_⟩
   rw [← hrange, ← Φ.isometry.map_euclideanHausdorffMeasure,
     EuclideanSpace.euclideanHausdorffMeasure_eq_volume]

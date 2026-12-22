@@ -84,6 +84,8 @@ limit points, and diameters for Sedghi–Shobe–Aliouche $S$-metric spaces $(X,
   spaces*, Matematički Vesnik 64 (2012), no. 249, 258–266.
 - N. Souayah and N. Mlaiki, *A fixed point theorem in $S_b$-metric spaces*, Journal of
   Mathematics and Computer Science (2016), DOI: 10.22436/jmcs.016.02.01.
+* Rahul Mondal, Sukila Khatun, *Rough convergence of sequences in a S-metric space*,
+  arXiv:2204.04696 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -867,8 +869,8 @@ theorem not_isComplete_fromMetricSum_posReal :
       simpa [Subtype.dist_eq] using hN m hm n hn
   rcases hcomp xseq (isCauchySeq_fromMetricSum_dist_iff.mpr hcauchy) with ⟨a, ha⟩
   have ha_val : Tendsto (fun n ↦ (xseq n : ℝ)) atTop (𝓝 (a : ℝ)) :=
-    continuous_subtype_val.continuousAt.tendsto.comp (convergesTo_fromMetricSum_dist_iff.mp ha)
-  exact a.2.ne' (tendsto_nhds_unique ha_val hval_tendsto)
+    continuous_subtypeVal.continuousAt.tendsto.comp (convergesTo_fromMetricSum_dist_iff.mp ha)
+  exact a.property.ne' (tendsto_nhds_unique ha_val hval_tendsto)
 
 end MetricSumCompleteness
 

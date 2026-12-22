@@ -37,6 +37,12 @@ following Brugiapaglia, Dirksen, Jung, and Rauhut (*Appl. Comput. Harmon. Anal.*
   `ProbabilityTheory.bounded_riesz_system_rip_complement`,
   `ProbabilityTheory.bounded_riesz_system_rip_ball`,
   `ProbabilityTheory.bounded_riesz_system_rip_of_isotropic`.
+
+## References
+
+* Ben Adcock, Simone Brugiapaglia, Xuemeng Wang, *Into the danger zone: stable extrapolation in
+  high-dimensional function and operator learning*, arXiv:2609.36709 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +80,7 @@ $z \mapsto \sum_{j \in I} z_j X_j$. -/
 over a subset $T \subseteq \mathbb{R}^I$. -/
 @[expose] noncomputable def rieszSupSecondMoment {Ω I : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     [Fintype I] (X : Ω → I → ℝ) (T : Set (I → ℝ)) : ℝ :=
-  ⨆ z : T, rieszLinearSecondMoment μ X z.1
+  ⨆ z : T, rieszLinearSecondMoment μ X z.val
 
 /-- Sample empirical second moment $\frac{1}{m} \sum_{i=1}^m \langle X(\omega_i), z \rangle^2$. -/
 @[expose] noncomputable def rieszEmpiricalSecondMoment {Ω I : Type*} [Fintype I] (X : Ω → I → ℝ)
@@ -203,7 +209,7 @@ theorem rieszSupSecondMoment_le {Ω I : Type*} [MeasurableSpace Ω] {μ : Measur
   by_cases hT_ne : T.Nonempty
   · have _ : Nonempty T := hT_ne.to_subtype
     exact ciSup_le fun z ↦
-      rieszLinearSecondMoment_le_of_mem_weightedL1Ball hX_meas hX_bdd hk (hT_sub z.2)
+      rieszLinearSecondMoment_le_of_mem_weightedL1Ball hX_meas hX_bdd hk (hT_sub z.property)
   · rw [Set.not_nonempty_iff_eq_empty] at hT_ne
     subst hT_ne
     have h0 : rieszSupSecondMoment μ X (∅ : Set (I → ℝ)) = 0 := by
@@ -220,9 +226,9 @@ theorem rieszSupSecondMoment_nonneg {Ω I : Type*} [MeasurableSpace Ω] {μ : Me
     0 ≤ rieszSupSecondMoment μ X T := by
   by_cases hT_ne : T.Nonempty
   · have _ : Nonempty T := hT_ne.to_subtype
-    have hbdd : BddAbove (range fun z : T ↦ rieszLinearSecondMoment μ X z.1) :=
+    have hbdd : BddAbove (range fun z : T ↦ rieszLinearSecondMoment μ X z.val) :=
       ⟨k, by rintro _ ⟨z, rfl⟩; exact
-        rieszLinearSecondMoment_le_of_mem_weightedL1Ball hX_meas hX_bdd hk (hT_sub z.2)⟩
+        rieszLinearSecondMoment_le_of_mem_weightedL1Ball hX_meas hX_bdd hk (hT_sub z.property)⟩
     obtain ⟨z₀, hz₀⟩ := hT_ne
     exact (rieszLinearSecondMoment_nonneg μ X z₀).trans (le_ciSup hbdd ⟨z₀, hz₀⟩)
   · rw [Set.not_nonempty_iff_eq_empty] at hT_ne
@@ -340,7 +346,7 @@ theorem boundedRieszRIPEvent_zero {Ω I : Type*} [MeasurableSpace Ω] {μ : Meas
     have hpop : rieszLinearSecondMoment μ (0 : Ω → I → ℝ) z = 0 := by
       simp [rieszLinearSecondMoment]
     have hsup : 0 ≤ rieszSupSecondMoment μ (0 : Ω → I → ℝ) T :=
-      Real.iSup_nonneg fun z' ↦ rieszLinearSecondMoment_nonneg μ (0 : Ω → I → ℝ) z'.1
+      Real.iSup_nonneg fun z' ↦ rieszLinearSecondMoment_nonneg μ (0 : Ω → I → ℝ) z'.val
     rw [hemp, hpop, sub_zero, abs_zero]
     exact mul_nonneg hcδ (by linarith)
   exact ⟨heq, by rw [heq, probReal_univ]⟩
@@ -389,7 +395,7 @@ theorem not_bounded_riesz_rip_without_sample_size :
     fun j ↦ ae_of_all μ (hX_bdd j), hiso, ?_⟩
   intro c₁ δ hcδ hlt
   have hsup : rieszSupSecondMoment μ X (weightedL1Ball w 4) ≤ 1 :=
-    Real.iSup_le (fun z ↦ by rw [hiso z.1]; exact z.2.1) zero_le_one
+    Real.iSup_le (fun z ↦ by rw [hiso z.val]; exact z.property.1) zero_le_one
   have hev_empty : boundedRieszRIPEvent μ X (weightedL1Ball w 4) 1 δ c₁ = ∅ := by
     ext ω
     simp only [mem_boundedRieszRIPEvent_iff, Set.mem_empty_iff_false, iff_false, not_forall]
@@ -417,7 +423,7 @@ theorem not_bounded_riesz_rip_without_sample_size :
       rcases hj₁_cases with h | h <;> simp [z, h]
     rw [hemp, hpop, zero_sub, abs_neg, abs_one]
     have hM_nn : 0 ≤ rieszSupSecondMoment μ X (weightedL1Ball w 4) :=
-      Real.iSup_nonneg fun z' ↦ rieszLinearSecondMoment_nonneg μ X z'.1
+      Real.iSup_nonneg fun z' ↦ rieszLinearSecondMoment_nonneg μ X z'.val
     nlinarith
   rw [hev_empty, measureReal_empty]
 
@@ -462,9 +468,10 @@ theorem not_bounded_riesz_rip_of_unbounded :
   have hz₁ : z₁ ∈ weightedL1Ball (fun _ : Fin 1 ↦ (1 : ℝ)) 1 := by
     simp [weightedL1Ball, z₁]
   have hsup_le : rieszSupSecondMoment μ X (weightedL1Ball (fun _ : Fin 1 ↦ (1 : ℝ)) 1) ≤ 1 :=
-    Real.iSup_le (fun z ↦ by rw [hiso z.1]; simpa [Fin.sum_univ_one] using z.2.1) zero_le_one
+    Real.iSup_le (fun z ↦ by rw [hiso z.val]; simpa [Fin.sum_univ_one] using z.property.1)
+        zero_le_one
   have hsup_nn : 0 ≤ rieszSupSecondMoment μ X (weightedL1Ball (fun _ : Fin 1 ↦ (1 : ℝ)) 1) :=
-    Real.iSup_nonneg fun z ↦ rieszLinearSecondMoment_nonneg μ X z.1
+    Real.iSup_nonneg fun z ↦ rieszLinearSecondMoment_nonneg μ X z.val
   let Bad : Set (Fin m → Fin (N + 1)) := {ω | ∀ i : Fin m, ω i ≠ 0}
   have hsub :
       boundedRieszRIPEvent μ X (weightedL1Ball (fun _ : Fin 1 ↦ (1 : ℝ)) 1) m δ c₁ ⊆ Badᶜ := by
@@ -772,35 +779,35 @@ private lemma bounded_riesz_system_rip_normalized {Ω I : Type*} [MeasurableSpac
   have _ : Countable D := hD_count.to_subtype
   have _ : Nonempty D := hD_ne.to_subtype
   let μPi : Measure (Fin m → Ω) := Measure.pi (fun _ : Fin m ↦ μ)
-  let f : D → Ω → ℝ := fun z x ↦ (∑ j : I, z.1 j * X x j) ^ 2 - rieszLinearSecondMoment μ X z.1
+  let f : D → Ω → ℝ := fun z x ↦ (∑ j : I, z.val j * X x j) ^ 2 - rieszLinearSecondMoment μ X z.val
   have hX_bdd_one : ∀ j : I, ∀ᵐ x ∂μ, |X x j| ≤ (1 : ℝ) := fun j ↦ ae_of_all _ fun x ↦ hX_le x j
-  have hquad_le : ∀ z : D, ∀ x : Ω, 0 ≤ (∑ j : I, z.1 j * X x j) ^ 2 ∧
-      (∑ j : I, z.1 j * X x j) ^ 2 ≤ k := fun z x ↦ by
+  have hquad_le : ∀ z : D, ∀ x : Ω, 0 ≤ (∑ j : I, z.val j * X x j) ^ 2 ∧
+      (∑ j : I, z.val j * X x j) ^ 2 ≤ k := fun z x ↦ by
     refine ⟨sq_nonneg _, ?_⟩
-    have habs : |∑ j : I, z.1 j * X x j| ≤ Real.sqrt k := by
-      calc |∑ j : I, z.1 j * X x j|
-          ≤ ∑ j : I, |z.1 j * X x j| := Finset.abs_sum_le_sum_abs _ _
-        _ ≤ ∑ j : I, |z.1 j| := Finset.sum_le_sum fun j _ ↦ by
+    have habs : |∑ j : I, z.val j * X x j| ≤ Real.sqrt k := by
+      calc |∑ j : I, z.val j * X x j|
+          ≤ ∑ j : I, |z.val j * X x j| := Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ j : I, |z.val j| := Finset.sum_le_sum fun j _ ↦ by
             rw [abs_mul]; exact mul_le_of_le_one_right (abs_nonneg _) (hX_le x j)
-        _ ≤ Real.sqrt k := hT_l1 z.1 (hD_sub z.2)
-    calc (∑ j : I, z.1 j * X x j) ^ 2
-        = |∑ j : I, z.1 j * X x j| ^ 2 := (sq_abs _).symm
+        _ ≤ Real.sqrt k := hT_l1 z.val (hD_sub z.property)
+    calc (∑ j : I, z.val j * X x j) ^ 2
+        = |∑ j : I, z.val j * X x j| ^ 2 := (sq_abs _).symm
       _ ≤ (Real.sqrt k) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) habs 2
       _ = k := Real.sq_sqrt hk_pos.le
   have hf_meas : ∀ z : D, Measurable (f z) := fun z ↦
     ((Finset.measurable_sum _ fun j _ ↦
-      ((measurable_pi_apply j).comp hX_meas).const_mul (z.1 j)).pow_const 2).sub measurable_const
+      ((measurable_pi_apply j).comp hX_meas).const_mul (z.val j)).pow_const 2).sub measurable_const
   have hf_bound : ∀ z : D, ∀ x : Ω, |f z x| ≤ k := fun z x ↦ by
     have hq := hquad_le z x
-    have hmom_nn : 0 ≤ rieszLinearSecondMoment μ X z.1 := rieszLinearSecondMoment_nonneg μ X z.1
-    have hmom_le : rieszLinearSecondMoment μ X z.1 ≤ 1 := hT_mom z.1 (hD_sub z.2)
+    have hmom_nn : 0 ≤ rieszLinearSecondMoment μ X z.val := rieszLinearSecondMoment_nonneg μ X z.val
+    have hmom_le : rieszLinearSecondMoment μ X z.val ≤ 1 := hT_mom z.val (hD_sub z.property)
     dsimp only [f]
     rw [abs_le]
     constructor <;> linarith
-  have hf_int_μ : ∀ z : D, Integrable (fun x ↦ (∑ j : I, z.1 j * X x j) ^ 2) μ := fun z ↦
+  have hf_int_μ : ∀ z : D, Integrable (fun x ↦ (∑ j : I, z.val j * X x j) ^ 2) μ := fun z ↦
     Integrable.of_mem_Icc 0 k
       ((Finset.measurable_sum _ fun j _ ↦
-        ((measurable_pi_apply j).comp hX_meas).const_mul (z.1 j)).pow_const 2).aemeasurable
+        ((measurable_pi_apply j).comp hX_meas).const_mul (z.val j)).pow_const 2).aemeasurable
       (ae_of_all _ (hquad_le z))
   have hf_mean : ∀ z : D, ∀ i : Fin m, ∫ ω, f z (ω i) ∂μPi = 0 := fun z i ↦ by
     have hmap : Measure.map (Function.eval i) μPi = μ :=
@@ -824,10 +831,10 @@ private lemma bounded_riesz_system_rip_normalized {Ω I : Type*} [MeasurableSpac
         rw [hmap] at h1
         exact h1.symm
       rw [hmp]
-      let b : ℝ := rieszLinearSecondMoment μ X z.1
-      have hb_nn : 0 ≤ b := rieszLinearSecondMoment_nonneg μ X z.1
-      have hb_le : b ≤ 1 := hT_mom z.1 (hD_sub z.2)
-      have hpt : ∀ x : Ω, (f z x) ^ 2 ≤ (k - 2 * b) * (∑ j : I, z.1 j * X x j) ^ 2 + b ^ 2 := by
+      let b : ℝ := rieszLinearSecondMoment μ X z.val
+      have hb_nn : 0 ≤ b := rieszLinearSecondMoment_nonneg μ X z.val
+      have hb_le : b ≤ 1 := hT_mom z.val (hD_sub z.property)
+      have hpt : ∀ x : Ω, (f z x) ^ 2 ≤ (k - 2 * b) * (∑ j : I, z.val j * X x j) ^ 2 + b ^ 2 := by
         intro x
         have hq := hquad_le z x
         dsimp only [f, b]
@@ -837,10 +844,10 @@ private lemma bounded_riesz_system_rip_normalized {Ω I : Type*} [MeasurableSpac
           (ae_of_all _ fun x ↦ ⟨sq_nonneg _, by
             have := pow_le_pow_left₀ (abs_nonneg _) (hf_bound z x) 2
             rwa [sq_abs] at this⟩)
-      have hint2 : Integrable (fun x ↦ (k - 2 * b) * (∑ j : I, z.1 j * X x j) ^ 2 + b ^ 2) μ :=
+      have hint2 : Integrable (fun x ↦ (k - 2 * b) * (∑ j : I, z.val j * X x j) ^ 2 + b ^ 2) μ :=
         ((hf_int_μ z).const_mul _).add (integrable_const _)
       calc ∫ x, (f z x) ^ 2 ∂μ
-          ≤ ∫ x, ((k - 2 * b) * (∑ j : I, z.1 j * X x j) ^ 2 + b ^ 2) ∂μ :=
+          ≤ ∫ x, ((k - 2 * b) * (∑ j : I, z.val j * X x j) ^ 2 + b ^ 2) ∂μ :=
             integral_mono hint1 hint2 hpt
         _ = (k - 2 * b) * b + b ^ 2 := by
             rw [integral_add ((hf_int_μ z).const_mul _) (integrable_const _),
@@ -854,13 +861,13 @@ private lemma bounded_riesz_system_rip_normalized {Ω I : Type*} [MeasurableSpac
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   let Zsum : (Fin m → Ω) → ℝ := fun ω ↦ ⨆ z : D, |∑ i : Fin m, f z (ω i)|
   let ZD : (Fin m → Ω) → ℝ := fun ω ↦
-    ⨆ z : D, |rieszEmpiricalSecondMoment X ω z.1 - rieszLinearSecondMoment μ X z.1|
+    ⨆ z : D, |rieszEmpiricalSecondMoment X ω z.val - rieszLinearSecondMoment μ X z.val|
   have hsum_eq : ∀ ω : Fin m → Ω, ∀ z : D,
       |∑ i : Fin m, f z (ω i)| =
-        (m : ℝ) * |rieszEmpiricalSecondMoment X ω z.1 - rieszLinearSecondMoment μ X z.1| := by
+        (m : ℝ) * |rieszEmpiricalSecondMoment X ω z.val - rieszLinearSecondMoment μ X z.val| := by
     intro ω z
     have h1 : ∑ i : Fin m, f z (ω i) =
-        (m : ℝ) * (rieszEmpiricalSecondMoment X ω z.1 - rieszLinearSecondMoment μ X z.1) := by
+        (m : ℝ) * (rieszEmpiricalSecondMoment X ω z.val - rieszLinearSecondMoment μ X z.val) := by
       dsimp only [f, rieszEmpiricalSecondMoment]
       rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
         nsmul_eq_mul, mul_sub, ← mul_assoc, mul_inv_cancel₀ hm_pos_real.ne', one_mul]
@@ -869,7 +876,7 @@ private lemma bounded_riesz_system_rip_normalized {Ω I : Type*} [MeasurableSpac
     dsimp only [Zsum, ZD]
     simp_rw [hsum_eq ω]
     have hbdd_D : BddAbove (Set.range fun z : D ↦
-        |rieszEmpiricalSecondMoment X ω z.1 - rieszLinearSecondMoment μ X z.1|) :=
+        |rieszEmpiricalSecondMoment X ω z.val - rieszLinearSecondMoment μ X z.val|) :=
       ⟨k, by
         rintro _ ⟨z, rfl⟩
         have h1 : |∑ i : Fin m, f z (ω i)| ≤ (m : ℝ) * k :=
@@ -878,7 +885,7 @@ private lemma bounded_riesz_system_rip_normalized {Ω I : Type*} [MeasurableSpac
         rw [hsum_eq ω z] at h1
         exact le_of_mul_le_mul_left h1 hm_pos_real⟩
     have hbdd_m : BddAbove (Set.range fun z : D ↦
-        (m : ℝ) * |rieszEmpiricalSecondMoment X ω z.1 - rieszLinearSecondMoment μ X z.1|) :=
+        (m : ℝ) * |rieszEmpiricalSecondMoment X ω z.val - rieszLinearSecondMoment μ X z.val|) :=
       ⟨(m : ℝ) * k, by
         rintro _ ⟨z, rfl⟩
         exact mul_le_mul_of_nonneg_left (le_ciSup hbdd_D z |>.trans (ciSup_le fun w ↦ by
@@ -954,7 +961,7 @@ private lemma bounded_riesz_system_rip_normalized {Ω I : Type*} [MeasurableSpac
           exact le_of_mul_le_mul_left h1 hm_pos_real⟩
         have hsup_eq : (⨆ n, Zn n ω) = ZD ω := by
           have hbdd_D : BddAbove (Set.range fun z : D ↦
-              |rieszEmpiricalSecondMoment X ω z.1 - rieszLinearSecondMoment μ X z.1|) :=
+              |rieszEmpiricalSecondMoment X ω z.val - rieszLinearSecondMoment μ X z.val|) :=
             ⟨k, by
               rintro _ ⟨z, rfl⟩
               have h1 : |∑ i : Fin m, f z (ω i)| ≤ (m : ℝ) * k :=
@@ -964,9 +971,9 @@ private lemma bounded_riesz_system_rip_normalized {Ω I : Type*} [MeasurableSpac
               exact le_of_mul_le_mul_left h1 hm_pos_real⟩
           refine le_antisymm (ciSup_le fun n ↦ Finset.sup'_le (hFn_ne n) _ fun z hz ↦
               le_ciSup hbdd_D ⟨z, hFn_sub n z hz⟩) (ciSup_le fun z ↦ ?_)
-          have hz_range : z.1 ∈ Set.range g := hg_range ▸ z.2
+          have hz_range : z.val ∈ Set.range g := hg_range ▸ z.property
           obtain ⟨n, hn⟩ := hz_range
-          have hmem : z.1 ∈ Fn n :=
+          have hmem : z.val ∈ Fn n :=
             Finset.mem_image.mpr ⟨n, Finset.mem_range.mpr (Nat.lt_succ_self n), hn⟩
           exact (Finset.le_sup' (f := fun w : I → ℝ ↦
             |rieszEmpiricalSecondMoment X ω w - rieszLinearSecondMoment μ X w|) hmem).trans
@@ -1142,12 +1149,12 @@ theorem bounded_riesz_system_rip.{u, v} :
   have hsup_eq : rieszSupSecondMoment μ X' T' = rieszSupSecondMoment μ X T := by
     have _ : Nonempty T := hT_ne.to_subtype
     have _ : Nonempty T' := hT'_ne.to_subtype
-    have hbdd_T : BddAbove (Set.range fun z : T ↦ rieszLinearSecondMoment μ X z.1) :=
+    have hbdd_T : BddAbove (Set.range fun z : T ↦ rieszLinearSecondMoment μ X z.val) :=
       ⟨k, by
         rintro _ ⟨z, rfl⟩
         exact rieszLinearSecondMoment_le_of_mem_weightedL1Ball hX_meas hX_bdd (by linarith)
-          (hT_sub z.2)⟩
-    have hbdd_T' : BddAbove (Set.range fun z' : T' ↦ rieszLinearSecondMoment μ X' z'.1) :=
+          (hT_sub z.property)⟩
+    have hbdd_T' : BddAbove (Set.range fun z' : T' ↦ rieszLinearSecondMoment μ X' z'.val) :=
       ⟨k, by
         rintro _ ⟨⟨z', hz'⟩, rfl⟩
         obtain ⟨z, hz, rfl⟩ := hz'
@@ -1157,12 +1164,12 @@ theorem bounded_riesz_system_rip.{u, v} :
           (hT_sub hz)⟩
     refine le_antisymm ?_ ?_
     · refine ciSup_le fun z' ↦ ?_
-      obtain ⟨z, hz, hz_eq⟩ := z'.2
+      obtain ⟨z, hz, hz_eq⟩ := z'.property
       rw [← hz_eq, hpop_eq z]
       exact le_ciSup hbdd_T ⟨z, hz⟩
     · refine ciSup_le fun z ↦ ?_
-      rw [← hpop_eq z.1]
-      exact le_ciSup hbdd_T' ⟨scaleW z.1, ⟨z.1, z.2, rfl⟩⟩
+      rw [← hpop_eq z.val]
+      exact le_ciSup hbdd_T' ⟨scaleW z.val, ⟨z.val, z.property, rfl⟩⟩
   let μPi : Measure (Fin m → Ω) := Measure.pi (fun _ : Fin m ↦ μ)
   have hπ_ae : ∀ᵐ ω ∂μPi, ∀ i : Fin m, ∀ j : I, w j * X' (ω i) j = X (ω i) j :=
     ae_all_iff.mpr fun i ↦
@@ -1237,7 +1244,7 @@ theorem bounded_riesz_system_rip.{u, v} :
   have hT''_mom : ∀ z'' ∈ T'', rieszLinearSecondMoment μ X' z'' ≤ 1 := fun z'' hz'' ↦ by
     obtain ⟨z', hz', rfl⟩ := hz''
     rw [hpop_scale z']
-    have hbdd_T' : BddAbove (Set.range fun w : T' ↦ rieszLinearSecondMoment μ X' w.1) :=
+    have hbdd_T' : BddAbove (Set.range fun w : T' ↦ rieszLinearSecondMoment μ X' w.val) :=
       ⟨k, by
         rintro _ ⟨⟨w, hw'⟩, rfl⟩
         obtain ⟨z, hz, rfl⟩ := hw'
@@ -1388,8 +1395,8 @@ theorem bounded_riesz_system_rip_of_isotropic.{u, v} :
   have hsup_le : rieszSupSecondMoment μ X T ≤ 1 := by
     have _ : Nonempty T := hT_ne.to_subtype
     refine ciSup_le fun z ↦ ?_
-    rw [hiso z.1]
-    exact (hT_sub z.2).1.le
+    rw [hiso z.val]
+    exact (hT_sub z.property).1.le
   have hsub_ev : boundedRieszRIPEvent μ X T m δ c₁ ⊆
       {ω | ∀ z ∈ T, 1 - 2 * c₁ * δ ≤ rieszEmpiricalSecondMoment X ω z} := by
     intro ω hω z hz

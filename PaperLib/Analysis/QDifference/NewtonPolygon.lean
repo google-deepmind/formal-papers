@@ -42,6 +42,11 @@ operators `QDifference.LaurentOp` and `QDifference.ConvergentOp` under `LaurentS
 * `QDifference.newtonSlopes_C_mul_X_sub_C`, `QDifference.newtonSlopes_C_mul_X_add_C`,
   `QDifference.newtonSlopes_list_prod`, `QDifference.mem_positiveIntSlopes_list_prod`: exact slope
   computations on factored operators.
+
+## References
+
+* Changgui Zhang, *On the positive powers of $q$-analogs of Euler series*, arXiv:2107.03536
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,7 +97,7 @@ theorem toPolynomial_C (a : R) : (C (σ := σ) (δ := δ) a).toPolynomial = Poly
 
 @[simp]
 theorem toPolynomial_X : (X (σ := σ) (δ := δ)).toPolynomial = Polynomial.X := by
-  ext n; simp [Polynomial.coeff_X, eq_comm]
+  ext n; simp [Polynomial.coeff_X]
 
 @[simp]
 theorem toPolynomial_one : (1 : OreExtension σ δ).toPolynomial = 1 := by
@@ -107,7 +112,8 @@ theorem toPolynomial_add (p q : OreExtension σ δ) :
 theorem toPolynomial_monomial (m : ℕ) (a : R) :
     (monomial (σ := σ) (δ := δ) m a).toPolynomial = Polynomial.monomial m a := by
   ext n
-  rw [coeff_toPolynomial, coeff_monomial, Polynomial.coeff_monomial, eq_comm, Finsupp.single_apply]
+  rw [coeff_toPolynomial, coeff_monomial, Polynomial.coeff_monomial, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 theorem toPolynomial_injective :
     Function.Injective (toPolynomial (σ := σ) (δ := δ)) := by
@@ -276,7 +282,7 @@ theorem oreNewtonSlopes_C_mul_X_sub_C (v : AddValuation R (WithTop ℝ)) {a b : 
   have hP1 : P.coeff 1 = a := by
     simp [P]
   have hPn (n : ℕ) : P.coeff (n + 2) = 0 := by
-    simp [P, OreExtension.coeff_X]
+    simp [P]
   let d : FiniteSlopeData ℝ :=
     ⟨0, (v b).untop₀, 1, fun _ ↦ (v a).untop₀ - (v b).untop₀, monotone_const⟩
   have hd : d.heights = P.newtonPolygon v := by
@@ -576,7 +582,7 @@ theorem newtonSlopes_def (L : LaurentOp R q) :
   rfl
 
 private lemma realAddVal_rescale_eq (a : R⸨X⸩) :
-    LaurentSeries.realAddVal R ((TauCeti.LaurentSeries.rescale q : R⸨X⸩ ≃ₐ[R] R⸨X⸩).toAlgHom a) =
+    LaurentSeries.realAddVal R (laurentRescaleAlgHom q a) =
       LaurentSeries.realAddVal R a :=
   TauCeti.LaurentSeries.realAddVal_rescale q a
 

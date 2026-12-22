@@ -57,6 +57,11 @@ group `Matrix.orthogonalGroup (Fin 2) R` in connection with `PlanarDistance.plan
     `PlanarDistance.card_orthogonalGroup_fin_two_zmod_five`,
     `PlanarDistance.natCard_orthogonalGroup_mulVec_zmod_three`,
     `PlanarDistance.not_exists_orthogonalGroup_mulVec_of_dotProduct_ne_zmod_three`.
+
+## References
+
+* Will Burstein, *Group Action Approaches in Erdos Quotient Set Problem*, arXiv:2402.17141
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -333,20 +338,21 @@ noncomputable def orthogonalGroupFinTwoEquiv (h2 : (2 : R) ≠ 0) :
     classical
     exact (if (M : Matrix (Fin 2) (Fin 2) R).det = 1 then false else true,
       ⟨(M 0 0, M 1 0), by
-        have hMtM := (Matrix.mem_orthogonalGroup_iff' (Fin 2) R).mp M.2
+        have hMtM := (Matrix.mem_orthogonalGroup_iff' (Fin 2) R).mp M.property
         have h := congrFun (congrFun hMtM 0) 0
         simpa [Matrix.mul_apply, Fin.sum_univ_two, planarNormSq_apply, sq] using h⟩)
   invFun x :=
     match x.1 with
-    | false => ⟨rotMatrix x.2.1.1 x.2.1.2,
-        (rotMatrix_mem_orthogonalGroup_iff x.2.1.1 x.2.1.2).mpr
-          (by rw [← planarNormSq_apply]; exact x.2.2)⟩
-    | true => ⟨reflMatrix x.2.1.1 x.2.1.2,
-        (reflMatrix_mem_orthogonalGroup_iff x.2.1.1 x.2.1.2).mpr
-          (by rw [← planarNormSq_apply]; exact x.2.2)⟩
+    | false => ⟨rotMatrix x.2.val.1 x.2.val.2,
+        (rotMatrix_mem_orthogonalGroup_iff x.2.val.1 x.2.val.2).mpr
+          (by rw [← planarNormSq_apply]; exact x.2.property)⟩
+    | true => ⟨reflMatrix x.2.val.1 x.2.val.2,
+        (reflMatrix_mem_orthogonalGroup_iff x.2.val.1 x.2.val.2).mpr
+          (by rw [← planarNormSq_apply]; exact x.2.property)⟩
   left_inv M := by
     classical
-    rcases eq_rotMatrix_or_reflMatrix_of_mem_orthogonalGroup M.2 with ⟨hdet, heq⟩ | ⟨hdet, heq⟩
+    rcases eq_rotMatrix_or_reflMatrix_of_mem_orthogonalGroup M.property with ⟨hdet, heq⟩ | ⟨hdet,
+      heq⟩
     · simp only [hdet, ↓reduceIte]
       exact Subtype.ext heq.symm
     · have hne : (-1 : R) ≠ 1 := fun h ↦ h2 (by linear_combination -h)
@@ -393,11 +399,11 @@ theorem orthogonalGroupFinTwoEquiv_apply_refl (h2 : (2 : R) ≠ 0) {a b : R}
 theorem orthogonalGroupFinTwoEquiv_apply_snd (h2 : (2 : R) ≠ 0)
     (M : Matrix.orthogonalGroup (Fin 2) R) :
     ((orthogonalGroupFinTwoEquiv R h2 M).2 : R × R) = (M 0 0, M 1 0) := by
-  rcases eq_rotMatrix_or_reflMatrix_of_mem_orthogonalGroup M.2 with ⟨_, heq⟩ | ⟨_, heq⟩
-  · have hsub : M = ⟨rotMatrix (M 0 0) (M 1 0), heq ▸ M.2⟩ := Subtype.ext heq
+  rcases eq_rotMatrix_or_reflMatrix_of_mem_orthogonalGroup M.property with ⟨_, heq⟩ | ⟨_, heq⟩
+  · have hsub : M = ⟨rotMatrix (M 0 0) (M 1 0), heq ▸ M.property⟩ := Subtype.ext heq
     conv_lhs => rw [hsub]
     simp
-  · have hsub : M = ⟨reflMatrix (M 0 0) (M 1 0), heq ▸ M.2⟩ := Subtype.ext heq
+  · have hsub : M = ⟨reflMatrix (M 0 0) (M 1 0), heq ▸ M.property⟩ := Subtype.ext heq
     conv_lhs => rw [hsub]
     simp
 
@@ -406,12 +412,12 @@ theorem orthogonalGroupFinTwoEquiv_apply_snd (h2 : (2 : R) ≠ 0)
 theorem orthogonalGroupFinTwoEquiv_apply_fst_eq_false (h2 : (2 : R) ≠ 0)
     (M : Matrix.orthogonalGroup (Fin 2) R) :
     (orthogonalGroupFinTwoEquiv R h2 M).1 = false ↔ (M : Matrix (Fin 2) (Fin 2) R).det = 1 := by
-  rcases eq_rotMatrix_or_reflMatrix_of_mem_orthogonalGroup M.2 with ⟨hdet, heq⟩ | ⟨hdet, heq⟩
-  · have hsub : M = ⟨rotMatrix (M 0 0) (M 1 0), heq ▸ M.2⟩ := Subtype.ext heq
+  rcases eq_rotMatrix_or_reflMatrix_of_mem_orthogonalGroup M.property with ⟨hdet, heq⟩ | ⟨hdet, heq⟩
+  · have hsub : M = ⟨rotMatrix (M 0 0) (M 1 0), heq ▸ M.property⟩ := Subtype.ext heq
     conv_lhs => rw [hsub]
     simp [hdet]
   · have hne : (-1 : R) ≠ 1 := fun h ↦ h2 (by linear_combination -h)
-    have hsub : M = ⟨reflMatrix (M 0 0) (M 1 0), heq ▸ M.2⟩ := Subtype.ext heq
+    have hsub : M = ⟨reflMatrix (M 0 0) (M 1 0), heq ▸ M.property⟩ := Subtype.ext heq
     conv_lhs => rw [hsub]
     simp [hdet, hne]
 
@@ -420,12 +426,12 @@ theorem orthogonalGroupFinTwoEquiv_apply_fst_eq_false (h2 : (2 : R) ≠ 0)
 theorem orthogonalGroupFinTwoEquiv_apply_fst_eq_true (h2 : (2 : R) ≠ 0)
     (M : Matrix.orthogonalGroup (Fin 2) R) :
     (orthogonalGroupFinTwoEquiv R h2 M).1 = true ↔ (M : Matrix (Fin 2) (Fin 2) R).det = -1 := by
-  rcases eq_rotMatrix_or_reflMatrix_of_mem_orthogonalGroup M.2 with ⟨hdet, heq⟩ | ⟨hdet, heq⟩
+  rcases eq_rotMatrix_or_reflMatrix_of_mem_orthogonalGroup M.property with ⟨hdet, heq⟩ | ⟨hdet, heq⟩
   · have hne : (1 : R) ≠ -1 := fun h ↦ h2 (by linear_combination h)
-    have hsub : M = ⟨rotMatrix (M 0 0) (M 1 0), heq ▸ M.2⟩ := Subtype.ext heq
+    have hsub : M = ⟨rotMatrix (M 0 0) (M 1 0), heq ▸ M.property⟩ := Subtype.ext heq
     conv_lhs => rw [hsub]
     simp [hdet, hne]
-  · have hsub : M = ⟨reflMatrix (M 0 0) (M 1 0), heq ▸ M.2⟩ := Subtype.ext heq
+  · have hsub : M = ⟨reflMatrix (M 0 0) (M 1 0), heq ▸ M.property⟩ := Subtype.ext heq
     conv_lhs => rw [hsub]
     simp [hdet]
 
@@ -434,7 +440,7 @@ theorem orthogonalGroupFinTwoEquiv_apply_fst_eq_true (h2 : (2 : R) ≠ 0)
 theorem orthogonalGroupFinTwoEquiv_symm_apply (h2 : (2 : R) ≠ 0)
     (x : Bool × {p : R × R // planarNormSq p = 1}) :
     ((orthogonalGroupFinTwoEquiv R h2).symm x : Matrix (Fin 2) (Fin 2) R) =
-      if x.1 then reflMatrix x.2.1.1 x.2.1.2 else rotMatrix x.2.1.1 x.2.1.2 := by
+      if x.1 then reflMatrix x.2.val.1 x.2.val.2 else rotMatrix x.2.val.1 x.2.val.2 := by
   rcases x with ⟨b, p⟩
   cases b <;> rfl
 
@@ -442,13 +448,13 @@ theorem orthogonalGroupFinTwoEquiv_symm_apply (h2 : (2 : R) ≠ 0)
 theorem orthogonalGroupFinTwoEquiv_symm_apply_false (h2 : (2 : R) ≠ 0)
     (p : {p : R × R // planarNormSq p = 1}) :
     ((orthogonalGroupFinTwoEquiv R h2).symm (false, p) : Matrix (Fin 2) (Fin 2) R) =
-      rotMatrix p.1.1 p.1.2 := rfl
+      rotMatrix p.val.1 p.val.2 := rfl
 
 /-- Inverse evaluation of `orthogonalGroupFinTwoEquiv` at `true`. -/
 theorem orthogonalGroupFinTwoEquiv_symm_apply_true (h2 : (2 : R) ≠ 0)
     (p : {p : R × R // planarNormSq p = 1}) :
     ((orthogonalGroupFinTwoEquiv R h2).symm (true, p) : Matrix (Fin 2) (Fin 2) R) =
-      reflMatrix p.1.1 p.1.2 := rfl
+      reflMatrix p.val.1 p.val.2 := rfl
 
 end Classification
 
@@ -667,7 +673,7 @@ theorem orthogonalGroup_mulVec_eq_iff (hv : v ⬝ᵥ v ≠ 0)
     rw [dotProduct_self_eq_planarNormSq, planarNormSq_apply]
   constructor
   · intro hθ
-    rcases eq_rotMatrix_or_reflMatrix_of_mem_orthogonalGroup θ.2 with ⟨_, heq⟩ | ⟨_, heq⟩
+    rcases eq_rotMatrix_or_reflMatrix_of_mem_orthogonalGroup θ.property with ⟨_, heq⟩ | ⟨_, heq⟩
     · left
       set a : F := θ 0 0
       set b : F := θ 1 0
@@ -730,7 +736,7 @@ private noncomputable def orthogonalGroupMulVecEquivBool (hF : ringChar F ≠ 2)
     rotMatrix_ne_reflMatrix_of_norm_eq_one (Ring.two_ne_zero hF)
       (rotMatrix_mulVec_norm_eq_one hvw hv) (reflMatrix_mulVec_norm_eq_one hvw hv)
   refine
-    { toFun := fun θ ↦ if (θ.1 : Matrix (Fin 2) (Fin 2) F) = θrot then false else true
+    { toFun := fun θ ↦ if (θ.val : Matrix (Fin 2) (Fin 2) F) = θrot then false else true
       invFun := fun b ↦ match b with
         | false => ⟨θrot, rotMatrix_mulVec_eq hv⟩
         | true => ⟨θrefl, reflMatrix_mulVec_eq hv⟩
@@ -817,7 +823,7 @@ theorem not_exists_orthogonalGroup_mulVec_of_dotProduct_ne_zmod_three :
     ¬ ∃ θ : Matrix.orthogonalGroup (Fin 2) (ZMod 3),
       (θ : Matrix (Fin 2) (Fin 2) (ZMod 3)) *ᵥ ![(1 : ZMod 3), 0] = ![(1 : ZMod 3), 1] := by
   rintro ⟨θ, hθ⟩
-  have hdot := (Matrix.mem_orthogonalGroup_iff_dotProduct_mulVec).mp θ.2
+  have hdot := (Matrix.mem_orthogonalGroup_iff_dotProduct_mulVec).mp θ.property
     ![(1 : ZMod 3), 0] ![(1 : ZMod 3), 0]
   rw [hθ] at hdot
   revert hdot

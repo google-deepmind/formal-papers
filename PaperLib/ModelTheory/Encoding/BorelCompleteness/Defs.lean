@@ -70,6 +70,8 @@ bound on quotient cardinalities.
   Cambridge University Press, 1996 (DOI: `10.1017/cbo9780511735264`).
 - Su Gao, *Invariant Descriptive Set Theory*, Chapman & Hall/CRC, 2008
   (DOI: `10.1201/9781584887942`).
+* Su Gao, Feng Li, *On the Isomorphism Relation for Omnigenous Locally Finite Groups*,
+  arXiv:2507.03907 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -585,13 +587,13 @@ theorem classIsoSetoid_def (C : Set (StructureCode L V)) :
     classIsoSetoid C = (structureCodeIsoSetoid L V).comap Subtype.val := (rfl)
 
 @[simp, grind =] theorem classIsoSetoid_rel_iff {C : Set (StructureCode L V)} {x y : C} :
-    classIsoSetoid C x y ↔ structureCodeIsoSetoid L V x.1 y.1 := Iff.rfl
+    classIsoSetoid C x y ↔ structureCodeIsoSetoid L V x.val y.val := Iff.rfl
 
 /-- Inclusion `C ↪ StructureCode L V` reduces `classIsoSetoid C` to `structureCodeIsoSetoid L V`. -/
 theorem borelReducible_classIsoSetoid_structureCodeIsoSetoid [MeasurableSpace V]
     (C : Set (StructureCode L V)) :
     (classIsoSetoid C).BorelReducible (structureCodeIsoSetoid L V) :=
-  _root_.Setoid.borelReducible_comap measurable_subtype_coe (structureCodeIsoSetoid L V)
+  _root_.Setoid.borelReducible_comap measurable_subtypeVal (structureCodeIsoSetoid L V)
 
 /-- Isomorphism on `StructureCode L V` is Borel bireducible with `classIsoSetoid Set.univ`. -/
 theorem borelBireducible_structureCodeIsoSetoid_classIsoSetoid_univ [MeasurableSpace V] :
@@ -898,18 +900,18 @@ theorem IsBorelCompleteClass.isBorelComplete {L : Language.{u, v}}
     hC.measurableSet.preimage (LEquiv.measurable_onStructureCode g.symm)
   have hinv₀ : IsIsoInvariantSet C₀ := fun _ _ hx hxy ↦
     hC.isIsoInvariantSet hx ((LEquiv.structureCodeIsoSetoid_onStructureCode_iff g.symm).2 hxy)
-  have hxC₀ (x : C) : LEquiv.onStructureCode g x.1 ∈ C₀ := by
-    change LEquiv.onStructureCode g.symm (LEquiv.onStructureCode g x.1) ∈ C
+  have hxC₀ (x : C) : LEquiv.onStructureCode g x.val ∈ C₀ := by
+    change LEquiv.onStructureCode g.symm (LEquiv.onStructureCode g x.val) ∈ C
     rw [LEquiv.symm_onStructureCode g, (LEquiv.onStructureCode (V := ℕ) g).symm_apply_apply]
-    exact x.2
+    exact x.property
   have hred₁ : (classIsoSetoid C).BorelReducible (classIsoSetoid C₀) :=
-    _root_.Setoid.borelReducible_iff.2 ⟨fun x ↦ ⟨LEquiv.onStructureCode g x.1, hxC₀ x⟩,
+    _root_.Setoid.borelReducible_iff.2 ⟨fun x ↦ ⟨LEquiv.onStructureCode g x.val, hxC₀ x⟩,
       Measurable.subtype_mk
-        ((LEquiv.measurable_onStructureCode g).comp measurable_subtype_coe),
+        ((LEquiv.measurable_onStructureCode g).comp measurable_subtypeVal),
       fun _ _ ↦ (LEquiv.structureCodeIsoSetoid_onStructureCode_iff g).symm⟩
   have hred₂ : (classIsoSetoid C₀).BorelReducible (classIsoSetoid C) :=
-    _root_.Setoid.borelReducible_iff.2 ⟨fun z ↦ ⟨LEquiv.onStructureCode g.symm z.1, z.2⟩,
-      ((LEquiv.measurable_onStructureCode g.symm).comp measurable_subtype_coe).subtype_mk,
+    _root_.Setoid.borelReducible_iff.2 ⟨fun z ↦ ⟨LEquiv.onStructureCode g.symm z.val, z.property⟩,
+      ((LEquiv.measurable_onStructureCode g.symm).comp measurable_subtypeVal).subtype_mk,
       fun _ _ ↦ (LEquiv.structureCodeIsoSetoid_onStructureCode_iff g.symm).symm⟩
   exact ⟨L₀, hF₀, hR₀, C₀,
     ⟨hmeas₀, hinv₀, hC.isBorelCompleteForStructures.of_borelReducible hred₁⟩,

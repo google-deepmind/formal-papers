@@ -28,6 +28,11 @@ differential `ℚ`-algebra `(A, D)`, proven under standard Lean axioms.
 - `Derivation.PseudoDiffOperator.comm_diff_rankOne_negPart`, `rankOne_mul_rankOne`: Rank-one
   commutator identity `[K, f ∂⁻¹ g]_- = K_+(f) ∂⁻¹ g - f ∂⁻¹ K_+^*(g)` and product identity
   `(f ∂⁻¹ g)(h ∂⁻¹ w) = (f U) ∂⁻¹ w - f ∂⁻¹ (U w)` for `D(U) = g h`.
+
+## References
+
+* Kelei Tian, Jingsong He, Jipeng Cheng, Yi Cheng, *Additional symmetries of constrained CKP and
+  BKP hierarchies*, arXiv:1007.2701 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

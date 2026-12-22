@@ -33,6 +33,12 @@ problems and $\Psi$-Volterra integral equations.
 `PaperLib.MeasureTheory.isPsiHilferVolterraSolution_of_cauchy_of_deriv_memPsiWeightedContinuousOn`,
 `PaperLib.MeasureTheory.isPsiHilferCauchySolution_iff_volterra_of_deriv_memPsiWeightedContinuousOn`:
   conjugation, $\Psi$-Hilfer FTC identities, and Cauchy–Volterra equivalence.
+
+## References
+
+* Kishor D. Kucche, Jyoti P. Kharade, *Global Existence and Ulam--Hyers Stability of
+  $\Psi$--Hilfer Fractional Differential Equations*, arXiv:1807.10105 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

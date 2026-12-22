@@ -66,6 +66,9 @@ standard Lean axioms:
   Shannon*, Information and Control 2 (1959), 101--112, doi:10.1016/s0019-9958(59)90348-1.
 - T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience,
   Hoboken, NJ, 2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
+* Sharang M. Sriramu, Lampros Gavalakis, Ioannis Kontoyiannis, Aaron B. Wagner, *Polarization on
+  Bounded Euclidean Spaces and More General Compact Groups*, arXiv:2610.32760 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -391,7 +394,7 @@ theorem diffEntropy_eq_haarDiffEntropy_map_coe
     refine le_antisymm (hmp ▸ klDiv_map_le Q μI hcoe) ?_
     let e := AddCircle.measurableEquivIoc (1 : ℝ) (-1 / 2)
     let ψ : AddCircle (1 : ℝ) → ℝ := fun z ↦ (e z : ℝ)
-    have hψm : Measurable ψ := measurable_subtype_coe.comp e.measurable
+    have hψm : Measurable ψ := measurable_subtypeVal.comp e.measurable
     have hψc : ∀ x ∈ I, ψ (x : AddCircle (1 : ℝ)) = x := fun x hx ↦ by
       change ((AddCircle.equivIoc (1 : ℝ) (-1 / 2) (x : AddCircle (1 : ℝ))) : ℝ) = x
       rw [AddCircle.equivIoc_coe_eq (hIeq.symm ▸ hx)]
@@ -997,14 +1000,14 @@ theorem hellinger_variance_kl_drop {T : ℝ} [Fact (0 < T)] {f : AddCircle T →
   exact hint_total
 
 private lemma norm_fourierCoeff_quarterUniform_le {T : ℝ} [hT : Fact (0 < T)] {n : ℤ} (hn : n ≠ 0) :
-    ‖fourierCoeff (fun x : AddCircle T ↦ (quarterUniformDensity T x : ℂ)) n‖ ≤
+    ‖AddCircle.fourierCoeff (fun x : AddCircle T ↦ (quarterUniformDensity T x : ℂ)) n‖ ≤
       2 / Real.pi := by
   have hTpos : 0 < T := hT.out
-  rw [fourierCoeff_eq_intervalIntegral _ n (-T / 2 : ℝ),
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral _ n (-T / 2 : ℝ),
     show (-T / 2 : ℝ) + T = T / 2 by ring]
   set c : ℂ := 2 * (Real.pi : ℂ) * Complex.I * ((-n : ℤ) : ℂ) / (T : ℂ)
   have hint_eq : ∫ x in (-T / 2 : ℝ)..(T / 2),
-        fourier (-n) (x : AddCircle T) • (quarterUniformDensity T x : ℂ) =
+        AddCircle.fourier (-n) (x : AddCircle T) • (quarterUniformDensity T x : ℂ) =
       (2 : ℂ) * ∫ x in (-T / 4 : ℝ)..(T / 4), Complex.exp (c * (x : ℂ)) := by
     rw [intervalIntegral.integral_of_le (by linarith : (-T / 2 : ℝ) ≤ T / 2),
       intervalIntegral.integral_of_le (by linarith : (-T / 4 : ℝ) ≤ T / 4),
@@ -1017,7 +1020,8 @@ private lemma norm_fourierCoeff_quarterUniform_le {T : ℝ} [hT : Fact (0 < T)] 
     by_cases hxJ : x ∈ Icc (-T / 4 : ℝ) (T / 4)
     · have hxI := hsub hxJ; have hxA := (mem_circleQuarterBall_iff_mem_Icc hxI).mpr hxJ
       rw [indicator_of_mem hxI, indicator_of_mem hxJ]
-      simp only [quarterUniformDensity, indicator_of_mem hxA, smul_eq_mul, fourier_coe_apply, c]
+      simp only [quarterUniformDensity, indicator_of_mem hxA, smul_eq_mul,
+        AddCircle.fourier_coe_apply, c]
       push_cast; rw [mul_comm _ (2 : ℂ)]; congr 2; ring
     · by_cases hxI : x ∈ Ioc (-T / 2 : ℝ) (T / 2)
       · have hxA : (x : AddCircle T) ∉ circleQuarterBall T :=
@@ -1089,23 +1093,26 @@ theorem l2_conv_quarterUniform_le {T : ℝ} [hT : Fact (0 < T)] {v : AddCircle T
             nlinarith [abs_nonneg (v (x - y)), quarterUniformDensity_le_two T y]
       _ = 2 * ∫ y, |v y| ∂μ := by
           rw [integral_const_mul, integral_sub_left_circle (fun z ↦ |v z|) x]
-  have hfc_conv : ∀ n : ℤ, fourierCoeff (fun x ↦ (w x : ℂ)) n =
-      fourierCoeff (fun x ↦ (v x : ℂ)) n *
-      fourierCoeff (fun x ↦ (quarterUniformDensity T x : ℂ)) n := fun n ↦ by
-    simp only [fourierCoeff, hhaar, smul_eq_mul]
+  have hfc_conv : ∀ n : ℤ, AddCircle.fourierCoeff (fun x ↦ (w x : ℂ)) n =
+      AddCircle.fourierCoeff (fun x ↦ (v x : ℂ)) n *
+      AddCircle.fourierCoeff (fun x ↦ (quarterUniformDensity T x : ℂ)) n := fun n ↦ by
+    simp only [AddCircle.fourierCoeff, hhaar, smul_eq_mul]
     have hprod_i : Integrable (fun p : AddCircle T × AddCircle T ↦
-        fourier (-n) p.1 * (v (p.1 - p.2) : ℂ) * (quarterUniformDensity T p.2 : ℂ)) (μ.prod μ) :=
+        AddCircle.fourier (-n) p.1 * (v (p.1 -
+            p.2) : ℂ) * (quarterUniformDensity T p.2 : ℂ)) (μ.prod μ) :=
       (integrable_prod_sub_mul_quarterUniform hv_i.abs).mono'
-        (((fourier (-n)).continuous.measurable.comp measurable_fst |>.mul
+        (((AddCircle.fourier (-n)).continuous.measurable.comp measurable_fst |>.mul
           (Complex.continuous_ofReal.measurable.comp (hv_meas.comp measurable_sub)) |>.mul
           (Complex.continuous_ofReal.measurable.comp
             ((measurable_quarterUniformDensity T).comp measurable_snd))).aestronglyMeasurable)
         (ae_of_all _ fun p ↦ by
-          have hfn : ‖(fourier (-n) p.1 : ℂ)‖ = 1 := by rw [fourier_apply]; exact Circle.norm_coe _
+          have hfn : ‖(AddCircle.fourier (-n) p.1 : ℂ)‖ = 1 := by
+              rw [AddCircle.fourier_apply]; exact Circle.norm_coe _
           rw [norm_mul, norm_mul, hfn, one_mul, Complex.norm_real, Complex.norm_real,
             Real.norm_eq_abs, Real.norm_of_nonneg (quarterUniformDensity_nonneg T p.2)])
-    have hinner_w : ∀ x, fourier (-n) x * (w x : ℂ) =
-        ∫ y, fourier (-n) x * (v (x - y) : ℂ) * (quarterUniformDensity T y : ℂ) ∂μ := fun x ↦ by
+    have hinner_w : ∀ x, AddCircle.fourier (-n) x * (w x : ℂ) =
+        ∫ y, AddCircle.fourier (-n) x * (v (x - y) : ℂ) * (quarterUniformDensity T y : ℂ) ∂μ :=
+            fun x ↦ by
       have hcast : (w x : ℂ) = ∫ y, (v (x - y) : ℂ) * (quarterUniformDensity T y : ℂ) ∂μ := by
         have hint : Integrable (fun y ↦ v (x - y) * quarterUniformDensity T y) μ :=
           integrable_sub_mul_quarterUniform hv_i x
@@ -1114,38 +1121,45 @@ theorem l2_conv_quarterUniform_le {T : ℝ} [hT : Fact (0 < T)] {v : AddCircle T
         simp [Complex.ofRealCLM_apply]
       rw [hcast, ← integral_const_mul]; exact integral_congr_ae (ae_of_all _ fun y ↦ by ring)
     simp_rw [hinner_w]; rw [← integral_prod _ hprod_i, integral_prod_symm _ hprod_i]
-    have hshift : ∀ y, ∫ x, fourier (-n) x * (v (x - y) : ℂ) *
+    have hshift : ∀ y, ∫ x, AddCircle.fourier (-n) x * (v (x - y) : ℂ) *
           (quarterUniformDensity T y : ℂ) ∂μ =
-        (∫ z, fourier (-n) z * (v z : ℂ) ∂μ) *
-          (fourier (-n) y * (quarterUniformDensity T y : ℂ)) := fun y ↦ by
+        (∫ z, AddCircle.fourier (-n) z * (v z : ℂ) ∂μ) *
+          (AddCircle.fourier (-n) y * (quarterUniformDensity T y : ℂ)) := fun y ↦ by
       rw [← integral_add_right_eq_self (μ := μ)
-        (fun z ↦ fourier (-n) z * (v (z - y) : ℂ) * (quarterUniformDensity T y : ℂ)) y,
+        (fun z ↦ AddCircle.fourier (-n) z * (v (z - y) : ℂ) * (quarterUniformDensity T y : ℂ)) y,
         show (fun z : AddCircle T ↦
-            fourier (-n) (z + y) * (v (z + y - y) : ℂ) * (quarterUniformDensity T y : ℂ)) =
-          fun z ↦ (fourier (-n) z * (v z : ℂ)) *
-            (fourier (-n) y * (quarterUniformDensity T y : ℂ)) from funext fun z ↦ by
-          rw [add_sub_cancel_right, show fourier (-n) (z + y) = fourier (-n) z * fourier (-n) y by
-            simp only [fourier_apply, smul_add, AddCircle.toCircle_add, Circle.coe_mul]]; ring,
+            AddCircle.fourier (-n) (z + y) * (v (z + y - y) : ℂ) *
+              (quarterUniformDensity T y : ℂ)) =
+          fun z ↦ (AddCircle.fourier (-n) z * (v z : ℂ)) *
+            (AddCircle.fourier (-n) y * (quarterUniformDensity T y : ℂ)) from funext fun z ↦ by
+          rw [add_sub_cancel_right,
+            show AddCircle.fourier (-n) (z + y) =
+                AddCircle.fourier (-n) z * AddCircle.fourier (-n) y by
+              simp only [AddCircle.fourier_apply, smul_add, AddCircle.toCircle_add,
+                Circle.coe_mul]]; ring,
         integral_mul_const]
     simp_rw [hshift]; rw [integral_const_mul]
-  have hfc_v0 : fourierCoeff (fun x ↦ (v x : ℂ)) 0 = 0 := by
-    simp only [fourierCoeff, hhaar, neg_zero, fourier_zero, one_smul]
+  have hfc_v0 : AddCircle.fourierCoeff (fun x ↦ (v x : ℂ)) 0 = 0 := by
+    simp only [AddCircle.fourierCoeff, hhaar, neg_zero, AddCircle.fourier_zero, one_smul]
     rw [show (fun x ↦ (v x : ℂ)) = fun x ↦ Complex.ofRealCLM (v x) from rfl,
       Complex.ofRealCLM.integral_comp_comm hv_i, hv_zero, map_zero]
   have parseval_real : ∀ (g : AddCircle T → ℝ)
       (hgC : MemLp (fun x ↦ (g x : ℂ)) 2 (AddCircle.haarAddCircle (T := T))),
-      HasSum (fun n : ℤ ↦ ‖fourierCoeff (fun x ↦ (g x : ℂ)) n‖ ^ 2) (∫ x, g x ^ 2 ∂μ) := by
+      HasSum (fun n : ℤ ↦ ‖AddCircle.fourierCoeff (fun x ↦ (g x : ℂ)) n‖ ^ 2)
+          (∫ x, g x ^ 2 ∂μ) := by
     intro g hgC; have hae := hgC.coeFn_toLp
-    have hfc_eq : ∀ n : ℤ, fourierCoeff (↑↑(hgC.toLp (fun x ↦ (g x : ℂ)))) n =
-        fourierCoeff (fun x ↦ (g x : ℂ)) n := fun n ↦ by
-      simp only [fourierCoeff]; exact integral_congr_ae (hae.mono fun x hx ↦ by simp [hx])
+    have hfc_eq : ∀ n : ℤ, AddCircle.fourierCoeff (↑↑(hgC.toLp (fun x ↦ (g x : ℂ)))) n =
+        AddCircle.fourierCoeff (fun x ↦ (g x : ℂ)) n := fun n ↦ by
+      simp only [AddCircle.fourierCoeff]
+      exact integral_congr_ae (hae.mono fun x hx ↦ by simp [hx])
     have hint_eq : ∫ t, ‖(hgC.toLp (fun x ↦ (g x : ℂ))) t‖ ^ 2 ∂AddCircle.haarAddCircle =
         ∫ x, g x ^ 2 ∂μ :=
       (integral_congr_ae (f := fun t ↦ ‖(hgC.toLp (fun x ↦ (g x : ℂ))) t‖ ^ 2)
         (g := fun t ↦ ‖(g t : ℂ)‖ ^ 2) (hae.mono fun x hx ↦ by dsimp only; rw [hx])).trans <| by
         rw [hhaar]; exact integral_congr_ae (ae_of_all _ fun x ↦ by
           dsimp only; rw [Complex.norm_real, Real.norm_eq_abs, sq_abs])
-    simpa only [hfc_eq, hint_eq] using hasSum_sq_fourierCoeff (hgC.toLp (fun x ↦ (g x : ℂ)))
+    simpa only [hfc_eq, hint_eq] using AddCircle.hasSum_sq_fourierCoeff (hgC.toLp (fun x ↦
+        (g x : ℂ)))
   refine hasSum_le (fun n ↦ ?_) (parseval_real w hwC_mem2)
     ((parseval_real v hvC_mem2).mul_left (4 / Real.pi ^ 2))
   rw [hfc_conv n, norm_mul, mul_pow]

@@ -43,6 +43,11 @@ closed-form $d \ge 3$ polynomial-entropy Dudley integral bounds.
 - `ProbabilityTheory.exists_nontrivial_unitCube3_lipschitzCovering_dudley_witness`,
   `ProbabilityTheory.exists_supCoveringNumber_lipschitzBoundedBySet_sharpness_witness`:
   `[Nontrivial]` non-vacuity and sharpness witnesses on $[0, 1]$ and $[0, 1]^3$.
+
+## References
+
+* Krisanu Sarkar, *Learning Beyond Euclid: Curvature-Adaptive Generalization for Neural Networks
+  on Manifolds*, arXiv:2507.02999 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,8 +186,8 @@ theorem supCoveringNumber_finset_le_of_bounded {α : Type*} (S : Finset α) {ℱ
   let 𝒩 : Finset (α → ℝ) := (Finset.univ : Finset (↥S → ↥G)).image lift
   have hnet : IsSupNet (S : Set α) ε ℱ 𝒩 := by
     refine isSupNet_iff.mpr fun f hf ↦ ?_
-    have hex : ∀ s : ↥S, ∃ v : ↥G, |f s.1 - (v : ℝ)| ≤ ε / 2 := fun s ↦ by
-      obtain ⟨v, hvG, hv⟩ := hG_cov (f s.1) (abs_le.mp (hbdd f hf s.1 s.2))
+    have hex : ∀ s : ↥S, ∃ v : ↥G, |f s.val - (v : ℝ)| ≤ ε / 2 := fun s ↦ by
+      obtain ⟨v, hvG, hv⟩ := hG_cov (f s.val) (abs_le.mp (hbdd f hf s.val s.property))
       exact ⟨⟨v, hvG⟩, hv⟩
     choose φ hφ using hex
     refine ⟨lift φ, Finset.mem_image_of_mem lift (Finset.mem_univ φ), fun y hy ↦ ?_⟩
@@ -233,8 +238,8 @@ theorem supCoveringNumber_lipschitzBoundedBySet_le {X : Type*} [PseudoMetricSpac
     let 𝒩 : Finset (X → ℝ) := (Finset.univ : Finset (↥C → ↥G)).image lift
     have hnet : IsSupNet (univ : Set X) ε (Metric.lipschitzBoundedBySet X L B) 𝒩 := by
       refine isSupNet_iff.mpr fun f hf ↦ ?_
-      have hex : ∀ c : ↥C, ∃ v : ↥G, |f c.1 - (v : ℝ)| ≤ ε / 2 := fun c ↦ by
-        obtain ⟨v, hvG, hv⟩ := hG_cov (f c.1) (abs_le.mp (hf.1 c.1))
+      have hex : ∀ c : ↥C, ∃ v : ↥G, |f c.val - (v : ℝ)| ≤ ε / 2 := fun c ↦ by
+        obtain ⟨v, hvG, hv⟩ := hG_cov (f c.val) (abs_le.mp (hf.1 c.val))
         exact ⟨⟨v, hvG⟩, hv⟩
       choose φ hφ using hex
       refine ⟨lift φ, Finset.mem_image_of_mem lift (Finset.mem_univ φ), fun x _ ↦ ?_⟩
@@ -341,15 +346,15 @@ theorem hasCountablePointwiseDense_lipschitzBoundedBySet_of_separableSpace {X : 
         obtain ⟨d, hd_dense⟩ := TopologicalSpace.exists_dense_seq X
         let T : ℕ → Type _ := fun k ↦ { q : Fin (k + 1) → ℚ // ∀ i, |(q i : ℝ)| ≤ B }
         let φ : ∀ k, T k → (X → ℝ) := fun k q ↦
-          Metric.mcShaneApprox (fun i : Fin (k + 1) ↦ d i) L B (fun i ↦ (q.1 i : ℝ))
+          Metric.mcShaneApprox (fun i : Fin (k + 1) ↦ d i) L B (fun i ↦ (q.val i : ℝ))
         let ℱ₀ : Set (X → ℝ) := ⋃ k : ℕ, Set.range (φ k)
         refine ⟨ℱ₀, ?_, ?_, fun f hf ↦ ?_⟩
         · refine iUnion_subset fun k ↦ ?_
           rintro _ ⟨q, rfl⟩
-          exact Metric.mcShaneApprox_mem_lipschitzBoundedBySet _ hL hB.le q.2
+          exact Metric.mcShaneApprox_mem_lipschitzBoundedBySet _ hL hB.le q.property
         · refine countable_iUnion fun k ↦ countable_range (φ k)
         · have hq_ex : ∀ k : ℕ, ∃ q : T k,
-              ∀ i : Fin (k + 1), |((q.1 i : ℝ)) - f (d i)| ≤ 1 / ((k : ℝ) + 1) := fun k ↦ by
+              ∀ i : Fin (k + 1), |((q.val i : ℝ)) - f (d i)| ≤ 1 / ((k : ℝ) + 1) := fun k ↦ by
             have hk_pos : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
             have hi : ∀ i : Fin (k + 1),
                 ∃ qi : ℚ, |(qi : ℝ)| ≤ B ∧ |(qi : ℝ) - f (d i)| ≤ 1 / ((k : ℝ) + 1) :=
@@ -367,23 +372,23 @@ theorem hasCountablePointwiseDense_lipschitzBoundedBySet_of_separableSpace {X : 
           have hmk : m < k + 1 := Nat.lt_succ_of_le ((le_max_left _ _).trans hk)
           let i₀ : Fin (k + 1) := ⟨m, hmk⟩
           have hlip_q : ∀ i j : Fin (k + 1),
-              |((q k).1 i : ℝ) - ((q k).1 j : ℝ)| ≤
+              |((q k).val i : ℝ) - ((q k).val j : ℝ)| ≤
                 L * dist (d i) (d j) + 2 * (1 / ((k : ℝ) + 1)) := fun i j ↦ by
-            have htri : |((q k).1 i : ℝ) - ((q k).1 j : ℝ)| ≤
-                |((q k).1 i : ℝ) - f (d i)| + |f (d i) - f (d j)| +
-                  |f (d j) - ((q k).1 j : ℝ)| := by
-              have h1 := abs_add_le (((q k).1 i : ℝ) - f (d i)) (f (d i) - f (d j))
-              have h2 := abs_add_le (((q k).1 i : ℝ) - f (d i) + (f (d i) - f (d j)))
-                (f (d j) - ((q k).1 j : ℝ))
+            have htri : |((q k).val i : ℝ) - ((q k).val j : ℝ)| ≤
+                |((q k).val i : ℝ) - f (d i)| + |f (d i) - f (d j)| +
+                  |f (d j) - ((q k).val j : ℝ)| := by
+              have h1 := abs_add_le (((q k).val i : ℝ) - f (d i)) (f (d i) - f (d j))
+              have h2 := abs_add_le (((q k).val i : ℝ) - f (d i) + (f (d i) - f (d j)))
+                (f (d j) - ((q k).val j : ℝ))
               simpa [sub_eq_add_neg, add_assoc, add_left_comm, add_comm] using
                 h2.trans (add_le_add h1 le_rfl)
             rw [abs_sub_comm (f (d j))] at htri
             linarith [hq_err k i, hq_err k j, hf.2 (d i) (d j)]
-          have hmc_err : |((q k).1 i₀ : ℝ) - u k (d i₀)| ≤ 2 * (1 / ((k : ℝ) + 1)) :=
+          have hmc_err : |((q k).val i₀ : ℝ) - u k (d i₀)| ≤ 2 * (1 / ((k : ℝ) + 1)) :=
             Metric.abs_sub_mcShaneApprox_comp_le (fun i : Fin (k + 1) ↦ d i) hL
-              (by positivity) (q k).2 hlip_q i₀
+              (by positivity) (q k).property hlip_q i₀
           have hu_lip := Metric.mcShaneApprox_mem_lipschitzBoundedBySet
-            (fun i : Fin (k + 1) ↦ d i) hL hB.le (q k).2
+            (fun i : Fin (k + 1) ↦ d i) hL hB.le (q k).property
           have htri_u : |u k x - f x| ≤
               |u k x - u k (d m)| + |u k (d m) - f (d m)| + |f (d m) - f x| := by
             calc |u k x - f x| ≤ |u k x - u k (d m)| + |u k (d m) - f x| := abs_sub_le ..
@@ -394,9 +399,9 @@ theorem hasCountablePointwiseDense_lipschitzBoundedBySet_of_separableSpace {X : 
             have hdi₀ : d i₀ = d m := rfl
             rw [← hdi₀]
             calc |u k (d i₀) - f (d i₀)|
-                ≤ |u k (d i₀) - ((q k).1 i₀ : ℝ)| + |((q k).1 i₀ : ℝ) - f (d i₀)| :=
+                ≤ |u k (d i₀) - ((q k).val i₀ : ℝ)| + |((q k).val i₀ : ℝ) - f (d i₀)| :=
                   abs_sub_le ..
-              _ = |((q k).1 i₀ : ℝ) - u k (d i₀)| + |((q k).1 i₀ : ℝ) - f (d i₀)| := by
+              _ = |((q k).val i₀ : ℝ) - u k (d i₀)| + |((q k).val i₀ : ℝ) - f (d i₀)| := by
                   rw [abs_sub_comm]
               _ ≤ 2 * (1 / ((k : ℝ) + 1)) + 1 / ((k : ℝ) + 1) := add_le_add hmc_err (hq_err k i₀)
               _ = 3 * (1 / ((k : ℝ) + 1)) := by ring
@@ -797,7 +802,7 @@ namespace Metric
 private lemma unitInterval_volume_closedBall_ge (x : unitInterval) {r : ℝ} (hr0 : 0 ≤ r)
     (hr1 : r ≤ 1) : ENNReal.ofReal r ≤ volume (Metric.closedBall x r) := by
   by_cases hhi : (x : ℝ) + r ≤ 1
-  · let y : unitInterval := ⟨(x : ℝ) + r, ⟨by linarith [x.2.1], hhi⟩⟩
+  · let y : unitInterval := ⟨(x : ℝ) + r, ⟨by linarith [x.property.1], hhi⟩⟩
     have hsub : Icc x y ⊆ Metric.closedBall x r := fun z hz ↦ by
       rw [Metric.mem_closedBall, Subtype.dist_eq, Real.dist_eq, abs_le]
       have hz1 : (x : ℝ) ≤ (z : ℝ) := hz.1
@@ -808,7 +813,7 @@ private lemma unitInterval_volume_closedBall_ge (x : unitInterval) {r : ℝ} (hr
       _ ≤ volume (Metric.closedBall x r) := measure_mono hsub
   · push Not at hhi
     by_cases hlo : 0 ≤ (x : ℝ) - r
-    · let y : unitInterval := ⟨(x : ℝ) - r, ⟨hlo, by linarith [x.2.2]⟩⟩
+    · let y : unitInterval := ⟨(x : ℝ) - r, ⟨hlo, by linarith [x.property.2]⟩⟩
       have hsub : Icc y x ⊆ Metric.closedBall x r := fun z hz ↦ by
         rw [Metric.mem_closedBall, Subtype.dist_eq, Real.dist_eq, abs_le]
         have hz1 : (x : ℝ) - r ≤ (z : ℝ) := hz.1
@@ -820,7 +825,7 @@ private lemma unitInterval_volume_closedBall_ge (x : unitInterval) {r : ℝ} (hr
     · push Not at hlo
       have huniv : (univ : Set unitInterval) ⊆ Metric.closedBall x r := fun z _ ↦ by
         rw [Metric.mem_closedBall, Subtype.dist_eq, Real.dist_eq, abs_le]
-        exact ⟨by linarith [z.2.1], by linarith [z.2.2]⟩
+        exact ⟨by linarith [z.property.1], by linarith [z.property.2]⟩
       calc ENNReal.ofReal r ≤ ENNReal.ofReal 1 := ENNReal.ofReal_le_ofReal hr1
         _ = volume (univ : Set unitInterval) := by simp
         _ ≤ volume (Metric.closedBall x r) := measure_mono huniv
@@ -951,7 +956,7 @@ theorem exists_supCoveringNumber_lipschitzBoundedBySet_sharpness_witness :
     rw [edist_dist, ← ENNReal.ofReal_coe_nnreal,
       ENNReal.ofReal_le_ofReal_iff (NNReal.coe_nonneg _), Real.coe_toNNReal _ (by norm_num),
       Subtype.dist_eq, Real.dist_eq, abs_le]
-    exact ⟨by linarith [x.2.1], by linarith [x.2.2]⟩
+    exact ⟨by linarith [x.property.1], by linarith [x.property.2]⟩
   have heq : (supCoveringNumber univ 5 (Metric.lipschitzBoundedBySet X 1 1) : ℝ≥0∞) = 1 := by
     rw [supCoveringNumber_lipschitzBoundedBySet_eq_one_of_le (X := X) zero_le_one zero_le_one
       (by norm_num)]

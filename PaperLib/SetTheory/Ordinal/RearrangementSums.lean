@@ -51,6 +51,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   1958.
 * Thomas Jech, *Set Theory*, 3rd millennium ed., Springer-Verlag, Berlin, 2003,
   `doi:10.1007/3-540-44761-x`, `ISBN 978-3-540-44085-7`.
+* Marco Trombetti, *A note on the series' of ordinal numbers*, arXiv:2201.07345 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -137,15 +139,15 @@ theorem iSum_fin_succ (n : ℕ) (f : Fin (n + 1) → Ordinal.{v}) :
     iSum f = iSum (fun k : Fin n ↦ f k.castSucc) + f (Fin.last n) := by
   let eqv : Fin n ⊕ PUnit ≃ Fin (n + 1) :=
     { toFun := Sum.elim Fin.castSucc fun _ ↦ Fin.last n
-      invFun := fun i ↦ if h : i.1 < n then Sum.inl ⟨i.1, h⟩ else Sum.inr ()
+      invFun := fun i ↦ if h : i.val < n then Sum.inl ⟨i.val, h⟩ else Sum.inr ()
       left_inv := fun s ↦ by
         cases s with
         | inl k => simp [k.isLt]
         | inr u => cases u; simp
       right_inv := fun i ↦ by
-        by_cases h : i.1 < n
+        by_cases h : i.val < n
         · simp [h]
-        · have hi : i.1 = n := Nat.le_antisymm (Nat.lt_succ_iff.mp i.isLt) (Nat.not_lt.mp h)
+        · have hi : i.val = n := Nat.le_antisymm (Nat.lt_succ_iff.mp i.isLt) (Nat.not_lt.mp h)
           simp only [h, ↓reduceDIte, Sum.elim_inr]
           exact Fin.ext hi.symm }
   let e : Fin n ⊕ₗ PUnit ≃o Fin (n + 1) :=
@@ -189,12 +191,12 @@ theorem iSum_fin_eq_foldr_ofFn {n : ℕ} (f : Fin n → Ordinal.{v}) :
 /-- Any finite prefix sum $\sum_{k < n} f(k)$ is bounded by the $\mathbb{N}$-indexed sum
 $\sum_{k \in \mathbb{N}} f(k)$. -/
 theorem iSum_fin_le_iSum_nat (f : ℕ → Ordinal.{v}) (n : ℕ) :
-    iSum (fun k : Fin n ↦ f k.1) ≤ iSum f :=
+    iSum (fun k : Fin n ↦ f k.val) ≤ iSum f :=
   iSum_le_iSum_of_embedding ⟨Fin.valEmbedding, Iff.rfl⟩ fun _ ↦ le_rfl
 
 /-- An $\mathbb{N}$-indexed ordinal sum equals the supremum of its finite partial sums. -/
 theorem iSum_nat_eq_iSup (f : ℕ → Ordinal.{v}) :
-    iSum f = ⨆ n : ℕ, iSum (fun k : Fin n ↦ f k.1) := by
+    iSum f = ⨆ n : ℕ, iSum (fun k : Fin n ↦ f k.val) := by
   apply le_antisymm
   · apply le_of_forall_lt
     intro c hc
@@ -203,10 +205,10 @@ theorem iSum_nat_eq_iSup (f : ℕ → Ordinal.{v}) :
     obtain ⟨x₀, rfl⟩ := typein_surj (· < ·) hc
     induction x₀ using Lex.rec with | h x₀ =>
     obtain ⟨n₀, y₀⟩ := x₀
-    let instWOn : IsWellOrder (Σₗ k : Fin (n₀ + 1), (f k.1).ToType) (· < ·) := isWellOrderSigmaLex
-    let bigEmb : (Σₗ k : Fin (n₀ + 1), (f k.1).ToType) ↪o (Σₗ n : ℕ, (f n).ToType) :=
+    let instWOn : IsWellOrder (Σₗ k : Fin (n₀ + 1), (f k.val).ToType) (· < ·) := isWellOrderSigmaLex
+    let bigEmb : (Σₗ k : Fin (n₀ + 1), (f k.val).ToType) ↪o (Σₗ n : ℕ, (f n).ToType) :=
       OrderEmbedding.sigmaLexMap ⟨Fin.valEmbedding, Iff.rfl⟩ fun _ ↦ OrderEmbedding.id _
-    let q₀ : Σₗ k : Fin (n₀ + 1), (f k.1).ToType := toLex ⟨Fin.last n₀, y₀⟩
+    let q₀ : Σₗ k : Fin (n₀ + 1), (f k.val).ToType := toLex ⟨Fin.last n₀, y₀⟩
     have hq₀ : bigEmb q₀ = toLex ⟨n₀, y₀⟩ := rfl
     have hpre : ∀ p : Σₗ n : ℕ, (f n).ToType, p < toLex ⟨n₀, y₀⟩ → ∃ q, bigEmb q = p := by
       intro p hp
@@ -219,16 +221,16 @@ theorem iSum_nat_eq_iSup (f : ℕ → Ordinal.{v}) :
         · exact heq.le
       exact ⟨toLex ⟨⟨n', Nat.lt_succ_of_le hn'_le⟩, z'⟩, rfl⟩
     have hc_lt : typein LT.lt (toLex ⟨n₀, y₀⟩ : Σₗ n : ℕ, (f n).ToType) <
-        iSum (fun k : Fin (n₀ + 1) ↦ f k.1) := by
+        iSum (fun k : Fin (n₀ + 1) ↦ f k.val) := by
       simpa [iSum_def] using typein_lt_type_of_initial_embedding bigEmb hq₀ hpre
     exact lt_of_lt_of_le hc_lt
-      (Ordinal.le_iSup (fun n ↦ iSum (fun k : Fin n ↦ f k.1)) (n₀ + 1))
+      (Ordinal.le_iSup (fun n ↦ iSum (fun k : Fin n ↦ f k.val)) (n₀ + 1))
   · exact Ordinal.iSup_le (iSum_fin_le_iSum_nat f)
 
 /-- Splitting an $\mathbb{N}$-indexed ordinal sum at index `m : ℕ`:
 $\sum_{n \in \mathbb{N}} f(n) = \sum_{k < m} f(k) + \sum_{n \in \mathbb{N}} f(m + n)$. -/
 theorem iSum_nat_split (f : ℕ → Ordinal.{v}) (m : ℕ) :
-    iSum f = iSum (fun k : Fin m ↦ f k.1) + iSum (fun n : ℕ ↦ f (m + n)) := by
+    iSum f = iSum (fun k : Fin m ↦ f k.val) + iSum (fun n : ℕ ↦ f (m + n)) := by
   let eqv : Fin m ⊕ ℕ ≃ ℕ :=
     { toFun := Sum.elim Fin.val (m + ·)
       invFun := fun k ↦ if h : k < m then Sum.inl ⟨k, h⟩ else Sum.inr (k - m)
@@ -290,9 +292,9 @@ theorem iSum_nat_le_iSum_nat_of_frequently_le {α β : ℕ → Ordinal.{v}}
   rw [iSum_nat_eq_iSup]
   apply Ordinal.iSup_le
   intro N
-  let emb : Fin N ↪o ℕ := ⟨⟨fun k ↦ g k.1, fun _ _ hab ↦ Fin.ext (hg_strict.injective hab)⟩,
+  let emb : Fin N ↪o ℕ := ⟨⟨fun k ↦ g k.val, fun _ _ hab ↦ Fin.ext (hg_strict.injective hab)⟩,
     fun {_ _} ↦ hg_strict.le_iff_le⟩
-  exact iSum_le_iSum_of_embedding emb fun k ↦ hg_le k.1
+  exact iSum_le_iSum_of_embedding emb fun k ↦ hg_le k.val
 
 /-- An $\mathbb{N}$-indexed ordinal sum of terms strictly below an additively principal ordinal `P`
 is at most `P`. -/
@@ -303,7 +305,7 @@ theorem iSum_nat_le_of_isPrincipal_add {P : Ordinal.{v}} (hP : IsPrincipal (· +
   rw [iSum_nat_eq_iSup]
   apply Ordinal.iSup_le
   intro n
-  have hlt : iSum (fun k : Fin n ↦ f k.1) < P := by
+  have hlt : iSum (fun k : Fin n ↦ f k.val) < P := by
     induction n with
     | zero =>
       rw [iSum_fin_zero]
@@ -336,7 +338,7 @@ theorem countable_sSup_subsets {C : Set Ordinal.{u}} (hC : C.Countable) :
   have : Small.{u} C := small_of_injective he
   have hbddC : BddAbove C := bddAbove_of_small
   let S : Set Ordinal.{u} :=
-    insert 0 (insert (sSup C) (Set.range fun c : C ↦ sSup (C ∩ Set.Iio c.1)))
+    insert 0 (insert (sSup C) (Set.range fun c : C ↦ sSup (C ∩ Set.Iio c.val)))
   have hS : S.Countable :=
     ((countable_range _).insert _).insert _
   refine hS.mono ?_
@@ -344,9 +346,9 @@ theorem countable_sSup_subsets {C : Set Ordinal.{u}} (hC : C.Countable) :
   -- Step 2: Handle empty and cofinal subsets of `C`.
   by_cases hX : X = ∅
   · subst hX
-    rw [csSup_empty, Ordinal.bot_eq_zero]
+    rw [sSup_empty, Ordinal.bot_eq_zero]
     exact Set.mem_insert 0 _
-  · have hXne : X.Nonempty := Set.nonempty_iff_ne_empty.mpr hX
+  · have hXne : X.Nonempty := Set.ne_empty_iff_nonempty.mp hX
     have hbddX : BddAbove X := hbddC.mono hXC
     by_cases hcof : ∀ c ∈ C, ∃ x ∈ X, c ≤ x
     · have hle : sSup C ≤ sSup X := by
@@ -535,12 +537,12 @@ theorem finite_iSum_bijective_nat (α : ℕ → Ordinal.{u}) :
       exact e.symm_apply_apply k
     have hle : k ≤ (F.image e.symm).sup id := Finset.le_sup (f := id) hk_mem
     omega
-  have hsplit : iSum (α ∘ φ) = iSum (fun k : Fin M ↦ α (φ k.1)) + μ₀ := by
+  have hsplit : iSum (α ∘ φ) = iSum (fun k : Fin M ↦ α (φ k.val)) + μ₀ := by
     rw [iSum_nat_split (α ∘ φ) M]
     congr 1
     exact tail_eq_of_disjoint_dominantIndices hm₀ hφ hM
-  let L₀ : List ℕ := List.ofFn (fun k : Fin M ↦ φ k.1)
-  have hprefix : iSum (fun k : Fin M ↦ α (φ k.1)) = (L₀.map α).foldr (· + ·) 0 := by
+  let L₀ : List ℕ := List.ofFn (fun k : Fin M ↦ φ k.val)
+  have hprefix : iSum (fun k : Fin M ↦ α (φ k.val)) = (L₀.map α).foldr (· + ·) 0 := by
     rw [iSum_fin_eq_foldr_ofFn]
     congr 1
     simp [L₀, List.ofFn_eq_map]
@@ -580,8 +582,8 @@ theorem finite_sumIio_omega0_bijective (S : Set.Iio (ω : Ordinal.{u}) → Ordin
         Function.Bijective φ ∧ x = sumIio ω (S ∘ φ) }.Finite := by
   let eNat : ℕ ≃ Set.Iio (ω : Ordinal.{u}) :=
     (natOrderIsoOmega0ToType.{u}.trans ToType.mk.symm).toEquiv
-  have heNat_apply : ∀ n : ℕ, (eNat n).1 = (n : Ordinal.{u}) := fun n ↦ by
-    change (natOrderIsoOmega0ToType.{u} n).toOrd.1 = (n : Ordinal.{u})
+  have heNat_apply : ∀ n : ℕ, (eNat n).val = (n : Ordinal.{u}) := fun n ↦ by
+    change (natOrderIsoOmega0ToType.{u} n).toOrd.val = (n : Ordinal.{u})
     rw [natOrderIsoOmega0ToType_apply]
     exact congrArg Subtype.val (ToType.mk.symm_apply_apply _)
   refine (finite_iSum_bijective_nat (S ∘ eNat)).subset ?_
@@ -616,10 +618,10 @@ theorem infinite_iSum_injective_nat_parity :
       split_ifs at hab <;> omega
     refine ⟨φ, hφ, ?_⟩
     rw [iSum_nat_split (α ∘ φ) m]
-    have hhead : iSum (fun k : Fin m ↦ (α ∘ φ) k.1) = (m : Ordinal.{u}) := by
-      have h1 : (fun k : Fin m ↦ (α ∘ φ) k.1) = fun _ : Fin m ↦ (1 : Ordinal.{u}) := by
+    have hhead : iSum (fun k : Fin m ↦ (α ∘ φ) k.val) = (m : Ordinal.{u}) := by
+      have h1 : (fun k : Fin m ↦ (α ∘ φ) k.val) = fun _ : Fin m ↦ (1 : Ordinal.{u}) := by
         ext k
-        have hk : k.1 < m := k.isLt
+        have hk : k.val < m := k.isLt
         simp [α, φ, hk]
       rw [h1, iSum_const, lift_uzero, one_mul, type_fin, lift_natCast]
     have htail : iSum (fun n : ℕ ↦ (α ∘ φ) (m + n)) = 0 := by

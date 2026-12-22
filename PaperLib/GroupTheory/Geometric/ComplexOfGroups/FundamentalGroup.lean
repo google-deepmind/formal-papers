@@ -59,6 +59,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   doi:10.1007/978-3-662-12494-9, ISBN 978-3-540-64324-1.
 * A. Haefliger, *Complexes of groups and orbihedra* (1991), Group Theory from a Geometrical
   Viewpoint (Trieste, 1990), 504--540, Sections 2–3, ISBN 981-02-0442-6, MR1170375.
+* Joshua L. Faber, *Sheaves over complexes of groups and developability*, arXiv:2202.05899
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -214,7 +216,7 @@ end CatHomotopyRel
 @[expose]
 def catLoopSetoid (C : Type u) [Category.{v} C] (x₀ : C) : Setoid (EdgePath C x₀ x₀) where
   r := CatHomotopyRel
-  iseqv := Relation.EqvGen.is_equivalence _
+  iseqv := Relation.EqvGen.equivalence _
 
 /-- Fundamental group `π₁(C, x₀)` of a small category `C` based at `x₀`, defined as homotopy
 classes of edge loops with group multiplication `[p] * [q] = [q.append p]` matching
@@ -561,7 +563,7 @@ end LoopHomotopyRel
 @[expose]
 def loopSetoid (Λ : ComplexOfGroups.{u, v, w} X) (σ₀ : X) : Setoid (Loop Λ σ₀) where
   r := LoopHomotopyRel Λ
-  iseqv := Relation.EqvGen.is_equivalence _
+  iseqv := Relation.EqvGen.equivalence _
 
 /-- The fundamental group `π₁(Λ, σ₀)` of a complex of groups based at `σ₀`
 (Bridson--Haefliger III.C.3.7). -/

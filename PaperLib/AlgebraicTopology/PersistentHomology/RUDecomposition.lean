@@ -64,6 +64,11 @@ none`).
   `Matrix.exists_not_isUpperTriangular_colLow_ne_fin_two`,
   `Matrix.exists_not_isUnit_colLow_ne_fin_two`: base cases on `0` and `1`, non-uniqueness of `R`
   on `Fin 2`, and sharpness when `U` fails upper-triangularity or invertibility.
+
+## References
+
+* Abigail Hickok, *Computing Persistence Diagram Bundles*, arXiv:2210.06424 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,7 +276,7 @@ section Submatrix
 /-- The lower-left submatrix of `A` on rows `{r : Fin n // i ≤ r.1}` and columns
 `{k : Fin n // k.1 < c}`. -/
 def lowerLeftSubmatrix {n : ℕ} {F : Type*} (A : Matrix (Fin n) (Fin n) F) (i c : ℕ) :
-    Matrix {r : Fin n // i ≤ r.1} {k : Fin n // k.1 < c} F :=
+    Matrix {r : Fin n // i ≤ r.val} {k : Fin n // k.val < c} F :=
   A.submatrix Subtype.val Subtype.val
 
 /-- Definitional unfolding of `Matrix.lowerLeftSubmatrix`. -/
@@ -282,8 +287,8 @@ theorem lowerLeftSubmatrix_def {n : ℕ} {F : Type*} (A : Matrix (Fin n) (Fin n)
 /-- Entrywise evaluation of `Matrix.lowerLeftSubmatrix`. -/
 @[simp, grind =]
 theorem lowerLeftSubmatrix_apply {n : ℕ} {F : Type*} (A : Matrix (Fin n) (Fin n) F) (i c : ℕ)
-    (r : {r : Fin n // i ≤ r.1}) (k : {k : Fin n // k.1 < c}) :
-    A.lowerLeftSubmatrix i c r k = A r.1 k.1 := by
+    (r : {r : Fin n // i ≤ r.val}) (k : {k : Fin n // k.val < c}) :
+    A.lowerLeftSubmatrix i c r k = A r.val k.val := by
   rfl
 
 end Submatrix
@@ -313,7 +318,7 @@ theorem IsUpperTriangular.nonsing_inv {U : Matrix (Fin n) (Fin n) F}
     rwa [hinv]
   · have hdet : ¬ IsUnit U.det := mt (Matrix.isUnit_iff_isUnit_det U).mpr hunit
     rw [Matrix.nonsing_inv_apply_not_isUnit U hdet]
-    exact blockTriangular_zero
+    exact BlockTriangular.zero
 
 /-- Each diagonal entry of the inverse of an invertible upper-triangular matrix `U` is `(U i i)⁻¹`.
 -/
@@ -464,7 +469,7 @@ theorem IsLowReduced.eq_zero_of_sum_mul_eq_zero {R : Matrix (Fin n) (Fin n) F}
 /-- The nonzero columns of a column-reduced matrix over `F` are `F`-linearly independent. -/
 theorem IsLowReduced.linearIndependent_cols {R : Matrix (Fin n) (Fin n) F}
     (hR : R.IsLowReduced) :
-    LinearIndependent F (fun c : {c : Fin n // R.colLow c ≠ none} ↦ fun r : Fin n ↦ R r c.1) := by
+    LinearIndependent F (fun c : {c : Fin n // R.colLow c ≠ none} ↦ fun r : Fin n ↦ R r c.val) := by
   classical
   rw [Fintype.linearIndependent_iff]
   intro g hg c
@@ -484,9 +489,9 @@ theorem IsLowReduced.linearIndependent_cols {R : Matrix (Fin n) (Fin n) F}
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hr
     rw [← hr]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
-    simp [emb, w, d.2, mul_comm]
-  have hwc : w c.1 = 0 := hR.eq_zero_of_sum_mul_eq_zero hw c.2
-  simpa [w, c.2] using hwc
+    simp [emb, w, d.property, mul_comm]
+  have hwc : w c.val = 0 := hR.eq_zero_of_sum_mul_eq_zero hw c.property
+  simpa [w, c.property] using hwc
 
 /-- An $RU$ decomposition of `A` over a field `F` is a factorization `A = R * U` with `R`
 column-reduced and `U` invertible upper-triangular. -/
@@ -534,7 +539,7 @@ theorem IsRUDecomposition.mul_inv_eq {A R U : Matrix (Fin n) (Fin n) F}
 
 /-- Prefix column-reducedness on the first `m` columns, used in left-to-right column reduction. -/
 private def IsPrefixColumnReduced (R : Matrix (Fin n) (Fin n) F) (m : ℕ) : Prop :=
-  ∀ ⦃j₁ j₂ i : Fin n⦄, j₁.1 < m → j₂.1 < m → R.colLow j₁ = some i → R.colLow j₂ = some i →
+  ∀ ⦃j₁ j₂ i : Fin n⦄, j₁.val < m → j₂.val < m → R.colLow j₁ = some i → R.colLow j₂ = some i →
     j₁ = j₂
 
 /-- Numerical measure `0` (for zero column) or `i + 1` (for `colLow = some i`) decreasing under
@@ -542,7 +547,7 @@ elementary pivot elimination. -/
 private noncomputable def colPivotHeight (R : Matrix (Fin n) (Fin n) F) (j : Fin n) : ℕ :=
   match R.colLow j with
   | none => 0
-  | some i => i.1 + 1
+  | some i => i.val + 1
 
 private lemma single_step_column_reduce {m : ℕ} (hm : m + 1 ≤ n) :
     ∀ (k : ℕ) (B : Matrix (Fin n) (Fin n) F),
@@ -562,14 +567,14 @@ private lemma single_step_column_reduce {m : ℕ} (hm : m + 1 ≤ n) :
       intro j₁ j₂ i hj₁ hj₂ h₁ h₂
       have hj₁_ne : j₁ ≠ colM := fun heq ↦ by rw [heq, hlowM] at h₁; cases h₁
       have hj₂_ne : j₂ ≠ colM := fun heq ↦ by rw [heq, hlowM] at h₂; cases h₂
-      have hj₁' : j₁.1 < m :=
+      have hj₁' : j₁.val < m :=
         Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hj₁) (Fin.val_ne_of_ne hj₁_ne)
-      have hj₂' : j₂.1 < m :=
+      have hj₂' : j₂.val < m :=
         Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hj₂) (Fin.val_ne_of_ne hj₂_ne)
       exact hB hj₁' hj₂' h₁ h₂
     | some i =>
       classical
-      by_cases hcoll : ∃ s : Fin n, s.1 < m ∧ B.colLow s = some i
+      by_cases hcoll : ∃ s : Fin n, s.val < m ∧ B.colLow s = some i
       · obtain ⟨s, hs_lt, hs_low⟩ := hcoll
         have hs_colM : s < colM := hs_lt
         have hBs_ne : B i s ≠ 0 := (colLow_eq_some_iff.mp hs_low).1
@@ -580,7 +585,7 @@ private lemma single_step_column_reduce {m : ℕ} (hm : m + 1 ≤ n) :
           have hsub : E - 1 = Matrix.single s colM α :=
             add_sub_cancel_left 1 (Matrix.single s colM α)
           rw [hsub]
-          exact isStrictlyBlockTriangular_single (b := id) hs_colM α
+          exact strictBlockTriangular_single (b := id) hs_colM α
         have hBE_other : ∀ r j : Fin n, j ≠ colM → (B * E) r j = B r j := by
           intro r j hj
           rw [Matrix.mul_add, Matrix.mul_one, Matrix.add_apply, Matrix.mul_apply]
@@ -626,7 +631,7 @@ private lemma single_step_column_reduce {m : ℕ} (hm : m + 1 ≤ n) :
               _ = 0 := by ring
           · rw [(colLow_eq_some_iff.mp hlowM).2 r hlt, (colLow_eq_some_iff.mp hs_low).2 r hlt,
               zero_mul, add_zero]
-        have hk_eq : k = i.1 + 1 := by
+        have hk_eq : k = i.val + 1 := by
           rw [← hk]
           dsimp [colPivotHeight]
           change B.colLow colM = some i at hlowM
@@ -635,7 +640,7 @@ private lemma single_step_column_reduce {m : ℕ} (hm : m + 1 ≤ n) :
           rw [hk_eq]
           unfold colPivotHeight
           cases hlow' : (B * E).colLow colM with
-          | none => exact Nat.succ_pos i.1
+          | none => exact Nat.succ_pos i.val
           | some i' =>
             have hne' : (B * E) i' colM ≠ 0 := (colLow_eq_some_iff.mp hlow').1
             have hlt' : i' < i := by
@@ -651,22 +656,22 @@ private lemma single_step_column_reduce {m : ℕ} (hm : m + 1 ≤ n) :
         by_cases hj₁M : j₁ = colM
         · by_cases hj₂M : j₂ = colM
           · exact hj₁M.trans hj₂M.symm
-          · have hj₂' : j₂.1 < m :=
+          · have hj₂' : j₂.val < m :=
               Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hj₂) (Fin.val_ne_of_ne hj₂M)
             subst hj₁M
             have hr₀ : r₀ = i := Option.some.inj (h₁.symm.trans hlowM)
             subst hr₀
             exact absurd ⟨j₂, hj₂', h₂⟩ hcoll
         · by_cases hj₂M : j₂ = colM
-          · have hj₁' : j₁.1 < m :=
+          · have hj₁' : j₁.val < m :=
               Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hj₁) (Fin.val_ne_of_ne hj₁M)
             subst hj₂M
             have hr₀ : r₀ = i := Option.some.inj (h₂.symm.trans hlowM)
             subst hr₀
             exact absurd ⟨j₁, hj₁', h₁⟩ hcoll
-          · have hj₁' : j₁.1 < m :=
+          · have hj₁' : j₁.val < m :=
               Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hj₁) (Fin.val_ne_of_ne hj₁M)
-            have hj₂' : j₂.1 < m :=
+            have hj₂' : j₂.val < m :=
               Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hj₂) (Fin.val_ne_of_ne hj₂M)
             exact hB hj₁' hj₂' h₁ h₂
 
@@ -683,7 +688,7 @@ theorem exists_isRUDecomposition (A : Matrix (Fin n) (Fin n) F) :
       intro _
       refine ⟨1, isUpperUnitriangular_one, ?_⟩
       intro j₁ _ _ hj₁
-      exact absurd hj₁ (Nat.not_lt_zero j₁.1)
+      exact absurd hj₁ (Nat.not_lt_zero j₁.val)
     | succ m ih =>
       intro hm
       obtain ⟨V₀, hV₀_uni, hV₀_red⟩ := ih (Nat.le_of_succ_le hm)
@@ -694,7 +699,7 @@ theorem exists_isRUDecomposition (A : Matrix (Fin n) (Fin n) F) :
   let R : Matrix (Fin n) (Fin n) F := A * V
   let U : Matrix (Fin n) (Fin n) F := V⁻¹
   have hU_uni : U.IsUpperUnitriangular := hV_uni.inv
-  have hR_red : R.IsLowReduced := fun j₁ j₂ i h₁ h₂ ↦ hV_red j₁.2 j₂.2 h₁ h₂
+  have hR_red : R.IsLowReduced := fun j₁ j₂ i h₁ h₂ ↦ hV_red j₁.isLt j₂.isLt h₁ h₂
   have hV_det : IsUnit V.det := (Matrix.isUnit_iff_isUnit_det V).mp hV_uni.isUnit
   have hRU_eq : A = R * U := by
     dsimp [R, U]
@@ -719,7 +724,7 @@ theorem lowerLeftRank_eq_zero_of_zero_right (A : Matrix (Fin n) (Fin n) F) (i : 
     A.lowerLeftRank i 0 = 0 := by
   rw [lowerLeftRank_def]
   have hle := Matrix.rank_le_card_width (A.lowerLeftSubmatrix i 0)
-  have hcard : Fintype.card {k : Fin n // k.1 < 0} = 0 := by simp
+  have hcard : Fintype.card {k : Fin n // k.val < 0} = 0 := by simp
   rw [hcard] at hle
   exact Nat.eq_zero_of_le_zero hle
 
@@ -730,22 +735,22 @@ theorem lowerLeftRank_eq_zero_of_le_left (A : Matrix (Fin n) (Fin n) F) {i : ℕ
     A.lowerLeftRank i c = 0 := by
   rw [lowerLeftRank_def]
   have hle := Matrix.rank_le_card_height (A.lowerLeftSubmatrix i c)
-  have hemp : IsEmpty {r : Fin n // i ≤ r.1} := ⟨fun ⟨r, hr⟩ ↦ by omega⟩
-  have hcard : Fintype.card {r : Fin n // i ≤ r.1} = 0 := Fintype.card_eq_zero
+  have hemp : IsEmpty {r : Fin n // i ≤ r.val} := ⟨fun ⟨r, hr⟩ ↦ by omega⟩
+  have hcard : Fintype.card {r : Fin n // i ≤ r.val} = 0 := Fintype.card_eq_zero
   rw [hcard] at hle
   exact Nat.eq_zero_of_le_zero hle
 
 /-- The alternating lower-left rank difference
 `Δ_{r_A}(i, j) = r_A(i, j + 1) - r_A(i + 1, j + 1) + r_A(i + 1, j) - r_A(i, j)`. -/
 noncomputable def lowerLeftRankDelta (A : Matrix (Fin n) (Fin n) F) (i j : Fin n) : ℤ :=
-  (A.lowerLeftRank i.1 (j.1 + 1) : ℤ) - A.lowerLeftRank (i.1 + 1) (j.1 + 1) +
-    A.lowerLeftRank (i.1 + 1) j.1 - A.lowerLeftRank i.1 j.1
+  (A.lowerLeftRank i.val (j.val + 1) : ℤ) - A.lowerLeftRank (i.val + 1) (j.val + 1) +
+    A.lowerLeftRank (i.val + 1) j.val - A.lowerLeftRank i.val j.val
 
 /-- Definitional unfolding of `Matrix.lowerLeftRankDelta`. -/
 theorem lowerLeftRankDelta_def (A : Matrix (Fin n) (Fin n) F) (i j : Fin n) :
     A.lowerLeftRankDelta i j =
-      (A.lowerLeftRank i.1 (j.1 + 1) : ℤ) - A.lowerLeftRank (i.1 + 1) (j.1 + 1) +
-        A.lowerLeftRank (i.1 + 1) j.1 - A.lowerLeftRank i.1 j.1 := by
+      (A.lowerLeftRank i.val (j.val + 1) : ℤ) - A.lowerLeftRank (i.val + 1) (j.val + 1) +
+        A.lowerLeftRank (i.val + 1) j.val - A.lowerLeftRank i.val j.val := by
   rfl
 
 /-- Right-multiplying `R` by an invertible upper-triangular matrix `U` preserves all lower-left
@@ -753,22 +758,22 @@ submatrix ranks. -/
 theorem IsRUDecomposition.lowerLeftRank_eq_right {A R U : Matrix (Fin n) (Fin n) F}
     (hRU : A.IsRUDecomposition R U) (i c : ℕ) :
     A.lowerLeftRank i c = R.lowerLeftRank i c := by
-  let Uc : Matrix {k : Fin n // k.1 < c} {k : Fin n // k.1 < c} F :=
+  let Uc : Matrix {k : Fin n // k.val < c} {k : Fin n // k.val < c} F :=
     U.submatrix Subtype.val Subtype.val
   have hblock : A.lowerLeftSubmatrix i c = R.lowerLeftSubmatrix i c * Uc := by
     ext r k
     rw [lowerLeftSubmatrix_apply, hRU.eq_mul, Matrix.mul_apply, Matrix.mul_apply]
-    let emb : {s : Fin n // s.1 < c} ↪ Fin n := Function.Embedding.subtype _
+    let emb : {s : Fin n // s.val < c} ↪ Fin n := Function.Embedding.subtype _
     calc
-      ∑ s : Fin n, R r.1 s * U s k.1
-          = ∑ s ∈ Finset.univ.map emb, R r.1 s * U s k.1 := by
+      ∑ s : Fin n, R r.val s * U s k.val
+          = ∑ s ∈ Finset.univ.map emb, R r.val s * U s k.val := by
             symm
             refine Finset.sum_subset (Finset.subset_univ _) fun s _ hs ↦ ?_
-            have hsc : ¬ s.1 < c := fun hlt ↦
+            have hsc : ¬ s.val < c := fun hlt ↦
               hs (Finset.mem_map.mpr ⟨⟨s, hlt⟩, Finset.mem_univ _, rfl⟩)
-            have hks : k.1 < s := Nat.lt_of_lt_of_le k.2 (not_lt.mp hsc)
+            have hks : k.val < s := Nat.lt_of_lt_of_le k.property (not_lt.mp hsc)
             rw [hRU.isUpperTriangular hks, mul_zero]
-      _ = ∑ s : {s : Fin n // s.1 < c}, R.lowerLeftSubmatrix i c r s * Uc s k := by
+      _ = ∑ s : {s : Fin n // s.val < c}, R.lowerLeftSubmatrix i c r s * Uc s k := by
             rw [Finset.sum_map]
             rfl
   have hUc_tri : Uc.IsUpperTriangular :=
@@ -777,7 +782,7 @@ theorem IsRUDecomposition.lowerLeftRank_eq_right {A R U : Matrix (Fin n) (Fin n)
     rw [Matrix.det_of_isUpperTriangular hUc_tri, IsUnit.prod_univ_iff]
     intro s
     exact isUnit_iff_ne_zero.mpr
-      ((isUnit_iff_forall_diag_ne_zero hRU.isUpperTriangular).mp hRU.isUnit s.1)
+      ((isUnit_iff_forall_diag_ne_zero hRU.isUpperTriangular).mp hRU.isUnit s.val)
   rw [lowerLeftRank_def, lowerLeftRank_def, hblock]
   exact Matrix.rank_mul_eq_left_of_isUnit_det Uc (R.lowerLeftSubmatrix i c) hUc_det
 
@@ -788,57 +793,57 @@ theorem IsRUDecomposition.lowerLeftRank_eq_card {A R U : Matrix (Fin n) (Fin n) 
     (hRU : A.IsRUDecomposition R U) (i c : ℕ) :
     A.lowerLeftRank i c =
       (Finset.univ.filter fun k : Fin n ↦
-        k.1 < c ∧ ∃ r : Fin n, i ≤ r.1 ∧ R.colLow k = some r).card := by
+        k.val < c ∧ ∃ r : Fin n, i ≤ r.val ∧ R.colLow k = some r).card := by
   classical
-  rw [hRU.lowerLeftRank_eq_right i c, lowerLeftRank_def, Matrix.rank_eq_finrank_span_cols]
+  rw [hRU.lowerLeftRank_eq_right i c, lowerLeftRank_def, ← finrank_span_range_col]
   let S : Finset (Fin n) := Finset.univ.filter fun k : Fin n ↦
-    k.1 < c ∧ ∃ r : Fin n, i ≤ r.1 ∧ R.colLow k = some r
-  let b : S → ({r : Fin n // i ≤ r.1} → F) := fun s r ↦ R r.1 s.1
+    k.val < c ∧ ∃ r : Fin n, i ≤ r.val ∧ R.colLow k = some r
+  let b : S → ({r : Fin n // i ≤ r.val} → F) := fun s r ↦ R r.val s.val
   have hspan : Submodule.span F (Set.range (R.lowerLeftSubmatrix i c).col) =
       Submodule.span F (Set.range b) := by
     apply le_antisymm
     · rw [Submodule.span_le]
       rintro _ ⟨k, rfl⟩
-      by_cases hkS : k.1 ∈ S
-      · exact Submodule.subset_span ⟨⟨k.1, hkS⟩, rfl⟩
+      by_cases hkS : k.val ∈ S
+      · exact Submodule.subset_span ⟨⟨k.val, hkS⟩, rfl⟩
       · have hzero : (R.lowerLeftSubmatrix i c).col k = 0 := by
           ext r
           simp only [Matrix.col_apply, lowerLeftSubmatrix_apply, Pi.zero_apply]
           rw [Finset.mem_filter] at hkS
-          cases hlow : R.colLow k.1 with
-          | none => exact colLow_eq_none_iff.mp hlow r.1
+          cases hlow : R.colLow k.val with
+          | none => exact colLow_eq_none_iff.mp hlow r.val
           | some r₀ =>
-            have hlt : r₀ < r.1 := by
+            have hlt : r₀ < r.val := by
               by_contra hle
-              exact hkS ⟨Finset.mem_univ k.1, k.2, r₀,
-                le_trans r.2 (not_lt.mp hle), hlow⟩
-            exact (colLow_eq_some_iff.mp hlow).2 r.1 hlt
+              exact hkS ⟨Finset.mem_univ k.val, k.property, r₀,
+                le_trans r.property (not_lt.mp hle), hlow⟩
+            exact (colLow_eq_some_iff.mp hlow).2 r.val hlt
         rw [hzero]
         exact Submodule.zero_mem _
     · rw [Submodule.span_le]
       rintro _ ⟨s, rfl⟩
-      have hs_lt : s.1.1 < c := (Finset.mem_filter.mp s.2).2.1
-      exact Submodule.subset_span ⟨⟨s.1, hs_lt⟩, rfl⟩
+      have hs_lt : s.val.val < c := (Finset.mem_filter.mp s.property).2.1
+      exact Submodule.subset_span ⟨⟨s.val, hs_lt⟩, rfl⟩
   have hlin : LinearIndependent F b := by
     rw [Fintype.linearIndependent_iff]
     intro g hg s₀
     by_contra hgs₀
     let w : Fin n → F := fun k ↦ if hk : k ∈ S then g ⟨k, hk⟩ else 0
     let T : Finset (Fin n) := S.filter fun k ↦ w k ≠ 0
-    have hs₀T : s₀.1 ∈ T := by
-      refine Finset.mem_filter.mpr ⟨s₀.2, ?_⟩
-      simpa [w, s₀.2] using hgs₀
+    have hs₀T : s₀.val ∈ T := by
+      refine Finset.mem_filter.mpr ⟨s₀.property, ?_⟩
+      simpa [w, s₀.property] using hgs₀
     have hT_col : ∀ k ∈ T, R.colLow k ≠ none := by
       intro k hk
       obtain ⟨r, -, hr⟩ := (Finset.mem_filter.mp (Finset.mem_filter.mp hk).1).2.2
       rw [hr]
       exact Option.some_ne_none r
     obtain ⟨cStar, ⟨hcStarT, iStar, hlowStar, -, hvec⟩, -⟩ :=
-      vecLow_sum_smul_of_isLowReduced hRU.isLowReduced ⟨s₀.1, hs₀T⟩ hT_col
+      vecLow_sum_smul_of_isLowReduced hRU.isLowReduced ⟨s₀.val, hs₀T⟩ hT_col
         (fun k hk ↦ (Finset.mem_filter.mp hk).2)
     obtain ⟨rStar, hrStar_ge, hrStar_low⟩ :=
       (Finset.mem_filter.mp (Finset.mem_filter.mp hcStarT).1).2.2
-    have hiStar_ge : i ≤ iStar.1 := by
+    have hiStar_ge : i ≤ iStar.val := by
       have heq : rStar = iStar := Option.some.inj (hrStar_low.symm.trans hlowStar)
       exact heq ▸ hrStar_ge
     have hval_ne : (∑ k ∈ T, w k • R iStar k) ≠ 0 := ne_zero_of_vecLow_eq_some hvec
@@ -851,11 +856,11 @@ theorem IsRUDecomposition.lowerLeftRank_eq_card {A R U : Matrix (Fin n) (Fin n) 
             by_contra hwk
             exact hkT ⟨hkS, hwk⟩
           simp [hwk]
-        _ = ∑ s ∈ S.attach, w s.1 • R iStar s.1 := (Finset.sum_attach S _).symm
+        _ = ∑ s ∈ S.attach, w s.val • R iStar s.val := (Finset.sum_attach S _).symm
         _ = (∑ s : S, g s • b s) ⟨iStar, hiStar_ge⟩ := by
           simp only [Finset.univ_eq_attach, Finset.sum_apply, Pi.smul_apply, b]
           refine Finset.sum_congr rfl fun s _ ↦ ?_
-          simp [w, s.2]
+          simp [w, s.property]
     rw [hg, Pi.zero_apply] at hval_eq
     exact hval_ne hval_eq
   rw [hspan, finrank_span_eq_card hlin, Fintype.card_coe]
@@ -868,20 +873,20 @@ theorem IsRUDecomposition.lowerLeftRankDelta_eq {A R U : Matrix (Fin n) (Fin n) 
     A.lowerLeftRankDelta i j = if R.colLow j = some i then 1 else 0 := by
   classical
   let S : ℕ → ℕ → Finset (Fin n) := fun a c ↦
-    Finset.univ.filter fun k : Fin n ↦ k.1 < c ∧ ∃ r : Fin n, a ≤ r.1 ∧ R.colLow k = some r
+    Finset.univ.filter fun k : Fin n ↦ k.val < c ∧ ∃ r : Fin n, a ≤ r.val ∧ R.colLow k = some r
   let P : ℕ → Finset (Fin n) := fun c ↦
-    Finset.univ.filter fun k : Fin n ↦ k.1 < c ∧ R.colLow k = some i
-  have hdiff_row : ∀ c : ℕ, ((S i.1 c).card : ℤ) - (S (i.1 + 1) c).card = (P c).card := by
+    Finset.univ.filter fun k : Fin n ↦ k.val < c ∧ R.colLow k = some i
+  have hdiff_row : ∀ c : ℕ, ((S i.val c).card : ℤ) - (S (i.val + 1) c).card = (P c).card := by
     intro c
-    have hsub : S (i.1 + 1) c ⊆ S i.1 c := by
+    have hsub : S (i.val + 1) c ⊆ S i.val c := by
       intro k hk
       obtain ⟨-, hlt, r, hr, hlow⟩ := Finset.mem_filter.mp hk
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ k, hlt, r, Nat.le_of_succ_le hr, hlow⟩
-    have hsdiff : S i.1 c \ S (i.1 + 1) c = P c := by
+    have hsdiff : S i.val c \ S (i.val + 1) c = P c := by
       ext k
       simp only [S, P, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and]
       refine ⟨fun ⟨⟨hlt, r, hr, hlow⟩, hnot⟩ ↦ ⟨hlt, ?_⟩, fun ⟨hlt, hlow⟩ ↦ ?_⟩
-      · have hle : r.1 ≤ i.1 := by
+      · have hle : r.val ≤ i.val := by
           by_contra hgt
           exact hnot ⟨hlt, r, Nat.succ_le_of_lt (not_le.mp hgt), hlow⟩
         have hreq : r = i := Fin.ext (le_antisymm hle hr)
@@ -890,15 +895,15 @@ theorem IsRUDecomposition.lowerLeftRankDelta_eq {A R U : Matrix (Fin n) (Fin n) 
         rintro ⟨-, r, hr, hlow'⟩
         have hreq : r = i := Option.some.inj (hlow'.symm.trans hlow)
         subst hreq
-        exact Nat.not_succ_le_self r.1 hr
+        exact Nat.not_succ_le_self r.val hr
     have hadd := Finset.card_sdiff_add_card_eq_card hsub
     rw [hsdiff] at hadd
     omega
-  have hsub_col : P j.1 ⊆ P (j.1 + 1) := by
+  have hsub_col : P j.val ⊆ P (j.val + 1) := by
     intro k hk
     obtain ⟨-, hlt, hlow⟩ := Finset.mem_filter.mp hk
     exact Finset.mem_filter.mpr ⟨Finset.mem_univ k, Nat.lt_succ_of_lt hlt, hlow⟩
-  have hsdiff_col : P (j.1 + 1) \ P j.1 =
+  have hsdiff_col : P (j.val + 1) \ P j.val =
       if R.colLow j = some i then ({j} : Finset (Fin n)) else ∅ := by
     ext k
     simp only [P, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -906,26 +911,26 @@ theorem IsRUDecomposition.lowerLeftRankDelta_eq {A R U : Matrix (Fin n) (Fin n) 
     · simp only [Finset.mem_singleton]
       refine ⟨fun ⟨⟨hlt, hlow⟩, hnot⟩ ↦ ?_, fun hk ↦ ?_⟩
       · by_contra hkj
-        have hlt' : k.1 < j.1 :=
+        have hlt' : k.val < j.val :=
           Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hlt) (Fin.val_ne_of_ne hkj)
         exact hnot ⟨hlt', hlow⟩
       · subst k
-        exact ⟨⟨Nat.lt_succ_self j.1, hj⟩, fun ⟨hlt, _⟩ ↦ Nat.lt_irrefl j.1 hlt⟩
+        exact ⟨⟨Nat.lt_succ_self j.val, hj⟩, fun ⟨hlt, _⟩ ↦ Nat.lt_irrefl j.val hlt⟩
     · simp only [Finset.notMem_empty, iff_false]
       rintro ⟨⟨hlt, hlow⟩, hnot⟩
       by_cases hkj : k = j
       · exact hj (hkj ▸ hlow)
-      · have hlt' : k.1 < j.1 :=
+      · have hlt' : k.val < j.val :=
           Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hlt) (Fin.val_ne_of_ne hkj)
         exact hnot ⟨hlt', hlow⟩
   have hadd_col := Finset.card_sdiff_add_card_eq_card hsub_col
   rw [hsdiff_col] at hadd_col
-  rw [lowerLeftRankDelta_def, hRU.lowerLeftRank_eq_card i.1 (j.1 + 1),
-    hRU.lowerLeftRank_eq_card (i.1 + 1) (j.1 + 1),
-    hRU.lowerLeftRank_eq_card (i.1 + 1) j.1,
-    hRU.lowerLeftRank_eq_card i.1 j.1]
-  have h1 := hdiff_row (j.1 + 1)
-  have h2 := hdiff_row j.1
+  rw [lowerLeftRankDelta_def, hRU.lowerLeftRank_eq_card i.val (j.val + 1),
+    hRU.lowerLeftRank_eq_card (i.val + 1) (j.val + 1),
+    hRU.lowerLeftRank_eq_card (i.val + 1) j.val,
+    hRU.lowerLeftRank_eq_card i.val j.val]
+  have h1 := hdiff_row (j.val + 1)
+  have h2 := hdiff_row j.val
   dsimp only [S] at h1 h2
   split_ifs at hadd_col ⊢
   · simp only [Finset.card_singleton] at hadd_col
@@ -967,7 +972,7 @@ theorem IsRUDecomposition.isStrictlyUpperTriangular_left {A R U : Matrix (Fin n)
     (hRU : A.IsRUDecomposition R U) (hA : A.IsStrictlyUpperTriangular) :
     R.IsStrictlyUpperTriangular := by
   rw [← hRU.mul_inv_eq]
-  exact hA.mul_right hRU.isUpperTriangular.nonsing_inv
+  exact hA.mul_blockTriangular hRU.isUpperTriangular.nonsing_inv
 
 /-- If `A` is strictly upper-triangular and `A = R * U` is an $RU$ decomposition, every pivot pair
 `R.colLow j = some i` satisfies `i < j`. -/
@@ -1081,7 +1086,7 @@ theorem exists_ne_left_isRUDecomposition_one_fin_two :
       dsimp [U₂]
       abel
     rw [hsub]
-    exact (isStrictlyBlockTriangular_single (b := id) (by decide : (0 : Fin 2) < 1) (1 : F)).neg
+    exact (strictBlockTriangular_single (b := id) (by decide : (0 : Fin 2) < 1) (1 : F)).neg
   have hR₂_col0 : R₂.colLow 0 = some 0 := by
     rw [colLow_eq_some_iff]
     refine ⟨by simp [R₂, E01], fun r hr ↦ ?_⟩
@@ -1158,9 +1163,9 @@ theorem exists_not_isUnit_colLow_ne_fin_two :
       R.IsLowReduced ∧ U.IsUpperTriangular ∧ ¬ IsUnit U ∧
       (0 : Matrix (Fin 2) (Fin 2) F) = R * U ∧
       R.colLow ≠ (0 : Matrix (Fin 2) (Fin 2) F).colLow := by
-  refine ⟨1, 0, isLowReduced_one, blockTriangular_zero, ?_,
+  refine ⟨1, 0, isLowReduced_one, BlockTriangular.zero, ?_,
     (Matrix.mul_zero (1 : Matrix (Fin 2) (Fin 2) F)).symm, ?_⟩
-  · rw [isUnit_iff_forall_diag_ne_zero blockTriangular_zero]
+  · rw [isUnit_iff_forall_diag_ne_zero BlockTriangular.zero]
     intro h
     exact h 0 rfl
   · intro heq

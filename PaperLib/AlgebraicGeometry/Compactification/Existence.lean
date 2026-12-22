@@ -3,7 +3,12 @@ module
 public import PaperLib.AlgebraicGeometry.Compactification.Permanence
 public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import TauCeti.AlgebraicGeometry.Compactification.ProjectiveClosure
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Coproduct
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.ReesAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Spreading
 public import TauCeti.AlgebraicGeometry.PuncturedAffineSpace
 
 import TauCeti.AlgebraicGeometry.Compactification.BaseIso
@@ -145,7 +150,7 @@ private theorem isLocalization_away_subalgebra {R B S : Type u} [CommRing R] [Co
       calc (x * y) * φ (bA ^ (n₁ + n₂))
           = (x * φ (bA ^ n₁)) * (y * φ (bA ^ n₂)) := by rw [pow_add, map_mul]; ring
         _ = φ (a₁ * a₂) := by rw [h₁, h₂, map_mul]
-  · have hxy' : algebraMap B S x.1 = algebraMap B S y.1 := hxy
+  · have hxy' : algebraMap B S x.val = algebraMap B S y.val := hxy
     obtain ⟨⟨_, k, rfl⟩, hk⟩ := (IsLocalization.eq_iff_exists (Submonoid.powers b) S).mp hxy'
     exact ⟨⟨bA ^ k, k, rfl⟩, Subtype.ext hk⟩
 
@@ -163,34 +168,34 @@ theorem exists_isOpenImmersion_isAffine_of_isQuasiAffine {X S : Scheme.{u}} (f :
   classical
   let : Algebra Γ(S, ⊤) Γ(X, ⊤) := f.appTop.hom.toAlgebra
   let Idx := { r : Γ(X, ⊤) // IsAffineOpen (X.basicOpen r) }
-  have hcov : (⋃ i : Idx, (X.basicOpen i.1 : Set X)) = Set.univ := by
+  have hcov : (⋃ i : Idx, (X.basicOpen i.val : Set X)) = Set.univ := by
     ext x; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨_, ⟨_, ⟨r, hr, rfl⟩, rfl⟩, hxr, -⟩ :=
       (Scheme.IsQuasiAffine.isBasis_basicOpen X).exists_subset_of_mem_open
         (Set.mem_univ x) isOpen_univ
     exact ⟨⟨r, hr⟩, hxr⟩
-  obtain ⟨F, hF⟩ := isCompact_univ.elim_finite_subcover (fun i : Idx ↦ (X.basicOpen i.1 : Set X))
-    (fun i ↦ (X.basicOpen i.1).isOpen) hcov.ge
+  obtain ⟨F, hF⟩ := isCompact_univ.elim_finite_subcover (fun i : Idx ↦ (X.basicOpen i.val : Set X))
+    (fun i ↦ (X.basicOpen i.val).isOpen) hcov.ge
   have hloc (i : Idx) :
-      let : Algebra Γ(X, ⊤) Γ(X, X.basicOpen i.1) :=
+      let : Algebra Γ(X, ⊤) Γ(X, X.basicOpen i.val) :=
         (X.presheaf.map (homOfLE le_top).op).hom.toAlgebra
-      IsLocalization.Away i.1 Γ(X, X.basicOpen i.1) :=
-    isLocalization_basicOpen_of_qcqs isCompact_univ isQuasiSeparated_univ i.1
+      IsLocalization.Away i.val Γ(X, X.basicOpen i.val) :=
+    isLocalization_basicOpen_of_qcqs isCompact_univ isQuasiSeparated_univ i.val
   have hft (i : Idx) :
-      let : Algebra Γ(S, ⊤) Γ(X, X.basicOpen i.1) :=
-        (f.appLE ⊤ (X.basicOpen i.1) (by simp)).hom.toAlgebra
-      ∃ s : Finset Γ(X, X.basicOpen i.1),
-        Algebra.adjoin Γ(S, ⊤) (s : Set Γ(X, X.basicOpen i.1)) = ⊤ := by
-    let : Algebra Γ(S, ⊤) Γ(X, X.basicOpen i.1) :=
-      (f.appLE ⊤ (X.basicOpen i.1) (by simp)).hom.toAlgebra
-    have : Algebra.FiniteType Γ(S, ⊤) Γ(X, X.basicOpen i.1) :=
-      f.finiteType_appLE (isAffineOpen_top S) i.2 (by simp)
+      let : Algebra Γ(S, ⊤) Γ(X, X.basicOpen i.val) :=
+        (f.appLE ⊤ (X.basicOpen i.val) (by simp)).hom.toAlgebra
+      ∃ s : Finset Γ(X, X.basicOpen i.val),
+        Algebra.adjoin Γ(S, ⊤) (s : Set Γ(X, X.basicOpen i.val)) = ⊤ := by
+    let : Algebra Γ(S, ⊤) Γ(X, X.basicOpen i.val) :=
+      (f.appLE ⊤ (X.basicOpen i.val) (by simp)).hom.toAlgebra
+    have : Algebra.FiniteType Γ(S, ⊤) Γ(X, X.basicOpen i.val) :=
+      f.finiteType_appLE (isAffineOpen_top S) i.property (by simp)
     exact Algebra.FiniteType.out
   choose s hs using hft
-  let numOf (i : Idx) (g : Γ(X, X.basicOpen i.1)) : Γ(X, ⊤) :=
-    let : Algebra Γ(X, ⊤) Γ(X, X.basicOpen i.1) :=
+  let numOf (i : Idx) (g : Γ(X, X.basicOpen i.val)) : Γ(X, ⊤) :=
+    let : Algebra Γ(X, ⊤) Γ(X, X.basicOpen i.val) :=
       (X.presheaf.map (homOfLE le_top).op).hom.toAlgebra
-    have := hloc i; (IsLocalization.Away.sec i.1 g).1
+    have := hloc i; (IsLocalization.Away.sec i.val g).1
   let G : Finset Γ(X, ⊤) := F.image Subtype.val ∪ F.biUnion fun i ↦ (s i).image (numOf i)
   let A : Subalgebra Γ(S, ⊤) Γ(X, ⊤) := Algebra.adjoin Γ(S, ⊤) (G : Set Γ(X, ⊤))
   have hA_ft : Algebra.FiniteType Γ(S, ⊤) A := Algebra.FiniteType.adjoin_of_finite G.finite_toSet
@@ -212,34 +217,34 @@ theorem exists_isOpenImmersion_isAffine_of_isQuasiAffine {X S : Scheme.{u}} (f :
   have hι_open : IsOpenImmersion ι := by
     refine IsZariskiLocalAtTarget.of_forall_source_exists_preimage _ fun x ↦ ?_
     obtain ⟨i, hiF, hxi⟩ := Set.mem_iUnion₂.mp (hF (Set.mem_univ x))
-    have hbA : i.1 ∈ A :=
+    have hbA : i.val ∈ A :=
       Algebra.subset_adjoin (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hiF))
-    let bA : A := ⟨i.1, hbA⟩
+    let bA : A := ⟨i.val, hbA⟩
     let U : (Spec (.of A)).Opens := PrimeSpectrum.basicOpen bA
-    have hpre : ι ⁻¹ᵁ U = X.basicOpen i.1 := by
-      ext y; exact SetLike.ext_iff.mp (X.toSpecΓ_preimage_basicOpen i.1) y
+    have hpre : ι ⁻¹ᵁ U = X.basicOpen i.val := by
+      ext y; exact SetLike.ext_iff.mp (X.toSpecΓ_preimage_basicOpen i.val) y
     refine ⟨U, (SetLike.ext_iff.mp hpre x).mpr hxi, ?_⟩
-    let resB : Γ(X, ⊤) ⟶ Γ(X, X.basicOpen i.1) := X.presheaf.map (homOfLE le_top).op
-    let : Algebra Γ(X, ⊤) Γ(X, X.basicOpen i.1) := resB.hom.toAlgebra
-    let : Algebra Γ(S, ⊤) Γ(X, X.basicOpen i.1) :=
-      (f.appLE ⊤ (X.basicOpen i.1) (by simp)).hom.toAlgebra
-    have : IsScalarTower Γ(S, ⊤) Γ(X, ⊤) Γ(X, X.basicOpen i.1) :=
+    let resB : Γ(X, ⊤) ⟶ Γ(X, X.basicOpen i.val) := X.presheaf.map (homOfLE le_top).op
+    let : Algebra Γ(X, ⊤) Γ(X, X.basicOpen i.val) := resB.hom.toAlgebra
+    let : Algebra Γ(S, ⊤) Γ(X, X.basicOpen i.val) :=
+      (f.appLE ⊤ (X.basicOpen i.val) (by simp)).hom.toAlgebra
+    have : IsScalarTower Γ(S, ⊤) Γ(X, ⊤) Γ(X, X.basicOpen i.val) :=
       IsScalarTower.of_algebraMap_eq fun r ↦ by
-        have happ : f.appLE ⊤ (X.basicOpen i.1) (by simp) = f.appTop ≫ resB := by
+        have happ : f.appLE ⊤ (X.basicOpen i.val) (by simp) = f.appTop ≫ resB := by
           simp [Scheme.Hom.appLE, resB]
         exact congr($happ r)
     have := hloc i
-    let : Algebra A Γ(X, X.basicOpen i.1) := (resB.hom.comp A.val.toRingHom).toAlgebra
-    have : IsLocalization.Away bA Γ(X, X.basicOpen i.1) :=
+    let : Algebra A Γ(X, X.basicOpen i.val) := (resB.hom.comp A.val.toRingHom).toAlgebra
+    have : IsLocalization.Away bA Γ(X, X.basicOpen i.val) :=
       isLocalization_away_subalgebra hbA (hs i) fun g hg ↦
         Algebra.subset_adjoin (Finset.mem_union_right _
           (Finset.mem_biUnion.mpr ⟨i, hiF, Finset.mem_image_of_mem _ hg⟩))
-    have hcomp_open : IsOpenImmersion ((X.basicOpen i.1).ι ≫ ι) := by
+    have hcomp_open : IsOpenImmersion ((X.basicOpen i.val).ι ≫ ι) := by
       dsimp only [ι]
       rw [← Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_top_assoc, ← Spec.map_comp]
-      exact MorphismProperty.comp_mem _ i.2.isoSpec.hom _ inferInstance
+      exact MorphismProperty.comp_mem _ i.property.isoSpec.hom _ inferInstance
         (IsOpenImmersion.of_isLocalization bA)
-    have hiso : (ι ⁻¹ᵁ U).ι ≫ ι = (X.isoOfEq hpre).hom ≫ (X.basicOpen i.1).ι ≫ ι := by simp
+    have hiso : (ι ⁻¹ᵁ U).ι ≫ ι = (X.isoOfEq hpre).hom ≫ (X.basicOpen i.val).ι ≫ ι := by simp
     rw [hiso]; infer_instance
   exact ⟨A, hA_ft, ι, hι_open, inferInstance, hSpec_ft, hι_fac⟩
 
@@ -270,7 +275,7 @@ theorem exists_isProjectiveOver_denseCompactification_of_isQuasiAffine {X S : Sc
     exists_isOpenImmersion_isAffine_of_isQuasiAffine f
   obtain ⟨n, π, hπ⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp hA_ft
   let e := Ideal.quotientKerAlgEquivOfSurjective hπ
-  let J := RingHom.ker π
+  let J := RingHom.ker (RingHomClass.toRingHom π)
   let C := TauCeti.DenseCompactification.projectiveClosure J
   let j₀ : X ⟶ Proj ((J.homogenization 0).quotientGrading) :=
     ι ≫ Spec.map e.toRingEquiv.toCommRingCatIso.hom ≫ C.obj.j

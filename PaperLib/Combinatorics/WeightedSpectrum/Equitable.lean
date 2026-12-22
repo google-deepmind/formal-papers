@@ -54,6 +54,11 @@ and `Matrix.charpolyEnergy` / `Matrix.IsHermitian.energy` from
   - `Matrix.isSymm_onesSubOne_kronecker`, `Matrix.isHermitian_onesSubOne_kronecker`,
     `Matrix.isHermitian_smul_onesSubOne_kronecker`, `Matrix.charpoly_smul_onesSubOne_kronecker`,
     `Matrix.charpolyEnergy_smul_onesSubOne_kronecker`, `Matrix.energy_smul_onesSubOne_kronecker`.
+
+## References
+
+* Nijara Konch, A. Bharali, S. Pirzada, *On the eigenvalues and energy of the $A_\alpha$-matrix
+  of graphs*, arXiv:2304.00554 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -322,11 +327,11 @@ block-constant subspace `blockConstSubspace p` when all blocks are nonempty (`�
 def blockConstEquiv (p : ι → ℕ) (hp : ∀ i, 1 ≤ p i) :
     (ι → ℝ) ≃ₗ[ℝ] blockConstSubspace p where
   toFun y := ⟨fun u ↦ y u.1, fun _ _ _ ↦ rfl⟩
-  invFun x i := x.1 ⟨i, ⟨0, hp i⟩⟩
+  invFun x i := x.val ⟨i, ⟨0, hp i⟩⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
-  right_inv x := Subtype.ext <| funext fun ⟨i, a⟩ ↦ x.2 i ⟨0, hp i⟩ a
+  right_inv x := Subtype.ext <| funext fun ⟨i, a⟩ ↦ x.property i ⟨0, hp i⟩ a
 
 /-- Forward evaluation of `Matrix.blockConstEquiv`. -/
 @[simp]
@@ -347,11 +352,11 @@ theorem blockConstEquiv_symm_apply (p : ι → ℕ) (hp : ∀ i, 1 ≤ p i)
 theorem blockConstEquiv_symm_apply_eq (p : ι → ℕ) (hp : ∀ i, 1 ≤ p i)
     (x : blockConstSubspace p) (i : ι) (a : Fin (p i)) :
     (blockConstEquiv p hp).symm x i = (x : (Σ j : ι, Fin (p j)) → ℝ) ⟨i, a⟩ :=
-  x.2 i ⟨0, hp i⟩ a
+  x.property i ⟨0, hp i⟩ a
 
 private lemma sum_fin_eq_zero_add_succ {n : ℕ} (hn : 1 ≤ n) (f : Fin n → ℝ) :
     ∑ a : Fin n, f a =
-      f ⟨0, hn⟩ + ∑ k : Fin (n - 1), f ⟨k.1 + 1, by omega⟩ := by
+      f ⟨0, hn⟩ + ∑ k : Fin (n - 1), f ⟨k.val + 1, by omega⟩ := by
   have heq : n - 1 + 1 = n := Nat.sub_add_cancel hn
   rw [← (finCongr heq).sum_comp, Fin.sum_univ_succ]
   congr 1
@@ -361,23 +366,23 @@ private lemma sum_fin_eq_zero_add_succ {n : ℕ} (hn : 1 ≤ n) (f : Fin n → �
 def blockZeroSumEquiv (p : ι → ℕ) (hp : ∀ i, 1 ≤ p i) :
     ((Σ i : ι, Fin (p i - 1)) → ℝ) ≃ₗ[ℝ] blockZeroSumSubspace p where
   toFun y :=
-    ⟨fun u ↦ if h : u.2.1 = 0 then -(∑ k : Fin (p u.1 - 1), y ⟨u.1, k⟩)
-      else y ⟨u.1, ⟨u.2.1 - 1, by have := u.2.2; omega⟩⟩, by
+    ⟨fun u ↦ if h : u.2.val = 0 then -(∑ k : Fin (p u.1 - 1), y ⟨u.1, k⟩)
+      else y ⟨u.1, ⟨u.2.val - 1, by have := u.2.isLt; omega⟩⟩, by
       intro i
       rw [sum_fin_eq_zero_add_succ (hp i)]
       simp⟩
-  invFun x u := x.1 ⟨u.1, ⟨u.2.1 + 1, by have := u.2.2; have := hp u.1; omega⟩⟩
+  invFun x u := x.val ⟨u.1, ⟨u.2.val + 1, by have := u.2.isLt; have := hp u.1; omega⟩⟩
   map_add' y₁ y₂ := by
     apply Subtype.ext
     funext ⟨i, a⟩
-    by_cases h : a.1 = 0
+    by_cases h : a.val = 0
     · simp only [h, ↓reduceDIte, Pi.add_apply, Submodule.coe_add, Finset.sum_add_distrib]
       ring
     · simp [h]
   map_smul' r y := by
     apply Subtype.ext
     funext ⟨i, a⟩
-    by_cases h : a.1 = 0
+    by_cases h : a.val = 0
     · simp [h, Finset.mul_sum]
     · simp [h]
   left_inv y := by
@@ -386,15 +391,15 @@ def blockZeroSumEquiv (p : ι → ℕ) (hp : ∀ i, 1 ≤ p i) :
   right_inv x := by
     apply Subtype.ext
     funext ⟨i, a⟩
-    by_cases h : a.1 = 0
+    by_cases h : a.val = 0
     · have ha : a = ⟨0, hp i⟩ := Fin.ext h
-      have hsum := x.2 i
+      have hsum := x.property i
       rw [sum_fin_eq_zero_add_succ (hp i)] at hsum
       simp only [h, ↓reduceDIte]
       rw [ha]
       linarith
     · simp only [h, ↓reduceDIte]
-      have ha : (⟨a.1 - 1 + 1, by have := a.2; omega⟩ : Fin (p i)) = a :=
+      have ha : (⟨a.val - 1 + 1, by have := a.isLt; omega⟩ : Fin (p i)) = a :=
         Fin.ext (Nat.sub_add_cancel (Nat.pos_of_ne_zero h))
       rw [ha]
 
@@ -409,9 +414,9 @@ theorem blockZeroSumEquiv_apply_zero (p : ι → ℕ) (hp : ∀ i, 1 ≤ p i)
 /-- Forward evaluation of `Matrix.blockZeroSumEquiv` at a nonzero coordinate `a` of block `i`. -/
 @[simp]
 theorem blockZeroSumEquiv_apply_of_ne_zero (p : ι → ℕ) (hp : ∀ i, 1 ≤ p i)
-    (y : (Σ i : ι, Fin (p i - 1)) → ℝ) (i : ι) {a : Fin (p i)} (ha : a.1 ≠ 0) :
+    (y : (Σ i : ι, Fin (p i - 1)) → ℝ) (i : ι) {a : Fin (p i)} (ha : a.val ≠ 0) :
     (blockZeroSumEquiv p hp y : (Σ j : ι, Fin (p j)) → ℝ) ⟨i, a⟩ =
-      y ⟨i, ⟨a.1 - 1, by have := a.2; omega⟩⟩ := by
+      y ⟨i, ⟨a.val - 1, by have := a.isLt; omega⟩⟩ := by
   simp [blockZeroSumEquiv, ha]
 
 /-- Inverse evaluation of `Matrix.blockZeroSumEquiv`. -/
@@ -420,7 +425,7 @@ theorem blockZeroSumEquiv_symm_apply (p : ι → ℕ) (hp : ∀ i, 1 ≤ p i)
     (x : blockZeroSumSubspace p) (i : ι) (k : Fin (p i - 1)) :
     (blockZeroSumEquiv p hp).symm x ⟨i, k⟩ =
       (x : (Σ j : ι, Fin (p j)) → ℝ)
-        ⟨i, ⟨k.1 + 1, by have := k.2; have := hp i; omega⟩⟩ :=
+        ⟨i, ⟨k.val + 1, by have := k.isLt; have := hp i; omega⟩⟩ :=
   rfl
 
 end BlockSubspaces
@@ -533,9 +538,9 @@ theorem charpoly_blockEquitableMatrix (p : ι → ℕ) (hp : ∀ i, 1 ≤ p i)
       intro x
       apply Subtype.ext
       funext ⟨i, a⟩
-      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         blockConstEquiv_apply, mulVecLin_apply, LinearMap.restrict_apply]
-      exact (mulVec_blockEquitableMatrix_of_mem_blockConstSubspace p hp c b x.2 i a).symm
+      exact (mulVec_blockEquitableMatrix_of_mem_blockConstSubspace p hp c b x.property i a).symm
     rw [← hconj, LinearMap.charpoly_eq_of_conj, charpoly_mulVecLin]
   let D : Matrix (Σ i : ι, Fin (p i - 1)) (Σ i : ι, Fin (p i - 1)) ℝ :=
     diagonal fun u ↦ -(c u.1)
@@ -547,30 +552,30 @@ theorem charpoly_blockEquitableMatrix (p : ι → ℕ) (hp : ∀ i, 1 ≤ p i)
       intro x
       apply Subtype.ext
       funext ⟨i, a⟩
-      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.restrict_apply, mulVecLin_apply]
-      rw [mulVec_blockEquitableMatrix_of_mem_blockZeroSumSubspace p c b x.2 i a]
-      by_cases ha : a.1 = 0
+      rw [mulVec_blockEquitableMatrix_of_mem_blockZeroSumSubspace p c b x.property i a]
+      by_cases ha : a.val = 0
       · have ha0 : a = ⟨0, hp i⟩ := Fin.ext ha
         rw [ha0, blockZeroSumEquiv_apply_zero]
-        have hsum := x.2 i
+        have hsum := x.property i
         rw [sum_fin_eq_zero_add_succ (hp i)] at hsum
         have hdiag :
             ∑ k : Fin (p i - 1), (D *ᵥ (blockZeroSumEquiv p hp).symm x) ⟨i, k⟩ =
               -(c i) * ∑ k : Fin (p i - 1),
                 (x : (Σ j : ι, Fin (p j)) → ℝ)
-                  ⟨i, ⟨k.1 + 1, by have := k.2; have := hp i; omega⟩⟩ := by
+                  ⟨i, ⟨k.val + 1, by have := k.isLt; have := hp i; omega⟩⟩ := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
           simp [D, mulVec_diagonal]
         have hneg : -(∑ k : Fin (p i - 1),
             (x : (Σ j : ι, Fin (p j)) → ℝ)
-              ⟨i, ⟨k.1 + 1, by have := k.2; have := hp i; omega⟩⟩) =
+              ⟨i, ⟨k.val + 1, by have := k.isLt; have := hp i; omega⟩⟩) =
             (x : (Σ j : ι, Fin (p j)) → ℝ) ⟨i, ⟨0, hp i⟩⟩ := by linarith
         rw [hdiag, ← mul_neg, hneg]
       · rw [blockZeroSumEquiv_apply_of_ne_zero p hp _ i ha]
         simp only [D, mulVec_diagonal, blockZeroSumEquiv_symm_apply]
-        have ha1 : (⟨a.1 - 1 + 1, by have := a.2; omega⟩ : Fin (p i)) = a :=
+        have ha1 : (⟨a.val - 1 + 1, by have := a.isLt; omega⟩ : Fin (p i)) = a :=
           Fin.ext (Nat.sub_add_cancel (Nat.pos_of_ne_zero ha))
         rw [ha1]
     rw [← hconj, LinearMap.charpoly_eq_of_conj, charpoly_mulVecLin, charpoly_diagonal,
@@ -835,9 +840,9 @@ theorem charpoly_smul_onesSubOne_kronecker {t p : ℕ} (ht : 1 ≤ t) (hp : 1 �
       intro x
       apply Subtype.ext
       funext ⟨i, a⟩
-      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         blockConstEquiv_apply, mulVecLin_apply, LinearMap.restrict_apply]
-      exact (mulVec_reindexKroneckerOnesSubOne_of_mem_blockConstSubspace hp c x.2 i a).symm
+      exact (mulVec_reindexKroneckerOnesSubOne_of_mem_blockConstSubspace hp c x.property i a).symm
     rw [← hconj, LinearMap.charpoly_eq_of_conj, charpoly_mulVecLin]
   let eZero :
       (Fin t × Fin (p - 1) → ℝ) ≃ₗ[ℝ] blockZeroSumSubspace (fun _ : Fin t ↦ p) :=
@@ -851,14 +856,14 @@ theorem charpoly_smul_onesSubOne_kronecker {t p : ℕ} (ht : 1 ≤ t) (hp : 1 �
       intro x
       apply Subtype.ext
       funext ⟨i, a⟩
-      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.restrict_apply, mulVecLin_apply]
-      rw [mulVec_reindexKroneckerOnesSubOne_of_mem_blockZeroSumSubspace c x.2 i a]
+      rw [mulVec_reindexKroneckerOnesSubOne_of_mem_blockZeroSumSubspace c x.property i a]
       have hB : ∀ (k : Fin (p - 1)),
           (BZero *ᵥ (eZero.symm x)) (i, k) =
             (((-c) • onesSubOne (Fin t) ℝ) *ᵥ
               fun j ↦ (x : (Σ _ : Fin t, Fin p) → ℝ)
-                ⟨j, ⟨k.1 + 1, by have := k.2; omega⟩⟩) i := by
+                ⟨j, ⟨k.val + 1, by have := k.isLt; omega⟩⟩) i := by
         intro k
         rw [mulVec, dotProduct, Fintype.sum_prod_type_right, mulVec, dotProduct]
         rw [Finset.sum_eq_single k]
@@ -869,7 +874,7 @@ theorem charpoly_smul_onesSubOne_kronecker {t p : ℕ} (ht : 1 ≤ t) (hp : 1 �
           simp [BZero, blockDiagonal_apply, Ne.symm hk']
         · intro hk
           exact absurd (Finset.mem_univ k) hk
-      by_cases ha : a.1 = 0
+      by_cases ha : a.val = 0
       · have ha0 : a = ⟨0, hp⟩ := Fin.ext ha
         rw [ha0]
         have he0 :
@@ -880,33 +885,33 @@ theorem charpoly_smul_onesSubOne_kronecker {t p : ℕ} (ht : 1 ≤ t) (hp : 1 �
             ∑ k : Fin (p - 1), (BZero *ᵥ (eZero.symm x)) (i, k) =
               ∑ j : Fin t, ((-c) • onesSubOne (Fin t) ℝ) i j *
                 ∑ k : Fin (p - 1), (x : (Σ _ : Fin t, Fin p) → ℝ)
-                  ⟨j, ⟨k.1 + 1, by have := k.2; omega⟩⟩ := by
+                  ⟨j, ⟨k.val + 1, by have := k.isLt; omega⟩⟩ := by
           have hcongr :
               ∑ k : Fin (p - 1), (BZero *ᵥ (eZero.symm x)) (i, k) =
                 ∑ k : Fin (p - 1), ∑ j : Fin t,
                   ((-c) • onesSubOne (Fin t) ℝ) i j *
                     (x : (Σ _ : Fin t, Fin p) → ℝ)
-                      ⟨j, ⟨k.1 + 1, by have := k.2; omega⟩⟩ :=
+                      ⟨j, ⟨k.val + 1, by have := k.isLt; omega⟩⟩ :=
             Finset.sum_congr rfl fun k _ ↦ hB k
           rw [hcongr, Finset.sum_comm]
           refine Finset.sum_congr rfl fun j _ ↦ (Finset.mul_sum _ _ _).symm
         rw [hsum_step, mulVec, dotProduct, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hxj := x.2 j
+        have hxj := x.property j
         rw [sum_fin_eq_zero_add_succ hp] at hxj
         have hneg : -(∑ k : Fin (p - 1), (x : (Σ _ : Fin t, Fin p) → ℝ)
-            ⟨j, ⟨k.1 + 1, by have := k.2; omega⟩⟩) =
+            ⟨j, ⟨k.val + 1, by have := k.isLt; omega⟩⟩) =
             (x : (Σ _ : Fin t, Fin p) → ℝ) ⟨j, ⟨0, hp⟩⟩ := by linarith
         rw [← mul_neg, hneg]
       · have he1 :
             (eZero (BZero *ᵥ eZero.symm x) : (Σ _ : Fin t, Fin p) → ℝ) ⟨i, a⟩ =
-              (BZero *ᵥ eZero.symm x) (i, ⟨a.1 - 1, by have := a.2; omega⟩) := by
+              (BZero *ᵥ eZero.symm x) (i, ⟨a.val - 1, by have := a.isLt; omega⟩) := by
           simp only [eZero, LinearEquiv.trans_apply,
             blockZeroSumEquiv_apply_of_ne_zero (fun _ : Fin t ↦ p) (fun _ ↦ hp) _ i ha,
             LinearEquiv.funCongrLeft_apply]
           rfl
-        rw [he1, hB ⟨a.1 - 1, by have := a.2; omega⟩]
-        have ha1 : (⟨a.1 - 1 + 1, by have := a.2; omega⟩ : Fin p) = a :=
+        rw [he1, hB ⟨a.val - 1, by have := a.isLt; omega⟩]
+        have ha1 : (⟨a.val - 1 + 1, by have := a.isLt; omega⟩ : Fin p) = a :=
           Fin.ext (Nat.sub_add_cancel (Nat.pos_of_ne_zero ha))
         simp only [ha1]
     rw [← hconj, LinearMap.charpoly_eq_of_conj, charpoly_mulVecLin]

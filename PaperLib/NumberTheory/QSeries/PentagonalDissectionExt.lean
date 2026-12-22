@@ -54,6 +54,11 @@ congruence $p(5 n + 4) \equiv 0 \pmod{5}$.
   `Nat.Partition.five_dvd_card_partition_five_mul_add_four_of_hirschhorn`,
   `PowerSeries.coeff_four_partitionSeries`, `PowerSeries.card_partition_four_of_hirschhorn`,
   `PowerSeries.coeff_one_rogersRamanujan`, `PowerSeries.rogersRamanujan_ne_one`.
+
+## References
+
+* Yen-Chi Roger Lin, Shu-Yen Pan, *A Recursive Relation for Bipartition Numbers*,
+  arXiv:2406.14851 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -15,14 +15,19 @@ commutative rings and fields:
    `PaperLib.Matrix.iterate_signalShift_const`, `PaperLib.Matrix.stackTraj`,
    `PaperLib.Matrix.stackTrajLinearEquiv`, and `PaperLib.Matrix.appendTraj` with block evaluation
    identities.
-2. **Block Hankel matrices and past/future row partitioning**: `PaperLib.Matrix.blockHankel`,
-   `PaperLib.Matrix.hankelMatrix`, `PaperLib.Matrix.hankelPast`, `PaperLib.Matrix.hankelFuture`,
-   and the partitioned matrix–vector product equivalence
-   `PaperLib.Matrix.hankelMatrix_mulVec_eq_stackTraj_appendTraj_iff`.
-3. **Persistency of excitation**: `PaperLib.Matrix.IsPersistentlyExciting` with surjectivity and
-   transpose injectivity characterizations
-   (`PaperLib.Matrix.isPersistentlyExciting_iff_surjective_mulVecLin`,
-   `PaperLib.Matrix.isPersistentlyExciting_iff_injective_vecMul`), downward order monotonicity
+2. **Block Hankel matrices, block rows, range subspaces, and past/future partitioning**:
+   `PaperLib.Matrix.blockHankel`, `PaperLib.Matrix.hankelMatrix`,
+   `PaperLib.Matrix.hankelMatrixFlat`, `PaperLib.Matrix.hankelRow`, `PaperLib.Matrix.hankelPast`,
+   `PaperLib.Matrix.hankelFuture`, `PaperLib.Matrix.hankelRange`,
+   `PaperLib.Matrix.vecMul_hankelMatrix_apply`, and the partitioned matrix–vector product
+   equivalence `PaperLib.Matrix.hankelMatrix_mulVec_eq_stackTraj_appendTraj_iff`.
+3. **Persistency of excitation**: `PaperLib.Matrix.IsPersistentlyExciting` with rank, range,
+   surjectivity, and left-nullspace characterizations
+   (`PaperLib.Matrix.isPersistentlyExciting_iff_rank_eq`,
+   `PaperLib.Matrix.isPersistentlyExciting_iff_hankelRange_eq_top`,
+   `PaperLib.Matrix.isPersistentlyExciting_iff_surjective_mulVecLin`,
+   `PaperLib.Matrix.isPersistentlyExciting_iff_injective_vecMul`,
+   `PaperLib.Matrix.isPersistentlyExciting_iff_forall_vecMul_eq_zero`), downward order monotonicity
    (`PaperLib.Matrix.IsPersistentlyExciting.mono`), necessary sample-length bounds
    (`PaperLib.Matrix.IsPersistentlyExciting.length_bound`,
    `PaperLib.Matrix.IsPersistentlyExciting.sub_one_le_length`), and non-persistency of constant
@@ -34,12 +39,20 @@ commutative rings and fields:
 - `PaperLib.Matrix.signalShift`, `PaperLib.Matrix.iterate_signalShift_const`,
   `PaperLib.Matrix.stackTraj`, `PaperLib.Matrix.stackTrajLinearEquiv`,
   `PaperLib.Matrix.appendTraj`.
-- `PaperLib.Matrix.blockHankel`, `PaperLib.Matrix.hankelMatrix`, `PaperLib.Matrix.hankelPast`,
-  `PaperLib.Matrix.hankelFuture`,
+- `PaperLib.Matrix.blockHankel`, `PaperLib.Matrix.hankelMatrix`,
+  `PaperLib.Matrix.hankelMatrixFlat`, `PaperLib.Matrix.rank_hankelMatrixFlat`,
+  `PaperLib.Matrix.hankelRow`, `PaperLib.Matrix.hankelPast`, `PaperLib.Matrix.hankelFuture`,
+  `PaperLib.Matrix.hankelRange`, `PaperLib.Matrix.mem_hankelRange_iff`,
+  `PaperLib.Matrix.finrank_hankelRange`, `PaperLib.Matrix.vecMul_hankelMatrix_apply`,
   `PaperLib.Matrix.hankelMatrix_mulVec_eq_stackTraj_appendTraj_iff`.
-- `PaperLib.Matrix.IsPersistentlyExciting`,
+- `PaperLib.Matrix.surjective_mulVec_iff_injective_vecMul`,
+  `PaperLib.Matrix.surjective_mulVec_iff_forall_vecMul_eq_zero`,
+  `PaperLib.Matrix.IsPersistentlyExciting`,
+  `PaperLib.Matrix.isPersistentlyExciting_iff_rank_eq`,
+  `PaperLib.Matrix.isPersistentlyExciting_iff_hankelRange_eq_top`,
   `PaperLib.Matrix.isPersistentlyExciting_iff_surjective_mulVecLin`,
   `PaperLib.Matrix.isPersistentlyExciting_iff_injective_vecMul`,
+  `PaperLib.Matrix.isPersistentlyExciting_iff_forall_vecMul_eq_zero`,
   `PaperLib.Matrix.IsPersistentlyExciting.mono`,
   `PaperLib.Matrix.IsPersistentlyExciting.length_bound`,
   `PaperLib.Matrix.IsPersistentlyExciting.sub_one_le_length`,
@@ -63,8 +76,9 @@ def signalShift {α : Type*} {T : ℕ} (x : Fin T → α) (u : α) : Fin T → �
 
 /-- Definitional unfolding of `PaperLib.Matrix.signalShift`. -/
 theorem signalShift_def {α : Type*} {T : ℕ} (x : Fin T → α) (u : α) :
-    signalShift x u = fun k : Fin T ↦ if h : (k : ℕ) + 1 < T then x ⟨(k : ℕ) + 1, h⟩ else u :=
-  by rfl
+    signalShift x u =
+      fun k : Fin T ↦ if h : (k : ℕ) + 1 < T then x ⟨(k : ℕ) + 1, h⟩ else u := by
+  rfl
 
 /-- Evaluation of `PaperLib.Matrix.signalShift` at any index strictly before the final position. -/
 @[simp, grind =]
@@ -108,8 +122,10 @@ theorem iterate_signalShift_const {α : Type*} {T : ℕ} (x : Fin T → α) (c :
     (fun s ↦ signalShift s c)^[T] x = fun _ ↦ c := by
   ext i; rw [iterate_signalShift_const_apply]; simp [show ¬ (i : ℕ) + T < T by omega]
 
-/-- Stack a sequence of vector-valued samples `x : Fin T → α → R` into `(Fin T × α) → R`. -/
-def stackTraj {T : ℕ} {α R : Type*} (x : Fin T → α → R) : (Fin T × α) → R := fun p ↦ x p.1 p.2
+/-- Stack a sequence of vector-valued samples `x : Fin T → α → R` into
+`(Fin T × α) → R`. -/
+def stackTraj {T : ℕ} {α R : Type*} (x : Fin T → α → R) : (Fin T × α) → R :=
+  fun p ↦ x p.1 p.2
 
 /-- Definitional unfolding of `PaperLib.Matrix.stackTraj`. -/
 theorem stackTraj_def {T : ℕ} {α R : Type*} (x : Fin T → α → R) :
@@ -129,7 +145,8 @@ theorem stackTraj_injective {T : ℕ} {α R : Type*} :
 theorem stackTraj_eq_iff {T : ℕ} {α R : Type*} {x y : Fin T → α → R} :
     stackTraj x = stackTraj y ↔ x = y := stackTraj_injective.eq_iff
 
-/-- `R`-linear equivalence identifying `Fin T → α → R` with stacked vectors `(Fin T × α) → R`. -/
+/-- `R`-linear equivalence identifying `Fin T → α → R` with stacked vectors
+`(Fin T × α) → R`. -/
 def stackTrajLinearEquiv (R : Type*) [Semiring R] (T : ℕ) (α : Type*) :
     (Fin T → α → R) ≃ₗ[R] ((Fin T × α) → R) where
   toFun := stackTraj
@@ -155,18 +172,21 @@ def appendTraj {T₁ T₂ : ℕ} {α : Type*} (x₁ : Fin T₁ → α) (x₂ : F
     Fin (T₁ + T₂) → α := Fin.append x₁ x₂
 
 /-- Definitional unfolding of `PaperLib.Matrix.appendTraj`. -/
-theorem appendTraj_def {T₁ T₂ : ℕ} {α : Type*} (x₁ : Fin T₁ → α) (x₂ : Fin T₂ → α) :
+theorem appendTraj_def {T₁ T₂ : ℕ} {α : Type*} (x₁ : Fin T₁ → α)
+    (x₂ : Fin T₂ → α) :
     appendTraj x₁ x₂ = Fin.append x₁ x₂ := by rfl
 
 /-- Evaluation of `PaperLib.Matrix.appendTraj` on the initial prefix `Fin.castAdd T₂ i`. -/
 @[simp, grind =]
-theorem appendTraj_castAdd {T₁ T₂ : ℕ} {α : Type*} (x₁ : Fin T₁ → α) (x₂ : Fin T₂ → α)
-    (i : Fin T₁) : appendTraj x₁ x₂ (Fin.castAdd T₂ i) = x₁ i := Fin.append_left x₁ x₂ i
+theorem appendTraj_castAdd {T₁ T₂ : ℕ} {α : Type*} (x₁ : Fin T₁ → α)
+    (x₂ : Fin T₂ → α) (i : Fin T₁) :
+    appendTraj x₁ x₂ (Fin.castAdd T₂ i) = x₁ i := Fin.append_left x₁ x₂ i
 
 /-- Evaluation of `PaperLib.Matrix.appendTraj` on the suffix `Fin.natAdd T₁ j`. -/
 @[simp, grind =]
-theorem appendTraj_natAdd {T₁ T₂ : ℕ} {α : Type*} (x₁ : Fin T₁ → α) (x₂ : Fin T₂ → α)
-    (j : Fin T₂) : appendTraj x₁ x₂ (Fin.natAdd T₁ j) = x₂ j := Fin.append_right x₁ x₂ j
+theorem appendTraj_natAdd {T₁ T₂ : ℕ} {α : Type*} (x₁ : Fin T₁ → α)
+    (x₂ : Fin T₂ → α) (j : Fin T₂) :
+    appendTraj x₁ x₂ (Fin.natAdd T₁ j) = x₂ j := Fin.append_right x₁ x₂ j
 
 /-- Stacked evaluation of `PaperLib.Matrix.appendTraj` on the prefix block `Fin.castAdd T₂ i`. -/
 theorem stackTraj_appendTraj_castAdd {T₁ T₂ : ℕ} {α R : Type*}
@@ -185,7 +205,8 @@ end SignalOperations
 section BlockHankel
 
 /-- Block Hankel matrix of order `L` associated with `x : Fin T → Matrix n m R`. -/
-def blockHankel (L : ℕ) {T : ℕ} {n m R : Type*} (hL : L ≤ T) (x : Fin T → _root_.Matrix n m R) :
+def blockHankel (L : ℕ) {T : ℕ} {n m R : Type*} (hL : L ≤ T)
+    (x : Fin T → _root_.Matrix n m R) :
     _root_.Matrix (Fin L × n) (Fin (T - L + 1) × m) R :=
   _root_.Matrix.of fun (p : Fin L × n) (q : Fin (T - L + 1) × m) ↦
     x ⟨(p.1 : ℕ) + (q.1 : ℕ), by omega⟩ p.2 q.2
@@ -202,8 +223,10 @@ theorem blockHankel_apply (L : ℕ) {T : ℕ} {n m R : Type*} (hL : L ≤ T)
     (x : Fin T → _root_.Matrix n m R) (p : Fin L × n) (q : Fin (T - L + 1) × m) :
     blockHankel L hL x p q = x ⟨(p.1 : ℕ) + (q.1 : ℕ), by omega⟩ p.2 q.2 := by rfl
 
-/-- Block Hankel matrix of order `L` associated with a vector-valued signal `u : Fin T → m → R`. -/
-def hankelMatrix (L : ℕ) {T : ℕ} {m R : Type*} (hL : L ≤ T) (u : Fin T → m → R) :
+/-- Block Hankel matrix of order `L` associated with a vector-valued signal
+`u : Fin T → m → R`. -/
+@[expose] def hankelMatrix (L : ℕ) {T : ℕ} {m R : Type*} (hL : L ≤ T)
+    (u : Fin T → m → R) :
     _root_.Matrix (Fin L × m) (Fin (T - L + 1)) R :=
   _root_.Matrix.of fun (p : Fin L × m) (j : Fin (T - L + 1)) ↦
     u ⟨(p.1 : ℕ) + (j : ℕ), by omega⟩ p.2
@@ -223,7 +246,8 @@ theorem hankelMatrix_apply (L : ℕ) {T : ℕ} {m R : Type*} (hL : L ≤ T) (u :
 at `j`. -/
 theorem hankelMatrix_col (L : ℕ) {T : ℕ} {m R : Type*} (hL : L ≤ T) (u : Fin T → m → R)
     (j : Fin (T - L + 1)) :
-    (hankelMatrix L hL u).col j = stackTraj fun i : Fin L ↦ u ⟨(i : ℕ) + (j : ℕ), by omega⟩ := by
+    (hankelMatrix L hL u).col j =
+      stackTraj fun i : Fin L ↦ u ⟨(i : ℕ) + (j : ℕ), by omega⟩ := by
   rfl
 
 /-- Entrywise bridge identifying `PaperLib.Matrix.blockHankel` of replicated columns with
@@ -237,8 +261,99 @@ theorem blockHankel_replicateCol_apply (L : ℕ) {T : ℕ} {m k R : Type*} (hL :
 theorem hankelMatrix_eq_submatrix_blockHankel (L : ℕ) {T : ℕ} {m R : Type*} (hL : L ≤ T)
     (u : Fin T → m → R) :
     hankelMatrix L hL u =
-      (blockHankel L hL (fun t ↦ replicateCol (Fin 1) (u t))).submatrix id (fun j ↦ (j, 0)) := by
+      (blockHankel L hL (fun t ↦ replicateCol (Fin 1) (u t))).submatrix id
+        (fun j ↦ (j, 0)) := by
   rfl
+
+/-- Flattened order-`L` block Hankel matrix indexed by `Fin (L * q)` rows in stacked time-block
+order via `finProdFinEquiv`. -/
+def hankelMatrixFlat (L : ℕ) {T q : ℕ} {R : Type*} (hL : L ≤ T)
+    (u : Fin T → Fin q → R) : _root_.Matrix (Fin (L * q)) (Fin (T - L + 1)) R :=
+  (hankelMatrix L hL u).submatrix finProdFinEquiv.symm id
+
+/-- Definitional unfolding of `PaperLib.Matrix.hankelMatrixFlat`. -/
+theorem hankelMatrixFlat_def (L : ℕ) {T q : ℕ} {R : Type*} (hL : L ≤ T)
+    (u : Fin T → Fin q → R) :
+    hankelMatrixFlat L hL u = (hankelMatrix L hL u).submatrix finProdFinEquiv.symm id := by rfl
+
+/-- Entrywise evaluation of `PaperLib.Matrix.hankelMatrixFlat`. -/
+@[simp, grind =]
+theorem hankelMatrixFlat_apply (L : ℕ) {T q : ℕ} {R : Type*} (hL : L ≤ T)
+    (u : Fin T → Fin q → R) (p : Fin (L * q)) (j : Fin (T - L + 1)) :
+    hankelMatrixFlat L hL u p j =
+      u ⟨(finProdFinEquiv.symm p).1.val + j.val, by omega⟩ (finProdFinEquiv.symm p).2 := by rfl
+
+/-- Over a field, `PaperLib.Matrix.hankelMatrixFlat` has the same rank as
+`PaperLib.Matrix.hankelMatrix`. -/
+@[simp]
+theorem rank_hankelMatrixFlat {K : Type*} [Field K] (L : ℕ) {T q : ℕ} (hL : L ≤ T)
+    (u : Fin T → Fin q → K) :
+    (hankelMatrixFlat L hL u).rank = (hankelMatrix L hL u).rank :=
+  _root_.Matrix.rank_submatrix (hankelMatrix L hL u) finProdFinEquiv.symm (Equiv.refl _)
+
+/-- The `k`-th block row of `PaperLib.Matrix.hankelMatrix L hL u`. -/
+def hankelRow (L : ℕ) {T : ℕ} {m R : Type*} (hL : L ≤ T) (u : Fin T → m → R) (k : Fin L) :
+    _root_.Matrix m (Fin (T - L + 1)) R :=
+  (hankelMatrix L hL u).submatrix (fun i ↦ (k, i)) id
+
+/-- Definitional unfolding of `PaperLib.Matrix.hankelRow`. -/
+theorem hankelRow_def (L : ℕ) {T : ℕ} {m R : Type*} (hL : L ≤ T) (u : Fin T → m → R)
+    (k : Fin L) :
+    hankelRow L hL u k = (hankelMatrix L hL u).submatrix (fun i ↦ (k, i)) id := by rfl
+
+/-- Entrywise evaluation of `PaperLib.Matrix.hankelRow`. -/
+@[simp, grind =]
+theorem hankelRow_apply (L : ℕ) {T : ℕ} {m R : Type*} (hL : L ≤ T) (u : Fin T → m → R)
+    (k : Fin L) (i : m) (j : Fin (T - L + 1)) :
+    hankelRow L hL u k i j = u ⟨(k : ℕ) + (j : ℕ), by omega⟩ i := by rfl
+
+/-- Left multiplication of `PaperLib.Matrix.hankelMatrix` by a block-indexed row vector
+decomposes into block-wise dot products with `u`. -/
+theorem vecMul_hankelMatrix_apply {R m : Type*} [CommSemiring R] [Fintype m] (L : ℕ) {T : ℕ}
+    (hL : L ≤ T) (u : Fin T → m → R) (η : Fin L × m → R) (j : Fin (T - L + 1)) :
+    (η ᵥ* hankelMatrix L hL u) j =
+      ∑ k : Fin L, Function.curry η k ⬝ᵥ u ⟨(k : ℕ) + (j : ℕ), by omega⟩ := by
+  simp only [vecMul, dotProduct, Fintype.sum_prod_type, hankelMatrix_apply,
+    Function.curry_apply]
+
+/-- The Hankel trajectory subspace of `Fin L → m → R` spanned by the `T - L + 1` length-`L`
+windows of `u`. -/
+def hankelRange {R m : Type*} [CommSemiring R] (L : ℕ) {T : ℕ} (hL : L ≤ T)
+    (u : Fin T → m → R) : Submodule R (Fin L → m → R) :=
+  (LinearMap.range (hankelMatrix L hL u).mulVecLin).map
+    (stackTrajLinearEquiv R L m).symm.toLinearMap
+
+/-- Definitional unfolding of `PaperLib.Matrix.hankelRange`. -/
+theorem hankelRange_def {R m : Type*} [CommSemiring R] (L : ℕ) {T : ℕ} (hL : L ≤ T)
+    (u : Fin T → m → R) :
+    hankelRange L hL u =
+      (LinearMap.range (hankelMatrix L hL u).mulVecLin).map
+        (stackTrajLinearEquiv R L m).symm.toLinearMap := by rfl
+
+/-- Characterization of `PaperLib.Matrix.hankelRange` as column-weight linear combinations of
+length-`L` windows of `u`. -/
+theorem mem_hankelRange_iff {R m : Type*} [CommSemiring R] {L T : ℕ} {hL : L ≤ T}
+    {u : Fin T → m → R} {w : Fin L → m → R} :
+    w ∈ hankelRange L hL u ↔
+      ∃ g : Fin (T - L + 1) → R,
+        ∑ j : Fin (T - L + 1),
+          g j • (fun i : Fin L ↦ u ⟨(i : ℕ) + (j : ℕ), by omega⟩) = w := by
+  rw [hankelRange_def, Submodule.mem_map]
+  refine ⟨?_, ?_⟩
+  · rintro ⟨_, ⟨g, rfl⟩, rfl⟩
+    exact ⟨g, by ext i a; simp [_root_.Matrix.mulVec, dotProduct, Finset.sum_apply, mul_comm]⟩
+  · rintro ⟨g, rfl⟩
+    exact ⟨(hankelMatrix L hL u).mulVecLin g, ⟨g, rfl⟩, by
+      ext i a; simp [_root_.Matrix.mulVec, dotProduct, Finset.sum_apply, mul_comm]⟩
+
+/-- Over a field, the dimension of `PaperLib.Matrix.hankelRange L hL u` equals
+`(hankelMatrix L hL u).rank`. -/
+@[simp]
+theorem finrank_hankelRange {K m : Type*} [Field K] (L : ℕ) {T : ℕ}
+    (hL : L ≤ T) (u : Fin T → m → K) :
+    Module.finrank K (hankelRange L hL u) = (hankelMatrix L hL u).rank :=
+  (LinearEquiv.finrank_map_eq (stackTrajLinearEquiv K L m).symm _).trans
+    (_root_.Matrix.finrank_range_mulVecLin (hankelMatrix L hL u))
 
 /-- Past block rows (first `T_ini` time blocks) of the order-`(T_ini + N)` Hankel matrix. -/
 def hankelPast (T_ini N : ℕ) {T : ℕ} {m R : Type*} (h : T_ini + N ≤ T)
@@ -319,6 +434,23 @@ end BlockHankel
 
 section PersistencyOfExcitation
 
+/-- Over a field `K`, the column-space multiplication map `M.mulVec` is surjective if and only if
+the row-space multiplication map `M.vecMul` is injective. -/
+theorem surjective_mulVec_iff_injective_vecMul {K r c : Type*} [Field K] [Fintype r] [Fintype c]
+    (M : _root_.Matrix r c K) :
+    Function.Surjective M.mulVec ↔ Function.Injective M.vecMul := by
+  change Function.Surjective M.mulVecLin ↔ Function.Injective M.vecMul
+  rw [← M.rank_eq_card_iff_vecMul_injective, ← M.finrank_range_mulVecLin, ← LinearMap.range_eq_top]
+  exact ⟨fun h ↦ by rw [h, finrank_top, Module.finrank_fintype_fun_eq_card],
+    fun h ↦ Submodule.eq_top_of_finrank_eq (by rw [h, Module.finrank_fintype_fun_eq_card])⟩
+
+/-- Over a field `K`, `M.mulVec` is surjective if and only if `M` has trivial left nullspace. -/
+theorem surjective_mulVec_iff_forall_vecMul_eq_zero {K r c : Type*} [Field K] [Fintype r]
+    [Fintype c] (M : _root_.Matrix r c K) :
+    Function.Surjective M.mulVec ↔ ∀ η : r → K, η ᵥ* M = 0 → η = 0 := by
+  rw [surjective_mulVec_iff_injective_vecMul]
+  exact injective_iff_map_eq_zero M.vecMulLinear
+
 /-- A signal `u : Fin T → m → K` is persistently exciting of order `L` over a field `K` if
 `L ≤ T` and its order-`L` Hankel matrix has full row rank `L * Fintype.card m`. -/
 def IsPersistentlyExciting {K m : Type*} [Field K] [Fintype m] (L : ℕ) {T : ℕ}
@@ -328,15 +460,23 @@ def IsPersistentlyExciting {K m : Type*} [Field K] [Fintype m] (L : ℕ) {T : �
 /-- Definitional proposition for `PaperLib.Matrix.IsPersistentlyExciting`. -/
 theorem isPersistentlyExciting_def {K m : Type*} [Field K] [Fintype m] (L : ℕ) {T : ℕ}
     (u : Fin T → m → K) :
-    IsPersistentlyExciting L u = ∃ hL : L ≤ T, (hankelMatrix L hL u).rank = L * Fintype.card m :=
-  by rfl
+    IsPersistentlyExciting L u =
+      ∃ hL : L ≤ T, (hankelMatrix L hL u).rank = L * Fintype.card m := by rfl
 
 /-- Rank characterization of `PaperLib.Matrix.IsPersistentlyExciting`. -/
 @[grind =]
 theorem isPersistentlyExciting_iff {K m : Type*} [Field K] [Fintype m] (L : ℕ) {T : ℕ}
     (u : Fin T → m → K) :
-    IsPersistentlyExciting L u ↔ ∃ hL : L ≤ T, (hankelMatrix L hL u).rank = L * Fintype.card m :=
+    IsPersistentlyExciting L u ↔
+      ∃ hL : L ≤ T, (hankelMatrix L hL u).rank = L * Fintype.card m :=
   Iff.rfl
+
+/-- When `hL : L ≤ T` is given, `PaperLib.Matrix.IsPersistentlyExciting L u` holds iff
+`(hankelMatrix L hL u).rank = L * Fintype.card m`. -/
+theorem isPersistentlyExciting_iff_rank_eq {K m : Type*} [Field K] [Fintype m] {L T : ℕ}
+    (hL : L ≤ T) (u : Fin T → m → K) :
+    IsPersistentlyExciting L u ↔ (hankelMatrix L hL u).rank = L * Fintype.card m :=
+  ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨hL, h⟩⟩
 
 /-- Persistency of excitation of order `L` implies `L ≤ T`. -/
 theorem IsPersistentlyExciting.le {K m : Type*} [Field K] [Fintype m] {L T : ℕ}
@@ -349,7 +489,7 @@ theorem isPersistentlyExciting_iff_surjective_mulVecLin {K m : Type*} [Field K] 
     IsPersistentlyExciting L u ↔
       ∃ hL : L ≤ T, Function.Surjective (hankelMatrix L hL u).mulVecLin := by
   refine exists_congr fun hL ↦ ?_
-  rw [_root_.Matrix.rank, ← LinearMap.range_eq_top]
+  rw [← (hankelMatrix L hL u).finrank_range_mulVecLin, ← LinearMap.range_eq_top]
   constructor
   · intro hrank
     refine Submodule.eq_top_of_finrank_eq ?_
@@ -367,6 +507,26 @@ theorem isPersistentlyExciting_iff_injective_vecMul {K m : Type*} [Field K] [Fin
   rw [show L * Fintype.card m = Fintype.card (Fin L × m) by simp,
     _root_.Matrix.rank_eq_card_iff_vecMul_injective]
 
+/-- Persistency of excitation of order `L` holds iff `L ≤ T` and `hankelMatrix L hL u` has
+trivial left nullspace. -/
+theorem isPersistentlyExciting_iff_forall_vecMul_eq_zero {K m : Type*} [Field K] [Fintype m]
+    (L : ℕ) {T : ℕ} (u : Fin T → m → K) :
+    IsPersistentlyExciting L u ↔
+      ∃ hL : L ≤ T, ∀ η : Fin L × m → K, η ᵥ* hankelMatrix L hL u = 0 → η = 0 := by
+  rw [isPersistentlyExciting_iff_injective_vecMul]
+  exact exists_congr fun hL ↦ injective_iff_map_eq_zero (hankelMatrix L hL u).vecMulLinear
+
+/-- When `hL : L ≤ T` is given, `u` is persistently exciting of order `L` iff
+`hankelRange L hL u = ⊤`. -/
+theorem isPersistentlyExciting_iff_hankelRange_eq_top {K m : Type*} [Field K] [Fintype m]
+    {L T : ℕ} (hL : L ≤ T) (u : Fin T → m → K) :
+    IsPersistentlyExciting L u ↔ hankelRange L hL u = ⊤ := by
+  have htop : Module.finrank K (Fin L → m → K) = L * Fintype.card m := by
+    simp [Module.finrank_pi_fintype]
+  rw [isPersistentlyExciting_iff_rank_eq hL, ← finrank_hankelRange]
+  exact ⟨fun h ↦ Submodule.eq_top_of_finrank_eq (h.trans htop.symm),
+    fun h ↦ by rw [h, finrank_top, htop]⟩
+
 /-- Persistency of excitation is downward monotone in the excitation order `L`. -/
 theorem IsPersistentlyExciting.mono {K m : Type*} [Field K] [Fintype m] {L₁ L₂ T : ℕ}
     {u : Fin T → m → K} (hle : L₁ ≤ L₂) (h : IsPersistentlyExciting L₂ u) :
@@ -375,7 +535,8 @@ theorem IsPersistentlyExciting.mono {K m : Type*} [Field K] [Fintype m] {L₁ L�
   obtain ⟨hL₂, hsurj⟩ := h
   have hL₁ : L₁ ≤ T := hle.trans hL₂
   refine ⟨hL₁, fun y ↦ ?_⟩
-  let y' : (Fin L₂ × m) → K := fun p ↦ if hp : (p.1 : ℕ) < L₁ then y (⟨p.1, hp⟩, p.2) else 0
+  let y' : (Fin L₂ × m) → K :=
+    fun p ↦ if hp : (p.1 : ℕ) < L₁ then y (⟨p.1, hp⟩, p.2) else 0
   obtain ⟨g', hg'⟩ := hsurj y'
   let g : Fin (T - L₁ + 1) → K :=
     fun j ↦ if hj : (j : ℕ) < T - L₂ + 1 then g' ⟨j, hj⟩ else 0
@@ -432,13 +593,14 @@ theorem not_isPersistentlyExciting_const {K m : Type*} [Field K] [Fintype m] {L 
       Submodule.span K ({v} : Set ((Fin L × m) → K)) := by
     rintro _ ⟨g, rfl⟩
     have hmul :
-        (hankelMatrix L hle (fun _ : Fin T ↦ c)) *ᵥ g = (∑ j : Fin (T - L + 1), g j) • v := by
+        (hankelMatrix L hle (fun _ : Fin T ↦ c)) *ᵥ g =
+          (∑ j : Fin (T - L + 1), g j) • v := by
       ext ⟨i, a⟩
       simp [_root_.Matrix.mulVec, dotProduct, v, Finset.mul_sum, mul_comm]
     rw [mulVecLin_apply, hmul]
     exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton v))
   have hfin : (hankelMatrix L hle (fun _ : Fin T ↦ c)).rank ≤ 1 := by
-    rw [_root_.Matrix.rank]
+    rw [← _root_.Matrix.finrank_range_mulVecLin]
     exact (Submodule.finrank_mono hrange).trans (by
       simpa using (finrank_span_le_card ({v} : Set ((Fin L × m) → K))).trans (by simp))
   omega

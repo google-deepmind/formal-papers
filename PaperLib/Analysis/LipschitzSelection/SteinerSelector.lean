@@ -51,6 +51,11 @@ real normed vector spaces:
 * `Metric.exists_lipschitz_selector_of_finrank_le`,
   `Metric.exists_lipschitzSelection_of_isGammaCore_of_finrank_le`.
 * `Metric.exists_finset_lipschitz_selector_compactConvexDimLe`.
+
+## References
+
+* Pavel Shvartsman, *On the Core of a Low Dimensional Set-Valued Mapping*, arXiv:2102.07609
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -773,35 +778,37 @@ private lemma finrank_finsetSup_le {α X : Type*} [AddCommGroup X] [Module ℝ X
 dimension bound `m : ℕ`, every cardinality bound `N : ℕ`, every real normed vector space `X`
 (possibly infinite-dimensional), and every finite subfamily
 `S : Finset {K : Set X // K ∈ compactConvexDimLe m X}` of cardinality `S.card ≤ N`, there exists a
-selection `f : S → X` satisfying `f s ∈ s.1.1` for all `s : S` and
-`edist (f s) (f t) ≤ max ((N * (m + 1)) ^ 3) 1 * hausdorffEDist s.1.1 t.1.1` for all `s, t : S`. -/
+selection `f : S → X` satisfying `f s ∈ s.val.val` for all `s : S` and
+`edist (f s) (f t) ≤ max ((N * (m + 1)) ^ 3) 1 * hausdorffEDist s.val.val t.val.val` for all
+`s, t : S`. -/
 theorem exists_finset_lipschitz_selector_compactConvexDimLe (m N : ℕ) {X : Type*}
     [NormedAddCommGroup X] [NormedSpace ℝ X]
     (S : Finset {K : Set X // K ∈ compactConvexDimLe m X}) (hS : S.card ≤ N) :
-    ∃ f : S → X, (∀ s : S, f s ∈ s.1.1) ∧
+    ∃ f : S → X, (∀ s : S, f s ∈ s.val.val) ∧
       ∀ s t : S, edist (f s) (f t) ≤
-        ((max ((N * (m + 1)) ^ 3) 1 : ℕ) : ℝ≥0∞) * hausdorffEDist s.1.1 t.1.1 := by
+        ((max ((N * (m + 1)) ^ 3) 1 : ℕ) : ℝ≥0∞) * hausdorffEDist s.val.val t.val.val := by
   classical
   rcases S.eq_empty_or_nonempty with rfl | ⟨K₀, hK₀⟩
-  · exact ⟨fun s ↦ (Finset.notMem_empty s.1 s.2).elim,
-      fun s ↦ (Finset.notMem_empty s.1 s.2).elim,
-      fun s _ ↦ (Finset.notMem_empty s.1 s.2).elim⟩
-  · obtain ⟨x₀, hx₀⟩ := K₀.2.1
-    let y : {K : Set X // K ∈ compactConvexDimLe m X} → X := fun K ↦ K.2.1.choose
-    have hy : ∀ K : {K : Set X // K ∈ compactConvexDimLe m X}, y K ∈ K.1 :=
-      fun K ↦ K.2.1.choose_spec
+  · exact ⟨fun s ↦ (Finset.notMem_empty s.val s.property).elim,
+      fun s ↦ (Finset.notMem_empty s.val s.property).elim,
+      fun s _ ↦ (Finset.notMem_empty s.val s.property).elim⟩
+  · obtain ⟨x₀, hx₀⟩ := K₀.property.1
+    let y : {K : Set X // K ∈ compactConvexDimLe m X} → X := fun K ↦ K.property.1.choose
+    have hy : ∀ K : {K : Set X // K ∈ compactConvexDimLe m X}, y K ∈ K.val :=
+      fun K ↦ K.property.1.choose_spec
     let W : {K : Set X // K ∈ compactConvexDimLe m X} → Submodule ℝ X :=
-      fun K ↦ vectorSpan ℝ K.1 ⊔ Submodule.span ℝ ({y K - x₀} : Set X)
+      fun K ↦ vectorSpan ℝ K.val ⊔ Submodule.span ℝ ({y K - x₀} : Set X)
     have hW_fin : ∀ K : {K : Set X // K ∈ compactConvexDimLe m X},
         FiniteDimensional ℝ (W K) ∧ Module.finrank ℝ (W K) ≤ m + 1 := by
       intro K
-      have hrk : Module.rank ℝ (vectorSpan ℝ K.1) ≤ (m : Cardinal) := by
+      have hrk : Module.rank ℝ (vectorSpan ℝ K.val) ≤ (m : Cardinal) := by
         rw [← direction_affineSpan]
-        exact K.2.2.2.2
-      have : FiniteDimensional ℝ (vectorSpan ℝ K.1) :=
+        exact K.property.2.2.2
+      have : FiniteDimensional ℝ (vectorSpan ℝ K.val) :=
         Module.rank_lt_aleph0_iff.mp (hrk.trans_lt Cardinal.natCast_lt_aleph0)
-      have hvs_le : Module.finrank ℝ (vectorSpan ℝ K.1) ≤ m := by
-        have hcast : ((Module.finrank ℝ (vectorSpan ℝ K.1) : ℕ) : Cardinal) ≤ (m : Cardinal) := by
+      have hvs_le : Module.finrank ℝ (vectorSpan ℝ K.val) ≤ m := by
+        have hcast :
+            ((Module.finrank ℝ (vectorSpan ℝ K.val) : ℕ) : Cardinal) ≤ (m : Cardinal) := by
           rw [Module.finrank_eq_rank]
           exact hrk
         exact Nat.cast_le.mp hcast
@@ -818,21 +825,22 @@ theorem exists_finset_lipschitz_selector_compactConvexDimLe (m N : ℕ) {X : Typ
       finrank_finsetSup_le S W (m + 1) fun K _ ↦ (hW_fin K).2
     have hV_dim : Module.finrank ℝ V ≤ N * (m + 1) :=
       hV_le.trans (Nat.mul_le_mul_right (m + 1) hS)
-    let ι : V → X := fun v ↦ x₀ + v.1
+    let ι : V → X := fun v ↦ x₀ + v.val
     have hι_isom : Isometry ι := fun v₁ v₂ ↦ by
-      change edist (x₀ + v₁.1) (x₀ + v₂.1) = edist v₁ v₂
+      change edist (x₀ + v₁.val) (x₀ + v₂.val) = edist v₁ v₂
       rw [edist_add_left, Subtype.edist_eq]
-    have hsub_mem : ∀ (s : S) {z : X}, z ∈ s.1.1 → z - x₀ ∈ V := by
+    have hsub_mem : ∀ (s : S) {z : X}, z ∈ s.val.val → z - x₀ ∈ V := by
       intro s z hz
-      have hzW : z - x₀ ∈ W s.1 := by
-        have hdecomp : z - x₀ = (z - y s.1) + (y s.1 - x₀) := by abel
+      have hzW : z - x₀ ∈ W s.val := by
+        have hdecomp : z - x₀ = (z - y s.val) + (y s.val - x₀) := by abel
         rw [hdecomp]
-        exact (W s.1).add_mem
-          (Submodule.mem_sup_left (by simpa [vsub_eq_sub] using vsub_mem_vectorSpan ℝ hz (hy s.1)))
+        exact (W s.val).add_mem
+          (Submodule.mem_sup_left
+            (by simpa [vsub_eq_sub] using vsub_mem_vectorSpan ℝ hz (hy s.val)))
           (Submodule.mem_sup_right (Submodule.subset_span rfl))
-      exact (Finset.le_sup (f := W) s.2) hzW
-    let L : S → Set V := fun s ↦ ι ⁻¹' s.1.1
-    have hL_image : ∀ s : S, ι '' L s = s.1.1 := by
+      exact (Finset.le_sup (f := W) s.property) hzW
+    let L : S → Set V := fun s ↦ ι ⁻¹' s.val.val
+    have hL_image : ∀ s : S, ι '' L s = s.val.val := by
       intro s
       ext z
       constructor
@@ -840,41 +848,41 @@ theorem exists_finset_lipschitz_selector_compactConvexDimLe (m N : ℕ) {X : Typ
         exact hv
       · intro hz
         refine ⟨⟨z - x₀, hsub_mem s hz⟩, ?_, add_sub_cancel x₀ z⟩
-        change x₀ + (z - x₀) ∈ s.1.1
+        change x₀ + (z - x₀) ∈ s.val.val
         rwa [add_sub_cancel]
     have hL_ne : ∀ s : S, (L s).Nonempty := by
       intro s
-      obtain ⟨z, hz⟩ := s.1.2.1
+      obtain ⟨z, hz⟩ := s.val.property.1
       refine ⟨⟨z - x₀, hsub_mem s hz⟩, ?_⟩
-      change x₀ + (z - x₀) ∈ s.1.1
+      change x₀ + (z - x₀) ∈ s.val.val
       rwa [add_sub_cancel]
     have hL_comp : ∀ s : S, IsCompact (L s) := by
       intro s
-      let g : s.1.1 → V := fun z ↦ ⟨z.1 - x₀, hsub_mem s z.2⟩
+      let g : s.val.val → V := fun z ↦ ⟨z.val - x₀, hsub_mem s z.property⟩
       have hg_cont : Continuous g :=
-        (continuous_subtype_val.sub continuous_const).subtype_mk fun z ↦ hsub_mem s z.2
-      have hcomp_dom : CompactSpace s.1.1 := isCompact_iff_compactSpace.mp s.1.2.2.1
+        (continuous_subtypeVal.sub continuous_const).subtype_mk fun z ↦ hsub_mem s z.property
+      have hcomp_dom : CompactSpace s.val.val := isCompact_iff_compactSpace.mp s.val.property.2.1
       have hrange : Set.range g = L s := by
         ext v
         constructor
         · rintro ⟨⟨z, hz⟩, rfl⟩
-          change x₀ + (z - x₀) ∈ s.1.1
+          change x₀ + (z - x₀) ∈ s.val.val
           rwa [add_sub_cancel]
         · intro hv
-          refine ⟨⟨x₀ + v.1, hv⟩, Subtype.ext ?_⟩
+          refine ⟨⟨x₀ + v.val, hv⟩, Subtype.ext ?_⟩
           simp [g]
       rw [← hrange]
       exact isCompact_range hg_cont
     have hL_conv : ∀ s : S, Convex ℝ (L s) := by
       intro s v₁ hv₁ v₂ hv₂ a b ha hb hab
-      change x₀ + (a • v₁.1 + b • v₂.1) ∈ s.1.1
-      have hlin : x₀ + (a • v₁.1 + b • v₂.1) = a • (x₀ + v₁.1) + b • (x₀ + v₂.1) := by
+      change x₀ + (a • v₁.val + b • v₂.val) ∈ s.val.val
+      have hlin : x₀ + (a • v₁.val + b • v₂.val) = a • (x₀ + v₁.val) + b • (x₀ + v₂.val) := by
         have h1 : x₀ = (a + b) • x₀ := by rw [hab, one_smul]
         conv_lhs => rw [h1]
         rw [add_smul, smul_add, smul_add]
         abel
       rw [hlin]
-      exact s.1.2.2.2.1 hv₁ hv₂ ha hb hab
+      exact s.val.property.2.2.1 hv₁ hv₂ ha hb hab
     obtain ⟨stV, hstV_mem, hstV_lip⟩ := exists_lipschitz_selector_of_finrank_le (X := V) hV_dim
     refine ⟨fun s ↦ ι (stV (L s)),
       fun s ↦ hstV_mem (L s) (hL_ne s) (hL_comp s) (hL_conv s), fun s t ↦ ?_⟩
@@ -884,7 +892,7 @@ theorem exists_finset_lipschitz_selector_compactConvexDimLe (m N : ℕ) {X : Typ
         ≤ ((max ((N * (m + 1)) ^ 3) 1 : ℕ) : ℝ≥0∞) * hausdorffEDist (L s) (L t) :=
           hstV_lip (L s) (hL_ne s) (hL_comp s) (hL_conv s)
             (L t) (hL_ne t) (hL_comp t) (hL_conv t)
-      _ = ((max ((N * (m + 1)) ^ 3) 1 : ℕ) : ℝ≥0∞) * hausdorffEDist s.1.1 t.1.1 := by
+      _ = ((max ((N * (m + 1)) ^ 3) 1 : ℕ) : ℝ≥0∞) * hausdorffEDist s.val.val t.val.val := by
           rw [← hausdorffEDist_image hι_isom, hL_image s, hL_image t]
 
 end FinsetSelector

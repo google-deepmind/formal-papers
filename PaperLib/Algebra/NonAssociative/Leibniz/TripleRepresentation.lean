@@ -48,6 +48,11 @@ triple systems over arbitrary commutative rings, together with Wang, Chen, and M
   `LeibnizTriple.Algebra.Rep.Cohomology1`, `LeibnizTriple.Algebra.Rep.Cohomology3`,
   `LeibnizTriple.Algebra.Rep.mkCohomology3`,
   `LeibnizTriple.Algebra.Rep.mem_cocycle1_adjoint_iff_isDerivation`.
+
+## References
+
+* Xueru Wu, Yao Ma, Liangyun Chen, *Deformations of relative Rota-Baxter operators on Leibniz
+  Triple Systems*, arXiv:2210.04589 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -849,7 +854,7 @@ theorem coboundary3Submodule_def {𝒯 : Algebra R L} (ρ : 𝒯.Rep V) :
 
 @[simp]
 theorem mem_coboundary3Submodule_iff {𝒯 : Algebra R L} (ρ : 𝒯.Rep V) {g : ρ.cocycle3} :
-    g ∈ ρ.coboundary3Submodule ↔ ∃ f : Cochain1 R L V, ρ.coboundary1 f = g.1 := by rfl
+    g ∈ ρ.coboundary3Submodule ↔ ∃ f : Cochain1 R L V, ρ.coboundary1 f = g.val := by rfl
 
 /-- First cohomology `R`-module `H¹(L, V) = Z¹(L, V)`. -/
 @[expose]
@@ -892,7 +897,7 @@ def mkCohomology3 {𝒯 : Algebra R L} (ρ : 𝒯.Rep V) : ρ.cocycle3 →ₗ[R]
 
 /-- A `3`-cocycle has trivial class in `H³(L, V)` if and only if it lies in `im δ¹`. -/
 theorem mkCohomology3_eq_zero_iff {𝒯 : Algebra R L} (ρ : 𝒯.Rep V) (g : ρ.cocycle3) :
-    ρ.mkCohomology3 g = 0 ↔ ∃ f : Cochain1 R L V, ρ.coboundary1 f = g.1 := by
+    ρ.mkCohomology3 g = 0 ↔ ∃ f : Cochain1 R L V, ρ.coboundary1 f = g.val := by
   change Submodule.Quotient.mk g = 0 ↔ _
   rw [Submodule.Quotient.mk_eq_zero]
   rfl
@@ -901,7 +906,7 @@ theorem mkCohomology3_eq_zero_iff {𝒯 : Algebra R L} (ρ : 𝒯.Rep V) (g : ρ
 `im δ¹`. -/
 theorem mkCohomology3_eq_iff {𝒯 : Algebra R L} (ρ : 𝒯.Rep V) (g₁ g₂ : ρ.cocycle3) :
     ρ.mkCohomology3 g₁ = ρ.mkCohomology3 g₂ ↔
-      ∃ f : Cochain1 R L V, ρ.coboundary1 f = g₁.1 - g₂.1 := by
+      ∃ f : Cochain1 R L V, ρ.coboundary1 f = g₁.val - g₂.val := by
   rw [← sub_eq_zero, ← map_sub, mkCohomology3_eq_zero_iff]
   rfl
 

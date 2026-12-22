@@ -510,7 +510,8 @@ private lemma isPreconnected_of_starConvex {x : ℂ} {s : Set ℂ} (hx : x ∈ s
     (hs : StarConvex ℝ x s) : IsPreconnected s := by
   have hpath : IsPathConnected s :=
     ⟨x, hx, fun y hy ↦ ⟨⟨⟨fun t ↦ (1 - (t : ℝ)) • x + (t : ℝ) • y, by fun_prop⟩,
-      by simp, by simp⟩, fun t ↦ hs hy (sub_nonneg.mpr t.2.2) t.2.1 (sub_add_cancel 1 _)⟩⟩
+      by simp, by simp⟩,
+        fun t ↦ hs hy (sub_nonneg.mpr t.property.2) t.property.1 (sub_add_cancel 1 _)⟩⟩
   exact hpath.isConnected.isPreconnected
 
 private lemma inv_mem_slitPlane {z : ℂ} (hz : z ∈ Complex.slitPlane) :

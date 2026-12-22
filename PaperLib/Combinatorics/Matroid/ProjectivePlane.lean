@@ -82,7 +82,7 @@ private noncomputable def isoMapEmbedding (M : Matroid α) (f : α ↪ β) :
   have himg : Subtype.val '' (e '' I) = f '' (Subtype.val '' I) := by
     ext y; simp only [mem_image, e, Equiv.trans_apply, Equiv.Set.image_apply,
       Equiv.subtypeEquivRight_apply]
-    exact ⟨by rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨x.1, ⟨x, hx, rfl⟩, rfl⟩,
+    exact ⟨by rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨x.val, ⟨x, hx, rfl⟩, rfl⟩,
       by rintro ⟨a, ⟨x, hx, rfl⟩, rfl⟩; exact ⟨_, ⟨x, hx, rfl⟩, rfl⟩⟩
   rw [mapEmbedding_indep_iff, himg, preimage_image_eq _ f.injective,
     and_iff_left (image_subset_range _ _)]
@@ -169,30 +169,30 @@ theorem IsRepresentableOver.of_divisionRingHom {K L : Type*} [DivisionRing K] [D
     have hzero (t) (ht : t ∈ T) : ∀ x ∈ s, MulOpposite.unop (b.repr (c x) t) = 0 := by
       refine linearIndependent_iff'.mp hli s (fun x ↦ MulOpposite.unop (b.repr (c x) t)) ?_
       ext r; have hr := Finsupp.ext_iff.mp hsum r
-      simp only [Finsupp.finsetSum_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
-        Finsupp.coe_zero, Pi.zero_apply, w, Finsupp.mapRange_apply] at hr
+      simp only [sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+        FunLike.coe_zero, Pi.zero_apply, w, Finsupp.mapRange_apply] at hr
       have hcomb : ∑ t' ∈ T, (MulOpposite.op
-          (∑ x ∈ s, MulOpposite.unop (b.repr (c x) t') * v x.1 r)) • b t' = 0 := calc
-        _ = ∑ t' ∈ T, b t' * σ (∑ x ∈ s, MulOpposite.unop (b.repr (c x) t') * v x.1 r) := rfl
-        _ = ∑ t' ∈ T, ∑ x ∈ s, b t' * σ (MulOpposite.unop (b.repr (c x) t')) * σ (v x.1 r) :=
+          (∑ x ∈ s, MulOpposite.unop (b.repr (c x) t') * v x.val r)) • b t' = 0 := calc
+        _ = ∑ t' ∈ T, b t' * σ (∑ x ∈ s, MulOpposite.unop (b.repr (c x) t') * v x.val r) := rfl
+        _ = ∑ t' ∈ T, ∑ x ∈ s, b t' * σ (MulOpposite.unop (b.repr (c x) t')) * σ (v x.val r) :=
             Finset.sum_congr rfl fun _ _ ↦ by
               rw [map_sum, Finset.mul_sum]
               exact Finset.sum_congr rfl fun _ _ ↦ by rw [map_mul, mul_assoc]
-        _ = ∑ x ∈ s, ∑ t' ∈ T, b t' * σ (MulOpposite.unop (b.repr (c x) t')) * σ (v x.1 r) :=
+        _ = ∑ x ∈ s, ∑ t' ∈ T, b t' * σ (MulOpposite.unop (b.repr (c x) t')) * σ (v x.val r) :=
             Finset.sum_comm
-        _ = ∑ x ∈ s, (∑ t' ∈ T, b t' * σ (MulOpposite.unop (b.repr (c x) t'))) * σ (v x.1 r) :=
+        _ = ∑ x ∈ s, (∑ t' ∈ T, b t' * σ (MulOpposite.unop (b.repr (c x) t'))) * σ (v x.val r) :=
             Finset.sum_congr rfl fun _ _ ↦ (Finset.sum_mul ..).symm
-        _ = ∑ x ∈ s, c x * σ (v x.1 r) := Finset.sum_congr rfl fun x hx ↦ by rw [← hc_exp x hx]
+        _ = ∑ x ∈ s, c x * σ (v x.val r) := Finset.sum_congr rfl fun x hx ↦ by rw [← hc_exp x hx]
         _ = 0 := hr
-      simpa [Finsupp.finsetSum_apply] using congr_arg MulOpposite.unop
+      simpa [sum_apply] using congr_arg MulOpposite.unop
         (linearIndependent_iff'.mp b.linearIndependent T _ hcomb t ht)
     rw [hc_exp x₀ hx₀]
     exact Finset.sum_eq_zero fun t ht ↦ by rw [hzero t ht x₀ hx₀, map_zero, mul_zero]
-  · have hsum' : ∑ x ∈ s, σ (c x) • w x.1 = 0 := by
+  · have hsum' : ∑ x ∈ s, σ (c x) • w x.val = 0 := by
       ext r; have hr := congr_arg σ (Finsupp.ext_iff.mp hsum r)
-      simp only [Finsupp.finsetSum_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
-        Finsupp.coe_zero, Pi.zero_apply, map_sum, map_mul, map_zero] at hr
-      simpa [w, Finsupp.finsetSum_apply, Finsupp.mapRange_apply] using hr
+      simp only [sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+        FunLike.coe_zero, Pi.zero_apply, map_sum, map_mul, map_zero] at hr
+      simpa [w, sum_apply, Finsupp.mapRange_apply] using hr
     exact σ.injective (by
       rw [map_zero]; exact linearIndependent_iff'.mp hli s (fun x ↦ σ (c x)) hsum' x₀ hx₀)
 
@@ -249,7 +249,7 @@ variable {K}
 representative vectors are `K`-linearly independent. -/
 @[simp, grind =]
 theorem projPlaneMatroid_indep_iff {I : Set (ℙ K (Fin 3 → K))} :
-    (projPlaneMatroid K).Indep I ↔ LinearIndependent K (fun x : I ↦ x.1.rep) := by
+    (projPlaneMatroid K).Indep I ↔ LinearIndependent K (fun x : I ↦ x.val.rep) := by
   rw [projPlaneMatroid_def, vectorMatroid_indep_iff, and_iff_right (subset_univ I)]
 
 /-- Independence in `projPlaneMatroid K` coincides with `Projectivization.Independent`. -/
@@ -265,9 +265,10 @@ theorem projPlaneMatroid_eq_vectorMatroid_of_units_smul
   choose c hc using hf
   refine ext_indep rfl fun I _ ↦ ?_
   rw [vectorMatroid_indep_iff, and_iff_right (subset_univ I), projPlaneMatroid_indep_iff,
-    show (fun x : I ↦ x.1.rep) = fun x : I ↦ c x.1 • f x.1 from funext fun x ↦ (hc x.1).symm]
-  exact ⟨fun h ↦ h.units_smul (fun x : I ↦ c x.1), fun h ↦ by
-    convert h.units_smul (fun x : I ↦ (c x.1)⁻¹) using 1; ext x; simp⟩
+    show (fun x : I ↦ x.val.rep) =
+        fun x : I ↦ c x.val • f x.val from funext fun x ↦ (hc x.val).symm]
+  exact ⟨fun h ↦ h.units_smul (fun x : I ↦ c x.val), fun h ↦ by
+    convert h.units_smul (fun x : I ↦ (c x.val)⁻¹) using 1; ext x; simp⟩
 
 /-- Any section `f` with `mk K (f x) (hne x) = x` defines the same matroid `projPlaneMatroid K`. -/
 theorem projPlaneMatroid_eq_vectorMatroid_of_mk
@@ -390,7 +391,7 @@ noncomputable def fanoMatroidIsoProjPlane : fanoMatroid.Iso (projPlaneMatroid (Z
   change (vectorMatroid (ZMod 2) fanoVec Set.univ).Indep (eFin.symm '' I) ↔ _
   rw [vectorMatroid_indep_iff, and_iff_right (subset_univ _)]
   let g := (Equiv.Set.image eFin.symm I eFin.symm.injective).symm
-  have hcomp : (fun x : ↑(eFin.symm '' I) ↦ fanoVec x.1) = (fun y : I ↦ y.1.rep) ∘ g := by
+  have hcomp : (fun x : ↑(eFin.symm '' I) ↦ fanoVec x.val) = (fun y : I ↦ y.val.rep) ∘ g := by
     ext x j; rcases x with ⟨i, ⟨p, hp, rfl⟩⟩
     have hg : g ⟨eFin.symm p, ⟨p, hp, rfl⟩⟩ = ⟨p, hp⟩ :=
       (Equiv.symm_apply_eq _).mpr (Subtype.ext rfl)
@@ -505,11 +506,11 @@ private lemma projPlaneMatroid_coord_rep {L V : Type*} [DivisionRing L] [AddComm
     fun ⟨_, hy⟩ ↦ by rcases hy with rfl | rfl | rfl; exacts [⟨0, rfl⟩, ⟨1, rfl⟩, ⟨2, rfl⟩]⟩
   have hE3_indep_z : (projPlaneMatroid (ZMod p)).Indep E3 := by
     rw [projPlaneMatroid_indep_iff, ← linearIndependent_equiv (Equiv.ofBijective f hf_bij)]
-    rwa [show (fun x : E3 ↦ x.1.rep) ∘ Equiv.ofBijective f hf_bij = ![e₀.rep, e₁.rep, e₂.rep] from
+    rwa [show (fun x : E3 ↦ x.val.rep) ∘ Equiv.ofBijective f hf_bij = ![e₀.rep, e₁.rep, e₂.rep] from
       funext fun i ↦ by fin_cases i <;> rfl]
   have hE3_indep_L : LinearIndependent L ![v e₀, v e₁, v e₂] := by
     rw [hv, vectorMatroid_indep_iff, and_iff_right (subset_univ E3)] at hE3_indep_z
-    rw [show ![v e₀, v e₁, v e₂] = (fun x : E3 ↦ v x.1) ∘ f from
+    rw [show ![v e₀, v e₁, v e₂] = (fun x : E3 ↦ v x.val) ∘ f from
       funext fun i ↦ by fin_cases i <;> rfl]
     exact hE3_indep_z.comp f hf_bij.1
   have hspan_top : span (ZMod p) (Projectivization.rep '' E3) = ⊤ := by
@@ -748,7 +749,7 @@ private lemma iso_exists_strictMinor_isIso {α β : Type*} {M : Matroid α} {N :
   obtain ⟨x, hxM, hxnot⟩ := Set.exists_of_ssubset (hCD ▸ (isStrictMinor_iff_isMinor_ssubset.mp
     (isStrictMinor_iff_isMinor_ne.mpr ⟨contract_delete_isMinor M C D, hne⟩)).2)
   have hmem : (e.toEquiv ⟨x, hxM⟩ : β) ∈ (N ／ e.image C' ＼ eC.image D').E :=
-    hEq.symm ▸ (e.toEquiv ⟨x, hxM⟩).2
+    hEq.symm ▸ (e.toEquiv ⟨x, hxM⟩).property
   rw [delete_ground, contract_ground] at hmem
   by_cases hxC : x ∈ C'
   · exact hmem.1.2 ⟨e.toEquiv ⟨x, hxM⟩, ⟨⟨x, hxM⟩, hxC, rfl⟩, rfl⟩
@@ -775,7 +776,7 @@ private lemma exists_iso_fin_univ {α : Type*} (M : Matroid α) [M.Finite] :
   have hE₀ : (Msub.mapEquiv e).E = Set.univ := by
     rw [mapEquiv_ground_eq, hEsub, image_univ, e.range_eq_univ]
   let f : M.E ≃ Msub.E :=
-    { toFun := fun x ↦ ⟨x, hEsub.symm ▸ mem_univ x⟩, invFun := fun x ↦ x.1,
+    { toFun := fun x ↦ ⟨x, hEsub.symm ▸ mem_univ x⟩, invFun := fun x ↦ x.val,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ Subtype.ext rfl }
   have h1 : M.Iso Msub := Iso.ofForallIndep f fun I ↦ by
     rw [restrictSubtype_indep_iff, show Subtype.val '' (Subtype.val '' (f '' I)) =
@@ -798,7 +799,7 @@ def RotaExcludedMinorConjectureFor (F : Type*) [Field F] : Prop :=
   ∃ S : Finset (Σ n : ℕ, {M : Matroid (Fin n) // M.E = Set.univ}),
     ∀ {α : Type} (M : Matroid α) [M.Finite],
       IsExcludedMinorOf (fun {_} N ↦ N.IsRepresentableOver F) M →
-        ∃ s ∈ S, M.IsIso s.2.1
+        ∃ s ∈ S, M.IsIso s.2.val
 
 /-- Definitional expansion of `Matroid.RotaExcludedMinorConjectureFor`. -/
 theorem rotaExcludedMinorConjectureFor_def (F : Type*) [Field F] :
@@ -806,7 +807,7 @@ theorem rotaExcludedMinorConjectureFor_def (F : Type*) [Field F] :
       ∃ S : Finset (Σ n : ℕ, {M : Matroid (Fin n) // M.E = Set.univ}),
         ∀ {α : Type} (M : Matroid α) [M.Finite],
           IsExcludedMinorOf (fun {_} N ↦ N.IsRepresentableOver F) M →
-            ∃ s ∈ S, M.IsIso s.2.1 := Iff.rfl
+            ∃ s ∈ S, M.IsIso s.2.val := Iff.rfl
 
 /-- **Rota's Conjecture** (canonical global open-conjecture `Prop` predicate): every finite field
 `F` (quantified in `Type`, covering every finite field in any universe via `.for_field`) satisfies
@@ -843,7 +844,7 @@ theorem rotaExcludedMinorConjectureFor_iff_forall_finite.{u, v}
       ∃ S : Finset (Σ n : ℕ, {M : Matroid (Fin n) // M.E = Set.univ}),
         ∀ {α : Type u} (M : Matroid α) [M.Finite],
           IsExcludedMinorOf (fun {_} N ↦ N.IsRepresentableOver F) M →
-            ∃ s ∈ S, M.IsIso s.2.1 where
+            ∃ s ∈ S, M.IsIso s.2.val where
   mp := fun ⟨S, hS⟩ ↦ ⟨S, fun {α} M _ hM ↦ by
     obtain ⟨n, M₀, _, hIso⟩ := exists_iso_fin_univ M
     obtain ⟨s, hsS, hsIso⟩ := hS M₀ (isExcludedMinorOf_isRepresentableOver_of_isIso hIso hM)
@@ -867,7 +868,7 @@ theorem rotaExcludedMinorConjectureFor_iff_bddAbove_ncard.{u, v}
   refine ⟨fun ⟨S, hS⟩ ↦ ⟨S.sup (fun s ↦ s.1), fun {α} M _ hM ↦ ?_⟩, fun ⟨N, hN⟩ ↦ ?_⟩
   · obtain ⟨s, hsS, ⟨e⟩⟩ := hS M hM
     have h1 := e.ncard_image Subset.rfl
-    rw [e.image_ground, s.2.2, ncard_univ, Nat.card_fin] at h1
+    rw [e.image_ground, s.2.property, ncard_univ, Nat.card_fin] at h1
     rw [← h1]; exact Finset.le_sup (f := fun t ↦ t.1) hsS
   · let pool : Finset (Σ n : ℕ, {M : Matroid (Fin n) // M.E = Set.univ}) :=
       (Finset.range (N + 1)).biUnion fun k ↦
@@ -889,14 +890,14 @@ theorem rotaExcludedMinorConjectureFor_iff_exists_finset_hasIsoMinor.{u, v}
     (F : Type v) [Field F] :
     RotaExcludedMinorConjectureFor F ↔
       ∃ S : Finset (Σ n : ℕ, {M : Matroid (Fin n) // M.E = Set.univ}),
-        (∀ s ∈ S, IsExcludedMinorOf (fun {_} K ↦ K.IsRepresentableOver F) s.2.1) ∧
+        (∀ s ∈ S, IsExcludedMinorOf (fun {_} K ↦ K.IsRepresentableOver F) s.2.val) ∧
         ∀ {α : Type u} (M : Matroid α) [M.Finite],
-          M.IsRepresentableOver F ↔ ∀ s ∈ S, ¬ M.HasIsoMinor s.2.1 := by
+          M.IsRepresentableOver F ↔ ∀ s ∈ S, ¬ M.HasIsoMinor s.2.val := by
   classical
   rw [rotaExcludedMinorConjectureFor_iff_forall_finite.{u, v}]
   constructor
   · rintro ⟨S, hS⟩
-    let S' := S.filter fun s ↦ IsExcludedMinorOf (fun {_} K ↦ K.IsRepresentableOver F) s.2.1
+    let S' := S.filter fun s ↦ IsExcludedMinorOf (fun {_} K ↦ K.IsRepresentableOver F) s.2.val
     refine ⟨S', fun s hs ↦ (Finset.mem_filter.mp hs).2, fun {α} M _ ↦
       ⟨fun hM s hs hmin ↦ (Finset.mem_filter.mp hs).2.1 (hM.of_hasIsoMinor hmin),
        fun hno ↦ by_contra fun hnot ↦ ?_⟩⟩
@@ -909,7 +910,7 @@ theorem rotaExcludedMinorConjectureFor_iff_exists_finset_hasIsoMinor.{u, v}
       ⟨hsS, isExcludedMinorOf_isRepresentableOver_of_isIso hIso hNex⟩) ⟨N, hNM, hIso⟩
   · rintro ⟨S, hSex, hchar⟩
     refine ⟨S, fun {α} M _ hM ↦ ?_⟩
-    have hnot : ¬ ∀ s ∈ S, ¬ M.HasIsoMinor s.2.1 := fun hno ↦ hM.1 ((hchar M).mpr hno)
+    have hnot : ¬ ∀ s ∈ S, ¬ M.HasIsoMinor s.2.val := fun hno ↦ hM.1 ((hchar M).mpr hno)
     push Not at hnot
     obtain ⟨s, hsS, N, hNM, hIso⟩ := hnot
     by_cases hEq : N = M

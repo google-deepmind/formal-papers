@@ -44,6 +44,8 @@ standard Lean axioms:
   DOI: `10.1007/978-1-4614-1939-6`.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2012,
   DOI: `10.1017/cbo9781139020411`.
+* Susie Lu, John Urschel, *On the Maximum Spread of Non-Negative Matrices*, arXiv:2508.05760
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

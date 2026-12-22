@@ -35,6 +35,11 @@ Fekete growth rates, the disjoint-halves construction, the canonical open Sandgl
   `Finset.not_isRecoveringPair_singletonsFinThree`,
   `Finset.three_rpow_two_thirds_le_cancellativeGrowthRate`,
   `Finset.not_isCancellativePair_witness`: separating and negative witnesses.
+
+## References
+
+* Yijia Fang, Hao Huang, *On cancellative pairs of families of subsets*, arXiv:2609.01483 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -788,7 +793,7 @@ private lemma cancellative_prod_le_two_pow_of_le_two {n : ℕ} (hn : n ≤ 2)
     have hnotSub : ¬ ℬ₀ ⊆ ({∅} : Finset (Finset (Fin n))) := fun hsub ↦ by
       have hle := (card_le_card hsub).trans (card_singleton (∅ : Finset (Fin n))).le; omega
     obtain ⟨B, hB, hBne⟩ := not_subset.mp hnotSub
-    have hB_pos : 1 ≤ #B := card_pos.mpr (nonempty_iff_ne_empty.mpr (by simpa using hBne))
+    have hB_pos : 1 ≤ #B := card_pos.mpr (ne_empty_iff_nonempty.mp (by simpa using hBne))
     have hle := h₀.card_le_pow_sub_left hB; rw [Fintype.card_fin] at hle
     exact hle.trans (Nat.pow_le_pow_right (by norm_num) (by omega))
   rcases n with _ | _ | _ | n
@@ -901,7 +906,7 @@ theorem not_isCancellativePair_witness :
   have h0 : ({0} : Finset (Fin 2)) ∈ ({{0}, ∅} : Finset (Finset (Fin 2))) := by simp
   have he : (∅ : Finset (Fin 2)) ∈ ({{0}, ∅} : Finset (Finset (Fin 2))) := by simp
   have hB : ({0} : Finset (Fin 2)) ∈ ({{0}} : Finset (Finset (Fin 2))) := by simp
-  exact singleton_ne_empty (0 : Fin 2) (h.1 h0 he hB (by simp))
+  exact (singleton_nonempty (0 : Fin 2)).ne_empty (h.1 h0 he hB (by simp))
 
 end Witnesses
 

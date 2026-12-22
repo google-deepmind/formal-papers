@@ -25,6 +25,11 @@ automorphism group of a group section `A / B`.
   coset action `b_H(G)` and `Reg_H(G, m)`.
 - `PaperLib.Subgroup.sectionNormalizer`, `PaperLib.Subgroup.sectionAutHom`,
   `PaperLib.Subgroup.inducedSectionAut`: `N_G(A/B)` and `Aut_G(A/B)`.
+
+## References
+
+* Nick Gill, Bianca Lodá, *Statistics for $S_n$ acting on $k$-sets*, arXiv:2101.08644 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,21 +150,23 @@ theorem natCard_regularTuples_eq (m : ℕ) :
   classical
   let R := {f : Fin m → Ω | IsRegularTuple G f}
   let _instR : MulAction G R :=
-    { smul := fun g f ↦ ⟨g • f.1, f.2.smul g⟩, one_smul := fun f ↦ Subtype.ext (one_smul G f.1)
-      mul_smul := fun g₁ g₂ f ↦ Subtype.ext (mul_smul g₁ g₂ f.1) }
+    { smul := fun g f ↦ ⟨g • f.val, f.property.smul g⟩, one_smul :=
+      fun f ↦ Subtype.ext (one_smul G f.val)
+      mul_smul := fun g₁ g₂ f ↦ Subtype.ext (mul_smul g₁ g₂ f.val) }
   have hfree : ∀ f : R, MulAction.stabilizer G f = ⊥ := fun f ↦
     (Subgroup.eq_bot_iff_forall _).mpr fun g hg ↦
-      (isRegularPoint_iff_smul_eq_self G f.1).mp f.2 g (congrArg Subtype.val hg)
+      (isRegularPoint_iff_smul_eq_self G f.val).mp f.property g (congrArg Subtype.val hg)
   have heq2 : MulAction.orbitRel.Quotient G R ≃ regularOrbits G Ω m :=
     { toFun := fun q ↦ Quotient.liftOn' q
-        (fun f : R ↦ (⟨Quotient.mk'' f.1, (mk_mem_regularOrbits_iff f.1).mpr f.2⟩ :
+        (fun f : R ↦ (⟨Quotient.mk'' f.val, (mk_mem_regularOrbits_iff f.val).mpr f.property⟩ :
           regularOrbits G Ω m))
         (fun _ _ ⟨g, hg⟩ ↦ Subtype.ext (Quotient.sound' ⟨g, congrArg Subtype.val hg⟩))
-      invFun := fun q ↦ Quotient.mk'' ⟨q.2.choose, q.2.choose_spec.2⟩
-      left_inv := fun q ↦ Quotient.inductionOn' q fun f ↦
-        let ⟨g, hg⟩ := Quotient.exact' ((mk_mem_regularOrbits_iff f.1).mpr f.2).choose_spec.1
+      invFun := fun q ↦ Quotient.mk'' ⟨q.property.choose, q.property.choose_spec.2⟩
+      left_inv := fun q ↦ Quotient.inductionOn q fun f ↦
+        let ⟨g, hg⟩ :=
+          Quotient.exact' ((mk_mem_regularOrbits_iff f.val).mpr f.property).choose_spec.1
         Quotient.sound' ⟨g, Subtype.ext hg⟩
-      right_inv := fun q ↦ Subtype.ext q.2.choose_spec.1 }
+      right_inv := fun q ↦ Subtype.ext q.property.choose_spec.1 }
   calc Nat.card R = Nat.card (MulAction.orbitRel.Quotient G R × G) :=
         Nat.card_congr (MulAction.selfEquivOrbitsQuotientProd hfree)
     _ = Nat.card (MulAction.orbitRel.Quotient G R) * Nat.card G := Nat.card_prod _ _
@@ -313,18 +320,18 @@ theorem regularOrbitCount_congr (eG : G₁ ≃* G₂) (eΩ : Ω₁ ≃ Ω₂)
     Quotient.liftOn' q (fun f ↦ Quotient.mk'' (eΩ.symm ∘ f)) fun _ _ ⟨g, hg⟩ ↦
       Quotient.sound' ⟨eG.symm g, funext fun i ↦ by rw [← hg]; simp [heq']⟩
   have eOrb : regularOrbits G₁ Ω₁ m ≃ regularOrbits G₂ Ω₂ m :=
-    { toFun := fun q ↦ ⟨mapO q.1, by
-        obtain ⟨f, hq, hf⟩ := q.2; rw [← hq]
+    { toFun := fun q ↦ ⟨mapO q.val, by
+        obtain ⟨f, hq, hf⟩ := q.property; rw [← hq]
         exact ⟨eΩ ∘ f, rfl, (isRegularTuple_iff_of_equivariant eG eΩ heq f).mpr hf⟩⟩
-      invFun := fun q ↦ ⟨invO q.1, by
-        obtain ⟨f, hq, hf⟩ := q.2; rw [← hq]
+      invFun := fun q ↦ ⟨invO q.val, by
+        obtain ⟨f, hq, hf⟩ := q.property; rw [← hq]
         exact ⟨eΩ.symm ∘ f, rfl,
           (isRegularTuple_iff_of_equivariant eG.symm eΩ.symm heq' f).mpr hf⟩⟩
       left_inv := fun ⟨q, _⟩ ↦ Subtype.ext <| show invO (mapO q) = q from
-        Quotient.inductionOn' q fun f ↦
+        Quotient.inductionOn q fun f ↦
           congrArg Quotient.mk'' (funext fun i ↦ eΩ.symm_apply_apply (f i))
       right_inv := fun ⟨q, _⟩ ↦ Subtype.ext <| show mapO (invO q) = q from
-        Quotient.inductionOn' q fun f ↦
+        Quotient.inductionOn q fun f ↦
           congrArg Quotient.mk'' (funext fun i ↦ eΩ.apply_symm_apply (f i)) }
   rw [regularOrbitCount_def, regularOrbitCount_def, Nat.card_congr eOrb]
 
@@ -607,26 +614,27 @@ private noncomputable def cosetProjFiberEquiv {H M : Subgroup G} (hHM : H ≤ M)
   let g₀ : G := Quotient.out y
   have hg₀ : QuotientGroup.mk (s := M) g₀ = y := Quotient.out_eq' y
   { toFun := fun x ↦
-      have hx_proj : QuotientGroup.mk (s := M) (Quotient.out x.1) = y := by
-        change cosetProj hHM (QuotientGroup.mk (s := H) (Quotient.out x.1)) = y
-        rw [show QuotientGroup.mk (s := H) (Quotient.out x.1) = x.1 from Quotient.out_eq' x.1, x.2]
+      have hx_proj : QuotientGroup.mk (s := M) (Quotient.out x.val) = y := by
+        change cosetProj hHM (QuotientGroup.mk (s := H) (Quotient.out x.val)) = y
+        rw [show QuotientGroup.mk (s :=
+          H) (Quotient.out x.val) = x.val from Quotient.out_eq' x.val, x.property]
       QuotientGroup.mk (s := H.subgroupOf M)
-        ⟨g₀⁻¹ * Quotient.out x.1, QuotientGroup.eq.mp (hg₀.trans hx_proj.symm)⟩
+        ⟨g₀⁻¹ * Quotient.out x.val, QuotientGroup.eq.mp (hg₀.trans hx_proj.symm)⟩
     invFun := fun q ↦ Quotient.liftOn' q (fun m : M ↦
-        ⟨QuotientGroup.mk (s := H) (g₀ * m.1), by
-          change QuotientGroup.mk (s := M) (g₀ * m.1) = y
+        ⟨QuotientGroup.mk (s := H) (g₀ * m.val), by
+          change QuotientGroup.mk (s := M) (g₀ * m.val) = y
           rw [← hg₀, QuotientGroup.eq]; simp [mul_assoc]⟩)
       fun _ _ hm ↦ Subtype.ext <| QuotientGroup.eq.mpr <| by
         simpa [mul_assoc] using Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hm)
     left_inv := fun x ↦ Subtype.ext <| by
-      change QuotientGroup.mk (s := H) (g₀ * (g₀⁻¹ * Quotient.out x.1)) = x.1
-      rw [mul_inv_cancel_left]; exact Quotient.out_eq' x.1
+      change QuotientGroup.mk (s := H) (g₀ * (g₀⁻¹ * Quotient.out x.val)) = x.val
+      rw [mul_inv_cancel_left]; exact Quotient.out_eq' x.val
     right_inv := fun q ↦ QuotientGroup.induction_on q fun m ↦ by
       change QuotientGroup.mk (s := H.subgroupOf M) ⟨g₀⁻¹ * Quotient.out _, _⟩ =
         QuotientGroup.mk (s := H.subgroupOf M) m
       rw [QuotientGroup.eq, Subgroup.mem_subgroupOf]
       simpa [mul_assoc] using QuotientGroup.eq.mp
-        (Quotient.out_eq' (QuotientGroup.mk (s := H) (g₀ * m.1))) }
+        (Quotient.out_eq' (QuotientGroup.mk (s := H) (g₀ * m.val))) }
 
 /-- If `H ≤ M` have the same normal core in a finite group `G`, then
 `H.relIndex M ^ m * regularOrbitCount M m ≤ regularOrbitCount H m`. -/
@@ -646,36 +654,37 @@ theorem relIndex_pow_mul_regularOrbitCount_le_of_le_of_normalCore_eq [Finite G]
           (QuotientGroup.mk g) fun i ↦ by
             simpa [projT, cosetProj_smul] using congrArg (cosetProj hHM) (hq i)
         rw [QuotientGroup.eq_one_iff] at hgM ⊢; rwa [hcore]
-  let rep (q : MulAction.regularOrbits (G ⧸ M.normalCore) (G ⧸ M) m) : Fin m → G ⧸ M := q.2.choose
+  let rep (q : MulAction.regularOrbits (G ⧸ M.normalCore) (G ⧸ M) m) : Fin m → G ⧸ M :=
+    q.property.choose
   let Fib (q : MulAction.regularOrbits (G ⧸ M.normalCore) (G ⧸ M) m) :=
     {f : Fin m → G ⧸ H // projT f = rep q}
   let ι : (Σ q, Fib q) → MulAction.regularOrbits (G ⧸ H.normalCore) (G ⧸ H) m :=
-    fun ⟨q, f⟩ ↦ ⟨Quotient.mk'' f.1, (MulAction.mk_mem_regularOrbits_iff f.1).mpr
-      (hreg_lift f.1 (f.2.symm ▸ q.2.choose_spec.2))⟩
+    fun ⟨q, f⟩ ↦ ⟨Quotient.mk'' f.val, (MulAction.mk_mem_regularOrbits_iff f.val).mpr
+      (hreg_lift f.val (f.property.symm ▸ q.property.choose_spec.2))⟩
   have hinj : Function.Injective ι := fun ⟨q₁, f₁⟩ ⟨q₂, f₂⟩ hEq ↦ by
     obtain ⟨g', hg'⟩ := Quotient.exact' (congrArg Subtype.val hEq)
     induction g' using QuotientGroup.induction_on with
     | H g =>
-      have hgf : g • f₂.1 = f₁.1 := hg'
+      have hgf : g • f₂.val = f₁.val := hg'
       have hgproj : g • rep q₂ = rep q₁ := by
-        calc g • rep q₂ = g • projT f₂.1 := by rw [f₂.2]
-          _ = projT (g • f₂.1) := (hproj_smul g f₂.1).symm
-          _ = rep q₁ := by rw [hgf, f₁.2]
+        calc g • rep q₂ = g • projT f₂.val := by rw [f₂.property]
+          _ = projT (g • f₂.val) := (hproj_smul g f₂.val).symm
+          _ = rep q₁ := by rw [hgf, f₁.property]
       have hqEq : q₁ = q₂ := Subtype.ext <| by
-        rw [← q₁.2.choose_spec.1, ← q₂.2.choose_spec.1]
+        rw [← q₁.property.choose_spec.1, ← q₂.property.choose_spec.1]
         exact Quotient.sound' ⟨QuotientGroup.mk g, hgproj⟩
       subst hqEq
-      have hgM := (MulAction.isRegularTuple_iff_forall_smul_eq _ _).mp q₁.2.choose_spec.2
+      have hgM := (MulAction.isRegularTuple_iff_forall_smul_eq _ _).mp q₁.property.choose_spec.2
         (QuotientGroup.mk g) fun i ↦ congrFun hgproj i
       have hgH : (QuotientGroup.mk (s := H.normalCore) g : G ⧸ H.normalCore) = 1 := by
         rw [QuotientGroup.eq_one_iff] at hgM ⊢; rwa [hcore]
       exact Sigma.ext rfl <| heq_of_eq <| Subtype.ext <| by
-        calc f₁.1 = (QuotientGroup.mk (s := H.normalCore) g) • f₂.1 := hg'.symm
-          _ = f₂.1 := by rw [hgH, one_smul]
+        calc f₁.val = (QuotientGroup.mk (s := H.normalCore) g) • f₂.val := hg'.symm
+          _ = f₂.val := by rw [hgH, one_smul]
   have hcard_fib : ∀ q, Nat.card (Fib q) = H.relIndex M ^ m := fun q ↦ by
     have eFib : Fib q ≃ ((i : Fin m) → {x : G ⧸ H // cosetProj hHM x = rep q i}) :=
-      { toFun := fun f i ↦ ⟨f.1 i, congrFun f.2 i⟩
-        invFun := fun g ↦ ⟨fun i ↦ (g i).1, funext fun i ↦ (g i).2⟩
+      { toFun := fun f i ↦ ⟨f.val i, congrFun f.property i⟩
+        invFun := fun g ↦ ⟨fun i ↦ (g i).val, funext fun i ↦ (g i).property⟩
         left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr (eFib.trans (Equiv.piCongrRight fun i ↦ cosetProjFiberEquiv hHM (rep q i))),
       Nat.card_fun, Nat.card_fin, ← Subgroup.index_eq_card, Subgroup.relIndex]
@@ -748,33 +757,38 @@ def sectionAutHom (A B : Subgroup G) [(B.subgroupOf A).Normal] :
     sectionNormalizer A B →* MulAut (A ⧸ B.subgroupOf A) where
   toFun x :=
     let φ : A ≃* A :=
-      { toFun := fun a ↦ ⟨x.1 * a.1 * x.1⁻¹, (Subgroup.mem_normalizer_iff.mp x.2.1 a.1).mp a.2⟩
+      { toFun := fun a ↦ ⟨x.val * a.val * x.val⁻¹,
+        (Subgroup.mem_normalizer_iff.mp x.property.1 a.val).mp a.property⟩
         invFun := fun a ↦
-          ⟨x.1⁻¹ * a.1 * x.1, (Subgroup.mem_normalizer_iff''.mp x.2.1 a.1).mp a.2⟩
+          ⟨x.val⁻¹ * a.val * x.val,
+            (Subgroup.mem_normalizer_iff''.mp x.property.1 a.val).mp a.property⟩
         left_inv := fun _ ↦ Subtype.ext (by group)
         right_inv := fun _ ↦ Subtype.ext (by group)
         map_mul' := fun _ _ ↦ Subtype.ext (by simp only [Subgroup.coe_mul]; group) }
     have hmap : (B.subgroupOf A).map φ.toMonoidHom = B.subgroupOf A := by
       ext a; simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, Subgroup.mem_subgroupOf]
-      refine ⟨fun ⟨b, hbB, hba⟩ ↦ ?_, fun haB ↦ ⟨⟨x.1⁻¹ * a.1 * x.1,
-        (Subgroup.mem_normalizer_iff''.mp x.2.1 a.1).mp a.2⟩,
-        (Subgroup.mem_normalizer_iff''.mp x.2.2 a.1).mp haB, Subtype.ext (by simp [φ]; group)⟩⟩
-      rw [← congrArg Subtype.val hba]; exact (Subgroup.mem_normalizer_iff.mp x.2.2 b.1).mp hbB
+      refine ⟨fun ⟨b, hbB, hba⟩ ↦ ?_, fun haB ↦ ⟨⟨x.val⁻¹ * a.val * x.val,
+        (Subgroup.mem_normalizer_iff''.mp x.property.1 a.val).mp a.property⟩,
+        (Subgroup.mem_normalizer_iff''.mp x.property.2 a.val).mp haB,
+          Subtype.ext (by simp [φ]; group)⟩⟩
+      rw [← congrArg Subtype.val hba]; exact
+        (Subgroup.mem_normalizer_iff.mp x.property.2 b.val).mp hbB
     QuotientGroup.congr (B.subgroupOf A) (B.subgroupOf A) φ hmap
   map_one' := MulEquiv.ext fun q ↦ QuotientGroup.induction_on q fun a ↦ by
-    change QuotientGroup.mk (s := B.subgroupOf A) ⟨1 * a.1 * 1⁻¹, _⟩ =
+    change QuotientGroup.mk (s := B.subgroupOf A) ⟨1 * a.val * 1⁻¹, _⟩ =
       QuotientGroup.mk (s := B.subgroupOf A) a
     congr 1; ext; simp
   map_mul' x y := MulEquiv.ext fun q ↦ QuotientGroup.induction_on q fun a ↦ by
-    change QuotientGroup.mk (s := B.subgroupOf A) ⟨(x.1 * y.1) * a.1 * (x.1 * y.1)⁻¹, _⟩ =
-      QuotientGroup.mk (s := B.subgroupOf A) ⟨x.1 * (y.1 * a.1 * y.1⁻¹) * x.1⁻¹, _⟩
+    change QuotientGroup.mk (s := B.subgroupOf A) ⟨(x.val * y.val) * a.val * (x.val * y.val)⁻¹, _⟩ =
+      QuotientGroup.mk (s := B.subgroupOf A) ⟨x.val * (y.val * a.val * y.val⁻¹) * x.val⁻¹, _⟩
     congr 1; ext; group
 
 @[simp, grind =]
 theorem sectionAutHom_apply_mk (A B : Subgroup G) [(B.subgroupOf A).Normal]
     (x : sectionNormalizer A B) (a : A) :
     sectionAutHom A B x (QuotientGroup.mk a) =
-      QuotientGroup.mk ⟨x.1 * a.1 * x.1⁻¹, (Subgroup.mem_normalizer_iff.mp x.2.1 a.1).mp a.2⟩ := by
+      QuotientGroup.mk ⟨x.val * a.val * x.val⁻¹,
+        (Subgroup.mem_normalizer_iff.mp x.property.1 a.val).mp a.property⟩ := by
   rfl
 
 @[simp, grind =]
@@ -782,7 +796,8 @@ theorem sectionAutHom_symm_apply_mk (A B : Subgroup G) [(B.subgroupOf A).Normal]
     (x : sectionNormalizer A B) (a : A) :
     (sectionAutHom A B x).symm (QuotientGroup.mk a) =
       QuotientGroup.mk
-        ⟨x.1⁻¹ * a.1 * x.1, (Subgroup.mem_normalizer_iff''.mp x.2.1 a.1).mp a.2⟩ := by
+        ⟨x.val⁻¹ * a.val * x.val,
+          (Subgroup.mem_normalizer_iff''.mp x.property.1 a.val).mp a.property⟩ := by
   rfl
 
 /-- The group `Aut_G(A/B)` of `G`-induced automorphisms of the section `A / B`. -/

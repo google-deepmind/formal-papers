@@ -8,7 +8,10 @@ import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Moments.Basic
-import TauCeti.Probability.Moments.Bernstein
+import TauCeti.Probability.Moments.Bernstein.Basic
+import TauCeti.Probability.Moments.Bernstein.Freedman
+import TauCeti.Probability.Moments.Bernstein.Maximal
+import TauCeti.Probability.Moments.Bernstein.Moment
 
 /-!
 # Sub-Gamma Random Variables and Boucheron–Lugosi–Massart Cumulant Calculus
@@ -55,6 +58,11 @@ and probability spaces, following Boucheron, Lugosi, and Massart:
   `ProbabilityTheory.HasTwoSidedSubGammaMGF.measureReal_abs_ge_le`,
   `ProbabilityTheory.HasTwoSidedSubGammaMGF.measureReal_abs_gt_quantile_le`,
   `ProbabilityTheory.HasTwoSidedSubGammaMGF.measureReal_abs_ge_quantile_le`
+
+## References
+
+* Cong Ma, Reese Pathak, Martin J. Wainwright, *Optimally tackling covariate shift in RKHS-based
+  nonparametric regression*, arXiv:2205.02986 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -503,7 +511,7 @@ theorem hasTwoSidedSubGammaMGF_zero_right_iff :
 
 /-- Any measure supporting a right-tail sub-gamma random variable is finite. -/
 theorem HasSubGammaMGF.isFiniteMeasure (h : HasSubGammaMGF X v c μ) : IsFiniteMeasure μ :=
-  TauCeti.isFiniteMeasure_of_zero_mem_integrableExpSet
+  TauCeti.zero_mem_integrableExpSet_iff.mp
     (h.integrable_exp_mul (t := 0) le_rfl (by simp))
 
 /-- Any measure supporting a right-tail sub-gamma variable has total mass `μ Set.univ ≤ 1`. -/
@@ -610,7 +618,7 @@ theorem HasSubGammaMGF.sum_of_iIndepFun [IsProbabilityMeasure μ] {ι : Type*}
   have hX_meas : ∀ i ∈ s, AEMeasurable (X i) μ := fun i hi ↦ (hX i hi).aemeasurable
   have hX_mono : ∀ i ∈ s, HasSubGammaMGF (X i) (v i) C μ :=
     fun i hi ↦ (hX i hi).mono le_rfl (Finset.le_sup hi)
-  refine ⟨fun _ ht hCt ↦ h_indep.integrable_exp_mul_sum_of_aemeasurable hX_meas
+  refine ⟨fun _ ht hCt ↦ h_indep.integrable_exp_mul_fun_sum
       fun i hi ↦ (hX_mono i hi).integrable_exp_mul ht hCt, fun t ht hCt ↦ ?_⟩
   rw [h_indep.mgf_sum_of_aemeasurable hX_meas]
   calc ∏ i ∈ s, mgf (X i) μ t
@@ -890,7 +898,7 @@ everywhere, i.e. `μ {ω | 0 < X ω} = 0`. -/
 theorem HasSubGammaMGF.measure_gt_zero_eq_zero (h : HasSubGammaMGF X 0 0 μ) :
     μ {ω | 0 < X ω} = 0 := by
   let _ := h.isFiniteMeasure
-  have hs : {ω | 0 < X ω} = ⋃ q : {q : ℚ // 0 < q}, {ω | (q.1 : ℝ) ≤ X ω} := by
+  have hs : {ω | 0 < X ω} = ⋃ q : {q : ℚ // 0 < q}, {ω | (q.val : ℝ) ≤ X ω} := by
     ext ω; simp only [Set.mem_ofPred_eq, mem_iUnion, Subtype.exists]
     exact ⟨fun hx ↦ let ⟨q, hq0, hqx⟩ := exists_rat_btwn hx; ⟨q, Rat.cast_pos.mp hq0, hqx.le⟩,
       fun ⟨q, hq, hqx⟩ ↦ (Rat.cast_pos.mpr hq).trans_le hqx⟩

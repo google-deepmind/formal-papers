@@ -1,7 +1,10 @@
 module
 
 public import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.HeckeZetaAux
-public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.ConjAverage
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Idempotent
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Periods
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 
@@ -409,7 +412,7 @@ private def subCharUnitaryWeight (H : Subgroup Gal(L/F)) (χ : H →* ℂˣ) :
 /-- The primitive Hecke multiplicative ideal weight attached to `(H, χ)` over `L^H`. -/
 private def subCharWeight (H : Subgroup Gal(L/F)) (χ : H →* ℂˣ) :
     TauCeti.MultiplicativeIdealWeight (IntermediateField.fixedField H) :=
-  (subCharUnitaryWeight F L H χ).1
+  (subCharUnitaryWeight F L H χ).val
 
 private theorem subCharWeight_eq (H : Subgroup Gal(L/F)) (χ : H →* ℂˣ) :
     subCharWeight F L H χ =
@@ -595,13 +598,13 @@ private theorem indClassFun_apply_pow_eq_sum_primesOver
             if h : (Quotient.out t)⁻¹ * σ ^ m * Quotient.out t ∈ H then
               (χ ⟨(Quotient.out t)⁻¹ * σ ^ m * Quotient.out t, h⟩ : ℂ) else 0) =
         ∑ 𝔮 : 𝔭.asIdeal.primesOver (𝓞 K_H),
-          if 𝔮.1.inertiaDeg (𝓞 F) ∣ m then
-            (𝔮.1.inertiaDeg (𝓞 F) : ℂ) *
-              (subCharWeight F L H χ 𝔮.1) ^ (m / 𝔮.1.inertiaDeg (𝓞 F))
+          if 𝔮.val.inertiaDeg (𝓞 F) ∣ m then
+            (𝔮.val.inertiaDeg (𝓞 F) : ℂ) *
+              (subCharWeight F L H χ 𝔮.val) ^ (m / 𝔮.val.inertiaDeg (𝓞 F))
           else 0 := by
     refine Finset.sum_congr rfl fun 𝔮 _ ↦ ?_
     obtain ⟨t₀, ht₀⟩ := Ideal.primesOverOfCoset_surjective 𝔭.asIdeal Q₀.asIdeal H (𝓞 K_H) 𝔮
-    have hcard_fib : (Finset.univ.filter (fun t ↦ Φ t = 𝔮)).card = 𝔮.1.inertiaDeg (𝓞 F) := by
+    have hcard_fib : (Finset.univ.filter (fun t ↦ Φ t = 𝔮)).card = 𝔮.val.inertiaDeg (𝓞 F) := by
       have hset : (Finset.univ.filter (fun t ↦ Φ t = 𝔮) : Set (Gal(L/F) ⧸ H)) =
           MulAction.orbit (MulAction.stabilizer Gal(L/F) Q₀.asIdeal) t₀ := by
         ext t
@@ -609,9 +612,9 @@ private theorem indClassFun_apply_pow_eq_sum_primesOver
         exact Ideal.primesOverOfCoset_eq_iff 𝔭.asIdeal Q₀.asIdeal H (𝓞 K_H) t t₀
       have hncard := Ideal.card_orbit_stabilizer_coset 𝔭.asIdeal Q₀.asIdeal H (𝓞 K_H) t₀
       rw [ht₀] at hncard
-      have hram1 : 𝔮.1.ramificationIdx (𝓞 F) = 1 := by
+      have hram1 : 𝔮.val.ramificationIdx (𝓞 F) = 1 := by
         obtain ⟨x, hx⟩ := QuotientGroup.mk_surjective t₀
-        have h𝔮x : 𝔮.1 = (x⁻¹ • Q₀.asIdeal).under (𝓞 K_H) := by
+        have h𝔮x : 𝔮.val = (x⁻¹ • Q₀.asIdeal).under (𝓞 K_H) := by
           rw [← ht₀, ← hx, Ideal.coe_primesOverOfCoset_mk]
         have hurx : Algebra.IsUnramifiedAt (𝓞 F) (x⁻¹ • Q₀.asIdeal) :=
           (Q₀.asIdeal.isUnramifiedAt_pointwise_smul_iff x⁻¹).mpr inferInstance
@@ -624,12 +627,12 @@ private theorem indClassFun_apply_pow_eq_sum_primesOver
     have hterm_const : ∀ t ∈ Finset.univ.filter (fun t ↦ Φ t = 𝔮),
         (if h : (Quotient.out t)⁻¹ * σ ^ m * Quotient.out t ∈ H then
           (χ ⟨(Quotient.out t)⁻¹ * σ ^ m * Quotient.out t, h⟩ : ℂ) else 0) =
-        (if 𝔮.1.inertiaDeg (𝓞 F) ∣ m then
-          (subCharWeight F L H χ 𝔮.1) ^ (m / 𝔮.1.inertiaDeg (𝓞 F)) else 0) := by
+        (if 𝔮.val.inertiaDeg (𝓞 F) ∣ m then
+          (subCharWeight F L H χ 𝔮.val) ^ (m / 𝔮.val.inertiaDeg (𝓞 F)) else 0) := by
       intro t ht
       have hΦt : Φ t = 𝔮 := (Finset.mem_filter.mp ht).2
       set x : Gal(L/F) := Quotient.out t
-      have hQx_eq : (x⁻¹ • Q₀.asIdeal).under (𝓞 K_H) = 𝔮.1 := by
+      have hQx_eq : (x⁻¹ • Q₀.asIdeal).under (𝓞 K_H) = 𝔮.val := by
         have hmk : (x : Gal(L/F) ⧸ H) = t := Quotient.out_eq t
         rw [← hΦt, ← hmk]
         exact (Ideal.coe_primesOverOfCoset_mk 𝔭.asIdeal Q₀.asIdeal H (𝓞 K_H) x).symm
@@ -645,17 +648,17 @@ private theorem indClassFun_apply_pow_eq_sum_primesOver
         simpa only [inv_inv] using hσ.conj x⁻¹
       have hpow_conj : x⁻¹ * σ ^ m * x = (x⁻¹ * σ * x) ^ m := by
         simpa [MulAut.conj_apply] using map_pow (MulAut.conj x⁻¹) σ m
-      have hmem_iff : x⁻¹ * σ ^ m * x ∈ H ↔ 𝔮.1.inertiaDeg (𝓞 F) ∣ m := by
+      have hmem_iff : x⁻¹ * σ ^ m * x ∈ H ↔ 𝔮.val.inertiaDeg (𝓞 F) ∣ m := by
         rw [hpow_conj, pow_mem_iff_inertiaDeg_dvd F L hφx m, hQx_eq]
-      by_cases hdvd : 𝔮.1.inertiaDeg (𝓞 F) ∣ m
+      by_cases hdvd : 𝔮.val.inertiaDeg (𝓞 F) ∣ m
       · have hmem : x⁻¹ * σ ^ m * x ∈ H := hmem_iff.mpr hdvd
         simp only [hmem, hdvd, dite_true, ite_true]
-        have hfmem : (x⁻¹ * σ * x) ^ 𝔮.1.inertiaDeg (𝓞 F) ∈ H := by
+        have hfmem : (x⁻¹ * σ * x) ^ 𝔮.val.inertiaDeg (𝓞 F) ∈ H := by
           rw [pow_mem_iff_inertiaDeg_dvd F L hφx, hQx_eq]
         have hw := subCharWeight_under_eq_apply_pow F L χ hQx_ne hφx hQx_eq hfmem
         have hpow_eq : (⟨x⁻¹ * σ ^ m * x, hmem⟩ : H) =
-            (⟨(x⁻¹ * σ * x) ^ 𝔮.1.inertiaDeg (𝓞 F), hfmem⟩ : H) ^
-              (m / 𝔮.1.inertiaDeg (𝓞 F)) := by
+            (⟨(x⁻¹ * σ * x) ^ 𝔮.val.inertiaDeg (𝓞 F), hfmem⟩ : H) ^
+              (m / 𝔮.val.inertiaDeg (𝓞 F)) := by
           ext
           simp only [Subgroup.coe_pow, ← pow_mul, Nat.mul_div_cancel' hdvd, hpow_conj]
         rw [hpow_eq, map_pow, Units.val_pow_eq_pow_val, hw]
@@ -664,8 +667,8 @@ private theorem indClassFun_apply_pow_eq_sum_primesOver
     rw [Finset.sum_congr rfl hterm_const, Finset.sum_const, nsmul_eq_mul, hcard_fib]
     split_ifs <;> simp
   rw [hsum_eq]
-  refine Finset.sum_bij (fun 𝔮 _ ↦ 𝔮.1)
-    (fun 𝔮 _ ↦ (IsDedekindDomain.mem_primesOverFinset_iff 𝔭.ne_bot (𝓞 K_H)).mpr 𝔮.2)
+  refine Finset.sum_bij (fun 𝔮 _ ↦ 𝔮.val)
+    (fun 𝔮 _ ↦ (IsDedekindDomain.mem_primesOverFinset_iff 𝔭.ne_bot (𝓞 K_H)).mpr 𝔮.property)
     (fun 𝔮₁ _ 𝔮₂ _ h ↦ Subtype.ext h)
     (fun 𝔮 h𝔮 ↦ ⟨⟨𝔮, (IsDedekindDomain.mem_primesOverFinset_iff 𝔭.ne_bot (𝓞 K_H)).mp h𝔮⟩,
       Finset.mem_univ _, rfl⟩)
@@ -872,9 +875,9 @@ private def badPrimesOver (H : Subgroup Gal(L/F)) :
           I ∈ IsDedekindDomain.primesOverFinset 𝔭.asIdeal
             (𝓞 ↥(IntermediateField.fixedField H))}) ↦
         have hmem := (IsDedekindDomain.mem_primesOverFinset_iff 𝔭.ne_bot
-          (𝓞 ↥(IntermediateField.fixedField H))).mp 𝔮.2
-        let _ : 𝔮.1.LiesOver 𝔭.asIdeal := hmem.2
-        ⟨𝔮.1, hmem.1, Ideal.ne_bot_of_liesOver_of_ne_bot 𝔭.ne_bot 𝔮.1⟩
+          (𝓞 ↥(IntermediateField.fixedField H))).mp 𝔮.property
+        let _ : 𝔮.val.LiesOver 𝔭.asIdeal := hmem.2
+        ⟨𝔮.val, hmem.1, Ideal.ne_bot_of_liesOver_of_ne_bot 𝔭.ne_bot 𝔮.val⟩
 
 omit [IsGalois F L] in
 private theorem mem_badPrimesOver_iff (H : Subgroup Gal(L/F))
@@ -978,9 +981,9 @@ private theorem exp_tsum_unramifiedLocalLogTerm_eq_subCharLStrip
       HeightOneSpectrum (𝓞 K_H) :=
     Equiv.ofBijective
       (fun p ↦
-        have hmem := (IsDedekindDomain.mem_primesOverFinset_iff p.1.ne_bot (𝓞 K_H)).mp p.2.2
-        let _ : p.2.1.LiesOver p.1.asIdeal := hmem.2
-        ⟨p.2.1, hmem.1, Ideal.ne_bot_of_liesOver_of_ne_bot p.1.ne_bot p.2.1⟩)
+        have hmem := (IsDedekindDomain.mem_primesOverFinset_iff p.1.ne_bot (𝓞 K_H)).mp p.2.property
+        let _ : p.2.val.LiesOver p.1.asIdeal := hmem.2
+        ⟨p.2.val, hmem.1, Ideal.ne_bot_of_liesOver_of_ne_bot p.1.ne_bot p.2.val⟩)
       ⟨fun ⟨𝔭₁, I₁, hI₁⟩ ⟨𝔭₂, I₂, hI₂⟩ h ↦ by
         have hI : I₁ = I₂ := congrArg HeightOneSpectrum.asIdeal h
         subst hI
@@ -993,7 +996,7 @@ private theorem exp_tsum_unramifiedLocalLogTerm_eq_subCharLStrip
            ⟨P.isPrime, inferInstance⟩⟩, HeightOneSpectrum.ext rfl⟩⟩
   have he_asIdeal (𝔭 : HeightOneSpectrum (𝓞 F))
       (x : {I : Ideal (𝓞 K_H) // I ∈ IsDedekindDomain.primesOverFinset 𝔭.asIdeal (𝓞 K_H)}) :
-      (e ⟨𝔭, x⟩).asIdeal = x.1 := rfl
+      (e ⟨𝔭, x⟩).asIdeal = x.val := rfl
   have hsum_sig := e.hasSum_iff.mpr hlog_summ.hasSum
   have houter := hsum_sig.sigma fun _ ↦ hasSum_fintype _
   have hfiber (𝔭 : HeightOneSpectrum (𝓞 F)) :
@@ -1008,7 +1011,7 @@ private theorem exp_tsum_unramifiedLocalLogTerm_eq_subCharLStrip
       have hmem : e ⟨𝔭, x⟩ ∈ S_H := by
         rw [mem_badPrimesOver_iff]
         have hunder : (e ⟨𝔭, x⟩).under (𝓞 F) = 𝔭 := by
-          have hm := (IsDedekindDomain.mem_primesOverFinset_iff 𝔭.ne_bot (𝓞 K_H)).mp x.2
+          have hm := (IsDedekindDomain.mem_primesOverFinset_iff 𝔭.ne_bot (𝓞 K_H)).mp x.property
           exact HeightOneSpectrum.ext hm.2.over.symm
         rwa [hunder]
       simp [w_s, TauCeti.MultiplicativeIdealWeight.restrictAway_apply, hmem]
@@ -1019,10 +1022,10 @@ private theorem exp_tsum_unramifiedLocalLogTerm_eq_subCharLStrip
       have hnotmem : e ⟨𝔭, x⟩ ∉ S_H := by
         rw [mem_badPrimesOver_iff]
         have hunder : (e ⟨𝔭, x⟩).under (𝓞 F) = 𝔭 := by
-          have hm := (IsDedekindDomain.mem_primesOverFinset_iff 𝔭.ne_bot (𝓞 K_H)).mp x.2
+          have hm := (IsDedekindDomain.mem_primesOverFinset_iff 𝔭.ne_bot (𝓞 K_H)).mp x.property
           exact HeightOneSpectrum.ext hm.2.over.symm
         rwa [hunder]
-      have hgood : x.1.IsPrimeTo (S_H : Set (HeightOneSpectrum (𝓞 K_H))) := by
+      have hgood : x.val.IsPrimeTo (S_H : Set (HeightOneSpectrum (𝓞 K_H))) := by
         rw [← he_asIdeal 𝔭 x]
         exact Ideal.isPrimeTo_asIdeal_iff.mpr (Finset.mem_coe.not.mpr hnotmem)
       simp only [Function.comp_apply, w_s, TauCeti.MultiplicativeIdealWeight.restrictAway_apply,
@@ -1276,7 +1279,7 @@ theorem sum_subCharOrd_eq_zero_of_monomialIndHom_eq_zero
     dsimp only [Fpos, Fneg]
     have hexp_eq := congrArg Complex.exp hsplit
     rw [Complex.exp_sum, Complex.exp_sum] at hexp_eq
-    simpa only [Complex.exp_nat_mul, hL_exp] using hexp_eq
+    simpa only [exp_natCast_mul, hL_exp] using hexp_eq
   have hev : Fpos =ᶠ[𝓝 (2 : ℂ)] Fneg := by
     filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds
       (by norm_num : (1 : ℝ) < (2 : ℂ).re)] with z hz

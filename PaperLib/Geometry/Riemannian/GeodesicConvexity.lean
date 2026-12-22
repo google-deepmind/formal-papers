@@ -29,6 +29,12 @@ locally Lipschitz, and in particular continuous, under standard Lean axioms.
   `f : M → ℝ` on a Hadamard manifold is locally Lipschitz.
 - `RiemannianGeometry.continuous_of_geodesicallyConvex`: every geodesically convex function
   `f : M → ℝ` on a Hadamard manifold is continuous.
+
+## References
+
+* Zhanyuan Cai, Emre Sahinoglu, Shahin Shahrampour, *Curvature-Independent Regret Bounds for
+  Distributed Online Optimization on Hadamard Manifolds*, arXiv:2609.13646 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -226,7 +232,7 @@ private theorem exists_isOpen_nonempty_bddAbove_of_geodesicallyConvex
         exact (hstep_le ⟨k, hk⟩ (Gstep k t) (ht ⟨k, hk⟩)).trans (max_le ih (hB_q ⟨k, hk⟩))
       · rw [show Gstep (k + 1) t = Gstep k t from iterStep_succ_not_lt p₀ step hk t]
         exact ih
-  have hGstep_single_le (k : ℕ) (j : Fin d) (s : ℝ) (hk : k ≤ j.1) :
+  have hGstep_single_le (k : ℕ) (j : Fin d) (s : ℝ) (hk : k ≤ j.val) :
       Gstep k (s • Pi.single j 1) = p₀ := by
     induction k with
     | zero => rfl
@@ -234,14 +240,14 @@ private theorem exists_isOpen_nonempty_bddAbove_of_geodesicallyConvex
       have hk_lt : k < d := lt_of_lt_of_le (Nat.lt_succ_self k |>.trans_le hk) j.isLt.le
       have hne : (⟨k, hk_lt⟩ : Fin d) ≠ j := by
         intro heq
-        have hval : k = j.1 := congrArg Fin.val heq
+        have hval : k = j.val := congrArg Fin.val heq
         omega
       rw [show Gstep (k + 1) (s • Pi.single j 1) =
           step ⟨k, hk_lt⟩ (Gstep k (s • Pi.single j 1)) ((s • Pi.single j (1 : ℝ)) ⟨k, hk_lt⟩) from
           iterStep_succ_lt p₀ step hk_lt _,
         Pi.smul_apply, Pi.single_apply, ite_eq_right_iff.mpr fun h ↦ absurd h hne,
         smul_zero, hstep_zero, ih (Nat.le_of_succ_le hk)]
-  have hGstep_single_gt (k : ℕ) (j : Fin d) (s : ℝ) (hk : j.1 < k) :
+  have hGstep_single_gt (k : ℕ) (j : Fin d) (s : ℝ) (hk : j.val < k) :
       Gstep k (s • Pi.single j 1) = riemannianExp I M p₀ (s • b j) := by
     induction k with
     | zero => exact absurd hk (Nat.not_lt_zero _)
@@ -250,7 +256,7 @@ private theorem exists_isOpen_nonempty_bddAbove_of_geodesicallyConvex
       · by_cases hkd : k < d
         · have hne : (⟨k, hkd⟩ : Fin d) ≠ j := by
             intro h
-            have hval : k = j.1 := congrArg Fin.val h
+            have hval : k = j.val := congrArg Fin.val h
             omega
           rw [show Gstep (k + 1) (s • Pi.single j 1) =
               step ⟨k, hkd⟩ (Gstep k (s • Pi.single j 1)) ((s • Pi.single j (1 : ℝ)) ⟨k, hkd⟩) from

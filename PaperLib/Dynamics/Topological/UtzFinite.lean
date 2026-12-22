@@ -34,6 +34,11 @@ invertibility and compactness hypotheses as well as non-vacuity on finite compac
   `Dynamics.isPositivelyExpansive_addRight_one_int`: sharpness and non-vacuity witnesses via the
   identity on `Set.Icc (0 : ℤ) 1`, the non-bijective one-sided shift `oneSidedShift Bool` on
   `ℕ → Bool`, and the unit translation `Homeomorph.addRight (1 : ℤ)` on `ℤ`.
+
+## References
+
+* S. Bautista, W. Jung, C. A. Morales, *Characterizing expansivity through $C^*$-algebras*,
+  arXiv:2510.17255 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

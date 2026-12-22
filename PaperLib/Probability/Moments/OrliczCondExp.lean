@@ -34,6 +34,11 @@ Convex-analytic theory of the exponential Orlicz spaces $L^{\psi_\alpha}(\mu)$ f
    $\alpha = 1 / 2$, Pareto necessity of `MemOrliczPsi` in `psiOrliczNorm_condExp_le`, and a
    two-point $(1/8, 7/8)$ witness realizing sparse $\psi_2$ equality while exceeding unit
    constant in centering at $\alpha = 1$.
+
+## References
+
+* March Boedihardjo, Thomas Strohmer, Roman Vershynin, *Covariance loss, Szemeredi regularity,
+  and differential privacy*, arXiv:2301.02705 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -523,7 +528,7 @@ theorem not_convexOn_psiOrlicz_abs_half :
       norm_num [Finset.sum_range_succ, Nat.factorial] at ht
       linarith
     have hsq : Real.exp (1 / 2 : ℝ) ^ 2 = Real.exp 1 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← exp_natCast_mul]; norm_num
     nlinarith [Real.exp_pos (1 / 2 : ℝ)]
   have hexp1 : Real.exp ((1 : ℝ) ^ (1 / 2 : ℝ)) < 3 := by
     rw [Real.one_rpow]

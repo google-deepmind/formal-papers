@@ -63,6 +63,11 @@ carriers:
   superlinear power zero-trapping inequalities (`1 ≤ p` and `p = 3 / 2`).
 * `ODE.exists_nonzero_sol_hasDerivAt_rpow`, `ODE.exists_nonzero_sol_hasDerivAt_rpow_half`:
   sublinear Peano branching counterexamples (`p ∈ (0, 1)` and `p = 1 / 2`).
+
+## References
+
+* Nagesh Kale, *New Retarded Nonlinear Integral Inequalities of the Gronwall-Bellman-Pachpatte
+  Type and Their Applications*, arXiv:2310.06053 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

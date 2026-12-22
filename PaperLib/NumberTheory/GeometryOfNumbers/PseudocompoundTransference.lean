@@ -63,6 +63,11 @@ nonzero primal lattice points in the original coordinate box:
   `ZLattice.covolume_comap_stdPlanar_unitBasis_eq`,
   `ZLattice.covolume_comap_stdPlanar_twoBasis_lt`,
   `ZLattice.mahler_pseudocompound_transference_stdLattice_witness`.
+
+## References
+
+* Oleg N. German, *An analogue of Mahler's transference theorem for multiplicative Diophantine
+  approximation*, arXiv:2301.01646 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,35 +228,35 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Integer inner-product pairing `x ↦ ⟪v, x⟫` on `L` for `v ∈ ZLattice.dual L`. -/
 private def dualPairingHom (L : Submodule ℤ E) {v : E} (hv : v ∈ dual L) : L →ₗ[ℤ] ℤ where
-  toFun x := (mem_dual.mp hv (x : E) x.2).choose
+  toFun x := (mem_dual.mp hv (x : E) x.property).choose
   map_add' x y := by
     apply Int.cast_injective (α := ℝ)
-    calc (((mem_dual.mp hv ((x + y : L) : E) (x + y).2).choose : ℤ) : ℝ)
+    calc (((mem_dual.mp hv ((x + y : L) : E) (x + y).property).choose : ℤ) : ℝ)
         = ⟪v, ((x + y : L) : E)⟫ :=
-          (mem_dual.mp hv ((x + y : L) : E) (x + y).2).choose_spec.symm
+          (mem_dual.mp hv ((x + y : L) : E) (x + y).property).choose_spec.symm
       _ = ⟪v, (x : E)⟫ + ⟪v, (y : E)⟫ := by rw [Submodule.coe_add, inner_add_right]
-      _ = ((mem_dual.mp hv (x : E) x.2).choose : ℝ) +
-            ((mem_dual.mp hv (y : E) y.2).choose : ℝ) :=
-          congrArg₂ (· + ·) (mem_dual.mp hv (x : E) x.2).choose_spec
-            (mem_dual.mp hv (y : E) y.2).choose_spec
-      _ = (((mem_dual.mp hv (x : E) x.2).choose +
-            (mem_dual.mp hv (y : E) y.2).choose : ℤ) : ℝ) := by
+      _ = ((mem_dual.mp hv (x : E) x.property).choose : ℝ) +
+            ((mem_dual.mp hv (y : E) y.property).choose : ℝ) :=
+          congrArg₂ (· + ·) (mem_dual.mp hv (x : E) x.property).choose_spec
+            (mem_dual.mp hv (y : E) y.property).choose_spec
+      _ = (((mem_dual.mp hv (x : E) x.property).choose +
+            (mem_dual.mp hv (y : E) y.property).choose : ℤ) : ℝ) := by
           push_cast; rfl
   map_smul' c x := by
     apply Int.cast_injective (α := ℝ)
-    calc (((mem_dual.mp hv ((c • x : L) : E) (c • x).2).choose : ℤ) : ℝ)
+    calc (((mem_dual.mp hv ((c • x : L) : E) (c • x).property).choose : ℤ) : ℝ)
         = ⟪v, ((c • x : L) : E)⟫ :=
-          (mem_dual.mp hv ((c • x : L) : E) (c • x).2).choose_spec.symm
+          (mem_dual.mp hv ((c • x : L) : E) (c • x).property).choose_spec.symm
       _ = (c : ℝ) * ⟪v, (x : E)⟫ := by
           rw [SetLike.val_smul, ← Int.cast_smul_eq_zsmul ℝ, real_inner_smul_right]
-      _ = (c : ℝ) * ((mem_dual.mp hv (x : E) x.2).choose : ℝ) :=
-          congrArg ((c : ℝ) * ·) (mem_dual.mp hv (x : E) x.2).choose_spec
-      _ = (((RingHom.id ℤ c • (mem_dual.mp hv (x : E) x.2).choose) : ℤ) : ℝ) := by
+      _ = (c : ℝ) * ((mem_dual.mp hv (x : E) x.property).choose : ℝ) :=
+          congrArg ((c : ℝ) * ·) (mem_dual.mp hv (x : E) x.property).choose_spec
+      _ = (((RingHom.id ℤ c • (mem_dual.mp hv (x : E) x.property).choose) : ℤ) : ℝ) := by
           simp
 
 private lemma coe_dualPairingHom_apply (L : Submodule ℤ E) {v : E} (hv : v ∈ dual L) (x : L) :
     (dualPairingHom L hv x : ℝ) = ⟪v, (x : E)⟫ :=
-  (mem_dual.mp hv (x : E) x.2).choose_spec.symm
+  (mem_dual.mp hv (x : E) x.property).choose_spec.symm
 
 private lemma mem_orthogonal_span_singleton_iff {v x : E} :
     x ∈ (Submodule.span ℝ {v})ᗮ ↔ ⟪v, x⟫ = 0 := by
@@ -356,7 +361,7 @@ private noncomputable def latticeHyperplaneEquiv (L : Submodule ℤ E) {v : E} (
   let proj : L →ₗ[ℤ] ZLattice.comap ℝ L W.subtype :=
     { toFun := fun x ↦
         ⟨⟨(x - ψ x • x₀ : L), sub_splitQuotHom_smul_mem_orthogonal L hv k hk0 hdvd hx₀ x⟩,
-          (x - ψ x • x₀ : L).2⟩
+          (x - ψ x • x₀ : L).property⟩
       map_add' := fun x y ↦ by
         ext : 2
         simp [map_add, add_smul]
@@ -365,7 +370,7 @@ private noncomputable def latticeHyperplaneEquiv (L : Submodule ℤ E) {v : E} (
         ext : 2
         simp [map_smul, mul_smul, smul_sub] }
   { toFun := fun x ↦ (proj x, ψ x)
-    invFun := fun wm ↦ ⟨(wm.1 : W), wm.1.2⟩ + wm.2 • x₀
+    invFun := fun wm ↦ ⟨(wm.1 : W), wm.1.property⟩ + wm.2 • x₀
     map_add' := fun x y ↦ Prod.ext (proj.map_add x y) (ψ.map_add x y)
     map_smul' := fun c x ↦ Prod.ext (proj.map_smul c x) (ψ.map_smul c x)
     left_inv := fun x ↦ by
@@ -373,20 +378,20 @@ private noncomputable def latticeHyperplaneEquiv (L : Submodule ℤ E) {v : E} (
       change ((x - ψ x • x₀ : L) : E) + ((ψ x • x₀ : L) : E) = (x : E)
       simp
     right_inv := fun ⟨w, m⟩ ↦ by
-      have hw0 : dualPairingHom L hv ⟨(w : W), w.2⟩ = 0 := by
+      have hw0 : dualPairingHom L hv ⟨(w : W), w.property⟩ = 0 := by
         apply Int.cast_injective (α := ℝ)
         rw [coe_dualPairingHom_apply, Int.cast_zero]
-        exact mem_orthogonal_span_singleton_iff.mp (w : W).2
-      have hψwm : ψ (⟨(w : W), w.2⟩ + m • x₀) = m := by
+        exact mem_orthogonal_span_singleton_iff.mp (w : W).property
+      have hψwm : ψ (⟨(w : W), w.property⟩ + m • x₀) = m := by
         rw [map_add, map_smul, smul_eq_mul]
-        have hψw : ψ ⟨(w : W), w.2⟩ = 0 := by
+        have hψw : ψ ⟨(w : W), w.property⟩ = 0 := by
           apply mul_right_cancel₀ (Int.natCast_ne_zero.mpr hk0.ne')
           rw [splitQuotHom_mul, hw0, zero_mul]
         rw [hψw, splitQuotHom_eq_one L hv k hk0 hdvd hx₀, zero_add, mul_one]
       refine Prod.ext ?_ hψwm
       ext : 2
-      change ((⟨(w : W), w.2⟩ + m • x₀ -
-        ψ (⟨(w : W), w.2⟩ + m • x₀) • x₀ : L) : E) = ((w : W) : E)
+      change ((⟨(w : W), w.property⟩ + m • x₀ -
+        ψ (⟨(w : W), w.property⟩ + m • x₀) • x₀ : L) : E) = ((w : W) : E)
       rw [hψwm]
       simp }
 
@@ -407,13 +412,13 @@ theorem isZLattice_comap_orthogonal_span_singleton (L : Submodule ℤ E) [Discre
     let yL : L := ⟨y, hy⟩
     let wL : L_W :=
       ⟨⟨(yL - ψ yL • x₀ : L), sub_splitQuotHom_smul_mem_orthogonal L hv k hk0 hdvd hx₀ yL⟩,
-        (yL - ψ yL • x₀ : L).2⟩
+        (yL - ψ yL • x₀ : L).property⟩
     have hy_eq : y = ((wL : W) : E) + (ψ yL : ℝ) • (x₀ : E) := by
       change y = (y - (ψ yL • (x₀ : E))) + (ψ yL : ℝ) • (x₀ : E)
       rw [← Int.cast_smul_eq_zsmul ℝ, sub_add_cancel]
     rw [hy_eq]
     refine Submodule.add_mem S (Submodule.mem_sup_left ?_) (Submodule.mem_sup_right ?_)
-    · exact Submodule.mem_map.2 ⟨(wL : W), Submodule.subset_span wL.2, rfl⟩
+    · exact Submodule.mem_map.2 ⟨(wL : W), Submodule.subset_span wL.property, rfl⟩
     · exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
   have hwS : (w : E) ∈ S := by
     have htop : (⊤ : Submodule ℝ E) ≤ S := by
@@ -426,8 +431,8 @@ theorem isZLattice_comap_orthogonal_span_singleton (L : Submodule ℤ E) [Discre
   change (uW : E) + s • (x₀ : E) = (w : E) at hwuz
   have hinner : ⟪v, (w : E)⟫ = ⟪v, (uW : E)⟫ + s * ⟪v, (x₀ : E)⟫ := by
     rw [← hwuz, inner_add_right, real_inner_smul_right]
-  have hvw : ⟪v, (w : E)⟫ = 0 := mem_orthogonal_span_singleton_iff.mp w.2
-  have hvu : ⟪v, (uW : E)⟫ = 0 := mem_orthogonal_span_singleton_iff.mp uW.2
+  have hvw : ⟪v, (w : E)⟫ = 0 := mem_orthogonal_span_singleton_iff.mp w.property
+  have hvu : ⟪v, (uW : E)⟫ = 0 := mem_orthogonal_span_singleton_iff.mp uW.property
   have hvx₀ : ⟪v, (x₀ : E)⟫ = (k : ℝ) := by
     rw [← coe_dualPairingHom_apply L hv x₀, hx₀, Int.cast_natCast]
   have hs0 : s = 0 := by
@@ -484,9 +489,9 @@ theorem exists_covolume_comap_orthogonal_span_singleton_mul_eq
     rintro (i | ⟨⟩) (j | ⟨⟩)
     · simpa [o₀] using oW.inner_eq_ite i j
     · simp only [o₀, Sum.elim_inl, Sum.elim_inr, real_inner_smul_right, reduceCtorEq, ↓reduceIte]
-      rw [real_inner_comm, mem_orthogonal_span_singleton_iff.mp (oW i).2, mul_zero]
+      rw [real_inner_comm, mem_orthogonal_span_singleton_iff.mp (oW i).property, mul_zero]
     · simp only [o₀, Sum.elim_inr, Sum.elim_inl, real_inner_smul_left, reduceCtorEq, ↓reduceIte]
-      rw [mem_orthogonal_span_singleton_iff.mp (oW j).2, mul_zero]
+      rw [mem_orthogonal_span_singleton_iff.mp (oW j).property, mul_zero]
     · simp only [o₀, Sum.elim_inr, ↓reduceIte]
       rw [real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq]
       field_simp [norm_ne_zero_iff.mpr hv0]
@@ -516,7 +521,7 @@ theorem exists_covolume_comap_orthogonal_span_singleton_mul_eq
         OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
         Matrix.zero_apply, oE, OrthonormalBasis.coe_mk, o₀, Sum.elim_inr, hbL_inl,
         real_inner_smul_left]
-      rw [mem_orthogonal_span_singleton_iff.mp (bW j : W).2, mul_zero]
+      rw [mem_orthogonal_span_singleton_iff.mp (bW j : W).property, mul_zero]
     · simp only [Matrix.fromBlocks_apply₂₂, Basis.toMatrix_apply, Function.comp_apply,
         OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply, D,
         Matrix.of_apply, oE, OrthonormalBasis.coe_mk, o₀, Sum.elim_inr, hbL_inr,
@@ -861,7 +866,8 @@ private lemma covolume_comap_stdPlanar_horizontal {k : ℝ} (hk_ne : k ≠ 0)
     simp [hu_norm]
   have hW_span : ⊤ ≤ Submodule.span ℝ (Set.range fun _ : Fin 1 ↦ uW) := by
     intro w _
-    have hw0 : (w : EuclideanSpace ℝ (Fin 2)) 0 = 0 := (hW_iff (w : EuclideanSpace ℝ (Fin 2))).1 w.2
+    have hw0 : (w : EuclideanSpace ℝ (Fin 2)) 0 = 0 :=
+      (hW_iff (w : EuclideanSpace ℝ (Fin 2))).1 w.property
     have hweq : w = ((w : EuclideanSpace ℝ (Fin 2)) 1) • uW := by
       ext i
       fin_cases i
@@ -882,8 +888,8 @@ private lemma covolume_comap_stdPlanar_horizontal {k : ℝ} (hk_ne : k ≠ 0)
   have hspan_LW : ⊤ ≤ Submodule.span ℤ (Set.range fun _ : Fin 1 ↦ uL) := by
     intro x _
     have hx0 : ((x : W) : EuclideanSpace ℝ (Fin 2)) 0 = 0 :=
-      (hW_iff ((x : W) : EuclideanSpace ℝ (Fin 2))).1 (x : W).2
-    obtain ⟨m, hm⟩ := (mem_span_basisFun_iff.1 x.2) 1
+      (hW_iff ((x : W) : EuclideanSpace ℝ (Fin 2))).1 (x : W).property
+    obtain ⟨m, hm⟩ := (mem_span_basisFun_iff.1 x.property) 1
     have hxeq : x = m • uL := by
       ext i
       fin_cases i

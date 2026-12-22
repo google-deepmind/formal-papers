@@ -63,6 +63,12 @@ Geometric and measure-theoretic infrastructure on finite-dimensional Euclidean s
   `MeasureTheory.openLatticeCube_subset_ball`.
 * `MeasureTheory.exists_disjoint_linearIsometry_balls`.
 * `MeasureTheory.exists_subseq_tendsto_L1_of_bounded_fractionalGagliardo`.
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -553,7 +559,7 @@ theorem exists_disjoint_linearIsometry_balls {E : Type*} [NormedAddCommGroup E]
       inv_mul_cancel₀ (norm_ne_zero_iff.2 hv_ne)]
   have horth : ⟪e₀, e₁⟫ = 0 := by
     rw [inner_smul_right,
-      Submodule.mem_orthogonal_singleton_iff_inner_right.1 v.2, mul_zero]
+      Submodule.mem_orthogonal_singleton_iff_inner_right.1 v.property, mul_zero]
   let θ : Fin m → ℝ := fun i ↦ (i : ℝ) * (π / m)
   refine ⟨fun i ↦ planarRotEquiv he₀ he₁ horth (θ i), fun i j hij ↦ ?_⟩
   have h2r_sq : (2 * r) ^ 2 ≤ dist (planarRotEquiv he₀ he₁ horth (θ i) y)
@@ -621,7 +627,7 @@ theorem exists_disjoint_linearIsometry_balls {E : Type*} [NormedAddCommGroup E]
     have hu_le : u ≤ π / 2 := by
       dsimp [u, θ]
       have hjm : (j : ℝ) - (i : ℝ) ≤ m := by
-        have hj' : (j : ℝ) < m := by exact_mod_cast j.2
+        have hj' : (j : ℝ) < m := by exact_mod_cast j.isLt
         have hi' : (0 : ℝ) ≤ i := Nat.cast_nonneg _
         linarith
       have hmul : ((j : ℝ) - i) * (π / m) ≤ π := by
@@ -934,7 +940,6 @@ private lemma equicontinuous_ballAverage_of_memLp_bounded {d : ℕ} {p : ℝ} (h
     dsimp [p']
     field_simp [h1, hp0.ne']
     ring⟩
-  have hp'1 : 1 ≤ ENNReal.ofReal p' := ENNReal.one_le_ofReal.2 hpq.symm.lt.le
   have hp't : ENNReal.ofReal p' ≠ ∞ := ENNReal.ofReal_ne_top
   have hp'0 : ENNReal.ofReal p' ≠ 0 := (ENNReal.ofReal_pos.2 hpq.symm.pos).ne'
   have hpt : ENNReal.ofReal p ≠ ∞ := ENNReal.ofReal_ne_top
@@ -943,7 +948,7 @@ private lemma equicontinuous_ballAverage_of_memLp_bounded {d : ℕ} {p : ℝ} (h
   have hk_lp : MemLp k (ENNReal.ofReal p') volume :=
     memLp_indicator_const _ measurableSet_ball.nullMeasurableSet 1
       (Or.inr measure_ball_lt_top.ne)
-  have htrans := hk_lp.tendsto_eLpNorm_comp_add_sub hp'1 hp't
+  have htrans := hk_lp.tendsto_eLpNorm_comp_add_sub hp't
   rw [Equicontinuous]
   intro x
   rw [Metric.equicontinuousAt_iff]
@@ -952,7 +957,7 @@ private lemma equicontinuous_ballAverage_of_memLp_bounded {d : ℕ} {p : ℝ} (h
   · refine ⟨1, one_pos, fun y _ n ↦ ?_⟩
     have hv0 : ∀ m z, ‖TauCeti.ballAverage volume r (v m) z‖ₑ ≤ 0 := fun m z ↦ by
       have hb := TauCeti.enorm_ballAverage_le (mu := volume) (r := r) (f := v m)
-        (ENNReal.one_le_ofReal.2 hp.le) hpt z
+        (ENNReal.one_le_ofReal.2 hp.le) z
       have hbm := hb.trans (mul_le_mul_of_nonneg_left (hv_bdd m) zero_le)
       simpa using hbm
     have hy0 : TauCeti.ballAverage volume r (v n) y = 0 :=
@@ -1068,7 +1073,7 @@ theorem exists_subseq_tendsto_L1_of_bounded_fractionalGagliardo {d : ℕ} {s p :
   · subst hΩe
     refine ⟨id, strictMono_id, 0, MemLp.zero, ?_⟩
     simp
-  have hΩ_ne : Ω.Nonempty := Set.nonempty_iff_ne_empty.2 hΩe
+  have hΩ_ne : Ω.Nonempty := Set.ne_empty_iff_nonempty.1 hΩe
   let μΩ : Measure (EuclideanSpace ℝ (Fin d)) := volume.restrict Ω
   have hΩ_lt : volume Ω < ∞ := hbdd.measure_lt_top
   have : IsFiniteMeasure μΩ := ⟨by simpa [μΩ] using hΩ_lt⟩
@@ -1234,7 +1239,7 @@ theorem exists_subseq_tendsto_L1_of_bounded_fractionalGagliardo {d : ℕ} {s p :
       rw [mem_closedBall, dist_zero_right, ← ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg,
         ofReal_norm, ENNReal.ofReal_toReal hBₑt]
       have h1 := TauCeti.enorm_ballAverage_le (mu := volume) (r := r) (f := v n)
-        (ENNReal.one_le_ofReal.2 hp.le) ENNReal.ofReal_ne_top x
+        (ENNReal.one_le_ofReal.2 hp.le) x
       have h2 := h1.trans (mul_le_mul_of_nonneg_left (hv_bdd n) zero_le)
       rw [ENNReal.toReal_ofReal (zero_lt_one.trans hp).le, inv_eq_one_div] at h2
       exact h2

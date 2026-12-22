@@ -80,6 +80,8 @@ realcompact spaces. All results are proved unconditionally under standard Lean a
   45--99, `doi:10.1090/s0002-9947-1948-0026239-9`.
 * R. C. Walker, *The Stone--Čech Compactification*, Springer, 1974,
   `doi:10.1007/978-3-642-61935-9`.
+* Soumi Basu, Bedanta Bose, *Zero-Set Intersection Graph On C+(X)*, arXiv:2407.08235 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -162,19 +164,19 @@ theorem isGδ (A : NonemptyZeroSet X) : IsGδ (A : Set X) :=
 /-- Construct a `NonemptyZeroSet X` from a nonunit vertex $u \in V(\Gamma(C(X)))$. -/
 @[expose]
 def ofNonunit (u : {f : C(X, ℝ) // ¬ IsUnit f}) : NonemptyZeroSet X where
-  carrier := u.1.zeroSet
-  mem_zeroSets' := ⟨u.1, rfl⟩
-  nonempty' := Set.nonempty_iff_ne_empty.mpr (mt (isUnit_iff_zeroSet_eq_empty u.1).mpr u.2)
+  carrier := u.val.zeroSet
+  mem_zeroSets' := ⟨u.val, rfl⟩
+  nonempty' := Set.ne_empty_iff_nonempty.mp (mt (isUnit_iff_zeroSet_eq_empty u.val).mpr u.property)
 
 /-- Definitional unfolding of `NonemptyZeroSet.ofNonunit`. -/
 @[simp, grind =]
 theorem coe_ofNonunit (u : {f : C(X, ℝ) // ¬ IsUnit f}) :
-    (ofNonunit u : Set X) = u.1.zeroSet :=
+    (ofNonunit u : Set X) = u.val.zeroSet :=
   rfl
 
 /-- Every `A : NonemptyZeroSet X` is the zero set of a nonunit vertex in $\Gamma(C(X))$. -/
 theorem exists_nonunit (A : NonemptyZeroSet X) :
-    ∃ u : {f : C(X, ℝ) // ¬ IsUnit f}, u.1.zeroSet = (A : Set X) := by
+    ∃ u : {f : C(X, ℝ) // ¬ IsUnit f}, u.val.zeroSet = (A : Set X) := by
   obtain ⟨f, hf⟩ := TopologicalSpace.mem_zeroSets_iff.mp A.mem_zeroSets
   have hf_nu : ¬ IsUnit f := by
     rw [isUnit_iff_zeroSet_eq_empty, hf]
@@ -224,15 +226,15 @@ noncomputable def nonemptyZeroSetOrderIsoOfGraphIso (φ : zeroSetGraph X ≃g ze
   let invFn (B : NonemptyZeroSet Y) : NonemptyZeroSet X :=
     NonemptyZeroSet.ofNonunit (φ.symm (Classical.choose B.exists_nonunit))
   have hto : ∀ u : {f : C(X, ℝ) // ¬ IsUnit f},
-      (toFn (NonemptyZeroSet.ofNonunit u) : Set Y) = (φ u).1.zeroSet := fun u ↦ by
+      (toFn (NonemptyZeroSet.ofNonunit u) : Set Y) = (φ u).val.zeroSet := fun u ↦ by
     let u' := Classical.choose (NonemptyZeroSet.ofNonunit u).exists_nonunit
-    have hu' : u'.1.zeroSet = u.1.zeroSet :=
+    have hu' : u'.val.zeroSet = u.val.zeroSet :=
       Classical.choose_spec (NonemptyZeroSet.ofNonunit u).exists_nonunit
     exact (zeroSet_eq_iff_of_zeroSetGraph_iso φ u' u).mp hu'
   have hinv : ∀ v : {g : C(Y, ℝ) // ¬ IsUnit g},
-      (invFn (NonemptyZeroSet.ofNonunit v) : Set X) = (φ.symm v).1.zeroSet := fun v ↦ by
+      (invFn (NonemptyZeroSet.ofNonunit v) : Set X) = (φ.symm v).val.zeroSet := fun v ↦ by
     let v' := Classical.choose (NonemptyZeroSet.ofNonunit v).exists_nonunit
-    have hv' : v'.1.zeroSet = v.1.zeroSet :=
+    have hv' : v'.val.zeroSet = v.val.zeroSet :=
       Classical.choose_spec (NonemptyZeroSet.ofNonunit v).exists_nonunit
     exact (zeroSet_eq_iff_of_zeroSetGraph_iso φ.symm v' v).mp hv'
   refine
@@ -242,18 +244,18 @@ noncomputable def nonemptyZeroSetOrderIsoOfGraphIso (φ : zeroSetGraph X ≃g ze
       right_inv := fun B ↦ SetLike.coe_injective ?_
       map_rel_iff' := fun {A B} ↦ ?_ }
   · let u := Classical.choose A.exists_nonunit
-    have hu : u.1.zeroSet = (A : Set X) := Classical.choose_spec A.exists_nonunit
+    have hu : u.val.zeroSet = (A : Set X) := Classical.choose_spec A.exists_nonunit
     change (invFn (NonemptyZeroSet.ofNonunit (φ u)) : Set X) = (A : Set X)
     rw [hinv (φ u), φ.symm_apply_apply u, hu]
   · let v := Classical.choose B.exists_nonunit
-    have hv : v.1.zeroSet = (B : Set Y) := Classical.choose_spec B.exists_nonunit
+    have hv : v.val.zeroSet = (B : Set Y) := Classical.choose_spec B.exists_nonunit
     change (toFn (NonemptyZeroSet.ofNonunit (φ.symm v)) : Set Y) = (B : Set Y)
     rw [hto (φ.symm v), φ.apply_symm_apply v, hv]
   · let u := Classical.choose A.exists_nonunit
     let v := Classical.choose B.exists_nonunit
-    have hu : u.1.zeroSet = (A : Set X) := Classical.choose_spec A.exists_nonunit
-    have hv : v.1.zeroSet = (B : Set X) := Classical.choose_spec B.exists_nonunit
-    change (φ u).1.zeroSet ⊆ (φ v).1.zeroSet ↔ (A : Set X) ⊆ (B : Set X)
+    have hu : u.val.zeroSet = (A : Set X) := Classical.choose_spec A.exists_nonunit
+    have hv : v.val.zeroSet = (B : Set X) := Classical.choose_spec B.exists_nonunit
+    change (φ u).val.zeroSet ⊆ (φ v).val.zeroSet ↔ (A : Set X) ⊆ (B : Set X)
     rw [← hu, ← hv]
     exact (zeroSet_subset_iff_of_zeroSetGraph_iso φ u v).symm
 
@@ -265,7 +267,7 @@ theorem nonemptyZeroSetOrderIsoOfGraphIso_ofNonunit (φ : zeroSetGraph X ≃g ze
       NonemptyZeroSet.ofNonunit (φ u) := by
   apply SetLike.coe_injective
   let u' := Classical.choose (NonemptyZeroSet.ofNonunit u).exists_nonunit
-  have hu' : u'.1.zeroSet = u.1.zeroSet :=
+  have hu' : u'.val.zeroSet = u.val.zeroSet :=
     Classical.choose_spec (NonemptyZeroSet.ofNonunit u).exists_nonunit
   exact (zeroSet_eq_iff_of_zeroSetGraph_iso φ u' u).mp hu'
 
@@ -304,9 +306,9 @@ theorem nonemptyZeroSetOrderIsoOfGraphIso_inter_nonempty_iff
     rw [hA, hB, nonemptyZeroSetOrderIsoOfGraphIso_ofNonunit,
       nonemptyZeroSetOrderIsoOfGraphIso_ofNonunit]
     simp only [NonemptyZeroSet.coe_ofNonunit]
-    have h1 : (u.1.zeroSet ∩ v.1.zeroSet).Nonempty ↔ (zeroSetGraph X).Adj u v :=
+    have h1 : (u.val.zeroSet ∩ v.val.zeroSet).Nonempty ↔ (zeroSetGraph X).Adj u v :=
       ⟨fun h ↦ ⟨huv, h⟩, fun h ↦ h.2⟩
-    have h2 : ((φ u).1.zeroSet ∩ (φ v).1.zeroSet).Nonempty ↔
+    have h2 : ((φ u).val.zeroSet ∩ (φ v).val.zeroSet).Nonempty ↔
         (zeroSetGraph Y).Adj (φ u) (φ v) :=
       ⟨fun h ↦ ⟨hφuv, h⟩, fun h ↦ h.2⟩
     rw [h1, h2, φ.map_rel_iff]
@@ -455,7 +457,7 @@ private lemma existsUnique_stoneCech_image_of_nonempty [Nonempty X] [Nonempty Y]
   classical
   let Ψ := nonemptyZeroSetOrderIsoOfGraphIso φ
   let S := {A : NonemptyZeroSet X // p ∈ closure (stoneCechUnit '' (A : Set X))}
-  let Z : S → Set (StoneCech Y) := fun A ↦ closure (stoneCechUnit '' (Ψ A.1 : Set Y))
+  let Z : S → Set (StoneCech Y) := fun A ↦ closure (stoneCechUnit '' (Ψ A.val : Set Y))
   -- Step 1: Existence by compactness of `StoneCech Y` and the finite intersection property.
   have hne : (⋂ A : S, Z A).Nonempty := by
     by_contra hempty
@@ -471,24 +473,24 @@ private lemma existsUnique_stoneCech_image_of_nonempty [Nonempty X] [Nonempty Y]
       rw [ht] at hne_sc
       exact Set.not_nonempty_empty hne_sc
     · have hfin : ∀ s : Finset S, s.Nonempty →
-          (⋂ A ∈ s, (A.1 : Set X)) ∈ TopologicalSpace.zeroSets X ∧
-            p ∈ closure (stoneCechUnit '' (⋂ A ∈ s, (A.1 : Set X))) := by
+          (⋂ A ∈ s, (A.val : Set X)) ∈ TopologicalSpace.zeroSets X ∧
+            p ∈ closure (stoneCechUnit '' (⋂ A ∈ s, (A.val : Set X))) := by
         intro s hs
         refine Finset.Nonempty.cons_induction (fun a ↦ ?_) (fun a s has _hs ih ↦ ?_) hs
-        · simpa using ⟨a.1.mem_zeroSets, a.2⟩
+        · simpa using ⟨a.val.mem_zeroSets, a.property⟩
         · rw [Finset.cons_eq_insert, Finset.set_biInter_insert]
           obtain ⟨hs_z, hs_cl⟩ := ih
-          refine ⟨TopologicalSpace.inter_mem_zeroSets a.1.mem_zeroSets hs_z, ?_⟩
-          rw [TopologicalSpace.closure_stoneCechUnit_inter_of_mem_zeroSets a.1.mem_zeroSets hs_z]
-          exact ⟨a.2, hs_cl⟩
+          refine ⟨TopologicalSpace.inter_mem_zeroSets a.val.mem_zeroSets hs_z, ?_⟩
+          rw [TopologicalSpace.closure_stoneCechUnit_inter_of_mem_zeroSets a.val.mem_zeroSets hs_z]
+          exact ⟨a.property, hs_cl⟩
       obtain ⟨hinter_z, hinter_cl⟩ := hfin t ht_ne
-      have hinter_ne : (⋂ A ∈ t, (A.1 : Set X)).Nonempty := by
+      have hinter_ne : (⋂ A ∈ t, (A.val : Set X)).Nonempty := by
         by_contra he
         rw [Set.not_nonempty_iff_eq_empty] at he
         rw [he, Set.image_empty, closure_empty] at hinter_cl
         exact hinter_cl
-      let C : NonemptyZeroSet X := ⟨⋂ A ∈ t, (A.1 : Set X), hinter_z, hinter_ne⟩
-      have hC_sub : ∀ A ∈ t, (Ψ C : Set Y) ⊆ (Ψ A.1 : Set Y) := fun A hAt ↦
+      let C : NonemptyZeroSet X := ⟨⋂ A ∈ t, (A.val : Set X), hinter_z, hinter_ne⟩
+      have hC_sub : ∀ A ∈ t, (Ψ C : Set Y) ⊆ (Ψ A.val : Set Y) := fun A hAt ↦
         Ψ.monotone (Set.biInter_subset_of_mem hAt)
       obtain ⟨y, hy⟩ := (Ψ C).nonempty
       have hy_in : stoneCechUnit y ∈ ⋂ A ∈ t, Z A := Set.mem_iInter₂.mpr fun A hAt ↦
@@ -555,7 +557,7 @@ private lemma stoneCechMapOfNonempty_iff [Nonempty X] [Nonempty Y]
   by_contra hp
   obtain ⟨ψ, hψc, hψp, hψcl⟩ := CompletelyRegularSpace.completely_regular p
     (closure (stoneCechUnit '' (A : Set X))) isClosed_closure hp
-  let g : C(StoneCech X, ℝ) := ⟨fun z ↦ (ψ z : ℝ), continuous_subtype_val.comp hψc⟩
+  let g : C(StoneCech X, ℝ) := ⟨fun z ↦ (ψ z : ℝ), continuous_subtypeVal.comp hψc⟩
   have hplt : g p < 1 / 2 := by change (ψ p : ℝ) < 1 / 2; rw [hψp]; norm_num
   let A₀ := stoneCechIicZeroSet g hplt
   have hpA₀ : p ∈ closure (stoneCechUnit '' (A₀ : Set X)) :=
@@ -793,17 +795,17 @@ private noncomputable def rangeHomeomorphOfZeroSetGraphIso
     (hX : TopologicalSpace.IsRealcompactSpace X) (hY : TopologicalSpace.IsRealcompactSpace Y)
     (φ : zeroSetGraph X ≃g zeroSetGraph Y) :
     Set.range (stoneCechUnit (α := X)) ≃ₜ Set.range (stoneCechUnit (α := Y)) where
-  toFun p := ⟨stoneCechHomeomorphOfZeroSetGraphIso φ p.1,
-    p.2.elim fun x hx ↦ hx ▸ stoneCechHomeomorph_mem_range_fwd hX hY φ x⟩
-  invFun q := ⟨(stoneCechHomeomorphOfZeroSetGraphIso φ).symm q.1,
-    q.2.elim fun y hy ↦ hy ▸ stoneCechHomeomorph_mem_range_inv hX hY φ y⟩
-  left_inv p := Subtype.ext ((stoneCechHomeomorphOfZeroSetGraphIso φ).symm_apply_apply p.1)
-  right_inv q := Subtype.ext ((stoneCechHomeomorphOfZeroSetGraphIso φ).apply_symm_apply q.1)
+  toFun p := ⟨stoneCechHomeomorphOfZeroSetGraphIso φ p.val,
+    p.property.elim fun x hx ↦ hx ▸ stoneCechHomeomorph_mem_range_fwd hX hY φ x⟩
+  invFun q := ⟨(stoneCechHomeomorphOfZeroSetGraphIso φ).symm q.val,
+    q.property.elim fun y hy ↦ hy ▸ stoneCechHomeomorph_mem_range_inv hX hY φ y⟩
+  left_inv p := Subtype.ext ((stoneCechHomeomorphOfZeroSetGraphIso φ).symm_apply_apply p.val)
+  right_inv q := Subtype.ext ((stoneCechHomeomorphOfZeroSetGraphIso φ).apply_symm_apply q.val)
   continuous_toFun :=
-    ((stoneCechHomeomorphOfZeroSetGraphIso φ).continuous.comp continuous_subtype_val).subtype_mk _
+    ((stoneCechHomeomorphOfZeroSetGraphIso φ).continuous.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
     ((stoneCechHomeomorphOfZeroSetGraphIso φ).symm.continuous.comp
-      continuous_subtype_val).subtype_mk _
+      continuous_subtypeVal).subtype_mk _
 
 private noncomputable def homeomorphOfZeroSetGraphIsoOfNonempty [T35Space X] [T35Space Y]
     (hX : TopologicalSpace.IsRealcompactSpace X) (hY : TopologicalSpace.IsRealcompactSpace Y)
@@ -847,7 +849,7 @@ theorem stoneCechUnit_homeomorphOfZeroSetGraphIso
   split_ifs
   simp only [homeomorphOfZeroSetGraphIsoOfNonempty, Homeomorph.trans_apply]
   have hsymm : ∀ q : Set.range (stoneCechUnit (α := Y)),
-      stoneCechUnit (isEmbedding_stoneCechUnit.toHomeomorph.symm q) = q.1 := fun q ↦
+      stoneCechUnit (isEmbedding_stoneCechUnit.toHomeomorph.symm q) = q.val := fun q ↦
     congrArg Subtype.val (isEmbedding_stoneCechUnit.toHomeomorph.apply_symm_apply q)
   rw [hsymm]
   rfl
@@ -856,11 +858,11 @@ theorem stoneCechUnit_homeomorphOfZeroSetGraphIso
 theorem mem_zeroSet_homeomorphOfZeroSetGraphIso_iff
     (hX : TopologicalSpace.IsRealcompactSpace X) (hY : TopologicalSpace.IsRealcompactSpace Y)
     (φ : zeroSetGraph X ≃g zeroSetGraph Y) (u : {f : C(X, ℝ) // ¬ IsUnit f}) (x : X) :
-    homeomorphOfZeroSetGraphIso hX hY φ x ∈ (φ u).1.zeroSet ↔ x ∈ u.1.zeroSet := by
+    homeomorphOfZeroSetGraphIso hX hY φ x ∈ (φ u).val.zeroSet ↔ x ∈ u.val.zeroSet := by
   have hT35X : T35Space X := hX.t35Space
   have hT35Y : T35Space Y := hY.t35Space
-  rw [← mem_closure_stoneCechUnit_zeroSet_iff (φ u).1, stoneCechUnit_homeomorphOfZeroSetGraphIso,
-    ← mem_closure_stoneCechUnit_zeroSet_iff u.1]
+  rw [← mem_closure_stoneCechUnit_zeroSet_iff (φ u).val, stoneCechUnit_homeomorphOfZeroSetGraphIso,
+    ← mem_closure_stoneCechUnit_zeroSet_iff u.val]
   have he := mem_closure_stoneCechUnit_iff_stoneCechHomeomorph φ (stoneCechUnit x)
     (NonemptyZeroSet.ofNonunit u)
   rw [nonemptyZeroSetOrderIsoOfGraphIso_ofNonunit] at he

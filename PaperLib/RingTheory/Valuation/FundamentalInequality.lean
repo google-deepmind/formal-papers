@@ -68,7 +68,7 @@ def extensions (A : ValuationSubring K) (L : Type v) [Field L] [Algebra K L] :
 
 /-- Type-level witness that `A.extensions L` is nonempty. -/
 theorem nonempty_extensions (A : ValuationSubring K) (L : Type v) [Field L] [Algebra K L] :
-    Nonempty (A.extensions L) := let ⟨B, hB⟩ := A.exists_comap_eq (L := L); ⟨⟨B, hB⟩⟩
+    Nonempty (A.extensions L) := let ⟨B, hB⟩ := A.exists_comap_eq (algebraMap K L); ⟨⟨B, hB⟩⟩
 
 /-- The number of valuation subrings of `L` extending `A` (`0` if infinite). -/
 noncomputable def extensionCount (A : ValuationSubring K) (L : Type v) [Field L] [Algebra K L] :
@@ -86,7 +86,7 @@ variable {K : Type u} {L : Type v} [Field K] [Field L] [Algebra K L]
 
 /-- By Chevalley's extension theorem, `A.extensions L` is always nonempty. -/
 theorem extensions_nonempty (A : ValuationSubring K) : (A.extensions L).Nonempty :=
-  A.exists_comap_eq
+  A.exists_comap_eq (algebraMap K L)
 
 theorem hasExtension_valuation_iff (A : ValuationSubring K) (B : ValuationSubring L) :
     A.valuation.HasExtension B.valuation ↔ B ∈ A.extensions L := by
@@ -98,7 +98,7 @@ theorem hasExtension_valuation_iff (A : ValuationSubring K) (B : ValuationSubrin
 
 /-- Every `B : A.extensions L` yields `A.valuation.HasExtension B.1.valuation`. -/
 instance instHasExtensionOfMem {A : ValuationSubring K} (B : A.extensions L) :
-    A.valuation.HasExtension B.1.valuation := (A.hasExtension_valuation_iff B.1).mpr B.2
+    A.valuation.HasExtension B.val.valuation := (A.hasExtension_valuation_iff B.val).mpr B.property
 
 /-- Every `B : ValuationSubring L` satisfies `HasExtension` over `B.comap (algebraMap K L)`. -/
 instance instHasExtensionComap (B : ValuationSubring L) :
@@ -111,7 +111,7 @@ instance instAlgebraOfHasExtension (A : ValuationSubring K) (B : ValuationSubrin
   smul r b := ⟨(r : K) • (b : L), by
     rw [Algebra.smul_def]; exact B.mul_mem _ _ ((B.valuation_le_one_iff _).mp
       ((Valuation.HasExtension.val_map_le_one_iff A.valuation B.valuation r).mpr
-        ((A.valuation_le_one_iff _).mpr r.2))) b.2⟩
+        ((A.valuation_le_one_iff _).mpr r.property))) b.property⟩
   algebraMap := (algebraMap K L).restrict A B fun _ hx ↦ (B.valuation_le_one_iff _).mp
     ((Valuation.HasExtension.val_map_le_one_iff A.valuation B.valuation _).mpr
       ((A.valuation_le_one_iff _).mpr hx))
@@ -182,7 +182,7 @@ variable {K : Type u} {L : Type v} [Field K] [Field L] [Algebra K L]
     g ∈ B.valueGroupSubgroup K ↔
       ∃ k : K, k ≠ 0 ∧ B.valuation (algebraMap K L k) = (g : B.ValueGroup) := by
   simp only [valueGroupSubgroup, Subgroup.mem_map, MonoidHom.mem_range]
-  refine ⟨fun ⟨_, ⟨k, rfl⟩, hk⟩ ↦ ⟨k.1, k.ne_zero, by rw [← hk]; rfl⟩,
+  refine ⟨fun ⟨_, ⟨k, rfl⟩, hk⟩ ↦ ⟨k.val, k.ne_zero, by rw [← hk]; rfl⟩,
     fun ⟨k, hk, heq⟩ ↦ ⟨Units.map (algebraMap K L).toMonoidHom (Units.mk0 k hk),
       ⟨Units.mk0 k hk, rfl⟩, Units.ext heq⟩⟩
 
@@ -364,7 +364,7 @@ private theorem valuation_prod_sum_ge
       (Valuation.HasExtension.val_map_le_one_iff A.valuation B.valuation _).mpr
         ((A.valuation_le_one_iff _).mpr (hdiv₀ i₀ hi₀))
     rw [map_div₀, map_div₀] at h1
-    exact (div_le_one₀ (zero_lt_iff.mpr (B.valuation.ne_zero_iff.mpr
+    exact (div_le_one₀ (pos_iff_ne_zero.mpr (B.valuation.ne_zero_iff.mpr
       ((map_ne_zero_iff _ (algebraMap K L).injective).mpr hk₀)))).mp h1
   exact (mul_le_mul_of_nonneg_right hle_k zero_le).trans
     ((by rw [map_mul, hvk₀] : _ = B.valuation (u j₀ * y j₀)).trans_le (hmax j₀ hj₀J))
@@ -488,12 +488,14 @@ theorem card_le_finrank_of_subset_extensions (A : ValuationSubring K)
     (S : Finset (ValuationSubring L)) (hS : ∀ B ∈ S, B ∈ A.extensions L) :
     S.card ≤ Module.finrank K L := by
   obtain ⟨e, he⟩ := ValuationSubring.exists_valuation_eq_one_and_lt_one A S hS
-  have hli : LinearIndependent K (fun B : S ↦ e B.1) :=
-    Valuation.linearIndependent_of_map_lt (O := A) (v := fun B : S ↦ B.1.valuation)
-      (fun B a ha ↦ (B.1.valuation_le_one_iff _).mpr (hS B.1 B.2 ▸ ha : a ∈ B.1.comap _))
-      (fun B ↦ by rw [(he B.1 B.2).1]; exact one_ne_zero)
+  have hli : LinearIndependent K (fun B : S ↦ e B.val) :=
+    Valuation.linearIndependent_of_map_lt (O := A) (v := fun B : S ↦ B.val.valuation)
+      (fun B a ha ↦ (B.val.valuation_le_one_iff _).mpr
+          (hS B.val B.property ▸ ha : a ∈ B.val.comap _))
+      (fun B ↦ by rw [(he B.val B.property).1]; exact one_ne_zero)
       (fun B C hCB ↦ by
-        rw [(he B.1 B.2).1]; exact (he C.1 C.2).2 B.1 B.2 fun h ↦ hCB (Subtype.ext h.symm))
+        rw [(he B.val B.property).1]; exact (he C.val C.property).2 B.val B.property fun h ↦ hCB
+            (Subtype.ext h.symm))
   simpa using hli.fintype_card_le_finrank
 
 /-- For a finite field extension `L / K`, `A.extensions L` is finite. -/
@@ -549,7 +551,7 @@ theorem exists_valuation_lt_and_lt_valuation_of_sup_eq_top {B₁ B₂ : Valuatio
   obtain ⟨y₁, hy₁⟩ := B₁.valuation_surjective (γ₁⁻¹ * B₁.valuation a₁)
   obtain ⟨u, huB₂, hu_ge⟩ := exists_mem_le_valuation_of_sup_eq_top hsup y₁
   have hu_gt : γ₁⁻¹ < B₁.valuation u :=
-    (lt_mul_of_one_lt_right (zero_lt_iff.mpr (inv_ne_zero hγ₁)) ha₁).trans_le (hy₁ ▸ hu_ge)
+    (lt_mul_of_one_lt_right (pos_iff_ne_zero.mpr (inv_ne_zero hγ₁)) ha₁).trans_le (hy₁ ▸ hu_ge)
   have hu0 : u ≠ 0 := fun h0 ↦ (zero_le.trans_lt hu_gt).ne' (by simp [h0])
   obtain ⟨y₂, hy₂⟩ := B₂.valuation_surjective (max 1 γ₂ * B₂.valuation a₂)
   obtain ⟨v, hvB₁, hv_ge⟩ := exists_mem_le_valuation_of_sup_eq_top
@@ -557,12 +559,12 @@ theorem exists_valuation_lt_and_lt_valuation_of_sup_eq_top {B₁ B₂ : Valuatio
   refine ⟨u⁻¹ * v, ?_, ?_⟩
   · rw [map_mul]; refine lt_of_le_of_lt
       (mul_le_of_le_one_right' ((B₁.valuation_le_one_iff v).mpr hvB₁)) ?_
-    rw [map_inv₀]; exact (inv_lt_comm₀ (zero_lt_iff.mpr hγ₁)
-      (zero_lt_iff.mpr (B₁.valuation.ne_zero_iff.mpr hu0))).mp hu_gt
+    rw [map_inv₀]; exact (inv_lt_comm₀ (pos_iff_ne_zero.mpr hγ₁)
+      (pos_iff_ne_zero.mpr (B₁.valuation.ne_zero_iff.mpr hu0))).mp hu_gt
   · rw [map_mul]; refine ((le_max_right 1 γ₂).trans_lt ((lt_mul_of_one_lt_right
       (lt_of_lt_of_le zero_lt_one (le_max_left _ _)) ha₂).trans_le (hy₂ ▸ hv_ge))).trans_le
       (le_mul_of_one_le_left' ?_)
-    rw [map_inv₀, one_le_inv₀ (zero_lt_iff.mpr (B₂.valuation.ne_zero_iff.mpr hu0))]
+    rw [map_inv₀, one_le_inv₀ (pos_iff_ne_zero.mpr (B₂.valuation.ne_zero_iff.mpr hu0))]
     exact (B₂.valuation_le_one_iff u).mpr huB₂
 
 /-- **Arbitrary-rank multi-valuation independence.** -/
@@ -572,7 +574,7 @@ theorem exists_valuation_lt_and_forall_lt_of_sup_eq_top {B₀ : ValuationSubring
     ∃ z : L, B₀.valuation z < γ₀ ∧ ∀ B ∈ S, γ B < B.valuation z := by
   classical
   induction S using Finset.induction_on generalizing γ with
-  | empty => exact ⟨0, by rw [map_zero]; exact zero_lt_iff.mpr hγ₀,
+  | empty => exact ⟨0, by rw [map_zero]; exact pos_iff_ne_zero.mpr hγ₀,
       fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
   | @insert Bk S' _ ih =>
     have hBk := hS Bk (mem_insert_self Bk S')
@@ -609,7 +611,7 @@ theorem exists_valuation_sub_one_lt_and_forall_lt_of_sup_eq_top {B₀ : Valuatio
   · have hlt := hzS B hB; have h1_lt : 1 < B.valuation z := (le_max_left _ _).trans_lt hlt
     rw [map_inv₀, show B.valuation (1 + z) = B.valuation z by
       rw [add_comm]; exact Valuation.map_add_eq_of_lt_left _ (by simpa using h1_lt)]
-    exact (inv_lt_comm₀ (zero_lt_iff.mpr (hδ B hB)) (lt_trans zero_lt_one h1_lt)).mp
+    exact (inv_lt_comm₀ (pos_iff_ne_zero.mpr (hδ B hB)) (lt_trans zero_lt_one h1_lt)).mp
       ((le_max_right _ _).trans_lt hlt)
 
 private theorem sum_le_finrank_of_pairwise_sup_eq_top [FiniteDimensional K L]
@@ -618,54 +620,54 @@ private theorem sum_le_finrank_of_pairwise_sup_eq_top [FiniteDimensional K L]
     (hindep : ∀ B₁ ∈ S, ∀ B₂ ∈ S, B₁ ≠ B₂ → B₁.toSubring ⊔ B₂.toSubring = ⊤) :
     ∑ B ∈ S, B.ramificationIndexOver K * B.residueDegreeOver K ≤ Module.finrank K L := by
   classical
-  have hpos_e : ∀ B : S, 0 < B.1.ramificationIndexOver K := fun B ↦ by
-    have := (A.hasExtension_valuation_iff B.1).mpr (hS B.1 B.2)
-    rw [← A.ramificationIndex_eq_ramificationIndexOver B.1]; exact A.ramificationIndex_pos B.1
-  have hpos_f : ∀ B : S, 0 < B.1.residueDegreeOver K := fun B ↦ by
-    have := (A.hasExtension_valuation_iff B.1).mpr (hS B.1 B.2)
-    rw [← A.residueDegree_eq_residueDegreeOver B.1]; exact A.residueDegree_pos B.1
-  choose x hx using fun B : S ↦ show ∃ x : Fin (B.1.residueDegreeOver K) → B.1,
-      LinearIndependent (ResidueField (B.1.comap (algebraMap K L)))
-        (fun i ↦ residue B.1 (x i)) from by
-    have := (B.1.comap (algebraMap K L)).finiteDimensional_residueField B.1
-    let b := Module.finBasis (ResidueField (B.1.comap (algebraMap K L))) (ResidueField B.1)
-    let eqF := Fin.cast (B.1.residueDegreeOver_def K)
-    choose x hx using fun i ↦ residue_surjective (R := B.1) (b (eqF i))
+  have hpos_e : ∀ B : S, 0 < B.val.ramificationIndexOver K := fun B ↦ by
+    have := (A.hasExtension_valuation_iff B.val).mpr (hS B.val B.property)
+    rw [← A.ramificationIndex_eq_ramificationIndexOver B.val]; exact A.ramificationIndex_pos B.val
+  have hpos_f : ∀ B : S, 0 < B.val.residueDegreeOver K := fun B ↦ by
+    have := (A.hasExtension_valuation_iff B.val).mpr (hS B.val B.property)
+    rw [← A.residueDegree_eq_residueDegreeOver B.val]; exact A.residueDegree_pos B.val
+  choose x hx using fun B : S ↦ show ∃ x : Fin (B.val.residueDegreeOver K) → B.val,
+      LinearIndependent (ResidueField (B.val.comap (algebraMap K L)))
+        (fun i ↦ residue B.val (x i)) from by
+    have := (B.val.comap (algebraMap K L)).finiteDimensional_residueField B.val
+    let b := Module.finBasis (ResidueField (B.val.comap (algebraMap K L))) (ResidueField B.val)
+    let eqF := Fin.cast (B.val.residueDegreeOver_def K)
+    choose x hx using fun i ↦ residue_surjective (R := B.val) (b (eqF i))
     exact ⟨x, (funext hx) ▸ b.linearIndependent.comp eqF (Fin.cast_injective _)⟩
-  choose y hy using fun B : S ↦ let _ := B.1.finiteIndex_valueGroupSubgroup (K := K)
-    exists_lift_cosets (K := K) B.1 (Finite.equivFinOfCardEq (n := B.1.ramificationIndexOver K)
+  choose y hy using fun B : S ↦ let _ := B.val.finiteIndex_valueGroupSubgroup (K := K)
+    exists_lift_cosets (K := K) B.val (Finite.equivFinOfCardEq (n := B.val.ramificationIndexOver K)
       (by rw [ramificationIndexOver_def, Subgroup.index])).symm.injective
-  let γ : ∀ B : S, B.1.ValueGroup := fun B ↦ Finset.univ.inf'
-    (Finset.univ_nonempty_iff.mpr ⟨⟨0, hpos_e B⟩⟩) (fun j ↦ B.1.valuation (y B j : L))
+  let γ : ∀ B : S, B.val.ValueGroup := fun B ↦ Finset.univ.inf'
+    (Finset.univ_nonempty_iff.mpr ⟨⟨0, hpos_e B⟩⟩) (fun j ↦ B.val.valuation (y B j : L))
   have hγ : ∀ B : S, γ B ≠ 0 := fun B ↦ by
     obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_inf'
-      (Finset.univ_nonempty_iff.mpr ⟨⟨0, hpos_e B⟩⟩) (fun j ↦ B.1.valuation (y B j : L))
-    rw [show γ B = B.1.valuation (y B j : L) from hj]
-    exact B.1.valuation.ne_zero_iff.mpr (y B j).ne_zero
+      (Finset.univ_nonempty_iff.mpr ⟨⟨0, hpos_e B⟩⟩) (fun j ↦ B.val.valuation (y B j : L))
+    rw [show γ B = B.val.valuation (y B j : L) from hj]
+    exact B.val.valuation.ne_zero_iff.mpr (y B j).ne_zero
   let M : ∀ (B : S) (W : ValuationSubring L), W.ValueGroup := fun B W ↦
     max 1 (Finset.univ.sup' (Finset.univ_nonempty_iff.mpr ⟨(⟨0, hpos_f B⟩, ⟨0, hpos_e B⟩)⟩)
-      (fun p : Fin (B.1.residueDegreeOver K) × Fin (B.1.ramificationIndexOver K) ↦
+      (fun p : Fin (B.val.residueDegreeOver K) × Fin (B.val.ramificationIndexOver K) ↦
         W.valuation ((x B p.1 : L) * (y B p.2 : L))))
   have hM : ∀ B W, M B W ≠ 0 := fun _ _ ↦ (lt_of_lt_of_le zero_lt_one (le_max_left _ _)).ne'
-  choose t ht1 ht_lt using fun B : S ↦ show ∃ t : L, B.1.valuation t = 1 ∧
-      ∀ B' : S, B' ≠ B → ∀ i j, B'.1.valuation (((x B i : L) * (y B j : L)) * t) < γ B' from by
+  choose t ht1 ht_lt using fun B : S ↦ show ∃ t : L, B.val.valuation t = 1 ∧
+      ∀ B' : S, B' ≠ B → ∀ i j, B'.val.valuation (((x B i : L) * (y B j : L)) * t) < γ B' from by
     let δ : ∀ W : ValuationSubring L, W.ValueGroup := fun W ↦
       if hW : W ∈ S then γ ⟨W, hW⟩ / M B W else 1
     obtain ⟨t, _, ht1, ht_lt⟩ := exists_valuation_sub_one_lt_and_forall_lt_of_sup_eq_top
-      (hproper B.1 B.2) (S.erase B.1) (fun W hW ↦ ⟨hproper W (mem_of_mem_erase hW),
-        hindep B.1 B.2 W (mem_of_mem_erase hW) (ne_of_mem_erase hW).symm⟩) δ
+      (hproper B.val B.property) (S.erase B.val) (fun W hW ↦ ⟨hproper W (mem_of_mem_erase hW),
+        hindep B.val B.property W (mem_of_mem_erase hW) (ne_of_mem_erase hW).symm⟩) δ
       (fun W hW ↦ by
         have hWS := mem_of_mem_erase hW; simp only [δ, dite_eq_left hWS]
         exact div_ne_zero (hγ ⟨W, hWS⟩) (hM B W))
     refine ⟨t, ht1, fun B' hne i j ↦ ?_⟩
-    have hlt := ht_lt B'.1 (mem_erase.mpr ⟨fun h ↦ hne (Subtype.ext h), B'.2⟩)
-    simp only [δ, dite_eq_left B'.2] at hlt; rw [map_mul]
+    have hlt := ht_lt B'.val (mem_erase.mpr ⟨fun h ↦ hne (Subtype.ext h), B'.property⟩)
+    simp only [δ, dite_eq_left B'.property] at hlt; rw [map_mul]
     exact (mul_le_mul_of_nonneg_right ((Finset.le_sup' (f := fun p : Fin _ × Fin _ ↦
-      B'.1.valuation ((x B p.1 : L) * (y B p.2 : L))) (mem_univ (i, j))).trans
+      B'.val.valuation ((x B p.1 : L) * (y B p.2 : L))) (mem_univ (i, j))).trans
       (le_max_right _ _)) zero_le).trans_lt
-      ((mul_lt_mul_of_pos_left hlt (zero_lt_iff.mpr (hM B B'.1))).trans_eq
-        (mul_div_cancel₀ _ (hM B B'.1)))
-  let ι := Σ B : S, Fin (B.1.residueDegreeOver K) × Fin (B.1.ramificationIndexOver K)
+      ((mul_lt_mul_of_pos_left hlt (pos_iff_ne_zero.mpr (hM B B'.val))).trans_eq
+        (mul_div_cancel₀ _ (hM B B'.val)))
+  let ι := Σ B : S, Fin (B.val.residueDegreeOver K) × Fin (B.val.ramificationIndexOver K)
   let z : ι → L := fun p ↦ ((x p.1 p.2.1 : L) * (y p.1 p.2.2 : L)) * t p.1
   have hli : LinearIndependent K z := by
     rw [Fintype.linearIndependent_iff]; intro c hsum; by_contra hne; push Not at hne
@@ -677,7 +679,7 @@ private theorem sum_le_finrank_of_pairwise_sup_eq_top [FiniteDimensional K L]
       simp only [smul_zero, Finset.smul_sum, smul_smul] at this
       simpa only [d, div_eq_inv_mul] using this
     let B₀ : S := q₀.1; let SB : S → L := fun B ↦ ∑ p : Fin _ × Fin _, d ⟨B, p⟩ • z ⟨B, p⟩
-    have hge : γ B₀ ≤ B₀.1.valuation (SB B₀) := by
+    have hge : γ B₀ ≤ B₀.val.valuation (SB B₀) := by
       have hSB : SB B₀ = (∑ j, (∑ i, d ⟨B₀, (i, j)⟩ • (x B₀ i : L)) * (y B₀ j : L)) * t B₀ := by
         simp only [SB, z]; rw [Fintype.sum_prod_type_right, Finset.sum_mul]
         exact sum_congr rfl fun _ _ ↦ by
@@ -685,22 +687,23 @@ private theorem sum_le_finrank_of_pairwise_sup_eq_top [FiniteDimensional K L]
           exact sum_congr rfl fun _ _ ↦ by simp [Algebra.smul_def]; ring
       rw [hSB, map_mul, ht1 B₀, mul_one]
       have hd1 : d ⟨B₀, (q₀.2.1, q₀.2.2)⟩ = 1 := div_self hcq₀
-      have hg := valuation_prod_sum_ge (B := B₀.1) (hx B₀) (hy B₀) (c := fun i j ↦ d ⟨B₀, (i, j)⟩)
+      have hg := valuation_prod_sum_ge (B := B₀.val) (hx B₀) (hy B₀) (c := fun i j ↦ d ⟨B₀, (i, j)⟩)
         (mem_univ q₀.2.1) (mem_univ q₀.2.2) (by rw [hd1]; exact one_ne_zero)
       rw [hd1, map_one, map_one, one_mul] at hg; exact (Finset.inf'_le _ (mem_univ q₀.2.2)).trans hg
-    have hlt : B₀.1.valuation (∑ B ∈ Finset.univ.erase B₀, SB B) < γ B₀ :=
+    have hlt : B₀.val.valuation (∑ B ∈ Finset.univ.erase B₀, SB B) < γ B₀ :=
       Valuation.map_sum_lt _ (hγ B₀) fun B hB ↦ Valuation.map_sum_lt _ (hγ B₀) fun p _ ↦ by
         rw [Algebra.smul_def, map_mul]
-        have hdp : B₀.1.valuation (algebraMap K L (d ⟨B, p⟩)) ≤ 1 := by
-          rw [B₀.1.valuation_le_one_iff, ← mem_comap, hS B₀.1 B₀.2]; exact hdiv ⟨B, p⟩ (mem_univ _)
+        have hdp : B₀.val.valuation (algebraMap K L (d ⟨B, p⟩)) ≤ 1 := by
+          rw [B₀.val.valuation_le_one_iff, ← mem_comap, hS B₀.val B₀.property]; exact hdiv ⟨B, p⟩
+              (mem_univ _)
         exact (mul_le_of_le_one_left' hdp).trans_lt (ht_lt B B₀ (ne_of_mem_erase hB).symm p.1 p.2)
-    have hv0 := B₀.1.valuation.map_add_eq_of_lt_left (hlt.trans_le hge)
+    have hv0 := B₀.val.valuation.map_add_eq_of_lt_left (hlt.trans_le hge)
     rw [Finset.add_sum_erase _ _ (mem_univ B₀),
       (Fintype.sum_sigma (fun p : ι ↦ d p • z p)).symm.trans hsum_d, map_zero] at hv0
     exact hγ B₀ (le_antisymm (hge.trans_eq hv0.symm) zero_le)
   have hcard := hli.fintype_card_le_finrank
   simp only [ι, Fintype.card_sigma, Fintype.card_prod, Fintype.card_fin] at hcard
-  rwa [show ∑ B : S, B.1.residueDegreeOver K * B.1.ramificationIndexOver K =
+  rwa [show ∑ B : S, B.val.residueDegreeOver K * B.val.ramificationIndexOver K =
       ∑ B ∈ S, B.ramificationIndexOver K * B.residueDegreeOver K by
     rw [Finset.sum_coe_sort S (fun B ↦ B.residueDegreeOver K * B.ramificationIndexOver K)]
     exact sum_congr rfl fun _ _ ↦ mul_comm _ _] at hcard
@@ -761,7 +764,8 @@ theorem comap_mapResidue_eq {B W : ValuationSubring L} (hBW : B ≤ W) :
   refine ⟨fun ⟨w, hw, hwB⟩ ↦ ?_, fun ⟨a', ha', ha'B⟩ ↦ ⟨algebraMap _ W a',
     by rw [← ResidueField.algebraMap_residue, ha', ResidueField.algebraMap_residue], ha'B⟩⟩
   have hm : algebraMap K L (a : K) ∈ W.comapResidue (W.mapResidue B hBW) :=
-    (W.mem_comapResidue_iff).mpr ⟨(algebraMap _ W a).2, (W.mem_mapResidue_iff).mpr ⟨w, hw, hwB⟩⟩
+    (W.mem_comapResidue_iff).mpr ⟨(algebraMap _ W a).property,
+        (W.mem_mapResidue_iff).mpr ⟨w, hw, hwB⟩⟩
   rw [W.comapResidue_mapResidue B hBW] at hm; exact ⟨a, rfl, hm⟩
 
 /-- Multiplicativity of residue degrees along a refinement `B ≤ W`. -/
@@ -1014,7 +1018,7 @@ private theorem fundamental_inequality_aux :
             (mem_image.mpr ⟨B, hB, dite_eq_left (le_supFinset hB)⟩))
           rwa [W₀.comapResidue_mapResidue] at hle
       obtain ⟨w, rfl⟩ := residue_surjective (R := W₀) r
-      exact ((W₀.mem_comapResidue_iff).mp (hle_sup w.2)).2
+      exact ((W₀.mem_comapResidue_iff).mp (hle_sup w.property)).2
     have hspan := fundamental_inequality_spanning (by omega) ih (V₀.mapResidue A hAV₀) Sbar
       hSbar_ne ((card_image_of_injOn hinj).trans hcard) hSbar_ext hSbar_top
     rw [hsum_eq]
@@ -1032,22 +1036,23 @@ theorem sum_ramificationIndexOver_mul_residueDegreeOver_le_finrank [FiniteDimens
 /-- **Arbitrary-rank fundamental inequality (Finset of extensions).** -/
 theorem sum_ramificationIndex_mul_residueDegree_le_finrank [FiniteDimensional K L]
     (A : ValuationSubring K) (s : Finset (A.extensions L)) :
-    ∑ B ∈ s, A.ramificationIndex B.1 * A.residueDegree B.1 ≤ Module.finrank K L := by
+    ∑ B ∈ s, A.ramificationIndex B.val * A.residueDegree B.val ≤ Module.finrank K L := by
   classical
-  calc ∑ B ∈ s, A.ramificationIndex B.1 * A.residueDegree B.1
-      = ∑ B ∈ s, B.1.ramificationIndexOver K * B.1.residueDegreeOver K := sum_congr rfl fun B _ ↦ by
-          rw [A.ramificationIndex_eq_ramificationIndexOver B.1,
-            A.residueDegree_eq_residueDegreeOver B.1]
+  calc ∑ B ∈ s, A.ramificationIndex B.val * A.residueDegree B.val
+      = ∑ B ∈ s, B.val.ramificationIndexOver K * B.val.residueDegreeOver K :=
+          sum_congr rfl fun B _ ↦ by
+          rw [A.ramificationIndex_eq_ramificationIndexOver B.val,
+            A.residueDegree_eq_residueDegreeOver B.val]
     _ = ∑ B ∈ s.image Subtype.val, B.ramificationIndexOver K * B.residueDegreeOver K :=
         (Finset.sum_image (f := fun B : ValuationSubring L ↦
           B.ramificationIndexOver K * B.residueDegreeOver K) fun _ _ _ _ h ↦ Subtype.ext h).symm
     _ ≤ Module.finrank K L := sum_ramificationIndexOver_mul_residueDegreeOver_le_finrank A _
-        fun _ hB ↦ let ⟨B', _, h⟩ := mem_image.mp hB; h ▸ B'.2
+        fun _ hB ↦ let ⟨B', _, h⟩ := mem_image.mp hB; h ▸ B'.property
 
 /-- **Arbitrary-rank fundamental inequality (`Fintype` form over all extensions).** -/
 theorem fintype_sum_ramificationIndex_mul_residueDegree_le_finrank [FiniteDimensional K L]
     (A : ValuationSubring K) [Fintype (A.extensions L)] :
-    ∑ B : A.extensions L, A.ramificationIndex B.1 * A.residueDegree B.1 ≤ Module.finrank K L :=
+    ∑ B : A.extensions L, A.ramificationIndex B.val * A.residueDegree B.val ≤ Module.finrank K L :=
   sum_ramificationIndex_mul_residueDegree_le_finrank A Finset.univ
 
 /-- **Arbitrary-rank fundamental inequality (`Set.Finite.toFinset` form over all extensions).** -/

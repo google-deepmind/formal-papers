@@ -41,6 +41,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 - J. Csima and E. T. Sawyer, *There exist $6n/13$ ordinary points*, Discrete Comput. Geom. **9**
   (1993), 187–202, DOI `10.1007/BF02189318`.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 open scoped unitInterval LinearAlgebra.Projectivization
@@ -107,12 +109,12 @@ that case, matching `G_s + 1 - s1` in `HalfPlaneSweep`. -/
 into `Fin P.n`. -/
 private def wireL : SweepStrand P.D → Fin P.n
   | .topA => P.w1
-  | .mid d => d.1
+  | .mid d => d.val
   | .botC => P.wn1
 
 @[simp] private lemma wireL_topA : P.wireL .topA = P.w1 := by rfl
 
-@[simp] private lemma wireL_mid (d : P.D) : P.wireL (.mid d) = d.1 := by rfl
+@[simp] private lemma wireL_mid (d : P.D) : P.wireL (.mid d) = d.val := by rfl
 
 @[simp] private lemma wireL_botC : P.wireL .botC = P.wn1 := by rfl
 
@@ -120,21 +122,21 @@ private lemma wireL_ne_w0 (x : SweepStrand P.D) : P.wireL x ≠ P.w0 := fun h �
   have hv := congrArg Fin.val h; have hn7 := P.hn7
   cases x with
   | topA => simp only [wireL_topA, w1_val] at hv; omega
-  | mid d => simp only [wireL_mid] at hv; have := d.2.1; omega
+  | mid d => simp only [wireL_mid] at hv; have := d.property.1; omega
   | botC => simp only [wireL_botC, wn1_val] at hv; omega
 
 private lemma wireL_ne_w2 (x : SweepStrand P.D) : P.wireL x ≠ P.w2 := fun h ↦ by
   have hv := congrArg Fin.val h; have hn7 := P.hn7
   cases x with
   | topA => simp only [wireL_topA, w1_val] at hv; omega
-  | mid d => simp only [wireL_mid] at hv; have := d.2.1; omega
+  | mid d => simp only [wireL_mid] at hv; have := d.property.1; omega
   | botC => simp only [wireL_botC, wn1_val] at hv; omega
 
 private lemma wireL_ne_wn2 (x : SweepStrand P.D) : P.wireL x ≠ P.wn2 := fun h ↦ by
   have hv := congrArg Fin.val h; have hn7 := P.hn7
   cases x with
   | topA => simp only [wireL_topA, w1_val] at hv; omega
-  | mid d => simp only [wireL_mid] at hv; have := d.2.2; omega
+  | mid d => simp only [wireL_mid] at hv; have := d.property.2; omega
   | botC => simp only [wireL_botC, wn1_val] at hv; omega
 
 private lemma wireL_injective : Function.Injective P.wireL := by
@@ -146,16 +148,16 @@ private lemma wireL_injective : Function.Injective P.wireL := by
     cases y with
     | topA => rfl
     | botC => simp only [wireL_topA, wireL_botC, w1_val, wn1_val] at hv; omega
-    | mid d => simp only [wireL_topA, wireL_mid, w1_val] at hv; have := d.2; omega
+    | mid d => simp only [wireL_topA, wireL_mid, w1_val] at hv; have := d.property; omega
   | botC =>
     cases y with
     | topA => simp only [wireL_topA, wireL_botC, w1_val, wn1_val] at hv; omega
     | botC => rfl
-    | mid d => simp only [wireL_botC, wireL_mid, wn1_val] at hv; have := d.2; omega
+    | mid d => simp only [wireL_botC, wireL_mid, wn1_val] at hv; have := d.property; omega
   | mid d₁ =>
     cases y with
-    | topA => simp only [wireL_topA, wireL_mid, w1_val] at hv; have := d₁.2; omega
-    | botC => simp only [wireL_botC, wireL_mid, wn1_val] at hv; have := d₁.2; omega
+    | topA => simp only [wireL_topA, wireL_mid, w1_val] at hv; have := d₁.property; omega
+    | botC => simp only [wireL_botC, wireL_mid, wn1_val] at hv; have := d₁.property; omega
     | mid d₂ => dsimp [wireL] at hv; exact congrArg SweepStrand.mid (Subtype.ext (Fin.ext hv))
 
 /-- Crossing time on wire `0` of `wireL x`. -/
@@ -173,24 +175,24 @@ private lemma t0L_lt_iff {x₁ x₂ : SweepStrand P.D} :
   cases x₁ <;> cases x₂
   · simp
   · rename_i d; simp only [strandY_topA, strandY_mid, t0L_topA]
-    exact ⟨fun _ ↦ (P.hy_bounds d).1, fun _ ↦ (P.ht_min_lt_D d.1 d.2).1⟩
+    exact ⟨fun _ ↦ (P.hy_bounds d).1, fun _ ↦ (P.ht_min_lt_D d.val d.property).1⟩
   · simp only [strandY_topA, strandY_botC, t0L_topA, t0L_botC]
     obtain ⟨d⟩ := (inferInstance : Nonempty P.D)
     exact ⟨fun _ ↦ Nat.zero_lt_succ _,
-      fun _ ↦ (P.ht_min_lt_D d.1 d.2).1.trans (P.ht_min_lt_D d.1 d.2).2⟩
+      fun _ ↦ (P.ht_min_lt_D d.val d.property).1.trans (P.ht_min_lt_D d.val d.property).2⟩
   · rename_i d; simp only [strandY_mid, strandY_topA, t0L_topA, Nat.not_lt_zero, iff_false, not_lt]
-    exact (P.ht_min_lt_D d.1 d.2).1.le
+    exact (P.ht_min_lt_D d.val d.property).1.le
   · rename_i d₁ d₂
     simp only [strandY_mid]
     exact (P.hy_lt_iff (P.wireL_ne_w0 (.mid d₁)) (P.wireL_ne_w0 (.mid d₂))).symm
   · rename_i d; simp only [strandY_mid, strandY_botC, t0L_botC]
-    exact ⟨fun _ ↦ Nat.lt_succ_of_le (P.hy_bounds d).2, fun _ ↦ (P.ht_min_lt_D d.1 d.2).2⟩
+    exact ⟨fun _ ↦ Nat.lt_succ_of_le (P.hy_bounds d).2, fun _ ↦ (P.ht_min_lt_D d.val d.property).2⟩
   · simp only [strandY_botC, strandY_topA, t0L_topA, t0L_botC, Nat.not_lt_zero, iff_false, not_lt]
     obtain ⟨d⟩ := (inferInstance : Nonempty P.D)
-    exact ((P.ht_min_lt_D d.1 d.2).1.trans (P.ht_min_lt_D d.1 d.2).2).le
+    exact ((P.ht_min_lt_D d.val d.property).1.trans (P.ht_min_lt_D d.val d.property).2).le
   · rename_i d; simp only [strandY_botC, strandY_mid, t0L_botC]
     constructor
-    · intro h; exact False.elim (not_lt.mpr (P.ht_min_lt_D d.1 d.2).2.le h)
+    · intro h; exact False.elim (not_lt.mpr (P.ht_min_lt_D d.val d.property).2.le h)
     · intro h; have := (P.hy_bounds d).2; omega
   · simp
 
@@ -213,10 +215,11 @@ private lemma hsL_bounds (d : P.D) : 1 ≤ P.sL d ∧ P.sL d ≤ P.sMax := by
 
 private lemma angL_gt_iff {x₁ x₂ : SweepStrand P.D} :
     P.angL x₂ < P.angL x₁ ↔ strandZ P.sMax P.sL x₁ < strandZ P.sMax P.sL x₂ := by
-  have h1_D : ∀ d : P.D, P.R.C.angle (P.S.eSort P.w1) < P.R.C.angle (P.S.eSort d.1) := fun d ↦ by
-    rw [P.h12_eq]; exact P.h2_lt_D d.1 d.2.1
-  have hD_n1 : ∀ d : P.D, P.R.C.angle (P.S.eSort d.1) < P.R.C.angle (P.S.eSort P.wn1) := fun d ↦ by
-    rw [← P.hn2_n1_eq]; exact P.hD_lt_n2 d.1 d.2.2
+  have h1_D : ∀ d : P.D, P.R.C.angle (P.S.eSort P.w1) < P.R.C.angle (P.S.eSort d.val) := fun d ↦ by
+    rw [P.h12_eq]; exact P.h2_lt_D d.val d.property.1
+  have hD_n1 : ∀ d : P.D, P.R.C.angle (P.S.eSort d.val) < P.R.C.angle (P.S.eSort P.wn1) :=
+      fun d ↦ by
+    rw [← P.hn2_n1_eq]; exact P.hD_lt_n2 d.val d.property.2
   have h1_n1 : P.R.C.angle (P.S.eSort P.w1) < P.R.C.angle (P.S.eSort P.wn1) := by
     obtain ⟨d⟩ := (inferInstance : Nonempty P.D); exact (h1_D d).trans (hD_n1 d)
   cases x₁ <;> cases x₂
@@ -400,10 +403,10 @@ private def permLEnd : Fin (P.n - 3) ≃ SweepStrand P.D where
         have hv := congrArg Fin.val h; change P.n - 1 = 1 at hv; omega
       simp only [wireL, hne, ↓reduceDIte]
     | mid d =>
-      have hne1 : d.1 ≠ P.w1 := fun h ↦ by
-        have hv := congrArg Fin.val h; rw [P.w1_val] at hv; have := d.2.1; omega
-      have hnen1 : d.1 ≠ P.wn1 := fun h ↦ by
-        have hv := congrArg Fin.val h; rw [P.wn1_val] at hv; have := d.2.2; omega
+      have hne1 : d.val ≠ P.w1 := fun h ↦ by
+        have hv := congrArg Fin.val h; rw [P.w1_val] at hv; have := d.property.1; omega
+      have hnen1 : d.val ≠ P.wn1 := fun h ↦ by
+        have hv := congrArg Fin.val h; rw [P.wn1_val] at hv; have := d.property.2; omega
       simp only [wireL, hne1, hnen1, ↓reduceDIte]
 
 private lemma permLEnd_symm_val (x : SweepStrand P.D) :
@@ -600,18 +603,18 @@ public noncomputable def buildLeftSweep (harr : IsLineArrangement 𝒜) :
   let HR := P.buildRightSweep harr
   let S := activeSteps P.isLeftEvt
   let emb := activeStepOrderIso P.isLeftEvt
-  let loC : Fin S.card → ℕ := fun j ↦ P.loL (emb j).1
-  let hiC : Fin S.card → ℕ := fun j ↦ P.hiL (emb j).1
-  have hiC_lt : ∀ j : Fin S.card, hiC j < P.n - 3 := fun j ↦ P.hiL_lt (emb j).1
+  let loC : Fin S.card → ℕ := fun j ↦ P.loL (emb j).val
+  let hiC : Fin S.card → ℕ := fun j ↦ P.hiL (emb j).val
+  have hiC_lt : ∀ j : Fin S.card, hiC j < P.n - 3 := fun j ↦ P.hiL_lt (emb j).val
   let permC := compressFwdPerm (P.permLFull 0) P.isLeftEvt P.loL P.hiL P.hiL_lt
   have hpermC_eq : permC = evolvePerm (P.permLFull 0) loC hiC hiC_lt :=
     compressFwdPerm_eq_evolvePerm (P.permLFull 0) P.isLeftEvt P.loL P.hiL P.hiL_lt
   have hcomp := evolvePerm_compress_fwd (P.permLFull 0) P.isLeftEvt P.loL P.hiL P.hiL_lt
-  have hmemL : ∀ j : Fin S.card, P.isLeftEvt (emb j).1 :=
+  have hmemL : ∀ j : Fin S.card, P.isLeftEvt (emb j).val :=
     activeStepOrderIso_mem P.isLeftEvt
   have hstep_full : ∀ j : Fin S.card,
-      permC j.castSucc = P.permLFull (emb j).1.castSucc ∧
-      permC j.succ = P.permLFull (emb j).1.succ := fun j ↦ by
+      permC j.castSucc = P.permLFull (emb j).val.castSucc ∧
+      permC j.succ = P.permLFull (emb j).val.succ := fun j ↦ by
     have h1 := hcomp.1 j
     exact ⟨h1.1.trans (P.permLFull_eq_evolveMasked _).symm,
       h1.2.trans (P.permLFull_eq_evolveMasked _).symm⟩
@@ -771,7 +774,7 @@ public noncomputable def buildLeftSweep (harr : IsLineArrangement 𝒜) :
       lt_idx := fun j ↦ by
         have hl := hmemL j
         have hbd := P.isLeftEvt_bounds hl
-        have hlt := P.S.W.lt_idx (emb j).1
+        have hlt := P.S.W.lt_idx (emb j).val
         dsimp [loC, hiC, loL, hiL]; simp only [hl, ite_true]; omega
       hi_lt := hiC_lt
       perm := permC
@@ -819,7 +822,7 @@ public noncomputable def buildLeftSweep (harr : IsLineArrangement 𝒜) :
         simp only [x₁, x₂, Equiv.symm_apply_apply] at hji
         exact lt_asymm hij hji
       event_decreasing := fun j {i₁ i₂} hlo hlt hhi ↦ by
-        let t := (emb j).1
+        let t := (emb j).val
         have hl : P.isLeftEvt t := hmemL j
         have hstep_eq : permC j.castSucc = P.permLFull t.castSucc := (hstep_full j).1
         change P.loL t ≤ i₁.val at hlo
@@ -833,7 +836,7 @@ public noncomputable def buildLeftSweep (harr : IsLineArrangement 𝒜) :
           have : i₁.val < i₂.val := hlt; omega
         exact P.angL_gt_iff.mp (angle_lt_of_inEvent_lt P.S hin1 hin2 hslot_lt)
       no_fresh_start_pair := fun j hsize ⟨hfresh_a, hfresh_b⟩ ↦ by
-        let t := (emb j).1
+        let t := (emb j).val
         have hl : P.isLeftEvt t := hmemL j
         have hbd := P.isLeftEvt_bounds hl
         have hlo_eq : P.loL t = P.S.W.leftIdx t - 1 := by dsimp [loL]; simp only [hl, ite_true]
@@ -906,10 +909,10 @@ public noncomputable def buildLeftSweep (harr : IsLineArrangement 𝒜) :
             dsimp [isLeftEvt]; omega
           have ht'S : t' ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ t', hl'⟩
           let j' : Fin S.card := emb.symm ⟨t', ht'S⟩
-          have hemb_j' : (emb j').1 = t' := congrArg Subtype.val (emb.apply_symm_apply ⟨t', ht'S⟩)
+          have hemb_j' : (emb j').val = t' := congrArg Subtype.val (emb.apply_symm_apply ⟨t', ht'S⟩)
           have hj'_lt : j' < j := by
             by_contra hge
-            have hle : (emb j).1 ≤ (emb j').1 := emb.monotone (le_of_not_gt hge)
+            have hle : (emb j).val ≤ (emb j').val := emb.monotone (le_of_not_gt hge)
             rw [hemb_j'] at hle; exact not_lt.mpr hle ht't
           have hslot_x := (P.permLFull_inv t'.castSucc).1 x hxt'
           simp only [Fin.val_castSucc] at hslot_x
@@ -920,9 +923,9 @@ public noncomputable def buildLeftSweep (harr : IsLineArrangement 𝒜) :
             rw [hperm_j']
             have hbd' := P.isLeftEvt_bounds hl'
             have hlo' : loC j' = P.S.W.leftIdx t' - 1 := by
-              change P.loL (emb j').1 = _; rw [hemb_j']; dsimp [loL]; simp only [hl', ite_true]
+              change P.loL (emb j').val = _; rw [hemb_j']; dsimp [loL]; simp only [hl', ite_true]
             have hhi' : hiC j' = P.S.W.rightIdx t' - 1 := by
-              change P.hiL (emb j').1 = _; rw [hemb_j']; dsimp [hiL]; simp only [hl', ite_true]
+              change P.hiL (emb j').val = _; rw [hemb_j']; dsimp [hiL]; simp only [hl', ite_true]
             have hx1 := ((P.S.W.inEvent_iff _ _).mp hin').1
             have hx2 := ((P.S.W.inEvent_iff _ _).mp hin').2
             omega
@@ -986,7 +989,7 @@ public noncomputable def buildLeftSweep (harr : IsLineArrangement 𝒜) :
         rw [P.hL1_wire] at hApex
         exact P.hno_apex_1 F _ hApex
       no_fresh_end_pair := fun j hsize ⟨hfresh_a, hfresh_b⟩ ↦ by
-        let t := (emb j).1
+        let t := (emb j).val
         have hl : P.isLeftEvt t := hmemL j
         have hbd := P.isLeftEvt_bounds hl
         have hlo_eq : P.loL t = P.S.W.leftIdx t - 1 := by dsimp [loL]; simp only [hl, ite_true]
@@ -1030,10 +1033,10 @@ public noncomputable def buildLeftSweep (harr : IsLineArrangement 𝒜) :
             dsimp [isLeftEvt]; omega
           have ht'S : t' ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ t', hl'⟩
           let j' : Fin S.card := emb.symm ⟨t', ht'S⟩
-          have hemb_j' : (emb j').1 = t' := congrArg Subtype.val (emb.apply_symm_apply ⟨t', ht'S⟩)
+          have hemb_j' : (emb j').val = t' := congrArg Subtype.val (emb.apply_symm_apply ⟨t', ht'S⟩)
           have hj_lt : j < j' := by
             by_contra hge
-            have hle : (emb j').1 ≤ (emb j).1 := emb.monotone (le_of_not_gt hge)
+            have hle : (emb j').val ≤ (emb j).val := emb.monotone (le_of_not_gt hge)
             rw [hemb_j'] at hle; exact not_lt.mpr hle htt'
           have hslot_x := (P.permLFull_inv t'.castSucc).1 x hxt'
           simp only [Fin.val_castSucc] at hslot_x
@@ -1044,9 +1047,9 @@ public noncomputable def buildLeftSweep (harr : IsLineArrangement 𝒜) :
             rw [hperm_j']
             have hbd' := P.isLeftEvt_bounds hl'
             have hlo' : loC j' = P.S.W.leftIdx t' - 1 := by
-              change P.loL (emb j').1 = _; rw [hemb_j']; dsimp [loL]; simp only [hl', ite_true]
+              change P.loL (emb j').val = _; rw [hemb_j']; dsimp [loL]; simp only [hl', ite_true]
             have hhi' : hiC j' = P.S.W.rightIdx t' - 1 := by
-              change P.hiL (emb j').1 = _; rw [hemb_j']; dsimp [hiL]; simp only [hl', ite_true]
+              change P.hiL (emb j').val = _; rw [hemb_j']; dsimp [hiL]; simp only [hl', ite_true]
             have hx1 := ((P.S.W.inEvent_iff _ _).mp hin').1
             have hx2 := ((P.S.W.inEvent_iff _ _).mp hin').2
             omega

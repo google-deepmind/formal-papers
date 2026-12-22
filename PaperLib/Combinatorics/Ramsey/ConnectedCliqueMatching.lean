@@ -39,6 +39,11 @@ $$R_2\bigl(c(n K_r)\bigr) = (r^2 - r + 1) n - r + 1.$$
 - `SimpleGraph.connectedEdgeRamseyNumber₂_cliqueUnion_const`,
   `SimpleGraph.connectedMulticolorRamsey_two_cliqueUnion_const`,
   `SimpleGraph.exists_nontrivial_connectedCliqueMatching_witness`
+
+## References
+
+* Krit Kanopthamakun, Panupong Vichitkunakorn, *Ramsey numbers of connected 4-clique matchings*,
+  arXiv:2306.08412 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,18 +311,18 @@ private lemma exists_balanced_part_partition {α : Type*} [DecidableEq α]
       (s = r' ∨ ∀ i j : Fin s, i ≠ j → n ≤ (∑ c ∈ P i, w c) + (∑ c ∈ P j, w c)) := by
   let s := S₀.card
   let e : Fin s ≃ S₀ := (Finset.equivFin S₀).symm
-  let P : Fin s → Finset α := fun i ↦ {(e i).1}
+  let P : Fin s → Finset α := fun i ↦ {(e i).val}
   have hdisj : Pairwise (fun i j ↦ Disjoint (P i) (P j)) := fun i j hij ↦ by
     simp only [P, Finset.disjoint_singleton]
     exact fun h ↦ hij (e.injective (Subtype.ext h))
   have hunion : Finset.univ.biUnion P = S₀ := by
     ext c
     simp only [P, Finset.mem_biUnion, Finset.mem_univ, Finset.mem_singleton, true_and]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hc ↦ ⟨e.symm ⟨c, hc⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hc ↦ ⟨e.symm ⟨c, hc⟩, by simp⟩⟩
   have hne : ∀ i, (P i).Nonempty := fun i ↦ Finset.singleton_nonempty _
   have hle : ∀ i, ∑ c ∈ P i, w c ≤ n - 1 := fun i ↦ by
     simp only [P, Finset.sum_singleton]
-    exact hw_le _ (e i).2
+    exact hw_le _ (e i).property
   exact exists_balanced_part_partition_aux hr' hw_pos s P hcard hdisj hunion hne hle
 
 private lemma roberts_case_gt_r {V : Type*} [Finite V] {G : SimpleGraph V}

@@ -74,6 +74,8 @@ Botelho–Jamison–Jiménez-Vargas–Villegas-Vallecillos characterization of H
   doi:10.1090/s0002-9939-2014-12048-x.
 * Ş. Cobzaş, R. Miculescu, and A. Nicolae, *Lipschitz Functions*, Springer, 2019,
   doi:10.1007/978-3-030-16489-8.
+* Shiho Oi, *ISOMETRIES AND HERMITIAN OPERATORS ON SPACES OF VECTOR-VALUED LIPSCHITZ MAPS*,
+  arXiv:2106.11546 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

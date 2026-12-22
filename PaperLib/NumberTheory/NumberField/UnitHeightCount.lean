@@ -377,14 +377,14 @@ private lemma ncard_units_preimage_eq_torsion_mul {S : Set (dirichletUnitTheorem
     intro y hy
     obtain ⟨u₀, hu₀⟩ := TauCeti.NumberField.Units.mem_unitLattice_iff.mp hy.2
     let e : torsion K ≃ {u : (𝓞 K)ˣ // u ∈ U ∧ f u = y} :=
-      { toFun := fun ζ ↦ ⟨ζ.1 * u₀, by
-          have hfζ : f (ζ.1 * u₀) = y := by
-            change logEmbedding K (Additive.ofMul (ζ.1 * u₀)) = y
-            rw [ofMul_mul, map_add, logEmbedding_eq_zero_iff.mpr ζ.2, zero_add, hu₀]
-          exact ⟨show f (ζ.1 * u₀) ∈ S from hfζ ▸ hy.1, hfζ⟩⟩
-        invFun := fun u ↦ ⟨u.1 * u₀⁻¹, by
+      { toFun := fun ζ ↦ ⟨ζ.val * u₀, by
+          have hfζ : f (ζ.val * u₀) = y := by
+            change logEmbedding K (Additive.ofMul (ζ.val * u₀)) = y
+            rw [ofMul_mul, map_add, logEmbedding_eq_zero_iff.mpr ζ.property, zero_add, hu₀]
+          exact ⟨show f (ζ.val * u₀) ∈ S from hfζ ▸ hy.1, hfζ⟩⟩
+        invFun := fun u ↦ ⟨u.val * u₀⁻¹, by
           rw [← logEmbedding_eq_zero_iff, ofMul_mul, ofMul_inv, map_add, map_neg,
-            show logEmbedding K (Additive.ofMul u.1) = y from u.2.2, hu₀, add_neg_cancel]⟩
+            show logEmbedding K (Additive.ofMul u.val) = y from u.property.2, hu₀, add_neg_cancel]⟩
         left_inv := fun ζ ↦ by ext; simp
         right_inv := fun u ↦ by ext; simp }
     rw [← Nat.card_coe_set_eq]
@@ -698,14 +698,14 @@ private lemma mixedEmbedding_mem_smul_mixedUnitBox_of_house_le {α : K} {R : ℝ
   · change |R⁻¹ * (mixedEmbedding K α).1 w| ≤ 1
     rw [abs_mul, abs_of_nonneg hinv, inv_mul_le_iff₀ hR, mul_one,
       mixedEmbedding.mixedEmbedding_apply_isReal]
-    have hnorm : |InfinitePlace.embedding_of_isReal w.2 α| = ‖w.1.embedding α‖ := by
-      rw [← Real.norm_eq_abs, InfinitePlace.norm_embedding_of_isReal w.2,
+    have hnorm : |InfinitePlace.embedding_of_isReal w.property α| = ‖w.val.embedding α‖ := by
+      rw [← Real.norm_eq_abs, InfinitePlace.norm_embedding_of_isReal w.property,
         ← InfinitePlace.norm_embedding_eq]
     rw [hnorm]
-    exact (NumberField.norm_embedding_le_house α w.1.embedding).trans hhouse
+    exact (NumberField.norm_embedding_le_house α w.val.embedding).trans hhouse
   · have hnorm : ‖(mixedEmbedding K α).2 w‖ ≤ R := by
       rw [mixedEmbedding.mixedEmbedding_apply_isComplex]
-      exact (NumberField.norm_embedding_le_house α w.1.embedding).trans hhouse
+      exact (NumberField.norm_embedding_le_house α w.val.embedding).trans hhouse
     constructor
     · change |(R⁻¹ • (mixedEmbedding K α).2 w).re| ≤ 1
       rw [Complex.real_smul, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
@@ -921,7 +921,7 @@ theorem unitHeightCountConst_rat : unitHeightCountConst ℚ = 2 := by
 theorem ncard_mulHeight₁_le_rat {B : ℝ} (hB : 1 ≤ B) :
     ({u : (𝓞 ℚ)ˣ | Height.mulHeight₁ (u : ℚ) ≤ B}).ncard = 2 := by
   have htop : torsion ℚ = ⊤ :=
-    TauCeti.NumberField.Units.torsion_eq_top_of_rank_eq_zero
+    TauCeti.NumberField.Units.torsion_eq_top_iff_rank_eq_zero.mpr
       (rank_eq_zero_of_finrank_eq_one ℚ (Module.finrank_self ℚ))
   have hall : {u : (𝓞 ℚ)ˣ | Height.mulHeight₁ (u : ℚ) ≤ B} = Set.univ := by
     ext u

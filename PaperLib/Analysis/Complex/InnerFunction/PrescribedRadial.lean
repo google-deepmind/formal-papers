@@ -70,6 +70,11 @@ and hypothesis-sharpness counterexamples:
   `Complex.not_exists_blaschke_radial_zero_univ_sharpness`
 - `Complex.nicolau_const_circle_unconditional`,
   `Complex.not_exists_blaschke_prescribed_radial_diff_two_sharpness`
+
+## References
+
+* Arthur Danielyan, Spyros Pasias, *On a boundary property of Blaschke products*,
+  arXiv:2110.10297 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,13 +89,13 @@ namespace Complex
 complement $S^1 \setminus \overline{E}$ of the closure of $E \subseteq S^1$. -/
 def ExtendsAnalyticallyComplClosure (B : HInftyBanachAlg (ball (0 : ℂ) 1))
     (E : Set Circle) : Prop :=
-  ExtendsAnalyticallyAcross (bcfZeroExtend B.1) (((↑) : Circle → ℂ) '' (closure E)ᶜ)
+  ExtendsAnalyticallyAcross (bcfZeroExtend B.val) (((↑) : Circle → ℂ) '' (closure E)ᶜ)
 
 /-- Explicit propositional formula for `Complex.ExtendsAnalyticallyComplClosure`. -/
 theorem extendsAnalyticallyComplClosure_def
     (B : HInftyBanachAlg (ball (0 : ℂ) 1)) (E : Set Circle) :
     ExtendsAnalyticallyComplClosure B E =
-      ExtendsAnalyticallyAcross (bcfZeroExtend B.1)
+      ExtendsAnalyticallyAcross (bcfZeroExtend B.val)
         (((↑) : Circle → ℂ) '' (closure E)ᶜ) := by
   rfl
 
@@ -98,35 +103,35 @@ theorem extendsAnalyticallyComplClosure_def
 @[simp, grind =] theorem extendsAnalyticallyComplClosure_iff
     {B : HInftyBanachAlg (ball (0 : ℂ) 1)} {E : Set Circle} :
     ExtendsAnalyticallyComplClosure B E ↔
-      ExtendsAnalyticallyAcross (bcfZeroExtend B.1) (((↑) : Circle → ℂ) '' (closure E)ᶜ) := by
+      ExtendsAnalyticallyAcross (bcfZeroExtend B.val) (((↑) : Circle → ℂ) '' (closure E)ᶜ) := by
   rfl
 
 private lemma bcfZeroExtend_algebraMap_of_mem (c : ℂ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
-    bcfZeroExtend (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) c).1 z = c := by
+    bcfZeroExtend (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) c).val z = c := by
   rw [Algebra.algebraMap_eq_smul_one, bcfZeroExtend_smul_of_mem c _ hz,
     bcfZeroExtend_one_of_mem hz, mul_one]
 
 private lemma hasFiniteRadialLimitAt_algebraMap (c : ℂ) (ζ : Circle) :
     HasFiniteRadialLimitAt
-      (bcfZeroExtend (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) c).1) (ζ : ℂ) c :=
+      (bcfZeroExtend (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) c).val) (ζ : ℂ) c :=
   (HasFiniteRadialLimitAt.const (ζ : ℂ) c).congr_ball
     (mem_sphere_zero_iff_norm.mpr (Circle.norm_coe ζ)) fun _ hz ↦
     (bcfZeroExtend_algebraMap_of_mem c hz).symm
 
 private lemma hasFiniteRadialLimitAt_one (ζ : Circle) :
-    HasFiniteRadialLimitAt (bcfZeroExtend (1 : HInftyBanachAlg (ball (0 : ℂ) 1)).1) (ζ : ℂ) 1 :=
+    HasFiniteRadialLimitAt (bcfZeroExtend (1 : HInftyBanachAlg (ball (0 : ℂ) 1)).val) (ζ : ℂ) 1 :=
   (HasFiniteRadialLimitAt.const (ζ : ℂ) 1).congr_ball
     (mem_sphere_zero_iff_norm.mpr (Circle.norm_coe ζ)) fun _ hz ↦
     (bcfZeroExtend_one_of_mem hz).symm
 
 private lemma extendsAnalyticallyAcross_algebraMap (c : ℂ) (A : Set ℂ) :
     ExtendsAnalyticallyAcross
-      (bcfZeroExtend (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) c).1) A :=
+      (bcfZeroExtend (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) c).val) A :=
   (ExtendsAnalyticallyAcross.const c A).congr_ball fun _ hz ↦
     (bcfZeroExtend_algebraMap_of_mem c hz).symm
 
 private lemma extendsAnalyticallyAcross_one (A : Set ℂ) :
-    ExtendsAnalyticallyAcross (bcfZeroExtend (1 : HInftyBanachAlg (ball (0 : ℂ) 1)).1) A :=
+    ExtendsAnalyticallyAcross (bcfZeroExtend (1 : HInftyBanachAlg (ball (0 : ℂ) 1)).val) A :=
   (ExtendsAnalyticallyAcross.const 1 A).congr_ball fun _ hz ↦
     (bcfZeroExtend_one_of_mem hz).symm
 
@@ -168,7 +173,7 @@ theorem berman_exists_blaschke_radial_zero {E : Set Circle}
     (hE_fsigma : PaperLib.Descriptive.IsBoldfaceSigma0 2 E) (hE_gdelta : IsGδ E) :
     ∃ B₀ : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement B₀ ∧ ExtendsAnalyticallyComplClosure B₀ E ∧
-      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₀.1) (ζ : ℂ) 0 ↔ ζ ∈ E := by
+      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₀.val) (ζ : ℂ) 0 ↔ ζ ∈ E := by
   obtain ⟨F, U, δ, hF_closed, hE_eq_iUnion, hF_null, _, hU_anti, hE_eq_iInter, hδ_pos, hδ_sep⟩ :=
     exists_isClosed_isOpen_of_fsigma_gdelta_null hE_null hE_fsigma hE_gdelta
   exact exists_blaschke_radial_zero_of_atomic_potentials hF_closed hE_eq_iUnion hU_anti
@@ -183,16 +188,16 @@ theorem not_exists_blaschke_radial_zero_of_measure_ne_zero {E : Set Circle}
     (hE_pos : unitCircleMeasure (((↑) : Circle → ℂ) '' E) ≠ 0) :
     ¬ ∃ B₀ : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement B₀ ∧
-      ∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend B₀.1) (ζ : ℂ) 0 := by
+      ∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend B₀.val) (ζ : ℂ) 0 := by
   rintro ⟨B₀, hB₀, hrad⟩
   have hae : ∀ᵐ z ∂unitCircleMeasure,
-      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B₀.1 ((r : ℂ) * z)‖) (𝓝[<] (1 : ℝ)) (𝓝 1) :=
+      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B₀.val ((r : ℂ) * z)‖) (𝓝[<] (1 : ℝ)) (𝓝 1) :=
     ae_unitCircleMeasure_iff_ae_unitAddCircle.mpr hB₀.isInnerElement.ae_tendsto_norm_radial_one
   have hsub : (((↑) : Circle → ℂ) '' E) ⊆
-      {z : ℂ | ¬ Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B₀.1 ((r : ℂ) * z)‖)
+      {z : ℂ | ¬ Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B₀.val ((r : ℂ) * z)‖)
         (𝓝[<] (1 : ℝ)) (𝓝 1)} := by
     rintro _ ⟨ζ, hζ, rfl⟩ h1
-    have h0 : Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B₀.1 ((r : ℂ) * (ζ : ℂ))‖)
+    have h0 : Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend B₀.val ((r : ℂ) * (ζ : ℂ))‖)
         (𝓝[<] (1 : ℝ)) (𝓝 0) := by
       simpa using (hasFiniteRadialLimitAt_iff.mp (hrad ζ hζ)).norm
     exact one_ne_zero (tendsto_nhds_unique h1 h0)
@@ -206,7 +211,7 @@ theorem not_exists_blaschke_radial_zero_univ_sharpness :
     IsGδ (Set.univ : Set Circle) ∧
     ¬ ∃ B₀ : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement B₀ ∧
-      ∀ ζ ∈ (Set.univ : Set Circle), HasFiniteRadialLimitAt (bcfZeroExtend B₀.1) (ζ : ℂ) 0 := by
+      ∀ ζ ∈ (Set.univ : Set Circle), HasFiniteRadialLimitAt (bcfZeroExtend B₀.val) (ζ : ℂ) 0 := by
   refine ⟨PaperLib.Descriptive.IsBoldfaceSigma0.univ, isOpen_univ.isGδ,
     not_exists_blaschke_radial_zero_of_measure_ne_zero ?_⟩
   rw [image_coe_univ_eq_unitCircleSet, unitCircleMeasure_unitCircleSet_eq_one]
@@ -227,7 +232,7 @@ theorem berman_exists_blaschke_radial_one {E : Set Circle}
     (hE_fsigma : PaperLib.Descriptive.IsBoldfaceSigma0 2 E) (hE_gdelta : IsGδ E) :
     ∃ B₁ : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement B₁ ∧
-      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₁.1) (ζ : ℂ) 1 ↔ ζ ∈ E := by
+      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₁.val) (ζ : ℂ) 1 ↔ ζ ∈ E := by
   obtain ⟨F, U, δ, hF_closed, hE_eq_iUnion, hF_null, _, hU_anti, hE_eq_iInter, hδ_pos, hδ_sep⟩ :=
     exists_isClosed_isOpen_of_fsigma_gdelta_null hE_null hE_fsigma hE_gdelta
   exact exists_blaschke_radial_one_of_atomic_potentials hE_null hF_closed hE_eq_iUnion hU_anti
@@ -245,9 +250,9 @@ theorem berman_exists_blaschke_radial_zero_and_one {E : Set Circle}
     ∃ B₀ B₁ : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement B₀ ∧
       IsBlaschkeElement B₁ ∧
-      ExtendsAnalyticallyAcross (bcfZeroExtend B₀.1) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
-      (∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₀.1) (ζ : ℂ) 0 ↔ ζ ∈ E) ∧
-      (∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₁.1) (ζ : ℂ) 1 ↔ ζ ∈ E) := by
+      ExtendsAnalyticallyAcross (bcfZeroExtend B₀.val) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
+      (∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₀.val) (ζ : ℂ) 0 ↔ ζ ∈ E) ∧
+      (∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₁.val) (ζ : ℂ) 1 ↔ ζ ∈ E) := by
   obtain ⟨B₀, hB₀, hB₀_ext, hB₀_rad⟩ :=
     berman_exists_blaschke_radial_zero hE_null hE_fsigma hE_gdelta
   obtain ⟨B₁, hB₁, hB₁_rad⟩ :=
@@ -257,9 +262,9 @@ theorem berman_exists_blaschke_radial_zero_and_one {E : Set Circle}
 /-! ### 4. Nicolau's Prescribed Radial-Limit Theorem and Corollary -/
 
 private lemma exists_ball_pt_avoiding_countable {z₁ : ball (0 : ℂ) 1} {δ : ℝ} (hδ : 0 < δ)
-    (hsub : ball z₁.1 δ ⊆ ball (0 : ℂ) 1) {S : Set ℂ} (hS : S.Countable) :
-    ∃ z₀ : ball (0 : ℂ) 1, z₀.1 ∈ ball z₁.1 δ ∧ z₀.1 ∉ S := by
-  let φ : ℝ → ℂ := fun t ↦ z₁.1 + (t : ℂ)
+    (hsub : ball z₁.val δ ⊆ ball (0 : ℂ) 1) {S : Set ℂ} (hS : S.Countable) :
+    ∃ z₀ : ball (0 : ℂ) 1, z₀.val ∈ ball z₁.val δ ∧ z₀.val ∉ S := by
+  let φ : ℝ → ℂ := fun t ↦ z₁.val + (t : ℂ)
   have hφ_inj : Function.Injective φ := fun s t h ↦
     Complex.ofReal_injective (add_left_cancel h)
   have hpre : (φ ⁻¹' S).Countable := hS.preimage hφ_inj
@@ -268,7 +273,7 @@ private lemma exists_ball_pt_avoiding_countable {z₁ : ball (0 : ℂ) 1} {δ : 
     rw [Real.volume_Ioo, sub_zero] at hvol0
     exact (ENNReal.ofReal_pos.mpr hδ).ne' hvol0
   obtain ⟨t, ht_Ioo, ht_not⟩ := Set.not_subset.mp hnot
-  have hmem_δ : φ t ∈ ball z₁.1 δ := by
+  have hmem_δ : φ t ∈ ball z₁.val δ := by
     rw [mem_ball, dist_eq_norm]
     simp only [φ, add_sub_cancel_left, Complex.norm_of_nonneg ht_Ioo.1.le]
     exact ht_Ioo.2
@@ -295,14 +300,14 @@ Math. Soc. 23 (1991), 249–255, Proposition on p. 251. -/
 theorem nicolau_exists_blaschke_prescribed_radial_diff {E : Set Circle}
     {B₀ f₁ g : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hB₀ : IsBlaschkeElement B₀) (hB₀_ext : ExtendsAnalyticallyComplClosure B₀ E)
-    (hB₀_rad : ∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend B₀.1) (ζ : ℂ) 0)
+    (hB₀_rad : ∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend B₀.val) (ζ : ℂ) 0)
     (hf₁_norm : ‖f₁‖ ≤ 1) (hf₁_ne : f₁ ≠ 1)
-    (hf₁_rad : ∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend f₁.1) (ζ : ℂ) 1)
+    (hf₁_rad : ∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend f₁.val) (ζ : ℂ) 1)
     (hg_norm : ‖g‖ ≤ 1) :
     ∃ I : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement I ∧ ExtendsAnalyticallyComplClosure I E ∧
       ∀ ζ ∈ E, HasFiniteRadialLimitAt
-        (fun z ↦ bcfZeroExtend I.1 z - bcfZeroExtend g.1 z) (ζ : ℂ) 0 := by
+        (fun z ↦ bcfZeroExtend I.val z - bcfZeroExtend g.val z) (ζ : ℂ) 0 := by
   rcases E.eq_empty_or_nonempty with rfl | ⟨ζE, hζE⟩
   · exact ⟨1, isInterpolatingBlaschkeElement_one.isBlaschkeElement,
       extendsAnalyticallyComplClosure_iff.mpr (extendsAnalyticallyAcross_one _),
@@ -328,45 +333,45 @@ theorem nicolau_exists_blaschke_prescribed_radial_diff {E : Set Circle}
     simp [hd0] at hd1
   let G : HInftyBanachAlg (ball (0 : ℂ) 1) := ((1 / 2 : ℂ) • (1 + f₁)) * g
   let w : HInftyBanachAlg (ball (0 : ℂ) 1) := (1 / 8 : ℂ) • ((1 - f₁) * (1 - f₁))
-  have hGw : ∀ z : ball (0 : ℂ) 1, ‖G.1 z‖ + ‖w.1 z‖ ≤ 1 := fun z ↦ by
-    have hf1_pt : ‖f₁.1 z‖ ≤ 1 :=
-      (BoundedContinuousFunction.norm_coe_le_norm f₁.1 z).trans hf₁_norm
-    have hg_pt : ‖g.1 z‖ ≤ 1 :=
-      (BoundedContinuousFunction.norm_coe_le_norm g.1 z).trans hg_norm
-    have hG_le : ‖G.1 z‖ ≤ ‖(1 : ℂ) + f₁.1 z‖ / 2 := by
-      change ‖(1 / 2 : ℂ) * (1 + f₁.1 z) * g.1 z‖ ≤ _
+  have hGw : ∀ z : ball (0 : ℂ) 1, ‖G.val z‖ + ‖w.val z‖ ≤ 1 := fun z ↦ by
+    have hf1_pt : ‖f₁.val z‖ ≤ 1 :=
+      (BoundedContinuousFunction.norm_coe_le_norm f₁.val z).trans hf₁_norm
+    have hg_pt : ‖g.val z‖ ≤ 1 :=
+      (BoundedContinuousFunction.norm_coe_le_norm g.val z).trans hg_norm
+    have hG_le : ‖G.val z‖ ≤ ‖(1 : ℂ) + f₁.val z‖ / 2 := by
+      change ‖(1 / 2 : ℂ) * (1 + f₁.val z) * g.val z‖ ≤ _
       rw [norm_mul, norm_mul, show ‖(1 / 2 : ℂ)‖ = 1 / 2 by norm_num]
-      nlinarith [norm_nonneg ((1 : ℂ) + f₁.1 z)]
-    have hw_eq : ‖w.1 z‖ = ‖(1 : ℂ) - f₁.1 z‖ ^ 2 / 8 := by
-      change ‖(1 / 8 : ℂ) * ((1 - f₁.1 z) * (1 - f₁.1 z))‖ = _
+      nlinarith [norm_nonneg ((1 : ℂ) + f₁.val z)]
+    have hw_eq : ‖w.val z‖ = ‖(1 : ℂ) - f₁.val z‖ ^ 2 / 8 := by
+      change ‖(1 / 8 : ℂ) * ((1 - f₁.val z) * (1 - f₁.val z))‖ = _
       rw [norm_mul, norm_mul, show ‖(1 / 8 : ℂ)‖ = 1 / 8 by norm_num]; ring
     linarith [norm_one_add_div_two_add_norm_one_sub_sq_div_eight_le_one hf1_pt]
-  have hw_ne_zero_pt : ∃ z₁ : ball (0 : ℂ) 1, w.1 z₁ ≠ 0 := by
+  have hw_ne_zero_pt : ∃ z₁ : ball (0 : ℂ) 1, w.val z₁ ≠ 0 := by
     by_contra h
     push Not at h
     apply hf₁_ne
     refine Subtype.ext (BoundedContinuousFunction.ext fun z ↦ ?_)
     have hz := h z
-    change (1 / 8 : ℂ) * ((1 - f₁.1 z) * (1 - f₁.1 z)) = 0 at hz
+    change (1 / 8 : ℂ) * ((1 - f₁.val z) * (1 - f₁.val z)) = 0 at hz
     have h18 : (1 / 8 : ℂ) ≠ 0 := by norm_num
-    have hsub0 : 1 - f₁.1 z = 0 := by
+    have hsub0 : 1 - f₁.val z = 0 := by
       rcases mul_eq_zero.mp (mul_eq_zero.mp hz |>.resolve_left h18) with h0 | h0 <;> exact h0
     exact sub_eq_zero.mp hsub0 |>.symm
   obtain ⟨z₁, hz₁_ne⟩ := hw_ne_zero_pt
-  have hw_open : IsOpen {z : ball (0 : ℂ) 1 | w.1 z ≠ 0} :=
-    isOpen_ne_fun w.1.continuous continuous_const
+  have hw_open : IsOpen {z : ball (0 : ℂ) 1 | w.val z ≠ 0} :=
+    isOpen_ne_fun w.val.continuous continuous_const
   obtain ⟨ε, hε_pos, hε_sub⟩ := Metric.isOpen_iff.mp hw_open z₁ hz₁_ne
-  obtain ⟨ρ₁, hρ₁_pos, hρ₁_sub⟩ := Metric.isOpen_iff.mp isOpen_ball z₁.1 z₁.2
+  obtain ⟨ρ₁, hρ₁_pos, hρ₁_sub⟩ := Metric.isOpen_iff.mp isOpen_ball z₁.val z₁.property
   obtain ⟨z₀, hz₀_ball, hz₀_notRange⟩ := exists_ball_pt_avoiding_countable
     (lt_min hε_pos hρ₁_pos) ((Metric.ball_subset_ball (min_le_right _ _)).trans hρ₁_sub)
     (Set.countable_range a)
-  have hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0 := by
+  have hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0 := by
     intro h0
-    have hmem : z₀.1 ∈ blaschkeElementZeros (blaschkeSeqHInfty 1 ha) :=
-      mem_blaschkeElementZeros_iff.mpr ⟨z₀.2, h0⟩
+    have hmem : z₀.val ∈ blaschkeElementZeros (blaschkeSeqHInfty 1 ha) :=
+      mem_blaschkeElementZeros_iff.mpr ⟨z₀.property, h0⟩
     rw [blaschkeElementZeros_blaschkeSeqHInfty 1 ha] at hmem
     exact hz₀_notRange hmem
-  have hw_z₀ : w.1 z₀ ≠ 0 :=
+  have hw_z₀ : w.val z₀ ≠ 0 :=
     hε_sub ((Metric.mem_ball.mpr ((Metric.mem_ball.mp hz₀_ball).trans_le (min_le_left _ _))))
   obtain ⟨u₀, b, PN, QN, RN, SN, P, Q, R, S, aH, bH, cH, dH, I,
     _, hΩ_sub, hb_props, hb_lim, hb_tail, hWN_diff, hWN_cont, hRN_z₀, hWN_sph, hWN_jc,
@@ -402,17 +407,17 @@ theorem nicolau_exists_blaschke_prescribed_radial_diff {E : Set Circle}
     extendsAnalyticallyComplClosure_iff.mpr ((hI_ext lam).mono hcompl_sub), fun ζ hζ ↦ ?_⟩
   rw [hasFiniteRadialLimitAt_iff]
   have hB₀_lim :
-      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend (blaschkeSeqHInfty u ha).1 ((r : ℂ) * (ζ : ℂ))‖)
+      Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend (blaschkeSeqHInfty u ha).val ((r : ℂ) * (ζ : ℂ))‖)
         (𝓝[<] (1 : ℝ)) (𝓝 0) := by
     simpa using (hasFiniteRadialLimitAt_iff.mp (hB₀_rad ζ hζ)).norm
-  have hf₁_lim : Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend f₁.1 ((r : ℂ) * (ζ : ℂ)) - 1‖)
+  have hf₁_lim : Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend f₁.val ((r : ℂ) * (ζ : ℂ)) - 1‖)
       (𝓝[<] (1 : ℝ)) (𝓝 0) := by
     have h1 := ((hasFiniteRadialLimitAt_iff.mp (hf₁_rad ζ hζ)).sub
       (tendsto_const_nhds (x := (1 : ℂ)))).norm
     simpa using h1
   have hrhs : Tendsto (fun r : ℝ ↦
-      4 * ‖bcfZeroExtend (blaschkeSeqHInfty u ha).1 ((r : ℂ) * (ζ : ℂ))‖ +
-        (1 / 2 : ℝ) * ‖bcfZeroExtend f₁.1 ((r : ℂ) * (ζ : ℂ)) - 1‖)
+      4 * ‖bcfZeroExtend (blaschkeSeqHInfty u ha).val ((r : ℂ) * (ζ : ℂ))‖ +
+        (1 / 2 : ℝ) * ‖bcfZeroExtend f₁.val ((r : ℂ) * (ζ : ℂ)) - 1‖)
       (𝓝[<] (1 : ℝ)) (𝓝 0) := by
     simpa using (tendsto_const_nhds.mul hB₀_lim).add (tendsto_const_nhds.mul hf₁_lim)
   refine squeeze_zero_norm' ?_ hrhs
@@ -423,22 +428,22 @@ theorem nicolau_exists_blaschke_prescribed_radial_diff {E : Set Circle}
   set z' : ball (0 : ℂ) 1 := ⟨(r : ℂ) * (ζ : ℂ), hz_ball⟩
   rw [bcfZeroExtend_of_mem _ hz_ball, bcfZeroExtend_of_mem _ hz_ball,
     bcfZeroExtend_of_mem _ hz_ball, bcfZeroExtend_of_mem _ hz_ball]
-  have hB_eq : ‖(blaschkeSeqHInfty 1 ha).1 z'‖ = ‖(blaschkeSeqHInfty u ha).1 z'‖ := by
+  have hB_eq : ‖(blaschkeSeqHInfty 1 ha).val z'‖ = ‖(blaschkeSeqHInfty u ha).val z'‖ := by
     rw [norm_blaschkeSeqHInfty_apply, norm_blaschkeSeqHInfty_apply]
-  have hGg_le : ‖G.1 z' - g.1 z'‖ ≤ (1 / 2 : ℝ) * ‖f₁.1 z' - 1‖ := by
-    have hsub_eq : G.1 z' - g.1 z' = (1 / 2 : ℂ) * (f₁.1 z' - 1) * g.1 z' := by
-      change (1 / 2 : ℂ) * (1 + f₁.1 z') * g.1 z' - g.1 z' = _
+  have hGg_le : ‖G.val z' - g.val z'‖ ≤ (1 / 2 : ℝ) * ‖f₁.val z' - 1‖ := by
+    have hsub_eq : G.val z' - g.val z' = (1 / 2 : ℂ) * (f₁.val z' - 1) * g.val z' := by
+      change (1 / 2 : ℂ) * (1 + f₁.val z') * g.val z' - g.val z' = _
       ring
-    have hg_pt : ‖g.1 z'‖ ≤ 1 :=
-      (BoundedContinuousFunction.norm_coe_le_norm g.1 z').trans hg_norm
+    have hg_pt : ‖g.val z'‖ ≤ 1 :=
+      (BoundedContinuousFunction.norm_coe_le_norm g.val z').trans hg_norm
     rw [hsub_eq, norm_mul, norm_mul, show ‖(1 / 2 : ℂ)‖ = 1 / 2 by norm_num]
-    nlinarith [norm_nonneg (f₁.1 z' - 1)]
-  calc ‖(I lam).1 z' - g.1 z'‖
-      = ‖((I lam).1 z' - G.1 z') + (G.1 z' - g.1 z')‖ := by ring_nf
-    _ ≤ ‖(I lam).1 z' - G.1 z'‖ + ‖G.1 z' - g.1 z'‖ := norm_add_le _ _
-    _ ≤ 4 * ‖(blaschkeSeqHInfty 1 ha).1 z'‖ + (1 / 2 : ℝ) * ‖f₁.1 z' - 1‖ :=
+    nlinarith [norm_nonneg (f₁.val z' - 1)]
+  calc ‖(I lam).val z' - g.val z'‖
+      = ‖((I lam).val z' - G.val z') + (G.val z' - g.val z')‖ := by ring_nf
+    _ ≤ ‖(I lam).val z' - G.val z'‖ + ‖G.val z' - g.val z'‖ := norm_add_le _ _
+    _ ≤ 4 * ‖(blaschkeSeqHInfty 1 ha).val z'‖ + (1 / 2 : ℝ) * ‖f₁.val z' - 1‖ :=
         add_le_add (hIG_le lam z') hGg_le
-    _ = 4 * ‖(blaschkeSeqHInfty u ha).1 z'‖ + (1 / 2 : ℝ) * ‖f₁.1 z' - 1‖ := by rw [hB_eq]
+    _ = 4 * ‖(blaschkeSeqHInfty u ha).val z'‖ + (1 / 2 : ℝ) * ‖f₁.val z' - 1‖ := by rw [hB_eq]
 
 /-- **Prescribed Radial Limits on Measure-Zero $F_\sigma \cap G_\delta$ Sets**: for every
 measure-zero $F_\sigma \cap G_\delta$ subset $E \subseteq S^1$ and every $g \in
@@ -452,9 +457,9 @@ theorem nicolau_exists_blaschke_prescribed_radial_diff_of_fsigma_gdelta {E : Set
     {g : HInftyBanachAlg (ball (0 : ℂ) 1)} (hg_norm : ‖g‖ ≤ 1) :
     ∃ I : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement I ∧
-      ExtendsAnalyticallyAcross (bcfZeroExtend I.1) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
+      ExtendsAnalyticallyAcross (bcfZeroExtend I.val) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
       ∀ ζ ∈ E, HasFiniteRadialLimitAt
-        (fun z ↦ bcfZeroExtend I.1 z - bcfZeroExtend g.1 z) (ζ : ℂ) 0 := by
+        (fun z ↦ bcfZeroExtend I.val z - bcfZeroExtend g.val z) (ζ : ℂ) 0 := by
   obtain ⟨B₀, B₁, hB₀, hB₁, hB₀_ext, hB₀_rad, hB₁_rad⟩ :=
     berman_exists_blaschke_radial_zero_and_one hE_null hE_fsigma hE_gdelta
   obtain ⟨ζ₀, hζ₀⟩ := exists_notMem_of_unitCircleMeasure_image_eq_zero hE_null
@@ -481,10 +486,10 @@ theorem berman_empty_unconditional :
     PaperLib.Descriptive.IsBoldfaceSigma0 2 E ∧
     IsGδ E ∧
     IsBlaschkeElement B₀ ∧
-    ExtendsAnalyticallyAcross (bcfZeroExtend B₀.1) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
-    (∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₀.1) (ζ : ℂ) 0 ↔ ζ ∈ E) ∧
+    ExtendsAnalyticallyAcross (bcfZeroExtend B₀.val) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
+    (∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₀.val) (ζ : ℂ) 0 ↔ ζ ∈ E) ∧
     IsBlaschkeElement B₁ ∧
-    (∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₁.1) (ζ : ℂ) 1 ↔ ζ ∈ E) := by
+    (∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₁.val) (ζ : ℂ) 1 ↔ ζ ∈ E) := by
   dsimp only
   let uNeg : Circle := ⟨(-1 : ℂ), mem_sphere_zero_iff_norm.mpr (by simp)⟩
   have hemp : (((↑) : Circle → ℂ) '' (∅ : Set Circle)) = ∅ :=
@@ -637,7 +642,7 @@ private lemma singletonZeroReal_step_bound (n : ℕ) {r : ℝ}
 
 private lemma hasFiniteRadialLimitAt_singletonBlaschke_one :
     HasFiniteRadialLimitAt
-      (bcfZeroExtend (blaschkeSeqHInfty 1 isBlaschkeSeq_singletonZeroSeq).1) (1 : ℂ) 0 := by
+      (bcfZeroExtend (blaschkeSeqHInfty 1 isBlaschkeSeq_singletonZeroSeq).val) (1 : ℂ) 0 := by
   classical
   rw [hasFiniteRadialLimitAt_iff, Metric.tendsto_nhds]
   intro ε hε
@@ -703,10 +708,10 @@ theorem berman_singleton_one_unconditional :
     IsGδ E ∧
     (∃ B₀ : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement B₀ ∧
-      ExtendsAnalyticallyAcross (bcfZeroExtend B₀.1) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
-      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₀.1) (ζ : ℂ) 0 ↔ ζ ∈ E) ∧
+      ExtendsAnalyticallyAcross (bcfZeroExtend B₀.val) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
+      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend B₀.val) (ζ : ℂ) 0 ↔ ζ ∈ E) ∧
     (IsBlaschkeElement hInftyCoord ∧
-      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend hInftyCoord.1) (ζ : ℂ) 1 ↔ ζ ∈ E) := by
+      ∀ ζ : Circle, HasFiniteRadialLimitAt (bcfZeroExtend hInftyCoord.val) (ζ : ℂ) 1 ↔ ζ ∈ E) := by
   dsimp only
   have hsing : (((↑) : Circle → ℂ) '' ({1} : Set Circle)) = {(1 : ℂ)} := by
     ext z
@@ -719,7 +724,7 @@ theorem berman_singleton_one_unconditional :
     (PaperLib.Descriptive.isBoldfacePi0_one_iff.mpr isClosed_singleton).isBoldfaceSigma0_succ
   have hgdelta : IsGδ ({1} : Set Circle) := (Set.finite_singleton (1 : Circle)).isGδ
   have hcoord_rad : ∀ ζ : Circle,
-      HasFiniteRadialLimitAt (bcfZeroExtend hInftyCoord.1) (ζ : ℂ) (ζ : ℂ) := fun ζ ↦ by
+      HasFiniteRadialLimitAt (bcfZeroExtend hInftyCoord.val) (ζ : ℂ) (ζ : ℂ) := fun ζ ↦ by
     have hcont : HasUnrestrictedDiskLimitAt (fun z : ℂ ↦ z) (ζ : ℂ) (ζ : ℂ) :=
       hasUnrestrictedDiskLimitAt_of_continuousAt continuous_id.continuousAt
     have hζ_sph : (ζ : ℂ) ∈ sphere (0 : ℂ) 1 := mem_sphere_zero_iff_norm.mpr (Circle.norm_coe ζ)
@@ -772,9 +777,9 @@ theorem nicolau_const_circle_unconditional (E : Set Circle) (u : Circle) :
     ‖g‖ ≤ 1 ∧
     ∃ I : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement I ∧
-      ExtendsAnalyticallyAcross (bcfZeroExtend I.1) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
+      ExtendsAnalyticallyAcross (bcfZeroExtend I.val) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
       ∀ ζ ∈ E, HasFiniteRadialLimitAt
-        (fun z ↦ bcfZeroExtend I.1 z - bcfZeroExtend g.1 z) (ζ : ℂ) 0 := by
+        (fun z ↦ bcfZeroExtend I.val z - bcfZeroExtend g.val z) (ζ : ℂ) 0 := by
   dsimp only
   have hg_bl :
       IsBlaschkeElement (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (u : ℂ)) :=
@@ -794,23 +799,23 @@ theorem not_exists_blaschke_prescribed_radial_diff_two_sharpness :
     1 < ‖g‖ ∧
     (∃ B₀ f₁ : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement B₀ ∧
-      ExtendsAnalyticallyAcross (bcfZeroExtend B₀.1) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
-      (∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend B₀.1) (ζ : ℂ) 0) ∧
+      ExtendsAnalyticallyAcross (bcfZeroExtend B₀.val) (((↑) : Circle → ℂ) '' (closure E)ᶜ) ∧
+      (∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend B₀.val) (ζ : ℂ) 0) ∧
       ‖f₁‖ ≤ 1 ∧ f₁ ≠ 1 ∧
-      ∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend f₁.1) (ζ : ℂ) 1) ∧
+      ∀ ζ ∈ E, HasFiniteRadialLimitAt (bcfZeroExtend f₁.val) (ζ : ℂ) 1) ∧
     ¬ ∃ I : HInftyBanachAlg (ball (0 : ℂ) 1),
       IsBlaschkeElement I ∧
       ∀ ζ ∈ E, HasFiniteRadialLimitAt
-        (fun z ↦ bcfZeroExtend I.1 z - bcfZeroExtend g.1 z) (ζ : ℂ) 0 := by
+        (fun z ↦ bcfZeroExtend I.val z - bcfZeroExtend g.val z) (ζ : ℂ) 0 := by
   dsimp only
   have hg_gt : 1 < ‖algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (2 : ℂ)‖ := by
     have h0 :
-        ‖(algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (2 : ℂ)).1
+        ‖(algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (2 : ℂ)).val
           ⟨0, mem_ball_self zero_lt_one⟩‖ ≤
           ‖algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (2 : ℂ)‖ :=
       BoundedContinuousFunction.norm_coe_le_norm _ _
     have hval :
-        ‖(algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (2 : ℂ)).1
+        ‖(algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (2 : ℂ)).val
           ⟨0, mem_ball_self zero_lt_one⟩‖ = 2 := by
       rw [← bcfZeroExtend_of_mem _ (mem_ball_self zero_lt_one),
         bcfZeroExtend_algebraMap_of_mem (2 : ℂ) (mem_ball_self zero_lt_one)]
@@ -821,22 +826,22 @@ theorem not_exists_blaschke_prescribed_radial_diff_two_sharpness :
   have hcoord_ne : hInftyCoord ≠ 1 := by
     intro hEq
     have h0 := congrArg (fun f : HInftyBanachAlg (ball (0 : ℂ) 1) ↦
-      f.1 ⟨0, mem_ball_self zero_lt_one⟩) hEq
+      f.val ⟨0, mem_ball_self zero_lt_one⟩) hEq
     exact zero_ne_one h0
   refine ⟨hg_gt, ⟨B₀, hInftyCoord, hB₀, hB₀_ext, fun ζ hζ ↦ (hB₀_rad ζ).mpr hζ,
     hcoord_bl.norm_le_one, hcoord_ne, fun ζ hζ ↦ (hcoord_rad ζ).mpr hζ⟩, ?_⟩
   rintro ⟨I, hI, hdiff⟩
-  have hI_rad : HasFiniteRadialLimitAt (bcfZeroExtend I.1) (1 : ℂ) 2 := by
+  have hI_rad : HasFiniteRadialLimitAt (bcfZeroExtend I.val) (1 : ℂ) 2 := by
     have hdiff1 := hdiff 1 (Set.mem_singleton 1)
     rw [Circle.coe_one] at hdiff1
     have hg1 :
         HasFiniteRadialLimitAt
-          (bcfZeroExtend (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (2 : ℂ)).1) (1 : ℂ)
+          (bcfZeroExtend (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (2 : ℂ)).val) (1 : ℂ)
           2 := by
       have h := hasFiniteRadialLimitAt_algebraMap (2 : ℂ) 1
       rwa [Circle.coe_one] at h
     exact (hasFiniteRadialLimitAt_sub_zero_iff hdiff1).mpr hg1
-  have hnorm_lim : Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend I.1 ((r : ℂ) * (1 : ℂ))‖)
+  have hnorm_lim : Tendsto (fun r : ℝ ↦ ‖bcfZeroExtend I.val ((r : ℂ) * (1 : ℂ))‖)
       (𝓝[<] (1 : ℝ)) (𝓝 2) := by
     simpa using (hasFiniteRadialLimitAt_iff.mp hI_rad).norm
   have hle : (2 : ℝ) ≤ 1 :=

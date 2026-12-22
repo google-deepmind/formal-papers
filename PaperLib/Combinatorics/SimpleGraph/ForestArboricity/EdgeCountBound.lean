@@ -57,6 +57,8 @@ All public declarations live in `namespace PaperLib.SimpleGraph`.
   London Mathematical Society **39**, 12, `doi:10.1112/jlms/s1-39.1.12`.
 - R. Diestel (2017), *Graph Theory*, 5th ed., Graduate Texts in Mathematics, Springer,
   `doi:10.1007/978-3-662-53622-3`.
+* Maria Axenovich, Michael Zheng, *Interval colorings of graphs -- coordinated and unstable
+  no-wait schedules*, arXiv:2205.05947 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

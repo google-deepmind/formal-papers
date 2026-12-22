@@ -360,8 +360,8 @@ private theorem exists_finset_mvPolynomial_of_poly_option {α β : Type}
       ∀ (v : α → ℕ) (y : ℕ) (t : β → ℕ),
         p (Sum.elim (Option.elim' y v) t) =
           MvPolynomial.eval
-            (Sum.elim (fun a : A ↦ (v a.1 : ℤ))
-              (Option.elim' (y : ℤ) (fun b : B ↦ (t b.1 : ℤ)))) P := by
+            (Sum.elim (fun a : A ↦ (v a.val : ℤ))
+              (Option.elim' (y : ℤ) (fun b : B ↦ (t b.val : ℤ)))) P := by
   classical
   have hBin {A₁ A₂ : Finset α} {B₁ B₂ : Finset β} {f g : Poly (Option α ⊕ β)}
       {P₁ : MvPolynomial (A₁ ⊕ Option B₁) ℤ} {P₂ : MvPolynomial (A₂ ⊕ Option B₂) ℤ}
@@ -372,40 +372,40 @@ private theorem exists_finset_mvPolynomial_of_poly_option {α β : Type}
       (hop : ∀ x Q₁ Q₂, MvPolynomial.eval x (opP Q₁ Q₂) =
         op (MvPolynomial.eval x Q₁) (MvPolynomial.eval x Q₂))
       (hP₁ : ∀ v y t, f (Sum.elim (Option.elim' y v) t) =
-        MvPolynomial.eval (Sum.elim (fun a : A₁ ↦ (v a.1 : ℤ))
-          (Option.elim' (y : ℤ) (fun b : B₁ ↦ (t b.1 : ℤ)))) P₁)
+        MvPolynomial.eval (Sum.elim (fun a : A₁ ↦ (v a.val : ℤ))
+          (Option.elim' (y : ℤ) (fun b : B₁ ↦ (t b.val : ℤ)))) P₁)
       (hP₂ : ∀ v y t, g (Sum.elim (Option.elim' y v) t) =
-        MvPolynomial.eval (Sum.elim (fun a : A₂ ↦ (v a.1 : ℤ))
-          (Option.elim' (y : ℤ) (fun b : B₂ ↦ (t b.1 : ℤ)))) P₂) :
+        MvPolynomial.eval (Sum.elim (fun a : A₂ ↦ (v a.val : ℤ))
+          (Option.elim' (y : ℤ) (fun b : B₂ ↦ (t b.val : ℤ)))) P₂) :
       ∃ (A : Finset α) (B : Finset β) (P : MvPolynomial (A ⊕ Option B) ℤ), ∀ v y t,
         op (f (Sum.elim (Option.elim' y v) t)) (g (Sum.elim (Option.elim' y v) t)) =
-          MvPolynomial.eval (Sum.elim (fun a : A ↦ (v a.1 : ℤ))
-            (Option.elim' (y : ℤ) (fun b : B ↦ (t b.1 : ℤ)))) P := by
+          MvPolynomial.eval (Sum.elim (fun a : A ↦ (v a.val : ℤ))
+            (Option.elim' (y : ℤ) (fun b : B ↦ (t b.val : ℤ)))) P := by
     let ι₁ : A₁ ⊕ Option B₁ → ↥(A₁ ∪ A₂) ⊕ Option ↥(B₁ ∪ B₂) :=
-      Sum.map (fun a ↦ ⟨a.1, mem_union_left A₂ a.2⟩)
-        (Option.map fun b ↦ ⟨b.1, mem_union_left B₂ b.2⟩)
+      Sum.map (fun a ↦ ⟨a.val, mem_union_left A₂ a.property⟩)
+        (Option.map fun b ↦ ⟨b.val, mem_union_left B₂ b.property⟩)
     let ι₂ : A₂ ⊕ Option B₂ → ↥(A₁ ∪ A₂) ⊕ Option ↥(B₁ ∪ B₂) :=
-      Sum.map (fun a ↦ ⟨a.1, mem_union_right A₁ a.2⟩)
-        (Option.map fun b ↦ ⟨b.1, mem_union_right B₁ b.2⟩)
+      Sum.map (fun a ↦ ⟨a.val, mem_union_right A₁ a.property⟩)
+        (Option.map fun b ↦ ⟨b.val, mem_union_right B₁ b.property⟩)
     refine ⟨A₁ ∪ A₂, B₁ ∪ B₂, opP (MvPolynomial.rename ι₁ P₁) (MvPolynomial.rename ι₂ P₂),
       fun v y t ↦ ?_⟩
-    have he₁ : (Sum.elim (fun a : ↥(A₁ ∪ A₂) ↦ (v a.1 : ℤ))
-          (Option.elim' (y : ℤ) (fun b : ↥(B₁ ∪ B₂) ↦ (t b.1 : ℤ))) ∘ ι₁) =
-        Sum.elim (fun a : A₁ ↦ (v a.1 : ℤ))
-          (Option.elim' (y : ℤ) (fun b : B₁ ↦ (t b.1 : ℤ))) := by
+    have he₁ : (Sum.elim (fun a : ↥(A₁ ∪ A₂) ↦ (v a.val : ℤ))
+          (Option.elim' (y : ℤ) (fun b : ↥(B₁ ∪ B₂) ↦ (t b.val : ℤ))) ∘ ι₁) =
+        Sum.elim (fun a : A₁ ↦ (v a.val : ℤ))
+          (Option.elim' (y : ℤ) (fun b : B₁ ↦ (t b.val : ℤ))) := by
       ext s; rcases s with a | (_ | b) <;> rfl
-    have he₂ : (Sum.elim (fun a : ↥(A₁ ∪ A₂) ↦ (v a.1 : ℤ))
-          (Option.elim' (y : ℤ) (fun b : ↥(B₁ ∪ B₂) ↦ (t b.1 : ℤ))) ∘ ι₂) =
-        Sum.elim (fun a : A₂ ↦ (v a.1 : ℤ))
-          (Option.elim' (y : ℤ) (fun b : B₂ ↦ (t b.1 : ℤ))) := by
+    have he₂ : (Sum.elim (fun a : ↥(A₁ ∪ A₂) ↦ (v a.val : ℤ))
+          (Option.elim' (y : ℤ) (fun b : ↥(B₁ ∪ B₂) ↦ (t b.val : ℤ))) ∘ ι₂) =
+        Sum.elim (fun a : A₂ ↦ (v a.val : ℤ))
+          (Option.elim' (y : ℤ) (fun b : B₂ ↦ (t b.val : ℤ))) := by
       ext s; rcases s with a | (_ | b) <;> rfl
     rw [hop, MvPolynomial.eval_rename, MvPolynomial.eval_rename, he₁, he₂, hP₁, hP₂]
   refine Poly.induction
     (C := fun f : Poly (Option α ⊕ β) ↦
       ∃ (A : Finset α) (B : Finset β) (P : MvPolynomial (A ⊕ Option B) ℤ),
         ∀ v y t, f (Sum.elim (Option.elim' y v) t) =
-          MvPolynomial.eval (Sum.elim (fun a : A ↦ (v a.1 : ℤ))
-            (Option.elim' (y : ℤ) (fun b : B ↦ (t b.1 : ℤ)))) P)
+          MvPolynomial.eval (Sum.elim (fun a : A ↦ (v a.val : ℤ))
+            (Option.elim' (y : ℤ) (fun b : B ↦ (t b.val : ℤ)))) P)
     (fun s ↦ match s with
       | Sum.inl none => ⟨∅, ∅, MvPolynomial.X (Sum.inr none), fun _ _ _ ↦ by simp⟩
       | Sum.inl (some a) =>
@@ -432,17 +432,17 @@ private theorem exists_fin_mvPolynomial_of_dioph_option {α : Type} {S : Set (Op
   let eB : Fin B.card ≃ B := B.equivFin.symm
   let P : MvPolynomial (Fin A.card ⊕ Option (Fin B.card)) ℤ :=
     MvPolynomial.rename (Sum.map eA.symm (Option.map eB.symm)) P₀
-  refine ⟨A.card, B.card, fun i ↦ (eA i).1, P, fun v y ↦ (hp (Option.elim' y v)).trans ?_⟩
+  refine ⟨A.card, B.card, fun i ↦ (eA i).val, P, fun v y ↦ (hp (Option.elim' y v)).trans ?_⟩
   constructor
   · rintro ⟨t, ht⟩
-    refine ⟨fun j ↦ t (eB j).1, ?_⟩
+    refine ⟨fun j ↦ t (eB j).val, ?_⟩
     rw [MvPolynomial.eval_rename]
     have hEq :
-        (Sum.elim (fun i ↦ (v (eA i).1 : ℤ))
-            (Option.elim' (y : ℤ) (fun j ↦ (t (eB j).1 : ℤ))) ∘
+        (Sum.elim (fun i ↦ (v (eA i).val : ℤ))
+            (Option.elim' (y : ℤ) (fun j ↦ (t (eB j).val : ℤ))) ∘
           Sum.map eA.symm (Option.map eB.symm)) =
-        Sum.elim (fun a : A ↦ (v a.1 : ℤ))
-          (Option.elim' (y : ℤ) (fun b : B ↦ (t b.1 : ℤ))) := by
+        Sum.elim (fun a : A ↦ (v a.val : ℤ))
+          (Option.elim' (y : ℤ) (fun b : B ↦ (t b.val : ℤ))) := by
       ext s; rcases s with a | (_ | b) <;> simp
     rw [hEq, ← hP₀ v y t]
     exact ht
@@ -452,9 +452,9 @@ private theorem exists_fin_mvPolynomial_of_dioph_option {α : Type} {S : Set (Op
     rw [hP₀ v y t]
     rw [MvPolynomial.eval_rename] at hw
     have hEq :
-        Sum.elim (fun a : A ↦ (v a.1 : ℤ))
-          (Option.elim' (y : ℤ) (fun b : B ↦ (t b.1 : ℤ))) =
-        (Sum.elim (fun i ↦ (v (eA i).1 : ℤ))
+        Sum.elim (fun a : A ↦ (v a.val : ℤ))
+          (Option.elim' (y : ℤ) (fun b : B ↦ (t b.val : ℤ))) =
+        (Sum.elim (fun i ↦ (v (eA i).val : ℤ))
             (Option.elim' (y : ℤ) (fun j ↦ (w j : ℤ))) ∘
           Sum.map eA.symm (Option.map eB.symm)) := by
       ext s; rcases s with a | (_ | ⟨b, hb⟩)
@@ -652,7 +652,7 @@ private lemma forall_lt_mvPolynomial_mp {k m : ℕ}
   choose w hw using hall
   let c : ℕ :=
     ((range b).attach.biUnion fun y ↦ (univ : Finset (Fin m)).image fun j ↦
-      w y.1 (mem_range.mp y.2) j).sup id
+      w y.val (mem_range.mp y.property) j).sup id
   have hw_le : ∀ (y : ℕ) (hy : y < b) (j : Fin m), w y hy j ≤ c := fun y hy j ↦
     le_sup (f := id) <| mem_biUnion.mpr
       ⟨⟨y, mem_range.mpr hy⟩, mem_attach _ _, mem_image.mpr ⟨j, mem_univ j, rfl⟩⟩
@@ -672,17 +672,17 @@ private lemma forall_lt_mvPolynomial_mp {k m : ℕ}
         ((List.mem_range.mp hy₁).trans hbQ) ((List.mem_range.mp hy₂).trans hbQ) hne
   let aY_sub := Nat.chineseRemainderOfList (fun y ↦ y) (fun y ↦ 1 + (y + 1) * t)
     (List.range b) hcop_list
-  let aY : ℕ := aY_sub.1
+  let aY : ℕ := aY_sub.val
   have haY_mod : ∀ y < b, aY ≡ y [MOD 1 + (y + 1) * t] := fun y hy ↦
-    aY_sub.2 y (List.mem_range.mpr hy)
+    aY_sub.property y (List.mem_range.mpr hy)
   let wExt : Fin m → ℕ → ℕ := fun j y ↦ if hy : y < b then w y hy j else 0
   let aSub : (j : Fin m) → { k // ∀ y ∈ List.range b, k ≡ wExt j y [MOD 1 + (y + 1) * t] } :=
     fun j ↦ Nat.chineseRemainderOfList (wExt j) (fun y ↦ 1 + (y + 1) * t)
       (List.range b) hcop_list
-  let a : Fin m → ℕ := fun j ↦ (aSub j).1
+  let a : Fin m → ℕ := fun j ↦ (aSub j).val
   have ha_mod : ∀ (j : Fin m) {y : ℕ} (hy : y < b),
       a j ≡ w y hy j [MOD 1 + (y + 1) * t] := fun j y hy ↦ by
-    have h := (aSub j).2 y (List.mem_range.mpr hy)
+    have h := (aSub j).property y (List.mem_range.mpr hy)
     simpa [wExt, hy] using h
   refine ⟨c, aY, a, ?_, ?_, ?_⟩
   · refine nat_prod_dvd_of_coprime hcop_pair fun y hy ↦ ?_

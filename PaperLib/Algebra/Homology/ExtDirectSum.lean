@@ -7,6 +7,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.Data.DFinsupp.Small
 public import Mathlib.Data.ZMod.Defs
+public import TauCeti.Algebra.Homology.Ext.Coproduct
 public import TauCeti.Algebra.Module.PseudoCoherent.Basic
 
 import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
@@ -14,21 +15,20 @@ import Mathlib.Algebra.Category.ModuleCat.Products
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.Category.ModuleCat.Ext.Extension
-import TauCeti.Algebra.Homology.Ext.Coproduct
 import TauCeti.Algebra.Homology.Ext.Presentation
 
 /-!
 # Direct-Sum Commutation for `LinearMap` and `Ext`
 
 Direct-sum commutation for `LinearMap` and categorical `Ext` in module categories, extending
-`PaperLib.Module.IsDuallySlender`, `CategoryTheory.Abelian.Ext.coproductAddEquiv₁`, and
+`PaperLib.Module.IsDuallySlender`, `CategoryTheory.Abelian.Ext.coproductAddEquiv`, and
 `TauCeti.Huber.IsPseudoCoherentOver`:
 
 1. **Dually slender `Hom` commutation** (`LinearMap.directSumRightAddEquiv`,
    `LinearMap.directSumAddEquiv`, `LinearMap.eq_zero_of_directSum_eq_zero`).
-2. **`Extⁿ` out of arbitrary coproducts** (`CategoryTheory.Abelian.Ext.coproductAddEquiv`,
-   `CategoryTheory.Abelian.Ext.coproductLinearEquiv`,
-   `CategoryTheory.Abelian.Ext.directSumLeftAddEquiv`, plus `LinearEquiv`/`Type`/`Small`/`Finite`).
+2. **`Extⁿ` out of arbitrary coproducts** (`CategoryTheory.Abelian.Ext.coproductLinearEquiv`,
+   `CategoryTheory.Abelian.Ext.directSumLeftAddEquiv`, plus `LinearEquiv`/`Type`/`Small`/`Finite`,
+   building on upstream `CategoryTheory.Abelian.Ext.coproductAddEquiv`).
 3. **`Extⁿ` commuting with direct sums in the second argument**
    (`CategoryTheory.Abelian.Ext.directSumRightAddEquivZero`,
    `CategoryTheory.Abelian.Ext.directSumRightAddEquivOne`,
@@ -43,7 +43,7 @@ Direct-sum commutation for `LinearMap` and categorical `Ext` in module categorie
 - `DirectSum.instSmall`, `LinearMap.directSumRightAddEquiv`, `LinearMap.directSumRightLinearEquiv`,
   `LinearMap.directSumAddEquiv`, `LinearMap.directSumLinearEquiv`,
   `LinearMap.eq_zero_of_directSum_eq_zero`, `LinearMap.directSumAddEquiv_eq_zero_iff`
-- `CategoryTheory.Abelian.Ext.coproductAddEquiv`, `CategoryTheory.Abelian.Ext.coproductLinearEquiv`,
+- `CategoryTheory.Abelian.Ext.coproductLinearEquiv`,
   `CategoryTheory.Abelian.Ext.directSumLeftAddEquiv`,
   `CategoryTheory.Abelian.Ext.directSumLeftLinearEquiv`,
   `CategoryTheory.Abelian.Ext.directSumLeftAddEquivOfType`,
@@ -66,6 +66,11 @@ Direct-sum commutation for `LinearMap` and categorical `Ext` in module categorie
   `CategoryTheory.Abelian.Ext.directSumAddEquivOfSmall`,
   `CategoryTheory.Abelian.Ext.ext_zmodTwo_directSum_int_witness`,
   `CategoryTheory.Abelian.Ext.finite_not_finitePresentation_ext_one_counterexample`
+
+## References
+
+* Jesús Efrén Pérez Terrazas, Luis Fernando Tzec Poot, *A second note on homological systems*,
+  arXiv:2401.10069 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,82 +359,6 @@ universe w v u t t'
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] [EnoughInjectives C]
   {J : Type t} {X : J → C} {c : Cofan X}
 
-private noncomputable def coproductRes (c : Cofan X) (Y : C) (n : ℕ) :
-    Ext.{w} c.pt Y n →+ ∀ i, Ext.{w} (X i) Y n where
-  toFun e i := (mk₀ (c.inj i)).comp e (zero_add n)
-  map_zero' := by ext i; simp
-  map_add' _ _ := by ext i; simp
-
-private theorem coproductRes_bijective (hc : IsColimit c) :
-    ∀ (n : ℕ) (Y : C), Function.Bijective (coproductRes c Y n)
-  | 0, Y => by
-    refine ⟨(injective_iff_map_eq_zero _).2 fun e he ↦ ?_, fun e ↦ ?_⟩
-    · apply addEquiv₀.injective
-      rw [map_zero]
-      apply Cofan.IsColimit.hom_ext hc
-      intro i
-      have hi := congrArg addEquiv₀ (congrFun he i)
-      change addEquiv₀ ((mk₀ (c.inj i)).comp e (zero_add 0)) = addEquiv₀ 0 at hi
-      rw [TauCeti.ext_addEquiv₀_mk₀_comp, map_zero] at hi
-      simpa using hi
-    · refine ⟨mk₀ (Cofan.IsColimit.desc hc fun i ↦ addEquiv₀ (e i)), funext fun i ↦ ?_⟩
-      change (mk₀ (c.inj i)).comp (mk₀ (Cofan.IsColimit.desc hc _)) (zero_add 0) = e i
-      have hfac : c.inj i ≫ Cofan.IsColimit.desc hc (fun i ↦ addEquiv₀ (e i)) =
-          addEquiv₀ (e i) :=
-        hc.fac _ ⟨i⟩
-      rw [mk₀_comp_mk₀, hfac, mk₀_addEquiv₀_apply]
-  | 1, Y => by
-    have hfun : ⇑(coproductRes c Y 1) = ⇑(coproductAddEquiv₁ hc Y) :=
-      funext fun e ↦ funext fun i ↦ (coproductAddEquiv₁_apply hc Y e i).symm
-    rw [hfun]
-    exact (coproductAddEquiv₁ hc Y).bijective
-  | n + 2, Y => by
-    let S := TauCeti.injectiveCokernelSequence Y
-    have hS := TauCeti.injectiveCokernelSequence_shortExact Y
-    have hbij_left : Function.Bijective
-        (hS.extClass.postcomp c.pt (rfl : n + 1 + 1 = n + 2)) :=
-      hS.extClass_postcomp_bijective c.pt rfl
-        (subsingleton_of_injective _ _ _) (subsingleton_of_injective _ _ _)
-    have hbij_right_comp (i : J) : Function.Bijective
-        (hS.extClass.postcomp (X i) (rfl : n + 1 + 1 = n + 2)) :=
-      hS.extClass_postcomp_bijective (X i) rfl
-        (subsingleton_of_injective _ _ _) (subsingleton_of_injective _ _ _)
-    have hbij_right : Function.Bijective
-        (fun (g : ∀ i, Ext.{w} (X i) S.X₃ (n + 1)) i ↦ (g i).comp hS.extClass rfl) := by
-      refine ⟨fun g₁ g₂ hg ↦ funext fun i ↦ (hbij_right_comp i).1 (congrFun hg i), fun g ↦ ?_⟩
-      choose a ha using fun i ↦ (hbij_right_comp i).2 (g i)
-      exact ⟨a, funext ha⟩
-    have hcomm (α : Ext.{w} c.pt S.X₃ (n + 1)) :
-        coproductRes c Y (n + 2) (α.comp hS.extClass rfl) =
-          fun i ↦ (coproductRes c S.X₃ (n + 1) α i).comp hS.extClass rfl := by
-      ext i
-      change (mk₀ (c.inj i)).comp (α.comp hS.extClass rfl) (zero_add (n + 2)) =
-        ((mk₀ (c.inj i)).comp α (zero_add (n + 1))).comp hS.extClass rfl
-      exact (comp_assoc (mk₀ (c.inj i)) α hS.extClass (zero_add (n + 1)) rfl
-        (by omega)).symm
-    exact bijective_of_comp_eq_comp hcomm hbij_left hbij_right
-      (coproductRes_bijective hc (n + 1) S.X₃)
-
-/-- In an abelian category with enough injectives and `HasExt`, extensions out of an arbitrary
-coproduct are families of extensions out of its summands, in every degree `n : ℕ`. -/
-noncomputable def coproductAddEquiv (hc : IsColimit c) (Y : C) (n : ℕ) :
-    Ext.{w} c.pt Y n ≃+ ∀ i, Ext.{w} (X i) Y n :=
-  AddEquiv.ofBijective (coproductRes c Y n) (coproductRes_bijective hc n Y)
-
-/-- Restricting a degree-`n` extension class along the `i`-th coproduct inclusion. -/
-@[simp]
-theorem coproductAddEquiv_apply (hc : IsColimit c) (Y : C) (n : ℕ)
-    (e : Ext.{w} c.pt Y n) (i : J) :
-    coproductAddEquiv hc Y n e i = (mk₀ (c.inj i)).comp e (zero_add n) := by
-  rfl
-
-/-- Restricting `(coproductAddEquiv hc Y n).symm e` along `c.inj i`. -/
-@[simp]
-theorem mk₀_comp_coproductAddEquiv_symm (hc : IsColimit c) (Y : C) (n : ℕ)
-    (e : ∀ i, Ext.{w} (X i) Y n) (i : J) :
-    (mk₀ (c.inj i)).comp ((coproductAddEquiv hc Y n).symm e) (zero_add n) = e i :=
-  congrFun ((coproductAddEquiv hc Y n).apply_symm_apply e) i
-
 /-- In an `R`-linear abelian category with enough injectives and `HasExt`,
 `CategoryTheory.Abelian.Ext.coproductAddEquiv` upgrades to an `R`-linear equivalence. -/
 noncomputable def coproductLinearEquiv (R : Type t') [Ring R] [Linear R C]
@@ -442,8 +371,8 @@ noncomputable def coproductLinearEquiv (R : Type t') [Ring R] [Linear R C]
 @[simp]
 theorem coproductLinearEquiv_apply (R : Type t') [Ring R] [Linear R C]
     (hc : IsColimit c) (Y : C) (n : ℕ) (e : Ext.{w} c.pt Y n) (i : J) :
-    coproductLinearEquiv R hc Y n e i = (mk₀ (c.inj i)).comp e (zero_add n) := by
-  rfl
+    coproductLinearEquiv R hc Y n e i = (mk₀ (c.inj i)).comp e (zero_add n) :=
+  coproductAddEquiv_apply hc Y n e i
 
 /-- Restriction of the inverse of `coproductLinearEquiv` along `c.inj i`. -/
 @[simp]
@@ -477,6 +406,10 @@ theorem directSumLeftAddEquiv_apply [d : DecidableEq ι] (Y : ModuleCat.{v} R) (
     (e : Ext.{v} (ModuleCat.of R (⨁ i, A i)) Y n) (i : ι) :
     directSumLeftAddEquiv A Y n e i =
       (mk₀ (ModuleCat.ofHom (DirectSum.lof R ι A i))).comp e (zero_add n) := by
+  unfold directSumLeftAddEquiv
+  refine (coproductAddEquiv_apply
+    (@ModuleCat.coproductCoconeIsColimit _ _ _ (fun i ↦ ModuleCat.of R (A i))
+      (Classical.decEq ι)) Y n e i).trans ?_
   change (mk₀ (ModuleCat.ofHom (@DirectSum.lof R _ ι A _ _ (Classical.decEq ι) i))).comp e
     (zero_add n) = (mk₀ (ModuleCat.ofHom (@DirectSum.lof R _ ι A _ _ d i))).comp e (zero_add n)
   rw [directSum_lof_decidableEq_congr (Classical.decEq ι) d i]
@@ -508,6 +441,10 @@ theorem directSumLeftAddEquivOfType_apply [d : DecidableEq ι] (Y : ModuleCat.{v
     (e : Ext.{v} (ModuleCat.of R (⨁ i, A i)) Y n) (i : ι) :
     directSumLeftAddEquivOfType A Y n e i =
       (mk₀ (ModuleCat.ofHom (DirectSum.lof R ι A i))).comp e (zero_add n) := by
+  unfold directSumLeftAddEquivOfType
+  refine (coproductAddEquiv_apply
+    (@ModuleCat.coproductCoconeIsColimit _ _ _ (fun i ↦ ModuleCat.of R (A i))
+      (Classical.decEq ι)) Y n e i).trans ?_
   change (mk₀ (ModuleCat.ofHom (@DirectSum.lof R _ ι A _ _ (Classical.decEq ι) i))).comp e
     (zero_add n) = (mk₀ (ModuleCat.ofHom (@DirectSum.lof R _ ι A _ _ d i))).comp e (zero_add n)
   rw [directSum_lof_decidableEq_congr (Classical.decEq ι) d i]
@@ -1281,17 +1218,17 @@ def evConstSubring : Subring (ℕ → ZMod 2) where
 
 /-- The ideal of `evConstSubring` consisting of finitely supported sequences (eventually zero). -/
 def finSuppIdeal : Ideal evConstSubring where
-  carrier := {f : evConstSubring | ∃ N, ∀ n ≥ N, f.1 n = 0}
+  carrier := {f : evConstSubring | ∃ N, ∀ n ≥ N, f.val n = 0}
   zero_mem' := ⟨0, fun _ _ ↦ rfl⟩
   add_mem' := by
     rintro f g ⟨N₁, h₁⟩ ⟨N₂, h₂⟩
     refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩
-    change f.1 n + g.1 n = 0
+    change f.val n + g.val n = 0
     rw [h₁ n (le_trans (le_max_left _ _) hn), h₂ n (le_trans (le_max_right _ _) hn), add_zero]
   smul_mem' := by
     rintro r f ⟨N, h⟩
     refine ⟨N, fun n hn ↦ ?_⟩
-    change r.1 n * f.1 n = 0
+    change r.val n * f.val n = 0
     rw [h n hn, mul_zero]
 
 private def evConstBasisElt (j : ℕ) : evConstSubring :=
@@ -1300,10 +1237,10 @@ private def evConstBasisElt (j : ℕ) : evConstSubring :=
 private theorem evConstBasisElt_mem_ideal (j : ℕ) : evConstBasisElt j ∈ finSuppIdeal :=
   ⟨j + 1, fun n hn ↦ by simp [evConstBasisElt, show n ≠ j by omega]⟩
 
-private theorem evConstBasisElt_apply_self (j : ℕ) : (evConstBasisElt j).1 j = 1 := by
+private theorem evConstBasisElt_apply_self (j : ℕ) : (evConstBasisElt j).val j = 1 := by
   simp [evConstBasisElt]
 
-private theorem evConstBasisElt_apply_ne {j n : ℕ} (h : n ≠ j) : (evConstBasisElt j).1 n = 0 := by
+private theorem evConstBasisElt_apply_ne {j n : ℕ} (h : n ≠ j) : (evConstBasisElt j).val n = 0 := by
   simp [evConstBasisElt, h]
 
 /-- `ZMod 2` viewed as an `evConstSubring`-module via evaluation at `j : ℕ`. -/
@@ -1330,7 +1267,7 @@ instance (j : ℕ) : AddCommGroup (EvConstEvalMod j) where
   add_comm _ _ := by ext; exact add_comm _ _
 
 instance (j : ℕ) : Module evConstSubring (EvConstEvalMod j) where
-  smul r x := ⟨r.1 j * x.toZMod⟩
+  smul r x := ⟨r.val j * x.toZMod⟩
   one_smul _ := by ext; exact one_mul _
   mul_smul _ _ _ := by ext; exact mul_assoc _ _ _
   smul_zero _ := by ext; exact mul_zero _
@@ -1340,7 +1277,7 @@ instance (j : ℕ) : Module evConstSubring (EvConstEvalMod j) where
 
 @[simp]
 private theorem evConstEvalMod_smul_toZMod (j : ℕ) (r : evConstSubring) (x : EvConstEvalMod j) :
-    (r • x).toZMod = r.1 j * x.toZMod := rfl
+    (r • x).toZMod = r.val j * x.toZMod := rfl
 
 @[simp]
 private theorem evConstEvalMod_zero_toZMod (j : ℕ) : (0 : EvConstEvalMod j).toZMod = 0 := rfl
@@ -1371,8 +1308,8 @@ theorem subsingleton_ext_evConstQuot_evalMod_one (j : ℕ) :
   have hy : (1 - evConstBasisElt j) • y = y := by
     apply Subtype.ext
     ext n
-    change (1 - (evConstBasisElt j).1 n) * (x.1 n - x.1 n * (evConstBasisElt j).1 n) =
-      x.1 n - x.1 n * (evConstBasisElt j).1 n
+    change (1 - (evConstBasisElt j).val n) * (x.val n - x.val n * (evConstBasisElt j).val n) =
+      x.val n - x.val n * (evConstBasisElt j).val n
     by_cases hnj : n = j
     · subst hnj; simp [evConstBasisElt_apply_self]
     · simp [evConstBasisElt_apply_ne hnj]
@@ -1382,7 +1319,7 @@ theorem subsingleton_ext_evConstQuot_evalMod_one (j : ℕ) :
     ext
     have hmul : ((1 - evConstBasisElt j) • φ y).toZMod = 0 := by
       rw [evConstEvalMod_smul_toZMod]
-      change (1 - (evConstBasisElt j).1 j) * (φ y).toZMod = 0
+      change (1 - (evConstBasisElt j).val j) * (φ y).toZMod = 0
       rw [evConstBasisElt_apply_self, sub_self, zero_mul]
     rw [h0] at hmul
     exact hmul
@@ -1393,10 +1330,10 @@ theorem subsingleton_ext_evConstQuot_evalMod_one (j : ℕ) :
 private noncomputable def evalModIncl :
     finSuppIdeal →ₗ[evConstSubring] ⨁ j : ℕ, EvConstEvalMod j where
   toFun x :=
-    ⟨fun j ↦ ⟨x.1.1 j⟩, by
+    ⟨fun j ↦ ⟨x.val.val j⟩, by
       classical
-      let N := Classical.choose x.2
-      have hN := Classical.choose_spec x.2
+      let N := Classical.choose x.property
+      have hN := Classical.choose_spec x.property
       exact Trunc.mk ⟨(Finset.range N).val, fun j ↦ by
         by_cases hj : j < N
         · exact Or.inl (Finset.mem_range.mpr hj)

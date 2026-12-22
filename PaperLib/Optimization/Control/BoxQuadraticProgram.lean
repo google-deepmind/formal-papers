@@ -45,6 +45,11 @@ standard Lean axioms:
   D. Kinderlehrer and G. Stampacchia (1980), *An Introduction to Variational Inequalities and
   Their Applications*, Academic Press; S. Boyd and L. Vandenberghe (2004), *Convex Optimization*,
   Cambridge University Press.
+
+## References
+
+* Alireza Mohammadi, Mark W. Spong, *Quadratic Optimization-Based Nonlinear Control for Protein
+  Conformation Prediction*, arXiv:2104.13147 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,8 +101,8 @@ theorem continuous_quadProgObjective (Q : Matrix ι ι ℝ) (g : EuclideanSpace 
 private lemma inner_toEuclideanLin_eq_dotProduct [DecidableEq ι] (Q : Matrix ι ι ℝ)
     (x y : EuclideanSpace ℝ ι) :
     inner ℝ x (Q.toEuclideanLin y) = x.ofLp ⬝ᵥ (Q *ᵥ y.ofLp) := by
-  simp only [PiLp.inner_apply, Matrix.ofLp_toLpLin, Matrix.toLin'_apply, RCLike.inner_apply,
-    conj_trivial, dotProduct, mul_comm]
+  simp only [PiLp.inner_apply, Matrix.ofLp_toLpLin, RCLike.inner_apply, conj_trivial, dotProduct,
+    mul_comm]
 
 private lemma inner_toEuclideanLin_symm [DecidableEq ι] {Q : Matrix ι ι ℝ} (hQ : Q.IsSymm)
     (x y : EuclideanSpace ℝ ι) :
@@ -498,7 +503,7 @@ private lemma scalar_projIcc_kkt {l b d g : ℝ} (hlu : l ≤ b) (hd : 0 < d) :
     · rcases le_or_gt l (-g / d) with hgel | hltl
       · linarith [congrArg Subtype.val (Set.projIcc_of_mem hlu ⟨hgel, hltb.le⟩)]
       · linarith [congrArg Subtype.val (Set.projIcc_of_le_left hlu hltl.le),
-          (Set.projIcc l b hlu (-g / d)).2.1]
+          (Set.projIcc l b hlu (-g / d)).property.1]
 
 private lemma boxQPMinimizer_apply_of_coord_grad [DecidableEq ι] {l b d : ι → ℝ}
     (hlu : ∀ i, l i ≤ b i) (hd : ∀ i, 0 < d i) {Q : Matrix ι ι ℝ} (hQ : Q.PosDef)
@@ -510,7 +515,7 @@ private lemma boxQPMinimizer_apply_of_coord_grad [DecidableEq ι] {l b d : ι �
   suffices hEq : uStar = boxQPMinimizer l b Q g by
     simpa [uStar] using congrArg (fun v : EuclideanSpace ℝ ι ↦ v i) hEq.symm
   rw [eq_boxQPMinimizer_iff hlu hQ, isBoxQPMinimizer_iff_coord hQ.posSemidef]
-  refine ⟨fun j ↦ (Set.projIcc (l j) (b j) (hlu j) (-g j / d j)).2, fun j ↦ ?_⟩
+  refine ⟨fun j ↦ (Set.projIcc (l j) (b j) (hlu j) (-g j / d j)).property, fun j ↦ ?_⟩
   have hj : (Q.toEuclideanLin uStar + g) j = d j * uStar j + g j := by simp [hgrad uStar j]
   rw [hj]; exact scalar_projIcc_kkt (hlu j) (hd j)
 

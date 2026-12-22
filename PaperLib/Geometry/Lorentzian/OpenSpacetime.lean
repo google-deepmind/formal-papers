@@ -46,6 +46,11 @@ axioms.
   the locally anti-Lipschitz property to connected open submanifolds.
 * `Manifold.exists_open_timeOrientation_minkowski_witness`: non-vacuity witness on an open upper
   half-plane of `2`-dimensional Minkowski space.
+
+## References
+
+* Gregory J. Galloway, *A note on null distance and causality encoding*, arXiv:2306.17128 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,14 +82,14 @@ def restrictOpenTimeOrientation (τ_or : TimeOrientation g) (U : Opens X) :
     { toFun := fun x : U ↦ (tangentSpaceOpenEquiv (I := I) x).symm (τ_or x)
       contMDiff_toFun := fun x₀ ↦ by
         rw [contMDiffAt_section_iff]
-        have h := τ_or.contMDiff.comp (contMDiff_subtype_val (I := I) (U := U)) x₀
+        have h := τ_or.contMDiff.comp (contMDiff_subtypeVal (I := I) (U := U)) x₀
         rw [contMDiffAt_totalSpace_iff] at h
         refine h.2.congr_of_eventuallyEq ?_
         let eU := trivializationAt E (TangentSpace I : U → Type _) x₀
         let eX := trivializationAt E (TangentSpace I : X → Type _) (x₀ : X)
         filter_upwards [
           eU.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E _ x₀),
-          continuousAt_subtype_val.eventually
+          continuousAt_subtypeVal.eventually
             (eX.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E _ (x₀ : X))),
           eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x₀] with
           y hyU hyX hsymm
@@ -124,13 +129,13 @@ theorem tangentSpaceOpenEquiv_restrictOpenTimeOrientation (τ_or : TimeOrientati
 
 theorem restrictOpenTimeOrientation_reverseTimeOrientation (τ_or : TimeOrientation g)
     (U : Opens X) :
-    restrictOpenTimeOrientation (reverseTimeOrientation τ_or) U =
-      reverseTimeOrientation (restrictOpenTimeOrientation τ_or U) := by
+    restrictOpenTimeOrientation (Lorentzian.reverseTimeOrientation τ_or) U =
+      Lorentzian.reverseTimeOrientation (restrictOpenTimeOrientation τ_or U) := by
   refine TimeOrientation.ext (ContMDiffSection.ext fun x ↦ ?_)
-  change restrictOpenTimeOrientation (reverseTimeOrientation τ_or) U x =
-    (reverseTimeOrientation (restrictOpenTimeOrientation τ_or U)) x
-  rw [restrictOpenTimeOrientation_apply, reverseTimeOrientation_apply,
-    reverseTimeOrientation_apply, restrictOpenTimeOrientation_apply, map_neg]
+  change restrictOpenTimeOrientation (Lorentzian.reverseTimeOrientation τ_or) U x =
+    (Lorentzian.reverseTimeOrientation (restrictOpenTimeOrientation τ_or U)) x
+  rw [restrictOpenTimeOrientation_apply, Lorentzian.reverseTimeOrientation_apply,
+    Lorentzian.reverseTimeOrientation_apply, restrictOpenTimeOrientation_apply, map_neg]
 
 /-- Restricting a Lorentzian metric of signature `(n, 1)` to an open submanifold preserves signature
 `(n, 1)`. -/
@@ -206,7 +211,7 @@ theorem isLocalLipschitzCurveOn_restrictOpen_iff {U : Opens X} (γ : ℝ → U) 
   simp only [isLocalLipschitzCurveOn_iff]
   constructor
   · rintro ⟨hcont, h⟩
-    refine ⟨continuous_subtype_val.comp_continuousOn hcont, fun t₀ ht₀ ↦ ?_⟩
+    refine ⟨continuous_subtypeVal.comp_continuousOn hcont, fun t₀ ht₀ ↦ ?_⟩
     obtain ⟨u, C, hu, hmaps, hlip⟩ := h t₀ ht₀
     refine ⟨u, C, hu, fun t ht ↦ extChartAt_open_source_subset (γ t₀) (hmaps ht), ?_⟩
     intro t₁ ht₁ t₂ ht₂
@@ -240,7 +245,7 @@ theorem tangentSpaceOpenEquiv_curveVelocity_subtypeVal {U : Opens X} {γ : ℝ �
     tangentSpaceOpenEquiv (I := I) (γ t) (curveVelocity I γ t) =
       curveVelocity I ((Subtype.val : U → X) ∘ γ) t := by
   have hv : MDifferentiableAt I I (Subtype.val : U → X) (γ t) :=
-    (contMDiff_subtype_val (I := I) (U := U) (γ t)).mdifferentiableAt one_ne_zero
+    (contMDiff_subtypeVal (I := I) (U := U) (γ t)).mdifferentiableAt one_ne_zero
   have hmap := curveVelocityWithin_map (s := Set.univ) hv uniqueDiffWithinAt_univ
     hγ.mdifferentiableWithinAt
   rw [curveVelocityWithin_univ, curveVelocityWithin_univ, mfderiv_subtype_val] at hmap
@@ -271,25 +276,27 @@ theorem isLipPastCausalCurveOn_restrictOpen_iff (τ_or : TimeOrientation g) (U :
     IsLipPastCausalCurveOn (restrictOpenTimeOrientation τ_or U) γ a b ↔
       IsLipPastCausalCurveOn τ_or ((Subtype.val : U → X) ∘ γ) a b := by
   rw [isLipPastCausalCurveOn_iff_reverseTimeOrientation,
-    isLipPastCausalCurveOn_iff_reverseTimeOrientation,
-    ← restrictOpenTimeOrientation_reverseTimeOrientation,
+    isLipPastCausalCurveOn_iff_reverseTimeOrientation]
+  dsimp only [reverseTimeOrientation]
+  rw [← restrictOpenTimeOrientation_reverseTimeOrientation,
     isLipFutureCausalCurveOn_restrictOpen_iff]
 
 /-- A curve `γ : ℝ → U` is piecewise-smooth future-timelike on `[a, b]` iff `Subtype.val ∘ γ` is
 piecewise-smooth future-timelike in `X`. -/
 theorem isFutureTimelikeCurveOn_restrictOpen_iff (τ_or : TimeOrientation g) (U : Opens X)
     (γ : ℝ → U) (a b : ℝ) :
-    IsFutureTimelikeCurveOn (restrictOpenTimeOrientation τ_or U) γ a b ↔
-      IsFutureTimelikeCurveOn τ_or ((Subtype.val : U → X) ∘ γ) a b := by
+    Lorentzian.IsPiecewiseFutureTimelikeOn (restrictOpenTimeOrientation τ_or U) γ a b ↔
+      Lorentzian.IsPiecewiseFutureTimelikeOn τ_or ((Subtype.val : U → X) ∘ γ) a b := by
   constructor
   · intro h
     refine h.induction_on
-      (P := fun u v ↦ IsFutureTimelikeCurveOn τ_or ((Subtype.val : U → X) ∘ γ) u v)
+      (P := fun u v ↦
+        Lorentzian.IsPiecewiseFutureTimelikeOn τ_or ((Subtype.val : U → X) ∘ γ) u v)
       (fun u v huv hsm hvel ↦
-        .of_contMDiffOn huv (contMDiff_subtype_val.comp_contMDiffOn hsm) fun t ht ↦ ?_)
+        .of_contMDiffOn huv (contMDiff_subtypeVal.comp_contMDiffOn hsm) fun t ht ↦ ?_)
       fun _ _ _ _ _ ih₁ ih₂ ↦ ih₁.trans ih₂
     have hv : MDifferentiableAt I I (Subtype.val : U → X) (γ t) :=
-      (contMDiff_subtype_val (I := I) (U := U) (γ t)).mdifferentiableAt one_ne_zero
+      (contMDiff_subtypeVal (I := I) (U := U) (γ t)).mdifferentiableAt one_ne_zero
     have hcv : curveVelocityWithin I ((Subtype.val : U → X) ∘ γ) (Icc u v) t =
         tangentSpaceOpenEquiv (I := I) (γ t) (curveVelocityWithin I γ (Icc u v) t) := by
       rw [curveVelocityWithin_map hv (uniqueDiffOn_Icc huv t ht)
@@ -300,13 +307,13 @@ theorem isFutureTimelikeCurveOn_restrictOpen_iff (τ_or : TimeOrientation g) (U 
   · intro h
     refine h.induction_on
       (P := fun u v ↦
-        IsFutureTimelikeCurveOn (restrictOpenTimeOrientation τ_or U) γ u v)
+        Lorentzian.IsPiecewiseFutureTimelikeOn (restrictOpenTimeOrientation τ_or U) γ u v)
       (fun u v huv hsm hvel ↦ ?_) fun _ _ _ _ _ ih₁ ih₂ ↦ ih₁.trans ih₂
     have hsm_U : ContMDiffOn 𝓘(ℝ, ℝ) I ∞ γ (Icc u v) := fun t ht ↦
       (ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff ..).mp (hsm t ht)
     refine .of_contMDiffOn huv hsm_U fun t ht ↦ ?_
     have hv : MDifferentiableAt I I (Subtype.val : U → X) (γ t) :=
-      (contMDiff_subtype_val (I := I) (U := U) (γ t)).mdifferentiableAt one_ne_zero
+      (contMDiff_subtypeVal (I := I) (U := U) (γ t)).mdifferentiableAt one_ne_zero
     have hcv : curveVelocityWithin I ((Subtype.val : U → X) ∘ γ) (Icc u v) t =
         tangentSpaceOpenEquiv (I := I) (γ t) (curveVelocityWithin I γ (Icc u v) t) := by
       rw [curveVelocityWithin_map hv (uniqueDiffOn_Icc huv t ht)
@@ -327,10 +334,10 @@ theorem lipCausalLe_subtypeVal {τ_or : TimeOrientation g} {U : Opens X} {p q : 
 /-- Chronological precedence on an open submanifold `U` implies ambient chronological
 precedence. -/
 theorem chronoLt_subtypeVal {τ_or : TimeOrientation g} {U : Opens X} {p q : U}
-    (hpq : ChronoLt (restrictOpenTimeOrientation τ_or U) p q) :
-    ChronoLt τ_or (p : X) (q : X) := by
-  obtain ⟨γ, a, b, hγ, ha, hb⟩ := (chronoLt_iff _ p q).mp hpq
-  exact (chronoLt_iff τ_or _ _).mpr
+    (hpq : Lorentzian.ChronoLt (restrictOpenTimeOrientation τ_or U) p q) :
+    Lorentzian.ChronoLt τ_or (p : X) (q : X) := by
+  obtain ⟨γ, a, b, hγ, ha, hb⟩ := (Lorentzian.chronoLt_iff _ p q).mp hpq
+  exact (Lorentzian.chronoLt_iff τ_or _ _).mpr
     ⟨Subtype.val ∘ γ, a, b,
       (isFutureTimelikeCurveOn_restrictOpen_iff τ_or U γ a b).mp hγ,
       congrArg Subtype.val ha, congrArg Subtype.val hb⟩
@@ -340,7 +347,7 @@ theorem isTimeFunction_restrictOpen_comp {τ_or : TimeOrientation g} {τ : X →
     (hτ : IsTimeFunction τ_or τ) (U : Opens X) :
     IsTimeFunction (restrictOpenTimeOrientation τ_or U) (τ ∘ Subtype.val : U → ℝ) := by
   rw [isTimeFunction_iff]
-  refine ⟨hτ.continuous.comp continuous_subtype_val, fun p q hpq hpq_ne ↦ ?_⟩
+  refine ⟨hτ.continuous.comp continuous_subtypeVal, fun p q hpq hpq_ne ↦ ?_⟩
   exact hτ.lt_of_lipCausalLe_ne (lipCausalLe_subtypeVal hpq) (fun h ↦ hpq_ne (Subtype.ext h))
 
 /-- Local anti-Lipschitzness of a time function restricts to any preconnected open submanifold `U`
@@ -361,7 +368,7 @@ theorem isLocallyAntiLipschitzTimeFunction_restrictOpen_comp [FiniteDimensional 
       WithMetric.toWithMetric h '' (U : Set X) ∈ 𝓝 (WithMetric.toWithMetric h (x₀ : X)) := by
     simpa only [WithMetric.coe_homeomorph_symm] using
       (WithMetric.homeomorph h).symm.isOpen_image.mpr U.isOpen |>.mem_nhds
-        (mem_image_of_mem _ x₀.2)
+        (mem_image_of_mem _ x₀.property)
   obtain ⟨r, hr_pos, hr_sub⟩ := Metric.mem_nhds_iff.mp hx₀_open
   let W_X : Set X :=
     U₁ ∩ WithMetric.ofWithMetric '' ball (WithMetric.toWithMetric h (x₀ : X)) (r / 4)
@@ -370,7 +377,7 @@ theorem isLocallyAntiLipschitzTimeFunction_restrictOpen_comp [FiniteDimensional 
     exact (WithMetric.homeomorph h).isOpen_image.mpr isOpen_ball |>.mem_nhds
       ⟨WithMetric.toWithMetric h (x₀ : X), mem_ball_self (by positivity),
         by rw [WithMetric.coe_homeomorph]⟩
-  refine ⟨Subtype.val ⁻¹' W_X, continuousAt_subtype_val.preimage_mem_nhds hW_X, C, hC,
+  refine ⟨Subtype.val ⁻¹' W_X, continuousAt_subtypeVal.preimage_mem_nhds hW_X, C, hC,
     fun p hp q hq hpq ↦ ?_⟩
   have hdist_le : dist (WithMetric.toWithMetric (h.restrictOpenTangentSpace U) p)
       (WithMetric.toWithMetric (h.restrictOpenTangentSpace U) q) ≤

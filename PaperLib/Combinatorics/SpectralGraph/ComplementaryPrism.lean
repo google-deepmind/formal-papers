@@ -5,12 +5,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.ComplementaryPrism
-public import PaperLib.Combinatorics.SpectralGraph.BridgeSpectrum
 public import PaperLib.Combinatorics.SpectralGraph.MainEigenvalue
 public import PaperLib.Combinatorics.SpectralGraph.SignlessLaplacian
 public import Mathlib.Combinatorics.SimpleGraph.Circulant
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 
 import PaperLib.Combinatorics.SpectralGraph.CanonicalGraphSpectra
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 
 /-!
 # Complementary Prisms and Their Adjacency, Laplacian, and Signless Laplacian Spectra
@@ -25,8 +27,8 @@ Vinagre (2018), with the Petersen-graph witness.
 - **Degrees, regularity & path isomorphism (`SimpleGraph`)**: `degree_complementaryPrism_inl`,
   `degree_complementaryPrism_inr`, `degree_complementaryPrism_inr_eq_card_sub`,
   `complementaryPrism_isRegularOfDegree_iff`, `topFinTwoComplementaryPrismIsoPathGraphFour`.
-- **Complement & block matrices (`SimpleGraph`)**: `adjMatrix_compl_of_ones`, `lapMatrix_compl`,
-  `signlessLapMatrix_compl`, `adjMatrix_compl_mulVec_of_dotProduct_ones_eq_zero`,
+- **Complement & block matrices (`SimpleGraph`)**: `signlessLapMatrix_compl`,
+  `adjMatrix_compl_mulVec_of_dotProduct_ones_eq_zero`,
   `lapMatrix_compl_mulVec_of_dotProduct_ones_eq_zero`,
   `signlessLapMatrix_compl_mulVec_of_dotProduct_ones_eq_zero`, `adjMatrix_complementaryPrism`,
   `lapMatrix_complementaryPrism`, `signlessLapMatrix_complementaryPrism`.
@@ -49,19 +51,24 @@ Vinagre (2018), with the Petersen-graph witness.
   `IsRegularOfDegree.signlessLapMatrix_complementaryPrism_mulVec_prismSignlessAlphaNeg_of_ne`,
   `IsRegularOfDegree.signlessLapMatrix_complementaryPrism_mulVec_prismSignlessBetaPos`,
   `IsRegularOfDegree.signlessLapMatrix_complementaryPrism_mulVec_prismSignlessBetaNeg`,
-  `spectrumMultiset_complementaryPrism`,
-  `eigenvalueMultiplicity_complementaryPrism_prismAdjAlphaPos`,
-  `eigenvalueMultiplicity_complementaryPrism_prismAdjAlphaNeg`,
+  `adjSpectrum_complementaryPrism`,
+  `count_adjSpectrum_complementaryPrism_prismAdjAlphaPos`,
+  `count_adjSpectrum_complementaryPrism_prismAdjAlphaNeg`,
   `roots_charpoly_lapMatrix_complementaryPrism`,
   `roots_charpoly_signlessLapMatrix_complementaryPrism`.
 - **Main eigenvalues & Petersen witness (`SimpleGraph`)**: `IsSignlessMainEigenvalue`,
   `signlessMainEigenvalues`, `mainEigenvalues_complementaryPrism`,
   `mainEigenvalues_complementaryPrism_of_card_ne`, `signlessMainEigenvalues_complementaryPrism`,
-  `signlessMainEigenvalues_complementaryPrism_of_card_ne`, `connected_cycleGraph_five`,
+  `signlessMainEigenvalues_complementaryPrism_of_card_ne`,
   `isRegularOfDegree_cycleGraph_five`, `isRegularOfDegree_complementaryPrism_cycleGraph_five`,
-  `spectrumMultiset_complementaryPrism_cycleGraph_five`,
-  `eigenvalueMultiplicity_complementaryPrism_cycleGraph_five_one`,
+  `adjSpectrum_complementaryPrism_cycleGraph_five`,
+  `count_adjSpectrum_complementaryPrism_cycleGraph_five_one`,
   `mainEigenvalues_complementaryPrism_cycleGraph_five`.
+
+## References
+
+* Sarojini Mohapatra, Hiranmoy Pal, *Fractional revival in complementary prisms of graphs*,
+  arXiv:2609.12725 (2026) (source licensed under CC BY 4.0).
 -/
 public section
 open scoped Matrix Polynomial InnerProductSpace
@@ -143,13 +150,6 @@ section ComplementAndBlockMatrices
 section AdjMatrices
 variable {V R : Type*} [DecidableEq V] [CommRing R] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-/-- Over any commutative ring `R`, `Gᶜ.adjMatrix R = J - 1 - G.adjMatrix R`. -/
-theorem adjMatrix_compl_of_ones :
-    Gᶜ.adjMatrix R = Matrix.of (fun _ _ : V ↦ (1 : R)) - 1 - G.adjMatrix R := by
-  ext i j; by_cases hij : i = j
-  · subst hij; simp [adjMatrix_apply]
-  · by_cases hadj : G.Adj i j <;> simp [adjMatrix_apply, compl_adj, hij, hadj, Matrix.one_apply_ne]
-
 /-- Block-matrix decomposition `A(G G̅) = [A(G), 1; 1, A(Gᶜ)]`. -/
 theorem adjMatrix_complementaryPrism :
     G.complementaryPrism.adjMatrix R = Matrix.fromBlocks (G.adjMatrix R) 1 1 (Gᶜ.adjMatrix R) := by
@@ -169,28 +169,18 @@ private lemma cast_degree_compl_eq (i : V) :
       (by omega : Fintype.card V - 1 - G.degree i + 1 + G.degree i = Fintype.card V)
   rw [G.degree_compl, ← hcast]; ring
 
-/-- Over any commutative ring `R`, `L(Gᶜ) = |V| • 1 - J - L(G)`. -/
-theorem lapMatrix_compl : Gᶜ.lapMatrix R = (Fintype.card V : R) • (1 : Matrix V V R) -
-    Matrix.of (fun _ _ : V ↦ (1 : R)) - G.lapMatrix R := by
-  ext i j; by_cases hij : i = j
-  · subst hij
-    simp only [lapMatrix, degMatrix, Matrix.sub_apply, Matrix.diagonal_apply_eq, adjMatrix_apply,
-      G.loopless.irrefl i, Gᶜ.loopless.irrefl i, ↓reduceIte, sub_zero, Matrix.smul_apply,
-      Matrix.one_apply_eq, smul_eq_mul, mul_one, Matrix.of_apply, G.cast_degree_compl_eq i]
-  · by_cases hadj : G.Adj i j <;>
-      simp [lapMatrix, degMatrix, adjMatrix_apply, compl_adj, hij, hadj, Matrix.one_apply_ne]
-
 /-- Over any commutative ring `R`, `Q(Gᶜ) = (|V| - 2) • 1 + J - Q(G)`. -/
 theorem signlessLapMatrix_compl : Gᶜ.signlessLapMatrix R =
     ((Fintype.card V : R) - 2) • (1 : Matrix V V R) +
       Matrix.of (fun _ _ : V ↦ (1 : R)) - G.signlessLapMatrix R := by
   ext i j; by_cases hij : i = j
   · subst hij
-    simp only [signlessLapMatrix_apply_eq, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
+    simp only [signlessLapMatrix_apply_self, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
       Matrix.one_apply_eq, smul_eq_mul, mul_one, Matrix.of_apply, G.cast_degree_compl_eq i]; ring
-  · rw [signlessLapMatrix_apply_ne _ _ hij, Matrix.sub_apply, Matrix.add_apply,
-      signlessLapMatrix_apply_ne _ _ hij]
-    by_cases hadj : G.Adj i j <;> simp [compl_adj, hij, hadj, Matrix.one_apply_ne]
+  · rw [signlessLapMatrix_apply_of_ne _ hij, Matrix.sub_apply, Matrix.add_apply,
+      signlessLapMatrix_apply_of_ne _ hij]
+    by_cases hadj : G.Adj i j <;>
+      simp [adjMatrix_apply, compl_adj, hij, hadj, Matrix.one_apply_ne]
 
 /-- Block-matrix decomposition `L(G G̅) = [L(G) + 1, -1; -1, L(Gᶜ) + 1]`. -/
 theorem lapMatrix_complementaryPrism : G.complementaryPrism.lapMatrix R =
@@ -210,15 +200,15 @@ theorem signlessLapMatrix_complementaryPrism : G.complementaryPrism.signlessLapM
     Matrix.fromBlocks (G.signlessLapMatrix R + 1) 1 1 (Gᶜ.signlessLapMatrix R + 1) := by
   ext (a | a) (b | b)
   · by_cases hab : a = b
-    · subst hab; simp
-    · rw [signlessLapMatrix_apply_ne _ _ (by simp [hab])]
-      simp [signlessLapMatrix_apply_ne _ _ hab, Matrix.one_apply_ne hab]
-  · rw [signlessLapMatrix_apply_ne _ _ (by simp)]; simp [Matrix.one_apply]
-  · rw [signlessLapMatrix_apply_ne _ _ (by simp)]; simp [Matrix.one_apply]
+    · subst hab; simp [signlessLapMatrix_apply_self]
+    · rw [signlessLapMatrix_apply_of_ne _ (by simp [hab])]
+      simp [signlessLapMatrix_apply_of_ne _ hab, adjMatrix_apply, Matrix.one_apply_ne hab]
+  · rw [signlessLapMatrix_apply_of_ne _ (by simp)]; simp [adjMatrix_apply, Matrix.one_apply]
+  · rw [signlessLapMatrix_apply_of_ne _ (by simp)]; simp [adjMatrix_apply, Matrix.one_apply]
   · by_cases hab : a = b
-    · subst hab; simp
-    · rw [signlessLapMatrix_apply_ne _ _ (by simp [hab])]
-      simp [signlessLapMatrix_apply_ne _ _ hab, Matrix.one_apply_ne hab]
+    · subst hab; simp [signlessLapMatrix_apply_self]
+    · rw [signlessLapMatrix_apply_of_ne _ (by simp [hab])]
+      simp [signlessLapMatrix_apply_of_ne _ hab, adjMatrix_apply, Matrix.one_apply_ne hab]
 
 end LapAndSignlessMatrices
 
@@ -235,14 +225,15 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 theorem adjMatrix_compl_mulVec_of_dotProduct_ones_eq_zero {u : V → ℝ} {θ : ℝ}
     (hu1 : u ⬝ᵥ (1 : V → ℝ) = 0) (hu : G.adjMatrix ℝ *ᵥ u = θ • u) :
     Gᶜ.adjMatrix ℝ *ᵥ u = (-1 - θ) • u := by
-  rw [G.adjMatrix_compl_of_ones (R := ℝ), Matrix.sub_mulVec, Matrix.sub_mulVec,
+  rw [adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix (R := ℝ), Matrix.sub_mulVec,
+    Matrix.sub_mulVec, show Matrix.of (1 : V → V → ℝ) = Matrix.of (fun _ _ : V ↦ (1 : ℝ)) from rfl,
     onesMatrix_mulVec_of_dotProduct_ones_eq_zero hu1, Matrix.one_mulVec, hu]; ext i; simp; ring
 
 /-- If `u ⬝ᵥ 1 = 0` and `L(G) *ᵥ u = θ • u`, then `L(Gᶜ) *ᵥ u = (|V| - θ) • u`. -/
 theorem lapMatrix_compl_mulVec_of_dotProduct_ones_eq_zero {u : V → ℝ} {θ : ℝ}
     (hu1 : u ⬝ᵥ (1 : V → ℝ) = 0) (hu : G.lapMatrix ℝ *ᵥ u = θ • u) :
     Gᶜ.lapMatrix ℝ *ᵥ u = ((Fintype.card V : ℝ) - θ) • u := by
-  rw [G.lapMatrix_compl (R := ℝ), Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.smul_mulVec,
+  rw [G.lapMatrix_compl ℝ, Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.smul_mulVec,
     Matrix.one_mulVec, onesMatrix_mulVec_of_dotProduct_ones_eq_zero hu1, hu]; ext i; simp; ring
 
 /-- If `u ⬝ᵥ 1 = 0` and `Q(G) *ᵥ u = θ • u`, then `Q(Gᶜ) *ᵥ u = (|V| - 2 - θ) • u`. -/
@@ -454,7 +445,7 @@ private lemma roots_charpoly_eq_map_of_orthonormalBasis {W κ : Type*} [Fintype 
   have hfinrank (θ : ℝ) : Module.finrank ℝ (Module.End.eigenspace (Matrix.toEuclideanLin M) θ) =
       (Finset.univ.filter fun j : κ ↦ μ j = θ).card := by
     rw [hspan θ]
-    let v : {j : κ // μ j = θ} → EuclideanSpace ℝ W := fun s ↦ b s.1
+    let v : {j : κ // μ j = θ} → EuclideanSpace ℝ W := fun s ↦ b s.val
     have hv_ortho : Orthonormal ℝ v := b.orthonormal.comp (f := Subtype.val) Subtype.coe_injective
     have hrange : Set.range v = {x : EuclideanSpace ℝ W | ∃ j : κ, μ j = θ ∧ b j = x} := by
       ext x; simp [v]
@@ -581,16 +572,17 @@ private lemma exists_ones_orthogonal_eigenbasis {V : Type*} [Nonempty V] [Fintyp
       starRingEnd_apply, star_trivial, hx u₀ (Submodule.mem_span_singleton_self u₀), mul_zero,
       mul_zero]
   let TK : Module.End ℝ K := T.restrict hinv
-  have hTK_symm : TK.IsSymmetric := fun x y ↦ hT_symm x.1 y.1
+  have hTK_symm : TK.IsSymmetric := fun x y ↦ hT_symm x.val y.val
   let m : ℕ := Module.finrank ℝ K
   let eK : OrthonormalBasis (Fin m) ℝ K := hTK_symm.eigenvectorBasis rfl
   let θ : Fin m → ℝ := hTK_symm.eigenvalues rfl
-  let v : Unit ⊕ Fin m → EuclideanSpace ℝ V | .inl _ => u₀ | .inr i => (eK i).1
+  let v : Unit ⊕ Fin m → EuclideanSpace ℝ V | .inl _ => u₀ | .inr i => (eK i).val
   have hv_ortho : Orthonormal ℝ v := by
     rw [orthonormal_iff_ite]; rintro (u | i) (u' | j)
     · cases u; cases u'; simpa [v] using hu₀_inner
-    · simpa [v] using (eK j).2 u₀ (Submodule.mem_span_singleton_self u₀)
-    · rw [real_inner_comm]; simpa [v] using (eK i).2 u₀ (Submodule.mem_span_singleton_self u₀)
+    · simpa [v] using (eK j).property u₀ (Submodule.mem_span_singleton_self u₀)
+    · rw [real_inner_comm]; simpa [v] using (eK i).property u₀
+        (Submodule.mem_span_singleton_self u₀)
     · simpa [v, Sum.inr.injEq] using orthonormal_iff_ite.mp eK.orthonormal i j
   have hcard : Fintype.card (Unit ⊕ Fin m) = Module.finrank ℝ (EuclideanSpace ℝ V) := by
     rw [Fintype.card_sum, Fintype.card_unit, Fintype.card_fin,
@@ -598,14 +590,14 @@ private lemma exists_ones_orthogonal_eigenbasis {V : Type*} [Nonempty V] [Fintyp
   let b : OrthonormalBasis (Unit ⊕ Fin m) ℝ (EuclideanSpace ℝ V) := OrthonormalBasis.mk hv_ortho
     (hv_ortho.linearIndependent.span_eq_top_of_card_eq_finrank' hcard).ge
   have hb_inl : b (.inl ()) = u₀ := by dsimp [b]; rw [OrthonormalBasis.coe_mk]
-  have hb_inr : ∀ i : Fin m, b (.inr i) = (eK i).1 := fun i ↦ by
+  have hb_inr : ∀ i : Fin m, b (.inr i) = (eK i).val := fun i ↦ by
     dsimp [b]; rw [OrthonormalBasis.coe_mk]
   have heig_inr : ∀ i : Fin m, M *ᵥ ⇑(b (.inr i)) = θ i • ⇑(b (.inr i)) := fun i ↦ by
     rw [hb_inr i]
     exact congrArg WithLp.ofLp (congrArg Subtype.val (hTK_symm.apply_eigenvectorBasis rfl i))
   have hortho_one : ∀ i : Fin m, ⇑(b (.inr i)) ⬝ᵥ (1 : V → ℝ) = 0 := fun i ↦ by
     rw [hb_inr i]
-    have h0 : inner ℝ u₀ (eK i).1 = 0 := (eK i).2 u₀ (Submodule.mem_span_singleton_self u₀)
+    have h0 : inner ℝ u₀ (eK i).val = 0 := (eK i).property u₀ (Submodule.mem_span_singleton_self u₀)
     rw [show u₀ = (1 / Real.sqrt (Fintype.card V : ℝ)) • oneE from rfl, inner_smul_left,
       starRingEnd_apply, star_trivial] at h0
     simpa [oneE, EuclideanSpace.inner_eq_star_dotProduct] using
@@ -798,17 +790,17 @@ theorem IsRegularOfDegree.adjMatrix_complementaryPrism_mulVec_prismAdjBetaNeg {G
     (blockRoot_sub_mul_sub _ _).2
 
 /-- **Cardoso–Carvalho–de Freitas–Vinagre adjacency spectrum of complementary prisms**: for
-connected `k`-regular `G`, `G.complementaryPrism.spectrumMultiset` decomposes into
-`{β_+(|V|, k), β_-(|V|, k)}` plus `{α_+(θ), α_-(θ)}` over `θ ∈ G.spectrumMultiset.erase k`. -/
-theorem spectrumMultiset_complementaryPrism {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
+connected `k`-regular `G`, `G.complementaryPrism.adjSpectrum` decomposes into
+`{β_+(|V|, k), β_-(|V|, k)}` plus `{α_+(θ), α_-(θ)}` over `θ ∈ G.adjSpectrum.erase k`. -/
+theorem adjSpectrum_complementaryPrism {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
     (hconn : G.Connected) (hreg : G.IsRegularOfDegree k) :
-    G.complementaryPrism.spectrumMultiset =
+    G.complementaryPrism.adjSpectrum =
       {prismAdjBetaPos (Fintype.card V) k, prismAdjBetaNeg (Fintype.card V) k} +
-        ((G.spectrumMultiset.erase (k : ℝ)).bind fun θ ↦
+        ((G.adjSpectrum.erase (k : ℝ)).bind fun θ ↦
           {prismAdjAlphaPos θ, prismAdjAlphaNeg θ}) := by
   have _ : Nonempty V := hconn.nonempty
-  rw [spectrumMultiset_def, spectrumMultiset_def, G.adjMatrix_complementaryPrism (R := ℝ),
-    ← one_smul ℝ (1 : Matrix V V ℝ)]
+  rw [adjSpectrum_eq_roots_charpoly, adjSpectrum_eq_roots_charpoly,
+    G.adjMatrix_complementaryPrism (R := ℝ), ← one_smul ℝ (1 : Matrix V V ℝ)]
   have h := (roots_and_mainSet_fromBlocks
     G.isHermitian_adjMatrix_real G.isHermitian_adjMatrix_real Gᶜ.isHermitian_adjMatrix_real
     (ζ := 1) (by norm_num) (fun θ ↦ θ) (fun θ ↦ -1 - θ)
@@ -847,52 +839,50 @@ private lemma count_bind_alpha_eq (s : Multiset ℝ) (f g : ℝ → ℝ) (θ : �
     exact if_congr (hiff x hx) rfl rfl
   rw [Multiset.count_bind, Multiset.map_congr rfl hterm, sum_map_ite_eq_count]
 
-private lemma eigenvalueMultiplicity_prismAdjAlpha_aux {G : SimpleGraph V} [DecidableRel G.Adj]
+private lemma count_adjSpectrum_prismAdjAlpha_aux {G : SimpleGraph V} [DecidableRel G.Adj]
     {k : ℕ} {θ : ℝ} (hθk : θ ≠ (k : ℝ)) (f g : ℝ → ℝ) (hfg : ∀ x, f θ ≠ g x)
-    (hiff : ∀ x ∈ G.spectrumMultiset.erase (k : ℝ), f θ = f x ↔ x = θ)
+    (hiff : ∀ x ∈ G.adjSpectrum.erase (k : ℝ), f θ = f x ↔ x = θ)
     (hβp : f θ ≠ prismAdjBetaPos (Fintype.card V) k)
     (hβn : f θ ≠ prismAdjBetaNeg (Fintype.card V) k)
-    (hspec : G.complementaryPrism.spectrumMultiset =
+    (hspec : G.complementaryPrism.adjSpectrum =
       {prismAdjBetaPos (Fintype.card V) k, prismAdjBetaNeg (Fintype.card V) k} +
-        ((G.spectrumMultiset.erase (k : ℝ)).bind fun x ↦ {f x, g x})) :
-    G.complementaryPrism.eigenvalueMultiplicity (f θ) = G.eigenvalueMultiplicity θ := by
-  rw [eigenvalueMultiplicity_def, hspec, Multiset.count_add,
-    Multiset.count_eq_zero.mpr (by simp [hβp, hβn]), zero_add,
-    count_bind_alpha_eq _ f g θ hfg hiff, Multiset.count_erase_of_ne hθk,
-    eigenvalueMultiplicity_def]
+        ((G.adjSpectrum.erase (k : ℝ)).bind fun x ↦ {f x, g x})) :
+    Multiset.count (f θ) G.complementaryPrism.adjSpectrum = Multiset.count θ G.adjSpectrum := by
+  rw [hspec, Multiset.count_add, Multiset.count_eq_zero.mpr (by simp [hβp, hβn]), zero_add,
+    count_bind_alpha_eq _ f g θ hfg hiff, Multiset.count_erase_of_ne hθk]
 
 /-- Non-colliding multiplicity formula for `prismAdjAlphaPos θ`. -/
-theorem eigenvalueMultiplicity_complementaryPrism_prismAdjAlphaPos {G : SimpleGraph V}
+theorem count_adjSpectrum_complementaryPrism_prismAdjAlphaPos {G : SimpleGraph V}
     [DecidableRel G.Adj] {k : ℕ} (hconn : G.Connected) (hreg : G.IsRegularOfDegree k) {θ : ℝ}
-    (hθk : θ ≠ (k : ℝ)) (hsym : -1 - θ ∉ G.spectrumMultiset.erase (k : ℝ))
+    (hθk : θ ≠ (k : ℝ)) (hsym : -1 - θ ∉ G.adjSpectrum.erase (k : ℝ))
     (hβp : prismAdjAlphaPos θ ≠ prismAdjBetaPos (Fintype.card V) k)
     (hβn : prismAdjAlphaPos θ ≠ prismAdjBetaNeg (Fintype.card V) k) :
-    G.complementaryPrism.eigenvalueMultiplicity (prismAdjAlphaPos θ) =
-      G.eigenvalueMultiplicity θ :=
-  eigenvalueMultiplicity_prismAdjAlpha_aux hθk prismAdjAlphaPos prismAdjAlphaNeg
+    Multiset.count (prismAdjAlphaPos θ) G.complementaryPrism.adjSpectrum =
+      Multiset.count θ G.adjSpectrum :=
+  count_adjSpectrum_prismAdjAlpha_aux hθk prismAdjAlphaPos prismAdjAlphaNeg
     (fun x ↦ ne_of_gt ((prismAdjAlphaNeg_lt_neg_one x).trans
       (by linarith [prismAdjAlphaPos_pos θ])))
     (fun x hx ↦ ⟨fun h ↦ (prismAdjAlpha_sq_eq
       (by linarith [prismAdjAlphaPos_def θ, prismAdjAlphaPos_def x])).elim Eq.symm fun _ ↦
       False.elim (hsym ((by linarith : x = -1 - θ) ▸ hx)), fun h ↦ h ▸ rfl⟩)
-    hβp hβn (spectrumMultiset_complementaryPrism hconn hreg)
+    hβp hβn (adjSpectrum_complementaryPrism hconn hreg)
 
 /-- Non-colliding multiplicity formula for `prismAdjAlphaNeg θ`. -/
-theorem eigenvalueMultiplicity_complementaryPrism_prismAdjAlphaNeg {G : SimpleGraph V}
+theorem count_adjSpectrum_complementaryPrism_prismAdjAlphaNeg {G : SimpleGraph V}
     [DecidableRel G.Adj] {k : ℕ} (hconn : G.Connected) (hreg : G.IsRegularOfDegree k) {θ : ℝ}
-    (hθk : θ ≠ (k : ℝ)) (hsym : -1 - θ ∉ G.spectrumMultiset.erase (k : ℝ))
+    (hθk : θ ≠ (k : ℝ)) (hsym : -1 - θ ∉ G.adjSpectrum.erase (k : ℝ))
     (hβp : prismAdjAlphaNeg θ ≠ prismAdjBetaPos (Fintype.card V) k)
     (hβn : prismAdjAlphaNeg θ ≠ prismAdjBetaNeg (Fintype.card V) k) :
-    G.complementaryPrism.eigenvalueMultiplicity (prismAdjAlphaNeg θ) =
-      G.eigenvalueMultiplicity θ :=
-  eigenvalueMultiplicity_prismAdjAlpha_aux hθk prismAdjAlphaNeg prismAdjAlphaPos
+    Multiset.count (prismAdjAlphaNeg θ) G.complementaryPrism.adjSpectrum =
+      Multiset.count θ G.adjSpectrum :=
+  count_adjSpectrum_prismAdjAlpha_aux hθk prismAdjAlphaNeg prismAdjAlphaPos
     (fun x ↦ ne_of_lt ((prismAdjAlphaNeg_lt_neg_one θ).trans
       (by linarith [prismAdjAlphaPos_pos x])))
     (fun x hx ↦ ⟨fun h ↦ (prismAdjAlpha_sq_eq
       (by linarith [prismAdjAlphaNeg_def θ, prismAdjAlphaNeg_def x])).elim Eq.symm fun _ ↦
       False.elim (hsym ((by linarith : x = -1 - θ) ▸ hx)), fun h ↦ h ▸ rfl⟩)
     hβp hβn (by
-      rw [spectrumMultiset_complementaryPrism hconn hreg]
+      rw [adjSpectrum_complementaryPrism hconn hreg]
       congr 1; exact Multiset.bind_congr fun _ _ ↦ Multiset.pair_comm _ _)
 
 end AdjacencySpectrum
@@ -1321,10 +1311,6 @@ end MainEigenvalues
 
 section PetersenWitness
 
-/-- The `5`-cycle `cycleGraph 5` is connected. -/
-theorem connected_cycleGraph_five : (cycleGraph 5).Connected :=
-  connected_cycleGraph_of_ge_three (by omega)
-
 /-- The `5`-cycle `cycleGraph 5` is `2`-regular. -/
 theorem isRegularOfDegree_cycleGraph_five : (cycleGraph 5).IsRegularOfDegree 2 :=
   isRegularOfDegree_cycleGraph (by omega)
@@ -1359,8 +1345,8 @@ private lemma cycleFive_cos_sq_identities :
   exact ⟨by nlinarith, by nlinarith⟩
 
 /-- Exact real adjacency spectrum `{3, 1⁵, (-2)⁴}` of `(cycleGraph 5).complementaryPrism`. -/
-theorem spectrumMultiset_complementaryPrism_cycleGraph_five :
-    (cycleGraph 5).complementaryPrism.spectrumMultiset =
+theorem adjSpectrum_complementaryPrism_cycleGraph_five :
+    (cycleGraph 5).complementaryPrism.adjSpectrum =
       {3, 1, 1, 1, 1, 1, -2, -2, -2, -2} := by
   have heigB : ∀ k : Fin 5,
       (cycleGraph 5).adjMatrix ℝ *ᵥ ⇑(cycleFourierBasis 5 k) =
@@ -1369,10 +1355,10 @@ theorem spectrumMultiset_complementaryPrism_cycleGraph_five :
     rw [cycleFourierBasis_apply]; split_ifs <;>
       · rw [WithLp.ofLp_smul, Matrix.mulVec_smul,
           adjMatrix_mulVec_cycleFourierVec (by omega : 3 ≤ 5) k, smul_comm]; norm_num
-  have hC5 : (cycleGraph 5).spectrumMultiset =
+  have hC5 : (cycleGraph 5).adjSpectrum =
       Multiset.map (fun k : Fin 5 ↦ 2 * Real.cos (2 * Real.pi * (cycleFourierFreq 5 k : ℝ) / 5))
         (0 ::ₘ 1 ::ₘ 2 ::ₘ 3 ::ₘ {4}) := by
-    rw [spectrumMultiset_def]
+    rw [adjSpectrum_eq_roots_charpoly]
     exact roots_charpoly_eq_map_of_orthonormalBasis (cycleGraph 5).isHermitian_adjMatrix_real
       (cycleFourierBasis 5) _ heigB
   set c₁ : ℝ := Real.cos (2 * Real.pi * 1 / 5)
@@ -1396,7 +1382,7 @@ theorem spectrumMultiset_complementaryPrism_cycleGraph_five :
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
     exact ⟨by rw [prismAdjBetaPos_def]; norm_num; rw [hs4]; norm_num,
       by rw [prismAdjBetaNeg_def]; norm_num; rw [hs4]; norm_num⟩
-  rw [spectrumMultiset_complementaryPrism connected_cycleGraph_five
+  rw [adjSpectrum_complementaryPrism (connected_cycleGraph_add_one (n := 4))
     isRegularOfDegree_cycleGraph_five, Fintype.card_fin, hC5, Nat.cast_ofNat,
     Multiset.erase_cons_head, hβ.1, hβ.2, Multiset.cons_bind, Multiset.cons_bind,
     Multiset.cons_bind, Multiset.singleton_bind, (hα hsq₁).1, (hα hsq₁).2, (hα hsq₂).1,
@@ -1405,9 +1391,9 @@ theorem spectrumMultiset_complementaryPrism_cycleGraph_five :
 
 /-- Spectral collision witness on `(cycleGraph 5).complementaryPrism`: eigenvalue `1` has
 multiplicity `5`. -/
-theorem eigenvalueMultiplicity_complementaryPrism_cycleGraph_five_one :
-    (cycleGraph 5).complementaryPrism.eigenvalueMultiplicity 1 = 5 := by
-  rw [eigenvalueMultiplicity_def, spectrumMultiset_complementaryPrism_cycleGraph_five]; norm_num
+theorem count_adjSpectrum_complementaryPrism_cycleGraph_five_one :
+    Multiset.count (1 : ℝ) (cycleGraph 5).complementaryPrism.adjSpectrum = 5 := by
+  rw [adjSpectrum_complementaryPrism_cycleGraph_five]; norm_num
 
 /-- Sharpness witness for `mainEigenvalues_complementaryPrism`: on the `3`-regular Petersen graph
 `(cycleGraph 5).complementaryPrism`, `mainEigenvalues = {3}`. -/

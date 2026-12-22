@@ -4,7 +4,6 @@ public import PaperLib.Combinatorics.Graph.Biadjacency
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.Combinatorics.Graph.Matching.EdgeColoring
 
 /-!
 # Equitable Rounding and One-Vertex Multigraph Detachment
@@ -12,8 +11,7 @@ import TauCeti.Combinatorics.Graph.Matching.EdgeColoring
 This module develops equitable integer division (`PaperLib.Nat.IsApproxDiv`), color-class subgraphs
 of edge-colored multigraphs (`PaperLib.Graph.colorSubgraph`), and the one-vertex equitable
 detachment theorem (`PaperLib.Graph.exists_oneVertex_detachment`), proved via Kőnig's bipartite
-edge-coloring theorem (`Graph.IsBipartition.nonempty_edgeColoring_iff_forall_incidenceCount_le`
-from `TauCeti`).
+edge-coloring theorem.
 
 Given a finite loopless multigraph `G`, an edge coloring `c : E(G) → κ` with finitely many colors,
 an actual vertex `a : V(G)`, and `p > 0`, detaching `a` into `p` new vertices splits every
@@ -56,6 +54,8 @@ at other vertices, and color-class edge counts.
   `doi:10.1007/978-1-84628-970-5`.
 * R. Diestel, *Graph Theory*, 5th ed., Springer, 2017,
   `doi:10.1007/978-3-662-53622-3`.
+* Amin Bahmanian, *Ryser's Theorem for $\rho$-latin Rectangles*, arXiv:2201.04793 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,11 +228,11 @@ private lemma sum_ncard_inter_colorSubgraph_eq {G : Graph α β} [Fintype κ] [F
     ∑ ℓ : κ, (S ∩ E(colorSubgraph G c ℓ)).ncard = S.ncard := by
   classical
   cases nonempty_fintype E(G)
-  let t : Finset E(G) := Finset.univ.filter fun e ↦ e.1 ∈ S
+  let t : Finset E(G) := Finset.univ.filter fun e ↦ e.val ∈ S
   have ht : t.card = S.ncard := by
     have hfin : S.Finite := (Set.finite_coe_iff.mp inferInstance).subset hS
     rw [← hfin.coe_toFinset, Set.ncard_coe_finset]
-    refine Finset.card_bij (fun e _ ↦ e.1) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+    refine Finset.card_bij (fun e _ ↦ e.val) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun e he ↦ ⟨⟨e, hS (hfin.mem_toFinset.mp he)⟩, ?_, rfl⟩)
     · exact hfin.mem_toFinset.mpr (Finset.mem_filter.mp he).2
     · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfin.mem_toFinset.mp he⟩
@@ -241,10 +241,11 @@ private lemma sum_ncard_inter_colorSubgraph_eq {G : Graph α β} [Fintype κ] [F
     have hfin : (S ∩ E(colorSubgraph G c ℓ)).Finite :=
       ((Set.finite_coe_iff.mp inferInstance).subset hS).subset inter_subset_left
     rw [← hfin.coe_toFinset, Set.ncard_coe_finset]
-    refine Finset.card_bij (fun e _ ↦ e.1) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+    refine Finset.card_bij (fun e _ ↦ e.val) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun e he ↦ ?_)
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, t] at he
-      exact hfin.mem_toFinset.mpr ⟨he.1, (mem_edgeSet_colorSubgraph_iff G c ℓ e.1).mpr ⟨e.2, he.2⟩⟩
+      exact hfin.mem_toFinset.mpr ⟨he.1,
+          (mem_edgeSet_colorSubgraph_iff G c ℓ e.val).mpr ⟨e.property, he.2⟩⟩
     · obtain ⟨heS, heC⟩ := hfin.mem_toFinset.mp he
       obtain ⟨heG, hc⟩ := (mem_edgeSet_colorSubgraph_iff G c ℓ e).mp heC
       exact ⟨⟨e, heG⟩, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, heS⟩, hc⟩,
@@ -316,11 +317,11 @@ private lemma div_eq_iff_mul_le_lt {m p k : ℕ} (hp : 0 < p) :
 
 private lemma card_filter_div_le {T : Type*} [Fintype T] {d p : ℕ} (e : T ≃ Fin d)
     (hp : 0 < p) (k : ℕ) :
-    (Finset.univ.filter fun t : T ↦ (e t).1 / p = k).card ≤ p := by
+    (Finset.univ.filter fun t : T ↦ (e t).val / p = k).card ≤ p := by
   classical
-  have hbij : (Finset.univ.filter fun t : T ↦ (e t).1 / p = k).card ≤
+  have hbij : (Finset.univ.filter fun t : T ↦ (e t).val / p = k).card ≤
       (Finset.Ico (k * p) ((k + 1) * p)).card := by
-    refine Finset.card_le_card_of_injOn (fun t ↦ (e t).1) (fun t ht ↦ ?_) ?_
+    refine Finset.card_le_card_of_injOn (fun t ↦ (e t).val) (fun t ht ↦ ?_) ?_
     · rw [Finset.coe_filter, mem_ofPred_eq] at ht
       rw [Finset.coe_Ico, mem_Ico]
       exact (div_eq_iff_mul_le_lt hp).mp ht.2
@@ -331,13 +332,13 @@ private lemma card_filter_div_le {T : Type*} [Fintype T] {d p : ℕ} (e : T ≃ 
 
 private lemma card_filter_div_eq_of_lt {T : Type*} [Fintype T] {d p : ℕ} (e : T ≃ Fin d)
     (hp : 0 < p) {k : ℕ} (hk : k < d / p) :
-    (Finset.univ.filter fun t : T ↦ (e t).1 / p = k).card = p := by
+    (Finset.univ.filter fun t : T ↦ (e t).val / p = k).card = p := by
   classical
   have hk_mul : (k + 1) * p ≤ d :=
     (_root_.Nat.mul_le_mul_right p hk).trans (_root_.Nat.div_mul_le_self d p)
-  have hbij : (Finset.univ.filter fun t : T ↦ (e t).1 / p = k).card =
+  have hbij : (Finset.univ.filter fun t : T ↦ (e t).val / p = k).card =
       (Finset.Ico (k * p) ((k + 1) * p)).card := by
-    refine Finset.card_bij (fun t _ ↦ (e t).1) (fun t ht ↦ ?_)
+    refine Finset.card_bij (fun t _ ↦ (e t).val) (fun t ht ↦ ?_)
       (fun t₁ _ t₂ _ h ↦ e.injective (Fin.ext h)) (fun m hm ↦ ?_)
     · rw [Finset.mem_filter] at ht
       rw [Finset.mem_Ico]
@@ -427,36 +428,230 @@ private lemma isApproxDiv_filter_eq_of_buckets {ι : Type*} {p d : ℕ}
       rw [h1]
     omega
 
-private lemma ncard_fiberBucket_le {ι γ : Type*} [Fintype ι] [DecidableEq γ]
+private lemma card_filter_fiberBucket_le {ι γ : Type*} [Fintype ι] [DecidableEq γ]
     {f : ι → γ} {p : ℕ} (hp : 0 < p)
     (idx : ∀ y : γ, {x : ι // f x = y} ≃ Fin (Fintype.card {x : ι // f x = y}))
     (bkt : ι → γ × ℕ)
-    (hbkt : ∀ (x : ι) (y : γ) (h : f x = y), bkt x = (y, (idx y ⟨x, h⟩).1 / p))
-    (y : γ) (k : ℕ) :
-    {x : ι | bkt x = (y, k)}.ncard ≤ p := by
-  have hfin : ({x : ι | bkt x = (y, k)}).Finite := Set.toFinite _
-  rw [← hfin.coe_toFinset, Set.ncard_coe_finset]
-  have hcard : (Finset.univ.filter fun t : {x : ι // f x = y} ↦ (idx y t).1 / p = k).card =
-      hfin.toFinset.card := by
-    refine Finset.card_bij (fun t _ ↦ t.1) (fun t ht ↦ ?_)
+    (hbkt : ∀ (x : ι) (y : γ) (h : f x = y), bkt x = (y, (idx y ⟨x, h⟩).val / p))
+    (z : γ × ℕ) :
+    (Finset.univ.filter fun x : ι ↦ bkt x = z).card ≤ p := by
+  classical
+  rcases z with ⟨y, k⟩
+  have hcard : (Finset.univ.filter fun t : {x : ι // f x = y} ↦ (idx y t).val / p = k).card =
+      (Finset.univ.filter fun x : ι ↦ bkt x = (y, k)).card := by
+    refine Finset.card_bij (fun t _ ↦ t.val) (fun t ht ↦ ?_)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun x hx ↦ ?_)
-    · rw [Finset.mem_filter] at ht
-      rw [hfin.mem_toFinset, mem_ofPred_eq, hbkt t.1 y t.2, ht.2]
-    · rw [hfin.mem_toFinset, mem_ofPred_eq] at hx
+    · rw [Finset.mem_filter] at ht ⊢
+      exact ⟨Finset.mem_univ _, by rw [hbkt t.val y t.property, ht.2]⟩
+    · rw [Finset.mem_filter] at hx
       have hfx : f x = y := by
-        have h1 : (bkt x).1 = y := congrArg Prod.fst hx
+        have h1 : (bkt x).1 = y := congrArg Prod.fst hx.2
         rwa [hbkt x (f x) rfl] at h1
       refine ⟨⟨x, hfx⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
-      have h2 : (bkt x).2 = k := congrArg Prod.snd hx
+      have h2 : (bkt x).2 = k := congrArg Prod.snd hx.2
       rwa [hbkt x y hfx] at h2
   rw [← hcard]
   exact card_filter_div_le (idx y) hp k
+
+private lemma exists_bipartite_edge_coloring_finset {E X Y : Type*} [DecidableEq X] [DecidableEq Y]
+    {p : ℕ} (hp : 0 < p) (S : Finset E) (f : E → X) (g : E → Y)
+    (hf : ∀ x : X, (S.filter fun e ↦ f e = x).card ≤ p)
+    (hg : ∀ y : Y, (S.filter fun e ↦ g e = y).card ≤ p) :
+    ∃ col : E → Fin p,
+      (∀ e₁ ∈ S, ∀ e₂ ∈ S, f e₁ = f e₂ → col e₁ = col e₂ → e₁ = e₂) ∧
+      (∀ e₁ ∈ S, ∀ e₂ ∈ S, g e₁ = g e₂ → col e₁ = col e₂ → e₁ = e₂) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty =>
+    exact ⟨fun _ ↦ ⟨0, hp⟩, by simp, by simp⟩
+  | @insert e₀ S he₀ ih =>
+    have hfS : ∀ x : X, (S.filter fun e ↦ f e = x).card ≤ p := fun x ↦
+      (Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_insert _ _))).trans (hf x)
+    have hgS : ∀ y : Y, (S.filter fun e ↦ g e = y).card ≤ p := fun y ↦
+      (Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_insert _ _))).trans (hg y)
+    obtain ⟨col, hcol_f, hcol_g⟩ := ih hfS hgS
+    have hex_color (T : Finset E) (hT : T.card < p) : ∃ c : Fin p, ∀ e ∈ T, col e ≠ c := by
+      by_contra h
+      push Not at h
+      have himg : T.image col = Finset.univ :=
+        Finset.eq_univ_iff_forall.mpr fun c ↦ by
+          obtain ⟨e, he, rfl⟩ := h c
+          exact Finset.mem_image_of_mem col he
+      have hcard : p ≤ T.card := by
+        calc p = (Finset.univ : Finset (Fin p)).card := (Finset.card_fin p).symm
+          _ = (T.image col).card := congrArg Finset.card himg.symm
+          _ ≤ T.card := Finset.card_image_le
+      omega
+    have hS_f_lt : (S.filter fun e ↦ f e = f e₀).card < p := by
+      have hmem : e₀ ∈ (insert e₀ S).filter fun e ↦ f e = f e₀ :=
+        Finset.mem_filter.mpr ⟨Finset.mem_insert_self _ _, rfl⟩
+      have hnot : e₀ ∉ S.filter fun e ↦ f e = f e₀ := fun h ↦ he₀ (Finset.mem_filter.mp h).1
+      have hssub : (S.filter fun e ↦ f e = f e₀) ⊂ (insert e₀ S).filter fun e ↦ f e = f e₀ :=
+        Finset.ssubset_iff_subset_ne.mpr
+          ⟨Finset.filter_subset_filter _ (Finset.subset_insert _ _), fun h ↦ hnot (h ▸ hmem)⟩
+      exact (Finset.card_lt_card hssub).trans_le (hf (f e₀))
+    have hS_g_lt : (S.filter fun e ↦ g e = g e₀).card < p := by
+      have hmem : e₀ ∈ (insert e₀ S).filter fun e ↦ g e = g e₀ :=
+        Finset.mem_filter.mpr ⟨Finset.mem_insert_self _ _, rfl⟩
+      have hnot : e₀ ∉ S.filter fun e ↦ g e = g e₀ := fun h ↦ he₀ (Finset.mem_filter.mp h).1
+      have hssub : (S.filter fun e ↦ g e = g e₀) ⊂ (insert e₀ S).filter fun e ↦ g e = g e₀ :=
+        Finset.ssubset_iff_subset_ne.mpr
+          ⟨Finset.filter_subset_filter _ (Finset.subset_insert _ _), fun h ↦ hnot (h ▸ hmem)⟩
+      exact (Finset.card_lt_card hssub).trans_le (hg (g e₀))
+    obtain ⟨c₁, hc₁'⟩ := hex_color (S.filter fun e ↦ f e = f e₀) hS_f_lt
+    obtain ⟨c₂, hc₂'⟩ := hex_color (S.filter fun e ↦ g e = g e₀) hS_g_lt
+    have hc₁ : ∀ e ∈ S, f e = f e₀ → col e ≠ c₁ :=
+      fun e he hfe ↦ hc₁' e (Finset.mem_filter.mpr ⟨he, hfe⟩)
+    have hc₂ : ∀ e ∈ S, g e = g e₀ → col e ≠ c₂ :=
+      fun e he hge ↦ hc₂' e (Finset.mem_filter.mpr ⟨he, hge⟩)
+    let Step (u v : X ⊕ Y) : Prop :=
+      (∃ e ∈ S, col e = c₁ ∧ u = .inr (g e) ∧ v = .inl (f e)) ∨
+      (∃ e ∈ S, col e = c₂ ∧ u = .inl (f e) ∧ v = .inr (g e))
+    have hStep_left_uniq : ∀ {u₁ u₂ v}, Step u₁ v → Step u₂ v → u₁ = u₂ := by
+      intro u₁ u₂ v h₁ h₂
+      rcases h₁ with ⟨e₁, he₁, hcol₁, rfl, rfl⟩ | ⟨e₁, he₁, hcol₁, rfl, rfl⟩ <;>
+        rcases h₂ with ⟨e₂, he₂, hcol₂, rfl, hv⟩ | ⟨e₂, he₂, hcol₂, rfl, hv⟩
+      · have hfeq : f e₁ = f e₂ := Sum.inl.inj hv
+        have heq : e₁ = e₂ := hcol_f e₁ he₁ e₂ he₂ hfeq (hcol₁.trans hcol₂.symm)
+        rw [heq]
+      · exact absurd hv Sum.inl_ne_inr
+      · exact absurd hv Sum.inr_ne_inl
+      · have hgeq : g e₁ = g e₂ := Sum.inr.inj hv
+        have heq : e₁ = e₂ := hcol_g e₁ he₁ e₂ he₂ hgeq (hcol₁.trans hcol₂.symm)
+        rw [heq]
+    let Reach (u : X ⊕ Y) : Prop := Relation.ReflTransGen Step (.inr (g e₀)) u
+    have hnot_reach_x₀ : ¬ Reach (.inl (f e₀)) := by
+      intro hr
+      rcases Relation.ReflTransGen.cases_tail hr with h | ⟨u, _, hstep⟩
+      · exact Sum.inl_ne_inr h
+      · rcases hstep with ⟨e, he, hcol, _, hf_eq⟩ | ⟨_, _, _, _, hbad⟩
+        · exact hc₁ e he (Sum.inl.inj hf_eq).symm hcol
+        · exact Sum.inl_ne_inr hbad
+    have hreach_iff_c₁ : ∀ e ∈ S, col e = c₁ → (Reach (.inl (f e)) ↔ Reach (.inr (g e))) := by
+      intro e he hcol
+      have hstep : Step (.inr (g e)) (.inl (f e)) := Or.inl ⟨e, he, hcol, rfl, rfl⟩
+      refine ⟨fun hr ↦ ?_, fun hr ↦ hr.tail hstep⟩
+      rcases Relation.ReflTransGen.cases_tail hr with h | ⟨u, hu, hstep'⟩
+      · exact absurd h Sum.inl_ne_inr
+      · rwa [hStep_left_uniq hstep' hstep] at hu
+    have hreach_iff_c₂ : ∀ e ∈ S, col e = c₂ → (Reach (.inl (f e)) ↔ Reach (.inr (g e))) := by
+      intro e he hcol
+      have hstep : Step (.inl (f e)) (.inr (g e)) := Or.inr ⟨e, he, hcol, rfl, rfl⟩
+      refine ⟨fun hr ↦ hr.tail hstep, fun hr ↦ ?_⟩
+      rcases Relation.ReflTransGen.cases_tail hr with h | ⟨u, hu, hstep'⟩
+      · exact absurd hcol (hc₂ e he (Sum.inr.inj h))
+      · rwa [hStep_left_uniq hstep' hstep] at hu
+    let swapColor (c : Fin p) : Fin p := if c = c₁ then c₂ else if c = c₂ then c₁ else c
+    have hswap_invol : Function.Involutive swapColor := by
+      intro c
+      dsimp only [swapColor]
+      by_cases h1 : c = c₁
+      · rw [ite_eq_left h1]
+        by_cases h21 : c₂ = c₁
+        · rw [ite_eq_left h21, h1, h21]
+        · rw [ite_eq_right h21, ite_eq_left rfl, h1]
+      · rw [ite_eq_right h1]
+        by_cases h2 : c = c₂
+        · rw [ite_eq_left h2, ite_eq_left rfl, h2]
+        · rw [ite_eq_right h2, ite_eq_right h1, ite_eq_right h2]
+    have hswap_inj : Function.Injective swapColor := hswap_invol.injective
+    let col' (e : E) : Fin p := if Reach (.inl (f e)) then swapColor (col e) else col e
+    have hcol'_eq_right : ∀ e ∈ S,
+        col' e = if Reach (.inr (g e)) then swapColor (col e) else col e := by
+      intro e he
+      dsimp only [col']
+      by_cases h1 : col e = c₁
+      · simp only [hreach_iff_c₁ e he h1]
+      · by_cases h2 : col e = c₂
+        · simp only [hreach_iff_c₂ e he h2]
+        · have hfix : swapColor (col e) = col e := by
+            dsimp only [swapColor]
+            rw [ite_eq_right h1, ite_eq_right h2]
+          rw [hfix, ite_self, ite_self]
+    have hcol'_f : ∀ e₁ ∈ S, ∀ e₂ ∈ S, f e₁ = f e₂ → col' e₁ = col' e₂ → e₁ = e₂ := by
+      intro e₁ he₁ e₂ he₂ hfeq hceq
+      dsimp only [col'] at hceq
+      rw [hfeq] at hceq
+      by_cases hr : Reach (.inl (f e₂))
+      · simp only [hr, ↓reduceIte] at hceq
+        exact hcol_f e₁ he₁ e₂ he₂ hfeq (hswap_inj hceq)
+      · simp only [hr, ↓reduceIte] at hceq
+        exact hcol_f e₁ he₁ e₂ he₂ hfeq hceq
+    have hcol'_g : ∀ e₁ ∈ S, ∀ e₂ ∈ S, g e₁ = g e₂ → col' e₁ = col' e₂ → e₁ = e₂ := by
+      intro e₁ he₁ e₂ he₂ hgeq hceq
+      rw [hcol'_eq_right e₁ he₁, hcol'_eq_right e₂ he₂, hgeq] at hceq
+      by_cases hr : Reach (.inr (g e₂))
+      · simp only [hr, ↓reduceIte] at hceq
+        exact hcol_g e₁ he₁ e₂ he₂ hgeq (hswap_inj hceq)
+      · simp only [hr, ↓reduceIte] at hceq
+        exact hcol_g e₁ he₁ e₂ he₂ hgeq hceq
+    have hcol'_free_f : ∀ e ∈ S, f e = f e₀ → col' e ≠ c₁ := by
+      intro e he hfe
+      dsimp only [col']
+      rw [hfe, ite_eq_right hnot_reach_x₀]
+      exact hc₁ e he hfe
+    have hcol'_free_g : ∀ e ∈ S, g e = g e₀ → col' e ≠ c₁ := by
+      intro e he hge
+      rw [hcol'_eq_right e he, hge, ite_eq_left Relation.ReflTransGen.refl]
+      dsimp only [swapColor]
+      by_cases h1 : col e = c₁
+      · rw [ite_eq_left h1]
+        intro h21
+        exact hc₂ e he hge (h1.trans h21.symm)
+      · rw [ite_eq_right h1, ite_eq_right (hc₂ e he hge)]
+        exact h1
+    refine ⟨Function.update col' e₀ c₁, ?_, ?_⟩
+    · intro e₁ he₁ e₂ he₂ hfeq hceq
+      rcases Finset.mem_insert.mp he₁ with rfl | he₁' <;>
+        rcases Finset.mem_insert.mp he₂ with rfl | he₂'
+      · rfl
+      · exfalso
+        have hne : e₂ ≠ e₁ := fun h ↦ he₀ (h ▸ he₂')
+        rw [Function.update_self, Function.update_of_ne hne] at hceq
+        exact hcol'_free_f e₂ he₂' hfeq.symm hceq.symm
+      · exfalso
+        have hne : e₁ ≠ e₂ := fun h ↦ he₀ (h ▸ he₁')
+        rw [Function.update_self, Function.update_of_ne hne] at hceq
+        exact hcol'_free_f e₁ he₁' hfeq hceq
+      · have hne₁ : e₁ ≠ e₀ := fun h ↦ he₀ (h ▸ he₁')
+        have hne₂ : e₂ ≠ e₀ := fun h ↦ he₀ (h ▸ he₂')
+        rw [Function.update_of_ne hne₁, Function.update_of_ne hne₂] at hceq
+        exact hcol'_f e₁ he₁' e₂ he₂' hfeq hceq
+    · intro e₁ he₁ e₂ he₂ hgeq hceq
+      rcases Finset.mem_insert.mp he₁ with rfl | he₁' <;>
+        rcases Finset.mem_insert.mp he₂ with rfl | he₂'
+      · rfl
+      · exfalso
+        have hne : e₂ ≠ e₁ := fun h ↦ he₀ (h ▸ he₂')
+        rw [Function.update_self, Function.update_of_ne hne] at hceq
+        exact hcol'_free_g e₂ he₂' hgeq.symm hceq.symm
+      · exfalso
+        have hne : e₁ ≠ e₂ := fun h ↦ he₀ (h ▸ he₁')
+        rw [Function.update_self, Function.update_of_ne hne] at hceq
+        exact hcol'_free_g e₁ he₁' hgeq hceq
+      · have hne₁ : e₁ ≠ e₀ := fun h ↦ he₀ (h ▸ he₁')
+        have hne₂ : e₂ ≠ e₀ := fun h ↦ he₀ (h ▸ he₂')
+        rw [Function.update_of_ne hne₁, Function.update_of_ne hne₂] at hceq
+        exact hcol'_g e₁ he₁' e₂ he₂' hgeq hceq
+
+private lemma exists_bipartite_edge_coloring {E X Y : Type*} [Fintype E]
+    [DecidableEq X] [DecidableEq Y] {p : ℕ} (hp : 0 < p)
+    (f : E → X) (g : E → Y)
+    (hf : ∀ x : X, (Finset.univ.filter fun e : E ↦ f e = x).card ≤ p)
+    (hg : ∀ y : Y, (Finset.univ.filter fun e : E ↦ g e = y).card ≤ p) :
+    ∃ col : E → Fin p,
+      (∀ e₁ e₂ : E, f e₁ = f e₂ → col e₁ = col e₂ → e₁ = e₂) ∧
+      (∀ e₁ e₂ : E, g e₁ = g e₂ → col e₁ = col e₂ → e₁ = e₂) := by
+  obtain ⟨col, hcol_f, hcol_g⟩ :=
+    exists_bipartite_edge_coloring_finset hp Finset.univ f g hf hg
+  exact ⟨col, fun e₁ e₂ ↦ hcol_f e₁ (Finset.mem_univ _) e₂ (Finset.mem_univ _),
+    fun e₁ e₂ ↦ hcol_g e₁ (Finset.mem_univ _) e₂ (Finset.mem_univ _)⟩
 
 private lemma isApproxDiv_fiber_filter {ι γ : Type*} [Fintype ι] [DecidableEq γ]
     {f : ι → γ} {p d : ℕ} (hp : 0 < p)
     (idx : ∀ y : γ, {x : ι // f x = y} ≃ Fin (Fintype.card {x : ι // f x = y}))
     (bkt : ι → γ × ℕ)
-    (hbkt : ∀ (x : ι) (y : γ) (h : f x = y), bkt x = (y, (idx y ⟨x, h⟩).1 / p))
+    (hbkt : ∀ (x : ι) (y : γ) (h : f x = y), bkt x = (y, (idx y ⟨x, h⟩).val / p))
     (col : ι → Fin p) (y : γ)
     (hcard : (Finset.univ.filter fun x : ι ↦ f x = y).card = d)
     (hinj : ∀ k x₁ x₂, bkt x₁ = (y, k) → bkt x₂ = (y, k) → col x₁ = col x₂ → x₁ = x₂)
@@ -471,7 +666,7 @@ private lemma isApproxDiv_fiber_filter {ι γ : Type*} [Fintype ι] [DecidableEq
     rw [← hcard, Fintype.card_subtype]
   have hfilter_eq (k : ℕ) :
       (S.filter fun x ↦ (bkt x).2 = k).card =
-        (Finset.univ.filter fun t : {x : ι // f x = y} ↦ (idx y t).1 / p = k).card := by
+        (Finset.univ.filter fun t : {x : ι // f x = y} ↦ (idx y t).val / p = k).card := by
     refine Finset.card_bij (fun x hx ↦ ⟨x, (Finset.mem_filter.mp
       (Finset.mem_filter.mp hx).1).2⟩) (fun x hx ↦ ?_)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun t ht ↦ ?_)
@@ -480,14 +675,15 @@ private lemma isApproxDiv_fiber_filter {ι γ : Type*} [Fintype ι] [DecidableEq
       refine ⟨Finset.mem_univ _, ?_⟩
       simpa only [hbkt x y hfx] using hx.2
     · rw [Finset.mem_filter] at ht
-      refine ⟨t.1, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, t.2⟩, ?_⟩, rfl⟩
-      simpa only [hbkt t.1 y t.2] using ht.2
+      refine ⟨t.val, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, t.property⟩,
+          ?_⟩, rfl⟩
+      simpa only [hbkt t.val y t.property] using ht.2
   rw [hS_filter]
   refine isApproxDiv_filter_eq_of_buckets hp S (fun x ↦ (bkt x).2) col hcard
     (fun x hx ↦ ?_) (fun k hk ↦ ?_) (fun k x₁ x₂ h₁ h₂ hb₁ hb₂ hc ↦ ?_) i
   · have hfx : f x = y := (Finset.mem_filter.mp hx).2
     rw [hbkt x y hfx]
-    have hlt : (idx y ⟨x, hfx⟩).1 < d := hcard_T ▸ (idx y ⟨x, hfx⟩).2
+    have hlt : (idx y ⟨x, hfx⟩).val < d := hcard_T ▸ (idx y ⟨x, hfx⟩).isLt
     exact _root_.Nat.div_le_div_right hlt.le
   · rw [hfilter_eq k]
     have hk' : k < Fintype.card {x : ι // f x = y} / p := hcard_T ▸ hk
@@ -520,170 +716,66 @@ theorem exists_oneVertex_detachment {α β κ : Type*} (G : Graph α β)
       V(F) = Set.univ ∧
       E(F) = E(G) ∧
       (∀ e x y, F.IsLink e x y →
-        G.IsLink e (Sum.elim (fun u ↦ u.1.1) (fun _ ↦ a.1) x)
-          (Sum.elim (fun u ↦ u.1.1) (fun _ ↦ a.1) y)) ∧
+        G.IsLink e (Sum.elim (fun u ↦ u.val.val) (fun _ ↦ a.val) x)
+          (Sum.elim (fun u ↦ u.val.val) (fun _ ↦ a.val) y)) ∧
       (∀ (e : β) (heF : e ∈ E(F)) (heG : e ∈ E(G)), c' ⟨e, heF⟩ = c ⟨e, heG⟩) ∧
       (∀ (i : Fin p) (ℓ : κ),
         PaperLib.Nat.IsApproxDiv ((colorSubgraph F c' ℓ).degree (.inr i))
-          ((colorSubgraph G c ℓ).degree a.1) p) ∧
+          ((colorSubgraph G c ℓ).degree a.val) p) ∧
       (∀ (i : Fin p) (u : {v : V(G) // v ≠ a}),
         PaperLib.Nat.IsApproxDiv (F.edgeMultiplicity (.inr i) (.inl u))
-          (G.edgeMultiplicity a.1 u.1.1) p) ∧
+          (G.edgeMultiplicity a.val u.val.val) p) ∧
       (∀ u w : {v : V(G) // v ≠ a},
-        F.edgeMultiplicity (.inl u) (.inl w) = G.edgeMultiplicity u.1.1 w.1.1) ∧
+        F.edgeMultiplicity (.inl u) (.inl w) = G.edgeMultiplicity u.val.val w.val.val) ∧
       (∀ (u : {v : V(G) // v ≠ a}) (ℓ : κ),
-        (colorSubgraph F c' ℓ).degree (.inl u) = (colorSubgraph G c ℓ).degree u.1.1) ∧
+        (colorSubgraph F c' ℓ).degree (.inl u) = (colorSubgraph G c ℓ).degree u.val.val) ∧
       (∀ ℓ : κ, E(colorSubgraph F c' ℓ).ncard = E(colorSubgraph G c ℓ).ncard) := by
   classical
   cases nonempty_fintype V(G)
   cases nonempty_fintype E(G)
   cases nonempty_fintype κ
-  let Ea := {e : E(G) // G.Inc e.1 a.1}
+  let Ea := {e : E(G) // G.Inc e.val a.val}
   let otherEnd (e : Ea) : {v : V(G) // v ≠ a} :=
-    ⟨⟨e.2.other, e.2.isLink_other.right_mem⟩,
-      fun h ↦ e.2.isLink_other.ne (congrArg Subtype.val h).symm⟩
-  have hotherEnd_isLink : ∀ e : Ea, G.IsLink e.1.1 a.1 (otherEnd e).1.1 :=
-    fun e ↦ e.2.isLink_other
+    ⟨⟨e.property.other, e.property.isLink_other.right_mem⟩,
+      fun h ↦ e.property.isLink_other.ne (congrArg Subtype.val h).symm⟩
+  have hotherEnd_isLink : ∀ e : Ea, G.IsLink e.val.val a.val (otherEnd e).val.val :=
+    fun e ↦ e.property.isLink_other
   have hotherEnd_eq_iff : ∀ (e : Ea) (u : {v : V(G) // v ≠ a}),
-      otherEnd e = u ↔ G.IsLink e.1.1 a.1 u.1.1 := by
+      otherEnd e = u ↔ G.IsLink e.val.val a.val u.val.val := by
     intro e u
     refine ⟨fun h ↦ h ▸ hotherEnd_isLink e, fun h ↦ ?_⟩
     exact Subtype.ext (Subtype.ext ((hotherEnd_isLink e).right_unique h))
-  let idxColor (ℓ : κ) : {e : Ea // c e.1 = ℓ} ≃ Fin (Fintype.card {e : Ea // c e.1 = ℓ}) :=
+  let idxColor (ℓ : κ) : {e : Ea // c e.val = ℓ} ≃ Fin (Fintype.card {e : Ea // c e.val = ℓ}) :=
     Fintype.equivFin _
   let idxNeighbor (u : {v : V(G) // v ≠ a}) :
       {e : Ea // otherEnd e = u} ≃ Fin (Fintype.card {e : Ea // otherEnd e = u}) :=
     Fintype.equivFin _
-  let colorBucket (e : Ea) : κ × ℕ := (c e.1, (idxColor (c e.1) ⟨e, rfl⟩).1 / p)
+  let colorBucket (e : Ea) : κ × ℕ := (c e.val, (idxColor (c e.val) ⟨e, rfl⟩).val / p)
   let neighborBucket (e : Ea) : {v : V(G) // v ≠ a} × ℕ :=
-    (otherEnd e, (idxNeighbor (otherEnd e) ⟨e, rfl⟩).1 / p)
-  have hcolorBucket_eq : ∀ (e : Ea) (ℓ : κ) (h : c e.1 = ℓ),
-      colorBucket e = (ℓ, (idxColor ℓ ⟨e, h⟩).1 / p) := by
+    (otherEnd e, (idxNeighbor (otherEnd e) ⟨e, rfl⟩).val / p)
+  have hcolorBucket_eq : ∀ (e : Ea) (ℓ : κ) (h : c e.val = ℓ),
+      colorBucket e = (ℓ, (idxColor ℓ ⟨e, h⟩).val / p) := by
     intro e ℓ h; dsimp only [colorBucket]; subst h; rfl
   have hneighborBucket_eq : ∀ (e : Ea) (u : {v : V(G) // v ≠ a}) (h : otherEnd e = u),
-      neighborBucket e = (u, (idxNeighbor u ⟨e, h⟩).1 / p) := by
+      neighborBucket e = (u, (idxNeighbor u ⟨e, h⟩).val / p) := by
     intro e u h; dsimp only [neighborBucket]; subst h; rfl
-  have hcolorBucket_lt : ∀ e : Ea, (colorBucket e).2 < Fintype.card Ea :=
-    fun e ↦ (_root_.Nat.div_le_self _ _).trans_lt
-      ((idxColor (c e.1) ⟨e, rfl⟩).2.trans_le (Fintype.card_subtype_le _))
-  have hneighborBucket_lt : ∀ e : Ea, (neighborBucket e).2 < Fintype.card Ea :=
-    fun e ↦ (_root_.Nat.div_le_self _ _).trans_lt
-      ((idxNeighbor (otherEnd e) ⟨e, rfl⟩).2.trans_le (Fintype.card_subtype_le _))
-  let L₀ : Finset ((κ × ℕ) ⊕ ({v : V(G) // v ≠ a} × ℕ)) :=
-    ((Finset.univ : Finset κ) ×ˢ Finset.range (Fintype.card Ea)).map
-      ⟨Sum.inl, Sum.inl_injective⟩
-  let R₀ : Finset ((κ × ℕ) ⊕ ({v : V(G) // v ≠ a} × ℕ)) :=
-    ((Finset.univ : Finset {v : V(G) // v ≠ a}) ×ˢ Finset.range (Fintype.card Ea)).map
-      ⟨Sum.inr, Sum.inr_injective⟩
-  let H : Graph ((κ × ℕ) ⊕ ({v : V(G) // v ≠ a} × ℕ)) Ea :=
-    { vertexSet := (L₀ : Set _) ∪ (R₀ : Set _)
-      edgeSet := Set.univ
-      IsLink := fun e x y ↦
-        (x = .inl (colorBucket e) ∧ y = .inr (neighborBucket e)) ∨
-        (x = .inr (neighborBucket e) ∧ y = .inl (colorBucket e))
-      isLink_symm := fun _ _ ↦ ⟨fun _ _ h ↦ h.symm.imp And.symm And.symm⟩
-      eq_or_eq_of_isLink_of_isLink := fun _ _ _ _ _ h₁ h₂ ↦ by
-        rcases h₁ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases h₂ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · exact Or.inl rfl
-        · exact Or.inr rfl
-        · exact Or.inr rfl
-        · exact Or.inl rfl
-      edge_mem_iff_exists_isLink := fun e ↦
-        ⟨fun _ ↦ ⟨.inl (colorBucket e), .inr (neighborBucket e), Or.inl ⟨rfl, rfl⟩⟩,
-          fun _ ↦ Set.mem_univ e⟩
-      left_mem_of_isLink := fun e x y h ↦ by
-        rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · refine Set.mem_union_left _ ?_
-          rw [Finset.mem_coe]
-          exact Finset.mem_map.mpr ⟨colorBucket e, Finset.mem_product.mpr
-            ⟨Finset.mem_univ _, Finset.mem_range.mpr (hcolorBucket_lt e)⟩, rfl⟩
-        · refine Set.mem_union_right _ ?_
-          rw [Finset.mem_coe]
-          exact Finset.mem_map.mpr ⟨neighborBucket e, Finset.mem_product.mpr
-            ⟨Finset.mem_univ _, Finset.mem_range.mpr (hneighborBucket_lt e)⟩, rfl⟩ }
-  let L : Finset V(H) := L₀.subtype (· ∈ V(H))
-  let R : Finset V(H) := R₀.subtype (· ∈ V(H))
-  have hLR : H.IsBipartition L R :=
-    { disjoint := Finset.disjoint_left.mpr fun x hxL hxR ↦ by
-        rw [Finset.mem_subtype, Finset.mem_map] at hxL hxR
-        obtain ⟨_, _, hL⟩ := hxL
-        obtain ⟨_, _, hR⟩ := hxR
-        exact Sum.inl_ne_inr (hL.trans hR.symm)
-      mem_or_mem := fun x ↦ by
-        rcases x.2 with hxL | hxR
-        · exact Or.inl (Finset.mem_subtype.mpr hxL)
-        · exact Or.inr (Finset.mem_subtype.mpr hxR)
-      isLink := fun {e x y} hxy ↦ by
-        have hmem_L : ∀ z : V(H), (∃ a', z.1 = .inl a') → z ∈ L := by
-          rintro z ⟨a', ha'⟩
-          refine Finset.mem_subtype.mpr ?_
-          rcases z.2 with hL | hR
-          · exact hL
-          · rw [Finset.mem_coe, Finset.mem_map] at hR
-            obtain ⟨_, _, h⟩ := hR
-            exact absurd (ha'.symm.trans h.symm) Sum.inl_ne_inr
-        have hmem_R : ∀ z : V(H), (∃ b', z.1 = .inr b') → z ∈ R := by
-          rintro z ⟨b', hb'⟩
-          refine Finset.mem_subtype.mpr ?_
-          rcases z.2 with hL | hR
-          · rw [Finset.mem_coe, Finset.mem_map] at hL
-            obtain ⟨_, _, h⟩ := hL
-            exact absurd (hb'.symm.trans h.symm) Sum.inr_ne_inl
-          · exact hR
-        rcases hxy with ⟨hx, hy⟩ | ⟨hx, hy⟩
-        · exact Or.inl ⟨hmem_L x ⟨_, hx⟩, hmem_R y ⟨_, hy⟩⟩
-        · exact Or.inr ⟨hmem_R x ⟨_, hx⟩, hmem_L y ⟨_, hy⟩⟩ }
-  have hH_inc_iff_inl : ∀ (e : Ea) (ℓ : κ) (k : ℕ),
-      H.Inc e (.inl (ℓ, k)) ↔ colorBucket e = (ℓ, k) := by
-    intro e ℓ k
-    constructor
-    · rintro ⟨y, ⟨hx, -⟩ | ⟨hx, -⟩⟩
-      · exact (Sum.inl.inj hx).symm
-      · exact absurd hx Sum.inl_ne_inr
-    · intro hb
-      exact ⟨.inr (neighborBucket e), Or.inl ⟨congrArg Sum.inl hb.symm, rfl⟩⟩
-  have hH_inc_iff_inr : ∀ (e : Ea) (u : {v : V(G) // v ≠ a}) (k : ℕ),
-      H.Inc e (.inr (u, k)) ↔ neighborBucket e = (u, k) := by
-    intro e u k
-    constructor
-    · rintro ⟨y, ⟨hx, -⟩ | ⟨hx, -⟩⟩
-      · exact absurd hx Sum.inr_ne_inl
-      · exact (Sum.inr.inj hx).symm
-    · intro hb
-      exact ⟨.inl (colorBucket e), Or.inr ⟨congrArg Sum.inr hb.symm, rfl⟩⟩
-  have hH_deg_le : ∀ x ∈ V(H), H.incidenceCount x ≤ p := by
-    intro x _
-    rw [H.incidenceCount_def]
-    rcases x with ⟨ℓ, k⟩ | ⟨u, k⟩
-    · have hset : H.incidenceSet (.inl (ℓ, k)) = {e : Ea | colorBucket e = (ℓ, k)} := by
-        ext e; exact hH_inc_iff_inl e ℓ k
-      rw [hset]
-      exact ncard_fiberBucket_le hp idxColor colorBucket hcolorBucket_eq ℓ k
-    · have hset : H.incidenceSet (.inr (u, k)) = {e : Ea | neighborBucket e = (u, k)} := by
-        ext e; exact hH_inc_iff_inr e u k
-      rw [hset]
-      exact ncard_fiberBucket_le hp idxNeighbor neighborBucket hneighborBucket_eq u k
-  obtain ⟨φ⟩ := hLR.nonempty_edgeColoring_iff_forall_incidenceCount_le.mpr hH_deg_le
-  let assign : Ea → Fin p := fun e ↦ φ ⟨e, Set.mem_univ e⟩
+  obtain ⟨assign, hassign_color_inj', hassign_neighbor_inj'⟩ :=
+    exists_bipartite_edge_coloring hp colorBucket neighborBucket
+      (card_filter_fiberBucket_le hp idxColor colorBucket hcolorBucket_eq)
+      (card_filter_fiberBucket_le hp idxNeighbor neighborBucket hneighborBucket_eq)
   have hassign_color_inj : ∀ ℓ k e₁ e₂,
-      colorBucket e₁ = (ℓ, k) → colorBucket e₂ = (ℓ, k) → assign e₁ = assign e₂ → e₁ = e₂ := by
-    intro ℓ k e₁ e₂ h₁ h₂ hc
-    by_contra hne
-    exact φ.ne_of_inc (fun h ↦ hne (congrArg Subtype.val h))
-      ((hH_inc_iff_inl e₁ ℓ k).mpr h₁) ((hH_inc_iff_inl e₂ ℓ k).mpr h₂) hc
+      colorBucket e₁ = (ℓ, k) → colorBucket e₂ = (ℓ, k) → assign e₁ = assign e₂ → e₁ = e₂ :=
+    fun _ _ _ _ h₁ h₂ hc ↦ hassign_color_inj' _ _ (h₁.trans h₂.symm) hc
   have hassign_neighbor_inj : ∀ u k e₁ e₂,
       neighborBucket e₁ = (u, k) → neighborBucket e₂ = (u, k) →
-        assign e₁ = assign e₂ → e₁ = e₂ := by
-    intro u k e₁ e₂ h₁ h₂ hc
-    by_contra hne
-    exact φ.ne_of_inc (fun h ↦ hne (congrArg Subtype.val h))
-      ((hH_inc_iff_inr e₁ u k).mpr h₁) ((hH_inc_iff_inr e₂ u k).mpr h₂) hc
+        assign e₁ = assign e₂ → e₁ = e₂ :=
+    fun _ _ _ _ h₁ h₂ hc ↦ hassign_neighbor_inj' _ _ (h₁.trans h₂.symm) hc
   let F : Graph ({v : V(G) // v ≠ a} ⊕ Fin p) β :=
     { vertexSet := Set.univ
       edgeSet := E(G)
       IsLink := fun e x y ↦
-        (∃ u w : {v : V(G) // v ≠ a}, G.IsLink e u.1.1 w.1.1 ∧ x = .inl u ∧ y = .inl w) ∨
-        (∃ ea : Ea, ea.1.1 = e ∧
+        (∃ u w : {v : V(G) // v ≠ a}, G.IsLink e u.val.val w.val.val ∧ x = .inl u ∧ y = .inl w) ∨
+        (∃ ea : Ea, ea.val.val = e ∧
           ((x = .inr (assign ea) ∧ y = .inl (otherEnd ea)) ∨
            (x = .inl (otherEnd ea) ∧ y = .inr (assign ea))))
       isLink_symm := fun _ _ ↦ ⟨fun _ _ h ↦ by
@@ -697,13 +789,13 @@ theorem exists_oneVertex_detachment {α β κ : Type*} (G : Graph α β)
           · exact Or.inl (hx'.trans (congrArg Sum.inl (Subtype.ext (Subtype.ext hu.symm)))).symm
           · exact Or.inr (hy'.trans (congrArg Sum.inl (Subtype.ext (Subtype.ext hu.symm)))).symm
         · exfalso
-          rcases ea'.2.eq_or_eq_of_isLink (hea' ▸ huw) with ha | ha
-          · exact u.2 (Subtype.ext ha.symm)
-          · exact w.2 (Subtype.ext ha.symm)
+          rcases ea'.property.eq_or_eq_of_isLink (hea' ▸ huw) with ha | ha
+          · exact u.property (Subtype.ext ha.symm)
+          · exact w.property (Subtype.ext ha.symm)
         · exfalso
-          rcases ea.2.eq_or_eq_of_isLink (hea ▸ huw') with ha | ha
-          · exact u'.2 (Subtype.ext ha.symm)
-          · exact w'.2 (Subtype.ext ha.symm)
+          rcases ea.property.eq_or_eq_of_isLink (hea ▸ huw') with ha | ha
+          · exact u'.property (Subtype.ext ha.symm)
+          · exact w'.property (Subtype.ext ha.symm)
         · have hea_eq : ea = ea' := Subtype.ext (Subtype.ext (hea.trans hea'.symm))
           subst hea_eq
           rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hxy' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -714,7 +806,7 @@ theorem exists_oneVertex_detachment {α β κ : Type*} (G : Graph α β)
       edge_mem_iff_exists_isLink := fun e ↦ by
         constructor
         · intro he
-          by_cases hinc : G.Inc e a.1
+          by_cases hinc : G.Inc e a.val
           · let ea : Ea := ⟨⟨e, he⟩, hinc⟩
             exact ⟨.inr (assign ea), .inl (otherEnd ea),
               Or.inr ⟨ea, rfl, Or.inl ⟨rfl, rfl⟩⟩⟩
@@ -727,18 +819,18 @@ theorem exists_oneVertex_detachment {α β κ : Type*} (G : Graph α β)
               Or.inl ⟨_, _, hxy, rfl, rfl⟩⟩
         · rintro ⟨x, y, ⟨u, w, huw, -⟩ | ⟨ea, rfl, -⟩⟩
           · exact huw.edge_mem
-          · exact ea.1.2
+          · exact ea.val.property
       left_mem_of_isLink := fun _ _ _ _ ↦ Set.mem_univ _ }
-  let c' : E(F) → κ := fun e ↦ c ⟨e.1, e.2⟩
+  let c' : E(F) → κ := fun e ↦ c ⟨e.val, e.property⟩
   have hF_loop : F.Loopless :=
     ⟨fun e x h ↦ by
       rcases h with ⟨u, w, huw, hx1, hx2⟩ | ⟨ea, _, ⟨hx1, hx2⟩ | ⟨hx1, hx2⟩⟩
       · have huw_eq : u = w := Sum.inl_injective (hx1.symm.trans hx2)
-        exact G.not_isLoopAt e u.1.1 (huw_eq ▸ huw)
+        exact G.not_isLoopAt e u.val.val (huw_eq ▸ huw)
       · exact Sum.inr_ne_inl (hx1.symm.trans hx2)
       · exact Sum.inl_ne_inr (hx1.symm.trans hx2)⟩
   have hF_isLink_inl_inl : ∀ e (u w : {v : V(G) // v ≠ a}),
-      F.IsLink e (.inl u) (.inl w) ↔ G.IsLink e u.1.1 w.1.1 := by
+      F.IsLink e (.inl u) (.inl w) ↔ G.IsLink e u.val.val w.val.val := by
     intro e u w
     constructor
     · rintro (⟨u', w', huw', hx, hy⟩ | ⟨_, _, ⟨hx, _⟩ | ⟨_, hy⟩⟩)
@@ -747,7 +839,8 @@ theorem exists_oneVertex_detachment {α β κ : Type*} (G : Graph α β)
       · exact absurd hy Sum.inl_ne_inr
     · intro h; exact Or.inl ⟨u, w, h, rfl, rfl⟩
   have hF_isLink_inr_inl : ∀ e (i : Fin p) (u : {v : V(G) // v ≠ a}),
-      F.IsLink e (.inr i) (.inl u) ↔ ∃ ea : Ea, ea.1.1 = e ∧ assign ea = i ∧ otherEnd ea = u := by
+      F.IsLink e (.inr i) (.inl u) ↔
+          ∃ ea : Ea, ea.val.val = e ∧ assign ea = i ∧ otherEnd ea = u := by
     intro e i u
     constructor
     · rintro (⟨_, _, _, hx, -⟩ | ⟨ea, rfl, ⟨hx, hy⟩ | ⟨hx, -⟩⟩)
@@ -755,7 +848,8 @@ theorem exists_oneVertex_detachment {α β κ : Type*} (G : Graph α β)
       · exact ⟨ea, rfl, (Sum.inr.inj hx).symm, (Sum.inl.inj hy).symm⟩
       · exact absurd hx Sum.inr_ne_inl
     · rintro ⟨ea, rfl, rfl, rfl⟩; exact Or.inr ⟨ea, rfl, Or.inl ⟨rfl, rfl⟩⟩
-  have hF_inc_inr : ∀ e (i : Fin p), F.Inc e (.inr i) ↔ ∃ ea : Ea, ea.1.1 = e ∧ assign ea = i := by
+  have hF_inc_inr : ∀ e (i : Fin p), F.Inc e (.inr i) ↔
+      ∃ ea : Ea, ea.val.val = e ∧ assign ea = i := by
     intro e i
     constructor
     · rintro ⟨y, ⟨_, _, _, hx, -⟩ | ⟨ea, rfl, ⟨hx, -⟩ | ⟨hx, -⟩⟩⟩
@@ -763,7 +857,7 @@ theorem exists_oneVertex_detachment {α β κ : Type*} (G : Graph α β)
       · exact ⟨ea, rfl, (Sum.inr.inj hx).symm⟩
       · exact absurd hx Sum.inr_ne_inl
     · rintro ⟨ea, rfl, rfl⟩; exact ⟨.inl (otherEnd ea), Or.inr ⟨ea, rfl, Or.inl ⟨rfl, rfl⟩⟩⟩
-  have hF_inc_inl : ∀ e (u : {v : V(G) // v ≠ a}), F.Inc e (.inl u) ↔ G.Inc e u.1.1 := by
+  have hF_inc_inl : ∀ e (u : {v : V(G) // v ≠ a}), F.Inc e (.inl u) ↔ G.Inc e u.val.val := by
     intro e u
     constructor
     · rintro ⟨y, ⟨u', w', huw', hx, -⟩ | ⟨ea, rfl, ⟨hx, -⟩ | ⟨hx, -⟩⟩⟩
@@ -771,7 +865,7 @@ theorem exists_oneVertex_detachment {α β κ : Type*} (G : Graph α β)
       · exact absurd hx Sum.inl_ne_inr
       · cases Sum.inl.inj hx; exact (hotherEnd_isLink ea).inc_right
     · rintro ⟨y, hy⟩
-      by_cases hya : y = a.1
+      by_cases hya : y = a.val
       · subst hya
         let ea : Ea := ⟨⟨e, hy.edge_mem⟩, hy.symm.inc_left⟩
         have hother : otherEnd ea = u := (hotherEnd_eq_iff ea u).mpr hy.symm
@@ -792,29 +886,29 @@ theorem exists_oneVertex_detachment {α β κ : Type*} (G : Graph α β)
       Set.finite_coe_iff.mpr (finite_edgeSet_colorSubgraph G c ℓ)
     have hfinF : Finite E(colorSubgraph F c' ℓ) :=
       Set.finite_coe_iff.mpr (finite_edgeSet_colorSubgraph F c' ℓ)
-    have hS_card : (Finset.univ.filter fun ea : Ea ↦ c ea.1 = ℓ).card =
-        (colorSubgraph G c ℓ).degree a.1 := by
+    have hS_card : (Finset.univ.filter fun ea : Ea ↦ c ea.val = ℓ).card =
+        (colorSubgraph G c ℓ).degree a.val := by
       rw [(colorSubgraph G c ℓ).degree_eq_incidenceCount, incidenceCount_def]
-      have hfin := (colorSubgraph G c ℓ).finite_incidenceSet a.1
+      have hfin := (colorSubgraph G c ℓ).finite_incidenceSet a.val
       rw [← hfin.coe_toFinset, Set.ncard_coe_finset]
-      refine Finset.card_bij (fun ea _ ↦ ea.1.1) (fun ea hea ↦ ?_)
+      refine Finset.card_bij (fun ea _ ↦ ea.val.val) (fun ea hea ↦ ?_)
         (fun _ _ _ _ h ↦ Subtype.ext (Subtype.ext h)) (fun e he ↦ ?_)
       · rw [Finset.mem_filter] at hea
         rw [hfin.mem_toFinset, mem_incidenceSet, colorSubgraph_inc_iff]
-        exact ⟨ea.2, hea.2⟩
+        exact ⟨ea.property, hea.2⟩
       · rw [hfin.mem_toFinset, mem_incidenceSet, colorSubgraph_inc_iff] at he
         obtain ⟨hinc, hc⟩ := he
         exact ⟨⟨⟨e, hinc.edge_mem⟩, hinc⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc⟩, rfl⟩
     have hdeg_split : (colorSubgraph F c' ℓ).degree (.inr i) =
-        (Finset.univ.filter fun ea : Ea ↦ c ea.1 = ℓ ∧ assign ea = i).card := by
+        (Finset.univ.filter fun ea : Ea ↦ c ea.val = ℓ ∧ assign ea = i).card := by
       rw [(colorSubgraph F c' ℓ).degree_eq_incidenceCount, incidenceCount_def]
       have hfin := (colorSubgraph F c' ℓ).finite_incidenceSet (.inr i)
       rw [← hfin.coe_toFinset, Set.ncard_coe_finset]
-      refine (Finset.card_bij (fun ea _ ↦ ea.1.1) (fun ea hea ↦ ?_)
+      refine (Finset.card_bij (fun ea _ ↦ ea.val.val) (fun ea hea ↦ ?_)
         (fun _ _ _ _ h ↦ Subtype.ext (Subtype.ext h)) (fun e he ↦ ?_)).symm
       · rw [Finset.mem_filter] at hea
         rw [hfin.mem_toFinset, mem_incidenceSet, colorSubgraph_inc_iff]
-        exact ⟨(hF_inc_inr ea.1.1 i).mpr ⟨ea, rfl, hea.2.2⟩, hea.2.1⟩
+        exact ⟨(hF_inc_inr ea.val.val i).mpr ⟨ea, rfl, hea.2.2⟩, hea.2.1⟩
       · rw [hfin.mem_toFinset, mem_incidenceSet, colorSubgraph_inc_iff] at he
         obtain ⟨hinc, hc⟩ := he
         obtain ⟨ea, rfl, hassign⟩ := (hF_inc_inr e i).mp hinc
@@ -824,12 +918,12 @@ theorem exists_oneVertex_detachment {α β κ : Type*} (G : Graph α β)
       (fun k ea₁ ea₂ h₁ h₂ hc ↦ hassign_color_inj ℓ k ea₁ ea₂ h₁ h₂ hc) i
   · intro i u
     have hS_card : (Finset.univ.filter fun ea : Ea ↦ otherEnd ea = u).card =
-        G.edgeMultiplicity a.1 u.1.1 := by
+        G.edgeMultiplicity a.val u.val.val := by
       rw [edgeMultiplicity_def]
-      have hfin : (G.linkEdgeSet a.1 u.1.1).Finite :=
-        finite_linkEdgeSet (Set.finite_coe_iff.mp inferInstance) a.1 u.1.1
+      have hfin : (G.linkEdgeSet a.val u.val.val).Finite :=
+        finite_linkEdgeSet (Set.finite_coe_iff.mp inferInstance) a.val u.val.val
       rw [← hfin.coe_toFinset, Set.ncard_coe_finset]
-      refine Finset.card_bij (fun ea _ ↦ ea.1.1) (fun ea hea ↦ ?_)
+      refine Finset.card_bij (fun ea _ ↦ ea.val.val) (fun ea hea ↦ ?_)
         (fun _ _ _ _ h ↦ Subtype.ext (Subtype.ext h)) (fun e he ↦ ?_)
       · rw [Finset.mem_filter] at hea
         rw [hfin.mem_toFinset, mem_linkEdgeSet_iff]
@@ -843,11 +937,11 @@ theorem exists_oneVertex_detachment {α β κ : Type*} (G : Graph α β)
       have hfin : (F.linkEdgeSet (.inr i) (.inl u)).Finite :=
         finite_linkEdgeSet (Set.finite_coe_iff.mp hfinEF) (.inr i) (.inl u)
       rw [← hfin.coe_toFinset, Set.ncard_coe_finset]
-      refine (Finset.card_bij (fun ea _ ↦ ea.1.1) (fun ea hea ↦ ?_)
+      refine (Finset.card_bij (fun ea _ ↦ ea.val.val) (fun ea hea ↦ ?_)
         (fun _ _ _ _ h ↦ Subtype.ext (Subtype.ext h)) (fun e he ↦ ?_)).symm
       · rw [Finset.mem_filter] at hea
         rw [hfin.mem_toFinset, mem_linkEdgeSet_iff]
-        exact (hF_isLink_inr_inl ea.1.1 i u).mpr ⟨ea, rfl, hea.2.2, hea.2.1⟩
+        exact (hF_isLink_inr_inl ea.val.val i u).mpr ⟨ea, rfl, hea.2.2, hea.2.1⟩
       · rw [hfin.mem_toFinset, mem_linkEdgeSet_iff] at he
         obtain ⟨ea, rfl, hassign, hother⟩ := (hF_isLink_inr_inl e i u).mp he
         exact ⟨ea, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hother, hassign⟩, rfl⟩
@@ -889,7 +983,7 @@ degree `2` into `(1, 1)`, color-`1` degree `1` into `≤ 1`, and edge multiplici
 `{1, 2}` while preserving degrees at vertex `1` and color-class edge counts. -/
 example :
     let G := banana (0 : Fin 2) 1 (Set.univ : Set (Fin 3))
-    let c : E(G) → Fin 2 := fun e ↦ if e.1 = 2 then 1 else 0
+    let c : E(G) → Fin 2 := fun e ↦ if e.val = 2 then 1 else 0
     let a : V(G) := ⟨0, by simp [G]⟩
     ∃ (F : Graph ({v : V(G) // v ≠ a} ⊕ Fin 2) (Fin 3)) (c' : E(F) → Fin 2),
       F.Loopless ∧
@@ -906,7 +1000,7 @@ example :
   classical
   dsimp only
   let G := banana (0 : Fin 2) 1 (Set.univ : Set (Fin 3))
-  let c : E(G) → Fin 2 := fun e ↦ if e.1 = 2 then 1 else 0
+  let c : E(G) → Fin 2 := fun e ↦ if e.val = 2 then 1 else 0
   let a : V(G) := ⟨0, by simp [G]⟩
   have hGloop : G.Loopless :=
     ⟨fun e x hx ↦ by
@@ -961,20 +1055,20 @@ example :
     decide
   refine ⟨F, c', hF_loop, hc', fun i ↦ ?_, fun i ↦ ?_, fun i u ↦ ?_, fun u ↦ ?_, ?_, ?_⟩
   · have h := hF_deg_split i 0
-    rw [hdeg0 a.1, PaperLib.Nat.isApproxDiv_iff] at h
+    rw [hdeg0 a.val, PaperLib.Nat.isApproxDiv_iff] at h
     omega
   · have h := hF_deg_split i 1
-    rw [hdeg1 a.1] at h
+    rw [hdeg1 a.val] at h
     exact PaperLib.Nat.isApproxDiv_le_one_of_le (by decide) (by decide) h
   · have h := hF_mult_split i u
-    have hu1 : u.1.1 = 1 := by
-      have hval : u.1.1.1 = 0 ∨ u.1.1.1 = 1 := by omega
+    have hu1 : u.val.val = 1 := by
+      have hval : u.val.val.val = 0 ∨ u.val.val.val = 1 := by omega
       rcases hval with hu0 | hu1
-      · exfalso; exact u.2 (Subtype.ext (Fin.ext hu0))
+      · exfalso; exact u.property (Subtype.ext (Fin.ext hu0))
       · exact Fin.ext hu1
     rw [hu1, hmult01, PaperLib.Nat.isApproxDiv_iff] at h
     omega
-  · exact ⟨(hF_deg_other u 0).trans (hdeg0 u.1.1), (hF_deg_other u 1).trans (hdeg1 u.1.1)⟩
+  · exact ⟨(hF_deg_other u 0).trans (hdeg0 u.val.val), (hF_deg_other u 1).trans (hdeg1 u.val.val)⟩
   · exact (hF_edges 0).trans he0
   · exact (hF_edges 1).trans he1
 

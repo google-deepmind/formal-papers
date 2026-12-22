@@ -221,8 +221,9 @@ theorem OMinimalStructure.exists_openBox_subset_or_disjoint {D : OMinimalStructu
     let ι := {pq : ℚ × ℚ // a (Fin.last n) < pq.1 ∧ (pq.1 : ℝ) < pq.2 ∧
       (pq.2 : ℝ) < b (Fin.last n)}
     let E : ι × Bool → Set (Fin n → ℝ) := fun k ↦
-      if k.2 then {x : Fin n → ℝ | ∀ y : ℝ, ((k.1.1.1 : ℝ) < y ∧ y < k.1.1.2) → Fin.snoc x y ∈ S}
-      else {x : Fin n → ℝ | ∀ y : ℝ, ((k.1.1.1 : ℝ) < y ∧ y < k.1.1.2) → Fin.snoc x y ∉ S}
+      if k.2 then {x : Fin n → ℝ | ∀ y : ℝ, ((k.1.val.1 : ℝ) < y ∧ y < k.1.val.2) →
+          Fin.snoc x y ∈ S}
+      else {x : Fin n → ℝ | ∀ y : ℝ, ((k.1.val.1 : ℝ) < y ∧ y < k.1.val.2) → Fin.snoc x y ∉ S}
     have hE_def : ∀ k : ι × Bool, D.IsDefinable (E k) := by
       rintro ⟨⟨⟨p, q⟩, _⟩, flag⟩
       have hI : D.IsDefinable {w : Fin (n + 1) → ℝ | (p : ℝ) < w (Fin.last n) ∧
@@ -360,7 +361,7 @@ theorem OMinimalStructure.empty_interior_iUnion_countable {D : OMinimalStructure
     interior (⋃ i, S i) = ∅ := by
   by_contra hne
   obtain ⟨a, b, hab, hsub⟩ := nonempty_interior_iff_exists_openBox.mp
-    (Set.nonempty_iff_ne_empty.mpr hne)
+    (Set.ne_empty_iff_nonempty.mp hne)
   obtain ⟨i, a', b', hab', _, hsub'⟩ :=
     OMinimalStructure.exists_openBox_subset_of_countable_cover hS hab hsub
   have hne_i : (interior (S i)).Nonempty :=
@@ -385,7 +386,7 @@ theorem OMinimalStructure.empty_interior_frontier {D : OMinimalStructure} {n : �
     interior (frontier S) = ∅ := by
   by_contra hne
   obtain ⟨a, b, hab, hsub⟩ := nonempty_interior_iff_exists_openBox.mp
-    (Set.nonempty_iff_ne_empty.mpr hne)
+    (Set.ne_empty_iff_nonempty.mp hne)
   obtain ⟨a', b', hle, hcase⟩ := OMinimalStructure.exists_openBox_subset_or_disjoint hS hab
   obtain ⟨x, hx⟩ := openBox_nonempty_iff.mpr fun i ↦ (hle i).2.1
   have hxFr : x ∈ frontier S :=
@@ -699,7 +700,7 @@ lemma HasDimLe.mono {n d₁ d₂ : ℕ} {X : Set (Fin n → ℝ)} (hd : d₁ ≤
   intro σ hσ
   by_contra hne
   obtain ⟨a, b, hab, hsub⟩ := nonempty_interior_iff_exists_openBox.mp
-    (Set.nonempty_iff_ne_empty.mpr hne)
+    (Set.ne_empty_iff_nonempty.mp hne)
   let ι : Fin (d₁ + 1) → Fin (d₂ + 1) := Fin.castLE (Nat.succ_le_succ hd)
   have hι : Function.Injective ι := Fin.castLE_injective (Nat.succ_le_succ hd)
   have hbox_sub : OpenBox (a ∘ ι) (b ∘ ι) ⊆ (fun x : Fin n → ℝ ↦ x ∘ (σ ∘ ι)) '' X := by
@@ -738,7 +739,7 @@ lemma HasDimLe.of_finite {n : ℕ} {X : Set (Fin n → ℝ)} (hX : X.Finite) : H
   intro σ _
   by_contra hne
   obtain ⟨a, b, hab, hsub⟩ := nonempty_interior_iff_exists_openBox.mp
-    (Set.nonempty_iff_ne_empty.mpr hne)
+    (Set.ne_empty_iff_nonempty.mp hne)
   have hfin : (OpenBox a b).Finite := (hX.image _).subset hsub
   have hinf : (OpenBox a b).Infinite := by
     have hmap : Set.Ioo (a 0) (b 0) ⊆ (fun u : Fin 1 → ℝ ↦ u 0) '' OpenBox a b := fun t ht ↦
@@ -864,7 +865,7 @@ theorem hasDimLe_pred_iff_empty_interior {n : ℕ} {X : Set (Fin (n + 1) → ℝ
   · intro hemp σ hσ
     by_contra hne
     obtain ⟨a, b, hab, hsub⟩ := nonempty_interior_iff_exists_openBox.mp
-      (Set.nonempty_iff_ne_empty.mpr hne)
+      (Set.ne_empty_iff_nonempty.mp hne)
     let e : Fin (n + 1) ≃ Fin (n + 1) := Equiv.ofBijective σ (Finite.injective_iff_bijective.mp hσ)
     have hbox : OpenBox (a ∘ e.symm) (b ∘ e.symm) ⊆ X := by
       intro x hx
@@ -892,7 +893,7 @@ theorem OMinimalStructure.hasDimLe_infinite_fibers {D : OMinimalStructure} {n d 
   intro σ hσ
   by_contra hne
   obtain ⟨a, b, hab, hsub⟩ := nonempty_interior_iff_exists_openBox.mp
-    (Set.nonempty_iff_ne_empty.mpr hne)
+    (Set.ne_empty_iff_nonempty.mp hne)
   let σ' : Fin (d + 2) → Fin (n + 1) := Fin.snoc (i.succAbove ∘ σ) i
   have hσ'_inj : Function.Injective σ' := by
     intro r₁ r₂
@@ -909,7 +910,7 @@ theorem OMinimalStructure.hasDimLe_infinite_fibers {D : OMinimalStructure} {n d 
   have hY : D.IsDefinable Y := OMinimalStructure.isDefinable_image_coord hX σ'
   let ι := {pq : ℚ × ℚ // pq.1 < pq.2}
   let E : ι → Set (Fin (d + 1) → ℝ) := fun pq ↦
-    {u : Fin (d + 1) → ℝ | ∀ y : ℝ, ((pq.1.1 : ℝ) < y ∧ y < pq.1.2) → Fin.snoc u y ∈ Y}
+    {u : Fin (d + 1) → ℝ | ∀ y : ℝ, ((pq.val.1 : ℝ) < y ∧ y < pq.val.2) → Fin.snoc u y ∈ Y}
   have hE_def : ∀ pq : ι, D.IsDefinable (E pq) := by
     rintro ⟨⟨p, q⟩, _⟩
     have hI : D.IsDefinable {w : Fin (d + 2) → ℝ |
@@ -969,11 +970,11 @@ theorem OMinimalStructure.empty_interior_proj_of_rank_lt {D : OMinimalStructure}
     (hzero : ∀ a : Fin c, ∀ z ∈ M, h a z = 0)
     (hrank : ∀ z ∈ M, ¬ Function.Surjective
       (fun v : {v : Fin (n + m) → ℝ // ∀ a : Fin c, fderiv ℝ (h a) z v = 0} ↦
-        fun i : Fin n ↦ v.1 (Fin.castAdd m i))) :
+        fun i : Fin n ↦ v.val (Fin.castAdd m i))) :
     interior ((fun z : Fin (n + m) → ℝ ↦ fun i : Fin n ↦ z (Fin.castAdd m i)) '' M) = ∅ := by
   by_contra hne
   obtain ⟨a, b, hab, hsub⟩ := nonempty_interior_iff_exists_openBox.mp
-    (Set.nonempty_iff_ne_empty.mpr hne)
+    (Set.ne_empty_iff_nonempty.mp hne)
   obtain ⟨s, hs_map, hs_wit⟩ := OMinimalStructure.exists_definableMap_skolem hM
   have hs_box : D.IsDefinableMap (OpenBox a b) s :=
     OMinimalStructure.isDefinableMap_iff.mpr ⟨isDefinable_openBox D a b, fun i ↦

@@ -48,6 +48,12 @@ piecewise linear interpolant `IntervalSubdivision.piecewiseLinear` on compact re
   `IntervalSubdivision.norm_piecewiseLinear_sub_cusp_sharp`,
   `IntervalSubdivision.norm_piecewiseLinear_sub_half_sq_two_midpoint`: constant/affine
   reproduction and non-vacuity/sharpness witnesses on `N = 2` uniform grids.
+
+## References
+
+* Josefa Caballero, Hanna Okrasińska-Płociniczak, Łukasz Płociniczak, Kishin Sadarangani,
+  *Functional equation arising in behavioral sciences: solvability and collocation scheme in
+  Hölder spaces*, arXiv:2502.15324 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -900,7 +906,7 @@ private lemma piecewiseLinear_comp_projIcc_norm_le {a b : ℝ} {E : Type*}
     simpa [Metric.mem_closedBall, dist_zero_right] using
       f.toBoundedContinuousFunction.norm_coe_le_norm (projIcc a b hab.le t)
   have hmem := (uniform hab.le N hN).mapsTo_piecewiseLinear_of_convex
-    (convex_closedBall (0 : E) ‖f.toBoundedContinuousFunction‖) hmaps x.2
+    (convex_closedBall (0 : E) ‖f.toBoundedContinuousFunction‖) hmaps x.property
   simpa [Metric.mem_closedBall, dist_zero_right] using hmem
 
 /-- Uniform-grid piecewise linear interpolation as a bounded linear projection on the Hölder
@@ -919,7 +925,7 @@ noncomputable def uniformPiecewiseLinearCLM {a b : ℝ} {E : Type*}
     fun f ↦ BoundedContinuousFunction.mkOfCompact
       ⟨fun x : Icc a b ↦
         (uniform hab.le N hN).piecewiseLinear (fun t ↦ f (projIcc a b hab.le t)) x,
-        ((uniform hab.le N hN).continuous_piecewiseLinear _).comp continuous_subtype_val⟩
+        ((uniform hab.le N hN).continuous_piecewiseLinear _).comp continuous_subtypeVal⟩
   let mkHold : ∀ f : TauCeti.HolderSpace γ (Icc a b) E,
       HolderWith ((1 + ⟨2 ^ (1 - (γ : ℝ)), by positivity⟩) *
         nnHolderNorm γ (f : Icc a b → E)) γ (mkBCF f : Icc a b → E) := fun f x y ↦ by
@@ -978,7 +984,7 @@ noncomputable def uniformPiecewiseLinearCLM {a b : ℝ} {E : Type*}
             f.toBoundedContinuousFunction.norm_coe_le_norm (projIcc a b hab.le t)
         simpa [Metric.mem_closedBall, dist_zero_right] using
           (uniform hab.le N hN).mapsTo_piecewiseLinear_of_convex
-            (convex_closedBall (0 : E) ‖f.toBoundedContinuousFunction‖) hm x.2
+            (convex_closedBall (0 : E) ‖f.toBoundedContinuousFunction‖) hm x.property
       have hsup : ‖(mkFun f).toBoundedContinuousFunction‖ ≤ ‖f.toBoundedContinuousFunction‖ := by
         dsimp only [mkFun]
         rw [TauCeti.HolderSpace.toBoundedContinuousFunction_ofBoundedContinuousFunction]
@@ -1169,7 +1175,7 @@ theorem uniformPiecewiseLinearCLM_affine {a b : ℝ} {E : Type*}
       (uniform hab.le N hN).piecewiseLinear (fun t ↦ v₀ + (t - a) • v₁) := by
     refine piecewiseLinear_congr_pts (uniform hab.le N hN) fun j ↦ ?_
     rw [projIcc_of_mem hab.le ((uniform hab.le N hN).pts_mem_Icc j), hf]
-  rw [hcongr, (uniform hab.le N hN).piecewiseLinear_affine_eqOn v₀ v₁ x.2, hf]
+  rw [hcongr, (uniform hab.le N hN).piecewiseLinear_affine_eqOn v₀ v₁ x.property, hf]
 
 /-- The cusp `t ↦ (t - a) ^ γ` (`γ ≤ 1`) is `γ`-Hölder with constant `1` on `Set.Icc a b`. -/
 theorem holderOnWith_sub_left_rpow (a b : ℝ) {γ : ℝ≥0} (hγ1 : γ ≤ 1) :
@@ -1189,7 +1195,7 @@ noncomputable def cuspHolder (a b : ℝ) {γ : ℝ≥0} (hγ0 : 0 < γ) (hγ1 : 
     TauCeti.HolderSpace γ (Icc a b) ℝ :=
   let g : BoundedContinuousFunction (Icc a b) ℝ := BoundedContinuousFunction.mkOfCompact
     ⟨fun x : Icc a b ↦ ((x : ℝ) - a) ^ (γ : ℝ),
-      (continuous_subtype_val.sub continuous_const).rpow_const
+      (continuous_subtypeVal.sub continuous_const).rpow_const
         fun _ ↦ Or.inr (NNReal.coe_pos.mpr hγ0).le⟩
   TauCeti.HolderSpace.ofBoundedContinuousFunction g (by
     have h := (holderOnWith_sub_left_rpow a b hγ1).holderWith

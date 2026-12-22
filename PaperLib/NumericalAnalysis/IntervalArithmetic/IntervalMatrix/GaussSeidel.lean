@@ -52,6 +52,11 @@ separation witnesses on `Fin 2`. All results are proved under standard Lean axio
   `NumericalAnalysis.IntervalMatrix.tendsto_gaussSeidelIter_hi_intervalMMatrixHullBox`.
 - `NumericalAnalysis.IntervalMatrix.exists_isIntervalMMatrix_hull_tendsto_fin_two`,
   `NumericalAnalysis.IntervalMatrix.exists_isWeakIntervalMMatrix_not_isIntervalMMatrix_fin_two`.
+
+## References
+
+* Muhammad Maaz, Timothy C. Y. Chan, *Formal Verification of Markov Processes with Learned
+  Parameters*, arXiv:2501.15767 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

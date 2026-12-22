@@ -48,13 +48,13 @@ private lemma cycArc_nonempty {V : Type*} {m : ℕ} (hm : 0 < m) (cyc : Fin m �
 private lemma connected_induce_singleton {V : Type*} (G : SimpleGraph V) (v : V) :
     (G.induce ({v} : Set V)).Connected :=
   { preconnected := fun a b ↦ by
-      have h : a = b := Subtype.ext (a.2.trans b.2.symm)
+      have h : a = b := Subtype.ext (a.property.trans b.property.symm)
       rw [h]
     nonempty := ⟨⟨v, rfl⟩⟩ }
 
 private lemma cycArc_connected {V : Type*} {G : SimpleGraph V} {m : ℕ} (hm : 0 < m)
     {cyc : Fin m → V}
-    (hadj : ∀ t : Fin m, G.Adj (cyc t) (cyc ⟨(t.1 + 1) % m, Nat.mod_lt _ hm⟩))
+    (hadj : ∀ t : Fin m, G.Adj (cyc t) (cyc ⟨(t.val + 1) % m, Nat.mod_lt _ hm⟩))
     {start len : ℕ} (hlen : 0 < len) :
     (G.induce (cycArc hm cyc start len)).Connected := by
   set S := cycArc hm cyc start len
@@ -81,8 +81,8 @@ private lemma cycArc_connected {V : Type*} {G : SimpleGraph V} {m : ℕ} (hm : 0
         exact hadj ⟨(start + r) % m, Nat.mod_lt _ hm⟩
       exact hprev.trans (Adj.reachable hstep)
   refine { preconnected := fun a b ↦ ?_, nonempty := ⟨s₀⟩ }
-  obtain ⟨r₁, hr₁, h₁⟩ := a.2
-  obtain ⟨r₂, hr₂, h₂⟩ := b.2
+  obtain ⟨r₁, hr₁, h₁⟩ := a.property
+  obtain ⟨r₂, hr₂, h₂⟩ := b.property
   have ha : a = ⟨cyc ⟨(start + r₁) % m, Nat.mod_lt _ hm⟩, ⟨r₁, hr₁, rfl⟩⟩ := Subtype.ext h₁.symm
   have hb : b = ⟨cyc ⟨(start + r₂) % m, Nat.mod_lt _ hm⟩, ⟨r₂, hr₂, rfl⟩⟩ := Subtype.ext h₂.symm
   rw [ha, hb]
@@ -90,7 +90,7 @@ private lemma cycArc_connected {V : Type*} {G : SimpleGraph V} {m : ℕ} (hm : 0
 
 private lemma cycArc_adj_of_mod_eq {V : Type*} {G : SimpleGraph V} {m : ℕ} (hm : 0 < m)
     {cyc : Fin m → V}
-    (hadj : ∀ t : Fin m, G.Adj (cyc t) (cyc ⟨(t.1 + 1) % m, Nat.mod_lt _ hm⟩))
+    (hadj : ∀ t : Fin m, G.Adj (cyc t) (cyc ⟨(t.val + 1) % m, Nat.mod_lt _ hm⟩))
     {s₁ l₁ s₂ l₂ : ℕ} (hl₁ : 0 < l₁) (hl₂ : 0 < l₂) (hmod : (s₁ + l₁) % m = s₂ % m) :
     ∃ u ∈ cycArc hm cyc s₁ l₁, ∃ v ∈ cycArc hm cyc s₂ l₂, G.Adj u v := by
   refine ⟨cyc ⟨(s₁ + (l₁ - 1)) % m, Nat.mod_lt _ hm⟩, ⟨l₁ - 1, by omega, rfl⟩,
@@ -133,27 +133,29 @@ private lemma disjoint_singleton_cycArc {V : Type*} {m : ℕ} (hm : 0 < m) {cyc 
 private lemma isMinor_completeGraph_fin5_of_three_common {V : Type*} {G : SimpleGraph V}
     {x y : V} (hxy : G.Adj x y) {m : ℕ} (hm : 0 < m) {cyc : Fin m → V}
     (hinj : Function.Injective cyc) (hnx : ∀ t, cyc t ≠ x) (hny : ∀ t, cyc t ≠ y)
-    (hadj : ∀ t : Fin m, G.Adj (cyc t) (cyc ⟨(t.1 + 1) % m, Nat.mod_lt _ hm⟩))
-    {t₀ t₁ t₂ : Fin m} (h01 : t₀.1 < t₁.1) (h12 : t₁.1 < t₂.1)
+    (hadj : ∀ t : Fin m, G.Adj (cyc t) (cyc ⟨(t.val + 1) % m, Nat.mod_lt _ hm⟩))
+    {t₀ t₁ t₂ : Fin m} (h01 : t₀.val < t₁.val) (h12 : t₁.val < t₂.val)
     (hx0 : G.Adj x (cyc t₀)) (hx1 : G.Adj x (cyc t₁)) (hx2 : G.Adj x (cyc t₂))
     (hy0 : G.Adj y (cyc t₀)) (hy1 : G.Adj y (cyc t₁)) (hy2 : G.Adj y (cyc t₂)) :
     IsMinor (completeGraph (Fin 5)) G := by
   let B : Fin 5 → Set V := fun
     | 0 => {x}
     | 1 => {y}
-    | 2 => cycArc hm cyc t₀.1 (t₁.1 - t₀.1)
-    | 3 => cycArc hm cyc t₁.1 (t₂.1 - t₁.1)
-    | 4 => cycArc hm cyc t₂.1 (t₀.1 + m - t₂.1)
+    | 2 => cycArc hm cyc t₀.val (t₁.val - t₀.val)
+    | 3 => cycArc hm cyc t₁.val (t₂.val - t₁.val)
+    | 4 => cycArc hm cyc t₂.val (t₀.val + m - t₂.val)
   have ht0_mem : cyc t₀ ∈ B 2 := by
-    have hmod : (⟨t₀.1 % m, Nat.mod_lt _ hm⟩ : Fin m) = t₀ := Fin.ext (Nat.mod_eq_of_lt t₀.2)
-    simpa [B, hmod] using cycArc_mem_start hm cyc (start := t₀.1) (len := t₁.1 - t₀.1) (by omega)
+    have hmod : (⟨t₀.val % m, Nat.mod_lt _ hm⟩ : Fin m) = t₀ := Fin.ext (Nat.mod_eq_of_lt t₀.isLt)
+    simpa [B, hmod] using cycArc_mem_start hm cyc (start := t₀.val) (len :=
+        t₁.val - t₀.val) (by omega)
   have ht1_mem : cyc t₁ ∈ B 3 := by
-    have hmod : (⟨t₁.1 % m, Nat.mod_lt _ hm⟩ : Fin m) = t₁ := Fin.ext (Nat.mod_eq_of_lt t₁.2)
-    simpa [B, hmod] using cycArc_mem_start hm cyc (start := t₁.1) (len := t₂.1 - t₁.1) (by omega)
+    have hmod : (⟨t₁.val % m, Nat.mod_lt _ hm⟩ : Fin m) = t₁ := Fin.ext (Nat.mod_eq_of_lt t₁.isLt)
+    simpa [B, hmod] using cycArc_mem_start hm cyc (start := t₁.val) (len :=
+        t₂.val - t₁.val) (by omega)
   have ht2_mem : cyc t₂ ∈ B 4 := by
-    have hmod : (⟨t₂.1 % m, Nat.mod_lt _ hm⟩ : Fin m) = t₂ := Fin.ext (Nat.mod_eq_of_lt t₂.2)
-    simpa [B, hmod] using cycArc_mem_start hm cyc (start := t₂.1)
-      (len := t₀.1 + m - t₂.1) (by omega)
+    have hmod : (⟨t₂.val % m, Nat.mod_lt _ hm⟩ : Fin m) = t₂ := Fin.ext (Nat.mod_eq_of_lt t₂.isLt)
+    simpa [B, hmod] using cycArc_mem_start hm cyc (start := t₂.val)
+      (len := t₀.val + m - t₂.val) (by omega)
   have h23 : ∃ u ∈ B 2, ∃ v ∈ B 3, G.Adj u v :=
     cycArc_adj_of_mod_eq hm hadj (by omega) (by omega) (by rw [Nat.add_sub_of_le h01.le])
   have h34 : ∃ u ∈ B 3, ∃ v ∈ B 4, G.Adj u v :=
@@ -221,15 +223,15 @@ private lemma isMinor_completeGraph_fin5_of_three_common {V : Type*} {G : Simple
 private lemma isMinor_completeBipartiteGraph_fin3_of_altQuad {V : Type*} {G : SimpleGraph V}
     {x y : V} (hxy : G.Adj x y) {m : ℕ} (hm : 0 < m) {cyc : Fin m → V}
     (hinj : Function.Injective cyc) (hnx : ∀ t, cyc t ≠ x) (hny : ∀ t, cyc t ≠ y)
-    (hadj : ∀ t : Fin m, G.Adj (cyc t) (cyc ⟨(t.1 + 1) % m, Nat.mod_lt _ hm⟩))
-    {t₀ t₁ t₂ t₃ : Fin m} (h01 : t₀.1 < t₁.1) (h12 : t₁.1 < t₂.1) (h23 : t₂.1 < t₃.1)
+    (hadj : ∀ t : Fin m, G.Adj (cyc t) (cyc ⟨(t.val + 1) % m, Nat.mod_lt _ hm⟩))
+    {t₀ t₁ t₂ t₃ : Fin m} (h01 : t₀.val < t₁.val) (h12 : t₁.val < t₂.val) (h23 : t₂.val < t₃.val)
     (hx0 : G.Adj x (cyc t₀)) (hy1 : G.Adj y (cyc t₁))
     (hx2 : G.Adj x (cyc t₂)) (hy3 : G.Adj y (cyc t₃)) :
     IsMinor (completeBipartiteGraph (Fin 3) (Fin 3)) G := by
-  let A0 := cycArc hm cyc t₀.1 (t₁.1 - t₀.1)
-  let A1 := cycArc hm cyc t₁.1 (t₂.1 - t₁.1)
-  let A2 := cycArc hm cyc t₂.1 (t₃.1 - t₂.1)
-  let A3 := cycArc hm cyc t₃.1 (t₀.1 + m - t₃.1)
+  let A0 := cycArc hm cyc t₀.val (t₁.val - t₀.val)
+  let A1 := cycArc hm cyc t₁.val (t₂.val - t₁.val)
+  let A2 := cycArc hm cyc t₂.val (t₃.val - t₂.val)
+  let A3 := cycArc hm cyc t₃.val (t₀.val + m - t₃.val)
   let B : Fin 3 ⊕ Fin 3 → Set V := fun
     | Sum.inl 0 => {x}
     | Sum.inl 1 => A1
@@ -238,18 +240,21 @@ private lemma isMinor_completeBipartiteGraph_fin3_of_altQuad {V : Type*} {G : Si
     | Sum.inr 1 => A0
     | Sum.inr 2 => A2
   have ht0_mem : cyc t₀ ∈ A0 := by
-    have hmod : (⟨t₀.1 % m, Nat.mod_lt _ hm⟩ : Fin m) = t₀ := Fin.ext (Nat.mod_eq_of_lt t₀.2)
-    simpa [A0, hmod] using cycArc_mem_start hm cyc (start := t₀.1) (len := t₁.1 - t₀.1) (by omega)
+    have hmod : (⟨t₀.val % m, Nat.mod_lt _ hm⟩ : Fin m) = t₀ := Fin.ext (Nat.mod_eq_of_lt t₀.isLt)
+    simpa [A0, hmod] using cycArc_mem_start hm cyc (start := t₀.val) (len :=
+        t₁.val - t₀.val) (by omega)
   have ht1_mem : cyc t₁ ∈ A1 := by
-    have hmod : (⟨t₁.1 % m, Nat.mod_lt _ hm⟩ : Fin m) = t₁ := Fin.ext (Nat.mod_eq_of_lt t₁.2)
-    simpa [A1, hmod] using cycArc_mem_start hm cyc (start := t₁.1) (len := t₂.1 - t₁.1) (by omega)
+    have hmod : (⟨t₁.val % m, Nat.mod_lt _ hm⟩ : Fin m) = t₁ := Fin.ext (Nat.mod_eq_of_lt t₁.isLt)
+    simpa [A1, hmod] using cycArc_mem_start hm cyc (start := t₁.val) (len :=
+        t₂.val - t₁.val) (by omega)
   have ht2_mem : cyc t₂ ∈ A2 := by
-    have hmod : (⟨t₂.1 % m, Nat.mod_lt _ hm⟩ : Fin m) = t₂ := Fin.ext (Nat.mod_eq_of_lt t₂.2)
-    simpa [A2, hmod] using cycArc_mem_start hm cyc (start := t₂.1) (len := t₃.1 - t₂.1) (by omega)
+    have hmod : (⟨t₂.val % m, Nat.mod_lt _ hm⟩ : Fin m) = t₂ := Fin.ext (Nat.mod_eq_of_lt t₂.isLt)
+    simpa [A2, hmod] using cycArc_mem_start hm cyc (start := t₂.val) (len :=
+        t₃.val - t₂.val) (by omega)
   have ht3_mem : cyc t₃ ∈ A3 := by
-    have hmod : (⟨t₃.1 % m, Nat.mod_lt _ hm⟩ : Fin m) = t₃ := Fin.ext (Nat.mod_eq_of_lt t₃.2)
-    simpa [A3, hmod] using cycArc_mem_start hm cyc (start := t₃.1)
-      (len := t₀.1 + m - t₃.1) (by omega)
+    have hmod : (⟨t₃.val % m, Nat.mod_lt _ hm⟩ : Fin m) = t₃ := Fin.ext (Nat.mod_eq_of_lt t₃.isLt)
+    simpa [A3, hmod] using cycArc_mem_start hm cyc (start := t₃.val)
+      (len := t₀.val + m - t₃.val) (by omega)
   have ha01 : ∃ u ∈ A0, ∃ v ∈ A1, G.Adj u v :=
     cycArc_adj_of_mod_eq hm hadj (by omega) (by omega) (by rw [Nat.add_sub_of_le h01.le])
   have ha12 : ∃ u ∈ A1, ∃ v ∈ A2, G.Adj u v :=
@@ -437,7 +442,7 @@ private lemma side_props_of_twoCut {V : Type*} [Finite V] {G : SimpleGraph V}
       exact ⟨k₂, hk₂K, hzv ▸ hadj⟩
     obtain ⟨k₁, hk₁K, hk₁u⟩ := hK_adj_u
     obtain ⟨k₂, hk₂K, hk₂v⟩ := hK_adj_v
-    let M : U → Set V := fun z ↦ if z = u' then insert u K else {z.1}
+    let M : U → Set V := fun z ↦ if z = u' then insert u K else {z.val}
     refine ⟨M, ?_, ?_, ?_, ?_⟩
     · intro z
       by_cases hz : z = u'
@@ -464,9 +469,9 @@ private lemma side_props_of_twoCut {V : Type*} [Finite V] {G : SimpleGraph V}
               ⟨p.takeUntil t ht, fun s hs ↦ hp s (p.support_takeUntil_subset_support ht hs)⟩⟩⟩
         exact { preconnected := fun x y ↦ (hreach_b0 x).symm.trans (hreach_b0 y)
                 nonempty := ⟨⟨u, hu_mem⟩⟩ }
-      · have hM : M z = {z.1} := by simp [M, hz]
+      · have hM : M z = {z.val} := by simp [M, hz]
         rw [hM]
-        exact connected_induce_singleton G z.1
+        exact connected_induce_singleton G z.val
     · intro z₁ z₂ hne
       rw [Set.disjoint_left]
       intro w hw₁ hw₂
@@ -476,22 +481,22 @@ private lemma side_props_of_twoCut {V : Type*} [Finite V] {G : SimpleGraph V}
         subst hw₂
         rcases hw₁ with hu | hK
         · exact h2' (Subtype.ext hu)
-        · exact Set.disjoint_left.mp hK_disj_U hK z₂.2
+        · exact Set.disjoint_left.mp hK_disj_U hK z₂.property
       · by_cases h2' : z₂ = u'
         · simp only [M, h1, h2', ↓reduceIte, Set.mem_insert_iff, Set.mem_singleton_iff] at hw₁ hw₂
           subst hw₁
           rcases hw₂ with hu | hK
           · exact h1 (Subtype.ext hu)
-          · exact Set.disjoint_left.mp hK_disj_U hK z₁.2
+          · exact Set.disjoint_left.mp hK_disj_U hK z₁.property
         · simp only [M, h1, h2', ↓reduceIte, Set.mem_singleton_iff] at hw₁ hw₂
           exact hne (Subtype.ext (hw₁.symm.trans hw₂))
     · intro z₁ z₂ hadj
       rcases hadj with hGadj | ⟨hpair, _⟩
-      · have hmem : ∀ z : U, z.1 ∈ M z := fun z ↦ by
+      · have hmem : ∀ z : U, z.val ∈ M z := fun z ↦ by
           by_cases hz : z = u'
           · subst hz; simp [M, u']
           · simp [M, hz]
-        exact ⟨z₁.1, hmem z₁, z₂.1, hmem z₂, hGadj⟩
+        exact ⟨z₁.val, hmem z₁, z₂.val, hmem z₂, hGadj⟩
       · rcases Sym2.eq_iff.mp hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · exact ⟨k₂, by simp [M, hk₂K], v, by simp [M, v', show v' ≠ u' from
             fun h ↦ huv (congrArg Subtype.val h).symm], hk₂v⟩
@@ -521,7 +526,7 @@ private lemma side_props_of_twoCut {V : Type*} [Finite V] {G : SimpleGraph V}
       have hT_lt : T.encard < 2 := (Set.encard_image_le Subtype.val S).trans_lt hS
       have hpcG : (G.induce Tᶜ).Preconnected := (isVertexConnected_iff.mp h2).2 hT_lt
       have hwalk_ind : ∀ (n : ℕ) (a b : V) (x y : (Sᶜ : Set U)),
-          x.1.1 = a → y.1.1 = b → ∀ (p : G.Walk a b),
+          x.val.val = a → y.val.val = b → ∀ (p : G.Walk a b),
           p.length ≤ n → (∀ t ∈ p.support, t ∉ T) → (GA.induce Sᶜ).Reachable x y := by
         intro n
         induction n with
@@ -544,43 +549,43 @@ private lemma side_props_of_twoCut {V : Type*} [Finite V] {G : SimpleGraph V}
             by_cases hzU : z ∈ U
             · have hzS : (⟨z, hzU⟩ : U) ∉ S := fun h ↦ hpT z (by simp) ⟨⟨z, hzU⟩, h, rfl⟩
               have hstep : (GA.induce Sᶜ).Adj x ⟨⟨z, hzU⟩, hzS⟩ :=
-                Or.inl (show G.Adj x.1.1 z from hx.symm ▸ hadj)
+                Or.inl (show G.Adj x.val.val z from hx.symm ▸ hadj)
               exact hstep.reachable.trans (ih z b ⟨⟨z, hzU⟩, hzS⟩ y rfl hy q hqlen hqT)
-            · have hxuv : x.1.1 = u ∨ x.1.1 = v := by
-                rcases x.1.2 with hxuv | hxA
+            · have hxuv : x.val.val = u ∨ x.val.val = v := by
+                rcases x.val.property with hxuv | hxA
                 · simpa using hxuv
                 · exfalso
                   have hzu : z ≠ u := fun h ↦ hzU (Or.inl (Or.inl h))
                   have hzv : z ≠ v := fun h ↦ hzU (Or.inl (Or.inr h))
-                  exact hzU (Or.inr (hA_closed x.1.1 hxA z (hx.symm ▸ hadj) hzu hzv))
+                  exact hzU (Or.inr (hA_closed x.val.val hxA z (hx.symm ▸ hadj) hzu hzv))
               obtain ⟨w, hwuv, hwT, q', hq'len, hq'T⟩ :=
-                exists_exit_to_cut_of_walk hA_closed q hzU (hy ▸ y.1.2) hqT
+                exists_exit_to_cut_of_walk hA_closed q hzU (hy ▸ y.val.property) hqT
               have hwU : w ∈ U := Or.inl hwuv
               have hwS : (⟨w, hwU⟩ : U) ∉ S := fun h ↦ hwT ⟨⟨w, hwU⟩, h, rfl⟩
               have hreach_wy := ih w b ⟨⟨w, hwU⟩, hwS⟩ y rfl hy q' (hq'len.trans hqlen) hq'T
-              by_cases hxw : x.1.1 = w
+              by_cases hxw : x.val.val = w
               · have heq : x = ⟨⟨w, hwU⟩, hwS⟩ := Subtype.ext (Subtype.ext hxw)
                 rw [heq]; exact hreach_wy
               · have hstep : (GA.induce Sᶜ).Adj x ⟨⟨w, hwU⟩, hwS⟩ := by
                   rcases hxuv with hxu | hxv <;> rcases hwuv with hwu | hwv
                   · exact (hxw (hxu.trans hwu.symm)).elim
-                  · have hx' : x.1 = u' := Subtype.ext hxu
+                  · have hx' : x.val = u' := Subtype.ext hxu
                     have hw' : (⟨w, hwU⟩ : U) = v' := Subtype.ext hwv
-                    change GA.Adj x.1 ⟨w, hwU⟩; rw [hx', hw']; exact hadj_uv
-                  · have hx' : x.1 = v' := Subtype.ext hxv
+                    change GA.Adj x.val ⟨w, hwU⟩; rw [hx', hw']; exact hadj_uv
+                  · have hx' : x.val = v' := Subtype.ext hxv
                     have hw' : (⟨w, hwU⟩ : U) = u' := Subtype.ext hwu
-                    change GA.Adj x.1 ⟨w, hwU⟩; rw [hx', hw']; exact hadj_uv.symm
+                    change GA.Adj x.val ⟨w, hwU⟩; rw [hx', hw']; exact hadj_uv.symm
                   · exact (hxw (hxv.trans hwv.symm)).elim
                 exact hstep.reachable.trans hreach_wy
       intro x y
-      have hxT : x.1.1 ∉ T := by
+      have hxT : x.val.val ∉ T := by
         rintro ⟨z, hzS, hzx⟩
-        exact x.2 ((Subtype.ext hzx : z = x.1) ▸ hzS)
-      have hyT : y.1.1 ∉ T := by
+        exact x.property ((Subtype.ext hzx : z = x.val) ▸ hzS)
+      have hyT : y.val.val ∉ T := by
         rintro ⟨z, hzS, hzy⟩
-        exact y.2 ((Subtype.ext hzy : z = y.1) ▸ hzS)
-      obtain ⟨p, hp⟩ := reachable_induce_iff.mp (hpcG ⟨x.1.1, hxT⟩ ⟨y.1.1, hyT⟩)
-      exact hwalk_ind p.length x.1.1 y.1.1 x y rfl rfl p (le_refl _) hp
+        exact y.property ((Subtype.ext hzy : z = y.val) ▸ hzS)
+      obtain ⟨p, hp⟩ := reachable_induce_iff.mp (hpcG ⟨x.val.val, hxT⟩ ⟨y.val.val, hyT⟩)
+      exact hwalk_ind p.length x.val.val y.val.val x y rfl rfl p (le_refl _) hp
   exact ⟨hcard_lt, hadj_uv, hminor, h2A⟩
 
 private lemma twoCut_decomp {V : Type*} [Finite V] {G : SimpleGraph V}
@@ -657,16 +662,16 @@ private lemma twoCut_decomp {V : Type*} [Finite V] {G : SimpleGraph V}
   have hD_notU₁ : ∀ w ∈ D, w ∉ U₁ := fun w hw hU ↦ hU.elim hw.1 hw.2
   have hCD_no_adj : ∀ a ∈ C, ∀ b ∈ D, ¬ G.Adj a b := fun a ha b hb hadj ↦
     hb.2 (hC_closed a ha b hadj (fun h ↦ hb.1 (Or.inl h)) (fun h ↦ hb.1 (Or.inr h)))
-  have hw_in_D : ∀ w : {z : U₂ // z ≠ u₂ ∧ z ≠ v₂}, w.1.1 ∈ D := fun w ↦ by
-    rcases w.1.2 with huv' | hD'
+  have hw_in_D : ∀ w : {z : U₂ // z ≠ u₂ ∧ z ≠ v₂}, w.val.val ∈ D := fun w ↦ by
+    rcases w.val.property with huv' | hD'
     · rcases huv' with hu' | hv'
-      · exact (w.2.1 (Subtype.ext hu')).elim
-      · exact (w.2.2 (Subtype.ext hv')).elim
+      · exact (w.property.1 (Subtype.ext hu')).elim
+      · exact (w.property.2 (Subtype.ext hv')).elim
     · exact hD'
   refine
     { toFun := fun
-        | Sum.inl x => x.1
-        | Sum.inr w => w.1.1
+        | Sum.inl x => x.val
+        | Sum.inr w => w.val.val
       invFun := fun w ↦
         if hw : w ∈ U₁ then Sum.inl ⟨w, hw⟩
         else
@@ -676,15 +681,15 @@ private lemma twoCut_decomp {V : Type*} [Finite V] {G : SimpleGraph V}
             fun h ↦ hD.1 (Or.inr (congrArg Subtype.val h))⟩
       left_inv := fun z ↦ by
         rcases z with x | w
-        · simp [x.2]
-        · have hnot : w.1.1 ∉ U₁ := hD_notU₁ w.1.1 (hw_in_D w)
+        · simp [x.property]
+        · have hnot : w.val.val ∉ U₁ := hD_notU₁ w.val.val (hw_in_D w)
           simp [hnot]
       right_inv := fun w ↦ by
         by_cases hw : w ∈ U₁ <;> simp [hw]
       map_rel_iff' := by
         intro a b
         rcases a with x | w₁ <;> rcases b with y | w₂
-        · change G.Adj x.1 y.1 ↔
+        · change G.Adj x.val y.val ↔
             G₁.Adj x y ∧ (decide (G.Adj u v) = true ∨ s(x, y) ≠ s(u₁, v₁))
           constructor
           · intro hadj
@@ -704,70 +709,70 @@ private lemma twoCut_decomp {V : Type*} [Finite V] {G : SimpleGraph V}
               rcases Sym2.eq_iff.mp hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
               · exact huv_adj
               · exact huv_adj.symm
-        · change G.Adj x.1 w₂.1.1 ↔
-            (x = u₁ ∧ G₂.Adj u₂ w₂.1) ∨ (x = v₁ ∧ G₂.Adj v₂ w₂.1)
-          have hw₂D : w₂.1.1 ∈ D := hw_in_D w₂
-          have hG₂_u : G₂.Adj u₂ w₂.1 ↔ G.Adj u w₂.1.1 := by
+        · change G.Adj x.val w₂.val.val ↔
+            (x = u₁ ∧ G₂.Adj u₂ w₂.val) ∨ (x = v₁ ∧ G₂.Adj v₂ w₂.val)
+          have hw₂D : w₂.val.val ∈ D := hw_in_D w₂
+          have hG₂_u : G₂.Adj u₂ w₂.val ↔ G.Adj u w₂.val.val := by
             constructor
             · rintro (h | ⟨hpair, _⟩)
               · exact h
               · rcases Sym2.eq_iff.mp hpair with ⟨_, h⟩ | ⟨h, _⟩
-                · exact (w₂.2.2 h).elim
+                · exact (w₂.property.2 h).elim
                 · exact (huv (congrArg Subtype.val h)).elim
             · exact Or.inl
-          have hG₂_v : G₂.Adj v₂ w₂.1 ↔ G.Adj v w₂.1.1 := by
+          have hG₂_v : G₂.Adj v₂ w₂.val ↔ G.Adj v w₂.val.val := by
             constructor
             · rintro (h | ⟨hpair, _⟩)
               · exact h
               · rcases Sym2.eq_iff.mp hpair with ⟨h, _⟩ | ⟨_, h⟩
                 · exact (huv (congrArg Subtype.val h).symm).elim
-                · exact (w₂.2.1 h).elim
+                · exact (w₂.property.1 h).elim
             · exact Or.inl
           rw [hG₂_u, hG₂_v]
           constructor
           · intro hadj
-            rcases x.2 with hxuv | hxC
+            rcases x.property with hxuv | hxC
             · rcases hxuv with hxu | hxv
               · exact Or.inl ⟨Subtype.ext hxu, hxu ▸ hadj⟩
               · exact Or.inr ⟨Subtype.ext hxv, hxv ▸ hadj⟩
-            · exact (hCD_no_adj x.1 hxC w₂.1.1 hw₂D hadj).elim
+            · exact (hCD_no_adj x.val hxC w₂.val.val hw₂D hadj).elim
           · rintro (⟨rfl, h⟩ | ⟨rfl, h⟩) <;> exact h
-        · change G.Adj w₁.1.1 y.1 ↔
-            (y = u₁ ∧ G₂.Adj w₁.1 u₂) ∨ (y = v₁ ∧ G₂.Adj w₁.1 v₂)
-          have hw₁D : w₁.1.1 ∈ D := hw_in_D w₁
-          have hG₂_u : G₂.Adj w₁.1 u₂ ↔ G.Adj w₁.1.1 u := by
+        · change G.Adj w₁.val.val y.val ↔
+            (y = u₁ ∧ G₂.Adj w₁.val u₂) ∨ (y = v₁ ∧ G₂.Adj w₁.val v₂)
+          have hw₁D : w₁.val.val ∈ D := hw_in_D w₁
+          have hG₂_u : G₂.Adj w₁.val u₂ ↔ G.Adj w₁.val.val u := by
             constructor
             · rintro (h | ⟨hpair, _⟩)
               · exact h
               · rcases Sym2.eq_iff.mp hpair with ⟨h, _⟩ | ⟨h, _⟩
-                · exact (w₁.2.1 h).elim
-                · exact (w₁.2.2 h).elim
+                · exact (w₁.property.1 h).elim
+                · exact (w₁.property.2 h).elim
             · exact Or.inl
-          have hG₂_v : G₂.Adj w₁.1 v₂ ↔ G.Adj w₁.1.1 v := by
+          have hG₂_v : G₂.Adj w₁.val v₂ ↔ G.Adj w₁.val.val v := by
             constructor
             · rintro (h | ⟨hpair, _⟩)
               · exact h
               · rcases Sym2.eq_iff.mp hpair with ⟨h, _⟩ | ⟨h, _⟩
-                · exact (w₁.2.1 h).elim
-                · exact (w₁.2.2 h).elim
+                · exact (w₁.property.1 h).elim
+                · exact (w₁.property.2 h).elim
             · exact Or.inl
           rw [hG₂_u, hG₂_v]
           constructor
           · intro hadj
-            rcases y.2 with hyuv | hyC
+            rcases y.property with hyuv | hyC
             · rcases hyuv with hyu | hyv
               · exact Or.inl ⟨Subtype.ext hyu, hyu ▸ hadj⟩
               · exact Or.inr ⟨Subtype.ext hyv, hyv ▸ hadj⟩
-            · exact (hCD_no_adj y.1 hyC w₁.1.1 hw₁D hadj.symm).elim
+            · exact (hCD_no_adj y.val hyC w₁.val.val hw₁D hadj.symm).elim
           · rintro (⟨rfl, h⟩ | ⟨rfl, h⟩) <;> exact h
-        · change G.Adj w₁.1.1 w₂.1.1 ↔ G₂.Adj w₁.1 w₂.1
+        · change G.Adj w₁.val.val w₂.val.val ↔ G₂.Adj w₁.val w₂.val
           constructor
           · exact Or.inl
           · rintro (h | ⟨hpair, _⟩)
             · exact h
             · rcases Sym2.eq_iff.mp hpair with ⟨h, _⟩ | ⟨h, _⟩
-              · exact (w₁.2.1 h).elim
-              · exact (w₁.2.2 h).elim }
+              · exact (w₁.property.1 h).elim
+              · exact (w₁.property.2 h).elim }
 
 end TwoCutDecomposition
 
@@ -799,8 +804,9 @@ private lemma eq_top_of_isVertexConnected_card_sub_one {V : Type*} [Fintype V]
   cases p with
   | nil => exact (hab rfl).elim
   | @cons _ w _ hadj _ =>
-    have hw : w.1 = a ∨ w.1 = b := by
-      have := w.2; simp only [S, compl_compl, Set.mem_insert_iff, Set.mem_singleton_iff] at this
+    have hw : w.val = a ∨ w.val = b := by
+      have := w.property
+      simp only [S, compl_compl, Set.mem_insert_iff, Set.mem_singleton_iff] at this
       exact this
     rcases hw with hwa | hwb
     · exact (hadj.ne (Subtype.ext hwa.symm)).elim
@@ -835,14 +841,14 @@ private lemma three_le_card_neighborFinset_of_isVertexConnected_three {V : Type*
   cases p with
   | nil => exact hwv rfl
   | @cons _ z _ hadj _ =>
-    exact z.2 (by simpa [S] using hadj)
+    exact z.property (by simpa [S] using hadj)
 
 private lemma enumerateOutDarts {V' : Type*} [Finite V'] {G' : SimpleGraph V'}
     (P' : PlanarRotation G') (h3 : G'.IsVertexConnected 3) (v₀ : V') :
     ∃ (k : ℕ) (_ : 3 ≤ k) (d : Fin k → G'.Dart),
       (∀ i, (d i).fst = v₀) ∧ Function.Injective d ∧
       (∀ e : G'.Dart, e.fst = v₀ → ∃ i, d i = e) ∧
-      (∀ i : Fin k, P'.rot (d i) = d ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩) := by
+      (∀ i : Fin k, P'.rot (d i) = d ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩) := by
   classical
   cases nonempty_fintype V'
   have hdeg : 3 ≤ (G'.neighborFinset v₀).card :=
@@ -852,24 +858,24 @@ private lemma enumerateOutDarts {V' : Type*} [Finite V'] {G' : SimpleGraph V'}
   set k : ℕ := Function.minimalPeriod P'.rot d₀
   have hk0 : 0 < k :=
     Function.minimalPeriod_pos_of_mem_periodicPts (P'.rot.injective.mem_periodicPts d₀)
-  let d : Fin k → G'.Dart := fun i ↦ (P'.rot ^ i.1) d₀
+  let d : Fin k → G'.Dart := fun i ↦ (P'.rot ^ i.val) d₀
   have hd_fst : ∀ i : Fin k, (d i).fst = v₀ := fun i ↦ by
-    have h := P'.fst_rot_zpow (i.1 : ℤ) d₀
+    have h := P'.fst_rot_zpow (i.val : ℤ) d₀
     rw [zpow_natCast] at h
     exact h
   have hd_inj : Function.Injective d := by
     intro i j hij
     by_contra hne
-    have hlt_or : i.1 < j.1 ∨ j.1 < i.1 := by
-      have : i.1 ≠ j.1 := fun h ↦ hne (Fin.ext h)
+    have hlt_or : i.val < j.val ∨ j.val < i.val := by
+      have : i.val ≠ j.val := fun h ↦ hne (Fin.ext h)
       omega
-    have haux : ∀ a b : Fin k, a.1 < b.1 → d a = d b → False := by
+    have haux : ∀ a b : Fin k, a.val < b.val → d a = d b → False := by
       intro a b hab heq
-      have hfix : (P'.rot ^ (b.1 - a.1)) d₀ = d₀ := by
-        apply (P'.rot ^ a.1).injective
+      have hfix : (P'.rot ^ (b.val - a.val)) d₀ = d₀ := by
+        apply (P'.rot ^ a.val).injective
         rw [← Perm.mul_apply, ← pow_add, Nat.add_sub_of_le hab.le]
         exact heq.symm
-      have hper : Function.IsPeriodicPt P'.rot (b.1 - a.1) d₀ := by
+      have hper : Function.IsPeriodicPt P'.rot (b.val - a.val) d₀ := by
         simpa only [Function.IsPeriodicPt, Function.IsFixedPt, Perm.coe_pow] using hfix
       have hle := Nat.le_of_dvd (by omega) (Function.IsPeriodicPt.minimalPeriod_dvd hper)
       omega
@@ -883,10 +889,10 @@ private lemma enumerateOutDarts {V' : Type*} [Finite V'] {G' : SimpleGraph V'}
     dsimp only [d]
     have hmod := Function.iterate_mod_minimalPeriod_eq (f := P'.rot) (x := d₀) (n := n)
     simpa only [k, Perm.coe_pow] using hmod.trans hn
-  have hd_step : ∀ i : Fin k, P'.rot (d i) = d ⟨(i.1 + 1) % k, Nat.mod_lt _ hk0⟩ := fun i ↦ by
+  have hd_step : ∀ i : Fin k, P'.rot (d i) = d ⟨(i.val + 1) % k, Nat.mod_lt _ hk0⟩ := fun i ↦ by
     dsimp only [d]
     rw [← Perm.mul_apply, ← pow_succ']
-    have hmod := Function.iterate_mod_minimalPeriod_eq (f := P'.rot) (x := d₀) (n := i.1 + 1)
+    have hmod := Function.iterate_mod_minimalPeriod_eq (f := P'.rot) (x := d₀) (n := i.val + 1)
     simpa only [k, Perm.coe_pow] using hmod.symm
   have hk3 : 3 ≤ k := by
     have hsub : G'.neighborFinset v₀ ⊆ Finset.univ.image (fun i : Fin k ↦ (d i).snd) := by
@@ -1050,7 +1056,7 @@ private lemma hasPlanarRotation_aux.{u} (n : ℕ) :
       have hcyc_inj : Function.Injective cyc := hlift_inj.comp hcyc'_inj
       have hcyc_nx : ∀ t : Fin m, cyc t ≠ x := fun t ↦ (hlift_ne (hcyc'_ne t)).1
       have hcyc_ny : ∀ t : Fin m, cyc t ≠ y := fun t ↦ (hlift_ne (hcyc'_ne t)).2
-      have hcyc_adj : ∀ t : Fin m, G.Adj (cyc t) (cyc ⟨(t.1 + 1) % m, Nat.mod_lt _ hm⟩) :=
+      have hcyc_adj : ∀ t : Fin m, G.Adj (cyc t) (cyc ⟨(t.val + 1) % m, Nat.mod_lt _ hm⟩) :=
         fun t ↦ (hlift_adj_iff (hcyc'_ne t) (hcyc'_ne _)).mp (hcyc'_adj t)
       have hcyc_idx : ∀ i : Fin k, cyc (idx i) = w i := fun i ↦ congrArg liftV (hidx_eq i)
       -- Apply the cyclic-order trichotomy to `(A, B)` on `Fin k`.
@@ -1065,7 +1071,7 @@ private lemma hasPlanarRotation_aux.{u} (n : ℕ) :
         let i₁ := ((A ∩ B).erase i₀).min' hne1
         have hi₁_er : i₁ ∈ (A ∩ B).erase i₀ := Finset.min'_mem _ hne1
         have hi₁ : i₁ ∈ A ∩ B := (Finset.mem_erase.mp hi₁_er).2
-        have h01 : i₀.1 < i₁.1 := lt_of_le_of_ne (Finset.min'_le _ i₁ hi₁)
+        have h01 : i₀.val < i₁.val := lt_of_le_of_ne (Finset.min'_le _ i₁ hi₁)
           (fun h ↦ (Finset.mem_erase.mp hi₁_er).1 (Fin.ext h.symm))
         have hne2 : (((A ∩ B).erase i₀).erase i₁).Nonempty := by
           rw [← Finset.card_pos, Finset.card_erase_of_mem hi₁_er, Finset.card_erase_of_mem hi₀]
@@ -1073,7 +1079,7 @@ private lemma hasPlanarRotation_aux.{u} (n : ℕ) :
         obtain ⟨i₂, hi₂_er⟩ := hne2
         have hi₂_er1 : i₂ ∈ (A ∩ B).erase i₀ := (Finset.mem_erase.mp hi₂_er).2
         have hi₂ : i₂ ∈ A ∩ B := (Finset.mem_erase.mp hi₂_er1).2
-        have h12 : i₁.1 < i₂.1 := lt_of_le_of_ne (Finset.min'_le _ i₂ hi₂_er1)
+        have h12 : i₁.val < i₂.val := lt_of_le_of_ne (Finset.min'_le _ i₂ hi₂_er1)
           (fun h ↦ (Finset.mem_erase.mp hi₂_er).1 (Fin.ext h.symm))
         have hAB_adj : ∀ i ∈ A ∩ B, G.Adj x (cyc (idx i)) ∧ G.Adj y (cyc (idx i)) := fun i hi ↦ by
           rw [hcyc_idx i]
@@ -1101,20 +1107,22 @@ private lemma hasPlanarRotation_aux.{u} (n : ℕ) :
               (hB_adj i₀ h0) (hA_adj i₁ h1) (hB_adj i₂ h2') (hA_adj i₃ h3'))).elim
       · -- Case C: cyclic interval split yields a `PlanarRotation` on `G` via `exists_splitVertex`.
         obtain ⟨s, p, hp1, hpk, swapAB, addY0, addXp, hA₁_iff, hB₁_iff⟩ := hsplit
-        let rot : Fin k → Fin k := fun i ↦ ⟨(i.1 + s) % k, Nat.mod_lt _ hk0⟩
+        let rot : Fin k → Fin k := fun i ↦ ⟨(i.val + s) % k, Nat.mod_lt _ hk0⟩
         have hrot_inj : Function.Injective rot := by
           intro i j hij
-          have hmod : (i.1 + s) % k = (j.1 + s) % k := congrArg Fin.val hij
-          have h1 : (i.1 + s + (k - s % k)) % k = i.1 := by
-            rw [Nat.add_mod (i.1 + s), Nat.add_mod i.1 s, Nat.mod_eq_of_lt i.2, ← Nat.add_mod,
+          have hmod : (i.val + s) % k = (j.val + s) % k := congrArg Fin.val hij
+          have h1 : (i.val + s + (k - s % k)) % k = i.val := by
+            rw [Nat.add_mod (i.val +
+                s), Nat.add_mod i.val s, Nat.mod_eq_of_lt i.isLt, ← Nat.add_mod,
               add_assoc, Nat.add_sub_of_le (Nat.mod_lt s hk0).le, Nat.add_mod_right,
-              Nat.mod_eq_of_lt i.2]
-          have h2' : (j.1 + s + (k - s % k)) % k = j.1 := by
-            rw [Nat.add_mod (j.1 + s), Nat.add_mod j.1 s, Nat.mod_eq_of_lt j.2, ← Nat.add_mod,
+              Nat.mod_eq_of_lt i.isLt]
+          have h2' : (j.val + s + (k - s % k)) % k = j.val := by
+            rw [Nat.add_mod (j.val +
+                s), Nat.add_mod j.val s, Nat.mod_eq_of_lt j.isLt, ← Nat.add_mod,
               add_assoc, Nat.add_sub_of_le (Nat.mod_lt s hk0).le, Nat.add_mod_right,
-              Nat.mod_eq_of_lt j.2]
-          have heq : (i.1 + s + (k - s % k)) % k = (j.1 + s + (k - s % k)) % k := by
-            rw [Nat.add_mod (i.1 + s), hmod, ← Nat.add_mod]
+              Nat.mod_eq_of_lt j.isLt]
+          have heq : (i.val + s + (k - s % k)) % k = (j.val + s + (k - s % k)) % k := by
+            rw [Nat.add_mod (i.val + s), hmod, ← Nat.add_mod]
           exact Fin.ext (h1.symm.trans (heq.trans h2'))
         have hrot_surj : Function.Surjective rot := Finite.injective_iff_surjective.mp hrot_inj
         let d' : Fin k → G'.Dart := fun i ↦ d (rot i)
@@ -1125,22 +1133,22 @@ private lemma hasPlanarRotation_aux.{u} (n : ℕ) :
           obtain ⟨i, rfl⟩ := hrot_surj j
           exact ⟨i, rfl⟩
         have hd'_step : ∀ i : Fin k,
-            P'.rot (d' i) = d' ⟨(i.1 + 1) % k, Nat.mod_lt _ hk0⟩ := fun i ↦ by
+            P'.rot (d' i) = d' ⟨(i.val + 1) % k, Nat.mod_lt _ hk0⟩ := fun i ↦ by
           dsimp only [d']
           rw [hd_step (rot i)]
           congr 1
           apply Fin.ext
           dsimp only [rot]
-          rw [Nat.add_mod ((i.1 + s) % k), Nat.mod_mod, ← Nat.add_mod,
-            Nat.add_mod ((i.1 + 1) % k), Nat.mod_mod, ← Nat.add_mod]
+          rw [Nat.add_mod ((i.val + s) % k), Nat.mod_mod, ← Nat.add_mod,
+            Nat.add_mod ((i.val + 1) % k), Nat.mod_mod, ← Nat.add_mod]
           congr 1; omega
         obtain ⟨P_split⟩ := P'.exists_splitVertex hG'2 (by omega : 2 ≤ k) d'
           hd'_fst hd'_inj hd'_surj hd'_step hp1 hpk addY0 addXp
         set S₀' : Set (Quotient (edgeSetoid s(x, y))) :=
-          {q | ∃ i : Fin k, i.1 < p ∧ (d' i).snd = q} ∪
+          {q | ∃ i : Fin k, i.val < p ∧ (d' i).snd = q} ∪
             if addXp then {(d' ⟨p, hpk⟩).snd} else ∅
         set S₁' : Set (Quotient (edgeSetoid s(x, y))) :=
-          {q | ∃ i : Fin k, p ≤ i.1 ∧ (d' i).snd = q} ∪
+          {q | ∃ i : Fin k, p ≤ i.val ∧ (d' i).snd = q} ∪
             if addY0 then {(d' ⟨0, hk0⟩).snd} else ∅
         let x₁ : V := if swapAB then y else x
         let y₁ : V := if swapAB then x else y
@@ -1148,7 +1156,7 @@ private lemma hasPlanarRotation_aux.{u} (n : ℕ) :
         have hS₀'_iff : ∀ {q : Quotient (edgeSetoid s(x, y))}, q ≠ v₀ →
             (q ∈ S₀' ↔ G.Adj (liftV q) x₁) := by
           intro q hq
-          have hs0 : q ∈ S₀' ↔ ∃ i : Fin k, (i.1 < p ∨ (addXp = true ∧ i.1 = p)) ∧
+          have hs0 : q ∈ S₀' ↔ ∃ i : Fin k, (i.val < p ∨ (addXp = true ∧ i.val = p)) ∧
               (d' i).snd = q := by
             cases addXp
             · simp [S₀']
@@ -1182,7 +1190,7 @@ private lemma hasPlanarRotation_aux.{u} (n : ℕ) :
         have hS₁'_iff : ∀ {q : Quotient (edgeSetoid s(x, y))}, q ≠ v₀ →
             (q ∈ S₁' ↔ G.Adj (liftV q) y₁) := by
           intro q hq
-          have hs1 : q ∈ S₁' ↔ ∃ i : Fin k, (p ≤ i.1 ∨ (addY0 = true ∧ i.1 = 0)) ∧
+          have hs1 : q ∈ S₁' ↔ ∃ i : Fin k, (p ≤ i.val ∨ (addY0 = true ∧ i.val = 0)) ∧
               (d' i).snd = q := by
             cases addY0
             · simp [S₁']
@@ -1215,7 +1223,7 @@ private lemma hasPlanarRotation_aux.{u} (n : ℕ) :
             exact hj
         let eSplit : splitVertexGraph G' v₀ S₀' S₁' ≃g G :=
           { toFun := fun
-              | Sum.inl z => liftV z.1
+              | Sum.inl z => liftV z.val
               | Sum.inr false => x₁
               | Sum.inr true => y₁
             invFun := fun v ↦
@@ -1226,9 +1234,9 @@ private lemma hasPlanarRotation_aux.{u} (n : ℕ) :
                   (rcases (hπ_xy v).mp h with rfl | rfl <;> simp [x₁, y₁] at hv1 hv2)⟩
             left_inv := fun a ↦ by
               rcases a with z | (_ | _)
-              · obtain ⟨hzx, hzy⟩ := hlift_ne z.2
-                have h1 : liftV z.1 ≠ x₁ := by cases swapAB <;> simpa [x₁]
-                have h2' : liftV z.1 ≠ y₁ := by cases swapAB <;> simpa [y₁]
+              · obtain ⟨hzx, hzy⟩ := hlift_ne z.property
+                have h1 : liftV z.val ≠ x₁ := by cases swapAB <;> simpa [x₁]
+                have h2' : liftV z.val ≠ y₁ := by cases swapAB <;> simpa [y₁]
                 simp [h1, h2', hπ_lift]
               · simp
               · simp [hx₁y₁_adj.ne.symm]
@@ -1243,13 +1251,13 @@ private lemma hasPlanarRotation_aux.{u} (n : ℕ) :
             map_rel_iff' := by
               intro a b
               rcases a with z₁ | (_ | _) <;> rcases b with z₂ | (_ | _)
-              · exact (hlift_adj_iff z₁.2 z₂.2).symm
-              · exact (hS₀'_iff z₁.2).symm
-              · exact (hS₁'_iff z₁.2).symm
-              · exact (Iff.trans (hS₀'_iff z₂.2) (G.adj_comm _ _)).symm
+              · exact (hlift_adj_iff z₁.property z₂.property).symm
+              · exact (hS₀'_iff z₁.property).symm
+              · exact (hS₁'_iff z₁.property).symm
+              · exact (Iff.trans (hS₀'_iff z₂.property) (G.adj_comm _ _)).symm
               · exact ⟨fun h ↦ (G.loopless.irrefl x₁ h).elim, fun h ↦ (h rfl).elim⟩
               · exact ⟨fun _ ↦ Bool.false_ne_true, fun _ ↦ hx₁y₁_adj⟩
-              · exact (Iff.trans (hS₁'_iff z₂.2) (G.adj_comm _ _)).symm
+              · exact (Iff.trans (hS₁'_iff z₂.property) (G.adj_comm _ _)).symm
               · exact ⟨fun _ ↦ Bool.false_ne_true.symm, fun _ ↦ hx₁y₁_adj.symm⟩
               · exact ⟨fun h ↦ (G.loopless.irrefl y₁ h).elim, fun h ↦ (h rfl).elim⟩ }
         exact ⟨P_split.ofIso eSplit⟩

@@ -1,9 +1,11 @@
 module
 
 public import PaperLib.Analysis.ODE.CompactExit
+public import PaperLib.Dynamics.Semigroup.Koopman
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 
 /-!
 # Continuous-Time Flow Koopman Semigroups and Infinitesimal Generators
@@ -67,9 +69,15 @@ witness:
   `Flow.isRealKoopmanEigenfunction_nonlinearPlanarObs₂`,
   `Flow.isRealKoopmanEigenfunction_nonlinearPlanarProd`,
   `ODE.koopmanGenerator_nonlinearPlanarDict`.
+
+## References
+
+* Yicheng Lin, Bingxian Wu, Nan Bai, Zhiyong Sun, Yunxiao Ren, et al., *Integrating
+  Uncertainties for Koopman-Based Stabilization*, arXiv:2508.11533 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function Set
 open scoped InnerProductSpace Matrix NNReal Topology
@@ -84,8 +92,8 @@ variable {X F : Type*} [TopologicalSpace X]
 
 /-- The **continuous-time Koopman operator** associated with a flow `Φ : Flow ℝ X` at time
 `t : ℝ`, acting on observables `φ : X → F` by pullback `(Φ.koopman t φ) x₀ = φ (Φ t x₀)`. -/
-def koopman (Φ : Flow ℝ X) (t : ℝ) (φ : X → F) : X → F :=
-  fun x₀ ↦ φ (Φ t x₀)
+@[expose] def koopman (Φ : Flow ℝ X) (t : ℝ) (φ : X → F) : X → F :=
+  Dynamics.Semigroup.koopmanOp Φ t φ
 
 /-- Definitional unfolding of `Flow.koopman`. -/
 theorem koopman_def (Φ : Flow ℝ X) (t : ℝ) (φ : X → F) :
@@ -100,9 +108,8 @@ theorem koopman_apply (Φ : Flow ℝ X) (t : ℝ) (φ : X → F) (x₀ : X) :
 
 /-- At time `t = 0`, the Koopman operator acts as the identity on observables. -/
 @[simp]
-theorem koopman_zero (Φ : Flow ℝ X) (φ : X → F) : Φ.koopman 0 φ = φ := by
-  ext x₀
-  simp
+theorem koopman_zero (Φ : Flow ℝ X) (φ : X → F) : Φ.koopman 0 φ = φ :=
+  Φ.isSemiflow.koopmanOp_zero φ
 
 /-- Semigroup addition law for the continuous-time Koopman operator. -/
 theorem koopman_add (Φ : Flow ℝ X) (t₁ t₂ : ℝ) (φ : X → F) :
@@ -124,22 +131,20 @@ theorem koopman_comp_fun {G : Type*} (Φ : Flow ℝ X) (t : ℝ) (g : F → G) (
 @[simp]
 theorem koopman_add_fun [Add F] (Φ : Flow ℝ X) (t : ℝ) (φ ψ : X → F) :
     Φ.koopman t (φ + ψ) = Φ.koopman t φ + Φ.koopman t ψ :=
-  rfl
+  Dynamics.Semigroup.koopmanOp_add_fun Φ t φ ψ
 
 /-- Scalar homogeneity of `Flow.koopman t` on scalar-multiplied observables. -/
 @[simp]
 theorem koopman_smul_fun {R : Type*} [SMul R F] (Φ : Flow ℝ X) (t : ℝ) (c : R) (φ : X → F) :
     Φ.koopman t (c • φ) = c • Φ.koopman t φ :=
-  rfl
+  Dynamics.Semigroup.koopmanOp_smul_fun Φ t c φ
 
 /-- The continuous-time Koopman operator at time `t : ℝ` bundled as an `R`-linear endomorphism
 on `X → F`. -/
-def koopmanLinearMap (Φ : Flow ℝ X) (R : Type*) [Semiring R] [AddCommMonoid F] [Module R F]
-    (t : ℝ) :
-    (X → F) →ₗ[R] (X → F) where
-  toFun := Φ.koopman t
-  map_add' := Φ.koopman_add_fun t
-  map_smul' := Φ.koopman_smul_fun t
+@[expose] def koopmanLinearMap (Φ : Flow ℝ X) (R : Type*) [Semiring R] [AddCommMonoid F]
+    [Module R F] (t : ℝ) :
+    (X → F) →ₗ[R] (X → F) :=
+  Dynamics.Semigroup.koopmanLinearMap R Φ t
 
 /-- Definitional unfolding of `Flow.koopmanLinearMap`. -/
 theorem koopmanLinearMap_def (Φ : Flow ℝ X) (R : Type*) [Semiring R] [AddCommMonoid F]
@@ -158,9 +163,8 @@ theorem koopmanLinearMap_apply (Φ : Flow ℝ X) (R : Type*) [Semiring R] [AddCo
 @[simp]
 theorem koopmanLinearMap_zero (Φ : Flow ℝ X) (R : Type*) [Semiring R] [AddCommMonoid F]
     [Module R F] :
-    Φ.koopmanLinearMap R (F := F) 0 = LinearMap.id := by
-  ext φ x₀
-  simp
+    Φ.koopmanLinearMap R (F := F) 0 = LinearMap.id :=
+  Φ.isSemiflow.koopmanLinearMap_zero R
 
 /-- Semigroup composition law for `Flow.koopmanLinearMap`. -/
 theorem koopmanLinearMap_add (Φ : Flow ℝ X) (R : Type*) [Semiring R] [AddCommMonoid F]
@@ -174,7 +178,7 @@ theorem koopmanLinearMap_add (Φ : Flow ℝ X) (R : Type*) [Semiring R] [AddComm
 @[simp]
 theorem koopman_mul_fun [Mul F] (Φ : Flow ℝ X) (t : ℝ) (φ ψ : X → F) :
     Φ.koopman t (φ * ψ) = Φ.koopman t φ * Φ.koopman t ψ :=
-  rfl
+  Dynamics.Semigroup.koopmanOp_mul Φ t φ ψ
 
 /-- Compatibility of `Flow.koopman t` with natural-number powers of observables. -/
 @[simp]
@@ -197,7 +201,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The **Lie derivative** (infinitesimal Koopman generator action) of an observable `φ : E → F`
 along a vector field `v : E → E` at `x : E`, defined as `fderiv ℝ φ x (v x)`. -/
-noncomputable def koopmanGenerator (v : E → E) (φ : E → F) (x : E) : F :=
+@[expose] noncomputable def koopmanGenerator (v : E → E) (φ : E → F) (x : E) : F :=
   fderiv ℝ φ x (v x)
 
 /-- Definitional unfolding of `ODE.koopmanGenerator`. -/
@@ -455,7 +459,7 @@ variable {X : Type*} [TopologicalSpace X]
 /-- A real-valued observable `φ : X → ℝ` is a **real Koopman eigenfunction** of the flow
 `Φ : Flow ℝ X` with eigenvalue `lam : ℝ` if `Φ.koopman t φ x = Real.exp (lam * t) * φ x` for all
 `t : ℝ` and `x : X`. -/
-def IsRealKoopmanEigenfunction (Φ : Flow ℝ X) (φ : X → ℝ) (lam : ℝ) : Prop :=
+@[expose] def IsRealKoopmanEigenfunction (Φ : Flow ℝ X) (φ : X → ℝ) (lam : ℝ) : Prop :=
   ∀ t x, Φ.koopman t φ x = Real.exp (lam * t) * φ x
 
 /-- Definitional unfolding of `Flow.IsRealKoopmanEigenfunction`. -/
@@ -482,9 +486,9 @@ theorem IsRealKoopmanEigenfunction.mul_pow {Φ : Flow ℝ X} {φ₁ φ₂ : X �
   have h₁' := h₁ t x
   have h₂' := h₂ t x
   have hexp₁ : Real.exp (lam₁ * t) ^ k₁ = Real.exp ((k₁ : ℝ) * (lam₁ * t)) :=
-    (Real.exp_nat_mul (lam₁ * t) k₁).symm
+    (Real.exp_natCast_mul k₁ (lam₁ * t)).symm
   have hexp₂ : Real.exp (lam₂ * t) ^ k₂ = Real.exp ((k₂ : ℝ) * (lam₂ * t)) :=
-    (Real.exp_nat_mul (lam₂ * t) k₂).symm
+    (Real.exp_natCast_mul k₂ (lam₂ * t)).symm
   simp only [koopman_apply] at h₁' h₂' ⊢
   rw [h₁', h₂', _root_.mul_pow, _root_.mul_pow, hexp₁, hexp₂]
   calc
@@ -632,7 +636,7 @@ namespace ODE
 section PlanarWitness
 
 /-- Nonlinear planar vector field `v(x₁, x₂) = (-x₁, -3x₂ + x₁²)`. -/
-def nonlinearPlanarField (x : ℝ × ℝ) : ℝ × ℝ :=
+@[expose] def nonlinearPlanarField (x : ℝ × ℝ) : ℝ × ℝ :=
   (-x.1, -3 * x.2 + x.1 ^ 2)
 
 /-- Definitional unfolding of `ODE.nonlinearPlanarField`. -/
@@ -648,7 +652,7 @@ theorem nonlinearPlanarField_apply (x : ℝ × ℝ) :
 
 /-- First scalar Koopman eigenobservable `φ₁(x₁, x₂) = x₁` of `ODE.nonlinearPlanarField`
 (eigenvalue `-1`). -/
-def nonlinearPlanarObs₁ (x : ℝ × ℝ) : ℝ :=
+@[expose] def nonlinearPlanarObs₁ (x : ℝ × ℝ) : ℝ :=
   x.1
 
 /-- Definitional unfolding of `ODE.nonlinearPlanarObs₁`. -/
@@ -662,7 +666,7 @@ theorem nonlinearPlanarObs₁_apply (x : ℝ × ℝ) : nonlinearPlanarObs₁ x =
 
 /-- Second scalar Koopman eigenobservable `φ₂(x₁, x₂) = x₂ - x₁²` of `ODE.nonlinearPlanarField`
 (eigenvalue `-3`). -/
-def nonlinearPlanarObs₂ (x : ℝ × ℝ) : ℝ :=
+@[expose] def nonlinearPlanarObs₂ (x : ℝ × ℝ) : ℝ :=
   x.2 - x.1 ^ 2
 
 /-- Definitional unfolding of `ODE.nonlinearPlanarObs₂`. -/
@@ -676,7 +680,7 @@ theorem nonlinearPlanarObs₂_apply (x : ℝ × ℝ) : nonlinearPlanarObs₂ x =
 
 /-- Three-dimensional Koopman-invariant lifting dictionary `Ψ(x₁, x₂) = ![x₁, x₂, x₁²]` for
 `ODE.nonlinearPlanarField`. -/
-def nonlinearPlanarDict (x : ℝ × ℝ) : Fin 3 → ℝ :=
+@[expose] def nonlinearPlanarDict (x : ℝ × ℝ) : Fin 3 → ℝ :=
   ![x.1, x.2, x.1 ^ 2]
 
 /-- Definitional unfolding of `ODE.nonlinearPlanarDict`. -/
@@ -691,7 +695,7 @@ theorem nonlinearPlanarDict_apply (x : ℝ × ℝ) (i : Fin 3) :
 
 /-- Exact `3 × 3` linear generator matrix governing `ODE.nonlinearPlanarDict` along
 `ODE.nonlinearPlanarField`. -/
-def nonlinearPlanarMatrix : Matrix (Fin 3) (Fin 3) ℝ :=
+@[expose] def nonlinearPlanarMatrix : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of ![
     ![-1, 0, 0],
     ![0, -3, 1],
@@ -724,7 +728,7 @@ section PlanarWitness
 
 /-- Explicit global flow `Φ t (x₁, x₂) = (e^{-t} x₁, e^{-3t} x₂ + (e^{-2t} - e^{-3t}) x₁²)`
 of the nonlinear planar field `ODE.nonlinearPlanarField`. -/
-noncomputable def nonlinearPlanarFlow : Flow ℝ (ℝ × ℝ) where
+@[expose] noncomputable def nonlinearPlanarFlow : Flow ℝ (ℝ × ℝ) where
   toFun t x :=
     (Real.exp (-t) * x.1,
       Real.exp (-3 * t) * x.2 + (Real.exp (-2 * t) - Real.exp (-3 * t)) * x.1 ^ 2)
@@ -740,7 +744,7 @@ noncomputable def nonlinearPlanarFlow : Flow ℝ (ℝ × ℝ) where
         rw [← Real.exp_add]
         ring_nf
       have h3 : Real.exp (-t₂) ^ 2 = Real.exp (-2 * t₂) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         ring_nf
       simp only [h1, h2, mul_pow, h3]
       ring
@@ -779,7 +783,7 @@ theorem hasDerivAt_nonlinearPlanarFlow (t : ℝ) (x : ℝ × ℝ) :
     have hb := (((hasDerivAt_id t).const_mul (-2)).exp.sub
       ((hasDerivAt_id t).const_mul (-3)).exp).mul_const (x.1 ^ 2)
     have hsq : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       ring_nf
     refine (ha.fun_add hb).congr_deriv ?_
     simp only [id_eq]
@@ -800,7 +804,7 @@ theorem isRealKoopmanEigenfunction_nonlinearPlanarObs₂ :
     nonlinearPlanarFlow.IsRealKoopmanEigenfunction ODE.nonlinearPlanarObs₂ (-3) := by
   intro t x
   have hsq : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     ring_nf
   simp only [koopman_apply, nonlinearPlanarFlow_apply, ODE.nonlinearPlanarObs₂_apply]
   calc

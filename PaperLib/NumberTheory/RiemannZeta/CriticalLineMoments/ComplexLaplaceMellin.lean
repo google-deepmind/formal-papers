@@ -49,6 +49,9 @@ Lean axioms.
   auf der kritischen Linie*, Invent. Math. 41 (3), 233–251.
 - E. C. Titchmarsh (1986), *The Theory of the Riemann Zeta-Function*, 2nd ed., Oxford University
   Press, Chapter VII.
+* Jan Moser, *Jacob's ladders and wander from Hardy-Littlewood integral (1918) to the
+  $ζ$-Platonic cube form of equivalent of the Fermat-Wiles theorem*, arXiv:2610.37723 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

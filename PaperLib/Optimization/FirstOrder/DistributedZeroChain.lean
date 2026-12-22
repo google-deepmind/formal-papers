@@ -38,6 +38,12 @@ Arjevani, Carmon, Duchi, Foster, Srebro, and Woodworth 2022).
 - **Non-vacuity & sharpness witnesses**:
   `Optimization.exists_arjevaniHardChainWorker_selective_witness`,
   `Optimization.exists_arjevaniHardChain_strict_unit_witness`.
+
+## References
+
+* Kaja Gruntkowska, Alexander Tyurin, Peter Richtárik, *Improving the Worst-Case Bidirectional
+  Communication Complexity for Nonconvex Distributed Optimization under Function Similarity*,
+  arXiv:2402.06412 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -114,7 +120,7 @@ private lemma one_lt_arjevaniPhiDeriv_of_abs_lt_one {t : ℝ} (ht : |t| < 1) :
     1 < arjevaniPhiDeriv t := by
   have ht2 : t ^ 2 < 1 := by rw [← sq_abs]; nlinarith [abs_nonneg t]
   rw [arjevaniPhiDeriv_def, show Real.sqrt (Real.exp 1) = Real.exp (1 / 2) by
-    rw [← Real.sqrt_sq (Real.exp_pos (1 / 2)).le, ← Real.exp_nat_mul]; norm_num, ← Real.exp_add]
+    rw [← Real.sqrt_sq (Real.exp_pos (1 / 2)).le, ← Real.exp_natCast_mul]; norm_num, ← Real.exp_add]
   exact Real.one_lt_exp_iff.mpr (by linarith)
 
 private lemma one_le_arjevaniPsi_of_one_le {t : ℝ} (ht : 1 ≤ t) : 1 ≤ arjevaniPsi t := by
@@ -953,7 +959,8 @@ theorem exists_arjevaniHardChain_strict_unit_witness :
   rw [PiLp.norm_eq_of_L2, Fin.sum_univ_one, Real.norm_eq_abs, h0, sq_abs, neg_sq,
     Real.sqrt_sq (arjevaniPhiDeriv_pos 2).le, arjevaniPhiDeriv_def,
     show Real.sqrt (Real.exp 1) = Real.exp (1 / 2) by
-      rw [← Real.sqrt_sq (Real.exp_pos (1 / 2)).le, ← Real.exp_nat_mul]; norm_num, ← Real.exp_add]
+      rw [← Real.sqrt_sq (Real.exp_pos (1 / 2)).le, ← Real.exp_natCast_mul]; norm_num,
+    ← Real.exp_add]
   exact (Real.exp_lt_exp.mpr (by norm_num)).trans_eq Real.exp_zero
 
 end Optimization

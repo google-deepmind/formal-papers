@@ -52,6 +52,12 @@ Building on `PaperLib.Analysis.Asymptotics.KaramataInverse` and
   `Asymptotics.IsSlowlyVarying.isEquivalent_of_tsum_exp_of_monotone`:
   discrete exponential-series Hardy--Littlewood--Karamata equivalences and monotone-sequence
   density corollary.
+
+## References
+
+* Jorge González Cázares, David Kramer-Bang, *Rates of convergence for multivariate SDEs driven
+  by Lévy processes in the small-time stable domain of attraction*, arXiv:2509.12377 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

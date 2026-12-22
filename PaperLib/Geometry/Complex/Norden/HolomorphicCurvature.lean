@@ -29,6 +29,11 @@ constant holomorphic sectional curvature together with its dual-basis contractio
 - `Manifold.NordenStructure.four_mul_halfDim_sq_mul_eq_scalarCurv_add_secondAssociatedScalarCurv`,
   `eq_scalarCurv_add_secondAssociatedScalarCurv_div`: scalar curvature trace formula
   `4 n² H₀ = τ + τ**`.
+
+## References
+
+* Marta Teofilova, *Lie groups as four-dimensional special complex manifolds with Norden
+  metric*, arXiv:1104.5349 (2011) (source licensed under CC-PDDC).
 -/
 
 public section

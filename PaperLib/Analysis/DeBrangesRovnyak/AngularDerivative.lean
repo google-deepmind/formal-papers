@@ -9,7 +9,7 @@ public import PaperLib.Analysis.DeBrangesRovnyak.ExtremeSymbol
 
 import PaperLib.Analysis.Complex.AngularDerivative
 import Mathlib.Analysis.Complex.AbsMax
-import Mathlib.Analysis.Polynomial.Basic
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
@@ -34,6 +34,11 @@ angular derivative sets under equality of the Poincaré (hyperbolic) derivative.
 - Rational Schur functions: `Complex.IsRationalHInfty.hasAngularDerivativeAt_iff`,
   `Complex.IsRationalHInfty.exists_coprime_hasAngularDerivativeAt_iff`,
   `Complex.IsRationalHInfty.angularDerivativePoints_eq_of_hyperbolicDeriv_eq`.
+
+## References
+
+* Emmanuel Fricain, Jaydeb Sarkar, *The Cowen-Douglas class and de Branges-Rovnyak spaces*,
+  arXiv:2504.04068 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

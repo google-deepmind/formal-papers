@@ -87,6 +87,8 @@ Arithmetica* **4** (1958), 185–208) following Mathlib's `RiemannHypothesis` pa
   DOI: 10.1007/978-1-4757-1738-9.
 - A. Schinzel and W. Sierpiński, *Sur certaines hypothèses concernant les nombres premiers*,
   Acta Arithmetica, 4 (1958), 185–208. DOI: 10.4064/aa-4-3-185-208.
+* Amirali Fatehizadeh, *A generalization of the Erdős-Sierpiński conjecture*, arXiv:2605.21524
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

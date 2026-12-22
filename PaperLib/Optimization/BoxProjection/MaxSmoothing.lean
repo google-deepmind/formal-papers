@@ -30,7 +30,7 @@ private lemma mem_clarkeSubdiff_max_zero_iff (t : ℝ) (ξ : ℝ →L[ℝ] ℝ) 
       (continuous_id.max continuous_const).continuousAt,
     TauCeti.mem_subdifferential_coe_iff]
   refine forall_congr' fun x ↦ ?_
-  rw [VariationalAnalysis.evalPairing_apply,
+  rw [LinearMap.flip_apply, topDualPairing_apply,
     show ξ (x - t) = (x - t) * ξ 1 by simpa [smul_eq_mul] using ξ.map_smul (x - t) (1 : ℝ)]
 
 /-- At the kink `0`, `ξ ∈ ∂_C(max · 0)(0)` if and only if `ξ 1 ∈ [0, 1]`. -/

@@ -273,12 +273,13 @@ theorem isPiecewiseAffine_comp_coreToTruncate {g : (G.truncateRays R hR).Point �
 /-- Canonical embedding of `(G.truncateRays R hR).Point` into `G.Point`. -/
 def truncateRaysIncl : (G.truncateRays R hR).Point → G.Point
   | .vertex (.inl v) => .vertex v | .vertex (.inr r) => .ray r ⟨R, hR⟩
-  | .edge (.inl e) t => .edge e t | .edge (.inr r) t => .ray r ⟨t.1, t.2.1⟩ | .ray r _ => r.elim
+  | .edge (.inl e) t => .edge e t | .edge (.inr r) t => .ray r ⟨t.val, t.property.1⟩
+  | .ray r _ => r.elim
 
 lemma truncateRaysIncl_def (x : (G.truncateRays R hR).Point) :
     G.truncateRaysIncl R hR x = match x with
       | .vertex (.inl v) => .vertex v | .vertex (.inr r) => .ray r ⟨R, hR⟩
-      | .edge (.inl e) t => .edge e t | .edge (.inr r) t => .ray r ⟨t.1, t.2.1⟩
+      | .edge (.inl e) t => .edge e t | .edge (.inr r) t => .ray r ⟨t.val, t.property.1⟩
       | .ray r _ => r.elim := by
   cases x with | vertex w => cases w <;> rfl | edge e _ => cases e <;> rfl | ray r _ => exact r.elim
 
@@ -295,8 +296,8 @@ lemma truncateRaysIncl_def (x : (G.truncateRays R hR).Point) :
 
 @[simp, grind =] lemma truncateRaysIncl_edge_inr (r : Ray)
     (t : Set.Ioo (0 : ℝ) ((G.truncateRays R hR).edgeLen (.inr r))) :
-    G.truncateRaysIncl R hR (.edge (.inr r) t) = G.rayMap r t.1 := by
-  rw [G.rayMap_of_pos r t.2.1]; rfl
+    G.truncateRaysIncl R hR (.edge (.inr r) t) = G.rayMap r t.val := by
+  rw [G.rayMap_of_pos r t.property.1]; rfl
 
 @[simp, grind =] lemma truncateRaysIncl_comp_coreToTruncate (x : G.boundedCore.Point) :
     G.truncateRaysIncl R hR (G.coreToTruncate R hR x) = G.boundedCoreIncl x := by
@@ -380,11 +381,11 @@ theorem isPiecewiseAffine_comp_truncateRaysIncl {F : G.Point → ℝ} (hF : G.Is
 clamping ray coordinates `t` to `min t R`. -/
 noncomputable def truncateRaysRetract : G.Point → (G.truncateRays R hR).Point
   | .vertex v => .vertex (.inl v) | .edge e t => .edge (.inl e) t
-  | .ray r t => (G.truncateRays R hR).edgeMap (.inr r) t.1
+  | .ray r t => (G.truncateRays R hR).edgeMap (.inr r) t.val
 
 lemma truncateRaysRetract_def (x : G.Point) : G.truncateRaysRetract R hR x = match x with
     | .vertex v => .vertex (.inl v) | .edge e t => .edge (.inl e) t
-    | .ray r t => (G.truncateRays R hR).edgeMap (.inr r) t.1 := by cases x <;> rfl
+    | .ray r t => (G.truncateRays R hR).edgeMap (.inr r) t.val := by cases x <;> rfl
 
 @[simp, grind =] lemma truncateRaysRetract_vertex (v : V) :
     G.truncateRaysRetract R hR (.vertex v) = .vertex (.inl v) := rfl
@@ -415,7 +416,7 @@ lemma truncateRaysRetract_def (x : G.Point) : G.truncateRaysRetract R hR x = mat
     rw [G.truncateRaysIncl_boundary R hR r, G.truncateRaysRetract_rayMap R hR r R]
     exact (G.truncateRays R hR).edgeMap_edgeLen (.inr r)
   · rfl
-  · rw [G.truncateRaysIncl_edge_inr R hR r t, G.truncateRaysRetract_rayMap R hR r t.1]
+  · rw [G.truncateRaysIncl_edge_inr R hR r t, G.truncateRaysRetract_rayMap R hR r t.val]
     exact (G.truncateRays R hR).edgeMap_coe_Ioo (.inr r) t
   · exact r.elim
 
@@ -506,16 +507,19 @@ theorem paLaplacianCoeff_comp_truncateRaysIncl_of_notMem {F : G.Point → ℝ}
       exact rightSlopeOnIcc_congr ((hF.2 r).toIcc R)
         (fun s hs ↦ congrArg F (G.truncateRaysIncl_edgeMap_inr_of_le R hR r hs.2)) le_rfl hR
   · exact absurd (G.truncateBoundary_mem_truncateBoundarySet R hR r) hx
-  · change rightSlopeOnIcc 0 (G.edgeLen e') _ t.1 - leftSlopeOnIcc 0 (G.edgeLen e') _ t.1 = _
+  · change rightSlopeOnIcc 0 (G.edgeLen e') _ t.val - leftSlopeOnIcc 0 (G.edgeLen e') _ t.val = _
     dsimp only [Function.comp_apply]
     rw [rightSlopeOnIcc_congr (hF.1 e')
-        (fun s _ ↦ congrArg F (G.truncateRaysIncl_edgeMap_inl R hR e' s)) t.2.1.le t.2.2,
+        (fun s _ ↦ congrArg F (G.truncateRaysIncl_edgeMap_inl R hR e' s))
+        t.property.1.le t.property.2,
       leftSlopeOnIcc_congr (hF.1 e')
-        (fun s _ ↦ congrArg F (G.truncateRaysIncl_edgeMap_inl R hR e' s)) t.2.1 t.2.2.le]; rfl
-  · have ht : t.1 ∈ Set.Ioo 0 R := t.2
+        (fun s _ ↦ congrArg F (G.truncateRaysIncl_edgeMap_inl R hR e' s))
+        t.property.1 t.property.2.le]; rfl
+  · have ht : t.val ∈ Set.Ioo 0 R := t.property
     rw [G.truncateRaysIncl_edge_inr, G.rayMap_of_pos r ht.1]
-    change rightSlopeOnIcc 0 R _ t.1 - leftSlopeOnIcc 0 R _ t.1 =
-      rightSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.1 - leftSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.1
+    change rightSlopeOnIcc 0 R _ t.val - leftSlopeOnIcc 0 R _ t.val =
+      rightSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.val -
+        leftSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.val
     dsimp only [Function.comp_apply]
     rw [rightSlopeOnIci_eq_Icc (hF.2 r) ht.1.le ht.2, leftSlopeOnIci_eq_Icc (hF.2 r) ht.1 ht.2.le,
       rightSlopeOnIcc_congr ((hF.2 r).toIcc R)
@@ -580,7 +584,7 @@ theorem paLaplacian_comp_truncateRaysIncl [Finite V] [Finite BEdge] [Fintype Ray
       ∑ r : Ray, rightSlopeOnIci (fun t ↦ F (G.rayMap r t)) R •
         Finsupp.single (G.truncateBoundary R hR r) 1 := by
   classical
-  ext x; rw [Finsupp.sub_apply, Finsupp.comapDomain_apply, Finsupp.finsetSum_apply]
+  ext x; rw [sub_apply, Finsupp.comapDomain_apply, sum_apply]
   by_cases hx : x ∈ G.truncateBoundarySet R hR
   · obtain ⟨r, rfl⟩ := hx
     rw [G.sum_boundary_single_boundary, G.paLaplacian_comp_truncateRaysIncl_boundary R hR hF r,
@@ -653,7 +657,7 @@ private lemma isDirichletGreen_unique_aux [Finite V] [Finite BEdge] [Fintype Ray
     pa_eq_zero_of_bdry_zero (G.truncateBoundarySet_nonempty R hR) (hg₁.1.sub hg₂.1)
       (fun y hy ↦ by obtain ⟨r, rfl⟩ := hy; simp [hg₁.2.1 r, hg₂.2.1 r])
       (fun y hy ↦ by
-        rw [← paLaplacian_apply (hg₁.1.sub hg₂.1), paLaplacian_sub hg₁.1 hg₂.1, Finsupp.sub_apply]
+        rw [← paLaplacian_apply (hg₁.1.sub hg₂.1), paLaplacian_sub hg₁.1 hg₂.1, sub_apply]
         by_cases hby : y = G.coreToTruncate R hR b
         · rw [hby, hg₁.2.2.2, hg₂.2.2.2, sub_self]
         · rw [hg₁.2.2.1 y hy hby, hg₂.2.2.1 y hy hby, sub_self]) x
@@ -684,14 +688,14 @@ private lemma paLaplacian_affineExtRayless_edge {V' BEdge' : Type*} [Finite V'] 
       ((u (H.tgt e) - u (H.src e)) / H.edgeLen e) * s + u (H.src e) := fun s hs ↦ by
     rw [affineExtRayless_edgeMap H u e hs]; ring
   rw [paLaplacian_apply (isPiecewiseAffine_affineExtRayless H u), paLaplacianCoeff_edge,
-    rightSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.2.1.le t.2.2 haff,
-    leftSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.2.1 t.2.2.le haff, sub_self]
+    rightSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.property.1.le t.property.2 haff,
+    leftSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.property.1 t.property.2.le haff, sub_self]
 
 private lemma exists_dirichlet_vertex_solution {V' BEdge' : Type*} [Finite V'] [Finite BEdge']
     (H : MetricGraph V' BEdge' Empty) [Fact H.IsPreconnected] (B : Set V') (hB : B.Nonempty)
     (rhs : {v : V' // v ∉ B} → ℝ) :
     ∃ g : H.Point → ℝ, H.IsPiecewiseAffine g ∧ (∀ v ∈ B, g (.vertex v) = 0) ∧
-      (∀ v : {v : V' // v ∉ B}, H.paLaplacian g (.vertex v.1) = rhs v) ∧
+      (∀ v : {v : V' // v ∉ B}, H.paLaplacian g (.vertex v.val) = rhs v) ∧
       (∀ (e : BEdge') (t : Set.Ioo (0 : ℝ) (H.edgeLen e)), H.paLaplacian g (.edge e t) = 0) := by
   classical
   let extZ : ({v : V' // v ∉ B} → ℝ) → (V' → ℝ) := fun w v ↦ if hv : v ∉ B then w ⟨v, hv⟩ else 0
@@ -710,13 +714,13 @@ private lemma exists_dirichlet_vertex_solution {V' BEdge' : Type*} [Finite V'] [
                                    smul_eq_mul]; split_ifs <;> ring
                | .ray r _ => r.elim
   let L : ({v : V' // v ∉ B} → ℝ) →ₗ[ℝ] ({v : V' // v ∉ B} → ℝ) :=
-    { toFun := fun w v ↦ H.paLaplacian (affineExtRayless H (extZ w)) (.vertex v.1)
+    { toFun := fun w v ↦ H.paLaplacian (affineExtRayless H (extZ w)) (.vertex v.val)
       map_add' := fun w₁ w₂ ↦ funext fun v ↦ by
         rw [hext_add, paLaplacian_add (isPiecewiseAffine_affineExtRayless H _)
-          (isPiecewiseAffine_affineExtRayless H _), Finsupp.add_apply, Pi.add_apply]
+          (isPiecewiseAffine_affineExtRayless H _), add_apply, Pi.add_apply]
       map_smul' := fun c w ↦ funext fun v ↦ by
         rw [hext_smul, paLaplacian_smul c (isPiecewiseAffine_affineExtRayless H _),
-          Finsupp.smul_apply, RingHom.id_apply, Pi.smul_apply] }
+          smul_apply, RingHom.id_apply, Pi.smul_apply] }
   have hLinj : Function.Injective L := by
     rw [injective_iff_map_eq_zero]; intro w hw; funext ⟨v, hv⟩
     have h0 := pa_eq_zero_of_bdry_zero (hB.image Point.vertex)
@@ -747,7 +751,7 @@ theorem exists_unique_isDirichletGreen [Finite V] [Finite BEdge] [Fintype Ray] [
       let B : Set (V ⊕ Ray) := Set.range Sum.inr
       have hB : B.Nonempty := by obtain ⟨r⟩ := ‹Nonempty Ray›; exact ⟨.inr r, r, rfl⟩
       let rhs : {w : V ⊕ Ray // w ∉ B} → ℝ :=
-        fun w ↦ if w.1 = .inl v₀ then -(Fintype.card Ray : ℝ) else 0
+        fun w ↦ if w.val = .inl v₀ then -(Fintype.card Ray : ℝ) else 0
       obtain ⟨g, hgPA, hgB, hgI, hgE⟩ := exists_dirichlet_vertex_solution H B hB rhs
       refine ⟨g, hgPA, fun r ↦ hgB (.inr r) ⟨r, rfl⟩, fun x hx hxb ↦ ?_,
         by simpa [rhs] using hgI ⟨.inl v₀, by rintro ⟨_, hr⟩; cases hr⟩⟩
@@ -758,39 +762,40 @@ theorem exists_unique_isDirichletGreen [Finite V] [Finite BEdge] [Fintype Ray] [
       · exact hgE e t
       · exact r.elim
     | edge e₀ t₀ =>
-      have ht₀ : t₀.1 ∈ Set.Ioo 0 (H.edgeLen (.inl e₀)) := t₀.2
-      let H' := H.subdivideEdge (.inl e₀) t₀.1 ht₀
-      have : Fact H'.IsPreconnected := ⟨H.isPreconnected_subdivideEdge (.inl e₀) t₀.1 ht₀ Fact.out⟩
+      have ht₀ : t₀.val ∈ Set.Ioo 0 (H.edgeLen (.inl e₀)) := t₀.property
+      let H' := H.subdivideEdge (.inl e₀) t₀.val ht₀
+      have : Fact H'.IsPreconnected :=
+        ⟨H.isPreconnected_subdivideEdge (.inl e₀) t₀.val ht₀ Fact.out⟩
       let B' : Set (Option (V ⊕ Ray)) := Set.range (fun r : Ray ↦ some (.inr r))
       have hB' : B'.Nonempty := by obtain ⟨r⟩ := ‹Nonempty Ray›; exact ⟨some (.inr r), r, rfl⟩
       let rhs : {w : Option (V ⊕ Ray) // w ∉ B'} → ℝ :=
-        fun w ↦ if w.1 = none then -(Fintype.card Ray : ℝ) else 0
+        fun w ↦ if w.val = none then -(Fintype.card Ray : ℝ) else 0
       obtain ⟨g', hg'PA, hg'B, hg'I, hg'E⟩ := exists_dirichlet_vertex_solution H' B' hB' rhs
-      let g : H.Point → ℝ := g' ∘ H.subdivideEdgeInv (.inl e₀) t₀.1 ht₀
-      have hg_comp : g ∘ H.subdivideEdgeFun (.inl e₀) t₀.1 ht₀ = g' :=
-        funext fun y ↦ congrArg g' (H.subdivideEdgeInv_left_inv (.inl e₀) t₀.1 ht₀ y)
+      let g : H.Point → ℝ := g' ∘ H.subdivideEdgeInv (.inl e₀) t₀.val ht₀
+      have hg_comp : g ∘ H.subdivideEdgeFun (.inl e₀) t₀.val ht₀ = g' :=
+        funext fun y ↦ congrArg g' (H.subdivideEdgeInv_left_inv (.inl e₀) t₀.val ht₀ y)
       have hgPA : H.IsPiecewiseAffine g := by
-        rwa [← isPiecewiseAffine_comp_subdivideEdgeFun H (.inl e₀) t₀.1 ht₀ g, hg_comp]
+        rwa [← isPiecewiseAffine_comp_subdivideEdgeFun H (.inl e₀) t₀.val ht₀ g, hg_comp]
       have hlap_eq : ∀ x : H.Point, H.paLaplacian g x =
-          H'.paLaplacian g' (H.subdivideEdgeInv (.inl e₀) t₀.1 ht₀ x) := fun x ↦ by
-        have h := paLaplacian_comp_subdivideEdgeFun H (.inl e₀) t₀.1 ht₀ g
-          (H.subdivideEdgeInv (.inl e₀) t₀.1 ht₀ x)
-        rw [hg_comp, H.subdivideEdgeInv_right_inv (.inl e₀) t₀.1 ht₀ x] at h; exact h.symm
+          H'.paLaplacian g' (H.subdivideEdgeInv (.inl e₀) t₀.val ht₀ x) := fun x ↦ by
+        have h := paLaplacian_comp_subdivideEdgeFun H (.inl e₀) t₀.val ht₀ g
+          (H.subdivideEdgeInv (.inl e₀) t₀.val ht₀ x)
+        rw [hg_comp, H.subdivideEdgeInv_right_inv (.inl e₀) t₀.val ht₀ x] at h; exact h.symm
       refine ⟨g, hgPA, fun r ↦ ?_, fun x hx hxb ↦ ?_, ?_⟩
-      · change g' (H.subdivideEdgeInv (.inl e₀) t₀.1 ht₀ (.vertex (.inr r))) = 0
+      · change g' (H.subdivideEdgeInv (.inl e₀) t₀.val ht₀ (.vertex (.inr r))) = 0
         rw [H.subdivideEdgeInv_vertex]; exact hg'B (some (.inr r)) ⟨r, rfl⟩
       · rw [hlap_eq x]
-        have hrinv := H.subdivideEdgeInv_right_inv (.inl e₀) t₀.1 ht₀ x
-        cases hψ : H.subdivideEdgeInv (.inl e₀) t₀.1 ht₀ x with
+        have hrinv := H.subdivideEdgeInv_right_inv (.inl e₀) t₀.val ht₀ x
+        cases hψ : H.subdivideEdgeInv (.inl e₀) t₀.val ht₀ x with
         | vertex o =>
           rw [hψ] at hrinv
           have hoB : o ∉ B' := by rintro ⟨r, rfl⟩; exact hx ⟨r, hrinv⟩
           have ho_none : o ≠ none := by rintro rfl; exact hxb hrinv.symm
           simpa [rhs, ho_none] using hg'I ⟨o, hoB⟩
         | edge e t => exact hg'E e t | ray r _ => exact r.elim
-      · rw [hlap_eq, show H.subdivideEdgeInv (.inl e₀) t₀.1 ht₀
+      · rw [hlap_eq, show H.subdivideEdgeInv (.inl e₀) t₀.val ht₀
             (G.coreToTruncate R hR (.edge e₀ t₀)) = .vertex none from
-            H.subdivideEdgeInv_left_inv (.inl e₀) t₀.1 ht₀ (.vertex none)]
+            H.subdivideEdgeInv_left_inv (.inl e₀) t₀.val ht₀ (.vertex none)]
         simpa [rhs] using hg'I ⟨none, by rintro ⟨_, hr⟩; cases hr⟩
     | ray r _ => exact r.elim
   obtain ⟨g, hg⟩ := hex; exact ⟨g, hg, fun g' hg' ↦ isDirichletGreen_unique_aux hg' hg⟩
@@ -888,8 +893,8 @@ theorem paLaplacian_dirichletGreen :
         (Fintype.card Ray : ℝ) • Finsupp.single (G.coreToTruncate R hR b) 1 := by
   classical
   ext x
-  rw [dirichletBoundaryMeasure_def, Finsupp.sub_apply, Finsupp.finsetSum_apply,
-    Finsupp.smul_apply, smul_eq_mul]
+  rw [dirichletBoundaryMeasure_def, sub_apply, sum_apply,
+    smul_apply, smul_eq_mul]
   by_cases hx : x ∈ G.truncateBoundarySet R hR
   · obtain ⟨r, rfl⟩ := hx
     have hne : G.coreToTruncate R hR b ≠ G.truncateBoundary R hR r := fun h ↦
@@ -1043,7 +1048,7 @@ theorem paLaplacian_dirichletGreen_comp_coreToTruncate :
         (G.coreToTruncate_notMem_truncateBoundarySet R hR x)
         (fun h ↦ hbx ((G.coreToTruncate_injective R hR) h.symm))
   ext x
-  rw [paLaplacian_apply huPA, Finsupp.sub_apply, Finsupp.finsetSum_apply, Finsupp.smul_apply,
+  rw [paLaplacian_apply huPA, sub_apply, sum_apply, smul_apply,
     smul_eq_mul]
   rcases x with v | ⟨e, t⟩ | ⟨r, _⟩
   · let _ : Fintype ((G.truncateRays R hR).IncidHalfEdge (.inl v)) := Fintype.ofFinite _
@@ -1074,14 +1079,15 @@ theorem paLaplacian_dirichletGreen_comp_coreToTruncate :
       have hterm : ∀ r : {r : Ray // G.rayOrigin r = v},
           (G.truncateRays R hR).paOutgoingSlope (G.dirichletGreen b R hR)
             ((incidHalfEdgeTruncateInlSplitEquiv G R hR v).symm (.inr r)) =
-          -G.harmonicTailWeight b R hR r.1 := fun r ↦ by
+          -G.harmonicTailWeight b R hR r.val := fun r ↦ by
         change rightSlopeOnIcc 0 R
-            (fun s ↦ G.dirichletGreen b R hR ((G.truncateRays R hR).edgeMap (.inr r.1) s)) 0 = _
+            (fun s ↦ G.dirichletGreen b R hR ((G.truncateRays R hR).edgeMap (.inr r.val) s)) 0 = _
         rw [rightSlopeOnIcc_eq_of_eq_mul_add
-          (m := -G.dirichletGreen b R hR (.vertex (.inl (G.rayOrigin r.1))) / R)
-          (c := G.dirichletGreen b R hR (.vertex (.inl (G.rayOrigin r.1)))) le_rfl le_rfl le_rfl hR
-          (fun s hs ↦ by rw [G.dirichletGreen_edgeMap_inr b R hR r.1 hs]; ring),
-          G.harmonicTailWeight_eq_div b R hR r.1]; ring
+          (m := -G.dirichletGreen b R hR (.vertex (.inl (G.rayOrigin r.val))) / R)
+          (c := G.dirichletGreen b R hR (.vertex (.inl (G.rayOrigin r.val))))
+          le_rfl le_rfl le_rfl hR
+          (fun s hs ↦ by rw [G.dirichletGreen_edgeMap_inr b R hR r.val hs]; ring),
+          G.harmonicTailWeight_eq_div b R hR r.val]; ring
       rw [hcore]; simp_rw [hterm, Finset.sum_neg_distrib]
       rw [← (Finset.sum_subtype (Finset.univ.filter fun r : Ray ↦ G.rayOrigin r = v)
         (fun _ ↦ by simp) (G.harmonicTailWeight b R hR)), Finset.sum_filter]; ring
@@ -1098,9 +1104,9 @@ theorem paLaplacian_dirichletGreen_comp_coreToTruncate :
         (G.dirichletGreen b R hR ∘ G.coreToTruncate R hR) (G.boundedCore.edgeMap e s) =
           G.dirichletGreen b R hR ((G.truncateRays R hR).edgeMap (.inl e) s) := fun s _ ↦
       congrArg (G.dirichletGreen b R hR) (G.coreToTruncate_edgeMap R hR e s)
-    change rightSlopeOnIcc 0 (G.edgeLen e) _ t.1 - leftSlopeOnIcc 0 (G.edgeLen e) _ t.1 = _
-    rw [rightSlopeOnIcc_congr (hg_edge e) hcongr t.2.1.le t.2.2,
-      leftSlopeOnIcc_congr (hg_edge e) hcongr t.2.1 t.2.2.le,
+    change rightSlopeOnIcc 0 (G.edgeLen e) _ t.val - leftSlopeOnIcc 0 (G.edgeLen e) _ t.val = _
+    rw [rightSlopeOnIcc_congr (hg_edge e) hcongr t.property.1.le t.property.2,
+      leftSlopeOnIcc_congr (hg_edge e) hcongr t.property.1 t.property.2.le,
       paLaplacian_apply hgPA, coreToTruncate_edge]; rfl
   · exact r.elim
 
@@ -1261,16 +1267,16 @@ theorem exists_dirichletGreen_sub_R_bound_of_rayCoord_le {M : ℝ} (hM : 0 ≤ M
   rcases x with v | ⟨e, t⟩ | ⟨r, t⟩
   · exact (G.abs_dirichletGreen_core_sub_R_le b R hR (.vertex v)).trans (le_add_of_nonneg_right hM)
   · exact (G.abs_dirichletGreen_core_sub_R_le b R hR (.edge e t)).trans (le_add_of_nonneg_right hM)
-  · have htM : t.1 ≤ M := hxM r t.1 (G.rayMap_coe_Ioi r t).symm
-    have htR : t.1 ≤ R := htM.trans hMR.le
-    have hfac0 : 0 ≤ 1 - t.1 / R := sub_nonneg.mpr ((div_le_one hR).mpr htR)
-    have hfac1 : 1 - t.1 / R ≤ 1 := sub_le_self 1 (div_nonneg t.2.le hR.le)
-    rw [G.truncateRaysRetract_def, G.dirichletGreen_edgeMap_inr b R hR r ⟨t.2.le, htR⟩,
-      show G.dirichletGreen b R hR (.vertex (.inl (G.rayOrigin r))) * (1 - t.1 / R) - R =
-        (G.dirichletGreen b R hR (.vertex (.inl (G.rayOrigin r))) - R) * (1 - t.1 / R) - t.1 by
+  · have htM : t.val ≤ M := hxM r t.val (G.rayMap_coe_Ioi r t).symm
+    have htR : t.val ≤ R := htM.trans hMR.le
+    have hfac0 : 0 ≤ 1 - t.val / R := sub_nonneg.mpr ((div_le_one hR).mpr htR)
+    have hfac1 : 1 - t.val / R ≤ 1 := sub_le_self 1 (div_nonneg t.property.le hR.le)
+    rw [G.truncateRaysRetract_def, G.dirichletGreen_edgeMap_inr b R hR r ⟨t.property.le, htR⟩,
+      show G.dirichletGreen b R hR (.vertex (.inl (G.rayOrigin r))) * (1 - t.val / R) - R =
+        (G.dirichletGreen b R hR (.vertex (.inl (G.rayOrigin r))) - R) * (1 - t.val / R) - t.val by
         have := hR.ne'; field_simp; ring]
     refine (abs_sub _ _).trans ?_
-    rw [abs_mul, abs_of_nonneg hfac0, abs_of_pos t.2]
+    rw [abs_mul, abs_of_nonneg hfac0, abs_of_pos t.property]
     exact (add_le_add (mul_le_mul
       (G.abs_dirichletGreen_core_sub_R_le b R hR (.vertex (G.rayOrigin r)))
       hfac1 hfac0 hA₀) htM).trans_eq (by rw [mul_one])
@@ -1334,7 +1340,7 @@ instance instFactIsPreconnectedStarRayGraph (Ray : Type*) :
 private def starGreenCandidate (Ray : Type*) (R : ℝ) (hR : 0 < R) :
     ((starRayGraph Ray).truncateRays R hR).Point → ℝ
   | .vertex (.inl ()) => R | .vertex (.inr _) => 0
-  | .edge (.inl e) _ => e.elim | .edge (.inr _) t => R - t.1 | .ray r _ => r.elim
+  | .edge (.inl e) _ => e.elim | .edge (.inr _) t => R - t.val | .ray r _ => r.elim
 
 private lemma starGreenCandidate_edgeMap_inr (Ray : Type*) (R : ℝ) (hR : 0 < R) (r : Ray) {t : ℝ}
     (ht : t ∈ Set.Icc 0 R) :
@@ -1377,8 +1383,8 @@ private lemma isDirichletGreen_starGreenCandidate (Ray : Type*) [Fintype Ray] (R
     · cases u; exact absurd rfl hxb
     · exact absurd ((starRayGraph Ray).truncateBoundary_mem_truncateBoundarySet R hR r) hx
     · exact e'.elim
-    · have ht : t.1 ∈ Set.Ioo 0 R := t.2
-      change rightSlopeOnIcc 0 R _ t.1 - leftSlopeOnIcc 0 R _ t.1 = 0
+    · have ht : t.val ∈ Set.Ioo 0 R := t.property
+      change rightSlopeOnIcc 0 R _ t.val - leftSlopeOnIcc 0 R _ t.val = 0
       rw [rightSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl ht.1.le ht.2 (haff r),
         leftSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl ht.1 ht.2.le (haff r), sub_self]
     · exact r.elim
@@ -1435,7 +1441,7 @@ theorem exists_not_isDirichletGreen_nontrivial :
   refine ⟨fun _ ↦ 0,
     ⟨⟨.vertex (.inl ()), .vertex (.inr false), fun h ↦ by cases Point.vertex.inj h⟩⟩,
     fun h ↦ ?_⟩
-  have hbase := h.2.2.2; rw [paLaplacian_const, Finsupp.zero_apply] at hbase; norm_num at hbase
+  have hbase := h.2.2.2; rw [paLaplacian_const, zero_apply] at hbase; norm_num at hbase
 end StarRayWitness
 
 end MetricGraph

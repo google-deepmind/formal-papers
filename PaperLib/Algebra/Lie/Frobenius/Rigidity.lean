@@ -161,20 +161,20 @@ theorem exists_open_nhds_functionalIndex_le {μ₀ : V →L[𝕜] V →L[𝕜] V
 `(μ, F)` with `functionalIndex ≤ r` is open in `ContinuousLieBracket 𝕜 V × StrongDual 𝕜 V`. -/
 theorem isOpen_setOf_functionalIndex_le (r : ℕ) :
     IsOpen {p : ContinuousLieBracket 𝕜 V × StrongDual 𝕜 V |
-      functionalIndex (OfLieBracket.pullDual p.1.2 p.2.toLinearMap) ≤ r} := by
+      functionalIndex (OfLieBracket.pullDual p.1.property p.2.toLinearMap) ≤ r} := by
   rw [isOpen_iff_forall_mem_open]
   rintro ⟨μ₀, F₀⟩ hle
-  obtain ⟨U, hU_open, hU_mem, hU_le⟩ := exists_open_nhds_functionalIndex_le μ₀.2 F₀
-  refine ⟨(fun p : ContinuousLieBracket 𝕜 V × StrongDual 𝕜 V ↦ (p.1.1, p.2)) ⁻¹' U,
-    fun p hp ↦ (hU_le p.1.1 p.2 hp p.1.2).trans hle,
-    hU_open.preimage (continuous_subtype_val.prodMap continuous_id), hU_mem⟩
+  obtain ⟨U, hU_open, hU_mem, hU_le⟩ := exists_open_nhds_functionalIndex_le μ₀.property F₀
+  refine ⟨(fun p : ContinuousLieBracket 𝕜 V × StrongDual 𝕜 V ↦ (p.1.val, p.2)) ⁻¹' U,
+    fun p hp ↦ (hU_le p.1.val p.2 hp p.1.property).trans hle,
+    hU_open.preimage (continuous_subtypeVal.prodMap continuous_id), hU_mem⟩
 
 /-- **Joint upper semicontinuity of functional index**:
 `(μ, F) ↦ functionalIndex (pullDual μ.2 F)` is upper semicontinuous on
 `ContinuousLieBracket 𝕜 V × StrongDual 𝕜 V`. -/
 theorem upperSemicontinuous_functionalIndex :
     UpperSemicontinuous (fun p : ContinuousLieBracket 𝕜 V × StrongDual 𝕜 V ↦
-      functionalIndex (OfLieBracket.pullDual p.1.2 p.2.toLinearMap)) :=
+      functionalIndex (OfLieBracket.pullDual p.1.property p.2.toLinearMap)) :=
   upperSemicontinuous_nat_of_isOpen_le isOpen_setOf_functionalIndex_le
 
 section CompleteField
@@ -204,23 +204,23 @@ theorem exists_open_nhds_index_le {μ₀ : V →L[𝕜] V →L[𝕜] V}
 /-- **Topological openness of bounded-index loci**: for every `r : ℕ`,
 `{μ | index 𝕜 (OfLieBracket μ.2) ≤ r}` is open in `ContinuousLieBracket 𝕜 V`. -/
 theorem isOpen_setOf_index_le (r : ℕ) :
-    IsOpen {μ : ContinuousLieBracket 𝕜 V | index 𝕜 (OfLieBracket μ.2) ≤ r} := by
+    IsOpen {μ : ContinuousLieBracket 𝕜 V | index 𝕜 (OfLieBracket μ.property) ≤ r} := by
   rw [isOpen_iff_forall_mem_open]
   intro μ₀ hle
-  obtain ⟨U, hU_open, hU_mem, hU_le⟩ := exists_open_nhds_index_le μ₀.2
-  refine ⟨Subtype.val ⁻¹' U, fun μ hμ ↦ (hU_le μ.1 hμ μ.2).trans hle,
-    hU_open.preimage continuous_subtype_val, hU_mem⟩
+  obtain ⟨U, hU_open, hU_mem, hU_le⟩ := exists_open_nhds_index_le μ₀.property
+  refine ⟨Subtype.val ⁻¹' U, fun μ hμ ↦ (hU_le μ.val hμ μ.property).trans hle,
+    hU_open.preimage continuous_subtypeVal, hU_mem⟩
 
 /-- **Topological upper semicontinuity of the Lie algebra index**:
 `μ ↦ index 𝕜 (OfLieBracket μ.2)` is upper semicontinuous on `ContinuousLieBracket 𝕜 V`. -/
 theorem upperSemicontinuous_index :
-    UpperSemicontinuous (fun μ : ContinuousLieBracket 𝕜 V ↦ index 𝕜 (OfLieBracket μ.2)) :=
+    UpperSemicontinuous (fun μ : ContinuousLieBracket 𝕜 V ↦ index 𝕜 (OfLieBracket μ.property)) :=
   upperSemicontinuous_nat_of_isOpen_le isOpen_setOf_index_le
 
 /-- **Topological openness of the Frobenius locus**: over a complete normed field `𝕜`, the locus of
 Frobenius Lie brackets is open in `ContinuousLieBracket 𝕜 V`. -/
 theorem isOpen_setOf_isFrobenius :
-    IsOpen {μ : ContinuousLieBracket 𝕜 V | IsFrobenius 𝕜 (OfLieBracket μ.2)} := by
+    IsOpen {μ : ContinuousLieBracket 𝕜 V | IsFrobenius 𝕜 (OfLieBracket μ.property)} := by
   convert isOpen_setOf_index_le (𝕜 := 𝕜) (V := V) 0 using 1
   ext μ; simp only [Set.mem_ofPred_eq, Nat.le_zero, isFrobenius_iff_index_eq_zero]
 
@@ -296,14 +296,14 @@ private theorem continuous_sl_linearMap {n : Type*} [Fintype n] [DecidableEq n] 
   have hcomp : (φ : SpecialLinear.sl n ℂ → E) = (φ.comp q) ∘ Subtype.val := by
     ext x; exact (congrArg φ (LinearMap.congr_fun hq x)).symm
   rw [hcomp]
-  exact (LinearMap.continuous_of_finiteDimensional (φ.comp q)).comp continuous_subtype_val
+  exact (LinearMap.continuous_of_finiteDimensional (φ.comp q)).comp continuous_subtypeVal
 
 private theorem continuous_sl_bracket {n : Type*} [Fintype n] [DecidableEq n] :
     Continuous fun p : SpecialLinear.sl n ℂ × SpecialLinear.sl n ℂ ↦ ⁅p.1, p.2⁆ := by
   rw [continuous_induced_rng]
-  exact (continuous_mul.comp (continuous_subtype_val.prodMap continuous_subtype_val)).sub
-    (continuous_mul.comp ((continuous_subtype_val.comp continuous_snd).prodMk
-      (continuous_subtype_val.comp continuous_fst)))
+  exact (continuous_mul.comp (continuous_subtypeVal.prodMap continuous_subtypeVal)).sub
+    (continuous_mul.comp ((continuous_subtypeVal.comp continuous_snd).prodMk
+      (continuous_subtypeVal.comp continuous_fst)))
 
 private theorem eq_of_continuous_connected_rat {T : Type*} [TopologicalSpace T] [ConnectedSpace T]
     {g : T → ℝ} (hg : Continuous g) (hrat : ∀ t : T, g t ∈ Set.range (Rat.cast : ℚ → ℝ))
@@ -320,11 +320,11 @@ private theorem repr_eq_inv_mulVec_of_proj {n : Type*} [Fintype n] [DecidableEq 
     (π : SpecialLinear.sl n ℂ →ₗ[ℂ] (Fin d → ℂ))
     (hdet : (Matrix.of fun i j ↦ π (bt j : SpecialLinear.sl n ℂ) i).det ≠ 0) (v : g) (l : Fin d) :
     bt.repr v l = ∑ r : Fin d,
-      (Matrix.of fun i j ↦ π (bt j : SpecialLinear.sl n ℂ) i)⁻¹ l r * π v.1 r := by
+      (Matrix.of fun i j ↦ π (bt j : SpecialLinear.sl n ℂ) i)⁻¹ l r * π v.val r := by
   let L : Matrix (Fin d) (Fin d) ℂ := Matrix.of fun i j ↦ π (bt j : SpecialLinear.sl n ℂ) i
-  have hmulVec : L.mulVec (fun r ↦ bt.repr v r) = π v.1 := by
+  have hmulVec : L.mulVec (fun r ↦ bt.repr v r) = π v.val := by
     ext r
-    have hv1 : v.1 = ∑ j : Fin d, bt.repr v j • (bt j : SpecialLinear.sl n ℂ) := by
+    have hv1 : v.val = ∑ j : Fin d, bt.repr v j • (bt j : SpecialLinear.sl n ℂ) := by
       have h := congrArg (g.toSubmodule.subtype) (bt.sum_repr v).symm
       simpa only [map_sum, map_smul, Submodule.coe_subtype] using h
     rw [Matrix.mulVec, dotProduct, hv1, map_sum, Finset.sum_apply]
@@ -374,8 +374,8 @@ theorem charpoly_ad_principalElement_eq_of_continuousFrame {n T : Type*} [Fintyp
         (LinearIndependent.of_comp (f t).toSubmodule.subtype (hb_frame t (hU_sub ht)).1)
         (by
           intro x _
-          have hx : x.1 ∈ Submodule.span ℂ (Set.range (b t)) := by
-            rw [(hb_frame t (hU_sub ht)).2]; exact x.2
+          have hx : x.val ∈ Submodule.span ℂ (Set.range (b t)) := by
+            rw [(hb_frame t (hU_sub ht)).2]; exact x.property
           have hmap : Submodule.map (f t).toSubmodule.subtype
               (Submodule.span ℂ (Set.range fun i : Fin d ↦ (⟨b t i, hb_mem t ht i⟩ : f t))) =
               Submodule.span ℂ (Set.range (b t)) := by
@@ -385,13 +385,13 @@ theorem charpoly_ad_principalElement_eq_of_continuousFrame {n T : Type*} [Fintyp
       simp [bt]
     obtain ⟨p, hp⟩ := LinearMap.exists_leftInverse_of_injective (f t₀).toSubmodule.subtype
       (LinearMap.ker_eq_bot.mpr Subtype.val_injective)
-    have hp_apply (x : f t₀) : p x.1 = x := LinearMap.congr_fun hp x
+    have hp_apply (x : f t₀) : p x.val = x := LinearMap.congr_fun hp x
     let π : SpecialLinear.sl n ℂ →ₗ[ℂ] (Fin d → ℂ) := (bt t₀ ht₀_U).equivFun.toLinearMap.comp p
     have hπ_cont : Continuous π := continuous_sl_linearMap π
     have hπ_b0 (j : Fin d) : π (b t₀ j) = Pi.single (M := fun _ ↦ ℂ) j (1 : ℂ) := by
       ext i
       rw [← hbt_coe t₀ ht₀_U j]
-      change (bt t₀ ht₀_U).equivFun (p (bt t₀ ht₀_U j).1) i =
+      change (bt t₀ ht₀_U).equivFun (p (bt t₀ ht₀_U j).val) i =
         Pi.single (M := fun _ ↦ ℂ) j (1 : ℂ) i
       simp [hp_apply, Pi.single_apply, eq_comm]
     let L : T → Matrix (Fin d) (Fin d) ℂ := fun t ↦ Matrix.of fun i j ↦ π (b t j) i
@@ -477,8 +477,8 @@ theorem charpoly_ad_principalElement_eq_of_continuousFrame {n T : Type*} [Fintyp
                 exact Finset.sum_congr rfl fun i _ ↦ (Finset.sum_smul ..).symm
       ext l j
       rw [LinearMap.toMatrix_apply, hpe_eq, map_sum, LinearMap.sum_apply, map_sum,
-        ← Finsupp.lapply_apply (R := ℂ) l, map_sum]
-      simp only [map_smul, LinearMap.smul_apply, ad_apply, smul_eq_mul, Finsupp.lapply_apply,
+        ← FunLike.evalLinearMap_apply ℂ (Fin d →₀ ℂ) l, map_sum]
+      simp only [map_smul, LinearMap.smul_apply, ad_apply, smul_eq_mul, FunLike.evalLinearMap_apply,
         hC_eq t ht.1, A, Matrix.of_apply]
     exact ((continuousOn_charpoly_coeff_gen A hA_cont k).congr
       fun t ht ↦ by rw [hA_char t ht]).continuousAt (hV_open.mem_nhds ht₀_V)
@@ -556,7 +556,7 @@ theorem isInfinitesimallyRigid_iff_forall_d₂₃_eq_zero :
   refine ⟨fun h c hc ↦ ?_, fun h c ↦ ?_⟩
   · obtain ⟨f, hf⟩ := h ⟨c, (mem_twoCocycle_iff R L L c).mpr hc⟩
     exact ⟨f, by simpa [coe_d₁₂Cocycle] using congrArg Subtype.val hf⟩
-  · obtain ⟨f, hf⟩ := h c.1 ((mem_twoCocycle_iff R L L c.1).mp c.2)
+  · obtain ⟨f, hf⟩ := h c.val ((mem_twoCocycle_iff R L L c.val).mp c.property)
     exact ⟨f, Subtype.ext (by simpa [coe_d₁₂Cocycle] using hf)⟩
 
 /-- `L` is infinitesimally rigid iff `twoCocycle R L L = LinearMap.range (d₁₂ R L L)`. -/
@@ -589,7 +589,7 @@ theorem d₂₃_eq_cyclic_sum (c : twoCochain R L L) (x y z : L) :
   have h2 : c ⁅x, y⁆ z = -c z ⁅x, y⁆ := (twoCochain_skew c z ⁅x, y⁆).symm
   have h3 : c ⁅x, z⁆ y = c y ⁅z, x⁆ := by
     have : c ⁅x, z⁆ y = -c ⁅z, x⁆ y := by
-      change c.1 ⁅x, z⁆ y = -c.1 ⁅z, x⁆ y
+      change c.val ⁅x, z⁆ y = -c.val ⁅z, x⁆ y
       rw [← lie_skew z x, map_neg, LinearMap.neg_apply, neg_neg]
     rw [this, twoCochain_skew c ⁅z, x⁆ y]
   have h4 : c ⁅y, z⁆ x = -c x ⁅y, z⁆ := (twoCochain_skew c x ⁅y, z⁆).symm
@@ -656,13 +656,13 @@ noncomputable def dualNumberBracket (μ₁ : twoCochain R L L) :
     (DualNumber R ⊗[R] L) →ₗ[DualNumber R] (DualNumber R ⊗[R] L) →ₗ[DualNumber R]
       (DualNumber R ⊗[R] L) :=
   ad (DualNumber R) (DualNumber R ⊗[R] L) +
-    (DualNumber.eps : DualNumber R) • dualNumberBaseChangeBilin μ₁.1
+    (DualNumber.eps : DualNumber R) • dualNumberBaseChangeBilin μ₁.val
 
 /-- Definitional unfolding of `LieAlgebra.dualNumberBracket`. -/
 theorem dualNumberBracket_def (μ₁ : twoCochain R L L) :
     dualNumberBracket μ₁ =
       ad (DualNumber R) (DualNumber R ⊗[R] L) +
-        (DualNumber.eps : DualNumber R) • dualNumberBaseChangeBilin μ₁.1 := rfl
+        (DualNumber.eps : DualNumber R) • dualNumberBaseChangeBilin μ₁.val := rfl
 
 @[simp] theorem dualNumberBracket_tmul (μ₁ : twoCochain R L L)
     (s t : DualNumber R) (x y : L) :
@@ -881,7 +881,7 @@ theorem coeff_seriesLinearMap_congr_of_le {φ φ' : ℕ → (M →ₗ[R] M)}
 defined by strong recursion. -/
 def seriesInv (φ : ℕ → (M →ₗ[R] M)) : ℕ → (M →ₗ[R] M)
   | 0 => LinearMap.id
-  | n + 1 => -∑ k : Fin (n + 1), (φ (n + 1 - k.1)).comp (seriesInv φ k.1)
+  | n + 1 => -∑ k : Fin (n + 1), (φ (n + 1 - k.val)).comp (seriesInv φ k.val)
 
 @[simp] theorem seriesInv_zero (φ : ℕ → (M →ₗ[R] M)) : seriesInv φ 0 = LinearMap.id := by
   rw [seriesInv]
@@ -1242,14 +1242,14 @@ theorem exists_lieEquiv_trivialFormalSeries_of_isInfinitesimallyRigid
     Nat.rec
       ⟨μ, hμ, fun k hk1 hk0 ↦ (Nat.not_succ_le_zero _ (hk1.trans hk0)).elim,
         seriesId, rfl, fun u v ↦ by simp⟩
-      fun m s ↦ (hstep_fn m s).1
+      fun m s ↦ (hstep_fn m s).val
   have hstab (n m : ℕ) (hnm : n ≤ m) : (seq m).φ n = (seq n).φ n := by
     induction m with
     | zero => obtain rfl := Nat.le_zero.mp hnm; rfl
     | succ m ih =>
       rcases eq_or_lt_of_le hnm with rfl | hlt
       · rfl
-      · rw [(hstep_fn m (seq m)).2 n (Nat.lt_succ_iff.mp hlt), ih (Nat.lt_succ_iff.mp hlt)]
+      · rw [(hstep_fn m (seq m)).property n (Nat.lt_succ_iff.mp hlt), ih (Nat.lt_succ_iff.mp hlt)]
   let φ_lim : ℕ → (L →ₗ[R] L) := fun n ↦ (seq n).φ n
   have hφ_lim0 : φ_lim 0 = LinearMap.id := (seq 0).hφ0
   have hintertwine_lim (u v : FormalSeriesModule R L) :

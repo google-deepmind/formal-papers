@@ -46,6 +46,11 @@ with transition probabilities `false ↦ true` equal to `α` and `true ↦ false
   `InformationTheory.pmfShannonEntropyReal_twoStatePrefixPMF`: exact finite-horizon Shannon entropy
   `Real.binEntropy q + n * (q * Real.binEntropy β + (1 - q) * Real.binEntropy α)` of the
   stationary length-`(n + 1)` chain.
+
+## References
+
+* Aditya Narayan Ravi, Ilan Shomorony, *Fundamental Limits of Non-Adaptive Group Testing with
+  Markovian Correlation*, arXiv:2501.12588 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,14 +70,16 @@ section KernelAndStationarity
 `false`. -/
 def boolPMF (p : unitInterval) : PMF Bool :=
   PMF.ofFintype (fun b : Bool ↦ if b then ENNReal.ofReal (p : ℝ) else ENNReal.ofReal (1 - (p : ℝ)))
-    (by rw [Fintype.sum_bool]; simp [← ENNReal.ofReal_add p.2.1 (sub_nonneg.2 p.2.2)])
+    (by rw [Fintype.sum_bool]; simp [← ENNReal.ofReal_add p.property.1 (sub_nonneg.2 p.property.2)])
 
 /-- Definitional unfolding of `boolPMF`. -/
 lemma boolPMF_def (p : unitInterval) :
     boolPMF p =
       PMF.ofFintype
         (fun b : Bool ↦ if b then ENNReal.ofReal (p : ℝ) else ENNReal.ofReal (1 - (p : ℝ)))
-        (by rw [Fintype.sum_bool]; simp [← ENNReal.ofReal_add p.2.1 (sub_nonneg.2 p.2.2)]) := by
+        (by
+          rw [Fintype.sum_bool]
+          simp [← ENNReal.ofReal_add p.property.1 (sub_nonneg.2 p.property.2)]) := by
   rfl
 
 /-- Pointwise evaluation of `boolPMF p` on `b : Bool`. -/
@@ -89,11 +96,11 @@ lemma boolPMF_def (p : unitInterval) :
 
 /-- Real-valued mass assigned to `true` by `boolPMF p`. -/
 theorem toReal_boolPMF_true (p : unitInterval) : (boolPMF p true).toReal = (p : ℝ) := by
-  rw [boolPMF_true, ENNReal.toReal_ofReal p.2.1]
+  rw [boolPMF_true, ENNReal.toReal_ofReal p.property.1]
 
 /-- Real-valued mass assigned to `false` by `boolPMF p`. -/
 theorem toReal_boolPMF_false (p : unitInterval) : (boolPMF p false).toReal = 1 - (p : ℝ) := by
-  rw [boolPMF_false, ENNReal.toReal_ofReal (sub_nonneg.2 p.2.2)]
+  rw [boolPMF_false, ENNReal.toReal_ofReal (sub_nonneg.2 p.property.2)]
 
 /-- Real-valued singleton measure of `{true}` under `(boolPMF p).toMeasure`. -/
 theorem boolPMF_toMeasure_real_true (p : unitInterval) :
@@ -217,13 +224,14 @@ theorem one_sub_twoStateStatProb {α β : ℝ} (h : α + β ≠ 0) :
 The positivity hypothesis excludes the degenerate identity chain `α = β = 0` (for which every
 distribution on `Bool` is stationary) and ensures uniqueness of the stationary law. -/
 def twoStateStatPMF (α β : unitInterval) (_h : 0 < (α : ℝ) + (β : ℝ)) : PMF Bool :=
-  boolPMF ⟨twoStateStatProb α β, twoStateStatProb_nonneg α.2.1 β.2.1,
-    twoStateStatProb_le_one α.2.1 β.2.1⟩
+  boolPMF ⟨twoStateStatProb α β, twoStateStatProb_nonneg α.property.1 β.property.1,
+    twoStateStatProb_le_one α.property.1 β.property.1⟩
 
 /-- Definitional unfolding of `twoStateStatPMF`. -/
 lemma twoStateStatPMF_def (α β : unitInterval) (h : 0 < (α : ℝ) + (β : ℝ)) :
-    twoStateStatPMF α β h = boolPMF ⟨twoStateStatProb α β, twoStateStatProb_nonneg α.2.1 β.2.1,
-      twoStateStatProb_le_one α.2.1 β.2.1⟩ := by rfl
+    twoStateStatPMF α β h = boolPMF ⟨twoStateStatProb α β,
+      twoStateStatProb_nonneg α.property.1 β.property.1,
+      twoStateStatProb_le_one α.property.1 β.property.1⟩ := by rfl
 
 /-- Stationary mass of `true` under `twoStateStatPMF α β h`. -/
 @[simp] theorem twoStateStatPMF_true (α β : unitInterval) (h : 0 < (α : ℝ) + (β : ℝ)) :
@@ -236,13 +244,14 @@ lemma twoStateStatPMF_def (α β : unitInterval) (h : 0 < (α : ℝ) + (β : ℝ
 /-- Real-valued stationary mass of `true` under `twoStateStatPMF α β h`. -/
 theorem toReal_twoStateStatPMF_true (α β : unitInterval) (h : 0 < (α : ℝ) + (β : ℝ)) :
     (twoStateStatPMF α β h true).toReal = twoStateStatProb α β := by
-  rw [twoStateStatPMF_true, ENNReal.toReal_ofReal (twoStateStatProb_nonneg α.2.1 β.2.1)]
+  rw [twoStateStatPMF_true,
+    ENNReal.toReal_ofReal (twoStateStatProb_nonneg α.property.1 β.property.1)]
 
 /-- Real-valued stationary mass of `false` under `twoStateStatPMF α β h`. -/
 theorem toReal_twoStateStatPMF_false (α β : unitInterval) (h : 0 < (α : ℝ) + (β : ℝ)) :
     (twoStateStatPMF α β h false).toReal = 1 - twoStateStatProb α β := by
   rw [twoStateStatPMF_false,
-    ENNReal.toReal_ofReal (sub_nonneg.2 (twoStateStatProb_le_one α.2.1 β.2.1))]
+    ENNReal.toReal_ofReal (sub_nonneg.2 (twoStateStatProb_le_one α.property.1 β.property.1))]
 
 /-- Real-valued singleton measure of `{true}` under `(twoStateStatPMF α β h).toMeasure`. -/
 @[simp] theorem twoStateStatPMF_toMeasure_real_true (α β : unitInterval)
@@ -267,8 +276,9 @@ private lemma stat_flux_eq (α β : unitInterval) (h : 0 < (α : ℝ) + (β : �
 theorem isReversible_twoStateKernel (α β : unitInterval) (h : 0 < (α : ℝ) + (β : ℝ)) :
     (twoStateKernel α β).IsReversible (twoStateStatPMF α β h).toMeasure := by
   rw [twoStateKernel_def, Kernel.isReversible_ofPMF_toMeasure_iff]
-  have h1q : 0 ≤ 1 - twoStateStatProb α β := sub_nonneg.2 (twoStateStatProb_le_one α.2.1 β.2.1)
-  have hq : 0 ≤ twoStateStatProb α β := twoStateStatProb_nonneg α.2.1 β.2.1
+  have h1q : 0 ≤ 1 - twoStateStatProb α β :=
+    sub_nonneg.2 (twoStateStatProb_le_one α.property.1 β.property.1)
+  have hq : 0 ≤ twoStateStatProb α β := twoStateStatProb_nonneg α.property.1 β.property.1
   intro x y
   cases x <;> cases y <;> simp only [twoStateStepPMF_false, twoStateStepPMF_true, boolPMF_false,
     boolPMF_true, twoStateStatPMF_false, twoStateStatPMF_true, unitInterval.coe_symm_eq,
@@ -316,7 +326,7 @@ private lemma twoStateKernel_pow_succ_real_true (α β : unitInterval) (m : ℕ)
   have h1 : (twoStateKernel α β ^ (m + 1)) x {true} =
       (twoStateKernel α β ^ m) x {true} * twoStateKernel α β true {true} +
       (twoStateKernel α β ^ m) x {false} * twoStateKernel α β false {true} := by
-    rw [Kernel.pow_add_apply_singleton (twoStateKernel α β) m 1 x true, pow_one, tsum_fintype,
+    rw [Kernel.pow_add_apply_eq_tsum (twoStateKernel α β) m 1 x {true}, pow_one, tsum_fintype,
       Fintype.sum_bool]
   have hnt : ∀ a b : Bool, (twoStateKernel α β ^ m) x {a} * twoStateKernel α β a {b} ≠ ⊤ :=
     fun a b ↦ ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _)
@@ -359,8 +369,8 @@ theorem twoStateKernel_pow_true_false_real (α β : unitInterval) (m : ℕ) :
       1 - ((β : ℝ) / ((α : ℝ) + (β : ℝ))) * (1 - (1 - (α : ℝ) - (β : ℝ)) ^ m) from by
         linarith [hcomp m, ih]]
     by_cases hab : (α : ℝ) + (β : ℝ) = 0
-    · have hα0 : (α : ℝ) = 0 := by linarith [α.2.1, β.2.1]
-      have hβ0 : (β : ℝ) = 0 := by linarith [α.2.1, β.2.1]
+    · have hα0 : (α : ℝ) = 0 := by linarith [α.property.1, β.property.1]
+      have hβ0 : (β : ℝ) = 0 := by linarith [α.property.1, β.property.1]
       simp [hα0, hβ0]
     · rw [pow_succ']; field_simp; ring
 
@@ -379,7 +389,7 @@ theorem twoStateKernel_pow_true_false_real_le (α β : unitInterval)
     ((twoStateKernel α β ^ m) true).real {false} ≤ (β : ℝ) / ((α : ℝ) + (β : ℝ)) := by
   rw [twoStateKernel_pow_true_false_real]
   simpa using mul_le_mul_of_nonneg_left (sub_le_self 1 (pow_nonneg (by linarith) m))
-    (div_nonneg β.2.1 (add_nonneg α.2.1 β.2.1))
+    (div_nonneg β.property.1 (add_nonneg α.property.1 β.property.1))
 
 /-- Stationary-complement upper bound on `((twoStateKernel α β ^ m) true).real {false}` when
 `0 < α + β` and `α + β ≤ 1`. -/
@@ -412,8 +422,8 @@ theorem twoStateKernel_pow_false_true_real (α β : unitInterval) (m : ℕ) :
       kernel_pow_real_bool_add (twoStateKernel α β) m true]
   rw [h1, twoStateKernel_pow_true_false_real]
   by_cases hab : (α : ℝ) + (β : ℝ) = 0
-  · have hα0 : (α : ℝ) = 0 := by linarith [α.2.1, β.2.1]
-    have hβ0 : (β : ℝ) = 0 := by linarith [α.2.1, β.2.1]
+  · have hα0 : (α : ℝ) = 0 := by linarith [α.property.1, β.property.1]
+    have hβ0 : (β : ℝ) = 0 := by linarith [α.property.1, β.property.1]
     simp [hα0, hβ0]
   · field_simp; ring
 
@@ -425,7 +435,7 @@ theorem twoStateKernel_pow_false_true_real_le (α β : unitInterval)
     ((twoStateKernel α β ^ m) false).real {true} ≤ (α : ℝ) / ((α : ℝ) + (β : ℝ)) := by
   rw [twoStateKernel_pow_false_true_real]
   simpa using mul_le_mul_of_nonneg_left (sub_le_self 1 (pow_nonneg (by linarith) m))
-    (div_nonneg α.2.1 (add_nonneg α.2.1 β.2.1))
+    (div_nonneg α.property.1 (add_nonneg α.property.1 β.property.1))
 
 /-- Exact `m`-step excess probability
 `((twoStateKernel α β ^ m) false).real {false} - (1 - q) = q * (1 - α - β) ^ m`. -/
@@ -512,7 +522,7 @@ theorem twoStatePrefixPMF_apply (α β : unitInterval) (μ₀ : PMF Bool) (n : �
     twoStatePrefixPMF α β μ₀ n w =
       if hn : 0 < n then
         μ₀ (w ⟨0, hn⟩) *
-          ∏ i : Fin (n - 1), twoStateStepPMF α β (w ⟨i.1, by omega⟩) (w ⟨i.1 + 1, by omega⟩)
+          ∏ i : Fin (n - 1), twoStateStepPMF α β (w ⟨i.val, by omega⟩) (w ⟨i.val + 1, by omega⟩)
       else 1 := by
   cases n with
   | zero => simp
@@ -522,7 +532,7 @@ theorem twoStatePrefixPMF_apply (α β : unitInterval) (μ₀ : PMF Bool) (n : �
 `markovChainLaw μ₀.toMeasure (twoStateKernel α β)`. -/
 theorem toMeasure_twoStatePrefixPMF (α β : unitInterval) (μ₀ : PMF Bool) (n : ℕ) :
     (twoStatePrefixPMF α β μ₀ n).toMeasure =
-      (markovChainLaw μ₀.toMeasure (twoStateKernel α β)).map (fun ω (i : Fin n) ↦ ω i.1) := by
+      (markovChainLaw μ₀.toMeasure (twoStateKernel α β)).map (fun ω (i : Fin n) ↦ ω i.val) := by
   refine Measure.ext_of_singleton fun w ↦ ?_
   rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton w)]
   cases n with
@@ -554,17 +564,17 @@ open ProbabilityTheory
 /-- One-step conditional Shannon entropy of `ω (n + 1)` given the prefix `(ω 0, …, ω n)` for a
 two-state Markov chain started from any initial `PMF` `μ₀`. -/
 theorem condEntropyRVReal_twoStateMarkov_last (α β : unitInterval) (μ₀ : PMF Bool) (n : ℕ) :
-    condEntropyRVReal (fun ω : ℕ → Bool ↦ ω (n + 1)) (fun ω (i : Fin (n + 1)) ↦ ω i.1)
+    condEntropyRVReal (fun ω : ℕ → Bool ↦ ω (n + 1)) (fun ω (i : Fin (n + 1)) ↦ ω i.val)
       (markovChainLaw μ₀.toMeasure (twoStateKernel α β)) =
       ((markovChainLaw μ₀.toMeasure (twoStateKernel α β)).map (fun ω ↦ ω n)).real {true} *
         Real.binEntropy (β : ℝ) +
       ((markovChainLaw μ₀.toMeasure (twoStateKernel α β)).map (fun ω ↦ ω n)).real {false} *
         Real.binEntropy (α : ℝ) := by
   set Q := markovChainLaw μ₀.toMeasure (twoStateKernel α β)
-  set V : (ℕ → Bool) → (Fin (n + 1) → Bool) := fun ω i ↦ ω i.1
+  set V : (ℕ → Bool) → (Fin (n + 1) → Bool) := fun ω i ↦ ω i.val
   set U : (ℕ → Bool) → Bool := fun ω ↦ ω (n + 1)
-  have hprefix : ∀ k, Measurable (fun (ω : ℕ → Bool) (i : Fin k) ↦ ω i.1) :=
-    fun k ↦ measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.1
+  have hprefix : ∀ k, Measurable (fun (ω : ℕ → Bool) (i : Fin k) ↦ ω i.val) :=
+    fun k ↦ measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.val
   have hV : Measurable V := hprefix (n + 1)
   have hU : Measurable U := measurable_pi_apply (n + 1)
   set ρ := Q.map fun ω ↦ (U ω, V ω)
@@ -574,17 +584,17 @@ theorem condEntropyRVReal_twoStateMarkov_last (α β : unitInterval) (μ₀ : PM
     intro y w
     let w' : Fin (n + 2) → Bool := Fin.snoc (α := fun _ ↦ Bool) w y
     have hpre : (fun ω : ℕ → Bool ↦ (U ω, V ω)) ⁻¹' {(y, w)} =
-        (fun ω (i : Fin (n + 2)) ↦ ω i.1) ⁻¹' {w'} := by
+        (fun ω (i : Fin (n + 2)) ↦ ω i.val) ⁻¹' {w'} := by
       ext ω
       simp only [Set.mem_preimage, Set.mem_singleton_iff, Prod.mk.injEq, funext_iff, U, V, w']
       exact ⟨fun ⟨h1, h2⟩ ↦ Fin.lastCases (by rw [Fin.snoc_last (α := fun _ ↦ Bool)]; exact h1)
         (fun j ↦ by rw [Fin.snoc_castSucc (α := fun _ ↦ Bool)]; exact h2 j), fun h ↦
         ⟨by simpa [Fin.snoc_last (α := fun _ ↦ Bool)] using h (Fin.last (n + 1)),
           fun j ↦ by simpa [Fin.snoc_castSucc (α := fun _ ↦ Bool)] using h j.castSucc⟩⟩
-    have h1 : ρ {(y, w)} = (Q.map (fun ω (i : Fin (n + 2)) ↦ ω i.1)) {w'} := by
+    have h1 : ρ {(y, w)} = (Q.map (fun ω (i : Fin (n + 2)) ↦ ω i.val)) {w'} := by
       rw [Measure.map_apply (hU.prodMk hV) (measurableSet_singleton _), hpre,
         Measure.map_apply (hprefix (n + 2)) (measurableSet_singleton w')]
-    have h2 : (Q.map (fun ω (i : Fin (n + 2)) ↦ ω i.1)) {w'} =
+    have h2 : (Q.map (fun ω (i : Fin (n + 2)) ↦ ω i.val)) {w'} =
         (Q.map V) {w} * twoStateStepPMF α β (w (Fin.last n)) y := by
       rw [markovChainLaw_map_prefix_apply_singleton, markovChainLaw_map_prefix_apply_singleton]
       simp only [w', Fin.prod_univ_castSucc, twoStateKernel_apply_singleton]
@@ -617,9 +627,9 @@ theorem condEntropyRVReal_twoStateMarkov_last (α β : unitInterval) (μ₀ : PM
         rw [div_mul_cancel_left₀ hw _, Real.log_inv, Real.negMulLog]; ring
       simp_rw [hjoint, hterm, ← Finset.mul_sum]; congr 1; rw [Fintype.sum_bool]
       cases w (Fin.last n)
-      · simp [ENNReal.toReal_ofReal α.2.1, ENNReal.toReal_ofReal (sub_nonneg.2 α.2.2),
+      · simp [ENNReal.toReal_ofReal α.property.1, ENNReal.toReal_ofReal (sub_nonneg.2 α.property.2),
           Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
-      · simp [ENNReal.toReal_ofReal β.2.1, ENNReal.toReal_ofReal (sub_nonneg.2 β.2.2),
+      · simp [ENNReal.toReal_ofReal β.property.1, ENNReal.toReal_ofReal (sub_nonneg.2 β.property.2),
           ← Real.binEntropy_one_sub (β : ℝ),
           Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, add_comm]
   rw [Finset.sum_congr rfl fun w _ ↦ hinner w]
@@ -655,18 +665,18 @@ theorem condEntropyRVReal_twoStateMarkov_last (α β : unitInterval) (μ₀ : PM
 process `(ω 0, …, ω n)` of length `n + 1`. -/
 theorem shannonEntropyRVReal_twoStateMarkov (α β : unitInterval) (h : 0 < (α : ℝ) + (β : ℝ))
     (n : ℕ) :
-    shannonEntropyRVReal (fun ω (i : Fin (n + 1)) ↦ ω i.1)
+    shannonEntropyRVReal (fun ω (i : Fin (n + 1)) ↦ ω i.val)
       (markovChainLaw (twoStateStatPMF α β h).toMeasure (twoStateKernel α β)) =
       Real.binEntropy (twoStateStatProb α β) +
         (n : ℝ) * (twoStateStatProb α β * Real.binEntropy (β : ℝ) +
           (1 - twoStateStatProb α β) * Real.binEntropy (α : ℝ)) := by
   set P := markovChainLaw (twoStateStatPMF α β h).toMeasure (twoStateKernel α β)
-  have hprefix : ∀ k, Measurable (fun (ω : ℕ → Bool) (i : Fin k) ↦ ω i.1) :=
-    fun k ↦ measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.1
+  have hprefix : ∀ k, Measurable (fun (ω : ℕ → Bool) (i : Fin k) ↦ ω i.val) :=
+    fun k ↦ measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.val
   induction n with
   | zero =>
     let e : (Fin 1 → Bool) ≃ᵐ Bool := MeasurableEquiv.funUnique (Fin 1) Bool
-    have h0 : shannonEntropyRVReal (fun ω (i : Fin 1) ↦ ω i.1) P =
+    have h0 : shannonEntropyRVReal (fun ω (i : Fin 1) ↦ ω i.val) P =
         shannonEntropyRVReal (fun ω : ℕ → Bool ↦ ω 0) P :=
       (shannonEntropyRVReal_comp_equiv e (hprefix 1).aemeasurable).symm
     rw [h0, shannonEntropyRVReal_def, markovChainLaw_map_eval_zero, shannonEntropyReal_toMeasure,
@@ -675,8 +685,8 @@ theorem shannonEntropyRVReal_twoStateMarkov (α β : unitInterval) (h : 0 < (α 
     let e : (Fin (m + 2) → Bool) ≃ᵐ Bool × (Fin (m + 1) → Bool) :=
       ⟨(Fin.snocEquiv (fun _ : Fin (m + 2) ↦ Bool)).symm,
         Measurable.of_discrete, Measurable.of_discrete⟩
-    have heq : (fun ω : ℕ → Bool ↦ (ω (m + 1), fun i : Fin (m + 1) ↦ ω i.1)) =
-        e ∘ (fun ω (i : Fin (m + 2)) ↦ ω i.1) := by
+    have heq : (fun ω : ℕ → Bool ↦ (ω (m + 1), fun i : Fin (m + 1) ↦ ω i.val)) =
+        e ∘ (fun ω (i : Fin (m + 2)) ↦ ω i.val) := by
       funext ω; ext1 <;> [rfl; (funext j; rfl)]
     rw [← shannonEntropyRVReal_comp_equiv e (hprefix (m + 2)).aemeasurable, ← heq,
       shannonEntropyRVReal_prod_eq_right (measurable_pi_apply (m + 1)).aemeasurable

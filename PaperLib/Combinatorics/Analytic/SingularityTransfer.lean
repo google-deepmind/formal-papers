@@ -57,6 +57,12 @@ asymptotic equivalences for their coefficients, together with classical combinat
   `Nat.isEquivalent_catalan`: central binomial and Catalan number asymptotics.
 - `PowerSeries.isEquivalent_coeff_rootedTreeSeries_real`: Cayley rooted labeled tree generating
   series coefficient asymptotics.
+
+## References
+
+* Bernhard Gittenberger, Zbigniew Gołębiewski, *On the number of lambda terms with prescribed
+  size of their De Bruijn representation*, arXiv:1509.06139 (2015) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -275,7 +281,7 @@ private theorem tendsto_rpow_mul_pow_of_lt_one (s : ℝ) {q : ℝ} (hq0 : 0 ≤ 
     filter_upwards with n
     simp only [Function.comp_apply, neg_neg]
     rw [show Real.log q * (n : ℝ) = (n : ℝ) * Real.log q by ring,
-      Real.exp_nat_mul, Real.exp_log hq]
+      Real.exp_natCast_mul, Real.exp_log hq]
 
 namespace PowerSeries
 
@@ -558,7 +564,7 @@ theorem isEquivalent_coeff_rootedTreeSeries_real :
   have hn_ne : (n : ℝ) ≠ 0 := hn_pos.ne'
   have hfac_ne : (n ! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
   have hexp_pow : (Real.exp 1) ^ n = Real.exp n := by
-    rw [← Real.exp_nat_mul, mul_one]
+    rw [← Real.exp_natCast_mul, mul_one]
   have hpow_pred : (n : ℝ) ^ (n - 1) * (n : ℝ) = (n : ℝ) ^ n := by
     rw [← pow_succ, Nat.sub_add_cancel hn]
   have hrpow : (n : ℝ) ^ (3 / 2 : ℝ) = (n : ℝ) * Real.sqrt n := by

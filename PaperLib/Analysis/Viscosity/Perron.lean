@@ -36,6 +36,12 @@ subsolution/supersolution barriers agreeing on $\partial\Omega$.
   continuous barriers.
 * `Viscosity.existsUnique_dirichlet_solution_ball_fin2`: concrete non-vacuity witness on the unit
   ball in $\mathbb{R}^2$ for $-\Delta u + u = 0$ with zero boundary data.
+
+## References
+
+* Isabeau Birindelli, Giulio Galise, Hitoshi Ishii, *Balance between degenerate elliptic
+  operators and coercive Hamiltonians*, arXiv:2608.02198 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -216,7 +222,7 @@ private lemma upperSemicontinuousOn_glue_ball {Ω : Set E}
   intro x hx c hc
   dsimp only at hc
   by_cases hxb : x ∈ Metric.ball x₀ r
-  · split_ifs at hc; rw [max_lt_iff] at hc
+  · split_ifs at hc; rw [gt_iff_lt, max_lt_iff] at hc
     rw [eventually_nhdsWithin_iff]
     filter_upwards [Metric.isOpen_ball.mem_nhds hxb,
       eventually_nhdsWithin_iff.mp (hu_usc x hx c hc.1),

@@ -711,8 +711,8 @@ theorem IsADRegularSet.isLocallyConstant_scalarLayerPotential_zero (hE : IsADReg
     IsLocallyConstant ((Eᶜ : Set (EuclideanSpace ℝ (Fin 1))).domRestrict
       (scalarLayerPotential 0 K E f)) :=
   (IsLocallyConstant.iff_eventually_eq _).mpr fun x₀ ↦
-    continuous_subtype_val.continuousAt.eventually
-      (hE.eventuallyEq_scalarLayerPotential_zero hK f x₀.2)
+    continuous_subtypeVal.continuousAt.eventually
+      (hE.eventuallyEq_scalarLayerPotential_zero hK f x₀.property)
 
 /-- For $0$-ADR $E \subseteq \mathbb{R}^1$, $C^2$ odd $0$-homogeneous $K$, and $f$,
 $\mathcal{S}_{0,K,E} f$ has Fréchet derivative $0$ at every $x_0 \in E^c$. -/

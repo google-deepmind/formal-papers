@@ -32,6 +32,12 @@ witnesses.
 - `ProbabilityTheory.measureReal_smallCount_largeCompensator_le_exp_neg_sq`
 - `ProbabilityTheory.exists_supermartingale_doleansCountingExp`
 - `ProbabilityTheory.exists_not_supermartingale_doleansCountingExp_doubleJump`
+
+## References
+
+* Maciej Głuchowski, Georg Menz, *A sharp survival threshold for branching Brownian motion in a
+  self-generated resource environment*, arXiv:2610.21476 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

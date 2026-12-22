@@ -59,6 +59,12 @@ canonical `Mathlib` and `PaperLib` carriers:
   `TopologicalSpace.isCechCompleteSpace_Ioo_zero_one_real`,
   `TopologicalSpace.not_isCechCompleteSpace_rat`,
   `TopologicalSpace.not_isCechCompleteSpace_indiscrete_fin_two`: positive and negative witnesses.
+
+## References
+
+* Francisco Javier García Pacheco, Álvaro García Zambrano, Fernando Rambla Barreno, *The Baire
+  property in uniform spaces: a survey*, arXiv:2605.18225 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -413,7 +419,7 @@ theorem IsClosed.isCechCompleteSpace {X : Type u} [TopologicalSpace X] [IsCechCo
     · rintro ⟨⟨x, hxs⟩, hEq⟩
       exact ⟨x, congrArg Subtype.val hEq⟩
   rw [← hpre]
-  exact IsCechCompleteSpace.isGδ_range_stoneCechUnit.preimage continuous_subtype_val
+  exact IsCechCompleteSpace.isGδ_range_stoneCechUnit.preimage continuous_subtypeVal
 
 /-- Every $G_\delta$ subset of a Čech-complete space is Čech-complete in the subspace topology. -/
 theorem IsGδ.isCechCompleteSpace {X : Type u} [TopologicalSpace X] [IsCechCompleteSpace X]
@@ -446,7 +452,7 @@ theorem IsGδ.isCechCompleteSpace {X : Type u} [TopologicalSpace X] [IsCechCompl
       have hxU : x ∈ U n := mem_iInter.mp (hs_eq ▸ hxs) n
       rwa [← hOU n] at hxU
   rw [← hpre]
-  exact hG.preimage continuous_subtype_val
+  exact hG.preimage continuous_subtypeVal
 
 /-- Every open subset of a Čech-complete space is Čech-complete in the subspace topology. -/
 theorem IsOpen.isCechCompleteSpace {X : Type u} [TopologicalSpace X] [IsCechCompleteSpace X]

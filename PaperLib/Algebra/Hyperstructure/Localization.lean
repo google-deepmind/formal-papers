@@ -50,6 +50,11 @@ conditions, and multiplicative submonoid localization `S⁻¹ R` (`KrasnerLocali
   `KrasnerLocalization.mapIdeal`, `KrasnerLocalization.mapIdeal_eq_top_iff`,
   `KrasnerLocalization.nilradical_eq_mapIdeal`, `KrasnerLocalization.primeOrderIso`,
   `exists_krasnerLocalization_discreteHyper_int_powers_two`.
+
+## References
+
+* Reza Ameri, Behnam Afshar, *Zariski topology of (Krasner) hyperrings*, arXiv:2502.15748 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -489,12 +494,12 @@ theorem radical_eq_sInf (I : Hyperideal R) :
             let ⟨J, hJ, haJ⟩ := Set.mem_iUnion₂.mp ha
             Set.mem_iUnion₂.mpr ⟨J, hJ, J.mul_right_mem r haJ⟩ }
       have hub : I ≤ ub ∧ ∀ n : ℕ, x ^ n ∉ ub :=
-        ⟨J₀.2.1.trans fun _ hy ↦ Set.mem_iUnion₂.mpr ⟨J₀.1, ⟨J₀, hJ₀, rfl⟩, hy⟩,
-         fun n hn ↦ let ⟨_, ⟨J, _, rfl⟩, hnJ⟩ := Set.mem_iUnion₂.mp hn; J.2.2 n hnJ⟩
-      ⟨⟨ub, hub⟩, fun J hJ _ hy ↦ Set.mem_iUnion₂.mpr ⟨J.1, ⟨J, hJ, rfl⟩, hy⟩⟩
-  let P := Psub.1
-  have hIP : I ≤ P := Psub.2.1
-  have hxP : ∀ n : ℕ, x ^ n ∉ P := Psub.2.2
+        ⟨J₀.property.1.trans fun _ hy ↦ Set.mem_iUnion₂.mpr ⟨J₀.val, ⟨J₀, hJ₀, rfl⟩, hy⟩,
+         fun n hn ↦ let ⟨_, ⟨J, _, rfl⟩, hnJ⟩ := Set.mem_iUnion₂.mp hn; J.property.2 n hnJ⟩
+      ⟨⟨ub, hub⟩, fun J hJ _ hy ↦ Set.mem_iUnion₂.mpr ⟨J.val, ⟨J, hJ, rfl⟩, hy⟩⟩
+  let P := Psub.val
+  have hIP : I ≤ P := Psub.property.1
+  have hxP : ∀ n : ℕ, x ^ n ∉ P := Psub.property.2
   have hPprime : P.IsPrime := by
     refine isPrime_iff_mem_mul.mpr ⟨fun htop ↦ hxP 0 (htop ▸ trivial), fun a b hab ↦ ?_⟩
     by_contra! hnot
@@ -1011,7 +1016,7 @@ theorem mapIdeal_eq_top_iff (S : Submonoid R) (I : Hyperideal R) :
     rcases mk_eq_mk_iff.mp heq' with ⟨u, hu⟩
     have hus : ((u * s : S) : R) = (u : R) * a := by
       simpa only [Submonoid.coe_mul, one_mul, OneMemClass.coe_one, mul_one] using hu
-    exact ⟨((u * s : S) : R), hus ▸ I.mul_left_mem u haI, (u * s).2⟩
+    exact ⟨((u * s : S) : R), hus ▸ I.mul_left_mem u haI, (u * s).property⟩
   · have h1 : (1 : KrasnerLocalization S) = mk S s ⟨s, hsS⟩ := (mk_self S ⟨s, hsS⟩).symm
     rw [h1]; exact mk_mem_mapIdeal hsI ⟨s, hsS⟩
 
@@ -1060,7 +1065,7 @@ lemma mapIdeal_isPrime {S : Submonoid R} {P : Hyperideal R} (hP : P.IsPrime)
   change mk S (r₁ * r₂) (s₁ * s₂) ∈ mapIdeal S P at hab
   rw [mk_mem_mapIdeal_iff] at hab; rcases hab with ⟨u, hu⟩
   rcases (Hyperideal.isPrime_iff_mem_mul.mp hP).2 u (r₁ * r₂) hu with huP | hrP
-  · exact False.elim (Set.disjoint_left.mp hdisj huP u.2)
+  · exact False.elim (Set.disjoint_left.mp hdisj huP u.property)
   · exact ((Hyperideal.isPrime_iff_mem_mul.mp hP).2 r₁ r₂ hrP).imp
       (fun h ↦ mk_mem_mapIdeal h s₁) (fun h ↦ mk_mem_mapIdeal h s₂)
 
@@ -1091,7 +1096,7 @@ lemma comap_mapIdeal_eq {S : Submonoid R} {P : Hyperideal R} (hP : P.IsPrime)
   rw [mk_mem_mapIdeal_iff]
   refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun hx ↦ ⟨1, by simpa using hx⟩⟩
   rcases (Hyperideal.isPrime_iff_mem_mul.mp hP).2 u x hu with huP | hxP
-  · exact False.elim (Set.disjoint_left.mp hdisj huP u.2)
+  · exact False.elim (Set.disjoint_left.mp hdisj huP u.property)
   · exact hxP
 
 /-- Order isomorphism between prime hyperideals of `R` disjoint from `S` and prime hyperideals
@@ -1099,16 +1104,17 @@ of `KrasnerLocalization S`. -/
 def primeOrderIso (S : Submonoid R) :
     {P : Hyperideal R // P.IsPrime ∧ Disjoint (P : Set R) S} ≃o
       {Q : Hyperideal (KrasnerLocalization S) // Q.IsPrime} where
-  toFun P := ⟨mapIdeal S P.1, mapIdeal_isPrime P.2.1 P.2.2⟩
-  invFun Q := ⟨Hyperideal.comap (locKrasnerHom S) Q.1,
-    comap_mkHom_isPrime Q.2, comap_mkHom_disjoint Q.2⟩
-  left_inv P := Subtype.ext (comap_mapIdeal_eq P.2.1 P.2.2)
-  right_inv Q := Subtype.ext (mapIdeal_comap_eq Q.1)
+  toFun P := ⟨mapIdeal S P.val, mapIdeal_isPrime P.property.1 P.property.2⟩
+  invFun Q := ⟨Hyperideal.comap (locKrasnerHom S) Q.val,
+    comap_mkHom_isPrime Q.property, comap_mkHom_disjoint Q.property⟩
+  left_inv P := Subtype.ext (comap_mapIdeal_eq P.property.1 P.property.2)
+  right_inv Q := Subtype.ext (mapIdeal_comap_eq Q.val)
   map_rel_iff' {P₁ P₂} :=
     ⟨fun h ↦ by
-      have h' : Hyperideal.comap (locKrasnerHom S) (mapIdeal S P₁.1) ≤
-          Hyperideal.comap (locKrasnerHom S) (mapIdeal S P₂.1) := fun _ hx ↦ h hx
-      rwa [comap_mapIdeal_eq P₁.2.1 P₁.2.2, comap_mapIdeal_eq P₂.2.1 P₂.2.2] at h',
+      have h' : Hyperideal.comap (locKrasnerHom S) (mapIdeal S P₁.val) ≤
+          Hyperideal.comap (locKrasnerHom S) (mapIdeal S P₂.val) := fun _ hx ↦ h hx
+      rwa [comap_mapIdeal_eq P₁.property.1 P₁.property.2, comap_mapIdeal_eq P₂.property.1
+          P₂.property.2] at h',
     fun h ↦ mapIdeal_mono S h⟩
 
 end Hyperring
@@ -1138,16 +1144,17 @@ noncomputable instance instKrasnerHyperfieldFraction {R : Type u} [CommKrasnerHy
     [IsKrasnerDomain R] : KrasnerHyperfield (KrasnerLocalization (nonZeroSubmonoid R)) :=
   let S := nonZeroSubmonoid R
   let invFn : R × S → KrasnerLocalization S := fun a ↦
-    by classical exact if ha : a.1 = 0 then 0 else mk S a.2.1 ⟨a.1, ha⟩
+    by classical exact if ha : a.1 = 0 then 0 else mk S a.2.val ⟨a.1, ha⟩
   let invMap : KrasnerLocalization S → KrasnerLocalization S :=
     Quotient.lift invFn fun a b ⟨u, hu⟩ ↦ by
       classical
-      have hab : a.1 * b.2 = b.1 * a.2 := domain_mul_left_cancel u.2 hu
+      have hab : a.1 * b.2 = b.1 * a.2 := domain_mul_left_cancel u.property hu
       dsimp only [invFn]
       split_ifs with ha hb hb
       · rfl
-      · exfalso; exact hb ((mul_eq_zero.mp (by rw [← hab, ha, zero_mul])).resolve_right a.2.2)
-      · exfalso; exact ha ((mul_eq_zero.mp (by rw [hab, hb, zero_mul])).resolve_right b.2.2)
+      · exfalso; exact hb ((mul_eq_zero.mp
+          (by rw [← hab, ha, zero_mul])).resolve_right a.2.property)
+      · exfalso; exact ha ((mul_eq_zero.mp (by rw [hab, hb, zero_mul])).resolve_right b.2.property)
       · exact mk_eq_mk_iff.mpr ⟨1, by
           simp only [OneMemClass.coe_one, one_mul]
           rw [mul_comm (a.2 : R) b.1, mul_comm (b.2 : R) a.1, hab]⟩
@@ -1155,7 +1162,7 @@ noncomputable instance instKrasnerHyperfieldFraction {R : Type u} [CommKrasnerHy
     inv := invMap
     exists_pair_ne := ⟨1, 0, fun h ↦ by
       rcases mk_eq_mk_iff.mp h with ⟨u, hu⟩
-      simp only [OneMemClass.coe_one, mul_one, mul_zero] at hu; exact u.2 hu⟩
+      simp only [OneMemClass.coe_one, mul_one, mul_zero] at hu; exact u.property hu⟩
     inv_zero := by
       classical
       change invFn (0, 1) = 0
@@ -1178,7 +1185,7 @@ section ConcreteWitness
 private lemma discreteHyper_int_powers_two_eq
     {u : Submonoid.powers (⟨(2 : ℤ)⟩ : DiscreteHyper ℤ)} {a b : ℤ}
     (h : (u : DiscreteHyper ℤ) * ⟨a⟩ = (u : DiscreteHyper ℤ) * ⟨b⟩) : a = b := by
-  rcases (Submonoid.mem_powers_iff (u : DiscreteHyper ℤ) ⟨(2 : ℤ)⟩).mp u.2 with ⟨k, hk⟩
+  rcases (Submonoid.mem_powers_iff (u : DiscreteHyper ℤ) ⟨(2 : ℤ)⟩).mp u.property with ⟨k, hk⟩
   have hval := congrArg DiscreteHyper.val h
   have hpow : (u : DiscreteHyper ℤ).val = (2 : ℤ) ^ k := by
     rw [← hk]; clear hk; induction k with

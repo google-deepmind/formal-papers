@@ -38,6 +38,12 @@ invariance of Barr-exactness and binary products across equivalences of categori
   `YangBaxter.isEmpty_equivalence_of_not_effective_of_isBarrExact`,
   `YangBaxter.isEmpty_equivalence_of_not_hasBinaryProducts`: categorical equivalence obstructions.
 - Positive and negative nontrivial separation witnesses for all main solution classes.
+
+## References
+
+* V. Bardakov, B. Chuzinov, I. Emel'yanenkov, M. Ivanov, T. Kozlovskaya, et al.,
+  *Set-theoretical solutions of simplex equations*, arXiv:2206.08906 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -293,25 +299,25 @@ theorem isLyubashenkoType_iff_exists_partition.{u} {X : Type u} (r : X × X → 
         ∃ (I : Type u) (π : X → I)
           (f g : ∀ i : I, {x : X // π x = i} → {x : X // π x = i}),
           (∀ i x, g i (f i x) = f i (g i x)) ∧
-            ∀ i (x y : {x : X // π x = i}), r (x.1, y.1) = ((f i x).1, (g i y).1) := by
+            ∀ i (x y : {x : X // π x = i}), r (x.val, y.val) = ((f i x).val, (g i y).val) := by
   constructor
   · rintro ⟨hq, s, f, g, hfs, hgs, hfg, hr⟩
     exact ⟨hq, Quotient s, Quotient.mk s,
-      fun _ x ↦ ⟨f x.1, (Quotient.sound (hfs x.1)).trans x.2⟩,
-      fun _ x ↦ ⟨g x.1, (Quotient.sound (hgs x.1)).trans x.2⟩,
-      fun _ x ↦ Subtype.ext (hfg x.1),
-      fun _ x y ↦ hr x.1 y.1 (Quotient.exact (x.2.trans y.2.symm))⟩
+      fun _ x ↦ ⟨f x.val, (Quotient.sound (hfs x.val)).trans x.property⟩,
+      fun _ x ↦ ⟨g x.val, (Quotient.sound (hgs x.val)).trans x.property⟩,
+      fun _ x ↦ Subtype.ext (hfg x.val),
+      fun _ x y ↦ hr x.val y.val (Quotient.exact (x.property.trans y.property.symm))⟩
   · rintro ⟨hq, I, π, f, g, hfg, hr⟩
     have hfib : ∀ (h : ∀ i : I, {x : X // π x = i} → {x : X // π x = i}) (i j : I)
-        (x : X) (hi : π x = i) (hj : π x = j), (h i ⟨x, hi⟩).1 = (h j ⟨x, hj⟩).1 := by
+        (x : X) (hi : π x = i) (hj : π x = j), (h i ⟨x, hi⟩).val = (h j ⟨x, hj⟩).val := by
       intro _ _ _ _ hi hj; subst hi hj; rfl
     refine ⟨hq, Setoid.ker π,
-      fun x ↦ (f (π x) ⟨x, rfl⟩).1, fun x ↦ (g (π x) ⟨x, rfl⟩).1,
-      fun x ↦ (f (π x) ⟨x, rfl⟩).2, fun x ↦ (g (π x) ⟨x, rfl⟩).2,
+      fun x ↦ (f (π x) ⟨x, rfl⟩).val, fun x ↦ (g (π x) ⟨x, rfl⟩).val,
+      fun x ↦ (f (π x) ⟨x, rfl⟩).property, fun x ↦ (g (π x) ⟨x, rfl⟩).property,
       fun x ↦ ?_, fun x y hxy ↦ ?_⟩
     · dsimp only
-      rw [hfib g _ (π x) _ rfl (f (π x) ⟨x, rfl⟩).2,
-        hfib f _ (π x) _ rfl (g (π x) ⟨x, rfl⟩).2]
+      rw [hfib g _ (π x) _ rfl (f (π x) ⟨x, rfl⟩).property,
+        hfib f _ (π x) _ rfl (g (π x) ⟨x, rfl⟩).property]
       exact congr_arg Subtype.val (hfg (π x) ⟨x, rfl⟩)
     · dsimp only
       rw [hfib g (π y) (π x) y rfl hxy.symm]
@@ -845,19 +851,21 @@ theorem IsLyubashenkoType.prod {X X' : Type*} {r : X × X → X × X} {r' : X' �
 theorem IsLyubashenkoType.sub {X : Type*} {r : X × X → X × X} (hr : IsLyubashenkoType r)
     (S : Set X) (hS : ∀ x ∈ S, ∀ y ∈ S, (r (x, y)).1 ∈ S ∧ (r (x, y)).2 ∈ S) :
     IsLyubashenkoType (fun p : S × S ↦
-      (⟨(r (p.1.1, p.2.1)).1, (hS p.1.1 p.1.2 p.2.1 p.2.2).1⟩,
-        ⟨(r (p.1.1, p.2.1)).2, (hS p.1.1 p.1.2 p.2.1 p.2.2).2⟩)) := by
+      (⟨(r (p.1.val, p.2.val)).1, (hS p.1.val p.1.property p.2.val p.2.property).1⟩,
+        ⟨(r (p.1.val, p.2.val)).2, (hS p.1.val p.1.property p.2.val p.2.property).2⟩)) := by
   rcases hr with ⟨hq, s, f, g, hfs, hgs, hfg, hsr⟩
-  have hfS : ∀ x : S, f x.1 ∈ S := fun x ↦ by
-    have hm := (hS x.1 x.2 x.1 x.2).1; rw [hsr x.1 x.1 (s.refl x.1)] at hm; exact hm
-  have hgS : ∀ x : S, g x.1 ∈ S := fun x ↦ by
-    have hm := (hS x.1 x.2 x.1 x.2).2; rw [hsr x.1 x.1 (s.refl x.1)] at hm; exact hm
+  have hfS : ∀ x : S, f x.val ∈ S := fun x ↦ by
+    have hm := (hS x.val x.property x.val x.property).1; rw [hsr x.val x.val
+        (s.refl x.val)] at hm; exact hm
+  have hgS : ∀ x : S, g x.val ∈ S := fun x ↦ by
+    have hm := (hS x.val x.property x.val x.property).2; rw [hsr x.val x.val
+        (s.refl x.val)] at hm; exact hm
   refine ⟨(isQYBESolution_iff_forall _).mpr fun x y z ↦ ?_,
-    Setoid.comap Subtype.val s, fun x ↦ ⟨f x.1, hfS x⟩, fun x ↦ ⟨g x.1, hgS x⟩,
-    fun x ↦ hfs x.1, fun x ↦ hgs x.1, fun x ↦ Subtype.ext (hfg x.1), fun x y hxy ↦ ?_⟩
-  · have hq' := (isQYBESolution_iff_forall r).mp hq x.1 y.1 z.1
+    Setoid.comap Subtype.val s, fun x ↦ ⟨f x.val, hfS x⟩, fun x ↦ ⟨g x.val, hgS x⟩,
+    fun x ↦ hfs x.val, fun x ↦ hgs x.val, fun x ↦ Subtype.ext (hfg x.val), fun x y hxy ↦ ?_⟩
+  · have hq' := (isQYBESolution_iff_forall r).mp hq x.val y.val z.val
     simpa only [map12_apply, map13_apply, map23_apply, Prod.mk.injEq, Subtype.mk.injEq] using hq'
-  · have h := hsr x.1 y.1 hxy
+  · have h := hsr x.val y.val hxy
     exact Prod.ext (Subtype.ext (congr_arg Prod.fst h)) (Subtype.ext (congr_arg Prod.snd h))
 
 /-- Explicit binary product object of two QYBE solutions in `YangBaxter.QSolCat`. -/

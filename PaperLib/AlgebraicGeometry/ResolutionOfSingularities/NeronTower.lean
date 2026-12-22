@@ -67,7 +67,7 @@ theorem subring_closure_pow_eq_top_of_finite_etale_local {R₀ B : Type u} [Comm
     refine ⟨fun h ↦ h.map S.subtype, fun h ↦ ?_⟩
     obtain ⟨u, hu⟩ := h
     have hinv_mem : (↑u⁻¹ : B) ∈ S :=
-      hunit_mem a.2 (hu ▸ u.isUnit) ↑u⁻¹ (by rw [← hu]; exact u.mul_inv)
+      hunit_mem a.property (hu ▸ u.isUnit) ↑u⁻¹ (by rw [← hu]; exact u.mul_inv)
     have hmul : a * ⟨↑u⁻¹, hinv_mem⟩ = 1 :=
       Subtype.ext (by change (a : B) * ↑u⁻¹ = 1; rw [← hu]; exact u.mul_inv)
     exact ⟨⟨a, ⟨↑u⁻¹, hinv_mem⟩, hmul, mul_comm a ⟨↑u⁻¹, hinv_mem⟩ ▸ hmul⟩, rfl⟩
@@ -162,7 +162,7 @@ theorem subring_closure_pow_eq_top_of_finite_etale_local {R₀ B : Type u} [Comm
   rw [← ha]
   change (a : B) * 1 ∈ S
   rw [mul_one]
-  exact a.2
+  exact a.property
 
 end FiniteEtalePow
 
@@ -179,12 +179,12 @@ private lemma isAlgebraic_of_eq_adjoinPow {k κ : Type u} [Field k] [Field κ] [
   have hFinTr : FinTrdeg FK_if K := by
     obtain ⟨S, hS⟩ := hK_fg
     let S_K : Finset K := S.attach.image fun x ↦
-      ⟨x.1, hS ▸ IntermediateField.subset_adjoin k (S : Set κ) x.2⟩
+      ⟨x.val, hS ▸ IntermediateField.subset_adjoin k (S : Set κ) x.property⟩
     refine ⟨IntermediateField.adjoin FK_if (S_K : Set K),
       IntermediateField.fg_adjoin_of_finite S_K.finite_toSet, ?_⟩
     have htop : IntermediateField.adjoin FK_if (S_K : Set K) = ⊤ := by
       refine le_antisymm le_top fun x _ ↦ ?_
-      have hx_in : (x : κ) ∈ IntermediateField.adjoin k (S : Set κ) := hS ▸ x.2
+      have hx_in : (x : κ) ∈ IntermediateField.adjoin k (S : Set κ) := hS ▸ x.property
       let E_κ : IntermediateField k κ :=
         ((IntermediateField.adjoin FK_if (S_K : Set K)).restrictScalars k).map K.val
       have hle : IntermediateField.adjoin k (S : Set κ) ≤ E_κ := by
@@ -203,7 +203,7 @@ private lemma isAlgebraic_of_eq_adjoinPow {k κ : Type u} [Field k] [Field κ] [
     let FM : Subfield K :=
       Subfield.closure ((fun x : M ↦ (x : K) ^ p) '' Set.univ ∪ (FK_if.toSubfield : Set K))
     have hFM_le_M : FM ≤ M := Subfield.closure_le.mpr (Set.union_subset
-      (by rintro _ ⟨x, -, rfl⟩; exact M.pow_mem x.2 p)
+      (by rintro _ ⟨x, -, rfl⟩; exact M.pow_mem x.property p)
       (fun x hx ↦ Subfield.subset_closure (Or.inl hx)))
     let : Algebra FM M := (Subfield.inclusion hFM_le_M).toAlgebra
     have : IsScalarTower FM M K := IsScalarTower.of_algebraMap_eq' rfl
@@ -225,9 +225,9 @@ private lemma isAlgebraic_of_eq_adjoinPow {k κ : Type u} [Field k] [Field κ] [
       refine le_antisymm ?_ ?_
       · intro x hx
         let M_int : IntermediateField FK_if K :=
-          { M with algebraMap_mem' := fun r ↦ Subfield.subset_closure (Or.inl r.2) }
+          { M with algebraMap_mem' := fun r ↦ Subfield.subset_closure (Or.inl r.property) }
         have hle : M_if ≤ M_int := IntermediateField.adjoin_le_iff.mpr (by
-          rintro _ ⟨y, rfl⟩; exact Subfield.subset_closure (Or.inr y.2))
+          rintro _ ⟨y, rfl⟩; exact Subfield.subset_closure (Or.inr y.property))
         exact hle hx
       · refine Subfield.closure_le.mpr (Set.union_subset
           (fun x hx ↦ IntermediateField.algebraMap_mem M_if ⟨x, hx⟩)
@@ -237,8 +237,8 @@ private lemma isAlgebraic_of_eq_adjoinPow {k κ : Type u} [Field k] [Field κ] [
       finiteDimensional_of_fg_of_isAlgebraic K hK_fg (M_if.restrictScalars k)
     have hFin_M : FiniteDimensional M K := by
       let eM : M_if ≃+* M :=
-        { toFun := fun a ↦ ⟨a.1, (SetLike.ext_iff.mp hM_if_eq a.1).mp a.2⟩
-          invFun := fun a ↦ ⟨a.1, (SetLike.ext_iff.mp hM_if_eq a.1).mpr a.2⟩
+        { toFun := fun a ↦ ⟨a.val, (SetLike.ext_iff.mp hM_if_eq a.val).mp a.property⟩
+          invFun := fun a ↦ ⟨a.val, (SetLike.ext_iff.mp hM_if_eq a.val).mpr a.property⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
           map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
       let fM : K →ₛₗ[eM.toRingHom] K :=
@@ -250,24 +250,25 @@ private lemma isAlgebraic_of_eq_adjoinPow {k κ : Type u} [Field k] [Field κ] [
     let : Algebra Mpow Kpow := (Subfield.inclusion hMpow_le_Kpow).toAlgebra
     have hfin_pow : Module.finrank Mpow Kpow = Module.finrank M K := by
       let eMp : M ≃+* Mpow :=
-        { toFun := fun x ↦ ⟨x.1 ^ p, ⟨x.1, x.2, rfl⟩⟩
-          invFun := fun y ↦ ⟨y.2.choose, y.2.choose_spec.1⟩
+        { toFun := fun x ↦ ⟨x.val ^ p, ⟨x.val, x.property, rfl⟩⟩
+          invFun := fun y ↦ ⟨y.property.choose, y.property.choose_spec.1⟩
           left_inv := fun x ↦ Subtype.ext ((frobenius_inj K p) (by
-            change (Exists.choose _ : K) ^ p = x.1 ^ p
-            exact (Exists.choose_spec (⟨x.1, x.2, rfl⟩ : ∃ a ∈ M, frobenius K p a = x.1 ^ p)).2))
-          right_inv := fun y ↦ Subtype.ext y.2.choose_spec.2
-          map_mul' := fun x y ↦ Subtype.ext (mul_pow x.1 y.1 p)
-          map_add' := fun x y ↦ Subtype.ext (add_pow_char x.1 y.1 p) }
+            change (Exists.choose _ : K) ^ p = x.val ^ p
+            exact (Exists.choose_spec (⟨x.val, x.property, rfl⟩ : ∃ a ∈ M, frobenius K p a =
+              x.val ^ p)).2))
+          right_inv := fun y ↦ Subtype.ext y.property.choose_spec.2
+          map_mul' := fun x y ↦ Subtype.ext (mul_pow x.val y.val p)
+          map_add' := fun x y ↦ Subtype.ext (add_pow_char x.val y.val p) }
       let eKp : K ≃ Kpow :=
         { toFun := fun x ↦ ⟨x ^ p, ⟨x, rfl⟩⟩
-          invFun := fun y ↦ y.2.choose
+          invFun := fun y ↦ y.property.choose
           left_inv := fun x ↦ (frobenius_inj K p) (by
             change (Exists.choose _ : K) ^ p = x ^ p
             exact Exists.choose_spec (⟨x, rfl⟩ : ∃ a : K, frobenius K p a = x ^ p))
-          right_inv := fun y ↦ Subtype.ext y.2.choose_spec }
+          right_inv := fun y ↦ Subtype.ext y.property.choose_spec }
       exact (finrank_eq_of_semilinearEquiv eMp eKp
         (fun x y ↦ Subtype.ext (add_pow_char x y p))
-        (fun r x ↦ Subtype.ext (mul_pow r.1 x p))).symm
+        (fun r x ↦ Subtype.ext (mul_pow r.val x p))).symm
     have hfin_Kpow_inst : FiniteDimensional Mpow Kpow :=
       FiniteDimensional.of_finrank_pos (by rw [hfin_pow]; exact Module.finrank_pos)
     let n := Module.finrank M K
@@ -280,7 +281,7 @@ private lemma isAlgebraic_of_eq_adjoinPow {k κ : Type u} [Field k] [Field κ] [
       have hKpow_sub : ∀ z : Kpow, (z : K) ∈ V := by
         intro z
         have hz_eq : (z : K) = ∑ i : Fin n, (⟨(bPow.repr z i : K), by
-            obtain ⟨a, ha, ha_eq⟩ := (bPow.repr z i).2
+            obtain ⟨a, ha, ha_eq⟩ := (bPow.repr z i).property
             rw [← ha_eq]
             exact Subfield.subset_closure (Or.inl ⟨⟨a, ha⟩, trivial, rfl⟩)⟩ : FM) • eK i := by
           have h1 : Kpow.subtype (∑ i : Fin n, bPow.repr z i • bPow i) = (z : K) := by
@@ -405,7 +406,7 @@ theorem isSeparable_of_eq_adjoinPow {k κ : Type u} [Field k] [Field κ] [Algebr
     let bK := Module.finBasis FK_if K
     have hex_m : ∀ i, ∃ m : ℕ, (bK i) ^ (p ^ m) ∈ S_sep := fun i ↦ by
       obtain ⟨m, ⟨s, hs⟩⟩ := (isPurelyInseparable_iff_pow_mem S_sep p).mp inferInstance (bK i)
-      exact ⟨m, hs ▸ s.2⟩
+      exact ⟨m, hs ▸ s.property⟩
     choose m_of hm_of using hex_m
     let M_exp : ℕ := Finset.univ.sup m_of
     have hpow_S : ∀ a : K, a ^ (p ^ M_exp) ∈ S_sep := fun a ↦ by
@@ -429,14 +430,14 @@ theorem isSeparable_of_eq_adjoinPow {k κ : Type u} [Field k] [Field κ] [Algebr
       exact le_antisymm le_top fun x _ ↦ hle trivial
     exact (separableClosure.eq_top_iff FK_if K).mp hS_top
   let eF : F ≃ₐ[k] FK_if :=
-    { toFun := fun a ↦ ⟨⟨a.1, hFK a.2⟩, by
-        have h1 : a.1 ∈ FK_if.map K.val := hF_eq.symm ▸ a.2
+    { toFun := fun a ↦ ⟨⟨a.val, hFK a.property⟩, by
+        have h1 : a.val ∈ FK_if.map K.val := hF_eq.symm ▸ a.property
         obtain ⟨b, hb, hba⟩ := h1
-        exact (Subtype.ext hba : b = ⟨a.1, hFK a.2⟩) ▸ hb⟩
-      invFun := fun a ↦ ⟨a.1.1, hF_eq ▸ ⟨a.1, a.2, rfl⟩⟩
+        exact (Subtype.ext hba : b = ⟨a.val, hFK a.property⟩) ▸ hb⟩
+      invFun := fun a ↦ ⟨a.val.val, hF_eq ▸ ⟨a.val, a.property, rfl⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl
-      commutes' := fun _ ↦ rfl }
+      map_smul' := fun _ _ ↦ rfl }
   have hcomp_eF : (algebraMap F K).comp eF.symm.toRingHom = algebraMap FK_if K := by
     ext a; rfl
   have hAlg_F : Algebra.IsAlgebraic F K := ⟨fun x ↦ by
@@ -509,8 +510,8 @@ theorem exists_stage_pBasis {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
       intro EU _
       have hEU : EU = FK := by simp [EU, FK]
       let e0 : EU ≃ₗ[FK] FK :=
-        { toFun := fun x ↦ ⟨x.1, (SetLike.ext_iff.mp hEU x.1).mp x.2⟩
-          invFun := fun x ↦ ⟨x.1, (SetLike.ext_iff.mp hEU x.1).mpr x.2⟩
+        { toFun := fun x ↦ ⟨x.val, (SetLike.ext_iff.mp hEU x.val).mp x.property⟩
+          invFun := fun x ↦ ⟨x.val, (SetLike.ext_iff.mp hEU x.val).mpr x.property⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
           map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
       simpa using e0.finrank_eq.trans (Module.finrank_self FK)
@@ -562,8 +563,8 @@ theorem exists_stage_pBasis {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
         have h2 : Module.finrank EU' EU =
             Module.finrank EU' (IntermediateField.adjoin EU' ({a} : Set K)) := by
           let eE : ↥(IntermediateField.adjoin EU' ({a} : Set K)) ≃ₗ[EU'] EU :=
-            { toFun := fun x ↦ ⟨x.1, (SetLike.ext_iff.mp hEU_eq x.1).mpr x.2⟩
-              invFun := fun x ↦ ⟨x.1, (SetLike.ext_iff.mp hEU_eq x.1).mp x.2⟩
+            { toFun := fun x ↦ ⟨x.val, (SetLike.ext_iff.mp hEU_eq x.val).mpr x.property⟩
+              invFun := fun x ↦ ⟨x.val, (SetLike.ext_iff.mp hEU_eq x.val).mp x.property⟩
               left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
               map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
           exact eE.finrank_eq.symm
@@ -628,17 +629,17 @@ theorem exists_stage_pBasis {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
     have hPW_bdd : ∀ n, P_W n → n ≤ D + r := by
       rintro n ⟨W, rfl, -, hWK, hWdisj, hWpi⟩
       have hWK' : ∀ x ∈ W, x ∈ K := fun x hx ↦ hWK hx
-      let WK : Finset K := W.attach.image fun x ↦ ⟨x.1, hWK' x.1 x.2⟩
+      let WK : Finset K := W.attach.image fun x ↦ ⟨x.val, hWK' x.val x.property⟩
       have hWK_card : WK.card = W.card := by
         dsimp only [WK]
         rw [Finset.card_image_of_injective
-          (f := fun x : {x // x ∈ W} ↦ (⟨x.1, hWK' x.1 x.2⟩ : K)) W.attach
+          (f := fun x : {x // x ∈ W} ↦ (⟨x.val, hWK' x.val x.property⟩ : K)) W.attach
           (fun _ _ h ↦ Subtype.ext (congrArg (fun z : K ↦ (z : κ)) h)), Finset.card_attach]
       have hWK_set : (WK : Set K) = {x : K | (x : κ) ∈ W} := by
         ext x
         simp only [WK, Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_attach, true_and,
           Subtype.exists, Set.mem_ofPred_eq]
-        exact ⟨by rintro ⟨a, ha, rfl⟩; exact ha, fun hx ↦ ⟨x.1, hx, Subtype.ext rfl⟩⟩
+        exact ⟨by rintro ⟨a, ha, rfl⟩; exact ha, fun hx ↦ ⟨x.val, hx, Subtype.ext rfl⟩⟩
       have hWK_disj : Disjoint (algebraMap k K '' Λ₀) (WK : Set K) := by
         rw [Set.disjoint_left]
         rintro _ ⟨a, ha, rfl⟩ hx
@@ -679,12 +680,12 @@ theorem exists_stage_pBasis {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
     omega
   obtain ⟨W, hW₀W, hWK, hWdisj, hWpi, hWmax⟩ := hW_exists
   have hWK' : ∀ x ∈ W, x ∈ K := fun x hx ↦ hWK hx
-  let WK : Finset K := W.attach.image fun x ↦ ⟨x.1, hWK' x.1 x.2⟩
+  let WK : Finset K := W.attach.image fun x ↦ ⟨x.val, hWK' x.val x.property⟩
   have hWK_set : (WK : Set K) = {x : K | (x : κ) ∈ W} := by
     ext x
     simp only [WK, Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_attach, true_and,
       Subtype.exists, Set.mem_ofPred_eq]
-    exact ⟨by rintro ⟨a, ha, rfl⟩; exact ha, fun hx ↦ ⟨x.1, hx, Subtype.ext rfl⟩⟩
+    exact ⟨by rintro ⟨a, ha, rfl⟩; exact ha, fun hx ↦ ⟨x.val, hx, Subtype.ext rfl⟩⟩
   have hWK_disj : Disjoint (algebraMap k K '' Λ₀) (WK : Set K) := by
     rw [Set.disjoint_left]
     rintro _ ⟨a, ha, rfl⟩ hx
@@ -731,7 +732,7 @@ theorem exists_stage_pBasis {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
     have htop_eq : Module.finrank FK (adjoinPow p K (algebraMap k K '' Λ₀ ∪ (ZK : Set K))) =
         Module.finrank FK K := by
       let eTop : ↥(adjoinPow p K (algebraMap k K '' Λ₀ ∪ (ZK : Set K))) ≃ₗ[FK] K :=
-        { toFun := fun x ↦ x.1
+        { toFun := fun x ↦ x.val
           invFun := fun x ↦ ⟨x, hZK_top.symm ▸ trivial⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
           map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
@@ -742,7 +743,7 @@ theorem exists_stage_pBasis {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
   have hV_sub : (V : Set κ) ⊆ K := by
     rintro _ hx
     obtain ⟨a, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
-    exact a.2
+    exact a.property
   have hV_disjΛ : Disjoint (algebraMap k κ '' Λ₀) (V : Set κ) := by
     rw [Set.disjoint_left]
     rintro _ ⟨a, ha, rfl⟩ hxV
@@ -759,7 +760,7 @@ theorem exists_stage_pBasis {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
     have hWK_card : WK.card = W.card := by
       dsimp only [WK]
       rw [Finset.card_image_of_injective
-        (f := fun x : {x // x ∈ W} ↦ (⟨x.1, hWK' x.1 x.2⟩ : K)) W.attach
+        (f := fun x : {x // x ∈ W} ↦ (⟨x.val, hWK' x.val x.property⟩ : K)) W.attach
         (fun _ _ h ↦ Subtype.ext (congrArg (fun z : K ↦ (z : κ)) h)), Finset.card_attach]
     have hV_card : V.card = (ZK \ WK).card :=
       Finset.card_image_of_injective _ K.val.injective
@@ -845,8 +846,8 @@ theorem exists_stage_local_etale {k κ : Type u} [Field k] [Field κ] [Algebra k
     · rintro ⟨z, rfl⟩
       obtain ⟨x, rfl⟩ := residue_surjective z
       obtain ⟨⟨f, s⟩, hxs⟩ := IsLocalization.surj Q.primeCompl x
-      have hρs_ne : ev s.1 ≠ 0 := s.2
-      have hmul : ρ_Q (residue R_loc x) * ev s.1 = ev f := by
+      have hρs_ne : ev s.val ≠ 0 := s.property
+      have hmul : ρ_Q (residue R_loc x) * ev s.val = ev f := by
         have h1 := congrArg ρ_R hxs
         rw [map_mul, hρ_R_eq, hρ_R_eq] at h1
         exact h1
@@ -859,14 +860,14 @@ theorem exists_stage_local_etale {k κ : Type u} [Field k] [Field κ] [Algebra k
           refine F.prod_mem fun i _ ↦ pow_mem ?_ _
           rcases i with w | v
           · exact IntermediateField.subset_adjoin k _
-              (Finset.mem_coe.mpr (Finset.mem_union_left V w.2))
+              (Finset.mem_coe.mpr (Finset.mem_union_left V w.property))
           · exact IntermediateField.subset_adjoin k _
-              (Finset.mem_coe.mpr (Finset.mem_union_right W v.2))
+              (Finset.mem_coe.mpr (Finset.mem_union_right W v.property))
         | add g₁ g₂ h₁ h₂ => rw [map_add]; exact F.add_mem h₁ h₂
-      have heq : ρ_Q (residue R_loc x) = ev f * (ev s.1)⁻¹ :=
+      have heq : ρ_Q (residue R_loc x) = ev f * (ev s.val)⁻¹ :=
         (eq_mul_inv_iff_mul_eq₀ hρs_ne).mpr hmul
       rw [heq]
-      exact F.mul_mem (hev_in f) (F.inv_mem (hev_in s.1))
+      exact F.mul_mem (hev_in f) (F.inv_mem (hev_in s.val))
     · intro hy
       let E_img : IntermediateField k κ := ρ_Q.fieldRange
       have hle : F ≤ E_img := IntermediateField.adjoin_le_iff.mpr fun a ha ↦ by
@@ -968,7 +969,7 @@ theorem exists_stage_local_etale {k κ : Type u} [Field k] [Field κ] [Algebra k
   have hrange_ρ_B : Set.range ρ_B = (K : Set κ) := by
     ext y
     constructor
-    · rintro ⟨b, rfl⟩; exact (eBK (residue B b)).2
+    · rintro ⟨b, rfl⟩; exact (eBK (residue B b)).property
     · intro hy
       obtain ⟨z, hz⟩ := eBK.surjective ⟨y, hy⟩
       obtain ⟨b, rfl⟩ := residue_surjective z

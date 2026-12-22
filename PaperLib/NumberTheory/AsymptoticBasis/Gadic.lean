@@ -32,6 +32,11 @@ partition bases and the finite-part non-minimality counterexample.
   `Nat.exists_not_isMinimalAsymptoticAddBasisOfOrder_iUnion_gadicSet`: explicit evaluation of the
   dyadic partition `ℕ = {0} ⊔ [1, ∞)`, its finite essential sumset `{3, 4, 6}` at `2`, and
   non-minimality of the resulting order-`2` asymptotic basis.
+
+## References
+
+* Min Tang, *Minimal asymptotic \(g\)-adic bases from arbitrary partitions*, arXiv:2610.23152
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -481,7 +486,7 @@ theorem nsmul_iUnion_gadicSet_eq_Ici {g h : ℕ} (hg : 2 ≤ g) (hh : 1 ≤ h) {
         have hempty : part i = ∅ := by
           by_contra hne_e
           exact hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ i,
-            Finset.nonempty_iff_ne_empty.mpr hne_e⟩)
+            Finset.ne_empty_iff_nonempty.mp hne_e⟩)
         simp [z, hempty]
       rw [hsub_zero]
       have hfib := Finset.sum_fiberwise_of_maps_to (s := F) (t := Finset.univ) (g := idx)
@@ -490,10 +495,10 @@ theorem nsmul_iUnion_gadicSet_eq_Ici {g h : ℕ} (hg : 2 ≤ g) (hh : 1 ≤ h) {
     let e : ↥Ipos ≃ Fin Ipos.card := Ipos.equivFin
     have hmem_card : n ∈ Ipos.card • A := by
       rw [Set.mem_nsmul_iff_exists_fin_sum]
-      refine ⟨fun p ↦ z (e.symm p).1, fun p ↦ hz_mem _ (e.symm p).2, ?_⟩
+      refine ⟨fun p ↦ z (e.symm p).val, fun p ↦ hz_mem _ (e.symm p).property, ?_⟩
       calc
-        ∑ p : Fin Ipos.card, z (e.symm p).1
-            = ∑ x : ↥Ipos, z x.1 := Equiv.sum_comp e.symm (fun x : ↥Ipos ↦ z x.1)
+        ∑ p : Fin Ipos.card, z (e.symm p).val
+            = ∑ x : ↥Ipos, z x.val := Equiv.sum_comp e.symm (fun x : ↥Ipos ↦ z x.val)
         _ = ∑ i ∈ Ipos, z i := Finset.sum_coe_sort Ipos z
         _ = n := hz_sum
     exact mem_nsmul_iUnion_gadicSet_of_le hg hcov hIpos_le hn hmem_card
@@ -577,20 +582,20 @@ theorem isThinAsymptoticAddBasisOfOrder_iUnion_gadicSet_of_isBigO {g h : ℕ} (h
 /-- Each residue class `{n : ℕ | n % h = i.1}` (`i : Fin h`) has positive counting function
 `m / h + O(1)` as `m → ∞`. -/
 theorem isBigO_posNatCount_mod_sub {h : ℕ} (i : Fin h) :
-    (fun m : ℕ ↦ ({n : ℕ | n % h = i.1}.posNatCount m : ℝ) - (m : ℝ) / (h : ℝ)) =O[Filter.atTop]
+    (fun m : ℕ ↦ ({n : ℕ | n % h = i.val}.posNatCount m : ℝ) - (m : ℝ) / (h : ℝ)) =O[Filter.atTop]
       (fun _ : ℕ ↦ (1 : ℝ)) := by
   have hh : 0 < h := Nat.zero_lt_of_lt i.isLt
   rw [Asymptotics.isBigO_iff]
   refine ⟨1, ?_⟩
   simp only [norm_one, mul_one, Real.norm_eq_abs, Filter.eventually_atTop]
   refine ⟨0, fun m _ ↦ ?_⟩
-  let W : Set ℕ := {n : ℕ | n % h = i.1}
+  let W : Set ℕ := {n : ℕ | n % h = i.val}
   let q : ℕ := m / h
   let s : ℕ := m % h
   have hms : h * q + s = m := Nat.div_add_mod m h
   have hs_lt : s < h := Nat.mod_lt m hh
-  let K : ℕ := if i.1 ≤ s then q + 1 else q
-  let f : ℕ → ℕ := fun t ↦ h * t + i.1
+  let K : ℕ := if i.val ≤ s then q + 1 else q
+  let f : ℕ → ℕ := fun t ↦ h * t + i.val
   have hf_inj : Function.Injective f := by
     intro t₁ t₂ ht
     dsimp [f] at ht
@@ -602,14 +607,14 @@ theorem isBigO_posNatCount_mod_sub {h : ℕ} (i : Fin h) :
     constructor
     · rintro ⟨hn_mod, hn_lt⟩
       refine ⟨n / h, ?_, ?_⟩
-      · have hndiv : h * (n / h) + i.1 = n := by
+      · have hndiv : h * (n / h) + i.val = n := by
           rw [← hn_mod]
           exact Nat.div_add_mod n h
         dsimp [K]
         split_ifs with his
-        · have hi_lt : i.1 < h := i.isLt
+        · have hi_lt : i.val < h := i.isLt
           nlinarith
-        · have hi_gt : s < i.1 := by omega
+        · have hi_gt : s < i.val := by omega
           nlinarith
       · rw [← hn_mod]
         exact Nat.div_add_mod n h
@@ -619,13 +624,13 @@ theorem isBigO_posNatCount_mod_sub {h : ℕ} (i : Fin h) :
       · dsimp [K] at htK
         split_ifs at htK with his
         · nlinarith
-        · have hi_lt : i.1 < h := i.isLt
+        · have hi_lt : i.val < h := i.isLt
           nlinarith
   have hncard_K : (W ∩ Set.Iio (m + 1)).ncard = K := by
     rw [himg, Set.ncard_image_of_injective _ hf_inj, ← Finset.coe_range, Set.ncard_coe_finset,
       Finset.card_range]
   have hcount_bounds : q ≤ W.posNatCount m ∧ W.posNatCount m ≤ q + 1 := by
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have h0W : 0 ∈ W ∩ Set.Iio (m + 1) := by
         simp [W, hi0]
       have hK_eq : K = q + 1 := by
@@ -674,14 +679,14 @@ theorem isBigO_posNatCount_mod_sub {h : ℕ} (i : Fin h) :
 /-- The `g`-adic union over the periodic residue-class partition `{n : ℕ | n % h = i.1}`
 (`i : Fin h`) is a thin asymptotic additive basis of order `h` (`g ≥ 2`, `h ≥ 1`). -/
 theorem isThinAsymptoticAddBasisOfOrder_iUnion_gadicSet_mod {g h : ℕ} (hg : 2 ≤ g) (hh : 1 ≤ h) :
-    (⋃ i : Fin h, gadicSet g {n : ℕ | n % h = i.1}).IsThinAsymptoticAddBasisOfOrder h := by
-  have hdisj : Pairwise (Function.onFun Disjoint fun i : Fin h ↦ {n : ℕ | n % h = i.1}) := by
+    (⋃ i : Fin h, gadicSet g {n : ℕ | n % h = i.val}).IsThinAsymptoticAddBasisOfOrder h := by
+  have hdisj : Pairwise (Function.onFun Disjoint fun i : Fin h ↦ {n : ℕ | n % h = i.val}) := by
     intro i j hij
     rw [Function.onFun, Set.disjoint_left]
     intro n hni hnj
     apply hij
     exact Fin.ext (hni.symm.trans hnj)
-  have hcov : (⋃ i : Fin h, {n : ℕ | n % h = i.1}) = Set.univ := by
+  have hcov : (⋃ i : Fin h, {n : ℕ | n % h = i.val}) = Set.univ := by
     ext n
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true, Set.mem_ofPred]
     exact ⟨⟨n % h, Nat.mod_lt n hh⟩, rfl⟩

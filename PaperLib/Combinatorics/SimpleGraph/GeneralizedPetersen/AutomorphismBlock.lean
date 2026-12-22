@@ -24,6 +24,12 @@ along outer-rim, spoke, and inner-star edges (`m = 2, 6, 9` for `(3, 1), (13, 5)
 * `SimpleGraph.IsSporadicGPAutPair`, `SimpleGraph.isSporadicGPAutPair_def`,
   `SimpleGraph.isSporadicGPAutPair_iff`, `SimpleGraph.instDecidableRelIsSporadicGPAutPair`.
 * `SimpleGraph.gp_aut_maps_outer_or_inner`.
+
+## References
+
+* Yousef Bagheri, Alireza Moghadamfar, Farzaneh Ramezani, *Concerning Some Properties of Signed
+  Graphs Associated With Specific Graphs*, arXiv:1909.06819 (2019) (source licensed under CC BY
+  4.0).
 -/
 
 public section

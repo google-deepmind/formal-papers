@@ -15,6 +15,12 @@ word degree and non-cancellation of highest-degree Hermitian squares on
 `StarAlgebra.SelfAdjointFreeAlgebra`, Helton's Gram-matrix LMI and truncated moment matrices, and
 first- and second-order optimality conditions for energy-minimizing states on unital complex
 $*$-algebras.
+
+## References
+
+* Jie Wang, David Jansen, Irénée Frerot, Marc-Olivier Renou, Victor Magron, et al., *Scalable
+  Ground-State Certification of Quantum Spin Systems via Structured Noncommutative Polynomial
+  Optimization*, arXiv:2604.01555 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +146,7 @@ theorem wordDeg_le_iff {p : SelfAdjointFreeAlgebra R ι} {d : ℕ} :
 theorem exists_coeff_ne_zero_and_length_eq_wordDeg {p : SelfAdjointFreeAlgebra R ι} (hp : p ≠ 0) :
     ∃ w : List ι, coeff w p ≠ 0 ∧ w.length = wordDeg p := by
   have hsupp : (toMonoidAlgebra R ι p).coeff.support.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]; intro he
+    rw [← Finset.ne_empty_iff_nonempty]; intro he
     apply hp ((toMonoidAlgebra R ι).injective (MonoidAlgebra.coeff_injective ?_))
     rw [map_zero, MonoidAlgebra.coeff_zero, ← Finsupp.support_eq_empty]; exact he
   obtain ⟨m, hm, hsup⟩ := Finset.exists_mem_eq_sup (toMonoidAlgebra R ι p).coeff.support hsupp
@@ -379,13 +385,14 @@ instance instNonemptyBoundedWord {ι : Type*} {d : ℕ} : Nonempty (BoundedWord 
   ⟨⟨[], Nat.zero_le d⟩⟩
 
 private lemma sigma_fin_ext {ι : Type*} {d : ℕ} {n m : Fin (d + 1)} (h : n = m)
-    {g : Fin n.1 → ι} {f : Fin m.1 → ι} (hgf : ∀ i : Fin n.1, g i = f ⟨i.1, h ▸ i.2⟩) :
-    (⟨n, g⟩ : Σ k : Fin (d + 1), Fin k.1 → ι) = ⟨m, f⟩ := by cases h; congr 1; funext i; exact hgf i
+    {g : Fin n.val → ι} {f : Fin m.val → ι} (hgf : ∀ i : Fin n.val, g i = f ⟨i.val, h ▸ i.isLt⟩) :
+    (⟨n, g⟩ : Σ k : Fin (d + 1), Fin k.val → ι) = ⟨m, f⟩ := by
+        cases h; congr 1; funext i; exact hgf i
 
 /-- Canonical bijection `BoundedWord ι d ≃ Σ k : Fin (d + 1), Fin k.1 → ι`. -/
 def boundedWordEquivSigma (ι : Type*) (d : ℕ) :
-    BoundedWord ι d ≃ Σ k : Fin (d + 1), Fin k.1 → ι where
-  toFun w := ⟨⟨w.1.length, Nat.lt_succ_of_le w.2⟩, fun i ↦ w.1[i]⟩
+    BoundedWord ι d ≃ Σ k : Fin (d + 1), Fin k.val → ι where
+  toFun w := ⟨⟨w.val.length, Nat.lt_succ_of_le w.property⟩, fun i ↦ w.val[i]⟩
   invFun s := ⟨List.ofFn s.2, by simpa using Nat.le_of_lt_succ s.1.isLt⟩
   left_inv _ := Subtype.ext List.ofFn_getElem
   right_inv s := by
@@ -393,12 +400,13 @@ def boundedWordEquivSigma (ι : Type*) (d : ℕ) :
 
 /-- Evaluation of `boundedWordEquivSigma`. -/
 @[simp, grind =] theorem boundedWordEquivSigma_apply {ι : Type*} {d : ℕ} (w : BoundedWord ι d) :
-    boundedWordEquivSigma ι d w = ⟨⟨w.1.length, Nat.lt_succ_of_le w.2⟩, fun i ↦ w.1[i]⟩ := (rfl)
+    boundedWordEquivSigma ι d w =
+        ⟨⟨w.val.length, Nat.lt_succ_of_le w.property⟩, fun i ↦ w.val[i]⟩ := (rfl)
 
 /-- Inverse of `boundedWordEquivSigma` sends `⟨k, f⟩` to `List.ofFn f`. -/
 @[simp, grind =] theorem boundedWordEquivSigma_symm_apply_coe {ι : Type*} {d : ℕ}
-    (s : Σ k : Fin (d + 1), Fin k.1 → ι) :
-    ((boundedWordEquivSigma ι d).symm s).1 = List.ofFn s.2 := (rfl)
+    (s : Σ k : Fin (d + 1), Fin k.val → ι) :
+    ((boundedWordEquivSigma ι d).symm s).val = List.ofFn s.2 := (rfl)
 
 /-- `BoundedWord ι d` is finite whenever `ι` is finite. -/
 instance instFintypeBoundedWord {ι : Type*} [Fintype ι] {d : ℕ} : Fintype (BoundedWord ι d) :=
@@ -414,7 +422,7 @@ theorem card_boundedWord (ι : Type*) [Fintype ι] (d : ℕ) :
 /-- Every element `p` with `p.wordDeg ≤ d` expands uniquely over `BoundedWord ι d`. -/
 theorem eq_sum_boundedWord_of_wordDeg_le {R ι : Type*} [CommSemiring R] [Fintype ι]
     {d : ℕ} {p : SelfAdjointFreeAlgebra R ι} (hp : p.wordDeg ≤ d) :
-    p = ∑ w : BoundedWord ι d, coeff w.1 p • monomial w.1 := by
+    p = ∑ w : BoundedWord ι d, coeff w.val p • monomial w.val := by
   classical
   ext u; rw [map_sum]; simp only [map_smul, smul_eq_mul, coeff_monomial, mul_ite, mul_one, mul_zero]
   by_cases hu : u.length ≤ d
@@ -423,7 +431,7 @@ theorem eq_sum_boundedWord_of_wordDeg_le {R ι : Type*} [CommSemiring R] [Fintyp
       (fun hnot ↦ absurd (Finset.mem_univ _) hnot)]; simp
   · have h0 : coeff u p = 0 := by by_contra hne; exact hu (wordDeg_le_iff.mp hp u hne)
     rw [h0]; exact (Finset.sum_eq_zero fun w _ ↦
-      ite_eq_right_iff.mpr fun heq ↦ absurd (heq.symm ▸ w.2) hu).symm
+      ite_eq_right_iff.mpr fun heq ↦ absurd (heq.symm ▸ w.property) hu).symm
 
 end BoundedWords
 
@@ -505,12 +513,13 @@ variable {ι : Type*}
 /-- The *Gram polynomial* `∑ u v, G u v • (star (monomial u.1) * monomial v.1)`. -/
 def gramPoly [Fintype ι] {d : ℕ}
     (G : Matrix (BoundedWord ι d) (BoundedWord ι d) ℂ) : SelfAdjointFreeAlgebra ℂ ι :=
-  ∑ u : BoundedWord ι d, ∑ v : BoundedWord ι d, G u v • (star (monomial u.1) * monomial v.1)
+  ∑ u : BoundedWord ι d, ∑ v : BoundedWord ι d, G u v • (star (monomial u.val) * monomial v.val)
 
 /-- Definitional unfolding of `SelfAdjointFreeAlgebra.gramPoly`. -/
 theorem gramPoly_def [Fintype ι] {d : ℕ} (G : Matrix (BoundedWord ι d) (BoundedWord ι d) ℂ) :
     gramPoly G =
-      ∑ u : BoundedWord ι d, ∑ v : BoundedWord ι d, G u v • (star (monomial u.1) * monomial v.1) :=
+      ∑ u : BoundedWord ι d, ∑ v : BoundedWord ι d, G u v • (star
+          (monomial u.val) * monomial v.val) :=
   (rfl)
 
 /-- The Gram polynomial of the zero matrix is zero. -/
@@ -532,14 +541,14 @@ theorem gramPoly_def [Fintype ι] {d : ℕ} (G : Matrix (BoundedWord ι d) (Boun
 theorem gramPoly_conjTranspose_mul_self [Fintype ι] {m : Type*} [Fintype m] {d : ℕ}
     (A : Matrix m (BoundedWord ι d) ℂ) :
     gramPoly (Aᴴ * A) =
-      ∑ k : m, star (∑ u : BoundedWord ι d, A k u • monomial (R := ℂ) u.1) *
-          (∑ v : BoundedWord ι d, A k v • monomial (R := ℂ) v.1) := by
+      ∑ k : m, star (∑ u : BoundedWord ι d, A k u • monomial (R := ℂ) u.val) *
+          (∑ v : BoundedWord ι d, A k v • monomial (R := ℂ) v.val) := by
   symm
   have hterm (k : m) :
-      star (∑ u : BoundedWord ι d, A k u • monomial (R := ℂ) u.1) *
-        (∑ v : BoundedWord ι d, A k v • monomial (R := ℂ) v.1) =
+      star (∑ u : BoundedWord ι d, A k u • monomial (R := ℂ) u.val) *
+        (∑ v : BoundedWord ι d, A k v • monomial (R := ℂ) v.val) =
         ∑ u : BoundedWord ι d, ∑ v : BoundedWord ι d,
-          (star (A k u) * A k v) • (star (monomial (R := ℂ) u.1) * monomial (R := ℂ) v.1) := by
+          (star (A k u) * A k v) • (star (monomial (R := ℂ) u.val) * monomial (R := ℂ) v.val) := by
     rw [star_sum, Finset.sum_mul]; refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun v _ ↦ ?_
     rw [star_smul, smul_mul_assoc, mul_smul_comm, smul_smul]
@@ -555,7 +564,8 @@ theorem gramPoly_wordDeg_le [Fintype ι] {d : ℕ}
     (wordDeg_sum_le Finset.univ _).trans (Finset.sup_le fun v _ ↦
       (wordDeg_smul_le _ _).trans ((wordDeg_mul_le _ _).trans ?_)))
   rw [wordDeg_star, two_mul]
-  exact Nat.add_le_add ((wordDeg_monomial_le u.1).trans u.2) ((wordDeg_monomial_le v.1).trans v.2)
+  exact Nat.add_le_add ((wordDeg_monomial_le u.val).trans u.property)
+      ((wordDeg_monomial_le v.val).trans v.property)
 
 /-- **Helton's Gram-Matrix Lemma (bounded-degree form):** `IsBoundedSOHS d f` iff `f = gramPoly G`
 for some positive semidefinite matrix `G` indexed by `BoundedWord ι d`. -/
@@ -565,7 +575,7 @@ theorem isBoundedSOHS_iff_exists_posSemidef [Fintype ι] {d : ℕ}
       ∃ G : Matrix (BoundedWord ι d) (BoundedWord ι d) ℂ, G.PosSemidef ∧ f = gramPoly G := by
   constructor
   · rintro ⟨t, g, hg, rfl⟩
-    let A : Matrix (Fin t) (BoundedWord ι d) ℂ := fun k v ↦ coeff v.1 (g k)
+    let A : Matrix (Fin t) (BoundedWord ι d) ℂ := fun k v ↦ coeff v.val (g k)
     refine ⟨Aᴴ * A, Matrix.posSemidef_conjTranspose_mul_self A, ?_⟩
     rw [gramPoly_conjTranspose_mul_self]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [← eq_sum_boundedWord_of_wordDeg_le (hg k)]
@@ -573,13 +583,13 @@ theorem isBoundedSOHS_iff_exists_posSemidef [Fintype ι] {d : ℕ}
     obtain ⟨A, rfl⟩ := Matrix.posSemidef_iff_eq_conjTranspose_mul_self.mp hG
     let e := Fintype.equivFin (BoundedWord ι d)
     refine ⟨Fintype.card (BoundedWord ι d),
-      fun k ↦ ∑ v : BoundedWord ι d, A (e.symm k) v • monomial v.1, fun k ↦
+      fun k ↦ ∑ v : BoundedWord ι d, A (e.symm k) v • monomial v.val, fun k ↦
       (wordDeg_sum_le Finset.univ _).trans (Finset.sup_le fun v _ ↦
-        (wordDeg_smul_le _ _).trans ((wordDeg_monomial_le v.1).trans v.2)), ?_⟩
+        (wordDeg_smul_le _ _).trans ((wordDeg_monomial_le v.val).trans v.property)), ?_⟩
     rw [gramPoly_conjTranspose_mul_self]
     exact (Equiv.sum_comp e.symm fun k ↦
-      star (∑ u : BoundedWord ι d, A k u • monomial (R := ℂ) u.1) *
-        (∑ v : BoundedWord ι d, A k v • monomial (R := ℂ) v.1)).symm
+      star (∑ u : BoundedWord ι d, A k u • monomial (R := ℂ) u.val) *
+        (∑ v : BoundedWord ι d, A k v • monomial (R := ℂ) v.val)).symm
 
 /-- **Helton's Degree-Bound Equivalence:** if `f.wordDeg ≤ 2 * d`, `IsSumOfHermitianSquares f ↔
 IsBoundedSOHS d f`. -/
@@ -608,16 +618,16 @@ theorem isSumOfHermitianSquares_iff_exists_posSemidef_of_wordDeg_eq [Fintype ι]
 /-- The degree-`d` *truncated moment matrix* of `ℓ : SelfAdjointFreeAlgebra ℂ ι →ₗ[ℂ] ℂ`. -/
 def momentMatrix (d : ℕ) (ℓ : SelfAdjointFreeAlgebra ℂ ι →ₗ[ℂ] ℂ) :
     Matrix (BoundedWord ι d) (BoundedWord ι d) ℂ :=
-  Matrix.of fun u v ↦ ℓ (star (monomial u.1) * monomial v.1)
+  Matrix.of fun u v ↦ ℓ (star (monomial u.val) * monomial v.val)
 
 /-- Definitional unfolding of `SelfAdjointFreeAlgebra.momentMatrix`. -/
 theorem momentMatrix_def (d : ℕ) (ℓ : SelfAdjointFreeAlgebra ℂ ι →ₗ[ℂ] ℂ) :
-    momentMatrix d ℓ = Matrix.of fun u v ↦ ℓ (star (monomial u.1) * monomial v.1) := (rfl)
+    momentMatrix d ℓ = Matrix.of fun u v ↦ ℓ (star (monomial u.val) * monomial v.val) := (rfl)
 
 /-- Entrywise evaluation of the truncated moment matrix `momentMatrix d ℓ`. -/
 @[simp, grind =] theorem momentMatrix_apply (d : ℕ) (ℓ : SelfAdjointFreeAlgebra ℂ ι →ₗ[ℂ] ℂ)
     (u v : BoundedWord ι d) :
-    momentMatrix d ℓ u v = ℓ (star (monomial u.1) * monomial v.1) := (rfl)
+    momentMatrix d ℓ u v = ℓ (star (monomial u.val) * monomial v.val) := (rfl)
 
 /-- Trace-duality pairing: `ℓ (gramPoly G) = (G * (momentMatrix d ℓ)ᵀ).trace`. -/
 theorem apply_gramPoly_eq_trace_mul [Fintype ι] {d : ℕ}
@@ -637,9 +647,10 @@ theorem apply_gramPoly_eq_trace_transpose_mul [Fintype ι] {d : ℕ}
 
 private lemma apply_star_mul_self_eq_finsupp_sum {d : ℕ}
     (ℓ : SelfAdjointFreeAlgebra ℂ ι →ₗ[ℂ] ℂ) (x : BoundedWord ι d →₀ ℂ) :
-    ℓ (star (x.sum fun u cu ↦ cu • monomial u.1) * (x.sum fun v cv ↦ cv • monomial v.1)) =
+    ℓ (star (x.sum fun u cu ↦ cu • monomial u.val) * (x.sum fun v cv ↦ cv • monomial v.val)) =
       x.sum fun u cu ↦ x.sum fun v cv ↦ star cu * momentMatrix d ℓ u v * cv := by
-  change ℓ (star (∑ u ∈ x.support, x u • monomial u.1) * (∑ v ∈ x.support, x v • monomial v.1)) =
+  change ℓ (star (∑ u ∈ x.support, x u • monomial u.val) *
+      (∑ v ∈ x.support, x v • monomial v.val)) =
     ∑ u ∈ x.support, ∑ v ∈ x.support, star (x u) * momentMatrix d ℓ u v * x v
   rw [star_sum, Finset.sum_mul, map_sum]; refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [Finset.mul_sum, map_sum]; refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -648,25 +659,25 @@ private lemma apply_star_mul_self_eq_finsupp_sum {d : ℕ}
 
 private lemma exists_finsupp_boundedWord_eq_of_wordDeg_le {d : ℕ}
     {g : SelfAdjointFreeAlgebra ℂ ι} (hg : g.wordDeg ≤ d) :
-    ∃ x : BoundedWord ι d →₀ ℂ, g = x.sum fun u cu ↦ cu • monomial (R := ℂ) u.1 := by
+    ∃ x : BoundedWord ι d →₀ ℂ, g = x.sum fun u cu ↦ cu • monomial (R := ℂ) u.val := by
   classical
   let s : Finset (BoundedWord ι d) :=
-    (toMonoidAlgebra ℂ ι g).coeff.support.attach.image fun m ↦ ⟨FreeMonoid.toList m.1,
-      wordDeg_le_iff.mp hg _ (by simpa [coeff_def] using Finsupp.mem_support_iff.mp m.2)⟩
-  let hmem : ∀ w : BoundedWord ι d, coeff w.1 g ≠ 0 → w ∈ s := fun w hw ↦
-    Finset.mem_image.mpr ⟨⟨FreeMonoid.ofList w.1, by rwa [Finsupp.mem_support_iff, ← coeff_def]⟩,
-      Finset.mem_attach _ _, Subtype.ext (FreeMonoid.toList_ofList w.1)⟩
-  let x : BoundedWord ι d →₀ ℂ := Finsupp.onFinset s (fun w ↦ coeff w.1 g) hmem
+    (toMonoidAlgebra ℂ ι g).coeff.support.attach.image fun m ↦ ⟨FreeMonoid.toList m.val,
+      wordDeg_le_iff.mp hg _ (by simpa [coeff_def] using Finsupp.mem_support_iff.mp m.property)⟩
+  let hmem : ∀ w : BoundedWord ι d, coeff w.val g ≠ 0 → w ∈ s := fun w hw ↦
+    Finset.mem_image.mpr ⟨⟨FreeMonoid.ofList w.val, by rwa [Finsupp.mem_support_iff, ← coeff_def]⟩,
+      Finset.mem_attach _ _, Subtype.ext (FreeMonoid.toList_ofList w.val)⟩
+  let x : BoundedWord ι d →₀ ℂ := Finsupp.onFinset s (fun w ↦ coeff w.val g) hmem
   refine ⟨x, ext_coeff fun v ↦ ?_⟩
   rw [Finsupp.sum, map_sum]; simp only [map_smul, smul_eq_mul]
   by_cases hv : coeff v g = 0
   · rw [hv]; refine (Finset.sum_eq_zero fun u hu ↦ ?_).symm
-    have hne : v ≠ u.1 := fun h ↦ by rw [Finsupp.mem_support_onFinset] at hu; exact hu (h ▸ hv)
+    have hne : v ≠ u.val := fun h ↦ by rw [Finsupp.mem_support_onFinset] at hu; exact hu (h ▸ hv)
     simp [hne]
   · let u₀ : BoundedWord ι d := ⟨v, wordDeg_le_iff.mp hg v hv⟩
     have hu₀ : u₀ ∈ x.support := (Finsupp.mem_support_onFinset hmem).mpr hv
     rw [Finset.sum_eq_single u₀ (fun u _ hne ↦ by
-      simp [show v ≠ u.1 from fun heq ↦ hne (Subtype.ext heq.symm)]) (fun h ↦ absurd hu₀ h)]
+      simp [show v ≠ u.val from fun heq ↦ hne (Subtype.ext heq.symm)]) (fun h ↦ absurd hu₀ h)]
     simp [u₀, x]
 
 private lemma isHermitian_momentMatrix_of_nonneg {d : ℕ}
@@ -676,9 +687,9 @@ private lemma isHermitian_momentMatrix_of_nonneg {d : ℕ}
   ext u v; simp only [Matrix.conjTranspose_apply, momentMatrix_apply]
   have him : ∀ p : SelfAdjointFreeAlgebra ℂ ι, p.wordDeg ≤ d → (ℓ (star p * p)).im = 0 :=
     fun p hp ↦ ((Complex.le_def.mp (hℓ _ (isBoundedSOHS_star_mul_self hp))).2).symm
-  let p := monomial (R := ℂ) u.1; let q := monomial (R := ℂ) v.1
-  have hp : p.wordDeg ≤ d := (wordDeg_monomial_le _).trans u.2
-  have hq : q.wordDeg ≤ d := (wordDeg_monomial_le _).trans v.2
+  let p := monomial (R := ℂ) u.val; let q := monomial (R := ℂ) v.val
+  have hp : p.wordDeg ≤ d := (wordDeg_monomial_le _).trans u.property
+  have hq : q.wordDeg ≤ d := (wordDeg_monomial_le _).trans v.property
   have h1_im := him (p + q) ((wordDeg_add_le _ _).trans (max_le hp hq))
   have h2_im := him (p + Complex.I • q)
     ((wordDeg_add_le _ _).trans (max_le hp ((wordDeg_smul_le _ _).trans hq)))
@@ -707,7 +718,7 @@ theorem posSemidef_momentMatrix_iff {d : ℕ} (ℓ : SelfAdjointFreeAlgebra ℂ 
     rw [hgx, apply_star_mul_self_eq_finsupp_sum]; exact hM.2 x
   · rw [← apply_star_mul_self_eq_finsupp_sum]; refine hℓ _ (isBoundedSOHS_star_mul_self ?_)
     rw [Finsupp.sum]; exact (wordDeg_sum_le x.support _).trans (Finset.sup_le fun v _ ↦
-      (wordDeg_smul_le _ _).trans ((wordDeg_monomial_le v.1).trans v.2))
+      (wordDeg_smul_le _ _).trans ((wordDeg_monomial_le v.val).trans v.property))
 
 /-- The truncated moment matrix of every state on `SelfAdjointFreeAlgebra ℂ ι` is positive
 semidefinite at every degree `d`. -/

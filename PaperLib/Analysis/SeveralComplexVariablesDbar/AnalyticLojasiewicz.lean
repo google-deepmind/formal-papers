@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.Analysis.Analytic.Complexification.Weierstrass
 public import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Analytic.SingularDirection
 
 /-!
 # Real-Analytic Łojasiewicz Distance and Comparison Inequalities
@@ -397,11 +398,11 @@ theorem powerSum_eq_sum_roots (d : ℕ) (c : Fin d → ℝ) :
 
 /-- The `m × m` Hankel power-sum matrix `H_m(c)_{i, j} = s_{i + j}(c)`. -/
 @[expose] noncomputable def hankelMatrix (d m : ℕ) (c : Fin d → ℝ) : Matrix (Fin m) (Fin m) ℝ :=
-  Matrix.of fun i j ↦ powerSum d (i.1 + j.1) c
+  Matrix.of fun i j ↦ powerSum d (i.val + j.val) c
 
 /-- Entrywise unfolding of `Complex.hankelMatrix`. -/
 @[simp] theorem hankelMatrix_apply (d m : ℕ) (c : Fin d → ℝ) (i j : Fin m) :
-    hankelMatrix d m c i j = powerSum d (i.1 + j.1) c := rfl
+    hankelMatrix d m c i j = powerSum d (i.val + j.val) c := rfl
 
 /-- Determinant of the `m × m` Hankel power-sum matrix `H_m(c)`. -/
 @[expose] noncomputable def hankelDet (d m : ℕ) (c : Fin d → ℝ) : ℝ :=
@@ -418,7 +419,7 @@ theorem analyticAt_hankelDet {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     AnalyticAt ℝ (fun x ↦ hankelDet d m (fun i ↦ c i x)) x₀ := by
   have heq : (fun x ↦ hankelDet d m (fun i ↦ c i x)) =
       fun x ↦ ∑ σ : Equiv.Perm (Fin m),
-        (Equiv.Perm.sign σ : ℝ) * ∏ i : Fin m, powerSum d ((σ i).1 + i.1) (fun j ↦ c j x) := by
+        (Equiv.Perm.sign σ : ℝ) * ∏ i : Fin m, powerSum d ((σ i).val + i.val) (fun j ↦ c j x) := by
     funext x
     simp [hankelDet, hankelMatrix, Matrix.det_apply, Units.smul_def, zsmul_eq_mul]
   rw [heq]
@@ -435,13 +436,13 @@ private theorem hankelMatrix_map_eq_mul {d m : ℕ} (c : Fin d → ℝ) :
     let ζ : Fin r → ℂ := fun a ↦ (e a : ℂ)
     let μ : Fin r → ℕ := fun a ↦ P.roots.count (ζ a)
     (hankelMatrix d m c).map (algebraMap ℝ ℂ) =
-      (Matrix.of fun (i : Fin m) (a : Fin r) ↦ (ζ a) ^ i.1) *
-      (Matrix.of fun (a : Fin r) (j : Fin m) ↦ (μ a : ℂ) * (ζ a) ^ j.1) := by
+      (Matrix.of fun (i : Fin m) (a : Fin r) ↦ (ζ a) ^ i.val) *
+      (Matrix.of fun (a : Fin r) (j : Fin m) ↦ (μ a : ℂ) * (ζ a) ^ j.val) := by
   intro P S r e ζ μ
   ext i j
   simp only [Matrix.map_apply, hankelMatrix, Matrix.of_apply, Matrix.mul_apply]
-  change ((powerSum d (i.1 + j.1) c : ℝ) : ℂ) = _
-  rw [powerSum_eq_sum_roots d c (i.1 + j.1)]
+  change ((powerSum d (i.val + j.val) c : ℝ) : ℂ) = _
+  rw [powerSum_eq_sum_roots d c (i.val + j.val)]
   have hcount : ∀ (k : ℕ) (T : Multiset ℂ), (T.map fun z ↦ z ^ k).sum =
       ∑ z ∈ T.toFinset, (T.count z : ℂ) * z ^ k := by
     intro k T
@@ -470,8 +471,8 @@ private theorem hankelMatrix_map_eq_mul {d m : ℕ} (c : Fin d → ℝ) :
           Finset.sum_congr rfl fun x hx ↦ by rw [h2 x hx]
         rw [hsum_T, h1]
         push_cast; ring
-  rw [hcount (i.1 + j.1) P.roots]
-  rw [← Finset.sum_coe_sort S (fun z ↦ (P.roots.count (z : ℂ) : ℂ) * (z : ℂ) ^ (i.1 + j.1))]
+  rw [hcount (i.val + j.val) P.roots]
+  rw [← Finset.sum_coe_sort S (fun z ↦ (P.roots.count (z : ℂ) : ℂ) * (z : ℂ) ^ (i.val + j.val))]
   rw [← Equiv.sum_comp e]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   simp only [ζ, μ, pow_add]
@@ -487,8 +488,8 @@ theorem hankelDet_eq_zero_of_card_roots_lt {d m : ℕ} (c : Fin d → ℝ)
   let e : Fin r ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   let ζ : Fin r → ℂ := fun a ↦ (e a : ℂ)
   let μ : Fin r → ℕ := fun a ↦ P.roots.count (ζ a)
-  let V : Matrix (Fin m) (Fin r) ℂ := Matrix.of fun i a ↦ (ζ a) ^ i.1
-  let W : Matrix (Fin r) (Fin m) ℂ := Matrix.of fun a j ↦ (μ a : ℂ) * (ζ a) ^ j.1
+  let V : Matrix (Fin m) (Fin r) ℂ := Matrix.of fun i a ↦ (ζ a) ^ i.val
+  let W : Matrix (Fin r) (Fin m) ℂ := Matrix.of fun a j ↦ (μ a : ℂ) * (ζ a) ^ j.val
   have hfac : (hankelMatrix d m c).map (algebraMap ℝ ℂ) = V * W :=
     hankelMatrix_map_eq_mul c
   have hnotinj : ¬ Function.Injective W.mulVecLin := by
@@ -521,8 +522,8 @@ theorem hankelDet_eq_prod_roots {d : ℕ} (c : Fin d → ℝ) :
     ((hankelDet d r c : ℝ) : ℂ) =
       (∏ a : Fin r, (μ a : ℂ)) * (∏ i : Fin r, ∏ j ∈ Finset.Ioi i, (ζ j - ζ i)) ^ 2 := by
   intro P S r e ζ μ
-  let V : Matrix (Fin r) (Fin r) ℂ := Matrix.of fun i a ↦ (ζ a) ^ i.1
-  let W : Matrix (Fin r) (Fin r) ℂ := Matrix.of fun a j ↦ (μ a : ℂ) * (ζ a) ^ j.1
+  let V : Matrix (Fin r) (Fin r) ℂ := Matrix.of fun i a ↦ (ζ a) ^ i.val
+  let W : Matrix (Fin r) (Fin r) ℂ := Matrix.of fun a j ↦ (μ a : ℂ) * (ζ a) ^ j.val
   have hfac : (hankelMatrix d r c).map (algebraMap ℝ ℂ) = V * W :=
     hankelMatrix_map_eq_mul c
   have hV : V = (Matrix.vandermonde ζ)ᵀ := by
@@ -555,7 +556,7 @@ theorem hankelDet_ne_zero_at_card_roots {d : ℕ} (c : Fin d → ℝ) :
     refine mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun a _ ↦ ?_)
       (pow_ne_zero 2 (Finset.prod_ne_zero_iff.mpr fun i _ ↦
         Finset.prod_ne_zero_iff.mpr fun j hj ↦ ?_))
-    · have hpos : 0 < μ a := Multiset.count_pos.mpr (Multiset.mem_toFinset.mp (e a).2)
+    · have hpos : 0 < μ a := Multiset.count_pos.mpr (Multiset.mem_toFinset.mp (e a).property)
       exact Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hpos)
     · refine sub_ne_zero.mpr fun heq ↦ (Finset.mem_Ioi.mp hj).ne' ?_
       exact e.injective (Subtype.ext heq)
@@ -655,8 +656,8 @@ private theorem hankelDet_pow_le_eval_sq {d : ℕ} (hd : 1 ≤ d) {c : Fin d →
       _ ≤ (d : ℝ) ^ d := pow_le_pow_right₀ (by exact_mod_cast hd) hr_le
   -- Bound the Vandermonde product by `‖ζ₀ - star ζ₀‖ = 2 * |ζ₀.im|`.
   have hpair_le : ∀ i j : Fin r, ‖ζ j - ζ i‖ ≤ 1 := fun i j ↦ by
-    have hi : ‖ζ i‖ ≤ 1 / 2 := hsmall _ (Multiset.mem_toFinset.mp (e i).2)
-    have hj : ‖ζ j‖ ≤ 1 / 2 := hsmall _ (Multiset.mem_toFinset.mp (e j).2)
+    have hi : ‖ζ i‖ ≤ 1 / 2 := hsmall _ (Multiset.mem_toFinset.mp (e i).property)
+    have hj : ‖ζ j‖ ≤ 1 / 2 := hsmall _ (Multiset.mem_toFinset.mp (e j).property)
     calc ‖ζ j - ζ i‖ ≤ ‖ζ j‖ + ‖ζ i‖ := norm_sub_le _ _
       _ ≤ 1 / 2 + 1 / 2 := add_le_add hj hi
       _ = 1 := by norm_num
@@ -746,7 +747,7 @@ private theorem analyticAt_exists_lipschitz_ball {E : Type*} [NormedAddCommGroup
       ∀ x ∈ ball x₀ r, ∀ y ∈ ball x₀ r, |f x - f y| ≤ K * ‖x - y‖ := by
   obtain ⟨K, s, hs, hlip⟩ := hf.hasStrictFDerivAt.exists_lipschitzOnWith
   obtain ⟨r, hr, hsub⟩ := Metric.mem_nhds_iff.mp hs
-  refine ⟨r, (K : ℝ), hr, K.2, fun x hx y hy ↦ ?_⟩
+  refine ⟨r, (K : ℝ), hr, K.val_nonneg, fun x hx y hy ↦ ?_⟩
   have h1 := hlip.dist_le_mul x (hsub hx) y (hsub hy)
   simpa [Real.dist_eq, dist_eq_norm] using h1
 
@@ -876,7 +877,7 @@ private theorem lojasiewicz_weierstrass_stratum {n d : ℕ} (hd : 1 ≤ d)
           rw [TauCeti.Polynomial.map_monicOfCoeff]
           have hzc : (fun i : Fin d ↦ algebraMap ℝ ℂ (c i 0)) =
               fun i : Fin d ↦ (X ^ d : ℂ[X]).coeff (i : ℕ) := funext fun i ↦ by
-            simp [hc0 i, Polynomial.coeff_X_pow, i.2.ne]
+            simp [hc0 i, Polynomial.coeff_X_pow, i.isLt.ne]
           rw [hzc]
           exact TauCeti.Polynomial.monicOfCoeff_coeff (Polynomial.monic_X_pow d)
             (Polynomial.natDegree_X_pow d)
@@ -1221,7 +1222,7 @@ theorem exists_lojasiewicz_dist_bound_pi : ∀ (n : ℕ) (f : (Fin n → ℝ) �
           funext p; exact TauCeti.Polynomial.eval_monicOfCoeff _ _
         rw [heq]
         refine (analyticAt_snd.pow d).add (Finset.analyticAt_fun_sum _ fun i _ ↦ ?_)
-        exact ((hc_an i).comp_of_eq analyticAt_fst rfl).mul (analyticAt_snd.pow i.1)
+        exact ((hc_an i).comp_of_eq analyticAt_fst rfl).mul (analyticAt_snd.pow i.val)
       exact continuous_abs.continuousAt.comp hP_an.continuousAt
     have hP00 : |P 0 0| = 0 := by
       simp [P, TauCeti.Polynomial.eval_monicOfCoeff, hc0, zero_pow (by omega : d ≠ 0)]

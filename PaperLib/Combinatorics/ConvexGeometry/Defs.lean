@@ -36,6 +36,11 @@ canonical bijection `x ↦ c.toCloseds {x}` onto join-irreducible closed sets
 - **Down-set convex geometries**: `Order.downClosure`, `Order.isClosed_downClosure_iff`,
   `Order.isConvexGeometry_downClosure`, `Order.downClosureClosedsOrderIsoLowerSet`,
   `Order.downClosureSupIrredOrderIso`.
+
+## References
+
+* Kira Adaricheva, Arav Agarwal, Na'ama Nevo, *Representation of convex geometries of convex
+  dimension 3 by spheres*, arXiv:2308.07384 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -296,9 +301,9 @@ theorem closureOperator_closedSetFamily [Finite α] (c : ClosureOperator (Set α
 def equivClosureSpace (α : Type*) [Finite α] :
     ClosureOperator (Set α) ≃ {F : Set (Set α) // Set.IsClosureSpace F} where
   toFun c := ⟨c.closedSetFamily, c.isClosureSpace_closedSetFamily⟩
-  invFun F := F.2.closureOperator
+  invFun F := F.property.closureOperator
   left_inv c := c.closureOperator_closedSetFamily
-  right_inv F := Subtype.ext (closedSetFamily_closureOperator F.2)
+  right_inv F := Subtype.ext (closedSetFamily_closureOperator F.property)
 
 @[simp]
 theorem coe_equivClosureSpace_apply [Finite α] (c : ClosureOperator (Set α)) :
@@ -308,7 +313,7 @@ theorem coe_equivClosureSpace_apply [Finite α] (c : ClosureOperator (Set α)) :
 
 @[simp]
 theorem equivClosureSpace_symm_apply [Finite α] (F : {F : Set (Set α) // Set.IsClosureSpace F}) :
-    (equivClosureSpace α).symm F = F.2.closureOperator :=
+    (equivClosureSpace α).symm F = F.property.closureOperator :=
   rfl
 
 end ClosureDuality
@@ -414,14 +419,14 @@ theorem IsConvexGeometry.supIrred_toCloseds_singleton [Finite α] {c : ClosureOp
       intro hxA
       apply hneA
       apply le_antisymm hAle
-      change c {x} ⊆ A.1
-      exact (c.monotone (singleton_subset_iff.mpr hxA)).trans_eq A.2.closure_eq
+      change c {x} ⊆ A.val
+      exact (c.monotone (singleton_subset_iff.mpr hxA)).trans_eq A.property.closure_eq
     have hxB : x ∉ (B : Set α) := by
       intro hxB
       apply hneB
       apply le_antisymm hBle
-      change c {x} ⊆ B.1
-      exact (c.monotone (singleton_subset_iff.mpr hxB)).trans_eq B.2.closure_eq
+      change c {x} ⊆ B.val
+      exact (c.monotone (singleton_subset_iff.mpr hxB)).trans_eq B.property.closure_eq
     let K : c.Closeds := ⟨c {x} \ {x}, hc.isClosed_closure_singleton_sdiff x⟩
     have hAK : A ≤ K := fun z hz ↦ ⟨hAle hz, fun hzx ↦ hxA (hzx ▸ hz)⟩
     have hBK : B ≤ K := fun z hz ↦ ⟨hBle hz, fun hzx ↦ hxB (hzx ▸ hz)⟩
@@ -451,13 +456,13 @@ theorem exists_eq_toCloseds_singleton_of_supIrred [Finite α] (c : ClosureOperat
     ∃ x : α, c.toCloseds {x} = S := by
   classical
   cases nonempty_fintype α
-  let B : Finset α := S.1.toFinset
+  let B : Finset α := S.val.toFinset
   have hsup_eq : B.sup (fun x ↦ c.toCloseds {x}) = S := by
     apply le_antisymm
     · refine Finset.sup_le fun x hx ↦ ?_
       rw [Set.mem_toFinset] at hx
-      change c {x} ⊆ S.1
-      exact (c.monotone (singleton_subset_iff.mpr hx)).trans_eq S.2.closure_eq
+      change c {x} ⊆ S.val
+      exact (c.monotone (singleton_subset_iff.mpr hx)).trans_eq S.property.closure_eq
     · intro x hx
       have hxB : x ∈ B := Set.mem_toFinset.mpr hx
       have hle : c.toCloseds {x} ≤ B.sup (fun u ↦ c.toCloseds {u}) :=
@@ -554,8 +559,8 @@ theorem isConvexGeometry_downClosure (P : Type*) [PartialOrder P] :
 /-- Order isomorphism between `(Order.downClosure P).Closeds` and `LowerSet P`. -/
 def downClosureClosedsOrderIsoLowerSet (P : Type*) [Preorder P] :
     (downClosure P).Closeds ≃o LowerSet P where
-  toFun S := ⟨S.1, (isClosed_downClosure_iff (P := P)).mp S.2⟩
-  invFun L := ⟨L.1, (isClosed_downClosure_iff (P := P)).mpr L.2⟩
+  toFun S := ⟨S.val, (isClosed_downClosure_iff (P := P)).mp S.property⟩
+  invFun L := ⟨L.carrier, (isClosed_downClosure_iff (P := P)).mpr L.lower'⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -563,7 +568,7 @@ def downClosureClosedsOrderIsoLowerSet (P : Type*) [Preorder P] :
 @[simp]
 theorem coe_downClosureClosedsOrderIsoLowerSet_apply {P : Type*} [Preorder P]
     (S : (downClosure P).Closeds) :
-    ((downClosureClosedsOrderIsoLowerSet P S : LowerSet P) : Set P) = S.1 :=
+    ((downClosureClosedsOrderIsoLowerSet P S : LowerSet P) : Set P) = S.val :=
   rfl
 
 /-- On any finite partially ordered set `P`, the map `x ↦ (downClosure P).toCloseds {x}` (`= Iic x`)

@@ -22,6 +22,11 @@ together with non-vacuity and propagating/evanescent sharpness witnesses.
 * `TemperedDistribution.exists_schwartz_tsupport_subset_and_weylSlice_ne_zero`,
   `TemperedDistribution.tendsto_norm_weylSliceKernel_nhdsLT_atTop`,
   `TemperedDistribution.weylSliceKernel_eq_zero_and_evanescent_contrast`.
+
+## References
+
+* Clemens Kirisits, Noemi Naujoks, Otmar Scherzer, *Diffraction Tomography for a Generalized
+  Incident Field*, arXiv:2403.16835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -47,6 +47,12 @@ This module develops the one-sided complex exponential sum
   equality `‖phaseSum N x‖ = N` for `2 ≤ N`.
 * `Fourier.normSq_phaseSum_two_pi`, `Fourier.norm_phaseSum_one_pi`,
   `Fourier.normSq_phaseSum_three_two_pi_div_three`: cancellation and `N = 1` sharpness witnesses.
+
+## References
+
+* Juha Park, Ian P. Roberts, Wonjae Shin, *Beyond Beam Sweeping: One-Shot Satellite Acquisition
+  with Doppler-Aware Rainbow Beamforming*, arXiv:2512.22828 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -143,10 +149,10 @@ theorem phaseSum_mul_exp_sub_one (N : ℕ) (x : ℝ) :
   have hgeom : phaseSum N x = ∑ n ∈ Finset.range N, Complex.exp (Complex.I * x) ^ n := by
     rw [phaseSum_def, Fin.sum_univ_eq_sum_range (fun n : ℕ ↦ Complex.exp (Complex.I * n * x))]
     refine Finset.sum_congr rfl fun n _ ↦ ?_
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     ring
-  rw [hgeom, geom_sum_mul, ← Complex.exp_nat_mul]
+  rw [hgeom, geom_sum_mul, ← Complex.exp_natCast_mul]
   congr 2
   ring
 

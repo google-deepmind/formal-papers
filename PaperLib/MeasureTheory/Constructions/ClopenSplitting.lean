@@ -58,25 +58,25 @@ theorem exists_finset_partition_sum_le {α : Type*} {F : Finset α} (hcard : 2 �
   classical
   let m := F.card
   let e : Fin m ≃ F := F.equivFin.symm
-  let b : ℕ → ℝ := fun j ↦ if h : j < m then a (e ⟨j, h⟩).1 else 0
+  let b : ℕ → ℝ := fun j ↦ if h : j < m then a (e ⟨j, h⟩).val else 0
   have hb_le : ∀ j < m, b j ≤ δ := fun j hj ↦ by
-    simp only [b, hj, ↓reduceDIte]; exact ha (e ⟨j, hj⟩).1 (e ⟨j, hj⟩).2
+    simp only [b, hj, ↓reduceDIte]; exact ha (e ⟨j, hj⟩).val (e ⟨j, hj⟩).property
   let S := ∑ u ∈ F, a u
   have hS_eq : (∑ j ∈ Finset.range m, b j) = S := by
     rw [← Fin.sum_univ_eq_sum_range]
-    have h1 : (∑ j : Fin m, b j.1) = ∑ j : Fin m, a (e j).1 :=
-      Finset.sum_congr rfl fun j _ ↦ by simp [b, j.2]
-    rw [h1, Equiv.sum_comp e (fun x : F ↦ a x.1), Finset.univ_eq_attach, Finset.sum_attach]
+    have h1 : (∑ j : Fin m, b j.val) = ∑ j : Fin m, a (e j).val :=
+      Finset.sum_congr rfl fun j _ ↦ by simp [b, j.isLt]
+    rw [h1, Equiv.sum_comp e (fun x : F ↦ a x.val), Finset.univ_eq_attach, Finset.sum_attach]
   have hb0_mem : 0 < m := by omega
   by_cases h0 : q * S < b 0
-  · let u₀ := (e ⟨0, hb0_mem⟩).1
-    have hu₀ : u₀ ∈ F := (e ⟨0, hb0_mem⟩).2
+  · let u₀ := (e ⟨0, hb0_mem⟩).val
+    have hu₀ : u₀ ∈ F := (e ⟨0, hb0_mem⟩).property
     have hbu₀ : b 0 = a u₀ := by simp [b, hb0_mem, u₀]
     have hIS : ({u₀} : Finset α) ⊆ F := Finset.singleton_subset_iff.mpr hu₀
     refine ⟨{u₀}, F \ {u₀}, Finset.disjoint_sdiff, hIS, Finset.sdiff_subset,
       fun u hu ↦ by by_cases h : u = u₀ <;> simp [hu, h],
       Finset.singleton_nonempty u₀, ?_, ?_, ?_⟩
-    · refine ⟨(e ⟨1, by omega⟩).1, Finset.mem_sdiff.mpr ⟨(e ⟨1, by omega⟩).2, ?_⟩⟩
+    · refine ⟨(e ⟨1, by omega⟩).val, Finset.mem_sdiff.mpr ⟨(e ⟨1, by omega⟩).property, ?_⟩⟩
       rw [Finset.mem_singleton]; intro heq
       have hinj := e.injective (Subtype.ext heq)
       have hval : (1 : ℕ) = 0 := congr_arg Fin.val hinj
@@ -108,18 +108,20 @@ theorem exists_finset_partition_sum_le {α : Type*} {F : Finset α} (hcard : 2 �
       exact Nat.find_min hex (show k < r by omega) ⟨hk_lt_m.le, hgt⟩
     have hsum_succ : (∑ j ∈ Finset.range r, b j) = (∑ j ∈ Finset.range k, b j) + b k := by
       rw [hr_eq, Finset.sum_range_succ]
-    let fk : Fin k ↪ α := ⟨fun i ↦ (e ⟨i.1, lt_trans i.2 hk_lt_m⟩).1, fun i₁ i₂ hi ↦ by
-      have hinj : (⟨i₁.1, lt_trans i₁.2 hk_lt_m⟩ : Fin m) = ⟨i₂.1, lt_trans i₂.2 hk_lt_m⟩ :=
+    let fk : Fin k ↪ α := ⟨fun i ↦ (e ⟨i.val, lt_trans i.isLt hk_lt_m⟩).val, fun i₁ i₂ hi ↦ by
+      have hinj : (⟨i₁.val, lt_trans i₁.isLt hk_lt_m⟩ : Fin m) =
+          ⟨i₂.val, lt_trans i₂.isLt hk_lt_m⟩ :=
         e.injective (Subtype.ext hi)
       exact Fin.ext (congr_arg (Fin.val : Fin m → ℕ) hinj)⟩
     let I : Finset α := Finset.univ.map fk
     have hI_sub : I ⊆ F := fun x hx ↦ by
-      rcases Finset.mem_map.mp hx with ⟨i, _, rfl⟩; exact (e ⟨i.1, lt_trans i.2 hk_lt_m⟩).2
+      rcases Finset.mem_map.mp hx with ⟨i, _, rfl⟩; exact
+          (e ⟨i.val, lt_trans i.isLt hk_lt_m⟩).property
     have hI_sum : (∑ u ∈ I, a u) = ∑ j ∈ Finset.range k, b j := by
       rw [Finset.sum_map, ← Fin.sum_univ_eq_sum_range]
       exact Finset.sum_congr rfl fun i _ ↦ by
-        change a (e ⟨i.1, lt_trans i.2 hk_lt_m⟩).1 = b i.1
-        simp only [b, lt_trans i.2 hk_lt_m, ↓reduceDIte]
+        change a (e ⟨i.val, lt_trans i.isLt hk_lt_m⟩).val = b i.val
+        simp only [b, lt_trans i.isLt hk_lt_m, ↓reduceDIte]
     have hsum_sdiff : (∑ u ∈ F \ I, a u) + ∑ u ∈ I, a u = S :=
       Finset.sum_sdiff hI_sub (f := a)
     refine ⟨I, F \ I, Finset.disjoint_sdiff, hI_sub, Finset.sdiff_subset,
@@ -127,10 +129,10 @@ theorem exists_finset_partition_sum_le {α : Type*} {F : Finset α} (hcard : 2 �
       ⟨fk ⟨0, hk_pos⟩, Finset.mem_map.mpr ⟨⟨0, hk_pos⟩, Finset.mem_univ _, rfl⟩⟩, ?_,
       by rw [hI_sum]; linarith [(by linarith [hr_spec.2] : 0 < b k).trans_le (hb_le k hk_lt_m)],
       by linarith [hb_le k hk_lt_m, hr_spec.2, hI_sum]⟩
-    refine ⟨(e ⟨k, hk_lt_m⟩).1, Finset.mem_sdiff.mpr ⟨(e ⟨k, hk_lt_m⟩).2, fun hmem ↦ ?_⟩⟩
+    refine ⟨(e ⟨k, hk_lt_m⟩).val, Finset.mem_sdiff.mpr ⟨(e ⟨k, hk_lt_m⟩).property, fun hmem ↦ ?_⟩⟩
     rcases Finset.mem_map.mp hmem with ⟨i, _, hi⟩
     have hinj := e.injective (Subtype.ext hi)
-    exact absurd (congr_arg Fin.val hinj) (ne_of_lt i.2)
+    exact absurd (congr_arg Fin.val hinj) (ne_of_lt i.isLt)
 
 /-- **Uniform Cylinder Vanishing**: for any atomless finite measure $\rho$ on `ℕ → A` over a finite
 discrete alphabet $A$ and any $\varepsilon > 0$, there exists $n \in \mathbb{N}$ such that every
@@ -152,7 +154,7 @@ theorem exists_measure_wordCylinder_lt {A : Type*} [Finite A] [TopologicalSpace 
       ⋃ (f : Fin n → A) (_ : ε ≤ ρ (wordCylinder (List.ofFn f))), wordCylinder (List.ofFn f)
     have hK_nonempty : ∀ n, (K n).Nonempty := fun n ↦ by
       obtain ⟨w, hw_len, hw_ge⟩ := hnot n
-      let f : Fin n → A := fun i ↦ w[i.1]'(by rw [hw_len]; exact i.2)
+      let f : Fin n → A := fun i ↦ w[i.val]'(by rw [hw_len]; exact i.isLt)
       have hwf : List.ofFn f = w := List.ext_getElem (by simp [hw_len]) fun _ _ _ ↦ by simp [f]
       obtain ⟨x, hx⟩ := wordCylinder_nonempty (List.ofFn f)
       exact ⟨x, mem_iUnion₂.mpr ⟨f, by rwa [hwf], hx⟩⟩
@@ -199,8 +201,8 @@ private lemma pairwise_disjoint_wordCylinder_ofFn {A : Type*} {N : ℕ} (S : Set
     S.Pairwise fun f g ↦ Disjoint (wordCylinder (List.ofFn f)) (wordCylinder (List.ofFn g)) := by
   intro f _ g _ hfg
   refine disjoint_left.mpr fun z hzf hzg ↦ hfg (funext fun i ↦ ?_)
-  have h1 := mem_wordCylinder_iff.mp hzf i.1 (by simp [i.2])
-  have h2 := mem_wordCylinder_iff.mp hzg i.1 (by simp [i.2])
+  have h1 := mem_wordCylinder_iff.mp hzf i.val (by simp [i.isLt])
+  have h2 := mem_wordCylinder_iff.mp hzg i.val (by simp [i.isLt])
   simpa using h1.symm.trans h2
 
 /-- **Uniform-Depth Clopen Decomposition**: every clopen subset $E \subseteq (\mathbb{N} \to A)$
@@ -218,19 +220,21 @@ theorem exists_clopen_eq_biUnion_wordCylinder {A : Type*} [Finite A] [Topologica
   cases nonempty_fintype A
   have hE_compact : IsCompact E := isCompact_univ.of_isClosed_subset hE.1 (subset_univ _)
   choose n_of hn_sub using fun x (hx : x ∈ E) ↦ exists_prefix_wordCylinder_subset_of_isOpen hE.2 hx
-  let U : E → Set (ℕ → A) := fun x ↦ wordCylinder (List.ofFn fun i : Fin (n_of x.1 x.2) ↦ x.1 i)
+  let U : E → Set (ℕ → A) :=
+      fun x ↦ wordCylinder (List.ofFn fun i : Fin (n_of x.val x.property) ↦ x.val i)
   obtain ⟨F, hF_cov⟩ := hE_compact.elim_finite_subcover U (fun _ ↦ isOpen_wordCylinder _)
     (fun x hx ↦ mem_iUnion.mpr
       ⟨⟨x, hx⟩, mem_wordCylinder_iff.mpr fun _ _ ↦ by rw [List.getElem_ofFn]⟩)
-  let N₀ := F.sup fun x : E ↦ n_of x.1 x.2
+  let N₀ := F.sup fun x : E ↦ n_of x.val x.property
   let S : Finset (Fin N₀ → A) := Finset.univ.filter fun f ↦ wordCylinder (List.ofFn f) ⊆ E
   refine ⟨N₀, S, fun f hf ↦ (Finset.mem_filter.mp hf).2,
     pairwise_disjoint_wordCylinder_ofFn _, ?_⟩
   refine Subset.antisymm (fun z hz ↦ ?_) (iUnion₂_subset fun f hf ↦ (Finset.mem_filter.mp hf).2)
   rcases mem_iUnion₂.mp (hF_cov hz) with ⟨x, hxF, hzx⟩
-  let f : Fin N₀ → A := fun i ↦ z i.1
-  have hnx_le : n_of x.1 x.2 ≤ N₀ := Finset.le_sup (f := fun y : E ↦ n_of y.1 y.2) hxF
-  have hcyl_sub : wordCylinder (List.ofFn f) ⊆ E := fun y hy ↦ hn_sub x.1 x.2 <|
+  let f : Fin N₀ → A := fun i ↦ z i.val
+  have hnx_le : n_of x.val x.property ≤ N₀ := Finset.le_sup (f :=
+      fun y : E ↦ n_of y.val y.property) hxF
+  have hcyl_sub : wordCylinder (List.ofFn f) ⊆ E := fun y hy ↦ hn_sub x.val x.property <|
     mem_wordCylinder_iff.mpr fun i hi ↦ by
       rw [List.length_ofFn] at hi
       have hyi := mem_wordCylinder_iff.mp hy i
@@ -262,7 +266,7 @@ private lemma exists_clopen_eq_biUnion_wordCylinder_ge {A : Type*} [Finite A] [N
       (iUnion₂_subset fun f hf ↦ (Finset.mem_filter.mp hf).2)
     rw [hE_eq₀] at hz
     rcases mem_iUnion₂.mp hz with ⟨f₀, hf₀S, hzf₀⟩
-    let f : Fin N → A := fun i ↦ z i.1
+    let f : Fin N → A := fun i ↦ z i.val
     have hsub : wordCylinder (List.ofFn f) ⊆ E := fun y hy ↦ by
       rw [hE_eq₀]
       refine mem_iUnion₂.mpr ⟨f₀, hf₀S, mem_wordCylinder_iff.mpr fun i hi ↦ ?_⟩
@@ -278,7 +282,7 @@ private lemma exists_clopen_eq_biUnion_wordCylinder_ge {A : Type*} [Finite A] [N
     rw [hE_eq₀] at hzE
     rcases mem_iUnion₂.mp hzE with ⟨f₀, hf₀S, _⟩
     obtain ⟨a₁, a₂, ha_ne⟩ := exists_pair_ne A
-    let mk_ext (a : A) : Fin N → A := fun i ↦ if h : i.1 < N₀ then f₀ ⟨i.1, h⟩ else a
+    let mk_ext (a : A) : Fin N → A := fun i ↦ if h : i.val < N₀ then f₀ ⟨i.val, h⟩ else a
     have hmem_S (a : A) : mk_ext a ∈ S :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun y hy ↦ by
         rw [hE_eq₀]
@@ -345,7 +349,7 @@ theorem exists_disjoint_clopen_union_measure_le
   obtain ⟨N, S, hN₁_le, hS_card, _, hS_disj, hE_eq⟩ :=
     exists_clopen_eq_biUnion_wordCylinder_ge hE hEn N₁
   have hcyl_le : ∀ f ∈ S, ρ.real (wordCylinder (List.ofFn f)) ≤ ε := fun f _ ↦ by
-    let f₁ : Fin N₁ → Bool := fun i ↦ f ⟨i.1, lt_of_lt_of_le i.2 hN₁_le⟩
+    let f₁ : Fin N₁ → Bool := fun i ↦ f ⟨i.val, lt_of_lt_of_le i.isLt hN₁_le⟩
     have hpref : List.ofFn f₁ <+: List.ofFn f :=
       List.prefix_iff_eq_take.mpr <| List.ext_getElem (by simp [hN₁_le]) fun i hi _ ↦ by
         rw [List.length_ofFn] at hi; simp [f₁]
@@ -402,7 +406,7 @@ theorem measure_le_of_wordCylinder_le {A : Type*} [Countable A] [TopologicalSpac
   have h_open : ∀ U : Set (ℕ → A), IsOpen U → μ₁ U ≤ μ₂ U := fun U hU ↦ by
     let M_U : Set (List A) :=
       {w : List A | wordCylinder w ⊆ U ∧ ∀ k < w.length, ¬ wordCylinder (w.take k) ⊆ U}
-    have h_disj : Pairwise (Disjoint on fun w : M_U ↦ wordCylinder w.1) := by
+    have h_disj : Pairwise (Disjoint on fun w : M_U ↦ wordCylinder w.val) := by
       rintro ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ hne
       refine disjoint_left.mpr fun z hz₁ hz₂ ↦ hne (Subtype.ext ?_)
       rcases prefix_or_prefix_of_mem_wordCylinder hz₁ hz₂ with h12 | h21
@@ -414,8 +418,8 @@ theorem measure_le_of_wordCylinder_le {A : Type*} [Countable A] [TopologicalSpac
         · exact False.elim <| hw₁.2 w₂.length hlt
             ((List.prefix_iff_eq_take.mp h21).symm ▸ hw₂.1)
         · exact (h21.eq_of_length_le hge).symm
-    have h_union : (⋃ w : M_U, wordCylinder w.1) = U := by
-      refine Subset.antisymm (iUnion_subset fun w ↦ w.2.1) fun z hz ↦ ?_
+    have h_union : (⋃ w : M_U, wordCylinder w.val) = U := by
+      refine Subset.antisymm (iUnion_subset fun w ↦ w.property.1) fun z hz ↦ ?_
       have hex := exists_prefix_wordCylinder_subset_of_isOpen hU hz
       let n₀ := Nat.find hex
       let w₀ : List A := List.ofFn fun i : Fin n₀ ↦ z i
@@ -430,9 +434,9 @@ theorem measure_le_of_wordCylinder_le {A : Type*} [Countable A] [TopologicalSpac
       exact mem_iUnion.mpr ⟨⟨w₀, Nat.find_spec hex, hw₀_min⟩,
         mem_wordCylinder_iff.mpr fun _ _ ↦ by rw [List.getElem_ofFn]⟩
     have : Countable M_U := Subtype.countable
-    rw [← h_union, measure_iUnion h_disj (fun w ↦ measurableSet_wordCylinder w.1),
-      measure_iUnion h_disj (fun w ↦ measurableSet_wordCylinder w.1)]
-    exact tsum_le_tsum fun w : M_U ↦ hcyl w.1
+    rw [← h_union, measure_iUnion h_disj (fun w ↦ measurableSet_wordCylinder w.val),
+      measure_iUnion h_disj (fun w ↦ measurableSet_wordCylinder w.val)]
+    exact tsum_le_tsum fun w : M_U ↦ hcyl w.val
   intro E
   rw [Set.measure_eq_iInf_isOpen E μ₁, Set.measure_eq_iInf_isOpen E μ₂]
   exact iInf₂_mono fun U _ ↦ iInf_mono fun hU ↦ h_open U hU

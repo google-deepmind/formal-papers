@@ -129,7 +129,7 @@ theorem exists_equitable_weak_regular_partition.{u} {r : ℕ} (hr : 1 ≤ r)
             refine prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦ le_trans ?_ ((hW hC).1 i).2
             gcongr; rw [div_le_iff₀ (by positivity)]
             have : n / t ≤ #(C i : Finset V) := by
-              simpa [n, t] using hP.average_le_card_part (C i).2
+              simpa [n, t] using hP.average_le_card_part (C i).property
             dsimp [N]; exact_mod_cast (by
               have := Nat.div_add_mod n t; have := Nat.mod_lt n ht
               have := Nat.div_pos htn ht; nlinarith : n ≤ #(C i : Finset V) * (2 * t))
@@ -144,7 +144,7 @@ theorem exists_equitable_weak_regular_partition.{u} {r : ℕ} (hr : 1 ≤ r)
         have h2 : ∑ x ∈ F, f x = dC * #F := by
           rw [sum_sub_distrib, ← h1, sum_congr rfl fun x hx ↦ by
             rw [show P.part ∘ x = Subtype.val ∘ C from funext fun i ↦
-              P.part_eq_of_mem (C i).2 (((hW hC).1 i).1 (Fintype.mem_piFinset.1 hx i))],
+              P.part_eq_of_mem (C i).property (((hW hC).1 i).1 (Fintype.mem_piFinset.1 hx i))],
             sum_const, nsmul_eq_mul]; dsimp [dC]; ring
         have h3 : (dC * #F) ^ 2 ≤ #F * ∑ x ∈ F, f x ^ 2 := h2 ▸ sq_sum_le_card_mul_sum_sq
         have h4 : ε ^ 2 ≤ dC ^ 2 := (pow_le_pow_left₀ hε.le (hW hC).2.le 2).trans_eq (sq_abs _)
@@ -156,7 +156,7 @@ theorem exists_equitable_weak_regular_partition.{u} {r : ℕ} (hr : 1 ≤ r)
           fun C ↦ Fintype.piFinset (W C) := fun C hC D hD h ↦ by
         obtain ⟨i, hi⟩ := Function.ne_iff.1 h
         exact Fintype.piFinset_disjoint_of_disjoint _ _
-          ((P.disjoint (C i).2 (D i).2 (Subtype.coe_ne_coe.2 hi)).mono
+          ((P.disjoint (C i).property (D i).property (Subtype.coe_ne_coe.2 hi)).mono
             ((hW hC).1 i).1 ((hW hD).1 i).1)
       have hE₁ : H.weightedEnergy P + η < H.weightedEnergy P₁ := by
         have h1 : ε * (t : ℝ) ^ r * c = η * N ^ r := by
@@ -192,7 +192,7 @@ theorem exists_equitable_weak_regular_partition.{u} {r : ℕ} (hr : 1 ≤ r)
       let R := P₁.parts.biUnion fun u ↦ u \ cov u
       have hRc : #R ≤ #P₁.parts * m := card_biUnion_le.trans <|
         (sum_le_sum fun _ h ↦ P₁.card_parts_equitabilise_subset_le heq h).trans_eq
-          (by simp [smul_eq_mul])
+          (by simp)
       let Q' := P₁ ⊓ Q
       let Bad : Finset (Fin r → V) := univ.filter fun x ↦ ∃ i, x i ∈ R
       let U := (univ : Finset (Fin r)) ×ˢ R
@@ -200,12 +200,12 @@ theorem exists_equitable_weak_regular_partition.{u} {r : ℕ} (hr : 1 ≤ r)
         refine (card_le_card (t := U.biUnion fun p ↦ univ.filter fun x : Fin r → V ↦ x p.1 = p.2)
           fun x h ↦ ?_).trans (card_biUnion_le.trans <|
             (sum_le_sum (g := fun _ ↦ n ^ (r - 1)) fun p _ ↦ ?_).trans_eq
-              (by simp [U, smul_eq_mul]))
+              (by simp [U]))
         · rcases (mem_filter.1 h).2 with ⟨i, hi⟩
           exact mem_biUnion.2
             ⟨(i, x i), mem_product.2 ⟨mem_univ _, hi⟩, mem_filter.2 ⟨mem_univ _, rfl⟩⟩
         · simpa [n, Fintype.card_fun, Fintype.card_subtype_compl, Fintype.card_subtype_eq] using
-            card_le_card_of_injOn (f := fun (x : Fin r → V) (k : {k : Fin r // k ≠ p.1}) ↦ x k.1)
+            card_le_card_of_injOn (f := fun (x : Fin r → V) (k : {k : Fin r // k ≠ p.1}) ↦ x k.val)
               (s := univ.filter fun x ↦ x p.1 = p.2) (t := univ) (fun _ _ ↦ mem_univ _)
               fun x h1 y h2 h ↦ funext fun k ↦ if hk : k = p.1 then by
                 subst hk; rw [(mem_filter.1 h1).2, (mem_filter.1 h2).2]

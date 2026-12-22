@@ -60,6 +60,11 @@ $\sum_{n=M}^\infty \frac{2}{n (n - 1)} = \frac{2}{M - 1}$, following.
   `Real.summable_two_div_subtype_ge_mul_sub_one`, `Real.tsum_two_div_subtype_ge_mul_sub_one`:
   finite and infinite quadratic reciprocal telescoping series over shifted indices and
   $\{n \in \mathbb{N} : M \le n\}$.
+
+## References
+
+* Raffaele Salvia, *A New Lower Bound for the Distinct Distance Constant*, arXiv:1412.7157
+  (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -791,7 +796,7 @@ private lemma hasSum_subtype_ge_iff {α : Type*} [AddCommMonoid α] [Topological
     { toFun := fun k ↦ ⟨k + M, Nat.le_add_left M k⟩
       invFun := fun n ↦ (n : ℕ) - M
       left_inv := fun k ↦ Nat.add_sub_cancel k M
-      right_inv := fun n ↦ Subtype.ext (Nat.sub_add_cancel n.2) }
+      right_inv := fun n ↦ Subtype.ext (Nat.sub_add_cancel n.property) }
   exact e.hasSum_iff.symm
 
 /-- For any natural number $M \ge 2$, the subtype-indexed series

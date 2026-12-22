@@ -51,6 +51,11 @@ followed by leaf positivity, `MT.OptimalGeodesicLeafBoundConjecture`,
   `AlgebraicTopology.MT.not_exists_path_subspace_of_numLeaves_one_right`,
   `AlgebraicTopology.MT.subspace_one_intrinsicDist_eq`: leaf bounds, open geodesic conjectures,
   and one-leaf intrinsic isometry.
+
+## References
+
+* David Beers, Gillian Grindstaff, *Intrinsic Bottleneck Distance for Merge Trees*,
+  arXiv:2509.02755 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,14 +173,14 @@ theorem LabeledMergeTree.bottleneckDist_cophBarcodeWith_eq_zero {V : Type*} [Fin
     fun p q ↦ L.copheneticMatrix_apply (σ p) (σ q)
   have hx_mono : Monotone (fun p : Fin n ↦ T (x p)) := fun p q hpq ↦ by
     simpa only [hx_diag] using hσ hpq
-  have hfib : ∀ l : T.leaves, (Finset.univ.filter (fun p : Fin n ↦ x p = l.1)).Nonempty :=
-    fun l ↦ let ⟨i, hi⟩ := L.leaves_subset l.1 l.2
+  have hfib : ∀ l : T.leaves, (Finset.univ.filter (fun p : Fin n ↦ x p = l.val)).Nonempty :=
+    fun l ↦ let ⟨i, hi⟩ := L.leaves_subset l.val l.property
       ⟨σ.symm i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [x, hi]⟩⟩
   let firstIdx : T.leaves → Fin n := fun l ↦
-    (Finset.univ.filter (fun p : Fin n ↦ x p = l.1)).min' (hfib l)
-  have hx_firstIdx : ∀ l : T.leaves, x (firstIdx l) = l.1 := fun l ↦
+    (Finset.univ.filter (fun p : Fin n ↦ x p = l.val)).min' (hfib l)
+  have hx_firstIdx : ∀ l : T.leaves, x (firstIdx l) = l.val := fun l ↦
     (Finset.mem_filter.mp (Finset.min'_mem _ (hfib l))).2
-  have firstIdx_le : ∀ {l : T.leaves} {p : Fin n}, x p = l.1 → firstIdx l ≤ p := fun {l p} hp ↦
+  have firstIdx_le : ∀ {l : T.leaves} {p : Fin n}, x p = l.val → firstIdx l ≤ p := fun {l p} hp ↦
     Finset.min'_le _ p (Finset.mem_filter.mpr ⟨Finset.mem_univ p, hp⟩)
   have firstIdx_inj : Function.Injective firstIdx := fun l₁ l₂ h ↦
     Subtype.ext (by rw [← hx_firstIdx l₁, h, hx_firstIdx l₂])
@@ -204,7 +209,9 @@ theorem LabeledMergeTree.bottleneckDist_cophBarcodeWith_eq_zero {V : Type*} [Fin
         have hl : l₁ = l₂ := Subtype.ext (by rw [← hx_firstIdx l₁, hl₁, h, ← hl₂, hx_firstIdx l₂])
         exact ψ.injective (hl₁.symm.trans (hl ▸ hl₂))
       mem_leaves := fun k ↦ by
-        obtain ⟨l, _, hl⟩ := Finset.mem_image.mp (hψ_mem k); rw [← hl, hx_firstIdx l]; exact l.2
+        obtain ⟨l, _, hl⟩ := Finset.mem_image.mp (hψ_mem k)
+        rw [← hl, hx_firstIdx l]
+        exact l.property
       monotone_height := fun _ _ hij ↦ hx_mono (ψ.monotone hij) }
   have hψ_indexOf : ∀ {l : T} (hl : l ∈ T.leaves), ψ (ord.indexOf hl) = firstIdx ⟨l, hl⟩ := by
     intro l hl; obtain ⟨l', _, hl'⟩ := Finset.mem_image.mp (hψ_mem (ord.indexOf hl))
@@ -436,23 +443,24 @@ theorem LabeledMergeTree.bottleneckDist_le_labeledInterleavingDist {V₁ V₂ : 
   have he0 : (e 0 : ℝ) = 0 := by
     have hle : (e 0 : ℝ) ≤ (e (e.symm ⟨0, h0_mem⟩) : ℝ) :=
       Subtype.coe_le_coe.mpr (e.monotone (Fin.zero_le _))
-    rw [OrderIso.apply_symm_apply] at hle; exact le_antisymm hle (hcross_bounds _ (e 0).2).1
+    rw [OrderIso.apply_symm_apply] at hle
+    exact le_antisymm hle (hcross_bounds _ (e 0).property).1
   have he1 : (e (Fin.last K) : ℝ) = 1 := by
     have hge : (e (e.symm ⟨1, h1_mem⟩) : ℝ) ≤ (e (Fin.last K) : ℝ) :=
       Subtype.coe_le_coe.mpr (e.monotone (Fin.le_last _))
     rw [OrderIso.apply_symm_apply] at hge
-    exact le_antisymm (hcross_bounds _ (e (Fin.last K)).2).2 hge
-  let Lgrid : ∀ s : Fin (K + 1), LabeledMergeTree (ClusterVertex (M (e s).1)) n := fun s ↦
-    labeledOfCopheneticMatrix (M (e s).1) hn
-      (hM (hcross_bounds _ (e s).2).1 (hcross_bounds _ (e s).2).2)
+    exact le_antisymm (hcross_bounds _ (e (Fin.last K)).property).2 hge
+  let Lgrid : ∀ s : Fin (K + 1), LabeledMergeTree (ClusterVertex (M (e s).val)) n := fun s ↦
+    labeledOfCopheneticMatrix (M (e s).val) hn
+      (hM (hcross_bounds _ (e s).property).1 (hcross_bounds _ (e s).property).2)
   have hstep : ∀ r : Fin K,
       bottleneckDist (Lgrid r.castSucc).tree.elderBarcode (Lgrid r.succ).tree.elderBarcode ≤
         ENNReal.ofReal (((e r.succ : ℝ) - (e r.castSucc : ℝ)) * δ) := by
     intro r
-    set u : ℝ := (e r.castSucc).1; set v : ℝ := (e r.succ).1
+    set u : ℝ := (e r.castSucc).val; set v : ℝ := (e r.succ).val
     have huv : u < v := Subtype.coe_lt_coe.mpr (e.strictMono r.castSucc_lt_succ)
-    have hu : 0 ≤ u ∧ u ≤ 1 := hcross_bounds u (e r.castSucc).2
-    have hv : 0 ≤ v ∧ v ≤ 1 := hcross_bounds v (e r.succ).2
+    have hu : 0 ≤ u ∧ u ≤ 1 := hcross_bounds u (e r.castSucc).property
+    have hv : 0 ≤ v ∧ v ≤ 1 := hcross_bounds v (e r.succ).property
     set m : ℝ := (u + v) / 2 with hm_def
     have hm : 0 ≤ m ∧ m ≤ 1 := ⟨by linarith [hu.1, hv.1], by linarith [hu.2, hv.2]⟩
     let σ : Equiv.Perm (Fin n) := Tuple.sort (fun i ↦ M m i i)
@@ -527,14 +535,14 @@ theorem LabeledMergeTree.bottleneckDist_le_labeledInterleavingDist {V₁ V₂ : 
           rw [hzero_u, hzero_v]; exact add_le_add le_rfl (add_le_add hmid le_rfl)
       _ = ENNReal.ofReal ((v - u) * δ) := by simp
   have hbar0 : (Lgrid 0).tree.elderBarcode = L₁.tree.elderBarcode := by
-    have hA0 : A (e 0).1 = L₁.copheneticMatrix := by rw [he0]; ext a b; simp [A]
+    have hA0 : A (e 0).val = L₁.copheneticMatrix := by rw [he0]; ext a b; simp [A]
     have hc0 : (Lgrid 0).copheneticMatrix = L₁.copheneticMatrix :=
       (copheneticMatrix_labeledOfCopheneticMatrix _ hn _).trans
         (by simp only [M, hA0]; exact hM₁.subdominantUltrametric_eq)
     obtain ⟨φ₀⟩ := LabeledMergeTree.nonempty_iso_of_copheneticMatrix_eq hc0
     exact φ₀.elderBarcode_eq
   have hbar1 : (Lgrid (Fin.last K)).tree.elderBarcode = L₂.tree.elderBarcode := by
-    have hA1 : A (e (Fin.last K)).1 = L₂.copheneticMatrix := by rw [he1]; ext a b; simp [A]
+    have hA1 : A (e (Fin.last K)).val = L₂.copheneticMatrix := by rw [he1]; ext a b; simp [A]
     have hc1 : (Lgrid (Fin.last K)).copheneticMatrix = L₂.copheneticMatrix :=
       (copheneticMatrix_labeledOfCopheneticMatrix _ hn _).trans
         (by simp only [M, hA1]; exact hM₂.subdominantUltrametric_eq)
@@ -650,14 +658,14 @@ lemma MT.optimalGeodesicLeafBoundConjecture_def :
 restricted intrinsic metric on the leaf-bounded stratum `MT.subspace n` for every `1 < n`. -/
 def MT.RestrictedIntrinsicGapConjecture : Prop :=
   ∀ n : ℕ, 1 < n → ∃ x : MT.subspace n, ∃ y : MT.subspace n,
-    ENNReal.ofReal (Dist.dist x.1 y.1) <
+    ENNReal.ofReal (Dist.dist x.val y.val) <
       Metric.intrinsicDist (instMetricSpaceMT.toPseudoMetricSpace.induced Subtype.val) x y
 
 /-- Definitional unfolding of `AlgebraicTopology.MT.RestrictedIntrinsicGapConjecture`. -/
 lemma MT.restrictedIntrinsicGapConjecture_def :
     MT.RestrictedIntrinsicGapConjecture =
       (∀ n : ℕ, 1 < n → ∃ x : MT.subspace n, ∃ y : MT.subspace n,
-        ENNReal.ofReal (Dist.dist x.1 y.1) <
+        ENNReal.ofReal (Dist.dist x.val y.val) <
           Metric.intrinsicDist (instMetricSpaceMT.toPseudoMetricSpace.induced Subtype.val) x y) :=
   by rfl
 
@@ -665,7 +673,7 @@ lemma MT.restrictedIntrinsicGapConjecture_def :
 @[simp] theorem MT.restrictedIntrinsicGapConjecture_iff :
     MT.RestrictedIntrinsicGapConjecture ↔
       ∀ n : ℕ, 1 < n → ∃ x : MT.subspace n, ∃ y : MT.subspace n,
-        ENNReal.ofReal (Dist.dist x.1 y.1) <
+        ENNReal.ofReal (Dist.dist x.val y.val) <
           Metric.intrinsicDist (instMetricSpaceMT.toPseudoMetricSpace.induced Subtype.val) x y :=
   Iff.rfl
 
@@ -682,14 +690,20 @@ interleaving distance (confirming that `1 < n` is necessary in
 `MT.RestrictedIntrinsicGapConjecture`). -/
 theorem MT.subspace_one_intrinsicDist_eq (x y : MT.subspace 1) :
     Metric.intrinsicDist (instMetricSpaceMT.toPseudoMetricSpace.induced Subtype.val) x y =
-      ENNReal.ofReal (Dist.dist x.1 y.1) := by
+      ENNReal.ofReal (Dist.dist x.val y.val) := by
   refine le_antisymm ?_
     (Metric.edist_le_intrinsicDist (instMetricSpaceMT.toPseudoMetricSpace.induced Subtype.val) x y)
-  obtain ⟨k₁, T₁, hx⟩ := exists_rep_MT x.1; obtain ⟨k₂, T₂, hy⟩ := exists_rep_MT y.1
+  obtain ⟨k₁, T₁, hx⟩ := exists_rep_MT x.val; obtain ⟨k₂, T₂, hy⟩ := exists_rep_MT y.val
   have hcard₁ : T₁.leaves.card = 1 := le_antisymm
-    (by have h := x.2; rwa [← hx, MT.mem_subspace_iff, toMT_numLeaves] at h) T₁.one_le_leaves_card
+    (by
+      have h := x.property
+      rwa [← hx, MT.mem_subspace_iff, toMT_numLeaves] at h)
+    T₁.one_le_leaves_card
   have hcard₂ : T₂.leaves.card = 1 := le_antisymm
-    (by have h := y.2; rwa [← hy, MT.mem_subspace_iff, toMT_numLeaves] at h) T₂.one_le_leaves_card
+    (by
+      have h := y.property
+      rwa [← hy, MT.mem_subspace_iff, toMT_numLeaves] at h)
+    T₂.one_le_leaves_card
   obtain ⟨l₁, hl₁⟩ := Finset.card_eq_one.mp hcard₁; obtain ⟨l₂, hl₂⟩ := Finset.card_eq_one.mp hcard₂
   let L₁ : LabeledMergeTree (Fin k₁) 1 :=
     ⟨T₁, fun _ ↦ l₁, fun l hl ↦ ⟨0, (Finset.mem_singleton.mp (hl₁ ▸ hl)).symm⟩⟩
@@ -713,18 +727,18 @@ theorem MT.subspace_one_intrinsicDist_eq (x y : MT.subspace 1) :
   obtain ⟨γ, _, hsub, hlen⟩ := L₁.exists_lip_path_toMT_subspace_of_labeled L₂
   let γSub : Path x y := ⟨⟨fun t ↦ ⟨γ t, hsub t⟩, γ.continuous.subtype_mk hsub⟩,
     Subtype.ext (γ.source.trans hx), Subtype.ext (γ.target.trans hy)⟩
-  have hmap : γSub.map continuous_subtype_val = γ.cast hx.symm hy.symm := by ext t; rfl
+  have hmap : γSub.map continuous_subtypeVal = γ.cast hx.symm hy.symm := by ext t; rfl
   calc Metric.intrinsicDist (instMetricSpaceMT.toPseudoMetricSpace.induced Subtype.val) x y
       ≤ Metric.pathLength (instMetricSpaceMT.toPseudoMetricSpace.induced Subtype.val) γSub :=
         Metric.intrinsicDist_le_pathLength _ γSub
     _ = Metric.pathLength instMetricSpaceMT.toPseudoMetricSpace
-          (γSub.map continuous_subtype_val) :=
+          (γSub.map continuous_subtypeVal) :=
         (Metric.pathLength_map_induced instMetricSpaceMT.toPseudoMetricSpace
-          continuous_subtype_val γSub).symm
+          continuous_subtypeVal γSub).symm
     _ = Metric.pathLength instMetricSpaceMT.toPseudoMetricSpace γ := by
         rw [hmap, Metric.pathLength_cast]
     _ ≤ ENNReal.ofReal (L₁.labeledInterleavingDist L₂) := hlen
     _ ≤ ENNReal.ofReal (T₁.interleavingDist T₂) := ENNReal.ofReal_le_ofReal hlab_le
-    _ = ENNReal.ofReal (Dist.dist x.1 y.1) := by rw [← hx, ← hy, toMT_dist_eq]
+    _ = ENNReal.ofReal (Dist.dist x.val y.val) := by rw [← hx, ← hy, toMT_dist_eq]
 
 end AlgebraicTopology

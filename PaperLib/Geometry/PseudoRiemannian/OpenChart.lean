@@ -7,11 +7,13 @@ module
 
 public import PaperLib.Geometry.Lorentzian.WickMetric
 public import PaperLib.Geometry.PseudoRiemannian.Curvature
-public import PaperLib.Geometry.PseudoRiemannian.Geodesic
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Geodesic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Coordinates
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Christoffel
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 
 /-!
@@ -50,6 +52,12 @@ and establishes a non-vacuous curved Lorentzian witness on the 2D Poincaré half
   `curvatureTensor_poincareHalfPlaneMetric`, `scalarCurvature_poincareHalfPlaneMetric`:
   2D Lorentzian Poincaré half-plane witness with signature `(1, 1)`, Killing/non-Killing
   coordinate vector fields, and constant scalar curvature `-2`.
+
+## References
+
+* Konstantin Osetrin, Altair Filippov, Evgeny Osetrin, *Exact models of pure radiation in R^2
+  gravity for spatially homogeneous Shapovalov spacetimes type II*, arXiv:2012.08470 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +102,7 @@ private theorem open_extChartAt_symm_eq (x : U) {z : E} (hz : z ∈ U) :
 private theorem open_tangentCoordChange_eq_id (x y z : U) :
     tangentCoordChange 𝓘(ℝ, E) x y z = ContinuousLinearMap.id ℝ E := by
   have hev : (extChartAt 𝓘(ℝ, E) y ∘ (extChartAt 𝓘(ℝ, E) x).symm) =ᶠ[𝓝 (z : E)] id := by
-    filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+    filter_upwards [U.isOpen.mem_nhds z.property] with w hw
     simp only [Function.comp_apply, id_eq]
     exact open_extChartAt_symm_coe x hw
   rw [tangentCoordChange_def, ModelWithCorners.range_eq_univ 𝓘(ℝ, E), fderivWithin_univ,
@@ -167,10 +175,10 @@ on `E`. -/
         simp [Trivial.eq_trivialization, G']
         rfl
       rw [heq]
-      exact (hG.contDiffAt (U.isOpen.mem_nhds x₀.2)).contMDiffAt.comp x₀
-        contMDiff_subtype_val.contMDiffAt⟩
-  symm x := hsym (x : E) x.2
-  nondegenerate x := hnd (x : E) x.2
+      exact (hG.contDiffAt (U.isOpen.mem_nhds x₀.property)).contMDiffAt.comp x₀
+        contMDiff_subtypeVal.contMDiffAt⟩
+  symm x := hsym (x : E) x.property
+  nondegenerate x := hnd (x : E) x.property
 
 theorem ofOpen_def (U : Opens E) (G : E → E →L[ℝ] E →L[ℝ] ℝ) (hG : ContDiffOn ℝ ∞ G U)
     (hsym : ∀ x ∈ U, (G x).toBilinForm.IsSymm)
@@ -319,7 +327,7 @@ theorem mdifferentiableAt_openVectorField {U : Opens E} {V : E → E} {x : U}
     rw [← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hy]
     exact open_trivializationAt_continuousLinearMapAt x y (openVectorField U V y)
   rw [heq]
-  exact hV.mdifferentiableAt.comp x (contMDiff_subtype_val.mdifferentiableAt one_ne_zero)
+  exact hV.mdifferentiableAt.comp x (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
 
 /-- `openVectorField U V` is `C^n` at `x : U` whenever `V` is `C^n` at `(x : E)`. -/
 theorem contMDiffAt_openVectorField {U : Opens E} {V : E → E} {n : ℕ∞ω} {x : U}
@@ -333,12 +341,12 @@ theorem contMDiffAt_openVectorField {U : Opens E} {V : E → E} {n : ℕ∞ω} {
     rw [← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hy]
     exact open_trivializationAt_continuousLinearMapAt x y (openVectorField U V y)
   rw [heq]
-  exact hV.contMDiffAt.comp x contMDiff_subtype_val.contMDiffAt
+  exact hV.contMDiffAt.comp x contMDiff_subtypeVal.contMDiffAt
 
 /-- `openVectorField U V` is smooth (`C^∞`) on `U` whenever `V` is smooth on `U`. -/
 theorem contMDiff_openVectorField {U : Opens E} {V : E → E} (hV : ContDiffOn ℝ ∞ V U) :
     CMDiff ∞ (T% (openVectorField U V)) := fun x ↦
-  contMDiffAt_openVectorField (hV.contDiffAt (U.isOpen.mem_nhds x.2))
+  contMDiffAt_openVectorField (hV.contDiffAt (U.isOpen.mem_nhds x.property))
 
 /-- The vector-valued differential `mvfderiv` on `U : Opens E` of `f ∘ Subtype.val` equals the
 ambient Fréchet derivative `fderiv ℝ f (x : E)`. -/
@@ -346,11 +354,13 @@ theorem mvfderiv_open {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {U : Opens E} (f : E → F) (x : U) (v : TangentSpace 𝓘(ℝ, E) x) :
     mvfderiv 𝓘(ℝ, E) (fun y : U ↦ f (y : E)) x v = fderiv ℝ f (x : E) v := by
   let v' : TangentSpace 𝓘(ℝ, E) (x : E) := v
-  rw [mvfderiv_apply_eq_mfderiv_apply]
-  change mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) (f ∘ (Subtype.val : U → E)) x v = _
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
+  change NormedSpace.fromTangentSpace (𝕜 := ℝ) (f (x : E))
+    (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) (f ∘ (Subtype.val : U → E)) x v) = _
   rw [mfderiv_comp_subtype_val_apply]
-  change mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f (x : E) v' = _
-  rw [← mvfderiv_apply_eq_mfderiv_apply, TauCeti.mvfderiv_eq_fderiv_apply]
+  change NormedSpace.fromTangentSpace (𝕜 := ℝ) (f (x : E))
+    (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f (x : E) v') = _
+  rw [← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, TauCeti.mvfderiv_eq_fderiv_apply]
 
 /-- Scalar specialization of `mvfderiv_open` on `U : Opens E`. -/
 theorem mvfderiv_openScalar {U : Opens E} (f : E → ℝ) (x : U) (v : TangentSpace 𝓘(ℝ, E) x) :
@@ -419,7 +429,7 @@ private theorem chartMetric_eventuallyEq_of_open {U : Opens E}
     (g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, E)) (M := U))
     {G : E → E →L[ℝ] E →L[ℝ] ℝ} (hg : ∀ x : U, ∀ u v : E, g x u v = G (x : E) u v)
     (x₀ y : U) : g.chartMetric x₀ =ᶠ[𝓝 (y : E)] G := by
-  filter_upwards [U.isOpen.mem_nhds y.2] with z hz
+  filter_upwards [U.isOpen.mem_nhds y.property] with z hz
   ext u v
   rw [g.chartMetric_open_apply x₀ hz u v, hg ⟨z, hz⟩ u v]
 
@@ -487,7 +497,7 @@ theorem christoffelMap_ofOpen_eq_christoffelSecondKind {U : Opens E}
   have hint : extChartAt 𝓘(ℝ, E) x₀ x ∈ interior (Set.range 𝓘(ℝ, E)) := by
     rw [ModelWithCorners.range_eq_univ, interior_univ]; exact Set.mem_univ _
   have hsymm : ∀ᶠ y in 𝓝 (x : E), (G y).toBilinForm.IsSymm :=
-    eventually_of_mem (U.isOpen.mem_nhds x.2) fun y hy ↦ g.isSymm_of_open hg ⟨y, hy⟩
+    eventually_of_mem (U.isOpen.mem_nhds x.property) fun y hy ↦ g.isSymm_of_open hg ⟨y, hy⟩
   rw [g.isLeviCivitaConnection_leviCivitaConnection.christoffelMap_apply_eq_christoffelSecondKind
     b hx hint, g.christoffelSecondKind_chartMetric_eq_of_open hg x₀ x,
     christoffelSecondKind_comm hsymm]
@@ -539,7 +549,7 @@ theorem leviCivitaConnection_openVectorField_eq_christoffelSecondKind {U : Opens
   let v' : E := v
   have hx : x ∈ e.baseSet := by rw [open_trivializationAt_baseSet]; exact Set.mem_univ x
   have hY' : MDiffAt (fun y : U ↦ Y (y : E)) x :=
-    hY.mdifferentiableAt.comp x (contMDiff_subtype_val.mdifferentiableAt one_ne_zero)
+    hY.mdifferentiableAt.comp x (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
   have hsymm_eq : (fun y : U ↦ e.symm y (Y (y : E))) = openVectorField U Y :=
     funext fun y ↦ open_trivializationAt_symm x y (Y (y : E))
   have hcov := covariantDerivative_symm_comp_apply_symm (I := 𝓘(ℝ, E)) (finBasis ℝ E)
@@ -621,7 +631,7 @@ theorem curvatureTensor_ofOpen_eq {U : Opens E}
       fderiv ℝ Γ (x : E) a w c - fderiv ℝ Γ (x : E) c w a +
         Γ (x : E) (Γ (x : E) w c) a - Γ (x : E) (Γ (x : E) w a) c := by
   have hev : christoffelSecondKind G =ᶠ[𝓝 (x : E)] Γ := by
-    filter_upwards [U.isOpen.mem_nhds x.2] with y hy
+    filter_upwards [U.isOpen.mem_nhds x.property] with y hy
     exact (eq_christoffelSecondKind_of_fderiv_apply_eq
       (g.isSymm_of_open hg ⟨y, hy⟩) (g.nondegenerate_of_open hg ⟨y, hy⟩)
       (hΓ_symm y hy) (hΓ_compat y hy)).symm
@@ -641,7 +651,7 @@ theorem curvatureTensor_ofOpen_eq_of_koszul {U : Opens E}
       fderiv ℝ Γ (x : E) a w c - fderiv ℝ Γ (x : E) c w a +
         Γ (x : E) (Γ (x : E) w c) a - Γ (x : E) (Γ (x : E) w a) c := by
   have hev : christoffelSecondKind G =ᶠ[𝓝 (x : E)] Γ := by
-    filter_upwards [U.isOpen.mem_nhds x.2] with y hy
+    filter_upwards [U.isOpen.mem_nhds x.property] with y hy
     exact g.christoffelSecondKind_eq_of_koszul hg (x := ⟨y, hy⟩) (hkos y hy)
   rw [g.curvatureTensor_ofOpen_eq_christoffelSecondKind hg x a c w,
     hev.self_of_nhds, hev.fderiv_eq]
@@ -659,7 +669,7 @@ theorem lieDerivMetric_openVectorField_eq {U : Opens E}
   let u' : E := u
   let v' : E := v
   have hsymm : ∀ᶠ y in 𝓝 (x : E), (G y).toBilinForm.IsSymm :=
-    eventually_of_mem (U.isOpen.mem_nhds x.2) fun y hy ↦ g.isSymm_of_open hg ⟨y, hy⟩
+    eventually_of_mem (U.isOpen.mem_nhds x.property) fun y hy ↦ g.isSymm_of_open hg ⟨y, hy⟩
   have hnd := g.nondegenerate_of_open hg x
   have hcomp := fderiv_apply_eq_christoffelSecondKind_add hsymm hnd (Y (x : E)) u' v'
   have h1 : g x (fderiv ℝ Y (x : E) u' + christoffelSecondKind G (x : E) (Y (x : E)) u') v =
@@ -696,22 +706,22 @@ theorem isKillingField_openVectorField_iff {U : Opens E}
     exact h0
   · intro h x
     ext u v
-    rw [g.lieDerivMetric_openVectorField_eq hg (hY (x : E) x.2)]
-    exact h (x : E) x.2 u v
+    rw [g.lieDerivMetric_openVectorField_eq hg (hY (x : E) x.property)]
+    exact h (x : E) x.property u v
 
 /-- Geodesic equation on `U : Opens E` in terms of `christoffelSecondKind G`. -/
 theorem isPseudoGeodesicCurveOn_ofOpen_iff_christoffelSecondKind {U : Opens E}
     (g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, E)) (M := U))
     {G : E → E →L[ℝ] E →L[ℝ] ℝ} (hg : ∀ x : U, ∀ u v : E, g x u v = G (x : E) u v)
     {γ : ℝ → U} {s : Set ℝ} (hs : UniqueDiffOn ℝ s) :
-    g.IsPseudoGeodesicCurveOn γ s ↔
+    g.leviCivitaConnection.IsGeodesicOn γ s ↔
       ContDiffOn ℝ 2 (fun t ↦ (γ t : E)) s ∧
         ∀ r ∈ s,
           derivWithin (derivWithin (fun t ↦ (γ t : E)) s) s r +
             christoffelSecondKind G (γ r : E)
               (derivWithin (fun t ↦ (γ t : E)) s r)
               (derivWithin (fun t ↦ (γ t : E)) s r) = 0 := by
-  rw [g.isPseudoGeodesicCurveOn_iff_chart hs]
+  rw [CovariantDerivative.isGeodesicOn_iff_chart hs]
   refine and_congr ?_ (forall₂_congr fun r _ ↦ ?_)
   · rw [← TauCeti.ContMDiffOn.subtypeVal_comp_iff U γ s, contMDiffOn_iff_contDiffOn]
     rfl
@@ -727,7 +737,7 @@ theorem isPseudoGeodesicCurveOn_ofOpen_iff {U : Opens E}
     (hΓ_compat : ∀ y ∈ U, ∀ u v w : E,
       fderiv ℝ G y u v w = G y (Γ y u v) w + G y v (Γ y u w))
     {γ : ℝ → U} {s : Set ℝ} (hs : UniqueDiffOn ℝ s) :
-    g.IsPseudoGeodesicCurveOn γ s ↔
+    g.leviCivitaConnection.IsGeodesicOn γ s ↔
       ContDiffOn ℝ 2 (fun t ↦ (γ t : E)) s ∧
         ∀ r ∈ s,
           derivWithin (derivWithin (fun t ↦ (γ t : E)) s) s r +
@@ -739,7 +749,7 @@ theorem isPseudoGeodesicCurveOn_ofOpen_iff {U : Opens E}
   have hEq : Γ (γ r : E) = christoffelSecondKind G (γ r : E) :=
     eq_christoffelSecondKind_of_fderiv_apply_eq
       (g.isSymm_of_open hg (γ r)) (g.nondegenerate_of_open hg (γ r))
-      (hΓ_symm (γ r : E) (γ r).2) (hΓ_compat (γ r : E) (γ r).2)
+      (hΓ_symm (γ r : E) (γ r).property) (hΓ_compat (γ r : E) (γ r).property)
   rw [hEq]
 
 /-- Koszul version of `isPseudoGeodesicCurveOn_ofOpen_iff`. -/
@@ -750,7 +760,7 @@ theorem isPseudoGeodesicCurveOn_ofOpen_iff_of_koszul {U : Opens E}
     (hkos : ∀ y ∈ U, ∀ u v w : E, 2 * G y (Γ y u v) w =
       fderiv ℝ G y u v w + fderiv ℝ G y v u w - fderiv ℝ G y w u v)
     {γ : ℝ → U} {s : Set ℝ} (hs : UniqueDiffOn ℝ s) :
-    g.IsPseudoGeodesicCurveOn γ s ↔
+    g.leviCivitaConnection.IsGeodesicOn γ s ↔
       ContDiffOn ℝ 2 (fun t ↦ (γ t : E)) s ∧
         ∀ r ∈ s,
           derivWithin (derivWithin (fun t ↦ (γ t : E)) s) s r +
@@ -759,7 +769,7 @@ theorem isPseudoGeodesicCurveOn_ofOpen_iff_of_koszul {U : Opens E}
               (derivWithin (fun t ↦ (γ t : E)) s r) = 0 := by
   rw [g.isPseudoGeodesicCurveOn_ofOpen_iff_christoffelSecondKind hg hs]
   refine and_congr_right fun _ ↦ forall₂_congr fun r _ ↦ ?_
-  rw [g.christoffelSecondKind_eq_of_koszul hg (x := γ r) (hkos (γ r : E) (γ r).2)]
+  rw [g.christoffelSecondKind_eq_of_koszul hg (x := γ r) (hkos (γ r : E) (γ r).property)]
 
 end OpenLeviCivita
 
@@ -789,21 +799,23 @@ theorem signature_eq_of_ortho_basis
   let N : Finset ι := Finset.univ.filter fun i ↦ ε i < 0
   have hP_le : P.card ≤ sigPos Q := by
     rw [← Fintype.card_coe]
-    refine LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho B (v := fun i : P ↦ b i.1)
+    refine LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho B (v :=
+        fun i : P ↦ b i.val)
       (fun i j hij ↦ ?_) (fun i ↦ ?_)
-    · have hij' : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
+    · have hij' : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
       simp only [Function.onFun, B, ContinuousLinearMap.toBilinForm_apply]
       rw [hb, ite_eq_right_iff.2 fun h ↦ (hij' h).elim]
-    · have hi : 0 < ε i.1 := (Finset.mem_filter.mp i.2).2
+    · have hi : 0 < ε i.val := (Finset.mem_filter.mp i.property).2
       simpa only [B, ContinuousLinearMap.toBilinForm_apply, hb, ite_true] using hi
   have hN_le : N.card ≤ sigNeg Q := by
     rw [← Fintype.card_coe]
-    refine LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho B (v := fun i : N ↦ b i.1)
+    refine LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho B (v :=
+        fun i : N ↦ b i.val)
       (fun i j hij ↦ ?_) (fun i ↦ ?_)
-    · have hij' : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
+    · have hij' : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
       simp only [Function.onFun, B, ContinuousLinearMap.toBilinForm_apply]
       rw [hb, ite_eq_right_iff.2 fun h ↦ (hij' h).elim]
-    · have hi : ε i.1 < 0 := (Finset.mem_filter.mp i.2).2
+    · have hi : ε i.val < 0 := (Finset.mem_filter.mp i.property).2
       simpa only [B, ContinuousLinearMap.toBilinForm_apply, hb, ite_true] using hi
   have hdisj : Disjoint P N := Finset.disjoint_filter.mpr fun i _ h1 h2 ↦ lt_asymm h1 h2
   have hunion : P ∪ N = Finset.univ := by
@@ -976,12 +988,12 @@ theorem poincareHalfPlaneMetric_apply (x : poincareHalfPlaneOpens)
 private noncomputable def poincareOrthoBasis (x : poincareHalfPlaneOpens) :
     Module.Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x) :=
   (Pi.basisFun ℝ (Fin 2)).unitsSMul
-    (fun _ ↦ Units.mk0 ((x : Fin 2 → ℝ) 1) (ne_of_gt x.2))
+    (fun _ ↦ Units.mk0 ((x : Fin 2 → ℝ) 1) (ne_of_gt x.property))
 
 private theorem poincareOrthoBasis_apply (x : poincareHalfPlaneOpens) (i j : Fin 2) :
     (poincareOrthoBasis x i : Fin 2 → ℝ) j = if j = i then (x : Fin 2 → ℝ) 1 else 0 := by
   let b₀ : Module.Basis (Fin 2) ℝ (Fin 2 → ℝ) := Pi.basisFun ℝ (Fin 2)
-  change (b₀.unitsSMul (fun _ ↦ Units.mk0 ((x : Fin 2 → ℝ) 1) (ne_of_gt x.2)) i) j = _
+  change (b₀.unitsSMul (fun _ ↦ Units.mk0 ((x : Fin 2 → ℝ) 1) (ne_of_gt x.property)) i) j = _
   rw [Basis.unitsSMul_apply, Units.smul_def, Units.val_mk0, Pi.smul_apply, smul_eq_mul]
   simp [b₀, Pi.basisFun_apply, Pi.single_apply]
 
@@ -989,7 +1001,7 @@ private theorem poincareHalfPlaneMetric_poincareOrthoBasis (x : poincareHalfPlan
     (i j : Fin 2) :
     poincareHalfPlaneMetric x (poincareOrthoBasis x i) (poincareOrthoBasis x j) =
       if i = j then (![-1, 1] : Fin 2 → ℝ) i else 0 := by
-  have hx1 : (x : Fin 2 → ℝ) 1 ≠ 0 := ne_of_gt x.2
+  have hx1 : (x : Fin 2 → ℝ) 1 ≠ 0 := ne_of_gt x.property
   rw [poincareHalfPlaneMetric_apply, poincareOrthoBasis_apply, poincareOrthoBasis_apply,
     poincareOrthoBasis_apply, poincareOrthoBasis_apply]
   fin_cases i <;> fin_cases j <;> simp <;> field_simp [hx1]
@@ -1128,7 +1140,7 @@ theorem curvatureTensor_poincareHalfPlaneMetric (x : poincareHalfPlaneOpens)
     (a c w : TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x) :
     poincareHalfPlaneMetric.leviCivitaConnection.curvatureTensor x a c w =
       -(poincareHalfPlaneMetric x c w • a - poincareHalfPlaneMetric x a w • c) := by
-  have hx1 : (x : Fin 2 → ℝ) 1 ≠ 0 := ne_of_gt x.2
+  have hx1 : (x : Fin 2 → ℝ) 1 ≠ 0 := ne_of_gt x.property
   let a' : Fin 2 → ℝ := a
   let c' : Fin 2 → ℝ := c
   let w' : Fin 2 → ℝ := w

@@ -243,8 +243,8 @@ theorem X_pow_dvd_iff (i : Fin 3) (m : ℕ) (p : Poly3) :
     rw [X_pow_eq_monomial_poly3, MvPolynomial.monomial_mul_monomial, one_mul]
     have hfeq : Finsupp.single i m + (e - Finsupp.single i m) = e := by
       ext j
-      simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-      by_cases hji : i = j
+      simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      by_cases hji : j = i
       · subst hji; simp only [↓reduceIte]; omega
       · simp [hji]
     rw [hfeq]
@@ -267,8 +267,8 @@ theorem X_pow_mul_divXPow {i : Fin 3} {m : ℕ} {p : Poly3} (h : MvPolynomial.X 
   rw [X_pow_eq_monomial_poly3, MvPolynomial.monomial_mul_monomial, one_mul]
   have hfeq : Finsupp.single i m + (e - Finsupp.single i m) = e := by
     ext j
-    simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-    by_cases hji : i = j
+    simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+    by_cases hji : j = i
     · subst hji; simp only [↓reduceIte]; omega
     · simp [hji]
   rw [hfeq]
@@ -310,7 +310,7 @@ theorem X_pow_dvd_of_mul_X {i j : Fin 3} (hij : i ≠ j) {m : ℕ} {p : Poly3}
       rw [Finsupp.mem_support_iff]; simp
     simp only [hmem, ↓reduceIte]
     have hsub : e + Finsupp.single j 1 - Finsupp.single j 1 = e := by
-      ext t; simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply]
+      ext t; simp only [Finsupp.tsub_apply, add_apply, Finsupp.single_apply]
       split_ifs <;> omega
     rw [hsub]
     exact MvPolynomial.mem_support_iff.mp he
@@ -334,7 +334,7 @@ theorem evalX0Zero_coeff (p : Poly3) (e : Fin 3 →₀ ℕ) :
     (evalX0Zero p).coeff e = if e 0 = 0 then p.coeff e else 0 := by
   induction p using MvPolynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq]
     split_ifs <;> simp
   | monomial u c =>
     conv_lhs =>
@@ -491,7 +491,7 @@ private lemma mul_triMultinom_inc2 (N a b c : ℕ) (h : a + b + c + 1 = N) :
 in `SymPoly`. -/
 noncomputable def toSymPolyOf {N : ℕ} {k : ℤ} (f : (symCotangentAmbient N).piece k) : SymPoly :=
   ∑ idx : TriIndex N,
-    MvPolynomial.monomial (triExp N idx) ((triMultinom N idx : ℂ) • (f idx).1)
+    MvPolynomial.monomial (triExp N idx) ((triMultinom N idx : ℂ) • (f idx).val)
 
 /-- Convert a divided-coefficient tuple in `symAmbient n` to its symmetric polynomial in `SymPoly`.
 -/
@@ -514,7 +514,7 @@ theorem symCoeff_def (n : ℕ) (P : SymPoly) (idx : TriIndex (2 * n)) :
 
 theorem symCoeffOf_toSymPolyOf {N : ℕ} {k : ℤ} (f : (symCotangentAmbient N).piece k)
     (idx : TriIndex N) :
-    symCoeffOf N (toSymPolyOf f) idx = (f idx).1 := by
+    symCoeffOf N (toSymPolyOf f) idx = (f idx).val := by
   rw [symCoeffOf, toSymPolyOf, MvPolynomial.coeff_sum]
   rw [Finset.sum_eq_single idx]
   · simp only [MvPolynomial.coeff_monomial, ↓reduceIte, smul_smul]
@@ -527,11 +527,11 @@ theorem symCoeffOf_toSymPolyOf {N : ℕ} {k : ℤ} (f : (symCotangentAmbient N).
       ext
       · have := congrArg (fun u : Fin 3 →₀ ℕ ↦ u 0) heq; simpa [triExp_zero, triExp_one] using this
       · have := congrArg (fun u : Fin 3 →₀ ℕ ↦ u 1) heq; simpa [triExp_zero, triExp_one] using this
-    simp only [MvPolynomial.coeff_monomial, hne, ↓reduceIte]
+    simp only [MvPolynomial.coeff_monomial, hne.symm, ↓reduceIte]
   · intro h; exact absurd (Finset.mem_univ idx) h
 
 theorem symCoeff_toSymPoly {n : ℕ} {k : ℤ} (f : (symAmbient n).piece k) (idx : TriIndex (2 * n)) :
-    symCoeff n (toSymPoly f) idx = (f idx).1 :=
+    symCoeff n (toSymPoly f) idx = (f idx).val :=
   symCoeffOf_toSymPolyOf f idx
 
 theorem toSymPolyOf_isHomogeneous {N : ℕ} {k : ℤ} (f : (symCotangentAmbient N).piece k) :
@@ -554,7 +554,7 @@ theorem toSymPolyOf_coeff_mem_homogSubmodule {N : ℕ} {k : ℤ}
   refine Submodule.sum_mem _ fun idx _ ↦ ?_
   rw [MvPolynomial.coeff_monomial]
   split_ifs
-  · exact Submodule.smul_mem _ _ (f idx).2
+  · exact Submodule.smul_mem _ _ (f idx).property
   · exact Submodule.zero_mem _
 
 theorem toSymPoly_coeff_mem_homogSubmodule {n : ℕ} {k : ℤ} (f : (symAmbient n).piece k)
@@ -717,27 +717,27 @@ theorem eulerDeriv_eq_zero_iff_of (N : ℕ) (v : Fin 3 → Poly3) {P : SymPoly}
     have he2 : e 2 = c := by change N - 1 - a - b = c; omega
     have hs0 : e + Finsupp.single 0 1 = triExp N (mkTri N (a + 1) b (by omega)) := by
       ext t; fin_cases t
-      · simp only [Fin.zero_eta, Finsupp.add_apply, Finsupp.single_apply, ↓reduceIte, he0]; rfl
-      · simp only [Fin.mk_one, Finsupp.add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
+      · simp only [Fin.zero_eta, add_apply, Finsupp.single_apply, ↓reduceIte, he0]; rfl
+      · simp only [Fin.mk_one, add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
           add_zero, he1]; rfl
-      · simp only [Fin.reduceFinMk, Finsupp.add_apply, Finsupp.single_apply, Fin.reduceEq,
+      · simp only [Fin.reduceFinMk, add_apply, Finsupp.single_apply, Fin.reduceEq,
           ↓reduceIte, add_zero, he2]
         change c = N - (a + 1) - b; omega
     have hs1 : e + Finsupp.single 1 1 = triExp N (mkTri N a (b + 1) (by omega)) := by
       ext t; fin_cases t
-      · simp only [Fin.zero_eta, Finsupp.add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
+      · simp only [Fin.zero_eta, add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
           add_zero, he0]; rfl
-      · simp only [Fin.mk_one, Finsupp.add_apply, Finsupp.single_apply, ↓reduceIte, he1]; rfl
-      · simp only [Fin.reduceFinMk, Finsupp.add_apply, Finsupp.single_apply, Fin.reduceEq,
+      · simp only [Fin.mk_one, add_apply, Finsupp.single_apply, ↓reduceIte, he1]; rfl
+      · simp only [Fin.reduceFinMk, add_apply, Finsupp.single_apply, Fin.reduceEq,
           ↓reduceIte, add_zero, he2]
         change c = N - a - (b + 1); omega
     have hs2 : e + Finsupp.single 2 1 = triExp N (mkTri N a b (by omega)) := by
       ext t; fin_cases t
-      · simp only [Fin.zero_eta, Finsupp.add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
+      · simp only [Fin.zero_eta, add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
           add_zero, he0]; rfl
-      · simp only [Fin.mk_one, Finsupp.add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
+      · simp only [Fin.mk_one, add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
           add_zero, he1]; rfl
-      · simp only [Fin.reduceFinMk, Finsupp.add_apply, Finsupp.single_apply, ↓reduceIte, he2]
+      · simp only [Fin.reduceFinMk, add_apply, Finsupp.single_apply, ↓reduceIte, he2]
         change c + 1 = N - a - b; omega
     have hm0 := mul_triMultinom_inc0 N a b c h
     have hm1 := mul_triMultinom_inc1 N a b c h
@@ -749,8 +749,8 @@ theorem eulerDeriv_eq_zero_iff_of (N : ℕ) (v : Fin 3 → Poly3) {P : SymPoly}
     have hpos2 : (triMultinom N (mkTri N a b (by omega)) : ℂ) ≠ 0 :=
       Nat.cast_ne_zero.mpr (triMultinom_pos _ _).ne'
     change (eulerDeriv v P).coeff e = _
-    rw [eulerDeriv_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+    rw [eulerDeriv_apply, AddMonoidAlgebra.coeff_add, add_apply,
+      AddMonoidAlgebra.coeff_add, add_apply,
       MvPolynomial.coeff_C_mul, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_C_mul,
       MvPolynomial.coeff_pderiv, MvPolynomial.coeff_pderiv, MvPolynomial.coeff_pderiv,
       he0, he1, he2, hs0, hs1, hs2]
@@ -788,8 +788,8 @@ theorem eulerDeriv_eq_zero_iff_of (N : ℕ) (v : Fin 3 → Poly3) {P : SymPoly}
         · rfl
         · change e 2 = N - 1 - e 0 - e 1; omega
       rw [heq, hcoeff (e 0) (e 1) (e 2) hsum, hrel (e 0) (e 1) (e 2) hsum, smul_zero]; rfl
-    · rw [eulerDeriv_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-        AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+    · rw [eulerDeriv_apply, AddMonoidAlgebra.coeff_add, add_apply,
+        AddMonoidAlgebra.coeff_add, add_apply,
         MvPolynomial.coeff_C_mul, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_C_mul,
         MvPolynomial.coeff_pderiv, MvPolynomial.coeff_pderiv, MvPolynomial.coeff_pderiv]
       have hz : ∀ r : Fin 3, P.coeff (e + Finsupp.single r 1) = 0 := fun r ↦ by
@@ -797,7 +797,7 @@ theorem eulerDeriv_eq_zero_iff_of (N : ℕ) (v : Fin 3 → Poly3) {P : SymPoly}
         have hd := hP hne
         rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
           at hd
-        simp only [Pi.one_apply, smul_eq_mul, mul_one, Finsupp.add_apply,
+        simp only [Pi.one_apply, smul_eq_mul, mul_one, add_apply,
           Finsupp.single_apply] at hd
         fin_cases r <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.reduceEq,
           ↓reduceIte, add_zero] at hd <;> omega
@@ -815,7 +815,7 @@ theorem eulerDeriv_eq_zero_iff (n : ℕ) (v : Fin 3 → Poly3) {P : SymPoly}
 /-- Transformed divided coefficients of `f ∈ (symCotangent N)_k` in the linear frame `F`. -/
 noncomputable def frameCoeffOf {a : Fin 3 → ℂ} (F : LinearFrame a) {N : ℕ} {k : ℤ}
     (f : (symCotangent N).piece k) (idx : TriIndex N) : Poly3 :=
-  symCoeffOf N (symSubst F.B (toSymPolyOf f.1)) idx
+  symCoeffOf N (symSubst F.B (toSymPolyOf f.val)) idx
 
 /-- Transformed divided coefficients of `f ∈ (E0 n)_k` in the linear frame `F`. -/
 noncomputable abbrev frameCoeff {a : Fin 3 → ℂ} (F : LinearFrame a) {n : ℕ} {k : ℤ}
@@ -824,17 +824,17 @@ noncomputable abbrev frameCoeff {a : Fin 3 → ℂ} (F : LinearFrame a) {n : ℕ
 
 theorem frameCoeffOf_def {a : Fin 3 → ℂ} (F : LinearFrame a) {N : ℕ} {k : ℤ}
     (f : (symCotangent N).piece k) (idx : TriIndex N) :
-    frameCoeffOf F f idx = symCoeffOf N (symSubst F.B (toSymPolyOf f.1)) idx := rfl
+    frameCoeffOf F f idx = symCoeffOf N (symSubst F.B (toSymPolyOf f.val)) idx := rfl
 
 theorem frameCoeff_def {a : Fin 3 → ℂ} (F : LinearFrame a) {n : ℕ} {k : ℤ}
     (f : (E0 n).piece k) (idx : TriIndex (2 * n)) :
-    frameCoeff F f idx = symCoeff n (symSubst F.B (toSymPoly f.1)) idx := rfl
+    frameCoeff F f idx = symCoeff n (symSubst F.B (toSymPoly f.val)) idx := rfl
 
 theorem frameCoeffOf_mem_homogSubmodule {a : Fin 3 → ℂ} (F : LinearFrame a) {N : ℕ} {k : ℤ}
     (f : (symCotangent N).piece k) (idx : TriIndex N) :
     frameCoeffOf F f idx ∈ homogSubmodule (k + 2 * (N : ℤ)) :=
   Submodule.smul_mem _ _ (symSubst_coeff_mem_homogSubmodule F.B
-    (toSymPolyOf_coeff_mem_homogSubmodule f.1) _)
+    (toSymPolyOf_coeff_mem_homogSubmodule f.val) _)
 
 theorem frameCoeff_mem_homogSubmodule {a : Fin 3 → ℂ} (F : LinearFrame a) {n : ℕ} {k : ℤ}
     (f : (E0 n).piece k) (idx : TriIndex (2 * n)) :
@@ -844,7 +844,7 @@ theorem frameCoeff_mem_homogSubmodule {a : Fin 3 → ℂ} (F : LinearFrame a) {n
 
 theorem frameCoeffOf_zero {a : Fin 3 → ℂ} (F : LinearFrame a) (N : ℕ) (k : ℤ)
     (idx : TriIndex N) : frameCoeffOf F (0 : (symCotangent N).piece k) idx = 0 := by
-  have hz : toSymPolyOf ((0 : (symCotangent N).piece k).1) = 0 := by
+  have hz : toSymPolyOf ((0 : (symCotangent N).piece k).val) = 0 := by
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     change MvPolynomial.monomial _ ((triMultinom N j : ℂ) • (0 : Poly3)) = 0
     simp
@@ -857,13 +857,13 @@ theorem frameCoeff_zero {a : Fin 3 → ℂ} (F : LinearFrame a) (n : ℕ) (k : �
 theorem frameCoeffOf_add {a : Fin 3 → ℂ} (F : LinearFrame a) {N : ℕ} {k : ℤ}
     (f g : (symCotangent N).piece k) (idx : TriIndex N) :
     frameCoeffOf F (f + g) idx = frameCoeffOf F f idx + frameCoeffOf F g idx := by
-  have hadd : toSymPolyOf (f + g).1 = toSymPolyOf f.1 + toSymPolyOf g.1 := by
+  have hadd : toSymPolyOf (f + g).val = toSymPolyOf f.val + toSymPolyOf g.val := by
     simp only [toSymPolyOf, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    change MvPolynomial.monomial _ ((triMultinom N j : ℂ) • ((f.1 j).1 + (g.1 j).1)) = _
+    change MvPolynomial.monomial _ ((triMultinom N j : ℂ) • ((f.val j).val + (g.val j).val)) = _
     rw [smul_add, map_add]
   simp only [frameCoeffOf, symCoeffOf, hadd, map_add, AddMonoidAlgebra.coeff_add,
-    Finsupp.add_apply, smul_add]
+    add_apply, smul_add]
 
 theorem frameCoeff_add {a : Fin 3 → ℂ} (F : LinearFrame a) {n : ℕ} {k : ℤ}
     (f g : (E0 n).piece k) (idx : TriIndex (2 * n)) :
@@ -873,10 +873,10 @@ theorem frameCoeff_add {a : Fin 3 → ℂ} (F : LinearFrame a) {n : ℕ} {k : �
 theorem frameCoeffOf_smul {a : Fin 3 → ℂ} (F : LinearFrame a) {N : ℕ} {k : ℤ}
     (c : ℂ) (f : (symCotangent N).piece k) (idx : TriIndex N) :
     frameCoeffOf F (c • f) idx = c • frameCoeffOf F f idx := by
-  have hsm : toSymPolyOf (c • f).1 = MvPolynomial.C (MvPolynomial.C c) * toSymPolyOf f.1 := by
+  have hsm : toSymPolyOf (c • f).val = MvPolynomial.C (MvPolynomial.C c) * toSymPolyOf f.val := by
     simp only [toSymPolyOf, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    change MvPolynomial.monomial _ ((triMultinom N j : ℂ) • (c • (f.1 j).1)) = _
+    change MvPolynomial.monomial _ ((triMultinom N j : ℂ) • (c • (f.val j).val)) = _
     rw [MvPolynomial.C_mul_monomial, MvPolynomial.C_mul', smul_comm]
   have hC : symSubst F.B (MvPolynomial.C (MvPolynomial.C c)) = MvPolynomial.C (MvPolynomial.C c) :=
     by simp [symSubst]
@@ -891,8 +891,8 @@ theorem frameCoeff_smul {a : Fin 3 → ℂ} (F : LinearFrame a) {n : ℕ} {k : �
 theorem frameCoeffOf_act {a : Fin 3 → ℂ} (F : LinearFrame a) {N : ℕ} {k : ℤ}
     (j : Fin 3) (f : (symCotangent N).piece k) (idx : TriIndex N) :
     frameCoeffOf F ((symCotangent N).act j k f) idx = MvPolynomial.X j * frameCoeffOf F f idx := by
-  have hact : toSymPolyOf ((symCotangent N).act j k f).1 =
-      MvPolynomial.C (MvPolynomial.X j) * toSymPolyOf f.1 := by
+  have hact : toSymPolyOf ((symCotangent N).act j k f).val =
+      MvPolynomial.C (MvPolynomial.X j) * toSymPolyOf f.val := by
     simp only [toSymPolyOf, Finset.mul_sum]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [symCotangent_act_val, MvPolynomial.C_mul_monomial, mul_smul_comm]
@@ -911,18 +911,18 @@ theorem frameCoeffOf_euler {a : Fin 3 → ℂ} (F : LinearFrame a) {N : ℕ} {k 
     F.form 0 * frameCoeffOf F f (mkTri N (u + 1) v (by omega)) +
     F.form 1 * frameCoeffOf F f (mkTri N u (v + 1) (by omega)) +
     F.form 2 * frameCoeffOf F f (mkTri N u v (by omega)) = 0 := by
-  have hX0 : eulerDeriv MvPolynomial.X (toSymPolyOf f.1) = 0 := by
-    rw [eulerDeriv_eq_zero_iff_of N MvPolynomial.X (toSymPolyOf_isHomogeneous f.1)]
+  have hX0 : eulerDeriv MvPolynomial.X (toSymPolyOf f.val) = 0 := by
+    rw [eulerDeriv_eq_zero_iff_of N MvPolynomial.X (toSymPolyOf_isHomogeneous f.val)]
     intro u' v' w' h'
     rw [symCoeffOf_toSymPolyOf, symCoeffOf_toSymPolyOf, symCoeffOf_toSymPolyOf]
-    exact f.2 u' v' w' h'
-  have hQ0 : eulerDeriv F.form (symSubst F.B (toSymPolyOf f.1)) = 0 := by
-    have hchain := eulerDerivX_symSubst_M F (symSubst F.B (toSymPolyOf f.1))
+    exact f.property u' v' w' h'
+  have hQ0 : eulerDeriv F.form (symSubst F.B (toSymPolyOf f.val)) = 0 := by
+    have hchain := eulerDerivX_symSubst_M F (symSubst F.B (toSymPolyOf f.val))
     rw [symSubst_M_B, hX0] at hchain
     have := congrArg (symSubst F.B) hchain.symm
     rwa [symSubst_B_M, map_zero] at this
   exact (eulerDeriv_eq_zero_iff_of N F.form
-    (symSubst_isHomogeneous F.B (toSymPolyOf_isHomogeneous f.1))).mp hQ0 u v w h
+    (symSubst_isHomogeneous F.B (toSymPolyOf_isHomogeneous f.val))).mp hQ0 u v w h
 
 theorem frameCoeff_euler {a : Fin 3 → ℂ} (F : LinearFrame a) {n : ℕ} {k : ℤ}
     (f : (E0 n).piece k) (u v w : ℕ) (h : u + v + w + 1 = 2 * n) :
@@ -961,7 +961,7 @@ theorem frameCoeffOf_ofFrameSymPolyOf {a : Fin 3 → ℂ} (F : LinearFrame a) {N
     (hQ_coeff : ∀ e, Q.coeff e ∈ homogSubmodule (k + 2 * (N : ℤ)))
     (hQ_eul : eulerDeriv F.form Q = 0) (idx : TriIndex N) :
     frameCoeffOf F (ofFrameSymPolyOf F Q hQ_deg hQ_coeff hQ_eul) idx = symCoeffOf N Q idx := by
-  have hP : toSymPolyOf (ofFrameSymPolyOf F Q hQ_deg hQ_coeff hQ_eul).1 = symSubst F.M Q := by
+  have hP : toSymPolyOf (ofFrameSymPolyOf F Q hQ_deg hQ_coeff hQ_eul).val = symSubst F.M Q := by
     apply MvPolynomial.ext
     intro e
     rw [toSymPolyOf, MvPolynomial.coeff_sum]
@@ -988,7 +988,7 @@ theorem frameCoeffOf_ofFrameSymPolyOf {a : Fin 3 → ℂ} (F : LinearFrame a) {N
             simpa [triExp_zero, triExp_one] using this
           · have := congrArg (fun u : Fin 3 →₀ ℕ ↦ u 1) hj
             simpa [triExp_zero, triExp_one] using this
-        simp only [MvPolynomial.coeff_monomial, hne, ↓reduceIte]
+        simp only [MvPolynomial.coeff_monomial, hne.symm, ↓reduceIte]
       · intro h; exact absurd (Finset.mem_univ idx₀) h
     · rw [Finset.sum_eq_zero]
       · symm; by_contra hne
@@ -1000,7 +1000,7 @@ theorem frameCoeffOf_ofFrameSymPolyOf {a : Fin 3 → ℂ} (F : LinearFrame a) {N
       · intro j _
         have hne : triExp N j ≠ e := fun hj ↦ by
           apply hsum; rw [← hj]; exact triExp_sum N j
-        simp only [MvPolynomial.coeff_monomial, hne, ↓reduceIte]
+        simp only [MvPolynomial.coeff_monomial, hne.symm, ↓reduceIte]
   rw [frameCoeffOf, hP, symSubst_B_M]
 
 theorem frameCoeff_ofFrameSymPoly {a : Fin 3 → ℂ} (F : LinearFrame a) {n : ℕ} {k : ℤ}
@@ -1014,10 +1014,10 @@ theorem frameCoeff_ofFrameSymPoly {a : Fin 3 → ℂ} (F : LinearFrame a) {n : �
 /-- A homogeneous polynomial divisible by `linearFormPoly a` in `ℂ[X₀, X₁, X₂]` lies in the
 graded submodule `linearFormSubmodule a d`. -/
 theorem mem_linearFormSubmodule_of_dvd {a : Fin 3 → ℂ} (F : LinearFrame a)
-    {d k : ℤ} {p : (twistedPoly d).piece k} (hdvd : linearFormPoly a ∣ p.1) :
+    {d k : ℤ} {p : (twistedPoly d).piece k} (hdvd : linearFormPoly a ∣ p.val) :
     p ∈ (linearFormSubmodule a d).sub k := by
   rcases hdvd with ⟨r, hr⟩
-  have hX0r : MvPolynomial.X 0 * linearSubst F.B r = linearSubst F.B p.1 := by
+  have hX0r : MvPolynomial.X 0 * linearSubst F.B r = linearSubst F.B p.val := by
     have := congrArg (linearSubst F.B) hr.symm
     rwa [map_mul, ← F.form_zero, linearSubst_B_form] at this
   have hhom_rB_zero : k + d ≤ 0 → linearSubst F.B r = 0 := by
@@ -1031,30 +1031,30 @@ theorem mem_linearFormSubmodule_of_dvd {a : Fin 3 → ℂ} (F : LinearFrame a)
         rw [Finsupp.mem_support_iff]; simp
       simp only [hmem, ↓reduceIte]
       have hsub : w + Finsupp.single 0 1 - Finsupp.single 0 1 = w := by
-        ext t; simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply]
+        ext t; simp only [Finsupp.tsub_apply, add_apply, Finsupp.single_apply]
         split_ifs <;> omega
       rwa [hsub]
     rw [hX0r] at hne'
-    have hp_hom : p.1.IsHomogeneous (k + d).toNat := by
+    have hp_hom : p.val.IsHomogeneous (k + d).toNat := by
       by_cases hneg : k + d < 0
       · have hsub : Subsingleton (HomogPoly (k + d)) := subsingleton_homogPoly_of_neg hneg
         have h0p : (p : HomogPoly (k + d)) = 0 := @Subsingleton.elim (HomogPoly (k + d)) hsub p 0
-        rw [show p.1 = 0 from congrArg Subtype.val h0p]
+        rw [show p.val = 0 from congrArg Subtype.val h0p]
         exact MvPolynomial.isHomogeneous_zero (Fin 3) ℂ _
       · exact mem_homogSubmodule_iff_isHomogeneous.mp (by
-          rw [Int.toNat_of_nonneg (by omega)]; exact p.2)
+          rw [Int.toNat_of_nonneg (by omega)]; exact p.property)
     have hdeg := linearSubst_isHomogeneous F.B hp_hom hne'
     rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_three]
       at hdeg
-    simp only [Pi.one_apply, smul_eq_mul, mul_one, Finsupp.add_apply, Finsupp.single_apply,
+    simp only [Pi.one_apply, smul_eq_mul, mul_one, add_apply, Finsupp.single_apply,
       Fin.reduceEq, ↓reduceIte, add_zero] at hdeg
     omega
   refine ⟨⟨r, ?_⟩, Subtype.ext hr.symm⟩
   intro u hu
   by_cases hpos : 1 ≤ k + d
-  · have hp_hom : p.1.IsHomogeneous (k + d).toNat :=
+  · have hp_hom : p.val.IsHomogeneous (k + d).toNat :=
       mem_homogSubmodule_iff_isHomogeneous.mp (by
-        rw [Int.toNat_of_nonneg (by omega)]; exact p.2)
+        rw [Int.toNat_of_nonneg (by omega)]; exact p.property)
     have hhom_rB : (linearSubst F.B r).IsHomogeneous ((k + d).toNat - 1) := by
       rw [show linearSubst F.B r = divXPow 0 1 (MvPolynomial.X 0 ^ 1 * linearSubst F.B r) from
         (divXPow_mul_X_pow 0 1 _).symm, pow_one, hX0r]

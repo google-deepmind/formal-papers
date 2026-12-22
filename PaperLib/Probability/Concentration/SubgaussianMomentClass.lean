@@ -427,7 +427,7 @@ private lemma two_mul_pow_mul_factorial_le_four_pow_mul_two_mul_factorial (k : �
     have he8 : Real.exp ((2 * k : ℕ)) ≤ 8 ^ k := by
       have he1 : Real.exp 1 ≤ (28 / 10 : ℝ) := by linarith [Real.exp_one_lt_d9]
       rw [show Real.exp ((2 * k : ℕ)) = (Real.exp 1 ^ 2) ^ k by
-        rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; push_cast; ring_nf]
+        rw [← exp_natCast_mul, ← exp_natCast_mul]; push_cast; ring_nf]
       exact (pow_le_pow_left₀ (by positivity) (pow_le_pow_left₀ (by positivity) he1 2) k).trans
         (pow_le_pow_left₀ (by positivity) (by norm_num) k)
     have h1 : ((2 * k : ℕ) : ℝ) ^ (2 * k) ≤ 8 ^ k * ((2 * k).factorial : ℝ) :=

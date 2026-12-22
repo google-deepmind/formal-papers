@@ -28,6 +28,11 @@ polynomial `u`. We also deduce the tuple version producing a common positive mul
 * `PaperLib.exists_pos_smul_isPosLaurentTuple_of_eval_pos_of_initialForm_pos`:
   tuple version yielding a common positive scalar multiplier `u` for an `n`-tuple of Laurent
   polynomials.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ private theorem mem_ker_real_eq_span_rat {ι : Type*} [Fintype ι] {m : ℕ}
   have hφU_inj : Function.Injective (φ.comp U.subtype) := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro u hu
-    have hu0 : (u : ι → ℚ) ∈ K ⊓ U := ⟨LinearMap.mem_ker.mpr hu, u.2⟩
+    have hu0 : (u : ι → ℚ) ∈ K ⊓ U := ⟨LinearMap.mem_ker.mpr hu, u.property⟩
     rw [hKU.inf_eq_bot] at hu0
     exact Subtype.ext hu0
   let R : Submodule ℚ (Fin m → ℚ) := LinearMap.range (φ.comp U.subtype)
@@ -141,7 +146,7 @@ private theorem mem_ker_real_eq_span_rat {ι : Type*} [Fintype ι] {m : ℕ}
     | inl a =>
       have h0 : φ (bAll (Sum.inl a)) = 0 := by
         rw [hbAll_inl]
-        exact LinearMap.mem_ker.mp (bK a).2
+        exact LinearMap.mem_ker.mp (bK a).property
       simp [h0]
     | inr b =>
       have h1 : φ (bAll (Sum.inr b)) = bCod (Sum.inl b) := by
@@ -212,7 +217,7 @@ private theorem mem_ker_real_eq_span_rat {ι : Type*} [Fintype ι] {m : ℕ}
     _ = 0 := by
           have h1 : ∀ a : Fin (Module.finrank ℚ K), ∑ i : ι, Qℝ i (Sum.inl a) * y i = 0 := by
             intro a
-            have hker : M *ᵥ (bK a : ι → ℚ) = 0 := LinearMap.mem_ker.mp (bK a).2
+            have hker : M *ᵥ (bK a : ι → ℚ) = 0 := LinearMap.mem_ker.mp (bK a).property
             convert hy_rat (bK a : ι → ℚ) hker using 2 with i
             simp [Qℝ, hQ_col a i]
           simp [h1, hc_inr]
@@ -253,10 +258,10 @@ private theorem exists_positive_extremal_le_zero {B : Type*} [CommRing B] [Algeb
           exact hP_smul (by linarith) hP_one
         exact hnoε (c / 2) (by linarith) hmem
       let dom : Submodule ℝ B := Submodule.span ℝ {(1 : B)}
-      let coeff1 : dom → ℝ := fun x ↦ Classical.choose (Submodule.mem_span_singleton.mp x.2)
-      have hcoeff1_spec : ∀ x : dom, coeff1 x • (1 : B) = x.1 := fun x ↦
-        Classical.choose_spec (Submodule.mem_span_singleton.mp x.2)
-      have hcoeff1_uniq : ∀ (x : dom) (t : ℝ), t • (1 : B) = x.1 → coeff1 x = t := by
+      let coeff1 : dom → ℝ := fun x ↦ Classical.choose (Submodule.mem_span_singleton.mp x.property)
+      have hcoeff1_spec : ∀ x : dom, coeff1 x • (1 : B) = x.val := fun x ↦
+        Classical.choose_spec (Submodule.mem_span_singleton.mp x.property)
+      have hcoeff1_uniq : ∀ (x : dom) (t : ℝ), t • (1 : B) = x.val → coeff1 x = t := by
         intro x t ht
         have hcomb : (coeff1 x - t) • (1 : B) = 0 := by
           rw [sub_smul, hcoeff1_spec x, ht, sub_self]
@@ -312,12 +317,12 @@ private theorem exists_positive_extremal_le_zero {B : Type*} [CommRing B] [Algeb
       have hdom_mem : ∀ x ∈ dom, ∃ α β : ℝ, α • (1 : B) + β • b₀ = x := fun x hx ↦
         Submodule.mem_span_pair.mp hx
       let coeffPair : dom → ℝ × ℝ := fun x ↦
-        (Classical.choose (hdom_mem x.1 x.2),
-         Classical.choose (Classical.choose_spec (hdom_mem x.1 x.2)))
+        (Classical.choose (hdom_mem x.val x.property),
+         Classical.choose (Classical.choose_spec (hdom_mem x.val x.property)))
       have hcoeff_spec : ∀ x : dom,
-          (coeffPair x).1 • (1 : B) + (coeffPair x).2 • b₀ = x.1 := fun x ↦
-        Classical.choose_spec (Classical.choose_spec (hdom_mem x.1 x.2))
-      have hcoeff_uniq : ∀ (x : dom) (α β : ℝ), α • (1 : B) + β • b₀ = x.1 →
+          (coeffPair x).1 • (1 : B) + (coeffPair x).2 • b₀ = x.val := fun x ↦
+        Classical.choose_spec (Classical.choose_spec (hdom_mem x.val x.property))
+      have hcoeff_uniq : ∀ (x : dom) (α β : ℝ), α • (1 : B) + β • b₀ = x.val →
           (coeffPair x).1 = α ∧ (coeffPair x).2 = β := by
         intro x α β hab
         have hdiff : ((coeffPair x).1 - α) • (1 : B) + ((coeffPair x).2 - β) • b₀ = 0 := by
@@ -337,17 +342,17 @@ private theorem exists_positive_extremal_le_zero {B : Type*} [CommRing B] [Algeb
             { toFun := fun x ↦ (coeffPair x).1 + (coeffPair x).2 * lam
               map_add' := fun x y ↦ by
                 have hadd : ((coeffPair x).1 + (coeffPair y).1) • (1 : B) +
-                    ((coeffPair x).2 + (coeffPair y).2) • b₀ = (x + y).1 := by
+                    ((coeffPair x).2 + (coeffPair y).2) • b₀ = (x + y).val := by
                   rw [add_smul, add_smul]
                   calc
                     _ = ((coeffPair x).1 • (1 : B) + (coeffPair x).2 • b₀) +
                           ((coeffPair y).1 • (1 : B) + (coeffPair y).2 • b₀) := by abel
-                    _ = x.1 + y.1 := by rw [hcoeff_spec x, hcoeff_spec y]
+                    _ = x.val + y.val := by rw [hcoeff_spec x, hcoeff_spec y]
                 obtain ⟨h1, h2⟩ := hcoeff_uniq (x + y) _ _ hadd
                 rw [h1, h2]; ring
               map_smul' := fun r x ↦ by
                 have hsm : (r * (coeffPair x).1) • (1 : B) +
-                    (r * (coeffPair x).2) • b₀ = (r • x).1 := by
+                    (r * (coeffPair x).2) • b₀ = (r • x).val := by
                   rw [mul_smul, mul_smul, ← smul_add, hcoeff_spec x]; rfl
                 obtain ⟨h1, h2⟩ := hcoeff_uniq (r • x) _ _ hsm
                 simp only [RingHom.id_apply, smul_eq_mul]
@@ -542,12 +547,12 @@ private theorem exists_positive_extremal_le_zero {B : Type*} [CommRing B] [Algeb
 /-- Split an integer relation `∑ m : S, aZ m * (m j - m₀ j) = 0` into balanced nonnegative integer
 exponents `z, w : S → ℕ` with equal degree sum and equal exponent sum. -/
 private theorem balanced_nat_split {S : Finset (Fin k →₀ ℤ)} (m₀ : S) (aZ : S → ℤ)
-    (haZ : ∀ j : Fin k, ∑ m : S, aZ m * (m.1 j - m₀.1 j) = 0) :
+    (haZ : ∀ j : Fin k, ∑ m : S, aZ m * (m.val j - m₀.val j) = 0) :
     ∃ z w : S → ℕ,
       (∀ m : S, z m = (aZ m).toNat + if m = m₀ then ∑ m' : S, (-aZ m').toNat else 0) ∧
       (∀ m : S, w m = (-aZ m).toNat + if m = m₀ then ∑ m' : S, (aZ m').toNat else 0) ∧
       (∑ m : S, z m) = (∑ m : S, w m) ∧
-      (∑ m : S, (z m : ℤ) • m.1) = (∑ m : S, (w m : ℤ) • m.1) := by
+      (∑ m : S, (z m : ℤ) • m.val) = (∑ m : S, (w m : ℤ) • m.val) := by
   classical
   let z0 : S → ℕ := fun m ↦ (aZ m).toNat
   let w0 : S → ℕ := fun m ↦ (-aZ m).toNat
@@ -568,11 +573,11 @@ private theorem balanced_nat_split {S : Finset (Fin k →₀ ℤ)} (m₀ : S) (a
       | empty => simp
       | insert a s ha _ => simp [Finset.sum_insert ha]
     rw [hcoeff, hcoeff]
-    simp only [Finsupp.smul_apply, zsmul_eq_mul]
-    have hdiff : ∑ m : S, ((z m : ℤ) - (w m : ℤ)) * m.1 j = 0 := by
-      have h1 : ∑ m : S, ((z0 m : ℤ) - (w0 m : ℤ)) * m.1 j +
-          ((Sw : ℤ) - (Sz : ℤ)) * m₀.1 j =
-          ∑ m : S, aZ m * (m.1 j - m₀.1 j) := by
+    simp only [smul_apply, zsmul_eq_mul]
+    have hdiff : ∑ m : S, ((z m : ℤ) - (w m : ℤ)) * m.val j = 0 := by
+      have h1 : ∑ m : S, ((z0 m : ℤ) - (w0 m : ℤ)) * m.val j +
+          ((Sw : ℤ) - (Sz : ℤ)) * m₀.val j =
+          ∑ m : S, aZ m * (m.val j - m₀.val j) := by
         have hSwSz : (Sw : ℤ) - (Sz : ℤ) = -∑ m : S, aZ m := by
           simp only [Sz, Sw, Nat.cast_sum, ← Finset.sum_sub_distrib, ← Finset.sum_neg_distrib]
           refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -582,14 +587,14 @@ private theorem balanced_nat_split {S : Finset (Fin k →₀ ℤ)} (m₀ : S) (a
         simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul]
         ring
       calc
-        ∑ m : S, ((z m : ℤ) - (w m : ℤ)) * m.1 j
-            = ∑ m : S, (((z0 m : ℤ) - (w0 m : ℤ)) * m.1 j +
-                (if m = m₀ then (Sw : ℤ) - (Sz : ℤ) else 0) * m.1 j) := by
+        ∑ m : S, ((z m : ℤ) - (w m : ℤ)) * m.val j
+            = ∑ m : S, (((z0 m : ℤ) - (w0 m : ℤ)) * m.val j +
+                (if m = m₀ then (Sw : ℤ) - (Sz : ℤ) else 0) * m.val j) := by
               refine Finset.sum_congr rfl fun m _ ↦ ?_
               simp only [z, w]
               split_ifs <;> push_cast <;> ring
-        _ = ∑ m : S, ((z0 m : ℤ) - (w0 m : ℤ)) * m.1 j +
-              ((Sw : ℤ) - (Sz : ℤ)) * m₀.1 j := by
+        _ = ∑ m : S, ((z0 m : ℤ) - (w0 m : ℤ)) * m.val j +
+              ((Sw : ℤ) - (Sz : ℤ)) * m₀.val j := by
               rw [Finset.sum_add_distrib]
               congr 1
               rw [Finset.sum_eq_single m₀]
@@ -597,7 +602,7 @@ private theorem balanced_nat_split {S : Finset (Fin k →₀ ℤ)} (m₀ : S) (a
               · intro b _ hb; simp [hb]
               · intro hnot; exact (hnot (Finset.mem_univ m₀)).elim
         _ = 0 := h1.trans (haZ j)
-    have hsub : ∑ m : S, (z m : ℤ) * m.1 j - ∑ m : S, (w m : ℤ) * m.1 j = 0 := by
+    have hsub : ∑ m : S, (z m : ℤ) * m.val j - ∑ m : S, (w m : ℤ) * m.val j = 0 := by
       simpa [sub_mul, Finset.sum_sub_distrib] using hdiff
     exact sub_eq_zero.mp hsub
 
@@ -613,10 +618,10 @@ private theorem handelman_character_contradiction
     (α : f.coeff.support → ℝ)
     (hα_nn : ∀ m : f.coeff.support, 0 ≤ α m)
     (hα_sum : ∑ m : f.coeff.support, α m = 1)
-    (hα_f : ∑ m : f.coeff.support, f.coeff m.1 * α m ≤ 0)
+    (hα_f : ∑ m : f.coeff.support, f.coeff m.val * α m ≤ 0)
     (hα_mult : ∀ (z w : f.coeff.support → ℕ),
       (∑ m : f.coeff.support, z m) = (∑ m : f.coeff.support, w m) →
-      (∑ m : f.coeff.support, (z m : ℤ) • m.1) = (∑ m : f.coeff.support, (w m : ℤ) • m.1) →
+      (∑ m : f.coeff.support, (z m : ℤ) • m.val) = (∑ m : f.coeff.support, (w m : ℤ) • m.val) →
       ∏ m : f.coeff.support, (α m) ^ (z m) = ∏ m : f.coeff.support, (α m) ^ (w m)) :
     False := by
   classical
@@ -638,28 +643,28 @@ private theorem handelman_character_contradiction
   by_cases hR_ne : R.Nonempty
   · -- Case 1: `R = S \ F` is nonempty. Use Farkas over `ℚ` to find a direction `v` exposing `F`.
     have hex_v : ∀ m₁ ∈ R, ∃ v : Fin k → ℚ,
-        (∀ m ∈ F, ∑ j : Fin k, ((m.1 j - m₀.1 j : ℤ) : ℚ) * v j = 0) ∧
-        (∀ m ∈ R, ∑ j : Fin k, ((m.1 j - m₀.1 j : ℤ) : ℚ) * v j ≤ 0) ∧
-        ∑ j : Fin k, ((m₁.1 j - m₀.1 j : ℤ) : ℚ) * v j < 0 := by
+        (∀ m ∈ F, ∑ j : Fin k, ((m.val j - m₀.val j : ℤ) : ℚ) * v j = 0) ∧
+        (∀ m ∈ R, ∑ j : Fin k, ((m.val j - m₀.val j : ℤ) : ℚ) * v j ≤ 0) ∧
+        ∑ j : Fin k, ((m₁.val j - m₀.val j : ℤ) : ℚ) * v j < 0 := by
       intro m₁ hm₁R
       by_contra hnov
       push Not at hnov
       let A : Matrix (F ⊕ F ⊕ R) (Fin k) ℚ := fun row j ↦
         match row with
-        | Sum.inl m => ((m.1.1 j - m₀.1 j : ℤ) : ℚ)
-        | Sum.inr (Sum.inl m) => -((m.1.1 j - m₀.1 j : ℤ) : ℚ)
-        | Sum.inr (Sum.inr m) => ((m.1.1 j - m₀.1 j : ℤ) : ℚ)
-      let c : Fin k → ℚ := fun j ↦ -((m₁.1 j - m₀.1 j : ℤ) : ℚ)
+        | Sum.inl m => ((m.val.val j - m₀.val j : ℤ) : ℚ)
+        | Sum.inr (Sum.inl m) => -((m.val.val j - m₀.val j : ℤ) : ℚ)
+        | Sum.inr (Sum.inr m) => ((m.val.val j - m₀.val j : ℤ) : ℚ)
+      let c : Fin k → ℚ := fun j ↦ -((m₁.val j - m₀.val j : ℤ) : ℚ)
       have hfarkas_rhs : ∀ v : Fin k → ℚ, A *ᵥ v ≤ 0 → c ⬝ᵥ v ≤ 0 := by
         intro v hv
-        have hF0 : ∀ m ∈ F, ∑ j : Fin k, ((m.1 j - m₀.1 j : ℤ) : ℚ) * v j = 0 := by
+        have hF0 : ∀ m ∈ F, ∑ j : Fin k, ((m.val j - m₀.val j : ℤ) : ℚ) * v j = 0 := by
           intro m hm
           have h1 : (A *ᵥ v) (Sum.inl ⟨m, hm⟩) ≤ 0 := hv (Sum.inl ⟨m, hm⟩)
           have h2 : (A *ᵥ v) (Sum.inr (Sum.inl ⟨m, hm⟩)) ≤ 0 :=
             hv (Sum.inr (Sum.inl ⟨m, hm⟩))
           simp only [Matrix.mulVec, dotProduct, A, neg_mul, Finset.sum_neg_distrib] at h1 h2
           linarith
-        have hRle : ∀ m ∈ R, ∑ j : Fin k, ((m.1 j - m₀.1 j : ℤ) : ℚ) * v j ≤ 0 := by
+        have hRle : ∀ m ∈ R, ∑ j : Fin k, ((m.val j - m₀.val j : ℤ) : ℚ) * v j ≤ 0 := by
           intro m hm
           have h1 : (A *ᵥ v) (Sum.inr (Sum.inr ⟨m, hm⟩)) ≤ 0 :=
             hv (Sum.inr (Sum.inr ⟨m, hm⟩))
@@ -692,20 +697,20 @@ private theorem handelman_character_contradiction
         else
           have hmR : m ∈ R := Finset.mem_sdiff.mpr ⟨Finset.mem_univ m, hm⟩
           (yN (Sum.inr (Sum.inr ⟨m, hmR⟩)) : ℤ) + if m = m₁ then (D : ℤ) else 0
-      have haZ_sum : ∀ j : Fin k, ∑ m : S, aZ m * (m.1 j - m₀.1 j) = 0 := by
+      have haZ_sum : ∀ j : Fin k, ∑ m : S, aZ m * (m.val j - m₀.val j) = 0 := by
         intro j
-        suffices hq : ((∑ m : S, aZ m * (m.1 j - m₀.1 j) : ℤ) : ℚ) = 0 from
+        suffices hq : ((∑ m : S, aZ m * (m.val j - m₀.val j) : ℤ) : ℚ) = 0 from
           Int.cast_eq_zero.mp hq
         have hj := congrFun hy_eq j
         have hDj : (D : ℚ) * ((Aᵀ *ᵥ y) j - c j) = 0 := by rw [hj, sub_self, mul_zero]
         have hFsum : ∑ m : F, ((yN (Sum.inl m) : ℚ) - (yN (Sum.inr (Sum.inl m)) : ℚ)) *
-            ((m.1.1 j - m₀.1 j : ℤ) : ℚ) +
-            ∑ m : R, ((yN (Sum.inr (Sum.inr m)) : ℚ) + if m.1 = m₁ then (D : ℚ) else 0) *
-              ((m.1.1 j - m₀.1 j : ℤ) : ℚ) = 0 := by
+            ((m.val.val j - m₀.val j : ℤ) : ℚ) +
+            ∑ m : R, ((yN (Sum.inr (Sum.inr m)) : ℚ) + if m.val = m₁ then (D : ℚ) else 0) *
+              ((m.val.val j - m₀.val j : ℤ) : ℚ) = 0 := by
           have h1 : (D : ℚ) * (Aᵀ *ᵥ y) j =
               ∑ m : F, ((yN (Sum.inl m) : ℚ) - (yN (Sum.inr (Sum.inl m)) : ℚ)) *
-                ((m.1.1 j - m₀.1 j : ℤ) : ℚ) +
-              ∑ m : R, (yN (Sum.inr (Sum.inr m)) : ℚ) * ((m.1.1 j - m₀.1 j : ℤ) : ℚ) := by
+                ((m.val.val j - m₀.val j : ℤ) : ℚ) +
+              ∑ m : R, (yN (Sum.inr (Sum.inr m)) : ℚ) * ((m.val.val j - m₀.val j : ℤ) : ℚ) := by
             simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Fintype.sum_sum_type,
               Finset.mul_sum, mul_add]
             rw [← add_assoc, ← Finset.sum_add_distrib]
@@ -718,18 +723,19 @@ private theorem handelman_character_contradiction
               simp only [A]
               rw [hyN_cast (Sum.inr (Sum.inr m))]
               ring
-          have h2 : ∑ m : R, (if m.1 = m₁ then (D : ℚ) else 0) *
-              ((m.1.1 j - m₀.1 j : ℤ) : ℚ) = (D : ℚ) * (-c j) := by
+          have h2 : ∑ m : R, (if m.val = m₁ then (D : ℚ) else 0) *
+              ((m.val.val j - m₀.val j : ℤ) : ℚ) = (D : ℚ) * (-c j) := by
             rw [Finset.sum_eq_single (⟨m₁, hm₁R⟩ : R)]
             · simp [c]
             · intro b _ hb
-              have hne : b.1 ≠ m₁ := fun hEq ↦ hb (Subtype.ext hEq)
+              have hne : b.val ≠ m₁ := fun hEq ↦ hb (Subtype.ext hEq)
               simp [hne]
             · intro hnot; exact (hnot (Finset.mem_univ _)).elim
           have hRsplit : ∑ m : R, ((yN (Sum.inr (Sum.inr m)) : ℚ) +
-              if m.1 = m₁ then (D : ℚ) else 0) * ((m.1.1 j - m₀.1 j : ℤ) : ℚ) =
-              ∑ m : R, (yN (Sum.inr (Sum.inr m)) : ℚ) * ((m.1.1 j - m₀.1 j : ℤ) : ℚ) +
-              ∑ m : R, (if m.1 = m₁ then (D : ℚ) else 0) * ((m.1.1 j - m₀.1 j : ℤ) : ℚ) := by
+              if m.val = m₁ then (D : ℚ) else 0) * ((m.val.val j - m₀.val j : ℤ) : ℚ) =
+              ∑ m : R, (yN (Sum.inr (Sum.inr m)) : ℚ) * ((m.val.val j - m₀.val j : ℤ) : ℚ) +
+              ∑ m : R, (if m.val =
+                  m₁ then (D : ℚ) else 0) * ((m.val.val j - m₀.val j : ℤ) : ℚ) := by
             simp_rw [add_mul, Finset.sum_add_distrib]
           rw [hRsplit, h2, ← add_assoc, ← h1]
           linarith
@@ -738,10 +744,10 @@ private theorem handelman_character_contradiction
           ← Finset.sum_attach F, ← Finset.sum_attach R]
         convert hFsum using 2
         · refine Finset.sum_congr rfl fun m _ ↦ ?_
-          simp only [aZ, m.2, ↓reduceDIte]
+          simp only [aZ, m.property, ↓reduceDIte]
           push_cast; rfl
         · refine Finset.sum_congr rfl fun m _ ↦ ?_
-          have hnotF : m.1 ∉ F := (Finset.mem_sdiff.mp m.2).2
+          have hnotF : m.val ∉ F := (Finset.mem_sdiff.mp m.property).2
           simp only [aZ, hnotF, ↓reduceDIte]
           split_ifs <;> push_cast <;> rfl
       obtain ⟨z, w, hz_def, hw_def, hdeg_eq, hexp_eq⟩ := balanced_nat_split m₀ aZ haZ_sum
@@ -774,34 +780,34 @@ private theorem handelman_character_contradiction
           rw [hwm0, pow_zero]
           exact zero_lt_one
       linarith
-    let vRat : R → (Fin k → ℚ) := fun m₁ ↦ Classical.choose (hex_v m₁.1 m₁.2)
+    let vRat : R → (Fin k → ℚ) := fun m₁ ↦ Classical.choose (hex_v m₁.val m₁.property)
     have hvRat_spec : ∀ m₁ : R,
-        (∀ m ∈ F, ∑ j : Fin k, ((m.1 j - m₀.1 j : ℤ) : ℚ) * vRat m₁ j = 0) ∧
-        (∀ m ∈ R, ∑ j : Fin k, ((m.1 j - m₀.1 j : ℤ) : ℚ) * vRat m₁ j ≤ 0) ∧
-        ∑ j : Fin k, ((m₁.1.1 j - m₀.1 j : ℤ) : ℚ) * vRat m₁ j < 0 :=
-      fun m₁ ↦ Classical.choose_spec (hex_v m₁.1 m₁.2)
+        (∀ m ∈ F, ∑ j : Fin k, ((m.val j - m₀.val j : ℤ) : ℚ) * vRat m₁ j = 0) ∧
+        (∀ m ∈ R, ∑ j : Fin k, ((m.val j - m₀.val j : ℤ) : ℚ) * vRat m₁ j ≤ 0) ∧
+        ∑ j : Fin k, ((m₁.val.val j - m₀.val j : ℤ) : ℚ) * vRat m₁ j < 0 :=
+      fun m₁ ↦ Classical.choose_spec (hex_v m₁.val m₁.property)
     let v : Fin k → ℝ := fun j ↦ ∑ m₁ : R, (vRat m₁ j : ℝ)
-    have hv_F : ∀ m ∈ F, laurentWeight v m.1 = laurentWeight v m₀.1 := by
+    have hv_F : ∀ m ∈ F, laurentWeight v m.val = laurentWeight v m₀.val := by
       intro m hm
-      have hdiff : laurentWeight v m.1 - laurentWeight v m₀.1 = 0 := by
+      have hdiff : laurentWeight v m.val - laurentWeight v m₀.val = 0 := by
         calc
-          laurentWeight v m.1 - laurentWeight v m₀.1
-              = ∑ j : Fin k, v j * ((m.1 j - m₀.1 j : ℤ) : ℝ) := by
+          laurentWeight v m.val - laurentWeight v m₀.val
+              = ∑ j : Fin k, v j * ((m.val j - m₀.val j : ℤ) : ℝ) := by
                 simp only [laurentWeight_def, Int.cast_sub, mul_sub, Finset.sum_sub_distrib]
-          _ = ∑ m₁ : R, ((∑ j : Fin k, ((m.1 j - m₀.1 j : ℤ) : ℚ) * vRat m₁ j : ℚ) : ℝ) := by
+          _ = ∑ m₁ : R, ((∑ j : Fin k, ((m.val j - m₀.val j : ℤ) : ℚ) * vRat m₁ j : ℚ) : ℝ) := by
                 simp only [v, Finset.sum_mul, Rat.cast_sum, Rat.cast_mul, Rat.cast_intCast]
                 rw [Finset.sum_comm]
                 exact Finset.sum_congr rfl fun m₁ _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
           _ = 0 := Finset.sum_eq_zero fun m₁ _ ↦ by rw [(hvRat_spec m₁).1 m hm, Rat.cast_zero]
       linarith
-    have hv_R : ∀ m ∈ R, laurentWeight v m.1 < laurentWeight v m₀.1 := by
+    have hv_R : ∀ m ∈ R, laurentWeight v m.val < laurentWeight v m₀.val := by
       intro m hm
-      have hdiff : laurentWeight v m.1 - laurentWeight v m₀.1 < 0 := by
+      have hdiff : laurentWeight v m.val - laurentWeight v m₀.val < 0 := by
         calc
-          laurentWeight v m.1 - laurentWeight v m₀.1
-              = ∑ j : Fin k, v j * ((m.1 j - m₀.1 j : ℤ) : ℝ) := by
+          laurentWeight v m.val - laurentWeight v m₀.val
+              = ∑ j : Fin k, v j * ((m.val j - m₀.val j : ℤ) : ℝ) := by
                 simp only [laurentWeight_def, Int.cast_sub, mul_sub, Finset.sum_sub_distrib]
-          _ = ∑ m₁ : R, ((∑ j : Fin k, ((m.1 j - m₀.1 j : ℤ) : ℚ) * vRat m₁ j : ℚ) : ℝ) := by
+          _ = ∑ m₁ : R, ((∑ j : Fin k, ((m.val j - m₀.val j : ℤ) : ℚ) * vRat m₁ j : ℚ) : ℝ) := by
                 simp only [v, Finset.sum_mul, Rat.cast_sum, Rat.cast_mul, Rat.cast_intCast]
                 rw [Finset.sum_comm]
                 exact Finset.sum_congr rfl fun m₁ _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
@@ -816,25 +822,25 @@ private theorem handelman_character_contradiction
       obtain ⟨m₁, hm₁R⟩ := hR_ne
       have hlt := hv_R m₁ hm₁R
       simp [hv0, laurentWeight_def] at hlt
-    have hv_deg : laurentWeightedDeg v f = laurentWeight v m₀.1 := by
+    have hv_deg : laurentWeightedDeg v f = laurentWeight v m₀.val := by
       apply le_antisymm
       · rw [laurentWeightedDeg_le_iff v hf0]
         intro m hm
         by_cases hmF : (⟨m, hm⟩ : S) ∈ F
         · exact (hv_F ⟨m, hm⟩ hmF).le
         · exact (hv_R ⟨m, hm⟩ (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hmF⟩)).le
-      · exact le_laurentWeightedDeg v m₀.2
+      · exact le_laurentWeightedDeg v m₀.property
     have hinit_pos := hinit v hv_ne
-    have hF_coeff_pos : ∀ m ∈ F, 0 < f.coeff m.1 := by
+    have hF_coeff_pos : ∀ m ∈ F, 0 < f.coeff m.val := by
       intro m hm
-      have hnn : 0 ≤ (laurentInitialForm v f).coeff m.1 := hinit_pos.1 m.1
+      have hnn : 0 ≤ (laurentInitialForm v f).coeff m.val := hinit_pos.1 m.val
       rw [coeff_laurentInitialForm] at hnn
       simp only [(hv_F m hm).trans hv_deg.symm, ↓reduceIte] at hnn
-      exact lt_of_le_of_ne hnn (Ne.symm (Finsupp.mem_support_iff.mp m.2))
-    have hsum_pos : 0 < ∑ m : S, f.coeff m.1 * α m := by
+      exact lt_of_le_of_ne hnn (Ne.symm (Finsupp.mem_support_iff.mp m.property))
+    have hsum_pos : 0 < ∑ m : S, f.coeff m.val * α m := by
       have hpart : (Finset.univ : Finset S) = F ∪ R := by ext m; simp [R]
       rw [hpart, Finset.sum_union disjoint_sdiff_self_right]
-      have hR0 : ∑ m ∈ R, f.coeff m.1 * α m = 0 := Finset.sum_eq_zero fun m hm ↦ by
+      have hR0 : ∑ m ∈ R, f.coeff m.val * α m = 0 := Finset.sum_eq_zero fun m hm ↦ by
         have hnotF : m ∉ F := (Finset.mem_sdiff.mp hm).2
         have hα0 : α m = 0 := by
           have : ¬ (0 < α m) := fun hpos ↦
@@ -850,7 +856,7 @@ private theorem handelman_character_contradiction
       by_contra hle
       exact hR_ne ⟨m, Finset.mem_sdiff.mpr ⟨Finset.mem_univ m, fun hmF ↦
         hle (Finset.mem_filter.mp hmF).2⟩⟩
-    let M : Matrix (Fin k) S ℚ := fun j m ↦ ((m.1 j - m₀.1 j : ℤ) : ℚ)
+    let M : Matrix (Fin k) S ℚ := fun j m ↦ ((m.val j - m₀.val j : ℤ) : ℚ)
     let y : S → ℝ := fun m ↦ Real.log (α m) - Real.log (α m₀)
     have hy_rat : ∀ z : S → ℚ, M *ᵥ z = 0 → ∑ m : S, (z m : ℝ) * y m = 0 := by
       intro z hz
@@ -867,15 +873,15 @@ private theorem handelman_character_contradiction
             simp only [aZ, Int.cast_mul, Int.cast_natCast, hdiv]
           _ = (D : ℚ) * (((z m).num : ℚ) / ((z m).den : ℚ)) := by ring
           _ = (D : ℚ) * z m := by rw [Rat.num_div_den]
-      have haZ_exp : ∀ j : Fin k, ∑ m : S, aZ m * (m.1 j - m₀.1 j) = 0 := by
+      have haZ_exp : ∀ j : Fin k, ∑ m : S, aZ m * (m.val j - m₀.val j) = 0 := by
         intro j
-        suffices hq : ((∑ m : S, aZ m * (m.1 j - m₀.1 j) : ℤ) : ℚ) = 0 from
+        suffices hq : ((∑ m : S, aZ m * (m.val j - m₀.val j) : ℤ) : ℚ) = 0 from
           Int.cast_eq_zero.mp hq
         have hj := congrFun hz j
         simp only [Matrix.mulVec, dotProduct, M, Pi.zero_apply] at hj
         calc
-          ((∑ m : S, aZ m * (m.1 j - m₀.1 j) : ℤ) : ℚ)
-              = (D : ℚ) * ∑ m : S, ((m.1 j - m₀.1 j : ℤ) : ℚ) * z m := by
+          ((∑ m : S, aZ m * (m.val j - m₀.val j) : ℤ) : ℚ)
+              = (D : ℚ) * ∑ m : S, ((m.val j - m₀.val j : ℤ) : ℚ) * z m := by
                 rw [Int.cast_sum, Finset.mul_sum]
                 refine Finset.sum_congr rfl fun m _ ↦ ?_
                 rw [Int.cast_mul, haZ_cast m]
@@ -956,7 +962,7 @@ private theorem handelman_character_contradiction
     obtain ⟨uPair, _, huPair_eq⟩ := (Matrix.farkas_homogeneous Aℝ y).mpr hfarkas_rhs
     let w : Fin k → ℝ := fun j ↦ uPair (Sum.inl j) - uPair (Sum.inr j)
     have hy_eq : ∀ m : S, Real.log (α m) - Real.log (α m₀) =
-        laurentWeight w m.1 - laurentWeight w m₀.1 := by
+        laurentWeight w m.val - laurentWeight w m₀.val := by
       intro m
       have hm := congrFun huPair_eq m
       simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Fintype.sum_sum_type, y] at hm
@@ -967,26 +973,26 @@ private theorem handelman_character_contradiction
       refine Finset.sum_congr rfl fun j _ ↦ by push_cast; ring
     let a : Fin k → ℝ := fun j ↦ Real.exp (w j)
     have ha_pos : ∀ j : Fin k, 0 < a j := fun j ↦ Real.exp_pos (w j)
-    let c₀ : ℝ := α m₀ * Real.exp (-laurentWeight w m₀.1)
+    let c₀ : ℝ := α m₀ * Real.exp (-laurentWeight w m₀.val)
     have hc₀_pos : 0 < c₀ := mul_pos (hα_pos m₀) (Real.exp_pos _)
-    have hα_eval : ∀ m : S, α m = c₀ * ∏ j : Fin k, (a j) ^ (m.1 j) := by
+    have hα_eval : ∀ m : S, α m = c₀ * ∏ j : Fin k, (a j) ^ (m.val j) := by
       intro m
       have hexp := congrArg Real.exp (hy_eq m)
       rw [Real.exp_sub, Real.exp_log (hα_pos m), Real.exp_log (hα_pos m₀), Real.exp_sub] at hexp
-      have hprod_exp : ∏ j : Fin k, (a j) ^ (m.1 j) = Real.exp (laurentWeight w m.1) := by
+      have hprod_exp : ∏ j : Fin k, (a j) ^ (m.val j) = Real.exp (laurentWeight w m.val) := by
         simp only [a, laurentWeight_def, Real.exp_sum]
         refine Finset.prod_congr rfl fun j _ ↦ ?_
         rw [← Real.rpow_intCast, ← Real.exp_mul]
       rw [hprod_exp]
-      have hdiv : α m = α m₀ * (Real.exp (laurentWeight w m.1) /
-          Real.exp (laurentWeight w m₀.1)) := by
+      have hdiv : α m = α m₀ * (Real.exp (laurentWeight w m.val) /
+          Real.exp (laurentWeight w m₀.val)) := by
         have hpos₀ := (hα_pos m₀).ne'
         field_simp [hpos₀] at hexp ⊢
         linarith
       rw [hdiv]
       simp only [c₀, Real.exp_neg]
       ring
-    have hsum_eval : ∑ m : S, f.coeff m.1 * α m = c₀ * AddMonoidAlgebra.evalLaurent a f := by
+    have hsum_eval : ∑ m : S, f.coeff m.val * α m = c₀ * AddMonoidAlgebra.evalLaurent a f := by
       rw [AddMonoidAlgebra.evalLaurent_def, Finsupp.sum, Finset.mul_sum, ← Finset.sum_attach S]
       rw [Finset.univ_eq_attach]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -1147,11 +1153,11 @@ theorem exists_pos_mul_isPosLaurent_of_eval_pos_of_initialForm_pos
       congr 1
       rw [hu_split]
       ring
-  have hsum_genB : ∑ m ∈ S.attach, genB m.1 m.2 = (1 : B) := by
+  have hsum_genB : ∑ m ∈ S.attach, genB m.val m.property = (1 : B) := by
     apply Subtype.ext
-    change B.val (∑ m ∈ S.attach, genB m.1 m.2) = (1 : L)
+    change B.val (∑ m ∈ S.attach, genB m.val m.property) = (1 : L)
     rw [map_sum]
-    change ∑ m ∈ S.attach, gen m.1 = (1 : L)
+    change ∑ m ∈ S.attach, gen m.val = (1 : L)
     rw [Finset.sum_attach S (fun m ↦ gen m)]
     have hsum_mk : ∀ t : Finset (Fin k →₀ ℤ),
         ∑ m ∈ t, IsLocalization.mk' L (AddMonoidAlgebra.single m (1 : ℝ)) uSub =
@@ -1176,7 +1182,7 @@ theorem exists_pos_mul_isPosLaurent_of_eval_pos_of_initialForm_pos
     refine Algebra.adjoin_induction
       (p := fun y (hy : y ∈ B) ↦ ∃ C : ℝ, 0 ≤ C ∧
         C • (1 : B) - ⟨y, hy⟩ ∈ P ∧ C • (1 : B) + ⟨y, hy⟩ ∈ P)
-      ?_ ?_ ?_ ?_ x.2
+      ?_ ?_ ?_ ?_ x.property
     · rintro y ⟨m, hm, rfl⟩
       refine ⟨1, zero_le_one, ?_, ?_⟩
       · rw [h1smul]; exact hgenB_sub_one m hm
@@ -1249,11 +1255,12 @@ theorem exists_pos_mul_isPosLaurent_of_eval_pos_of_initialForm_pos
                     ((algebraMap ℝ L) Cy - y) * ((algebraMap ℝ L) Cz - z)) := by ring
         rw [hid]
         exact hP_smul (by norm_num) (hP_add (hP_mul hCy_add hCz_add) (hP_mul hCy_sub hCz_sub))
-  let b₀ : B := ∑ m ∈ S.attach, (f.coeff m.1) • genB m.1 m.2
+  let b₀ : B := ∑ m ∈ S.attach, (f.coeff m.val) • genB m.val m.property
   have hb₀_val : (b₀ : L) = IsLocalization.mk' L f uSub := by
-    change B.val (∑ m ∈ S.attach, (f.coeff m.1) • genB m.1 m.2) = IsLocalization.mk' L f uSub
+    change B.val (∑ m ∈ S.attach, (f.coeff m.val) • genB m.val m.property) =
+        IsLocalization.mk' L f uSub
     rw [map_sum]
-    change ∑ m ∈ S.attach, (f.coeff m.1) • gen m.1 = IsLocalization.mk' L f uSub
+    change ∑ m ∈ S.attach, (f.coeff m.val) • gen m.val = IsLocalization.mk' L f uSub
     rw [Finset.sum_attach S (fun m ↦ (f.coeff m) • gen m)]
     have hsmul_mk : ∀ m : Fin k →₀ ℤ,
         (f.coeff m) • gen m =
@@ -1339,7 +1346,7 @@ theorem exists_pos_mul_isPosLaurent_of_eval_pos_of_initialForm_pos
     intro a
     refine Algebra.adjoin_induction
       (p := fun y (hy : y ∈ B) ↦ ∀ x : B, χ (⟨y, hy⟩ * x) = χ ⟨y, hy⟩ * χ x)
-      ?_ ?_ ?_ ?_ a.2
+      ?_ ?_ ?_ ?_ a.property
     · rintro y ⟨m, hm, rfl⟩ x
       exact hχ_mul_unit (genB m hm) (hgenB_mem m hm) (hgenB_sub_one m hm) x
     · intro c x
@@ -1377,35 +1384,36 @@ theorem exists_pos_mul_isPosLaurent_of_eval_pos_of_initialForm_pos
     induction s using Finset.induction_on with
     | empty => simp [hχ_one]
     | insert a t ha ih => rw [Finset.prod_insert ha, Finset.prod_insert ha, hχ_mul, ih]
-  let α : S → ℝ := fun m ↦ χ (genB m.1 m.2)
+  let α : S → ℝ := fun m ↦ χ (genB m.val m.property)
   refine handelman_character_contradiction f hf0 heval hinit α
-    (fun m ↦ hχ_P _ (hgenB_mem m.1 m.2)) ?_ ?_ ?_
+    (fun m ↦ hχ_P _ (hgenB_mem m.val m.property)) ?_ ?_ ?_
   · calc
-      ∑ m : S, α m = ∑ m ∈ S.attach, χ (genB m.1 m.2) := by rw [Finset.univ_eq_attach]
-      _ = χ (∑ m ∈ S.attach, genB m.1 m.2) := (hχ_finset_sum _ _).symm
+      ∑ m : S, α m = ∑ m ∈ S.attach, χ (genB m.val m.property) := by rw [Finset.univ_eq_attach]
+      _ = χ (∑ m ∈ S.attach, genB m.val m.property) := (hχ_finset_sum _ _).symm
       _ = χ 1 := by rw [hsum_genB]
       _ = 1 := hχ_one
-  · have hEq : ∑ m : S, f.coeff m.1 * α m = χ b₀ := by
+  · have hEq : ∑ m : S, f.coeff m.val * α m = χ b₀ := by
       calc
-        ∑ m : S, f.coeff m.1 * α m = ∑ m ∈ S.attach, χ ((f.coeff m.1) • genB m.1 m.2) := by
+        ∑ m : S, f.coeff m.val * α m =
+            ∑ m ∈ S.attach, χ ((f.coeff m.val) • genB m.val m.property) := by
           rw [Finset.univ_eq_attach]
           exact Finset.sum_congr rfl fun m _ ↦ (hχ_smul _ _).symm
         _ = χ b₀ := (hχ_finset_sum _ _).symm
     exact hEq ▸ hχ_b₀
   · intro z w hsum_deg hsum_exp
     have hprod_eq : ∀ e : S → ℕ,
-        ((∏ m : S, (genB m.1 m.2) ^ (e m) : B) : L) =
+        ((∏ m : S, (genB m.val m.property) ^ (e m) : B) : L) =
           IsLocalization.mk' L
-            (AddMonoidAlgebra.single (∑ m : S, (e m : ℤ) • m.1) (1 : ℝ))
+            (AddMonoidAlgebra.single (∑ m : S, (e m : ℤ) • m.val) (1 : ℝ))
             (uPow (∑ m : S, e m)) := by
       intro e
-      have h1 : ((∏ m : S, (genB m.1 m.2) ^ (e m) : B) : L) =
-          ∏ m : S, (IsLocalization.mk' L (AddMonoidAlgebra.single m.1 (1 : ℝ)) uSub) ^ (e m) := by
+      have h1 : ((∏ m : S, (genB m.val m.property) ^ (e m) : B) : L) =
+          ∏ m : S, (IsLocalization.mk' L (AddMonoidAlgebra.single m.val (1 : ℝ)) uSub) ^ (e m) := by
         simp [genB, gen]
       rw [h1]
       have hpow : ∀ (m : S) (n : ℕ),
-          (IsLocalization.mk' L (AddMonoidAlgebra.single m.1 (1 : ℝ)) uSub) ^ n =
-            IsLocalization.mk' L ((AddMonoidAlgebra.single m.1 (1 : ℝ)) ^ n) (uPow n) := by
+          (IsLocalization.mk' L (AddMonoidAlgebra.single m.val (1 : ℝ)) uSub) ^ n =
+            IsLocalization.mk' L ((AddMonoidAlgebra.single m.val (1 : ℝ)) ^ n) (uPow n) := by
         intro m n
         induction n with
         | zero => simp [uPow]
@@ -1414,10 +1422,10 @@ theorem exists_pos_mul_isPosLaurent_of_eval_pos_of_initialForm_pos
           congr 1
       simp_rw [hpow]
       have hprod_mk : ∀ t : Finset S,
-          ∏ m ∈ t, IsLocalization.mk' L ((AddMonoidAlgebra.single m.1 (1 : ℝ)) ^ (e m))
+          ∏ m ∈ t, IsLocalization.mk' L ((AddMonoidAlgebra.single m.val (1 : ℝ)) ^ (e m))
               (uPow (e m)) =
             IsLocalization.mk' L
-              (∏ m ∈ t, (AddMonoidAlgebra.single m.1 (1 : ℝ)) ^ (e m))
+              (∏ m ∈ t, (AddMonoidAlgebra.single m.val (1 : ℝ)) ^ (e m))
               (uPow (∑ m ∈ t, e m)) := by
         intro t
         induction t using Finset.induction_on with
@@ -1427,7 +1435,8 @@ theorem exists_pos_mul_isPosLaurent_of_eval_pos_of_initialForm_pos
             ← IsLocalization.mk'_mul]
           congr 1; ext; simp [uPow, pow_add]
       rw [hprod_mk Finset.univ, single_finset_prod]
-    have hB_eq : (∏ m : S, (genB m.1 m.2) ^ (z m)) = (∏ m : S, (genB m.1 m.2) ^ (w m)) := by
+    have hB_eq : (∏ m : S, (genB m.val m.property) ^ (z m)) =
+        (∏ m : S, (genB m.val m.property) ^ (w m)) := by
       apply Subtype.ext
       rw [hprod_eq z, hprod_eq w, hsum_deg, hsum_exp]
     have hχ_eq := congrArg χ hB_eq

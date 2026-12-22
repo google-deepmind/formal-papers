@@ -39,6 +39,11 @@ existence conjectures (`BarrycadeConjecture`, `CorralConjecture`).
   `h * n ≤ w` and its equivalence with `2 * h - 1 ≤ n` for `n ≥ 1`.
 - `PaperLib.Combinatorics.BarrycadeConjecture`, `PaperLib.Combinatorics.CorralConjecture`:
   canonical open conjectures, with small concrete base cases and nonexistence witnesses.
+
+## References
+
+* Jakub Binięda, Michał Dębski, Grzegorz Gutowski, Mateusz Milewski, *How to Construct High
+  Barrycades*, arXiv:2609.24373 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +94,7 @@ instance instNeZeroBarrycadeWidth {n : ℕ} [NeZero n] : NeZero (barrycadeWidth 
 /-- The sum `∑ k : Fin n, (k.1 + 1)` equals `barrycadeWidth n`. -/
 @[simp]
 theorem sum_fin_add_one_eq_barrycadeWidth (n : ℕ) :
-    ∑ k : Fin n, (k.1 + 1) = barrycadeWidth n := by
+    ∑ k : Fin n, (k.val + 1) = barrycadeWidth n := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -100,15 +105,15 @@ theorem sum_fin_add_one_eq_barrycadeWidth (n : ℕ) :
 /-- Summing `(ρ k).1 + 1` over `k : Fin n` for any permutation `ρ` equals `barrycadeWidth n`. -/
 @[simp]
 theorem sum_perm_add_one_eq_barrycadeWidth {n : ℕ} (ρ : Equiv.Perm (Fin n)) :
-    ∑ k : Fin n, ((ρ k).1 + 1) = barrycadeWidth n := by
+    ∑ k : Fin n, ((ρ k).val + 1) = barrycadeWidth n := by
   rw [Equiv.sum_comp ρ (fun k ↦ (k : ℕ) + 1)]
   exact sum_fin_add_one_eq_barrycadeWidth n
 
 /-- Any prefix sum of a permutation of `{1, ..., n}` of length `k < n` is strictly less than
 `barrycadeWidth n`. -/
 theorem prefixSum_perm_lt_barrycadeWidth {n : ℕ} (ρ : Equiv.Perm (Fin n)) {k : ℕ} (hk : k < n) :
-    TauCeti.prefixSum k (fun t ↦ (ρ t).1 + 1) < barrycadeWidth n := by
-  have hsplit := TauCeti.monotone_prefixSum (x := fun t : Fin n ↦ (ρ t).1 + 1)
+    TauCeti.prefixSum k (fun t ↦ (ρ t).val + 1) < barrycadeWidth n := by
+  have hsplit := TauCeti.monotone_prefixSum (x := fun t : Fin n ↦ (ρ t).val + 1)
     (fun _ ↦ Nat.zero_le _) (show k + 1 ≤ n by omega)
   dsimp only at hsplit
   rw [TauCeti.prefixSum_of_le le_rfl, sum_perm_add_one_eq_barrycadeWidth,
@@ -126,31 +131,31 @@ for `0 ≤ k ≤ j.1`. Here `j : Fin (n - 1)` ranges over the `n - 1` proper pre
 @[expose]
 def barrycadePartialSum {h n : ℕ} (ρ : Fin h → Equiv.Perm (Fin n))
     (i : Fin h) (j : Fin (n - 1)) : ℕ :=
-  TauCeti.prefixSum (j.1 + 1) (fun k ↦ (ρ i k).1 + 1)
+  TauCeti.prefixSum (j.val + 1) (fun k ↦ (ρ i k).val + 1)
 
 lemma barrycadePartialSum_def {h n : ℕ} (ρ : Fin h → Equiv.Perm (Fin n))
     (i : Fin h) (j : Fin (n - 1)) :
-    barrycadePartialSum ρ i j = TauCeti.prefixSum (j.1 + 1) (fun k ↦ (ρ i k).1 + 1) := rfl
+    barrycadePartialSum ρ i j = TauCeti.prefixSum (j.val + 1) (fun k ↦ (ρ i k).val + 1) := rfl
 
 @[simp, grind =]
 lemma barrycadePartialSum_zero {h n : ℕ} (hn : 2 ≤ n) (ρ : Fin h → Equiv.Perm (Fin n))
     (i : Fin h) :
-    barrycadePartialSum ρ i ⟨0, by omega⟩ = (ρ i ⟨0, by omega⟩).1 + 1 := by
+    barrycadePartialSum ρ i ⟨0, by omega⟩ = (ρ i ⟨0, by omega⟩).val + 1 := by
   simp [barrycadePartialSum, TauCeti.prefixSum_succ (show 0 < n by omega)]
 
 /-- Recurrence for successive proper partial sums along row `i`. -/
 lemma barrycadePartialSum_succ {h n : ℕ} (ρ : Fin h → Equiv.Perm (Fin n))
     (i : Fin h) {k : ℕ} (hk : k + 1 < n - 1) :
     barrycadePartialSum ρ i ⟨k + 1, hk⟩ =
-      barrycadePartialSum ρ i ⟨k, by omega⟩ + ((ρ i ⟨k + 1, by omega⟩).1 + 1) := by
+      barrycadePartialSum ρ i ⟨k, by omega⟩ + ((ρ i ⟨k + 1, by omega⟩).val + 1) := by
   rw [barrycadePartialSum, barrycadePartialSum, TauCeti.prefixSum_succ (by omega)]
 
 /-- Every proper partial sum is at least `1`. -/
 theorem one_le_barrycadePartialSum {h n : ℕ} (ρ : Fin h → Equiv.Perm (Fin n))
     (i : Fin h) (j : Fin (n - 1)) : 1 ≤ barrycadePartialSum ρ i j := by
-  have hj : j.1 + 1 < n := by omega
-  have h1 := TauCeti.monotone_prefixSum (x := fun k : Fin n ↦ (ρ i k).1 + 1)
-    (fun _ ↦ Nat.zero_le _) (show 1 ≤ j.1 + 1 by omega)
+  have hj : j.val + 1 < n := by omega
+  have h1 := TauCeti.monotone_prefixSum (x := fun k : Fin n ↦ (ρ i k).val + 1)
+    (fun _ ↦ Nat.zero_le _) (show 1 ≤ j.val + 1 by omega)
   dsimp only at h1
   rw [TauCeti.prefixSum_succ (show 0 < n by omega), TauCeti.prefixSum_zero, zero_add] at h1
   rw [barrycadePartialSum]
@@ -332,13 +337,13 @@ section Corral
 @[expose]
 def corralPartialSum {h n : ℕ} (ρ : Fin h → Equiv.Perm (Fin n)) (τ : Fin h → ℤ)
     (i : Fin h) (j : Fin n) : ZMod (barrycadeWidth n) :=
-  ((τ i + ((TauCeti.prefixSum (j.1 + 1) (fun k ↦ ((ρ i k).1 + 1 : ℕ)) : ℕ) : ℤ) : ℤ) :
+  ((τ i + ((TauCeti.prefixSum (j.val + 1) (fun k ↦ ((ρ i k).val + 1 : ℕ)) : ℕ) : ℤ) : ℤ) :
     ZMod (barrycadeWidth n))
 
 lemma corralPartialSum_def {h n : ℕ} (ρ : Fin h → Equiv.Perm (Fin n)) (τ : Fin h → ℤ)
     (i : Fin h) (j : Fin n) :
     corralPartialSum ρ τ i j =
-      ((τ i + ((TauCeti.prefixSum (j.1 + 1) (fun k ↦ ((ρ i k).1 + 1 : ℕ)) : ℕ) : ℤ) : ℤ) :
+      ((τ i + ((TauCeti.prefixSum (j.val + 1) (fun k ↦ ((ρ i k).val + 1 : ℕ)) : ℕ) : ℤ) : ℤ) :
         ZMod (barrycadeWidth n)) := rfl
 
 lemma corralPartialSum_add_const {h n : ℕ} (ρ : Fin h → Equiv.Perm (Fin n)) (τ : Fin h → ℤ)
@@ -363,7 +368,7 @@ theorem corralPartialSum_last {h m : ℕ} (ρ : Fin h → Equiv.Perm (Fin (m + 1
     (i : Fin h) :
     corralPartialSum ρ τ i (Fin.last m) = (τ i : ZMod (barrycadeWidth (m + 1))) := by
   rw [corralPartialSum, Fin.val_last, TauCeti.prefixSum_of_le (le_refl (m + 1))]
-  have hsum : ∑ k : Fin (m + 1), ((ρ i k).1 + 1) = barrycadeWidth (m + 1) :=
+  have hsum : ∑ k : Fin (m + 1), ((ρ i k).val + 1) = barrycadeWidth (m + 1) :=
     sum_perm_add_one_eq_barrycadeWidth (ρ i)
   rw [hsum, Int.cast_add, Int.cast_natCast, ZMod.natCast_self, add_zero]
 
@@ -463,25 +468,25 @@ theorem hasBreakfreeCorral_zero (n : ℕ) : HasBreakfreeCorral 0 n :=
   ⟨Fin.elim0, Fin.elim0, fun ⟨i, _⟩ ↦ Fin.elim0 i⟩
 
 private theorem prefixSum_perm_succ_pos {n : ℕ} (ρ : Equiv.Perm (Fin n)) (j : Fin n) :
-    1 ≤ TauCeti.prefixSum (j.1 + 1) (fun k ↦ (ρ k).1 + 1) := by
+    1 ≤ TauCeti.prefixSum (j.val + 1) (fun k ↦ (ρ k).val + 1) := by
   have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt
-  have hle := TauCeti.monotone_prefixSum (x := fun k : Fin n ↦ (ρ k).1 + 1)
-    (fun _ ↦ Nat.zero_le _) (show 1 ≤ j.1 + 1 by omega)
+  have hle := TauCeti.monotone_prefixSum (x := fun k : Fin n ↦ (ρ k).val + 1)
+    (fun _ ↦ Nat.zero_le _) (show 1 ≤ j.val + 1 by omega)
   dsimp only at hle
   rw [TauCeti.prefixSum_succ hn, TauCeti.prefixSum_zero, zero_add] at hle
   omega
 
 private theorem prefixSum_perm_succ_strictMono {n : ℕ} (ρ : Equiv.Perm (Fin n)) :
-    StrictMono (fun j : Fin n ↦ TauCeti.prefixSum (j.1 + 1) (fun k ↦ (ρ k).1 + 1)) := by
+    StrictMono (fun j : Fin n ↦ TauCeti.prefixSum (j.val + 1) (fun k ↦ (ρ k).val + 1)) := by
   have hstep : ∀ k : ℕ, k + 1 < n →
-      TauCeti.prefixSum (k + 1) (fun t ↦ (ρ t).1 + 1) <
-        TauCeti.prefixSum (k + 2) (fun t ↦ (ρ t).1 + 1) := by
+      TauCeti.prefixSum (k + 1) (fun t ↦ (ρ t).val + 1) <
+        TauCeti.prefixSum (k + 2) (fun t ↦ (ρ t).val + 1) := by
     intro k hk
     rw [TauCeti.prefixSum_succ hk]
     omega
   have hind : ∀ d k₁ : ℕ, k₁ + d < n →
-      TauCeti.prefixSum (k₁ + 1) (fun t ↦ (ρ t).1 + 1) ≤
-        TauCeti.prefixSum (k₁ + d + 1) (fun t ↦ (ρ t).1 + 1) := by
+      TauCeti.prefixSum (k₁ + 1) (fun t ↦ (ρ t).val + 1) ≤
+        TauCeti.prefixSum (k₁ + d + 1) (fun t ↦ (ρ t).val + 1) := by
     intro d
     induction d with
     | zero => intro k₁ _; exact le_rfl
@@ -506,9 +511,9 @@ theorem hasBreakfreeCorral_one (n : ℕ) : HasBreakfreeCorral 1 n := by
   subst hi
   have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) j₁.isLt
   have : NeZero (barrycadeWidth n) := ⟨Nat.ne_of_gt (barrycadeWidth_pos hn)⟩
-  let S : Fin n → ℕ := fun j ↦ TauCeti.prefixSum (j.1 + 1) (fun k : Fin n ↦ k.1 + 1)
+  let S : Fin n → ℕ := fun j ↦ TauCeti.prefixSum (j.val + 1) (fun k : Fin n ↦ k.val + 1)
   have hSpos : ∀ j : Fin n, 1 ≤ S j := prefixSum_perm_succ_pos (Equiv.refl (Fin n))
-  have hSlt_of_ne : ∀ j : Fin n, j.1 + 1 < n → S j < barrycadeWidth n := fun j hj ↦
+  have hSlt_of_ne : ∀ j : Fin n, j.val + 1 < n → S j < barrycadeWidth n := fun j hj ↦
     prefixSum_perm_lt_barrycadeWidth (Equiv.refl (Fin n)) hj
   have hmod : (S j₁ : ZMod (barrycadeWidth n)) = (S j₂ : ZMod (barrycadeWidth n)) := by
     dsimp only [corralPartialSum] at heq
@@ -525,7 +530,7 @@ theorem hasBreakfreeCorral_one (n : ℕ) : HasBreakfreeCorral 1 n := by
     exact Prod.ext rfl ((prefixSum_perm_succ_strictMono (Equiv.refl (Fin n))).injective hval)
   · have hlt1 := hSlt_of_ne j₁ h1
     have hp1 := hSpos j₁
-    have h2' : j₂.1 + 1 = n := h2
+    have h2' : j₂.val + 1 = n := h2
     have heq2 : S j₂ = barrycadeWidth n := by
       dsimp only [S]
       rw [h2', TauCeti.prefixSum_of_le le_rfl]
@@ -534,14 +539,14 @@ theorem hasBreakfreeCorral_one (n : ℕ) : HasBreakfreeCorral 1 n := by
     omega
   · have hlt2 := hSlt_of_ne j₂ h2
     have hp2 := hSpos j₂
-    have h1' : j₁.1 + 1 = n := h1
+    have h1' : j₁.val + 1 = n := h1
     have heq1 : S j₁ = barrycadeWidth n := by
       dsimp only [S]
       rw [h1', TauCeti.prefixSum_of_le le_rfl]
       exact sum_fin_add_one_eq_barrycadeWidth n
     rw [heq1, Nat.mod_self, Nat.mod_eq_of_lt hlt2] at hval
     omega
-  · exact Prod.ext rfl (Fin.ext (by change j₁.1 = j₂.1; omega))
+  · exact Prod.ext rfl (Fin.ext (by change j₁.val = j₂.val; omega))
 
 /-- There is no breakfree corral of height `2` and order `2`. -/
 theorem not_hasBreakfreeCorral_two_two : ¬ HasBreakfreeCorral 2 2 := by
@@ -553,10 +558,10 @@ theorem not_hasBreakfreeCorral_two_two : ¬ HasBreakfreeCorral 2 2 := by
 /-- Optimal order witness at `h = 2, n = 3`: rows `(2, 3, 1)` and `(2, 1, 3)` with shifts
 `(0, 1)`. -/
 theorem hasBreakfreeCorral_two_three : HasBreakfreeCorral 2 3 := by
-  let ρ : Fin 2 → Equiv.Perm (Fin 3) := fun i ↦ if i.1 = 0 then finRotate 3 else Equiv.swap 0 1
-  let τ : Fin 2 → ℤ := fun i ↦ if i.1 = 0 then 0 else 1
+  let ρ : Fin 2 → Equiv.Perm (Fin 3) := fun i ↦ if i.val = 0 then finRotate 3 else Equiv.swap 0 1
+  let τ : Fin 2 → ℤ := fun i ↦ if i.val = 0 then 0 else 1
   let valTab : Fin 2 → Fin 3 → ZMod (barrycadeWidth 3) := fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => 2
     | 0, 1 => 5
     | 0, 2 => 0
@@ -564,14 +569,14 @@ theorem hasBreakfreeCorral_two_three : HasBreakfreeCorral 2 3 := by
     | 1, 1 => 4
     | _, _ => 1
   have hpre₁ : ∀ σ : Equiv.Perm (Fin 3),
-      TauCeti.prefixSum 1 (fun k : Fin 3 ↦ (σ k).1 + 1) = (σ 0).1 + 1 := fun σ ↦ by
+      TauCeti.prefixSum 1 (fun k : Fin 3 ↦ (σ k).val + 1) = (σ 0).val + 1 := fun σ ↦ by
     rw [TauCeti.prefixSum_succ (show 0 < 3 by omega), TauCeti.prefixSum_zero, zero_add]; rfl
   have hpre₂ : ∀ σ : Equiv.Perm (Fin 3),
-      TauCeti.prefixSum 2 (fun k : Fin 3 ↦ (σ k).1 + 1) = (σ 0).1 + 1 + ((σ 1).1 + 1) :=
+      TauCeti.prefixSum 2 (fun k : Fin 3 ↦ (σ k).val + 1) = (σ 0).val + 1 + ((σ 1).val + 1) :=
     fun σ ↦ by rw [TauCeti.prefixSum_succ (show 1 < 3 by omega), hpre₁ σ]; rfl
   have hpre₃ : ∀ σ : Equiv.Perm (Fin 3),
-      TauCeti.prefixSum 3 (fun k : Fin 3 ↦ (σ k).1 + 1) =
-        (σ 0).1 + 1 + ((σ 1).1 + 1) + ((σ 2).1 + 1) :=
+      TauCeti.prefixSum 3 (fun k : Fin 3 ↦ (σ k).val + 1) =
+        (σ 0).val + 1 + ((σ 1).val + 1) + ((σ 2).val + 1) :=
     fun σ ↦ by rw [TauCeti.prefixSum_succ (show 2 < 3 by omega), hpre₂ σ]; rfl
   have htab : ∀ i : Fin 2, ∀ j : Fin 3, corralPartialSum ρ τ i j = valTab i j := by
     intro i j

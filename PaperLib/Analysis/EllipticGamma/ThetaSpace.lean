@@ -8,6 +8,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.Periodic
 import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Algebra.Module.Cardinality
@@ -44,6 +45,12 @@ Riemann–Roch dimension formulas.
   `EllipticGamma.finrank_thetaSpace`: Felder–Schorr elliptic interpolation uniqueness, explicit
   Lagrange basis functions, evaluation linear equivalence $\Theta_n(\chi) \simeq_{\mathbb{C}}
   \mathbb{C}^n$, exact dimension formulas, and sharpness counterexample.
+
+## References
+
+* Allan John Gerrard, Kohei Motegi, Kazumitsu Sakai, *Higher rank elliptic partition functions
+  and multisymmetric elliptic functions*, arXiv:2412.13561 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -153,7 +160,7 @@ theorem eq_and_eq_of_int_add_int_mul_eq {τ : ℂ} (hτ : τ.im ≠ 0) {m₁ n�
 
 private theorem exists_pair_periodLattice {τ : ℂ} (x : periodLattice τ) :
     ∃ p : ℤ × ℤ, (x : ℂ) = (p.1 : ℂ) + (p.2 : ℂ) * τ :=
-  let ⟨m, n, hmn⟩ := mem_periodLattice_iff.mp x.2; ⟨(m, n), hmn⟩
+  let ⟨m, n, hmn⟩ := mem_periodLattice_iff.mp x.property; ⟨(m, n), hmn⟩
 
 private theorem choose_pair_periodLattice_eq {τ : ℂ} (hτ : τ.im ≠ 0) (x : periodLattice τ)
     {m n : ℤ} (hx : (x : ℂ) = (m : ℂ) + (n : ℂ) * τ) :
@@ -203,7 +210,7 @@ theorem periodLattice_addChar_ext {τ : ℂ} {χ₁ χ₂ : AddChar (periodLatti
     (h₁ : χ₁ ⟨1, one_mem_periodLattice τ⟩ = χ₂ ⟨1, one_mem_periodLattice τ⟩)
     (hτ : χ₁ ⟨τ, tau_mem_periodLattice τ⟩ = χ₂ ⟨τ, tau_mem_periodLattice τ⟩) : χ₁ = χ₂ := by
   ext x
-  obtain ⟨m, n, hx⟩ := mem_periodLattice_iff.mp x.2
+  obtain ⟨m, n, hx⟩ := mem_periodLattice_iff.mp x.property
   have hx_eq : x = m • ⟨1, one_mem_periodLattice τ⟩ + n • ⟨τ, tau_mem_periodLattice τ⟩ := by
     ext; simpa [zsmul_eq_mul] using hx
   rw [hx_eq, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, AddChar.map_zsmul_eq_zpow,
@@ -760,7 +767,7 @@ private theorem eq_zero_of_periodic_one_of_add_tau {τ μ : ℂ} (hτ : 0 < τ.i
   have hexp : cexp (2 * π * I * (((d : ℤ) - (k : ℤ) : ℤ) : ℂ) * τ) = p ^ d / p ^ k := by
     rw [show 2 * π * I * (((d : ℤ) - (k : ℤ) : ℤ) : ℂ) * τ =
       (((d : ℤ) - (k : ℤ) : ℤ) : ℂ) * (2 * π * I * τ) by ring,
-      Complex.exp_int_mul, zpow_sub₀ hp_ne, zpow_natCast, zpow_natCast]
+      exp_intCast_mul, zpow_sub₀ hp_ne, zpow_natCast, zpow_natCast]
   rw [hexp, hp_eq, mul_div_cancel_right₀ _ (pow_ne_zero k hp_ne)]
 
 /-- Derivative of `oddTheta 1 τ` is nonzero at every point of `periodLattice τ`. -/
@@ -1088,7 +1095,8 @@ noncomputable def thetaSpaceEvalEquiv {τ α : ℂ} (hτ : 0 < τ.im) {n : ℕ}
           ⟨thetaLagrangeBasis τ α y r, thetaLagrangeBasis_mem_thetaSpace hτ hχ₁ hχτ r⟩
     have heval : ∀ j : Fin n, (Q : ℂ → ℂ) (y j) = (φ : ℂ → ℂ) (y j) := fun j ↦ by
       simp [Q, thetaLagrangeBasis_apply hτ hy_sep hy_sum]
-    exact apply_eq_of_mem_thetaSpace_of_eval_eq hτ hχ₁ hχτ Q.2 φ.2 hy_sep hy_sum heval z
+    exact apply_eq_of_mem_thetaSpace_of_eval_eq hτ hχ₁ hχτ Q.property φ.property hy_sep hy_sum
+        heval z
   right_inv v := by
     ext j
     simp [thetaLagrangeBasis_apply hτ hy_sep hy_sum]
@@ -1214,14 +1222,15 @@ private noncomputable def thetaSpaceZeroMemEquiv {τ α : ℂ} (hτ : 0 < τ.im)
   have hω₁ : L.ω₁ = τ := by rw [hL, UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.coe_mk]
   have hω₂ : L.ω₂ = 1 := by rw [hL, UpperHalfPlane.periodPair_ω₂]
   let H : ℂ → ℂ := fun w ↦ (φ : ℂ → ℂ) w * cexp (-2 * π * I * (k : ℂ) * w)
-  have hHdiff : Differentiable ℂ H := (differentiable_of_mem_thetaSpace φ.2).mul (by fun_prop)
+  have hHdiff : Differentiable ℂ H :=
+      (differentiable_of_mem_thetaSpace φ.property).mul (by fun_prop)
   have hper₁ : Function.Periodic H 1 := fun w ↦ by
-    simp only [H, add_one_of_mem_thetaSpace φ.2 w, hχ₁, one_mul]
+    simp only [H, add_one_of_mem_thetaSpace φ.property w, hχ₁, one_mul]
     rw [show -2 * π * I * (k : ℂ) * (w + 1) =
       -2 * π * I * (k : ℂ) * w + ((-k : ℤ) : ℂ) * (2 * π * I) by push_cast; ring,
       Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
   have hperτ : Function.Periodic H τ := fun w ↦ by
-    have hφτ := add_tau_of_mem_thetaSpace φ.2 w
+    have hφτ := add_tau_of_mem_thetaSpace φ.property w
     simp only [hχτ, hexp_α, Nat.cast_zero, mul_zero, zero_mul, sub_zero, Complex.exp_zero,
       mul_one] at hφτ
     simp only [H, hφτ]

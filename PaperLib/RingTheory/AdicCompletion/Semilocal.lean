@@ -79,13 +79,13 @@ variable {R ι : Type*} [CommRing R] [Finite ι] {I : ι → Ideal R}
 for a finite pairwise coprime family of ideals `I : ι → Ideal R`. -/
 noncomputable def quotientInfAlgEquivPiQuotient (hI : Pairwise (IsCoprime on I)) :
     (R ⧸ ⨅ i, I i) ≃ₐ[R] ∀ i, R ⧸ I i :=
-  AlgEquiv.ofRingEquiv (f := Ideal.quotientInfRingEquivPiQuotient I hI) fun _ ↦ rfl
+  AlgEquiv.ofCommutes (e := Ideal.quotientInfRingEquivPiQuotient I hI) fun _ ↦ rfl
 
 /-- Explicit definition of `Ideal.quotientInfAlgEquivPiQuotient` from
 `Ideal.quotientInfRingEquivPiQuotient`. -/
 theorem quotientInfAlgEquivPiQuotient_def (hI : Pairwise (IsCoprime on I)) :
     quotientInfAlgEquivPiQuotient hI =
-      AlgEquiv.ofRingEquiv (f := Ideal.quotientInfRingEquivPiQuotient I hI) fun _ ↦ rfl := by rfl
+      AlgEquiv.ofCommutes (e := Ideal.quotientInfRingEquivPiQuotient I hI) fun _ ↦ rfl := by rfl
 
 /-- `Ideal.quotientInfAlgEquivPiQuotient` sends the residue class of `r` to the tuple of residue
 classes modulo each `I i`. -/
@@ -571,7 +571,7 @@ private theorem bijective_prod_mapₐ (hIJ : IsCoprime I J) :
       invFun := fun p b ↦ match b with | true => p.1 | false => p.2
       left_inv := fun f ↦ funext fun b ↦ by cases b <;> rfl
       right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl
-      map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hcomp : ⇑(AlgHom.prod (mapₐ (Algebra.ofId R R) (inf_le_left : I ⊓ J ≤ I))
       (mapₐ (Algebra.ofId R R) (inf_le_right : I ⊓ J ≤ J))) =
         ⇑((congrIdeal hinf.symm).trans ((coprimeAlgEquiv hfam).trans e₂)) :=

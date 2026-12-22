@@ -60,6 +60,11 @@ $$
   $R_m(x_i, f_i) = 0$ ($0 \le i \le m$), unconditional nonvanishing $B_m(x_m) \ne 0$, and exact
   interpolation $A_m(x_i) / B_m(x_i) = f_i$ whenever $B_m(x_i) \ne 0$ (for $i < m$, and
   unconditionally at $i = m$).
+
+## References
+
+* Oliver Salazar Celis, *Adaptive Thiele interpolation*, arXiv:2303.10957 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

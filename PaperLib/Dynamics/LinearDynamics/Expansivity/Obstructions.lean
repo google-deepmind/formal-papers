@@ -25,6 +25,12 @@ Bernardes, Caraballo, Darji, Fávaro, and Peris and Bernardes, Cirilo, Darji, Me
 - `Dynamics.IsUniformlyExpansiveCLM.exists_norm_sphere_exp_growth`,
   `Dynamics.IsUniformlyExpansiveCLM.exists_exp_orbit_growth`: uniform exponential orbit growth on
   normed spaces.
+
+## References
+
+* Nilson C. Bernardes Jr., Félix Martínez-Giménez, Francisco Rodenas, *On Notions of Expansivity
+  for Operators on Locally Convex Spaces*, arXiv:2509.12410 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

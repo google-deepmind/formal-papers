@@ -34,6 +34,11 @@ $9$ intersection vertices ($t_2 = 3$, $t_3 = 6$).
   `LineArrangement.pointCountOfMultiplicity_kellyMoserArrangement_two`,
   `LineArrangement.pointCountOfMultiplicity_kellyMoserArrangement_three`: complete vertex
   enumeration and multiplicity spectrum ($t_2 = 3$, $t_3 = 6$) of the Kelly–Moser arrangement.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,13 +54,13 @@ isomorphic* (`IsCombIso 𝒜 ℬ`) if there exist bijections `eL : ↥𝒜 ≃ �
 `eV : ↥(vertices 𝒜) ≃ ↥(vertices ℬ)` preserving point-line incidence on vertices. -/
 def IsCombIso {X Y : Type*} (𝒜 : Set (Set X)) (ℬ : Set (Set Y)) : Prop :=
   ∃ (eL : ↥𝒜 ≃ ↥ℬ) (eV : ↥(vertices 𝒜) ≃ ↥(vertices ℬ)),
-    ∀ (p : ↥(vertices 𝒜)) (L : ↥𝒜), p.1 ∈ L.1 ↔ (eV p).1 ∈ (eL L).1
+    ∀ (p : ↥(vertices 𝒜)) (L : ↥𝒜), p.val ∈ L.val ↔ (eV p).val ∈ (eL L).val
 
 /-- Definitional unfolding of `LineArrangement.IsCombIso`. -/
 lemma isCombIso_def {X Y : Type*} (𝒜 : Set (Set X)) (ℬ : Set (Set Y)) :
     IsCombIso 𝒜 ℬ =
       (∃ (eL : ↥𝒜 ≃ ↥ℬ) (eV : ↥(vertices 𝒜) ≃ ↥(vertices ℬ)),
-        ∀ (p : ↥(vertices 𝒜)) (L : ↥𝒜), p.1 ∈ L.1 ↔ (eV p).1 ∈ (eL L).1) := by
+        ∀ (p : ↥(vertices 𝒜)) (L : ↥𝒜), p.val ∈ L.val ↔ (eV p).val ∈ (eL L).val) := by
   rfl
 
 /-- Logical characterization of `LineArrangement.IsCombIso`. -/
@@ -63,7 +68,7 @@ lemma isCombIso_def {X Y : Type*} (𝒜 : Set (Set X)) (ℬ : Set (Set Y)) :
 lemma isCombIso_iff {X Y : Type*} {𝒜 : Set (Set X)} {ℬ : Set (Set Y)} :
     IsCombIso 𝒜 ℬ ↔
       ∃ (eL : ↥𝒜 ≃ ↥ℬ) (eV : ↥(vertices 𝒜) ≃ ↥(vertices ℬ)),
-        ∀ (p : ↥(vertices 𝒜)) (L : ↥𝒜), p.1 ∈ L.1 ↔ (eV p).1 ∈ (eL L).1 :=
+        ∀ (p : ↥(vertices 𝒜)) (L : ↥𝒜), p.val ∈ L.val ↔ (eV p).val ∈ (eL L).val :=
   Iff.rfl
 
 /-- Combinatorial isomorphism is reflexive. -/
@@ -102,17 +107,18 @@ theorem IsCombIso.ncard_vertices_eq {X Y : Type*} {𝒜 : Set (Set X)} {ℬ : Se
 
 private lemma multiplicity_eq_of_combIso {X Y : Type*} {𝒜 : Set (Set X)} {ℬ : Set (Set Y)}
     (eL : ↥𝒜 ≃ ↥ℬ) (eV : ↥(vertices 𝒜) ≃ ↥(vertices ℬ))
-    (hinc : ∀ (p : ↥(vertices 𝒜)) (L : ↥𝒜), p.1 ∈ L.1 ↔ (eV p).1 ∈ (eL L).1)
+    (hinc : ∀ (p : ↥(vertices 𝒜)) (L : ↥𝒜), p.val ∈ L.val ↔ (eV p).val ∈ (eL L).val)
     (p : ↥(vertices 𝒜)) :
-    multiplicity 𝒜 p.1 = multiplicity ℬ (eV p).1 := by
+    multiplicity 𝒜 p.val = multiplicity ℬ (eV p).val := by
   rw [multiplicity_def, multiplicity_def, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
-  let eqv : ↥{L ∈ 𝒜 | p.1 ∈ L} ≃ ↥{M ∈ ℬ | (eV p).1 ∈ M} :=
-    { toFun := fun L ↦ ⟨(eL ⟨L.1, L.2.1⟩).1, (eL ⟨L.1, L.2.1⟩).2,
-        (hinc p ⟨L.1, L.2.1⟩).mp L.2.2⟩
-      invFun := fun M ↦ ⟨(eL.symm ⟨M.1, M.2.1⟩).1, (eL.symm ⟨M.1, M.2.1⟩).2, by
-        have h := (hinc p (eL.symm ⟨M.1, M.2.1⟩)).mpr
+  let eqv : ↥{L ∈ 𝒜 | p.val ∈ L} ≃ ↥{M ∈ ℬ | (eV p).val ∈ M} :=
+    { toFun := fun L ↦ ⟨(eL ⟨L.val, L.property.1⟩).val, (eL ⟨L.val, L.property.1⟩).property,
+        (hinc p ⟨L.val, L.property.1⟩).mp L.property.2⟩
+      invFun := fun M ↦ ⟨(eL.symm ⟨M.val, M.property.1⟩).val,
+          (eL.symm ⟨M.val, M.property.1⟩).property, by
+        have h := (hinc p (eL.symm ⟨M.val, M.property.1⟩)).mpr
         rw [eL.apply_symm_apply] at h
-        exact h M.2.2⟩
+        exact h M.property.2⟩
       left_inv := fun L ↦ Subtype.ext (by dsimp; rw [Subtype.coe_eta, eL.symm_apply_apply])
       right_inv := fun M ↦ Subtype.ext (by dsimp; rw [Subtype.coe_eta, eL.apply_symm_apply]) }
   exact Nat.card_congr eqv
@@ -126,14 +132,15 @@ theorem IsCombIso.pointCountOfMultiplicity_eq {X Y : Type*} {𝒜 : Set (Set X)}
     ← Nat.card_coe_set_eq]
   let eqv : ↥(verticesOfMultiplicity 𝒜 k) ≃ ↥(verticesOfMultiplicity ℬ k) :=
     { toFun := fun p ↦
-        let hp := mem_verticesOfMultiplicity_iff.mp p.2
-        ⟨(eV ⟨p.1, hp.1⟩).1, mem_verticesOfMultiplicity_iff.mpr ⟨(eV ⟨p.1, hp.1⟩).2, by
-          rw [← multiplicity_eq_of_combIso eL eV hinc ⟨p.1, hp.1⟩]
+        let hp := mem_verticesOfMultiplicity_iff.mp p.property
+        ⟨(eV ⟨p.val, hp.1⟩).val, mem_verticesOfMultiplicity_iff.mpr ⟨(eV ⟨p.val, hp.1⟩).property, by
+          rw [← multiplicity_eq_of_combIso eL eV hinc ⟨p.val, hp.1⟩]
           exact hp.2⟩⟩
       invFun := fun q ↦
-        let hq := mem_verticesOfMultiplicity_iff.mp q.2
-        ⟨(eV.symm ⟨q.1, hq.1⟩).1, mem_verticesOfMultiplicity_iff.mpr ⟨(eV.symm ⟨q.1, hq.1⟩).2, by
-          have hmul := multiplicity_eq_of_combIso eL eV hinc (eV.symm ⟨q.1, hq.1⟩)
+        let hq := mem_verticesOfMultiplicity_iff.mp q.property
+        ⟨(eV.symm ⟨q.val, hq.1⟩).val, mem_verticesOfMultiplicity_iff.mpr ⟨(eV.symm ⟨q.val,
+            hq.1⟩).property, by
+          have hmul := multiplicity_eq_of_combIso eL eV hinc (eV.symm ⟨q.val, hq.1⟩)
           rw [eV.apply_symm_apply] at hmul
           exact hmul.trans hq.2⟩⟩
       left_inv := fun p ↦ Subtype.ext (by
@@ -234,7 +241,7 @@ private lemma km_vert_two_lines :
 private lemma km_vert_line_count :
     ∀ j : Fin 9,
       (Finset.univ.filter fun i : Fin 7 ↦ dot3 (kmVertVec j) (kmVec i) = 0).card =
-        if j.1 < 6 then 3 else 2 := by
+        if j.val < 6 then 3 else 2 := by
   decide
 
 /-- The seven dual projective points in $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$ defining the
@@ -436,7 +443,7 @@ theorem not_isPencil_kellyMoserArrangement : ¬ IsPencil kellyMoserArrangement :
   decide
 
 private lemma multiplicity_kellyMoserVertex (j : Fin 9) :
-    multiplicity kellyMoserArrangement (kellyMoserVertex j) = if j.1 < 6 then 3 else 2 := by
+    multiplicity kellyMoserArrangement (kellyMoserVertex j) = if j.val < 6 then 3 else 2 := by
   rw [kellyMoserArrangement_def, multiplicity_image_orthogonalLine]
   have heq : {v ∈ Set.range kellyMoserPoints |
         kellyMoserVertex j ∈ Projectivization.orthogonalLine v} =
@@ -458,7 +465,7 @@ private lemma multiplicity_kellyMoserVertex (j : Fin 9) :
 
 private lemma verticesOfMultiplicity_kellyMoser_eq (k : ℕ) :
     verticesOfMultiplicity kellyMoserArrangement k =
-      kellyMoserVertex '' {j : Fin 9 | (if j.1 < 6 then 3 else 2) = k} := by
+      kellyMoserVertex '' {j : Fin 9 | (if j.val < 6 then 3 else 2) = k} := by
   ext p
   simp only [mem_verticesOfMultiplicity_iff, vertices_kellyMoserArrangement_eq_range,
     Set.mem_range, Set.mem_image, Set.mem_ofPred_eq]
@@ -475,8 +482,8 @@ theorem pointCountOfMultiplicity_kellyMoserArrangement_two :
   rw [pointCountOfMultiplicity_def, verticesOfMultiplicity_kellyMoser_eq,
     Set.ncard_image_of_injective _ kellyMoserVertex_injective,
     Set.ncard_eq_toFinset_card _ (Set.toFinite _)]
-  have hfin : (Set.toFinite {j : Fin 9 | (if j.1 < 6 then 3 else 2) = 2}).toFinset =
-      Finset.univ.filter fun j : Fin 9 ↦ (if j.1 < 6 then 3 else 2) = 2 := by
+  have hfin : (Set.toFinite {j : Fin 9 | (if j.val < 6 then 3 else 2) = 2}).toFinset =
+      Finset.univ.filter fun j : Fin 9 ↦ (if j.val < 6 then 3 else 2) = 2 := by
     ext j
     simp
   rw [hfin]
@@ -489,8 +496,8 @@ theorem pointCountOfMultiplicity_kellyMoserArrangement_three :
   rw [pointCountOfMultiplicity_def, verticesOfMultiplicity_kellyMoser_eq,
     Set.ncard_image_of_injective _ kellyMoserVertex_injective,
     Set.ncard_eq_toFinset_card _ (Set.toFinite _)]
-  have hfin : (Set.toFinite {j : Fin 9 | (if j.1 < 6 then 3 else 2) = 3}).toFinset =
-      Finset.univ.filter fun j : Fin 9 ↦ (if j.1 < 6 then 3 else 2) = 3 := by
+  have hfin : (Set.toFinite {j : Fin 9 | (if j.val < 6 then 3 else 2) = 3}).toFinset =
+      Finset.univ.filter fun j : Fin 9 ↦ (if j.val < 6 then 3 else 2) = 3 := by
     ext j
     simp
   rw [hfin]

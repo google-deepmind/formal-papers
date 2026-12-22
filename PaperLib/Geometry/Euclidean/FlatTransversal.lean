@@ -45,6 +45,12 @@ sequences.
   - Pigeonhole and pierced-removal stability lemmas (`exists_mem_of_subset_biUnion_finset`,
     `sdiff`, `diff_pierced`) for `IsKCollection`, `IsHyperplaneCollection`, and
     `IsTailHyperplaneCollection`, plus planar transversal witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Sutanoya Chakraborty, Arijit Ghosh, Soumi Nandi, *A geometric proof of the infinite $(p,
+  q)$-theorem for hyperplane piercing*, arXiv:2402.10012 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -482,16 +488,16 @@ theorem IsKIndependentSeq.injective_of_nonempty [FiniteDimensional ℝ E]
   have hJ_card : J.card = Module.finrank ℝ E := by
     rw [Finset.card_insert_of_notMem hj_notMem, hK_card]; omega
   let e : Fin (Module.finrank ℝ E) ≃ J := (Fintype.equivFinOfCardEq (by simp [hJ_card])).symm
-  let pts : Fin (Module.finrank ℝ E) → E := fun t ↦ (hne (e t).1).choose
+  let pts : Fin (Module.finrank ℝ E) → E := fun t ↦ (hne (e t).val).choose
   obtain ⟨H, hH, hH_pts⟩ := AffineSubspace.exists_isAffineHyperplane_containing_fin_points hd pts
   apply (isKIndependentSeq_iff_hyperplane hd).mp hB I hI_card H hH
   intro m hmI; rcases Finset.mem_insert.mp hmI with rfl | hmJ
   · refine ⟨pts (e.symm ⟨j, Finset.mem_insert_self j K⟩), ?_, hH_pts _⟩
-    rw [hij]; have heval : (e (e.symm ⟨j, Finset.mem_insert_self j K⟩)).1 = j := by simp
-    simpa [pts, heval] using (hne (e (e.symm ⟨j, Finset.mem_insert_self j K⟩)).1).choose_spec
+    rw [hij]; have heval : (e (e.symm ⟨j, Finset.mem_insert_self j K⟩)).val = j := by simp
+    simpa [pts, heval] using (hne (e (e.symm ⟨j, Finset.mem_insert_self j K⟩)).val).choose_spec
   · refine ⟨pts (e.symm ⟨m, hmJ⟩), ?_, hH_pts _⟩
-    have heval : (e (e.symm ⟨m, hmJ⟩)).1 = m := by simp
-    simpa [pts, heval] using (hne (e (e.symm ⟨m, hmJ⟩)).1).choose_spec
+    have heval : (e (e.symm ⟨m, hmJ⟩)).val = m := by simp
+    simpa [pts, heval] using (hne (e (e.symm ⟨m, hmJ⟩)).val).choose_spec
 
 /-- The range of a `(Module.finrank ℝ E - 1)`-independent sequence of nonempty sets in a
 positive-dimensional finite-dimensional real vector space is infinite. -/
@@ -505,15 +511,15 @@ theorem IsKIndependentSeq.isKIndependent_range {k : ℕ} {B : ℕ → Set E}
     (hB : IsKIndependentSeq k B) : IsKIndependent k (Set.range B) := by
   classical
   intro T hT_card hT_sub H hH hpierce
-  let idx : T → ℕ := fun S ↦ (hT_sub S.2).choose
-  have hidx_eq : ∀ S : T, B (idx S) = S.1 := fun S ↦ (hT_sub S.2).choose_spec
+  let idx : T → ℕ := fun S ↦ (hT_sub S.property).choose
+  have hidx_eq : ∀ S : T, B (idx S) = S.val := fun S ↦ (hT_sub S.property).choose_spec
   have hidx_inj : Function.Injective idx := fun S₁ S₂ h ↦
     Subtype.ext (by rw [← hidx_eq S₁, ← hidx_eq S₂, h])
   let I : Finset ℕ := Finset.univ.image idx
   have hI_card : I.card = k + 2 := by
     rw [Finset.card_image_of_injective _ hidx_inj, Finset.card_univ, Fintype.card_coe, hT_card]
   refine hB I hI_card H hH fun i hi ↦ ?_
-  obtain ⟨S, _, rfl⟩ := Finset.mem_image.mp hi; rw [hidx_eq S]; exact hpierce S.1 S.2
+  obtain ⟨S, _, rfl⟩ := Finset.mem_image.mp hi; rw [hidx_eq S]; exact hpierce S.val S.property
 
 end FlatFamilies
 
@@ -529,7 +535,7 @@ theorem infinite_kFlats {k : ℕ} (hk : k < Module.finrank ℝ E) : (kFlats E k)
   have hr_le : r ≤ Module.finrank ℝ E := Nat.sub_le _ _
   have hkr : Module.finrank ℝ E - r = k := by omega
   let b := stdOrthonormalBasis ℝ E
-  let U : Fin r → E := fun i ↦ b ⟨i.1, lt_of_lt_of_le i.2 hr_le⟩
+  let U : Fin r → E := fun i ↦ b ⟨i.val, lt_of_lt_of_le i.isLt hr_le⟩
   have hU : Orthonormal ℝ U :=
     ⟨fun i ↦ b.orthonormal.1 _,
       fun {i j} hij ↦ b.orthonormal.2 fun heq ↦ hij (Fin.ext (Fin.mk.inj heq))⟩
@@ -610,11 +616,11 @@ theorem isHyperplaneCollection_all_singletons_r2 :
       exact hu_nz.elim (· hu0) (· hu1)
     by_cases h0 : {t : ℝ | γ t ∈ (H : Set _)} = ∅
     · rw [h0]; exact Set.finite_empty
-    · obtain ⟨t₁, ht₁⟩ := Set.nonempty_iff_ne_empty.mpr h0
+    · obtain ⟨t₁, ht₁⟩ := Set.ne_empty_iff_nonempty.mp h0
       by_cases h1 : ({t : ℝ | γ t ∈ (H : Set _)} \ {t₁}) = ∅
       · exact (Set.finite_singleton t₁).subset fun t ht ↦ by
           by_contra hne; exact Set.not_nonempty_iff_eq_empty.mpr h1 ⟨t, ht, hne⟩
-      · obtain ⟨t₂, ht₂, ht21⟩ := Set.nonempty_iff_ne_empty.mpr h1
+      · obtain ⟨t₂, ht₂, ht21⟩ := Set.ne_empty_iff_nonempty.mp h1
         refine ((Set.finite_singleton t₁).union (Set.finite_singleton t₂)).subset fun t ht ↦ ?_
         simp only [Set.mem_ofPred_eq, hHeq] at ht₁ ht₂ ht
         rcases hcard_le t₁ t₂ t ht₁ ht₂ ht with h | h | h

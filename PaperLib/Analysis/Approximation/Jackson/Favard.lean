@@ -44,6 +44,12 @@ Favard bound and the explicit higher-derivative algebraic Favard–Jackson theor
   and `f ∈ C^k([-1, 1])`, together with polynomial attainment.
 * `Polynomial.bestUniformError_Icc_X_le_favard_zero`: non-degenerate benchmark witness at `d = 0`
   for `f(x) = x` (`1 = E_0(x; [-1, 1]) ≤ π / 2`).
+
+## References
+
+* Jerry Liu, Jessica Grogan, Owen Dugan, Ashish Rao, Simran Arora, et al., *Towards Learning
+  High-Precision Least Squares Algorithms with Sequence Models*, arXiv:2503.12295 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,14 +165,14 @@ private lemma hasDerivAt_favardRemainder (d : ℕ) (b : ℕ → ℝ) (θ : ℝ) 
 private lemma exists_favardSineCoeff (d : ℕ) :
     ∃ b : ℕ → ℝ, favardRemainder d b 0 = Real.pi / 2 ∧
       ∀ r : ℕ, 1 ≤ r → r ≤ d + 1 → favardRemainder d b (favardNode d r) = 0 := by
-  let x : Fin d → ℝ := fun i ↦ Real.cos (favardNode d (i.1 + 1))
+  let x : Fin d → ℝ := fun i ↦ Real.cos (favardNode d (i.val + 1))
   let y : Fin d → ℝ := fun i ↦
-    ((Real.pi - favardNode d (i.1 + 1)) / 2) / Real.sin (favardNode d (i.1 + 1))
+    ((Real.pi - favardNode d (i.val + 1)) / 2) / Real.sin (favardNode d (i.val + 1))
   have hx_inj : Set.InjOn x ↑(Finset.univ : Finset (Fin d)) := by
     intro i _ j _ hij
-    have hi_mem : favardNode d (i.1 + 1) ∈ Set.Icc 0 Real.pi :=
+    have hi_mem : favardNode d (i.val + 1) ∈ Set.Icc 0 Real.pi :=
       Ioo_subset_Icc_self (favardNode_mem_Ioo (d := d) (by omega) (by omega))
-    have hj_mem : favardNode d (j.1 + 1) ∈ Set.Icc 0 Real.pi :=
+    have hj_mem : favardNode d (j.val + 1) ∈ Set.Icc 0 Real.pi :=
       Ioo_subset_Icc_self (favardNode_mem_Ioo (d := d) (by omega) (by omega))
     have heq := Real.strictAntiOn_cos.injOn hi_mem hj_mem hij
     exact Fin.ext (Nat.succ_injective ((favardNode_strictMono d).injective heq))
@@ -188,7 +194,7 @@ private lemma exists_favardSineCoeff (d : ℕ) :
     · rw [favardRemainder, favardNode_top, sub_self, zero_div, hsin_eq, Real.sin_pi, mul_zero,
         sub_zero]
     · let idx : Fin d := ⟨r - 1, by omega⟩
-      have hidx : idx.1 + 1 = r := by dsimp [idx]; omega
+      have hidx : idx.val + 1 = r := by dsimp [idx]; omega
       have hsin_pos : 0 < Real.sin (favardNode d r) := by
         have hmem := favardNode_mem_Ioo (d := d) hr1 (by omega)
         exact Real.sin_pos_of_pos_of_lt_pi hmem.1 hmem.2
@@ -231,20 +237,22 @@ private lemma favardRemainder_zeros_and_deriv_ne (d : ℕ) (b : ℕ → ℝ)
     have hpi_ne : Real.pi ≠ 0 := hpi_pos.ne'
     field_simp [hpi_ne] at hc
     linarith
-  have hrolle : ∀ j : Fin d, ∃ ξ ∈ Set.Ioo (favardNode d (j.1 + 1)) (favardNode d (j.1 + 2)),
+  have hrolle : ∀ j : Fin d, ∃ ξ ∈ Set.Ioo (favardNode d (j.val + 1)) (favardNode d (j.val + 2)),
       deriv φ ξ = 0 := fun j ↦
     exists_deriv_eq_zero (favardNode_strictMono d (by omega)) hcont.continuousOn
-      ((hroots (j.1 + 1) (by omega) (by omega)).trans (hroots (j.1 + 2) (by omega) (by omega)).symm)
+      ((hroots (j.val + 1) (by omega) (by omega)).trans (hroots (j.val +
+          2) (by omega) (by omega)).symm)
   choose ξ hξ_mem hξ_zero using hrolle
   have hξ_Icc : ∀ j : Fin d, ξ j ∈ Set.Icc 0 Real.pi := fun j ↦ by
-    have hlo : 0 ≤ favardNode d (j.1 + 1) := by
+    have hlo : 0 ≤ favardNode d (j.val + 1) := by
       rw [← favardNode_zero d]; exact (favardNode_strictMono d).monotone (by omega)
-    have hhi : favardNode d (j.1 + 2) ≤ Real.pi := by
+    have hhi : favardNode d (j.val + 2) ≤ Real.pi := by
       rw [← favardNode_top d]; exact (favardNode_strictMono d).monotone (by omega)
     exact ⟨hlo.trans (hξ_mem j).1.le, (hξ_mem j).2.le.trans hhi⟩
   have hξ_strict : StrictMono ξ := fun i j hij ↦
     lt_of_lt_of_le (hξ_mem i).2
-      (((favardNode_strictMono d).monotone (by omega : i.1 + 2 ≤ j.1 + 1)).trans (hξ_mem j).1.le)
+      (((favardNode_strictMono d).monotone (by omega : i.val + 2 ≤
+          j.val + 1)).trans (hξ_mem j).1.le)
   have hcos_inj : Function.Injective (fun j : Fin d ↦ Real.cos (ξ j)) := fun i j hij ↦
     hξ_strict.injective (Real.strictAntiOn_cos.injOn (hξ_Icc i) (hξ_Icc j) hij)
   have hderiv_zero_iff : ∀ θ ∈ Set.Icc 0 Real.pi, deriv φ θ = 0 → ∃ j : Fin d, θ = ξ j := by
@@ -276,7 +284,7 @@ private lemma favardRemainder_zeros_and_deriv_ne (d : ℕ) (b : ℕ → ℝ)
     · obtain ⟨η, hη, hdη⟩ := exists_deriv_eq_zero hθ.2 hcont.continuousOn
         (hφ0.trans (hroots 1 le_rfl (by omega)).symm)
       obtain ⟨j, rfl⟩ := hderiv_zero_iff η ⟨hlo.trans (hθ.1.trans hη.1).le, hη.2.le.trans hhi⟩ hdη
-      have : favardNode d 1 ≤ favardNode d (j.1 + 1) :=
+      have : favardNode d 1 ≤ favardNode d (j.val + 1) :=
         (favardNode_strictMono d).monotone (by omega)
       linarith [(hξ_mem j).1, hη.2]
     · let j₀ : Fin d := ⟨r - 1, by omega⟩
@@ -291,34 +299,34 @@ private lemma favardRemainder_zeros_and_deriv_ne (d : ℕ) (b : ℕ → ℝ)
       have hj₁_eq : j₁ = j₀ := by
         by_contra hne
         rcases lt_or_gt_of_ne hne with hlt | hgt
-        · have hlt' : j₁.1 < r - 1 := Fin.lt_def.mp hlt
-          have : favardNode d (j₁.1 + 2) ≤ favardNode d r :=
+        · have hlt' : j₁.val < r - 1 := Fin.lt_def.mp hlt
+          have : favardNode d (j₁.val + 2) ≤ favardNode d r :=
             (favardNode_strictMono d).monotone (by omega)
           linarith [(hξ_mem j₁).2, hη₁.1]
-        · have hgt' : r - 1 < j₁.1 := Fin.lt_def.mp hgt
-          have : favardNode d (r + 1) ≤ favardNode d (j₁.1 + 1) :=
+        · have hgt' : r - 1 < j₁.val := Fin.lt_def.mp hgt
+          have : favardNode d (r + 1) ≤ favardNode d (j₁.val + 1) :=
             (favardNode_strictMono d).monotone (by omega)
           linarith [(hξ_mem j₁).1, hη₁.2, hθ.2]
       have hj₂_eq : j₂ = j₀ := by
         by_contra hne
         rcases lt_or_gt_of_ne hne with hlt | hgt
-        · have hlt' : j₂.1 < r - 1 := Fin.lt_def.mp hlt
-          have : favardNode d (j₂.1 + 2) ≤ favardNode d r :=
+        · have hlt' : j₂.val < r - 1 := Fin.lt_def.mp hlt
+          have : favardNode d (j₂.val + 2) ≤ favardNode d r :=
             (favardNode_strictMono d).monotone (by omega)
           linarith [(hξ_mem j₂).2, hθ.1, hη₂.1]
-        · have hgt' : r - 1 < j₂.1 := Fin.lt_def.mp hgt
-          have : favardNode d (r + 1) ≤ favardNode d (j₂.1 + 1) :=
+        · have hgt' : r - 1 < j₂.val := Fin.lt_def.mp hgt
+          have : favardNode d (r + 1) ≤ favardNode d (j₂.val + 1) :=
             (favardNode_strictMono d).monotone (by omega)
           linarith [(hξ_mem j₂).1, hη₂.2]
       subst hj₁_eq; subst hj₂_eq
       linarith [hη₁.2, hη₂.1]
   · have hs_mem := Ioo_subset_Icc_self (favardNode_mem_Ioo (d := d) hs1 hsd)
     obtain ⟨j, hj⟩ := hderiv_zero_iff (favardNode d s) hs_mem hd0
-    rcases lt_or_ge (j.1 + 1) s with hlt | hge
-    · have : favardNode d (j.1 + 2) ≤ favardNode d s :=
+    rcases lt_or_ge (j.val + 1) s with hlt | hge
+    · have : favardNode d (j.val + 2) ≤ favardNode d s :=
         (favardNode_strictMono d).monotone (by omega)
       linarith [(hξ_mem j).2, hj]
-    · have : favardNode d s ≤ favardNode d (j.1 + 1) :=
+    · have : favardNode d s ≤ favardNode d (j.val + 1) :=
         (favardNode_strictMono d).monotone hge
       linarith [(hξ_mem j).1, hj]
 
@@ -650,7 +658,7 @@ private def trigSine (N : ℕ) : C(AddCircle (2 * Real.pi), ℂ) :=
 
 private lemma trigSine_coe (N : ℕ) (θ : ℝ) :
     trigSine N (θ : AddCircle (2 * Real.pi)) = (Real.sin ((N : ℝ) * θ) : ℂ) := by
-  rw [trigSine, ContinuousMap.smul_apply, ContinuousMap.sub_apply, fourier_coe_apply,
+  rw [trigSine, smul_apply, sub_apply, fourier_coe_apply,
     fourier_coe_apply]
   have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast (mul_pos two_pos Real.pi_pos).ne'
   set ψ : ℂ := (((N : ℝ) * θ : ℝ) : ℂ)
@@ -788,8 +796,8 @@ theorem exists_mem_trigPolySubspace_sub_le_favard (d : ℕ) {G : ℝ → ℝ}
       rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
       dsimp [α, β]; ring
     rw [hshift_Td, hexpand]
-    simp only [Q, ContinuousMap.add_apply, ContinuousMap.smul_apply, ContinuousMap.one_apply,
-      ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.sub_apply, trigSine_coe,
+    simp only [Q, add_apply, smul_apply, one_apply,
+      FunLike.coe_sum, Finset.sum_apply, sub_apply, trigSine_coe,
       trigCosine_coe, smul_eq_mul, mul_one]
     have hcos_arg : ∀ m : ℕ,
         Real.cos (2 * Real.pi * (((m + 1 : ℕ) : ℝ)) * θ / (2 * Real.pi)) =
@@ -878,17 +886,17 @@ theorem bestTrigError_liftPeriodic_le_favard {T : ℝ} [hT : Fact (0 < T)] (d : 
     exact mul_le_mul_of_nonneg_right (hderiv _) (by positivity)
   obtain ⟨Q₀, hQ₀_mem, hQ₀_err⟩ := exists_mem_trigPolySubspace_sub_le_favard d hper₀ hG₀_cd hG₀_bd
   let c := (trigPolyBasis (T := 2 * Real.pi) d).repr ⟨Q₀, hQ₀_mem⟩
-  let Q : C(AddCircle T, ℂ) := ∑ k : Finset.Icc (-(d : ℤ)) d, c k • fourier (T := T) k.1
+  let Q : C(AddCircle T, ℂ) := ∑ k : Finset.Icc (-(d : ℤ)) d, c k • fourier (T := T) k.val
   have hQ_mem : Q ∈ trigPolySubspace T d :=
     Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _
-      (fourier_mem_trigPolySubspace (abs_le.mpr (Finset.mem_Icc.mp k.2)))
+      (fourier_mem_trigPolySubspace (abs_le.mpr (Finset.mem_Icc.mp k.property)))
   refine (bestTrigError_le_norm_sub G_lift hQ_mem).trans ?_
   rw [ContinuousMap.norm_le _ (by positivity)]
   intro u
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk'_surjective _ u
   have hsub : (G_lift - Q) (x : AddCircle T) = (G x : ℂ) - Q (x : AddCircle T) := by
     dsimp only [G_lift]
-    rw [ContinuousMap.sub_apply, liftPeriodic_coe]; rfl
+    rw [sub_apply, liftPeriodic_coe]; rfl
   change ‖(G_lift - Q) (x : AddCircle T)‖ ≤ _
   rw [hsub]
   set θ : ℝ := 2 * Real.pi * x / T
@@ -898,11 +906,11 @@ theorem bestTrigError_liftPeriodic_le_favard {T : ℝ} [hT : Fact (0 < T)] (d : 
     have hrepr := congr_arg (fun F : trigPolySubspace (2 * Real.pi) d ↦
       (F : C(AddCircle (2 * Real.pi), ℂ)) (θ : AddCircle (2 * Real.pi)))
       ((trigPolyBasis (T := 2 * Real.pi) d).sum_repr ⟨Q₀, hQ₀_mem⟩).symm
-    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
-      ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
+      FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       coe_trigPolyBasis] at hrepr
     rw [hrepr]
-    simp only [Q, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply,
+    simp only [Q, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul]
     refine Finset.sum_congr rfl fun k _ ↦ congrArg (c k * ·) ?_
     rw [fourier_coe_apply, fourier_coe_apply]
@@ -970,29 +978,29 @@ private lemma exists_poly_norm_sub_le_trigPoly {h : ℝ → ℝ} {B : ℝ} (hB :
     (hQ : Q ∈ AddCircle.trigPolySubspace (2 * Real.pi) n)
     (herr : ∀ θ : ℝ, ‖(h (Real.cos θ) : ℂ) - Q (θ : AddCircle (2 * Real.pi))‖ ≤ B) :
     ∃ p ∈ Polynomial.degreeLE ℝ n,
-      ‖(⟨fun x ↦ h x.1, hh.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ :
+      ‖(⟨fun x ↦ h x.val, hh.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ :
           C(Set.Icc (-1 : ℝ) 1, ℝ)) - p.toContinuousMapOn (Set.Icc (-1) 1)‖ ≤ B := by
   let _ : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
   let c := (AddCircle.trigPolyBasis (T := 2 * Real.pi) n).repr ⟨Q, hQ⟩
-  let p : ℝ[X] := ∑ k : Finset.Icc (-(n : ℤ)) n, (c k).re • Polynomial.Chebyshev.T ℝ k.1.natAbs
+  let p : ℝ[X] := ∑ k : Finset.Icc (-(n : ℤ)) n, (c k).re • Polynomial.Chebyshev.T ℝ k.val.natAbs
   have hp_mem : p ∈ Polynomial.degreeLE ℝ n := by
     refine Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ ?_
     rw [Polynomial.mem_degreeLE, Polynomial.Chebyshev.degree_T, Int.natAbs_natCast]
-    have := Finset.mem_Icc.mp k.2; exact_mod_cast (show k.1.natAbs ≤ n by omega)
+    have := Finset.mem_Icc.mp k.property; exact_mod_cast (show k.val.natAbs ≤ n by omega)
   refine ⟨p, hp_mem, (ContinuousMap.norm_le _ hB).mpr fun x ↦ ?_⟩
-  set θ : ℝ := Real.arccos x.1
-  have hcosθ : Real.cos θ = x.1 := Real.cos_arccos x.2.1 x.2.2
+  set θ : ℝ := Real.arccos x.val
+  have hcosθ : Real.cos θ = x.val := Real.cos_arccos x.property.1 x.property.2
   have hQ_eval : ∀ φ : ℝ, Q (φ : AddCircle (2 * Real.pi)) =
-      ∑ k : Finset.Icc (-(n : ℤ)) n, c k * Complex.exp ((k.1 : ℂ) * (φ : ℂ) * Complex.I) := by
+      ∑ k : Finset.Icc (-(n : ℤ)) n, c k * Complex.exp ((k.val : ℂ) * (φ : ℂ) * Complex.I) := by
     intro φ
     have hrepr := congr_arg (fun F : AddCircle.trigPolySubspace (2 * Real.pi) n ↦
       (F : C(AddCircle (2 * Real.pi), ℂ)) (φ : AddCircle (2 * Real.pi)))
       ((AddCircle.trigPolyBasis (T := 2 * Real.pi) n).sum_repr ⟨Q, hQ⟩).symm
-    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
-      ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
+      FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       AddCircle.coe_trigPolyBasis] at hrepr
     rw [hrepr]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [fourier_coe_apply]; congr 2
+    rw [AddCircle.fourier_coe_apply]; congr 2
     have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast (mul_pos two_pos Real.pi_pos).ne'
     push_cast; field_simp [hpi]
   have hp_cos : p.eval (Real.cos θ) =
@@ -1000,25 +1008,25 @@ private lemma exists_poly_norm_sub_le_trigPoly {h : ℝ → ℝ} {B : ℝ} (hB :
     rw [hQ_eval θ, hQ_eval (-θ), ← Finset.sum_add_distrib, Finset.sum_div, Complex.re_sum]
     simp only [p, Polynomial.eval_finsetSum, Polynomial.eval_smul, smul_eq_mul]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hT_cos : (Polynomial.Chebyshev.T ℝ k.1.natAbs).eval (Real.cos θ) =
-        Real.cos ((k.1 : ℝ) * θ) := by
+    have hT_cos : (Polynomial.Chebyshev.T ℝ k.val.natAbs).eval (Real.cos θ) =
+        Real.cos ((k.val : ℝ) * θ) := by
       rw [Polynomial.Chebyshev.T_real_cos]
-      rcases le_or_gt 0 k.1 with hk0 | hk0
-      · rw [show ((k.1.natAbs : ℤ) : ℝ) = (k.1 : ℝ) by rw [Int.natAbs_of_nonneg hk0]]
-      · rw [show ((k.1.natAbs : ℤ) : ℝ) = -(k.1 : ℝ) by
+      rcases le_or_gt 0 k.val with hk0 | hk0
+      · rw [show ((k.val.natAbs : ℤ) : ℝ) = (k.val : ℝ) by rw [Int.natAbs_of_nonneg hk0]]
+      · rw [show ((k.val.natAbs : ℤ) : ℝ) = -(k.val : ℝ) by
           exact_mod_cast Int.ofNat_natAbs_of_nonpos hk0.le, neg_mul, Real.cos_neg]
     rw [hT_cos]
-    have hexp_sum : (c k * Complex.exp ((k.1 : ℂ) * (θ : ℂ) * Complex.I) +
-          c k * Complex.exp ((k.1 : ℂ) * ((-θ : ℝ) : ℂ) * Complex.I)) / 2 =
-        c k * (Real.cos ((k.1 : ℝ) * θ) : ℂ) := by
+    have hexp_sum : (c k * Complex.exp ((k.val : ℂ) * (θ : ℂ) * Complex.I) +
+          c k * Complex.exp ((k.val : ℂ) * ((-θ : ℝ) : ℂ) * Complex.I)) / 2 =
+        c k * (Real.cos ((k.val : ℝ) * θ) : ℂ) := by
       rw [← mul_add, mul_div_assoc]; congr 1
-      set ψ : ℂ := (((k.1 : ℝ) * θ : ℝ) : ℂ)
+      set ψ : ℂ := (((k.val : ℝ) * θ : ℝ) : ℂ)
       rw [Complex.ofReal_neg,
-        show (k.1 : ℂ) * (θ : ℂ) * Complex.I = ψ * Complex.I by dsimp [ψ]; push_cast; ring,
-        show (k.1 : ℂ) * -(θ : ℂ) * Complex.I = -ψ * Complex.I by dsimp [ψ]; push_cast; ring,
-        Complex.ofReal_cos, show (((k.1 : ℝ) * θ : ℝ) : ℂ) = ψ from rfl, Complex.cos]
+        show (k.val : ℂ) * (θ : ℂ) * Complex.I = ψ * Complex.I by dsimp [ψ]; push_cast; ring,
+        show (k.val : ℂ) * -(θ : ℂ) * Complex.I = -ψ * Complex.I by dsimp [ψ]; push_cast; ring,
+        Complex.ofReal_cos, show (((k.val : ℝ) * θ : ℝ) : ℂ) = ψ from rfl, Complex.cos]
     rw [hexp_sum, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
-  have hf_sub : h x.1 - p.eval x.1 =
+  have hf_sub : h x.val - p.eval x.val =
       ((((h (Real.cos θ) : ℂ) - Q (θ : AddCircle (2 * Real.pi))) +
         ((h (Real.cos (-θ)) : ℂ) - Q ((-θ : ℝ) : AddCircle (2 * Real.pi)))) / 2).re := by
     rw [← hcosθ, Real.cos_neg, hp_cos,
@@ -1027,7 +1035,7 @@ private lemma exists_poly_norm_sub_le_trigPoly {h : ℝ → ℝ} {B : ℝ} (hB :
         (h (Real.cos θ) : ℂ) -
           (Q (θ : AddCircle (2 * Real.pi)) + Q ((-θ : ℝ) : AddCircle (2 * Real.pi))) / 2 by ring,
       Complex.sub_re, Complex.ofReal_re]
-  simp only [ContinuousMap.sub_apply, ContinuousMap.coe_mk, Polynomial.toContinuousMapOn_apply,
+  simp only [sub_apply, ContinuousMap.coe_mk, Polynomial.toContinuousMapOn_apply,
     Polynomial.toContinuousMap_apply, Real.norm_eq_abs, hf_sub]
   refine ((Complex.abs_re_le_norm _).trans_eq (by rw [norm_div, Complex.norm_ofNat])).trans ?_
   exact (div_le_div_of_nonneg_right ((norm_add_le _ _).trans (add_le_add (herr θ) (herr (-θ))))
@@ -1041,7 +1049,7 @@ theorem bestUniformError_le_favard (d : ℕ) {f : ℝ → ℝ}
     (hf : ContDiffOn ℝ 1 f (Set.Icc (-1) 1)) {M : ℝ} (hM : 0 ≤ M)
     (hderiv : ∀ x ∈ Set.Icc (-1 : ℝ) 1, |derivWithin f (Set.Icc (-1) 1) x| ≤ M) :
     Polynomial.bestUniformError (-1) 1 d
-      ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ ≤
+      ⟨fun x ↦ f x.val, hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ ≤
       Real.pi / (2 * ((d : ℝ) + 1)) * M := by
   have hu : UniqueDiffOn ℝ (Set.Icc (-1 : ℝ) 1) := uniqueDiffOn_Icc (by norm_num)
   set G : ℝ → ℝ := fun θ ↦ f (Real.cos θ)
@@ -1108,14 +1116,14 @@ theorem bestUniformError_le_iteratedDeriv_favard {d k : ℕ} (hk : k ≤ d + 1) 
     (hderiv : ∀ x ∈ Set.Icc (-1 : ℝ) 1,
       |iteratedDerivWithin k f (Set.Icc (-1) 1) x| ≤ M) :
     Polynomial.bestUniformError (-1) 1 d
-      ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ ≤
+      ⟨fun x ↦ f x.val, hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ ≤
       (Real.pi / 2) ^ k / favardFallingProd d k * M := by
   induction k generalizing d f with
   | zero =>
     simp only [pow_zero, favardFallingProd_zero, div_one, one_mul]
     refine (Polynomial.bestUniformError_le_norm (-1) 1 d _).trans ?_
     refine (ContinuousMap.norm_le _ hM).mpr fun x ↦ ?_
-    simpa [Real.norm_eq_abs] using hderiv x.1 x.2
+    simpa [Real.norm_eq_abs] using hderiv x.val x.property
   | succ k ih =>
     cases d with
     | zero =>
@@ -1136,7 +1144,8 @@ theorem bestUniformError_le_iteratedDeriv_favard {d k : ℕ} (hk : k ≤ d + 1) 
         exact hderiv x hx
       have hk' : k ≤ d' + 1 := by omega
       set g_cont : C(s, ℝ) :=
-        ⟨fun x ↦ g x.1, hg_cd.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+        ⟨fun x ↦ g x.val, hg_cd.continuousOn.comp_continuous continuous_subtypeVal fun x ↦
+            x.property⟩
       obtain ⟨Q, hQ_mem, hQ_err⟩ := Polynomial.exists_bestUniformApproximant (-1) 1 d' g_cont
       set M' : ℝ := (Real.pi / 2) ^ k / favardFallingProd d' k * M
       have hM'_nonneg : 0 ≤ M' :=
@@ -1159,9 +1168,10 @@ theorem bestUniformError_le_iteratedDeriv_favard {d k : ℕ} (hk : k ≤ d + 1) 
         have hpt := ContinuousMap.norm_coe_le_norm (g_cont - Q.toContinuousMapOn s) ⟨x, hx⟩
         simpa [g_cont, Real.norm_eq_abs] using hpt.trans hQ_le
       set h_cont : C(s, ℝ) :=
-        ⟨fun x ↦ h x.1, hh_cd.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+        ⟨fun x ↦ h x.val, hh_cd.continuousOn.comp_continuous continuous_subtypeVal fun x ↦
+            x.property⟩
       set f_cont : C(s, ℝ) :=
-        ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+        ⟨fun x ↦ f x.val, hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
       obtain ⟨P, hP_mem, hP_err⟩ := Polynomial.exists_bestUniformApproximant (-1) 1 (d' + 1) h_cont
       have hshift_err : Polynomial.bestUniformError (-1) 1 (d' + 1) f_cont ≤
           Polynomial.bestUniformError (-1) 1 (d' + 1) h_cont := by
@@ -1191,7 +1201,7 @@ theorem exists_degreeLE_sup_sub_le_iteratedDeriv_favard {d k : ℕ} (hk : k ≤ 
     ∃ P ∈ Polynomial.degreeLE ℝ d, ∀ x ∈ Set.Icc (-1 : ℝ) 1,
       |f x - P.eval x| ≤ (Real.pi / 2) ^ k / favardFallingProd d k * M := by
   set f_cont : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ f x.val, hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   obtain ⟨P, hP_mem, hP_err⟩ := Polynomial.exists_bestUniformApproximant (-1) 1 d f_cont
   have hfav := bestUniformError_le_iteratedDeriv_favard hk hf hM hderiv
   refine ⟨P, hP_mem, fun x hx ↦ ?_⟩
@@ -1213,8 +1223,8 @@ theorem bestUniformError_Icc_X_le_favard_zero :
     have hd : HasDerivWithinAt (fun t : ℝ ↦ t) 1 (Set.Icc (-1 : ℝ) 1) x :=
       hasDerivWithinAt_id x (Set.Icc (-1 : ℝ) 1)
     rw [hd.derivWithin (hu x hx), abs_one]
-  have heq : (⟨fun x : Set.Icc (-1 : ℝ) 1 ↦ x.1,
-      hcd.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ :
+  have heq : (⟨fun x : Set.Icc (-1 : ℝ) 1 ↦ x.val,
+      hcd.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ :
       C(Set.Icc (-1 : ℝ) 1, ℝ)) = Polynomial.X.toContinuousMapOn (Set.Icc (-1 : ℝ) 1) := by
     ext x; simp
   rw [heq] at hfav

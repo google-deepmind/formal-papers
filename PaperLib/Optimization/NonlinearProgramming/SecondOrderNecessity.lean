@@ -45,6 +45,11 @@ programs under LICQ, coordinate Hessian matrix corollaries on `EuclideanSpace`, 
   `Optimization.NonlinearProgram.exists_isKKTPoint_secondOrder_matrix_of_isLocalMinOn_hasLICQ`.
 - `Optimization.exists_unitCircle_isLocalMinOn_secondOrder_fin2`,
   `Optimization.exists_unitCircle_kkt_licq_not_secondOrder_fin2`.
+
+## References
+
+* Yu-Hong Dai, Liwei Zhang, *Stability for Constrained Minimax Optimization*, arXiv:2111.05680
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +122,7 @@ theorem exists_implicit_contDiffAt_of_surjective
       have ha : (0, (P dy : G)) ∈ DΦ.ker := by
         rw [LinearMap.mem_ker]
         change (0, A (0, (P dy : G))) = 0
-        exact Prod.ext rfl (LinearMap.mem_ker.1 (P dy).2)
+        exact Prod.ext rfl (LinearMap.mem_ker.1 (P dy).property)
       have hb : (dx, dy - (P dy : G)) ∈ (P ∘L ContinuousLinearMap.snd ℝ E G).ker := by
         rw [LinearMap.mem_ker]
         change P (dy - (P dy : G)) = 0

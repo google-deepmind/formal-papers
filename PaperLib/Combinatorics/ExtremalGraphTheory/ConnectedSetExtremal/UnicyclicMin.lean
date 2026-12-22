@@ -13,6 +13,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Unicyclic Graph Connected Set Minimization
@@ -55,6 +56,8 @@ with equality if and only if `G` is isomorphic to `tadpoleGraph n`.
 - R. Diestel, *Graph Theory*, GTM 173, Springer (2025), doi:10.1007/978-3-662-70107-2.
 - L. A. Székely, H. Wang, *Adv. Appl. Math.* (2004), doi:10.1016/j.aam.2004.07.002.
 - W. Yan, Y.-N. Yeh, *Theor. Comput. Sci.* (2006), doi:10.1016/j.tcs.2006.09.002.
+* Audace A. V. Dossou-Olory, *Bicyclic graphs with the smallest and largest numbers of connected
+  sets*, arXiv:2603.26812 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -473,8 +476,8 @@ private lemma forall_degree_eq_two_of_isUnicyclic_of_forall_not_isPendant {V : T
 
 private noncomputable def subgraphCoeIsoOfEq {V : Type*} {G : SimpleGraph V} {H K : G.Subgraph}
     (h : H = K) : H.coe ≃g K.coe where
-  toFun x := ⟨x.1, h ▸ x.2⟩
-  invFun y := ⟨y.1, h.symm ▸ y.2⟩
+  toFun x := ⟨x.val, h ▸ x.property⟩
+  invFun y := ⟨y.val, h.symm ▸ y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by subst h; intro _ _; rfl
@@ -661,7 +664,7 @@ private lemma pairConnectedSetCount_pathGraph_zero (n : ℕ) (j : Fin (n + 1)) :
 
 private def cycleGraphThreeComplZeroIsoPathTwo :
     ((cycleGraph 3).induce ({(0 : Fin 3)}ᶜ : Set (Fin 3))) ≃g pathGraph 2 where
-  toFun x := if x.1 = 1 then 0 else 1
+  toFun x := if x.val = 1 then 0 else 1
   invFun
     | 0 => ⟨1, by decide⟩
     | 1 => ⟨2, by decide⟩
@@ -696,9 +699,9 @@ private lemma exists_tadpoleGraph_iso_root_of_rootedConnectedSetCount_eq {m : �
   by_cases hm3 : m = 3
   · subst hm3
     let y : Fin 3 := tadpoleGraphThreeIso r₀
-    let rot : cycleGraph 3 ≃g cycleGraph 3 := cycleGraphRotateIso 3 (-y)
+    let rot : cycleGraph 3 ≃g cycleGraph 3 := TauCeti.cycleGraphAddRightIso (-y)
     refine ⟨(tadpoleGraphThreeIso.trans rot).trans tadpoleGraphThreeIso.symm, ?_⟩
-    have hy : rot y = 0 := by simp [rot, cycleGraphRotateIso_apply]
+    have hy : rot y = 0 := by simp [rot, TauCeti.cycleGraphAddRightIso_apply]
     change tadpoleGraphThreeIso.symm (rot y) = tadpoleGraphRoot 3
     rw [hy, ← tadpoleGraphThreeIso_root]
     exact tadpoleGraphThreeIso.symm_apply_apply (tadpoleGraphRoot 3)

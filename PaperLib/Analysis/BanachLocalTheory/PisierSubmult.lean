@@ -176,46 +176,46 @@ lemma steinhausSecondMoment_subset_le [AddCommGroup G] (χ : G → 𝕜)
   refine Real.sqrt_le_sqrt ?_
   let e : (S → G) × ({i : ι // i ∉ S} → G) ≃ (ι → G) :=
     { toFun := fun p i ↦ if hi : i ∈ S then p.1 ⟨i, hi⟩ else p.2 ⟨i, hi⟩
-      invFun := fun ω ↦ (fun i ↦ ω i.1, fun i ↦ ω i.1)
-      left_inv := fun ⟨p₁, p₂⟩ ↦ Prod.ext (funext fun i ↦ by simp [i.2])
-        (funext fun i ↦ by simp [i.2])
+      invFun := fun ω ↦ (fun i ↦ ω i.val, fun i ↦ ω i.val)
+      left_inv := fun ⟨p₁, p₂⟩ ↦ Prod.ext (funext fun i ↦ by simp [i.property])
+        (funext fun i ↦ by simp [i.property])
       right_inv := fun ω ↦ funext fun i ↦ by by_cases hi : i ∈ S <;> simp [hi] }
   have hrhs : 𝔼 ω : ι → G, ‖∑ i, χ (ω i) • y i‖ ^ 2 =
       𝔼 a : S → G, 𝔼 b : {i : ι // i ∉ S} → G,
-        ‖∑ i : S, χ (a i) • y i.1 + ∑ i : {i : ι // i ∉ S}, χ (b i) • y i.1‖ ^ 2 := by
+        ‖∑ i : S, χ (a i) • y i.val + ∑ i : {i : ι // i ∉ S}, χ (b i) • y i.val‖ ^ 2 := by
     rw [← Fintype.expect_equiv e
-      (fun p ↦ ‖∑ i : S, χ (p.1 i) • y i.1 + ∑ i : {i : ι // i ∉ S}, χ (p.2 i) • y i.1‖ ^ 2)
+      (fun p ↦ ‖∑ i : S, χ (p.1 i) • y i.val + ∑ i : {i : ι // i ∉ S}, χ (p.2 i) • y i.val‖ ^ 2)
       (fun ω ↦ ‖∑ i, χ (ω i) • y i‖ ^ 2) fun p ↦ ?_]
     · rw [← univ_product_univ, expect_product]
     · congr 2
       rw [← sum_filter_add_sum_filter_not univ (fun i ↦ i ∈ S)]
       congr 1
       · rw [filter_mem_eq_inter, univ_inter, ← sum_coe_sort S (fun i ↦ χ (e p i) • y i)]
-        exact sum_congr rfl fun i _ ↦ by simp [e, i.2]
+        exact sum_congr rfl fun i _ ↦ by simp [e, i.property]
       · rw [← sum_coe_sort (univ.filter (fun i ↦ i ∉ S)) (fun i ↦ χ (e p i) • y i)]
         refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun i ↦ by simp) _ _ fun i ↦ ?_
-        simp [e, i.2]
+        simp [e, i.property]
   rw [hrhs]
   refine expect_le_expect fun a _ ↦ ?_
   have hcompl_zero : ∑ b : {i : ι // i ∉ S} → G,
-      ∑ i : {i : ι // i ∉ S}, χ (b i) • y i.1 = 0 := by
+      ∑ i : {i : ι // i ∉ S}, χ (b i) • y i.val = 0 := by
     rw [sum_comm]
     refine sum_eq_zero fun i _ ↦ ?_
     rw [← sum_smul]
     have hcoeff : ∑ b : {i : ι // i ∉ S} → G, χ (b i) = 0 := by
       let ev : ({j : ι // j ∉ S} → G) ≃ G × ({j : {j : ι // j ∉ S} // j ≠ i} → G) :=
-        { toFun := fun b ↦ (b i, fun j ↦ b j.1)
+        { toFun := fun b ↦ (b i, fun j ↦ b j.val)
           invFun := fun p j ↦ if hj : j = i then p.1 else p.2 ⟨j, hj⟩
           left_inv := fun b ↦ funext fun j ↦ by by_cases hj : j = i <;> simp [hj]
-          right_inv := fun ⟨g, f⟩ ↦ Prod.ext (by simp) (funext fun j ↦ by simp [j.2]) }
+          right_inv := fun ⟨g, f⟩ ↦ Prod.ext (by simp) (funext fun j ↦ by simp [j.property]) }
       rw [← Fintype.sum_equiv ev.symm (fun p ↦ χ p.1) (fun b ↦ χ (b i)) fun p ↦ by simp [ev]]
       rw [Fintype.sum_prod_type]
       simp_rw [sum_const, Finset.card_univ, ← smul_sum, hmean, smul_zero]
     rw [hcoeff, zero_smul]
-  have havg : ∑ i : S, χ (a i) • y i.1 =
+  have havg : ∑ i : S, χ (a i) • y i.val =
       (Fintype.card ({i : ι // i ∉ S} → G) : ℝ)⁻¹ •
         ∑ b : {i : ι // i ∉ S} → G,
-          (∑ i : S, χ (a i) • y i.1 + ∑ i : {i : ι // i ∉ S}, χ (b i) • y i.1) := by
+          (∑ i : S, χ (a i) • y i.val + ∑ i : {i : ι // i ∉ S}, χ (b i) • y i.val) := by
     rw [sum_add_distrib, hcompl_zero, add_zero, sum_const, Finset.card_univ,
       ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
       inv_mul_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero), one_smul]
@@ -622,10 +622,10 @@ lemma steinhausSecondMoment_rootsChar_equiv (hI : (RCLike.I : 𝕜) ≠ 0) (M : 
             ∑ ω : ι → G, (ε i * sgn (ω i)) • χ (ω i) • y i =
             ((Fintype.card G : ℝ)⁻¹ • ∑ g : G, sgn g • χ g) • (ε i • y i) := by
           let ev : (ι → G) ≃ G × ({j : ι // j ≠ i} → G) :=
-            { toFun := fun ω ↦ (ω i, fun j ↦ ω j.1)
+            { toFun := fun ω ↦ (ω i, fun j ↦ ω j.val)
               invFun := fun p j ↦ if hj : j = i then p.1 else p.2 ⟨j, hj⟩
               left_inv := fun ω ↦ funext fun j ↦ by by_cases hj : j = i <;> simp [hj]
-              right_inv := fun ⟨g, f⟩ ↦ Prod.ext (by simp) (funext fun j ↦ by simp [j.2]) }
+              right_inv := fun ⟨g, f⟩ ↦ Prod.ext (by simp) (funext fun j ↦ by simp [j.property]) }
           have hcard_prod : (Fintype.card (ι → G) : ℝ) =
               (Fintype.card G : ℝ) * (Fintype.card ({j : ι // j ≠ i} → G) : ℝ) := by
             rw [Fintype.card_congr ev, Fintype.card_prod, Nat.cast_mul]
@@ -978,14 +978,14 @@ lemma expect_prod_block_sq [Nonempty G] (χ : G → 𝕜) {m n : ℕ} (y : Fin m
       steinhausSecondMoment χ (fun k : Fin n ↦ y (j, k)) ^ 2 := by
   rw [steinhausSecondMoment_sq]
   let e : (Fin m × Fin n → G) ≃ (Fin n → G) × ({p : Fin m × Fin n // p.1 ≠ j} → G) :=
-    { toFun := fun η ↦ (fun k ↦ η (j, k), fun p ↦ η p.1)
+    { toFun := fun η ↦ (fun k ↦ η (j, k), fun p ↦ η p.val)
       invFun := fun q p ↦ if hp : p.1 = j then q.1 p.2 else q.2 ⟨p, hp⟩
       left_inv := fun η ↦ funext fun ⟨j', k⟩ ↦ by
         by_cases hj : j' = j
         · subst hj; simp
         · simp [hj]
       right_inv := fun ⟨q₁, q₂⟩ ↦ Prod.ext (funext fun k ↦ by simp)
-        (funext fun p ↦ by simp [p.2]) }
+        (funext fun p ↦ by simp [p.property]) }
   rw [← Fintype.expect_equiv e.symm (fun q ↦ ‖∑ k : Fin n, χ (q.1 k) • y (j, k)‖ ^ 2)
     (fun η ↦ ‖∑ k : Fin n, χ (η (j, k)) • y (j, k)‖ ^ 2) fun q ↦ by simp [e]]
   rw [← univ_product_univ, expect_product]

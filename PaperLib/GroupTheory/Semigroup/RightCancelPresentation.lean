@@ -27,6 +27,11 @@ presentation embeddings for finitely generated submonoids, and separation witnes
   `Monoid.isRecursivelyPresented_of_fg_embedding`, `Submonoid.isRecursivelyPresented_of_fg`.
 - `IsRightCancelMul.isGroupEmbeddable_of_finite`, `Fin3NonCancelMonoid`,
   `Fin3LeftZeroSemigroup`, `InjNatEndo`.
+
+## References
+
+* Igor Dolinka, Robert D. Gray, *Prefix monoids of groups and right units of special inverse
+  monoids*, arXiv:2304.08084 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -186,7 +191,7 @@ def liftEquiv {N : Type v} [Monoid N] [IsRightCancelMul N] : (RightCancelQuotien
         rw [show FreeMonoid.ofList (a :: xs) = FreeMonoid.of a * .ofList xs from rfl,
           map_mul, FreeMonoid.lift_eval_of, ih, map_mul, ← map_mul]; rfl
     rw [hcomp u, hcomp v, mk_eq_mk_of_rel rels huv]⟩
-  invFun f := lift rels f.2
+  invFun f := lift rels f.property
   left_inv φ := (lift_unique rels _ φ fun _ ↦ rfl).symm
   right_inv _ := rfl
 
@@ -197,7 +202,7 @@ def liftEquiv {N : Type v} [Monoid N] [IsRightCancelMul N] : (RightCancelQuotien
 @[simp, grind =] lemma liftEquiv_symm_apply {N : Type v} [Monoid N] [IsRightCancelMul N]
     (f : {f : α → N // ∀ ⦃u v : FreeMonoid α⦄, rels u v →
       FreeMonoid.lift f u = FreeMonoid.lift f v}) :
-    (liftEquiv rels).symm f = lift rels f.2 := rfl
+    (liftEquiv rels).symm f = lift rels f.property := rfl
 
 end RightCancelQuotient
 
@@ -756,7 +761,7 @@ theorem Monoid.isRecursivelyPresented_of_fg_embedding {S : Type u} {M : Type v}
   let _ : Primcodable α := hpα; obtain ⟨T, hT⟩ := hFG
   let n : ℕ := Fintype.card {x : S // x ∈ T}
   let eγ : Fin n ≃ {x : S // x ∈ T} := (Fintype.equivFin {x : S // x ∈ T}).symm
-  let f : Fin n → S := fun b ↦ (eγ b).1
+  let f : Fin n → S := fun b ↦ (eγ b).val
   have hsurj : Function.Surjective (FreeMonoid.lift f) := fun s ↦ by
     have hle : Subsemigroup.closure (T : Set S) ≤ (Submonoid.closure (T : Set S)).toSubsemigroup :=
       Subsemigroup.closure_le.mpr Submonoid.subset_closure
@@ -768,10 +773,10 @@ theorem Monoid.isRecursivelyPresented_of_fg_embedding {S : Type u} {M : Type v}
       obtain ⟨wx, hwx⟩ := ihx; obtain ⟨wy, hwy⟩ := ihy
       exact ⟨wx * wy, by rw [map_mul, hwx, hwy]⟩
   let L : List (FreeMonoid α) := (List.finRange n).map fun b ↦ Quotient.out (eM (ι (f b)))
-  let g : Fin n → FreeMonoid α := fun b ↦ L.getD b.1 1
+  let g : Fin n → FreeMonoid α := fun b ↦ L.getD b.val 1
   have hg_mk : ∀ b : Fin n, PresentedMonoid.mk rels (g b) = eM (ι (f b)) := fun b ↦ by
     have hg_eq : g b = Quotient.out (eM (ι (f b))) := by
-      change L.getD b.1 1 = _
+      change L.getD b.val 1 = _
       rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem (by simp)]
       simp [List.getElem_finRange]
     exact hg_eq ▸ Quotient.out_eq (eM (ι (f b)))
@@ -947,16 +952,16 @@ namespace InjNatEndo
 lemma def_eq : InjNatEndo = {f : ℕ → ℕ // Function.Injective f} := rfl
 
 instance instMonoid : Monoid InjNatEndo where
-  one := ⟨id, Function.injective_id⟩; mul f g := ⟨g.1 ∘ f.1, g.2.comp f.2⟩
+  one := ⟨id, Function.injective_id⟩; mul f g := ⟨g.val ∘ f.val, g.property.comp f.property⟩
   mul_assoc _ _ _ := rfl; one_mul _ := rfl; mul_one _ := rfl
 
 instance instNontrivial : Nontrivial InjNatEndo :=
   ⟨⟨1, ⟨Nat.succ, Nat.succ_injective⟩, fun h ↦
-    Nat.zero_ne_add_one 0 (congrArg (fun f : InjNatEndo ↦ f.1 0) h)⟩⟩
+    Nat.zero_ne_add_one 0 (congrArg (fun f : InjNatEndo ↦ f.val 0) h)⟩⟩
 
 instance instIsRightCancelMul : IsRightCancelMul InjNatEndo where
   mul_right_cancel a _ _ heq := Subtype.ext <| funext fun n ↦
-    a.2 (congrArg (fun k : InjNatEndo ↦ k.1 n) heq)
+    a.property (congrArg (fun k : InjNatEndo ↦ k.val n) heq)
 
 /-- `InjNatEndo` is right cancellative yet fails left cancellation (`a * b = a * c` with `b ≠ c`)
 and hence is not group-embeddable. -/
@@ -970,7 +975,7 @@ theorem not_isGroupEmbeddable :
     change 2 * n = if 2 * n = 1 then 3 else if 2 * n = 3 then 1 else 2 * n
     split_ifs <;> omega
   have hbc : b ≠ c := fun h ↦ by
-    have hval : (1 : ℕ) = 3 := congrArg (fun k : InjNatEndo ↦ k.1 1) h; omega
+    have hval : (1 : ℕ) = 3 := congrArg (fun k : InjNatEndo ↦ k.val 1) h; omega
   refine ⟨⟨a, b, c, habc, hbc⟩, fun h ↦ ?_⟩
   have : IsCancelMul InjNatEndo := h.isCancelMul InjNatEndo; exact hbc (mul_left_cancel habc)
 end InjNatEndo

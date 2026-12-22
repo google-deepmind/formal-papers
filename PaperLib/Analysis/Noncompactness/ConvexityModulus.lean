@@ -47,6 +47,11 @@ spaces:
   `NormedSpace.noncompactConvexityModulus_istratescu_le_hausdorff`,
   `NormedSpace.noncompactConvexityModulus_continuousOn_of_convexComb_ball`,
   `NormedSpace.noncompactConvexityModulus_hausdorff_continuousOn`.
+
+## References
+
+* Amra Rekić-Vuković, Nermin Okičić, *Another look at the continuity of moduli of noncompact
+  convexity*, arXiv:2111.12407 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

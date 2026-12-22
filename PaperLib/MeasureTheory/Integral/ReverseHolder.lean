@@ -55,6 +55,8 @@ standard Lean axioms.
   Chapters 2–3, doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
 - [W. Rudin, *Real and Complex Analysis*][rudin1987], 3rd ed., McGraw-Hill Book Company, 1987,
   Chapters 3 and 8, ISBN 0-07-100276-6.
+* Amedeo Roberto Esposito, Adrien Vandenbroucque, Michael Gastpar, *On Sibson's $\alpha$-Mutual
+  Information*, arXiv:2202.03951 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -55,6 +55,11 @@ zero-stability, and stability-region characterizations.
   `LinearMultistep.mem_frontier_absStabilityRegion_of_mem_closure`: absolute stability regions,
   characterizations of the $1$-step trapezoidal rule (`am2`) and $\mathrm{LF}$, and boundary
   locus.
+
+## References
+
+* Bing-Ze Lu, Richard Tsai, *Artifacts of numerical integration in learning dynamical systems*,
+  arXiv:2507.14491 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

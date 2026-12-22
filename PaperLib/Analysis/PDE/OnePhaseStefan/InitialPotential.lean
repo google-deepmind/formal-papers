@@ -46,6 +46,11 @@ profiles `u₀` vanishing at `s₀`, and the resulting Cauchy heat potential `in
   `PaperLib.PDE.abs_two_mul_initPotentialX_sub_le`,
   `PaperLib.PDE.tendsto_two_mul_initPotentialX_at_zero`.
 
+## References
+
+* Shumon Koga, Cenk Demir, Miroslav Krstic, *Event-Triggered Safe Stabilizing Boundary Control
+  for the Stefan PDE System with Actuator Dynamics*, arXiv:2210.01454 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

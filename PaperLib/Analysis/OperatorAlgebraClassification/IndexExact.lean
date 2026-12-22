@@ -45,8 +45,8 @@ private def collectInv1 (n k x : ℕ) : ℕ :=
 
 private def collectEquiv1 (n k : ℕ) :
     Fin ((n + n + k) + (n + n + k)) ≃ Fin ((n + k) + (n + (n + n + k))) where
-  toFun i := ⟨collectTo1 n k i.1, by dsimp only [collectTo1]; split_ifs <;> omega⟩
-  invFun i := ⟨collectInv1 n k i.1, by dsimp only [collectInv1]; split_ifs <;> omega⟩
+  toFun i := ⟨collectTo1 n k i.val, by dsimp only [collectTo1]; split_ifs <;> omega⟩
+  invFun i := ⟨collectInv1 n k i.val, by dsimp only [collectInv1]; split_ifs <;> omega⟩
   left_inv i := by ext; dsimp only [collectTo1, collectInv1]; split_ifs <;> omega
   right_inv i := by ext; dsimp only [collectTo1, collectInv1]; split_ifs <;> omega
 
@@ -54,28 +54,28 @@ private lemma collectEquiv1_symm_cc (n k : ℕ) (i : Fin n) :
     (collectEquiv1 n k).symm (Fin.castAdd (n + (n + n + k)) (Fin.castAdd k i)) =
       Fin.castAdd (n + n + k) (Fin.castAdd k (Fin.castAdd n i)) := by
   apply Fin.ext
-  change collectInv1 n k (Fin.castAdd (n + (n + n + k)) (Fin.castAdd k i)).1 = _
+  change collectInv1 n k (Fin.castAdd (n + (n + n + k)) (Fin.castAdd k i)).val = _
   dsimp only [collectInv1]; simp only [Fin.val_castAdd]; split_ifs <;> omega
 
 private lemma collectEquiv1_symm_cn (n k : ℕ) (i : Fin k) :
     (collectEquiv1 n k).symm (Fin.castAdd (n + (n + n + k)) (Fin.natAdd n i)) =
       Fin.castAdd (n + n + k) (Fin.natAdd (n + n) i) := by
   apply Fin.ext
-  change collectInv1 n k (Fin.castAdd (n + (n + n + k)) (Fin.natAdd n i)).1 = _
+  change collectInv1 n k (Fin.castAdd (n + (n + n + k)) (Fin.natAdd n i)).val = _
   dsimp only [collectInv1]; simp only [Fin.val_castAdd, Fin.val_natAdd]; split_ifs <;> omega
 
 private lemma collectEquiv1_symm_nc (n k : ℕ) (i : Fin n) :
     (collectEquiv1 n k).symm (Fin.natAdd (n + k) (Fin.castAdd (n + n + k) i)) =
       Fin.castAdd (n + n + k) (Fin.castAdd k (Fin.natAdd n i)) := by
   apply Fin.ext
-  change collectInv1 n k (Fin.natAdd (n + k) (Fin.castAdd (n + n + k) i)).1 = _
+  change collectInv1 n k (Fin.natAdd (n + k) (Fin.castAdd (n + n + k) i)).val = _
   dsimp only [collectInv1]; simp only [Fin.val_castAdd, Fin.val_natAdd]; split_ifs <;> omega
 
 private lemma collectEquiv1_symm_nn (n k : ℕ) (i : Fin (n + n + k)) :
     (collectEquiv1 n k).symm (Fin.natAdd (n + k) (Fin.natAdd n i)) =
       Fin.natAdd (n + n + k) i := by
   apply Fin.ext
-  change collectInv1 n k (Fin.natAdd (n + k) (Fin.natAdd n i)).1 = _
+  change collectInv1 n k (Fin.natAdd (n + k) (Fin.natAdd n i)).val = _
   dsimp only [collectInv1]; simp only [Fin.val_natAdd]; split_ifs <;> omega
 
 private lemma collectProj1_submatrix (R : Type*) [Semiring R] (n k : ℕ) :
@@ -84,7 +84,7 @@ private lemma collectProj1_submatrix (R : Type*) [Semiring R] (n k : ℕ) :
   have hval : ∀ r s : Fin ((n + n + k) + (n + n + k)),
       collectProj1 R n k r s =
         if r = s then
-          if r.1 < n ∨ (n + n ≤ r.1 ∧ r.1 < n + n + k) then 1 else 0
+          if r.val < n ∨ (n + n ≤ r.val ∧ r.val < n + n + k) then 1 else 0
         else 0 := fun r s ↦ by
     refine Fin.addCases (fun r' ↦ Fin.addCases (fun s' ↦ ?_) (fun s' ↦ ?_) s)
       (fun r' ↦ Fin.addCases (fun s' ↦ ?_) (fun s' ↦ ?_) s) r
@@ -94,7 +94,7 @@ private lemma collectProj1_submatrix (R : Type*) [Semiring R] (n k : ℕ) :
           Fin.val_castAdd, Fin.castAdd_inj]
         by_cases hrs : r'' = s''
         · subst hrs; simp only [↓reduceIte]
-          have hiff : (r''.1 < n) ↔ (r''.1 < n ∨ (n + n ≤ r''.1 ∧ r''.1 < n + n + k)) :=
+          have hiff : (r''.val < n) ↔ (r''.val < n ∨ (n + n ≤ r''.val ∧ r''.val < n + n + k)) :=
             ⟨Or.inl, fun h ↦ h.elim id fun ⟨hge, _⟩ ↦ by omega⟩
           exact if_congr hiff rfl rfl
         · simp only [hrs, ↓reduceIte]
@@ -113,8 +113,8 @@ private lemma collectProj1_submatrix (R : Type*) [Semiring R] (n k : ℕ) :
           Fin.natAdd_inj, Fin.val_castAdd, Fin.val_natAdd]
         by_cases hrs : r'' = s''
         · subst hrs
-          have hpos : n + n + r''.1 < n ∨
-              (n + n ≤ n + n + r''.1 ∧ n + n + r''.1 < n + n + k) :=
+          have hpos : n + n + r''.val < n ∨
+              (n + n ≤ n + n + r''.val ∧ n + n + r''.val < n + n + k) :=
             Or.inr ⟨Nat.le_add_right _ _, by omega⟩
           simp only [hpos, ↓reduceIte]
         · simp only [hrs, ↓reduceIte]
@@ -124,20 +124,20 @@ private lemma collectProj1_submatrix (R : Type*) [Semiring R] (n k : ℕ) :
     · have hne : Fin.natAdd (n + n + k) r' ≠ Fin.castAdd (n + n + k) s' := fun h ↦ by
         have := congrArg Fin.val h; simp at this; omega
       simp only [collectProj1, Matrix.finBlockDiag_natAdd_castAdd, hne, ↓reduceIte]
-    · have hno : ¬ ((Fin.natAdd (n + n + k) r').1 < n ∨
-          (n + n ≤ (Fin.natAdd (n + n + k) r').1 ∧
-            (Fin.natAdd (n + n + k) r').1 < n + n + k)) := by
+    · have hno : ¬ ((Fin.natAdd (n + n + k) r').val < n ∨
+          (n + n ≤ (Fin.natAdd (n + n + k) r').val ∧
+            (Fin.natAdd (n + n + k) r').val < n + n + k)) := by
         simp only [Fin.val_natAdd]; omega
       simp only [collectProj1, Matrix.finBlockDiag_natAdd_natAdd, Matrix.zero_apply,
         hno, ↓reduceIte, ite_self]
   have hcond : ∀ a : Fin ((n + k) + (n + (n + n + k))),
-      (a.1 < n + k) ↔
-        (((collectEquiv1 n k).symm a).1 < n ∨
-          (n + n ≤ ((collectEquiv1 n k).symm a).1 ∧
-            ((collectEquiv1 n k).symm a).1 < n + n + k)) := fun a ↦ by
-    change a.1 < n + k ↔
-      (collectInv1 n k a.1 < n ∨
-        (n + n ≤ collectInv1 n k a.1 ∧ collectInv1 n k a.1 < n + n + k))
+      (a.val < n + k) ↔
+        (((collectEquiv1 n k).symm a).val < n ∨
+          (n + n ≤ ((collectEquiv1 n k).symm a).val ∧
+            ((collectEquiv1 n k).symm a).val < n + n + k)) := fun a ↦ by
+    change a.val < n + k ↔
+      (collectInv1 n k a.val < n ∨
+        (n + n ≤ collectInv1 n k a.val ∧ collectInv1 n k a.val < n + n + k))
     dsimp only [collectInv1]; split_ifs <;> omega
   refine Matrix.ext fun a b ↦ ?_
   rw [Matrix.submatrix_apply, hval]
@@ -174,8 +174,8 @@ private def padInv (n k x : ℕ) : ℕ :=
 private def padEquiv (n k : ℕ) :
     Fin (((n + n + k) + (n + n + k)) + (n + n)) ≃
       Fin (((n + k) + (n + n)) + ((n + k) + (n + n))) where
-  toFun i := ⟨padTo n k i.1, by dsimp only [padTo]; split_ifs <;> omega⟩
-  invFun i := ⟨padInv n k i.1, by dsimp only [padInv]; split_ifs <;> omega⟩
+  toFun i := ⟨padTo n k i.val, by dsimp only [padTo]; split_ifs <;> omega⟩
+  invFun i := ⟨padInv n k i.val, by dsimp only [padInv]; split_ifs <;> omega⟩
   left_inv i := by ext; dsimp only [padTo, padInv]; split_ifs <;> omega
   right_inv i := by ext; dsimp only [padTo, padInv]; split_ifs <;> omega
 
@@ -183,20 +183,20 @@ private lemma padProj_submatrix (R : Type*) [Semiring R] (n k : ℕ) :
     (padProj R n k).submatrix (padEquiv n k).symm (padEquiv n k).symm =
       stdScalarProj R (((n + k) + (n + n)) + ((n + k) + (n + n))) ((n + k) + (n + n)) := by
   have hcond : ∀ a : Fin (((n + k) + (n + n)) + ((n + k) + (n + n))),
-      a.1 < (n + k) + (n + n) ↔
-        (((padEquiv n k).symm a).1 < n ∨
-          (n + n ≤ ((padEquiv n k).symm a).1 ∧ ((padEquiv n k).symm a).1 < n + n + k) ∨
-          (n + n + k) + (n + n + k) ≤ ((padEquiv n k).symm a).1) := fun a ↦ by
-    change a.1 < (n + k) + (n + n) ↔
-      (padInv n k a.1 < n ∨
-        (n + n ≤ padInv n k a.1 ∧ padInv n k a.1 < n + n + k) ∨
-        (n + n + k) + (n + n + k) ≤ padInv n k a.1)
+      a.val < (n + k) + (n + n) ↔
+        (((padEquiv n k).symm a).val < n ∨
+          (n + n ≤ ((padEquiv n k).symm a).val ∧ ((padEquiv n k).symm a).val < n + n + k) ∨
+          (n + n + k) + (n + n + k) ≤ ((padEquiv n k).symm a).val) := fun a ↦ by
+    change a.val < (n + k) + (n + n) ↔
+      (padInv n k a.val < n ∨
+        (n + n ≤ padInv n k a.val ∧ padInv n k a.val < n + n + k) ∨
+        (n + n + k) + (n + n + k) ≤ padInv n k a.val)
     dsimp only [padInv]; split_ifs <;> omega
   have hval : ∀ r s : Fin (((n + n + k) + (n + n + k)) + (n + n)),
       padProj R n k r s =
         if r = s then
-          if r.1 < n ∨ (n + n ≤ r.1 ∧ r.1 < n + n + k) ∨
-              (n + n + k) + (n + n + k) ≤ r.1 then 1 else 0
+          if r.val < n ∨ (n + n ≤ r.val ∧ r.val < n + n + k) ∨
+              (n + n + k) + (n + n + k) ≤ r.val then 1 else 0
         else 0 := fun r s ↦ by
     refine Fin.addCases (fun r' ↦ Fin.addCases (fun s' ↦ ?_) (fun s' ↦ ?_) s)
       (fun r' ↦ Fin.addCases (fun s' ↦ ?_) (fun s' ↦ ?_) s) r
@@ -208,9 +208,9 @@ private lemma padProj_submatrix (R : Type*) [Semiring R] (n k : ℕ) :
             Fin.val_castAdd, Fin.castAdd_inj]
           by_cases hrs : r''' = s'''
           · subst hrs; simp only [↓reduceIte]
-            have hiff : (r'''.1 < n) ↔
-                (r'''.1 < n ∨ (n + n ≤ r'''.1 ∧ r'''.1 < n + n + k) ∨
-                  (n + n + k) + (n + n + k) ≤ r'''.1) :=
+            have hiff : (r'''.val < n) ↔
+                (r'''.val < n ∨ (n + n ≤ r'''.val ∧ r'''.val < n + n + k) ∨
+                  (n + n + k) + (n + n + k) ≤ r'''.val) :=
               ⟨Or.inl, fun h ↦ h.elim id fun h' ↦
                 h'.elim (fun _ ↦ by omega) (fun _ ↦ by omega)⟩
             exact if_congr hiff rfl rfl
@@ -230,9 +230,9 @@ private lemma padProj_submatrix (R : Type*) [Semiring R] (n k : ℕ) :
             Fin.natAdd_inj, Fin.val_castAdd, Fin.val_natAdd]
           by_cases hrs : r''' = s'''
           · subst hrs
-            have hpos : n + n + r'''.1 < n ∨
-                (n + n ≤ n + n + r'''.1 ∧ n + n + r'''.1 < n + n + k) ∨
-                (n + n + k) + (n + n + k) ≤ n + n + r'''.1 :=
+            have hpos : n + n + r'''.val < n ∨
+                (n + n ≤ n + n + r'''.val ∧ n + n + r'''.val < n + n + k) ∨
+                (n + n + k) + (n + n + k) ≤ n + n + r'''.val :=
               Or.inr (Or.inl ⟨Nat.le_add_right _ _, by omega⟩)
             simp only [hpos, ↓reduceIte]
           · simp only [hrs, ↓reduceIte]
@@ -246,11 +246,11 @@ private lemma padProj_submatrix (R : Type*) [Semiring R] (n k : ℕ) :
           have := congrArg Fin.val h; simp at this; omega
         simp only [padProj, Matrix.finBlockDiag_castAdd_castAdd,
           Matrix.finBlockDiag_natAdd_castAdd, hne, ↓reduceIte]
-      · have hno : ¬ ((Fin.castAdd (n + n) (Fin.natAdd (n + n + k) r'')).1 < n ∨
-            (n + n ≤ (Fin.castAdd (n + n) (Fin.natAdd (n + n + k) r'')).1 ∧
-              (Fin.castAdd (n + n) (Fin.natAdd (n + n + k) r'')).1 < n + n + k) ∨
+      · have hno : ¬ ((Fin.castAdd (n + n) (Fin.natAdd (n + n + k) r'')).val < n ∨
+            (n + n ≤ (Fin.castAdd (n + n) (Fin.natAdd (n + n + k) r'')).val ∧
+              (Fin.castAdd (n + n) (Fin.natAdd (n + n + k) r'')).val < n + n + k) ∨
             (n + n + k) + (n + n + k) ≤
-              (Fin.castAdd (n + n) (Fin.natAdd (n + n + k) r'')).1) := by
+              (Fin.castAdd (n + n) (Fin.natAdd (n + n + k) r'')).val) := by
           simp only [Fin.val_castAdd, Fin.val_natAdd]; omega
         simp only [padProj, Matrix.finBlockDiag_castAdd_castAdd, Matrix.finBlockDiag_natAdd_natAdd,
           Matrix.zero_apply, hno, ↓reduceIte, ite_self]
@@ -264,10 +264,10 @@ private lemma padProj_submatrix (R : Type*) [Semiring R] (n k : ℕ) :
         Fin.val_natAdd]
       by_cases hrs : r' = s'
       · subst hrs
-        have hpos : (n + n + k) + (n + n + k) + r'.1 < n ∨
-            (n + n ≤ (n + n + k) + (n + n + k) + r'.1 ∧
-              (n + n + k) + (n + n + k) + r'.1 < n + n + k) ∨
-            (n + n + k) + (n + n + k) ≤ (n + n + k) + (n + n + k) + r'.1 :=
+        have hpos : (n + n + k) + (n + n + k) + r'.val < n ∨
+            (n + n ≤ (n + n + k) + (n + n + k) + r'.val ∧
+              (n + n + k) + (n + n + k) + r'.val < n + n + k) ∨
+            (n + n + k) + (n + n + k) ≤ (n + n + k) + (n + n + k) + r'.val :=
           Or.inr (Or.inr (Nat.le_add_right _ _))
         simp only [hpos, ↓reduceIte]
       · simp only [hrs, ↓reduceIte]
@@ -284,21 +284,21 @@ private def swapBlocksNat (N x : ℕ) : ℕ :=
   if x < N then x + N else x - N
 
 private def swapBlocksEquiv (N : ℕ) : Equiv.Perm (Fin (N + N)) where
-  toFun i := ⟨swapBlocksNat N i.1, by dsimp only [swapBlocksNat]; split_ifs <;> omega⟩
-  invFun i := ⟨swapBlocksNat N i.1, by dsimp only [swapBlocksNat]; split_ifs <;> omega⟩
+  toFun i := ⟨swapBlocksNat N i.val, by dsimp only [swapBlocksNat]; split_ifs <;> omega⟩
+  invFun i := ⟨swapBlocksNat N i.val, by dsimp only [swapBlocksNat]; split_ifs <;> omega⟩
   left_inv i := by ext; dsimp only [swapBlocksNat]; split_ifs <;> omega
   right_inv i := by ext; dsimp only [swapBlocksNat]; split_ifs <;> omega
 
 private lemma swapBlocksEquiv_symm_cast (N : ℕ) (i : Fin N) :
     (swapBlocksEquiv N).symm (Fin.castAdd N i) = Fin.natAdd N i := by
   apply Fin.ext
-  change swapBlocksNat N (Fin.castAdd N i).1 = _
+  change swapBlocksNat N (Fin.castAdd N i).val = _
   dsimp only [swapBlocksNat]; simp only [Fin.val_castAdd, Fin.val_natAdd]; split_ifs <;> omega
 
 private lemma swapBlocksEquiv_symm_nat (N : ℕ) (i : Fin N) :
     (swapBlocksEquiv N).symm (Fin.natAdd N i) = Fin.castAdd N i := by
   apply Fin.ext
-  change swapBlocksNat N (Fin.natAdd N i).1 = _
+  change swapBlocksNat N (Fin.natAdd N i).val = _
   dsimp only [swapBlocksNat]; simp only [Fin.val_castAdd, Fin.val_natAdd]; split_ifs <;> omega
 
 private def cycleBlocksTo (N x : ℕ) : ℕ :=
@@ -314,8 +314,8 @@ private def cycleBlocksInv (N x : ℕ) : ℕ :=
   else x
 
 private def cycleBlocksEquiv (N : ℕ) : Equiv.Perm (Fin ((N + N) + (N + N))) where
-  toFun i := ⟨cycleBlocksTo N i.1, by dsimp only [cycleBlocksTo]; split_ifs <;> omega⟩
-  invFun i := ⟨cycleBlocksInv N i.1, by dsimp only [cycleBlocksInv]; split_ifs <;> omega⟩
+  toFun i := ⟨cycleBlocksTo N i.val, by dsimp only [cycleBlocksTo]; split_ifs <;> omega⟩
+  invFun i := ⟨cycleBlocksInv N i.val, by dsimp only [cycleBlocksInv]; split_ifs <;> omega⟩
   left_inv i := by ext; dsimp only [cycleBlocksTo, cycleBlocksInv]; split_ifs <;> omega
   right_inv i := by ext; dsimp only [cycleBlocksTo, cycleBlocksInv]; split_ifs <;> omega
 
@@ -323,28 +323,28 @@ private lemma cycleBlocksEquiv_symm_cc (N : ℕ) (i : Fin N) :
     (cycleBlocksEquiv N).symm (Fin.castAdd (N + N) (Fin.castAdd N i)) =
       Fin.natAdd (N + N) (Fin.castAdd N i) := by
   apply Fin.ext
-  change cycleBlocksInv N (Fin.castAdd (N + N) (Fin.castAdd N i)).1 = _
+  change cycleBlocksInv N (Fin.castAdd (N + N) (Fin.castAdd N i)).val = _
   dsimp only [cycleBlocksInv]; simp only [Fin.val_castAdd, Fin.val_natAdd]; split_ifs <;> omega
 
 private lemma cycleBlocksEquiv_symm_cn (N : ℕ) (i : Fin N) :
     (cycleBlocksEquiv N).symm (Fin.castAdd (N + N) (Fin.natAdd N i)) =
       Fin.castAdd (N + N) (Fin.castAdd N i) := by
   apply Fin.ext
-  change cycleBlocksInv N (Fin.castAdd (N + N) (Fin.natAdd N i)).1 = _
+  change cycleBlocksInv N (Fin.castAdd (N + N) (Fin.natAdd N i)).val = _
   dsimp only [cycleBlocksInv]; simp only [Fin.val_castAdd, Fin.val_natAdd]; split_ifs <;> omega
 
 private lemma cycleBlocksEquiv_symm_nc (N : ℕ) (i : Fin N) :
     (cycleBlocksEquiv N).symm (Fin.natAdd (N + N) (Fin.castAdd N i)) =
       Fin.castAdd (N + N) (Fin.natAdd N i) := by
   apply Fin.ext
-  change cycleBlocksInv N (Fin.natAdd (N + N) (Fin.castAdd N i)).1 = _
+  change cycleBlocksInv N (Fin.natAdd (N + N) (Fin.castAdd N i)).val = _
   dsimp only [cycleBlocksInv]; simp only [Fin.val_castAdd, Fin.val_natAdd]; split_ifs <;> omega
 
 private lemma cycleBlocksEquiv_symm_nn (N : ℕ) (i : Fin N) :
     (cycleBlocksEquiv N).symm (Fin.natAdd (N + N) (Fin.natAdd N i)) =
       Fin.natAdd (N + N) (Fin.natAdd N i) := by
   apply Fin.ext
-  change cycleBlocksInv N (Fin.natAdd (N + N) (Fin.natAdd N i)).1 = _
+  change cycleBlocksInv N (Fin.natAdd (N + N) (Fin.natAdd N i)).val = _
   dsimp only [cycleBlocksInv]; simp only [Fin.val_natAdd]; split_ifs <;> omega
 
 private def swap24Nat (N x : ℕ) : ℕ :=
@@ -354,8 +354,8 @@ private def swap24Nat (N x : ℕ) : ℕ :=
   else x - (N + N)
 
 private def swap24Equiv (N : ℕ) : Equiv.Perm (Fin ((N + N) + (N + N))) where
-  toFun i := ⟨swap24Nat N i.1, by dsimp only [swap24Nat]; split_ifs <;> omega⟩
-  invFun i := ⟨swap24Nat N i.1, by dsimp only [swap24Nat]; split_ifs <;> omega⟩
+  toFun i := ⟨swap24Nat N i.val, by dsimp only [swap24Nat]; split_ifs <;> omega⟩
+  invFun i := ⟨swap24Nat N i.val, by dsimp only [swap24Nat]; split_ifs <;> omega⟩
   left_inv i := by ext; dsimp only [swap24Nat]; split_ifs <;> omega
   right_inv i := by ext; dsimp only [swap24Nat]; split_ifs <;> omega
 
@@ -363,28 +363,28 @@ private lemma swap24Equiv_symm_cc (N : ℕ) (i : Fin N) :
     (swap24Equiv N).symm (Fin.castAdd (N + N) (Fin.castAdd N i)) =
       Fin.castAdd (N + N) (Fin.castAdd N i) := by
   apply Fin.ext
-  change swap24Nat N (Fin.castAdd (N + N) (Fin.castAdd N i)).1 = _
+  change swap24Nat N (Fin.castAdd (N + N) (Fin.castAdd N i)).val = _
   dsimp only [swap24Nat]; simp only [Fin.val_castAdd]; split_ifs <;> omega
 
 private lemma swap24Equiv_symm_cn (N : ℕ) (i : Fin N) :
     (swap24Equiv N).symm (Fin.castAdd (N + N) (Fin.natAdd N i)) =
       Fin.natAdd (N + N) (Fin.natAdd N i) := by
   apply Fin.ext
-  change swap24Nat N (Fin.castAdd (N + N) (Fin.natAdd N i)).1 = _
+  change swap24Nat N (Fin.castAdd (N + N) (Fin.natAdd N i)).val = _
   dsimp only [swap24Nat]; simp only [Fin.val_castAdd, Fin.val_natAdd]; split_ifs <;> omega
 
 private lemma swap24Equiv_symm_nc (N : ℕ) (i : Fin N) :
     (swap24Equiv N).symm (Fin.natAdd (N + N) (Fin.castAdd N i)) =
       Fin.natAdd (N + N) (Fin.castAdd N i) := by
   apply Fin.ext
-  change swap24Nat N (Fin.natAdd (N + N) (Fin.castAdd N i)).1 = _
+  change swap24Nat N (Fin.natAdd (N + N) (Fin.castAdd N i)).val = _
   dsimp only [swap24Nat]; simp only [Fin.val_castAdd, Fin.val_natAdd]; split_ifs <;> omega
 
 private lemma swap24Equiv_symm_nn (N : ℕ) (i : Fin N) :
     (swap24Equiv N).symm (Fin.natAdd (N + N) (Fin.natAdd N i)) =
       Fin.castAdd (N + N) (Fin.natAdd N i) := by
   apply Fin.ext
-  change swap24Nat N (Fin.natAdd (N + N) (Fin.natAdd N i)).1 = _
+  change swap24Nat N (Fin.natAdd (N + N) (Fin.natAdd N i)).val = _
   dsimp only [swap24Nat]; simp only [Fin.val_castAdd, Fin.val_natAdd]; split_ifs <;> omega
 
 private def rawProj (R : Type*) [Semiring R] (N : ℕ) :
@@ -395,14 +395,14 @@ private def rawProj (R : Type*) [Semiring R] (N : ℕ) :
 private lemma rawProj_apply (R : Type*) [Semiring R] (N : ℕ)
     (r s : Fin ((N + N) + (N + N))) :
     rawProj R N r s =
-      if r = s then if r.1 < N ∨ N + N + N ≤ r.1 then 1 else 0 else 0 := by
+      if r = s then if r.val < N ∨ N + N + N ≤ r.val then 1 else 0 else 0 := by
   refine Fin.addCases (fun r' ↦ Fin.addCases (fun s' ↦ ?_) (fun s' ↦ ?_) s)
     (fun r' ↦ Fin.addCases (fun s' ↦ ?_) (fun s' ↦ ?_) s) r
   · simp only [rawProj, Matrix.finBlockDiag_castAdd_castAdd, stdScalarProj_apply,
       Fin.val_castAdd, Fin.castAdd_inj]
     by_cases hrs : r' = s'
     · subst hrs; simp only [↓reduceIte]
-      have hiff : (r'.1 < N) ↔ (r'.1 < N ∨ N + N + N ≤ r'.1) :=
+      have hiff : (r'.val < N) ↔ (r'.val < N ∨ N + N + N ≤ r'.val) :=
         ⟨Or.inl, fun h ↦ h.elim id fun _ ↦ by omega⟩
       exact if_congr hiff rfl rfl
     · simp only [hrs, ↓reduceIte]
@@ -414,8 +414,8 @@ private lemma rawProj_apply (R : Type*) [Semiring R] (N : ℕ)
     simp only [rawProj, Matrix.finBlockDiag_natAdd_castAdd, hne, ↓reduceIte]
   · refine Fin.addCases (fun i ↦ Fin.addCases (fun l ↦ ?_) (fun l ↦ ?_) s')
       (fun i ↦ Fin.addCases (fun l ↦ ?_) (fun l ↦ ?_) s') r'
-    · have hno : ¬ ((Fin.natAdd (N + N) (Fin.castAdd N i)).1 < N ∨
-          N + N + N ≤ (Fin.natAdd (N + N) (Fin.castAdd N i)).1) := by
+    · have hno : ¬ ((Fin.natAdd (N + N) (Fin.castAdd N i)).val < N ∨
+          N + N + N ≤ (Fin.natAdd (N + N) (Fin.castAdd N i)).val) := by
         simp only [Fin.val_natAdd, Fin.val_castAdd]; omega
       simp only [rawProj, Matrix.finBlockDiag_natAdd_natAdd, Matrix.finBlockDiag_castAdd_castAdd,
         Matrix.zero_apply, hno, ↓reduceIte, ite_self]
@@ -433,7 +433,7 @@ private lemma rawProj_apply (R : Type*) [Semiring R] (N : ℕ)
         Fin.val_natAdd]
       by_cases hil : i = l
       · subst hil
-        have hpos : N + N + (N + i.1) < N ∨ N + N + N ≤ N + N + (N + i.1) :=
+        have hpos : N + N + (N + i.val) < N ∨ N + N + N ≤ N + N + (N + i.val) :=
           Or.inr (by omega)
         simp only [hpos, ↓reduceIte]
       · simp only [hil, ↓reduceIte]
@@ -442,10 +442,10 @@ private lemma rawProj_submatrix_swap24 (R : Type*) [Semiring R] (N : ℕ) :
     (rawProj R N).submatrix (swap24Equiv N).symm (swap24Equiv N).symm =
       stdScalarProj R ((N + N) + (N + N)) (N + N) := by
   have hcond : ∀ a : Fin ((N + N) + (N + N)),
-      a.1 < N + N ↔
-        (((swap24Equiv N).symm a).1 < N ∨
-          N + N + N ≤ ((swap24Equiv N).symm a).1) := fun a ↦ by
-    change a.1 < N + N ↔ (swap24Nat N a.1 < N ∨ N + N + N ≤ swap24Nat N a.1)
+      a.val < N + N ↔
+        (((swap24Equiv N).symm a).val < N ∨
+          N + N + N ≤ ((swap24Equiv N).symm a).val) := fun a ↦ by
+    change a.val < N + N ↔ (swap24Nat N a.val < N ∨ N + N + N ≤ swap24Nat N a.val)
     dsimp only [swap24Nat]; split_ifs <;> omega
   refine Matrix.ext fun a b ↦ ?_
   rw [Matrix.submatrix_apply, rawProj_apply]
@@ -463,10 +463,10 @@ private lemma finBlockDiag_zero_one_submatrix_cycle (R : Type*) [Semiring R] (N 
   have h01 : ∀ r s : Fin ((N + N) + (N + N)),
       Matrix.finBlockDiag (0 : Matrix (Fin (N + N)) (Fin (N + N)) R)
         (1 : Matrix (Fin (N + N)) (Fin (N + N)) R) r s =
-      if r = s then if N + N ≤ r.1 then 1 else 0 else 0 := fun r s ↦ by
+      if r = s then if N + N ≤ r.val then 1 else 0 else 0 := fun r s ↦ by
     refine Fin.addCases (fun r' ↦ Fin.addCases (fun s' ↦ ?_) (fun s' ↦ ?_) s)
       (fun r' ↦ Fin.addCases (fun s' ↦ ?_) (fun s' ↦ ?_) s) r
-    · have hno : ¬ (N + N ≤ (Fin.castAdd (N + N) r').1) := by
+    · have hno : ¬ (N + N ≤ (Fin.castAdd (N + N) r').val) := by
         simp only [Fin.val_castAdd]; omega
       simp only [Matrix.finBlockDiag_castAdd_castAdd, Matrix.zero_apply,
         hno, ↓reduceIte, ite_self]
@@ -479,8 +479,8 @@ private lemma finBlockDiag_zero_one_submatrix_cycle (R : Type*) [Semiring R] (N 
     · simp only [Matrix.finBlockDiag_natAdd_natAdd, Matrix.one_apply, Fin.natAdd_inj,
         Fin.val_natAdd, Nat.le_add_right, ↓reduceIte]
   have hcond : ∀ a : Fin ((N + N) + (N + N)),
-      N + N ≤ ((cycleBlocksEquiv N).symm a).1 ↔ (a.1 < N ∨ N + N + N ≤ a.1) := fun a ↦ by
-    change N + N ≤ cycleBlocksInv N a.1 ↔ (a.1 < N ∨ N + N + N ≤ a.1)
+      N + N ≤ ((cycleBlocksEquiv N).symm a).val ↔ (a.val < N ∨ N + N + N ≤ a.val) := fun a ↦ by
+    change N + N ≤ cycleBlocksInv N a.val ↔ (a.val < N ∨ N + N + N ≤ a.val)
     dsimp only [cycleBlocksInv]; split_ifs <;> omega
   refine Matrix.ext fun a b ↦ ?_
   rw [Matrix.submatrix_apply, h01, rawProj_apply]
@@ -512,7 +512,7 @@ theorem indexHom_exact_at_nk1 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
     have hk0 : StarProjection.k0OfProj p hp =
         StarProjection.k0OfProj (stdScalarProj (Unitization ℂ I) (n + n) n)
           (isStarProjection_stdScalarProj _ _ _) := by
-      have hsub : (indexOfLift hj hexact w hw).1 = 0 := by
+      have hsub : (indexOfLift hj hexact w hw).val = 0 := by
         rw [← indexOfUnitary_eq_of_lift hj hπ hexact w hw]
         exact congrArg Subtype.val hu
       rw [indexOfLift_eq_of_proj hj hexact w hw p hp hpj] at hsub
@@ -525,10 +525,10 @@ theorem indexHom_exact_at_nk1 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
         (1 : unitary (CStarMatrix (Fin (n + n + k)) (Fin (n + n + k)) _))
     let Z : unitary (CStarMatrix (Fin M) (Fin M) (Unitization ℂ A)) :=
       mapMatrixUnitary M (Unitization.starMap j) v * Wbig
-    have hZ_comm : CStarMatrix.ofMatrix.symm Z.1 * collectProj1 (Unitization ℂ A) n k *
-        (CStarMatrix.ofMatrix.symm Z.1)ᴴ = collectProj1 (Unitization ℂ A) n k := by
-      have hW_conj : CStarMatrix.ofMatrix.symm Wbig.1 * collectProj1 (Unitization ℂ A) n k *
-          (CStarMatrix.ofMatrix.symm Wbig.1)ᴴ =
+    have hZ_comm : CStarMatrix.ofMatrix.symm Z.val * collectProj1 (Unitization ℂ A) n k *
+        (CStarMatrix.ofMatrix.symm Z.val)ᴴ = collectProj1 (Unitization ℂ A) n k := by
+      have hW_conj : CStarMatrix.ofMatrix.symm Wbig.val * collectProj1 (Unitization ℂ A) n k *
+          (CStarMatrix.ofMatrix.symm Wbig.val)ᴴ =
           (Matrix.finBlockDiag (Matrix.finBlockDiag p (1 : Matrix (Fin k) (Fin k) _))
             (0 : Matrix (Fin (n + n + k)) (Fin (n + n + k)) _)).map (Unitization.starMap j) := by
         rw [Matrix.map_finBlockDiag, Matrix.map_finBlockDiag, hpj,
@@ -542,10 +542,10 @@ theorem indexHom_exact_at_nk1 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
           Matrix.finBlockDiag_mul, Matrix.finBlockDiag_mul,
           Matrix.finBlockDiag_mul, Matrix.finBlockDiag_mul]
         simp
-      have hv_map : (CStarMatrix.ofMatrix.symm v.1).map (Unitization.starMap j) *
+      have hv_map : (CStarMatrix.ofMatrix.symm v.val).map (Unitization.starMap j) *
           (Matrix.finBlockDiag (Matrix.finBlockDiag p (1 : Matrix (Fin k) (Fin k) _))
             (0 : Matrix (Fin (n + n + k)) (Fin (n + n + k)) _)).map (Unitization.starMap j) *
-          ((CStarMatrix.ofMatrix.symm v.1).map (Unitization.starMap j))ᴴ =
+          ((CStarMatrix.ofMatrix.symm v.val).map (Unitization.starMap j))ᴴ =
           collectProj1 (Unitization ℂ A) n k := by
         have h := congrArg (fun X ↦ X.map (Unitization.starMap j)) hv
         rw [Matrix.map_mul, Matrix.map_mul,
@@ -556,38 +556,38 @@ theorem indexHom_exact_at_nk1 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
           map_stdScalarProj (Unitization.starMap j) (n + n) n,
           Matrix.map_one (Unitization.starMap j) (map_zero _) (map_one _),
           Matrix.map_zero (Unitization.starMap j) (map_zero _)]
-      have hZ_fac : CStarMatrix.ofMatrix.symm Z.1 =
-          (CStarMatrix.ofMatrix.symm v.1).map (Unitization.starMap j) *
-            CStarMatrix.ofMatrix.symm Wbig.1 := CStarMatrix.ofMatrix_symm_mul _ _
+      have hZ_fac : CStarMatrix.ofMatrix.symm Z.val =
+          (CStarMatrix.ofMatrix.symm v.val).map (Unitization.starMap j) *
+            CStarMatrix.ofMatrix.symm Wbig.val := CStarMatrix.ofMatrix_symm_mul _ _
       rw [hZ_fac, Matrix.conjTranspose_mul]
       calc
-        (CStarMatrix.ofMatrix.symm v.1).map (Unitization.starMap j) *
-            CStarMatrix.ofMatrix.symm Wbig.1 * collectProj1 (Unitization ℂ A) n k *
-            ((CStarMatrix.ofMatrix.symm Wbig.1)ᴴ *
-              ((CStarMatrix.ofMatrix.symm v.1).map (Unitization.starMap j))ᴴ)
-            = (CStarMatrix.ofMatrix.symm v.1).map (Unitization.starMap j) *
-                (CStarMatrix.ofMatrix.symm Wbig.1 * collectProj1 (Unitization ℂ A) n k *
-                  (CStarMatrix.ofMatrix.symm Wbig.1)ᴴ) *
-                ((CStarMatrix.ofMatrix.symm v.1).map (Unitization.starMap j))ᴴ := by
+        (CStarMatrix.ofMatrix.symm v.val).map (Unitization.starMap j) *
+            CStarMatrix.ofMatrix.symm Wbig.val * collectProj1 (Unitization ℂ A) n k *
+            ((CStarMatrix.ofMatrix.symm Wbig.val)ᴴ *
+              ((CStarMatrix.ofMatrix.symm v.val).map (Unitization.starMap j))ᴴ)
+            = (CStarMatrix.ofMatrix.symm v.val).map (Unitization.starMap j) *
+                (CStarMatrix.ofMatrix.symm Wbig.val * collectProj1 (Unitization ℂ A) n k *
+                  (CStarMatrix.ofMatrix.symm Wbig.val)ᴴ) *
+                ((CStarMatrix.ofMatrix.symm v.val).map (Unitization.starMap j))ᴴ := by
               simp only [Matrix.mul_assoc]
         _ = collectProj1 (Unitization ℂ A) n k := by rw [hW_conj, hv_map]
     let e := collectEquiv1 n k
     let Z' := reindexUnitary e Z
-    have hZ'_comm : CStarMatrix.ofMatrix.symm Z'.1 *
+    have hZ'_comm : CStarMatrix.ofMatrix.symm Z'.val *
           stdScalarProj (Unitization ℂ A) ((n + k) + (n + (n + n + k))) (n + k) *
-          (CStarMatrix.ofMatrix.symm Z'.1)ᴴ =
+          (CStarMatrix.ofMatrix.symm Z'.val)ᴴ =
         stdScalarProj (Unitization ℂ A) ((n + k) + (n + (n + n + k))) (n + k) := by
       rw [← collectProj1_submatrix (Unitization ℂ A) n k,
         reindexUnitary_conj_submatrix, hZ_comm]
     obtain ⟨z₁, z₂, hz_eq⟩ := exists_blockDiagUnitary_of_commute_stdScalarProj Z' hZ'_comm
     let c := reindexUnitary e (mapMatrixUnitary M (unitizationFstHom I) v)
-    have hc_comm : CStarMatrix.ofMatrix.symm c.1 *
+    have hc_comm : CStarMatrix.ofMatrix.symm c.val *
           stdScalarProj ℂ ((n + k) + (n + (n + n + k))) (n + k) *
-          (CStarMatrix.ofMatrix.symm c.1)ᴴ =
+          (CStarMatrix.ofMatrix.symm c.val)ᴴ =
         stdScalarProj ℂ ((n + k) + (n + (n + n + k))) (n + k) := by
-      have hv_fst : (CStarMatrix.ofMatrix.symm v.1).map (unitizationFstHom I) *
+      have hv_fst : (CStarMatrix.ofMatrix.symm v.val).map (unitizationFstHom I) *
             collectProj1 ℂ n k *
-            ((CStarMatrix.ofMatrix.symm v.1).map (unitizationFstHom I))ᴴ =
+            ((CStarMatrix.ofMatrix.symm v.val).map (unitizationFstHom I))ᴴ =
           collectProj1 ℂ n k := by
         have h := congrArg (fun X ↦ X.map (unitizationFstHom I)) hv
         rw [Matrix.map_mul, Matrix.map_mul,
@@ -682,7 +682,7 @@ theorem indexHom_exact_at_nk1 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
           hWbig'_π]
         congr 1
         refine Subtype.ext (CStarMatrix.ext fun a b ↦ ?_)
-        exact DFunLike.congr_fun hπ_j (v.1 (e.symm a) (e.symm b))
+        exact DFunLike.congr_fun hπ_j (v.val (e.symm a) (e.symm b))
       rw [hz_eq, hc_eq, mapMatrixUnitary_blockDiag, mapMatrixUnitary_blockDiag,
         ← blockDiagUnitary_mul] at hZ'_π
       refine Subtype.ext (CStarMatrix.ext fun i l ↦ ?_)
@@ -708,19 +708,20 @@ theorem indexHom_exact_at_nk1 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
     rw [indexOfUnitary_eq_of_lift hj hπ hexact (blockDiagUnitary v v⁻¹) hw]
     refine Subtype.ext ?_
     have hpj : (stdScalarProj (Unitization ℂ I) (n + n) n).map (Unitization.starMap j) =
-        CStarMatrix.ofMatrix.symm (blockDiagUnitary v v⁻¹).1 *
+        CStarMatrix.ofMatrix.symm (blockDiagUnitary v v⁻¹).val *
           stdScalarProj (Unitization ℂ A) (n + n) n *
-          (CStarMatrix.ofMatrix.symm (blockDiagUnitary v v⁻¹).1)ᴴ := by
+          (CStarMatrix.ofMatrix.symm (blockDiagUnitary v v⁻¹).val)ᴴ := by
       rw [map_stdScalarProj (Unitization.starMap j) (n + n) n, ← stdScalarProj_add_finBlockDiag]
       change Matrix.finBlockDiag 1 0 =
-        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm v.1) (CStarMatrix.ofMatrix.symm (v⁻¹).1) *
+        Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm v.val) (CStarMatrix.ofMatrix.symm
+            (v⁻¹).val) *
           Matrix.finBlockDiag 1 0 *
-          (Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm v.1)
-            (CStarMatrix.ofMatrix.symm (v⁻¹).1))ᴴ
+          (Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm v.val)
+            (CStarMatrix.ofMatrix.symm (v⁻¹).val))ᴴ
       rw [Matrix.conjTranspose_finBlockDiag, Matrix.finBlockDiag_mul, Matrix.finBlockDiag_mul,
         Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul]
-      have hvr : CStarMatrix.ofMatrix.symm v.1 * (CStarMatrix.ofMatrix.symm v.1)ᴴ = 1 := by
-        change CStarMatrix.ofMatrix.symm (v.1 * star v.1) = CStarMatrix.ofMatrix.symm 1
+      have hvr : CStarMatrix.ofMatrix.symm v.val * (CStarMatrix.ofMatrix.symm v.val)ᴴ = 1 := by
+        change CStarMatrix.ofMatrix.symm (v.val * star v.val) = CStarMatrix.ofMatrix.symm 1
         exact congrArg CStarMatrix.ofMatrix.symm (Unitary.coe_mul_star_self v)
       rw [hvr]
     rw [indexOfLift_eq_of_proj hj hexact (blockDiagUnitary v v⁻¹) hw
@@ -739,7 +740,7 @@ theorem indexHom_exact_at_nk0 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
           (isStarProjection_stdScalarProj _ _ _) =
         StarProjection.k0OfProj (p.map (Unitization.starMap j))
           (StarProjection.MatrixProjection.isStarProjection_map_matrix _ hp) := by
-      have h0 : StarProjection.OrderedK0.map (Unitization.starMap j) x.1 = 0 :=
+      have h0 : StarProjection.OrderedK0.map (Unitization.starMap j) x.val = 0 :=
         congrArg Subtype.val hx
       rw [hx_eq, map_sub, StarProjection.OrderedK0.map_k0OfProj,
         StarProjection.OrderedK0.map_k0OfProj] at h0
@@ -774,18 +775,18 @@ theorem indexHom_exact_at_nk0 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
           (StarProjection.MatrixProjection.isStarProjection_finBlockDiag hp (.one _)) (.zero _))
         (.one _)
     have hpN : IsStarProjection pN := isStarProjection_submatrix_equiv eN.symm hpPad_proj
-    have hvN_conj : CStarMatrix.ofMatrix.symm vN.1 * stdScalarProj (Unitization ℂ A) (N + N) N *
-        (CStarMatrix.ofMatrix.symm vN.1)ᴴ = pN.map (Unitization.starMap j) := by
-      have hvPad_conj : CStarMatrix.ofMatrix.symm vPad.1 * padProj (Unitization ℂ A) n k *
-          (CStarMatrix.ofMatrix.symm vPad.1)ᴴ = pPad.map (Unitization.starMap j) := by
+    have hvN_conj : CStarMatrix.ofMatrix.symm vN.val * stdScalarProj (Unitization ℂ A) (N + N) N *
+        (CStarMatrix.ofMatrix.symm vN.val)ᴴ = pN.map (Unitization.starMap j) := by
+      have hvPad_conj : CStarMatrix.ofMatrix.symm vPad.val * padProj (Unitization ℂ A) n k *
+          (CStarMatrix.ofMatrix.symm vPad.val)ᴴ = pPad.map (Unitization.starMap j) := by
         dsimp only [vPad, padProj, pPad]
         rw [Matrix.map_finBlockDiag, Matrix.map_finBlockDiag, Matrix.map_finBlockDiag,
           Matrix.map_one (Unitization.starMap j) (map_zero _) (map_one _),
           Matrix.map_one (Unitization.starMap j) (map_zero _) (map_one _),
           Matrix.map_zero (Unitization.starMap j) (map_zero _)]
-        change Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm v₀.1) 1 *
+        change Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm v₀.val) 1 *
             Matrix.finBlockDiag _ 1 *
-            (Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm v₀.1) 1)ᴴ = _
+            (Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm v₀.val) 1)ᴴ = _
         rw [Matrix.conjTranspose_finBlockDiag, Matrix.conjTranspose_one,
           Matrix.finBlockDiag_mul, Matrix.finBlockDiag_mul, Matrix.mul_one, Matrix.mul_one]
         congr 1
@@ -804,10 +805,10 @@ theorem indexHom_exact_at_nk0 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
           (pPad.map (unitizationFstHom I)).submatrix eN.symm eN.symm := rfl
       rw [h2, h1, padProj_submatrix ℂ n k]
     have hvN_π_comm : CStarMatrix.ofMatrix.symm
-          (mapMatrixUnitary (N + N) (Unitization.starMap π) vN).1 *
+          (mapMatrixUnitary (N + N) (Unitization.starMap π) vN).val *
           stdScalarProj (Unitization ℂ B) (N + N) N *
           (CStarMatrix.ofMatrix.symm
-            (mapMatrixUnitary (N + N) (Unitization.starMap π) vN).1)ᴴ =
+            (mapMatrixUnitary (N + N) (Unitization.starMap π) vN).val)ᴴ =
         stdScalarProj (Unitization ℂ B) (N + N) N := by
       have h := congrArg (fun X ↦ X.map (Unitization.starMap π)) hvN_conj
       rw [Matrix.map_mul, Matrix.map_mul,
@@ -853,7 +854,7 @@ theorem indexHom_exact_at_nk0 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
             blockDiagUnitary u₁⁻¹ u₂⁻¹ := by
           rw [map_inv, hu_eq, ← blockDiagUnitary_inv]
         have h := congrFun (congrFun (congrArg Subtype.val hinv) (sw.symm a)) (sw.symm b)
-        change (mapMatrixUnitary (N + N) (Unitization.starMap π) vN⁻¹).1
+        change (mapMatrixUnitary (N + N) (Unitization.starMap π) vN⁻¹).val
             (sw.symm a) (sw.symm b) = _
         rw [h]
         refine Fin.addCases (fun i ↦ Fin.addCases (fun l ↦ ?_) (fun l ↦ ?_) b)
@@ -949,14 +950,14 @@ theorem indexHom_exact_at_nk0 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
           simp only [σ, coe_reindexUnitary_apply, swap24Equiv_symm_nc, swap24Equiv_symm_nn,
             blockDiagUnitary_castAdd_castAdd, blockDiagUnitary_castAdd_natAdd,
             blockDiagUnitary_natAdd_castAdd, blockDiagUnitary_natAdd_natAdd]
-    have hA₂_comm : CStarMatrix.ofMatrix.symm A₂.1 * rawProj (Unitization ℂ A) N *
-        (CStarMatrix.ofMatrix.symm A₂.1)ᴴ = rawProj (Unitization ℂ A) N := by
+    have hA₂_comm : CStarMatrix.ofMatrix.symm A₂.val * rawProj (Unitization ℂ A) N *
+        (CStarMatrix.ofMatrix.symm A₂.val)ᴴ = rawProj (Unitization ℂ A) N := by
       have hbase : CStarMatrix.ofMatrix.symm (blockDiagUnitary vSw
-              (1 : unitary (CStarMatrix (Fin (N + N)) (Fin (N + N)) (Unitization ℂ A)))).1 *
+              (1 : unitary (CStarMatrix (Fin (N + N)) (Fin (N + N)) (Unitization ℂ A)))).val *
             Matrix.finBlockDiag (0 : Matrix (Fin (N + N)) (Fin (N + N)) (Unitization ℂ A))
               (1 : Matrix (Fin (N + N)) (Fin (N + N)) (Unitization ℂ A)) *
             (CStarMatrix.ofMatrix.symm (blockDiagUnitary vSw
-              (1 : unitary (CStarMatrix (Fin (N + N)) (Fin (N + N)) (Unitization ℂ A)))).1)ᴴ =
+              (1 : unitary (CStarMatrix (Fin (N + N)) (Fin (N + N)) (Unitization ℂ A)))).val)ᴴ =
           Matrix.finBlockDiag 0 1 := by
         change Matrix.finBlockDiag _ 1 * Matrix.finBlockDiag 0 1 *
           (Matrix.finBlockDiag _ 1)ᴴ = _
@@ -974,26 +975,26 @@ theorem indexHom_exact_at_nk0 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
         (StarProjection.MatrixProjection.isStarProjection_finBlockDiag (.zero _) (.one _))
     have hpBig_proj : IsStarProjection pBig := isStarProjection_submatrix_equiv σ.symm hpRaw_proj
     have hpBig_j : pBig.map (Unitization.starMap j) =
-        CStarMatrix.ofMatrix.symm W.1 *
+        CStarMatrix.ofMatrix.symm W.val *
           stdScalarProj (Unitization ℂ A) ((N + N) + (N + N)) (N + N) *
-          (CStarMatrix.ofMatrix.symm W.1)ᴴ := by
+          (CStarMatrix.ofMatrix.symm W.val)ᴴ := by
       have hraw : pRaw.map (Unitization.starMap j) =
-          CStarMatrix.ofMatrix.symm (A₁ * A₂).1 * rawProj (Unitization ℂ A) N *
-            (CStarMatrix.ofMatrix.symm (A₁ * A₂).1)ᴴ := by
-        have hfac : CStarMatrix.ofMatrix.symm (A₁ * A₂).1 =
-            CStarMatrix.ofMatrix.symm A₁.1 * CStarMatrix.ofMatrix.symm A₂.1 :=
+          CStarMatrix.ofMatrix.symm (A₁ * A₂).val * rawProj (Unitization ℂ A) N *
+            (CStarMatrix.ofMatrix.symm (A₁ * A₂).val)ᴴ := by
+        have hfac : CStarMatrix.ofMatrix.symm (A₁ * A₂).val =
+            CStarMatrix.ofMatrix.symm A₁.val * CStarMatrix.ofMatrix.symm A₂.val :=
           CStarMatrix.ofMatrix_symm_mul _ _
         rw [hfac, Matrix.conjTranspose_mul]
-        have hstep : CStarMatrix.ofMatrix.symm A₁.1 * CStarMatrix.ofMatrix.symm A₂.1 *
+        have hstep : CStarMatrix.ofMatrix.symm A₁.val * CStarMatrix.ofMatrix.symm A₂.val *
               rawProj (Unitization ℂ A) N *
-              ((CStarMatrix.ofMatrix.symm A₂.1)ᴴ * (CStarMatrix.ofMatrix.symm A₁.1)ᴴ) =
-            CStarMatrix.ofMatrix.symm A₁.1 * rawProj (Unitization ℂ A) N *
-              (CStarMatrix.ofMatrix.symm A₁.1)ᴴ := by
+              ((CStarMatrix.ofMatrix.symm A₂.val)ᴴ * (CStarMatrix.ofMatrix.symm A₁.val)ᴴ) =
+            CStarMatrix.ofMatrix.symm A₁.val * rawProj (Unitization ℂ A) N *
+              (CStarMatrix.ofMatrix.symm A₁.val)ᴴ := by
           calc
-            _ = CStarMatrix.ofMatrix.symm A₁.1 *
-                  (CStarMatrix.ofMatrix.symm A₂.1 * rawProj (Unitization ℂ A) N *
-                    (CStarMatrix.ofMatrix.symm A₂.1)ᴴ) *
-                  (CStarMatrix.ofMatrix.symm A₁.1)ᴴ := by simp only [Matrix.mul_assoc]
+            _ = CStarMatrix.ofMatrix.symm A₁.val *
+                  (CStarMatrix.ofMatrix.symm A₂.val * rawProj (Unitization ℂ A) N *
+                    (CStarMatrix.ofMatrix.symm A₂.val)ᴴ) *
+                  (CStarMatrix.ofMatrix.symm A₁.val)ᴴ := by simp only [Matrix.mul_assoc]
             _ = _ := by rw [hA₂_comm]
         rw [hstep]
         dsimp only [pRaw, rawProj, A₁]
@@ -1001,9 +1002,9 @@ theorem indexHom_exact_at_nk0 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
           Matrix.map_zero (Unitization.starMap j) (map_zero _),
           Matrix.map_one (Unitization.starMap j) (map_zero _) (map_one _)]
         change Matrix.finBlockDiag (pN.map (Unitization.starMap j)) _ =
-          Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm vN.1) 1 *
+          Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm vN.val) 1 *
             Matrix.finBlockDiag _ _ *
-            (Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm vN.1) 1)ᴴ
+            (Matrix.finBlockDiag (CStarMatrix.ofMatrix.symm vN.val) 1)ᴴ
         rw [Matrix.conjTranspose_finBlockDiag, Matrix.conjTranspose_one,
           Matrix.finBlockDiag_mul, Matrix.finBlockDiag_mul, Matrix.one_mul, Matrix.mul_one,
           hvN_conj]
@@ -1102,7 +1103,7 @@ theorem indexHom_exact_at_nk0 {j : I →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
     obtain ⟨p, hpj, hp, _⟩ := exists_index_proj_lift hj hexact u w hw
     rw [indexOfUnitary_eq_of_lift hj hπ hexact w hw]
     refine Subtype.ext ?_
-    change StarProjection.OrderedK0.map (Unitization.starMap j) (indexOfLift hj hexact w hw).1 = 0
+    change StarProjection.OrderedK0.map (Unitization.starMap j) (indexOfLift hj hexact w hw).val = 0
     rw [indexOfLift_eq_of_proj hj hexact w hw p hp hpj, map_sub,
       StarProjection.OrderedK0.map_k0OfProj, StarProjection.OrderedK0.map_k0OfProj]
     have h1 := k0OfProj_eq_of_eq

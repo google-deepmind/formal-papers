@@ -34,6 +34,11 @@ Expected Shortfall (`ProbabilityTheory.expectedShortfall` and
   `ProbabilityTheory.lipschitzWith_rvExpectedShortfall_of_lipschitzWith`,
   `ProbabilityTheory.abs_rvExpectedShortfall_sub_le_of_ae_abs_sub_le`: parametric convexity,
   Lipschitz continuity, and $L^\infty$ perturbation stability on $[0, 1)$.
+
+## References
+
+* Siyi Wang, Zifan Wang, Karl Henrik Johansson, Sandra Hirche, *Risk-averse learning with
+  delayed feedback*, arXiv:2409.16866 (2024) (source licensed under CC0 1.0).
 -/
 
 public section

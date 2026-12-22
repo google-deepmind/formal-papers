@@ -48,6 +48,11 @@ resolvents `R(ζ) = (m⁻¹ Z Zᵀ - ζ I)⁻¹` and derivatives `R(ζ)²`, publ
   `tendsto_prob_exists_norm_trace_isotropicSampleResolvent_sq_sub_gt`,
   `tendsto_prob_sSup_norm_trace_isotropicSampleResolvent_sq_sub_gt`,
   `tendsto_prob_sSup_norm_trace_rademacherResolvent_sub_gt`.
+
+## References
+
+* Maya Ramchandran, Rajarshi Mukherjee, *On Ensembling vs Merging: Least Squares and Random
+  Forests under Covariate Shift*, arXiv:2106.02589 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -327,7 +332,7 @@ theorem exists_const_compact_boundedStandardizedArray_isotropicSampleResolvent_l
           ENNReal.ofReal (C_K / t) := by
   have hrad : ∀ z : K, ∃ r : ℝ,
       0 < r ∧ Metric.closedBall (z : ℂ) (2 * r) ⊆ slitRight := fun z ↦ by
-    obtain ⟨ρ, hρ, hsub⟩ := Metric.isOpen_iff.mp isOpen_slitRight z.1 (hK_sub z.2)
+    obtain ⟨ρ, hρ, hsub⟩ := Metric.isOpen_iff.mp isOpen_slitRight z.val (hK_sub z.property)
     refine ⟨ρ / 4, by positivity, fun w hw ↦ hsub (Metric.mem_ball.mpr ?_)⟩
     linarith [Metric.mem_closedBall.mp hw]
   choose rad hrad_pos hrad_sub using hrad
@@ -1157,7 +1162,7 @@ theorem isBigOInProbability_sSup_norm_trace_isotropicSampleResolvent_sub_finite
   choose Ck hCk_nn hCk_bd using hdet_k
   let M : ℝ := max M₀
     ((Finset.range (N + 1)).sup' ⟨0, Finset.mem_range.mpr (Nat.succ_pos N)⟩ (fun k ↦ Ck k) + 1)
-  refine ⟨M, lt_of_lt_of_le hM₀ (le_max_left _ _), fun k ↦ ?_⟩
+  refine ⟨M, lt_of_lt_of_le hM₀ (le_max_left _ _), eventually_top.mpr fun k ↦ ?_⟩
   set frobΘ : ℝ := by open scoped Matrix.Norms.Frobenius in exact ‖Θ k‖
   have hrate_nn : 0 ≤ frobΘ / Real.sqrt (m k) :=
     div_nonneg (by open scoped Matrix.Norms.Frobenius in exact norm_nonneg (Θ k))

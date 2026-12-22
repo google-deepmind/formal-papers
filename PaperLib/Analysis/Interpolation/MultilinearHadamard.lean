@@ -32,6 +32,11 @@ product spaces:
   ‖ψ a b c‖^s)^{r/s})^{q/r})^{1/q}`, with `nestedMixedNorm_def` and `nestedMixedNorm_nonneg`.
 * `Interpolation.norm_sum_le_of_hadamard_nested`: Hadamard three-lines interpolation for
   three-level nested mixed norms.
+
+## References
+
+* Daniel M. Pellegrino, Anselmo Raposo Junior, *Subexponential Bohnenblust-Hille Inequalities on
+  Finite Cyclic Groups*, arXiv:2608.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,7 +361,7 @@ theorem norm_sum_le_of_hadamard_nested {A B C : Type*} [Fintype A] [Fintype B] [
                       rcases eq_or_lt_of_le (hW_nn a) with hW0 | hWp
                       · have hWeq0 : W a = 0 := hW0.symm
                         rw [hWeq0, zero_mul, Real.zero_rpow (div_ne_zero hr₀_pos.ne' hrθ_pos.ne')]
-                      · conv_lhs => congr; rw [← Real.rpow_one (W a)]; skip
+                      · conv_lhs => arg 1; rw [← Real.rpow_one (W a)]
                         rw [← Real.rpow_add hWp]; congr 1; ring
               refine (Real.rpow_le_rpow
                 (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg
@@ -436,7 +441,7 @@ theorem norm_sum_le_of_hadamard_nested {A B C : Type*} [Fintype A] [Fintype B] [
                       rcases eq_or_lt_of_le (hW_nn a) with hW0 | hWp
                       · have hWeq0 : W a = 0 := hW0.symm
                         rw [hWeq0, zero_mul, Real.zero_rpow (div_ne_zero hr₁_pos.ne' hrθ_pos.ne')]
-                      · conv_lhs => congr; rw [← Real.rpow_one (W a)]; skip
+                      · conv_lhs => arg 1; rw [← Real.rpow_one (W a)]
                         rw [← Real.rpow_add hWp]; congr 1; ring
               refine (Real.rpow_le_rpow
                 (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg

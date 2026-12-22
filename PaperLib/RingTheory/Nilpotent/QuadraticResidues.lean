@@ -61,6 +61,9 @@ decompositions, and concrete examples over `ZMod 5` and `ZMod 8`.
 
 * S. Lang, *Algebra*, 3rd ed., Springer, New York, 2002. DOI: `10.1007/978-1-4613-0041-0`.
 * N. Bourbaki, *Algebra I. Chapters 1–3*, Springer-Verlag, Berlin, 1998. ISBN: `3-540-64243-9`.
+* Fernanda D. de Melo Hernández, Cesar A. Hernández Melo, Horacio Tapia-Recillas, *About
+  quadratic residues in a class of rings*, arXiv:2207.04002 (2022) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -151,13 +154,13 @@ theorem sqSolutions_nonempty_iff {R : Type*} [Monoid R] {a : R} :
 /-- Partition equivalence `Aˣ ≃ Σ c : Ring.quadResUnits A, Ring.sqSolutions A c.1` grouping
 units of a commutative monoid `A` by their squares. -/
 noncomputable def unitsEquivSigmaSqSolutions (A : Type*) [CommMonoid A] :
-    Aˣ ≃ Σ c : Ring.quadResUnits A, Ring.sqSolutions A c.1 where
+    Aˣ ≃ Σ c : Ring.quadResUnits A, Ring.sqSolutions A c.val where
   toFun u :=
     ⟨⟨(u : A) ^ 2, Ring.IsUnit.sq_mem_quadResUnits u.isUnit⟩,
       ⟨(u : A), mem_sqSolutions_iff.mpr rfl⟩⟩
   invFun p :=
     (isUnit_of_mul_isUnit_left (x := (p.2 : A)) (y := (p.2 : A))
-      (by rw [← sq, Ring.mem_sqSolutions_iff.mp p.2.2]; exact p.1.2.2)).unit
+      (by rw [← sq, Ring.mem_sqSolutions_iff.mp p.2.property]; exact p.1.property.2)).unit
   left_inv u := Units.ext rfl
   right_inv p := by
     rcases p with ⟨⟨c, _⟩, ⟨x, hx⟩⟩
@@ -175,7 +178,7 @@ theorem unitsEquivSigmaSqSolutions_apply {A : Type*} [CommMonoid A] (u : Aˣ) :
 /-- For any finite commutative monoid `A`,
 `Nat.card Aˣ = ∑ᶠ c : Ring.quadResUnits A, Nat.card (Ring.sqSolutions A c.1)`. -/
 theorem card_units_eq_sum_card_sqSolutions (A : Type*) [CommMonoid A] [Finite A] :
-    Nat.card Aˣ = ∑ᶠ c : Ring.quadResUnits A, Nat.card (Ring.sqSolutions A c.1) := by
+    Nat.card Aˣ = ∑ᶠ c : Ring.quadResUnits A, Nat.card (Ring.sqSolutions A c.val) := by
   classical
   let _ := Fintype.ofFinite (Ring.quadResUnits A)
   rw [Nat.card_congr (Ring.unitsEquivSigmaSqSolutions A), Nat.card_sigma, finsum_eq_sum_of_fintype]
@@ -188,11 +191,11 @@ noncomputable def sqSolutionsEquivOne {A : Type*} [CommMonoid A] {c : A}
   let hex := Ring.mem_quadResUnits_iff_exists_isUnit.mp hc
   let u : Aˣ := hex.choose_spec.1.unit
   { toFun := fun w ↦ ⟨(w : A) * (u : A), by
-      rw [Ring.mem_sqSolutions_iff, mul_pow, Ring.mem_sqSolutions_iff.mp w.2, one_mul,
+      rw [Ring.mem_sqSolutions_iff, mul_pow, Ring.mem_sqSolutions_iff.mp w.property, one_mul,
         hex.choose_spec.1.unit_spec, hex.choose_spec.2]⟩
     invFun := fun x ↦ ⟨(x : A) * (u⁻¹ : Aˣ), by
       have hu2 : (u : A) ^ 2 = c := hex.choose_spec.2
-      rw [Ring.mem_sqSolutions_iff, mul_pow, Ring.mem_sqSolutions_iff.mp x.2, ← hu2,
+      rw [Ring.mem_sqSolutions_iff, mul_pow, Ring.mem_sqSolutions_iff.mp x.property, ← hu2,
         ← mul_pow, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_pow]⟩
     left_inv := fun w ↦ Subtype.ext (Units.mul_inv_cancel_right (w : A) u)
     right_inv := fun x ↦ Subtype.ext (Units.inv_mul_cancel_right (x : A) u) }
@@ -227,7 +230,7 @@ theorem map_quadResUnits_iff (e : R ≃+* S) {a : R} :
 isomorphism `e : R ≃+* S`. -/
 noncomputable def quadResUnitsEquiv (e : R ≃+* S) :
     Ring.quadResUnits R ≃ Ring.quadResUnits S where
-  toFun x := ⟨e x, (map_quadResUnits_iff e).mpr x.2⟩
+  toFun x := ⟨e x, (map_quadResUnits_iff e).mpr x.property⟩
   invFun y := ⟨e.symm y, (map_quadResUnits_iff e).mp (by simp)⟩
   left_inv x := Subtype.ext (e.symm_apply_apply x)
   right_inv y := Subtype.ext (e.apply_symm_apply y)
@@ -248,11 +251,11 @@ theorem quadResUnitsEquiv_symm_apply (e : R ≃+* S) (y : Ring.quadResUnits S) :
 isomorphism `e : R ≃+* S`. -/
 noncomputable def sqSolutionsEquiv (e : R ≃+* S) (a : R) :
     Ring.sqSolutions R a ≃ Ring.sqSolutions S (e a) where
-  toFun x := ⟨e x, by rw [Ring.mem_sqSolutions_iff, ← map_pow, x.2]⟩
+  toFun x := ⟨e x, by rw [Ring.mem_sqSolutions_iff, ← map_pow, x.property]⟩
   invFun y := ⟨e.symm y, by
     rw [Ring.mem_sqSolutions_iff]
     apply e.injective
-    rw [map_pow, e.apply_symm_apply, y.2]⟩
+    rw [map_pow, e.apply_symm_apply, y.property]⟩
   left_inv x := Subtype.ext (e.symm_apply_apply x)
   right_inv y := Subtype.ext (e.apply_symm_apply y)
 
@@ -349,15 +352,15 @@ theorem mem_quadResUnits_iff {a : ∀ i, R i} :
 tuples of coordinatewise square-root solutions. -/
 def sqSolutionsEquiv {a : ∀ i, R i} :
     Ring.sqSolutions (∀ i, R i) a ≃ ∀ i, Ring.sqSolutions (R i) (a i) where
-  toFun x i := ⟨x.1 i, by simpa using congr_fun x.2 i⟩
-  invFun y := ⟨fun i ↦ (y i).1, Ring.mem_sqSolutions_iff.mpr (funext fun i ↦ (y i).2)⟩
+  toFun x i := ⟨x.val i, by simpa using congr_fun x.property i⟩
+  invFun y := ⟨fun i ↦ (y i).val, Ring.mem_sqSolutions_iff.mpr (funext fun i ↦ (y i).property)⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Evaluation of `Pi.sqSolutionsEquiv`. -/
 @[simp]
 theorem sqSolutionsEquiv_apply {a : ∀ i, R i} (x : Ring.sqSolutions (∀ i, R i) a) (i : ι) :
-    (sqSolutionsEquiv x i : R i) = x.1 i := by
+    (sqSolutionsEquiv x i : R i) = x.val i := by
   rfl
 
 /-- Evaluation of `Pi.sqSolutionsEquiv.symm`. -/
@@ -378,15 +381,15 @@ theorem card_sqSolutions [Fintype ι] {a : ∀ i, R i} :
 tuples of coordinatewise quadratic residue units. -/
 def quadResUnitsEquiv :
     Ring.quadResUnits (∀ i, R i) ≃ ∀ i, Ring.quadResUnits (R i) where
-  toFun x i := ⟨x.1 i, mem_quadResUnits_iff.mp x.2 i⟩
-  invFun y := ⟨fun i ↦ (y i).1, mem_quadResUnits_iff.mpr fun i ↦ (y i).2⟩
+  toFun x i := ⟨x.val i, mem_quadResUnits_iff.mp x.property i⟩
+  invFun y := ⟨fun i ↦ (y i).val, mem_quadResUnits_iff.mpr fun i ↦ (y i).property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Evaluation of `Pi.quadResUnitsEquiv`. -/
 @[simp]
 theorem quadResUnitsEquiv_apply (x : Ring.quadResUnits (∀ i, R i)) (i : ι) :
-    (quadResUnitsEquiv x i : R i) = x.1 i := by
+    (quadResUnitsEquiv x i : R i) = x.val i := by
   rfl
 
 /-- Evaluation of `Pi.quadResUnitsEquiv.symm`. -/

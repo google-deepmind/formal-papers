@@ -68,6 +68,12 @@ All declarations in this module use only standard Lean axioms.
   `LinearPMap.id_real_contractionSemigroup_isUniformlyExponentiallyStable`,
   `LinearPMap.skewRotationL2`, `LinearPMap.isMaximalMonotone_skewRotationL2`, and
   `LinearPMap.not_skewRotationL2_contractionSemigroup_isUniformlyExponentiallyStable`.
+
+## References
+
+* Afaf Ahmima, Abdelfeteh Fareh, *On the time behavior of a porous thermoelastic system with
+  only thermal dissipation given by Gurtin–Pipkin law*, arXiv:2307.04697 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -418,15 +424,15 @@ theorem isUniformlyExponentiallyStable_iff_exists_lower_bound_imag
     rw [one_div, inv_mul_le_iff₀ hK'_pos]
     exact hnorm
   · rintro ⟨m, hm, hlow⟩
-    have hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet B := by
+    have hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.continuousResolventSet B := by
       intro ω
       set ε : ℝ := m / 4
       have hε : 0 < ε := by positivity
       set z₀ : ℂ := (ε : ℂ) + (ω : ℂ) * Complex.I
       have hz₀_re : (0 : ℝ) < z₀.re := by simp [z₀, hε]
-      have hz₀_mem : z₀ ∈ LinearPMap.resolventSet B :=
-        S.toStronglyContinuousSemigroup.mem_resolventSet_complexGenerator hS S.hasGrowthBound
-          hz₀_re
+      have hz₀_mem : z₀ ∈ LinearPMap.continuousResolventSet B :=
+        S.toStronglyContinuousSemigroup.mem_continuousResolventSet_complexGenerator hS
+          S.hasGrowthBound hz₀_re
       have hRz₀_bound : ‖LinearPMap.resolvent B z₀‖ ≤ 4 / (3 * m) := by
         refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
         let u : B.domain :=
@@ -462,7 +468,7 @@ theorem isUniformlyExponentiallyStable_iff_exists_lower_bound_imag
             ≤ ε * (4 / (3 * m)) := mul_le_mul_of_nonneg_left hRz₀_bound hε.le
           _ = 1 / 3 := by dsimp only [ε]; field_simp [hm.ne']
           _ < 1 := by norm_num
-      exact TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hz₀_mem hq
+      exact TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hz₀_mem hq
     refine ⟨hmem, 1 / m, fun ω ↦ ?_⟩
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
     let u : B.domain :=

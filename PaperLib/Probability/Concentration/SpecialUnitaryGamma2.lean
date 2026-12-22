@@ -56,6 +56,8 @@ and establishes Haar integration by parts for functions smooth on neighborhoods 
   Lecture Notes in Mathematics 1123, Springer, pp. 177–206, doi:10.1007/BFb0075847.
 * E. S. Meckes (2019), *The Random Matrix Theory of the Classical Compact Groups*, Cambridge Tracts
   in Mathematics 218, Cambridge University Press, Chapter 5, doi:10.1017/9781108303453.
+* Shima Bab Hadiashar, Ashwin Nayak, *On the Entanglement Cost of One-Shot Compression*,
+  arXiv:1905.02110 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -599,7 +601,7 @@ theorem integral_suDirDeriv_eq_zero (m : ℕ)
         suFrobEquiv m ((U * suExp (t • X) (isSUAlg_smul t hX) :
           Matrix.specialUnitaryGroup (Fin m) ℂ) : Matrix (Fin m) (Fin m) ℂ)) :=
       (continuous_suFrobEquiv m).comp
-        (continuous_subtype_val.comp (continuous_id.mul continuous_const))
+        (continuous_subtypeVal.comp (continuous_id.mul continuous_const))
     have hmem : ∀ U : Matrix.specialUnitaryGroup (Fin m) ℂ,
         suFrobEquiv m ((U * suExp (t • X) (isSUAlg_smul t hX) :
           Matrix.specialUnitaryGroup (Fin m) ℂ) : Matrix (Fin m) (Fin m) ℂ) ∈ Ω :=
@@ -610,7 +612,7 @@ theorem integral_suDirDeriv_eq_zero (m : ℕ)
     have hmul : Continuous (fun p : ℝ × Matrix.specialUnitaryGroup (Fin m) ℂ ↦
         suFrobEquiv m ((p.2 * suExp (p.1 • X) (isSUAlg_smul p.1 hX) :
           Matrix.specialUnitaryGroup (Fin m) ℂ) : Matrix (Fin m) (Fin m) ℂ)) :=
-      (continuous_suFrobEquiv m).comp (continuous_subtype_val.comp
+      (continuous_suFrobEquiv m).comp (continuous_subtypeVal.comp
         (continuous_snd.mul ((continuous_suExp_smul hX).comp continuous_fst)))
     have hmem : ∀ p : ℝ × Matrix.specialUnitaryGroup (Fin m) ℂ,
         suFrobEquiv m ((p.2 * suExp (p.1 • X) (isSUAlg_smul p.1 hX) :
@@ -675,21 +677,21 @@ theorem integral_suDirDeriv_mul (m : ℕ)
   have hcont_f : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       f (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
-      hf.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+      hf.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_g : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       g (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
-      hg.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+      hg.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_df : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suDirDeriv X f (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
       (contDiffOn_suDirDeriv (X := X) hΩ hf).continuousOn.comp_continuous
-        ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+        ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_dg : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suDirDeriv X g (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
       (contDiffOn_suDirDeriv (X := X) hΩ hg).continuousOn.comp_continuous
-        ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+        ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hint1 : Integrable (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suDirDeriv X f (U : Matrix (Fin m) (Fin m) ℂ) * g (U : Matrix (Fin m) (Fin m) ℂ)) μ :=
     (hcont_df.mul hcont_g).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -717,23 +719,23 @@ theorem integral_suLaplacian_mul (m : ℕ)
   have hcont_g : Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       g (U : Matrix (Fin m) (Fin m) ℂ)) := by
     simpa [Function.comp_def] using
-      hg.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+      hg.continuousOn.comp_continuous ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_df : ∀ a, Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suDirDeriv (suE m a) f (U : Matrix (Fin m) (Fin m) ℂ)) := fun a ↦ by
     simpa [Function.comp_def] using
       (contDiffOn_suDirDeriv (X := suE m a) hΩ hf).continuousOn.comp_continuous
-        ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+        ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_dg : ∀ a, Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suDirDeriv (suE m a) g (U : Matrix (Fin m) (Fin m) ℂ)) := fun a ↦ by
     simpa [Function.comp_def] using
       (contDiffOn_suDirDeriv (X := suE m a) hΩ hg).continuousOn.comp_continuous
-        ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+        ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   have hcont_ddf : ∀ a, Continuous (fun U : Matrix.specialUnitaryGroup (Fin m) ℂ ↦
       suDirDeriv (suE m a) (suDirDeriv (suE m a) f) (U : Matrix (Fin m) (Fin m) ℂ)) := fun a ↦ by
     simpa [Function.comp_def] using
       (contDiffOn_suDirDeriv (X := suE m a) hΩ
         (contDiffOn_suDirDeriv (X := suE m a) hΩ hf)).continuousOn.comp_continuous
-        ((continuous_suFrobEquiv m).comp continuous_subtype_val) hSU
+        ((continuous_suFrobEquiv m).comp continuous_subtypeVal) hSU
   unfold suLaplacian suGamma
   simp_rw [Finset.sum_mul]
   rw [MeasureTheory.integral_finsetSum Finset.univ
@@ -956,29 +958,29 @@ theorem matPoly_mono {m k₁ k₂ : ℕ} (h : k₁ ≤ k₂) : matPoly m k₁ �
   refine Submodule.span_le.2 ?_
   rintro _ ⟨w, rfl⟩
   let w' : Fin k₂ → Option (Fin m × Fin m × Bool) :=
-    fun r ↦ if hr : r.1 < k₁ then w ⟨r.1, hr⟩ else none
+    fun r ↦ if hr : r.val < k₁ then w ⟨r.val, hr⟩ else none
   refine Submodule.subset_span ⟨w', ?_⟩
   funext A
   unfold matMonom
   let f : Fin k₂ → ℝ := fun r ↦ match w' r with | none => 1 | some idx => matCoord m idx A
   have hsplit : ∏ r : Fin k₂, f r =
-      ∏ r ∈ Finset.univ.filter (fun r : Fin k₂ ↦ r.1 < k₁), f r := by
+      ∏ r ∈ Finset.univ.filter (fun r : Fin k₂ ↦ r.val < k₁), f r := by
     symm
     refine Finset.prod_subset (Finset.filter_subset _ _) fun r _ hr ↦ ?_
-    have hnot : ¬ r.1 < k₁ := by simpa [Finset.mem_filter] using hr
+    have hnot : ¬ r.val < k₁ := by simpa [Finset.mem_filter] using hr
     simp [f, w', hnot]
   change ∏ r : Fin k₂, f r = _
   rw [hsplit]
   symm
   refine Finset.prod_bij (fun (r : Fin k₁) _ ↦ Fin.castLE h r)
-    (fun r _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, r.2⟩) ?_ ?_ ?_
+    (fun r _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, r.isLt⟩) ?_ ?_ ?_
   · intro r₁ _ r₂ _ heq
     exact Fin.ext (by simpa using congrArg Fin.val heq)
   · intro r hr
-    have h1 : r.1 < k₁ := (Finset.mem_filter.1 hr).2
-    exact ⟨⟨r.1, h1⟩, Finset.mem_univ _, rfl⟩
+    have h1 : r.val < k₁ := (Finset.mem_filter.1 hr).2
+    exact ⟨⟨r.val, h1⟩, Finset.mem_univ _, rfl⟩
   · intro r _
-    simp [f, w', r.2]
+    simp [f, w', r.isLt]
 
 theorem mul_mem_matPoly {m k₁ k₂ : ℕ} {f g : Matrix (Fin m) (Fin m) ℂ → ℝ}
     (hf : f ∈ matPoly m k₁) (hg : g ∈ matPoly m k₂) :

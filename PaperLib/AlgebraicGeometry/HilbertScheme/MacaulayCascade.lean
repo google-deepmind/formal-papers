@@ -156,8 +156,8 @@ theorem macaulayBinomVal_lt_of_toColex_lt {d : ℕ} {a b : Fin d → ℕ}
 
 /-- `macaulayBinomVal d` is strictly monotone on `MacaulayCascade d`. -/
 theorem macaulayBinomVal_strictMono (d : ℕ) :
-    StrictMono (fun x : MacaulayCascade d ↦ macaulayBinomVal d (ofColex x.1)) := fun x _ h ↦
-  macaulayBinomVal_lt_of_toColex_lt x.2 h
+    StrictMono (fun x : MacaulayCascade d ↦ macaulayBinomVal d (ofColex x.val)) := fun x _ h ↦
+  macaulayBinomVal_lt_of_toColex_lt x.property h
 
 /-- Two strictly increasing `d`-tuples with equal `macaulayBinomVal` are identical. -/
 theorem eq_of_strictMono_of_macaulayBinomVal_eq {d : ℕ} {a b : Fin d → ℕ}
@@ -165,7 +165,7 @@ theorem eq_of_strictMono_of_macaulayBinomVal_eq {d : ℕ} {a b : Fin d → ℕ}
     a = b := by
   have heq : (⟨toColex a, ha⟩ : MacaulayCascade d) = ⟨toColex b, hb⟩ :=
     (macaulayBinomVal_strictMono d).injective h
-  simpa using congrArg (fun x : MacaulayCascade d ↦ ofColex x.1) heq
+  simpa using congrArg (fun x : MacaulayCascade d ↦ ofColex x.val) heq
 
 /-- Canonical Macaulay `d`-cascade witness attached to `(d, c) : ℕ × ℕ`. For `d = 0` it is the
 empty tuple; for `d ≥ 1` it computes the greedy `d`-binomial cascade of `c`. -/
@@ -303,14 +303,14 @@ given by `macaulayBinomVal d`. -/
 noncomputable def macaulayCascadeOrderIso {d : ℕ} (hd : 1 ≤ d) :
     MacaulayCascade d ≃o ℕ :=
   StrictMono.orderIsoOfRightInverse
-    (fun x ↦ macaulayBinomVal d (ofColex x.1)) (macaulayBinomVal_strictMono d)
+    (fun x ↦ macaulayBinomVal d (ofColex x.val)) (macaulayBinomVal_strictMono d)
     (fun c ↦ ⟨toColex (macaulayCascade d c), strictMono_macaulayCascade d c⟩)
     (fun c ↦ macaulayBinomVal_macaulayCascade hd c)
 
 /-- Forward evaluation of `macaulayCascadeOrderIso hd` as `macaulayBinomVal d`. -/
 @[simp, grind =]
 theorem macaulayCascadeOrderIso_apply {d : ℕ} (hd : 1 ≤ d) (x : MacaulayCascade d) :
-    macaulayCascadeOrderIso hd x = macaulayBinomVal d (ofColex x.1) := rfl
+    macaulayCascadeOrderIso hd x = macaulayBinomVal d (ofColex x.val) := rfl
 
 /-- Inverse evaluation of `macaulayCascadeOrderIso hd` as `macaulayCascade d`. -/
 @[simp, grind =] theorem macaulayCascadeOrderIso_symm_apply {d : ℕ} (hd : 1 ≤ d) (c : ℕ) :

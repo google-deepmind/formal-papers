@@ -113,6 +113,8 @@ finite-dimensional complex analytic Lie groups `[LieGroup 𝓘(ℂ, E) ω G]`:
   Theorem 16.3.7, p. 601, and Corollary 16.3.9, p. 602).
 * O. Yu. Aristov, "Holomorphic functions of exponential type on connected complex Lie groups",
   *J. Lie Theory* 29:4 (2019), 1045--1070.
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (CC BY 4.0).
 -/
 
 public section
@@ -221,7 +223,7 @@ theorem le_morimotoSubgroup_of_forall_mdifferentiable_const_of_isSteinManifold {
   intro g hg; rw [← QuotientGroup.eq_one_iff]; by_contra hne
   obtain ⟨f, hf, hfg⟩ := hStein.separatesPoints hne
   have hf_holo : MDifferentiable 𝓘(ℂ, hH.modelSubmodule) 𝓘(ℂ, ℂ)
-      (fun x : H ↦ f (QuotientGroup.mk' (morimotoSubgroup E G) x.1)) :=
+      (fun x : H ↦ f (QuotientGroup.mk' (morimotoSubgroup E G) x.val)) :=
     (AlgebraicGeometry.mem_globalHolomorphicFunctions_iff.mp hf).comp
       (hM.mdifferentiable_quotientMk.comp hH.mdifferentiable_subtypeVal)
   exact hfg (hconst _ hf_holo ⟨g, hg⟩)
@@ -301,8 +303,8 @@ theorem morimoto_abelian_decomposition_pi_units (k : ℕ) :
     morimotoSubgroup_eq_bot_of_isSteinManifold (Fin k → ℂ) (Fin k → ℂˣ)
   let _ : Subsingleton (morimotoSubgroup (Fin k → ℂ) (Fin k → ℂˣ)) :=
     ⟨fun x y ↦ Subtype.ext <| by
-      have hx : x.1 ∈ (⊥ : Subgroup (Fin k → ℂˣ)) := hbot ▸ x.2
-      have hy : y.1 ∈ (⊥ : Subgroup (Fin k → ℂˣ)) := hbot ▸ y.2
+      have hx : x.val ∈ (⊥ : Subgroup (Fin k → ℂˣ)) := hbot ▸ x.property
+      have hy : y.val ∈ (⊥ : Subgroup (Fin k → ℂˣ)) := hbot ▸ y.property
       rw [Subgroup.mem_bot] at hx hy; exact hx.trans hy.symm⟩
   refine ⟨k, 0, ⟨(complexLieEquivProdSubsingletonLeft
     (E' := hM.modelSubmodule) (G' := morimotoSubgroup (Fin k → ℂ) (Fin k → ℂˣ))
@@ -380,7 +382,7 @@ theorem not_exists_isCompact_closure_eq_top_infiniteElemTwoGroup :
   have hfin_span : _root_.Finite spanSub := by
     let _ : Fintype S := hS_fin.fintype; have _ : Fintype (ZMod 2) := inferInstance
     let comb : (S → ZMod 2) → (ℕ →₀ ZMod 2) :=
-      fun c ↦ ∑ s : S, c s • Multiplicative.toAdd (eTop s.1)
+      fun c ↦ ∑ s : S, c s • Multiplicative.toAdd (eTop s.val)
     refine Finite.Set.subset (Set.range comb) fun w hw ↦
       Submodule.span_induction (p := fun u _ ↦ u ∈ Set.range comb) ?_ ⟨0, by simp [comb]⟩
         (fun _ _ _ _ ⟨c₁, h₁⟩ ⟨c₂, h₂⟩ ↦ ⟨c₁ + c₂, by
@@ -397,7 +399,7 @@ theorem not_exists_isCompact_closure_eq_top_infiniteElemTwoGroup :
       fun k₁ k₂ hk ↦ by
         by_contra hne
         have hval := Finsupp.ext_iff.mp (congrArg Subtype.val hk) k₁
-        simp only [Finsupp.single_eq_same, Finsupp.single_apply, Ne.symm hne, ↓reduceIte] at hval
+        simp only [Finsupp.single_eq_same, Finsupp.single_apply, hne, ↓reduceIte] at hval
         exact one_ne_zero hval
   exact not_finite ℕ
 
@@ -405,18 +407,17 @@ theorem not_exists_isCompact_closure_eq_top_infiniteElemTwoGroup :
 subgroup. -/
 theorem isMaximalCompactSubgroup_bot_multiplicative {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] :
-    IsMaximalCompactSubgroup (⊥ : Subgroup (Multiplicative E)) :=
-  isMaximalCompactSubgroup_iff.mpr
-    ⟨by simp, fun _ hL _ ↦ eq_bot_of_isCompact_multiplicative hL⟩
+    Maximal (fun L : Subgroup (Multiplicative E) ↦ IsCompact (L : Set (Multiplicative E))) ⊥ :=
+  ⟨by simp, fun _ hL _ ↦ (eq_bot_of_isCompact_multiplicative hL).le⟩
 
 /-- Hypothesis-sharpness witness for `[ConnectedSpace N]` in maximal-compact quotient pushforward:
 in the compact connected group `GaussianComplexTorus = ℂ / ℤ[i]`, `⊥` is the quotient image of
 the maximal compact subgroup `⊥ ≤ Multiplicative ℂ` modulo the disconnected discrete lattice
 `ℤ[i]`, yet `⊥` is not maximal compact in `GaussianComplexTorus`. -/
 theorem not_isMaximalCompactSubgroup_bot_gaussianComplexTorus :
-    ¬ IsMaximalCompactSubgroup (⊥ : Subgroup GaussianComplexTorus) := fun hmax ↦
-  bot_ne_top
-    ((isMaximalCompactSubgroup_iff.mp hmax).2 ⊤ (by simpa using isCompact_univ) bot_le).symm
+    ¬ Maximal (fun L : Subgroup GaussianComplexTorus ↦
+      IsCompact (L : Set GaussianComplexTorus)) ⊥ := fun hmax ↦
+  bot_ne_top (le_antisymm bot_le (hmax.2 (by simpa using isCompact_univ) bot_le))
 
 /-- Hypothesis-sharpness witness for `IsComplexLinearLieGroup` on `K*` in Hilgert--Neeb's semidirect
 characterization: on `GaussianComplexTorus`, taking `B = ⊥` and `K = ⊤` yields a normal simply
@@ -426,7 +427,8 @@ theorem semidirect_bot_top_gaussianComplexTorus_not_isComplexLinear :
     let B : Subgroup GaussianComplexTorus := ⊥
     let K : Subgroup GaussianComplexTorus := ⊤
     let hB := isComplexLieSubgroup_bot (E := ℂ) (G := GaussianComplexTorus)
-    IsMaximalCompactSubgroup K ∧ SimplyConnectedSpace B ∧
+    Maximal (fun L : Subgroup GaussianComplexTorus ↦ IsCompact (L : Set GaussianComplexTorus)) K ∧
+      SimplyConnectedSpace B ∧
       LieAlgebra.IsSolvable (complexLieSubalgebra ℂ B hB) ∧
       (∀ g : GaussianComplexTorus, ∃ b ∈ B,
         ∃ l ∈ complexSpanIntegralSubgroup ℂ GaussianComplexTorus K, g = b * l) ∧
@@ -434,13 +436,13 @@ theorem semidirect_bot_top_gaussianComplexTorus_not_isComplexLinear :
       ¬ IsComplexLinearLieGroup ℂ GaussianComplexTorus := by
   let B : Subgroup GaussianComplexTorus := ⊥; let K : Subgroup GaussianComplexTorus := ⊤
   let hB := isComplexLieSubgroup_bot (E := ℂ) (G := GaussianComplexTorus)
-  have hK_max : IsMaximalCompactSubgroup K :=
-    isMaximalCompactSubgroup_iff.mpr
-      ⟨by simpa [K] using isCompact_univ, fun _ _ hKL ↦ top_unique hKL⟩
+  have hK_max : Maximal (fun L : Subgroup GaussianComplexTorus ↦
+      IsCompact (L : Set GaussianComplexTorus)) K :=
+    ⟨by simpa [K] using isCompact_univ, fun _ _ _ ↦ le_top⟩
   let _ : ConnectedSpace K := isConnected_iff_connectedSpace.mp
     (by simpa [K] using isConnected_univ (α := GaussianComplexTorus))
   have hKstar_top : complexSpanIntegralSubgroup ℂ GaussianComplexTorus K = ⊤ :=
-    top_unique (le_complexSpanIntegralSubgroup_of_isCompact_connected_comm hK_max.isCompact)
+    top_unique (le_complexSpanIntegralSubgroup_of_isCompact_connected_comm hK_max.prop)
   have _ : LieAlgebra.IsSolvable (complexLieSubalgebra ℂ B hB) :=
     isSolvable_complexLieSubalgebra_of_isMulCommutative hB
   refine ⟨hK_max, inferInstance, inferInstance, fun g ↦ ⟨1, Subgroup.one_mem B, g,
@@ -479,7 +481,7 @@ has no nontrivial complex one-parameter subgroup, and `Multiplicative ℂ = ⊤ 
 `⊤ ⊓ ⊥* = ⊥`. -/
 theorem totallyReal_and_semidirect_multiplicative_complex :
     let K : Subgroup (Multiplicative ℂ) := ⊥
-    IsMaximalCompactSubgroup K ∧
+    Maximal (fun L : Subgroup (Multiplicative ℂ) ↦ IsCompact (L : Set (Multiplicative ℂ))) K ∧
       IsComplexLinearLieGroup ℂ (Multiplicative ℂ) ∧
       (∀ X : GroupLieAlgebra 𝓘(ℂ, ℂ) (Multiplicative ℂ),
         (∀ z : ℂ, complexLieExp (E := ℂ) (G := Multiplicative ℂ) (z • X) ∈ K) →
@@ -514,11 +516,11 @@ theorem totallyReal_and_semidirect_multiplicative_complex :
   let hB : IsComplexLieSubgroup ℂ B := isComplexLieSubgroup_top
   let _ : SimplyConnectedSpace ℂ := SimplyConnectedSpace.ofContractible ℂ
   let eB : B ≃ₜ ℂ :=
-    { toFun := fun x ↦ Multiplicative.toAdd x.1
+    { toFun := fun x ↦ Multiplicative.toAdd x.val
       invFun := fun z ↦ ⟨Multiplicative.ofAdd z, Subgroup.mem_top _⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk _ }
   refine ⟨isMaximalCompactSubgroup_bot_multiplicative,
     isComplexLinearLieGroup_multiplicative_complex,
@@ -617,7 +619,7 @@ theorem morimotoSubgroup_le_complexLinearizer {E G : Type*}
   let evalL : ((Fin n → ℂ) →L[ℂ] (Fin n → ℂ)) →L[ℂ] ℂ :=
     (ContinuousLinearMap.proj (R := ℂ) i).comp (ContinuousLinearMap.apply ℂ (Fin n → ℂ) v)
   have hf : MDifferentiable 𝓘(ℂ, hM.modelSubmodule) 𝓘(ℂ, ℂ)
-      (fun x : morimotoSubgroup E G ↦ evalL (ρ x.1 : (Fin n → ℂ) →L[ℂ] (Fin n → ℂ))) :=
+      (fun x : morimotoSubgroup E G ↦ evalL (ρ x.val : (Fin n → ℂ) →L[ℂ] (Fin n → ℂ))) :=
     evalL.differentiable.mdifferentiable.comp (hρ.comp hM.mdifferentiable_subtypeVal)
   simpa [evalL] using hconst _ hf ⟨g, hg⟩
 
@@ -687,13 +689,13 @@ theorem hilgert_neeb_isComplexLieSubgroup_complexSolvableRadical {E G : Type*}
   let J_R : LieIdeal ℝ (RestrictScalars ℝ ℂ (GroupLieAlgebra 𝓘(ℂ, E) G)) :=
     𝔩R.comap eR.toLieHom
   let eJR : J_R ≃ₗ⁅ℝ⁆ 𝔩R :=
-    { toFun := fun x ↦ ⟨eR x.1, x.2⟩
-      invFun := fun y ↦ ⟨eR.symm y.1, by change eR (eR.symm y.1) ∈ 𝔩R; simp [y.2]⟩
-      left_inv := fun x ↦ Subtype.ext (eR.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (eR.apply_symm_apply y.1)
-      map_add' := fun x y ↦ Subtype.ext (eR.map_add x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (eR.map_smul r x.1)
-      map_lie' := fun {x y} ↦ Subtype.ext (eR.map_lie x.1 y.1) }
+    { toFun := fun x ↦ ⟨eR x.val, x.property⟩
+      invFun := fun y ↦ ⟨eR.symm y.val, by change eR (eR.symm y.val) ∈ 𝔩R; simp [y.property]⟩
+      left_inv := fun x ↦ Subtype.ext (eR.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (eR.apply_symm_apply y.val)
+      map_add' := fun x y ↦ Subtype.ext (eR.map_add x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (eR.map_smul r x.val)
+      map_lie' := fun {x y} ↦ Subtype.ext (eR.map_lie x.val y.val) }
   have _ : LieAlgebra.IsSolvable 𝔩R :=
     isSolvable_lieIdealOfNormalSubgroup (I := 𝓘(ℝ, E)) R hR_closed
   have _ : LieAlgebra.IsSolvable J_R :=
@@ -797,7 +799,7 @@ private def complexLieSubalgebraEquiv {E G : Type*}
       dι Y ∈ complexLieSubalgebra E H hH := by
     rw [mem_complexLieSubalgebra_iff]; intro z
     have h := map_complexLieExp_hom H.subtype hsub (z • Y)
-    rw [map_smul] at h; exact h ▸ (complexLieExp (E := hH.modelSubmodule) (G := H) (z • Y)).2
+    rw [map_smul] at h; exact h ▸ (complexLieExp (E := hH.modelSubmodule) (G := H) (z • Y)).property
   let f : GroupLieAlgebra 𝓘(ℂ, hH.modelSubmodule) H →ₗ⁅ℂ⁆
       complexLieSubalgebra E H hH :=
     { toFun := fun Y ↦ ⟨dι Y, hmem Y⟩
@@ -836,7 +838,7 @@ private lemma complexLieSubalgebraEquiv_val {E G : Type*}
     {H : Subgroup G} (hH : IsComplexLieSubgroup E H)
     (Y : let _ := hH.chartedSpace; GroupLieAlgebra 𝓘(ℂ, hH.modelSubmodule) H) :
     let _ := hH.chartedSpace; let _ := hH.lieGroup
-    (complexLieSubalgebraEquiv hH Y).1 =
+    (complexLieSubalgebraEquiv hH Y).val =
       complexLieHomOfHolomorphic H.subtype hH.mdifferentiable_subtypeVal Y := rfl
 
 /-- **Complex-linearity of the linearizer quotient of a connected complex Lie group** (J. Hilgert
@@ -929,8 +931,8 @@ theorem hilgert_neeb_exists_isMaximalCompactSubgroup {E G : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace G] [ChartedSpace E G] [Group G] [LieGroup 𝓘(ℂ, E) ω G]
     [ConnectedSpace G] :
-    (∃ K : Subgroup G, IsMaximalCompactSubgroup K) ∧
-      ∀ K : Subgroup G, IsMaximalCompactSubgroup K →
+    (∃ K : Subgroup G, Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) K) ∧
+      ∀ K : Subgroup G, Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) K →
         ConnectedSpace K ∧
           (LieAlgebra.IsSolvable (GroupLieAlgebra 𝓘(ℂ, E) G) → IsMulCommutative K) := by
   let _ : LieGroup 𝓘(ℝ, E) ∞ G := lieGroup_real_infty
@@ -939,14 +941,12 @@ theorem hilgert_neeb_exists_isMaximalCompactSubgroup {E G : Type*}
   have hG : TopologicalGroup.IsFiniteDimRealLieGroup G :=
     TopologicalGroup.isFiniteDimRealLieGroup_of_lieGroup (E := E) (G := G)
   obtain ⟨⟨K₀, hK₀⟩, hconn, _⟩ := TopologicalGroup.malcev_iwasawa_exists_conjugate_maxCompact G hG
-  refine ⟨⟨K₀, isMaximalCompactSubgroup_iff.mpr
-      ⟨hK₀.isCompact, fun L hL hle ↦ (hK₀.eq_of_le hL hle).symm⟩⟩, fun K hK ↦ ?_⟩
-  have hK' : K.IsMaximalCompact :=
-    Subgroup.isMaximalCompact_iff.mpr
-      ⟨hK.isCompact, fun L hL hle ↦ ((isMaximalCompactSubgroup_iff.mp hK).2 L hL hle).symm⟩
+  refine ⟨⟨K₀, ⟨hK₀.isCompact, fun L hL hle ↦ (hK₀.eq_of_le hL hle).ge⟩⟩, fun K hK ↦ ?_⟩
+  have hK' : K.IsMaximalCompact := Subgroup.isMaximalCompact_iff.mpr
+    ⟨hK.prop, fun L hL hle ↦ le_antisymm hle (hK.2 hL hle)⟩
   have _ : ConnectedSpace K := hconn K hK'
   exact ⟨inferInstance, fun hsolv ↦
-    @isMulCommutative_of_isCompact_connected_isSolvable E G _ _ _ _ _ _ _ hsolv K hK.isCompact _⟩
+    @isMulCommutative_of_isCompact_connected_isSolvable E G _ _ _ _ _ _ _ hsolv K hK.prop _⟩
 
 /-- **Quotient pushforward of maximal compact subgroups modulo connected normal subgroups**
 (J. Hilgert and K.-H. Neeb, *Structure and Geometry of Lie Groups*, Springer, 2012, Theorem 14.3.13,
@@ -959,18 +959,19 @@ theorem hilgert_neeb_isMaximalCompactSubgroup_map_quotientMk {E G : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace G] [ChartedSpace E G] [Group G] [LieGroup 𝓘(ℂ, E) ω G]
     [ConnectedSpace G] {N : Subgroup G} [N.Normal] (hN : IsComplexLieSubgroup E N)
-    [ConnectedSpace N] {K : Subgroup G} (hK : IsMaximalCompactSubgroup K) :
-    IsMaximalCompactSubgroup (K.map (QuotientGroup.mk' N)) := by
+    [ConnectedSpace N] {K : Subgroup G}
+    (hK : Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) K) :
+    Maximal (fun L : Subgroup (G ⧸ N) ↦ IsCompact (L : Set (G ⧸ N)))
+      (K.map (QuotientGroup.mk' N)) := by
   let _ : LieGroup 𝓘(ℝ, E) ∞ G := lieGroup_real_infty
   let _ : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
   let _ : T2Space G := t2Space_of_complexLieGroup (E := E) (n := ω) (G := G)
   have hG := TopologicalGroup.isFiniteDimRealLieGroup_of_lieGroup (E := E) (G := G)
   have hK' : K.IsMaximalCompact := Subgroup.isMaximalCompact_iff.mpr
-    ⟨hK.isCompact, fun L hL hle ↦ ((isMaximalCompactSubgroup_iff.mp hK).2 L hL hle).symm⟩
+    ⟨hK.prop, fun L hL hle ↦ le_antisymm hle (hK.2 hL hle)⟩
   have hres := TopologicalGroup.hilgert_neeb_maxCompact_map_quotient
     hG N (isComplexLieSubgroup_iff.mp hN).1 K hK'
-  exact isMaximalCompactSubgroup_iff.mpr
-    ⟨hres.isCompact, fun L hL hle ↦ (hres.eq_of_le hL hle).symm⟩
+  exact ⟨hres.isCompact, fun L hL hle ↦ (hres.eq_of_le hL hle).ge⟩
 
 /-- **Closedness and Lie subalgebra of `K*` for a maximal compact subgroup `K`** (J. Hilgert and
 K.-H. Neeb, *Structure and Geometry of Lie Groups*, Springer, 2012, Corollary 14.5.6, p. 556): for
@@ -981,7 +982,8 @@ subalgebra has underlying `ℂ`-submodule `(complexSpanLieSubalgebra E G K).toSu
 theorem hilgert_neeb_isComplexLieSubgroup_complexSpanIntegralSubgroup {E G : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace G] [ChartedSpace E G] [Group G] [LieGroup 𝓘(ℂ, E) ω G]
-    [ConnectedSpace G] {K : Subgroup G} (hK : IsMaximalCompactSubgroup K) :
+    [ConnectedSpace G] {K : Subgroup G}
+    (hK : Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) K) :
     ∃ hKstar : IsComplexLieSubgroup E (complexSpanIntegralSubgroup E G K),
       (complexLieSubalgebra E (complexSpanIntegralSubgroup E G K) hKstar).toSubmodule =
         (let _ : LieGroup 𝓘(ℂ, E) (minSmoothness ℂ 3) G := LieGroup.of_le le_top
@@ -1001,7 +1003,8 @@ complex-linear if and only if:
 megatheorem hilgert_neeb_isComplexLinear_iff_totallyReal_and_semidirect {E G : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace G] [ChartedSpace E G] [Group G] [LieGroup 𝓘(ℂ, E) ω G]
-    [ConnectedSpace G] {K : Subgroup G} (hK : IsMaximalCompactSubgroup K) :
+    [ConnectedSpace G] {K : Subgroup G}
+    (hK : Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) K) :
     IsComplexLinearLieGroup E G ↔
       (∀ X : GroupLieAlgebra 𝓘(ℂ, E) G,
         (∀ z : ℂ, complexLieExp (E := E) (G := G) (z • X) ∈ K) → X = 0) ∧
@@ -1021,7 +1024,7 @@ theorem hilgert_neeb_exists_semidirect_of_isComplexLinear {E G : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace G] [ChartedSpace E G] [Group G] [LieGroup 𝓘(ℂ, E) ω G]
     [ConnectedSpace G] (hG : IsComplexLinearLieGroup E G)
-    {K : Subgroup G} (hK : IsMaximalCompactSubgroup K) :
+    {K : Subgroup G} (hK : Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) K) :
     ∃ (B : Subgroup G) (_ : B.Normal) (hB : IsComplexLieSubgroup E B),
       SimplyConnectedSpace B ∧
         LieAlgebra.IsSolvable (complexLieSubalgebra E B hB) ∧
@@ -1039,7 +1042,8 @@ subalgebra satisfying `G = B * K*` and `B ⊓ K* = ⊥`, then `G` is complex-lin
 theorem hilgert_neeb_isComplexLinear_of_semidirect {E G : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [TopologicalSpace G] [ChartedSpace E G] [Group G] [LieGroup 𝓘(ℂ, E) ω G]
-    [ConnectedSpace G] {K : Subgroup G} (hK : IsMaximalCompactSubgroup K)
+    [ConnectedSpace G] {K : Subgroup G}
+    (hK : Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) K)
     (hKstar : IsComplexLieSubgroup E (complexSpanIntegralSubgroup E G K))
     (hKstar_lin : let _ := hKstar.chartedSpace
       IsComplexLinearLieGroup hKstar.modelSubmodule (complexSpanIntegralSubgroup E G K))
@@ -1054,7 +1058,7 @@ theorem hilgert_neeb_isComplexLinear_of_semidirect {E G : Type*}
     ⟨fun X hX ↦ ?_, B, inferInstance, hB, inferInstance, inferInstance, hmul, hdisj⟩
   have hX_real : realificationDerivationEquiv (E := E) (G := G) X ∈
       lieSubalgebraOfSubgroup (I := 𝓘(ℝ, E)) K := by
-    rw [mem_lieSubalgebraOfSubgroup hK.isCompact.isClosed]
+    rw [mem_lieSubalgebraOfSubgroup hK.prop.isClosed]
     intro t; rw [← map_smul, ← complexLieExp_def]; simpa [Complex.real_smul] using hX (t : ℂ)
   have hX_span : X ∈ complexSpanLieSubalgebra E G K := by
     simpa only [LinearEquiv.symm_apply_apply] using
@@ -1075,7 +1079,7 @@ theorem hilgert_neeb_isComplexLinear_of_semidirect {E G : Type*}
     have hcomp : IsCompact (g '' ((Subtype.val : complexSpanIntegralSubgroup E G K → G) ⁻¹'
         (K : Set G))) :=
       (hKstar.isClosedEmbedding_subtypeVal.isCompact_preimage
-        hK.isCompact).image hρ_diff.continuous
+        hK.prop).image hρ_diff.continuous
     refine hcomp.isBounded.subset ?_; rintro _ ⟨z, rfl⟩; exact ⟨γ z, hX z, rfl⟩
   refine eq_zero_of_complexLieExp_smul_eq_one fun z ↦ ?_
   have hγz : γ z = γ 0 := hρ_inj (Units.ext (hf_diff.apply_eq_apply_of_bounded hbdd z 0))
@@ -1148,9 +1152,8 @@ theorem hilgert_neeb_isComplexLinear_of_finite_central_quotient {E G : Type*}
   have hZ_le_K : Z ≤ K := by
     have hKZ_comp : IsCompact ((K ⊔ Z : Subgroup G) : Set G) := by
       rw [Subgroup.mul_normal K Z]
-      exact hK.isCompact.mul (Set.toFinite (Z : Set G)).isCompact
-    have hKZ := (isMaximalCompactSubgroup_iff.mp hK).2 (K ⊔ Z) hKZ_comp le_sup_left
-    exact le_sup_right.trans hKZ.le
+      exact hK.prop.mul (Set.toFinite (Z : Set G)).isCompact
+    exact le_sup_right.trans (hK.2 hKZ_comp le_sup_left)
   have hmem_map (H : Subgroup G) (hZH : Z ≤ H) (g : G) : q g ∈ H.map q ↔ g ∈ H := by
     refine ⟨fun ⟨k, hk, hkg⟩ ↦ ?_, fun hg ↦ ⟨g, hg, rfl⟩⟩
     have hinv : k⁻¹ * g ∈ Z := by
@@ -1182,12 +1185,11 @@ theorem hilgert_neeb_isComplexLinear_of_finite_central_quotient {E G : Type*}
     exact Set.mem_iUnion₂.mpr
       ⟨y, hy_t, Set.mem_iUnion₂.mpr ⟨_, hz, q g, hqg_C, by simp⟩⟩
   let K_Q : Subgroup (G ⧸ Z) := K.map q
-  have hK_Q : IsMaximalCompactSubgroup K_Q := by
-    refine isMaximalCompactSubgroup_iff.mpr ⟨hK.isCompact.image hq_cont, fun L hL hle ↦ ?_⟩
-    have hcomap_eq : L.comap q = K := (isMaximalCompactSubgroup_iff.mp hK).2
-      (L.comap q) (hcomap_compact L hL) fun g hg ↦ hle ⟨g, hg, rfl⟩
-    ext y; obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective Z y
-    change g ∈ L.comap q ↔ q g ∈ K.map q; rw [hcomap_eq, hmem_map K hZ_le_K]
+  have hK_Q : Maximal (fun L : Subgroup (G ⧸ Z) ↦ IsCompact (L : Set (G ⧸ Z))) K_Q := by
+    refine ⟨hK.prop.image hq_cont, fun L hL hle ↦ ?_⟩
+    have hcomap_le : L.comap q ≤ K := hK.2 (hcomap_compact L hL) fun g hg ↦ hle ⟨g, hg, rfl⟩
+    intro y hy; obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective Z y
+    exact ⟨g, hcomap_le hy, rfl⟩
   obtain ⟨hTR_Q, B_Q, hB_Q_norm, hB_Q, hB_Q_sc, hB_Q_solv, hmul_Q, hdisj_Q⟩ :=
     (hilgert_neeb_isComplexLinear_iff_totallyReal_and_semidirect hK_Q).mp hQuot
   let dq := complexLieHomOfHolomorphic q hZ.mdifferentiable_quotientMk
@@ -1228,7 +1230,7 @@ theorem hilgert_neeb_isComplexLinear_of_finite_central_quotient {E G : Type*}
         change dq (r.symm D) ∈ (complexSpanLieSubalgebra _ _ K_Q).toSubmodule
         rw [complexSpanLieSubalgebra_toSubmodule]
         refine Submodule.subset_span ⟨r' (dq (r.symm D)), ?_, r'.symm_apply_apply _⟩
-        rw [SetLike.mem_coe, mem_lieSubalgebraOfSubgroup hK_Q.isCompact.isClosed]; intro t
+        rw [SetLike.mem_coe, mem_lieSubalgebraOfSubgroup hK_Q.prop.isClosed]; intro t
         have hexp : lieExp (I := 𝓘(ℝ, E ⧸ hZ.modelSubmodule)) (t • r' (dq (r.symm D))) =
             q (lieExp (I := 𝓘(ℝ, E)) (t • D)) := by
           rw [← map_smul, ← complexLieExp_def,
@@ -1238,18 +1240,18 @@ theorem hilgert_neeb_isComplexLinear_of_finite_central_quotient {E G : Type*}
             show (t : ℂ) • r.symm D = t • r.symm D from (algebraMap_smul ℂ t _).symm,
             map_smul, r.apply_symm_apply]
         exact hexp ▸ ⟨_, lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup
-          hK.isCompact.isClosed hD t, rfl⟩
+          hK.prop.isClosed hD t, rfl⟩
       · rw [complexSpanLieSubalgebra_toSubmodule, Submodule.span_le]
         rintro _ ⟨D', hD', rfl⟩
         obtain ⟨X, hX⟩ := hdq_bij.2 (r'.symm D'); refine ⟨X, ?_, hX⟩
         have hXr : r X ∈ lieSubalgebraOfSubgroup (I := 𝓘(ℝ, E)) K := by
-          rw [mem_lieSubalgebraOfSubgroup hK.isCompact.isClosed]; intro t
+          rw [mem_lieSubalgebraOfSubgroup hK.prop.isClosed]; intro t
           rw [← hmem_map K hZ_le_K, ← map_smul, ← complexLieExp_def,
             show t • X = (t : ℂ) • X from (algebraMap_smul ℂ t X).symm,
             map_complexLieExp_hom q hZ.mdifferentiable_quotientMk, map_smul, hX,
             complexLieExp_def, show (t : ℂ) • r'.symm D' = t • r'.symm D' from
               (algebraMap_smul ℂ t _).symm, map_smul, r'.apply_symm_apply]
-          exact lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup hK_Q.isCompact.isClosed hD' t
+          exact lieExp_smul_mem_of_mem_lieSubalgebraOfSubgroup hK_Q.prop.isClosed hD' t
         simpa only [SetLike.mem_coe, LieSubalgebra.mem_toSubmodule, r,
           LinearEquiv.symm_apply_apply] using mem_complexSpanLieSubalgebra_of_mem_real hXr
     rw [complexSpanIntegralSubgroup_def, complexSpanIntegralSubgroup_def, MonoidHom.map_closure]
@@ -1268,7 +1270,7 @@ theorem hilgert_neeb_isComplexLinear_of_finite_central_quotient {E G : Type*}
         complexSpanIntegralSubgroup E G K := by
     rw [← hKstar_map]; ext g
     exact hmem_map _ (hZ_le_K.trans
-      (le_complexSpanIntegralSubgroup_of_isClosed_connected hK.isCompact.isClosed)) g
+      (le_complexSpanIntegralSubgroup_of_isClosed_connected hK.prop.isClosed)) g
   let hB_pre := hB_Q.comap q hZ.mdifferentiable_quotientMk
   let B : Subgroup G :=
     (Subgroup.connectedComponentOfOne (B_Q.comap q)).map (B_Q.comap q).subtype
@@ -1276,11 +1278,11 @@ theorem hilgert_neeb_isComplexLinear_of_finite_central_quotient {E G : Type*}
   have hB_norm : B.Normal := hB_pre.normal_connectedComponentOfOne
   have hB_conn : ConnectedSpace B := isConnected_iff_connectedSpace.mp
     ((show (B : Set G) = Subtype.val '' connectedComponent (1 : B_Q.comap q) from rfl) ▸
-      isConnected_connectedComponent.image _ continuous_subtype_val.continuousOn)
-  have hB_le_pre : B ≤ B_Q.comap q := by rintro g ⟨x, _, rfl⟩; exact x.2
+      isConnected_connectedComponent.image _ continuous_subtypeVal.continuousOn)
+  have hB_le_pre : B ≤ B_Q.comap q := by rintro g ⟨x, _, rfl⟩; exact x.property
   let _ := hB.chartedSpace; let _ := hB.lieGroup
   let _ := hB_Q.chartedSpace; let _ := hB_Q.lieGroup
-  let qB : B →* B_Q := (q.comp B.subtype).codRestrict B_Q fun x ↦ hB_le_pre x.2
+  let qB : B →* B_Q := (q.comp B.subtype).codRestrict B_Q fun x ↦ hB_le_pre x.property
   have hqB_diff : MDifferentiable 𝓘(ℂ, hB.modelSubmodule) 𝓘(ℂ, hB_Q.modelSubmodule) qB :=
     hB_Q.mdifferentiable_into_iff.mpr
       (hZ.mdifferentiable_quotientMk.comp hB.mdifferentiable_subtypeVal)
@@ -1295,10 +1297,10 @@ theorem hilgert_neeb_isComplexLinear_of_finite_central_quotient {E G : Type*}
   let eAlg : complexLieSubalgebra E B hB ≃ₗ⁅ℂ⁆
       complexLieSubalgebra (E ⧸ hZ.modelSubmodule) B_Q hB_Q :=
     LieEquiv.ofBijective
-      { toFun := fun X ↦ ⟨dq X.1, (hB_alg_iff X.1).mp X.2⟩
-        map_add' := fun X Y ↦ Subtype.ext (dq.map_add X.1 Y.1)
-        map_smul' := fun c X ↦ Subtype.ext (dq.map_smul c X.1)
-        map_lie' := fun {X Y} ↦ Subtype.ext (dq.map_lie X.1 Y.1) }
+      { toFun := fun X ↦ ⟨dq X.val, (hB_alg_iff X.val).mp X.property⟩
+        map_add' := fun X Y ↦ Subtype.ext (dq.map_add X.val Y.val)
+        map_smul' := fun c X ↦ Subtype.ext (dq.map_smul c X.val)
+        map_lie' := fun {X Y} ↦ Subtype.ext (dq.map_lie X.val Y.val) }
       ⟨fun _ _ h ↦ Subtype.ext (hdq_bij.1 (congrArg Subtype.val h)), fun ⟨Y, hY⟩ ↦ by
         obtain ⟨X, rfl⟩ := hdq_bij.2 Y; exact ⟨⟨X, (hB_alg_iff X).mpr hY⟩, rfl⟩⟩
   have hB_solv : LieAlgebra.IsSolvable (complexLieSubalgebra E B hB) :=
@@ -1309,18 +1311,18 @@ theorem hilgert_neeb_isComplexLinear_of_finite_central_quotient {E G : Type*}
         eBQ (complexLieHomOfHolomorphic qB hqB_diff X) = eAlg (eB X) := fun X ↦ by
       apply Subtype.ext
       have h1 : (fun z : ℂ ↦ complexLieExp (E := E ⧸ hZ.modelSubmodule) (G := G ⧸ Z)
-          (z • (eBQ (complexLieHomOfHolomorphic qB hqB_diff X)).1)) =
+          (z • (eBQ (complexLieHomOfHolomorphic qB hqB_diff X)).val)) =
           (fun z : ℂ ↦ complexLieExp (E := E ⧸ hZ.modelSubmodule) (G := G ⧸ Z)
-            (z • (eAlg (eB X)).1)) := funext fun z ↦ by
+            (z • (eAlg (eB X)).val)) := funext fun z ↦ by
         have hL : complexLieExp (E := E ⧸ hZ.modelSubmodule) (G := G ⧸ Z)
-            (z • (eBQ (complexLieHomOfHolomorphic qB hqB_diff X)).1) =
+            (z • (eBQ (complexLieHomOfHolomorphic qB hqB_diff X)).val) =
             B_Q.subtype (qB (complexLieExp (E := hB.modelSubmodule) (G := B) (z • X))) := by
           rw [map_complexLieExp_hom qB hqB_diff, map_complexLieExp_hom B_Q.subtype
             hB_Q.mdifferentiable_subtypeVal, map_smul, map_smul]
           exact congrArg (fun W ↦ complexLieExp (z • W))
             (complexLieSubalgebraEquiv_val hB_Q _)
         have hR : complexLieExp (E := E ⧸ hZ.modelSubmodule) (G := G ⧸ Z)
-            (z • (eAlg (eB X)).1) =
+            (z • (eAlg (eB X)).val) =
             q (B.subtype (complexLieExp (E := hB.modelSubmodule) (G := B) (z • X))) := by
           rw [map_complexLieExp_hom B.subtype hB.mdifferentiable_subtypeVal,
             map_complexLieExp_hom q hZ.mdifferentiable_quotientMk, map_smul, map_smul]
@@ -1363,8 +1365,8 @@ theorem hilgert_neeb_isComplexLinear_of_finite_central_quotient {E G : Type*}
       fun g ↦ ?_, ?_⟩
   · obtain ⟨bq, hbq, lq, hlq, hgq⟩ := hmul_Q (q g)
     obtain ⟨b, hb⟩ := hqB_bij.2 ⟨bq, hbq⟩
-    have hqb : q b.1 = bq := congrArg Subtype.val hb
-    refine ⟨b.1, b.2, b.1⁻¹ * g, ?_, (mul_inv_cancel_left b.1 g).symm⟩
+    have hqb : q b.val = bq := congrArg Subtype.val hb
+    refine ⟨b.val, b.property, b.val⁻¹ * g, ?_, (mul_inv_cancel_left b.val g).symm⟩
     rw [← hKstar_comap, Subgroup.mem_comap, map_mul, map_inv, hqb, hgq, inv_mul_cancel_left]
     exact hlq
   · rw [eq_bot_iff]; rintro g ⟨hgB, hgK⟩
@@ -1449,7 +1451,7 @@ theorem isComplexLinearLieGroup_quotient_linearizer_units_prod_gaussianComplexTo
     have hcl : IsClopen s :=
       ⟨isClosed_singleton, isClosed_compl_iff.mp (Set.toFinite sᶜ).isClosed⟩
     obtain h0 | huniv := isClopen_iff.mp hcl
-    · exact Set.singleton_ne_empty _ h0
+    · exact (Set.singleton_nonempty _).ne_empty h0
     · obtain ⟨x, hx⟩ := exists_ne (1 : GaussianComplexTorus)
       exact hx (Set.mem_singleton_iff.mp (show x ∈ s from huniv.symm ▸ Set.mem_univ x))
   have hinf_L : Infinite L := by
@@ -1458,7 +1460,7 @@ theorem isComplexLinearLieGroup_quotient_linearizer_units_prod_gaussianComplexTo
       rw [complexLinearizer_units_prod_gaussianComplexTorus, Subgroup.mem_prod]
       exact ⟨Subgroup.one_mem _, Subgroup.mem_top t⟩
     exact Infinite.of_injective (fun t : GaussianComplexTorus ↦ (⟨(1, t), hmem t⟩ : L))
-      fun _ _ h ↦ congrArg (fun x : L ↦ x.1.2) h
+      fun _ _ h ↦ congrArg (fun x : L ↦ x.val.2) h
   have hL_ker : L = fstH.ker := by
     dsimp only [L, G]; rw [complexLinearizer_units_prod_gaussianComplexTorus]
     ext ⟨z, t⟩; simp [fstH, Subgroup.mem_prod]

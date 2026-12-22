@@ -396,10 +396,10 @@ theorem TauCeti.IsProConstructible.exists_mem_subset_of_subset_biUnion_isThomaso
     (hW : ∀ i ∈ c, IsThomasonSubset (W i)) (hcov : Z ⊆ ⋃ i ∈ c, W i) :
     ∃ j ∈ c, Z ⊆ W j := by
   have : Nonempty c := hc.to_subtype
-  have hcov' : Z ⊆ ⋃ i : c, W i.1 := by simpa only [biUnion_eq_iUnion] using hcov
+  have hcov' : Z ⊆ ⋃ i : c, W i.val := by simpa only [biUnion_eq_iUnion] using hcov
   obtain ⟨⟨j, hjc⟩, hZW⟩ :=
     TauCeti.IsProConstructible.exists_subset_of_subset_iUnion_isThomasonSubset
-      hZ hdir.directed_val (fun i ↦ hW i.1 i.2) hcov'
+      hZ hdir.directed_val (fun i ↦ hW i.val i.property) hcov'
   exact ⟨j, hjc, hZW⟩
 
 /-- In a compact, quasi-sober, quasi-separated prespectral space, if a closed subset
@@ -426,7 +426,7 @@ theorem TauCeti.IsProConstructible.exists_isClosed_isCompact_compl_subset_of_isT
   have hdir : Directed (· ⊆ ·) ((↑) : S → Set X) :=
     (IsThomasonSubset.directedOn_closed_isCompact_compl_subset W).directed_val
   have hS : ∀ V : S, IsThomasonSubset (V : Set X) :=
-    fun V ↦ IsClosed.isThomasonSubset_of_isCompact_compl V.2.1.1 V.2.1.2
+    fun V ↦ IsClosed.isThomasonSubset_of_isCompact_compl V.property.1.1 V.property.1.2
   have hcov : Z ⊆ ⋃ V : S, (V : Set X) := by
     rw [← sUnion_eq_iUnion, ← hW.eq_sUnion_closed_isCompact_compl_subset]
     exact hZW

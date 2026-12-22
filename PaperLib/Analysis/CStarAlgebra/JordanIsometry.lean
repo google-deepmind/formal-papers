@@ -40,6 +40,11 @@ $C^*$-algebras, and the concrete $2 \times 2$ matrix transpose witness on
 * Concrete non-commutative witness: `CStarAlgebra.cstarMatrixTwoTranspose`,
   `CStarAlgebra.isJordanIso_cstarMatrixTwoTranspose`,
   `CStarAlgebra.cstarMatrixTwoTranspose_witness`.
+
+## References
+
+* Michiya Mori, Shiho Oi, *Multiplicatively spectrum-preserving maps on $C^{*}$-algebras*,
+  arXiv:2404.04563 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,12 +65,12 @@ variable {A : Type*} [Ring A] [StarRing A] [Algebra ℝ A] [StarModule ℝ A]
 noncomputable def jordanMul (a b : selfAdjoint A) : selfAdjoint A :=
   ⟨(2⁻¹ : ℝ) • ((a : A) * (b : A) + (b : A) * (a : A)), by
     rw [selfAdjoint.mem_iff, star_smul, star_trivial, star_add, star_mul, star_mul,
-      a.2.star_eq, b.2.star_eq, add_comm]⟩
+      a.property.star_eq, b.property.star_eq, add_comm]⟩
 
 /-- Definitional unfolding of `selfAdjoint.jordanMul`. -/
 theorem jordanMul_def (a b : selfAdjoint A) :
     jordanMul a b = ⟨(2⁻¹ : ℝ) • ((a : A) * (b : A) + (b : A) * (a : A)),
-      (jordanMul a b).2⟩ := rfl
+      (jordanMul a b).property⟩ := rfl
 
 @[simp, grind =]
 theorem val_jordanMul (a b : selfAdjoint A) :
@@ -309,9 +314,9 @@ $*$-preserving on $A$. -/
 theorem complexify_star (J : selfAdjoint A →ₗ[ℝ] selfAdjoint B) (x : A) :
     complexify J (star x) = star (complexify J x) := by
   conv_lhs => rw [← realPart_add_I_smul_imaginaryPart x]
-  simp only [star_add, star_smul, (ℜ x).2.star_eq, (ℑ x).2.star_eq, Complex.star_def,
+  simp only [star_add, star_smul, (ℜ x).property.star_eq, (ℑ x).property.star_eq, Complex.star_def,
     Complex.conj_I, neg_smul, ← sub_eq_add_neg, map_sub, map_smul, complexify_coe]
-  rw [complexify_def, star_add, star_smul, (J (ℜ x)).2.star_eq, (J (ℑ x)).2.star_eq,
+  rw [complexify_def, star_add, star_smul, (J (ℜ x)).property.star_eq, (J (ℑ x)).property.star_eq,
     Complex.star_def, Complex.conj_I, neg_smul, sub_eq_add_neg]
 
 /-- Uniqueness of complexification: any $\mathbb{C}$-linear map extending $J$ on `selfAdjoint A`
@@ -509,8 +514,9 @@ theorem IsJordanIso.spectrum_mul_eq {J : selfAdjoint A →ₗ[ℝ] selfAdjoint B
   by_cases hμ : μ = 0
   · subst hμ
     simp only [map_zero, zero_sub, IsUnit.neg_iff]
-    rw [isSelfAdjoint_isUnit_mul_iff (J a).2 (J b).2,
-      isSelfAdjoint_isUnit_mul_iff a.2 b.2, ← complexify_coe J a, ← complexify_coe J b,
+    rw [isSelfAdjoint_isUnit_mul_iff (J a).property (J b).property,
+      isSelfAdjoint_isUnit_mul_iff a.property b.property, ← complexify_coe J a, ← complexify_coe J
+          b,
       hunit_iff (a : A), hunit_iff (b : A)]
   · rw [← complexify_coe J a, ← complexify_coe J b]
     change IsUnit (algebraMap ℂ B μ - Φ (a : A) * Φ (b : A)) ↔
@@ -537,7 +543,7 @@ private lemma isJordanHom_norm_map_le {K : selfAdjoint C →ₗ[ℝ] selfAdjoint
     (hK : IsJordanHom K) (x : selfAdjoint C) : ‖K x‖ ≤ ‖x‖ := by
   have hΦ : VonNeumannAlgebra.IsJordanStarHom (complexify K) :=
     (isJordanStarHom_complexify_iff K).mpr hK
-  have h := hΦ.norm_map_le_of_isSelfAdjoint x.2
+  have h := hΦ.norm_map_le_of_isSelfAdjoint x.property
   rwa [complexify_coe] at h
 
 /-- Every Jordan isomorphism between the self-adjoint parts of unital $C^*$-algebras is
@@ -593,7 +599,7 @@ private lemma nonneg_map_of_linearIsometryEquiv_of_map_one
         rw [norm_smul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 2⁻¹)]
         exact mul_le_of_le_one_right (by positivity) (norm_one_le_one_cstar A)
       have hsa : IsSelfAdjoint ((y : A) - (2⁻¹ : ℝ) • (1 : A)) :=
-        (y - (2⁻¹ : ℝ) • (1 : selfAdjoint A)).2
+        (y - (2⁻¹ : ℝ) • (1 : selfAdjoint A)).property
       calc ‖(y : A) - (2⁻¹ : ℝ) • (1 : A)‖
           ≤ max ‖-((2⁻¹ : ℝ) • (1 : A))‖ ‖(2⁻¹ : ℝ) • (1 : A)‖ :=
             hsa.norm_le_max_of_le_of_le hlow hhigh
@@ -608,7 +614,7 @@ private lemma nonneg_map_of_linearIsometryEquiv_of_map_one
       rwa [L.norm_map]
     have hLy0 : 0 ≤ (L y : B) := by
       let w : B := (2⁻¹ : ℝ) • (1 : B) - (L y : B)
-      have hw_sa : IsSelfAdjoint w := ((2⁻¹ : ℝ) • (1 : selfAdjoint B) - L y).2
+      have hw_sa : IsSelfAdjoint w := ((2⁻¹ : ℝ) • (1 : selfAdjoint B) - L y).property
       have hw_le : w ≤ (2⁻¹ : ℝ) • (1 : B) := by
         calc w ≤ algebraMap ℝ B ‖w‖ := hw_sa.le_algebraMap_norm_self
           _ = ‖w‖ • (1 : B) := Algebra.algebraMap_eq_smul_one ‖w‖
@@ -753,7 +759,7 @@ private lemma map_sq_le_of_unitInterval [PartialOrder A] [StarOrderedRing A]
     have hS_nonneg : 0 ≤ S := by
       refine Finset.sum_nonneg fun k _ ↦ ?_
       have hsa : star ((N : ℝ) • y - (k : ℝ) • (1 : B)) = (N : ℝ) • y - (k : ℝ) • (1 : B) :=
-        ((N : ℝ) • L u - (k : ℝ) • (1 : selfAdjoint B)).2.star_eq
+        ((N : ℝ) • L u - (k : ℝ) • (1 : selfAdjoint B)).property.star_eq
       nth_rw 1 [← hsa]
       exact star_left_conjugate_nonneg (hp_nonneg N k) _
     have hcoe_sumA (s : Finset ℕ) (f : ℕ → selfAdjoint A) :
@@ -862,12 +868,12 @@ theorem isJordanIso_of_linearIsometryEquiv_of_map_one
       calc -(r • (1 : A)) ≤ -(‖(a : A)‖ • (1 : A)) :=
             neg_le_neg (smul_le_smul_of_nonneg_right hr_ge zero_le_one)
         _ = -algebraMap ℝ A ‖(a : A)‖ := by rw [Algebra.algebraMap_eq_smul_one]
-        _ ≤ (a : A) := a.2.neg_algebraMap_norm_le_self
+        _ ≤ (a : A) := a.property.neg_algebraMap_norm_le_self
     exact smul_nonneg (inv_nonneg.mpr h2r_pos.le) (neg_le_iff_add_nonneg.mp ha_ge)
   have hu1 : (u : A) ≤ 1 := by
     have ha_le : (a : A) + r • (1 : A) ≤ (2 * r) • (1 : A) := by
       have h1 : (a : A) ≤ r • (1 : A) := by
-        calc (a : A) ≤ algebraMap ℝ A ‖(a : A)‖ := a.2.le_algebraMap_norm_self
+        calc (a : A) ≤ algebraMap ℝ A ‖(a : A)‖ := a.property.le_algebraMap_norm_self
           _ = ‖(a : A)‖ • (1 : A) := Algebra.algebraMap_eq_smul_one _
           _ ≤ r • (1 : A) := smul_le_smul_of_nonneg_right hr_ge zero_le_one
       calc (a : A) + r • (1 : A) ≤ r • (1 : A) + r • (1 : A) := add_le_add h1 le_rfl
@@ -908,7 +914,7 @@ theorem map_one_sq_eq_one_of_linearIsometryEquiv (L : selfAdjoint A ≃ₗᵢ[�
     have hle (w : selfAdjoint A) (hw : ‖w‖ ≤ 1) : 0 ≤ 1 - (w : A) := by
       have hw' : ‖(w : A)‖ ≤ 1 := hw
       refine sub_nonneg.mpr ?_
-      calc (w : A) ≤ algebraMap ℝ A ‖(w : A)‖ := w.2.le_algebraMap_norm_self
+      calc (w : A) ≤ algebraMap ℝ A ‖(w : A)‖ := w.property.le_algebraMap_norm_self
         _ = ‖(w : A)‖ • (1 : A) := Algebra.algebraMap_eq_smul_one _
         _ ≤ 1 := by
               simpa only [one_smul] using smul_le_smul_of_nonneg_right hw' (zero_le_one' A)
@@ -931,7 +937,7 @@ theorem map_one_sq_eq_one_of_linearIsometryEquiv (L : selfAdjoint A ≃ₗᵢ[�
     exact norm_one_le_one_cstar A
   have hs_normB : ‖(s : B)‖ ≤ 1 := hs_norm
   have hs_le1 : (s : B) ≤ 1 := by
-    calc (s : B) ≤ algebraMap ℝ B ‖(s : B)‖ := s.2.le_algebraMap_norm_self
+    calc (s : B) ≤ algebraMap ℝ B ‖(s : B)‖ := s.property.le_algebraMap_norm_self
       _ = ‖(s : B)‖ • (1 : B) := Algebra.algebraMap_eq_smul_one _
       _ ≤ 1 := by
             simpa only [one_smul] using smul_le_smul_of_nonneg_right hs_normB (zero_le_one' B)
@@ -940,11 +946,11 @@ theorem map_one_sq_eq_one_of_linearIsometryEquiv (L : selfAdjoint A ≃ₗᵢ[�
           refine neg_le_neg ?_
           simpa only [one_smul] using smul_le_smul_of_nonneg_right hs_normB (zero_le_one' B)
       _ = -algebraMap ℝ B ‖(s : B)‖ := by rw [Algebra.algebraMap_eq_smul_one]
-      _ ≤ (s : B) := s.2.neg_algebraMap_norm_le_self
+      _ ≤ (s : B) := s.property.neg_algebraMap_norm_le_self
   have h1_sub_sq : 0 ≤ 1 - (s : B) ^ 2 := by
     have hsq0 : 0 ≤ (s : B) ^ 2 := by
       rw [sq]
-      nth_rw 1 [← s.2.star_eq]
+      nth_rw 1 [← s.property.star_eq]
       exact star_mul_self_nonneg (s : B)
     have hsq_norm : ‖(s : B) ^ 2‖ ≤ 1 := by
       calc ‖(s : B) ^ 2‖ ≤ ‖(s : B)‖ ^ 2 := norm_pow_le' _ (by norm_num)
@@ -956,7 +962,7 @@ theorem map_one_sq_eq_one_of_linearIsometryEquiv (L : selfAdjoint A ≃ₗᵢ[�
   let v : selfAdjoint B := s - d
   have hnorm_of_bounds (w : selfAdjoint B) (hlow : (-1 : B) ≤ (w : B)) (hhigh : (w : B) ≤ 1) :
       ‖w‖ ≤ 1 := by
-    calc ‖(w : B)‖ ≤ max ‖(-1 : B)‖ ‖(1 : B)‖ := w.2.norm_le_max_of_le_of_le hlow hhigh
+    calc ‖(w : B)‖ ≤ max ‖(-1 : B)‖ ‖(1 : B)‖ := w.property.norm_le_max_of_le_of_le hlow hhigh
       _ ≤ 1 := by rw [norm_neg, max_self]; exact norm_one_le_one_cstar B
   have hu_norm : ‖u‖ ≤ 1 := by
     refine hnorm_of_bounds u ?_ ?_
@@ -970,7 +976,7 @@ theorem map_one_sq_eq_one_of_linearIsometryEquiv (L : selfAdjoint A ≃ₗᵢ[�
     · rw [← sub_nonneg]
       have hrew : 1 - (u : B) = (2⁻¹ : ℝ) • (star (1 - (s : B)) * (1 - (s : B))) := by
         simp only [u, d, AddSubgroup.coe_add, val_smul, AddSubgroup.coe_sub, val_one, val_pow,
-          star_sub, star_one, s.2.star_eq, sub_mul, mul_sub, one_mul, mul_one]
+          star_sub, star_one, s.property.star_eq, sub_mul, mul_sub, one_mul, mul_one]
         rw [← sq (s : B)]
         nth_rw 1 [← one_smul ℝ (1 : B)]
         module
@@ -981,7 +987,7 @@ theorem map_one_sq_eq_one_of_linearIsometryEquiv (L : selfAdjoint A ≃ₗᵢ[�
     · rw [← sub_nonneg]
       have hrew : (v : B) - (-1 : B) = (2⁻¹ : ℝ) • (star (1 + (s : B)) * (1 + (s : B))) := by
         simp only [v, d, AddSubgroup.coe_sub, val_smul, val_one, val_pow, star_add, star_one,
-          s.2.star_eq, sub_neg_eq_add, add_mul, mul_add, one_mul, mul_one]
+          s.property.star_eq, sub_neg_eq_add, add_mul, mul_add, one_mul, mul_one]
         rw [← sq (s : B)]
         nth_rw 2 [← one_smul ℝ (1 : B)]
         module
@@ -1017,7 +1023,7 @@ B_{\mathrm{sa}}$ between the self-adjoint parts of unital $C^*$-algebras, $L(1)$
 element of $B$. -/
 theorem map_one_mem_unitary_of_linearIsometryEquiv (L : selfAdjoint A ≃ₗᵢ[ℝ] selfAdjoint B) :
     (L 1 : B) ∈ unitary B := by
-  rw [Unitary.mem_iff, (L 1).2.star_eq, ← sq]
+  rw [Unitary.mem_iff, (L 1).property.star_eq, ← sq]
   exact ⟨map_one_sq_eq_one_of_linearIsometryEquiv L, map_one_sq_eq_one_of_linearIsometryEquiv L⟩
 
 /-- For any surjective $\mathbb{R}$-linear isometry $L : A_{\mathrm{sa}} \simeq_{\ell i}
@@ -1032,7 +1038,7 @@ theorem map_one_mem_center_of_linearIsometryEquiv (L : selfAdjoint A ≃ₗᵢ[�
     let z : B := Complex.I • ((s : B) * (y : B) - (y : B) * (s : B))
     have hz_sa : IsSelfAdjoint z := by
       change star z = z
-      simp only [z, star_smul, star_sub, star_mul, s.2.star_eq, y.2.star_eq,
+      simp only [z, star_smul, star_sub, star_mul, s.property.star_eq, y.property.star_eq,
         Complex.star_def, Complex.conj_I, neg_smul, ← smul_neg, neg_sub]
     have hanti : (s : B) * z + z * (s : B) = 0 := by
       simp only [z, mul_smul_comm, smul_mul_assoc, mul_sub, sub_mul, ← smul_add]
@@ -1057,7 +1063,7 @@ theorem map_one_mem_center_of_linearIsometryEquiv (L : selfAdjoint A ≃ₗᵢ[�
         rw [L.symm.norm_map, hz₁_norm]
       have hA_nontriv : Nontrivial A :=
         ⟨(a : A), 0, fun h0 ↦ by rw [h0, norm_zero] at ha_norm; norm_num at ha_norm⟩
-      have hspec := norm_or_neg_norm_mem_spectrum (a : A) a.2
+      have hspec := norm_or_neg_norm_mem_spectrum (a : A) a.property
       rw [ha_norm] at hspec
       have hB_one : ‖(1 : B)‖ ≤ 1 := by
         obtain (_ | _) := subsingleton_or_nontrivial B
@@ -1078,7 +1084,7 @@ theorem map_one_mem_center_of_linearIsometryEquiv (L : selfAdjoint A ≃ₗᵢ[�
             _ = ‖(s : B) + (z₁ : B)‖ := by simp [s, a]
         rw [hL_norm] at h2le
         have hsq_le : ‖(s : B) + (z₁ : B)‖ ^ 2 ≤ 2 := by
-          rw [sq, ← CStarRing.norm_star_mul_self, star_add, s.2.star_eq, z₁.2.star_eq]
+          rw [sq, ← CStarRing.norm_star_mul_self, star_add, s.property.star_eq, z₁.property.star_eq]
           have hexp : ((s : B) + (z₁ : B)) * ((s : B) + (z₁ : B)) =
               (1 : B) + (z₁ : B) * (z₁ : B) := by
             calc ((s : B) + (z₁ : B)) * ((s : B) + (z₁ : B))
@@ -1106,7 +1112,7 @@ theorem map_one_mem_center_of_linearIsometryEquiv (L : selfAdjoint A ≃ₗᵢ[�
             _ = ‖(s : B) - (z₁ : B)‖ := by simp [s, a]
         rw [hL_norm] at h2le
         have hsq_le : ‖(s : B) - (z₁ : B)‖ ^ 2 ≤ 2 := by
-          rw [sq, ← CStarRing.norm_star_mul_self, star_sub, s.2.star_eq, z₁.2.star_eq]
+          rw [sq, ← CStarRing.norm_star_mul_self, star_sub, s.property.star_eq, z₁.property.star_eq]
           have hexp : ((s : B) - (z₁ : B)) * ((s : B) - (z₁ : B)) =
               (1 : B) + (z₁ : B) * (z₁ : B) := by
             calc ((s : B) - (z₁ : B)) * ((s : B) - (z₁ : B))
@@ -1140,7 +1146,7 @@ noncomputable def kadisonJordanEquiv (L : selfAdjoint A ≃ₗᵢ[ℝ] selfAdjoi
   have hs_center : ∀ b : B, b * (s : B) = (s : B) * b :=
     Subring.mem_center_iff.mp (map_one_mem_center_of_linearIsometryEquiv L)
   have hs_sa (y : selfAdjoint B) : IsSelfAdjoint ((s : B) * (y : B)) := by
-    rw [IsSelfAdjoint, star_mul, y.2.star_eq, s.2.star_eq, hs_center (y : B)]
+    rw [IsSelfAdjoint, star_mul, y.property.star_eq, s.property.star_eq, hs_center (y : B)]
   have hs_norm : ‖(s : B)‖ ≤ 1 := by
     change ‖L 1‖ ≤ 1
     rw [L.norm_map]
@@ -1225,7 +1231,7 @@ def cstarMatrixTwoTranspose :
     rw [selfAdjoint.mem_iff]
     ext i j
     rw [CStarMatrix.star_apply, CStarMatrix.transpose_apply,
-      CStarMatrix.star_apply_of_isSelfAdjoint M.2, CStarMatrix.transpose_apply]⟩
+      CStarMatrix.star_apply_of_isSelfAdjoint M.property, CStarMatrix.transpose_apply]⟩
   map_add' M₁ M₂ := Subtype.ext <| CStarMatrix.ext fun _ _ ↦ rfl
   map_smul' r M := Subtype.ext <| CStarMatrix.ext fun _ _ ↦ rfl
 

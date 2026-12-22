@@ -55,6 +55,11 @@ both $j(\pi(a))$ and $j(\pi(b))$ have odd parity. This module develops:
   `SchurSuperalgebra.superInvSign_true`, `SchurSuperalgebra.upperTriPairs_eq_empty_of_le_one`,
   `SchurSuperalgebra.superInvSign_eq_one_of_le_one`: purely even, purely odd, and $r \le 1$
   specializations.
+
+## References
+
+* Di Wang, *Levi-type Schur-Sergeev duality for general linear super groups*, arXiv:2206.15213
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,30 +158,30 @@ theorem upperTriBij_symm_eq (π : Equiv.Perm (Fin r)) {p : Fin r × Fin r}
 /-- Bundled bijection on `SchurSuperalgebra.upperTriPairs` induced by a permutation
 $\pi \in \Sigma_r$ via `SchurSuperalgebra.upperTriBij`. -/
 def upperTriEquiv (π : Equiv.Perm (Fin r)) : upperTriPairs r ≃ upperTriPairs r where
-  toFun p := ⟨upperTriBij π p.1, upperTriBij_mem π p.2⟩
-  invFun p := ⟨upperTriBij π.symm p.1, upperTriBij_mem π.symm p.2⟩
-  left_inv p := Subtype.ext (upperTriBij_symm_eq π p.2)
-  right_inv p := Subtype.ext (by simpa using upperTriBij_symm_eq π.symm p.2)
+  toFun p := ⟨upperTriBij π p.val, upperTriBij_mem π p.property⟩
+  invFun p := ⟨upperTriBij π.symm p.val, upperTriBij_mem π.symm p.property⟩
+  left_inv p := Subtype.ext (upperTriBij_symm_eq π p.property)
+  right_inv p := Subtype.ext (by simpa using upperTriBij_symm_eq π.symm p.property)
 
 /-- Definitional expansion of `SchurSuperalgebra.upperTriEquiv`. -/
 lemma upperTriEquiv_def (π : Equiv.Perm (Fin r)) :
     upperTriEquiv π =
-      { toFun := fun p ↦ ⟨upperTriBij π p.1, upperTriBij_mem π p.2⟩
-        invFun := fun p ↦ ⟨upperTriBij π.symm p.1, upperTriBij_mem π.symm p.2⟩
-        left_inv := fun p ↦ Subtype.ext (upperTriBij_symm_eq π p.2)
-        right_inv := fun p ↦ Subtype.ext (by simpa using upperTriBij_symm_eq π.symm p.2) } :=
+      { toFun := fun p ↦ ⟨upperTriBij π p.val, upperTriBij_mem π p.property⟩
+        invFun := fun p ↦ ⟨upperTriBij π.symm p.val, upperTriBij_mem π.symm p.property⟩
+        left_inv := fun p ↦ Subtype.ext (upperTriBij_symm_eq π p.property)
+        right_inv := fun p ↦ Subtype.ext (by simpa using upperTriBij_symm_eq π.symm p.property) } :=
   rfl
 
 /-- Underlying pair of `SchurSuperalgebra.upperTriEquiv` applied to $p$. -/
 @[simp, grind =]
 lemma coe_upperTriEquiv_apply (π : Equiv.Perm (Fin r)) (p : upperTriPairs r) :
-    ((upperTriEquiv π p : upperTriPairs r) : Fin r × Fin r) = upperTriBij π p.1 :=
+    ((upperTriEquiv π p : upperTriPairs r) : Fin r × Fin r) = upperTriBij π p.val :=
   rfl
 
 /-- Underlying pair of `(SchurSuperalgebra.upperTriEquiv π).symm` applied to $p$. -/
 @[simp, grind =]
 lemma coe_upperTriEquiv_symm_apply (π : Equiv.Perm (Fin r)) (p : upperTriPairs r) :
-    (((upperTriEquiv π).symm p : upperTriPairs r) : Fin r × Fin r) = upperTriBij π.symm p.1 :=
+    (((upperTriEquiv π).symm p : upperTriPairs r) : Fin r × Fin r) = upperTriBij π.symm p.val :=
   rfl
 
 /-- Finite commutative-monoid products over `SchurSuperalgebra.upperTriPairs` are invariant under

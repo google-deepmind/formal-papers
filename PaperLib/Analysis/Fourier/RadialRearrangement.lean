@@ -38,15 +38,19 @@ inequalities used in weighted Fourier analysis:
 
 ## Main declarations
 
-* `MeasureTheory.decreasingRearrangement_rpow_const`,
-  `MeasureTheory.decreasingRearrangement_min_const`,
-  `MeasureTheory.mul_decreasingRearrangement_rpow_le`: power, truncation, and Chebyshev identities
+* `MeasureTheory.decreasingRearrangement_min_const`,
+  `MeasureTheory.mul_decreasingRearrangement_rpow_le`: truncation and Chebyshev identities
   for `volume.decreasingRearrangement`.
 * `MeasureTheory.lintegral_rpow_mul_decreasingRearrangement_le`,
   `MeasureTheory.lintegral_rpow_neg_mul_le_decreasingRearrangement`: radial superlevel
   rearrangement bounds for positive and negative powers of `volume(B(0, ‖x‖))`.
 * `MeasureTheory.decreasingRearrangement_fourier_le`: pointwise Calderón–Hausdorff–Young bound on
   the decreasing rearrangement of `𝓕 f`.
+
+## References
+
+* Khaldi Said, *Pitt inequality for the linear structurally damped $\sigma$-evolution
+  equations*, arXiv:2106.12342 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,22 +115,6 @@ section RearrangementAPI
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- Raising a nonnegative extended-real function to a positive power `p` commutes with its
-decreasing rearrangement. -/
-theorem decreasingRearrangement_rpow_const (f : E → ℝ≥0∞) {p : ℝ} (hp : 0 < p) (s : ℝ) :
-    volume.decreasingRearrangement (fun x ↦ f x ^ p) s =
-      volume.decreasingRearrangement f s ^ p := by
-  refine eq_of_forall_lt_iff fun b ↦ ?_
-  rw [Measure.lt_decreasingRearrangement_iff]
-  have hiff : ∀ y : ℝ≥0∞, b < y ^ p ↔ b ^ p⁻¹ < y := fun y ↦ by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · have := ENNReal.rpow_lt_rpow h (inv_pos.mpr hp)
-      rwa [← ENNReal.rpow_mul, mul_inv_cancel₀ hp.ne', ENNReal.rpow_one] at this
-    · have := ENNReal.rpow_lt_rpow h hp
-      rwa [← ENNReal.rpow_mul, inv_mul_cancel₀ hp.ne', ENNReal.rpow_one] at this
-  simp_rw [hiff]
-  exact (volume.lt_decreasingRearrangement_iff).symm
 
 /-- Truncating a nonnegative extended-real function at a constant level `c` commutes with its
 decreasing rearrangement. -/
@@ -394,7 +382,8 @@ theorem decreasingRearrangement_fourier_le {f : E → ℂ} (hf : Integrable f vo
       refine hess.trans ((TauCeti.eLpNorm_fourier_top_le f₀).trans ?_)
       rw [eLpNorm_one_eq_lintegral_eNorm hf₀_int.aestronglyMeasurable, eHardyOp_def,
         Measure.restrict_congr_set Ioo_ae_eq_Ioc,
-        volume.lintegral_decreasingRearrangement_eq_lintegral_sub
+        ← volume.integratedDecreasingRearrangement_apply,
+        volume.integratedDecreasingRearrangement_eq_lintegral_sub
           hf.aestronglyMeasurable.eNorm t⁻¹]
       have hpt0 : ∀ x : E, ‖f₀ x‖ₑ = ‖f x‖ₑ - c := fun x ↦ by
         dsimp only [f₀, f₁, Pi.sub_apply]

@@ -32,6 +32,12 @@ real Routh–Hurwitz criteria in degrees `2`, `3`, and `4`, and non-vacuity and 
   `Polynomial.isHurwitzStable_quartic_iff`: explicit degree-`4` complex and real criteria.
 * `Polynomial.exists_lowDegree_hurwitz_witnesses`: positive and sharpness witnesses for degrees
   `2`, `3`, and `4`.
+
+## References
+
+* Anthony Hastir, Riccardo Muolo, *A generalized Routh-Hurwitz criterion for the stability
+  analysis of polynomials with complex coefficients: application to the PI-control of vibrating
+  structures*, arXiv:2307.02823 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -1057,7 +1057,7 @@ theorem map_mem_adjoinTwo {A W : Type*} [JBAlgebra A] [JBAlgebra W] (a b : A)
     rintro y (rfl | rfl)
     · exact ⟨a', ClosedJordanSubalgebra.left_mem_adjoinTwo ℝ (φ a') (φ b'), rfl⟩
     · exact ⟨b', ClosedJordanSubalgebra.right_mem_adjoinTwo ℝ (φ a') (φ b'), rfl⟩
-  obtain ⟨v, hv, hvu⟩ := hle u.2
+  obtain ⟨v, hv, hvu⟩ := hle u.property
   have hv_eq : v = u := Subtype.ext hvu
   exact hv_eq ▸ hv
 
@@ -1131,7 +1131,7 @@ theorem exists_injective_cstar_of_rank_one.{u} {M : Type u} [JBAlgebra M] {e : M
           (NormSymAlg.toNormSym ℝ (((minCoeff he x : ℝ) : ℂ) • (1 : B))) =
         NormSymAlg.ofNormSym
           (NormSymAlg.toNormSym ℝ (((minCoeff he y : ℝ) : ℂ) • (1 : B))) :=
-      congrArg (fun z : CStarAlgebra.selfAdjointSubalgebra B ↦ NormSymAlg.ofNormSym z.1) hxy
+      congrArg (fun z : CStarAlgebra.selfAdjointSubalgebra B ↦ NormSymAlg.ofNormSym z.val) hxy
     rw [NormSymAlg.ofNormSym_toNormSym, NormSymAlg.ofNormSym_toNormSym] at h0
     rw [Complex.ofReal_sub, sub_smul, sub_eq_zero]
     exact h0
@@ -1157,7 +1157,7 @@ variable {M : Type*} [JBAlgebra M] {e₁ e₂ : M}
   {he₁₂ : e₁ * e₂ = 0} {hsum : e₁ + e₂ = 1}
 
 @[ext]
-theorem ext {u v : SpinVec he₁ he₂ he₁₂ hsum} (h : u.1 = v.1) : u = v := by
+theorem ext {u v : SpinVec he₁ he₂ he₁₂ hsum} (h : u.val = v.val) : u = v := by
   cases u; cases v; simp only at h; subst h; rfl
 
 /-- Normalized trace `τ(y) = (φ_{e₁}(y) + φ_{e₂}(y)) / 2` on a rank-2 JB-algebra. -/
@@ -1242,88 +1242,92 @@ theorem mul_of_tr_zero (he₁₂ : e₁ * e₂ = 0) (hsum : e₁ + e₂ = 1)
 
 instance instNormedAddCommGroup : NormedAddCommGroup (SpinVec he₁ he₂ he₁₂ hsum) where
   zero := ⟨0, by rw [minCoeff_zero, minCoeff_zero, add_zero]⟩
-  add u v := ⟨u.1 + v.1, by rw [minCoeff_add, minCoeff_add]; linarith [u.2, v.2]⟩
-  neg u := ⟨-u.1, by
-    have h1 : minCoeff he₁ (-u.1) = -minCoeff he₁ u.1 := by
+  add u v := ⟨u.val +
+      v.val, by rw [minCoeff_add, minCoeff_add]; linarith [u.trace_zero, v.trace_zero]⟩
+  neg u := ⟨-u.val, by
+    have h1 : minCoeff he₁ (-u.val) = -minCoeff he₁ u.val := by
       rw [← neg_one_smul ℝ, minCoeff_smul]; ring
-    have h2 : minCoeff he₂ (-u.1) = -minCoeff he₂ u.1 := by
+    have h2 : minCoeff he₂ (-u.val) = -minCoeff he₂ u.val := by
       rw [← neg_one_smul ℝ, minCoeff_smul]; ring
-    linarith [u.2]⟩
-  sub u v := ⟨u.1 - v.1, by
-    have h1 : minCoeff he₁ (u.1 - v.1) = minCoeff he₁ u.1 - minCoeff he₁ v.1 := by
+    linarith [u.trace_zero]⟩
+  sub u v := ⟨u.val - v.val, by
+    have h1 : minCoeff he₁ (u.val - v.val) = minCoeff he₁ u.val - minCoeff he₁ v.val := by
       rw [sub_eq_add_neg, minCoeff_add, ← neg_one_smul ℝ, minCoeff_smul]; ring
-    have h2 : minCoeff he₂ (u.1 - v.1) = minCoeff he₂ u.1 - minCoeff he₂ v.1 := by
+    have h2 : minCoeff he₂ (u.val - v.val) = minCoeff he₂ u.val - minCoeff he₂ v.val := by
       rw [sub_eq_add_neg, minCoeff_add, ← neg_one_smul ℝ, minCoeff_smul]; ring
-    linarith [u.2, v.2]⟩
-  nsmul n u := ⟨n • u.1, by
-    rw [← Nat.cast_smul_eq_nsmul ℝ, minCoeff_smul, minCoeff_smul]; linear_combination (n : ℝ) * u.2⟩
-  zsmul n u := ⟨n • u.1, by
-    rw [← Int.cast_smul_eq_zsmul ℝ, minCoeff_smul, minCoeff_smul]; linear_combination (n : ℝ) * u.2⟩
-  add_assoc u v w := ext (add_assoc u.1 v.1 w.1)
-  zero_add u := ext (zero_add u.1)
-  add_zero u := ext (add_zero u.1)
-  nsmul_zero u := ext (zero_nsmul u.1)
-  nsmul_succ n u := ext (succ_nsmul u.1 n)
-  zsmul_zero' u := ext (zero_zsmul u.1)
+    linarith [u.trace_zero, v.trace_zero]⟩
+  nsmul n u := ⟨n • u.val, by
+    rw [← Nat.cast_smul_eq_nsmul ℝ, minCoeff_smul, minCoeff_smul]; linear_combination
+        (n : ℝ) * u.trace_zero⟩
+  zsmul n u := ⟨n • u.val, by
+    rw [← Int.cast_smul_eq_zsmul ℝ, minCoeff_smul, minCoeff_smul]; linear_combination
+        (n : ℝ) * u.trace_zero⟩
+  add_assoc u v w := ext (add_assoc u.val v.val w.val)
+  zero_add u := ext (zero_add u.val)
+  add_zero u := ext (add_zero u.val)
+  nsmul_zero u := ext (zero_nsmul u.val)
+  nsmul_succ n u := ext (succ_nsmul u.val n)
+  zsmul_zero' u := ext (zero_zsmul u.val)
   zsmul_succ' n u := ext (by
-    change ((n.succ : ℤ) • u.1) = (n : ℤ) • u.1 + u.1
+    change ((n.succ : ℤ) • u.val) = (n : ℤ) • u.val + u.val
     rw [Nat.cast_succ, add_zsmul, one_zsmul])
   zsmul_neg' n u := ext (by
-    change (Int.negSucc n • u.1) = -(((n + 1 : ℕ) : ℤ) • u.1)
+    change (Int.negSucc n • u.val) = -(((n + 1 : ℕ) : ℤ) • u.val)
     rw [Int.negSucc_eq, neg_zsmul, Nat.cast_add, Nat.cast_one])
-  neg_add_cancel u := ext (neg_add_cancel u.1)
-  add_comm u v := ext (add_comm u.1 v.1)
-  sub_eq_add_neg u v := ext (sub_eq_add_neg u.1 v.1)
-  norm u := ‖u.1‖
-  dist u v := dist u.1 v.1
-  edist u v := edist u.1 v.1
-  dist_self u := dist_self u.1
-  dist_comm u v := dist_comm u.1 v.1
-  dist_triangle u v w := dist_triangle u.1 v.1 w.1
-  edist_dist u v := edist_dist u.1 v.1
+  neg_add_cancel u := ext (neg_add_cancel u.val)
+  add_comm u v := ext (add_comm u.val v.val)
+  sub_eq_add_neg u v := ext (sub_eq_add_neg u.val v.val)
+  norm u := ‖u.val‖
+  dist u v := dist u.val v.val
+  edist u v := edist u.val v.val
+  dist_self u := dist_self u.val
+  dist_comm u v := dist_comm u.val v.val
+  dist_triangle u v w := dist_triangle u.val v.val w.val
+  edist_dist u v := edist_dist u.val v.val
   eq_of_dist_eq_zero h := ext (eq_of_dist_eq_zero h)
   dist_eq u v := by
-    change dist u.1 v.1 = ‖-u.1 + v.1‖
+    change dist u.val v.val = ‖-u.val + v.val‖
     rw [dist_eq_norm, norm_sub_rev, sub_eq_add_neg, add_comm]
 
 instance instNormedSpace : NormedSpace ℝ (SpinVec he₁ he₂ he₁₂ hsum) where
-  smul c u := ⟨c • u.1, by rw [minCoeff_smul, minCoeff_smul]; linear_combination c * u.2⟩
-  one_smul u := ext (one_smul ℝ u.1)
-  mul_smul c d u := ext (mul_smul c d u.1)
+  smul c u := ⟨c • u.val, by rw [minCoeff_smul, minCoeff_smul]; linear_combination c * u.trace_zero⟩
+  one_smul u := ext (one_smul ℝ u.val)
+  mul_smul c d u := ext (mul_smul c d u.val)
   smul_zero c := ext (smul_zero c)
-  smul_add c u v := ext (smul_add c u.1 v.1)
-  add_smul c d u := ext (add_smul c d u.1)
-  zero_smul u := ext (zero_smul ℝ u.1)
-  norm_smul_le c u := norm_smul_le c u.1
+  smul_add c u v := ext (smul_add c u.val v.val)
+  add_smul c d u := ext (add_smul c d u.val)
+  zero_smul u := ext (zero_smul ℝ u.val)
+  norm_smul_le c u := norm_smul_le c u.val
 
 @[simp] theorem val_zero : (0 : SpinVec he₁ he₂ he₁₂ hsum).val = 0 := rfl
 
-@[simp] theorem val_add (u v : SpinVec he₁ he₂ he₁₂ hsum) : (u + v).1 = u.1 + v.1 := rfl
+@[simp] theorem val_add (u v : SpinVec he₁ he₂ he₁₂ hsum) : (u + v).val = u.val + v.val := rfl
 
-@[simp] theorem val_neg (u : SpinVec he₁ he₂ he₁₂ hsum) : (-u).1 = -u.1 := rfl
+@[simp] theorem val_neg (u : SpinVec he₁ he₂ he₁₂ hsum) : (-u).val = -u.val := rfl
 
-@[simp] theorem val_sub (u v : SpinVec he₁ he₂ he₁₂ hsum) : (u - v).1 = u.1 - v.1 := rfl
+@[simp] theorem val_sub (u v : SpinVec he₁ he₂ he₁₂ hsum) : (u - v).val = u.val - v.val := rfl
 
-@[simp] theorem val_smul (c : ℝ) (u : SpinVec he₁ he₂ he₁₂ hsum) : (c • u).1 = c • u.1 := rfl
+@[simp] theorem val_smul (c : ℝ) (u : SpinVec he₁ he₂ he₁₂ hsum) : (c • u).val = c • u.val := rfl
 
-@[simp] theorem norm_eq_val (u : SpinVec he₁ he₂ he₁₂ hsum) : ‖u‖ = ‖u.1‖ := rfl
+@[simp] theorem norm_eq_val (u : SpinVec he₁ he₂ he₁₂ hsum) : ‖u‖ = ‖u.val‖ := rfl
 
 instance instInnerProductSpace : InnerProductSpace ℝ (SpinVec he₁ he₂ he₁₂ hsum) where
-  inner u v := tr he₁ he₂ (u.1 * v.1)
+  inner u v := tr he₁ he₂ (u.val * v.val)
   norm_sq_eq_re_inner u := by
-    have hu : tr he₁ he₂ u.1 = 0 := by dsimp only [tr]; linarith [u.2]
+    have hu : tr he₁ he₂ u.val = 0 := by dsimp only [tr]; linarith [u.trace_zero]
     rw [norm_eq_val]
     exact (mul_self_of_tr_zero he₁₂ hsum hu).2.symm
   conj_inner_symm u v := by simp [mul_comm]
   add_left u v w := by
-    change tr he₁ he₂ ((u + v).1 * w.1) = tr he₁ he₂ (u.1 * w.1) + tr he₁ he₂ (v.1 * w.1)
+    change tr he₁ he₂ ((u + v).val * w.val) =
+        tr he₁ he₂ (u.val * w.val) + tr he₁ he₂ (v.val * w.val)
     rw [val_add, add_mul, tr_add]
   smul_left u v r := by
-    change tr he₁ he₂ ((r • u).1 * v.1) = (starRingEnd ℝ) r * tr he₁ he₂ (u.1 * v.1)
+    change tr he₁ he₂ ((r • u).val * v.val) = (starRingEnd ℝ) r * tr he₁ he₂ (u.val * v.val)
     rw [val_smul, smul_mul_assoc, tr_smul, conj_trivial]
 
 theorem inner_def (u v : SpinVec he₁ he₂ he₁₂ hsum) :
-    inner ℝ u v = tr he₁ he₂ (u.1 * v.1) := rfl
+    inner ℝ u v = tr he₁ he₂ (u.val * v.val) := rfl
 
 instance instCompleteSpace : CompleteSpace (SpinVec he₁ he₂ he₁₂ hsum) := by
   have hτ_cont : Continuous (tr he₁ he₂) := by
@@ -1354,7 +1358,7 @@ instance instCompleteSpace : CompleteSpace (SpinVec he₁ he₂ he₁₂ hsum) :
     ext v
     refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun hv ↦ ⟨⟨v, ?_⟩, rfl⟩⟩
     · change (minCoeff he₁ v + minCoeff he₂ v) / 2 = 0
-      rw [← hu]; linarith [u.2]
+      rw [← hu]; linarith [u.trace_zero]
     · change (minCoeff he₁ v + minCoeff he₂ v) / 2 = 0 at hv
       linarith
   exact (completeSpace_iff_isComplete_range hisom.isUniformInducing).mpr
@@ -1432,7 +1436,7 @@ theorem exists_cstar_rep_ne_zero_of_rank_two.{u} {A M : Type u} [JBAlgebra A] [J
   have htoSpin_inj : Function.Injective toSpin := fun y₁ y₂ h ↦ by
     have hs : τ y₁ = τ y₂ := congrArg SpinFactor.scalar h
     have hv : y₁ - τ y₁ • (1 : M) = y₂ - τ y₂ • (1 : M) :=
-      congrArg (fun z ↦ z.vec.1) h
+      congrArg (fun z ↦ z.vec.val) h
     rw [hs] at hv
     exact sub_left_inj.mp hv
   let φ := toSpin.comp π

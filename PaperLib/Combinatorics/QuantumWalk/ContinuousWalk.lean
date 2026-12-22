@@ -81,6 +81,11 @@ witnesses.
   `RealWeightedGraph.hasBalancedFractionalRevivalAt_weightedComplete_two`,
   `RealWeightedGraph.hasLocalUniformMixingAt_weightedComplete_two`,
   `RealWeightedGraph.hasPerfectStateTransferAt_cocktailPartyGraph_two`.
+
+## References
+
+* Stephen Kirkland, Hermie Monterde, Sarah Plosker, *Quantum state transfer between twins in
+  weighted graphs*, arXiv:2201.02720 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -864,7 +869,7 @@ theorem hasGeneralizedFractionalRevivalAt_compl_iff {M : Matrix V V ℝ} (hM : M
     (S : Finset V) (τ : ℝ) :
     M.HasGeneralizedFractionalRevivalAt Sᶜ τ ↔ M.HasGeneralizedFractionalRevivalAt S τ := by
   have hS : Sᶜ.Nonempty ↔ S ≠ Finset.univ := by
-    rw [Finset.nonempty_iff_ne_empty, ne_eq, Finset.compl_eq_empty_iff]
+    rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finset.compl_eq_empty_iff]
   have hU : Sᶜ ≠ Finset.univ ↔ S.Nonempty := Finset.compl_ne_univ_iff_nonempty S
   rw [hasGeneralizedFractionalRevivalAt_def, hasGeneralizedFractionalRevivalAt_def, hS, hU]
   simp only [Finset.mem_compl, not_not]

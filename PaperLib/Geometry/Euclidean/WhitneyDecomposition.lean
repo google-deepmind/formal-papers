@@ -54,6 +54,12 @@ pairwise disjoint interiors and boundary-proportional side lengths, following Gr
   decomposition for any nonempty open proper subset $\Omega \subsetneq \mathbb{R}^n$ (`[NeZero n]`).
 - `EuclideanGeometry.planarUpperHalfPlane`, `EuclideanGeometry.planarSampleCube`: concrete planar
   upper half-plane domain and explicit maximal Whitney square $[0, 1] \times [2, 3]$.
+
+## References
+
+* David Bate, Ana Lucía García Pulido, *Bi-Lipschitz embeddings of the space of unordered
+  $m$-tuples with a partial transportation metric*, arXiv:2212.01280 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -827,7 +833,7 @@ private lemma whitneyCubes_pairwise_disjoint_interior {n : ℕ}
     intro Q hQ Q' hQ' hle hne
     rw [Set.disjoint_iff_inter_eq_empty]
     by_contra hne_emp
-    have hinter := Set.nonempty_iff_ne_empty.mpr hne_emp
+    have hinter := Set.ne_empty_iff_nonempty.mp hne_emp
     rcases hle.eq_or_lt with heq | hlt
     · exact hne (WhitneyCube.eq_of_scale_eq_of_inter_interior_nonempty heq hinter)
     · have hsub := Q.parent_subset_of_scale_lt hlt hinter

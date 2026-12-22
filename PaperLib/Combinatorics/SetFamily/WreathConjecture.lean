@@ -69,6 +69,11 @@ rigidity, complementation duality, and the canonical open Baranyai–Katona Wrea
   `Finset.wreathConjectureAt_one`, `Finset.wreathConjectureAt_self`,
   `Finset.wreathConjectureAt_pred`, `Finset.wreathConjectureAt_four_two`,
   `Finset.wreathConjectureAt_five_two`, `Finset.wreathConjectureAt_five_three`.
+
+## References
+
+* Jan Petr, Pavel Turek, *Intervals in Dyck paths and the wreath conjecture*, arXiv:2501.07277
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 open scoped Finset
@@ -700,14 +705,14 @@ private lemma wreathConjectureAt_sub_of_lt {n k : ℕ} [NeZero n] (hk1 : 1 ≤ k
     WreathConjectureAt n (n - k) := by
   classical
   obtain ⟨𝒟, h𝒟⟩ := h
-  let π : ↥𝒟 → Equiv.Perm (ZMod n) := fun ℱ ↦ (h𝒟.1 ℱ.1 ℱ.2).choose
-  have hπ : ∀ ℱ : ↥𝒟, ℱ.1 = wreath n k (π ℱ) := fun ℱ ↦ (h𝒟.1 ℱ.1 ℱ.2).choose_spec
+  let π : ↥𝒟 → Equiv.Perm (ZMod n) := fun ℱ ↦ (h𝒟.1 ℱ.val ℱ.property).choose
+  have hπ : ∀ ℱ : ↥𝒟, ℱ.val = wreath n k (π ℱ) := fun ℱ ↦ (h𝒟.1 ℱ.val ℱ.property).choose_spec
   refine wreathConjectureAt_of_biUnion_eq (by omega) (Nat.sub_le n k) π ?_ ?_
   · have hgcd : Nat.gcd n (n - k) = Nat.gcd n k := Nat.gcd_self_sub_right hkn.le
     rw [Fintype.card_coe, hgcd, h𝒟.card_mul_eq_choose hk1 hkn.le, Nat.choose_symm hkn.le]
   · calc
       (Finset.univ : Finset ↥𝒟).biUnion (fun ℱ ↦ wreath n (n - k) (π ℱ))
-          = (Finset.univ : Finset ↥𝒟).biUnion (fun ℱ ↦ ℱ.1.image compl) := by
+          = (Finset.univ : Finset ↥𝒟).biUnion (fun ℱ ↦ ℱ.val.image compl) := by
             refine Finset.biUnion_congr rfl fun ℱ _ ↦ ?_
             rw [hπ ℱ, image_compl_wreath hkn.le]
       _ = (𝒟.biUnion id).image compl := by

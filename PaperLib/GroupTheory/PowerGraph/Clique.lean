@@ -45,6 +45,11 @@ defined on groups*, International Journal of Group Theory 11(2):53–107, 2022, 
   `Group.isMaximumIndepSet_enhancedPowerGraph_compl_zpowers_of_max_orderOf`,
   `Group.cliqueNum_enhancedPowerGraph_eq_of_max_orderOf`,
   `Group.indepNum_enhancedPowerGraph_compl_eq_of_max_orderOf`.
+
+## References
+
+* Marco Barbieri, Kamilla Rekvényi, *Elementary proofs of the diameter bounds for the power
+  graphs*, arXiv:2411.05429 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +127,7 @@ private lemma not_dvd_card_pComplTorsionSubgroup (A : Type*) [Group A] [IsMulCom
   fun hdvd ↦ by
     let _ : Fact p.Prime := ⟨hp⟩
     obtain ⟨u, hu⟩ := exists_prime_orderOf_dvd_card' p hdvd
-    exact u.2 ⟨1, by rw [(Subgroup.orderOf_coe u).trans hu, mul_one]⟩
+    exact u.property ⟨1, by rw [(Subgroup.orderOf_coe u).trans hu, mul_one]⟩
 
 private lemma prime_pow_dvd_exponent_closure_of_isClique [Finite G] {S : Set G}
     (hS : (enhancedPowerGraph G).IsClique S) (hSne : S.Nonempty)
@@ -142,11 +147,11 @@ private lemma prime_pow_dvd_exponent_closure_of_isClique [Finite G] {S : Set G}
     exact orderOf_pow_orderOf_div (orderOf_pos y).ne' (Nat.ordProj_dvd (orderOf y) p)
   have hcommH := isMulCommutative_iff.mp (inferInstance : IsMulCommutative H)
   let φ : Subgroup.zpowers yp × K →* H :=
-    { toFun := fun q ↦ q.1.1 * q.2.1
+    { toFun := fun q ↦ q.1.val * q.2.val
       map_one' := mul_one 1
       map_mul' := fun q r ↦ by
-        change (q.1.1 * r.1.1) * (q.2.1 * r.2.1) = (q.1.1 * q.2.1) * (r.1.1 * r.2.1)
-        rw [mul_assoc, ← mul_assoc r.1.1, hcommH r.1.1 q.2.1, mul_assoc, mul_assoc] }
+        change (q.1.val * r.1.val) * (q.2.val * r.2.val) = (q.1.val * q.2.val) * (r.1.val * r.2.val)
+        rw [mul_assoc, ← mul_assoc r.1.val, hcommH r.1.val q.2.val, mul_assoc, mul_assoc] }
   have hsurj : Function.Surjective φ := by
     rw [← MonoidHom.range_eq_top, Subgroup.eq_top_iff']
     have hS_sub : S ⊆ (φ.range.map H.subtype : Set G) := fun x hx ↦ by
@@ -179,7 +184,7 @@ private lemma prime_pow_dvd_exponent_closure_of_isClique [Finite G] {S : Set G}
           rw [← zpow_one xH, hbez, zpow_add, zpow_mul, zpow_mul, zpow_natCast, zpow_natCast]
       exact hx_eq ▸ φ.range.mul_mem (φ.range.zpow_mem hxk_range a) (φ.range.zpow_mem hxp_range b)
     intro h
-    obtain ⟨u, hu, huv⟩ := (Subgroup.closure_le _).mpr hS_sub h.2
+    obtain ⟨u, hu, huv⟩ := (Subgroup.closure_le _).mpr hS_sub h.property
     exact Subtype.ext huv ▸ hu
   have hcard_dvd : Nat.card H ∣ p ^ ey * Nat.card K := by
     have hquot : Nat.card ((Subgroup.zpowers yp × K) ⧸ φ.ker) = Nat.card H :=
@@ -285,13 +290,14 @@ variable (G) in
 `M` to `(M : Set G)`. -/
 def maximalCliqueEnhancedPowerGraphEquiv [Finite G] :
     {S : Set G // Maximal (enhancedPowerGraph G).IsClique S} ≃ maximalCyclicSubgroups G where
-  toFun S := ⟨Subgroup.closure S.1, by
-    obtain ⟨M, hM, hMS⟩ := maximal_isClique_enhancedPowerGraph_iff.mp S.2
+  toFun S := ⟨Subgroup.closure S.val, by
+    obtain ⟨M, hM, hMS⟩ := maximal_isClique_enhancedPowerGraph_iff.mp S.property
     rw [mem_maximalCyclicSubgroups_iff, ← hMS, Subgroup.closure_eq]; exact hM⟩
-  invFun M := ⟨(M.1 : Set G),
-    maximal_isClique_enhancedPowerGraph_iff.mpr ⟨M.1, mem_maximalCyclicSubgroups_iff.mp M.2, rfl⟩⟩
+  invFun M := ⟨(M.val : Set G),
+    maximal_isClique_enhancedPowerGraph_iff.mpr ⟨M.val, mem_maximalCyclicSubgroups_iff.mp
+        M.property, rfl⟩⟩
   left_inv S := by
-    ext x; obtain ⟨M, -, hMS⟩ := maximal_isClique_enhancedPowerGraph_iff.mp S.2; simp [← hMS]
+    ext x; obtain ⟨M, -, hMS⟩ := maximal_isClique_enhancedPowerGraph_iff.mp S.property; simp [← hMS]
   right_inv M := by ext x; simp
 
 /-- Forward coercion of `Group.maximalCliqueEnhancedPowerGraphEquiv` is `Subgroup.closure`. -/
@@ -312,14 +318,14 @@ and `Group.maximalCyclicSubgroups G` for a finite group `G`, sending `S` to `Sub
 and `M` to `(M : Set G)`. -/
 def maximalIndepSetEnhancedPowerGraphComplEquiv [Finite G] :
     {S : Set G // Maximal ((enhancedPowerGraph G)ᶜ).IsIndepSet S} ≃ maximalCyclicSubgroups G where
-  toFun S := ⟨Subgroup.closure S.1, by
-    obtain ⟨M, hM, hMS⟩ := maximal_isIndepSet_enhancedPowerGraph_compl_iff.mp S.2
+  toFun S := ⟨Subgroup.closure S.val, by
+    obtain ⟨M, hM, hMS⟩ := maximal_isIndepSet_enhancedPowerGraph_compl_iff.mp S.property
     rw [mem_maximalCyclicSubgroups_iff, ← hMS, Subgroup.closure_eq]; exact hM⟩
-  invFun M := ⟨(M.1 : Set G), maximal_isIndepSet_enhancedPowerGraph_compl_iff.mpr
-    ⟨M.1, mem_maximalCyclicSubgroups_iff.mp M.2, rfl⟩⟩
+  invFun M := ⟨(M.val : Set G), maximal_isIndepSet_enhancedPowerGraph_compl_iff.mpr
+    ⟨M.val, mem_maximalCyclicSubgroups_iff.mp M.property, rfl⟩⟩
   left_inv S := by
     ext x
-    obtain ⟨M, -, hMS⟩ := maximal_isIndepSet_enhancedPowerGraph_compl_iff.mp S.2
+    obtain ⟨M, -, hMS⟩ := maximal_isIndepSet_enhancedPowerGraph_compl_iff.mp S.property
     simp [← hMS]
   right_inv M := by ext x; simp
 

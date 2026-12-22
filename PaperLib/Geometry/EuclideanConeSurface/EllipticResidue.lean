@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.CoronaCauchyBeltrami.RiemannUniformization
+public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Geometry.Polygon.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 public import TauCeti.Analysis.Contour.Residue.Basic
@@ -92,7 +93,7 @@ private lemma small_of_chartedSpace_complex {U : Type*} [TopologicalSpace U]
   have : Small.{0} t := small_of_injective (exists_injective_nat t).choose_spec
   refine small_of_injective (f := fun u : U ↦ ((⟨c u, hc_t u⟩ : t), chartAt ℂ (c u) u)) fun u v h ↦
     ?_
-  have hcu : c u = c v := congrArg (fun p : t × ℂ ↦ p.1.1) h
+  have hcu : c u = c v := congrArg (fun p : t × ℂ ↦ p.1.val) h
   exact (chartAt ℂ (c u)).injOn (hc_src u) (hcu ▸ hc_src v)
     (by simpa [hcu] using congrArg Prod.snd h)
 
@@ -903,11 +904,11 @@ theorem sum_residue_eq_zero_of_periodic_periodLattice (τ : ℍ) (z₀ : ℂ) {f
     (f := g) (S := T) (U := U) Metric.isOpen_ball
     (fun z ⟨hzU, hzT⟩ ↦ (hg_analytic z (by_contra fun hlt ↦
       hzT ((hT_mem z).mpr ⟨hzU, lt_of_not_ge hlt⟩))).differentiableAt.differentiableWithinAt)
-    (fun s _ _ ↦ (hg_nf (Set.mem_univ s)).meromorphicAt)
     (by rw [TauCeti.Contour.Cycle.isIn_iff, Polygon.trace_contourCycle]
         exact (boundary_periodParallelogram_subset_closed τ z₀).trans hR) hT_off
     (TauCeti.Contour.Cycle.isNullHomologous_iff.mpr fun z hzU ↦
       windingNumber_periodParallelogram_of_not_mem_closed τ z₀ fun hcl ↦ hzU (hR hcl))
+  simp only [smul_eq_mul] at hres_thm
   rw [integral_periodParallelogram_eq_zero τ z₀ (toMeromorphicNFOn_periodic hf hper1)
     (toMeromorphicNFOn_periodic hf hperτ)
     (fun z hz ↦ (hg_analytic z (hbd z hz)).continuousAt.continuousWithinAt)] at hres_thm
@@ -924,7 +925,7 @@ theorem sum_residue_eq_zero_of_periodic_periodLattice (τ : ℍ) (z₀ : ℂ) {f
           one_mul, hg_res s])
   rw [(Finset.sum_subset (fun s hs ↦ hS_poles s (Finset.mem_filter.mp hs).2
         ((hT_mem s).mp (Finset.mem_filter.mp hs).1).2) fun s hsS hsT₀ ↦
-      TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (by_contra fun hlt ↦
+      TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (hf s) (by_contra fun hlt ↦
         hsT₀ (Finset.mem_filter.mpr ⟨(hT_mem s).mpr
           ⟨hR (open_subset_closedPeriodParallelogram τ z₀ (hS_sub s hsS)), lt_of_not_ge hlt⟩,
           hS_sub s hsS⟩))).symm, ← hsumT_eq]

@@ -58,6 +58,11 @@ All results are proved under standard Lean axioms.
 ## Formalization Notes
 
 None.
+
+## References
+
+* A. Aguilera, C. Cabrelli, D. Carbajal, V. Paternostro, *Frames by orbits of two operators that
+  commute*, arXiv:2206.11660 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,19 +84,21 @@ section BilateralShift
 variable {K : Type*}
 
 private theorem fourierLp_inf_mul (m n : ℤ) :
-    fourierLp (T := 1) ∞ m * fourierLp (T := 1) ∞ n = fourierLp (T := 1) ∞ (m + n) := by
+    AddCircle.fourierLp (T := 1) ∞ m * AddCircle.fourierLp (T := 1) ∞ n =
+      AddCircle.fourierLp (T := 1) ∞ (m + n) := by
   apply Lp.ext
-  filter_upwards [Lp.coeFn_mul (fourierLp (T := 1) ∞ m) (fourierLp (T := 1) ∞ n),
-    coeFn_fourierLp (T := 1) ∞ m, coeFn_fourierLp (T := 1) ∞ n,
-    coeFn_fourierLp (T := 1) ∞ (m + n)] with t hmul hm hn hmn
-  rw [hmul, Pi.mul_apply, hm, hn, hmn, fourier_add]
+  filter_upwards [Lp.coeFn_mul (AddCircle.fourierLp (T := 1) ∞ m)
+      (AddCircle.fourierLp (T := 1) ∞ n),
+    AddCircle.coeFn_fourierLp (T := 1) ∞ m, AddCircle.coeFn_fourierLp (T := 1) ∞ n,
+    AddCircle.coeFn_fourierLp (T := 1) ∞ (m + n)] with t hmul hm hn hmn
+  rw [hmul, Pi.mul_apply, hm, hn, hmn, AddCircle.fourier_add]
 
 private theorem fourierLp_inf_zero :
-    fourierLp (T := 1) ∞ 0 = Lp.const ∞ μT (1 : ℂ) := by
+    AddCircle.fourierLp (T := 1) ∞ 0 = Lp.const ∞ μT (1 : ℂ) := by
   apply Lp.ext
-  filter_upwards [coeFn_fourierLp (T := 1) ∞ 0,
+  filter_upwards [AddCircle.coeFn_fourierLp (T := 1) ∞ 0,
     Lp.coeFn_const (p := ∞) (μ := μT) (c := (1 : ℂ))] with t h0 hc
-  rw [h0, hc, fourier_zero, Function.const_apply]
+  rw [h0, hc, AddCircle.fourier_zero, Function.const_apply]
 
 variable [NormedAddCommGroup K] [NormedSpace ℂ K]
 
@@ -99,23 +106,24 @@ variable [NormedAddCommGroup K] [NormedSpace ℂ K]
 def bilateralShiftPow (k : ℤ) :
     Lp K 2 (AddCircle.haarAddCircle (T := 1)) →L[ℂ]
       Lp K 2 (AddCircle.haarAddCircle (T := 1)) :=
-  Lp.multiplicationOperator (E := K) (fourierLp (T := 1) ∞ k)
+  Lp.multiplicationOperator (E := K) (AddCircle.fourierLp (T := 1) ∞ k)
 
 /-- The bilateral shift `(U f)(t) = e^{2πit} f(t)` on `L²(𝕋, K)`. -/
 def bilateralShift :
     Lp K 2 (AddCircle.haarAddCircle (T := 1)) →L[ℂ]
       Lp K 2 (AddCircle.haarAddCircle (T := 1)) :=
-  Lp.multiplicationOperator (E := K) (fourierLp (T := 1) ∞ 1)
+  Lp.multiplicationOperator (E := K) (AddCircle.fourierLp (T := 1) ∞ 1)
 
 /-- Definitional unfolding of `VectorHardy.bilateralShift`. -/
 theorem bilateralShift_def :
-    (bilateralShift (K := K)) = Lp.multiplicationOperator (E := K) (fourierLp (T := 1) ∞ 1) := by
+    (bilateralShift (K := K)) =
+      Lp.multiplicationOperator (E := K) (AddCircle.fourierLp (T := 1) ∞ 1) := by
   rfl
 
 /-- Definitional unfolding of `VectorHardy.bilateralShiftPow`. -/
 theorem bilateralShiftPow_def (k : ℤ) :
     (bilateralShiftPow (K := K) k) =
-      Lp.multiplicationOperator (E := K) (fourierLp (T := 1) ∞ k) := by
+      Lp.multiplicationOperator (E := K) (AddCircle.fourierLp (T := 1) ∞ k) := by
   rfl
 
 @[simp]
@@ -145,15 +153,15 @@ theorem bilateralShiftPow_natCast (m : ℕ) :
 /-- Almost-everywhere evaluation formula for `bilateralShiftPow`. -/
 theorem bilateralShiftPow_ae (k : ℤ) (f : Lp K 2 (AddCircle.haarAddCircle (T := 1))) :
     (bilateralShiftPow (K := K) k f : UnitAddCircle → K) =ᵐ[AddCircle.haarAddCircle (T := 1)]
-      fun t ↦ fourier (T := (1 : ℝ)) k t • f t := by
-  filter_upwards [Lp.multiplicationOperator_ae (fourierLp (T := 1) ∞ k) f,
-    coeFn_fourierLp (T := 1) ∞ k] with t hmul hf
+      fun t ↦ AddCircle.fourier (T := (1 : ℝ)) k t • f t := by
+  filter_upwards [Lp.multiplicationOperator_ae (AddCircle.fourierLp (T := 1) ∞ k) f,
+    AddCircle.coeFn_fourierLp (T := 1) ∞ k] with t hmul hf
   rw [bilateralShiftPow_def, hmul, hf]
 
 /-- Almost-everywhere evaluation formula for `bilateralShift`. -/
 theorem bilateralShift_ae (f : Lp K 2 (AddCircle.haarAddCircle (T := 1))) :
     (bilateralShift (K := K) f : UnitAddCircle → K) =ᵐ[AddCircle.haarAddCircle (T := 1)]
-      fun t ↦ fourier (T := (1 : ℝ)) 1 t • f t :=
+      fun t ↦ AddCircle.fourier (T := (1 : ℝ)) 1 t • f t :=
   bilateralShiftPow_ae 1 f
 
 @[simp]
@@ -256,7 +264,8 @@ private def circleLpMode {ι : Type*} (b : HilbertBasis ι ℂ K) (k : ℤ) (i :
   bilateralShiftPow k (constCircleLp (b i))
 
 private theorem circleLpMode_ae {ι : Type*} (b : HilbertBasis ι ℂ K) (k : ℤ) (i : ι) :
-    (circleLpMode b k i : UnitAddCircle → K) =ᵐ[μT] fun t ↦ fourier (T := (1 : ℝ)) k t • b i := by
+    (circleLpMode b k i : UnitAddCircle → K) =ᵐ[μT]
+      fun t ↦ AddCircle.fourier (T := (1 : ℝ)) k t • b i := by
   filter_upwards [bilateralShiftPow_ae k (constCircleLp (b i)), coeFn_constCircleLp (b i)]
     with t ht hc
   rw [circleLpMode, ht, hc]
@@ -267,31 +276,33 @@ private theorem orthonormal_circleLpMode {ι : Type*} (b : HilbertBasis ι ℂ K
   rw [orthonormal_iff_ite]
   rintro ⟨m, i⟩ ⟨n, j⟩
   have hint : ⟪circleLpMode b m i, circleLpMode b n j⟫_ℂ =
-      ⟪fourierLp (T := 1) 2 m, fourierLp (T := 1) 2 n⟫_ℂ * ⟪b i, b j⟫_ℂ := by
+      ⟪AddCircle.fourierLp (T := 1) 2 m, AddCircle.fourierLp (T := 1) 2 n⟫_ℂ * ⟪b i, b j⟫_ℂ := by
     rw [L2.inner_def, L2.inner_def]
     calc ∫ t : UnitAddCircle, ⟪circleLpMode b m i t, circleLpMode b n j t⟫_ℂ ∂μT
         = ∫ t : UnitAddCircle,
-            ⟪(fourierLp (T := 1) 2 m : UnitAddCircle → ℂ) t,
-              (fourierLp (T := 1) 2 n : UnitAddCircle → ℂ) t⟫_ℂ * ⟪b i, b j⟫_ℂ ∂μT := by
+            ⟪(AddCircle.fourierLp (T := 1) 2 m : UnitAddCircle → ℂ) t,
+              (AddCircle.fourierLp (T := 1) 2 n : UnitAddCircle → ℂ) t⟫_ℂ * ⟪b i, b j⟫_ℂ ∂μT := by
             refine integral_congr_ae ?_
             filter_upwards [circleLpMode_ae b m i, circleLpMode_ae b n j,
-              coeFn_fourierLp (T := 1) 2 m, coeFn_fourierLp (T := 1) 2 n] with t hm hn hfm hfn
+              AddCircle.coeFn_fourierLp (T := 1) 2 m,
+              AddCircle.coeFn_fourierLp (T := 1) 2 n] with t hm hn hfm hfn
             rw [hm, hn, hfm, hfn, inner_smul_left, inner_smul_right, RCLike.inner_apply]
             ring
       _ = (∫ t : UnitAddCircle,
-            ⟪(fourierLp (T := 1) 2 m : UnitAddCircle → ℂ) t,
-              (fourierLp (T := 1) 2 n : UnitAddCircle → ℂ) t⟫_ℂ ∂μT) * ⟪b i, b j⟫_ℂ :=
+            ⟪(AddCircle.fourierLp (T := 1) 2 m : UnitAddCircle → ℂ) t,
+              (AddCircle.fourierLp (T := 1) 2 n : UnitAddCircle → ℂ) t⟫_ℂ ∂μT) * ⟪b i, b j⟫_ℂ :=
             integral_mul_const _ _
-  rw [hint, orthonormal_iff_ite.mp (orthonormal_fourier (T := 1)) m n,
+  rw [hint, orthonormal_iff_ite.mp (AddCircle.orthonormal_fourier (T := 1)) m n,
     orthonormal_iff_ite.mp b.orthonormal i j]
   by_cases hmn : m = n <;> by_cases hij : i = j <;> simp [hmn, hij]
 
 private theorem inner_fourierLp_comp_innerSL {ι : Type*} (b : HilbertBasis ι ℂ K)
     (k : ℤ) (i : ι) (f : Lp K 2 μT) :
-    ⟪fourierLp (T := 1) 2 k, (innerSL ℂ (b i)).compLpL 2 μT f⟫_ℂ = ⟪circleLpMode b k i, f⟫_ℂ := by
+    ⟪AddCircle.fourierLp (T := 1) 2 k, (innerSL ℂ (b i)).compLpL 2 μT f⟫_ℂ =
+      ⟪circleLpMode b k i, f⟫_ℂ := by
   rw [L2.inner_def, L2.inner_def]
   refine integral_congr_ae ?_
-  filter_upwards [coeFn_fourierLp (T := 1) 2 k, (innerSL ℂ (b i)).coeFn_compLpL f,
+  filter_upwards [AddCircle.coeFn_fourierLp (T := 1) 2 k, (innerSL ℂ (b i)).coeFn_compLpL f,
     circleLpMode_ae b k i] with t hk hc ht
   rw [hk, hc, ht, innerSL_apply_apply, inner_smul_left, RCLike.inner_apply, mul_comm]
 
@@ -299,7 +310,7 @@ private theorem ae_inner_eq_zero_of_orthogonal_circleLpMode {ι : Type*} (b : Hi
     (f : Lp K 2 μT) (hf : ∀ k i, ⟪circleLpMode b k i, f⟫_ℂ = 0) (i : ι) :
     ∀ᵐ t ∂μT, ⟪b i, f t⟫_ℂ = 0 := by
   let g : Lp ℂ 2 μT := (innerSL ℂ (b i)).compLpL 2 μT f
-  have hg_orth : g ∈ (Submodule.span ℂ (Set.range (fourierLp (T := 1) 2)))ᗮ := by
+  have hg_orth : g ∈ (Submodule.span ℂ (Set.range (AddCircle.fourierLp (T := 1) 2)))ᗮ := by
     rw [Submodule.mem_orthogonal]
     intro y hy
     induction hy using Submodule.span_induction with
@@ -309,8 +320,8 @@ private theorem ae_inner_eq_zero_of_orthogonal_circleLpMode {ι : Type*} (b : Hi
     | zero => simp
     | add _ _ _ _ h1 h2 => rw [inner_add_left, h1, h2, add_zero]
     | smul c _ _ h1 => rw [inner_smul_left, h1, mul_zero]
-  have hbot : (Submodule.span ℂ (Set.range (fourierLp (T := 1) 2)))ᗮ = ⊥ := by
-    rw [← Submodule.orthogonal_closure, span_fourierLp_closure_eq_top (T := 1) (by simp),
+  have hbot : (Submodule.span ℂ (Set.range (AddCircle.fourierLp (T := 1) 2)))ᗮ = ⊥ := by
+    rw [← Submodule.orthogonal_closure, AddCircle.span_fourierLp_closure_eq_top (T := 1) (by simp),
       Submodule.top_orthogonal_eq_bot]
   rw [hbot, Submodule.mem_bot] at hg_orth
   have hzero : (g : UnitAddCircle → ℂ) =ᵐ[μT] 0 := hg_orth ▸ Lp.coeFn_zero ℂ 2 μT
@@ -345,7 +356,7 @@ private theorem eq_zero_of_orthogonal_circleLpMode {ι : Type*} (b : HilbertBasi
     refine b.repr.injective ?_
     rw [map_zero]
     ext i
-    rw [b.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [b.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
     by_cases hi : i ∈ I₀
     · exact ht i hi
     · exact h_out (f t) i (hDs ⟨t, rfl⟩) hi
@@ -415,12 +426,13 @@ theorem constCircleLp_mem_hardySubmodule (x : K) :
     constCircleLp x ∈ hardySubmodule K := by
   rw [mem_hardySubmodule_iff]
   intro n hn
-  rw [congrFun (fourierCoeff_congr_ae (coeFn_constCircleLp x)) n, fourierCoeff]
+  rw [congrFun (AddCircle.fourierCoeff_congr_ae (coeFn_constCircleLp x)) n, AddCircle.fourierCoeff]
   by_cases hK : CompleteSpace K
-  · have hfc : (∫ t : UnitAddCircle, fourier (T := (1 : ℝ)) (-n) t ∂AddCircle.haarAddCircle) =
-        0 := by
-      simpa [fourierCoeff, smul_eq_mul, Pi.single_apply, ne_of_lt hn] using
-        congrFun (fourierCoeff_fourier (T := 1) (0 : ℤ)) n
+  · have hfc :
+        (∫ t : UnitAddCircle,
+          AddCircle.fourier (T := (1 : ℝ)) (-n) t ∂AddCircle.haarAddCircle) = 0 := by
+      simpa [AddCircle.fourierCoeff, smul_eq_mul, Pi.single_apply, ne_of_lt hn] using
+        congrFun (AddCircle.fourierCoeff_fourier (T := 1) (0 : ℤ)) n
     rw [integral_smul_const, hfc, zero_smul]
   · exact MeasureTheory.integral_of_not_completeSpace hK
 
@@ -464,9 +476,9 @@ private def hardyShiftMode {ι : Type*} (b : HilbertBasis ι ℂ K) (j : ℕ) (i
   (hardyShift ^ j) (constHardyLp (b i))
 
 private theorem fourierCoeff_comp_innerSL (u : K) (f : Lp K 2 μT) (n : ℤ) :
-    fourierCoeff ((innerSL ℂ u).compLpL 2 μT f : UnitAddCircle → ℂ) n =
-      ⟪u, fourierCoeff (f : UnitAddCircle → K) n⟫_ℂ := by
-  rw [fourierCoeff_congr_ae ((innerSL ℂ u).coeFn_compLpL f)]
+    AddCircle.fourierCoeff ((innerSL ℂ u).compLpL 2 μT f : UnitAddCircle → ℂ) n =
+      ⟪u, AddCircle.fourierCoeff (f : UnitAddCircle → K) n⟫_ℂ := by
+  rw [AddCircle.fourierCoeff_congr_ae ((innerSL ℂ u).coeFn_compLpL f)]
   exact (innerSL ℂ u).fourierCoeff_comp ((Lp.memLp f).integrable one_le_two) n
 
 /-- Scalar-projection characterization of `VectorHardy.hardySubmodule K`: `f ∈ H²(𝕋, K)` iff
@@ -482,7 +494,7 @@ theorem mem_hardySubmodule_iff_forall_inner
   · intro h u n hn
     rw [h n hn, inner_zero_right]
   · intro h n hn
-    exact inner_self_eq_zero.mp (h (fourierCoeff (f : UnitAddCircle → K) n) n hn)
+    exact inner_self_eq_zero.mp (h (AddCircle.fourierCoeff (f : UnitAddCircle → K) n) n hn)
 
 /-- Orthonormal-basis coordinate characterization of `VectorHardy.hardySubmodule K`:
 `f ∈ H²(𝕋, K)` iff every coordinate function `⟪bᵢ, f(·)⟫` belongs to `TauCeti.hardySubmodule`. -/
@@ -500,7 +512,7 @@ theorem mem_hardySubmodule_iff_hilbertBasis {ι : Type*} (b : HilbertBasis ι �
     refine b.repr.injective ?_
     rw [map_zero]
     ext i
-    rw [b.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [b.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
     exact h i n hn
 
 private theorem coe_hardyShiftMode {ι : Type*} (b : HilbertBasis ι ℂ K) (j : ℕ) (i : ι) :
@@ -533,7 +545,7 @@ def hardyShiftHilbertBasis {ι : Type*} (b : HilbertBasis ι ℂ K) :
     rw [map_zero]
     apply lp.ext
     funext ⟨k, i⟩
-    rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [HilbertBasis.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
     by_cases hk : 0 ≤ k
     · obtain ⟨j, rfl⟩ := Int.eq_ofNat_of_zero_le hk
       rw [← coe_hardyShiftMode b j i]
@@ -541,12 +553,12 @@ def hardyShiftHilbertBasis {ι : Type*} (b : HilbertBasis ι ℂ K) :
       exact (Submodule.mem_orthogonal _ _).mp hf (hardyShiftMode b j i)
         (Submodule.subset_span ⟨(j, i), rfl⟩)
     · have hinner : ⟪bilateralShiftHilbertBasis b (k, i), (f : Lp K 2 μT)⟫_ℂ =
-          ⟪b i, fourierCoeff ((f : Lp K 2 μT) : UnitAddCircle → K) k⟫_ℂ := by
+          ⟪b i, AddCircle.fourierCoeff ((f : Lp K 2 μT) : UnitAddCircle → K) k⟫_ℂ := by
         rw [bilateralShiftHilbertBasis_apply]
         change ⟪circleLpMode b k i, (f : Lp K 2 μT)⟫_ℂ = _
         rw [← inner_fourierLp_comp_innerSL b k i (f : Lp K 2 μT),
-          ← coe_fourierBasis, ← (fourierBasis (T := 1)).repr_apply_apply, fourierBasis_repr,
-          fourierCoeff_comp_innerSL]
+          ← AddCircle.coe_fourierBasis, ← (AddCircle.fourierBasis (T := 1)).repr_apply_apply,
+          AddCircle.fourierBasis_repr, fourierCoeff_comp_innerSL]
       rw [hinner, (mem_hardySubmodule_iff _).mp f.property k (by omega), inner_zero_right])
 
 @[simp]
@@ -695,7 +707,7 @@ section MultiplicityOne
 `toeplitz (fourierLp ⊤ 1)`. -/
 theorem hardySpaceComplexEquiv_hardyShift (f : HardySpace ℂ) :
     hardySpaceComplexEquiv (hardyShift f) =
-      toeplitz (fourierLp (T := 1) ∞ 1) (hardySpaceComplexEquiv f) := by
+      toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) (hardySpaceComplexEquiv f) := by
   apply Subtype.ext
   rw [coe_hardySpaceComplexEquiv, coe_hardyShift_apply, coe_toeplitz_fourierLp_one_apply,
     Lp.multiplicationOperator_apply, coe_hardySpaceComplexEquiv]
@@ -708,9 +720,10 @@ theorem hardySpaceComplexEquiv_constHardyLp (c : ℂ) :
     Nat.cast_zero]
   apply Lp.ext
   filter_upwards [coeFn_constCircleLp c,
-    Lp.coeFn_smul c (fourierBasis (T := 1) 0 : Lp ℂ 2 μT),
-    coeFn_fourierLp (T := 1) 2 0] with t h1 h2 h3
-  rw [h1, h2, Pi.smul_apply, coe_fourierBasis, h3, fourier_zero, smul_eq_mul, mul_one]
+    Lp.coeFn_smul c (AddCircle.fourierBasis (T := 1) 0 : Lp ℂ 2 μT),
+    AddCircle.coeFn_fourierLp (T := 1) 2 0] with t h1 h2 h3
+  rw [h1, h2, Pi.smul_apply, AddCircle.coe_fourierBasis, h3, AddCircle.fourier_zero,
+    smul_eq_mul, mul_one]
 
 /-- Lifting a linear isometric equivalence `e : E ≃ₗᵢ[ℂ] F` pointwise to
 `L²(μ; E) ≃ₗᵢ[ℂ] L²(μ; F)`. -/

@@ -40,6 +40,12 @@ $\dim_{\mathrm{P}}([0, 1]) = 1$, and strict separation on $\mathbb{Q} \cap [0, 1
   `Metric.packingDim_Icc_zero_one`,
   `Metric.dimH_and_packingDim_and_upperBoxDim_rat_Icc_zero_one`: Tricot's dimension hierarchy and
   strict separation on $\mathbb{Q} \cap [0, 1] \subseteq \mathbb{R}$.
+
+## References
+
+* Céline Esser, Béatrice Vedel, *Constructing self-similar subsets within the fractal support of
+  Lacunary Wavelet Series for their multifractal analysis*, arXiv:2501.17712 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -283,7 +289,7 @@ theorem _root_.Set.Countable.packingOuterMeasure_eq_zero {C : Set X} (hC : C.Cou
     (hs : 0 < s) : packingOuterMeasure s C = 0 := by
   have : Countable C := hC.to_subtype
   have hcov : C = ⋃ x : C, ({(x : X)} : Set X) := by ext; simp
-  exact hcov ▸ measure_iUnion_null fun x ↦ packingOuterMeasure_singleton hs x.1
+  exact hcov ▸ measure_iUnion_null fun x ↦ packingOuterMeasure_singleton hs x.val
 
 /-- For $s > 0$, every countable subset $C \subseteq X$ has Borel packing measure $0$. -/
 theorem _root_.Set.Countable.packingMeasure_eq_zero [MeasurableSpace X] [BorelSpace X]
@@ -873,13 +879,14 @@ theorem dimH_le_packingDim {X : Type*} [MetricSpace X] (E : Set X) :
       (F.card : ℝ≥0∞) * ENNReal.ofReal (2 * (ρ : ℝ)) ^ (s : ℝ) ≤ 1 := by
     intro ρ hρ_pos hρ_le F hFA hF_sep
     let e : Fin F.card ≃ F := (Finset.equivFin F).symm
-    let x : Fin F.card → X := fun i ↦ (e i).1
+    let x : Fin F.card → X := fun i ↦ (e i).val
     have hp : IsClosedBallPacking δ₀ (A m) x (fun _ ↦ (ρ : ℝ)) := by
-      refine ⟨fun i ↦ hFA (e i).2, fun _ ↦ ⟨hρ_pos, hρ_le⟩,
+      refine ⟨fun i ↦ hFA (e i).property, fun _ ↦ ⟨hρ_pos, hρ_le⟩,
         fun i j hij ↦ disjoint_left.mpr fun z hzi hzj ↦ ?_⟩
       rw [mem_closedBall] at hzi hzj
       have hx_ne : x i ≠ x j := (Subtype.val_injective.comp e.injective).ne hij
-      have hsep_ij : ((2 * ρ : ℝ≥0) : ℝ≥0∞) < edist (x i) (x j) := hF_sep (e i).2 (e j).2 hx_ne
+      have hsep_ij : ((2 * ρ : ℝ≥0) : ℝ≥0∞) < edist (x i) (x j) :=
+          hF_sep (e i).property (e j).property hx_ne
       rw [edist_dist, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_mul, NNReal.coe_ofNat] at hsep_ij
       have h2ρ_lt := (ENNReal.ofReal_lt_ofReal_iff (dist_pos.mpr hx_ne)).mp hsep_ij
       have htri := dist_triangle (x i) z (x j); rw [dist_comm (x i) z] at htri; linarith
@@ -932,7 +939,7 @@ theorem dimH_le_packingDim {X : Type*} [MetricSpace X] (E : Set X) :
   have hF_card_bound : (F.card : ℝ≥0∞) * ENNReal.ofReal (2 * (ρ : ℝ)) ^ (s : ℝ) ≤ 1 :=
     hfin_sep hρ_pos hρ_le_δ₀ F (hFC ▸ maximalSeparatedSet_subset)
       (hFC ▸ isSeparated_maximalSeparatedSet)
-  refine ⟨F, inferInstance, fun i ↦ i.1, fun _ ↦ 2 * (ρ : ℝ), fun _ ↦ by linarith, ?_, ?_⟩
+  refine ⟨F, inferInstance, fun i ↦ i.val, fun _ ↦ 2 * (ρ : ℝ), fun _ ↦ by linarith, ?_, ?_⟩
   · rw [isCover_iff_subset_iUnion_closedBall] at hF_cov; intro z hz
     rcases mem_iUnion₂.mp (hF_cov hz) with ⟨y, hyF, hzy⟩
     exact mem_iUnion.mpr ⟨⟨y, hyF⟩, by simpa [NNReal.coe_mul] using hzy⟩

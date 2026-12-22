@@ -48,6 +48,11 @@ representation of phase space `EuclideanSpace ℝ (ι ⊕ ι)` by symmetric time
   `Metaplectic.existsUnique_eq_smul_of_intertwine_tfShiftLp`
 * `Metaplectic.toTemperedDistributionCLM_commute_tfShift_fin_one`,
   `Metaplectic.translateSchwartz_not_commute_tfShift_fin_one`
+
+## References
+
+* Karlheinz Gröchenig, Irina Shafkulovska, *A Characterization of Metaplectic Time-Frequency
+  Representations*, arXiv:2505.03218 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,10 +335,10 @@ private theorem temperedDistribution_convolution {E : Type*} [NormedAddCommGroup
   let L : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
     (stdOrthonormalBasis ℝ E).repr
   let S : 𝓢(E, ℂ) ≃L[ℂ] 𝓢(EuclideanSpace ℝ (Fin (Module.finrank ℝ E)), ℂ) :=
-    ContinuousLinearEquiv.equivOfInverse
+    ContinuousLinearEquiv.ofContinuousLinearMap
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ L.symm.toContinuousLinearEquiv)
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ L.toContinuousLinearEquiv)
-      (fun f ↦ by ext x; simp) (fun f ↦ by ext y; simp)
+      (by ext f y; simp) (by ext f x; simp)
   let v' : 𝓢'(EuclideanSpace ℝ (Fin (Module.finrank ℝ E)), ℂ) :=
     PointwiseConvergenceCLM.precomp ℂ S.symm.toContinuousLinearMap v
   have hS_apply : ∀ (f : 𝓢(E, ℂ)) (z : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))),
@@ -430,7 +435,7 @@ private theorem eq_zero_of_forall_symmTFShiftSchwartz_eq_zero {E : Type*} [Norme
     push Not at h0
     exact hF₀ (SchwartzMap.ext h0)
   obtain ⟨t₀, ht₀⟩ := hF₀_pt
-  rw [← TemperedDistribution.dsupport_eq_empty_iff]
+  rw [← Distribution.TemperedDistribution.dsupport_eq_empty_iff]
   refine Set.eq_empty_iff_forall_notMem.mpr fun z₀ hz₀ ↦ ?_
   let φ : 𝓢(E, ℂ) := conjSchwartz
     (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E)
@@ -453,7 +458,7 @@ private theorem eq_zero_of_forall_symmTFShiftSchwartz_eq_zero {E : Type*} [Norme
     rw [hval, Complex.ofReal_ne_zero]
     have hint_sq : Integrable (fun y : E ↦ ‖F₀ (z₀ - y)‖ ^ 2) (volume : Measure E) := by
       have h0 : Integrable (fun s : E ↦ ‖F₀ s‖ ^ 2) (volume : Measure E) :=
-        (F₀.memLp 2 volume).norm.integrable_sq
+        (F₀.memLp 2 (by norm_num) volume).norm.integrable_sq
       exact (Measure.measurePreserving_sub_left volume z₀).integrable_comp_of_integrable h0
     have hpos : 0 < ∫ y : E, ‖F₀ (z₀ - y)‖ ^ 2 :=
       integral_pos_of_integrable_nonneg_ne_zero (x := z₀ - t₀)
@@ -466,9 +471,9 @@ private theorem eq_zero_of_forall_symmTFShiftSchwartz_eq_zero {E : Type*} [Norme
   let U : Set E := { z : E | G z ≠ 0 }
   have hU_open : IsOpen U := isOpen_ne.preimage G.continuous
   have hvan : Distribution.IsVanishingOn u U := by
-    rw [TemperedDistribution.isVanishingOn_iff_toDistributionLM]
+    rw [TemperedDistribution.isVanishingOn_iff_toDistribution]
     intro χ hχ
-    rw [TemperedDistribution.toDistributionLM_apply]
+    rw [TemperedDistribution.toDistribution_apply]
     let ψFun : E → ℂ := fun z ↦ (χ z : ℂ) * (G z)⁻¹
     have hψ_comp : HasCompactSupport ψFun :=
       (χ.hasCompactSupport.comp_left Complex.ofReal_zero).mul_right
@@ -485,8 +490,12 @@ private theorem eq_zero_of_forall_symmTFShiftSchwartz_eq_zero {E : Type*} [Norme
           simp [ψFun, hχw]
         exact contDiffAt_const.congr_of_eventuallyEq hev
     let ψ : 𝓢(E, ℂ) := hψ_comp.toSchwartzMap hψ_smooth
-    have hpair : SchwartzMap.pairing (lsmul ℂ ℂ) ψ G = TestFunction.toSchwartzCLM χ := by
+    have hpair : SchwartzMap.pairing (lsmul ℂ ℂ) ψ G =
+        TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM Complex.ofRealCLM χ) := by
       ext z
+      simp only [SchwartzMap.pairing_apply, lsmul_apply, smul_eq_mul,
+        TestFunction.toSchwartzMapCLM_apply, TestFunction.postcompCLM_apply,
+        Function.comp_apply, Complex.ofRealCLM_apply]
       change ψFun z * G z = (χ z : ℂ)
       by_cases hz : G z ≠ 0
       · simp [ψFun, inv_mul_cancel_right₀ hz]
@@ -496,7 +505,7 @@ private theorem eq_zero_of_forall_symmTFShiftSchwartz_eq_zero {E : Type*} [Norme
     rw [← hpair]
     exact hconv ψ φ
   have hdisj : Disjoint U (Distribution.dsupport u) :=
-    (TemperedDistribution.isVanishingOn_iff_disjoint_dsupport u hU_open).1 hvan
+    (Distribution.TemperedDistribution.isVanishingOn_iff_disjoint_dsupport u hU_open).1 hvan
   exact Set.disjoint_left.1 hdisj hGz₀ hz₀
 
 private theorem dense_submodule_of_forall_temperedDistribution_eq_zero {E : Type*}
@@ -895,7 +904,7 @@ private theorem gaussian_toLp_ne_zero {E : Type*} [NormedAddCommGroup E]
   intro h0
   let g : 𝓢(E, ℂ) := SchwartzMap.gaussian (V := E) (b := (1 : ℂ)) (by norm_num)
   have hae : (g : E → ℂ) =ᵐ[volume] (0 : E → ℂ) := by
-    filter_upwards [g.coeFn_toLp 2 volume,
+    filter_upwards [g.coeFn_toLp (p := 2) (by norm_num) volume,
       Filter.EventuallyEq.of_eq (congrArg (fun f : Lp ℂ 2 volume ↦ (f : E → ℂ)) h0),
       Lp.coeFn_zero ℂ 2 (volume : Measure E)] with t h1 h2 h3
     rw [← h1, h2, h3]
@@ -1192,8 +1201,8 @@ theorem existsUnique_eq_smul_toTemperedDistribution_of_commute_tfShift {ι : Typ
   refine ⟨a, hT₀_eq, fun a' ha' ↦ ?_⟩
   let g : 𝓢(E, ℂ) := SchwartzMap.gaussian (V := E) (b := (1 : ℂ)) (by norm_num)
   have heq : a' • (g : 𝓢'(E, ℂ)) = a • (g : 𝓢'(E, ℂ)) := (ha' g).symm.trans (hT₀_eq g)
-  have hg_ne : (g : 𝓢'(E, ℂ)) ≠ 0 :=
-    fun hg0 ↦ gaussian_ne_zero (toTemperedDistributionCLM_injective (by simpa using hg0))
+  have hg_ne : (g : 𝓢'(E, ℂ)) ≠ 0 := fun hg0 ↦
+    gaussian_ne_zero (E := E) (toTemperedDistributionCLM_injective (hg0.trans (map_zero _).symm))
   have hsub : (a' - a) • (g : 𝓢'(E, ℂ)) = 0 := by rw [sub_smul, heq, sub_self]
   exact sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right hg_ne)
 

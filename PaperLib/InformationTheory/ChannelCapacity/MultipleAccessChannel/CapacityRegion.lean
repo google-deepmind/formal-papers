@@ -82,6 +82,8 @@ weights $w_i = P_i h_i / \sigma_0^2 \ge 0$:
   doi:10.1017/cbo9781139030687.
 - T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience,
   Hoboken, NJ, 2006, doi:10.1002/047174882x.
+* Quanyan Zhu, Hamidou Tembine, Tamer Basar, *A Constrained Evolutionary Gaussian Multiple
+  Access Channel Game*, arXiv:1103.2493 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -983,37 +985,38 @@ theorem exists_le_mem_macMaximalFace {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) {�
   refine ⟨seq m, ⟨hseq_mem m, ?_⟩, hseq_mono (Nat.zero_le m)⟩
   by_contra hlt_tot
   have hex_tight : ∀ k : Fin m, ∃ J : Finset ι, e.symm k ∈ J ∧
-      ∑ j ∈ J, seq (k.1 + 1) j = macCapacity w J := by
+      ∑ j ∈ J, seq (k.val + 1) j = macCapacity w J := by
     intro k
     set i := e.symm k
-    have hk : k.1 < m := k.2
-    have hseq_eq : seq (k.1 + 1) = Function.update (seq k.1) i (macSliceUpper w i (seq k.1)) := by
-      change step k.1 (seq k.1) = _
+    have hk : k.val < m := k.isLt
+    have hseq_eq : seq (k.val + 1) =
+        Function.update (seq k.val) i (macSliceUpper w i (seq k.val)) := by
+      change step k.val (seq k.val) = _
       simp only [step, hk, ↓reduceDIte, i]
       rfl
     let Γi : Finset (Finset ι) := Finset.univ.filter (fun J : Finset ι ↦ i ∈ J)
     have hΓi_ne : Γi.Nonempty :=
       ⟨Finset.univ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_univ i⟩⟩
     obtain ⟨J, hJ_mem, hJ_eq⟩ := Finset.exists_mem_eq_inf' hΓi_ne
-      (fun K : Finset ι ↦ macCapacity w K - ∑ j ∈ K.erase i, seq k.1 j)
+      (fun K : Finset ι ↦ macCapacity w K - ∑ j ∈ K.erase i, seq k.val j)
     have hiJ : i ∈ J := (Finset.mem_filter.mp hJ_mem).2
     refine ⟨J, hiJ, ?_⟩
     rw [hseq_eq, ← Finset.add_sum_erase J _ hiJ, Function.update_self]
     have hcong : ∑ j ∈ J.erase i,
-        Function.update (seq k.1) i (macSliceUpper w i (seq k.1)) j =
-        ∑ j ∈ J.erase i, seq k.1 j :=
+        Function.update (seq k.val) i (macSliceUpper w i (seq k.val)) j =
+        ∑ j ∈ J.erase i, seq k.val j :=
       Finset.sum_congr rfl fun j hj ↦
-        Function.update_of_ne (Finset.mem_erase.mp hj).1 (macSliceUpper w i (seq k.1)) (seq k.1)
+        Function.update_of_ne (Finset.mem_erase.mp hj).1 (macSliceUpper w i (seq k.val)) (seq k.val)
     rw [hcong]
-    have hslice_eq : macSliceUpper w i (seq k.1) =
-        macCapacity w J - ∑ j ∈ J.erase i, seq k.1 j := hJ_eq
+    have hslice_eq : macSliceUpper w i (seq k.val) =
+        macCapacity w J - ∑ j ∈ J.erase i, seq k.val j := hJ_eq
     linarith
   choose J hJi hJeq using hex_tight
   have hJ_tight_m : ∀ k : Fin m, ∑ j ∈ J k, seq m j = macCapacity w (J k) := by
     intro k
     refine le_antisymm ((hseq_mem m).2 (J k)) ?_
     rw [← hJeq k]
-    exact Finset.sum_le_sum fun j _ ↦ hseq_mono (Nat.succ_le_of_lt k.2) j
+    exact Finset.sum_le_sum fun j _ ↦ hseq_mono (Nat.succ_le_of_lt k.isLt) j
   have htight_biUnion : ∀ U : Finset (Fin m),
       ∑ j ∈ U.biUnion J, seq m j = macCapacity w (U.biUnion J) := by
     intro U

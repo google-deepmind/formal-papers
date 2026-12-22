@@ -4,13 +4,11 @@ public import PaperLib.InformationTheory.KullbackLeibler.Gaussian
 public import PaperLib.InformationTheory.KullbackLeibler.MutualInformation
 public import PaperLib.InformationTheory.RateDistortion.Remote
 
-import PaperLib.InformationTheory.Entropy.Differential
+import PaperLib.InformationTheory.RateDistortion.GaussianExt
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
-import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Reverse Water-Filling Invariance, Remote MMSE Reduction, and 1D Real Gaussian Rate-Distortion
@@ -32,7 +30,8 @@ rate-distortion theorem for a real univariate Gaussian source:
    finite-variance error $E$ with $X = g(Y) + E$ and $D_{\mathrm{mmse}} = \mathbb{E}[\|E\|^2]$,
    exact reductions of `remoteInfoRateDistortion` and `remoteInfoDistortionRate` to `P_Y.map g`.
 3. **1D real Gaussian rate-distortion theorem**: exact evaluation `infoRateDistortion_gaussianReal`
-   for centered univariate Gaussian sources $\mathcal{N}(0, v)$ under squared error distortion.
+   for centered univariate Gaussian sources $\mathcal{N}(0, v)$ under squared error distortion,
+   factored onto `InformationTheory.RateDistortion.rateDistortion_gaussianReal`.
 
 ## Main declarations
 
@@ -51,9 +50,15 @@ rate-distortion theorem for a real univariate Gaussian source:
 - `InformationTheory.remoteInfoRateDistortion_eq_infoRateDistortion_add_indep`,
   `InformationTheory.remoteInfoDistortionRate_eq_infoDistortionRate_add_indep`.
 - `InformationTheory.infoRateDistortion_gaussianReal`.
+
+## References
+
+* Mahdi Barzegar Khalilsarai, Yi Song, Tianyu Yang, Giuseppe Caire, *FDD Massive MIMO Channel
+  Training Optimal Rate Distortion Bounds and the Efficiency of one-shot Schemes*,
+  arXiv:2207.10591 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators ENNReal NNReal Topology
 open Filter MeasureTheory ProbabilityTheory Set
@@ -114,15 +119,15 @@ theorem gaussianDistortionRate_equiv {ι κ : Type*} [Fintype ι] [Fintype κ]
 `reverseWaterfillRate` for all water levels `γ : ℝ`. -/
 theorem reverseWaterfillRate_subtype_pos {ι : Type*} [Fintype ι] {lam : ι → ℝ}
     [Fintype { i : ι // 0 < lam i }] (hlam : ∀ i, 0 ≤ lam i) (γ : ℝ) :
-    reverseWaterfillRate (fun i : { i : ι // 0 < lam i } ↦ lam i.1) γ =
+    reverseWaterfillRate (fun i : { i : ι // 0 < lam i } ↦ lam i.val) γ =
       reverseWaterfillRate lam γ := by
   classical
   rw [reverseWaterfillRate_def, reverseWaterfillRate_def]
   have hsplit := Fintype.sum_subtype_add_sum_subtype
     (fun i : ι ↦ 0 < lam i) (fun i : ι ↦ max 0 (Real.logb 2 (lam i / γ)))
-  have hzero : ∑ i : { i : ι // ¬ 0 < lam i }, max 0 (Real.logb 2 (lam i.1 / γ)) = 0 :=
+  have hzero : ∑ i : { i : ι // ¬ 0 < lam i }, max 0 (Real.logb 2 (lam i.val / γ)) = 0 :=
     Finset.sum_eq_zero fun i _ ↦ by
-      have hi : lam i.1 = 0 := le_antisymm (not_lt.mp i.2) (hlam i.1)
+      have hi : lam i.val = 0 := le_antisymm (not_lt.mp i.property) (hlam i.val)
       simp [hi]
   rw [hzero, add_zero] at hsplit
   convert hsplit
@@ -131,15 +136,15 @@ theorem reverseWaterfillRate_subtype_pos {ι : Type*} [Fintype ι] {lam : ι →
 `reverseWaterfillDist` for all nonnegative water levels `0 ≤ γ`. -/
 theorem reverseWaterfillDist_subtype_pos {ι : Type*} [Fintype ι] {lam : ι → ℝ}
     [Fintype { i : ι // 0 < lam i }] (hlam : ∀ i, 0 ≤ lam i) {γ : ℝ} (hγ : 0 ≤ γ) :
-    reverseWaterfillDist (fun i : { i : ι // 0 < lam i } ↦ lam i.1) γ =
+    reverseWaterfillDist (fun i : { i : ι // 0 < lam i } ↦ lam i.val) γ =
       reverseWaterfillDist lam γ := by
   classical
   rw [reverseWaterfillDist_def, reverseWaterfillDist_def]
   have hsplit := Fintype.sum_subtype_add_sum_subtype
     (fun i : ι ↦ 0 < lam i) (fun i : ι ↦ min γ (lam i))
-  have hzero : ∑ i : { i : ι // ¬ 0 < lam i }, min γ (lam i.1) = 0 :=
+  have hzero : ∑ i : { i : ι // ¬ 0 < lam i }, min γ (lam i.val) = 0 :=
     Finset.sum_eq_zero fun i _ ↦ by
-      have hi : lam i.1 = 0 := le_antisymm (not_lt.mp i.2) (hlam i.1)
+      have hi : lam i.val = 0 := le_antisymm (not_lt.mp i.property) (hlam i.val)
       rw [hi, min_eq_right hγ]
   rw [hzero, add_zero] at hsplit
   convert hsplit
@@ -148,17 +153,17 @@ theorem reverseWaterfillDist_subtype_pos {ι : Type*} [Fintype ι] {lam : ι →
 `reverseWaterfillLevel` for every distortion threshold `Dq : ℝ`. -/
 theorem reverseWaterfillLevel_subtype_pos {ι : Type*} [Fintype ι] {lam : ι → ℝ}
     [Fintype { i : ι // 0 < lam i }] (hlam : ∀ i, 0 ≤ lam i) (Dq : ℝ) :
-    reverseWaterfillLevel (fun i : { i : ι // 0 < lam i } ↦ lam i.1) Dq =
+    reverseWaterfillLevel (fun i : { i : ι // 0 < lam i } ↦ lam i.val) Dq =
       reverseWaterfillLevel lam Dq := by
-  have hsup : (Finset.univ.sup fun i : { i : ι // 0 < lam i } ↦ Real.toNNReal (lam i.1)) =
+  have hsup : (Finset.univ.sup fun i : { i : ι // 0 < lam i } ↦ Real.toNNReal (lam i.val)) =
       Finset.univ.sup fun i : ι ↦ Real.toNNReal (lam i) := by
     refine le_antisymm ?_ ?_
     · exact Finset.sup_le fun i _ ↦ Finset.le_sup (f := fun j ↦ Real.toNNReal (lam j))
-        (Finset.mem_univ i.1)
+        (Finset.mem_univ i.val)
     · refine Finset.sup_le fun i _ ↦ ?_
       by_cases hi : 0 < lam i
       · exact Finset.le_sup
-          (f := fun j : { j : ι // 0 < lam j } ↦ Real.toNNReal (lam j.1))
+          (f := fun j : { j : ι // 0 < lam j } ↦ Real.toNNReal (lam j.val))
           (Finset.mem_univ ⟨i, hi⟩)
       · have hi0 : lam i = 0 := le_antisymm (not_lt.mp hi) (hlam i)
         simp [hi0]
@@ -172,7 +177,7 @@ theorem reverseWaterfillLevel_subtype_pos {ι : Type*} [Fintype ι] {lam : ι �
 `gaussianRateDistortion` for every distortion threshold `Dq : ℝ`. -/
 theorem gaussianRateDistortion_subtype_pos {ι : Type*} [Fintype ι] {lam : ι → ℝ}
     [Fintype { i : ι // 0 < lam i }] (hlam : ∀ i, 0 ≤ lam i) (Dq : ℝ) :
-    gaussianRateDistortion (fun i : { i : ι // 0 < lam i } ↦ lam i.1) Dq =
+    gaussianRateDistortion (fun i : { i : ι // 0 < lam i } ↦ lam i.val) Dq =
       gaussianRateDistortion lam Dq := by
   rw [gaussianRateDistortion_def, gaussianRateDistortion_def,
     reverseWaterfillLevel_subtype_pos hlam Dq, reverseWaterfillRate_subtype_pos hlam]
@@ -181,21 +186,22 @@ theorem gaussianRateDistortion_subtype_pos {ι : Type*} [Fintype ι] {lam : ι �
 `gaussianDistortionRate` for every rate threshold `R : ℝ`. -/
 theorem gaussianDistortionRate_subtype_pos {ι : Type*} [Fintype ι] {lam : ι → ℝ}
     [Fintype { i : ι // 0 < lam i }] (hlam : ∀ i, 0 ≤ lam i) (R : ℝ) :
-    gaussianDistortionRate (fun i : { i : ι // 0 < lam i } ↦ lam i.1) R =
+    gaussianDistortionRate (fun i : { i : ι // 0 < lam i } ↦ lam i.val) R =
       gaussianDistortionRate lam R := by
   classical
   rw [gaussianDistortionRate_def, gaussianDistortionRate_def]
   split_ifs with hR
   · have hsplit := Fintype.sum_subtype_add_sum_subtype
       (fun i : ι ↦ 0 < lam i) (fun i : ι ↦ max 0 (lam i))
-    have hzero : ∑ i : { i : ι // ¬ 0 < lam i }, max 0 (lam i.1) = 0 :=
+    have hzero : ∑ i : { i : ι // ¬ 0 < lam i }, max 0 (lam i.val) = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by
-        have hi : lam i.1 = 0 := le_antisymm (not_lt.mp i.2) (hlam i.1)
+        have hi : lam i.val = 0 := le_antisymm (not_lt.mp i.property) (hlam i.val)
         simp [hi]
     rw [hzero, add_zero] at hsplit
     convert hsplit
   · have hset :
-        { γ : ℝ | 0 < γ ∧ reverseWaterfillRate (fun i : { i : ι // 0 < lam i } ↦ lam i.1) γ ≤ R } =
+        { γ : ℝ | 0 < γ ∧
+            reverseWaterfillRate (fun i : { i : ι // 0 < lam i } ↦ lam i.val) γ ≤ R } =
           { γ : ℝ | 0 < γ ∧ reverseWaterfillRate lam γ ≤ R } := by
       ext γ
       simp only [Set.mem_ofPred_eq, reverseWaterfillRate_subtype_pos hlam]
@@ -228,7 +234,7 @@ section RemoteMMSE
 
 /-- Squared Euclidean distance on `Fin n → ℂ`:
 `sqEuclideanDist n x y = ∑ i : Fin n, ‖x i - y i‖ ^ 2`. -/
-def sqEuclideanDist (n : ℕ) (x y : Fin n → ℂ) : ℝ :=
+@[expose] def sqEuclideanDist (n : ℕ) (x y : Fin n → ℂ) : ℝ :=
   ∑ i : Fin n, ‖x i - y i‖ ^ 2
 
 /-- Definitional unfolding of `InformationTheory.sqEuclideanDist`. -/
@@ -733,169 +739,33 @@ end RemoteMMSE
 
 section RealGaussianAndTensorization
 
-private lemma exists_coupling_gaussianReal_eq {v : ℝ≥0} (hv : v ≠ 0) {Dq : ℝ}
-    (hDq0 : 0 < Dq) (hDq : Dq < v) :
-    ∃ ρ : Measure (ℝ × ℝ), IsProbabilityMeasure ρ ∧ ρ.fst = gaussianReal 0 v ∧
-      Integrable (fun z : ℝ × ℝ ↦ (z.1 - z.2) ^ 2) ρ ∧
-      (∫ z : ℝ × ℝ, (z.1 - z.2) ^ 2 ∂ρ) = Dq ∧
-      mutualInfo ρ = ENNReal.ofReal (2⁻¹ * Real.log ((v : ℝ) / Dq)) := by
-  have hv_pos : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
-  let α : ℝ := 1 - Dq / v
-  have hα_pos : 0 < α := sub_pos.mpr ((div_lt_one hv_pos).mpr hDq)
-  let v_N : ℝ≥0 := (α * Dq).toNNReal
-  have hv_N_coe : (v_N : ℝ) = α * Dq := Real.coe_toNNReal _ (mul_pos hα_pos hDq0).le
-  have hv_N_ne : v_N ≠ 0 := (Real.toNNReal_pos.mpr (mul_pos hα_pos hDq0)).ne'
-  let v_Y : ℝ≥0 := (α * v).toNNReal
-  have hv_Y_coe : (v_Y : ℝ) = α * v := Real.coe_toNNReal _ (mul_pos hα_pos hv_pos).le
-  have hv_Y_ne : v_Y ≠ 0 := (Real.toNNReal_pos.mpr (mul_pos hα_pos hv_pos)).ne'
-  let κ : ProbabilityTheory.Kernel ℝ ℝ :=
-    ⟨fun x ↦ gaussianReal (α * x) v_N,
-      measurable_gaussianReal.comp ((measurable_const.mul measurable_id).prodMk measurable_const)⟩
-  have hκ : IsMarkovKernel κ := ⟨fun x ↦ show IsProbabilityMeasure (gaussianReal (α * x) v_N) from
-    inferInstance⟩
-  let ρ : Measure (ℝ × ℝ) := (gaussianReal 0 v) ⊗ₘ κ
-  have hfst : ρ.fst = gaussianReal 0 v := @Measure.fst_compProd _ _ _ _ _ _ κ hκ
-  have hsnd : ρ.snd = gaussianReal 0 v_Y := by
-    have hconv :
-        ((gaussianReal 0 v).prod (gaussianReal 0 v_N)).map (fun p : ℝ × ℝ ↦ α * p.1 + p.2) =
-          gaussianReal 0 v_Y := by
-      have h1 :
-          ((gaussianReal 0 v).prod (gaussianReal 0 v_N)).map (fun p : ℝ × ℝ ↦ α * p.1 + p.2) =
-            ((gaussianReal 0 v).map (fun x : ℝ ↦ α * x)) ∗ (gaussianReal 0 v_N) := by
-        rw [Measure.conv]
-        conv_rhs =>
-          rw [← Measure.map_id (μ := gaussianReal 0 v_N),
-            Measure.map_prod_map (gaussianReal 0 v) (gaussianReal 0 v_N)
-              (measurable_const_mul α) measurable_id,
-            Measure.map_map (by fun_prop : Measurable fun p : ℝ × ℝ ↦ p.1 + p.2)
-              ((measurable_const_mul α).prodMap measurable_id)]
-        rfl
-      rw [h1, gaussianReal_map_const_mul, mul_zero, gaussianReal_conv_gaussianReal, zero_add]
-      congr 1
-      apply NNReal.coe_injective
-      push_cast
-      rw [hv_N_coe, hv_Y_coe]
-      dsimp only [α]
-      field_simp [hv_pos.ne']
-      ring
-    rw [← hconv]
-    refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
-    rw [Measure.snd, lintegral_map hf measurable_snd,
-      show (fun a : ℝ × ℝ ↦ f a.2) = f ∘ Prod.snd from rfl,
-      Measure.lintegral_compProd (hf.comp measurable_snd),
-      lintegral_map hf (by fun_prop),
-      show (fun p : ℝ × ℝ ↦ f (α * p.1 + p.2)) = f ∘ (fun p : ℝ × ℝ ↦ α * p.1 + p.2) from rfl,
-      lintegral_prod _ (hf.comp (by fun_prop)).aemeasurable]
-    refine lintegral_congr fun x ↦ ?_
-    have hmap_x : (gaussianReal 0 v_N).map (fun n : ℝ ↦ α * x + n) = gaussianReal (α * x) v_N := by
-      simpa [add_comm] using gaussianReal_map_const_add (μ := 0) (v := v_N) (α * x)
-    have hκx : κ x = gaussianReal (α * x) v_N := rfl
-    simp only [Function.comp_apply]
-    rw [hκx, ← hmap_x, lintegral_map hf (by fun_prop)]
-  have hint : Integrable (fun z : ℝ × ℝ ↦ (z.1 - z.2) ^ 2) ρ := by
-    rw [Measure.integrable_compProd_iff (by fun_prop)]
-    refine ⟨ae_of_all _ fun x ↦ ?_, ?_⟩
-    · change Integrable (fun y : ℝ ↦ (x - y) ^ 2) (gaussianReal (α * x) v_N)
-      simpa only [sub_sq_comm] using
-        integrable_sub_sq_of_memLp_two (memLp_id_gaussianReal 2) x
-    · have hfn :
-          (fun x : ℝ ↦ ∫ y : ℝ, ‖(x - y) ^ 2‖ ∂(κ x)) =
-            fun x : ℝ ↦ α * Dq + (1 - α) ^ 2 * x ^ 2 := by
-        ext x
-        simp_rw [Real.norm_of_nonneg (sq_nonneg _), sub_sq_comm x]
-        change (∫ y : ℝ, (y - x) ^ 2 ∂(gaussianReal (α * x) v_N)) = _
-        rw [integral_sub_sq_eq_variance_add_sq (memLp_id_gaussianReal 2) x,
-          variance_id_gaussianReal, integral_id_gaussianReal, hv_N_coe]
-        ring
-      rw [hfn]
-      exact (integrable_const (α * Dq)).add
-        ((memLp_id_gaussianReal 2).integrable_sq.const_mul ((1 - α) ^ 2))
-  have hdist : (∫ z : ℝ × ℝ, (z.1 - z.2) ^ 2 ∂ρ) = Dq := by
-    rw [Measure.integral_compProd hint]
-    have hinner :
-        (fun x : ℝ ↦ ∫ y : ℝ, (x - y) ^ 2 ∂(κ x)) =
-          fun x : ℝ ↦ α * Dq + (1 - α) ^ 2 * x ^ 2 := by
-      ext x
-      simp_rw [sub_sq_comm x]
-      change (∫ y : ℝ, (y - x) ^ 2 ∂(gaussianReal (α * x) v_N)) = _
-      rw [integral_sub_sq_eq_variance_add_sq (memLp_id_gaussianReal 2) x,
-        variance_id_gaussianReal, integral_id_gaussianReal, hv_N_coe]
-      ring
-    rw [hinner, integral_add (f := fun _ : ℝ ↦ α * Dq)
-      (g := fun x : ℝ ↦ (1 - α) ^ 2 * x ^ 2) (integrable_const _)
-      ((memLp_id_gaussianReal 2).integrable_sq.const_mul _),
-      integral_const, probReal_univ, smul_eq_mul, one_mul, integral_const_mul,
-      TauCeti.Probability.integral_sq_gaussianReal]
-    dsimp only [α]
-    field_simp [hv_pos.ne']
-    ring
-  have hmi : mutualInfo ρ = ENNReal.ofReal (2⁻¹ * Real.log ((v : ℝ) / Dq)) := by
-    rw [mutualInfo_def, hfst, hsnd, ← Measure.compProd_const, TauCeti.klDiv_compProd_right]
-    have hkl_eq :
-        (fun x : ℝ ↦ klDiv (κ x) (gaussianReal 0 v_Y)) =
-          fun x : ℝ ↦ ENNReal.ofReal (2⁻¹ * (Real.log ((v : ℝ) / Dq) +
-            (Dq + α * x ^ 2) / v - 1)) := by
-      ext x
-      change klDiv (gaussianReal (α * x) v_N) (gaussianReal 0 v_Y) = _
-      rw [klDiv_gaussianReal (α * x) 0 hv_N_ne hv_Y_ne]
-      congr 1
-      have hratio1 : (v_Y : ℝ) / v_N = (v : ℝ) / Dq := by
-        rw [hv_Y_coe, hv_N_coe, mul_div_mul_left _ _ hα_pos.ne']
-      have hratio2 : ((v_N : ℝ) + (α * x - 0) ^ 2) / v_Y = (Dq + α * x ^ 2) / v := by
-        rw [hv_N_coe, hv_Y_coe]
-        field_simp [hα_pos.ne', hv_pos.ne']
-        ring
-      rw [hratio1, hratio2]
-    have hnonneg : ∀ x : ℝ,
-        0 ≤ 2⁻¹ * (Real.log ((v : ℝ) / Dq) + (Dq + α * x ^ 2) / v - 1) := fun x ↦ by
-      have h1 := toReal_klDiv_gaussianReal (α * x) 0 hv_N_ne hv_Y_ne
-      have hratio1 : (v_Y : ℝ) / v_N = (v : ℝ) / Dq := by
-        rw [hv_Y_coe, hv_N_coe, mul_div_mul_left _ _ hα_pos.ne']
-      have hratio2 : ((v_N : ℝ) + (α * x - 0) ^ 2) / v_Y = (Dq + α * x ^ 2) / v := by
-        rw [hv_N_coe, hv_Y_coe]
-        field_simp [hα_pos.ne', hv_pos.ne']
-        ring
-      rw [hratio1, hratio2] at h1
-      rw [← h1]
-      exact ENNReal.toReal_nonneg
-    have hint_ax2 : Integrable (fun x : ℝ ↦ α * x ^ 2) (gaussianReal 0 v) :=
-      (memLp_id_gaussianReal 2).integrable_sq.const_mul α
-    have hint_num : Integrable (fun x : ℝ ↦ Dq + α * x ^ 2) (gaussianReal 0 v) :=
-      (integrable_const Dq).add hint_ax2
-    have hint_div : Integrable (fun x : ℝ ↦ (Dq + α * x ^ 2) / v) (gaussianReal 0 v) :=
-      hint_num.div_const v
-    have hint_add :
-        Integrable (fun x : ℝ ↦ Real.log ((v : ℝ) / Dq) + (Dq + α * x ^ 2) / v)
-          (gaussianReal 0 v) :=
-      (integrable_const _).add hint_div
-    have hint_kl :
-        Integrable (fun x : ℝ ↦ 2⁻¹ * (Real.log ((v : ℝ) / Dq) + (Dq + α * x ^ 2) / v - 1))
-          (gaussianReal 0 v) :=
-      (hint_add.sub (integrable_const 1)).const_mul 2⁻¹
-    have hkl_fn :
-        (fun a : ℝ ↦ klDiv (κ a) ((ProbabilityTheory.Kernel.const ℝ (gaussianReal 0 v_Y)) a)) =
-          fun x : ℝ ↦ klDiv (κ x) (gaussianReal 0 v_Y) := rfl
-    rw [hkl_fn, hkl_eq, ← ofReal_integral_eq_lintegral_ofReal hint_kl (ae_of_all _ hnonneg)]
-    congr 1
-    rw [integral_const_mul, integral_sub hint_add (integrable_const 1),
-      integral_add (integrable_const _) hint_div, integral_div,
-      integral_add (integrable_const Dq) hint_ax2,
-      integral_const_mul, TauCeti.Probability.integral_sq_gaussianReal]
-    simp only [integral_const, probReal_univ, smul_eq_mul, one_mul, zero_pow (by norm_num : 2 ≠ 0),
-      add_zero]
-    dsimp only [α]
-    field_simp [hv_pos.ne']
-    ring
-  exact ⟨ρ, inferInstance, hfst, hint, hdist, hmi⟩
-
-private lemma integrable_toReal_of_lintegral_ne_top {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {f : α → ℝ≥0∞} (hf : Measurable f) (hfin : ∫⁻ a, f a ∂μ ≠ ∞) :
-    Integrable (fun a ↦ (f a).toReal) μ := by
-  refine ⟨hf.ennreal_toReal.aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_eNorm]
-  refine lt_of_le_of_lt (lintegral_mono fun a ↦ ?_) (lt_top_iff_ne_top.mpr hfin)
-  rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg]
-  exact ENNReal.ofReal_toReal_le
+private lemma infoRateDistortion_eq_rateDistortion {α β : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] (P : Measure α) (d : α → β → ℝ)
+    (hd_meas : Measurable (Function.uncurry d)) (hd_nonneg : ∀ x y, 0 ≤ d x y)
+    {D : ℝ} (hD : 0 ≤ D) :
+    infoRateDistortion P d D = RateDistortion.rateDistortion P d D := by
+  refine le_antisymm ?_ ?_
+  · refine RateDistortion.le_rateDistortion_iff.mpr fun ρ hprob hfst hdist ↦ ?_
+    have hlt := (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hdist).lt_top
+    rw [RateDistortion.expectedDistortion_def] at hlt
+    have hint : Integrable (fun z : α × β ↦ d z.1 z.2) ρ := by
+      refine ⟨hd_meas.aestronglyMeasurable, ?_⟩
+      rw [hasFiniteIntegral_iff_eNorm]
+      refine (lintegral_mono fun z ↦ ?_).trans_lt hlt
+      rw [Real.eNorm_eq_ofReal (hd_nonneg z.1 z.2)]
+    have hle : ∫ z, d z.1 z.2 ∂ρ ≤ D := by
+      have hto := ENNReal.toReal_mono ENNReal.ofReal_ne_top hdist
+      rwa [RateDistortion.toReal_expectedDistortion_of_integrable hd_nonneg hint,
+        ENNReal.toReal_ofReal hD] at hto
+    rw [infoRateDistortion_def]
+    exact sInf_le ⟨ρ, hprob, hfst, hint, hle, rfl⟩
+  · rw [infoRateDistortion_def]
+    refine le_sInf fun r ⟨ρ, hprob, hfst, hint, hdist, hr⟩ ↦ ?_
+    rw [hr]
+    refine RateDistortion.rateDistortion_le_of_coupling ρ hfst ?_
+    rw [RateDistortion.expectedDistortion_def,
+      ← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun z ↦ hd_nonneg z.1 z.2)]
+    exact ENNReal.ofReal_le_ofReal hdist
 
 /-- **1D Real Gaussian Information Rate-Distortion Theorem**: for a centered univariate Gaussian
 source $\mathcal{N}(0, v)$ with $v \neq 0$ and squared-error threshold $D_q > 0$,
@@ -905,194 +775,17 @@ theorem infoRateDistortion_gaussianReal {v : ℝ≥0} (hv : v ≠ 0) {Dq : ℝ} 
     infoRateDistortion (gaussianReal 0 v) (fun x y : ℝ ↦ (x - y) ^ 2) Dq =
       ENNReal.ofReal (max 0 (2⁻¹ * Real.log ((v : ℝ) / Dq))) := by
   have hv_pos : (0 : ℝ) < v := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
-  rw [infoRateDistortion_def]
-  refine le_antisymm ?_ ?_
-  · rcases le_or_gt (v : ℝ) Dq with hv_le | hDq_lt
-    · have hlog_le : Real.log ((v : ℝ) / Dq) ≤ 0 :=
-        Real.log_nonpos (div_pos hv_pos hDq).le ((div_le_one hDq).mpr hv_le)
-      have hmax : max 0 (2⁻¹ * Real.log ((v : ℝ) / Dq)) = 0 := max_eq_left (by nlinarith)
-      rw [hmax, ENNReal.ofReal_zero]
-      let ρ₀ : Measure (ℝ × ℝ) := (gaussianReal 0 v).prod (Measure.dirac 0)
-      have hρ₀ : ρ₀ = (gaussianReal 0 v).map fun x : ℝ ↦ (x, (0 : ℝ)) := by
-        dsimp only [ρ₀]; rw [Measure.prod_dirac 0]
-      have hint₀ : Integrable (fun z : ℝ × ℝ ↦ (z.1 - z.2) ^ 2) ρ₀ := by
-        rw [hρ₀, integrable_map_measure (g := fun z : ℝ × ℝ ↦ (z.1 - z.2) ^ 2)
-          (by fun_prop) (by fun_prop)]
-        simpa [Function.comp_def] using (memLp_id_gaussianReal 2 (μ := 0) (v := v)).integrable_sq
-      have hdist₀ : (∫ z : ℝ × ℝ, (z.1 - z.2) ^ 2 ∂ρ₀) ≤ Dq := by
-        rw [hρ₀, integral_map (by fun_prop) (by fun_prop)]
-        simpa [TauCeti.Probability.integral_sq_gaussianReal] using hv_le
-      exact sInf_le ⟨ρ₀, inferInstance, by simp [ρ₀], hint₀, hdist₀, by simp [ρ₀]⟩
-    · obtain ⟨ρ, hρ, hfst, hint, hdist, hmi⟩ := exists_coupling_gaussianReal_eq hv hDq hDq_lt
-      have hlog_pos : 0 < Real.log ((v : ℝ) / Dq) :=
-        Real.log_pos ((one_lt_div hDq).mpr hDq_lt)
-      have hmax : max 0 (2⁻¹ * Real.log ((v : ℝ) / Dq)) = 2⁻¹ * Real.log ((v : ℝ) / Dq) :=
-        max_eq_right (by positivity)
-      rw [hmax]
-      exact sInf_le ⟨ρ, hρ, hfst, hint, hdist.le, hmi.symm⟩
-  · refine le_sInf fun r ⟨ρ, hρ, hfst, hint, hdist, h_eq⟩ ↦ ?_
-    rw [h_eq]
-    rcases le_or_gt (v : ℝ) Dq with hv_le | hDq_lt
-    · have hlog_le : Real.log ((v : ℝ) / Dq) ≤ 0 :=
-        Real.log_nonpos (div_pos hv_pos hDq).le ((div_le_one hDq).mpr hv_le)
-      have hmax : max 0 (2⁻¹ * Real.log ((v : ℝ) / Dq)) = 0 := max_eq_left (by nlinarith)
-      rw [hmax, ENNReal.ofReal_zero]
-      exact bot_le
-    · have hlog_pos : 0 < Real.log ((v : ℝ) / Dq) :=
-        Real.log_pos ((one_lt_div hDq).mpr hDq_lt)
-      have hmax : max 0 (2⁻¹ * Real.log ((v : ℝ) / Dq)) = 2⁻¹ * Real.log ((v : ℝ) / Dq) :=
-        max_eq_right (by positivity)
-      rw [hmax]
-      by_cases hfin : mutualInfo ρ = ∞
-      · rw [hfin]
-        exact le_top
-      let σ : Measure (ℝ × ℝ) := ρ.map Prod.swap
-      have hσ_prob : IsProbabilityMeasure σ := inferInstance
-      have hσ_snd : σ.snd = gaussianReal 0 v := by rw [Measure.snd_map_swap, hfst]
-      have hmi_eq : mutualInfo σ = mutualInfo ρ := mutualInfo_swap ρ
-      have hfin_σ : mutualInfo σ ≠ ∞ := hmi_eq ▸ hfin
-      have hmi_int :
-          mutualInfo σ = ∫⁻ xhat, klDiv (σ.condKernel xhat) (gaussianReal 0 v) ∂σ.fst := by
-        rw [mutualInfo_def, hσ_snd]
-        conv_lhs => rw [← σ.disintegrate σ.condKernel]
-        rw [← Measure.compProd_const, Measure.fst_compProd, TauCeti.klDiv_compProd_right]
-        rfl
-      have hσ_sq : Integrable (fun z : ℝ × ℝ ↦ z.2 ^ 2) σ := by
-        have h1 : Integrable (fun x : ℝ ↦ x ^ 2) σ.snd := by
-          rw [hσ_snd]
-          exact (memLp_id_gaussianReal 2).integrable_sq
-        exact (integrable_map_measure (by fun_prop) measurable_snd.aemeasurable).mp h1
-      have hσ_sq_val : (∫ z : ℝ × ℝ, z.2 ^ 2 ∂σ) = v := by
-        have h1 : (∫ z : ℝ × ℝ, z.2 ^ 2 ∂σ) = ∫ x : ℝ, x ^ 2 ∂σ.snd :=
-          (integral_map (f := fun x : ℝ ↦ x ^ 2) measurable_snd.aemeasurable
-            (continuous_pow 2).measurable.aestronglyMeasurable).symm
-        rw [h1, hσ_snd, TauCeti.Probability.integral_sq_gaussianReal]
-        simp
-      have hσ_dist : Integrable (fun z : ℝ × ℝ ↦ (z.2 - z.1) ^ 2) σ := by
-        rw [integrable_map_measure (by fun_prop) measurable_swap.aemeasurable]
-        simpa [Function.comp_def] using hint
-      have hσ_dist_le : (∫ z : ℝ × ℝ, (z.2 - z.1) ^ 2 ∂σ) ≤ Dq := by
-        rw [integral_map measurable_swap.aemeasurable (by fun_prop)]
-        simpa [Function.comp_def] using hdist
-      have hσ_dis_sq : Integrable (fun z : ℝ × ℝ ↦ z.2 ^ 2) (σ.fst ⊗ₘ σ.condKernel) := by
-        rwa [σ.disintegrate σ.condKernel]
-      have hσ_dis_dist :
-          Integrable (fun z : ℝ × ℝ ↦ (z.2 - z.1) ^ 2) (σ.fst ⊗ₘ σ.condKernel) := by
-        rwa [σ.disintegrate σ.condKernel]
-      have hcomp_sq := (Measure.integrable_compProd_iff (by fun_prop)).mp hσ_dis_sq
-      have hcomp_dist := (Measure.integrable_compProd_iff (by fun_prop)).mp hσ_dis_dist
-      have hae_sq : ∀ᵐ xhat ∂σ.fst, Integrable (fun x : ℝ ↦ x ^ 2) (σ.condKernel xhat) :=
-        hcomp_sq.1
-      have hint_f1 : Integrable (fun xhat : ℝ ↦ ∫ x : ℝ, x ^ 2 ∂(σ.condKernel xhat)) σ.fst := by
-        simpa [Real.norm_eq_abs, abs_pow, sq_abs] using hcomp_sq.2
-      have hf1_val : (∫ xhat : ℝ, ∫ x : ℝ, x ^ 2 ∂(σ.condKernel xhat) ∂σ.fst) = v := by
-        rw [← Measure.integral_compProd (f := fun z : ℝ × ℝ ↦ z.2 ^ 2) hσ_dis_sq,
-          σ.disintegrate σ.condKernel, hσ_sq_val]
-      have hint_f2 :
-          Integrable (fun xhat : ℝ ↦ ∫ x : ℝ, (x - xhat) ^ 2 ∂(σ.condKernel xhat)) σ.fst := by
-        simpa [Real.norm_eq_abs, abs_pow, sq_abs] using hcomp_dist.2
-      have hf2_le : (∫ xhat : ℝ, ∫ x : ℝ, (x - xhat) ^ 2 ∂(σ.condKernel xhat) ∂σ.fst) ≤ Dq := by
-        have htmp :
-            (∫ xhat : ℝ, ∫ x : ℝ, (x - xhat) ^ 2 ∂(σ.condKernel xhat) ∂σ.fst) =
-              ∫ z : ℝ × ℝ, (z.2 - z.1) ^ 2 ∂σ := by
-          rw [← Measure.integral_compProd (f := fun z : ℝ × ℝ ↦ (z.2 - z.1) ^ 2) hσ_dis_dist,
-            σ.disintegrate σ.condKernel]
-        exact htmp ▸ hσ_dist_le
-      have hmeas_kl :
-          Measurable fun xhat : ℝ ↦ klDiv (σ.condKernel xhat) (gaussianReal 0 v) :=
-        ProbabilityTheory.Kernel.measurable_klDiv σ.condKernel
-          (ProbabilityTheory.Kernel.const ℝ (gaussianReal 0 v))
-      have hae_kl_lt :
-          ∀ᵐ xhat ∂σ.fst, klDiv (σ.condKernel xhat) (gaussianReal 0 v) < ∞ :=
-        ae_lt_top hmeas_kl (hmi_int ▸ hfin_σ)
-      have hint_kl :
-          Integrable (fun xhat : ℝ ↦ (klDiv (σ.condKernel xhat) (gaussianReal 0 v)).toReal)
-            σ.fst :=
-        integrable_toReal_of_lintegral_ne_top hmeas_kl (hmi_int ▸ hfin_σ)
-      have hkl_toReal_eq :
-          ENNReal.ofReal
-              (∫ xhat : ℝ, (klDiv (σ.condKernel xhat) (gaussianReal 0 v)).toReal ∂σ.fst) =
-            mutualInfo σ := by
-        rw [ofReal_integral_eq_lintegral_ofReal hint_kl (ae_of_all _ fun _ ↦ ENNReal.toReal_nonneg),
-          hmi_int]
-        exact lintegral_congr_ae (hae_kl_lt.mono fun xhat hxhat ↦ ENNReal.ofReal_toReal hxhat.ne)
-      have hae_le :
-          (fun xhat : ℝ ↦ 2⁻¹ * (Real.log ((v : ℝ) / Dq) +
-            (∫ x : ℝ, x ^ 2 ∂(σ.condKernel xhat)) / v -
-            (∫ x : ℝ, (x - xhat) ^ 2 ∂(σ.condKernel xhat)) / Dq)) ≤ᵐ[σ.fst]
-          fun xhat : ℝ ↦ (klDiv (σ.condKernel xhat) (gaussianReal 0 v)).toReal := by
-        filter_upwards [hae_sq, hae_kl_lt] with xhat hsq_x hkl_x
-        have h2_x : MemLp id 2 (σ.condKernel xhat) :=
-          (memLp_two_iff_integrable_sq aestronglyMeasurable_id).mpr hsq_x
-        have hvar_pos : 0 < Var[id; σ.condKernel xhat] := by
-          refine lt_of_le_of_ne (variance_nonneg id (σ.condKernel xhat)) (fun hvar0 ↦ ?_)
-          have hdirac := eq_dirac_of_variance_id_eq_zero h2_x hvar0.symm
-          rw [← gaussianReal_zero_var] at hdirac
-          have htop := klDiv_gaussianReal_zero_left (∫ x, x ∂(σ.condKernel xhat)) 0 hv
-          rw [← hdirac] at htop
-          exact hkl_x.ne htop
-        let vx : ℝ≥0 := Real.toNNReal Var[id; σ.condKernel xhat]
-        let mx : ℝ := ∫ x, x ∂(σ.condKernel xhat)
-        have hvx : vx ≠ 0 := (Real.toNNReal_pos.mpr hvar_pos).ne'
-        have hvx_coe : (vx : ℝ) = Var[id; σ.condKernel xhat] := Real.coe_toNNReal _ hvar_pos.le
-        have hkl_lb := ENNReal.toReal_mono hkl_x.ne
-          (klDiv_gaussianReal_variance_le_klDiv h2_x hvar_pos 0 hv)
-        rw [toReal_klDiv_gaussianReal mx 0 hvx hv, hvx_coe, sub_zero] at hkl_lb
-        have hmom0 :
-            (∫ x : ℝ, x ^ 2 ∂(σ.condKernel xhat)) = Var[id; σ.condKernel xhat] + mx ^ 2 := by
-          simpa [mx] using integral_sub_sq_eq_variance_add_sq h2_x 0
-        have hmomx :
-            (∫ x : ℝ, (x - xhat) ^ 2 ∂(σ.condKernel xhat)) =
-              Var[id; σ.condKernel xhat] + (mx - xhat) ^ 2 :=
-          integral_sub_sq_eq_variance_add_sq h2_x xhat
-        let dx : ℝ := ∫ x : ℝ, (x - xhat) ^ 2 ∂(σ.condKernel xhat)
-        have hvar_le_dx : Var[id; σ.condKernel xhat] ≤ dx := by
-          dsimp only [dx]
-          linarith [sq_nonneg (mx - xhat)]
-        have hdx_pos : 0 < dx := lt_of_lt_of_le hvar_pos hvar_le_dx
-        have hlog1 :
-            Real.log ((v : ℝ) / dx) ≤ Real.log ((v : ℝ) / Var[id; σ.condKernel xhat]) :=
-          Real.log_le_log (div_pos hv_pos hdx_pos)
-            (div_le_div_of_nonneg_left hv_pos.le hvar_pos hvar_le_dx)
-        have hlog2 : Real.log (dx / Dq) ≤ dx / Dq - 1 :=
-          Real.log_le_sub_one_of_pos (div_pos hdx_pos hDq)
-        have hlog_split :
-            Real.log ((v : ℝ) / dx) = Real.log ((v : ℝ) / Dq) - Real.log (dx / Dq) := by
-          rw [← Real.log_div (div_pos hv_pos hDq).ne' (div_pos hdx_pos hDq).ne']
-          congr 1
-          field_simp [hv_pos.ne', hDq.ne', hdx_pos.ne']
-        change 2⁻¹ * (Real.log ((v : ℝ) / Dq) +
-          (∫ x : ℝ, x ^ 2 ∂(σ.condKernel xhat)) / v - dx / Dq) ≤
-          (klDiv (σ.condKernel xhat) (gaussianReal 0 v)).toReal
-        rw [hmom0]
-        linarith
-      have hint_sub :
-          Integrable (fun xhat : ℝ ↦
-            Real.log ((v : ℝ) / Dq) + (∫ x : ℝ, x ^ 2 ∂(σ.condKernel xhat)) / v) σ.fst :=
-        (integrable_const (Real.log ((v : ℝ) / Dq))).add (hint_f1.div_const v)
-      have hint_lhs :
-          Integrable (fun xhat : ℝ ↦ 2⁻¹ * (Real.log ((v : ℝ) / Dq) +
-            (∫ x : ℝ, x ^ 2 ∂(σ.condKernel xhat)) / v -
-            (∫ x : ℝ, (x - xhat) ^ 2 ∂(σ.condKernel xhat)) / Dq)) σ.fst :=
-        (hint_sub.sub (hint_f2.div_const Dq)).const_mul 2⁻¹
-      have hint_mono := integral_mono_ae hint_lhs hint_kl hae_le
-      have hint_add_f1 :
-          (∫ xhat : ℝ, Real.log ((v : ℝ) / Dq) + (∫ x : ℝ, x ^ 2 ∂(σ.condKernel xhat)) / v
-            ∂σ.fst) =
-            Real.log ((v : ℝ) / Dq) +
-              (∫ xhat : ℝ, ∫ x : ℝ, x ^ 2 ∂(σ.condKernel xhat) ∂σ.fst) / v := by
-        rw [integral_add (integrable_const _) (hint_f1.div_const v),
-          integral_const, probReal_univ, smul_eq_mul, one_mul, integral_div]
-      rw [integral_const_mul, integral_sub hint_sub (hint_f2.div_const Dq),
-        hint_add_f1, integral_div, hf1_val, div_self hv_pos.ne'] at hint_mono
-      have hdiv_le : (∫ xhat : ℝ, ∫ x : ℝ, (x - xhat) ^ 2 ∂(σ.condKernel xhat) ∂σ.fst) / Dq ≤ 1 :=
-        (div_le_one hDq).mpr hf2_le
-      have hreal_le :
-          2⁻¹ * Real.log ((v : ℝ) / Dq) ≤
-            ∫ xhat : ℝ, (klDiv (σ.condKernel xhat) (gaussianReal 0 v)).toReal ∂σ.fst := by
-        linarith
-      rw [← hmi_eq, ← hkl_toReal_eq]
-      exact ENNReal.ofReal_le_ofReal hreal_le
+  rw [infoRateDistortion_eq_rateDistortion _ _
+      (by fun_prop : Continuous fun p : ℝ × ℝ ↦ (p.1 - p.2) ^ 2).measurable
+      (fun _ _ ↦ sq_nonneg _) hDq.le,
+    RateDistortion.rateDistortion_gaussianReal 0 v hDq, Real.posLog_apply]
+  congr 1
+  rcases le_or_gt (v : ℝ) Dq with hv_le | hDq_lt
+  · have hlog_le : Real.log ((v : ℝ) / Dq) ≤ 0 :=
+      Real.log_nonpos (div_pos hv_pos hDq).le ((div_le_one hDq).mpr hv_le)
+    rw [max_eq_left hlog_le, mul_zero, max_eq_left (by linarith)]
+  · have hlog_pos : 0 < Real.log ((v : ℝ) / Dq) := Real.log_pos ((one_lt_div hDq).mpr hDq_lt)
+    rw [max_eq_right hlog_pos.le, max_eq_right (by positivity)]
 
 end RealGaussianAndTensorization
 

@@ -66,6 +66,12 @@ and separated boundary conditions `u(a) cos α + u'(a) sin α = 0`,
 * `SturmLiouville.eigvalDeriv`, `SturmLiouville.eigvalDeriv_apply`,
   `SturmLiouville.hasStrictFDerivAt_eigval`, `SturmLiouville.hasFDerivAt_eigval`,
   `SturmLiouville.continuous_eigvalDeriv`, `SturmLiouville.contDiff_eigval`.
+
+## References
+
+* Y. Sh. Ilyasov, N. F. Valeev, *On an inverse spectral problem and a generalized Sturm's nodal
+  theorem for nonlinear boundary value problems*, arXiv:1809.00229 (2018) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -397,12 +403,12 @@ private def mulRepBilin (hab : a < b) :
           (mulRep_memLp hab h u₁).coeFn_toLp, (mulRep_memLp hab h u₂).coeFn_toLp,
           MeasureTheory.Lp.coeFn_add ((mulRep_memLp hab h u₁).toLp _)
             ((mulRep_memLp hab h u₂).toLp _)] with x h12 h1 h2 ha
-        rw [h12, ha, Pi.add_apply, h1, h2, map_add, ContinuousMap.add_apply, mul_add])
+        rw [h12, ha, Pi.add_apply, h1, h2, map_add, add_apply, mul_add])
       (fun c h u ↦ MeasureTheory.Lp.ext <| by
         filter_upwards [(mulRep_memLp hab h (c • u)).coeFn_toLp,
           (mulRep_memLp hab h u).coeFn_toLp,
           MeasureTheory.Lp.coeFn_smul c ((mulRep_memLp hab h u).toLp _)] with x hcu hu hs
-        rw [hcu, hs, Pi.smul_apply, smul_eq_mul, hu, map_smul, ContinuousMap.smul_apply,
+        rw [hcu, hs, Pi.smul_apply, smul_eq_mul, hu, map_smul, smul_apply,
           smul_eq_mul]
         ring)
   B₀.mkContinuous₂ repBound fun h u ↦ by
@@ -508,25 +514,25 @@ private lemma slBilinForm_sub (hab : a < b) (α β : ℝ) (q₁ q₂ : IntervalL
     slBilinForm hab α β q₁ u v - slBilinForm hab α β q₂ u v =
       ⟪mulRepBilin hab (q₁ - q₂) (u : IntervalH1 a b), energyValL hab α β v⟫_ℝ := by
   simp only [slBilinForm_apply, inner_mulRepBilin_energyValL, energyRepL_apply]
-  have h1 := integrable_potential_prod_rep hab q₁ u.1 v.1
-  have h2 := integrable_potential_prod_rep hab q₂ u.1 v.1
+  have h1 := integrable_potential_prod_rep hab q₁ u.val v.val
+  have h2 := integrable_potential_prod_rep hab q₂ u.val v.val
   have hring :
       (⟪TauCeti.W1p.gradient (u : IntervalH1 a b), TauCeti.W1p.gradient (v : IntervalH1 a b)⟫_ℝ +
         boundaryPairing hab α β u v +
         ∫ x in Set.Ioo a b, q₁ x *
-          TauCeti.W1p.intervalRepresentativeL hab u.1 (projIcc a b hab.le x) *
-          TauCeti.W1p.intervalRepresentativeL hab v.1 (projIcc a b hab.le x)) -
+          TauCeti.W1p.intervalRepresentativeL hab u.val (projIcc a b hab.le x) *
+          TauCeti.W1p.intervalRepresentativeL hab v.val (projIcc a b hab.le x)) -
       (⟪TauCeti.W1p.gradient (u : IntervalH1 a b), TauCeti.W1p.gradient (v : IntervalH1 a b)⟫_ℝ +
         boundaryPairing hab α β u v +
         ∫ x in Set.Ioo a b, q₂ x *
-          TauCeti.W1p.intervalRepresentativeL hab u.1 (projIcc a b hab.le x) *
-          TauCeti.W1p.intervalRepresentativeL hab v.1 (projIcc a b hab.le x)) =
+          TauCeti.W1p.intervalRepresentativeL hab u.val (projIcc a b hab.le x) *
+          TauCeti.W1p.intervalRepresentativeL hab v.val (projIcc a b hab.le x)) =
       (∫ x in Set.Ioo a b, q₁ x *
-        TauCeti.W1p.intervalRepresentativeL hab u.1 (projIcc a b hab.le x) *
-        TauCeti.W1p.intervalRepresentativeL hab v.1 (projIcc a b hab.le x)) -
+        TauCeti.W1p.intervalRepresentativeL hab u.val (projIcc a b hab.le x) *
+        TauCeti.W1p.intervalRepresentativeL hab v.val (projIcc a b hab.le x)) -
       (∫ x in Set.Ioo a b, q₂ x *
-        TauCeti.W1p.intervalRepresentativeL hab u.1 (projIcc a b hab.le x) *
-        TauCeti.W1p.intervalRepresentativeL hab v.1 (projIcc a b hab.le x)) := by ring
+        TauCeti.W1p.intervalRepresentativeL hab u.val (projIcc a b hab.le x) *
+        TauCeti.W1p.intervalRepresentativeL hab v.val (projIcc a b hab.le x)) := by ring
   rw [hring, ← MeasureTheory.integral_sub h1 h2]
   refine MeasureTheory.integral_congr_ae ?_
   filter_upwards [MeasureTheory.Lp.coeFn_sub q₁ q₂] with x hx
@@ -1047,8 +1053,8 @@ theorem hasStrictFDerivAt_eigval (hab : a < b) (α β : ℝ) (q₀ : IntervalL2 
       rw [real_inner_smul_left, real_inner_comm, h1, mul_zero]
     let T : M →L[ℝ] M := M.orthogonalProjectionOnto.comp ((S q₀).comp M.subtypeL)
     have hT_val : ∀ x : M, (T x : IntervalL2 a b) = S q₀ x := fun x ↦ by
-      have hproj : M.orthogonalProjectionOnto (S q₀ x) = ⟨S q₀ x, hS₀_maps x.1 x.2⟩ :=
-        M.orthogonalProjectionOnto_mem_subspace_eq_self ⟨S q₀ x, hS₀_maps x.1 x.2⟩
+      have hproj : M.orthogonalProjectionOnto (S q₀ x) = ⟨S q₀ x, hS₀_maps x.val x.property⟩ :=
+        M.orthogonalProjectionOnto_mem_subspace_eq_self ⟨S q₀ x, hS₀_maps x.val x.property⟩
       exact congrArg Subtype.val hproj
     have hS₀_eq : S q₀ = (energyValL hab α β).comp (U q₀) :=
       ContinuousLinearMap.ext fun x ↦
@@ -1066,7 +1072,7 @@ theorem hasStrictFDerivAt_eigval (hab : a < b) (α β : ℝ) (q₀ : IntervalL2 
         rw [← hT_val x, hTx, Submodule.coe_smul]
       have hx_ortho : ⟪(x : IntervalL2 a b), u₀⟫_ℝ = 0 := by
         rw [real_inner_comm]
-        exact x.2 u₀ (Submodule.mem_span_singleton_self u₀)
+        exact x.property u₀ (Submodule.mem_span_singleton_self u₀)
       have hLx : L ((x : IntervalL2 a b), 0) = (0, 0) := by
         rw [hL_apply, hSx, sub_self, zero_smul, sub_zero, hx_ortho]
       have hx0 : ((x : IntervalL2 a b), (0 : ℝ)) = (0, 0) :=
@@ -1094,7 +1100,7 @@ theorem hasStrictFDerivAt_eigval (hab : a < b) (α β : ℝ) (q₀ : IntervalL2 
       exact (neg_sub _ _).symm.trans hw'
     have hw_ortho : ⟪(w : IntervalL2 a b), u₀⟫_ℝ = 0 := by
       rw [real_inner_comm]
-      exact w.2 u₀ (Submodule.mem_span_singleton_self u₀)
+      exact w.property u₀ (Submodule.mem_span_singleton_self u₀)
     refine ⟨(r • u₀ + (w : IntervalL2 a b), δμ), ?_⟩
     rw [hL_apply, Prod.ext_iff]
     refine ⟨?_, ?_⟩

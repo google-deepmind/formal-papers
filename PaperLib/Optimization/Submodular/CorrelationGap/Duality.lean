@@ -50,6 +50,12 @@ $[0, 1]^E$, including boundary marginals lacking strict interior Slater points) 
   `PaperLib.Optimization.exists_isPairwiseIndepDualFeasible_fin2`,
   `PaperLib.Optimization.exists_not_isPairwiseIndepDualFeasible_fin2`,
   `PaperLib.Optimization.concaveClosure_and_pairwiseIndepExt_or_fin2`
+
+## References
+
+* Arjun Ramachandra, Karthik Natarajan, *Counterexample to a conjecture on the pairwise
+  independent correlation gap using AI*, arXiv:2606.19663 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -687,9 +693,9 @@ theorem exists_isPairwiseIndepDualFeasible_eq (f : Finset E → ℝ) {x : E → 
     match r with
     | .inl (.inl ()) => 1
     | .inl (.inr i) => if i ∈ S then 1 else 0
-    | .inr p => if p.1.1 ∈ S ∧ p.1.2 ∈ S then 1 else 0
+    | .inr p => if p.val.1 ∈ S ∧ p.val.2 ∈ S then 1 else 0
   let b : (Unit ⊕ E) ⊕ {p : E × E // p.1 < p.2} → ℝ :=
-    Sum.elim (Sum.elim (fun _ ↦ 1) x) (fun p ↦ x p.1.1 * x p.1.2)
+    Sum.elim (Sum.elim (fun _ ↦ 1) x) (fun p ↦ x p.val.1 * x p.val.2)
   let c : Finset E → ℝ := fun S ↦ -f S
   have hPrimal_iff : ∀ θ : Finset E → ℝ,
       LinearProgramming.IsPrimalFeasible A b θ ↔ θ ∈ pairwiseIndepDistSet x := fun θ ↦ by
@@ -713,7 +719,7 @@ theorem exists_isPairwiseIndepDualFeasible_eq (f : Finset E → ℝ) {x : E → 
         rw [← marginalProb_eq_sum_ite, hmarg i]
       · simp only [A, b, Matrix.mulVec, dotProduct, Matrix.of_apply, Sum.elim_inr, ite_mul,
           one_mul, zero_mul]
-        rw [← pairProb_eq_sum_ite, hpair p.1.1 p.1.2 p.2]
+        rw [← pairProb_eq_sum_ite, hpair p.val.1 p.val.2 p.property]
   have hP : ∃ θ, LinearProgramming.IsPrimalFeasible A b θ :=
     ⟨indepProdDist x, (hPrimal_iff _).mpr (indepProdDist_mem_pairwiseIndepDistSet hx)⟩
   have hD : ∃ y, LinearProgramming.IsDualFeasible A c y := by
@@ -731,7 +737,7 @@ theorem exists_isPairwiseIndepDualFeasible_eq (f : Finset E → ℝ) {x : E → 
   let lam2 : E → E → ℝ := fun i j ↦ if h : i < j then -y (.inr ⟨(i, j), h⟩) else 0
   let P : Finset (E × E) := (Finset.univ : Finset (E × E)).filter (fun q ↦ q.1 < q.2)
   have hP_mem : ∀ q : E × E, q ∈ P ↔ q.1 < q.2 := fun q ↦ by simp [P]
-  have hy_pair : ∀ p : {q : E × E // q.1 < q.2}, y (.inr p) = -lam2 p.1.1 p.1.2 := fun p ↦ by
+  have hy_pair : ∀ p : {q : E × E // q.1 < q.2}, y (.inr p) = -lam2 p.val.1 p.val.2 := fun p ↦ by
     rcases p with ⟨⟨i, j⟩, hij⟩; simp [lam2, hij]
   have hfeas : IsPairwiseIndepDualFeasible f lam0 lam1 lam2 := fun S ↦ by
     have hS := hy_opt.isDualFeasible.le S
@@ -741,12 +747,12 @@ theorem exists_isPairwiseIndepDualFeasible_eq (f : Finset E → ℝ) {x : E → 
     have hsum1 : ∑ i ∈ S, y (.inl (.inr i)) = -∑ i ∈ S, lam1 i := by
       rw [← Finset.sum_neg_distrib]; exact Finset.sum_congr rfl fun i _ ↦ by simp [lam1]
     have hsum2 : (∑ p : {q : E × E // q.1 < q.2},
-        if p.1.1 ∈ S ∧ p.1.2 ∈ S then y (.inr p) else 0) =
+        if p.val.1 ∈ S ∧ p.val.2 ∈ S then y (.inr p) else 0) =
         -∑ q ∈ S.offDiag.filter (fun q ↦ q.1 < q.2), lam2 q.1 q.2 := by
       calc
-        (∑ p : {q : E × E // q.1 < q.2}, if p.1.1 ∈ S ∧ p.1.2 ∈ S then y (.inr p) else 0)
+        (∑ p : {q : E × E // q.1 < q.2}, if p.val.1 ∈ S ∧ p.val.2 ∈ S then y (.inr p) else 0)
             = ∑ p : {q : E × E // q.1 < q.2},
-                if p.1.1 ∈ S ∧ p.1.2 ∈ S then -lam2 p.1.1 p.1.2 else 0 :=
+                if p.val.1 ∈ S ∧ p.val.2 ∈ S then -lam2 p.val.1 p.val.2 else 0 :=
               Finset.sum_congr rfl fun p _ ↦ by rw [hy_pair p]
         _ = ∑ q ∈ P, if q.1 ∈ S ∧ q.2 ∈ S then -lam2 q.1 q.2 else 0 :=
               (Finset.sum_subtype P hP_mem fun q : E × E ↦
@@ -758,11 +764,11 @@ theorem exists_isPairwiseIndepDualFeasible_eq (f : Finset E → ℝ) {x : E → 
               congrArg Neg.neg (sum_filter_lt_ite_mem_eq (fun q ↦ lam2 q.1 q.2) S)
     rw [hsum1, hsum2] at hS; rw [quadEnvelope_def]; dsimp only [lam0]; linarith
   have hby : b ⬝ᵥ y = -pairwiseIndepDualObj x lam0 lam1 lam2 := by
-    have hby2 : (∑ p : {q : E × E // q.1 < q.2}, (x p.1.1 * x p.1.2) * y (.inr p)) =
+    have hby2 : (∑ p : {q : E × E // q.1 < q.2}, (x p.val.1 * x p.val.2) * y (.inr p)) =
         -∑ q ∈ P, lam2 q.1 q.2 * (x q.1 * x q.2) := by
       calc
-        (∑ p : {q : E × E // q.1 < q.2}, (x p.1.1 * x p.1.2) * y (.inr p))
-            = ∑ p : {q : E × E // q.1 < q.2}, -(lam2 p.1.1 p.1.2 * (x p.1.1 * x p.1.2)) :=
+        (∑ p : {q : E × E // q.1 < q.2}, (x p.val.1 * x p.val.2) * y (.inr p))
+            = ∑ p : {q : E × E // q.1 < q.2}, -(lam2 p.val.1 p.val.2 * (x p.val.1 * x p.val.2)) :=
               Finset.sum_congr rfl fun p _ ↦ by rw [hy_pair p]; ring
         _ = ∑ q ∈ P, -(lam2 q.1 q.2 * (x q.1 * x q.2)) :=
               (Finset.sum_subtype P hP_mem fun q : E × E ↦

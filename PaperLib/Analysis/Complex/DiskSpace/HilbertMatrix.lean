@@ -60,6 +60,11 @@ via weighted off-diagonal Schur's test, and Taylor coefficient evaluation on mon
   `Complex.DiskWeightedBergmanSpace.hilbertMatrixCLM_monomial`:
   Taylor series, holomorphicity, $L^p(\mathrm{d}A_\alpha)$ membership, boundedness of $\mathcal{H}$
   for $1 < \alpha + 2 < p$, and action on monomials.
+
+## References
+
+* Guanlong Bao, Liu Tian, Hasi Wulan, *The norm of the Hilbert matrix operator on Bergman
+  spaces*, arXiv:2601.13672 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -873,7 +878,7 @@ theorem memLp_hilbertMatrixFun {p α : ℝ} [Fact (1 ≤ p)] [Fact (-1 < α)]
     (hα2 : 1 < α + 2) (hpα : α + 2 < p) (f : DiskWeightedBergmanSpace p α) :
     MemLp (hilbertMatrixFun f) (ENNReal.ofReal p) (weightedDiskAreaMeasure α) := by
   obtain ⟨_, _, hbound⟩ := hilbertMatrixFun_norm_eLpNorm_le (p := p) (α := α) hα2 hpα
-  rw [memLp_iff]; exact (hbound f).trans_lt ENNReal.ofReal_lt_top
+  rw [memLp_iff_eLpNorm_of_isFiniteMeasure]; exact (hbound f).trans_lt ENNReal.ofReal_lt_top
 
 /-- Quantitative $L^p(\mathrm{d}A_\alpha)$ norm bound for `hilbertMatrixFun` when
 `1 < α + 2 < p`. -/

@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The PaperLib contributors
 -/
 module
-
 public import PaperLib.Probability.Combinatorics.SetBernoulli.SecondMoment
 public import PaperLib.Probability.Concentration.MultiplicativeChernoff
 public import Mathlib.Probability.Distributions.Uniform
@@ -35,7 +34,9 @@ and exponential anti-concentration inequalities over the uniform Boolean cube `{
    $\rho \ge C_1 = 4 C_0^2$, Rademacher symmetrization across disjoint scales, Chernoff
    concentration on the well-concentrated scale set $E$, and geometric separation on $R \subseteq E$
    yielding $\mathbb{P}(|\langle x, v \rangle - a| < b \delta) < C_2 \exp(-S / C_2 + C_2 \log b)$.
--/
+## References
+* Igor Araujo, József Balogh, Letícia Mattos, *New Lower Bounds For Essential Covers
+  Of The Cube*, arXiv:2209.00140 (2022) (CC BY 4.0). -/
 
 public section
 
@@ -106,10 +107,7 @@ theorem l2Norm_pos (hP : HasScalesPartition v ρ P) (r : Fin S) :
 
 /-- Every part $P_r$ of a scale partition is nonempty. -/
 theorem nonempty (hP : HasScalesPartition v ρ P) (r : Fin S) : (P r).Nonempty := by
-  by_contra h
-  rw [Finset.not_nonempty_iff_eq_empty] at h
-  have hpos := hP.sq_sum_pos r
-  simp [h] at hpos
+  by_contra h; rw [Finset.not_nonempty_iff_eq_empty] at h; simpa [h] using hP.sq_sum_pos r
 
 /-- The parts of a scale partition cover `Finset.univ`. -/
 theorem biUnion_eq_univ [Fintype ι] [DecidableEq ι] (hP : HasScalesPartition v ρ P) :
@@ -143,7 +141,7 @@ theorem mono (hP : HasScalesPartition v ρ P) {ρ' : ℝ} (hρ : ρ' ≤ ρ) :
 $\rho^{s - r} \|v|_{P_s}\|_2 \le \|v|_{P_r}\|_2$. -/
 theorem l2Norm_ge_pow_mul (hP : HasScalesPartition v ρ P) (hρ : 0 ≤ ρ) {r s : Fin S}
     (hrs : r ≤ s) :
-    ρ ^ (s.1 - r.1) * Real.sqrt (∑ i ∈ P s, v i ^ 2) ≤
+    ρ ^ (s.val - r.val) * Real.sqrt (∑ i ∈ P s, v i ^ 2) ≤
       Real.sqrt (∑ i ∈ P r, v i ^ 2) := by
   rcases r with ⟨r, hr⟩; rcases s with ⟨s, hs⟩; change r ≤ s at hrs
   have hmain : ∀ d : ℕ, ∀ hs' : r + d < S,
@@ -205,19 +203,20 @@ theorem equiv {ι' : Type*} (hP : HasScalesPartition v ρ P) (e : ι ≃ ι') :
 the complementary subtype `{i : ι // i ∉ P ⟨S - 1, _⟩}`. -/
 theorem dropLast [DecidableEq ι] (hP : HasScalesPartition v ρ P) (hS : 0 < S) :
     HasScalesPartition
-      (fun j : {i : ι // i ∉ P ⟨S - 1, Nat.sub_lt hS zero_lt_one⟩} ↦ v j.1) ρ
+      (fun j : {i : ι // i ∉ P ⟨S - 1, Nat.sub_lt hS zero_lt_one⟩} ↦ v j.val) ρ
       (fun r : Fin (S - 1) ↦
-        (P ⟨r.1, lt_of_lt_of_le r.2 (Nat.sub_le S 1)⟩).subtype
+        (P ⟨r.val, lt_of_lt_of_le r.isLt (Nat.sub_le S 1)⟩).subtype
           (· ∉ P ⟨S - 1, Nat.sub_lt hS zero_lt_one⟩)) := by
   let last : Fin S := ⟨S - 1, Nat.sub_lt hS zero_lt_one⟩
   let Q : Fin (S - 1) → Finset {i : ι // i ∉ P last} := fun r ↦
-    (P ⟨r.1, lt_of_lt_of_le r.2 (Nat.sub_le S 1)⟩).subtype (· ∉ P last)
+    (P ⟨r.val, lt_of_lt_of_le r.isLt (Nat.sub_le S 1)⟩).subtype (· ∉ P last)
   have hsum : ∀ r : Fin (S - 1),
-      ∑ j ∈ Q r, v j.1 ^ 2 = ∑ i ∈ P ⟨r.1, lt_of_lt_of_le r.2 (Nat.sub_le S 1)⟩, v i ^ 2 := by
+      ∑ j ∈ Q r, v j.val ^ 2 =
+          ∑ i ∈ P ⟨r.val, lt_of_lt_of_le r.isLt (Nat.sub_le S 1)⟩, v i ^ 2 := by
     intro r
-    have hne : (⟨r.1, lt_of_lt_of_le r.2 (Nat.sub_le S 1)⟩ : Fin S) ≠ last := by
+    have hne : (⟨r.val, lt_of_lt_of_le r.isLt (Nat.sub_le S 1)⟩ : Fin S) ≠ last := by
       intro heq; have hval := congrArg Fin.val heq; dsimp [last] at hval; omega
-    refine Finset.sum_bij (fun j _ ↦ j.1) (fun _ hj ↦ Finset.mem_subtype.mp hj)
+    refine Finset.sum_bij (fun j _ ↦ j.val) (fun _ hj ↦ Finset.mem_subtype.mp hj)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun i hi ↦ ⟨⟨i, Finset.disjoint_left.mp (hP.pairwiseDisjoint hne) hi⟩,
         Finset.mem_subtype.mpr hi, rfl⟩)
@@ -226,14 +225,14 @@ theorem dropLast [DecidableEq ι] (hP : HasScalesPartition v ρ P) (hS : 0 < S) 
   · intro r s hrs; rw [Finset.disjoint_left]; intro j hjr hjs
     exact hrs (Fin.ext (Fin.mk.inj (hP.unique_mem
       (Finset.mem_subtype.mp hjr) (Finset.mem_subtype.mp hjs))))
-  · intro j; obtain ⟨r, hr⟩ := hP.exists_mem j.1
-    have hne : r ≠ last := fun heq ↦ j.2 (by rwa [heq] at hr)
-    have hrlt : r.1 < S - 1 := by have : r.1 ≠ S - 1 := fun hval ↦ hne (Fin.ext hval); omega
-    exact ⟨⟨r.1, hrlt⟩, Finset.mem_subtype.mpr hr⟩
-  · change 0 < ∑ j ∈ Q r, v j.1 ^ 2
+  · intro j; obtain ⟨r, hr⟩ := hP.exists_mem j.val
+    have hne : r ≠ last := fun heq ↦ j.property (by rwa [heq] at hr)
+    have hrlt : r.val < S - 1 := by have : r.val ≠ S - 1 := fun hval ↦ hne (Fin.ext hval); omega
+    exact ⟨⟨r.val, hrlt⟩, Finset.mem_subtype.mpr hr⟩
+  · change 0 < ∑ j ∈ Q r, v j.val ^ 2
     rw [hsum r]; exact hP.sq_sum_pos _
-  · change ρ * Real.sqrt (∑ j ∈ Q ⟨s + 1, hs⟩, v j.1 ^ 2) ≤
-      Real.sqrt (∑ j ∈ Q ⟨s, Nat.lt_of_succ_lt hs⟩, v j.1 ^ 2)
+  · change ρ * Real.sqrt (∑ j ∈ Q ⟨s + 1, hs⟩, v j.val ^ 2) ≤
+      Real.sqrt (∑ j ∈ Q ⟨s, Nat.lt_of_succ_lt hs⟩, v j.val ^ 2)
     rw [hsum ⟨s + 1, hs⟩, hsum ⟨s, Nat.lt_of_succ_lt hs⟩]
     exact hP.scale_le (lt_of_lt_of_le hs (Nat.sub_le S 1))
 
@@ -447,14 +446,14 @@ private lemma rademacher_indepFun_block {ι : Type*} [Fintype ι] (v : ι → �
       (fun _ ↦ aemeasurable_id)).comp (fun _ (b : Bool) ↦ if b then (1 : ℝ) else -1)
       (fun _ ↦ measurable_of_countable _)
   have hind := hX_ind.indepFun_finset s {a} (Finset.disjoint_singleton_right.mpr ha) hX_meas
-  let f : (↥s → ℝ) → ℝ := fun g ↦ ∑ i : ↥s, v i.1 * g i
+  let f : (↥s → ℝ) → ℝ := fun g ↦ ∑ i : ↥s, v i.val * g i
   let g : (↥({a} : Finset ι) → ℝ) → ℝ := fun h ↦ h ⟨a, Finset.mem_singleton_self a⟩
   have hf : Measurable f := Finset.measurable_sum Finset.univ fun i _ ↦
     measurable_const.mul (measurable_pi_apply i)
   have hg : Measurable g :=
     measurable_pi_apply (⟨a, Finset.mem_singleton_self a⟩ : ↥({a} : Finset ι))
   have heq : (fun x : ι → Bool ↦ ∑ i ∈ s, v i * (if x i then (1 : ℝ) else -1)) =
-      f ∘ fun x (i : ↥s) ↦ X i.1 x := by
+      f ∘ fun x (i : ↥s) ↦ X i.val x := by
     ext x; simp only [f, X, Function.comp_apply]; rw [← Finset.sum_attach s]; rfl
   rw [heq]
   exact hind.comp hf hg
@@ -715,22 +714,22 @@ private lemma measurePreserving_piCurry_bool {ι : Type*} {S : ℕ} (P : Fin S �
   exact Fintype.prod_sigma (fun p : Σ r : Fin S, ↥(P r) ↦ ν {y p.1 p.2})
 
 private lemma measurePreserving_pi_subtype_bool {ι : Type*} [Fintype ι] (s : Finset ι) :
-    MeasurePreserving (fun (x : ι → Bool) (i : ↥s) ↦ x i.1)
+    MeasurePreserving (fun (x : ι → Bool) (i : ↥s) ↦ x i.val)
       (Measure.pi (fun _ : ι ↦ Measure.uniformOfFinset (Finset.univ : Finset Bool)))
       (Measure.pi (fun _ : ↥s ↦ Measure.uniformOfFinset (Finset.univ : Finset Bool))) := by
   classical
   have : IsProbabilityMeasure (Measure.uniformOfFinset (Finset.univ : Finset Bool)) :=
     isProbabilityMeasure_uniformOfFinset_bool
   let ν := Measure.uniformOfFinset (Finset.univ : Finset Bool)
-  have hmeas : Measurable (fun (x : ι → Bool) (i : ↥s) ↦ x i.1) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  have hmeas : Measurable (fun (x : ι → Bool) (i : ↥s) ↦ x i.val) :=
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   refine ⟨hmeas, Measure.ext_iff_singleton.mpr fun y ↦ ?_⟩
   rw [Measure.map_apply hmeas (measurableSet_singleton y)]
-  have hpre : (fun (x : ι → Bool) (i : ↥s) ↦ x i.1) ⁻¹' {y} =
+  have hpre : (fun (x : ι → Bool) (i : ↥s) ↦ x i.val) ⁻¹' {y} =
       Set.univ.pi (fun i : ι ↦ if h : i ∈ s then {y ⟨i, h⟩} else Set.univ) := by
     ext x
     simp only [Set.mem_preimage, Set.mem_singleton_iff, funext_iff, Set.mem_univ_pi]
-    refine ⟨fun h i ↦ ?_, fun h i ↦ by simpa [i.2] using h i.1⟩
+    refine ⟨fun h i ↦ ?_, fun h i ↦ by simpa [i.property] using h i.val⟩
     split_ifs with hi
     · exact h ⟨i, hi⟩
     · trivial
@@ -744,7 +743,7 @@ private lemma measurePreserving_pi_subtype_bool {ι : Type*} [Fintype ι] (s : F
       ∏ i : ↥s, ν {y i} := by
     rw [Finset.filter_mem_eq_inter, Finset.univ_inter]
     exact Finset.prod_bij (fun i hi ↦ ⟨i, hi⟩) (fun _ _ ↦ Finset.mem_univ _)
-      (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun i _ ↦ ⟨i.1, i.2, rfl⟩)
+      (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun i _ ↦ ⟨i.val, i.property, rfl⟩)
       (fun i hi ↦ by simp [hi])
   have h2 : (∏ i ∈ Finset.univ.filter (· ∉ s), if h : i ∈ s then ν {y ⟨i, h⟩} else (1 : ℝ≥0∞)) =
       1 := Finset.prod_eq_one fun i hi ↦ by simp [(Finset.mem_filter.mp hi).2]
@@ -754,7 +753,7 @@ private lemma iIndepFun_parts_of_hasScalesPartition {ι : Type*} [Fintype ι] {v
     {S : ℕ} {P : Fin S → Finset ι} (hP : HasScalesPartition v ρ P) {β : Fin S → Type*}
     [∀ r, MeasurableSpace (β r)] (g : ∀ r : Fin S, (↥(P r) → Bool) → β r)
     (hg : ∀ r, Measurable (g r)) :
-    iIndepFun (fun r (x : ι → Bool) ↦ g r (fun i : ↥(P r) ↦ x i.1))
+    iIndepFun (fun r (x : ι → Bool) ↦ g r (fun i : ↥(P r) ↦ x i.val))
       (Measure.pi (fun _ : ι ↦ Measure.uniformOfFinset (Finset.univ : Finset Bool))) := by
   classical
   have : IsProbabilityMeasure (Measure.uniformOfFinset (Finset.univ : Finset Bool)) :=
@@ -765,7 +764,7 @@ private lemma iIndepFun_parts_of_hasScalesPartition {ι : Type*} [Fintype ι] {v
     Measure.pi (fun _ : ↥(P r) ↦ Measure.uniformOfFinset (Finset.univ : Finset Bool))
   have : ∀ r, IsProbabilityMeasure (μP r) := fun _ ↦ inferInstance
   let e : (Σ r : Fin S, ↥(P r)) ≃ ι :=
-    { toFun := fun p ↦ p.2.1
+    { toFun := fun p ↦ p.2.val
       invFun := fun i ↦
         ⟨Classical.choose (hP.exists_mem i), ⟨i, Classical.choose_spec (hP.exists_mem i)⟩⟩
       left_inv := fun ⟨r, ⟨i, hi⟩⟩ ↦ by
@@ -778,19 +777,19 @@ private lemma iIndepFun_parts_of_hasScalesPartition {ι : Type*} [Fintype ι] {v
     (measurePreserving_piCurry_bool P).comp
       (measurePreserving_piCongrLeft
         (fun _ : ι ↦ Measure.uniformOfFinset (Finset.univ : Finset Bool)) e).symm
-  have hmeas_fun : ∀ r : Fin S, Measurable (fun x : ι → Bool ↦ g r (fun i : ↥(P r) ↦ x i.1)) :=
-    fun r ↦ (hg r).comp (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1)
+  have hmeas_fun : ∀ r : Fin S, Measurable (fun x : ι → Bool ↦ g r (fun i : ↥(P r) ↦ x i.val)) :=
+    fun r ↦ (hg r).comp (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val)
   rw [iIndepFun_iff_map_fun_eq_pi_map (fun r ↦ (hmeas_fun r).aemeasurable)]
   let G : (∀ r : Fin S, ↥(P r) → Bool) → (∀ r : Fin S, β r) := fun y r ↦ g r (y r)
   have hG_meas : Measurable G := measurable_pi_iff.mpr fun r ↦ (hg r).comp (measurable_pi_apply r)
-  rw [show (fun x : ι → Bool ↦ fun r : Fin S ↦ g r (fun i : ↥(P r) ↦ x i.1)) = G ∘ φ from rfl,
+  rw [show (fun x : ι → Bool ↦ fun r : Fin S ↦ g r (fun i : ↥(P r) ↦ x i.val)) = G ∘ φ from rfl,
     ← Measure.map_map hG_meas φ.measurable, hmp.map_eq,
     Measure.pi_map_pi (fun r ↦ (hg r).aemeasurable)]
   congr 1; funext r
-  have hmp_r : MeasurePreserving (fun x : ι → Bool ↦ fun i : ↥(P r) ↦ x i.1) μ (μP r) :=
+  have hmp_r : MeasurePreserving (fun x : ι → Bool ↦ fun i : ↥(P r) ↦ x i.val) μ (μP r) :=
     measurePreserving_pi_subtype_bool (P r)
   rw [← hmp_r.map_eq, Measure.map_map (hg r)
-    (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1)]; rfl
+    (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val)]; rfl
 
 private lemma yehuda_numeric_bound {S : ℕ} {b : ℝ} (hb : 2 ≤ b) :
     Real.exp (-(S : ℝ) / (8 * yehudaC0)) +
@@ -799,7 +798,7 @@ private lemma yehuda_numeric_bound {S : ℕ} {b : ℝ} (hb : 2 ≤ b) :
   have hb_pos : 0 < b := by linarith
   have hlog2_gt : 1 / 2 < Real.log 2 := by
     have hsq : (Real.exp (1 / 2 : ℝ)) ^ 2 < (2 : ℝ) ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num; exact lt_trans Real.exp_one_lt_d9 (by norm_num)
+      rw [← exp_natCast_mul]; norm_num; exact lt_trans Real.exp_one_lt_d9 (by norm_num)
     exact (Real.lt_log_iff_exp_lt (by norm_num)).mpr (by nlinarith [Real.exp_pos (1 / 2 : ℝ)])
   have hlog2_lt : Real.log 2 < 1 := by
     rw [Real.log_lt_iff_lt_exp (by norm_num)]
@@ -834,7 +833,7 @@ private lemma yehuda_numeric_bound {S : ℕ} {b : ℝ} (hb : 2 ≤ b) :
   have hfinal : 7 * b * Real.exp (-(S : ℝ) / 100) <
       100 * Real.exp (-(S : ℝ) / 100 + 100 * Real.log b) := by
     rw [Real.exp_add, show (100 : ℝ) * Real.log b = ((100 : ℕ) : ℝ) * Real.log b by norm_num,
-      Real.exp_nat_mul, Real.exp_log hb_pos]
+      exp_natCast_mul, Real.exp_log hb_pos]
     have hexp_pos : 0 < Real.exp (-(S : ℝ) / 100) := Real.exp_pos _
     have hb_le_pow : b ≤ b ^ 100 := by
       simpa using pow_le_pow_right₀ (by linarith : (1 : ℝ) ≤ b) (by norm_num : 1 ≤ 100)
@@ -846,10 +845,10 @@ private lemma yehuda_numeric_bound {S : ℕ} {b : ℝ} (hb : 2 ≤ b) :
 
 private lemma scales_subsingleton_of_ratio_gt {S : ℕ} {z : Fin S → ℝ} {R : Finset (Fin S)}
     {b δ : ℝ} (hb : 0 ≤ b) (hδ : 0 < δ)
-    (h_ratio : ∀ {r s : Fin S}, r ∈ R → s ∈ R → r < s → 4 ^ (s.1 - r.1) * |z s| ≤ |z r|)
+    (h_ratio : ∀ {r s : Fin S}, r ∈ R → s ∈ R → r < s → 4 ^ (s.val - r.val) * |z s| ≤ |z r|)
     (h_large : ∀ r ∈ R, 3 * b * δ < |z r|) (c : ℝ) :
     {η : ↥R → Bool |
-      |∑ r : ↥R, (if η r then (-1 : ℝ) else 1) * z r.1 - c| < b * δ}.Subsingleton := by
+      |∑ r : ↥R, (if η r then (-1 : ℝ) else 1) * z r.val - c| < b * δ}.Subsingleton := by
   classical
   intro η₁ hη₁ η₂ hη₂
   by_contra hne
@@ -862,29 +861,29 @@ private lemma scales_subsingleton_of_ratio_gt {S : ℕ} {z : Fin S → ℝ} {R :
   have hr₀_min : ∀ r : ↥R, η₁ r ≠ η₂ r → r₀ ≤ r := fun r hr ↦
     Finset.min'_le _ r (Finset.mem_filter.mpr ⟨Finset.mem_univ r, hr⟩)
   let d : ↥R → ℝ := fun r ↦
-    ((if η₁ r then (-1 : ℝ) else 1) - (if η₂ r then (-1 : ℝ) else 1)) * z r.1
+    ((if η₁ r then (-1 : ℝ) else 1) - (if η₂ r then (-1 : ℝ) else 1)) * z r.val
   have htri : |∑ r : ↥R, d r| < 2 * b * δ := by
     have heq : ∑ r : ↥R, d r =
-        (∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.1 - c) -
-        (∑ r : ↥R, (if η₂ r then (-1 : ℝ) else 1) * z r.1 - c) := by
+        (∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.val - c) -
+        (∑ r : ↥R, (if η₂ r then (-1 : ℝ) else 1) * z r.val - c) := by
       simp_rw [d, sub_mul, Finset.sum_sub_distrib]; ring
     rw [heq]
     calc
-      |(∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.1 - c) -
-          (∑ r : ↥R, (if η₂ r then (-1 : ℝ) else 1) * z r.1 - c)|
-        ≤ |∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.1 - c| +
-            |∑ r : ↥R, (if η₂ r then (-1 : ℝ) else 1) * z r.1 - c| := abs_sub _ _
+      |(∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.val - c) -
+          (∑ r : ↥R, (if η₂ r then (-1 : ℝ) else 1) * z r.val - c)|
+        ≤ |∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.val - c| +
+            |∑ r : ↥R, (if η₂ r then (-1 : ℝ) else 1) * z r.val - c| := abs_sub _ _
       _ < b * δ + b * δ := add_lt_add hη₁ hη₂
       _ = 2 * b * δ := by ring
   have hd_lt : ∀ r : ↥R, r < r₀ → d r = 0 := fun r hr ↦ by
     have heq : η₁ r = η₂ r := by_contra fun hneq ↦ absurd (hr₀_min r hneq) (not_le.mpr hr)
     simp [d, heq]
-  have hd_r₀ : |d r₀| = 2 * |z r₀.1| := by
+  have hd_r₀ : |d r₀| = 2 * |z r₀.val| := by
     dsimp [d]; rw [abs_mul]
     have h2 : |(if η₁ r₀ then (-1 : ℝ) else 1) - (if η₂ r₀ then (-1 : ℝ) else 1)| = 2 := by
       cases h1 : η₁ r₀ <;> cases h2 : η₂ r₀ <;> simp_all <;> norm_num
     rw [h2]
-  have hd_gt : ∀ r : ↥R, r₀ < r → |d r| ≤ 2 * |z r.1| := fun r _ ↦ by
+  have hd_gt : ∀ r : ↥R, r₀ < r → |d r| ≤ 2 * |z r.val| := fun r _ ↦ by
     dsimp [d]; rw [abs_mul]
     refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
     cases η₁ r <;> cases η₂ r <;> norm_num
@@ -901,24 +900,25 @@ private lemma scales_subsingleton_of_ratio_gt {S : ℕ} {z : Fin S → ℝ} {R :
       absurd (lt_trans (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h2).2) (lt_irrefl r))]
     rw [Finset.sum_eq_zero fun r hr ↦ hd_lt r (Finset.mem_filter.mp hr).2, zero_add]
   have htail_bound : |∑ r ∈ Finset.univ.filter (fun r : ↥R ↦ r₀ < r), d r| ≤
-      (2 / 3 : ℝ) * |z r₀.1| := by
+      (2 / 3 : ℝ) * |z r₀.val| := by
     let tail := Finset.univ.filter (fun r : ↥R ↦ r₀ < r)
-    have hterm : ∀ r ∈ tail, |d r| ≤ 2 * |z r₀.1| * (1 / 4 : ℝ) ^ (r.1.1 - r₀.1.1) := fun r hr ↦ by
-      have hr_lt : r₀.1 < r.1 := (Finset.mem_filter.mp hr).2
-      have hrat := h_ratio r₀.2 r.2 hr_lt
-      have hinv : |z r.1| ≤ |z r₀.1| * (1 / 4 : ℝ) ^ (r.1.1 - r₀.1.1) := by
-        have h4pos : (0 : ℝ) < 4 ^ (r.1.1 - r₀.1.1) := by positivity
+    have hterm : ∀ r ∈ tail, |d r| ≤ 2 * |z r₀.val| * (1 / 4 : ℝ) ^ (r.val.val - r₀.val.val) :=
+        fun r hr ↦ by
+      have hr_lt : r₀.val < r.val := (Finset.mem_filter.mp hr).2
+      have hrat := h_ratio r₀.property r.property hr_lt
+      have hinv : |z r.val| ≤ |z r₀.val| * (1 / 4 : ℝ) ^ (r.val.val - r₀.val.val) := by
+        have h4pos : (0 : ℝ) < 4 ^ (r.val.val - r₀.val.val) := by positivity
         rw [one_div, inv_pow, ← div_eq_mul_inv, le_div_iff₀ h4pos]; linarith
       exact (hd_gt r hr_lt).trans (by linarith)
-    have hinj : Set.InjOn (fun r : ↥R ↦ r.1.1 - r₀.1.1) (tail : Set ↥R) := by
+    have hinj : Set.InjOn (fun r : ↥R ↦ r.val.val - r₀.val.val) (tail : Set ↥R) := by
       intro r hr s hs hrs
-      have hr_lt : r₀.1.1 < r.1.1 := (Finset.mem_filter.mp hr).2
-      have hs_lt : r₀.1.1 < s.1.1 := (Finset.mem_filter.mp hs).2
+      have hr_lt : r₀.val.val < r.val.val := (Finset.mem_filter.mp hr).2
+      have hs_lt : r₀.val.val < s.val.val := (Finset.mem_filter.mp hs).2
       apply Subtype.ext; ext; dsimp only at hrs; omega
-    have himg : tail.image (fun r : ↥R ↦ r.1.1 - r₀.1.1) ⊆ Finset.Icc 1 S := by
+    have himg : tail.image (fun r : ↥R ↦ r.val.val - r₀.val.val) ⊆ Finset.Icc 1 S := by
       intro k hk; rcases Finset.mem_image.mp hk with ⟨r, hr, rfl⟩
-      have hr_lt : r₀.1 < r.1 := (Finset.mem_filter.mp hr).2
-      exact Finset.mem_Icc.mpr ⟨Nat.sub_pos_of_lt hr_lt, by have := r.1.2; omega⟩
+      have hr_lt : r₀.val < r.val := (Finset.mem_filter.mp hr).2
+      exact Finset.mem_Icc.mpr ⟨Nat.sub_pos_of_lt hr_lt, by have := r.val.isLt; omega⟩
     have hgeom : ∑ k ∈ Finset.Icc 1 S, (1 / 4 : ℝ) ^ k ≤ 1 / 3 := by
       have hsum_range : ∑ k ∈ Finset.Icc 1 S, (1 / 4 : ℝ) ^ k =
           (∑ k ∈ Finset.range (S + 1), (1 / 4 : ℝ) ^ k) - 1 := by
@@ -932,26 +932,29 @@ private lemma scales_subsingleton_of_ratio_gt {S : ℕ} {z : Fin S → ℝ} {R :
       linarith
     calc
       |∑ r ∈ tail, d r| ≤ ∑ r ∈ tail, |d r| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ r ∈ tail, 2 * |z r₀.1| * (1 / 4 : ℝ) ^ (r.1.1 - r₀.1.1) := Finset.sum_le_sum hterm
-      _ = (2 * |z r₀.1|) * ∑ r ∈ tail, (1 / 4 : ℝ) ^ (r.1.1 - r₀.1.1) := by rw [← Finset.mul_sum]
-      _ = (2 * |z r₀.1|) * ∑ k ∈ tail.image (fun r : ↥R ↦ r.1.1 - r₀.1.1), (1 / 4 : ℝ) ^ k := by
+      _ ≤ ∑ r ∈ tail, 2 * |z r₀.val| * (1 / 4 : ℝ) ^ (r.val.val - r₀.val.val) :=
+          Finset.sum_le_sum hterm
+      _ = (2 * |z r₀.val|) * ∑ r ∈ tail, (1 / 4 : ℝ) ^ (r.val.val - r₀.val.val) := by
+          rw [← Finset.mul_sum]
+      _ = (2 * |z r₀.val|) * ∑ k ∈ tail.image (fun r : ↥R ↦ r.val.val -
+          r₀.val.val), (1 / 4 : ℝ) ^ k := by
             congr 1; exact (Finset.sum_image hinj).symm
-      _ ≤ (2 * |z r₀.1|) * ∑ k ∈ Finset.Icc 1 S, (1 / 4 : ℝ) ^ k := by gcongr
-      _ ≤ (2 * |z r₀.1|) * (1 / 3 : ℝ) := by gcongr
-      _ = (2 / 3 : ℝ) * |z r₀.1| := by ring
-  have hlow : (4 / 3 : ℝ) * |z r₀.1| ≤ |∑ r : ↥R, d r| := by
+      _ ≤ (2 * |z r₀.val|) * ∑ k ∈ Finset.Icc 1 S, (1 / 4 : ℝ) ^ k := by gcongr
+      _ ≤ (2 * |z r₀.val|) * (1 / 3 : ℝ) := by gcongr
+      _ = (2 / 3 : ℝ) * |z r₀.val| := by ring
+  have hlow : (4 / 3 : ℝ) * |z r₀.val| ≤ |∑ r : ↥R, d r| := by
     rw [hsplit_sum]
     have hrev := abs_sub_abs_le_abs_add (d r₀)
       (∑ r ∈ Finset.univ.filter (fun r : ↥R ↦ r₀ < r), d r)
     rw [hd_r₀] at hrev; linarith
-  have hr₀_large : 3 * b * δ < |z r₀.1| := h_large r₀.1 r₀.2
-  have h4b : 4 * b * δ < (4 / 3 : ℝ) * |z r₀.1| := by linarith
+  have hr₀_large : 3 * b * δ < |z r₀.val| := h_large r₀.val r₀.property
+  have h4b : 4 * b * δ < (4 / 3 : ℝ) * |z r₀.val| := by linarith
   have h2b4b : 2 * b * δ ≤ 4 * b * δ := by have : 0 ≤ b * δ := mul_nonneg hb hδ.le; linarith
   exact absurd htri (not_lt.mpr ((h2b4b.trans h4b.le).trans hlow))
 
 private lemma cond_eps_bound {S : ℕ} (z : Fin S → ℝ) (R : Finset (Fin S)) (a' b δ : ℝ)
     (hb : 0 ≤ b) (hδ : 0 < δ)
-    (h_ratio : ∀ {r s : Fin S}, r ∈ R → s ∈ R → r < s → 4 ^ (s.1 - r.1) * |z s| ≤ |z r|)
+    (h_ratio : ∀ {r s : Fin S}, r ∈ R → s ∈ R → r < s → 4 ^ (s.val - r.val) * |z s| ≤ |z r|)
     (h_large : ∀ r ∈ R, 3 * b * δ < |z r|) :
     (Measure.pi (fun _ : Fin S ↦ Measure.uniformOfFinset (Finset.univ : Finset Bool))).real
         {ε : Fin S → Bool | |∑ r : Fin S, (if ε r then (-1 : ℝ) else 1) * z r - a'| < b * δ} ≤
@@ -991,25 +994,25 @@ private lemma cond_eps_bound {S : ℕ} (z : Fin S → ℝ) (R : Finset (Fin S)) 
           (η₁, η₂)) = S₁.indicator (1 : (↥R → Bool) → ℝ) :=
       funext fun η₁ ↦ by by_cases h : (η₁, η₂) ∈ B <;> simp [S₁, h]
     rw [hind, integral_indicator_one (Set.toFinite _).measurableSet]
-    let c : ℝ := a' - ∑ r : {r : Fin S // ¬ p r}, (if η₂ r then (-1 : ℝ) else 1) * z r.1
+    let c : ℝ := a' - ∑ r : {r : Fin S // ¬ p r}, (if η₂ r then (-1 : ℝ) else 1) * z r.val
     have hS₁_eq : S₁ = {η₁ : ↥R → Bool |
-        |∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.1 - c| < b * δ} := by
+        |∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.val - c| < b * δ} := by
       ext η₁
       simp only [S₁, B, Set.mem_preimage, Set.mem_ofPred_eq, E_eps]
       have hsum_split : ∑ r : Fin S, (if eR.symm (η₁, η₂) r then (-1 : ℝ) else 1) * z r =
-          (∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.1) +
-          (∑ r : {r : Fin S // ¬ p r}, (if η₂ r then (-1 : ℝ) else 1) * z r.1) := by
+          (∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.val) +
+          (∑ r : {r : Fin S // ¬ p r}, (if η₂ r then (-1 : ℝ) else 1) * z r.val) := by
         have hsub_add := Fintype.sum_subtype_add_sum_subtype p
           (fun r ↦ (if eR.symm (η₁, η₂) r then (-1 : ℝ) else 1) * z r)
         rw [Subsingleton.elim (Subtype.fintype p) (Finset.Subtype.fintype R)] at hsub_add
         rw [← hsub_add]
         refine congrArg₂ (· + ·) (Fintype.sum_congr _ _ fun r ↦ ?_)
           (Fintype.sum_congr _ _ fun r ↦ ?_)
-        · simp [eR, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, r.2]
-        · simp [eR, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, r.2]
-      rw [hsum_split, show (∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.1) +
-          (∑ r : {r : Fin S // ¬ p r}, (if η₂ r then (-1 : ℝ) else 1) * z r.1) - a' =
-          ∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.1 - c by dsimp [c]; ring]
+        · simp [eR, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, r.property]
+        · simp [eR, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, r.property]
+      rw [hsum_split, show (∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.val) +
+          (∑ r : {r : Fin S // ¬ p r}, (if η₂ r then (-1 : ℝ) else 1) * z r.val) - a' =
+          ∑ r : ↥R, (if η₁ r then (-1 : ℝ) else 1) * z r.val - c by dsimp [c]; ring]
     rw [hS₁_eq]
     have hsub := measureReal_pi_uniformOfFinset_bool_subsingleton_le
       (scales_subsingleton_of_ratio_gt hb hδ h_ratio h_large c)
@@ -1035,11 +1038,6 @@ private noncomputable def goodScales {ι : Type*} {S : ℕ} (v : ι → ℝ) (P 
     scaleNorm v P r / yehudaC0 ≤ |scaleCenter v P r x| ∧
       |scaleCenter v P r x| ≤ yehudaC0 * scaleNorm v P r
 
-private lemma mem_goodScales_iff {ι : Type*} {S : ℕ} (v : ι → ℝ) (P : Fin S → Finset ι)
-    (x : ι → Bool) (r : Fin S) :
-    r ∈ goodScales v P x ↔ scaleNorm v P r / yehudaC0 ≤ |scaleCenter v P r x| ∧
-      |scaleCenter v P r x| ≤ yehudaC0 * scaleNorm v P r := by simp [goodScales]
-
 private noncomputable def largeGoodScales {ι : Type*} {S : ℕ} (v : ι → ℝ)
     (P : Fin S → Finset ι) (b δ : ℝ) (x : ι → Bool) : Finset (Fin S) :=
   (goodScales v P x).filter fun r : Fin S ↦ 3 * b * δ < |scaleCenter v P r x|
@@ -1063,6 +1061,8 @@ private lemma manyScales_chernoff_bad_le {ι : Type*} [Fintype ι] {S : ℕ}
     (Measure.pi (fun _ : ι ↦ Measure.uniformOfFinset (Finset.univ : Finset Bool))).real
         {x : ι → Bool | (#(goodScales v P x) : ℝ) ≤ (S : ℝ) / (2 * yehudaC0)} ≤
       Real.exp (-(S : ℝ) / (8 * yehudaC0)) := by
+  have hmem : ∀ r x, r ∈ goodScales v P x ↔ scaleNorm v P r / yehudaC0 ≤ |scaleCenter v P r x| ∧
+      |scaleCenter v P r x| ≤ yehudaC0 * scaleNorm v P r := fun _ _ ↦ by simp [goodScales]
   classical
   have : IsProbabilityMeasure (Measure.uniformOfFinset (Finset.univ : Finset Bool)) :=
     isProbabilityMeasure_uniformOfFinset_bool
@@ -1070,12 +1070,12 @@ private lemma manyScales_chernoff_bad_le {ι : Type*} [Fintype ι] {S : ℕ}
     Measure.pi (fun _ : ι ↦ Measure.uniformOfFinset (Finset.univ : Finset Bool))
   have hz_ind : iIndepFun (fun r x ↦ if r ∈ goodScales v P x then (1 : ℝ) else 0) μ := by
     let g : ∀ r : Fin S, (↥(P r) → Bool) → ℝ := fun r y ↦
-      let val := ∑ i : ↥(P r), (if y i then v i.1 else 0) - (∑ i : ↥(P r), v i.1) / 2
+      let val := ∑ i : ↥(P r), (if y i then v i.val else 0) - (∑ i : ↥(P r), v i.val) / 2
       if scaleNorm v P r / yehudaC0 ≤ |val| ∧ |val| ≤ yehudaC0 * scaleNorm v P r then 1 else 0
     have hfun : (fun r (x : ι → Bool) ↦ if r ∈ goodScales v P x then (1 : ℝ) else 0) =
-        fun r x ↦ g r (fun i : ↥(P r) ↦ x i.1) := by
+        fun r x ↦ g r (fun i : ↥(P r) ↦ x i.val) := by
       ext r x
-      simp only [mem_goodScales_iff, g, scaleCenter,
+      simp only [hmem, g, scaleCenter,
         Finset.sum_coe_sort (P r) (fun i ↦ if x i then v i else 0), Finset.sum_coe_sort (P r) v]
     rw [hfun]
     exact iIndepFun_parts_of_hasScalesPartition hP g (fun r ↦ measurable_of_finite _)
@@ -1083,29 +1083,29 @@ private lemma manyScales_chernoff_bad_le {ι : Type*} [Fintype ι] {S : ℕ}
     intro r
     let nr := scaleNorm v P r
     have hnr_pos : 0 < nr := hP.l2Norm_pos r
-    let w : ↥(P r) → ℝ := fun i ↦ v i.1 / nr
+    let w : ↥(P r) → ℝ := fun i ↦ v i.val / nr
     have hw_norm : ∑ i : ↥(P r), w i ^ 2 = 1 := by
-      have hsum : ∑ i : ↥(P r), v i.1 ^ 2 = nr ^ 2 := by
+      have hsum : ∑ i : ↥(P r), v i.val ^ 2 = nr ^ 2 := by
         rw [Finset.sum_coe_sort (P r) (fun i ↦ v i ^ 2)]
         exact (Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)).symm
       simp_rw [w, div_pow, ← Finset.sum_div, hsum, div_self (pow_ne_zero 2 hnr_pos.ne')]
     have hclm := inv_le_measureReal_abs_sum_sub_half_sum hw_norm le_rfl
-    have hmp_r : MeasurePreserving (fun x : ι → Bool ↦ fun i : ↥(P r) ↦ x i.1) μ
+    have hmp_r : MeasurePreserving (fun x : ι → Bool ↦ fun i : ↥(P r) ↦ x i.val) μ
         (Measure.pi (fun _ : ↥(P r) ↦ Measure.uniformOfFinset (Finset.univ : Finset Bool))) :=
       measurePreserving_pi_subtype_bool (P r)
     let T : Set (↥(P r) → Bool) :=
       {y | yehudaC0⁻¹ ≤ |∑ i, (if y i then w i else 0) - (∑ i, w i) / 2| ∧
         |∑ i, (if y i then w i else 0) - (∑ i, w i) / 2| ≤ yehudaC0}
-    have hpre : (fun x : ι → Bool ↦ fun i : ↥(P r) ↦ x i.1) ⁻¹' T =
+    have hpre : (fun x : ι → Bool ↦ fun i : ↥(P r) ↦ x i.val) ⁻¹' T =
         {x | r ∈ goodScales v P x} := by
       ext x
-      have h1 : ∑ i : ↥(P r), (if x i.1 then w i else 0) =
+      have h1 : ∑ i : ↥(P r), (if x i.val then w i else 0) =
           (∑ i ∈ P r, (if x i then v i else 0)) / nr := by
         rw [← Finset.sum_coe_sort (P r) (fun i ↦ if x i then v i else 0), Finset.sum_div]
-        exact Finset.sum_congr rfl fun i _ ↦ by cases x i.1 <;> simp [w]
+        exact Finset.sum_congr rfl fun i _ ↦ by cases x i.val <;> simp [w]
       have h2 : ∑ i : ↥(P r), w i = (∑ i ∈ P r, v i) / nr := by
         simp_rw [w, ← Finset.sum_div, Finset.sum_coe_sort (P r) v]
-      have h3 : ∑ i : ↥(P r), (if x i.1 then w i else 0) - (∑ i : ↥(P r), w i) / 2 =
+      have h3 : ∑ i : ↥(P r), (if x i.val then w i else 0) - (∑ i : ↥(P r), w i) / 2 =
           scaleCenter v P r x / nr := by rw [h1, h2]; dsimp [scaleCenter]; ring
       simp only [Set.mem_preimage, Set.mem_ofPred_eq, T, goodScales, Finset.mem_filter,
         Finset.mem_univ, true_and, h3, abs_div, abs_of_pos hnr_pos]
@@ -1157,7 +1157,7 @@ private lemma manyScales_R_card_ge {ι : Type*} {S : ℕ} (hS : 0 < S)
   classical
   let δ : ℝ := scaleNorm v P ⟨S - 1, Nat.sub_lt hS zero_lt_one⟩
   have hδ : 0 < δ := hP.l2Norm_pos ⟨S - 1, Nat.sub_lt hS zero_lt_one⟩
-  have hR_large : ∀ r ∈ goodScales v P x, Real.log (3 * b) < ((S - 1 - r.1 : ℕ) : ℝ) →
+  have hR_large : ∀ r ∈ goodScales v P x, Real.log (3 * b) < ((S - 1 - r.val : ℕ) : ℝ) →
       r ∈ largeGoodScales v P b δ x := by
     intro r hr hlog
     refine Finset.mem_filter.mpr ⟨hr, ?_⟩
@@ -1165,45 +1165,45 @@ private lemma manyScales_R_card_ge {ι : Type*} {S : ℕ} (hS : 0 < S)
     have hexp3 : Real.exp 1 < 3 := lt_trans Real.exp_one_lt_d9 (by norm_num)
     have hlog_gt1 : 1 < Real.log (3 * b) := by
       rw [← Real.log_exp 1]; exact Real.log_lt_log (Real.exp_pos 1) (by linarith)
-    have hk_ge1 : 1 ≤ S - 1 - r.1 := by
-      by_contra hlt; have hk0 : S - 1 - r.1 = 0 := by omega
+    have hk_ge1 : 1 ≤ S - 1 - r.val := by
+      by_contra hlt; have hk0 : S - 1 - r.val = 0 := by omega
       rw [hk0, Nat.cast_zero] at hlog; linarith
-    have hk_exp : 3 * b < Real.exp ((S - 1 - r.1 : ℕ) : ℝ) :=
+    have hk_exp : 3 * b < Real.exp ((S - 1 - r.val : ℕ) : ℝ) :=
       (Real.log_lt_iff_lt_exp (by linarith)).mp hlog
     have hdec := hP.l2Norm_ge_pow_mul yehudaC1_pos.le
-      (Fin.mk_le_mk.mpr (Nat.le_pred_of_lt r.2) : r ≤ ⟨S - 1, Nat.sub_lt hS zero_lt_one⟩)
-    have hc1_pow : yehudaC1 ^ (S - 1 - r.1) = yehudaC1 * yehudaC1 ^ (S - 1 - r.1 - 1) := by
-      conv_lhs => rw [show S - 1 - r.1 = (S - 1 - r.1 - 1) + 1 by omega, pow_succ']
-    have hexp_pow : Real.exp ((S - 1 - r.1 : ℕ) : ℝ) / Real.exp 1 ≤
-        yehudaC1 ^ (S - 1 - r.1 - 1) := by
-      rw [show Real.exp ((S - 1 - r.1 : ℕ) : ℝ) / Real.exp 1 =
-          (Real.exp 1) ^ (S - 1 - r.1 - 1) by
-        rw [← Real.exp_nat_mul, mul_one, ← Real.exp_sub, Nat.cast_sub hk_ge1, Nat.cast_one]]
+      (Fin.mk_le_mk.mpr (Nat.le_pred_of_lt r.isLt) : r ≤ ⟨S - 1, Nat.sub_lt hS zero_lt_one⟩)
+    have hc1_pow : yehudaC1 ^ (S - 1 - r.val) = yehudaC1 * yehudaC1 ^ (S - 1 - r.val - 1) := by
+      conv_lhs => rw [show S - 1 - r.val = (S - 1 - r.val - 1) + 1 by omega, pow_succ']
+    have hexp_pow : Real.exp ((S - 1 - r.val : ℕ) : ℝ) / Real.exp 1 ≤
+        yehudaC1 ^ (S - 1 - r.val - 1) := by
+      rw [show Real.exp ((S - 1 - r.val : ℕ) : ℝ) / Real.exp 1 =
+          (Real.exp 1) ^ (S - 1 - r.val - 1) by
+        rw [← exp_natCast_mul, mul_one, ← Real.exp_sub, Nat.cast_sub hk_ge1, Nat.cast_one]]
       exact pow_le_pow_left₀ (Real.exp_pos 1).le exp_one_lt_yehudaC1.le _
     have h4c0 : 3 < 4 * yehudaC0 / Real.exp 1 := by
       rw [lt_div_iff₀ (Real.exp_pos 1), yehudaC0]; nlinarith
-    have hexp_pos : 0 < Real.exp ((S - 1 - r.1 : ℕ) : ℝ) := Real.exp_pos _
-    calc 3 * b * δ < Real.exp ((S - 1 - r.1 : ℕ) : ℝ) * δ := mul_lt_mul_of_pos_right hk_exp hδ
-      _ < (4 * yehudaC0 / Real.exp 1) * Real.exp ((S - 1 - r.1 : ℕ) : ℝ) * δ := by
+    have hexp_pos : 0 < Real.exp ((S - 1 - r.val : ℕ) : ℝ) := Real.exp_pos _
+    calc 3 * b * δ < Real.exp ((S - 1 - r.val : ℕ) : ℝ) * δ := mul_lt_mul_of_pos_right hk_exp hδ
+      _ < (4 * yehudaC0 / Real.exp 1) * Real.exp ((S - 1 - r.val : ℕ) : ℝ) * δ := by
           have hmul := mul_lt_mul_of_pos_right h4c0 hexp_pos; nlinarith
-      _ = 4 * yehudaC0 * (Real.exp ((S - 1 - r.1 : ℕ) : ℝ) / Real.exp 1) * δ := by ring
-      _ ≤ 4 * yehudaC0 * yehudaC1 ^ (S - 1 - r.1 - 1) * δ :=
+      _ = 4 * yehudaC0 * (Real.exp ((S - 1 - r.val : ℕ) : ℝ) / Real.exp 1) * δ := by ring
+      _ ≤ 4 * yehudaC0 * yehudaC1 ^ (S - 1 - r.val - 1) * δ :=
           mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left hexp_pow (mul_nonneg (by norm_num) yehudaC0_pos.le)) hδ.le
-      _ = (yehudaC1 * yehudaC1 ^ (S - 1 - r.1 - 1) * δ) / yehudaC0 := by
+      _ = (yehudaC1 * yehudaC1 ^ (S - 1 - r.val - 1) * δ) / yehudaC0 := by
           rw [yehudaC1]; have hc0ne : yehudaC0 ≠ 0 := yehudaC0_pos.ne'; field_simp [hc0ne]
-      _ = (yehudaC1 ^ (S - 1 - r.1) * δ) / yehudaC0 := by rw [← hc1_pow]
+      _ = (yehudaC1 ^ (S - 1 - r.val) * δ) / yehudaC0 := by rw [← hc1_pow]
       _ ≤ scaleNorm v P r / yehudaC0 := div_le_div_of_nonneg_right hdec yehudaC0_pos.le
       _ ≤ |scaleCenter v P r x| := hr.1
   let bad : Finset (Fin S) :=
-    Finset.univ.filter fun r : Fin S ↦ ((S - 1 - r.1 : ℕ) : ℝ) ≤ Real.log (3 * b)
+    Finset.univ.filter fun r : Fin S ↦ ((S - 1 - r.val : ℕ) : ℝ) ≤ Real.log (3 * b)
   have hsub_bad : goodScales v P x \ largeGoodScales v P b δ x ⊆ bad := fun r hr ↦ by
     rw [Finset.mem_sdiff] at hr
     simp only [bad, Finset.mem_filter, Finset.mem_univ, true_and]
     by_contra hgt; exact hr.2 (hR_large r hr.1 (lt_of_not_ge hgt))
-  have hbad_inj : Set.InjOn (fun r : Fin S ↦ S - 1 - r.1) (bad : Set (Fin S)) := by
-    intro r _ s _ hrs; ext; have := r.2; have := s.2; dsimp only at hrs; omega
-  have hbad_img : bad.image (fun r : Fin S ↦ S - 1 - r.1) ⊆
+  have hbad_inj : Set.InjOn (fun r : Fin S ↦ S - 1 - r.val) (bad : Set (Fin S)) := by
+    intro r _ s _ hrs; ext; have := r.isLt; have := s.isLt; dsimp only at hrs; omega
+  have hbad_img : bad.image (fun r : Fin S ↦ S - 1 - r.val) ⊆
       Finset.range (Nat.floor (Real.log (3 * b)) + 1) := by
     intro k hk; rcases Finset.mem_image.mp hk with ⟨r, hr, rfl⟩
     simp only [bad, Finset.mem_filter, Finset.mem_univ, true_and] at hr
@@ -1324,25 +1324,26 @@ theorem measureReal_abs_sum_sub_lt_of_hasScalesPartition {ι : Type*} [Fintype �
     simp [hsum]
   have hchernoff := manyScales_chernoff_bad_le hP'
   have hR_ratio : ∀ (x : ι → Bool) {r s : Fin S}, r ∈ goodScales v P x → s ∈ goodScales v P x →
-      r < s → 4 ^ (s.1 - r.1) * |scaleCenter v P s x| ≤ |scaleCenter v P r x| := by
+      r < s → 4 ^ (s.val - r.val) * |scaleCenter v P s x| ≤ |scaleCenter v P r x| := by
     intro x r s hr hs hrs
     simp only [goodScales, Finset.mem_filter, Finset.mem_univ, true_and] at hr hs
-    have hd : 1 ≤ s.1 - r.1 := Nat.sub_pos_of_lt hrs
+    have hd : 1 ≤ s.val - r.val := Nat.sub_pos_of_lt hrs
     have hdec := hP'.l2Norm_ge_pow_mul yehudaC1_pos.le hrs.le
-    have hc1_pow : yehudaC1 ^ (s.1 - r.1) = yehudaC1 * yehudaC1 ^ (s.1 - r.1 - 1) := by
-      conv_lhs => rw [show s.1 - r.1 = (s.1 - r.1 - 1) + 1 by omega, pow_succ']
-    have hc4 : (4 : ℝ) ^ (s.1 - r.1 - 1) ≤ yehudaC1 ^ (s.1 - r.1 - 1) :=
+    have hc1_pow : yehudaC1 ^ (s.val - r.val) = yehudaC1 * yehudaC1 ^ (s.val - r.val - 1) := by
+      conv_lhs => rw [show s.val - r.val = (s.val - r.val - 1) + 1 by omega, pow_succ']
+    have hc4 : (4 : ℝ) ^ (s.val - r.val - 1) ≤ yehudaC1 ^ (s.val - r.val - 1) :=
       pow_le_pow_left₀ (by norm_num) four_lt_yehudaC1.le _
     calc
-      4 ^ (s.1 - r.1) * |scaleCenter v P s x|
-        = 4 * (4 ^ (s.1 - r.1 - 1) * |scaleCenter v P s x|) := by
-            conv_lhs => rw [show s.1 - r.1 = (s.1 - r.1 - 1) + 1 by omega, pow_succ', mul_assoc]
-      _ ≤ 4 * (yehudaC1 ^ (s.1 - r.1 - 1) * (yehudaC0 * scaleNorm v P s)) :=
+      4 ^ (s.val - r.val) * |scaleCenter v P s x|
+        = 4 * (4 ^ (s.val - r.val - 1) * |scaleCenter v P s x|) := by
+            conv_lhs => rw [show s.val - r.val =
+                (s.val - r.val - 1) + 1 by omega, pow_succ', mul_assoc]
+      _ ≤ 4 * (yehudaC1 ^ (s.val - r.val - 1) * (yehudaC0 * scaleNorm v P s)) :=
             mul_le_mul_of_nonneg_left
               (mul_le_mul hc4 hs.2 (abs_nonneg _) (pow_nonneg yehudaC1_pos.le _)) (by norm_num)
-      _ = (yehudaC1 * yehudaC1 ^ (s.1 - r.1 - 1) * scaleNorm v P s) / yehudaC0 := by
+      _ = (yehudaC1 * yehudaC1 ^ (s.val - r.val - 1) * scaleNorm v P s) / yehudaC0 := by
             rw [yehudaC1]; have hc0ne : yehudaC0 ≠ 0 := yehudaC0_pos.ne'; field_simp [hc0ne]
-      _ = (yehudaC1 ^ (s.1 - r.1) * scaleNorm v P s) / yehudaC0 := by rw [← hc1_pow]
+      _ = (yehudaC1 ^ (s.val - r.val) * scaleNorm v P s) / yehudaC0 := by rw [← hc1_pow]
       _ ≤ scaleNorm v P r / yehudaC0 := div_le_div_of_nonneg_right hdec yehudaC0_pos.le
       _ ≤ |scaleCenter v P r x| := hr.1
   let A : Set ((ι → Bool) × (Fin S → Bool)) :=
@@ -1460,14 +1461,12 @@ example :
         (Measure.pi (fun _ : Fin 2 ↦ Measure.uniformOfFinset (Finset.univ : Finset Bool))).real
             {x : Fin 2 → Bool | |∑ i, (if x i then v i else 0) - 50| < 2 * 1} <
           100 * Real.exp (-(2 : ℝ) / 100 + 100 * Real.log 2) := by
-  let v : Fin 2 → ℝ := ![100, 1]
-  let P : Fin 2 → Finset (Fin 2) := ![{0}, {1}]
+  let v : Fin 2 → ℝ := ![100, 1]; let P : Fin 2 → Finset (Fin 2) := ![{0}, {1}]
   have hP : HasScalesPartition v yehudaC1 P := by
     refine ⟨fun r s hrs ↦ by fin_cases r <;> fin_cases s <;> simp_all [P],
       fun i ↦ by fin_cases i <;> [exact ⟨0, by simp [P]⟩; exact ⟨1, by simp [P]⟩],
       fun r ↦ by fin_cases r <;> simp [P, v], fun s hs ↦ ?_⟩
-    have hs0 : s = 0 := by omega
-    subst hs0
+    obtain rfl : s = 0 := by omega
     rw [show Real.sqrt (∑ i ∈ P ⟨0, by omega⟩, v i ^ 2) = 100 by simp [P, v],
       show Real.sqrt (∑ i ∈ P ⟨1, hs⟩, v i ^ 2) = 1 by simp [P, v], mul_one, yehudaC1, yehudaC0]
     norm_num
@@ -1482,15 +1481,13 @@ example : ¬ HasManyScales (fun _ : Fin 2 ↦ (0 : ℝ)) yehudaC1 1 := by
 example : ¬ HasManyScalesWithSmallest ![1, 1] yehudaC1 2 1 := by
   rintro ⟨_, _, P, hP, hδ⟩
   have hsum_le : ∑ i ∈ P ⟨0, by norm_num⟩, (![1, 1] : Fin 2 → ℝ) i ^ 2 ≤ 2 := by
-    have hle : ∑ i ∈ P ⟨0, by norm_num⟩, (1 : ℝ) ≤ ∑ _i : Fin 2, (1 : ℝ) :=
-      Finset.sum_le_univ_sum_of_nonneg (fun _ ↦ zero_le_one)
     have hv1 : ∀ i : Fin 2, (![1, 1] : Fin 2 → ℝ) i ^ 2 = 1 := fun i ↦ by fin_cases i <;> simp
-    simpa [hv1] using hle
-  have h0 : Real.sqrt (∑ i ∈ P ⟨0, by norm_num⟩, (![1, 1] : Fin 2 → ℝ) i ^ 2) ≤ 2 :=
-    (Real.sqrt_le_sqrt hsum_le).trans (by norm_num)
-  have h1 : Real.sqrt (∑ i ∈ P ⟨0 + 1, by norm_num⟩, (![1, 1] : Fin 2 → ℝ) i ^ 2) = 1 := hδ.symm
+    simpa [hv1] using Finset.sum_le_univ_sum_of_nonneg (f := fun _ : Fin 2 ↦ (1 : ℝ))
+      (s := P ⟨0, by norm_num⟩) (fun _ ↦ zero_le_one)
+  have h0 := (Real.sqrt_le_sqrt hsum_le).trans (by norm_num : Real.sqrt 2 ≤ 2)
   have hs := hP.scale_le (s := 0) (by norm_num)
-  rw [h1, mul_one, yehudaC1, yehudaC0] at hs; linarith
+  rw [show (⟨0 + 1, by norm_num⟩ : Fin 2) = ⟨2 - 1, by norm_num⟩ from rfl, ← hδ, mul_one,
+    yehudaC1, yehudaC0] at hs; linarith
 
 end NonVacuity
 

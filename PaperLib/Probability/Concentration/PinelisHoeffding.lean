@@ -79,6 +79,12 @@ Hilbert space (Pinelis 1992; Rosasco, Belkin, and De Vito 2010):
   $\cosh$-MGF, tail, and quantile concentration inequalities.
 - `ProbabilityTheory.exists_nontrivial_pinelisHoeffding_witness`: nontrivial
   `EuclideanSpace ℝ (Fin 2)` witness.
+
+## References
+
+* Marius-Constantin Dinu, Markus Holzleitner, Maximilian Beck, Hoan Duc Nguyen, Andrea Huber, et
+  al., *Addressing Parameter Choice Issues in Unsupervised Domain Adaptation by Aggregation*,
+  arXiv:2305.01281 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -761,12 +767,12 @@ private lemma integral_cosh_mul_norm_add_sum_le_separable {Ω ι E : Type*} [Mea
     have hUV : IndepFun (Y a) V P := by
       have h_res := (h_indep.restrict (insert a t)).indepFun_finsetSum_of_notMem₀
         (i := ⟨a, mem_insert_self a t⟩)
-        (s := t.attach.map ⟨fun x ↦ ⟨x.1, mem_insert_of_mem x.2⟩,
+        (s := t.attach.map ⟨fun x ↦ ⟨x.val, mem_insert_of_mem x.property⟩,
           fun x y h ↦ Subtype.ext (Subtype.mk.inj h)⟩)
-        (fun x ↦ (h_int x.1 x.2).aemeasurable)
+        (fun x ↦ (h_int x.val x.property).aemeasurable)
         (fun hmem ↦ by
           obtain ⟨x, _, hx⟩ := Finset.mem_map.mp hmem
-          exact ha (Subtype.mk.inj hx ▸ x.2))
+          exact ha (Subtype.mk.inj hx ▸ x.property))
       refine h_res.symm.congr (Eventually.of_forall fun _ ↦ rfl) (Eventually.of_forall fun ω ↦ ?_)
       simp only [Finset.restrict, Finset.sum_apply, sum_map]
       exact Finset.sum_attach t (fun i ↦ Y i ω)
@@ -821,10 +827,11 @@ theorem iIndepFun.integral_cosh_mul_norm_sum_le {X : ι → Ω → H} (h_indep :
       Real.exp (c ^ 2 * (∑ i ∈ s, D i ^ 2) / 2) := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
   classical
-  let f : s → Ω → H := fun i ↦ (h_int i.1 i.2).aestronglyMeasurable.mk (X i.1)
-  have hf_ae (i : s) : f i =ᵐ[P] X i.1 := (h_int i.1 i.2).aestronglyMeasurable.ae_eq_mk.symm
+  let f : s → Ω → H := fun i ↦ (h_int i.val i.property).aestronglyMeasurable.mk (X i.val)
+  have hf_ae (i : s) : f i =ᵐ[P] X i.val :=
+    (h_int i.val i.property).aestronglyMeasurable.ae_eq_mk.symm
   have hf_meas (i : s) : StronglyMeasurable (f i) :=
-    (h_int i.1 i.2).aestronglyMeasurable.stronglyMeasurable_mk
+    (h_int i.val i.property).aestronglyMeasurable.stronglyMeasurable_mk
   let U : Set H := ⋃ i : s, Set.range (f i)
   have hU_sep : TopologicalSpace.IsSeparable U :=
     TopologicalSpace.isSeparable_iUnion.mpr fun i ↦ (hf_meas i).isSeparable_range
@@ -841,7 +848,7 @@ theorem iIndepFun.integral_cosh_mul_norm_sum_le {X : ι → Ω → H} (h_indep :
     have h_coe_indep : iIndepFun (fun i : s ↦ ((↑) : E₀ → H) ∘ Y i) P :=
       (h_indep.restrict s).congr fun i ↦ (hf_ae i).symm
     have h_emb : MeasurableEmbedding ((↑) : E₀ → H) :=
-      MeasurableEmbedding.subtype_coe (Submodule.isClosed_topologicalClosure _).measurableSet
+      MeasurableEmbedding.subtypeVal (Submodule.isClosed_topologicalClosure _).measurableSet
     rw [iIndepFun_iff_measure_inter_preimage_eq_mul] at h_coe_indep ⊢
     intro S sets hS
     have h_eq (i : s) : Y i ⁻¹' sets i = (((↑) : E₀ → H) ∘ Y i) ⁻¹' ((↑) '' sets i) := by
@@ -851,19 +858,19 @@ theorem iIndepFun.integral_cosh_mul_norm_sum_le {X : ι → Ω → H} (h_indep :
     exact h_coe_indep S fun i hi ↦ h_emb.measurableSet_image.mpr (hS i hi)
   have hY_int (i : s) : Integrable (Y i) P := by
     refine (integrable_norm_iff (μ := P) (hY_meas i).aestronglyMeasurable).mp ?_
-    exact (h_int i.1 i.2).norm.congr (by filter_upwards [hf_ae i] with ω hω; simp [Y, hω])
+    exact (h_int i.val i.property).norm.congr (by filter_upwards [hf_ae i] with ω hω; simp [Y, hω])
   have hY_mean (i : s) : ∫ ω, Y i ω ∂P = 0 := by
     apply E₀.subtypeₗᵢ.injective
     rw [map_zero, ← E₀.subtypeₗᵢ.integral_comp_comm (Y i)]
-    exact (integral_congr_ae (hf_ae i)).trans (h_mean i.1 i.2)
-  have hY_bound (i : s) : ∀ᵐ ω ∂P, ‖Y i ω‖ ≤ D i.1 := by
-    filter_upwards [hf_ae i, h_bound i.1 i.2] with ω h1 h2
+    exact (integral_congr_ae (hf_ae i)).trans (h_mean i.val i.property)
+  have hY_bound (i : s) : ∀ᵐ ω ∂P, ‖Y i ω‖ ≤ D i.val := by
+    filter_upwards [hf_ae i, h_bound i.val i.property] with ω h1 h2
     simpa [Y, h1] using h2
   have h_sep_bound := integral_cosh_mul_norm_add_sum_le_separable hY_indep (s := Finset.univ)
     (fun i _ ↦ hY_int i) (fun i _ ↦ hY_mean i) (fun i _ ↦ hY_bound i) c 0
   have h_norm_ae : (fun ω ↦ Real.cosh (c * ‖∑ i ∈ s, X i ω‖)) =ᵐ[P]
       fun ω ↦ Real.cosh (c * ‖(0 : E₀) + ∑ i : s, Y i ω‖) := by
-    have h_all : ∀ᵐ ω ∂P, ∀ i : s, f i ω = X i.1 ω := ae_all_iff.mpr hf_ae
+    have h_all : ∀ᵐ ω ∂P, ∀ i : s, f i ω = X i.val ω := ae_all_iff.mpr hf_ae
     filter_upwards [h_all] with ω hω
     congr 2
     rw [zero_add, ← E₀.subtypeₗᵢ.norm_map, map_sum]

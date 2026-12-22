@@ -575,8 +575,8 @@ theorem resultant_pairLeftAct (M : Matrix (Fin 2) (Fin 2) R) {d : ℕ} {p q : R[
   have hq' := natDegree_pairLeftAct_snd_le M (pq := (p, q)) hp hq
   have hcomp : sylvesterMap (pairLeftAct M (p, q)).1 (pairLeftAct M (p, q)).2 hp' hq' =
       (sylvesterMap p q hp hq).comp (leftBlockEnd d M) := LinearMap.ext fun fg ↦ Subtype.ext (by
-    change (pairLeftAct M (p, q)).1 * fg.2.1 + (pairLeftAct M (p, q)).2 * fg.1.1 =
-      p * (M 1 0 • fg.1.1 + M 0 0 • fg.2.1) + q * (M 1 1 • fg.1.1 + M 0 1 • fg.2.1)
+    change (pairLeftAct M (p, q)).1 * fg.2.val + (pairLeftAct M (p, q)).2 * fg.1.val =
+      p * (M 1 0 • fg.1.val + M 0 0 • fg.2.val) + q * (M 1 1 • fg.1.val + M 0 1 • fg.2.val)
     simp only [pairLeftAct_fst, pairLeftAct_snd, Algebra.smul_def, C_eq_algebraMap]; ring)
   let b₁' := (degreeLT.basis R d).prod (degreeLT.basis R d)
   let b₁ := b₁'.reindex finSumFinEquiv
@@ -617,7 +617,7 @@ theorem resultant_pairRightComp (M : Matrix (Fin 2) (Fin 2) R) {d : ℕ} {p q : 
   let ι : S →+* FractionRing S := algebraMap S (FractionRing S)
   have hι : Function.Injective ι := FaithfulSMul.algebraMap_injective S (FractionRing S)
   let evalFn : UnivIdx d → R := fun
-    | Sum.inl i => p.coeff i.1 | Sum.inr (Sum.inl i) => q.coeff i.1
+    | Sum.inl i => p.coeff i.val | Sum.inr (Sum.inl i) => q.coeff i.val
     | Sum.inr (Sum.inr (r, s)) => M r s
   let φ : S →+* R := (MvPolynomial.aeval evalFn).toRingHom
   have hφ_X (idx : UnivIdx d) : φ (MvPolynomial.X idx) = evalFn idx :=
@@ -635,9 +635,9 @@ theorem resultant_pairRightComp (M : Matrix (Fin 2) (Fin 2) R) {d : ℕ} {p q : 
   have hM_map : φ.mapMatrix (univMat d) = M :=
     Matrix.ext fun r s ↦ hφ_X (Sum.inr (Sum.inr (r, s)))
   have hp_deg_S : (univPolyP d).natDegree ≤ d := natDegree_sum_le_of_forall_le _ _ fun i _ ↦
-    (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.mp i.2)
+    (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.mp i.isLt)
   have hq_deg_S : (univPolyQ d).natDegree ≤ d := natDegree_sum_le_of_forall_le _ _ fun i _ ↦
-    (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.mp i.2)
+    (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.mp i.isLt)
   have hp_deg : ((univPolyP d).map ι).natDegree = d := by
     refine le_antisymm (natDegree_map_le.trans hp_deg_S) (le_natDegree_of_ne_zero ?_)
     rw [coeff_map, univPolyP, finsetSum_coeff, Finset.sum_eq_single (Fin.last d)]

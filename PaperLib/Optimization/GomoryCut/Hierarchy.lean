@@ -39,6 +39,12 @@ simplex cutting-plane hierarchy on standard-form mixed-integer linear programs `
   `Optimization.exists_infinite_splitCuts_distinct_from_isBFSGmiCut`,
   `Optimization.exists_isIntersectionCut_not_isSplitCut`,
   `Optimization.exists_isDisjunctiveCut_not_isIntersectionCut`.
+
+## References
+
+* Mark Turner, Timo Berthold, Mathieu Besançon, Thorsten Koch, *Branching via Cutting Plane
+  Selection: Improving Hybrid Branching*, arXiv:2306.06050 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -324,14 +330,14 @@ private def basisZeroOneOfIdCols {A : Matrix (Fin 2) (Fin 4) ℝ}
   have h2 : (Finset.univ : Finset ({0, 1} : Finset (Fin 4))) =
       {⟨0, by decide⟩, ⟨1, by decide⟩} := by ext ⟨x, hx⟩; fin_cases x <;> simp_all
   refine SimplexBasis.mkOfLinearInv (A := A) ({0, 1} : Finset (Fin 4))
-    { toFun := fun y j ↦ if j.1 = 0 then y 0 else y 1
+    { toFun := fun y j ↦ if j.val = 0 then y 0 else y 1
       map_add' := fun _ _ ↦ by ext j; dsimp; split_ifs <;> rfl
       map_smul' := fun _ _ ↦ by ext j; dsimp; split_ifs <;> rfl }
     (fun v ⟨j, hj⟩ ↦ ?_) (fun y r ↦ ?_)
   · rcases (by simpa using hj : j = 0 ∨ j = 1) with rfl | rfl
-    · change ∑ k : ({0, 1} : Finset (Fin 4)), A 0 k.1 * v k = v ⟨0, hj⟩
+    · change ∑ k : ({0, 1} : Finset (Fin 4)), A 0 k.val * v k = v ⟨0, hj⟩
       rw [h2, Finset.sum_pair (by decide)]; simp [h00, h01]
-    · change ∑ k : ({0, 1} : Finset (Fin 4)), A 1 k.1 * v k = v ⟨1, hj⟩
+    · change ∑ k : ({0, 1} : Finset (Fin 4)), A 1 k.val * v k = v ⟨1, hj⟩
       rw [h2, Finset.sum_pair (by decide)]; simp [h10, h11]
   · rw [h2, Finset.sum_pair (by decide)]
     rcases Fin.exists_fin_two.mp ⟨r, rfl⟩ with rfl | rfl <;> simp [h00, h01, h10, h11]

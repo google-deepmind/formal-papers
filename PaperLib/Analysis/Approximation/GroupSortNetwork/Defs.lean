@@ -73,6 +73,12 @@ blockwise descending GroupSort neural networks $\mathrm{GS}_k$:
   `GroupSortNetwork.norm_mem_GS_two_one`, `GroupSortNetwork.two_mul_coord_not_mem_GS`,
   `GroupSortNetwork.not_lipschitzWith_one_unbounded_first_layer`,
   `GroupSortNetwork.not_lipschitzWith_one_unbounded_inner_layer`.
+
+## References
+
+* Benjamin Bobbia, Matthias Picard, *Active Learning for Regression based on Wasserstein
+  distance and GroupSort Neural Networks*, arXiv:2403.15108 (2024) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -88,43 +94,43 @@ namespace GroupSortNetwork
 section GroupSortActivation
 
 private lemma block_index_lt {k n : ℕ} (hdvd : k ∣ n) (b : Fin (n / k)) (r : Fin k) :
-    b.1 * k + r.1 < n := by
+    b.val * k + r.val < n := by
   calc
-    b.1 * k + r.1 < b.1 * k + k := Nat.add_lt_add_left r.2 _
-    _ = (b.1 + 1) * k := (Nat.succ_mul b.1 k).symm
-    _ ≤ (n / k) * k := Nat.mul_le_mul_right k b.2
+    b.val * k + r.val < b.val * k + k := Nat.add_lt_add_left r.isLt _
+    _ = (b.val + 1) * k := (Nat.succ_mul b.val k).symm
+    _ ≤ (n / k) * k := Nat.mul_le_mul_right k b.isLt
     _ = n := Nat.div_mul_cancel hdvd
 
-private lemma div_lt_div_of_dvd {k n : ℕ} (hdvd : k ∣ n) (i : Fin n) : i.1 / k < n / k := by
+private lemma div_lt_div_of_dvd {k n : ℕ} (hdvd : k ∣ n) (i : Fin n) : i.val / k < n / k := by
   apply Nat.div_lt_of_lt_mul
   rw [Nat.mul_comm, Nat.div_mul_cancel hdvd]
-  exact i.2
+  exact i.isLt
 
 /-- Extract the `b`-th contiguous block of length `k` from `x : Fin n → ℝ` when `k ∣ n`. -/
 def block (k : ℕ) {n : ℕ} (hdvd : k ∣ n) (x : Fin n → ℝ) (b : Fin (n / k)) : Fin k → ℝ :=
-  fun r ↦ x ⟨b.1 * k + r.1, by
+  fun r ↦ x ⟨b.val * k + r.val, by
     calc
-      b.1 * k + r.1 < b.1 * k + k := Nat.add_lt_add_left r.2 _
-      _ = (b.1 + 1) * k := (Nat.succ_mul b.1 k).symm
-      _ ≤ (n / k) * k := Nat.mul_le_mul_right k b.2
+      b.val * k + r.val < b.val * k + k := Nat.add_lt_add_left r.isLt _
+      _ = (b.val + 1) * k := (Nat.succ_mul b.val k).symm
+      _ ≤ (n / k) * k := Nat.mul_le_mul_right k b.isLt
       _ = n := Nat.div_mul_cancel hdvd⟩
 
 /-- Definitional equation for `GroupSortNetwork.block`. -/
 theorem block_def (k : ℕ) {n : ℕ} (hdvd : k ∣ n) (x : Fin n → ℝ) (b : Fin (n / k)) :
-    block k hdvd x b = fun r ↦ x ⟨b.1 * k + r.1, by
+    block k hdvd x b = fun r ↦ x ⟨b.val * k + r.val, by
       calc
-        b.1 * k + r.1 < b.1 * k + k := Nat.add_lt_add_left r.2 _
-        _ = (b.1 + 1) * k := (Nat.succ_mul b.1 k).symm
-        _ ≤ (n / k) * k := Nat.mul_le_mul_right k b.2
+        b.val * k + r.val < b.val * k + k := Nat.add_lt_add_left r.isLt _
+        _ = (b.val + 1) * k := (Nat.succ_mul b.val k).symm
+        _ ≤ (n / k) * k := Nat.mul_le_mul_right k b.isLt
         _ = n := Nat.div_mul_cancel hdvd⟩ := by rfl
 
 @[simp] theorem block_apply (k : ℕ) {n : ℕ} (hdvd : k ∣ n) (x : Fin n → ℝ)
     (b : Fin (n / k)) (r : Fin k) :
-    block k hdvd x b r = x ⟨b.1 * k + r.1, by
+    block k hdvd x b r = x ⟨b.val * k + r.val, by
       calc
-        b.1 * k + r.1 < b.1 * k + k := Nat.add_lt_add_left r.2 _
-        _ = (b.1 + 1) * k := (Nat.succ_mul b.1 k).symm
-        _ ≤ (n / k) * k := Nat.mul_le_mul_right k b.2
+        b.val * k + r.val < b.val * k + k := Nat.add_lt_add_left r.isLt _
+        _ = (b.val + 1) * k := (Nat.succ_mul b.val k).symm
+        _ ≤ (n / k) * k := Nat.mul_le_mul_right k b.isLt
         _ = n := Nat.div_mul_cancel hdvd⟩ := by rfl
 
 /-- Blockwise descending GroupSort activation of grouping size `k` on `Fin n → ℝ`. When `0 < k`
@@ -133,11 +139,11 @@ and `k ∣ n`, each contiguous block of length `k` is sorted in non-increasing o
 def groupSort (k : ℕ) {n : ℕ} (x : Fin n → ℝ) : Fin n → ℝ :=
   if h : 0 < k ∧ k ∣ n then
     fun i ↦
-      let b : Fin (n / k) := ⟨i.1 / k, by
+      let b : Fin (n / k) := ⟨i.val / k, by
         apply Nat.div_lt_of_lt_mul
         rw [Nat.mul_comm, Nat.div_mul_cancel h.2]
-        exact i.2⟩
-      let r : Fin k := ⟨i.1 % k, Nat.mod_lt i.1 h.1⟩
+        exact i.isLt⟩
+      let r : Fin k := ⟨i.val % k, Nat.mod_lt i.val h.1⟩
       block k h.2 x b (Tuple.sortDesc (block k h.2 x b) r)
   else
     x
@@ -147,11 +153,11 @@ theorem groupSort_def (k : ℕ) {n : ℕ} (x : Fin n → ℝ) :
     groupSort k x =
       if h : 0 < k ∧ k ∣ n then
         fun i ↦
-          let b : Fin (n / k) := ⟨i.1 / k, by
+          let b : Fin (n / k) := ⟨i.val / k, by
             apply Nat.div_lt_of_lt_mul
             rw [Nat.mul_comm, Nat.div_mul_cancel h.2]
-            exact i.2⟩
-          let r : Fin k := ⟨i.1 % k, Nat.mod_lt i.1 h.1⟩
+            exact i.isLt⟩
+          let r : Fin k := ⟨i.val % k, Nat.mod_lt i.val h.1⟩
           block k h.2 x b (Tuple.sortDesc (block k h.2 x b) r)
       else
         x := by rfl
@@ -170,8 +176,8 @@ theorem groupSort_def (k : ℕ) {n : ℕ} (x : Fin n → ℝ) :
 @[simp] theorem groupSort_one {n : ℕ} (x : Fin n → ℝ) : groupSort 1 x = x := by
   rw [groupSort_def, dite_eq_left ⟨Nat.zero_lt_one, one_dvd n⟩]
   funext i
-  have hr : (⟨i.1 % 1, Nat.mod_lt i.1 Nat.zero_lt_one⟩ : Fin 1) = 0 := Subsingleton.elim _ _
-  have hs : Tuple.sortDesc (block 1 (one_dvd n) x ⟨i.1 / 1, div_lt_div_of_dvd (one_dvd n) i⟩)
+  have hr : (⟨i.val % 1, Nat.mod_lt i.val Nat.zero_lt_one⟩ : Fin 1) = 0 := Subsingleton.elim _ _
+  have hs : Tuple.sortDesc (block 1 (one_dvd n) x ⟨i.val / 1, div_lt_div_of_dvd (one_dvd n) i⟩)
       0 = 0 := Subsingleton.elim _ _
   dsimp only
   rw [hr, hs, block_apply]
@@ -188,16 +194,17 @@ theorem groupSort_block_eq {k n : ℕ} (hk : 0 < k) (hdvd : k ∣ n) (x : Fin n 
   rw [block_apply, groupSort_def, dite_eq_left ⟨hk, hdvd⟩]
   dsimp only
   have hb :
-      (⟨(b.1 * k + r.1) / k, div_lt_div_of_dvd hdvd ⟨b.1 * k + r.1, block_index_lt hdvd b r⟩⟩ :
+      (⟨(b.val * k + r.val) / k, div_lt_div_of_dvd hdvd ⟨b.val * k +
+        r.val, block_index_lt hdvd b r⟩⟩ :
         Fin (n / k)) = b := by
     ext
     dsimp only
-    rw [Nat.add_div_of_dvd_right (dvd_mul_left k b.1), Nat.mul_div_cancel _ hk,
-      Nat.div_eq_of_lt r.2, add_zero]
-  have hr : (⟨(b.1 * k + r.1) % k, Nat.mod_lt _ hk⟩ : Fin k) = r := by
+    rw [Nat.add_div_of_dvd_right (dvd_mul_left k b.val), Nat.mul_div_cancel _ hk,
+      Nat.div_eq_of_lt r.isLt, add_zero]
+  have hr : (⟨(b.val * k + r.val) % k, Nat.mod_lt _ hk⟩ : Fin k) = r := by
     ext
     dsimp only
-    rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt r.2]
+    rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
   simp only [hb, hr, Function.comp_apply]
 
 /-- Inside each block of length `k`, `groupSort k x` is non-increasing. -/
@@ -244,7 +251,7 @@ private lemma sortDesc_fin2_eq {u : Fin 2 → ℝ} :
     exact hb
   let bf : Fin ((2 * m) / 2) := ⟨b, hb_lt⟩
   have hev : (⟨2 * b, by omega⟩ : Fin (2 * m)) =
-      ⟨bf.1 * 2 + (0 : Fin 2).1, block_index_lt hdvd bf 0⟩ := by
+      ⟨bf.val * 2 + (0 : Fin 2).val, block_index_lt hdvd bf 0⟩ := by
     ext
     simp [bf, Nat.mul_comm]
   have hblk := congrFun (groupSort_block_eq hk hdvd x bf) 0
@@ -267,7 +274,7 @@ private lemma sortDesc_fin2_eq {u : Fin 2 → ℝ} :
     exact hb
   let bf : Fin ((2 * m) / 2) := ⟨b, hb_lt⟩
   have hodd : (⟨2 * b + 1, by omega⟩ : Fin (2 * m)) =
-      ⟨bf.1 * 2 + (1 : Fin 2).1, block_index_lt hdvd bf 1⟩ := by
+      ⟨bf.val * 2 + (1 : Fin 2).val, block_index_lt hdvd bf 1⟩ := by
     ext
     simp [bf, Nat.mul_comm]
   have hblk := congrFun (groupSort_block_eq hk hdvd x bf) 1
@@ -300,7 +307,7 @@ private lemma block_sortDesc_eq_of_antitone {k : ℕ} (y : Fin k → ℝ) (σ : 
 private lemma groupSort_eval_idx_of_perm {k n : ℕ} (hk : 0 < k) (hdvd : k ∣ n)
     (x : Fin n → ℝ) (b : Fin (n / k)) (σ : Equiv.Perm (Fin k))
     (hσ : Antitone (block k hdvd x b ∘ σ)) (r : Fin k) (i : Fin n)
-    (hi : i = ⟨b.1 * k + r.1, block_index_lt hdvd b r⟩) {val : ℝ}
+    (hi : i = ⟨b.val * k + r.val, block_index_lt hdvd b r⟩) {val : ℝ}
     (hval : block k hdvd x b (σ r) = val) :
     groupSort k x i = val := by
   subst hi
@@ -337,28 +344,28 @@ theorem groupSort_three_triple_example :
 def groupSortPerm (k : ℕ) {n : ℕ} (x : Fin n → ℝ) : Equiv.Perm (Fin n) :=
   if h : 0 < k ∧ k ∣ n then
     let e : Fin (n / k) × Fin k ≃ Fin n :=
-      { toFun := fun p ↦ ⟨p.1.1 * k + p.2.1, by
+      { toFun := fun p ↦ ⟨p.1.val * k + p.2.val, by
           calc
-            p.1.1 * k + p.2.1 < p.1.1 * k + k := Nat.add_lt_add_left p.2.2 _
-            _ = (p.1.1 + 1) * k := (Nat.succ_mul p.1.1 k).symm
-            _ ≤ (n / k) * k := Nat.mul_le_mul_right k p.1.2
+            p.1.val * k + p.2.val < p.1.val * k + k := Nat.add_lt_add_left p.2.isLt _
+            _ = (p.1.val + 1) * k := (Nat.succ_mul p.1.val k).symm
+            _ ≤ (n / k) * k := Nat.mul_le_mul_right k p.1.isLt
             _ = n := Nat.div_mul_cancel h.2⟩
         invFun := fun i ↦
-          (⟨i.1 / k, by
+          (⟨i.val / k, by
               apply Nat.div_lt_of_lt_mul
               rw [Nat.mul_comm, Nat.div_mul_cancel h.2]
-              exact i.2⟩,
-           ⟨i.1 % k, Nat.mod_lt i.1 h.1⟩)
+              exact i.isLt⟩,
+           ⟨i.val % k, Nat.mod_lt i.val h.1⟩)
         left_inv := fun p ↦ by
           ext
           · dsimp only
-            rw [Nat.add_div_of_dvd_right (dvd_mul_left k p.1.1), Nat.mul_div_cancel _ h.1,
-              Nat.div_eq_of_lt p.2.2, add_zero]
+            rw [Nat.add_div_of_dvd_right (dvd_mul_left k p.1.val), Nat.mul_div_cancel _ h.1,
+              Nat.div_eq_of_lt p.2.isLt, add_zero]
           · dsimp only
-            rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt p.2.2]
+            rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt p.2.isLt]
         right_inv := fun i ↦ by
           ext
-          exact Nat.div_add_mod' i.1 k }
+          exact Nat.div_add_mod' i.val k }
     let τ : Equiv.Perm (Fin (n / k) × Fin k) :=
       { toFun := fun p ↦ (p.1, Tuple.sortDesc (block k h.2 x p.1) p.2)
         invFun := fun p ↦ (p.1, (Tuple.sortDesc (block k h.2 x p.1)).symm p.2)
@@ -403,7 +410,7 @@ private lemma sortDesc_apply_le_add_norm_sub {k : ℕ} (u v : Fin k → ℝ) (r 
     (v ∘ Tuple.sortDesc v) r ≤ (u ∘ Tuple.sortDesc u) r + ‖u - v‖ := by
   classical
   have hv_card :
-      r.1 < (Finset.univ.filter fun j : Fin k ↦
+      r.val < (Finset.univ.filter fun j : Fin k ↦
         (v ∘ Tuple.sortDesc v) r ≤ (v ∘ Tuple.sortDesc v) j).card :=
     (Tuple.lt_card_ge_iff_apply_ge_of_antitone (Tuple.antitone_sortDesc v)).mpr le_rfl
   have hv_eq :
@@ -441,7 +448,7 @@ private lemma sortDesc_apply_le_add_norm_sub {k : ℕ} (u v : Fin k → ℝ) (r 
       refine ⟨Tuple.sortDesc u j, ?_, by simp⟩
       simpa using hj
   have hu_card :
-      r.1 < (Finset.univ.filter fun j : Fin k ↦
+      r.val < (Finset.univ.filter fun j : Fin k ↦
         (v ∘ Tuple.sortDesc v) r - ‖u - v‖ ≤ (u ∘ Tuple.sortDesc u) j).card := by
     linarith [hv_card, hv_eq, hsub, hu_eq]
   have hres :=
@@ -454,16 +461,16 @@ theorem lipschitzWith_groupSort (k n : ℕ) : LipschitzWith 1 (groupSort k (n :=
   by_cases h : 0 < k ∧ k ∣ n
   · rw [dist_eq_norm, dist_eq_norm]
     refine (pi_norm_le_iff_of_nonneg (norm_nonneg (x - y))).mpr fun i ↦ ?_
-    let b : Fin (n / k) := ⟨i.1 / k, div_lt_div_of_dvd h.2 i⟩
-    let r : Fin k := ⟨i.1 % k, Nat.mod_lt i.1 h.1⟩
-    have hi : i = ⟨b.1 * k + r.1, block_index_lt h.2 b r⟩ := by
+    let b : Fin (n / k) := ⟨i.val / k, div_lt_div_of_dvd h.2 i⟩
+    let r : Fin k := ⟨i.val % k, Nat.mod_lt i.val h.1⟩
+    have hi : i = ⟨b.val * k + r.val, block_index_lt h.2 b r⟩ := by
       ext
-      exact (Nat.div_add_mod' i.1 k).symm
+      exact (Nat.div_add_mod' i.val k).symm
     let u := block k h.2 x b
     let v := block k h.2 y b
     have huv : ‖u - v‖ ≤ ‖x - y‖ := by
       refine (pi_norm_le_iff_of_nonneg (norm_nonneg (x - y))).mpr fun j ↦ ?_
-      exact norm_le_pi_norm (x - y) ⟨b.1 * k + j.1, block_index_lt h.2 b j⟩
+      exact norm_le_pi_norm (x - y) ⟨b.val * k + j.val, block_index_lt h.2 b j⟩
     have hvu : ‖v - u‖ ≤ ‖x - y‖ := by
       rwa [norm_sub_rev]
     have h1 : (v ∘ Tuple.sortDesc v) r ≤ (u ∘ Tuple.sortDesc u) r + ‖x - y‖ :=
@@ -500,10 +507,11 @@ private lemma sq_sub_max_add_sq_sub_min_le (u₀ u₁ v₀ v₁ : ℝ) :
   · simp [max_eq_left hu, min_eq_right hu, max_eq_left hv, min_eq_right hv]
 
 private lemma sum_fin_two_mul {m : ℕ} (f : Fin (2 * m) → ℝ) :
-    ∑ i, f i = ∑ b : Fin m, (f ⟨2 * b.1, by omega⟩ + f ⟨2 * b.1 + 1, by omega⟩) := by
+    ∑ i, f i = ∑ b : Fin m, (f ⟨2 * b.val, by omega⟩ + f ⟨2 * b.val + 1, by omega⟩) := by
   let e : Fin m × Fin 2 ≃ Fin (2 * m) :=
     finProdFinEquiv.trans (finCongr (Nat.mul_comm m 2))
-  have he : ∀ b : Fin m, e (b, 0) = ⟨2 * b.1, by omega⟩ ∧ e (b, 1) = ⟨2 * b.1 + 1, by omega⟩ := by
+  have he : ∀ b : Fin m, e (b, 0) = ⟨2 * b.val, by omega⟩ ∧
+    e (b, 1) = ⟨2 * b.val + 1, by omega⟩ := by
     intro b
     constructor <;> ext <;> simp [e, finProdFinEquiv, Nat.mul_comm, Nat.add_comm]
   rw [← Equiv.sum_comp e f, Fintype.sum_prod_type]
@@ -523,8 +531,8 @@ theorem lipschitzWith_groupSort_two_euclidean (n : ℕ) :
     simp only [PiLp.sub_apply]
     rw [sum_fin_two_mul, sum_fin_two_mul]
     refine Finset.sum_le_sum fun b _ ↦ ?_
-    simp only [groupSort_two_even x.ofLp b.1 b.2, groupSort_two_even y.ofLp b.1 b.2,
-      groupSort_two_odd x.ofLp b.1 b.2, groupSort_two_odd y.ofLp b.1 b.2]
+    simp only [groupSort_two_even x.ofLp b.val b.isLt, groupSort_two_even y.ofLp b.val b.isLt,
+      groupSort_two_odd x.ofLp b.val b.isLt, groupSort_two_odd y.ofLp b.val b.isLt]
     exact sq_sub_max_add_sq_sub_min_le _ _ _ _
   · simp [groupSort_of_not_dvd hdvd]
 
@@ -948,11 +956,11 @@ theorem lipschitzWith_eval_of_isInnerNormBounded {k d out : ℕ} {K : ℝ}
   induction net with
   | affine W b =>
     change LipschitzWith 1 (fun x ↦ W *ᵥ x + b)
-    exact (lipschitzWith_affine_l1 W b).weaken (Subtype.mk_le_mk.mpr h.1)
+    exact (lipschitzWith_affine_l1 W b).weaken (NNReal.coe_le_coe.mp h.1)
   | @layer _ m _ W b rest ih =>
     rcases h with ⟨hW, _, hrest⟩
     have haff : LipschitzWith 1 (fun x ↦ W *ᵥ x + b) :=
-      (lipschitzWith_affine_l1 W b).weaken (Subtype.mk_le_mk.mpr hW)
+      (lipschitzWith_affine_l1 W b).weaken (NNReal.coe_le_coe.mp hW)
     have hgs : LipschitzWith 1 (groupSort k (n := k * m)) := lipschitzWith_groupSort k (k * m)
     change LipschitzWith 1 (fun x ↦ rest.eval (groupSort k (W *ᵥ x + b)))
     simpa only [mul_one, Function.comp_def] using (ih hrest).comp (hgs.comp haff)
@@ -965,11 +973,11 @@ theorem lipschitzWith_eval_of_isNormBounded {k d out : ℕ} {K : ℝ}
   cases net with
   | affine W b =>
     change LipschitzWith 1 (fun x : EuclideanSpace ℝ (Fin d) ↦ W *ᵥ x.ofLp + b)
-    exact (lipschitzWith_affine_l2_l1 W b).weaken (Subtype.mk_le_mk.mpr h.1)
+    exact (lipschitzWith_affine_l2_l1 W b).weaken (NNReal.coe_le_coe.mp h.1)
   | @layer _ m _ W b rest =>
     rcases h with ⟨hW, _, hrest⟩
     have haff : LipschitzWith 1 (fun x : EuclideanSpace ℝ (Fin d) ↦ W *ᵥ x.ofLp + b) :=
-      (lipschitzWith_affine_l2_l1 W b).weaken (Subtype.mk_le_mk.mpr hW)
+      (lipschitzWith_affine_l2_l1 W b).weaken (NNReal.coe_le_coe.mp hW)
     have hgs : LipschitzWith 1 (groupSort k (n := k * m)) := lipschitzWith_groupSort k (k * m)
     have hrest_lip : LipschitzWith 1 rest.eval := lipschitzWith_eval_of_isInnerNormBounded hrest
     change LipschitzWith 1 (fun x : EuclideanSpace ℝ (Fin d) ↦
@@ -998,7 +1006,7 @@ abbrev GSNet (k d : ℕ) : Type :=
 
 /-- The neuromanifold of realized functions of `GSNet k d` coincides with `GS k d`. -/
 theorem realizedFunctions_gsNet_eq_GS (k d : ℕ) :
-    TauCeti.Neuromanifold.realizedFunctions (fun p : GSNet k d ↦ p.1.evalEuclidean) = GS k d := by
+    TauCeti.Neuromanifold.realizedFunctions (fun p : GSNet k d ↦ p.val.evalEuclidean) = GS k d := by
   ext f
   simp only [TauCeti.Neuromanifold.mem_realizedFunctions, mem_GS_iff, Subtype.exists]
   constructor
@@ -1018,8 +1026,8 @@ theorem zero_mem_GS (k d : ℕ) : (0 : EuclideanSpace ℝ (Fin d) → ℝ) ∈ G
 
 /-- Non-vacuity witness: `x ↦ |x 0|` lies in `GS 2 1`. -/
 theorem abs_mem_GS_two_one : (fun x : EuclideanSpace ℝ (Fin 1) ↦ |x 0|) ∈ GS 2 1 := by
-  let W₁ : Matrix (Fin (2 * 1)) (Fin 1) ℝ := Matrix.of fun i _ ↦ if i.1 = 0 then 1 else -1
-  let W₂ : Matrix (Fin 1) (Fin (2 * 1)) ℝ := Matrix.of fun _ j ↦ if j.1 = 0 then 1 else 0
+  let W₁ : Matrix (Fin (2 * 1)) (Fin 1) ℝ := Matrix.of fun i _ ↦ if i.val = 0 then 1 else -1
+  let W₂ : Matrix (Fin 1) (Fin (2 * 1)) ℝ := Matrix.of fun _ j ↦ if j.val = 0 then 1 else 0
   let net : GroupSortNet 2 1 1 := .layer W₁ 0 (.affine W₂ 0)
   refine mem_GS_iff.mpr ⟨1, zero_lt_one, net, ?_, ?_⟩
   · refine ⟨?_, by simp, ?_, by simp⟩

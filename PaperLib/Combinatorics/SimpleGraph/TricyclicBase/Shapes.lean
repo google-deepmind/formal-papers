@@ -25,6 +25,11 @@ Geng–Li tricyclic base families `SimpleGraph.IsTricyclicBase1` through
   multiplicity and fiberwise reindexing isomorphism for subdivided multigraphs.
 * `SimpleGraph.shape_1a` .. `SimpleGraph.shape_8`: reduction of the fifteen canonical multigraph
   shapes to `SimpleGraph.IsTricyclicBase1` .. `SimpleGraph.IsTricyclicBase8`.
+
+## References
+
+* Xiaoxia Fan, Yanfeng Luo, *Tricyclic graphs with exactly two main eigenvalues*,
+  arXiv:1012.0963 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -68,7 +73,7 @@ is isomorphic via `chainGraphReindexIso` to one on `(src₂, dst₂, len₂)`. -
 theorem transport_by_pairCard {r m : ℕ}
     {src₁ dst₁ : Fin m → Fin r} {len₁ : Fin m → ℕ} (hValid : IsSimpleSubdivision src₁ dst₁ len₁)
     (src₂ dst₂ : Fin m → Fin r) (π : Equiv.Perm (Fin r))
-    (hcard : ∀ u v : Fin r, u.1 ≤ v.1 →
+    (hcard : ∀ u v : Fin r, u.val ≤ v.val →
       pairCard src₁ dst₁ (π.symm u) (π.symm v) = pairCard src₂ dst₂ u v) :
     ∃ len₂ : Fin m → ℕ, IsSimpleSubdivision src₂ dst₂ len₂ ∧
       Nonempty (chainGraph src₁ dst₁ len₁ ≃g chainGraph src₂ dst₂ len₂) := by
@@ -81,7 +86,7 @@ theorem transport_by_pairCard {r m : ℕ}
     simp only [Fintype.card_subtype]
     change pairCard (fun e ↦ π (src₁ e)) (fun e ↦ π (dst₁ e)) u v = pairCard src₂ dst₂ u v
     rw [pairCard_perm]
-    rcases le_total u.1 v.1 with h | h
+    rcases le_total u.val v.val with h | h
     · exact hcard u v h
     · rw [pairCard_symm, pairCard_symm src₂ dst₂]; exact hcard v u h
   let eqvFib : ∀ p : Sym2 (Fin r), {e : Fin m // f₁ e = p} ≃ {e : Fin m // f₂ e = p} :=
@@ -90,7 +95,7 @@ theorem transport_by_pairCard {r m : ℕ}
     (Equiv.sigmaFiberEquiv f₁).symm.trans <|
       (Equiv.sigmaCongrRight eqvFib).trans (Equiv.sigmaFiberEquiv f₂)
   have hsym : ∀ e : Fin m, s(src₂ (eE e), dst₂ (eE e)) = s(π (src₁ e), π (dst₁ e)) := fun e ↦
-    (eqvFib (f₁ e) ⟨e, rfl⟩).2
+    (eqvFib (f₁ e) ⟨e, rfl⟩).property
   let len₂ : Fin m → ℕ := fun e ↦ len₁ (eE.symm e)
   let flip : Fin m → Bool := fun e ↦ !(src₂ (eE e) == π (src₁ e) && dst₂ (eE e) == π (dst₁ e))
   have hflip : ∀ e : Fin m,
@@ -184,19 +189,19 @@ private def attachTadpoleCongrEq {V W : Type*} {G : SimpleGraph V} {H : SimpleGr
   subst hv; subst hL; subst hc; exact attachTadpoleCongr e v₀ L₁ c₁
 
 private def finCastSuccEquiv (n : ℕ) : {x : Fin (n + 1) // x ≠ Fin.last n} ≃ Fin n where
-  toFun x := x.1.castPred x.2
+  toFun x := x.val.castPred x.property
   invFun i := ⟨i.castSucc, Fin.castSucc_ne_last i⟩
-  left_inv x := Subtype.ext (Fin.castSucc_castPred x.1 x.2)
+  left_inv x := Subtype.ext (Fin.castSucc_castPred x.val x.property)
   right_inv _ := Fin.castPred_castSucc
 
 private def finLastTwoEquiv (n : ℕ) :
     {x : Fin (n + 2) // x ≠ ⟨n, by omega⟩ ∧ x ≠ Fin.last (n + 1)} ≃ Fin n where
-  toFun x := ⟨x.1.1, by
-    have h1 := x.1.2
-    have h2 : x.1.1 ≠ n := fun h ↦ x.2.1 (Fin.ext h)
-    have h3 : x.1.1 ≠ n + 1 := fun h ↦ x.2.2 (Fin.ext h)
+  toFun x := ⟨x.val.val, by
+    have h1 := x.val.isLt
+    have h2 : x.val.val ≠ n := fun h ↦ x.property.1 (Fin.ext h)
+    have h3 : x.val.val ≠ n + 1 := fun h ↦ x.property.2 (Fin.ext h)
     omega⟩
-  invFun i := ⟨⟨i.1, by omega⟩, fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega,
+  invFun i := ⟨⟨i.val, by omega⟩, fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega,
     fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega⟩
   left_inv _ := Subtype.ext (Fin.ext rfl)
   right_inv _ := Fin.ext rfl
@@ -212,9 +217,9 @@ private def peelLastLoop {r m : ℕ} {src dst : Fin (m + 1) → Fin r} {len : Fi
   (chainGraphLoopIsoAttachTadpole (Fin.last m) b₀ hs hd hc).trans <|
     attachTadpoleCongrEq
       (chainGraphReindexIso
-        (src₁ := fun e : {e : Fin (m + 1) // e ≠ Fin.last m} ↦ src e.1)
-        (dst₁ := fun e : {e : Fin (m + 1) // e ≠ Fin.last m} ↦ dst e.1)
-        (len₁ := fun e : {e : Fin (m + 1) // e ≠ Fin.last m} ↦ len e.1)
+        (src₁ := fun e : {e : Fin (m + 1) // e ≠ Fin.last m} ↦ src e.val)
+        (dst₁ := fun e : {e : Fin (m + 1) // e ≠ Fin.last m} ↦ dst e.val)
+        (len₁ := fun e : {e : Fin (m + 1) // e ≠ Fin.last m} ↦ len e.val)
         (src₂ := fun e : Fin m ↦ src e.castSucc)
         (dst₂ := fun e : Fin m ↦ dst e.castSucc)
         (len₂ := fun e : Fin m ↦ len e.castSucc)
@@ -232,20 +237,21 @@ private def peelLastLeafLoop {r m : ℕ} {src dst : Fin (m + 2) → Fin (r + 1)}
     (hdBr : dst ⟨m, by omega⟩ = Fin.last r) (hL : 1 ≤ len ⟨m, by omega⟩)
     (hsLoop : src (Fin.last (m + 1)) = Fin.last r)
     (hdLoop : dst (Fin.last (m + 1)) = Fin.last r) (hc : 3 ≤ len (Fin.last (m + 1)))
-    (hother : ∀ e : Fin m, src ⟨e.1, by omega⟩ ≠ Fin.last r ∧ dst ⟨e.1, by omega⟩ ≠ Fin.last r) :
+    (hother : ∀ e : Fin m, src ⟨e.val, by omega⟩ ≠ Fin.last r ∧
+        dst ⟨e.val, by omega⟩ ≠ Fin.last r) :
     chainGraph src dst len ≃g
-      (chainGraph (fun e : Fin m ↦ (src ⟨e.1, by omega⟩).castPred (hother e).1)
-        (fun e : Fin m ↦ (dst ⟨e.1, by omega⟩).castPred (hother e).2)
-        (fun e : Fin m ↦ len ⟨e.1, by omega⟩)).attachTadpole
+      (chainGraph (fun e : Fin m ↦ (src ⟨e.val, by omega⟩).castPred (hother e).1)
+        (fun e : Fin m ↦ (dst ⟨e.val, by omega⟩).castPred (hother e).2)
+        (fun e : Fin m ↦ len ⟨e.val, by omega⟩)).attachTadpole
         (Sum.inl b₀) (len ⟨m, by omega⟩) (len (Fin.last (m + 1))) := by
   have hother' : ∀ e : Fin (m + 2), e ≠ ⟨m, by omega⟩ → e ≠ Fin.last (m + 1) →
       src e ≠ Fin.last r ∧ dst e ≠ Fin.last r := fun e h1 h2 ↦ by
-    have hlt : e.1 < m := by
-      have := e.2
-      have hn1 : e.1 ≠ m := fun h ↦ h1 (Fin.ext h)
-      have hn2 : e.1 ≠ m + 1 := fun h ↦ h2 (Fin.ext h)
+    have hlt : e.val < m := by
+      have := e.isLt
+      have hn1 : e.val ≠ m := fun h ↦ h1 (Fin.ext h)
+      have hn2 : e.val ≠ m + 1 := fun h ↦ h2 (Fin.ext h)
       omega
-    exact hother ⟨e.1, hlt⟩
+    exact hother ⟨e.val, hlt⟩
   have hene : (⟨m, by omega⟩ : Fin (m + 2)) ≠ Fin.last (m + 1) := by
     intro h; have := congrArg Fin.val h; dsimp at this; omega
   refine (chainGraphLeafLoopIsoAttachTadpole b₀.castSucc (Fin.last r) (Fin.castSucc_ne_last b₀)
@@ -253,13 +259,13 @@ private def peelLastLeafLoop {r m : ℕ} {src dst : Fin (m + 2) → Fin (r + 1)}
   refine attachTadpoleCongrEq
     (chainGraphReindexIso
       (src₁ := fun e : {e : Fin (m + 2) // e ≠ ⟨m, by omega⟩ ∧ e ≠ Fin.last (m + 1)} ↦
-        ⟨src e.1, (hother' e.1 e.2.1 e.2.2).1⟩)
+        ⟨src e.val, (hother' e.val e.property.1 e.property.2).1⟩)
       (dst₁ := fun e : {e : Fin (m + 2) // e ≠ ⟨m, by omega⟩ ∧ e ≠ Fin.last (m + 1)} ↦
-        ⟨dst e.1, (hother' e.1 e.2.1 e.2.2).2⟩)
-      (len₁ := fun e : {e : Fin (m + 2) // e ≠ ⟨m, by omega⟩ ∧ e ≠ Fin.last (m + 1)} ↦ len e.1)
-      (src₂ := fun e : Fin m ↦ (src ⟨e.1, by omega⟩).castPred (hother e).1)
-      (dst₂ := fun e : Fin m ↦ (dst ⟨e.1, by omega⟩).castPred (hother e).2)
-      (len₂ := fun e : Fin m ↦ len ⟨e.1, by omega⟩)
+        ⟨dst e.val, (hother' e.val e.property.1 e.property.2).2⟩)
+      (len₁ := fun e : {e : Fin (m + 2) // e ≠ ⟨m, by omega⟩ ∧ e ≠ Fin.last (m + 1)} ↦ len e.val)
+      (src₂ := fun e : Fin m ↦ (src ⟨e.val, by omega⟩).castPred (hother e).1)
+      (dst₂ := fun e : Fin m ↦ (dst ⟨e.val, by omega⟩).castPred (hother e).2)
+      (len₂ := fun e : Fin m ↦ len ⟨e.val, by omega⟩)
       (finCastSuccEquiv r) (finLastTwoEquiv m) (fun _ ↦ false)
       (fun e ↦ by simp [finLastTwoEquiv])
       (fun e ↦ by simp [finCastSuccEquiv, finLastTwoEquiv])
@@ -473,16 +479,16 @@ theorem shape_1b {len : Fin 4 → ℕ}
   have hc1 : 3 ≤ len 1 := hV.2.1 1 rfl
   have hL : 1 ≤ len 2 := hV.1 2
   have hc3 : 3 ≤ len 3 := hV.2.1 3 rfl
-  have ho : ∀ e : Fin 2, (![0, 0, 0, 1] : Fin 4 → Fin 2) ⟨e.1, by omega⟩ ≠ Fin.last 1 ∧
-      (![0, 0, 1, 1] : Fin 4 → Fin 2) ⟨e.1, by omega⟩ ≠ Fin.last 1 := fun e ↦ by
+  have ho : ∀ e : Fin 2, (![0, 0, 0, 1] : Fin 4 → Fin 2) ⟨e.val, by omega⟩ ≠ Fin.last 1 ∧
+      (![0, 0, 1, 1] : Fin 4 → Fin 2) ⟨e.val, by omega⟩ ≠ Fin.last 1 := fun e ↦ by
     fin_cases e <;> simp
   let p3 := peelLastLeafLoop (r := 1) (m := 2) (src := ![0, 0, 0, 1]) (dst := ![0, 0, 1, 1])
     (len := len) 0 rfl rfl hL rfl rfl hc3 ho
   let s1 : Fin 2 → Fin 1 := fun _ ↦ 0; let d1 : Fin 2 → Fin 1 := fun _ ↦ 0
-  let l1 : Fin 2 → ℕ := fun e ↦ len ⟨e.1, by omega⟩
+  let l1 : Fin 2 → ℕ := fun e ↦ len ⟨e.val, by omega⟩
   let c1 := chainGraphCastIso
-    (src₁ := fun e : Fin 2 ↦ ((![0, 0, 0, 1] : Fin 4 → Fin 2) ⟨e.1, by omega⟩).castPred (ho e).1)
-    (dst₁ := fun e : Fin 2 ↦ ((![0, 0, 1, 1] : Fin 4 → Fin 2) ⟨e.1, by omega⟩).castPred (ho e).2)
+    (src₁ := fun e : Fin 2 ↦ ((![0, 0, 0, 1] : Fin 4 → Fin 2) ⟨e.val, by omega⟩).castPred (ho e).1)
+    (dst₁ := fun e : Fin 2 ↦ ((![0, 0, 1, 1] : Fin 4 → Fin 2) ⟨e.val, by omega⟩).castPred (ho e).2)
     (len₁ := l1) (src₂ := s1) (dst₂ := d1) (len₂ := l1)
     (fun e ↦ by fin_cases e <;> rfl) (fun e ↦ by fin_cases e <;> rfl) (fun _ ↦ rfl)
   let p1 := peelLastLoop (r := 1) (m := 1) (src := s1) (dst := d1) (len := l1) 0 rfl rfl hc1
@@ -504,29 +510,29 @@ theorem shape_1c {len : Fin 5 → ℕ}
   have hc2 : 3 ≤ len 2 := hV.2.1 2 rfl
   have hL3 : 1 ≤ len 3 := hV.1 3
   have hc4 : 3 ≤ len 4 := hV.2.1 4 rfl
-  have ho2 : ∀ e : Fin 3, (![0, 0, 1, 0, 2] : Fin 5 → Fin 3) ⟨e.1, by omega⟩ ≠ Fin.last 2 ∧
-      (![0, 1, 1, 2, 2] : Fin 5 → Fin 3) ⟨e.1, by omega⟩ ≠ Fin.last 2 := fun e ↦ by
+  have ho2 : ∀ e : Fin 3, (![0, 0, 1, 0, 2] : Fin 5 → Fin 3) ⟨e.val, by omega⟩ ≠ Fin.last 2 ∧
+      (![0, 1, 1, 2, 2] : Fin 5 → Fin 3) ⟨e.val, by omega⟩ ≠ Fin.last 2 := fun e ↦ by
     fin_cases e <;> simp
   let p2 := peelLastLeafLoop (r := 2) (m := 3) (src := ![0, 0, 1, 0, 2]) (dst := ![0, 1, 1, 2, 2])
     (len := len) 0 rfl rfl hL3 rfl rfl hc4 ho2
   let s1 : Fin 3 → Fin 2 := ![0, 0, 1]; let d1 : Fin 3 → Fin 2 := ![0, 1, 1]
-  let l1 : Fin 3 → ℕ := fun e ↦ len ⟨e.1, by omega⟩
+  let l1 : Fin 3 → ℕ := fun e ↦ len ⟨e.val, by omega⟩
   let c1 := chainGraphCastIso
-    (src₁ := fun e : Fin 3 ↦ ((![0, 0, 1, 0, 2] : Fin 5 → Fin 3) ⟨e.1, by omega⟩).castPred
+    (src₁ := fun e : Fin 3 ↦ ((![0, 0, 1, 0, 2] : Fin 5 → Fin 3) ⟨e.val, by omega⟩).castPred
       (ho2 e).1)
-    (dst₁ := fun e : Fin 3 ↦ ((![0, 1, 1, 2, 2] : Fin 5 → Fin 3) ⟨e.1, by omega⟩).castPred
+    (dst₁ := fun e : Fin 3 ↦ ((![0, 1, 1, 2, 2] : Fin 5 → Fin 3) ⟨e.val, by omega⟩).castPred
       (ho2 e).2)
     (len₁ := l1) (src₂ := s1) (dst₂ := d1) (len₂ := l1)
     (fun e ↦ by fin_cases e <;> rfl) (fun e ↦ by fin_cases e <;> rfl) (fun _ ↦ rfl)
-  have ho1 : ∀ e : Fin 1, s1 ⟨e.1, by omega⟩ ≠ Fin.last 1 ∧ d1 ⟨e.1, by omega⟩ ≠ Fin.last 1 :=
+  have ho1 : ∀ e : Fin 1, s1 ⟨e.val, by omega⟩ ≠ Fin.last 1 ∧ d1 ⟨e.val, by omega⟩ ≠ Fin.last 1 :=
     fun e ↦ by fin_cases e; simp [s1, d1]
   let p1 := peelLastLeafLoop (r := 1) (m := 1) (src := s1) (dst := d1) (len := l1)
     0 rfl rfl hL1 rfl rfl hc2 ho1
   let s0 : Fin 1 → Fin 1 := fun _ ↦ 0; let d0 : Fin 1 → Fin 1 := fun _ ↦ 0
-  let l0 : Fin 1 → ℕ := fun e ↦ l1 ⟨e.1, by omega⟩
+  let l0 : Fin 1 → ℕ := fun e ↦ l1 ⟨e.val, by omega⟩
   let c0 := chainGraphCastIso
-    (src₁ := fun e : Fin 1 ↦ (s1 ⟨e.1, by omega⟩).castPred (ho1 e).1)
-    (dst₁ := fun e : Fin 1 ↦ (d1 ⟨e.1, by omega⟩).castPred (ho1 e).2)
+    (src₁ := fun e : Fin 1 ↦ (s1 ⟨e.val, by omega⟩).castPred (ho1 e).1)
+    (dst₁ := fun e : Fin 1 ↦ (d1 ⟨e.val, by omega⟩).castPred (ho1 e).2)
     (len₁ := l0) (src₂ := s0) (dst₂ := d0) (len₂ := l0)
     (fun e ↦ by fin_cases e; rfl) (fun e ↦ by fin_cases e; rfl) (fun _ ↦ rfl)
   let p0 := peelLastLoop (r := 1) (m := 0) (src := s0) (dst := d0) (len := l0) 0 rfl rfl hc0
@@ -548,29 +554,29 @@ theorem shape_1d {len : Fin 6 → ℕ}
   have hc3 : 3 ≤ len 3 := hV.2.1 3 rfl
   have hL4 : 1 ≤ len 4 := hV.1 4
   have hc5 : 3 ≤ len 5 := hV.2.1 5 rfl
-  have ho3 : ∀ e : Fin 4, (![0, 1, 0, 2, 0, 3] : Fin 6 → Fin 4) ⟨e.1, by omega⟩ ≠ Fin.last 3 ∧
-      (![1, 1, 2, 2, 3, 3] : Fin 6 → Fin 4) ⟨e.1, by omega⟩ ≠ Fin.last 3 := fun e ↦ by
+  have ho3 : ∀ e : Fin 4, (![0, 1, 0, 2, 0, 3] : Fin 6 → Fin 4) ⟨e.val, by omega⟩ ≠ Fin.last 3 ∧
+      (![1, 1, 2, 2, 3, 3] : Fin 6 → Fin 4) ⟨e.val, by omega⟩ ≠ Fin.last 3 := fun e ↦ by
     fin_cases e <;> simp
   let p3 := peelLastLeafLoop (r := 3) (m := 4) (src := ![0, 1, 0, 2, 0, 3])
     (dst := ![1, 1, 2, 2, 3, 3]) (len := len) 0 rfl rfl hL4 rfl rfl hc5 ho3
   let s2 : Fin 4 → Fin 3 := ![0, 1, 0, 2]; let d2 : Fin 4 → Fin 3 := ![1, 1, 2, 2]
-  let l2 : Fin 4 → ℕ := fun e ↦ len ⟨e.1, by omega⟩
+  let l2 : Fin 4 → ℕ := fun e ↦ len ⟨e.val, by omega⟩
   let c2 := chainGraphCastIso
-    (src₁ := fun e : Fin 4 ↦ ((![0, 1, 0, 2, 0, 3] : Fin 6 → Fin 4) ⟨e.1, by omega⟩).castPred
+    (src₁ := fun e : Fin 4 ↦ ((![0, 1, 0, 2, 0, 3] : Fin 6 → Fin 4) ⟨e.val, by omega⟩).castPred
       (ho3 e).1)
-    (dst₁ := fun e : Fin 4 ↦ ((![1, 1, 2, 2, 3, 3] : Fin 6 → Fin 4) ⟨e.1, by omega⟩).castPred
+    (dst₁ := fun e : Fin 4 ↦ ((![1, 1, 2, 2, 3, 3] : Fin 6 → Fin 4) ⟨e.val, by omega⟩).castPred
       (ho3 e).2)
     (len₁ := l2) (src₂ := s2) (dst₂ := d2) (len₂ := l2)
     (fun e ↦ by fin_cases e <;> rfl) (fun e ↦ by fin_cases e <;> rfl) (fun _ ↦ rfl)
-  have ho2 : ∀ e : Fin 2, s2 ⟨e.1, by omega⟩ ≠ Fin.last 2 ∧ d2 ⟨e.1, by omega⟩ ≠ Fin.last 2 :=
+  have ho2 : ∀ e : Fin 2, s2 ⟨e.val, by omega⟩ ≠ Fin.last 2 ∧ d2 ⟨e.val, by omega⟩ ≠ Fin.last 2 :=
     fun e ↦ by fin_cases e <;> simp [s2, d2]
   let p2 := peelLastLeafLoop (r := 2) (m := 2) (src := s2) (dst := d2) (len := l2)
     0 rfl rfl hL2 rfl rfl hc3 ho2
   let s1 : Fin 2 → Fin 2 := ![0, 1]; let d1 : Fin 2 → Fin 2 := ![1, 1]
-  let l1 : Fin 2 → ℕ := fun e ↦ l2 ⟨e.1, by omega⟩
+  let l1 : Fin 2 → ℕ := fun e ↦ l2 ⟨e.val, by omega⟩
   let c1 := chainGraphCastIso
-    (src₁ := fun e : Fin 2 ↦ (s2 ⟨e.1, by omega⟩).castPred (ho2 e).1)
-    (dst₁ := fun e : Fin 2 ↦ (d2 ⟨e.1, by omega⟩).castPred (ho2 e).2)
+    (src₁ := fun e : Fin 2 ↦ (s2 ⟨e.val, by omega⟩).castPred (ho2 e).1)
+    (dst₁ := fun e : Fin 2 ↦ (d2 ⟨e.val, by omega⟩).castPred (ho2 e).2)
     (len₁ := l1) (src₂ := s1) (dst₂ := d1) (len₂ := l1)
     (fun e ↦ by fin_cases e <;> rfl) (fun e ↦ by fin_cases e <;> rfl) (fun _ ↦ rfl)
   let p1 := peelLastLeafLoop (r := 1) (m := 0) (src := s1) (dst := d1) (len := l1)
@@ -607,17 +613,17 @@ theorem shape_2b {len : Fin 5 → ℕ}
   have hL3 : 1 ≤ len 3 := hV.1 3
   have hc4 : 3 ≤ len 4 := hV.2.1 4 rfl
   have hpar : ¬(len 0 = 1 ∧ len 1 = 1) := fun ⟨h0, h1⟩ ↦ hV.2.2 0 1 (by decide) h0 h1 rfl
-  have ho2 : ∀ e : Fin 3, (![0, 0, 0, 1, 2] : Fin 5 → Fin 3) ⟨e.1, by omega⟩ ≠ Fin.last 2 ∧
-      (![1, 1, 0, 2, 2] : Fin 5 → Fin 3) ⟨e.1, by omega⟩ ≠ Fin.last 2 := fun e ↦ by
+  have ho2 : ∀ e : Fin 3, (![0, 0, 0, 1, 2] : Fin 5 → Fin 3) ⟨e.val, by omega⟩ ≠ Fin.last 2 ∧
+      (![1, 1, 0, 2, 2] : Fin 5 → Fin 3) ⟨e.val, by omega⟩ ≠ Fin.last 2 := fun e ↦ by
     fin_cases e <;> simp
   let p2 := peelLastLeafLoop (r := 2) (m := 3) (src := ![0, 0, 0, 1, 2]) (dst := ![1, 1, 0, 2, 2])
     (len := len) 1 rfl rfl hL3 rfl rfl hc4 ho2
   let s1 : Fin 3 → Fin 2 := ![0, 0, 0]; let d1 : Fin 3 → Fin 2 := ![1, 1, 0]
-  let l1 : Fin 3 → ℕ := fun e ↦ len ⟨e.1, by omega⟩
+  let l1 : Fin 3 → ℕ := fun e ↦ len ⟨e.val, by omega⟩
   let c1 := chainGraphCastIso
-    (src₁ := fun e : Fin 3 ↦ ((![0, 0, 0, 1, 2] : Fin 5 → Fin 3) ⟨e.1, by omega⟩).castPred
+    (src₁ := fun e : Fin 3 ↦ ((![0, 0, 0, 1, 2] : Fin 5 → Fin 3) ⟨e.val, by omega⟩).castPred
       (ho2 e).1)
-    (dst₁ := fun e : Fin 3 ↦ ((![1, 1, 0, 2, 2] : Fin 5 → Fin 3) ⟨e.1, by omega⟩).castPred
+    (dst₁ := fun e : Fin 3 ↦ ((![1, 1, 0, 2, 2] : Fin 5 → Fin 3) ⟨e.val, by omega⟩).castPred
       (ho2 e).2)
     (len₁ := l1) (src₂ := s1) (dst₂ := d1) (len₂ := l1)
     (fun e ↦ by fin_cases e <;> rfl) (fun e ↦ by fin_cases e <;> rfl) (fun _ ↦ rfl)
@@ -638,17 +644,17 @@ theorem shape_2c {len : Fin 6 → ℕ}
   have hL4 : 1 ≤ len 4 := hV.1 4
   have hc5 : 3 ≤ len 5 := hV.2.1 5 rfl
   have hpar : ¬(len 0 = 1 ∧ len 1 = 1) := fun ⟨h0, h1⟩ ↦ hV.2.2 0 1 (by decide) h0 h1 rfl
-  have ho3 : ∀ e : Fin 4, (![0, 0, 0, 2, 1, 3] : Fin 6 → Fin 4) ⟨e.1, by omega⟩ ≠ Fin.last 3 ∧
-      (![1, 1, 2, 2, 3, 3] : Fin 6 → Fin 4) ⟨e.1, by omega⟩ ≠ Fin.last 3 := fun e ↦ by
+  have ho3 : ∀ e : Fin 4, (![0, 0, 0, 2, 1, 3] : Fin 6 → Fin 4) ⟨e.val, by omega⟩ ≠ Fin.last 3 ∧
+      (![1, 1, 2, 2, 3, 3] : Fin 6 → Fin 4) ⟨e.val, by omega⟩ ≠ Fin.last 3 := fun e ↦ by
     fin_cases e <;> simp
   let p3 := peelLastLeafLoop (r := 3) (m := 4) (src := ![0, 0, 0, 2, 1, 3])
     (dst := ![1, 1, 2, 2, 3, 3]) (len := len) 1 rfl rfl hL4 rfl rfl hc5 ho3
   let s2 : Fin 4 → Fin 3 := ![0, 0, 0, 2]; let d2 : Fin 4 → Fin 3 := ![1, 1, 2, 2]
-  let l2 : Fin 4 → ℕ := fun e ↦ len ⟨e.1, by omega⟩
+  let l2 : Fin 4 → ℕ := fun e ↦ len ⟨e.val, by omega⟩
   let c2 := chainGraphCastIso
-    (src₁ := fun e : Fin 4 ↦ ((![0, 0, 0, 2, 1, 3] : Fin 6 → Fin 4) ⟨e.1, by omega⟩).castPred
+    (src₁ := fun e : Fin 4 ↦ ((![0, 0, 0, 2, 1, 3] : Fin 6 → Fin 4) ⟨e.val, by omega⟩).castPred
       (ho3 e).1)
-    (dst₁ := fun e : Fin 4 ↦ ((![1, 1, 2, 2, 3, 3] : Fin 6 → Fin 4) ⟨e.1, by omega⟩).castPred
+    (dst₁ := fun e : Fin 4 ↦ ((![1, 1, 2, 2, 3, 3] : Fin 6 → Fin 4) ⟨e.val, by omega⟩).castPred
       (ho3 e).2)
     (len₁ := l2) (src₂ := s2) (dst₂ := d2) (len₂ := l2)
     (fun e ↦ by fin_cases e <;> rfl) (fun e ↦ by fin_cases e <;> rfl) (fun _ ↦ rfl)

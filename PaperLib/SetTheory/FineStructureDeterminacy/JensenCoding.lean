@@ -213,7 +213,7 @@ private lemma basisStep_mem_of_isInnerModel {M : ZFClass.{u}} (hM : M.IsInnerMod
       exact ⟨basisOp_mem_of_isInnerModel hM i (htr.mem_of_mem hu ha) (htr.mem_of_mem hu hb),
         pair a b, pair_mem_prod.mpr ⟨ha, hb⟩, a, b, rfl, rfl⟩
   have hall : ∀ k : ℕ, k ≤ 17 → ∃ T ∈ M,
-      ∀ z, z ∈ T ↔ ∃ (i : Fin 17), i.1 < k ∧
+      ∀ z, z ∈ T ↔ ∃ (i : Fin 17), i.val < k ∧
         ∃ a ∈ u, ∃ b ∈ u, z = basisOp i a b := by
     intro k
     induction k with
@@ -236,7 +236,7 @@ private lemma basisStep_mem_of_isInnerModel {M : ZFClass.{u}} (hM : M.IsInnerMod
   obtain ⟨T, hTM, hT⟩ := hall 17 le_rfl
   have hEq : basisStep u = u ∪ T := by
     ext z; rw [mem_basisStep_iff, mem_union, hT]
-    exact or_congr_right ⟨fun ⟨i, h⟩ ↦ ⟨i, i.2, h⟩, fun ⟨i, _, h⟩ ↦ ⟨i, h⟩⟩
+    exact or_congr_right ⟨fun ⟨i, h⟩ ↦ ⟨i, i.isLt, h⟩, fun ⟨i, _, h⟩ ↦ ⟨i, h⟩⟩
   exact hEq ▸ hrc.union_mem hu hTM
 
 /-- Every inner model `M` contains `sOrdSeq ν` for every ordinal `ν`. -/
@@ -284,7 +284,7 @@ theorem sOrdSeq_mem_of_isInnerModel {M : ZFClass.{u}} (hM : M.IsInnerModel) (ν 
         rintro b ⟨_, hb⟩
         obtain ⟨η, hη, rfl⟩ := isSOrdSeq_iff.mp hb
         rw [Ordinal.toZFSet_injective (hη.symm.trans haEq.symm)]
-    have hU_eq : ⋃₀ S = ⋃ ξ : Set.Iio o, sOrdSeq ξ.1 := by
+    have hU_eq : ⋃₀ S = ⋃ ξ : Set.Iio o, sOrdSeq ξ.val := by
       ext p; simp only [mem_sUnion, mem_iUnion]
       constructor
       · rintro ⟨F, hFS, hpF⟩
@@ -295,8 +295,8 @@ theorem sOrdSeq_mem_of_isInnerModel {M : ZFClass.{u}} (hM : M.IsInnerModel) (ν 
       · rintro ⟨⟨ξ, hξ⟩, hp⟩
         exact ⟨sOrdSeq ξ, (hS _).mpr ⟨ih ξ hξ, ξ.toZFSet,
           Ordinal.toZFSet_mem_toZFSet_iff.mpr hξ, isSOrdSeq_iff.mpr ⟨ξ, rfl, rfl⟩⟩, hp⟩
-    have hUM : ⋃ ξ : Set.Iio o, sOrdSeq ξ.1 ∈ M := hU_eq ▸ hrc.sUnion_mem hSM
-    set U := ⋃ ξ : Set.Iio o, sOrdSeq ξ.1
+    have hUM : ⋃ ξ : Set.Iio o, sOrdSeq ξ.val ∈ M := hU_eq ▸ hrc.sUnion_mem hSM
+    set U := ⋃ ξ : Set.Iio o, sOrdSeq ξ.val
     have hsEq : sStage o = ⋃₀ (zfDom (zfRan U)) := by
       rw [sStage_of_isSuccLimit ho]; ext x
       simp only [mem_iUnion, mem_sUnion, mem_zfDom_iff, mem_zfRan_iff, U, mem_sOrdSeq_iff]
@@ -574,17 +574,17 @@ theorem isD0_isFinSeq :
 
 /-- Set-theoretic encoding of a tuple `xs : Fin m → u` as `{pair (natZF i) (xs i) | i < m}`. -/
 noncomputable def encodeTuple {m : ℕ} {u : ZFSet.{u}} (xs : Fin m → u) : ZFSet.{u} :=
-  ⋃ i : Fin m, ({pair (natZF i.1) (xs i).1} : ZFSet.{u})
+  ⋃ i : Fin m, ({pair (natZF i.val) (xs i).val} : ZFSet.{u})
 
 @[simp] theorem mem_encodeTuple_iff {m : ℕ} {u : ZFSet.{u}} (xs : Fin m → u) {p : ZFSet.{u}} :
-    p ∈ encodeTuple xs ↔ ∃ i : Fin m, p = pair (natZF i.1) (xs i).1 := by
+    p ∈ encodeTuple xs ↔ ∃ i : Fin m, p = pair (natZF i.val) (xs i).val := by
   simp [encodeTuple, mem_iUnion, mem_singleton]
 
 @[simp] theorem encodeTuple_zero {u : ZFSet.{u}} (xs : Fin 0 → u) : encodeTuple xs = ∅ := by
   ext p; simp
 
 theorem encodeTuple_snoc {m : ℕ} {u : ZFSet.{u}} (xs : Fin m → u) (a : u) :
-    encodeTuple (Fin.snoc xs a) = insert (pair (natZF m) a.1) (encodeTuple xs) := by
+    encodeTuple (Fin.snoc xs a) = insert (pair (natZF m) a.val) (encodeTuple xs) := by
   ext p; simp only [mem_encodeTuple_iff, mem_insert_iff]
   constructor
   · rintro ⟨i, rfl⟩
@@ -597,13 +597,13 @@ theorem encodeTuple_snoc {m : ℕ} {u : ZFSet.{u}} (xs : Fin m → u) (a : u) :
 
 theorem pair_mem_encodeTuple_iff {m : ℕ} {u : ZFSet.{u}} (xs : Fin m → u) {i : ℕ}
     {x : ZFSet.{u}} :
-    pair (natZF i) x ∈ encodeTuple xs ↔ ∃ hi : i < m, x = (xs ⟨i, hi⟩).1 := by
+    pair (natZF i) x ∈ encodeTuple xs ↔ ∃ hi : i < m, x = (xs ⟨i, hi⟩).val := by
   rw [mem_encodeTuple_iff]
   constructor
   · rintro ⟨j, hp⟩
     obtain ⟨hj, hx⟩ := pair_injective hp
-    have hij : i = j.1 := natZF_injective hj
-    subst hij; exact ⟨j.2, hx⟩
+    have hij : i = j.val := natZF_injective hj
+    subst hij; exact ⟨j.isLt, hx⟩
   · rintro ⟨hi, rfl⟩; exact ⟨⟨i, hi⟩, rfl⟩
 
 theorem isFinSeq_encodeTuple {m : ℕ} {u : ZFSet.{u}} (xs : Fin m → u) :
@@ -611,10 +611,10 @@ theorem isFinSeq_encodeTuple {m : ℕ} {u : ZFSet.{u}} (xs : Fin m → u) :
   refine ⟨natZF_mem_omega m, ?_, ?_, ?_⟩
   · intro p hp
     obtain ⟨i, rfl⟩ := (mem_encodeTuple_iff xs).mp hp
-    exact ⟨natZF i.1, natZF_mem_natZF_iff.mpr i.2, (xs i).1, (xs i).2, rfl⟩
+    exact ⟨natZF i.val, natZF_mem_natZF_iff.mpr i.isLt, (xs i).val, (xs i).property, rfl⟩
   · intro k hk
     obtain ⟨i, hi, rfl⟩ := mem_natZF_iff.mp hk
-    exact ⟨(xs ⟨i, hi⟩).1, (xs ⟨i, hi⟩).2,
+    exact ⟨(xs ⟨i, hi⟩).val, (xs ⟨i, hi⟩).property,
       (mem_encodeTuple_iff xs).mpr ⟨⟨i, hi⟩, rfl⟩⟩
   · intro k a₁ h₁ k' a₂ h₂ hk; subst hk
     obtain ⟨i₁, hp₁⟩ := (mem_encodeTuple_iff xs).mp h₁
@@ -629,8 +629,8 @@ theorem isFinSeq_iff {n u s : ZFSet.{u}} :
   constructor
   · rintro ⟨hnω, hsub, htot, hfun⟩
     obtain ⟨m, rfl⟩ := mem_omega_iff_natZF.mp hnω
-    have hex : ∀ i : Fin m, ∃ a : u, pair (natZF i.1) a.1 ∈ s := fun i ↦ by
-      obtain ⟨a, ha, hpa⟩ := htot (natZF i.1) (natZF_mem_natZF_iff.mpr i.2)
+    have hex : ∀ i : Fin m, ∃ a : u, pair (natZF i.val) a.val ∈ s := fun i ↦ by
+      obtain ⟨a, ha, hpa⟩ := htot (natZF i.val) (natZF_mem_natZF_iff.mpr i.isLt)
       exact ⟨⟨a, ha⟩, hpa⟩
     choose xs hxs using hex
     refine ⟨m, rfl, xs, ?_⟩
@@ -670,7 +670,7 @@ theorem mem_finSeqs_iff {u s : ZFSet.{u}} :
   · rintro ⟨m, xs, rfl⟩
     refine ⟨fun p hp ↦ ?_, natZF m, natZF_mem_omega m, isFinSeq_encodeTuple xs⟩
     obtain ⟨i, rfl⟩ := (mem_encodeTuple_iff xs).mp hp
-    exact pair_mem_prod.mpr ⟨natZF_mem_omega i.1, (xs i).2⟩
+    exact pair_mem_prod.mpr ⟨natZF_mem_omega i.val, (xs i).property⟩
 
 theorem encodeTuple_mem_finSeqs {m : ℕ} {u : ZFSet.{u}} (xs : Fin m → u) :
     encodeTuple xs ∈ finSeqs u :=
@@ -741,7 +741,7 @@ theorem isFinSeqs_iff {u Q : ZFSet.{u}} :
       | succ m ih =>
         have hprev : encodeTuple (Fin.init xs) ∈ Q := ih (Fin.init xs)
         obtain ⟨s', hs'Q, hext⟩ := hstep _ hprev (natZF m) (natZF_mem_omega m)
-          (isFinSeq_encodeTuple (Fin.init xs)) (xs (Fin.last m)).1 (xs (Fin.last m)).2
+          (isFinSeq_encodeTuple (Fin.init xs)) (xs (Fin.last m)).val (xs (Fin.last m)).property
         have hEq : encodeTuple xs = s' := by
           rw [isExt_iff.mp hext, ← encodeTuple_snoc, Fin.snoc_init_self]
         rwa [hEq]
@@ -950,12 +950,12 @@ theorem pair_mem_satAll_codeEq {u : ZFSet.{u}} {m i j : ℕ} (xs : Fin m → u) 
     · exact absurd (natZF_injective ((pair_injective hp).1.trans ht)) (by decide)
   · refine ⟨codeEq_mem_formStage_zero i j, encodeTuple_mem_finSeqs xs,
       Or.inl ⟨natZF 1, pair (natZF i) (natZF j), rfl, rfl, natZF i, natZF j, rfl,
-        (xs ⟨i, hi⟩).1, (xs ⟨i, hi⟩).2, (pair_mem_encodeTuple_iff xs).mpr ⟨hi, rfl⟩,
+        (xs ⟨i, hi⟩).val, (xs ⟨i, hi⟩).property, (pair_mem_encodeTuple_iff xs).mpr ⟨hi, rfl⟩,
         (pair_mem_encodeTuple_iff xs).mpr ⟨hj, congrArg Subtype.val heq⟩⟩⟩
 
 theorem pair_mem_satAll_codeMem {u : ZFSet.{u}} {m i j : ℕ} (xs : Fin m → u) :
     pair (codeMem i j) (encodeTuple xs) ∈ satAll u ↔
-      ∃ hi : i < m, ∃ hj : j < m, (xs ⟨i, hi⟩).1 ∈ (xs ⟨j, hj⟩).1 := by
+      ∃ hi : i < m, ∃ hj : j < m, (xs ⟨i, hi⟩).val ∈ (xs ⟨j, hj⟩).val := by
   rw [pair_mem_satAll_iff_satStage (codeMem_mem_formStage_zero i j) (encodeTuple_mem_finSeqs xs),
     pair_mem_satStage_zero]
   refine ⟨fun ⟨_, _, hcl⟩ ↦ ?_, fun ⟨hi, hj, hmem⟩ ↦ ?_⟩
@@ -972,7 +972,7 @@ theorem pair_mem_satAll_codeMem {u : ZFSet.{u}} {m i j : ℕ} (xs : Fin m → u)
     · exact absurd (natZF_injective ((pair_injective hp).1.trans ht)) (by decide)
   · refine ⟨codeMem_mem_formStage_zero i j, encodeTuple_mem_finSeqs xs,
       Or.inr (Or.inl ⟨natZF 2, pair (natZF i) (natZF j), rfl, rfl, natZF i, natZF j, rfl,
-        (xs ⟨i, hi⟩).1, (xs ⟨i, hi⟩).2, (xs ⟨j, hj⟩).1, (xs ⟨j, hj⟩).2,
+        (xs ⟨i, hi⟩).val, (xs ⟨i, hi⟩).property, (xs ⟨j, hj⟩).val, (xs ⟨j, hj⟩).property,
         (pair_mem_encodeTuple_iff xs).mpr ⟨hi, rfl⟩,
         (pair_mem_encodeTuple_iff xs).mpr ⟨hj, rfl⟩, hmem⟩)⟩
 
@@ -1014,7 +1014,7 @@ theorem pair_mem_satAll_codeAll {u c : ZFSet.{u}} {m : ℕ} (xs : Fin m → u)
     · exact absurd (natZF_injective ((pair_injective hp).1.trans ht)) (by decide)
     · obtain ⟨_, rfl⟩ := pair_injective hp
       obtain ⟨s', hs'Q, hext, hmem⟩ := hall (natZF m) (natZF_mem_omega m)
-        (isFinSeq_encodeTuple xs) a.1 a.2
+        (isFinSeq_encodeTuple xs) a.val a.property
       have hEq : s' = encodeTuple (Fin.snoc xs a) :=
         (isExt_iff.mp hext).trans (encodeTuple_snoc xs a).symm
       rw [pair_mem_satAll_iff_satStage hh (encodeTuple_mem_finSeqs _)]
@@ -1042,10 +1042,10 @@ theorem realize_setTermIdx {m : ℕ} {α : Type*} [Language.set.Structure α]
 /-- Gödel coding of any `Language.set.BoundedFormula Empty m` into `formAll`. -/
 noncomputable def codeBF : {m : ℕ} → Language.set.BoundedFormula Empty m → ZFSet.{u}
   | _, .falsum => codeBot
-  | _, .equal t₁ t₂ => codeEq (setTermIdx t₁).1 (setTermIdx t₂).1
+  | _, .equal t₁ t₂ => codeEq (setTermIdx t₁).val (setTermIdx t₂).val
   | _, .rel r ts =>
       match r with
-      | .mem => codeMem (setTermIdx (ts 0)).1 (setTermIdx (ts 1)).1
+      | .mem => codeMem (setTermIdx (ts 0)).val (setTermIdx (ts 1)).val
   | _, .imp φ ψ => codeImp (codeBF φ) (codeBF ψ)
   | _, .all φ => codeAll (codeBF φ)
 
@@ -1077,15 +1077,15 @@ theorem realize_iff_codeBF_mem_satAll {u : ZFSet.{u}} {m : ℕ}
     rw [codeBF, pair_mem_satAll_codeEq]
     change t₁.realize (Sum.elim Empty.elim xs) = t₂.realize (Sum.elim Empty.elim xs) ↔ _
     rw [realize_setTermIdx, realize_setTermIdx]
-    exact ⟨fun h ↦ ⟨(setTermIdx t₁).2, (setTermIdx t₂).2, h⟩, fun ⟨_, _, h⟩ ↦ h⟩
+    exact ⟨fun h ↦ ⟨(setTermIdx t₁).isLt, (setTermIdx t₂).isLt, h⟩, fun ⟨_, _, h⟩ ↦ h⟩
   | rel r ts =>
     cases r with
     | mem =>
       rw [codeBF, pair_mem_satAll_codeMem]
-      change ((ts 0).realize (Sum.elim Empty.elim xs)).1 ∈
-        ((ts 1).realize (Sum.elim Empty.elim xs)).1 ↔ _
+      change ((ts 0).realize (Sum.elim Empty.elim xs)).val ∈
+        ((ts 1).realize (Sum.elim Empty.elim xs)).val ↔ _
       rw [realize_setTermIdx, realize_setTermIdx]
-      exact ⟨fun h ↦ ⟨(setTermIdx (ts 0)).2, (setTermIdx (ts 1)).2, h⟩,
+      exact ⟨fun h ↦ ⟨(setTermIdx (ts 0)).isLt, (setTermIdx (ts 1)).isLt, h⟩,
         fun ⟨_, _, h⟩ ↦ h⟩
   | imp φ ψ ih₁ ih₂ =>
     rw [codeBF, BoundedFormula.realize_imp,
@@ -1357,7 +1357,7 @@ theorem mem_definablePowerset_iff_satAll {u y : ZFSet.{u}} :
     let z' : (u : ZFClass.{u}) := ⟨z, hz⟩
     let zs : Fin 1 → (u : ZFClass.{u}) := ![z']
     have hφz : z ∈ y ↔ ψ.Realize Empty.elim (Fin.snoc ps z') := by
-      change z'.1 ∈ y ↔ _
+      change z'.val ∈ y ↔ _
       rw [hφ z']
       have hre : φ'.Realize id zs ↔ φ.Realize (Sum.elim id zs) := by
         simp only [φ', BoundedFormula.realize_relabel, Formula.Realize]
@@ -1398,7 +1398,7 @@ theorem mem_definablePowerset_iff_satAll {u y : ZFSet.{u}} :
     let g : Empty ⊕ Fin (m + 1) → (u : ZFClass.{u}) ⊕ Fin 1 :=
       Sum.elim Empty.elim (Fin.lastCases (Sum.inr 0) (fun i ↦ Sum.inl (xs i)))
     refine ⟨Formula.relabel g ψ.toFormula, fun z ↦ ?_⟩
-    have h1 := hdef (natZF m) (natZF_mem_omega m) (isFinSeq_encodeTuple xs) z.1 z.2
+    have h1 := hdef (natZF m) (natZF_mem_omega m) (isFinSeq_encodeTuple xs) z.val z.property
     rw [h1, Formula.realize_relabel, BoundedFormula.realize_toFormula]
     have hreal : ψ.Realize Empty.elim (Fin.snoc xs z) ↔
         ψ.Realize ((Sum.elim id ![z] ∘ g) ∘ Sum.inl) ((Sum.elim id ![z] ∘ g) ∘ Sum.inr) := by

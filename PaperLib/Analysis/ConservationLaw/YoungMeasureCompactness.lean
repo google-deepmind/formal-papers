@@ -12,7 +12,7 @@ import Mathlib.Data.Finsupp.Encodable
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import Mathlib.Topology.ContinuousMap.Weierstrass
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 
 /-!
@@ -54,6 +54,11 @@ building directly on `MeasureTheory.IsYoungMeasure` and `MeasureTheory.youngPair
   `MeasureTheory.exists_subseq_tendsto_youngMeasure`
 - `MeasureTheory.tendsto_l1loc_iff_isDirac_youngMeasure`,
   `MeasureTheory.exists_subseq_tendsto_youngMeasure_dirac`
+
+## References
+
+* Evgeny Yu. Panov, *On entropy solutions of scalar conservation laws with discontinuous flux*,
+  arXiv:2205.07971 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -175,7 +180,10 @@ theorem IsBoundedYoungMeasure.ae_memLp_top_youngPairing {μ : Measure α} {ν : 
     exact eLpNormEssSup_le_of_ae_bound ((hν.ae_abs_youngPairing_le
       (fun y hy ↦ le_csSup hbdd ⟨y, hy, rfl⟩)).mono fun _ hx ↦ by
         simpa only [Real.norm_eq_abs] using hx)
-  exact ⟨hsm, memLp_iff.2 (heLp.trans_lt ENNReal.ofReal_lt_top), heLp⟩
+  exact ⟨hsm, memLp_top_of_bound hsm.aestronglyMeasurable
+    (sSup ((fun y ↦ |p y|) '' Set.Icc (-R) R))
+    ((hν.ae_abs_youngPairing_le (fun y hy ↦ le_csSup hbdd ⟨y, hy, rfl⟩)).mono fun _ hx ↦ by
+      simpa only [Real.norm_eq_abs] using hx), heLp⟩
 
 /-- Non-vacuity witness: `x ↦ δ_{sin x}` is a bounded Young measure on `ℝ` with radius `1`. -/
 theorem exists_isBoundedYoungMeasure_real :
@@ -346,15 +354,15 @@ private lemma exists_stronglyMeasurable_of_strongDual_L1_disjoint {α : Type*} [
         ((mul_le_mul_of_nonneg_left
           (extendByZeroToAmbient μ (hA_meas n)).norm_toContinuousLinearMap_le
           (norm_nonneg Λ)).trans_eq (mul_one _))
-    let W := (MeasureTheory.Lp.dualOneEquiv ℝ (μ.restrict (A n))).symm Λn
+    let W := (MeasureTheory.Lp.dualEquiv ℝ (μ.restrict (A n)) ⊤ 1 ENNReal.one_ne_top).symm Λn
     let wn := (Lp.aestronglyMeasurable W).mk W
     have hwn_ae : wn =ᵐ[μ.restrict (A n)] (W : α → ℝ) := (Lp.aestronglyMeasurable W).ae_eq_mk.symm
     refine ⟨wn, (Lp.aestronglyMeasurable W).stronglyMeasurable_mk, ?_, fun h hh ↦ ?_⟩
     · have hW_eLp : eLpNorm (W : α → ℝ) ⊤ (μ.restrict (A n)) ≤ ENNReal.ofReal ‖Λ‖ := by
         rw [← MeasureTheory.Lp.eNorm_def, ← ofReal_norm]
         exact ENNReal.ofReal_le_ofReal
-          (((MeasureTheory.Lp.dualOneEquiv ℝ (μ.restrict (A n))).symm.norm_map Λn).trans_le
-            hΛn_norm)
+          (((MeasureTheory.Lp.dualEquiv ℝ (μ.restrict (A n)) ⊤ 1
+            ENNReal.one_ne_top).symm.norm_map Λn).trans_le hΛn_norm)
       filter_upwards [hwn_ae, ae_le_eLpNormEssSup (f := (W : α → ℝ)) (μ := μ.restrict (A n))]
         with x hx hle
       rw [hx]
@@ -362,7 +370,7 @@ private lemma exists_stronglyMeasurable_of_strongDual_L1_disjoint {α : Type*} [
         rw [← eLpNorm_exponent_top (Lp.aestronglyMeasurable W)] at hle; exact hle.trans hW_eLp
       rwa [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (norm_nonneg Λ), Real.norm_eq_abs] at hle'
     · change Λn ((memLp_one_iff_integrable.2 hh.restrict).toLp h) = _
-      rw [← MeasureTheory.Lp.integral_dualOneEquiv_symm_mul Λn]
+      rw [← MeasureTheory.Lp.integral_dualEquiv_symm_mul (p := ⊤) ENNReal.one_ne_top Λn]
       refine integral_congr_ae ?_
       filter_upwards [hwn_ae, (memLp_one_iff_integrable.2 hh.restrict).coeFn_toLp] with x hxw hxh
       rw [← hxw, hxh]
@@ -510,13 +518,14 @@ private lemma exists_subseq_diagonal {X : ℕ → Type*} [∀ m, TopologicalSpac
     ∃ (φ : ℕ → ℕ) (L : ∀ m, X m), StrictMono φ ∧
       ∀ m, Tendsto (fun k ↦ f m (φ k)) atTop (𝓝 (L m)) := by
   let step : ℕ → {ψ : ℕ → ℕ // StrictMono ψ} → {ψ : ℕ → ℕ // StrictMono ψ} := fun m prev ↦
-    ⟨prev.1 ∘ (hstep m prev.1 prev.2).choose,
-      prev.2.comp (hstep m prev.1 prev.2).choose_spec.choose_spec.1⟩
+    ⟨prev.val ∘ (hstep m prev.val prev.property).choose,
+      prev.property.comp (hstep m prev.val prev.property).choose_spec.choose_spec.1⟩
   let tower : ℕ → {ψ : ℕ → ℕ // StrictMono ψ} := fun m ↦ Nat.rec ⟨id, strictMono_id⟩ step m
-  have htower_step : ∀ m, ∃ θ : ℕ → ℕ, StrictMono θ ∧ (tower (m + 1)).1 = (tower m).1 ∘ θ :=
-    fun m ↦ ⟨(hstep m (tower m).1 (tower m).2).choose,
-      (hstep m (tower m).1 (tower m).2).choose_spec.choose_spec.1, rfl⟩
-  have htower_le : ∀ m n, m ≤ n → ∃ θ : ℕ → ℕ, StrictMono θ ∧ (tower n).1 = (tower m).1 ∘ θ := by
+  have htower_step : ∀ m, ∃ θ : ℕ → ℕ, StrictMono θ ∧ (tower (m + 1)).val = (tower m).val ∘ θ :=
+    fun m ↦ ⟨(hstep m (tower m).val (tower m).property).choose,
+      (hstep m (tower m).val (tower m).property).choose_spec.choose_spec.1, rfl⟩
+  have htower_le : ∀ m n, m ≤ n → ∃ θ : ℕ →
+      ℕ, StrictMono θ ∧ (tower n).val = (tower m).val ∘ θ := by
     intro m n hmn
     induction hmn with
     | refl => exact ⟨id, strictMono_id, rfl⟩
@@ -524,25 +533,25 @@ private lemma exists_subseq_diagonal {X : ℕ → Type*} [∀ m, TopologicalSpac
       obtain ⟨θ₁, hθ₁, heq₁⟩ := ih
       obtain ⟨θ₂, hθ₂, heq₂⟩ := htower_step _
       exact ⟨θ₁ ∘ θ₂, hθ₁.comp hθ₂, by rw [heq₂, heq₁]; rfl⟩
-  let φ : ℕ → ℕ := fun k ↦ (tower k).1 k
+  let φ : ℕ → ℕ := fun k ↦ (tower k).val k
   have hφ_strict : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦ by
     obtain ⟨θ, hθ, heq⟩ := htower_step k
-    change (tower k).1 k < (tower (k + 1)).1 (k + 1)
+    change (tower k).val k < (tower (k + 1)).val (k + 1)
     rw [heq, Function.comp_apply]
-    exact (tower k).2 (lt_of_lt_of_le (Nat.lt_succ_self k) (hθ.id_le (k + 1)))
-  let L : ∀ m, X m := fun m ↦ (hstep m (tower m).1 (tower m).2).choose_spec.choose
-  have hL : ∀ m, Tendsto (fun k ↦ f m ((tower (m + 1)).1 k)) atTop (𝓝 (L m)) := fun m ↦
-    (hstep m (tower m).1 (tower m).2).choose_spec.choose_spec.2
+    exact (tower k).property (lt_of_lt_of_le (Nat.lt_succ_self k) (hθ.id_le (k + 1)))
+  let L : ∀ m, X m := fun m ↦ (hstep m (tower m).val (tower m).property).choose_spec.choose
+  have hL : ∀ m, Tendsto (fun k ↦ f m ((tower (m + 1)).val k)) atTop (𝓝 (L m)) := fun m ↦
+    (hstep m (tower m).val (tower m).property).choose_spec.choose_spec.2
   refine ⟨φ, L, hφ_strict, fun m ↦ ?_⟩
   rw [← tendsto_add_atTop_iff_nat (m + 1)]
-  have hex : ∀ k, ∃ j, φ (k + (m + 1)) = (tower (m + 1)).1 j := fun k ↦ by
+  have hex : ∀ k, ∃ j, φ (k + (m + 1)) = (tower (m + 1)).val j := fun k ↦ by
     obtain ⟨θ, _, heq⟩ := htower_le (m + 1) (k + (m + 1)) (Nat.le_add_left _ _)
     exact ⟨θ (k + (m + 1)), by simp [φ, heq]⟩
   choose ρ hρ using hex
   have hρ_strict : StrictMono ρ := fun a b hab ↦
-    (tower (m + 1)).2.lt_iff_lt.1
+    (tower (m + 1)).property.lt_iff_lt.1
       (by rw [← hρ a, ← hρ b]; exact hφ_strict (Nat.add_lt_add_right hab (m + 1)))
-  have heq : (fun k ↦ f m (φ (k + (m + 1)))) = fun k ↦ f m ((tower (m + 1)).1 (ρ k)) :=
+  have heq : (fun k ↦ f m (φ (k + (m + 1)))) = fun k ↦ f m ((tower (m + 1)).val (ρ k)) :=
     funext fun k ↦ congrArg (f m) (hρ k)
   rw [heq]
   exact (hL m).comp hρ_strict.tendsto_atTop
@@ -652,18 +661,18 @@ private lemma exists_probMeasure_of_ratPoly_functional {R : ℝ} (hR : 0 ≤ R) 
     ∃ σ : Measure ℝ, IsProbabilityMeasure σ ∧ σ (Set.Icc (-R) R)ᶜ = 0 ∧
       ∀ Q : ℚ[X], youngPairing σ (evalRatPoly Q) = ℓ Q := by
   let toC : ℚ[X] → C(Set.Icc (-R) R, ℝ) := fun Q ↦
-    ⟨fun y ↦ evalRatPoly Q y.1, (continuous_evalRatPoly Q).comp continuous_subtype_val⟩
+    ⟨fun y ↦ evalRatPoly Q y.val, (continuous_evalRatPoly Q).comp continuous_subtypeVal⟩
   have htoC_add : ∀ Q₁ Q₂, toC (Q₁ + Q₂) = toC Q₁ + toC Q₂ := fun Q₁ Q₂ ↦ by
-    ext y; exact evalRatPoly_add Q₁ Q₂ y.1
+    ext y; exact evalRatPoly_add Q₁ Q₂ y.val
   have htoC_smul : ∀ (q : ℚ) (Q : ℚ[X]), toC (q • Q) = (q : ℝ) • toC Q := fun q Q ↦ by
-    ext y; exact evalRatPoly_smul q Q y.1
+    ext y; exact evalRatPoly_smul q Q y.val
   have hsub : ∀ Q₁ Q₂, ℓ (Q₁ - Q₂) = ℓ Q₁ - ℓ Q₂ := fun Q₁ Q₂ ↦ by
     have hneg : ℓ (-Q₂) = -ℓ Q₂ := by simpa using hsmul (-1) Q₂
     rw [sub_eq_add_neg, hadd, hneg, sub_eq_add_neg]
   have hlip : ∀ Q₁ Q₂, |ℓ Q₁ - ℓ Q₂| ≤ ‖toC Q₁ - toC Q₂‖ := fun Q₁ Q₂ ↦ by
     rw [← hsub]
     refine (hbdd (Q₁ - Q₂)).trans (supOnIcc_le hR fun y hy ↦ ?_)
-    simpa only [toC, ContinuousMap.sub_apply, ContinuousMap.coe_mk, Real.norm_eq_abs,
+    simpa only [toC, sub_apply, ContinuousMap.coe_mk, Real.norm_eq_abs,
       evalRatPoly_sub] using ContinuousMap.norm_coe_le_norm (toC Q₁ - toC Q₂) ⟨y, hy⟩
   have hseq_approx : ∀ f : C(Set.Icc (-R) R, ℝ),
       ∃ Qs : ℕ → ℚ[X], Tendsto (fun n ↦ toC (Qs n)) atTop (𝓝 f) := by
@@ -677,11 +686,11 @@ private lemma exists_probMeasure_of_ratPoly_functional {R : ℝ} (hR : 0 ≤ R) 
       obtain ⟨Q, hQ⟩ := exists_ratPoly_near_of_continuousOn R hfext
         (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1))
       refine ⟨Q, (ContinuousMap.norm_lt_iff _ (by positivity)).2 fun y ↦ ?_⟩
-      have hclamp : fext y.1 = f y := by
+      have hclamp : fext y.val = f y := by
         simp only [fext]; congr 1
-        exact Subtype.ext (by simp [min_eq_right y.2.2, max_eq_right y.2.1])
-      simpa only [toC, ContinuousMap.sub_apply, ContinuousMap.coe_mk, Real.norm_eq_abs, hclamp]
-        using hQ y.1 y.2
+        exact Subtype.ext (by simp [min_eq_right y.property.2, max_eq_right y.property.1])
+      simpa only [toC, sub_apply, ContinuousMap.coe_mk, Real.norm_eq_abs, hclamp]
+        using hQ y.val y.property
     choose Qs hQs using hstep
     refine ⟨Qs, Metric.tendsto_atTop.2 fun ε hε ↦ ?_⟩
     obtain ⟨N, hN⟩ := exists_nat_gt (1 / ε)
@@ -772,14 +781,14 @@ private lemma exists_probMeasure_of_ratPoly_functional {R : ℝ} (hR : 0 ≤ R) 
   have : IsProbabilityMeasure σ₀ := hσ₀_prob
   let σ : Measure ℝ := σ₀.map Subtype.val
   refine ⟨σ,
-    ⟨by rw [Measure.map_apply continuous_subtype_val.measurable MeasurableSet.univ,
+    ⟨by rw [Measure.map_apply continuous_subtypeVal.measurable MeasurableSet.univ,
             Set.preimage_univ, measure_univ]⟩,
     ?_, fun Q ↦ ?_⟩
-  · rw [Measure.map_apply continuous_subtype_val.measurable measurableSet_Icc.compl]
+  · rw [Measure.map_apply continuous_subtypeVal.measurable measurableSet_Icc.compl]
     have hempty : ((Subtype.val : Set.Icc (-R) R → ℝ) ⁻¹' (Set.Icc (-R) R)ᶜ) = ∅ := by ext y; simp
     rw [hempty, measure_empty]
   · rw [youngPairing_apply,
-      integral_map continuous_subtype_val.measurable.aemeasurable
+      integral_map continuous_subtypeVal.measurable.aemeasurable
         (continuous_evalRatPoly Q).aestronglyMeasurable]
     have h1 := hσ₀_eq (toC Q)
     change ∫ y : Set.Icc (-R) R, toC Q y ∂σ₀ = Lfun (toC Q) / Lfun 1 at h1
@@ -900,7 +909,7 @@ private lemma exists_subseq_ratPoly_weakStar_limits {α : Type*} [MeasurableSpac
     exact (hwRaw_bdd m).mono fun _ hx ↦ hx.trans (hnorm.trans_eq (by dsimp [M, m]; rw [hidx Q]))
   · let m := idx Q
     let f : Lp ℝ 1 μ := (memLp_one_iff_integrable.2 hh).toLp h
-    have heval := ((WeakDual.eval_continuous f).tendsto (Λlim m)).comp (hΛlim m)
+    have heval := ((WeakDual.continuous_eval continuous_id f).tendsto (Λlim m)).comp (hΛlim m)
     have hlhs : ∀ k, (Λseq m (φ k)) f =
         ∫ x, youngPairing (ν (φ k) x) (evalRatPoly Q) * h x ∂μ := fun k ↦ by
       change (MeasureTheory.Lp.toDual ℝ μ ⊤ 1 ((hmemLp m (φ k)).toLp _)) f = _
@@ -910,7 +919,7 @@ private lemma exists_subseq_ratPoly_weakStar_limits {α : Type*} [MeasurableSpac
         (memLp_one_iff_integrable.2 hh).coeFn_toLp] with x hx1 hx2
       rw [hx1, hx2, hidx Q]
     have hrhs : (Λlim m) f = ∫ x, wRaw m x * h x ∂μ := hwRaw_int m h hh
-    simpa only [Function.comp_def, hlhs, hrhs] using heval
+    simpa only [Function.comp_def, id_eq, hlhs, hrhs] using heval
 
 private lemma exists_youngMeasure_of_ratPoly_weakStar_limits {α : Type*} [MeasurableSpace α]
     {μ : Measure α} [SigmaFinite μ] {R : ℝ} {ν : ℕ → α → Measure ℝ}
@@ -1003,7 +1012,7 @@ private lemma exists_youngMeasure_of_ratPoly_weakStar_limits {α : Type*} [Measu
     (⋂ (Q₁ : ℚ[X]) (Q₂ : ℚ[X]), {x | w (Q₁ + Q₂) x = w Q₁ x + w Q₂ x}) ∩
     (⋂ (q : ℚ) (Q : ℚ[X]), {x | w (q • Q) x = (q : ℝ) * w Q x}) ∩
     {x | w 1 x = 1} ∩
-    (⋂ Q : {Q : ℚ[X] // ∀ y ∈ Set.Icc (-R) R, 0 ≤ evalRatPoly Q y}, {x | 0 ≤ w Q.1 x}) ∩
+    (⋂ Q : {Q : ℚ[X] // ∀ y ∈ Set.Icc (-R) R, 0 ≤ evalRatPoly Q y}, {x | 0 ≤ w Q.val x}) ∩
     (⋂ Q : ℚ[X], {x | |w Q x| ≤ supOnIcc R (evalRatPoly Q)})
   have hG_meas : MeasurableSet G :=
     ((((MeasurableSet.iInter fun Q₁ ↦ MeasurableSet.iInter fun Q₂ ↦
@@ -1014,14 +1023,15 @@ private lemma exists_youngMeasure_of_ratPoly_weakStar_limits {α : Type*} [Measu
           (measurable_const.mul (hw_sm Q).measurable))).inter
       (measurableSet_eq_fun (hw_sm 1).measurable measurable_const)).inter
       (MeasurableSet.iInter fun Q : {Q : ℚ[X] // ∀ y ∈ Set.Icc (-R) R, 0 ≤ evalRatPoly Q y} ↦
-        measurableSet_le measurable_const (hw_sm Q.1).measurable)).inter
+        measurableSet_le measurable_const (hw_sm Q.val).measurable)).inter
       (MeasurableSet.iInter fun Q ↦
         measurableSet_le (continuous_abs.measurable.comp (hw_sm Q).measurable) measurable_const)
   have hG_ae : ∀ᵐ x ∂μ, x ∈ G := by
     filter_upwards [ae_all_iff.2 fun Q₁ ↦ ae_all_iff.2 fun Q₂ ↦ hw_add Q₁ Q₂,
       ae_all_iff.2 fun q ↦ ae_all_iff.2 fun Q ↦ hw_smul q Q,
       hw_one,
-      ae_all_iff.2 fun Q : {Q : ℚ[X] // ∀ y ∈ Set.Icc (-R) R, 0 ≤ evalRatPoly Q y} ↦ hw_pos Q.1 Q.2,
+      ae_all_iff.2 fun Q : {Q : ℚ[X] // ∀ y ∈ Set.Icc (-R) R, 0 ≤
+          evalRatPoly Q y} ↦ hw_pos Q.val Q.property,
       ae_all_iff.2 hw_bdd] with x hx1 hx2 hx3 hx4 hx5
     exact ⟨⟨⟨⟨Set.mem_iInter.2 fun Q₁ ↦ Set.mem_iInter.2 fun Q₂ ↦ hx1 Q₁ Q₂,
       Set.mem_iInter.2 fun q ↦ Set.mem_iInter.2 fun Q ↦ hx2 q Q⟩, hx3⟩,
@@ -1392,8 +1402,8 @@ theorem tendsto_l1loc_iff_isDirac_youngMeasure
     obtain ⟨Ksub, hKsub_comp, hKsub_union⟩ :=
       SigmaCompactSpace.exists_compact_covering (X := (Ω : Set E))
     let Kn : ℕ → Set E := fun n ↦ Subtype.val '' Ksub n
-    have hKn_comp : ∀ n, IsCompact (Kn n) := fun n ↦ (hKsub_comp n).image continuous_subtype_val
-    have hKn_sub : ∀ n, Kn n ⊆ (Ω : Set E) := by rintro n _ ⟨x, -, rfl⟩; exact x.2
+    have hKn_comp : ∀ n, IsCompact (Kn n) := fun n ↦ (hKsub_comp n).image continuous_subtypeVal
+    have hKn_sub : ∀ n, Kn n ⊆ (Ω : Set E) := by rintro n _ ⟨x, -, rfl⟩; exact x.property
     have hF_zero_Ω : ∀ᵐ x ∂volume.restrict (Ω : Set E), F x = 0 := by
       rw [ae_restrict_iff' Ω.isOpen.measurableSet, ae_iff]
       refine measure_mono_null (t := ⋃ n : ℕ, {x | ¬(x ∈ Kn n → F x = 0)}) (fun x hx ↦ ?_)

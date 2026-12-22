@@ -40,6 +40,11 @@ invertible).
   `CliffordAlgebra.bivector_orthonormalBasis_mul_ι_add_symm`,
   `CliffordAlgebra.sandwich_orthonormalBasis_eq`: Euclidean Clifford grade-reduction and
   orthonormal-basis coordinate formulas.
+
+## References
+
+* Orgest Zaka, *Vector Invariance and Structural Closure of Julia-Type Iterations in Clifford
+  Algebra*, arXiv:2605.20252 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -48,6 +48,12 @@ Brownian Itô integral, localized Itô integral, and filtered Brownian motion it
   `ae_tendsto_nnreal_div_zero`, `ae_tendsto_div_zero`
 * `ProbabilityTheory.gluedWienerProcess_ae_tendsto_nnreal_div_zero`,
   `ProbabilityTheory.gluedWienerProcess_ae_tendsto_div_zero`
+
+## References
+
+* Sebastian Builes, Jhoana P Romero-Leiton, Leon A. Valencia, *A comparative study of three
+  mathematical approaches applied to the reversal of AMR*, arXiv:2411.05235 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +222,7 @@ theorem brownianIntegrable_of_ae_bound {Ω : Type*} {mΩ : MeasurableSpace Ω} {
     {B : ℝ} (hB₀ : 0 ≤ B) (hB : ∀ᵐ ω ∂P, ∀ t : ℝ≥0, |H t ω| ≤ B) :
     BrownianIntegrable ℱ P H := by
   refine ⟨hHp, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   have haesm := (hHp.mono ℱ.predictable_le_prod).aestronglyMeasurable
     (μ := (timeMeasure T).prod P)
   refine (memLp_two_iff_integrable_sq haesm).mpr ?_
@@ -236,8 +242,7 @@ theorem integral_sq_timeMeasure_prod_le_of_ae_bound {Ω : Type*} {mΩ : Measurab
     (hH : BrownianIntegrable ℱ P H) {B : ℝ} (hB₀ : 0 ≤ B)
     (hB : ∀ᵐ ω ∂P, ∀ t : ℝ≥0, |H t ω| ≤ B) (T : ℝ≥0) :
     ∫ p, (H p.1 p.2) ^ 2 ∂((timeMeasure T).prod P) ≤ B ^ 2 * (T : ℝ) * P.real univ := by
-  have hmem : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using hH.memLp T
+  have hmem : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) := hH.memLp_timeMeasure T
   have h_ae : (fun p : ℝ≥0 × Ω ↦ (H p.1 p.2) ^ 2) ≤ᵐ[(timeMeasure T).prod P] fun _ ↦ B ^ 2 := by
     filter_upwards [ae_prod_norm_le T hB] with p hp
     rw [Function.uncurry_apply_pair, Real.norm_eq_abs] at hp

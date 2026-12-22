@@ -63,7 +63,7 @@ private abbrev qForm {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (v : Euc n) : �
 private abbrev td (x : ℝ) : ℝ := _root_.ProbabilityTheory.torusDist x
 
 private abbrev roundSpan {d : ℕ} (B : Set ℝ) (z : Fin d → ℝ) : Submodule ℤ (Euc d) :=
-  Submodule.span ℤ (Set.range fun u : B ↦ WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ)))
+  Submodule.span ℤ (Set.range fun u : B ↦ WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ)))
 
 private abbrev unitBallVol (n : ℕ) : ℝ := volume.real (ConvexBody.euclideanUnitBall n : Set (Euc n))
 
@@ -130,7 +130,7 @@ private lemma sq_div_log_monoOn : MonotoneOn (fun x : ℝ ↦ x ^ 2 / Real.log x
     have hlog_gt : 1 / 2 < Real.log x := by
       have hexp : Real.exp (1 / 2) < 2 := by
         have hsq : Real.exp (1 / 2) ^ 2 < 2 ^ 2 := by
-          rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+          rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
         nlinarith [Real.exp_pos (1 / 2)]
       rw [← Real.log_exp (1 / 2)]; exact Real.log_lt_log (Real.exp_pos _) (hexp.trans hx_gt)
     have hderiv : HasDerivAt (fun t : ℝ ↦ t ^ 2 / Real.log t)
@@ -1262,9 +1262,9 @@ private lemma outer_descent_loop {r m d_init : ℕ} (hdi_r : d_init ≤ r) (hm :
 
 end DescentAndMain
 
-/-- **Deterministic Bohr-Set CGAP Structural Lemma** (`\label{thm:bc-main-structural}`):
-there exist absolute constants `C₀, C₁ ≥ 1` such that for every rank `r : ℕ`, integer `m ≥ 1`,
-scale `0 < η ≤ 1 / (C₁ * (r + 1)^4)`, and measurable `A ⊆ [-1, 1]` with `μ := volume.real A > 0`,
+/-- **Deterministic Bohr-Set CGAP Structural Lemma**:
+there exist absolute constants `C₀, C₁ ≥ 1` such that for every rank `r: ℕ`, integer `m ≥ 1`,
+scale `0 < η ≤ 1 / (C₁ * (r + 1)^4)`, and measurable `A ⊆ [-1, 1]` with `μ:= volume.real A > 0`,
 if the cosine Bohr level set `X_η` is not contained in `closedNhbd K 1` for any `K` with
 `IsCGAP r m K`, then `volume.real A ≤
   C₀ ^ (r + 1) * (√η / m + (r + 1) ^ (2 * r) * η ^ ((r + 1) / 2))`. -/

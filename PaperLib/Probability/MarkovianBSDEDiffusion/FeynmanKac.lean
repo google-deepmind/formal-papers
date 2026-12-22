@@ -1005,8 +1005,10 @@ theorem solvesBSDESemilinearAt_blackScholesHedgingDriver_iff_hedgeDrift {μ σ�
         μ * s * deriv (V t) s + r * β * TauCeti.BlackScholes.hedgeBondHolding (V t) s β := by
   rw [solvesBSDESemilinearAt_blackScholesHedgingDriver_iff hσ₀, spaceTimeItoGenerator_apply,
     itoGenerator_apply]
-  convert (TauCeti.BlackScholes.itoDrift_eq_hedgeDrift_iff_pde
-    (fun x u ↦ V u x) μ σ₀ r s t hβ).symm using 2 <;> ring
+  have h := (TauCeti.BlackScholes.itoDrift_eq_hedgeDrift_iff_pde
+    (fun x u ↦ V u x) μ σ₀ r s t hβ).symm
+  rw [TauCeti.BlackScholes.residual_def] at h
+  convert h using 2 <;> ring
 
 /-- For every physical drift $\mu \in \mathbb{R}$, $s > 0$, $K > 0$, $\sigma_0 \ne 0$, and $t < T$,
 `TauCeti.BlackScholes.callPrice` solves the physical-measure hedging BSDE PDE at $(t, s)$. -/
@@ -1015,7 +1017,9 @@ theorem solvesBSDESemilinearAt_callPrice (μ r : ℝ) {s σ₀ K T t : ℝ}
     SolvesBSDESemilinearAt (fun _ x ↦ μ * x) (fun _ x ↦ σ₀ * x) (blackScholesHedgingDriver μ σ₀ r)
       (fun u x ↦ TauCeti.BlackScholes.callPrice x r σ₀ K (T - u)) t s := by
   rw [solvesBSDESemilinearAt_blackScholesHedgingDriver_iff hσ₀]
-  linarith [TauCeti.BlackScholes.callPrice_pde (r := r) (σ := σ₀) hs hK ht]
+  have h := TauCeti.BlackScholes.callPrice_pde (r := r) (σ := σ₀) hs hK ht.ne
+  rw [TauCeti.BlackScholes.residual_def] at h
+  linarith
 
 /-- For every physical drift $\mu \in \mathbb{R}$, $s > 0$, $K > 0$, $\sigma_0 \ne 0$, and $t < T$,
 `TauCeti.BlackScholes.putPrice` solves the physical-measure hedging BSDE PDE at $(t, s)$. -/
@@ -1024,7 +1028,9 @@ theorem solvesBSDESemilinearAt_putPrice (μ r : ℝ) {s σ₀ K T t : ℝ}
     SolvesBSDESemilinearAt (fun _ x ↦ μ * x) (fun _ x ↦ σ₀ * x) (blackScholesHedgingDriver μ σ₀ r)
       (fun u x ↦ TauCeti.BlackScholes.putPrice x r σ₀ K (T - u)) t s := by
   rw [solvesBSDESemilinearAt_blackScholesHedgingDriver_iff hσ₀]
-  linarith [TauCeti.BlackScholes.putPrice_pde (r := r) (σ := σ₀) hs hK ht]
+  have h := TauCeti.BlackScholes.putPrice_pde (r := r) (σ := σ₀) hs hK ht.ne
+  rw [TauCeti.BlackScholes.residual_def] at h
+  linarith
 
 end ConverseTrajectoryAndBlackScholes
 

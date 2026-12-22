@@ -272,6 +272,7 @@ theorem rightCoeff_def (p : RightOreExtension ρ D) (n : ℕ) :
 @[simp, grind =] theorem rightCoeff_X_pow (m n : ℕ) :
     rightCoeff ((X : RightOreExtension ρ D) ^ m) n = if m = n then 1 else 0 := by
   rw [rightCoeff, rightCoeffLinearEquiv_X_pow, Finsupp.single_apply]
+  simp only [eq_comm]
 
 theorem rightCoeff_X_pow_mul_C (m : ℕ) (a : B) (n : ℕ) :
     rightCoeff ((X : RightOreExtension ρ D) ^ m * C a) n = if m = n then a else 0 := by

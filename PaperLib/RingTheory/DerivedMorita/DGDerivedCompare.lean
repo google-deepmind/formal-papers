@@ -32,6 +32,11 @@ This module constructs the triangulated comparison between right DG modules over
   quasi-isomorphisms become isomorphisms in `D(Mod-C)`.
 * `TauCeti.DGDerivedCompare.eq_top_of_localizing_derived`: every `Type u`-coproduct-closed
   isomorphism-closed triangulated subcategory of `D(Mod-C)` containing `C[0]` is `⊤`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -233,7 +238,7 @@ def leftDiff (M : TrivialCurvedMod R₀ C) : ToLeftMod C M →ₗ[C] ToLeftMod C
     induction x.val using DirectSum.Decomposition.inductionOn M.grading with
     | zero => simp
     | homogeneous y =>
-      have h := M.isCurvedDGRightModule.leibniz y.2 (op c)
+      have h := M.isCurvedDGRightModule.leibniz y.property (op c)
       simpa only [LinearMap.zero_apply, MulOpposite.op_zero, zero_smul, smul_zero, add_zero] using h
     | add y₁ y₂ h₁ h₂ => simp [smul_add, map_add, h₁, h₂])
 
@@ -251,8 +256,8 @@ theorem leftDiff_isHomogeneous (M : TrivialCurvedMod R₀ C) :
 theorem leftDiff_sq (M : TrivialCurvedMod R₀ C) (p : ℤ) (x : leftPiece M p) :
     leftDiff M (leftDiff M x) = 0 :=
   ToLeftMod.ext (by
-    change M.differential (M.differential x.1.val) = 0
-    have h := M.isCurvedDGRightModule.sq_eq x.1.val
+    change M.differential (M.differential x.val.val) = 0
+    have h := M.isCurvedDGRightModule.sq_eq x.val.val
     simpa only [MulOpposite.op_zero, zero_smul] using h)
 
 /-- The `C`-module cochain complex associated to a right DG `Cᵐᵒᵖ`-module. -/
@@ -268,11 +273,11 @@ noncomputable abbrev toCochainXEquiv (M : TrivialCurvedMod R₀ C) (p : ℤ) :
 /-- Extract the underlying element in `M` of an element of `(toCochainObj M).X p`. -/
 noncomputable def toCochainVal {M : TrivialCurvedMod R₀ C} {p : ℤ}
     (x : (toCochainObj M).X p) : M :=
-  (toCochainXEquiv M p x).1.val
+  (toCochainXEquiv M p x).val.val
 
 theorem toCochainVal_mem {M : TrivialCurvedMod R₀ C} {p : ℤ}
     (x : (toCochainObj M).X p) : toCochainVal x ∈ M.grading p :=
-  (toCochainXEquiv M p x).2
+  (toCochainXEquiv M p x).property
 
 theorem toCochainX_ext {M : TrivialCurvedMod R₀ C} {p : ℤ}
     {x y : (toCochainObj M).X p} (h : toCochainVal x = toCochainVal y) : x = y :=
@@ -338,7 +343,7 @@ noncomputable abbrev toCochainMap {M N : TrivialCurvedMod R₀ C}
     (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
       simpa only [add_zero, mem_leftPiece_iff, toLeftModLinearMap_apply_val] using
         CurvedDGRightModuleCat.closedHom_mem f hx)
-    (fun _ x ↦ ToLeftMod.ext (CurvedDGRightModuleCat.differential_closedHom f x.1.val))
+    (fun _ x ↦ ToLeftMod.ext (CurvedDGRightModuleCat.differential_closedHom f x.val.val))
 
 @[simp]
 theorem toCochainVal_toCochainMap {M N : TrivialCurvedMod R₀ C}
@@ -395,10 +400,10 @@ noncomputable def toCochainShiftIso (n : ℤ) (M : TrivialCurvedMod R₀ C) :
   HomologicalComplex.Hom.isoOfComponents
     (fun p ↦
       (toCochainXEquiv (M.shift n) p).toModuleIso ≪≫
-        ({ toFun := fun x ↦ ⟨⟨x.1.val⟩, by simpa only [mem_leftPiece_iff,
-              CurvedDGRightModuleCat.shift_grading] using x.2⟩
-           invFun := fun x ↦ ⟨⟨x.1.val⟩, by simpa only [mem_leftPiece_iff,
-              CurvedDGRightModuleCat.shift_grading] using x.2⟩
+        ({ toFun := fun x ↦ ⟨⟨x.val.val⟩, by simpa only [mem_leftPiece_iff,
+              CurvedDGRightModuleCat.shift_grading] using x.property⟩
+           invFun := fun x ↦ ⟨⟨x.val.val⟩, by simpa only [mem_leftPiece_iff,
+              CurvedDGRightModuleCat.shift_grading] using x.property⟩
            left_inv := fun _ ↦ rfl
            right_inv := fun _ ↦ rfl
            map_add' := fun _ _ ↦ rfl
@@ -412,10 +417,10 @@ noncomputable def toCochainShiftIso (n : ℤ) (M : TrivialCurvedMod R₀ C) :
       intro x
       apply toCochainX_ext
       have hL : toCochainVal (((toCochainXEquiv (M.shift n) (p + 1)).toModuleIso ≪≫
-          ({ toFun := fun y ↦ ⟨⟨y.1.val⟩, by simpa only [mem_leftPiece_iff,
-                CurvedDGRightModuleCat.shift_grading] using y.2⟩
-             invFun := fun y ↦ ⟨⟨y.1.val⟩, by simpa only [mem_leftPiece_iff,
-                CurvedDGRightModuleCat.shift_grading] using y.2⟩
+          ({ toFun := fun y ↦ ⟨⟨y.val.val⟩, by simpa only [mem_leftPiece_iff,
+                CurvedDGRightModuleCat.shift_grading] using y.property⟩
+             invFun := fun y ↦ ⟨⟨y.val.val⟩, by simpa only [mem_leftPiece_iff,
+                CurvedDGRightModuleCat.shift_grading] using y.property⟩
              left_inv := fun _ ↦ rfl
              right_inv := fun _ ↦ rfl
              map_add' := fun _ _ ↦ rfl
@@ -434,10 +439,10 @@ noncomputable def toCochainShiftIso (n : ℤ) (M : TrivialCurvedMod R₀ C) :
         exact toCochainVal_d (M := M.shift n) rfl x
       have hR : toCochainVal ((((toCochainObj M)⟦n⟧).d p (p + 1)).hom
           ((((toCochainXEquiv (M.shift n) p).toModuleIso ≪≫
-            ({ toFun := fun y ↦ ⟨⟨y.1.val⟩, by simpa only [mem_leftPiece_iff,
-                  CurvedDGRightModuleCat.shift_grading] using y.2⟩
-               invFun := fun y ↦ ⟨⟨y.1.val⟩, by simpa only [mem_leftPiece_iff,
-                  CurvedDGRightModuleCat.shift_grading] using y.2⟩
+            ({ toFun := fun y ↦ ⟨⟨y.val.val⟩, by simpa only [mem_leftPiece_iff,
+                  CurvedDGRightModuleCat.shift_grading] using y.property⟩
+               invFun := fun y ↦ ⟨⟨y.val.val⟩, by simpa only [mem_leftPiece_iff,
+                  CurvedDGRightModuleCat.shift_grading] using y.property⟩
                left_inv := fun _ ↦ rfl
                right_inv := fun _ ↦ rfl
                map_add' := fun _ _ ↦ rfl
@@ -453,7 +458,7 @@ noncomputable def toCochainShiftIso (n : ℤ) (M : TrivialCurvedMod R₀ C) :
         rw [ModuleCat.hom_smul, LinearMap.smul_apply, Units.smul_def, Units.smul_def]
         have hzsmul : ∀ (k : ℤ) (v : (toCochainObj M).X (p + 1 + n)),
             toCochainVal (k • v) = k • toCochainVal v := fun k v ↦ by
-          change ((toCochainXEquiv M (p + 1 + n) (k • v)).1 : ToLeftMod C M).val = _
+          change ((toCochainXEquiv M (p + 1 + n) (k • v)).val : ToLeftMod C M).val = _
           rw [map_zsmul]; rfl
         rw [hzsmul, toCochainVal_d (by omega), toCochainVal_mk]
       simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, hL, hR] using
@@ -572,7 +577,7 @@ noncomputable instance (J : Type u) :
       refine HomologicalComplex.isColimitOfEval _ _ fun p ↦ ?_
       classical
       let Z : J → ModuleCat.{u} C := fun j ↦ (toCochainObj (M j)).X p
-      let valDS (x : leftPiece (CurvedDGRightModuleCat.directSum M) p) : ⨁ i : J, M i := x.1.val
+      let valDS (x : leftPiece (CurvedDGRightModuleCat.directSum M) p) : ⨁ i : J, M i := x.val.val
       let toDS : (⨁ j : J, (toCochainObj (M j)).X p) →ₗ[C]
           leftPiece (CurvedDGRightModuleCat.directSum M) p :=
         DirectSum.toModule C J _ fun j ↦
@@ -594,8 +599,9 @@ noncomputable instance (J : Type u) :
       let fromDS : leftPiece (CurvedDGRightModuleCat.directSum M) p →
           (⨁ j : J, (toCochainObj (M j)).X p) := fun x ↦
         DirectSum.mk (fun j ↦ (toCochainObj (M j)).X p) (valDS x).support fun j ↦
-          toCochainMk ((valDS x) j.1)
-            ((CurvedDGRightModuleCat.mem_directSum_grading_iff M p (valDS x)).mp x.2 j.1)
+          toCochainMk ((valDS x) j.val)
+            ((CurvedDGRightModuleCat.mem_directSum_grading_iff M p (valDS x)).mp
+              x.property j.val)
       have htoDS_of (j : J) (x : (toCochainObj (M j)).X p) :
           valDS (toDS (DirectSum.of (fun k ↦ (toCochainObj (M k)).X p) j x)) =
             DirectSum.of (fun i ↦ M i) j (toCochainVal x) := by
@@ -677,14 +683,14 @@ theorem toCochainFunctor_homotopy_invariant {X Y : TrivialClosedCat R₀ C} (f g
       ForgetEnrichment.of (CochainComplex (ModuleCat.{u} R₀) ℤ) N := g
   obtain ⟨k, hk⟩ := (CurvedDGRightModuleCat.quotient_map_eq_iff_exists_homotopy f' g').mp hfg
   have hH : Homotopy (toCochainMap f') (toCochainMap g') :=
-    TauCeti.gradedCochainComplexHomotopy _ _ _ _ (toLeftModLinearMap k.1)
+    TauCeti.gradedCochainComplexHomotopy _ _ _ _ (toLeftModLinearMap k.val)
       (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦
         TauCeti.dgRightModuleCochains.map_mem k hx)
       (fun _ x ↦ ToLeftMod.ext (by
-        have hx := hk x.1.val
-        change CurvedDGRightModuleCat.closedHom f' x.1.val =
-          N.differential (k.1 x.1.val) + k.1 (M.differential x.1.val) +
-            CurvedDGRightModuleCat.closedHom g' x.1.val
+        have hx := hk x.val.val
+        change CurvedDGRightModuleCat.closedHom f' x.val.val =
+          N.differential (k.val x.val.val) + k.val (M.differential x.val.val) +
+            CurvedDGRightModuleCat.closedHom g' x.val.val
         exact eq_add_of_sub_eq hx))
   exact HomotopyCategory.eq_of_homotopy _ _ hH
 
@@ -757,7 +763,7 @@ noncomputable def toCochainConeIso {M N : TrivialCurvedMod R₀ C}
             toCochainX_ext (by simp only [toCochainVal_mk, toCochainVal_smul]; rfl)
           rw [h1, h2, map_smul, map_smul, ← smul_add]; rfl }
   let fst_p (p : ℤ) : (CochainComplex.mappingCone φ).X p ⟶ (toCochainObj M).X (p + 1) :=
-    (CochainComplex.mappingCone.fst φ).1.v p (p + 1) rfl
+    (CochainComplex.mappingCone.fst φ).val.v p (p + 1) rfl
   let snd_p (p : ℤ) : (CochainComplex.mappingCone φ).X p ⟶ (toCochainObj N).X p :=
     (CochainComplex.mappingCone.snd φ).v p p (add_zero p)
   let invLin (p : ℤ) : ((CochainComplex.mappingCone φ).X p : Type u) →ₗ[C]
@@ -787,11 +793,11 @@ noncomputable def toCochainConeIso {M N : TrivialCurvedMod R₀ C}
             (toCochainMk (toCochainVal z).2 (hcone z).2) := rfl
   have hinv_p (p : ℤ) (w : (CochainComplex.mappingCone φ).X p) :
       toCochainVal ((inv_p p).hom w) =
-        (toCochainVal (((CochainComplex.mappingCone.fst φ).1.v p (p + 1) rfl).hom w),
+        (toCochainVal (((CochainComplex.mappingCone.fst φ).val.v p (p + 1) rfl).hom w),
          toCochainVal (((CochainComplex.mappingCone.snd φ).v p p (add_zero p)).hom w)) :=
     toCochainVal_mk _ _
   have hinl_fst (r : ℤ) (x : (toCochainObj M).X (r + 1)) :
-      ((CochainComplex.mappingCone.fst φ).1.v r (r + 1) rfl).hom
+      ((CochainComplex.mappingCone.fst φ).val.v r (r + 1) rfl).hom
         (((CochainComplex.mappingCone.inl φ).v (r + 1) r (by omega)).hom x) = x := by
     have h := congrArg (fun u ↦ u.hom x)
       (CochainComplex.mappingCone.inl_v_fst_v φ (r + 1) r (by omega))
@@ -805,7 +811,7 @@ noncomputable def toCochainConeIso {M N : TrivialCurvedMod R₀ C}
     simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_zero,
       LinearMap.zero_apply] using h
   have hinr_fst (r : ℤ) (y : (toCochainObj N).X r) :
-      ((CochainComplex.mappingCone.fst φ).1.v r (r + 1) rfl).hom
+      ((CochainComplex.mappingCone.fst φ).val.v r (r + 1) rfl).hom
         (((CochainComplex.mappingCone.inr φ).f r).hom y) = 0 := by
     have h := congrArg (fun u ↦ u.hom y)
       (CochainComplex.mappingCone.inr_f_fst_v φ r (r + 1) rfl)
@@ -1257,24 +1263,24 @@ noncomputable def toCochainObjOfCochainObjIso (K : CochainComplex (ModuleCat.{u}
   HomologicalComplex.Hom.isoOfComponents
     (fun p ↦
       (toCochainXEquiv (ofCochainObj R₀ C K) p).toModuleIso ≪≫
-        ({ toFun := fun z ↦ (ofCochainCarrier K z.1.val p).val
+        ({ toFun := fun z ↦ (ofCochainCarrier K z.val.val p).val
            invFun := fun x ↦
              ⟨⟨DirectSum.of (fun q ↦ AsOpRight R₀ C (K.X q)) p ⟨x⟩⟩, by
                change DirectSum.of _ p ⟨x⟩ ∈ (ofCochainGrading R₀ C K).piece p
                rw [ofCochainGrading, InternalGrading.ofGradedObject_piece, LinearMap.mem_range]
                exact ⟨⟨x⟩, rfl⟩⟩
            left_inv := fun z ↦ by
-             have hzmem := z.2
-             change ofCochainCarrier K z.1.val ∈ (ofCochainGrading R₀ C K).piece p at hzmem
+             have hzmem := z.property
+             change ofCochainCarrier K z.val.val ∈ (ofCochainGrading R₀ C K).piece p at hzmem
              rw [ofCochainGrading, InternalGrading.ofGradedObject_piece,
                LinearMap.mem_range] at hzmem
              obtain ⟨y, hy⟩ := hzmem
              apply Subtype.ext; apply ToLeftMod.ext
-             have hz : ofCochainCarrier K z.1.val =
+             have hz : ofCochainCarrier K z.val.val =
                  DirectSum.of (fun q ↦ AsOpRight R₀ C (K.X q)) p y := hy.symm
              change DirectSum.of (fun q ↦ AsOpRight R₀ C (K.X q)) p
-                 ⟨(ofCochainCarrier K z.1.val p).val⟩ =
-               ofCochainCarrier K z.1.val
+                 ⟨(ofCochainCarrier K z.val.val p).val⟩ =
+               ofCochainCarrier K z.val.val
              rw [hz, DirectSum.of_eq_same]
            right_inv := fun x ↦ by
              change (DirectSum.of (fun q ↦ AsOpRight R₀ C (K.X q)) p ⟨x⟩ p).val = x
@@ -1282,7 +1288,7 @@ noncomputable def toCochainObjOfCochainObjIso (K : CochainComplex (ModuleCat.{u}
            map_add' := fun _ _ ↦ rfl
            map_smul' := fun c z ↦ by
              dsimp only [RingHom.id_apply]
-             let v : ⨁ q : ℤ, AsOpRight R₀ C (K.X q) := z.1.val
+             let v : ⨁ q : ℤ, AsOpRight R₀ C (K.X q) := z.val.val
              change ((op (op c) • v) p).val = c • (v p).val
              rw [DirectSum.smul_apply]; rfl } :
           leftPiece (ofCochainObj R₀ C K) p ≃ₗ[C] K.X p).toModuleIso)
@@ -1317,14 +1323,14 @@ noncomputable def toCochainObjFreeObjIso :
     · subst hp
       refine (toCochainXEquiv (DGKProjective.freeObj (trivialOpDGAlgebra R₀ C)) 0).toModuleIso ≪≫
         LinearEquiv.toModuleIso
-        ({ toFun := fun z ↦ unop z.1.val
+        ({ toFun := fun z ↦ unop z.val.val
            invFun := fun c ↦ ⟨⟨op c⟩, (mem_trivialGrading_iff R₀ Cᵐᵒᵖ).mpr (Or.inl rfl)⟩
            left_inv := fun _ ↦ Subtype.ext (ToLeftMod.ext rfl)
            right_inv := fun _ ↦ rfl
            map_add' := fun _ _ ↦ rfl
            map_smul' := fun c z ↦ by
              dsimp only [RingHom.id_apply]
-             change unop (z.1.val * op c) = c * unop z.1.val
+             change unop (z.val.val * op c) = c * unop z.val.val
              rw [unop_mul, unop_op] } :
           leftPiece (DGKProjective.freeObj (trivialOpDGAlgebra R₀ C)) 0 ≃ₗ[C] C) ≪≫
         (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (ModuleCat.of C C)).symm
@@ -1373,8 +1379,8 @@ theorem eq_top_of_localizing_derived [HasDerivedCategory.{w} (ModuleCat.{u} C)]
   let R₀ : Type u := Subring.center C
   let _ : Algebra R₀ C :=
     { algebraMap := (Subring.center C).subtype
-      smul := fun r c ↦ r.1 * c
-      commutes' := fun r c ↦ (Subring.mem_center_iff.mp r.2 c).symm
+      smul := fun r c ↦ r.val * c
+      commutes' := fun r c ↦ (Subring.mem_center_iff.mp r.property c).symm
       smul_def' := fun _ _ ↦ rfl }
   let P : ObjectProperty (DGKProjective.DGHomotopyCat (trivialOpDGAlgebra R₀ C)) :=
     Q.inverseImage (toDerivedFunctor R₀ C)

@@ -42,6 +42,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   (1993), 187–202, DOI `10.1007/BF02189318`.
 - B. Grünbaum, *Arrangements and Spreads*, CBMS Reg. Conf. Ser. Math. **10**, Amer. Math. Soc.,
   Providence, RI, 1972, DOI `10.1090/cbms/010`.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

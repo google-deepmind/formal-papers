@@ -56,6 +56,11 @@ generators:
 * `Algebra.isNormalBasisGenerator_pi_single_one`, `Algebra.prodSwapMulSemiringAction`,
   `Algebra.isFiniteEtaleTorsor_prodSwap`, `Algebra.isNormalBasisGenerator_zmod3_prod_one_zero`,
   `Algebra.not_isNormalBasisGenerator_zmod3_prod_one_two`.
+
+## References
+
+* Patrik Lundström, *An infinite completely normal basis theorem*, arXiv:2610.22247 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -291,7 +296,7 @@ private theorem baseChange_groupAlgebraEval_comp {G R S : Type*} [Group G] [Comm
         (Algebra.TensorProduct.rightMulSemiringAction (K := R) A' S G) ((1 : A') ⊗ₜ[R] x) := by
   let _ := Algebra.TensorProduct.rightMulSemiringAction (K := R) A' S G
   refine MonoidAlgebra.lhom_ext' fun g ↦ LinearMap.ext fun a' ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, MonoidAlgebra.lsingle_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidAlgebra.lsingle_apply,
     baseChangeMonoidAlgebraEquiv_symm_single, LinearMap.baseChange_tmul,
     groupAlgebraEval_single]
   simp [Algebra.TensorProduct.rightMulSemiringAction_smul_def, smul_tmul']
@@ -303,7 +308,7 @@ end BaseChangeEval
 section Permanence
 
 private theorem quotientGroup_eq_out_mul {G : Type*} [Group G] (H : Subgroup G) (r : G) :
-    ∃ k : H, r = (QuotientGroup.mk (s := H) r).out * k.1 := by
+    ∃ k : H, r = (QuotientGroup.mk (s := H) r).out * k.val := by
   have hq : QuotientGroup.mk (s := H) (QuotientGroup.mk (s := H) r).out =
       QuotientGroup.mk (s := H) r := Quotient.out_eq' _
   have hk : (QuotientGroup.mk (s := H) r).out⁻¹ * r ∈ H :=
@@ -323,12 +328,12 @@ private theorem galoisMap_fixedPoints_right {G R S : Type*} [Group G] [Finite G]
     [TauCeti.Algebra.IsFiniteEtaleTorsor G R S]
     (H : Subgroup G) (z : S ⊗[R] FixedPoints.subalgebra R S H) (g : G) (k : H) :
     TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap G R S
-        (fixedPointsTensorInclusion G R S H z) (g * k.1) =
+        (fixedPointsTensorInclusion G R S H z) (g * k.val) =
       TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap G R S
         (fixedPointsTensorInclusion G R S H z) g := by
   induction z using TensorProduct.inductionOn with
   | tmul s a =>
-    have hk : (k.1 : G) • (a : S) = a := a.2 k
+    have hk : (k.val : G) • (a : S) = a := a.property k
     simp [fixedPointsTensorInclusion, mul_smul, hk]
   | add x y hx hy => simp [hx, hy]
 
@@ -364,11 +369,11 @@ theorem isFiniteEtaleTorsor_fixedPoints [h : TauCeti.Algebra.IsFiniteEtaleTorsor
   obtain ⟨_, _, hfree⟩ := TauCeti.Algebra.isFiniteEtaleTorsor_iff.mp h
   refine TauCeti.Algebra.isFiniteEtaleTorsor_iff.mpr ⟨?_, inferInstance, fun k hk ↦ ?_⟩
   · exact (faithfulSMul_iff_algebraMap_injective _ _).mpr Subtype.val_injective
-  · exact hfree k.1 (mt (fun hk1 ↦ Subtype.ext hk1) hk)
+  · exact hfree k.val (mt (fun hk1 ↦ Subtype.ext hk1) hk)
 
 private theorem tensorFixedPointsAlgHom_mk_tmul [TauCeti.Algebra.IsFiniteEtaleTorsor G R S]
     (H : Subgroup G) (s : S) (a : FixedPoints.subalgebra R S H) (u : G) :
-    tensorFixedPointsAlgHom G R S H (s ⊗ₜ[R] a) (QuotientGroup.mk u) = s * u • a.1 := by
+    tensorFixedPointsAlgHom G R S H (s ⊗ₜ[R] a) (QuotientGroup.mk u) = s * u • a.val := by
   simp [tensorFixedPointsAlgHom, fixedPointsTensorInclusion]
 
 private theorem tensorFixedPointsAlgHom_bijective [h : TauCeti.Algebra.IsFiniteEtaleTorsor G R S]
@@ -435,14 +440,14 @@ private theorem tensorFixedPointsAlgHom_bijective [h : TauCeti.Algebra.IsFiniteE
       apply (TensorProduct.comm R S S).injective
       apply (TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap G R S).injective
       have hcomm : (TensorProduct.comm R S S) (eCancel (k • w')) =
-          Algebra.TensorProduct.map (AlgHom.id R S) (MulSemiringAction.toAlgHom R S k.1) w := by
+          Algebra.TensorProduct.map (AlgHom.id R S) (MulSemiringAction.toAlgHom R S k.val) w := by
         rw [← hv]
         clear hv hw fG
         induction w' using TensorProduct.inductionOn with
         | tmul s' u =>
           induction u using TensorProduct.inductionOn with
           | tmul a s =>
-            have hk : (k.1 : G) • (a : S) = a := a.2 k
+            have hk : (k.val : G) • (a : S) = a := a.property k
             simp [eCancel, Algebra.smul_def, smul_tmul', smul_mul', hk, Subgroup.smul_def]
           | add u₁ u₂ hu₁ hu₂ =>
             simp only [tmul_add, smul_add, map_add] at hu₁ hu₂ ⊢
@@ -456,7 +461,7 @@ private theorem tensorFixedPointsAlgHom_bijective [h : TauCeti.Algebra.IsFiniteE
         TauCeti.MulSemiringAction.tensorToPi_map_toAlgHom]
       have hwg : TauCeti.MulSemiringAction.tensorToPi R S G w g = fG g := by
         rw [← TauCeti.Algebra.IsFiniteEtaleTorsor.coe_galoisMap, hw]
-      have hwgk : TauCeti.MulSemiringAction.tensorToPi R S G w (g * k.1) = fG (g * k.1) := by
+      have hwgk : TauCeti.MulSemiringAction.tensorToPi R S G w (g * k.val) = fG (g * k.val) := by
         rw [← TauCeti.Algebra.IsFiniteEtaleTorsor.coe_galoisMap, hw]
       rw [hwg, hwgk]
       simp [fG]
@@ -491,7 +496,7 @@ theorem isFiniteEtaleTorsor_quotient_fixedPoints [h : TauCeti.Algebra.IsFiniteEt
   | tmul s a =>
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     obtain ⟨h', rfl⟩ := QuotientGroup.mk_surjective k
-    have hsmul : (QuotientGroup.mk (s := H) g • a : FixedPoints.subalgebra R S H).1 = g • a.1 :=
+    have hsmul : (QuotientGroup.mk (s := H) g • a : FixedPoints.subalgebra R S H).val = g • a.val :=
       rfl
     change tensorFixedPointsAlgHom G R S H
         (s ⊗ₜ[R] (QuotientGroup.mk (s := H) g • a)) (QuotientGroup.mk (s := H) h') =
@@ -533,20 +538,20 @@ theorem exists_normalBasis_of_field {G k S : Type*} [Group G] [Finite G] [Field 
   let L := S ⧸ m₀.asIdeal
   let H := MulAction.stabilizer G m₀.asIdeal
   let ρ : H →* (L ≃ₐ[k] L) :=
-    { toFun := fun g ↦ AlgEquiv.ofRingEquiv
-        (f := (Ideal.Quotient.stabilizerHom m₀.asIdeal (⊥ : Ideal k) G g).toRingEquiv)
+    { toFun := fun g ↦ AlgEquiv.ofCommutes
+        (e := (Ideal.Quotient.stabilizerHom m₀.asIdeal (⊥ : Ideal k) G g).toRingEquiv)
         fun a ↦ (Ideal.Quotient.stabilizerHom m₀.asIdeal (⊥ : Ideal k) G g).commutes
           (Ideal.Quotient.mk ⊥ a)
       map_one' := by ext y; simp
-      map_mul' := fun g₁ g₂ ↦ by ext y; simp [map_mul]; rfl }
+      map_mul' := fun g₁ g₂ ↦ by ext y; simp }
   let : MulSemiringAction H L := MulSemiringAction.compHom L ρ
   have hρ_apply (g : H) (s : S) :
-      g • Ideal.Quotient.mk m₀.asIdeal s = Ideal.Quotient.mk m₀.asIdeal (g.1 • s) := rfl
+      g • Ideal.Quotient.mk m₀.asIdeal s = Ideal.Quotient.mk m₀.asIdeal (g.val • s) := rfl
   obtain ⟨-, hinvS, hfreeS⟩ := TauCeti.Algebra.isFiniteEtaleTorsor_iff.mp h
   have hfaithHL : FaithfulSMul H L := ⟨fun {g₁ g₂} hg ↦ by
     by_contra hne
-    have hne' : (g₂⁻¹ * g₁).1 ≠ 1 := fun h1 ↦ hne (Subtype.ext (inv_mul_eq_one.mp h1).symm)
-    have hle : Ideal.span (Set.range fun s : S ↦ (g₂⁻¹ * g₁).1 • s - s) ≤ m₀.asIdeal := by
+    have hne' : (g₂⁻¹ * g₁).val ≠ 1 := fun h1 ↦ hne (Subtype.ext (inv_mul_eq_one.mp h1).symm)
+    have hle : Ideal.span (Set.range fun s : S ↦ (g₂⁻¹ * g₁).val • s - s) ≤ m₀.asIdeal := by
       rw [Ideal.span_le]
       rintro _ ⟨s, rfl⟩
       rw [SetLike.mem_coe, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero,
@@ -566,18 +571,18 @@ theorem exists_normalBasis_of_field {G k S : Type*} [Group G] [Finite G] [Field 
       rw [← Ideal.Quotient.eq_zero_iff_mem]
       change ePi b ⟨I, inferInstance⟩ = 0
       rw [AlgEquiv.apply_symm_apply, Pi.single_eq_of_ne hm]
-    have hbH (h' : H) : h'.1 • b = b := by
+    have hbH (h' : H) : h'.val • b = b := by
       apply ePi.injective
       ext m
       rw [hePi, hePi]
       by_cases hm : m = m₀
       · subst hm; rw [← hρ_apply h' b, hbm₀, hz h']
-      · have hne : h'.1⁻¹ • m.asIdeal ≠ m₀.asIdeal := fun heq ↦
+      · have hne : h'.val⁻¹ • m.asIdeal ≠ m₀.asIdeal := fun heq ↦
           hm (MaximalSpectrum.ext (by
-            have h1 := congrArg (h'.1 • ·) heq
-            simpa [MulAction.mem_stabilizer_iff.mp h'.2] using h1))
-        have hmem : b ∈ h'.1⁻¹ • m.asIdeal :=
-          @hbne (h'.1⁻¹ • m.asIdeal) (m.isMaximal.smul h'.1⁻¹) hne
+            have h1 := congrArg (h'.val • ·) heq
+            simpa [MulAction.mem_stabilizer_iff.mp h'.property] using h1))
+        have hmem : b ∈ h'.val⁻¹ • m.asIdeal :=
+          @hbne (h'.val⁻¹ • m.asIdeal) (m.isMaximal.smul h'.val⁻¹) hne
         rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, inv_inv] at hmem
         exact (Ideal.Quotient.eq_zero_iff_mem.mpr hmem).trans
           (Ideal.Quotient.eq_zero_iff_mem.mpr (hbne fun h ↦ hm (MaximalSpectrum.ext h))).symm
@@ -592,8 +597,8 @@ theorem exists_normalBasis_of_field {G k S : Type*} [Group G] [Finite G] [Field 
             QuotientGroup.mk (s := H) r := Quotient.out_eq' _
         simp
       calc g • (q.out • b) = (g * q.out) • b := (mul_smul g q.out b).symm
-        _ = ((QuotientGroup.mk (s := H) (g * q.out)).out * k.1) • b := by nth_rw 1 [hk]
-        _ = (QuotientGroup.mk (s := H) (g * q.out)).out • (k.1 • b) := mul_smul _ _ _
+        _ = ((QuotientGroup.mk (s := H) (g * q.out)).out * k.val) • b := by nth_rw 1 [hk]
+        _ = (QuotientGroup.mk (s := H) (g * q.out)).out • (k.val • b) := mul_smul _ _ _
         _ = (g • q).out • b := by rw [hbH k, hqout]
     obtain ⟨a, ha⟩ := hinvS.isInvariant sumCoset hsum_inv
     refine ⟨a, ?_⟩
@@ -601,9 +606,7 @@ theorem exists_normalBasis_of_field {G k S : Type*} [Group G] [Finite G] [Field 
       rw [← ha]; rfl
     rw [haL, map_sum, Finset.sum_eq_single (QuotientGroup.mk (s := H) (1 : G))]
     · have h1 : (QuotientGroup.mk (s := H) (1 : G)).out ∈ H := by
-        have hrel := (QuotientGroup.eq (s := H)).mp
-          (Quotient.out_eq' (QuotientGroup.mk (s := H) (1 : G)))
-        simpa using H.inv_mem hrel
+        simp
       rw [hbH ⟨_, h1⟩, hbm₀]
     · intro q _ hq
       have hq_not : q.out ∉ H := fun hmem ↦ by
@@ -622,7 +625,8 @@ theorem exists_normalBasis_of_field {G k S : Type*} [Group G] [Finite G] [Field 
     ⟨fun g c z ↦ by
       obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective z
       rw [hρ_apply g s]
-      change g • Ideal.Quotient.mk m₀.asIdeal (c • s) = Ideal.Quotient.mk m₀.asIdeal (c • (g.1 • s))
+      change g • Ideal.Quotient.mk m₀.asIdeal (c • s) =
+        Ideal.Quotient.mk m₀.asIdeal (c • (g.val • s))
       rw [hρ_apply g (c • s), smul_comm]⟩
   have : IsGaloisGroup H k L := ⟨hfaithHL, inferInstance, hinvHL⟩
   have : IsGalois k L := IsGaloisGroup.isGalois H k L
@@ -675,17 +679,17 @@ theorem exists_normalBasis_of_field {G k S : Type*} [Group G] [Finite G] [Field 
     let w₀ : L := Ideal.Quotient.mk m₀.asIdeal (g₀⁻¹ • u)
     obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun k).mp
       (hy₀_span.symm ▸ Submodule.mem_top (x := w₀))
-    have hmatch : g₀⁻¹ • u = ∑ h' : H, c h' • (h'.1 • x) := by
+    have hmatch : g₀⁻¹ • u = ∑ h' : H, c h' • (h'.val • x) := by
       apply ePi.injective
       ext m'
       rw [hePi, map_sum, Finset.sum_apply]
       by_cases hm' : m' = m₀
       · rw [hm']
-        have hrhs : (∑ h' : H, ePi (c h' • (h'.1 • x)) m₀) = w₀ := by
+        have hrhs : (∑ h' : H, ePi (c h' • (h'.val • x)) m₀) = w₀ := by
           rw [← hc]
           refine Finset.sum_congr rfl fun h' _ ↦ ?_
-          have hterm : ePi (c h' • (h'.1 • x)) m₀ = c h' • ePi (h'.1 • x) m₀ :=
-            congr_fun (map_smul ePi (c h') (h'.1 • x)) m₀
+          have hterm : ePi (c h' • (h'.val • x)) m₀ = c h' • ePi (h'.val • x) m₀ :=
+            congr_fun (map_smul ePi (c h') (h'.val • x)) m₀
           rw [hterm, hePi, ← hρ_apply h' x, hxm₀]
         rw [hrhs]
       · have hne_g : g₀ • m'.asIdeal ≠ m.asIdeal := fun heq ↦
@@ -700,24 +704,24 @@ theorem exists_normalBasis_of_field {G k S : Type*} [Group G] [Finite G] [Field 
         rw [hlhs]
         symm
         refine Finset.sum_eq_zero fun h' _ ↦ ?_
-        have hne_h : h'.1⁻¹ • m'.asIdeal ≠ m₀.asIdeal := fun heq ↦
+        have hne_h : h'.val⁻¹ • m'.asIdeal ≠ m₀.asIdeal := fun heq ↦
           hm' (MaximalSpectrum.ext (by
-            have h1 := congrArg (h'.1 • ·) heq
-            simpa [MulAction.mem_stabilizer_iff.mp h'.2] using h1))
-        have hxmem : x ∈ h'.1⁻¹ • m'.asIdeal :=
-          @hxne (h'.1⁻¹ • m'.asIdeal) (m'.isMaximal.smul h'.1⁻¹) hne_h
+            have h1 := congrArg (h'.val • ·) heq
+            simpa [MulAction.mem_stabilizer_iff.mp h'.property] using h1))
+        have hxmem : x ∈ h'.val⁻¹ • m'.asIdeal :=
+          @hxne (h'.val⁻¹ • m'.asIdeal) (m'.isMaximal.smul h'.val⁻¹) hne_h
         rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, inv_inv] at hxmem
-        have hterm : ePi (c h' • (h'.1 • x)) m' = c h' • ePi (h'.1 • x) m' :=
-          congr_fun (map_smul ePi (c h') (h'.1 • x)) m'
+        have hterm : ePi (c h' • (h'.val • x)) m' = c h' • ePi (h'.val • x) m' :=
+          congr_fun (map_smul ePi (c h') (h'.val • x)) m'
         rw [hterm, hePi, Ideal.Quotient.eq_zero_iff_mem.mpr hxmem, smul_zero]
-    have hu_eq : u = ∑ h' : H, c h' • ((g₀ * h'.1) • x) := by
+    have hu_eq : u = ∑ h' : H, c h' • ((g₀ * h'.val) • x) := by
       calc u = g₀ • (g₀⁻¹ • u) := by simp
-        _ = g₀ • ∑ h' : H, c h' • (h'.1 • x) := by rw [hmatch]
-        _ = ∑ h' : H, c h' • ((g₀ * h'.1) • x) := by
+        _ = g₀ • ∑ h' : H, c h' • (h'.val • x) := by rw [hmatch]
+        _ = ∑ h' : H, c h' • ((g₀ * h'.val) • x) := by
           simp only [Finset.smul_sum, smul_comm g₀ (c _), mul_smul]
     rw [hu_eq]
     exact Submodule.sum_mem _ fun h' _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨g₀ * h'.1, rfl⟩)
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨g₀ * h'.val, rfl⟩)
   refine ⟨x, ?_, hspan⟩
   refine linearIndependent_of_top_le_span_of_card_eq_finrank hspan.ge ?_
   rw [Fintype.card_eq_nat_card, finrank_eq_card_of_isFiniteEtaleTorsor (G := G) (R := k) (S := S)]
@@ -811,7 +815,8 @@ theorem exists_normalBasis_of_finite_maximals {G R S : Type*} [Group G] [Finite 
     have hcoeff_J (z' : S) : σ (φ u - s₀) z' ∈ J := by
       rw [hJ_eq]
       exact Ideal.mem_iInf.mpr fun m ↦
-        map_mem_ideal_of_mem_smul_top m.asIdeal ((Finsupp.lapply z').comp σ) (hmem_m m)
+        map_mem_ideal_of_mem_smul_top m.asIdeal
+          ((FunLike.evalLinearMap R (S →₀ R) z').comp σ) (hmem_m m)
     rw [← hσ (φ u - s₀), Finsupp.linearCombination_apply, Finsupp.sum]
     exact Submodule.sum_mem _ fun z' _ ↦ Submodule.smul_mem_smul (hcoeff_J z') Submodule.mem_top
   have hsurj : Function.Surjective φ :=
@@ -848,7 +853,8 @@ theorem exists_normalBasis_of_finite_maximals {G R S : Type*} [Group G] [Finite 
           have hcomp := congrArg
             (· (baseChangeMonoidAlgebraEquiv G R (R ⧸ m.asIdeal) ((1 : R ⧸ m.asIdeal) ⊗ₜ[R] v)))
             (baseChange_groupAlgebraEval_comp (G := G) (R := R) (S := S) (R ⧸ m.asIdeal) x)
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+            LinearEquiv.symm_apply_apply,
             LinearMap.baseChange_tmul] at hcomp
           rw [← hcomp]
           change (1 : R ⧸ m.asIdeal) ⊗ₜ[R] φ v = 0
@@ -862,7 +868,8 @@ theorem exists_normalBasis_of_finite_maximals {G R S : Type*} [Group G] [Finite 
           rwa [TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul, map_zero,
             Submodule.Quotient.mk_eq_zero] at hq
         exact map_mem_ideal_of_mem_smul_top m.asIdeal
-          ((Finsupp.lapply g).comp (MonoidAlgebra.coeffLinearEquiv R).toLinearMap) hmem
+          ((FunLike.evalLinearMap R (G →₀ R) g).comp
+            (MonoidAlgebra.coeffLinearEquiv R).toLinearMap) hmem
       have hv_sum : v = ∑ g : G, v.coeff g • MonoidAlgebra.single g (1 : R) := by
         ext g
         simp [MonoidAlgebra.smul_single]
@@ -898,7 +905,7 @@ variable {G S}
 theorem coeff_resolvent (x : S) (g : G) : (resolvent G S x).coeff g = g⁻¹ • x := by
   classical
   let cg : MonoidAlgebra S G →ₗ[S] S :=
-    (Finsupp.lapply g).comp (MonoidAlgebra.coeffLinearEquiv S).toLinearMap
+    (FunLike.evalLinearMap S (G →₀ S) g).comp (MonoidAlgebra.coeffLinearEquiv S).toLinearMap
   change cg (resolvent G S x) = g⁻¹ • x
   rw [resolvent_def, map_sum]
   rw [Finset.sum_eq_single g⁻¹]
@@ -928,7 +935,8 @@ theorem isNormalBasisGenerator_iff_isUnit_resolvent {R : Type*} [CommRing R] [Al
       map_smul' := fun s f ↦ by simp [Finset.smul_sum, MonoidAlgebra.smul_single]
       left_inv := fun f ↦ funext fun k ↦ by
         let ck : MonoidAlgebra S G →ₗ[S] S :=
-          (Finsupp.lapply k⁻¹).comp (MonoidAlgebra.coeffLinearEquiv S).toLinearMap
+          (FunLike.evalLinearMap S (G →₀ S) k⁻¹).comp
+            (MonoidAlgebra.coeffLinearEquiv S).toLinearMap
         dsimp only [LinearEquiv.coe_mk, Equiv.coe_fn_mk]
         change ck (∑ h : G, MonoidAlgebra.single h (f h⁻¹)) = f k
         rw [map_sum, Finset.sum_eq_single k⁻¹]
@@ -939,7 +947,8 @@ theorem isNormalBasisGenerator_iff_isUnit_resolvent {R : Type*} [CommRing R] [Al
       right_inv := fun a ↦ by
         ext h
         let ch : MonoidAlgebra S G →ₗ[S] S :=
-          (Finsupp.lapply h).comp (MonoidAlgebra.coeffLinearEquiv S).toLinearMap
+          (FunLike.evalLinearMap S (G →₀ S) h).comp
+            (MonoidAlgebra.coeffLinearEquiv S).toLinearMap
         dsimp only [LinearEquiv.coe_mk, Equiv.coe_fn_mk]
         change ch (∑ k : G, MonoidAlgebra.single k (a.coeff k⁻¹⁻¹)) = a.coeff h
         rw [map_sum, Finset.sum_eq_single h]
@@ -954,7 +963,7 @@ theorem isNormalBasisGenerator_iff_isUnit_resolvent {R : Type*} [CommRing R] [Al
     refine MonoidAlgebra.lhom_ext' fun g ↦ LinearMap.ext fun s ↦ ?_
     ext h
     let ch : MonoidAlgebra S G →ₗ[S] S :=
-      (Finsupp.lapply h).comp (MonoidAlgebra.coeffLinearEquiv S).toLinearMap
+      (FunLike.evalLinearMap S (G →₀ S) h).comp (MonoidAlgebra.coeffLinearEquiv S).toLinearMap
     have hch (a : MonoidAlgebra S G) : a.coeff h = ch a := rfl
     have hrhs :
         ((LinearMap.mulRight S (resolvent G S x) ∘ₗ MonoidAlgebra.lsingle (R := S) g) s).coeff h =
@@ -962,7 +971,8 @@ theorem isNormalBasisGenerator_iff_isUnit_resolvent {R : Type*} [CommRing R] [Al
       rw [LinearMap.comp_apply, LinearMap.mulRight_apply, MonoidAlgebra.lsingle_apply,
         MonoidAlgebra.coeff_single_mul_apply, coeff_resolvent]
     rw [hrhs, hch]
-    simp only [Φ, eL, eR, LinearMap.comp_apply, LinearEquiv.coe_coe, MonoidAlgebra.lsingle_apply,
+    simp only [Φ, eL, eR, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      MonoidAlgebra.lsingle_apply,
       baseChangeMonoidAlgebraEquiv_symm_single, LinearMap.baseChange_tmul, groupAlgebraEval_single,
       one_smul, AlgEquiv.toLinearMap_apply, TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap_tmul,
       LinearMap.coe_mk, AddHom.coe_mk, map_sum]
@@ -1100,14 +1110,15 @@ theorem isFiniteEtaleTorsor_prodSwap (R : Type*) [CommRing R] :
     TauCeti.Algebra.IsFiniteEtaleTorsor (Multiplicative (ZMod 2)) R (R × R) := by
   let _ := TauCeti.rightRegularMulSemiringAction (Multiplicative (ZMod 2)) R
   let e : (Multiplicative (ZMod 2) → R) ≃ₐ[R] R × R :=
-    { toFun := fun f ↦ (f 1, f (Multiplicative.ofAdd 1))
-      invFun := fun p g ↦ if g.toAdd = 0 then p.1 else p.2
-      left_inv := fun f ↦ funext fun g ↦ by
-        rcases multiplicative_zmod2_eq_or g with rfl | rfl <;> rfl
-      right_inv := fun ⟨_, _⟩ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl
-      map_add' := fun _ _ ↦ rfl
-      commutes' := fun _ ↦ rfl }
+    AlgEquiv.ofCommutes
+      { toFun := fun f ↦ (f 1, f (Multiplicative.ofAdd 1))
+        invFun := fun p g ↦ if g.toAdd = 0 then p.1 else p.2
+        left_inv := fun f ↦ funext fun g ↦ by
+          rcases multiplicative_zmod2_eq_or g with rfl | rfl <;> rfl
+        right_inv := fun ⟨_, _⟩ ↦ rfl
+        map_mul' := fun _ _ ↦ rfl
+        map_add' := fun _ _ ↦ rfl }
+      fun _ ↦ rfl
   refine TauCeti.Algebra.IsFiniteEtaleTorsor.of_algEquiv e fun g f ↦ ?_
   rcases multiplicative_zmod2_eq_or g with rfl | rfl
   · simp

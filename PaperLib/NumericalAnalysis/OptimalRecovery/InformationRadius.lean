@@ -68,6 +68,12 @@ general sets, real vector spaces, seminormed spaces, and the concrete Banach spa
   `NumericalAnalysis.OptimalRecovery.lipschitzClass`,
   `NumericalAnalysis.OptimalRecovery.lipschitzRamp`,
   `NumericalAnalysis.OptimalRecovery.infoRadius_eval_right_cellAverageCLM_lipschitzClass`.
+
+## References
+
+* Simon-Christian Klein, Thomas Sonar, *Entropy-aware non-oscillatory high-order finite volume
+  methods using the Dafermos entropy rate criterion*, arXiv:2302.08971 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -999,22 +1005,22 @@ theorem isAdmissibleSet_l2EntropySublevel {a b : ℝ} (hab : a < b) {M : ℝ} (h
 
 /-- Lipschitz regularity class $W_{\mathrm{Lip}, L}$ on `C(Set.Icc a b, ℝ)`. -/
 def lipschitzClass (a b L : ℝ) : Set C(Set.Icc a b, ℝ) :=
-  {u : C(Set.Icc a b, ℝ) | ∀ s t : Set.Icc a b, |u s - u t| ≤ L * |s.1 - t.1|}
+  {u : C(Set.Icc a b, ℝ) | ∀ s t : Set.Icc a b, |u s - u t| ≤ L * |s.val - t.val|}
 
 theorem lipschitzClass_def (a b L : ℝ) :
     lipschitzClass a b L =
-      {u : C(Set.Icc a b, ℝ) | ∀ s t : Set.Icc a b, |u s - u t| ≤ L * |s.1 - t.1|} :=
+      {u : C(Set.Icc a b, ℝ) | ∀ s t : Set.Icc a b, |u s - u t| ≤ L * |s.val - t.val|} :=
   rfl
 
 @[simp, grind =]
 theorem mem_lipschitzClass_iff {a b L : ℝ} {u : C(Set.Icc a b, ℝ)} :
-    u ∈ lipschitzClass a b L ↔ ∀ s t : Set.Icc a b, |u s - u t| ≤ L * |s.1 - t.1| :=
+    u ∈ lipschitzClass a b L ↔ ∀ s t : Set.Icc a b, |u s - u t| ≤ L * |s.val - t.val| :=
   Iff.rfl
 
 theorem zero_mem_lipschitzClass {a b L : ℝ} (hL : 0 ≤ L) :
     (0 : C(Set.Icc a b, ℝ)) ∈ lipschitzClass a b L := by
   intro s t
-  simp only [ContinuousMap.zero_apply, sub_self, abs_zero]
+  simp only [zero_apply, sub_self, abs_zero]
   exact mul_nonneg hL (abs_nonneg _)
 
 theorem convex_lipschitzClass (a b L : ℝ) : Convex ℝ (lipschitzClass a b L) := by
@@ -1026,13 +1032,13 @@ theorem convex_lipschitzClass (a b L : ℝ) : Convex ℝ (lipschitzClass a b L) 
     _ ≤ |θ₁ * (u s - u t)| + |θ₂ * (v s - v t)| := abs_add_le _ _
     _ = θ₁ * |u s - u t| + θ₂ * |v s - v t| := by
         rw [abs_mul, abs_mul, abs_of_nonneg hθ₁, abs_of_nonneg hθ₂]
-    _ ≤ θ₁ * (L * |s.1 - t.1|) + θ₂ * (L * |s.1 - t.1|) := by gcongr
-    _ = L * |s.1 - t.1| := by rw [← add_mul, hθ, one_mul]
+    _ ≤ θ₁ * (L * |s.val - t.val|) + θ₂ * (L * |s.val - t.val|) := by gcongr
+    _ = L * |s.val - t.val| := by rw [← add_mul, hθ, one_mul]
 
 theorem symmetric_lipschitzClass (a b L : ℝ) :
     ∀ u ∈ lipschitzClass a b L, -u ∈ lipschitzClass a b L := by
   intro u hu s t
-  rw [ContinuousMap.neg_apply, ContinuousMap.neg_apply, neg_sub_neg, abs_sub_comm]
+  rw [neg_apply, neg_apply, neg_sub_neg, abs_sub_comm]
   exact hu s t
 
 theorem balanced_lipschitzClass {a b L : ℝ} : Balanced ℝ (lipschitzClass a b L) :=
@@ -1040,17 +1046,18 @@ theorem balanced_lipschitzClass {a b L : ℝ} : Balanced ℝ (lipschitzClass a b
 
 /-- Zero-mean linear ramp $u^*(t) = L \bigl(t - \frac{a + b}{2}\bigr)$ on `Set.Icc a b`. -/
 noncomputable def lipschitzRamp (a b L : ℝ) : C(Set.Icc a b, ℝ) :=
-  ⟨fun t ↦ L * (t.1 - (a + b) / 2), by fun_prop⟩
+  ⟨fun t ↦ L * (t.val - (a + b) / 2), by fun_prop⟩
 
 @[simp, grind =]
 theorem lipschitzRamp_apply (a b L : ℝ) (t : Set.Icc a b) :
-    lipschitzRamp a b L t = L * (t.1 - (a + b) / 2) :=
+    lipschitzRamp a b L t = L * (t.val - (a + b) / 2) :=
   rfl
 
 theorem lipschitzRamp_mem_lipschitzClass {a b L : ℝ} (hL : 0 ≤ L) :
     lipschitzRamp a b L ∈ lipschitzClass a b L := by
   intro s t
-  have hdiff : L * (s.1 - (a + b) / 2) - L * (t.1 - (a + b) / 2) = L * (s.1 - t.1) := by ring
+  have hdiff : L * (s.val - (a + b) / 2) - L * (t.val - (a + b) / 2) = L * (s.val - t.val) := by
+    ring
   rw [lipschitzRamp_apply, lipschitzRamp_apply, hdiff, abs_mul, abs_of_nonneg hL]
 
 /-- The zero-mean linear ramp `lipschitzRamp a b L` has vanishing cell average on `[a, b]`. -/

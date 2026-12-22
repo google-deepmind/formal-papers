@@ -42,6 +42,11 @@ Tomczak-Jaegermann (1999), proved in
 - `TauCeti.kst_small_m_lower_bound`, `TauCeti.kst_small_m_upper_bound`: Fourier-analytic lower
   (`max |a_i| ≤ 2 / 3`) and upper (`max |a_i| ≤ 23 / 50`) bounds for the König--Schütt--
   Tomczak-Jaegermann inequality.
+
+## References
+
+* Ehud Friedgut, GIl Kalai, Assaf Naor, *FKN, first proof, rewritten*, arXiv:2105.03246 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -404,7 +409,7 @@ private lemma exp_le_one_add_nine_div_four_mul {v : ℝ} (hv0 : 0 ≤ v) (hv : v
   have hexp54 : exp (5 / 4 : ℝ) ≤ 61 / 16 := by
     refine (pow_le_pow_iff_left₀ (exp_pos _).le (by norm_num) (by norm_num : 4 ≠ 0)).1 ?_
     have hexp_mul : exp (5 / 4 : ℝ) ^ 4 = exp 1 ^ 5 := by
-      rw [← exp_nat_mul, ← exp_nat_mul]; congr 1; norm_num
+      rw [← exp_natCast_mul, ← exp_natCast_mul]; congr 1; norm_num
     rw [hexp_mul]
     exact (pow_lt_pow_left₀ (by linarith [exp_one_lt_d9] : exp 1 < 2.72)
       (exp_pos 1).le (by norm_num)).le.trans (by norm_num)

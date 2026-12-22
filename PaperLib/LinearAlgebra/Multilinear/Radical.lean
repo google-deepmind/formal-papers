@@ -856,11 +856,11 @@ noncomputable def conormalSubmoduleEquiv [Finite ι] (W : ∀ i, Submodule R (M 
     [AddCommMonoid N] [Module R N] [Semiring S] [Module S N] [SMulCommClass R S N] :
     ((Π i, M i ⧸ W i) →ₘₗ[R] N) ≃ₗ[S] conormalSubmodule W N S where
   toFun g := ⟨g.compLinearMap (fun i ↦ (W i).mkQ), compLinearMap_mkQ_mem_conormalSubmodule W g⟩
-  invFun f := f.1.liftQ W (liftQ_hyp_of_le_slotRadical f.2)
+  invFun f := f.val.liftQ W (liftQ_hyp_of_le_slotRadical f.property)
   map_add' _ _ := Subtype.ext (ext fun _ ↦ rfl)
   map_smul' _ _ := Subtype.ext (ext fun _ ↦ rfl)
   left_inv g := compLinearMap_mkQ_liftQ W g _
-  right_inv f := Subtype.ext (liftQ_compLinearMap_mkQ f.1 W _)
+  right_inv f := Subtype.ext (liftQ_compLinearMap_mkQ f.val W _)
 
 section ConormalSubmoduleEquivLemmas
 
@@ -887,7 +887,7 @@ theorem coe_conormalSubmoduleEquiv_apply (W : ∀ i, Submodule R (M i))
 theorem conormalSubmoduleEquiv_symm_apply (W : ∀ i, Submodule R (M i))
     (f : conormalSubmodule W N S) :
     (conormalSubmoduleEquiv W N S).symm f =
-      f.1.liftQ W (liftQ_hyp_of_le_slotRadical f.2) :=
+      f.val.liftQ W (liftQ_hyp_of_le_slotRadical f.property) :=
   rfl
 
 end ConormalSubmoduleEquivLemmas

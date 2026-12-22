@@ -32,10 +32,9 @@ quotients, and the idelic criterion for narrow capitulation.
   `NumberField.isUnramifiedAtInfinitePlaces_map_iff`,
   `NumberField.isUnramifiedAtInfinitePlaces_of_forall_iSup`,
   `NumberField.isUnramifiedAtInfinitePlaces_iSup_iff`,
-  `NumberField.isUnramifiedAtInfinitePlaces_sup_iff`,
-  `NumberField.isUnramifiedAtInfinitePlaces_normalClosure_iff`: stability of
+  `NumberField.isUnramifiedAtInfinitePlaces_sup_iff`: stability of
   `NumberField.IsUnramifiedAtInfinitePlaces` under field and algebra equivalences, field
-  embeddings, automorphism conjugates, arbitrary and binary composita, and normal closures.
+  embeddings, automorphism conjugates, and arbitrary and binary composita.
 - `TauCeti.Multiquadratic.isTotallyReal_candidateGenusFieldBase_iff`,
   `TauCeti.Multiquadratic.isUnramifiedAtInfinitePlaces_candidateGenusFieldBase_iff`,
   `TauCeti.Multiquadratic.nontrivial_aut_candidateGenusFieldBase`,
@@ -89,7 +88,7 @@ theorem isUnramifiedAtInfinitePlaces_of_ringEquiv {K₁ K₂ L M : Type*} [Field
     IsUnramifiedAtInfinitePlaces K₂ M where
   isUnramified w := by
     rw [InfinitePlace.isUnramified_iff]
-    rcases InfinitePlace.isUnramified_iff.mp (h.1 (w.comap (ψ : L →+* M))) with hr | hc
+    rcases InfinitePlace.isUnramified_iff.mp (h.isUnramified (w.comap (ψ : L →+* M))) with hr | hc
     · exact .inl ((InfinitePlace.isReal_comap_iff ψ).mp hr)
     · rw [← InfinitePlace.comap_comp, ← hcomm, InfinitePlace.comap_comp,
         ← InfinitePlace.not_isReal_iff_isComplex] at hc
@@ -160,7 +159,7 @@ theorem isUnramifiedAtInfinitePlaces_of_forall_iSup {ι : Sort*} (E : ι → Int
         have hwi_comap : wi.comap (algebraMap K (E i)) = w.comap (algebraMap K ↥(⨆ i, E i)) := by
           rw [← InfinitePlace.comap_comp, incl.comp_algebraMap]
         have hwi_real : wi.IsReal :=
-          (InfinitePlace.isUnramified_iff.mp ((h i).1 wi)).resolve_right fun hc ↦
+          (InfinitePlace.isUnramified_iff.mp ((h i).isUnramified wi)).resolve_right fun hc ↦
             InfinitePlace.not_isReal_iff_isComplex.mpr (hwi_comap ▸ hc) hv
         have hpsi : ComplexEmbedding.IsReal (w.embedding.comp (incl : E i →+* ↥(⨆ i, E i))) := by
           rwa [← InfinitePlace.isReal_mk_iff, ← InfinitePlace.comap_mk, InfinitePlace.mk_embedding]
@@ -206,18 +205,6 @@ theorem isUnramifiedAtInfinitePlaces_sup_iff [Algebra.IsAlgebraic K M]
     fun ⟨h₁, h₂⟩ ↦ ?_⟩
   rw [sup_eq_iSup]
   exact isUnramifiedAtInfinitePlaces_of_forall_iSup _ fun b ↦ by cases b <;> assumption
-
-/-- In an algebraic field extension `M/K`, the normal closure `normalClosure K E M` of an
-intermediate field `E` is unramified at all infinite places over `K` if and only if `E` is
-unramified at all infinite places over `K`. -/
-@[simp]
-theorem isUnramifiedAtInfinitePlaces_normalClosure_iff [Algebra.IsAlgebraic K M]
-    (E : IntermediateField K M) :
-    IsUnramifiedAtInfinitePlaces K (normalClosure K E M) ↔ IsUnramifiedAtInfinitePlaces K E := by
-  refine ⟨fun h ↦ isUnramifiedAtInfinitePlaces_of_le
-    (by simpa only [fieldRange_val] using E.val.fieldRange_le_normalClosure) h, fun h ↦ ?_⟩
-  rw [normalClosure_def, isUnramifiedAtInfinitePlaces_iSup_iff]
-  exact fun f ↦ (isUnramifiedAtInfinitePlaces_iff_of_algEquiv f.equivFieldRange).mp h
 
 end InfinitePlaces
 
@@ -282,7 +269,7 @@ theorem _root_.NumberField.exists_nontrivial_gal_isUnramifiedAtInfinitePlaces :
   let _ : IsGalois ℚ B := isGalois_candidateGenusFieldBase hd
   let _ : Nontrivial (B ≃ₐ[ℚ] B) :=
     nontrivial_aut_candidateGenusFieldBase hd
-      (not_isSquare_intCast_of_squarefree_of_ne_one hd (by decide))
+      (hd.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide))
   have hunram : IsUnramifiedAtInfinitePlaces ℚ B :=
     (isUnramifiedAtInfinitePlaces_candidateGenusFieldBase_iff hd).mpr (by omega)
   exact ⟨IntermediateField.lift B, Module.Finite.equiv e.toLinearEquiv, IsGalois.of_algEquiv e,
@@ -412,7 +399,7 @@ theorem toClassGroup_extendedHom (c : NarrowClassGroup K) :
 theorem extendedHom_self : extendedHom K K = MonoidHom.id (NarrowClassGroup K) := by
   ext c; obtain ⟨I, rfl⟩ := mk0_surjective c
   rw [extendedHom_mk0, MonoidHom.id_apply]
-  exact congrArg mk0 (Subtype.ext (Ideal.map_id I.1))
+  exact congrArg mk0 (Subtype.ext (Ideal.map_id I.val))
 
 /-- `NarrowClassGroup.extendedHom` composes functorially in a scalar tower `K → L → M` of number
 fields. -/
@@ -507,20 +494,20 @@ theorem ideleExtension_mem_ideleCongrOneSubgroup_narrowModulus
   refine mem_ideleCongrOneSubgroup_iff.mpr ⟨fun v hv ↦ ?_, fun w _ ↦ ?_⟩
   · exact (v.prime.not_dvd_one
       (by simpa [narrowModulus_finitePart, ← Ideal.one_eq_top] using hv)).elim
-  · let v := w.1.comap (algebraMap K L)
-    have hv_real : v.IsReal := w.2.comap (algebraMap K L)
+  · let v := w.val.comap (algebraMap K L)
+    have hv_real : v.IsReal := w.property.comap (algebraMap K L)
     have hpos := hx_inf ⟨v, hv_real⟩ (mem_narrowModulus_infinitePart _)
     rw [ideleInfiniteCoord_ideleExtension, Units.coe_map, RingHom.toMonoidHom_eq_coe,
       MonoidHom.coe_ofClass]
-    have hcomm : (InfinitePlace.Completion.extensionEmbeddingOfIsReal w.2).comp
-        (AbsoluteValue.Completion.map v.1 w.1.1) =
+    have hcomm : (InfinitePlace.Completion.extensionEmbeddingOfIsReal w.property).comp
+        (AbsoluteValue.Completion.map v.val w.val.val) =
         InfinitePlace.Completion.extensionEmbeddingOfIsReal hv_real := by
-      let := AbsoluteValue.Completion.algebraOfLiesOver v.1 w.1.1
-      have := InfinitePlace.LiesOver.extensionEmbedding_liesOver_of_isReal w.1 hv_real
+      let := AbsoluteValue.Completion.algebraOfLiesOver v.val w.val.val
+      have := InfinitePlace.LiesOver.extensionEmbedding_liesOver_of_isReal w.val hv_real
       refine RingHom.ext fun z ↦ Complex.ofReal_injective ?_
       rw [RingHom.comp_apply, InfinitePlace.Completion.extensionEmbeddingOfIsReal_apply,
         InfinitePlace.Completion.extensionEmbeddingOfIsReal_apply,
-        ← AbsoluteValue.Completion.algebraMap_apply_of_liesOver v.1 w.1.1 z,
+        ← AbsoluteValue.Completion.algebraMap_apply_of_liesOver v.val w.val.val z,
         InfinitePlace.Completion.liesOver_extensionEmbedding_apply]
     have hval := RingHom.congr_fun hcomm (v.ideleInfiniteCoord x : v.Completion)
     rw [RingHom.comp_apply] at hval; rwa [hval]

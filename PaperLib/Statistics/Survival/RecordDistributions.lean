@@ -78,6 +78,11 @@ Radon–Nikodym densities, and Lebesgue densities of the `k`-th strict upper rec
   `ProbabilityTheory.survivalFun_map_nthRecordValue_uniformMeasure_zero_one`,
   `ProbabilityTheory.cdf_map_nthLowerRecordValue_uniformMeasure_zero_one`:
   Erlang, exponential, and uniform witnesses and strict lower-record survival contrast.
+
+## References
+
+* Mohamed Kayid, *Stochastic comparisons of record values based on their relative aging*,
+  arXiv:2406.15196 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -585,7 +590,7 @@ theorem map_nthRecordValue_eq_withDensity {Ω : Type*} [MeasurableSpace Ω] {P :
     (((Real.measurable_log.comp (measurable_const.sub measurable_id)).neg.pow_const k).div_const _)
   let νk := μ.withDensity (g ∘ cdf μ)
   have hνk_map : νk.map (cdf μ) = (volume.restrict (Set.Ioo (0 : ℝ) 1)).withDensity g := by
-    rw [Measure.map_withDensity_comp (monotone_cdf μ).measurable hg_meas,
+    rw [Measure.map_withDensity_comp (monotone_cdf μ).measurable.aemeasurable hg_meas.aemeasurable,
       Measure.cdf_map_eq_volume_restrict μ, Measure.restrict_congr_set Ioo_ae_eq_Icc.symm]
   let φ : ℝ → ℝ := fun t ↦ 1 - Real.exp (-t)
   let φ' : ℝ → ℝ := fun t ↦ Real.exp (-t)
@@ -706,7 +711,7 @@ theorem map_nthLowerRecordValue_eq_withDensity_of_iIndepFun {Ω : Type*} [Measur
     (((Real.measurable_log).neg.pow_const k).div_const _)
   let σk := μ.withDensity (g ∘ cdf μ)
   have hσk_map : σk.map (cdf μ) = (volume.restrict (Set.Ioo (0 : ℝ) 1)).withDensity g := by
-    rw [Measure.map_withDensity_comp (monotone_cdf μ).measurable hg_meas,
+    rw [Measure.map_withDensity_comp (monotone_cdf μ).measurable.aemeasurable hg_meas.aemeasurable,
       Measure.cdf_map_eq_volume_restrict μ, Measure.restrict_congr_set Ioo_ae_eq_Icc.symm]
   let φ : ℝ → ℝ := fun t ↦ Real.exp (-t)
   let φ' : ℝ → ℝ := fun t ↦ -Real.exp (-t)

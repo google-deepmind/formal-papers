@@ -11,7 +11,8 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -33,6 +34,11 @@ periodic grating layers:
 
 Foundational results proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -516,7 +522,7 @@ theorem LayerPeriodicH10.forall_of_smoothCutoff {f g : ℝ → ℝ} (hf : Contin
       Set (MagneticSchrodinger.ComplexW12 volume (layerCellOpens hf hg Λ))) ⊆ S := by
     rw [layerPeriodicH10Submodule_def, Submodule.topologicalClosure_coe]
     exact closure_minimal hsub hS_closed
-  obtain ⟨w, hwP, hwu⟩ := hcl u.2
+  obtain ⟨w, hwP, hwu⟩ := hcl u.property
   exact (Subtype.ext hwu) ▸ hwP
 
 /-- Continuous `ℂ`-linear `L²` value inclusion `LayerPeriodicH10 hf hg Λ →L[ℂ] L²(Ω_Λ; ℂ)`. -/
@@ -535,13 +541,13 @@ theorem layerPeriodicValL_def {f g : ℝ → ℝ} (hf : Continuous f) (hg : Cont
 @[simp, grind =]
 theorem layerPeriodicValL_apply {f g : ℝ → ℝ} (hf : Continuous f) (hg : Continuous g) (Λ : ℝ)
     (u : LayerPeriodicH10 hf hg Λ) :
-    layerPeriodicValL hf hg Λ u = MagneticSchrodinger.ComplexW12.toLp u.1 := by rfl
+    layerPeriodicValL hf hg Λ u = MagneticSchrodinger.ComplexW12.toLp u.val := by rfl
 
 /-- The `L²` value inclusion `layerPeriodicValL` is contractive pointwise. -/
 theorem norm_layerPeriodicValL_apply_le {f g : ℝ → ℝ} (hf : Continuous f) (hg : Continuous g)
     (Λ : ℝ) (u : LayerPeriodicH10 hf hg Λ) :
     ‖layerPeriodicValL hf hg Λ u‖ ≤ ‖u‖ := by
-  rw [layerPeriodicValL_apply]; exact MagneticSchrodinger.ComplexW12.norm_toLp_le u.1
+  rw [layerPeriodicValL_apply]; exact MagneticSchrodinger.ComplexW12.norm_toLp_le u.val
 
 /-- The operator norm of `layerPeriodicValL` is at most `1`. -/
 theorem norm_layerPeriodicValL_le_one {f g : ℝ → ℝ} (hf : Continuous f) (hg : Continuous g)
@@ -659,8 +665,8 @@ private lemma norm_sq_complexW12PartialFun_sum {f g : ℝ → ℝ} (hf : Continu
 
 private lemma w1p_gradient_smul {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (r : ℝ)
     (v : TauCeti.W1p volume Ω 2) :
-    TauCeti.W1p.gradient (r • v) = r • TauCeti.W1p.gradient v := by
-  rw [← TauCeti.W1p.gradientL_apply, ← TauCeti.W1p.gradientL_apply, ContinuousLinearMap.map_smul]
+    TauCeti.W1p.gradient (r • v) = r • TauCeti.W1p.gradient v :=
+  TauCeti.W1p.gradient.map_smul r v
 
 private lemma complexW12PartialFun_add {f g : ℝ → ℝ} (hf : Continuous f) (hg : Continuous g)
     (Λ : ℝ) (j : Fin 2)
@@ -686,7 +692,7 @@ private lemma complexW12_reGrad_smul {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (
       c.re • MagneticSchrodinger.ComplexW12.reGrad u -
         c.im • MagneticSchrodinger.ComplexW12.imGrad u := by
   rw [MagneticSchrodinger.ComplexW12.reGrad_apply, MagneticSchrodinger.ComplexW12.re_smul,
-    TauCeti.W1p.gradient_sub, w1p_gradient_smul, w1p_gradient_smul,
+    map_sub, w1p_gradient_smul, w1p_gradient_smul,
     MagneticSchrodinger.ComplexW12.reGrad_apply, MagneticSchrodinger.ComplexW12.imGrad_apply]
 
 private lemma complexW12_imGrad_smul {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (c : ℂ)
@@ -695,7 +701,7 @@ private lemma complexW12_imGrad_smul {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (
       c.im • MagneticSchrodinger.ComplexW12.reGrad u +
         c.re • MagneticSchrodinger.ComplexW12.imGrad u := by
   rw [MagneticSchrodinger.ComplexW12.imGrad_apply, MagneticSchrodinger.ComplexW12.im_smul,
-    TauCeti.W1p.gradient_add, w1p_gradient_smul, w1p_gradient_smul,
+    map_add, w1p_gradient_smul, w1p_gradient_smul,
     MagneticSchrodinger.ComplexW12.reGrad_apply, MagneticSchrodinger.ComplexW12.imGrad_apply]
 
 private lemma clm_real_complex_lin {G H : Type*} [AddCommGroup G] [Module ℝ G]
@@ -771,16 +777,16 @@ theorem layerPeriodicPartialL_ae {f g : ℝ → ℝ} (hf : Continuous f) (hg : C
     (Λ : ℝ) (j : Fin 2) (u : LayerPeriodicH10 hf hg Λ) :
     (layerPeriodicPartialL hf hg Λ j u : EuclideanSpace ℝ (Fin 2) → ℂ)
       =ᵐ[volume.restrict (layerCellOpens hf hg Λ : Set (EuclideanSpace ℝ (Fin 2)))]
-      fun p ↦ (MagneticSchrodinger.ComplexW12.reGrad u.1 p j : ℂ) +
-        Complex.I * (MagneticSchrodinger.ComplexW12.imGrad u.1 p j : ℂ) :=
-  complexW12PartialFun_ae hf hg Λ j u.1
+      fun p ↦ (MagneticSchrodinger.ComplexW12.reGrad u.val p j : ℂ) +
+        Complex.I * (MagneticSchrodinger.ComplexW12.imGrad u.val p j : ℂ) :=
+  complexW12PartialFun_ae hf hg Λ j u.val
 
 /-- Pointwise norm bound `‖layerPeriodicPartialL hf hg Λ j u‖ ≤ ‖u‖`. -/
 theorem norm_layerPeriodicPartialL_apply_le {f g : ℝ → ℝ} (hf : Continuous f) (hg : Continuous g)
     (Λ : ℝ) (j : Fin 2) (u : LayerPeriodicH10 hf hg Λ) :
     ‖layerPeriodicPartialL hf hg Λ j u‖ ≤ ‖u‖ := by
-  change ‖complexW12PartialL hf hg Λ j u.1‖ ≤ ‖u.1‖
-  exact (ContinuousLinearMap.le_opNorm_of_le (complexW12PartialL hf hg Λ j) (le_refl ‖u.1‖)).trans
+  change ‖complexW12PartialL hf hg Λ j u.val‖ ≤ ‖u.val‖
+  exact (ContinuousLinearMap.le_opNorm_of_le (complexW12PartialL hf hg Λ j) (le_refl ‖u.val‖)).trans
     (mul_le_of_le_one_left (norm_nonneg _) (LinearMap.mkContinuous_norm_le _ zero_le_one _))
 
 /-- The operator norm of `layerPeriodicPartialL` is at most `1`. -/
@@ -814,12 +820,12 @@ theorem layerPeriodicPartialL_ofLayerPeriodicSmoothCutoff_ae {f g : ℝ → ℝ}
       Elasticity.planarPartial j φ := by
   have h1 := layerPeriodicPartialL_ofContDiffLayerCell_ae hf hg Λ j
     ((isLayerPeriodicSmoothCutoff_iff.mp hφ).1.of_le (by simp))
-    (ofLayerPeriodicSmoothCutoff hf hg Λ hφ).2
+    (ofLayerPeriodicSmoothCutoff hf hg Λ hφ).property
   simpa only [ofLayerPeriodicSmoothCutoff] using h1
 
 private lemma layerPeriodicPartialL_apply {f g : ℝ → ℝ} (hf : Continuous f) (hg : Continuous g)
     (Λ : ℝ) (j : Fin 2) (u : LayerPeriodicH10 hf hg Λ) :
-    layerPeriodicPartialL hf hg Λ j u = complexW12PartialL hf hg Λ j u.1 := by rfl
+    layerPeriodicPartialL hf hg Λ j u = complexW12PartialL hf hg Λ j u.val := by rfl
 
 /-- Squared Hilbert norm decomposition
 `‖u‖² = ‖J u‖² + ‖∂₀ u‖² + ‖∂₁ u‖²` on `LayerPeriodicH10`. -/
@@ -828,15 +834,15 @@ theorem norm_sq_layerPeriodicH10_eq {f g : ℝ → ℝ} (hf : Continuous f) (hg 
     ‖u‖ ^ 2 = ‖layerPeriodicValL hf hg Λ u‖ ^ 2 +
       ‖layerPeriodicPartialL hf hg Λ 0 u‖ ^ 2 +
       ‖layerPeriodicPartialL hf hg Λ 1 u‖ ^ 2 := by
-  change ‖u.1‖ ^ 2 = _
-  have hp0 : ‖layerPeriodicPartialL hf hg Λ 0 u‖ = ‖complexW12PartialFun hf hg Λ 0 u.1‖ := by
+  change ‖u.val‖ ^ 2 = _
+  have hp0 : ‖layerPeriodicPartialL hf hg Λ 0 u‖ = ‖complexW12PartialFun hf hg Λ 0 u.val‖ := by
     rw [layerPeriodicPartialL_apply]; rfl
-  have hp1 : ‖layerPeriodicPartialL hf hg Λ 1 u‖ = ‖complexW12PartialFun hf hg Λ 1 u.1‖ := by
+  have hp1 : ‖layerPeriodicPartialL hf hg Λ 1 u‖ = ‖complexW12PartialFun hf hg Λ 1 u.val‖ := by
     rw [layerPeriodicPartialL_apply]; rfl
-  rw [layerPeriodicValL_apply, hp0, hp1, add_assoc, norm_sq_complexW12PartialFun_sum hf hg Λ u.1,
+  rw [layerPeriodicValL_apply, hp0, hp1, add_assoc, norm_sq_complexW12PartialFun_sum hf hg Λ u.val,
     MagneticSchrodinger.ComplexW12.norm_toLp_sq, MagneticSchrodinger.ComplexW12.norm_sq_eq,
-    TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.1.re,
-    TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.1.im,
+    TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.val.re,
+    TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.val.im,
     MagneticSchrodinger.ComplexW12.reGrad_apply, MagneticSchrodinger.ComplexW12.imGrad_apply]
   ring
 
@@ -1084,10 +1090,10 @@ theorem exists_layerPeriodicH10_poincare {f g : ℝ → ℝ} {Λ : ℝ} (_hΛ : 
       c_P * ‖(w : W)‖ ^ 2 ≤
         ‖MagneticSchrodinger.ComplexW12.reGrad (w : W)‖ ^ 2 +
           ‖MagneticSchrodinger.ComplexW12.imGrad (w : W)‖ ^ 2} :=
-    isClosed_le (continuous_const.mul ((continuous_subtype_val.norm).pow 2))
-      (((MagneticSchrodinger.ComplexW12.reGrad.continuous.comp continuous_subtype_val).norm.pow 2
+    isClosed_le (continuous_const.mul ((continuous_subtypeVal.norm).pow 2))
+      (((MagneticSchrodinger.ComplexW12.reGrad.continuous.comp continuous_subtypeVal).norm.pow 2
         ).add ((MagneticSchrodinger.ComplexW12.imGrad.continuous.comp
-          continuous_subtype_val).norm.pow 2))
+          continuous_subtypeVal).norm.pow 2))
   refine LayerPeriodicH10.forall_of_smoothCutoff hf.continuous hg.continuous Λ hclosed
     (fun φ hφ ↦ ?_) u
   obtain ⟨hφ_sm, -, δ, hδ_pos, hφ_zero⟩ := isLayerPeriodicSmoothCutoff_iff.mp hφ
@@ -1165,7 +1171,7 @@ private lemma isBounded_layerUnitRect {Λ : ℝ} (hΛ : 0 < Λ) : IsBounded (lay
 
 private lemma isCompactOperator_valueL_layerUnitRect {Λ : ℝ} (hΛ : 0 < Λ) :
     IsCompactOperator
-      (TauCeti.W1p.valueL (mu := volume) (Omega := layerUnitRectOpens Λ) (p := 2)) := by
+      (TauCeti.W1p.value (mu := volume) (Omega := layerUnitRectOpens Λ) (p := 2)) := by
   let ν : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
   have hν : ‖ν‖ = 1 := by simp [ν]
   let E := (ℝ ∙ ν)ᗮ
@@ -1179,8 +1185,8 @@ private lemma isCompactOperator_valueL_layerUnitRect {Λ : ℝ} (hΛ : 0 < Λ) :
     ⟨g_iso '' (R : Set (EuclideanSpace ℝ (Fin 2))), g_iso.toHomeomorph.isOpenMap _ R.isOpen⟩
   obtain ⟨L, hLD⟩ := Convex.exists_isLipschitzDomainWith_image_of_isBounded
     (convex_layerUnitRect Λ) R.isOpen (isBounded_layerUnitRect hΛ) g_iso
-  have hK' : IsCompactOperator (TauCeti.W1p.valueL (mu := volume) (Omega := Ω') (p := 2)) :=
-    TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hLD
+  have hK' : IsCompactOperator (TauCeti.W1p.value (mu := volume) (Omega := Ω') (p := 2)) :=
+    TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith hLD
       (g_iso.lipschitzWith.isBounded_image (isBounded_layerUnitRect hΛ))
   have hΩ'Ω : (Ω' : Set (WithLp 2 (ℝ × E))) =
       g_iso.symm ⁻¹' (R : Set (EuclideanSpace ℝ (Fin 2))) := g_iso.toEquiv.image_eq_preimage_symm _
@@ -1195,10 +1201,10 @@ private lemma isCompactOperator_valueL_layerUnitRect {Λ : ℝ} (hΛ : 0 < Λ) :
   let pushLpL : Lp ℝ 2 (volume.restrict (Ω' : Set (WithLp 2 (ℝ × E)))) →L[ℝ]
       Lp ℝ 2 (volume.restrict (R : Set (EuclideanSpace ℝ (Fin 2)))) :=
     (Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := 2) ℝ e hmp).toContinuousLinearMap
-  have hfac : TauCeti.W1p.valueL (mu := volume) (Omega := R) (p := 2) =
-      pushLpL.comp ((TauCeti.W1p.valueL (mu := volume) (Omega := Ω') (p := 2)).comp pullL) := by
+  have hfac : TauCeti.W1p.value (mu := volume) (Omega := R) (p := 2) =
+      pushLpL.comp ((TauCeti.W1p.value (mu := volume) (Omega := Ω') (p := 2)).comp pullL) := by
     ext1 u; refine Lp.ext ?_
-    simp only [ContinuousLinearMap.comp_apply, TauCeti.W1p.valueL_apply]
+    simp only [ContinuousLinearMap.comp_apply]
     filter_upwards [Lp.coeFn_compMeasurePreserving (TauCeti.W1p.value (pullL u)) hmp,
       hmp.quasiMeasurePreserving.ae
         (TauCeti.W1p.value_compAffineIsometryEquivL_ae g_iso.symm hΩ'Ω u)] with x h1 h2
@@ -1327,7 +1333,7 @@ private lemma fderiv_layerUnflatten_det {f g : ℝ → ℝ} (hf : ContDiff ℝ 2
 private lemma isCompactOperator_valueL_layerCell {f g : ℝ → ℝ} {Λ : ℝ} (hΛ : 0 < Λ)
     (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g) (hfg : ∀ x, f x < g x) :
     IsCompactOperator
-      (TauCeti.W1p.valueL (mu := volume)
+      (TauCeti.W1p.value (mu := volume)
         (Omega := layerCellOpens hf.continuous hg.continuous Λ) (p := 2)) := by
   let Ω := layerCellOpens hf.continuous hg.continuous Λ
   let R := layerUnitRectOpens Λ
@@ -1376,7 +1382,8 @@ private lemma isCompactOperator_valueL_layerCell {f g : ℝ → ℝ} {Λ : ℝ} 
   have hacΨ := Measure.absolutelyContinuous_of_le_smul hmap_Ψ
   have hmem_push : ∀ v : Lp ℝ 2 (volume.restrict (R : Set (EuclideanSpace ℝ (Fin 2)))),
       MemLp (fun p ↦ v (Ψ p)) 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 2)))) := fun v ↦
-    memLp_iff.mpr <| (eLpNorm_comp_le_of_map_le_smul hmΨ hmap_Ψ 2).trans_lt <| ENNReal.mul_lt_top
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr <|
+      (eLpNorm_comp_le_of_map_le_smul hmΨ hmap_Ψ 2).trans_lt <| ENNReal.mul_lt_top
       (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
         (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr hcΨ).ne'))
       (Lp.eLpNorm_lt_top v)
@@ -1397,10 +1404,10 @@ private lemma isCompactOperator_valueL_layerCell {f g : ℝ → ℝ} {Λ : ℝ} 
         exact ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg
           ENNReal.toReal_nonneg (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr hcΨ).ne'))
           (Lp.eLpNorm_ne_top v)) (eLpNorm_comp_le_of_map_le_smul hmΨ hmap_Ψ 2))
-  have hfac : TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2) =
-      pushLp.comp ((TauCeti.W1p.valueL (mu := volume) (Omega := R) (p := 2)).comp pullW) := by
+  have hfac : TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2) =
+      pushLp.comp ((TauCeti.W1p.value (mu := volume) (Omega := R) (p := 2)).comp pullW) := by
     ext1 u; refine Lp.ext ?_
-    simp only [ContinuousLinearMap.comp_apply, TauCeti.W1p.valueL_apply]
+    simp only [ContinuousLinearMap.comp_apply]
     have hpull_ae := TauCeti.W1p.value_compL_ae Φ ENNReal.ofNat_ne_top
       (hΦ_sm.differentiable one_ne_zero).differentiableOn hinj_Φ hmaps_Φ
       (fun q hq ↦ hnorm_Φ_cl q (subset_closure hq)) hcΦ
@@ -1428,14 +1435,14 @@ theorem isCompactOperator_layerPeriodicValL {f g : ℝ → ℝ} {Λ : ℝ} (hΛ 
       (layerPeriodicValL hf.continuous hg.continuous Λ) := by
   let Ω := layerCellOpens hf.continuous hg.continuous Λ
   let μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 2)))
-  have hK_real : IsCompactOperator (TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) :=
+  have hK_real : IsCompactOperator (TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2)) :=
     isCompactOperator_valueL_layerCell hΛ hf hg hfg
   let iRe : Lp ℝ 2 μ →L[ℝ] Lp ℂ 2 μ := ofRealLpCLM
   let iIm : Lp ℝ 2 μ →L[ℝ] Lp ℂ 2 μ := (mulICLM.compLpL 2 μ).comp ofRealLpCLM
   let toLpR : MagneticSchrodinger.ComplexW12 volume Ω →L[ℝ] Lp ℂ 2 μ :=
-    (iRe.comp ((TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).comp
+    (iRe.comp ((TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2)).comp
       MagneticSchrodinger.ComplexW12.rePart)) +
-    (iIm.comp ((TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).comp
+    (iIm.comp ((TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := 2)).comp
       MagneticSchrodinger.ComplexW12.imPart))
   have hK_toLpR : IsCompactOperator toLpR :=
     ((hK_real.comp_clm MagneticSchrodinger.ComplexW12.rePart).clm_comp iRe).add
@@ -1454,7 +1461,7 @@ theorem isCompactOperator_layerPeriodicValL {f g : ℝ → ℝ} {Λ : ℝ} (hΛ 
         (TauCeti.W1p.value (MagneticSchrodinger.ComplexW12.imPart u))]
       with p h1 hadd hre him1 him2
     change (MagneticSchrodinger.ComplexW12.toLp u : _ → ℂ) p = (toLpR u : _ → ℂ) p
-    simp only [toLpR, add_apply, ContinuousLinearMap.comp_apply, TauCeti.W1p.valueL_apply]
+    simp only [toLpR, add_apply, ContinuousLinearMap.comp_apply]
     rw [h1, hadd, Pi.add_apply]
     dsimp only [iRe, iIm, ofRealLpCLM, ContinuousLinearMap.comp_apply] at hre him1 him2 ⊢
     rw [hre, him1, him2]; rfl

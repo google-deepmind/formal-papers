@@ -4,6 +4,7 @@ public import PaperLib.Analysis.UnivalentFunctions.StronglyStarlike
 public import Mathlib.Analysis.Complex.HasPrimitives
 
 import PaperLib.Analysis.UnivalentFunctions.CaratheodoryFourCoeff
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -38,6 +39,11 @@ theory for $\mathcal{S}^*_\alpha$.
   `Complex.stronglyStarlikeFourthCoeffBound`, `Complex.aliSinghAlphaOne`,
   `Complex.aliSinghAlphaTwo`: threshold constants and sharp piecewise bounds with uniqueness,
   interval enclosures, and continuity at the transition points.
+
+## References
+
+* Pradip Das, Nabadwip Sarkar, *Directional Coefficient Inequalities for Strongly Starlike
+  Mappings in Complex Banach Spaces*, arXiv:2610.20849 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

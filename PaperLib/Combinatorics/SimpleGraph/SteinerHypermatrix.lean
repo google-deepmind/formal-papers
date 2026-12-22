@@ -67,6 +67,11 @@ simple graph `G : SimpleGraph V` with entries in a scalar type `R`, bridging
 - `SimpleGraph.steinerHypermatrix_pathGraph_four_witness`,
   `SimpleGraph.steinerDist_bot_vs_completeGraph_fin_two_witness`,
   `SimpleGraph.steinerHypermatrix_completeGraph_fin_two_order_three_witness`.
+
+## References
+
+* Joshua Cooper, Zhibin Du, *Determinants of Steiner Distance Hypermatrices*, arXiv:2505.10501
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

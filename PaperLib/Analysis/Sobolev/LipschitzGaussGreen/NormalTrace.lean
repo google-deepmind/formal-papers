@@ -3,8 +3,9 @@ module
 public import PaperLib.Analysis.EllipticBoundarySystems.DomainRegularity
 public import PaperLib.Analysis.EllipticBoundarySystems.VectorSobolev
 public import PaperLib.Analysis.LipschitzMaxwellRegularity.RealMaxwellBridge
-public import PaperLib.Geometry.MeasureTheory.ReducedBoundary.Measurability
-public import Mathlib.LinearAlgebra.CrossProduct
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 
 import PaperLib.Analysis.Sobolev.LipschitzGaussGreen.Basic
 import PaperLib.Geometry.MeasureTheory.DeGiorgiStructure.GaussGreen
@@ -16,35 +17,44 @@ import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Topology.MetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Calculus.GraphFlattening
-import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
+import TauCeti.Analysis.Calculus.GraphFlattening.Basic
+import TauCeti.Analysis.Calculus.GraphFlattening.Direction
+import TauCeti.Analysis.Calculus.GraphFlattening.Extension
+import TauCeti.Analysis.Calculus.GraphFlattening.Mollification
+import TauCeti.Analysis.Calculus.GraphFlattening.Volume
+import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
 import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
-import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.MeasureTheory.Function.AreaFormula.Graph
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
 
 /-!
 # Exact Lipschitz Gauss–Green Identity, Outward Normal, and `H¹` Curl Integration by Parts
 
 Exact Gauss–Green divergence and 3D curl integration-by-parts theorems on bounded Lipschitz domains
-`Ω ⊆ EuclideanSpace ℝ (Fin d)` (and `Euclid3`), Euclidean `H¹` frontier traces, weak curl on
-`TauCeti.PDE.SobolevH1Vec`, and Lipschitz boundary-multiplier lifting.
+`Ω ⊆ EuclideanSpace ℝ (Fin d)` (and `Euclid3`) over upstream `TauCeti.outerNormal`,
+`TauCeti.euclideanCrossProduct`, and `TauCeti.W1p.frontierTraceOfIsLipschitzDomain`, together with
+vector Euclidean `H¹` frontier traces, weak curl on `TauCeti.PDE.SobolevH1Vec`, and Lipschitz
+boundary-multiplier lifting.
 
 ## Main declarations
-* `lipschitzOutwardNormal`, `IsBoundedLipschitzDomain.{volume_frontier_eq_zero,
-  ae_mem_reducedBoundary, restrict_reducedBoundary_eq_euclideanSurfaceMeasure,
-  norm_lipschitzOutwardNormal_ae, integral_trace_fderiv_eq_surfaceIntegral}`.
-* `euclid3Cross`, `euclid3CrossL`, `trace_fderiv_euclid3Cross`,
-  `IsBoundedLipschitzDomain.integral_curl_ibp_contDiff`.
-* `euclidFrontierTraceL`, `vecEuclidFrontierTraceL`, `sobolevH1VecValueEuclidL`,
-  `sobolevH1VecCurlL`, `sobolevH1VecValueEuclidL_hasRealWeakCurlOn`,
-  `sobolevH1Vec_hasRealWeakCurlOn`, `IsBoundedLipschitzDomain.integral_curl_ibp_sobolevH1Vec`,
+* `IsBoundedLipschitzDomain.{isLipschitzDomain, volume_frontier_eq_zero, ae_mem_reducedBoundary,
+  restrict_reducedBoundary_eq_euclideanSurfaceMeasure, norm_outerNormal_ae,
+  integral_trace_fderiv_eq_surfaceIntegral}`.
+* `norm_euclideanCrossProduct_sq`, `euclideanCrossProduct_double`,
+  `trace_fderiv_euclideanCrossProduct`, `IsBoundedLipschitzDomain.integral_curl_ibp_contDiff`.
+* `vecEuclidFrontierTraceL`, `sobolevH1VecValueEuclidL`, `sobolevH1VecCurlL`,
+  `sobolevH1VecValueEuclidL_hasRealWeakCurlOn`, `sobolevH1Vec_hasRealWeakCurlOn`,
+  `IsBoundedLipschitzDomain.integral_curl_ibp_sobolevH1Vec`,
   `IsBoundedLipschitzDomain.exists_sobolevH1Vec_trace_smul_lipschitz`,
   `lipschitzGaussGreen_unitBall3_witness`.
+
+## References
+
+* Anna Fischer, Kaja Krhač, Timo Reis, Alexander A. Wierzba, *Analysis of a coupled
+  magneto-quasistatic--mechanical model of an eddy current brake*, arXiv:2608.05606 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,33 +66,6 @@ open scoped ContDiff Convolution Distributions ENNReal InnerProductSpace Matrix 
 
 /-! ### 1. Outward Normal, Null Frontier, Full Reduced Boundary, and Exact Gauss–Green -/
 section ExactGaussGreen
-/-- Borel-measurable outward unit normal of `Ω ⊆ ℝ^d` (`TauCeti.outerNormalBorel volume ⊤ Ω`). -/
-def lipschitzOutwardNormal {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d))) :
-    EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) := TauCeti.outerNormalBorel volume ⊤ Ω
-
-/-- Unfolding definition of `lipschitzOutwardNormal`. -/
-theorem lipschitzOutwardNormal_def {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d))) :
-    lipschitzOutwardNormal Ω = TauCeti.outerNormalBorel volume ⊤ Ω := by rfl
-
-@[simp, grind =] theorem lipschitzOutwardNormal_apply {d : ℕ}
-    (Ω : Set (EuclideanSpace ℝ (Fin d))) (x : EuclideanSpace ℝ (Fin d)) :
-    lipschitzOutwardNormal Ω x = TauCeti.outerNormalBorel volume ⊤ Ω x := by rfl
-
-/-- `lipschitzOutwardNormal Ω` is Borel measurable on `ℝ^d`. -/
-theorem measurable_lipschitzOutwardNormal {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d))) :
-    Measurable (lipschitzOutwardNormal Ω) := TauCeti.measurable_outerNormalBorel
-
-private lemma norm_outerNormalBorel_le_one {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-    (Ω : Set F) (x : F) : ‖TauCeti.outerNormalBorel volume (⊤ : Opens F) Ω x‖ ≤ 1 := by
-  by_cases hx : x ∈ TauCeti.reducedBoundary volume (⊤ : Opens F) Ω
-  · rw [TauCeti.outerNormalBorel_of_mem hx, TauCeti.norm_outerNormal hx]
-  · rw [TauCeti.outerNormalBorel_of_notMem hx, norm_zero]; exact zero_le_one
-
-/-- Pointwise unit-ball bound `‖lipschitzOutwardNormal Ω x‖ ≤ 1` everywhere on `ℝ^d`. -/
-theorem norm_lipschitzOutwardNormal_le_one {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
-    (x : EuclideanSpace ℝ (Fin d)) : ‖lipschitzOutwardNormal Ω x‖ ≤ 1 :=
-  norm_outerNormalBorel_le_one Ω x
 
 private lemma ae_mem_restrict_iff_diff_null {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {s t : Set α} (ht : MeasurableSet t) : (∀ᵐ x ∂μ.restrict s, x ∈ t) ↔ μ (s \ t) = 0 := by
@@ -476,6 +459,15 @@ private lemma chart_ae_mem_reducedBoundary {Ω : Set (WithLp 2 (ℝ × E))} {L :
       (frontier Ω ∩ e ⁻¹' TauCeti.normalCylinder a b),
       x ∈ TauCeti.reducedBoundary volume (⊤ : Opens (WithLp 2 (ℝ × E))) Ω := by
   let W := WithLp 2 (ℝ × E); let m := finrank ℝ E; let U : Set W := e ⁻¹' TauCeti.normalCylinder a b
+  let νB : W → W := (TauCeti.reducedBoundary volume (⊤ : Opens W) Ω).indicator
+    (TauCeti.outerNormal volume (⊤ : Opens W) Ω)
+  have hνB_meas : Measurable νB :=
+    TauCeti.measurable_outerNormal.indicator TauCeti.measurableSet_reducedBoundary
+  have hνB_norm (x : W) : ‖νB x‖ ≤ 1 := by
+    dsimp only [νB]
+    by_cases hx : x ∈ TauCeti.reducedBoundary volume (⊤ : Opens W) Ω
+    · rw [indicator_of_mem hx, TauCeti.norm_outerNormal hx]
+    · rw [indicator_of_notMem hx, norm_zero]; exact zero_le_one
   have hΩopen : IsOpen Ω := ((Set.isLipschitzDomainWith_iff ..).1 hΩ).1
   have hdim : finrank ℝ W - 1 = m := by
     have : finrank ℝ W = 1 + m := by
@@ -494,19 +486,18 @@ private lemma chart_ae_mem_reducedBoundary {Ω : Set (WithLp 2 (ℝ × E))} {L :
     rw [Measure.restrict_apply_univ]; exact (measure_mono inter_subset_left).trans_lt
       (hdim ▸ hΩ.euclideanHausdorffMeasure_frontier_lt_top hb)⟩
   have hpair (g : W → ℝ) (v : W) (hg_cd : ContDiff ℝ ∞ g) (hg_cpt : HasCompactSupport g)
-      (hg_supp : tsupport g ⊆ U) : ∫ x, g x * ⟪v,
-        TauCeti.outerNormalBorel volume (⊤ : Opens W) Ω x - chartNormal e φ x⟫_ℝ ∂μU = 0 := by
+      (hg_supp : tsupport g ⊆ U) : ∫ x, g x * ⟪v, νB x - chartNormal e φ x⟫_ℝ ∂μU = 0 := by
     let ψ (x : W) : W := g x • v
     have hψ_cd : ContDiff ℝ 1 ψ := (hg_cd.of_le (by simp)).smul contDiff_const
     have hψ_supp : tsupport ψ ⊆ U := (tsupport_smul_subset_left g (fun _ ↦ v)).trans hg_supp
     have hGG_μU : ∫ x in Ω, LinearMap.trace ℝ W (fderiv ℝ ψ x : W →ₗ[ℝ] W) =
-        ∫ x, ⟪ψ x, TauCeti.outerNormalBorel volume (⊤ : Opens W) Ω x⟫_ℝ ∂μU := by
+        ∫ x, ⟪ψ x, νB x⟫_ℝ ∂μU := by
       rw [(hΩ.hasLocallyFinitePerimeterOn hb).integral_trace_fderiv_eq_integral_inner_outerNormal
         hψ_cd hg_cpt.smul_right (subset_univ _), hdim]
       change ∫ y in TauCeti.reducedBoundary volume (⊤ : Opens W) Ω,
           ⟪ψ y, TauCeti.outerNormal volume (⊤ : Opens W) Ω y⟫_ℝ ∂μHE[m] =
-        ∫ y in frontier Ω ∩ U, ⟪ψ y, TauCeti.outerNormalBorel volume (⊤ : Opens W) Ω y⟫_ℝ ∂μHE[m]
-      rw [← integral_indicator TauCeti.measurableSet_reducedBoundary_measurability,
+        ∫ y in frontier Ω ∩ U, ⟪ψ y, νB y⟫_ℝ ∂μHE[m]
+      rw [← integral_indicator TauCeti.measurableSet_reducedBoundary,
         ← integral_indicator
           (TauCeti.measurableSet_frontier_inter_preimage_normalCylinder Ω e a b)]
       refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
@@ -514,13 +505,13 @@ private lemma chart_ae_mem_reducedBoundary {Ω : Set (WithLp 2 (ℝ × E))} {L :
       · by_cases hyU : y ∈ U
         · rw [indicator_of_mem hyR, indicator_of_mem (show y ∈ frontier Ω ∩ U from
               ⟨TauCeti.reducedBoundary_subset_frontier hyR, hyU⟩),
-            TauCeti.outerNormalBorel_of_mem hyR]
+            show νB y = TauCeti.outerNormal volume (⊤ : Opens W) Ω y from indicator_of_mem hyR _]
         · rw [indicator_of_mem hyR,
             indicator_of_notMem (show y ∉ frontier Ω ∩ U from fun h ↦ hyU h.2),
             image_eq_zero_of_notMem_tsupport (fun hm ↦ hyU (hψ_supp hm)), inner_zero_left]
       · by_cases hyFU : y ∈ frontier Ω ∩ U
         · rw [indicator_of_notMem hyR, indicator_of_mem hyFU,
-            TauCeti.outerNormalBorel_of_notMem hyR, inner_zero_right]
+            show νB y = 0 from indicator_of_notMem hyR _, inner_zero_right]
         · rw [indicator_of_notMem hyR, indicator_of_notMem hyFU]
     obtain ⟨C, hC⟩ := hg_cpt.exists_bound_of_continuous hg_cd.continuous
     have hint_of {w : W → W} (hwm : Measurable w) (hwb : ∀ x, ‖w x‖ ≤ 1) :
@@ -533,38 +524,45 @@ private lemma chart_ae_mem_reducedBoundary {Ω : Set (WithLp 2 (ℝ × E))} {L :
           simpa [mul_one] using mul_le_mul this (hwb x) (norm_nonneg _) (by positivity))
     have hsub := sub_eq_zero.2 <| hGG_μU.symm.trans
       (chart_setIntegral_trace_fderiv_eq hΩopen hc hψ_cd hg_cpt.smul_right hψ_supp)
-    rw [← integral_sub (hint_of TauCeti.measurable_outerNormalBorel
-        (norm_outerNormalBorel_le_one Ω))
+    rw [← integral_sub (hint_of hνB_meas hνB_norm)
       (hint_of hνc_meas fun x ↦ (norm_chartNormal e φ x).le)] at hsub
     refine (integral_congr_ae (Eventually.of_forall fun x ↦ ?_)).symm.trans hsub
     simp only [ψ, real_inner_smul_left, inner_sub_right]; ring
   let B := stdOrthonormalBasis ℝ W
   have hae_coord (i : Fin (finrank ℝ W)) : ∀ᵐ x ∂μU, x ∈ U →
-      ⟪B i, TauCeti.outerNormalBorel volume (⊤ : Opens W) Ω x - chartNormal e φ x⟫_ℝ = 0 := by
-    have hint : Integrable (fun x ↦
-        ⟪B i, TauCeti.outerNormalBorel volume (⊤ : Opens W) Ω x - chartNormal e φ x⟫_ℝ) μU :=
+      ⟪B i, νB x - chartNormal e φ x⟫_ℝ = 0 := by
+    have hint : Integrable (fun x ↦ ⟪B i, νB x - chartNormal e φ x⟫_ℝ) μU :=
       Integrable.mono' (integrable_const (2 : ℝ))
         (continuous_inner.measurable.comp (measurable_const.prodMk
-          (TauCeti.measurable_outerNormalBorel.sub hνc_meas))).aestronglyMeasurable
+          (hνB_meas.sub hνc_meas))).aestronglyMeasurable
         (Eventually.of_forall fun x ↦ (abs_real_inner_le_norm _ _).trans <| by
-          rw [B.orthonormal.1 i, one_mul]; linarith [
-            norm_sub_le (TauCeti.outerNormalBorel volume (⊤ : Opens W) Ω x) (chartNormal e φ x),
-            norm_outerNormalBorel_le_one Ω x, norm_chartNormal e φ x])
+          rw [B.orthonormal.1 i, one_mul]
+          linarith [norm_sub_le (νB x) (chartNormal e φ x), hνB_norm x, norm_chartNormal e φ x])
     exact ((TauCeti.isOpen_normalCylinder a b).preimage e.continuous
       ).ae_eq_zero_of_integral_contDiff_smul_eq_zero hint.integrableOn.locallyIntegrableOn
         fun g hcd hcpt hsupp ↦ by simpa only [smul_eq_mul] using hpair g (B i) hcd hcpt hsupp
   filter_upwards [ae_all_iff.2 hae_coord,
     ae_restrict_mem (TauCeti.measurableSet_frontier_inter_preimage_normalCylinder Ω e a b)]
     with x hx hxFU
-  have hdiff0 : TauCeti.outerNormalBorel volume (⊤ : Opens W) Ω x = chartNormal e φ x :=
+  have hdiff0 : νB x = chartNormal e φ x :=
     sub_eq_zero.1 <| by
-      rw [← B.sum_repr' (TauCeti.outerNormalBorel volume (⊤ : Opens W) Ω x - chartNormal e φ x)]
+      rw [← B.sum_repr' (νB x - chartNormal e φ x)]
       exact Finset.sum_eq_zero fun i _ ↦ by rw [hx i hxFU.2, zero_smul]
   by_contra hnot
-  have h0 : ‖TauCeti.outerNormalBorel volume (⊤ : Opens W) Ω x‖ = 0 := by
-    rw [TauCeti.outerNormalBorel_of_notMem hnot, norm_zero]
+  have h0 : ‖νB x‖ = 0 := by
+    rw [show νB x = 0 from indicator_of_notMem hnot _, norm_zero]
   rw [hdiff0, norm_chartNormal] at h0; exact one_ne_zero h0
 end EpigraphGaussGreen
+
+/-- Every bounded Lipschitz domain `Ω ⊆ ℝ^d` satisfies upstream `Set.IsLipschitzDomain`. -/
+theorem IsBoundedLipschitzDomain.isLipschitzDomain {d : ℕ}
+    {Ω : Set (EuclideanSpace ℝ (Fin d))} (hΩ : IsBoundedLipschitzDomain Ω) :
+    Ω.IsLipschitzDomain (EuclideanSpace ℝ (Fin (d - 1))) := by
+  have hd : 0 < d := hΩ.dim_pos
+  obtain ⟨L, hLD, _⟩ :=
+    TauCeti.PDE.IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hd
+  exact (Set.isLipschitzDomain_image_linearIsometryEquiv_iff
+    (TauCeti.PDE.euclideanSplitEquiv hd)).1 hLD.isLipschitzDomain
 
 /-- The topological frontier of every bounded Lipschitz domain `Ω ⊆ ℝ^d` has volume zero. -/
 theorem IsBoundedLipschitzDomain.volume_frontier_eq_zero {d : ℕ}
@@ -602,12 +600,12 @@ theorem IsBoundedLipschitzDomain.ae_mem_reducedBoundary {d : ℕ}
   have hae_img : ∀ᵐ z ∂(μHE[finrank ℝ E] : Measure W).restrict (frontier (e '' Ω)),
       z ∈ TauCeti.reducedBoundary volume (⊤ : Opens W) (e '' Ω) := by
     obtain ⟨t, ec, φ, a, b, hchart, hcover⟩ := hLD.exists_finset_isLipschitzChartWith_cover hbdd
-    rw [ae_mem_restrict_iff_diff_null TauCeti.measurableSet_reducedBoundary_measurability]
+    rw [ae_mem_restrict_iff_diff_null TauCeti.measurableSet_reducedBoundary]
     refine measure_mono_null (fun z ⟨hzF, hzR⟩ ↦ by
       obtain ⟨x, hxt, hzx⟩ := mem_iUnion₂.1 (hcover hzF)
       exact mem_iUnion₂.2 ⟨x, hxt, ⟨hzF, hzx⟩, hzR⟩)
       (measure_biUnion_null_iff t.countable_toSet |>.2 fun x hx ↦
-        (ae_mem_restrict_iff_diff_null TauCeti.measurableSet_reducedBoundary_measurability).1
+        (ae_mem_restrict_iff_diff_null TauCeti.measurableSet_reducedBoundary).1
           (chart_ae_mem_reducedBoundary hLD hbdd (hchart x hx).2.2))
   have hmp_surf : MeasurePreserving e (TauCeti.PDE.euclideanSurfaceMeasure Ω)
       ((μHE[finrank ℝ E] : Measure W).restrict (frontier (e '' Ω))) := by
@@ -619,7 +617,7 @@ theorem IsBoundedLipschitzDomain.ae_mem_reducedBoundary {d : ℕ}
   have hmem := (TauCeti.mem_reducedBoundary_preimage_lie e
     (TauCeti.PDE.measurePreserving_euclideanSplitEquiv hd) (Ω := (⊤ : Opens W))
     (s := e '' Ω) (x := x)).2 hx
-  rwa [show Opens.comap (e : C(EuclideanSpace ℝ (Fin d), W)) (⊤ : Opens W) = ⊤ from rfl,
+  rwa [show Opens.comap (ContinuousMap.ofClass e) (⊤ : Opens W) = ⊤ from rfl,
     preimage_image_eq Ω e.injective] at hmem
 
 /-- Restriction of `μHE[d - 1]` to `∂*Ω` equals `TauCeti.PDE.euclideanSurfaceMeasure Ω`. -/
@@ -632,14 +630,14 @@ theorem IsBoundedLipschitzDomain.restrict_reducedBoundary_eq_euclideanSurfaceMea
     (fun _ hx ↦ absurd (TauCeti.reducedBoundary_subset_frontier hx.1) hx.2) measure_empty, ?_⟩)
   have h := hΩ.ae_mem_reducedBoundary
   rwa [TauCeti.PDE.euclideanSurfaceMeasure_def,
-    ae_mem_restrict_iff_diff_null TauCeti.measurableSet_reducedBoundary_measurability] at h
+    ae_mem_restrict_iff_diff_null TauCeti.measurableSet_reducedBoundary] at h
 
-/-- On a bounded Lipschitz domain `Ω ⊆ ℝ^d`, `‖lipschitzOutwardNormal Ω x‖ = 1` surface-a.e. -/
-theorem IsBoundedLipschitzDomain.norm_lipschitzOutwardNormal_ae {d : ℕ}
+/-- On a bounded Lipschitz domain `Ω ⊆ ℝ^d`, `‖TauCeti.outerNormal volume ⊤ Ω x‖ = 1`
+surface-a.e. -/
+theorem IsBoundedLipschitzDomain.norm_outerNormal_ae {d : ℕ}
     {Ω : Set (EuclideanSpace ℝ (Fin d))} (hΩ : IsBoundedLipschitzDomain Ω) :
-    ∀ᵐ x ∂TauCeti.PDE.euclideanSurfaceMeasure Ω, ‖lipschitzOutwardNormal Ω x‖ = 1 := by
+    ∀ᵐ x ∂TauCeti.PDE.euclideanSurfaceMeasure Ω, ‖TauCeti.outerNormal volume ⊤ Ω x‖ = 1 := by
   filter_upwards [hΩ.ae_mem_reducedBoundary] with x hx
-  rw [lipschitzOutwardNormal_apply, TauCeti.outerNormalBorel_of_mem hx]
   exact TauCeti.norm_outerNormal hx
 
 /-- **Exact Gauss–Green divergence theorem on bounded Lipschitz domains.** -/
@@ -648,7 +646,7 @@ theorem IsBoundedLipschitzDomain.integral_trace_fderiv_eq_surfaceIntegral {d : �
     {φ : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)} (hφ : ContDiff ℝ 1 φ) :
     ∫ x in Ω, LinearMap.trace ℝ (EuclideanSpace ℝ (Fin d))
         (fderiv ℝ φ x : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin d)) =
-      ∫ y, ⟪φ y, lipschitzOutwardNormal Ω y⟫_ℝ ∂TauCeti.PDE.euclideanSurfaceMeasure Ω := by
+      ∫ y, ⟪φ y, TauCeti.outerNormal volume ⊤ Ω y⟫_ℝ ∂TauCeti.PDE.euclideanSurfaceMeasure Ω := by
   have hKc : IsCompact (closure Ω) :=
     isCompact_of_isClosed_isBounded isClosed_closure (isBoundedLipschitzDomain_iff.mp hΩ).1.closure
   obtain ⟨χ, hχ, _, hχ1, hχc, _⟩ := hKc.exists_contDiff_cutoff isOpen_univ (subset_univ _)
@@ -665,134 +663,91 @@ theorem IsBoundedLipschitzDomain.integral_trace_fderiv_eq_surfaceIntegral {d : �
       rw [(h_eq_on x (subset_closure hx)).fderiv_eq]
   have hRHS : ∫ y in TauCeti.reducedBoundary volume ⊤ Ω,
         ⟪(χ • φ) y, TauCeti.outerNormal volume ⊤ Ω y⟫_ℝ ∂μHE[d - 1] =
-      ∫ y, ⟪φ y, lipschitzOutwardNormal Ω y⟫_ℝ ∂TauCeti.PDE.euclideanSurfaceMeasure Ω := by
+      ∫ y, ⟪φ y, TauCeti.outerNormal volume ⊤ Ω y⟫_ℝ ∂TauCeti.PDE.euclideanSurfaceMeasure Ω := by
     rw [← hΩ.restrict_reducedBoundary_eq_euclideanSurfaceMeasure]
-    refine setIntegral_congr_fun TauCeti.measurableSet_reducedBoundary_measurability fun y hy ↦ ?_
+    refine setIntegral_congr_fun TauCeti.measurableSet_reducedBoundary fun y hy ↦ ?_
     rw [(h_eq_on y (frontier_subset_closure
-      (TauCeti.reducedBoundary_subset_frontier hy))).eq_of_nhds,
-      lipschitzOutwardNormal_apply, TauCeti.outerNormalBorel_of_mem hy]
+      (TauCeti.reducedBoundary_subset_frontier hy))).eq_of_nhds]
   rw [hLHS, hGG, finrank_euclideanSpace_fin, hRHS]
 end ExactGaussGreen
 
 /-! ### 2. Three-Dimensional Euclidean Cross Product and `C¹` Curl Integration by Parts -/
 section CrossProductAndC1CurlIBP
-/-- The real three-dimensional vector cross product on `Euclid3`. -/
-def euclid3Cross (u v : Euclid3) : Euclid3 := WithLp.toLp 2 (u.ofLp ⨯₃ v.ofLp)
+/-- Zeroth coordinate formula `(u × v) 0 = u 1 * v 2 - u 2 * v 1` for
+`TauCeti.euclideanCrossProduct`. -/
+@[simp, grind =] theorem euclideanCrossProduct_apply_zero (u v : Euclid3) :
+    TauCeti.euclideanCrossProduct u v 0 = u 1 * v 2 - u 2 * v 1 := by
+  rw [TauCeti.euclideanCrossProduct_apply]; rfl
 
-/-- Unfolding definition of `euclid3Cross`. -/
-theorem euclid3Cross_def (u v : Euclid3) :
-    euclid3Cross u v = WithLp.toLp 2 (u.ofLp ⨯₃ v.ofLp) := by rfl
+/-- First coordinate formula `(u × v) 1 = u 2 * v 0 - u 0 * v 2` for
+`TauCeti.euclideanCrossProduct`. -/
+@[simp, grind =] theorem euclideanCrossProduct_apply_one (u v : Euclid3) :
+    TauCeti.euclideanCrossProduct u v 1 = u 2 * v 0 - u 0 * v 2 := by
+  rw [TauCeti.euclideanCrossProduct_apply]; rfl
 
-@[simp, grind =] theorem euclid3Cross_apply_zero (u v : Euclid3) :
-    euclid3Cross u v 0 = u 1 * v 2 - u 2 * v 1 := by rfl
+/-- Second coordinate formula `(u × v) 2 = u 0 * v 1 - u 1 * v 0` for
+`TauCeti.euclideanCrossProduct`. -/
+@[simp, grind =] theorem euclideanCrossProduct_apply_two (u v : Euclid3) :
+    TauCeti.euclideanCrossProduct u v 2 = u 0 * v 1 - u 1 * v 0 := by
+  rw [TauCeti.euclideanCrossProduct_apply]; rfl
 
-@[simp, grind =] theorem euclid3Cross_apply_one (u v : Euclid3) :
-    euclid3Cross u v 1 = u 2 * v 0 - u 0 * v 2 := by rfl
+/-- Skew-symmetry `u × v = -(v × u)` of `TauCeti.euclideanCrossProduct`. -/
+theorem euclideanCrossProduct_anticomm (u v : Euclid3) :
+    TauCeti.euclideanCrossProduct u v = -TauCeti.euclideanCrossProduct v u := by
+  rw [TauCeti.euclideanCrossProduct_apply, TauCeti.euclideanCrossProduct_apply, ← cross_anticomm]
+  rfl
 
-@[simp, grind =] theorem euclid3Cross_apply_two (u v : Euclid3) :
-    euclid3Cross u v 2 = u 0 * v 1 - u 1 * v 0 := by rfl
-
-@[simp] theorem euclid3Cross_zero_left (v : Euclid3) : euclid3Cross 0 v = 0 := by
-  ext i; fin_cases i <;> simp
-
-@[simp] theorem euclid3Cross_zero_right (u : Euclid3) : euclid3Cross u 0 = 0 := by
-  ext i; fin_cases i <;> simp
-
-/-- Skew-symmetry `u × v = -(v × u)` of `euclid3Cross`. -/
-theorem euclid3Cross_anticomm (u v : Euclid3) : euclid3Cross u v = -euclid3Cross v u := by
-  ext i; fin_cases i <;> simp <;> ring
-
-@[simp] theorem euclid3Cross_self (u : Euclid3) : euclid3Cross u u = 0 := by
-  ext i; fin_cases i <;> simp <;> ring
-
-theorem euclid3Cross_add_left (u₁ u₂ v : Euclid3) :
-    euclid3Cross (u₁ + u₂) v = euclid3Cross u₁ v + euclid3Cross u₂ v := by
-  ext i; fin_cases i <;> simp <;> ring
-
-theorem euclid3Cross_add_right (u v₁ v₂ : Euclid3) :
-    euclid3Cross u (v₁ + v₂) = euclid3Cross u v₁ + euclid3Cross u v₂ := by
-  ext i; fin_cases i <;> simp <;> ring
-
-theorem euclid3Cross_smul_left (c : ℝ) (u v : Euclid3) :
-    euclid3Cross (c • u) v = c • euclid3Cross u v := by ext i; fin_cases i <;> simp <;> ring
-
-theorem euclid3Cross_smul_right (c : ℝ) (u v : Euclid3) :
-    euclid3Cross u (c • v) = c • euclid3Cross u v := by ext i; fin_cases i <;> simp <;> ring
+/-- Self cross product vanishes for `TauCeti.euclideanCrossProduct`. -/
+@[simp] theorem euclideanCrossProduct_self (u : Euclid3) :
+    TauCeti.euclideanCrossProduct u u = 0 := by
+  rw [TauCeti.euclideanCrossProduct_apply, cross_self]; rfl
 
 /-- Lagrange's identity `‖u × v‖² = ‖u‖² ‖v‖² - ⟪u, v⟫²`. -/
-theorem norm_euclid3Cross_sq (u v : Euclid3) :
-    ‖euclid3Cross u v‖ ^ 2 = ‖u‖ ^ 2 * ‖v‖ ^ 2 - ⟪u, v⟫_ℝ ^ 2 := by
+theorem norm_euclideanCrossProduct_sq (u v : Euclid3) :
+    ‖TauCeti.euclideanCrossProduct u v‖ ^ 2 = ‖u‖ ^ 2 * ‖v‖ ^ 2 - ⟪u, v⟫_ℝ ^ 2 := by
   simp only [EuclideanSpace.norm_sq_eq, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
-    Fin.sum_univ_three, euclid3Cross_apply_zero, euclid3Cross_apply_one, euclid3Cross_apply_two,
-    Real.norm_eq_abs, sq_abs]; ring
-
-/-- Submultiplicativity `‖u × v‖ ≤ ‖u‖ * ‖v‖` of `euclid3Cross`. -/
-theorem norm_euclid3Cross_le (u v : Euclid3) : ‖euclid3Cross u v‖ ≤ ‖u‖ * ‖v‖ := by
-  rw [← sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _)), mul_pow,
-    norm_euclid3Cross_sq]; linarith [sq_nonneg ⟪u, v⟫_ℝ]
+    Fin.sum_univ_three, euclideanCrossProduct_apply_zero, euclideanCrossProduct_apply_one,
+    euclideanCrossProduct_apply_two, Real.norm_eq_abs, sq_abs]; ring
 
 /-- Cyclic triple-product identity `⟪a × b, c⟫ = ⟪a, b × c⟫`. -/
-theorem inner_euclid3Cross_left (a b c : Euclid3) :
-    ⟪euclid3Cross a b, c⟫_ℝ = ⟪a, euclid3Cross b c⟫_ℝ := by
+theorem inner_euclideanCrossProduct_cyclic (a b c : Euclid3) :
+    ⟪TauCeti.euclideanCrossProduct a b, c⟫_ℝ = ⟪a, TauCeti.euclideanCrossProduct b c⟫_ℝ := by
   simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Fin.sum_univ_three,
-    euclid3Cross_apply_zero, euclid3Cross_apply_one, euclid3Cross_apply_two]; ring
+    euclideanCrossProduct_apply_zero, euclideanCrossProduct_apply_one,
+    euclideanCrossProduct_apply_two]; ring
 
 /-- Skew-symmetric triple-product identity `⟪a, b × c⟫ = -⟪b × a, c⟫`. -/
-theorem inner_euclid3Cross_right (a b c : Euclid3) :
-    ⟪a, euclid3Cross b c⟫_ℝ = -⟪euclid3Cross b a, c⟫_ℝ := by
-  rw [← inner_euclid3Cross_left, euclid3Cross_anticomm, inner_neg_left]
-
-/-- Swapping the last two arguments in the scalar triple product negates it. -/
-theorem inner_euclid3Cross_swap (a b c : Euclid3) :
-    ⟪euclid3Cross a b, c⟫_ℝ = -⟪euclid3Cross a c, b⟫_ℝ := by
-  rw [inner_euclid3Cross_left, euclid3Cross_anticomm b c, inner_neg_right, inner_euclid3Cross_left]
-
-@[simp] theorem inner_euclid3Cross_self_left (a b : Euclid3) : ⟪euclid3Cross a b, a⟫_ℝ = 0 := by
-  rw [inner_euclid3Cross_swap, euclid3Cross_self, inner_zero_left, neg_zero]
-
-@[simp] theorem inner_euclid3Cross_self_right (a b : Euclid3) : ⟪euclid3Cross a b, b⟫_ℝ = 0 := by
-  rw [inner_euclid3Cross_left, euclid3Cross_self, inner_zero_right]
+theorem inner_euclideanCrossProduct_right (a b c : Euclid3) :
+    ⟪a, TauCeti.euclideanCrossProduct b c⟫_ℝ = -⟪TauCeti.euclideanCrossProduct b a, c⟫_ℝ := by
+  rw [← inner_euclideanCrossProduct_cyclic, euclideanCrossProduct_anticomm, inner_neg_left]
 
 /-- Vector triple-product ("BAC-CAB") identity `a × (b × c) = ⟪a, c⟫ • b - ⟪a, b⟫ • c`. -/
-theorem euclid3Cross_double (a b c : Euclid3) :
-    euclid3Cross a (euclid3Cross b c) = ⟪a, c⟫_ℝ • b - ⟪a, b⟫_ℝ • c := by
+theorem euclideanCrossProduct_double (a b c : Euclid3) :
+    TauCeti.euclideanCrossProduct a (TauCeti.euclideanCrossProduct b c) =
+      ⟪a, c⟫_ℝ • b - ⟪a, b⟫_ℝ • c := by
   ext i; fin_cases i <;>
-  · simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, euclid3Cross_apply_zero,
-      euclid3Cross_apply_one, euclid3Cross_apply_two, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul,
+  · simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+      euclideanCrossProduct_apply_zero, euclideanCrossProduct_apply_one,
+      euclideanCrossProduct_apply_two, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul,
       PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Fin.sum_univ_three]; ring
 
-/-- The continuous bilinear map bundling `euclid3Cross`. -/
-def euclid3CrossL : Euclid3 →L[ℝ] Euclid3 →L[ℝ] Euclid3 :=
-  LinearMap.mkContinuous₂
-    { toFun := fun u ↦ ⟨⟨fun v ↦ euclid3Cross u v, euclid3Cross_add_right u⟩,
-        fun c v ↦ euclid3Cross_smul_right c u v⟩
-      map_add' := fun u₁ u₂ ↦ LinearMap.ext fun v ↦ euclid3Cross_add_left u₁ u₂ v
-      map_smul' := fun c u ↦ LinearMap.ext fun v ↦ euclid3Cross_smul_left c u v }
-    1 fun u v ↦ by simpa [one_mul] using norm_euclid3Cross_le u v
-
-@[simp, grind =] theorem euclid3CrossL_apply (u v : Euclid3) :
-    euclid3CrossL u v = euclid3Cross u v := by rfl
-
-/-- Joint continuity of `euclid3Cross`. -/
-theorem continuous_euclid3Cross : Continuous (fun p : Euclid3 × Euclid3 ↦ euclid3Cross p.1 p.2) :=
-  euclid3CrossL.isBoundedBilinearMap.continuous
-
 /-- Divergence of a 3D `C¹` cross product: `div (u × Φ) = ⟪curl u, Φ⟫ - ⟪u, curl Φ⟫`. -/
-theorem trace_fderiv_euclid3Cross {u Φ : Euclid3 → Euclid3}
+theorem trace_fderiv_euclideanCrossProduct {u Φ : Euclid3 → Euclid3}
     (hu : ContDiff ℝ 1 u) (hΦ : ContDiff ℝ 1 Φ) (x : Euclid3) :
     LinearMap.trace ℝ Euclid3
-        (fderiv ℝ (fun y ↦ euclid3Cross (u y) (Φ y)) x : Euclid3 →ₗ[ℝ] Euclid3) =
+        (fderiv ℝ (fun y ↦ TauCeti.euclideanCrossProduct (u y) (Φ y)) x : Euclid3 →ₗ[ℝ] Euclid3) =
       ⟪classicalCurlReal u x, Φ x⟫_ℝ - ⟪u x, classicalCurlReal Φ x⟫_ℝ := by
-  have hw : ContDiff ℝ 1 (fun y ↦ euclid3Cross (u y) (Φ y)) :=
-    euclid3CrossL.isBoundedBilinearMap.contDiff.comp (hu.prodMk hΦ)
+  have hw : ContDiff ℝ 1 (fun y ↦ TauCeti.euclideanCrossProduct (u y) (Φ y)) := by
+    simpa only [Function.comp_def, TauCeti.euclideanCrossProductCLM_apply] using
+      TauCeti.euclideanCrossProductCLM.isBoundedBilinearMap.contDiff.comp (hu.prodMk hΦ)
   have htr : LinearMap.trace ℝ Euclid3
-        (fderiv ℝ (fun y ↦ euclid3Cross (u y) (Φ y)) x : Euclid3 →ₗ[ℝ] Euclid3) =
-      ∑ i : Fin 3, partialDerivReal i (fun y ↦ euclid3Cross (u y) (Φ y) i) x := by
+        (fderiv ℝ (fun y ↦ TauCeti.euclideanCrossProduct (u y) (Φ y)) x : Euclid3 →ₗ[ℝ] Euclid3) =
+      ∑ i : Fin 3, partialDerivReal i (fun y ↦ TauCeti.euclideanCrossProduct (u y) (Φ y) i) x := by
     rw [LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun (Fin 3) ℝ)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hcomp : HasFDerivAt (fun y ↦ euclid3Cross (u y) (Φ y) i)
+    have hcomp : HasFDerivAt (fun y ↦ TauCeti.euclideanCrossProduct (u y) (Φ y) i)
         ((EuclideanSpace.proj i : Euclid3 →L[ℝ] ℝ).comp
-          (fderiv ℝ (fun y ↦ euclid3Cross (u y) (Φ y)) x)) x :=
+          (fderiv ℝ (fun y ↦ TauCeti.euclideanCrossProduct (u y) (Φ y)) x)) x :=
       (EuclideanSpace.proj i : Euclid3 →L[ℝ] ℝ).hasFDerivAt.comp x
         (hw.differentiable one_ne_zero x).hasFDerivAt
     rw [show EuclideanSpace.basisFun (Fin 3) ℝ i = EuclideanSpace.single i (1 : ℝ) from by
@@ -819,57 +774,30 @@ theorem trace_fderiv_euclid3Cross {u Φ : Euclid3 → Euclid3}
       ((hdu j₁).mul (hdΦ k₁)).hasFDerivAt.fun_sub ((hdu j₂).mul (hdΦ k₂)).hasFDerivAt
     rw [partialDerivReal_apply, partialDerivReal_apply, partialDerivReal_apply, hfd.fderiv]; rfl
   rw [htr, Fin.sum_univ_three]
-  simp only [euclid3Cross_apply_zero, euclid3Cross_apply_one, euclid3Cross_apply_two, hsub, hprod,
-    PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Fin.sum_univ_three,
-    classicalCurlReal_apply_zero, classicalCurlReal_apply_one, classicalCurlReal_apply_two]; ring
+  simp only [euclideanCrossProduct_apply_zero, euclideanCrossProduct_apply_one,
+    euclideanCrossProduct_apply_two, hsub, hprod, PiLp.inner_apply, RCLike.inner_apply,
+    conj_trivial, Fin.sum_univ_three, classicalCurlReal_apply_zero, classicalCurlReal_apply_one,
+    classicalCurlReal_apply_two]; ring
 
 /-- **3D `C¹` curl integration by parts on bounded Lipschitz domains.** -/
 theorem IsBoundedLipschitzDomain.integral_curl_ibp_contDiff {Ω : Set Euclid3}
     (hΩ : IsBoundedLipschitzDomain Ω) {u Φ : Euclid3 → Euclid3}
     (hu : ContDiff ℝ 1 u) (hΦ : ContDiff ℝ 1 Φ) :
     ∫ x in Ω, (⟪classicalCurlReal u x, Φ x⟫_ℝ - ⟪u x, classicalCurlReal Φ x⟫_ℝ) =
-      -∫ y, ⟪euclid3Cross (u y) (lipschitzOutwardNormal Ω y), Φ y⟫_ℝ
+      -∫ y, ⟪TauCeti.euclideanCrossProduct (u y) (TauCeti.outerNormal volume ⊤ Ω y), Φ y⟫_ℝ
         ∂TauCeti.PDE.euclideanSurfaceMeasure Ω := by
-  have hw : ContDiff ℝ 1 (fun y ↦ euclid3Cross (u y) (Φ y)) :=
-    euclid3CrossL.isBoundedBilinearMap.contDiff.comp (hu.prodMk hΦ)
+  have hw : ContDiff ℝ 1 (fun y ↦ TauCeti.euclideanCrossProduct (u y) (Φ y)) := by
+    simpa only [Function.comp_def, TauCeti.euclideanCrossProductCLM_apply] using
+      TauCeti.euclideanCrossProductCLM.isBoundedBilinearMap.contDiff.comp (hu.prodMk hΦ)
   rw [setIntegral_congr_fun hΩ.isOpen.measurableSet fun x _ ↦
-      (trace_fderiv_euclid3Cross hu hΦ x).symm,
+      (trace_fderiv_euclideanCrossProduct hu hΦ x).symm,
     hΩ.integral_trace_fderiv_eq_surfaceIntegral hw, ← integral_neg]
-  exact integral_congr_ae (Eventually.of_forall fun y ↦ inner_euclid3Cross_swap _ _ _)
+  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+  dsimp only; rw [TauCeti.inner_euclideanCrossProduct_left, real_inner_comm (Φ y)]
 end CrossProductAndC1CurlIBP
 
-/-! ### 3. Euclidean Scalar and Vector `H¹` Frontier Trace Operators -/
+/-! ### 3. Euclidean Vector `H¹` Frontier Trace Operator -/
 section FrontierTraces
-private abbrev splitOpens {d : ℕ} (hd : 0 < d) (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
-    Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1)))) :=
-  ⟨TauCeti.PDE.euclideanSplitEquiv hd '' (Ω : Set _),
-    (TauCeti.PDE.euclideanSplitEquiv hd).toHomeomorph.isOpenMap _ Ω.isOpen⟩
-
-private lemma splitOpens_eq_preimage {d : ℕ} (hd : 0 < d) (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
-    (splitOpens hd Ω : Set _) =
-      (TauCeti.PDE.euclideanSplitEquiv hd).toAffineIsometryEquiv.symm ⁻¹' (Ω : Set _) :=
-  (TauCeti.PDE.euclideanSplitEquiv hd).toEquiv.image_eq_preimage_symm _
-
-private lemma preimage_splitOpens {d : ℕ} (hd : 0 < d) (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
-    (Ω : Set _) =
-      (TauCeti.PDE.euclideanSplitEquiv hd).toAffineIsometryEquiv ⁻¹' (splitOpens hd Ω : Set _) :=
-  ((TauCeti.PDE.euclideanSplitEquiv hd).injective.preimage_image _).symm
-
-private lemma measurePreserving_euclideanSplitEquiv_surface {d : ℕ} (hd : 0 < d)
-    (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
-    MeasurePreserving (TauCeti.PDE.euclideanSplitEquiv hd)
-      (TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d))))
-      ((μHE[finrank ℝ (EuclideanSpace ℝ (Fin (d - 1)))] :
-          Measure (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (d - 1))))).restrict
-        (frontier (splitOpens hd Ω : Set _))) := by
-  let e := TauCeti.PDE.euclideanSplitEquiv hd
-  rw [finrank_euclideanSpace_fin, TauCeti.PDE.euclideanSurfaceMeasure_def]
-  change MeasurePreserving e ((μHE[d - 1]).restrict (frontier (Ω : Set _)))
-    ((μHE[d - 1]).restrict (frontier (e '' (Ω : Set _))))
-  rw [← preimage_frontier_image_lie e (Ω : Set _)]
-  exact (measurePreserving_affineIsometryEquiv_eucH (d - 1)
-    e.toAffineIsometryEquiv).restrict_preimage isClosed_frontier.measurableSet
-
 private def singleCompLpL {d : ℕ} {α : Type*} [MeasurableSpace α] (μ : Measure α) (i : Fin d) :
     Lp ℝ 2 μ →L[ℝ] Lp (EuclideanSpace ℝ (Fin d)) 2 μ :=
   (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ)
@@ -890,70 +818,34 @@ private lemma sum_singleCompLpL_apply_ae {d : ℕ} {α : Type*} [MeasurableSpace
       if j = i then f i x else 0 := by
     change (singleCompLpL μ i (f i) x) j = _; rw [hcomp i]; simp [PiLp.single_apply]
   simp only [hterm, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-variable {d : ℕ} (hd : 0 < d) {Ω : Opens (EuclideanSpace ℝ (Fin d))}
+
+variable {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
   (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d))))
-/-- **Euclidean scalar `H¹` frontier trace operator** `W^{1,2}(Ω) →L[ℝ] L²(∂Ω, σ_Ω)`. -/
-def euclidFrontierTraceL : TauCeti.W1p volume Ω 2 →L[ℝ]
-    Lp ℝ 2 (TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
-  let hEx := TauCeti.PDE.IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hd
-  ((Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := 2) ℝ (TauCeti.PDE.euclideanSplitEquiv hd)
-      (measurePreserving_euclideanSplitEquiv_surface hd Ω)).toContinuousLinearMap).comp
-    ((TauCeti.W1p.frontierTrace (Ω := splitOpens hd Ω) (p := 2) (by simp)
-        hEx.choose_spec.1 hEx.choose_spec.2).comp
-      (TauCeti.W1p.compAffineIsometryEquivL (p := 2)
-        (TauCeti.PDE.euclideanSplitEquiv hd).toAffineIsometryEquiv.symm
-        (splitOpens_eq_preimage hd Ω)))
 
-/-- Trace compatibility with `ContinuousOn f (closure Ω)` for `euclidFrontierTraceL`. -/
-theorem euclidFrontierTraceL_ae_eq_of_continuousOn {u : TauCeti.W1p volume Ω 2}
-    {f : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hf : ContinuousOn f (closure (Ω : Set (EuclideanSpace ℝ (Fin d)))))
-    (hu : TauCeti.W1p.value u =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] f) :
-    euclidFrontierTraceL hd hΩ u =ᵐ[
-      TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))] f := by
-  let e := (TauCeti.PDE.euclideanSplitEquiv hd).toAffineIsometryEquiv
-  let hEx := TauCeti.PDE.IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hd
-  let hmp := measurePreserving_euclideanSplitEquiv_surface hd Ω
-  let u' := TauCeti.W1p.compAffineIsometryEquivL e.symm (splitOpens_eq_preimage hd Ω) u
-  have hsymm (x) : e.symm (TauCeti.PDE.euclideanSplitEquiv hd x) = x := e.symm_apply_apply x
-  have hcl : MapsTo e.symm (closure (splitOpens hd Ω : Set _)) (closure (Ω : Set _)) := fun y hy ↦
-    by change y ∈ closure ((TauCeti.PDE.euclideanSplitEquiv hd).toHomeomorph '' (Ω : Set _)) at hy
-       rw [← (TauCeti.PDE.euclideanSplitEquiv hd).toHomeomorph.image_closure] at hy
-       rcases hy with ⟨x, hx, rfl⟩; change e.symm (TauCeti.PDE.euclideanSplitEquiv hd x) ∈ _
-       rwa [hsymm x]
-  have hmp_vol : MeasurePreserving e.symm
-      (volume.restrict (splitOpens hd Ω : Set _)) (volume.restrict (Ω : Set _)) := by
-    have h1 := (measurePreserving_affineIsometryEquiv_vol e.symm).restrict_preimage
-      Ω.isOpen.measurableSet
-    rwa [(splitOpens_eq_preimage hd Ω).symm] at h1
-  have htr' := TauCeti.W1p.frontierTrace_ae_eq_of_continuousOn (Ω := splitOpens hd Ω) (p := 2)
-    (by simp) hEx.choose_spec.1 hEx.choose_spec.2 (hf.comp e.symm.continuous.continuousOn hcl)
-    ((TauCeti.W1p.value_compAffineIsometryEquivL_ae e.symm (splitOpens_eq_preimage hd Ω) u).trans
-      (hmp_vol.quasiMeasurePreserving.ae hu))
-  filter_upwards [Lp.coeFn_compMeasurePreserving (TauCeti.W1p.frontierTrace (Ω := splitOpens hd Ω)
-      (p := 2) (by simp) hEx.choose_spec.1 hEx.choose_spec.2 u') hmp,
-    hmp.quasiMeasurePreserving.ae htr'] with x hx1 hx2
-  change (Lp.compMeasurePreserving (TauCeti.PDE.euclideanSplitEquiv hd) hmp
-    (TauCeti.W1p.frontierTrace (Ω := splitOpens hd Ω) (p := 2) (by simp)
-      hEx.choose_spec.1 hEx.choose_spec.2 u')) x = f x
-  rw [hx1, Function.comp_apply, hx2, Function.comp_apply, hsymm x]
-
-/-- **Euclidean vector `H¹` frontier trace operator** `SobolevH1Vec Ω →L[ℝ] L²(∂Ω, ℝ^d)`. -/
+/-- **Euclidean vector `H¹` frontier trace operator** `SobolevH1Vec Ω →L[ℝ] L²(∂Ω, ℝ^d)`, built
+componentwise from `TauCeti.W1p.frontierTraceOfIsLipschitzDomain`. -/
 def vecEuclidFrontierTraceL : TauCeti.PDE.SobolevH1Vec Ω →L[ℝ]
     Lp (EuclideanSpace ℝ (Fin d)) 2
-      (TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
-  ∑ i : Fin d, (singleCompLpL
-    (TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) i).comp
-      ((euclidFrontierTraceL hd hΩ).comp (PiLp.proj 2 (fun _ : Fin d ↦ TauCeti.W1p volume Ω 2) i))
+      ((μHE[finrank ℝ (EuclideanSpace ℝ (Fin d)) - 1] :
+          Measure (EuclideanSpace ℝ (Fin d))).restrict
+        (frontier (Ω : Set (EuclideanSpace ℝ (Fin d))))) :=
+  ∑ i : Fin d, (singleCompLpL _ i).comp
+    ((TauCeti.W1p.frontierTraceOfIsLipschitzDomain (by simp) hΩ.isLipschitzDomain
+        (isBoundedLipschitzDomain_iff.mp hΩ).1).comp
+      (PiLp.proj 2 (fun _ : Fin d ↦ TauCeti.W1p volume Ω 2) i))
 
 /-- Coordinatewise a.e. formula for `vecEuclidFrontierTraceL`. -/
 theorem vecEuclidFrontierTraceL_apply_ae (u : TauCeti.PDE.SobolevH1Vec Ω) :
     ∀ᵐ y ∂TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d))),
-      vecEuclidFrontierTraceL hd hΩ u y =
-        WithLp.toLp 2 (fun i : Fin d ↦ euclidFrontierTraceL hd hΩ (u i) y) := by
-  rw [show vecEuclidFrontierTraceL hd hΩ u = ∑ i : Fin d, singleCompLpL
-        (TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))) i
-        (euclidFrontierTraceL hd hΩ (u i)) from by
+      vecEuclidFrontierTraceL hΩ u y = WithLp.toLp 2 (fun i : Fin d ↦
+        TauCeti.W1p.frontierTraceOfIsLipschitzDomain (by simp) hΩ.isLipschitzDomain
+          (isBoundedLipschitzDomain_iff.mp hΩ).1 (u i) y) := by
+  have hμ : TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d))) =
+      (μHE[finrank ℝ (EuclideanSpace ℝ (Fin d)) - 1]).restrict (frontier (Ω : Set _)) := by
+    rw [finrank_euclideanSpace_fin, TauCeti.PDE.euclideanSurfaceMeasure_def]
+  rw [hμ, show vecEuclidFrontierTraceL hΩ u = ∑ i : Fin d, singleCompLpL _ i
+        (TauCeti.W1p.frontierTraceOfIsLipschitzDomain (by simp) hΩ.isLipschitzDomain
+          (isBoundedLipschitzDomain_iff.mp hΩ).1 (u i)) from by
       simp only [vecEuclidFrontierTraceL, FunLike.coe_sum, Finset.sum_apply,
         ContinuousLinearMap.comp_apply, PiLp.proj_apply]]
   exact sum_singleCompLpL_apply_ae _ _
@@ -964,12 +856,22 @@ theorem vecEuclidFrontierTraceL_ae_eq_of_continuousOn {u : TauCeti.PDE.SobolevH1
     (hf : ContinuousOn f (closure (Ω : Set (EuclideanSpace ℝ (Fin d)))))
     (hu : ∀ i : Fin d, TauCeti.W1p.value (u i) =ᵐ[
       volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] fun x ↦ f x i) :
-    vecEuclidFrontierTraceL hd hΩ u =ᵐ[
+    vecEuclidFrontierTraceL hΩ u =ᵐ[
       TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))] f := by
-  filter_upwards [vecEuclidFrontierTraceL_apply_ae hd hΩ u,
-    ae_all_iff.2 fun i : Fin d ↦ euclidFrontierTraceL_ae_eq_of_continuousOn hd hΩ
+  have hμ : TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d))) =
+      (μHE[finrank ℝ (EuclideanSpace ℝ (Fin d)) - 1]).restrict (frontier (Ω : Set _)) := by
+    rw [finrank_euclideanSpace_fin, TauCeti.PDE.euclideanSurfaceMeasure_def]
+  have htr (i : Fin d) :
+      TauCeti.W1p.frontierTraceOfIsLipschitzDomain (by simp) hΩ.isLipschitzDomain
+        (isBoundedLipschitzDomain_iff.mp hΩ).1 (u i) =ᵐ[
+          TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set (EuclideanSpace ℝ (Fin d)))]
+        fun x ↦ f x i := by
+    rw [hμ]
+    exact TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn (by simp)
+      hΩ.isLipschitzDomain (isBoundedLipschitzDomain_iff.mp hΩ).1
       ((EuclideanSpace.proj i : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ).continuous.comp_continuousOn hf)
-      (hu i)] with y hy hfi
+      (hu i)
+  filter_upwards [vecEuclidFrontierTraceL_apply_ae hΩ u, ae_all_iff.2 htr] with y hy hfi
   rw [hy]; ext i; exact hfi i
 end FrontierTraces
 
@@ -980,7 +882,7 @@ def sobolevH1VecValueEuclidL {d : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin d)))
     TauCeti.PDE.SobolevH1Vec Ω →L[ℝ]
       Lp (EuclideanSpace ℝ (Fin d)) 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
   ∑ i : Fin d, (singleCompLpL (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) i).comp
-    (TauCeti.W1p.valueL.comp (PiLp.proj 2 (fun _ : Fin d ↦ TauCeti.W1p volume Ω 2) i))
+    (TauCeti.W1p.value.comp (PiLp.proj 2 (fun _ : Fin d ↦ TauCeti.W1p volume Ω 2) i))
 
 /-- Coordinatewise a.e. formula for `sobolevH1VecValueEuclidL`. -/
 theorem sobolevH1VecValueEuclidL_apply_ae {d : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin d)))
@@ -991,7 +893,7 @@ theorem sobolevH1VecValueEuclidL_apply_ae {d : ℕ} (Ω : Opens (EuclideanSpace 
         singleCompLpL (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) i
           (TauCeti.W1p.value (u i)) from by
       simp only [sobolevH1VecValueEuclidL, FunLike.coe_sum, Finset.sum_apply,
-        ContinuousLinearMap.comp_apply, TauCeti.W1p.valueL_apply, PiLp.proj_apply]]
+        ContinuousLinearMap.comp_apply, PiLp.proj_apply]]
   exact sum_singleCompLpL_apply_ae _ _
 
 /-- Bounded weak curl operator `curl : H¹(Ω; ℝ³) →L[ℝ] L²(Ω; ℝ³)` on `SobolevH1Vec Ω`. -/
@@ -1136,87 +1038,45 @@ theorem sobolevH1Vec_hasRealWeakCurlOn (Ω : Opens Euclid3) (u : TauCeti.PDE.Sob
   have hae := sobolevH1VecValueEuclidL_apply_ae Ω u; refine ⟨h.1.ae_eq hae, h.2.1, fun Φ hΦ ↦ ?_⟩
   rw [← h.2.2 Φ hΦ]; refine integral_congr_ae ?_; filter_upwards [hae] with x hx; rw [hx]
 
-private lemma crossNormal_memLp {Ω : Set Euclid3}
-    (f : Lp Euclid3 2 (TauCeti.PDE.euclideanSurfaceMeasure Ω)) :
-    MemLp (fun y ↦ euclid3Cross (f y) (lipschitzOutwardNormal Ω y)) 2
-      (TauCeti.PDE.euclideanSurfaceMeasure Ω) :=
-  (Lp.memLp f).of_le (continuous_euclid3Cross.comp_aestronglyMeasurable
-      ((Lp.aestronglyMeasurable f).prodMk
-        (measurable_lipschitzOutwardNormal Ω).aestronglyMeasurable))
-    (Eventually.of_forall fun y ↦ (norm_euclid3Cross_le _ _).trans <| by
-      simpa [mul_one] using mul_le_mul_of_nonneg_left
-        (norm_lipschitzOutwardNormal_le_one Ω y) (norm_nonneg _))
+private lemma crossNormal_memLp {Ω : Set Euclid3} (hΩ : IsBoundedLipschitzDomain Ω)
+    (f : Lp Euclid3 2 ((μHE[finrank ℝ Euclid3 - 1] : Measure Euclid3).restrict (frontier Ω))) :
+    MemLp (fun y ↦ TauCeti.euclideanCrossProduct (f y) (TauCeti.outerNormal volume ⊤ Ω y)) 2
+      ((μHE[finrank ℝ Euclid3 - 1] : Measure Euclid3).restrict (frontier Ω)) := by
+  have hnorm : ∀ᵐ y ∂((μHE[finrank ℝ Euclid3 - 1] : Measure Euclid3).restrict (frontier Ω)),
+      ‖TauCeti.outerNormal volume ⊤ Ω y‖ = 1 := by
+    rw [finrank_euclideanSpace_fin, ← TauCeti.PDE.euclideanSurfaceMeasure_def]
+    exact hΩ.norm_outerNormal_ae
+  refine (Lp.memLp f).of_le
+    ((Continuous.euclideanCrossProduct continuous_fst continuous_snd).comp_aestronglyMeasurable
+      ((Lp.aestronglyMeasurable f).prodMk TauCeti.measurable_outerNormal.aestronglyMeasurable)) ?_
+  filter_upwards [hnorm] with y hy
+  exact (TauCeti.norm_euclideanCrossProduct_le _ _).trans <| by rw [hy, mul_one]
 
-private def crossNormalLpL {Ω : Set Euclid3} :
-    Lp Euclid3 2 (TauCeti.PDE.euclideanSurfaceMeasure Ω) →L[ℝ]
-      Lp Euclid3 2 (TauCeti.PDE.euclideanSurfaceMeasure Ω) := LinearMap.mkContinuous
-  { toFun := fun f ↦ (crossNormal_memLp f).toLp _
-    map_add' := fun f g ↦ Lp.ext <| by
-      filter_upwards [(crossNormal_memLp (f + g)).coeFn_toLp,
-        Lp.coeFn_add ((crossNormal_memLp f).toLp _) ((crossNormal_memLp g).toLp _),
-        (crossNormal_memLp f).coeFn_toLp, (crossNormal_memLp g).coeFn_toLp, Lp.coeFn_add f g]
-        with y hfg hadd hf hg hfg'
-      rw [hfg, hadd, Pi.add_apply, hf, hg, hfg', Pi.add_apply, euclid3Cross_add_left]
-    map_smul' := fun c f ↦ Lp.ext <| by
-      filter_upwards [(crossNormal_memLp (c • f)).coeFn_toLp,
-        Lp.coeFn_smul c ((crossNormal_memLp f).toLp _),
-        (crossNormal_memLp f).coeFn_toLp, Lp.coeFn_smul c f] with y hcf hsm hf hcf'
-      rw [hcf, RingHom.id_apply, hsm, Pi.smul_apply, hf, hcf', Pi.smul_apply,
-        euclid3Cross_smul_left] } 1 fun f ↦ by
+private def crossNormalLpL {Ω : Set Euclid3} (hΩ : IsBoundedLipschitzDomain Ω) :
+    Lp Euclid3 2 ((μHE[finrank ℝ Euclid3 - 1] : Measure Euclid3).restrict (frontier Ω)) →L[ℝ]
+      Lp Euclid3 2 ((μHE[finrank ℝ Euclid3 - 1] : Measure Euclid3).restrict (frontier Ω)) :=
+  LinearMap.mkContinuous
+    { toFun := fun f ↦ (crossNormal_memLp hΩ f).toLp _
+      map_add' := fun f g ↦ Lp.ext <| by
+        filter_upwards [(crossNormal_memLp hΩ (f + g)).coeFn_toLp,
+          Lp.coeFn_add ((crossNormal_memLp hΩ f).toLp _) ((crossNormal_memLp hΩ g).toLp _),
+          (crossNormal_memLp hΩ f).coeFn_toLp, (crossNormal_memLp hΩ g).coeFn_toLp,
+          Lp.coeFn_add f g] with y hfg hadd hf hg hfg'
+        rw [hfg, hadd, Pi.add_apply, hf, hg, hfg', Pi.add_apply, map_add, LinearMap.add_apply]
+      map_smul' := fun c f ↦ Lp.ext <| by
+        filter_upwards [(crossNormal_memLp hΩ (c • f)).coeFn_toLp,
+          Lp.coeFn_smul c ((crossNormal_memLp hΩ f).toLp _),
+          (crossNormal_memLp hΩ f).coeFn_toLp, Lp.coeFn_smul c f] with y hcf hsm hf hcf'
+        rw [hcf, RingHom.id_apply, hsm, Pi.smul_apply, hf, hcf', Pi.smul_apply, map_smul,
+          LinearMap.smul_apply] } 1 fun f ↦ by
+    have hnorm : ∀ᵐ y ∂((μHE[finrank ℝ Euclid3 - 1] : Measure Euclid3).restrict (frontier Ω)),
+        ‖TauCeti.outerNormal volume ⊤ Ω y‖ = 1 := by
+      rw [finrank_euclideanSpace_fin, ← TauCeti.PDE.euclideanSurfaceMeasure_def]
+      exact hΩ.norm_outerNormal_ae
     rw [one_mul]; refine Lp.norm_le_norm_of_ae_le ?_
-    filter_upwards [(crossNormal_memLp f).coeFn_toLp] with y hy
-    change ‖((crossNormal_memLp f).toLp _) y‖ ≤ ‖f y‖; rw [hy]
-    exact (norm_euclid3Cross_le _ _).trans <| by
-      simpa [mul_one] using mul_le_mul_of_nonneg_left
-        (norm_lipschitzOutwardNormal_le_one Ω y) (norm_nonneg _)
-section AffineComp
-variable {F F' : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F] [NormedAddCommGroup F'] [InnerProductSpace ℝ F']
-  [FiniteDimensional ℝ F'] [MeasurableSpace F'] [BorelSpace F']
-private lemma compAffineIsometryEquivL_surjective {U : Opens F} {V : Opens F'} (g : F ≃ᵃⁱ[ℝ] F')
-    (hUV : (U : Set F) = g ⁻¹' V) (hVU : (V : Set F') = g.symm ⁻¹' U) :
-    Function.Surjective (TauCeti.W1p.compAffineIsometryEquivL (p := 2) g hUV) := fun u ↦ by
-  let u' := TauCeti.W1p.compAffineIsometryEquivL (p := 2) g.symm hVU u
-  have hmp : MeasurePreserving g (volume.restrict (U : Set F)) (volume.restrict (V : Set F')) := by
-    have h1 := (measurePreserving_affineIsometryEquiv_vol g).restrict_preimage
-      V.isOpen.measurableSet; rwa [← hUV] at h1
-  refine ⟨u', TauCeti.W1p.ext_value (Lp.ext ?_)⟩
-  filter_upwards [TauCeti.W1p.value_compAffineIsometryEquivL_ae g hUV u',
-    hmp.quasiMeasurePreserving.ae (TauCeti.W1p.value_compAffineIsometryEquivL_ae g.symm hVU u)]
-    with x h1 h2; rw [h1, h2, g.symm_apply_apply]
-
-private lemma compAffineIsometryEquivL_ofTestFunction {U : Opens F} {V : Opens F'} (e : F ≃ₗᵢ[ℝ] F')
-    (hUV : (U : Set F) = e.toAffineIsometryEquiv ⁻¹' V) (ψ : 𝓓((⊤ : Opens F'), ℝ)) :
-    TauCeti.W1p.restrictL (le_top : U ≤ ⊤) (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2
-        (e.toContinuousLinearEquiv.symm.transportTestFunction (mapsTo_univ _ _) ψ)) =
-      TauCeti.W1p.compAffineIsometryEquivL (p := 2) e.toAffineIsometryEquiv hUV
-        (TauCeti.W1p.restrictL (le_top : V ≤ ⊤) (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 ψ)) := by
-  have hmp : MeasurePreserving e.toAffineIsometryEquiv
-      (volume.restrict (U : Set F)) (volume.restrict (V : Set F')) := by
-    have h1 := (measurePreserving_affineIsometryEquiv_vol e.toAffineIsometryEquiv).restrict_preimage
-      V.isOpen.measurableSet; rwa [← hUV] at h1
-  refine TauCeti.W1p.ext_value (Lp.ext ?_)
-  filter_upwards [TauCeti.W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := 2)
-      (le_top : U ≤ ⊤) _,
-    TauCeti.W1p.value_compAffineIsometryEquivL_ae (p := 2) e.toAffineIsometryEquiv hUV _,
-    hmp.quasiMeasurePreserving.ae (TauCeti.W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume)
-      (p := 2) (le_top : V ≤ ⊤) ψ)] with x h1 h2 h3
-  rw [h1, h2, h3]; simp [ContinuousLinearEquiv.transportTestFunction_apply]
-end AffineComp
-private lemma denseRange_w1p_euclid_of_testFunction {d : ℕ} (hd : 0 < d)
-    {Ω : Opens (EuclideanSpace ℝ (Fin d))}
-    (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
-    DenseRange (fun φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin d))), ℝ) ↦
-      TauCeti.W1p.restrictL (le_top : Ω ≤ ⊤) (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 φ)) := by
-  let e := TauCeti.PDE.euclideanSplitEquiv hd; obtain ⟨L, hLD, hbdd⟩ :=
-    TauCeti.PDE.IsBoundedLipschitzDomain.exists_isLipschitzDomainWith_image hΩ hd
-  refine ((compAffineIsometryEquivL_surjective e.toAffineIsometryEquiv
-      (preimage_splitOpens hd Ω) (splitOpens_eq_preimage hd Ω)).denseRange.comp
-    (TauCeti.W1p.denseRange_restrictL_ofTestFunctionₗ_top (Ω := splitOpens hd Ω) (p := 2)
-      (by simp) hLD hbdd) (TauCeti.W1p.compAffineIsometryEquivL (p := 2) e.toAffineIsometryEquiv
-        (preimage_splitOpens hd Ω)).continuous).mono ?_
-  rintro _ ⟨ψ, rfl⟩
-  exact ⟨_, compAffineIsometryEquivL_ofTestFunction e (preimage_splitOpens hd Ω) ψ⟩
+    filter_upwards [(crossNormal_memLp hΩ f).coeFn_toLp, hnorm] with y hy hny
+    change ‖((crossNormal_memLp hΩ f).toLp _) y‖ ≤ ‖f y‖; rw [hy]
+    exact (TauCeti.norm_euclideanCrossProduct_le _ _).trans <| by rw [hny, mul_one]
 
 private lemma sobolevH1VecCurlL_ofTestFunction_ae (Ω : Opens Euclid3)
     (χ : Fin 3 → 𝓓((⊤ : Opens Euclid3), ℝ)) :
@@ -1253,13 +1113,17 @@ private lemma curl_ibp_lhs_eq (Ω : Opens Euclid3) (a b : TauCeti.PDE.SobolevH1V
 
 private lemma curl_ibp_rhs_eq {Ω : Opens Euclid3}
     (hΩ : IsBoundedLipschitzDomain (Ω : Set Euclid3)) (a b : TauCeti.PDE.SobolevH1Vec Ω) :
-    (-∫ y, ⟪euclid3Cross (vecEuclidFrontierTraceL (by omega) hΩ a y)
-        (lipschitzOutwardNormal (Ω : Set Euclid3) y), vecEuclidFrontierTraceL (by omega) hΩ b y⟫_ℝ
+    (-∫ y, ⟪TauCeti.euclideanCrossProduct (vecEuclidFrontierTraceL hΩ a y)
+        (TauCeti.outerNormal volume ⊤ (Ω : Set Euclid3) y), vecEuclidFrontierTraceL hΩ b y⟫_ℝ
       ∂TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set Euclid3)) =
-      -⟪crossNormalLpL (vecEuclidFrontierTraceL (by omega) hΩ a),
-        vecEuclidFrontierTraceL (by omega) hΩ b⟫_ℝ := by
-  rw [L2.inner_def]; congr 1; exact integral_congr_ae (by
-    filter_upwards [(crossNormal_memLp (vecEuclidFrontierTraceL (by omega) hΩ a)).coeFn_toLp]
+      -⟪crossNormalLpL hΩ (vecEuclidFrontierTraceL hΩ a),
+        vecEuclidFrontierTraceL hΩ b⟫_ℝ := by
+  have hμ : TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set Euclid3) =
+      (μHE[finrank ℝ Euclid3 - 1]).restrict (frontier (Ω : Set Euclid3)) := by
+    rw [finrank_euclideanSpace_fin, TauCeti.PDE.euclideanSurfaceMeasure_def]
+  rw [hμ, L2.inner_def]
+  congr 1; exact integral_congr_ae (by
+    filter_upwards [(crossNormal_memLp hΩ (vecEuclidFrontierTraceL hΩ a)).coeFn_toLp]
       with y hy; exact congrArg (fun z ↦ ⟪z, _⟫_ℝ) hy.symm)
 
 private lemma curl_ibp_inner_ofTestFunction {Ω : Opens Euclid3}
@@ -1268,8 +1132,8 @@ private lemma curl_ibp_inner_ofTestFunction {Ω : Opens Euclid3}
       fun i ↦ TauCeti.W1p.restrictL le_top (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 (χ i))
     ⟪sobolevH1VecCurlL Ω (mk φ), sobolevH1VecValueEuclidL Ω (mk ψ)⟫_ℝ -
         ⟪sobolevH1VecValueEuclidL Ω (mk φ), sobolevH1VecCurlL Ω (mk ψ)⟫_ℝ =
-      -⟪crossNormalLpL (vecEuclidFrontierTraceL (by omega) hΩ (mk φ)),
-        vecEuclidFrontierTraceL (by omega) hΩ (mk ψ)⟫_ℝ := by
+      -⟪crossNormalLpL hΩ (vecEuclidFrontierTraceL hΩ (mk φ)),
+        vecEuclidFrontierTraceL hΩ (mk ψ)⟫_ℝ := by
   intro mk; let vecOf (χ : Fin 3 → 𝓓((⊤ : Opens Euclid3), ℝ)) (x : Euclid3) : Euclid3 :=
     WithLp.toLp 2 fun i ↦ χ i x
   have hcd (χ) : ContDiff ℝ 1 (vecOf χ) :=
@@ -1281,9 +1145,9 @@ private lemma curl_ibp_inner_ofTestFunction {Ω : Opens Euclid3}
       ae_all_iff.2 fun i : Fin 3 ↦ TauCeti.W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume)
         (p := 2) (le_top : Ω ≤ ⊤) (χ i)] with x hx hi
     rw [hx]; ext i; exact hi i
-  have htr (χ) : vecEuclidFrontierTraceL (by omega) hΩ (mk χ) =ᵐ[
+  have htr (χ) : vecEuclidFrontierTraceL hΩ (mk χ) =ᵐ[
       TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set Euclid3)] vecOf χ :=
-    vecEuclidFrontierTraceL_ae_eq_of_continuousOn (by omega) hΩ (hcd χ).continuous.continuousOn
+    vecEuclidFrontierTraceL_ae_eq_of_continuousOn hΩ (hcd χ).continuous.continuousOn
       fun i ↦ TauCeti.W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := 2)
         (le_top : Ω ≤ ⊤) (χ i)
   refine (curl_ibp_lhs_eq Ω (mk φ) (mk ψ)).symm.trans <| (integral_congr_ae (by
@@ -1299,26 +1163,28 @@ theorem IsBoundedLipschitzDomain.integral_curl_ibp_sobolevH1Vec {Ω : Opens Eucl
     (hΩ : IsBoundedLipschitzDomain (Ω : Set Euclid3)) (u Φ : TauCeti.PDE.SobolevH1Vec Ω) :
     ∫ x in (Ω : Set Euclid3), (⟪sobolevH1VecCurlL Ω u x, sobolevH1VecValueEuclidL Ω Φ x⟫_ℝ -
         ⟪sobolevH1VecValueEuclidL Ω u x, sobolevH1VecCurlL Ω Φ x⟫_ℝ) =
-      -∫ y, ⟪euclid3Cross (vecEuclidFrontierTraceL (by omega) hΩ u y)
-          (lipschitzOutwardNormal (Ω : Set Euclid3) y), vecEuclidFrontierTraceL (by omega) hΩ Φ y⟫_ℝ
+      -∫ y, ⟪TauCeti.euclideanCrossProduct (vecEuclidFrontierTraceL hΩ u y)
+          (TauCeti.outerNormal volume ⊤ (Ω : Set Euclid3) y), vecEuclidFrontierTraceL hΩ Φ y⟫_ℝ
         ∂TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set Euclid3) := by
   let mk (χ : Fin 3 → 𝓓((⊤ : Opens Euclid3), ℝ)) : TauCeti.PDE.SobolevH1Vec Ω := WithLp.toLp 2
     fun i ↦ TauCeti.W1p.restrictL le_top (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 (χ i))
   have hdense : DenseRange mk := (WithLp.equiv 2 _).symm.surjective.denseRange.comp
-    (DenseRange.piMap fun _ ↦ denseRange_w1p_euclid_of_testFunction (by omega : 0 < 3) hΩ)
+    (DenseRange.piMap fun _ ↦
+      TauCeti.W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain (by simp)
+        hΩ.isLipschitzDomain (isBoundedLipschitzDomain_iff.mp hΩ).1)
     (PiLp.continuous_toLp 2 _)
   have hfinal : ⟪sobolevH1VecCurlL Ω u, sobolevH1VecValueEuclidL Ω Φ⟫_ℝ -
         ⟪sobolevH1VecValueEuclidL Ω u, sobolevH1VecCurlL Ω Φ⟫_ℝ =
-      -⟪crossNormalLpL (vecEuclidFrontierTraceL (by omega) hΩ u),
-        vecEuclidFrontierTraceL (by omega) hΩ Φ⟫_ℝ := hdense.induction_on Φ
+      -⟪crossNormalLpL hΩ (vecEuclidFrontierTraceL hΩ u),
+        vecEuclidFrontierTraceL hΩ Φ⟫_ℝ := hdense.induction_on Φ
     (isClosed_eq ((continuous_const.inner (sobolevH1VecValueEuclidL Ω).continuous).sub
         (continuous_const.inner (sobolevH1VecCurlL Ω).continuous))
-      ((continuous_const.inner (vecEuclidFrontierTraceL (by omega) hΩ).continuous).neg))
+      ((continuous_const.inner (vecEuclidFrontierTraceL hΩ).continuous).neg))
     fun ψ ↦ hdense.induction_on u
       (isClosed_eq (((sobolevH1VecCurlL Ω).continuous.inner continuous_const).sub
           ((sobolevH1VecValueEuclidL Ω).continuous.inner continuous_const))
-        (((crossNormalLpL.continuous.comp
-          (vecEuclidFrontierTraceL (by omega) hΩ).continuous).inner continuous_const).neg))
+        ((((crossNormalLpL hΩ).continuous.comp
+          (vecEuclidFrontierTraceL hΩ).continuous).inner continuous_const).neg))
       fun φ ↦ curl_ibp_inner_ofTestFunction hΩ φ ψ
   exact (curl_ibp_lhs_eq Ω u Φ).trans (hfinal.trans (curl_ibp_rhs_eq hΩ u Φ).symm)
 
@@ -1327,7 +1193,7 @@ theorem IsBoundedLipschitzDomain.exists_sobolevH1Vec_trace_smul_lipschitz
     {Ω : Opens Euclid3} (hΩ : IsBoundedLipschitzDomain (Ω : Set Euclid3))
     {ζ : Euclid3 → ℝ} (hζ : ∃ L : ℝ≥0, LipschitzOnWith L ζ (frontier (Ω : Set Euclid3)))
     {Φ : Euclid3 → Euclid3} (hΦ_cd : ContDiff ℝ ∞ Φ) (hΦ_cs : HasCompactSupport Φ) :
-    ∃ Ψ : TauCeti.PDE.SobolevH1Vec Ω, vecEuclidFrontierTraceL (by omega) hΩ Ψ =ᵐ[
+    ∃ Ψ : TauCeti.PDE.SobolevH1Vec Ω, vecEuclidFrontierTraceL hΩ Ψ =ᵐ[
       TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set Euclid3)] fun y ↦ ζ y • Φ y := by
   obtain ⟨L, hL⟩ := hζ; obtain ⟨ζExt, hζExt_lip, hζExt_eq⟩ := hL.extend_real
   have hK : IsCompact (closure (Ω : Set Euclid3)) :=
@@ -1373,7 +1239,7 @@ theorem IsBoundedLipschitzDomain.exists_sobolevH1Vec_trace_smul_lipschitz
         exact norm_fderiv_le_of_lipschitzOn ℝ (Ω.isOpen.mem_nhds hx) hg_lipOn)
       (hg_loc.hasWeakFDerivOn_fderiv (μ := volume)); exact ⟨u, hu_val⟩
   choose u hu using hcomp; refine ⟨WithLp.toLp 2 u, ?_⟩
-  filter_upwards [vecEuclidFrontierTraceL_ae_eq_of_continuousOn (by omega) hΩ
+  filter_upwards [vecEuclidFrontierTraceL_ae_eq_of_continuousOn hΩ
       (hζExt_lip.continuous.smul hΦ_cd.continuous).continuousOn fun i ↦ hu i,
     show ∀ᵐ y ∂TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set Euclid3),
         y ∈ frontier (Ω : Set Euclid3) from by
@@ -1387,8 +1253,8 @@ private lemma exists_nonzero_curl_ibp_of_pos_vol (Ω : Opens Euclid3)
     (hΩ : IsBoundedLipschitzDomain (Ω : Set Euclid3))
     (hvol_pos : 0 < (volume : Measure Euclid3).real (Ω : Set Euclid3))
     (hfin : volume (Ω : Set Euclid3) < ⊤) : ∃ u Φ : TauCeti.PDE.SobolevH1Vec Ω,
-      ∫ y, ⟪euclid3Cross (vecEuclidFrontierTraceL (by omega) hΩ u y)
-          (lipschitzOutwardNormal (Ω : Set Euclid3) y), vecEuclidFrontierTraceL (by omega) hΩ Φ y⟫_ℝ
+      ∫ y, ⟪TauCeti.euclideanCrossProduct (vecEuclidFrontierTraceL hΩ u y)
+          (TauCeti.outerNormal volume ⊤ (Ω : Set Euclid3) y), vecEuclidFrontierTraceL hΩ Φ y⟫_ℝ
         ∂TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set Euclid3) ≠ 0 := by
   let μ := volume.restrict (Ω : Set Euclid3); obtain ⟨ux, _, hux_grad⟩ :=
     TauCeti.W1p.exists_value_gradient_ae_eq_continuousLinearMap (mu := volume) (p := 2)
@@ -1433,19 +1299,19 @@ theorem lipschitzGaussGreen_unitBall3_witness :
     let Ω : Opens Euclid3 := ⟨Metric.ball (0 : Euclid3) 1, isOpen_ball⟩
     ∃ (hΩ : IsBoundedLipschitzDomain (Ω : Set Euclid3)), volume (frontier (Ω : Set Euclid3)) = 0 ∧
       (∀ᵐ x ∂TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set Euclid3),
-        ‖lipschitzOutwardNormal (Ω : Set Euclid3) x‖ = 1) ∧
-      0 < ∫ y, ⟪y, lipschitzOutwardNormal (Ω : Set Euclid3) y⟫_ℝ
+        ‖TauCeti.outerNormal volume ⊤ (Ω : Set Euclid3) x‖ = 1) ∧
+      0 < ∫ y, ⟪y, TauCeti.outerNormal volume ⊤ (Ω : Set Euclid3) y⟫_ℝ
         ∂TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set Euclid3) ∧
       (∃ u Φ : TauCeti.PDE.SobolevH1Vec Ω,
-        ∫ y, ⟪euclid3Cross (vecEuclidFrontierTraceL (by omega) hΩ u y)
-            (lipschitzOutwardNormal (Ω : Set Euclid3) y),
-          vecEuclidFrontierTraceL (by omega) hΩ Φ y⟫_ℝ
+        ∫ y, ⟪TauCeti.euclideanCrossProduct (vecEuclidFrontierTraceL hΩ u y)
+            (TauCeti.outerNormal volume ⊤ (Ω : Set Euclid3) y),
+          vecEuclidFrontierTraceL hΩ Φ y⟫_ℝ
           ∂TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set Euclid3) ≠ 0) := by
   intro Ω; have hΩ : IsBoundedLipschitzDomain (Ω : Set Euclid3) :=
     isBoundedLipschitzDomain_ball (by omega) (0 : Euclid3) one_pos
   have hvol_pos : 0 < (volume : Measure Euclid3).real (Ω : Set Euclid3) :=
     ENNReal.toReal_pos (measure_ball_pos volume (0 : Euclid3) one_pos).ne' measure_ball_lt_top.ne
-  have hflux : 0 < ∫ y, ⟪y, lipschitzOutwardNormal (Ω : Set Euclid3) y⟫_ℝ
+  have hflux : 0 < ∫ y, ⟪y, TauCeti.outerNormal volume ⊤ (Ω : Set Euclid3) y⟫_ℝ
       ∂TauCeti.PDE.euclideanSurfaceMeasure (Ω : Set Euclid3) := by
     have htr (x : Euclid3) : LinearMap.trace ℝ Euclid3
         (fderiv ℝ (fun x : Euclid3 ↦ x) x : Euclid3 →ₗ[ℝ] Euclid3) = 3 := by
@@ -1454,7 +1320,7 @@ theorem lipschitzGaussGreen_unitBall3_witness :
     rw [← hΩ.integral_trace_fderiv_eq_surfaceIntegral (φ := fun x : Euclid3 ↦ x) contDiff_id,
       setIntegral_congr_fun Ω.isOpen.measurableSet fun x _ ↦ htr x,
       setIntegral_const, smul_eq_mul]; positivity
-  exact ⟨hΩ, hΩ.volume_frontier_eq_zero, hΩ.norm_lipschitzOutwardNormal_ae, hflux,
+  exact ⟨hΩ, hΩ.volume_frontier_eq_zero, hΩ.norm_outerNormal_ae, hflux,
     exists_nonzero_curl_ibp_of_pos_vol Ω hΩ hvol_pos measure_ball_lt_top⟩
 end UnitBallWitness
 end MeasureTheory

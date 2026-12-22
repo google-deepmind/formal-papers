@@ -6,7 +6,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Sum
 
 import PaperLib.Combinatorics.GrundyDomination.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Leaky Resilience, Minimum Leaky Forcing Sets, Disjoint Sums, and Induced Extensions
@@ -79,6 +82,8 @@ Lean axioms:
   Surveys and Monographs, Vol. 270, American Mathematical Society, 2022. DOI: `10.1090/surv/270`.
 - D. D. Row, *A technique for computing the zero forcing number of a graph with a cut-vertex*,
   Linear Algebra and its Applications (2011). DOI: `10.1016/j.laa.2011.05.012`.
+* Rebekah Herrman, Grace Wisdom, *Leaky forcing and resilience of Cartesian products of $K_n$*,
+  arXiv:2411.03178 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

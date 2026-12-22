@@ -506,7 +506,7 @@ def homEquiv (g n m : ℕ) :
         SatisfiesSurfaceRelation t.1 t.2.1 t.2.2.1 t.2.2.2} where
   toFun φ := ⟨(φ ∘ aGen g n m, φ ∘ bGen g n m, φ ∘ sigmaGen g n m, φ ∘ tauGen g n m),
     (satisfiesSurfaceRelation_generators g n m).map φ⟩
-  invFun t := lift t.1.1 t.1.2.1 t.1.2.2.1 t.1.2.2.2 t.2
+  invFun t := lift t.val.1 t.val.2.1 t.val.2.2.1 t.val.2.2.2 t.property
   left_inv φ := by ext <;> simp
   right_inv := by
     rintro ⟨⟨a, b, σ, τ⟩, h⟩; ext : 1
@@ -518,24 +518,24 @@ section HomEquivApply
 variable {g n m : ℕ} (φ : PuncturedSurfaceGroup g n m →* G)
 
 /-- Underlying generator tuple of `PaperLib.PresentedGroup.PuncturedSurfaceGroup.homEquiv`. -/
-lemma homEquiv_coe : (homEquiv G g n m φ).1 =
+lemma homEquiv_coe : (homEquiv G g n m φ).val =
     (φ ∘ aGen g n m, φ ∘ bGen g n m, φ ∘ sigmaGen g n m, φ ∘ tauGen g n m) := rfl
 
 /-- First handle tuple coordinate of `PaperLib.PresentedGroup.PuncturedSurfaceGroup.homEquiv`. -/
 @[simp, grind =] lemma homEquiv_apply_fst (i : Fin g) :
-    (homEquiv G g n m φ).1.1 i = φ (aGen g n m i) := rfl
+    (homEquiv G g n m φ).val.1 i = φ (aGen g n m i) := rfl
 
 /-- Second handle tuple coordinate of `PaperLib.PresentedGroup.PuncturedSurfaceGroup.homEquiv`. -/
 @[simp, grind =] lemma homEquiv_apply_snd_fst (i : Fin g) :
-    (homEquiv G g n m φ).1.2.1 i = φ (bGen g n m i) := rfl
+    (homEquiv G g n m φ).val.2.1 i = φ (bGen g n m i) := rfl
 
 /-- Boundary tuple coordinate of `PaperLib.PresentedGroup.PuncturedSurfaceGroup.homEquiv`. -/
 @[simp, grind =] lemma homEquiv_apply_sigma (j : Fin n) :
-    (homEquiv G g n m φ).1.2.2.1 j = φ (sigmaGen g n m j) := rfl
+    (homEquiv G g n m φ).val.2.2.1 j = φ (sigmaGen g n m j) := rfl
 
 /-- Interior tuple coordinate of `PaperLib.PresentedGroup.PuncturedSurfaceGroup.homEquiv`. -/
 @[simp, grind =] lemma homEquiv_apply_tau (t : Fin m) :
-    (homEquiv G g n m φ).1.2.2.2 t = φ (tauGen g n m t) := rfl
+    (homEquiv G g n m φ).val.2.2.2 t = φ (tauGen g n m t) := rfl
 
 end HomEquivApply
 
@@ -546,33 +546,33 @@ variable {g n m : ℕ} (t : {t : (Fin g → G) × (Fin g → G) × (Fin n → G)
 
 /-- The inverse of `PaperLib.PresentedGroup.PuncturedSurfaceGroup.homEquiv` agrees with `lift`. -/
 lemma homEquiv_symm_eq_lift :
-    (homEquiv G g n m).symm t = lift t.1.1 t.1.2.1 t.1.2.2.1 t.1.2.2.2 t.2 := rfl
+    (homEquiv G g n m).symm t = lift t.val.1 t.val.2.1 t.val.2.2.1 t.val.2.2.2 t.property := rfl
 
 /-- Evaluating `(homEquiv G g n m).symm t` on `aGen` recovers the first handle coordinate. -/
 @[simp, grind =] lemma homEquiv_symm_apply_aGen (i : Fin g) :
-    (homEquiv G g n m).symm t (aGen g n m i) = t.1.1 i :=
-  lift_aGen t.1.1 t.1.2.1 t.1.2.2.1 t.1.2.2.2 t.2 i
+    (homEquiv G g n m).symm t (aGen g n m i) = t.val.1 i :=
+  lift_aGen t.val.1 t.val.2.1 t.val.2.2.1 t.val.2.2.2 t.property i
 
 /-- Evaluating `(homEquiv G g n m).symm t` on `bGen` recovers the second handle coordinate. -/
 @[simp, grind =] lemma homEquiv_symm_apply_bGen (i : Fin g) :
-    (homEquiv G g n m).symm t (bGen g n m i) = t.1.2.1 i :=
-  lift_bGen t.1.1 t.1.2.1 t.1.2.2.1 t.1.2.2.2 t.2 i
+    (homEquiv G g n m).symm t (bGen g n m i) = t.val.2.1 i :=
+  lift_bGen t.val.1 t.val.2.1 t.val.2.2.1 t.val.2.2.2 t.property i
 
 /-- Evaluating `(homEquiv G g n m).symm t` on `sigmaGen` recovers the boundary coordinate. -/
 @[simp, grind =] lemma homEquiv_symm_apply_sigmaGen (j : Fin n) :
-    (homEquiv G g n m).symm t (sigmaGen g n m j) = t.1.2.2.1 j :=
-  lift_sigmaGen t.1.1 t.1.2.1 t.1.2.2.1 t.1.2.2.2 t.2 j
+    (homEquiv G g n m).symm t (sigmaGen g n m j) = t.val.2.2.1 j :=
+  lift_sigmaGen t.val.1 t.val.2.1 t.val.2.2.1 t.val.2.2.2 t.property j
 
 /-- Evaluating `(homEquiv G g n m).symm t` on `tauGen` recovers the interior coordinate. -/
 @[simp, grind =] lemma homEquiv_symm_apply_tauGen (s : Fin m) :
-    (homEquiv G g n m).symm t (tauGen g n m s) = t.1.2.2.2 s :=
-  lift_tauGen t.1.1 t.1.2.1 t.1.2.2.1 t.1.2.2.2 t.2 s
+    (homEquiv G g n m).symm t (tauGen g n m s) = t.val.2.2.2 s :=
+  lift_tauGen t.val.1 t.val.2.1 t.val.2.2.1 t.val.2.2.2 t.property s
 
 end HomEquivSymm
 
 /-- `PaperLib.PresentedGroup.PuncturedSurfaceGroup.homEquiv` sends the trivial homomorphism to
 `(1, 1, 1, 1)`. -/
-@[simp, grind =] lemma homEquiv_one (g n m : ℕ) : (homEquiv G g n m 1).1 = (1, 1, 1, 1) := rfl
+@[simp, grind =] lemma homEquiv_one (g n m : ℕ) : (homEquiv G g n m 1).val = (1, 1, 1, 1) := rfl
 
 end UniversalProperty
 
@@ -696,7 +696,7 @@ def surfaceRelationSolutionsEquiv (g n₀ m : ℕ) :
     {t : (Fin g → G) × (Fin g → G) × (Fin (n₀ + 1) → G) × (Fin m → G) //
       SatisfiesSurfaceRelation t.1 t.2.1 t.2.2.1 t.2.2.2} ≃
       (Fin g → G) × (Fin g → G) × (Fin n₀ → G) × (Fin m → G) where
-  toFun t := (t.1.1, t.1.2.1, Fin.init t.1.2.2.1, t.1.2.2.2)
+  toFun t := (t.val.1, t.val.2.1, Fin.init t.val.2.2.1, t.val.2.2.2)
   invFun u :=
     ⟨(u.1, u.2.1, Fin.snoc u.2.2.1 (lastBoundaryGenerator u.1 u.2.1 u.2.2.1 u.2.2.2), u.2.2.2),
       satisfiesSurfaceRelation_snoc_lastBoundaryGenerator u.1 u.2.1 u.2.2.1 u.2.2.2⟩
@@ -713,14 +713,15 @@ boundary coordinate. -/
 @[simp, grind =] lemma surfaceRelationSolutionsEquiv_apply {g n₀ m : ℕ}
     (t : {t : (Fin g → G) × (Fin g → G) × (Fin (n₀ + 1) → G) × (Fin m → G) //
       SatisfiesSurfaceRelation t.1 t.2.1 t.2.2.1 t.2.2.2}) :
-    surfaceRelationSolutionsEquiv G g n₀ m t = (t.1.1, t.1.2.1, Fin.init t.1.2.2.1, t.1.2.2.2) :=
+    surfaceRelationSolutionsEquiv G g n₀ m t =
+      (t.val.1, t.val.2.1, Fin.init t.val.2.2.1, t.val.2.2.2) :=
   rfl
 
 /-- Underlying tuple of the inverse of `PaperLib.PresentedGroup.surfaceRelationSolutionsEquiv`,
 appending `PaperLib.PresentedGroup.lastBoundaryGenerator`. -/
 @[simp, grind =] lemma surfaceRelationSolutionsEquiv_symm_apply_coe {g n₀ m : ℕ}
     (u : (Fin g → G) × (Fin g → G) × (Fin n₀ → G) × (Fin m → G)) :
-    ((surfaceRelationSolutionsEquiv G g n₀ m).symm u).1 =
+    ((surfaceRelationSolutionsEquiv G g n₀ m).symm u).val =
       (u.1, u.2.1, Fin.snoc u.2.2.1 (lastBoundaryGenerator u.1 u.2.1 u.2.2.1 u.2.2.2), u.2.2.2) :=
   rfl
 
@@ -739,7 +740,7 @@ for the $m$-punctured disc ($g = 0$, $n = 1$) with unconstrained interior tuples
 def surfaceRelationDiscEquiv (m : ℕ) :
     {t : (Fin 0 → G) × (Fin 0 → G) × (Fin 1 → G) × (Fin m → G) //
       SatisfiesSurfaceRelation t.1 t.2.1 t.2.2.1 t.2.2.2} ≃ (Fin m → G) where
-  toFun t := t.1.2.2.2
+  toFun t := t.val.2.2.2
   invFun τ :=
     ⟨(Fin.elim0, Fin.elim0, fun _ ↦ (orderedTupleProd τ)⁻¹, τ),
       (satisfiesSurfaceRelation_disc_iff Fin.elim0 Fin.elim0 _ τ).mpr rfl⟩
@@ -757,16 +758,16 @@ interior tuple $\tau$. -/
 @[simp, grind =] lemma surfaceRelationDiscEquiv_apply {m : ℕ}
     (t : {t : (Fin 0 → G) × (Fin 0 → G) × (Fin 1 → G) × (Fin m → G) //
       SatisfiesSurfaceRelation t.1 t.2.1 t.2.2.1 t.2.2.2}) :
-    surfaceRelationDiscEquiv G m t = t.1.2.2.2 := rfl
+    surfaceRelationDiscEquiv G m t = t.val.2.2.2 := rfl
 
 /-- The interior coordinate of `(surfaceRelationDiscEquiv G m).symm τ` equals `τ`. -/
 @[simp, grind =] lemma surfaceRelationDiscEquiv_symm_tau {m : ℕ} (τ : Fin m → G) :
-    ((surfaceRelationDiscEquiv G m).symm τ).1.2.2.2 = τ := rfl
+    ((surfaceRelationDiscEquiv G m).symm τ).val.2.2.2 = τ := rfl
 
 /-- The unique boundary coordinate of `(surfaceRelationDiscEquiv G m).symm τ` equals
 `(orderedTupleProd τ)⁻¹`. -/
 @[simp, grind =] lemma surfaceRelationDiscEquiv_symm_sigma_zero {m : ℕ} (τ : Fin m → G) :
-    ((surfaceRelationDiscEquiv G m).symm τ).1.2.2.1 0 = (orderedTupleProd τ)⁻¹ := rfl
+    ((surfaceRelationDiscEquiv G m).symm τ).val.2.2.1 0 = (orderedTupleProd τ)⁻¹ := rfl
 
 /-- For the $m$-punctured annulus ($g = 0$, $n = 2$), $(a, b, \sigma, \tau)$ satisfies the surface
 relation if and only if $\sigma_1 = \sigma_0^{-1} P(\tau)^{-1}$. -/
@@ -784,7 +785,7 @@ recording $(\sigma_0, \tau_0, \dots, \tau_{m - 1})$. -/
 def surfaceRelationAnnulusEquiv (m : ℕ) :
     {t : (Fin 0 → G) × (Fin 0 → G) × (Fin 2 → G) × (Fin m → G) //
       SatisfiesSurfaceRelation t.1 t.2.1 t.2.2.1 t.2.2.2} ≃ (Fin (m + 1) → G) where
-  toFun t := Fin.cons (t.1.2.2.1 0) t.1.2.2.2
+  toFun t := Fin.cons (t.val.2.2.1 0) t.val.2.2.2
   invFun u :=
     ⟨(Fin.elim0, Fin.elim0,
         ![u 0, (u 0)⁻¹ * (orderedTupleProd (Fin.tail u))⁻¹], Fin.tail u),
@@ -807,27 +808,27 @@ def surfaceRelationAnnulusEquiv (m : ℕ) :
 @[simp, grind =] lemma surfaceRelationAnnulusEquiv_apply_zero {m : ℕ}
     (t : {t : (Fin 0 → G) × (Fin 0 → G) × (Fin 2 → G) × (Fin m → G) //
       SatisfiesSurfaceRelation t.1 t.2.1 t.2.2.1 t.2.2.2}) :
-    surfaceRelationAnnulusEquiv G m t 0 = t.1.2.2.1 0 := rfl
+    surfaceRelationAnnulusEquiv G m t 0 = t.val.2.2.1 0 := rfl
 
 /-- Successor coordinates of `PaperLib.PresentedGroup.surfaceRelationAnnulusEquiv` recover `τ i`.
 -/
 @[simp, grind =] lemma surfaceRelationAnnulusEquiv_apply_succ {m : ℕ}
     (t : {t : (Fin 0 → G) × (Fin 0 → G) × (Fin 2 → G) × (Fin m → G) //
       SatisfiesSurfaceRelation t.1 t.2.1 t.2.2.1 t.2.2.2}) (i : Fin m) :
-    surfaceRelationAnnulusEquiv G m t i.succ = t.1.2.2.2 i := rfl
+    surfaceRelationAnnulusEquiv G m t i.succ = t.val.2.2.2 i := rfl
 
 /-- First boundary coordinate of `(surfaceRelationAnnulusEquiv G m).symm u` equals `u 0`. -/
 @[simp, grind =] lemma surfaceRelationAnnulusEquiv_symm_sigma_zero {m : ℕ} (u : Fin (m + 1) → G) :
-    ((surfaceRelationAnnulusEquiv G m).symm u).1.2.2.1 0 = u 0 := rfl
+    ((surfaceRelationAnnulusEquiv G m).symm u).val.2.2.1 0 = u 0 := rfl
 
 /-- Interior tuple of `(surfaceRelationAnnulusEquiv G m).symm u` equals `Fin.tail u`. -/
 @[simp, grind =] lemma surfaceRelationAnnulusEquiv_symm_tau {m : ℕ} (u : Fin (m + 1) → G) :
-    ((surfaceRelationAnnulusEquiv G m).symm u).1.2.2.2 = Fin.tail u := rfl
+    ((surfaceRelationAnnulusEquiv G m).symm u).val.2.2.2 = Fin.tail u := rfl
 
 /-- Second boundary coordinate of `(surfaceRelationAnnulusEquiv G m).symm u` equals
 `(u 0)⁻¹ * (orderedTupleProd (Fin.tail u))⁻¹`. -/
 @[simp, grind =] lemma surfaceRelationAnnulusEquiv_symm_sigma_one {m : ℕ} (u : Fin (m + 1) → G) :
-    ((surfaceRelationAnnulusEquiv G m).symm u).1.2.2.1 1 =
+    ((surfaceRelationAnnulusEquiv G m).symm u).val.2.2.1 1 =
       (u 0)⁻¹ * (orderedTupleProd (Fin.tail u))⁻¹ := rfl
 
 private example :
@@ -1073,16 +1074,16 @@ variable {g n₀ m : ℕ} (φ : FreeGroup (Fin (puncturedSurfaceFreeRank g n₀ 
 
 /-- First handle tuple coordinate of `PaperLib.PresentedGroup.surfacePresentationHomEquiv`. -/
 @[simp, grind =] lemma surfacePresentationHomEquiv_apply_fst (i : Fin g) :
-    (surfacePresentationHomEquiv G g n₀ m φ).1.1 i = φ (aFree g n₀ m i) := rfl
+    (surfacePresentationHomEquiv G g n₀ m φ).val.1 i = φ (aFree g n₀ m i) := rfl
 
 /-- Second handle tuple coordinate of `PaperLib.PresentedGroup.surfacePresentationHomEquiv`. -/
 @[simp, grind =] lemma surfacePresentationHomEquiv_apply_snd_fst (i : Fin g) :
-    (surfacePresentationHomEquiv G g n₀ m φ).1.2.1 i = φ (bFree g n₀ m i) := rfl
+    (surfacePresentationHomEquiv G g n₀ m φ).val.2.1 i = φ (bFree g n₀ m i) := rfl
 
 /-- Boundary tuple coordinate of `PaperLib.PresentedGroup.surfacePresentationHomEquiv`. -/
 @[simp, grind =] lemma surfacePresentationHomEquiv_apply_sigma (j : Fin (n₀ + 1)) :
-    (surfacePresentationHomEquiv G g n₀ m φ).1.2.2.1 j = φ (sigmaFree g n₀ m j) := by
-  have hσ : (surfacePresentationHomEquiv G g n₀ m φ).1.2.2.1 =
+    (surfacePresentationHomEquiv G g n₀ m φ).val.2.2.1 j = φ (sigmaFree g n₀ m j) := by
+  have hσ : (surfacePresentationHomEquiv G g n₀ m φ).val.2.2.1 =
       Fin.snoc (φ ∘ sigmaFreeInit g n₀ m)
         (lastBoundaryGenerator (φ ∘ aFree g n₀ m) (φ ∘ bFree g n₀ m)
           (φ ∘ sigmaFreeInit g n₀ m) (φ ∘ tauFree g n₀ m)) := rfl
@@ -1092,7 +1093,7 @@ variable {g n₀ m : ℕ} (φ : FreeGroup (Fin (puncturedSurfaceFreeRank g n₀ 
 
 /-- Interior tuple coordinate of `PaperLib.PresentedGroup.surfacePresentationHomEquiv`. -/
 @[simp, grind =] lemma surfacePresentationHomEquiv_apply_tau (t : Fin m) :
-    (surfacePresentationHomEquiv G g n₀ m φ).1.2.2.2 t = φ (tauFree g n₀ m t) := rfl
+    (surfacePresentationHomEquiv G g n₀ m φ).val.2.2.2 t = φ (tauFree g n₀ m t) := rfl
 
 end SurfacePresentationApply
 
@@ -1104,14 +1105,14 @@ variable {g n₀ m : ℕ} (t : {t : (Fin g → G) × (Fin g → G) × (Fin (n₀
 /-- Evaluating `(surfacePresentationHomEquiv G g n₀ m).symm t` on `aFree` recovers the first handle
 coordinate. -/
 @[simp, grind =] lemma surfacePresentationHomEquiv_symm_apply_aFree (i : Fin g) :
-    (surfacePresentationHomEquiv G g n₀ m).symm t (aFree g n₀ m i) = t.1.1 i := by
+    (surfacePresentationHomEquiv G g n₀ m).symm t (aFree g n₀ m i) = t.val.1 i := by
   symm; simpa only [Equiv.apply_symm_apply] using
     surfacePresentationHomEquiv_apply_fst ((surfacePresentationHomEquiv G g n₀ m).symm t) i
 
 /-- Evaluating `(surfacePresentationHomEquiv G g n₀ m).symm t` on `bFree` recovers the second handle
 coordinate. -/
 @[simp, grind =] lemma surfacePresentationHomEquiv_symm_apply_bFree (i : Fin g) :
-    (surfacePresentationHomEquiv G g n₀ m).symm t (bFree g n₀ m i) = t.1.2.1 i := by
+    (surfacePresentationHomEquiv G g n₀ m).symm t (bFree g n₀ m i) = t.val.2.1 i := by
   symm; simpa only [Equiv.apply_symm_apply] using
     surfacePresentationHomEquiv_apply_snd_fst ((surfacePresentationHomEquiv G g n₀ m).symm t) i
 
@@ -1119,7 +1120,7 @@ coordinate. -/
 corresponding initial boundary coordinate. -/
 @[simp, grind =] lemma surfacePresentationHomEquiv_symm_apply_sigmaFreeInit (j : Fin n₀) :
     (surfacePresentationHomEquiv G g n₀ m).symm t (sigmaFreeInit g n₀ m j) =
-      t.1.2.2.1 j.castSucc := by
+      t.val.2.2.1 j.castSucc := by
   symm; simpa only [Equiv.apply_symm_apply, sigmaFree_castSucc] using
     surfacePresentationHomEquiv_apply_sigma ((surfacePresentationHomEquiv G g n₀ m).symm t)
       j.castSucc
@@ -1127,14 +1128,14 @@ corresponding initial boundary coordinate. -/
 /-- Evaluating `(surfacePresentationHomEquiv G g n₀ m).symm t` on `sigmaFree` recovers the boundary
 coordinate. -/
 @[simp, grind =] lemma surfacePresentationHomEquiv_symm_apply_sigmaFree (j : Fin (n₀ + 1)) :
-    (surfacePresentationHomEquiv G g n₀ m).symm t (sigmaFree g n₀ m j) = t.1.2.2.1 j := by
+    (surfacePresentationHomEquiv G g n₀ m).symm t (sigmaFree g n₀ m j) = t.val.2.2.1 j := by
   symm; simpa only [Equiv.apply_symm_apply] using
     surfacePresentationHomEquiv_apply_sigma ((surfacePresentationHomEquiv G g n₀ m).symm t) j
 
 /-- Evaluating `(surfacePresentationHomEquiv G g n₀ m).symm t` on `tauFree` recovers the interior
 coordinate. -/
 @[simp, grind =] lemma surfacePresentationHomEquiv_symm_apply_tauFree (s : Fin m) :
-    (surfacePresentationHomEquiv G g n₀ m).symm t (tauFree g n₀ m s) = t.1.2.2.2 s := by
+    (surfacePresentationHomEquiv G g n₀ m).symm t (tauFree g n₀ m s) = t.val.2.2.2 s := by
   symm; simpa only [Equiv.apply_symm_apply] using
     surfacePresentationHomEquiv_apply_tau ((surfacePresentationHomEquiv G g n₀ m).symm t) s
 

@@ -35,6 +35,11 @@ matrix $I_p \oplus (-I_q) \oplus 0_r$ while $B$ simultaneously reduces to a real
   `Matrix.exists_isHermitian_fin_two_not_posDef_smul_add_smul`: `2 × 2` examples of indefinite
   non-commuting Hermitian pairs without common isotropic vectors and of Pauli matrices sharing an
   isotropic vector.
+
+## References
+
+* Vadym Koval, Patryk Pagacz, *Matrix pencils with the numerical range equal to the whole
+  complex plane*, arXiv:2205.05051 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -315,10 +320,10 @@ theorem exists_congruence_signBlockDiag_and_diagonal_of_isHermitian
     by_cases huv : u = v
     · subst huv; simp only [submatrix_apply, diagonal_apply_eq, hsa]
       rcases u with u | u | u
-      · simp [e, eSum, ((Fintype.equivFin Spos).symm u).2]
-      · have hu := ((Fintype.equivFin Sneg).symm u).2
+      · simp [e, eSum, ((Fintype.equivFin Spos).symm u).property]
+      · have hu := ((Fintype.equivFin Sneg).symm u).property
         simp [e, eSum, not_lt.mpr hu.le, hu]
-      · simp [e, eSum, ((Fintype.equivFin Szero).symm u).2]
+      · simp [e, eSum, ((Fintype.equivFin Szero).symm u).property]
     · simp [submatrix_apply, huv, e.injective.ne huv]
   · rw [hXBX]; ext u v
     by_cases huv : u = v

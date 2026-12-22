@@ -43,6 +43,11 @@ Roth–Lempel family of non-Reed–Solomon MDS codes, and a `[6, 3, 4]_7` witnes
   `CodingTheory.not_isEquivalentReedSolomon_rothLempelCode`,
   `CodingTheory.isMDS_rothLempelCode_zmod_seven`,
   `CodingTheory.not_isEquivalentReedSolomon_rothLempelCode_zmod_seven`.
+
+## References
+
+* Lingfei Jin, Liming Ma, Chaoping Xing, Haiyan Zhou, *New families of non-Reed-Solomon MDS
+  codes*, arXiv:2411.14779 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,10 +114,10 @@ theorem map_monomialEquiv_mul (u₁ u₂ : ι → Rˣ) (e : ι ≃ κ) (C₁ C�
         C₂.map (monomialEquiv u₂ e : (ι → R) →ₗ[R] (κ → R)) := by
   refine le_antisymm ?_ (Submodule.mul_le.mpr ?_)
   · rw [Submodule.map_le_iff_le_comap, Submodule.mul_le]; intro x hx y hy
-    rw [Submodule.mem_comap, LinearEquiv.coe_coe, CodingTheory.monomialEquiv_mul]
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, CodingTheory.monomialEquiv_mul]
     exact Submodule.mul_mem_mul (Submodule.mem_map_of_mem hx) (Submodule.mem_map_of_mem hy)
   · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-    rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, ← CodingTheory.monomialEquiv_mul]
+    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, ← CodingTheory.monomialEquiv_mul]
     exact Submodule.mem_map_of_mem (Submodule.mul_mem_mul hx hy)
 
 /-- Pushing `C ^ 2` forward along `monomialEquiv (u * u) e` yields the square of the image. -/
@@ -187,7 +192,7 @@ theorem finrank_sq_le [Fintype ι] (C : LinearCode F ι) :
     have hrep (z : C) : (z : ι → F) = ∑ i : Fin k, b.repr z i • (b i : ι → F) := by
       simpa only [Submodule.coe_sum, SetLike.val_smul] using
         (congrArg Subtype.val (b.sum_repr z)).symm
-    have hxy : x * y = (⟨x, hx⟩ : C).1 * (⟨y, hy⟩ : C).1 := rfl
+    have hxy : x * y = (⟨x, hx⟩ : C).val * (⟨y, hy⟩ : C).val := rfl
     rw [hxy, hrep ⟨x, hx⟩, hrep ⟨y, hy⟩, Finset.sum_mul]
     refine Submodule.sum_mem _ fun i _ ↦ ?_; rw [Finset.mul_sum]
     exact Submodule.sum_mem _ fun j _ ↦ by
@@ -214,18 +219,18 @@ variable {R ι : Type*} [CommSemiring R]
 
 /-- Evaluation linear map from a submodule `V ≤ R[X]` to `ι → R` along `α : ι → R`. -/
 def polySubspaceEvalLinearMap (V : Submodule R R[X]) (α : ι → R) : V →ₗ[R] (ι → R) where
-  toFun f i := f.1.eval (α i); map_add' _ _ := by ext i; simp
+  toFun f i := f.val.eval (α i); map_add' _ _ := by ext i; simp
   map_smul' _ _ := by ext i; simp
 
 theorem polySubspaceEvalLinearMap_def (V : Submodule R R[X]) (α : ι → R) :
     polySubspaceEvalLinearMap V α =
-      { toFun := fun f i ↦ f.1.eval (α i)
+      { toFun := fun f i ↦ f.val.eval (α i)
         map_add' := fun _ _ ↦ by ext i; simp
         map_smul' := fun _ _ ↦ by ext i; simp } := (rfl)
 
 @[simp, grind =]
 theorem polySubspaceEvalLinearMap_apply (V : Submodule R R[X]) (α : ι → R) (f : V) (i : ι) :
-    polySubspaceEvalLinearMap V α f i = f.1.eval (α i) := (rfl)
+    polySubspaceEvalLinearMap V α f i = f.val.eval (α i) := (rfl)
 
 /-- The linear code obtained by evaluating all polynomials in `V ≤ R[X]` at `α : ι → R`. -/
 def polySubspaceEvalCode (V : Submodule R R[X]) (α : ι → R) : LinearCode R ι :=
@@ -938,7 +943,7 @@ theorem rothLempelCode_def {m : ℕ} (β : Fin m → F) (δ : F) (k : ℕ) :
 
 private lemma sum_eq_coeff_degreeLTEquiv {k : ℕ} (a : Fin k → F) (n : ℕ) (hn : n < k) (c : F) :
     (∑ r : Fin k, a r * if (r : ℕ) = n then c else 0) =
-      c * ((Polynomial.degreeLTEquiv F k).symm a).1.coeff n := by
+      c * ((Polynomial.degreeLTEquiv F k).symm a).val.coeff n := by
   let r₀ : Fin k := ⟨n, hn⟩
   have hsingle : (∑ r : Fin k, a r * if (r : ℕ) = n then c else 0) = a r₀ * c := by
     rw [Finset.sum_eq_single r₀
@@ -950,16 +955,16 @@ private lemma sum_eq_coeff_degreeLTEquiv {k : ℕ} (a : Fin k → F) (n : ℕ) (
 private lemma vecMul_rothLempelMatrix_castAdd {m : ℕ} (β : Fin m → F) (δ : F) (k : ℕ)
     (a : Fin k → F) (j : Fin m) :
     (a ᵥ* rothLempelMatrix β δ k) (Fin.castAdd 2 j) =
-      ((Polynomial.degreeLTEquiv F k).symm a).1.eval (β j) := by
-  rw [Polynomial.eval_eq_sum_degreeLTEquiv ((Polynomial.degreeLTEquiv F k).symm a).2,
+      ((Polynomial.degreeLTEquiv F k).symm a).val.eval (β j) := by
+  rw [Polynomial.eval_eq_sum_degreeLTEquiv ((Polynomial.degreeLTEquiv F k).symm a).property,
     LinearEquiv.apply_symm_apply, Matrix.vecMul_apply, dotProduct]
   exact Finset.sum_congr rfl fun r _ ↦ by rw [Matrix.col_apply, rothLempelMatrix_apply_castAdd]
 
 private lemma vecMul_rothLempelMatrix_natAdd_zero {m : ℕ} (β : Fin m → F) (δ : F) {k : ℕ}
     (hk : 2 ≤ k) (a : Fin k → F) :
     (a ᵥ* rothLempelMatrix β δ k) (Fin.natAdd m 0) =
-      ((Polynomial.degreeLTEquiv F k).symm a).1.coeff (k - 2) +
-        δ * ((Polynomial.degreeLTEquiv F k).symm a).1.coeff (k - 1) := by
+      ((Polynomial.degreeLTEquiv F k).symm a).val.coeff (k - 2) +
+        δ * ((Polynomial.degreeLTEquiv F k).symm a).val.coeff (k - 1) := by
   rw [Matrix.vecMul_apply, dotProduct]
   have hcol : ∀ r : Fin k, (rothLempelMatrix β δ k).col (Fin.natAdd m 0) r =
       (if (r : ℕ) = k - 2 then 1 else 0) + (if (r : ℕ) = k - 1 then δ else 0) := fun r ↦ by
@@ -973,7 +978,7 @@ private lemma vecMul_rothLempelMatrix_natAdd_zero {m : ℕ} (β : Fin m → F) (
 private lemma vecMul_rothLempelMatrix_natAdd_one {m : ℕ} (β : Fin m → F) (δ : F) {k : ℕ}
     (hk : 1 ≤ k) (a : Fin k → F) :
     (a ᵥ* rothLempelMatrix β δ k) (Fin.natAdd m 1) =
-      ((Polynomial.degreeLTEquiv F k).symm a).1.coeff (k - 1) := by
+      ((Polynomial.degreeLTEquiv F k).symm a).val.coeff (k - 1) := by
   rw [Matrix.vecMul_apply, dotProduct]
   have hcol : ∀ r : Fin k, (rothLempelMatrix β δ k).col (Fin.natAdd m 1) r =
       if (r : ℕ) = k - 1 then 1 else 0 := fun r ↦ by
@@ -991,7 +996,7 @@ theorem mem_rothLempelCode {m : ℕ} (β : Fin m → F) (δ : F) {k : ℕ} (hk :
         f.coeff (k - 1) = x (Fin.natAdd m 1) := by
   rw [rothLempelCode_def, Matrix.mem_generatedBy_iff]; constructor
   · rintro ⟨a, rfl⟩; let f := (Polynomial.degreeLTEquiv F k).symm a
-    exact ⟨f.1, f.2, fun j ↦ (vecMul_rothLempelMatrix_castAdd β δ k a j).symm,
+    exact ⟨f.val, f.property, fun j ↦ (vecMul_rothLempelMatrix_castAdd β δ k a j).symm,
       (vecMul_rothLempelMatrix_natAdd_zero β δ hk a).symm,
       (vecMul_rothLempelMatrix_natAdd_one β δ (by omega) a).symm⟩
   · rintro ⟨f, hf, hj, h0, h1⟩; let a := Polynomial.degreeLTEquiv F k ⟨f, hf⟩
@@ -1010,8 +1015,8 @@ theorem linearIndependent_row_rothLempelMatrix {m : ℕ} {β : Fin m → F}
   rw [Fintype.linearIndependent_iff]; intro a ha
   have hsum : a ᵥ* rothLempelMatrix β δ k = 0 := by
     ext i; simpa [Matrix.vecMul_eq_sum, Matrix.row_apply'] using congrFun ha i
-  let f := ((Polynomial.degreeLTEquiv F k).symm a).1
-  have hf := ((Polynomial.degreeLTEquiv F k).symm a).2
+  let f := ((Polynomial.degreeLTEquiv F k).symm a).val
+  have hf := ((Polynomial.degreeLTEquiv F k).symm a).property
   have hdeg : f.degree < ↑(Finset.univ : Finset (Fin m)).card := by
     rw [Finset.card_univ, Fintype.card_fin]
     exact (Polynomial.mem_degreeLT.mp hf).trans_le (Nat.cast_le.mpr hk)
@@ -1235,7 +1240,7 @@ theorem two_mul_le_finrank_rothLempelCode_sq {m : ℕ} {β : Fin m → F}
       have hP_lt : P ∈ Polynomial.degreeLT F (2 * k - 2) := by
         rw [Polynomial.mem_degreeLT]; refine (Polynomial.degree_sum_le _ _).trans_lt ?_
         rw [Finset.sup_lt_iff (WithBot.bot_lt_coe _)]
-        exact fun s _ ↦ (Polynomial.degree_C_mul_X_pow_le _ _).trans_lt (Nat.cast_lt.mpr s.2)
+        exact fun s _ ↦ (Polynomial.degree_C_mul_X_pow_le _ _).trans_lt (Nat.cast_lt.mpr s.isLt)
       have hdeg : P.degree < ↑(Finset.univ : Finset (Fin m)).card := by
         rw [Finset.card_univ, Fintype.card_fin]
         exact (Polynomial.mem_degreeLT.mp hP_lt).trans_le (Nat.cast_le.mpr hm)

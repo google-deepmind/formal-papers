@@ -41,6 +41,11 @@ This module develops:
   `Subadditive.exists_isDeBruijnErdosSubadditive_not_posSubadditive`,
   `Subadditive.deBruijnErdosLim_deBruijnErdosSepSeq`,
   `Subadditive.not_isDeBruijnErdosSubadditive_sq`.
+
+## References
+
+* Aleksei Kulikov, Feng Shao, *Fekete's lemma in Banach spaces*, arXiv:2411.17380 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -319,18 +324,18 @@ $a(n)/n$ converges in $[-\infty, \infty]$ to $\inf_{n \ge 1} a(n)/n$. -/
 theorem IsDeBruijnErdosSubadditive.tendsto_ereal_div {a : ℕ → ℝ}
     (ha : IsDeBruijnErdosSubadditive a) :
     Tendsto (fun n : ℕ ↦ ((a n / (n : ℝ) : ℝ) : EReal)) atTop
-      (𝓝 (⨅ n : {n : ℕ // 1 ≤ n}, ((a n / (n.1 : ℝ) : ℝ) : EReal))) := by
+      (𝓝 (⨅ n : {n : ℕ // 1 ≤ n}, ((a n / (n.val : ℝ) : ℝ) : EReal))) := by
   refine tendsto_order.mpr ⟨fun l hl ↦ ?_, fun U hU ↦ ?_⟩
   · exact (eventually_ge_atTop 1).mono fun n hn ↦
-      hl.trans_le (iInf_le (fun m : {m : ℕ // 1 ≤ m} ↦ ((a m / (m.1 : ℝ) : ℝ) : EReal)) ⟨n, hn⟩)
+      hl.trans_le (iInf_le (fun m : {m : ℕ // 1 ≤ m} ↦ ((a m / (m.val : ℝ) : ℝ) : EReal)) ⟨n, hn⟩)
   · obtain ⟨k, hkU⟩ := iInf_lt_iff.mp hU
     rcases eq_or_ne U ⊤ with rfl | hUtop
     · exact Eventually.of_forall fun N ↦ EReal.coe_lt_top _
     · rcases eq_or_ne U ⊥ with rfl | hUbot
       · exact (not_lt_bot hkU).elim
       · lift U to ℝ using ⟨hUtop, hUbot⟩
-        have hk_lt : a k / (k.1 : ℝ) < U := EReal.coe_lt_coe_iff.mp hkU
-        exact (ha.eventually_div_lt_of_div_lt k.2 hk_lt).mono
+        have hk_lt : a k / (k.val : ℝ) < U := EReal.coe_lt_coe_iff.mp hkU
+        exact (ha.eventually_div_lt_of_div_lt k.property hk_lt).mono
           fun N hN ↦ EReal.coe_lt_coe_iff.mpr hN
 
 end Convergence

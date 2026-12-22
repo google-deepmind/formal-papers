@@ -36,6 +36,11 @@ Continuation of `PaperLib.Combinatorics.AssociationScheme.Rainbow`:
   `RainbowAlgebra.conjPerm`.
 * `directedThreeCycleRel`, `directedThreeCycleRainbow`, `finFiveModThreeRainbow`,
   `exists_isRegular_not_isRegularRelRainbow`.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -298,7 +303,7 @@ lemma IsFusion.refl (S : Set (Set (X × X))) : IsFusion S S := fun s hs ↦
 /-- Transitivity of `IsFusion`. -/
 lemma IsFusion.trans {S₁ S₂ S₃ : Set (Set (X × X))} (h₁₂ : IsFusion S₁ S₂)
     (h₂₃ : IsFusion S₂ S₃) : IsFusion S₁ S₃ := fun s hs ↦ by
-  obtain ⟨T, hTS₂, rfl⟩ := h₁₂ s hs; choose F hF using fun t : T ↦ h₂₃ t.1 (hTS₂ t.2)
+  obtain ⟨T, hTS₂, rfl⟩ := h₁₂ s hs; choose F hF using fun t : T ↦ h₂₃ t.val (hTS₂ t.property)
   refine ⟨⋃ t : T, F t, Set.iUnion_subset fun t ↦ (hF t).1, Set.Subset.antisymm ?_ ?_⟩
   · intro p ⟨t, ht, hpt⟩; have ht' := (hF ⟨t, ht⟩).2; dsimp only at ht'; rw [ht'] at hpt
     obtain ⟨u, hu, hpu⟩ := Set.mem_sUnion.mp hpt

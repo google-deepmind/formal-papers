@@ -46,6 +46,11 @@ $x^m = y^2 + 1$ for exponents $m \ge 2$ under standard Lean axioms:
   classification of $x^m - y^4 = 1$ for $m \ge 2$.
 - `Nat.exists_pow_one_eq_sq_add_one`, `Nat.exists_sq_eq_pow_add_one`: sharpness and asymmetry
   witnesses.
+
+## References
+
+* Stevan Gajović, *Reverse engineered Diophantine equations*, arXiv:2205.09684 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

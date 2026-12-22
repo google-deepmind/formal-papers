@@ -66,6 +66,12 @@ elliptic factorials $[m]_{a,b;q,p}!$ of Schlosser--Yoo and Schlosser--Senapati--
   `PaperLib.EllipticHypergeometric.tendsto_bqNumber_zero_left`,
   `PaperLib.EllipticHypergeometric.tendsto_bqNumber_cobounded_left`:
   $p = 0$ laws and limit degenerations.
+
+## References
+
+* Gaurav Bhatnagar, Archna Kumari, Michael J. Schlosser, *An esoteric identity with many
+  parameters and other elliptic extensions of elementary identities*, arXiv:2310.20219 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

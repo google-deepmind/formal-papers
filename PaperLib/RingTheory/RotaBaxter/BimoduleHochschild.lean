@@ -57,6 +57,11 @@ nontriviality witnesses over arbitrary nontrivial commutative rings.
   `RotaBaxter.Bimodule.adjoint_hochschildCohomologyMk_zero_one_ne_zero`: exact agreement with
   `TauCeti`'s unital bimodule Hochschild complex via `RotaBaxter.Bimodule.ofModule` and
   nontriviality witnesses.
+
+## References
+
+* Hassan Alhussein, *A New Approach to Defining Cochain Complexes for Tri-dendriform algebra*,
+  arXiv:2512.19322 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,8 @@ variable {R A M : Type*} [CommSemiring R] [NonUnitalSemiring A] [Module R A]
 private def leftCoface (B : Bimodule R A M) {n : ℕ} :
     MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) M →ₗ[R]
       MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M :=
-  (TauCeti.multilinearCurryFirstEquiv R (fun _ : Fin (n + 1) ↦ A) M).symm.toLinearMap ∘ₗ
+  (TauCeti.multilinearCurryFirstEquiv (RingHom.id R)
+    (fun _ : Fin (n + 1) ↦ A) M).symm.toLinearMap ∘ₗ
     LinearMap.compMultilinearMapₗ R B.lsmul.flip
 
 /-- Right coface $(\partial_{n+1} \psi)(a_0, \ldots, a_n) = \psi(a_0, \ldots, a_{n-1}) \cdot_M a_n$.

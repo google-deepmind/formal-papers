@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.Complex.HardySpace.Beurling
 public import PaperLib.Analysis.OperatorDilation.MonotoneLimit
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
@@ -58,6 +59,8 @@ $H^\infty(\mathbb{D}) \to H^\infty(\mathbb{T})$ on `TauCeti.HardySpace`.
 - D. Sarason, *Generalized interpolation in $H^\infty$*, Trans. Amer. Math. Soc. 127 (1967),
   179–203.
 - N. K. Nikolski, *Operators, Functions, and Systems: An Easy Reading*, Vol. 1, AMS (2002).
+* Tran Duc-Anh, *Une note sur l'article de S. Takahashi*, arXiv:1412.0027 (2014) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -78,7 +81,7 @@ private abbrev LinfT := Lp ℂ ∞ μT
 
 private abbrev toC (t : UnitAddCircle) : ℂ := (AddCircle.toCircle t : ℂ)
 
-private lemma cont_toC : Continuous toC := continuous_subtype_val.comp AddCircle.continuous_toCircle
+private lemma cont_toC : Continuous toC := continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 private def radialSeq (n : ℕ) : ℝ := 1 - 1 / ((n : ℝ) + 2)
 
@@ -104,16 +107,19 @@ private lemma mul_circle_mem_ball {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (z : Cir
     (r : ℂ) * (z : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by
   rwa [mem_ball_zero_iff, norm_mul, Circle.norm_coe, mul_one, Complex.norm_of_nonneg hr0.le]
 
-private lemma fourierLp_zero_eq_one : fourierLp (T := 1) ∞ 0 = 1 := Lp.ext <| by
-  filter_upwards [coeFn_fourierLp (T := 1) ∞ 0, Lp.coeFn_one (E := ℂ) (μ := μT)] with t h0 h1
-  rw [h0, h1, fourier_zero, Pi.one_apply]
+private lemma fourierLp_zero_eq_one : AddCircle.fourierLp (T := 1) ∞ 0 = 1 := Lp.ext <| by
+  filter_upwards [AddCircle.coeFn_fourierLp (T := 1) ∞ 0, Lp.coeFn_one (E := ℂ) (μ :=
+      μT)] with t h0 h1
+  rw [h0, h1, AddCircle.fourier_zero, Pi.one_apply]
 
 private lemma fourierLp_add_eq_mul (m n : ℤ) :
-    fourierLp (T := 1) ∞ (m + n) = fourierLp (T := 1) ∞ m * fourierLp (T := 1) ∞ n := Lp.ext <| by
-  filter_upwards [coeFn_fourierLp (T := 1) ∞ (m + n),
-    Lp.coeFn_mul (fourierLp (T := 1) ∞ m) (fourierLp (T := 1) ∞ n),
-    coeFn_fourierLp (T := 1) ∞ m, coeFn_fourierLp (T := 1) ∞ n] with t hmn hmul hm hn
-  rw [hmn, hmul, Pi.mul_apply, hm, hn, fourier_add]
+    AddCircle.fourierLp (T := 1) ∞ (m + n) = AddCircle.fourierLp (T :=
+        1) ∞ m * AddCircle.fourierLp (T := 1) ∞ n := Lp.ext <| by
+  filter_upwards [AddCircle.coeFn_fourierLp (T := 1) ∞ (m + n),
+    Lp.coeFn_mul (AddCircle.fourierLp (T := 1) ∞ m) (AddCircle.fourierLp (T := 1) ∞ n),
+    AddCircle.coeFn_fourierLp (T := 1) ∞ m, AddCircle.coeFn_fourierLp (T :=
+        1) ∞ n] with t hmn hmul hm hn
+  rw [hmn, hmul, Pi.mul_apply, hm, hn, AddCircle.fourier_add]
 
 private lemma toeplitz_mul_analytic {a b : LinfT} (hb : b ∈ hardyMultiplierAlgebra)
     (f : HardySpace) : toeplitz (a * b) f = toeplitz a (toeplitz b f) := by
@@ -124,8 +130,9 @@ private lemma coe_toeplitz_hardyBasis_zero_ae {a : LinfT} (ha : a ∈ hardyMulti
     ((toeplitz a (hardyBasis 0) : HardySpace) : L2T) =ᵐ[μT] (a : UnitAddCircle → ℂ) := by
   rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra ha]
   filter_upwards [Lp.multiplicationOperator_ae a ((hardyBasis 0 : HardySpace) : L2T),
-    coeFn_fourierLp (T := 1) 2 0] with t ht h0
-  rw [ht, coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero, smul_eq_mul, mul_one]
+    AddCircle.coeFn_fourierLp (T := 1) 2 0] with t ht h0
+  rw [ht, coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0, AddCircle.fourier_zero,
+      smul_eq_mul, mul_one]
 
 private lemma inner_toeplitz_apply_eq_of_isInner {θ : LinfT} (hθ : IsInnerMultiplier θ)
     (x y : HardySpace) : ⟪toeplitz θ x, toeplitz θ y⟫_ℂ = ⟪x, y⟫_ℂ :=
@@ -148,7 +155,7 @@ private lemma adjoint_hardyShift_hardyBasis_zero :
   rw [HilbertBasis.repr_apply_apply, ContinuousLinearMap.adjoint_inner_right,
     hardyShift_hardyBasis]
   change ⟪hardyBasis (k + 1), hardyBasis 0⟫_ℂ = hardyBasis.repr 0 k
-  conv_rhs => rw [map_zero, lp.coeFn_zero, Pi.zero_apply]
+  conv_rhs => rw [map_zero, FunLike.coe_zero, Pi.zero_apply]
   exact (orthonormal_iff_ite.mp hardyBasis.orthonormal (k + 1) 0).trans (ite_eq_right (by omega))
 
 private lemma adjoint_hardyShift_hardyShift_apply (x : HardySpace) :
@@ -204,14 +211,14 @@ def innerBackwardShift (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
     (hθ : θ ∈ hardyMultiplierAlgebra) :
     innerModelSpace θ →L[ℂ] innerModelSpace θ :=
   ((ContinuousLinearMap.adjoint hardyShift).comp (innerModelSpace θ).subtypeL).codRestrict
-    (innerModelSpace θ) fun x ↦ adjoint_hardyShift_mem_innerModelSpace hθ x.2
+    (innerModelSpace θ) fun x ↦ adjoint_hardyShift_mem_innerModelSpace hθ x.property
 
 /-- Explicit formula for `TauCeti.innerBackwardShift`. -/
 theorem innerBackwardShift_def (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
     (hθ : θ ∈ hardyMultiplierAlgebra) :
     innerBackwardShift θ hθ =
       ((ContinuousLinearMap.adjoint hardyShift).comp (innerModelSpace θ).subtypeL).codRestrict
-        (innerModelSpace θ) fun x ↦ adjoint_hardyShift_mem_innerModelSpace hθ x.2 :=
+        (innerModelSpace θ) fun x ↦ adjoint_hardyShift_mem_innerModelSpace hθ x.property :=
   (rfl)
 
 /-- Coercing `TauCeti.innerBackwardShift θ hθ x` to `HardySpace` applies the backward shift. -/
@@ -238,10 +245,10 @@ theorem innerModelSpace_le_of_mul
 $\theta$ is an inner multiplier. -/
 theorem toeplitz_hardyBasis_zero_mem_innerModelSpace_mul
     {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))} (hθ : IsInnerMultiplier θ) :
-    toeplitz θ (hardyBasis 0) ∈ innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) := by
+    toeplitz θ (hardyBasis 0) ∈ innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) := by
   rw [innerModelSpace_def, Submodule.mem_orthogonal]
   rintro _ ⟨h, rfl⟩
-  change ⟪toeplitz (fourierLp (T := 1) ∞ 1 * θ) h, toeplitz θ (hardyBasis 0)⟫_ℂ = 0
+  change ⟪toeplitz (AddCircle.fourierLp (T := 1) ∞ 1 * θ) h, toeplitz θ (hardyBasis 0)⟫_ℂ = 0
   rw [mul_comm, toeplitz_mul_analytic
       ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one),
     inner_toeplitz_apply_eq_of_isInner hθ, ← hardyShift_def]
@@ -257,7 +264,7 @@ theorem toeplitz_hardyBasis_zero_mem_innerModelSpace_orthogonal
 $P_{K_\theta} x + \langle T_\theta e_0, x \rangle T_\theta e_0$. -/
 theorem eq_starProjection_add_inner_toeplitz_hardyBasis_zero
     {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))} (hθ : IsInnerMultiplier θ)
-    {x : HardySpace} (hx : x ∈ innerModelSpace (fourierLp (T := 1) ∞ 1 * θ)) :
+    {x : HardySpace} (hx : x ∈ innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ)) :
     x = (innerModelSpace θ).starProjection x +
       ⟪toeplitz θ (hardyBasis 0), x⟫_ℂ • toeplitz θ (hardyBasis 0) := by
   set u₀ : HardySpace := toeplitz θ (hardyBasis 0)
@@ -268,7 +275,7 @@ theorem eq_starProjection_add_inner_toeplitz_hardyBasis_zero
   set w : HardySpace := (innerModelSpace θ)ᗮ.starProjection x
   have hw_eq : w = x - (innerModelSpace θ).starProjection x := by
     rw [eq_sub_iff_add_eq, add_comm]; exact hxsplit
-  have hw_mem2 : w ∈ innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) := by
+  have hw_mem2 : w ∈ innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) := by
     rw [hw_eq]
     exact Submodule.sub_mem _ hx (innerModelSpace_le_of_mul
       ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one)
@@ -286,7 +293,7 @@ theorem eq_starProjection_add_inner_toeplitz_hardyBasis_zero
     exact (Submodule.mem_orthogonal _ _).mp hw_mem2 _ ⟨hardyBasis k, rfl⟩
   have hg_eq : g = hardyBasis.repr g 0 • hardyBasis 0 := by
     apply hardyBasis.repr.injective; ext k
-    rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
+    rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, HilbertBasis.repr_self,
       lp.single_apply]
     cases k with
     | zero => simp
@@ -314,7 +321,8 @@ theorem eq_inner_hardyBasis_zero_add_hardyShift_adjoint (x : HardySpace) :
     x = ⟪hardyBasis 0, x⟫_ℂ • hardyBasis 0 +
       hardyShift (ContinuousLinearMap.adjoint hardyShift x) := by
   apply hardyBasis.repr.injective; ext k
-  rw [map_add, map_smul, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  rw [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+    smul_eq_mul]
   cases k with
   | zero =>
     have h0 : hardyBasis.repr (hardyShift (ContinuousLinearMap.adjoint hardyShift x)) 0 = 0 := by
@@ -345,7 +353,7 @@ theorem norm_sq_eq_norm_inner_hardyBasis_zero_sq_add_norm_adjoint_hardyShift_sq 
 for any $\theta \in H^\infty(\mathbb{T})$. -/
 theorem adjoint_hardyShift_mem_innerModelSpace_of_mul
     {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))} (hθ : θ ∈ hardyMultiplierAlgebra)
-    {x : HardySpace} (hx : x ∈ innerModelSpace (fourierLp (T := 1) ∞ 1 * θ)) :
+    {x : HardySpace} (hx : x ∈ innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ)) :
     ContinuousLinearMap.adjoint hardyShift x ∈ innerModelSpace θ := by
   rw [innerModelSpace_def, Submodule.mem_orthogonal]
   rintro _ ⟨h, rfl⟩
@@ -356,19 +364,19 @@ theorem adjoint_hardyShift_mem_innerModelSpace_of_mul
 
 private lemma hardyBasis_zero_mem_innerModelSpace_mul
     {θ : LinfT} (hθ : θ ∈ hardyMultiplierAlgebra) :
-    hardyBasis 0 ∈ innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) := by
+    hardyBasis 0 ∈ innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) := by
   rw [innerModelSpace_def, Submodule.mem_orthogonal]
   rintro _ ⟨h, rfl⟩
-  change ⟪toeplitz (fourierLp (T := 1) ∞ 1 * θ) h, hardyBasis 0⟫_ℂ = 0
+  change ⟪toeplitz (AddCircle.fourierLp (T := 1) ∞ 1 * θ) h, hardyBasis 0⟫_ℂ = 0
   rw [toeplitz_mul_analytic hθ, ← hardyShift_def]
   exact inner_eq_zero_symm.mp (inner_hardyShift_hardyBasis_zero _)
 
 private lemma hardyShift_mem_innerModelSpace_mul {θ : LinfT} (hθ : θ ∈ hardyMultiplierAlgebra)
     {y : HardySpace} (hy : y ∈ innerModelSpace θ) :
-    hardyShift y ∈ innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) := by
+    hardyShift y ∈ innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) := by
   rw [innerModelSpace_def, Submodule.mem_orthogonal]
   rintro _ ⟨h, rfl⟩
-  change ⟪toeplitz (fourierLp (T := 1) ∞ 1 * θ) h, hardyShift y⟫_ℂ = 0
+  change ⟪toeplitz (AddCircle.fourierLp (T := 1) ∞ 1 * θ) h, hardyShift y⟫_ℂ = 0
   rw [toeplitz_mul_analytic hθ, ← hardyShift_def, inner_hardyShift_apply_eq]
   exact (Submodule.mem_orthogonal _ _).mp hy _ ⟨h, rfl⟩
 
@@ -379,25 +387,25 @@ end ModelSpaceAndShift
 section OneStepLifting
 
 private def oneStepIncl (θ : LinfT) :
-    innerModelSpace θ →L[ℂ] innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) :=
+    innerModelSpace θ →L[ℂ] innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) :=
   (innerModelSpace θ).subtypeL.codRestrict _ fun x ↦ innerModelSpace_le_of_mul
-    ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one) x.2
+    ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one) x.property
 
 private def oneStepProj (θ : LinfT) :
-    innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) →L[ℂ] innerModelSpace θ :=
+    innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) →L[ℂ] innerModelSpace θ :=
   (innerModelSpace θ).orthogonalProjectionOnto ∘L
-    (innerModelSpace (fourierLp (T := 1) ∞ 1 * θ)).subtypeL
+    (innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ)).subtypeL
 
 private def oneStepBackward {θ : LinfT} (hθ : θ ∈ hardyMultiplierAlgebra) :
-    innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) →L[ℂ] innerModelSpace θ :=
+    innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) →L[ℂ] innerModelSpace θ :=
   ((ContinuousLinearMap.adjoint hardyShift).comp
-    (innerModelSpace (fourierLp (T := 1) ∞ 1 * θ)).subtypeL).codRestrict
-      (innerModelSpace θ) fun f ↦ adjoint_hardyShift_mem_innerModelSpace_of_mul hθ f.2
+    (innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ)).subtypeL).codRestrict
+      (innerModelSpace θ) fun f ↦ adjoint_hardyShift_mem_innerModelSpace_of_mul hθ f.property
 
 private lemma oneStepProj_incl {θ : LinfT} (x : innerModelSpace θ) :
     oneStepProj θ (oneStepIncl θ x) = x := Subtype.ext <| by
   rw [oneStepProj, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
-  exact Submodule.starProjection_eq_self_iff.mpr x.2
+  exact Submodule.starProjection_eq_self_iff.mpr x.property
 
 private lemma oneStepBackward_incl {θ : LinfT} (hθ : θ ∈ hardyMultiplierAlgebra)
     (x : innerModelSpace θ) :
@@ -418,16 +426,16 @@ private lemma exists_oneStep_defect_operator_and_functional
     (T : innerModelSpace θ →L[ℂ] innerModelSpace θ) (hTnorm : ‖T‖ ≤ 1)
     (hTcomm : T ∘L innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra =
       innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra ∘L T) :
-    ∃ (D : innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) →L[ℂ]
-          innerModelSpace (fourierLp (T := 1) ∞ 1 * θ))
-      (ℓ : innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) →L[ℂ] ℂ),
+    ∃ (D : innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) →L[ℂ]
+          innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ))
+      (ℓ : innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) →L[ℂ] ℂ),
       ‖ℓ‖ ≤ 1 ∧
       (∀ f, ‖D f‖ ^ 2 =
         ‖f‖ ^ 2 - ‖(T ∘L oneStepBackward hθ.mem_hardyMultiplierAlgebra) f‖ ^ 2) ∧
       (∀ x : innerModelSpace θ,
         ℓ (D (oneStepIncl θ x)) = ⟪hardyBasis 0, (T x : HardySpace)⟫_ℂ) := by
   let M₁ := innerModelSpace θ
-  let M₂ := innerModelSpace (fourierLp (T := 1) ∞ 1 * θ)
+  let M₂ := innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ)
   let B : M₂ →L[ℂ] M₁ := T ∘L oneStepBackward hθ.mem_hardyMultiplierAlgebra
   have hB_norm : ‖B‖ ≤ 1 := calc
     ‖B‖ ≤ ‖T‖ * ‖oneStepBackward hθ.mem_hardyMultiplierAlgebra‖ :=
@@ -477,7 +485,8 @@ private lemma exists_oneStep_defect_operator_and_functional
       map_add' := fun x y ↦ Subtype.ext (by simp)
       map_smul' := fun c x ↦ Subtype.ext (by simp) }
   have hD₁_dense : DenseRange D₁ := Metric.dense_iff.mpr fun w r hr ↦ by
-    have hw : w.1 ∈ closure (LinearMap.range (D ∘L oneStepIncl θ).toLinearMap : Set M₂) := w.2
+    have hw : w.val ∈ closure (LinearMap.range (D ∘L oneStepIncl θ).toLinearMap : Set M₂) :=
+        w.property
     obtain ⟨_, ⟨x, rfl⟩, hdist⟩ := Metric.mem_closure_iff.mp hw r hr
     exact ⟨D₁ x, mem_ball_comm.mp hdist, x, rfl⟩
   let ℓ₀ : W →L[ℂ] ℂ := L₁.toLinearMap.extendOfNorm D₁
@@ -495,34 +504,34 @@ private lemma exists_oneStep_defect_operator_and_functional
     exact LinearMap.extendOfNorm_eq hD₁_dense ⟨1, hL₁_le⟩ x
 
 private def oneStepAlpha (θ : LinfT) :
-    innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) →L[ℂ] ℂ :=
+    innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) →L[ℂ] ℂ :=
   (innerSL ℂ (toeplitz θ (hardyBasis 0))) ∘L
-    (innerModelSpace (fourierLp (T := 1) ∞ 1 * θ)).subtypeL
+    (innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ)).subtypeL
 
 private lemma oneStepAlpha_incl {θ : LinfT} (x : innerModelSpace θ) :
     oneStepAlpha θ (oneStepIncl θ x) = 0 := by
   change ⟪toeplitz θ (hardyBasis 0), (x : HardySpace)⟫_ℂ = 0
   exact inner_eq_zero_symm.mp <| (Submodule.mem_orthogonal _ _).mp
-    (toeplitz_hardyBasis_zero_mem_innerModelSpace_orthogonal θ) _ x.2
+    (toeplitz_hardyBasis_zero_mem_innerModelSpace_orthogonal θ) _ x.property
 
 private def oneStepLiftOp {θ : LinfT} (hθ : IsInnerMultiplier θ)
     (T : innerModelSpace θ →L[ℂ] innerModelSpace θ) (z : ℂ) :
-    innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) →L[ℂ]
-      innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) :=
-  let u₀M₂ : innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) :=
+    innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) →L[ℂ]
+      innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) :=
+  let u₀M₂ : innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) :=
     ⟨toeplitz θ (hardyBasis 0), toeplitz_hardyBasis_zero_mem_innerModelSpace_mul hθ⟩
   let b₀ := T (oneStepBackward hθ.mem_hardyMultiplierAlgebra u₀M₂)
   let v₀ : HardySpace := z • hardyBasis 0 + hardyShift (b₀ : HardySpace)
-  let hv₀ : v₀ ∈ innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) :=
-    (innerModelSpace (fourierLp (T := 1) ∞ 1 * θ)).add_mem
+  let hv₀ : v₀ ∈ innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) :=
+    (innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ)).add_mem
       ((innerModelSpace _).smul_mem z
         (hardyBasis_zero_mem_innerModelSpace_mul hθ.mem_hardyMultiplierAlgebra))
-      (hardyShift_mem_innerModelSpace_mul hθ.mem_hardyMultiplierAlgebra b₀.2)
+      (hardyShift_mem_innerModelSpace_mul hθ.mem_hardyMultiplierAlgebra b₀.property)
   oneStepIncl θ ∘L T ∘L oneStepProj θ + (oneStepAlpha θ).smulRight ⟨v₀, hv₀⟩
 
 private lemma coe_oneStepLiftOp {θ : LinfT} (hθ : IsInnerMultiplier θ)
     (T : innerModelSpace θ →L[ℂ] innerModelSpace θ) (z : ℂ)
-    (f : innerModelSpace (fourierLp (T := 1) ∞ 1 * θ)) :
+    (f : innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ)) :
     (oneStepLiftOp hθ T z f : HardySpace) =
       (T (oneStepProj θ f) : HardySpace) +
         oneStepAlpha θ f • (z • hardyBasis 0 +
@@ -532,24 +541,24 @@ private lemma coe_oneStepLiftOp {θ : LinfT} (hθ : IsInnerMultiplier θ)
   rfl
 
 private lemma oneStep_split {θ : LinfT} (hθ : IsInnerMultiplier θ)
-    (f : innerModelSpace (fourierLp (T := 1) ∞ 1 * θ)) :
+    (f : innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ)) :
     f = oneStepIncl θ (oneStepProj θ f) + oneStepAlpha θ f •
       (⟨toeplitz θ (hardyBasis 0), toeplitz_hardyBasis_zero_mem_innerModelSpace_mul hθ⟩ :
-        innerModelSpace (fourierLp (T := 1) ∞ 1 * θ)) := Subtype.ext <| by
+        innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ)) := Subtype.ext <| by
   rw [Submodule.coe_add, Submodule.coe_smul]
-  change (f : HardySpace) = ((innerModelSpace θ).orthogonalProjectionOnto f.1 : HardySpace) +
+  change (f : HardySpace) = ((innerModelSpace θ).orthogonalProjectionOnto f.val : HardySpace) +
     ⟪toeplitz θ (hardyBasis 0), (f : HardySpace)⟫_ℂ • toeplitz θ (hardyBasis 0)
   rw [Submodule.coe_orthogonalProjectionOnto_apply]
-  exact eq_starProjection_add_inner_toeplitz_hardyBasis_zero hθ f.2
+  exact eq_starProjection_add_inner_toeplitz_hardyBasis_zero hθ f.property
 
 private lemma oneStepLiftOp_adjoint_hardyShift {θ : LinfT} (hθ : IsInnerMultiplier θ)
     (T : innerModelSpace θ →L[ℂ] innerModelSpace θ)
     (hTcomm : T ∘L innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra =
       innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra ∘L T)
-    (z : ℂ) (f : innerModelSpace (fourierLp (T := 1) ∞ 1 * θ)) :
+    (z : ℂ) (f : innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ)) :
     ContinuousLinearMap.adjoint hardyShift (oneStepLiftOp hθ T z f : HardySpace) =
       (T (oneStepBackward hθ.mem_hardyMultiplierAlgebra f) : HardySpace) := by
-  let u₀M₂ : innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) :=
+  let u₀M₂ : innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) :=
     ⟨toeplitz θ (hardyBasis 0), toeplitz_hardyBasis_zero_mem_innerModelSpace_mul hθ⟩
   let B := T ∘L oneStepBackward hθ.mem_hardyMultiplierAlgebra
   have hv₀_adj : ContinuousLinearMap.adjoint hardyShift
@@ -576,8 +585,8 @@ private lemma oneStepLiftOp_adjoint_hardyShift {θ : LinfT} (hθ : IsInnerMultip
 
 private lemma oneStepLiftOp_incl {θ : LinfT} (hθ : IsInnerMultiplier θ)
     (T : innerModelSpace θ →L[ℂ] innerModelSpace θ) (z : ℂ) (x : innerModelSpace θ) :
-    (oneStepLiftOp hθ T z ⟨x.1, innerModelSpace_le_of_mul
-      ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one) x.2⟩ : HardySpace) =
+    (oneStepLiftOp hθ T z ⟨x.val, innerModelSpace_le_of_mul
+      ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one) x.property⟩ : HardySpace) =
       (T x : HardySpace) := by
   change (oneStepLiftOp hθ T z (oneStepIncl θ x) : HardySpace) = (T x : HardySpace)
   rw [coe_oneStepLiftOp, oneStepProj_incl, oneStepAlpha_incl, zero_smul, add_zero]
@@ -586,19 +595,19 @@ private lemma oneStepLiftOp_comm {θ : LinfT} (hθ : IsInnerMultiplier θ)
     (T : innerModelSpace θ →L[ℂ] innerModelSpace θ)
     (hTcomm : T ∘L innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra =
       innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra ∘L T) (z : ℂ) :
-    oneStepLiftOp hθ T z ∘L innerBackwardShift (fourierLp (T := 1) ∞ 1 * θ)
+    oneStepLiftOp hθ T z ∘L innerBackwardShift (AddCircle.fourierLp (T := 1) ∞ 1 * θ)
       ((isInnerMultiplier_fourierLp_natCast 1).mul hθ).mem_hardyMultiplierAlgebra =
-      innerBackwardShift (fourierLp (T := 1) ∞ 1 * θ)
+      innerBackwardShift (AddCircle.fourierLp (T := 1) ∞ 1 * θ)
         ((isInnerMultiplier_fourierLp_natCast 1).mul hθ).mem_hardyMultiplierAlgebra ∘L
         oneStepLiftOp hθ T z := by
   refine ContinuousLinearMap.ext fun f ↦ Subtype.ext ?_
-  have hS_eq : innerBackwardShift (fourierLp (T := 1) ∞ 1 * θ)
+  have hS_eq : innerBackwardShift (AddCircle.fourierLp (T := 1) ∞ 1 * θ)
       ((isInnerMultiplier_fourierLp_natCast 1).mul hθ).mem_hardyMultiplierAlgebra f =
       oneStepIncl θ (oneStepBackward hθ.mem_hardyMultiplierAlgebra f) := Subtype.ext rfl
-  change (oneStepLiftOp hθ T z (innerBackwardShift (fourierLp (T := 1) ∞ 1 * θ)
+  change (oneStepLiftOp hθ T z (innerBackwardShift (AddCircle.fourierLp (T := 1) ∞ 1 * θ)
       ((isInnerMultiplier_fourierLp_natCast 1).mul hθ).mem_hardyMultiplierAlgebra f) :
       HardySpace) =
-    (innerBackwardShift (fourierLp (T := 1) ∞ 1 * θ)
+    (innerBackwardShift (AddCircle.fourierLp (T := 1) ∞ 1 * θ)
       ((isInnerMultiplier_fourierLp_natCast 1).mul hθ).mem_hardyMultiplierAlgebra
         (oneStepLiftOp hθ T z f) : HardySpace)
   rw [hS_eq, coe_oneStepLiftOp, oneStepProj_incl, oneStepAlpha_incl, zero_smul, add_zero,
@@ -609,18 +618,18 @@ private lemma exists_oneStep_sarason_lift_contraction
     (T : innerModelSpace θ →L[ℂ] innerModelSpace θ) (hTnorm : ‖T‖ ≤ 1)
     (hTcomm : T ∘L innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra =
       innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra ∘L T) :
-    ∃ T' : innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) →L[ℂ]
-        innerModelSpace (fourierLp (T := 1) ∞ 1 * θ),
+    ∃ T' : innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) →L[ℂ]
+        innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ),
       ‖T'‖ ≤ 1 ∧
-      T' ∘L innerBackwardShift (fourierLp (T := 1) ∞ 1 * θ)
+      T' ∘L innerBackwardShift (AddCircle.fourierLp (T := 1) ∞ 1 * θ)
         ((isInnerMultiplier_fourierLp_natCast 1).mul hθ).mem_hardyMultiplierAlgebra =
-        innerBackwardShift (fourierLp (T := 1) ∞ 1 * θ)
+        innerBackwardShift (AddCircle.fourierLp (T := 1) ∞ 1 * θ)
           ((isInnerMultiplier_fourierLp_natCast 1).mul hθ).mem_hardyMultiplierAlgebra ∘L T' ∧
       ∀ x : innerModelSpace θ,
-        (T' ⟨x.1, innerModelSpace_le_of_mul
-          ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one) x.2⟩ : HardySpace) =
+        (T' ⟨x.val, innerModelSpace_le_of_mul
+          ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one) x.property⟩ : HardySpace) =
           (T x : HardySpace) := by
-  let u₀M₂ : innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) :=
+  let u₀M₂ : innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) :=
     ⟨toeplitz θ (hardyBasis 0), toeplitz_hardyBasis_zero_mem_innerModelSpace_mul hθ⟩
   obtain ⟨D, ℓ, hℓ_norm, hD_sq, hℓ_ext⟩ :=
     exists_oneStep_defect_operator_and_functional hθ T hTnorm hTcomm
@@ -667,16 +676,16 @@ theorem exists_oneStep_sarason_lift
     (T : innerModelSpace θ →L[ℂ] innerModelSpace θ) (hTnorm : ‖T‖ ≤ C)
     (hTcomm : T ∘L innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra =
       innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra ∘L T) :
-    ∃ T' : innerModelSpace (fourierLp (T := 1) ∞ 1 * θ) →L[ℂ]
-        innerModelSpace (fourierLp (T := 1) ∞ 1 * θ),
+    ∃ T' : innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ) →L[ℂ]
+        innerModelSpace (AddCircle.fourierLp (T := 1) ∞ 1 * θ),
       ‖T'‖ ≤ C ∧
-      T' ∘L innerBackwardShift (fourierLp (T := 1) ∞ 1 * θ)
+      T' ∘L innerBackwardShift (AddCircle.fourierLp (T := 1) ∞ 1 * θ)
         ((isInnerMultiplier_fourierLp_natCast 1).mul hθ).mem_hardyMultiplierAlgebra =
-        innerBackwardShift (fourierLp (T := 1) ∞ 1 * θ)
+        innerBackwardShift (AddCircle.fourierLp (T := 1) ∞ 1 * θ)
           ((isInnerMultiplier_fourierLp_natCast 1).mul hθ).mem_hardyMultiplierAlgebra ∘L T' ∧
       ∀ x : innerModelSpace θ,
-        (T' ⟨x.1, innerModelSpace_le_of_mul
-          ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one) x.2⟩ : HardySpace) =
+        (T' ⟨x.val, innerModelSpace_le_of_mul
+          ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one) x.property⟩ : HardySpace) =
           (T x : HardySpace) := by
   rcases eq_or_lt_of_le hC with rfl | hCpos
   · have hT0 : T = 0 := norm_le_zero_iff.mp hTnorm
@@ -713,10 +722,10 @@ section SarasonInterpolation
 
 private def shiftMul (θ : LinfT) : ℕ → LinfT
   | 0 => θ
-  | n + 1 => fourierLp (T := 1) ∞ 1 * shiftMul θ n
+  | n + 1 => AddCircle.fourierLp (T := 1) ∞ 1 * shiftMul θ n
 
 private lemma shiftMul_eq (θ : LinfT) (n : ℕ) :
-    shiftMul θ n = fourierLp (T := 1) ∞ (n : ℤ) * θ := by
+    shiftMul θ n = AddCircle.fourierLp (T := 1) ∞ (n : ℤ) * θ := by
   induction n with
   | zero => simp [shiftMul, fourierLp_zero_eq_one]
   | succ n ih =>
@@ -732,7 +741,8 @@ private lemma innerModelSpace_shiftMul_mono (θ : LinfT) :
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
   dsimp only
   rw [shiftMul_eq, shiftMul_eq, Nat.cast_add, fourierLp_add_eq_mul,
-    mul_comm (fourierLp (T := 1) ∞ (m : ℤ)) (fourierLp (T := 1) ∞ (k : ℤ)), mul_assoc,
+    mul_comm (AddCircle.fourierLp (T := 1) ∞ (m : ℤ)) (AddCircle.fourierLp (T :=
+        1) ∞ (k : ℤ)), mul_assoc,
     ← shiftMul_eq]
   exact innerModelSpace_le_of_mul ((fourierLp_mem_hardyMultiplierAlgebra_iff k).mpr
     (Int.natCast_nonneg k))
@@ -763,7 +773,7 @@ private lemma buildLiftTower_step {θ : LinfT} (hθ : IsInnerMultiplier θ)
       innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra ∘L T)
     (n : ℕ) (x : innerModelSpace (shiftMul θ n)) :
     ((buildLiftTower hθ T hcomm (n + 1)).op
-      ⟨x.1, innerModelSpace_shiftMul_mono θ (Nat.le_succ n) x.2⟩ : HardySpace) =
+      ⟨x.val, innerModelSpace_shiftMul_mono θ (Nat.le_succ n) x.property⟩ : HardySpace) =
       ((buildLiftTower hθ T hcomm n).op x : HardySpace) := by
   let prev := buildLiftTower hθ T hcomm n
   let ex := exists_oneStep_sarason_lift (isInnerMultiplier_shiftMul hθ n)
@@ -776,33 +786,35 @@ private lemma buildLiftTower_mono {θ : LinfT} (hθ : IsInnerMultiplier θ)
       innerBackwardShift θ hθ.mem_hardyMultiplierAlgebra ∘L T)
     {m n : ℕ} (hmn : m ≤ n) (x : innerModelSpace (shiftMul θ m)) :
     ((buildLiftTower hθ T hcomm n).op
-      ⟨x.1, innerModelSpace_shiftMul_mono θ hmn x.2⟩ : HardySpace) =
+      ⟨x.val, innerModelSpace_shiftMul_mono θ hmn x.property⟩ : HardySpace) =
       ((buildLiftTower hθ T hcomm m).op x : HardySpace) := by
   induction hmn with
   | refl => rfl
   | step hmk ih =>
-    have h1 := buildLiftTower_step hθ T hcomm _ ⟨x.1, innerModelSpace_shiftMul_mono θ hmk x.2⟩
+    have h1 := buildLiftTower_step hθ T hcomm _ ⟨x.val, innerModelSpace_shiftMul_mono θ hmk
+        x.property⟩
     exact h1.trans ih
 
 /-- For any inner multiplier $\theta$, the union $\bigvee_{n \ge 0} K_{e_n \theta}$ has trivial
 orthogonal complement in `TauCeti.HardySpace`. -/
 theorem orthogonal_iSup_innerModelSpace_eq_bot
     {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))} (hθ : IsInnerMultiplier θ) :
-    (⨆ n : ℕ, innerModelSpace (fourierLp (T := 1) ∞ (n : ℤ) * θ))ᗮ = ⊥ := by
+    (⨆ n : ℕ, innerModelSpace (AddCircle.fourierLp (T := 1) ∞ (n : ℤ) * θ))ᗮ = ⊥ := by
   rw [eq_bot_iff]; intro f hf; rw [Submodule.mem_bot]
   apply hardyBasis.repr.injective; ext k
-  rw [map_zero, lp.coeFn_zero, Pi.zero_apply]
-  have hmem_orth : f ∈ (innerModelSpace (fourierLp (T := 1) ∞ ((k + 1 : ℕ) : ℤ) * θ))ᗮ :=
+  rw [map_zero, FunLike.coe_zero, Pi.zero_apply]
+  have hmem_orth : f ∈ (innerModelSpace (AddCircle.fourierLp (T := 1) ∞ ((k + 1 : ℕ) : ℤ) * θ))ᗮ :=
     Submodule.orthogonal_le (le_iSup (fun n : ℕ ↦ innerModelSpace
-      (fourierLp (T := 1) ∞ (n : ℤ) * θ)) (k + 1)) hf
-  have hθk : IsInnerMultiplier (fourierLp (T := 1) ∞ ((k + 1 : ℕ) : ℤ) * θ) :=
+      (AddCircle.fourierLp (T := 1) ∞ (n : ℤ) * θ)) (k + 1)) hf
+  have hθk : IsInnerMultiplier (AddCircle.fourierLp (T := 1) ∞ ((k + 1 : ℕ) : ℤ) * θ) :=
     (isInnerMultiplier_fourierLp_natCast (k + 1)).mul hθ
   have hcomp : CompleteSpace
-      (LinearMap.range (toeplitz (fourierLp (T := 1) ∞ ((k + 1 : ℕ) : ℤ) * θ)).toLinearMap) :=
+      (LinearMap.range (toeplitz (AddCircle.fourierLp (T :=
+          1) ∞ ((k + 1 : ℕ) : ℤ) * θ)).toLinearMap) :=
     (isClosed_range_toeplitz_of_isInnerMultiplier hθk).completeSpace_coe
   rw [innerModelSpace_def, Submodule.orthogonal_orthogonal] at hmem_orth
   obtain ⟨g, hg⟩ := hmem_orth
-  change toeplitz (fourierLp (T := 1) ∞ ((k + 1 : ℕ) : ℤ) * θ) g = f at hg
+  change toeplitz (AddCircle.fourierLp (T := 1) ∞ ((k + 1 : ℕ) : ℤ) * θ) g = f at hg
   rw [← hg, toeplitz_mul_analytic hθ.mem_hardyMultiplierAlgebra,
     hardyBasis_repr_toeplitz_apply, fourierCoeff_fourierLp_smul]
   exact HardySpace.fourierCoeff_eq_zero _ (by omega)
@@ -811,11 +823,12 @@ theorem orthogonal_iSup_innerModelSpace_eq_bot
 `TauCeti.HardySpace`. -/
 theorem dense_iSup_innerModelSpace
     {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))} (hθ : IsInnerMultiplier θ) :
-    Dense ((⨆ n : ℕ, innerModelSpace (fourierLp (T := 1) ∞ (n : ℤ) * θ) :
+    Dense ((⨆ n : ℕ, innerModelSpace (AddCircle.fourierLp (T := 1) ∞ (n : ℤ) * θ) :
       Submodule ℂ HardySpace) : Set HardySpace) := by
   rw [Submodule.dense_iff_topologicalClosure_eq_top, eq_top_iff]
   intro x _
-  set U : Submodule ℂ HardySpace := ⨆ n : ℕ, innerModelSpace (fourierLp (T := 1) ∞ (n : ℤ) * θ)
+  set U : Submodule ℂ HardySpace := ⨆ n : ℕ, innerModelSpace (AddCircle.fourierLp (T :=
+      1) ∞ (n : ℤ) * θ)
   have hC_comp : CompleteSpace U.topologicalClosure :=
     (Submodule.isClosed_topologicalClosure U).completeSpace_coe
   have hsplit := U.topologicalClosure.starProjection_add_starProjection_orthogonal x
@@ -840,40 +853,40 @@ theorem sarason_interpolation
       ∀ x : innerModelSpace θ,
         (ContinuousLinearMap.adjoint (toeplitz a)) (x : HardySpace) = (T x : HardySpace) := by
   let U : Submodule ℂ HardySpace := ⨆ n : ℕ, innerModelSpace (shiftMul θ n)
-  have hU_eq : U = ⨆ n : ℕ, innerModelSpace (fourierLp (T := 1) ∞ (n : ℤ) * θ) := by
+  have hU_eq : U = ⨆ n : ℕ, innerModelSpace (AddCircle.fourierLp (T := 1) ∞ (n : ℤ) * θ) := by
     simp only [U, shiftMul_eq]
-  have hU_mem (x : U) : ∃ n : ℕ, x.1 ∈ innerModelSpace (shiftMul θ n) :=
-    (Submodule.mem_iSup_of_directed _ (innerModelSpace_shiftMul_mono θ).directed_le).mp x.2
+  have hU_mem (x : U) : ∃ n : ℕ, x.val ∈ innerModelSpace (shiftMul θ n) :=
+    (Submodule.mem_iSup_of_directed _ (innerModelSpace_shiftMul_mono θ).directed_le).mp x.property
   let val (x : U) : HardySpace :=
     ((buildLiftTower hθ T hcomm (Classical.choose (hU_mem x))).op
-      ⟨x.1, Classical.choose_spec (hU_mem x)⟩ : HardySpace)
-  have hval_eq (x : U) {n : ℕ} (hx : x.1 ∈ innerModelSpace (shiftMul θ n)) :
-      val x = ((buildLiftTower hθ T hcomm n).op ⟨x.1, hx⟩ : HardySpace) := by
+      ⟨x.val, Classical.choose_spec (hU_mem x)⟩ : HardySpace)
+  have hval_eq (x : U) {n : ℕ} (hx : x.val ∈ innerModelSpace (shiftMul θ n)) :
+      val x = ((buildLiftTower hθ T hcomm n).op ⟨x.val, hx⟩ : HardySpace) := by
     let n₀ := Classical.choose (hU_mem x)
     have h1 := buildLiftTower_mono hθ T hcomm (le_max_left n₀ n)
-      ⟨x.1, Classical.choose_spec (hU_mem x)⟩
-    have h2 := buildLiftTower_mono hθ T hcomm (le_max_right n₀ n) ⟨x.1, hx⟩
+      ⟨x.val, Classical.choose_spec (hU_mem x)⟩
+    have h2 := buildLiftTower_mono hθ T hcomm (le_max_right n₀ n) ⟨x.val, hx⟩
     exact h1.symm.trans h2
   let R₀ : U →ₗ[ℂ] HardySpace :=
     { toFun := val
       map_add' := fun x y ↦ by
         obtain ⟨n₁, hn₁⟩ := hU_mem x; obtain ⟨n₂, hn₂⟩ := hU_mem y
         let k := max n₁ n₂
-        have hx : x.1 ∈ innerModelSpace (shiftMul θ k) :=
+        have hx : x.val ∈ innerModelSpace (shiftMul θ k) :=
           innerModelSpace_shiftMul_mono θ (le_max_left n₁ n₂) hn₁
-        have hy : y.1 ∈ innerModelSpace (shiftMul θ k) :=
+        have hy : y.val ∈ innerModelSpace (shiftMul θ k) :=
           innerModelSpace_shiftMul_mono θ (le_max_right n₁ n₂) hn₂
-        have hxy : (x + y).1 ∈ innerModelSpace (shiftMul θ k) :=
+        have hxy : (x + y).val ∈ innerModelSpace (shiftMul θ k) :=
           (innerModelSpace (shiftMul θ k)).add_mem hx hy
         rw [hval_eq (x + y) hxy, hval_eq x hx, hval_eq y hy]
-        change ((buildLiftTower hθ T hcomm k).op (⟨x.1, hx⟩ + ⟨y.1, hy⟩) : HardySpace) = _
+        change ((buildLiftTower hθ T hcomm k).op (⟨x.val, hx⟩ + ⟨y.val, hy⟩) : HardySpace) = _
         rw [map_add, Submodule.coe_add]
       map_smul' := fun c x ↦ by
         obtain ⟨n, hn⟩ := hU_mem x
-        have hcx : (c • x).1 ∈ innerModelSpace (shiftMul θ n) :=
+        have hcx : (c • x).val ∈ innerModelSpace (shiftMul θ n) :=
           (innerModelSpace (shiftMul θ n)).smul_mem c hn
         rw [hval_eq (c • x) hcx, hval_eq x hn]
-        change ((buildLiftTower hθ T hcomm n).op (c • ⟨x.1, hn⟩) : HardySpace) = _
+        change ((buildLiftTower hθ T hcomm n).op (c • ⟨x.val, hn⟩) : HardySpace) = _
         rw [map_smul, Submodule.coe_smul, RingHom.id_apply] }
   have hU_dense : DenseRange U.subtype := by
     rw [denseRange_iff_closure_range]
@@ -883,16 +896,16 @@ theorem sarason_interpolation
     exact (hU_eq ▸ dense_iSup_innerModelSpace hθ).closure_eq
   have hR₀_bd (x : U) : ‖R₀ x‖ ≤ ‖T‖ * ‖U.subtype x‖ := by
     obtain ⟨n, hn⟩ := hU_mem x
-    change ‖val x‖ ≤ ‖T‖ * ‖x.1‖
+    change ‖val x‖ ≤ ‖T‖ * ‖x.val‖
     rw [hval_eq x hn, Submodule.norm_coe]
     exact ((buildLiftTower hθ T hcomm n).op).le_of_opNorm_le
-      (buildLiftTower hθ T hcomm n).norm_le ⟨x.1, hn⟩
+      (buildLiftTower hθ T hcomm n).norm_le ⟨x.val, hn⟩
   let R : HardySpace →L[ℂ] HardySpace := R₀.extendOfNorm U.subtype
   have hR_norm : ‖R‖ ≤ ‖T‖ := LinearMap.opNorm_extendOfNorm_le hU_dense (norm_nonneg T) hR₀_bd
-  have hR_U (x : U) : R x.1 = R₀ x := LinearMap.extendOfNorm_eq hU_dense ⟨‖T‖, hR₀_bd⟩ x
-  have hR_ext (x : innerModelSpace θ) : R x.1 = (T x : HardySpace) := by
-    have hxU : x.1 ∈ U := Submodule.mem_iSup_of_mem 0 x.2
-    rw [hR_U ⟨x.1, hxU⟩]; exact hval_eq ⟨x.1, hxU⟩ (n := 0) x.2
+  have hR_U (x : U) : R x.val = R₀ x := LinearMap.extendOfNorm_eq hU_dense ⟨‖T‖, hR₀_bd⟩ x
+  have hR_ext (x : innerModelSpace θ) : R x.val = (T x : HardySpace) := by
+    have hxU : x.val ∈ U := Submodule.mem_iSup_of_mem 0 x.property
+    rw [hR_U ⟨x.val, hxU⟩]; exact hval_eq ⟨x.val, hxU⟩ (n := 0) x.property
   have hR_comm : R ∘L ContinuousLinearMap.adjoint hardyShift =
       ContinuousLinearMap.adjoint hardyShift ∘L R := ContinuousLinearMap.ext fun y ↦ by
     refine (hU_eq ▸ dense_iSup_innerModelSpace hθ).induction (fun u hu ↦ ?_)
@@ -915,7 +928,7 @@ theorem sarason_interpolation
     simp only [ContinuousLinearMap.comp_apply] at hstep
     exact congrArg (fun v : innerModelSpace (shiftMul θ n) ↦ (v : HardySpace)) hstep
   have hR_adj_comm : Commute (ContinuousLinearMap.adjoint R)
-      (toeplitz (fourierLp (T := 1) ∞ 1)) := by
+      (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) := by
     rw [← hardyShift_def]
     have hadj := congrArg ContinuousLinearMap.adjoint hR_comm
     simp only [ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint] at hadj
@@ -924,15 +937,15 @@ theorem sarason_interpolation
     (existsUnique_toeplitz_eq_iff_commute (ContinuousLinearMap.adjoint R)).mpr hR_adj_comm
   have ha_adj : ContinuousLinearMap.adjoint (toeplitz (a : LinfT)) = R := by
     rw [ha_eq, ContinuousLinearMap.adjoint_adjoint]
-  refine ⟨a.1, a.2, ?_, fun x ↦ ?_⟩
+  refine ⟨a.val, a.property, ?_, fun x ↦ ?_⟩
   · refine le_antisymm ?_ ?_
-    · rw [← norm_toeplitz a.1, ha_eq, LinearIsometryEquiv.norm_map]; exact hR_norm
-    · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg a.1) fun x ↦ ?_
+    · rw [← norm_toeplitz a.val, ha_eq, LinearIsometryEquiv.norm_map]; exact hR_norm
+    · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg a.val) fun x ↦ ?_
       rw [← Submodule.norm_coe (T x), ← hR_ext x, ← ha_adj]
-      calc ‖ContinuousLinearMap.adjoint (toeplitz a.1) (x : HardySpace)‖
-          ≤ ‖ContinuousLinearMap.adjoint (toeplitz a.1)‖ * ‖(x : HardySpace)‖ :=
+      calc ‖ContinuousLinearMap.adjoint (toeplitz a.val) (x : HardySpace)‖
+          ≤ ‖ContinuousLinearMap.adjoint (toeplitz a.val)‖ * ‖(x : HardySpace)‖ :=
             ContinuousLinearMap.le_opNorm _ _
-        _ = ‖a.1‖ * ‖x‖ := by
+        _ = ‖a.val‖ * ‖x‖ := by
             rw [LinearIsometryEquiv.norm_map, norm_toeplitz, Submodule.norm_coe]
   · rw [ha_adj, hR_ext x]
 
@@ -964,7 +977,7 @@ private lemma hasSum_cauchyPowerSeries_ball
 
 private lemma fourierCoeff_radial_cauchyPowerSeries
     {φ : ℂ → ℂ} (hφ : DifferentiableOn ℂ φ (Metric.ball 0 1)) (n k : ℕ) :
-    fourierCoeff (fun t : UnitAddCircle ↦ φ ((radialSeq n : ℂ) * toC t)) (k : ℤ) =
+    AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ φ ((radialSeq n : ℂ) * toC t)) (k : ℤ) =
       (cauchyPowerSeries φ 0 (1 / 2 : ℝ≥0)).coeff k * (radialSeq n : ℂ) ^ k := by
   let p := cauchyPowerSeries φ 0 (1 / 2 : ℝ≥0)
   have hr0 : 0 < radialSeq n := radialSeq_pos n
@@ -981,40 +994,42 @@ private lemma fourierCoeff_radial_cauchyPowerSeries
         fun j ↦ mul_le_mul_of_nonneg_right
           (((p j).le_opNorm (fun _ ↦ (1 : ℂ))).trans_eq (by simp)) (pow_nonneg hr0.le j)
   have hpt (t : UnitAddCircle) :
-      fourier (T := 1) (-(k : ℤ)) t • φ ((radialSeq n : ℂ) * toC t) = ∑' j : ℕ,
-        fourier (T := 1) (-(k : ℤ)) t •
-          ((p.coeff j * (radialSeq n : ℂ) ^ j) * fourier (T := 1) (j : ℤ) t) := by
+      AddCircle.fourier (T := 1) (-(k : ℤ)) t • φ ((radialSeq n : ℂ) * toC t) = ∑' j : ℕ,
+        AddCircle.fourier (T := 1) (-(k : ℤ)) t •
+          ((p.coeff j * (radialSeq n : ℂ) ^ j) * AddCircle.fourier (T := 1) (j : ℤ) t) := by
     rw [← (hasSum_cauchyPowerSeries_ball hφ
         (mem_ball_zero_iff.mp (mul_circle_mem_ball hr0 hr1 _))).tsum_eq,
       ← tsum_const_smul'' (f := fun j ↦ p.coeff j * ((radialSeq n : ℂ) * toC t) ^ j)]
     refine tsum_congr fun j ↦ ?_
-    have hf : fourier (T := 1) (j : ℤ) t = toC t ^ j := by
-      rw [fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
+    have hf : AddCircle.fourier (T := 1) (j : ℤ) t = toC t ^ j := by
+      rw [AddCircle.fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
     rw [hf, mul_pow, mul_assoc]
-  have hterm (j : ℕ) : ∫ t : UnitAddCircle, fourier (T := 1) (-(k : ℤ)) t •
-      ((p.coeff j * (radialSeq n : ℂ) ^ j) * fourier (T := 1) (j : ℤ) t) ∂μT =
+  have hterm (j : ℕ) : ∫ t : UnitAddCircle, AddCircle.fourier (T := 1) (-(k : ℤ)) t •
+      ((p.coeff j * (radialSeq n : ℂ) ^ j) * AddCircle.fourier (T := 1) (j : ℤ) t) ∂μT =
       (p.coeff j * (radialSeq n : ℂ) ^ j) *
-        fourierCoeff (fun t : UnitAddCircle ↦ (fourier (T := 1) (j : ℤ) t : ℂ)) (k : ℤ) := by
-    rw [fourierCoeff, ← integral_const_mul]
+        AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (AddCircle.fourier (T :=
+            1) (j : ℤ) t : ℂ)) (k : ℤ) := by
+    rw [AddCircle.fourierCoeff, ← integral_const_mul]
     exact integral_congr_ae (Eventually.of_forall fun _ ↦ by simp only [smul_eq_mul]; ring)
-  rw [fourierCoeff]; simp_rw [hpt]
-  rw [integral_tsum (f := fun j t ↦ fourier (T := 1) (-(k : ℤ)) t •
-      ((p.coeff j * (radialSeq n : ℂ) ^ j) * fourier (T := 1) (j : ℤ) t))
-    (fun j ↦ ((fourier (-(k : ℤ))).continuous.smul
-      (continuous_const.mul (fourier (j : ℤ)).continuous)).aestronglyMeasurable)]
+  rw [AddCircle.fourierCoeff]; simp_rw [hpt]
+  rw [integral_tsum (f := fun j t ↦ AddCircle.fourier (T := 1) (-(k : ℤ)) t •
+      ((p.coeff j * (radialSeq n : ℂ) ^ j) * AddCircle.fourier (T := 1) (j : ℤ) t))
+    (fun j ↦ ((AddCircle.fourier (-(k : ℤ))).continuous.smul
+      (continuous_const.mul (AddCircle.fourier (j : ℤ)).continuous)).aestronglyMeasurable)]
   · rw [tsum_eq_single k fun j hj ↦ by
-      rw [hterm j, congrFun (fourierCoeff_fourier (T := 1) (j : ℤ)) (k : ℤ),
+      rw [hterm j, congrFun (AddCircle.fourierCoeff_fourier (T := 1) (j : ℤ)) (k : ℤ),
         Pi.single_apply, ite_eq_right (by omega), mul_zero]]
-    rw [hterm k, congrFun (fourierCoeff_fourier (T := 1) (k : ℤ)) (k : ℤ),
+    rw [hterm k, congrFun (AddCircle.fourierCoeff_fourier (T := 1) (k : ℤ)) (k : ℤ),
       Pi.single_eq_same, mul_one]
-  · have hlt : (∑' j : ℕ, ∫⁻ t : UnitAddCircle, ‖fourier (T := 1) (-(k : ℤ)) t •
-        ((p.coeff j * (radialSeq n : ℂ) ^ j) * fourier (T := 1) (j : ℤ) t)‖ₑ ∂μT) =
+  · have hlt : (∑' j : ℕ, ∫⁻ t : UnitAddCircle, ‖AddCircle.fourier (T := 1) (-(k : ℤ)) t •
+        ((p.coeff j * (radialSeq n : ℂ) ^ j) * AddCircle.fourier (T := 1) (j : ℤ) t)‖ₑ ∂μT) =
         ENNReal.ofReal (∑' j : ℕ, ‖p.coeff j‖ * radialSeq n ^ j) := by
       rw [ENNReal.ofReal_tsum_of_nonneg
         (fun j ↦ mul_nonneg (norm_nonneg _) (pow_nonneg hr0.le j)) hsum]
       refine tsum_congr fun j ↦ ?_
-      simp_rw [← ofReal_norm, smul_eq_mul, norm_mul, norm_pow, fourier_apply, Circle.norm_coe,
-        one_mul, mul_one, Complex.norm_of_nonneg hr0.le, lintegral_const, measure_univ, mul_one]
+      simp_rw [← ofReal_norm, smul_eq_mul, norm_mul, norm_pow, AddCircle.fourier_apply,
+        Circle.norm_coe, one_mul, mul_one, Complex.norm_of_nonneg hr0.le, lintegral_const,
+        measure_univ, mul_one]
     rw [hlt]; exact ENNReal.ofReal_ne_top
 
 /-- **Bounded holomorphic disk-to-multiplier correspondence.** Every holomorphic function
@@ -1045,7 +1060,7 @@ theorem exists_hardyMultiplier_of_differentiableOn_ball
       _ = M ^ 2 := by simp [μT]
   have hsum_n (N n : ℕ) :
       ∑ k ∈ Finset.range N, ‖p.coeff k‖ ^ 2 * (radialSeq n) ^ (2 * k) ≤ M ^ 2 := by
-    let fseq := (fourierBasis (T := 1)).repr (ContinuousMap.toLp 2 μT ℂ (gn n))
+    let fseq := (AddCircle.fourierBasis (T := 1)).repr (ContinuousMap.toLp 2 μT ℂ (gn n))
     have hhas := lp.hasSum_norm (by norm_num : 0 < (2 : ℝ≥0∞).toReal) fseq
     simp only [ENNReal.toReal_ofNat, Real.rpow_two] at hhas
     have hfin : ∑ m ∈ (Finset.range N).image Int.ofNat, ‖fseq m‖ ^ 2 ≤ ‖fseq‖ ^ 2 :=
@@ -1055,8 +1070,8 @@ theorem exists_hardyMultiplier_of_differentiableOn_ball
     refine Finset.sum_le_sum fun k _ ↦ le_of_eq ?_
     have hk : fseq (k : ℤ) = p.coeff k * (radialSeq n : ℂ) ^ k := by
       dsimp only [fseq]
-      rw [fourierBasis_repr,
-        fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μT (gn n))]
+      rw [AddCircle.fourierBasis_repr,
+        AddCircle.fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μT (gn n))]
       exact hfc_n n k
     rw [Int.ofNat_eq_natCast, hk, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos (radialSeq_pos n), mul_pow, ← pow_mul, mul_comm k 2]
@@ -1096,7 +1111,8 @@ theorem exists_hardyMultiplier_of_differentiableOn_ball
   let a : LinfT := hmem_top.toLp (f : L2T)
   have ha_alg : a ∈ hardyMultiplierAlgebra := by
     rw [mem_hardyMultiplierAlgebra_iff]; intro m hm
-    rw [fourierCoeff_congr_ae hmem_top.coeFn_toLp]; exact HardySpace.fourierCoeff_eq_zero f hm
+    rw [AddCircle.fourierCoeff_congr_ae hmem_top.coeFn_toLp]; exact
+        HardySpace.fourierCoeff_eq_zero f hm
   have ha_norm : ‖a‖ ≤ M := by
     have ha_enorm : ‖a‖ₑ ≤ ENNReal.ofReal M := by
       rw [Lp.eNorm_def, eLpNorm_congr_ae hmem_top.coeFn_toLp]
@@ -1143,10 +1159,10 @@ end DiskMultiplierCorrespondence
 section Witnesses
 
 private lemma hardyBasis_lt_mem_innerModelSpace_fourierLp (n k : ℕ) (hk : k < n) :
-    hardyBasis k ∈ innerModelSpace (fourierLp (T := 1) ∞ (n : ℤ)) := by
+    hardyBasis k ∈ innerModelSpace (AddCircle.fourierLp (T := 1) ∞ (n : ℤ)) := by
   rw [innerModelSpace_def, Submodule.mem_orthogonal]
   rintro _ ⟨h, rfl⟩
-  change ⟪toeplitz (fourierLp (T := 1) ∞ (n : ℤ)) h, hardyBasis k⟫_ℂ = 0
+  change ⟪toeplitz (AddCircle.fourierLp (T := 1) ∞ (n : ℤ)) h, hardyBasis k⟫_ℂ = 0
   rw [inner_eq_zero_symm, ← HilbertBasis.repr_apply_apply, hardyBasis_repr_toeplitz_apply,
     fourierCoeff_fourierLp_smul]
   exact HardySpace.fourierCoeff_eq_zero h (by omega)
@@ -1157,7 +1173,7 @@ commutes with $S^\dagger|_{K_{e_2}}$ and lifts via `TauCeti.sarason_disk_interpo
 analytic multiplier $a \in H^\infty(\mathbb{T})$ and a bounded holomorphic self-map
 $\varphi : B(0, 1) \to \overline{B(0, 1)}$. -/
 theorem sarason_interpolation_twoDim_witness :
-    let θ := fourierLp (T := 1) ∞ 2
+    let θ := AddCircle.fourierLp (T := 1) ∞ 2
     let hθ := isInnerMultiplier_fourierLp_natCast 2
     ∃ (e₀ e₁ : innerModelSpace θ) (T : innerModelSpace θ →L[ℂ] innerModelSpace θ)
       (φ : ℂ → ℂ) (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))),
@@ -1208,7 +1224,7 @@ on $K_{e_2}$, the rank-one orthogonal projection $P_0(x) = \langle e_0, x \rangl
 $1$, fails to commute with $S^\dagger|_{K_{e_2}}$, and cannot agree with $T_a^\dagger|_{K_{e_2}}$
 for any essentially bounded symbol $a \in L^\infty(\mathbb{T})$. -/
 theorem not_exists_toeplitz_eq_proj_witness :
-    let θ := fourierLp (T := 1) ∞ 2
+    let θ := AddCircle.fourierLp (T := 1) ∞ 2
     let hθ := isInnerMultiplier_fourierLp_natCast 2
     ∃ P₀ : innerModelSpace θ →L[ℂ] innerModelSpace θ,
       ‖P₀‖ ≤ 1 ∧ P₀ ≠ 0 ∧
@@ -1257,12 +1273,12 @@ theorem not_exists_toeplitz_eq_proj_witness :
     linarith [he₀_norm]
   refine ⟨P₀, hP₀_norm, hP₀_ne, hnot_comm, fun ⟨a, ha⟩ ↦ ?_⟩
   have h00 : ⟪(e₀ : HardySpace), (ContinuousLinearMap.adjoint (toeplitz a)) (e₀ : HardySpace)⟫_ℂ =
-      starRingEnd ℂ (fourierCoeff a 0) := by
+      starRingEnd ℂ (AddCircle.fourierCoeff a 0) := by
     rw [ContinuousLinearMap.adjoint_inner_right, ← inner_conj_symm]
     change starRingEnd ℂ ⟪hardyBasis 0, toeplitz a (hardyBasis 0)⟫_ℂ = _
     rw [inner_hardyBasis_toeplitz_hardyBasis, Nat.cast_zero, sub_zero]
   have h11 : ⟪(e₁ : HardySpace), (ContinuousLinearMap.adjoint (toeplitz a)) (e₁ : HardySpace)⟫_ℂ =
-      starRingEnd ℂ (fourierCoeff a 0) := by
+      starRingEnd ℂ (AddCircle.fourierCoeff a 0) := by
     rw [ContinuousLinearMap.adjoint_inner_right, ← inner_conj_symm]
     change starRingEnd ℂ ⟪hardyBasis 1, toeplitz a (hardyBasis 1)⟫_ℂ = _
     rw [inner_hardyBasis_toeplitz_hardyBasis, Nat.cast_one, sub_self]

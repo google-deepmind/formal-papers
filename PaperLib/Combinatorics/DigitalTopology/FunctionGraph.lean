@@ -62,6 +62,11 @@ digitally continuous maps `SimpleGraph.DigitalMap G H` over arbitrary simple gra
   `IsPointedDigitalContractible.endoPhi`, `IsPointedStrongDigitalContractible.endoPhi`.
 - Witnesses: `pathGraphThreeClampSucc`, `phiGraph_vs_psiGraph_pathGraph_three_witness`,
   `not_isStrongDigitalHomotopyEquiv_endoPhi_witness`.
+
+## References
+
+* Laurence Boxer, *Hyperspaces and Function Graphs in Digital Topology*, arXiv:2108.13310 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,9 +312,9 @@ theorem strongDigitalHomotopic_iff_connectedComponentMk_psiGraph_eq {f g : Digit
 def phiGraphInduceIso (G : SimpleGraph V) (H : SimpleGraph W) (Y : Set W) :
     phiGraph G (H.induce Y) ≃g
       (phiGraph G H).induce { f : DigitalMap G H | Set.range f ⊆ Y } where
-  toFun f := ⟨(DigitalMap.subtypeVal H Y).comp f, by rintro _ ⟨x, rfl⟩; exact (f x).2⟩
-  invFun g := ⟨fun x ↦ ⟨g.1 x, g.2 ⟨x, rfl⟩⟩, fun hab ↦ by
-    rcases adjOrEq_iff.mp (g.1.map_adjOrEq hab) with hadj | hEq
+  toFun f := ⟨(DigitalMap.subtypeVal H Y).comp f, by rintro _ ⟨x, rfl⟩; exact (f x).property⟩
+  invFun g := ⟨fun x ↦ ⟨g.val x, g.property ⟨x, rfl⟩⟩, fun hab ↦ by
+    rcases adjOrEq_iff.mp (g.val.map_adjOrEq hab) with hadj | hEq
     · exact adjOrEq_iff.mpr (Or.inl hadj)
     · exact adjOrEq_iff.mpr (Or.inr (Subtype.ext hEq))⟩
   left_inv _ := DigitalMap.ext fun _ ↦ Subtype.ext rfl
@@ -324,11 +329,11 @@ def phiGraphInduceIso (G : SimpleGraph V) (H : SimpleGraph W) (Y : Set W) :
 
 @[simp] theorem phiGraphInduceIso_apply_coe (G : SimpleGraph V) (H : SimpleGraph W) (Y : Set W)
     (f : DigitalMap G (H.induce Y)) :
-    (phiGraphInduceIso G H Y f).1 = (DigitalMap.subtypeVal H Y).comp f := rfl
+    (phiGraphInduceIso G H Y f).val = (DigitalMap.subtypeVal H Y).comp f := rfl
 
 @[simp] theorem phiGraphInduceIso_symm_apply_apply (G : SimpleGraph V) (H : SimpleGraph W)
     (Y : Set W) (g : { f : DigitalMap G H | Set.range f ⊆ Y }) (x : V) :
-    (phiGraphInduceIso G H Y).symm g x = ⟨g.1 x, g.2 ⟨x, rfl⟩⟩ := rfl
+    (phiGraphInduceIso G H Y).symm g x = ⟨g.val x, g.property ⟨x, rfl⟩⟩ := rfl
 
 /-- If `f` and `g` satisfy `AdjOrEq` in `phiGraph G H`, then for every nonempty finite subset
 `A : NonemptyFinset V`, their images `A.image f` and `A.image g` satisfy `AdjOrEq` in
@@ -405,7 +410,7 @@ def phiGraphRetraction (G : SimpleGraph U) {Y : Set V} (r : DigitalMap H (H.indu
 
 @[simp] theorem phiGraphRetraction_apply (G : SimpleGraph U) {Y : Set V}
     (r : DigitalMap H (H.induce Y)) (f : DigitalMap G H) :
-    (r.phiGraphRetraction G f).1 = ((DigitalMap.subtypeVal H Y).comp r).comp f := rfl
+    (r.phiGraphRetraction G f).val = ((DigitalMap.subtypeVal H Y).comp r).comp f := rfl
 
 end DigitalMap
 
@@ -425,7 +430,7 @@ theorem IsDigitalRetraction.phiGraph (G : SimpleGraph U) {Y : Set V}
     (phiGraph G H).IsDigitalRetraction { f : DigitalMap G H | Set.range f ⊆ Y }
       (r.phiGraphRetraction G) :=
   isDigitalRetraction_iff.mpr fun f ↦ Subtype.ext (DigitalMap.ext fun x ↦
-    congrArg Subtype.val (hr ⟨f.1 x, f.2 ⟨x, rfl⟩⟩))
+    congrArg Subtype.val (hr ⟨f.val x, f.property ⟨x, rfl⟩⟩))
 
 /-- If `Y` is a digital retract of `H`, then `{ f : DigitalMap G H | Set.range f ⊆ Y }` is a
 digital retract of `phiGraph G H`. -/
@@ -796,12 +801,12 @@ section Witnesses
 
 /-- Digitally continuous clamped right-shift `x ↦ min 2 (x + 1)` on `pathGraph 3`. -/
 def pathGraphThreeClampSucc : DigitalMap (pathGraph 3) (pathGraph 3) where
-  toFun x := ⟨min 2 (x.1 + 1), by omega⟩
+  toFun x := ⟨min 2 (x.val + 1), by omega⟩
   map_adjOrEq' {a b} hab := by
     rw [adjOrEq_iff]; fin_cases a <;> fin_cases b <;> revert hab <;> decide
 
 @[simp] theorem pathGraphThreeClampSucc_apply (x : Fin 3) :
-    pathGraphThreeClampSucc x = ⟨min 2 (x.1 + 1), by omega⟩ := rfl
+    pathGraphThreeClampSucc x = ⟨min 2 (x.val + 1), by omega⟩ := rfl
 
 /-- Concrete separation witness on `pathGraph 3`: `f(x) = x` (`DigitalMap.id (pathGraph 3)`) and
 `g(x) = min 2 (x + 1)` (`pathGraphThreeClampSucc`) are adjacent in
@@ -825,7 +830,7 @@ theorem phiGraph_vs_psiGraph_pathGraph_three_witness :
     rw [adjOrEq_iff] at bad; exact absurd bad (by decide)
   exact ⟨hphi, hpsi, lt_of_le_of_ne (psiGraph_le_phiGraph _ _) fun hEq ↦ hpsi (hEq ▸ hphi)⟩
 
-private def c4Adj (i j : Fin 4) : Prop := (i.1 + 1) % 4 = j.1 ∨ (j.1 + 1) % 4 = i.1
+private def c4Adj (i j : Fin 4) : Prop := (i.val + 1) % 4 = j.val ∨ (j.val + 1) % 4 = i.val
 
 private instance : DecidableRel c4Adj := fun _ _ ↦ inferInstanceAs (Decidable (_ ∨ _))
 
@@ -836,7 +841,7 @@ private def c4Graph : SimpleGraph (Fin 4) where
 private instance : DecidableRel c4Graph.Adj := inferInstanceAs (DecidableRel c4Adj)
 
 private def c4LeafAdj (i j : Fin 5) : Prop :=
-  (i.1 < 4 ∧ j.1 < 4 ∧ ((i.1 + 1) % 4 = j.1 ∨ (j.1 + 1) % 4 = i.1)) ∨
+  (i.val < 4 ∧ j.val < 4 ∧ ((i.val + 1) % 4 = j.val ∨ (j.val + 1) % 4 = i.val)) ∨
     (i = 0 ∧ j = 4) ∨ (i = 4 ∧ j = 0)
 
 private instance : DecidableRel c4LeafAdj := fun _ _ ↦ inferInstanceAs (Decidable (_ ∨ _))
@@ -853,12 +858,12 @@ private def c4LeafGraph : SimpleGraph (Fin 5) where
 private instance : DecidableRel c4LeafGraph.Adj := inferInstanceAs (DecidableRel c4LeafAdj)
 
 private def c4Retract : DigitalMap c4LeafGraph c4Graph where
-  toFun x := if hx : x.1 < 4 then ⟨x.1, hx⟩ else 0
+  toFun x := if hx : x.val < 4 then ⟨x.val, hx⟩ else 0
   map_adjOrEq' {a b} hab := by
     rw [adjOrEq_iff]; fin_cases a <;> fin_cases b <;> revert hab <;> decide
 
 private def c4Incl : DigitalMap c4Graph c4LeafGraph where
-  toFun y := ⟨y.1, by omega⟩
+  toFun y := ⟨y.val, by omega⟩
   map_adjOrEq' {a b} hab := by
     rw [adjOrEq_iff]; fin_cases a <;> fin_cases b <;> revert hab <;> decide
 
@@ -866,12 +871,12 @@ private lemma c4Incl_injective : Function.Injective c4Incl :=
   fun _ _ h ↦ Fin.ext (congrArg (Fin.val (n := 5)) h)
 
 private def c4Rot1 : DigitalMap c4Graph c4Graph where
-  toFun y := ⟨(y.1 + 1) % 4, by omega⟩
+  toFun y := ⟨(y.val + 1) % 4, by omega⟩
   map_adjOrEq' {a b} hab := by
     rw [adjOrEq_iff]; fin_cases a <;> fin_cases b <;> revert hab <;> decide
 
 private def c4Rot3 : DigitalMap c4Graph c4Graph where
-  toFun y := ⟨(y.1 + 3) % 4, by omega⟩
+  toFun y := ⟨(y.val + 3) % 4, by omega⟩
   map_adjOrEq' {a b} hab := by
     rw [adjOrEq_iff]; fin_cases a <;> fin_cases b <;> revert hab <;> decide
 
@@ -936,15 +941,15 @@ private lemma c4Graph_adjOrEq_rot1 (u : Fin 4) : c4Graph.AdjOrEq u (c4Rot1 u) :=
   rw [adjOrEq_iff]; fin_cases u <;> decide
 
 private def c4ExtendRot1 (γ : DigitalMap c4Graph c4Graph) : DigitalMap c4LeafGraph c4Graph where
-  toFun x := if hx : x.1 < 4 then γ ⟨x.1, hx⟩ else c4Rot1 (γ 0)
+  toFun x := if hx : x.val < 4 then γ ⟨x.val, hx⟩ else c4Rot1 (γ 0)
   map_adjOrEq' {a b} hab := by
     rcases hab with ⟨ha, hb, hab'⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · simp only [ha, hb, ↓reduceDIte]; exact γ.map_adjOrEq hab'
-    · have h0 : (0 : Fin 5).1 < 4 := by decide
-      have h4 : ¬ (4 : Fin 5).1 < 4 := by decide
+    · have h0 : (0 : Fin 5).val < 4 := by decide
+      have h4 : ¬ (4 : Fin 5).val < 4 := by decide
       simp only [h0, h4, ↓reduceDIte]; exact c4Graph_adjOrEq_rot1 (γ 0)
-    · have h0 : (0 : Fin 5).1 < 4 := by decide
-      have h4 : ¬ (4 : Fin 5).1 < 4 := by decide
+    · have h0 : (0 : Fin 5).val < 4 := by decide
+      have h4 : ¬ (4 : Fin 5).val < 4 := by decide
       simp only [h0, h4, ↓reduceDIte]; exact adjOrEq_symm (c4Graph_adjOrEq_rot1 (γ 0))
 
 private lemma not_c4Leaf_endoPhi_strongEquiv :
@@ -968,7 +973,7 @@ private lemma not_c4Leaf_endoPhi_strongEquiv :
           DigitalMap.coe_mk, DigitalMap.comp_apply, y.isLt, ↓reduceDIte, Fin.eta] using hy
     subst hγ
     have h4 := DFunLike.congr_fun hEq 4
-    have h4lt : ¬ (4 : Fin 5).1 < 4 := by decide
+    have h4lt : ¬ (4 : Fin 5).val < 4 := by decide
     have hne : ∀ u : Fin 4, u ≠ c4Rot1 u := fun u ↦ by fin_cases u <;> decide
     cases b₁ <;> cases b₂
     · rfl

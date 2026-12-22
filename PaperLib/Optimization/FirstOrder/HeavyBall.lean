@@ -53,6 +53,11 @@ and strongly convex quadratic objectives, and non-vacuity and sharpness countere
 - `Optimization.heavyBall_finTwo_quadratic_witness`,
   `Optimization.heavyBall_boundary_stepsize_not_tendsto`,
   `Optimization.heavyBall_nonquadratic_threeCycle_counterexample`.
+
+## References
+
+* Matthias J. Ehrhardt, Lindon Roberts, *Analyzing Inexact Hypergradients for Bilevel Learning*,
+  arXiv:2301.04764 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

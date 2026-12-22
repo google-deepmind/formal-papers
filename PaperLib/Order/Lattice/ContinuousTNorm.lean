@@ -44,6 +44,11 @@ quantale `Order.TNormQuantale T` associated with any residuated or continuous tr
   `Order.TNormQuantale.instIsQuantaleResiduated`, `Order.TNormQuantale.instIsQuantaleContinuous`,
   `Order.TNormQuantale.val_rightMulResiduation`, `Order.TNormQuantale.val_leftMulResiduation`:
   canonical commutative unital quantale and compact order-topological monoid on $[0, 1]$.
+
+## References
+
+* Junche Yu, Dexue Zhang, *Continuous [0,1]-lattices and injective [0,1]-approach spaces*,
+  arXiv:2102.02939 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,9 +82,9 @@ private lemma coe_ordinalScaleLower_of_le {p x : unitInterval} (hx : x ≤ p) :
     (ordinalScaleLower p x : ℝ) = (x : ℝ) / (p : ℝ) := by
   rw [ordinalScaleLower, Set.coe_projIcc]
   have h1 : min (1 : ℝ) ((x : ℝ) / (p : ℝ)) = (x : ℝ) / (p : ℝ) :=
-    min_eq_right (div_le_one_of_le₀ (Subtype.coe_le_coe.mpr hx) p.2.1)
+    min_eq_right (div_le_one_of_le₀ (Subtype.coe_le_coe.mpr hx) p.property.1)
   rw [h1]
-  exact max_eq_right (div_nonneg x.2.1 p.2.1)
+  exact max_eq_right (div_nonneg x.property.1 p.property.1)
 
 private lemma ordinalScaleLower_eq_one_of_ge {p x : unitInterval} (hp : 0 < p) (hx : p ≤ x) :
     ordinalScaleLower p x = 1 := by
@@ -116,7 +121,7 @@ private lemma ordinalScaleUpper_one {p : unitInterval} (hp1 : p < 1) :
 
 private lemma monotone_ordinalScaleLower (p : unitInterval) :
     Monotone (ordinalScaleLower p) := fun _ _ hxy ↦
-  Set.monotone_projIcc zero_le_one (div_le_div_of_nonneg_right hxy p.2.1)
+  Set.monotone_projIcc zero_le_one (div_le_div_of_nonneg_right hxy p.property.1)
 
 private lemma monotone_ordinalScaleUpper (p : unitInterval) :
     Monotone (ordinalScaleUpper p) := fun _ _ hxy ↦
@@ -124,7 +129,7 @@ private lemma monotone_ordinalScaleUpper (p : unitInterval) :
 
 private lemma continuous_ordinalScaleLower (p : unitInterval) :
     Continuous (ordinalScaleLower p) :=
-  continuous_projIcc.comp (continuous_subtype_val.div_const (p : ℝ))
+  continuous_projIcc.comp (continuous_subtypeVal.div_const (p : ℝ))
 
 private lemma continuous_ordinalScaleUpper (p : unitInterval) :
     Continuous (ordinalScaleUpper p) :=
@@ -149,14 +154,14 @@ private lemma ordinalScale_convexComb {p a b : unitInterval} (hp0 : 0 < p) (hp1 
   rcases hab with rfl | rfl
   · have hge : p ≤ Set.Icc.convexComb b 1 p := by
       rw [← Subtype.coe_le_coe, Set.Icc.coe_convexComb, coe_one, mul_one]
-      nlinarith [unitInterval.one_sub_nonneg p, b.2.1]
+      nlinarith [unitInterval.one_sub_nonneg p, b.property.1]
     refine ⟨ordinalScaleLower_eq_one_of_ge hp0 hge, Subtype.ext ?_⟩
     have h1p : (1 : ℝ) - (p : ℝ) ≠ 0 := sub_ne_zero.mpr (ne_of_gt (coe_lt_one.mpr hp1))
     rw [coe_ordinalScaleUpper_of_ge hp1 hge, Set.Icc.coe_convexComb, coe_one, mul_one,
       add_sub_cancel_right, mul_div_cancel_left₀ _ h1p]
   · have hle : Set.Icc.convexComb 0 a p ≤ p := by
       rw [← Subtype.coe_le_coe, Set.Icc.coe_convexComb, coe_zero, mul_zero, zero_add]
-      exact mul_le_of_le_one_right p.2.1 a.2.2
+      exact mul_le_of_le_one_right p.property.1 a.property.2
     refine ⟨Subtype.ext ?_, ordinalScaleUpper_eq_zero_of_le hp1 hle⟩
     have hp' : (p : ℝ) ≠ 0 := ne_of_gt (coe_pos.mpr hp0)
     rw [coe_ordinalScaleLower_of_le hle, Set.Icc.coe_convexComb, coe_zero, mul_zero, zero_add,
@@ -214,7 +219,7 @@ noncomputable def ordinalGlue (T₁ T₂ : TNorm) (p : unitInterval) (hp0 : 0 < 
     have hU : (T₂ (ordinalScaleUpper p x₁) (ordinalScaleUpper p y₁) : ℝ) ≤
         T₂ (ordinalScaleUpper p x₂) (ordinalScaleUpper p y₂) :=
       T₂.mono (monotone_ordinalScaleUpper p hx) (monotone_ordinalScaleUpper p hy)
-    nlinarith [p.2.1, unitInterval.one_sub_nonneg p]
+    nlinarith [p.property.1, unitInterval.one_sub_nonneg p]
   one_left' x := by
     rw [ordinalGlueFun, ordinalScaleLower_one hp0, ordinalScaleUpper_one hp1,
       T₁.one_left, T₂.one_left, convexComb_ordinalScale hp0 hp1]
@@ -235,12 +240,12 @@ $T(x, y) = p \cdot T_1(x / p, y / p)$. -/
 theorem ordinalGlue_apply_le (T₁ T₂ : TNorm) (p : unitInterval) (hp0 : 0 < p) (hp1 : p < 1)
     {x y : unitInterval} (hx : x ≤ p) (hy : y ≤ p) :
     ordinalGlue T₁ T₂ p hp0 hp1 x y =
-      p * T₁ ⟨(x : ℝ) / (p : ℝ), div_mem x.2.1 p.2.1 hx⟩
-        ⟨(y : ℝ) / (p : ℝ), div_mem y.2.1 p.2.1 hy⟩ := by
+      p * T₁ ⟨(x : ℝ) / (p : ℝ), div_mem x.property.1 p.property.1 hx⟩
+        ⟨(y : ℝ) / (p : ℝ), div_mem y.property.1 p.property.1 hy⟩ := by
   apply Subtype.ext
-  have hxL : ordinalScaleLower p x = ⟨(x : ℝ) / (p : ℝ), div_mem x.2.1 p.2.1 hx⟩ :=
+  have hxL : ordinalScaleLower p x = ⟨(x : ℝ) / (p : ℝ), div_mem x.property.1 p.property.1 hx⟩ :=
     Subtype.ext (coe_ordinalScaleLower_of_le hx)
-  have hyL : ordinalScaleLower p y = ⟨(y : ℝ) / (p : ℝ), div_mem y.2.1 p.2.1 hy⟩ :=
+  have hyL : ordinalScaleLower p y = ⟨(y : ℝ) / (p : ℝ), div_mem y.property.1 p.property.1 hy⟩ :=
     Subtype.ext (coe_ordinalScaleLower_of_le hy)
   change (ordinalGlueFun T₁ T₂ p x y : ℝ) = _
   rw [ordinalGlueFun, Set.Icc.coe_convexComb,
@@ -251,8 +256,8 @@ theorem ordinalGlue_apply_le (T₁ T₂ : TNorm) (p : unitInterval) (hp0 : 0 < p
 theorem coe_ordinalGlue_le (T₁ T₂ : TNorm) (p : unitInterval) (hp0 : 0 < p) (hp1 : p < 1)
     {x y : unitInterval} (hx : x ≤ p) (hy : y ≤ p) :
     (ordinalGlue T₁ T₂ p hp0 hp1 x y : ℝ) =
-      (p : ℝ) * (T₁ ⟨(x : ℝ) / (p : ℝ), div_mem x.2.1 p.2.1 hx⟩
-        ⟨(y : ℝ) / (p : ℝ), div_mem y.2.1 p.2.1 hy⟩ : ℝ) := by
+      (p : ℝ) * (T₁ ⟨(x : ℝ) / (p : ℝ), div_mem x.property.1 p.property.1 hx⟩
+        ⟨(y : ℝ) / (p : ℝ), div_mem y.property.1 p.property.1 hy⟩ : ℝ) := by
   rw [ordinalGlue_apply_le T₁ T₂ p hp0 hp1 hx hy, coe_mul]
 
 /-- Evaluation of `TNorm.ordinalGlue` on $[p, 1]^2$: for $p \le x, y$, `ordinalGlue` rescales
@@ -263,20 +268,20 @@ theorem ordinalGlue_apply_ge (T₁ T₂ : TNorm) (p : unitInterval) (hp0 : 0 < p
       Set.Icc.convexComb p 1
         (T₂ ⟨((x : ℝ) - (p : ℝ)) / (1 - (p : ℝ)),
             div_mem (sub_nonneg.mpr hx) (unitInterval.one_sub_nonneg p)
-              (sub_le_sub_right x.2.2 _)⟩
+              (sub_le_sub_right x.property.2 _)⟩
           ⟨((y : ℝ) - (p : ℝ)) / (1 - (p : ℝ)),
             div_mem (sub_nonneg.mpr hy) (unitInterval.one_sub_nonneg p)
-              (sub_le_sub_right y.2.2 _)⟩) := by
+              (sub_le_sub_right y.property.2 _)⟩) := by
   apply Subtype.ext
   have hxU : ordinalScaleUpper p x =
       ⟨((x : ℝ) - (p : ℝ)) / (1 - (p : ℝ)),
         div_mem (sub_nonneg.mpr hx) (unitInterval.one_sub_nonneg p)
-          (sub_le_sub_right x.2.2 _)⟩ :=
+          (sub_le_sub_right x.property.2 _)⟩ :=
     Subtype.ext (coe_ordinalScaleUpper_of_ge hp1 hx)
   have hyU : ordinalScaleUpper p y =
       ⟨((y : ℝ) - (p : ℝ)) / (1 - (p : ℝ)),
         div_mem (sub_nonneg.mpr hy) (unitInterval.one_sub_nonneg p)
-          (sub_le_sub_right y.2.2 _)⟩ :=
+          (sub_le_sub_right y.property.2 _)⟩ :=
     Subtype.ext (coe_ordinalScaleUpper_of_ge hp1 hy)
   change (ordinalGlueFun T₁ T₂ p x y : ℝ) = _
   rw [ordinalGlueFun, Set.Icc.coe_convexComb, Set.Icc.coe_convexComb,
@@ -292,10 +297,10 @@ theorem coe_ordinalGlue_ge (T₁ T₂ : TNorm) (p : unitInterval) (hp0 : 0 < p) 
       (p : ℝ) + (1 - (p : ℝ)) *
         (T₂ ⟨((x : ℝ) - (p : ℝ)) / (1 - (p : ℝ)),
             div_mem (sub_nonneg.mpr hx) (unitInterval.one_sub_nonneg p)
-              (sub_le_sub_right x.2.2 _)⟩
+              (sub_le_sub_right x.property.2 _)⟩
           ⟨((y : ℝ) - (p : ℝ)) / (1 - (p : ℝ)),
             div_mem (sub_nonneg.mpr hy) (unitInterval.one_sub_nonneg p)
-              (sub_le_sub_right y.2.2 _)⟩ : ℝ) := by
+              (sub_le_sub_right y.property.2 _)⟩ : ℝ) := by
   rw [ordinalGlue_apply_ge T₁ T₂ p hp0 hp1 hx hy, Set.Icc.coe_convexComb, coe_one]
   ring
 
@@ -336,12 +341,12 @@ theorem continuous_ordinalGlue {T₁ T₂ : TNorm}
   rw [Topology.IsInducing.subtypeVal.continuous_iff]
   have hcL : Continuous fun q : unitInterval × unitInterval ↦
       (T₁ (ordinalScaleLower p q.1) (ordinalScaleLower p q.2) : ℝ) :=
-    continuous_subtype_val.comp <| hT₁.comp <|
+    continuous_subtypeVal.comp <| hT₁.comp <|
       ((continuous_ordinalScaleLower p).comp continuous_fst).prodMk
         ((continuous_ordinalScaleLower p).comp continuous_snd)
   have hcU : Continuous fun q : unitInterval × unitInterval ↦
       (T₂ (ordinalScaleUpper p q.1) (ordinalScaleUpper p q.2) : ℝ) :=
-    continuous_subtype_val.comp <| hT₂.comp <|
+    continuous_subtypeVal.comp <| hT₂.comp <|
       ((continuous_ordinalScaleUpper p).comp continuous_fst).prodMk
         ((continuous_ordinalScaleUpper p).comp continuous_snd)
   change Continuous fun q : unitInterval × unitInterval ↦

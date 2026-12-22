@@ -175,12 +175,12 @@ theorem measurable_uncurry_on_closed {Xset : Set X} (hX_closed : IsClosed Xset)
     (hg_meas : ∀ x ∈ Xset, Measurable (g x)) :
     Measurable (Function.uncurry (gRestr Xset g)) := by
   have hu_str : StronglyMeasurable
-      (Function.uncurry fun (x : ↥Xset) (δ : Ξ) ↦ g x.1 δ) := by
+      (Function.uncurry fun (x : ↥Xset) (δ : Ξ) ↦ g x.val δ) := by
     refine stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable ?_ ?_
     · intro δ
       exact continuousOn_iff_continuous_domRestrict.mp (hg_cont δ)
     · intro x
-      exact (hg_meas x.1 x.2).stronglyMeasurable
+      exact (hg_meas x.val x.property).stronglyMeasurable
   let S : Set (X × Ξ) := Xset ×ˢ Set.univ
   let T : Set (X × Ξ) := Xsetᶜ ×ˢ Set.univ
   have hS : MeasurableSet S := hX_closed.measurableSet.prod MeasurableSet.univ
@@ -191,24 +191,24 @@ theorem measurable_uncurry_on_closed {Xset : Set X} (hX_closed : IsClosed Xset)
     · exact Or.inl ⟨hx, trivial⟩
     · exact Or.inr ⟨hx, trivial⟩
   refine (stronglyMeasurable_of_stronglyMeasurable_union_cover S T hS hT hcov ?_ ?_).measurable
-  · have hproj : Measurable fun p : ↥S ↦ ((⟨p.1.1, p.2.1⟩ : ↥Xset), p.1.2) :=
-      (measurable_fst.comp measurable_subtype_coe).subtype_mk.prodMk
-        (measurable_snd.comp measurable_subtype_coe)
+  · have hproj : Measurable fun p : ↥S ↦ ((⟨p.val.1, p.property.1⟩ : ↥Xset), p.val.2) :=
+      (measurable_fst.comp measurable_subtypeVal).subtype_mk.prodMk
+        (measurable_snd.comp measurable_subtypeVal)
     have hcomp : StronglyMeasurable fun p : ↥S ↦
-        Function.uncurry (fun (x : ↥Xset) (δ : Ξ) ↦ g x.1 δ)
-          ((⟨p.1.1, p.2.1⟩ : ↥Xset), p.1.2) :=
+        Function.uncurry (fun (x : ↥Xset) (δ : Ξ) ↦ g x.val δ)
+          ((⟨p.val.1, p.property.1⟩ : ↥Xset), p.val.2) :=
       hu_str.comp_measurable hproj
-    have hfn : (fun p : ↥S ↦ Function.uncurry (gRestr Xset g) p.1) =
-        fun p : ↥S ↦ Function.uncurry (fun (x : ↥Xset) (δ : Ξ) ↦ g x.1 δ)
-          ((⟨p.1.1, p.2.1⟩ : ↥Xset), p.1.2) := by
+    have hfn : (fun p : ↥S ↦ Function.uncurry (gRestr Xset g) p.val) =
+        fun p : ↥S ↦ Function.uncurry (fun (x : ↥Xset) (δ : Ξ) ↦ g x.val δ)
+          ((⟨p.val.1, p.property.1⟩ : ↥Xset), p.val.2) := by
       ext p
-      exact gRestr_eq_of_mem p.2.1 p.1.2
+      exact gRestr_eq_of_mem p.property.1 p.val.2
     rw [hfn]
     exact hcomp
-  · have hfn : (fun p : ↥T ↦ Function.uncurry (gRestr Xset g) p.1) = fun _ ↦ (0 : ℝ) := by
+  · have hfn : (fun p : ↥T ↦ Function.uncurry (gRestr Xset g) p.val) = fun _ ↦ (0 : ℝ) := by
       ext p
-      change @ite _ (p.1.1 ∈ Xset) (Classical.propDecidable _) (g p.1.1 p.1.2) 0 = 0
-      have hnot : p.1.1 ∉ Xset := p.2.1
+      change @ite _ (p.val.1 ∈ Xset) (Classical.propDecidable _) (g p.val.1 p.val.2) 0 = 0
+      have hnot : p.val.1 ∉ Xset := p.property.1
       split_ifs
       rfl
     rw [hfn]
@@ -221,19 +221,19 @@ section MeasurableJRestr
 private lemma measurable_jRestr {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
     {Xset : Set X} (hX_closed : IsClosed Xset) {J : X → ℝ} (hJ_cont : ContinuousOn J Xset) :
     Measurable (jRestr Xset J) := by
-  have hu : StronglyMeasurable fun x : ↥Xset ↦ J x.1 :=
+  have hu : StronglyMeasurable fun x : ↥Xset ↦ J x.val :=
     (continuousOn_iff_continuous_domRestrict.mp hJ_cont).stronglyMeasurable
   refine (stronglyMeasurable_of_stronglyMeasurable_union_cover Xset Xsetᶜ
     hX_closed.measurableSet hX_closed.measurableSet.compl
     (union_compl_self Xset).ge ?_ ?_).measurable
-  · have hfn : (fun x : ↥Xset ↦ jRestr Xset J x.1) = fun x : ↥Xset ↦ J x.1 := by
-      ext x; exact jRestr_eq_of_mem x.2
+  · have hfn : (fun x : ↥Xset ↦ jRestr Xset J x.val) = fun x : ↥Xset ↦ J x.val := by
+      ext x; exact jRestr_eq_of_mem x.property
     rw [hfn]
     exact hu
-  · have hfn : (fun x : ↥Xsetᶜ ↦ jRestr Xset J x.1) = fun _ ↦ (0 : ℝ) := by
+  · have hfn : (fun x : ↥Xsetᶜ ↦ jRestr Xset J x.val) = fun _ ↦ (0 : ℝ) := by
       ext x
-      change @ite _ (x.1 ∈ Xset) (Classical.propDecidable _) (J x.1) 0 = 0
-      have hnot : x.1 ∉ Xset := x.2
+      change @ite _ (x.val ∈ Xset) (Classical.propDecidable _) (J x.val) 0 = 0
+      have hnot : x.val ∉ Xset := x.property
       split_ifs
       rfl
     rw [hfn]
@@ -260,12 +260,12 @@ private lemma exists_on_compact_iff_countable {X Ξ : Type*} [NormedAddCommGroup
     have hxX : x ∈ Xset := hC_sub hxC
     have hε : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
     let U : Set ↥Xset :=
-      {y : ↥Xset | dist y.1 x < 1 / ((k : ℝ) + 1)} ∩
-      (⋂ i ∈ I, {y : ↥Xset | g y.1 (D i) < 1 / ((k : ℝ) + 1)}) ∩
-      {y : ↥Xset | J y.1 < α + 1 / ((k : ℝ) + 1)}
+      {y : ↥Xset | dist y.val x < 1 / ((k : ℝ) + 1)} ∩
+      (⋂ i ∈ I, {y : ↥Xset | g y.val (D i) < 1 / ((k : ℝ) + 1)}) ∩
+      {y : ↥Xset | J y.val < α + 1 / ((k : ℝ) + 1)}
     have hU_open : IsOpen U := by
       refine IsOpen.inter (IsOpen.inter ?_ ?_) ?_
-      · exact isOpen_lt (continuous_subtype_val.dist continuous_const) continuous_const
+      · exact isOpen_lt (continuous_subtypeVal.dist continuous_const) continuous_const
       · refine isOpen_biInter_finset fun i _ ↦ ?_
         exact isOpen_lt
           (continuousOn_iff_continuous_domRestrict.mp (hg_cont (D i))) continuous_const
@@ -352,9 +352,9 @@ private lemma measurableSet_exists_on_compact {Xset : Set X}
   have : Countable Q := hQ_count.to_subtype
   have hset_eq : {D : Fin m → Ξ | ∃ x ∈ C, (∀ i ∈ I, g x (D i) ≤ 0) ∧ J x ≤ α} =
       {_D : Fin m → Ξ | C.Nonempty} ∩ ⋂ k : ℕ, ⋃ q : Q,
-        {D : Fin m → Ξ | Metric.infDist q.1 C < 1 / ((k : ℝ) + 1) ∧
-          (∀ i ∈ I, g q.1 (D i) < 1 / ((k : ℝ) + 1)) ∧
-          J q.1 < α + 1 / ((k : ℝ) + 1)} := by
+        {D : Fin m → Ξ | Metric.infDist q.val C < 1 / ((k : ℝ) + 1) ∧
+          (∀ i ∈ I, g q.val (D i) < 1 / ((k : ℝ) + 1)) ∧
+          J q.val < α + 1 / ((k : ℝ) + 1)} := by
     ext D
     simp only [mem_inter_iff, mem_ofPred_eq, mem_iInter, mem_iUnion, Subtype.exists, exists_prop]
     exact exists_on_compact_iff_countable hJ_cont hg_cont hQX hQ_dense hC_sub hC_compact I D α
@@ -363,13 +363,14 @@ private lemma measurableSet_exists_on_compact {Xset : Set X}
     MeasurableSet.iUnion fun q ↦ ?_)
   simp only [Set.ofPred_and]
   refine (MeasurableSet.const _).inter (MeasurableSet.inter ?_ (MeasurableSet.const _))
-  have hbi : {D : Fin m → Ξ | ∀ i ∈ I, g q.1 (D i) < 1 / ((k : ℝ) + 1)} =
-      ⋂ i ∈ I, {D : Fin m → Ξ | g q.1 (D i) < 1 / ((k : ℝ) + 1)} := by
+  have hbi : {D : Fin m → Ξ | ∀ i ∈ I, g q.val (D i) < 1 / ((k : ℝ) + 1)} =
+      ⋂ i ∈ I, {D : Fin m → Ξ | g q.val (D i) < 1 / ((k : ℝ) + 1)} := by
     ext D
     simp
   rw [hbi]
   refine MeasurableSet.biInter I.countable_toSet fun i _ ↦ ?_
-  exact measurableSet_lt ((hg_meas q.1 (hQX q.2)).comp (measurable_pi_apply i)) measurable_const
+  exact measurableSet_lt ((hg_meas q.val (hQX q.property)).comp
+      (measurable_pi_apply i)) measurable_const
 
 end ConvexMeasurability
 
@@ -562,10 +563,10 @@ theorem measurableSet_exists_isScenarioUniqueMinimizer_of_isClosed {Xset : Set X
         IsScenarioUniqueMinimizer Xset J g D I x} =
       ⋂ m_rad : ℕ, ⋃ q : Q₀, ⋃ α : ℚ,
         {D : Fin m → Ξ | ∃ x ∈ Xset ∩ (S₀ ∩ Metric.closedBall (0 : X) (N₀ : ℝ) ∩
-            Metric.closedBall q.1 (1 / (2 * ((m_rad : ℝ) + 1)))),
+            Metric.closedBall q.val (1 / (2 * ((m_rad : ℝ) + 1)))),
           (∀ i ∈ I, g x (D i) ≤ 0) ∧ J x ≤ (α : ℝ)} ∩
         ({D : Fin m → Ξ | ∃ y ∈ (Xset ∩ Metric.closedBall (0 : X) ((N₀ : ℝ) + 1)) \
-            Metric.ball q.1 (1 / ((m_rad : ℝ) + 1)),
+            Metric.ball q.val (1 / ((m_rad : ℝ) + 1)),
           (∀ i ∈ I, g y (D i) ≤ 0) ∧ J y ≤ (α : ℝ)})ᶜ := by
     ext D
     simp only [mem_ofPred_eq, mem_iInter, mem_iUnion, mem_inter_iff, mem_compl_iff,
@@ -609,8 +610,8 @@ theorem measurable_scenarioSolution_of_convex {Xset : Set X} (hX_convex : Convex
   refine measurable_generateFrom fun U hU ↦ ?_
   have hU_open : IsOpen U := hU
   have hpre : (fun D : Fin m → Ξ ↦ scenarioSolution Xset J g D I) ⁻¹' U =
-      (⋃ q : Q₀, ⋃ r : ℕ, ⋃ (_ : Metric.closedBall q.1 (1 / ((r : ℝ) + 1)) ⊆ U),
-        {D : Fin m → Ξ | ∃ x ∈ Metric.closedBall q.1 (1 / ((r : ℝ) + 1)),
+      (⋃ q : Q₀, ⋃ r : ℕ, ⋃ (_ : Metric.closedBall q.val (1 / ((r : ℝ) + 1)) ⊆ U),
+        {D : Fin m → Ξ | ∃ x ∈ Metric.closedBall q.val (1 / ((r : ℝ) + 1)),
           IsScenarioUniqueMinimizer Xset J g D I x}) ∪
       ({D : Fin m → Ξ | ¬ ∃ x, IsScenarioUniqueMinimizer Xset J g D I x} ∩
         {_D : Fin m → Ξ | Classical.arbitrary X ∈ U}) := by
@@ -680,13 +681,13 @@ theorem measurableSet_supportConstraints_eq_univ_of_convex {Xset : Set X}
   let T_alt : Fin k → Set (Fin k → Ξ) := fun i ↦
     ⋃ N₀ : ℕ, {D' : Fin k → Ξ | ‖xSol D'‖ ≤ (N₀ : ℝ)} ∩
       ⋃ p : ℕ, ⋃ q : Q₀,
-        {D' : Fin k → Ξ | dist (xSol D') q.1 < 1 / (2 * ((p : ℝ) + 1))} ∩
+        {D' : Fin k → Ξ | dist (xSol D') q.val < 1 / (2 * ((p : ℝ) + 1))} ∩
         ⋂ s : ℕ, ⋃ α : ℚ,
           {D' : Fin k → Ξ | jRestr Xset J (xSol D') ≤ (α : ℝ) ∧
             (α : ℝ) < jRestr Xset J (xSol D') + 1 / ((s : ℝ) + 1)} ∩
           {D' : Fin k → Ξ |
             ∃ y ∈ (Xset ∩ Metric.closedBall (0 : X) ((N₀ : ℝ) + 1)) \
-                Metric.ball q.1 (1 / ((p : ℝ) + 1)),
+                Metric.ball q.val (1 / ((p : ℝ) + 1)),
               (∀ j ∈ Finset.univ.erase i, g y (D' j) ≤ 0) ∧ J y ≤ (α : ℝ)}
   have hT_meas : ∀ i : Fin k, MeasurableSet (T_alt i) := fun i ↦ by
     refine MeasurableSet.iUnion fun N₀ ↦ MeasurableSet.inter ?_ ?_

@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.SecondKind
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.FirstKind
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
@@ -27,6 +27,11 @@ explicit half-integer Matérn closed forms.
   formula in unconditional product and quotient forms.
 * `Real.besselI_neg_one_half`, `Real.besselI_one_half`, `Real.besselK_one_half`,
   `Real.besselK_three_halves`: explicit half-integer Matérn closed forms.
+
+## References
+
+* James Cogdell, Jay Jorgenson, Lejla Smajlovic, *Kronecker limit functions and an extension of
+  the Rohrlich-Jensen formula*, arXiv:2101.09599 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

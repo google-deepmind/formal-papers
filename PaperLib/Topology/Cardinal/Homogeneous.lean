@@ -58,6 +58,9 @@ results are proved under standard Lean axioms.
   Mathematisch Centrum, Amsterdam, 1980.
 - N. Bourbaki, *Elements of Mathematics: General Topology, Part 1*, Addison-Wesley, Reading, MA,
   1966.
+* S. A. Bogatyi, E. A. Reznichenko, A. A. Tuzhilin, *Surjective Mappings in the Hyers--Ulam
+  Theorem and the Gromov--Hausdorff Distance*, arXiv:2512.22776 (2025) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -109,8 +112,8 @@ theorem IsCardinalityHomogeneous.of_isOpen {X : Type*} [TopologicalSpace X]
   rcases isOpen_induced_iff.mp hV with ⟨W, hW, rfl⟩
   have himg : Subtype.val '' (Subtype.val ⁻¹' W : Set ↥U) = W ∩ U := by
     rw [Subtype.image_preimage_val, Set.inter_comm]
-  have hWU : #(W ∩ U : Set X) = #X := hX.card_eq (hW.inter hU) ⟨x.1, hxV, x.2⟩
-  have hUX : #U = #X := hX.card_eq hU ⟨x.1, x.2⟩
+  have hWU : #(W ∩ U : Set X) = #X := hX.card_eq (hW.inter hU) ⟨x.val, hxV, x.property⟩
+  have hUX : #U = #X := hX.card_eq hU ⟨x.val, x.property⟩
   calc
     #(Subtype.val ⁻¹' W : Set ↥U)
       = #(Subtype.val '' (Subtype.val ⁻¹' W : Set ↥U)) :=
@@ -127,10 +130,10 @@ theorem IsCardinalityHomogeneous.infinite_of_nontrivial_t1Space {X : Type*} [Top
   obtain ⟨e⟩ := Cardinal.eq.mp (hX.card_eq hU ⟨x, hxy⟩)
   by_contra hfin
   have : Finite X := not_infinite_iff_finite.mp hfin
-  have hinj : Function.Injective (fun z : X ↦ (e.symm z).1) :=
+  have hinj : Function.Injective (fun z : X ↦ (e.symm z).val) :=
     Subtype.val_injective.comp e.symm.injective
   obtain ⟨z, hz⟩ := Finite.injective_iff_surjective.mp hinj y
-  exact (e.symm z).2 hz
+  exact (e.symm z).property hz
 
 /-- In a cardinality homogeneous pseudometric space $X$, every open ball of positive radius
 $r > 0$ has cardinality $\#X$. -/
@@ -158,10 +161,10 @@ theorem IsCardinalityHomogeneous.of_homeomorph {X : Type u} {Y : Type v} [Topolo
   let U : Set X := e ⁻¹' V
   have hU : #U = #X := hX.card_eq (hV.preimage e.continuous) ⟨e.symm y, by simpa [U] using hyV⟩
   let fUV : ↥U ≃ ↥V :=
-    { toFun := fun x ↦ ⟨e x.1, x.2⟩
-      invFun := fun z ↦ ⟨e.symm z.1, by simp [U, z.2]⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.1) }
+    { toFun := fun x ↦ ⟨e x.val, x.property⟩
+      invFun := fun z ↦ ⟨e.symm z.val, by simp [U, z.property]⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.val) }
   have hUV : Cardinal.lift.{v} #U = Cardinal.lift.{u} #V := Cardinal.lift_mk_eq'.mpr ⟨fUV⟩
   have hXY : Cardinal.lift.{v} #X = Cardinal.lift.{u} #Y := Cardinal.lift_mk_eq'.mpr ⟨e.toEquiv⟩
   rw [hU, hXY] at hUV
@@ -219,10 +222,10 @@ theorem isCardinalityHomogeneous_of_continuousSMul_real {X : Type u} [AddCommGro
     have hVopen : IsOpen V := hU.preimage (continuous_const.add continuous_id)
     have h0V : (0 : X) ∈ V := by simpa [V] using hxU
     let eVU : ↥V ≃ ↥U :=
-      { toFun := fun v ↦ ⟨x + v.1, v.2⟩
-        invFun := fun u ↦ ⟨-x + u.1, by simp [V]⟩
-        left_inv := fun v ↦ Subtype.ext (neg_add_cancel_left x v.1)
-        right_inv := fun u ↦ Subtype.ext (add_neg_cancel_left x u.1) }
+      { toFun := fun v ↦ ⟨x + v.val, v.property⟩
+        invFun := fun u ↦ ⟨-x + u.val, by simp [V]⟩
+        left_inv := fun v ↦ Subtype.ext (neg_add_cancel_left x v.val)
+        right_inv := fun u ↦ Subtype.ext (add_neg_cancel_left x u.val) }
     have hVU : #V = #U := Cardinal.mk_congr eVU
     let S : ℕ → Set X := fun n ↦ (n + 1 : ℝ) • V
     have huniv : (Set.univ : Set X) = ⋃ n : ℕ, S n := by

@@ -62,6 +62,12 @@ concrete finite versus uncountable benchmark witnesses on `Bool` and `unitInterv
   `MeasureTheory.mutuallySingular_volume_diracProba_unitInterval`,
   `MeasureTheory.not_isMaximalMutuallySingularProbFamily_of_countable_unitInterval`,
   `MeasureTheory.not_isMaximalMutuallySingularProbFamily_singleton_volume_unitInterval`.
+
+## References
+
+* Seungcheol Shin, Myungjoo Kang, *Decomposition of one-layer neural networks via the infinite
+  sum of reproducing kernel Banach spaces*, arXiv:2409.18132 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -658,8 +664,8 @@ private theorem hasSum_totalVariation_mutuallySingular {ι : Type*} {u : ι → 
   let J : Set ι := Function.support fun i ↦ ‖u i‖
   have hJc : J.Countable := hu_norm.countable_support
   have : Countable J := hJc.to_subtype
-  have hsum_ms : Measure.sum (fun x : J ↦ (u x.1).toSignedMeasure.totalVariation) ⟂ₘ ν :=
-    Measure.MutuallySingular.sum_left.mpr fun x ↦ hu_sing x.1
+  have hsum_ms : Measure.sum (fun x : J ↦ (u x.val).toSignedMeasure.totalVariation) ⟂ₘ ν :=
+    Measure.MutuallySingular.sum_left.mpr fun x ↦ hu_sing x.val
   refine ⟨hsum_ms.nullSet, hsum_ms.measurableSet_nullSet, ?_, hsum_ms.measure_compl_nullSet⟩
   refine totalVariation_eq_zero_of_forall_subset_eq_zero hsum_ms.measurableSet_nullSet
     fun A hA hAE ↦ ?_
@@ -672,7 +678,7 @@ private theorem hasSum_totalVariation_mutuallySingular {ι : Type*} {u : ι → 
       have htv0 : (u i).toSignedMeasure.totalVariation A = 0 :=
         nonpos_iff_eq_zero.mp <|
           ((measure_mono hAE).trans (Measure.le_sum
-            (fun x : J ↦ (u x.1).toSignedMeasure.totalVariation) ⟨i, hmem⟩ _)).trans
+            (fun x : J ↦ (u x.val).toSignedMeasure.totalVariation) ⟨i, hmem⟩ _)).trans
             hsum_ms.measure_nullSet.le
       have hle := (u i).toSignedMeasure.norm_le_totalVariation A
       rw [measureReal_def, htv0, ENNReal.toReal_zero] at hle
@@ -685,7 +691,7 @@ private def toEllOneRadonLinear {ι : Type*} (ν : ι → Measure α) :
     lp (fun i ↦ Lp ℝ 1 (ν i)) 1 →ₗ[ℝ] ℓ¹(ι, RadonSignedMeasure α) where
   toFun f :=
     ⟨fun i ↦ RadonSignedMeasure.iotaLp (ν i) (f i),
-      f.prop.mono' fun _ ↦ (LinearIsometry.norm_map _ _).le⟩
+      (lp.memℓp f).mono' fun _ ↦ (LinearIsometry.norm_map _ _).le⟩
   map_add' f₁ f₂ := lp.ext (funext fun i ↦ map_add (RadonSignedMeasure.iotaLp (ν i)) (f₁ i) (f₂ i))
   map_smul' c f := lp.ext (funext fun i ↦ map_smul (RadonSignedMeasure.iotaLp (ν i)) c (f i))
 
@@ -694,7 +700,7 @@ private theorem hasSum_iotaLp_of_mem_lp {ι : Type*} (ν : ι → Measure α)
     HasSum (fun i ↦ RadonSignedMeasure.iotaLp (ν i) (f i))
       (lp.tsumCLM (𝕜 := ℝ) (α := ι) (E := RadonSignedMeasure α) (toEllOneRadonLinear ν f)) := by
   have hmem : Memℓp (fun i ↦ RadonSignedMeasure.iotaLp (ν i) (f i)) 1 :=
-    (toEllOneRadonLinear ν f).prop
+    lp.memℓp (toEllOneRadonLinear ν f)
   exact hmem.summable_of_one.hasSum
 
 /-- **Canonical `ℓ¹`-direct-sum linear isometry**: for any pairwise mutually singular family of
@@ -1101,7 +1107,7 @@ theorem radonL1DirectSumEquiv_symm_iotaLp_of_ne {ι : Type*} (μ : ι → Probab
 `F : Set (ProbabilityMeasure α)`. -/
 noncomputable def radonL1DirectSumSetEquiv (F : Set (ProbabilityMeasure α))
     (hF : IsMaximalMutuallySingularProbFamily F) :
-    lp (fun μ : F ↦ Lp ℝ 1 (μ.1 : Measure α)) 1 ≃ₗᵢ[ℝ] RadonSignedMeasure α :=
+    lp (fun μ : F ↦ Lp ℝ 1 (μ.val : Measure α)) 1 ≃ₗᵢ[ℝ] RadonSignedMeasure α :=
   radonL1DirectSumEquiv (Subtype.val : F → ProbabilityMeasure α)
     (isMaximalMutuallySingularIndexed_subtypeVal_iff.mpr hF)
 
@@ -1117,7 +1123,7 @@ variable (α) in
 `RadonSignedMeasure α` on every measurable space `α` via Zorn's lemma. -/
 theorem exists_radonL1DirectSumSetEquiv :
     ∃ (F : Set (ProbabilityMeasure α)) (_ : IsMaximalMutuallySingularProbFamily F),
-      Nonempty (lp (fun μ : F ↦ Lp ℝ 1 (μ.1 : Measure α)) 1 ≃ₗᵢ[ℝ] RadonSignedMeasure α) := by
+      Nonempty (lp (fun μ : F ↦ Lp ℝ 1 (μ.val : Measure α)) 1 ≃ₗᵢ[ℝ] RadonSignedMeasure α) := by
   obtain ⟨F, hF⟩ := exists_isMaximalMutuallySingularProbFamily α
   exact ⟨F, hF, ⟨radonL1DirectSumSetEquiv F hF⟩⟩
 
@@ -1202,7 +1208,7 @@ variable (K) in
 `StrongDual ℝ C(K, ℝ)` on every compact metric space `K`. -/
 theorem exists_continuousMapDualL1DirectSumSetEquiv :
     ∃ (F : Set (ProbabilityMeasure K)) (_ : IsMaximalMutuallySingularProbFamily F),
-      Nonempty (lp (fun μ : F ↦ Lp ℝ 1 (μ.1 : Measure K)) 1 ≃ₗᵢ[ℝ] StrongDual ℝ C(K, ℝ)) := by
+      Nonempty (lp (fun μ : F ↦ Lp ℝ 1 (μ.val : Measure K)) 1 ≃ₗᵢ[ℝ] StrongDual ℝ C(K, ℝ)) := by
   obtain ⟨F, hF⟩ := exists_isMaximalMutuallySingularProbFamily K
   exact ⟨F, hF, ⟨continuousMapDualL1DirectSumEquiv (Subtype.val : F → ProbabilityMeasure K)
     (isMaximalMutuallySingularIndexed_subtypeVal_iff.mpr hF)⟩⟩

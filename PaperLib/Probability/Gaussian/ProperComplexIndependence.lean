@@ -35,6 +35,11 @@ over an arbitrary finite decidable index type `ι`.
   `ProbabilityTheory.integral_sum_mul_sum_disjoint_properComplexGaussianMeasure_one_prod`:
   subset-sum second-moment identities for single and independent product standard proper complex
   Gaussian vectors.
+
+## References
+
+* Matteo Nerini, Bruno Clerckx, *Dual-Polarized Beyond Diagonal RIS*, arXiv:2412.16097 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

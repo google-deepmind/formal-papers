@@ -1209,13 +1209,13 @@ private lemma hasDerivAt_airyPhiZero_ode {C : ℝ} (hC : 0 < C)
     rw [airyPhiZero_def]; exact tsum_mul_tsum_of_summable_norm ha_sm hb_sm
   rw [hprod]
   let g : ℕ × ℕ → ℕ := fun p ↦ 2 * p.1 + 1 + p.2
-  have hsig : Summable fun c : (y : ℕ) × { x // g x = y } ↦ a c.2.1.1 * b c.2.1.2 :=
+  have hsig : Summable fun c : (y : ℕ) × { x // g x = y } ↦ a c.2.val.1 * b c.2.val.2 :=
     hprod_sm.comp_injective (Equiv.sigmaFiberEquiv g).injective
   rw [← Equiv.tsum_eq (Equiv.sigmaFiberEquiv g) (fun p ↦ a p.1 * b p.2)]
-  change _ = ∑' c : (y : ℕ) × { x // g x = y }, a c.2.1.1 * b c.2.1.2
+  change _ = ∑' c : (y : ℕ) × { x // g x = y }, a c.2.val.1 * b c.2.val.2
   rw [hsig.tsum_sigma' (fun _ ↦ hsig.comp_injective sigma_mk_injective)]
   congr 1; funext n
-  have hfib : (∑' p : {q : ℕ × ℕ // g q = n}, a p.1.1 * b p.1.2) =
+  have hfib : (∑' p : {q : ℕ × ℕ // g q = n}, a p.val.1 * b p.val.2) =
       ∑ j ∈ Finset.range n, if (n - j) % 2 = 1 then a ((n - 1 - j) / 2) * b j else 0 := by
     let S_n : Finset (ℕ × ℕ) :=
       ((Finset.range n).filter fun j ↦ (n - j) % 2 = 1).image fun j ↦ ((n - 1 - j) / 2, j)
@@ -1224,11 +1224,11 @@ private lemma hasDerivAt_airyPhiZero_ode {C : ℝ} (hC : 0 < C)
       constructor
       · intro h; exact ⟨j, ⟨by omega, by omega⟩, by omega, rfl⟩
       · rintro ⟨j', ⟨hj', hodd⟩, hk, rfl⟩; omega
-    have htsum_eq : (∑' p : {q : ℕ × ℕ // g q = n}, a p.1.1 * b p.1.2) =
+    have htsum_eq : (∑' p : {q : ℕ × ℕ // g q = n}, a p.val.1 * b p.val.2) =
         ∑ q ∈ S_n, a q.1 * b q.2 := by
-      have heq : (∑' p : {q : ℕ × ℕ // g q = n}, a p.1.1 * b p.1.2) =
-          ∑' p : {q : ℕ × ℕ // q ∈ S_n}, a p.1.1 * b p.1.2 :=
-        Equiv.tsum_eq (Equiv.subtypeEquivRight hmem) (fun p ↦ a p.1.1 * b p.1.2)
+      have heq : (∑' p : {q : ℕ × ℕ // g q = n}, a p.val.1 * b p.val.2) =
+          ∑' p : {q : ℕ × ℕ // q ∈ S_n}, a p.val.1 * b p.val.2 :=
+        Equiv.tsum_eq (Equiv.subtypeEquivRight hmem) (fun p ↦ a p.val.1 * b p.val.2)
       rw [heq, tsum_fintype, ← Finset.sum_coe_sort S_n]
     rw [htsum_eq, Finset.sum_image (fun j₁ _ j₂ _ h ↦ (Prod.mk.inj h).2), Finset.sum_filter]
   rw [hfib, mul_neg, Finset.mul_sum, ← Finset.sum_neg_distrib]

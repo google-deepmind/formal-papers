@@ -325,8 +325,8 @@ def transgressionKerLinearEquivOfIsZero (h2 : IsZero (groupHomology A 2)) :
       ((ModuleCat.mono_iff_injective (transgression A N)).1
         ((mono_transgression_iff A N).2 (h2.eq_of_src _ _))) (congrArg Subtype.val hxy),
      fun y ↦ by
-      have hy : y.1 ∈ LinearMap.range (transgression A N).hom := by
-        rw [range_transgression_eq_ker_coresFromConjCoinvariants]; exact y.2
+      have hy : y.val ∈ LinearMap.range (transgression A N).hom := by
+        rw [range_transgression_eq_ker_coresFromConjCoinvariants]; exact y.property
       rcases hy with ⟨x, hx⟩; exact ⟨x, Subtype.ext hx⟩⟩
 
 @[simp, grind =] theorem coe_transgressionKerLinearEquivOfIsZero_apply
@@ -414,7 +414,7 @@ def quotMulEquiv : groupCohomology.CyclicFour ⧸ evenSubgroup ≃* Multiplicati
 
 /-- Group isomorphism `evenSubgroup ≃* C₂`. -/
 def evenMulEquiv : evenSubgroup ≃* Multiplicative (ZMod 2) where
-  toFun n := Multiplicative.ofAdd (if n.1.toAdd = 0 then 0 else 1)
+  toFun n := Multiplicative.ofAdd (if n.val.toAdd = 0 then 0 else 1)
   invFun z := ⟨Multiplicative.ofAdd (if z.toAdd = 0 then 0 else 2), by
     rw [groupCohomology.CyclicFour.mem_evenSubgroup_iff]; revert z; decide⟩
   left_inv n := by

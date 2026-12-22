@@ -5,6 +5,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.Pi
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.SmoothSeries
@@ -34,7 +35,9 @@ This module develops a self-contained, measure-theoretic Fredholm determinant th
 4. **Step-kernel evaluation and general multiplicativity**: `(1 - A).det` via principal minors,
    `measureFredholmDet μ (twStepKer E M) = (1 - M * diag(μ(E))).det`, exact multiplicativity
    for step kernels, and dominated step-kernel approximation for general `kernelCompSub`.
--/
+## References
+* Tom Claeys, Guilherme L. F. Silva, *Deformations of biorthogonal ensembles and universality*,
+  arXiv:2411.15830 (2024) (CC BY 4.0). -/
 
 public section
 noncomputable section
@@ -90,8 +93,7 @@ theorem norm_det_le_prod_sqrt_sum_sq_complex {n : ℕ} (M : Matrix (Fin n) (Fin 
   rw [b.orthonormal.1 i, one_mul] at hcs
   exact hcs.trans_eq (EuclideanSpace.norm_eq (𝕜 := ℂ) (v i))
 
-/-- **Hadamard's inequality** for real `n × n` matrices:
-`|M.det| ≤ ∏ i, √(∑ j, M i j ^ 2)`. -/
+/-- **Hadamard's inequality** for real `n × n` matrices: `|M.det| ≤ ∏ i, √(∑ j, M i j ^ 2)`. -/
 theorem abs_det_le_prod_sqrt_sum_sq {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) :
     |M.det| ≤ ∏ i : Fin n, Real.sqrt (∑ j : Fin n, M i j ^ 2) := by
   have h := norm_det_le_prod_sqrt_sum_sq_complex (M.map Complex.ofReal)
@@ -204,7 +206,7 @@ theorem summable_pow_mul_rpow_div_factorial (C : ℝ) :
     have hexp_le : (1 + (k : ℝ)⁻¹) ^ k ≤ Real.exp 1 := by
       calc (1 + (k : ℝ)⁻¹) ^ k ≤ (Real.exp (k : ℝ)⁻¹) ^ k :=
             pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (k : ℝ)⁻¹]) k
-        _ = Real.exp ((k : ℝ) * (k : ℝ)⁻¹) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((k : ℝ) * (k : ℝ)⁻¹) := by rw [← Real.exp_natCast_mul]
         _ = Real.exp 1 := by rw [mul_inv_cancel₀ hk0.ne']
     have hsqrt_le : ((1 + (k : ℝ)⁻¹) ^ k) ^ ((1 : ℝ) / 2) ≤ Real.exp 1 :=
       (Real.rpow_le_rpow (by positivity) hexp_le (by norm_num)).trans
@@ -1334,7 +1336,7 @@ theorem measureFredholmDet_step {μ : Measure α} [SigmaFinite μ] {N : ℕ}
           (fun e _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
             Subtype.val_injective.comp e.injective⟩, by
             ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-            exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ (e a).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩⟩)
+            exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ (e a).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩⟩)
           (fun e₁ _ e₂ _ h ↦ by ext idx; exact congrArg Fin.val (congrFun h idx))
           (fun f hf ↦ by
             have hf_inj := (Finset.mem_filter.mp (Finset.mem_filter.mp hf).1).2

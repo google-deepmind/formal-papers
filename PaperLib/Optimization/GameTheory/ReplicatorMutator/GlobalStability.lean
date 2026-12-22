@@ -59,6 +59,11 @@ games under continuous-time replicator–mutator dynamics:
   `GameTheory.isAttractingMutationLimit_of_unique_interior_nash_twoPlayerShiftedZeroSum`,
   `GameTheory.asymmetricMatchingPenniesPayoff`: conservation law, attracting mutation limit theorem
   for unique interior Nash equilibria, and concrete `Fin 2` positive/negative witnesses.
+
+## References
+
+* Johann Bauer, Sheldon West, Eduardo Alonso, Mark Broom, *Mutation-Bias Learning in Games*,
+  arXiv:2405.18190 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

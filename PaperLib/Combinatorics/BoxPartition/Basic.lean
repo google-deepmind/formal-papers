@@ -61,6 +61,11 @@ $(d, n) = (3, 2)$.
   `MultidimYoungDiagram.card_boxMultidimDiagram_three_two`,
   `MultidimYoungDiagram.exists_totallySymmetric_not_stronglyStable`,
   `MultidimYoungDiagram.exists_stronglyStable_not_totallySymmetric`.
+
+## References
+
+* Seth Ireland, *A bijection between strongly stable and totally symmetric partitions*,
+  arXiv:2302.02505 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,13 +208,13 @@ instance instFintypeBoxMultidimDiagram (d n : ℕ) : Fintype (BoxMultidimDiagram
     (volumeBoundBox d n).powerset.filter fun S ↦
       ∀ α ∈ S, ∀ j : Fin d, 0 < α j → Function.update α j (α j - 1) ∈ S
   let eqv : BoxMultidimDiagram d n ≃ {S : Finset (Fin d → ℕ) // S ∈ valid} :=
-    { toFun := fun D ↦ ⟨D.1.cells, Finset.mem_filter.mpr
+    { toFun := fun D ↦ ⟨D.val.cells, Finset.mem_filter.mpr
         ⟨Finset.mem_powerset.mpr fun α hα ↦ mem_volumeBoundBox.mpr fun j ↦
-          (fitsInBox_iff.mp D.2) α hα j,
-          fun α hα j hj ↦ (isLowerSet_iff_forall_sub_mem.mp D.1.isLowerSet) α hα j hj⟩⟩
-      invFun := fun S ↦ ⟨ofOneStepLower S.1 (Finset.mem_filter.mp S.2).2,
+          (fitsInBox_iff.mp D.property) α hα j,
+          fun α hα j hj ↦ (isLowerSet_iff_forall_sub_mem.mp D.val.isLowerSet) α hα j hj⟩⟩
+      invFun := fun S ↦ ⟨ofOneStepLower S.val (Finset.mem_filter.mp S.property).2,
         fitsInBox_iff.mpr fun _ hα j ↦ (mem_volumeBoundBox.mp
-          ((Finset.mem_powerset.mp (Finset.mem_filter.mp S.2).1)
+          ((Finset.mem_powerset.mp (Finset.mem_filter.mp S.property).1)
             (mem_ofOneStepLower.mp hα))) j⟩
       left_inv := fun _ ↦ Subtype.ext (MultidimYoungDiagram.ext (Finset.ext fun _ ↦
         mem_cells.trans (mem_ofOneStepLower.trans mem_cells)))
@@ -292,31 +297,34 @@ theorem hasMinBoxSide_iff_minBoxSide_eq {d n : ℕ} {D : MultidimYoungDiagram d}
 /-- Constructive `Fintype` instance on diagrams of exact minimal box side length $k$. -/
 instance instFintypeHasMinBoxSide (d k : ℕ) :
     Fintype {D : MultidimYoungDiagram d // D.HasMinBoxSide k} :=
-  Fintype.ofEquiv {D : BoxMultidimDiagram d k // D.1.HasMinBoxSide k}
-    ⟨fun D ↦ ⟨D.1.1, D.2⟩, fun D ↦ ⟨⟨D.1, (hasMinBoxSide_iff.mp D.2).1⟩, D.2⟩,
+  Fintype.ofEquiv {D : BoxMultidimDiagram d k // D.val.HasMinBoxSide k}
+    ⟨fun D ↦ ⟨D.val.val, D.property⟩,
+      fun D ↦ ⟨⟨D.val, (hasMinBoxSide_iff.mp D.property).1⟩, D.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Constructive `Fintype` instance on filtered diagrams of exact minimal box side length $k$. -/
 instance instFintypeHasMinBoxSideAnd (d k : ℕ) (P : MultidimYoungDiagram d → Prop)
     [DecidablePred P] :
     Fintype {D : MultidimYoungDiagram d // D.HasMinBoxSide k ∧ P D} :=
-  Fintype.ofEquiv {D : {D : MultidimYoungDiagram d // D.HasMinBoxSide k} // P D.1}
-    ⟨fun D ↦ ⟨D.1.1, D.1.2, D.2⟩, fun D ↦ ⟨⟨D.1, D.2.1⟩, D.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  Fintype.ofEquiv {D : {D : MultidimYoungDiagram d // D.HasMinBoxSide k} // P D.val}
+    ⟨fun D ↦ ⟨D.val.val, D.val.property, D.property⟩,
+      fun D ↦ ⟨⟨D.val, D.property.1⟩, D.property.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Graded box decomposition: the number of diagrams satisfying $P$ in the $n$-box equals the
 sum over $0 \le k \le n$ of the number of diagrams satisfying $P$ with minimal box side $k$. -/
 theorem card_boxMultidimDiagram_filter_eq_sum {d : ℕ}
     (P : MultidimYoungDiagram d → Prop) [DecidablePred P] (n : ℕ) :
-    Fintype.card {D : BoxMultidimDiagram d n // P D.1} =
+    Fintype.card {D : BoxMultidimDiagram d n // P D.val} =
       ∑ k ∈ Finset.range (n + 1),
         Fintype.card {D : MultidimYoungDiagram d // D.HasMinBoxSide k ∧ P D} := by
-  let eqv : {D : BoxMultidimDiagram d n // P D.1} ≃
+  let eqv : {D : BoxMultidimDiagram d n // P D.val} ≃
       Σ k : Fin (n + 1), {D : MultidimYoungDiagram d // D.HasMinBoxSide k.val ∧ P D} :=
     { toFun := fun D ↦
-        ⟨⟨D.1.1.minBoxSide, Nat.lt_succ_of_le (fitsInBox_iff_minBoxSide_le.mp D.1.2)⟩,
-          ⟨D.1.1, hasMinBoxSide_minBoxSide D.1.1, D.2⟩⟩
+        ⟨⟨D.val.val.minBoxSide,
+            Nat.lt_succ_of_le (fitsInBox_iff_minBoxSide_le.mp D.val.property)⟩,
+          ⟨D.val.val, hasMinBoxSide_minBoxSide D.val.val, D.property⟩⟩
       invFun := fun ⟨k, D⟩ ↦
-        ⟨⟨D.1, fitsInBox_mono (Nat.lt_succ_iff.mp k.isLt) D.2.1.1⟩, D.2.2⟩
+        ⟨⟨D.val, fitsInBox_mono (Nat.lt_succ_iff.mp k.isLt) D.property.1.1⟩, D.property.2⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨k, ⟨D, hmin, _⟩⟩ ↦ by
         have hk : (⟨D.minBoxSide, Nat.lt_succ_of_le
@@ -444,7 +452,7 @@ theorem isTotallySymmetric_iff_permEquiv_eq {D : MultidimYoungDiagram d} :
 /-- The $S_d$-orbit equivalence relation on the cells `D.cells` of a $d$-dimensional Young
 diagram $D$. -/
 def orbitSetoid (D : MultidimYoungDiagram d) : Setoid D.cells where
-  r α β := ∃ σ : Equiv.Perm (Fin d), (α.1 ∘ ⇑σ⁻¹) = β.1
+  r α β := ∃ σ : Equiv.Perm (Fin d), (α.val ∘ ⇑σ⁻¹) = β.val
   iseqv :=
     { refl := fun _ ↦ ⟨1, rfl⟩
       symm := fun ⟨σ, hσ⟩ ↦ ⟨σ⁻¹, by rw [← hσ]; ext i; simp⟩
@@ -463,18 +471,19 @@ theorem IsTotallySymmetric.orbitCount_eq_card_filter_monotone {D : MultidimYoung
     D.orbitCount = (D.cells.filter fun α : Fin d → ℕ ↦ Monotone α).card := by
   classical
   let M := D.cells.filter fun α : Fin d → ℕ ↦ Monotone α
-  let f : M → Quotient D.orbitSetoid := fun α ↦ ⟦⟨α.1, (Finset.mem_filter.mp α.2).1⟩⟧
+  let f : M → Quotient D.orbitSetoid := fun α ↦ ⟦⟨α.val, (Finset.mem_filter.mp α.property).1⟩⟧
   have hf_inj : Function.Injective f := fun α β hab ↦ by
     obtain ⟨σ, hσ⟩ := Quotient.exact hab
-    have hmonoα : Monotone (α.1 ∘ ⇑(1 : Equiv.Perm (Fin d))) := (Finset.mem_filter.mp α.2).2
-    have hmonoβ : Monotone (α.1 ∘ ⇑σ⁻¹) := hσ ▸ (Finset.mem_filter.mp β.2).2
+    have hmonoα : Monotone (α.val ∘ ⇑(1 : Equiv.Perm (Fin d))) :=
+      (Finset.mem_filter.mp α.property).2
+    have hmonoβ : Monotone (α.val ∘ ⇑σ⁻¹) := hσ ▸ (Finset.mem_filter.mp β.property).2
     exact Subtype.ext ((Tuple.unique_monotone hmonoα hmonoβ).trans hσ)
   have hf_surj : Function.Surjective f := fun q ↦ by
     induction q using Quotient.inductionOn with
     | h α =>
-      let σ : Equiv.Perm (Fin d) := Tuple.sort α.1
-      have hmem : α.1 ∘ ⇑σ ∈ D := by simpa [Function.comp] using hD σ⁻¹ α.1 α.2
-      refine ⟨⟨α.1 ∘ ⇑σ, Finset.mem_filter.mpr ⟨hmem, Tuple.monotone_sort α.1⟩⟩,
+      let σ : Equiv.Perm (Fin d) := Tuple.sort α.val
+      have hmem : α.val ∘ ⇑σ ∈ D := by simpa [Function.comp] using hD σ⁻¹ α.val α.property
+      refine ⟨⟨α.val ∘ ⇑σ, Finset.mem_filter.mpr ⟨hmem, Tuple.monotone_sort α.val⟩⟩,
         Quotient.sound ⟨σ, by ext i; simp [σ]⟩⟩
   rw [orbitCount, ← Nat.card_congr (Equiv.ofBijective f ⟨hf_inj, hf_surj⟩),
     Nat.card_eq_fintype_card, Fintype.card_coe]
@@ -718,7 +727,7 @@ private lemma hawkesMap_roundtrip {d m : ℕ} (a : Fin d → ℕ) (ha_mono : Mon
   rw [hfilt]; exact card_filter_sub_le_eq (ha_le j)
 
 private def hawkesFwd {d n : ℕ} (a : MonotoneBoxTuple d n) : MonotoneBoxTuple (n - 1) (d + 1) :=
-  ⟨fun k ↦ (Finset.univ.filter fun j : Fin d ↦ n - 1 - k.val ≤ a.1 j).card,
+  ⟨fun k ↦ (Finset.univ.filter fun j : Fin d ↦ n - 1 - k.val ≤ a.val j).card,
     fun k₁ k₂ hk ↦ Finset.card_le_card fun j hj ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       have : k₁.val ≤ k₂.val := hk; omega,
@@ -726,7 +735,7 @@ private def hawkesFwd {d n : ℕ} (a : MonotoneBoxTuple d n) : MonotoneBoxTuple 
 
 private def hawkesBwd {d n : ℕ} (hn : 1 ≤ n) (c : MonotoneBoxTuple (n - 1) (d + 1)) :
     MonotoneBoxTuple d n :=
-  ⟨fun j ↦ (Finset.univ.filter fun k : Fin (n - 1) ↦ d - j.val ≤ c.1 k).card,
+  ⟨fun j ↦ (Finset.univ.filter fun k : Fin (n - 1) ↦ d - j.val ≤ c.val k).card,
     fun j₁ j₂ hj ↦ Finset.card_le_card fun k hk ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
       have : j₁.val ≤ j₂.val := hj; omega,
@@ -747,35 +756,37 @@ def hawkesTupleOrderIso (d n : ℕ) (hn : 1 ≤ n) :
   toFun := hawkesFwd
   invFun := hawkesBwd hn
   left_inv a := Subtype.ext <| funext fun j ↦
-    hawkesMap_roundtrip a.1 a.2.1 (fun j ↦ by have := a.2.2 j; omega) j
+    hawkesMap_roundtrip a.val a.property.1 (fun j ↦ by have := a.property.2 j; omega) j
   right_inv c := Subtype.ext <| funext fun k ↦
-    hawkesMap_roundtrip c.1 c.2.1 (fun k ↦ Nat.lt_succ_iff.mp (c.2.2 k)) k
+    hawkesMap_roundtrip c.val c.property.1 (fun k ↦ Nat.lt_succ_iff.mp (c.property.2 k)) k
   map_rel_iff' {a b} := by
     refine ⟨fun h j ↦ ?_, fun h k ↦ ?_⟩
-    · have ha : a.1 j = (Finset.univ.filter fun k : Fin (n - 1) ↦
-          d - j.val ≤ (hawkesFwd a).1 k).card :=
-        (hawkesMap_roundtrip (m := n - 1) a.1 a.2.1 (fun j ↦ by have := a.2.2 j; omega) j).symm
-      have hb : b.1 j = (Finset.univ.filter fun k : Fin (n - 1) ↦
-          d - j.val ≤ (hawkesFwd b).1 k).card :=
-        (hawkesMap_roundtrip (m := n - 1) b.1 b.2.1 (fun j ↦ by have := b.2.2 j; omega) j).symm
+    · have ha : a.val j = (Finset.univ.filter fun k : Fin (n - 1) ↦
+          d - j.val ≤ (hawkesFwd a).val k).card :=
+        (hawkesMap_roundtrip (m := n - 1) a.val a.property.1
+          (fun j ↦ by have := a.property.2 j; omega) j).symm
+      have hb : b.val j = (Finset.univ.filter fun k : Fin (n - 1) ↦
+          d - j.val ≤ (hawkesFwd b).val k).card :=
+        (hawkesMap_roundtrip (m := n - 1) b.val b.property.1
+          (fun j ↦ by have := b.property.2 j; omega) j).symm
       rw [ha, hb]; exact Finset.card_le_card fun k hk ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢; exact hk.trans (h k)
-    · change (Finset.univ.filter fun j : Fin d ↦ n - 1 - k.val ≤ a.1 j).card ≤
-        (Finset.univ.filter fun j : Fin d ↦ n - 1 - k.val ≤ b.1 j).card
+    · change (Finset.univ.filter fun j : Fin d ↦ n - 1 - k.val ≤ a.val j).card ≤
+        (Finset.univ.filter fun j : Fin d ↦ n - 1 - k.val ≤ b.val j).card
       exact Finset.card_le_card fun j hj ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢; exact hj.trans (h j)
 
 @[simp] theorem hawkesTupleOrderIso_apply {d n : ℕ} (hn : 1 ≤ n)
     (a : MonotoneBoxTuple d n) (k : Fin (n - 1)) :
-    (hawkesTupleOrderIso d n hn a).1 k =
-      d - (Finset.univ.filter fun j : Fin d ↦ a.1 j < n - 1 - k.val).card :=
-  hawkesMap_eq_sub a.1 (n - 1) k
+    (hawkesTupleOrderIso d n hn a).val k =
+      d - (Finset.univ.filter fun j : Fin d ↦ a.val j < n - 1 - k.val).card :=
+  hawkesMap_eq_sub a.val (n - 1) k
 
 @[simp] theorem hawkesTupleOrderIso_symm_apply {d n : ℕ} (hn : 1 ≤ n)
     (c : MonotoneBoxTuple (n - 1) (d + 1)) (j : Fin d) :
-    ((hawkesTupleOrderIso d n hn).symm c).1 j =
-      (n - 1) - (Finset.univ.filter fun k : Fin (n - 1) ↦ c.1 k < d - j.val).card :=
-  hawkesMap_eq_sub c.1 d j
+    ((hawkesTupleOrderIso d n hn).symm c).val j =
+      (n - 1) - (Finset.univ.filter fun k : Fin (n - 1) ↦ c.val k < d - j.val).card :=
+  hawkesMap_eq_sub c.val d j
 
 private lemma monotone_le_of_comp_perm_le {d : ℕ} {u v : Fin d → ℕ}
     (hu : Monotone u) (hv : Monotone v) (π : Equiv.Perm (Fin d)) (h : u ∘ ⇑π ≤ v) :
@@ -791,7 +802,7 @@ private lemma monotone_le_of_comp_perm_le {d : ℕ} {u v : Fin d → ℕ}
   exact (hu hy_not).trans ((h j).trans (hv hj))
 
 private noncomputable def ofLowerSetMonotone {d n : ℕ} (L : LowerSet (MonotoneBoxTuple d n)) :
-    {D : BoxMultidimDiagram d n // D.1.IsTotallySymmetric} := by
+    {D : BoxMultidimDiagram d n // D.val.IsTotallySymmetric} := by
   classical
   let cells : Finset (Fin d → ℕ) := (volumeBoundBox d n).filter fun α ↦
     ∃ hbox : ∀ i : Fin d, α i < n,
@@ -822,50 +833,53 @@ private noncomputable def ofLowerSetMonotone {d n : ℕ} (L : LowerSet (Monotone
 /-- Order isomorphism identifying totally symmetric $d$-dimensional partitions inside the $n$-box
 with lower sets of `MonotoneBoxTuple d n`. -/
 noncomputable def boxTotallySymmetricEquivLowerSet (d n : ℕ) :
-    {D : BoxMultidimDiagram d n // D.1.IsTotallySymmetric} ≃o
+    {D : BoxMultidimDiagram d n // D.val.IsTotallySymmetric} ≃o
       LowerSet (MonotoneBoxTuple d n) where
   toFun D :=
-    { carrier := {a : MonotoneBoxTuple d n | a.1 ∈ D.1.1}
-      lower' := fun a b hba hb ↦ D.1.1.mem_of_le hba hb }
+    { carrier := {a : MonotoneBoxTuple d n | a.val ∈ D.val.val}
+      lower' := fun a b hba hb ↦ D.val.val.mem_of_le hba hb }
   invFun L := ofLowerSetMonotone L
   left_inv D := by
     classical
     refine Subtype.ext (Subtype.ext (MultidimYoungDiagram.ext (Finset.ext fun α ↦ ?_)))
-    change α ∈ (ofLowerSetMonotone _).1.1.cells ↔ α ∈ D.1.1.cells
+    change α ∈ (ofLowerSetMonotone _).val.val.cells ↔ α ∈ D.val.val.cells
     dsimp [ofLowerSetMonotone]; rw [Finset.mem_filter, mem_volumeBoundBox, mem_cells]
-    refine ⟨fun ⟨_, _, hmem⟩ ↦ ?_, fun hα ↦ ⟨D.1.2 α hα, D.1.2 α hα, ?_⟩⟩
+    refine ⟨fun ⟨_, _, hmem⟩ ↦ ?_,
+      fun hα ↦ ⟨D.val.property α hα, D.val.property α hα, ?_⟩⟩
     · have heq : α = (α ∘ ⇑(Tuple.sort α)) ∘ ⇑(Tuple.sort α)⁻¹ := funext fun i ↦ by simp
-      exact heq ▸ D.2 (Tuple.sort α) (α ∘ ⇑(Tuple.sort α)) hmem
-    · change (α ∘ ⇑(Tuple.sort α)) ∈ D.1.1
-      simpa [Function.comp] using D.2 (Tuple.sort α)⁻¹ α hα
+      exact heq ▸ D.property (Tuple.sort α) (α ∘ ⇑(Tuple.sort α)) hmem
+    · change (α ∘ ⇑(Tuple.sort α)) ∈ D.val.val
+      simpa [Function.comp] using D.property (Tuple.sort α)⁻¹ α hα
   right_inv L := by
     classical
-    ext a; change a.1 ∈ (ofLowerSetMonotone L).1.1.cells ↔ a ∈ L
+    ext a; change a.val ∈ (ofLowerSetMonotone L).val.val.cells ↔ a ∈ L
     dsimp [ofLowerSetMonotone]; rw [Finset.mem_filter, mem_volumeBoundBox]
-    have hsort : a.1 ∘ ⇑(Tuple.sort a.1) = a.1 := by
-      rw [Tuple.sort_eq_refl_iff_monotone.mpr a.2.1]; rfl
-    have heq : (⟨a.1 ∘ ⇑(Tuple.sort a.1), Tuple.monotone_sort a.1,
-        fun i ↦ a.2.2 (Tuple.sort a.1 i)⟩ : MonotoneBoxTuple d n) = a := Subtype.ext hsort
-    exact ⟨fun ⟨_, _, hmem⟩ ↦ heq ▸ hmem, fun ha ↦ ⟨a.2.2, a.2.2, heq.symm ▸ ha⟩⟩
+    have hsort : a.val ∘ ⇑(Tuple.sort a.val) = a.val := by
+      rw [Tuple.sort_eq_refl_iff_monotone.mpr a.property.1]; rfl
+    have heq : (⟨a.val ∘ ⇑(Tuple.sort a.val), Tuple.monotone_sort a.val,
+        fun i ↦ a.property.2 (Tuple.sort a.val i)⟩ : MonotoneBoxTuple d n) = a :=
+      Subtype.ext hsort
+    exact ⟨fun ⟨_, _, hmem⟩ ↦ heq ▸ hmem,
+      fun ha ↦ ⟨a.property.2, a.property.2, heq.symm ▸ ha⟩⟩
   map_rel_iff' {D₁ D₂} := by
     refine ⟨fun h α hα ↦ ?_, fun h a ha ↦ h ha⟩
-    have hsort : (α ∘ ⇑(Tuple.sort α)) ∈ D₁.1.1 := by
-      simpa [Function.comp] using D₁.2 (Tuple.sort α)⁻¹ α hα
-    have hmem2 : (α ∘ ⇑(Tuple.sort α)) ∈ D₂.1.1 :=
+    have hsort : (α ∘ ⇑(Tuple.sort α)) ∈ D₁.val.val := by
+      simpa [Function.comp] using D₁.property (Tuple.sort α)⁻¹ α hα
+    have hmem2 : (α ∘ ⇑(Tuple.sort α)) ∈ D₂.val.val :=
       h (show (⟨α ∘ ⇑(Tuple.sort α), Tuple.monotone_sort α,
-        fun i ↦ D₁.1.2 α hα (Tuple.sort α i)⟩ : MonotoneBoxTuple d n) ∈
-        ({ carrier := {a : MonotoneBoxTuple d n | a.1 ∈ D₁.1.1},
-           lower' := fun a b hba hb ↦ D₁.1.1.mem_of_le hba hb } :
+        fun i ↦ D₁.val.property α hα (Tuple.sort α i)⟩ : MonotoneBoxTuple d n) ∈
+        ({ carrier := {a : MonotoneBoxTuple d n | a.val ∈ D₁.val.val},
+           lower' := fun a b hba hb ↦ D₁.val.val.mem_of_le hba hb } :
           LowerSet (MonotoneBoxTuple d n)) from hsort)
     have heq : (α ∘ ⇑(Tuple.sort α)) ∘ ⇑(Tuple.sort α)⁻¹ = α := funext fun i ↦ by simp
-    exact heq ▸ D₂.2 (Tuple.sort α) (α ∘ ⇑(Tuple.sort α)) hmem2
+    exact heq ▸ D₂.property (Tuple.sort α) (α ∘ ⇑(Tuple.sort α)) hmem2
 
 /-- **Hawkes' box duality** as an order isomorphism between totally symmetric $d$-dimensional
 partitions inside the $n$-box and totally symmetric $(n - 1)$-dimensional partitions inside the
 $(d + 1)$-box for $n \ge 1$. -/
 noncomputable def hawkesOrderIso (d n : ℕ) (hn : 1 ≤ n) :
-    {D : BoxMultidimDiagram d n // D.1.IsTotallySymmetric} ≃o
-      {D : BoxMultidimDiagram (n - 1) (d + 1) // D.1.IsTotallySymmetric} :=
+    {D : BoxMultidimDiagram d n // D.val.IsTotallySymmetric} ≃o
+      {D : BoxMultidimDiagram (n - 1) (d + 1) // D.val.IsTotallySymmetric} :=
   (boxTotallySymmetricEquivLowerSet d n).trans
     ((LowerSet.map (hawkesTupleOrderIso d n hn)).trans
       (boxTotallySymmetricEquivLowerSet (n - 1) (d + 1)).symm)
@@ -874,14 +888,14 @@ noncomputable def hawkesOrderIso (d n : ℕ) (hn : 1 ≤ n) :
 partitions in the $n$-box and totally symmetric $(n - 1)$-dimensional partitions in the
 $(d + 1)$-box for $n \ge 1$. -/
 noncomputable def hawkesEquiv (d n : ℕ) (hn : 1 ≤ n) :
-    {D : BoxMultidimDiagram d n // D.1.IsTotallySymmetric} ≃
-      {D : BoxMultidimDiagram (n - 1) (d + 1) // D.1.IsTotallySymmetric} :=
+    {D : BoxMultidimDiagram d n // D.val.IsTotallySymmetric} ≃
+      {D : BoxMultidimDiagram (n - 1) (d + 1) // D.val.IsTotallySymmetric} :=
   (hawkesOrderIso d n hn).toEquiv
 
 /-- **Hawkes' symmetry identity**: $T_d(n) = T_{n - 1}(d + 1)$ for all $n \ge 1$. -/
 theorem card_boxTotallySymmetric_eq_swap (d n : ℕ) (hn : 1 ≤ n) :
-    Fintype.card {D : BoxMultidimDiagram d n // D.1.IsTotallySymmetric} =
-      Fintype.card {D : BoxMultidimDiagram (n - 1) (d + 1) // D.1.IsTotallySymmetric} :=
+    Fintype.card {D : BoxMultidimDiagram d n // D.val.IsTotallySymmetric} =
+      Fintype.card {D : BoxMultidimDiagram (n - 1) (d + 1) // D.val.IsTotallySymmetric} :=
   Fintype.card_congr (hawkesEquiv d n hn)
 
 end HawkesDuality
@@ -908,11 +922,11 @@ private def lineDiagramOne (k : ℕ) : MultidimYoungDiagram 1 :=
   · exact ⟨α 0, Finset.mem_range.mpr hlt, funext fun i ↦ by fin_cases i; rfl⟩
 
 private def equivBoxOneFin (n : ℕ) : BoxMultidimDiagram 1 n ≃ Fin (n + 1) where
-  toFun D := ⟨D.1.volume, Nat.lt_succ_of_le <| by
-    have hsub : D.1.cells ⊆ (Finset.range n).image fun i _ ↦ i := fun α hα ↦
-      Finset.mem_image.mpr ⟨α 0, Finset.mem_range.mpr (D.2 α hα 0),
+  toFun D := ⟨D.val.volume, Nat.lt_succ_of_le <| by
+    have hsub : D.val.cells ⊆ (Finset.range n).image fun i _ ↦ i := fun α hα ↦
+      Finset.mem_image.mpr ⟨α 0, Finset.mem_range.mpr (D.property α hα 0),
         funext fun i ↦ by fin_cases i; rfl⟩
-    calc D.1.volume = D.1.cells.card := D.1.volume_def
+    calc D.val.volume = D.val.cells.card := D.val.volume_def
       _ ≤ ((Finset.range n).image fun i _ ↦ i).card := Finset.card_le_card hsub
       _ ≤ (Finset.range n).card := Finset.card_image_le
       _ = n := Finset.card_range n⟩
@@ -921,18 +935,18 @@ private def equivBoxOneFin (n : ℕ) : BoxMultidimDiagram 1 n ≃ Fin (n + 1) wh
   left_inv D := by
     refine Subtype.ext (MultidimYoungDiagram.ext (Finset.ext fun α ↦ ?_))
     rw [mem_cells, mem_cells, mem_lineDiagramOne]
-    refine ⟨fun hlt ↦ ?_, fun hmem ↦ D.1.lt_volume_of_mem hmem 0⟩
+    refine ⟨fun hlt ↦ ?_, fun hmem ↦ D.val.lt_volume_of_mem hmem 0⟩
     by_contra hnot
-    have hsub : D.1.cells ⊆ (Finset.range (α 0)).image fun i _ ↦ i := fun β hβ ↦ by
+    have hsub : D.val.cells ⊆ (Finset.range (α 0)).image fun i _ ↦ i := fun β hβ ↦ by
       have hltβ : β 0 < α 0 := by
         by_contra hge
-        exact hnot (D.1.mem_of_le (fun i ↦ by fin_cases i; exact not_lt.mp hge) hβ)
+        exact hnot (D.val.mem_of_le (fun i ↦ by fin_cases i; exact not_lt.mp hge) hβ)
       exact Finset.mem_image.mpr ⟨β 0, Finset.mem_range.mpr hltβ,
         funext fun i ↦ by fin_cases i; rfl⟩
     have hcard := Finset.card_le_card hsub
     rw [Finset.card_image_of_injective _ (fun _ _ h ↦ congrFun h 0), Finset.card_range,
-      ← D.1.volume_def] at hcard
-    change α 0 < D.1.volume at hlt; omega
+      ← D.val.volume_def] at hcard
+    change α 0 < D.val.volume at hlt; omega
   right_inv k := Fin.ext <| by
     change (lineDiagramOne k.val).volume = k.val; rw [volume_def]
     change ((Finset.range k.val).image fun i (_ : Fin 1) ↦ i).card = k.val
@@ -940,16 +954,18 @@ private def equivBoxOneFin (n : ℕ) : BoxMultidimDiagram 1 n ≃ Fin (n + 1) wh
 
 /-- Exact $d = 1$ count for totally symmetric box partitions: $T_1(n) = n + 1$. -/
 theorem card_boxTotallySymmetric_one (n : ℕ) :
-    Fintype.card {D : BoxMultidimDiagram 1 n // D.1.IsTotallySymmetric} = n + 1 := by
-  have heqv : {D : BoxMultidimDiagram 1 n // D.1.IsTotallySymmetric} ≃ BoxMultidimDiagram 1 n :=
+    Fintype.card {D : BoxMultidimDiagram 1 n // D.val.IsTotallySymmetric} = n + 1 := by
+  have heqv :
+      {D : BoxMultidimDiagram 1 n // D.val.IsTotallySymmetric} ≃ BoxMultidimDiagram 1 n :=
     ⟨Subtype.val, fun D ↦ ⟨D, fun σ _ hα ↦ by rw [Subsingleton.elim σ 1]; simpa using hα⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr (heqv.trans (equivBoxOneFin n)), Fintype.card_fin]
 
 /-- Exact $d = 1$ count for strongly stable box partitions: $B_1(n) = n + 1$. -/
 theorem card_boxStronglyStable_one (n : ℕ) :
-    Fintype.card {D : BoxMultidimDiagram 1 n // D.1.IsStronglyStable} = n + 1 := by
-  have heqv : {D : BoxMultidimDiagram 1 n // D.1.IsStronglyStable} ≃ BoxMultidimDiagram 1 n :=
+    Fintype.card {D : BoxMultidimDiagram 1 n // D.val.IsStronglyStable} = n + 1 := by
+  have heqv :
+      {D : BoxMultidimDiagram 1 n // D.val.IsStronglyStable} ≃ BoxMultidimDiagram 1 n :=
     ⟨Subtype.val, fun D ↦ ⟨D, fun _ _ ↦ Subsingleton.monotone _⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr (heqv.trans (equivBoxOneFin n)), Fintype.card_fin]
 
@@ -1035,7 +1051,7 @@ private def selfConjOfFinset {n : ℕ} (S : Finset (Fin n)) :
   ⟨μ, htr, hrow⟩
 
 private lemma coe_selfConjOfFinset {n : ℕ} (S : Finset (Fin n)) :
-    (selfConjOfFinset S).1 = YoungDiagram.ofFrobenius (frobArmRev S) (frobArmRev S)
+    (selfConjOfFinset S).val = YoungDiagram.ofFrobenius (frobArmRev S) (frobArmRev S)
       (strictAnti_frobArmRev S) (strictAnti_frobArmRev S) := rfl
 
 private lemma frobArm_congr {μ ν : YoungDiagram} (h : μ = ν) (i : Fin μ.durfeeLen) :
@@ -1043,63 +1059,64 @@ private lemma frobArm_congr {μ ν : YoungDiagram} (h : μ = ν) (i : Fin μ.dur
   subst h; rfl
 
 private def boxTwoTotallySymmetricEquivSelfConj (n : ℕ) :
-    {D : BoxMultidimDiagram 2 n // D.1.IsTotallySymmetric} ≃
+    {D : BoxMultidimDiagram 2 n // D.val.IsTotallySymmetric} ≃
       {μ : YoungDiagram // μ.transpose = μ ∧ μ.rowLen 0 ≤ n} where
-  toFun D := ⟨orderIsoYoungDiagram D.1.1, isTotallySymmetric_two_iff_transpose.mp D.2,
-    (fitsInBox_two_iff.mp D.1.2).2⟩
+  toFun D := ⟨orderIsoYoungDiagram D.val.val, isTotallySymmetric_two_iff_transpose.mp D.property,
+    (fitsInBox_two_iff.mp D.val.property).2⟩
   invFun μ :=
-    have hcol : μ.1.colLen 0 ≤ n := by
-      have hc : μ.1.colLen 0 = μ.1.rowLen 0 := by
+    have hcol : μ.val.colLen 0 ≤ n := by
+      have hc : μ.val.colLen 0 = μ.val.rowLen 0 := by
         simpa [YoungDiagram.rowLen_transpose] using
-          congrArg (fun ν : YoungDiagram ↦ ν.rowLen 0) μ.2.1
+          congrArg (fun ν : YoungDiagram ↦ ν.rowLen 0) μ.property.1
       omega
-    ⟨⟨orderIsoYoungDiagram.symm μ.1, fitsInBox_two_iff.mpr <| by
-        simpa [orderIsoYoungDiagram.apply_symm_apply] using And.intro hcol μ.2.2⟩,
+    ⟨⟨orderIsoYoungDiagram.symm μ.val, fitsInBox_two_iff.mpr <| by
+        simpa [orderIsoYoungDiagram.apply_symm_apply] using And.intro hcol μ.property.2⟩,
       isTotallySymmetric_two_iff_transpose.mpr <| by
-        simpa [orderIsoYoungDiagram.apply_symm_apply] using μ.2.1⟩
-  left_inv D := Subtype.ext (Subtype.ext (orderIsoYoungDiagram.symm_apply_apply D.1.1))
-  right_inv μ := Subtype.ext (orderIsoYoungDiagram.apply_symm_apply μ.1)
+        simpa [orderIsoYoungDiagram.apply_symm_apply] using μ.property.1⟩
+  left_inv D := Subtype.ext (Subtype.ext (orderIsoYoungDiagram.symm_apply_apply D.val.val))
+  right_inv μ := Subtype.ext (orderIsoYoungDiagram.apply_symm_apply μ.val)
 
 private def selfConjBoxEquivFinset (n : ℕ) :
     {μ : YoungDiagram // μ.transpose = μ ∧ μ.rowLen 0 ≤ n} ≃ Finset (Fin n) where
-  toFun μ := Finset.univ.image fun i : Fin μ.1.durfeeLen ↦ ⟨μ.1.frobArm i, by
-    have hadd := μ.1.frobArm_add_succ i
-    have hle := μ.1.rowLen_anti 0 i.val (Nat.zero_le _)
-    have hrow := μ.2.2
+  toFun μ := Finset.univ.image fun i : Fin μ.val.durfeeLen ↦ ⟨μ.val.frobArm i, by
+    have hadd := μ.val.frobArm_add_succ i
+    have hle := μ.val.rowLen_anti 0 i.val (Nat.zero_le _)
+    have hrow := μ.property.2
     omega⟩
   invFun S := selfConjOfFinset S
   left_inv μ := by
     refine Subtype.ext ?_
     rw [coe_selfConjOfFinset]
-    let S : Finset (Fin n) := Finset.univ.image fun i : Fin μ.1.durfeeLen ↦ ⟨μ.1.frobArm i, by
-      have hadd := μ.1.frobArm_add_succ i
-      have hle := μ.1.rowLen_anti 0 i.val (Nat.zero_le _)
-      have hrow := μ.2.2
+    let S : Finset (Fin n) := Finset.univ.image fun i : Fin μ.val.durfeeLen ↦ ⟨μ.val.frobArm i, by
+      have hadd := μ.val.frobArm_add_succ i
+      have hle := μ.val.rowLen_anti 0 i.val (Nat.zero_le _)
+      have hrow := μ.property.2
       omega⟩
-    have hcard : S.card = μ.1.durfeeLen := by
+    have hcard : S.card = μ.val.durfeeLen := by
       dsimp only [S]
       rw [Finset.card_image_of_injective _ fun i j h ↦
-        μ.1.strictAnti_frobArm.injective (Fin.mk.inj h), Finset.card_fin]
-    let f : Fin S.card → Fin n := fun k ↦ ⟨μ.1.frobArm ⟨S.card - 1 - k.val, by omega⟩, by
-      have hadd := μ.1.frobArm_add_succ ⟨S.card - 1 - k.val, by omega⟩
-      have hle := μ.1.rowLen_anti 0 (S.card - 1 - k.val) (Nat.zero_le _)
-      have hrow := μ.2.2
-      dsimp only at hadd; omega⟩
+        μ.val.strictAnti_frobArm.injective (Fin.mk.inj h), Finset.card_fin]
+    let f : Fin S.card → Fin n := fun k ↦
+      ⟨μ.val.frobArm ⟨S.card - 1 - k.val, by omega⟩, by
+        have hadd := μ.val.frobArm_add_succ ⟨S.card - 1 - k.val, by omega⟩
+        have hle := μ.val.rowLen_anti 0 (S.card - 1 - k.val) (Nat.zero_le _)
+        have hrow := μ.property.2
+        dsimp only at hadd; omega⟩
     have hemb : f = S.orderEmbOfFin rfl := Finset.orderEmbOfFin_unique rfl
       (fun k ↦ Finset.mem_image.mpr ⟨⟨S.card - 1 - k.val, by omega⟩, Finset.mem_univ _, rfl⟩)
-      fun k₁ k₂ hk ↦ μ.1.strictAnti_frobArm (Fin.mk_lt_mk.mpr (by
+      fun k₁ k₂ hk ↦ μ.val.strictAnti_frobArm (Fin.mk_lt_mk.mpr (by
         change k₁.val < k₂.val at hk; omega))
-    have ha_eq : ∀ i : Fin S.card, frobArmRev S i = μ.1.frobArm (i.cast hcard) := fun i ↦ by
+    have ha_eq : ∀ i : Fin S.card, frobArmRev S i = μ.val.frobArm (i.cast hcard) := fun i ↦ by
       dsimp only [frobArmRev]; rw [← hemb]; dsimp only [f]
       congr 1; exact Fin.ext (by dsimp; have := i.isLt; omega)
-    conv_rhs => rw [← YoungDiagram.ofFrobenius_frobArm_frobLeg μ.1]
+    conv_rhs => rw [← YoungDiagram.ofFrobenius_frobArm_frobLeg μ.val]
     refine SetLike.ext fun ⟨r, c⟩ ↦ ?_
     simp only [YoungDiagram.mem_ofFrobenius_iff]
-    have hfleg : ∀ i : Fin μ.1.durfeeLen, μ.1.frobLeg i = μ.1.frobArm i := fun i ↦ by
+    have hfleg : ∀ i : Fin μ.val.durfeeLen, μ.val.frobLeg i = μ.val.frobArm i := fun i ↦ by
       rw [YoungDiagram.frobArm_apply, YoungDiagram.frobLeg_apply]
-      have hcol : μ.1.colLen i.val = μ.1.rowLen i.val := by
+      have hcol : μ.val.colLen i.val = μ.val.rowLen i.val := by
         simpa [YoungDiagram.rowLen_transpose] using
-          congrArg (fun ν : YoungDiagram ↦ ν.rowLen i.val) μ.2.1
+          congrArg (fun ν : YoungDiagram ↦ ν.rowLen i.val) μ.property.1
       rw [hcol]
     split_ifs
     · refine ⟨fun ⟨hr, hc⟩ ↦ ⟨hr.trans_eq hcard, ?_⟩,
@@ -1113,10 +1130,10 @@ private def selfConjBoxEquivFinset (n : ℕ) :
   right_inv S := by
     ext x
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
-    have hdurf : (selfConjOfFinset S).1.durfeeLen = S.card := by
+    have hdurf : (selfConjOfFinset S).val.durfeeLen = S.card := by
       rw [coe_selfConjOfFinset]; exact YoungDiagram.durfeeLen_ofFrobenius _ _ _ _
     refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun hx ↦ ?_⟩
-    · have hval : (selfConjOfFinset S).1.frobArm i = x.val := congrArg Fin.val hi
+    · have hval : (selfConjOfFinset S).val.frobArm i = x.val := congrArg Fin.val hi
       rw [frobArm_congr (coe_selfConjOfFinset S) i, YoungDiagram.frobArm_ofFrobenius] at hval
       dsimp only [frobArmRev] at hval
       have hi_lt : i.val < S.card := by rw [← hdurf]; exact i.isLt
@@ -1133,7 +1150,7 @@ private def selfConjBoxEquivFinset (n : ℕ) :
 
 /-- Exact $d = 2$ count for totally symmetric box partitions: $T_2(n) = 2^n$. -/
 theorem card_boxTotallySymmetric_two (n : ℕ) :
-    Fintype.card {D : BoxMultidimDiagram 2 n // D.1.IsTotallySymmetric} = 2 ^ n := by
+    Fintype.card {D : BoxMultidimDiagram 2 n // D.val.IsTotallySymmetric} = 2 ^ n := by
   rw [Fintype.card_congr ((boxTwoTotallySymmetricEquivSelfConj n).trans
     (selfConjBoxEquivFinset n)), Fintype.card_finset, Fintype.card_fin]
 
@@ -1212,44 +1229,46 @@ private lemma isStronglyStable_two_iff_isStrictPartition {D : MultidimYoungDiagr
       dsimp [h] at hadd hcol_le; omega
 
 private def boxTwoStronglyStableEquivStrictBox (n : ℕ) :
-    {D : BoxMultidimDiagram 2 n // D.1.IsStronglyStable} ≃ YoungDiagram.StrictBoxDiagram n where
+    {D : BoxMultidimDiagram 2 n // D.val.IsStronglyStable} ≃ YoungDiagram.StrictBoxDiagram n where
   toFun D :=
-    let μ := orderIsoYoungDiagram D.1.1
+    let μ := orderIsoYoungDiagram D.val.val
     ⟨μ, YoungDiagram.fitsInStrictBox_iff.mpr
-      ⟨isStronglyStable_two_iff_isStrictPartition.mp D.2, (fitsInBox_two_iff.mp D.1.2).2⟩⟩
+      ⟨isStronglyStable_two_iff_isStrictPartition.mp D.property,
+        (fitsInBox_two_iff.mp D.val.property).2⟩⟩
   invFun σ :=
-    ⟨⟨orderIsoYoungDiagram.symm σ.1, fitsInBox_two_iff.mpr <| by
+    ⟨⟨orderIsoYoungDiagram.symm σ.val, fitsInBox_two_iff.mpr <| by
         simpa [orderIsoYoungDiagram.apply_symm_apply] using
           And.intro σ.colLen_zero_le σ.rowLen_zero_le⟩,
       isStronglyStable_two_iff_isStrictPartition.mpr <| by
         simpa [orderIsoYoungDiagram.apply_symm_apply] using σ.isStrictPartition⟩
-  left_inv D := Subtype.ext (Subtype.ext (orderIsoYoungDiagram.symm_apply_apply D.1.1))
-  right_inv σ := Subtype.ext (orderIsoYoungDiagram.apply_symm_apply σ.1)
+  left_inv D := Subtype.ext (Subtype.ext (orderIsoYoungDiagram.symm_apply_apply D.val.val))
+  right_inv σ := Subtype.ext (orderIsoYoungDiagram.apply_symm_apply σ.val)
 
 /-- Exact $d = 2$ count for strongly stable box partitions: $B_2(n) = 2^n$. -/
 theorem card_boxStronglyStable_two (n : ℕ) :
-    Fintype.card {D : BoxMultidimDiagram 2 n // D.1.IsStronglyStable} = 2 ^ n := by
+    Fintype.card {D : BoxMultidimDiagram 2 n // D.val.IsStronglyStable} = 2 ^ n := by
   rw [Fintype.card_congr (boxTwoStronglyStableEquivStrictBox n),
     YoungDiagram.StrictBoxDiagram.card_strictBoxDiagram]
 
 private lemma card_box_zero_of {d : ℕ} (hd : 0 < d) (P : MultidimYoungDiagram d → Prop)
     [DecidablePred P] (hbot : P ⊥) :
-    Fintype.card {D : BoxMultidimDiagram d 0 // P D.1} = 1 := by
-  have heqv : {D : BoxMultidimDiagram d 0 // P D.1} ≃ Unit :=
+    Fintype.card {D : BoxMultidimDiagram d 0 // P D.val} = 1 := by
+  have heqv : {D : BoxMultidimDiagram d 0 // P D.val} ≃ Unit :=
     ⟨fun _ ↦ (), fun _ ↦ ⟨⟨⊥, fitsInBox_bot 0⟩, hbot⟩,
-      fun D ↦ Subtype.ext (Subtype.ext ((fitsInBox_zero_iff hd).mp D.1.2).symm), fun _ ↦ rfl⟩
+      fun D ↦ Subtype.ext (Subtype.ext ((fitsInBox_zero_iff hd).mp D.val.property).symm),
+      fun _ ↦ rfl⟩
   rw [Fintype.card_congr heqv, Fintype.card_unit]
 
 /-- In positive dimension $d > 0$, there is a unique totally symmetric partition in the $0$-box:
 $T_d(0) = 1$. -/
 theorem card_boxTotallySymmetric_zero {d : ℕ} (hd : 0 < d) :
-    Fintype.card {D : BoxMultidimDiagram d 0 // D.1.IsTotallySymmetric} = 1 :=
+    Fintype.card {D : BoxMultidimDiagram d 0 // D.val.IsTotallySymmetric} = 1 :=
   card_box_zero_of hd _ isTotallySymmetric_bot
 
 /-- In positive dimension $d > 0$, there is a unique strongly stable partition in the $0$-box:
 $B_d(0) = 1$. -/
 theorem card_boxStronglyStable_zero {d : ℕ} (hd : 0 < d) :
-    Fintype.card {D : BoxMultidimDiagram d 0 // D.1.IsStronglyStable} = 1 :=
+    Fintype.card {D : BoxMultidimDiagram d 0 // D.val.IsStronglyStable} = 1 :=
   card_box_zero_of hd _ isStronglyStable_bot
 
 private lemma eq_bot_or_unitBox_of_fitsInBox_one {d : ℕ} {D : MultidimYoungDiagram d}
@@ -1262,29 +1281,29 @@ private lemma eq_bot_or_unitBox_of_fitsInBox_one {d : ℕ} {D : MultidimYoungDia
 
 private lemma card_box_one_of (d : ℕ) (P : MultidimYoungDiagram d → Prop) [DecidablePred P]
     (hbot : P ⊥) (hunit : P (unitBox d)) :
-    Fintype.card {D : BoxMultidimDiagram d 1 // P D.1} = 2 := by
+    Fintype.card {D : BoxMultidimDiagram d 1 // P D.val} = 2 := by
   have hf : (unitBox d).FitsInBox 1 := fun _ hα _ ↦ by rw [mem_unitBox] at hα; subst hα; simp
-  have heqv : {D : BoxMultidimDiagram d 1 // P D.1} ≃ Bool :=
-    ⟨fun D ↦ decide ((0 : Fin d → ℕ) ∈ D.1.1),
+  have heqv : {D : BoxMultidimDiagram d 1 // P D.val} ≃ Bool :=
+    ⟨fun D ↦ decide ((0 : Fin d → ℕ) ∈ D.val.val),
       fun b ↦ if b then ⟨⟨unitBox d, hf⟩, hunit⟩ else ⟨⟨⊥, fitsInBox_bot 1⟩, hbot⟩,
       fun D ↦ by
         dsimp only
-        rcases eq_bot_or_unitBox_of_fitsInBox_one D.1.2 with h | h
-        · have hf' : decide ((0 : Fin d → ℕ) ∈ D.1.1) = false := by simp [h]
+        rcases eq_bot_or_unitBox_of_fitsInBox_one D.val.property with h | h
+        · have hf' : decide ((0 : Fin d → ℕ) ∈ D.val.val) = false := by simp [h]
           rw [hf']; exact Subtype.ext (Subtype.ext h.symm)
-        · have ht' : decide ((0 : Fin d → ℕ) ∈ D.1.1) = true := by simp [h]
+        · have ht' : decide ((0 : Fin d → ℕ) ∈ D.val.val) = true := by simp [h]
           rw [ht']; exact Subtype.ext (Subtype.ext h.symm),
       fun b ↦ by cases b <;> simp⟩
   rw [Fintype.card_congr heqv, Fintype.card_bool]
 
 /-- In every dimension $d \in \mathbb{N}$, $T_d(1) = 2$ (witnessed by `⊥` and `unitBox d`). -/
 theorem card_boxTotallySymmetric_box_one (d : ℕ) :
-    Fintype.card {D : BoxMultidimDiagram d 1 // D.1.IsTotallySymmetric} = 2 :=
+    Fintype.card {D : BoxMultidimDiagram d 1 // D.val.IsTotallySymmetric} = 2 :=
   card_box_one_of d _ isTotallySymmetric_bot isTotallySymmetric_unitBox
 
 /-- In every dimension $d \in \mathbb{N}$, $B_d(1) = 2$ (witnessed by `⊥` and `unitBox d`). -/
 theorem card_boxStronglyStable_box_one (d : ℕ) :
-    Fintype.card {D : BoxMultidimDiagram d 1 // D.1.IsStronglyStable} = 2 :=
+    Fintype.card {D : BoxMultidimDiagram d 1 // D.val.IsStronglyStable} = 2 :=
   card_box_one_of d _ isStronglyStable_bot isStronglyStable_unitBox
 
 /-- Canonical equivalence identifying $3$-dimensional box diagrams `BoxMultidimDiagram 3 n` with
@@ -1292,15 +1311,17 @@ $n \times n \times n$ box plane partitions `BoxPlanePartition n n n`. -/
 noncomputable def equivBoxPlanePartition (n : ℕ) :
     BoxMultidimDiagram 3 n ≃ BoxPlanePartition n n n where
   toFun D :=
-    ⟨SolidYoungDiagram.equivPlanePartition (orderIsoSolidYoungDiagram D.1),
+    ⟨SolidYoungDiagram.equivPlanePartition (orderIsoSolidYoungDiagram D.val),
       PlanePartition.fitsInBox_iff_forall_mem_symm.mpr fun ⟨i, j, k⟩ hx ↦ by
         rw [OrderIso.symm_apply_apply, mem_orderIsoSolidYoungDiagram] at hx
-        exact ⟨D.2 ![i, j, k] hx 0, D.2 ![i, j, k] hx 1, D.2 ![i, j, k] hx 2⟩⟩
+        exact ⟨D.property ![i, j, k] hx 0, D.property ![i, j, k] hx 1,
+          D.property ![i, j, k] hx 2⟩⟩
   invFun π :=
-    ⟨orderIsoSolidYoungDiagram.symm (SolidYoungDiagram.equivPlanePartition.symm π.1),
+    ⟨orderIsoSolidYoungDiagram.symm (SolidYoungDiagram.equivPlanePartition.symm π.val),
       fun α hα m ↦ by
         rw [mem_orderIsoSolidYoungDiagram_symm] at hα
-        have hbox := (PlanePartition.fitsInBox_iff_forall_mem_symm.mp π.2) (α 0, α 1, α 2) hα
+        have hbox :=
+          (PlanePartition.fitsInBox_iff_forall_mem_symm.mp π.property) (α 0, α 1, α 2) hα
         fin_cases m <;> [exact hbox.1; exact hbox.2.1; exact hbox.2.2]⟩
   left_inv D := Subtype.ext (by simp)
   right_inv π := Subtype.ext (by simp)
@@ -1308,7 +1329,7 @@ noncomputable def equivBoxPlanePartition (n : ℕ) :
 /-- Witness in $(d, n) = (3, 2)$: there are $5$ totally symmetric plane partitions in the
 $2 \times 2 \times 2$ box ($T_3(2) = T_1(4) = 5$). -/
 theorem card_boxTotallySymmetric_three_two :
-    Fintype.card {D : BoxMultidimDiagram 3 2 // D.1.IsTotallySymmetric} = 5 := by
+    Fintype.card {D : BoxMultidimDiagram 3 2 // D.val.IsTotallySymmetric} = 5 := by
   rw [card_boxTotallySymmetric_eq_swap 3 2 (by decide), card_boxTotallySymmetric_one]
 
 /-- Witness in $(d, n) = (3, 2)$: there are $20$ total plane partitions in the

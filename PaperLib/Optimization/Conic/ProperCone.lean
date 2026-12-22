@@ -241,7 +241,7 @@ def prodLp (K₁ : ProperCone ℝ E) (K₂ : ProperCone ℝ F) : ProperCone ℝ 
   carrier := {z | z.fst ∈ K₁ ∧ z.snd ∈ K₂}
   add_mem' ha hb := ⟨K₁.add_mem ha.1 hb.1, K₂.add_mem ha.2 hb.2⟩
   zero_mem' := ⟨K₁.zero_mem, K₂.zero_mem⟩
-  smul_mem' c _ ha := ⟨K₁.smul_mem ha.1 c.2, K₂.smul_mem ha.2 c.2⟩
+  smul_mem' c _ ha := ⟨K₁.smul_mem ha.1 c.val_nonneg, K₂.smul_mem ha.2 c.val_nonneg⟩
   isClosed' := (K₁.isClosed.preimage (WithLp.fstL 2 ℝ E F).continuous).inter
     (K₂.isClosed.preimage (WithLp.sndL 2 ℝ E F).continuous)
 
@@ -501,7 +501,7 @@ theorem proj_mem (K : ProperCone ℝ E) (z : E) : K.proj z ∈ K :=
 
 /-- `K.proj z` attains the infimum distance from `z` to `K`. -/
 theorem norm_sub_proj_eq_iInf (K : ProperCone ℝ E) (z : E) :
-    ‖z - K.proj z‖ = ⨅ w : ↥(K : Set E), ‖z - w.1‖ :=
+    ‖z - K.proj z‖ = ⨅ w : ↥(K : Set E), ‖z - w.val‖ :=
   (exists_norm_eq_iInf_of_complete_convex K.nonempty K.isClosed.isComplete K.convex z).choose_spec.2
 
 /-- Obtuse-angle variational inequality for `ProperCone.proj`. -/
@@ -663,7 +663,7 @@ def nonnegOrthant (n : Type*) : ProperCone ℝ (EuclideanSpace ℝ n) where
   carrier := {x | ∀ i, 0 ≤ x.ofLp i}
   add_mem' ha hb i := add_nonneg (ha i) (hb i)
   zero_mem' _ := le_rfl
-  smul_mem' c _ ha i := mul_nonneg c.2 (ha i)
+  smul_mem' c _ ha i := mul_nonneg c.val_nonneg (ha i)
   isClosed' := by
     rw [show {x : EuclideanSpace ℝ n | ∀ i, 0 ≤ x.ofLp i} =
       ⋂ i, {x : EuclideanSpace ℝ n | 0 ≤ x.ofLp i} by ext x; simp]
@@ -735,7 +735,7 @@ def planarHalfspace : ProperCone ℝ (EuclideanSpace ℝ (Fin 2)) where
   add_mem' {a b} ha hb := by
     simp only [Set.mem_ofPred_eq, WithLp.ofLp_add, Pi.add_apply] at ha hb ⊢; exact add_nonneg ha hb
   zero_mem' := by simp
-  smul_mem' c {a} ha := by simp only [Set.mem_ofPred_eq] at ha ⊢; exact mul_nonneg c.2 ha
+  smul_mem' c {a} ha := by simp only [Set.mem_ofPred_eq] at ha ⊢; exact mul_nonneg c.val_nonneg ha
   isClosed' := isClosed_Ici.preimage (PiLp.continuous_apply 2 _ 0)
 
 /-- Definitional carrier equality for `ProperCone.planarHalfspace`. -/
@@ -775,7 +775,7 @@ def planarRay : ProperCone ℝ (EuclideanSpace ℝ (Fin 2)) where
     exact ⟨add_nonneg ha.1 hb.1, by simp [ha.2, hb.2]⟩
   zero_mem' := by simp
   smul_mem' c {a} ha := by
-    simp only [Set.mem_ofPred_eq] at ha ⊢; exact ⟨mul_nonneg c.2 ha.1, by simp [ha.2]⟩
+    simp only [Set.mem_ofPred_eq] at ha ⊢; exact ⟨mul_nonneg c.val_nonneg ha.1, by simp [ha.2]⟩
   isClosed' := (isClosed_Ici.preimage (PiLp.continuous_apply 2 _ 0)).inter
     (isClosed_singleton.preimage (PiLp.continuous_apply 2 _ 1))
 

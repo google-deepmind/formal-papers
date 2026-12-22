@@ -51,6 +51,17 @@ congruences, syntactic term algebras, and equational model classes from
   contextual replacement for `τ`-algebraic semantics, equivalence/replacement laws and uniqueness up
   to interderivability for congruence formulas, and finite-subset reduction of congruence formulas
   for finitary finitely equivalential logics.
+
+## References
+
+* Willem J. Blok and Don Pigozzi, *Algebraizable Logics*, Memoirs of the AMS 77(396) (1989).
+* Josep Maria Font, *Abstract Algebraic Logic: An Introductory Textbook*, College Publications
+  (2016).
+* Janusz Czelakowski, *Protoalgebraic Logics*, Trends in Logic 10, Kluwer (2001); Helena
+  Rasiowa, *An Algebraic Approach to Non-Classical Logics*, North-Holland (1974).
+* Jonte Deakin and Ian Shillito, *Bi-intuitionistic logics through the abstract algebraic logic
+  lens*, arXiv:2503.17159 (2025; CC BY 4.0; prior Rocq mechanization of abstract algebraic
+  logic: https://github.com/ianshil/algbiint).
 -/
 
 @[expose] public section
@@ -248,17 +259,17 @@ instance instPartialOrderRelCongruences (K : Set (Bundled.{w} L.Structure)) (A :
     (⟨θ₁, h₁⟩ : relCongruences K A) ≤ ⟨θ₂, h₂⟩ ↔ θ₁ ≤ θ₂ := Iff.rfl
 
 @[simp, grind =] theorem relCongruences_val_le_val {K : Set (Bundled.{w} L.Structure)} {A : Type w}
-    [L.Structure A] {c₁ c₂ : relCongruences K A} : (c₁.1 : L.Congruence A) ≤ c₂.1 ↔ c₁ ≤ c₂ :=
+    [L.Structure A] {c₁ c₂ : relCongruences K A} : (c₁.val : L.Congruence A) ≤ c₂.val ↔ c₁ ≤ c₂ :=
   Iff.rfl
 
 @[ext] theorem relCongruences_ext {K : Set (Bundled.{w} L.Structure)} {A : Type w} [L.Structure A]
-    {c₁ c₂ : relCongruences K A} (h : ∀ x y : A, c₁.1 x y ↔ c₂.1 x y) : c₁ = c₂ :=
+    {c₁ c₂ : relCongruences K A} (h : ∀ x y : A, c₁.val x y ↔ c₂.val x y) : c₁ = c₂ :=
   Subtype.ext (Congruence.ext h)
 
 /-- Every relative congruence `c : relCongruences K A` has quotient `c.1.Quotient` in `K`. -/
 theorem relCongruences_quotient_mem {K : Set (Bundled.{w} L.Structure)} {A : Type w}
     [L.Structure A] (c : relCongruences K A) :
-    Bundled.of (c := L.Structure) c.1.Quotient ∈ K := c.2
+    Bundled.of (c := L.Structure) c.val.Quotient ∈ K := c.property
 
 end EquationalConsequence
 
@@ -1300,12 +1311,12 @@ theorem IsFinitelyEquivalential.exists_finite_subset_congruenceFormulas
   choose F hFsub hFent using fun χ (hχ : χ ∈ applyFormTrans Δ₀ (.var 0) (.var 1)) ↦
     hfin (hinter₀.1 χ hχ)
   let U : Finset (L.Term ℕ) := hE₀fin.toFinset.subtype
-    (· ∈ applyFormTrans Δ₀ (.var 0) (.var 1)) |>.biUnion fun χ ↦ F χ.1 χ.2
+    (· ∈ applyFormTrans Δ₀ (.var 0) (.var 1)) |>.biUnion fun χ ↦ F χ.val χ.property
   have hUsub : (U : Set (L.Term ℕ)) ⊆ applyFormTrans Δ (.var 0) (.var 1) := by
     intro ξ hξ
     rcases Finset.mem_biUnion.mp (Finset.mem_coe.mp hξ) with ⟨χ, _, hξF⟩
-    exact hFsub χ.1 χ.2 hξF
-  choose g hg_mem hg_eq using fun ξ : U ↦ mem_applyFormTrans_iff.mp (hUsub ξ.2)
+    exact hFsub χ.val χ.property hξF
+  choose g hg_mem hg_eq using fun ξ : U ↦ mem_applyFormTrans_iff.mp (hUsub ξ.property)
   let Δ' : Set (L.Term (Fin 2)) := Set.range g
   have hΔ'sub : Δ' ⊆ Δ := by rintro _ ⟨ξ, rfl⟩; exact hg_mem ξ
   have hU_le_Δ' : (U : Set (L.Term ℕ)) ⊆ applyFormTrans Δ' (.var 0) (.var 1) :=

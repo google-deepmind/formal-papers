@@ -43,6 +43,11 @@ and a rapidly convergent residual prime series.
   `ArithmeticFunction.primePowerLogDefect_lt`,
   `ArithmeticFunction.primePowerLogDefect_lt_log_21284`: six-decimal enclosure and logarithmic
   upper bound.
+
+## References
+
+* Cheuk Fung (Joshua) Lau, *On the number of prime factors of consecutive integers*,
+  arXiv:2604.15042 (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped BigOperators Nat
@@ -631,9 +636,9 @@ theorem summable_primePowerLogDefect :
   have hinj : Function.Injective (fun p : Nat.Primes ↦ (p : ℕ)) := Subtype.val_injective
   refine Summable.of_nonneg_of_le (fun p ↦ ?_) (fun p ↦ ?_)
     (((summable_log_div_pow (s := 2) le_rfl).mul_left 2).comp_injective hinj)
-  · have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.2.two_le
+  · have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.property.two_le
     exact div_nonneg (Real.log_nonneg (by linarith)) (by nlinarith)
-  · have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.2.two_le
+  · have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.property.two_le
     have hlog_nn : 0 ≤ Real.log (p : ℕ) := Real.log_nonneg (by linarith)
     change Real.log (p : ℕ) / (((p : ℕ) : ℝ) * (((p : ℕ) : ℝ) - 1)) ≤
       2 * (Real.log (p : ℕ) / ((p : ℕ) : ℝ) ^ (2 : ℕ))
@@ -660,14 +665,14 @@ theorem primePowerLogDefect_eq_tsum_nat :
       Function.support g ⊆ Set.range (Subtype.val : Nat.Primes → ℕ) := fun n hn ↦ by
     simp only [Function.mem_support, g, ne_eq, ite_eq_right_iff, Classical.not_imp] at hn
     exact ⟨⟨n, hn.1⟩, rfl⟩
-  rw [← Subtype.val_injective.tsum_eq hsupp]; exact tsum_congr fun p ↦ by simp [g, p.2]
+  rw [← Subtype.val_injective.tsum_eq hsupp]; exact tsum_congr fun p ↦ by simp [g, p.property]
 
 /-- Positivity of `primePowerLogDefect`. -/
 theorem primePowerLogDefect_pos : 0 < primePowerLogDefect := by
   rw [primePowerLogDefect_def]
   refine summable_primePowerLogDefect.tsum_pos (fun p ↦ ?_) ⟨2, Nat.prime_two⟩
     (by norm_num; exact Real.log_pos (by norm_num))
-  have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.2.two_le
+  have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.property.two_le
   exact div_nonneg (Real.log_nonneg (by linarith)) (by nlinarith)
 
 end
@@ -689,8 +694,9 @@ private lemma tsum_prime_log_div_pow_sub_one {s : ℕ} (hs : 2 ≤ s) :
     have hdvd : (p1 : ℕ) ∣ (p2 : ℕ) ^ (k2 + 1) := by
       rw [← h]; exact dvd_pow_self _ (Nat.succ_ne_zero _)
     have hp_eq : p1 = p2 :=
-      Subtype.ext ((Nat.prime_dvd_prime_iff_eq p1.2 p2.2).mp (p1.2.dvd_of_dvd_pow hdvd))
-    subst hp_eq; exact Prod.ext rfl (Nat.succ.inj (Nat.pow_right_injective p1.2.two_le h))
+      Subtype.ext ((Nat.prime_dvd_prime_iff_eq p1.property p2.property).mp
+        (p1.property.dvd_of_dvd_pow hdvd))
+    subst hp_eq; exact Prod.ext rfl (Nat.succ.inj (Nat.pow_right_injective p1.property.two_le h))
   have hsupp :
       Function.support (fun d : ℕ ↦ ArithmeticFunction.vonMangoldt d / (d : ℝ) ^ s) ⊆
         Set.range powMap := fun d hd ↦ by
@@ -702,7 +708,7 @@ private lemma tsum_prime_log_div_pow_sub_one {s : ℕ} (hs : 2 ≤ s) :
     (fun _ ↦ (hΛ.comp_injective hinj).comp_injective (fun _ _ h ↦ (Prod.mk.inj h).2))
   simp only [Function.comp_apply] at hprod
   rw [← hinj.tsum_eq hsupp, hprod]; refine tsum_congr fun p ↦ ?_
-  have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.2.two_le
+  have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.property.two_le
   have hps_gt1 : (1 : ℝ) < ((p : ℕ) : ℝ) ^ s := by
     have : (2 : ℝ) ^ (2 : ℕ) ≤ ((p : ℕ) : ℝ) ^ s :=
       le_trans (pow_le_pow_right₀ (by norm_num) hs) (pow_le_pow_left₀ (by norm_num) hp2 s)
@@ -712,7 +718,7 @@ private lemma tsum_prime_log_div_pow_sub_one {s : ℕ} (hs : 2 ≤ s) :
       (Real.log (p : ℕ) / ((p : ℕ) : ℝ) ^ s) *
         ((((p : ℕ) : ℝ) ^ s)⁻¹) ^ k := fun k ↦ by
     simp only [powMap, ArithmeticFunction.vonMangoldt_apply_pow (Nat.succ_ne_zero k),
-      ArithmeticFunction.vonMangoldt_apply_prime p.2, Nat.cast_pow]
+      ArithmeticFunction.vonMangoldt_apply_prime p.property, Nat.cast_pow]
     rw [← pow_mul, mul_comm (k + 1) s, pow_mul, pow_succ', inv_pow, ← div_eq_mul_inv, div_div,
       mul_comm (((p : ℕ) : ℝ) ^ s)]
   simp_rw [hterm, tsum_mul_left,
@@ -736,12 +742,12 @@ private lemma tsum_vonMangoldt_mul_zeta {s : ℕ} (hs : 2 ≤ s) :
       (hζ.congr fun _ ↦ (Real.norm_of_nonneg (by positivity)).symm)
   rw [hΛ.tsum_mul_tsum hζ hprod]
   let ψ : (Σ N : ℕ, {d : ℕ // d ∈ N.divisors}) → ℕ × ℕ :=
-    fun x ↦ (x.2.1, x.1 / x.2.1)
+    fun x ↦ (x.2.val, x.1 / x.2.val)
   have hψ_inj : Function.Injective ψ := by
     rintro ⟨N1, d1⟩ ⟨N2, d2⟩ h; simp only [ψ, Prod.mk.injEq] at h
     have hN : N1 = N2 := by
-      rw [← Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors d1.2), h.2, h.1,
-        Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors d2.2)]
+      rw [← Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors d1.property), h.2, h.1,
+        Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors d2.property)]
     subst hN; exact Sigma.ext rfl (heq_of_eq (Subtype.ext h.1))
   have hsupp : Function.support (fun x : ℕ × ℕ ↦
       (ArithmeticFunction.vonMangoldt x.1 / (x.1 : ℝ) ^ s) * ((1 : ℝ) / (x.2 : ℝ) ^ s)) ⊆
@@ -777,12 +783,12 @@ private lemma primePowerLogDefect_decomp :
   let fR : Nat.Primes → ℝ := fun p ↦ Real.log (p : ℕ) /
     (((p : ℕ) : ℝ) * (((p : ℕ) : ℝ) + 1) * (((p : ℕ) : ℝ) ^ (3 : ℕ) - 1))
   have hp3 : ∀ p : Nat.Primes, (0 : ℝ) < ((p : ℕ) : ℝ) ^ (3 : ℕ) - 1 := fun p ↦ by
-    have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.2.two_le
+    have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.property.two_le
     nlinarith [sq_nonneg (((p : ℕ) : ℝ) - 2)]
   have hpart : ∀ p : Nat.Primes,
       Real.log (p : ℕ) / (((p : ℕ) : ℝ) * (((p : ℕ) : ℝ) - 1)) =
         f2 p + f3 p + fR p := fun p ↦ by
-    have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.2.two_le
+    have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.property.two_le
     simp only [f2, f3, fR]
     field_simp [show ((p : ℕ) : ℝ) ≠ 0 by linarith,
       show ((p : ℕ) : ℝ) - 1 ≠ 0 by linarith,
@@ -790,13 +796,13 @@ private lemma primePowerLogDefect_decomp :
       show ((p : ℕ) : ℝ) ^ (2 : ℕ) - 1 ≠ 0 by nlinarith, (hp3 p).ne']
     ring
   have hf2_nn : ∀ p, 0 ≤ f2 p := fun p ↦ by
-    have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.2.two_le
+    have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.property.two_le
     exact div_nonneg (Real.log_nonneg (by linarith)) (by nlinarith)
   have hf3_nn : ∀ p, 0 ≤ f3 p := fun p ↦ by
-    have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.2.two_le
+    have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.property.two_le
     exact div_nonneg (Real.log_nonneg (by linarith)) (hp3 p).le
   have hfR_nn : ∀ p, 0 ≤ fR p := fun p ↦ by
-    have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.2.two_le
+    have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.property.two_le
     exact div_nonneg (Real.log_nonneg (by linarith)) (mul_nonneg (by nlinarith) (hp3 p).le)
   have hs2 : Summable f2 := Summable.of_nonneg_of_le hf2_nn
     (fun p ↦ by rw [hpart p]; linarith [hf3_nn p, hfR_nn p]) summable_primePowerLogDefect
@@ -1151,7 +1157,7 @@ private lemma residual_prime_bounds :
           Classical.not_imp] at hn
         exact ⟨⟨n, hn.1⟩, rfl⟩
     rw [← Subtype.val_injective.tsum_eq hsupp]
-    exact tsum_congr fun p ↦ by simp [residualTerm, p.2]
+    exact tsum_congr fun p ↦ by simp [residualTerm, p.property]
   have hsplit := tsum_split_Icc (by simp [residualTerm]) summable_residualTerm 100
   have hfin : ∑ n ∈ Finset.Icc 1 100, residualTerm n =
       ∑ p ∈ (Finset.Icc 1 100).filter Nat.Prime,

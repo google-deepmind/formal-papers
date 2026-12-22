@@ -47,6 +47,11 @@ repetition codes, an injectivity obstruction, and a concrete negative witness.
   `InformationTheory.not_isLocallyDecodableCode_proj_zmod_two`,
   `InformationTheory.exists_not_isLocallyDecodableCode`: general obstructions and concrete
   negative witnesses.
+
+## References
+
+* Sidhant Saraogi, *Improved Subexponential Upper Bounds for $3$-Restricted Matching Vector
+  Families*, arXiv:2608.27859 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

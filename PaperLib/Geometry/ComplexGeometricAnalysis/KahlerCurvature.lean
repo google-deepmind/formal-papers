@@ -56,8 +56,8 @@ theorem contMDiff_tangentSection_toFun {n : ℕ} {U : Opens (Fin n → ℂ)}
       (fun y : U ↦ (⟨y, W y⟩ : TangentBundle 𝓘(ℝ, Fin n → ℂ) U))) :
     ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) ∞ (fun y : U ↦ (W y : Fin n → ℂ)) := by
   have htm : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ).tangent ∞
-      (fun y : U ↦ (⟨y.1, W y⟩ : TangentBundle 𝓘(ℝ, Fin n → ℂ) (Fin n → ℂ))) := by
-    refine (((contMDiff_subtype_val (U := U)).contMDiff_tangentMap (n := ∞)
+      (fun y : U ↦ (⟨y.val, W y⟩ : TangentBundle 𝓘(ℝ, Fin n → ℂ) (Fin n → ℂ))) := by
+    refine (((contMDiff_subtypeVal (U := U)).contMDiff_tangentMap (n := ∞)
       (by simp)).comp hW).congr fun y ↦ ?_
     simp only [Function.comp_apply, tangentMap, TauCeti.Manifold.mfderiv_subtype_val,
       ContinuousLinearEquiv.coe_coe, TauCeti.Manifold.tangentSpaceOpenEquiv_apply]
@@ -207,7 +207,7 @@ theorem leviCivita_add_I_smul_im_eq_two_wirtDelBar (hσ : σ.IsKahlerForm (Fin n
     (leviCivitaConnection 𝓘(ℝ, Fin n → ℂ) U W z (constVF (stdReVec a) z) +
       SmoothAlmostComplexStructure.ofComplexManifold (Fin n → ℂ) U z
         (leviCivitaConnection 𝓘(ℝ, Fin n → ℂ) U W z (constVF (stdImVec a) z))) k =
-      2 * wirtDelBar (fun w ↦ extZero W w k) z.1 a := by
+      2 * wirtDelBar (fun w ↦ extZero W w k) z.val a := by
   let _ := kahlerRiemannianBundle hσ
   let _ := kahlerSmoothRiemannianBundle hσ
   dsimp only
@@ -254,8 +254,8 @@ theorem leviCivita_add_I_smul_im_eq_two_wirtDelBar (hσ : σ.IsKahlerForm (Fin n
          (mvfderiv 𝓘(ℝ, Fin n → ℂ) (fun y : U ↦ (W y r).im) z v • constVF (stdImVec r) z +
          (W z r).im • cov (constVF (stdImVec r)) z v)) := by
       conv_lhs => rw [hW_eq]
-      rw [TauCeti.Manifold.covariantDerivative_sum cov.isCovariantDerivativeOnUniv
-        (mem_univ z) (fun r _ ↦ hterm_md r), FunLike.coe_sum, Finset.sum_apply]
+      rw [IsCovariantDerivativeOn.sum cov.isCovariantDerivativeOnUniv
+        (fun r _ ↦ hterm_md r) (mem_univ z), FunLike.coe_sum, Finset.sum_apply]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       have hadd_r := cov.isCovariantDerivativeOnUniv.add
         ((((hWr r).smul_section (contMDiff_constVF (stdReVec r))) z).mdifferentiableAt (by simp))
@@ -267,12 +267,12 @@ theorem leviCivita_add_I_smul_im_eq_two_wirtDelBar (hσ : σ.IsKahlerForm (Fin n
           cov ((fun y : U ↦ (W y r).im) • constVF (stdImVec r)) z v :=
         congrArg (fun L ↦ L v) hadd_r
       rw [hadd_v,
-        cov.covariantDerivative_smul_section_apply
-          ((hWr r z).mdifferentiableAt (by simp))
-          ((contMDiff_constVF (stdReVec r) z).mdifferentiableAt (by simp)),
-        cov.covariantDerivative_smul_section_apply
-          ((hWi r z).mdifferentiableAt (by simp))
-          ((contMDiff_constVF (stdImVec r) z).mdifferentiableAt (by simp))]
+        cov.isCovariantDerivativeOnUniv.leibniz_apply
+          ((contMDiff_constVF (stdReVec r) z).mdifferentiableAt (by simp))
+          ((hWr r z).mdifferentiableAt (by simp)) v (mem_univ z),
+        cov.isCovariantDerivativeOnUniv.leibniz_apply
+          ((contMDiff_constVF (stdImVec r) z).mdifferentiableAt (by simp))
+          ((hWi r z).mdifferentiableAt (by simp)) v (mem_univ z)]
       abel
     exact congrArg toVec hcov_ts
   change (toVec (cov W z (constVF (stdReVec a) z)) +
@@ -361,11 +361,11 @@ theorem leviCivita_add_I_smul_im_eq_two_wirtDelBar (hσ : σ.IsKahlerForm (Fin n
         linear_combination hc
     simp only [hsplit, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
   rw [hsum_eq]
-  have hWk_diff : DifferentiableAt ℝ (fun w ↦ extZero W w k) z.1 := by
+  have hWk_diff : DifferentiableAt ℝ (fun w ↦ extZero W w k) z.val := by
     have hcd := contDiffAt_extZero_of_contMDiffAt (k := 1)
       (((projC k).contDiff.contMDiff.comp hW_fn).of_le (by simp) z)
     refine (hcd.differentiableAt one_ne_zero).congr_of_eventuallyEq ?_
-    filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+    filter_upwards [U.isOpen.mem_nhds z.property] with w hw
     have h1 : extZero (F := Fin n → ℂ) (fun y : U ↦ toVec (W y)) w = toVec (W ⟨w, hw⟩) :=
       extZero_of_mem _ hw
     have h2 : extZero (F := ℂ) (⇑(projC k) ∘ fun y : U ↦ W y) w = W ⟨w, hw⟩ k :=
@@ -375,29 +375,29 @@ theorem leviCivita_add_I_smul_im_eq_two_wirtDelBar (hσ : σ.IsKahlerForm (Fin n
   have hpair_d (v : Fin n → ℂ) :
       (mvfderiv 𝓘(ℝ, Fin n → ℂ) (fun y : U ↦ (W y k).re) z (constVF v z) : ℂ) +
         Complex.I * (mvfderiv 𝓘(ℝ, Fin n → ℂ) (fun y : U ↦ (W y k).im) z (constVF v z) : ℂ) =
-      fderiv ℝ (fun w ↦ extZero W w k) z.1 v := by
+      fderiv ℝ (fun w ↦ extZero W w k) z.val v := by
     have hre_m := mvfderiv_eq_fderiv_extZero ((hWr k z).mdifferentiableAt (by simp)) v
     have him_m := mvfderiv_eq_fderiv_extZero ((hWi k z).mdifferentiableAt (by simp)) v
     rw [constVF_apply, hre_m, him_m]
-    have hre_ev : extZero (fun y : U ↦ (W y k).re) =ᶠ[nhds z.1]
+    have hre_ev : extZero (fun y : U ↦ (W y k).re) =ᶠ[nhds z.val]
         fun w ↦ (extZero W w k).re := by
-      filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+      filter_upwards [U.isOpen.mem_nhds z.property] with w hw
       have h1 : extZero (F := Fin n → ℂ) (fun y : U ↦ toVec (W y)) w = toVec (W ⟨w, hw⟩) :=
         extZero_of_mem _ hw
       rw [extZero_of_mem _ hw]
       exact congrArg (fun u : Fin n → ℂ ↦ (u k).re) h1.symm
-    have him_ev : extZero (fun y : U ↦ (W y k).im) =ᶠ[nhds z.1]
+    have him_ev : extZero (fun y : U ↦ (W y k).im) =ᶠ[nhds z.val]
         fun w ↦ (extZero W w k).im := by
-      filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+      filter_upwards [U.isOpen.mem_nhds z.property] with w hw
       have h1 : extZero (F := Fin n → ℂ) (fun y : U ↦ toVec (W y)) w = toVec (W ⟨w, hw⟩) :=
         extZero_of_mem _ hw
       rw [extZero_of_mem _ hw]
       exact congrArg (fun u : Fin n → ℂ ↦ (u k).im) h1.symm
     rw [hre_ev.fderiv_eq, him_ev.fderiv_eq]
     have hre_f := congrArg (fun L ↦ L v)
-      (Complex.reCLM.hasFDerivAt.comp z.1 hWk_diff.hasFDerivAt).fderiv
+      (Complex.reCLM.hasFDerivAt.comp z.val hWk_diff.hasFDerivAt).fderiv
     have him_f := congrArg (fun L ↦ L v)
-      (Complex.imCLM.hasFDerivAt.comp z.1 hWk_diff.hasFDerivAt).fderiv
+      (Complex.imCLM.hasFDerivAt.comp z.val hWk_diff.hasFDerivAt).fderiv
     simp only [Function.comp_def, ContinuousLinearMap.comp_apply, Complex.reCLM_apply,
       Complex.imCLM_apply] at hre_f him_f
     rw [hre_f, him_f, mul_comm Complex.I, Complex.re_add_im]
@@ -410,13 +410,13 @@ theorem leviCivita_add_I_smul_im_eq_two_wirtDelBar (hσ : σ.IsKahlerForm (Fin n
 theorem kahlerChristoffel_eq_inv_hermMat_mul_wirtDel (hσ : σ.IsKahlerForm (Fin n → ℂ))
     (c b : Fin n) (z : U) :
     kahlerChristoffel hσ c b z =
-      (hermMat σ z)⁻¹ *ᵥ (fun a ↦ wirtDel (fun w ↦ extZero (hermMat σ) w a b) z.1 c) := by
+      (hermMat σ z)⁻¹ *ᵥ (fun a ↦ wirtDel (fun w ↦ extZero (hermMat σ) w a b) z.val c) := by
   let _ := kahlerRiemannianBundle hσ
   let _ := kahlerSmoothRiemannianBundle hσ
   have hpos : (hermMat σ z).PosDef := hermMat_posDef hσ z
   have hunit : IsUnit (hermMat σ z).det := isUnit_iff_ne_zero.mpr hpos.det_pos.ne'
   suffices hmul : hermMat σ z *ᵥ kahlerChristoffel hσ c b z =
-      fun a ↦ wirtDel (fun w ↦ extZero (hermMat σ) w a b) z.1 c by
+      fun a ↦ wirtDel (fun w ↦ extZero (hermMat σ) w a b) z.val c by
     rw [← hmul, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hunit, Matrix.one_mulVec]
   funext a
   have hmc := isMetricCompatible_leviCivitaConnection 𝓘(ℝ, Fin n → ℂ) (M := U)
@@ -479,7 +479,7 @@ theorem kahlerChristoffel_eq_inv_hermMat_mul_wirtDel (hσ : σ.IsKahlerForm (Fin
     rw [hinv1, hinv2]
   -- Combine real and imaginary parts into `fderiv ℝ (extZero H a b)`.
   have hH_deriv (v : Fin n → ℂ) :
-      fderiv ℝ (fun w ↦ extZero (hermMat σ) w a b) z.1 v =
+      fderiv ℝ (fun w ↦ extZero (hermMat σ) w a b) z.val v =
         ((σ.eval₂ z (cov (constVF (stdReVec a)) z (constVF v z)) (constVF (stdImVec b) z) : ℂ) +
           Complex.I * (σ.eval₂ z (cov (constVF (stdReVec a)) z (constVF v z))
             (constVF (stdReVec b) z) : ℂ)) +
@@ -495,21 +495,21 @@ theorem kahlerChristoffel_eq_inv_hermMat_mul_wirtDel (hσ : σ.IsKahlerForm (Fin
       SmoothForm.contMDiff_apply σ (contMDiff_constVF _) (contMDiff_constVF _)
     have hd1 : DifferentiableAt ℝ
         (extZero (F := ℝ) (fun y : U ↦
-          σ.eval₂ y (constVF (stdReVec a) y) (constVF (stdImVec b) y))) z.1 :=
+          σ.eval₂ y (constVF (stdReVec a) y) (constVF (stdImVec b) y))) z.val :=
       (contDiffAt_extZero_of_contMDiffAt (hmd1 z)).differentiableAt (by simp)
     have hd2 : DifferentiableAt ℝ
         (extZero (F := ℝ) (fun y : U ↦
-          σ.eval₂ y (constVF (stdReVec a) y) (constVF (stdReVec b) y))) z.1 :=
+          σ.eval₂ y (constVF (stdReVec a) y) (constVF (stdReVec b) y))) z.val :=
       (contDiffAt_extZero_of_contMDiffAt (hmd2 z)).differentiableAt (by simp)
-    have h_ev : (fun w ↦ extZero (hermMat σ) w a b) =ᶠ[nhds z.1]
+    have h_ev : (fun w ↦ extZero (hermMat σ) w a b) =ᶠ[nhds z.val]
         (⇑Complex.ofRealCLM ∘ extZero (F := ℝ) (fun y : U ↦
             σ.eval₂ y (constVF (stdReVec a) y) (constVF (stdImVec b) y))) +
           fun w ↦ Complex.I * (⇑Complex.ofRealCLM ∘ extZero (F := ℝ) (fun y : U ↦
             σ.eval₂ y (constVF (stdReVec a) y) (constVF (stdReVec b) y))) w :=
-      Filter.mem_of_superset (U.isOpen.mem_nhds z.2) fun w hw ↦ by
+      Filter.mem_of_superset (U.isOpen.mem_nhds z.property) fun w hw ↦ by
         simp [extZero_of_mem _ hw, hermMat_apply, constVF_apply]
-    have hfd := ((Complex.ofRealCLM.hasFDerivAt.comp z.1 hd1.hasFDerivAt).add
-      ((Complex.ofRealCLM.hasFDerivAt.comp z.1 hd2.hasFDerivAt).const_mul Complex.I)).fderiv
+    have hfd := ((Complex.ofRealCLM.hasFDerivAt.comp z.val hd1.hasFDerivAt).add
+      ((Complex.ofRealCLM.hasFDerivAt.comp z.val hd2.hasFDerivAt).const_mul Complex.I)).fderiv
     rw [h_ev.fderiv_eq, hfd]
     simp only [add_apply, smul_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
       Complex.ofRealCLM_apply, smul_eq_mul,
@@ -606,8 +606,8 @@ theorem curvatureTensor_stdReVec_stdReVec (hσ : σ.IsKahlerForm (Fin n → ℂ)
     let _ := kahlerSmoothRiemannianBundle hσ
     ((leviCivitaConnection 𝓘(ℝ, Fin n → ℂ) U).curvatureTensor z
         (constVF (stdReVec a) z) (constVF (stdReVec b) z) (constVF (stdReVec c) z)) k =
-      wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ b c) w k) z.1 a -
-        wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ a c) w k) z.1 b := by
+      wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ b c) w k) z.val a -
+        wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ a c) w k) z.val b := by
   let _ := kahlerRiemannianBundle hσ
   let _ := kahlerSmoothRiemannianBundle hσ
   dsimp only
@@ -669,8 +669,8 @@ theorem curvatureTensor_stdReVec_stdImVec (hσ : σ.IsKahlerForm (Fin n → ℂ)
     let _ := kahlerSmoothRiemannianBundle hσ
     ((leviCivitaConnection 𝓘(ℝ, Fin n → ℂ) U).curvatureTensor z
         (constVF (stdReVec a) z) (constVF (stdImVec b) z) (constVF (stdReVec c) z)) k =
-      Complex.I * (wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ b c) w k) z.1 a +
-        wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ a c) w k) z.1 b) := by
+      Complex.I * (wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ b c) w k) z.val a +
+        wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ a c) w k) z.val b) := by
   let _ := kahlerRiemannianBundle hσ
   let _ := kahlerSmoothRiemannianBundle hσ
   dsimp only
@@ -749,7 +749,7 @@ theorem wirtDelBar_kahlerChristoffel_eq (hσ : σ.IsKahlerForm (Fin n → ℂ))
     (a b c : Fin n) (z : U) (k : Fin n) :
     let _ := kahlerRiemannianBundle hσ
     let _ := kahlerSmoothRiemannianBundle hσ
-    wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ b c) w k) z.1 a =
+    wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ b c) w k) z.val a =
       (2⁻¹ : ℂ) * (((leviCivitaConnection 𝓘(ℝ, Fin n → ℂ) U).curvatureTensor z
           (constVF (stdReVec a) z) (constVF (stdReVec b) z) (constVF (stdReVec c) z)) k -
         Complex.I * ((leviCivitaConnection 𝓘(ℝ, Fin n → ℂ) U).curvatureTensor z
@@ -761,17 +761,17 @@ theorem wirtDelBar_kahlerChristoffel_eq (hσ : σ.IsKahlerForm (Fin n → ℂ))
     curvatureTensor_stdReVec_stdImVec hσ a b c z k]
   have hI2 : Complex.I * Complex.I = -1 := Complex.I_mul_I
   linear_combination (2⁻¹ : ℂ) *
-    (wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ b c) w k) z.1 a +
-     wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ a c) w k) z.1 b) * hI2
+    (wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ b c) w k) z.val a +
+     wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ a c) w k) z.val b) * hI2
 
 /-- Smooth function `z ↦ log (det H_σ(z)).re` on `U ⊆ Fin n → ℂ`. -/
 def logDetHermMat (hσ : σ.IsKahlerForm (Fin n → ℂ)) : C^∞⟮𝓘(ℝ, Fin n → ℂ), U; 𝓘(ℝ, ℝ), ℝ⟯ :=
   ⟨fun z ↦ Real.log (hermMat σ z).det.re, by
     have hdet : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ) ∞ (fun z : U ↦ (hermMat σ z).det.re) := by
       intro z
-      have hH : ContDiffAt ℝ ∞ (extZero (hermMat σ)) z.1 := contDiffAt_extZero_hermMat σ z
-      have hdet_cd : ContDiffAt ℝ ∞ (fun w ↦ (extZero (hermMat σ) w).det.re) z.1 := by
-        have hpoly : ContDiffAt ℝ ∞ (fun w ↦ (extZero (hermMat σ) w).det) z.1 := by
+      have hH : ContDiffAt ℝ ∞ (extZero (hermMat σ)) z.val := contDiffAt_extZero_hermMat σ z
+      have hdet_cd : ContDiffAt ℝ ∞ (fun w ↦ (extZero (hermMat σ) w).det.re) z.val := by
+        have hpoly : ContDiffAt ℝ ∞ (fun w ↦ (extZero (hermMat σ) w).det) z.val := by
           have hleib : (fun w ↦ (extZero (hermMat σ) w).det) =
               fun w ↦ ∑ p : Equiv.Perm (Fin n),
                 (Equiv.Perm.sign p : ℂ) * ∏ i : Fin n, extZero (hermMat σ) w (p i) i := by
@@ -783,10 +783,10 @@ def logDetHermMat (hσ : σ.IsKahlerForm (Fin n → ℂ)) : C^∞⟮𝓘(ℝ, Fi
             (LinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) i |>.comp
               (LinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ Fin n → ℂ)
                 (p i))).toContinuousLinearMap
-          exact (P0.restrictScalars ℝ).contDiff.contDiffAt.comp z.1 hH
-        exact Complex.reCLM.contDiff.contDiffAt.comp z.1 hpoly
+          exact (P0.restrictScalars ℝ).contDiff.contDiffAt.comp z.val hH
+        exact Complex.reCLM.contDiff.contDiffAt.comp z.val hpoly
       have hcomp := (contMDiffAt_iff_contDiffAt.mpr hdet_cd).comp z
-        contMDiff_subtype_val.contMDiffAt
+        contMDiff_subtypeVal.contMDiffAt
       exact hcomp.congr_of_eventuallyEq (Filter.Eventually.of_forall fun w ↦ by simp)
     intro z
     exact (Real.contDiffAt_log.mpr
@@ -832,7 +832,8 @@ theorem ricciForm_eq_neg_realIDelDelBar_log_det (hσ : σ.IsKahlerForm (Fin n �
   have hBr1 (k : Fin n) (w : TangentSpace 𝓘(ℝ, Fin n → ℂ) z) :
       (stdRealBasisTS z).repr w (k, 1) = (toVec w k).im := stdRealBasis_repr_one (toVec w) k
   have hric_re : cov.ricciTensor z (constVF (stdReVec a) z) (constVF (stdReVec b) z) =
-      -2 * ∑ k : Fin n, (wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 a).re := by
+      -2 * ∑ k : Fin n, (wirtDelBar (fun w ↦ extZero
+          (kahlerChristoffel hσ k b) w k) z.val a).re := by
     rw [cov.ricciTensor_eq_sum z (stdRealBasisTS z), Fintype.sum_prod_type, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Fin.sum_univ_two, hB0, hB1, hBr0, hBr1]
@@ -855,7 +856,8 @@ theorem ricciForm_eq_neg_realIDelDelBar_log_det (hσ : σ.IsKahlerForm (Fin n �
       Complex.sub_re, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.add_re, Complex.add_im]
     ring
   have hric_im : cov.ricciTensor z (constVF (stdImVec a) z) (constVF (stdReVec b) z) =
-      -2 * ∑ k : Fin n, (wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 a).im := by
+      -2 * ∑ k : Fin n, (wirtDelBar (fun w ↦ extZero
+          (kahlerChristoffel hσ k b) w k) z.val a).im := by
     rw [cov.ricciTensor_eq_sum z (stdRealBasisTS z), Fintype.sum_prod_type, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Fin.sum_univ_two, hB0, hB1, hBr0, hBr1]
@@ -873,45 +875,46 @@ theorem ricciForm_eq_neg_realIDelDelBar_log_det (hσ : σ.IsKahlerForm (Fin n �
     ring
   rw [hric_re, hric_im]
   have hsum_combine :
-      ((-2 * ∑ k : Fin n, (wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 a).re :
+      ((-2 * ∑ k : Fin n, (wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.val a).re :
           ℝ) : ℂ) +
       Complex.I *
-        ((-2 * ∑ k : Fin n, (wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 a).im :
+        ((-2 * ∑ k : Fin n, (wirtDelBar (fun w ↦ extZero
+            (kahlerChristoffel hσ k b) w k) z.val a).im :
           ℝ) : ℂ) =
-      -(2 * ∑ k : Fin n, wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 a) := by
+      -(2 * ∑ k : Fin n, wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.val a) := by
     simp only [Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_ofNat, Complex.ofReal_sum]
     rw [show Complex.I * (-2 * ∑ k : Fin n,
-        ((wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 a).im : ℂ)) =
+        ((wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.val a).im : ℂ)) =
         -2 * ∑ k : Fin n, (Complex.I *
-          ((wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 a).im : ℂ)) by
+          ((wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.val a).im : ℂ)) by
         rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
         refine Finset.sum_congr rfl fun k _ ↦ by ring]
     rw [← mul_add, ← Finset.sum_add_distrib]
     have hreim : ∑ k : Fin n,
-        (((wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 a).re : ℂ) +
+        (((wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.val a).re : ℂ) +
           Complex.I *
-            ((wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 a).im : ℂ)) =
-        ∑ k : Fin n, wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 a :=
+            ((wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.val a).im : ℂ)) =
+        ∑ k : Fin n, wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.val a :=
       Finset.sum_congr rfl fun k _ ↦ by
         simpa [mul_comm] using
-          Complex.re_add_im (wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 a)
+          Complex.re_add_im (wirtDelBar (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.val a)
     rw [hreim]; ring
   rw [hsum_combine]
   -- Identify `∑ k, ∂_{ā} Γ(k, b)_k` with `∂_{ā} ∂_b (log det H_σ)`.
   have hdiff_G (k : Fin n) :
-      DifferentiableAt ℝ (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.1 := by
+      DifferentiableAt ℝ (fun w ↦ extZero (kahlerChristoffel hσ k b) w k) z.val := by
     let projC : (Fin n → ℂ) →L[ℝ] ℂ :=
       (LinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) k).toContinuousLinearMap.restrictScalars ℝ
     have hG_fn := contMDiff_tangentSection_toFun (contMDiff_kahlerChristoffel hσ k b)
     have hcd := contDiffAt_extZero_of_contMDiffAt (k := 1)
       ((projC.contDiff.contMDiff.comp hG_fn).of_le (by simp) z)
     exact (hcd.differentiableAt one_ne_zero).congr_of_eventuallyEq
-      (Filter.mem_of_superset (U.isOpen.mem_nhds z.2) fun w hw ↦ by
+      (Filter.mem_of_superset (U.isOpen.mem_nhds z.property) fun w hw ↦ by
         simp [extZero_of_mem _ hw, projC])
   rw [← wirtDelBar_sum Finset.univ (fun k _ ↦ hdiff_G k) a]
   congr 1; congr 1
   refine wirtDelBar_congr_of_eventuallyEq ?_ a
-  filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+  filter_upwards [U.isOpen.mem_nhds z.property] with w hw
   let y : U := ⟨w, hw⟩
   have hH_cd : ContDiffAt ℝ 1 (extZero (hermMat σ)) w :=
     (contDiffAt_extZero_hermMat σ y).of_le (by simp)
@@ -976,7 +979,7 @@ theorem SmoothTwoForm.IsKahler.ricciForm_sub_eq_neg_realIDelDelBar [T2Space M]
     {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (hτ : τ.IsKahlerForm E)
     {n : ℕ} (hn : Module.finrank ℂ E = n)
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
-    (hvol : ∀ x : M, (τ.wedgePow n).1 x = Real.exp (F x) • (σ.wedgePow n).1 x) :
+    (hvol : ∀ x : M, (τ.wedgePow n).val x = Real.exp (F x) • (σ.wedgePow n).val x) :
     hτ.ricciForm - hσ.ricciForm = -(realIDelDelBar E F) := by
   refine SmoothBundleForm.ext_eval₂ fun x₀ u v ↦ ?_
   obtain ⟨U, z₀, ψ, _, hψ0, hψ⟩ := exists_holomorphicChart (M := M) hn x₀
@@ -1004,19 +1007,19 @@ theorem SmoothTwoForm.IsKahler.ricciForm_sub_eq_neg_realIDelDelBar [T2Space M]
     have hdet_σ : 0 < (hermMat σU z).det.re := (RCLike.pos_iff.mp (hermMat_posDef hσU z).det_pos).1
     let ivTS : Fin (2 * n) → TangentSpace 𝓘(ℝ, Fin n → ℂ) z :=
       fun i ↦ constVF (interleaveStd n i) z
-    have hwp := congrArg (fun α : SmoothForm 𝓘(ℝ, Fin n → ℂ) U ℝ (2 * n) ↦ α.1 z ivTS)
+    have hwp := congrArg (fun α : SmoothForm 𝓘(ℝ, Fin n → ℂ) U ℝ (2 * n) ↦ α.val z ivTS)
       (mpullback_wedgePow ψ hψR.contMDiff τ n)
-    have hwp' := congrArg (fun α : SmoothForm 𝓘(ℝ, Fin n → ℂ) U ℝ (2 * n) ↦ α.1 z ivTS)
+    have hwp' := congrArg (fun α : SmoothForm 𝓘(ℝ, Fin n → ℂ) U ℝ (2 * n) ↦ α.val z ivTS)
       (mpullback_wedgePow ψ hψR.contMDiff σ n)
-    change _ = (τU.wedgePow n).1 z (interleaveStd n) at hwp
-    change _ = (σU.wedgePow n).1 z (interleaveStd n) at hwp'
+    change _ = (τU.wedgePow n).val z (interleaveStd n) at hwp
+    change _ = (σU.wedgePow n).val z (interleaveStd n) at hwp'
     rw [wedgePow_interleaveStd_eq_factorial_mul_det_re hτU.invariant z] at hwp
     rw [wedgePow_interleaveStd_eq_factorial_mul_det_re hσU.invariant z] at hwp'
-    have hvol_z : (SmoothForm.mpullback ψ hψR.contMDiff (τ.wedgePow n)).1 z ivTS =
+    have hvol_z : (SmoothForm.mpullback ψ hψR.contMDiff (τ.wedgePow n)).val z ivTS =
         Real.exp (FU z) *
-          (SmoothForm.mpullback ψ hψR.contMDiff (σ.wedgePow n)).1 z ivTS := by
+          (SmoothForm.mpullback ψ hψR.contMDiff (σ.wedgePow n)).val z ivTS := by
       rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, TauCeti.mpullback_apply,
-        TauCeti.mpullback_apply, hvol (ψ z), ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+        TauCeti.mpullback_apply, hvol (ψ z), smul_apply, smul_eq_mul]
       rfl
     rw [hwp, hwp'] at hvol_z
     have hfac : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
@@ -1048,7 +1051,7 @@ theorem laplaceBeltrami_eq_four_mul_sum_inv_hermMat {n : ℕ} {U : Opens (Fin n 
       4 * (∑ a : Fin n, ∑ b : Fin n,
         (hermMat τ z)⁻¹ b a *
           wirtDelBar (fun w ↦ wirtDel (fun u ↦ (extZero (F := ℝ) (f : U → ℝ) u : ℂ)) w b)
-            z.1 a).re := by
+            z.val a).re := by
   let _ := kahlerRiemannianBundle hτ
   let _ := kahlerSmoothRiemannianBundle hτ
   let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, Fin n → ℂ) 1 (Fin n → ℂ)
@@ -1164,7 +1167,7 @@ theorem laplaceBeltrami_eq_four_mul_sum_inv_hermMat {n : ℕ} {U : Opens (Fin n 
         conv_lhs => enter [1]; rw [hspec]
         simp only [Matrix.mul_assoc,
           ← Matrix.mul_assoc (star (hH.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℂ)),
-          Unitary.star_mul_self_of_mem hH.eigenvectorUnitary.2, Matrix.one_mul]
+          Unitary.star_mul_self_of_mem hH.eigenvectorUnitary.property, Matrix.one_mul]
         rw [← Matrix.mul_assoc (Matrix.diagonal _), Matrix.diagonal_mul_diagonal]
         have hdiag1 : Matrix.diagonal (fun j : Fin n ↦ (RCLike.ofReal ∘ lam) j * ((lam j)⁻¹ : ℂ)) =
             (1 : Matrix (Fin n) (Fin n) ℂ) := by
@@ -1172,7 +1175,7 @@ theorem laplaceBeltrami_eq_four_mul_sum_inv_hermMat {n : ℕ} {U : Opens (Fin n 
           congr 1; funext j
           simp only [Function.comp_apply, RCLike.ofReal_eq_complex_ofReal]
           exact mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr (hlam_pos j).ne')
-        rw [hdiag1, Matrix.one_mul, Unitary.mul_star_self_of_mem hH.eigenvectorUnitary.2]
+        rw [hdiag1, Matrix.one_mul, Unitary.mul_star_self_of_mem hH.eigenvectorUnitary.property]
       exact Matrix.inv_eq_right_inv hmul
     rw [hinv_eq, Matrix.mul_assoc, Matrix.trace_mul_cycle]
     simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.diagonal_apply, mul_ite,
@@ -1197,7 +1200,7 @@ theorem laplaceBeltrami_eq_four_mul_sum_inv_hermMat {n : ℕ} {U : Opens (Fin n 
         2 * ∑ a : Fin n, ∑ b : Fin n,
           (hermMat τ z)⁻¹ b a *
             wirtDelBar (fun w ↦ wirtDel (fun u ↦ (extZero (F := ℝ) (f : U → ℝ) u : ℂ)) w b)
-              z.1 a := by
+              z.val a := by
     simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, hermMat_realIDelDelBar]
     rw [Finset.sum_comm, Finset.mul_sum]
     refine Finset.sum_congr rfl fun a _ ↦ ?_

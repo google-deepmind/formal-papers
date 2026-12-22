@@ -4,7 +4,7 @@ public import PaperLib.MeasureTheory.Geometric.SubspaceBall
 public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Basic
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Special Functions for Blaschke–Petkantschin Integral Geometry
@@ -21,17 +21,17 @@ subspace intersection probabilities:
    $\omega_{m+2} = \frac{2\pi}{m} \omega_m$ and unit-ball bridge $\omega_m = m V_m$, and identifies
    both normalized Euclidean Hausdorff measure `μHE[n - 1]` on the unit sphere and
    `Measure.toSphere` total mass with $\omega_n$ for $n > 0$.
-2. **Unnormalized incomplete beta function**: `ProbabilityTheory.incompleteBeta` defines
-   $B(x; a, b) = B(a, b) I_x(a, b)$ on all of $\mathbb{R}$, proves interval, `Set.Ioo`, and
-   `lintegral` integral representations on $[0, 1]$, establishes boundary values, monotonicity,
-   continuity, and interior derivatives, proves the quadratic substitution $z = \sqrt{t}$ on
-   $(0, c)$ for $c \in [0, 1]$ (with natural-exponent specialization), evaluates closed forms at
-   $(1, 1/2)$, $(3/2, 1/2)$, and $(1, 1)$, relates $B(m/2, k/2)$ to $2 \omega_{m+k} / (\omega_m
-   \omega_k)$, and establishes two-sided linear bounds on $[0, 1/2]$ together with the exact limit
-   $B(x; a, b) / (x^a / a) \to 1$ as $x \to 0^+$.
+2. **Unnormalized incomplete beta function**: develops additional integral, regularity, evaluation,
+   and asymptotic lemmas for `TauCeti.incompleteBeta`
+   ($B_x(a, b) = \int_0^x t^{a-1}(1-t)^{b-1}\,dt$), including `Set.Ioo` and `lintegral`
+   representations, monotonicity, continuity, and interior derivatives, the quadratic substitution
+   $z = \sqrt{t}$ on $(0, c)$ for $c \in [0, 1]$ (with natural-exponent specialization), closed
+   forms at $(1, b)$, $(1, 1/2)$, $(3/2, 1/2)$, and $(1, 1)$, the bridge
+   $B(m/2, k/2) = 2 \omega_{m+k} / (\omega_m \omega_k)$, and two-sided linear bounds on $[0, 1/2]$
+   together with the exact limit $B_x(a, b) / (x^a / a) \to 1$ as $x \to 0^+$.
 3. **Stirling Gamma-ratio and sphere-area asymptotics**: derives
-   $\Gamma(x + a) / (\Gamma(x) x^a) \to 1$ as $x \to \infty$ from sectorial Stirling bounds, and
-   deduces high-dimensional limits for half-integer Gamma ratios and unit-sphere area quotients.
+   $\Gamma(x + a) / (\Gamma(x) x^a) \to 1$ as $x \to \infty$ from real Stirling remainder bounds,
+   and deduces high-dimensional limits for half-integer Gamma ratios and unit-sphere area quotients.
 
 ## Main declarations
 
@@ -49,21 +49,18 @@ subspace intersection probabilities:
   `EuclideanSpace.toSphere_volume_real_univ_eq_sphereArea`,
   `EuclideanSpace.euclideanHausdorffMeasure_sphere_euclideanSpace`,
   `EuclideanSpace.toSphere_volume_univ_euclideanSpace`
-- `ProbabilityTheory.incompleteBeta`, `ProbabilityTheory.incompleteBeta_def`,
-  `ProbabilityTheory.incompleteBeta_eq_intervalIntegral`,
+- `ProbabilityTheory.incompleteBeta_eq_beta_mul_regularizedIncompleteBeta`,
   `ProbabilityTheory.incompleteBeta_eq_setIntegral_Ioo`,
   `ProbabilityTheory.setLIntegral_Ioo_rpow_mul_one_sub_rpow`,
-  `ProbabilityTheory.incompleteBeta_eq_zero_of_nonpos`,
-  `ProbabilityTheory.incompleteBeta_zero`, `ProbabilityTheory.incompleteBeta_eq_beta_of_one_le`,
-  `ProbabilityTheory.incompleteBeta_one`, `ProbabilityTheory.incompleteBeta_nonneg`,
-  `ProbabilityTheory.incompleteBeta_le_beta`, `ProbabilityTheory.incompleteBeta_pos`,
-  `ProbabilityTheory.incompleteBeta_monotone`, `ProbabilityTheory.strictMonoOn_incompleteBeta`,
-  `ProbabilityTheory.continuous_incompleteBeta`, `ProbabilityTheory.hasDerivAt_incompleteBeta`
+  `ProbabilityTheory.incompleteBeta_nonneg`, `ProbabilityTheory.incompleteBeta_le_beta`,
+  `ProbabilityTheory.incompleteBeta_pos`, `ProbabilityTheory.monotoneOn_incompleteBeta`,
+  `ProbabilityTheory.strictMonoOn_incompleteBeta`, `ProbabilityTheory.continuous_incompleteBeta`,
+  `ProbabilityTheory.hasDerivAt_incompleteBeta`
 - `ProbabilityTheory.setIntegral_Ioo_rpow_two_mul_sub_one_mul_one_sub_sq_rpow`,
   `ProbabilityTheory.setLIntegral_Ioo_rpow_two_mul_sub_one_mul_one_sub_sq_rpow`,
   `ProbabilityTheory.setIntegral_Ioo_pow_mul_one_sub_sq_rpow`,
   `ProbabilityTheory.setLIntegral_Ioo_pow_mul_one_sub_sq_rpow`,
-  `ProbabilityTheory.incompleteBeta_one_left`, `ProbabilityTheory.incompleteBeta_one_right`,
+  `ProbabilityTheory.incompleteBeta_one_left`,
   `ProbabilityTheory.incompleteBeta_one_one_half`,
   `ProbabilityTheory.incompleteBeta_three_halves_one_half`,
   `ProbabilityTheory.incompleteBeta_one_one`, `ProbabilityTheory.beta_half_natCast`,
@@ -76,6 +73,12 @@ subspace intersection probabilities:
 - `Real.tendsto_Gamma_sub_add_one_div_two`,
   `EuclideanSpace.tendsto_sphereArea_div_sphereArea_succ_mul_sqrt`,
   `EuclideanSpace.tendsto_sphereArea_succ_div_sphereArea_sub_div_rpow`
+
+## References
+
+* Emil Dare, Markus Kiderlen, Christoph Thäle, *A Blaschke–Petkantschin formula for linear and
+  affine subspaces with application to intersection probabilities*, arXiv:2404.14253 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,109 +246,92 @@ open scoped ENNReal Topology
 
 section IncompleteBetaBasic
 
-/-- The unnormalized incomplete beta function
-$B(x; a, b) = B(a, b) I_x(a, b)$, clamped outside $[0, 1]$ via
-`TauCeti.regularizedIncompleteBeta`. -/
-noncomputable def incompleteBeta (x a b : ℝ) : ℝ :=
-  beta a b * TauCeti.regularizedIncompleteBeta a b x
-
-/-- Definitional unfolding lemma for `ProbabilityTheory.incompleteBeta`. -/
-theorem incompleteBeta_def (x a b : ℝ) :
-    incompleteBeta x a b = beta a b * TauCeti.regularizedIncompleteBeta a b x := rfl
-
-/-- For $a, b > 0$ and $x \in [0, 1]$, `incompleteBeta x a b` equals the interval integral
-$\int_0^x t^{a-1} (1 - t)^{b-1}\,dt$. -/
-theorem incompleteBeta_eq_intervalIntegral {x a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+/-- On $[0, 1]$ with $a, b > 0$, `TauCeti.incompleteBeta a b x` equals
+$B(a, b) I_x(a, b)$. -/
+theorem incompleteBeta_eq_beta_mul_regularizedIncompleteBeta {a b x : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hx : x ∈ Icc (0 : ℝ) 1) :
-    incompleteBeta x a b = ∫ t in (0 : ℝ)..x, t ^ (a - 1) * (1 - t) ^ (b - 1) := by
-  rw [incompleteBeta_def, TauCeti.regularizedIncompleteBeta_def_of_mem_Icc ha hb hx,
+    TauCeti.incompleteBeta a b x = beta a b * TauCeti.regularizedIncompleteBeta a b x := by
+  rw [TauCeti.regularizedIncompleteBeta_eq_incompleteBeta_div_of_mem_Icc ha hb hx,
     mul_div_cancel₀ _ (beta_pos ha hb).ne']
 
-/-- For $a, b > 0$ and $x \in [0, 1]$, `incompleteBeta x a b` equals the set integral over
+/-- For $0 \le x$, `TauCeti.incompleteBeta a b x` equals the set integral over
 `Set.Ioo 0 x` of $t^{a-1} (1 - t)^{b-1}$. -/
-theorem incompleteBeta_eq_setIntegral_Ioo {x a b : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (hx : x ∈ Icc (0 : ℝ) 1) :
-    incompleteBeta x a b = ∫ t in Ioo (0 : ℝ) x, t ^ (a - 1) * (1 - t) ^ (b - 1) := by
-  rw [incompleteBeta_eq_intervalIntegral ha hb hx, intervalIntegral.integral_of_le hx.1,
-    integral_Ioc_eq_integral_Ioo]
+theorem incompleteBeta_eq_setIntegral_Ioo {a b x : ℝ} (hx : 0 ≤ x) :
+    TauCeti.incompleteBeta a b x = ∫ t in Ioo (0 : ℝ) x, t ^ (a - 1) * (1 - t) ^ (b - 1) := by
+  rw [TauCeti.incompleteBeta_def, intervalIntegral.integral_of_le hx, integral_Ioc_eq_integral_Ioo]
 
 /-- Lower Lebesgue integral form of the incomplete beta integral on `Set.Ioo 0 x` for
 $a, b > 0$ and $x \in [0, 1]$. -/
 theorem setLIntegral_Ioo_rpow_mul_one_sub_rpow {x a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hx : x ∈ Icc (0 : ℝ) 1) :
     ∫⁻ t in Ioo (0 : ℝ) x, ENNReal.ofReal (t ^ (a - 1) * (1 - t) ^ (b - 1)) =
-      ENNReal.ofReal (incompleteBeta x a b) := by
+      ENNReal.ofReal (TauCeti.incompleteBeta a b x) := by
   have hint : IntegrableOn (fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (b - 1)) (Ioo 0 x) volume :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le hx.1).mp
-      (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb ⟨le_rfl, zero_le_one⟩ hx)
+      (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb)
   have hnn : 0 ≤ᵐ[volume.restrict (Ioo (0 : ℝ) x)]
       fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (b - 1) := by
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
     exact mul_nonneg (Real.rpow_nonneg ht.1.le _) (Real.rpow_nonneg (by linarith [ht.2, hx.2]) _)
-  rw [incompleteBeta_eq_setIntegral_Ioo ha hb hx, ofReal_integral_eq_lintegral_ofReal hint hnn]
+  rw [incompleteBeta_eq_setIntegral_Ioo hx.1, ofReal_integral_eq_lintegral_ofReal hint hnn]
 
-/-- For $a > 0$ and $x \le 0$, `incompleteBeta x a b` vanishes. -/
-theorem incompleteBeta_eq_zero_of_nonpos {x a b : ℝ} (ha : 0 < a) (hx : x ≤ 0) :
-    incompleteBeta x a b = 0 := by
-  rw [incompleteBeta_def, TauCeti.regularizedIncompleteBeta_eq_zero_of_nonpos ha.ne' b hx,
-    mul_zero]
+/-- For $a, b > 0$ and $x \in [0, 1]$, `TauCeti.incompleteBeta a b x` is nonnegative. -/
+theorem incompleteBeta_nonneg {a b x : ℝ} (ha : 0 < a) (hb : 0 < b) (hx : x ∈ Icc (0 : ℝ) 1) :
+    0 ≤ TauCeti.incompleteBeta a b x := by
+  rw [incompleteBeta_eq_beta_mul_regularizedIncompleteBeta ha hb hx]
+  exact mul_nonneg (beta_pos ha hb).le (TauCeti.regularizedIncompleteBeta_nonneg a b x)
 
-/-- At the lower endpoint $x = 0$, `incompleteBeta 0 a b = 0` for $a > 0$. -/
-@[simp, grind =]
-theorem incompleteBeta_zero {a : ℝ} (ha : 0 < a) (b : ℝ) : incompleteBeta 0 a b = 0 :=
-  incompleteBeta_eq_zero_of_nonpos ha le_rfl
+/-- For $a, b > 0$ and $x \in [0, 1]$, `TauCeti.incompleteBeta a b x` never exceeds the complete
+beta integral `beta a b`. -/
+theorem incompleteBeta_le_beta {a b x : ℝ} (ha : 0 < a) (hb : 0 < b) (hx : x ∈ Icc (0 : ℝ) 1) :
+    TauCeti.incompleteBeta a b x ≤ beta a b := by
+  rw [incompleteBeta_eq_beta_mul_regularizedIncompleteBeta ha hb hx]
+  exact mul_le_of_le_one_right (beta_pos ha hb).le (TauCeti.regularizedIncompleteBeta_le_one a b x)
 
-/-- For $a, b > 0$ and $x \ge 1$, `incompleteBeta x a b` equals the complete beta value
-`ProbabilityTheory.beta a b`. -/
-theorem incompleteBeta_eq_beta_of_one_le {x a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hx : 1 ≤ x) :
-    incompleteBeta x a b = beta a b := by
-  rw [incompleteBeta_def, TauCeti.regularizedIncompleteBeta_eq_one_of_one_le ha.le hb hx, mul_one]
+/-- For $a, b > 0$ and $x \in (0, 1]$, `TauCeti.incompleteBeta a b x` is strictly positive. -/
+theorem incompleteBeta_pos {a b x : ℝ} (ha : 0 < a) (hb : 0 < b) (hx : x ∈ Ioc (0 : ℝ) 1) :
+    0 < TauCeti.incompleteBeta a b x := by
+  rw [incompleteBeta_eq_beta_mul_regularizedIncompleteBeta ha hb ⟨hx.1.le, hx.2⟩]
+  exact mul_pos (beta_pos ha hb) ((TauCeti.regularizedIncompleteBeta_pos_iff ha hb).mpr hx.1)
 
-/-- At the upper endpoint $x = 1$, `incompleteBeta 1 a b = beta a b` for $a, b > 0$. -/
-@[simp, grind =]
-theorem incompleteBeta_one {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    incompleteBeta 1 a b = beta a b :=
-  incompleteBeta_eq_beta_of_one_le ha hb le_rfl
+/-- For $a, b > 0$, `TauCeti.incompleteBeta a b` is monotone on $[0, 1]$. -/
+theorem monotoneOn_incompleteBeta {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    MonotoneOn (TauCeti.incompleteBeta a b) (Icc 0 1) := by
+  intro x hx y hy hxy
+  rw [incompleteBeta_eq_beta_mul_regularizedIncompleteBeta ha hb hx,
+    incompleteBeta_eq_beta_mul_regularizedIncompleteBeta ha hb hy]
+  exact mul_le_mul_of_nonneg_left (TauCeti.regularizedIncompleteBeta_monotone a b hxy)
+    (beta_pos ha hb).le
 
-/-- For $a, b > 0$, `incompleteBeta x a b` is nonnegative at every real argument $x$. -/
-theorem incompleteBeta_nonneg {x a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    0 ≤ incompleteBeta x a b :=
-  mul_nonneg (beta_pos ha hb).le (TauCeti.regularizedIncompleteBeta_nonneg a b x)
-
-/-- For $a, b > 0$, `incompleteBeta x a b` never exceeds the complete beta integral `beta a b`. -/
-theorem incompleteBeta_le_beta {x a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    incompleteBeta x a b ≤ beta a b :=
-  mul_le_of_le_one_right (beta_pos ha hb).le (TauCeti.regularizedIncompleteBeta_le_one a b x)
-
-/-- For $a, b > 0$ and $x > 0$, `incompleteBeta x a b` is strictly positive. -/
-theorem incompleteBeta_pos {x a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hx : 0 < x) :
-    0 < incompleteBeta x a b :=
-  mul_pos (beta_pos ha hb) ((TauCeti.regularizedIncompleteBeta_pos_iff ha hb).mpr hx)
-
-/-- For $a, b > 0$, `x ↦ incompleteBeta x a b` is monotone on $\mathbb{R}$. -/
-theorem incompleteBeta_monotone {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    Monotone fun x ↦ incompleteBeta x a b :=
-  (TauCeti.regularizedIncompleteBeta_monotone a b).const_mul (beta_pos ha hb).le
-
-/-- For $a, b > 0$, `x ↦ incompleteBeta x a b` is strictly increasing on $[0, 1]$. -/
+/-- For $a, b > 0$, `TauCeti.incompleteBeta a b` is strictly increasing on $[0, 1]$. -/
 theorem strictMonoOn_incompleteBeta {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    StrictMonoOn (fun x ↦ incompleteBeta x a b) (Icc 0 1) :=
-  fun _ hx _ hy hxy ↦ mul_lt_mul_of_pos_left
+    StrictMonoOn (TauCeti.incompleteBeta a b) (Icc 0 1) := by
+  intro x hx y hy hxy
+  rw [incompleteBeta_eq_beta_mul_regularizedIncompleteBeta ha hb hx,
+    incompleteBeta_eq_beta_mul_regularizedIncompleteBeta ha hb hy]
+  exact mul_lt_mul_of_pos_left
     (TauCeti.strictMonoOn_regularizedIncompleteBeta ha hb hx hy hxy) (beta_pos ha hb)
 
-/-- For $a, b > 0$, `x ↦ incompleteBeta x a b` is continuous on $\mathbb{R}$. -/
+/-- For $a, b > 0$, `TauCeti.incompleteBeta a b` is continuous on $\mathbb{R}$. -/
 theorem continuous_incompleteBeta {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    Continuous fun x ↦ incompleteBeta x a b := by
-  let _ := hb
-  exact continuous_const.mul (TauCeti.continuous_regularizedIncompleteBeta ha.ne' b)
+    Continuous (TauCeti.incompleteBeta a b) := by
+  have h : TauCeti.incompleteBeta a b =
+      fun x ↦ ∫ t in (0 : ℝ)..x, t ^ (a - 1) * (1 - t) ^ (b - 1) :=
+    funext (TauCeti.incompleteBeta_def a b)
+  rw [h]
+  exact intervalIntegral.continuous_primitive
+    (fun _ _ ↦ TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb) 0
 
-/-- For $a, b > 0$ and $x \in (0, 1)$, `y ↦ incompleteBeta y a b` has derivative
+/-- For $a, b > 0$ and $x \in (0, 1)$, `TauCeti.incompleteBeta a b` has derivative
 $x^{a-1} (1 - x)^{b-1}$ at $x$. -/
-theorem hasDerivAt_incompleteBeta {x a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+theorem hasDerivAt_incompleteBeta {a b x : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hx : x ∈ Ioo (0 : ℝ) 1) :
-    HasDerivAt (fun y ↦ incompleteBeta y a b) (x ^ (a - 1) * (1 - x) ^ (b - 1)) x :=
-  ((TauCeti.hasDerivAt_regularizedIncompleteBeta ha hb hx.1 hx.2).const_mul
+    HasDerivAt (TauCeti.incompleteBeta a b) (x ^ (a - 1) * (1 - x) ^ (b - 1)) x := by
+  have hderiv := ((TauCeti.hasDerivAt_regularizedIncompleteBeta ha hb hx.1 hx.2).const_mul
     (beta a b)).congr_deriv (mul_div_cancel₀ _ (beta_pos ha hb).ne')
+  refine hderiv.congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_Ioo.mem_nhds hx] with y hy
+  exact incompleteBeta_eq_beta_mul_regularizedIncompleteBeta ha hb ⟨hy.1.le, hy.2.le⟩
 
 end IncompleteBetaBasic
 
@@ -381,18 +367,16 @@ private lemma abs_deriv_sq_smul_beta_kernel (a b : ℝ) {z : ℝ} (hz : 0 < z) :
       = 2 * ((z * (z ^ 2) ^ (a - 1)) * (1 - z ^ 2) ^ (b - 1)) := by ring
     _ = 2 * (z ^ (2 * a - 1) * (1 - z ^ 2) ^ (b - 1)) := by rw [hzpow]
 
-/-- Quadratic substitution $t = z^2$ in the incomplete beta integral: for $a, b > 0$ and
-$c \in [0, 1]$, $\int_{(0, c)} z^{2a - 1} (1 - z^2)^{b - 1}\,dz = \frac{1}{2} B(c^2; a, b)$. -/
-theorem setIntegral_Ioo_rpow_two_mul_sub_one_mul_one_sub_sq_rpow {c a b : ℝ}
-    (ha : 0 < a) (hb : 0 < b) (hc : c ∈ Icc (0 : ℝ) 1) :
+/-- Quadratic substitution $t = z^2$ in the incomplete beta integral: for $c \ge 0$,
+$\int_{(0, c)} z^{2a - 1} (1 - z^2)^{b - 1}\,dz = \frac{1}{2} B_{c^2}(a, b)$. -/
+theorem setIntegral_Ioo_rpow_two_mul_sub_one_mul_one_sub_sq_rpow {c a b : ℝ} (hc : 0 ≤ c) :
     ∫ z in Ioo (0 : ℝ) c, z ^ (2 * a - 1) * (1 - z ^ 2) ^ (b - 1) =
-      (1 / 2) * incompleteBeta (c ^ 2) a b := by
-  have hc_sq : c ^ 2 ∈ Icc (0 : ℝ) 1 := ⟨sq_nonneg c, pow_le_one₀ hc.1 hc.2⟩
+      (1 / 2) * TauCeti.incompleteBeta a b (c ^ 2) := by
   have hcov := integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
     (fun z _ ↦ (by simpa using (hasDerivAt_pow 2 z).hasDerivWithinAt :
       HasDerivWithinAt (fun y : ℝ ↦ y ^ 2) (2 * z) (Ioo 0 c) z))
     (injOn_sq_Ioo c) (fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (b - 1))
-  rw [image_sq_Ioo hc.1, ← incompleteBeta_eq_setIntegral_Ioo ha hb hc_sq,
+  rw [image_sq_Ioo hc, ← incompleteBeta_eq_setIntegral_Ioo (sq_nonneg c),
     setIntegral_congr_fun measurableSet_Ioo
       (fun z hz ↦ abs_deriv_sq_smul_beta_kernel a b hz.1),
     integral_const_mul] at hcov
@@ -403,13 +387,13 @@ $a, b > 0$ and $c \in [0, 1]$. -/
 theorem setLIntegral_Ioo_rpow_two_mul_sub_one_mul_one_sub_sq_rpow {c a b : ℝ}
     (ha : 0 < a) (hb : 0 < b) (hc : c ∈ Icc (0 : ℝ) 1) :
     ∫⁻ z in Ioo (0 : ℝ) c, ENNReal.ofReal (z ^ (2 * a - 1) * (1 - z ^ 2) ^ (b - 1)) =
-      ENNReal.ofReal ((1 / 2) * incompleteBeta (c ^ 2) a b) := by
+      ENNReal.ofReal ((1 / 2) * TauCeti.incompleteBeta a b (c ^ 2)) := by
   have hc_sq : c ^ 2 ∈ Icc (0 : ℝ) 1 := ⟨sq_nonneg c, pow_le_one₀ hc.1 hc.2⟩
   have hint_t : IntegrableOn (fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (b - 1))
       ((fun z : ℝ ↦ z ^ 2) '' Ioo (0 : ℝ) c) volume := by
     rw [image_sq_Ioo hc.1]
     exact (intervalIntegrable_iff_integrableOn_Ioo_of_le hc_sq.1).mp
-      (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb ⟨le_rfl, zero_le_one⟩ hc_sq)
+      (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb)
   have hint_2 : IntegrableOn (fun z : ℝ ↦ 2 * (z ^ (2 * a - 1) * (1 - z ^ 2) ^ (b - 1)))
       (Ioo (0 : ℝ) c) volume :=
     ((integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioo
@@ -425,18 +409,17 @@ theorem setLIntegral_Ioo_rpow_two_mul_sub_one_mul_one_sub_sq_rpow {c a b : ℝ}
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with z hz
     have hz1 : z ^ 2 ≤ 1 := (pow_le_pow_left₀ hz.1.le hz.2.le 2).trans hc_sq.2
     exact mul_nonneg (Real.rpow_nonneg hz.1.le _) (Real.rpow_nonneg (by linarith) _)
-  rw [← setIntegral_Ioo_rpow_two_mul_sub_one_mul_one_sub_sq_rpow ha hb hc,
+  rw [← setIntegral_Ioo_rpow_two_mul_sub_one_mul_one_sub_sq_rpow hc.1,
     ofReal_integral_eq_lintegral_ofReal hint hnn]
 
-/-- Natural-exponent specialization of the quadratic beta substitution: for $q \in \mathbb{N}$,
-$b > 0$, and $c \in [0, 1]$,
-$\int_{(0, c)} z^q (1 - z^2)^{b - 1}\,dz = \frac{1}{2} B(c^2; \frac{q + 1}{2}, b)$. -/
-theorem setIntegral_Ioo_pow_mul_one_sub_sq_rpow {c b : ℝ} (q : ℕ) (hb : 0 < b)
-    (hc : c ∈ Icc (0 : ℝ) 1) :
+/-- Natural-exponent specialization of the quadratic beta substitution: for $q \in \mathbb{N}$
+and $c \ge 0$,
+$\int_{(0, c)} z^q (1 - z^2)^{b - 1}\,dz = \frac{1}{2} B_{c^2}(\frac{q + 1}{2}, b)$. -/
+theorem setIntegral_Ioo_pow_mul_one_sub_sq_rpow {c b : ℝ} (q : ℕ) (hc : 0 ≤ c) :
     ∫ z in Ioo (0 : ℝ) c, z ^ q * (1 - z ^ 2) ^ (b - 1) =
-      (1 / 2) * incompleteBeta (c ^ 2) (((q : ℝ) + 1) / 2) b := by
-  rw [← setIntegral_Ioo_rpow_two_mul_sub_one_mul_one_sub_sq_rpow (by positivity) hb hc]
-  refine setIntegral_congr_fun measurableSet_Ioo fun z hz ↦ ?_
+      (1 / 2) * TauCeti.incompleteBeta (((q : ℝ) + 1) / 2) b (c ^ 2) := by
+  rw [← setIntegral_Ioo_rpow_two_mul_sub_one_mul_one_sub_sq_rpow hc]
+  refine setIntegral_congr_fun measurableSet_Ioo fun z _ ↦ ?_
   have hexp : 2 * (((q : ℝ) + 1) / 2) - 1 = (q : ℝ) := by ring
   rw [hexp, Real.rpow_natCast]
 
@@ -445,7 +428,7 @@ theorem setIntegral_Ioo_pow_mul_one_sub_sq_rpow {c b : ℝ} (q : ℕ) (hb : 0 < 
 theorem setLIntegral_Ioo_pow_mul_one_sub_sq_rpow {c b : ℝ} (q : ℕ) (hb : 0 < b)
     (hc : c ∈ Icc (0 : ℝ) 1) :
     ∫⁻ z in Ioo (0 : ℝ) c, ENNReal.ofReal (z ^ q * (1 - z ^ 2) ^ (b - 1)) =
-      ENNReal.ofReal ((1 / 2) * incompleteBeta (c ^ 2) (((q : ℝ) + 1) / 2) b) := by
+      ENNReal.ofReal ((1 / 2) * TauCeti.incompleteBeta (((q : ℝ) + 1) / 2) b (c ^ 2)) := by
   rw [← setLIntegral_Ioo_rpow_two_mul_sub_one_mul_one_sub_sq_rpow (by positivity) hb hc]
   refine setLIntegral_congr_fun measurableSet_Ioo fun z _ ↦ ?_
   have hexp : 2 * (((q : ℝ) + 1) / 2) - 1 = (q : ℝ) := by ring
@@ -455,35 +438,28 @@ end QuadraticSubstitution
 
 section ElementaryValuesAndSphereBridge
 
-/-- At first parameter $1$, $B(c; 1, b) = (1 - (1 - c)^b) / b$ for $b > 0$ and $c \in [0, 1]$. -/
-theorem incompleteBeta_one_left {c b : ℝ} (hb : 0 < b) (hc : c ∈ Icc (0 : ℝ) 1) :
-    incompleteBeta c 1 b = (1 - (1 - c) ^ b) / b := by
-  rw [incompleteBeta_def, beta_one_left hb,
+/-- At first parameter $1$, $B_c(1, b) = (1 - (1 - c)^b) / b$ for $b > 0$ and $c \in [0, 1]$. -/
+theorem incompleteBeta_one_left {b c : ℝ} (hb : 0 < b) (hc : c ∈ Icc (0 : ℝ) 1) :
+    TauCeti.incompleteBeta 1 b c = (1 - (1 - c) ^ b) / b := by
+  rw [incompleteBeta_eq_beta_mul_regularizedIncompleteBeta one_pos hb hc, beta_one_left hb.le,
     TauCeti.regularizedIncompleteBeta_one_left hb hc.1 hc.2]
   ring
 
-/-- At second parameter $1$, $B(c; a, 1) = c^a / a$ for $a > 0$ and $c \in [0, 1]$. -/
-theorem incompleteBeta_one_right {c a : ℝ} (ha : 0 < a) (hc : c ∈ Icc (0 : ℝ) 1) :
-    incompleteBeta c a 1 = c ^ a / a := by
-  rw [incompleteBeta_def, beta_one_right ha,
-    TauCeti.regularizedIncompleteBeta_one_right ha hc.1 hc.2]
-  ring
-
-/-- Closed form $B(c; 1, 1/2) = 2 (1 - \sqrt{1 - c})$ for $c \in [0, 1]$. -/
+/-- Closed form $B_c(1, 1/2) = 2 (1 - \sqrt{1 - c})$ for $c \in [0, 1]$. -/
 theorem incompleteBeta_one_one_half {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1) :
-    incompleteBeta c 1 (1 / 2) = 2 * (1 - Real.sqrt (1 - c)) := by
+    TauCeti.incompleteBeta 1 (1 / 2) c = 2 * (1 - Real.sqrt (1 - c)) := by
   rw [incompleteBeta_one_left (by norm_num) hc, ← Real.sqrt_eq_rpow]
   ring
 
-/-- Closed form $B(c; 3/2, 1/2) = \arcsin(\sqrt{c}) - \sqrt{c} \sqrt{1 - c}$ for $c \in [0, 1]$. -/
+/-- Closed form $B_c(3/2, 1/2) = \arcsin(\sqrt{c}) - \sqrt{c} \sqrt{1 - c}$ for $c \in [0, 1]$. -/
 theorem incompleteBeta_three_halves_one_half {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1) :
-    incompleteBeta c (3 / 2) (1 / 2) =
+    TauCeti.incompleteBeta (3 / 2) (1 / 2) c =
       Real.arcsin (Real.sqrt c) - Real.sqrt c * Real.sqrt (1 - c) := by
   let g : ℝ → ℝ := fun x ↦
-    incompleteBeta x (3 / 2) (1 / 2) -
+    TauCeti.incompleteBeta (3 / 2) (1 / 2) x -
       (Real.arcsin (Real.sqrt x) - Real.sqrt x * Real.sqrt (1 - x))
   have hg0 : g 0 = 0 := by
-    simp [g, incompleteBeta_zero (by norm_num : (0 : ℝ) < 3 / 2)]
+    simp [g, TauCeti.incompleteBeta_zero]
   have hg_cont : Continuous g := by
     refine (continuous_incompleteBeta (by norm_num) (by norm_num)).sub ?_
     fun_prop
@@ -521,10 +497,10 @@ theorem incompleteBeta_three_halves_one_half {c : ℝ} (hc : c ∈ Icc (0 : ℝ)
     rw [hg0, sub_zero, sub_zero] at hslope
     exact (div_eq_zero_iff.mp hslope.symm).resolve_right hc0.ne'
 
-/-- Closed form $B(c; 1, 1) = c$ for $c \in [0, 1]$. -/
-theorem incompleteBeta_one_one {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1) :
-    incompleteBeta c 1 1 = c := by
-  rw [incompleteBeta_one_right one_pos hc, Real.rpow_one, div_one]
+/-- Closed form $B_c(1, 1) = c$ for every $c \in \mathbb{R}$. -/
+theorem incompleteBeta_one_one (c : ℝ) :
+    TauCeti.incompleteBeta 1 1 c = c := by
+  rw [TauCeti.incompleteBeta_one_right zero_le_one, Real.rpow_one, div_one]
 
 /-- Complete half-integer beta identity
 $B(m/2, k/2) = \frac{2 \omega_{m+k}}{\omega_m \omega_k}$ for positive dimensions $m, k > 0$. -/
@@ -546,12 +522,12 @@ theorem beta_half_natCast {m k : ℕ} (hm : 0 < m) (hk : 0 < k) :
   field_simp [hGm, hGk, hGmk, hpm, hpk]
 
 /-- Complete half-integer incomplete beta value at $x = 1$: for $m, k > 0$,
-$B(1; m/2, k/2) = \frac{2 \omega_{m+k}}{\omega_m \omega_k}$. -/
+$B_1(m/2, k/2) = \frac{2 \omega_{m+k}}{\omega_m \omega_k}$. -/
 theorem incompleteBeta_one_half_natCast {m k : ℕ} (hm : 0 < m) (hk : 0 < k) :
-    incompleteBeta 1 ((m : ℝ) / 2) ((k : ℝ) / 2) =
+    TauCeti.incompleteBeta ((m : ℝ) / 2) ((k : ℝ) / 2) 1 =
       2 * EuclideanSpace.sphereArea (m + k) /
         (EuclideanSpace.sphereArea m * EuclideanSpace.sphereArea k) := by
-  rw [incompleteBeta_one (by positivity) (by positivity), beta_half_natCast hm hk]
+  rw [TauCeti.incompleteBeta_one_eq_beta (by positivity) (by positivity), beta_half_natCast hm hk]
 
 end ElementaryValuesAndSphereBridge
 
@@ -583,45 +559,43 @@ private lemma integral_rpow_sub_one_zero_to_x {a x : ℝ} (ha : 0 < a) :
   rw [integral_rpow (Or.inl (by linarith : (-1 : ℝ) < a - 1)), hexp, Real.zero_rpow ha.ne',
     sub_zero]
 
-/-- Pointwise lower bound $\min(1, (1 - x)^{b - 1}) \frac{x^a}{a} \le B(x; a, b)$ for $a, b > 0$
+/-- Pointwise lower bound $\min(1, (1 - x)^{b - 1}) \frac{x^a}{a} \le B_x(a, b)$ for $a, b > 0$
 and $x \in [0, 1)$. -/
 theorem min_mul_rpow_div_le_incompleteBeta {x a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hx : x ∈ Ico (0 : ℝ) 1) :
-    min 1 ((1 - x) ^ (b - 1)) * (x ^ a / a) ≤ incompleteBeta x a b := by
-  rw [incompleteBeta_eq_intervalIntegral ha hb ⟨hx.1, hx.2.le⟩,
-    ← integral_rpow_sub_one_zero_to_x ha, ← intervalIntegral.integral_const_mul]
+    min 1 ((1 - x) ^ (b - 1)) * (x ^ a / a) ≤ TauCeti.incompleteBeta a b x := by
+  rw [TauCeti.incompleteBeta_def, ← integral_rpow_sub_one_zero_to_x ha,
+    ← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_mono_on hx.1
     ((intervalIntegral.intervalIntegrable_rpow' (by linarith)).const_mul _)
-    (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb ⟨le_rfl, zero_le_one⟩
-      ⟨hx.1, hx.2.le⟩)
+    (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb)
     fun t ht ↦ ?_
   rw [mul_comm _ (t ^ (a - 1))]
   exact mul_le_mul_of_nonneg_left (min_one_sub_rpow_le_and_le_max b hx.2 ht).1
     (Real.rpow_nonneg ht.1 _)
 
-/-- Pointwise upper bound $B(x; a, b) \le \max(1, (1 - x)^{b - 1}) \frac{x^a}{a}$ for $a, b > 0$
+/-- Pointwise upper bound $B_x(a, b) \le \max(1, (1 - x)^{b - 1}) \frac{x^a}{a}$ for $a, b > 0$
 and $x \in [0, 1)$. -/
 theorem incompleteBeta_le_max_mul_rpow_div {x a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hx : x ∈ Ico (0 : ℝ) 1) :
-    incompleteBeta x a b ≤ max 1 ((1 - x) ^ (b - 1)) * (x ^ a / a) := by
-  rw [incompleteBeta_eq_intervalIntegral ha hb ⟨hx.1, hx.2.le⟩,
-    ← integral_rpow_sub_one_zero_to_x ha, ← intervalIntegral.integral_const_mul]
+    TauCeti.incompleteBeta a b x ≤ max 1 ((1 - x) ^ (b - 1)) * (x ^ a / a) := by
+  rw [TauCeti.incompleteBeta_def, ← integral_rpow_sub_one_zero_to_x ha,
+    ← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_mono_on hx.1
-    (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb ⟨le_rfl, zero_le_one⟩
-      ⟨hx.1, hx.2.le⟩)
+    (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb)
     ((intervalIntegral.intervalIntegrable_rpow' (by linarith)).const_mul _)
     fun t ht ↦ ?_
   rw [mul_comm _ (t ^ (a - 1))]
   exact mul_le_mul_of_nonneg_left (min_one_sub_rpow_le_and_le_max b hx.2 ht).2
     (Real.rpow_nonneg ht.1 _)
 
-/-- Uniform positive-constant lower bound on $x \in [0, 1/2]$ comparing $B(x; a, b)$ with
+/-- Uniform positive-constant lower bound on $x \in [0, 1/2]$ comparing $B_x(a, b)$ with
 $x^a / a$: $\min(1, (1/2)^{b-1}) > 0$ and
-$\min(1, (1/2)^{b-1}) \frac{x^a}{a} \le B(x; a, b)$. -/
+$\min(1, (1/2)^{b-1}) \frac{x^a}{a} \le B_x(a, b)$. -/
 theorem min_one_half_rpow_mul_le_incompleteBeta {x a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hx : x ∈ Icc (0 : ℝ) (1 / 2)) :
     0 < min 1 ((1 / 2 : ℝ) ^ (b - 1)) ∧
-      min 1 ((1 / 2 : ℝ) ^ (b - 1)) * (x ^ a / a) ≤ incompleteBeta x a b := by
+      min 1 ((1 / 2 : ℝ) ^ (b - 1)) * (x ^ a / a) ≤ TauCeti.incompleteBeta a b x := by
   refine ⟨lt_min one_pos (Real.rpow_pos_of_pos (by norm_num) _), ?_⟩
   have hx1 : x < 1 := by linarith [hx.2]
   have hmin : min 1 ((1 / 2 : ℝ) ^ (b - 1)) ≤ min 1 ((1 - x) ^ (b - 1)) := by
@@ -633,13 +607,13 @@ theorem min_one_half_rpow_mul_le_incompleteBeta {x a b : ℝ} (ha : 0 < a) (hb :
     (div_nonneg (Real.rpow_nonneg hx.1 a) ha.le)).trans
     (min_mul_rpow_div_le_incompleteBeta ha hb ⟨hx.1, hx1⟩)
 
-/-- Uniform positive-constant upper bound on $x \in [0, 1/2]$ comparing $B(x; a, b)$ with
-$x^a / a$: $B(x; a, b) \le \max(1, (1/2)^{b-1}) \frac{x^a}{a}$ with
+/-- Uniform positive-constant upper bound on $x \in [0, 1/2]$ comparing $B_x(a, b)$ with
+$x^a / a$: $B_x(a, b) \le \max(1, (1/2)^{b-1}) \frac{x^a}{a}$ with
 $\max(1, (1/2)^{b-1}) > 0$. -/
 theorem incompleteBeta_le_max_one_half_rpow_mul {x a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hx : x ∈ Icc (0 : ℝ) (1 / 2)) :
     0 < max 1 ((1 / 2 : ℝ) ^ (b - 1)) ∧
-      incompleteBeta x a b ≤ max 1 ((1 / 2 : ℝ) ^ (b - 1)) * (x ^ a / a) := by
+      TauCeti.incompleteBeta a b x ≤ max 1 ((1 / 2 : ℝ) ^ (b - 1)) * (x ^ a / a) := by
   refine ⟨lt_of_lt_of_le one_pos (le_max_left _ _), ?_⟩
   have hx1 : x < 1 := by linarith [hx.2]
   have hmax : max 1 ((1 - x) ^ (b - 1)) ≤ max 1 ((1 / 2 : ℝ) ^ (b - 1)) := by
@@ -650,9 +624,9 @@ theorem incompleteBeta_le_max_one_half_rpow_mul {x a b : ℝ} (ha : 0 < a) (hb :
   exact (incompleteBeta_le_max_mul_rpow_div ha hb ⟨hx.1, hx1⟩).trans
     (mul_le_mul_of_nonneg_right hmax (div_nonneg (Real.rpow_nonneg hx.1 a) ha.le))
 
-/-- Small-$x$ asymptotic $B(x; a, b) / (x^a / a) \to 1$ as $x \to 0^+$ for $a, b > 0$. -/
+/-- Small-$x$ asymptotic $B_x(a, b) / (x^a / a) \to 1$ as $x \to 0^+$ for $a, b > 0$. -/
 theorem tendsto_incompleteBeta_div_rpow_div {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    Tendsto (fun x : ℝ ↦ incompleteBeta x a b / (x ^ a / a)) (𝓝[>] 0) (𝓝 1) := by
+    Tendsto (fun x : ℝ ↦ TauCeti.incompleteBeta a b x / (x ^ a / a)) (𝓝[>] 0) (𝓝 1) := by
   have hpow_lim : Tendsto (fun x : ℝ ↦ (1 - x) ^ (b - 1)) (𝓝[>] (0 : ℝ)) (𝓝 1) := by
     have hc : ContinuousAt (fun x : ℝ ↦ (1 - x) ^ (b - 1)) 0 :=
       ContinuousAt.rpow_const (by fun_prop) (Or.inl (by norm_num))
@@ -730,14 +704,11 @@ private lemma tendsto_Gamma_add_div_Gamma_mul_rpow (a : ℝ) :
     have hst : ∀ {r : ℝ}, 0 < r →
         |log (Gamma r) - ((r - 1 / 2) * log r - r + log (2 * Real.pi) / 2)| ≤ 2 / r :=
       fun {r} hr ↦ by
-        have h := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := (r : ℂ)) (δ := Real.pi / 2)
-          Real.pi_div_two_pos (half_lt_self Real.pi_pos)
-          (by rw [Complex.arg_ofReal_of_nonneg hr.le, abs_zero]
-              exact (sub_pos.mpr (half_lt_self Real.pi_pos)).le)
-          (Complex.ofReal_ne_zero.mpr hr.ne')
-        rw [Complex.Gamma_ofReal, Complex.norm_real, norm_of_nonneg (Gamma_pos_of_pos hr).le,
-          Complex.norm_real, norm_of_nonneg hr.le, Complex.arg_ofReal_of_nonneg hr.le] at h
-        simpa using h
+        have hlt := TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (z := (r : ℂ))
+          (by simpa using hr.le) (Complex.ofReal_ne_zero.mpr hr.ne')
+        rw [TauCeti.stirlingRemainder_ofReal hr, Complex.norm_real, Complex.norm_real,
+          Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hr] at hlt
+        exact hlt.le.trans (by rw [div_le_div_iff₀ (by positivity) hr]; linarith)
     have hlog_div : log (1 + a / x) = log (x + a) - log x := by
       rw [show 1 + a / x = (x + a) / x by field_simp, log_div hxa.ne' hx0.ne']
     have hdiff_eq :

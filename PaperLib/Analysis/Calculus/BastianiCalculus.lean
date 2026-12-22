@@ -42,6 +42,12 @@ vector spaces, proved under standard Lean axioms.
   `BastianiDiff.contDiffOn_of_toLocalCompletion`, `BastianiDiff.contDiffOn_iff_toLocalCompletion`,
   `BastianiDiff.ContDiffOn.of_normed`, `BastianiDiff.ContDiff.of_normed`,
   `BastianiDiff.contDiff_top_coordSq_nat_pi`, `BastianiDiff.not_contDiff_one_abs`.
+
+## References
+
+* Philipp J. di Dio, *Linear Operators $T:\mathbb{R}[x_1,\dots,x_n]\to\mathbb{R}[x_1,\dots,x_n]$
+  and $K$-Positivity Preserver: A Short Review*, arXiv:2602.00967 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -798,7 +804,8 @@ private theorem contDiffOnNat_of_subtypeVal {F : Type v}
     intro E _ _ _ _ _ f s hs ⟨hfc, df, hdf_deriv, hdf_smooth⟩; classical
     have hmem : ∀ x ∈ s, ∀ v : E, df x v ∈ S := fun x hx v ↦
       hS.mem_of_tendsto (hasDirectionalDerivAt_iff_tendsto.mp (hdf_deriv x hx) v)
-        (Filter.Eventually.of_forall fun t ↦ S.smul_mem t⁻¹ (S.sub_mem (f (x + t • v)).2 (f x).2))
+        (Filter.Eventually.of_forall fun t ↦ S.smul_mem t⁻¹ (S.sub_mem (f (x +
+            t • v)).property (f x).property))
     let dg : E → E →L[ℝ] S := fun x ↦ if hx : x ∈ s then
       { toLinearMap := (df x).toLinearMap.codRestrict S (hmem x hx)
         cont := Topology.IsInducing.subtypeVal.continuous_iff.mpr (df x).continuous } else 0
@@ -818,7 +825,7 @@ variable {E : Type u} {F : Type v} [AddCommGroup E] [Module ℝ E] [TopologicalS
 -/
 theorem ContDiffOn.subtypeVal {S : Submodule ℝ F} {n : ℕ∞} {f : E → S} {s : Set E}
     (hf : ContDiffOn n f s) : ContDiffOn n (fun x ↦ (f x : F)) s :=
-  hf.clm_comp ⟨S.subtype, continuous_subtype_val⟩
+  hf.clm_comp ⟨S.subtype, continuous_subtypeVal⟩
 
 /-- For a closed submodule `S : Submodule ℝ F` and open `s`, `f : E → S` is `ContDiffOn n` on `s`
 iff `(x ↦ (f x : F))` is `ContDiffOn n` on `s`. -/
@@ -879,7 +886,7 @@ theorem contDiffOn_of_toLocalCompletion {p : SeminormFamily ℝ F ι} (hp : With
     rw [hJ_ind.continuous_iff]
     have hcoe : J ∘ e.symm = (Subtype.val : LinearMap.range J → _) := funext fun z ↦ by
       change (e (e.symm z) : ∀ i, (p i).LocalCompletion) = z; rw [e.apply_symm_apply]
-    rw [hcoe]; exact continuous_subtype_val
+    rw [hcoe]; exact continuous_subtypeVal
   let L_inv : LinearMap.range J →L[ℝ] F := ⟨e.symm.toLinearMap, he_symm_cont⟩
   have hf_pi : ContDiffOn n (fun x ↦ J (f x)) s := contDiffOn_pi.mpr hproj
   have hf_res := (hf_pi.codRestrict_submodule hJ_closed hs

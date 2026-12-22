@@ -48,6 +48,11 @@ variance criteria for Poissonian pair correlation:
   subsequence interpolation for Poissonian pair correlation.
 - `Real.ae_hasPoissonianPairCorrelation_Icc_of_mean_square_rpow`,
   `Real.isMetricPoissonian_of_mean_square_rpow`: localized and global metric `L²`-variance criteria.
+
+## References
+
+* Bo Tan, Zhen Zhang, Qing-Long Zhou, *Metric Poissonian Pair Correlation Property Part 1: The
+  Case \(n+\log n\)*, arXiv:2610.22836 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -441,29 +446,29 @@ private abbrev CutoffIdx : Type := {q : ℚ // 0 < q} × {k : ℕ // 1 ≤ k}
 
 private noncomputable def smoothCutoffMajorant (idx : CutoffIdx) : ℝ → ℝ :=
   Classical.choose (exists_smooth_even_majorant
-    (r := (idx.1.1 : ℝ)) (ε := 1 / (idx.2.1 : ℝ))
-    (Rat.cast_nonneg.mpr idx.1.2.le)
-    (by have : (0 : ℝ) < (idx.2.1 : ℝ) := Nat.cast_pos.mpr idx.2.2; positivity))
+    (r := (idx.1.val : ℝ)) (ε := 1 / (idx.2.val : ℝ))
+    (Rat.cast_nonneg.mpr idx.1.property.le)
+    (by have : (0 : ℝ) < (idx.2.val : ℝ) := Nat.cast_pos.mpr idx.2.property; positivity))
 
 private lemma smoothCutoffMajorant_spec (idx : CutoffIdx) :
     ContDiff ℝ ∞ (smoothCutoffMajorant idx) ∧
       HasCompactSupport (smoothCutoffMajorant idx) ∧
       Function.Even (smoothCutoffMajorant idx) ∧
       (∀ u, 0 ≤ smoothCutoffMajorant idx u) ∧
-      (∀ u ∈ Set.Icc (-(idx.1.1 : ℝ)) (idx.1.1 : ℝ), 1 ≤ smoothCutoffMajorant idx u) ∧
-      (∫ u : ℝ, smoothCutoffMajorant idx u) ≤ 2 * (idx.1.1 : ℝ) + 1 / (idx.2.1 : ℝ) := by
+      (∀ u ∈ Set.Icc (-(idx.1.val : ℝ)) (idx.1.val : ℝ), 1 ≤ smoothCutoffMajorant idx u) ∧
+      (∫ u : ℝ, smoothCutoffMajorant idx u) ≤ 2 * (idx.1.val : ℝ) + 1 / (idx.2.val : ℝ) := by
   have h := Classical.choose_spec (exists_smooth_even_majorant
-    (r := (idx.1.1 : ℝ)) (ε := 1 / (idx.2.1 : ℝ))
-    (Rat.cast_nonneg.mpr idx.1.2.le)
-    (by have : (0 : ℝ) < (idx.2.1 : ℝ) := Nat.cast_pos.mpr idx.2.2; positivity))
+    (r := (idx.1.val : ℝ)) (ε := 1 / (idx.2.val : ℝ))
+    (Rat.cast_nonneg.mpr idx.1.property.le)
+    (by have : (0 : ℝ) < (idx.2.val : ℝ) := Nat.cast_pos.mpr idx.2.property; positivity))
   rcases h with ⟨h1, h2, h3, h4, -, h6, -, -, h9⟩
   exact ⟨h1, h2, h3, h4, fun u hu ↦ (h6 u hu).ge, h9⟩
 
 private noncomputable def smoothCutoffMinorant (idx : CutoffIdx) : ℝ → ℝ :=
   Classical.choose (exists_smooth_even_minorant
-    (r := (idx.1.1 : ℝ)) (ε := 1 / (idx.2.1 : ℝ))
-    (Rat.cast_pos.mpr idx.1.2)
-    (by have : (0 : ℝ) < (idx.2.1 : ℝ) := Nat.cast_pos.mpr idx.2.2; positivity))
+    (r := (idx.1.val : ℝ)) (ε := 1 / (idx.2.val : ℝ))
+    (Rat.cast_pos.mpr idx.1.property)
+    (by have : (0 : ℝ) < (idx.2.val : ℝ) := Nat.cast_pos.mpr idx.2.property; positivity))
 
 private lemma smoothCutoffMinorant_spec (idx : CutoffIdx) :
     ContDiff ℝ ∞ (smoothCutoffMinorant idx) ∧
@@ -471,12 +476,12 @@ private lemma smoothCutoffMinorant_spec (idx : CutoffIdx) :
       Function.Even (smoothCutoffMinorant idx) ∧
       (∀ u, 0 ≤ smoothCutoffMinorant idx u) ∧
       (∀ u, smoothCutoffMinorant idx u ≤ 1) ∧
-      Function.support (smoothCutoffMinorant idx) ⊆ Set.Ioo (-(idx.1.1 : ℝ)) (idx.1.1 : ℝ) ∧
-      2 * (idx.1.1 : ℝ) - 1 / (idx.2.1 : ℝ) ≤ ∫ u : ℝ, smoothCutoffMinorant idx u := by
+      Function.support (smoothCutoffMinorant idx) ⊆ Set.Ioo (-(idx.1.val : ℝ)) (idx.1.val : ℝ) ∧
+      2 * (idx.1.val : ℝ) - 1 / (idx.2.val : ℝ) ≤ ∫ u : ℝ, smoothCutoffMinorant idx u := by
   have h := Classical.choose_spec (exists_smooth_even_minorant
-    (r := (idx.1.1 : ℝ)) (ε := 1 / (idx.2.1 : ℝ))
-    (Rat.cast_pos.mpr idx.1.2)
-    (by have : (0 : ℝ) < (idx.2.1 : ℝ) := Nat.cast_pos.mpr idx.2.2; positivity))
+    (r := (idx.1.val : ℝ)) (ε := 1 / (idx.2.val : ℝ))
+    (Rat.cast_pos.mpr idx.1.property)
+    (by have : (0 : ℝ) < (idx.2.val : ℝ) := Nat.cast_pos.mpr idx.2.property; positivity))
   rcases h with ⟨h1, h2, h3, h4, h5, -, h7, h8, -⟩
   exact ⟨h1, h2, h3, h4, h5, h7, h8⟩
 

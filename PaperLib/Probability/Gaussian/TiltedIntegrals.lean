@@ -7,7 +7,9 @@ module
 public import PaperLib.Probability.Distributions.RectifiedGaussian.Univariate
 public import PaperLib.Probability.GaussianTail.MillsRatio
 public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
-public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -54,6 +56,12 @@ Gaussian interval integrals in Lean with standard Lean axioms.
   `ProbabilityTheory.expShiftedOne_eq`, `ProbabilityTheory.expShiftedOne_eq_exp`,
   `ProbabilityTheory.expShiftedOne_eq_erfc`, `ProbabilityTheory.expShiftedTwo_eq`,
   `ProbabilityTheory.expShiftedTwo_eq_exp`, `ProbabilityTheory.expShiftedTwo_eq_erf`.
+
+## References
+
+* Shenjie Huang, Yichen Li, Cheng Chen, Mohammad Dehghani Soltani, Robert Henderson, et al.,
+  *Performance Analysis of SPAD-Based Optical Wireless Communication with OFDM*,
+  arXiv:2206.02062 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

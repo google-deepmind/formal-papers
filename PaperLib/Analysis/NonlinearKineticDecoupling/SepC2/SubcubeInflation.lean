@@ -30,7 +30,7 @@ open scoped ENNReal ContDiff SchwartzMap RealInnerProductSpace
 
 private lemma sum_subtype_finset_prod {α β : Type*} (s : Finset α) (t : Finset β)
     (g : α → β → ℝ≥0∞) :
-    (∑ p : {a // a ∈ s} × {b // b ∈ t}, g p.1.1 p.2.1) = ∑ a ∈ s, ∑ b ∈ t, g a b := by
+    (∑ p : {a // a ∈ s} × {b // b ∈ t}, g p.1.val p.2.val) = ∑ a ∈ s, ∑ b ∈ t, g a b := by
   rw [Fintype.sum_prod_type]
   trans ∑ a : ↥s, ∑ b : ↥t, g a b
   · rfl
@@ -522,21 +522,21 @@ private lemma ballInflation_body_pt_bound {k N : ℕ} {M c_eta A C_loc : ℝ}
         ENNReal.ofReal ((1 + ‖sepIV lu.1‖) ^ (-E * α)) *
           ENNReal.ofReal ((1 + ‖sepIV lu.2‖) ^ (-E_loc * α)) *
             (∑ p : {θ // θ ∈ S} × {m // m ∈ M_fin},
-              (ENNReal.ofReal |LinearMap.det (L_of p.1.1).toLinearMap|⁻¹ *
-                ∫⁻ z in (fun w ↦ c_Q + adjointCLE (L_of p.1.1) w) ''
-                  hypersurfaceCube (sepIV (p.2.1 + lu.2)) 1, ‖g p.1.1 z‖ₑ ^ q) *
-              (infTube (c_Q + adjointCLE (L_of p.1.1) (sepIV p.2.1) - (N : ℝ) • sepIV lu.1)
-                (modelUnitNormal η σ p.1.1) (R_tube * (N : ℝ))).indicator 1 x) ^ α := by
+              (ENNReal.ofReal |LinearMap.det (L_of p.1.val).toLinearMap|⁻¹ *
+                ∫⁻ z in (fun w ↦ c_Q + adjointCLE (L_of p.1.val) w) ''
+                  hypersurfaceCube (sepIV (p.2.val + lu.2)) 1, ‖g p.1.val z‖ₑ ^ q) *
+              (infTube (c_Q + adjointCLE (L_of p.1.val) (sepIV p.2.val) - (N : ℝ) • sepIV lu.1)
+                (modelUnitNormal η σ p.1.val) (R_tube * (N : ℝ))).indicator 1 x) ^ α := by
   intro E E_loc q α R_tube C_sub Q_cut L_of
   have hα0 : 0 < α := by positivity
   have hα1 : α ≤ 1 := div_le_one_of_le₀ (by linarith : (1 : ℝ) ≤ (k + 1 : ℝ)) (by positivity)
   let T_ind : (Fin (k + 2) → ℤ) → (Fin (k + 2) → ℤ) → ℝ≥0∞ := fun l u ↦
     ∑ p : {θ // θ ∈ S} × {m // m ∈ M_fin},
-      (ENNReal.ofReal |LinearMap.det (L_of p.1.1).toLinearMap|⁻¹ *
-        ∫⁻ z in (fun w ↦ c_Q + adjointCLE (L_of p.1.1) w) ''
-          hypersurfaceCube (sepIV (p.2.1 + u)) 1, ‖g p.1.1 z‖ₑ ^ q) *
-      (infTube (c_Q + adjointCLE (L_of p.1.1) (sepIV p.2.1) - (N : ℝ) • sepIV l)
-        (modelUnitNormal η σ p.1.1) (R_tube * (N : ℝ))).indicator 1 x
+      (ENNReal.ofReal |LinearMap.det (L_of p.1.val).toLinearMap|⁻¹ *
+        ∫⁻ z in (fun w ↦ c_Q + adjointCLE (L_of p.1.val) w) ''
+          hypersurfaceCube (sepIV (p.2.val + u)) 1, ‖g p.1.val z‖ₑ ^ q) *
+      (infTube (c_Q + adjointCLE (L_of p.1.val) (sepIV p.2.val) - (N : ℝ) • sepIV l)
+        (modelUnitNormal η σ p.1.val) (R_tube * (N : ℝ))).indicator 1 x
   have hsum_le : ∑ θ ∈ S, ENNReal.ofReal ((N : ℝ) ^ (-((k + 2 : ℕ) : ℝ))) *
         ∫⁻ y in Q_cut, ‖g θ y‖ₑ ^ q * ENNReal.ofReal (sepPolyWt E c_B (N : ℝ) y) ≤
       ENNReal.ofReal (C_sub * C_loc) *
@@ -651,7 +651,7 @@ private lemma ballInflation_body_lu_bound {k N : ℕ} {ε A C_t C_z C_MK ν : �
             (∑ p : {θ // θ ∈ Θ j} × {m // m ∈ M_fin},
               W j (lu j).2 p *
                 (infTube (a₀ j p - (N : ℝ) • sepIV (lu j).1)
-                  (modelUnitNormal η σ p.1.1) (R_tube * (N : ℝ))).indicator 1 x) ^ α) ≤
+                  (modelUnitNormal η σ p.1.val) (R_tube * (N : ℝ))).indicator 1 x) ^ α) ≤
     ENNReal.ofReal (C_MK * R_tube ^ (k + 2) * (N : ℝ) ^ ε) *
       ENNReal.ofReal (((N : ℝ) ^ 2) ^ (k + 2)) *
       (∏ j : Fin (k + 2),
@@ -671,15 +671,15 @@ private lemma ballInflation_body_lu_bound {k N : ℕ} {ε A C_t C_z C_MK ν : �
     ∑ p : {θ // θ ∈ Θ j} × {m // m ∈ M_fin},
       W j (lu j).2 p *
         (infTube (a₀ j p - (N : ℝ) • sepIV (lu j).1)
-          (modelUnitNormal η σ p.1.1) (R_tube * (N : ℝ))).indicator 1 x
+          (modelUnitNormal η σ p.1.val) (R_tube * (N : ℝ))).indicator 1 x
   have hRS : R_tube * (N : ℝ) ≤ (N : ℝ) ^ 2 := by nlinarith
   have hMK_app := hMK (R_tube * (N : ℝ)) ((N : ℝ) ^ 2) (by positivity) hRS
     (fun j ↦ {θ // θ ∈ Θ j} × {m // m ∈ M_fin})
     (fun j p ↦ a₀ j p - (N : ℝ) • sepIV (lu j).1)
-    (fun j p ↦ modelUnitNormal η σ p.1.1)
+    (fun j p ↦ modelUnitNormal η σ p.1.val)
     (fun j p ↦ W j (lu j).2 p)
-    (fun j p ↦ norm_modelUnitNormal η σ p.1.1)
-    (fun κ ↦ hdet (fun j ↦ (κ j).1.1) (fun j ↦ (κ j).1.2))
+    (fun j p ↦ norm_modelUnitNormal η σ p.1.val)
+    (fun κ ↦ hdet (fun j ↦ (κ j).1.val) (fun j ↦ (κ j).1.property))
     c_Q
   have hSR_le : ((N : ℝ) ^ 2 / (R_tube * (N : ℝ))) ^ ε ≤ (N : ℝ) ^ ε := by
     refine Real.rpow_le_rpow (by positivity) ?_ hε.le
@@ -1011,12 +1011,12 @@ private lemma ballInflation_body_mask {k N : ℕ} {ε M c_eta A ν C_z C_loc C_M
     ∑ θ ∈ Θ j, weightedCubeAvg E c_Q ((N : ℝ) ^ 2) q (f j θ) ^ q
   let a₀ : ∀ j : Fin (k + 2),
       ({θ // θ ∈ Θ j} × {m // m ∈ M_fin}) → EuclideanSpace ℝ (Fin (k + 2)) :=
-    fun _ p ↦ c_Q + adjointCLE (L_of p.1.1) (sepIV p.2.1)
+    fun _ p ↦ c_Q + adjointCLE (L_of p.1.val) (sepIV p.2.val)
   let W : ∀ (j : Fin (k + 2)), (Fin (k + 2) → ℤ) →
       ({θ // θ ∈ Θ j} × {m // m ∈ M_fin}) → ℝ≥0∞ := fun j u p ↦
-    ENNReal.ofReal |LinearMap.det (L_of p.1.1).toLinearMap|⁻¹ *
-      ∫⁻ z in (fun w ↦ c_Q + adjointCLE (L_of p.1.1) w) ''
-        hypersurfaceCube (sepIV (p.2.1 + u)) 1, ‖f j p.1.1 z‖ₑ ^ q
+    ENNReal.ofReal |LinearMap.det (L_of p.1.val).toLinearMap|⁻¹ *
+      ∫⁻ z in (fun w ↦ c_Q + adjointCLE (L_of p.1.val) w) ''
+        hypersurfaceCube (sepIV (p.2.val + u)) 1, ‖f j p.1.val z‖ₑ ^ q
   have hW_sum_le : ∀ (j : Fin (k + 2)) (u : Fin (k + 2) → ℤ),
       ∑ p : {θ // θ ∈ Θ j} × {m // m ∈ M_fin}, W j u p ≤
         ENNReal.ofReal (C_z ^ E * A ^ (k + 1) * C_t * (N : ℝ) ^ (k + 1) *
@@ -1047,13 +1047,13 @@ private lemma ballInflation_body_mask {k N : ℕ} {ε M c_eta A ν C_z C_loc C_M
         (∑ p : {θ // θ ∈ Θ j} × {m // m ∈ M_fin},
           W j (lu j).2 p *
           (infTube (a₀ j p - (N : ℝ) • sepIV (lu j).1)
-            (modelUnitNormal η σ p.1.1) (R_tube * (N : ℝ))).indicator 1 x) ^ α)
+            (modelUnitNormal η σ p.1.val) (R_tube * (N : ℝ))).indicator 1 x) ^ α)
   have hF_meas : ∀ lu, Measurable (F_lu lu) := fun lu ↦ by
     refine Finset.measurable_prod _ fun j _ ↦ ?_
     refine measurable_const.mul (Measurable.pow_const ?_ α)
     refine Finset.measurable_sum _ fun p _ ↦ ?_
     exact measurable_const.mul
-      (measurable_const.indicator (measurableSet_infTube (norm_modelUnitNormal η σ p.1.1)))
+      (measurable_const.indicator (measurableSet_infTube (norm_modelUnitNormal η σ p.1.val)))
   have hpt_all : ∀ b : Fin (k + 2) → Fin N,
       ∀ x ∈ hypersurfaceCube (subGridCenter c_Q N b) (N : ℝ),
         (∏ j : Fin (k + 2),
@@ -1072,7 +1072,7 @@ private lemma ballInflation_body_mask {k N : ℕ} {ε M c_eta A ν C_z C_loc C_M
               (∑ r : {θ // θ ∈ Θ j} × {m // m ∈ M_fin},
                 W j p.2 r *
                 (infTube (a₀ j r - (N : ℝ) • sepIV p.1)
-                  (modelUnitNormal η σ r.1.1) (R_tube * (N : ℝ))).indicator 1 x) ^ α := fun j ↦
+                  (modelUnitNormal η σ r.1.val) (R_tube * (N : ℝ))).indicator 1 x) ^ α := fun j ↦
       ballInflation_body_pt_bound hA hN hη hσ hC_loc c_Q (subGridCenter c_Q N b)
         M_fin (Θ j) (f j) (hsupp j) hr_pos.ne' ht_pos.ne'
         (fun θ hθ ↦ (hM_fin θ (hθ_bd j θ hθ)).1) hloc hx
@@ -1086,7 +1086,7 @@ private lemma ballInflation_body_mask {k N : ℕ} {ε M c_eta A ν C_z C_loc C_M
         (∑ r : {θ // θ ∈ Θ j} × {m // m ∈ M_fin},
           W j p.2 r *
           (infTube (a₀ j r - (N : ℝ) • sepIV p.1)
-            (modelUnitNormal η σ r.1.1) (R_tube * (N : ℝ))).indicator 1 x) ^ α)).symm
+            (modelUnitNormal η σ r.1.val) (R_tube * (N : ℝ))).indicator 1 x) ^ α)).symm
   have hsum_int := subgrid_lintegral_tsum_le hN c_Q ENNReal.ofReal_ne_top _ F_lu hF_meas hpt_all
   have hlat_prod := ballInflation_lat_prod_bound hA hC_t_pos hC_z hC_lat1 hC_lat2 hlat1_0 hlat2_0
   have hlu_bd : ∀ lu, ∫⁻ x in hypersurfaceCube c_Q ((N : ℝ) ^ 2), F_lu lu x ≤

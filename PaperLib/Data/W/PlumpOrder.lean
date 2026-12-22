@@ -57,6 +57,8 @@ established constructively without excluded middle or choice):
 - N. Kraus, F. Nordvall Forsberg, and C. Xu, *Connecting Constructive Notions of Ordinals in
   Homotopy Type Theory*, 46th International Symposium on Mathematical Foundations of Computer
   Science (MFCS 2021), LIPIcs 202. DOI: `10.4230/lipics.mfcs.2021.70`.
+* Andrew M. Pitts, S. C. Steenkamp, *Constructing Initial Algebras Using Inflationary
+  Iteration*, arXiv:2105.03252 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

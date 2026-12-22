@@ -813,7 +813,7 @@ private lemma piecewise_poly_ftc_and_l2 {m : ℕ} (hm : 0 < m) {x : Fin (m + 1) 
   refine ⟨v', hv'_mem, fun t ht ↦ ?_,
     lintegral_enorm_sq_eq_ofReal_sum_cells hm hx fun i t ht ↦ hv i t (Ioo_subset_Icc_self ht), ?_⟩
   · obtain ⟨i, hi⟩ := exists_grid_cell_of_mem_Icc hm hx ht
-    exact hstep i hi (hnode i.1 i.isLt.le)
+    exact hstep i hi (hnode i.val i.isLt.le)
   · rw [lintegral_enorm_sq_eq_ofReal_sum_cells hm hx hv'_cell]
     congr 1; exact Finset.sum_congr rfl fun i _ ↦ setIntegral_congr_fun measurableSet_Ioo fun r _ ↦
       by rw [((p i).hasDerivAt r).deriv]

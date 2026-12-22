@@ -43,6 +43,12 @@ layer counts $Z \ge 2$:
   `ProbabilityTheory.ZigguratPartition.tail_integral_eq`,
   `ProbabilityTheory.ZigguratPartition.strip_area_eq`
 * `ProbabilityTheory.exists_zigguratPartition`
+
+## References
+
+* Emil Løvbak, Frédéric Blondeel, Adam Lee, Lander Vanroye, Andreas Van Barel, et al.,
+  *Reversible random number generation for adjoint Monte Carlo simulation of the heat equation*,
+  arXiv:2302.02778 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +80,7 @@ structure ZigguratPartition (Z : ℕ) where
   yGrid_eq_exp : ∀ z : Fin Z, yGrid z.castSucc = Real.exp (-(xGrid z.castSucc) ^ 2 / 2)
   yGrid_last : yGrid (Fin.last Z) = 0
   upper_area_eq : ∀ z : Fin (Z - 1),
-    xGrid ⟨z.1 + 1, by omega⟩ * (yGrid ⟨z.1, by omega⟩ - yGrid ⟨z.1 + 1, by omega⟩) =
+    xGrid ⟨z.val + 1, by omega⟩ * (yGrid ⟨z.val, by omega⟩ - yGrid ⟨z.val + 1, by omega⟩) =
       layerArea
   base_area_eq :
     xGrid (Fin.last Z) * yGrid ⟨Z - 1, by omega⟩ = layerArea
@@ -118,18 +124,18 @@ theorem yGrid_pos {Z : ℕ} (P : ZigguratPartition Z) (z : Fin Z) :
 $\mathrm{Fin}(Z + 1)$. -/
 theorem strictAnti_yGrid {Z : ℕ} (P : ZigguratPartition Z) : StrictAnti P.yGrid := by
   intro i j hij
-  have hiZ : i.1 < Z := Nat.lt_of_lt_of_le hij (Fin.is_le j)
+  have hiZ : i.val < Z := Nat.lt_of_lt_of_le hij (Fin.is_le j)
   have hxij : P.xGrid i < P.xGrid j := P.strictMono_xGrid hij
-  rw [show i = (⟨i.1, hiZ⟩ : Fin Z).castSucc from rfl, P.yGrid_eq_exp ⟨i.1, hiZ⟩]
-  by_cases hjZ : j.1 < Z
-  · rw [show j = (⟨j.1, hjZ⟩ : Fin Z).castSucc from rfl, P.yGrid_eq_exp ⟨j.1, hjZ⟩,
+  rw [show i = (⟨i.val, hiZ⟩ : Fin Z).castSucc from rfl, P.yGrid_eq_exp ⟨i.val, hiZ⟩]
+  by_cases hjZ : j.val < Z
+  · rw [show j = (⟨j.val, hjZ⟩ : Fin Z).castSucc from rfl, P.yGrid_eq_exp ⟨j.val, hjZ⟩,
       Real.exp_lt_exp]
-    have hsq : (P.xGrid (⟨i.1, hiZ⟩ : Fin Z).castSucc) ^ 2 <
-        (P.xGrid (⟨j.1, hjZ⟩ : Fin Z).castSucc) ^ 2 := by
+    have hsq : (P.xGrid (⟨i.val, hiZ⟩ : Fin Z).castSucc) ^ 2 <
+        (P.xGrid (⟨j.val, hjZ⟩ : Fin Z).castSucc) ^ 2 := by
       rw [sq_lt_sq, abs_of_nonneg (P.xGrid_nonneg _), abs_of_nonneg (P.xGrid_nonneg _)]
       exact hxij
     exact div_lt_div_of_pos_right (neg_lt_neg hsq) two_pos
-  · have hjle : j.1 ≤ Z := Fin.is_le j
+  · have hjle : j.val ≤ Z := Fin.is_le j
     rw [show j = Fin.last Z from Fin.ext (by simp [Fin.last]; omega), P.yGrid_last]
     exact Real.exp_pos _
 
@@ -160,9 +166,9 @@ theorem tail_integral_eq {Z : ℕ} (P : ZigguratPartition Z) :
 /-- Unified strip area identity $x_{z+1}(y_z - y_{z+1}) = A$ for every $z \in \mathrm{Fin}\,Z$. -/
 theorem strip_area_eq {Z : ℕ} (P : ZigguratPartition Z) (z : Fin Z) :
     P.xGrid z.succ * (P.yGrid z.castSucc - P.yGrid z.succ) = P.layerArea := by
-  by_cases hz : z.1 + 1 < Z
-  · exact P.upper_area_eq ⟨z.1, Nat.lt_sub_of_add_lt hz⟩
-  · have hz_last : z.1 = Z - 1 := by omega
+  by_cases hz : z.val + 1 < Z
+  · exact P.upper_area_eq ⟨z.val, Nat.lt_sub_of_add_lt hz⟩
+  · have hz_last : z.val = Z - 1 := by omega
     rw [show z.succ = Fin.last Z from Fin.ext (by simp [Fin.succ, Fin.last, hz_last]; omega),
       show z.castSucc =
         ⟨Z - 1, Nat.lt_succ_of_lt (Nat.sub_lt (Nat.zero_lt_of_lt P.two_le) zero_lt_one)⟩
@@ -530,18 +536,18 @@ theorem exists_zigguratPartition {Z : ℕ} (hZ : 2 ≤ Z) :
     exists_zigguratUV_root Z hZ (Z - 1) le_rfl
   obtain ⟨_, hv_top, _, _, hprev⟩ := hsucc (Z - 2) hm1_succ
   let xGrid : Fin (Z + 1) → ℝ := fun i ↦
-    if i.1 = 0 then 0
-    else if i.1 < Z then zigguratU (Z - 1 - i.1) r_star
+    if i.val = 0 then 0
+    else if i.val < Z then zigguratU (Z - 1 - i.val) r_star
     else zigguratTailArea r_star / Real.exp (-r_star ^ 2 / 2)
   let yGrid : Fin (Z + 1) → ℝ := fun i ↦
-    if i.1 = 0 then 1
-    else if i.1 < Z then zigguratV (Z - 1 - i.1) r_star
+    if i.val = 0 then 1
+    else if i.val < Z then zigguratV (Z - 1 - i.val) r_star
     else 0
-  have hx_mid : ∀ {i : Fin (Z + 1)}, i.1 ≠ 0 → i.1 < Z →
-      xGrid i = zigguratU (Z - 1 - i.1) r_star := fun {i} h0 hZ' ↦ by
+  have hx_mid : ∀ {i : Fin (Z + 1)}, i.val ≠ 0 → i.val < Z →
+      xGrid i = zigguratU (Z - 1 - i.val) r_star := fun {i} h0 hZ' ↦ by
     dsimp [xGrid]; rw [ite_eq_right h0, ite_eq_left hZ']
-  have hy_mid : ∀ {i : Fin (Z + 1)}, i.1 ≠ 0 → i.1 < Z →
-      yGrid i = zigguratV (Z - 1 - i.1) r_star := fun {i} h0 hZ' ↦ by
+  have hy_mid : ∀ {i : Fin (Z + 1)}, i.val ≠ 0 → i.val < Z →
+      yGrid i = zigguratV (Z - 1 - i.val) r_star := fun {i} h0 hZ' ↦ by
     dsimp [yGrid]; rw [ite_eq_right h0, ite_eq_left hZ']
   have hx0 : xGrid 0 = 0 := ite_eq_left rfl
   have hy0 : yGrid 0 = 1 := ite_eq_left rfl
@@ -551,21 +557,21 @@ theorem exists_zigguratPartition {Z : ℕ} (hZ : 2 ≤ Z) :
     dsimp [yGrid, Fin.last]; rw [ite_eq_right (by omega), ite_eq_right (by omega)]
   have hx_lt_succ : ∀ i : Fin Z, xGrid i.castSucc < xGrid i.succ := by
     intro i
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have hk : Z - 1 - 1 < Z - 1 := by omega
       have h1_eq : xGrid i.succ = zigguratU (Z - 1 - 1) r_star := by
         rw [hx_mid (by simp) (by simp; omega)]; simp [hi0]
       rw [show i.castSucc = 0 from Fin.ext hi0, hx0, h1_eq]
       exact (hprev (Z - 1 - 1) hk).1
-    · by_cases hi_last : i.1 + 1 < Z
-      · rw [hx_mid hi0 i.2, hx_mid (by simp) hi_last]
-        set k : ℕ := Z - 1 - (i.1 + 1)
-        rw [show Z - 1 - (i.castSucc : Fin (Z + 1)).1 = k + 1 from by simp [k]; omega,
-          show Z - 1 - (i.succ : Fin (Z + 1)).1 = k from by simp [k]]
+    · by_cases hi_last : i.val + 1 < Z
+      · rw [hx_mid hi0 i.isLt, hx_mid (by simp) hi_last]
+        set k : ℕ := Z - 1 - (i.val + 1)
+        rw [show Z - 1 - (i.castSucc : Fin (Z + 1)).val = k + 1 from by simp [k]; omega,
+          show Z - 1 - (i.succ : Fin (Z + 1)).val = k from by simp [k]]
         exact (hprev k (by omega)).2.2.2 (by omega)
-      · have hi_eq : i.1 = Z - 1 := by omega
+      · have hi_eq : i.val = Z - 1 := by omega
         have h0_eq : xGrid i.castSucc = r_star := by
-          rw [hx_mid hi0 i.2]; simp [hi_eq, zigguratU_zero]
+          rw [hx_mid hi0 i.isLt]; simp [hi_eq, zigguratU_zero]
         have h1_eq : xGrid i.succ = zigguratTailArea r_star / Real.exp (-r_star ^ 2 / 2) := by
           rw [show i.succ = Fin.last Z from Fin.ext (by simp [hi_eq]; omega), hx_last]
         rw [h0_eq, h1_eq, lt_div_iff₀ (Real.exp_pos _), zigguratTailArea_eq_gaussianQ]
@@ -573,22 +579,22 @@ theorem exists_zigguratPartition {Z : ℕ} (hZ : 2 ≤ Z) :
           (mul_pos (Real.sqrt_pos.mpr (by positivity)) (gaussianQ_pos r_star))
   have hy_exp : ∀ z : Fin Z, yGrid z.castSucc = Real.exp (-(xGrid z.castSucc) ^ 2 / 2) := by
     intro z
-    by_cases hz0 : z.1 = 0
+    by_cases hz0 : z.val = 0
     · rw [show z.castSucc = 0 from Fin.ext hz0, hx0, hy0]; norm_num
-    · rw [hx_mid hz0 z.2, hy_mid hz0 z.2]
-      exact (hprev (Z - 1 - (z.castSucc : Fin (Z + 1)).1) (by simp; omega)).2.1
+    · rw [hx_mid hz0 z.isLt, hy_mid hz0 z.isLt]
+      exact (hprev (Z - 1 - (z.castSucc : Fin (Z + 1)).val) (by simp; omega)).2.1
   have hupper : ∀ z : Fin (Z - 1),
-      xGrid ⟨z.1 + 1, by omega⟩ * (yGrid ⟨z.1, by omega⟩ - yGrid ⟨z.1 + 1, by omega⟩) =
+      xGrid ⟨z.val + 1, by omega⟩ * (yGrid ⟨z.val, by omega⟩ - yGrid ⟨z.val + 1, by omega⟩) =
         zigguratTailArea r_star := by
     intro z
-    set k : ℕ := Z - 1 - (z.1 + 1)
+    set k : ℕ := Z - 1 - (z.val + 1)
     have hk : k < Z - 1 := by omega
-    have hy0' : yGrid ⟨z.1, by omega⟩ = zigguratV (k + 1) r_star := by
-      by_cases hz0 : z.1 = 0
-      · rw [show (⟨z.1, by omega⟩ : Fin (Z + 1)) = 0 from Fin.ext hz0, hy0,
+    have hy0' : yGrid ⟨z.val, by omega⟩ = zigguratV (k + 1) r_star := by
+      by_cases hz0 : z.val = 0
+      · rw [show (⟨z.val, by omega⟩ : Fin (Z + 1)) = 0 from Fin.ext hz0, hy0,
           show k + 1 = Z - 1 from by omega, ← hv_top]
       · rw [hy_mid hz0 (by simp; omega),
-          show Z - 1 - (⟨z.1, by omega⟩ : Fin (Z + 1)).1 = k + 1 from by simp [k]; omega]
+          show Z - 1 - (⟨z.val, by omega⟩ : Fin (Z + 1)).val = k + 1 from by simp [k]; omega]
     rw [hx_mid (by simp) (by simp; omega), hy0', hy_mid (by simp) (by simp; omega),
       (hprev k hk).2.2.1]
     field_simp [(hprev k hk).1.ne']; ring

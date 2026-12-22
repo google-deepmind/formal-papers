@@ -42,6 +42,8 @@ Sketched single-right-hand-side Karlson–Waldén backward-error estimator
   2002, `doi:10.1137/1.9780898718027`.
 - Å. Björck, *Numerical Methods for Least Squares Problems*, SIAM, Philadelphia, PA, 1996,
   `doi:10.1137/1.9781611971484`.
+* Eric Hallman, *A Variational Equation and Lower Bound for the Linear Least-Squares Backward
+  Error*, arXiv:2605.09211 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -1,18 +1,14 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import Mathlib.MeasureTheory.Integral.Prod
-public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
-public import Mathlib.Probability.CDF
-public import Mathlib.Probability.Distributions.Gaussian.Real
-public import Mathlib.Tactic
 public import PaperLib.Probability.CentralLimitTheorem.PrawitzSmoothing
-public import PaperLib.Probability.CentralLimitTheorem.FejerEsseen.Smoothing
 
-@[expose] public section
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.Prod
+
+public section
 
 /-!
 # Beurling–Vaaler–Prawitz Extremal Majorant and Minorant Kernel
@@ -31,22 +27,22 @@ namespace PaperLib.Probability.CentralLimitTheorem.BerryEsseen.PrawitzSmoothing
 
 /-- The imaginary (sine) weight in Prawitz's frequency-domain kernel:
 `(1 - u) * cot (π * u) + 1 / π`, written via `cos / sin`. -/
-noncomputable def prawitzSinWeight (u : ℝ) : ℝ :=
+@[expose] noncomputable def prawitzSinWeight (u : ℝ) : ℝ :=
   (1 - u) * (Real.cos (Real.pi * u) / Real.sin (Real.pi * u)) + 1 / Real.pi
 
 /-- The complex frequency-domain weight `(1 - u) + I * prawitzSinWeight u` in Prawitz's
 smoothing inequality. -/
-noncomputable def prawitzComplexWeight (u : ℝ) : ℂ :=
+@[expose] noncomputable def prawitzComplexWeight (u : ℝ) : ℂ :=
   ((1 - u : ℝ) : ℂ) + Complex.I * (prawitzSinWeight u : ℂ)
 
 /-- The Beurling–Vaaler–Prawitz bandlimited majorant of `1_{[0, ∞)}` at bandwidth `T`:
 `prawitzMajorant T x = 1 / 2 + ∫ u in 0..1, prawitzKernel u x T`. -/
-noncomputable def prawitzMajorant (T x : ℝ) : ℝ :=
+@[expose] noncomputable def prawitzMajorant (T x : ℝ) : ℝ :=
   1 / 2 + ∫ u in (0 : ℝ)..1, prawitzKernel u x T
 
 /-- The Beurling–Vaaler–Prawitz bandlimited minorant of `1_{(0, ∞)}` at bandwidth `T`:
 `prawitzMinorant T x = 1 - prawitzMajorant T (-x)`. -/
-noncomputable def prawitzMinorant (T x : ℝ) : ℝ :=
+@[expose] noncomputable def prawitzMinorant (T x : ℝ) : ℝ :=
   1 - prawitzMajorant T (-x)
 
 lemma prawitzKernel_eq_cos_add_sin {u : ℝ} (hu : u ∈ Set.Ioo (0 : ℝ) 1) (x T : ℝ) :

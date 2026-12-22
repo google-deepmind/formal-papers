@@ -80,6 +80,12 @@ for discrete maximum principles (DMPs) in Galerkin finite element discretization
   `Matrix.exists_posDef_not_isZMatrix_not_isMonotone_twoByTwo`,
   `Real.exists_obtuse_cot_add_cot_neg_witness`, `Real.exists_obtuse_cot_add_cot_pos_witness`,
   `FiniteElement.exists_galerkin_dmp_witness`.
+
+## References
+
+* Leonid Berezansky, Elena Braverman, *Exponential stability of systems of vector delay
+  differential equations with applications to second order equations*, arXiv:2101.04732 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

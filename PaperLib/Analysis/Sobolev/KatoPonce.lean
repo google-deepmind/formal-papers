@@ -53,6 +53,12 @@ exponentially damped `L^1(ℝ)` time-derivative bounds on `ℝ`.
   `TauCeti.l2NormReal_iteratedDerivCommutator_tame_cauchyProfile`,
   `TauCeti.l2NormReal_iteratedDeriv_mul_tame_cauchyProfile`,
   `TauCeti.deriv_l1Norm_exp_cauchyProfile_eq`
+
+## References
+
+* Young-Pil Choi, Dong-ha Kim, Dowan Koo, Eitan Tadmor, *Critical thresholds in pressureless
+  Euler--Poisson equations with background states*, arXiv:2402.12839 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

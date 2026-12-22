@@ -5,6 +5,7 @@ import PaperLib.Analysis.IntegralEquation.IntegroDifferential.Convolution
 import PaperLib.Analysis.PDE.LogarithmicLaplacian.ConvolutionMultiplier
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 
 /-!
@@ -41,6 +42,12 @@ inverse Bochner–Fourier transform on $L^1(E; H) + L^2(E; H)$.
 ## Formalization notes
 
 None.
+
+## References
+
+* Jae-Hwan Choi, Ildoo Kim, *Well-Posedness for Cauchy Problems with Singular Time-Measurable
+  Pseudo-Differential Operators in Quasi-decreasing Weighted $\mathrm{L}_2$-Spaces*,
+  arXiv:2608.19717 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -534,7 +541,7 @@ theorem exists_symm_nonneg_bochnerFourier_mollifier :
   have hF : bochnerFourier (χ : E → ℂ) = η := by
     change bochnerFourier ((ofCompactFourier ηS hηS_supp : 𝓢(E, ℂ)) : E → ℂ) = η
     rw [bochnerFourier_ofCompactFourier, hηS_coe]
-  refine ⟨χ, (ofCompactFourier ηS hηS_supp).2, fun ξ ↦ ?_, fun ξ ↦ ?_, fun x ↦ ?_, ?_, ?_⟩
+  refine ⟨χ, (ofCompactFourier ηS hηS_supp).property, fun ξ ↦ ?_, fun ξ ↦ ?_, fun x ↦ ?_, ?_, ?_⟩
   · rw [hF]; exact ⟨Complex.ofReal_im _, Real.smoothTransition.nonneg _⟩
   · rw [hF]; simp [η, η₀]
   · change bochnerFourierInvCLM E ℂ ηS (-x) = bochnerFourierInvCLM E ℂ ηS x
@@ -606,11 +613,13 @@ theorem exists_hasCompactFourierSupport_eLpNorm_sub_lt {p : ℝ≥0∞} [Fact (1
     {f : E → H} (hf : MemLp f p volume) {ε : ℝ} (hε : 0 < ε) :
     ∃ φ : 𝓢(E, H), HasCompactFourierSupport φ ∧
       eLpNorm (f - (φ : E → H)) p volume < ENNReal.ofReal ε := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   obtain ⟨_, ⟨φ, hφ, rfl⟩, hdist⟩ :=
     Metric.mem_closure_iff.1 (dense_toLp_compactFourierSubspace hp (hf.toLp f)) ε hε
-  rw [Lp.dist_def, eLpNorm_congr_ae (hf.coeFn_toLp.sub (φ.coeFn_toLp p volume))] at hdist
+  rw [Lp.dist_def,
+    eLpNorm_congr_ae (hf.coeFn_toLp.sub (φ.coeFn_toLp (p := p) hp0 volume))] at hdist
   exact ⟨φ, hφ, (ENNReal.lt_ofReal_iff_toReal_lt
-    (hf.sub (φ.memLp p volume)).eLpNorm_ne_top).mpr hdist⟩
+    (hf.sub (φ.memLp p hp0 volume)).eLpNorm_ne_top).mpr hdist⟩
 
 /-- **Countable `L²`-dense sequence**: when `H` is second-countable, there exists a sequence of
 compactly Fourier-supported Schwartz functions whose `L²` classes are dense in `Lp H 2 volume`. -/
@@ -625,14 +634,14 @@ theorem exists_countable_dense_hasCompactFourierSupport [SecondCountableTopology
     {f : Lp H 2 volume | ∃ φ : 𝓢(E, H), HasCompactFourierSupport φ ∧ φ.toLp 2 volume = f}
   have hS_dense : Dense S :=
     dense_toLp_compactFourierSubspace (E := E) (H := H) ENNReal.ofNat_ne_top
-  have : Nonempty S := ⟨0, 0, HasCompactFourierSupport.zero, rfl⟩
+  have : Nonempty S := ⟨0, 0, HasCompactFourierSupport.zero, map_zero (toLpCLM ℝ H 2 volume)⟩
   let seq : ℕ → S := TopologicalSpace.denseSeq S
-  choose φ hφ_supp hφ_eq using fun n : ℕ ↦ (seq n).2
+  choose φ hφ_supp hφ_eq using fun n : ℕ ↦ (seq n).property
   refine ⟨φ, hφ_supp, ?_⟩
   rw [show (Set.range fun n ↦ (φ n).toLp 2 volume) = Subtype.val '' Set.range seq by
     ext g; simp [hφ_eq]]
   exact fun f ↦ closure_minimal (fun g hg ↦ image_closure_subset_closure_image
-    continuous_subtype_val ⟨⟨g, hg⟩, TopologicalSpace.denseRange_denseSeq S ⟨g, hg⟩, rfl⟩)
+    continuous_subtypeVal ⟨⟨g, hg⟩, TopologicalSpace.denseRange_denseSeq S ⟨g, hg⟩, rfl⟩)
     isClosed_closure (hS_dense f)
 
 end BanachRange
@@ -809,7 +818,7 @@ private theorem borel_ball_eq_generateFrom_ratBox
       refine Set.Subset.antisymm (fun x hx ↦ ?_) (Set.iUnion₂_subset fun _ hS ↦ hS.2)
       obtain ⟨V, hV_open, rfl⟩ := isOpen_induced_iff.mp hW
       obtain ⟨ε, hε, hε_ball⟩ :=
-        Metric.isOpen_iff.mp (hV_open.inter Metric.isOpen_ball) (x : E) ⟨hx, x.2⟩
+        Metric.isOpen_iff.mp (hV_open.inter Metric.isOpen_ball) (x : E) ⟨hx, x.property⟩
       let d : ℕ := Module.finrank ℝ E
       let δ : ℝ := ε / (2 * ((d : ℝ) + 1))
       have hδ : 0 < δ := div_pos hε (by positivity)
@@ -866,7 +875,7 @@ private theorem borel_ball_eq_generateFrom_ratBox
     exact MeasurableSet.biUnion (hcnt.mono fun _ h ↦ h.1)
       fun _ hs ↦ MeasurableSpace.measurableSet_generateFrom hs.1
   · rintro _ ⟨a, bnd, -, rfl⟩
-    exact ((isOpen_ratBox b a bnd).preimage continuous_subtype_val).measurableSet
+    exact ((isOpen_ratBox b a bnd).preimage continuous_subtypeVal).measurableSet
 
 /-- **Countable separating family on balls**: for every `R > 0`, there is a sequence `φ` of
 Schwartz functions with `tsupport (bochnerFourier (φ n : E → ℂ)) ⊆ Metric.ball (0 : E) R`
@@ -892,8 +901,9 @@ theorem exists_countable_separating_hasCompactFourierSupport_ball {R : ℝ} (hR 
       hcs.toSchwartzMap (Complex.ofRealCLM.contDiff.comp hf)
   let pick : ℕ ⊕ VBox → 𝓢(E, ℂ)
     | Sum.inl k => toSch _ (radialFun_props hR k).1 (radialFun_props hR k).2.2
-    | Sum.inr v => toSch _ (boxFun_props b v.1.1 v.1.2.1 v.1.2.2).1
-        ((boxFun_props b v.1.1 v.1.2.1 v.1.2.2).2.2.trans (ratClosedBox_subset_ball b hR v.2))
+    | Sum.inr v => toSch _ (boxFun_props b v.val.1 v.val.2.1 v.val.2.2).1
+        ((boxFun_props b v.val.1 v.val.2.1 v.val.2.2).2.2.trans
+          (ratClosedBox_subset_ball b hR v.property))
   let φ : ℕ → 𝓢(E, ℂ) := fun n ↦ bochnerFourierInvCLM E ℂ (pick (e n))
   refine ⟨φ, fun n ↦ ?_, fun h hh_int hh_orth ↦ ?_⟩
   · have hF : bochnerFourier (φ n : E → ℂ) = (pick (e n) : E → ℂ) := by
@@ -905,10 +915,11 @@ theorem exists_countable_separating_hasCompactFourierSupport_ball {R : ℝ} (hR 
       rw [hcoe]
       exact (closure_mono fun ξ hξ ↦ by simpa using hξ).trans (radialFun_props (E := E) hR k).2.2
     · have hcoe : (pick (Sum.inr v) : E → ℂ) =
-          fun ξ ↦ (boxFun b v.1.1 v.1.2.1 v.1.2.2 ξ : ℂ) := rfl
+          fun ξ ↦ (boxFun b v.val.1 v.val.2.1 v.val.2.2 ξ : ℂ) := rfl
       rw [hcoe]
       exact (closure_mono fun ξ hξ ↦ by simpa using hξ).trans
-        ((boxFun_props b v.1.1 v.1.2.1 v.1.2.2).2.2.trans (ratClosedBox_subset_ball b hR v.2))
+        ((boxFun_props b v.val.1 v.val.2.1 v.val.2.2).2.2.trans
+          (ratClosedBox_subset_ball b hR v.property))
   · have horth_rad : ∀ k, ∫ ξ in Metric.ball (0 : E) R, h ξ * (radialFun R k ξ : ℂ) = 0 := by
       intro k
       obtain ⟨n, hn⟩ := he_surj (Sum.inl k)
@@ -1006,20 +1017,20 @@ theorem exists_countable_separating_hasCompactFourierSupport_ball {R : ℝ} (hR 
             exists_eq_right, Set.mem_sdiff]; tauto
         have hsub : Subtype.val '' s ⊆ Metric.ball (0 : E) R := Subtype.coe_image_subset _ _
         have hc_meas : MeasurableSet (Subtype.val '' sᶜ) :=
-          (MeasurableEmbedding.subtype_coe measurableSet_ball).measurableSet_image.mpr hs.compl
+          (MeasurableEmbedding.subtypeVal measurableSet_ball).measurableSet_image.mpr hs.compl
         have hadd := setIntegral_union (hcompl_eq ▸ disjoint_sdiff_self_right) hc_meas
           (hh_int.mono_set hsub) (hh_int.mono_set (Subtype.coe_image_subset _ _))
         rw [hcompl_eq, Set.union_sdiff_cancel hsub, h_ball_zero, h_int_s, zero_add] at hadd
         rw [← hcompl_eq] at hadd; exact hadd.symm
       · intro f hf_disj hf_meas hf_zero
         rw [Set.image_iUnion, integral_iUnion
-          (fun i ↦ (MeasurableEmbedding.subtype_coe measurableSet_ball).measurableSet_image.mpr
+          (fun i ↦ (MeasurableEmbedding.subtypeVal measurableSet_ball).measurableSet_image.mpr
             (hf_meas i))
           (fun i j hij ↦ (Set.disjoint_image_iff Subtype.coe_injective).mpr (hf_disj hij))
           (hh_int.mono_set (Set.iUnion_subset fun _ ↦ Subtype.coe_image_subset _ _))]
         simp [hf_zero]
     refine hh_int.ae_eq_zero_of_forall_setIntegral_eq_zero fun T hT _ ↦ ?_
-    have h0 := h_all_sub _ (hT.preimage measurable_subtype_coe)
+    have h0 := h_all_sub _ (hT.preimage measurable_subtypeVal)
     rw [Subtype.image_preimage_coe, Set.inter_comm] at h0
     rwa [Measure.restrict_restrict hT]
 

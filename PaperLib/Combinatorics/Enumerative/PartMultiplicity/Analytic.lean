@@ -45,6 +45,10 @@ $\mathbb{R}$ and $\mathbb{C}$.
   for $p_3(n)$, analytic $q$-Pochhammer cube product $((q; q)_\infty^3)^{-1}$, Jacobi cube
   reciprocity, real/complex specializations, and concrete witnesses at $q = 1 / 2$.
 
+## References
+
+* Ken Ono, Ajit Singh, *Remarks on MacMahon's q-series*, arXiv:2402.08783 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -599,10 +603,10 @@ private def strictChainProdEquiv (k : ℕ) :
     ({s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} × (Fin k → ℕ)) ≃
       {sm : (Fin k → ℕ) × (Fin k → ℕ) //
         StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i} where
-  toFun p := ⟨(p.1.1, fun i ↦ p.2 i + 1), p.1.2.1, p.1.2.2, fun _ ↦ Nat.succ_pos _⟩
-  invFun u := ⟨⟨u.1.1, u.2.1, u.2.2.1⟩, fun i ↦ u.1.2 i - 1⟩
+  toFun p := ⟨(p.1.val, fun i ↦ p.2 i + 1), p.1.property.1, p.1.property.2, fun _ ↦ Nat.succ_pos _⟩
+  invFun u := ⟨⟨u.val.1, u.property.1, u.property.2.1⟩, fun i ↦ u.val.2 i - 1⟩
   left_inv _ := Prod.ext (Subtype.ext rfl) (funext fun _ ↦ rfl)
-  right_inv u := Subtype.ext <| Prod.ext rfl <| funext fun i ↦ Nat.sub_add_cancel (u.2.2.2 i)
+  right_inv u := Subtype.ext <| Prod.ext rfl <| funext fun i ↦ Nat.sub_add_cancel (u.property.2.2 i)
 
 private lemma hasSum_fin_prod_geom_deriv {k : ℕ} {q : 𝕜} (hq : ‖q‖ < 1) {d : Fin k → ℕ}
     (hd : ∀ i, 1 ≤ d i) :
@@ -622,42 +626,45 @@ private lemma hasSum_weightFiber_of_bound (k n M : ℕ) (wfn : ℕ → ℕ)
     HasSum
       (fun u : {sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
           StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i} //
-          ∑ i, sm.1.2 i * wfn (sm.1.1 i) = n} ↦
-        ((∏ i, u.1.1.2 i : ℕ) : 𝕜) * q ^ (∑ i, u.1.1.2 i * wfn (u.1.1.1 i)))
+          ∑ i, sm.val.2 i * wfn (sm.val.1 i) = n} ↦
+        ((∏ i, u.val.val.2 i : ℕ) : 𝕜) * q ^ (∑ i, u.val.val.2 i * wfn (u.val.val.1 i)))
       (((∑ sm ∈ valid, ∏ i, sm.2 i : ℕ) : 𝕜) * q ^ n) := by
   intro valid
   let eqv : {sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
       StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i} //
-      ∑ i, sm.1.2 i * wfn (sm.1.1 i) = n} ≃ {sm // sm ∈ valid} :=
-    { toFun := fun u ↦ ⟨u.1.1, by
+      ∑ i, sm.val.2 i * wfn (sm.val.1 i) = n} ≃ {sm // sm ∈ valid} :=
+    { toFun := fun u ↦ ⟨u.val.val, by
         simp only [valid, Finset.mem_filter, Finset.mem_product, mem_strictChains,
           Fintype.mem_piFinset, Finset.mem_Icc]
-        refine ⟨⟨⟨u.1.2.1, fun i ↦ ⟨u.1.2.2.1 i, ?_⟩⟩, fun i ↦ ⟨u.1.2.2.2 i, ?_⟩⟩, u.2⟩
-        · have hle := u.2 ▸ Finset.single_le_sum
-            (f := fun j : Fin k ↦ u.1.1.2 j * wfn (u.1.1.1 j))
+        refine ⟨⟨⟨u.val.property.1, fun i ↦ ⟨u.val.property.2.1 i, ?_⟩⟩, fun i ↦
+            ⟨u.val.property.2.2 i, ?_⟩⟩, u.property⟩
+        · have hle := u.property ▸ Finset.single_le_sum
+            (f := fun j : Fin k ↦ u.val.val.2 j * wfn (u.val.val.1 j))
             (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-          exact (hwfn _ (u.1.2.2.1 i)).trans ((Nat.le_mul_of_pos_left _ (u.1.2.2.2 i)).trans hle)
-        · have hle := u.2 ▸ Finset.single_le_sum
-            (f := fun j : Fin k ↦ u.1.1.2 j * wfn (u.1.1.1 j))
+          exact (hwfn _ (u.val.property.2.1 i)).trans ((Nat.le_mul_of_pos_left _
+              (u.val.property.2.2 i)).trans hle)
+        · have hle := u.property ▸ Finset.single_le_sum
+            (f := fun j : Fin k ↦ u.val.val.2 j * wfn (u.val.val.1 j))
             (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-          have hpos : 0 < wfn (u.1.1.1 i) := (u.1.2.2.1 i).trans (hwfn _ (u.1.2.2.1 i))
+          have hpos : 0 < wfn (u.val.val.1 i) :=
+              (u.val.property.2.1 i).trans (hwfn _ (u.val.property.2.1 i))
           exact ((Nat.le_mul_of_pos_right _ hpos).trans hle).trans hM⟩
       invFun := fun v ↦
-        let hv := Finset.mem_filter.mp v.2
+        let hv := Finset.mem_filter.mp v.property
         let hp := Finset.mem_product.mp hv.1
         let hs := mem_strictChains.mp hp.1
         let hm := Fintype.mem_piFinset.mp hp.2
-        ⟨⟨v.1, hs.1, fun i ↦ (hs.2 i).1, fun i ↦ (Finset.mem_Icc.mp (hm i)).1⟩, hv.2⟩
+        ⟨⟨v.val, hs.1, fun i ↦ (hs.2 i).1, fun i ↦ (Finset.mem_Icc.mp (hm i)).1⟩, hv.2⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl }
   rw [← eqv.symm.hasSum_iff]
   have hval : (∑ v : {sm // sm ∈ valid},
-      ((∏ i, v.1.2 i : ℕ) : 𝕜) * q ^ (∑ i, v.1.2 i * wfn (v.1.1 i))) =
+      ((∏ i, v.val.2 i : ℕ) : 𝕜) * q ^ (∑ i, v.val.2 i * wfn (v.val.1 i))) =
       ((∑ sm ∈ valid, ∏ i, sm.2 i : ℕ) : 𝕜) * q ^ n := by
     calc (∑ v : {sm // sm ∈ valid},
-          ((∏ i, v.1.2 i : ℕ) : 𝕜) * q ^ (∑ i, v.1.2 i * wfn (v.1.1 i)))
-        = ∑ v : {sm // sm ∈ valid}, ((∏ i, v.1.2 i : ℕ) : 𝕜) * q ^ n :=
-          Finset.sum_congr rfl fun v _ ↦ by rw [(Finset.mem_filter.mp v.2).2]
+          ((∏ i, v.val.2 i : ℕ) : 𝕜) * q ^ (∑ i, v.val.2 i * wfn (v.val.1 i)))
+        = ∑ v : {sm // sm ∈ valid}, ((∏ i, v.val.2 i : ℕ) : 𝕜) * q ^ n :=
+          Finset.sum_congr rfl fun v _ ↦ by rw [(Finset.mem_filter.mp v.property).2]
       _ = ((∑ sm ∈ valid, ∏ i, sm.2 i : ℕ) : 𝕜) * q ^ n := by
           rw [Finset.sum_coe_sort valid (fun sm ↦ ((∏ i, sm.2 i : ℕ) : 𝕜) * q ^ n),
             ← Finset.sum_mul, Nat.cast_sum]
@@ -667,8 +674,8 @@ private lemma hasSum_weightFiber_partMult (k n : ℕ) (q : 𝕜) :
     HasSum
       (fun u : {sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
           StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i} //
-          ∑ i, sm.1.2 i * sm.1.1 i = n} ↦
-        ((∏ i, u.1.1.2 i : ℕ) : 𝕜) * q ^ (∑ i, u.1.1.2 i * u.1.1.1 i))
+          ∑ i, sm.val.2 i * sm.val.1 i = n} ↦
+        ((∏ i, u.val.val.2 i : ℕ) : 𝕜) * q ^ (∑ i, u.val.val.2 i * u.val.val.1 i))
       ((partMultSum k n : 𝕜) * q ^ n) := by
   have h := hasSum_weightFiber_of_bound k n n id (fun _ _ ↦ le_rfl) le_rfl q
   have hsum : (∑ sm ∈ (strictChains k n ×ˢ Fintype.piFinset fun _ : Fin k ↦ Finset.Icc 1 n).filter
@@ -682,8 +689,8 @@ private lemma hasSum_weightFiber_oddPartMult (k n : ℕ) (q : 𝕜) :
     HasSum
       (fun u : {sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
           StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i} //
-          ∑ i, sm.1.2 i * (2 * sm.1.1 i - 1) = n} ↦
-        ((∏ i, u.1.1.2 i : ℕ) : 𝕜) * q ^ (∑ i, u.1.1.2 i * (2 * u.1.1.1 i - 1)))
+          ∑ i, sm.val.2 i * (2 * sm.val.1 i - 1) = n} ↦
+        ((∏ i, u.val.val.2 i : ℕ) : 𝕜) * q ^ (∑ i, u.val.val.2 i * (2 * u.val.val.1 i - 1)))
       ((oddPartMultSum k n : 𝕜) * q ^ n) := by
   have h := hasSum_weightFiber_of_bound k n (2 * n) (fun x ↦ 2 * x - 1)
     (fun _ hx ↦ by omega) (by omega) q
@@ -700,16 +707,16 @@ private lemma summable_real_strictChainTuple_of_fiber {k : ℕ} {wfn : ℕ → �
     (hfib : ∀ n (r : ℝ), HasSum
       (fun u : {sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
           StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i} //
-          ∑ i, sm.1.2 i * wfn (sm.1.1 i) = n} ↦
-        ((∏ i, u.1.1.2 i : ℕ) : ℝ) * r ^ (∑ i, u.1.1.2 i * wfn (u.1.1.1 i)))
+          ∑ i, sm.val.2 i * wfn (sm.val.1 i) = n} ↦
+        ((∏ i, u.val.val.2 i : ℕ) : ℝ) * r ^ (∑ i, u.val.val.2 i * wfn (u.val.val.1 i)))
       ((c n : ℝ) * r ^ n))
     {r : ℝ} (hr0 : 0 ≤ r) (hc : Summable fun n : ℕ ↦ (c n : ℝ) * r ^ n) :
     Summable fun sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
         StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i} ↦
-      ((∏ i, sm.1.2 i : ℕ) : ℝ) * r ^ (∑ i, sm.1.2 i * wfn (sm.1.1 i)) := by
+      ((∏ i, sm.val.2 i : ℕ) : ℝ) * r ^ (∑ i, sm.val.2 i * wfn (sm.val.1 i)) := by
   rw [← (Equiv.sigmaFiberEquiv (fun sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
       StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i} ↦
-      ∑ i, sm.1.2 i * wfn (sm.1.1 i))).summable_iff]
+      ∑ i, sm.val.2 i * wfn (sm.val.1 i))).summable_iff]
   refine (summable_sigma_of_nonneg fun _ ↦
     mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hr0 _)).mpr
     ⟨fun n ↦ (hfib n r).summable, hc.congr fun n ↦ (hfib n r).tsum_eq.symm⟩
@@ -720,7 +727,7 @@ $\sum_{s, m} (\prod_i m_i)\, q^{\sum_i m_i s_i}$ on $\lVert q \rVert < 1$ over a
 theorem summable_norm_strictChainTuple_partMult (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     Summable fun sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
         StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i} ↦
-      ‖((∏ i, sm.1.2 i : ℕ) : 𝕜) * q ^ (∑ i, sm.1.2 i * sm.1.1 i)‖ := by
+      ‖((∏ i, sm.val.2 i : ℕ) : 𝕜) * q ^ (∑ i, sm.val.2 i * sm.val.1 i)‖ := by
   have hqn : ‖‖q‖‖ < 1 := by rwa [Real.norm_of_nonneg (norm_nonneg q)]
   refine (summable_real_strictChainTuple_of_fiber (wfn := id) (hasSum_weightFiber_partMult k)
     (norm_nonneg q) (summable_partMultSum_mul_pow (𝕜 := ℝ) k hqn)).of_nonneg_of_le
@@ -734,7 +741,7 @@ field `𝕜`. -/
 theorem summable_norm_strictChainTuple_oddPartMult (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     Summable fun sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
         StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i} ↦
-      ‖((∏ i, sm.1.2 i : ℕ) : 𝕜) * q ^ (∑ i, sm.1.2 i * (2 * sm.1.1 i - 1))‖ := by
+      ‖((∏ i, sm.val.2 i : ℕ) : 𝕜) * q ^ (∑ i, sm.val.2 i * (2 * sm.val.1 i - 1))‖ := by
   have hqn : ‖‖q‖‖ < 1 := by rwa [Real.norm_of_nonneg (norm_nonneg q)]
   refine (summable_real_strictChainTuple_of_fiber (wfn := fun x ↦ 2 * x - 1)
     (hasSum_weightFiber_oddPartMult k) (norm_nonneg q)
@@ -747,33 +754,33 @@ private lemma summable_norm_strictChain_of_tuple {k : ℕ} {wfn : ℕ → ℕ}
     (hwfn : ∀ x, 1 ≤ x → 1 ≤ wfn x) {q : 𝕜} (hq : ‖q‖ < 1)
     (htuple : Summable fun sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
         StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i} ↦
-      ((∏ i, sm.1.2 i : ℕ) : ℝ) * ‖q‖ ^ (∑ i, sm.1.2 i * wfn (sm.1.1 i))) :
+      ((∏ i, sm.val.2 i : ℕ) : ℝ) * ‖q‖ ^ (∑ i, sm.val.2 i * wfn (sm.val.1 i))) :
     Summable fun s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} ↦
-      ‖∏ i, q ^ wfn (s.1 i) / (1 - q ^ wfn (s.1 i)) ^ 2‖ := by
+      ‖∏ i, q ^ wfn (s.val i) / (1 - q ^ wfn (s.val i)) ^ 2‖ := by
   have hprod : Summable fun p : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} × (Fin k → ℕ) ↦
-      ((∏ i, (p.2 i + 1) : ℕ) : ℝ) * ‖q‖ ^ (∑ i, (p.2 i + 1) * wfn (p.1.1 i)) :=
+      ((∏ i, (p.2 i + 1) : ℕ) : ℝ) * ‖q‖ ^ (∑ i, (p.2 i + 1) * wfn (p.1.val i)) :=
     (strictChainProdEquiv k).summable_iff.mpr htuple
   have hdom : Summable fun s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} ↦
-      ∑' m : Fin k → ℕ, ((∏ i, (m i + 1) : ℕ) : ℝ) * ‖q‖ ^ (∑ i, (m i + 1) * wfn (s.1 i)) :=
+      ∑' m : Fin k → ℕ, ((∏ i, (m i + 1) : ℕ) : ℝ) * ‖q‖ ^ (∑ i, (m i + 1) * wfn (s.val i)) :=
     ((summable_prod_of_nonneg fun _ ↦
       mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (norm_nonneg q) _)).mp hprod).2
   have hqn : ‖‖q‖‖ < 1 := by rwa [Real.norm_of_nonneg (norm_nonneg q)]
   refine hdom.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun s ↦ ?_
-  have hd : ∀ i : Fin k, 1 ≤ wfn (s.1 i) := fun i ↦ hwfn _ (s.2.2 i)
+  have hd : ∀ i : Fin k, 1 ≤ wfn (s.val i) := fun i ↦ hwfn _ (s.property.2 i)
   rw [(hasSum_fin_prod_geom_deriv (𝕜 := ℝ) hqn hd).tsum_eq, norm_prod]
   refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_
   rw [norm_div, norm_pow, norm_pow]
-  have hpos : 0 < 1 - ‖q‖ ^ wfn (s.1 i) :=
+  have hpos : 0 < 1 - ‖q‖ ^ wfn (s.val i) :=
     sub_pos.mpr (pow_lt_one₀ (norm_nonneg q) hq (by have := hd i; omega))
   exact div_le_div_of_nonneg_left (pow_nonneg (norm_nonneg q) _) (pow_pos hpos 2)
-    (pow_le_pow_left₀ hpos.le (one_sub_norm_pow_le_norm_one_sub_pow q (wfn (s.1 i))) 2)
+    (pow_le_pow_left₀ hpos.le (one_sub_norm_pow_le_norm_one_sub_pow q (wfn (s.val i))) 2)
 
 /-- Absolute summability of the strict-chain rational series
 $\sum_{0 < s_1 < \dots < s_k} \prod_{i = 1}^k \frac{q^{s_i}}{(1 - q^{s_i})^2}$ on
 $\lVert q \rVert < 1$ over any normed field `𝕜`. -/
 theorem summable_norm_strictChain_partMult (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     Summable fun s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} ↦
-      ‖∏ i, q ^ s.1 i / (1 - q ^ s.1 i) ^ 2‖ := by
+      ‖∏ i, q ^ s.val i / (1 - q ^ s.val i) ^ 2‖ := by
   have hqn : ‖‖q‖‖ < 1 := by rwa [Real.norm_of_nonneg (norm_nonneg q)]
   exact summable_norm_strictChain_of_tuple (wfn := id) (fun _ hx ↦ hx) hq
     (summable_real_strictChainTuple_of_fiber (wfn := id) (hasSum_weightFiber_partMult k)
@@ -784,7 +791,7 @@ $\sum_{0 < s_1 < \dots < s_k} \prod_{i = 1}^k \frac{q^{2 s_i - 1}}{(1 - q^{2 s_i
 $\lVert q \rVert < 1$ over any normed field `𝕜`. -/
 theorem summable_norm_strictChain_oddPartMult (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     Summable fun s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} ↦
-      ‖∏ i, q ^ (2 * s.1 i - 1) / (1 - q ^ (2 * s.1 i - 1)) ^ 2‖ := by
+      ‖∏ i, q ^ (2 * s.val i - 1) / (1 - q ^ (2 * s.val i - 1)) ^ 2‖ := by
   have hqn : ‖‖q‖‖ < 1 := by rwa [Real.norm_of_nonneg (norm_nonneg q)]
   exact summable_norm_strictChain_of_tuple (wfn := fun x ↦ 2 * x - 1) (fun _ hx ↦ by omega) hq
     (summable_real_strictChainTuple_of_fiber (wfn := fun x ↦ 2 * x - 1)
@@ -800,10 +807,10 @@ $\lVert q \rVert < 1$ in a complete normed field `𝕜`. -/
 theorem tsum_strictChain_mul_pow_eq_partMultSeriesEval (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     (∑' sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
         StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i},
-      ((∏ i, sm.1.2 i : ℕ) : 𝕜) * q ^ (∑ i, sm.1.2 i * sm.1.1 i)) =
+      ((∏ i, sm.val.2 i : ℕ) : 𝕜) * q ^ (∑ i, sm.val.2 i * sm.val.1 i)) =
       partMultSeriesEval k q := by
   have hsum := (summable_norm_strictChainTuple_partMult k hq).of_norm
-  have hfib := hsum.hasSum.tsum_fiberwise fun sm ↦ ∑ i, sm.1.2 i * sm.1.1 i
+  have hfib := hsum.hasSum.tsum_fiberwise fun sm ↦ ∑ i, sm.val.2 i * sm.val.1 i
   rw [← hfib.tsum_eq, partMultSeriesEval_def]
   exact tsum_congr fun n ↦ (hasSum_weightFiber_partMult k n q).tsum_eq
 
@@ -811,16 +818,16 @@ theorem tsum_strictChain_mul_pow_eq_partMultSeriesEval (k : ℕ) {q : 𝕜} (hq 
 $\lVert q \rVert < 1$ in a complete normed field `𝕜`. -/
 theorem hasSum_strictChain_partMultSeriesEval (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     HasSum (fun s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} ↦
-      ∏ i, q ^ s.1 i / (1 - q ^ s.1 i) ^ 2)
+      ∏ i, q ^ s.val i / (1 - q ^ s.val i) ^ 2)
       (partMultSeriesEval k q) := by
   have htuple := (summable_norm_strictChainTuple_partMult k hq).of_norm
   have hprod : Summable fun p : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} × (Fin k → ℕ) ↦
-      ((∏ i, (p.2 i + 1) : ℕ) : 𝕜) * q ^ (∑ i, (p.2 i + 1) * p.1.1 i) :=
+      ((∏ i, (p.2 i + 1) : ℕ) : 𝕜) * q ^ (∑ i, (p.2 i + 1) * p.1.val i) :=
     (strictChainProdEquiv k).summable_iff.mpr htuple
   have hf : ∀ s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i},
-      HasSum (fun m : Fin k → ℕ ↦ ((∏ i, (m i + 1) : ℕ) : 𝕜) * q ^ (∑ i, (m i + 1) * s.1 i))
-        (∏ i, q ^ s.1 i / (1 - q ^ s.1 i) ^ 2) :=
-    fun s ↦ hasSum_fin_prod_geom_deriv hq s.2.2
+      HasSum (fun m : Fin k → ℕ ↦ ((∏ i, (m i + 1) : ℕ) : 𝕜) * q ^ (∑ i, (m i + 1) * s.val i))
+        (∏ i, q ^ s.val i / (1 - q ^ s.val i) ^ 2) :=
+    fun s ↦ hasSum_fin_prod_geom_deriv hq s.property.2
   rw [← tsum_strictChain_mul_pow_eq_partMultSeriesEval k hq, ← (strictChainProdEquiv k).tsum_eq]
   exact hprod.hasSum.prod_fiberwise hf
 
@@ -829,7 +836,7 @@ normed field `𝕜`,
 $\sum_{0 < s_1 < \dots < s_k} \prod_{i = 1}^k \frac{q^{s_i}}{(1 - q^{s_i})^2} = A_k(q)$. -/
 theorem tsum_strictChain_prod_eq_partMultSeriesEval (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     (∑' s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i},
-      ∏ i, q ^ s.1 i / (1 - q ^ s.1 i) ^ 2) = partMultSeriesEval k q :=
+      ∏ i, q ^ s.val i / (1 - q ^ s.val i) ^ 2) = partMultSeriesEval k q :=
   (hasSum_strictChain_partMultSeriesEval k hq).tsum_eq
 
 /-- **Analytic strict-chain identity (single-fraction form)**: for $\lVert q \rVert < 1$ in a
@@ -837,7 +844,7 @@ complete normed field `𝕜`,
 $\sum_{0 < s_1 < \dots < s_k} \frac{q^{\sum_i s_i}}{\prod_i (1 - q^{s_i})^2} = A_k(q)$. -/
 theorem tsum_strictChain_div_eq_partMultSeriesEval (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     (∑' s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i},
-      q ^ (∑ i, s.1 i) / ∏ i, (1 - q ^ s.1 i) ^ 2) = partMultSeriesEval k q := by
+      q ^ (∑ i, s.val i) / ∏ i, (1 - q ^ s.val i) ^ 2) = partMultSeriesEval k q := by
   rw [← tsum_strictChain_prod_eq_partMultSeriesEval k hq]
   exact tsum_congr fun s ↦ by rw [Finset.prod_div_distrib, Finset.prod_pow_eq_pow_sum]
 
@@ -846,10 +853,10 @@ $\lVert q \rVert < 1$ in a complete normed field `𝕜`. -/
 theorem tsum_strictChain_mul_pow_eq_oddPartMultSeriesEval (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     (∑' sm : {sm : (Fin k → ℕ) × (Fin k → ℕ) //
         StrictMono sm.1 ∧ (∀ i, 1 ≤ sm.1 i) ∧ ∀ i, 1 ≤ sm.2 i},
-      ((∏ i, sm.1.2 i : ℕ) : 𝕜) * q ^ (∑ i, sm.1.2 i * (2 * sm.1.1 i - 1))) =
+      ((∏ i, sm.val.2 i : ℕ) : 𝕜) * q ^ (∑ i, sm.val.2 i * (2 * sm.val.1 i - 1))) =
       oddPartMultSeriesEval k q := by
   have hsum := (summable_norm_strictChainTuple_oddPartMult k hq).of_norm
-  have hfib := hsum.hasSum.tsum_fiberwise fun sm ↦ ∑ i, sm.1.2 i * (2 * sm.1.1 i - 1)
+  have hfib := hsum.hasSum.tsum_fiberwise fun sm ↦ ∑ i, sm.val.2 i * (2 * sm.val.1 i - 1)
   rw [← hfib.tsum_eq, oddPartMultSeriesEval_def]
   exact tsum_congr fun n ↦ (hasSum_weightFiber_oddPartMult k n q).tsum_eq
 
@@ -857,18 +864,18 @@ theorem tsum_strictChain_mul_pow_eq_oddPartMultSeriesEval (k : ℕ) {q : 𝕜} (
 `oddPartMultSeriesEval k q` on $\lVert q \rVert < 1$ in a complete normed field `𝕜`. -/
 theorem hasSum_strictChain_oddPartMultSeriesEval (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     HasSum (fun s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} ↦
-      ∏ i, q ^ (2 * s.1 i - 1) / (1 - q ^ (2 * s.1 i - 1)) ^ 2)
+      ∏ i, q ^ (2 * s.val i - 1) / (1 - q ^ (2 * s.val i - 1)) ^ 2)
       (oddPartMultSeriesEval k q) := by
   have htuple := (summable_norm_strictChainTuple_oddPartMult k hq).of_norm
   have hprod : Summable fun p : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i} × (Fin k → ℕ) ↦
-      ((∏ i, (p.2 i + 1) : ℕ) : 𝕜) * q ^ (∑ i, (p.2 i + 1) * (2 * p.1.1 i - 1)) :=
+      ((∏ i, (p.2 i + 1) : ℕ) : 𝕜) * q ^ (∑ i, (p.2 i + 1) * (2 * p.1.val i - 1)) :=
     (strictChainProdEquiv k).summable_iff.mpr htuple
   have hf : ∀ s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i},
       HasSum
         (fun m : Fin k → ℕ ↦
-          ((∏ i, (m i + 1) : ℕ) : 𝕜) * q ^ (∑ i, (m i + 1) * (2 * s.1 i - 1)))
-        (∏ i, q ^ (2 * s.1 i - 1) / (1 - q ^ (2 * s.1 i - 1)) ^ 2) :=
-    fun s ↦ hasSum_fin_prod_geom_deriv hq fun i ↦ by have := s.2.2 i; omega
+          ((∏ i, (m i + 1) : ℕ) : 𝕜) * q ^ (∑ i, (m i + 1) * (2 * s.val i - 1)))
+        (∏ i, q ^ (2 * s.val i - 1) / (1 - q ^ (2 * s.val i - 1)) ^ 2) :=
+    fun s ↦ hasSum_fin_prod_geom_deriv hq fun i ↦ by have := s.property.2 i; omega
   rw [← tsum_strictChain_mul_pow_eq_oddPartMultSeriesEval k hq,
     ← (strictChainProdEquiv k).tsum_eq]
   exact hprod.hasSum.prod_fiberwise hf
@@ -879,7 +886,7 @@ $\sum_{0 < s_1 < \dots < s_k} \prod_{i = 1}^k \frac{q^{2 s_i - 1}}{(1 - q^{2 s_i
 C_k(q)$. -/
 theorem tsum_strictChain_prod_eq_oddPartMultSeriesEval (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     (∑' s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i},
-      ∏ i, q ^ (2 * s.1 i - 1) / (1 - q ^ (2 * s.1 i - 1)) ^ 2) =
+      ∏ i, q ^ (2 * s.val i - 1) / (1 - q ^ (2 * s.val i - 1)) ^ 2) =
       oddPartMultSeriesEval k q :=
   (hasSum_strictChain_oddPartMultSeriesEval k hq).tsum_eq
 
@@ -889,17 +896,18 @@ $\sum_{0 < s_1 < \dots < s_k} \frac{q^{(\sum_i 2 s_i) - k}}{\prod_i (1 - q^{2 s_
 C_k(q)$. -/
 theorem tsum_strictChain_div_eq_oddPartMultSeriesEval (k : ℕ) {q : 𝕜} (hq : ‖q‖ < 1) :
     (∑' s : {s : Fin k → ℕ // StrictMono s ∧ ∀ i, 1 ≤ s i},
-      q ^ ((∑ i, 2 * s.1 i) - k) / ∏ i, (1 - q ^ (2 * s.1 i - 1)) ^ 2) =
+      q ^ ((∑ i, 2 * s.val i) - k) / ∏ i, (1 - q ^ (2 * s.val i - 1)) ^ 2) =
       oddPartMultSeriesEval k q := by
   rw [← tsum_strictChain_prod_eq_oddPartMultSeriesEval k hq]
   refine tsum_congr fun s ↦ ?_
   rw [Finset.prod_div_distrib, Finset.prod_pow_eq_pow_sum]
-  have hexp : (∑ i : Fin k, (2 * s.1 i - 1)) + k = ∑ i : Fin k, 2 * s.1 i := by
-    calc (∑ i : Fin k, (2 * s.1 i - 1)) + k
-        = (∑ i : Fin k, (2 * s.1 i - 1)) + ∑ _i : Fin k, 1 := by simp
-      _ = ∑ i : Fin k, (2 * s.1 i - 1 + 1) := Finset.sum_add_distrib.symm
-      _ = ∑ i : Fin k, 2 * s.1 i := Finset.sum_congr rfl fun i _ ↦ by have := s.2.2 i; omega
-  rw [show (∑ i : Fin k, 2 * s.1 i) - k = ∑ i : Fin k, (2 * s.1 i - 1) by omega]
+  have hexp : (∑ i : Fin k, (2 * s.val i - 1)) + k = ∑ i : Fin k, 2 * s.val i := by
+    calc (∑ i : Fin k, (2 * s.val i - 1)) + k
+        = (∑ i : Fin k, (2 * s.val i - 1)) + ∑ _i : Fin k, 1 := by simp
+      _ = ∑ i : Fin k, (2 * s.val i - 1 + 1) := Finset.sum_add_distrib.symm
+      _ = ∑ i : Fin k, 2 * s.val i := Finset.sum_congr rfl fun i _ ↦ by
+        have := s.property.2 i; omega
+  rw [show (∑ i : Fin k, 2 * s.val i) - k = ∑ i : Fin k, (2 * s.val i - 1) by omega]
 
 end Complete
 

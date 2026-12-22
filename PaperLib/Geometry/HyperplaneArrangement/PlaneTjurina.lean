@@ -62,6 +62,11 @@ All results are proved under standard Lean axioms.
   `Projectivization.orbifoldEulerNumber_one_eq_sub_totalTjurinaNumber`.
 * **Positive and negative witnesses**: `Projectivization.exists_free_triangle_planeTjurina_witness`,
   `Projectivization.exists_nonfree_quadrangle_planeTjurina_witness`.
+
+## References
+
+* Marek Janasz, Izabela Leśniak, *On free line arrangements with double, triple and quadruple
+  points*, arXiv:2504.05872 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -478,7 +483,7 @@ theorem mobius_bot_centralOfLineArrangement_eq_of_finrank_one
   rw [mobius_eq_neg_sum_Ico hlt]
   let fH : {x // x ∈ localize (centralOfLineArrangement 𝒜) p.submodule} →
       Flat (centralOfLineArrangement 𝒜) :=
-    fun H ↦ Flat.ofHyperplane _ (localize_subset _ p.submodule H.2)
+    fun H ↦ Flat.ofHyperplane _ (localize_subset _ p.submodule H.property)
   have hIco_eq : Finset.Ico (⊥ : Flat (centralOfLineArrangement 𝒜)) X =
       insert ⊥ ((localize (centralOfLineArrangement 𝒜) p.submodule).attach.image fH) := by
     ext Z; simp only [Finset.mem_Ico, bot_le, true_and, Finset.mem_insert, Finset.mem_image,
@@ -513,7 +518,7 @@ theorem mobius_bot_centralOfLineArrangement_eq_of_finrank_one
       simpa [fH, Flat.subspace_ofHyperplane] using congrArg Flat.subspace hEq
   rw [hIco_eq, Finset.sum_insert hbot, mobius_self, Finset.sum_image hinj,
     Finset.sum_congr rfl fun H _ ↦ mobius_bot_eq_neg_one_of_finrank_two
-      (by rw [Flat.subspace_ofHyperplane]; exact finrank_hyperplane_three H.1),
+      (by rw [Flat.subspace_ofHyperplane]; exact finrank_hyperplane_three H.val),
     Finset.sum_const, Finset.card_attach, card_localize_submodule_eq_pointMultiplicity h𝒜 p,
     nsmul_eq_mul]
   ring
@@ -527,7 +532,7 @@ theorem coeff_two_charPolyCentral_centralOfLineArrangement
   have hset : Finset.univ.filter
         (fun X : Flat (centralOfLineArrangement 𝒜) ↦ finrank K X.subspace = 2) =
       (centralOfLineArrangement 𝒜).attach.image
-        fun H ↦ Flat.ofHyperplane (centralOfLineArrangement 𝒜) H.2 := by
+        fun H ↦ Flat.ofHyperplane (centralOfLineArrangement 𝒜) H.property := by
     ext X; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
       Finset.mem_attach, Subtype.exists]
     refine ⟨fun h2 ↦ ?_, ?_⟩
@@ -536,13 +541,13 @@ theorem coeff_two_charPolyCentral_centralOfLineArrangement
     · rintro ⟨H, _, rfl⟩; rw [Flat.subspace_ofHyperplane]; exact finrank_hyperplane_three H
   have hinj : Set.InjOn
       (fun H : {x // x ∈ centralOfLineArrangement 𝒜} ↦
-        Flat.ofHyperplane (centralOfLineArrangement 𝒜) H.2)
+        Flat.ofHyperplane (centralOfLineArrangement 𝒜) H.property)
       (centralOfLineArrangement 𝒜).attach := fun _ _ _ _ hEq ↦
     Subtype.ext (hyperplane_injective (by
       simpa [Flat.subspace_ofHyperplane] using congrArg Flat.subspace hEq))
   rw [hset, Finset.sum_image hinj,
     Finset.sum_congr rfl fun H _ ↦ mobius_bot_eq_neg_one_of_finrank_two
-      (by rw [Flat.subspace_ofHyperplane]; exact finrank_hyperplane_three H.1),
+      (by rw [Flat.subspace_ofHyperplane]; exact finrank_hyperplane_three H.val),
     Finset.sum_const, Finset.card_attach, card_centralOfLineArrangement h𝒜, nsmul_eq_mul]
   ring
 
@@ -558,7 +563,8 @@ theorem coeff_one_charPolyCentral_centralOfLineArrangement
   have hset : Finset.univ.filter
         (fun X : Flat (centralOfLineArrangement 𝒜) ↦ finrank K X.subspace = 1) =
       (singularPoints 𝒜).attach.image fun p ↦
-        Flat.ofSubspace p.1.submodule ((submodule_mem_flatFinset_iff h𝒜 p.1).mpr p.2) := by
+        Flat.ofSubspace p.val.submodule
+            ((submodule_mem_flatFinset_iff h𝒜 p.val).mpr p.property) := by
     ext X; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
       Finset.mem_attach, Subtype.exists]
     refine ⟨fun h1 ↦ ?_, ?_⟩
@@ -569,7 +575,7 @@ theorem coeff_one_charPolyCentral_centralOfLineArrangement
     · rintro ⟨p, _, rfl⟩; rw [Flat.subspace_ofSubspace, finrank_submodule]
   have hinj : Set.InjOn
       (fun p : {x // x ∈ singularPoints 𝒜} ↦
-        Flat.ofSubspace p.1.submodule ((submodule_mem_flatFinset_iff h𝒜 p.1).mpr p.2))
+        Flat.ofSubspace p.val.submodule ((submodule_mem_flatFinset_iff h𝒜 p.val).mpr p.property))
       (singularPoints 𝒜).attach := fun _ _ _ _ hEq ↦
     Subtype.ext (submodule_injective (by
       simpa [Flat.subspace_ofSubspace] using congrArg Flat.subspace hEq))

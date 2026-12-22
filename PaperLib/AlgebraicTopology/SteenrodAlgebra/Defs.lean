@@ -852,13 +852,13 @@ theorem gCartanTerm_of_gt (p : ℕ) {A : ℕ → Type u} [∀ n, AddCommMonoid (
 def gCartanSummand (p : ℕ) {A : ℕ → Type u} [∀ n, AddCommMonoid (A n)]
     [DirectSum.GNonUnitalNonAssocSemiring A] [ReducedPowerOps p A]
     (m n k : ℕ) (x : A m) (y : A n) (i : Fin (k + 1)) : A ((m + n) + 2 * k * (p - 1)) :=
-  gCartanTerm p m n k i.1 x y
+  gCartanTerm p m n k i.val x y
 
 /-- Definitional unfolding of `AlgebraicTopology.gCartanSummand`. -/
 lemma gCartanSummand_def (p : ℕ) {A : ℕ → Type u} [∀ n, AddCommMonoid (A n)]
     [DirectSum.GNonUnitalNonAssocSemiring A] [ReducedPowerOps p A]
     (m n k : ℕ) (x : A m) (y : A n) (i : Fin (k + 1)) :
-    gCartanSummand p m n k x y i = gCartanTerm p m n k i.1 x y :=
+    gCartanSummand p m n k x y i = gCartanTerm p m n k i.val x y :=
   rfl
 
 /-- Evaluation of `AlgebraicTopology.gCartanSummand` at `i : Fin (k + 1)`. -/
@@ -867,11 +867,11 @@ theorem gCartanSummand_apply (p : ℕ) {A : ℕ → Type u} [∀ n, AddCommMonoi
     [DirectSum.GNonUnitalNonAssocSemiring A] [ReducedPowerOps p A]
     (m n k : ℕ) (x : A m) (y : A n) (i : Fin (k + 1)) :
     gCartanSummand p m n k x y i =
-      cartanDegree_eq p m n k i.1 (Nat.lt_succ_iff.mp i.2) ▸
+      cartanDegree_eq p m n k i.val (Nat.lt_succ_iff.mp i.isLt) ▸
         DirectSum.gMulHom A
-          (reducedPower (p := p) i.1 m x)
-          (reducedPower (p := p) (k - i.1) n y) :=
-  gCartanTerm_of_le p m n k i.1 x y (Nat.lt_succ_iff.mp i.2)
+          (reducedPower (p := p) i.val m x)
+          (reducedPower (p := p) (k - i.val) n y) :=
+  gCartanTerm_of_le p m n k i.val x y (Nat.lt_succ_iff.mp i.isLt)
 
 /-- Summing `AlgebraicTopology.gCartanTerm` over `Finset.range (k + 1)` coincides with summing
 `AlgebraicTopology.gCartanSummand` over `Fin (k + 1)`. -/

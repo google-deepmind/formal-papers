@@ -35,6 +35,11 @@ Shapiro 2000).
   `4 × 4` quaternion `[4, 4, 4]_ℤ` consistently signed intercalate matrix.
 * `Matrix.yiuIntercalateMatrix`, `Matrix.yiuIntercalateSign`: Yiu's canonical `10 × 10`
   consistently signed intercalate matrix with `16` colors (`[10, 10, 16]_ℤ`).
+
+## References
+
+* Jun Zhu, *On a Conjecture of D. B. Shapiro*, arXiv:2606.10391 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 public section

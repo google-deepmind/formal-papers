@@ -69,7 +69,7 @@ class IsSteinerQuasigroupOp {X : Type*} (op : X → X → X) : Prop where
     IsSteinerQuasigroupOp op ↔
       (∀ a : X, op a a = a) ∧ (∀ a b : X, op a b = op b a) ∧
         ∀ a b : X, op a (op a b) = b :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.idem, h.comm, h.left_cancel⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 namespace SteinerTriple
 
@@ -441,7 +441,7 @@ lemma mem_iff_exists_third {blocks : Finset (Finset X)} [IsSteinerTriple blocks]
 omit [DecidableEq X] in
 /-- Underlying `IsSteinerTriple` instance on `{blocks // IsSteinerTriple blocks}`. -/
 instance instIsSteinerTripleCoe (B : {blocks : Finset (Finset X) // IsSteinerTriple blocks}) :
-    IsSteinerTriple B.1 := B.2
+    IsSteinerTriple B.val := B.property
 
 omit [DecidableEq X] in
 variable (X) in
@@ -451,24 +451,24 @@ noncomputable def equivSteinerQuasigroupOp [Fintype X] :
       {op : X → X → X // IsSteinerQuasigroupOp op} := by
   classical
   exact
-    { toFun := fun B ↦ ⟨third B.1, inferInstance⟩
-      invFun := fun op ↦ ⟨@SteinerQuasigroup.toBlocks X _ _ op.1,
-        @SteinerQuasigroup.instIsSteinerTripleToBlocks X _ _ op.1 op.2⟩
-      left_inv := fun B ↦ Subtype.ext (toBlocks_third B.1)
+    { toFun := fun B ↦ ⟨third B.val, inferInstance⟩
+      invFun := fun op ↦ ⟨@SteinerQuasigroup.toBlocks X _ _ op.val,
+        @SteinerQuasigroup.instIsSteinerTripleToBlocks X _ _ op.val op.property⟩
+      left_inv := fun B ↦ Subtype.ext (toBlocks_third B.val)
       right_inv := fun op ↦ Subtype.ext (funext fun a ↦ funext fun b ↦
-        @SteinerQuasigroup.third_toBlocks X _ _ op.1 op.2 a b) }
+        @SteinerQuasigroup.third_toBlocks X _ _ op.val op.property a b) }
 
 /-- Forward map of `equivSteinerQuasigroupOp` sends a Steiner triple design to `third`. -/
 @[simp, grind =] lemma equivSteinerQuasigroupOp_apply [Fintype X]
     (B : {blocks : Finset (Finset X) // IsSteinerTriple blocks}) :
-    (equivSteinerQuasigroupOp X B).1 = third B.1 := by
+    (equivSteinerQuasigroupOp X B).val = third B.val := by
   dsimp [equivSteinerQuasigroupOp]
 
 /-- Inverse map of `equivSteinerQuasigroupOp` sends a Steiner quasigroup to `toBlocks`. -/
 @[simp, grind =] lemma equivSteinerQuasigroupOp_symm_apply_coe [Fintype X]
     (op : {op : X → X → X // IsSteinerQuasigroupOp op}) :
     ((equivSteinerQuasigroupOp X).symm op : Finset (Finset X)) =
-      SteinerQuasigroup.toBlocks op.1 := by
+      SteinerQuasigroup.toBlocks op.val := by
   dsimp [equivSteinerQuasigroupOp]
 
 /-- An isomorphism of Steiner triple designs preserves `SteinerTriple.third`. -/
@@ -537,19 +537,20 @@ instance instIsSteinerTripleRestrictBlocks (blocks : Finset (Finset X)) [IsStein
     simpa using card_of_mem hB
   existsUnique_block {x y} hxy := by
     have hxy' : (x : X) ≠ (y : X) := fun h ↦ hxy (Subtype.ext h)
-    let z : Z := ⟨third blocks x.1 y.1, hZ.third_mem x.2 y.2⟩
+    let z : Z := ⟨third blocks x.val y.val, hZ.third_mem x.property y.property⟩
     have hmap : ({x, y, z} : Finset Z).map (Function.Embedding.subtype (· ∈ Z)) =
-        {x.1, y.1, third blocks x.1 y.1} := by
+        {x.val, y.val, third blocks x.val y.val} := by
       ext u; simp [z]
     refine ⟨{x, y, z}, ⟨mem_restrictBlocks_iff.mpr
       (hmap ▸ (triple_mem_iff_third_eq hxy').mpr rfl), by simp, by simp⟩, ?_⟩
     rintro B ⟨hB, hxB, hyB⟩
     rw [mem_restrictBlocks_iff] at hB
-    have hx' : x.1 ∈ B.map (Function.Embedding.subtype (· ∈ Z)) :=
+    have hx' : x.val ∈ B.map (Function.Embedding.subtype (· ∈ Z)) :=
       mem_map.mpr ⟨x, hxB, rfl⟩
-    have hy' : y.1 ∈ B.map (Function.Embedding.subtype (· ∈ Z)) :=
+    have hy' : y.val ∈ B.map (Function.Embedding.subtype (· ∈ Z)) :=
       mem_map.mpr ⟨y, hyB, rfl⟩
-    have hEq : B.map (Function.Embedding.subtype (· ∈ Z)) = {x.1, y.1, third blocks x.1 y.1} :=
+    have hEq : B.map (Function.Embedding.subtype (· ∈ Z)) =
+        {x.val, y.val, third blocks x.val y.val} :=
       eq_of_mem_of_mem hB ((triple_mem_iff_third_eq hxy').mpr rfl) hxy' hx' hy' (by simp) (by simp)
     exact (Finset.mapEmbedding (Function.Embedding.subtype (· ∈ Z))).injective
       (hEq.trans hmap.symm)
@@ -557,13 +558,13 @@ instance instIsSteinerTripleRestrictBlocks (blocks : Finset (Finset X)) [IsStein
 /-- Restriction of `SteinerTriple.third` to a subsystem `Z` agrees with the ambient `third`. -/
 @[simp, grind =] theorem coe_third_restrictBlocks (blocks : Finset (Finset X))
     [IsSteinerTriple blocks] (Z : Set X) [hZ : IsSubsystem blocks Z] (x y : Z) :
-    (third (V := Z) (restrictBlocks blocks Z) x y : X) = third blocks x.1 y.1 := by
+    (third (V := Z) (restrictBlocks blocks Z) x y : X) = third blocks x.val y.val := by
   by_cases hxy : x = y
   · subst hxy; simp
   · have hxy' : (x : X) ≠ (y : X) := fun h ↦ hxy (Subtype.ext h)
-    let z : Z := ⟨third blocks x.1 y.1, hZ.third_mem x.2 y.2⟩
+    let z : Z := ⟨third blocks x.val y.val, hZ.third_mem x.property y.property⟩
     have hmap : ({x, y, z} : Finset Z).map (Function.Embedding.subtype (· ∈ Z)) =
-        {x.1, y.1, third blocks x.1 y.1} := by
+        {x.val, y.val, third blocks x.val y.val} := by
       ext u; simp [z]
     have hmem : ({x, y, z} : Finset Z) ∈ restrictBlocks blocks Z :=
       mem_restrictBlocks_iff.mpr (hmap ▸ (triple_mem_iff_third_eq hxy').mpr rfl)

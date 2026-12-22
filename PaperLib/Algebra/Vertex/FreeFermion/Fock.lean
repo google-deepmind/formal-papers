@@ -36,6 +36,11 @@ vacua `|m⟩` and `⟨m|`, and invariance of VEV under mode shift and charge con
   `FreeFermion.vev_shiftedDualVacuum_shiftedVacuum`, `FreeFermion.vev_shifted_eq_vev0_shiftEquiv`,
   `FreeFermion.vev0_conjEquiv`: shifted vacuum states `|m⟩` and `⟨m|` and VEV invariance under
   mode shift and charge conjugation.
+
+## References
+
+* Shinsuke Iwao, *On flagged $K$-theoretic symmetric polynomials*, arXiv:2306.00304 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,8 +69,7 @@ theorem fockBasis_def {R : Type*} [Semiring R] (S : Finset ℤ) :
 @[simp]
 theorem fockBasis_apply {R : Type*} [Semiring R] (S T : Finset ℤ) :
     fockBasis (R := R) S T = if S = T then 1 else 0 := by
-  classical
-  simp [fockBasis, Finsupp.single_apply]
+  simp [fockBasis, Finsupp.single_apply, eq_comm]
 
 /-- Over a nontrivial semiring `R`, every Fock basis vector `fockBasis S` is nonzero. -/
 theorem fockBasis_ne_zero {R : Type*} [Semiring R] [Nontrivial R] (S : Finset ℤ) :
@@ -154,7 +158,7 @@ theorem fockWeight_eq_zero_iff {S : Finset ℤ} : fockWeight S = 0 ↔ S = ∅ :
   constructor
   · intro h
     by_contra hne
-    obtain ⟨k, hk⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨k, hk⟩ := Finset.ne_empty_iff_nonempty.mp hne
     have hle := Finset.single_le_sum (f := modeWeight) (fun _ _ ↦ Nat.zero_le _) hk
     have h1 := one_le_modeWeight k
     rw [← fockWeight_def] at hle
@@ -772,9 +776,9 @@ def vev : DualFockSpace R →ₗ[R] FockSpace R →ₗ[R] R :=
       change ((c • w.toFock).sum fun S a ↦ a * v S) = c * w.toFock.sum fun S a ↦ a * v S
       rw [Finsupp.sum_smul_index' (fun _ ↦ zero_mul _), Finsupp.mul_sum]
       exact Finsupp.sum_congr fun S _ ↦ mul_assoc c (w.toFock S) (v S))
-    (fun _ _ _ ↦ by simp only [Finsupp.coe_add, Pi.add_apply, mul_add, Finsupp.sum_add])
+    (fun _ _ _ ↦ by simp only [FunLike.coe_add, Pi.add_apply, mul_add, Finsupp.sum_add])
     (fun _ _ _ ↦ by
-      simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm, Finsupp.mul_sum])
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm, Finsupp.mul_sum])
 
 /-- Evaluation of `vev` in terms of `Finsupp.sum`. -/
 theorem vev_apply (w : DualFockSpace R) (v : FockSpace R) :

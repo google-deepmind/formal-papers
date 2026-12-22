@@ -32,6 +32,11 @@ under standard Lean axioms:
 3. **Erdős–Gallai Hamiltonian path from a non-isolated vertex (1959)**
    (`SimpleGraph.exists_isHamiltonian_walk_from_of_degree_ge`).
 4. Concrete sharpness and non-vacuity witnesses on finite graphs.
+
+## References
+
+* Xiamiao Zhao, Mei Lu, *Generalized Turán problems for a matching and long cycles*,
+  arXiv:2412.18853 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1258,16 +1263,16 @@ theorem exists_isHamiltonian_walk_from_of_degree_ge
       Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ Iff.rfl)
     rw [heq, Fintype.card_subtype_compl, Fintype.card_subtype_eq]
   have hdeg_G' : ∀ x : S, k - 1 ≤ G'.degree x := fun x ↦ by
-    have hkx : k ≤ G.degree x.1 := hdeg x.1 x.2
-    have hbij : ((G.neighborFinset x.1).erase u).card = G'.degree x := by
+    have hkx : k ≤ G.degree x.val := hdeg x.val x.property
+    have hbij : ((G.neighborFinset x.val).erase u).card = G'.degree x := by
       rw [← card_neighborFinset_eq_degree]; symm
-      refine Finset.card_bij (fun y _ ↦ y.1)
-        (fun y hy ↦ Finset.mem_erase.mpr ⟨y.2, (mem_neighborFinset G x.1 y.1).mpr
+      refine Finset.card_bij (fun y _ ↦ y.val)
+        (fun y hy ↦ Finset.mem_erase.mpr ⟨y.property, (mem_neighborFinset G x.val y.val).mpr
           ((mem_neighborFinset G' x y).mp hy)⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h) fun z hz ↦ by
           rw [Finset.mem_erase, mem_neighborFinset] at hz
           exact ⟨⟨z, hz.1⟩, (mem_neighborFinset G' x ⟨z, hz.1⟩).mpr hz.2, rfl⟩
-    have hge : G.degree x.1 - 1 ≤ ((G.neighborFinset x.1).erase u).card := by
+    have hge : G.degree x.val - 1 ≤ ((G.neighborFinset x.val).erase u).card := by
       rw [← card_neighborFinset_eq_degree]; exact Finset.pred_card_le_card_erase
     omega
   obtain ⟨w, hw_nb⟩ := Finset.card_pos.mp (by rwa [card_neighborFinset_eq_degree (G := G)])
@@ -1283,11 +1288,12 @@ theorem exists_isHamiltonian_walk_from_of_degree_ge
       Walk.IsCycle.exists_isPath_from_mem_support hc.isCycle (hc.mem_support w')
     let qG := q.map (Embedding.induce S).toHom
     have hu_not_qG : u ∉ qG.support := fun hu_mem ↦ by
-      rw [Walk.support_map, List.mem_map] at hu_mem; obtain ⟨y, _, hy⟩ := hu_mem; exact y.2 hy
-    let p : G.Walk u z'.1 := Walk.cons huw qG
+      rw [Walk.support_map, List.mem_map] at hu_mem; obtain ⟨y, _, hy⟩ :=
+          hu_mem; exact y.property hy
+    let p : G.Walk u z'.val := Walk.cons huw qG
     have hp_path : p.IsPath :=
       Walk.IsPath.cons (hq_path.map (Embedding.induce (G := G) S).injective) hu_not_qG
-    refine ⟨z'.1, p, fun x ↦ ?_⟩
+    refine ⟨z'.val, p, fun x ↦ ?_⟩
     have hx_mem : x ∈ p.support := by
       by_cases hxu : x = u
       · exact hxu ▸ Walk.start_mem_support p
@@ -1301,14 +1307,14 @@ theorem exists_isHamiltonian_walk_from_of_degree_ge
       (show 0 < (G'.neighborFinset w').card by
         rw [card_neighborFinset_eq_degree]; have := hdeg_G' w'; omega)
     have hwz' : G'.Adj w' z' := (mem_neighborFinset G' w' z').mp hz'_nb
-    have hwz : G.Adj w z'.1 := hwz'
-    let p : G.Walk u z'.1 := Walk.cons huw (Walk.cons hwz .nil)
+    have hwz : G.Adj w z'.val := hwz'
+    let p : G.Walk u z'.val := Walk.cons huw (Walk.cons hwz .nil)
     have hp_nodup : p.support.Nodup := by
       simp only [p, Walk.support_cons, Walk.support_nil, List.nodup_cons, List.mem_cons,
         List.not_mem_nil, or_false, List.nodup_nil, and_true, not_or]
-      exact ⟨⟨huw.ne, fun h ↦ z'.2 (h ▸ Set.mem_singleton u)⟩,
+      exact ⟨⟨huw.ne, fun h ↦ z'.property (h ▸ Set.mem_singleton u)⟩,
         fun h ↦ hwz'.ne (Subtype.ext h), not_false⟩
-    refine ⟨z'.1, p, fun x ↦ ?_⟩
+    refine ⟨z'.val, p, fun x ↦ ?_⟩
     have hx_mem : x ∈ p.support := by
       by_cases hxu : x = u
       · simp [p, hxu]
@@ -1334,7 +1340,7 @@ private theorem isVertexConnected_two_of_hub_walk [Fintype V] (hcard : 3 ≤ Fin
           have := congrArg Finset.card heq; rw [Finset.card_univ] at this
           have := Finset.card_le_two (a := u) (b := v); omega⟩)
       exact ⟨x, hx, by simp [hemp]⟩
-    · obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hemp
       refine ⟨x, by
           simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
           exact ⟨fun h ↦ hu (h ▸ hx), fun h ↦ hv (h ▸ hx)⟩, fun y hy ↦ by_contra fun hne ↦

@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Analysis.NormedSpace.SuperReflexive
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 
@@ -9,7 +10,7 @@ import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Convex.Uniform.Modulus
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.MeanInequalities.Pow
 
 /-!
 # Uniform Convexity of Dependent $\ell^p$-Direct Sums ($1 < p < \infty$)
@@ -45,6 +46,11 @@ bound $\delta_0$ on `TauCeti.modulusOfConvexity` on $(0, 2]$
   and scalar `lp` spaces.
 * `lp.surjective_inclusionInDoubleDual_of_hasModulusOfConvexityLowerBound` and
   `lp.surjective_inclusionInDoubleDual_of_const`: reflexivity via Milman–Pettis.
+
+## References
+
+* Deepak Gothwal, *More on the (Uniform) Mazur Intersection Property*, arXiv:2404.11970 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +85,7 @@ theorem exists_forall_norm_add_rpow_le_of_lowerBound {δ₀ : ℝ → ℝ}
   refine ⟨κ, hκ, fun {E} _ _ hE ↦ ?_⟩
   have key (a b : E) (hba : ‖b‖ ≤ ‖a‖) (hab : η * (‖a‖ ^ q + ‖b‖ ^ q) ≤ ‖a - b‖ ^ q) :
       ‖a + b‖ ^ q ≤ (1 - κ) * 2 ^ (q - 1) * (‖a‖ ^ q + ‖b‖ ^ q) := by
-    refine hreal _ _ _ (norm_nonneg b) hba (norm_nonneg _) (norm_add_le a b) ?_
+    refine hreal _ _ _ (norm_nonneg a) (norm_nonneg b) (norm_nonneg _) (norm_add_le a b) ?_
     rcases (norm_nonneg a).eq_or_lt with ha | ha
     · have hb : ‖b‖ = 0 := le_antisymm (ha ▸ hba) (norm_nonneg b)
       have := norm_add_le a b

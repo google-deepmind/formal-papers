@@ -44,6 +44,11 @@ Non-vacuity and sharpness witnesses live in
   `ProbabilityTheory.Martingale.almostSureCondConverges_sqrt_mul_sub_limit_gaussian_of_qv_prev`,
 * `ProbabilityTheory.Martingale.almostSureCondConverges_sqrt_mul_sub_limit_gaussian_of_bdd`
   and `almostSureCondConverges_sqrt_mul_sub_limit_gaussian_of_bdd_of_qv_prev`.
+
+## References
+
+* Nina Gantert, Fabian Michel, Guilherme Reis, *Interacting Edge-Reinforced Random Walks*,
+  arXiv:2311.08796 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -435,7 +440,7 @@ private lemma isTightMeasureSet_of_ae_tendsto_charFun {μs : ℕ → Probability
 private lemma measurable_uncurry_charFun {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {ν : Ω → ProbabilityMeasure ℝ} (hν : Measurable[mΩ] ν) :
     Measurable (fun p : ℝ × Ω ↦ charFun (ν p.2 : Measure ℝ) p.1) := by
-  let η₀ : Kernel Ω ℝ := ⟨fun ω ↦ (ν ω : Measure ℝ), measurable_subtype_coe.comp hν⟩
+  let η₀ : Kernel Ω ℝ := ⟨fun ω ↦ (ν ω : Measure ℝ), measurable_subtypeVal.comp hν⟩
   have : IsMarkovKernel η₀ :=
     ⟨fun ω ↦ by change IsProbabilityMeasure (ν ω : Measure ℝ); infer_instance⟩
   let η : Kernel (ℝ × Ω) ℝ := Kernel.comap η₀ Prod.snd measurable_snd

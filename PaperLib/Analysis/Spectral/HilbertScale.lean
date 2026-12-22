@@ -31,6 +31,12 @@ $\sum_{i} \lambda_i^{2p} \langle b_i, v \rangle^2 < \infty$.
   $\lambda_n = n + 1$: `HilbertBasis.memHilbertScale_stdL2_zero`,
   `HilbertBasis.hilbertScaleNorm_stdL2_zero`, `HilbertBasis.harmonicInvLp`, and
   `HilbertBasis.not_memHilbertScale_harmonicInvLp`.
+
+## References
+
+* Vighnesh V. Alavani, P. Danumjaya, M. Thamban Nair, *A Regularization for Time-Fractional
+  Backward Heat Conduction Problem with Inhomogeneous Source Function*, arXiv:2405.18074 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,7 +100,7 @@ theorem hilbertScaleNorm_smul (b : HilbertBasis ι ℝ H) (eigval : ι → ℝ) 
       (fun i ↦ (eigval i) ^ (2 * p) * (b.repr (a • v) i) ^ 2) =
         fun i ↦ a ^ 2 * ((eigval i) ^ (2 * p) * (b.repr v i) ^ 2) := by
     ext i
-    simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+    simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     ring
   rw [hterm, tsum_mul_left, Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq_eq_abs]
 
@@ -115,7 +121,7 @@ theorem memHilbertScale_smul (b : HilbertBasis ι ℝ H) (eigval : ι → ℝ) (
       (fun i ↦ (eigval i) ^ (2 * p) * (b.repr (a • v) i) ^ 2) =
         fun i ↦ a ^ 2 * ((eigval i) ^ (2 * p) * (b.repr v i) ^ 2) := by
     ext i
-    simp only [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+    simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     ring
   rw [MemHilbertScale, hterm]
   exact hv.mul_left (a ^ 2)
@@ -135,7 +141,7 @@ theorem memHilbertScale_add (b : HilbertBasis ι ℝ H) (eigval : ι → ℝ) (p
     (hu : b.MemHilbertScale eigval p u) (hv : b.MemHilbertScale eigval p v) :
     b.MemHilbertScale eigval p (u + v) := by
   refine Summable.of_norm_bounded ((hu.abs.mul_left 2).add (hv.abs.mul_left 2)) fun i ↦ ?_
-  simp only [map_add, lp.coeFn_add, Pi.add_apply, Real.norm_eq_abs, abs_mul, abs_sq]
+  simp only [map_add, FunLike.coe_add, Pi.add_apply, Real.norm_eq_abs, abs_mul, abs_sq]
   have hsq : (b.repr u i + b.repr v i) ^ 2 ≤ 2 * (b.repr u i) ^ 2 + 2 * (b.repr v i) ^ 2 := by
     nlinarith [sq_nonneg (b.repr u i - b.repr v i)]
   have hmul := mul_le_mul_of_nonneg_left hsq (abs_nonneg ((eigval i) ^ (2 * p)))
@@ -176,7 +182,7 @@ theorem memHilbertScale_zero_exp (b : HilbertBasis ι ℝ H) (eigval : ι → �
     b.MemHilbertScale eigval 0 v := by
   rw [memHilbertScale_iff_inner]
   simpa only [mul_zero, Real.rpow_zero, one_mul, Real.norm_eq_abs, sq_abs] using
-    b.summable_norm_sq_inner v
+    b.summable_norm_inner_sq v
 
 @[simp]
 theorem hilbertScaleNorm_zero_exp (b : HilbertBasis ι ℝ H) (eigval : ι → ℝ) (v : H) :
@@ -184,7 +190,7 @@ theorem hilbertScaleNorm_zero_exp (b : HilbertBasis ι ℝ H) (eigval : ι → �
   rw [hilbertScaleNorm]
   have hsum : ∑' i, (eigval i) ^ (2 * (0 : ℝ)) * (b.repr v i) ^ 2 = ‖v‖ ^ 2 := by
     simpa only [mul_zero, Real.rpow_zero, one_mul, b.repr_apply_apply, Real.norm_eq_abs,
-      sq_abs] using b.tsum_norm_sq_inner v
+      sq_abs] using b.tsum_norm_inner_sq v
   rw [hsum, Real.sqrt_sq (norm_nonneg v)]
 
 private theorem rpow_two_mul_le_of_le {eigval : ι → ℝ} {c p q : ℝ}
@@ -371,7 +377,7 @@ noncomputable def innerProductCore :
         (fun i ↦ (eigval i) ^ (2 * p) * b.repr (u₁ + u₂).val i * b.repr v.val i) =
           fun i ↦ (eigval i) ^ (2 * p) * b.repr u₁.val i * b.repr v.val i +
             (eigval i) ^ (2 * p) * b.repr u₂.val i * b.repr v.val i := by
-      ext i; simp only [val_add, map_add, lp.coeFn_add, Pi.add_apply]; ring
+      ext i; simp only [val_add, map_add, FunLike.coe_add, Pi.add_apply]; ring
     rw [hterm]
     exact (summable_inner_terms u₁ v).tsum_add (summable_inner_terms u₂ v)
   smul_left u v r := by
@@ -379,7 +385,7 @@ noncomputable def innerProductCore :
     have hterm :
         (fun i ↦ (eigval i) ^ (2 * p) * b.repr (r • u).val i * b.repr v.val i) =
           fun i ↦ r * ((eigval i) ^ (2 * p) * b.repr u.val i * b.repr v.val i) := by
-      ext i; simp only [val_smul, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; ring
+      ext i; simp only [val_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
     rw [hterm, tsum_mul_left]
   definite u hu := by
     have hsq : ∑' i, (eigval i) ^ (2 * p) * (b.repr u.val i) ^ 2 = 0 := by
@@ -390,7 +396,7 @@ noncomputable def innerProductCore :
           mul_nonneg (Real.rpow_nonneg (heig j).le _) (sq_nonneg _))
         (mul_nonneg (Real.rpow_nonneg (heig i).le _) (sq_nonneg _))
     ext; rw [val_zero]; apply b.repr.injective; ext i
-    simp only [map_zero, lp.coeFn_zero, Pi.zero_apply]
+    simp only [map_zero, FunLike.coe_zero, Pi.zero_apply]
     have hpos : (eigval i) ^ (2 * p) ≠ 0 := (Real.rpow_pos_of_pos (heig i) _).ne'
     exact sq_eq_zero_iff.mp ((mul_eq_zero.mp (hzero i)).resolve_left hpos)
 
@@ -484,7 +490,7 @@ noncomputable def toLpEquiv (b : HilbertBasis ι ℝ H) (eigval : ι → ℝ)
                 (b.repr (b.repr.symm ⟨fun j ↦ (eigval j) ^ (-p) * f j, hfrom f⟩) i) ^ 2) =
                 fun i ↦ (f i) ^ 2 := by
             ext i
-            simp only [LinearIsometryEquiv.apply_symm_apply]
+            simp only [LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
             rw [mul_pow, ← mul_assoc, ← Real.rpow_two ((eigval i) ^ (-p)),
               ← Real.rpow_mul (heig i).le, ← Real.rpow_add (heig i)]
             have hexp : 2 * p + -p * 2 = 0 := by ring
@@ -496,11 +502,11 @@ noncomputable def toLpEquiv (b : HilbertBasis ι ℝ H) (eigval : ι → ℝ)
         ext
         apply b.repr.injective
         ext i
-        simp only [LinearIsometryEquiv.apply_symm_apply]
+        simp only [LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
         rw [← mul_assoc, ← Real.rpow_add (heig i), neg_add_cancel, Real.rpow_zero, one_mul]
       right_inv := fun f ↦ by
         ext i
-        simp only [LinearIsometryEquiv.apply_symm_apply]
+        simp only [LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
         rw [← mul_assoc, ← Real.rpow_add (heig i), add_neg_cancel, Real.rpow_zero, one_mul]
       norm_map' := fun u ↦ by
         set y : lp (fun _ : ι ↦ ℝ) 2 := ⟨fun i ↦ (eigval i) ^ p * b.repr u.val i, memℓp_toLp u⟩
@@ -511,7 +517,8 @@ noncomputable def toLpEquiv (b : HilbertBasis ι ℝ H) (eigval : ι → ℝ)
               (fun i ↦ ‖y i‖ ^ (2 : ENNReal).toReal) =
                 fun i ↦ (eigval i) ^ (2 * p) * (b.repr u.val i) ^ 2 := by
             ext i
-            simp only [y, ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs, mul_pow]
+            simp only [y, lp.coe_mk, ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs,
+              mul_pow]
             rw [← Real.rpow_two ((eigval i) ^ p), ← Real.rpow_mul (heig i).le,
               mul_comm p (2 : ℝ)]
           rw [hterm] at hlp

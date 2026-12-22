@@ -3,7 +3,10 @@ module
 public import PaperLib.Analysis.Matrix.EffectiveRank
 public import PaperLib.Probability.Concentration.SubGamma
 public import TauCeti.Analysis.Matrix.Frobenius
-public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm
+public import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
 
 import PaperLib.Analysis.Matrix.Cholesky
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
@@ -89,13 +92,7 @@ theorem IsHermitian.trace_mul_self_eq_sum_sq {B : Matrix ι ι ℝ} (hB : B.IsHe
 squared entries `∑ k, ∑ i, M k i ^ 2`. -/
 theorem trace_transpose_mul_self_eq_sum_sq (M : Matrix κ ι ℝ) :
     (Mᵀ * M).trace = ∑ k : κ, ∑ i : ι, M k i ^ 2 := by
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply, sq]
-  exact Finset.sum_comm
-
-/-- `(Mᵀ * M).trace` is nonnegative for every real matrix `M : Matrix κ ι ℝ`. -/
-theorem trace_transpose_mul_self_nonneg (M : Matrix κ ι ℝ) : 0 ≤ (Mᵀ * M).trace := by
-  rw [trace_transpose_mul_self_eq_sum_sq]
-  exact Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  simpa only [sq] using trace_transpose_mul_eq_sum M M
 
 open scoped Matrix.Norms.Frobenius in
 /-- Under `Matrix.Norms.Frobenius`, `(Mᵀ * M).trace` equals the squared Frobenius norm `‖M‖ ^ 2`. -/
@@ -114,14 +111,14 @@ theorem IsHermitian.trace_mul_self_eq_frobenius_norm_sq {B : Matrix ι ι ℝ} (
 /-- `(B * B).trace` is nonnegative for every real symmetric matrix `B`. -/
 theorem IsHermitian.trace_mul_self_nonneg {B : Matrix ι ι ℝ} (hB : B.IsHermitian) :
     0 ≤ (B * B).trace := by
-  rw [hB.trace_mul_self_eq_sum_sq]
-  exact Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  have hBT : Bᵀ = B := by simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hB.eq
+  simpa [hBT] using trace_transpose_mul_self_nonneg B
 
 /-- `(B * B).trace = 0` for a real symmetric matrix `B` if and only if `B = 0`. -/
 theorem IsHermitian.trace_mul_self_eq_zero_iff {B : Matrix ι ι ℝ} (hB : B.IsHermitian) :
     (B * B).trace = 0 ↔ B = 0 := by
-  open scoped Matrix.Norms.Frobenius in
-  rw [hB.trace_mul_self_eq_frobenius_norm_sq, sq_eq_zero_iff, norm_eq_zero]
+  have hBT : Bᵀ = B := by simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hB.eq
+  simpa [hBT] using trace_transpose_mul_self_eq_zero_iff (A := B)
 
 open scoped Matrix.Norms.L2Operator in
 /-- Every eigenvalue of a real symmetric matrix is bounded in absolute value by its Euclidean

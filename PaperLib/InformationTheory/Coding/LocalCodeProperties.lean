@@ -63,6 +63,8 @@ together with elementary algebraic consequences.
   list-decoding capacity over linear-sized fields*, STOC 2024, `doi:10.1145/3618260.3649634`.
 * W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes*, Cambridge University
   Press, Cambridge, 2003, ISBN 978-0-521-78280-7.
+* Ray Li, Nikhil Shagrithaya, *Near-Optimal List-Recovery of Linear Code Families*,
+  arXiv:2502.13877 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -308,7 +310,7 @@ theorem mem_lclCodeProperty_listRecoveryLocalProfileFamily_iff
       exact congr_fun hjk i
     have hAT_mem : ∀ j : Fin (L + 1), Aᵀ j ∈ C ∩ listRecoveryBall ρ S := by
       intro j
-      have h1 : (eT j : ι → F) ∈ Bfin := hTB (eT j).2
+      have h1 : (eT j : ι → F) ∈ Bfin := hTB (eT j).property
       exact (Set.Finite.mem_toFinset hfin).mp h1
     have hcol : ∀ j : Fin (L + 1), Aᵀ j ∈ C := fun j ↦ (hAT_mem j).1
     have hexs : ∀ j : Fin (L + 1),

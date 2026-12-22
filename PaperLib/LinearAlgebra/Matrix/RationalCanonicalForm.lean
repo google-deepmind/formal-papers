@@ -42,6 +42,12 @@ Corollary 4.7(ii)):
 - `Polynomial.monic_irreducible_pow_trichotomy`
 - `Matrix.exists_isSimilar_sigmaBlockDiag_companion`
 - `Matrix.isSimilar_companion_rat_rotation_witness`, `Matrix.exists_rcf_fin_three_zmod_two_witness`
+
+## References
+
+* Peter Danchev, Esther García, Miguel Gómez Lozano, *Decomposition of matrices into a sum of
+  invertible matrices and matrices of fixed index*, arXiv:2302.12751 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -150,7 +156,7 @@ theorem IsSimilar.rank_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {K : Type*}
     {A B : Matrix ι ι K} (h : A.IsSimilar B) : A.rank = B.rank := by
   have hA := A.mulVecLin.finrank_range_add_finrank_ker
   have hB := B.mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank] at hA hB
+  rw [Matrix.finrank_range_mulVecLin] at hA hB
   rw [h.finrank_ker_eq] at hA
   exact Nat.add_right_cancel (hA.trans hB.symm)
 
@@ -160,12 +166,12 @@ theorem rank_sigmaBlockDiag {p n : ℕ} {K : Type*} [Field K] (r : Fin p → ℕ
     (hsum : ∑ i, r i = n) (B : ∀ i, Matrix (Fin (r i)) (Fin (r i)) K) :
     (sigmaBlockDiag r hsum B).rank = ∑ i, (B i).rank := by
   have htot := (sigmaBlockDiag r hsum B).mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, Module.finrank_fin_fun, finrank_ker_sigmaBlockDiag] at htot
+  rw [Matrix.finrank_range_mulVecLin, Module.finrank_fin_fun, finrank_ker_sigmaBlockDiag] at htot
   have hblk : (∑ i, (B i).rank) + ∑ i, Module.finrank K (LinearMap.ker (B i).mulVecLin) = n := by
     rw [← Finset.sum_add_distrib, ← hsum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hi := (B i).mulVecLin.finrank_range_add_finrank_ker
-    rwa [← Matrix.rank, Module.finrank_fin_fun] at hi
+    rwa [Matrix.finrank_range_mulVecLin, Module.finrank_fin_fun] at hi
   exact Nat.add_right_cancel (htot.trans hblk.symm)
 
 /-- Over a field `K`, if `q.coeff 0 ≠ 0`, then `Matrix.companion (d + 1) q` is invertible. -/
@@ -188,8 +194,8 @@ theorem companion_one_X {R : Type*} [Ring R] : companion 1 (Polynomial.X : R[X])
 (for every `d : ℕ`, including `d = 0`). -/
 theorem rank_companion_X_pow {K : Type*} [Field K] (d : ℕ) :
     (companion (d + 1) (Polynomial.X ^ (d + 1) : K[X])).rank = d := by
-  have hcoeff (i : Fin (d + 1)) : (Polynomial.X ^ (d + 1) : K[X]).coeff i.1 = 0 := by
-    rw [Polynomial.coeff_X_pow, ite_eq_right_iff]; exact fun h ↦ absurd h i.2.ne
+  have hcoeff (i : Fin (d + 1)) : (Polynomial.X ^ (d + 1) : K[X]).coeff i.val = 0 := by
+    rw [Polynomial.coeff_X_pow, ite_eq_right_iff]; exact fun h ↦ absurd h i.isLt.ne
   have hlast_ker : Pi.single (Fin.last d) (1 : K) ∈
       LinearMap.ker (companion (d + 1) (Polynomial.X ^ (d + 1) : K[X])).mulVecLin := by
     rw [LinearMap.mem_ker, mulVecLin_apply, companion_mulVec_single_last]; ext i; simp [hcoeff i]
@@ -216,7 +222,8 @@ theorem rank_companion_X_pow {K : Type*} [Field K] (d : ℕ) :
     simpa using congrFun h0 (Fin.last d)
   have htot :=
     (companion (d + 1) (Polynomial.X ^ (d + 1) : K[X])).mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, hker_eq, finrank_span_singleton hne, Module.finrank_fin_fun] at htot
+  rw [Matrix.finrank_range_mulVecLin, hker_eq, finrank_span_singleton hne,
+    Module.finrank_fin_fun] at htot
   exact Nat.add_right_cancel htot
 
 end Matrix
@@ -277,11 +284,11 @@ private lemma cyclicQuotCompanionEquivOfPos_X_smul {K : Type*} [Field K] {q : K[
     dotProduct, ← (finCongr hdeg.symm).sum_comp]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hj : finCongr hdeg (finCongr hdeg.symm j) = j := rfl
-  have hj_lt : (j.1 + 1 < q.natDegree) ↔ (j.1 + 1 < d + 1) := by rw [hdeg]
+  have hj_lt : (j.val + 1 < q.natDegree) ↔ (j.val + 1 < d + 1) := by rw [hdeg]
   rw [hj, companion_apply, companion_apply]
   congr 1
-  change (if j.1 + 1 < d + 1 then if i.1 = j.1 + 1 then (1 : K) else 0 else -q.coeff i.1) =
-    (if j.1 + 1 < q.natDegree then if i.1 = j.1 + 1 then (1 : K) else 0 else -q.coeff i.1)
+  change (if j.val + 1 < d + 1 then if i.val = j.val + 1 then (1 : K) else 0 else -q.coeff i.val) =
+    (if j.val + 1 < q.natDegree then if i.val = j.val + 1 then (1 : K) else 0 else -q.coeff i.val)
   simp only [hj_lt]
 
 /-- **Primary Rational Canonical Form** (Hungerford, *Algebra*, Chapter VII, Corollary 4.7(ii)):
@@ -323,25 +330,25 @@ theorem exists_isSimilar_sigmaBlockDiag_companion {K : Type u} [Field K] {n : �
   let J := {i : ι // 1 ≤ e₀ i}
   let s : ℕ := Fintype.card J
   let es : J ≃ Fin s := Fintype.equivFin J
-  let e₂a : (∀ i : ι, W i) ≃ₗ[K] ∀ j : J, W j.1 :=
-    { toFun := fun u j ↦ u j.1
+  let e₂a : (∀ i : ι, W i) ≃ₗ[K] ∀ j : J, W j.val :=
+    { toFun := fun u j ↦ u j.val
       invFun := fun w i ↦ if hi : 1 ≤ e₀ i then w ⟨i, hi⟩ else 0
       left_inv := fun u ↦ funext fun i ↦ by
         dsimp only; split_ifs with hi
         · rfl
         · exact (hW_zero i hi (u i)).symm
-      right_inv := fun w ↦ funext fun j ↦ by dsimp only; exact dite_eq_left j.2
+      right_inv := fun w ↦ funext fun j ↦ by dsimp only; exact dite_eq_left j.property
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
-  let e₂b : (∀ j : J, W j.1) ≃ₗ[K] ∀ k : Fin s, W (es.symm k).1 :=
-    LinearEquiv.piCongrLeft' K (fun j : J ↦ W j.1) es
-  let p : Fin s → K[X] := fun k ↦ normalize (p₀ (es.symm k).1)
-  let e : Fin s → ℕ := fun k ↦ e₀ (es.symm k).1
+  let e₂b : (∀ j : J, W j.val) ≃ₗ[K] ∀ k : Fin s, W (es.symm k).val :=
+    LinearEquiv.piCongrLeft' K (fun j : J ↦ W j.val) es
+  let p : Fin s → K[X] := fun k ↦ normalize (p₀ (es.symm k).val)
+  let e : Fin s → ℕ := fun k ↦ e₀ (es.symm k).val
   have hp_monic (k : Fin s) : (p k).Monic :=
-    Polynomial.monic_normalize (hp₀ (es.symm k).1).ne_zero
+    Polynomial.monic_normalize (hp₀ (es.symm k).val).ne_zero
   have hp_irr (k : Fin s) : Irreducible (p k) :=
-    (associated_normalize (p₀ (es.symm k).1)).irreducible_iff.mp (hp₀ (es.symm k).1)
-  have he_pos (k : Fin s) : 1 ≤ e k := (es.symm k).2
+    (associated_normalize (p₀ (es.symm k).val)).irreducible_iff.mp (hp₀ (es.symm k).val)
+  have he_pos (k : Fin s) : 1 ≤ e k := (es.symm k).property
   have hp_deg_pos (k : Fin s) : 1 ≤ (p k).natDegree := by
     by_contra h0
     exact (hp_irr k).not_isUnit
@@ -351,15 +358,15 @@ theorem exists_isSimilar_sigmaBlockDiag_companion {K : Type u} [Field K] {n : �
   have hr_pos (k : Fin s) : 1 ≤ r k := by
     dsimp only [r]; rw [(hp_monic k).natDegree_pow]; exact Nat.mul_pos (he_pos k) (hp_deg_pos k)
   have hspan (k : Fin s) :
-      Ideal.span ({p₀ (es.symm k).1 ^ e₀ (es.symm k).1} : Set K[X]) =
+      Ideal.span ({p₀ (es.symm k).val ^ e₀ (es.symm k).val} : Set K[X]) =
         Ideal.span ({p k ^ e k} : Set K[X]) := by
-    obtain ⟨u, hu⟩ := associated_normalize (p₀ (es.symm k).1)
+    obtain ⟨u, hu⟩ := associated_normalize (p₀ (es.symm k).val)
     exact Ideal.span_singleton_eq_span_singleton.mpr
       ⟨u ^ e k, by rw [Units.val_pow_eq_pow_val, ← mul_pow, hu]⟩
-  let ek_iso (k : Fin s) : W (es.symm k).1 ≃ₗ[K] (Fin (r k) → K) :=
+  let ek_iso (k : Fin s) : W (es.symm k).val ≃ₗ[K] (Fin (r k) → K) :=
     ((Submodule.quotEquivOfEq _ _ (hspan k)).restrictScalars K).trans
       (cyclicQuotCompanionEquivOfPos ((hp_monic k).pow (e k)) (hr_pos k))
-  have hek_X (k : Fin s) (w : W (es.symm k).1) :
+  have hek_X (k : Fin s) (w : W (es.symm k).val) :
       ek_iso k ((Polynomial.X : K[X]) • w) =
         (companion (r k) (p k ^ e k)).mulVecLin (ek_iso k w) := by
     change cyclicQuotCompanionEquivOfPos ((hp_monic k).pow (e k)) (hr_pos k)
@@ -369,8 +376,8 @@ theorem exists_isSimilar_sigmaBlockDiag_companion {K : Type u} [Field K] {n : �
     e₁.trans (e₂a.trans (e₂b.trans (LinearEquiv.piCongrRight ek_iso)))
   have he₁₂₃ (v : Fin n → K) (k : Fin s) :
       e₁₂₃ (φ v) k = (companion (r k) (p k ^ e k)).mulVecLin (e₁₂₃ v k) := by
-    change ek_iso k (e₁ (φ v) (es.symm k).1) =
-      (companion (r k) (p k ^ e k)).mulVecLin (ek_iso k (e₁ v (es.symm k).1))
+    change ek_iso k (e₁ (φ v) (es.symm k).val) =
+      (companion (r k) (p k ^ e k)).mulVecLin (ek_iso k (e₁ v (es.symm k).val))
     rw [he₁, hek_X]
   have hsum : ∑ k : Fin s, r k = n := by
     have hdim := e₁₂₃.finrank_eq
@@ -506,7 +513,7 @@ theorem exists_rcf_fin_three_zmod_two_witness :
     rw [hker, finrank_span_singleton hv₀]
   have hArank : A.rank = 2 := by
     have htot := A.mulVecLin.finrank_range_add_finrank_ker
-    rw [← Matrix.rank, hker_dim, Module.finrank_fin_fun] at htot; omega
+    rw [Matrix.finrank_range_mulVecLin, hker_dim, Module.finrank_fin_fun] at htot; omega
   refine ⟨s, p, e, hsum, hpe, hsim, ?_⟩
   rw [← rank_sigmaBlockDiag (fun i ↦ (p i ^ e i).natDegree) hsum, ← hsim.rank_eq, hArank]
 

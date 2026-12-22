@@ -74,7 +74,7 @@ theorem rowCondExp_inv_minorRes_eq {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
           E.M₂ i k * gMinRes E g z (insert i V) k l * E.M₂ l i := by
   let _ := E.hν_prob
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ vertexCoords i)
-  let P₁ := Measure.pi (fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.1)
+  let P₁ := Measure.pi (fun p : {p // p ∈ vertexCoords i} ↦ E.ν p.val)
   have hB_row (k : Fin N) : E.B i k = 0 :=
     E.hB_supp i k (notMem_blockCoords_of_notMem_blockVerts hiB)
   have hB_col (l : Fin N) : E.B l i = 0 :=
@@ -91,7 +91,7 @@ theorem rowCondExp_inv_minorRes_eq {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     let Ci : Finset {k // k ∉ V} := {⟨i, hiV⟩}
     let i_sub : {a : {k // k ∉ V} // a ∈ Ci} := ⟨⟨i, hiV⟩, Finset.mem_singleton_self _⟩
     have huniq : ∀ a : {a : {k // k ∉ V} // a ∈ Ci}, a = i_sub := fun a ↦
-      Subtype.ext (Finset.mem_singleton.mp a.2)
+      Subtype.ext (Finset.mem_singleton.mp a.property)
     have hinv_1x1 : (((A_V - z • 1)⁻¹.submatrix (Subtype.val : {a // a ∈ Ci} → {k // k ∉ V})
         Subtype.val)⁻¹) i_sub i_sub = (gMinRes E g' z V i i)⁻¹ := by
       have hu := (Matrix.isUnit_iff_isUnit_det _).mp
@@ -105,14 +105,14 @@ theorem rowCondExp_inv_minorRes_eq {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     have hblk := congrFun (congrFun (block_schur_inv_eq hA_V hz Ci) i_sub) i_sub
     rw [hinv_1x1] at hblk
     let eqv : {u : {k // k ∉ V} // u ∉ Ci} ≃ {k // k ∉ insert i V} :=
-      { toFun := fun u ↦ ⟨u.1.1, by
+      { toFun := fun u ↦ ⟨u.val.val, by
           intro hm; rcases Finset.mem_insert.mp hm with h1 | hV
-          · exact u.2 (Finset.mem_singleton.mpr (Subtype.ext h1))
-          · exact u.1.2 hV⟩
-        invFun := fun k ↦ ⟨⟨k.1, fun hV ↦ k.2 (Finset.mem_insert_of_mem hV)⟩, by
+          · exact u.property (Finset.mem_singleton.mpr (Subtype.ext h1))
+          · exact u.val.property hV⟩
+        invFun := fun k ↦ ⟨⟨k.val, fun hV ↦ k.property (Finset.mem_insert_of_mem hV)⟩, by
           intro hm
-          have h1 : k.1 = i := congrArg Subtype.val (Finset.mem_singleton.mp hm)
-          exact k.2 (Finset.mem_insert.mpr (Or.inl h1))⟩
+          have h1 : k.val = i := congrArg Subtype.val (Finset.mem_singleton.mp hm)
+          exact k.property (Finset.mem_insert.mpr (Or.inl h1))⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hsub_eq : (A_V.submatrix (Subtype.val : {u // u ∉ Ci} → {k // k ∉ V})
@@ -130,26 +130,26 @@ theorem rowCondExp_inv_minorRes_eq {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
       Matrix.one_apply_eq, smul_eq_mul, mul_one, Matrix.mul_apply, hsub_eq]
     have hmat_ii : A_V ⟨i, hiV⟩ ⟨i, hiV⟩ = hermOfCoord g' i i + E.M₂ i i := by
       simp [A_V, hB_row i]
-    rw [show A_V i_sub.1 i_sub.1 = hermOfCoord g' i i + E.M₂ i i from hmat_ii]
+    rw [show A_V i_sub.val i_sub.val = hermOfCoord g' i i + E.M₂ i i from hmat_ii]
     congr 1
     simp_rw [Matrix.mul_apply, Matrix.submatrix_apply, Finset.sum_mul]
     rw [Finset.sum_comm, ← Finset.sum_coe_sort (insert i V)ᶜ]
-    refine Finset.sum_bij (fun k _ ↦ ⟨(eqv k).1, Finset.mem_compl.mpr (eqv k).2⟩)
+    refine Finset.sum_bij (fun k _ ↦ ⟨(eqv k).val, Finset.mem_compl.mpr (eqv k).property⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun k₁ _ k₂ _ h ↦ eqv.injective (Subtype.ext (Subtype.mk.inj h)))
-      (fun y _ ↦ ⟨eqv.symm ⟨y.1, Finset.mem_compl.mp y.2⟩, Finset.mem_univ _, by simp⟩)
+      (fun y _ ↦ ⟨eqv.symm ⟨y.val, Finset.mem_compl.mp y.property⟩, Finset.mem_univ _, by simp⟩)
       fun k _ ↦ ?_
     rw [← Finset.sum_coe_sort (insert i V)ᶜ]
-    refine Finset.sum_bij (fun l _ ↦ ⟨(eqv l).1, Finset.mem_compl.mpr (eqv l).2⟩)
+    refine Finset.sum_bij (fun l _ ↦ ⟨(eqv l).val, Finset.mem_compl.mpr (eqv l).property⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun l₁ _ l₂ _ h ↦ eqv.injective (Subtype.ext (Subtype.mk.inj h)))
-      (fun y _ ↦ ⟨eqv.symm ⟨y.1, Finset.mem_compl.mp y.2⟩, Finset.mem_univ _, by simp⟩)
+      (fun y _ ↦ ⟨eqv.symm ⟨y.val, Finset.mem_compl.mp y.property⟩, Finset.mem_univ _, by simp⟩)
       fun l _ ↦ ?_
-    have hk_eq : A_V i_sub.1 k.1 = hermOfCoord g' i (eqv k).1 + E.M₂ i (eqv k).1 := by
+    have hk_eq : A_V i_sub.val k.val = hermOfCoord g' i (eqv k).val + E.M₂ i (eqv k).val := by
       simp [A_V, i_sub, hB_row, eqv]
-    have hl_eq : A_V l.1 i_sub.1 = hermOfCoord g' (eqv l).1 i + E.M₂ (eqv l).1 i := by
+    have hl_eq : A_V l.val i_sub.val = hermOfCoord g' (eqv l).val i + E.M₂ (eqv l).val i := by
       simp [A_V, i_sub, hB_col, eqv]
-    rw [hk_eq, hl_eq, minorRes_of_notMem E g' z (eqv k).2 (eqv l).2]
+    rw [hk_eq, hl_eq, minorRes_of_notMem E g' z (eqv k).property (eqv l).property]
   have hR_const (k l : Fin N) (g₁ : {p // p ∈ vertexCoords i} → ℝ) :
       gMinRes E (e.symm (g₁, (e g).2)) z (insert i V) k l =
         gMinRes E g z (insert i V) k l :=
@@ -162,7 +162,7 @@ theorem rowCondExp_inv_minorRes_eq {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
       (∫ g₁, g₁ ⟨p, hp⟩ ∂P₁ = 0) ∧
       Integrable (fun g₁ : {q // q ∈ vertexCoords i} → ℝ ↦ g₁ ⟨p, hp⟩ ^ 2) P₁ ∧
       (∫ g₁, g₁ ⟨p, hp⟩ ^ 2 ∂P₁ = ∫ x, x ^ 2 ∂(E.ν p)) := by
-    have hmp := measurePreserving_eval (fun q : {q // q ∈ vertexCoords i} ↦ E.ν q.1) ⟨p, hp⟩
+    have hmp := measurePreserving_eval (fun q : {q // q ∈ vertexCoords i} ↦ E.ν q.val) ⟨p, hp⟩
     have hp_notB : p ∉ blockCoords E.T := by
       rcases (mem_vertexCoords_iff i p).mp hp with h1 | h2
       · rw [← Prod.eta p, h1]; exact notMem_blockCoords_of_notMem_blockVerts hiB
@@ -439,16 +439,16 @@ private theorem norm_M2_quad_minorRes_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
   let A_U : Matrix {k // k ∉ U} {k // k ∉ U} ℂ :=
     (E.mat g).submatrix Subtype.val Subtype.val
   have hA_U : A_U.IsHermitian := (E.isHermitian_mat g).submatrix Subtype.val
-  let v : {k // k ∉ U} → ℂ := fun k ↦ E.M₂ k.1 i
-  have hv_star (k : {k // k ∉ U}) : star (v k) = E.M₂ i k.1 := by
-    have h := congrFun (congrFun E.hM₂_herm.eq i) k.1
+  let v : {k // k ∉ U} → ℂ := fun k ↦ E.M₂ k.val i
+  have hv_star (k : {k // k ∉ U}) : star (v k) = E.M₂ i k.val := by
+    have h := congrFun (congrFun E.hM₂_herm.eq i) k.val
     rw [Matrix.conjTranspose_apply] at h; exact h
   have hv_sq : ∑ k : {k // k ∉ U}, ‖v k‖ ^ 2 ≤ C_M / (N : ℝ) ^ 2 := by
     have hsub : ∑ k : {k // k ∉ U}, ‖v k‖ ^ 2 = ∑ k ∈ Uᶜ, ‖E.M₂ i k‖ ^ 2 := by
       rw [← Finset.sum_coe_sort Uᶜ]
-      refine Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mpr k.2⟩)
+      refine Finset.sum_bij (fun k _ ↦ ⟨k.val, Finset.mem_compl.mpr k.property⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-        (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mp y.2⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦ by
+        (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mp y.property⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦ by
           dsimp only [v]; rw [← norm_star, hv_star]
     rw [hsub]
     exact (Finset.sum_le_sum_of_subset_of_nonneg (fun k hk ↦ Finset.mem_erase.mpr
@@ -457,15 +457,15 @@ private theorem norm_M2_quad_minorRes_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
   have hquad_eq : ∑ k ∈ Uᶜ, ∑ l ∈ Uᶜ, E.M₂ i k * gMinRes E g z U k l * E.M₂ l i =
       star v ⬝ᵥ ((A_U - z • 1)⁻¹ *ᵥ v) := by
     rw [dotProduct, ← Finset.sum_coe_sort Uᶜ]
-    refine Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mp k.2⟩)
+    refine Finset.sum_bij (fun k _ ↦ ⟨k.val, Finset.mem_compl.mp k.property⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-      (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mpr y.2⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦ ?_
+      (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mpr y.property⟩, Finset.mem_univ _, rfl⟩) fun k _ ↦ ?_
     simp only [Matrix.mulVec, dotProduct, Pi.star_apply, hv_star, Finset.mul_sum]
     rw [← Finset.sum_coe_sort Uᶜ]
-    refine Finset.sum_bij (fun l _ ↦ ⟨l.1, Finset.mem_compl.mp l.2⟩)
+    refine Finset.sum_bij (fun l _ ↦ ⟨l.val, Finset.mem_compl.mp l.property⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-      (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mpr y.2⟩, Finset.mem_univ _, rfl⟩) fun l _ ↦ ?_
-    rw [minorRes_of_notMem E g z (Finset.mem_compl.mp k.2) (Finset.mem_compl.mp l.2)]
+      (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mpr y.property⟩, Finset.mem_univ _, rfl⟩) fun l _ ↦ ?_
+    rw [minorRes_of_notMem E g z (Finset.mem_compl.mp k.property) (Finset.mem_compl.mp l.property)]
     dsimp only [v, A_U]; ring
   rw [hquad_eq]
   let x : EuclideanSpace ℂ {k // k ∉ U} := WithLp.toLp 2 v

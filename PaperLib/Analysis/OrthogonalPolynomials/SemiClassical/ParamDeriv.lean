@@ -268,23 +268,23 @@ private lemma exists_hasDerivAt_gramSchmidt (n : ℕ) :
         exact ⟨_, (ha j hj).fun_div (hb j hj) hden0⟩
       choose dc hdc using hc_deriv
       let dP : ℝ[X] := -∑ j ∈ (Finset.range (m + 1)).attach,
-        (C (dc j.1 (Finset.mem_range.mp j.2)) * gramSchmidtMonicPoly s (w t₀) j.1 +
-          C (c j.1 t₀) * dPj j.1 (Finset.mem_range.mp j.2))
+        (C (dc j.val (Finset.mem_range.mp j.property)) * gramSchmidtMonicPoly s (w t₀) j.val +
+          C (c j.val t₀) * dPj j.val (Finset.mem_range.mp j.property))
       have hdP_deg : dP.natDegree < m + 1 := by
         rw [natDegree_neg]
         refine lt_of_le_of_lt (natDegree_sum_le _ _) ?_
         rw [Finset.fold_max_lt]
         refine ⟨Nat.succ_pos m, fun j _ ↦ ?_⟩
-        have hj : j.1 < m + 1 := Finset.mem_range.mp j.2
+        have hj : j.val < m + 1 := Finset.mem_range.mp j.property
         refine lt_of_le_of_lt (natDegree_add_le _ _) (max_lt ?_ ?_)
         · exact lt_of_le_of_lt (natDegree_C_mul_le _ _)
             (by rw [gramSchmidtMonicPoly_natDegree]; exact hj)
-        · exact lt_of_le_of_lt (natDegree_C_mul_le _ _) (lt_of_le_of_lt (hdPj_deg j.1 hj) hj)
+        · exact lt_of_le_of_lt (natDegree_C_mul_le _ _) (lt_of_le_of_lt (hdPj_deg j.val hj) hj)
       refine ⟨dP, fun h ↦ absurd h (Nat.succ_ne_zero m), fun _ ↦ hdP_deg, fun k ↦ ?_⟩
       have heq_coeff : (fun t ↦ (gramSchmidtMonicPoly s (w t) (m + 1)).coeff k) =
           fun t ↦ (X ^ (m + 1) : ℝ[X]).coeff k -
             ∑ j ∈ (Finset.range (m + 1)).attach,
-              c j.1 t * (gramSchmidtMonicPoly s (w t) j.1).coeff k := by
+              c j.val t * (gramSchmidtMonicPoly s (w t) j.val).coeff k := by
         ext t
         rw [gramSchmidtMonicPoly_eq, coeff_sub]
         congr 1
@@ -294,17 +294,19 @@ private lemma exists_hasDerivAt_gramSchmidt (n : ℕ) :
       have hd_sub : HasDerivAt
           (fun t ↦ (X ^ (m + 1) : ℝ[X]).coeff k -
             ∑ j ∈ (Finset.range (m + 1)).attach,
-              c j.1 t * (gramSchmidtMonicPoly s (w t) j.1).coeff k)
+              c j.val t * (gramSchmidtMonicPoly s (w t) j.val).coeff k)
           (0 - ∑ j ∈ (Finset.range (m + 1)).attach,
-            (dc j.1 (Finset.mem_range.mp j.2) * (gramSchmidtMonicPoly s (w t₀) j.1).coeff k +
-              c j.1 t₀ * (dPj j.1 (Finset.mem_range.mp j.2)).coeff k)) t₀ := by
+            (dc j.val (Finset.mem_range.mp j.property) * (gramSchmidtMonicPoly s
+                (w t₀) j.val).coeff k +
+              c j.val t₀ * (dPj j.val (Finset.mem_range.mp j.property)).coeff k)) t₀ := by
         refine (hasDerivAt_const t₀ _).fun_sub (HasDerivAt.fun_sum fun j _ ↦ ?_)
-        exact (hdc j.1 (Finset.mem_range.mp j.2)).fun_mul
-          (hdPj_deriv j.1 (Finset.mem_range.mp j.2) k)
+        exact (hdc j.val (Finset.mem_range.mp j.property)).fun_mul
+          (hdPj_deriv j.val (Finset.mem_range.mp j.property) k)
       have hdP_coeff : dP.coeff k =
           0 - ∑ j ∈ (Finset.range (m + 1)).attach,
-            (dc j.1 (Finset.mem_range.mp j.2) * (gramSchmidtMonicPoly s (w t₀) j.1).coeff k +
-              c j.1 t₀ * (dPj j.1 (Finset.mem_range.mp j.2)).coeff k) := by
+            (dc j.val (Finset.mem_range.mp j.property) * (gramSchmidtMonicPoly s
+                (w t₀) j.val).coeff k +
+              c j.val t₀ * (dPj j.val (Finset.mem_range.mp j.property)).coeff k) := by
         simp [dP]
       rwa [← hdP_coeff] at hd_sub
 

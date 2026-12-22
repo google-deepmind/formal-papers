@@ -52,6 +52,11 @@ For finite-dimensional real inner product spaces `E`, real normed spaces `V` and
   `OperatorBV.polyMap_eq_zero_of_ae_zero_of_isAddHaarMeasure`,
   `OperatorBV.polyMap_eq_zero_of_measure_pos`,
   `OperatorBV.exists_mem_polyMapSubmodule_of_forall_iteratedCoordDeriv_eq_zero`.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -380,7 +385,10 @@ theorem aTotalVariationOn_eq_zero_iff_firstOrderDist_eq_zero (A : E →L[ℝ] (V
   · intro htv φ
     let φ₁ : 𝓓^{1}(Ω, W) := ⟨φ, φ.contDiff.of_le (by simp), φ.hasCompactSupport, φ.tsupport_subset⟩
     have hle := ofReal_abs_integral_le_ofReal_mul_aTotalVariationOn (A := A) (μ := μ) (u := u)
-      φ₁ (fun x ↦ (φ : E →ᵇ W).norm_coe_le_norm x)
+      φ₁ (fun x ↦ by
+        change ‖φ x‖ ≤ _
+        simpa [TestFunction.coe_toBoundedContinuousFunction] using
+          φ.toBoundedContinuousFunction.norm_coe_le_norm x)
     rw [htv, mul_zero, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hle
     exact abs_eq_zero.mp (le_antisymm hle (abs_nonneg _))
   · intro h; rw [aTotalVariationOn_eq_iSup_testFunction hu]; simp [h]
@@ -581,7 +589,7 @@ theorem finiteDimensional_polyMapSubmodule [FiniteDimensional ℝ V] (l : ℕ) :
   let S_deg : Set (Fin (Module.finrank ℝ E) → ℕ) := { α | ∑ i, α i ≤ l }
   let _ : Finite S_deg := (finite_multiIndex_sum_le _ l).to_subtype
   let gen : S_deg × Fin (Module.finrank ℝ V) → (E → V) :=
-    fun p x ↦ (∏ i, ⟪bE i, x⟫_ℝ ^ (p.1.1 i)) • bV p.2
+    fun p x ↦ (∏ i, ⟪bE i, x⟫_ℝ ^ (p.1.val i)) • bV p.2
   have hspan : polyMapSubmodule E V l = Submodule.span ℝ (Set.range gen) := by
     refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
     · rintro _ ⟨α, v, hα, rfl⟩
@@ -1005,16 +1013,18 @@ theorem exists_mem_polyMapSubmodule_of_forall_iteratedCoordDeriv_eq_zero
       exact ⟨c, hc⟩
     choose c hc using hcoeff
     let Q : E → V :=
-      fun x ↦ ∑ β ∈ hS_fin.toFinset.attach, taylorPolyMap (E := E) β.1 (c β.1 β.2) x
-    have hQ_eq : Q = ∑ β ∈ hS_fin.toFinset.attach, taylorPolyMap (E := E) β.1 (c β.1 β.2) :=
+      fun x ↦ ∑ β ∈ hS_fin.toFinset.attach, taylorPolyMap (E := E) β.val (c β.val β.property) x
+    have hQ_eq : Q = ∑ β ∈ hS_fin.toFinset.attach, taylorPolyMap (E :=
+        E) β.val (c β.val β.property) :=
       funext fun x ↦ by simp [Q]
     have hQ_mem : Q ∈ polyMapSubmodule E V (l + 1) := by
       rw [hQ_eq]; refine Submodule.sum_mem _ fun β _ ↦ ?_
-      rw [← (Set.Finite.mem_toFinset hS_fin).mp β.2]; exact taylorPolyMap_mem β.1 (c β.1 β.2)
+      rw [← (Set.Finite.mem_toFinset hS_fin).mp β.property]; exact taylorPolyMap_mem β.val
+          (c β.val β.property)
     have hQ_ofFun : Distribution.ofFun Ω Q μ ⊤ = ∑ β ∈ hS_fin.toFinset.attach,
-        Distribution.ofFun Ω (taylorPolyMap (E := E) β.1 (c β.1 β.2)) μ ⊤ := by
+        Distribution.ofFun Ω (taylorPolyMap (E := E) β.val (c β.val β.property)) μ ⊤ := by
       rw [hQ_eq]; exact ofFun_finset_sum μ hS_fin.toFinset.attach _ fun β _ ↦
-        (contDiff_taylorPolyMap β.1 _).continuous.continuousOn.locallyIntegrableOn
+        (contDiff_taylorPolyMap β.val _).continuous.continuousOn.locallyIntegrableOn
           Ω.isOpen.measurableSet
     have hQ_deriv : ∀ γ : Fin (Module.finrank ℝ E) → ℕ, (∑ i, γ i = l + 1) →
         iteratedCoordDeriv γ (Distribution.ofFun Ω Q μ ⊤) = iteratedCoordDeriv γ u := fun γ hγ ↦ by
@@ -1022,24 +1032,24 @@ theorem exists_mem_polyMapSubmodule_of_forall_iteratedCoordDeriv_eq_zero
       rw [hQ_ofFun, map_sum]
       have hterm (β : { β // β ∈ hS_fin.toFinset }) :
           iteratedCoordDeriv γ
-              (Distribution.ofFun Ω (taylorPolyMap (E := E) β.1 (c β.1 β.2)) μ ⊤) =
-            if γ = β.1 then Distribution.ofFun Ω (fun _ ↦ c β.1 β.2) μ ⊤ else 0 := by
-        rw [iteratedCoordDeriv_ofFun_taylorPolyMap μ (c β.1 β.2) (l + 1) γ hγ β.1]
-        have hβ_sum : ∑ i, β.1 i = l + 1 := (Set.Finite.mem_toFinset hS_fin).mp β.2
-        by_cases hγβ : γ = β.1
+              (Distribution.ofFun Ω (taylorPolyMap (E := E) β.val (c β.val β.property)) μ ⊤) =
+            if γ = β.val then Distribution.ofFun Ω (fun _ ↦ c β.val β.property) μ ⊤ else 0 := by
+        rw [iteratedCoordDeriv_ofFun_taylorPolyMap μ (c β.val β.property) (l + 1) γ hγ β.val]
+        have hβ_sum : ∑ i, β.val i = l + 1 := (Set.Finite.mem_toFinset hS_fin).mp β.property
+        by_cases hγβ : γ = β.val
         · subst hγβ
           simp only [le_rfl, implies_true, ↓reduceIte,
-            show β.1 - β.1 = 0 from funext fun _ ↦ Nat.sub_self _]
+            show β.val - β.val = 0 from funext fun _ ↦ Nat.sub_self _]
           exact congrArg (fun f ↦ Distribution.ofFun Ω f μ ⊤)
             (funext fun x ↦ by simp [taylorPolyMap])
-        · have hnot : ¬ ∀ i, γ i ≤ β.1 i := fun hle ↦
+        · have hnot : ¬ ∀ i, γ i ≤ β.val i := fun hle ↦
             hγβ ((Finset.sum_eq_sum_iff_of_le (fun i _ ↦ hle i)).mp
               (hγ.trans hβ_sum.symm) |> fun h ↦ funext fun i ↦ h i (Finset.mem_univ i))
           simp only [hγβ, hnot, ↓reduceIte]
       simp_rw [hterm]
       rw [Finset.sum_eq_single ⟨γ, hγ_mem⟩]
       · simp [hc γ hγ_mem]
-      · intro β _ hne; simp [show γ ≠ β.1 from fun h0 ↦ hne (Subtype.ext h0.symm)]
+      · intro β _ hne; simp [show γ ≠ β.val from fun h0 ↦ hne (Subtype.ext h0.symm)]
       · intro hmem; exact absurd (Finset.mem_attach _ ⟨γ, hγ_mem⟩) hmem
     obtain ⟨P₀, hP₀_mem, hP₀_eq⟩ := ih (u - Distribution.ofFun Ω Q μ ⊤) fun γ hγ ↦ by
       rw [map_sub, hQ_deriv γ hγ, sub_self]

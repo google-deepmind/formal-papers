@@ -39,6 +39,8 @@ full `ℓ¹` asymptotic distribution theorem.
   **87** (2013), no. 3, 601–616.
 - A. Zhai, *Fibonacci-like growth of numerical semigroups of a given genus*, Semigroup Forum **86**
   (2013), no. 3, 634–662.
+* Sogol Cyrusian, Nathan Kaplan, *Ordinarization numbers of numerical semigroups*,
+  arXiv:2506.10222 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -763,14 +765,14 @@ private theorem abs_effectivityCount_succ_sub_sum_le (g j : ℕ) :
       have he₂ := (finite_effectiveGenerators p₂.1).mem_toFinset.mp hp₂.2
       have hmap := (semigroupTreeEquiv g).injective (a₁ := ⟨⟨p₁.1, hS₁⟩, ⟨p₁.2, he₁⟩⟩)
         (a₂ := ⟨⟨p₂.1, hS₂⟩, ⟨p₂.2, he₂⟩⟩) (Subtype.ext hEq)
-      exact Sigma.ext (congr_arg (fun q ↦ q.1.1) hmap)
-        (heq_of_eq (congr_arg (fun q ↦ q.2.1) hmap))
+      exact Sigma.ext (congr_arg (fun q ↦ q.1.val) hmap)
+        (heq_of_eq (congr_arg (fun q ↦ q.2.val) hmap))
     · intro T hT
       have hTm := (finite_numericalSemigroupsOfGenus (g + 1)).mem_toFinset.mp hT
       set p := (semigroupTreeEquiv g).symm ⟨T, hTm⟩
-      refine ⟨⟨p.1.1, p.2.1⟩, Finset.mem_coe.mpr (Finset.mem_sigma.mpr
-        ⟨(finite_numericalSemigroupsOfGenus g).mem_toFinset.mpr p.1.2,
-          (finite_effectiveGenerators p.1.1).mem_toFinset.mpr p.2.2⟩), ?_⟩
+      refine ⟨⟨p.1.val, p.2.val⟩, Finset.mem_coe.mpr (Finset.mem_sigma.mpr
+        ⟨(finite_numericalSemigroupsOfGenus g).mem_toFinset.mpr p.1.property,
+          (finite_effectiveGenerators p.1.val).mem_toFinset.mpr p.2.property⟩), ?_⟩
       simpa only [semigroupTreeEquiv_apply] using
         congr_arg Subtype.val ((semigroupTreeEquiv g).apply_symm_apply ⟨T, hTm⟩)
   have hLHS2 : ∑ h ∈ Finset.Icc (j + 1) (g + 1), (numericalEffectivityCount g h : ℝ) =

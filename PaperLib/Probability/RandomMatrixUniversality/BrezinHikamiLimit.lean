@@ -590,14 +590,14 @@ theorem divisibleWigner_bulk_resolvent_moment_bound
       (bulkScaledZ E N 0 1)).im) ^ k) μ := by
     have hcont : Continuous (fun A : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} ↦
         (ρ * ∑ j : Fin N, (1 : ℝ) / (((N : ℝ) * ρ *
-          (A.2.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + 1)) ^ k) := by
+          (A.property.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + 1)) ^ k) := by
       fun_prop (disch := intro _; positivity)
     have heq : (fun ωg ↦ ((resolventTransform
         ((divisibleWigner (H N) (P N) ωg).spectralMeasure (hDW_herm ωg) : Measure ℝ)
         (bulkScaledZ E N 0 1)).im) ^ k) =
         (fun A : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} ↦
           (ρ * ∑ j : Fin N, (1 : ℝ) / (((N : ℝ) * ρ *
-            (A.2.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + 1)) ^ k) ∘
+            (A.property.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + 1)) ^ k) ∘
           (fun ωg ↦ ⟨divisibleWigner (H N) (P N) ωg, hDW_herm ωg⟩) := by
       ext ωg; dsimp only [Function.comp_def]
       rw [bulkScaledZ_def, im_resolventTransform_spectralMeasure_eq_sum _ (hDW_herm ωg) E hρ 0
@@ -620,7 +620,7 @@ theorem divisibleWigner_bulk_resolvent_moment_bound
   have hSin_int : Integrable (fun ωg ↦ S_in ωg ^ k) μ := by
     have hcont : Continuous (fun A : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} ↦
         (ρ * ∑ j : Fin N, w_val ((N : ℝ) * ρ *
-          (A.2.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E))) ^ k) := by
+          (A.property.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E))) ^ k) := by
       fun_prop
     refine Integrable.of_bound (hcont.measurable.comp hsub_meas).aestronglyMeasurable
       ((ρ * (N : ℝ)) ^ k) (ae_of_all μ fun ωg ↦ ?_)
@@ -629,12 +629,14 @@ theorem divisibleWigner_bulk_resolvent_moment_bound
   have hSout_int : Integrable (fun ωg ↦ S_out ωg ^ k) μ := by
     have hcont : Continuous (fun A : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} ↦
         ((2 / L_fn N) * (ρ * ∑ j : Fin N, L_fn N / (((N : ℝ) * ρ *
-          (A.2.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + L_fn N ^ 2))) ^ k) := by
+          (A.property.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 +
+              L_fn N ^ 2))) ^ k) := by
       fun_prop (disch := intro _; positivity)
     have heq : (fun ωg ↦ S_out ωg ^ k) =
         (fun A : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} ↦
           ((2 / L_fn N) * (ρ * ∑ j : Fin N, L_fn N / (((N : ℝ) * ρ *
-            (A.2.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + L_fn N ^ 2))) ^ k) ∘
+            (A.property.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 +
+                L_fn N ^ 2))) ^ k) ∘
           (fun ωg ↦ ⟨divisibleWigner (H N) (P N) ωg, hDW_herm ωg⟩) := by
       ext ωg; dsimp only [S_out, Function.comp_def]
       have hz : (⟨E, L_fn N / ((N : ℝ) * ρ)⟩ : ℂ) =
@@ -682,7 +684,7 @@ theorem divisibleWigner_bulk_resolvent_moment_bound
           hsub_meas.comp (measurable_const.prodMk measurable_id)
         have hA : Continuous (fun A : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} ↦
             (ρ * ∑ j : Fin N, w_val ((N : ℝ) * ρ *
-              (A.2.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E))) ^ k) := by
+              (A.property.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E))) ^ k) := by
           fun_prop
         refine Integrable.of_bound (hA.measurable.comp hsub_g).aestronglyMeasurable
           ((ρ * (N : ℝ)) ^ k) (ae_of_all _ fun g ↦ ?_)

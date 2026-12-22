@@ -43,6 +43,11 @@ Conjecture (1976), and the Aharoni–Berger–Kotlar–Ziv Almost-Fair Represent
   `Matroid.AlmostFairRepConjecture`, `Matroid.almostFairRepConjectureFor_one`,
   `Matroid.IsLEquitable.exists_common_indep_dual_almostFairRep`: almost-fair representation in
   two-matroid intersections.
+
+## References
+
+* Hannaneh Akrami, Siyue Liu, Roshan Raj, László A. Végh, *Matroids are Equitable*,
+  arXiv:2507.12100 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -339,24 +344,24 @@ private lemma weak_exchange_step_towards_equitable [M.Finite]
     ∃ B₁' B₂', M.IsBase B₁' ∧ M.IsBase B₂' ∧ Disjoint B₁' B₂' ∧ B₁' ∪ B₂' = M.E ∧
       (B₁' ∩ S).ncard + 1 = (B₁ ∩ S).ncard ∧ (B₂ ∩ S).ncard + 1 = (B₂' ∩ S).ncard := by
   obtain ⟨f, hf⟩ := (isBaseOrderable_iff_equiv M).mp hW hB₁ hB₂
-  have hex : ∃ e : B₁, e.1 ∈ S ∧ (f e).1 ∉ S := by
+  have hex : ∃ e : B₁, e.val ∈ S ∧ (f e).val ∉ S := by
     by_contra hnot; push Not at hnot
     have hfin₁ : Finite B₁ := hB₁.finite.to_subtype
     have hfin₂ : Finite B₂ := hB₂.finite.to_subtype
-    have hsub : f '' {e : B₁ | e.1 ∈ S} ⊆ {y : B₂ | y.1 ∈ S} :=
+    have hsub : f '' {e : B₁ | e.val ∈ S} ⊆ {y : B₂ | y.val ∈ S} :=
       fun _ ⟨e, he, hy⟩ ↦ hy ▸ hnot e he
-    have hcard : ∀ B : Set α, ({e : B | e.1 ∈ S}).ncard = (B ∩ S).ncard := fun B ↦ by
-      rw [← show Subtype.val '' {e : B | e.1 ∈ S} = B ∩ S by ext x; simp [and_comm],
+    have hcard : ∀ B : Set α, ({e : B | e.val ∈ S}).ncard = (B ∩ S).ncard := fun B ↦ by
+      rw [← show Subtype.val '' {e : B | e.val ∈ S} = B ∩ S by ext x; simp [and_comm],
         ncard_image_of_injective _ Subtype.val_injective]
     have hle := ncard_le_ncard hsub (toFinite _)
     rw [ncard_image_of_injective _ f.injective, hcard B₁, hcard B₂] at hle; omega
   obtain ⟨e, heS, hfeS⟩ := hex
-  let B₁' : Set α := insert (f e).1 (B₁ \ {e.1})
-  let B₂' : Set α := insert e.1 (B₂ \ {(f e).1})
+  let B₁' : Set α := insert (f e).val (B₁ \ {e.val})
+  let B₂' : Set α := insert e.val (B₂ \ {(f e).val})
   have hdisj' : Disjoint B₁' B₂' := disjoint_left.mpr fun x hx₁ hx₂ ↦ by
     rcases mem_insert_iff.mp hx₁ with rfl | ⟨hx₁B, hx₁ne⟩ <;>
       rcases mem_insert_iff.mp hx₂ with hxeq | ⟨hx₂B, hx₂ne⟩
-    · exact disjoint_left.mp hdisj e.2 (hxeq ▸ (f e).2)
+    · exact disjoint_left.mp hdisj e.property (hxeq ▸ (f e).property)
     · exact hx₂ne rfl
     · exact hx₁ne hxeq
     · exact disjoint_left.mp hdisj hx₁B hx₂B
@@ -364,22 +369,24 @@ private lemma weak_exchange_step_towards_equitable [M.Finite]
     rw [← hun]; ext x; simp only [B₁', B₂', mem_union, mem_insert_iff, mem_sdiff,
       mem_singleton_iff]
     refine ⟨by rintro ((rfl | ⟨hx, _⟩) | (rfl | ⟨hx, _⟩)) <;>
-      first | exact Or.inl hx | exact Or.inr hx | exact Or.inl e.2 | exact Or.inr (f e).2, ?_⟩
+      first
+      | exact Or.inl hx | exact Or.inr hx | exact Or.inl e.property
+      | exact Or.inr (f e).property, ?_⟩
     rintro (hx | hx)
-    · exact (em (x = e.1)).elim (Or.inr ∘ Or.inl) fun h ↦ Or.inl (Or.inr ⟨hx, h⟩)
-    · exact (em (x = (f e).1)).elim (Or.inl ∘ Or.inl) fun h ↦ Or.inr (Or.inr ⟨hx, h⟩)
-  have h1 : B₁' ∩ S = (B₁ ∩ S) \ {e.1} := by
+    · exact (em (x = e.val)).elim (Or.inr ∘ Or.inl) fun h ↦ Or.inl (Or.inr ⟨hx, h⟩)
+    · exact (em (x = (f e).val)).elim (Or.inl ∘ Or.inl) fun h ↦ Or.inr (Or.inr ⟨hx, h⟩)
+  have h1 : B₁' ∩ S = (B₁ ∩ S) \ {e.val} := by
     ext x; simp only [B₁', mem_inter_iff, mem_insert_iff, mem_sdiff, mem_singleton_iff]
     exact ⟨fun ⟨hx, hxS⟩ ↦ hx.elim (fun h ↦ (hfeS (h ▸ hxS)).elim) fun ⟨hxB, hne⟩ ↦
       ⟨⟨hxB, hxS⟩, hne⟩, fun ⟨⟨hxB, hxS⟩, hne⟩ ↦ ⟨Or.inr ⟨hxB, hne⟩, hxS⟩⟩
-  have h2 : B₂' ∩ S = insert e.1 (B₂ ∩ S) := by
+  have h2 : B₂' ∩ S = insert e.val (B₂ ∩ S) := by
     ext x; simp only [B₂', mem_inter_iff, mem_insert_iff, mem_sdiff, mem_singleton_iff]
     exact ⟨fun ⟨hx, hxS⟩ ↦ hx.elim Or.inl fun ⟨hxB, _⟩ ↦ Or.inr ⟨hxB, hxS⟩,
       fun h ↦ h.elim (fun hxe ↦ ⟨Or.inl hxe, hxe ▸ heS⟩) fun ⟨hxB, hxS⟩ ↦
         ⟨Or.inr ⟨hxB, fun hxeq ↦ hfeS (hxeq ▸ hxS)⟩, hxS⟩⟩
-  have he_not_B₂ : e.1 ∉ B₂ ∩ S := fun hmem ↦ disjoint_left.mp hdisj e.2 hmem.1
+  have he_not_B₂ : e.val ∉ B₂ ∩ S := fun hmem ↦ disjoint_left.mp hdisj e.property hmem.1
   refine ⟨B₁', B₂', (hf e).1, (hf e).2, hdisj', hun', ?_, ?_⟩
-  · rw [h1]; exact ncard_sdiff_singleton_add_one ⟨e.2, heS⟩ (hB₁.finite.inter_of_left S)
+  · rw [h1]; exact ncard_sdiff_singleton_add_one ⟨e.property, heS⟩ (hB₁.finite.inter_of_left S)
   · rw [h2, ncard_insert_of_notMem he_not_B₂ (hB₂.finite.inter_of_left S)]
 
 private lemma exists_isEquitableOn_of_weak_gap [M.Finite]
@@ -1084,21 +1091,22 @@ theorem AlmostFairRepConjectureFor.exists_common_indep_almostFairRep {M₁ M₂ 
   classical
   let S : Set ι := {i : ι | (P i).Nonempty}
   have hSfin : S.Finite := by
-    let f : S → M₁.E := fun i ↦ ⟨i.2.some, hun ▸ mem_iUnion.mpr ⟨i.1, i.2.some_mem⟩⟩
+    let f : S → M₁.E := fun i ↦
+      ⟨i.property.some, hun ▸ mem_iUnion.mpr ⟨i.val, i.property.some_mem⟩⟩
     have : Finite M₁.E := M₁.ground_finite.to_subtype
     exact Finite.of_injective f fun i₁ i₂ heq ↦ by
       by_contra hne
-      have hval : i₁.2.some = i₂.2.some := congr_arg Subtype.val heq
+      have hval : i₁.property.some = i₂.property.some := congr_arg Subtype.val heq
       exact disjoint_left.mp (hdisj fun heqi ↦ hne (Subtype.ext heqi))
-        i₁.2.some_mem (hval ▸ i₂.2.some_mem)
+        i₁.property.some_mem (hval ▸ i₂.property.some_mem)
   let _ : Fintype S := hSfin.fintype
   let e : Fin (Fintype.card S) ≃ S := (Fintype.equivFin S).symm
-  let P' : Fin (Fintype.card S) → Set α := fun j ↦ P (e j).1
+  let P' : Fin (Fintype.card S) → Set α := fun j ↦ P (e j).val
   have hP'_disj : Pairwise (Disjoint on P') := fun j₁ j₂ hne ↦
     hdisj fun heq ↦ hne (e.injective (Subtype.ext heq))
   have hP'_un : ⋃ j, P' j = M₁.E := by
     rw [← hun]; ext x; simp only [mem_iUnion, P']
-    exact ⟨fun ⟨j, hj⟩ ↦ ⟨(e j).1, hj⟩, fun ⟨i, hi⟩ ↦ ⟨e.symm ⟨i, ⟨x, hi⟩⟩, by simpa using hi⟩⟩
+    exact ⟨fun ⟨j, hj⟩ ↦ ⟨(e j).val, hj⟩, fun ⟨i, hi⟩ ↦ ⟨e.symm ⟨i, ⟨x, hi⟩⟩, by simpa using hi⟩⟩
   obtain ⟨X, hX₁, hX₂, hfair'⟩ := hC hk hE hcov₁ hcov₂ P' hP'_disj hP'_un
   refine ⟨X, hX₁, hX₂, fun i ↦ ?_⟩
   by_cases hiS : i ∈ S

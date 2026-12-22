@@ -45,6 +45,12 @@ in the entire regime `(a i).2 > 0`, `(b j).2 > 0`, `foxWrightIndex a b > -1`:
   `Real.riemannLiouvilleDerivOrder_floor_rpow_mul_foxWright`,
   `Real.riemannLiouvilleDerivOrder_rpow_mul_foxWright_min`: Riemann–Liouville fractional
   differentiation formulas for power-weighted Fox–Wright functions.
+
+## References
+
+* Ganbileg Bat-Ochir, Khongorzul Dorjgotov, Uuganbayar Zunderiya, *Solutions of time fractional
+  anomalous diffusion equations with coefficients depending on both time and space variables*,
+  arXiv:2405.07285 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

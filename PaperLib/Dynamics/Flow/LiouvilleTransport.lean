@@ -51,6 +51,8 @@ all proved unconditionally under standard Lean axioms.
   Springer, New York, 2013, Chapters 9 and 16.
 * R. Abraham, J. E. Marsden, and T. Ratiu, *Manifolds, Tensor Analysis, and Applications*, 2nd ed.,
   Applied Mathematical Sciences **75**, Springer, New York, 1988, Chapter 7.
+* Igor B. Furtat, *Convex Density Design for Regional Phase-Volume Contraction of Nonlinear
+  Systems*, arXiv:2610.06066 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -242,7 +244,7 @@ private theorem hasDerivAt_fderiv_flowOf_chart_zero [I.Boundaryless] [IsManifold
   have h0_mem : ((0 : ℝ), w₀) ∈ U_box := by
     refine ⟨hw₀T, ?_, ?_⟩
     · rw [hw₀_inv]
-      exact TauCeti.mem_flowDomain_zero hv y
+      exact TauCeti.mem_flowDomain_zero (hv y)
     · rw [hw₀_inv, TauCeti.flowOf_zero]
       exact hyΦ
   rw [Metric.isOpen_iff] at hU_open
@@ -512,7 +514,7 @@ theorem hasDerivAt_riemannianDiffJacobian_flowOf_zero
     simpa only [TauCeti.flowOf_zero] using hρ_mdiff
   have hρ_deriv : HasDerivAt (fun τ : ℝ ↦ ρ (TauCeti.flowOf v τ y))
       (mvfderiv I ρ y (v y)) 0 := by
-    have hd := TauCeti.hasDerivAt_comp_flowOf hv (TauCeti.mem_flowDomain_zero hv y) hρ_mdiff0
+    have hd := TauCeti.hasDerivAt_comp_flowOf hv (TauCeti.mem_flowDomain_zero (hv y)) hρ_mdiff0
     have h0 : TauCeti.flowOf v 0 y = y := TauCeti.flowOf_zero v y
     revert hd
     generalize TauCeti.flowOf v 0 y = y₀ at h0 ⊢
@@ -523,10 +525,10 @@ theorem hasDerivAt_riemannianDiffJacobian_flowOf_zero
       (τ, y) ∈ TauCeti.flowDomain v ∧ TauCeti.flowOf v τ y ∈ Φ.source := by
     have h1 : ∀ᶠ τ in 𝓝 (0 : ℝ), (τ, y) ∈ TauCeti.flowDomain v :=
       (continuous_id.prodMk continuous_const).continuousAt.preimage_mem_nhds
-        ((TauCeti.isOpen_flowDomain hv).mem_nhds (TauCeti.mem_flowDomain_zero hv y))
+        ((TauCeti.isOpen_flowDomain hv).mem_nhds (TauCeti.mem_flowDomain_zero (hv y)))
     have h2 : ∀ᶠ τ in 𝓝 (0 : ℝ), TauCeti.flowOf v τ y ∈ Φ.source :=
       ((TauCeti.mdifferentiableAt_flowOf hv
-        (TauCeti.mem_flowDomain_zero hv y)).continuousAt).preimage_mem_nhds
+        (TauCeti.mem_flowDomain_zero (hv y))).continuousAt).preimage_mem_nhds
         (by simpa only [TauCeti.flowOf_zero] using Φ.open_source.mem_nhds hyΦ)
     exact h1.and h2
   have hJ_eq : (fun τ : ℝ ↦ riemannianDiffJacobian I (TauCeti.flowOf v τ) y * ρ y) =ᶠ[𝓝 (0 : ℝ)]
@@ -741,7 +743,7 @@ theorem hasDerivAt_riemannianDiffJacobian_flowOf [I.Boundaryless] [IsManifold I 
       (((continuous_id (X := ℝ)).sub continuous_const).prodMk
         continuous_const).continuousAt.preimage_mem_nhds
         (hopen.mem_nhds
-          (by simp only [Pi.sub_apply, id_eq, sub_self]; exact TauCeti.mem_flowDomain_zero hv y))
+          (by simp only [Pi.sub_apply, id_eq, sub_self]; exact TauCeti.mem_flowDomain_zero (hv y)))
     filter_upwards [h1] with s hs
     have h_comp_eq : TauCeti.flowOf v s =ᶠ[𝓝 x] TauCeti.flowOf v (s - t) ∘ TauCeti.flowOf v t := by
       have hx1 : ∀ᶠ z in 𝓝 x, (t, z) ∈ TauCeti.flowDomain v :=
@@ -978,8 +980,8 @@ theorem hasDerivAt_setIntegral_flowOf_of_mem_flowDomain [I.Boundaryless] [IsMani
           (fun p : ℝ × M ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (F' p.1 p.2))
           (Metric.ball t ε ×ˢ closure D) :=
         fun p hp ↦ (hF_deriv p.1 hp.1 p.2 hp.2).hasFDerivAt.fderiv
-      exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp_continuousOn
-        hF'_cont).congr heq)
+      exact (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ
+        (1 : ℝ →L[ℝ] ℝ)).continuous).comp_continuousOn hF'_cont).congr heq)
   have hparam_deriv : HasDerivAt (fun s ↦ ∫ x in D, F s x ∂TauCeti.riemannianVolume I M)
       (∫ x in D, F' t x ∂TauCeti.riemannianVolume I M) t := by
     refine hparam_fderiv.hasDerivAt.congr_deriv ?_
@@ -988,7 +990,7 @@ theorem hasDerivAt_setIntegral_flowOf_of_mem_flowDomain [I.Boundaryless] [IsMani
         hK hD subset_closure hD_fin
     have hfd_int : Integrable (fun x ↦ fderiv ℝ (fun r ↦ F r x) t)
         ((TauCeti.riemannianVolume I M).restrict D) := by
-      refine ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).integrable_comp
+      refine ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).integrable_comp
         hF'_int).congr ?_
       refine ae_restrict_of_forall_mem hD fun x hx ↦ ?_
       exact ((hF_deriv t (Metric.mem_ball_self hε_pos) x

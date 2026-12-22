@@ -32,6 +32,12 @@ specialization, and `[Nontrivial]` realizations on `DualNumber R` and $R \times 
   conjugate total-product negation.
 - `IsRotaBaxterOperator.isSymmetric_dendriformAlgebra`, `IsRotaBaxterOperator.zinbielAlgebra`,
   `RotaBaxterOperator.zinbielAlgebra`: commutative weight-$0$ specialization to Zinbiel algebras.
+
+## References
+
+* Apurba Das, Nishant Rathee, *A unified extension theory of Rota-Baxter algebras, dendriform
+  algebras, and a fundamental sequence of Wells*, arXiv:2206.09019 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

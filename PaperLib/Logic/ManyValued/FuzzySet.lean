@@ -34,6 +34,22 @@ modules:
   `FuzzySet.extensionMembership`, `FuzzySet.zadehExtensionMembership`,
   `FuzzySet.alphaCut_extensionMembership_eq_image_of_isClosed_superlevel`,
   `FuzzySet.alphaCut_extensionMembership_eq_image`, `FuzzySet.asymptoticMembership`.
+
+## References
+
+* Zadeh, L. A. (1965), "Fuzzy sets", Information and Control 8(3): 338–353 (and Zadeh 1975,
+  Information Sciences 8: 199–249) — foundational fuzzy sets, fuzzy convexity, and extension
+  principle missing from ## References and JSONL metadata.
+* Goguen, J. A. (1967), "L-fuzzy sets", J. Math. Anal. Appl. 18(1): 145–174 — lattice-valued
+  L-fuzzy sets referenced only informally in JSONL notes.
+* Negoita, C. V. & Ralescu, D. A. (1975), Applications of Fuzzy Sets to Systems Analysis,
+  Birkhäuser — Negoita–Ralescu resolution identity cited by name only without bibliographic
+  entry.
+* Nguyen, H. T. (1978), "A note on the extension principle for fuzzy sets", J. Math. Anal. Appl.
+  64(2): 369–380 (and Fullér & Keresztfalvi 1990/1992 on non-interactive fuzzy extension) —
+  α-cut commutation and Fullér extension principle missing full citations.
+* Joseph Dongho, *Category of fuzzy hyper BCK-algebras*, arXiv:1101.2471 (2011) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -296,7 +312,7 @@ lemma IsUnitIntervalValued.bddAbove_image {μ : α → ℝ} {Z : Set α} (h : Is
 /-- Canonical instance witnessing `IsUnitIntervalValued` for any `unitInterval`-valued map
 `D : α → unitInterval` composed with `Subtype.val` on any crisp domain `Z : Set α`. -/
 instance instIsUnitIntervalValuedValComp (D : α → unitInterval) (Z : Set α) :
-    IsUnitIntervalValued (fun z ↦ (D z : ℝ)) Z := ⟨fun z _ ↦ ⟨(D z).2.1, (D z).2.2⟩⟩
+    IsUnitIntervalValued (fun z ↦ (D z : ℝ)) Z := ⟨fun z _ ↦ ⟨(D z).property.1, (D z).property.2⟩⟩
 
 /-- Non-vacuity witness: there exists a unit-interval-valued membership function on `ℝ`. -/
 lemma exists_isUnitIntervalValued :
@@ -769,19 +785,19 @@ theorem alphaCut_extensionMembership_eq_image_of_isClosed_superlevel [T2Space β
         have hK_closed : IsClosed K :=
           hg.preimage_isClosed_of_isClosed hZ_closed isClosed_singleton
         let ι := Set.Ioo (0 : ℝ) a
-        let F : ι → Set α := fun c ↦ K ∩ alphaCut μ Z c.1
+        let F : ι → Set α := fun c ↦ K ∩ alphaCut μ Z c.val
         have hF_closed : ∀ c : ι, IsClosed (F c) := fun c ↦
-          hK_closed.inter (isClosed_alphaCut_of_isClosed_superlevel hμClosed c.1)
+          hK_closed.inter (isClosed_alphaCut_of_isClosed_superlevel hμClosed c.val)
         have hF_compact : ∀ c : ι, IsCompact (F c) := fun c ↦
           hZ0_compact.of_isClosed_subset (hF_closed c) fun z hz ↦
-            alphaCut_antitone μ Z (le_of_lt c.2.1) hz.2
+            alphaCut_antitone μ Z (le_of_lt c.property.1) hz.2
         have hF_nonempty : ∀ c : ι, (F c).Nonempty := fun c ↦ by
           obtain ⟨_, ⟨z, hzK, rfl⟩, hcz⟩ :=
             (lt_csSup_iff (bddAbove_image_inter_preimage hvalid g w) (hne.image μ)).mp
-              (c.2.2.trans_le hwa)
-          exact ⟨z, hzK, (mem_alphaCut_of_pos c.2.1).mpr ⟨hzK.1, le_of_lt hcz⟩⟩
+              (c.property.2.trans_le hwa)
+          exact ⟨z, hzK, (mem_alphaCut_of_pos c.property.1).mpr ⟨hzK.1, le_of_lt hcz⟩⟩
         have hF_dir : Directed (· ⊇ ·) F := fun c₁ c₂ ↦
-          ⟨⟨max c₁.1 c₂.1, lt_max_of_lt_left c₁.2.1, max_lt c₁.2.2 c₂.2.2⟩,
+          ⟨⟨max c₁.val c₂.val, lt_max_of_lt_left c₁.property.1, max_lt c₁.property.2 c₂.property.2⟩,
             fun _ hz ↦ ⟨hz.1, alphaCut_antitone μ Z (le_max_left _ _) hz.2⟩,
             fun _ hz ↦ ⟨hz.1, alphaCut_antitone μ Z (le_max_right _ _) hz.2⟩⟩
         obtain ⟨z₀, hz₀⟩ :=

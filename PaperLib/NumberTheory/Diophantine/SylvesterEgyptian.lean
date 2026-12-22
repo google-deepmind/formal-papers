@@ -50,6 +50,11 @@ $(\forall i,\, 0 < y_i) \wedge \prod_i y_i = \sum_i \prod_{j \ne i} y_j + 1$.
   `Nat.not_isSylvesterEgyptian_three_four_five`,
   `Nat.not_isSylvesterEgyptian_one_zero_and_rat_eq`: positive, sharpness, negative, and
   totalized-division guard witnesses.
+
+## References
+
+* Melvyn B. Nathanson, *Underapproximation by Egyptian fractions*, arXiv:2202.00191 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -56,23 +56,24 @@ theorem chord_in_disc {Δ : Set S} (hΔ : IsClosedDisc Δ) {a b : S} (ha : a ∈
   set p := h a with hp
   set q := h b with hq
   have hpq : p ≠ q := fun he => hab (by rw [← c.gh (hbdΔ ha), ← c.gh (hbdΔ hb), ← hp, ← hq, he])
-  let z : 𝕀 → ℂ := fun t => ((1 - t.1 : ℝ) : ℂ) * p + ((t.1 : ℝ) : ℂ) * q
+  let z : 𝕀 → ℂ := fun t => ((1 - t.val : ℝ) : ℂ) * p + ((t.val : ℝ) : ℂ) * q
   have hzc : Continuous z := by
-    have h1 : Continuous fun t : 𝕀 => ((t.1 : ℝ) : ℂ) := by fun_prop
-    have h2 : Continuous fun t : 𝕀 => ((1 - t.1 : ℝ) : ℂ) := by fun_prop
+    have h1 : Continuous fun t : 𝕀 => ((t.val : ℝ) : ℂ) := by fun_prop
+    have h2 : Continuous fun t : 𝕀 => ((1 - t.val : ℝ) : ℂ) := by fun_prop
     exact (h2.mul continuous_const).add (h1.mul continuous_const)
   have hzb : ∀ t, z t ∈ closedBall (0 : ℂ) 1 := fun t => by
     have h1 := (convex_closedBall (0 : ℂ) 1) (sphere_subset_closedBall (hsph a ha))
-      (sphere_subset_closedBall (hsph b hb)) (a := 1 - t.1) (b := t.1) (by linarith [t.2.2]) t.2.1
+      (sphere_subset_closedBall (hsph b hb)) (a := 1 - t.val) (b :=
+          t.val) (by linarith [t.property.2]) t.property.1
       (by ring)
     simpa [z, Complex.real_smul] using h1
   have hzi : Function.Injective z := fun s t he => by
-    have h1 : ((t.1 - s.1 : ℝ) : ℂ) * (q - p) = 0 := by
+    have h1 : ((t.val - s.val : ℝ) : ℂ) * (q - p) = 0 := by
       simp only [z] at he
       push_cast at he ⊢
       linear_combination -he
     rcases mul_eq_zero.mp h1 with h2 | h2
-    · have h3 : t.1 - s.1 = 0 := by exact_mod_cast h2
+    · have h3 : t.val - s.val = 0 := by exact_mod_cast h2
       exact Subtype.ext (by linarith)
     · exact absurd (sub_eq_zero.mp h2).symm hpq
   have hz0 : z 0 = p := by simp [z]
@@ -97,10 +98,12 @@ theorem chord_in_disc {Δ : Set S} (hΔ : IsClosedDisc Δ) {a b : S} (ha : a ∈
       by_cases ht1 : t = 1
       · exact .inr (by subst ht1; exact hg1)
       exfalso
-      have ht : t.1 ∈ Ioo (0 : ℝ) 1 := ⟨lt_of_le_of_ne t.2.1 (fun he => ht0 (Subtype.ext he.symm)),
-        lt_of_le_of_ne t.2.2 (fun he => ht1 (Subtype.ext he))⟩
+      have ht : t.val ∈ Ioo (0 : ℝ) 1 :=
+          ⟨lt_of_le_of_ne t.property.1 (fun he => ht0 (Subtype.ext he.symm)),
+        lt_of_le_of_ne t.property.2 (fun he => ht1 (Subtype.ext he))⟩
       have h2 := (strictConvex_closedBall ℝ (0 : ℂ) 1) (sphere_subset_closedBall (hsph a ha))
-        (sphere_subset_closedBall (hsph b hb)) hpq (a := 1 - t.1) (b := t.1) (by linarith [ht.2])
+        (sphere_subset_closedBall (hsph b hb)) hpq (a := 1 - t.val) (b :=
+            t.val) (by linarith [ht.2])
         ht.1 (by ring)
       rw [interior_closedBall _ one_ne_zero, mem_ball_zero_iff] at h2
       have h3 : ‖z t‖ = 1 := by simpa using h1
@@ -127,13 +130,13 @@ omit [T2Space S] in
 /-- A line is connected. -/
 theorem line_conn {L : Set S} {a b : S} (h : IsLineWithEnds L a b) : IsPreconnected L := by
   obtain ⟨f, -, -⟩ := h
-  have : L = range fun t => (f t).1 := by
+  have : L = range fun t => (f t).val := by
     ext x
     constructor
     · intro hx
       exact ⟨f.symm ⟨x, hx⟩, by simp⟩
     · rintro ⟨t, rfl⟩
-      exact (f t).2
+      exact (f t).property
   rw [this]
   exact isPreconnected_range (by fun_prop)
 
@@ -365,8 +368,8 @@ theorem mid_piece {p q : Fin k} (hpq : p < q) {E E' A₁ A₂ : Set S} (hE : IsC
 /-- The piece of `Δ` number `m`. It is `D_m` of the paper, with the numbering from `0`. -/
 theorem exists_chord_piece (m : ℕ) (hm : m ≤ k) (hk : 0 < k) :
     ∃ E : Set S, IsClosedDisc E ∧ E ⊆ Δ ∧
-      (∀ i : Fin k, i.1 = m → R i ⊆ discBd E ∧ discInt E ⊆ X i) ∧
-      (∀ i : Fin k, i.1 + 1 = m → R i ⊆ discBd E ∧ discInt E ⊆ Y i) := by
+      (∀ i : Fin k, i.val = m → R i ⊆ discBd E ∧ discInt E ⊆ X i) ∧
+      (∀ i : Fin k, i.val + 1 = m → R i ⊆ discBd E ∧ discInt E ⊆ Y i) := by
   by_cases h0 : m = 0
   · subst h0
     let i₀ : Fin k := ⟨0, hk⟩
@@ -384,7 +387,7 @@ theorem exists_chord_piece (m : ℕ) (hm : m ≤ k) (hk : 0 < k) :
     have hsub : discInt (Y i₀) ⊆ Y i₀ := sdiff_subset
     have hYΔ : Y i₀ ⊆ Δ := by rw [← (hs i₀).union]; exact subset_union_right
     have hRb : R i₀ ⊆ discBd (Y i₀) := by rw [(hs i₀).bdY]; exact subset_union_right
-    refine ⟨Y i₀, (hs i₀).discY, hYΔ, fun i hi => by have := i.2; omega, ?_⟩
+    refine ⟨Y i₀, (hs i₀).discY, hYΔ, fun i hi => by have := i.isLt; omega, ?_⟩
     intro i hi
     have hii : i = i₀ := Fin.ext (by simp only [i₀]; omega)
     rw [hii]
@@ -413,8 +416,8 @@ theorem exists_chord_piece (m : ℕ) (hm : m ≤ k) (hk : 0 < k) :
   have build : ∀ {E E' A₁ A₂ : Set S}, IsClosedDisc E → IsClosedDisc E' → E ∪ E' = Y p →
       E ∩ E' = R q → discBd E = A₁ ∪ R q → discBd E' = A₂ ∪ R q → A₁ ∪ A₂ = discBd (Y p) → R p ⊆ E →
       ∃ E : Set S, IsClosedDisc E ∧ E ⊆ Δ ∧
-      (∀ i : Fin k, i.1 = m → R i ⊆ discBd E ∧ discInt E ⊆ X i) ∧
-      (∀ i : Fin k, i.1 + 1 = m → R i ⊆ discBd E ∧ discInt E ⊆ Y i) := by
+      (∀ i : Fin k, i.val = m → R i ⊆ discBd E ∧ discInt E ⊆ X i) ∧
+      (∀ i : Fin k, i.val + 1 = m → R i ⊆ discBd E ∧ discInt E ⊆ Y i) := by
     intro E E' A₁ A₂ hE hE' hu hi hbE hbE' hA hRp
     obtain ⟨-, -, -, h4, h5, h6⟩ := mid_piece h hs hpq hE hu hi hbE hbE' hA hRp
     have hYΔ : Y p ⊆ Δ := by rw [← (hs p).union]; exact subset_union_right
@@ -442,9 +445,9 @@ theorem exists_pieces (hk : 0 < k) :
       (∀ i : Fin k, R i ⊆ discBd (E i.castSucc) ∧ R i ⊆ discBd (E i.succ)) ∧
       (∀ m, IsPreconnected (W m) ∧ (W m).Nonempty ∧ W m ⊆ Δ) ∧
       (∀ m i, Disjoint (W m) (R i)) ∧
-      (∀ m i, m.1 ≤ i.1 → W m ⊆ X i) ∧ (∀ m i, i.1 < m.1 → W m ⊆ Y i) ∧
+      (∀ m i, m.val ≤ i.val → W m ⊆ X i) ∧ (∀ m i, i.val < m.val → W m ⊆ Y i) ∧
       (∀ i : Fin k, R i ⊆ closure (W i.castSucc) ∧ R i ⊆ closure (W i.succ)) := by
-  have hc' := fun m : Fin (k + 1) => exists_chord_piece h hs m.1 (by have := m.2; omega) hk
+  have hc' := fun m : Fin (k + 1) => exists_chord_piece h hs m.val (by have := m.isLt; omega) hk
   choose E hE hEΔ hEX hEY using hc'
   let W : Fin (k + 1) → Set S := fun m => discInt (E m)
   have h1 : ∀ m, IsPreconnected (W m) := fun m => (hE m).isPreconnected_discInt
@@ -453,18 +456,19 @@ theorem exists_pieces (hk : 0 < k) :
   have hpiece : ∀ m (i : Fin k), R i ⊆ discBd (E m) → R i ⊆ closure (W m) ∧ Disjoint (W m) (R i) :=
     fun m i hR => ⟨(hR.trans (PaperLib.GraphMinor.Surface.discBd_subset _)).trans
       (hE m).subset_closure_discInt, disjoint_sdiff_left.mono_right hR⟩
-  have h4 : ∀ m (i : Fin k), i.1 = m.1 → R i ⊆ closure (W m) ∧ Disjoint (W m) (R i) ∧ W m ⊆ X i :=
+  have h4 : ∀ m (i : Fin k), i.val = m.val →
+      R i ⊆ closure (W m) ∧ Disjoint (W m) (R i) ∧ W m ⊆ X i :=
     fun m i he => ⟨(hpiece m i (hEX m i he).1).1, (hpiece m i (hEX m i he).1).2, (hEX m i he).2⟩
-  have h5 : ∀ m (i : Fin k), i.1 + 1 = m.1 →
+  have h5 : ∀ m (i : Fin k), i.val + 1 = m.val →
       R i ⊆ closure (W m) ∧ Disjoint (W m) (R i) ∧ W m ⊆ Y i :=
     fun m i he => ⟨(hpiece m i (hEY m i he).1).1, (hpiece m i (hEY m i he).1).2, (hEY m i he).2⟩
-  have hle : ∀ m i, m.1 ≤ i.1 → W m ⊆ X i ∧ Disjoint (W m) (R i) := by
+  have hle : ∀ m i, m.val ≤ i.val → W m ⊆ X i ∧ Disjoint (W m) (R i) := by
     intro m i hmi
-    by_cases he : i.1 = m.1
+    by_cases he : i.val = m.val
     · exact ⟨(h4 m i he).2.2, (h4 m i he).2.1⟩
-    let q : Fin k := ⟨m.1, by have := i.2; omega⟩
+    let q : Fin k := ⟨m.val, by have := i.isLt; omega⟩
     have hqi : q < i := by
-      change m.1 < i.1
+      change m.val < i.val
       omega
     obtain ⟨h6, h7, h8⟩ := h4 m q rfl
     have hd : Disjoint (W m) (R i) := by
@@ -482,14 +486,14 @@ theorem exists_pieces (hk : 0 < k) :
       have : a q ∈ X i ∩ Y i := ⟨R_before h hs hqi hx, hcY (h6 hx)⟩
       rw [(hs i).inter] at this
       exact Set.disjoint_left.mp (h.disj q i hqi.ne) hx this
-  have hlt : ∀ m i, i.1 < m.1 → W m ⊆ Y i ∧ Disjoint (W m) (R i) := by
+  have hlt : ∀ m i, i.val < m.val → W m ⊆ Y i ∧ Disjoint (W m) (R i) := by
     intro m i hmi
-    by_cases he : i.1 + 1 = m.1
+    by_cases he : i.val + 1 = m.val
     · exact ⟨(h5 m i he).2.2, (h5 m i he).2.1⟩
-    have hm0 := m.2
-    let p : Fin k := ⟨m.1 - 1, by omega⟩
+    have hm0 := m.isLt
+    let p : Fin k := ⟨m.val - 1, by omega⟩
     have hip : i < p := by
-      change i.1 < m.1 - 1
+      change i.val < m.val - 1
       omega
     obtain ⟨h6, h7, h8⟩ := h5 m p (by simp only [p]; omega)
     have hd : Disjoint (W m) (R i) := by
@@ -511,7 +515,7 @@ theorem exists_pieces (hk : 0 < k) :
     fun m => ⟨h1 m, h2 m, h3 m⟩, ?_, fun m i hi => (hle m i hi).1, fun m i hi => (hlt m i hi).1,
     fun i => ⟨(h4 i.castSucc i rfl).1, (h5 i.succ i rfl).1⟩⟩
   intro m i
-  by_cases hi : m.1 ≤ i.1
+  by_cases hi : m.val ≤ i.val
   · exact (hle m i hi).2
   · exact (hlt m i (by omega)).2
 

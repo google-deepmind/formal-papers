@@ -66,7 +66,7 @@ private lemma finsupp_support_subset_add {α : Type*} {x y : α →₀ ℕ} {S :
   classical
   have hsup : (x + y).support = x.support ∪ y.support := by
     ext a
-    simp only [Finset.mem_union, Finsupp.mem_support_iff, Finsupp.add_apply, ne_eq,
+    simp only [Finset.mem_union, Finsupp.mem_support_iff, add_apply, ne_eq,
       Nat.add_eq_zero_iff, not_and_or]
   rw [hsup, Finset.coe_union, Set.union_subset_iff]
 
@@ -76,7 +76,7 @@ private lemma finsupp_support_finsum_single_subset {α ι : Type*} [Finite ι] (
   classical
   cases nonempty_fintype ι; rw [finsum_eq_sum_of_fintype]
   let ev (a : α) : (α →₀ ℕ) →+ ℕ :=
-    ⟨⟨fun g ↦ g a, Finsupp.zero_apply⟩, fun g₁ g₂ ↦ Finsupp.add_apply g₁ g₂ a⟩
+    ⟨⟨fun g ↦ g a, zero_apply a⟩, fun g₁ g₂ ↦ add_apply g₁ g₂ a⟩
   refine ⟨fun h i ↦ h (Finsupp.mem_support_iff.mpr ?_), fun h a ha ↦ ?_⟩
   · have hev : (∑ j : ι, Finsupp.single (f j) (1 : ℕ)) (f i) =
         ∑ j : ι, Finsupp.single (f j) (1 : ℕ) (f i) := map_sum (ev (f i)) _ _
@@ -203,18 +203,18 @@ noncomputable def homEquiv {N : Type*} [AddCommMonoid N] :
   toFun φ := ⟨fun v ↦ φ (of v), fun u hu ↦ by
     have _ : Finite (Star u) := hu.2
     exact (congrArg φ (of_eq_sum_star hu)).trans (φ.map_finsum (Set.toFinite _))⟩
-  invFun f := lift f.1 f.2
+  invFun f := lift f.val f.property
   left_inv φ := hom_ext fun v ↦ lift_of _ _ v
-  right_inv f := Subtype.ext <| funext fun v ↦ lift_of f.1 f.2 v
+  right_inv f := Subtype.ext <| funext fun v ↦ lift_of f.val f.property v
 
 /-- Evaluating `(homEquiv φ).1` at a vertex `v` gives `φ (of v)`. -/
 @[simp, grind =] theorem homEquiv_apply {N : Type*} [AddCommMonoid N]
-    (φ : GraphMonoid V →+ N) (v : V) : (homEquiv φ).1 v = φ (of v) := (rfl)
+    (φ : GraphMonoid V →+ N) (v : V) : (homEquiv φ).val v = φ (of v) := (rfl)
 
 /-- The inverse of `GraphMonoid.homEquiv` is `GraphMonoid.lift`. -/
 @[simp, grind =] theorem homEquiv_symm_apply {N : Type*} [AddCommMonoid N]
     (f : {f : V → N // ∀ u : V, IsRegularVertex u → f u = ∑ᶠ s : Star u, f s.1}) :
-    homEquiv.symm f = lift f.1 f.2 := (rfl)
+    homEquiv.symm f = lift f.val f.property := (rfl)
 
 private lemma eq_zero_congr {x y : V →₀ ℕ} (hxy : graphMonoidAddCon V x y) :
     x = 0 ↔ y = 0 := by
@@ -444,16 +444,18 @@ noncomputable def equivariantHomEquiv {N : Type*} [AddCommMonoid N] (τ : ℤ �
     (hτ0 : τ 0 = AddEquiv.refl N) (hτadd : ∀ m₁ m₂ : ℤ, τ (m₁ + m₂) = (τ m₁).trans (τ m₂)) :
     {φ : TalentedMonoid V →+ N // ∀ (m : ℤ) (x : TalentedMonoid V), φ (shift m x) = τ m (φ x)} ≃
       {g : V → N // ∀ u : V, IsRegularVertex u → g u = ∑ᶠ s : Star u, τ 1 (g s.1)} where
-  toFun φ := ⟨fun v ↦ φ.1 (of v 0), fun u hu ↦ by
+  toFun φ := ⟨fun v ↦ φ.val (of v 0), fun u hu ↦ by
     have _ : Finite (Star u) := hu.2
-    have h1 := congrArg φ.1 (of_eq_sum_star_succ hu 0)
-    rw [φ.1.map_finsum (Set.toFinite _)] at h1
+    have h1 := congrArg φ.val (of_eq_sum_star_succ hu 0)
+    rw [φ.val.map_finsum (Set.toFinite _)] at h1
     refine h1.trans (finsum_congr fun s ↦ ?_)
-    have hs := φ.2 1 (of s.1 0); rwa [shift_of, zero_add] at hs⟩
-  invFun g := ⟨liftEquivariant τ hτadd g.1 g.2, liftEquivariant_shift τ hτadd g.1 g.2⟩
+    have hs := φ.property 1 (of s.1 0); rwa [shift_of, zero_add] at hs⟩
+  invFun g := ⟨liftEquivariant τ hτadd g.val g.property, liftEquivariant_shift τ hτadd g.val
+      g.property⟩
   left_inv φ := Subtype.ext <| hom_ext fun v n ↦ by
-    rw [liftEquivariant_of]; have hs := (φ.2 n (of v 0)).symm; rwa [shift_of, zero_add] at hs
-  right_inv g := Subtype.ext <| funext fun v ↦ liftEquivariant_of_zero τ hτ0 hτadd g.1 g.2 v
+    rw [liftEquivariant_of]; have hs := (φ.property n (of v 0)).symm; rwa [shift_of, zero_add] at hs
+  right_inv g := Subtype.ext <| funext fun v ↦ liftEquivariant_of_zero τ hτ0 hτadd g.val
+      g.property v
 
 /-- Evaluating `(equivariantHomEquiv τ hτ0 hτadd φ).1` at `v` yields `φ.1 (of v 0)`. -/
 @[simp, grind =] theorem equivariantHomEquiv_apply {N : Type*} [AddCommMonoid N]
@@ -461,14 +463,15 @@ noncomputable def equivariantHomEquiv {N : Type*} [AddCommMonoid N] (τ : ℤ �
     (hτadd : ∀ m₁ m₂ : ℤ, τ (m₁ + m₂) = (τ m₁).trans (τ m₂))
     (φ : {φ : TalentedMonoid V →+ N //
       ∀ (m : ℤ) (x : TalentedMonoid V), φ (shift m x) = τ m (φ x)}) (v : V) :
-    (equivariantHomEquiv τ hτ0 hτadd φ).1 v = φ.1 (of v 0) := (rfl)
+    (equivariantHomEquiv τ hτ0 hτadd φ).val v = φ.val (of v 0) := (rfl)
 
 /-- The inverse of `equivariantHomEquiv τ hτ0 hτadd` returns `liftEquivariant τ hτadd g.1 g.2`. -/
 @[simp, grind =] theorem equivariantHomEquiv_symm_apply {N : Type*} [AddCommMonoid N]
     (τ : ℤ → (N ≃+ N)) (hτ0 : τ 0 = AddEquiv.refl N)
     (hτadd : ∀ m₁ m₂ : ℤ, τ (m₁ + m₂) = (τ m₁).trans (τ m₂))
     (g : {g : V → N // ∀ u : V, IsRegularVertex u → g u = ∑ᶠ s : Star u, τ 1 (g s.1)}) :
-    ((equivariantHomEquiv τ hτ0 hτadd).symm g).1 = liftEquivariant τ hτadd g.1 g.2 := (rfl)
+    ((equivariantHomEquiv τ hτ0 hτadd).symm g).val = liftEquivariant τ hτadd g.val g.property :=
+        (rfl)
 
 private lemma eq_zero_congr {x y : (V × ℤ) →₀ ℕ} (hxy : talentedMonoidAddCon V x y) :
     x = 0 ↔ y = 0 := by
@@ -567,7 +570,7 @@ instance instPartialOrder : PartialOrder (ZInvariantOrderIdeal V) :=
 
 /-- Underlying `AddCommMonoid.OrderIdeal` of a $\mathbb{Z}$-invariant order-ideal. -/
 @[expose] def toOrderIdeal (J : ZInvariantOrderIdeal V) :
-    AddCommMonoid.OrderIdeal (TalentedMonoid V) := ⟨J.1, J.2.1⟩
+    AddCommMonoid.OrderIdeal (TalentedMonoid V) := ⟨J.val, J.property.1⟩
 
 /-- The underlying set of `J.toOrderIdeal` coincides with `J`. -/
 @[simp] theorem coe_toOrderIdeal (J : ZInvariantOrderIdeal V) :
@@ -578,15 +581,15 @@ instance instPartialOrder : PartialOrder (ZInvariantOrderIdeal V) :=
     x ∈ J.toOrderIdeal ↔ x ∈ J := Iff.rfl
 
 /-- Every `ℤ`-invariant order-ideal `J` contains `0`. -/
-@[simp] theorem zero_mem (J : ZInvariantOrderIdeal V) : (0 : TalentedMonoid V) ∈ J := J.2.1.1
+@[simp] theorem zero_mem (J : ZInvariantOrderIdeal V) : (0 : TalentedMonoid V) ∈ J := J.property.1.1
 
 /-- Every `ℤ`-invariant order-ideal `J` is closed under addition. -/
 theorem add_mem (J : ZInvariantOrderIdeal V) {x y : TalentedMonoid V} (hx : x ∈ J) (hy : y ∈ J) :
-    x + y ∈ J := J.2.1.2.1 hx hy
+    x + y ∈ J := J.property.1.2.1 hx hy
 
 /-- Every `ℤ`-invariant order-ideal `J` is closed under `shift m`. -/
 theorem shift_mem (J : ZInvariantOrderIdeal V) (m : ℤ) {x : TalentedMonoid V} (hx : x ∈ J) :
-    shift m x ∈ J := J.2.2 m hx
+    shift m x ∈ J := J.property.2 m hx
 
 /-- Membership in a `ℤ`-invariant order-ideal `J` is invariant under `shift m`. -/
 @[simp, grind =] theorem shift_mem_iff (J : ZInvariantOrderIdeal V) (m : ℤ)
@@ -605,7 +608,7 @@ instance instTop : Top (ZInvariantOrderIdeal V) := ⟨⟨Set.univ, isZInvariantO
 /-- Arbitrary infimum `sInf 𝒜` of $\mathbb{Z}$-invariant order-ideals, given by set intersection. -/
 instance instInfSet : InfSet (ZInvariantOrderIdeal V) :=
   ⟨fun 𝒜 ↦ ⟨⋂ J ∈ 𝒜, (J : Set (TalentedMonoid V)),
-    isZInvariantOrderIdeal_iInter fun J ↦ isZInvariantOrderIdeal_iInter fun _ ↦ J.2⟩⟩
+    isZInvariantOrderIdeal_iInter fun J ↦ isZInvariantOrderIdeal_iInter fun _ ↦ J.property⟩⟩
 
 /-- Bottom $\mathbb{Z}$-invariant order-ideal `⊥ = {0}` (by universal conicality of $T_Q$). -/
 instance instBot : Bot (ZInvariantOrderIdeal V) := ⟨sInf Set.univ⟩
@@ -615,7 +618,7 @@ instance instInhabited : Inhabited (ZInvariantOrderIdeal V) := ⟨⊤⟩
 
 /-- Binary intersection `J₁ ⊓ J₂` of $\mathbb{Z}$-invariant order-ideals. -/
 instance instMin : Min (ZInvariantOrderIdeal V) :=
-  ⟨fun J₁ J₂ ↦ ⟨(J₁ : Set (TalentedMonoid V)) ∩ J₂, J₁.2.inter J₂.2⟩⟩
+  ⟨fun J₁ J₂ ↦ ⟨(J₁ : Set (TalentedMonoid V)) ∩ J₂, J₁.property.inter J₂.property⟩⟩
 
 /-- Binary supremum `J₁ ⊔ J₂` of $\mathbb{Z}$-invariant order-ideals. -/
 instance instMax : Max (ZInvariantOrderIdeal V) :=
@@ -1043,42 +1046,42 @@ variable {V : Type u} [Quiver.{v} V]
 private lemma card_path_regular [Finite V] [∀ a b : V, Finite (a ⟶ b)]
     (hacyc : TauCeti.Quiver.IsAcyclic V) {u : V} (hu : IsRegularVertex u)
     (s : {s : V // TauCeti.Quiver.IsSink s}) :
-    Nat.card (Path u s.1) = ∑ᶠ e : Star u, Nat.card (Path e.1 s.1) := by
+    Nat.card (Path u s.val) = ∑ᶠ e : Star u, Nat.card (Path e.1 s.val) := by
   classical
   have hfin_paths : Finite (Σ a b : V, Path a b) := TauCeti.finite_paths_of_isAcyclic hacyc
   have _ : ∀ a b : V, Finite (Path a b) := fun a b ↦
     Finite.of_injective (fun p : Path a b ↦ (⟨a, b, p⟩ : Σ a b : V, Path a b))
       fun _ _ hpq ↦ by simpa using hpq
-  have _ : IsEmpty (PLift (u = s.1)) := ⟨fun h ↦ hu.not_isSink (h.down ▸ s.2)⟩
-  let eqv₁ := Equiv.emptySum (PLift (u = s.1)) (Σ b : V, (u ⟶ b) × Path b s.1)
-  let eqv₂ : (Σ b : V, (u ⟶ b) × Path b s.1) ≃ Σ e : Star u, Path e.1 s.1 :=
+  have _ : IsEmpty (PLift (u = s.val)) := ⟨fun h ↦ hu.not_isSink (h.down ▸ s.property)⟩
+  let eqv₁ := Equiv.emptySum (PLift (u = s.val)) (Σ b : V, (u ⟶ b) × Path b s.val)
+  let eqv₂ : (Σ b : V, (u ⟶ b) × Path b s.val) ≃ Σ e : Star u, Path e.1 s.val :=
     ⟨fun ⟨b, f, p⟩ ↦ ⟨⟨b, f⟩, p⟩, fun ⟨⟨b, f⟩, p⟩ ↦ ⟨b, f, p⟩,
      fun ⟨_, _, _⟩ ↦ rfl, fun ⟨⟨_, _⟩, _⟩ ↦ rfl⟩
-  have hcard := Nat.card_congr ((TauCeti.pathFirstArrowEquiv u s.1).trans (eqv₁.trans eqv₂))
+  have hcard := Nat.card_congr ((TauCeti.pathFirstArrowEquiv u s.val).trans (eqv₁.trans eqv₂))
   cases nonempty_fintype (Star u)
   rw [hcard, Nat.card_sigma, finsum_eq_sum_of_fintype]
 
 private lemma card_path_sink_self (s : {s : V // TauCeti.Quiver.IsSink s}) :
-    Nat.card (Path s.1 s.1) = 1 :=
-  have _ : Unique (Path s.1 s.1) := ⟨⟨Path.nil⟩, fun p ↦ s.2.path_self_eq_nil p⟩
+    Nat.card (Path s.val s.val) = 1 :=
+  have _ : Unique (Path s.val s.val) := ⟨⟨Path.nil⟩, fun p ↦ s.property.path_self_eq_nil p⟩
   Nat.card_unique
 
 private lemma card_path_sink_of_ne {s s' : {s : V // TauCeti.Quiver.IsSink s}} (h : s ≠ s') :
-    Nat.card (Path s.1 s'.1) = 0 :=
-  have _ : IsEmpty (Path s.1 s'.1) := ⟨fun p ↦ h (Subtype.ext (s.2.eq_of_path p))⟩
+    Nat.card (Path s.val s'.val) = 0 :=
+  have _ : IsEmpty (Path s.val s'.val) := ⟨fun p ↦ h (Subtype.ext (s.property.eq_of_path p))⟩
   Nat.card_of_isEmpty
 
 private noncomputable def sinkPathFinsupp [Finite V] (u : V) :
     {s : V // TauCeti.Quiver.IsSink s} →₀ ℕ :=
   have _ : Finite {s : V // TauCeti.Quiver.IsSink s} := Subtype.finite
-  Finsupp.equivFunOnFinite.symm fun s ↦ Nat.card (Path u s.1)
+  Finsupp.equivFunOnFinite.symm fun s ↦ Nat.card (Path u s.val)
 
 private lemma sinkPathFinsupp_apply [Finite V] (u : V)
     (s : {s : V // TauCeti.Quiver.IsSink s}) :
-    sinkPathFinsupp u s = Nat.card (Path u s.1) := rfl
+    sinkPathFinsupp u s = Nat.card (Path u s.val) := rfl
 
 private lemma sinkPathFinsupp_of_isSink [Finite V] (s : {s : V // TauCeti.Quiver.IsSink s}) :
-    sinkPathFinsupp s.1 = Finsupp.single s 1 := by
+    sinkPathFinsupp s.val = Finsupp.single s 1 := by
   ext s'; classical
   rw [sinkPathFinsupp_apply]
   rcases eq_or_ne s s' with rfl | h
@@ -1091,7 +1094,7 @@ private lemma sinkPathFinsupp_regular [Finite V] [∀ a b : V, Finite (a ⟶ b)]
   have _ : Finite (Star u) := hu.2
   ext s
   let ev : ({s : V // TauCeti.Quiver.IsSink s} →₀ ℕ) →+ ℕ :=
-    ⟨⟨fun g ↦ g s, Finsupp.zero_apply⟩, fun g₁ g₂ ↦ Finsupp.add_apply g₁ g₂ s⟩
+    ⟨⟨fun g ↦ g s, zero_apply s⟩, fun g₁ g₂ ↦ add_apply g₁ g₂ s⟩
   have hev := ev.map_finsum (f := fun e : Star u ↦ sinkPathFinsupp e.1) (Set.toFinite _)
   exact (sinkPathFinsupp_apply u s).trans ((card_path_regular hacyc hu s).trans hev.symm)
 
@@ -1102,7 +1105,7 @@ private noncomputable def acyclicSinkToFinsupp [Finite V] [∀ a b : V, Finite (
 
 private noncomputable def acyclicSinkFromFinsupp :
     ({s : V // TauCeti.Quiver.IsSink s} →₀ ℕ) →+ GraphMonoid V :=
-  Finsupp.liftAddHom fun s ↦ multiplesHom (GraphMonoid V) (of s.1)
+  Finsupp.liftAddHom fun s ↦ multiplesHom (GraphMonoid V) (of s.val)
 
 /-- **Finite acyclic sink basis of $M_Q$**: for a finite acyclic quiver `V`, `GraphMonoid V` is
 canonically isomorphic to `{s : V // TauCeti.Quiver.IsSink s} →₀ ℕ`, sending `of u` to the
@@ -1122,7 +1125,7 @@ noncomputable def acyclicSinkAddEquiv [Finite V] [∀ a b : V, Finite (a ⟶ b)]
             (TauCeti.Quiver.isSink_iff u).mpr fun b ↦ ⟨fun e ↦ by
               have h0 := hlen b e.toPath; simp at h0⟩
           let su : {s : V // TauCeti.Quiver.IsSink s} := ⟨u, hsink⟩
-          change acyclicSinkFromFinsupp (acyclicSinkToFinsupp hacyc (of su.1)) = of su.1
+          change acyclicSinkFromFinsupp (acyclicSinkToFinsupp hacyc (of su.val)) = of su.val
           simp [acyclicSinkToFinsupp, sinkPathFinsupp_of_isSink su, acyclicSinkFromFinsupp]
         | succ k ih =>
           intro u hlen
@@ -1147,21 +1150,21 @@ noncomputable def acyclicSinkAddEquiv [Finite V] [∀ a b : V, Finite (a ⟶ b)]
 /-- Evaluating `acyclicSinkAddEquiv hacyc (of u)` at a sink `s` counts paths from `u` to `s`. -/
 @[simp, grind =] theorem acyclicSinkAddEquiv_of_apply [Finite V] [∀ a b : V, Finite (a ⟶ b)]
     (hacyc : TauCeti.Quiver.IsAcyclic V) (u : V) (s : {s : V // TauCeti.Quiver.IsSink s}) :
-    acyclicSinkAddEquiv hacyc (of u) s = Nat.card (Path u s.1) := by
-  change acyclicSinkToFinsupp hacyc (of u) s = Nat.card (Path u s.1)
+    acyclicSinkAddEquiv hacyc (of u) s = Nat.card (Path u s.val) := by
+  change acyclicSinkToFinsupp hacyc (of u) s = Nat.card (Path u s.val)
   simp [acyclicSinkToFinsupp, sinkPathFinsupp_apply]
 
 /-- The inverse of `acyclicSinkAddEquiv hacyc` sends `Finsupp.single s n` to `n • of s.1`. -/
 @[simp, grind =] theorem acyclicSinkAddEquiv_symm_single [Finite V] [∀ a b : V, Finite (a ⟶ b)]
     (hacyc : TauCeti.Quiver.IsAcyclic V) (s : {s : V // TauCeti.Quiver.IsSink s}) (n : ℕ) :
-    (acyclicSinkAddEquiv hacyc).symm (Finsupp.single s n) = n • of s.1 := by
-  change acyclicSinkFromFinsupp (Finsupp.single s n) = n • of s.1; simp [acyclicSinkFromFinsupp]
+    (acyclicSinkAddEquiv hacyc).symm (Finsupp.single s n) = n • of s.val := by
+  change acyclicSinkFromFinsupp (Finsupp.single s n) = n • of s.val; simp [acyclicSinkFromFinsupp]
 
 /-- Explicit coordinate-sum formula for `(acyclicSinkAddEquiv hacyc).symm g`. -/
 theorem acyclicSinkAddEquiv_symm_apply [Finite V] [∀ a b : V, Finite (a ⟶ b)]
     (hacyc : TauCeti.Quiver.IsAcyclic V) (g : {s : V // TauCeti.Quiver.IsSink s} →₀ ℕ) :
-    (acyclicSinkAddEquiv hacyc).symm g = g.sum fun s n ↦ n • of s.1 := by
-  change acyclicSinkFromFinsupp g = g.sum fun s n ↦ n • of s.1
+    (acyclicSinkAddEquiv hacyc).symm g = g.sum fun s n ↦ n • of s.val := by
+  change acyclicSinkFromFinsupp g = g.sum fun s n ↦ n • of s.val
   rw [acyclicSinkFromFinsupp, Finsupp.liftAddHom_apply]; rfl
 
 end GraphMonoid

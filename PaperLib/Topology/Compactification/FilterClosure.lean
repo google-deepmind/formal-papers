@@ -53,6 +53,11 @@ type `S`):
   `Ultrafilter.pure_zero_notMem_filterClosed_cofinite`,
   `Ultrafilter.even_mem_coideal_cofinite`, `Ultrafilter.odd_mem_coideal_cofinite`,
   `Ultrafilter.singleton_zero_notMem_coideal_cofinite`.
+
+## References
+
+* John H. Johnson, *A dynamical characterization of C sets*, arXiv:1112.0715 (2011) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -244,7 +249,7 @@ theorem coideal_bot : coideal (⊥ : Filter S) = ∅ := by ext A; simp
 @[simp]
 theorem coideal_top : coideal (⊤ : Filter S) = { A : Set S | A.Nonempty } := by
   ext A
-  simp [Set.nonempty_iff_ne_empty, eq_empty_iff_forall_notMem, eq_univ_iff_forall]
+  simp [← Set.ne_empty_iff_nonempty, eq_empty_iff_forall_notMem, eq_univ_iff_forall]
 
 @[simp]
 theorem coideal_principal (s : Set S) :
@@ -438,9 +443,9 @@ theorem filterClosed_subset_filterClosed_iff {K₁ K₂ : Filter S} :
 @[expose] def filterClosedClosedEquiv (S : Type u) :
     Filter S ≃ { C : Set (Ultrafilter S) // IsClosed C } where
   toFun K := ⟨filterClosed K, isClosed_filterClosed K⟩
-  invFun C := ofClosed C.1
+  invFun C := ofClosed C.val
   left_inv K := ofClosed_filterClosed K
-  right_inv C := Subtype.ext (filterClosed_ofClosed_of_isClosed C.2)
+  right_inv C := Subtype.ext (filterClosed_ofClosed_of_isClosed C.property)
 
 @[simp]
 theorem filterClosedClosedEquiv_apply (K : Filter S) :
@@ -448,26 +453,30 @@ theorem filterClosedClosedEquiv_apply (K : Filter S) :
 
 @[simp]
 theorem filterClosedClosedEquiv_symm_apply (C : { C : Set (Ultrafilter S) // IsClosed C }) :
-    (filterClosedClosedEquiv S).symm C = ofClosed C.1 := rfl
+    (filterClosedClosedEquiv S).symm C = ofClosed C.val := rfl
 
 /-- Bijection between proper (`NeBot`) filters on `S` and nonempty compact subsets of
 `Ultrafilter S`. -/
 @[expose] def filterClosedCompactEquiv (S : Type u) :
     { K : Filter S // K.NeBot } ≃ { C : Set (Ultrafilter S) // C.Nonempty ∧ IsCompact C } where
-  toFun K := ⟨filterClosed K.1, nonempty_filterClosed_iff.mpr K.2, isCompact_filterClosed K.1⟩
-  invFun C := ⟨ofClosed C.1, neBot_ofClosed_iff.mpr C.2.1⟩
-  left_inv K := Subtype.ext (ofClosed_filterClosed K.1)
-  right_inv C := Subtype.ext (filterClosed_ofClosed_of_isClosed C.2.2.isClosed)
+  toFun K := ⟨filterClosed K.val, nonempty_filterClosed_iff.mpr K.property,
+    isCompact_filterClosed K.val⟩
+  invFun C := ⟨ofClosed C.val, neBot_ofClosed_iff.mpr C.property.1⟩
+  left_inv K := Subtype.ext (ofClosed_filterClosed K.val)
+  right_inv C := Subtype.ext (filterClosed_ofClosed_of_isClosed C.property.2.isClosed)
 
 @[simp]
 theorem filterClosedCompactEquiv_apply (K : { K : Filter S // K.NeBot }) :
     filterClosedCompactEquiv S K =
-      ⟨filterClosed K.1, nonempty_filterClosed_iff.mpr K.2, isCompact_filterClosed K.1⟩ := rfl
+      ⟨filterClosed K.val, nonempty_filterClosed_iff.mpr K.property,
+        isCompact_filterClosed K.val⟩ :=
+        rfl
 
 @[simp]
 theorem filterClosedCompactEquiv_symm_apply
     (C : { C : Set (Ultrafilter S) // C.Nonempty ∧ IsCompact C }) :
-    (filterClosedCompactEquiv S).symm C = ⟨ofClosed C.1, neBot_ofClosed_iff.mpr C.2.1⟩ := rfl
+    (filterClosedCompactEquiv S).symm C = ⟨ofClosed C.val, neBot_ofClosed_iff.mpr C.property.1⟩ :=
+      rfl
 
 end ClosedEquiv
 

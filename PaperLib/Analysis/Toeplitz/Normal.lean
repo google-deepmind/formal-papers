@@ -37,6 +37,11 @@ the algebraic variety of normal `(2k + 1)`-banded Toeplitz matrices (Noschese–
   `Matrix.frobenius_norm_sub_bandedToeplitzSkewPart_le_of_isNormal`,
   `Matrix.frobenius_norm_sub_bandedToeplitzSkewPart_eq_iff_of_neg`,
   `Matrix.bandedToeplitzNormalDist_sub_diag`, `Matrix.bandedToeplitzNormalDist_tridiag_sq`.
+
+## References
+
+* Silvia Noschese, Lothar Reichel, *On the banded Toeplitz structured distance to symmetric
+  positive semidefiniteness*, arXiv:2204.05812 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,9 +83,9 @@ private lemma transpose_mul_self_of_isShiftedSkewSymm {n : ℕ}
   simp [sub_mul, mul_sub]
 
 private lemma bandedToeplitz_transpose_mul_self_diag {n k : ℕ} (hk : k ≤ n / 2)
-    (σ τ : Fin k → ℝ) (r : Fin n) (hr : r.1 < k) :
+    (σ τ : Fin k → ℝ) (r : Fin n) (hr : r.val < k) :
     ((bandedToeplitz n k σ 0 τ)ᵀ * bandedToeplitz n k σ 0 τ) r r =
-      (∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < r.1), τ j ^ 2) +
+      (∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < r.val), τ j ^ 2) +
         ∑ j : Fin k, σ j ^ 2 := by
   set A := bandedToeplitz n k σ 0 τ
   have hdiag : (Aᵀ * A) r r = ∑ i : Fin n, A i r ^ 2 := by
@@ -88,9 +93,9 @@ private lemma bandedToeplitz_transpose_mul_self_diag {n k : ℕ} (hk : k ≤ n /
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [transpose_apply, sq]
   rw [hdiag]
-  let S₁ : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.1 < r.1)
-  let S₂ : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ r.1 < i.1 ∧ i.1 - r.1 ≤ k)
-  let S₃ : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.1 = r.1 ∨ r.1 + k < i.1)
+  let S₁ : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.val < r.val)
+  let S₂ : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ r.val < i.val ∧ i.val - r.val ≤ k)
+  let S₃ : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.val = r.val ∨ r.val + k < i.val)
   have hpart : (Finset.univ : Finset (Fin n)) = S₁ ∪ S₂ ∪ S₃ := by
     ext i
     simp only [S₁, S₂, S₃, Finset.mem_univ, Finset.mem_union, Finset.mem_filter, true_and,
@@ -119,8 +124,8 @@ private lemma bandedToeplitz_transpose_mul_self_diag {n k : ℕ} (hk : k ≤ n /
       rw [bandedToeplitz_apply_of_dist_gt _ _ _ (Or.inr hgt), zero_pow (by positivity)]
   rw [hzero₃, add_zero]
   have hS₁ : ∑ i ∈ S₁, A i r ^ 2 =
-      ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < r.1), τ j ^ 2 := by
-    refine Finset.sum_bij (fun i hi ↦ ⟨r.1 - i.1 - 1,
+      ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < r.val), τ j ^ 2 := by
+    refine Finset.sum_bij (fun i hi ↦ ⟨r.val - i.val - 1,
         by simp only [S₁, Finset.mem_filter] at hi; omega⟩) ?_ ?_ ?_ ?_
     · intro i hi
       simp only [S₁, Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
@@ -132,7 +137,7 @@ private lemma bandedToeplitz_transpose_mul_self_diag {n k : ℕ} (hk : k ≤ n /
       exact Fin.ext (by omega)
     · intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-      refine ⟨⟨r.1 - j.1 - 1, by omega⟩, ?_, ?_⟩
+      refine ⟨⟨r.val - j.val - 1, by omega⟩, ?_, ?_⟩
       · simp only [S₁, Finset.mem_filter, Finset.mem_univ, true_and]; omega
       · exact Fin.ext (by dsimp; omega)
     · intro i hi
@@ -140,7 +145,7 @@ private lemma bandedToeplitz_transpose_mul_self_diag {n k : ℕ} (hk : k ≤ n /
       dsimp only [A]
       rw [bandedToeplitz_apply_upper _ _ _ hi (by omega)]
   have hS₂ : ∑ i ∈ S₂, A i r ^ 2 = ∑ j : Fin k, σ j ^ 2 := by
-    refine Finset.sum_bij (fun i hi ↦ ⟨i.1 - r.1 - 1,
+    refine Finset.sum_bij (fun i hi ↦ ⟨i.val - r.val - 1,
         by simp only [S₂, Finset.mem_filter] at hi; omega⟩) ?_ ?_ ?_ ?_
     · intro i _; exact Finset.mem_univ _
     · intro i₁ hi₁ i₂ hi₂ hEq
@@ -149,9 +154,9 @@ private lemma bandedToeplitz_transpose_mul_self_diag {n k : ℕ} (hk : k ≤ n /
       dsimp at hval
       exact Fin.ext (by omega)
     · intro j _
-      have hjlt : j.1 < k := j.isLt
-      have hbd : r.1 + j.1 + 1 < n := by omega
-      refine ⟨⟨r.1 + j.1 + 1, hbd⟩, ?_, ?_⟩
+      have hjlt : j.val < k := j.isLt
+      have hbd : r.val + j.val + 1 < n := by omega
+      refine ⟨⟨r.val + j.val + 1, hbd⟩, ?_, ?_⟩
       · simp only [S₂, Finset.mem_filter, Finset.mem_univ, true_and]; omega
       · exact Fin.ext (by dsimp; omega)
     · intro i hi
@@ -162,31 +167,31 @@ private lemma bandedToeplitz_transpose_mul_self_diag {n k : ℕ} (hk : k ≤ n /
 
 private lemma displacement_transpose_mul_self {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     (hA : A.IsToeplitz) (hn : 2 ≤ n) (a b : Fin (n - 1)) :
-    (Aᵀ * A) ⟨a.1 + 1, by omega⟩ ⟨b.1 + 1, by omega⟩ -
-        (Aᵀ * A) ⟨a.1, by omega⟩ ⟨b.1, by omega⟩ =
-      A ⟨0, by omega⟩ ⟨a.1 + 1, by omega⟩ * A ⟨0, by omega⟩ ⟨b.1 + 1, by omega⟩ -
-        A ⟨n - 1, by omega⟩ ⟨a.1, by omega⟩ * A ⟨n - 1, by omega⟩ ⟨b.1, by omega⟩ := by
+    (Aᵀ * A) ⟨a.val + 1, by omega⟩ ⟨b.val + 1, by omega⟩ -
+        (Aᵀ * A) ⟨a.val, by omega⟩ ⟨b.val, by omega⟩ =
+      A ⟨0, by omega⟩ ⟨a.val + 1, by omega⟩ * A ⟨0, by omega⟩ ⟨b.val + 1, by omega⟩ -
+        A ⟨n - 1, by omega⟩ ⟨a.val, by omega⟩ * A ⟨n - 1, by omega⟩ ⟨b.val, by omega⟩ := by
   cases n with
   | zero => omega
   | succ m =>
     have hm : 1 ≤ m := by omega
     simp only [Matrix.mul_apply, transpose_apply]
-    let f₁ : Fin (m + 1) → ℝ := fun i ↦ A i ⟨a.1 + 1, by omega⟩ * A i ⟨b.1 + 1, by omega⟩
-    let f₂ : Fin (m + 1) → ℝ := fun i ↦ A i ⟨a.1, by omega⟩ * A i ⟨b.1, by omega⟩
+    let f₁ : Fin (m + 1) → ℝ := fun i ↦ A i ⟨a.val + 1, by omega⟩ * A i ⟨b.val + 1, by omega⟩
+    let f₂ : Fin (m + 1) → ℝ := fun i ↦ A i ⟨a.val, by omega⟩ * A i ⟨b.val, by omega⟩
     have h₁ : (∑ i : Fin (m + 1), f₁ i) = f₁ 0 + ∑ i : Fin m, f₁ i.succ := Fin.sum_univ_succ f₁
     have h₂ : (∑ i : Fin (m + 1), f₂ i) = (∑ i : Fin m, f₂ i.castSucc) + f₂ (Fin.last m) :=
       Fin.sum_univ_castSucc f₂
     have hshift : (∑ i : Fin m, f₁ i.succ) = ∑ i : Fin m, f₂ i.castSucc := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       dsimp only [f₁, f₂]
-      rw [hA i.succ ⟨a.1 + 1, by omega⟩ i.castSucc ⟨a.1, by omega⟩ (by
+      rw [hA i.succ ⟨a.val + 1, by omega⟩ i.castSucc ⟨a.val, by omega⟩ (by
           simp only [Fin.val_succ, Fin.val_castSucc]; omega),
-        hA i.succ ⟨b.1 + 1, by omega⟩ i.castSucc ⟨b.1, by omega⟩ (by
+        hA i.succ ⟨b.val + 1, by omega⟩ i.castSucc ⟨b.val, by omega⟩ (by
           simp only [Fin.val_succ, Fin.val_castSucc]; omega)]
-    have h0eq : f₁ 0 = A ⟨0, by omega⟩ ⟨a.1 + 1, by omega⟩ *
-        A ⟨0, by omega⟩ ⟨b.1 + 1, by omega⟩ := rfl
-    have hlasteq : f₂ (Fin.last m) = A ⟨m + 1 - 1, by omega⟩ ⟨a.1, by omega⟩ *
-        A ⟨m + 1 - 1, by omega⟩ ⟨b.1, by omega⟩ := rfl
+    have h0eq : f₁ 0 = A ⟨0, by omega⟩ ⟨a.val + 1, by omega⟩ *
+        A ⟨0, by omega⟩ ⟨b.val + 1, by omega⟩ := rfl
+    have hlasteq : f₂ (Fin.last m) = A ⟨m + 1 - 1, by omega⟩ ⟨a.val, by omega⟩ *
+        A ⟨m + 1 - 1, by omega⟩ ⟨b.val, by omega⟩ := rfl
     change (∑ i : Fin (m + 1), f₁ i) - ∑ i : Fin (m + 1), f₂ i = _
     rw [h₁, h₂, hshift, h0eq, hlasteq]
     ring
@@ -202,7 +207,7 @@ private lemma bandedToeplitz_sq_eq_of_normal {n k : ℕ} (hk : k ≤ n / 2) (hk1
     have h0 := congr_fun (congr_fun hAnorm ⟨0, by omega⟩) ⟨0, by omega⟩
     have hL := bandedToeplitz_transpose_mul_self_diag hk σ τ ⟨0, by omega⟩ (by dsimp; omega)
     have hR : (A * Aᵀ) ⟨0, by omega⟩ ⟨0, by omega⟩ =
-        (∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < 0), σ j ^ 2) + ∑ j : Fin k, τ j ^ 2 := by
+        (∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < 0), σ j ^ 2) + ∑ j : Fin k, τ j ^ 2 := by
       calc (A * Aᵀ) ⟨0, by omega⟩ ⟨0, by omega⟩
           = ((Aᵀ)ᵀ * Aᵀ) ⟨0, by omega⟩ ⟨0, by omega⟩ := by rw [transpose_transpose]
         _ = _ := by
@@ -213,18 +218,18 @@ private lemma bandedToeplitz_sq_eq_of_normal {n k : ℕ} (hk : k ≤ n / 2) (hk1
     simp only [not_lt_zero, Finset.filter_false, Finset.sum_empty, zero_add] at h0
     exact h0
   have hpref : ∀ m : ℕ, m ≤ k →
-      ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < m), σ j ^ 2 =
-        ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < m), τ j ^ 2 := by
+      ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < m), σ j ^ 2 =
+        ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < m), τ j ^ 2 := by
     intro m hm
     by_cases hmk : m = k
     · rw [hmk]
-      have hall : Finset.univ.filter (fun j : Fin k ↦ j.1 < k) = Finset.univ := by ext j; simp
+      have hall : Finset.univ.filter (fun j : Fin k ↦ j.val < k) = Finset.univ := by ext j; simp
       rw [hall, hsum_eq]
     · have hmlt : m < k := lt_of_le_of_ne hm hmk
       have hr := congr_fun (congr_fun hAnorm ⟨m, by omega⟩) ⟨m, by omega⟩
       have hL := bandedToeplitz_transpose_mul_self_diag hk σ τ ⟨m, by omega⟩ (by dsimp; omega)
       have hR : (A * Aᵀ) ⟨m, by omega⟩ ⟨m, by omega⟩ =
-          (∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < m), σ j ^ 2) +
+          (∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < m), σ j ^ 2) +
             ∑ j : Fin k, τ j ^ 2 := by
         calc (A * Aᵀ) ⟨m, by omega⟩ ⟨m, by omega⟩
             = ((Aᵀ)ᵀ * Aᵀ) ⟨m, by omega⟩ ⟨m, by omega⟩ := by rw [transpose_transpose]
@@ -236,17 +241,17 @@ private lemma bandedToeplitz_sq_eq_of_normal {n k : ℕ} (hk : k ≤ n / 2) (hk1
       dsimp at hr
       linarith
   intro j
-  have h1 := hpref j.1 (le_of_lt j.isLt)
-  have h2 := hpref (j.1 + 1) (Nat.succ_le_of_lt j.isLt)
+  have h1 := hpref j.val (le_of_lt j.isLt)
+  have h2 := hpref (j.val + 1) (Nat.succ_le_of_lt j.isLt)
   have hsplit : ∀ f : Fin k → ℝ,
-      (∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ i.1 < j.1 + 1), f i) =
-        (∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ i.1 < j.1), f i) + f j := fun f ↦ by
-    have heq : Finset.univ.filter (fun i : Fin k ↦ i.1 < j.1 + 1) =
-        insert j (Finset.univ.filter (fun i : Fin k ↦ i.1 < j.1)) := by
+      (∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ i.val < j.val + 1), f i) =
+        (∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ i.val < j.val), f i) + f j := fun f ↦ by
+    have heq : Finset.univ.filter (fun i : Fin k ↦ i.val < j.val + 1) =
+        insert j (Finset.univ.filter (fun i : Fin k ↦ i.val < j.val)) := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
       omega
-    have hnot : j ∉ Finset.univ.filter (fun i : Fin k ↦ i.1 < j.1) := by simp
+    have hnot : j ∉ Finset.univ.filter (fun i : Fin k ↦ i.val < j.val) := by simp
     rw [heq, Finset.sum_insert hnot, add_comm]
   rw [hsplit (fun i ↦ σ i ^ 2), hsplit (fun i ↦ τ i ^ 2)] at h2
   linarith
@@ -259,52 +264,52 @@ private lemma bandedToeplitz_prod_eq_of_normal {n k : ℕ} (hk : k ≤ n / 2) (h
     σ a * σ b = τ a * τ b := by
   set A := bandedToeplitz n k σ 0 τ
   have hAt : Aᵀ = bandedToeplitz n k τ 0 σ := bandedToeplitz_transpose σ 0 τ
-  have ha1 : a.1 < k := a.isLt
-  have hb1 : b.1 < k := b.isLt
-  let a' : Fin (n - 1) := ⟨a.1, by omega⟩
-  let b' : Fin (n - 1) := ⟨b.1, by omega⟩
+  have ha1 : a.val < k := a.isLt
+  have hb1 : b.val < k := b.isLt
+  let a' : Fin (n - 1) := ⟨a.val, by omega⟩
+  let b' : Fin (n - 1) := ⟨b.val, by omega⟩
   have hL := displacement_transpose_mul_self (isToeplitz_bandedToeplitz σ 0 τ) hn2 a' b'
   have hR := displacement_transpose_mul_self (isToeplitz_bandedToeplitz τ 0 σ) hn2 a' b'
   rw [← hAt, transpose_transpose] at hR
-  have heq1 : (Aᵀ * A) ⟨a'.1 + 1, by omega⟩ ⟨b'.1 + 1, by omega⟩ =
-      (A * Aᵀ) ⟨a'.1 + 1, by omega⟩ ⟨b'.1 + 1, by omega⟩ :=
+  have heq1 : (Aᵀ * A) ⟨a'.val + 1, by omega⟩ ⟨b'.val + 1, by omega⟩ =
+      (A * Aᵀ) ⟨a'.val + 1, by omega⟩ ⟨b'.val + 1, by omega⟩ :=
     congr_fun (congr_fun hAnorm _) _
-  have heq2 : (Aᵀ * A) ⟨a'.1, by omega⟩ ⟨b'.1, by omega⟩ =
-      (A * Aᵀ) ⟨a'.1, by omega⟩ ⟨b'.1, by omega⟩ :=
+  have heq2 : (Aᵀ * A) ⟨a'.val, by omega⟩ ⟨b'.val, by omega⟩ =
+      (A * Aᵀ) ⟨a'.val, by omega⟩ ⟨b'.val, by omega⟩ :=
     congr_fun (congr_fun hAnorm _) _
-  have hbotL : A ⟨n - 1, by omega⟩ ⟨a'.1, by omega⟩ *
-      A ⟨n - 1, by omega⟩ ⟨b'.1, by omega⟩ = 0 := by
-    have hne : a.1 ≠ b.1 := Fin.val_ne_of_ne hab
+  have hbotL : A ⟨n - 1, by omega⟩ ⟨a'.val, by omega⟩ *
+      A ⟨n - 1, by omega⟩ ⟨b'.val, by omega⟩ = 0 := by
+    have hne : a.val ≠ b.val := Fin.val_ne_of_ne hab
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have : A ⟨n - 1, by omega⟩ ⟨a'.1, by omega⟩ = 0 :=
+    · have : A ⟨n - 1, by omega⟩ ⟨a'.val, by omega⟩ = 0 :=
         bandedToeplitz_apply_of_dist_gt _ _ _ (Or.inr (by dsimp [a']; omega))
       rw [this, zero_mul]
-    · have : A ⟨n - 1, by omega⟩ ⟨b'.1, by omega⟩ = 0 :=
+    · have : A ⟨n - 1, by omega⟩ ⟨b'.val, by omega⟩ = 0 :=
         bandedToeplitz_apply_of_dist_gt _ _ _ (Or.inr (by dsimp [b']; omega))
       rw [this, mul_zero]
-  have hbotR : Aᵀ ⟨n - 1, by omega⟩ ⟨a'.1, by omega⟩ *
-      Aᵀ ⟨n - 1, by omega⟩ ⟨b'.1, by omega⟩ = 0 := by
-    have hne : a.1 ≠ b.1 := Fin.val_ne_of_ne hab
+  have hbotR : Aᵀ ⟨n - 1, by omega⟩ ⟨a'.val, by omega⟩ *
+      Aᵀ ⟨n - 1, by omega⟩ ⟨b'.val, by omega⟩ = 0 := by
+    have hne : a.val ≠ b.val := Fin.val_ne_of_ne hab
     rw [hAt]
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have : bandedToeplitz n k τ 0 σ ⟨n - 1, by omega⟩ ⟨a'.1, by omega⟩ = 0 :=
+    · have : bandedToeplitz n k τ 0 σ ⟨n - 1, by omega⟩ ⟨a'.val, by omega⟩ = 0 :=
         bandedToeplitz_apply_of_dist_gt _ _ _ (Or.inr (by dsimp [a']; omega))
       rw [this, zero_mul]
-    · have : bandedToeplitz n k τ 0 σ ⟨n - 1, by omega⟩ ⟨b'.1, by omega⟩ = 0 :=
+    · have : bandedToeplitz n k τ 0 σ ⟨n - 1, by omega⟩ ⟨b'.val, by omega⟩ = 0 :=
         bandedToeplitz_apply_of_dist_gt _ _ _ (Or.inr (by dsimp [b']; omega))
       rw [this, mul_zero]
-  have htopLa : A ⟨0, by omega⟩ ⟨a'.1 + 1, by omega⟩ = τ a := by
+  have htopLa : A ⟨0, by omega⟩ ⟨a'.val + 1, by omega⟩ = τ a := by
     dsimp only [A]
     rw [bandedToeplitz_apply_upper _ _ _ (by dsimp [a']; omega) (by dsimp [a']; omega)]
     exact congrArg τ (Fin.ext rfl)
-  have htopLb : A ⟨0, by omega⟩ ⟨b'.1 + 1, by omega⟩ = τ b := by
+  have htopLb : A ⟨0, by omega⟩ ⟨b'.val + 1, by omega⟩ = τ b := by
     dsimp only [A]
     rw [bandedToeplitz_apply_upper _ _ _ (by dsimp [b']; omega) (by dsimp [b']; omega)]
     exact congrArg τ (Fin.ext rfl)
-  have htopRa : Aᵀ ⟨0, by omega⟩ ⟨a'.1 + 1, by omega⟩ = σ a := by
+  have htopRa : Aᵀ ⟨0, by omega⟩ ⟨a'.val + 1, by omega⟩ = σ a := by
     rw [hAt, bandedToeplitz_apply_upper _ _ _ (by dsimp [a']; omega) (by dsimp [a']; omega)]
     exact congrArg σ (Fin.ext rfl)
-  have htopRb : Aᵀ ⟨0, by omega⟩ ⟨b'.1 + 1, by omega⟩ = σ b := by
+  have htopRb : Aᵀ ⟨0, by omega⟩ ⟨b'.val + 1, by omega⟩ = σ b := by
     rw [hAt, bandedToeplitz_apply_upper _ _ _ (by dsimp [b']; omega) (by dsimp [b']; omega)]
     exact congrArg σ (Fin.ext rfl)
   simp only [A] at hL hR heq1 heq2 hbotL hbotR htopLa htopLb htopRa htopRb
@@ -382,11 +387,11 @@ section DistanceAndProjections
 
 /-- Weighted off-diagonal parameter correlation `C(T_{(k)}) = ∑ j, (n - (j + 1)) σ_j τ_j`. -/
 def bandedToeplitzNormPairCorr (n k : ℕ) (σ τ : Fin k → ℝ) : ℝ :=
-  ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (σ j * τ j)
+  ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (σ j * τ j)
 
 theorem bandedToeplitzNormPairCorr_def (n k : ℕ) (σ τ : Fin k → ℝ) :
     bandedToeplitzNormPairCorr n k σ τ =
-      ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (σ j * τ j) := rfl
+      ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (σ j * τ j) := rfl
 
 @[simp] theorem bandedToeplitzNormPairCorr_zero_left (n k : ℕ) (τ : Fin k → ℝ) :
     bandedToeplitzNormPairCorr n k 0 τ = 0 := by
@@ -460,7 +465,7 @@ theorem bandedToeplitzNormalDist_le_of_mem {n k : ℕ} {A N : Matrix (Fin n) (Fi
 private lemma frobenius_norm_sq_bandedToeplitz_sub_symm_param {n k : ℕ} (hk : k ≤ n)
     (σ : Fin k → ℝ) (δ : ℝ) (τ : Fin k → ℝ) (u : Fin k → ℝ) (d : ℝ) :
     ‖bandedToeplitz n k σ δ τ - bandedToeplitz n k u d u‖ ^ 2 =
-      (n : ℝ) * (δ - d) ^ 2 + ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) *
+      (n : ℝ) * (δ - d) ^ 2 + ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) *
         (2 * (u j - (σ j + τ j) / 2) ^ 2 + (1 / 2) * (σ j - τ j) ^ 2) := by
   rw [bandedToeplitz_sub, frobenius_norm_sq_bandedToeplitz hk]
   congr 1
@@ -471,7 +476,7 @@ private lemma frobenius_norm_sq_bandedToeplitz_sub_symm_param {n k : ℕ} (hk : 
 private lemma frobenius_norm_sq_bandedToeplitz_sub_skew_param {n k : ℕ} (hk : k ≤ n)
     (σ : Fin k → ℝ) (δ : ℝ) (τ : Fin k → ℝ) (v : Fin k → ℝ) (d : ℝ) :
     ‖bandedToeplitz n k σ δ τ - bandedToeplitz n k (-v) d v‖ ^ 2 =
-      (n : ℝ) * (δ - d) ^ 2 + ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) *
+      (n : ℝ) * (δ - d) ^ 2 + ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) *
         (2 * (v j - (τ j - σ j) / 2) ^ 2 + (1 / 2) * (σ j + τ j) ^ 2) := by
   rw [bandedToeplitz_sub, frobenius_norm_sq_bandedToeplitz hk]
   congr 1
@@ -483,7 +488,7 @@ private lemma frobenius_norm_sq_bandedToeplitz_sub_skew_param {n k : ℕ} (hk : 
 theorem frobenius_norm_sq_bandedToeplitz_sub_bandedToeplitzSymPart {n k : ℕ} (hk : k ≤ n)
     (σ : Fin k → ℝ) (δ : ℝ) (τ : Fin k → ℝ) :
     ‖bandedToeplitz n k σ δ τ - bandedToeplitzSymPart n k σ δ τ‖ ^ 2 =
-      (1 / 2 : ℝ) * ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (σ j - τ j) ^ 2 := by
+      (1 / 2 : ℝ) * ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (σ j - τ j) ^ 2 := by
   rw [bandedToeplitzSymPart_def, frobenius_norm_sq_bandedToeplitz_sub_symm_param hk, sub_self,
     zero_pow two_ne_zero, mul_zero, zero_add, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -494,7 +499,7 @@ theorem frobenius_norm_sq_bandedToeplitz_sub_bandedToeplitzSymPart {n k : ℕ} (
 theorem frobenius_norm_sq_bandedToeplitz_sub_bandedToeplitzSkewPart {n k : ℕ} (hk : k ≤ n)
     (σ : Fin k → ℝ) (δ : ℝ) (τ : Fin k → ℝ) :
     ‖bandedToeplitz n k σ δ τ - bandedToeplitzSkewPart n k σ δ τ‖ ^ 2 =
-      (1 / 2 : ℝ) * ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (σ j + τ j) ^ 2 := by
+      (1 / 2 : ℝ) * ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (σ j + τ j) ^ 2 := by
   have hneg : (fun j : Fin k ↦ (σ j - τ j) / 2) = -(fun j : Fin k ↦ (τ j - σ j) / 2) := by
     ext j; simp only [Pi.neg_apply]; ring
   rw [bandedToeplitzSkewPart_def, hneg, frobenius_norm_sq_bandedToeplitz_sub_skew_param hk,
@@ -521,11 +526,11 @@ private lemma frobenius_norm_sq_bandedToeplitz_sub_symPart_le {n k : ℕ} (hk : 
   rw [frobenius_norm_sq_bandedToeplitz_sub_bandedToeplitzSymPart hk,
     frobenius_norm_sq_bandedToeplitz_sub_symm_param hk, Finset.mul_sum]
   have h0 : 0 ≤ (n : ℝ) * (δ - d) ^ 2 := by positivity
-  have hsum : ∑ j : Fin k, (1 / 2 : ℝ) * (((n - (j.1 + 1) : ℕ) : ℝ) * (σ j - τ j) ^ 2) ≤
-      ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) *
+  have hsum : ∑ j : Fin k, (1 / 2 : ℝ) * (((n - (j.val + 1) : ℕ) : ℝ) * (σ j - τ j) ^ 2) ≤
+      ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) *
         (2 * (u j - (σ j + τ j) / 2) ^ 2 + 1 / 2 * (σ j - τ j) ^ 2) := by
     refine Finset.sum_le_sum fun j _ ↦ ?_
-    have hn : 0 ≤ ((n - (j.1 + 1) : ℕ) : ℝ) := Nat.cast_nonneg _
+    have hn : 0 ≤ ((n - (j.val + 1) : ℕ) : ℝ) := Nat.cast_nonneg _
     nlinarith [sq_nonneg (u j - (σ j + τ j) / 2)]
   linarith
 
@@ -536,11 +541,11 @@ private lemma frobenius_norm_sq_bandedToeplitz_sub_skewPart_le {n k : ℕ} (hk :
   rw [frobenius_norm_sq_bandedToeplitz_sub_bandedToeplitzSkewPart hk,
     frobenius_norm_sq_bandedToeplitz_sub_skew_param hk, Finset.mul_sum]
   have h0 : 0 ≤ (n : ℝ) * (δ - d) ^ 2 := by positivity
-  have hsum : ∑ j : Fin k, (1 / 2 : ℝ) * (((n - (j.1 + 1) : ℕ) : ℝ) * (σ j + τ j) ^ 2) ≤
-      ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) *
+  have hsum : ∑ j : Fin k, (1 / 2 : ℝ) * (((n - (j.val + 1) : ℕ) : ℝ) * (σ j + τ j) ^ 2) ≤
+      ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) *
         (2 * (v j - (τ j - σ j) / 2) ^ 2 + 1 / 2 * (σ j + τ j) ^ 2) := by
     refine Finset.sum_le_sum fun j _ ↦ ?_
-    have hn : 0 ≤ ((n - (j.1 + 1) : ℕ) : ℝ) := Nat.cast_nonneg _
+    have hn : 0 ≤ ((n - (j.val + 1) : ℕ) : ℝ) := Nat.cast_nonneg _
     nlinarith [sq_nonneg (v j - (τ j - σ j) / 2)]
   linarith
 
@@ -561,8 +566,8 @@ Toeplitz matrices for `k ≤ n / 2`. -/
 theorem bandedToeplitzNormalDist_sq_eq {n k : ℕ} (hk : k ≤ n / 2) (σ : Fin k → ℝ) (δ : ℝ)
     (τ : Fin k → ℝ) :
     bandedToeplitzNormalDist n k (bandedToeplitz n k σ δ τ) ^ 2 =
-      (1 / 2 : ℝ) * min (∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (σ j - τ j) ^ 2)
-        (∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (σ j + τ j) ^ 2) := by
+      (1 / 2 : ℝ) * min (∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (σ j - τ j) ^ 2)
+        (∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (σ j + τ j) ^ 2) := by
   have hk_n : k ≤ n := le_trans hk (Nat.div_le_self n 2)
   set T := bandedToeplitz n k σ δ τ
   set T₁ := bandedToeplitzSymPart n k σ δ τ
@@ -587,10 +592,10 @@ theorem bandedToeplitzNormalDist_sq_eq {n k : ℕ} (hk : k ≤ n / 2) (σ : Fin 
     le_antisymm (le_min h1 h2) hmin_ge
   rw [hmin_eq]
   have hsq1 : ‖T - T₁‖ ^ 2 =
-      (1 / 2 : ℝ) * ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (σ j - τ j) ^ 2 :=
+      (1 / 2 : ℝ) * ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (σ j - τ j) ^ 2 :=
     frobenius_norm_sq_bandedToeplitz_sub_bandedToeplitzSymPart hk_n σ δ τ
   have hsq2 : ‖T - T₂‖ ^ 2 =
-      (1 / 2 : ℝ) * ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (σ j + τ j) ^ 2 :=
+      (1 / 2 : ℝ) * ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (σ j + τ j) ^ 2 :=
     frobenius_norm_sq_bandedToeplitz_sub_bandedToeplitzSkewPart hk_n σ δ τ
   rw [mul_min_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), ← hsq1, ← hsq2]
   rcases le_total ‖T - T₁‖ ‖T - T₂‖ with hle | hge
@@ -618,12 +623,12 @@ theorem frobenius_norm_sub_bandedToeplitzSymPart_le_of_isNormal {n k : ℕ} (hk 
 private lemma zero_sum_sq_param_eq {n k : ℕ} (hk : k ≤ n / 2) (hn_pos : 0 < n) (δ d : ℝ)
     (w tgt : Fin k → ℝ)
     (hsum0 : (n : ℝ) * (δ - d) ^ 2 +
-      ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (2 * (w j - tgt j) ^ 2) = 0) :
+      ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (2 * (w j - tgt j) ^ 2) = 0) :
     d = δ ∧ w = tgt := by
   have hnn1 : 0 ≤ (n : ℝ) * (δ - d) ^ 2 := by positivity
-  have hnn2 : ∀ j : Fin k, 0 ≤ ((n - (j.1 + 1) : ℕ) : ℝ) * (2 * (w j - tgt j) ^ 2) :=
+  have hnn2 : ∀ j : Fin k, 0 ≤ ((n - (j.val + 1) : ℕ) : ℝ) * (2 * (w j - tgt j) ^ 2) :=
     fun j ↦ by positivity
-  have hsum_nn : 0 ≤ ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (2 * (w j - tgt j) ^ 2) :=
+  have hsum_nn : 0 ≤ ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (2 * (w j - tgt j) ^ 2) :=
     Finset.sum_nonneg fun j _ ↦ hnn2 j
   have hd_eq : d = δ := by
     have hnd0 : (n : ℝ) * (δ - d) ^ 2 = 0 := by linarith
@@ -632,13 +637,13 @@ private lemma zero_sum_sq_param_eq {n k : ℕ} (hk : k ≤ n / 2) (hn_pos : 0 < 
     linarith [sq_eq_zero_iff.mp hsq0]
   have hw_eq : w = tgt := by
     ext j
-    have hsum_eq0 : ∑ i : Fin k, ((n - (i.1 + 1) : ℕ) : ℝ) * (2 * (w i - tgt i) ^ 2) = 0 := by
+    have hsum_eq0 : ∑ i : Fin k, ((n - (i.val + 1) : ℕ) : ℝ) * (2 * (w i - tgt i) ^ 2) = 0 := by
       linarith
-    have hj : ((n - (j.1 + 1) : ℕ) : ℝ) * (2 * (w j - tgt j) ^ 2) = 0 :=
+    have hj : ((n - (j.val + 1) : ℕ) : ℝ) * (2 * (w j - tgt j) ^ 2) = 0 :=
       (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnn2 i).mp hsum_eq0 j (Finset.mem_univ j)
     have hjlt := j.isLt
-    have hnpos : (0 : ℝ) < ((n - (j.1 + 1) : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : 0 < n - (j.1 + 1))
+    have hnpos : (0 : ℝ) < ((n - (j.val + 1) : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : 0 < n - (j.val + 1))
     have hsq0 : (w j - tgt j) ^ 2 = 0 := by nlinarith
     linarith [sq_eq_zero_iff.mp hsq0]
   exact ⟨hd_eq, hw_eq⟩
@@ -660,11 +665,11 @@ theorem frobenius_norm_sub_bandedToeplitzSymPart_eq_iff_of_pos {n k : ℕ} (hk :
   · rw [frobenius_norm_sq_bandedToeplitz_sub_symm_param hk_n,
       frobenius_norm_sq_bandedToeplitz_sub_bandedToeplitzSymPart hk_n, Finset.mul_sum] at hsq
     have hsum0 : (n : ℝ) * (δ - d) ^ 2 + ∑ j : Fin k,
-        ((n - (j.1 + 1) : ℕ) : ℝ) * (2 * (u j - (σ j + τ j) / 2) ^ 2) = 0 := by
-      have hexp : ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) *
+        ((n - (j.val + 1) : ℕ) : ℝ) * (2 * (u j - (σ j + τ j) / 2) ^ 2) = 0 := by
+      have hexp : ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) *
             (2 * (u j - (σ j + τ j) / 2) ^ 2 + 1 / 2 * (σ j - τ j) ^ 2) =
-          (∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (2 * (u j - (σ j + τ j) / 2) ^ 2)) +
-            ∑ j : Fin k, 1 / 2 * (((n - (j.1 + 1) : ℕ) : ℝ) * (σ j - τ j) ^ 2) := by
+          (∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (2 * (u j - (σ j + τ j) / 2) ^ 2)) +
+            ∑ j : Fin k, 1 / 2 * (((n - (j.val + 1) : ℕ) : ℝ) * (σ j - τ j) ^ 2) := by
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ by ring
       linarith
@@ -714,11 +719,11 @@ theorem frobenius_norm_sub_bandedToeplitzSkewPart_eq_iff_of_neg {n k : ℕ} (hk 
   · rw [frobenius_norm_sq_bandedToeplitz_sub_skew_param hk_n,
       frobenius_norm_sq_bandedToeplitz_sub_bandedToeplitzSkewPart hk_n, Finset.mul_sum] at hsq
     have hsum0 : (n : ℝ) * (δ - d) ^ 2 + ∑ j : Fin k,
-        ((n - (j.1 + 1) : ℕ) : ℝ) * (2 * (v j - (τ j - σ j) / 2) ^ 2) = 0 := by
-      have hexp : ∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) *
+        ((n - (j.val + 1) : ℕ) : ℝ) * (2 * (v j - (τ j - σ j) / 2) ^ 2) = 0 := by
+      have hexp : ∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) *
             (2 * (v j - (τ j - σ j) / 2) ^ 2 + 1 / 2 * (σ j + τ j) ^ 2) =
-          (∑ j : Fin k, ((n - (j.1 + 1) : ℕ) : ℝ) * (2 * (v j - (τ j - σ j) / 2) ^ 2)) +
-            ∑ j : Fin k, 1 / 2 * (((n - (j.1 + 1) : ℕ) : ℝ) * (σ j + τ j) ^ 2) := by
+          (∑ j : Fin k, ((n - (j.val + 1) : ℕ) : ℝ) * (2 * (v j - (τ j - σ j) / 2) ^ 2)) +
+            ∑ j : Fin k, 1 / 2 * (((n - (j.val + 1) : ℕ) : ℝ) * (σ j + τ j) ^ 2) := by
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ by ring
       linarith

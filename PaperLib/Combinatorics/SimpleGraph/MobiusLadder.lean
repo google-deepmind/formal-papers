@@ -51,6 +51,11 @@ connectivity, clique-freeness, bipartiteness, metric, and line-graph distance-ba
   `SimpleGraph.ncard_closerSet_mobiusLadderGraph_four_of_adj`,
   `SimpleGraph.isDistanceBalanced_mobiusLadderGraph_four`,
   `SimpleGraph.not_isDistanceBalanced_lineGraph_mobiusLadderGraph_four`
+
+## References
+
+* Blas Fernandez, Štefko Miklavič, Safet Penjić, *On certain regular nicely distance-balanced
+  graphs*, arXiv:2105.10655 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -209,21 +209,21 @@ def equivAddValuation :
         rw [AddValuation.of_apply, v.map_algebraMap_of_ne_zero hc]
         rfl⟩
   invFun μ :=
-    { toFun := fun a ↦ MinTropical.trop (μ.1 a)
-      map_zero' := by rw [μ.1.map_zero]; rfl
+    { toFun := fun a ↦ MinTropical.trop (μ.val a)
+      map_zero' := by rw [μ.val.map_zero]; rfl
       add_le_map_add' := fun x y ↦ by
         rw [← MinTropical.untrop_le_iff, MinTropical.untrop_add, MinTropical.untrop_trop,
           MinTropical.untrop_trop, MinTropical.untrop_trop]
-        exact μ.1.map_add x y
+        exact μ.val.map_add x y
       map_smul_ne_zero' := fun {c} hc f ↦ by
         apply MinTropical.untrop_injective
-        rw [MinTropical.untrop_trop, MinTropical.untrop_trop, Algebra.smul_def, μ.1.map_mul,
-          μ.2 c hc, zero_add]
-      map_one' := by rw [μ.1.map_one]; rfl
+        rw [MinTropical.untrop_trop, MinTropical.untrop_trop, Algebra.smul_def, μ.val.map_mul,
+          μ.property c hc, zero_add]
+      map_one' := by rw [μ.val.map_one]; rfl
       map_mul' := fun x y ↦ by
         apply MinTropical.untrop_injective
         rw [MinTropical.untrop_trop, MinTropical.untrop_mul, MinTropical.untrop_trop,
-          MinTropical.untrop_trop, μ.1.map_mul] }
+          MinTropical.untrop_trop, μ.val.map_mul] }
   left_inv v := by
     ext a
     exact MinTropical.trop_untrop (v a)
@@ -234,14 +234,14 @@ def equivAddValuation :
 /-- Forward evaluation formula for `TropicalValuation.equivAddValuation`. -/
 @[simp, grind =]
 theorem equivAddValuation_apply_coe (v : TropicalValuation k A (MinTropical (WithTop Γ)))
-    (a : A) : (equivAddValuation v).1 a = MinTropical.untrop (v a) :=
+    (a : A) : (equivAddValuation v).val a = MinTropical.untrop (v a) :=
   AddValuation.of_apply _
 
 /-- Inverse evaluation formula for `TropicalValuation.equivAddValuation`. -/
 @[simp, grind =]
 theorem equivAddValuation_symm_apply
     (μ : {μ : AddValuation A (WithTop Γ) // ∀ c : k, c ≠ 0 → μ (algebraMap k A c) = 0})
-    (a : A) : equivAddValuation.symm μ a = MinTropical.trop (μ.1 a) := by
+    (a : A) : equivAddValuation.symm μ a = MinTropical.trop (μ.val a) := by
   rfl
 
 end AddValuationEquiv
@@ -322,7 +322,7 @@ def weightPrevaluation (k : Type*) [Field k] (w : σ → O) :
       (IdempotentSemiring.tsum_anti_subset support_add (tropMonomialEval w))
   map_smul_ne_zero' {c} hc p := by
     have hsupp : (c • p).support = p.support := by
-      ext m; simp only [mem_support_iff, coeff_smul, smul_eq_mul, ne_eq, mul_eq_zero, hc, false_or]
+      ext m; simp [hc]
     rw [hsupp]
 
 /-- Evaluation formula for `weightPrevaluation k w p`. -/
@@ -399,14 +399,14 @@ theorem coeff_tropInitialForm_of_eq {k : Type*} [Field k] (w : σ → O)
     · simp only [hm, ↓reduceIte, coeff_monomial]
     · intro n _ hnm
       split_ifs
-      · simp only [coeff_monomial, ite_eq_right hnm]
+      · simp only [coeff_monomial, ite_eq_right hnm.symm]
       · rfl
     · intro hnot; exact absurd hmem hnot
   · rw [notMem_support_iff.mp hmem]
     refine Finset.sum_eq_zero fun n hn ↦ ?_
     have hnm : n ≠ m := fun h ↦ hmem (h ▸ hn)
     split_ifs
-    · simp only [coeff_monomial, ite_eq_right hnm]
+    · simp only [coeff_monomial, ite_eq_right hnm.symm]
     · rfl
 
 /-- At any `m` not achieving `weightPrevaluation k w p`, `(tropInitialForm w p).coeff m = 0`. -/
@@ -419,7 +419,7 @@ theorem coeff_tropInitialForm_of_ne {k : Type*} [Field k] (w : σ → O)
   by_cases hnm : n = m
   · subst hnm; simp only [hm, ↓reduceIte]; rfl
   · split_ifs
-    · simp only [coeff_monomial, ite_eq_right hnm]
+    · simp only [coeff_monomial, ite_eq_right (Ne.symm hnm)]
     · rfl
 
 /-- Support characterization of `tropInitialForm w p`. -/

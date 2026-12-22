@@ -27,6 +27,11 @@ and separating witnesses.
 - `Subcube.exists_not_compatible_sup_eq_top_fin_two`, `Subcube.exists_ne_compatible_fin_two`,
   `Subcube.not_isFiniteDim_top_of_infinite`, `Subcube.exists_not_isFiniteDim_nat`: separating
   compatibility and infinite-dimensional witnesses.
+
+## References
+
+* Alexander Barvinok, *Smoothed counting of 0-1 points in polyhedra*, arXiv:2103.05488 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,7 +215,7 @@ theorem dim_top [Fintype ι] : (⊤ : Subcube ι).dim = Fintype.card ι := by
   rw [dim, freeSet_top, Set.ncard_univ, Nat.card_eq_fintype_card]
 
 private noncomputable def vertsEquivArrow (c : Subcube ι) : c.verts ≃ (c.freeSet → Bool) where
-  toFun x j := x.1 j.1
+  toFun x j := x.val j.val
   invFun g :=
     ⟨fun i ↦ @dite _ (i ∈ c.freeSet) (Classical.propDecidable _)
       (fun hi ↦ g ⟨i, hi⟩) (fun _ ↦ c.lowerVertex i), by
@@ -226,7 +231,7 @@ private noncomputable def vertsEquivArrow (c : Subcube ι) : c.verts ≃ (c.free
     · cases hci : c i with
       | none => exact (hi hci).elim
       | some b =>
-        simp [hci, x.2 i b hci]
+        simp [hci, x.property i b hci]
   right_inv g := funext fun ⟨i, hi⟩ ↦ by
     dsimp only
     rw [dite_eq_left hi]
@@ -345,7 +350,7 @@ theorem IsFiniteDim.dim_facet_of_mem_freeSet {c : Subcube ι} (hc : c.IsFiniteDi
 
 /-- Distinct pairs `(i, b) : c.freeSet × Bool` determine distinct facets of `c`. -/
 theorem facet_injOn_freeSet (c : Subcube ι) :
-    Function.Injective (fun p : {i // i ∈ c.freeSet} × Bool ↦ c.facet p.1.1 p.2) := by
+    Function.Injective (fun p : {i // i ∈ c.freeSet} × Bool ↦ c.facet p.1.val p.2) := by
   rintro ⟨⟨i₁, hi₁⟩, b₁⟩ ⟨⟨i₂, hi₂⟩, b₂⟩ h
   have hi_eq : i₁ = i₂ := by
     by_contra hne
@@ -362,7 +367,7 @@ theorem facet_injOn_freeSet (c : Subcube ι) :
 of subsets of `{i : ι // d i ≠ none ∧ c i = none}`. -/
 noncomputable def iccOrderIsoSet {d c : Subcube ι} (hdc : d ≤ c) :
     Set.Icc d c ≃o Set {i : ι // d i ≠ none ∧ c i = none} where
-  toFun e := {j | (e : Subcube ι) j.1 = none}
+  toFun e := {j | (e : Subcube ι) j.val = none}
   invFun S :=
     ⟨ofVertexSet d.lowerVertex (d.freeSet ∪ Subtype.val '' S), by
       refine ⟨?_, ?_⟩
@@ -373,7 +378,7 @@ noncomputable def iccOrderIsoSet {d c : Subcube ι} (hdc : d ≤ c) :
         conv_rhs => rw [← ofVertexSet_eq_self_of_mem_verts hmem]
         refine ofVertexSet_mono (Set.union_subset (freeSet_mono hdc) ?_)
         rintro _ ⟨j, _, rfl⟩
-        exact j.2.2⟩
+        exact j.property.2⟩
   left_inv := fun ⟨e, hde, hec⟩ ↦ by
     refine Subtype.ext ?_
     dsimp only
@@ -392,14 +397,14 @@ noncomputable def iccOrderIsoSet {d c : Subcube ι} (hdc : d ≤ c) :
       · exact Or.inr ⟨i, ⟨hdi, freeSet_mono hec hei⟩, hei, rfl⟩
   right_inv S := by
     ext j
-    change j.1 ∈ (ofVertexSet d.lowerVertex (d.freeSet ∪ Subtype.val '' S)).freeSet ↔ j ∈ S
+    change j.val ∈ (ofVertexSet d.lowerVertex (d.freeSet ∪ Subtype.val '' S)).freeSet ↔ j ∈ S
     rw [freeSet_ofVertexSet, Set.mem_union, mem_freeSet_iff]
-    exact ⟨fun h ↦ h.elim (fun hdj ↦ (j.2.1 hdj).elim)
+    exact ⟨fun h ↦ h.elim (fun hdj ↦ (j.property.1 hdj).elim)
       (Subtype.val_injective.mem_set_image.mp), fun hj ↦ Or.inr ⟨j, hj, rfl⟩⟩
   map_rel_iff' := by
     rintro ⟨e₁, hde₁, he₁c⟩ ⟨e₂, hde₂, _⟩
-    change ({j : {i : ι // d i ≠ none ∧ c i = none} | e₁ j.1 = none} ⊆
-      {j | e₂ j.1 = none}) ↔ e₁ ≤ e₂
+    change ({j : {i : ι // d i ≠ none ∧ c i = none} | e₁ j.val = none} ⊆
+      {j | e₂ j.val = none}) ↔ e₁ ≤ e₂
     constructor
     · intro hsub
       have hm₁ : d.lowerVertex ∈ e₁.verts := le_iff_verts_subset.mp hde₁ d.lowerVertex_mem_verts
@@ -410,14 +415,14 @@ noncomputable def iccOrderIsoSet {d c : Subcube ι} (hdc : d ≤ c) :
       · exact freeSet_mono hde₂ hdi
       · have hci : c i = none := freeSet_mono he₁c hi₁
         exact hsub (show (⟨i, hdi, hci⟩ : {i : ι // d i ≠ none ∧ c i = none}) ∈
-          {j | e₁ j.1 = none} from hi₁)
+          {j | e₁ j.val = none} from hi₁)
     · intro h₁₂ j hj
       exact freeSet_mono h₁₂ hj
 
 /-- Forward evaluation of `iccOrderIsoSet` extracts the free coordinates of `e` among coordinates
 fixed in `d` and free in `c`. -/
 @[simp] lemma iccOrderIsoSet_apply {d c : Subcube ι} (hdc : d ≤ c) (e : Set.Icc d c) :
-    iccOrderIsoSet hdc e = {j | (e : Subcube ι) j.1 = none} := rfl
+    iccOrderIsoSet hdc e = {j | (e : Subcube ι) j.val = none} := rfl
 
 /-- Underlying subcube of `(iccOrderIsoSet hdc).symm S`. -/
 @[simp] lemma coe_iccOrderIsoSet_symm_apply {d c : Subcube ι} (hdc : d ≤ c)
@@ -497,7 +502,7 @@ theorem card_subcube [Fintype ι] : Fintype.card (Subcube ι) = 3 ^ Fintype.card
 
 private noncomputable def freeFinsetFiberEquiv [Fintype ι] [DecidableEq ι] (σ : Finset ι) :
     {c : Subcube ι // (isFiniteDim_of_finite c).freeFinset = σ} ≃ ({i : ι // i ∉ σ} → Bool) where
-  toFun c j := c.1.lowerVertex j.1
+  toFun c j := c.val.lowerVertex j.val
   invFun g :=
     ⟨⟨fun i ↦ if hi : i ∈ σ then none else some (g ⟨i, hi⟩)⟩, by
       ext i
@@ -505,10 +510,10 @@ private noncomputable def freeFinsetFiberEquiv [Fintype ι] [DecidableEq ι] (σ
   left_inv c := Subtype.ext <| ext fun i ↦ by
     simp only [coe_mk]
     split_ifs with hi
-    · rw [← c.2, mem_freeFinset_iff] at hi
+    · rw [← c.property, mem_freeFinset_iff] at hi
       exact hi.symm
-    · rw [← c.2, mem_freeFinset_iff] at hi
-      cases hci : c.1 i with
+    · rw [← c.property, mem_freeFinset_iff] at hi
+      cases hci : c.val i with
       | none => exact (hi hci).elim
       | some b => simp [hci]
   right_inv g := funext fun ⟨i, hi⟩ ↦ by
@@ -557,7 +562,7 @@ theorem card_filter_dim_eq [Fintype ι] (k : ℕ) :
 
 private noncomputable def iicEquivSubcube {c : Subcube ι} (hc : c.IsFiniteDim) :
     {e : Subcube ι // e ≤ c} ≃ Subcube hc.freeFinset where
-  toFun e := ⟨fun j ↦ e.1 j.1⟩
+  toFun e := ⟨fun j ↦ e.val j.val⟩
   invFun d :=
     ⟨⟨fun i ↦ @dite _ (i ∈ hc.freeFinset) (Classical.propDecidable _)
       (fun hi ↦ d ⟨i, hi⟩) (fun _ ↦ c i)⟩, by
@@ -571,16 +576,16 @@ private noncomputable def iicEquivSubcube {c : Subcube ι} (hc : c.IsFiniteDim) 
     · rfl
     · cases hci : c i with
       | none => exact (hi ((mem_freeFinset_iff hc).mpr hci)).elim
-      | some b => exact (e.2 i b hci).symm
+      | some b => exact (e.property i b hci).symm
   right_inv d := ext fun ⟨i, hi⟩ ↦ by
     simp only [coe_mk, dite_eq_left hi]
 
 private theorem dim_iicEquivSubcube {c : Subcube ι} (hc : c.IsFiniteDim)
-    (e : {e : Subcube ι // e ≤ c}) : (iicEquivSubcube hc e).dim = e.1.dim := by
-  have himg : Subtype.val '' (iicEquivSubcube hc e).freeSet = e.1.freeSet := by
+    (e : {e : Subcube ι // e ≤ c}) : (iicEquivSubcube hc e).dim = e.val.dim := by
+  have himg : Subtype.val '' (iicEquivSubcube hc e).freeSet = e.val.freeSet := by
     ext i
     simp only [Set.mem_image, mem_freeSet_iff, Subtype.exists, mem_freeFinset_iff]
-    refine ⟨?_, fun hei ↦ ⟨i, freeSet_mono e.2 hei, hei, rfl⟩⟩
+    refine ⟨?_, fun hei ↦ ⟨i, freeSet_mono e.property hei, hei, rfl⟩⟩
     rintro ⟨j, _, hej, rfl⟩
     exact hej
   rw [dim, ← Set.ncard_image_of_injective _ Subtype.val_injective, himg, ← dim]
@@ -603,20 +608,20 @@ theorem IsFiniteDim.ncard_Iic_dim_eq {c : Subcube ι} (hc : c.IsFiniteDim) (k : 
     {e : Subcube ι | e ≤ c ∧ e.dim = k}.ncard = c.dim.choose k * 2 ^ (c.dim - k) := by
   classical
   let eqv : {e : Subcube ι // e ≤ c ∧ e.dim = k} ≃ {d : Subcube hc.freeFinset // d.dim = k} :=
-    { toFun := fun e ↦ ⟨iicEquivSubcube hc ⟨e.1, e.2.1⟩,
-        (dim_iicEquivSubcube hc ⟨e.1, e.2.1⟩).trans e.2.2⟩
+    { toFun := fun e ↦ ⟨iicEquivSubcube hc ⟨e.val, e.property.1⟩,
+        (dim_iicEquivSubcube hc ⟨e.val, e.property.1⟩).trans e.property.2⟩
       invFun := fun d ↦
-        let e := (iicEquivSubcube hc).symm d.1
-        ⟨e.1, e.2, by
+        let e := (iicEquivSubcube hc).symm d.val
+        ⟨e.val, e.property, by
           have := dim_iicEquivSubcube hc e
           rw [Equiv.apply_symm_apply] at this
-          exact this.symm.trans d.2⟩
+          exact this.symm.trans d.property⟩
       left_inv := fun e ↦ Subtype.ext (by
         dsimp only
-        exact congrArg Subtype.val ((iicEquivSubcube hc).symm_apply_apply ⟨e.1, e.2.1⟩))
+        exact congrArg Subtype.val ((iicEquivSubcube hc).symm_apply_apply ⟨e.val, e.property.1⟩))
       right_inv := fun d ↦ Subtype.ext (by
         dsimp only
-        exact (iicEquivSubcube hc).apply_symm_apply d.1) }
+        exact (iicEquivSubcube hc).apply_symm_apply d.val) }
   rw [Set.ncard_ofPred, Nat.card_congr eqv, Nat.card_eq_fintype_card,
     Fintype.card_subtype, card_filter_dim_eq, Fintype.card_coe, hc.card_freeFinset]
 

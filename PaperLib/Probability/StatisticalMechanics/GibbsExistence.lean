@@ -57,6 +57,12 @@ type $I$ and finite discrete single-site spin spaces $\Xi_i$:
   `ProbabilityTheory.exists_nontrivial_feller_phase_coexistence_witness`,
   `ProbabilityTheory.exists_nontrivial_boundaryOnly_not_isFellerVolKernel_witness`,
   `ProbabilityTheory.exists_nontrivial_not_closed_open_clusterPt_witness`.
+
+## References
+
+* M. M. Rahmatullaev, M. A. Rasulova, J. N Asqarov, *Ground states and Gibbs measures of Ising
+  model with competing interactions and an external field on a Cayley tree*, arXiv:2303.03045
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -327,8 +333,8 @@ theorem isVolDLRCompatible_of_tendsto_mapClusterPt
   let D : ProbabilityMeasure (∀ k, Ξ k) → ℝ := fun ν ↦
     (∫ ξ, f ξ ∂(ν : Measure (∀ k, Ξ k))) - ∫ ξ, Tf ξ ∂(ν : Measure (∀ k, Ξ k))
   have hD_cont : Continuous D :=
-    (ProbabilityMeasure.continuous_integral_continuousMap f).sub
-      (ProbabilityMeasure.continuous_integral_continuousMap Tf)
+    (ProbabilityMeasure.continuous_integral_of_compactSpace f).sub
+      (ProbabilityMeasure.continuous_integral_of_compactSpace Tf)
   have hD_clus : MapClusterPt (D μ) L (D ∘ μs) :=
     hclus.continuousAt_comp hD_cont.continuousAt
   have hD_eq_zero : D μ = 0 :=
@@ -376,7 +382,7 @@ theorem clusterPt_integral_le_of_mapClusterPt {Ω : Type*} [TopologicalSpace Ω]
   let F : ProbabilityMeasure Ω → ℝ := fun ν ↦ ∫ x, f x ∂(ν : Measure Ω)
   have hclusF : ClusterPt (F μ) (Filter.map (F ∘ μs) L) :=
     (hclus.continuousAt_comp
-      (ProbabilityMeasure.continuous_integral_continuousMap f).continuousAt).clusterPt
+      (ProbabilityMeasure.continuous_integral_of_compactSpace f).continuousAt).clusterPt
   have hmem : (F ∘ μs) '' {i | F (μs i) ≤ c} ∈ Filter.map (F ∘ μs) L :=
     Filter.image_mem_map hle
   exact isClosed_Iic.closure_subset_iff.mpr (by rintro _ ⟨i, hi, rfl⟩; exact hi)
@@ -480,9 +486,9 @@ theorem exists_nontrivial_boundaryOnly_not_isFellerVolKernel_witness :
       ∃ γ : Finset ℕ → Kernel (ℕ → Bool) (ℕ → Bool),
         (∀ Γ, IsMarkovKernel (γ Γ)) ∧ IsBoundaryOnlyVolKernel γ ∧ ¬ IsFellerVolKernel γ := by
   classical
-  let S (Γ : Finset ℕ) : Set (ℕ → Bool) := ⋂ k : {k : ℕ // k ∉ Γ}, {ξ | ξ k.1 = true}
+  let S (Γ : Finset ℕ) : Set (ℕ → Bool) := ⋂ k : {k : ℕ // k ∉ Γ}, {ξ | ξ k.val = true}
   have hS (Γ : Finset ℕ) : MeasurableSet (S Γ) :=
-    MeasurableSet.iInter fun k ↦ (MeasurableSet.singleton true).preimage (measurable_pi_apply k.1)
+    MeasurableSet.iInter fun k ↦ (MeasurableSet.singleton true).preimage (measurable_pi_apply k.val)
   let g (Γ : Finset ℕ) : (ℕ → Bool) → (ℕ → Bool) := fun ξ ↦
     if ξ ∈ S Γ then (fun _ ↦ true) else (fun _ ↦ false)
   have hg (Γ : Finset ℕ) : Measurable (g Γ) :=
@@ -494,7 +500,7 @@ theorem exists_nontrivial_boundaryOnly_not_isFellerVolKernel_witness :
   · intro Γ η ζ heq
     have hmem : η ∈ S Γ ↔ ζ ∈ S Γ := by
       simp only [S, mem_iInter, mem_ofPred_eq]
-      exact ⟨fun h k ↦ heq k.1 k.2 ▸ h k, fun h k ↦ (heq k.1 k.2).symm ▸ h k⟩
+      exact ⟨fun h k ↦ heq k.val k.property ▸ h k, fun h k ↦ (heq k.val k.property).symm ▸ h k⟩
     simp only [γ, Kernel.coe_mk, g]
     split_ifs with h1 h2 h2
     · rfl

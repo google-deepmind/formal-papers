@@ -42,6 +42,8 @@ and negative realizations (on `(ℝ, volume.restrict [0, 1))` and via
 - Z. Kosloff and D. Volný, *Local limit theorem in deterministic systems*, Ann. Inst. H. Poincaré
   Probab. Statist. **58** (2022), 548–566, doi:10.1214/21-AIHP1169.
 - K. Petersen, *Ergodic Theory*, CUP, 1983, doi:10.1017/CBO9780511608728.
+* Wen Huang, Song Shao, Xiangdong Ye, *A counterexample on polynomial multiple convergence
+  without commutativity*, arXiv:2301.12409 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,37 +198,37 @@ private lemma sum_prodWeight_filter_comp {A : Type*} [Fintype A] [DecidableEq A]
 
 private def glueWord {A : Type*} (m d : ℕ) (u : Fin m → A) (v : Fin d → A) (w : Fin m → A)
     (r : Fin (2 * m + d)) : A :=
-  if h1 : r.1 < m then u ⟨r.1, h1⟩ else if h2 : r.1 < m + d then v ⟨r.1 - m, by omega⟩
-  else w ⟨r.1 - (m + d), by omega⟩
+  if h1 : r.val < m then u ⟨r.val, h1⟩ else if h2 : r.val < m + d then v ⟨r.val - m, by omega⟩
+  else w ⟨r.val - (m + d), by omega⟩
 
 private lemma glueWord_eq_iff {A : Type*} (m d : ℕ) (u : Fin m → A) (v : Fin d → A)
     (w : Fin m → A) (W : Fin (2 * m + d) → A) :
-    glueWord m d u v w = W ↔ u = (fun r : Fin m ↦ W ⟨r.1, by omega⟩) ∧
-      v = (fun r : Fin d ↦ W ⟨m + r.1, by omega⟩) ∧
-      w = (fun r : Fin m ↦ W ⟨m + d + r.1, by omega⟩) := by
+    glueWord m d u v w = W ↔ u = (fun r : Fin m ↦ W ⟨r.val, by omega⟩) ∧
+      v = (fun r : Fin d ↦ W ⟨m + r.val, by omega⟩) ∧
+      w = (fun r : Fin m ↦ W ⟨m + d + r.val, by omega⟩) := by
   refine ⟨fun h ↦ ⟨funext fun r ↦ ?_, funext fun r ↦ ?_, funext fun r ↦ ?_⟩, ?_⟩
-  · simpa [glueWord, r.2] using congrFun h ⟨r.1, by omega⟩
-  · simpa [glueWord, show ¬ m + r.1 < m by omega, show m + r.1 < m + d by omega] using
-      congrFun h ⟨m + r.1, by omega⟩
-  · simpa [glueWord, show ¬ m + d + r.1 < m by omega, show ¬ m + d + r.1 < m + d by omega] using
-      congrFun h ⟨m + d + r.1, by omega⟩
+  · simpa [glueWord, r.isLt] using congrFun h ⟨r.val, by omega⟩
+  · simpa [glueWord, show ¬ m + r.val < m by omega, show m + r.val < m + d by omega] using
+      congrFun h ⟨m + r.val, by omega⟩
+  · simpa [glueWord, show ¬ m + d + r.val < m by omega, show ¬ m + d + r.val < m + d by omega] using
+      congrFun h ⟨m + d + r.val, by omega⟩
   · rintro ⟨rfl, rfl, rfl⟩; funext r; unfold glueWord; split_ifs with h1 h2
     exacts [rfl, congrArg W (Fin.ext (by dsimp only; omega)),
       congrArg W (Fin.ext (by dsimp only; omega))]
 
 private lemma prodWeight_glue {A : Type*} (p : A → ℝ≥0∞) (m d : ℕ) (W : Fin (2 * m + d) → A) :
-    prodWeight p (2 * m + d) W = prodWeight p m (fun r : Fin m ↦ W ⟨r.1, by omega⟩) *
-      prodWeight p d (fun r : Fin d ↦ W ⟨m + r.1, by omega⟩) *
-      prodWeight p m (fun r : Fin m ↦ W ⟨m + d + r.1, by omega⟩) := by
-  unfold prodWeight; let W' : Fin ((m + d) + m) → A := fun r ↦ W ⟨r.1, by omega⟩
+    prodWeight p (2 * m + d) W = prodWeight p m (fun r : Fin m ↦ W ⟨r.val, by omega⟩) *
+      prodWeight p d (fun r : Fin d ↦ W ⟨m + r.val, by omega⟩) *
+      prodWeight p m (fun r : Fin m ↦ W ⟨m + d + r.val, by omega⟩) := by
+  unfold prodWeight; let W' : Fin ((m + d) + m) → A := fun r ↦ W ⟨r.val, by omega⟩
   rw [Fintype.prod_equiv (finCongr (by omega : 2 * m + d = (m + d) + m)) _
     (fun r ↦ p (W' r)) (fun r ↦ by simp [W']), Fin.prod_univ_add, Fin.prod_univ_add]; rfl
 
 private lemma prodWeight_split {A : Type*} (p : A → ℝ≥0∞) {m k : ℕ} (hk : k ≤ m + 1)
     (w : Fin (m + 1) → A) :
-    prodWeight p (m + 1) w = prodWeight p k (fun r : Fin k ↦ w ⟨r.1, by omega⟩) *
-      prodWeight p (m + 1 - k) (fun r : Fin (m + 1 - k) ↦ w ⟨k + r.1, by omega⟩) := by
-  unfold prodWeight; let w' : Fin (k + (m + 1 - k)) → A := fun r ↦ w ⟨r.1, by omega⟩
+    prodWeight p (m + 1) w = prodWeight p k (fun r : Fin k ↦ w ⟨r.val, by omega⟩) *
+      prodWeight p (m + 1 - k) (fun r : Fin (m + 1 - k) ↦ w ⟨k + r.val, by omega⟩) := by
+  unfold prodWeight; let w' : Fin (k + (m + 1 - k)) → A := fun r ↦ w ⟨r.val, by omega⟩
   rw [Fintype.prod_equiv (finCongr (by omega : m + 1 = k + (m + 1 - k))) _
     (fun r ↦ p (w' r)) (fun r ↦ by simp [w']), Fin.prod_univ_add]; rfl
 
@@ -256,34 +258,36 @@ theorem exists_alpernMultitower_of_isAperiodic [MeasurableSpace.CountablySeparat
   have hcell_m : ∀ r m, MeasurableSet (cell r m) := fun r m ↦
     (measurableEmbedding_iterate T.measurableEmbedding m).measurableSet_image.mpr
       (measurableSet_returnTimeSlice T.measurable hS_exh.1 r)
-  let B_N : Set X := ⋃ r, ⋃ (_ : K ≤ r), ⋃ i : Fin (a r), cell r (i.1 * N)
-  let B_succ : Set X := ⋃ r, ⋃ (_ : K ≤ r), ⋃ i : Fin (b r), cell r (a r * N + i.1 * (N + 1))
+  let B_N : Set X := ⋃ r, ⋃ (_ : K ≤ r), ⋃ i : Fin (a r), cell r (i.val * N)
+  let B_succ : Set X := ⋃ r, ⋃ (_ : K ≤ r), ⋃ i : Fin (b r), cell r (a r * N + i.val * (N + 1))
   have hBN_m : MeasurableSet B_N := MeasurableSet.iUnion fun r ↦
     MeasurableSet.iUnion fun _ ↦ MeasurableSet.iUnion fun _ ↦ hcell_m r _
   have hBs_m : MeasurableSet B_succ := MeasurableSet.iUnion fun r ↦
     MeasurableSet.iUnion fun _ ↦ MeasurableSet.iUnion fun _ ↦ hcell_m r _
-  have himg_N : ∀ j : Fin N, (T : X → X)^[j.1] '' B_N =
-      ⋃ r, ⋃ (_ : K ≤ r), ⋃ i : Fin (a r), cell r (i.1 * N + j.1) := fun j ↦ by
-    simp only [B_N, cell, image_iUnion, ← image_comp, ← iterate_add, add_comm j.1]
-  have himg_s : ∀ j : Fin (N + 1), (T : X → X)^[j.1] '' B_succ =
-      ⋃ r, ⋃ (_ : K ≤ r), ⋃ i : Fin (b r), cell r (a r * N + i.1 * (N + 1) + j.1) := fun j ↦ by
-    simp only [B_succ, cell, image_iUnion, ← image_comp, ← iterate_add, add_comm j.1]
+  have himg_N : ∀ j : Fin N, (T : X → X)^[j.val] '' B_N =
+      ⋃ r, ⋃ (_ : K ≤ r), ⋃ i : Fin (a r), cell r (i.val * N + j.val) := fun j ↦ by
+    simp only [B_N, cell, image_iUnion, ← image_comp, ← iterate_add, add_comm j.val]
+  have himg_s : ∀ j : Fin (N + 1), (T : X → X)^[j.val] '' B_succ =
+      ⋃ r, ⋃ (_ : K ≤ r), ⋃ i : Fin (b r), cell r (a r * N + i.val * (N + 1) + j.val) := fun j ↦ by
+    simp only [B_succ, cell, image_iUnion, ← image_comp, ← iterate_add, add_comm j.val]
   have hpiece_m : ∀ p, MeasurableSet (alpernTowerPiece T N B_N B_succ p) := by
     rintro (j | j)
-    exacts [(measurableEmbedding_iterate T.measurableEmbedding j.1).measurableSet_image.mpr hBN_m,
-      (measurableEmbedding_iterate T.measurableEmbedding j.1).measurableSet_image.mpr hBs_m]
+    exacts [(measurableEmbedding_iterate T.measurableEmbedding j.val).measurableSet_image.mpr hBN_m,
+      (measurableEmbedding_iterate T.measurableEmbedding j.val).measurableSet_image.mpr hBs_m]
   have hdisj_cell : ∀ {r₁ r₂ m₁ m₂}, m₁ < r₁ → m₂ < r₂ → (r₁ ≠ r₂ ∨ m₁ ≠ m₂) →
       Disjoint (cell r₁ m₁) (cell r₂ m₂) := fun h1 h2 hne ↦
     pairwise_disjoint_kakutaniTower T.injective S
       (show (⟨_, ⟨_, h1⟩⟩ : Σ l : ℕ, Fin l) ≠ ⟨_, ⟨_, h2⟩⟩ from fun heq ↦ by
         cases heq; exact hne.elim (· rfl) (· rfl))
-  have hlt_N : ∀ r, K ≤ r → ∀ (i : Fin (a r)) (j : Fin N), i.1 * N + j.1 < r := fun r hr i _ ↦ by
-    have := hdecomp r hr; have hs : (i.1 + 1) * N ≤ a r * N :=
-      Nat.mul_le_mul_right N (Nat.succ_le_of_lt i.2); rw [Nat.add_mul, one_mul] at hs; omega
+  have hlt_N : ∀ r, K ≤ r → ∀ (i : Fin (a r)) (j : Fin N), i.val * N + j.val < r :=
+      fun r hr i _ ↦ by
+    have := hdecomp r hr; have hs : (i.val + 1) * N ≤ a r * N :=
+      Nat.mul_le_mul_right N (Nat.succ_le_of_lt i.isLt); rw [Nat.add_mul, one_mul] at hs; omega
   have hlt_s : ∀ r, K ≤ r → ∀ (i : Fin (b r)) (j : Fin (N + 1)),
-      a r * N + i.1 * (N + 1) + j.1 < r := fun r hr i _ ↦ by
-    have := hdecomp r hr; have hs : (i.1 + 1) * (N + 1) ≤ b r * (N + 1) :=
-      Nat.mul_le_mul_right (N + 1) (Nat.succ_le_of_lt i.2); rw [Nat.add_mul, one_mul] at hs; omega
+      a r * N + i.val * (N + 1) + j.val < r := fun r hr i _ ↦ by
+    have := hdecomp r hr; have hs : (i.val + 1) * (N + 1) ≤ b r * (N + 1) :=
+      Nat.mul_le_mul_right (N +
+          1) (Nat.succ_le_of_lt i.isLt); rw [Nat.add_mul, one_mul] at hs; omega
   have hdisj_iU : ∀ (α β : ℕ → Type) (f : ∀ r, α r → ℕ) (g : ∀ r, β r → ℕ),
       (∀ r, K ≤ r → ∀ i, f r i < r) → (∀ r, K ≤ r → ∀ i, g r i < r) →
       (∀ r, K ≤ r → ∀ i₁ i₂, f r i₁ ≠ g r i₂) →
@@ -296,50 +300,50 @@ theorem exists_alpernMultitower_of_isAperiodic [MeasurableSpace.CountablySeparat
           · subst hrr; exact hdisj_cell (hf r₁ hr₁ i₁) (hg r₁ hr₂ i₂) (Or.inr (hne_idx _ hr₁ _ _))
           · exact hdisj_cell (hf r₁ hr₁ i₁) (hg r₂ hr₂ i₂) (Or.inl hrr)
   have hdisj_Ns : ∀ (j₁ : Fin N) (j₂ : Fin (N + 1)),
-      Disjoint ((T : X → X)^[j₁.1] '' B_N) ((T : X → X)^[j₂.1] '' B_succ) := fun j₁ j₂ ↦ by
+      Disjoint ((T : X → X)^[j₁.val] '' B_N) ((T : X → X)^[j₂.val] '' B_succ) := fun j₁ j₂ ↦ by
     rw [himg_N j₁, himg_s j₂]
     refine hdisj_iU _ _ _ _ (fun r hr i ↦ hlt_N r hr i j₁) (fun r hr i ↦ hlt_s r hr i j₂)
       fun r _ i₁ _ ↦ ?_
-    have hs : (i₁.1 + 1) * N ≤ a r * N := Nat.mul_le_mul_right N (Nat.succ_le_of_lt i₁.2)
+    have hs : (i₁.val + 1) * N ≤ a r * N := Nat.mul_le_mul_right N (Nat.succ_le_of_lt i₁.isLt)
     rw [Nat.add_mul, one_mul] at hs; omega
   have hdisj : Pairwise (Disjoint on alpernTowerPiece T N B_N B_succ) := by
     rintro (j₁ | j₁) (j₂ | j₂) hne
-    · change Disjoint ((T : X → X)^[j₁.1] '' B_N) ((T : X → X)^[j₂.1] '' B_N)
+    · change Disjoint ((T : X → X)^[j₁.val] '' B_N) ((T : X → X)^[j₂.val] '' B_N)
       rw [himg_N j₁, himg_N j₂]
       refine hdisj_iU _ _ _ _ (fun r hr i ↦ hlt_N r hr i j₁) (fun r hr i ↦ hlt_N r hr i j₂)
         fun _ _ _ _ heq ↦ hne (congrArg Sum.inl (Fin.ext ?_))
       have hm := congrArg (· % N) heq
-      rwa [Nat.mul_add_mod_of_lt j₁.2, Nat.mul_add_mod_of_lt j₂.2] at hm
+      rwa [Nat.mul_add_mod_of_lt j₁.isLt, Nat.mul_add_mod_of_lt j₂.isLt] at hm
     · exact hdisj_Ns j₁ j₂
     · exact (hdisj_Ns j₂ j₁).symm
-    · change Disjoint ((T : X → X)^[j₁.1] '' B_succ) ((T : X → X)^[j₂.1] '' B_succ)
+    · change Disjoint ((T : X → X)^[j₁.val] '' B_succ) ((T : X → X)^[j₂.val] '' B_succ)
       rw [himg_s j₁, himg_s j₂]
       refine hdisj_iU _ _ _ _ (fun r hr i ↦ hlt_s r hr i j₁) (fun r hr i ↦ hlt_s r hr i j₂)
         fun _ _ i₁ i₂ heq ↦ hne (congrArg Sum.inr (Fin.ext ?_))
-      have hm : (i₁.1 * (N + 1) + j₁.1) % (N + 1) = (i₂.1 * (N + 1) + j₂.1) % (N + 1) :=
+      have hm : (i₁.val * (N + 1) + j₁.val) % (N + 1) = (i₂.val * (N + 1) + j₂.val) % (N + 1) :=
         congrArg (· % (N + 1)) (by omega)
-      rwa [Nat.mul_add_mod_of_lt j₁.2, Nat.mul_add_mod_of_lt j₂.2] at hm
-  have hcov : (⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.1] '' returnTimeSlice T S p.1) ⊆
+      rwa [Nat.mul_add_mod_of_lt j₁.isLt, Nat.mul_add_mod_of_lt j₂.isLt] at hm
+  have hcov : (⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.val] '' returnTimeSlice T S p.1) ⊆
       ⋃ p : Fin N ⊕ Fin (N + 1), alpernTowerPiece T N B_N B_succ p := by
     intro x hx; rcases mem_iUnion.mp hx with ⟨⟨r, m⟩, y, hy, rfl⟩
     have hr : K ≤ r := Nat.cast_le.mp (hy.2 ▸ hS_ret y hy.1)
-    have hxm : (T : X → X)^[m.1] y ∈ (T : X → X)^[m.1] '' returnTimeSlice T S r := ⟨y, hy, rfl⟩
-    by_cases hm : m.1 < a r * N
-    · refine mem_iUnion.mpr ⟨Sum.inl ⟨m.1 % N, Nat.mod_lt m.1 (by omega)⟩, ?_⟩
+    have hxm : (T : X → X)^[m.val] y ∈ (T : X → X)^[m.val] '' returnTimeSlice T S r := ⟨y, hy, rfl⟩
+    by_cases hm : m.val < a r * N
+    · refine mem_iUnion.mpr ⟨Sum.inl ⟨m.val % N, Nat.mod_lt m.val (by omega)⟩, ?_⟩
       rw [alpernTowerPiece_inl, himg_N]; refine mem_iUnion.mpr ⟨r, mem_iUnion.mpr ⟨hr,
-        mem_iUnion.mpr ⟨⟨m.1 / N, (Nat.div_lt_iff_lt_mul (by omega)).mpr hm⟩, ?_⟩⟩⟩
-      have hdm : (m.1 / N) * N + m.1 % N = m.1 := by rw [mul_comm, Nat.div_add_mod]
+        mem_iUnion.mpr ⟨⟨m.val / N, (Nat.div_lt_iff_lt_mul (by omega)).mpr hm⟩, ?_⟩⟩⟩
+      have hdm : (m.val / N) * N + m.val % N = m.val := by rw [mul_comm, Nat.div_add_mod]
       simpa only [cell, hdm] using hxm
-    · have hd_lt : m.1 - a r * N < b r * (N + 1) := by have := hdecomp r hr; omega
+    · have hd_lt : m.val - a r * N < b r * (N + 1) := by have := hdecomp r hr; omega
       refine mem_iUnion.mpr
-        ⟨Sum.inr ⟨(m.1 - a r * N) % (N + 1), Nat.mod_lt _ (Nat.succ_pos N)⟩, ?_⟩
+        ⟨Sum.inr ⟨(m.val - a r * N) % (N + 1), Nat.mod_lt _ (Nat.succ_pos N)⟩, ?_⟩
       rw [alpernTowerPiece_inr, himg_s]; refine mem_iUnion.mpr ⟨r, mem_iUnion.mpr ⟨hr,
-        mem_iUnion.mpr ⟨⟨(m.1 - a r * N) / (N + 1),
+        mem_iUnion.mpr ⟨⟨(m.val - a r * N) / (N + 1),
           (Nat.div_lt_iff_lt_mul (Nat.succ_pos N)).mpr hd_lt⟩, ?_⟩⟩⟩
-      have h1 : ((m.1 - a r * N) / (N + 1)) * (N + 1) + (m.1 - a r * N) % (N + 1) =
-          m.1 - a r * N := by rw [mul_comm, Nat.div_add_mod]
-      simpa only [cell, show a r * N + ((m.1 - a r * N) / (N + 1)) * (N + 1) +
-        (m.1 - a r * N) % (N + 1) = m.1 by omega] using hxm
+      have h1 : ((m.val - a r * N) / (N + 1)) * (N + 1) + (m.val - a r * N) % (N + 1) =
+          m.val - a r * N := by rw [mul_comm, Nat.div_add_mod]
+      simpa only [cell, show a r * N + ((m.val - a r * N) / (N + 1)) * (N + 1) +
+        (m.val - a r * N) % (N + 1) = m.val by omega] using hxm
   exact ⟨B_N, B_succ, hBN_m, hBs_m, hpiece_m, fun _ _ hij ↦ (hdisj hij).aedisjoint,
     measure_mono_null (sdiff_subset_sdiff_right hcov)
       (hT.measure_compl_iUnion_kakutaniTower_eq_zero hS_exh)⟩
@@ -469,8 +473,8 @@ private lemma exists_strict_alpernMultitower {T : X ≃ᵐ X} {μ : Measure X}
   let P' : Fin N ⊕ Fin (N + 1) → Set X := alpernTowerPiece T N B_N' B_succ'
   have hP'_eq : ∀ p, P' p = P p \ Z := by
     rintro (j | j)
-    exacts [iterate_image_sdiff_orbitSaturation Z₀ B_N j.1,
-      iterate_image_sdiff_orbitSaturation Z₀ B_succ j.1]
+    exacts [iterate_image_sdiff_orbitSaturation Z₀ B_N j.val,
+      iterate_image_sdiff_orbitSaturation Z₀ B_succ j.val]
   have hP'_meas : ∀ p, MeasurableSet (P' p) := fun p ↦ (hP'_eq p) ▸ (hP_m p).diff hZ_meas
   have hP'_disj : Pairwise (Disjoint on P') := fun p q hpq ↦ by
     change Disjoint (P' p) (P' q); rw [hP'_eq p, hP'_eq q]
@@ -494,10 +498,10 @@ private lemma exists_strict_alpernMultitower {T : X ≃ᵐ X} {μ : Measure X}
   have htop_disj : Disjoint ((T : X → X)^[N] '' B_N') ((T : X → X)^[N + 1] '' B_succ') := by
     rw [← hroof_N, ← hroof_s]
     exact Set.disjoint_image_of_injective T.injective (hP'_disj Sum.inl_ne_inr)
-  let Rest : Set X := (⋃ j : Fin (N - 1), P' (Sum.inl ⟨j.1 + 1, by omega⟩)) ∪
-    (⋃ j : Fin N, P' (Sum.inr ⟨j.1 + 1, by omega⟩))
-  let NonRoof : Set X := (⋃ j : Fin (N - 1), P' (Sum.inl ⟨j.1, by omega⟩)) ∪
-    (⋃ j : Fin N, P' (Sum.inr ⟨j.1, by omega⟩))
+  let Rest : Set X := (⋃ j : Fin (N - 1), P' (Sum.inl ⟨j.val + 1, by omega⟩)) ∪
+    (⋃ j : Fin N, P' (Sum.inr ⟨j.val + 1, by omega⟩))
+  let NonRoof : Set X := (⋃ j : Fin (N - 1), P' (Sum.inl ⟨j.val, by omega⟩)) ∪
+    (⋃ j : Fin N, P' (Sum.inr ⟨j.val, by omega⟩))
   let Roof : Set X := P' (Sum.inl ⟨N - 1, by omega⟩) ∪ P' (Sum.inr ⟨N, by omega⟩)
   have hNR_cov : NonRoof ∪ Roof = Set.univ \ Z := by
     rw [← hP'_cov]; ext x; simp only [NonRoof, Roof, mem_union, mem_iUnion]; refine ⟨?_, ?_⟩
@@ -559,21 +563,21 @@ private lemma exists_strict_alpernMultitower {T : X ≃ᵐ X} {μ : Measure X}
 
 private lemma fin_sum_split_top {m d : ℕ} (φ : Fin (2 * m + d) → ℝ≥0∞) :
     ∑ j : Fin (2 * m + d), φ j =
-      (∑ j ∈ Finset.univ.filter (fun j : Fin (2 * m + d) ↦ j.1 < m + d), φ j) +
-      ∑ t : Fin m, φ ⟨2 * m + d - (t.1 + 1), by omega⟩ := by
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : Fin (2 * m + d) ↦ j.1 < m + d)]
+      (∑ j ∈ Finset.univ.filter (fun j : Fin (2 * m + d) ↦ j.val < m + d), φ j) +
+      ∑ t : Fin m, φ ⟨2 * m + d - (t.val + 1), by omega⟩ := by
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : Fin (2 * m + d) ↦ j.val < m + d)]
   congr 1; symm
-  refine Finset.sum_nbij (fun t : Fin m ↦ (⟨2 * m + d - (t.1 + 1), by omega⟩ : Fin _))
+  refine Finset.sum_nbij (fun t : Fin m ↦ (⟨2 * m + d - (t.val + 1), by omega⟩ : Fin _))
     (fun t _ ↦ by simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt]; omega)
     (fun _ _ _ _ hEq ↦ Fin.ext (by have hv := Fin.val_eq_of_eq hEq; dsimp only at hv; omega))
     (fun j hj ↦ ?_) (fun _ _ ↦ rfl)
   simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hj
-  exact ⟨⟨2 * m + d - 1 - j.1, by omega⟩, Finset.mem_coe.mpr (Finset.mem_univ _),
+  exact ⟨⟨2 * m + d - 1 - j.val, by omega⟩, Finset.mem_coe.mpr (Finset.mem_univ _),
     Fin.ext (by dsimp only; omega)⟩
 
 private def trajPair {B : Type*} (T : X ≃ᵐ X) (g : X → B) (m : ℕ) (x : X) :
     (Fin (m + 1) → B) × (Fin (2 * m + 3) → B) :=
-  (fun r ↦ g ((T.symm : X → X)^[r.1] x), fun r ↦ g ((T : X → X)^[r.1] x))
+  (fun r ↦ g ((T.symm : X → X)^[r.val] x), fun r ↦ g ((T : X → X)^[r.val] x))
 
 private lemma exists_branch_column_word {T : X ≃ᵐ X} {μ : Measure X}
     [IsAtomless μ] [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
@@ -585,20 +589,20 @@ private lemma exists_branch_column_word {T : X ≃ᵐ X} {μ : Measure X}
     (hbot_law : ∀ v u, μ (Bh ∩ trajPair T g m ⁻¹' {v} ∩ φ_bot ⁻¹' {u}) =
       prodWeight p m u * μ (Bh ∩ trajPair T g m ⁻¹' {v})) :
     ∃ wh : X → Fin (2 * m + d) → A, (∀ W, MeasurableSet (wh ⁻¹' {W})) ∧
-      (∀ b, ∀ r : Fin m, wh b ⟨r.1, by omega⟩ = φ_bot b r) ∧
+      (∀ b, ∀ r : Fin m, wh b ⟨r.val, by omega⟩ = φ_bot b r) ∧
       ∀ {f : X → A},
-        (∀ {y}, y ∈ B' → ∀ r : Fin m, f ((T : X → X)^[r.1] y) = φ_bot y r) →
-        (∀ {b}, b ∈ Bh → ∀ r : Fin (2 * m + d), f ((T : X → X)^[r.1] b) = wh b r) →
-        (∀ (j : Fin (2 * m + d)) (_ : j.1 < m + d) (w : Fin (m + 1) → A) (b₀ : B),
-          μ (((T : X → X)^[j.1] '' Bh) ∩
-              (fun x (r : Fin (m + 1)) ↦ f ((T : X → X)^[r.1] x)) ⁻¹' {w} ∩ g ⁻¹' {b₀}) =
-            prodWeight p (m + 1) w * μ (((T : X → X)^[j.1] '' Bh) ∩ g ⁻¹' {b₀})) ∧
+        (∀ {y}, y ∈ B' → ∀ r : Fin m, f ((T : X → X)^[r.val] y) = φ_bot y r) →
+        (∀ {b}, b ∈ Bh → ∀ r : Fin (2 * m + d), f ((T : X → X)^[r.val] b) = wh b r) →
+        (∀ (j : Fin (2 * m + d)) (_ : j.val < m + d) (w : Fin (m + 1) → A) (b₀ : B),
+          μ (((T : X → X)^[j.val] '' Bh) ∩
+              (fun x (r : Fin (m + 1)) ↦ f ((T : X → X)^[r.val] x)) ⁻¹' {w} ∩ g ⁻¹' {b₀}) =
+            prodWeight p (m + 1) w * μ (((T : X → X)^[j.val] '' Bh) ∩ g ⁻¹' {b₀})) ∧
         (∀ {k : ℕ} (_ : 1 ≤ k) (_ : k ≤ m) (w : Fin (m + 1) → A) (b₀ : B),
           μ (((T : X → X)^[2 * m + d - k] '' Bh) ∩
-              (fun x (r : Fin (m + 1)) ↦ f ((T : X → X)^[r.1] x)) ⁻¹' {w} ∩ g ⁻¹' {b₀}) =
-            prodWeight p k (fun r : Fin k ↦ w ⟨r.1, by omega⟩) *
+              (fun x (r : Fin (m + 1)) ↦ f ((T : X → X)^[r.val] x)) ⁻¹' {w} ∩ g ⁻¹' {b₀}) =
+            prodWeight p k (fun r : Fin k ↦ w ⟨r.val, by omega⟩) *
               μ (((T : X → X)^[2 * m + d] '' Bh) ∩ {y : X |
-                (∀ r : Fin (m + 1 - k), φ_bot y ⟨r.1, by omega⟩ = w ⟨k + r.1, by omega⟩) ∧
+                (∀ r : Fin (m + 1 - k), φ_bot y ⟨r.val, by omega⟩ = w ⟨k + r.val, by omega⟩) ∧
                   g ((T.symm : X → X)^[k] y) = b₀})) := by
   classical
   let gXi := trajPair T g m
@@ -613,16 +617,16 @@ private lemma exists_branch_column_word {T : X ≃ᵐ X} {μ : Measure X}
     (sum_prodWeight hp d)
   let wh : X → Fin (2 * m + d) → A := fun b ↦ glueWord m d (φ_bot b) (φ_mid b) (φ_top b)
   have hwh_m : ∀ W, MeasurableSet (wh ⁻¹' {W}) := fun W ↦ by
-    rw [show wh ⁻¹' {W} = φ_bot ⁻¹' {fun r : Fin m ↦ W ⟨r.1, by omega⟩} ∩
-        φ_mid ⁻¹' {fun r : Fin d ↦ W ⟨m + r.1, by omega⟩} ∩
-        φ_top ⁻¹' {fun r : Fin m ↦ W ⟨m + d + r.1, by omega⟩} by
+    rw [show wh ⁻¹' {W} = φ_bot ⁻¹' {fun r : Fin m ↦ W ⟨r.val, by omega⟩} ∩
+        φ_mid ⁻¹' {fun r : Fin d ↦ W ⟨m + r.val, by omega⟩} ∩
+        φ_top ⁻¹' {fun r : Fin m ↦ W ⟨m + d + r.val, by omega⟩} by
       ext b; simp only [wh, mem_preimage, mem_singleton_iff, mem_inter_iff, glueWord_eq_iff]; tauto]
     exact ((hbot_m _).inter (hmid_m _)).inter (htop_m _)
   have hwh_law : ∀ v W, μ (Bh ∩ gXi ⁻¹' {v} ∩ wh ⁻¹' {W}) =
       prodWeight p (2 * m + d) W * μ (Bh ∩ gXi ⁻¹' {v}) := fun v W ↦ by
-    let Wb : Fin m → A := fun r ↦ W ⟨r.1, by omega⟩
-    let Wm : Fin d → A := fun r ↦ W ⟨m + r.1, by omega⟩
-    let Wt : Fin m → A := fun r ↦ W ⟨m + d + r.1, by omega⟩
+    let Wb : Fin m → A := fun r ↦ W ⟨r.val, by omega⟩
+    let Wm : Fin d → A := fun r ↦ W ⟨m + r.val, by omega⟩
+    let Wt : Fin m → A := fun r ↦ W ⟨m + d + r.val, by omega⟩
     rw [show Bh ∩ gXi ⁻¹' {v} ∩ wh ⁻¹' {W} =
         Bh ∩ (fun x ↦ (gXi x, (φ_bot x, φ_top x))) ⁻¹' {(v, (Wb, Wt))} ∩ φ_mid ⁻¹' {Wm} by
         ext b; simp only [wh, mem_inter_iff, mem_preimage, mem_singleton_iff, glueWord_eq_iff,
@@ -635,70 +639,75 @@ private lemma exists_branch_column_word {T : X ≃ᵐ X} {μ : Measure X}
       show Bh ∩ g₂ ⁻¹' {c | c.1 = (v, Wb)} = Bh ∩ gXi ⁻¹' {v} ∩ φ_bot ⁻¹' {Wb} by
         ext b; simp only [g₂, mem_inter_iff, mem_preimage, mem_ofPred_eq, mem_singleton_iff,
           Prod.mk.injEq]; tauto, hbot_law v Wb, prodWeight_glue p m d W]; ring
-  refine ⟨wh, hwh_m, fun b r ↦ by simp [wh, glueWord, r.2], fun {f} hf_bot hf_h ↦ ⟨?_, ?_⟩⟩
+  refine ⟨wh, hwh_m, fun b r ↦ by simp [wh, glueWord, r.isLt], fun {f} hf_bot hf_h ↦ ⟨?_, ?_⟩⟩
   · intro j hj w b₀
-    let e : Fin (m + 1) ↪ Fin (2 * m + d) := ⟨fun r ↦ ⟨j.1 + r.1, by omega⟩,
+    let e : Fin (m + 1) ↪ Fin (2 * m + d) := ⟨fun r ↦ ⟨j.val + r.val, by omega⟩,
       fun _ _ hEq ↦ Fin.ext (by have := Fin.val_eq_of_eq hEq; dsimp only at this; omega)⟩
-    let S : Set ((Fin (m + 1) → B) × (Fin (2 * m + 3) → B)) := {v | v.2 ⟨j.1, by omega⟩ = b₀}
+    let S : Set ((Fin (m + 1) → B) × (Fin (2 * m + 3) → B)) := {v | v.2 ⟨j.val, by omega⟩ = b₀}
     let sW : Finset (Fin (2 * m + d) → A) := Finset.univ.filter (fun W ↦ W ∘ e = w)
-    have hpre_lhs : (T : X → X)^[j.1] '' (Bh ∩ (gXi ⁻¹' S ∩ wh ⁻¹' (sW : Set _))) =
-        ((T : X → X)^[j.1] '' Bh) ∩
-          ((fun x (r : Fin (m + 1)) ↦ f ((T : X → X)^[r.1] x)) ⁻¹' {w} ∩ g ⁻¹' {b₀}) :=
-      image_iterate_inter_iff T j.1 Bh _ _ fun b hb ↦ by
+    have hpre_lhs : (T : X → X)^[j.val] '' (Bh ∩ (gXi ⁻¹' S ∩ wh ⁻¹' (sW : Set _))) =
+        ((T : X → X)^[j.val] '' Bh) ∩
+          ((fun x (r : Fin (m + 1)) ↦ f ((T : X → X)^[r.val] x)) ⁻¹' {w} ∩ g ⁻¹' {b₀}) :=
+      image_iterate_inter_iff T j.val Bh _ _ fun b hb ↦ by
         simp only [S, gXi, trajPair, sW, mem_inter_iff, mem_preimage, mem_ofPred_eq,
           Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, mem_singleton_iff,
           funext_iff, Function.comp_apply, and_comm]
         exact and_congr_right' <| forall_congr' fun r ↦ by
-          rw [← hf_h hb (e r), show (e r).1 = r.1 + j.1 from add_comm j.1 r.1, iterate_add_apply]
-    have hpre_rhs : (T : X → X)^[j.1] '' (Bh ∩ gXi ⁻¹' S) =
-        ((T : X → X)^[j.1] '' Bh) ∩ g ⁻¹' {b₀} :=
-      image_iterate_inter_iff T j.1 Bh _ _ fun _ _ ↦ Iff.rfl
+          rw [← hf_h hb (e r), show (e r).val =
+              r.val + j.val from add_comm j.val r.val, iterate_add_apply]
+    have hpre_rhs : (T : X → X)^[j.val] '' (Bh ∩ gXi ⁻¹' S) =
+        ((T : X → X)^[j.val] '' Bh) ∩ g ⁻¹' {b₀} :=
+      image_iterate_inter_iff T j.val Bh _ _ fun _ _ ↦ Iff.rfl
     have hm₁ : MeasurableSet (Bh ∩ gXi ⁻¹' S) :=
       hBh_m.inter (measurableSet_preimage_set_of_finite hgXi_m _)
     rw [inter_assoc, ← hpre_lhs, ← inter_assoc, ← hpre_rhs, measurePreserving_image_iterate hT
-        (hm₁.inter (measurableSet_preimage_set_of_finite hwh_m _)) j.1,
-      measurePreserving_image_iterate hT hm₁ j.1,
+        (hm₁.inter (measurableSet_preimage_set_of_finite hwh_m _)) j.val,
+      measurePreserving_image_iterate hT hm₁ j.val,
       measure_inter_preimage_finset_eq hBh_m hgXi_m hwh_m hwh_law,
       sum_prodWeight_filter_comp hp e w]
   · intro k hk1 hkm w b₀
-    have hf_top : ∀ {b}, b ∈ Bh → ∀ r : Fin m, f ((T : X → X)^[m + d + r.1] b) = φ_top b r :=
+    have hf_top : ∀ {b}, b ∈ Bh → ∀ r : Fin m, f ((T : X → X)^[m + d + r.val] b) = φ_top b r :=
       fun {b} hb r ↦ by
-        rw [hf_h hb ⟨m + d + r.1, by omega⟩]
-        simp [wh, glueWord, show ¬ m + d + r.1 < m by omega, show ¬ m + d + r.1 < m + d by omega]
-    let ePref : Fin k ↪ Fin m := ⟨fun r ↦ ⟨m - k + r.1, by omega⟩,
+        rw [hf_h hb ⟨m + d + r.val, by omega⟩]
+        simp [wh, glueWord, show ¬ m + d + r.val < m by omega, show ¬ m + d + r.val < m +
+            d by omega]
+    let ePref : Fin k ↪ Fin m := ⟨fun r ↦ ⟨m - k + r.val, by omega⟩,
       fun _ _ hEq ↦ Fin.ext (by have := Fin.val_eq_of_eq hEq; dsimp only at this; omega)⟩
-    let uPref : Fin k → A := fun r ↦ w ⟨r.1, by omega⟩
+    let uPref : Fin k → A := fun r ↦ w ⟨r.val, by omega⟩
     let G : Set X := {y : X |
-      (∀ r : Fin (m + 1 - k), φ_bot y ⟨r.1, by omega⟩ = w ⟨k + r.1, by omega⟩) ∧
+      (∀ r : Fin (m + 1 - k), φ_bot y ⟨r.val, by omega⟩ = w ⟨k + r.val, by omega⟩) ∧
       g ((T.symm : X → X)^[k] y) = b₀}
     let S₂ : Set ((((Fin (m + 1) → B) × (Fin (2 * m + 3) → B)) × (Fin m → A)) × (Fin m → A)) :=
       {c | c.1.1.2 ⟨2 * m + d - k, by omega⟩ = b₀ ∧
-        ∀ r : Fin (m + 1 - k), c.2 ⟨r.1, by omega⟩ = w ⟨k + r.1, by omega⟩}
+        ∀ r : Fin (m + 1 - k), c.2 ⟨r.val, by omega⟩ = w ⟨k + r.val, by omega⟩}
     let sPref : Finset (Fin m → A) := Finset.univ.filter (fun u ↦ u ∘ ePref = uPref)
     have hpre : (T : X → X)^[2 * m + d - k] '' (Bh ∩ (g₂ ⁻¹' S₂ ∩ φ_top ⁻¹' (sPref : Set _))) =
         ((T : X → X)^[2 * m + d - k] '' Bh) ∩
-          ((fun x (r : Fin (m + 1)) ↦ f ((T : X → X)^[r.1] x)) ⁻¹' {w} ∩ g ⁻¹' {b₀}) :=
+          ((fun x (r : Fin (m + 1)) ↦ f ((T : X → X)^[r.val] x)) ⁻¹' {w} ∩ g ⁻¹' {b₀}) :=
       image_iterate_inter_iff T (2 * m + d - k) Bh _ _ fun b hb ↦ by
         have hTb : (T : X → X)^[2 * m + d] b ∈ B' := hBh_ret ⟨b, hb, rfl⟩
         simp only [S₂, g₂, gXi, trajPair, sPref, uPref, mem_inter_iff, mem_preimage, mem_ofPred_eq,
           Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, mem_singleton_iff,
           funext_iff, Function.comp_apply]
         have h1 : ∀ r : Fin (m + 1 - k),
-            φ_bot ((T : X → X)^[2 * m + d] b) ⟨r.1, by omega⟩ = w ⟨k + r.1, by omega⟩ ↔
-              f ((T : X → X)^[k + r.1] ((T : X → X)^[2 * m + d - k] b)) = w ⟨k + r.1, by omega⟩ :=
+            φ_bot ((T : X → X)^[2 * m + d] b) ⟨r.val, by omega⟩ = w ⟨k + r.val, by omega⟩ ↔
+              f ((T : X → X)^[k + r.val] ((T : X →
+                  X)^[2 * m + d - k] b)) = w ⟨k + r.val, by omega⟩ :=
           fun r ↦ by
-            have := r.2; rw [← hf_bot hTb ⟨r.1, by omega⟩, ← iterate_add_apply,
-              ← iterate_add_apply, show r.1 + (2 * m + d) = (k + r.1) + (2 * m + d - k) by omega]
-        have h2 : ∀ r : Fin k, φ_top b (ePref r) = w ⟨r.1, by omega⟩ ↔
-            f ((T : X → X)^[r.1] ((T : X → X)^[2 * m + d - k] b)) = w ⟨r.1, by omega⟩ := fun r ↦ by
-          have := r.2; rw [← hf_top hb (ePref r), show (ePref r).1 = m - k + r.1 from rfl,
-            show m + d + (m - k + r.1) = r.1 + (2 * m + d - k) by omega, iterate_add_apply]
+            have := r.isLt; rw [← hf_bot hTb ⟨r.val, by omega⟩, ← iterate_add_apply,
+              ← iterate_add_apply, show r.val + (2 * m + d) =
+                  (k + r.val) + (2 * m + d - k) by omega]
+        have h2 : ∀ r : Fin k, φ_top b (ePref r) = w ⟨r.val, by omega⟩ ↔
+            f ((T : X → X)^[r.val] ((T : X → X)^[2 * m + d - k] b)) = w ⟨r.val, by omega⟩ :=
+                fun r ↦ by
+          have := r.isLt; rw [← hf_top hb (ePref r), show (ePref r).val = m - k + r.val from rfl,
+            show m + d + (m - k + r.val) = r.val + (2 * m + d - k) by omega, iterate_add_apply]
         simp_rw [h1, h2]; refine ⟨fun ⟨⟨hgb, hbot⟩, htop⟩ ↦ ⟨fun r ↦ ?_, hgb⟩,
-          fun ⟨hw, hgb⟩ ↦ ⟨⟨hgb, fun r ↦ hw ⟨k + r.1, by omega⟩⟩, fun r ↦ hw ⟨r.1, by omega⟩⟩⟩
-        by_cases hr : r.1 < k
-        · exact htop ⟨r.1, hr⟩
-        · have := r.2
-          simpa [show k + (r.1 - k) = r.1 by omega] using hbot ⟨r.1 - k, by omega⟩
+          fun ⟨hw, hgb⟩ ↦ ⟨⟨hgb, fun r ↦ hw ⟨k + r.val, by omega⟩⟩, fun r ↦ hw ⟨r.val, by omega⟩⟩⟩
+        by_cases hr : r.val < k
+        · exact htop ⟨r.val, hr⟩
+        · have := r.isLt
+          simpa [show k + (r.val - k) = r.val by omega] using hbot ⟨r.val - k, by omega⟩
     have hpush : (T : X → X)^[2 * m + d] '' (Bh ∩ g₂ ⁻¹' S₂) =
         ((T : X → X)^[2 * m + d] '' Bh) ∩ G :=
       image_iterate_inter_iff T (2 * m + d) Bh _ _ fun b _ ↦ by
@@ -721,13 +730,13 @@ private lemma exists_tower_observable {T : X ≃ᵐ X} {N : ℕ} {Z B_N' B_succ'
     {word_N : X → Fin N → A} {word_s : X → Fin (N + 1) → A}
     (hwN : ∀ W, MeasurableSet (word_N ⁻¹' {W})) (hws : ∀ W, MeasurableSet (word_s ⁻¹' {W})) :
     ∃ f : X → A, Measurable f ∧
-      (∀ {b : X}, b ∈ B_N' → ∀ j : Fin N, f ((T : X → X)^[j.1] b) = word_N b j) ∧
-      (∀ {b : X}, b ∈ B_succ' → ∀ j : Fin (N + 1), f ((T : X → X)^[j.1] b) = word_s b j) := by
+      (∀ {b : X}, b ∈ B_N' → ∀ j : Fin N, f ((T : X → X)^[j.val] b) = word_N b j) ∧
+      (∀ {b : X}, b ∈ B_succ' → ∀ j : Fin (N + 1), f ((T : X → X)^[j.val] b) = word_s b j) := by
   classical
   let P' := alpernTowerPiece T N B_N' B_succ'; let a₀ : A := Classical.arbitrary A
   let pv : Fin N ⊕ Fin (N + 1) → X → A :=
-    Sum.elim (fun j x ↦ word_N ((T.symm : X → X)^[j.1] x) j)
-             (fun j x ↦ word_s ((T.symm : X → X)^[j.1] x) j)
+    Sum.elim (fun j x ↦ word_N ((T.symm : X → X)^[j.val] x) j)
+             (fun j x ↦ word_s ((T.symm : X → X)^[j.val] x) j)
   let f : X → A := fun x ↦ if hx : ∃ p, x ∈ P' p then pv (Classical.choose hx) x else a₀
   have hf_P' : ∀ {p} {x : X}, x ∈ P' p → f x = pv p x := fun {p x} hxp ↦ by
     have hex : ∃ p', x ∈ P' p' := ⟨p, hxp⟩
@@ -736,9 +745,9 @@ private lemma exists_tower_observable {T : X ≃ᵐ X} {N : ℕ} {Z B_N' B_succ'
         Set.disjoint_left.mp (hP'_disj hne) (Classical.choose_spec hex) hxp])
   refine ⟨f, measurable_of_finite_singleton_preimage fun a ↦ ?_, fun hb j ↦ ?_, fun hb j ↦ ?_⟩
   · have hpv : ∀ p, MeasurableSet (pv p ⁻¹' {a}) := by
-      rintro (j | j); exacts [(T.symm.measurable.iterate j.1)
+      rintro (j | j); exacts [(T.symm.measurable.iterate j.val)
         (measurableSet_preimage_set_of_finite hwN {W | W j = a}),
-        (T.symm.measurable.iterate j.1) (measurableSet_preimage_set_of_finite hws {W | W j = a})]
+        (T.symm.measurable.iterate j.val) (measurableSet_preimage_set_of_finite hws {W | W j = a})]
     rw [show f ⁻¹' {a} = (⋃ p, P' p ∩ pv p ⁻¹' {a}) ∪ (if a = a₀ then Z else ∅) by
       ext x; simp only [mem_preimage, mem_singleton_iff, mem_union, mem_iUnion, mem_inter_iff]
       by_cases hxZ : x ∈ Z
@@ -765,7 +774,7 @@ private lemma exists_measurable_copying_word_law
     {p : A → ℝ≥0∞} (hp : ∑ a : A, p a = 1) {m : ℕ} {B_N B_succ : Set X}
     (hAlpern : IsAlpernMultitower T μ (2 * m + 2) B_N B_succ) :
     ∃ f : X → A, Measurable f ∧ ∀ (w : Fin (m + 1) → A) (b₀ : B),
-      μ ((fun x (r : Fin (m + 1)) ↦ f ((T : X → X)^[r.1] x)) ⁻¹' {w} ∩ g ⁻¹' {b₀}) =
+      μ ((fun x (r : Fin (m + 1)) ↦ f ((T : X → X)^[r.val] x)) ⁻¹' {w} ∩ g ⁻¹' {b₀}) =
         prodWeight p (m + 1) w * μ (g ⁻¹' {b₀}) := by
   classical
   obtain ⟨Z, B_N', B_succ', hZ_meas, hZ_null, hBN'_meas, hBs'_meas, hBNs'_disj, hP'_meas,
@@ -776,8 +785,8 @@ private lemma exists_measurable_copying_word_law
   have hP'_notZ : ∀ q {x}, x ∈ P' q → x ∉ Z := fun q {x} hxp ↦ (hP'_cov ▸ mem_iUnion.mpr ⟨q, hxp⟩).2
   let gXi := trajPair T g m
   have hgXi_meas : ∀ v, MeasurableSet (gXi ⁻¹' {v}) := measurableSet_prod_singleton
-    (measurableSet_pi_singleton fun r b ↦ (T.symm.measurable.iterate r.1) (hg_m b))
-    (measurableSet_pi_singleton fun r b ↦ (T.measurable.iterate r.1) (hg_m b))
+    (measurableSet_pi_singleton fun r b ↦ (T.symm.measurable.iterate r.val) (hg_m b))
+    (measurableSet_pi_singleton fun r b ↦ (T.measurable.iterate r.val) (hg_m b))
   let g₁ := fun x ↦ (gXi x, decide (x ∈ B_N'))
   have hg₁_meas : ∀ c, MeasurableSet (g₁ ⁻¹' {c}) := measurableSet_prod_singleton hgXi_meas
     fun b ↦ by
@@ -813,32 +822,32 @@ private lemma exists_measurable_copying_word_law
       hgXi_meas hbot_s
   obtain ⟨f, hf_meas, hf_on_N, hf_on_s⟩ :=
     exists_tower_observable hZ_meas hP'_meas hP'_disj hP'_cov hword_N_m hword_s_m
-  have hf_on_bot : ∀ {y}, y ∈ B' → ∀ r : Fin m, f ((T : X → X)^[r.1] y) = φ_bot y r := by
+  have hf_on_bot : ∀ {y}, y ∈ B' → ∀ r : Fin m, f ((T : X → X)^[r.val] y) = φ_bot y r := by
     rintro y (hyN | hys) r
-    exacts [(hf_on_N hyN ⟨r.1, by omega⟩).trans (hbot_N_eq y r),
-      (hf_on_s hys ⟨r.1, by omega⟩).trans (hbot_s_eq y r)]
+    exacts [(hf_on_N hyN ⟨r.val, by omega⟩).trans (hbot_N_eq y r),
+      (hf_on_s hys ⟨r.val, by omega⟩).trans (hbot_s_eq y r)]
   obtain ⟨hnc_N, hcr_N⟩ := hlaw_N hf_on_bot hf_on_N
   obtain ⟨hnc_s, hcr_s⟩ := hlaw_s hf_on_bot hf_on_s
   refine ⟨f, hf_meas, fun w b₀ ↦ ?_⟩
-  let F : X → Fin (m + 1) → A := fun x r ↦ f ((T : X → X)^[r.1] x)
+  let F : X → Fin (m + 1) → A := fun x r ↦ f ((T : X → X)^[r.val] x)
   have hF_m : MeasurableSet (F ⁻¹' {w}) := measurableSet_pi_singleton
-    (fun r a ↦ (T.measurable.iterate r.1) (hf_meas (measurableSet_singleton a))) w
+    (fun r a ↦ (T.measurable.iterate r.val) (hf_meas (measurableSet_singleton a))) w
   have hCaseB : ∀ t : Fin m,
-      μ (((T : X → X)^[2 * m + 2 - (t.1 + 1)] '' B_N') ∩ F ⁻¹' {w} ∩ g ⁻¹' {b₀}) +
-        μ (((T : X → X)^[2 * m + 3 - (t.1 + 1)] '' B_succ') ∩ F ⁻¹' {w} ∩ g ⁻¹' {b₀}) =
+      μ (((T : X → X)^[2 * m + 2 - (t.val + 1)] '' B_N') ∩ F ⁻¹' {w} ∩ g ⁻¹' {b₀}) +
+        μ (((T : X → X)^[2 * m + 3 - (t.val + 1)] '' B_succ') ∩ F ⁻¹' {w} ∩ g ⁻¹' {b₀}) =
       prodWeight p (m + 1) w *
-        (μ (((T : X → X)^[2 * m + 2 - (t.1 + 1)] '' B_N') ∩ g ⁻¹' {b₀}) +
-          μ (((T : X → X)^[2 * m + 3 - (t.1 + 1)] '' B_succ') ∩ g ⁻¹' {b₀})) := fun t ↦ by
-    let k : ℕ := t.1 + 1; have hk1 : 1 ≤ k := Nat.le_add_left 1 t.1; have hkm : k ≤ m := t.2
-    let eSuff : Fin (m + 1 - k) ↪ Fin m := ⟨fun r ↦ ⟨r.1, by omega⟩,
+        (μ (((T : X → X)^[2 * m + 2 - (t.val + 1)] '' B_N') ∩ g ⁻¹' {b₀}) +
+          μ (((T : X → X)^[2 * m + 3 - (t.val + 1)] '' B_succ') ∩ g ⁻¹' {b₀})) := fun t ↦ by
+    let k : ℕ := t.val + 1; have hk1 : 1 ≤ k := Nat.le_add_left 1 t.val; have hkm : k ≤ m := t.isLt
+    let eSuff : Fin (m + 1 - k) ↪ Fin m := ⟨fun r ↦ ⟨r.val, by omega⟩,
       fun _ _ hEq ↦ Fin.ext (by have := Fin.val_eq_of_eq hEq; dsimp only at this; omega)⟩
-    let uSuff : Fin (m + 1 - k) → A := fun r ↦ w ⟨k + r.1, by omega⟩
+    let uSuff : Fin (m + 1 - k) → A := fun r ↦ w ⟨k + r.val, by omega⟩
     let G : Set X := {y : X |
-      (∀ r : Fin (m + 1 - k), φ_bot y ⟨r.1, by omega⟩ = w ⟨k + r.1, by omega⟩) ∧
+      (∀ r : Fin (m + 1 - k), φ_bot y ⟨r.val, by omega⟩ = w ⟨k + r.val, by omega⟩) ∧
       g ((T.symm : X → X)^[k] y) = b₀}
     have hG_meas : MeasurableSet G :=
       (measurableSet_preimage_set_of_finite hφ_bot_meas
-        {u | ∀ r : Fin (m + 1 - k), u ⟨r.1, by omega⟩ = w ⟨k + r.1, by omega⟩}).inter
+        {u | ∀ r : Fin (m + 1 - k), u ⟨r.val, by omega⟩ = w ⟨k + r.val, by omega⟩}).inter
         ((T.symm.measurable.iterate k) (hg_m b₀))
     have hsum_G : μ (((T : X → X)^[2 * m + 2] '' B_N') ∩ G) +
         μ (((T : X → X)^[2 * m + 3] '' B_succ') ∩ G) = μ (B' ∩ G) := by
@@ -892,10 +901,10 @@ private lemma exists_measurable_copying_word_law
         (fun q ↦ (hP'_meas q).inter hE), tsum_fintype, Fintype.sum_sum_type]
   have hsplit_sum : ∀ (φN : Fin (2 * m + 2) → ℝ≥0∞) (φs : Fin (2 * m + 3) → ℝ≥0∞),
       (∑ j : Fin (2 * m + 2), φN j) + (∑ j : Fin (2 * m + 3), φs j) =
-        (∑ j ∈ Finset.univ.filter (fun j : Fin (2 * m + 2) ↦ j.1 < m + 2), φN j) +
-        (∑ j ∈ Finset.univ.filter (fun j : Fin (2 * m + 3) ↦ j.1 < m + 3), φs j) +
-        ∑ t : Fin m, (φN ⟨2 * m + 2 - (t.1 + 1), by omega⟩ +
-          φs ⟨2 * m + 3 - (t.1 + 1), by omega⟩) := fun φN φs ↦ by
+        (∑ j ∈ Finset.univ.filter (fun j : Fin (2 * m + 2) ↦ j.val < m + 2), φN j) +
+        (∑ j ∈ Finset.univ.filter (fun j : Fin (2 * m + 3) ↦ j.val < m + 3), φs j) +
+        ∑ t : Fin m, (φN ⟨2 * m + 2 - (t.val + 1), by omega⟩ +
+          φs ⟨2 * m + 3 - (t.val + 1), by omega⟩) := fun φN φs ↦ by
     rw [fin_sum_split_top (d := 2) φN, fin_sum_split_top (d := 3) φs, Finset.sum_add_distrib]; ring
   change μ (F ⁻¹' {w} ∩ g ⁻¹' {b₀}) = prodWeight p (m + 1) w * μ (g ⁻¹' {b₀})
   rw [hsum_P' (hF_m.inter (hg_m b₀)), hsum_P' (hg_m b₀), hsplit_sum, hsplit_sum]
@@ -923,15 +932,15 @@ theorem exists_measurable_blockCopying_pmf_of_isAlpernMultitower
     {p : A → ℝ≥0∞} (hp : ∑ a : A, p a = 1) {m : ℕ} {B_N B_succ : Set X}
     (hAlpern : IsAlpernMultitower T μ (2 * m + 2) B_N B_succ) :
     ∃ f : X → A, Measurable f ∧
-      iIndepFun (fun j : Fin (m + 1) ↦ fun x ↦ f ((T : X → X)^[j.1] x)) μ ∧
-      (∀ (j : Fin (m + 1)) (a : A), μ {x : X | f ((T : X → X)^[j.1] x) = a} = p a) ∧
-      IndepFun (fun x (j : Fin (m + 1)) ↦ f ((T : X → X)^[j.1] x)) g μ := by
+      iIndepFun (fun j : Fin (m + 1) ↦ fun x ↦ f ((T : X → X)^[j.val] x)) μ ∧
+      (∀ (j : Fin (m + 1)) (a : A), μ {x : X | f ((T : X → X)^[j.val] x) = a} = p a) ∧
+      IndepFun (fun x (j : Fin (m + 1)) ↦ f ((T : X → X)^[j.val] x)) g μ := by
   cases nonempty_fintype B; classical
   have hg_m : ∀ b : B, MeasurableSet (g ⁻¹' {b}) := fun _ ↦ hg MeasurableSet.of_discrete
   obtain ⟨f, hf_meas, hlaw⟩ := exists_measurable_copying_word_law hT hg_m hp hAlpern
-  let F : X → Fin (m + 1) → A := fun x r ↦ f ((T : X → X)^[r.1] x)
+  let F : X → Fin (m + 1) → A := fun x r ↦ f ((T : X → X)^[r.val] x)
   have hF_m : ∀ w, MeasurableSet (F ⁻¹' {w}) := measurableSet_pi_singleton
-    fun r a ↦ (T.measurable.iterate r.1) (hf_meas (measurableSet_singleton a))
+    fun r a ↦ (T.measurable.iterate r.val) (hf_meas (measurableSet_singleton a))
   have hF_single : ∀ w : Fin (m + 1) → A, μ (F ⁻¹' {w}) = prodWeight p (m + 1) w := fun w ↦ by
     have hU : F ⁻¹' {w} = F ⁻¹' {w} ∩ g ⁻¹' ((Finset.univ : Finset B) : Set B) := by ext x; simp
     have hgU : ∑ b : B, μ (g ⁻¹' {b}) = 1 := by
@@ -939,21 +948,21 @@ theorem exists_measurable_blockCopying_pmf_of_isAlpernMultitower
     rw [hU, measure_inter_preimage_finset_eq_sum (hF_m w) hg_m Finset.univ]
     dsimp only [F]; simp_rw [hlaw w, ← Finset.mul_sum]; rw [hgU, mul_one]
   have hmarg : ∀ (j : Fin (m + 1)) (a : A),
-      μ {x : X | f ((T : X → X)^[j.1] x) = a} = p a := fun j a ↦ by
+      μ {x : X | f ((T : X → X)^[j.val] x) = a} = p a := fun j a ↦ by
     let e : Fin 1 ↪ Fin (m + 1) := ⟨fun _ ↦ j, fun r s _ ↦ Subsingleton.elim r s⟩
     let u : Fin 1 → A := fun _ ↦ a
-    rw [show {x : X | f ((T : X → X)^[j.1] x) = a} =
+    rw [show {x : X | f ((T : X → X)^[j.val] x) = a} =
         F ⁻¹' ((Finset.univ.filter (fun w : Fin (m + 1) → A ↦ w ∘ e = u)) : Set _) by
       ext x; simp only [mem_ofPred_eq, mem_preimage, Finset.mem_coe, Finset.mem_filter,
         Finset.mem_univ, true_and]
       exact ⟨fun hx ↦ funext fun _ ↦ hx, fun hw ↦ congrFun hw 0⟩,
       measure_preimage_finset_eq_sum hF_m]
     simp_rw [hF_single]; rw [sum_prodWeight_filter_comp hp e u, prodWeight]; simp [u]
-  have hiindep : iIndepFun (fun j : Fin (m + 1) ↦ fun x ↦ f ((T : X → X)^[j.1] x)) μ := by
+  have hiindep : iIndepFun (fun j : Fin (m + 1) ↦ fun x ↦ f ((T : X → X)^[j.val] x)) μ := by
     rw [iIndepFun_iff_measure_inter_preimage_eq_mul]; intro s sets _
     let S : Fin (m + 1) → Finset A := fun r ↦
       if r ∈ s then Finset.univ.filter (· ∈ sets r) else Finset.univ
-    rw [show (⋂ r ∈ s, (fun x ↦ f ((T : X → X)^[r.1] x)) ⁻¹' sets r) =
+    rw [show (⋂ r ∈ s, (fun x ↦ f ((T : X → X)^[r.val] x)) ⁻¹' sets r) =
         F ⁻¹' ((Finset.univ.filter (fun w : Fin (m + 1) → A ↦ ∀ r, w r ∈ S r)) : Set _) by
       ext x; simp only [mem_iInter, mem_preimage, Finset.mem_coe, Finset.mem_filter,
         Finset.mem_univ, true_and, S]
@@ -964,8 +973,8 @@ theorem exists_measurable_blockCopying_pmf_of_isAlpernMultitower
     rw [sum_prodWeight_filter_mem (m + 1) S,
       ← Finset.prod_subset (Finset.subset_univ s) (fun r _ hrs ↦ by simp [S, hrs, hp])]
     refine Finset.prod_congr rfl fun r hrs ↦ ?_; simp only [S, hrs, ↓reduceIte]
-    rw [measure_preimage_set_eq_sum (f := fun x ↦ f ((T : X → X)^[r.1] x))
-      (fun a ↦ (T.measurable.iterate r.1) (hf_meas (measurableSet_singleton a))) (sets r)]
+    rw [measure_preimage_set_eq_sum (f := fun x ↦ f ((T : X → X)^[r.val] x))
+      (fun a ↦ (T.measurable.iterate r.val) (hf_meas (measurableSet_singleton a))) (sets r)]
     exact Finset.sum_congr rfl fun a _ ↦ (hmarg r a).symm
   refine ⟨f, hf_meas, hiindep, hmarg,
     indepFun_iff_measure_inter_preimage_eq_mul.mpr fun U V _ _ ↦ ?_⟩
@@ -996,9 +1005,9 @@ theorem exists_measurable_blockCopying_indepFun_pmf
     {A : Type*} [Fintype A] [MeasurableSpace A] [MeasurableSingletonClass A] [Nonempty A]
     {p : A → ℝ≥0∞} (hp : ∑ a : A, p a = 1) (l : ℕ) :
     ∃ f : X → A, Measurable f ∧
-      iIndepFun (fun j : Fin l ↦ fun x ↦ f ((T : X → X)^[j.1] x)) μ ∧
-      (∀ (j : Fin l) (a : A), μ {x : X | f ((T : X → X)^[j.1] x) = a} = p a) ∧
-      IndepFun (fun x (j : Fin l) ↦ f ((T : X → X)^[j.1] x)) g μ := by
+      iIndepFun (fun j : Fin l ↦ fun x ↦ f ((T : X → X)^[j.val] x)) μ ∧
+      (∀ (j : Fin l) (a : A), μ {x : X | f ((T : X → X)^[j.val] x) = a} = p a) ∧
+      IndepFun (fun x (j : Fin l) ↦ f ((T : X → X)^[j.val] x)) g μ := by
   cases l with
   | zero =>
     let a₀ : A := Classical.arbitrary A
@@ -1033,9 +1042,9 @@ theorem exists_measurable_blockCopying_identDistrib
     {l : ℕ} {Y : Fin l → Ω → A} (hY_meas : ∀ j : Fin l, Measurable (Y j))
     (hY_indep : iIndepFun Y P) (hY_ident : ∀ i j : Fin l, IdentDistrib (Y i) (Y j) P P) :
     ∃ f : X → A, Measurable f ∧
-      IdentDistrib (fun x (j : Fin l) ↦ f ((T : X → X)^[j.1] x))
+      IdentDistrib (fun x (j : Fin l) ↦ f ((T : X → X)^[j.val] x))
         (fun ω (j : Fin l) ↦ Y j ω) μ P ∧
-      IndepFun (fun x (j : Fin l) ↦ f ((T : X → X)^[j.1] x)) g μ := by
+      IndepFun (fun x (j : Fin l) ↦ f ((T : X → X)^[j.val] x)) g μ := by
   cases nonempty_fintype A; classical
   let p : A → ℝ≥0∞ := if hl : 0 < l then fun a ↦ P (Y ⟨0, hl⟩ ⁻¹' {a})
     else fun a ↦ if a = Classical.arbitrary A then 1 else 0
@@ -1047,17 +1056,18 @@ theorem exists_measurable_blockCopying_identDistrib
     · simp [p, hl]
   obtain ⟨f, hf_meas, hf_iindep, hf_marg, hf_indep⟩ :=
     exists_measurable_blockCopying_indepFun_pmf hT hg hp l
-  let F : X → Fin l → A := fun x j ↦ f ((T : X → X)^[j.1] x)
+  let F : X → Fin l → A := fun x j ↦ f ((T : X → X)^[j.val] x)
   let G : Ω → Fin l → A := fun ω j ↦ Y j ω
-  have hF_meas : Measurable F := Measurable.of_eval fun j ↦ hf_meas.comp (T.measurable.iterate j.1)
+  have hF_meas : Measurable F :=
+      Measurable.of_eval fun j ↦ hf_meas.comp (T.measurable.iterate j.val)
   have hG_meas : Measurable G := Measurable.of_eval hY_meas
   have hF_m : ∀ w, MeasurableSet (F ⁻¹' {w}) := measurableSet_pi_singleton
-    fun j a ↦ (T.measurable.iterate j.1) (hf_meas (measurableSet_singleton a))
+    fun j a ↦ (T.measurable.iterate j.val) (hf_meas (measurableSet_singleton a))
   have hG_m : ∀ w, MeasurableSet (G ⁻¹' {w}) := measurableSet_pi_singleton
     fun j a ↦ hY_meas j (measurableSet_singleton a)
   have hF_single : ∀ w : Fin l → A, μ (F ⁻¹' {w}) = ∏ j : Fin l, p (w j) := fun w ↦ by
     rw [show F ⁻¹' {w} = ⋂ j ∈ (Finset.univ : Finset (Fin l)),
-        (fun x ↦ f ((T : X → X)^[j.1] x)) ⁻¹' {w j} by ext x; simp [F, funext_iff],
+        (fun x ↦ f ((T : X → X)^[j.val] x)) ⁻¹' {w j} by ext x; simp [F, funext_iff],
       hf_iindep.measure_inter_preimage_eq_mul Finset.univ (fun _ _ ↦ measurableSet_singleton _)]
     exact Finset.prod_congr rfl fun j _ ↦ hf_marg j (w j)
   have hG_single : ∀ w : Fin l → A, P (G ⁻¹' {w}) = ∏ j : Fin l, p (w j) := fun w ↦ by
@@ -1090,21 +1100,21 @@ theorem exists_indep_kvBlockSeq_pmf [MeasurableSpace.CountablySeparated X]
     (L : ℕ → ℕ) (p : ℕ → A → ℝ≥0∞) (hp : ∀ k, ∑ a : A, p k a = 1) :
     ∃ g : ℕ → X → A,
       (∀ k, Measurable (g k)) ∧
-      (∀ k, iIndepFun (fun j : Fin (L k) ↦ fun x ↦ g k ((T : X → X)^[j.1] x)) μ) ∧
-      (∀ k (j : Fin (L k)) (a : A), μ {x : X | g k ((T : X → X)^[j.1] x) = a} = p k a) ∧
-      (∀ k, IndepFun (fun x (j : Fin (L k)) ↦ g k ((T : X → X)^[j.1] x))
-        (fun x (q : Fin k × Fin (L k)) ↦ g q.1.1 ((T : X → X)^[q.2.1] x)) μ) := by
+      (∀ k, iIndepFun (fun j : Fin (L k) ↦ fun x ↦ g k ((T : X → X)^[j.val] x)) μ) ∧
+      (∀ k (j : Fin (L k)) (a : A), μ {x : X | g k ((T : X → X)^[j.val] x) = a} = p k a) ∧
+      (∀ k, IndepFun (fun x (j : Fin (L k)) ↦ g k ((T : X → X)^[j.val] x))
+        (fun x (q : Fin k × Fin (L k)) ↦ g q.1.val ((T : X → X)^[q.2.val] x)) μ) := by
   classical
   let Step (k : ℕ) := {h : Fin k → X → A // (∀ l : Fin k, Measurable (h l)) ∧
-      (∀ l : Fin k, iIndepFun (fun j : Fin (L l.1) ↦ fun x ↦ h l ((T : X → X)^[j.1] x)) μ) ∧
-      (∀ (l : Fin k) (j : Fin (L l.1)) (a : A),
-        μ {x : X | h l ((T : X → X)^[j.1] x) = a} = p l.1 a) ∧
-      (∀ l : Fin k, IndepFun (fun x (j : Fin (L l.1)) ↦ h l ((T : X → X)^[j.1] x))
-        (fun x (q : Fin l.1 × Fin (L l.1)) ↦
-          h ⟨q.1.1, lt_trans q.1.2 l.2⟩ ((T : X → X)^[q.2.1] x)) μ)}
+      (∀ l : Fin k, iIndepFun (fun j : Fin (L l.val) ↦ fun x ↦ h l ((T : X → X)^[j.val] x)) μ) ∧
+      (∀ (l : Fin k) (j : Fin (L l.val)) (a : A),
+        μ {x : X | h l ((T : X → X)^[j.val] x) = a} = p l.val a) ∧
+      (∀ l : Fin k, IndepFun (fun x (j : Fin (L l.val)) ↦ h l ((T : X → X)^[j.val] x))
+        (fun x (q : Fin l.val × Fin (L l.val)) ↦
+          h ⟨q.1.val, lt_trans q.1.isLt l.isLt⟩ ((T : X → X)^[q.2.val] x)) μ)}
   have hstep : ∀ k (s : Step k),
-      ∃ s' : Step (k + 1), ∀ l : Fin k, s'.1 l.castSucc = s.1 l := fun k s ↦ by
-    let past : X → (Fin k × Fin (L k) → A) := fun x q ↦ s.1 q.1 ((T : X → X)^[q.2.1] x)
+      ∃ s' : Step (k + 1), ∀ l : Fin k, s'.val l.castSucc = s.val l := fun k s ↦ by
+    let past : X → (Fin k × Fin (L k) → A) := fun x q ↦ s.val q.1 ((T : X → X)^[q.2.val] x)
     have : DiscreteMeasurableSpace (Fin k × Fin (L k) → A) := ⟨fun U ↦ by
       rw [show U = ⋃ w ∈ Finset.univ.filter (· ∈ U), ({w} : Set _) by ext w; simp]
       exact Finset.measurableSet_biUnion _ fun w _ ↦ by
@@ -1114,48 +1124,48 @@ theorem exists_indep_kvBlockSeq_pmf [MeasurableSpace.CountablySeparated X]
           (measurable_pi_apply q) (measurableSet_singleton (w q))⟩
     obtain ⟨fk, hfk_meas, hfk_iindep, hfk_marg, hfk_indep⟩ :=
       exists_measurable_blockCopying_indepFun_pmf hT
-        (Measurable.of_eval fun q ↦ (s.2.1 q.1).comp (T.measurable.iterate q.2.1) :
+        (Measurable.of_eval fun q ↦ (s.property.1 q.1).comp (T.measurable.iterate q.2.val) :
           Measurable past) (hp k) (L k)
-    let h' : Fin (k + 1) → X → A := Fin.snoc s.1 fk
-    have hh'_cast : ∀ l : Fin k, h' l.castSucc = s.1 l := fun l ↦ Fin.snoc_castSucc _ _ _
+    let h' : Fin (k + 1) → X → A := Fin.snoc s.val fk
+    have hh'_cast : ∀ l : Fin k, h' l.castSucc = s.val l := fun l ↦ Fin.snoc_castSucc _ _ _
     have hh'_last : h' (Fin.last k) = fk := Fin.snoc_last _ _
     refine ⟨⟨h',
       fun l ↦ Fin.lastCases (by simpa [hh'_last] using hfk_meas)
-        (fun i ↦ by simpa [hh'_cast] using s.2.1 i) l,
+        (fun i ↦ by simpa [hh'_cast] using s.property.1 i) l,
       fun l ↦ Fin.lastCases (by simpa [hh'_last] using hfk_iindep)
-        (fun i ↦ by simpa [hh'_cast] using s.2.2.1 i) l,
+        (fun i ↦ by simpa [hh'_cast] using s.property.2.1 i) l,
       fun l ↦ Fin.lastCases (by simpa [hh'_last] using hfk_marg)
-        (fun i ↦ by simpa [hh'_cast] using s.2.2.2.1 i) l,
+        (fun i ↦ by simpa [hh'_cast] using s.property.2.2.1 i) l,
       fun l ↦ Fin.lastCases ?_ (fun i ↦ ?_) l⟩, hh'_cast⟩
     · have hpast_eq : (fun x (q : Fin k × Fin (L k)) ↦
-          h' ⟨q.1.1, lt_trans q.1.2 (Fin.last k).2⟩ ((T : X → X)^[q.2.1] x)) = past :=
+          h' ⟨q.1.val, lt_trans q.1.isLt (Fin.last k).isLt⟩ ((T : X → X)^[q.2.val] x)) = past :=
         funext fun _ ↦ funext fun q ↦ congrFun (hh'_cast q.1) _
       simpa [hh'_last, hpast_eq] using hfk_indep
-    · have heq : (fun x (q : Fin i.1 × Fin (L i.1)) ↦
-          h' ⟨q.1.1, lt_trans q.1.2 i.castSucc.2⟩ ((T : X → X)^[q.2.1] x)) =
-          (fun x (q : Fin i.1 × Fin (L i.1)) ↦
-            s.1 ⟨q.1.1, lt_trans q.1.2 i.2⟩ ((T : X → X)^[q.2.1] x)) :=
-        funext fun _ ↦ funext fun q ↦ congrFun (hh'_cast ⟨q.1.1, lt_trans q.1.2 i.2⟩) _
-      simpa [hh'_cast, heq] using s.2.2.2.2 i
+    · have heq : (fun x (q : Fin i.val × Fin (L i.val)) ↦
+          h' ⟨q.1.val, lt_trans q.1.isLt i.castSucc.isLt⟩ ((T : X → X)^[q.2.val] x)) =
+          (fun x (q : Fin i.val × Fin (L i.val)) ↦
+            s.val ⟨q.1.val, lt_trans q.1.isLt i.isLt⟩ ((T : X → X)^[q.2.val] x)) :=
+        funext fun _ ↦ funext fun q ↦ congrFun (hh'_cast ⟨q.1.val, lt_trans q.1.isLt i.isLt⟩) _
+      simpa [hh'_cast, heq] using s.property.2.2.2 i
   let seq : ∀ k : ℕ, Step k :=
     Nat.rec ⟨Fin.elim0, fun l ↦ l.elim0, fun l ↦ l.elim0, fun l ↦ l.elim0,
       fun l ↦ l.elim0⟩ fun k ih ↦ Classical.choose (hstep k ih)
   have hseq_compat : ∀ {k n : ℕ} (hkn : k < n),
-      (seq n).1 ⟨k, hkn⟩ = (seq (k + 1)).1 (Fin.last k) := by
+      (seq n).val ⟨k, hkn⟩ = (seq (k + 1)).val (Fin.last k) := by
     intro k n hkn; induction n with
     | zero => omega
     | succ m ih =>
       rcases eq_or_lt_of_le (Nat.lt_succ_iff.mp hkn) with rfl | hlt
       exacts [rfl, (Classical.choose_spec (hstep m (seq m)) ⟨k, hlt⟩).trans (ih hlt)]
-  let g : ℕ → X → A := fun k ↦ (seq (k + 1)).1 (Fin.last k)
-  refine ⟨g, fun k ↦ (seq (k + 1)).2.1 (Fin.last k),
-    fun k ↦ (seq (k + 1)).2.2.1 (Fin.last k),
-    fun k ↦ (seq (k + 1)).2.2.2.1 (Fin.last k), fun k ↦ ?_⟩
+  let g : ℕ → X → A := fun k ↦ (seq (k + 1)).val (Fin.last k)
+  refine ⟨g, fun k ↦ (seq (k + 1)).property.1 (Fin.last k),
+    fun k ↦ (seq (k + 1)).property.2.1 (Fin.last k),
+    fun k ↦ (seq (k + 1)).property.2.2.1 (Fin.last k), fun k ↦ ?_⟩
   have heq : (fun x (q : Fin k × Fin (L k)) ↦
-      (seq (k + 1)).1 ⟨q.1.1, lt_trans q.1.2 (Fin.last k).2⟩ ((T : X → X)^[q.2.1] x)) =
-      (fun x (q : Fin k × Fin (L k)) ↦ g q.1.1 ((T : X → X)^[q.2.1] x)) :=
-    funext fun _ ↦ funext fun q ↦ congrFun (hseq_compat (lt_trans q.1.2 (Nat.lt_succ_self k))) _
-  simpa [g, heq] using (seq (k + 1)).2.2.2.2 (Fin.last k)
+      (seq (k + 1)).val ⟨q.1.val, lt_trans q.1.isLt (Fin.last k).isLt⟩ ((T : X → X)^[q.2.val] x)) =
+      (fun x (q : Fin k × Fin (L k)) ↦ g q.1.val ((T : X → X)^[q.2.val] x)) :=
+    funext fun _ ↦ funext fun q ↦ congrFun (hseq_compat (lt_trans q.1.isLt (Nat.lt_succ_self k))) _
+  simpa [g, heq] using (seq (k + 1)).property.2.2.2 (Fin.last k)
 
 end BlockSequences
 
@@ -1213,10 +1223,10 @@ private theorem exists_blockCopying_bool_real_witness (l : ℕ) :
         (volume.restrict (Set.Ico (0 : ℝ) 1)) ∧
       IsAperiodic T (volume.restrict (Set.Ico (0 : ℝ) 1)) ∧
       ∃ f : ℝ → Bool, Measurable f ∧
-        iIndepFun (fun j : Fin l ↦ fun x ↦ f ((T : ℝ → ℝ)^[j.1] x))
+        iIndepFun (fun j : Fin l ↦ fun x ↦ f ((T : ℝ → ℝ)^[j.val] x))
           (volume.restrict (Set.Ico (0 : ℝ) 1)) ∧
         ∀ (j : Fin l) (b : Bool),
-          (volume.restrict (Set.Ico (0 : ℝ) 1)) {x : ℝ | f ((T : ℝ → ℝ)^[j.1] x) = b} =
+          (volume.restrict (Set.Ico (0 : ℝ) 1)) {x : ℝ | f ((T : ℝ → ℝ)^[j.val] x) = b} =
             (2 : ℝ≥0∞)⁻¹ := by
   obtain ⟨h1, h2⟩ := one_lt_sqrt_two_and_lt_two
   let a : ℝ := Real.sqrt 2 - 1

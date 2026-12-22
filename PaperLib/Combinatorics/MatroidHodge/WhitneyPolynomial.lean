@@ -30,6 +30,11 @@ reduced characteristic polynomials, Crapo's beta, and rank-`≤ 3` log-concavity
   `Matroid.unsignedWhitneyFirst_logConcave_of_reducedCharCoeff`,
   `Matroid.two_mul_reducedCharCoeff_two_le_of_rank_eq_three`,
   `Matroid.unsignedWhitneyFirst_logConcave_of_rank_le_three`.
+
+## References
+
+* Darij Grinberg, *Generalized Whitney formulas for broken circuits in ambigraphs and matroids*,
+  arXiv:1604.03063 (2016) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -291,7 +296,7 @@ theorem flatMobius_bot_eq_finsum_closure (M : Matroid α) [M.Finite] [M.Loopless
     rw [hsum, ← finsum_mem_eq_finite_toFinset_sum _ hfinP]
     by_cases hH : H = ⊥
     · subst hH; simp [g, bot_flat_coe_eq_empty M]
-    · obtain ⟨x, hx⟩ : (H : Set α).Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
+    · obtain ⟨x, hx⟩ : (H : Set α).Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦
         hH (SetLike.coe_injective (hemp.trans (bot_flat_coe_eq_empty M).symm))
       have h1 : ∀ A ∈ 𝒫 ((H : Set α) \ {x}),
           (-1 : ℤ) ^ (insert x A).ncard = (-1 : ℤ) * (-1 : ℤ) ^ A.ncard := fun A hA ↦ by
@@ -473,48 +478,31 @@ lemma minor_interval_isFlat_iff (M : Matroid α) {G F : M.Flat} (hGF : G ≤ F) 
 /-- Order isomorphism `Set.Icc G F ≃o ((M ↾ F) ／ G).Flat` via `H ↦ H \ G` for flats `G ≤ F`. -/
 def Flat.intervalOrderIsoMinorFlat (M : Matroid α) {G F : M.Flat} (hGF : G ≤ F) :
     Set.Icc G F ≃o ((M ↾ (F : Set α)) ／ (G : Set α)).Flat where
-  toFun H := ⟨(H.1 : Set α) \ G, (minor_interval_isFlat_iff M hGF).mpr
-    ⟨sdiff_subset_sdiff_left H.2.2, (sdiff_union_of_subset H.2.1).symm ▸ H.1.isFlat⟩⟩
+  toFun H := ⟨(H.val : Set α) \ G, (minor_interval_isFlat_iff M hGF).mpr
+    ⟨sdiff_subset_sdiff_left H.property.2,
+        (sdiff_union_of_subset H.property.1).symm ▸ H.val.isFlat⟩⟩
   invFun K := let hK := (minor_interval_isFlat_iff M hGF).mp K.isFlat
     ⟨⟨(K : Set α) ∪ G, hK.2⟩, subset_union_right, union_subset (hK.1.trans sdiff_subset) hGF⟩
-  left_inv H := Subtype.ext <| SetLike.coe_injective <| sdiff_union_of_subset H.2.1
+  left_inv H := Subtype.ext <| SetLike.coe_injective <| sdiff_union_of_subset H.property.1
   right_inv K := SetLike.coe_injective <| by
     change (((K : Set α) ∪ G) \ G) = K; exact Set.ext fun _ ↦ ⟨fun ⟨hx, hxG⟩ ↦ hx.resolve_right hxG,
       fun hx ↦ ⟨Or.inl hx, (((minor_interval_isFlat_iff M hGF).mp K.isFlat).1 hx).2⟩⟩
   map_rel_iff' {H₁ H₂} := ⟨fun h ↦ by
-    change (H₁.1 : Set α) ⊆ H₂.1
-    rw [← sdiff_union_of_subset H₁.2.1, ← sdiff_union_of_subset H₂.2.1]
+    change (H₁.val : Set α) ⊆ H₂.val
+    rw [← sdiff_union_of_subset H₁.property.1, ← sdiff_union_of_subset H₂.property.1]
     exact union_subset_union_left _ h, fun h ↦ sdiff_subset_sdiff_left h⟩
 
 /-- Underlying set of the image of an interval flat under `Flat.intervalOrderIsoMinorFlat`. -/
 @[simp, norm_cast, grind =] lemma Flat.coe_intervalOrderIsoMinorFlat_apply (M : Matroid α)
     {G F : M.Flat} (hGF : G ≤ F) (H : Set.Icc G F) :
     ((Flat.intervalOrderIsoMinorFlat M hGF H : ((M ↾ (F : Set α)) ／ (G : Set α)).Flat) : Set α) =
-      (H.1 : Set α) \ G := rfl
+      (H.val : Set α) \ G := rfl
 
 /-- Underlying set of the inverse image of a minor flat under `Flat.intervalOrderIsoMinorFlat`. -/
 @[simp, norm_cast, grind =] lemma Flat.coe_intervalOrderIsoMinorFlat_symm_apply (M : Matroid α)
     {G F : M.Flat} (hGF : G ≤ F) (K : ((M ↾ (F : Set α)) ／ (G : Set α)).Flat) :
-    (((Flat.intervalOrderIsoMinorFlat M hGF).symm K : Set.Icc G F).1 : Set α) =
+    (((Flat.intervalOrderIsoMinorFlat M hGF).symm K : Set.Icc G F).val : Set α) =
       (K : Set α) ∪ G := rfl
-
-private lemma mu_subtype_Icc {β : Type*} [PartialOrder β] [LocallyFiniteOrder β] [DecidableEq β]
-    {u v : β} [DecidablePred (· ∈ Set.Icc u v)] (x y : Set.Icc u v) :
-    IncidenceAlgebra.mu ℤ x y = IncidenceAlgebra.mu ℤ x.1 y.1 := by
-  induction hn : (Finset.Icc x y).card using Nat.strong_induction_on generalizing y with
-  | _ n ih =>
-    rcases eq_or_ne x y with rfl | hxy
-    · simp
-    · rw [IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne hxy,
-        IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne (fun h ↦ hxy (Subtype.ext h))]
-      exact congrArg Neg.neg <| Finset.sum_bij (fun z _ ↦ z.1)
-        (fun _ hz ↦ Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp hz).1, (Finset.mem_Ico.mp hz).2⟩)
-        (fun _ _ _ _ ↦ Subtype.ext)
-        (fun w hw ↦ let ⟨hxw, hwy⟩ := Finset.mem_Ico.mp hw
-          ⟨⟨w, x.2.1.trans hxw, hwy.le.trans y.2.2⟩, Finset.mem_Ico.mpr ⟨hxw, hwy⟩, rfl⟩)
-        fun z hz ↦ let ⟨hxz, hzy⟩ := Finset.mem_Ico.mp hz
-          ih _ (hn ▸ Finset.card_lt_card (Finset.Icc_ssubset_Icc_right (hxz.trans hzy.le)
-            le_rfl hzy)) z rfl
 
 /-- **Rota's Sign Alternation**: `0 < (-1) ^ (M.rk F - M.rk G) * M.flatMobius G F` for `G ≤ F`. -/
 theorem rota_flatMobius_sign_pos (M : Matroid α) [M.Finite] {G F : M.Flat} (hGF : G ≤ F) :
@@ -526,9 +514,10 @@ theorem rota_flatMobius_sign_pos (M : Matroid α) [M.Finite] {G F : M.Flat} (hGF
     rw [Flat.coe_intervalOrderIsoMinorFlat_apply, Set.sdiff_self, bot_flat_coe_eq_empty]
   have htop : e ⟨F, hGF, le_rfl⟩ = ⊤ := SetLike.coe_injective <| by
     rw [Flat.coe_intervalOrderIsoMinorFlat_apply, Flat.coe_top, contract_ground, restrict_ground_eq]
-  rw [flatMobius_eq_mu M G F, ← mu_subtype_Icc ⟨G, le_rfl, hGF⟩ ⟨F, hGF, le_rfl⟩, ← e.mu_map, hbot,
-    htop, ← flatMobius_eq_mu N ⊥ ⊤, ← minor_interval_rank M hGF, ← whitneyFirst_rank N,
-    ← unsignedWhitneyFirst_def N]; exact unsignedWhitneyFirst_pos N le_rfl
+  rw [flatMobius_eq_mu M G F,
+    ← IncidenceAlgebra.mu_subtype (s := Set.Icc G F) ⟨G, le_rfl, hGF⟩ ⟨F, hGF, le_rfl⟩,
+    ← e.mu_map, hbot, htop, ← flatMobius_eq_mu N ⊥ ⊤, ← minor_interval_rank M hGF,
+    ← whitneyFirst_rank N, ← unsignedWhitneyFirst_def N]; exact unsignedWhitneyFirst_pos N le_rfl
 
 /-- Every interval `G ≤ F` in the flat lattice of a finite matroid has nonzero Möbius value. -/
 theorem flatMobius_ne_zero_of_le (M : Matroid α) [M.Finite] {G F : M.Flat} (hGF : G ≤ F) :
@@ -689,13 +678,13 @@ private lemma pos_logConcave_isUnimodalFin {n : ℕ} {a : Fin (n + 1) → ℤ} (
       have := hpos ⟨k + 1, hk1⟩; nlinarith
   obtain ⟨m, -, hm_max⟩ := Finset.exists_max_image Finset.univ a Finset.univ_nonempty
   refine ⟨m, IsModeOfFin.of_adjacent ?_
-    fun j hj hmj ↦ hstep m.1 j.1 hmj hj (hm_max ⟨m.1 + 1, by omega⟩ (Finset.mem_univ _))⟩
+    fun j hj hmj ↦ hstep m.val j.val hmj hj (hm_max ⟨m.val + 1, by omega⟩ (Finset.mem_univ _))⟩
   intro i hi him; by_contra! hgt
-  have chain (r : ℕ) (hr : r < n + 1) (hir : i.1 + 1 ≤ r) : a ⟨r, hr⟩ ≤ a ⟨i.1 + 1, hi⟩ := by
+  have chain (r : ℕ) (hr : r < n + 1) (hir : i.val + 1 ≤ r) : a ⟨r, hr⟩ ≤ a ⟨i.val + 1, hi⟩ := by
     induction r, hir using Nat.le_induction with
     | base => exact le_rfl
-    | succ s _ ih => exact (hstep i.1 s (by omega) hr hgt.le).trans (ih (by omega))
-  have : a m ≤ a ⟨i.1 + 1, hi⟩ := chain m.1 m.2 (by omega)
+    | succ s _ ih => exact (hstep i.val s (by omega) hr hgt.le).trans (ih (by omega))
+  have : a m ≤ a ⟨i.val + 1, hi⟩ := chain m.val m.isLt (by omega)
   have := hm_max i (Finset.mem_univ i); omega
 
 /-- `(1 + t)` transfer: log-concavity of `μ^k(M)` without internal zeros implies that of `w^+`. -/
@@ -744,8 +733,8 @@ theorem unsignedWhitneyFirst_isUnimodalFin_of_reducedCharCoeff (M : Matroid α) 
       0 < M.reducedCharCoeff i → 0 < M.reducedCharCoeff k → 0 < M.reducedCharCoeff j)
     (hlc : ∀ k, k + 2 ≤ d → M.reducedCharCoeff k * M.reducedCharCoeff (k + 2) ≤
       M.reducedCharCoeff (k + 1) ^ 2) :
-    IsUnimodalFin (fun i : Fin (d + 2) ↦ M.unsignedWhitneyFirst i.1) :=
-  pos_logConcave_isUnimodalFin (fun i ↦ unsignedWhitneyFirst_pos M (show i.1 ≤ M.rank by omega))
+    IsUnimodalFin (fun i : Fin (d + 2) ↦ M.unsignedWhitneyFirst i.val) :=
+  pos_logConcave_isUnimodalFin (fun i ↦ unsignedWhitneyFirst_pos M (show i.val ≤ M.rank by omega))
     fun k hk ↦ by
       dsimp only; exact unsignedWhitneyFirst_logConcave_of_reducedCharCoeff M hd hno hlc (by omega)
 
@@ -759,12 +748,8 @@ private lemma rk_one_iff_isAtom [RankFinite M] {P : M.Flat} :
 private lemma flatMobius_bot_atom (M : Matroid α) [M.Finite] {P : M.Flat}
     (hP : M.rk (P : Set α) = 1) : M.flatMobius ⊥ P = -1 := by
   classical
-  have hAt : IsAtom P := rk_one_iff_isAtom.mp hP
-  rw [flatMobius_eq_mu, IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne hAt.ne_bot.symm,
-    show Finset.Ico (⊥ : M.Flat) P = {⊥} by
-      ext H; simp only [Finset.mem_Ico, bot_le, true_and, Finset.mem_singleton]
-      exact ⟨fun hlt ↦ (hAt.le_iff.mp hlt.le).resolve_right hlt.ne, fun h ↦ h ▸ hAt.bot_lt⟩,
-    Finset.sum_singleton, IncidenceAlgebra.mu_self]
+  rw [flatMobius_eq_mu, IncidenceAlgebra.mu_eq_neg_one_of_covBy ℤ
+    (bot_covBy_iff.mpr (rk_one_iff_isAtom.mp hP))]
 
 private lemma unsignedWhitneyFirst_one_eq_whitneySecond (M : Matroid α) [M.Finite] :
     M.unsignedWhitneyFirst 1 = (M.whitneySecond 1 : ℤ) := by
@@ -881,8 +866,8 @@ theorem two_mul_reducedCharCoeff_two_le_of_rank_eq_three (M : Matroid α) [M.Fin
       Finset.card_erase_of_mem hP₀SL, Nat.cast_sub (Finset.card_pos.mpr ⟨P₀, hP₀SL⟩), Nat.cast_one]
   have hweisner : M.reducedCharCoeff 2 =
       ∑ H ∈ Hset.filter (fun H ↦ ¬ P₀ ≤ H), ((a H : ℤ) - 1) := by
-    have hw := IncidenceAlgebra.sum_filter_sup_eq_top_mu_bot_eq_zero (𝕜 := ℤ)
-      (rk_one_iff_isAtom.mp hP₀rk).ne_bot
+    have hw := IncidenceAlgebra.sum_filter_sup_eq_mu_eq_zero (𝕜 := ℤ) (d := (⊤ : M.Flat))
+      (not_le_of_gt (rk_one_iff_isAtom.mp hP₀rk).bot_lt)
     simp_rw [← flatMobius_eq_mu M] at hw
     rw [show (Finset.Icc (⊥ : M.Flat) ⊤).filter (fun x : M.Flat ↦ x ⊔ P₀ = ⊤) =
           insert ⊤ (Hset.filter fun H ↦ ¬ P₀ ≤ H) by
@@ -941,7 +926,7 @@ theorem reducedCharCoeff_logConcave_of_rank_le_three (M : Matroid α) [M.Finite]
 /-- Unconditional unimodality (`IsUnimodalFin`) of `(μ^0(M), …, μ^{r(M) - 1}(M))` for rank `≤ 3`. -/
 theorem reducedCharCoeff_isUnimodalFin_of_rank_le_three (M : Matroid α) [M.Finite] [M.Loopless]
     (hr1 : 1 ≤ M.rank) (hr3 : M.rank ≤ 3) :
-    IsUnimodalFin (fun i : Fin M.rank ↦ M.reducedCharCoeff i.1) := by
+    IsUnimodalFin (fun i : Fin M.rank ↦ M.reducedCharCoeff i.val) := by
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le' hr1
   exact hd ▸ pos_logConcave_isUnimodalFin
     (fun i ↦ reducedCharCoeff_pos_of_rank_le_three M hr1 hr3 (by omega)) fun k hk ↦ by
@@ -973,9 +958,10 @@ theorem unsignedWhitneyFirst_logConcave_of_rank_le_three (M : Matroid α) [M.Fin
 /-- Unconditional unimodality (`IsUnimodalFin`) of `(w_0^+(M), …, w_{r(M)}^+(M))` for rank `≤ 3`. -/
 theorem unsignedWhitneyFirst_isUnimodalFin_of_rank_le_three (M : Matroid α) [M.Finite] [M.Loopless]
     (hr1 : 1 ≤ M.rank) (hr3 : M.rank ≤ 3) :
-    IsUnimodalFin (fun i : Fin (M.rank + 1) ↦ M.unsignedWhitneyFirst i.1) :=
+    IsUnimodalFin (fun i : Fin (M.rank + 1) ↦ M.unsignedWhitneyFirst i.val) :=
   pos_logConcave_isUnimodalFin
-    (fun i ↦ unsignedWhitneyFirst_pos_of_rank_le_three M hr1 hr3 (Nat.lt_succ_iff.mp i.2)) fun _ _ ↦
+    (fun i ↦ unsignedWhitneyFirst_pos_of_rank_le_three M hr1 hr3
+        (Nat.lt_succ_iff.mp i.isLt)) fun _ _ ↦
       by dsimp only; exact unsignedWhitneyFirst_logConcave_of_rank_le_three M hr1 hr3 (by omega)
 end ReducedCharAndLowRank
 /-! ### 5. Uniform Matroid Computations and Non-Vacuity Witnesses (`U_{2,4}` and `U_{3,4}`) -/
@@ -1018,7 +1004,7 @@ private lemma unif_eval {k : ℕ} (hk2 : 2 ≤ k) (hk3 : k ≤ 3) : (unif k 4).r
     (unif k 4).whitneySecond 1 = 4 ∧ (unif k 4).reducedCharCoeff 0 = 1 ∧
     (unif k 4).reducedCharCoeff 1 = 3 ∧ (unif k 4).unsignedWhitneyFirst 0 = 1 ∧
     (unif k 4).unsignedWhitneyFirst 1 = 4 ∧
-    IsUnimodalFin (fun i : Fin (k + 1) ↦ (unif k 4).unsignedWhitneyFirst i.1) := by
+    IsUnimodalFin (fun i : Fin (k + 1) ↦ (unif k 4).unsignedWhitneyFirst i.val) := by
   have : Fact (1 ≤ k) := ⟨by omega⟩
   have hr : (unif k 4).rank = k := by rw [unif_rank_eq, min_eq_right (by omega)]
   have hW1 : (unif k 4).whitneySecond 1 = 4 := unif_whitneySecond_of_lt (by omega) (by omega)
@@ -1040,7 +1026,7 @@ theorem unif_two_four_whitney_witness :
       (unif 2 4).reducedCharCoeff 1 = 3 ∧ (unif 2 4).unsignedWhitneyFirst 0 = 1 ∧
       (unif 2 4).unsignedWhitneyFirst 1 = 4 ∧ (unif 2 4).unsignedWhitneyFirst 2 = 3 ∧
       (unif 2 4).crapoBeta = 2 ∧
-      IsUnimodalFin (fun i : Fin 3 ↦ (unif 2 4).unsignedWhitneyFirst i.1) := by
+      IsUnimodalFin (fun i : Fin 3 ↦ (unif 2 4).unsignedWhitneyFirst i.val) := by
   have : Fact (1 ≤ 2) := ⟨by decide⟩; obtain ⟨hr, hW1, hmu0, hmu1, hw0, hw1, huni⟩ :=
     unif_eval (k := 2) le_rfl (by decide); exact ⟨inferInstance, hr, whitneySecond_zero _, hW1,
     by simpa [hr] using whitneySecond_rank (unif 2 4), hmu0, hmu1, hw0, hw1,
@@ -1057,7 +1043,7 @@ theorem unif_three_four_whitney_witness :
       (unif 3 4).unsignedWhitneyFirst 0 = 1 ∧ (unif 3 4).unsignedWhitneyFirst 1 = 4 ∧
       (unif 3 4).unsignedWhitneyFirst 2 = 6 ∧ (unif 3 4).unsignedWhitneyFirst 3 = 3 ∧
       (unif 3 4).crapoBeta = 1 ∧
-      IsUnimodalFin (fun i : Fin 4 ↦ (unif 3 4).unsignedWhitneyFirst i.1) := by
+      IsUnimodalFin (fun i : Fin 4 ↦ (unif 3 4).unsignedWhitneyFirst i.val) := by
   have : Fact (1 ≤ 3) := ⟨by decide⟩; obtain ⟨hr, hW1, hmu0, hmu1, hw0, hw1, huni⟩ :=
     unif_eval (k := 3) (by decide) le_rfl
   have hbeta : (unif 3 4).crapoBeta = 1 := by rw [unif_crapoBeta (by decide) (by decide)]; decide

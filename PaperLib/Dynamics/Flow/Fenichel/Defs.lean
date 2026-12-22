@@ -15,12 +15,11 @@ Foundational definitions and infrastructure (under standard Lean axioms) for Fen
 theorem on
 real normed vector spaces:
 
-1. **Subspace $C^k$-diffeomorphisms (`Dynamics.SubspaceCkDiffeomorph`)**: bundled homeomorphisms
-   $A \simeq_t B$ between subsets $A \subseteq E$ and $B \subseteq F$ admitting local ambient
-   $C^k$ extensions in both directions (`refl`, `symm`, `trans`, `ofLe`, `toSubspaceC1Diffeomorph`,
-   `ofSubspaceC1Diffeomorph`, `ofContDiffOn`), together with open-subset restriction
-   `Dynamics.IsCkSubmanifold.inter_open`, affine translation invariance, and singleton submanifold
-   charts.
+1. **Subspace $C^k$-diffeomorphisms (`Dynamics.SubspaceCkDiffeomorph`)**: re-exported from
+   `PaperLib.Dynamics.Flow.CompactOneManifold` (defined in `SubmanifoldChart`), with compatibility
+   abbreviations `toSubspaceC1Diffeomorph` and `ofSubspaceC1Diffeomorph`, together with
+   open-subset restriction `Dynamics.IsCkSubmanifold.inter_open`, affine translation invariance,
+   and singleton submanifold charts.
 2. **Uniform $C^1$-closeness (`Dynamics.IsC1CloseOn`)**: $\vartheta$-closeness in $C^1(\Lambda)$
    (`0 ≤ θ`, `‖F x - G x‖ ≤ θ`, and `‖fderiv ℝ F x - fderiv ℝ G x‖ ≤ θ` on `Λ`), with symmetry,
    triangle inequality, monotonicity, and `sSup` bridge on nonempty compact sets.
@@ -37,9 +36,9 @@ real normed vector spaces:
 
 ## Main declarations
 
-* `Dynamics.SubspaceCkDiffeomorph`, `Dynamics.SubspaceCkDiffeomorph.isCompact_right`,
-  `Dynamics.SubspaceCkDiffeomorph.isConnected_right`: bundled $C^k$ diffeomorphisms between
-  arbitrary subsets and topological invariance.
+* `Dynamics.SubspaceCkDiffeomorph.toSubspaceC1Diffeomorph`,
+  `Dynamics.SubspaceCkDiffeomorph.ofSubspaceC1Diffeomorph`: compatibility abbreviations bridging
+  `SubspaceCkDiffeomorph` and `SubspaceC1Diffeomorph` (which is `SubspaceCkDiffeomorph 1`).
 * `Dynamics.IsCkSubmanifold.inter_open`, `Dynamics.IsCkSubmanifold.of_subset_isOpen`,
   `Dynamics.IsCkSubmanifold.add_const`, `Dynamics.geomTangentSubspace_add_const`,
   `Dynamics.singletonSubmanifoldChart`, `Dynamics.isCkSubmanifold_singleton`,
@@ -59,161 +58,46 @@ real normed vector spaces:
   `Dynamics.isNormallyHyperbolicEquilSet_iff_mapQ`,
   `Dynamics.isNormallyHyperbolicEquilSet_of_affineSubspace`: normally hyperbolic equilibrium
   submanifolds, quotient-spectrum equivalence, and affine-subspace criteria.
+
+## References
+
+* Justin Eilertsen, Santiago Schnell, *The Quasi-Steady-State Approximations revisited:
+  Timescales, small parameters, singularities, and normal forms in enzyme kinetic*,
+  arXiv:1911.03445 (2019) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Dynamics
 
 open Set Filter Topology Metric
 
-/-! ### Subspace $C^k$-diffeomorphisms and submanifold chart utilities -/
+/-! ### Subspace $C^1$/$C^k$ compatibility wrappers and submanifold chart utilities -/
 
-section SubspaceCkDiffeomorph
+section SubspaceCkDiffeomorphCompat
 
-variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-- A subspace $C^k$-diffeomorphism ($k \in \mathbb{N} \cup \{\infty\}$) between subsets
-$A \subseteq E$ and $B \subseteq F$ of real normed vector spaces: a homeomorphism $A \simeq_t B$
-admitting local ambient $C^k$ extensions in both directions. -/
-@[ext]
-structure SubspaceCkDiffeomorph (k : ℕ∞) (A : Set E) (B : Set F) where
-  /-- The underlying homeomorphism between the subspace topologies on $A$ and $B$. -/
-  toHomeomorph : A ≃ₜ B
-  /-- Local ambient $C^k$ extension in the forward direction around every point of $A$. -/
-  fwd_ext : ∀ x ∈ A, ∃ U : Set E, IsOpen U ∧ x ∈ U ∧
-    ∃ f : E → F, ContDiffOn ℝ k f U ∧
-      ∀ y (hy : y ∈ A), y ∈ U → f y = (toHomeomorph ⟨y, hy⟩ : F)
-  /-- Local ambient $C^k$ extension in the inverse direction around every point of $B$. -/
-  inv_ext : ∀ y ∈ B, ∃ V : Set F, IsOpen V ∧ y ∈ V ∧
-    ∃ g : F → E, ContDiffOn ℝ k g V ∧
-      ∀ z (hz : z ∈ B), z ∈ V → g z = (toHomeomorph.symm ⟨z, hz⟩ : E)
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 namespace SubspaceCkDiffeomorph
 
-instance instCoeFunSubspaceCkDiffeomorph {k : ℕ∞} {A : Set E} {B : Set F} :
-    CoeFun (SubspaceCkDiffeomorph k A B) (fun _ ↦ A → B) :=
-  ⟨fun e ↦ e.toHomeomorph⟩
-
-/-- The identity subspace $C^k$-diffeomorphism on $A \subseteq E$. -/
-def refl (k : ℕ∞) (A : Set E) : SubspaceCkDiffeomorph k A A where
-  toHomeomorph := Homeomorph.refl A
-  fwd_ext x _ := ⟨univ, isOpen_univ, mem_univ x, id, contDiffOn_id, fun _ _ _ ↦ rfl⟩
-  inv_ext y _ := ⟨univ, isOpen_univ, mem_univ y, id, contDiffOn_id, fun _ _ _ ↦ rfl⟩
-
-/-- The inverse of a subspace $C^k$-diffeomorphism. -/
-def symm {k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B) :
-    SubspaceCkDiffeomorph k B A where
-  toHomeomorph := e.toHomeomorph.symm
-  fwd_ext := e.inv_ext
-  inv_ext := e.fwd_ext
-
-/-- Composition of two subspace $C^k$-diffeomorphisms. -/
-def trans {k : ℕ∞} {A : Set E} {B : Set F} {C : Set G}
-    (e₁ : SubspaceCkDiffeomorph k A B) (e₂ : SubspaceCkDiffeomorph k B C) :
-    SubspaceCkDiffeomorph k A C where
-  toHomeomorph := e₁.toHomeomorph.trans e₂.toHomeomorph
-  fwd_ext x hx := by
-    obtain ⟨U₁, hU₁, hxU₁, f₁, hf₁, ha₁⟩ := e₁.fwd_ext x hx
-    obtain ⟨U₂, hU₂, hbU₂, f₂, hf₂, ha₂⟩ :=
-      e₂.fwd_ext (e₁.toHomeomorph ⟨x, hx⟩).1 (e₁.toHomeomorph ⟨x, hx⟩).2
-    refine ⟨U₁ ∩ f₁ ⁻¹' U₂, hf₁.continuousOn.isOpen_inter_preimage hU₁ hU₂,
-      ⟨hxU₁, by simpa [mem_preimage, ha₁ x hx hxU₁] using hbU₂⟩, f₂ ∘ f₁,
-      hf₂.comp (hf₁.mono inter_subset_left) fun _ hz ↦ hz.2, fun y hy hyU ↦ ?_⟩
-    have hyb : f₁ y = (e₁.toHomeomorph ⟨y, hy⟩ : F) := ha₁ y hy hyU.1
-    change f₂ (f₁ y) = (e₂.toHomeomorph (e₁.toHomeomorph ⟨y, hy⟩) : G)
-    rw [hyb]
-    exact ha₂ (e₁.toHomeomorph ⟨y, hy⟩).1 (e₁.toHomeomorph ⟨y, hy⟩).2
-      (by simpa [mem_preimage, hyb] using hyU.2)
-  inv_ext z hz := by
-    obtain ⟨V₂, hV₂, hzV₂, g₂, hg₂, ha₂⟩ := e₂.inv_ext z hz
-    obtain ⟨V₁, hV₁, haV₁, g₁, hg₁, ha₁⟩ :=
-      e₁.inv_ext (e₂.toHomeomorph.symm ⟨z, hz⟩).1 (e₂.toHomeomorph.symm ⟨z, hz⟩).2
-    refine ⟨V₂ ∩ g₂ ⁻¹' V₁, hg₂.continuousOn.isOpen_inter_preimage hV₂ hV₁,
-      ⟨hzV₂, by simpa [mem_preimage, ha₂ z hz hzV₂] using haV₁⟩, g₁ ∘ g₂,
-      hg₁.comp (hg₂.mono inter_subset_left) fun _ hw ↦ hw.2, fun w hw hwV ↦ ?_⟩
-    have hwa : g₂ w = (e₂.toHomeomorph.symm ⟨w, hw⟩ : F) := ha₂ w hw hwV.1
-    change g₁ (g₂ w) = (e₁.toHomeomorph.symm (e₂.toHomeomorph.symm ⟨w, hw⟩) : E)
-    rw [hwa]
-    exact ha₁ (e₂.toHomeomorph.symm ⟨w, hw⟩).1 (e₂.toHomeomorph.symm ⟨w, hw⟩).2
-      (by simpa [mem_preimage, hwa] using hwV.2)
-
-/-- Lowering smoothness order $k' \le k$ on a subspace $C^k$-diffeomorphism. -/
-def ofLe {k' k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B) (hk : k' ≤ k) :
-    SubspaceCkDiffeomorph k' A B where
-  toHomeomorph := e.toHomeomorph
-  fwd_ext x hx :=
-    let ⟨U, hU, hxU, f, hf, hfa⟩ := e.fwd_ext x hx
-    ⟨U, hU, hxU, f, hf.of_le (by exact_mod_cast hk), hfa⟩
-  inv_ext y hy :=
-    let ⟨V, hV, hyV, g, hg, hga⟩ := e.inv_ext y hy
-    ⟨V, hV, hyV, g, hg.of_le (by exact_mod_cast hk), hga⟩
-
 /-- Conversion from `SubspaceCkDiffeomorph k A B` ($1 \le k$) to `SubspaceC1Diffeomorph A B`. -/
-def toSubspaceC1Diffeomorph {k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B)
-    (hk : 1 ≤ k) : SubspaceC1Diffeomorph A B where
-  toHomeomorph := e.toHomeomorph
-  fwd_ext x hx :=
-    let ⟨U, hU, hxU, f, hf, hfa⟩ := e.fwd_ext x hx
-    ⟨U, hU, hxU, f, hf.of_le (by exact_mod_cast hk), hfa⟩
-  inv_ext y hy :=
-    let ⟨V, hV, hyV, g, hg, hga⟩ := e.inv_ext y hy
-    ⟨V, hV, hyV, g, hg.of_le (by exact_mod_cast hk), hga⟩
+abbrev toSubspaceC1Diffeomorph {k : ℕ∞} {A : Set E} {B : Set F}
+    (e : SubspaceCkDiffeomorph k A B) (hk : 1 ≤ k) : SubspaceC1Diffeomorph A B :=
+  e.ofLe hk
 
 /-- Conversion from `SubspaceC1Diffeomorph A B` to `SubspaceCkDiffeomorph 1 A B`. -/
-def ofSubspaceC1Diffeomorph {A : Set E} {B : Set F} (e : SubspaceC1Diffeomorph A B) :
-    SubspaceCkDiffeomorph 1 A B where
-  toHomeomorph := e.toHomeomorph
-  fwd_ext := e.fwd_ext
-  inv_ext := e.inv_ext
+abbrev ofSubspaceC1Diffeomorph {A : Set E} {B : Set F}
+    (e : SubspaceC1Diffeomorph A B) : SubspaceCkDiffeomorph 1 A B :=
+  e
 
-/-- Constructor for a subspace $C^k$-diffeomorphism from globally defined $C^k$ maps on open
-neighborhoods `U ⊇ A` and `V ⊇ B`. -/
-def ofContDiffOn {k : ℕ∞} {A : Set E} {B : Set F} (e : A ≃ₜ B)
-    {U : Set E} {V : Set F} (hU : IsOpen U) (hAU : A ⊆ U) (hV : IsOpen V) (hBV : B ⊆ V)
-    {f : E → F} {g : F → E} (hf : ContDiffOn ℝ k f U) (hg : ContDiffOn ℝ k g V)
-    (hfe : ∀ y (hy : y ∈ A), f y = (e ⟨y, hy⟩ : F))
-    (hge : ∀ z (hz : z ∈ B), g z = (e.symm ⟨z, hz⟩ : E)) :
-    SubspaceCkDiffeomorph k A B where
-  toHomeomorph := e
-  fwd_ext _ hx := ⟨U, hU, hAU hx, f, hf, fun y hy _ ↦ hfe y hy⟩
-  inv_ext _ hy := ⟨V, hV, hBV hy, g, hg, fun z hz _ ↦ hge z hz⟩
-
-@[simp] lemma toHomeomorph_refl (k : ℕ∞) (A : Set E) :
-    (refl k A).toHomeomorph = Homeomorph.refl A := rfl
-
-@[simp] lemma toHomeomorph_symm {k : ℕ∞} {A : Set E} {B : Set F}
-    (e : SubspaceCkDiffeomorph k A B) :
-    e.symm.toHomeomorph = e.toHomeomorph.symm := rfl
-
-@[simp] lemma toHomeomorph_trans {k : ℕ∞} {A : Set E} {B : Set F} {C : Set G}
-    (e₁ : SubspaceCkDiffeomorph k A B) (e₂ : SubspaceCkDiffeomorph k B C) :
-    (e₁.trans e₂).toHomeomorph = e₁.toHomeomorph.trans e₂.toHomeomorph := rfl
-
-@[simp] lemma toHomeomorph_ofLe {k' k : ℕ∞} {A : Set E} {B : Set F}
-    (e : SubspaceCkDiffeomorph k A B) (hk : k' ≤ k) :
-    (e.ofLe hk).toHomeomorph = e.toHomeomorph := rfl
-
-@[simp] lemma toHomeomorph_toSubspaceC1Diffeomorph {k : ℕ∞} {A : Set E} {B : Set F}
+lemma toHomeomorph_toSubspaceC1Diffeomorph {k : ℕ∞} {A : Set E} {B : Set F}
     (e : SubspaceCkDiffeomorph k A B) (hk : 1 ≤ k) :
     (e.toSubspaceC1Diffeomorph hk).toHomeomorph = e.toHomeomorph := rfl
 
-@[simp] lemma toHomeomorph_ofSubspaceC1Diffeomorph {A : Set E} {B : Set F}
+lemma toHomeomorph_ofSubspaceC1Diffeomorph {A : Set E} {B : Set F}
     (e : SubspaceC1Diffeomorph A B) :
     (ofSubspaceC1Diffeomorph e).toHomeomorph = e.toHomeomorph := rfl
-
-lemma refl_apply {k : ℕ∞} {A : Set E} (x : A) : refl k A x = x := rfl
-
-lemma symm_apply {k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B) (y : B) :
-    e.symm y = e.toHomeomorph.symm y := rfl
-
-lemma trans_apply {k : ℕ∞} {A : Set E} {B : Set F} {C : Set G}
-    (e₁ : SubspaceCkDiffeomorph k A B) (e₂ : SubspaceCkDiffeomorph k B C) (x : A) :
-    (e₁.trans e₂) x = e₂ (e₁ x) := rfl
-
-lemma ofLe_apply {k' k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B)
-    (hk : k' ≤ k) (x : A) : e.ofLe hk x = e x := rfl
 
 lemma toSubspaceC1Diffeomorph_apply {k : ℕ∞} {A : Set E} {B : Set F}
     (e : SubspaceCkDiffeomorph k A B) (hk : 1 ≤ k) (x : A) :
@@ -222,41 +106,9 @@ lemma toSubspaceC1Diffeomorph_apply {k : ℕ∞} {A : Set E} {B : Set F}
 lemma ofSubspaceC1Diffeomorph_apply {A : Set E} {B : Set F} (e : SubspaceC1Diffeomorph A B)
     (x : A) : ofSubspaceC1Diffeomorph e x = e x := rfl
 
-@[simp] lemma symm_symm {k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B) :
-    e.symm.symm = e := rfl
-
-lemma symm_apply_apply {k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B)
-    (x : A) : e.symm (e x) = x := e.toHomeomorph.symm_apply_apply x
-
-lemma apply_symm_apply {k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B)
-    (y : B) : e (e.symm y) = y := e.toHomeomorph.apply_symm_apply y
-
-/-- A subspace $C^k$-diffeomorphism preserves compactness of the target set. -/
-theorem isCompact_right {k : ℕ∞} {A : Set E} {B : Set F}
-    (e : SubspaceCkDiffeomorph k A B) (hA : IsCompact A) : IsCompact B := by
-  have himg : (fun x : A ↦ (e x : F)) '' Set.univ = B := by
-    ext y
-    refine ⟨fun ⟨x, _, hx⟩ ↦ hx ▸ (e x).2, fun hy ↦ ?_⟩
-    exact ⟨e.symm ⟨y, hy⟩, mem_univ _, congrArg Subtype.val (e.apply_symm_apply ⟨y, hy⟩)⟩
-  have hcompA : CompactSpace A := isCompact_iff_compactSpace.mp hA
-  rw [← himg]
-  exact isCompact_univ.image (continuous_subtype_val.comp e.toHomeomorph.continuous)
-
-/-- A subspace $C^k$-diffeomorphism preserves connectedness of the target set. -/
-theorem isConnected_right {k : ℕ∞} {A : Set E} {B : Set F}
-    (e : SubspaceCkDiffeomorph k A B) (hA : IsConnected A) : IsConnected B := by
-  have himg : (fun x : A ↦ (e x : F)) '' Set.univ = B := by
-    ext y
-    refine ⟨fun ⟨x, _, hx⟩ ↦ hx ▸ (e x).2, fun hy ↦ ?_⟩
-    exact ⟨e.symm ⟨y, hy⟩, mem_univ _, congrArg Subtype.val (e.apply_symm_apply ⟨y, hy⟩)⟩
-  have hconnA : ConnectedSpace A := isConnected_iff_connectedSpace.mp hA
-  rw [← himg]
-  exact isConnected_univ.image _
-    (continuous_subtype_val.comp e.toHomeomorph.continuous).continuousOn
-
 end SubspaceCkDiffeomorph
 
-end SubspaceCkDiffeomorph
+end SubspaceCkDiffeomorphCompat
 
 section SubmanifoldUtilities
 
@@ -396,7 +248,7 @@ theorem geomTangentSubspace_add_const (k : WithTop ℕ∞) (N : Set E) (v x : E)
   rw [geomTangentSubspace_def, geomTangentSubspace_def, hcurve]
 
 /-- Global $0$-dimensional $C^k$ submanifold chart for a singleton $\{p\} \subseteq E$. -/
-def singletonSubmanifoldChart (k : ℕ∞) (p : E) :
+@[expose] def singletonSubmanifoldChart (k : ℕ∞) (p : E) :
     SubmanifoldChart k Set.univ ({p} : Set E) 0 p where
   U := Set.univ
   W := Set.univ
@@ -450,7 +302,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Uniform $\vartheta$-closeness in $C^1(\Lambda)$ between maps $F_1, F_2 \colon E \to F$:
 $0 \le \vartheta$ and $\Vert F_1(x) - F_2(x)\Vert \le \vartheta$,
 $\Vert \mathrm{d}(F_1)_x - \mathrm{d}(F_2)_x\Vert \le \vartheta$ for all $x \in \Lambda$. -/
-def IsC1CloseOn (F₁ F₂ : E → F) (Λ : Set E) (θ : ℝ) : Prop :=
+@[expose] def IsC1CloseOn (F₁ F₂ : E → F) (Λ : Set E) (θ : ℝ) : Prop :=
   0 ≤ θ ∧ ∀ x ∈ Λ, ‖F₁ x - F₂ x‖ ≤ θ ∧ ‖fderiv ℝ F₁ x - fderiv ℝ F₂ x‖ ≤ θ
 
 /-- Definitional equality for `Dynamics.IsC1CloseOn`. -/
@@ -597,7 +449,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 $F \colon E \to E$: every initial point $x_0 \in M$ admits a global integral curve
 $\gamma \colon \mathbb{R} \to E$ with $\gamma(0) = x_0$, $\gamma'(t) = F(\gamma(t))$, and
 $\gamma(t) \in M$ for all $t \in \mathbb{R}$. -/
-def IsFlowInvariantSet (F : E → E) (M : Set E) : Prop :=
+@[expose] def IsFlowInvariantSet (F : E → E) (M : Set E) : Prop :=
   ∀ x₀ ∈ M, ∃ γ : ℝ → E, γ 0 = x₀ ∧ (∀ t : ℝ, HasDerivAt γ (F (γ t)) t) ∧ ∀ t : ℝ, γ t ∈ M
 
 /-- Definitional equality for `Dynamics.IsFlowInvariantSet`. -/
@@ -649,7 +501,7 @@ $F \colon E \to E$: every initial point $x_0 \in M$ admits a local integral curv
 $\gamma \colon \mathbb{R} \to E$ on some open interval $(-\delta, \delta)$ ($\delta > 0$) with
 $\gamma(0) = x_0$, $\gamma'(t) = F(\gamma(t))$, and $\gamma(t) \in M$ for all
 $t \in (-\delta, \delta)$. -/
-def IsLocallyFlowInvariantSet (F : E → E) (M : Set E) : Prop :=
+@[expose] def IsLocallyFlowInvariantSet (F : E → E) (M : Set E) : Prop :=
   ∀ x₀ ∈ M, ∃ δ > (0 : ℝ), ∃ γ : ℝ → E,
     γ 0 = x₀ ∧ ∀ t ∈ Ioo (-δ) δ, HasDerivAt γ (F (γ t)) t ∧ γ t ∈ M
 
@@ -869,7 +721,7 @@ $x \in M$ is a differentiable equilibrium ($F(x) = 0$), and at every $x \in M$ t
 $T_x^{(1)} M$ admits a $\mathrm{d}F_x$-invariant complement $N_x \le E$ on which the complexified
 spectrum $\sigma_{\mathbb{C}}((\mathrm{d}F_x|_{N_x})_{\mathbb{C}})$ is disjoint from
 $i\mathbb{R}$. -/
-def IsNormallyHyperbolicEquilSet (F : E → E) (M : Set E) (d : ℕ) : Prop :=
+@[expose] def IsNormallyHyperbolicEquilSet (F : E → E) (M : Set E) (d : ℕ) : Prop :=
   IsCkSubmanifold 1 Set.univ M d ∧
     (∀ x ∈ M, F x = 0 ∧ DifferentiableAt ℝ F x) ∧
     ∀ x ∈ M,

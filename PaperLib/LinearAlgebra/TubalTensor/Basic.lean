@@ -53,6 +53,12 @@ This module develops the core multilinear and spectral calculus of third-order t
   `TubalTensor.mode3IDFT`, `TubalTensor.tProd`, `TubalTensor.tTranspose`, `TubalTensor.tEye`,
   `TubalTensor.IsOrthogonalTensor`, `TubalTensor.IsFDiagonal`, `TubalTensor.RealTSVD`,
   `TubalTensor.ltnnNorm`, `TubalTensor.ltnnNorm_zero`, `TubalTensor.ltnnNorm_zero_le`.
+
+## References
+
+* Jun Zhang, Chao Yi, Mingxi Ma, Mengling He, Chao Wang, *Low-rankness and Smoothness Meet
+  Subspace: A Unified Tensor Regularization for Hyperspectral Image Super-resolution*,
+  arXiv:2508.03049 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -737,12 +743,12 @@ structure RealTSVD (I₁ I₂ I₃ : ℕ) [NeZero I₃] (X : Tensor3 ℝ I₁ I�
   eq_tProd : X = tProd U (tProd S (tTranspose V))
   fourier_diag_re : ∀ (j : Fin (min I₁ I₂)) (k : Fin I₃),
     0 ≤ (frontalSlice (mode3DFT (ofRealTensor S)) k
-      ⟨j, lt_of_lt_of_le j.2 (min_le_left _ _)⟩
-      ⟨j, lt_of_lt_of_le j.2 (min_le_right _ _)⟩).re
+      ⟨j, lt_of_lt_of_le j.isLt (min_le_left _ _)⟩
+      ⟨j, lt_of_lt_of_le j.isLt (min_le_right _ _)⟩).re
   fourier_diag_im : ∀ (j : Fin (min I₁ I₂)) (k : Fin I₃),
     (frontalSlice (mode3DFT (ofRealTensor S)) k
-      ⟨j, lt_of_lt_of_le j.2 (min_le_left _ _)⟩
-      ⟨j, lt_of_lt_of_le j.2 (min_le_right _ _)⟩).im = 0
+      ⟨j, lt_of_lt_of_le j.isLt (min_le_left _ _)⟩
+      ⟨j, lt_of_lt_of_le j.isLt (min_le_right _ _)⟩).im = 0
 
 /-- Mode-3 logarithmic tensor nuclear norm
 `‖X‖_{LTNN, ε} = (1 / I₃) ∑_{k < I₃} ∑_{j < min(I₁, I₂)} log(σ_j(X̄(:, :, k)) + ε)`. -/
@@ -764,7 +770,7 @@ theorem ltnnNorm_zero {ε : ℝ} {I₁ I₂ I₃ : ℕ} (hI₃ : 0 < I₃) :
     ext i j; simp [frontalSlice, mode3DFT, mode3Prod_apply, ofRealTensor]
   rw [ltnnNorm_def]
   have hI₃_ne : (I₃ : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hI₃.ne'
-  simp only [h0, map_zero, LinearMap.singularValues_zero, Finsupp.coe_zero, Pi.zero_apply,
+  simp only [h0, map_zero, LinearMap.singularValues_zero, FunLike.coe_zero, Pi.zero_apply,
     zero_add, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   push_cast
   field_simp [hI₃_ne]

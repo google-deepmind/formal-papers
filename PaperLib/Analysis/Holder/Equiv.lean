@@ -112,9 +112,10 @@ variable {α : ℝ≥0} {X X' X'' Y Y' Y'' : Type*}
 equivalence `HolderSpace α X Y ≃L[ℝ] HolderSpace α X' Y` by precomposition. -/
 def compBiLipschitzCLE {K₁ K₂ : ℝ≥0} (e : X' ≃ X) (he : LipschitzWith K₁ e)
     (he_symm : LipschitzWith K₂ e.symm) : HolderSpace α X Y ≃L[ℝ] HolderSpace α X' Y :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (compLipschitzL (α := α) (Y := Y) e he) (compLipschitzL (α := α) (Y := Y) e.symm he_symm)
-    (fun f ↦ by ext x; simp) (fun f ↦ by ext x; simp)
+    (ContinuousLinearMap.ext fun f ↦ by ext x; simp)
+    (ContinuousLinearMap.ext fun f ↦ by ext x; simp)
 
 theorem compBiLipschitzCLE_def {K₁ K₂ : ℝ≥0} (e : X' ≃ X) (he : LipschitzWith K₁ e)
     (he_symm : LipschitzWith K₂ e.symm) (f : HolderSpace α X Y) :
@@ -203,10 +204,11 @@ theorem compLeftL_comp_compLipschitzL {K : ℝ≥0} (T : Y →L[ℝ] Y') (φ : X
 /-- A continuous `ℝ`-linear equivalence `e : Y ≃L[ℝ] Y'` of codomains induces a continuous
 `ℝ`-linear equivalence `HolderSpace α X Y ≃L[ℝ] HolderSpace α X Y'` by postcomposition. -/
 def compLeftCLE (e : Y ≃L[ℝ] Y') : HolderSpace α X Y ≃L[ℝ] HolderSpace α X Y' :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (compLeftL (α := α) (X := X) (e : Y →L[ℝ] Y'))
     (compLeftL (α := α) (X := X) (e.symm : Y' →L[ℝ] Y))
-    (fun f ↦ by ext x; simp) (fun f ↦ by ext x; simp)
+    (ContinuousLinearMap.ext fun f ↦ by ext x; simp)
+    (ContinuousLinearMap.ext fun f ↦ by ext x; simp)
 
 theorem compLeftCLE_def (e : Y ≃L[ℝ] Y') (f : HolderSpace α X Y) :
     compLeftCLE (α := α) (X := X) e f = compLeftL (e : Y →L[ℝ] Y') f := by rfl
@@ -436,10 +438,11 @@ theorem norm_prodL_le : ‖prodL (α := α) (X := X) (Y₁ := Y₁) (Y₂ := Y�
 /-- The canonical continuous `ℝ`-linear equivalence between `HolderSpace α X (Y₁ × Y₂)` and
 `HolderSpace α X Y₁ × HolderSpace α X Y₂` given by coordinate projections and pointwise pairing. -/
 def prodCLE : HolderSpace α X (Y₁ × Y₂) ≃L[ℝ] HolderSpace α X Y₁ × HolderSpace α X Y₂ :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((compLeftL (α := α) (X := X) (.fst ℝ Y₁ Y₂)).prod
       (compLeftL (α := α) (X := X) (.snd ℝ Y₁ Y₂)))
-    prodL prod_fst_snd (fun p ↦ Prod.ext (fst_prod p.1 p.2) (snd_prod p.1 p.2))
+    prodL (ContinuousLinearMap.ext fun p ↦ Prod.ext (fst_prod p.1 p.2) (snd_prod p.1 p.2))
+    (ContinuousLinearMap.ext prod_fst_snd)
 
 theorem prodCLE_def :
     (prodCLE (α := α) (X := X) (Y₁ := Y₁) (Y₂ := Y₂) :
@@ -686,7 +689,7 @@ private theorem ofC1HolderSpace_apply (g : C1HolderSpace α E F) (x : E) :
 `CkHolderSpace 1 α E F` and the max-normed space `C1HolderSpace α E F`, preserving underlying
 functions with sharp two-sided constants `1` and `2`. -/
 def equivC1HolderSpaceCLE : CkHolderSpace 1 α E F ≃L[ℝ] C1HolderSpace α E F :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (LinearMap.mkContinuous
       { toFun := toC1HolderSpace
         map_add' f g := C1HolderSpace.ext fun x ↦ by simp [toC1HolderSpace_apply]
@@ -701,9 +704,10 @@ def equivC1HolderSpaceCLE : CkHolderSpace 1 α E F ≃L[ℝ] C1HolderSpace α E 
         have hinv : toC1HolderSpace (ofC1HolderSpace g) = g :=
           C1HolderSpace.ext fun x ↦ by rw [toC1HolderSpace_apply, ofC1HolderSpace_apply]
         simpa only [hinv] using norm_le_two_mul_norm_toC1HolderSpace (ofC1HolderSpace g))
-    (fun f ↦ ext fun x ↦ (ofC1HolderSpace_apply _ x).trans (toC1HolderSpace_apply f x))
-    (fun g ↦ C1HolderSpace.ext fun x ↦
+    (ContinuousLinearMap.ext fun g ↦ C1HolderSpace.ext fun x ↦
       (toC1HolderSpace_apply _ x).trans (ofC1HolderSpace_apply g x))
+    (ContinuousLinearMap.ext fun f ↦ ext fun x ↦
+      (ofC1HolderSpace_apply _ x).trans (toC1HolderSpace_apply f x))
 
 @[simp, grind =] theorem equivC1HolderSpaceCLE_apply (f : CkHolderSpace 1 α E F) (x : E) :
     equivC1HolderSpaceCLE f x = f x := toC1HolderSpace_apply f x
@@ -815,7 +819,7 @@ private theorem ofC2HolderSpace_apply (g : C2HolderSpace α E F) (x : E) :
 `CkHolderSpace 2 α E F` and the nested max-normed space `C2HolderSpace α E F`, preserving
 underlying functions with sharp two-sided constants `1` and `3`. -/
 def equivC2HolderSpaceCLE : CkHolderSpace 2 α E F ≃L[ℝ] C2HolderSpace α E F :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (LinearMap.mkContinuous
       { toFun := toC2HolderSpace
         map_add' f g := C2HolderSpace.ext fun x ↦ by simp [toC2HolderSpace_apply]
@@ -830,9 +834,10 @@ def equivC2HolderSpaceCLE : CkHolderSpace 2 α E F ≃L[ℝ] C2HolderSpace α E 
         have hinv : toC2HolderSpace (ofC2HolderSpace g) = g :=
           C2HolderSpace.ext fun x ↦ by rw [toC2HolderSpace_apply, ofC2HolderSpace_apply]
         simpa only [hinv] using norm_le_three_mul_norm_toC2HolderSpace (ofC2HolderSpace g))
-    (fun f ↦ ext fun x ↦ (ofC2HolderSpace_apply _ x).trans (toC2HolderSpace_apply f x))
-    (fun g ↦ C2HolderSpace.ext fun x ↦
+    (ContinuousLinearMap.ext fun g ↦ C2HolderSpace.ext fun x ↦
       (toC2HolderSpace_apply _ x).trans (ofC2HolderSpace_apply g x))
+    (ContinuousLinearMap.ext fun f ↦ ext fun x ↦
+      (ofC2HolderSpace_apply _ x).trans (toC2HolderSpace_apply f x))
 
 @[simp, grind =] theorem equivC2HolderSpaceCLE_apply (f : CkHolderSpace 2 α E F) (x : E) :
     equivC2HolderSpaceCLE f x = f x := toC2HolderSpace_apply f x

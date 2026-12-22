@@ -10,31 +10,29 @@ public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.Polynomial.Basic
 public import TauCeti.Analysis.Complex.PartialDeriv
 
+import PaperLib.Analysis.SeveralComplexVariables.BorelUnitSum
 import PaperLib.Analysis.SeveralComplexVariables.HurwitzZeroFree
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Algebra.MvPolynomial.Degrees
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.Algebra.Polynomial.Degree.Defs
 import Mathlib.Algebra.Polynomial.Derivative
-import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.MvPolynomial.Deriv
 
 /-!
 # Borel Exponential-Polynomial Linear Independence and Difference-PDE Rigidity
 
-This module develops multivariate Borel linear independence for exponential-polynomial sums and
-difference/partial-differential rigidity for complex polynomials:
+This module develops multivariate Borel linear independence corollaries (transcendence criteria)
+and difference/partial-differential rigidity for complex polynomials, building on
+`PaperLib.Analysis.SeveralComplexVariables.BorelUnitSum`:
 
-1. **Borel exponential-polynomial linear independence**:
+1. **Borel exponential-polynomial linear independence and transcendence**:
    `Polynomial.sum_mul_cexp_eq_zero_of_pairwise_nonconst_sub`,
    `MvPolynomial.sum_mul_cexp_eq_zero_of_pairwise_nonconst_sub`,
    `MvPolynomial.sum_mul_cexp_const_diff_eq_zero`,
@@ -71,9 +69,15 @@ difference/partial-differential rigidity for complex polynomials:
   `Complex.not_exists_eq_cexp_mvPolynomial_without_ne_zero`,
   `MvPolynomial.exists_nonconst_periodic_mvPolynomial_finTwo`:
   witnesses and sharpness counterexamples.
+
+## References
+
+* Goutam Haldar, *Characterization of entire solutions of systems of quadratic trinomial
+  difference and partial differential difference equations in $\mathbb{C}^n$*, arXiv:2311.00011
+  (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Asymptotics Bornology Filter Function Metric Polynomial Set Topology
 open scoped TauCeti
@@ -82,94 +86,6 @@ open scoped TauCeti
 
 namespace Polynomial
 
-private noncomputable def expPolyDerivStep (q c : Polynomial ℂ) : Polynomial ℂ :=
-  derivative c + c * derivative q
-
-private lemma iteratedDeriv_mul_cexp_eval (q c : Polynomial ℂ) (k : ℕ) (z : ℂ) :
-    iteratedDeriv k (fun w ↦ c.eval w * Complex.exp (q.eval w)) z =
-      ((expPolyDerivStep q)^[k] c).eval z * Complex.exp (q.eval z) := by
-  induction k generalizing z with
-  | zero => simp
-  | succ k ih =>
-    rw [iteratedDeriv_succ, iterate_succ_apply']
-    have hfun : (iteratedDeriv k (fun w ↦ c.eval w * Complex.exp (q.eval w))) =
-        fun w ↦ Polynomial.eval w ((expPolyDerivStep q)^[k] c) * Complex.exp (q.eval w) := by
-      ext w
-      exact ih w
-    rw [hfun]
-    have hdc : HasDerivAt (fun w ↦ ((expPolyDerivStep q)^[k] c).eval w)
-        ((derivative ((expPolyDerivStep q)^[k] c)).eval z) z :=
-      ((expPolyDerivStep q)^[k] c).hasDerivAt z
-    have hdq : HasDerivAt (fun w ↦ Complex.exp (q.eval w))
-        (Complex.exp (q.eval z) * (derivative q).eval z) z :=
-      (Complex.hasDerivAt_exp (q.eval z)).comp z (q.hasDerivAt z)
-    rw [(hdc.fun_mul hdq).deriv, expPolyDerivStep]
-    simp only [eval_add, eval_mul]
-    ring
-
-private lemma expPolyDerivStep_ne_zero_and_natDegree {q c : Polynomial ℂ}
-    (hq : 1 ≤ q.natDegree) (hc : c ≠ 0) :
-    expPolyDerivStep q c ≠ 0 ∧
-      (expPolyDerivStep q c).natDegree = c.natDegree + (q.natDegree - 1) := by
-  have hq'_ne : derivative q ≠ 0 := by
-    intro h0
-    have hC := Polynomial.eq_C_of_derivative_eq_zero h0
-    have hdeg : q.natDegree = 0 := by rw [hC, Polynomial.natDegree_C]
-    omega
-  have hq'_deg : (derivative q).natDegree = q.natDegree - 1 := by
-    rw [Polynomial.natDegree_derivative]
-  have hmul_ne : c * derivative q ≠ 0 := mul_ne_zero hc hq'_ne
-  have hmul_deg : (c * derivative q).natDegree = c.natDegree + (q.natDegree - 1) := by
-    rw [Polynomial.natDegree_mul hc hq'_ne, hq'_deg]
-  by_cases hc'_zero : derivative c = 0
-  · refine ⟨by simpa [expPolyDerivStep, hc'_zero] using hmul_ne, ?_⟩
-    simpa [expPolyDerivStep, hc'_zero] using hmul_deg
-  · have hc_pos : 1 ≤ c.natDegree := by
-      by_contra hlt
-      push Not at hlt
-      have h0 : c.natDegree = 0 := by omega
-      rw [Polynomial.eq_C_of_natDegree_eq_zero h0, Polynomial.derivative_C] at hc'_zero
-      exact hc'_zero rfl
-    have hlt_deg : (derivative c).natDegree < (c * derivative q).natDegree := by
-      rw [Polynomial.natDegree_derivative, hmul_deg]
-      omega
-    refine ⟨?_, ?_⟩
-    · intro h0
-      have hdeg := Polynomial.natDegree_add_eq_right_of_natDegree_lt hlt_deg
-      change (expPolyDerivStep q c).natDegree = (c * derivative q).natDegree at hdeg
-      rw [h0, Polynomial.natDegree_zero] at hdeg
-      omega
-    · exact (Polynomial.natDegree_add_eq_right_of_natDegree_lt hlt_deg).trans hmul_deg
-
-private lemma iterate_expPolyDerivStep_ne_zero_and_natDegree {q c : Polynomial ℂ}
-    (hq : 1 ≤ q.natDegree) (hc : c ≠ 0) (k : ℕ) :
-    (expPolyDerivStep q)^[k] c ≠ 0 ∧
-      ((expPolyDerivStep q)^[k] c).natDegree = c.natDegree + k * (q.natDegree - 1) := by
-  induction k with
-  | zero => simp [hc]
-  | succ k ih =>
-    rw [iterate_succ_apply']
-    obtain ⟨hne, hdeg⟩ := expPolyDerivStep_ne_zero_and_natDegree hq ih.1
-    refine ⟨hne, ?_⟩
-    rw [hdeg, ih.2, Nat.succ_mul]
-    omega
-
-private lemma iteratedDeriv_finset_sum_complex {ι : Type*} (s : Finset ι)
-    (F : ι → ℂ → ℂ) (hF : ∀ i ∈ s, Differentiable ℂ (F i)) (k : ℕ) (z : ℂ) :
-    iteratedDeriv k (fun w ↦ ∑ i ∈ s, F i w) z = ∑ i ∈ s, iteratedDeriv k (F i) z := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a t ha ih =>
-    have hF' : (fun w ↦ ∑ i ∈ insert a t, F i w) = F a + fun w ↦ ∑ i ∈ t, F i w := by
-      ext w; simp [Finset.sum_insert ha]
-    rw [hF']
-    have ha_cd : ContDiffAt ℂ k (F a) z := (hF a (Finset.mem_insert_self a t)).contDiff.contDiffAt
-    have ht_diff : Differentiable ℂ (fun w ↦ ∑ i ∈ t, F i w) :=
-      fun w ↦ DifferentiableAt.fun_sum fun i hi ↦ (hF i (Finset.mem_insert_of_mem hi)) w
-    rw [iteratedDeriv_add ha_cd ht_diff.contDiff.contDiffAt, Finset.sum_insert ha,
-      ih fun i hi ↦ hF i (Finset.mem_insert_of_mem hi)]
-
 /-- **One-variable Borel linear independence for exponential-polynomial sums**: if `P i - P j` is
 non-constant for all distinct `i, j ∈ s` and `∑ i ∈ s, (c i).eval z * exp ((P i).eval z) = 0`
 for all `z : ℂ`, then `c i = 0` for every `i ∈ s`. -/
@@ -177,130 +93,41 @@ theorem sum_mul_cexp_eq_zero_of_pairwise_nonconst_sub {ι : Type*}
     (s : Finset ι) (c P : ι → Polynomial ℂ)
     (hnonconst : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → ∀ a : ℂ, P i - P j ≠ Polynomial.C a)
     (hsum : ∀ z : ℂ, ∑ i ∈ s, (c i).eval z * Complex.exp ((P i).eval z) = 0) :
-    ∀ i ∈ s, c i = 0 := by
-  classical
-  have hcard : ∀ n : ℕ, ∀ s : Finset ι, s.card = n →
-      ∀ c P : ι → Polynomial ℂ,
-        (∀ i ∈ s, ∀ j ∈ s, i ≠ j → ∀ a : ℂ, P i - P j ≠ Polynomial.C a) →
-        (∀ z : ℂ, ∑ i ∈ s, (c i).eval z * Complex.exp ((P i).eval z) = 0) →
-        ∀ i ∈ s, c i = 0 := by
-    intro n
-    induction n with
-    | zero =>
-      intro s hs _ _ _ _ i hi
-      rw [Finset.card_eq_zero.mp hs] at hi
-      simp at hi
-    | succ n ih =>
-      intro s hs c P hnc hsum_s
-      have hne_s : s.Nonempty := Finset.card_pos.mp (by omega)
-      obtain ⟨i₀, hi₀⟩ := hne_s
-      let s' : Finset ι := s.erase i₀
-      have hs'_card : s'.card = n := by
-        rw [Finset.card_erase_of_mem hi₀, hs]
-        simp
-      have hdiv : ∀ z : ℂ, (c i₀).eval z +
-          ∑ j ∈ s', (c j).eval z * Complex.exp ((P j - P i₀).eval z) = 0 := by
-        intro z
-        have hz := congrArg (· * Complex.exp (-(P i₀).eval z)) (hsum_s z)
-        simp only [zero_mul] at hz
-        rw [← Finset.add_sum_erase s _ hi₀, add_mul, Finset.sum_mul] at hz
-        rw [← hz]
-        congr 1
-        · rw [mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, mul_one]
-        · refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [mul_assoc, ← Complex.exp_add, Polynomial.eval_sub, sub_eq_add_neg]
-      let k : ℕ := (c i₀).natDegree + 1
-      have hk_kill : ∀ z : ℂ, iteratedDeriv k (fun w ↦ (c i₀).eval w) z = 0 := fun z ↦ by
-        have h1 := congrFun (Polynomial.iteratedDeriv (c i₀) k) z
-        have h2 : derivative^[k] (c i₀) = 0 :=
-          Polynomial.iterate_derivative_eq_zero (by dsimp only [k]; omega)
-        rw [h2, Polynomial.eval_zero] at h1
-        exact h1
-      let c' : ι → Polynomial ℂ := fun j ↦ (expPolyDerivStep (P j - P i₀))^[k] (c j)
-      have hiter_sum : ∀ z : ℂ,
-          ∑ j ∈ s', (c' j).eval z * Complex.exp ((P j - P i₀).eval z) = 0 := by
-        intro z
-        have hd_c0 : Differentiable ℂ (fun w : ℂ ↦ (c i₀).eval w) := (c i₀).differentiable
-        have hd_term : ∀ j ∈ s',
-            Differentiable ℂ (fun w : ℂ ↦ (c j).eval w * Complex.exp ((P j - P i₀).eval w)) :=
-          fun j _ ↦ (c j).differentiable.mul ((P j - P i₀).differentiable.cexp)
-        have hd_sum : Differentiable ℂ
-            (fun w : ℂ ↦ ∑ j ∈ s', (c j).eval w * Complex.exp ((P j - P i₀).eval w)) :=
-          fun w ↦ DifferentiableAt.fun_sum fun j hj ↦ hd_term j hj w
-        have hzero : (fun w : ℂ ↦ Polynomial.eval w (c i₀) +
-            ∑ j ∈ s', Polynomial.eval w (c j) * Complex.exp (Polynomial.eval w (P j - P i₀))) =
-            (fun _ : ℂ ↦ (0 : ℂ)) := by
-          ext w
-          exact hdiv w
-        have h0 := congrArg (fun f : ℂ → ℂ ↦ iteratedDeriv k f z) hzero
-        rw [iteratedDeriv_const] at h0
-        change iteratedDeriv k
-            ((fun w : ℂ ↦ (c i₀).eval w) +
-              (fun w : ℂ ↦ ∑ j ∈ s', (c j).eval w * Complex.exp ((P j - P i₀).eval w))) z = 0 at h0
-        rw [iteratedDeriv_add hd_c0.contDiff.contDiffAt hd_sum.contDiff.contDiffAt, hk_kill z,
-          zero_add, iteratedDeriv_finset_sum_complex s' _ hd_term] at h0
-        refine Eq.trans ?_ h0
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        exact (iteratedDeriv_mul_cexp_eval (P j - P i₀) (c j) k z).symm
-      have hc'_zero : ∀ j ∈ s', c' j = 0 := by
-        refine ih s' hs'_card c' (fun j ↦ P j - P i₀) (fun i hi j hj hij a hC ↦ ?_) hiter_sum
-        have hi_s : i ∈ s := Finset.mem_of_mem_erase hi
-        have hj_s : j ∈ s := Finset.mem_of_mem_erase hj
-        have hsub : P i - P j = (P i - P i₀) - (P j - P i₀) := by ring
-        rw [← hsub] at hC
-        exact hnc i hi_s j hj_s hij a hC
-      have hc_s' : ∀ j ∈ s', c j = 0 := by
-        intro j hj
-        have hj_ne : j ≠ i₀ := Finset.ne_of_mem_erase hj
-        have hj_s : j ∈ s := Finset.mem_of_mem_erase hj
-        have hdeg_pos : 1 ≤ (P j - P i₀).natDegree := by
-          by_contra hle
-          push Not at hle
-          have h0 : (P j - P i₀).natDegree = 0 := by omega
-          exact hnc j hj_s i₀ hi₀ hj_ne ((P j - P i₀).coeff 0)
-            (Polynomial.eq_C_of_natDegree_eq_zero h0)
-        by_contra hcj
-        exact (iterate_expPolyDerivStep_ne_zero_and_natDegree hdeg_pos hcj k).1 (hc'_zero j hj)
-      intro i hi
-      by_cases hii₀ : i = i₀
-      · subst hii₀
-        apply Polynomial.funext
-        intro z
-        have hz := hdiv z
-        have hsum0 : ∑ j ∈ s', (c j).eval z * Complex.exp ((P j - P i).eval z) = 0 :=
-          Finset.sum_eq_zero fun j hj ↦ by simp [hc_s' j hj]
-        rw [hsum0, add_zero] at hz
-        simpa using hz
-      · exact hc_s' i (Finset.mem_erase.mpr ⟨hii₀, hi⟩)
-  exact hcard s.card s rfl c P hnonconst hsum
+    ∀ i ∈ s, c i = 0 :=
+  Complex.eq_zero_of_sum_polynomial_eval_mul_exp_eq_zero s hnonconst hsum
 
 /-- A polynomial `P : ℂ[X]` satisfying `P(z + c) - P(z) = η` for a nonzero `c : ℂ` is affine
 (`P = C a * X + C b`). -/
 theorem eq_linear_of_shift_sub_eq_const (P : Polynomial ℂ) {c η : ℂ} (hc : c ≠ 0)
     (hshift : ∀ z : ℂ, P.eval (z + c) - P.eval z = η) :
     ∃ a b : ℂ, P = Polynomial.C a * Polynomial.X + Polynomial.C b := by
-  let a : ℂ := η / c
-  let Q : Polynomial ℂ := P - Polynomial.C a * Polynomial.X
-  have hQ_per : ∀ z : ℂ, Q.eval (z + c) = Q.eval z := fun z ↦ by
-    have hz := hshift z
-    have hac : a * c = η := div_mul_cancel₀ η hc
-    simp only [Q, eval_sub, eval_mul, eval_C, eval_X]
-    linear_combination hz - hac
-  have hQ_nat : ∀ m : ℕ, Q.eval ((m : ℂ) * c) = Q.eval 0 := fun m ↦ by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [Nat.cast_succ, add_mul, one_mul, hQ_per, ih]
-  have hQ_C : Q = Polynomial.C (Q.eval 0) := by
-    apply Polynomial.eq_of_infinite_eval_eq Q (Polynomial.C (Q.eval 0))
-    refine (Set.infinite_range_of_injective (f := fun m : ℕ ↦ (m : ℂ) * c) ?_).mono ?_
-    · intro m₁ m₂ hm
-      exact_mod_cast mul_right_cancel₀ hc hm
-    · rintro _ ⟨m, rfl⟩
-      simp [hQ_nat m]
-  refine ⟨a, Q.eval 0, ?_⟩
-  rw [← hQ_C]
-  simp [Q]
+  let P₁ : MvPolynomial (Fin 1) ℂ := Polynomial.aeval (MvPolynomial.X 0) P
+  let c₁ : Fin 1 → ℂ := fun _ ↦ c
+  have hc₁ : c₁ ≠ 0 := fun h ↦ hc (congrFun h 0)
+  have heval : ∀ (Q : Polynomial ℂ) (z : Fin 1 → ℂ),
+      MvPolynomial.eval z (Polynomial.aeval (MvPolynomial.X 0) Q) = Q.eval (z 0) := by
+    intro Q z
+    induction Q using Polynomial.induction_on' with
+    | add p q hp hq => rw [map_add, map_add, Polynomial.eval_add, hp, hq]
+    | monomial k r => simp [Polynomial.aeval_monomial]
+  have hshift₁ : ∀ z : Fin 1 → ℂ,
+      MvPolynomial.eval (z + c₁) P₁ - MvPolynomial.eval z P₁ = η := fun z ↦ by
+    simpa [P₁, heval, c₁] using hshift (z 0)
+  obtain ⟨α, H, hH, _, hP₁⟩ := (MvPolynomial.forall_eval_add_sub_eval_eq_iff hc₁).mp hshift₁
+  obtain ⟨b, rfl⟩ := (MvPolynomial.isShiftInvariant_fin_one_iff hc₁).mp hH
+  have hback : ∀ Q : Polynomial ℂ,
+      MvPolynomial.aeval (fun _ : Fin 1 ↦ Polynomial.X)
+        (Polynomial.aeval (MvPolynomial.X 0 : MvPolynomial (Fin 1) ℂ) Q) = Q := by
+    intro Q
+    induction Q using Polynomial.induction_on' with
+    | add p q hp hq => rw [map_add, map_add, hp, hq]
+    | monomial k r =>
+      simp [Polynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
+        Polynomial.C_mul_X_pow_eq_monomial]
+  refine ⟨α 0, b, ?_⟩
+  have hres := congrArg
+    (MvPolynomial.aeval (fun _ : Fin 1 ↦ (Polynomial.X : Polynomial ℂ))) hP₁
+  simpa [P₁, hback P] using hres
 
 /-- A polynomial `P : ℂ[X]` satisfying `P(z + c) = P(z)` for a nonzero `c : ℂ` is constant. -/
 theorem eq_C_of_shift_eq_self (P : Polynomial ℂ) {c : ℂ} (hc : c ≠ 0)
@@ -320,113 +147,6 @@ end Polynomial
 
 namespace MvPolynomial
 
-private noncomputable def topHomogPart {n : ℕ} (Q : MvPolynomial (Fin n) ℂ) :
-    MvPolynomial (Fin n) ℂ :=
-  ∑ d ∈ Q.support.filter (fun d ↦ d.sum (fun _ k ↦ k) = Q.totalDegree),
-    MvPolynomial.monomial d (Q.coeff d)
-
-private lemma topHomogPart_ne_zero {n : ℕ} {Q : MvPolynomial (Fin n) ℂ} (hQ : 1 ≤ Q.totalDegree) :
-    topHomogPart Q ≠ 0 := by
-  have hQne : Q ≠ 0 := by
-    intro h0
-    simp [h0] at hQ
-  have hsup : Q.support.Nonempty := MvPolynomial.support_nonempty.mpr hQne
-  obtain ⟨d, hd, hdeg⟩ := Finset.exists_mem_eq_sup Q.support hsup (fun d ↦ d.sum fun _ k ↦ k)
-  have hdeg_eq : d.sum (fun _ k ↦ k) = Q.totalDegree := by
-    change d.sum (fun _ k ↦ k) = Q.support.sup (fun e ↦ e.sum fun _ k ↦ k)
-    exact hdeg.symm
-  have hdS : d ∈ Q.support.filter (fun d ↦ d.sum (fun _ k ↦ k) = Q.totalDegree) :=
-    Finset.mem_filter.mpr ⟨hd, hdeg_eq⟩
-  intro h0
-  have hc : (topHomogPart Q).coeff d = 0 := by rw [h0]; rfl
-  simp only [topHomogPart, coeff_sum, coeff_monomial] at hc
-  rw [Finset.sum_eq_single d (fun b _ hbd ↦ ite_eq_right fun h ↦ absurd h hbd)
-    (fun hnd ↦ absurd hdS hnd)] at hc
-  simp only [ite_true] at hc
-  exact (mem_support_iff.mp hd) hc
-
-private lemma tendsto_inv_ofReal_atTop : Tendsto (fun t : ℝ ↦ (t : ℂ)⁻¹) atTop (𝓝 0) := by
-  refine tendsto_inv₀_cobounded.comp (tendsto_norm_atTop_iff_cobounded.mp ?_)
-  simpa [Complex.norm_real, Real.norm_eq_abs] using
-    (tendsto_abs_atTop_atTop : Tendsto abs atTop atTop)
-
-private lemma tendsto_eval_line_div_pow_topHomogPart {n : ℕ} (Q : MvPolynomial (Fin n) ℂ)
-    (u v : Fin n → ℂ) :
-    Tendsto (fun t : ℝ ↦ MvPolynomial.eval (u + (t : ℂ) • v) Q / (t : ℂ) ^ Q.totalDegree)
-      atTop (𝓝 (MvPolynomial.eval v (topHomogPart Q))) := by
-  let D : ℕ := Q.totalDegree
-  let S_deg := Q.support.filter (fun d ↦ d.sum (fun _ k ↦ k) = D)
-  have hinv_t : Tendsto (fun t : ℝ ↦ (t : ℂ)⁻¹) atTop (𝓝 0) := tendsto_inv_ofReal_atTop
-  have hterm : ∀ d ∈ Q.support, Tendsto (fun t : ℝ ↦
-      (Q.coeff d * ∏ i ∈ d.support, (u i + (t : ℂ) * v i) ^ d i) / (t : ℂ) ^ D)
-      atTop (𝓝 (if d ∈ S_deg then Q.coeff d * ∏ i ∈ d.support, v i ^ d i else 0)) := by
-    intro d hd
-    have hdeg_le : d.sum (fun _ k ↦ k) ≤ D := by
-      simpa [Finsupp.sum] using MvPolynomial.le_totalDegree hd
-    have hprod_t : ∀ᶠ t : ℝ in atTop,
-        (Q.coeff d * ∏ i ∈ d.support, (u i + (t : ℂ) * v i) ^ d i) / (t : ℂ) ^ D =
-          (Q.coeff d * ∏ i ∈ d.support, (u i * (t : ℂ)⁻¹ + v i) ^ d i) *
-            ((t : ℂ)⁻¹) ^ (D - d.sum (fun _ k ↦ k)) := by
-      filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-      have htc : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
-      have hfactor : ∀ i ∈ d.support, (u i + (t : ℂ) * v i) ^ d i =
-          (t : ℂ) ^ d i * (u i * (t : ℂ)⁻¹ + v i) ^ d i := fun i _ ↦ by
-        rw [← mul_pow]
-        congr 1
-        field_simp [htc]
-      rw [Finset.prod_congr rfl hfactor, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
-      have hD_eq : D = d.sum (fun _ k ↦ k) + (D - d.sum (fun _ k ↦ k)) :=
-        (Nat.add_sub_cancel' hdeg_le).symm
-      have hpow_sum_ne : (t : ℂ) ^ d.sum (fun _ k ↦ k) ≠ 0 := pow_ne_zero _ htc
-      have hpow_rem_ne : (t : ℂ) ^ (D - d.sum (fun _ k ↦ k)) ≠ 0 := pow_ne_zero _ htc
-      conv_lhs =>
-        arg 2
-        rw [hD_eq, pow_add]
-      change (Q.coeff d * ((t : ℂ) ^ d.sum (fun _ k ↦ k) *
-          ∏ i ∈ d.support, (u i * (t : ℂ)⁻¹ + v i) ^ d i)) /
-          ((t : ℂ) ^ d.sum (fun _ k ↦ k) * (t : ℂ) ^ (D - d.sum (fun _ k ↦ k))) =
-        (Q.coeff d * ∏ i ∈ d.support, (u i * (t : ℂ)⁻¹ + v i) ^ d i) *
-          ((t : ℂ)⁻¹) ^ (D - d.sum (fun _ k ↦ k))
-      rw [mul_left_comm (Q.coeff d), mul_div_mul_left _ _ hpow_sum_ne, div_eq_mul_inv, inv_pow]
-    have hprod_lim : Tendsto
-        (fun t : ℝ ↦ Q.coeff d * ∏ i ∈ d.support, (u i * (t : ℂ)⁻¹ + v i) ^ d i)
-        atTop (𝓝 (Q.coeff d * ∏ i ∈ d.support, v i ^ d i)) := by
-      refine tendsto_const_nhds.mul (tendsto_finsetProd d.support fun i _ ↦ ?_)
-      have h1 : Tendsto (fun t : ℝ ↦ u i * (t : ℂ)⁻¹ + v i) atTop (𝓝 (u i * 0 + v i)) :=
-        (tendsto_const_nhds.mul hinv_t).add tendsto_const_nhds
-      simpa using h1.pow (d i)
-    refine Tendsto.congr' (hprod_t.mono fun _ h ↦ h.symm) ?_
-    split_ifs with hdS
-    · have heq : D - d.sum (fun _ k ↦ k) = 0 := by
-        have := (Finset.mem_filter.mp hdS).2
-        omega
-      simpa [heq] using hprod_lim
-    · have hne : D - d.sum (fun _ k ↦ k) ≠ 0 := by
-        intro h0
-        exact hdS (Finset.mem_filter.mpr ⟨hd, by omega⟩)
-      have hpow_lim : Tendsto (fun t : ℝ ↦ ((t : ℂ)⁻¹) ^ (D - d.sum (fun _ k ↦ k)))
-          atTop (𝓝 0) := by
-        simpa [zero_pow hne] using hinv_t.pow (D - d.sum (fun _ k ↦ k))
-      simpa using hprod_lim.mul hpow_lim
-  have hsum_lim := tendsto_finsetSum Q.support hterm
-  have hsum_eq : ∀ t : ℝ, MvPolynomial.eval (u + (t : ℂ) • v) Q / (t : ℂ) ^ D =
-      ∑ d ∈ Q.support,
-        (Q.coeff d * ∏ i ∈ d.support, (u i + (t : ℂ) * v i) ^ d i) / (t : ℂ) ^ D := by
-    intro t
-    rw [MvPolynomial.eval_eq, Finset.sum_div]
-    refine Finset.sum_congr rfl fun d _ ↦ ?_
-    simp
-  have hrhs : ∑ d ∈ Q.support, (if d ∈ S_deg then Q.coeff d * ∏ i ∈ d.support, v i ^ d i else 0) =
-      MvPolynomial.eval v (topHomogPart Q) := by
-    rw [← Finset.sum_filter]
-    simp only [topHomogPart, map_sum, MvPolynomial.eval_monomial, Finsupp.prod]
-    refine Finset.sum_congr ?_ fun _ _ ↦ rfl
-    ext d
-    simp only [Finset.mem_filter, S_deg, D]
-    exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨h.1, h⟩⟩
-  rw [hrhs] at hsum_lim
-  exact hsum_lim.congr fun t ↦ (hsum_eq t).symm
-
 /-- **Multivariate Borel linear independence for exponential-polynomial sums**: if `P i - P j` is
 non-constant for all distinct `i, j ∈ s` and `∑ i ∈ s, (eval z (c i)) * exp (eval z (P i)) = 0`
 for all `z : Fin n → ℂ`, then `c i = 0` for every `i ∈ s`. -/
@@ -435,85 +155,8 @@ theorem sum_mul_cexp_eq_zero_of_pairwise_nonconst_sub {n : ℕ} {ι : Type*}
     (hnonconst : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → ∀ a : ℂ, P i - P j ≠ MvPolynomial.C a)
     (hsum : ∀ z : Fin n → ℂ,
       ∑ i ∈ s, MvPolynomial.eval z (c i) * Complex.exp (MvPolynomial.eval z (P i)) = 0) :
-    ∀ i ∈ s, c i = 0 := by
-  classical
-  let pairs := (s ×ˢ s).filter fun p : ι × ι ↦ p.1 ≠ p.2
-  have hpos : ∀ p ∈ pairs, 1 ≤ (P p.1 - P p.2).totalDegree := by
-    intro p hp
-    have hp' := Finset.mem_filter.mp hp
-    have hp1 := (Finset.mem_product.mp hp'.1).1
-    have hp2 := (Finset.mem_product.mp hp'.1).2
-    by_contra hlt
-    push Not at hlt
-    have h0 : (P p.1 - P p.2).totalDegree = 0 := by omega
-    exact hnonconst p.1 hp1 p.2 hp2 hp'.2 ((P p.1 - P p.2).coeff 0)
-      (MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp h0)
-  let topProd : MvPolynomial (Fin n) ℂ := ∏ p ∈ pairs, topHomogPart (P p.1 - P p.2)
-  have htop_ne : topProd ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun p hp ↦ topHomogPart_ne_zero (hpos p hp)
-  have hv_ex : ∃ v : Fin n → ℂ, MvPolynomial.eval v topProd ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    exact htop_ne (MvPolynomial.funext hall)
-  obtain ⟨v, hv⟩ := hv_ex
-  have hv_pair : ∀ p ∈ pairs, MvPolynomial.eval v (topHomogPart (P p.1 - P p.2)) ≠ 0 := by
-    intro p hp h0
-    apply hv
-    simp only [topProd, map_prod]
-    exact Finset.prod_eq_zero hp h0
-  have hcoeff_zero : ∀ u : Fin n → ℂ, ∀ i ∈ s, MvPolynomial.eval u (c i) = 0 := by
-    intro u
-    let φ : MvPolynomial (Fin n) ℂ →+* Polynomial ℂ :=
-      MvPolynomial.eval₂Hom Polynomial.C
-        (fun j ↦ Polynomial.C (u j) + Polynomial.C (v j) * Polynomial.X)
-    have hφ_eval : ∀ (Q : MvPolynomial (Fin n) ℂ) (t : ℂ),
-        (φ Q).eval t = MvPolynomial.eval (u + t • v) Q := by
-      intro Q t
-      induction Q using MvPolynomial.induction_on with
-      | C a => simp [φ]
-      | add p q hp hq => simp [map_add, hp, hq]
-      | mul_X p j hp =>
-        simp only [φ, map_mul, MvPolynomial.eval₂Hom_X', Polynomial.eval_mul,
-          Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X, MvPolynomial.eval_X,
-          Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-        rw [hp]
-        ring
-    have h1d_nc : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → ∀ a : ℂ, φ (P i) - φ (P j) ≠ Polynomial.C a := by
-      intro i hi j hj hij a ha
-      have hp_mem : (i, j) ∈ pairs :=
-        Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hi, hj⟩, hij⟩
-      have hD : 1 ≤ (P i - P j).totalDegree := hpos (i, j) hp_mem
-      have hlim1 : Tendsto (fun t : ℝ ↦
-          MvPolynomial.eval (u + (t : ℂ) • v) (P i - P j) / (t : ℂ) ^ (P i - P j).totalDegree)
-          atTop (𝓝 (MvPolynomial.eval v (topHomogPart (P i - P j)))) :=
-        tendsto_eval_line_div_pow_topHomogPart (P i - P j) u v
-      have heq_a : ∀ t : ℝ, MvPolynomial.eval (u + (t : ℂ) • v) (P i - P j) = a := fun t ↦ by
-        rw [← hφ_eval, map_sub, ha, Polynomial.eval_C]
-      have hinv_t : Tendsto (fun t : ℝ ↦ (t : ℂ)⁻¹) atTop (𝓝 0) := tendsto_inv_ofReal_atTop
-      have hlim2 : Tendsto (fun t : ℝ ↦
-          MvPolynomial.eval (u + (t : ℂ) • v) (P i - P j) / (t : ℂ) ^ (P i - P j).totalDegree)
-          atTop (𝓝 0) := by
-        have hpow : Tendsto (fun t : ℝ ↦ a * ((t : ℂ)⁻¹) ^ (P i - P j).totalDegree)
-            atTop (𝓝 (a * 0)) := by
-          refine tendsto_const_nhds.mul ?_
-          simpa [zero_pow (by omega : (P i - P j).totalDegree ≠ 0)] using
-            hinv_t.pow (P i - P j).totalDegree
-        rw [mul_zero] at hpow
-        refine hpow.congr fun t ↦ ?_
-        rw [heq_a t, div_eq_mul_inv, inv_pow]
-      exact hv_pair (i, j) hp_mem (tendsto_nhds_unique hlim1 hlim2)
-    have h1d_sum : ∀ t : ℂ,
-        ∑ i ∈ s, (φ (c i)).eval t * Complex.exp ((φ (P i)).eval t) = 0 := fun t ↦ by
-      simp_rw [hφ_eval]
-      exact hsum (u + t • v)
-    have h1d_zero := Polynomial.sum_mul_cexp_eq_zero_of_pairwise_nonconst_sub
-      s (fun i ↦ φ (c i)) (fun i ↦ φ (P i)) h1d_nc h1d_sum
-    intro i hi
-    have h0 := congrArg (fun p : Polynomial ℂ ↦ p.eval 0) (h1d_zero i hi)
-    rw [hφ_eval, zero_smul, add_zero, Polynomial.eval_zero] at h0
-    exact h0
-  intro i hi
-  exact MvPolynomial.funext fun u ↦ hcoeff_zero u i hi
+    ∀ i ∈ s, c i = 0 :=
+  Complex.eq_zero_of_sum_mvPolynomial_eval_mul_exp_eq_zero s hnonconst hsum
 
 /-- **Equivalence-class grouping for multivariate exponential-polynomial sums**:
 if `∑ i ∈ s, eval z (c i) * exp (eval z (P i)) = 0` everywhere, then for any `i₀ ∈ s` the partial
@@ -528,116 +171,15 @@ theorem sum_mul_cexp_const_diff_eq_zero {n : ℕ} {ι : Type*}
         MvPolynomial.eval z (c i) *
           Complex.exp (MvPolynomial.eval z (P i) - MvPolynomial.eval z (P i₀)) = 0 := by
   classical
-  let R : ι → ι → Prop := fun i j ↦ ∃ a : ℂ, P i - P j = MvPolynomial.C a
-  have hR_refl : ∀ i, R i i := fun i ↦ ⟨0, by simp⟩
-  have hR_symm : ∀ {i j}, R i j → R j i := by
-    rintro i j ⟨a, ha⟩
-    exact ⟨-a, by rw [← neg_sub (P i) (P j), ha, map_neg]⟩
-  have hR_trans : ∀ {i j k}, R i j → R j k → R i k := by
-    rintro i j k ⟨a, ha⟩ ⟨b, hb⟩
-    exact ⟨a + b, by rw [← sub_add_sub_cancel (P i) (P j) (P k), ha, hb, map_add]⟩
-  let classOf : ι → Finset ι := fun i ↦ s.filter fun j ↦ R j i
-  have hclass_eq : ∀ {i j}, R i j → classOf i = classOf j := fun hR ↦ by
-    ext k
-    simp only [classOf, Finset.mem_filter]
-    exact ⟨fun ⟨hk, hki⟩ ↦ ⟨hk, hR_trans hki hR⟩, fun ⟨hk, hkj⟩ ↦ ⟨hk, hR_trans hkj (hR_symm hR)⟩⟩
-  let classes : Finset (Finset ι) := s.image classOf
-  let rep : Finset ι → ι := fun C ↦ if hC : C.Nonempty then hC.choose else i₀
-  have hrep_mem : ∀ C ∈ classes, rep C ∈ C := fun C hC ↦ by
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hC
-    have hne : (classOf i).Nonempty := ⟨i, Finset.mem_filter.mpr ⟨hi, hR_refl i⟩⟩
-    simpa [rep, hne] using hne.choose_spec
-  have hC_eq_classOf : ∀ C ∈ classes, ∀ i ∈ C, classOf i = C := fun C hC i hi ↦ by
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hC
-    exact hclass_eq (Finset.mem_filter.mp hi).2
-  have hpair_nc : ∀ C₁ ∈ classes, ∀ C₂ ∈ classes, C₁ ≠ C₂ →
-      ∀ a : ℂ, P (rep C₁) - P (rep C₂) ≠ MvPolynomial.C a := by
-    intro C₁ hC₁ C₂ hC₂ hne a ha
-    apply hne
-    have h1 := hC_eq_classOf C₁ hC₁ (rep C₁) (hrep_mem C₁ hC₁)
-    have h2 := hC_eq_classOf C₂ hC₂ (rep C₂) (hrep_mem C₂ hC₂)
-    rw [← h1, ← h2]
-    exact hclass_eq ⟨a, ha⟩
-  let c_class : Finset ι → MvPolynomial (Fin n) ℂ := fun C ↦
-    ∑ i ∈ C, Complex.exp ((P i - P (rep C)).coeff 0) • c i
-  have hclass_sum : ∀ z : Fin n → ℂ,
-      ∑ C ∈ classes,
-        MvPolynomial.eval z (c_class C) * Complex.exp (MvPolynomial.eval z (P (rep C))) = 0 := by
-    intro z
-    have hdisj : (classes : Set (Finset ι)).PairwiseDisjoint id := by
-      intro C₁ hC₁ C₂ hC₂ hne
-      simp only [Function.onFun, id_eq]
-      rw [Finset.disjoint_left]
-      intro i hi₁ hi₂
-      exact hne ((hC_eq_classOf C₁ hC₁ i hi₁).symm.trans (hC_eq_classOf C₂ hC₂ i hi₂))
-    have hbiUnion : classes.biUnion id = s := by
-      ext i
-      simp only [Finset.mem_biUnion, id_eq]
-      constructor
-      · rintro ⟨C, hC, hiC⟩
-        obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hC
-        exact (Finset.mem_filter.mp hiC).1
-      · intro hi
-        exact ⟨classOf i, Finset.mem_image_of_mem classOf hi,
-          Finset.mem_filter.mpr ⟨hi, hR_refl i⟩⟩
-    have hterm_eq : ∀ C ∈ classes,
-        MvPolynomial.eval z (c_class C) * Complex.exp (MvPolynomial.eval z (P (rep C))) =
-          ∑ i ∈ C, MvPolynomial.eval z (c i) * Complex.exp (MvPolynomial.eval z (P i)) := by
-      intro C hC
-      simp only [c_class, map_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun i hi ↦ ?_
-      have hRi : R i (rep C) := by
-        have := hC_eq_classOf C hC (rep C) (hrep_mem C hC)
-        rw [← this] at hi
-        exact (Finset.mem_filter.mp hi).2
-      obtain ⟨a, ha⟩ := hRi
-      have ha0 : (P i - P (rep C)).coeff 0 = a := by rw [ha, MvPolynomial.coeff_C]; simp
-      have hPe : MvPolynomial.eval z (P i) - MvPolynomial.eval z (P (rep C)) = a := by
-        rw [← map_sub, ha, MvPolynomial.eval_C]
-      rw [MvPolynomial.smul_eval, ha0, ← hPe, Complex.exp_sub]
-      change Complex.exp (MvPolynomial.eval z (P i)) /
-            Complex.exp (MvPolynomial.eval z (P (rep C))) *
-          MvPolynomial.eval z (c i) * Complex.exp (MvPolynomial.eval z (P (rep C))) =
-        MvPolynomial.eval z (c i) * Complex.exp (MvPolynomial.eval z (P i))
-      field_simp [Complex.exp_ne_zero (MvPolynomial.eval z (P (rep C)))]
-    rw [Finset.sum_congr rfl hterm_eq]
-    have hbi := Finset.sum_biUnion (s := classes) (t := id)
-      (f := fun i ↦ MvPolynomial.eval z (c i) * Complex.exp (MvPolynomial.eval z (P i))) hdisj
-    simp only [id_eq] at hbi
-    rw [hbiUnion] at hbi
-    exact (hbi.symm.trans (hsum z))
-  have hc_class_zero := sum_mul_cexp_eq_zero_of_pairwise_nonconst_sub
-    classes c_class (fun C ↦ P (rep C)) hpair_nc hclass_sum
+  let _ := hi₀
   intro z
-  have hC₀_mem : classOf i₀ ∈ classes := Finset.mem_image_of_mem classOf hi₀
-  have h0 := congrArg (MvPolynomial.eval z) (hc_class_zero (classOf i₀) hC₀_mem)
-  simp only [c_class, map_sum] at h0
-  have hmul := congrArg (· * Complex.exp (MvPolynomial.eval z (P (rep (classOf i₀))) -
-      MvPolynomial.eval z (P i₀))) h0
-  simp only [map_zero, zero_mul, Finset.sum_mul] at hmul
-  change ∑ i ∈ classOf i₀, MvPolynomial.eval z (c i) *
-      Complex.exp (MvPolynomial.eval z (P i) - MvPolynomial.eval z (P i₀)) = 0
-  rw [← hmul]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  have hRi : R i (rep (classOf i₀)) := by
-    have := hC_eq_classOf (classOf i₀) hC₀_mem (rep (classOf i₀)) (hrep_mem (classOf i₀) hC₀_mem)
-    rw [← this] at hi
-    exact (Finset.mem_filter.mp hi).2
-  obtain ⟨a, ha⟩ := hRi
-  have ha0 : (P i - P (rep (classOf i₀))).coeff 0 = a := by rw [ha, MvPolynomial.coeff_C]; simp
-  have hPe : MvPolynomial.eval z (P i) - MvPolynomial.eval z (P (rep (classOf i₀))) = a := by
-    rw [← map_sub, ha, MvPolynomial.eval_C]
-  rw [MvPolynomial.smul_eval, ha0, ← hPe]
-  change MvPolynomial.eval z (c i) *
-        Complex.exp (MvPolynomial.eval z (P i) - MvPolynomial.eval z (P i₀)) =
-      (Complex.exp (MvPolynomial.eval z (P i) - MvPolynomial.eval z (P (rep (classOf i₀)))) *
-        MvPolynomial.eval z (c i)) *
-      Complex.exp (MvPolynomial.eval z (P (rep (classOf i₀))) - MvPolynomial.eval z (P i₀))
-  rw [mul_comm (Complex.exp (MvPolynomial.eval z (P i) -
-        MvPolynomial.eval z (P (rep (classOf i₀))))),
-    mul_assoc, ← Complex.exp_add]
-  congr 2
-  ring
+  have h := congrArg (· * Complex.exp (-MvPolynomial.eval z (P i₀)))
+    (Complex.sum_eq_zero_of_sum_mvPolynomial_eval_mul_exp_eq_zero_of_mem_iff hsum i₀
+      (fun _ ↦ Finset.mem_filter) z)
+  rw [zero_mul, Finset.sum_mul] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [mul_assoc, ← Complex.exp_add, ← sub_eq_add_neg]
 
 /-- If an exponential-polynomial sum vanishes identically and `P i₀` differs by a non-constant
 polynomial from every `P j` (`j ∈ s \ {i₀}`), then `c i₀ = 0`. -/
@@ -737,18 +279,6 @@ theorem isTranscendentalEntireOn_two_cexp {n : ℕ} {a₁ a₂ : ℂ} (ha₁ : a
 
 /-! ### Section 2: Periodic and Difference Polynomial Rigidity -/
 
-private lemma eval_eval₂_fin {n : ℕ} (p : MvPolynomial (Fin n) ℂ)
-    (f : Fin n → Polynomial ℂ) (x : ℂ) :
-    (MvPolynomial.eval₂ Polynomial.C f p).eval x =
-      MvPolynomial.eval (fun i ↦ (f i).eval x) p := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simp
-  | add p₁ p₂ hp₁ hp₂ =>
-    rw [MvPolynomial.eval₂_add, Polynomial.eval_add, map_add, hp₁, hp₂]
-  | mul_X p₁ i hp₁ =>
-    rw [MvPolynomial.eval₂_mul, MvPolynomial.eval₂_X, Polynomial.eval_mul, map_mul,
-      MvPolynomial.eval_X, hp₁]
-
 /-- If a multivariate polynomial `P` satisfies `P(z + m • c) - P(z) = η` (`c ≠ 0`, `1 ≤ m`), then
 `P(z) = (∑ i, a i * z i) + Φ(z)` for some `a : Fin n → ℂ` and `c`-periodic polynomial `Φ`. -/
 theorem exists_linear_add_periodic_of_shift_sub_eq_const {n : ℕ} (P : MvPolynomial (Fin n) ℂ)
@@ -759,65 +289,12 @@ theorem exists_linear_add_periodic_of_shift_sub_eq_const {n : ℕ} (P : MvPolyno
       (∀ z : Fin n → ℂ, MvPolynomial.eval (z + c) Φ = MvPolynomial.eval z Φ) ∧
       ∀ z : Fin n → ℂ,
         MvPolynomial.eval z P = (∑ i : Fin n, a i * z i) + MvPolynomial.eval z Φ := by
-  classical
-  have hci : ∃ i₀ : Fin n, c i₀ ≠ 0 := by
-    by_contra h0
-    push Not at h0
-    apply hc
-    ext i
-    exact h0 i
-  obtain ⟨i₀, hi₀⟩ := hci
-  let a : Fin n → ℂ := fun i ↦ if i = i₀ then η / ((m : ℂ) * c i₀) else 0
-  let L : MvPolynomial (Fin n) ℂ := ∑ i : Fin n, MvPolynomial.C (a i) * MvPolynomial.X i
-  let Φ : MvPolynomial (Fin n) ℂ := P - L
-  have hL_eval : ∀ z : Fin n → ℂ, MvPolynomial.eval z L = ∑ i : Fin n, a i * z i := fun z ↦ by
-    simp [L]
-  have hLc : MvPolynomial.eval ((m : ℂ) • c) L = η := by
-    rw [hL_eval]
-    have hterm : ∀ i : Fin n, a i * ((m : ℂ) * c i) = if i = i₀ then η else 0 := fun i ↦ by
-      by_cases hi : i = i₀
-      · subst hi
-        have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-        simp only [a, ite_true]
-        field_simp [hm0, hi₀]
-      · simp [a, hi]
-    simp only [Pi.smul_apply, smul_eq_mul]
-    simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  have hΦ_m : ∀ z : Fin n → ℂ, MvPolynomial.eval (z + (m : ℂ) • c) Φ = MvPolynomial.eval z Φ :=
-    fun z ↦ by
-      have hz := hshift z
-      simp only [Φ, map_sub, hL_eval, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add,
-        Finset.sum_add_distrib]
-      have hsum_c : (∑ i : Fin n, a i * ((m : ℂ) * c i)) = η := by
-        simpa [hL_eval] using hLc
-      rw [hsum_c]
-      linear_combination hz
-  refine ⟨a, Φ, fun z ↦ ?_, fun z ↦ ?_⟩
-  · let q : Polynomial ℂ :=
-      MvPolynomial.eval₂ Polynomial.C
-        (fun i ↦ Polynomial.C (z i) + Polynomial.C (c i) * Polynomial.X) Φ
-    have hq_eval : ∀ t : ℂ, q.eval t = MvPolynomial.eval (z + t • c) Φ := fun t ↦ by
-      dsimp only [q]
-      rw [eval_eval₂_fin]
-      have hvec : (fun i : Fin n ↦
-          Polynomial.eval t (Polynomial.C (z i) + Polynomial.C (c i) * Polynomial.X)) =
-          z + t • c := by
-        ext i
-        simp only [Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_mul,
-          Polynomial.eval_X, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-        ring
-      rw [hvec]
-    have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hq_per : ∀ t : ℂ, q.eval (t + (m : ℂ)) = q.eval t := fun t ↦ by
-      rw [hq_eval, hq_eval, add_smul, ← add_assoc]
-      exact hΦ_m (z + t • c)
-    obtain ⟨b, hb⟩ := Polynomial.eq_C_of_shift_eq_self q hm0 hq_per
-    have h1 := congrArg (fun p : Polynomial ℂ ↦ p.eval 1) hb
-    have h0 := congrArg (fun p : Polynomial ℂ ↦ p.eval 0) hb
-    rw [hq_eval, one_smul] at h1
-    rw [hq_eval, zero_smul, add_zero] at h0
-    rw [h1, h0, Polynomial.eval_C, Polynomial.eval_C]
-  · simp [Φ, hL_eval]
+  have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hm)
+  obtain ⟨a, Φ, hΦ, _, hP⟩ :=
+    (MvPolynomial.forall_eval_add_sub_eval_eq_iff (smul_ne_zero hm0 hc)).mp hshift
+  refine ⟨a, Φ, MvPolynomial.isShiftInvariant_iff_forall_eval.mp
+    ((MvPolynomial.isShiftInvariant_smul_iff hm0).mp hΦ), fun z ↦ ?_⟩
+  simp [hP]
 
 /-- A multivariate polynomial `P` satisfying `P(z + m • c) + P(z) = η` (`1 ≤ m`) is constant. -/
 theorem eq_C_of_shift_add_eq_const {n : ℕ} (P : MvPolynomial (Fin n) ℂ)
@@ -825,46 +302,89 @@ theorem eq_C_of_shift_add_eq_const {n : ℕ} (P : MvPolynomial (Fin n) ℂ)
     (hshift : ∀ z : Fin n → ℂ,
       MvPolynomial.eval (z + (m : ℂ) • c) P + MvPolynomial.eval z P = η) :
     ∃ a : ℂ, P = MvPolynomial.C a := by
-  have h2m : ∀ z : Fin n → ℂ,
-      MvPolynomial.eval (z + ((2 * m : ℕ) : ℂ) • c) P = MvPolynomial.eval z P := fun z ↦ by
-    have h1 := hshift (z + (m : ℂ) • c)
-    have h2 := hshift z
-    have hadd : z + ((2 * m : ℕ) : ℂ) • c = (z + (m : ℂ) • c) + (m : ℂ) • c := by
-      ext i
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
-      ring
-    rw [hadd]
-    linear_combination h1 - h2
-  have hconst_val : ∀ z : Fin n → ℂ, MvPolynomial.eval z P = η / 2 := fun z ↦ by
-    let q : Polynomial ℂ :=
-      MvPolynomial.eval₂ Polynomial.C
-        (fun i ↦ Polynomial.C (z i) + Polynomial.C (c i) * Polynomial.X) P
-    have hq_eval : ∀ t : ℂ, q.eval t = MvPolynomial.eval (z + t • c) P := fun t ↦ by
-      dsimp only [q]
-      rw [eval_eval₂_fin]
-      have hvec : (fun i : Fin n ↦
-          Polynomial.eval t (Polynomial.C (z i) + Polynomial.C (c i) * Polynomial.X)) =
-          z + t • c := by
-        ext i
-        simp only [Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_mul,
-          Polynomial.eval_X, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  let _ := hm
+  have h2m : P.IsShiftInvariant (((2 * m : ℕ) : ℂ) • c) :=
+    MvPolynomial.isShiftInvariant_iff_forall_eval.mpr fun z ↦ by
+      have hadd : z + ((2 * m : ℕ) : ℂ) • c = (z + (m : ℂ) • c) + (m : ℂ) • c := by
+        ext i; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
         ring
-      rw [hvec]
-    have h2m0 : ((2 * m : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hq_per : ∀ t : ℂ, q.eval (t + ((2 * m : ℕ) : ℂ)) = q.eval t := fun t ↦ by
-      rw [hq_eval, hq_eval, add_smul, ← add_assoc]
-      exact h2m (z + t • c)
-    obtain ⟨b, hb⟩ := Polynomial.eq_C_of_shift_eq_self q h2m0 hq_per
-    have hm_val := congrArg (fun p : Polynomial ℂ ↦ p.eval (m : ℂ)) hb
-    have h0_val := congrArg (fun p : Polynomial ℂ ↦ p.eval 0) hb
-    rw [hq_eval] at hm_val
-    rw [hq_eval, zero_smul, add_zero] at h0_val
-    have hsum_z := hshift z
-    rw [hm_val, h0_val, Polynomial.eval_C, Polynomial.eval_C] at hsum_z
-    rw [h0_val, Polynomial.eval_C]
-    linear_combination hsum_z / 2
+      rw [hadd]; linear_combination hshift (z + (m : ℂ) • c) - hshift z
+  have hm_per : ∀ z : Fin n → ℂ, MvPolynomial.eval (z + (m : ℂ) • c) P = MvPolynomial.eval z P :=
+    fun z ↦ by
+      have hsmul := MvPolynomial.isShiftInvariant_iff_forall_smul.mp h2m z (2 : ℂ)⁻¹
+      have hvec : (2 : ℂ)⁻¹ • (((2 * m : ℕ) : ℂ) • c) = (m : ℂ) • c := by
+        ext i; simp only [Pi.smul_apply, smul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]; ring
+      rwa [hvec] at hsmul
   refine ⟨η / 2, MvPolynomial.funext fun z ↦ ?_⟩
-  rw [hconst_val z, MvPolynomial.eval_C]
+  rw [MvPolynomial.eval_C]; linear_combination (hshift z - hm_per z) / 2
+
+private noncomputable def expPolyDerivStep (q c : Polynomial ℂ) : Polynomial ℂ :=
+  Polynomial.derivative c + c * Polynomial.derivative q
+
+private lemma iteratedDeriv_mul_cexp_eval (q c : Polynomial ℂ) (k : ℕ) (z : ℂ) :
+    iteratedDeriv k (fun w ↦ c.eval w * Complex.exp (q.eval w)) z =
+      ((expPolyDerivStep q)^[k] c).eval z * Complex.exp (q.eval z) := by
+  induction k generalizing z with
+  | zero => simp
+  | succ k ih =>
+    rw [iteratedDeriv_succ, iterate_succ_apply']
+    have hfun : (iteratedDeriv k (fun w ↦ c.eval w * Complex.exp (q.eval w))) =
+        fun w ↦ Polynomial.eval w ((expPolyDerivStep q)^[k] c) * Complex.exp (q.eval w) := by
+      ext w; exact ih w
+    rw [hfun]
+    have hdc : HasDerivAt (fun w ↦ ((expPolyDerivStep q)^[k] c).eval w)
+        ((Polynomial.derivative ((expPolyDerivStep q)^[k] c)).eval z) z :=
+      ((expPolyDerivStep q)^[k] c).hasDerivAt z
+    have hdq : HasDerivAt (fun w ↦ Complex.exp (q.eval w))
+        (Complex.exp (q.eval z) * (Polynomial.derivative q).eval z) z :=
+      (Complex.hasDerivAt_exp (q.eval z)).comp z (q.hasDerivAt z)
+    rw [(hdc.fun_mul hdq).deriv, expPolyDerivStep]
+    simp only [Polynomial.eval_add, Polynomial.eval_mul]; ring
+
+private lemma expPolyDerivStep_ne_zero_and_natDegree {q c : Polynomial ℂ}
+    (hq : 1 ≤ q.natDegree) (hc : c ≠ 0) :
+    expPolyDerivStep q c ≠ 0 ∧
+      (expPolyDerivStep q c).natDegree = c.natDegree + (q.natDegree - 1) := by
+  have hq'_ne : Polynomial.derivative q ≠ 0 := by
+    intro h0
+    have hC := Polynomial.eq_C_of_derivative_eq_zero h0
+    have hdeg : q.natDegree = 0 := by rw [hC, Polynomial.natDegree_C]
+    omega
+  have hq'_deg : (Polynomial.derivative q).natDegree = q.natDegree - 1 := by
+    rw [Polynomial.natDegree_derivative]
+  have hmul_ne : c * Polynomial.derivative q ≠ 0 := mul_ne_zero hc hq'_ne
+  have hmul_deg : (c * Polynomial.derivative q).natDegree = c.natDegree + (q.natDegree - 1) := by
+    rw [Polynomial.natDegree_mul hc hq'_ne, hq'_deg]
+  by_cases hc'_zero : Polynomial.derivative c = 0
+  · refine ⟨by simpa [expPolyDerivStep, hc'_zero] using hmul_ne, ?_⟩
+    simpa [expPolyDerivStep, hc'_zero] using hmul_deg
+  · have hc_pos : 1 ≤ c.natDegree := by
+      by_contra hlt; push Not at hlt
+      have h0 : c.natDegree = 0 := by omega
+      rw [Polynomial.eq_C_of_natDegree_eq_zero h0, Polynomial.derivative_C] at hc'_zero
+      exact hc'_zero rfl
+    have hlt_deg :
+        (Polynomial.derivative c).natDegree < (c * Polynomial.derivative q).natDegree := by
+      rw [Polynomial.natDegree_derivative, hmul_deg]; omega
+    refine ⟨?_, ?_⟩
+    · intro h0
+      have hdeg := Polynomial.natDegree_add_eq_right_of_natDegree_lt hlt_deg
+      change (expPolyDerivStep q c).natDegree = (c * Polynomial.derivative q).natDegree at hdeg
+      rw [h0, Polynomial.natDegree_zero] at hdeg; omega
+    · exact (Polynomial.natDegree_add_eq_right_of_natDegree_lt hlt_deg).trans hmul_deg
+
+private lemma iterate_expPolyDerivStep_ne_zero_and_natDegree {q c : Polynomial ℂ}
+    (hq : 1 ≤ q.natDegree) (hc : c ≠ 0) (k : ℕ) :
+    (expPolyDerivStep q)^[k] c ≠ 0 ∧
+      ((expPolyDerivStep q)^[k] c).natDegree = c.natDegree + k * (q.natDegree - 1) := by
+  induction k with
+  | zero => simp [hc]
+  | succ k ih =>
+    rw [iterate_succ_apply']
+    obtain ⟨hne, hdeg⟩ := expPolyDerivStep_ne_zero_and_natDegree hq ih.1
+    refine ⟨hne, ?_⟩
+    rw [hdeg, ih.2, Nat.succ_mul]; omega
+
 
 /-- **Partial differential rigidity for bivariate exponential polynomials**: if `1 ≤ k` and
 `(partialDeriv 0)^[k] (exp ∘ eval · P) = C • (exp ∘ eval · P)`, then `P` is affine in `z 0`:
@@ -905,21 +425,14 @@ theorem eq_affine_finTwo_of_iterate_partialDeriv_cexp {k : ℕ} (hk : 1 ≤ k)
     exact hgen k
   have hR_pow : ∀ z : Fin 2 → ℂ, (MvPolynomial.eval z R) ^ k = C := by
     intro z
-    let q : Polynomial ℂ :=
-      MvPolynomial.eval₂ Polynomial.C ![Polynomial.X, Polynomial.C (z 1)] P
+    let q : Polynomial ℂ := MvPolynomial.mvToLine ![0, z 1] ![1, 0] P
     have hq_eval : ∀ s : ℂ, q.eval s = MvPolynomial.eval ![s, z 1] P := fun s ↦ by
-      dsimp only [q]
-      rw [eval_eval₂_fin]
-      have hvec : (fun i : Fin 2 ↦
-          Polynomial.eval s (![Polynomial.X, Polynomial.C (z 1)] i)) =
-          ![s, z 1] := by
-        ext i
-        fin_cases i <;> simp
-      rw [hvec]
-    have hstep_C : (Polynomial.expPolyDerivStep q)^[k] 1 = Polynomial.C C := by
+      rw [MvPolynomial.eval_mvToLine]
+      exact congrArg (fun v ↦ MvPolynomial.eval v P) (by ext i; fin_cases i <;> simp)
+    have hstep_C : (expPolyDerivStep q)^[k] 1 = Polynomial.C C := by
       apply Polynomial.funext
       intro w
-      have h1 := Polynomial.iteratedDeriv_mul_cexp_eval q 1 k w
+      have h1 := iteratedDeriv_mul_cexp_eval q 1 k w
       simp only [Polynomial.eval_one, one_mul] at h1
       have h2 := hiter_cexp (z 1) w
       have hfn : (fun s : ℂ ↦ Complex.exp (Polynomial.eval s q)) =
@@ -933,7 +446,7 @@ theorem eq_affine_finTwo_of_iterate_partialDeriv_cexp {k : ℕ} (hk : 1 ≤ k)
       by_contra hgt
       push Not at hgt
       have h1 : 1 ≤ q.natDegree := by omega
-      have hnd := (Polynomial.iterate_expPolyDerivStep_ne_zero_and_natDegree h1 one_ne_zero k).2
+      have hnd := (iterate_expPolyDerivStep_ne_zero_and_natDegree h1 one_ne_zero k).2
       rw [hstep_C, Polynomial.natDegree_C, Polynomial.natDegree_one, zero_add] at hnd
       have : k * (q.natDegree - 1) = 0 := hnd.symm
       rcases mul_eq_zero.mp this with hk0 | hq0
@@ -946,12 +459,12 @@ theorem eq_affine_finTwo_of_iterate_partialDeriv_cexp {k : ℕ} (hk : 1 ≤ k)
       rw [hq_aff]
       simp
     have hstep_eval :
-        ∀ j : ℕ, (Polynomial.expPolyDerivStep q)^[j] 1 = Polynomial.C ((q.coeff 1) ^ j) := by
+        ∀ j : ℕ, (expPolyDerivStep q)^[j] 1 = Polynomial.C ((q.coeff 1) ^ j) := by
       intro j
       induction j with
       | zero => simp
       | succ j ih =>
-        rw [iterate_succ_apply', ih, Polynomial.expPolyDerivStep, Polynomial.derivative_C,
+        rw [iterate_succ_apply', ih, expPolyDerivStep, Polynomial.derivative_C,
           zero_add, hq_deriv, ← map_mul, pow_succ]
     have hcoeff_pow : (q.coeff 1) ^ k = C := by
       have := congrArg (fun p : Polynomial ℂ ↦ p.eval 0) (hstep_eval k)
@@ -976,17 +489,9 @@ theorem eq_affine_finTwo_of_iterate_partialDeriv_cexp {k : ℕ} (hk : 1 ≤ k)
     exact hcoeff_pow
   have hR_const : ∃ a₀ : ℂ, R = MvPolynomial.C a₀ := by
     refine ⟨MvPolynomial.eval 0 R, MvPolynomial.funext fun z ↦ ?_⟩
-    let r0 : Polynomial ℂ :=
-      MvPolynomial.eval₂ Polynomial.C (fun i ↦ Polynomial.C (z i) * Polynomial.X) R
+    let r0 : Polynomial ℂ := MvPolynomial.mvToLine 0 z R
     have hr0_eval : ∀ t : ℂ, r0.eval t = MvPolynomial.eval (t • z) R := fun t ↦ by
-      dsimp only [r0]
-      rw [eval_eval₂_fin]
-      have hvec : (fun i : Fin 2 ↦ Polynomial.eval t (Polynomial.C (z i) * Polynomial.X)) =
-          t • z := by
-        ext i
-        simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X, Pi.smul_apply,
-          smul_eq_mul, mul_comm]
-      rw [hvec]
+      simp [r0]
     have hr0_pow : r0 ^ k = Polynomial.C C := by
       apply Polynomial.funext
       intro t
@@ -1024,17 +529,10 @@ theorem eq_affine_finTwo_of_iterate_partialDeriv_cexp {k : ℕ} (hk : 1 ≤ k)
     rw [hr0_eval 0, zero_smul] at h0
     rw [h1, h0, MvPolynomial.eval_C, Polynomial.eval_C, Polynomial.eval_C]
   obtain ⟨a₀, ha₀⟩ := hR_const
-  let Q : Polynomial ℂ :=
-    MvPolynomial.eval₂ Polynomial.C ![(0 : Polynomial ℂ), Polynomial.X] P
+  let Q : Polynomial ℂ := MvPolynomial.mvToLine 0 ![0, 1] P
   have hQ_eval : ∀ w : ℂ, Q.eval w = MvPolynomial.eval ![0, w] P := fun w ↦ by
-    dsimp only [Q]
-    rw [eval_eval₂_fin]
-    have hvec : (fun i : Fin 2 ↦
-        Polynomial.eval w (![(0 : Polynomial ℂ), Polynomial.X] i)) =
-        ![0, w] := by
-      ext i
-      fin_cases i <;> simp
-    rw [hvec]
+    rw [MvPolynomial.eval_mvToLine]
+    exact congrArg (fun v ↦ MvPolynomial.eval v P) (by ext i; fin_cases i <;> simp)
   refine ⟨a₀, Q, ?_, fun z ↦ ?_⟩
   · have h := hR_pow 0
     rw [ha₀, MvPolynomial.eval_C] at h

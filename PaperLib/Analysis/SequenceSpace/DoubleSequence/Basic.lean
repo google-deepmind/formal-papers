@@ -72,6 +72,8 @@ convergence, oscillation divergence, and equal iterated limits without Pringshei
   50–73, `doi:10.1090/s0002-9947-1926-1501332-5`.
 * J. Boos and P. Cass, *Classical and Modern Methods in Summability*, Oxford University Press
   (2000), `doi:10.1093/oso/9780198501657.001.0001`.
+* Rahul Mondal, Nesar Hossain, *Rough Statistical Convergence of Double Sequences in
+  Probabilistic Normed Spaces*, arXiv:2302.11142 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

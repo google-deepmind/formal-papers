@@ -4,7 +4,10 @@ public import PaperLib.Analysis.FractionalSobolev.HarmonicActionTaylor
 
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Orbital Stability of Harmonic Fractional NLS Ground States
@@ -31,7 +34,7 @@ This module proves the Grillakis–Shatah–Strauss orbital stability criterion
   fractional Schrödinger equation*, J. Evol. Equ. **21** (2021), 671–697, Theorem 1.
 
 *:
-  * `\label{thm:hos-stability}`: `orbitalStable_of_neg_slope`.
+  * `orbitalStable_of_neg_slope`.
 -/
 
 public section

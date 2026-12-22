@@ -10,7 +10,7 @@ import PaperLib.AlgebraicGeometry.Morphisms.Projective
 /-!
 # The Serre--Grothendieck Embedding Theorem and Quasi-Projectivity
 
-Let $R$ be a commutative ring and let $p : X \to \mathrm{Spec}\,R$ be an $R$-scheme. While
+Let $R$ be a commutative ring and let $p: X \to \mathrm{Spec}\,R$ be an $R$-scheme. While
 ampleness of a Picard class $a \in \mathrm{Pic}(X)$ is an intrinsic open-covering condition on all
 positive powers $a^n$, very ampleness over $R$ embeds $X$ into a single projective space
 $\mathbb{P}^n_R$. The **Serre--Grothendieck theorem**
@@ -22,20 +22,20 @@ bridges the two notions whenever $X$ is quasi-compact and locally of finite type
    class $a \cdot [\mathcal{G}]$) very ample over $R$, via a finite generating subcover of
    $\mathcal{G}$, the graph-product immersion into
    $\mathbb{P}^n_R \times_{\mathrm{Spec}\,R} \mathbb{P}^\ell_R$, and `segreEmbedding`.
-2. **Affine finite-type chart criterion (`\label{thm:lb-ample-power-very-ample}`(a))**: if $X$ is
+2. **Affine finite-type chart criterion ( (a))**: if $X$ is
    quasi-compact and covered by finitely many affine nonvanishing loci $X_{s_k}$ of global sections
    $s_k \in \Gamma(X, \mathcal{L})$ whose coordinate rings $\Gamma(X, X_{s_k})$ are finitely
    generated $R$-algebras, then there exists $m \ge 1$ such that $\mathcal{L}^{\otimes m}$ is very
    ample over $R$.
 3. **Asymptotic very ampleness and morphism consequences
-   (`\label{thm:lb-ample-power-very-ample}`(b))**: when $p : X \to \mathrm{Spec}\,R$ is locally of
+   ( (b))**: when $p: X \to \mathrm{Spec}\,R$ is locally of
    finite type,
    * $X$ is quasi-compact and $a \in \mathrm{Pic}(X)$ is ample if and only if there exists
      $m \ge 1$ such that $a^m$ is very ample over $R$;
    * when $a$ is ample, there exists $N \ge 1$ such that $a^n$ is very ample over $R$ for **every**
      integer $n \ge N$;
    * any $R$-scheme locally of finite type carrying an ample Picard class has quasi-projective
-     structure morphism $p : X \to \mathrm{Spec}\,R$, and when $p$ is proper it is projective
+     structure morphism $p: X \to \mathrm{Spec}\,R$, and when $p$ is proper it is projective
      (`IsProjective p` and `X.IsProjectiveOver R`).
 
 ## Main declarations
@@ -61,6 +61,11 @@ All declarations live in namespace `TauCeti.AlgebraicGeometry`:
   `LineBundleClass.IsAmple.isProjective_over`, and
   `LineBundleClass.IsAmple.isProjectiveOver`.
 * `exists_nontrivial_projective_and_forall_ge_pow_isVeryAmple_rat`.
+
+## References
+
+* Philip Engel, Salim Tayou, *On the non-abelian Hodge locus I*, arXiv:2305.00943 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,7 +99,7 @@ theorem InvertibleSheaf.IsGloballyGenerated.exists_fin_isGeneratingSectionFamily
     (fun x ↦ (G.obj.nonvanishingLocus (sec x)).isOpen)
     (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hsec x⟩)
   let e := F.equivFin
-  refine ⟨F.card, fun j ↦ Fin.lastCases 0 (fun i ↦ sec (e.symm i).1) j, ?_⟩
+  refine ⟨F.card, fun j ↦ Fin.lastCases 0 (fun i ↦ sec (e.symm i).val) j, ?_⟩
   rw [isGeneratingSectionFamily_iff_forall]
   intro x
   obtain ⟨y, hyF, hxy⟩ := Set.mem_iUnion₂.mp (hF (Set.mem_univ x))
@@ -105,7 +110,7 @@ theorem InvertibleSheaf.IsGloballyGenerated.exists_fin_isGeneratingSectionFamily
 /-- **Twisting a very ample class by a globally generated sheaf**: on a quasi-compact $R$-scheme
 $X$, if $a \in \mathrm{Pic}(X)$ is very ample over $R$ and $\mathcal{G}$ is globally generated on
 $X$, then $a \cdot [\mathcal{G}]$ is very ample over $R$
-(`\label{thm:lb-ample-power-very-ample}` proof). -/
+( proof). -/
 theorem LineBundleClass.IsVeryAmple.mul_of_isGloballyGenerated [CompactSpace X]
     {a : LineBundleClass X} (ha : a.IsVeryAmple R) {G : InvertibleSheaf X}
     (hG : G.IsGloballyGenerated) :
@@ -264,7 +269,7 @@ private lemma npow_ext_section_eq {X : Scheme.{u}} (L : InvertibleSheaf X) {k d 
     InvertibleSheaf.tensorPowLeftSection_smul_right, Scheme.Modules.Hom.app_smul,
     tmulSection_trivial_one_eq_npowSection, InvertibleSheaf.map_npowSection]
 
-/-- **Serre--Grothendieck Theorem, Part (a)** (`\label{thm:lb-ample-power-very-ample}`(a), general
+/-- **Serre--Grothendieck Theorem, Part (a)** ( (a), general
 finite-index form): let $X$ be a quasi-compact $R$-scheme and let $\mathcal{L}$ be an invertible
 $\mathcal{O}_X$-module admitting a finite family of global sections $(s_k)_{k \in \iota}$ whose
 nonvanishing loci $X_{s_k}$ cover $X$, are affine opens, and have finitely generated coordinate
@@ -298,9 +303,9 @@ theorem InvertibleSheaf.exists_npow_isVeryAmple_of_finite_cover (R : Type u) [Co
   have hext (p : P) : ∃ (kp : ℕ) (_ : 1 ≤ kp) (u : Γ((L.tensorPowLeft O kp).obj, ⊤)),
       (L.tensorPowLeft O kp).obj.presheaf.map (U p.1).leTop.op u =
         L.tensorPowLeftSection O kp (U p.1) (L.obj.presheaf.map (U p.1).leTop.op (s p.1))
-          (p.2.1 • (InvertibleSheaf.trivialObjIsoUnit X).inv.app (U p.1) (1 : Γ(X, U p.1))) := by
+          (p.2.val • (InvertibleSheaf.trivialObjIsoUnit X).inv.app (U p.1) (1 : Γ(X, U p.1))) := by
     obtain ⟨kp, hkp, u, hu, -⟩ := L.exists_tensorPowLeftSection_nonvanishingLocus_eq O (s p.1)
-      (p.2.1 • (InvertibleSheaf.trivialObjIsoUnit X).inv.app (U p.1) (1 : Γ(X, U p.1)))
+      (p.2.val • (InvertibleSheaf.trivialObjIsoUnit X).inv.app (U p.1) (1 : Γ(X, U p.1)))
     exact ⟨kp, hkp, u, hu⟩
   choose kp hkp u₀ hu₀ using hext
   let m : ℕ := Finset.univ.sup kp + 1
@@ -315,7 +320,7 @@ theorem InvertibleSheaf.exists_npow_isVeryAmple_of_finite_cover (R : Type u) [Co
         (iterTmulLeft L (m - kp p) ⊤ (s p.1) (u₀ p)))
   have hextSec_res (p : P) :
       (L.npow m).obj.presheaf.map (U p.1).leTop.op (extSec p) =
-        p.2.1 • (L.npow m).obj.presheaf.map (U p.1).leTop.op (L.npowSection m ⊤ (s p.1)) := by
+        p.2.val • (L.npow m).obj.presheaf.map (U p.1).leTop.op (L.npowSection m ⊤ (s p.1)) := by
     have hstep := npow_ext_section_eq L (d := m - kp p) (hu₀ p)
     have hq_eq : kp p + (m - kp p) = m := Nat.add_sub_of_le (hkp_le p)
     have hcast : ∀ (q₁ q₂ : ℕ) (hq : q₁ = q₂) (x : Γ((L.npow q₁).obj, ⊤)),
@@ -376,7 +381,7 @@ theorem InvertibleSheaf.exists_npow_isVeryAmple_of_finite_cover (R : Type u) [Co
       ((X.baseRingToStructurePresheaf R).app (op Uk')).hom.toAlgebra
     let chartAlg : MvPolynomial (Fin N) R →ₐ[R] Γ(X, Uk') :=
       MvPolynomial.aeval (fun j : Fin N ↦
-        (L.npow m).sectionRatio (fam a₀) (fam (a₀.succAbove j)) le_rfl)
+        (L.npow m).sectionRatio (fun x ↦ x) (fam a₀) (fam (a₀.succAbove j)))
     let ρ : Γ(X, U k) →ₐ[R] Γ(X, Uk') :=
       { toRingHom := (X.presheaf.map (eqToHom hUk_eq).op).hom
         commutes' := fun r ↦
@@ -388,7 +393,7 @@ theorem InvertibleSheaf.exists_npow_isVeryAmple_of_finite_cover (R : Type u) [Co
           (X.presheaf.map (eqToHom hUk_eq.symm).op y) = y
         rw [← ConcreteCategory.comp_apply, ← X.presheaf.map_comp, ← op_comp, eqToHom_trans,
           eqToHom_refl, op_id, X.presheaf.map_id, ConcreteCategory.id_apply]⟩
-    have hgen_hit (g : G k) : ρ g.1 ∈ chartAlg.range := by
+    have hgen_hit (g : G k) : ρ g.val ∈ chartAlg.range := by
       let p : P := ⟨k, g⟩
       let a₁ := eIdx (some (Sum.inr p))
       have ha₁_ne : a₁ ≠ a₀ := fun h ↦ by
@@ -396,17 +401,18 @@ theorem InvertibleSheaf.exists_npow_isVeryAmple_of_finite_cover (R : Type u) [Co
         cases h'
       obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq ha₁_ne
       refine ⟨MvPolynomial.X j, ?_⟩
-      change chartAlg (MvPolynomial.X j) = ρ g.1
+      change chartAlg (MvPolynomial.X j) = ρ g.val
       rw [MvPolynomial.aeval_X, hj, hfam_inr]
       symm
-      refine (L.npow m).eq_sectionRatio_of_smul_eq (fam a₀) (extSec p) le_rfl ?_
+      refine ((L.npow m).eq_sectionRatio_iff (fun x ↦ x) (fam a₀) (extSec p) (ρ g.val)).mpr ?_
+      rw [InvertibleSheaf.sectionOnNonvanishing_def, InvertibleSheaf.sectionOnNonvanishing_def]
       have hres_eq (w : Γ((L.npow m).obj, ⊤)) :
           (L.npow m).obj.presheaf.map Uk'.leTop.op w =
             (L.npow m).obj.presheaf.map (eqToHom hUk_eq).op
               ((L.npow m).obj.presheaf.map (U k).leTop.op w) := by
         rw [← Functor.map_comp_apply, ← op_comp, Subsingleton.elim (_ ≫ _) _]
       rw [hres_eq (fam a₀), hres_eq (extSec p), hextSec_res p, (L.npow m).obj.map_smul]
-      exact congrArg (ρ g.1 • ·)
+      exact congrArg (ρ g.val • ·)
         (congrArg ((L.npow m).obj.presheaf.map (eqToHom hUk_eq).op)
           (congrArg ((L.npow m).obj.presheaf.map (U k).leTop.op) (hfam_inl k)))
     have hsub : Algebra.adjoin R (ρ '' (G k : Set Γ(X, U k))) ≤ chartAlg.range :=
@@ -425,7 +431,7 @@ theorem InvertibleSheaf.exists_npow_isVeryAmple_of_finite_cover (R : Type u) [Co
     ⟨N, fam, hfam_gen, hImm⟩⟩
 
 /-- `Fin r`-indexed specialization of `exists_npow_isVeryAmple_of_finite_cover`, matching the
-presentation $X_{s_1}, \dots, X_{s_r}$ of `\label{thm:lb-ample-power-very-ample}`(a). -/
+presentation $X_{s_1}, \dots, X_{s_r}$ of (a). -/
 theorem InvertibleSheaf.exists_npow_isVeryAmple_of_fin_cover (R : Type u) [CommRing R]
     {X : Scheme.{u}} [Scheme.Over X (Spec (.of R))] [CompactSpace X] (L : InvertibleSheaf X)
     {r : ℕ} (s : Fin r → Γ(L.obj, ⊤))
@@ -456,7 +462,7 @@ section AmpleEquivAndAsymptotic
 variable (R : Type u) [CommRing R] {X : Scheme.{u}} [Scheme.Over X (Spec (.of R))]
 
 /-- **Asymptotic very ampleness for ample Picard classes**
-(`\label{thm:lb-ample-power-very-ample}`(b)): if $p : X \to \mathrm{Spec}\,R$ is locally of finite
+( (b)): if $p: X \to \mathrm{Spec}\,R$ is locally of finite
 type and $a \in \mathrm{Pic}(X)$ is ample, then there exists an integer $N \ge 1$ such that $a^n$
 is very ample over $R$ for **every** integer $n \ge N$. -/
 theorem LineBundleClass.IsAmple.exists_forall_ge_pow_isVeryAmple
@@ -472,13 +478,13 @@ theorem LineBundleClass.IsAmple.exists_forall_ge_pow_isVeryAmple
     (fun x : X ↦ (L_d.obj.nonvanishingLocus (sec x) : Set X))
     (fun x ↦ (L_d.obj.nonvanishingLocus (sec x)).isOpen)
     (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hsec_mem x⟩)
-  have hFcov : ⨆ z : F, L_d.obj.nonvanishingLocus (sec z.1) = ⊤ :=
+  have hFcov : ⨆ z : F, L_d.obj.nonvanishingLocus (sec z.val) = ⊤ :=
     top_unique fun x _ ↦ by
       obtain ⟨z, hzF, hxz⟩ := Set.mem_iUnion₂.mp (hF (Set.mem_univ x))
       exact Opens.mem_iSup.mpr ⟨⟨z, hzF⟩, hxz⟩
   obtain ⟨m₀, hm₀, hm₀_va⟩ := L_d.exists_npow_isVeryAmple_of_finite_cover R
-    (fun z : F ↦ sec z.1) hFcov (fun z ↦ hsec_aff z.1)
-    (fun z ↦ finiteType_baseRingToStructurePresheaf_of_isAffineOpen R (hsec_aff z.1))
+    (fun z : F ↦ sec z.val) hFcov (fun z ↦ hsec_aff z.val)
+    (fun z ↦ finiteType_baseRingToStructurePresheaf_of_isAffineOpen R (hsec_aff z.val))
   have hva_base : (a ^ (M₀ * m₀)).IsVeryAmple R := by
     have hclass : LineBundleClass.mk (L_d.npow m₀) = a ^ (M₀ * m₀) := by
       rw [InvertibleSheaf.mk_npow, hL_d, ← pow_mul]
@@ -504,7 +510,7 @@ theorem InvertibleSheaf.IsAmple.exists_forall_ge_npow_isVeryAmple
   rw [← LineBundleClass.isVeryAmple_mk_iff, InvertibleSheaf.mk_npow]
   exact hpow n hn
 
-/-- **Serre--Grothendieck Equivalence** (`\label{thm:lb-ample-power-very-ample}`(b), unconditional
+/-- **Serre--Grothendieck Equivalence** ( (b), unconditional
 base ring): when $X \to \mathrm{Spec}\,R$ is locally of finite type, $a \in \mathrm{Pic}(X)$ is
 ample if and only if $X$ is quasi-compact and some positive power $a^m$ ($m \ge 1$) is very ample
 over $R$. -/
@@ -520,7 +526,7 @@ theorem LineBundleClass.isAmple_iff_compactSpace_and_exists_pow_isVeryAmple
 
 /-- On a quasi-compact scheme $X$ locally of finite type over $R$, a Picard class $a \in
 \mathrm{Pic}(X)$ is ample if and only if some positive power $a^m$ ($m \ge 1$) is very ample over
-$R$ (`\label{thm:lb-ample-power-very-ample}`(b)). -/
+$R$ ( (b)). -/
 theorem LineBundleClass.isAmple_iff_exists_pow_isVeryAmple [CompactSpace X]
     [LocallyOfFiniteType (X ↘ Spec (.of R))] (a : LineBundleClass X) :
     a.IsAmple ↔ ∃ m : ℕ, 1 ≤ m ∧ (a ^ m).IsVeryAmple R := by
@@ -573,7 +579,7 @@ variable {R : Type u} [CommRing R] {X : Scheme.{u}} [Scheme.Over X (Spec (.of R)
 
 /-- On a quasi-compact $R$-scheme $X$, existence of any very ample Picard class over $R$ implies
 that the structure morphism $X \to \mathrm{Spec}\,R$ is quasi-projective
-(`\label{thm:lb-ample-power-very-ample}`(b)). -/
+( (b)). -/
 theorem LineBundleClass.IsVeryAmple.isQuasiProjective_over [CompactSpace X] {a : LineBundleClass X}
     (ha : a.IsVeryAmple R) : IsQuasiProjective (X ↘ Spec (.of R)) := by
   obtain ⟨n, i, _, _, -⟩ := ha
@@ -587,7 +593,7 @@ theorem LineBundleClass.IsVeryAmple.isQuasiProjective_over [CompactSpace X] {a :
 
 /-- On a proper $R$-scheme $X$, existence of any very ample Picard class over $R$ implies that the
 structure morphism $X \to \mathrm{Spec}\,R$ is projective
-(`\label{thm:lb-ample-power-very-ample}`(b)). -/
+( (b)). -/
 theorem LineBundleClass.IsVeryAmple.isProjective_over [IsProper (X ↘ Spec (.of R))]
     {a : LineBundleClass X} (ha : a.IsVeryAmple R) : IsProjective (X ↘ Spec (.of R)) := by
   obtain ⟨n, i, _, _, -⟩ := (LineBundleClass.isVeryAmple_iff_exists_isClosedImmersion R).mp ha
@@ -602,8 +608,8 @@ theorem LineBundleClass.IsVeryAmple.isProjectiveOver [IsProper (X ↘ Spec (.of 
   have := ha.isProjective_over
   exact IsProjective.isProjectiveOver R X
 
-/-- **Quasi-projectivity from ampleness** (`\label{thm:lb-ample-power-very-ample}`(b)): if
-$p : X \to \mathrm{Spec}\,R$ is locally of finite type and $X$ carries an ample Picard class $a$,
+/-- **Quasi-projectivity from ampleness** ( (b)): if
+$p: X \to \mathrm{Spec}\,R$ is locally of finite type and $X$ carries an ample Picard class $a$,
 then $p$ is quasi-projective. -/
 theorem LineBundleClass.IsAmple.isQuasiProjective_over [LocallyOfFiniteType (X ↘ Spec (.of R))]
     {a : LineBundleClass X} (ha : a.IsAmple) : IsQuasiProjective (X ↘ Spec (.of R)) := by
@@ -611,8 +617,8 @@ theorem LineBundleClass.IsAmple.isQuasiProjective_over [LocallyOfFiniteType (X �
   obtain ⟨N, -, hpow⟩ := ha.exists_forall_ge_pow_isVeryAmple R
   exact (hpow N le_rfl).isQuasiProjective_over
 
-/-- **Projectivity from ampleness and properness** (`\label{thm:lb-ample-power-very-ample}`(b)):
-if $p : X \to \mathrm{Spec}\,R$ is proper and $X$ carries an ample Picard class $a$, then $p$ is
+/-- **Projectivity from ampleness and properness** ( (b)):
+if $p: X \to \mathrm{Spec}\,R$ is proper and $X$ carries an ample Picard class $a$, then $p$ is
 projective (`IsProjective (X ↘ Spec (.of R))`). -/
 theorem LineBundleClass.IsAmple.isProjective_over [IsProper (X ↘ Spec (.of R))]
     {a : LineBundleClass X} (ha : a.IsAmple) : IsProjective (X ↘ Spec (.of R)) := by
@@ -622,9 +628,8 @@ theorem LineBundleClass.IsAmple.isProjective_over [IsProper (X ↘ Spec (.of R))
 /-- `Scheme.IsProjectiveOver` form of `LineBundleClass.IsAmple.isProjective_over`: any proper
 $R$-scheme admitting an ample Picard class is projective over $R$. -/
 theorem LineBundleClass.IsAmple.isProjectiveOver [IsProper (X ↘ Spec (.of R))]
-    {a : LineBundleClass X} (ha : a.IsAmple) : X.IsProjectiveOver R := by
-  have := ha.isProjective_over (R := R)
-  exact IsProjective.isProjectiveOver R X
+    {a : LineBundleClass X} (ha : a.IsAmple) : X.IsProjectiveOver R :=
+  Scheme.IsProjectiveOver.of_isAmple R ha
 
 end MorphismConsequences
 
@@ -645,7 +650,7 @@ theorem exists_nontrivial_projective_and_forall_ge_pow_isVeryAmple_rat :
       ⟨Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule ℚ (Fin 2 → ℚ)) 1,
         inferInstance⟩ : LineBundleClass (projectiveLine ℚ)).IsAmple :=
     projectiveLine.isAmple_twistingSheaf_one ℚ
-  exact ⟨nontrivial_projectiveLine ℚ, ha.isProjectiveOver, _, ha,
+  exact ⟨nontrivial_projectiveLine ℚ, Scheme.IsProjectiveOver.of_isAmple ℚ ha, _, ha,
     ha.exists_forall_ge_pow_isVeryAmple ℚ⟩
 
 end Witnesses

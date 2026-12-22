@@ -46,7 +46,7 @@ non-tautology witnesses on $\mathbb{R}$ and `TopologicalSpace.CocountableSetNat`
 
 ## Source correspondence
 
-- Definition (`\label{def:topological_cardinal_invariants}`):
+- Definition:
   `TopologicalSpace.piWeight`, `TopologicalSpace.piWeight_def`,
   `TopologicalSpace.topologicalWeight`, `TopologicalSpace.topologicalWeight_def`,
   `TopologicalSpace.topologicalDensity`, `TopologicalSpace.topologicalDensity_def`,
@@ -57,7 +57,7 @@ non-tautology witnesses on $\mathbb{R}$ and `TopologicalSpace.CocountableSetNat`
   `TopologicalSpace.cellularity`, `TopologicalSpace.cellularity_def`,
   `TopologicalSpace.cellularityHat`, `TopologicalSpace.cellularityHat_def`,
   `TopologicalSpace.isCellularFamily_pair_real`, `TopologicalSpace.not_isCellularFamily_pair_real`
-- Theorem (`\label{thm:cardinal_invariants_inequalities_and_invariance}`):
+- Theorem:
   `TopologicalSpace.bddBelow_piWeight_set`, `TopologicalSpace.nonempty_piWeight_set`,
   `TopologicalSpace.bddBelow_topologicalWeight_set`,
   `TopologicalSpace.nonempty_topologicalWeight_set`,
@@ -92,8 +92,13 @@ non-tautology witnesses on $\mathbb{R}$ and `TopologicalSpace.CocountableSetNat`
   `Homeomorph.topologicalDensity_le`, `Homeomorph.topologicalDensity_eq`,
   `Homeomorph.cellularity_le`, `Homeomorph.cellularity_eq`,
   `Homeomorph.cellularityHat_le`, `Homeomorph.cellularityHat_eq`
-- Proposition (`\label{prop:cocountable_set_nat_non_tautology}`):
+- Proposition:
   `TopologicalSpace.cellularity_cocountableSetNat`
+
+## References
+
+* Tarun Kumar Chauhan, Varun Jindal, *Cardinal Functions, Bornologies and Strong Whitney
+  convergence*, arXiv:2202.02023 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -365,7 +370,7 @@ theorem topologicalDensity_le_piWeight :
     topologicalDensity X ≤ piWeight X := by
   obtain ⟨P, hP, hPcard⟩ := exists_isPiBase_card_eq_piWeight X
   rw [← hPcard]
-  choose f hf using fun U : P ↦ hP.nonempty U.2
+  choose f hf using fun U : P ↦ hP.nonempty U.property
   have hdense : Dense (range f) := by
     rw [dense_iff_inter_open]
     intro V hV hVne
@@ -422,17 +427,18 @@ theorem cellularity_le_piWeight :
   rintro κ ⟨C, hC, rfl⟩
   refine le_csInf (nonempty_piWeight_set X) ?_
   rintro μ ⟨P, hP, rfl⟩
-  choose g hgP hgsub using fun V : C ↦ hP.exists_subset (hC.isOpen V.2) (hC.nonempty V.2)
+  choose g hgP hgsub using fun V : C ↦ hP.exists_subset (hC.isOpen V.property)
+      (hC.nonempty V.property)
   let φ : C → P := fun V ↦ ⟨g V, hgP V⟩
   have hφinj : Function.Injective φ := by
     intro V₁ V₂ hφeq
     have hg : g V₁ = g V₂ := congr_arg Subtype.val hφeq
     by_contra hne
-    have hdisj : Disjoint V₁.1 V₂.1 :=
-      hC.pairwiseDisjoint V₁.2 V₂.2 (Subtype.coe_ne_coe.mpr hne)
+    have hdisj : Disjoint V₁.val V₂.val :=
+      hC.pairwiseDisjoint V₁.property V₂.property (Subtype.coe_ne_coe.mpr hne)
     rcases hP.nonempty (hgP V₁) with ⟨x, hx⟩
-    have hx₁ : x ∈ V₁.1 := hgsub V₁ hx
-    have hx₂ : x ∈ V₂.1 := hgsub V₂ (hg ▸ hx)
+    have hx₁ : x ∈ V₁.val := hgsub V₁ hx
+    have hx₂ : x ∈ V₂.val := hgsub V₂ (hg ▸ hx)
     exact disjoint_left.mp hdisj hx₁ hx₂
   exact mk_le_of_injective hφinj
 

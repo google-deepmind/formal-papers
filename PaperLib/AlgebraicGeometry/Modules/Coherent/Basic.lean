@@ -404,7 +404,7 @@ private lemma isCoherent_moduleSpecΓ {R : CommRingCat.{u}} (M : (Spec R).Module
     ModuleCat.homEquiv.symm (f ∘ₗ eFin.toLinearMap)
   let F : (Spec R).Modules := SheafOfModules.free (R := (Spec R).ringCatSheaf) I
   let eFree : (tilde (ModuleCat.of R (I →₀ R)) : (Spec R).Modules) ≅ F :=
-    isoOfSheafIso (Spec R) (tildeFinsupp I)
+    tildeFinsupp I
   let eM : (tilde (moduleSpecΓFunctor.obj M) : (Spec R).Modules) ≅ M :=
     @asIso (Spec R).Modules _ _ _ ((tilde.adjunction (R := R)).counit.app M)
       (isIso_fromTildeΓ_of_isQuasicoherent M)
@@ -429,7 +429,7 @@ private lemma isCoherent_moduleSpecΓ {R : CommRingCat.{u}} (M : (Spec R).Module
     ext v
     have hf₀ : f₀.hom = f ∘ₗ eFin.toLinearMap := ModuleCat.homEquiv.apply_symm_apply _
     simp only [Submodule.mem_map, LinearMap.mem_ker, hf₀, LinearMap.comp_apply,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     exact ⟨fun ⟨w, hw, hwv⟩ ↦ hwv ▸ hw,
       fun hv ↦ ⟨eFin.symm v, by simpa using hv, eFin.apply_symm_apply v⟩⟩
   exact hmap ▸ hfg₀.map eFin.toLinearMap
@@ -537,16 +537,16 @@ private lemma isCoherent_sections_tilde_of_isAffineOpen {R : CommRingCat.{u}}
     {g | ∃ f : Γ(Spec R, ⊤), (Spec R).basicOpen f ≤ U ∧
       (Spec R).presheaf.map (homOfLE (le_top : U ≤ ⊤)).op f = g}
   have hs : Ideal.span s = ⊤ := hTop.span_restrict_basicOpen_le_eq_top hU le_top
-  have loc (g : s) : IsLocalization.Away g.1 Γ(Spec R, (Spec R).basicOpen g.1) :=
-    hU.isLocalization_basicOpen g.1
-  have modloc (g : s) : IsLocalizedModule.Away g.1 ((tilde M).basicOpenRestrict g.1) :=
-    (tilde M).isLocalizedModule_basicOpenRestrict hU g.1
+  have loc (g : s) : IsLocalization.Away g.val Γ(Spec R, (Spec R).basicOpen g.val) :=
+    hU.isLocalization_basicOpen g.val
+  have modloc (g : s) : IsLocalizedModule.Away g.val ((tilde M).basicOpenRestrict g.val) :=
+    (tilde M).isLocalizedModule_basicOpenRestrict hU g.val
   refine Module.IsCoherent.of_localizationSpan' s hs
-    (Rₚ := fun g ↦ Γ(Spec R, (Spec R).basicOpen g.1))
-    (Mₚ := fun g ↦ Γ(tilde M, (Spec R).basicOpen g.1))
-    (fun g ↦ (tilde M).basicOpenRestrict g.1) fun g ↦ ?_
-  obtain ⟨f, hfU, hfg⟩ := g.2
-  have hbo : (Spec R).basicOpen g.1 = (Spec R).basicOpen f := by
+    (Rₚ := fun g ↦ Γ(Spec R, (Spec R).basicOpen g.val))
+    (Mₚ := fun g ↦ Γ(tilde M, (Spec R).basicOpen g.val))
+    (fun g ↦ (tilde M).basicOpenRestrict g.val) fun g ↦ ?_
+  obtain ⟨f, hfU, hfg⟩ := g.property
+  have hbo : (Spec R).basicOpen g.val = (Spec R).basicOpen f := by
     rw [← hfg, Scheme.basicOpen_res, inf_eq_right.mpr hfU]
   have locTop : IsLocalization.Away f Γ(Spec R, (Spec R).basicOpen f) :=
     hTop.isLocalization_basicOpen f
@@ -592,7 +592,7 @@ coherent commutative ring. -/
 theorem spec_isOkaCoherent_iff (R : CommRingCat.{u}) :
     (Spec R).IsOkaCoherent ↔ TauCeti.IsCoherentRing R := by
   let eSelf : (tilde (ModuleCat.of R R) : (Spec R).Modules) ≅ 𝟙_ (Spec R).Modules :=
-    Modules.isoOfSheafIso (Spec R) (tildeSelf (R := R))
+    tildeSelf (R := R)
   rw [isOkaCoherent_iff, ← Modules.isCoherent_iff_of_iso eSelf,
     Modules.tilde_isCoherent_iff, TauCeti.isCoherentRing_iff]
 

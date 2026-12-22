@@ -7,7 +7,9 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -106,11 +108,11 @@ variable {alpha : Type*} [MeasurableSpace alpha]
 
 private theorem multiplicationOperator_cts_one [TopologicalSpace alpha] [CompactSpace alpha]
     [BorelSpace alpha] (mu : Measure alpha) [IsFiniteMeasure mu] (g : Lp ℂ 2 mu) :
-    Lp.multiplicationOperator (ContinuousMap.toLp ⊤ mu ℂ 1) g = g := by
+    Lp.multiplicationOperator (ContinuousMap.toLp ⊤ mu ℂ (1 : C(alpha, ℂ))) g = g := by
   ext
   filter_upwards [Lp.multiplicationOperator_ae (ContinuousMap.toLp ⊤ mu ℂ (1 : C(alpha, ℂ))) g,
     ContinuousMap.coeFn_toLp (p := ⊤) (μ := mu) (𝕜 := ℂ) (1 : C(alpha, ℂ))] with x hmul h1
-  rw [hmul, h1, ContinuousMap.one_apply, one_smul]
+  rw [hmul, h1, one_apply, one_smul]
 
 private theorem multiplicationOperator_cts_mul [TopologicalSpace alpha] [CompactSpace alpha]
     [BorelSpace alpha] (mu : Measure alpha) [IsFiniteMeasure mu]
@@ -126,7 +128,7 @@ private theorem multiplicationOperator_cts_mul [TopologicalSpace alpha] [Compact
     ContinuousMap.coeFn_toLp (p := ⊤) (μ := mu) (𝕜 := ℂ) (p * q),
     ContinuousMap.coeFn_toLp (p := ⊤) (μ := mu) (𝕜 := ℂ) p,
     ContinuousMap.coeFn_toLp (p := ⊤) (μ := mu) (𝕜 := ℂ) q] with x hpq hp hq h1 h2 h3
-  rw [hpq, h1, ContinuousMap.mul_apply, hp, h2, hq, h3, smul_eq_mul, smul_eq_mul, smul_eq_mul,
+  rw [hpq, h1, mul_apply, hp, h2, hq, h3, smul_eq_mul, smul_eq_mul, smul_eq_mul,
     mul_assoc]
 
 /-- The range of multiplication by $\mathbf{1}_\sigma$ on $L^2_\mu(\alpha)$ consists of
@@ -157,21 +159,21 @@ theorem range_multiplicationOperator_indicatorConstLp_eq (mu : Measure alpha)
 multiplication range $M_{\mathbf{1}_\sigma} L^2_\mu(\alpha)$. -/
 theorem indicatorConstLp_ae_eq_of_range_eq (mu : Measure alpha) [IsFiniteMeasure mu]
     {sigma1 sigma2 : Set alpha} (h1 : MeasurableSet sigma1) (h2 : MeasurableSet sigma2)
-    (hrange : Set.range (Lp.multiplicationOperator (E := ℂ)
+    (hrange : Set.range (Lp.multiplicationOperator (E := ℂ) (p := 2)
       (indicatorConstLp ⊤ h1 (measure_ne_top mu sigma1) (1 : ℂ))) =
-      Set.range (Lp.multiplicationOperator (E := ℂ)
+      Set.range (Lp.multiplicationOperator (E := ℂ) (p := 2)
         (indicatorConstLp ⊤ h2 (measure_ne_top mu sigma2) (1 : ℂ)))) :
     sigma1 =ᵐ[mu] sigma2 := by
   let u : Lp ℂ 2 mu := (memLp_const (1 : ℂ)).toLp (fun _ : alpha ↦ (1 : ℂ))
   have hu : (u : alpha → ℂ) =ᵐ[mu] fun _ ↦ (1 : ℂ) := MemLp.coeFn_toLp _
   have hmem12 : Lp.multiplicationOperator
       (indicatorConstLp ⊤ h1 (measure_ne_top mu sigma1) (1 : ℂ)) u ∈
-      Set.range (Lp.multiplicationOperator (E := ℂ)
+      Set.range (Lp.multiplicationOperator (E := ℂ) (p := 2)
         (indicatorConstLp ⊤ h2 (measure_ne_top mu sigma2) (1 : ℂ))) := by
     rw [← hrange]; exact ⟨u, rfl⟩
   have hmem21 : Lp.multiplicationOperator
       (indicatorConstLp ⊤ h2 (measure_ne_top mu sigma2) (1 : ℂ)) u ∈
-      Set.range (Lp.multiplicationOperator (E := ℂ)
+      Set.range (Lp.multiplicationOperator (E := ℂ) (p := 2)
         (indicatorConstLp ⊤ h1 (measure_ne_top mu sigma1) (1 : ℂ))) := by
     rw [hrange]; exact ⟨u, rfl⟩
   rw [range_multiplicationOperator_indicatorConstLp_eq mu h2, Set.mem_ofPred_eq] at hmem12
@@ -207,7 +209,7 @@ variable {alpha : Type*} [TopologicalSpace alpha] [CompactSpace alpha] [T2Space 
 private theorem denseRange_toLp2_starSubalgebra (mu : Measure alpha)
     [IsFiniteMeasure mu] [mu.WeaklyRegular]
     (A : StarSubalgebra ℂ C(alpha, ℂ)) (hdenseA : DenseRange (Subtype.val : A → C(alpha, ℂ))) :
-    DenseRange (fun f : A ↦ ContinuousMap.toLp 2 mu ℂ f.1) :=
+    DenseRange (fun f : A ↦ ContinuousMap.toLp 2 mu ℂ f.val) :=
   (ContinuousMap.toLp_denseRange (α := alpha) (E := ℂ) (p := 2) (μ := mu) (𝕜 := ℂ)
     (by norm_num)).comp hdenseA (ContinuousMap.toLp 2 mu ℂ).continuous
 
@@ -386,7 +388,7 @@ theorem doublyInvariant_of_starSubalgebra_dense (mu : Measure alpha)
         ContinuousMap.coeFn_toLp (p := 2) (μ := mu) (𝕜 := ℂ) (1 : C(alpha, ℂ)),
         Lp.multiplicationOperator_ae (ContinuousMap.toLp ⊤ mu ℂ p) f,
         ContinuousMap.coeFn_toLp (p := ⊤) (μ := mu) (𝕜 := ℂ) p] with x hsub h1 hmul hp_ae
-      simp only [hsub, Pi.sub_apply, oneL2, h1, ContinuousMap.one_apply, hmul, hp_ae, smul_eq_mul,
+      simp only [hsub, Pi.sub_apply, oneL2, h1, one_apply, hmul, hp_ae, smul_eq_mul,
         RCLike.inner_apply, map_sub, map_one, RCLike.star_def]
       ring
     rwa [hcongr] at hinner
@@ -456,7 +458,7 @@ theorem doublyInvariant_of_starSubalgebra_dense (mu : Measure alpha)
           ContinuousMap.coeFn_toLp (p := ⊤) (μ := mu) (𝕜 := ℂ) (star p),
           ContinuousMap.coeFn_toLp (p := 2) (μ := mu) (𝕜 := ℂ) p,
           hf_ae_ind, hr_ae] with x hsub h1 hmul hsp hp_ae hfind hra
-        simp only [hsub, Pi.sub_apply, oneL2, h1, ContinuousMap.one_apply, hmul, hsp,
+        simp only [hsub, Pi.sub_apply, oneL2, h1, one_apply, hmul, hsp,
           ContinuousMap.star_apply, hp_ae, hfind, smul_eq_mul, RCLike.inner_apply, map_sub,
           map_one, RCLike.star_def]
         have hreal : (starRingEnd ℂ) (sigma.indicator (fun _ ↦ (1 : ℂ)) x) =
@@ -482,15 +484,15 @@ end DenseStarSubalgebra
 section CircleShift
 
 private theorem circleCoord_star_mul :
-    star (⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩ : C(Circle, ℂ)) *
-      ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩ = 1 := by
+    star (⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩ : C(Circle, ℂ)) *
+      ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩ = 1 := by
   ext z
   change star (z : ℂ) * (z : ℂ) = 1
   rw [RCLike.star_def, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one]
 
 private theorem circleCoord_mul_star :
-    (⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩ : C(Circle, ℂ)) *
-      star ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩ = 1 := by
+    (⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩ : C(Circle, ℂ)) *
+      star ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩ = 1 := by
   rw [mul_comm, circleCoord_star_mul]
 
 /-- The bilateral shift operator $M_z : L^2_\mu(\mathbb{T}) \to L^2_\mu(\mathbb{T})$ on the
@@ -498,13 +500,13 @@ unit circle `Circle`, defined by pointwise multiplication with $z \mapsto (z : \
 @[expose] def shiftCircleOp {mC : MeasurableSpace Circle} [@BorelSpace Circle _ mC]
     (mu : Measure Circle) [IsFiniteMeasure mu] : Lp ℂ 2 mu →L[ℂ] Lp ℂ 2 mu :=
   Lp.multiplicationOperator (ContinuousMap.toLp ⊤ mu ℂ
-    ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩)
+    ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩)
 
 /-- Definitional unfolding of `MeasureTheory.shiftCircleOp`. -/
 theorem shiftCircleOp_def {mC : MeasurableSpace Circle} [@BorelSpace Circle _ mC]
     (mu : Measure Circle) [IsFiniteMeasure mu] :
     shiftCircleOp mu = Lp.multiplicationOperator (ContinuousMap.toLp ⊤ mu ℂ
-      ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩) :=
+      ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩) :=
   rfl
 
 /-- The Hilbert-space adjoint of `MeasureTheory.shiftCircleOp` on $L^2_\mu(\mathbb{T})$ is
@@ -513,7 +515,7 @@ theorem adjoint_shiftCircleOp {mC : MeasurableSpace Circle} [@BorelSpace Circle 
     (mu : Measure Circle) [IsFiniteMeasure mu] :
     ContinuousLinearMap.adjoint (shiftCircleOp mu) =
       Lp.multiplicationOperator (ContinuousMap.toLp ⊤ mu ℂ
-        (star ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩)) := by
+        (star ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩)) := by
   rw [shiftCircleOp_def, Lp.adjoint_multiplicationOperator]
   congr 1
 
@@ -567,7 +569,7 @@ theorem wiener_doublyInvariant_circle {mC : MeasurableSpace Circle} [@BorelSpace
         (indicatorConstLp ⊤ h2 (measure_ne_top mu sigma2) (1 : ℂ))) →
       sigma1 =ᵐ[mu] sigma2) := by
   have : mu.WeaklyRegular := Measure.WeaklyRegular.of_pseudoMetrizableSpace_of_isFiniteMeasure mu
-  let cid : C(Circle, ℂ) := ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩
+  let cid : C(Circle, ℂ) := ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩
   have hshift_def : shiftCircleOp mu = Lp.multiplicationOperator (ContinuousMap.toLp ⊤ mu ℂ cid) :=
     shiftCircleOp_def mu
   constructor

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.NumberTheory.Zsqrtd.SignedPell
+public import PaperLib.NumberTheory.Pell.GeneralizedPell.Basic
 
 /-!
 # Generalized Pell Equations, Fundamental-Domain Descent, and Modular Periodicity
@@ -32,6 +33,11 @@ obstruction witnesses.
 - `Pell.exists_distinct_genPell_orbits_three_thirteen`,
   `Pell.not_exists_isGenPellSolution_three_two`: distinct fundamental-domain orbits for
   $x^2 - 3 y^2 = 13$ and congruence obstruction for $x^2 - 3 y^2 = 2$.
+
+## References
+
+* Christian Hercher, Karl Fegert, *Triangular Numbers With a Single Repeated Digit*,
+  arXiv:2407.21487 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -39,9 +45,11 @@ public section
 namespace Pell
 
 /-- An integer pair $(x, y) \in \mathbb{Z}^2$ solves the generalized Pell equation
-$x^2 - d y^2 = C$ for $d, C \in \mathbb{Z}$ if $x^2 - d y^2 = C$. -/
+$x^2 - d y^2 = C$ for $d, C \in \mathbb{Z}$ if $x^2 - d y^2 = C$ (delegated to
+`PaperLib.NumberTheory.Pell.IsGeneralizedSol`). -/
 @[expose]
-def IsGenPellSolution (d C x y : ℤ) : Prop := x ^ 2 - d * y ^ 2 = C
+def IsGenPellSolution (d C x y : ℤ) : Prop :=
+  PaperLib.NumberTheory.Pell.IsGeneralizedSol d C x y
 
 /-- Definitional formula for `Pell.IsGenPellSolution`. -/
 lemma isGenPellSolution_def (d C x y : ℤ) :
@@ -66,23 +74,25 @@ lemma exists_not_isGenPellSolution : ∃ d C x y : ℤ, ¬ IsGenPellSolution d C
 
 /-- Negating the $x$-coordinate preserves `Pell.IsGenPellSolution`. -/
 lemma IsGenPellSolution.neg_left {d C x y : ℤ} (h : IsGenPellSolution d C x y) :
-    IsGenPellSolution d C (-x) y := by simpa [isGenPellSolution_iff] using h
+    IsGenPellSolution d C (-x) y :=
+  PaperLib.NumberTheory.Pell.IsGeneralizedSol.neg_left h
 
 /-- Negating the $y$-coordinate preserves `Pell.IsGenPellSolution`. -/
 lemma IsGenPellSolution.neg_right {d C x y : ℤ} (h : IsGenPellSolution d C x y) :
-    IsGenPellSolution d C x (-y) := by simpa [isGenPellSolution_iff] using h
+    IsGenPellSolution d C x (-y) :=
+  PaperLib.NumberTheory.Pell.IsGeneralizedSol.neg_right h
 
 /-- Taking absolute values of both coordinates preserves `Pell.IsGenPellSolution`. -/
 lemma IsGenPellSolution.abs {d C x y : ℤ} (h : IsGenPellSolution d C x y) :
-    IsGenPellSolution d C |x| |y| := by simpa [isGenPellSolution_iff, sq_abs] using h
+    IsGenPellSolution d C |x| |y| :=
+  PaperLib.NumberTheory.Pell.IsGeneralizedSol.abs h
 
 /-- Multiplicative closure of `Pell.IsGenPellSolution` under $\mathbb{Z}[\sqrt{d}]$-product,
 multiplying norm constants $C_1$ and $C_2$. -/
 lemma IsGenPellSolution.mul {d C₁ C₂ x₁ y₁ x₂ y₂ : ℤ}
     (h₁ : IsGenPellSolution d C₁ x₁ y₁) (h₂ : IsGenPellSolution d C₂ x₂ y₂) :
-    IsGenPellSolution d (C₁ * C₂) (x₁ * x₂ + d * y₁ * y₂) (x₁ * y₂ + y₁ * x₂) := by
-  rw [isGenPellSolution_iff] at h₁ h₂ ⊢
-  linear_combination (x₂ ^ 2 - d * y₂ ^ 2) * h₁ + C₁ * h₂
+    IsGenPellSolution d (C₁ * C₂) (x₁ * x₂ + d * y₁ * y₂) (x₁ * y₂ + y₁ * x₂) :=
+  PaperLib.NumberTheory.Pell.IsGeneralizedSol.mul h₁ h₂
 
 /-- A pair $(x, y)$ satisfies `Pell.IsSignedPellSolution` iff it solves $x^2 - d y^2 = 1$ or
 $x^2 - d y^2 = -1$ via `Pell.IsGenPellSolution`. -/
@@ -97,9 +107,8 @@ namespace Zsqrtd
 /-- An element $z \in \mathbb{Z}[\sqrt{d}]$ has algebraic norm $C$ iff
 $(z_{\mathrm{re}}, z_{\mathrm{im}})$ solves the generalized Pell equation $x^2 - d y^2 = C$. -/
 theorem norm_eq_iff_isGenPellSolution {d C : ℤ} {z : ℤ√d} :
-    z.norm = C ↔ Pell.IsGenPellSolution d C z.re z.im := by
-  rw [Zsqrtd.norm_def, Pell.isGenPellSolution_iff]
-  rw [show z.re * z.re - d * z.im * z.im = z.re ^ 2 - d * z.im ^ 2 by ring]
+    z.norm = C ↔ Pell.IsGenPellSolution d C z.re z.im :=
+  PaperLib.NumberTheory.Pell.isGeneralizedSol_iff_norm_eq.symm
 
 end Zsqrtd
 
@@ -108,7 +117,8 @@ namespace Pell
 /-- The $n$-th generalized Pell element $(u + v\sqrt{d})^n (x_0 + y_0\sqrt{d})$ in
 $\mathbb{Z}[\sqrt{d}]$. -/
 @[expose]
-def genPellZsqrtd (d u v x₀ y₀ : ℤ) (n : ℕ) : ℤ√d := (⟨u, v⟩ : ℤ√d) ^ n * ⟨x₀, y₀⟩
+def genPellZsqrtd (d u v x₀ y₀ : ℤ) (n : ℕ) : ℤ√d :=
+  (⟨u, v⟩ : ℤ√d) ^ n * ⟨x₀, y₀⟩
 
 /-- The $n$-th generalized Pell $x$-coordinate $\mathrm{re}\bigl((u + v\sqrt{d})^n (x_0 +
 y_0\sqrt{d})\bigr)$. -/
@@ -134,7 +144,8 @@ lemma genPellY_def (d u v x₀ y₀ : ℤ) (n : ℕ) :
 
 /-- The $0$-th generalized Pell element equals $\langle x_0, y_0 \rangle$. -/
 @[simp, grind =]
-lemma genPellZsqrtd_zero (d u v x₀ y₀ : ℤ) : genPellZsqrtd d u v x₀ y₀ 0 = ⟨x₀, y₀⟩ := by
+lemma genPellZsqrtd_zero (d u v x₀ y₀ : ℤ) :
+    genPellZsqrtd d u v x₀ y₀ 0 = ⟨x₀, y₀⟩ := by
   simp [genPellZsqrtd_def]
 
 /-- The $0$-th generalized Pell $x$-coordinate equals $x_0$. -/
@@ -225,13 +236,43 @@ theorem genPellX_sq_sub_mul_genPellY_sq (d u v x₀ y₀ : ℤ) (n : ℕ) :
   simp only [Zsqrtd.norm_def, ← genPellX_def, ← genPellY_def] at hnorm
   linear_combination hnorm
 
+private lemma genPellZsqrtd_eq_coe_pow_smul {d u v C x₀ y₀ : ℤ}
+    (huv : u ^ 2 - d * v ^ 2 = 1) (h₀ : IsGenPellSolution d C x₀ y₀) (n : ℕ) :
+    genPellZsqrtd d u v x₀ y₀ n =
+      ((Solution₁.mk u v huv ^ n •
+        PaperLib.NumberTheory.Pell.GenSolution.mk x₀ y₀ h₀ :
+          PaperLib.NumberTheory.Pell.GenSolution d C) : ℤ√d) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [genPellZsqrtd_succ, pow_succ', mul_smul,
+      PaperLib.NumberTheory.Pell.GenSolution.coe_smul, ← ih]
+    rfl
+
+private lemma genPellX_eq_pow_smul {d u v C x₀ y₀ : ℤ}
+    (huv : u ^ 2 - d * v ^ 2 = 1) (h₀ : IsGenPellSolution d C x₀ y₀) (n : ℕ) :
+    genPellX d u v x₀ y₀ n =
+      (Solution₁.mk u v huv ^ n •
+        PaperLib.NumberTheory.Pell.GenSolution.mk x₀ y₀ h₀).x := by
+  rw [genPellX_def, genPellZsqrtd_eq_coe_pow_smul huv h₀ n]
+  rfl
+
+private lemma genPellY_eq_pow_smul {d u v C x₀ y₀ : ℤ}
+    (huv : u ^ 2 - d * v ^ 2 = 1) (h₀ : IsGenPellSolution d C x₀ y₀) (n : ℕ) :
+    genPellY d u v x₀ y₀ n =
+      (Solution₁.mk u v huv ^ n •
+        PaperLib.NumberTheory.Pell.GenSolution.mk x₀ y₀ h₀).y := by
+  rw [genPellY_def, genPellZsqrtd_eq_coe_pow_smul huv h₀ n]
+  rfl
+
 /-- Orbit preservation: if $u^2 - d v^2 = 1$ and $(x_0, y_0)$ solves $x^2 - d y^2 = C$, then every
 $(X_n, Y_n)$ solves $x^2 - d y^2 = C$. -/
 theorem isGenPellSolution_genPell {d u v C x₀ y₀ : ℤ} (huv : u ^ 2 - d * v ^ 2 = 1)
     (h₀ : IsGenPellSolution d C x₀ y₀) (n : ℕ) :
     IsGenPellSolution d C (genPellX d u v x₀ y₀ n) (genPellY d u v x₀ y₀ n) := by
-  rw [isGenPellSolution_iff] at h₀ ⊢
-  rw [genPellX_sq_sub_mul_genPellY_sq, huv, one_pow, one_mul, h₀]
+  rw [genPellX_eq_pow_smul huv h₀ n, genPellY_eq_pow_smul huv h₀ n]
+  exact (Solution₁.mk u v huv ^ n •
+    PaperLib.NumberTheory.Pell.GenSolution.mk x₀ y₀ h₀).isGeneralizedSol
 
 private lemma one_le_genPellX_and_one_le_genPellY {d u v x₀ y₀ : ℤ} (hd : 0 ≤ d)
     (hu : 1 ≤ u) (hv : 0 ≤ v) (hx₀ : 1 ≤ x₀) (hy₀ : 1 ≤ y₀) :
@@ -276,44 +317,6 @@ theorem genPellY_strictMono {d u v x₀ y₀ : ℤ} (hd : 2 ≤ d) (hu : 1 ≤ u
     rw [genPellY_succ]
     nlinarith
 
-private lemma genPell_descent_aux {d u v C : ℤ} (huv : u ^ 2 - d * v ^ 2 = 1)
-    (hu : 2 ≤ u) (hv : 1 ≤ v) :
-    ∀ m : ℕ, ∀ x y : ℤ, y.toNat = m → 1 ≤ x → 1 ≤ y → IsGenPellSolution d C x y →
-      ∃ x₀ y₀ : ℤ, ∃ n : ℕ, 1 ≤ x₀ ∧ 1 ≤ y₀ ∧ IsGenPellSolution d C x₀ y₀ ∧
-        (u * x₀ - d * v * y₀ ≤ 0 ∨ u * y₀ - v * x₀ ≤ 0) ∧
-        x = genPellX d u v x₀ y₀ n ∧ y = genPellY d u v x₀ y₀ n := by
-  intro m
-  induction m using Nat.strong_induction_on with | ind m ih =>
-  intro x y hm hx hy hsol
-  set x' : ℤ := u * x - d * v * y
-  set y' : ℤ := u * y - v * x
-  by_cases hpos : 1 ≤ x' ∧ 1 ≤ y'
-  · obtain ⟨hx', hy'⟩ := hpos
-    have hsol' : IsGenPellSolution d C x' y' := by
-      rw [isGenPellSolution_iff] at hsol ⊢
-      have hid : x' ^ 2 - d * y' ^ 2 = (u ^ 2 - d * v ^ 2) * (x ^ 2 - d * y ^ 2) := by
-        dsimp [x', y']; ring
-      rw [hid, huv, one_mul, hsol]
-    have hx_step : x = u * x' + d * v * y' := by
-      dsimp [x', y']; linear_combination -x * huv
-    have hy_step : y = v * x' + u * y' := by
-      dsimp [x', y']; linear_combination -y * huv
-    have hy'_lt : y' < y := by
-      have h2y' : 2 * y' ≤ u * y' := by nlinarith [hu]
-      have hvx' : 1 ≤ v * x' := by nlinarith [hv]
-      linarith
-    have hlt_nat : y'.toNat < m := by omega
-    obtain ⟨x₀, y₀, n, hx₀, hy₀, hsol₀, hbd, hx'eq, hy'eq⟩ :=
-      ih y'.toNat hlt_nat x' y' rfl hx' hy' hsol'
-    refine ⟨x₀, y₀, n + 1, hx₀, hy₀, hsol₀, hbd, ?_, ?_⟩
-    · rw [genPellX_succ, ← hx'eq, ← hy'eq, hx_step]
-    · rw [genPellY_succ, ← hx'eq, ← hy'eq, hy_step]
-  · refine ⟨x, y, 0, hx, hy, hsol, ?_, (genPellX_zero d u v x y).symm,
-      (genPellY_zero d u v x y).symm⟩
-    have hnot : ¬ (1 ≤ x' ∧ 1 ≤ y') := hpos
-    dsimp [x', y'] at hnot
-    omega
-
 /-- **Fundamental-domain descent for $C > 0$**: for $d \ge 2$ and $u^2 - d v^2 = 1$ with
 $u \ge 2$ and $v \ge 1$, every positive solution $(x, y)$ to $x^2 - d y^2 = C$ equals
 $(X_n, Y_n)$ for some $n \in \mathbb{N}$ and positive solution $(x_0, y_0)$ satisfying
@@ -321,28 +324,19 @@ $y_0^2 \le C v^2$. -/
 theorem exists_minimal_genPell_of_pos_of_pos {d u v C x y : ℤ} (hd : 2 ≤ d)
     (huv : u ^ 2 - d * v ^ 2 = 1) (hu : 2 ≤ u) (hv : 1 ≤ v) (hx : 1 ≤ x) (hy : 1 ≤ y)
     (hsol : IsGenPellSolution d C x y) (hC : 0 < C) :
-    ∃ x₀ y₀ : ℤ, ∃ n : ℕ, 1 ≤ x₀ ∧ 1 ≤ y₀ ∧ IsGenPellSolution d C x₀ y₀ ∧
-      y₀ ^ 2 ≤ C * v ^ 2 ∧ x = genPellX d u v x₀ y₀ n ∧ y = genPellY d u v x₀ y₀ n := by
-  obtain ⟨x₀, y₀, n, hx₀, hy₀, hsol₀, hbd, hxeq, hyeq⟩ :=
-    genPell_descent_aux huv hu hv y.toNat x y rfl hx hy hsol
-  rw [isGenPellSolution_iff] at hsol₀
-  refine ⟨x₀, y₀, n, hx₀, hy₀, hsol₀, ?_, hxeq, hyeq⟩
-  rcases hbd with hx'le | hy'le
-  · exfalso
-    have hux : u * x₀ ≤ d * v * y₀ := by omega
-    have hsq : (u * x₀) ^ 2 ≤ (d * v * y₀) ^ 2 :=
-      pow_le_pow_left₀ (by nlinarith) hux 2
-    have hid : (u * x₀) ^ 2 - (d * v * y₀) ^ 2 = d * v ^ 2 * C + d * y₀ ^ 2 + C := by
-      linear_combination x₀ ^ 2 * huv + (d * v ^ 2 + 1) * hsol₀
-    have hdvC : 0 ≤ d * v ^ 2 * C := mul_nonneg (mul_nonneg (by omega) (sq_nonneg v)) hC.le
-    have hpos : 0 < d * v ^ 2 * C + d * y₀ ^ 2 + C := by nlinarith
-    omega
-  · have huy : u * y₀ ≤ v * x₀ := by omega
-    have hsq : (u * y₀) ^ 2 ≤ (v * x₀) ^ 2 :=
-      pow_le_pow_left₀ (by nlinarith) huy 2
-    have hid : y₀ ^ 2 - C * v ^ 2 = (u * y₀) ^ 2 - (v * x₀) ^ 2 := by
-      linear_combination -y₀ ^ 2 * huv + v ^ 2 * hsol₀
-    omega
+    ∃ x₀ y₀ : ℤ, ∃ n : ℕ, 1 ≤ x₀ ∧ 1 ≤ y₀ ∧
+      IsGenPellSolution d C x₀ y₀ ∧ y₀ ^ 2 ≤ C * v ^ 2 ∧
+      x = genPellX d u v x₀ y₀ n ∧ y = genPellY d u v x₀ y₀ n := by
+  obtain ⟨s₀, n, hx₀, hy₀, hbd, heq⟩ :=
+    PaperLib.NumberTheory.Pell.GenSolution.exists_minimal_pos_of_pos hd
+      (a := Solution₁.mk u v huv) (by simpa) (by simpa)
+      (s := PaperLib.NumberTheory.Pell.GenSolution.mk x y hsol) (by simpa) (by simpa) hC
+  have hmk :
+      PaperLib.NumberTheory.Pell.GenSolution.mk s₀.x s₀.y s₀.isGeneralizedSol = s₀ :=
+    PaperLib.NumberTheory.Pell.GenSolution.ext_coords rfl rfl
+  refine ⟨s₀.x, s₀.y, n, hx₀, hy₀, s₀.isGeneralizedSol, by simpa using hbd, ?_, ?_⟩
+  · rw [genPellX_eq_pow_smul huv s₀.isGeneralizedSol n, hmk, heq]; rfl
+  · rw [genPellY_eq_pow_smul huv s₀.isGeneralizedSol n, hmk, heq]; rfl
 
 /-- **Fundamental-domain descent for $C < 0$**: for $d \ge 2$ and $u^2 - d v^2 = 1$ with
 $u \ge 2$ and $v \ge 1$, every positive solution $(x, y)$ to $x^2 - d y^2 = C$ equals
@@ -351,30 +345,19 @@ $d y_0^2 \le (-C) u^2$. -/
 theorem exists_minimal_genPell_of_pos_of_neg {d u v C x y : ℤ} (hd : 2 ≤ d)
     (huv : u ^ 2 - d * v ^ 2 = 1) (hu : 2 ≤ u) (hv : 1 ≤ v) (hx : 1 ≤ x) (hy : 1 ≤ y)
     (hsol : IsGenPellSolution d C x y) (hC : C < 0) :
-    ∃ x₀ y₀ : ℤ, ∃ n : ℕ, 1 ≤ x₀ ∧ 1 ≤ y₀ ∧ IsGenPellSolution d C x₀ y₀ ∧
-      d * y₀ ^ 2 ≤ (-C) * u ^ 2 ∧ x = genPellX d u v x₀ y₀ n ∧ y = genPellY d u v x₀ y₀ n := by
-  obtain ⟨x₀, y₀, n, hx₀, hy₀, hsol₀, hbd, hxeq, hyeq⟩ :=
-    genPell_descent_aux huv hu hv y.toNat x y rfl hx hy hsol
-  rw [isGenPellSolution_iff] at hsol₀
-  refine ⟨x₀, y₀, n, hx₀, hy₀, hsol₀, ?_, hxeq, hyeq⟩
-  rcases hbd with hx'le | hy'le
-  · have hux : u * x₀ ≤ d * v * y₀ := by omega
-    have hdv_nonneg : 0 ≤ d * v * y₀ :=
-      mul_nonneg (mul_nonneg (by omega : 0 ≤ d) (by omega : 0 ≤ v)) (by omega : 0 ≤ y₀)
-    have hsq : (u * x₀) ^ 2 ≤ (d * v * y₀) ^ 2 := by
-      simpa only [sq] using mul_le_mul hux hux (by nlinarith) hdv_nonneg
-    have hid : d * y₀ ^ 2 - (-C) * u ^ 2 = (u * x₀) ^ 2 - (d * v * y₀) ^ 2 := by
-      linear_combination -d * y₀ ^ 2 * huv - u ^ 2 * hsol₀
-    omega
-  · exfalso
-    have huy : u * y₀ ≤ v * x₀ := by omega
-    have hsq : (u * y₀) ^ 2 ≤ (v * x₀) ^ 2 :=
-      pow_le_pow_left₀ (by nlinarith) huy 2
-    have hid : y₀ ^ 2 - C * v ^ 2 = (u * y₀) ^ 2 - (v * x₀) ^ 2 := by
-      linear_combination -y₀ ^ 2 * huv + v ^ 2 * hsol₀
-    have hneg : C * v ^ 2 < 0 := by nlinarith [sq_pos_of_pos (by omega : 0 < v)]
-    have hy0sq : 1 ≤ y₀ ^ 2 := by nlinarith
-    omega
+    ∃ x₀ y₀ : ℤ, ∃ n : ℕ, 1 ≤ x₀ ∧ 1 ≤ y₀ ∧
+      IsGenPellSolution d C x₀ y₀ ∧ d * y₀ ^ 2 ≤ (-C) * u ^ 2 ∧
+      x = genPellX d u v x₀ y₀ n ∧ y = genPellY d u v x₀ y₀ n := by
+  obtain ⟨s₀, n, hx₀, hy₀, hbd, heq⟩ :=
+    PaperLib.NumberTheory.Pell.GenSolution.exists_minimal_pos_of_neg hd
+      (a := Solution₁.mk u v huv) (by simpa) (by simpa)
+      (s := PaperLib.NumberTheory.Pell.GenSolution.mk x y hsol) (by simpa) (by simpa) hC
+  have hmk :
+      PaperLib.NumberTheory.Pell.GenSolution.mk s₀.x s₀.y s₀.isGeneralizedSol = s₀ :=
+    PaperLib.NumberTheory.Pell.GenSolution.ext_coords rfl rfl
+  refine ⟨s₀.x, s₀.y, n, hx₀, hy₀, s₀.isGeneralizedSol, by simpa using hbd, ?_, ?_⟩
+  · rw [genPellX_eq_pow_smul huv s₀.isGeneralizedSol n, hmk, heq]; rfl
+  · rw [genPellY_eq_pow_smul huv s₀.isGeneralizedSol n, hmk, heq]; rfl
 
 /-- **Unified fundamental-domain descent for $C \ne 0$**: for $d \ge 2$ and $u^2 - d v^2 = 1$ with
 $u \ge 2$ and $v \ge 1$, every positive solution $(x, y)$ to $x^2 - d y^2 = C$ equals
@@ -383,19 +366,19 @@ $d y_0^2 \le |C| u^2$. -/
 theorem exists_minimal_genPell_of_pos {d u v C x y : ℤ} (hd : 2 ≤ d)
     (huv : u ^ 2 - d * v ^ 2 = 1) (hu : 2 ≤ u) (hv : 1 ≤ v) (hx : 1 ≤ x) (hy : 1 ≤ y)
     (hsol : IsGenPellSolution d C x y) (hC : C ≠ 0) :
-    ∃ x₀ y₀ : ℤ, ∃ n : ℕ, 1 ≤ x₀ ∧ 1 ≤ y₀ ∧ IsGenPellSolution d C x₀ y₀ ∧
-      d * y₀ ^ 2 ≤ |C| * u ^ 2 ∧ x = genPellX d u v x₀ y₀ n ∧ y = genPellY d u v x₀ y₀ n := by
-  rcases lt_or_gt_of_ne hC with hC_neg | hC_pos
-  · obtain ⟨x₀, y₀, n, hx₀, hy₀, hsol₀, hbound, rfl, rfl⟩ :=
-      exists_minimal_genPell_of_pos_of_neg hd huv hu hv hx hy hsol hC_neg
-    refine ⟨x₀, y₀, n, hx₀, hy₀, hsol₀, ?_, rfl, rfl⟩
-    rwa [abs_of_neg hC_neg]
-  · obtain ⟨x₀, y₀, n, hx₀, hy₀, hsol₀, hbound, rfl, rfl⟩ :=
-      exists_minimal_genPell_of_pos_of_pos hd huv hu hv hx hy hsol hC_pos
-    refine ⟨x₀, y₀, n, hx₀, hy₀, hsol₀, ?_, rfl, rfl⟩
-    rw [abs_of_pos hC_pos]
-    have hdv : d * v ^ 2 ≤ u ^ 2 := by nlinarith [huv]
-    nlinarith
+    ∃ x₀ y₀ : ℤ, ∃ n : ℕ, 1 ≤ x₀ ∧ 1 ≤ y₀ ∧
+      IsGenPellSolution d C x₀ y₀ ∧ d * y₀ ^ 2 ≤ |C| * u ^ 2 ∧
+      x = genPellX d u v x₀ y₀ n ∧ y = genPellY d u v x₀ y₀ n := by
+  obtain ⟨s₀, n, hx₀, hy₀, hbd, heq⟩ :=
+    PaperLib.NumberTheory.Pell.GenSolution.exists_minimal_pos hd
+      (a := Solution₁.mk u v huv) (by simpa) (by simpa)
+      (s := PaperLib.NumberTheory.Pell.GenSolution.mk x y hsol) (by simpa) (by simpa) hC
+  have hmk :
+      PaperLib.NumberTheory.Pell.GenSolution.mk s₀.x s₀.y s₀.isGeneralizedSol = s₀ :=
+    PaperLib.NumberTheory.Pell.GenSolution.ext_coords rfl rfl
+  refine ⟨s₀.x, s₀.y, n, hx₀, hy₀, s₀.isGeneralizedSol, by simpa using hbd, ?_, ?_⟩
+  · rw [genPellX_eq_pow_smul huv s₀.isGeneralizedSol n, hmk, heq]; rfl
+  · rw [genPellY_eq_pow_smul huv s₀.isGeneralizedSol n, hmk, heq]; rfl
 
 /-- **Complete positive-solution parameterization for $C \ne 0$**: for $d \ge 2$,
 $u^2 - d v^2 = 1$, $u \ge 2$, and $v \ge 1$, a pair $(x, y) \in \mathbb{Z}^2$ is a positive
@@ -404,13 +387,25 @@ $n \in \mathbb{N}$ and positive fundamental-domain seed $(x_0, y_0)$ with $d y_0
 theorem isGenPellSolution_pos_iff_exists_genPell {d u v C x y : ℤ} (hd : 2 ≤ d)
     (huv : u ^ 2 - d * v ^ 2 = 1) (hu : 2 ≤ u) (hv : 1 ≤ v) (hC : C ≠ 0) :
     (1 ≤ x ∧ 1 ≤ y ∧ IsGenPellSolution d C x y) ↔
-      ∃ x₀ y₀ : ℤ, ∃ n : ℕ, 1 ≤ x₀ ∧ 1 ≤ y₀ ∧ IsGenPellSolution d C x₀ y₀ ∧
-        d * y₀ ^ 2 ≤ |C| * u ^ 2 ∧ x = genPellX d u v x₀ y₀ n ∧ y = genPellY d u v x₀ y₀ n := by
-  refine ⟨fun ⟨hx, hy, hsol⟩ ↦ exists_minimal_genPell_of_pos hd huv hu hv hx hy hsol hC, ?_⟩
-  rintro ⟨x₀, y₀, n, hx₀, hy₀, hsol₀, -, rfl, rfl⟩
-  exact ⟨one_le_genPellX (by omega) (by omega) (by omega) hx₀ hy₀ n,
-    one_le_genPellY (by omega) (by omega) (by omega) hx₀ hy₀ n,
-    isGenPellSolution_genPell huv hsol₀ n⟩
+      ∃ x₀ y₀ : ℤ, ∃ n : ℕ, 1 ≤ x₀ ∧ 1 ≤ y₀ ∧
+        IsGenPellSolution d C x₀ y₀ ∧ d * y₀ ^ 2 ≤ |C| * u ^ 2 ∧
+        x = genPellX d u v x₀ y₀ n ∧ y = genPellY d u v x₀ y₀ n := by
+  have hiff :=
+    PaperLib.NumberTheory.Pell.GenSolution.isGeneralizedSol_pos_iff_exists_pow_smul hd
+      (a := Solution₁.mk u v huv) (N := C) (X := x) (Y := y) (by simpa) (by simpa) hC
+  refine ⟨fun h ↦ ?_, fun ⟨x₀, y₀, n, hx₀, hy₀, hsol₀, _, hxeq, hyeq⟩ ↦ ?_⟩
+  · obtain ⟨s₀, n, hx₀, hy₀, hbd, hxeq, hyeq⟩ := hiff.mp h
+    have hmk :
+        PaperLib.NumberTheory.Pell.GenSolution.mk s₀.x s₀.y s₀.isGeneralizedSol = s₀ :=
+      PaperLib.NumberTheory.Pell.GenSolution.ext_coords rfl rfl
+    refine ⟨s₀.x, s₀.y, n, hx₀, hy₀, s₀.isGeneralizedSol, by simpa using hbd, ?_, ?_⟩
+    · rw [hxeq, genPellX_eq_pow_smul huv s₀.isGeneralizedSol n, hmk]
+    · rw [hyeq, genPellY_eq_pow_smul huv s₀.isGeneralizedSol n, hmk]
+  · refine hiff.mpr
+      ⟨PaperLib.NumberTheory.Pell.GenSolution.mk x₀ y₀ hsol₀, n, hx₀, hy₀,
+        by simpa using ‹_›, ?_, ?_⟩
+    · rw [hxeq, genPellX_eq_pow_smul huv hsol₀ n]
+    · rw [hyeq, genPellY_eq_pow_smul huv hsol₀ n]
 
 /-- If $(X_P, Y_P) \equiv (x_0, y_0) \pmod m$, then shifting any index $n \in \mathbb{N}$ by
 $P$ preserves both generalized Pell coordinates modulo $m$. -/

@@ -40,6 +40,11 @@ with left AIP rings, centrally left AIP rings, and quasi-Baer rings:
   `Ring.IsCentrallyLeftAIP.toIsQuasiBaerRing_of_hasFiniteGoldieDim`.
 * `Ring.isCentrallyLeftAIP_of_isPrimeRing`, `Ring.not_isLeftAIP_zmod_four`,
   `Ring.not_isCentrallyLeftAIP_zmod_four`.
+
+## References
+
+* Shiv Kumar, Ashok Ji Gupta, *Centrally endo-AIP Modules*, arXiv:2209.08519 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,7 +194,7 @@ theorem LinearMap.IsPureMono.isRightSUnital_ideal {I : Ideal R}
     ext
     simp [f, g]
   obtain ⟨h₀, hh₀⟩ := hI.2 f g ⟨LinearMap.id, hfg⟩
-  refine ⟨(h₀ 1 : R), (h₀ 1).2, ?_⟩
+  refine ⟨(h₀ 1 : R), (h₀ 1).property, ?_⟩
   have h1 := congrArg Subtype.val (LinearMap.congr_fun hh₀ 1)
   simp only [LinearMap.comp_apply, f, LinearMap.mulRight_apply, one_mul, g, LinearMap.coe_mk,
     AddHom.coe_mk] at h1
@@ -486,7 +491,7 @@ private lemma exists_essential_finset_right_ideal
                 ⟨k, Nat.lt_of_succ_lt_succ hj⟩
           · refine iSup_le fun k ↦ ?_
             exact le_iSup₂ (f := fun (j : Fin (x :: l).length) (_ : j ≠ ⟨0, hi⟩) ↦
-              PrinRightIdeal R (x :: l)[j]) ⟨k + 1, Nat.succ_lt_succ k.2⟩ (by simp)
+              PrinRightIdeal R (x :: l)[j]) ⟨k + 1, Nat.succ_lt_succ k.isLt⟩ (by simp)
         rw [hsup]
         exact hx.2
       | succ k =>
@@ -538,33 +543,34 @@ private lemma exists_essential_finset_right_ideal
       rw [iSupIndep_def]
       intro ⟨_, hi⟩
       simp at hi⟩ (fun _ p ↦ step p)
-  have hlen : ∀ n : ℕ, (seq n).1.length = n := by
+  have hlen : ∀ n : ℕ, (seq n).val.length = n := by
     intro n
     induction n with
     | zero => rfl
     | succ n ih =>
-      have hstep : (seq (n + 1)).1.length = (seq n).1.length + 1 := rfl
+      have hstep : (seq (n + 1)).val.length = (seq n).val.length + 1 := rfl
       rw [hstep, ih]
   let f : ℕ → Submodule Rᵐᵒᵖ R := fun n ↦
-    PrinRightIdeal R ((seq (n + 1)).1[0]'(by rw [hlen (n + 1)]; exact Nat.zero_lt_succ n))
+    PrinRightIdeal R ((seq (n + 1)).val[0]'(by rw [hlen (n + 1)]; exact Nat.zero_lt_succ n))
   have hf_ne : ∀ n : ℕ, f n ≠ ⊥ := by
     intro n
     apply prinRightIdeal_ne_bot
-    have hmem : (seq (n + 1)).1[0]'(by rw [hlen (n + 1)]; exact Nat.zero_lt_succ n) ∈
-        (seq (n + 1)).1 := List.getElem_mem _
-    exact ((seq (n + 1)).2.1 _ hmem).1
+    have hmem : (seq (n + 1)).val[0]'(by rw [hlen (n + 1)]; exact Nat.zero_lt_succ n) ∈
+        (seq (n + 1)).val := List.getElem_mem _
+    exact ((seq (n + 1)).property.1 _ hmem).1
   have hprefix : ∀ (d k : ℕ),
-      (seq (k + 1 + d)).1[d]'(by rw [hlen (k + 1 + d)]; omega) =
-        (seq (k + 1)).1[0]'(by rw [hlen (k + 1)]; exact Nat.zero_lt_succ k) := by
+      (seq (k + 1 + d)).val[d]'(by rw [hlen (k + 1 + d)]; omega) =
+        (seq (k + 1)).val[0]'(by rw [hlen (k + 1)]; exact Nat.zero_lt_succ k) := by
     intro d k
     induction d with
     | zero => simp
     | succ d ih =>
       have hidx : k + 1 + (d + 1) = (k + 1 + d) + 1 := by omega
       simp only [hidx]
-      have hstep : (seq ((k + 1 + d) + 1)).1 =
-          Classical.choose (hall (seq (k + 1 + d)).1
-            (seq (k + 1 + d)).2.1 (seq (k + 1 + d)).2.2) :: (seq (k + 1 + d)).1 := rfl
+      have hstep : (seq ((k + 1 + d) + 1)).val =
+          Classical.choose (hall (seq (k + 1 + d)).val
+            (seq (k + 1 + d)).property.1 (seq (k + 1 + d)).property.2) :: (seq (k + 1 +
+                d)).val := rfl
       simp only [hstep]
       rw [List.getElem_cons_succ]
       exact ih
@@ -580,31 +586,31 @@ private lemma exists_essential_finset_right_ideal
     have him : i < m := by omega
     have hsm : ∀ j ∈ s, j < m := fun j hj ↦ Nat.lt_succ_of_le
       (le_trans (Finset.le_sup (f := id) hj) (le_max_right i _))
-    have hfin : iSupIndep (fun k : Fin m ↦ f k.1) := by
-      let emb : Fin m ↪ Fin (seq m).1.length :=
-        { toFun := fun k ↦ ⟨m - 1 - k.1, by rw [hlen m]; omega⟩
+    have hfin : iSupIndep (fun k : Fin m ↦ f k.val) := by
+      let emb : Fin m ↪ Fin (seq m).val.length :=
+        { toFun := fun k ↦ ⟨m - 1 - k.val, by rw [hlen m]; omega⟩
           inj' := fun a b h ↦ by
-            have hv : m - 1 - a.1 = m - 1 - b.1 := congrArg Fin.val h
+            have hv : m - 1 - a.val = m - 1 - b.val := congrArg Fin.val h
             exact Fin.ext (by omega) }
-      have heq : (fun k : Fin m ↦ f k.1) =
-          (fun j : Fin (seq m).1.length ↦ PrinRightIdeal R (seq m).1[j]) ∘ emb := by
+      have heq : (fun k : Fin m ↦ f k.val) =
+          (fun j : Fin (seq m).val.length ↦ PrinRightIdeal R (seq m).val[j]) ∘ emb := by
         funext ⟨k, hk⟩
         have hm_eq : m = k + 1 + (m - 1 - k) := by omega
-        have h1 : (seq m).1[m - 1 - k]'(by rw [hlen m]; omega) =
-            (seq (k + 1)).1[0]'(by rw [hlen (k + 1)]; exact Nat.zero_lt_succ k) := by
+        have h1 : (seq m).val[m - 1 - k]'(by rw [hlen m]; omega) =
+            (seq (k + 1)).val[0]'(by rw [hlen (k + 1)]; exact Nat.zero_lt_succ k) := by
           simpa [← hm_eq] using hprefix (m - 1 - k) k
         exact congrArg (PrinRightIdeal R) h1.symm
       rw [heq]
-      exact (seq m).2.2.comp emb.injective
+      exact (seq m).property.2.comp emb.injective
     have hdisj := (iSupIndep_def.mp hfin) ⟨i, him⟩
-    have hys' : y ∈ ⨆ (k : Fin m) (_ : k ≠ ⟨i, him⟩), f k.1 := by
+    have hys' : y ∈ ⨆ (k : Fin m) (_ : k ≠ ⟨i, him⟩), f k.val := by
       have hle : (⨆ (j : ℕ) (_ : j ∈ s) (_ : j ≠ i), f j) ≤
-          ⨆ (k : Fin m) (_ : k ≠ ⟨i, him⟩), f k.1 :=
+          ⨆ (k : Fin m) (_ : k ≠ ⟨i, him⟩), f k.val :=
         iSup₂_le fun j hjs ↦ iSup_le fun hji' ↦
-          le_iSup₂ (f := fun (k : Fin m) (_ : k ≠ ⟨i, him⟩) ↦ f k.1)
+          le_iSup₂ (f := fun (k : Fin m) (_ : k ≠ ⟨i, him⟩) ↦ f k.val)
             ⟨j, hsm j hjs⟩ (fun h ↦ hji' (congrArg Fin.val h))
       exact hle hys
-    have hbot : y ∈ f i ⊓ ⨆ (k : Fin m) (_ : k ≠ ⟨i, him⟩), f k.1 := ⟨hyi, hys'⟩
+    have hbot : y ∈ f i ⊓ ⨆ (k : Fin m) (_ : k ≠ ⟨i, him⟩), f k.val := ⟨hyi, hys'⟩
     rw [hdisj.eq_bot, Submodule.mem_bot] at hbot
     exact hbot
   exact hdim.not_exists_nat_indep ⟨f, hf_ne, hf_indep⟩

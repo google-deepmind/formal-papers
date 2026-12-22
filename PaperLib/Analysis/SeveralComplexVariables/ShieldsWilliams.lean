@@ -24,6 +24,11 @@ in linear, squared-weight, and polar-Jacobian forms:
   for `a > -1`, `b > a + 1`, and `ρ ∈ [0, 1)` (`Complex.shieldsWilliams_radial_integral`).
 * Squared-weight and polar-Jacobian variants `Complex.shieldsWilliams_radial_integral_sq` and
   `Complex.shieldsWilliams_radial_integral_pow_sq`.
+
+## References
+
+* Hongxin Chen, Xuejun Zhang, *Composition Operators on $\bf H^{p,q,s}(B_{n})$ of $\bf
+  \mathbb{C}^{n}$*, arXiv:2505.08661 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

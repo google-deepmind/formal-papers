@@ -381,7 +381,7 @@ private theorem card_subalgLevelSetoid_classes_le_finrank {α : Type*} [Finite �
   let P := (subalgLevelSetoid A).classes
   have hP : Setoid.IsPartition P := Setoid.isPartition_classes (subalgLevelSetoid A)
   let _ : Fintype P := Fintype.ofFinite P
-  have hind_mem : ∀ C : P, C.1.indicator (fun _ ↦ (1 : ℂ)) ∈ A := fun ⟨C, x₀, hC⟩ ↦ by
+  have hind_mem : ∀ C : P, C.val.indicator (fun _ ↦ (1 : ℂ)) ∈ A := fun ⟨C, x₀, hC⟩ ↦ by
     subst hC
     have hsep : ∀ y : α, y ∉ {x : α | (subalgLevelSetoid A) x x₀} →
         ∃ g ∈ A, (∀ x, (subalgLevelSetoid A) x x₀ → g x = 1) ∧ g y = 0 := fun y hy ↦ by
@@ -407,18 +407,18 @@ private theorem card_subalgLevelSetoid_classes_le_finrank {α : Type*} [Finite �
         exact Finset.prod_eq_zero hxs (by simp [hxs, hg0 x hx])
     exact hEq.symm ▸ hprod_mem
   have hli : LinearIndependent ℂ
-      (fun C : P ↦ (⟨C.1.indicator (fun _ ↦ (1 : ℂ)), hind_mem C⟩ : A)) := by
+      (fun C : P ↦ (⟨C.val.indicator (fun _ ↦ (1 : ℂ)), hind_mem C⟩ : A)) := by
     rw [Fintype.linearIndependent_iff]
     intro c hc C₀
-    obtain ⟨x₀, hx₀⟩ := Setoid.nonempty_of_mem_partition hP C₀.2
+    obtain ⟨x₀, hx₀⟩ := Setoid.nonempty_of_mem_partition hP C₀.property
     have hval := congrFun (congrArg Subtype.val hc) x₀
     simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul, ZeroMemClass.coe_zero, Pi.zero_apply] at hval
     rw [Finset.sum_eq_single C₀] at hval
     · simpa [Set.indicator_of_mem hx₀] using hval
     · intro C _ hCC₀
-      have hx₀C : x₀ ∉ C.1 := fun hm ↦
-        hCC₀ (Subtype.ext (Setoid.eq_of_mem_eqv_class hP.2 C.2 hm C₀.2 hx₀))
+      have hx₀C : x₀ ∉ C.val := fun hm ↦
+        hCC₀ (Subtype.ext (Setoid.eq_of_mem_eqv_class hP.2 C.property hm C₀.property hx₀))
       simp [Set.indicator_of_notMem hx₀C]
     · exact fun h ↦ absurd (Finset.mem_univ C₀) h
   rw [Nat.card_eq_fintype_card]
@@ -431,38 +431,39 @@ private theorem eq_of_refines_of_card_le {α : Type*} [Finite α]
   let _ : Fintype P₁ := Fintype.ofFinite P₁
   let _ : Fintype P₂ := Fintype.ofFinite P₂
   let f : P₁ → P₂ := fun C ↦
-    let x := (Setoid.nonempty_of_mem_partition hP₁ C.2).some
+    let x := (Setoid.nonempty_of_mem_partition hP₁ C.property).some
     ⟨(hP₂.2 x).choose, (hP₂.2 x).choose_spec.1.1⟩
-  have hf_sub : ∀ C : P₁, C.1 ⊆ (f C).1 := fun C ↦ by
-    obtain ⟨K, hK, hCK⟩ := href C.1 C.2
-    have hxC := (Setoid.nonempty_of_mem_partition hP₁ C.2).some_mem
-    have hEq : (f C).1 = K :=
-      Setoid.eq_of_mem_eqv_class hP₂.2 (f C).2
-        (hP₂.2 (Setoid.nonempty_of_mem_partition hP₁ C.2).some).choose_spec.1.2 hK (hCK hxC)
+  have hf_sub : ∀ C : P₁, C.val ⊆ (f C).val := fun C ↦ by
+    obtain ⟨K, hK, hCK⟩ := href C.val C.property
+    have hxC := (Setoid.nonempty_of_mem_partition hP₁ C.property).some_mem
+    have hEq : (f C).val = K :=
+      Setoid.eq_of_mem_eqv_class hP₂.2 (f C).property
+        (hP₂.2 (Setoid.nonempty_of_mem_partition hP₁ C.property).some).choose_spec.1.2 hK (hCK hxC)
     exact hEq ▸ hCK
   have hf_surj : Function.Surjective f := fun K ↦ by
-    obtain ⟨y, hyK⟩ := Setoid.nonempty_of_mem_partition hP₂ K.2
+    obtain ⟨y, hyK⟩ := Setoid.nonempty_of_mem_partition hP₂ K.property
     obtain ⟨C, ⟨hC, hyC⟩, _⟩ := hP₁.2 y
     exact ⟨⟨C, hC⟩, Subtype.ext <|
-      Setoid.eq_of_mem_eqv_class hP₂.2 (f ⟨C, hC⟩).2 (hf_sub ⟨C, hC⟩ hyC) K.2 hyK⟩
+      Setoid.eq_of_mem_eqv_class hP₂.2 (f ⟨C, hC⟩).property (hf_sub ⟨C, hC⟩ hyC) K.property hyK⟩
   have hcard_eq : Fintype.card P₁ = Fintype.card P₂ :=
     le_antisymm (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hcard)
       (Fintype.card_le_of_surjective f hf_surj)
   have hf_inj : Function.Injective f :=
     ((Fintype.bijective_iff_surjective_and_card f).mpr ⟨hf_surj, hcard_eq⟩).1
-  have hf_eq : ∀ C : P₁, C.1 = (f C).1 := fun C ↦ by
+  have hf_eq : ∀ C : P₁, C.val = (f C).val := fun C ↦ by
     refine Set.Subset.antisymm (hf_sub C) fun y hy ↦ ?_
     obtain ⟨C', ⟨hC', hyC'⟩, _⟩ := hP₁.2 y
     have hfEq : f ⟨C', hC'⟩ = f C := Subtype.ext <|
-      Setoid.eq_of_mem_eqv_class hP₂.2 (f ⟨C', hC'⟩).2 (hf_sub ⟨C', hC'⟩ hyC') (f C).2 hy
+      Setoid.eq_of_mem_eqv_class hP₂.2 (f ⟨C', hC'⟩).property (hf_sub ⟨C', hC'⟩ hyC')
+          (f C).property hy
     exact congrArg Subtype.val (hf_inj hfEq) ▸ hyC'
   ext S
   refine ⟨fun hS ↦ ?_, fun hS ↦ ?_⟩
-  · have hSEq : S = (f ⟨S, hS⟩).1 := hf_eq ⟨S, hS⟩
-    rw [hSEq]; exact (f ⟨S, hS⟩).2
+  · have hSEq : S = (f ⟨S, hS⟩).val := hf_eq ⟨S, hS⟩
+    rw [hSEq]; exact (f ⟨S, hS⟩).property
   · obtain ⟨C, hC⟩ := hf_surj ⟨S, hS⟩
-    have hSEq : S = C.1 := (congrArg Subtype.val hC).symm.trans (hf_eq C).symm
-    rw [hSEq]; exact C.2
+    have hSEq : S = C.val := (congrArg Subtype.val hC).symm.trans (hf_eq C).symm
+    rw [hSEq]; exact C.property
 
 private theorem subalgLevelSetoid_zmodFourier_iff {p : ℕ} [Fact p.Prime] {ζ : ℂ}
     (hζ : IsPrimitiveRoot ζ p) (𝒯 : SupercharacterTheory (Multiplicative (ZMod p)))
@@ -764,7 +765,7 @@ private def rookClasses : Set (Set rookGroup) := {rookK0, rookK1, rookK2}
 private theorem isPartition_rookClasses : Setoid.IsPartition rookClasses := by
   refine ⟨?_, fun p ↦ ?_⟩
   · rintro (h | h | h)
-    · exact Set.singleton_ne_empty _ h.symm
+    · exact (Set.singleton_nonempty _).ne_empty h.symm
     · have hm : (Multiplicative.ofAdd (1 : ZMod 4), (1 : Multiplicative (ZMod 4))) ∈ rookK1 :=
         Or.inl ⟨by decide, rfl⟩
       rw [← h] at hm; exact hm
@@ -802,21 +803,21 @@ private theorem setSum_subgroup_sq {A : Type*} [Group A] [Finite A] (H : Subgrou
   rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul, coeff_setSum]
   have hmul : (setSum ℂ (H : Set A) * setSum ℂ (H : Set A)).coeff g =
       ∑ h : H, (setSum ℂ (H : Set A)).coeff ((h : A)⁻¹ * g) := by
-    rw [setSum_def ℂ (H : Set A), Finset.sum_mul, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    rw [setSum_def ℂ (H : Set A), Finset.sum_mul, MonoidAlgebra.coeff_sum, sum_apply]
     refine Finset.sum_bij (fun x _ ↦ ⟨x, Set.mem_toFinset.mp ‹x ∈ _›⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun h _ ↦ ⟨h.1, Set.mem_toFinset.mpr h.2, rfl⟩) fun x _ ↦ ?_
+      (fun h _ ↦ ⟨h.val, Set.mem_toFinset.mpr h.property, rfl⟩) fun x _ ↦ ?_
     rw [MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single_mul_apply, one_mul]
   rw [hmul]
   by_cases hg : g ∈ (H : Set A)
   · rw [ite_eq_left hg, mul_one]
     have hall : ∀ h : H, (setSum ℂ (H : Set A)).coeff ((h : A)⁻¹ * g) = 1 := fun h ↦ by
-      rw [coeff_setSum, ite_eq_left (SetLike.mem_coe.mpr (H.mul_mem (H.inv_mem h.2) hg))]
+      rw [coeff_setSum, ite_eq_left (SetLike.mem_coe.mpr (H.mul_mem (H.inv_mem h.property) hg))]
     simp [hall, Nat.card_eq_fintype_card]
   · rw [ite_eq_right hg, mul_zero]
     refine Finset.sum_eq_zero fun h _ ↦ ?_
     rw [coeff_setSum, ite_eq_right]
-    exact fun hmem ↦ hg (by simpa using H.mul_mem h.2 hmem)
+    exact fun hmem ↦ hg (by simpa using H.mul_mem h.property hmem)
 
 private theorem mul_setSum_univ {A : Type*} [Group A] [Fintype A] (x : MonoidAlgebra ℂ A) :
     x * setSum ℂ (Set.univ : Set A) =
@@ -858,22 +859,19 @@ private theorem exists_wielandtRookZMod4 :
     rw [mem_span_setSum_iff isPartition_rookClasses]
     intro _ _ g _ h _
     rw [coeff_setSum, coeff_setSum, ite_eq_left (Set.mem_univ g), ite_eq_left (Set.mem_univ h)]
-  have h1_iff : ∀ a b : Multiplicative (ZMod 4), ((1 : rookGroup) = (a, b)) ↔ a = 1 ∧ b = 1 :=
-    fun a b ↦ ⟨fun h ↦ ⟨(congrArg Prod.fst h).symm, (congrArg Prod.snd h).symm⟩,
-      fun ⟨ha, hb⟩ ↦ Prod.ext ha.symm hb.symm⟩
   have hK0_eq : setSum ℂ rookK0 = 1 := by rw [rookK0, setSum_singleton, map_one]
   have hK1_eq : setSum ℂ rookK1 = S - (2 : ℂ) • (1 : MonoidAlgebra ℂ rookGroup) := by
     ext ⟨a, b⟩
     simp only [S, MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_smul,
-      Finsupp.sub_apply, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+      sub_apply, add_apply, smul_apply, smul_eq_mul,
       MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-      coeff_setSum, hH₁_mem, hH₂_mem, rookK1, Set.mem_ofPred_eq, h1_iff]
+      coeff_setSum, hH₁_mem, hH₂_mem, rookK1, Set.mem_ofPred_eq]
     by_cases ha : a = 1 <;> by_cases hb : b = 1 <;> simp [ha, hb]; norm_num
   have hK2_eq : setSum ℂ rookK2 = setSum ℂ U - S + 1 := by
     ext ⟨a, b⟩
-    simp only [S, U, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_sub, Finsupp.add_apply,
-      Finsupp.sub_apply, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-      coeff_setSum, Set.mem_univ, ite_true, hH₁_mem, hH₂_mem, rookK2, Set.mem_ofPred_eq, h1_iff]
+    simp only [S, U, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_sub, add_apply,
+      sub_apply, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply,
+      coeff_setSum, Set.mem_univ, ite_true, hH₁_mem, hH₂_mem, rookK2, Set.mem_ofPred_eq]
     by_cases ha : a = 1 <;> by_cases hb : b = 1 <;> simp [ha, hb]
   have hS_mem_V : S ∈ V := by
     have hK1_V : setSum ℂ rookK1 ∈ V := Submodule.subset_span ⟨rookK1, Or.inr (Or.inl rfl), rfl⟩
@@ -882,18 +880,18 @@ private theorem exists_wielandtRookZMod4 :
     exact V.add_mem hK1_V (V.smul_mem 2 hone)
   have hH₁_card : Nat.card H₁ = 4 := by
     have heq : Multiplicative (ZMod 4) ≃ H₁ :=
-      ⟨fun a ↦ ⟨(a, 1), a, rfl⟩, fun x ↦ x.1.1, fun _ ↦ rfl,
+      ⟨fun a ↦ ⟨(a, 1), a, rfl⟩, fun x ↦ x.val.1, fun _ ↦ rfl,
         fun ⟨_, a, ha⟩ ↦ Subtype.ext (by subst ha; rfl)⟩
     rw [← Nat.card_congr heq, Nat.card_eq_fintype_card]; decide
   have hH₂_card : Nat.card H₂ = 4 := by
     have heq : Multiplicative (ZMod 4) ≃ H₂ :=
-      ⟨fun b ↦ ⟨(1, b), b, rfl⟩, fun x ↦ x.1.2, fun _ ↦ rfl,
+      ⟨fun b ↦ ⟨(1, b), b, rfl⟩, fun x ↦ x.val.2, fun _ ↦ rfl,
         fun ⟨_, b, hb⟩ ↦ Subtype.ext (by subst hb; rfl)⟩
     rw [← Nat.card_congr heq, Nat.card_eq_fintype_card]; decide
   have hH₁_mul_H₂ : setSum ℂ (H₁ : Set rookGroup) * setSum ℂ (H₂ : Set rookGroup) = setSum ℂ U := by
     ext ⟨a, b⟩
     rw [coeff_setSum, ite_eq_left (Set.mem_univ _), setSum_def ℂ (H₁ : Set rookGroup),
-      Finset.sum_mul, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+      Finset.sum_mul, MonoidAlgebra.coeff_sum, sum_apply]
     have hmem : ((a, 1) : rookGroup) ∈ (H₁ : Set rookGroup).toFinset :=
       Set.mem_toFinset.mpr ⟨a, rfl⟩
     rw [Finset.sum_eq_single (a, 1)]

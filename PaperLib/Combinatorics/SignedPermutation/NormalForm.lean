@@ -41,6 +41,11 @@ Björner–Brenti reduced normal words, and prefix sign-flip involutions.
   `SignedPerm.length_prefixNeg`, `SignedPerm.commute_prefixNeg_of_mem_parabolic_lt`,
   `SignedPerm.length_mul_prefixNeg_add_length`, `SignedPerm.length_prefixNeg_mul_add_length`:
   prefix sign-reversal involutions and parabolic length complementation.
+
+## References
+
+* Sawsan Khaskeia, Robert Shwartz, *Generalization of the basis theorem for the B-type Coxeter
+  groups*, arXiv:2205.00596 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -513,7 +518,7 @@ theorem coxeterSystemRev_length_wordProd_normalWord {y : Fin n → ℕ}
 
 private theorem normalWord_injective (n : ℕ) :
     Function.Injective (fun y : {y : Fin n → ℕ // ∀ i : Fin n, y i ≤ 2 * (i : ℕ) + 1} ↦
-      (coxeterSystemRev n).wordProd (normalWord n y.1)) := by
+      (coxeterSystemRev n).wordProd (normalWord n y.val)) := by
   induction n with
   | zero => intro ⟨_, _⟩ ⟨_, _⟩ _; exact Subtype.ext (funext fun i ↦ i.elim0)
   | succ m ih =>
@@ -547,7 +552,7 @@ noncomputable def normalWordEquiv (n : ℕ) :
   let e : {y : Fin n → ℕ // ∀ i, y i ≤ 2 * (i : ℕ) + 1} ≃ ∀ i : Fin n, Fin (2 * (i : ℕ) + 2) :=
     ⟨fun ⟨y, hy⟩ i ↦ ⟨y i, Nat.lt_succ_of_le (hy i)⟩,
      fun f ↦ ⟨fun i ↦ f i, fun i ↦ Nat.le_of_lt_succ (f i).isLt⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  e.trans (Equiv.ofBijective (fun f ↦ (coxeterSystemRev n).wordProd (normalWord n (e.symm f).1))
+  e.trans (Equiv.ofBijective (fun f ↦ (coxeterSystemRev n).wordProd (normalWord n (e.symm f).val))
     ((Fintype.bijective_iff_injective_and_card _).mpr
       ⟨(normalWord_injective n).comp e.symm.injective, by
         rw [Fintype.card_pi, card_eq]; simp only [Fintype.card_fin]; induction n with
@@ -558,7 +563,7 @@ noncomputable def normalWordEquiv (n : ℕ) :
 
 @[simp] theorem normalWordEquiv_apply
     (y : {y : Fin n → ℕ // ∀ i : Fin n, y i ≤ 2 * (i : ℕ) + 1}) :
-    normalWordEquiv n y = (coxeterSystemRev n).wordProd (normalWord n y.1) := by
+    normalWordEquiv n y = (coxeterSystemRev n).wordProd (normalWord n y.val) := by
   simp [normalWordEquiv]
 
 /-- The maximal normal word `y i = 2 * i + 1` spells `longestElement n`. -/

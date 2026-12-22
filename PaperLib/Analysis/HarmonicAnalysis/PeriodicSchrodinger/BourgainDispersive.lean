@@ -47,6 +47,11 @@ the dispersive estimates `GaussSum.norm_quadWeylSum_le_bourgain` and
   `GaussSum.norm_quadWeylSum_le_bourgain_log`,
   `GaussSum.exists_pos_norm_quadWeylSum_le_bourgain_log`,
   `GaussSum.norm_periodicSchrodingerSum_one_le_bourgain_log`.
+
+## References
+
+* Alex Barron, *An $L^4$ maximal estimate for quadratic Weyl sums*, arXiv:2011.09885 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 namespace GaussSum

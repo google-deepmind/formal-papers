@@ -266,7 +266,7 @@ private lemma real_log_two_le_three_fourths : Real.log 2 ≤ 3 / 4 := by
     have h16 : (2 : ℝ) ^ 4 < (65 / 24 : ℝ) ^ 3 := by norm_num
     have h3 : (65 / 24 : ℝ) ^ 3 ≤ (Real.exp 1) ^ 3 := by gcongr
     have hexp3 : (Real.exp 1) ^ 3 = Real.exp 3 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← Real.exp_natCast_mul]; norm_num
     linarith
   have hlog : Real.log ((2 : ℝ) ^ 4) < 3 := (Real.log_lt_iff_lt_exp (by positivity)).mpr hpow
   rw [Real.log_pow] at hlog
@@ -396,7 +396,7 @@ private lemma doubling_of_subset_concentration [Nonempty ι] {w : (ι → ℝ) �
   rw [show (2 : ℝ≥0∞) ^ m = ENNReal.ofReal ((2 : ℝ) ^ m) by norm_cast]
   refine ENNReal.ofReal_le_ofReal ?_
   rw [show (2 : ℝ) ^ m = Real.exp ((m : ℝ) * Real.log 2) by
-    rw [Real.exp_nat_mul, Real.exp_log two_pos]]
+    rw [Real.exp_natCast_mul, Real.exp_log two_pos]]
   refine Real.exp_le_exp.mpr ?_
   have hm_le : (m : ℝ) ≤ (5 / 4 : ℝ) * X := by
     have hm_ceil : (m : ℝ) ≤ X + 1 := (Nat.ceil_lt_add_one (by linarith : 0 ≤ X)).le

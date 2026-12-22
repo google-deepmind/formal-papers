@@ -48,6 +48,12 @@ graphs (`Digraph V`):
   `dirichletEnvMeasure`, `isProbabilityMeasure_dirichletEnvMeasure`,
   `isProbabilityMeasure_dirichletEnvMeasure_of_transGen`, `eval_dirichletEnvMeasure`,
   `ae_mem_posSimplexEnv_dirichletEnvMeasure`.
+
+## References
+
+* Alejandro F. Ramírez, Santiago Saglietti, Lingyun Shao, *A non-oriented first passage
+  percolation model and statistical invariance by time reversal*, arXiv:2310.17123 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,10 +71,10 @@ variable {V : Type*}
 abbrev Edge (G : Digraph V) : Type _ := {p : V × V // G.Adj p.1 p.2}
 
 /-- The subtype of directed edges of `G` with tail (initial vertex) `x`. -/
-abbrev OutEdge (G : Digraph V) (x : V) : Type _ := {e : G.Edge // e.1.1 = x}
+abbrev OutEdge (G : Digraph V) (x : V) : Type _ := {e : G.Edge // e.val.1 = x}
 
 /-- The subtype of directed edges of `G` with head (terminal vertex) `x`. -/
-abbrev InEdge (G : Digraph V) (x : V) : Type _ := {e : G.Edge // e.1.2 = x}
+abbrev InEdge (G : Digraph V) (x : V) : Type _ := {e : G.Edge // e.val.2 = x}
 
 /-- Decidability of adjacency in `G` transfers to its converse digraph `G.reverse`. -/
 scoped instance instDecidableRelReverseAdj (G : Digraph V) [DecidableRel G.Adj] :
@@ -81,11 +87,11 @@ scoped instance instDecidableEqEdge [DecidableEq V] (G : Digraph V) : DecidableE
 
 /-- Decidable equality on `G.OutEdge x` induced by decidable equality on `V`. -/
 scoped instance instDecidableEqOutEdge [DecidableEq V] (G : Digraph V) (x : V) :
-    DecidableEq (G.OutEdge x) := inferInstanceAs (DecidableEq {e : G.Edge // e.1.1 = x})
+    DecidableEq (G.OutEdge x) := inferInstanceAs (DecidableEq {e : G.Edge // e.val.1 = x})
 
 /-- Decidable equality on `G.InEdge x` induced by decidable equality on `V`. -/
 scoped instance instDecidableEqInEdge [DecidableEq V] (G : Digraph V) (x : V) :
-    DecidableEq (G.InEdge x) := inferInstanceAs (DecidableEq {e : G.Edge // e.1.2 = x})
+    DecidableEq (G.InEdge x) := inferInstanceAs (DecidableEq {e : G.Edge // e.val.2 = x})
 
 /-- Finiteness of `G.Edge` on a finite vertex type with decidable adjacency. -/
 scoped instance instFintypeEdge [Fintype V] (G : Digraph V) [DecidableRel G.Adj] :
@@ -94,41 +100,41 @@ scoped instance instFintypeEdge [Fintype V] (G : Digraph V) [DecidableRel G.Adj]
 
 /-- Finiteness of `G.OutEdge x` on a finite vertex type with decidable equality and adjacency. -/
 scoped instance instFintypeOutEdge [Fintype V] [DecidableEq V] (G : Digraph V) [DecidableRel G.Adj]
-    (x : V) : Fintype (G.OutEdge x) := Subtype.fintype fun e : G.Edge ↦ e.1.1 = x
+    (x : V) : Fintype (G.OutEdge x) := Subtype.fintype fun e : G.Edge ↦ e.val.1 = x
 
 /-- Finiteness of `G.InEdge x` on a finite vertex type with decidable equality and adjacency. -/
 scoped instance instFintypeInEdge [Fintype V] [DecidableEq V] (G : Digraph V) [DecidableRel G.Adj]
-    (x : V) : Fintype (G.InEdge x) := Subtype.fintype fun e : G.Edge ↦ e.1.2 = x
+    (x : V) : Fintype (G.InEdge x) := Subtype.fintype fun e : G.Edge ↦ e.val.2 = x
 
 /-- Outgoing edge adjacency witness: every `e : G.OutEdge x` satisfies `G.Adj x e.1.1.2`. -/
-theorem OutEdge.adj_target {G : Digraph V} {x : V} (e : G.OutEdge x) : G.Adj x e.1.1.2 := by
-  have h := e.1.2; rwa [e.2] at h
+theorem OutEdge.adj_target {G : Digraph V} {x : V} (e : G.OutEdge x) : G.Adj x e.val.val.2 := by
+  have h := e.val.property; rwa [e.property] at h
 
 /-- Incoming edge adjacency witness: every `e : G.InEdge x` satisfies `G.Adj e.1.1.1 x`. -/
-theorem InEdge.adj_source {G : Digraph V} {x : V} (e : G.InEdge x) : G.Adj e.1.1.1 x := by
-  have h := e.1.2; rwa [e.2] at h
+theorem InEdge.adj_source {G : Digraph V} {x : V} (e : G.InEdge x) : G.Adj e.val.val.1 x := by
+  have h := e.val.property; rwa [e.property] at h
 
 /-- Reversed outgoing edge adjacency witness: every `er : G.reverse.OutEdge y` corresponds to a
 forward edge `G.Adj er.1.1.2 y`. -/
 theorem adj_of_reverse_outEdge {G : Digraph V} {y : V} (er : G.reverse.OutEdge y) :
-    G.Adj er.1.1.2 y := by
-  have h := G.reverse_adj.mp er.1.2; rwa [er.2] at h
+    G.Adj er.val.val.2 y := by
+  have h := G.reverse_adj.mp er.val.property; rwa [er.property] at h
 
 /-- Equivalence between directed edges of `G` and reversed edges of `G.reverse`, swapping
 endpoints `⟨(x, y), h⟩ ↦ ⟨(y, x), h⟩`. -/
 def edgeRev (G : Digraph V) : G.Edge ≃ G.reverse.Edge where
-  toFun e := ⟨(e.1.2, e.1.1), G.reverse_adj.mpr e.2⟩
-  invFun e := ⟨(e.1.2, e.1.1), G.reverse_adj.mp e.2⟩
+  toFun e := ⟨(e.val.2, e.val.1), G.reverse_adj.mpr e.property⟩
+  invFun e := ⟨(e.val.2, e.val.1), G.reverse_adj.mp e.property⟩
   left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
   right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
 
 /-- Underlying vertex pair of `G.edgeRev e`. -/
 @[simp, grind =] theorem edgeRev_coe (G : Digraph V) (e : G.Edge) :
-    (G.edgeRev e : V × V) = (e.1.2, e.1.1) := rfl
+    (G.edgeRev e : V × V) = (e.val.2, e.val.1) := rfl
 
 /-- Underlying vertex pair of `G.edgeRev.symm e`. -/
 @[simp, grind =] theorem edgeRev_symm_coe (G : Digraph V) (e : G.reverse.Edge) :
-    (G.edgeRev.symm e : V × V) = (e.1.2, e.1.1) := rfl
+    (G.edgeRev.symm e : V × V) = (e.val.2, e.val.1) := rfl
 
 /-- The inverse of `G.edgeRev` coincides with `G.reverse.edgeRev`. -/
 theorem edgeRev_symm (G : Digraph V) : G.edgeRev.symm = G.reverse.edgeRev := rfl
@@ -139,97 +145,97 @@ theorem edgeRev_symm (G : Digraph V) : G.edgeRev.symm = G.reverse.edgeRev := rfl
 
 /-- Equivalence between outgoing edges `G.OutEdge x` and out-neighbors `{y : V // G.Adj x y}`. -/
 def outEdgeTargetEquiv (G : Digraph V) (x : V) : G.OutEdge x ≃ {y : V // G.Adj x y} where
-  toFun e := ⟨e.1.1.2, OutEdge.adj_target e⟩
-  invFun y := ⟨⟨(x, y.1), y.2⟩, rfl⟩
+  toFun e := ⟨e.val.val.2, OutEdge.adj_target e⟩
+  invFun y := ⟨⟨(x, y.val), y.property⟩, rfl⟩
   left_inv := by rintro ⟨⟨⟨_, _⟩, _⟩, rfl⟩; rfl
   right_inv := fun ⟨_, _⟩ ↦ rfl
 
 /-- Target vertex extracted by `G.outEdgeTargetEquiv x`. -/
 @[simp, grind =] theorem outEdgeTargetEquiv_coe (G : Digraph V) (x : V) (e : G.OutEdge x) :
-    (G.outEdgeTargetEquiv x e : V) = e.1.1.2 := rfl
+    (G.outEdgeTargetEquiv x e : V) = e.val.val.2 := rfl
 
 /-- Outgoing edge constructed from an out-neighbor via `(G.outEdgeTargetEquiv x).symm`. -/
 @[simp, grind =] theorem outEdgeTargetEquiv_symm_apply (G : Digraph V) (x : V)
     (y : {y : V // G.Adj x y}) :
-    (G.outEdgeTargetEquiv x).symm y = ⟨⟨(x, y.1), y.2⟩, rfl⟩ := rfl
+    (G.outEdgeTargetEquiv x).symm y = ⟨⟨(x, y.val), y.property⟩, rfl⟩ := rfl
 
 /-- Equivalence between incoming edges `G.InEdge x` and in-neighbors `{y : V // G.Adj y x}`. -/
 def inEdgeSourceEquiv (G : Digraph V) (x : V) : G.InEdge x ≃ {y : V // G.Adj y x} where
-  toFun e := ⟨e.1.1.1, InEdge.adj_source e⟩
-  invFun y := ⟨⟨(y.1, x), y.2⟩, rfl⟩
+  toFun e := ⟨e.val.val.1, InEdge.adj_source e⟩
+  invFun y := ⟨⟨(y.val, x), y.property⟩, rfl⟩
   left_inv := by rintro ⟨⟨⟨_, _⟩, _⟩, rfl⟩; rfl
   right_inv := fun ⟨_, _⟩ ↦ rfl
 
 /-- Source vertex extracted by `G.inEdgeSourceEquiv x`. -/
 @[simp, grind =] theorem inEdgeSourceEquiv_coe (G : Digraph V) (x : V) (e : G.InEdge x) :
-    (G.inEdgeSourceEquiv x e : V) = e.1.1.1 := rfl
+    (G.inEdgeSourceEquiv x e : V) = e.val.val.1 := rfl
 
 /-- Incoming edge constructed from an in-neighbor via `(G.inEdgeSourceEquiv x).symm`. -/
 @[simp, grind =] theorem inEdgeSourceEquiv_symm_apply (G : Digraph V) (x : V)
     (y : {y : V // G.Adj y x}) :
-    (G.inEdgeSourceEquiv x).symm y = ⟨⟨(y.1, x), y.2⟩, rfl⟩ := rfl
+    (G.inEdgeSourceEquiv x).symm y = ⟨⟨(y.val, x), y.property⟩, rfl⟩ := rfl
 
 /-- Equivalence between outgoing edges from `x` in `G` and incoming edges at `x` in `G.reverse`. -/
 def outEdgeEquivInEdgeReverse (G : Digraph V) (x : V) : G.OutEdge x ≃ G.reverse.InEdge x where
-  toFun e := ⟨G.edgeRev e.1, e.2⟩
-  invFun e := ⟨G.edgeRev.symm e.1, e.2⟩
+  toFun e := ⟨G.edgeRev e.val, e.property⟩
+  invFun e := ⟨G.edgeRev.symm e.val, e.property⟩
   left_inv := fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ rfl
   right_inv := fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ rfl
 
 /-- Underlying reversed edge of `G.outEdgeEquivInEdgeReverse x e`. -/
 @[simp, grind =] theorem outEdgeEquivInEdgeReverse_coe (G : Digraph V) (x : V) (e : G.OutEdge x) :
-    (G.outEdgeEquivInEdgeReverse x e : G.reverse.Edge) = G.edgeRev e.1 := rfl
+    (G.outEdgeEquivInEdgeReverse x e : G.reverse.Edge) = G.edgeRev e.val := rfl
 
 /-- Underlying edge of `(G.outEdgeEquivInEdgeReverse x).symm e`. -/
 @[simp, grind =] theorem outEdgeEquivInEdgeReverse_symm_coe (G : Digraph V) (x : V)
     (e : G.reverse.InEdge x) :
-    ((G.outEdgeEquivInEdgeReverse x).symm e : G.Edge) = G.edgeRev.symm e.1 := rfl
+    ((G.outEdgeEquivInEdgeReverse x).symm e : G.Edge) = G.edgeRev.symm e.val := rfl
 
 /-- Equivalence between incoming edges at `x` in `G` and outgoing edges from `x` in `G.reverse`. -/
 def inEdgeEquivOutEdgeReverse (G : Digraph V) (x : V) : G.InEdge x ≃ G.reverse.OutEdge x where
-  toFun e := ⟨G.edgeRev e.1, e.2⟩
-  invFun e := ⟨G.edgeRev.symm e.1, e.2⟩
+  toFun e := ⟨G.edgeRev e.val, e.property⟩
+  invFun e := ⟨G.edgeRev.symm e.val, e.property⟩
   left_inv := fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ rfl
   right_inv := fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ rfl
 
 /-- Underlying reversed edge of `G.inEdgeEquivOutEdgeReverse x e`. -/
 @[simp, grind =] theorem inEdgeEquivOutEdgeReverse_coe (G : Digraph V) (x : V) (e : G.InEdge x) :
-    (G.inEdgeEquivOutEdgeReverse x e : G.reverse.Edge) = G.edgeRev e.1 := rfl
+    (G.inEdgeEquivOutEdgeReverse x e : G.reverse.Edge) = G.edgeRev e.val := rfl
 
 /-- Underlying edge of `(G.inEdgeEquivOutEdgeReverse x).symm e`. -/
 @[simp, grind =] theorem inEdgeEquivOutEdgeReverse_symm_coe (G : Digraph V) (x : V)
     (e : G.reverse.OutEdge x) :
-    ((G.inEdgeEquivOutEdgeReverse x).symm e : G.Edge) = G.edgeRev.symm e.1 := rfl
+    ((G.inEdgeEquivOutEdgeReverse x).symm e : G.Edge) = G.edgeRev.symm e.val := rfl
 
 /-- Partition equivalence identifying `(Σ x : V, G.OutEdge x)` with `G.Edge`. -/
 def sigmaOutEdgeEquiv (G : Digraph V) : (Σ x : V, G.OutEdge x) ≃ G.Edge where
-  toFun p := p.2.1
-  invFun e := ⟨e.1.1, ⟨e, rfl⟩⟩
+  toFun p := p.2.val
+  invFun e := ⟨e.val.1, ⟨e, rfl⟩⟩
   left_inv := by rintro ⟨_, ⟨_, rfl⟩⟩; rfl
   right_inv := fun _ ↦ rfl
 
 /-- Forward evaluation of `G.sigmaOutEdgeEquiv`. -/
 @[simp, grind =] theorem sigmaOutEdgeEquiv_apply (G : Digraph V) (p : Σ x : V, G.OutEdge x) :
-    G.sigmaOutEdgeEquiv p = p.2.1 := rfl
+    G.sigmaOutEdgeEquiv p = p.2.val := rfl
 
 /-- Inverse evaluation of `G.sigmaOutEdgeEquiv`. -/
 @[simp, grind =] theorem sigmaOutEdgeEquiv_symm_apply (G : Digraph V) (e : G.Edge) :
-    G.sigmaOutEdgeEquiv.symm e = ⟨e.1.1, ⟨e, rfl⟩⟩ := rfl
+    G.sigmaOutEdgeEquiv.symm e = ⟨e.val.1, ⟨e, rfl⟩⟩ := rfl
 
 /-- Partition equivalence identifying `(Σ x : V, G.InEdge x)` with `G.Edge`. -/
 def sigmaInEdgeEquiv (G : Digraph V) : (Σ x : V, G.InEdge x) ≃ G.Edge where
-  toFun p := p.2.1
-  invFun e := ⟨e.1.2, ⟨e, rfl⟩⟩
+  toFun p := p.2.val
+  invFun e := ⟨e.val.2, ⟨e, rfl⟩⟩
   left_inv := by rintro ⟨_, ⟨_, rfl⟩⟩; rfl
   right_inv := fun _ ↦ rfl
 
 /-- Forward evaluation of `G.sigmaInEdgeEquiv`. -/
 @[simp, grind =] theorem sigmaInEdgeEquiv_apply (G : Digraph V) (p : Σ x : V, G.InEdge x) :
-    G.sigmaInEdgeEquiv p = p.2.1 := rfl
+    G.sigmaInEdgeEquiv p = p.2.val := rfl
 
 /-- Inverse evaluation of `G.sigmaInEdgeEquiv`. -/
 @[simp, grind =] theorem sigmaInEdgeEquiv_symm_apply (G : Digraph V) (e : G.Edge) :
-    G.sigmaInEdgeEquiv.symm e = ⟨e.1.2, ⟨e, rfl⟩⟩ := rfl
+    G.sigmaInEdgeEquiv.symm e = ⟨e.val.2, ⟨e, rfl⟩⟩ := rfl
 
 end EdgesAndEquivs
 
@@ -291,19 +297,19 @@ variable [Fintype V] [DecidableEq V]
 
 /-- Total outgoing edge weight `∑ e : G.OutEdge x, a e.1` leaving vertex `x`. -/
 def outWeightSum (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) (x : V) : ℝ :=
-  ∑ e : G.OutEdge x, a e.1
+  ∑ e : G.OutEdge x, a e.val
 
 /-- Definitional unfolding of `Digraph.outWeightSum`. -/
 lemma outWeightSum_def (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) (x : V) :
-    G.outWeightSum a x = ∑ e : G.OutEdge x, a e.1 := rfl
+    G.outWeightSum a x = ∑ e : G.OutEdge x, a e.val := rfl
 
 /-- Total incoming edge weight `∑ e : G.InEdge x, a e.1` entering vertex `x`. -/
 def inWeightSum (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) (x : V) : ℝ :=
-  ∑ e : G.InEdge x, a e.1
+  ∑ e : G.InEdge x, a e.val
 
 /-- Definitional unfolding of `Digraph.inWeightSum`. -/
 lemma inWeightSum_def (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) (x : V) :
-    G.inWeightSum a x = ∑ e : G.InEdge x, a e.1 := rfl
+    G.inWeightSum a x = ∑ e : G.InEdge x, a e.val := rfl
 
 /-- Divergence of an edge-weight family at vertex `x`: incoming weight minus outgoing weight
 $\mathrm{div}(a)(x) = \sum_{e_+ = x} a(e) - \sum_{e_- = x} a(e)$. -/
@@ -322,12 +328,12 @@ lemma divergence_def (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) (
       = ∑ y ∈ univ.filter (G.Adj x), G.weightMatrix a x y :=
         (Finset.sum_filter_of_ne fun y _ hne ↦ by
           by_contra hadj; exact hne (G.weightMatrix_apply_of_not_adj a hadj)).symm
-    _ = ∑ y : {y : V // G.Adj x y}, G.weightMatrix a x y.1 :=
+    _ = ∑ y : {y : V // G.Adj x y}, G.weightMatrix a x y.val :=
         Finset.sum_subtype _ (fun _ ↦ by simp only [mem_filter, mem_univ, true_and]) _
-    _ = ∑ y : {y : V // G.Adj x y}, a ⟨(x, y.1), y.2⟩ :=
-        Finset.sum_congr rfl fun y _ ↦ G.weightMatrix_apply_of_adj a y.2
-    _ = ∑ e : G.OutEdge x, a e.1 :=
-        Equiv.sum_comp (G.outEdgeTargetEquiv x).symm (fun e : G.OutEdge x ↦ a e.1)
+    _ = ∑ y : {y : V // G.Adj x y}, a ⟨(x, y.val), y.property⟩ :=
+        Finset.sum_congr rfl fun y _ ↦ G.weightMatrix_apply_of_adj a y.property
+    _ = ∑ e : G.OutEdge x, a e.val :=
+        Equiv.sum_comp (G.outEdgeTargetEquiv x).symm (fun e : G.OutEdge x ↦ a e.val)
 
 /-- The matrix weighted in-degree of `G.weightMatrix a` at `x` equals `G.inWeightSum a x`. -/
 @[simp] theorem inWeight_weightMatrix (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ)
@@ -337,19 +343,19 @@ lemma divergence_def (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) (
       = ∑ y ∈ univ.filter (fun y ↦ G.Adj y x), G.weightMatrix a y x :=
         (Finset.sum_filter_of_ne fun y _ hne ↦ by
           by_contra hadj; exact hne (G.weightMatrix_apply_of_not_adj a hadj)).symm
-    _ = ∑ y : {y : V // G.Adj y x}, G.weightMatrix a y.1 x :=
+    _ = ∑ y : {y : V // G.Adj y x}, G.weightMatrix a y.val x :=
         Finset.sum_subtype _ (fun _ ↦ by simp only [mem_filter, mem_univ, true_and]) _
-    _ = ∑ y : {y : V // G.Adj y x}, a ⟨(y.1, x), y.2⟩ :=
-        Finset.sum_congr rfl fun y _ ↦ G.weightMatrix_apply_of_adj a y.2
-    _ = ∑ e : G.InEdge x, a e.1 :=
-        Equiv.sum_comp (G.inEdgeSourceEquiv x).symm (fun e : G.InEdge x ↦ a e.1)
+    _ = ∑ y : {y : V // G.Adj y x}, a ⟨(y.val, x), y.property⟩ :=
+        Finset.sum_congr rfl fun y _ ↦ G.weightMatrix_apply_of_adj a y.property
+    _ = ∑ e : G.InEdge x, a e.val :=
+        Equiv.sum_comp (G.inEdgeSourceEquiv x).symm (fun e : G.InEdge x ↦ a e.val)
 
 /-- Outgoing weight sum on `G.reverse` with reversed weights equals incoming weight sum on `G`. -/
 @[simp, grind =] theorem outWeightSum_reverse (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ)
     (x : V) : G.reverse.outWeightSum (G.revWeight a) x = G.inWeightSum a x := by
   rw [outWeightSum_def, inWeightSum_def]
   exact (Equiv.sum_comp (G.inEdgeEquivOutEdgeReverse x)
-    (fun e : G.reverse.OutEdge x ↦ G.revWeight a e.1)).symm.trans
+    (fun e : G.reverse.OutEdge x ↦ G.revWeight a e.val)).symm.trans
     (Finset.sum_congr rfl fun e _ ↦ by simp)
 
 /-- Incoming weight sum on `G.reverse` with reversed weights equals outgoing weight sum on `G`. -/
@@ -357,7 +363,7 @@ lemma divergence_def (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) (
     (x : V) : G.reverse.inWeightSum (G.revWeight a) x = G.outWeightSum a x := by
   rw [inWeightSum_def, outWeightSum_def]
   exact (Equiv.sum_comp (G.outEdgeEquivInEdgeReverse x)
-    (fun e : G.reverse.InEdge x ↦ G.revWeight a e.1)).symm.trans
+    (fun e : G.reverse.InEdge x ↦ G.revWeight a e.val)).symm.trans
     (Finset.sum_congr rfl fun e _ ↦ by simp)
 
 /-- Reversing all arcs negates vertex divergence. -/
@@ -369,14 +375,14 @@ lemma divergence_def (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) (
 theorem sum_outWeightSum_eq_sum_edge (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) :
     ∑ x : V, G.outWeightSum a x = ∑ e : G.Edge, a e := by
   simp_rw [outWeightSum_def]
-  exact (Fintype.sum_sigma (f := fun p : Σ x : V, G.OutEdge x ↦ a p.2.1)).symm.trans
+  exact (Fintype.sum_sigma (f := fun p : Σ x : V, G.OutEdge x ↦ a p.2.val)).symm.trans
     (Equiv.sum_comp G.sigmaOutEdgeEquiv a)
 
 /-- Summing incoming weights over all vertices sums `a` over all directed edges. -/
 theorem sum_inWeightSum_eq_sum_edge (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) :
     ∑ x : V, G.inWeightSum a x = ∑ e : G.Edge, a e := by
   simp_rw [inWeightSum_def]
-  exact (Fintype.sum_sigma (f := fun p : Σ x : V, G.InEdge x ↦ a p.2.1)).symm.trans
+  exact (Fintype.sum_sigma (f := fun p : Σ x : V, G.InEdge x ↦ a p.2.val)).symm.trans
     (Equiv.sum_comp G.sigmaInEdgeEquiv a)
 
 /-- Conservation law: the sum of divergences over all vertices of a finite digraph vanishes. -/
@@ -525,10 +531,10 @@ theorem sum_envMatrix_row (G : Digraph V) [DecidableRel G.Adj] (ω : Env G) (x :
       = ∑ y ∈ univ.filter (G.Adj x), envMatrix G ω x y :=
         (Finset.sum_filter_of_ne fun y _ hne ↦ by
           by_contra hadj; exact hne (envMatrix_apply_of_not_adj G ω hadj)).symm
-    _ = ∑ y : {y : V // G.Adj x y}, envMatrix G ω x y.1 :=
+    _ = ∑ y : {y : V // G.Adj x y}, envMatrix G ω x y.val :=
         Finset.sum_subtype _ (fun _ ↦ by simp only [mem_filter, mem_univ, true_and]) _
-    _ = ∑ y : {y : V // G.Adj x y}, ω x ⟨⟨(x, y.1), y.2⟩, rfl⟩ :=
-        Finset.sum_congr rfl fun y _ ↦ envMatrix_apply_of_adj G ω y.2
+    _ = ∑ y : {y : V // G.Adj x y}, ω x ⟨⟨(x, y.val), y.property⟩, rfl⟩ :=
+        Finset.sum_congr rfl fun y _ ↦ envMatrix_apply_of_adj G ω y.property
     _ = ∑ e : G.OutEdge x, ω x e :=
         Equiv.sum_comp (G.outEdgeTargetEquiv x).symm (fun e : G.OutEdge x ↦ ω x e)
 
@@ -659,20 +665,20 @@ instance instIsProbabilityMeasureQuenchedLaw (G : Digraph V) [DecidableRel G.Adj
 /-- Finite-path singleton mass under `quenchedLaw G z ω`. -/
 theorem quenchedLaw_map_prefix_apply_singleton (G : Digraph V) [DecidableRel G.Adj] (z : V)
     (ω : Env G) (n : ℕ) (w : Fin (n + 1) → V) :
-    ((quenchedLaw G z ω).map fun path (i : Fin (n + 1)) ↦ path i.1) {w} =
+    ((quenchedLaw G z ω).map fun path (i : Fin (n + 1)) ↦ path i.val) {w} =
       Measure.dirac z {w 0} * ∏ i : Fin n, envStepKernel G ω (w i.castSucc) {w i.succ} :=
   TauCeti.Probability.markovChainLaw_map_prefix_apply_singleton _ _ n w
 
 private lemma measurable_quenchedLaw_prefix_apply (G : Digraph V) [DecidableRel G.Adj] (z : V)
     (n : ℕ) (T : Set (Fin (n + 1) → V)) :
     Measurable fun ω : Env G ↦
-      ((quenchedLaw G z ω).map fun path (i : Fin (n + 1)) ↦ path i.1) T := by
+      ((quenchedLaw G z ω).map fun path (i : Fin (n + 1)) ↦ path i.val) T := by
   classical
   have hsum (ω : Env G) :
-      ((quenchedLaw G z ω).map fun path (i : Fin (n + 1)) ↦ path i.1) T =
+      ((quenchedLaw G z ω).map fun path (i : Fin (n + 1)) ↦ path i.val) T =
         ∑ w ∈ univ.filter (· ∈ T),
           Measure.dirac z {w 0} * ∏ i : Fin n, envStepKernel G ω (w i.castSucc) {w i.succ} := by
-    let μ := (quenchedLaw G z ω).map fun path (i : Fin (n + 1)) ↦ path i.1
+    let μ := (quenchedLaw G z ω).map fun path (i : Fin (n + 1)) ↦ path i.val
     have hT : T = ⋃ w ∈ univ.filter (· ∈ T), ({w} : Set (Fin (n + 1) → V)) := by ext w; simp
     calc μ T = μ (⋃ w ∈ univ.filter (· ∈ T), ({w} : Set (Fin (n + 1) → V))) := by rw [← hT]
       _ = ∑ w ∈ univ.filter (· ∈ T), μ {w} :=
@@ -696,13 +702,13 @@ theorem measurable_quenchedLaw (G : Digraph V) [DecidableRel G.Adj] (z : V) :
     obtain ⟨I, S, hS, rfl⟩ := (mem_measurableCylinders t).mp ht
     let n : ℕ := I.sup id
     let r : (Fin (n + 1) → V) → (∀ i : I, V) :=
-      fun w i ↦ w ⟨i.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.2)⟩
+      fun w i ↦ w ⟨i.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.property)⟩
     have hr : Measurable r := Measurable.of_eval fun i ↦ measurable_pi_apply _
     have hcyl : cylinder I S =
-        (fun path : ℕ → V ↦ fun i : Fin (n + 1) ↦ path i.1) ⁻¹' (r ⁻¹' S) := by ext path; rfl
+        (fun path : ℕ → V ↦ fun i : Fin (n + 1) ↦ path i.val) ⁻¹' (r ⁻¹' S) := by ext path; rfl
     have heval (ω : Env G) :
         quenchedLaw G z ω (cylinder I S) =
-          ((quenchedLaw G z ω).map fun path (i : Fin (n + 1)) ↦ path i.1) (r ⁻¹' S) := by
+          ((quenchedLaw G z ω).map fun path (i : Fin (n + 1)) ↦ path i.val) (r ⁻¹' S) := by
       rw [Measure.map_apply (by fun_prop) (hr hS), hcyl]
     simp_rw [heval]; exact measurable_quenchedLaw_prefix_apply G z n (r ⁻¹' S)
   · intro t ht iht
@@ -772,12 +778,12 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 \mathcal{D}((a_e)_{e \in \mathcal{E}_x})$ on `Env G`. -/
 noncomputable def dirichletEnvMeasure (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) :
     Measure (Env G) :=
-  Measure.pi fun x ↦ TauCeti.Probability.dirichletMeasure (fun e : G.OutEdge x ↦ a e.1)
+  Measure.pi fun x ↦ TauCeti.Probability.dirichletMeasure (fun e : G.OutEdge x ↦ a e.val)
 
 /-- Definitional unfolding of `ProbabilityTheory.dirichletEnvMeasure`. -/
 lemma dirichletEnvMeasure_def (G : Digraph V) [DecidableRel G.Adj] (a : G.Edge → ℝ) :
     dirichletEnvMeasure G a =
-      Measure.pi fun x ↦ TauCeti.Probability.dirichletMeasure (fun e : G.OutEdge x ↦ a e.1) := rfl
+      Measure.pi fun x ↦ TauCeti.Probability.dirichletMeasure (fun e : G.OutEdge x ↦ a e.val) := rfl
 
 private lemma sigmaFinite_dirichletMeasure {ι : Type*} [Fintype ι] (b : ι → ℝ) :
     SigmaFinite (TauCeti.Probability.dirichletMeasure b) := by
@@ -793,7 +799,7 @@ theorem isProbabilityMeasure_dirichletEnvMeasure (G : Digraph V) [DecidableRel G
     IsProbabilityMeasure (dirichletEnvMeasure G a) := by
   rw [dirichletEnvMeasure_def]
   let _ (x : V) := TauCeti.Probability.isProbabilityMeasure_dirichletMeasure
-    (a := fun e : G.OutEdge x ↦ a e.1) (fun e ↦ ha e.1)
+    (a := fun e : G.OutEdge x ↦ a e.val) (fun e ↦ ha e.val)
   infer_instance
 
 /-- Under positive-step strong connectivity (`∀ x y, TransGen G.Adj x y`) and positive edge weights,
@@ -809,10 +815,10 @@ theorem isProbabilityMeasure_dirichletEnvMeasure_of_transGen {G : Digraph V} [De
 @[simp] theorem eval_dirichletEnvMeasure (G : Digraph V) [DecidableRel G.Adj]
     [∀ x, Nonempty (G.OutEdge x)] {a : G.Edge → ℝ} (ha : ∀ e, 0 < a e) (x : V) :
     (dirichletEnvMeasure G a).map (Function.eval x) =
-      TauCeti.Probability.dirichletMeasure (fun e : G.OutEdge x ↦ a e.1) := by
+      TauCeti.Probability.dirichletMeasure (fun e : G.OutEdge x ↦ a e.val) := by
   rw [dirichletEnvMeasure_def]
   let _ (y : V) := TauCeti.Probability.isProbabilityMeasure_dirichletMeasure
-    (a := fun e : G.OutEdge y ↦ a e.1) (fun e ↦ ha e.1)
+    (a := fun e : G.OutEdge y ↦ a e.val) (fun e ↦ ha e.val)
   exact (MeasureTheory.measurePreserving_eval _ x).map_eq
 
 /-- Under `dirichletEnvMeasure G a`, almost every environment belongs to `posSimplexEnv G`. -/
@@ -820,7 +826,7 @@ theorem ae_mem_posSimplexEnv_dirichletEnvMeasure (G : Digraph V) [DecidableRel G
     (a : G.Edge → ℝ) : ∀ᵐ ω ∂dirichletEnvMeasure G a, ω ∈ posSimplexEnv G := by
   rw [dirichletEnvMeasure_def]
   let μ : ∀ x : V, Measure (EuclideanSpace ℝ (G.OutEdge x)) :=
-    fun x ↦ TauCeti.Probability.dirichletMeasure (fun e : G.OutEdge x ↦ a e.1)
+    fun x ↦ TauCeti.Probability.dirichletMeasure (fun e : G.OutEdge x ↦ a e.val)
   let _ (x : V) : SigmaFinite (μ x) := sigmaFinite_dirichletMeasure _
   have hpos : ∀ᵐ ω ∂Measure.pi μ, ∀ x : V, ∀ e : G.OutEdge x, 0 < ω x e :=
     Filter.eventually_all.mpr fun x ↦

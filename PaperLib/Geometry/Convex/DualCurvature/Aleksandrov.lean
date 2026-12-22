@@ -97,8 +97,8 @@ private lemma exists_pos_abs_le_sphere {E : Type*} [NormedAddCommGroup E] [Prope
 private lemma closedBall_subset_wulffShape_aux {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {f : sphere (0 : E) 1 → ℝ} {r : ℝ} (hf : ∀ u, r ≤ f u) :
     closedBall (0 : E) r ⊆ wulffShape f :=
-  fun x hx u ↦ (real_inner_le_norm x u.1).trans <|
-    (by simpa [sphere_norm_one u] using hx : ‖x‖ * ‖u.1‖ ≤ r).trans (hf u)
+  fun x hx u ↦ (real_inner_le_norm x u.val).trans <|
+    (by simpa [sphere_norm_one u] using hx : ‖x‖ * ‖u.val‖ ≤ r).trans (hf u)
 
 private lemma wulffShape_subset_closedBall_aux {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {f : sphere (0 : E) 1 → ℝ} {R : ℝ} (hR : 0 ≤ R)
@@ -109,7 +109,7 @@ private lemma wulffShape_subset_closedBall_aux {E : Type*} [NormedAddCommGroup E
   · let u : sphere (0 : E) 1 := ⟨‖x‖⁻¹ • x, by
       rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx₀)]⟩
-    have hinner : ⟪x, u.1⟫ = ‖x‖ := by
+    have hinner : ⟪x, u.val⟫ = ‖x‖ := by
       change ⟪x, ‖x‖⁻¹ • x⟫ = ‖x‖
       rw [real_inner_smul_right, real_inner_self_eq_norm_mul_norm, ← mul_assoc,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx₀), one_mul]
@@ -274,12 +274,12 @@ theorem isOriginConvexBody_closedBall [ProperSpace E] {r : ℝ} (hr : 0 < r) :
     (convex_closedBall 0 r) hr Subset.rfl Subset.rfl
 
 private lemma radialFun_le_of_subset_closedBall {L : Set E} (hL : IsCompact L) (h0 : (0 : E) ∈ L)
-    {R : ℝ} (hLR : L ⊆ closedBall (0 : E) R) (u : sphere (0 : E) 1) : radialFun L u.1 ≤ R := by
+    {R : ℝ} (hLR : L ⊆ closedBall (0 : E) R) (u : sphere (0 : E) 1) : radialFun L u.val ≤ R := by
   simpa [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (radialFun_nonneg L _),
     sphere_norm_one u] using hLR (radialFun_smul_mem hL h0 (sphere_ne_zero u))
 
 private lemma le_radialFun_of_closedBall_subset {L : Set E} (hL : IsCompact L) {r : ℝ}
-    (hr : 0 ≤ r) (hrL : closedBall (0 : E) r ⊆ L) (u : sphere (0 : E) 1) : r ≤ radialFun L u.1 :=
+    (hr : 0 ≤ r) (hrL : closedBall (0 : E) r ⊆ L) (u : sphere (0 : E) 1) : r ≤ radialFun L u.val :=
   le_csSup (bddAbove_radialSet hL (sphere_ne_zero u)) ⟨hr, hrL <| by
     simp [norm_smul, Real.norm_of_nonneg hr, sphere_norm_one u]⟩
 
@@ -310,17 +310,17 @@ theorem IsOriginConvexBody.supportFun_pos {K : Set E} (hK : IsOriginConvexBody K
 /-- Continuity of `u ↦ supportFun K u.1` on the unit sphere for any nonempty bounded set `K`. -/
 theorem continuous_supportFun_sphere {K : Set E} (hKne : K.Nonempty)
     (hKbdd : Bornology.IsBounded K) :
-    Continuous (fun u : sphere (0 : E) 1 ↦ supportFun K u.1) := by
+    Continuous (fun u : sphere (0 : E) 1 ↦ supportFun K u.val) := by
   obtain ⟨R, hR_pos, hKR⟩ := hKbdd.exists_pos_norm_le
-  have hdir : ∀ a b : sphere (0 : E) 1, supportFun K a.1 - supportFun K b.1 ≤ R * dist a b :=
+  have hdir : ∀ a b : sphere (0 : E) 1, supportFun K a.val - supportFun K b.val ≤ R * dist a b :=
     fun a b ↦ sub_le_iff_le_add'.mpr <| (supportFun_le_iff hKne hKbdd).mpr fun x hx ↦ calc
-      ⟪x, a.1⟫ = ⟪x, b.1⟫ + ⟪x, a.1 - b.1⟫ := by rw [inner_sub_right]; ring
-      _ ≤ supportFun K b.1 + ‖x‖ * ‖a.1 - b.1‖ :=
-          add_le_add (inner_le_supportFun hKbdd hx b.1) (real_inner_le_norm x _)
-      _ ≤ supportFun K b.1 + R * dist a b := by
+      ⟪x, a.val⟫ = ⟪x, b.val⟫ + ⟪x, a.val - b.val⟫ := by rw [inner_sub_right]; ring
+      _ ≤ supportFun K b.val + ‖x‖ * ‖a.val - b.val‖ :=
+          add_le_add (inner_le_supportFun hKbdd hx b.val) (real_inner_le_norm x _)
+      _ ≤ supportFun K b.val + R * dist a b := by
           gcongr; exacts [hKR x hx, by rw [Subtype.dist_eq, dist_eq_norm]]
   exact (LipschitzWith.of_dist_le_mul (K := ⟨R, hR_pos.le⟩) fun u v ↦ by
-    change |supportFun K u.1 - supportFun K v.1| ≤ R * dist u v
+    change |supportFun K u.val - supportFun K v.val| ≤ R * dist u v
     exact abs_sub_le_iff.mpr ⟨hdir u v, by simpa [dist_comm] using hdir v u⟩).continuous
 
 /-- The Wulff shape of a spherical function in `[r, R]` (`r > 0`) is an origin convex body. -/
@@ -340,7 +340,7 @@ theorem isOriginConvexBody_wulffShape [ProperSpace E] {f : sphere (0 : E) 1 → 
 private lemma exists_inner_radialBoundaryMap_wulffShape_eq [ProperSpace E]
     {f : sphere (0 : E) 1 → ℝ} (hf_cont : Continuous f) (hf_pos : ∀ v, 0 < f v)
     (u : sphere (0 : E) 1) :
-    ∃ v : sphere (0 : E) 1, ⟪radialBoundaryMap (wulffShape f) u, v.1⟫ = f v := by
+    ∃ v : sphere (0 : E) 1, ⟪radialBoundaryMap (wulffShape f) u, v.val⟫ = f v := by
   have hW : IsOriginConvexBody (wulffShape f) := isOriginConvexBody_wulffShape hf_cont hf_pos
   let x := radialBoundaryMap (wulffShape f) u
   have hx_mem : x ∈ wulffShape f := radialFun_smul_mem hW.isCompact hW.zero_mem (sphere_ne_zero u)
@@ -349,13 +349,14 @@ private lemma exists_inner_radialBoundaryMap_wulffShape_eq [ProperSpace E]
   by_contra! hne
   have : CompactSpace (sphere (0 : E) 1) := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   obtain ⟨v₀, _, hv₀⟩ := isCompact_univ.exists_isMinOn ⟨u, mem_univ u⟩
-    (hf_cont.sub (continuous_const.inner continuous_subtype_val)).continuousOn
-  have hε : 0 < f v₀ - ⟪x, v₀.1⟫ :=
+    (hf_cont.sub (continuous_const.inner continuous_subtypeVal)).continuousOn
+  have hε : 0 < f v₀ - ⟪x, v₀.val⟫ :=
     sub_pos.mpr (lt_of_le_of_ne (Iff.mp mem_wulffShape_iff hx_mem v₀) (hne v₀))
   refine hx_front.2 (mem_interior.mpr ⟨ball x _, fun y hy v ↦ ?_, isOpen_ball, mem_ball_self hε⟩)
-  have hyx : ⟪y - x, v.1⟫ < f v₀ - ⟪x, v₀.1⟫ := (real_inner_le_norm (y - x) v.1).trans_lt <| by
+  have hyx : ⟪y - x, v.val⟫ < f v₀ - ⟪x, v₀.val⟫ :=
+      (real_inner_le_norm (y - x) v.val).trans_lt <| by
     simpa [sphere_norm_one v, dist_eq_norm] using mem_ball.mp hy
-  have hmin : f v₀ - ⟪x, v₀.1⟫ ≤ f v - ⟪x, v.1⟫ := hv₀ (mem_univ v)
+  have hmin : f v₀ - ⟪x, v₀.val⟫ ≤ f v - ⟪x, v.val⟫ := hv₀ (mem_univ v)
   rw [inner_sub_left] at hyx; linarith
 
 end InnerProduct
@@ -389,23 +390,25 @@ theorem abs_supportFun_sub_le_hausdorffDist {K L : Set E} (hKc : IsCompact K) (h
 
 /-- On the unit sphere, `|supportFun (K : Set E) u.1 - supportFun (L : Set E) u.1| ≤ dist K L`. -/
 theorem abs_supportFun_sub_le_dist (K L : ConvexBody E) (u : sphere (0 : E) 1) :
-    |supportFun (K : Set E) u.1 - supportFun (L : Set E) u.1| ≤ dist K L := by
+    |supportFun (K : Set E) u.val - supportFun (L : Set E) u.val| ≤ dist K L := by
   simpa [sphere_norm_one u, ConvexBody.hausdorffDist_coe] using
-    abs_supportFun_sub_le_hausdorffDist K.isCompact K.nonempty L.isCompact L.nonempty u.1
+    abs_supportFun_sub_le_hausdorffDist K.isCompact K.nonempty L.isCompact L.nonempty u.val
 
 private lemma radialFun_wulffShape_sub_le_of_inner_eq {f₁ : sphere (0 : E) 1 → ℝ}
     (hW₁ : IsOriginConvexBody (wulffShape f₁)) {K₂ : Set E} {u v : sphere (0 : E) 1} {c : ℝ}
-    (hc : 0 < c) (hinner : ⟪radialBoundaryMap K₂ u, v.1⟫ = c) :
-    radialFun (wulffShape f₁) u.1 - radialFun K₂ u.1 ≤ (radialFun K₂ u.1 / c) * (f₁ v - c) := by
-  have hle₁ : radialFun (wulffShape f₁) u.1 * ⟪u.1, v.1⟫ ≤ f₁ v := by
+    (hc : 0 < c) (hinner : ⟪radialBoundaryMap K₂ u, v.val⟫ = c) :
+    radialFun (wulffShape f₁) u.val - radialFun K₂ u.val ≤
+        (radialFun K₂ u.val / c) * (f₁ v - c) := by
+  have hle₁ : radialFun (wulffShape f₁) u.val * ⟪u.val, v.val⟫ ≤ f₁ v := by
     have hmem := radialFun_smul_mem hW₁.isCompact hW₁.zero_mem (sphere_ne_zero u)
     simpa [radialBoundaryMap_def, real_inner_smul_left] using (mem_wulffShape_iff.mp hmem) v
-  have heq₂ : radialFun K₂ u.1 * ⟪u.1, v.1⟫ = c := by
+  have heq₂ : radialFun K₂ u.val * ⟪u.val, v.val⟫ = c := by
     simpa [radialBoundaryMap_def, real_inner_smul_left] using hinner
-  have hmul : radialFun (wulffShape f₁) u.1 * c ≤ radialFun K₂ u.1 * f₁ v := calc
-    radialFun (wulffShape f₁) u.1 * c
-        = radialFun K₂ u.1 * (radialFun (wulffShape f₁) u.1 * ⟪u.1, v.1⟫) := by rw [← heq₂]; ring
-    _ ≤ radialFun K₂ u.1 * f₁ v := mul_le_mul_of_nonneg_left hle₁ (radialFun_nonneg K₂ u.1)
+  have hmul : radialFun (wulffShape f₁) u.val * c ≤ radialFun K₂ u.val * f₁ v := calc
+    radialFun (wulffShape f₁) u.val * c
+        = radialFun K₂ u.val * (radialFun (wulffShape f₁) u.val * ⟪u.val, v.val⟫) := by
+            rw [← heq₂]; ring
+    _ ≤ radialFun K₂ u.val * f₁ v := mul_le_mul_of_nonneg_left hle₁ (radialFun_nonneg K₂ u.val)
   rw [div_mul_eq_mul_div, le_div_iff₀ hc]; linarith
 
 private lemma radialFun_wulffShape_sub_le [ProperSpace E]
@@ -414,17 +417,17 @@ private lemma radialFun_wulffShape_sub_le [ProperSpace E]
     (hf₁_r : ∀ v, r ≤ f₁ v) (hf₁_R : ∀ v, f₁ v ≤ R)
     (hf₂_r : ∀ v, r ≤ f₂ v) (hf₂_R : ∀ v, f₂ v ≤ R)
     (hle : ∀ v, f₁ v - f₂ v ≤ ε) (u : sphere (0 : E) 1) :
-    radialFun (wulffShape f₁) u.1 - radialFun (wulffShape f₂) u.1 ≤ (R / r) * ε := by
+    radialFun (wulffShape f₁) u.val - radialFun (wulffShape f₂) u.val ≤ (R / r) * ε := by
   have hW₁ := isOriginConvexBody_wulffShape_of_bounds hr hR hf₁_r hf₁_R
   have hW₂ := isOriginConvexBody_wulffShape_of_bounds hr hR hf₂_r hf₂_R
   obtain ⟨v, hv_inner⟩ :=
     exists_inner_radialBoundaryMap_wulffShape_eq hf₂_cont (fun w ↦ lt_of_lt_of_le hr (hf₂_r w)) u
-  have hρ₂_le : radialFun (wulffShape f₂) u.1 ≤ R := radialFun_le_of_subset_closedBall
+  have hρ₂_le : radialFun (wulffShape f₂) u.val ≤ R := radialFun_le_of_subset_closedBall
     hW₂.isCompact hW₂.zero_mem (wulffShape_subset_closedBall_aux hR hf₂_R) u
-  calc radialFun (wulffShape f₁) u.1 - radialFun (wulffShape f₂) u.1
-      ≤ (radialFun (wulffShape f₂) u.1 / f₂ v) * (f₁ v - f₂ v) :=
+  calc radialFun (wulffShape f₁) u.val - radialFun (wulffShape f₂) u.val
+      ≤ (radialFun (wulffShape f₂) u.val / f₂ v) * (f₁ v - f₂ v) :=
         radialFun_wulffShape_sub_le_of_inner_eq hW₁ (lt_of_lt_of_le hr (hf₂_r v)) hv_inner
-    _ ≤ (radialFun (wulffShape f₂) u.1 / f₂ v) * ε := mul_le_mul_of_nonneg_left (hle v)
+    _ ≤ (radialFun (wulffShape f₂) u.val / f₂ v) * ε := mul_le_mul_of_nonneg_left (hle v)
         (div_nonneg (radialFun_nonneg _ _) (lt_of_lt_of_le hr (hf₂_r v)).le)
     _ ≤ (R / r) * ε := mul_le_mul_of_nonneg_right (div_le_div₀ hR hρ₂_le hr (hf₂_r v)) hε
 
@@ -434,7 +437,7 @@ theorem abs_radialFun_wulffShape_sub_le [ProperSpace E]
     {r R ε : ℝ} (hr : 0 < r) (hR : 0 ≤ R) (hε : 0 ≤ ε)
     (hf₁_r : ∀ v, r ≤ f₁ v) (hf₁_R : ∀ v, f₁ v ≤ R) (hf₂_r : ∀ v, r ≤ f₂ v)
     (hf₂_R : ∀ v, f₂ v ≤ R) (hdiff : ∀ v, |f₁ v - f₂ v| ≤ ε) (u : sphere (0 : E) 1) :
-    |radialFun (wulffShape f₁) u.1 - radialFun (wulffShape f₂) u.1| ≤ (R / r) * ε :=
+    |radialFun (wulffShape f₁) u.val - radialFun (wulffShape f₂) u.val| ≤ (R / r) * ε :=
   abs_sub_le_iff.mpr
     ⟨radialFun_wulffShape_sub_le hf₂_cont hr hR hε hf₁_r hf₁_R hf₂_r hf₂_R
         (fun v ↦ (le_abs_self _).trans (hdiff v)) u,
@@ -448,19 +451,19 @@ theorem abs_radialFun_sub_le_dist [ProperSpace E] {K L : ConvexBody E}
     (hrK : closedBall (0 : E) r ⊆ (K : Set E)) (hKR : (K : Set E) ⊆ closedBall (0 : E) R)
     (hrL : closedBall (0 : E) r ⊆ (L : Set E)) (hLR : (L : Set E) ⊆ closedBall (0 : E) R)
     (u : sphere (0 : E) 1) :
-    |radialFun (K : Set E) u.1 - radialFun (L : Set E) u.1| ≤ (R / r) * dist K L := by
+    |radialFun (K : Set E) u.val - radialFun (L : Set E) u.val| ≤ (R / r) * dist K L := by
   nth_rw 1 [← wulffShape_supportFun_eq K.isCompact K.convex K.nonempty]
   nth_rw 1 [← wulffShape_supportFun_eq L.isCompact L.convex L.nonempty]
   exact abs_radialFun_wulffShape_sub_le (continuous_supportFun_sphere K.nonempty K.isBounded)
     (continuous_supportFun_sphere L.nonempty L.isBounded) hr hR dist_nonneg
     (fun v ↦ by simpa [sphere_norm_one v] using
-      le_supportFun_of_closedBall_subset K.isBounded hr.le hrK v.1)
+      le_supportFun_of_closedBall_subset K.isBounded hr.le hrK v.val)
     (fun v ↦ by simpa [sphere_norm_one v] using
-      supportFun_le_of_subset_closedBall K.nonempty hR hKR v.1)
+      supportFun_le_of_subset_closedBall K.nonempty hR hKR v.val)
     (fun v ↦ by simpa [sphere_norm_one v] using
-      le_supportFun_of_closedBall_subset L.isBounded hr.le hrL v.1)
+      le_supportFun_of_closedBall_subset L.isBounded hr.le hrL v.val)
     (fun v ↦ by simpa [sphere_norm_one v] using
-      supportFun_le_of_subset_closedBall L.nonempty hR hLR v.1)
+      supportFun_le_of_subset_closedBall L.nonempty hR hLR v.val)
     (fun v ↦ abs_supportFun_sub_le_dist K L v) u
 
 /-- Eventual uniform centered closed-ball bounds under `Kseq → K` with `0 ∈ interior K`. -/
@@ -475,8 +478,9 @@ theorem eventually_closedBall_subset_and_subset_closedBall_of_tendsto [ProperSpa
     ((Metric.tendsto_nhds.mp htend) (r₀ / 2) (half_pos hr₀)).mono fun m hm ↦ ⟨?_, fun x hx ↦ ?_⟩⟩
   · rw [← wulffShape_supportFun_eq (Kseq m).isCompact (Kseq m).convex (Kseq m).nonempty]
     refine closedBall_subset_wulffShape_aux fun v ↦ ?_
-    have hKv_r : r₀ ≤ supportFun (K : Set E) v.1 := by
-      simpa [sphere_norm_one v] using le_supportFun_of_closedBall_subset K.isBounded hr₀.le hrK v.1
+    have hKv_r : r₀ ≤ supportFun (K : Set E) v.val := by
+      simpa [sphere_norm_one v] using le_supportFun_of_closedBall_subset K.isBounded hr₀.le hrK
+          v.val
     linarith [(abs_sub_le_iff.mp (abs_supportFun_sub_le_dist (Kseq m) K v)).2]
   · obtain ⟨y, hy, hxy⟩ := K.isCompact.exists_infDist_eq_dist K.nonempty x
     have hxy_lt : dist x y < r₀ / 2 :=
@@ -502,8 +506,8 @@ theorem eventually_isOriginConvexBody_of_tendsto [ProperSpace E]
 /-- Uniform convergence of support functions on `sphere 0 1` under Hausdorff convergence. -/
 theorem tendstoUniformly_supportFun_of_tendsto {ι : Type*} {l : Filter ι}
     {Kseq : ι → ConvexBody E} {K : ConvexBody E} (htend : Tendsto Kseq l (𝓝 K)) :
-    TendstoUniformly (fun m (u : sphere (0 : E) 1) ↦ supportFun (Kseq m : Set E) u.1)
-      (fun u ↦ supportFun (K : Set E) u.1) l := by
+    TendstoUniformly (fun m (u : sphere (0 : E) 1) ↦ supportFun (Kseq m : Set E) u.val)
+      (fun u ↦ supportFun (K : Set E) u.val) l := by
   refine Metric.tendstoUniformly_iff.mpr fun ε hε ↦ (Metric.tendsto_nhds.mp htend ε hε).mono
     fun m hm u ↦ ?_
   rw [Real.dist_eq, abs_sub_comm]; exact (abs_supportFun_sub_le_dist (Kseq m) K u).trans_lt hm
@@ -512,8 +516,8 @@ theorem tendstoUniformly_supportFun_of_tendsto {ι : Type*} {l : Filter ι}
 theorem tendstoUniformly_radialFun_of_tendsto [ProperSpace E] {ι : Type*} {l : Filter ι}
     {Kseq : ι → ConvexBody E} {K : ConvexBody E}
     (htend : Tendsto Kseq l (𝓝 K)) (h0 : (0 : E) ∈ interior (K : Set E)) :
-    TendstoUniformly (fun m (u : sphere (0 : E) 1) ↦ radialFun (Kseq m : Set E) u.1)
-      (fun u ↦ radialFun (K : Set E) u.1) l := by
+    TendstoUniformly (fun m (u : sphere (0 : E) 1) ↦ radialFun (Kseq m : Set E) u.val)
+      (fun u ↦ radialFun (K : Set E) u.val) l := by
   have hK : IsOriginConvexBody (K : Set E) := ⟨K.isCompact, K.convex, h0⟩
   obtain ⟨r₀, hr₀, R₀, hR₀_ge, hrK, hKR⟩ := hK.exists_closedBall_subset_and_subset_closedBall
   obtain ⟨r₁, hr₁, R₁, _, hev⟩ :=
@@ -526,7 +530,7 @@ theorem tendstoUniformly_radialFun_of_tendsto [ProperSpace E] {ι : Type*} {l : 
   filter_upwards [hev, Metric.tendsto_nhds.mp htend (ε / (R / r)) (div_pos hε hRr_pos)] with
     m hm hdist u
   rw [Real.dist_eq, abs_sub_comm]
-  calc |radialFun (Kseq m : Set E) u.1 - radialFun (K : Set E) u.1|
+  calc |radialFun (Kseq m : Set E) u.val - radialFun (K : Set E) u.val|
       ≤ (R / r) * dist (Kseq m) K := abs_radialFun_sub_le_dist hr hR_pos.le
         ((closedBall_subset_closedBall (min_le_right _ _)).trans hm.1)
         (hm.2.trans (closedBall_subset_closedBall (le_max_right _ _)))
@@ -544,15 +548,15 @@ private lemma tendsto_sphere_integral_of_radial_lip {ι : Type*} {l : Filter ι}
     {Kseq : ι → ConvexBody E} {K : ConvexBody E}
     (htend : Tendsto Kseq l (𝓝 K)) (h0 : (0 : E) ∈ interior (K : Set E))
     (φ : sphere (0 : E) 1 → ℝ → ℝ)
-    (hF_int : ∀ᶠ m in l, Integrable (fun u ↦ φ u (radialFun (Kseq m : Set E) u.1))
+    (hF_int : ∀ᶠ m in l, Integrable (fun u ↦ φ u (radialFun (Kseq m : Set E) u.val))
       (volume : Measure E).toSphere)
-    (hG_int : Integrable (fun u ↦ φ u (radialFun (K : Set E) u.1))
+    (hG_int : Integrable (fun u ↦ φ u (radialFun (K : Set E) u.val))
       (volume : Measure E).toSphere)
     (hlip : ∀ r R : ℝ, 0 < r → r ≤ R → ∃ C ≥ 0, ∀ u : sphere (0 : E) 1, ∀ y₁ ∈ Icc r R,
       ∀ y₂ ∈ Icc r R, |φ u y₁ - φ u y₂| ≤ C * |y₁ - y₂|) :
-    Tendsto (fun m ↦ ∫ u : sphere (0 : E) 1, φ u (radialFun (Kseq m : Set E) u.1)
+    Tendsto (fun m ↦ ∫ u : sphere (0 : E) 1, φ u (radialFun (Kseq m : Set E) u.val)
         ∂(volume : Measure E).toSphere) l
-      (𝓝 (∫ u : sphere (0 : E) 1, φ u (radialFun (K : Set E) u.1)
+      (𝓝 (∫ u : sphere (0 : E) 1, φ u (radialFun (K : Set E) u.val)
         ∂(volume : Measure E).toSphere)) := by
   have hK : IsOriginConvexBody (K : Set E) := ⟨K.isCompact, K.convex, h0⟩
   obtain ⟨r₀, hr₀, R₀, hR₀_ge, hrK, hKR⟩ := hK.exists_closedBall_subset_and_subset_closedBall
@@ -568,21 +572,22 @@ private lemma tendsto_sphere_integral_of_radial_lip {ι : Type*} {l : Filter ι}
   filter_upwards [hev,
     Metric.tendstoUniformly_iff.mp (tendstoUniformly_radialFun_of_tendsto htend h0)
       (ε / (C + 1)) (div_pos hε hC_pos)] with m hm hrad u
-  have hK_mem : radialFun (K : Set E) u.1 ∈ Icc r R :=
+  have hK_mem : radialFun (K : Set E) u.val ∈ Icc r R :=
     ⟨le_radialFun_of_closedBall_subset K.isCompact hr.le
         ((closedBall_subset_closedBall (min_le_left _ _)).trans hrK) u,
       radialFun_le_of_subset_closedBall K.isCompact hK.zero_mem
         (hKR.trans (closedBall_subset_closedBall (le_max_left _ _))) u⟩
-  have hKm_mem : radialFun (Kseq m : Set E) u.1 ∈ Icc r R :=
+  have hKm_mem : radialFun (Kseq m : Set E) u.val ∈ Icc r R :=
     ⟨le_radialFun_of_closedBall_subset (Kseq m).isCompact hr.le
         ((closedBall_subset_closedBall (min_le_right _ _)).trans hm.1) u,
       radialFun_le_of_subset_closedBall (Kseq m).isCompact (hm.1 (mem_closedBall_self hr₁.le))
         (hm.2.trans (closedBall_subset_closedBall (le_max_right _ _))) u⟩
-  have hrad_lt : |radialFun (Kseq m : Set E) u.1 - radialFun (K : Set E) u.1| < ε / (C + 1) := by
+  have hrad_lt : |radialFun (Kseq m : Set E) u.val - radialFun (K : Set E) u.val| < ε / (C +
+      1) := by
     simpa [Real.dist_eq, abs_sub_comm] using hrad u
   rw [Real.dist_eq, abs_sub_comm]
-  calc |φ u (radialFun (Kseq m : Set E) u.1) - φ u (radialFun (K : Set E) u.1)|
-      ≤ C * |radialFun (Kseq m : Set E) u.1 - radialFun (K : Set E) u.1| :=
+  calc |φ u (radialFun (Kseq m : Set E) u.val) - φ u (radialFun (K : Set E) u.val)|
+      ≤ C * |radialFun (Kseq m : Set E) u.val - radialFun (K : Set E) u.val| :=
         hC_lip u _ hKm_mem _ hK_mem
     _ ≤ C * (ε / (C + 1)) := mul_le_mul_of_nonneg_left hrad_lt.le hC_nonneg
     _ < (C + 1) * (ε / (C + 1)) := mul_lt_mul_of_pos_right (lt_add_one C) (div_pos hε hC_pos)
@@ -600,18 +605,18 @@ theorem tendsto_dualMixedVolume_of_tendsto {ι : Type*} {l : Filter ι}
   obtain ⟨rQ, hrQ, hrQ_sub⟩ := hQ.exists_closedBall_subset
   obtain ⟨RQ, _, hRQ_sub⟩ := hQ.exists_subset_closedBall
   let φ : sphere (0 : E) 1 → ℝ → ℝ :=
-    fun u y ↦ y ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)
+    fun u y ↦ y ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)
   have ht := tendsto_sphere_integral_of_radial_lip htend h0 φ
     ((eventually_isOriginConvexBody_of_tendsto htend h0).mono fun _ hm ↦
       integrable_radialFun_rpow_mul hm.isStarBody hQ q)
     (integrable_radialFun_rpow_mul hK.isStarBody hQ q) fun r R hr _ ↦ by
       let CQ := max (rQ ^ ((Module.finrank ℝ E : ℝ) - q)) (RQ ^ ((Module.finrank ℝ E : ℝ) - q))
       refine ⟨CQ * (|q| * max (r ^ (q - 1)) (R ^ (q - 1))), by positivity, fun u y₁ hy₁ y₂ hy₂ ↦ ?_⟩
-      have hQ_mem : radialFun Q u.1 ∈ Icc rQ RQ :=
+      have hQ_mem : radialFun Q u.val ∈ Icc rQ RQ :=
         ⟨le_radialFun_of_closedBall_subset hQ.isCompact hrQ.le hrQ_sub u,
           radialFun_le_of_subset_closedBall hQ.isCompact hQ.zero_mem hRQ_sub u⟩
       calc |φ u y₁ - φ u y₂|
-          = |y₁ ^ q - y₂ ^ q| * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q) := by
+          = |y₁ ^ q - y₂ ^ q| * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q) := by
             dsimp [φ]; rw [← sub_mul, abs_mul, abs_of_nonneg (rpow_nonneg (radialFun_nonneg Q _) _)]
         _ ≤ (|q| * max (r ^ (q - 1)) (R ^ (q - 1)) * |y₁ - y₂|) * CQ := mul_le_mul
             (abs_rpow_sub_rpow_le_of_mem_Icc hr q hy₁ hy₂) (rpow_le_max_of_mem_Icc hrQ hQ_mem _)
@@ -630,9 +635,9 @@ theorem tendsto_dualMixedEntropy_of_tendsto {ι : Type*} {l : Filter ι}
   have hK : IsOriginConvexBody (K : Set E) := ⟨K.isCompact, K.convex, h0⟩
   obtain ⟨RQ, _, hRQ_sub⟩ := hQ.exists_subset_closedBall
   let φ : sphere (0 : E) 1 → ℝ → ℝ :=
-    fun u y ↦ Real.log (y / radialFun Q u.1) * radialFun Q u.1 ^ Module.finrank ℝ E
+    fun u y ↦ Real.log (y / radialFun Q u.val) * radialFun Q u.val ^ Module.finrank ℝ E
   have hcont_entr : ∀ {L : Set E}, IsStarBody L →
-      Integrable (fun u ↦ φ u (radialFun L u.1)) (volume : Measure E).toSphere := fun hL ↦
+      Integrable (fun u ↦ φ u (radialFun L u.val)) (volume : Measure E).toSphere := fun hL ↦
     integrable_sphere_of_continuous <| Continuous.mul
       ((hL.continuous_radialFun.div hQ.continuous_radialFun fun u ↦
         (hQ.radialFun_pos (sphere_ne_zero u)).ne').log fun u ↦
@@ -642,16 +647,16 @@ theorem tendsto_dualMixedEntropy_of_tendsto {ι : Type*} {l : Filter ι}
     ((eventually_isOriginConvexBody_of_tendsto htend h0).mono fun _ hm ↦ hcont_entr hm.isStarBody)
     (hcont_entr hK.isStarBody) fun r R hr _ ↦ by
       refine ⟨r⁻¹ * RQ ^ Module.finrank ℝ E, by positivity, fun u y₁ hy₁ y₂ hy₂ ↦ ?_⟩
-      have hQ_pos : 0 < radialFun Q u.1 := hQ.radialFun_pos (sphere_ne_zero u)
-      have hlog_eq : Real.log (y₁ / radialFun Q u.1) - Real.log (y₂ / radialFun Q u.1) =
+      have hQ_pos : 0 < radialFun Q u.val := hQ.radialFun_pos (sphere_ne_zero u)
+      have hlog_eq : Real.log (y₁ / radialFun Q u.val) - Real.log (y₂ / radialFun Q u.val) =
           Real.log y₁ - Real.log y₂ := by
         rw [Real.log_div (lt_of_lt_of_le hr hy₁.1).ne' hQ_pos.ne',
           Real.log_div (lt_of_lt_of_le hr hy₂.1).ne' hQ_pos.ne']; ring
-      have hQ_le : radialFun Q u.1 ^ Module.finrank ℝ E ≤ RQ ^ Module.finrank ℝ E :=
+      have hQ_le : radialFun Q u.val ^ Module.finrank ℝ E ≤ RQ ^ Module.finrank ℝ E :=
         pow_le_pow_left₀ hQ_pos.le
           (radialFun_le_of_subset_closedBall hQ.isCompact hQ.zero_mem hRQ_sub u) _
       calc |φ u y₁ - φ u y₂|
-          = |Real.log y₁ - Real.log y₂| * radialFun Q u.1 ^ Module.finrank ℝ E := by
+          = |Real.log y₁ - Real.log y₂| * radialFun Q u.val ^ Module.finrank ℝ E := by
             dsimp [φ]
             rw [← sub_mul, abs_mul, abs_of_nonneg (pow_nonneg hQ_pos.le _), hlog_eq]
         _ ≤ (r⁻¹ * |y₁ - y₂|) * RQ ^ Module.finrank ℝ E :=
@@ -679,8 +684,8 @@ theorem tendstoUniformly_radialFun_of_tendsto_hausdorffDist [ProperSpace E]
     {ι : Type*} {l : Filter ι} {Kseq : ι → Set E} {K : Set E}
     (hKm : ∀ m, IsOriginConvexBody (Kseq m)) (hK : IsOriginConvexBody K)
     (htend : Tendsto (fun m ↦ hausdorffDist (Kseq m) K) l (𝓝 0)) :
-    TendstoUniformly (fun m (u : sphere (0 : E) 1) ↦ radialFun (Kseq m) u.1)
-      (fun u ↦ radialFun K u.1) l :=
+    TendstoUniformly (fun m (u : sphere (0 : E) 1) ↦ radialFun (Kseq m) u.val)
+      (fun u ↦ radialFun K u.val) l :=
   tendstoUniformly_radialFun_of_tendsto
     (tendsto_toConvexBody_of_tendsto_hausdorffDist hKm hK htend) hK.zero_mem_interior
 
@@ -719,16 +724,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Linearly perturbed Wulff shape `[h_K + t f]` for `K ⊆ E`, `f : sphere 0 1 → ℝ`, `t : ℝ`. -/
 def wulffPerturb (K : Set E) (f : sphere (0 : E) 1 → ℝ) (t : ℝ) : Set E :=
-  wulffShape (fun v ↦ supportFun K v.1 + t * f v)
+  wulffShape (fun v ↦ supportFun K v.val + t * f v)
 
 /-- Definitional unfolding of `Convex.wulffPerturb`. -/
 theorem wulffPerturb_def (K : Set E) (f : sphere (0 : E) 1 → ℝ) (t : ℝ) :
-    wulffPerturb K f t = wulffShape (fun v ↦ supportFun K v.1 + t * f v) := rfl
+    wulffPerturb K f t = wulffShape (fun v ↦ supportFun K v.val + t * f v) := rfl
 
 @[simp, grind =]
 theorem mem_wulffPerturb_iff {K : Set E} {f : sphere (0 : E) 1 → ℝ} {t : ℝ} {x : E} :
     x ∈ wulffPerturb K f t ↔
-      ∀ v : sphere (0 : E) 1, ⟪x, v.1⟫ ≤ supportFun K v.1 + t * f v := Iff.rfl
+      ∀ v : sphere (0 : E) 1, ⟪x, v.val⟫ ≤ supportFun K v.val + t * f v := Iff.rfl
 
 @[simp, grind =]
 theorem wulffPerturb_zero [CompleteSpace E] {K : Set E} (hKc : IsCompact K)
@@ -742,16 +747,16 @@ variable [ProperSpace E]
 private lemma exists_Ioo_supportFun_add_mul_mem_Icc {K : Set E} (hK : IsOriginConvexBody K)
     {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) :
     ∃ δ > 0, ∃ r > 0, ∃ R ≥ r, ∀ t ∈ Ioo (-δ) δ,
-      ∀ v : sphere (0 : E) 1, supportFun K v.1 + t * f v ∈ Icc r R := by
+      ∀ v : sphere (0 : E) 1, supportFun K v.val + t * f v ∈ Icc r R := by
   obtain ⟨r₀, hr₀, R₀, hR₀_ge, hrK, hKR⟩ := hK.exists_closedBall_subset_and_subset_closedBall
   obtain ⟨M, hM_pos, hfM⟩ := exists_pos_abs_le_sphere hf
   refine ⟨r₀ / (2 * M), div_pos hr₀ (mul_pos two_pos hM_pos), r₀ / 2, half_pos hr₀,
     R₀ + r₀ / 2, by linarith, fun t ht v ↦ ?_⟩
-  have hhr : r₀ ≤ supportFun K v.1 := by
-    simpa [sphere_norm_one v] using le_supportFun_of_closedBall_subset hK.isBounded hr₀.le hrK v.1
-  have hhR : supportFun K v.1 ≤ R₀ := by
+  have hhr : r₀ ≤ supportFun K v.val := by
+    simpa [sphere_norm_one v] using le_supportFun_of_closedBall_subset hK.isBounded hr₀.le hrK v.val
+  have hhR : supportFun K v.val ≤ R₀ := by
     simpa [sphere_norm_one v] using
-      supportFun_le_of_subset_closedBall hK.nonempty (hr₀.trans_le hR₀_ge).le hKR v.1
+      supportFun_le_of_subset_closedBall hK.nonempty (hr₀.trans_le hR₀_ge).le hKR v.val
   have htmul : |t * f v| < r₀ / 2 := by
     rw [abs_mul]
     calc |t| * |f v| ≤ |t| * M := mul_le_mul_of_nonneg_left (hfM v) (abs_nonneg t)
@@ -786,17 +791,18 @@ theorem eventually_isOriginConvexBody_wulffPerturb {K : Set E} (hK : IsOriginCon
 theorem exists_lipschitz_two_radialFun_wulffPerturb {K : Set E} (hK : IsOriginConvexBody K)
     {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) :
     ∃ C > 0, ∃ δ > 0, ∀ t s : ℝ, |t| < δ → |s| < δ → ∀ u : sphere (0 : E) 1,
-      |radialFun (wulffPerturb K f t) u.1 - radialFun (wulffPerturb K f s) u.1| ≤
+      |radialFun (wulffPerturb K f t) u.val - radialFun (wulffPerturb K f s) u.val| ≤
         C * |t - s| := by
   obtain ⟨δ, hδ, r, hr, R, hR_ge, hmem⟩ := exists_Ioo_supportFun_add_mul_mem_Icc hK hf
   obtain ⟨M, hM, hfM⟩ := exists_pos_abs_le_sphere hf
   have hR_pos : 0 < R := hr.trans_le hR_ge
   refine ⟨R / r * M, by positivity, δ, hδ, fun t s ht hs u ↦ ?_⟩
-  have hcont : ∀ τ : ℝ, Continuous (fun v : sphere (0 : E) 1 ↦ supportFun K v.1 + τ * f v) :=
+  have hcont : ∀ τ : ℝ, Continuous (fun v : sphere (0 : E) 1 ↦ supportFun K v.val + τ * f v) :=
     fun τ ↦ (continuous_supportFun_sphere hK.nonempty hK.isBounded).add (continuous_const.mul hf)
   have hdiff : ∀ v : sphere (0 : E) 1,
-      |(supportFun K v.1 + t * f v) - (supportFun K v.1 + s * f v)| ≤ M * |t - s| := fun v ↦ by
-    rw [show (supportFun K v.1 + t * f v) - (supportFun K v.1 + s * f v) = (t - s) * f v by ring,
+      |(supportFun K v.val + t * f v) - (supportFun K v.val + s * f v)| ≤ M * |t - s| := fun v ↦ by
+    rw [show (supportFun K v.val + t * f v) - (supportFun K v.val + s * f v) =
+        (t - s) * f v by ring,
       abs_mul, mul_comm]
     exact mul_le_mul_of_nonneg_right (hfM v) (abs_nonneg _)
   rw [wulffPerturb_def, wulffPerturb_def]
@@ -809,7 +815,7 @@ theorem exists_lipschitz_two_radialFun_wulffPerturb {K : Set E} (hK : IsOriginCo
 theorem exists_lipschitz_radialFun_wulffPerturb {K : Set E} (hK : IsOriginConvexBody K)
     {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) :
     ∃ C > 0, ∃ δ > 0, ∀ t : ℝ, |t| < δ → ∀ u : sphere (0 : E) 1,
-      |radialFun (wulffPerturb K f t) u.1 - radialFun K u.1| ≤ C * |t| := by
+      |radialFun (wulffPerturb K f t) u.val - radialFun K u.val| ≤ C * |t| := by
   obtain ⟨C, hC, δ, hδ, h⟩ := exists_lipschitz_two_radialFun_wulffPerturb hK hf
   exact ⟨C, hC, δ, hδ, fun t ht u ↦ by
     simpa [wulffPerturb_zero hK.isCompact hK.convex hK.nonempty] using
@@ -818,7 +824,7 @@ theorem exists_lipschitz_radialFun_wulffPerturb {K : Set E} (hK : IsOriginConvex
 /-- Continuity at `t = 0` of `t ↦ radialFun (wulffPerturb K f t) u.1`. -/
 theorem tendsto_radialFun_wulffPerturb {K : Set E} (hK : IsOriginConvexBody K)
     {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) (u : sphere (0 : E) 1) :
-    Tendsto (fun t ↦ radialFun (wulffPerturb K f t) u.1) (𝓝 0) (𝓝 (radialFun K u.1)) := by
+    Tendsto (fun t ↦ radialFun (wulffPerturb K f t) u.val) (𝓝 0) (𝓝 (radialFun K u.val)) := by
   obtain ⟨C, _, δ, hδ, h⟩ := exists_lipschitz_radialFun_wulffPerturb hK hf
   rw [← tendsto_sub_nhds_zero_iff]
   refine squeeze_zero_norm' ?_ (by simpa using (continuous_id.abs.tendsto 0).const_mul C)
@@ -827,18 +833,19 @@ theorem tendsto_radialFun_wulffPerturb {K : Set E} (hK : IsOriginConvexBody K)
 
 private lemma tendsto_sphere_of_tendsto_supportFun_sub_inner {K : Set E}
     (hK : IsOriginConvexBody K) {u v₀ : sphere (0 : E) 1}
-    (hv₀ : ∀ v : sphere (0 : E) 1, ⟪radialBoundaryMap K u, v.1⟫ = supportFun K v.1 ↔ v = v₀)
+    (hv₀ : ∀ v : sphere (0 : E) 1, ⟪radialBoundaryMap K u, v.val⟫ = supportFun K v.val ↔ v = v₀)
     {ι : Type*} {l : Filter ι} {v : ι → sphere (0 : E) 1}
-    (htend : Tendsto (fun i ↦ supportFun K (v i).1 - ⟪radialBoundaryMap K u, (v i).1⟫) l (𝓝 0)) :
+    (htend : Tendsto (fun i ↦ supportFun K (v i).val -
+        ⟪radialBoundaryMap K u, (v i).val⟫) l (𝓝 0)) :
     Tendsto v l (𝓝 v₀) := by
   rw [Metric.tendsto_nhds]
   intro ε hε
-  let Φ : sphere (0 : E) 1 → ℝ := fun w ↦ supportFun K w.1 - ⟪radialBoundaryMap K u, w.1⟫
+  let Φ : sphere (0 : E) 1 → ℝ := fun w ↦ supportFun K w.val - ⟪radialBoundaryMap K u, w.val⟫
   have hΦ_cont : Continuous Φ := (continuous_supportFun_sphere hK.nonempty hK.isBounded).sub
-    (continuous_const.inner continuous_subtype_val)
+    (continuous_const.inner continuous_subtypeVal)
   have hΦ_pos : ∀ w : sphere (0 : E) 1, w ≠ v₀ → 0 < Φ w := fun w hw ↦
     sub_pos.mpr (lt_of_le_of_ne (inner_le_supportFun hK.isBounded
-      (radialFun_smul_mem hK.isCompact hK.zero_mem (sphere_ne_zero u)) w.1)
+      (radialFun_smul_mem hK.isCompact hK.zero_mem (sphere_ne_zero u)) w.val)
       fun heq ↦ hw ((hv₀ w).mp heq))
   rcases ({w : sphere (0 : E) 1 | ε ≤ dist w v₀}).eq_empty_or_nonempty with hemp | hne
   · exact Filter.Eventually.of_forall fun i ↦ lt_of_not_ge fun hge ↦
@@ -859,20 +866,20 @@ $$\left.\frac{d}{dt}\right|_{t=0} \rho_{[h_K + t f]}(u) =
   \rho_K(u) \frac{f(v_0)}{h_K(v_0)}.$$ -/
 theorem hasDerivAt_radialFun_wulffPerturb {K : Set E} (hK : IsOriginConvexBody K)
     {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) {u v₀ : sphere (0 : E) 1}
-    (hv₀ : ∀ v : sphere (0 : E) 1, ⟪radialBoundaryMap K u, v.1⟫ = supportFun K v.1 ↔ v = v₀) :
-    HasDerivAt (fun t ↦ radialFun (wulffPerturb K f t) u.1)
-      (radialFun K u.1 * (f v₀ / supportFun K v₀.1)) 0 := by
+    (hv₀ : ∀ v : sphere (0 : E) 1, ⟪radialBoundaryMap K u, v.val⟫ = supportFun K v.val ↔ v = v₀) :
+    HasDerivAt (fun t ↦ radialFun (wulffPerturb K f t) u.val)
+      (radialFun K u.val * (f v₀ / supportFun K v₀.val)) 0 := by
   classical
   obtain ⟨δ, hδ, r, hr, R, hR_ge, hmem⟩ := exists_Ioo_supportFun_add_mul_mem_Icc hK hf
   obtain ⟨M, _, hfM⟩ := exists_pos_abs_le_sphere hf
   have hK0 : wulffPerturb K f 0 = K := wulffPerturb_zero hK.isCompact hK.convex hK.nonempty f
-  have hcont_t : ∀ t : ℝ, Continuous (fun w : sphere (0 : E) 1 ↦ supportFun K w.1 + t * f w) :=
+  have hcont_t : ∀ t : ℝ, Continuous (fun w : sphere (0 : E) 1 ↦ supportFun K w.val + t * f w) :=
     fun t ↦ (continuous_supportFun_sphere hK.nonempty hK.isBounded).add (continuous_const.mul hf)
   let v : ℝ → sphere (0 : E) 1 := fun t ↦
     if ht : |t| < δ then (exists_inner_radialBoundaryMap_wulffShape_eq (hcont_t t)
       (fun w ↦ lt_of_lt_of_le hr (hmem t (abs_lt.mp ht) w).1) u).choose else v₀
-  have hv_inner : ∀ t : ℝ, |t| < δ → ⟪radialBoundaryMap (wulffPerturb K f t) u, (v t).1⟫ =
-      supportFun K (v t).1 + t * f (v t) := fun t ht ↦ by
+  have hv_inner : ∀ t : ℝ, |t| < δ → ⟪radialBoundaryMap (wulffPerturb K f t) u, (v t).val⟫ =
+      supportFun K (v t).val + t * f (v t) := fun t ht ↦ by
     simp only [v, ht, ↓reduceDIte, wulffPerturb_def]
     exact (exists_inner_radialBoundaryMap_wulffShape_eq (hcont_t t)
       (fun w ↦ lt_of_lt_of_le hr (hmem t (abs_lt.mp ht) w).1) u).choose_spec
@@ -884,22 +891,23 @@ theorem hasDerivAt_radialFun_wulffPerturb {K : Set E} (hK : IsOriginConvexBody K
     filter_upwards [Ioo_mem_nhds (neg_lt_zero.mpr hδ) hδ] with t ht
     have hvt := hv_inner t (abs_lt.mpr ht)
     simp only [radialBoundaryMap_def, real_inner_smul_left] at hvt
-    have hinner_le : |⟪u.1, (v t).1⟫| ≤ 1 := by
-      simpa [sphere_norm_one u, sphere_norm_one (v t)] using abs_real_inner_le_norm u.1 (v t).1
-    rw [Real.norm_eq_abs, show supportFun K (v t).1 - ⟪radialBoundaryMap K u, (v t).1⟫ =
-        (radialFun (wulffPerturb K f t) u.1 - radialFun K u.1) * ⟪u.1, (v t).1⟫ - t * f (v t) by
+    have hinner_le : |⟪u.val, (v t).val⟫| ≤ 1 := by
+      simpa [sphere_norm_one u, sphere_norm_one (v t)] using abs_real_inner_le_norm u.val (v t).val
+    rw [Real.norm_eq_abs, show supportFun K (v t).val - ⟪radialBoundaryMap K u, (v t).val⟫ =
+        (radialFun (wulffPerturb K f t) u.val - radialFun K u.val) * ⟪u.val, (v t).val⟫ -
+            t * f (v t) by
       simp only [radialBoundaryMap_def, real_inner_smul_left]; linarith]
     have h1 := mul_le_mul_of_nonneg_left hinner_le
-      (abs_nonneg (radialFun (wulffPerturb K f t) u.1 - radialFun K u.1))
+      (abs_nonneg (radialFun (wulffPerturb K f t) u.val - radialFun K u.val))
     have h2 := mul_le_mul_of_nonneg_left (hfM (v t)) (abs_nonneg t)
     exact (abs_sub _ _).trans (by rw [abs_mul, abs_mul]; linarith)
-  let D : ℝ → ℝ := fun t ↦ radialFun (wulffPerturb K f t) u.1 *
-    (f (v t) / (supportFun K (v t).1 + t * f (v t)))
-  let D₀ : ℝ := radialFun K u.1 * (f v₀ / supportFun K v₀.1)
+  let D : ℝ → ℝ := fun t ↦ radialFun (wulffPerturb K f t) u.val *
+    (f (v t) / (supportFun K (v t).val + t * f (v t)))
+  let D₀ : ℝ := radialFun K u.val * (f v₀ / supportFun K v₀.val)
   have hD_tend : Tendsto D (𝓝 0) (𝓝 D₀) := by
     have hnum : Tendsto (fun t ↦ f (v t)) (𝓝 0) (𝓝 (f v₀)) := (hf.tendsto v₀).comp hv_tend
-    have hden : Tendsto (fun t ↦ supportFun K (v t).1 + t * f (v t)) (𝓝 0)
-        (𝓝 (supportFun K v₀.1)) := by
+    have hden : Tendsto (fun t ↦ supportFun K (v t).val + t * f (v t)) (𝓝 0)
+        (𝓝 (supportFun K v₀.val)) := by
       simpa using (((continuous_supportFun_sphere hK.nonempty hK.isBounded).tendsto v₀).comp
         hv_tend).add ((continuous_id.tendsto 0).mul hnum)
     exact hρ_tend.mul (hnum.div hden (hK.supportFun_pos (sphere_ne_zero v₀)).ne')
@@ -910,22 +918,23 @@ theorem hasDerivAt_radialFun_wulffPerturb {K : Set E} (hK : IsOriginConvexBody K
   have hWt : IsOriginConvexBody (wulffPerturb K f t) := wulffPerturb_def K f t ▸
     isOriginConvexBody_wulffShape_of_bounds hr (hr.le.trans hR_ge)
       (fun w ↦ (hmem t ht w).1) (fun w ↦ (hmem t ht w).2)
-  have hupper : radialFun (wulffPerturb K f t) u.1 - radialFun K u.1 - t * D₀ ≤ 0 := by
+  have hupper : radialFun (wulffPerturb K f t) u.val - radialFun K u.val - t * D₀ ≤ 0 := by
     have h1 := radialFun_wulffShape_sub_le_of_inner_eq (by rwa [← wulffPerturb_def])
       (hK.supportFun_pos (sphere_ne_zero v₀)) ((hv₀ v₀).mpr rfl)
     rw [← wulffPerturb_def] at h1
-    linarith [h1, show (radialFun K u.1 / supportFun K v₀.1) *
-      (supportFun K v₀.1 + t * f v₀ - supportFun K v₀.1) = t * D₀ by dsimp [D₀]; ring]
+    linarith [h1, show (radialFun K u.val / supportFun K v₀.val) *
+      (supportFun K v₀.val + t * f v₀ - supportFun K v₀.val) = t * D₀ by dsimp [D₀]; ring]
   have hlower : t * (D t - D₀) ≤
-      radialFun (wulffPerturb K f t) u.1 - radialFun K u.1 - t * D₀ := by
+      radialFun (wulffPerturb K f t) u.val - radialFun K u.val - t * D₀ := by
     have h2 := radialFun_wulffShape_sub_le_of_inner_eq (by
         rwa [wulffShape_supportFun_eq hK.isCompact hK.convex hK.nonempty])
       (lt_of_lt_of_le hr (hmem t ht (v t)).1) (hv_inner t (abs_lt.mpr ht))
     rw [wulffShape_supportFun_eq hK.isCompact hK.convex hK.nonempty] at h2
-    linarith [h2, show (radialFun (wulffPerturb K f t) u.1 / (supportFun K (v t).1 + t * f (v t))) *
-      (supportFun K (v t).1 - (supportFun K (v t).1 + t * f (v t))) = -t * D t by
+    linarith [h2, show (radialFun (wulffPerturb K f t) u.val / (supportFun K (v t).val +
+        t * f (v t))) *
+      (supportFun K (v t).val - (supportFun K (v t).val + t * f (v t))) = -t * D t by
       dsimp [D]; ring]
-  have habs_le : |radialFun (wulffPerturb K f t) u.1 - radialFun K u.1 - t * D₀| ≤
+  have habs_le : |radialFun (wulffPerturb K f t) u.val - radialFun K u.val - t * D₀| ≤
       |t| * |D t - D₀| := by
     rw [← abs_mul, abs_of_nonpos hupper]; exact (neg_le_neg hlower).trans (neg_le_abs _)
   simp only [sub_zero, Real.norm_eq_abs, smul_eq_mul, hK0]
@@ -937,11 +946,11 @@ theorem hasDerivAt_radialFun_wulffPerturb {K : Set E} (hK : IsOriginConvexBody K
 $$\left.\frac{d}{dt}\right|_{t=0} \log \rho_{[h_K + t f]}(u) = \frac{f(v_0)}{h_K(v_0)}.$$ -/
 theorem hasDerivAt_log_radialFun_wulffPerturb {K : Set E} (hK : IsOriginConvexBody K)
     {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) {u v₀ : sphere (0 : E) 1}
-    (hv₀ : ∀ v : sphere (0 : E) 1, ⟪radialBoundaryMap K u, v.1⟫ = supportFun K v.1 ↔ v = v₀) :
-    HasDerivAt (fun t ↦ Real.log (radialFun (wulffPerturb K f t) u.1))
-      (f v₀ / supportFun K v₀.1) 0 := by
+    (hv₀ : ∀ v : sphere (0 : E) 1, ⟪radialBoundaryMap K u, v.val⟫ = supportFun K v.val ↔ v = v₀) :
+    HasDerivAt (fun t ↦ Real.log (radialFun (wulffPerturb K f t) u.val))
+      (f v₀ / supportFun K v₀.val) 0 := by
   have hK0 : wulffPerturb K f 0 = K := wulffPerturb_zero hK.isCompact hK.convex hK.nonempty f
-  have hρ_pos : 0 < radialFun K u.1 := hK.isStarBody.radialFun_pos (sphere_ne_zero u)
+  have hρ_pos : 0 < radialFun K u.val := hK.isStarBody.radialFun_pos (sphere_ne_zero u)
   refine ((hasDerivAt_radialFun_wulffPerturb hK hf hv₀).log
     (by rw [hK0]; exact hρ_pos.ne')).congr_deriv (by rw [hK0]; field_simp [hρ_pos.ne'])
 
@@ -950,20 +959,21 @@ $$\left.\frac{d}{dt}\right|_{t=0} \rho_{[h_K + t f]}(u)^q =
   q \, \rho_K(u)^q \frac{f(v_0)}{h_K(v_0)}.$$ -/
 theorem hasDerivAt_rpow_radialFun_wulffPerturb {K : Set E} (hK : IsOriginConvexBody K)
     {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) {u v₀ : sphere (0 : E) 1}
-    (hv₀ : ∀ v : sphere (0 : E) 1, ⟪radialBoundaryMap K u, v.1⟫ = supportFun K v.1 ↔ v = v₀)
+    (hv₀ : ∀ v : sphere (0 : E) 1, ⟪radialBoundaryMap K u, v.val⟫ = supportFun K v.val ↔ v = v₀)
     (q : ℝ) :
-    HasDerivAt (fun t ↦ radialFun (wulffPerturb K f t) u.1 ^ q)
-      (q * radialFun K u.1 ^ q * (f v₀ / supportFun K v₀.1)) 0 := by
+    HasDerivAt (fun t ↦ radialFun (wulffPerturb K f t) u.val ^ q)
+      (q * radialFun K u.val ^ q * (f v₀ / supportFun K v₀.val)) 0 := by
   have hK0 : wulffPerturb K f 0 = K := wulffPerturb_zero hK.isCompact hK.convex hK.nonempty f
-  have hρ_pos : 0 < radialFun K u.1 := hK.isStarBody.radialFun_pos (sphere_ne_zero u)
+  have hρ_pos : 0 < radialFun K u.val := hK.isStarBody.radialFun_pos (sphere_ne_zero u)
   refine ((hasDerivAt_radialFun_wulffPerturb hK hf hv₀).rpow_const (p := q)
     (Or.inl (by rw [hK0]; exact hρ_pos.ne'))).congr_deriv ?_
   rw [hK0]
-  have hrpow : radialFun K u.1 ^ (q - 1) * radialFun K u.1 = radialFun K u.1 ^ q := by
+  have hrpow : radialFun K u.val ^ (q - 1) * radialFun K u.val = radialFun K u.val ^ q := by
     simpa using (rpow_add_one hρ_pos.ne' (q - 1)).symm
-  calc radialFun K u.1 * (f v₀ / supportFun K v₀.1) * q * radialFun K u.1 ^ (q - 1)
-      = q * (radialFun K u.1 ^ (q - 1) * radialFun K u.1) * (f v₀ / supportFun K v₀.1) := by ring
-    _ = q * radialFun K u.1 ^ q * (f v₀ / supportFun K v₀.1) := by rw [hrpow]
+  calc radialFun K u.val * (f v₀ / supportFun K v₀.val) * q * radialFun K u.val ^ (q - 1)
+      = q * (radialFun K u.val ^ (q - 1) * radialFun K u.val) * (f v₀ / supportFun K v₀.val) :=
+          by ring
+    _ = q * radialFun K u.val ^ q * (f v₀ / supportFun K v₀.val) := by rw [hrpow]
 
 end ProperSpaceVariation
 
@@ -989,24 +999,24 @@ theorem not_isOriginConvexBody_shifted_closedBall_finTwo :
 
 private lemma closedBall_one_unique_normal {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (u v : sphere (0 : E) 1) :
-    ⟪radialBoundaryMap (closedBall (0 : E) 1) u, v.1⟫ =
-        supportFun (closedBall (0 : E) 1) v.1 ↔ v = u := by
+    ⟪radialBoundaryMap (closedBall (0 : E) 1) u, v.val⟫ =
+        supportFun (closedBall (0 : E) 1) v.val ↔ v = u := by
   rw [radialBoundaryMap_def, radialFun_closedBall zero_le_one (sphere_norm_one u), one_smul,
-    supportFun_closedBall zero_le_one v.1, sphere_norm_one v, mul_one]
+    supportFun_closedBall zero_le_one v.val, sphere_norm_one v, mul_one]
   refine ⟨fun h ↦ Subtype.ext ?_, fun h ↦ h ▸ by
     rw [real_inner_self_eq_norm_mul_norm, sphere_norm_one, mul_one]⟩
-  have hsq : ‖u.1 - v.1‖ ^ 2 = 0 := by
+  have hsq : ‖u.val - v.val‖ ^ 2 = 0 := by
     rw [norm_sub_sq_real, sphere_norm_one u, sphere_norm_one v, h]; ring
-  exact (sub_eq_zero.mp (norm_eq_zero.mp (by nlinarith [sq_nonneg ‖u.1 - v.1‖]))).symm
+  exact (sub_eq_zero.mp (norm_eq_zero.mp (by nlinarith [sq_nonneg ‖u.val - v.val‖]))).symm
 
 /-- Variational witness on `EuclideanSpace ℝ (Fin 2)`: perturbing `closedBall 0 1` by the constant
 function `1` on `sphere 0 1` has radial derivative `1` at `0`. -/
 theorem hasDerivAt_radialFun_wulffPerturb_closedBall_finTwo
     (u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
     HasDerivAt (fun t ↦ radialFun (wulffPerturb (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1)
-        (fun _ ↦ (1 : ℝ)) t) u.1) 1 0 := by
+        (fun _ ↦ (1 : ℝ)) t) u.val) 1 0 := by
   simpa [radialFun_closedBall zero_le_one (sphere_norm_one u),
-    supportFun_closedBall zero_le_one u.1, sphere_norm_one u] using
+    supportFun_closedBall zero_le_one u.val, sphere_norm_one u] using
     hasDerivAt_radialFun_wulffPerturb isOriginConvexBody_closedBall_finTwo
       (continuous_const : Continuous (fun _ : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ (1 : ℝ)))
       (closedBall_one_unique_normal u)
@@ -1016,9 +1026,9 @@ has $q$-th power radial derivative `q` at `0`. -/
 theorem hasDerivAt_rpow_radialFun_wulffPerturb_closedBall_finTwo
     (u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (q : ℝ) :
     HasDerivAt (fun t ↦ radialFun (wulffPerturb (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1)
-        (fun _ ↦ (1 : ℝ)) t) u.1 ^ q) q 0 := by
+        (fun _ ↦ (1 : ℝ)) t) u.val ^ q) q 0 := by
   simpa [radialFun_closedBall zero_le_one (sphere_norm_one u),
-    supportFun_closedBall zero_le_one u.1, sphere_norm_one u] using
+    supportFun_closedBall zero_le_one u.val, sphere_norm_one u] using
     hasDerivAt_rpow_radialFun_wulffPerturb isOriginConvexBody_closedBall_finTwo
       (continuous_const : Continuous (fun _ : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ (1 : ℝ)))
       (closedBall_one_unique_normal u) q

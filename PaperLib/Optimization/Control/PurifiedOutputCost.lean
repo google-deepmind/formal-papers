@@ -37,6 +37,12 @@ solvers:
   `Optimization.expectedQuadraticCost_purifiedToOutputPolicy_eq`,
   `Optimization.expectedQuadraticCostENNReal_purifiedToOutputPolicy_eq`,
   `Optimization.exists_purifiedLinearCost_fin_one_witness`
+
+## References
+
+* Alain Schöbi, Nicolas Lanzetti, Florian Dörfler, Raffaello D'Andrea, Antonio Terpin,
+  *Distributionally Robust Linear Quadratic Gaussian Regulator with Stationary Distributions*,
+  arXiv:2410.22826 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -474,7 +480,7 @@ lemma isSymm_purifiedMeasCostMat [Fintype n] [Fintype m] [DecidableEq n]
   ext i j; simp only [Matrix.transpose_apply, purifiedMeasCostMat_apply]
   exact Finset.sum_congr rfl fun t _ ↦ congrFun (congrFun hs (t, i)) (t, j)
 
-private lemma posSemidef_transpose_mul_mul_same {α β : Type*} [Finite α] [Fintype β]
+private lemma posSemidef_transpose_mul_mul_same {α β : Type*} [Fintype β]
     {M : Matrix β β ℝ} (hM : M.PosSemidef) (X : Matrix β α ℝ) : (Xᵀ * M * X).PosSemidef := by
   simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hM.conjTranspose_mul_mul_same X
 
@@ -501,7 +507,7 @@ lemma posSemidef_purifiedProcessTrajectoryCostMat [Fintype n] [Fintype m] [Finty
     (posSemidef_transpose_mul_mul_same (posSemidef_batchStateCostMatrix hP hQ) _)
 
 /-- Positive semidefiniteness of `purifiedMeasTrajectoryCostMat`. -/
-lemma posSemidef_purifiedMeasTrajectoryCostMat [Fintype n] [Fintype m] [Finite p] [DecidableEq n]
+lemma posSemidef_purifiedMeasTrajectoryCostMat [Fintype n] [Fintype m] [DecidableEq n]
     {P : Matrix n n ℝ} {Q : Fin T → Matrix n n ℝ} {R : Fin T → Matrix m m ℝ}
     (hP : P.PosSemidef) (hQ : ∀ t, (Q t).PosSemidef) (hR : ∀ t, (R t).PosSemidef)
     (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n m ℝ)
@@ -523,7 +529,7 @@ lemma posSemidef_purifiedProcessCostMat [Fintype n] [Fintype m] [Fintype p] [Dec
     (posSemidef_purifiedProcessTrajectoryCostMat hP hQ hR A B C K).submatrix (Prod.mk t)
 
 /-- Positive semidefiniteness of `purifiedMeasCostMat`. -/
-lemma posSemidef_purifiedMeasCostMat [Fintype n] [Fintype m] [Finite p] [DecidableEq n]
+lemma posSemidef_purifiedMeasCostMat [Fintype n] [Fintype m] [DecidableEq n]
     {P : Matrix n n ℝ} {Q : Fin T → Matrix n n ℝ} {R : Fin T → Matrix m m ℝ}
     (hP : P.PosSemidef) (hQ : ∀ t, (Q t).PosSemidef) (hR : ∀ t, (R t).PosSemidef)
     (A : Fin T → Matrix n n ℝ) (B : Fin T → Matrix n m ℝ)

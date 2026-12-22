@@ -16,17 +16,18 @@ import Mathlib.Tactic.Ring
 
 This module extends `PaperLib.NumericalAnalysis.FloatingPoint.Binade` and
 `PaperLib.NumericalAnalysis.FloatingPoint.ExactInteger` with directed rounding toward $-\infty$
-(`rdBinade`), IEEE-754 successor and predecessor operators (`nextUpBinade`, `nextDownBinade`),
-nearest-grid optimality of `rnBinade`, signed and unsigned relative error (`signedRelError`,
-`unsignedRelError`), rounded division and square root (`rnDiv`, `rnSqrt`), and both exact and
-multiplicative unit-roundoff error bounds (following Muller et al., *Handbook of Floating-Point
-Arithmetic*, Chapters 2 and 6; IEEE Std 754-2019, Section 5.3.1; and Higham, *Accuracy and
-Stability of Numerical Algorithms*, Chapters 1–2):
+(`rdBinade`) and $+\infty$ (`ruBinade`), IEEE-754 successor and predecessor operators
+(`nextUpBinade`, `nextDownBinade`), nearest-grid optimality of `rnBinade`, signed and unsigned
+relative error (`signedRelError`, `unsignedRelError`), rounded division and square root (`rnDiv`,
+`rnSqrt`), and both exact and multiplicative unit-roundoff error bounds (following Muller et al.,
+*Handbook of Floating-Point Arithmetic*, Chapters 2 and 6; IEEE Std 754-2019, Section 5.3.1; and
+Higham, *Accuracy and Stability of Numerical Algorithms*, Chapters 1–2):
 
-1. **Round toward $-\infty$ (`rdBinade`)**: definition on the radix-2 precision-$p$ binade grid,
-   bracket inequalities, grid membership `isBinaryFloat_rdBinade`, idempotence, global
-   monotonicity on `ℝ`, and extremal characterizations (`isGreatest_rdBinade`,
-   `isGreatest_nonneg_rdBinade`).
+1. **Directed rounding (`rdBinade`, `ruBinade`)**: definitions toward $-\infty$ and $+\infty$ on
+   the radix-2 precision-$p$ binade grid, negation duality, bracket inequalities, ordering
+   `rdBinade ≤ rnBinade ≤ ruBinade`, grid membership, idempotence, global monotonicity on `ℝ`,
+   and extremal characterizations (`isGreatest_rdBinade`, `isGreatest_nonneg_rdBinade`,
+   `isLeast_ruBinade`).
 2. **IEEE-754 neighbors (`nextUpBinade`, `nextDownBinade`) and nearest optimality**: definitions
    with `nextDown(x) = -nextUp(-x)`, scaling equivariance, grid closure, extremal characterizations
    (`isLeast_nextUpBinade_pos`, `isGreatest_nextDownBinade_pos`), nearest-point optimality
@@ -43,6 +44,12 @@ Stability of Numerical Algorithms*, Chapters 1–2):
   `FloatingPoint.self_lt_rdBinade_add_binadeUlp`, `FloatingPoint.isBinaryFloat_rdBinade`,
   `FloatingPoint.rdBinade_mono`, `FloatingPoint.isGreatest_rdBinade`,
   `FloatingPoint.isGreatest_nonneg_rdBinade`.
+- `FloatingPoint.ruBinade`, `FloatingPoint.ruBinade_neg`, `FloatingPoint.rdBinade_neg`,
+  `FloatingPoint.le_ruBinade_self`, `FloatingPoint.isBinaryFloat_ruBinade`,
+  `FloatingPoint.ruBinade_mono`, `FloatingPoint.isLeast_ruBinade`,
+  `FloatingPoint.rdBinade_le_rnBinade`, `FloatingPoint.rnBinade_le_ruBinade`,
+  `FloatingPoint.ruBinade_sub_rdBinade_le_binadeUlp`,
+  `FloatingPoint.ruBinade_eq_rdBinade_add_binadeUlp_of_not_isBinaryFloat`.
 - `FloatingPoint.nextUpBinade`, `FloatingPoint.nextDownBinade`,
   `FloatingPoint.isBinaryFloat_nextUpBinade_pos`, `FloatingPoint.isBinaryFloat_nextDownBinade_pos`,
   `FloatingPoint.isLeast_nextUpBinade_pos`, `FloatingPoint.isGreatest_nextDownBinade_pos`,
@@ -55,6 +62,11 @@ Stability of Numerical Algorithms*, Chapters 1–2):
   `FloatingPoint.unsignedRelError_nextDownBinade_le`,
   `FloatingPoint.self_mul_one_sub_three_unitRoundoff_le_nextDownBinade_rnBinade`,
   `FloatingPoint.nextUpBinade_rnBinade_le_self_mul`.
+
+## References
+
+* Fabio Romano, *A square root algorithm faster than Newton's method for multiprecision numbers,
+  using floating-point arithmetic*, arXiv:2406.07751 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -365,6 +377,188 @@ theorem isGreatest_nonneg_rdBinade {p : ℕ} (hp : 1 ≤ p) {x : ℝ} (hx : 0 �
   exact (isGreatest_rdBinade hp x).2 ⟨hyflt, hyx⟩
 
 end RoundDown
+
+/-! ### Round toward `+∞` (`ruBinade`) and unified bracket lemmas -/
+
+section RoundUp
+
+/-- Round toward `+∞` (`RU(x)`) onto the radix-2 precision-`p` floating-point grid: `0` at
+`x = 0`, and `⌈x / binadeUlp p x⌉ * binadeUlp p x` for `x ≠ 0`. -/
+noncomputable def ruBinade (p : ℕ) (x : ℝ) : ℝ :=
+  if x = 0 then 0 else (⌈x / binadeUlp p x⌉ : ℝ) * binadeUlp p x
+
+/-- Definitional expansion of `FloatingPoint.ruBinade`. -/
+theorem ruBinade_def (p : ℕ) (x : ℝ) :
+    ruBinade p x = if x = 0 then 0 else (⌈x / binadeUlp p x⌉ : ℝ) * binadeUlp p x := by rfl
+
+@[simp, grind =] theorem ruBinade_zero (p : ℕ) : ruBinade p 0 = 0 := by
+  simp [ruBinade_def]
+
+/-- Evaluation of `ruBinade` on nonzero inputs in terms of `binadeUlp`. -/
+theorem ruBinade_of_ne_zero (p : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    ruBinade p x = (⌈x / binadeUlp p x⌉ : ℝ) * binadeUlp p x := by
+  simp [ruBinade_def, hx]
+
+/-- Negation duality: rounding `-x` toward `+∞` negates rounding `x` toward `-∞`. -/
+@[simp, grind =] theorem ruBinade_neg (p : ℕ) (x : ℝ) :
+    ruBinade p (-x) = -rdBinade p x := by
+  by_cases hx : x = 0
+  · simp [hx]
+  · rw [ruBinade_of_ne_zero p (neg_ne_zero.mpr hx), rdBinade_of_ne_zero p hx,
+      binadeUlp_neg, neg_div, Int.ceil_neg]
+    push_cast; ring
+
+/-- Negation duality: rounding `-x` toward `-∞` negates rounding `x` toward `+∞`. -/
+@[simp, grind =] theorem rdBinade_neg (p : ℕ) (x : ℝ) :
+    rdBinade p (-x) = -ruBinade p x := by
+  have h := ruBinade_neg p (-x); rw [neg_neg] at h; linarith
+
+/-- Scaling equivariance under powers of two: `ruBinade p (x * 2 ^ k) = ruBinade p x * 2 ^ k`. -/
+theorem ruBinade_mul_zpow_two (p : ℕ) (x : ℝ) (k : ℤ) :
+    ruBinade p (x * (2 : ℝ) ^ k) = ruBinade p x * (2 : ℝ) ^ k := by
+  have h := rdBinade_mul_zpow_two p (-x) k
+  rw [neg_mul, rdBinade_neg, rdBinade_neg] at h; linarith
+
+/-- `x ≤ ruBinade p x` for every real number `x`. -/
+theorem le_ruBinade_self (p : ℕ) (x : ℝ) : x ≤ ruBinade p x := by
+  have h := rdBinade_le_self p (-x); rw [rdBinade_neg] at h; linarith
+
+/-- Directed rounding bracket ordering: `rdBinade p x ≤ ruBinade p x`. -/
+theorem rdBinade_le_ruBinade (p : ℕ) (x : ℝ) : rdBinade p x ≤ ruBinade p x :=
+  le_trans (rdBinade_le_self p x) (le_ruBinade_self p x)
+
+/-- For `x ≠ 0`, `ruBinade p x - x < binadeUlp p x`. -/
+theorem ruBinade_sub_self_lt_binadeUlp (p : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    ruBinade p x - x < binadeUlp p x := by
+  have h := self_lt_rdBinade_add_binadeUlp p (neg_ne_zero.mpr hx)
+  rw [rdBinade_neg, binadeUlp_neg] at h; linarith
+
+/-- Distance bound `|ruBinade p x - x| ≤ binadeUlp p x` for all `p` and `x`. -/
+theorem abs_ruBinade_sub_le_binadeUlp (p : ℕ) (x : ℝ) :
+    |ruBinade p x - x| ≤ binadeUlp p x := by
+  have h := abs_sub_rdBinade_le_binadeUlp p (-x)
+  rw [rdBinade_neg, binadeUlp_neg,
+    show -x - -ruBinade p x = ruBinade p x - x by ring] at h
+  exact h
+
+/-- For `1 ≤ p` and `0 < x`, `ruBinade p x` stays in the closed binade
+`[2 ^ binadeExponent x, 2 ^ (binadeExponent x + 1)]`. -/
+theorem ruBinade_mem_closed_binade {p : ℕ} (hp : 1 ≤ p) {x : ℝ} (hx : 0 < x) :
+    (2 : ℝ) ^ binadeExponent x ≤ ruBinade p x ∧
+      ruBinade p x ≤ (2 : ℝ) ^ (binadeExponent x + 1) := by
+  have hu : 0 < binadeUlp p x := binadeUlp_pos p hx.ne'
+  refine ⟨le_trans (rdBinade_mem_binade hp hx).1 (rdBinade_le_ruBinade p x), ?_⟩
+  have hlt : x / binadeUlp p x < ((2 ^ p : ℤ) : ℝ) := by
+    rw [div_lt_iff₀ hu, binadeUlp_of_ne_zero p hx.ne']
+    push_cast; rw [two_pow_mul_zpow_dr]
+    simpa [abs_of_pos hx] using abs_lt_zpow_binadeExponent_add_one hx.ne'
+  have hceil : ⌈x / binadeUlp p x⌉ ≤ (2 ^ p : ℤ) := Int.ceil_le.mpr hlt.le
+  rw [ruBinade_of_ne_zero p hx.ne']
+  calc (⌈x / binadeUlp p x⌉ : ℝ) * binadeUlp p x
+      ≤ ((2 ^ p : ℤ) : ℝ) * binadeUlp p x :=
+        mul_le_mul_of_nonneg_right (by exact_mod_cast hceil) hu.le
+    _ = (2 : ℝ) ^ (binadeExponent x + 1) := by
+        rw [binadeUlp_of_ne_zero p hx.ne']; push_cast; exact two_pow_mul_zpow_dr p _
+
+/-- For `1 ≤ p`, `ruBinade p x` always lies in `IsBinaryFloat p`. -/
+theorem isBinaryFloat_ruBinade {p : ℕ} (hp : 1 ≤ p) (x : ℝ) :
+    IsBinaryFloat p (ruBinade p x) := by
+  have h := (isBinaryFloat_rdBinade hp (-x)).neg
+  rwa [rdBinade_neg, neg_neg] at h
+
+/-- Every exact binary precision-`p` float is a fixed point of `ruBinade p` when `1 ≤ p`. -/
+theorem ruBinade_eq_self_of_isBinaryFloat {p : ℕ} (hp : 1 ≤ p) {x : ℝ}
+    (hx : IsBinaryFloat p x) : ruBinade p x = x := by
+  have h := rdBinade_eq_self_of_isBinaryFloat hp hx.neg
+  rw [rdBinade_neg] at h; linarith
+
+/-- Fixed-point characterization for `ruBinade`: for `1 ≤ p`,
+`ruBinade p x = x ↔ IsBinaryFloat p x`. -/
+theorem ruBinade_eq_self_iff {p : ℕ} (hp : 1 ≤ p) {x : ℝ} :
+    ruBinade p x = x ↔ IsBinaryFloat p x :=
+  ⟨fun h ↦ h ▸ isBinaryFloat_ruBinade hp x, ruBinade_eq_self_of_isBinaryFloat hp⟩
+
+/-- `ruBinade p` is idempotent whenever `1 ≤ p`. -/
+theorem ruBinade_idem {p : ℕ} (hp : 1 ≤ p) (x : ℝ) : ruBinade p (ruBinade p x) = ruBinade p x :=
+  ruBinade_eq_self_of_isBinaryFloat hp (isBinaryFloat_ruBinade hp x)
+
+/-- `ruBinade p` is monotone on `ℝ` whenever `1 ≤ p`. -/
+theorem ruBinade_mono {p : ℕ} (hp : 1 ≤ p) : Monotone (ruBinade p) := by
+  intro x y hxy
+  have h := rdBinade_mono hp (neg_le_neg hxy)
+  rw [rdBinade_neg, rdBinade_neg] at h; linarith
+
+/-- Extremal characterization of `ruBinade`: for `1 ≤ p` and `x : ℝ`, `ruBinade p x` is the
+least precision-`p` binary floating-point number greater than or equal to `x`. -/
+theorem isLeast_ruBinade {p : ℕ} (hp : 1 ≤ p) (x : ℝ) :
+    IsLeast {y : ℝ | IsBinaryFloat p y ∧ x ≤ y} (ruBinade p x) := by
+  refine ⟨⟨isBinaryFloat_ruBinade hp x, le_ruBinade_self p x⟩, ?_⟩
+  rintro y ⟨hyflt, hxy⟩
+  calc ruBinade p x ≤ ruBinade p y := ruBinade_mono hp hxy
+    _ = y := ruBinade_eq_self_of_isBinaryFloat hp hyflt
+
+private lemma floor_le_roundEven_and_le_ceil_dr (t : ℝ) :
+    ⌊t⌋ ≤ roundEven t ∧ roundEven t ≤ ⌈t⌉ := by
+  rw [roundEven_def]
+  have hfc : ⌊t⌋ ≤ ⌈t⌉ := Int.floor_le_ceil t
+  have hlt_or_eq : ⌊t⌋ = ⌈t⌉ ∨ ⌊t⌋ + 1 ≤ ⌈t⌉ := by omega
+  rcases hlt_or_eq with heq | hstep
+  · have ht : t = ⌊t⌋ := by
+      have := Int.floor_le t; have := Int.le_ceil t; rw [← heq] at this; linarith
+    have hfr : Int.fract t = 0 := by rw [ht]; exact Int.fract_intCast ⌊t⌋
+    rw [hfr]; norm_num; omega
+  · split_ifs <;> omega
+
+/-- `rdBinade p x ≤ rnBinade p x` for all `p` and `x`. -/
+theorem rdBinade_le_rnBinade (p : ℕ) (x : ℝ) : rdBinade p x ≤ rnBinade p x := by
+  by_cases hx : x = 0
+  · simp [hx]
+  · rw [rdBinade_of_ne_zero p hx, rnBinade_of_ne_zero p hx]
+    exact mul_le_mul_of_nonneg_right
+      (by exact_mod_cast (floor_le_roundEven_and_le_ceil_dr (x / binadeUlp p x)).1)
+      (binadeUlp_pos p hx).le
+
+/-- `rnBinade p x ≤ ruBinade p x` for all `p` and `x`. -/
+theorem rnBinade_le_ruBinade (p : ℕ) (x : ℝ) : rnBinade p x ≤ ruBinade p x := by
+  have h := rdBinade_le_rnBinade p (-x)
+  rw [rdBinade_neg, rnBinade_neg] at h; linarith
+
+/-- The directed-rounding bracket width is always at most `binadeUlp p x`. -/
+theorem ruBinade_sub_rdBinade_le_binadeUlp (p : ℕ) (x : ℝ) :
+    ruBinade p x - rdBinade p x ≤ binadeUlp p x := by
+  by_cases hx : x = 0
+  · simp [hx]
+  · have hu : 0 < binadeUlp p x := binadeUlp_pos p hx
+    have hceil : ⌈x / binadeUlp p x⌉ ≤ ⌊x / binadeUlp p x⌋ + 1 :=
+      Int.ceil_le.mpr (by push_cast; exact (Int.lt_floor_add_one _).le)
+    have hdiff : (⌈x / binadeUlp p x⌉ : ℝ) - (⌊x / binadeUlp p x⌋ : ℝ) ≤ 1 := by
+      exact_mod_cast (by omega : ⌈x / binadeUlp p x⌉ - ⌊x / binadeUlp p x⌋ ≤ 1)
+    rw [ruBinade_of_ne_zero p hx, rdBinade_of_ne_zero p hx, ← sub_mul]
+    calc ((⌈x / binadeUlp p x⌉ : ℝ) - (⌊x / binadeUlp p x⌋ : ℝ)) * binadeUlp p x
+        ≤ 1 * binadeUlp p x := mul_le_mul_of_nonneg_right hdiff hu.le
+      _ = binadeUlp p x := one_mul _
+
+/-- For `1 ≤ p` and `x` outside `IsBinaryFloat p`, `ruBinade p x = rdBinade p x + binadeUlp p x`. -/
+theorem ruBinade_eq_rdBinade_add_binadeUlp_of_not_isBinaryFloat {p : ℕ} (hp : 1 ≤ p)
+    {x : ℝ} (hx : ¬ IsBinaryFloat p x) :
+    ruBinade p x = rdBinade p x + binadeUlp p x := by
+  have hne : x ≠ 0 := by rintro rfl; exact hx (isBinaryFloat_zero p)
+  have hu : 0 < binadeUlp p x := binadeUlp_pos p hne
+  have hlt : rdBinade p x < x :=
+    lt_of_le_of_ne (rdBinade_le_self p x) (mt (rdBinade_eq_self_iff hp).mp hx)
+  have hfl_lt : (⌊x / binadeUlp p x⌋ : ℝ) < x / binadeUlp p x := by
+    rw [rdBinade_of_ne_zero p hne] at hlt; exact (lt_div_iff₀ hu).mpr hlt
+  have hceil_ge : ⌊x / binadeUlp p x⌋ + 1 ≤ ⌈x / binadeUlp p x⌉ := by
+    have hlt_ceil : ⌊x / binadeUlp p x⌋ < ⌈x / binadeUlp p x⌉ :=
+      by exact_mod_cast lt_of_lt_of_le hfl_lt (Int.le_ceil _)
+    omega
+  have hceil_le : ⌈x / binadeUlp p x⌉ ≤ ⌊x / binadeUlp p x⌋ + 1 :=
+    Int.ceil_le.mpr (by push_cast; exact (Int.lt_floor_add_one _).le)
+  have hceil_eq : ⌈x / binadeUlp p x⌉ = ⌊x / binadeUlp p x⌋ + 1 := le_antisymm hceil_le hceil_ge
+  rw [ruBinade_of_ne_zero p hne, rdBinade_of_ne_zero p hne, hceil_eq]
+  push_cast; ring
+
+end RoundUp
 
 /-! ### IEEE-754 neighbors (`nextUpBinade`, `nextDownBinade`) and nearest optimality -/
 

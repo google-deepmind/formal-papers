@@ -37,6 +37,12 @@ unit basis values, yielding exact characterization theorems (`Matrix.buckingham_
   multi-output mappings in coordinate and diagonal-matrix form.
 - `Matrix.buckingham_pi_fin_two_witness`, `Matrix.buckingham_pi_singular_counterexample`:
   non-degenerate fractional-exponent witness and sharpness of `IsUnit M`.
+
+## References
+
+* Alexandre Girard, *Dimensionless Policies based on the Buckingham $\pi$ Theorem: Is This a
+  Good Way to Generalize Numerical Results?*, arXiv:2307.15852 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

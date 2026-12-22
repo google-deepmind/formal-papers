@@ -30,6 +30,11 @@ theory in `FreeLieAlgebra R X` over a commutative ring `R` and linearly ordered 
   `FreeLieAlgebra.IsLieTrivialMod`, `FreeLieAlgebra.IsLieGrobnerShirshovBasis`,
   `FreeLieAlgebra.IsLieGrobnerShirshovBasis.intersection_trivial_of_freeMonoid`.
 - `FreeLieAlgebra.lieIrrIdx`, `FreeLieAlgebra.lieIrrElem`, `FreeLieAlgebra.lieIrrSet`.
+
+## References
+
+* Yuqun Chen, Yu Li, Qingyan Tang, *Gröbner-Shirshov bases for some Lie algebras*,
+  arXiv:1305.4546 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -610,11 +615,11 @@ lemma mem_shirshovIrreducibles_image_toMonoidAlgebra_iff {R : Type*} [CommRing R
 `u : lieIrrIdx R S`. -/
 noncomputable def lieIrrElem (R : Type*) [CommRing R] {X : Type*} [LinearOrder X]
     (S : Set (FreeLieAlgebra R X)) (u : lieIrrIdx R S) : FreeLieAlgebra R X :=
-  lyndonShirshovWord R u.1 u.2.1.ne_one
+  lyndonShirshovWord R u.val u.property.1.ne_one
 
 lemma lieIrrElem_def (R : Type*) [CommRing R] {X : Type*} [LinearOrder X]
     (S : Set (FreeLieAlgebra R X)) (u : lieIrrIdx R S) :
-    lieIrrElem R S u = lyndonShirshovWord R u.1 u.2.1.ne_one := rfl
+    lieIrrElem R S u = lyndonShirshovWord R u.val u.property.1.ne_one := rfl
 
 /-- The set `Irr(S) ⊆ FreeLieAlgebra R X` of `S`-irreducible Lyndon–Shirshov Lie words. -/
 noncomputable def lieIrrSet (R : Type*) [CommRing R] {X : Type*} [LinearOrder X]
@@ -650,7 +655,7 @@ lemma lieIrrSet_antitone {R : Type*} [CommRing R] {X : Type*} [LinearOrder X]
 @[simp] lemma lieIrrSet_empty (R : Type*) [CommRing R] {X : Type*} [LinearOrder X] :
     lieIrrSet R (∅ : Set (FreeLieAlgebra R X)) =
       Set.range fun w : {w : FreeMonoid X // FreeMonoid.IsALSW w} ↦
-        lyndonShirshovWord R w.1 w.2.ne_one := by
+        lyndonShirshovWord R w.val w.property.ne_one := by
   ext f; simp [mem_lieIrrSet_iff, eq_comm]
 
 end DegLexDefs

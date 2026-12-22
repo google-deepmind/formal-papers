@@ -13,11 +13,14 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 import TauCeti.Probability.Distributions.Rademacher.Basic
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Quantitative Multivariate Normal Approximation for Complex Linear Combinations
@@ -51,6 +54,11 @@ with standard axioms via the explicit $C^2$ quintic Hermite product bump
 - **Non-vacuity witness**:
   - `ProbabilityTheory.exists_nontrivial_normal_approximation_witness`: active witness on `Fin 2`
     using independent Rademacher summands and non-degenerate complex weights.
+
+## References
+
+* Seth Hardy, *Bounds for Exponential Sums With Random Multiplicative Coefficients*,
+  arXiv:2401.16256 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

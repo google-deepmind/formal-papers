@@ -48,7 +48,7 @@ theorem HasNoPPrimeTorsion.subgroup {p : ℕ} {G : Type*} [Group G]
     (hG : HasNoPPrimeTorsion p G) (H : Subgroup G) : HasNoPPrimeTorsion p H := by
   intro x k hk hcop hxk
   ext
-  exact hG x.1 k hk hcop (by simpa using congrArg Subtype.val hxk)
+  exact hG x.val k hk hcop (by simpa using congrArg Subtype.val hxk)
 
 theorem hasNoPPrimeTorsion_of_torsionFree {p : ℕ} {G : Type*} [Group G]
     (htf : ∀ x : G, ∀ k : ℕ, 0 < k → x ^ k = 1 → x = 1) : HasNoPPrimeTorsion p G :=
@@ -66,7 +66,8 @@ private theorem isPGroup_of_injective_hom {p : ℕ} [Fact p.Prime] {G H : Type*}
   have hdvd : Nat.card G ∣ Nat.card H := by
     let e : G ≃ f.range :=
       Equiv.ofBijective (fun g ↦ ⟨f g, ⟨g, rfl⟩⟩)
-        ⟨fun a b h ↦ hf (congrArg Subtype.val h), fun y ↦ ⟨y.2.choose, Subtype.ext y.2.choose_spec⟩⟩
+        ⟨fun a b h ↦ hf (congrArg Subtype.val h),
+          fun y ↦ ⟨y.property.choose, Subtype.ext y.property.choose_spec⟩⟩
     rw [Nat.card_congr e]
     exact Subgroup.card_subgroup_dvd_card f.range
   rw [hn] at hdvd
@@ -124,26 +125,26 @@ private theorem exists_characteristic_le_of_normal_pgroup {p : ℕ} [Fact p.Prim
     · intro h M hM
       exact h (M.comap e.toMonoidHom) ((hbij M).mpr hM)
   have : K.Normal := Subgroup.normal_of_characteristic K
-  have hMnorm : ∀ M : S, M.1.Normal := fun M ↦ M.2.1
-  have hMfin : ∀ M : S, Finite (G ⧸ M.1) := fun M ↦ by
-    have : M.1.FiniteIndex := ⟨M.2.2 ▸ hn0⟩
+  have hMnorm : ∀ M : S, M.val.Normal := fun M ↦ M.property.1
+  have hMfin : ∀ M : S, Finite (G ⧸ M.val) := fun M ↦ by
+    have : M.val.FiniteIndex := ⟨M.property.2 ▸ hn0⟩
     exact Subgroup.finite_quotient_of_finiteIndex
-  have hMp : ∀ M : S, IsPGroup p (G ⧸ M.1) := fun M ↦ by
+  have hMp : ∀ M : S, IsPGroup p (G ⧸ M.val) := fun M ↦ by
     have := hMfin M
     rw [IsPGroup.iff_card] at hL ⊢
     obtain ⟨a, ha⟩ := hL
     refine ⟨a, ?_⟩
-    have h1 : Nat.card (G ⧸ M.1) = M.1.index := (Subgroup.index_eq_card M.1).symm
+    have h1 : Nat.card (G ⧸ M.val) = M.val.index := (Subgroup.index_eq_card M.val).symm
     have h2 : Nat.card (G ⧸ L) = L.index := (Subgroup.index_eq_card L).symm
-    rw [h1, M.2.2]
+    rw [h1, M.property.2]
     exact h2.symm.trans ha
-  let φ : G →* ∀ M : S, G ⧸ M.1 :=
-    MonoidHom.pi fun M ↦ QuotientGroup.mk' M.1
+  let φ : G →* ∀ M : S, G ⧸ M.val :=
+    MonoidHom.pi fun M ↦ QuotientGroup.mk' M.val
   have hker : φ.ker = K := by
     ext x
     simp only [MonoidHom.mem_ker, φ, funext_iff, MonoidHom.pi_apply, Pi.one_apply,
       QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff, K, Subgroup.mem_iInf, Subtype.forall]
-  let ψ : G ⧸ K →* ∀ M : S, G ⧸ M.1 :=
+  let ψ : G ⧸ K →* ∀ M : S, G ⧸ M.val :=
     QuotientGroup.lift K φ (fun x hx ↦ hker.ge hx)
   have hψinj : Function.Injective ψ := by
     rw [injective_iff_map_eq_one]
@@ -152,7 +153,7 @@ private theorem exists_characteristic_le_of_normal_pgroup {p : ℕ} [Fact p.Prim
     rw [QuotientGroup.eq_one_iff, ← hker]
     exact hq
   have : Finite S := hSfin.to_subtype
-  have hpiP : IsPGroup p (∀ M : S, G ⧸ M.1) := isPGroup_pi hMp
+  have hpiP : IsPGroup p (∀ M : S, G ⧸ M.val) := isPGroup_pi hMp
   obtain ⟨hfinQ, hPQ⟩ := isPGroup_of_injective_hom ψ hψinj hpiP
   have hKfi : K.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   exact ⟨K, hKchar, hKfi, hKleL, hPQ⟩
@@ -174,7 +175,7 @@ private theorem fg_and_nilpotent_of_centralCyclicSeries {G : Type*} [Group G] {r
       (Subgroup.subset_closure (by simp)) _
   have hnil : Group.IsNilpotent G := by
     refine ⟨⟨r, ?_⟩⟩
-    have hle : ∀ j : Fin (r + 1), C.sub j ≤ Subgroup.upperCentralSeries G j.1 := by
+    have hle : ∀ j : Fin (r + 1), C.sub j ≤ Subgroup.upperCentralSeries G j.val := by
       intro ⟨j, hj⟩
       induction j with
       | zero =>
@@ -372,14 +373,14 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
       have hyK0 : (⟨y, hy⟩ : H') ∉ K0 := fun h ↦ hyL0 (hK0le h)
       let K : Subgroup G := K0.map H'.subtype
       have hKleH' : K ≤ H' := fun z hz ↦ by
-        obtain ⟨u, _, rfl⟩ := hz; exact u.2
+        obtain ⟨u, _, rfl⟩ := hz; exact u.property
       have hKnorm : K.Normal := by
         refine ⟨fun z hz w ↦ ?_⟩
         obtain ⟨u, hu, rfl⟩ := hz
         let conjH : H' ≃* H' :=
-          { toFun := fun v ↦ ⟨w * v.1 * w⁻¹, ‹H'.Normal›.conj_mem v.1 v.2 w⟩
-            invFun := fun v ↦ ⟨w⁻¹ * v.1 * w, by
-              have := ‹H'.Normal›.conj_mem v.1 v.2 w⁻¹
+          { toFun := fun v ↦ ⟨w * v.val * w⁻¹, ‹H'.Normal›.conj_mem v.val v.property w⟩
+            invFun := fun v ↦ ⟨w⁻¹ * v.val * w, by
+              have := ‹H'.Normal›.conj_mem v.val v.property w⁻¹
               simpa using this⟩
             left_inv := fun v ↦ by ext; group
             right_inv := fun v ↦ by ext; group
@@ -399,14 +400,14 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
       let Hbar : Subgroup Q := H'.map π
       have : Hbar.Normal := Subgroup.Normal.map ‹H'.Normal› π (QuotientGroup.mk'_surjective K)
       let φH : H' →* Hbar :=
-        { toFun := fun u ↦ ⟨π u.1, ⟨u.1, u.2, rfl⟩⟩
+        { toFun := fun u ↦ ⟨π u.val, ⟨u.val, u.property, rfl⟩⟩
           map_one' := by ext; simp
           map_mul' := fun a b ↦ by ext; simp }
       have hφH_ker : φH.ker = K0 := by
         ext u
-        change (⟨π u.1, ⟨u.1, u.2, rfl⟩⟩ : Hbar) = 1 ↔ u ∈ K0
+        change (⟨π u.val, ⟨u.val, u.property, rfl⟩⟩ : Hbar) = 1 ↔ u ∈ K0
         rw [Subtype.ext_iff, OneMemClass.coe_one]
-        change QuotientGroup.mk' K u.1 = 1 ↔ u ∈ K0
+        change QuotientGroup.mk' K u.val = 1 ↔ u ∈ K0
         rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
         constructor
         · rintro ⟨v, hv, hv_eq⟩
@@ -432,9 +433,9 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
       · -- Infinite cyclic quotient G ⧸ H': use unipotent conjugation order p^e on Hbar!
         let gbar : Q := π g0
         let α : MulAut Hbar :=
-          { toFun := fun v ↦ ⟨gbar * v.1 * gbar⁻¹, ‹Hbar.Normal›.conj_mem v.1 v.2 gbar⟩
-            invFun := fun v ↦ ⟨gbar⁻¹ * v.1 * gbar, by
-              have := ‹Hbar.Normal›.conj_mem v.1 v.2 gbar⁻¹
+          { toFun := fun v ↦ ⟨gbar * v.val * gbar⁻¹, ‹Hbar.Normal›.conj_mem v.val v.property gbar⟩
+            invFun := fun v ↦ ⟨gbar⁻¹ * v.val * gbar, by
+              have := ‹Hbar.Normal›.conj_mem v.val v.property gbar⁻¹
               simpa using this⟩
             left_inv := fun v ↦ by ext; group
             right_inv := fun v ↦ by ext; group
@@ -448,7 +449,7 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
         have hSk : S (Fin.last k) = ⊤ := by
           ext v
           simp only [S, Subgroup.mem_subgroupOf, Subgroup.mem_top, iff_true]
-          exact v.2
+          exact v.property
         have hSmono : ∀ j : Fin k, S j.castSucc ≤ S j.succ := fun j v hv ↦
           Subgroup.map_mono (C.mono j.castSucc) hv
         have hα_cent : ∀ j : Fin k, ∀ v ∈ S j.succ, v⁻¹ * α v ∈ S j.castSucc := by
@@ -456,9 +457,9 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
           obtain ⟨w, hw, hweq⟩ := hv
           have hcomm : ⁅w⁻¹, g0⁆ ∈ C.sub j.castSucc.castSucc :=
             C.central j.castSucc w⁻¹ ((C.sub j.castSucc.succ).inv_mem hw) g0
-          have hval : (v⁻¹ * α v : Hbar).1 = π ⁅w⁻¹, g0⁆ := by
-            have h1 : (v⁻¹ * α v : Hbar).1 = v.1⁻¹ * (gbar * v.1 * gbar⁻¹) := rfl
-            have hweq' : π w = v.1 := hweq
+          have hval : (v⁻¹ * α v : Hbar).val = π ⁅w⁻¹, g0⁆ := by
+            have h1 : (v⁻¹ * α v : Hbar).val = v.val⁻¹ * (gbar * v.val * gbar⁻¹) := rfl
+            have hweq' : π w = v.val := hweq
             rw [h1, ← hweq']
             change (π w)⁻¹ * (π g0 * π w * (π g0)⁻¹) = π (w⁻¹ * g0 * (w⁻¹)⁻¹ * g0⁻¹)
             simp only [map_mul, map_inv, inv_inv]
@@ -467,14 +468,14 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
         obtain ⟨e, he⟩ := exists_pow_prime_eq_one_of_central_aut hHbarP S hS0 hSk hSmono α hα_cent
         let P : ℕ := p ^ e
         have hP_pos : 0 < P := pow_pos (Fact.out : p.Prime).pos e
-        have hα_pow : ∀ n : ℕ, ∀ v : Hbar, ((α ^ n) v).1 = gbar ^ n * v.1 * (gbar ^ n)⁻¹ := by
+        have hα_pow : ∀ n : ℕ, ∀ v : Hbar, ((α ^ n) v).val = gbar ^ n * v.val * (gbar ^ n)⁻¹ := by
           intro n
           induction n with
           | zero => intro v; simp
           | succ n ihn =>
             intro v
             rw [pow_succ']
-            change gbar * ((α ^ n) v).1 * gbar⁻¹ = _
+            change gbar * ((α ^ n) v).val * gbar⁻¹ = _
             rw [ihn v, pow_succ']
             group
         have hgp_comm_Hbar : ∀ h ∈ Hbar, gbar ^ P * h = h * gbar ^ P := by
@@ -541,38 +542,38 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
         -- Compute |Q ⧸ M| = |Hbar| * P by exhibiting a bijection Hbar × Fin P ≃ Q ⧸ M!
         have hcardQM : Nat.card (Q ⧸ M) = Nat.card Hbar * P := by
           let f : Hbar × Fin P → Q ⧸ M :=
-            fun ⟨h, i⟩ ↦ QuotientGroup.mk' M (h.1 * gbar ^ i.1)
+            fun ⟨h, i⟩ ↦ QuotientGroup.mk' M (h.val * gbar ^ i.val)
           have hf_bij : Function.Bijective f := by
             constructor
             · rintro ⟨h₁, i₁⟩ ⟨h₂, i₂⟩ heq
-              have hmem : (h₁.1 * gbar ^ i₁.1)⁻¹ * (h₂.1 * gbar ^ i₂.1) ∈ M :=
+              have hmem : (h₁.val * gbar ^ i₁.val)⁻¹ * (h₂.val * gbar ^ i₂.val) ∈ M :=
                 QuotientGroup.eq.mp heq
               obtain ⟨t, ht⟩ := Subgroup.mem_zpowers_iff.mp hmem
-              have hH_mem : gbar ^ ((i₂.1 : ℤ) - (i₁.1 : ℤ) - (P : ℤ) * t) ∈ Hbar := by
-                have h1 : (h₁.1 * gbar ^ i₁.1)⁻¹ * (h₂.1 * gbar ^ i₂.1) =
-                    (gbar ^ i₁.1)⁻¹ * (h₁.1⁻¹ * h₂.1) * gbar ^ i₁.1 *
-                      gbar ^ ((i₂.1 : ℤ) - (i₁.1 : ℤ)) := by
+              have hH_mem : gbar ^ ((i₂.val : ℤ) - (i₁.val : ℤ) - (P : ℤ) * t) ∈ Hbar := by
+                have h1 : (h₁.val * gbar ^ i₁.val)⁻¹ * (h₂.val * gbar ^ i₂.val) =
+                    (gbar ^ i₁.val)⁻¹ * (h₁.val⁻¹ * h₂.val) * gbar ^ i₁.val *
+                      gbar ^ ((i₂.val : ℤ) - (i₁.val : ℤ)) := by
                   rw [zpow_sub, zpow_natCast, zpow_natCast]; group
                 rw [h1] at ht
-                have hconj : (gbar ^ i₁.1)⁻¹ * (h₁.1⁻¹ * h₂.1) * gbar ^ i₁.1 ∈ Hbar := by
-                  have := ‹Hbar.Normal›.conj_mem _ (Hbar.mul_mem (Hbar.inv_mem h₁.2) h₂.2)
-                    (gbar ^ i₁.1)⁻¹
+                have hconj : (gbar ^ i₁.val)⁻¹ * (h₁.val⁻¹ * h₂.val) * gbar ^ i₁.val ∈ Hbar := by
+                  have := ‹Hbar.Normal›.conj_mem _
+                    (Hbar.mul_mem (Hbar.inv_mem h₁.property) h₂.property) (gbar ^ i₁.val)⁻¹
                   simpa using this
-                have heq2 : gbar ^ ((i₂.1 : ℤ) - (i₁.1 : ℤ) - (P : ℤ) * t) =
-                    ((gbar ^ i₁.1)⁻¹ * (h₁.1⁻¹ * h₂.1) * gbar ^ i₁.1)⁻¹ := by
+                have heq2 : gbar ^ ((i₂.val : ℤ) - (i₁.val : ℤ) - (P : ℤ) * t) =
+                    ((gbar ^ i₁.val)⁻¹ * (h₁.val⁻¹ * h₂.val) * gbar ^ i₁.val)⁻¹ := by
                   rw [zpow_sub, zpow_mul, zpow_natCast, ht]
                   group
                 rw [heq2]
                 exact Hbar.inv_mem hconj
               obtain ⟨u, hu, hueq⟩ := hH_mem
-              have hq1 : q0 ^ ((i₂.1 : ℤ) - (i₁.1 : ℤ) - (P : ℤ) * t) = 1 := by
-                have hqeq : π u = π (g0 ^ ((i₂.1 : ℤ) - (i₁.1 : ℤ) - (P : ℤ) * t)) := by
+              have hq1 : q0 ^ ((i₂.val : ℤ) - (i₁.val : ℤ) - (P : ℤ) * t) = 1 := by
+                have hqeq : π u = π (g0 ^ ((i₂.val : ℤ) - (i₁.val : ℤ) - (P : ℤ) * t)) := by
                   rw [map_zpow]; exact hueq
-                have hdiff : u⁻¹ * g0 ^ ((i₂.1 : ℤ) - (i₁.1 : ℤ) - (P : ℤ) * t) ∈ K :=
+                have hdiff : u⁻¹ * g0 ^ ((i₂.val : ℤ) - (i₁.val : ℤ) - (P : ℤ) * t) ∈ K :=
                   QuotientGroup.eq.mp hqeq
-                have hmem' : g0 ^ ((i₂.1 : ℤ) - (i₁.1 : ℤ) - (P : ℤ) * t) ∈ H' := by
-                  have : g0 ^ ((i₂.1 : ℤ) - (i₁.1 : ℤ) - (P : ℤ) * t) =
-                      u * (u⁻¹ * g0 ^ ((i₂.1 : ℤ) - (i₁.1 : ℤ) - (P : ℤ) * t)) := by group
+                have hmem' : g0 ^ ((i₂.val : ℤ) - (i₁.val : ℤ) - (P : ℤ) * t) ∈ H' := by
+                  have : g0 ^ ((i₂.val : ℤ) - (i₁.val : ℤ) - (P : ℤ) * t) =
+                      u * (u⁻¹ * g0 ^ ((i₂.val : ℤ) - (i₁.val : ℤ) - (P : ℤ) * t)) := by group
                   rw [this]; exact H'.mul_mem hu (hKleH' hdiff)
                 change (QuotientGroup.mk' H' g0) ^ _ = 1
                 rw [← map_zpow, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
@@ -582,8 +583,8 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
               rw [hm, Nat.cast_zero, zero_dvd_iff] at hdvd
               have hi_eq : i₁ = i₂ := by
                 ext
-                have hi1 : (i₁.1 : ℤ) < (P : ℤ) := by exact_mod_cast i₁.2
-                have hi2 : (i₂.1 : ℤ) < (P : ℤ) := by exact_mod_cast i₂.2
+                have hi1 : (i₁.val : ℤ) < (P : ℤ) := by exact_mod_cast i₁.isLt
+                have hi2 : (i₂.val : ℤ) < (P : ℤ) := by exact_mod_cast i₂.isLt
                 have ht0 : t = 0 := by nlinarith
                 rw [ht0, mul_zero] at hdvd
                 omega
@@ -595,12 +596,13 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
               rw [ht0, zpow_zero] at ht
               have hh_eq : h₁ = h₂ := by
                 ext
-                have h1 : h₁.1⁻¹ * h₂.1 = 1 := by
-                  have h2 : (h₁.1 * gbar ^ i₁.1)⁻¹ * (h₂.1 * gbar ^ i₁.1) = 1 := ht.symm
-                  calc h₁.1⁻¹ * h₂.1
-                      = gbar ^ i₁.1 * ((h₁.1 * gbar ^ i₁.1)⁻¹ * (h₂.1 * gbar ^ i₁.1)) *
-                          (gbar ^ i₁.1)⁻¹ := by group
-                    _ = gbar ^ i₁.1 * 1 * (gbar ^ i₁.1)⁻¹ := by rw [h2]
+                have h1 : h₁.val⁻¹ * h₂.val = 1 := by
+                  have h2 : (h₁.val * gbar ^ i₁.val)⁻¹ * (h₂.val * gbar ^ i₁.val) = 1 := ht.symm
+                  calc h₁.val⁻¹ * h₂.val
+                      = gbar ^ i₁.val *
+                          ((h₁.val * gbar ^ i₁.val)⁻¹ * (h₂.val * gbar ^ i₁.val)) *
+                          (gbar ^ i₁.val)⁻¹ := by group
+                    _ = gbar ^ i₁.val * 1 * (gbar ^ i₁.val)⁻¹ := by rw [h2]
                     _ = 1 := by group
                 exact inv_mul_eq_one.mp h1
               exact Prod.ext hh_eq rfl
@@ -648,7 +650,7 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
       · -- Finite cyclic quotient G ⧸ H': Q is finite nilpotent!
         have hm_pos : 0 < m := Nat.pos_of_ne_zero hm
         have hQH_fin : Finite (G ⧸ H') := by
-          have hsurj : Function.Surjective (fun i : Fin m ↦ q0 ^ i.1) := by
+          have hsurj : Function.Surjective (fun i : Fin m ↦ q0 ^ i.val) := by
             intro q
             obtain ⟨z, rfl⟩ := hq0_gen q
             have hm_z : (0 : ℤ) < (m : ℤ) := by exact_mod_cast hm_pos
@@ -748,21 +750,21 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
           have hle := Nat.le_of_dvd (Int.natAbs_pos.mpr hz0) hdvd_nat
           omega
         have hcardM : Nat.card ((G ⧸ H') ⧸ M) = P := by
-          let f : Fin P → (G ⧸ H') ⧸ M := fun i ↦ QuotientGroup.mk' M (q0 ^ i.1)
+          let f : Fin P → (G ⧸ H') ⧸ M := fun i ↦ QuotientGroup.mk' M (q0 ^ i.val)
           have hf_bij : Function.Bijective f := by
             constructor
             · intro i₁ i₂ heq
-              have hmem : (q0 ^ i₁.1)⁻¹ * (q0 ^ i₂.1) ∈ M := QuotientGroup.eq.mp heq
+              have hmem : (q0 ^ i₁.val)⁻¹ * (q0 ^ i₂.val) ∈ M := QuotientGroup.eq.mp heq
               obtain ⟨t, ht⟩ := Subgroup.mem_zpowers_iff.mp hmem
-              have hq1 : q0 ^ ((P : ℤ) * t - ((i₂.1 : ℤ) - (i₁.1 : ℤ))) = 1 := by
+              have hq1 : q0 ^ ((P : ℤ) * t - ((i₂.val : ℤ) - (i₁.val : ℤ))) = 1 := by
                 rw [zpow_sub, zpow_mul, zpow_natCast, ht, zpow_sub, zpow_natCast, zpow_natCast]
                 group
               have hdvd := orderOf_dvd_iff_zpow_eq_one.mpr hq1
               change (m : ℤ) ∣ _ at hdvd
               rw [hm, Nat.cast_zero, zero_dvd_iff] at hdvd
               ext
-              have hi1 : (i₁.1 : ℤ) < (P : ℤ) := by exact_mod_cast i₁.2
-              have hi2 : (i₂.1 : ℤ) < (P : ℤ) := by exact_mod_cast i₂.2
+              have hi1 : (i₁.val : ℤ) < (P : ℤ) := by exact_mod_cast i₁.isLt
+              have hi2 : (i₂.val : ℤ) < (P : ℤ) := by exact_mod_cast i₂.isLt
               have ht0 : t = 0 := by nlinarith
               rw [ht0, mul_zero] at hdvd
               omega
@@ -851,28 +853,28 @@ private theorem exists_normal_pgroup_of_centralCyclicSeries {p : ℕ} [Fact p.Pr
             have hp_dvd_t : p ∣ t := dvd_trans hpd hd_dvd_t
             exact (Nat.Prime.coprime_iff_not_dvd Fact.out).mp hcop_pt hp_dvd_t
           have hcardM : Nat.card ((G ⧸ H') ⧸ M) = Ps := by
-            let f : Fin Ps → (G ⧸ H') ⧸ M := fun i ↦ QuotientGroup.mk' M (q0 ^ i.1)
+            let f : Fin Ps → (G ⧸ H') ⧸ M := fun i ↦ QuotientGroup.mk' M (q0 ^ i.val)
             have hf_bij : Function.Bijective f := by
               constructor
               · intro i₁ i₂ heq
-                have hmem : (q0 ^ i₁.1)⁻¹ * (q0 ^ i₂.1) ∈ M := QuotientGroup.eq.mp heq
+                have hmem : (q0 ^ i₁.val)⁻¹ * (q0 ^ i₂.val) ∈ M := QuotientGroup.eq.mp heq
                 obtain ⟨u, hu⟩ := Subgroup.mem_zpowers_iff.mp hmem
-                have hq1 : q0 ^ ((Ps : ℤ) * u - ((i₂.1 : ℤ) - (i₁.1 : ℤ))) = 1 := by
+                have hq1 : q0 ^ ((Ps : ℤ) * u - ((i₂.val : ℤ) - (i₁.val : ℤ))) = 1 := by
                   rw [zpow_sub, zpow_mul, zpow_natCast, hu, zpow_sub, zpow_natCast, zpow_natCast]
                   group
-                have hdvd : (m : ℤ) ∣ (Ps : ℤ) * u - ((i₂.1 : ℤ) - (i₁.1 : ℤ)) :=
+                have hdvd : (m : ℤ) ∣ (Ps : ℤ) * u - ((i₂.val : ℤ) - (i₁.val : ℤ)) :=
                   orderOf_dvd_iff_zpow_eq_one.mpr hq1
-                have hps_dvd_diff : (Ps : ℤ) ∣ (i₂.1 : ℤ) - (i₁.1 : ℤ) := by
+                have hps_dvd_diff : (Ps : ℤ) ∣ (i₂.val : ℤ) - (i₁.val : ℤ) := by
                   have hps_m : (Ps : ℤ) ∣ (m : ℤ) := by exact_mod_cast hps_dvd
-                  have h1 : (Ps : ℤ) ∣ (Ps : ℤ) * u - ((i₂.1 : ℤ) - (i₁.1 : ℤ)) :=
+                  have h1 : (Ps : ℤ) ∣ (Ps : ℤ) * u - ((i₂.val : ℤ) - (i₁.val : ℤ)) :=
                     dvd_trans hps_m hdvd
                   have h2 : (Ps : ℤ) ∣ (Ps : ℤ) * u := dvd_mul_right _ _
                   have h3 := dvd_sub h2 h1
                   simpa using h3
                 obtain ⟨v, hv⟩ := hps_dvd_diff
                 ext
-                have hi1 : (i₁.1 : ℤ) < (Ps : ℤ) := by exact_mod_cast i₁.2
-                have hi2 : (i₂.1 : ℤ) < (Ps : ℤ) := by exact_mod_cast i₂.2
+                have hi1 : (i₁.val : ℤ) < (Ps : ℤ) := by exact_mod_cast i₁.isLt
+                have hi2 : (i₂.val : ℤ) < (Ps : ℤ) := by exact_mod_cast i₂.isLt
                 have hv0 : v = 0 := by nlinarith
                 rw [hv0, mul_zero] at hv
                 omega

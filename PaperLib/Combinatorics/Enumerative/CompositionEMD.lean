@@ -26,8 +26,8 @@ La Haye's symmetric-difference identity over finite power sets:
    `∑ k ∈ Finset.range (max p q - 1), |(compositionPref α k : ℤ) - compositionPref β k|`.
    We establish metric properties (diagonal vanishing, symmetry, equal-sum padding invariance,
    and triangle inequality), tail-zero and tail-decrement identities, and the Young-diagram
-   symmetric-difference bridge: `(weakCompEquivBoxDiagram s hn α).1.symmDiffCard
-   (weakCompEquivBoxDiagram s hn β).1 = compositionEMD α.1 β.1`.
+   symmetric-difference bridge: `(weakCompEquivBoxDiagram s hn α).val.symmDiffCard
+   (weakCompEquivBoxDiagram s hn β).val = compositionEMD α.val β.val`.
 3. **Optimal transport / Wasserstein bridge (`histogramMeasure`,
    `wassersteinEDist_one_histogramMeasure`)**:
    For `α : Fin n → ℕ` with `0 < ∑ j, α j`, `histogramMeasure α` is the empirical probability law
@@ -80,6 +80,11 @@ La Haye's symmetric-difference identity over finite power sets:
 - `Combinatorics.laHayeSum`, `Combinatorics.laHayeSum_def`, `Combinatorics.laHayeSum_zero`,
   `Combinatorics.laHayeSum_eq`, `Combinatorics.laHayeSum_eq_sum_choose`.
 - `Combinatorics.compositionEMD_witness_fin_four`, `Combinatorics.laHayeSum_witnesses`.
+
+## References
+
+* Rebecca Bourn, William Q. Erickson, *Palindromicity of the numerator of a statistical
+  generating function*, arXiv:2307.02652 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +158,7 @@ theorem weakCompositionsFin_nonempty_iff (s n : ℕ) :
     exact Nat.le_mul_of_pos_left s hn
 
 private def weakCompColLens {n : ℕ} (α : Fin n → ℕ) : Fin (n - 1) → ℕ :=
-  fun j ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 ≤ n - 2 - j.1), α i
+  fun j ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val ≤ n - 2 - j.val), α i
 
 private lemma antitone_weakCompColLens {n : ℕ} (α : Fin n → ℕ) :
     Antitone (weakCompColLens α) := by
@@ -161,19 +166,19 @@ private lemma antitone_weakCompColLens {n : ℕ} (α : Fin n → ℕ) :
   refine Finset.sum_le_sum_of_subset ?_
   intro i hi
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-  have hle : j₁.1 ≤ j₂.1 := hj
+  have hle : j₁.val ≤ j₂.val := hj
   omega
 
 private lemma weakComp_fitsInBox {s n : ℕ} (hn : 1 ≤ n) (α : ↥(weakCompositionsFin s n)) :
-    ((YoungDiagram.ofRowLensFin (weakCompColLens α.1)
-      (antitone_weakCompColLens α.1)).transpose).FitsInBox s (n - 1) := by
+    ((YoungDiagram.ofRowLensFin (weakCompColLens α.val)
+      (antitone_weakCompColLens α.val)).transpose).FitsInBox s (n - 1) := by
   rw [YoungDiagram.fitsInBox_iff, YoungDiagram.colLen_transpose, YoungDiagram.rowLen_transpose]
   refine ⟨?_, YoungDiagram.colLen_zero_ofRowLensFin_le _ _⟩
   rcases Nat.eq_or_lt_of_le hn with rfl | hn2
   · simp [YoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le]
   · have hpos : 0 < n - 1 := by omega
     rw [YoungDiagram.rowLen_ofRowLensFin _ _ ⟨0, hpos⟩]
-    have hsum := mem_weakCompositionsFin_iff.mp α.2
+    have hsum := mem_weakCompositionsFin_iff.mp α.property
     exact (Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)).trans_eq hsum
 
 private lemma sum_Ico_sub_succ_of_antitone {f : ℕ → ℕ} {a b : ℕ} (hab : a ≤ b)
@@ -199,9 +204,9 @@ private lemma sum_Ico_sub_succ_of_antitone {f : ℕ → ℕ} {a b : ℕ} (hab : 
     omega
 
 private lemma colLen_last_eq_zero_of_boxDiagram {s n : ℕ}
-    (lam : YoungDiagram.BoxDiagram s (n - 1)) : lam.1.colLen (n - 1) = 0 := by
+    (lam : YoungDiagram.BoxDiagram s (n - 1)) : lam.val.colLen (n - 1) = 0 := by
   by_contra hne
-  have hmem : (0, n - 1) ∈ lam.1 :=
+  have hmem : (0, n - 1) ∈ lam.val :=
     YoungDiagram.mem_iff_lt_colLen.mpr (Nat.pos_of_ne_zero hne)
   have hlt := YoungDiagram.mem_iff_lt_rowLen.mp hmem
   have hle := lam.rowLen_le 0
@@ -209,18 +214,18 @@ private lemma colLen_last_eq_zero_of_boxDiagram {s n : ℕ}
 
 private def boxToWeakComp {s n : ℕ} (lam : YoungDiagram.BoxDiagram s (n - 1)) : Fin n → ℕ :=
   fun i ↦
-    if i.1 = n - 1 then s - lam.1.colLen 0
-    else lam.1.colLen (n - 2 - i.1) - lam.1.colLen (n - 1 - i.1)
+    if i.val = n - 1 then s - lam.val.colLen 0
+    else lam.val.colLen (n - 2 - i.val) - lam.val.colLen (n - 1 - i.val)
 
 private lemma sum_filter_boxToWeakComp {s n : ℕ}
     (lam : YoungDiagram.BoxDiagram s (n - 1)) (j : Fin (n - 1)) :
-    weakCompColLens (boxToWeakComp lam) j = lam.1.colLen j.1 := by
+    weakCompColLens (boxToWeakComp lam) j = lam.val.colLen j.val := by
   have hn2 : 2 ≤ n := by have := j.isLt; omega
   rw [weakCompColLens]
   have hbij :
-      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 ≤ n - 2 - j.1), boxToWeakComp lam i =
-        ∑ k ∈ Finset.Ico j.1 (n - 1), (lam.1.colLen k - lam.1.colLen (k + 1)) := by
-    refine Finset.sum_bij (fun i _ ↦ n - 2 - i.1) ?_ ?_ ?_ ?_
+      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val ≤ n - 2 - j.val), boxToWeakComp lam i =
+        ∑ k ∈ Finset.Ico j.val (n - 1), (lam.val.colLen k - lam.val.colLen (k + 1)) := by
+    refine Finset.sum_bij (fun i _ ↦ n - 2 - i.val) ?_ ?_ ?_ ?_
     · intro i hi
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Ico] at hi ⊢
       omega
@@ -234,38 +239,38 @@ private lemma sum_filter_boxToWeakComp {s n : ℕ}
       omega
     · intro i hi
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-      have hne : i.1 ≠ n - 1 := by omega
-      simp [boxToWeakComp, hne, show n - 2 - i.1 + 1 = n - 1 - i.1 by omega]
+      have hne : i.val ≠ n - 1 := by omega
+      simp [boxToWeakComp, hne, show n - 2 - i.val + 1 = n - 1 - i.val by omega]
   rw [hbij, sum_Ico_sub_succ_of_antitone (by omega)
-    (fun k _ _ ↦ lam.1.colLen_anti k (k + 1) (Nat.le_succ k)),
+    (fun k _ _ ↦ lam.val.colLen_anti k (k + 1) (Nat.le_succ k)),
     colLen_last_eq_zero_of_boxDiagram lam, Nat.sub_zero]
 
 private lemma sum_boxToWeakComp {s n : ℕ} (hn : 1 ≤ n)
     (lam : YoungDiagram.BoxDiagram s (n - 1)) :
     ∑ i : Fin n, boxToWeakComp lam i = s := by
   rcases Nat.eq_or_lt_of_le hn with rfl | hn2
-  · have hcol : lam.1.colLen 0 = 0 := by
+  · have hcol : lam.val.colLen 0 = 0 := by
       simpa using colLen_last_eq_zero_of_boxDiagram lam
     simp [boxToWeakComp, hcol]
   · have hsplit : ∑ i : Fin n, boxToWeakComp lam i =
-        (∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 ≤ n - 2), boxToWeakComp lam i) +
+        (∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val ≤ n - 2), boxToWeakComp lam i) +
           boxToWeakComp lam ⟨n - 1, by omega⟩ := by
       have hlast : (∑ i : Fin n, boxToWeakComp lam i) =
-          (∑ i : Fin (n - 1), boxToWeakComp lam ⟨i.1, by omega⟩) +
+          (∑ i : Fin (n - 1), boxToWeakComp lam ⟨i.val, by omega⟩) +
             boxToWeakComp lam ⟨n - 1, by omega⟩ := by
         have hsum_cs := Fin.sum_univ_castSucc (fun i : Fin ((n - 1) + 1) ↦
-          boxToWeakComp lam ⟨i.1, by omega⟩)
+          boxToWeakComp lam ⟨i.val, by omega⟩)
         have hcast : ∑ i : Fin n, boxToWeakComp lam i =
-            ∑ i : Fin ((n - 1) + 1), boxToWeakComp lam ⟨i.1, by omega⟩ := by
-          refine Finset.sum_bij (fun i _ ↦ ⟨i.1, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
+            ∑ i : Fin ((n - 1) + 1), boxToWeakComp lam ⟨i.val, by omega⟩ := by
+          refine Finset.sum_bij (fun i _ ↦ ⟨i.val, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
             (fun _ _ _ _ h ↦ Fin.ext (by simpa [Fin.ext_iff] using h))
-            (fun i _ ↦ ⟨⟨i.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+            (fun i _ ↦ ⟨⟨i.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
             (fun _ _ ↦ rfl)
         rw [hcast, hsum_cs]
         rfl
       rw [hlast]
       congr 1
-      refine Finset.sum_bij (fun i _ ↦ ⟨i.1, by omega⟩) ?_ ?_ ?_ (fun _ _ ↦ rfl)
+      refine Finset.sum_bij (fun i _ ↦ ⟨i.val, by omega⟩) ?_ ?_ ?_ (fun _ _ ↦ rfl)
       · intro i _
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
         omega
@@ -273,7 +278,7 @@ private lemma sum_boxToWeakComp {s n : ℕ} (hn : 1 ≤ n)
         exact Fin.ext (by simpa [Fin.ext_iff] using h)
       · intro i hi
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-        exact ⟨⟨i.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
+        exact ⟨⟨i.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
     have hcol0 := sum_filter_boxToWeakComp lam ⟨0, by omega⟩
     rw [weakCompColLens, Nat.sub_zero] at hcol0
     rw [hsplit, hcol0]
@@ -288,16 +293,16 @@ Young diagrams `YoungDiagram.BoxDiagram s (n - 1)` for `1 ≤ n`, sending `α` t
 def weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n) :
     ↥(weakCompositionsFin s n) ≃ YoungDiagram.BoxDiagram s (n - 1) where
   toFun α :=
-    ⟨(YoungDiagram.ofRowLensFin (weakCompColLens α.1)
-        (antitone_weakCompColLens α.1)).transpose,
+    ⟨(YoungDiagram.ofRowLensFin (weakCompColLens α.val)
+        (antitone_weakCompColLens α.val)).transpose,
       weakComp_fitsInBox hn α⟩
   invFun lam :=
     ⟨boxToWeakComp lam, mem_weakCompositionsFin_iff.mpr (sum_boxToWeakComp hn lam)⟩
   left_inv α := by
     apply Subtype.ext
     funext i
-    by_cases hi : i.1 = n - 1
-    · have hsum := mem_weakCompositionsFin_iff.mp α.2
+    by_cases hi : i.val = n - 1
+    · have hsum := mem_weakCompositionsFin_iff.mp α.property
       simp only [boxToWeakComp, hi, ↓reduceIte, YoungDiagram.colLen_transpose]
       rcases Nat.eq_or_lt_of_le hn with rfl | hn2
       · have h0 : i = 0 := Fin.ext (by omega)
@@ -306,9 +311,9 @@ def weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n) :
       · have hpos : 0 < n - 1 := by omega
         rw [YoungDiagram.rowLen_ofRowLensFin _ _ ⟨0, hpos⟩, weakCompColLens, Nat.sub_zero]
         have hpart := (Finset.sum_filter_add_sum_filter_not Finset.univ
-          (fun k : Fin n ↦ k.1 ≤ n - 2) α.1).symm
+          (fun k : Fin n ↦ k.val ≤ n - 2) α.val).symm
         rw [hsum] at hpart
-        have hrest : Finset.univ.filter (fun k : Fin n ↦ ¬ k.1 ≤ n - 2) = {i} := by
+        have hrest : Finset.univ.filter (fun k : Fin n ↦ ¬ k.val ≤ n - 2) = {i} := by
           ext k
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
             Fin.ext_iff]
@@ -316,26 +321,30 @@ def weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n) :
         rw [hrest, Finset.sum_singleton] at hpart
         omega
     · have hn2 : 2 ≤ n := by omega
-      have hj1 : n - 2 - i.1 < n - 1 := by omega
+      have hj1 : n - 2 - i.val < n - 1 := by omega
       simp only [boxToWeakComp, hi, ↓reduceIte, YoungDiagram.colLen_transpose]
-      rw [YoungDiagram.rowLen_ofRowLensFin _ _ ⟨n - 2 - i.1, hj1⟩, weakCompColLens]
-      by_cases hi0 : i.1 = 0
-      · have hge : n - 1 ≤ n - 1 - i.1 := by omega
+      rw [YoungDiagram.rowLen_ofRowLensFin _ _ ⟨n - 2 - i.val, hj1⟩, weakCompColLens]
+      by_cases hi0 : i.val = 0
+      · have hge : n - 1 ≤ n - 1 - i.val := by omega
         rw [YoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le _ _ hge, Nat.sub_zero]
-        have hfilt : Finset.univ.filter (fun k : Fin n ↦ k.1 ≤ n - 2 - (n - 2 - i.1)) = {i} := by
+        have hfilt :
+            Finset.univ.filter (fun k : Fin n ↦ k.val ≤ n - 2 - (n - 2 - i.val)) = {i} := by
           ext k
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
             Fin.ext_iff]
           omega
         rw [hfilt, Finset.sum_singleton]
-      · have hj2 : n - 1 - i.1 < n - 1 := by omega
-        rw [YoungDiagram.rowLen_ofRowLensFin _ _ ⟨n - 1 - i.1, hj2⟩, weakCompColLens]
-        have hsub1 : Finset.univ.filter (fun k : Fin n ↦ k.1 ≤ n - 2 - (n - 2 - i.1)) =
-            insert i (Finset.univ.filter (fun k : Fin n ↦ k.1 ≤ n - 2 - (n - 1 - i.1))) := by
+      · have hj2 : n - 1 - i.val < n - 1 := by omega
+        rw [YoungDiagram.rowLen_ofRowLensFin _ _ ⟨n - 1 - i.val, hj2⟩, weakCompColLens]
+        have hsub1 :
+            Finset.univ.filter (fun k : Fin n ↦ k.val ≤ n - 2 - (n - 2 - i.val)) =
+              insert i
+                (Finset.univ.filter (fun k : Fin n ↦ k.val ≤ n - 2 - (n - 1 - i.val))) := by
           ext k
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
           omega
-        have hnot : i ∉ Finset.univ.filter (fun k : Fin n ↦ k.1 ≤ n - 2 - (n - 1 - i.1)) := by
+        have hnot : i ∉
+            Finset.univ.filter (fun k : Fin n ↦ k.val ≤ n - 2 - (n - 1 - i.val)) := by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and]
           omega
         rw [hsub1, Finset.sum_insert hnot]
@@ -344,7 +353,7 @@ def weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n) :
   right_inv lam := by
     apply Subtype.ext
     dsimp only
-    rw [← lam.1.transpose_transpose]
+    rw [← lam.val.transpose_transpose]
     congr 1
     apply YoungDiagram.rowLen_injective
     funext j
@@ -355,7 +364,7 @@ def weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n) :
         YoungDiagram.rowLen_transpose]
       symm
       by_contra hne
-      have hmem : (0, j) ∈ lam.1 := YoungDiagram.mem_iff_lt_colLen.mpr (Nat.pos_of_ne_zero hne)
+      have hmem : (0, j) ∈ lam.val := YoungDiagram.mem_iff_lt_colLen.mpr (Nat.pos_of_ne_zero hne)
       have hlt := YoungDiagram.mem_iff_lt_rowLen.mp hmem
       have hle := lam.rowLen_le 0
       omega
@@ -364,11 +373,12 @@ def weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n) :
 theorem coe_weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
     (α : ↥(weakCompositionsFin s n))
     (hc : Antitone fun j : Fin (n - 1) ↦
-      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 ≤ n - 2 - j.1), α.1 i) :
-    (weakCompEquivBoxDiagram s hn α).1 =
+      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val ≤ n - 2 - j.val), α.val i) :
+    (weakCompEquivBoxDiagram s hn α).val =
       (YoungDiagram.ofRowLensFin
         (fun j : Fin (n - 1) ↦
-          ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 ≤ n - 2 - j.1), α.1 i) hc).transpose := by
+          ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val ≤ n - 2 - j.val),
+            α.val i) hc).transpose := by
   rfl
 
 /-- Column lengths of `weakCompEquivBoxDiagram s hn α` for every `j : ℕ`:
@@ -376,10 +386,10 @@ theorem coe_weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
 @[simp, grind =]
 theorem colLen_weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
     (α : ↥(weakCompositionsFin s n)) (j : ℕ) :
-    (weakCompEquivBoxDiagram s hn α).1.colLen j =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 + j + 2 ≤ n), α.1 i := by
-  change (YoungDiagram.ofRowLensFin (weakCompColLens α.1)
-    (antitone_weakCompColLens α.1)).transpose.colLen j = _
+    (weakCompEquivBoxDiagram s hn α).val.colLen j =
+      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val + j + 2 ≤ n), α.val i := by
+  change (YoungDiagram.ofRowLensFin (weakCompColLens α.val)
+    (antitone_weakCompColLens α.val)).transpose.colLen j = _
   rw [YoungDiagram.colLen_transpose]
   by_cases hj : j < n - 1
   · rw [YoungDiagram.rowLen_ofRowLensFin _ _ ⟨j, hj⟩, weakCompColLens]
@@ -396,8 +406,8 @@ theorem colLen_weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
 /-- Column lengths of `weakCompEquivBoxDiagram s hn α` for `j < n - 1`. -/
 theorem colLen_weakCompEquivBoxDiagram_of_lt (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
     (α : ↥(weakCompositionsFin s n)) {j : ℕ} (hj : j < n - 1) :
-    (weakCompEquivBoxDiagram s hn α).1.colLen j =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 ≤ n - 2 - j), α.1 i := by
+    (weakCompEquivBoxDiagram s hn α).val.colLen j =
+      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val ≤ n - 2 - j), α.val i := by
   rw [colLen_weakCompEquivBoxDiagram]
   congr 1
   ext i
@@ -407,7 +417,7 @@ theorem colLen_weakCompEquivBoxDiagram_of_lt (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
 /-- Columns `j ≥ n - 1` of `weakCompEquivBoxDiagram s hn α` are empty. -/
 theorem colLen_weakCompEquivBoxDiagram_of_le (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
     (α : ↥(weakCompositionsFin s n)) {j : ℕ} (hj : n - 1 ≤ j) :
-    (weakCompEquivBoxDiagram s hn α).1.colLen j = 0 := by
+    (weakCompEquivBoxDiagram s hn α).val.colLen j = 0 := by
   rw [colLen_weakCompEquivBoxDiagram]
   refine Finset.sum_eq_zero fun i hi ↦ ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
@@ -417,26 +427,26 @@ theorem colLen_weakCompEquivBoxDiagram_of_le (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
 indices `j : Fin (n - 1)` with `r < ∑ i ≤ n - 2 - j, α i`. -/
 theorem rowLen_weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
     (α : ↥(weakCompositionsFin s n)) (r : ℕ) :
-    (weakCompEquivBoxDiagram s hn α).1.rowLen r =
+    (weakCompEquivBoxDiagram s hn α).val.rowLen r =
       (Finset.univ.filter fun j : Fin (n - 1) ↦
-        r < ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 ≤ n - 2 - j.1), α.1 i).card := by
-  change (YoungDiagram.ofRowLensFin (weakCompColLens α.1)
-    (antitone_weakCompColLens α.1)).transpose.rowLen r = _
+        r < ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val ≤ n - 2 - j.val), α.val i).card := by
+  change (YoungDiagram.ofRowLensFin (weakCompColLens α.val)
+    (antitone_weakCompColLens α.val)).transpose.rowLen r = _
   rw [YoungDiagram.transpose_rowLen_ofRowLensFin]
   rfl
 
 /-- Exact part multiplicities of `weakCompEquivBoxDiagram s hn α`: for `i < n - 1`, the part
-`n - 1 - i` occurs `α i` times in `(weakCompEquivBoxDiagram s hn α).1.rowLens`. -/
+`n - 1 - i` occurs `α i` times in `(weakCompEquivBoxDiagram s hn α).val.rowLens`. -/
 theorem count_rowLens_weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
     (α : ↥(weakCompositionsFin s n)) {i : ℕ} (hi : i < n - 1) :
-    ((weakCompEquivBoxDiagram s hn α).1.rowLens : Multiset ℕ).count (n - 1 - i) =
-      α.1 ⟨i, by omega⟩ := by
-  change ((YoungDiagram.ofRowLensFin (weakCompColLens α.1)
-    (antitone_weakCompColLens α.1)).transpose.rowLens : Multiset ℕ).count (n - 1 - i) = _
+    ((weakCompEquivBoxDiagram s hn α).val.rowLens : Multiset ℕ).count (n - 1 - i) =
+      α.val ⟨i, by omega⟩ := by
+  change ((YoungDiagram.ofRowLensFin (weakCompColLens α.val)
+    (antitone_weakCompColLens α.val)).transpose.rowLens : Multiset ℕ).count (n - 1 - i) = _
   rcases Nat.eq_zero_or_pos i with rfl | hi0
   · rw [Nat.sub_zero, YoungDiagram.count_transpose_rowLens_ofRowLensFin_eq (by omega)]
     simp only [weakCompColLens]
-    have hfilt : Finset.univ.filter (fun k : Fin n ↦ k.1 ≤ n - 2 - (n - 1 - 1)) =
+    have hfilt : Finset.univ.filter (fun k : Fin n ↦ k.val ≤ n - 2 - (n - 1 - 1)) =
         {⟨0, by omega⟩} := by
       ext k
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff]
@@ -447,14 +457,14 @@ theorem count_rowLens_weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
     rw [YoungDiagram.count_transpose_rowLens_ofRowLensFin_of_lt _ _ hpos hlt]
     simp only [weakCompColLens]
     have hsub1 :
-        Finset.univ.filter (fun k : Fin n ↦ k.1 ≤ n - 2 - (n - 1 - i - 1)) =
+        Finset.univ.filter (fun k : Fin n ↦ k.val ≤ n - 2 - (n - 1 - i - 1)) =
           insert ⟨i, by omega⟩
-            (Finset.univ.filter (fun k : Fin n ↦ k.1 ≤ n - 2 - (n - 1 - i))) := by
+            (Finset.univ.filter (fun k : Fin n ↦ k.val ≤ n - 2 - (n - 1 - i))) := by
       ext k
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
       omega
     have hnot : (⟨i, by omega⟩ : Fin n) ∉
-        Finset.univ.filter (fun k : Fin n ↦ k.1 ≤ n - 2 - (n - 1 - i)) := by
+        Finset.univ.filter (fun k : Fin n ↦ k.val ≤ n - 2 - (n - 1 - i)) := by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       omega
     rw [hsub1, Finset.sum_insert hnot]
@@ -463,9 +473,9 @@ theorem count_rowLens_weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
 /-- No row of `weakCompEquivBoxDiagram s hn α` has length exceeding `n - 1`. -/
 theorem count_rowLens_weakCompEquivBoxDiagram_of_gt (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
     (α : ↥(weakCompositionsFin s n)) {h : ℕ} (hh : n - 1 < h) :
-    ((weakCompEquivBoxDiagram s hn α).1.rowLens : Multiset ℕ).count h = 0 := by
-  change ((YoungDiagram.ofRowLensFin (weakCompColLens α.1)
-    (antitone_weakCompColLens α.1)).transpose.rowLens : Multiset ℕ).count h = 0
+    ((weakCompEquivBoxDiagram s hn α).val.rowLens : Multiset ℕ).count h = 0 := by
+  change ((YoungDiagram.ofRowLensFin (weakCompColLens α.val)
+    (antitone_weakCompColLens α.val)).transpose.rowLens : Multiset ℕ).count h = 0
   exact YoungDiagram.count_transpose_rowLens_ofRowLensFin_of_gt _ _ hh
 
 /-- Total cell count of `weakCompEquivBoxDiagram s hn α`:
@@ -473,26 +483,26 @@ theorem count_rowLens_weakCompEquivBoxDiagram_of_gt (s : ℕ) {n : ℕ} (hn : 1 
 @[simp]
 theorem card_weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
     (α : ↥(weakCompositionsFin s n)) :
-    (weakCompEquivBoxDiagram s hn α).1.card = ∑ i : Fin n, (n - 1 - i.1) * α.1 i := by
+    (weakCompEquivBoxDiagram s hn α).val.card = ∑ i : Fin n, (n - 1 - i.val) * α.val i := by
   have hcard :
-      (weakCompEquivBoxDiagram s hn α).1.card =
-        (YoungDiagram.ofRowLensFin (weakCompColLens α.1)
-          (antitone_weakCompColLens α.1)).card := by
-    change (YoungDiagram.ofRowLensFin (weakCompColLens α.1)
-      (antitone_weakCompColLens α.1)).transpose.card = _
+      (weakCompEquivBoxDiagram s hn α).val.card =
+        (YoungDiagram.ofRowLensFin (weakCompColLens α.val)
+          (antitone_weakCompColLens α.val)).card := by
+    change (YoungDiagram.ofRowLensFin (weakCompColLens α.val)
+      (antitone_weakCompColLens α.val)).transpose.card = _
     simp only [YoungDiagram.card, ← Fintype.card_coe]
     exact Fintype.card_congr
-      (YoungDiagram.ofRowLensFin (weakCompColLens α.1)
-        (antitone_weakCompColLens α.1)).transposeCellsEquiv
+      (YoungDiagram.ofRowLensFin (weakCompColLens α.val)
+        (antitone_weakCompColLens α.val)).transposeCellsEquiv
   rw [hcard, YoungDiagram.card_ofRowLensFin]
   simp_rw [weakCompColLens, Finset.sum_filter]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
   congr 1
-  have hbij : (Finset.univ.filter fun j : Fin (n - 1) ↦ i.1 ≤ n - 2 - j.1).card =
-      (Finset.range (n - 1 - i.1)).card := by
-    refine Finset.card_bij (fun j _ ↦ j.1) ?_ (fun _ _ _ _ h ↦ Fin.ext h) ?_
+  have hbij : (Finset.univ.filter fun j : Fin (n - 1) ↦ i.val ≤ n - 2 - j.val).card =
+      (Finset.range (n - 1 - i.val)).card := by
+    refine Finset.card_bij (fun j _ ↦ j.val) ?_ (fun _ _ _ _ h ↦ Fin.ext h) ?_
     · intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range] at hj ⊢
       have := j.isLt
@@ -509,9 +519,9 @@ theorem card_weakCompEquivBoxDiagram (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
 @[simp]
 theorem weakCompEquivBoxDiagram_symm_apply_coe (s : ℕ) {n : ℕ} (hn : 1 ≤ n)
     (lam : YoungDiagram.BoxDiagram s (n - 1)) (i : Fin n) :
-    ((weakCompEquivBoxDiagram s hn).symm lam).1 i =
-      if i.1 = n - 1 then s - lam.1.colLen 0
-      else lam.1.colLen (n - 2 - i.1) - lam.1.colLen (n - 1 - i.1) := by
+    ((weakCompEquivBoxDiagram s hn).symm lam).val i =
+      if i.val = n - 1 then s - lam.val.colLen 0
+      else lam.val.colLen (n - 2 - i.val) - lam.val.colLen (n - 1 - i.val) := by
   rfl
 
 /-- Exact stars-and-bars count of weak compositions for `1 ≤ n`:
@@ -549,7 +559,7 @@ theorem compositionPref_def {p : ℕ} (α : Fin p → ℕ) (k : ℕ) :
 
 /-- Prefix sum `compositionPref α k` expressed as a filtered sum over `Fin p`. -/
 theorem compositionPref_eq_sum_filter {p : ℕ} (α : Fin p → ℕ) (k : ℕ) :
-    compositionPref α k = ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 ≤ k), α i := by
+    compositionPref α k = ∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val ≤ k), α i := by
   rw [compositionPref_def]
   have hpart := (Finset.sum_filter_add_sum_filter_not (Finset.range (k + 1)) (· < p)
     (fun i ↦ if h : i < p then α ⟨i, h⟩ else 0)).symm
@@ -568,7 +578,7 @@ theorem compositionPref_eq_sum_filter {p : ℕ} (α : Fin p → ℕ) (k : ℕ) :
     exact congrArg Fin.val h
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-    exact ⟨i.1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), i.isLt⟩, Fin.ext rfl⟩
+    exact ⟨i.val, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), i.isLt⟩, Fin.ext rfl⟩
   · intro i hi
     have hi' : i < p := (Finset.mem_filter.mp hi).2
     simp [hi']
@@ -691,28 +701,28 @@ theorem compositionEMD_snoc_zero_right {p q : ℕ} {α : Fin p → ℕ} {β : Fi
 
 private lemma compositionPref_decLast_lt {p : ℕ} (_hp : 1 ≤ p) (α : Fin p → ℕ)
     {k : ℕ} (hk : k < p - 1) :
-    compositionPref (fun i : Fin p ↦ if i.1 = p - 1 then α i - 1 else α i) k =
+    compositionPref (fun i : Fin p ↦ if i.val = p - 1 then α i - 1 else α i) k =
       compositionPref α k := by
   rw [compositionPref_def, compositionPref_def]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   rw [Finset.mem_range] at hi
   by_cases hip : i < p
-  · have hne : (⟨i, hip⟩ : Fin p).1 ≠ p - 1 := by dsimp only; omega
+  · have hne : (⟨i, hip⟩ : Fin p).val ≠ p - 1 := by dsimp only; omega
     simp [hip, hne]
   · simp [hip]
 
 private lemma sum_decLast {p s : ℕ} (hp : 1 ≤ p) (α : Fin p → ℕ) (hsum : ∑ i, α i = s)
     (hlast : 1 ≤ α ⟨p - 1, Nat.sub_lt hp Nat.one_pos⟩) :
-    ∑ i : Fin p, (if i.1 = p - 1 then α i - 1 else α i) = s - 1 := by
+    ∑ i : Fin p, (if i.val = p - 1 then α i - 1 else α i) = s - 1 := by
   let idx : Fin p := ⟨p - 1, Nat.sub_lt hp Nat.one_pos⟩
   have hlast' : 1 ≤ α idx := hlast
-  have h1 : ∑ i : Fin p, (if i.1 = p - 1 then α i - 1 else α i) =
+  have h1 : ∑ i : Fin p, (if i.val = p - 1 then α i - 1 else α i) =
       (α idx - 1) + ∑ i ∈ Finset.univ.erase idx, α i := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ idx)]
     congr 1
     · simp [idx]
     · refine Finset.sum_congr rfl fun i hi ↦ ?_
-      have hne : i.1 ≠ p - 1 := fun heq ↦ (Finset.mem_erase.mp hi).1 (Fin.ext heq)
+      have hne : i.val ≠ p - 1 := fun heq ↦ (Finset.mem_erase.mp hi).1 (Fin.ext heq)
       simp [hne]
   have h2 : α idx + ∑ i ∈ Finset.univ.erase idx, α i = s := by
     rw [Finset.add_sum_erase _ _ (Finset.mem_univ idx), hsum]
@@ -725,13 +735,13 @@ private lemma compositionPref_le_sub_of_lt {q s : ℕ} (hq : 1 ≤ q) (β : Fin 
   rw [compositionPref_eq_sum_filter]
   let idx : Fin q := ⟨q - 1, Nat.sub_lt hq Nat.one_pos⟩
   have hlast' : 1 ≤ β idx := hlast
-  have hsub : Finset.univ.filter (fun j : Fin q ↦ j.1 ≤ k) ⊆ Finset.univ.erase idx := by
+  have hsub : Finset.univ.filter (fun j : Fin q ↦ j.val ≤ k) ⊆ Finset.univ.erase idx := by
     intro j hj
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, ne_eq,
       Fin.ext_iff, and_true] at hj ⊢
     dsimp only [idx]
     omega
-  have hle : ∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 ≤ k), β j ≤
+  have hle : ∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val ≤ k), β j ≤
       ∑ j ∈ Finset.univ.erase idx, β j :=
     Finset.sum_le_sum_of_subset hsub
   have htot := Finset.add_sum_erase Finset.univ β (Finset.mem_univ idx)
@@ -744,10 +754,10 @@ private lemma compositionEMD_decLast_of_le {p q s : ℕ} (hp : 1 ≤ p) (hq : 1 
     (hβ_last : 1 ≤ β ⟨q - 1, Nat.sub_lt hq Nat.one_pos⟩) :
     compositionEMD α β =
       compositionEMD
-        (fun i : Fin p ↦ if i.1 = p - 1 then α i - 1 else α i)
-        (fun j : Fin q ↦ if j.1 = q - 1 then β j - 1 else β j) + (q - p) := by
-  let α' : Fin p → ℕ := fun i ↦ if i.1 = p - 1 then α i - 1 else α i
-  let β' : Fin q → ℕ := fun j ↦ if j.1 = q - 1 then β j - 1 else β j
+        (fun i : Fin p ↦ if i.val = p - 1 then α i - 1 else α i)
+        (fun j : Fin q ↦ if j.val = q - 1 then β j - 1 else β j) + (q - p) := by
+  let α' : Fin p → ℕ := fun i ↦ if i.val = p - 1 then α i - 1 else α i
+  let β' : Fin q → ℕ := fun j ↦ if j.val = q - 1 then β j - 1 else β j
   have hmax : max p q = q := max_eq_right hpq
   rw [compositionEMD_def, compositionEMD_def, hmax]
   have hsplit : q - 1 = (p - 1) + (q - p) := by omega
@@ -800,15 +810,15 @@ theorem compositionEMD_decLast {p q s : ℕ} (hp : 1 ≤ p) (hq : 1 ≤ q)
     (hβ_last : 1 ≤ β ⟨q - 1, Nat.sub_lt hq Nat.one_pos⟩) :
     compositionEMD α β =
       compositionEMD
-        (fun i : Fin p ↦ if i.1 = p - 1 then α i - 1 else α i)
-        (fun j : Fin q ↦ if j.1 = q - 1 then β j - 1 else β j) +
+        (fun i : Fin p ↦ if i.val = p - 1 then α i - 1 else α i)
+        (fun j : Fin q ↦ if j.val = q - 1 then β j - 1 else β j) +
         Int.natAbs ((p : ℤ) - q) := by
   rcases le_total p q with hpq | hqp
   · rw [compositionEMD_decLast_of_le hp hq hpq hα_sum hβ_sum hα_last hβ_last,
       show Int.natAbs ((p : ℤ) - q) = q - p by omega]
   · rw [compositionEMD_comm α β, compositionEMD_comm
-      (fun i : Fin p ↦ if i.1 = p - 1 then α i - 1 else α i)
-      (fun j : Fin q ↦ if j.1 = q - 1 then β j - 1 else β j),
+      (fun i : Fin p ↦ if i.val = p - 1 then α i - 1 else α i)
+      (fun j : Fin q ↦ if j.val = q - 1 then β j - 1 else β j),
       compositionEMD_decLast_of_le hq hp hqp hβ_sum hα_sum hβ_last hα_last,
       show Int.natAbs ((p : ℤ) - q) = p - q by omega]
 
@@ -817,17 +827,17 @@ Distance equals the symmetric-difference cardinality of the corresponding rectan
 diagrams. -/
 theorem compositionEMD_eq_symmDiffCard {s n : ℕ} (hn : 1 ≤ n)
     (α β : ↥(weakCompositionsFin s n)) :
-    compositionEMD α.1 β.1 =
-      (weakCompEquivBoxDiagram s hn α).1.symmDiffCard
-        (weakCompEquivBoxDiagram s hn β).1 := by
+    compositionEMD α.val β.val =
+      (weakCompEquivBoxDiagram s hn α).val.symmDiffCard
+        (weakCompEquivBoxDiagram s hn β).val := by
   let lam := weakCompEquivBoxDiagram s hn α
   let mu := weakCompEquivBoxDiagram s hn β
   rw [YoungDiagram.symmDiffCard_eq_sum_range_colLen_abs (lam.rowLen_le 0) (mu.rowLen_le 0)]
   rw [compositionEMD_def, max_self]
   have hterm : ∀ j ∈ Finset.range (n - 1),
-      Int.natAbs ((lam.1.colLen j : ℤ) - mu.1.colLen j) =
-        Int.natAbs ((compositionPref α.1 (n - 2 - j) : ℤ) -
-          compositionPref β.1 (n - 2 - j)) := by
+      Int.natAbs ((lam.val.colLen j : ℤ) - mu.val.colLen j) =
+        Int.natAbs ((compositionPref α.val (n - 2 - j) : ℤ) -
+          compositionPref β.val (n - 2 - j)) := by
     intro j hj
     rw [Finset.mem_range] at hj
     dsimp only [lam, mu]
@@ -836,14 +846,14 @@ theorem compositionEMD_eq_symmDiffCard {s n : ℕ} (hn : 1 ≤ n)
       compositionPref_eq_sum_filter, compositionPref_eq_sum_filter]
   rw [Finset.sum_congr rfl hterm]
   have hrefl := Finset.sum_range_reflect
-    (fun k ↦ Int.natAbs ((compositionPref α.1 k : ℤ) - compositionPref β.1 k)) (n - 1)
+    (fun k ↦ Int.natAbs ((compositionPref α.val k : ℤ) - compositionPref β.val k)) (n - 1)
   simpa [show n - 1 - 1 = n - 2 by omega] using hrefl.symm
 
-/-- For fixed length `n` and equal total mass `s`, `compositionEMD α.1 β.1` vanishes if and only if
-`α = β`. -/
+/-- For fixed length `n` and equal total mass `s`, `compositionEMD α.val β.val` vanishes if and
+only if `α = β`. -/
 @[simp]
 theorem compositionEMD_eq_zero_iff {s n : ℕ} (α β : ↥(weakCompositionsFin s n)) :
-    compositionEMD α.1 β.1 = 0 ↔ α = β := by
+    compositionEMD α.val β.val = 0 ↔ α = β := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [Subsingleton.elim α β]
   · rw [compositionEMD_eq_symmDiffCard hn α β, YoungDiagram.symmDiffCard_eq_zero_iff,
@@ -913,7 +923,7 @@ theorem cdf_histogramMeasure_of_lt_one {n : ℕ} {α : Fin n → ℕ} (hα : 0 <
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false,
       not_le]
-    have hi : (1 : ℝ) ≤ (i : ℕ) + 1 := by exact_mod_cast Nat.succ_pos i.1
+    have hi : (1 : ℝ) ≤ (i : ℕ) + 1 := by exact_mod_cast Nat.succ_pos i.val
     linarith
   rw [hfilt, Finset.sum_empty, Nat.cast_zero, zero_div]
 
@@ -926,7 +936,7 @@ theorem cdf_histogramMeasure_of_mem_Ico {n : ℕ} {α : Fin n → ℕ} (hα : 0 
   rw [cdf_histogramMeasure_eq_div hα, compositionPref_eq_sum_filter]
   have hfilt :
       Finset.univ.filter (fun i : Fin n ↦ ((i : ℕ) + 1 : ℝ) ≤ x) =
-        Finset.univ.filter (fun i : Fin n ↦ i.1 ≤ k) := by
+        Finset.univ.filter (fun i : Fin n ↦ i.val ≤ k) := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
@@ -1244,15 +1254,15 @@ theorem compositionEMD_witness_fin_four :
       β ∈ weakCompositionsFin 3 4 ∧
       (![1, 1, 0, 0] : Fin 4 → ℕ) ∉ weakCompositionsFin 3 4 ∧
       #(weakCompositionsFin 3 4) = 20 ∧
-      ((weakCompEquivBoxDiagram 3 (by decide) ⟨α, by simp [α, Fin.sum_univ_four]⟩).1.rowLens :
+      ((weakCompEquivBoxDiagram 3 (by decide) ⟨α, by simp [α, Fin.sum_univ_four]⟩).val.rowLens :
         Multiset ℕ).count 3 = 1 ∧
-      ((weakCompEquivBoxDiagram 3 (by decide) ⟨α, by simp [α, Fin.sum_univ_four]⟩).1.rowLens :
+      ((weakCompEquivBoxDiagram 3 (by decide) ⟨α, by simp [α, Fin.sum_univ_four]⟩).val.rowLens :
         Multiset ℕ).count 1 = 2 ∧
-      (weakCompEquivBoxDiagram 3 (by decide) ⟨α, by simp [α, Fin.sum_univ_four]⟩).1.card = 5 ∧
-      (weakCompEquivBoxDiagram 3 (by decide) ⟨β, by simp [β, Fin.sum_univ_four]⟩).1.card = 4 ∧
+      (weakCompEquivBoxDiagram 3 (by decide) ⟨α, by simp [α, Fin.sum_univ_four]⟩).val.card = 5 ∧
+      (weakCompEquivBoxDiagram 3 (by decide) ⟨β, by simp [β, Fin.sum_univ_four]⟩).val.card = 4 ∧
       compositionEMD α β = 3 ∧
-      (weakCompEquivBoxDiagram 3 (by decide) ⟨α, by simp [α, Fin.sum_univ_four]⟩).1.symmDiffCard
-        (weakCompEquivBoxDiagram 3 (by decide) ⟨β, by simp [β, Fin.sum_univ_four]⟩).1 = 3 ∧
+      (weakCompEquivBoxDiagram 3 (by decide) ⟨α, by simp [α, Fin.sum_univ_four]⟩).val.symmDiffCard
+        (weakCompEquivBoxDiagram 3 (by decide) ⟨β, by simp [β, Fin.sum_univ_four]⟩).val = 3 ∧
       compositionEMD γ β = 4 ∧
       TauCeti.wassersteinEDist 1 (histogramMeasure α) (histogramMeasure β) = 1 ∧
       TauCeti.wassersteinEDist 1 (histogramMeasure γ) (histogramMeasure β) =
@@ -1269,23 +1279,23 @@ theorem compositionEMD_witness_fin_four :
     rw [card_weakCompositionsFin 3 (by decide)]
     decide
   have hcount3 :
-      ((weakCompEquivBoxDiagram 3 (by decide) ⟨α, hα⟩).1.rowLens : Multiset ℕ).count 3 = 1 := by
+      ((weakCompEquivBoxDiagram 3 (by decide) ⟨α, hα⟩).val.rowLens : Multiset ℕ).count 3 = 1 := by
     simpa [α] using count_rowLens_weakCompEquivBoxDiagram 3 (by decide) ⟨α, hα⟩ (i := 0) (by decide)
   have hcount1 :
-      ((weakCompEquivBoxDiagram 3 (by decide) ⟨α, hα⟩).1.rowLens : Multiset ℕ).count 1 = 2 := by
+      ((weakCompEquivBoxDiagram 3 (by decide) ⟨α, hα⟩).val.rowLens : Multiset ℕ).count 1 = 2 := by
     simpa [α] using count_rowLens_weakCompEquivBoxDiagram 3 (by decide) ⟨α, hα⟩ (i := 2) (by decide)
-  have hcard_α : (weakCompEquivBoxDiagram 3 (by decide) ⟨α, hα⟩).1.card = 5 := by
+  have hcard_α : (weakCompEquivBoxDiagram 3 (by decide) ⟨α, hα⟩).val.card = 5 := by
     rw [card_weakCompEquivBoxDiagram]
     simp [α, Fin.sum_univ_four]
-  have hcard_β : (weakCompEquivBoxDiagram 3 (by decide) ⟨β, hβ⟩).1.card = 4 := by
+  have hcard_β : (weakCompEquivBoxDiagram 3 (by decide) ⟨β, hβ⟩).val.card = 4 := by
     rw [card_weakCompEquivBoxDiagram]
     simp [β, Fin.sum_univ_four]
   have hemd_αβ : compositionEMD α β = 3 := by
     rw [compositionEMD_def]
     simp [compositionPref_def, α, β, Finset.sum_range_succ]
   have hsymm :
-      (weakCompEquivBoxDiagram 3 (by decide) ⟨α, hα⟩).1.symmDiffCard
-        (weakCompEquivBoxDiagram 3 (by decide) ⟨β, hβ⟩).1 = 3 := by
+      (weakCompEquivBoxDiagram 3 (by decide) ⟨α, hα⟩).val.symmDiffCard
+        (weakCompEquivBoxDiagram 3 (by decide) ⟨β, hβ⟩).val = 3 := by
     rw [← compositionEMD_eq_symmDiffCard (by decide) ⟨α, hα⟩ ⟨β, hβ⟩, hemd_αβ]
   have hemd_γβ : compositionEMD γ β = 4 := by
     rw [compositionEMD_def]
@@ -1304,10 +1314,10 @@ theorem compositionEMD_witness_fin_four :
     have h := compositionEMD_decLast (p := 2) (q := 4) (s := 3) (by decide) (by decide)
       (α := γ) (β := δ) (by simp [γ, Fin.sum_univ_two]) (by simp [δ, Fin.sum_univ_four])
       (by decide) (by decide)
-    have hγ' : (fun i : Fin 2 ↦ if i.1 = 1 then γ i - 1 else γ i) = ![2, 0] := by
+    have hγ' : (fun i : Fin 2 ↦ if i.val = 1 then γ i - 1 else γ i) = ![2, 0] := by
       ext i
       fin_cases i <;> rfl
-    have hδ' : (fun j : Fin 4 ↦ if j.1 = 3 then δ j - 1 else δ j) = ![1, 0, 1, 0] := by
+    have hδ' : (fun j : Fin 4 ↦ if j.val = 3 then δ j - 1 else δ j) = ![1, 0, 1, 0] := by
       ext j
       fin_cases j <;> rfl
     simpa [hγ', hδ'] using h

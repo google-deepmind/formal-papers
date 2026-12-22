@@ -2,10 +2,11 @@ module
 
 public import PaperLib.Analysis.ConvexPolyhedronSobolev.FacetRegularity
 
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.ClassicalSolution
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Laplacian
@@ -192,7 +193,7 @@ private lemma eq_zero_prod_of_forall_inner_eq_zero
     (hz : ∀ i j, inner ℝ (Lp.prodMul (b₁ i) (b₂ j)) h = 0) :
     h = 0 := by
   have hz_all : ∀ (F : Lp ℝ 2 μ) (G : Lp ℝ 2 ν), inner ℝ (Lp.prodMul F G) h = 0 := fun F G ↦ by
-    have step : ∀ i, (innerSL ℝ h).comp (Lp.prodMulL (b₁ i)) = 0 := fun i ↦ by
+    have step : ∀ i, (innerSL ℝ h).comp (Lp.prodMulL ℝ (b₁ i)) = 0 := fun i ↦ by
       have hd₂ : Dense (Submodule.span ℝ (Set.range b₂) : Set (Lp ℝ 2 ν)) := by
         rw [Submodule.dense_iff_topologicalClosure_eq_top,
           Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
@@ -204,12 +205,12 @@ private lemma eq_zero_prod_of_forall_inner_eq_zero
       rw [Submodule.dense_iff_topologicalClosure_eq_top,
         Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
       exact fun f hf ↦ hb₁ f fun i ↦ hf _ (Submodule.subset_span ⟨i, rfl⟩)
-    have hzero : (innerSL ℝ h).comp (Lp.prodMulL.flip G) = 0 := by
+    have hzero : (innerSL ℝ h).comp ((Lp.prodMulL ℝ).flip G) = 0 := by
       apply ContinuousLinearMap.ext_on hd₁
       rintro _ ⟨i, rfl⟩
       simpa using DFunLike.congr_fun (step i) G
     simpa [real_inner_comm] using DFunLike.congr_fun hzero F
-  exact Lp.ext ((Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num) (by norm_num)
+  exact Lp.ext ((Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num)
     (fun s _ hs' ↦ integrableOn_Lp_of_measure_ne_top h one_le_two hs'.ne)
     (fun s hs hs' ↦ TauCeti.setIntegral_eq_zero_of_forall_inner hz_all s hs hs')).trans
     (Lp.coeFn_zero ℝ 2 (μ.prod ν)).symm)
@@ -538,7 +539,7 @@ private lemma boxSineEigenvalue_pos [Nonempty ι] {a b : ι → ℝ} (hab : ∀ 
     0 < boxSineEigenvalue a b k := by
   obtain ⟨m₀⟩ := ‹Nonempty ι›
   refine Finset.sum_pos' (fun m _ ↦ sq_nonneg _) ⟨m₀, Finset.mem_univ m₀, ?_⟩
-  have hk0 : (0 : ℝ) < (k m₀ : ℕ) := Nat.cast_pos.2 (k m₀).2
+  have hk0 : (0 : ℝ) < (k m₀ : ℕ) := Nat.cast_pos.2 (k m₀).property
   have hba : 0 < b m₀ - a m₀ := sub_pos.2 (hab m₀)
   positivity
 
@@ -601,10 +602,10 @@ private lemma inner_gradient_firstOrder_finsupp
       ⟪Finsupp.linearCombination ℝ f_mode α, W1p.value (v : W1p volume Q 2)⟫ := by
   have h1 : W1p.gradient (Wkp.firstOrder 1 (Finsupp.linearCombination ℝ W_mode α)) =
       ∑ k ∈ α.support, α k • W1p.gradient (Wkp.firstOrder 1 (W_mode k)) := by
-    rw [Finsupp.linearCombination_apply, Finsupp.sum, ← W1p.gradientL_apply,
+    rw [Finsupp.linearCombination_apply, Finsupp.sum,
       ← Wkp.firstOrderL_apply, map_sum, map_sum]
     exact Finset.sum_congr rfl fun k _ ↦ by
-      rw [map_smul, map_smul, Wkp.firstOrderL_apply, W1p.gradientL_apply]
+      rw [map_smul, map_smul, Wkp.firstOrderL_apply]
   rw [h1, Finsupp.linearCombination_apply, Finsupp.sum, sum_inner, sum_inner]
   exact Finset.sum_congr rfl fun k _ ↦ by
     rw [real_inner_smul_left, real_inner_smul_left, hW_sol k v]
@@ -640,10 +641,10 @@ private lemma weakSolution_of_denseRange
     dirichletForcing_apply, hu_f]
   have hc0 : Continuous (fun h : Lp ℝ 2 _ ↦ W1p.gradient (Wkp.firstOrder 1 (T h))) := by
     rw [show (fun h ↦ W1p.gradient (Wkp.firstOrder 1 (T h))) =
-        ⇑(W1p.gradientL.comp ((Wkp.firstOrderL 1).comp T)) by
+        ⇑(W1p.gradient.comp ((Wkp.firstOrderL 1).comp T)) by
       ext h; rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-        W1p.gradientL_apply, Wkp.firstOrderL_apply]]
-    exact (W1p.gradientL.comp ((Wkp.firstOrderL 1).comp T)).continuous
+        Wkp.firstOrderL_apply]]
+    exact (W1p.gradient.comp ((Wkp.firstOrderL 1).comp T)).continuous
   exact hdense.induction_on f
     (isClosed_eq (hc0.inner continuous_const) (continuous_id.inner continuous_const))
     fun x ↦ hsol₀ x v
@@ -713,7 +714,7 @@ private lemma exists_w22_boxSineMode {a b : ι → ℝ} (hab : ∀ m, a m < b m)
     apply Lp.ext
     rw [Wkp.value_firstOrder]
     exact hval_k.trans hu_val.symm
-  refine ⟨W_k, hval_k, hfo_eq ▸ u_k.2, fun v ↦ ?_⟩
+  refine ⟨W_k, hval_k, hfo_eq ▸ u_k.property, fun v ↦ ?_⟩
   rw [hfo_eq, ← energyFormH1_one_zero_zero_eq_inner, hu_eq v]
   have hval_uk : W1p.value (u_k : W1p volume (polyhedronBox a b) 2) = boxSineModeLp a b k := by
     apply Lp.ext
@@ -840,8 +841,8 @@ private lemma exists_coercive_laplacian_polyhedronBox (a b : ι → ℝ) :
         P * ‖W1p.gradient (v : W1p volume Q 2)‖ₑ :=
     ⟨_, ENNReal.mul_ne_top ENNReal.ofReal_ne_top
       (ENNReal.rpow_ne_top_of_nonneg (by rw [hfin, sub_zero]; positivity) hQ_fin), fun v ↦
-      W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt (mu := volume) (q := 2)
-        ENNReal.ofNat_ne_top hQ_fin le_rfl (δ := 0) (by simp) (by rw [hfin]; positivity) v.2⟩
+      W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt (mu := volume) (p := 2)
+        (q := 2) hQ_fin (by norm_num) (δ := 0) (by simp) (by rw [hfin]; positivity) v.property⟩
   have hPR : ∀ v : W1p0 volume Q 2,
       ‖W1p.value (v : W1p volume Q 2)‖ ≤ P.toReal * ‖W1p.gradient (v : W1p volume Q 2)‖ :=
     fun v ↦ by

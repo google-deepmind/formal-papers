@@ -69,6 +69,8 @@ $\varepsilon$-optimal selector almost everywhere with respect to any $s$-finite 
 * A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics, vol. 156,
   Springer-Verlag, New York, 1995, DOI `10.1007/978-1-4612-4190-4`, ISBN `0-387-94374-9`,
   `MR1321597`.
+* Antonio Terpin, Nicolas Lanzetti, Florian Dörfler, *Dynamic Programming in Probability Spaces
+  via Optimal Transport*, arXiv:2302.13550 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -229,7 +231,8 @@ theorem LowerSemiAnalytic.add {X : Type*} [TopologicalSpace X] [T2Space X]
     let I : Set (ℚ × ℚ) :=
       {pq | 0 ≤ pq.1 ∧ 0 ≤ pq.2 ∧ (Real.toNNReal pq.1 : ℝ≥0∞) + Real.toNNReal pq.2 ≤ a}
     have heq : {x : X | f x + g x < (a : ℝ≥0∞)} =
-        ⋃ pq : I, {x : X | f x < Real.toNNReal pq.1.1} ∩ {x : X | g x < Real.toNNReal pq.1.2} := by
+        ⋃ pq : I, {x : X | f x < Real.toNNReal pq.val.1} ∩ {x : X | g x < Real.toNNReal pq.val.2}
+          := by
       ext x
       simp only [Set.mem_iUnion, Set.mem_inter_iff, Set.mem_ofPred_eq, Subtype.exists]
       refine ⟨fun hx ↦ ?_, fun ⟨⟨p, q⟩, ⟨_, _, hpq⟩, hfx, hgx⟩ ↦ ?_⟩

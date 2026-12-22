@@ -60,6 +60,12 @@ Ascoli spaces (`TopologicalSpace.IsSeqAscoliSpace`), $\mathbb{R}$-quotient maps
   `TopologicalSpace.IsSRSpace.of_isRQuotientMap`,
   `TopologicalSpace.isSRSpace_iff_exists_rQuotient_sigma_onePointNat`.
 - `TopologicalSpace.IsAscoliSpace.sigma`, `TopologicalSpace.IsSeqAscoliSpace.sigma`.
+
+## References
+
+* Saak Gabriyelyan, Evgenii Reznichenko, *Functions on products $X \times Y$ with applications
+  to Ascoli spaces, $k_{\mathbb{R}}$-spaces and $s_{\mathbb{R}}$-spaces*, arXiv:2507.09670
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -264,8 +270,8 @@ section EvenContinuity
 variable {X : Type*} [TopologicalSpace X]
 
 private lemma equicontinuous_coe_iff_continuous_eval {K : Set C(X, ℝ)} (hK : IsCompact K) :
-    Set.Equicontinuous ((⇑) '' K) ↔ Continuous fun p : X × K ↦ p.2.1 p.1 := by
-  have hrange : (⇑) '' K = Set.range (fun f : K ↦ (f.1 : X → ℝ)) := by
+    Set.Equicontinuous ((⇑) '' K) ↔ Continuous fun p : X × K ↦ p.2.val p.1 := by
+  have hrange : (⇑) '' K = Set.range (fun f : K ↦ (f.val : X → ℝ)) := by
     ext g
     simp
   rw [hrange]
@@ -279,19 +285,19 @@ private lemma equicontinuous_coe_iff_continuous_eval {K : Set C(X, ℝ)} (hK : I
     intro ε hε
     have hU :=
       Metric.uniformity_basis_dist.equicontinuousAt_iff_right.mp (hequi x₀) (ε / 2) (half_pos hε)
-    have hev : Continuous fun f : K ↦ f.1 x₀ :=
-      (continuous_eval_const x₀).comp continuous_subtype_val
+    have hev : Continuous fun f : K ↦ f.val x₀ :=
+      (continuous_eval_const x₀).comp continuous_subtypeVal
     have hV := Metric.continuousAt_iff'.mp (hev.continuousAt (x := f₀)) (ε / 2) (half_pos hε)
-    have hprod : {x : X | ∀ f : K, dist (f.1 x₀) (f.1 x) < ε / 2} ×ˢ
-        {f : K | dist (f.1 x₀) (f₀.1 x₀) < ε / 2} ∈ 𝓝 (x₀, f₀) :=
+    have hprod : {x : X | ∀ f : K, dist (f.val x₀) (f.val x) < ε / 2} ×ˢ
+        {f : K | dist (f.val x₀) (f₀.val x₀) < ε / 2} ∈ 𝓝 (x₀, f₀) :=
       prod_mem_nhds hU hV
     filter_upwards [hprod] with ⟨x, f⟩ ⟨hxU, hfV⟩
-    have h1 : dist (f.1 x) (f.1 x₀) < ε / 2 := by
+    have h1 : dist (f.val x) (f.val x₀) < ε / 2 := by
       rw [dist_comm]
       exact hxU f
-    have h2 : dist (f.1 x₀) (f₀.1 x₀) < ε / 2 := hfV
+    have h2 : dist (f.val x₀) (f₀.val x₀) < ε / 2 := hfV
     calc
-      dist (f.1 x) (f₀.1 x₀) ≤ dist (f.1 x) (f.1 x₀) + dist (f.1 x₀) (f₀.1 x₀) :=
+      dist (f.val x) (f₀.val x₀) ≤ dist (f.val x) (f.val x₀) + dist (f.val x₀) (f₀.val x₀) :=
         dist_triangle _ _ _
       _ < ε / 2 + ε / 2 := add_lt_add h1 h2
       _ = ε := add_halves ε
@@ -301,7 +307,7 @@ private lemma equicontinuous_coe_iff_continuous_eval {K : Set C(X, ℝ)} (hK : I
     rw [Metric.uniformity_basis_dist.equicontinuousAt_iff_right]
     intro ε hε
     have hopen : ∀ f : K, ∃ U ∈ 𝓝 x₀, ∃ V ∈ 𝓝 f, ∀ x ∈ U, ∀ g ∈ V,
-        dist (g.1 x) (f.1 x₀) < ε / 2 := by
+        dist (g.val x) (f.val x₀) < ε / 2 := by
       intro f
       have hcont := Metric.continuousAt_iff'.mp (hev.continuousAt (x := (x₀, f))) (ε / 2)
         (half_pos hε)
@@ -316,14 +322,14 @@ private lemma equicontinuous_coe_iff_continuous_eval {K : Set C(X, ℝ)} (hK : I
       (biInter_mem t.finite_toSet).mpr fun f _ ↦ hU f
     filter_upwards [hUmem] with x hx g
     obtain ⟨f, hft, hgf⟩ := mem_iUnion₂.mp (ht (mem_univ g))
-    have hgx : dist (g.1 x) (f.1 x₀) < ε / 2 :=
+    have hgx : dist (g.val x) (f.val x₀) < ε / 2 :=
       hUV f x (mem_iInter₂.mp hx f hft) g (interior_subset hgf)
-    have hgx₀ : dist (g.1 x₀) (f.1 x₀) < ε / 2 :=
+    have hgx₀ : dist (g.val x₀) (f.val x₀) < ε / 2 :=
       hUV f x₀ (mem_of_mem_nhds (hU f)) g (interior_subset hgf)
     calc
-      dist (g.1 x₀) (g.1 x) ≤ dist (g.1 x₀) (f.1 x₀) + dist (f.1 x₀) (g.1 x) :=
+      dist (g.val x₀) (g.val x) ≤ dist (g.val x₀) (f.val x₀) + dist (f.val x₀) (g.val x) :=
         dist_triangle _ _ _
-      _ = dist (g.1 x₀) (f.1 x₀) + dist (g.1 x) (f.1 x₀) := by rw [dist_comm (f.1 x₀)]
+      _ = dist (g.val x₀) (f.val x₀) + dist (g.val x) (f.val x₀) := by rw [dist_comm (f.val x₀)]
       _ < ε / 2 + ε / 2 := add_lt_add hgx₀ hgx
       _ = ε := add_halves ε
 
@@ -335,7 +341,7 @@ theorem isAscoliSpace_iff_continuous_eval :
       T35Space X ∧
         ∀ K : Set C(X, ℝ),
           @IsCompact C(X, ℝ) ContinuousMap.compactOpen K →
-            Continuous fun p : X × K ↦ p.2.1 p.1 :=
+            Continuous fun p : X × K ↦ p.2.val p.1 :=
   and_congr_right fun _ ↦ forall₂_congr fun _ hK ↦ equicontinuous_coe_iff_continuous_eval hK
 
 end EvenContinuity
@@ -386,7 +392,7 @@ theorem IsKRSpace.isAscoliSpace [T35Space X] (hX : IsKRSpace X) : IsAscoliSpace 
     rcases f with ⟨_, ⟨_, hmem, _⟩⟩
     exact False.elim hmem
   have : Nonempty K := hKne.to_subtype
-  have hrange : (⇑) '' K = Set.range (fun f : K ↦ (f.1 : X → ℝ)) := by
+  have hrange : (⇑) '' K = Set.range (fun f : K ↦ (f.val : X → ℝ)) := by
     ext g
     simp
   rw [hrange]
@@ -395,15 +401,16 @@ theorem IsKRSpace.isAscoliSpace [T35Space X] (hX : IsKRSpace X) : IsAscoliSpace 
   intro x₀
   rw [Metric.uniformity_basis_dist.equicontinuousAt_iff_right]
   intro ε hε
-  have hbdd : ∀ x : X, BddAbove (range fun f : K ↦ |f.1 x - f.1 x₀|) := by
+  have hbdd : ∀ x : X, BddAbove (range fun f : K ↦ |f.val x - f.val x₀|) := by
     intro x
     have hcont : Continuous fun f : C(X, ℝ) ↦ |f x - f x₀| :=
       ((continuous_eval_const x).sub (continuous_eval_const x₀)).abs
-    have hsub : range (fun f : K ↦ |f.1 x - f.1 x₀|) ⊆ (fun f : C(X, ℝ) ↦ |f x - f x₀|) '' K := by
+    have hsub : range (fun f : K ↦ |f.val x - f.val x₀|) ⊆ (fun f : C(X, ℝ) ↦ |f x -
+        f x₀|) '' K := by
       rintro _ ⟨f, rfl⟩
-      exact ⟨f.1, f.2, rfl⟩
+      exact ⟨f.val, f.property, rfl⟩
     exact (hK.image hcont).bddAbove.mono hsub
-  let g : X → ℝ := fun x ↦ ⨆ f : K, |f.1 x - f.1 x₀|
+  let g : X → ℝ := fun x ↦ ⨆ f : K, |f.val x - f.val x₀|
   have hg_kcont : IsKContinuous g := by
     intro A hA
     rw [continuousOn_iff_continuous_domRestrict]
@@ -420,32 +427,33 @@ theorem IsKRSpace.isAscoliSpace [T35Space X] (hX : IsKRSpace X) : IsAscoliSpace 
       Metric.uniformity_basis_dist.equicontinuousAt_iff_right.mp (hequiA a₀) (δ / 2) (half_pos hδ)
     filter_upwards [hW] with a haW
     have hbdd_diff :
-        BddAbove (range fun f : K ↦ |(|f.1 a.1 - f.1 x₀| - |f.1 a₀.1 - f.1 x₀|)|) := by
+        BddAbove (range fun f : K ↦ |(|f.val a.val - f.val x₀| - |f.val a₀.val - f.val x₀|)|) := by
       refine ⟨δ / 2, ?_⟩
       rintro _ ⟨f, rfl⟩
-      have hfA : res f.1 ∈ res '' K := ⟨f.1, f.2, rfl⟩
-      have hdist : dist (res f.1 a₀) (res f.1 a) < δ / 2 := haW ⟨res f.1, hfA⟩
+      have hfA : res f.val ∈ res '' K := ⟨f.val, f.property, rfl⟩
+      have hdist : dist (res f.val a₀) (res f.val a) < δ / 2 := haW ⟨res f.val, hfA⟩
       calc
-        |(|f.1 a.1 - f.1 x₀| - |f.1 a₀.1 - f.1 x₀|)| ≤ |(f.1 a.1 - f.1 x₀) - (f.1 a₀.1 - f.1 x₀)| :=
+        |(|f.val a.val - f.val x₀| - |f.val a₀.val - f.val x₀|)| ≤ |(f.val a.val - f.val x₀) -
+            (f.val a₀.val - f.val x₀)| :=
           abs_abs_sub_abs_le_abs_sub _ _
-        _ = dist (res f.1 a₀) (res f.1 a) := by
+        _ = dist (res f.val a₀) (res f.val a) := by
           rw [Real.dist_eq, abs_sub_comm, ContinuousMap.restrict_apply,
             ContinuousMap.restrict_apply]
           ring_nf
         _ ≤ δ / 2 := hdist.le
     calc
-      dist (A.domRestrict g a) (A.domRestrict g a₀) = |g a.1 - g a₀.1| := Real.dist_eq _ _
-      _ ≤ ⨆ f : K, |(|f.1 a.1 - f.1 x₀| - |f.1 a₀.1 - f.1 x₀|)| :=
-        abs_ciSup_sub_ciSup_le (hbdd a.1) (hbdd a₀.1) hbdd_diff
+      dist (A.domRestrict g a) (A.domRestrict g a₀) = |g a.val - g a₀.val| := Real.dist_eq _ _
+      _ ≤ ⨆ f : K, |(|f.val a.val - f.val x₀| - |f.val a₀.val - f.val x₀|)| :=
+        abs_ciSup_sub_ciSup_le (hbdd a.val) (hbdd a₀.val) hbdd_diff
       _ ≤ δ / 2 := by
         refine ciSup_le fun f ↦ ?_
-        have hfA : res f.1 ∈ res '' K := ⟨f.1, f.2, rfl⟩
-        have hdist : dist (res f.1 a₀) (res f.1 a) < δ / 2 := haW ⟨res f.1, hfA⟩
+        have hfA : res f.val ∈ res '' K := ⟨f.val, f.property, rfl⟩
+        have hdist : dist (res f.val a₀) (res f.val a) < δ / 2 := haW ⟨res f.val, hfA⟩
         calc
-          |(|f.1 a.1 - f.1 x₀| - |f.1 a₀.1 - f.1 x₀|)| ≤
-              |(f.1 a.1 - f.1 x₀) - (f.1 a₀.1 - f.1 x₀)| :=
+          |(|f.val a.val - f.val x₀| - |f.val a₀.val - f.val x₀|)| ≤
+              |(f.val a.val - f.val x₀) - (f.val a₀.val - f.val x₀)| :=
             abs_abs_sub_abs_le_abs_sub _ _
-          _ = dist (res f.1 a₀) (res f.1 a) := by
+          _ = dist (res f.val a₀) (res f.val a) := by
             rw [Real.dist_eq, abs_sub_comm, ContinuousMap.restrict_apply,
               ContinuousMap.restrict_apply]
             ring_nf
@@ -591,7 +599,7 @@ private lemma exists_continuous_real_of_finite_t35 [T35Space Y] (F : Finset Y) (
     have hymem : y ∈ (((F.erase y : Finset Y) : Set Y)ᶜ) := by simp
     obtain ⟨χ, hχcont, hχ0, hχ1⟩ :=
       CompletelyRegularSpace.completely_regular_isOpen y _ hopen hymem
-    refine ⟨⟨fun z ↦ 1 - (χ z : ℝ), continuous_const.sub (continuous_subtype_val.comp hχcont)⟩,
+    refine ⟨⟨fun z ↦ 1 - (χ z : ℝ), continuous_const.sub (continuous_subtypeVal.comp hχcont)⟩,
       ?_, ?_⟩
     · simp [hχ0]
     · intro z hz hzy
@@ -600,14 +608,14 @@ private lemma exists_continuous_real_of_finite_t35 [T35Space Y] (F : Finset Y) (
       have hχz : χ z = 1 := hχ1 hzcompl
       simp [hχz]
   choose χ hχy hχz using hpoint
-  refine ⟨∑ y ∈ F.attach, φ y.1 • χ y.1 y.2, fun z hz ↦ ?_⟩
-  simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
+  refine ⟨∑ y ∈ F.attach, φ y.val • χ y.val y.property, fun z hz ↦ ?_⟩
+  simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
     smul_eq_mul]
   rw [Finset.sum_eq_single ⟨z, hz⟩]
   · simp [hχy z hz]
   · intro b _ hbz
-    have hzb : z ≠ b.1 := fun h ↦ hbz (Subtype.ext h.symm)
-    simp [hχz b.1 b.2 z hz hzb]
+    have hzb : z ≠ b.val := fun h ↦ hbz (Subtype.ext h.symm)
+    simp [hχz b.val b.property z hz hzb]
   · intro hnot
     exact False.elim (hnot (Finset.mem_attach F ⟨z, hz⟩))
 
@@ -702,14 +710,14 @@ theorem IsRQuotientMap.prod_id_of_weaklyLocallyCompactSpace {Z : Type*} [Topolog
   rintro ⟨y₀, z₀⟩
   obtain ⟨K, hK, hKz₀⟩ := exists_compact_mem_nhds z₀
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  have hslice_cont : ∀ y : Y, Continuous fun k : K ↦ φ (y, k.1) := by
+  have hslice_cont : ∀ y : Y, Continuous fun k : K ↦ φ (y, k.val) := by
     intro y
     obtain ⟨x, rfl⟩ := hp.2.1 y
-    exact hφp.comp (continuous_const.prodMk continuous_subtype_val)
-  let Ψ : Y → C(K, ℝ) := fun y ↦ ⟨fun k : K ↦ φ (y, k.1), hslice_cont y⟩
+    exact hφp.comp (continuous_const.prodMk continuous_subtypeVal)
+  let Ψ : Y → C(K, ℝ) := fun y ↦ ⟨fun k : K ↦ φ (y, k.val), hslice_cont y⟩
   have hΨp_cont : Continuous (Ψ ∘ p) := by
     refine ContinuousMap.continuous_of_continuous_uncurry (Ψ ∘ p) ?_
-    exact hφp.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+    exact hφp.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
   have hΨ_cont : Continuous Ψ := by
     rw [continuous_iff_continuousAt]
     intro y
@@ -724,7 +732,7 @@ theorem IsRQuotientMap.prod_id_of_weaklyLocallyCompactSpace {Z : Type*} [Topolog
     rw [hdy, Real.dist_eq, sub_zero] at hy'
     rw [dist_eq_norm]
     exact lt_of_le_of_lt (le_abs_self _) hy'
-  have heval_cont : Continuous fun q : Y × K ↦ φ (q.1, q.2.1) := by
+  have heval_cont : Continuous fun q : Y × K ↦ φ (q.1, q.2.val) := by
     have hpair : Continuous fun q : Y × K ↦ (Ψ q.1, q.2) :=
       (hΨ_cont.comp continuous_fst).prodMk continuous_snd
     exact continuous_eval.comp hpair
@@ -739,7 +747,7 @@ theorem IsRQuotientMap.prod_id_of_weaklyLocallyCompactSpace {Z : Type*} [Topolog
     have hnhds : U ×ˢ V' ∈ 𝓝[(univ ×ˢ K)] (y₀, z₀) :=
       nhdsWithin_le_nhds (prod_mem_nhds hUy₀ hV'z₀)
     filter_upwards [hnhds, self_mem_nhdsWithin] with ⟨y, z⟩ ⟨hyU, hzV'⟩ ⟨_, hzK⟩
-    exact hUV (mk_mem_prod hyU (hV' (show (⟨z, hzK⟩ : K).1 ∈ V' from hzV')))
+    exact hUV (mk_mem_prod hyU (hV' (show (⟨z, hzK⟩ : K).val ∈ V' from hzV')))
   exact hwithin.continuousAt (prod_mem_nhds univ_mem hKz₀)
 
 end RQuotient
@@ -825,17 +833,18 @@ private theorem isKRSpace_of_completeSpace_compactOpen [T35Space X]
   let ι := {K : Set X // IsCompact K ∧ x₀ ∈ K}
   have : Nonempty ι := ⟨⟨{x₀}, isCompact_singleton, mem_singleton x₀⟩⟩
   have : IsDirected ι (· ≤ ·) := ⟨fun K₁ K₂ ↦
-    ⟨⟨K₁.1 ∪ K₂.1, K₁.2.1.union K₂.2.1, Or.inl K₁.2.2⟩, subset_union_left, subset_union_right⟩⟩
-  have hex : ∀ K : ι, ∃ g : C(X, ℝ), ∀ x ∈ K.1, g x = f x := by
+    ⟨⟨K₁.val ∪ K₂.val, K₁.property.1.union K₂.property.1, Or.inl K₁.property.2⟩,
+        subset_union_left, subset_union_right⟩⟩
+  have hex : ∀ K : ι, ∃ g : C(X, ℝ), ∀ x ∈ K.val, g x = f x := by
     intro K
-    have : CompactSpace K.1 := isCompact_iff_compactSpace.mp K.2.1
-    let e : K.1 → StoneCech X := fun k ↦ stoneCechUnit k.1
-    have he_cont : Continuous e := continuous_stoneCechUnit.comp continuous_subtype_val
+    have : CompactSpace K.val := isCompact_iff_compactSpace.mp K.property.1
+    let e : K.val → StoneCech X := fun k ↦ stoneCechUnit k.val
+    have he_cont : Continuous e := continuous_stoneCechUnit.comp continuous_subtypeVal
     have he_inj : Function.Injective e :=
       (injective_stoneCechUnit_of_t35Space).comp Subtype.val_injective
     have he_closed : IsClosedEmbedding e := he_cont.isClosedEmbedding he_inj
-    let fK : C(K.1, ℝ) :=
-      ⟨K.1.domRestrict f, continuousOn_iff_continuous_domRestrict.mp (hf K.1 K.2.1)⟩
+    let fK : C(K.val, ℝ) :=
+      ⟨K.val.domRestrict f, continuousOn_iff_continuous_domRestrict.mp (hf K.val K.property.1)⟩
     obtain ⟨F, hF⟩ := ContinuousMap.exists_extension' he_closed fK
     refine ⟨F.comp ⟨stoneCechUnit, continuous_stoneCechUnit⟩, fun x hx ↦ ?_⟩
     exact congrFun hF ⟨x, hx⟩
@@ -850,8 +859,8 @@ private theorem isKRSpace_of_completeSpace_compactOpen [T35Space X]
     rintro ⟨g₁, g₂⟩ ⟨⟨K₁, hK₁, h1⟩, ⟨K₂, hK₂, h2⟩⟩
     dsimp only at h1 h2
     refine hAV fun x hxA ↦ ?_
-    have hx1 : x ∈ K₁.1 := hK₁ (Or.inl hxA)
-    have hx2 : x ∈ K₂.1 := hK₂ (Or.inl hxA)
+    have hx1 : x ∈ K₁.val := hK₁ (Or.inl hxA)
+    have hx2 : x ∈ K₂.val := hK₂ (Or.inl hxA)
     change (g₁ x, g₂ x) ∈ V
     rw [← h1, ← h2, hg K₁ x hx1, hg K₂ x hx2]
     exact refl_mem_uniformity hV
@@ -901,10 +910,10 @@ theorem isKRSpace_iff_exists_rQuotient_sigma_compact {X : Type u} [TopologicalSp
   constructor
   · intro hX
     let ι := {K : Set X // IsCompact K}
-    refine ⟨ι, fun i ↦ i.1, fun _ ↦ inferInstance,
-      fun i ↦ isCompact_iff_compactSpace.mp i.2, fun _ ↦ inferInstance,
-      fun q ↦ q.2.1, ?_⟩
-    refine ⟨continuous_sigma_iff.mpr fun _ ↦ continuous_subtype_val, ?_, ?_⟩
+    refine ⟨ι, fun i ↦ i.val, fun _ ↦ inferInstance,
+      fun i ↦ isCompact_iff_compactSpace.mp i.property, fun _ ↦ inferInstance,
+      fun q ↦ q.2.val, ?_⟩
+    refine ⟨continuous_sigma_iff.mpr fun _ ↦ continuous_subtypeVal, ?_, ?_⟩
     · intro x
       exact ⟨⟨⟨{x}, isCompact_singleton⟩, ⟨x, mem_singleton x⟩⟩, rfl⟩
     · intro φ hφp
@@ -939,12 +948,12 @@ theorem isSRSpace_iff_exists_rQuotient_sigma_onePointNat {X : Type u} [Topologic
   constructor
   · intro hX
     let ι := {s : (ℕ → X) × X // Tendsto s.1 atTop (𝓝 s.2)}
-    let p : (Σ _ : ι, OnePoint ℕ) → X := fun q ↦ q.2.elim q.1.1.2 q.1.1.1
+    let p : (Σ _ : ι, OnePoint ℕ) → X := fun q ↦ q.2.elim q.1.val.2 q.1.val.1
     refine ⟨ι, p, ?_⟩
     have hp_cont : Continuous p := by
       refine continuous_sigma_iff.mpr fun s ↦ ?_
       rw [OnePoint.continuous_iff_from_nat]
-      exact s.2
+      exact s.property
     refine ⟨hp_cont, ?_, ?_⟩
     · intro x
       refine ⟨⟨⟨(fun _ ↦ x, x), tendsto_const_nhds⟩, ∞⟩, rfl⟩
@@ -1000,7 +1009,7 @@ theorem IsAscoliSpace.sigma {ι : Type*} {X : ι → Type*} [∀ i, TopologicalS
     (hX : ∀ i, IsAscoliSpace (X i)) : IsAscoliSpace (Σ i, X i) := by
   have : ∀ i, T35Space (X i) := fun i ↦ (hX i).1
   refine ⟨t35Space_sigma, fun K hK ↦ ?_⟩
-  have hrange : (⇑) '' K = Set.range (fun f : K ↦ (f.1 : (Σ i, X i) → ℝ)) := by
+  have hrange : (⇑) '' K = Set.range (fun f : K ↦ (f.val : (Σ i, X i) → ℝ)) := by
     ext g
     simp
   rw [hrange]
@@ -1013,7 +1022,7 @@ theorem IsAscoliSpace.sigma {ι : Type*} {X : ι → Type*} [∀ i, TopologicalS
   let res : C(Σ j, X j, ℝ) → C(X i, ℝ) := fun f ↦ f.comp ιi
   have hKi : IsCompact (res '' K) := hK.image (ContinuousMap.continuous_precomp ιi)
   have hequi : Set.Equicontinuous ((⇑) '' (res '' K)) := (hX i).2 (res '' K) hKi
-  have hrange_i : (⇑) '' (res '' K) = Set.range (fun g : res '' K ↦ (g.1 : X i → ℝ)) := by
+  have hrange_i : (⇑) '' (res '' K) = Set.range (fun g : res '' K ↦ (g.val : X i → ℝ)) := by
     ext h
     simp
   rw [hrange_i] at hequi
@@ -1022,7 +1031,7 @@ theorem IsAscoliSpace.sigma {ι : Type*} {X : ι → Type*} [∀ i, TopologicalS
   have hU := Metric.uniformity_basis_dist.equicontinuousAt_iff_right.mp (hequi x₀) ε hε
   filter_upwards [isOpenMap_sigmaMk.image_mem_nhds hU] with p hp f
   rcases hp with ⟨x, hxU, rfl⟩
-  exact hxU ⟨res f.1, ⟨f.1, f.2, rfl⟩⟩
+  exact hxU ⟨res f.val, ⟨f.val, f.property, rfl⟩⟩
 
 /-- An arbitrary topological disjoint union of sequentially Ascoli spaces is sequentially
 Ascoli. -/

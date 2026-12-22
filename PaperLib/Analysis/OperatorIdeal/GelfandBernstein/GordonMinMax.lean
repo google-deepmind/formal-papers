@@ -28,7 +28,7 @@ standard Lean axioms.
 * `PaperLib.NormedSpace.gordon_gaussian_minmax`: Gordon's finite Gaussian min-max inequality.
 
 *:
-  * `\label{thm:oi-gb-gordon-minmax}`: `softMinMax`, `gordon_gaussian_minmax`.
+  * `softMinMax`, `gordon_gaussian_minmax`.
 
 ## References
 

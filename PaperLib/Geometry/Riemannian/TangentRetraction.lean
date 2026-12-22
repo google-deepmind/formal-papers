@@ -34,6 +34,8 @@ specialization to the Riemannian exponential and logarithm on normal domains.
   Princeton University Press, 2008, Ch. 4 and Ch. 8.
 * N. Boumal, *An Introduction to Optimization on Smooth Manifolds*, Cambridge University Press,
   2023, Ch. 3 and Ch. 10.
+* Estefanía Loayza-Romero, Benedikt Sibum, Kathrin Welker, *Retraction based regression methods
+  on Riemannian manifolds*, arXiv:2606.02116 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,7 +291,7 @@ theorem IsManifoldRetraction.exists_invertibleChart
       (isOpen_iff_mem_nhds.2 fun _ (hz : IsLocalDiffeomorphAt 𝓘(ℝ, E) I n fE _) ↦
         hz.eventually)
   have hUxE_0 : (0 : E) ∈ UxE := ⟨⟨hV_0, hsec_0⟩, hloc0⟩
-  have hlocUxE : IsLocalDiffeomorphOn 𝓘(ℝ, E) I n fE UxE := fun v ↦ v.2.2
+  have hlocUxE : IsLocalDiffeomorphOn 𝓘(ℝ, E) I n fE UxE := fun v ↦ v.property.2
   have hinjUxE : InjOn fE UxE := hinjW.mono fun v hv ↦ hV_sub hv.1.1
   let Ux : Set (TangentSpace I x) := (tangentSpaceCastModel I x).symm '' UxE
   have hUx_open : IsOpen Ux := (tangentSpaceCastModel I x).symm.isOpenMap UxE hUxE_open
@@ -419,7 +421,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- On a normal domain `U_y`, `retractionInv` for `riemannianExp` coincides with `riemannianLog`. -/
 theorem retractionInv_riemannianExp_eq
     (y : M) (Uy : Set (TangentSpace I y)) :
-    retractionInv (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.2) y Uy =
+    retractionInv (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) y Uy =
       riemannianLog I M y Uy := by
   rw [retractionInv, TauCeti.Manifold.riemannianLog_def]
 
@@ -429,7 +431,7 @@ theorem retractionDist_riemannianExp_eq_dist
     [I.Boundaryless] [IsRiemannianManifold I M] {y : M} {Uy : Set (TangentSpace I y)}
     (h : IsNormalDomain I M y Uy) {r : ℝ} (hU : Metric.ball 0 r ⊆ Uy)
     {z : M} (hz : z ∈ riemannianExp I M y '' Metric.ball 0 r) :
-    retractionDist (fun w : TangentBundle I M ↦ riemannianExp I M w.proj w.2) y Uy z =
+    retractionDist (fun w : TangentBundle I M ↦ riemannianExp I M w.proj w.snd) y Uy z =
       dist y z := by
   rw [retractionDist, retractionInv_riemannianExp_eq, dist_edist]
   have hed := h.edist_eq_enorm_riemannianLog_of_mem_ball hU hz
@@ -448,8 +450,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 domain `{z ∈ TM | z.2 ∈ expDomain I M z.proj}`. -/
 theorem isManifoldRetraction_riemannianExp :
     IsManifoldRetraction ∞
-      (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.2)
-      {z : TangentBundle I M | z.2 ∈ expDomain I M z.proj} where
+      (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
+      {z : TangentBundle I M | z.snd ∈ expDomain I M z.proj} where
   isOpen := isOpen_setOfPred_mem_expDomain
   zero_mem x := TauCeti.Manifold.zero_mem_expDomain (I := I) (M := M) x
   contMDiffOn := contMDiffOn_riemannianExp_tangentBundle
@@ -502,8 +504,8 @@ for `riemannianExp`. -/
 theorem isInvertibleRetractionChart_riemannianExp
     {y : M} {Uy : Set (TangentSpace I y)} (h : IsNormalDomain I M y Uy) :
     IsInvertibleRetractionChart ∞
-      (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.2)
-      {z : TangentBundle I M | z.2 ∈ expDomain I M z.proj}
+      (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
+      {z : TangentBundle I M | z.snd ∈ expDomain I M z.proj}
       y Uy (riemannianExp I M y '' Uy) where
   isOpen_source := h.isOpen
   isOpen_target := h.isOpen_image
@@ -514,7 +516,7 @@ theorem isInvertibleRetractionChart_riemannianExp
   surjOn := Subset.rfl
   isLocalDiffeomorphOn := by
     intro u
-    have hu : (tangentSpaceCastModel I y).symm u ∈ Uy := u.2
+    have hu : (tangentSpaceCastModel I y).symm u ∈ Uy := u.property
     have hloc := h.isLocalDiffeomorphOn ⟨(tangentSpaceCastModel I y).symm u, hu⟩
     have hcast_md : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, TangentSpace I y) ∞
         (fun w : E ↦ (tangentSpaceCastModel I y).symm w) univ :=

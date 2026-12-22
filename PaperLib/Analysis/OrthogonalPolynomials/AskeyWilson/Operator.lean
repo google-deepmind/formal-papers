@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.OrthogonalPolynomials.AskeyWilson.DifferenceOperator
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 
@@ -28,27 +29,31 @@ leading-coefficient, and kernel theorems.
   `awGammaFact_pos`), and hyperbolic identities (`awAlpha_sq_sub_one`, `awGamma_add_one`,
   `awDelta_add_one`, `awDelta_mul_awGamma_sub`, `awDelta_mul_awAlpha_sub`,
   `awDelta_sub_awAlpha_mul_awGamma`, `awGamma_add`, `awDelta_add`, `awDelta_sq_sub`).
-* Operators & Laurent evaluation: `Polynomial.awDeriv`, `Polynomial.awAvg`, `awDeriv_T_zero`,
-  `awDeriv_T_succ`, `awAvg_T`, `awDeriv_unique`, `awAvg_unique`, `awDeriv_inv`, `awAvg_inv`,
-  `map_awDeriv`, `map_awAvg`, `eval_T_awCoord`, `mul_eval_U_awCoord`, `eval_U_awCoord`,
-  `awCoord_mul_sub_awCoord_inv_mul`, `eval_awAvg_awCoord`, `mul_eval_awDeriv_awCoord`,
-  `eval_awDeriv_awCoord`, `two_mul_eval_awCoord_mul`, `eq_of_eval_awCoord_cofinite`,
-  `eq_of_eval_awCoord`.
+* Operators & Laurent evaluation: `Polynomial.awDeriv`, `awDeriv_eq_askeyWilsonForwardShift`,
+  `Polynomial.awAvg`, `awDeriv_T_zero`, `awDeriv_T_succ`, `awAvg_T`, `awDeriv_unique`,
+  `awAvg_unique`, `awDeriv_inv`, `awAvg_inv`, `map_awDeriv`, `map_awAvg`, `eval_T_awCoord`,
+  `mul_eval_U_awCoord`, `eval_U_awCoord`, `awCoord_mul_sub_awCoord_inv_mul`, `eval_awAvg_awCoord`,
+  `mul_eval_awDeriv_awCoord`, `eval_awDeriv_awCoord`, `two_mul_eval_awCoord_mul`,
+  `eq_of_eval_awCoord_cofinite`, `eq_of_eval_awCoord`.
 * Operator algebra: `awDeriv_C`, `awDeriv_one`, `awDeriv_X`, `awDeriv_X_sq`, `awAvg_C`,
   `awAvg_one`, `awAvg_X`, `awAvg_X_sq`, `awDeriv_mul`, `awAvg_mul`, `awDeriv_X_mul`, `awAvg_X_mul`,
   `awAvg_awAvg`, `awDeriv_awAvg`, `awDeriv_iterate_X_mul`.
-* Degree, leading coefficient, kernel, and rational witnesses: `degree_awDeriv_lt`,
-  `natDegree_awDeriv_le`, `degree_awDeriv`, `natDegree_awDeriv`, `leadingCoeff_awDeriv`,
-  `awDeriv_ne_zero`, `degree_awAvg_le`, `natDegree_awAvg_le`, `degree_awAvg`, `natDegree_awAvg`,
-  `leadingCoeff_awAvg`, `awAvg_ne_zero`, `awDeriv_iterate_eq_zero_of_degree_lt`,
+* Degree, leading coefficient, and kernel: `degree_awDeriv_lt`, `natDegree_awDeriv_le`,
+  `degree_awDeriv`, `natDegree_awDeriv`, `leadingCoeff_awDeriv`, `awDeriv_ne_zero`,
+  `degree_awAvg_le`, `natDegree_awAvg_le`, `degree_awAvg`, `natDegree_awAvg`, `leadingCoeff_awAvg`,
+  `awAvg_ne_zero`, `awDeriv_iterate_eq_zero_of_degree_lt`,
   `awDeriv_iterate_eq_zero_of_natDegree_lt`, `awDeriv_iterate_ne_zero`, `natDegree_awDeriv_iterate`,
   `leadingCoeff_awDeriv_iterate`, `degree_lt_of_awDeriv_iterate_eq_zero`,
-  `awDeriv_iterate_eq_zero_iff`, `awDeriv_eq_zero_iff`, `awDeriv_eq_zero_iff_exists_C`,
-  `awDeriv_half_X_sq_witness`, `awAvg_half_X_sq_witness`, `awDeriv_half_C_witness`.
+  `awDeriv_iterate_eq_zero_iff`, `awDeriv_eq_zero_iff`, `awDeriv_eq_zero_iff_exists_C`.
 
 ## Formalization notes
 
 None.
+
+## References
+
+* K. Castillo, D. Mbouna, *Proof of two conjectures on Askey-Wilson polynomials*,
+  arXiv:2202.02637 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -353,15 +358,15 @@ private lemma chebyshevTBasis_apply (n : ℕ) : (chebyshevTBasis (K := K)) n = C
 private noncomputable def evalLM (x : K) : K[X] →ₗ[K] K where
   toFun p := p.eval x; map_add' _ _ := eval_add; map_smul' c p := by simp [smul_eq_C_mul]
 
-private noncomputable def awDerivBasis (r : K) : ℕ → K[X]
-  | 0 => 0
-  | n + 1 => C (awGamma r (n + 1)) * Chebyshev.U K n
-
 /-- The Askey–Wilson divided-difference operator `D_q : K[X] →ₗ[K] K[X]` parameterized by `r : K`
-(`q = r ^ 2`), defined on the Chebyshev `T` basis by `D_q(T_0) = 0` and
+(`q = r ^ 2`), defined as `Polynomial.askeyWilsonForwardShift r` and satisfying `D_q(T_0) = 0` and
 `D_q(T_{n+1}) = γ_{n+1}(r) U_n`. -/
 noncomputable def awDeriv (r : K) : K[X] →ₗ[K] K[X] :=
-  (chebyshevTBasis (K := K)).constr K (awDerivBasis r)
+  askeyWilsonForwardShift r
+
+/-- Identification of `Polynomial.awDeriv` with `Polynomial.askeyWilsonForwardShift`. -/
+theorem awDeriv_eq_askeyWilsonForwardShift (r : K) :
+    awDeriv r = askeyWilsonForwardShift r := by rfl
 
 /-- The Askey–Wilson average operator `S_q : K[X] →ₗ[K] K[X]` parameterized by `r : K`
 (`q = r ^ 2`), defined on the Chebyshev `T` basis by `S_q(T_n) = δ_n(r) T_n`. -/
@@ -370,14 +375,16 @@ noncomputable def awAvg (r : K) : K[X] →ₗ[K] K[X] :=
 
 /-- Action of `awDeriv r` on `T_0`: `awDeriv r (T_0) = 0`. -/
 theorem awDeriv_T_zero (r : K) : awDeriv r (Chebyshev.T K 0) = 0 := by
-  have h := Module.Basis.constr_basis (chebyshevTBasis (K := K)) K (awDerivBasis r) 0
-  rw [chebyshevTBasis_apply] at h; exact h
+  rw [awDeriv, Chebyshev.T_zero, askeyWilsonForwardShift_one]
 
 /-- Action of `awDeriv r` on `T_{n+1}`: `awDeriv r (T_{n+1}) = C (awGamma r (n + 1)) * U_n`. -/
 @[simp, grind =] theorem awDeriv_T_succ (r : K) (n : ℕ) :
     awDeriv r (Chebyshev.T K ((n : ℤ) + 1)) = C (awGamma r (n + 1)) * Chebyshev.U K n := by
-  have h := Module.Basis.constr_basis (chebyshevTBasis (K := K)) K (awDerivBasis r) (n + 1)
-  rw [chebyshevTBasis_apply, Nat.cast_add, Nat.cast_one] at h; exact h
+  have hn : ((n : ℤ) + 1) = ((n + 1 : ℕ) : ℤ) := by omega
+  rw [awDeriv, hn, askeyWilsonForwardShift_T,
+    ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero n),
+    show ((n + 1 : ℕ) : ℤ) - 1 = (n : ℤ) by omega, smul_eq_C_mul, awGamma_def, zpow_neg,
+    zpow_natCast, inv_pow]
 
 /-- Action of `awAvg r` on `T_n`: `awAvg r (T_n) = C (awDelta r n) * T_n`. -/
 @[simp, grind =] theorem awAvg_T (r : K) (n : ℕ) :
@@ -1021,21 +1028,16 @@ theorem awDeriv_eq_zero_iff_exists_C {r : K} (hγ : ∀ m, 1 ≤ m → awGamma r
   rw [awDeriv_eq_zero_iff hγ f]
   exact ⟨fun h ↦ ⟨f.coeff 0, eq_C_of_natDegree_eq_zero h⟩, fun ⟨c, hc⟩ ↦ by simp [hc]⟩
 
-/-- Concrete rational witness at `r = 1 / 2`: `awDeriv (1 / 2 : ℚ) (X ^ 2) = C (5 / 2) * X`. -/
-theorem awDeriv_half_X_sq_witness : awDeriv (1 / 2 : ℚ) (X ^ 2) = C (5 / 2) * X := by
+example : awDeriv (1 / 2 : ℚ) (X ^ 2) = C (5 / 2) * X := by
   rw [awDeriv_X_sq, awGamma_two (by norm_num) (by norm_num), awAlpha_def]; norm_num
 
-/-- Concrete rational witness at `r = 1 / 2`:
-`awAvg (1 / 2 : ℚ) (X ^ 2) = C (17 / 8) * X ^ 2 - C (9 / 16)`. -/
-theorem awAvg_half_X_sq_witness :
-    awAvg (1 / 2 : ℚ) (X ^ 2) = C (17 / 8) * X ^ 2 - C (9 / 16) := by
+example : awAvg (1 / 2 : ℚ) (X ^ 2) = C (17 / 8) * X ^ 2 - C (9 / 16) := by
   rw [awAvg_X_sq, awDelta_def]
   have h1 : (((1 / 2 : ℚ) ^ 2 + (1 / 2 : ℚ)⁻¹ ^ 2) / 2) = 17 / 8 := by norm_num
   have h2 : (1 - (17 / 8 : ℚ)) / 2 = -(9 / 16 : ℚ) := by norm_num
   rw [h1, h2, map_neg, sub_eq_add_neg]
 
-/-- Concrete rational witness at `r = 1 / 2`: `awDeriv (1 / 2 : ℚ) (C 5) = 0`. -/
-theorem awDeriv_half_C_witness : awDeriv (1 / 2 : ℚ) (C 5) = 0 := awDeriv_C (1 / 2 : ℚ) 5
+example : awDeriv (1 / 2 : ℚ) (C 5) = 0 := awDeriv_C (1 / 2 : ℚ) 5
 
 end DegreeAndKernel
 

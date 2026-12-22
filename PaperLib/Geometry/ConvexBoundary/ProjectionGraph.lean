@@ -75,6 +75,11 @@ with the coordinate-axis splitting linear isometry equivalence `ConvexBoundary.c
 - `ConvexBoundary.unitBall_lowerGraph_zero`,
   `ConvexBoundary.lowerHalfSpace_lowerGraph_and_upperGraph`,
   `ConvexBoundary.openSquare_mem_closure_projection_not_mem`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Gyula Csató, Prosenjit Roy, *A fractional Hardy-Sobolev inequality of Michael-Simon type on
+  convex hypersurfaces*, arXiv:2407.12439 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -161,11 +161,11 @@ theorem exists_unit_corner_and_columnPartition_of_isTypeIIInftyFactor [Separable
     (hT : StarProjection.IsTypeIIInftyFactor M D) :
     ∃ (e₀ : M) (he₀ : IsStarProjection e₀) (proj iso : ℕ → M),
       D e₀ = 1 ∧
-      SeparableSpace (cornerSubspace e₀.1) ∧
-      Nontrivial (cornerSubspace e₀.1) ∧
-      (cornerVonNeumannAlgebra M e₀.2 (isStarProjection_coe he₀)).IsInjective ∧
+      SeparableSpace (cornerSubspace e₀.val) ∧
+      Nontrivial (cornerSubspace e₀.val) ∧
+      (cornerVonNeumannAlgebra M e₀.property (isStarProjection_coe he₀)).IsInjective ∧
       StarProjection.IsTypeII1Factor
-        (cornerVonNeumannAlgebra M e₀.2 (isStarProjection_coe he₀))
+        (cornerVonNeumannAlgebra M e₀.property (isStarProjection_coe he₀))
         (cornerDimension D he₀) ∧
       IsColumnPartition M e₀ proj iso := by
   obtain ⟨e₀, proj, iso, he₀, hDe₀, hcol⟩ := exists_unit_columnPartition_of_isTypeIIInftyFactor hT

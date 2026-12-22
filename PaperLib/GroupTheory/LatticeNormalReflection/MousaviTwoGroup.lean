@@ -6,7 +6,13 @@ import PaperLib.GroupTheory.SpecificGroups.Dihedral
 import PaperLib.GroupTheory.SpecificGroups.ModularPGroup
 import PaperLib.GroupTheory.SpecificGroups.SplitMetacyclic
 import Mathlib.GroupTheory.Sylow
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 
 /-!
 # Classification of Finite $2$-Groups with $|G'| = 2$ and $\gamma(G) = 2$
@@ -1289,7 +1295,7 @@ theorem mousavi_of_commutator_card_prime [Finite G] {p : ℕ} (hp : p.Prime)
     have hZ_cyc : IsCyclic (commutator G) := isCyclic_of_prime_card hc
     obtain ⟨z_sub, hz_ord_sub⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := commutator G)
     let z : G := z_sub
-    have hz_mem_c : z ∈ commutator G := z_sub.2
+    have hz_mem_c : z ∈ commutator G := z_sub.property
     have hz_ord : orderOf z = 2 := by rw [Subgroup.orderOf_coe, hz_ord_sub, hc]
     have hz_sq : z ^ 2 = 1 := hz_ord ▸ pow_orderOf_eq_one z
     have hz_center : z ∈ Subgroup.center G := hcz hz_mem_c

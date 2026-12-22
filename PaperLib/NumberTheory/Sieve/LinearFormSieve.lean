@@ -26,12 +26,13 @@ namespace Int
 
 /-- Discriminant $E(a, b)$ of $g$ integer linear forms $L_i(n) = a_i n + b_i$. -/
 def linearFormDiscriminant (g : ℕ) (a b : Fin g → ℤ) : ℤ :=
-  (∏ i, a i) * ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (a p.1.1 * b p.1.2 - a p.1.2 * b p.1.1)
+  (∏ i, a i) * ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (a p.val.1 * b p.val.2 -
+      a p.val.2 * b p.val.1)
 
 /-- Definitional unfolding of `Int.linearFormDiscriminant`. -/
 lemma linearFormDiscriminant_def (g : ℕ) (a b : Fin g → ℤ) :
     linearFormDiscriminant g a b = (∏ i : Fin g, a i) *
-      ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (a p.1.1 * b p.1.2 - a p.1.2 * b p.1.1) := rfl
+      ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (a p.val.1 * b p.val.2 - a p.val.2 * b p.val.1) := rfl
 
 /-- The empty family of linear forms has discriminant $1$. -/
 @[simp, grind =] lemma linearFormDiscriminant_zero (a b : Fin 0 → ℤ) :
@@ -39,21 +40,21 @@ lemma linearFormDiscriminant_def (g : ℕ) (a b : Fin g → ℤ) :
 
 /-- Extended prime-argument discriminant $E^*(a, b)$ of $n$ and $a_i n + b_i$. -/
 def primeLinearFormDiscriminant (g : ℕ) (a b : Fin g → ℤ) : ℤ := (∏ i, (a i * b i)) *
-  ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (a p.1.1 * b p.1.2 - a p.1.2 * b p.1.1)
+  ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (a p.val.1 * b p.val.2 - a p.val.2 * b p.val.1)
 
 /-- Definitional unfolding of `Int.primeLinearFormDiscriminant`. -/
 lemma primeLinearFormDiscriminant_def (g : ℕ) (a b : Fin g → ℤ) :
     primeLinearFormDiscriminant g a b = (∏ i : Fin g, (a i * b i)) *
-      ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (a p.1.1 * b p.1.2 - a p.1.2 * b p.1.1) := rfl
+      ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (a p.val.1 * b p.val.2 - a p.val.2 * b p.val.1) := rfl
 
 /-- Shift discriminant $E_{h_0,\dots,h_{g-1}} := (\prod_i h_i) \prod_{r < s} (h_s - h_r)$. -/
 def shiftDiscriminant (g : ℕ) (h : Fin g → ℤ) : ℤ :=
-  (∏ i : Fin g, h i) * ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (h p.1.2 - h p.1.1)
+  (∏ i : Fin g, h i) * ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (h p.val.2 - h p.val.1)
 
 /-- Definitional unfolding of `Int.shiftDiscriminant`. -/
 lemma shiftDiscriminant_def (g : ℕ) (h : Fin g → ℤ) :
     shiftDiscriminant g h =
-      (∏ i : Fin g, h i) * ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (h p.1.2 - h p.1.1) := rfl
+      (∏ i : Fin g, h i) * ∏ p : {p : Fin g × Fin g // p.1 < p.2}, (h p.val.2 - h p.val.1) := rfl
 
 /-- Local congruence solution count $\rho(m)$ in $[0, m)$ for $\prod_i (a_i n + b_i) \equiv 0$. -/
 def linearFormSolutionCount (g : ℕ) (a b : Fin g → ℤ) (m : ℕ) : ℕ :=
@@ -174,12 +175,13 @@ theorem natAbs_shiftDiscriminant_eq (g : ℕ) (h : Fin g → ℤ) :
 theorem shiftDiscriminant_ne_zero_of_strictMono {g : ℕ} {h : Fin g → ℤ} (hmono : StrictMono h)
     (hpos : ∀ i : Fin g, 0 < h i) : shiftDiscriminant g h ≠ 0 :=
   mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ ↦ (hpos i).ne')
-    (Finset.prod_ne_zero_iff.mpr fun p _ ↦ sub_ne_zero.mpr (hmono p.2).ne')
+    (Finset.prod_ne_zero_iff.mpr fun p _ ↦ sub_ne_zero.mpr (hmono p.property).ne')
 
 private lemma prod_subtype_lt_sub_eq_prod_ite {n : ℕ} (a b : Fin n → ℤ) :
-    (∏ p : {p : Fin n × Fin n // p.1 < p.2}, (a p.1.1 * b p.1.2 - a p.1.2 * b p.1.1)) =
+    (∏ p : {p : Fin n × Fin n // p.1 < p.2}, (a p.val.1 * b p.val.2 - a p.val.2 * b p.val.1)) =
       ∏ r : Fin n, ∏ s : Fin n, if r < s then a r * b s - a s * b r else 1 := by
-  rw [show (∏ p : {p : Fin n × Fin n // p.1 < p.2}, (a p.1.1 * b p.1.2 - a p.1.2 * b p.1.1)) =
+  rw [show (∏ p : {p : Fin n × Fin n // p.1 < p.2}, (a p.val.1 * b p.val.2 -
+      a p.val.2 * b p.val.1)) =
       ∏ p ∈ (Finset.univ : Finset (Fin n × Fin n)).filter (fun p ↦ p.1 < p.2),
         (a p.1 * b p.2 - a p.2 * b p.1) by
       simpa using (Finset.prod_subtype (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2)
@@ -290,7 +292,7 @@ theorem sum_inv_primeFactors_subset_le {S : Finset ℕ} (hS : ∀ p ∈ S, p.Pri
     (∑ u ∈ (Finset.Icc 1 z).filter (fun u : ℕ ↦ u.primeFactors ⊆ S), (u : ℝ)⁻¹) ≤
       ∏ p ∈ S, (1 - (p : ℝ)⁻¹)⁻¹ := by
   classical
-  let F : (∀ p ∈ S, ℕ) → ℕ := fun f ↦ ∏ p ∈ S.attach, p.1 ^ f p.1 p.2
+  let F : (∀ p ∈ S, ℕ) → ℕ := fun f ↦ ∏ p ∈ S.attach, p.val ^ f p.val p.property
   have hsub : (Finset.Icc 1 z).filter (fun u : ℕ ↦ u.primeFactors ⊆ S) ⊆
       (S.pi fun _ ↦ Finset.range (z + 1)).image F := fun u hu ↦ by
     rcases Finset.mem_filter.mp hu with ⟨huIcc, huS⟩
@@ -972,7 +974,7 @@ theorem linearFormsPrimeCount_one_le_mul_div_totient_mul_div_log {q : ℕ} (hq :
         mul_le_mul_of_nonneg_right
           (by linarith [Real.add_one_le_exp (Real.log y / 2)]) (by positivity)
       _ = y := by
-        dsimp [R]; rw [← Real.exp_nat_mul, ← Real.exp_add]; ring_nf
+        dsimp [R]; rw [← Real.exp_natCast_mul, ← Real.exp_add]; ring_nf
         exact Real.exp_log (by linarith)
     have hR2 : (z : ℝ) + (z : ℝ) ^ 2 ≤ 2 * R ^ 2 := by
       nlinarith [Nat.floor_le (by positivity : 0 ≤ R), hR1]

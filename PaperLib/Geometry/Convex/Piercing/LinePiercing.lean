@@ -37,6 +37,11 @@ Lean axioms, bridging `SetFamily` piercing with `Convex.IsLineTransversal` and
   `SetFamily.isPiercedByLines_mapFamily_affineEquiv_iff`, `SetFamily.planarTriangleVertices`,
   `SetFamily.planarTriangleEdges`, `SetFamily.linePiercingNumber_planarTriangleVertices`,
   `SetFamily.piercingNumber_planarTriangleEdges`.
+
+## References
+
+* Shira Zerbib, *Bounds on piercing and line-piercing numbers in families of convex sets in the
+  plane*, arXiv:2303.16240 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -103,7 +108,7 @@ theorem isAffineLine_iff_exists_mk'_span_singleton {ℓ : AffineSubspace ℝ E} 
     ext x; refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
     · obtain ⟨c, hc⟩ := hu_span ⟨x, hx⟩
       exact Submodule.mem_span_singleton.mpr ⟨c, congrArg Subtype.val hc⟩
-    · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hx; exact ℓ.direction.smul_mem c u.2
+    · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hx; exact ℓ.direction.smul_mem c u.property
   exact (AffineSubspace.mk'_eq hp).symm.trans (congrArg (AffineSubspace.mk' p) hdir)
 
 /-- The affine span of two distinct points `p ≠ q` in `E` is an affine line. -/
@@ -179,14 +184,14 @@ theorem isAffineLine_of_isLineTransversal {ι : Type*} {F : ι → Set E}
 `Convex.IsLineTransversal` for the subtype-indexed family `fun S : ℱ ↦ S.1`. -/
 theorem isPiercedByLines_one_iff_exists_isLineTransversal {ℱ : Finset (Set E)} :
     IsPiercedByLines ℱ 1 ↔
-      ∃ ℓ : AffineSubspace ℝ E, Convex.IsLineTransversal (fun S : ℱ ↦ S.1) ℓ := by
+      ∃ ℓ : AffineSubspace ℝ E, Convex.IsLineTransversal (fun S : ℱ ↦ S.val) ℓ := by
   rw [isPiercedByLines_one_iff_exists_isAffineLine]; refine exists_congr fun ℓ ↦ ?_
   rw [Convex.isLineTransversal_iff, isAffineLine_iff_finrank_direction_eq_one]
-  exact and_congr_right' ⟨fun h S ↦ h S.1 S.2, fun h F hF ↦ h ⟨F, hF⟩⟩
+  exact and_congr_right' ⟨fun h S ↦ h S.val S.property, fun h F hF ↦ h ⟨F, hF⟩⟩
 
 /-- Bridge between finite set-family `1`-line piercing and `Convex.HasLineTransversal`. -/
 theorem isPiercedByLines_one_iff_hasLineTransversal {ℱ : Finset (Set E)} :
-    IsPiercedByLines ℱ 1 ↔ Convex.HasLineTransversal (fun S : ℱ ↦ S.1) := by
+    IsPiercedByLines ℱ 1 ↔ Convex.HasLineTransversal (fun S : ℱ ↦ S.val) := by
   rw [isPiercedByLines_one_iff_exists_isLineTransversal, Convex.hasLineTransversal_iff]
   exact exists_congr fun _ ↦ Convex.isLineTransversal_iff
 
@@ -270,18 +275,18 @@ theorem HasLineTransversalProperty.anti_order {r₁ r₂ : ℕ} {ℱ : Finset (S
 /-- Bridge characterizing `SetFamily.HasLineTransversalProperty` via `Convex.HasLineTransversal`. -/
 theorem hasLineTransversalProperty_iff_forall_hasLineTransversal {r : ℕ} {ℱ : Finset (Set E)} :
     HasLineTransversalProperty r ℱ ↔
-      ∀ 𝒢 ⊆ ℱ, 𝒢.card ≤ r → Convex.HasLineTransversal (fun S : 𝒢 ↦ S.1) := by
+      ∀ 𝒢 ⊆ ℱ, 𝒢.card ≤ r → Convex.HasLineTransversal (fun S : 𝒢 ↦ S.val) := by
   rw [hasLineTransversalProperty_iff]
   exact forall_congr' fun _ ↦ imp_congr_right fun _ ↦ imp_congr_right fun _ ↦
     isPiercedByLines_one_iff_hasLineTransversal
 
 /-- `ℱ` satisfies `T(|ℱ|)` iff `ℱ` admits a line transversal (`Convex.HasLineTransversal`). -/
 theorem hasLineTransversalProperty_card_iff_hasLineTransversal {ℱ : Finset (Set E)} :
-    HasLineTransversalProperty ℱ.card ℱ ↔ Convex.HasLineTransversal (fun S : ℱ ↦ S.1) := by
+    HasLineTransversalProperty ℱ.card ℱ ↔ Convex.HasLineTransversal (fun S : ℱ ↦ S.val) := by
   rw [hasLineTransversalProperty_iff_forall_hasLineTransversal]
   exact ⟨fun h ↦ h ℱ (Finset.Subset.refl ℱ) le_rfl, fun h 𝒢 h𝒢 _ ↦ by
     simpa [Function.comp_def] using
-      Convex.HasLineTransversal.comp (fun S : 𝒢 ↦ (⟨S.1, h𝒢 S.2⟩ : ℱ)) h⟩
+      Convex.HasLineTransversal.comp (fun S : 𝒢 ↦ (⟨S.val, h𝒢 S.property⟩ : ℱ)) h⟩
 
 /-- In a nontrivial real vector space, every finite family of nonempty sets satisfies `T(r)` for
 `r ≤ 2` (since any two points lie on an affine line). -/
@@ -320,9 +325,9 @@ theorem hasLineTransversalProperty_of_le_three_of_pairwise_nonempty [Nontrivial 
   classical
   rw [hasLineTransversalProperty_iff_forall_hasLineTransversal]; intro 𝒢 h𝒢 hcard
   let e : 𝒢 ≃ Fin 𝒢.card := Finset.equivFin 𝒢
-  have hFin : Convex.HasLineTransversal (fun i : Fin 𝒢.card ↦ (e.symm i).1) :=
+  have hFin : Convex.HasLineTransversal (fun i : Fin 𝒢.card ↦ (e.symm i).val) :=
     Convex.hasLineTransversal_of_le_three (hcard.trans hr) fun i j ↦
-      hinter (e.symm i).1 (h𝒢 (e.symm i).2) (e.symm j).1 (h𝒢 (e.symm j).2)
+      hinter (e.symm i).val (h𝒢 (e.symm i).property) (e.symm j).val (h𝒢 (e.symm j).property)
   simpa [Function.comp_def] using hFin.comp e
 
 end LinePiercingAndTransversals
@@ -370,8 +375,8 @@ theorem exists_infinite_parallel_isAffineLine (hdim : 2 ≤ Module.finrank ℝ E
   have hcoeff : (m₁ : ℝ) - (m₂ : ℝ) = 0 := by
     have hrepr := congrArg (fun x ↦ b.repr x i₁) hrel
     simp only [map_zero, map_sub, map_smul, Module.Basis.repr_self, Finsupp.smul_single,
-      smul_eq_mul, mul_one, Finsupp.coe_sub, Pi.sub_apply, Finsupp.single_eq_same,
-      Finsupp.single_eq_of_ne hi₀₁.symm, Finsupp.coe_zero, Pi.zero_apply] at hrepr
+      smul_eq_mul, mul_one, FunLike.coe_sub, Pi.sub_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne hi₀₁.symm, FunLike.coe_zero, Pi.zero_apply] at hrepr
     linarith
   exact Nat.cast_injective (sub_eq_zero.mp hcoeff)
 
@@ -411,7 +416,7 @@ theorem isPiercedByLines_iff_exists_le_fin (hdim : 2 ≤ Module.finrank ℝ E)
   constructor
   · rintro ⟨ℒ, hcard, hlines, hhit⟩
     let e : Fin k ≃ ℒ := (Finset.equivFinOfCardEq hcard).symm
-    refine ⟨k, fun i ↦ (e i).1, le_rfl, fun i ↦ hlines _ (e i).2, fun F hF ↦ ?_⟩
+    refine ⟨k, fun i ↦ (e i).val, le_rfl, fun i ↦ hlines _ (e i).property, fun F hF ↦ ?_⟩
     obtain ⟨x, hxF, hxU⟩ := hhit F hF; rcases Set.mem_iUnion₂.mp hxU with ⟨L, hL, hxL⟩
     exact ⟨x, hxF, Set.mem_iUnion.mpr ⟨e.symm ⟨L, hL⟩, by simpa using hxL⟩⟩
   · rintro ⟨m, ℓ, hmk, hlines, hhit⟩
@@ -442,7 +447,7 @@ theorem isPiercedByLines_iff_exists_fin (hdim : 2 ≤ Module.finrank ℝ E)
   constructor
   · rintro ⟨ℒ, hcard, hlines, hhit⟩
     let e : Fin k ≃ ℒ := (Finset.equivFinOfCardEq hcard).symm
-    refine ⟨fun i ↦ (e i).1, fun i ↦ hlines _ (e i).2, fun F hF ↦ ?_⟩
+    refine ⟨fun i ↦ (e i).val, fun i ↦ hlines _ (e i).property, fun F hF ↦ ?_⟩
     obtain ⟨x, hxF, hxU⟩ := hhit F hF; rcases Set.mem_iUnion₂.mp hxU with ⟨L, hL, hxL⟩
     exact ⟨x, hxF, Set.mem_iUnion.mpr ⟨e.symm ⟨L, hL⟩, by simpa using hxL⟩⟩
   · rintro ⟨ℓ, hlines, hhit⟩

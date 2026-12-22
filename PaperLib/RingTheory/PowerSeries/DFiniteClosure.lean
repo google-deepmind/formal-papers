@@ -9,6 +9,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import PaperLib.Combinatorics.Words.InfiniteWord
 public import PaperLib.RingTheory.PowerSeries.DFinite
+public import TauCeti.RingTheory.PowerSeries.Cartier
 
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -34,23 +35,22 @@ all proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
    coefficient, then `f.subst A` is D-finite over `k`. Consequently, `IsIntDFinite` is closed
    under algebraic series, ring operations, integer scalar multiplication, polynomials, and
    substitution by algebraic integer series with zero constant term.
-3. **Arithmetic-progression extractions (`evenExtract`, `oddExtract`, `arithExtract`)**: over a
-   characteristic-zero base field `k`, D-finiteness (and hence `IsIntDFinite`) is preserved by
-   shifts, even and odd bisections, and extraction along any progression `n ↦ 2^m * n + r`.
+3. **Arithmetic-progression extractions (`PowerSeries.cartier`)**: over a characteristic-zero base
+   field `k`, D-finiteness (and hence `IsIntDFinite`) is preserved by shifts (`cartier _ 1 r`),
+   even and odd bisections (`cartier _ 2 0`, `cartier _ 2 1`), and extraction along any progression
+   `n ↦ 2^m * n + r` (`cartier _ (2 ^ m) r`).
 4. **Garrabrant–Pak mod-2 subword complexity bound**: if `f : ℤ⟦X⟧` is integer D-finite, then its
    modulo-2 coefficient word `w(n) = ([X^n] f : ZMod 2)` satisfies
    `oneSidedComplexity w L ≤ P * 2 ^ (L - (L - k) / P)` for some `k` and `P > 0`, whence
    `oneSidedComplexity w n / 2 ^ n → 0`. In particular, any integer series whose mod-2 coefficient
    sequence has full complexity `2 ^ n` is not D-finite.
-5. **Examples**: `geomInt = ∑ Xⁿ` is integer D-finite, fixed by `evenExtract`, and has mod-2
-   complexity identically `1`; `superExpInt = ∑ 2^(n²) Xⁿ` is not integer D-finite.
+5. **Examples**: `geomInt = ∑ Xⁿ` is integer D-finite, fixed by `PowerSeries.cartier ℤ 2 0`, and
+   has mod-2 complexity identically `1`; `superExpInt = ∑ 2^(n²) Xⁿ` is not integer D-finite.
 
 ## Main definitions
 
 * `PowerSeries.IsIntDFinite`: predicate asserting that an integer formal power series satisfies
   a nontrivial backward polynomial recurrence over `ℤ`.
-* `PowerSeries.evenExtract`, `PowerSeries.oddExtract`, `PowerSeries.arithExtract`: even/odd
-  bisections and general arithmetic-progression extractions `∑ ([X^{d n + r}] f) Xⁿ`.
 * `PowerSeries.geomInt`: the integer geometric series `∑_{n ≥ 0} Xⁿ : ℤ⟦X⟧`.
 * `PowerSeries.superExpInt`: the super-exponential integer series `∑_{n ≥ 0} 2^(n²) Xⁿ : ℤ⟦X⟧`.
 
@@ -65,22 +65,17 @@ all proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   `PowerSeries.IsIntDFinite.polynomial`, `PowerSeries.IsIntDFinite.zero`,
   `PowerSeries.IsIntDFinite.one`, `PowerSeries.IsIntDFinite.subst_of_isAlgebraic`: Stanley's
   algebraic-substitution closure and ring/algebraic closure for `IsIntDFinite`.
-* `PowerSeries.evenExtract_def`, `PowerSeries.oddExtract_def`, `PowerSeries.arithExtract_def`,
-  `PowerSeries.coeff_evenExtract`, `PowerSeries.coeff_oddExtract`,
-  `PowerSeries.coeff_arithExtract`, `PowerSeries.evenExtract_eq_arithExtract`,
-  `PowerSeries.oddExtract_eq_arithExtract`, `PowerSeries.map_evenExtract`,
-  `PowerSeries.map_oddExtract`, `PowerSeries.map_arithExtract`,
-  `PowerSeries.IsDFinite.shift`, `PowerSeries.IsDFinite.evenExtract`,
-  `PowerSeries.IsDFinite.oddExtract`, `PowerSeries.IsDFinite.extract_two_pow_mul_add`,
-  `PowerSeries.IsIntDFinite.evenExtract`, `PowerSeries.IsIntDFinite.oddExtract`,
-  `PowerSeries.IsIntDFinite.extract_two_pow_mul_add`: API and D-finiteness preservation under
-  shifts, bisections, and `2^m`-progression extractions.
+* `PowerSeries.IsDFinite.cartier_one`, `PowerSeries.IsDFinite.cartier_two_zero`,
+  `PowerSeries.IsDFinite.cartier_two_one`, `PowerSeries.IsDFinite.cartier_two_pow`,
+  `PowerSeries.IsIntDFinite.cartier_two_zero`, `PowerSeries.IsIntDFinite.cartier_two_one`,
+  `PowerSeries.IsIntDFinite.cartier_two_pow`: D-finiteness preservation under shifts, bisections,
+  and `2^m`-progression Cartier extractions.
 * `PowerSeries.oneSidedComplexity_modTwo_le_of_isIntDFinite`,
   `PowerSeries.tendsto_oneSidedComplexity_modTwo_div_two_pow_zero`,
   `PowerSeries.not_isIntDFinite_of_oneSidedComplexity_modTwo_eq_two_pow`: Garrabrant–Pak
   modulo-2 subword complexity bound and `o(2^n)` non-holonomicity criterion.
 * `PowerSeries.geomInt_def`, `PowerSeries.coeff_geomInt`, `PowerSeries.isIntDFinite_geomInt`,
-  `PowerSeries.evenExtract_geomInt`, `PowerSeries.oneSidedComplexity_modTwo_geomInt`,
+  `PowerSeries.cartier_two_zero_geomInt`, `PowerSeries.oneSidedComplexity_modTwo_geomInt`,
   `PowerSeries.superExpInt_def`, `PowerSeries.coeff_superExpInt`,
   `PowerSeries.map_superExpInt_rat`, `PowerSeries.not_isIntDFinite_superExpInt`: geometric and
   super-exponential integer series examples.
@@ -93,6 +88,8 @@ all proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   doi:10.1017/cbo9780511609589.
 * M. Kauers and P. Paule, *The Concrete Tetrahedron*, Springer, Vienna, 2011,
   doi:10.1007/978-3-7091-0445-3.
+* Corentin Bodart, *A virtually nilpotent group whose Green series is not D-finite*,
+  arXiv:2409.13395 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -145,7 +142,7 @@ private theorem exists_clear_denom_poly_family {k : ℕ} (r : Fin (k + 1) → �
   rw [Polynomial.coeff_map, Polynomial.coeff_C_mul]
   simp only [p, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
   by_cases hd : d ∈ (r i).support
-  · rw [Finset.sum_eq_single d (fun _ _ hne ↦ by simp [hne]) (fun h ↦ absurd hd h)]
+  · rw [Finset.sum_eq_single d (fun _ _ hne ↦ by simp [hne.symm]) (fun h ↦ absurd hd h)]
     simp only [↓reduceIte]
     have hdvd_i : ((r i).coeff d).den ∣ ∏ e ∈ (r i).support, ((r i).coeff e).den :=
       Finset.dvd_prod_of_mem _ hd
@@ -154,14 +151,14 @@ private theorem exists_clear_denom_poly_family {k : ℕ} (r : Fin (k + 1) → �
     have hden_ne : (((r i).coeff d).den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Rat.den_nz _)
     simp only [c, eq_intCast, Int.cast_mul, Int.cast_natCast, Nat.cast_div hdvd hden_ne]
     rw [div_mul_eq_mul_div, mul_div_assoc, Rat.num_div_den]
-  · rw [Finset.sum_eq_zero fun e he ↦ by simp [show e ≠ d from fun h ↦ hd (h ▸ he)],
+  · rw [Finset.sum_eq_zero fun e he ↦ by simp [show d ≠ e from fun h ↦ hd (h ▸ he)],
       Polynomial.notMem_support_iff.mp hd, map_zero, mul_zero]
 
 /-- An integer formal power series `f : ℤ⟦X⟧` is integer D-finite if and only if its image in
 `ℚ⟦X⟧` is D-finite over `ℚ`. -/
 theorem isIntDFinite_iff_isDFinite_rat (f : ℤ⟦X⟧) :
     IsIntDFinite f ↔ IsDFinite ℚ (map (Int.castRingHom ℚ) f) := by
-  rw [isIntDFinite_iff, isDFinite_iff_pRecursive]
+  rw [isIntDFinite_iff, isDFinite_iff_isPRecursive, TauCeti.isPRecursive_iff]
   constructor
   · -- Step 1: Reverse and shift a backward integer recurrence into a forward `ℚ`-P-recurrence.
     rintro ⟨k, p, hp0, hrec⟩
@@ -370,7 +367,7 @@ theorem isDFinite_subst_of_isAlgebraic {k K : Type*} [Field k] [Field K] [Algebr
   | add _ _ _ _ hx hz => rw [map_add]; exact M₀.add_mem hx hz
   | smul e x hx' hx =>
     have hleib : LaurentSeries.derivative K (e • x) =
-        (⟨LaurentSeries.derivative K (e : K⸨X⸩), hE_deriv e.1 e.2⟩ : E) • x +
+        (⟨LaurentSeries.derivative K (e : K⸨X⸩), hE_deriv e.val e.property⟩ : E) • x +
           e • LaurentSeries.derivative K x := by
       change LaurentSeries.derivative K ((e : K⸨X⸩) * x) =
         LaurentSeries.derivative K (e : K⸨X⸩) * x + (e : K⸨X⸩) * LaurentSeries.derivative K x
@@ -462,75 +459,7 @@ end IsIntDFinite
 
 end AlgebraicSubst
 
-/-! ### Part 3: Even, odd, shift, and `2^m`-progression extractions -/
-
-section Extractions
-
-section Defs
-
-variable {R S : Type*} [CommSemiring R] [CommSemiring S]
-
-/-- The even bisection `∑_{n ≥ 0} ([X^{2n}] f) Xⁿ` of a formal power series `f`. -/
-@[expose] noncomputable def evenExtract (f : R⟦X⟧) : R⟦X⟧ := mk fun n ↦ coeff (2 * n) f
-
-/-- Unfolding lemma for `PowerSeries.evenExtract`. -/
-theorem evenExtract_def (f : R⟦X⟧) : evenExtract f = mk fun n ↦ coeff (2 * n) f := rfl
-
-/-- Coefficient formula for `PowerSeries.evenExtract`. -/
-@[simp]
-theorem coeff_evenExtract (f : R⟦X⟧) (n : ℕ) : coeff n (evenExtract f) = coeff (2 * n) f :=
-  coeff_mk n _
-
-/-- The odd bisection `∑_{n ≥ 0} ([X^{2n + 1}] f) Xⁿ` of a formal power series `f`. -/
-@[expose] noncomputable def oddExtract (f : R⟦X⟧) : R⟦X⟧ := mk fun n ↦ coeff (2 * n + 1) f
-
-/-- Unfolding lemma for `PowerSeries.oddExtract`. -/
-theorem oddExtract_def (f : R⟦X⟧) : oddExtract f = mk fun n ↦ coeff (2 * n + 1) f := rfl
-
-/-- Coefficient formula for `PowerSeries.oddExtract`. -/
-@[simp]
-theorem coeff_oddExtract (f : R⟦X⟧) (n : ℕ) : coeff n (oddExtract f) = coeff (2 * n + 1) f :=
-  coeff_mk n _
-
-/-- Arithmetic-progression extraction `∑_{n ≥ 0} ([X^{d n + r}] f) Xⁿ` of a formal power series
-`f`. -/
-@[expose] noncomputable def arithExtract (d r : ℕ) (f : R⟦X⟧) : R⟦X⟧ :=
-  mk fun n ↦ coeff (d * n + r) f
-
-/-- Unfolding lemma for `PowerSeries.arithExtract`. -/
-theorem arithExtract_def (d r : ℕ) (f : R⟦X⟧) :
-    arithExtract d r f = mk fun n ↦ coeff (d * n + r) f := rfl
-
-/-- Coefficient formula for `PowerSeries.arithExtract`. -/
-@[simp]
-theorem coeff_arithExtract (d r : ℕ) (f : R⟦X⟧) (n : ℕ) :
-    coeff n (arithExtract d r f) = coeff (d * n + r) f :=
-  coeff_mk n _
-
-/-- `evenExtract f` is the arithmetic extraction with step `2` and remainder `0`. -/
-theorem evenExtract_eq_arithExtract (f : R⟦X⟧) : evenExtract f = arithExtract 2 0 f := by
-  ext n; simp
-
-/-- `oddExtract f` is the arithmetic extraction with step `2` and remainder `1`. -/
-theorem oddExtract_eq_arithExtract (f : R⟦X⟧) : oddExtract f = arithExtract 2 1 f := by
-  ext n; simp
-
-/-- `evenExtract` commutes with coefficientwise ring homomorphisms. -/
-theorem map_evenExtract (φ : R →+* S) (f : R⟦X⟧) :
-    map φ (evenExtract f) = evenExtract (map φ f) := by
-  ext n; simp
-
-/-- `oddExtract` commutes with coefficientwise ring homomorphisms. -/
-theorem map_oddExtract (φ : R →+* S) (f : R⟦X⟧) :
-    map φ (oddExtract f) = oddExtract (map φ f) := by
-  ext n; simp
-
-/-- `arithExtract` commutes with coefficientwise ring homomorphisms. -/
-theorem map_arithExtract (φ : R →+* S) (d r : ℕ) (f : R⟦X⟧) :
-    map φ (arithExtract d r f) = arithExtract d r (map φ f) := by
-  ext n; simp
-
-end Defs
+/-! ### Part 3: Even, odd, shift, and `2^m`-progression Cartier extractions -/
 
 section DFiniteExtractions
 
@@ -567,26 +496,23 @@ private theorem sum_fin_parity_subset {M : Type*} [AddCommMonoid M]
 
 namespace IsDFinite
 
-/-- Shifting a D-finite power series by one index preserves D-finiteness. -/
-theorem shift {k K : Type*} [Field k] [CommRing K] [Algebra k K] {f : K⟦X⟧}
-    (hf : IsDFinite k f) : IsDFinite k (arithExtract 1 1 f) := by
-  obtain ⟨r, q, hqr, hrec⟩ := isDFinite_iff_pRecursive.mp hf
-  refine isDFinite_iff_pRecursive.mpr ⟨r, fun i ↦ Polynomial.taylor 1 (q i),
-    (Polynomial.taylor_eq_zero 1 _).not.mpr hqr, fun n ↦ ?_⟩
-  rw [← hrec (n + 1)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Polynomial.taylor_eval, coeff_arithExtract, one_mul, Nat.cast_add, Nat.cast_one,
-    show n + (i : ℕ) + 1 = n + 1 + (i : ℕ) by omega]
+/-- Shifting a D-finite power series by `r` indices (`PowerSeries.cartier K 1 r`) preserves
+D-finiteness. -/
+theorem cartier_one {k K : Type*} [Field k] [CommRing K] [Algebra k K] {f : K⟦X⟧}
+    (hf : IsDFinite k f) (r : ℕ) : IsDFinite k (cartier K 1 r f) := by
+  convert hf.mk_coeff_add r using 1
+  ext n
+  simp [coeff_cartier]
 
-/-- Over a characteristic-zero base field `k`, the even bisection `evenExtract f` of a D-finite
-power series `f : K⟦X⟧` is D-finite over `k`. -/
-theorem evenExtract {k K : Type*} [Field k] [CharZero k] [CommRing K] [Algebra k K]
-    {f : K⟦X⟧} (hf : IsDFinite k f) : IsDFinite k (PowerSeries.evenExtract f) := by
+/-- Over a characteristic-zero base field `k`, the even bisection `PowerSeries.cartier K 2 0 f` of
+a D-finite power series `f : K⟦X⟧` is D-finite over `k`. -/
+theorem cartier_two_zero {k K : Type*} [Field k] [CharZero k] [CommRing K] [Algebra k K]
+    {f : K⟦X⟧} (hf : IsDFinite k f) : IsDFinite k (cartier K 2 0 f) := by
   -- Step 1: Isolate the even part `h(X) = (f(X) + f(-X)) / 2`, which remains D-finite.
   let h : K⟦X⟧ := ((Polynomial.C (2⁻¹ : k) : k[X]).map (algebraMap k K) : K⟦X⟧) *
     (f + rescale (algebraMap k K (-1)) f)
   have hh_df : IsDFinite k h :=
-    (isDFinite_polynomial k _).mul (hf.add (isDFinite_rescale (-1) hf))
+    (isDFinite_polynomial k _).mul (hf.add (hf.rescale (-1)))
   have hh_even : ∀ n : ℕ, coeff (2 * n) h = coeff (2 * n) f := fun n ↦ by
     dsimp only [h]
     rw [Polynomial.map_C, Polynomial.coe_C, coeff_C_mul, map_add, coeff_rescale, map_neg, map_one,
@@ -597,11 +523,11 @@ theorem evenExtract {k K : Type*} [Field k] [CharZero k] [CommRing K] [Algebra k
     rw [Polynomial.map_C, Polynomial.coe_C, coeff_C_mul, map_add, coeff_rescale, map_neg, map_one,
       Odd.neg_one_pow ⟨n, rfl⟩, neg_one_mul, add_neg_cancel, mul_zero]
   -- Step 2: Filter the P-recurrence for `h` by the parity of its order `r`.
-  obtain ⟨r, q, hqr, hrec⟩ := isDFinite_iff_pRecursive.mp hh_df
+  obtain ⟨r, q, hqr, hrec⟩ := TauCeti.isPRecursive_iff.mp (isDFinite_iff_isPRecursive.mp hh_df)
   rcases Nat.even_or_odd' r with ⟨s, rfl | rfl⟩
   · let p : Fin (s + 1) → k[X] := fun j ↦
       (q ⟨2 * (j : ℕ), by omega⟩).comp (Polynomial.C 2 * Polynomial.X + Polynomial.C 0)
-    refine isDFinite_iff_pRecursive.mpr ⟨s, p, ?_, fun n ↦ ?_⟩
+    refine isDFinite_iff_isPRecursive.mpr (TauCeti.isPRecursive_iff.mpr ⟨s, p, ?_, fun n ↦ ?_⟩)
     · exact comp_two_X_add_C_ne_zero (by simpa [Fin.last] using hqr) 0
     · rw [← hrec (2 * n)]
       symm
@@ -609,7 +535,7 @@ theorem evenExtract {k K : Type*} [Field k] [CharZero k] [CommRing K] [Algebra k
         (fun i ↦ (q i).eval ((2 * n : ℕ) : k) • coeff (2 * n + (i : ℕ)) h)]
       · refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [show 2 * n + (2 * (j : ℕ) + 0) = 2 * (n + (j : ℕ)) by omega,
-          hh_even, coeff_evenExtract]
+          hh_even, coeff_cartier]
         simp only [p, add_zero, Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_mul,
           Polynomial.eval_C, Polynomial.eval_X, Nat.cast_mul, Nat.cast_ofNat]
       · intro i hi
@@ -617,7 +543,7 @@ theorem evenExtract {k K : Type*} [Field k] [CharZero k] [CommRing K] [Algebra k
   · let p : Fin (s + 2) → k[X] :=
       Fin.cases 0 fun j : Fin (s + 1) ↦
         (q ⟨2 * (j : ℕ) + 1, by omega⟩).comp (Polynomial.C 2 * Polynomial.X + Polynomial.C 1)
-    refine isDFinite_iff_pRecursive.mpr ⟨s + 1, p, ?_, fun n ↦ ?_⟩
+    refine isDFinite_iff_isPRecursive.mpr (TauCeti.isPRecursive_iff.mpr ⟨s + 1, p, ?_, fun n ↦ ?_⟩)
     · change (q ⟨2 * s + 1, by omega⟩).comp (Polynomial.C 2 * Polynomial.X + Polynomial.C 1) ≠ 0
       exact comp_two_X_add_C_ne_zero (by simpa [Fin.last] using hqr) 1
     · rw [Fin.sum_univ_succ]
@@ -630,88 +556,78 @@ theorem evenExtract {k K : Type*} [Field k] [CharZero k] [CommRing K] [Algebra k
           (q i).eval ((2 * n + 1 : ℕ) : k) • coeff (2 * n + 1 + (i : ℕ)) h)]
       · refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [show 2 * n + 1 + (2 * (j : ℕ) + 1) = 2 * (n + ((j : ℕ) + 1)) by omega,
-          hh_even, coeff_evenExtract]
-        simp only [Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_mul,
+          hh_even, coeff_cartier]
+        simp only [add_zero, Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_mul,
           Polynomial.eval_C, Polynomial.eval_X, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat,
           Nat.cast_one]
       · intro i hi
         rw [show 2 * n + 1 + (i : ℕ) = 2 * (n + (i : ℕ) / 2) + 1 by omega, hh_odd, smul_zero]
 
-/-- Over a characteristic-zero base field `k`, the odd bisection `oddExtract f` of a D-finite
-power series `f : K⟦X⟧` is D-finite over `k`. -/
-theorem oddExtract {k K : Type*} [Field k] [CharZero k] [CommRing K] [Algebra k K]
-    {f : K⟦X⟧} (hf : IsDFinite k f) : IsDFinite k (PowerSeries.oddExtract f) := by
-  have heq : PowerSeries.oddExtract f = PowerSeries.evenExtract (arithExtract 1 1 f) := by
-    ext n; simp
+/-- Over a characteristic-zero base field `k`, the odd bisection `PowerSeries.cartier K 2 1 f` of
+a D-finite power series `f : K⟦X⟧` is D-finite over `k`. -/
+theorem cartier_two_one {k K : Type*} [Field k] [CharZero k] [CommRing K] [Algebra k K]
+    {f : K⟦X⟧} (hf : IsDFinite k f) : IsDFinite k (cartier K 2 1 f) := by
+  have heq : cartier K 2 1 f = cartier K 2 0 (cartier K 1 1 f) := by
+    ext n; simp [coeff_cartier]
   rw [heq]
-  exact hf.shift.evenExtract
+  exact (hf.cartier_one 1).cartier_two_zero
 
 /-- Over a characteristic-zero base field `k`, extracting coefficients along any arithmetic
-progression `n ↦ 2^m * n + r` preserves D-finiteness. -/
-theorem extract_two_pow_mul_add {k K : Type*} [Field k] [CharZero k] [CommRing K] [Algebra k K]
-    {f : K⟦X⟧} (hf : IsDFinite k f) (m r : ℕ) : IsDFinite k (arithExtract (2 ^ m) r f) := by
+progression `n ↦ 2^m * n + r` (`PowerSeries.cartier K (2 ^ m) r`) preserves D-finiteness. -/
+theorem cartier_two_pow {k K : Type*} [Field k] [CharZero k] [CommRing K] [Algebra k K]
+    {f : K⟦X⟧} (hf : IsDFinite k f) (m r : ℕ) : IsDFinite k (cartier K (2 ^ m) r f) := by
   induction m generalizing r f with
   | zero =>
     rw [pow_zero]
-    induction r with
-    | zero =>
-      have h10 : arithExtract 1 0 f = f := by ext n; simp
-      rwa [h10]
-    | succ r ihr =>
-      have hsucc : arithExtract 1 (r + 1) f = arithExtract 1 1 (arithExtract 1 r f) := by
-        ext n
-        simp only [coeff_arithExtract, one_mul]
-        exact congrArg (fun t ↦ coeff t f) (by omega)
-      rw [hsucc]
-      exact ihr.shift
+    exact hf.cartier_one r
   | succ m ihm =>
     rcases Nat.even_or_odd' r with ⟨s, rfl | rfl⟩
-    · have heq : arithExtract (2 ^ (m + 1)) (2 * s) f =
-          arithExtract (2 ^ m) s (PowerSeries.evenExtract f) := by
+    · have heq : cartier K (2 ^ (m + 1)) (2 * s) f =
+          cartier K (2 ^ m) s (cartier K 2 0 f) := by
         ext n
-        simp only [coeff_arithExtract, coeff_evenExtract]
+        simp only [coeff_cartier]
         exact congrArg (fun t ↦ coeff t f) (by rw [pow_succ]; ring)
       rw [heq]
-      exact ihm hf.evenExtract s
-    · have heq : arithExtract (2 ^ (m + 1)) (2 * s + 1) f =
-          arithExtract (2 ^ m) s (PowerSeries.oddExtract f) := by
+      exact ihm hf.cartier_two_zero s
+    · have heq : cartier K (2 ^ (m + 1)) (2 * s + 1) f =
+          cartier K (2 ^ m) s (cartier K 2 1 f) := by
         ext n
-        simp only [coeff_arithExtract, coeff_oddExtract]
+        simp only [coeff_cartier]
         exact congrArg (fun t ↦ coeff t f) (by rw [pow_succ]; ring)
       rw [heq]
-      exact ihm hf.oddExtract s
+      exact ihm hf.cartier_two_one s
 
 end IsDFinite
 
 namespace IsIntDFinite
 
-/-- The even bisection of an integer D-finite power series is integer D-finite. -/
-protected theorem evenExtract {f : ℤ⟦X⟧} (hf : IsIntDFinite f) :
-    IsIntDFinite (PowerSeries.evenExtract f) :=
+/-- The even bisection `PowerSeries.cartier ℤ 2 0` of an integer D-finite power series is integer
+D-finite. -/
+theorem cartier_two_zero {f : ℤ⟦X⟧} (hf : IsIntDFinite f) :
+    IsIntDFinite (cartier ℤ 2 0 f) :=
   (isIntDFinite_iff_isDFinite_rat _).mpr <| by
-    rw [map_evenExtract]
-    exact ((isIntDFinite_iff_isDFinite_rat f).mp hf).evenExtract
+    rw [map_cartier]
+    exact ((isIntDFinite_iff_isDFinite_rat f).mp hf).cartier_two_zero
 
-/-- The odd bisection of an integer D-finite power series is integer D-finite. -/
-protected theorem oddExtract {f : ℤ⟦X⟧} (hf : IsIntDFinite f) :
-    IsIntDFinite (PowerSeries.oddExtract f) :=
+/-- The odd bisection `PowerSeries.cartier ℤ 2 1` of an integer D-finite power series is integer
+D-finite. -/
+theorem cartier_two_one {f : ℤ⟦X⟧} (hf : IsIntDFinite f) :
+    IsIntDFinite (cartier ℤ 2 1 f) :=
   (isIntDFinite_iff_isDFinite_rat _).mpr <| by
-    rw [map_oddExtract]
-    exact ((isIntDFinite_iff_isDFinite_rat f).mp hf).oddExtract
+    rw [map_cartier]
+    exact ((isIntDFinite_iff_isDFinite_rat f).mp hf).cartier_two_one
 
-/-- Extracting coefficients along any progression `n ↦ 2^m * n + r` preserves integer
-D-finiteness. -/
-theorem extract_two_pow_mul_add {f : ℤ⟦X⟧} (hf : IsIntDFinite f) (m r : ℕ) :
-    IsIntDFinite (arithExtract (2 ^ m) r f) :=
+/-- Extracting coefficients along any progression `n ↦ 2^m * n + r`
+(`PowerSeries.cartier ℤ (2 ^ m) r`) preserves integer D-finiteness. -/
+theorem cartier_two_pow {f : ℤ⟦X⟧} (hf : IsIntDFinite f) (m r : ℕ) :
+    IsIntDFinite (cartier ℤ (2 ^ m) r f) :=
   (isIntDFinite_iff_isDFinite_rat _).mpr <| by
-    rw [map_arithExtract]
-    exact ((isIntDFinite_iff_isDFinite_rat f).mp hf).extract_two_pow_mul_add m r
+    rw [map_cartier]
+    exact ((isIntDFinite_iff_isDFinite_rat f).mp hf).cartier_two_pow m r
 
 end IsIntDFinite
 
 end DFiniteExtractions
-
-end Extractions
 
 /-! ### Part 4: Garrabrant–Pak mod-2 subword complexity bound -/
 
@@ -963,7 +879,7 @@ private theorem oneSidedComplexity_le_of_modTwo_periodic_recurrence (w : ℕ →
   have hA_card : ∀ r : Fin P, (A r).ncard ≤ 2 ^ (L - (L - k) / P) := by
     intro r
     let proj : List (ZMod 2) → ({t : Fin L // t ∉ D r} → ZMod 2) :=
-      fun u t ↦ u.getD (t.1 : ℕ) 0
+      fun u t ↦ u.getD (t.val : ℕ) 0
     have hinj : Set.InjOn proj (A r) := by
       rintro u ⟨a, ha, rfl⟩ v ⟨b, hb, rfl⟩ hproj
       refine huniq r a b ha hb fun t ht ↦ ?_
@@ -1096,9 +1012,9 @@ theorem isIntDFinite_geomInt : IsIntDFinite geomInt :=
   ⟨1, ![1, -1], by simp, fun n _ ↦ by
     simp [Fin.sum_univ_two]⟩
 
-/-- `geomInt` is fixed by the even bisection `evenExtract`. -/
-theorem evenExtract_geomInt : evenExtract geomInt = geomInt := by
-  ext n; simp
+/-- `geomInt` is fixed by the even bisection `PowerSeries.cartier ℤ 2 0`. -/
+theorem cartier_two_zero_geomInt : cartier ℤ 2 0 geomInt = geomInt := by
+  ext n; simp [coeff_cartier]
 
 /-- The modulo-2 coefficient sequence of `geomInt` has subword complexity identically `1`. -/
 theorem oneSidedComplexity_modTwo_geomInt (n : ℕ) :

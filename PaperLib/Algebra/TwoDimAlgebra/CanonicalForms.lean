@@ -34,6 +34,11 @@ equivalences, and complete pairwise non-isomorphism (uniqueness) theorems in all
     `CanonicalFormCharThree.SameClass`, `CanonicalFormCharThree.algEquiv_of_sameClass`,
     `CanonicalFormCharThree.sameClass_of_algEquiv`,
     `CanonicalFormCharThree.nonempty_algEquiv_iff_sameClass`
+
+## References
+
+* U. Bekbaev, *On finite dimensional algebras with only trivial derivations(automorphisms) and
+  simple algebras*, arXiv:2403.15104 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

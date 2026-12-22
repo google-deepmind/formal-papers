@@ -51,6 +51,12 @@ Poisson jump-driven stochastic differential equations on real Banach spaces:
 * `ProbabilityTheory.integral_indicator_ge_one_exp_mul`,
   `ProbabilityTheory.integral_indicator_ge_two_exp_mul`,
   `ProbabilityTheory.tendsto_poisson_tail_exp_div`.
+
+## References
+
+* Marc Weber, John Paul Strachan, Christian Ebenbauer, *A Poisson Jump-driven SDE Approach to
+  Distributed Gradient Descent with Sparse Communication*, arXiv:2511.06379 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,13 +91,16 @@ private lemma jumpTimeSeq_congr_of_le {M₁ M₂ : ℝ≥0 → ℕ} {t₀ t : �
 families agree at $\omega$ on $[0, t]$ and $t_0 \le t$, their flows coincide at $(t, \omega)$. -/
 theorem multiPoissonJumpSDEFlow_congr_of_le {Ω E κ : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] [Finite κ]
-    (f : ℝ → E → E) (g : κ → ℝ → E → E) (N₁ N₂ : κ → ℝ≥0 → Ω → ℕ)
+    {f : ℝ → E → E} (hfc : ∀ x : E, Continuous fun s ↦ f s x)
+    {Lf : ℝ≥0} (hf_lip : ∀ s : ℝ, LipschitzWith Lf (f s))
+    (g : κ → ℝ → E → E) (N₁ N₂ : κ → ℝ≥0 → Ω → ℕ)
     {t₀ t : ℝ≥0} (ht₀t : t₀ ≤ t) (x₀ : E) {ω : Ω}
     (hN : ∀ k : κ, ∀ s ≤ t, N₁ k s ω = N₂ k s ω) :
     multiPoissonJumpSDEFlow f g N₁ t₀ x₀ t ω = multiPoissonJumpSDEFlow f g N₂ t₀ x₀ t ω := by
   classical
   let _ : Fintype κ := Fintype.ofFinite κ
-  rw [multiPoissonJumpSDEFlow_def, multiPoissonJumpSDEFlow_def, ite_eq_left ht₀t, ite_eq_left ht₀t]
+  rw [multiPoissonJumpSDEFlow_def hfc hf_lip, multiPoissonJumpSDEFlow_def hfc hf_lip,
+    ite_eq_left ht₀t, ite_eq_left ht₀t]
   dsimp only
   have hM : ∀ s ≤ t, (∑ k : κ, N₁ k s ω) = ∑ k : κ, N₂ k s ω := fun s hs ↦
     Finset.sum_congr rfl fun k _ ↦ hN k s hs
@@ -106,25 +115,31 @@ theorem multiPoissonJumpSDEFlow_congr_of_le {Ω E κ : Type*} [NormedAddCommGrou
         let _ := Classical.propDecidable
         if h : ∃ k : κ, ∀ s < jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t (i + 1),
             N₁ k s ω < N₁ k (jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t (i + 1)) ω then
-          timeDepODEFlow f (jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t i : ℝ) xi
+          ODE.nonautonomousSolution f hfc hf_lip
+              (jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t i : ℝ) xi
               (jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t (i + 1) : ℝ) +
             g h.choose (jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t (i + 1) : ℝ)
-              (timeDepODEFlow f (jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t i : ℝ) xi
+              (ODE.nonautonomousSolution f hfc hf_lip
+                (jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t i : ℝ) xi
                 (jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t (i + 1) : ℝ))
         else
-          timeDepODEFlow f (jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t i : ℝ) xi
+          ODE.nonautonomousSolution f hfc hf_lip
+            (jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t i : ℝ) xi
             (jumpTimeSeq (fun s ↦ ∑ k : κ, N₁ k s ω) t₀ t (i + 1) : ℝ)) j =
       @Nat.rec (fun _ ↦ E) x₀ (fun i xi ↦
         let _ := Classical.propDecidable
         if h : ∃ k : κ, ∀ s < jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t (i + 1),
             N₂ k s ω < N₂ k (jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t (i + 1)) ω then
-          timeDepODEFlow f (jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t i : ℝ) xi
+          ODE.nonautonomousSolution f hfc hf_lip
+              (jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t i : ℝ) xi
               (jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t (i + 1) : ℝ) +
             g h.choose (jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t (i + 1) : ℝ)
-              (timeDepODEFlow f (jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t i : ℝ) xi
+              (ODE.nonautonomousSolution f hfc hf_lip
+                (jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t i : ℝ) xi
                 (jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t (i + 1) : ℝ))
         else
-          timeDepODEFlow f (jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t i : ℝ) xi
+          ODE.nonautonomousSolution f hfc hf_lip
+            (jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t i : ℝ) xi
             (jumpTimeSeq (fun s ↦ ∑ k : κ, N₂ k s ω) t₀ t (i + 1) : ℝ)) j := by
     intro j
     induction j with
@@ -143,7 +158,7 @@ theorem multiPoissonJumpSDEFlow_congr_of_le {Ω E κ : Type*} [NormedAddCommGrou
       · have h2 : ∃ k : κ, ∀ s < τ₂, N₂ k s ω < N₂ k τ₂ ω := hpred ▸ h1
         rw [dite_eq_left h1, dite_eq_left h2]
         have hch : h1.choose = h2.choose := by
-          let sel : {P : κ → Prop // ∃ k, P k} → κ := fun p ↦ p.2.choose
+          let sel : {P : κ → Prop // ∃ k, P k} → κ := fun p ↦ p.property.choose
           have hsub : (⟨fun k ↦ ∀ s < τ₂, N₁ k s ω < N₁ k τ₂ ω, h1⟩ :
               {P : κ → Prop // ∃ k, P k}) =
               ⟨fun k ↦ ∀ s < τ₂, N₂ k s ω < N₂ k τ₂ ω, h2⟩ := Subtype.ext hpred
@@ -153,7 +168,7 @@ theorem multiPoissonJumpSDEFlow_congr_of_le {Ω E κ : Type*} [NormedAddCommGrou
         rw [dite_eq_right h1, dite_eq_right h2]
   rw [hm]
   rw [hτ ((∑ k : κ, N₂ k t ω) - (∑ k : κ, N₂ k t₀ ω))]
-  exact congrArg (fun z ↦ timeDepODEFlow f _ z (t : ℝ))
+  exact congrArg (fun z ↦ ODE.nonautonomousSolution f hfc hf_lip _ z (t : ℝ))
     (hrec ((∑ k : κ, N₂ k t ω) - (∑ k : κ, N₂ k t₀ ω)))
 
 /-- Existence of an $\mathcal{F}_t$-measurable modification agreeing $P$-almost surely with
@@ -254,9 +269,9 @@ theorem exists_filtered_measurable_flow_ae_eq {Ω E κ : Type*} {mΩ : Measurabl
     · refine ⟨1, zero_lt_one, fun u _ (hsu : s < u) ↦ ?_⟩
       simp only [N', hts, ite_true, hts.trans hsu.le]
     · set v := ⨅ q : Option ℚ, if s < idx q then f₀ k q ω else ⊤
-      let m_fn : {q : Option ℚ // s < idx q} → ℕ := fun q ↦ (hf₀_nat k q.1 ω).choose
-      have hm_fn : ∀ q : {q : Option ℚ // s < idx q}, f₀ k q.1 ω = (m_fn q : ENNReal) :=
-        fun q ↦ (hf₀_nat k q.1 ω).choose_spec.2
+      let m_fn : {q : Option ℚ // s < idx q} → ℕ := fun q ↦ (hf₀_nat k q.val ω).choose
+      have hm_fn : ∀ q : {q : Option ℚ // s < idx q}, f₀ k q.val ω = (m_fn q : ENNReal) :=
+        fun q ↦ (hf₀_nat k q.val ω).choose_spec.2
       let S : Set ℕ := Set.range m_fn
       have hS_ne : S.Nonempty := ⟨m_fn ⟨none, lt_of_not_ge hts⟩, ⟨_, rfl⟩⟩
       obtain ⟨⟨q₁, hsq₁⟩, hmq₁⟩ := Nat.sInf_mem hS_ne
@@ -295,7 +310,11 @@ theorem exists_filtered_measurable_flow_ae_eq {Ω E κ : Type*} {mΩ : Measurabl
         Monotone (fun s ↦ N k s ω) ∧ IsRightContinuous (fun s ↦ N k s ω) :=
       ae_all_iff.mpr fun k ↦ ((hN.coord k).mono_ae).and (hN.coord k).rightContinuous_ae
     filter_upwards [hall] with ω hω
-    refine multiPoissonJumpSDEFlow_congr_of_le f g N' N ht₀t x₀ fun k s hs ↦ ?_
+    have hfc : ∀ x : E, Continuous fun s ↦ f s x := fun x ↦
+      hf_cont.comp (continuous_id.prodMk continuous_const)
+    have hf_lip' : ∀ s : ℝ, LipschitzWith Lf (f s) := fun s ↦
+      LipschitzWith.of_dist_le_mul fun x y ↦ by simpa only [dist_eq_norm] using hf_lip s x y
+    refine multiPoissonJumpSDEFlow_congr_of_le hfc hf_lip' g N' N ht₀t x₀ fun k s hs ↦ ?_
     obtain ⟨hm, hrc⟩ := hω k
     have hf₀_eq : ∀ q : Option ℚ, f₀ k q ω = (N k (idx q) ω : ENNReal) := fun q ↦ by
       refine le_antisymm ?_ ?_
@@ -317,7 +336,7 @@ theorem exists_filtered_measurable_flow_ae_eq {Ω E κ : Type*} {mΩ : Measurabl
         (show (s : ℝ) < min (t : ℝ) ((s : ℝ) + δ) from lt_min (NNReal.coe_lt_coe.mpr hst)
           (by linarith))
       let qnn : ℝ≥0 := Real.toNNReal (q : ℝ)
-      have hqnn_coe : (qnn : ℝ) = (q : ℝ) := Real.coe_toNNReal _ (le_trans s.2 hq_gt.le)
+      have hqnn_coe : (qnn : ℝ) = (q : ℝ) := Real.coe_toNNReal _ (le_trans s.val_nonneg hq_gt.le)
       have hs_lt_q : s < idx (some q) := lt_min (NNReal.coe_lt_coe.mp (hqnn_coe.symm ▸ hq_gt)) hst
       have hidx_eq : idx (some q) = qnn := min_eq_left (NNReal.coe_le_coe.mp
         (hqnn_coe.symm ▸ (hq_lt.trans_le (min_le_left _ _)).le))

@@ -78,6 +78,8 @@ formal Laplacian `WeightedGraph.weightedFormalLaplacian`, and finite Dirichlet h
 - R. K. Wojciechowski, *Stochastic completeness of graphs*, Ph.D. thesis, CUNY, 2008.
 - M. Keller, D. Lenz, and R. K. Wojciechowski, *Graphs and Discrete Dirichlet Spaces*,
   Grundlehren der mathematischen Wissenschaften 358, Springer, 2021.
+* Andrea Adriani, Alberto G. Setti, *The $ L^1 $-Liouville property on graphs*, arXiv:2305.01300
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -349,13 +351,13 @@ theorem nonneg_of_weightedFormalLaplacian_nonneg_on (hb : IsGraphWeight b)
     linarith
   have hwalk : ∀ {p q : (S : Set X)},
       ((supportGraph b hb).induce (S : Set X)).Walk p q →
-      u p.1 = u x_min → u q.1 = u x_min := by
+      u p.val = u x_min → u q.val = u x_min := by
     intro p q w
     induction w with
     | nil => exact id
     | @cons p r q hadj w' ih =>
       intro hp
-      exact ih (hstep p.2 hp hadj)
+      exact ih (hstep p.property hp hadj)
   obtain ⟨hx_min', y, hy, z, hzS, ⟨w⟩, hadj_yz⟩ := hexit x_min hx_min
   have huy : u y = u x_min := hwalk w rfl
   have huz : u z = u x_min := hstep hy huy hadj_yz
@@ -408,13 +410,13 @@ theorem pos_of_nonneg_of_weightedFormalLaplacian_nonneg_on (hb : IsGraphWeight b
     have hzero := (mul_eq_zero.mp (hall_zero w ((hfin a).mem_toFinset.mpr hbaw))).resolve_left hbaw
     linarith
   have hwalk : ∀ {p q : (S : Set X)},
-      ((supportGraph b hb).induce (S : Set X)).Walk p q → u p.1 = 0 → u q.1 = 0 := by
+      ((supportGraph b hb).induce (S : Set X)).Walk p q → u p.val = 0 → u q.val = 0 := by
     intro p q w
     induction w with
     | nil => exact id
     | @cons p r q hadj w' ih =>
       intro hp
-      exact ih (hstep p.2 hp ((supportGraph_adj b hb p.1 r.1).mp hadj).ne')
+      exact ih (hstep p.property hp ((supportGraph_adj b hb p.val r.val).mp hadj).ne')
   intro x hx
   refine lt_of_le_of_ne (hu0 x hx) fun hx0 ↦ ?_
   have hallS : ∀ y ∈ S, u y = 0 := fun y hy ↦ by
@@ -451,24 +453,24 @@ $Q_S(x, x) = -\deg_{b, m}(x)$ and $Q_S(x, y) = b(x, y) / m(x)$ for $x \ne y$. -/
     Matrix S S ℝ := by
   classical
   exact Matrix.of fun x y : S ↦
-    if x = y then -normWeightedDegree b m x.1 else b x.1 y.1 / m x.1
+    if x = y then -normWeightedDegree b m x.val else b x.val y.val / m x.val
 
 lemma dirichletGenMatrix_def (b : X → X → ℝ) (m : X → ℝ) (S : Finset X) :
     dirichletGenMatrix b m S = by
       classical
       exact Matrix.of fun x y : S ↦
-        if x = y then -normWeightedDegree b m x.1 else b x.1 y.1 / m x.1 :=
+        if x = y then -normWeightedDegree b m x.val else b x.val y.val / m x.val :=
   rfl
 
 @[simp, grind =]
 lemma dirichletGenMatrix_apply_self (b : X → X → ℝ) (m : X → ℝ) (S : Finset X) (x : S) :
-    dirichletGenMatrix b m S x x = -normWeightedDegree b m x.1 := by
+    dirichletGenMatrix b m S x x = -normWeightedDegree b m x.val := by
   classical simp [dirichletGenMatrix_def]
 
 @[simp, grind =]
 lemma dirichletGenMatrix_apply_ne (b : X → X → ℝ) (m : X → ℝ) (S : Finset X) {x y : S}
     (hxy : x ≠ y) :
-    dirichletGenMatrix b m S x y = b x.1 y.1 / m x.1 := by
+    dirichletGenMatrix b m S x y = b x.val y.val / m x.val := by
   classical simp [dirichletGenMatrix_def, hxy]
 
 /-- The finite Dirichlet generator matrix $Q_S$ is Metzler whenever $b \ge 0$ and $m > 0$. -/
@@ -477,7 +479,7 @@ theorem isMetzler_dirichletGenMatrix {b : X → X → ℝ} (hb : IsGraphWeight b
     (dirichletGenMatrix b m S).IsMetzler := by
   intro x y hxy
   rw [dirichletGenMatrix_apply_ne b m S hxy]
-  exact div_nonneg (hb.nonneg x.1 y.1) (hm x.1).le
+  exact div_nonneg (hb.nonneg x.val y.val) (hm x.val).le
 
 /-- The uniformized transition matrix $P_{S, \Lambda} = I + \Lambda^{-1} Q_S$ on $S$. -/
 @[expose] noncomputable def uniformizedMatrix (b : X → X → ℝ) (m : X → ℝ) (S : Finset X) (Λ : ℝ) :
@@ -493,7 +495,7 @@ lemma uniformizedMatrix_def (b : X → X → ℝ) (m : X → ℝ) (S : Finset X)
 
 @[simp, grind =]
 lemma uniformizedMatrix_apply_self (b : X → X → ℝ) (m : X → ℝ) (S : Finset X) (Λ : ℝ) (x : S) :
-    uniformizedMatrix b m S Λ x x = 1 - normWeightedDegree b m x.1 / Λ := by
+    uniformizedMatrix b m S Λ x x = 1 - normWeightedDegree b m x.val / Λ := by
   classical
   rw [uniformizedMatrix_def, Matrix.add_apply, Matrix.one_apply_eq, Matrix.smul_apply, smul_eq_mul,
     dirichletGenMatrix_apply_self]
@@ -502,7 +504,7 @@ lemma uniformizedMatrix_apply_self (b : X → X → ℝ) (m : X → ℝ) (S : Fi
 @[simp, grind =]
 lemma uniformizedMatrix_apply_ne (b : X → X → ℝ) (m : X → ℝ) (S : Finset X) (Λ : ℝ) {x y : S}
     (hxy : x ≠ y) :
-    uniformizedMatrix b m S Λ x y = b x.1 y.1 / (Λ * m x.1) := by
+    uniformizedMatrix b m S Λ x y = b x.val y.val / (Λ * m x.val) := by
   classical
   rw [uniformizedMatrix_def, Matrix.add_apply, Matrix.one_apply_ne hxy, zero_add, Matrix.smul_apply,
     smul_eq_mul, dirichletGenMatrix_apply_ne b m S hxy]
@@ -518,9 +520,9 @@ theorem isEntrywiseNonneg_uniformizedMatrix {b : X → X → ℝ} (hb : IsGraphW
   by_cases hxy : x = y
   · subst hxy
     rw [uniformizedMatrix_apply_self, sub_nonneg]
-    exact (div_le_one hΛ).mpr (hdeg x.1 x.2)
+    exact (div_le_one hΛ).mpr (hdeg x.val x.property)
   · rw [uniformizedMatrix_apply_ne b m S Λ hxy]
-    exact div_nonneg (hb.nonneg x.1 y.1) (mul_nonneg hΛ.le (hm x.1).le)
+    exact div_nonneg (hb.nonneg x.val y.val) (mul_nonneg hΛ.le (hm x.val).le)
 
 /-- Every row sum of $P_{S, \Lambda}$ is at most $1$ whenever $\Lambda > 0$. -/
 theorem uniformizedMatrix_rowSum_le_one {b : X → X → ℝ} (hb : IsGraphWeight b) {m : X → ℝ}
@@ -528,25 +530,25 @@ theorem uniformizedMatrix_rowSum_le_one {b : X → X → ℝ} (hb : IsGraphWeigh
     ∑ v : S, uniformizedMatrix b m S Λ u v ≤ 1 := by
   classical
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u), uniformizedMatrix_apply_self,
-    normWeightedDegree_apply, div_div, mul_comm (m u.1) Λ]
+    normWeightedDegree_apply, div_div, mul_comm (m u.val) Λ]
   have hoff : ∑ v ∈ Finset.univ.erase u, uniformizedMatrix b m S Λ u v =
-      (∑ v ∈ S, b u.1 v) / (Λ * m u.1) := by
+      (∑ v ∈ S, b u.val v) / (Λ * m u.val) := by
     calc ∑ v ∈ Finset.univ.erase u, uniformizedMatrix b m S Λ u v
-        = ∑ v ∈ Finset.univ.erase u, b u.1 v.1 / (Λ * m u.1) :=
+        = ∑ v ∈ Finset.univ.erase u, b u.val v.val / (Λ * m u.val) :=
           Finset.sum_congr rfl fun v hv ↦
             uniformizedMatrix_apply_ne b m S Λ (Finset.ne_of_mem_erase hv).symm
-      _ = ∑ v : S, b u.1 v.1 / (Λ * m u.1) := by
+      _ = ∑ v : S, b u.val v.val / (Λ * m u.val) := by
           refine Finset.sum_subset (Finset.erase_subset _ _) fun v _ hv ↦ ?_
           have hvu : v = u := by
             by_contra hne; exact hv (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ v⟩)
           subst hvu; rw [hb.diag, zero_div]
-      _ = (∑ v ∈ S, b u.1 v) / (Λ * m u.1) := by
-          rw [← Finset.sum_div, Finset.sum_coe_sort S (fun v ↦ b u.1 v)]
+      _ = (∑ v ∈ S, b u.val v) / (Λ * m u.val) := by
+          rw [← Finset.sum_div, Finset.sum_coe_sort S (fun v ↦ b u.val v)]
   rw [hoff]
-  have hle : ∑ v ∈ S, b u.1 v ≤ weightedDegree b u.1 := by
+  have hle : ∑ v ∈ S, b u.val v ≤ weightedDegree b u.val := by
     rw [weightedDegree_def]
-    exact (hb.summable u.1).sum_le_tsum S fun v _ ↦ hb.nonneg u.1 v
-  have hdiv := div_le_div_of_nonneg_right hle (mul_pos hΛ (hm u.1)).le
+    exact (hb.summable u.val).sum_le_tsum S fun v _ ↦ hb.nonneg u.val v
+  have hdiv := div_le_div_of_nonneg_right hle (mul_pos hΛ (hm u.val)).le
   linarith
 
 /-- Every row sum of $P_{S, \Lambda}^n$ is at most $1$ whenever $\Lambda > 0$ bounds
@@ -581,12 +583,12 @@ $S_1 \subseteq S_2$. -/
 theorem uniformizedMatrix_le_of_subset {b : X → X → ℝ} {m : X → ℝ}
     {S₁ S₂ : Finset X} (hsub : S₁ ⊆ S₂) (Λ : ℝ) (x y : S₁) :
     uniformizedMatrix b m S₁ Λ x y =
-      uniformizedMatrix b m S₂ Λ ⟨x.1, hsub x.2⟩ ⟨y.1, hsub y.2⟩ := by
+      uniformizedMatrix b m S₂ Λ ⟨x.val, hsub x.property⟩ ⟨y.val, hsub y.property⟩ := by
   by_cases hxy : x = y
   · subst hxy
     simp [uniformizedMatrix_apply_self]
-  · have hxy' : (⟨x.1, hsub x.2⟩ : S₂) ≠ ⟨y.1, hsub y.2⟩ := fun h ↦
-      hxy (Subtype.ext congr(($h).1))
+  · have hxy' : (⟨x.val, hsub x.property⟩ : S₂) ≠ ⟨y.val, hsub y.property⟩ := fun h ↦
+      hxy (Subtype.ext congr(($h).val))
     rw [uniformizedMatrix_apply_ne b m S₁ Λ hxy, uniformizedMatrix_apply_ne b m S₂ Λ hxy']
 
 /-- Entrywise monotonicity of powers $P_{S_1, \Lambda}^n \le P_{S_2, \Lambda}^n$ for
@@ -595,7 +597,7 @@ theorem uniformizedMatrix_pow_le_of_subset [DecidableEq X] {b : X → X → ℝ}
     {m : X → ℝ} (hm : ∀ x, 0 < m x) {S₁ S₂ : Finset X} (hsub : S₁ ⊆ S₂) {Λ : ℝ} (hΛ : 0 < Λ)
     (hdeg : ∀ x ∈ S₂, normWeightedDegree b m x ≤ Λ) (n : ℕ) (x y : S₁) :
     (uniformizedMatrix b m S₁ Λ ^ n) x y ≤
-      (uniformizedMatrix b m S₂ Λ ^ n) ⟨x.1, hsub x.2⟩ ⟨y.1, hsub y.2⟩ := by
+      (uniformizedMatrix b m S₂ Λ ^ n) ⟨x.val, hsub x.property⟩ ⟨y.val, hsub y.property⟩ := by
   have hnn1 := isEntrywiseNonneg_uniformizedMatrix hb hm hΛ fun x hx ↦ hdeg x (hsub hx)
   have hnn2 := isEntrywiseNonneg_uniformizedMatrix hb hm hΛ hdeg
   induction n generalizing x y with
@@ -603,68 +605,28 @@ theorem uniformizedMatrix_pow_le_of_subset [DecidableEq X] {b : X → X → ℝ}
     rw [pow_zero, pow_zero]
     by_cases hxy : x = y
     · subst hxy; simp
-    · have hxy' : (⟨x.1, hsub x.2⟩ : S₂) ≠ ⟨y.1, hsub y.2⟩ := fun h ↦
-        hxy (Subtype.ext congr(($h).1))
+    · have hxy' : (⟨x.val, hsub x.property⟩ : S₂) ≠ ⟨y.val, hsub y.property⟩ := fun h ↦
+        hxy (Subtype.ext congr(($h).val))
       rw [Matrix.one_apply_ne hxy, Matrix.one_apply_ne hxy']
   | succ k ih =>
     rw [pow_succ, pow_succ, Matrix.mul_apply, Matrix.mul_apply]
-    let f : S₁ → S₂ := fun z ↦ ⟨z.1, hsub z.2⟩
-    have hf_inj : Function.Injective f := fun a b h ↦ Subtype.ext congr(($h).1)
+    let f : S₁ → S₂ := fun z ↦ ⟨z.val, hsub z.property⟩
+    have hf_inj : Function.Injective f := fun a b h ↦ Subtype.ext congr(($h).val)
     calc ∑ z : S₁, (uniformizedMatrix b m S₁ Λ ^ k) x z * uniformizedMatrix b m S₁ Λ z y
         ≤ ∑ z : S₁,
-            (uniformizedMatrix b m S₂ Λ ^ k) ⟨x.1, hsub x.2⟩ ⟨z.1, hsub z.2⟩ *
-              uniformizedMatrix b m S₂ Λ ⟨z.1, hsub z.2⟩ ⟨y.1, hsub y.2⟩ := by
+            (uniformizedMatrix b m S₂ Λ ^ k) ⟨x.val, hsub x.property⟩ ⟨z.val, hsub z.property⟩ *
+              uniformizedMatrix b m S₂ Λ ⟨z.val, hsub z.property⟩ ⟨y.val, hsub y.property⟩ := by
           refine Finset.sum_le_sum fun z _ ↦ ?_
           rw [← uniformizedMatrix_le_of_subset hsub Λ z y]
           exact mul_le_mul_of_nonneg_right (ih x z) (hnn1 z y)
       _ = ∑ w ∈ Finset.univ.image f,
-            (uniformizedMatrix b m S₂ Λ ^ k) ⟨x.1, hsub x.2⟩ w *
-              uniformizedMatrix b m S₂ Λ w ⟨y.1, hsub y.2⟩ := by
+            (uniformizedMatrix b m S₂ Λ ^ k) ⟨x.val, hsub x.property⟩ w *
+              uniformizedMatrix b m S₂ Λ w ⟨y.val, hsub y.property⟩ := by
           rw [Finset.sum_image (fun a _ b _ h ↦ hf_inj h)]
       _ ≤ ∑ w : S₂,
-            (uniformizedMatrix b m S₂ Λ ^ k) ⟨x.1, hsub x.2⟩ w *
-              uniformizedMatrix b m S₂ Λ w ⟨y.1, hsub y.2⟩ :=
+            (uniformizedMatrix b m S₂ Λ ^ k) ⟨x.val, hsub x.property⟩ w *
+              uniformizedMatrix b m S₂ Λ w ⟨y.val, hsub y.property⟩ :=
           Finset.sum_le_univ_sum_of_nonneg fun w ↦ mul_nonneg ((hnn2.pow k) _ _) (hnn2 _ _)
-
-/-- Bridge identifying `Matrix n n ℝ` with `(n → ℝ) →L[ℝ] (n → ℝ)` to transfer `expSeries` sums. -/
-private noncomputable def matrixEndCLM (n : Type*) [Fintype n] [DecidableEq n] :
-    Matrix n n ℝ ≃ₐ[ℝ] ((n → ℝ) →L[ℝ] (n → ℝ)) where
-  toFun A := (Matrix.toLin' A).toContinuousLinearMap
-  invFun T := LinearMap.toMatrix' T.toLinearMap
-  left_inv A := LinearMap.toMatrix'_toLin' A
-  right_inv T := by
-    ext x i
-    change (Matrix.toLin' (LinearMap.toMatrix' T.toLinearMap) x) i = T x i
-    rw [Matrix.toLin'_toMatrix']
-    rfl
-  map_mul' A B := by
-    ext x i
-    change (Matrix.toLin' (A * B) x) i = (Matrix.toLin' A (Matrix.toLin' B x)) i
-    rw [Matrix.toLin'_mul]
-    rfl
-  map_add' A B := by
-    ext x i
-    change (Matrix.toLin' (A + B) x) i = (Matrix.toLin' A x) i + (Matrix.toLin' B x) i
-    simp
-  commutes' c := by
-    ext x i
-    change (Matrix.toLin' (algebraMap ℝ (Matrix n n ℝ) c) x) i =
-      (algebraMap ℝ ((n → ℝ) →L[ℝ] (n → ℝ)) c x) i
-    simp [Algebra.algebraMap_eq_smul_one]
-
-private lemma matrixEndCLM_symm_continuous (n : Type*) [Fintype n] [DecidableEq n] :
-    Continuous (matrixEndCLM n).symm := by
-  refine continuous_matrix fun i j ↦ ?_
-  have h : (fun T : (n → ℝ) →L[ℝ] (n → ℝ) ↦ (matrixEndCLM n).symm T i j) =
-      fun T ↦ T (Pi.single j 1) i := by
-    funext T
-    have happly : ∀ A : Matrix n n ℝ, matrixEndCLM n A (Pi.single j 1) i = A i j := fun A ↦ by
-      change (A *ᵥ Pi.single j 1) i = A i j
-      rw [Matrix.mulVec_single_one]
-      rfl
-    rw [← happly ((matrixEndCLM n).symm T), AlgEquiv.apply_symm_apply]
-  rw [h]
-  exact (continuous_apply i).comp (ContinuousLinearMap.apply ℝ (n → ℝ) (Pi.single j 1)).continuous
 
 /-- Uniformized Poisson series expansion of `exp (t • Q_S)`:
 $\exp(t Q_S)(x, y) = \sum_{n = 0}^\infty e^{-t \Lambda} \frac{(t \Lambda)^n}{n!}
@@ -691,40 +653,14 @@ theorem hasSum_exp_smul_dirichletGenMatrix_uniformized [DecidableEq X] (b : X �
       Real.exp (-(t * Λ)) • NormedSpace.exp ((t * Λ) • P) := by
     rw [hQ, Matrix.exp_add_of_commute _ _ hcomm, Matrix.exp_smul_one, Matrix.smul_mul,
       Matrix.one_mul]
-  have hball : matrixEndCLM S ((t * Λ) • P) ∈
-      Metric.eball (0 : (S → ℝ) →L[ℝ] (S → ℝ))
-        (NormedSpace.expSeries ℝ ((S → ℝ) →L[ℝ] (S → ℝ))).radius := by
-    rw [NormedSpace.expSeries_radius_eq_top]
-    exact edist_lt_top _ _
-  have hhas_end := NormedSpace.expSeries_hasSum_exp_of_mem_ball' (𝕂 := ℝ)
-    (matrixEndCLM S ((t * Λ) • P)) hball
-  have hhas_mat : HasSum (fun n : ℕ ↦ ((Nat.factorial n : ℝ)⁻¹) • ((t * Λ) • P) ^ n)
-      (NormedSpace.exp ((t * Λ) • P)) := by
-    have hmap := hhas_end.map (matrixEndCLM S).symm.toAddMonoidHom (matrixEndCLM_symm_continuous S)
-    have hexp_mat : (matrixEndCLM S).symm (NormedSpace.exp (matrixEndCLM S ((t * Λ) • P))) =
-        NormedSpace.exp ((t * Λ) • P) := by
-      rw [NormedSpace.exp_eq_tsum ℝ, NormedSpace.exp_eq_tsum ℝ]
-      dsimp only
-      have hsum_end :
-          Summable (fun k : ℕ ↦
-            ((Nat.factorial k : ℝ)⁻¹) • (matrixEndCLM S ((t * Λ) • P)) ^ k) := by
-        simpa [NormedSpace.expSeries_apply_eq] using
-          NormedSpace.expSeries_summable (𝕂 := ℝ) (matrixEndCLM S ((t * Λ) • P))
-      have hsum_m := hsum_end.hasSum.map (matrixEndCLM S).symm.toAddMonoidHom
-        (matrixEndCLM_symm_continuous S)
-      simpa [Function.comp_def, map_smul, map_pow] using hsum_m.tsum_eq.symm
-    rw [← hexp_mat]
-    exact hmap.congr_fun fun n ↦ by simp [map_smul, map_pow]
   have heval : HasSum (fun n : ℕ ↦
       Real.exp (-(t * Λ)) * ((t * Λ) ^ n / (Nat.factorial n : ℝ)) * (P ^ n) x y)
       (Real.exp (-(t * Λ)) * NormedSpace.exp ((t * Λ) • P) x y) := by
-    have hxy := hhas_mat.map (AddMonoidHom.mk' (fun M : Matrix S S ℝ ↦ M x y)
-      fun _ _ ↦ rfl) (continuous_id.matrix_elem x y)
-    have hmul := hxy.mul_left (Real.exp (-(t * Λ)))
+    have hmul := (Matrix.exp_series_hasSum_exp_apply ((t * Λ) • P) x y).mul_left
+      (Real.exp (-(t * Λ)))
     refine hmul.congr_fun fun n ↦ ?_
-    change Real.exp (-(t * Λ)) * ((t * Λ) ^ n / (Nat.factorial n : ℝ)) * (P ^ n) x y =
-      Real.exp (-(t * Λ)) * ((((Nat.factorial n : ℝ)⁻¹) • ((t * Λ) • P) ^ n) x y)
-    rw [smul_pow, smul_smul, Matrix.smul_apply, smul_eq_mul, div_eq_mul_inv]
+    rw [smul_pow, Matrix.smul_apply, smul_eq_mul, Rat.smul_def, Rat.cast_inv, Rat.cast_natCast,
+      div_eq_mul_inv]
     ring
   change HasSum (fun n : ℕ ↦
     Real.exp (-(t * Λ)) * ((t * Λ) ^ n / (Nat.factorial n : ℝ)) * (P ^ n) x y)
@@ -747,8 +683,7 @@ private lemma hasDerivAt_matrixExpKernel [DecidableEq X] {b : X → X → ℝ} (
       (fun s ↦ (m y)⁻¹ * NormedSpace.exp (s • dirichletGenMatrix b m S) ⟨x, hx⟩ ⟨y, hy⟩)
       ((m y)⁻¹ * ((NormedSpace.exp (t • dirichletGenMatrix b m S) * dirichletGenMatrix b m S)
         ⟨x, hx⟩ ⟨y, hy⟩)) t :=
-    (Matrix.hasDerivAt_exp_smul_const_apply (dirichletGenMatrix b m S) t
-      ⟨x, hx⟩ ⟨y, hy⟩).const_mul _
+    (Matrix.hasDerivAt_exp_smul_apply (dirichletGenMatrix b m S) ⟨x, hx⟩ ⟨y, hy⟩ t).const_mul _
   refine hd.congr_deriv ?_
   have hdom : InFormalDomain b (E t) := fun v ↦
     summable_of_ne_finset_zero (s := S) fun z hz ↦ by simp [E, hz]
@@ -771,20 +706,22 @@ private lemma hasDerivAt_matrixExpKernel [DecidableEq X] {b : X → X → ℝ} (
           NormedSpace.exp (t • dirichletGenMatrix b m S) ⟨x, hx⟩ z *
             dirichletGenMatrix b m S z ⟨y, hy⟩
         = ∑ z ∈ Finset.univ.erase (⟨y, hy⟩ : S),
-            b y z.1 * ((m z.1)⁻¹ * NormedSpace.exp (t • dirichletGenMatrix b m S) ⟨x, hx⟩ z) := by
+            b y z.val * ((m z.val)⁻¹ * NormedSpace.exp
+                (t • dirichletGenMatrix b m S) ⟨x, hx⟩ z) := by
           refine Finset.sum_congr rfl fun z hz ↦ ?_
-          rw [dirichletGenMatrix_apply_ne b m S (Finset.ne_of_mem_erase hz), hb.symm z.1 y,
+          rw [dirichletGenMatrix_apply_ne b m S (Finset.ne_of_mem_erase hz), hb.symm z.val y,
             div_eq_mul_inv]
           ring
       _ = ∑ z : S,
-            b y z.1 * ((m z.1)⁻¹ * NormedSpace.exp (t • dirichletGenMatrix b m S) ⟨x, hx⟩ z) := by
+            b y z.val * ((m z.val)⁻¹ * NormedSpace.exp
+                (t • dirichletGenMatrix b m S) ⟨x, hx⟩ z) := by
           refine Finset.sum_subset (Finset.erase_subset _ _) fun z _ hz ↦ ?_
           have hzy : z = ⟨y, hy⟩ := by
             by_contra hne; exact hz (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ z⟩)
           subst hzy; rw [hb.diag, zero_mul]
       _ = ∑ z ∈ S, b y z * E t z := by
           rw [← S.sum_attach]
-          exact Finset.sum_congr rfl fun z _ ↦ by simp [E, z.2]
+          exact Finset.sum_congr rfl fun z _ ↦ by simp [E, z.property]
   rw [hsplit, hoff, dirichletGenMatrix_apply_self, normWeightedDegree_apply]
   have hEy : E t y = (m y)⁻¹ * NormedSpace.exp (t • dirichletGenMatrix b m S) ⟨x, hx⟩ ⟨y, hy⟩ := by
     simp [E, hy]

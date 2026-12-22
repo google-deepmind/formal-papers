@@ -70,6 +70,8 @@ $N$-section root-finding under standard Lean axioms, built on
   Mathematical Monthly 93 (1986), DOI `10.1080/00029890.1986.11971744`.
 - E. Süli and D. F. Mayers, *An Introduction to Numerical Analysis*, Cambridge University Press,
   2003, DOI `10.1017/cbo9780511801181`.
+* J. S. C. Prentice, *Efficiency of the Multisection Method*, arXiv:2303.03314 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

@@ -4,7 +4,13 @@ public import PaperLib.AlgebraicGeometry.Geometrically.Connected
 
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Algebra.Polynomial.SpecificDegree
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorial
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
+import TauCeti.AlgebraicGeometry.AffineScheme.PrimesOver
+import TauCeti.AlgebraicGeometry.AffineScheme.PullbackOpen
+import TauCeti.AlgebraicGeometry.AffineScheme.RelativeHom
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.FieldTheory.PurelyInseparable.BaseChange
 import TauCeti.RingTheory.Spectrum.Prime.Point
@@ -20,12 +26,12 @@ and separable/algebraic closure characterizations, hierarchy bridge to
 permanence away from the nilradical, tensor-product stability over fields, and multivariate or
 univariate polynomial permanence over arbitrary commutative rings:
 
-1. **Geometrically irreducible algebras** (`\label{def:geom-irreducible-algebra}`):
+1. **Geometrically irreducible algebras**:
    `Algebra.IsGeometricallyIrreducible R A`, universe-polymorphic field base change
    `Algebra.IsGeometricallyIrreducible.irreducibleSpace_tensorProduct`, and residue-field closure
    criteria.
 2. **Affine bridge, prime nilradicals, and permanence**
-   (`\label{thm:geom-irreducible-algebra-bridge}`):
+:
    `AlgebraicGeometry.geometricallyIrreducible_Spec_iff`,
    `Algebra.IsGeometricallyIrreducible.isGeometricallyConnected`,
    prime-nilradical characterization, 4-way `List.TFAE` over fields, separably/algebraically closed
@@ -33,11 +39,11 @@ univariate polynomial permanence over arbitrary commutative rings:
    tensor products over fields across arbitrary universes, and `MvPolynomial σ A` / `A[X]` over any
    `CommRing R`.
 3. **Functorial left actions of field automorphisms**
-   (`\label{thm:geom-irreducible-galois-components}`(1)):
+   ( (1)):
    `AlgebraicGeometry.baseChangeSection`, `AlgebraicGeometry.baseChangeFieldAut`, and the induced
    left `MulAction (L ≃ₐ[k] L)` structures on `↥(X ×_{Spec k} Spec L)`, `irreducibleComponents`, and
    `ConnectedComponents`, compatible with projections to `X` and `ConnectedComponents X`.
-4. **Nontrivial witnesses**: `ℚ[X]` (positive) and `(AdjoinRoot (X ^ 2 + 1 : ℚ[X]))[X]` (negative,
+4. **Nontrivial witnesses**: `ℚ[X]` (positive) and `(AdjoinRoot (X ^ 2 + 1: ℚ[X]))[X]` (negative,
    integral and connected yet not geometrically irreducible over `ℚ`).
 
 ## Main declarations
@@ -109,7 +115,8 @@ theorem Algebra.TensorProduct.ker_lTensor_quotientMk_le_nilradical {R C D : Type
     [CommRing C] [CommRing D] [Algebra R C] [Algebra R D] {I : Ideal D} (hI : I ≤ nilradical D) :
     RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R C) (Ideal.Quotient.mkₐ R I)).toRingHom ≤
       nilradical (C ⊗[R] D) := by
-  change RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R C) (Ideal.Quotient.mkₐ R I)) ≤ _
+  change RingHom.ker (RingHomClass.toRingHom
+    (Algebra.TensorProduct.map (AlgHom.id R C) (Ideal.Quotient.mkₐ R I))) ≤ _
   rw [Algebra.TensorProduct.lTensor_ker (A := C) (Ideal.Quotient.mkₐ R I)
     Ideal.Quotient.mk_surjective, Ideal.map_le_iff_le_comap]
   intro d hd; obtain ⟨n, hn⟩ := mem_nilradical.mp (hI (Ideal.Quotient.eq_zero_iff_mem.mp hd))
@@ -145,8 +152,8 @@ private theorem isPrime_nilradical_tensorProduct_of_isAlgClosed {F C D : Type*} 
     (isPrime_nilradical_of_ker_le_nilradical _
       (Algebra.TensorProduct.ker_lTensor_quotientMk_le_nilradical (R := F) le_rfl)
       (isPrime_nilradical_of_isDomain _))
-  change RingHom.ker (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ F (nilradical C))
-    (AlgHom.id F D)) ≤ _
+  change RingHom.ker (RingHomClass.toRingHom
+    (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ F (nilradical C)) (AlgHom.id F D))) ≤ _
   rw [Algebra.TensorProduct.rTensor_ker (C := D) (Ideal.Quotient.mkₐ F (nilradical C))
     Ideal.Quotient.mk_surjective, Ideal.map_le_iff_le_comap]
   intro c hc; obtain ⟨n, hn⟩ := mem_nilradical.mp (Ideal.Quotient.eq_zero_iff_mem.mp hc)
@@ -650,7 +657,7 @@ noncomputable def irreducibleComponentsBaseChangeFieldAut (σ : L ≃ₐ[k] L) :
     (Z : irreducibleComponents ↥(pullback f (Spec.map (CommRingCat.ofHom (algebraMap k L))))) :
     (irreducibleComponentsBaseChangeFieldAut f σ Z :
       Set ↥(pullback f (Spec.map (CommRingCat.ofHom (algebraMap k L))))) =
-      (baseChangeFieldAut f σ).hom '' Z.1 := rfl
+      (baseChangeFieldAut f σ).hom '' Z.val := rfl
 
 variable {f} in
 /-- Functorial left action of `L ≃ₐ[k] L` on `irreducibleComponents ↥(X_L)`. -/
@@ -658,11 +665,11 @@ noncomputable instance instMulActionBaseChangeFieldIrreducibleComponents : MulAc
       (irreducibleComponents ↥(pullback f (Spec.map (CommRingCat.ofHom (algebraMap k L))))) where
   smul σ Z := irreducibleComponentsBaseChangeFieldAut f σ Z
   one_smul Z := Subtype.ext <| by
-    change (baseChangeFieldAut f 1).hom '' Z.1 = Z.1
+    change (baseChangeFieldAut f 1).hom '' Z.val = Z.val
     rw [baseChangeFieldAut_one]; exact Set.image_id _
   mul_smul σ τ Z := Subtype.ext <| by
-    change (baseChangeFieldAut f (σ * τ)).hom '' Z.1 =
-      (baseChangeFieldAut f σ).hom '' ((baseChangeFieldAut f τ).hom '' Z.1)
+    change (baseChangeFieldAut f (σ * τ)).hom '' Z.val =
+      (baseChangeFieldAut f σ).hom '' ((baseChangeFieldAut f τ).hom '' Z.val)
     rw [← Set.image_comp]; congr 1; ext z; exact baseChangeFieldAut_mul_apply f σ τ z
 
 /-- Underlying set of `σ • Z` for an irreducible component `Z` of `X ×_{Spec k} Spec L`. -/
@@ -670,14 +677,14 @@ noncomputable instance instMulActionBaseChangeFieldIrreducibleComponents : MulAc
     (Z : irreducibleComponents ↥(pullback f (Spec.map (CommRingCat.ofHom (algebraMap k L))))) :
     ((σ • Z : irreducibleComponents ↥(pullback f (Spec.map (CommRingCat.ofHom (algebraMap k L))))) :
       Set ↥(pullback f (Spec.map (CommRingCat.ofHom (algebraMap k L))))) =
-      (baseChangeFieldAut f σ).hom '' Z.1 := rfl
+      (baseChangeFieldAut f σ).hom '' Z.val := rfl
 
 /-- The action of `L ≃ₐ[k] L` on `irreducibleComponents ↥(X_L)` preserves images in `X`. -/
 @[simp, grind =] theorem image_fst_smul_irreducibleComponents_baseChangeField (σ : L ≃ₐ[k] L)
     (Z : irreducibleComponents ↥(pullback f (Spec.map (CommRingCat.ofHom (algebraMap k L))))) :
     pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap k L))) '' ((σ • Z :
         irreducibleComponents ↥(pullback f (Spec.map (CommRingCat.ofHom (algebraMap k L))))) :
-        Set _) = pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap k L))) '' Z.1 := by
+        Set _) = pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap k L))) '' Z.val := by
   rw [coe_smul_irreducibleComponents_baseChangeField, ← Set.image_comp]
   congr 1; ext z; exact fst_smul_baseChangeField f σ z
 

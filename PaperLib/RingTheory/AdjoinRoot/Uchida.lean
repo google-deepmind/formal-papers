@@ -54,6 +54,11 @@ Uchida's classification of maximal ideals of `ℤ[X]` containing a monic polynom
   `Ideal.not_isMaximal_span_two_X_sq_add_one_int`,
   `Ideal.X_sq_add_three_mem_span_two_X_add_one_sq_int`,
   `Ideal.X_sq_add_one_notMem_span_two_X_add_one_sq_int`
+
+## References
+
+* Sumandeep Kaur, Surender Kumar, László Remete, *On the index of power compositional
+  polynomials*, arXiv:2404.17351 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

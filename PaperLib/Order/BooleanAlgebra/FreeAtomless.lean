@@ -34,6 +34,12 @@ algebra to intrinsic measure-theoretic atomlessness `MeasureTheory.IsAtomless`, 
   `BooleanAlgebra.exists_adjoin_orderIso_extension`, `BooleanAlgebra.cantorHuntingtonOrderIso`,
   `BooleanAlgebra.orderIsoFreeNat`: atomless characterizations, Sikorski–Huntington one-step finite
   extension, and Cantor–Huntington countable categoricity.
+
+## References
+
+* Tommaso Flaminio, Angelo Gilio, Lluis Godo, Giuseppe Sanfilippo, *Compound conditionals as
+  random quantities and Boolean algebras*, arXiv:2204.14131 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -61,14 +67,14 @@ theorem IsAtomless.not_isAtom [IsAtomless B] {a : B} (ha : IsAtom a) : False := 
 
 /-- A Boolean algebra `B` is atomless iff its subtype `{a : B // IsAtom a}` of atoms is empty. -/
 theorem isAtomless_iff_isEmpty_atom : IsAtomless B ↔ IsEmpty {a : B // IsAtom a} := by
-  refine ⟨fun _ ↦ ⟨fun a ↦ IsAtomless.not_isAtom a.2⟩, fun h ↦ ⟨fun a ha ↦ ?_⟩⟩
+  refine ⟨fun _ ↦ ⟨fun a ↦ IsAtomless.not_isAtom a.property⟩, fun h ↦ ⟨fun a ha ↦ ?_⟩⟩
   by_contra hno
   exact h.false ⟨a, ha.ne', fun b hba ↦ by_contra fun hb0 ↦ hno ⟨b, bot_lt_iff_ne_bot.mpr hb0, hba⟩⟩
 
 /-- A Boolean algebra `B` is atomless if and only if `{a : B | IsAtom a} = ∅`. -/
 theorem isAtomless_iff_setOf_isAtom_eq_empty : IsAtomless B ↔ {a : B | IsAtom a} = ∅ := by
   rw [isAtomless_iff_isEmpty_atom, Set.eq_empty_iff_forall_notMem]
-  exact ⟨fun h a ha ↦ h.false ⟨a, ha⟩, fun h ↦ ⟨fun a ↦ h a.1 a.2⟩⟩
+  exact ⟨fun h a ha ↦ h.false ⟨a, ha⟩, fun h ↦ ⟨fun a ↦ h a.val a.property⟩⟩
 
 /-- **Atomless splitting characterization**: `B` is atomless if and only if every `a > ⊥` splits
 as `b ⊔ c = a` for disjoint elements `b, c > ⊥`. -/
@@ -574,8 +580,8 @@ private lemma mem_range_truthSetHom_cylinder (F : Finset κ) (U : κ → Set Boo
     (hU : ∀ i ∈ F, U i ∈ ({s : Set Bool | ∃ b : Bool, s = {b}})) :
     (F : Set κ).pi U ∈ Set.range (truthSetHom κ) := by
   classical
-  choose b hb_eq using fun i : F ↦ hU i.1 i.2
-  refine ⟨F.attach.inf fun i ↦ BooleanAlgebra.polarize (of i.1) (b i), Set.ext fun σ ↦ ?_⟩
+  choose b hb_eq using fun i : F ↦ hU i.val i.property
+  refine ⟨F.attach.inf fun i ↦ BooleanAlgebra.polarize (of i.val) (b i), Set.ext fun σ ↦ ?_⟩
   rw [mem_truthSetHom_iff, Set.mem_pi, ← lift_bool_apply, map_finset_inf]
   change F.attach.inf _ = (⊤ : Bool) ↔ _; rw [Finset.inf_eq_top_iff]
   refine ⟨fun h i hi ↦ ?_, fun h i _ ↦ ?_⟩
@@ -583,8 +589,8 @@ private lemma mem_range_truthSetHom_cylinder (F : Finset κ) (U : κ → Set Boo
     change lift σ (BooleanAlgebra.polarize (of i) (b ⟨i, hi⟩)) = true at hi'
     rw [lift_bool_apply] at hi'; rw [hb_eq ⟨i, hi⟩, Set.mem_singleton_iff]
     cases hbi : b ⟨i, hi⟩ <;> simpa [hbi] using hi'
-  · change lift σ (BooleanAlgebra.polarize (of i.1) (b i)) = true; rw [lift_bool_apply]
-    have hi' : σ i.1 = b i := Set.mem_singleton_iff.mp (hb_eq i ▸ h i.1 i.2)
+  · change lift σ (BooleanAlgebra.polarize (of i.val) (b i)) = true; rw [lift_bool_apply]
+    have hi' : σ i.val = b i := Set.mem_singleton_iff.mp (hb_eq i ▸ h i.val i.property)
     cases hbi : b i <;> simp [hi', hbi]
 
 private lemma surjective_toClopens :
@@ -594,8 +600,8 @@ private lemma surjective_toClopens :
   have hbasis := isTopologicalBasis_pi (X := fun _ : κ ↦ Bool)
     (fun _ ↦ isTopologicalBasis_singletons Bool)
   have hcov : ∀ σ : K, ∃ a : FreeBooleanAlgebra κ,
-      σ.1 ∈ truthSetHom κ a ∧ truthSetHom κ a ⊆ K := fun σ ↦ by
-    obtain ⟨_, ⟨U, F, hU, rfl⟩, hσS, hSK⟩ := hbasis.exists_subset_of_mem_open σ.2 K.isOpen
+      σ.val ∈ truthSetHom κ a ∧ truthSetHom κ a ⊆ K := fun σ ↦ by
+    obtain ⟨_, ⟨U, F, hU, rfl⟩, hσS, hSK⟩ := hbasis.exists_subset_of_mem_open σ.property K.isOpen
     obtain ⟨a, ha⟩ := mem_range_truthSetHom_cylinder F U hU
     exact ⟨a, ha.symm ▸ hσS, ha.symm ▸ hSK⟩
   choose a ha_mem ha_sub using hcov
@@ -636,11 +642,11 @@ theorem isIndepFamily_of : BooleanAlgebra.IsIndepFamily (of (κ := κ)) := by
   classical
   intro F τ hbot
   let σ : κ → Bool := fun i ↦ if hi : i ∈ F then τ ⟨i, hi⟩ else false
-  have hev : eval σ (F.attach.inf fun i ↦ BooleanAlgebra.polarize (of i.1) (τ i)) = true := by
+  have hev : eval σ (F.attach.inf fun i ↦ BooleanAlgebra.polarize (of i.val) (τ i)) = true := by
     rw [← lift_bool_apply, map_finset_inf]
     refine eq_top_iff.mpr (Finset.le_inf fun i _ ↦ ?_)
-    change true ≤ lift σ (BooleanAlgebra.polarize (of i.1) (τ i))
-    rw [lift_bool_apply]; cases hτ : τ i <;> simp [σ, i.2, hτ]
+    change true ≤ lift σ (BooleanAlgebra.polarize (of i.val) (τ i))
+    rw [lift_bool_apply]; cases hτ : τ i <;> simp [σ, i.property, hτ]
   rw [hbot, eval_bot] at hev; exact Bool.false_ne_true hev
 
 variable (κ) in
@@ -671,7 +677,8 @@ instance instFinite [Finite κ] : Finite (FreeBooleanAlgebra κ) :=
   Finite.of_equiv (Set (κ → Bool)) (setOrderIso κ).symm.toEquiv
 
 /-- When `κ` is finite, `FreeBooleanAlgebra κ` is atomic. -/
-instance instIsAtomic [Finite κ] : IsAtomic (FreeBooleanAlgebra κ) := Finite.to_isAtomic
+instance instIsAtomic [Finite κ] : IsAtomic (FreeBooleanAlgebra κ) :=
+  IsStronglyAtomic.isAtomic _
 
 variable (κ) in
 /-- When `κ` is finite, `Nat.card (FreeBooleanAlgebra κ) = 2 ^ (2 ^ Nat.card κ)`. -/
@@ -723,7 +730,7 @@ private lemma eq_id_of_adjoin {D : Type*} [BooleanAlgebra D] {M : BooleanSubalge
       BooleanSubalgebra.inclusion (M.le_adjoin z) m)
     (hz : h ⟨z, M.mem_adjoin_self z⟩ = ⟨z, M.mem_adjoin_self z⟩) :
     h = BoundedLatticeHom.id (M.adjoin z) := by
-  ext w; obtain ⟨m₁, hm₁, m₂, hm₂, hw⟩ := BooleanSubalgebra.mem_adjoin_iff.mp w.2
+  ext w; obtain ⟨m₁, hm₁, m₂, hm₂, hw⟩ := BooleanSubalgebra.mem_adjoin_iff.mp w.property
   have hw' : w = (BooleanSubalgebra.inclusion (M.le_adjoin z) ⟨m₁, hm₁⟩ ⊓
       ⟨z, M.mem_adjoin_self z⟩) ⊔
       (BooleanSubalgebra.inclusion (M.le_adjoin z) ⟨m₂, hm₂⟩ ⊓ ⟨z, M.mem_adjoin_self z⟩ᶜ) :=
@@ -747,34 +754,35 @@ theorem exists_adjoin_orderIso_extension (A₀ : BooleanSubalgebra A) [Finite A�
   classical
   let _ : Fintype {u : A₀ // IsAtom u} := Fintype.ofFinite {u : A₀ // IsAtom u}
   have hw_ex : ∀ u : {u : A₀ // IsAtom u}, ∃ w : B,
-      w ≤ (φ u.1).1 ∧ (w = ⊥ ↔ u.1.1 ≤ xᶜ) ∧ (w = (φ u.1).1 ↔ u.1.1 ≤ x) := fun u ↦ by
-    have hφu_pos : ⊥ < (φ u.1).1 :=
-      bot_lt_iff_ne_bot.mpr (Subtype.coe_ne_coe.mpr ((φ.isAtom_iff u.1).mpr u.2).ne_bot)
-    by_cases hxc : u.1.1 ≤ xᶜ
+      w ≤ (φ u.val).val ∧ (w = ⊥ ↔ u.val.val ≤ xᶜ) ∧ (w = (φ u.val).val ↔ u.val.val ≤ x) :=
+          fun u ↦ by
+    have hφu_pos : ⊥ < (φ u.val).val :=
+      bot_lt_iff_ne_bot.mpr (Subtype.coe_ne_coe.mpr ((φ.isAtom_iff u.val).mpr u.property).ne_bot)
+    by_cases hxc : u.val.val ≤ xᶜ
     · exact ⟨⊥, _root_.bot_le, ⟨fun _ ↦ hxc, fun _ ↦ rfl⟩,
-        ⟨fun hbot ↦ False.elim (hφu_pos.ne hbot), fun hx ↦ False.elim <| u.2.ne_bot <|
+        ⟨fun hbot ↦ False.elim (hφu_pos.ne hbot), fun hx ↦ False.elim <| u.property.ne_bot <|
           Subtype.ext (le_bot_iff.mp ((le_inf hx hxc).trans inf_compl_eq_bot.le))⟩⟩
-    · by_cases hx : u.1.1 ≤ x
-      · exact ⟨(φ u.1).1, le_rfl,
+    · by_cases hx : u.val.val ≤ x
+      · exact ⟨(φ u.val).val, le_rfl,
           ⟨fun hbot ↦ False.elim (hφu_pos.ne hbot.symm), fun h ↦ False.elim (hxc h)⟩,
           ⟨fun _ ↦ hx, fun _ ↦ rfl⟩⟩
-      · obtain ⟨w, hw0, hwu⟩ := IsAtomless.exists_lt_lt (φ u.1).1 hφu_pos
+      · obtain ⟨w, hw0, hwu⟩ := IsAtomless.exists_lt_lt (φ u.val).val hφu_pos
         exact ⟨w, hwu.le, ⟨fun hbot ↦ False.elim (hw0.ne' hbot), fun h ↦ False.elim (hxc h)⟩,
           ⟨fun heq ↦ False.elim (hwu.ne heq), fun h ↦ False.elim (hx h)⟩⟩
   choose w hw_le hw_bot hw_full using hw_ex
   let y : B := Finset.univ.sup w
-  have hφu_inf_y : ∀ u : {u : A₀ // IsAtom u}, (φ u.1).1 ⊓ y = w u := fun u ↦ by
-    change (φ u.1).1 ⊓ Finset.univ.sup w = w u; rw [Finset.sup_inf_distrib_left]
+  have hφu_inf_y : ∀ u : {u : A₀ // IsAtom u}, (φ u.val).val ⊓ y = w u := fun u ↦ by
+    change (φ u.val).val ⊓ Finset.univ.sup w = w u; rw [Finset.sup_inf_distrib_left]
     refine le_antisymm (Finset.sup_le fun v _ ↦ ?_)
       ((inf_eq_right.mpr (hw_le u)).symm.trans_le
-        (Finset.le_sup (f := fun v ↦ (φ u.1).1 ⊓ w v) (Finset.mem_univ u)))
+        (Finset.le_sup (f := fun v ↦ (φ u.val).val ⊓ w v) (Finset.mem_univ u)))
     by_cases huv : u = v
     · subst huv; exact inf_le_right
-    · have hd : u.1 ⊓ v.1 = ⊥ :=
-        disjoint_iff.mp (u.2.disjoint_of_ne v.2 (Subtype.coe_ne_coe.mpr huv))
-      have hdB : Disjoint (φ u.1).1 (φ v.1).1 :=
+    · have hd : u.val ⊓ v.val = ⊥ :=
+        disjoint_iff.mp (u.property.disjoint_of_ne v.property (Subtype.coe_ne_coe.mpr huv))
+      have hdB : Disjoint (φ u.val).val (φ v.val).val :=
         disjoint_iff.mpr (congrArg Subtype.val (by rw [← map_inf, hd, map_bot] :
-          φ u.1 ⊓ φ v.1 = ⊥))
+          φ u.val ⊓ φ v.val = ⊥))
       exact (hdB.mono_right (hw_le v)).eq_bot.trans_le _root_.bot_le
   let φHom : BoundedLatticeHom A₀ B₀ :=
     { toFun := φ, map_sup' := map_sup φ, map_inf' := map_inf φ
@@ -782,20 +790,20 @@ theorem exists_adjoin_orderIso_extension (A₀ : BooleanSubalgebra A) [Finite A�
   let ψHom : BoundedLatticeHom B₀ A₀ :=
     { toFun := φ.symm, map_sup' := map_sup φ.symm, map_inf' := map_inf φ.symm
       map_top' := map_top φ.symm, map_bot' := map_bot φ.symm }
-  have hsupB : ∀ a : A₀, (φ a).1 = (atomsBelow a).sup (fun u ↦ (φ u.1).1) := fun a ↦ by
+  have hsupB : ∀ a : A₀, (φ a).val = (atomsBelow a).sup (fun u ↦ (φ u.val).val) := fun a ↦ by
     conv_lhs => rw [← sup_atomsBelow a]
     exact map_finset_sup (B₀.subtype.comp φHom) (atomsBelow a) Subtype.val
-  have hsupA : ∀ a : A₀, a.1 = (atomsBelow a).sup (fun u ↦ u.1.1) := fun a ↦ by
+  have hsupA : ∀ a : A₀, a.val = (atomsBelow a).sup (fun u ↦ u.val.val) := fun a ↦ by
     conv_lhs => rw [← sup_atomsBelow a]
     exact map_finset_sup A₀.subtype (atomsBelow a) Subtype.val
-  have hle_y_iff : ∀ a : A₀, (φ a).1 ≤ y ↔ a.1 ≤ x := fun a ↦ by
+  have hle_y_iff : ∀ a : A₀, (φ a).val ≤ y ↔ a.val ≤ x := fun a ↦ by
     rw [hsupB a, hsupA a, Finset.sup_le_iff, Finset.sup_le_iff]
     exact forall₂_congr fun u _ ↦ by rw [← inf_eq_left, hφu_inf_y u, hw_full u]
-  have hy_le_iff : ∀ a : A₀, y ≤ (φ a).1 ↔ x ≤ a.1 := fun a ↦ by
-    have hcB : y ≤ (φ a).1 ↔ Disjoint (φ aᶜ).1 y := by
-      have hc : (φ aᶜ).1 = (φ a).1ᶜ := congrArg Subtype.val (map_compl' φ a)
+  have hy_le_iff : ∀ a : A₀, y ≤ (φ a).val ↔ x ≤ a.val := fun a ↦ by
+    have hcB : y ≤ (φ a).val ↔ Disjoint (φ aᶜ).val y := by
+      have hc : (φ aᶜ).val = (φ a).valᶜ := congrArg Subtype.val (map_compl' φ a)
       rw [hc, disjoint_compl_left_iff]
-    have hcA : x ≤ a.1 ↔ (aᶜ : A₀).1 ≤ xᶜ := compl_le_compl_iff_le.symm
+    have hcA : x ≤ a.val ↔ (aᶜ : A₀).val ≤ xᶜ := compl_le_compl_iff_le.symm
     rw [hcB, hcA, hsupB aᶜ, hsupA aᶜ, Finset.disjoint_sup_left, Finset.sup_le_iff]
     exact forall₂_congr fun u _ ↦ by rw [disjoint_iff, hφu_inf_y u, hw_bot u]
   let _ : Finite ↥(A₀.adjoin x) := finite_adjoin A₀ x
@@ -806,13 +814,16 @@ theorem exists_adjoin_orderIso_extension (A₀ : BooleanSubalgebra A) [Finite A�
     @Fintype.toCompleteBooleanAlgebra _ (Fintype.ofFinite _) inferInstance
   obtain ⟨f, hf_ext, hf_x⟩ := (BooleanSubalgebra.exists_adjoin_extension_iff
     ((BooleanSubalgebra.inclusion (B₀.le_adjoin y)).comp φHom) x
-    ⟨y, B₀.mem_adjoin_self y⟩).mpr ⟨iSup_le fun m ↦ Subtype.mk_le_mk.mpr ((hle_y_iff m.1).mpr m.2),
-      le_iInf fun u ↦ Subtype.mk_le_mk.mpr ((hy_le_iff u.1).mpr u.2)⟩
+    ⟨y, B₀.mem_adjoin_self y⟩).mpr ⟨iSup_le fun m ↦ Subtype.mk_le_mk.mpr
+        ((hle_y_iff m.val).mpr m.property),
+      le_iInf fun u ↦ Subtype.mk_le_mk.mpr ((hy_le_iff u.val).mpr u.property)⟩
   obtain ⟨g, hg_ext, hg_y⟩ := (BooleanSubalgebra.exists_adjoin_extension_iff
     ((BooleanSubalgebra.inclusion (A₀.le_adjoin x)).comp ψHom) y
     ⟨x, A₀.mem_adjoin_self x⟩).mpr
-    ⟨iSup_le fun m ↦ Subtype.mk_le_mk.mpr ((hle_y_iff (φ.symm m.1)).mp (by simpa using m.2)),
-      le_iInf fun u ↦ Subtype.mk_le_mk.mpr ((hy_le_iff (φ.symm u.1)).mp (by simpa using u.2))⟩
+    ⟨iSup_le fun m ↦ Subtype.mk_le_mk.mpr ((hle_y_iff (φ.symm m.val)).mp
+        (by simpa using m.property)),
+      le_iInf fun u ↦ Subtype.mk_le_mk.mpr ((hy_le_iff (φ.symm u.val)).mp
+          (by simpa using u.property))⟩
   have hgf : g.comp f = BoundedLatticeHom.id (A₀.adjoin x) :=
     eq_id_of_adjoin (fun a ↦ by
       rw [BoundedLatticeHom.comp_apply, hf_ext a, BoundedLatticeHom.comp_apply, hg_ext (φHom a)]
@@ -839,7 +850,8 @@ private noncomputable def botOrderIsoBool (A : Type*) [BooleanAlgebra A] [Nontri
   have := Classical.decEq (⊥ : BooleanSubalgebra A)
   have : IsSimpleOrder (⊥ : BooleanSubalgebra A) :=
     { exists_pair_ne := ⟨⊥, ⊤, fun h ↦ bot_ne_top (congrArg Subtype.val h)⟩
-      eq_bot_or_eq_top := fun x ↦ (BooleanSubalgebra.mem_bot.mp x.2).imp Subtype.ext Subtype.ext }
+      eq_bot_or_eq_top :=
+          fun x ↦ (BooleanSubalgebra.mem_bot.mp x.property).imp Subtype.ext Subtype.ext }
   IsSimpleOrder.orderIsoBool
 
 private noncomputable def bfForth {A B : Type*} [BooleanAlgebra A] [BooleanAlgebra B]
@@ -936,16 +948,16 @@ theorem nonempty_orderIso_of_countable_isAtomless (A B : Type*) [BooleanAlgebra 
     have hmem := h1 (by omega); have hdiv : (2 * k + 1) / 2 = k := by omega
     rw [hdiv] at hmem; exact ⟨2 * k + 2, hmem⟩
   choose nA hnA using hmemA; choose nB hnB using hmemB
-  let toFun : A → B := fun a ↦ ((bfChain A B enumA enumB (nA a)).iso ⟨a, hnA a⟩).1
-  let invFun : B → A := fun b ↦ ((bfChain A B enumA enumB (nB b)).iso.symm ⟨b, hnB b⟩).1
+  let toFun : A → B := fun a ↦ ((bfChain A B enumA enumB (nA a)).iso ⟨a, hnA a⟩).val
+  let invFun : B → A := fun b ↦ ((bfChain A B enumA enumB (nB b)).iso.symm ⟨b, hnB b⟩).val
   have toFun_eq : ∀ (a : A) (n : ℕ) (ha : a ∈ (bfChain A B enumA enumB n).subA),
-      toFun a = ((bfChain A B enumA enumB n).iso ⟨a, ha⟩).1 := fun a n ha ↦ by
+      toFun a = ((bfChain A B enumA enumB n).iso ⟨a, ha⟩).val := fun a n ha ↦ by
     let m := nA a; have hm := hnA a
     rcases bfChain_le_and_comm enumA enumB (Nat.le_max_left m n) with ⟨_, _, hcm⟩
     rcases bfChain_le_and_comm enumA enumB (Nat.le_max_right m n) with ⟨_, _, hcn⟩
     exact (congrArg Subtype.val (hcm ⟨a, hm⟩)).symm.trans (congrArg Subtype.val (hcn ⟨a, ha⟩))
   have invFun_eq : ∀ (b : B) (n : ℕ) (hb : b ∈ (bfChain A B enumA enumB n).subB),
-      invFun b = ((bfChain A B enumA enumB n).iso.symm ⟨b, hb⟩).1 := fun b n hb ↦ by
+      invFun b = ((bfChain A B enumA enumB n).iso.symm ⟨b, hb⟩).val := fun b n hb ↦ by
     let m := nB b; have hm := hnB b
     rcases bfChain_le_and_comm enumA enumB (Nat.le_max_left m n) with ⟨hAm, hBm, hcm⟩
     rcases bfChain_le_and_comm enumA enumB (Nat.le_max_right m n) with ⟨hAn, hBn, hcn⟩
@@ -963,10 +975,10 @@ theorem nonempty_orderIso_of_countable_isAtomless (A B : Type*) [BooleanAlgebra 
     { toFun := toFun, invFun := invFun
       left_inv := fun a ↦ by
         rw [toFun_eq a (nA a) (hnA a),
-          invFun_eq _ (nA a) ((bfChain A B enumA enumB (nA a)).iso ⟨a, hnA a⟩).2]; simp
+          invFun_eq _ (nA a) ((bfChain A B enumA enumB (nA a)).iso ⟨a, hnA a⟩).property]; simp
       right_inv := fun b ↦ by
         rw [invFun_eq b (nB b) (hnB b),
-          toFun_eq _ (nB b) ((bfChain A B enumA enumB (nB b)).iso.symm ⟨b, hnB b⟩).2]; simp
+          toFun_eq _ (nB b) ((bfChain A B enumA enumB (nB b)).iso.symm ⟨b, hnB b⟩).property]; simp
       map_rel_iff' := fun {a₁ a₂} ↦ by
         change toFun a₁ ≤ toFun a₂ ↔ a₁ ≤ a₂
         rcases bfChain_le_and_comm enumA enumB (Nat.le_max_left (nA a₁) (nA a₂)) with ⟨hA₁, _, _⟩

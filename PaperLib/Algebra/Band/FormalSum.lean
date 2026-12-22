@@ -39,6 +39,11 @@ empty formal sum `0 : PointedFormalSum B`:
   `PointedFormalSum.toMultiset_sum_map_of_eq_filter`, `PointedFormalSum.toMultiset_mul_left_of`,
   `PointedFormalSum.toMultiset_map`, `PointedFormalSum.exists_fin_sum_of_nonzero`,
   `PointedFormalSum.exists_fin_sum_of`: multiset and finite-tuple correspondence.
+
+## References
+
+* Toshiro Hiranouchi, *Krasner Completions of Filtered Bands*, arXiv:2609.00820 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 universe u v w
@@ -97,11 +102,11 @@ public noncomputable instance instOne : One (PointedFormalSum B) where
 
 public noncomputable instance instMul : Mul (PointedFormalSum B) where
   mul s t := s.toFinsupp.sum fun a m ↦ t.toFinsupp.sum fun b n ↦
-    @dite _ (a.1 * b.1 = 0) (Classical.propDecidable _) (fun _ ↦ 0)
-      (fun h ↦ ⟨Finsupp.single ⟨a.1 * b.1, h⟩ (m * n)⟩)
+    @dite _ (a.val * b.val = 0) (Classical.propDecidable _) (fun _ ↦ 0)
+      (fun h ↦ ⟨Finsupp.single ⟨a.val * b.val, h⟩ (m * n)⟩)
 
 private lemma mul_eq_sum (s t : PointedFormalSum B) :
-    s * t = s.toFinsupp.sum fun a m ↦ t.toFinsupp.sum fun b n ↦ mono (a.1 * b.1) (m * n) := by
+    s * t = s.toFinsupp.sum fun a m ↦ t.toFinsupp.sum fun b n ↦ mono (a.val * b.val) (m * n) := by
   rfl
 
 private lemma one_eq_mono : (1 : PointedFormalSum B) = mono 1 1 := by rfl
@@ -134,9 +139,9 @@ private lemma mul_zero' (s : PointedFormalSum B) : s * 0 = 0 := by
 private lemma left_distrib' (r s t : PointedFormalSum B) : r * (s + t) = r * s + r * t := by
   rw [mul_eq_sum, mul_eq_sum, mul_eq_sum, toFinsupp_add]
   have hinner : ∀ (a : {x : B // x ≠ 0}) (m : ℕ),
-      (s.toFinsupp + t.toFinsupp).sum (fun b n ↦ mono (a.1 * b.1) (m * n)) =
-        s.toFinsupp.sum (fun b n ↦ mono (a.1 * b.1) (m * n)) +
-          t.toFinsupp.sum (fun b n ↦ mono (a.1 * b.1) (m * n)) := fun a m ↦
+      (s.toFinsupp + t.toFinsupp).sum (fun b n ↦ mono (a.val * b.val) (m * n)) =
+        s.toFinsupp.sum (fun b n ↦ mono (a.val * b.val) (m * n)) +
+          t.toFinsupp.sum (fun b n ↦ mono (a.val * b.val) (m * n)) := fun a m ↦
     Finsupp.sum_add_index' (fun b ↦ by rw [mul_zero, mono_zero_right])
       (fun b _ _ ↦ by rw [mul_add, mono_add])
   simp_rw [hinner]
@@ -151,7 +156,7 @@ private lemma right_distrib' (r s t : PointedFormalSum B) : (r + s) * t = r * t 
 private lemma mul_comm' (s t : PointedFormalSum B) : s * t = t * s := by
   rw [mul_eq_sum, mul_eq_sum, Finsupp.sum_comm]
   refine Finsupp.sum_congr fun b _ ↦ Finsupp.sum_congr fun a _ ↦ ?_
-  rw [mul_comm a.1 b.1, mul_comm _ (t.toFinsupp b)]
+  rw [mul_comm a.val b.val, mul_comm _ (t.toFinsupp b)]
 
 private lemma mono_mul_mono (a b : B) (m n : ℕ) : mono a m * mono b n = mono (a * b) (m * n) := by
   by_cases ha : a = 0
@@ -169,7 +174,8 @@ private lemma finsInd {motive : PointedFormalSum B → Prop} (s : PointedFormalS
   induction f using Finsupp.induction with
   | zero => exact h0
   | single_add x k g _ _ hg =>
-      exact hadd ⟨Finsupp.single x k⟩ ⟨g⟩ ((mono_of_ne_zero x.2 k).symm ▸ hmono x.1 k x.2) hg
+      exact hadd ⟨Finsupp.single x k⟩ ⟨g⟩
+        ((mono_of_ne_zero x.property k).symm ▸ hmono x.val k x.property) hg
 
 private lemma one_mul' (s : PointedFormalSum B) : 1 * s = s := by
   induction s using finsInd with
@@ -299,7 +305,7 @@ lemma hom_ext {S : Type v} [CommSemiring S] {g₁ g₂ : PointedFormalSum B →+
 end
 
 private lemma liftSum_mono {S : Type v} [CommSemiring S] (f : B →*₀ S) (a : B) (k : ℕ) :
-    (mono a k).toFinsupp.sum (fun x n ↦ n • f x.1) = k • f a := by
+    (mono a k).toFinsupp.sum (fun x n ↦ n • f x.val) = k • f a := by
   by_cases ha : a = 0
   · subst ha; simp [mono_zero_left]
   · rw [mono_of_ne_zero ha]
@@ -314,13 +320,13 @@ commutative semiring `S` correspond bijectively to semiring homomorphisms
 noncomputable def lift {S : Type v} [CommSemiring S] :
     (B →*₀ S) ≃ (PointedFormalSum B →+* S) where
   toFun f :=
-    { toFun s := s.toFinsupp.sum fun x n ↦ n • f x.1
+    { toFun s := s.toFinsupp.sum fun x n ↦ n • f x.val
       map_zero' := Finsupp.sum_zero_index
       map_one' := by rw [one_eq_mono, liftSum_mono, one_smul, map_one]
       map_add' _ _ := Finsupp.sum_add_index' (fun _ ↦ zero_nsmul _) (fun _ ↦ add_nsmul _)
       map_mul' s t := by
         let F : PointedFormalSum B →+ S :=
-          { toFun u := u.toFinsupp.sum fun x n ↦ n • f x.1
+          { toFun u := u.toFinsupp.sum fun x n ↦ n • f x.val
             map_zero' := Finsupp.sum_zero_index
             map_add' _ _ := Finsupp.sum_add_index' (fun _ ↦ zero_nsmul _) (fun _ ↦ add_nsmul _) }
         change F (s * t) = F s * F t
@@ -332,18 +338,18 @@ noncomputable def lift {S : Type v} [CommSemiring S] :
           | h0 => simp
           | hadd x y hx hy => simp [mul_add, hx, hy]
           | hmono b m _ =>
-              change (mono a k * mono b m).toFinsupp.sum (fun x n ↦ n • f x.1) =
-                ((mono a k).toFinsupp.sum (fun x n ↦ n • f x.1)) *
-                  ((mono b m).toFinsupp.sum (fun x n ↦ n • f x.1))
+              change (mono a k * mono b m).toFinsupp.sum (fun x n ↦ n • f x.val) =
+                ((mono a k).toFinsupp.sum (fun x n ↦ n • f x.val)) *
+                  ((mono b m).toFinsupp.sum (fun x n ↦ n • f x.val))
               rw [mono_mul_mono, liftSum_mono, liftSum_mono, liftSum_mono, map_mul]
               simp only [nsmul_eq_mul, Nat.cast_mul, mul_assoc, mul_left_comm] }
   invFun g := (g : PointedFormalSum B →*₀ S).comp of
   left_inv f := by
     ext a
-    change (mono a 1).toFinsupp.sum (fun x n ↦ n • f x.1) = f a
+    change (mono a 1).toFinsupp.sum (fun x n ↦ n • f x.val) = f a
     rw [liftSum_mono, one_smul]
   right_inv g := hom_ext fun a ↦ by
-    change (mono a 1).toFinsupp.sum (fun x n ↦ n • g (of x.1)) = g (of a)
+    change (mono a 1).toFinsupp.sum (fun x n ↦ n • g (of x.val)) = g (of a)
     by_cases ha : a = 0
     · subst ha; simp [mono_zero_left]
     · rw [mono_of_ne_zero ha]
@@ -352,7 +358,7 @@ noncomputable def lift {S : Type v} [CommSemiring S] :
 
 /-- Explicit summation formula for `PointedFormalSum.lift`. -/
 lemma lift_apply {S : Type v} [CommSemiring S] (f : B →*₀ S) (s : PointedFormalSum B) :
-    lift f s = s.toFinsupp.sum fun x n ↦ n • f x.1 := by rfl
+    lift f s = s.toFinsupp.sum fun x n ↦ n • f x.val := by rfl
 
 @[simp, grind =] lemma lift_of {S : Type v} [CommSemiring S] (f : B →*₀ S) (a : B) :
     lift f (of a) = f a := DFunLike.congr_fun (lift.left_inv f) a

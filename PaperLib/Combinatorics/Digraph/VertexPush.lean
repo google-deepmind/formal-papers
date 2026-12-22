@@ -47,6 +47,11 @@ arbitrary and finite vertex types, building on `PaperLib.Combinatorics.Digraph.B
   `Digraph.IsVertexTransitive.pushed_iso_pushVertex`,
   `Digraph.IsVertexTransitive.hasDirectedHamiltonCycle_pushed_iff`
 - `Digraph.directedCycle_three_pushVertex_witness`
+
+## References
+
+* Dave Witte Morris, *Hamiltonicity after reversing the directed edges at a vertex of a
+  Cartesian product*, arXiv:2204.02391 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ theorem IsOrientationOf.pushVertex {D : Digraph V} {G : SimpleGraph V}
 theorem induce_pushVertex_of_notMem {D : Digraph V} {v : V} {S : Set V} (hv : v ∉ S) :
     (D.pushVertex v).induce S = D.induce S := by
   ext x y; simp only [induce_adj]
-  exact pushVertex_adj_of_ne (fun h ↦ hv (h ▸ x.2)) (fun h ↦ hv (h ▸ y.2))
+  exact pushVertex_adj_of_ne (fun h ↦ hv (h ▸ x.property)) (fun h ↦ hv (h ▸ y.property))
 
 /-- Every digraph isomorphism `φ : D.Iso E` induces `(D.pushVertex v).Iso (E.pushVertex (φ v))`. -/
 def Iso.pushVertex {D : Digraph V} {E : Digraph W} (φ : D.Iso E) (v : V) :

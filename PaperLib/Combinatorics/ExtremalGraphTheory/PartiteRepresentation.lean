@@ -100,6 +100,8 @@ standard Lean axioms:
 * B. Bollobás, *Combinatorics: Set Systems, Hypergraphs, Families of Vectors and Combinatorial
   Probability*, Cambridge University Press, 1986.
 * S. Jukna, *Extremal Combinatorics*, Springer, 2011, doi:10.1007/978-3-642-17364-6.
+* Maria Axenovich, *A class of graphs of zero Tur\'an density in a hypercube*, arXiv:2308.11366
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -413,7 +415,7 @@ theorem nonempty_partiteRep_iff_exists_subgraph {W : Type*} {H : SimpleGraph W} 
     exact rep.card_inter_partSet_eq_one_of_isTop (mem_cubeVertexLayer_iff.mp hBk) r
   · rintro ⟨hk, hkn, H', hverts, ⟨φ⟩, U, hdisj, hcov, htrans⟩
     let c : H.Copy (cubeEdgeLayer n k) := H'.coeCopy.comp φ.toCopy
-    have hc_mem : ∀ w : W, c w ∈ H'.verts := fun w ↦ (φ w).2
+    have hc_mem : ∀ w : W, c w ∈ H'.verts := fun w ↦ (φ w).property
     have hexists : ∀ i : Fin n, ∃ r : Fin k, i ∈ U r := fun i ↦ by
       simpa only [mem_biUnion, mem_univ, true_and] using (hcov ▸ mem_univ i : i ∈ univ.biUnion U)
     let part : Fin n → Fin k := fun i ↦ Classical.choose (hexists i)
@@ -864,7 +866,7 @@ theorem hasPartiteRep_completeGraph_two : (completeGraph (Fin 2)).HasPartiteRep 
 theorem hasKPartiteRep_induce_pair {W : Type*} (H : SimpleGraph W) (u v : W) :
     (H.induce ({u, v} : Set W)).HasKPartiteRep 1 := by
   classical
-  let f : ({u, v} : Set W) → Fin 2 := fun x ↦ if x.1 = u then 0 else 1
+  let f : ({u, v} : Set W) → Fin 2 := fun x ↦ if x.val = u then 0 else 1
   have hinj : Function.Injective f := by
     rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
     apply Subtype.ext

@@ -36,6 +36,11 @@ symbols `Algebra.Filtration.leadingSymbol`, and homogeneous initial left ideals
 - `Algebra.Filtration.degree_eq_bot_iff`, `Algebra.Filtration.leadingSymbol_eq_zero_iff`,
   `Algebra.Filtration.degree_le_coe_iff`, `Algebra.Filtration.degree_neg`,
   `Algebra.Filtration.degree_add_le`, `Algebra.Filtration.degree_mul_le`.
+
+## References
+
+* Vitor O. Ferreira, Érica Z. Fornaroli, Javier Sánchez, *Algebraic aspects of general free skew
+  extensions of rings*, arXiv:2502.21058 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,7 +235,8 @@ def initialIdeal (F : ℕ → Submodule R A) [IsRingFiltration F (prev F)] (I : 
       · exact ⟨0, I.zero_mem, by rw [of_mul_apply_lt F hlt, map_zero]⟩
       · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hge
         obtain ⟨b, hbI, hbu⟩ := hu j
-        refine ⟨⟨c.1 * b.1, SetLike.mul_mem_graded c.2 b.2⟩, I.mul_mem_left c.1 hbI, ?_⟩
+        refine ⟨⟨c.val * b.val, SetLike.mul_mem_graded c.property b.property⟩, I.mul_mem_left
+            c.val hbI, ?_⟩
         rw [of_mul_apply_add F i j, hbu, gradedMul_principalSymbol]
 
 /-- Membership characterization of the homogeneous initial left ideal `initialIdeal F I`: each

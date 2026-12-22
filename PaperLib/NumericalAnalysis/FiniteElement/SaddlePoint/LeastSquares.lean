@@ -51,6 +51,12 @@ and the Saddle-Point Least Squares (SPLS) discretization, building on
 - `ContinuousLinearMap.splsWitnessForm`, `ContinuousLinearMap.splsWitnessForm_apply`,
   `ContinuousLinearMap.spls_witness_nondegenerate`,
   `ContinuousLinearMap.spls_nonorthogonal_witness`.
+
+## References
+
+* Constantin Bacuta, Daniel Hayes, Tyler O'Grady, *Notes on Finite Element Discretization for a
+  Model Convection-Diffusion Problem*, arXiv:2302.07809 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -274,7 +280,7 @@ theorem discreteCompatible_of_ker_subset {b : V →L[ℝ] Q →L[ℝ] ℝ}
     (hker : ∀ v_h ∈ b.discreteConstraintKer V_h M_h, (v_h : V) ∈ b.ker)
     {F : StrongDual ℝ V} (hcomp : ∀ v ∈ b.ker, F v = 0) :
     ∀ v_h ∈ (b.bilinearComp V_h.subtypeL M_h.subtypeL).ker, (F.comp V_h.subtypeL) v_h = 0 :=
-  fun v_h hv_h ↦ hcomp v_h.1 (hker v_h (by rwa [discreteConstraintKer_def]))
+  fun v_h hv_h ↦ hcomp v_h.val (hker v_h (by rwa [discreteConstraintKer_def]))
 
 /-- Discrete Petrov–Galerkin well-posedness from discrete inf–sup stability and kernel
 inclusion `Z_h ⊆ b.ker`. -/
@@ -284,7 +290,7 @@ theorem existsUnique_pg_of_discreteInfSup_of_ker_subset {b : V →L[ℝ] Q →L[
     (hm_h : (b.bilinearComp V_h.subtypeL M_h.subtypeL).flip.SatisfiesInfSupWith m_h)
     (hker : ∀ v_h ∈ b.discreteConstraintKer V_h M_h, (v_h : V) ∈ b.ker)
     {F : StrongDual ℝ V} (hcomp : ∀ v ∈ b.ker, F v = 0) :
-    ∃! u_h : M_h, ∀ v_h : V_h, b v_h.1 u_h.1 = F v_h.1 :=
+    ∃! u_h : M_h, ∀ v_h : V_h, b v_h.val u_h.val = F v_h.val :=
   existsUnique_of_compatible_infSup hm_h
     (discreteCompatible_of_ker_subset V_h M_h hker hcomp)
 
@@ -305,8 +311,8 @@ theorem existsUnique_spls {b : V →L[ℝ] Q →L[ℝ] ℝ}
     (hm_h : (b.bilinearComp V_h.subtypeL M_h.subtypeL).flip.SatisfiesInfSupWith m_h)
     (F : StrongDual ℝ V) :
     ∃! wu : V_h × M_h,
-      (∀ v_h : V_h, ⟪wu.1.1, v_h.1⟫_ℝ + b v_h.1 wu.2.1 = F v_h.1) ∧
-      (∀ q_h : M_h, b wu.1.1 q_h.1 = 0) := by
+      (∀ v_h : V_h, ⟪wu.1.val, v_h.val⟫_ℝ + b v_h.val wu.2.val = F v_h.val) ∧
+      (∀ q_h : M_h, b wu.1.val q_h.val = 0) := by
   let a_h : V_h →L[ℝ] V_h →L[ℝ] ℝ := realInnerForm V_h
   let b_h : V_h →L[ℝ] M_h →L[ℝ] ℝ := b.bilinearComp V_h.subtypeL M_h.subtypeL
   have ha_h : ∀ v_h ∈ b_h.ker, 1 * ‖v_h‖ ^ 2 ≤ a_h v_h v_h := fun v_h _ ↦ by
@@ -387,8 +393,8 @@ theorem splsResidual_eq (b : V →L[ℝ] Q →L[ℝ] ℝ)
     (M_h : Submodule ℝ Q) [CompleteSpace M_h] {m_h : ℝ}
     (hm_h : (b.bilinearComp V_h.subtypeL M_h.subtypeL).flip.SatisfiesInfSupWith m_h)
     (F : StrongDual ℝ V) (v_h : V_h) :
-    ⟪(b.splsResidual V_h M_h hm_h F).1, v_h.1⟫_ℝ +
-      b v_h.1 (b.splsPrimal V_h M_h hm_h F).1 = F v_h.1 := by
+    ⟪(b.splsResidual V_h M_h hm_h F).val, v_h.val⟫_ℝ +
+      b v_h.val (b.splsPrimal V_h M_h hm_h F).val = F v_h.val := by
   rw [splsResidual_def, splsPrimal_def, splsSolution_def]
   exact (existsUnique_spls V_h M_h hm_h F).choose_spec.1.1 v_h
 
@@ -399,7 +405,7 @@ theorem splsConstraint_eq (b : V →L[ℝ] Q →L[ℝ] ℝ)
     (M_h : Submodule ℝ Q) [CompleteSpace M_h] {m_h : ℝ}
     (hm_h : (b.bilinearComp V_h.subtypeL M_h.subtypeL).flip.SatisfiesInfSupWith m_h)
     (F : StrongDual ℝ V) (q_h : M_h) :
-    b (b.splsResidual V_h M_h hm_h F).1 q_h.1 = 0 := by
+    b (b.splsResidual V_h M_h hm_h F).val q_h.val = 0 := by
   rw [splsResidual_def, splsSolution_def]
   exact (existsUnique_spls V_h M_h hm_h F).choose_spec.1.2 q_h
 
@@ -409,8 +415,8 @@ theorem eq_splsSolution {b : V →L[ℝ] Q →L[ℝ] ℝ}
     (M_h : Submodule ℝ Q) [CompleteSpace M_h] {m_h : ℝ}
     (hm_h : (b.bilinearComp V_h.subtypeL M_h.subtypeL).flip.SatisfiesInfSupWith m_h)
     {F : StrongDual ℝ V} {wu : V_h × M_h}
-    (h1 : ∀ v_h : V_h, ⟪wu.1.1, v_h.1⟫_ℝ + b v_h.1 wu.2.1 = F v_h.1)
-    (h2 : ∀ q_h : M_h, b wu.1.1 q_h.1 = 0) :
+    (h1 : ∀ v_h : V_h, ⟪wu.1.val, v_h.val⟫_ℝ + b v_h.val wu.2.val = F v_h.val)
+    (h2 : ∀ q_h : M_h, b wu.1.val q_h.val = 0) :
     wu = b.splsSolution V_h M_h hm_h F := by
   rw [splsSolution_def]
   exact (existsUnique_spls V_h M_h hm_h F).choose_spec.2 wu ⟨h1, h2⟩
@@ -426,27 +432,28 @@ theorem spls_error_bounds {b : V →L[ℝ] Q →L[ℝ] ℝ}
     {m_h M : ℝ}
     (hm_h : (b.bilinearComp V_h.subtypeL M_h.subtypeL).flip.SatisfiesInfSupWith m_h)
     (hM_pos : 0 < M) (hM : ∀ v q, |b v q| ≤ M * ‖v‖ * ‖q‖)
-    {F : StrongDual ℝ V} {u : Q} (hu : ∀ v_h : V_h, b v_h.1 u = F v_h.1) :
-    ‖(b.splsResidual V_h M_h hm_h F).1‖ / M ≤ ‖u - (b.splsPrimal V_h M_h hm_h F).1‖ ∧
-      ‖u - (b.splsPrimal V_h M_h hm_h F).1‖ ≤ (M / m_h) * Metric.infDist u (M_h : Set Q) := by
+    {F : StrongDual ℝ V} {u : Q} (hu : ∀ v_h : V_h, b v_h.val u = F v_h.val) :
+    ‖(b.splsResidual V_h M_h hm_h F).val‖ / M ≤ ‖u - (b.splsPrimal V_h M_h hm_h F).val‖ ∧
+      ‖u - (b.splsPrimal V_h M_h hm_h F).val‖ ≤ (M / m_h) * Metric.infDist u (M_h : Set Q) := by
   let w_h := b.splsResidual V_h M_h hm_h F
   let u_h := b.splsPrimal V_h M_h hm_h F
-  have hlower : ‖w_h.1‖ / M ≤ ‖u - u_h.1‖ := by
+  have hlower : ‖w_h.val‖ / M ≤ ‖u - u_h.val‖ := by
     have hres := b.splsResidual_eq V_h M_h hm_h F w_h
-    have hsq : ‖w_h.1‖ ^ 2 = b w_h.1 (u - u_h.1) := by
-      have hbw : b w_h.1 (u - u_h.1) = b w_h.1 u - b w_h.1 u_h.1 := (b w_h.1).map_sub u u_h.1
+    have hsq : ‖w_h.val‖ ^ 2 = b w_h.val (u - u_h.val) := by
+      have hbw : b w_h.val (u - u_h.val) = b w_h.val u - b w_h.val u_h.val :=
+          (b w_h.val).map_sub u u_h.val
       rw [← real_inner_self_eq_norm_sq, hbw, hu w_h]
       linarith
-    have hle : ‖w_h.1‖ ^ 2 ≤ (M * ‖u - u_h.1‖) * ‖w_h.1‖ := by
-      calc ‖w_h.1‖ ^ 2 = b w_h.1 (u - u_h.1) := hsq
-        _ ≤ |b w_h.1 (u - u_h.1)| := le_abs_self _
-        _ ≤ M * ‖w_h.1‖ * ‖u - u_h.1‖ := hM w_h.1 (u - u_h.1)
-        _ = (M * ‖u - u_h.1‖) * ‖w_h.1‖ := by ring
-    by_cases hw0 : ‖w_h.1‖ = 0
+    have hle : ‖w_h.val‖ ^ 2 ≤ (M * ‖u - u_h.val‖) * ‖w_h.val‖ := by
+      calc ‖w_h.val‖ ^ 2 = b w_h.val (u - u_h.val) := hsq
+        _ ≤ |b w_h.val (u - u_h.val)| := le_abs_self _
+        _ ≤ M * ‖w_h.val‖ * ‖u - u_h.val‖ := hM w_h.val (u - u_h.val)
+        _ = (M * ‖u - u_h.val‖) * ‖w_h.val‖ := by ring
+    by_cases hw0 : ‖w_h.val‖ = 0
     · rw [hw0, zero_div]
       exact norm_nonneg _
-    · have hw_pos : 0 < ‖w_h.1‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hw0)
-      have hlin : ‖w_h.1‖ ≤ M * ‖u - u_h.1‖ := by
+    · have hw_pos : 0 < ‖w_h.val‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hw0)
+      have hlin : ‖w_h.val‖ ≤ M * ‖u - u_h.val‖ := by
         refine le_of_mul_le_mul_right ?_ hw_pos
         simpa [sq] using hle
       exact (div_le_iff₀' hM_pos).mpr hlin
@@ -457,7 +464,7 @@ theorem spls_error_bounds {b : V →L[ℝ] Q →L[ℝ] ℝ}
     exact (b.bilinearComp V_h.subtypeL M_h.subtypeL).isClosed_ker
   have : CompleteSpace Z_h := hZ_closed.completeSpace_coe
   let P_lin : Q →ₗ[ℝ] Q :=
-    { toFun z := (b.splsPrimal V_h M_h hm_h (b.flip z)).1
+    { toFun z := (b.splsPrimal V_h M_h hm_h (b.flip z)).val
       map_add' z₁ z₂ := by
         let w₁ := b.splsResidual V_h M_h hm_h (b.flip z₁)
         let u₁ := b.splsPrimal V_h M_h hm_h (b.flip z₁)
@@ -468,19 +475,20 @@ theorem spls_error_bounds {b : V →L[ℝ] Q →L[ℝ] ℝ}
           (fun v_h ↦ by
             have h1 := b.splsResidual_eq V_h M_h hm_h (b.flip z₁) v_h
             have h2 := b.splsResidual_eq V_h M_h hm_h (b.flip z₂) v_h
-            change ⟪w₁.1 + w₂.1, v_h.1⟫_ℝ + b v_h.1 (u₁.1 + u₂.1) = b v_h.1 (z₁ + z₂)
+            change ⟪w₁.val + w₂.val, v_h.val⟫_ℝ + b v_h.val (u₁.val + u₂.val) = b v_h.val (z₁ + z₂)
             rw [inner_add_left, map_add, map_add]
-            change ⟪w₁.1, v_h.1⟫_ℝ + ⟪w₂.1, v_h.1⟫_ℝ + (b v_h.1 u₁.1 + b v_h.1 u₂.1) =
-              (b.flip z₁) v_h.1 + (b.flip z₂) v_h.1
+            change ⟪w₁.val, v_h.val⟫_ℝ + ⟪w₂.val, v_h.val⟫_ℝ + (b v_h.val u₁.val +
+                b v_h.val u₂.val) =
+              (b.flip z₁) v_h.val + (b.flip z₂) v_h.val
             linarith)
           (fun q_h ↦ by
             have h1 := b.splsConstraint_eq V_h M_h hm_h (b.flip z₁) q_h
             have h2 := b.splsConstraint_eq V_h M_h hm_h (b.flip z₂) q_h
-            change b (w₁.1 + w₂.1) q_h.1 = 0
+            change b (w₁.val + w₂.val) q_h.val = 0
             rw [map_add, add_apply]
-            change b w₁.1 q_h.1 + b w₂.1 q_h.1 = 0
+            change b w₁.val q_h.val + b w₂.val q_h.val = 0
             rw [h1, h2, add_zero])
-        have hsnd := congrArg (fun p : V_h × M_h ↦ p.2.1) heq
+        have hsnd := congrArg (fun p : V_h × M_h ↦ p.2.val) heq
         simpa [u₁, u₂] using hsnd.symm
       map_smul' c z := by
         let w₁ := b.splsResidual V_h M_h hm_h (b.flip z)
@@ -488,17 +496,17 @@ theorem spls_error_bounds {b : V →L[ℝ] Q →L[ℝ] ℝ}
         have heq := b.eq_splsSolution V_h M_h hm_h (F := b.flip (c • z)) (wu := (c • w₁, c • u₁))
           (fun v_h ↦ by
             have h1 := b.splsResidual_eq V_h M_h hm_h (b.flip z) v_h
-            change ⟪c • w₁.1, v_h.1⟫_ℝ + b v_h.1 (c • u₁.1) = b v_h.1 (c • z)
+            change ⟪c • w₁.val, v_h.val⟫_ℝ + b v_h.val (c • u₁.val) = b v_h.val (c • z)
             rw [real_inner_smul_left, map_smul, map_smul]
-            change c * ⟪w₁.1, v_h.1⟫_ℝ + c * b v_h.1 u₁.1 = c * (b.flip z) v_h.1
+            change c * ⟪w₁.val, v_h.val⟫_ℝ + c * b v_h.val u₁.val = c * (b.flip z) v_h.val
             rw [← mul_add, h1])
           (fun q_h ↦ by
             have h1 := b.splsConstraint_eq V_h M_h hm_h (b.flip z) q_h
-            change b (c • w₁.1) q_h.1 = 0
+            change b (c • w₁.val) q_h.val = 0
             rw [map_smul, smul_apply, smul_eq_mul]
-            change c * b w₁.1 q_h.1 = 0
+            change c * b w₁.val q_h.val = 0
             rw [h1, mul_zero])
-        have hsnd := congrArg (fun p : V_h × M_h ↦ p.2.1) heq
+        have hsnd := congrArg (fun p : V_h × M_h ↦ p.2.val) heq
         simpa [u₁] using hsnd.symm }
   have hP_sharp (z : Q) : ‖P_lin z‖ ≤ (M / m_h) * ‖z‖ := by
     let w_z := b.splsResidual V_h M_h hm_h (b.flip z)
@@ -511,34 +519,34 @@ theorem spls_error_bounds {b : V →L[ℝ] Q →L[ℝ] ℝ}
       let v_proj : V_h := Z_h.starProjection v_h
       let v_perp : V_h := v_h - v_proj
       have hv_proj_mem : v_proj ∈ Z_h := Z_h.starProjection_apply_mem v_h
-      have hbv_proj : b v_proj.1 p_z.1 = 0 :=
-        mem_discreteConstraintKer_iff.mp hv_proj_mem p_z.1 p_z.2
-      have hw_perp : ⟪w_z.1, v_perp.1⟫_ℝ = 0 := by
+      have hbv_proj : b v_proj.val p_z.val = 0 :=
+        mem_discreteConstraintKer_iff.mp hv_proj_mem p_z.val p_z.property
+      have hw_perp : ⟪w_z.val, v_perp.val⟫_ℝ = 0 := by
         rw [real_inner_comm, ← Submodule.coe_inner V_h v_perp w_z]
         exact Z_h.starProjection_inner_eq_zero v_h w_z hw_z_mem
-      have hperp_eq : b v_perp.1 p_z.1 = b v_perp.1 z := by
+      have hperp_eq : b v_perp.val p_z.val = b v_perp.val z := by
         have h1 := b.splsResidual_eq V_h M_h hm_h (b.flip z) v_perp
         rw [hw_perp, zero_add] at h1
         exact h1
-      have hbv_eq : b v_h.1 p_z.1 = b v_perp.1 z := by
-        have hv_split : v_h.1 = v_perp.1 + v_proj.1 := by
-          change v_h.1 = (v_h.1 - v_proj.1) + v_proj.1
+      have hbv_eq : b v_h.val p_z.val = b v_perp.val z := by
+        have hv_split : v_h.val = v_perp.val + v_proj.val := by
+          change v_h.val = (v_h.val - v_proj.val) + v_proj.val
           abel
         rw [hv_split, map_add, add_apply, hbv_proj, add_zero, hperp_eq]
-      have hv_perp_norm : ‖v_perp.1‖ ≤ ‖v_h‖ := by
+      have hv_perp_norm : ‖v_perp.val‖ ≤ ‖v_h‖ := by
         have hval : v_perp = Z_hᗮ.starProjection v_h :=
           (Submodule.starProjection_orthogonal_val (K := Z_h) v_h).symm
         change ‖v_perp‖ ≤ ‖v_h‖
         rw [hval]
         exact Z_hᗮ.norm_starProjection_apply_le v_h
-      change ‖b v_h.1 p_z.1‖ ≤ M * ‖z‖ * ‖v_h‖
+      change ‖b v_h.val p_z.val‖ ≤ M * ‖z‖ * ‖v_h‖
       rw [Real.norm_eq_abs, hbv_eq]
-      calc |b v_perp.1 z| ≤ M * ‖v_perp.1‖ * ‖z‖ := hM v_perp.1 z
+      calc |b v_perp.val z| ≤ M * ‖v_perp.val‖ * ‖z‖ := hM v_perp.val z
         _ ≤ M * ‖v_h‖ * ‖z‖ := by gcongr
         _ = M * ‖z‖ * ‖v_h‖ := by ring
     have hmul : m_h * ‖p_z‖ ≤ M * ‖z‖ := (hm_h.mul_norm_le p_z).trans hflip_le
-    change ‖p_z.1‖ ≤ (M / m_h) * ‖z‖
-    have hnorm : ‖p_z.1‖ = ‖p_z‖ := rfl
+    change ‖p_z.val‖ ≤ (M / m_h) * ‖z‖
+    have hnorm : ‖p_z.val‖ = ‖p_z‖ := rfl
     rw [hnorm, div_mul_eq_mul_div, le_div_iff₀' hm_h.pos]
     exact hmul
   have hMm_nn : 0 ≤ M / m_h := div_nonneg hM_pos.le hm_h.pos.le
@@ -547,24 +555,24 @@ theorem spls_error_bounds {b : V →L[ℝ] Q →L[ℝ] ℝ}
     let q_sub : M_h := ⟨q_h, hq_h⟩
     have heq := b.eq_splsSolution V_h M_h hm_h (F := b.flip q_h) (wu := (0, q_sub))
       (fun v_h ↦ by
-        change ⟪(0 : V), v_h.1⟫_ℝ + b v_h.1 q_h = (b.flip q_h) v_h.1
+        change ⟪(0 : V), v_h.val⟫_ℝ + b v_h.val q_h = (b.flip q_h) v_h.val
         rw [inner_zero_left, zero_add]
         rfl)
       (fun r_h ↦ by
-        change b 0 r_h.1 = 0
+        change b 0 r_h.val = 0
         rw [map_zero, zero_apply])
-    have hsnd := congrArg (fun p : V_h × M_h ↦ p.2.1) heq
+    have hsnd := congrArg (fun p : V_h × M_h ↦ p.2.val) heq
     exact hsnd.symm
   have hP_idem (z : Q) : P_h (P_h z) = P_h z :=
-    hP_sub (b.splsPrimal V_h M_h hm_h (b.flip z)).2
-  have hP_u : P_h u = u_h.1 := by
+    hP_sub (b.splsPrimal V_h M_h hm_h (b.flip z)).property
+  have hP_u : P_h u = u_h.val := by
     have heq := b.eq_splsSolution V_h M_h hm_h (F := b.flip u) (wu := (w_h, u_h))
       (fun v_h ↦ by
         have h1 := b.splsResidual_eq V_h M_h hm_h F v_h
-        change ⟪w_h.1, v_h.1⟫_ℝ + b v_h.1 u_h.1 = b v_h.1 u
+        change ⟪w_h.val, v_h.val⟫_ℝ + b v_h.val u_h.val = b v_h.val u
         rw [h1, hu v_h])
       (fun r_h ↦ b.splsConstraint_eq V_h M_h hm_h F r_h)
-    have hsnd := congrArg (fun p : V_h × M_h ↦ p.2.1) heq
+    have hsnd := congrArg (fun p : V_h × M_h ↦ p.2.val) heq
     exact hsnd.symm
   have hC1 : 1 ≤ M / m_h := by
     obtain ⟨q₀, hq₀⟩ := exists_ne (0 : M_h)
@@ -574,16 +582,16 @@ theorem spls_error_bounds {b : V →L[ℝ] Q →L[ℝ] ℝ}
             hm_h.mul_norm_le q₀
         _ ≤ M * ‖q₀‖ := by
             refine opNorm_le_bound _ (mul_nonneg hM_pos.le (norm_nonneg q₀)) fun v_h ↦ ?_
-            change ‖b v_h.1 q₀.1‖ ≤ M * ‖q₀‖ * ‖v_h‖
+            change ‖b v_h.val q₀.val‖ ≤ M * ‖q₀‖ * ‖v_h‖
             rw [Real.norm_eq_abs]
-            calc |b v_h.1 q₀.1| ≤ M * ‖v_h.1‖ * ‖q₀.1‖ := hM v_h.1 q₀.1
+            calc |b v_h.val q₀.val| ≤ M * ‖v_h.val‖ * ‖q₀.val‖ := hM v_h.val q₀.val
               _ = M * ‖q₀‖ * ‖v_h‖ := by
                   rw [Submodule.norm_coe, Submodule.norm_coe]
                   ring
     exact (one_le_div hm_h.pos).mpr (le_of_mul_le_mul_right h1 hq₀_pos)
   have hP_le (z : Q) : ‖P_h z‖ ≤ (M / m_h) * ‖z‖ := hP_sharp z
-  have hpt (q_h : Q) (hq_h : q_h ∈ M_h) : ‖u - u_h.1‖ ≤ (M / m_h) * ‖u - q_h‖ := by
-    have hsplit : u - u_h.1 = (u - q_h) - P_h (u - q_h) := by
+  have hpt (q_h : Q) (hq_h : q_h ∈ M_h) : ‖u - u_h.val‖ ≤ (M / m_h) * ‖u - q_h‖ := by
+    have hsplit : u - u_h.val = (u - q_h) - P_h (u - q_h) := by
       rw [map_sub, hP_u, hP_sub hq_h]
       abel
     rw [hsplit]
@@ -607,10 +615,10 @@ theorem spls_error_bounds_compatible {b : V →L[ℝ] Q →L[ℝ] ℝ}
     (hM_pos : 0 < M) (hM : ∀ v q, |b v q| ≤ M * ‖v‖ * ‖q‖)
     {F : StrongDual ℝ V} (hcomp : ∀ v ∈ b.ker, F v = 0) :
     let u := b.compatibleSolution hm hcomp
-    ‖(b.splsResidual V_h M_h hm_h F).1‖ / M ≤ ‖u - (b.splsPrimal V_h M_h hm_h F).1‖ ∧
-      ‖u - (b.splsPrimal V_h M_h hm_h F).1‖ ≤ (M / m_h) * Metric.infDist u (M_h : Set Q) :=
+    ‖(b.splsResidual V_h M_h hm_h F).val‖ / M ≤ ‖u - (b.splsPrimal V_h M_h hm_h F).val‖ ∧
+      ‖u - (b.splsPrimal V_h M_h hm_h F).val‖ ≤ (M / m_h) * Metric.infDist u (M_h : Set Q) :=
   b.spls_error_bounds V_h M_h hm_h hM_pos hM
-    fun v_h ↦ b.apply_compatibleSolution hm hcomp v_h.1
+    fun v_h ↦ b.apply_compatibleSolution hm hcomp v_h.val
 
 end SPLS
 
@@ -668,28 +676,29 @@ private instance instModuleFormTrial (a : V →L[ℝ] V →L[ℝ] ℝ) (V_h : Su
 @[instance_reducible]
 private noncomputable def formTrialCore {a : V →L[ℝ] V →L[ℝ] ℝ} {V_h : Submodule ℝ V}
     (ha_symm : ∀ x y : V, a x y = a y x) {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1) :
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val) :
     InnerProductSpace.Core ℝ (FormTrialSubspace a V_h) where
-  inner x y := a x.toSub.1 y.toSub.1
+  inner x y := a x.toSub.val y.toSub.val
   conj_inner_symm x y := by
     simp only [conj_trivial]
-    exact ha_symm y.toSub.1 x.toSub.1
+    exact ha_symm y.toSub.val x.toSub.val
   re_inner_nonneg x := by
     rw [RCLike.re_to_real]
-    exact (mul_nonneg hα_a.le (sq_nonneg ‖x.toSub.1‖)).trans (ha_coer x.toSub)
+    exact (mul_nonneg hα_a.le (sq_nonneg ‖x.toSub.val‖)).trans (ha_coer x.toSub)
   definite x hx := by
     apply FormTrialSubspace.ext
-    have hle : α_a * ‖x.toSub.1‖ ^ 2 ≤ 0 := hx ▸ ha_coer x.toSub
-    have h0 : x.toSub.1 = 0 :=
+    have hle : α_a * ‖x.toSub.val‖ ^ 2 ≤ 0 := hx ▸ ha_coer x.toSub
+    have h0 : x.toSub.val = 0 :=
       norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm (nonpos_of_mul_nonpos_right hle hα_a)
         (sq_nonneg _)))
     exact Subtype.ext h0
   add_left x y z := by
-    change a (x.toSub.1 + y.toSub.1) z.toSub.1 = a x.toSub.1 z.toSub.1 + a y.toSub.1 z.toSub.1
+    change a (x.toSub.val + y.toSub.val) z.toSub.val =
+        a x.toSub.val z.toSub.val + a y.toSub.val z.toSub.val
     rw [map_add, add_apply]
   smul_left x y r := by
     simp only [conj_trivial]
-    change a (r • x.toSub.1) y.toSub.1 = r * a x.toSub.1 y.toSub.1
+    change a (r • x.toSub.val) y.toSub.val = r * a x.toSub.val y.toSub.val
     rw [map_smul, smul_apply, smul_eq_mul]
 
 /-- Linear equivalence `FormTrialSubspace a V_h ≃ₗ[ℝ] V_h`. -/
@@ -706,7 +715,7 @@ private def formTrialLinearEquiv (a : V →L[ℝ] V →L[ℝ] ℝ) (V_h : Submod
 packaging completeness transfer and continuous linear equivalence. -/
 private def formTrialContinuousLinearEquiv {a : V →L[ℝ] V →L[ℝ] ℝ} {V_h : Submodule ℝ V}
     (ha_symm : ∀ x y : V, a x y = a y x) {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1) :
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val) :
     let _ := (formTrialCore ha_symm hα_a ha_coer).toNormedAddCommGroup
     let _ := InnerProductSpace.ofCore (formTrialCore ha_symm hα_a ha_coer).toCore
     FormTrialSubspace a V_h ≃L[ℝ] V_h := by
@@ -715,27 +724,27 @@ private def formTrialContinuousLinearEquiv {a : V →L[ℝ] V →L[ℝ] ℝ} {V_
   let _ : InnerProductSpace ℝ (FormTrialSubspace a V_h) :=
     InnerProductSpace.ofCore (formTrialCore ha_symm hα_a ha_coer).toCore
   let e := formTrialLinearEquiv a V_h
-  refine ContinuousLinearEquiv.equivOfInverse
+  refine ContinuousLinearEquiv.ofContinuousLinearMap
     (e.toLinearMap.mkContinuous (Real.sqrt α_a⁻¹) fun x ↦ ?_)
     (e.symm.toLinearMap.mkContinuous (Real.sqrt ‖a‖) fun v_h ↦ ?_)
-    (fun _ ↦ rfl) (fun _ ↦ rfl)
-  · have hx_norm_sq : ‖x‖ ^ 2 = a x.toSub.1 x.toSub.1 := by
+    (ContinuousLinearMap.ext fun _ ↦ rfl) (ContinuousLinearMap.ext fun _ ↦ rfl)
+  · have hx_norm_sq : ‖x‖ ^ 2 = a x.toSub.val x.toSub.val := by
       rw [← real_inner_self_eq_norm_sq]
       rfl
     have hle_sq : ‖e x‖ ^ 2 ≤ (Real.sqrt α_a⁻¹ * ‖x‖) ^ 2 := by
       rw [mul_pow, Real.sq_sqrt (inv_nonneg.mpr hα_a.le), hx_norm_sq]
-      change ‖x.toSub‖ ^ 2 ≤ α_a⁻¹ * a x.toSub.1 x.toSub.1
+      change ‖x.toSub‖ ^ 2 ≤ α_a⁻¹ * a x.toSub.val x.toSub.val
       rw [inv_mul_eq_div, le_div_iff₀' hα_a, ← Submodule.norm_coe]
       exact ha_coer x.toSub
     exact le_of_sq_le_sq hle_sq (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))
-  · have hv_norm_sq : ‖e.symm v_h‖ ^ 2 = a v_h.1 v_h.1 := by
+  · have hv_norm_sq : ‖e.symm v_h‖ ^ 2 = a v_h.val v_h.val := by
       rw [← real_inner_self_eq_norm_sq]
       rfl
     have hle_sq : ‖e.symm v_h‖ ^ 2 ≤ (Real.sqrt ‖a‖ * ‖v_h‖) ^ 2 := by
       rw [mul_pow, Real.sq_sqrt (norm_nonneg a), hv_norm_sq]
-      calc a v_h.1 v_h.1 ≤ |a v_h.1 v_h.1| := le_abs_self _
-        _ = ‖a v_h.1 v_h.1‖ := (Real.norm_eq_abs _).symm
-        _ ≤ ‖a‖ * ‖v_h.1‖ * ‖v_h.1‖ := a.le_opNorm₂ v_h.1 v_h.1
+      calc a v_h.val v_h.val ≤ |a v_h.val v_h.val| := le_abs_self _
+        _ = ‖a v_h.val v_h.val‖ := (Real.norm_eq_abs _).symm
+        _ ≤ ‖a‖ * ‖v_h.val‖ * ‖v_h.val‖ := a.le_opNorm₂ v_h.val v_h.val
         _ = ‖a‖ * ‖v_h‖ ^ 2 := by rw [Submodule.norm_coe, sq]; ring
     exact le_of_sq_le_sq hle_sq (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))
 
@@ -743,7 +752,7 @@ private def formTrialContinuousLinearEquiv {a : V →L[ℝ] V →L[ℝ] ℝ} {V_
 private lemma completeSpace_formTrial {a : V →L[ℝ] V →L[ℝ] ℝ} {V_h : Submodule ℝ V}
     [CompleteSpace V_h]
     (ha_symm : ∀ x y : V, a x y = a y x) {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1) :
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val) :
     let _ := (formTrialCore ha_symm hα_a ha_coer).toNormedAddCommGroup
     CompleteSpace (FormTrialSubspace a V_h) := by
   let _ : NormedAddCommGroup (FormTrialSubspace a V_h) :=
@@ -765,18 +774,18 @@ theorem existsUnique_spls_with_form {a : V →L[ℝ] V →L[ℝ] ℝ} {b : V →
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (F : StrongDual ℝ V) :
     ∃! wu : V_h × M_h,
-      (∀ v_h : V_h, a wu.1.1 v_h.1 + b v_h.1 wu.2.1 = F v_h.1) ∧
-      (∀ q_h : M_h, b wu.1.1 q_h.1 = 0) := by
+      (∀ v_h : V_h, a wu.1.val v_h.val + b v_h.val wu.2.val = F v_h.val) ∧
+      (∀ q_h : M_h, b wu.1.val q_h.val = 0) := by
   let a_h : V_h →L[ℝ] V_h →L[ℝ] ℝ := a.bilinearComp V_h.subtypeL V_h.subtypeL
   let b_h : V_h →L[ℝ] M_h →L[ℝ] ℝ := b.bilinearComp V_h.subtypeL M_h.subtypeL
   have ha_h : ∀ v_h ∈ b_h.ker, α_a * ‖v_h‖ ^ 2 ≤ a_h v_h v_h := fun v_h _ ↦ by
-    change α_a * ‖v_h‖ ^ 2 ≤ a v_h.1 v_h.1
+    change α_a * ‖v_h‖ ^ 2 ≤ a v_h.val v_h.val
     rw [← Submodule.norm_coe]
     exact ha_coer v_h
   have hm_h : b_h.flip.SatisfiesInfSupWith (m_ha * Real.sqrt α_a) := by
@@ -785,20 +794,20 @@ theorem existsUnique_spls_with_form {a : V →L[ℝ] V →L[ℝ] ℝ} {b : V →
     have hdiv : ‖b_h.flip q_h‖ / Real.sqrt α_a ≥ 0 :=
       div_nonneg (norm_nonneg (b_h.flip q_h)) (Real.sqrt_nonneg _)
     have hm_le := hm_a.2 q_h (‖b_h.flip q_h‖ / Real.sqrt α_a) hdiv fun v_h ↦ by
-      have hbv : |b v_h.1 q_h.1| ≤ ‖b_h.flip q_h‖ * ‖v_h‖ := by
+      have hbv : |b v_h.val q_h.val| ≤ ‖b_h.flip q_h‖ * ‖v_h‖ := by
         simpa [b_h, Real.norm_eq_abs] using (b_h.flip q_h).le_opNorm v_h
-      have hv_le : ‖v_h‖ ≤ Real.sqrt (a v_h.1 v_h.1) / Real.sqrt α_a := by
-        have h1 : (Real.sqrt α_a * ‖v_h‖) ^ 2 ≤ (Real.sqrt (a v_h.1 v_h.1)) ^ 2 := by
-          have ha_nn : 0 ≤ a v_h.1 v_h.1 :=
-            (mul_nonneg hα_a.le (sq_nonneg ‖v_h.1‖)).trans (ha_coer v_h)
+      have hv_le : ‖v_h‖ ≤ Real.sqrt (a v_h.val v_h.val) / Real.sqrt α_a := by
+        have h1 : (Real.sqrt α_a * ‖v_h‖) ^ 2 ≤ (Real.sqrt (a v_h.val v_h.val)) ^ 2 := by
+          have ha_nn : 0 ≤ a v_h.val v_h.val :=
+            (mul_nonneg hα_a.le (sq_nonneg ‖v_h.val‖)).trans (ha_coer v_h)
           rw [mul_pow, Real.sq_sqrt hα_a.le, Real.sq_sqrt ha_nn, ← Submodule.norm_coe]
           exact ha_coer v_h
-        have h2 : Real.sqrt α_a * ‖v_h‖ ≤ Real.sqrt (a v_h.1 v_h.1) :=
+        have h2 : Real.sqrt α_a * ‖v_h‖ ≤ Real.sqrt (a v_h.val v_h.val) :=
           le_of_sq_le_sq h1 (Real.sqrt_nonneg _)
         exact (le_div_iff₀' (Real.sqrt_pos.mpr hα_a)).mpr h2
-      calc |b v_h.1 q_h.1| ≤ ‖b_h.flip q_h‖ * ‖v_h‖ := hbv
-        _ ≤ ‖b_h.flip q_h‖ * (Real.sqrt (a v_h.1 v_h.1) / Real.sqrt α_a) := by gcongr
-        _ = (‖b_h.flip q_h‖ / Real.sqrt α_a) * Real.sqrt (a v_h.1 v_h.1) := by ring
+      calc |b v_h.val q_h.val| ≤ ‖b_h.flip q_h‖ * ‖v_h‖ := hbv
+        _ ≤ ‖b_h.flip q_h‖ * (Real.sqrt (a v_h.val v_h.val) / Real.sqrt α_a) := by gcongr
+        _ = (‖b_h.flip q_h‖ / Real.sqrt α_a) * Real.sqrt (a v_h.val v_h.val) := by ring
     have hfin := (le_div_iff₀ (Real.sqrt_pos.mpr hα_a)).mp hm_le
     rwa [mul_right_comm] at hfin
   exact existsUnique_saddlePoint hα_a ha_h hm_h (F.comp V_h.subtypeL) 0
@@ -808,10 +817,10 @@ def splsWithFormSolution (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ] Q �
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (F : StrongDual ℝ V) : V_h × M_h :=
   (existsUnique_spls_with_form V_h M_h hα_a ha_coer hm_a F).choose
 
@@ -820,10 +829,10 @@ lemma splsWithFormSolution_def (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (F : StrongDual ℝ V) :
     splsWithFormSolution a b V_h M_h hα_a ha_coer hm_a F =
       (existsUnique_spls_with_form V_h M_h hα_a ha_coer hm_a F).choose := by rfl
@@ -833,10 +842,10 @@ def splsWithFormResidual (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ] Q �
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (F : StrongDual ℝ V) : V_h :=
   (splsWithFormSolution a b V_h M_h hα_a ha_coer hm_a F).1
 
@@ -845,10 +854,10 @@ lemma splsWithFormResidual_def (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (F : StrongDual ℝ V) :
     splsWithFormResidual a b V_h M_h hα_a ha_coer hm_a F =
       (splsWithFormSolution a b V_h M_h hα_a ha_coer hm_a F).1 := by rfl
@@ -858,10 +867,10 @@ def splsWithFormPrimal (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ] Q →L
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (F : StrongDual ℝ V) : M_h :=
   (splsWithFormSolution a b V_h M_h hα_a ha_coer hm_a F).2
 
@@ -870,10 +879,10 @@ lemma splsWithFormPrimal_def (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ] 
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (F : StrongDual ℝ V) :
     splsWithFormPrimal a b V_h M_h hα_a ha_coer hm_a F =
       (splsWithFormSolution a b V_h M_h hα_a ha_coer hm_a F).2 := by rfl
@@ -884,10 +893,10 @@ lemma splsWithFormSolution_fst (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (F : StrongDual ℝ V) :
     (splsWithFormSolution a b V_h M_h hα_a ha_coer hm_a F).1 =
       splsWithFormResidual a b V_h M_h hα_a ha_coer hm_a F := by rfl
@@ -898,10 +907,10 @@ lemma splsWithFormSolution_snd (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (F : StrongDual ℝ V) :
     (splsWithFormSolution a b V_h M_h hα_a ha_coer hm_a F).2 =
       splsWithFormPrimal a b V_h M_h hα_a ha_coer hm_a F := by rfl
@@ -912,13 +921,13 @@ theorem splsWithFormResidual_eq (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[�
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (F : StrongDual ℝ V) (v_h : V_h) :
-    a (splsWithFormResidual a b V_h M_h hα_a ha_coer hm_a F).1 v_h.1 +
-      b v_h.1 (splsWithFormPrimal a b V_h M_h hα_a ha_coer hm_a F).1 = F v_h.1 := by
+    a (splsWithFormResidual a b V_h M_h hα_a ha_coer hm_a F).val v_h.val +
+      b v_h.val (splsWithFormPrimal a b V_h M_h hα_a ha_coer hm_a F).val = F v_h.val := by
   rw [splsWithFormResidual_def, splsWithFormPrimal_def, splsWithFormSolution_def]
   exact (existsUnique_spls_with_form V_h M_h hα_a ha_coer hm_a F).choose_spec.1.1 v_h
 
@@ -928,12 +937,12 @@ theorem splsWithFormConstraint_eq (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (F : StrongDual ℝ V) (q_h : M_h) :
-    b (splsWithFormResidual a b V_h M_h hα_a ha_coer hm_a F).1 q_h.1 = 0 := by
+    b (splsWithFormResidual a b V_h M_h hα_a ha_coer hm_a F).val q_h.val = 0 := by
   rw [splsWithFormResidual_def, splsWithFormSolution_def]
   exact (existsUnique_spls_with_form V_h M_h hα_a ha_coer hm_a F).choose_spec.1.2 q_h
 
@@ -942,13 +951,13 @@ theorem eq_splsWithFormSolution {a : V →L[ℝ] V →L[ℝ] ℝ} {b : V →L[�
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h]
     {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     {F : StrongDual ℝ V} {wu : V_h × M_h}
-    (h1 : ∀ v_h : V_h, a wu.1.1 v_h.1 + b v_h.1 wu.2.1 = F v_h.1)
-    (h2 : ∀ q_h : M_h, b wu.1.1 q_h.1 = 0) :
+    (h1 : ∀ v_h : V_h, a wu.1.val v_h.val + b v_h.val wu.2.val = F v_h.val)
+    (h2 : ∀ q_h : M_h, b wu.1.val q_h.val = 0) :
     wu = splsWithFormSolution a b V_h M_h hα_a ha_coer hm_a F := by
   rw [splsWithFormSolution_def]
   exact (existsUnique_spls_with_form V_h M_h hα_a ha_coer hm_a F).choose_spec.2 wu ⟨h1, h2⟩
@@ -962,17 +971,17 @@ theorem spls_error_bounds_with_form {a : V →L[ℝ] V →L[ℝ] ℝ} {b : V →
     (V_h : Submodule ℝ V) [CompleteSpace V_h]
     (M_h : Submodule ℝ Q) [CompleteSpace M_h] [Nontrivial M_h]
     (ha_symm : ∀ x y : V, a x y = a y x) {α_a : ℝ} (hα_a : 0 < α_a)
-    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.1‖ ^ 2 ≤ a v_h.1 v_h.1)
+    (ha_coer : ∀ v_h : V_h, α_a * ‖v_h.val‖ ^ 2 ≤ a v_h.val v_h.val)
     {m_ha M_a : ℝ}
     (hm_a : 0 < m_ha ∧ ∀ (q_h : M_h) (c : ℝ), 0 ≤ c →
-      (∀ v_h : V_h, |b v_h.1 q_h.1| ≤ c * Real.sqrt (a v_h.1 v_h.1)) → m_ha * ‖q_h‖ ≤ c)
+      (∀ v_h : V_h, |b v_h.val q_h.val| ≤ c * Real.sqrt (a v_h.val v_h.val)) → m_ha * ‖q_h‖ ≤ c)
     (hM_a_pos : 0 < M_a)
-    (hM_a : ∀ (v_h : V_h) (q : Q), |b v_h.1 q| ≤ M_a * Real.sqrt (a v_h.1 v_h.1) * ‖q‖)
-    {F : StrongDual ℝ V} {u : Q} (hu : ∀ v_h : V_h, b v_h.1 u = F v_h.1) :
+    (hM_a : ∀ (v_h : V_h) (q : Q), |b v_h.val q| ≤ M_a * Real.sqrt (a v_h.val v_h.val) * ‖q‖)
+    {F : StrongDual ℝ V} {u : Q} (hu : ∀ v_h : V_h, b v_h.val u = F v_h.val) :
     let w_h := splsWithFormResidual a b V_h M_h hα_a ha_coer hm_a F
     let u_h := splsWithFormPrimal a b V_h M_h hα_a ha_coer hm_a F
-    Real.sqrt (a w_h.1 w_h.1) / M_a ≤ ‖u - u_h.1‖ ∧
-      ‖u - u_h.1‖ ≤ (M_a / m_ha) * Metric.infDist u (M_h : Set Q) := by
+    Real.sqrt (a w_h.val w_h.val) / M_a ≤ ‖u - u_h.val‖ ∧
+      ‖u - u_h.val‖ ≤ (M_a / m_ha) * Metric.infDist u (M_h : Set Q) := by
   let _ : NormedAddCommGroup (FormTrialSubspace a V_h) :=
     (formTrialCore ha_symm hα_a ha_coer).toNormedAddCommGroup
   let _ : InnerProductSpace ℝ (FormTrialSubspace a V_h) :=
@@ -984,8 +993,8 @@ theorem spls_error_bounds_with_form {a : V →L[ℝ] V →L[ℝ] ℝ} {b : V →
     b.comp (V_h.subtypeL.comp eCLE.toContinuousLinearMap)
   let F_form : StrongDual ℝ (FormTrialSubspace a V_h) :=
     (F.comp V_h.subtypeL).comp eCLE.toContinuousLinearMap
-  have hnorm_form (x : FormTrialSubspace a V_h) : ‖x‖ = Real.sqrt (a x.toSub.1 x.toSub.1) := by
-    change Real.sqrt (RCLike.re (a x.toSub.1 x.toSub.1)) = Real.sqrt (a x.toSub.1 x.toSub.1)
+  have hnorm_form (x : FormTrialSubspace a V_h) : ‖x‖ = Real.sqrt (a x.toSub.val x.toSub.val) := by
+    change Real.sqrt (RCLike.re (a x.toSub.val x.toSub.val)) = Real.sqrt (a x.toSub.val x.toSub.val)
     rw [RCLike.re_to_real]
   have hb_form_bound : ∀ (x : FormTrialSubspace a V_h) (q : Q),
       |b_form x q| ≤ M_a * ‖x‖ * ‖q‖ := fun x q ↦ by
@@ -1000,39 +1009,39 @@ theorem spls_error_bounds_with_form {a : V →L[ℝ] V →L[ℝ] ℝ} {b : V →
     let b_sub := (b_form.bilinearComp topSub.subtypeL M_h.subtypeL).flip
     refine hm_a.2 q_h ‖b_sub q_h‖ (norm_nonneg (b_sub q_h)) fun v_h ↦ ?_
     let x_v : topSub := ⟨⟨v_h⟩, Submodule.mem_top⟩
-    have hx_norm : ‖x_v‖ = Real.sqrt (a v_h.1 v_h.1) := by
-      change ‖(⟨v_h⟩ : FormTrialSubspace a V_h)‖ = Real.sqrt (a v_h.1 v_h.1)
+    have hx_norm : ‖x_v‖ = Real.sqrt (a v_h.val v_h.val) := by
+      change ‖(⟨v_h⟩ : FormTrialSubspace a V_h)‖ = Real.sqrt (a v_h.val v_h.val)
       exact hnorm_form ⟨v_h⟩
-    have hbv : |b v_h.1 q_h.1| = ‖b_sub q_h x_v‖ := by
+    have hbv : |b v_h.val q_h.val| = ‖b_sub q_h x_v‖ := by
       rw [Real.norm_eq_abs]
       rfl
     rw [hbv, ← hx_norm]
     exact (b_sub q_h).le_opNorm x_v
-  have hu_form : ∀ x_t : topSub, b_form x_t.1 u = F_form x_t.1 := fun x_t ↦ hu x_t.1.toSub
+  have hu_form : ∀ x_t : topSub, b_form x_t.val u = F_form x_t.val := fun x_t ↦ hu x_t.val.toSub
   have hbounds := b_form.spls_error_bounds topSub M_h hm_form hM_a_pos hb_form_bound hu_form
   let w_f := b_form.splsResidual topSub M_h hm_form F_form
   let u_f := b_form.splsPrimal topSub M_h hm_form F_form
   let w_orig := splsWithFormResidual a b V_h M_h hα_a ha_coer hm_a F
   let u_orig := splsWithFormPrimal a b V_h M_h hα_a ha_coer hm_a F
-  have hmatch : (w_f.1.toSub, u_f) = (w_orig, u_orig) := by
+  have hmatch : (w_f.val.toSub, u_f) = (w_orig, u_orig) := by
     have heq := eq_splsWithFormSolution V_h M_h hα_a ha_coer hm_a
-      (F := F) (wu := (w_f.1.toSub, u_f))
+      (F := F) (wu := (w_f.val.toSub, u_f))
       (fun v_h ↦ by
         let x_v : topSub := ⟨⟨v_h⟩, Submodule.mem_top⟩
         have h1 := b_form.splsResidual_eq topSub M_h hm_form F_form x_v
-        change ⟪w_f.1, x_v.1⟫_ℝ + b v_h.1 u_f.1 = F v_h.1 at h1
-        change a w_f.1.toSub.1 v_h.1 + b v_h.1 u_f.1 = F v_h.1
+        change ⟪w_f.val, x_v.val⟫_ℝ + b v_h.val u_f.val = F v_h.val at h1
+        change a w_f.val.toSub.val v_h.val + b v_h.val u_f.val = F v_h.val
         exact h1)
       (fun q_h ↦ by
         have h2 := b_form.splsConstraint_eq topSub M_h hm_form F_form q_h
         exact h2)
     exact heq.trans rfl
-  have hw_eq : w_f.1.toSub = w_orig := congrArg Prod.fst hmatch
+  have hw_eq : w_f.val.toSub = w_orig := congrArg Prod.fst hmatch
   have hu_eq : u_f = u_orig := congrArg Prod.snd hmatch
-  have hw_norm : ‖w_f.1‖ = Real.sqrt (a w_orig.1 w_orig.1) := by
+  have hw_norm : ‖w_f.val‖ = Real.sqrt (a w_orig.val w_orig.val) := by
     rw [hnorm_form, hw_eq]
-  change Real.sqrt (a w_orig.1 w_orig.1) / M_a ≤ ‖u - u_orig.1‖ ∧
-    ‖u - u_orig.1‖ ≤ (M_a / m_ha) * Metric.infDist u (M_h : Set Q)
+  change Real.sqrt (a w_orig.val w_orig.val) / M_a ≤ ‖u - u_orig.val‖ ∧
+    ‖u - u_orig.val‖ ≤ (M_a / m_ha) * Metric.infDist u (M_h : Set Q)
   rw [← hw_norm, ← hu_eq]
   exact hbounds
 
@@ -1088,27 +1097,27 @@ theorem spls_witness_nondegenerate :
           (Real.sqrt (5 / 4))),
       let w_h := splsWitnessForm.splsResidual V_h M_h hm_h F
       let u_h := splsWitnessForm.splsPrimal V_h M_h hm_h F
-      w_h.1 ≠ 0 ∧
-        ‖w_h.1‖ / Real.sqrt (9 / 4) ≤ ‖u - u_h.1‖ ∧
-        ‖u - u_h.1‖ ≤ (Real.sqrt (9 / 4) / Real.sqrt (5 / 4)) *
+      w_h.val ≠ 0 ∧
+        ‖w_h.val‖ / Real.sqrt (9 / 4) ≤ ‖u - u_h.val‖ ∧
+        ‖u - u_h.val‖ ≤ (Real.sqrt (9 / 4) / Real.sqrt (5 / 4)) *
           Metric.infDist u (M_h : Set (EuclideanSpace ℝ (Fin 2))) := by
   intro e₀ e₁ V_h M_h u F
   have hm_h : (splsWitnessForm.bilinearComp V_h.subtypeL M_h.subtypeL).flip.SatisfiesInfSupWith
       (Real.sqrt (5 / 4)) := by
     rw [satisfiesInfSupWith_iff]
     refine ⟨Real.sqrt_pos.mpr (by norm_num), fun q_h ↦ ?_⟩
-    rcases Submodule.mem_span_singleton.mp q_h.2 with ⟨c, hc⟩
-    have hq0 : q_h.1 0 = c := by
+    rcases Submodule.mem_span_singleton.mp q_h.property with ⟨c, hc⟩
+    have hq0 : q_h.val 0 = c := by
       have := congrFun (congrArg WithLp.ofLp hc) 0
       simpa [e₀] using this.symm
-    have hq1 : q_h.1 1 = 0 := by
+    have hq1 : q_h.val 1 = 0 := by
       have := congrFun (congrArg WithLp.ofLp hc) 1
       simpa [e₀] using this.symm
     have hq_norm : ‖q_h‖ = |c| := by
       have hsq : ‖q_h‖ ^ 2 = c ^ 2 := by
-        change ‖q_h.1‖ ^ 2 = c ^ 2
+        change ‖q_h.val‖ ^ 2 = c ^ 2
         rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]
-        change ‖q_h.1 0‖ ^ 2 + ‖q_h.1 1‖ ^ 2 = c ^ 2
+        change ‖q_h.val 0‖ ^ 2 + ‖q_h.val 1‖ ^ 2 = c ^ 2
         rw [hq0, hq1]
         simp only [norm_zero, Real.norm_eq_abs, sq_abs]
         ring
@@ -1129,7 +1138,7 @@ theorem spls_witness_nondegenerate :
         sq_nonneg (‖v_sub‖ - Real.sqrt (5 / 4))]
     have heval : ((splsWitnessForm.bilinearComp V_h.subtypeL M_h.subtypeL).flip q_h) v_sub =
         (5 / 4 : ℝ) * c := by
-      change splsWitnessForm v_t q_h.1 = (5 / 4 : ℝ) * c
+      change splsWitnessForm v_t q_h.val = (5 / 4 : ℝ) * c
       rw [splsWitnessForm_apply, hq0, hq1]
       simp [v_t]
       ring
@@ -1189,15 +1198,15 @@ theorem spls_witness_nondegenerate :
       rw [mul_pow, mul_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 9 / 4), hv_sq, hq_sq]
       exact hquad_sq
     exact abs_le_of_sq_le_sq (by simpa [sq] using hsq_le) (by positivity)
-  have hu_eq : ∀ v_h : V_h, splsWitnessForm v_h.1 u = F v_h.1 := fun _ ↦ rfl
+  have hu_eq : ∀ v_h : V_h, splsWitnessForm v_h.val u = F v_h.val := fun _ ↦ rfl
   have hbounds := splsWitnessForm.spls_error_bounds V_h M_h hm_h hM_pos hM_bound hu_eq
   refine ⟨hm_h, ?_, hbounds⟩
   intro hw0
   have h1 := splsWitnessForm.splsResidual_eq V_h M_h hm_h F ⟨e₁, Submodule.mem_top⟩
   rw [hw0, inner_zero_left, zero_add] at h1
   rcases Submodule.mem_span_singleton.mp
-      (splsWitnessForm.splsPrimal V_h M_h hm_h F).2 with ⟨c, hc⟩
-  have hprimal_eval : splsWitnessForm e₁ (splsWitnessForm.splsPrimal V_h M_h hm_h F).1 =
+      (splsWitnessForm.splsPrimal V_h M_h hm_h F).property with ⟨c, hc⟩
+  have hprimal_eval : splsWitnessForm e₁ (splsWitnessForm.splsPrimal V_h M_h hm_h F).val =
       (1 / 2 : ℝ) * c := by
     rw [← hc]
     simp [splsWitnessForm_apply, e₀, e₁]
@@ -1208,7 +1217,7 @@ theorem spls_witness_nondegenerate :
     norm_num
   have h2 := splsWitnessForm.splsResidual_eq V_h M_h hm_h F ⟨e₀, Submodule.mem_top⟩
   rw [hw0, inner_zero_left, zero_add] at h2
-  have hprimal_eval0 : splsWitnessForm e₀ (splsWitnessForm.splsPrimal V_h M_h hm_h F).1 = c := by
+  have hprimal_eval0 : splsWitnessForm e₀ (splsWitnessForm.splsPrimal V_h M_h hm_h F).val = c := by
     rw [← hc]
     simp [splsWitnessForm_apply, e₀]
   have hF_eval0 : F e₀ = 1 := by
@@ -1230,8 +1239,8 @@ theorem spls_nonorthogonal_witness :
     Real.sqrt (5 / 4) < Real.sqrt (9 / 4) ∧
       ∃ hm_h : (splsWitnessForm.bilinearComp V_h.subtypeL M_h.subtypeL).flip.SatisfiesInfSupWith
           (Real.sqrt (5 / 4)),
-        (splsWitnessForm.splsPrimal V_h M_h hm_h F).1 = (7 / 5 : ℝ) • e₀ ∧
-          (splsWitnessForm.splsPrimal V_h M_h hm_h F).1 ≠ M_h.starProjection u := by
+        (splsWitnessForm.splsPrimal V_h M_h hm_h F).val = (7 / 5 : ℝ) • e₀ ∧
+          (splsWitnessForm.splsPrimal V_h M_h hm_h F).val ≠ M_h.starProjection u := by
   intro e₀ e₁ V_h M_h u F
   obtain ⟨hm_h, -⟩ := spls_witness_nondegenerate
   refine ⟨Real.sqrt_lt_sqrt (by norm_num) (by norm_num), hm_h, ?_⟩
@@ -1239,26 +1248,28 @@ theorem spls_nonorthogonal_witness :
   let u_exact : M_h := ⟨(7 / 5 : ℝ) • e₀, Submodule.mem_span_singleton.mpr ⟨7 / 5, rfl⟩⟩
   have heq : (w_exact, u_exact) = splsWitnessForm.splsSolution V_h M_h hm_h F := by
     refine splsWitnessForm.eq_splsSolution V_h M_h hm_h (fun v_h ↦ ?_) (fun q_h ↦ ?_)
-    · change ⟪w_exact.1, v_h.1⟫_ℝ + splsWitnessForm v_h.1 u_exact.1 = splsWitnessForm v_h.1 u
-      have hw_in : ⟪w_exact.1, v_h.1⟫_ℝ = (-2 / 5 : ℝ) * v_h.1 0 + (4 / 5 : ℝ) * v_h.1 1 := by
+    · change ⟪w_exact.val, v_h.val⟫_ℝ + splsWitnessForm v_h.val u_exact.val =
+        splsWitnessForm v_h.val u
+      have hw_in : ⟪w_exact.val, v_h.val⟫_ℝ =
+          (-2 / 5 : ℝ) * v_h.val 0 + (4 / 5 : ℝ) * v_h.val 1 := by
         simp [w_exact, e₀, e₁, inner_add_left, real_inner_smul_left,
           EuclideanSpace.inner_single_left]
-      have hbu : splsWitnessForm v_h.1 u_exact.1 =
-          (7 / 5 : ℝ) * v_h.1 0 + (7 / 10 : ℝ) * v_h.1 1 := by
+      have hbu : splsWitnessForm v_h.val u_exact.val =
+          (7 / 5 : ℝ) * v_h.val 0 + (7 / 10 : ℝ) * v_h.val 1 := by
         simp [u_exact, splsWitnessForm_apply, e₀]
         ring
-      have hFu : splsWitnessForm v_h.1 u = v_h.1 0 + (3 / 2 : ℝ) * v_h.1 1 := by
+      have hFu : splsWitnessForm v_h.val u = v_h.val 0 + (3 / 2 : ℝ) * v_h.val 1 := by
         simp [u, splsWitnessForm_apply, e₀, e₁]
         ring
       rw [hw_in, hbu, hFu]
       ring
-    · rcases Submodule.mem_span_singleton.mp q_h.2 with ⟨c, hc⟩
-      change splsWitnessForm w_exact.1 q_h.1 = 0
+    · rcases Submodule.mem_span_singleton.mp q_h.property with ⟨c, hc⟩
+      change splsWitnessForm w_exact.val q_h.val = 0
       rw [← hc]
       simp [w_exact, splsWitnessForm_apply, e₀, e₁]
       norm_num
-  have hu_eq : (splsWitnessForm.splsPrimal V_h M_h hm_h F).1 = (7 / 5 : ℝ) • e₀ := by
-    have h2 := congrArg (fun p : V_h × M_h ↦ p.2.1) heq
+  have hu_eq : (splsWitnessForm.splsPrimal V_h M_h hm_h F).val = (7 / 5 : ℝ) • e₀ := by
+    have h2 := congrArg (fun p : V_h × M_h ↦ p.2.val) heq
     simpa [u_exact] using h2.symm
   have hproj : M_h.starProjection u = e₀ := by
     refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero (u := u)

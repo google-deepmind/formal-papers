@@ -1,23 +1,26 @@
 module
 
-public import PaperLib.LinearAlgebra.QuantumInformation.MultiQubitPauli
+public import PaperLib.LinearAlgebra.QuantumInformation.CliffordGroup
 public import PaperLib.LinearAlgebra.QuantumInformation.QAOA
 public import Mathlib.Analysis.Complex.Circle
 
+import Mathlib.GroupTheory.QuotientGroup.Basic
 import PaperLib.LinearAlgebra.QuantumInformation.Basic
 import PaperLib.LinearAlgebra.QuantumInformation.PauliGroup
-import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 /-!
-# Multi-Qubit Stabilizer States, Clifford Unitaries, and the $W_n$ Non-Stabilizer Theorem
+# Multi-Qubit Stabilizer States, Clifford Preparability, and the $W_n$ Non-Stabilizer Theorem
 
-This module develops multi-qubit Pauli stabilizer subgroups, stabilizer states, the $n$-qubit
-Clifford group, Clifford preparability, and the $n$-qubit $W_n$ state on `QubitSpace n` under
-standard Lean axioms (Gottesman 1997; Nielsen & Chuang, §10.5; Bravyi & Gosset, *Phys. Rev. Lett.*
-116, 250501 (2016)). We prove Clifford invariance of stabilizer states, show that $W_2$ is
-Clifford-preparable and a stabilizer state, and prove that for $n \ge 3$ the Pauli stabilizer of
-$W_n$ has order $2$ ($\{+I, -Z^{\otimes n}\}$), so $W_n$ is neither a stabilizer state nor
-Clifford-preparable.
+This module builds on `PaperLib.LinearAlgebra.QuantumInformation.CliffordGroup` to develop
+Clifford-preparable states, the circle-phase characterization of `IsCliffordUnitary`, the
+computational-basis alias `cliffordQubitGroup`, the Gottesman–Aaronson equivalence
+`isStabilizerState_iff_exists_clifford` between stabilizer-subgroup and Clifford-orbit
+characterizations of `IsStabilizerState`, the stabilizer cardinality theorem
+`IsStabilizerState.natCard_pauliStabilizer`, and the $n$-qubit $W_n$ state on `QubitSpace n`
+under standard Lean axioms (Gottesman 1997; Nielsen & Chuang, §10.5; Bravyi & Gosset,
+*Phys. Rev. Lett.* 116, 250501 (2016)). We prove that $W_2$ is Clifford-preparable and a
+stabilizer state, and prove that for $n \ge 3$ the Pauli stabilizer of $W_n$ has order $2$
+($\{+I, -Z^{\otimes n}\}$), so $W_n$ is neither a stabilizer state nor Clifford-preparable.
 
 ## Main declarations
 
@@ -29,19 +32,18 @@ Clifford-preparable.
   `QuantumInformation.bornProb_wState_oneHotBitstring`,
   `QuantumInformation.bornProb_wState_of_ne_oneHotBitstring`,
   `QuantumInformation.bornProb_wState_eq_ite`: one-hot bitstrings, kets, and $W_n$.
-- `QuantumInformation.toEuclideanLin_pauliNMat_apply`, `QuantumInformation.pauliStabilizer`,
-  `QuantumInformation.IsStabilizerState`,
+- `QuantumInformation.toEuclideanLin_pauliNMat_apply`,
   `QuantumInformation.two_pow_le_natCard_pauliStabilizer_of_isStabilizerState`,
-  `QuantumInformation.IsCliffordUnitary`,
   `QuantumInformation.isCliffordUnitary_iff_forall_exists_circle_smul`,
-  `QuantumInformation.isCliffordUnitary_of_pauliSite`, `QuantumInformation.cliffordQubitGroup`,
+  `QuantumInformation.cliffordQubitGroup`,
   `QuantumInformation.pauliQubitGroup_le_cliffordQubitGroup`,
-  `QuantumInformation.IsCliffordPreparable`: Pauli stabilizers, stabilizer states, and
-  $\mathrm{Cl}_n$.
+  `QuantumInformation.IsCliffordPreparable`: $\mathrm{Cl}_n$ aliases and Clifford preparability.
 - `QuantumInformation.isStabilizerState_ket_false`,
   `QuantumInformation.isCliffordPreparable_ket_false`,
   `QuantumInformation.IsStabilizerState.clifford_smul`,
   `QuantumInformation.IsCliffordPreparable.isStabilizerState`,
+  `QuantumInformation.isStabilizerState_iff_exists_clifford`,
+  `QuantumInformation.IsStabilizerState.natCard_pauliStabilizer`,
   `QuantumInformation.pauliXX_mem_pauliStabilizer_wState_two`,
   `QuantumInformation.pauliYY_mem_pauliStabilizer_wState_two`,
   `QuantumInformation.isCliffordPreparable_wState_two`,
@@ -49,11 +51,17 @@ Clifford-preparable.
   `QuantumInformation.mem_pauliStabilizer_wState_iff`,
   `QuantumInformation.natCard_pauliStabilizer_wState`,
   `QuantumInformation.not_isStabilizerState_wState`,
-  `QuantumInformation.not_isCliffordPreparable_wState`: Clifford invariance, $W_2$ preparability,
-  and the $n \ge 3$ non-stabilizer theorem for $W_n$.
+  `QuantumInformation.not_isCliffordPreparable_wState`: Clifford invariance, orbit equivalence,
+  $W_2$ preparability, and the $n \ge 3$ non-stabilizer theorem for $W_n$.
+
+## References
+
+* Chinonso Onah, Roman Firt, Kristel Michielsen, *Empirical Quantum Advantage in Constrained
+  Optimization from Encoded Unitary Designs*, arXiv:2511.14296 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators InnerProductSpace Matrix MatrixGroups
 
@@ -62,7 +70,7 @@ namespace QuantumInformation
 section OneHotAndWState
 
 /-- The $k$-th one-hot computational-basis bitstring $e_k : \mathrm{Fin}\,n \to \mathrm{Bool}$. -/
-def oneHotBitstring {n : ℕ} (k : Fin n) : Fin n → Bool := fun j ↦ decide (j = k)
+@[expose] def oneHotBitstring {n : ℕ} (k : Fin n) : Fin n → Bool := fun j ↦ decide (j = k)
 
 /-- Definitional expansion of `oneHotBitstring`. -/
 lemma oneHotBitstring_def {n : ℕ} (k : Fin n) : oneHotBitstring k = fun j ↦ decide (j = k) := rfl
@@ -94,7 +102,7 @@ theorem card_filter_oneHotBitstring {n : ℕ} (k : Fin n) :
   (card_filter_eq_one_iff_exists_oneHotBitstring (oneHotBitstring k)).mpr ⟨k, rfl⟩
 
 /-- The $k$-th one-hot computational-basis ket $|e_k\rangle \in \mathrm{QubitSpace}(n)$. -/
-noncomputable def oneHotKet {n : ℕ} (k : Fin n) : QubitSpace n := ket (oneHotBitstring k)
+@[expose] noncomputable def oneHotKet {n : ℕ} (k : Fin n) : QubitSpace n := ket (oneHotBitstring k)
 
 /-- Definitional representation of `oneHotKet k` as `ket (oneHotBitstring k)`. -/
 lemma oneHotKet_def {n : ℕ} (k : Fin n) : oneHotKet k = ket (oneHotBitstring k) := rfl
@@ -114,7 +122,7 @@ theorem inner_oneHotKet_oneHotKet {n : ℕ} (k₁ k₂ : Fin n) :
   simp [oneHotKet_def, inner_ket_ket]
 
 /-- The $n$-qubit $W_n$ state $\frac{1}{\sqrt{n}} \sum_{k=0}^{n-1} |e_k\rangle$. -/
-noncomputable def wState (n : ℕ) : QubitSpace n :=
+@[expose] noncomputable def wState (n : ℕ) : QubitSpace n :=
   ((Real.sqrt n : ℝ) : ℂ)⁻¹ • ∑ k : Fin n, oneHotKet k
 
 /-- Definitional expansion of `wState n`. -/
@@ -188,26 +196,6 @@ end OneHotAndWState
 
 section StabilizerAndClifford
 
-private lemma toEuclideanLin_one_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (ψ : EuclideanSpace ℂ ι) : Matrix.toEuclideanLin (1 : Matrix ι ι ℂ) ψ = ψ := by
-  ext a; exact congrFun (Matrix.one_mulVec ψ.ofLp) a
-
-private lemma toEuclideanLin_mul_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A B : Matrix ι ι ℂ) (ψ : EuclideanSpace ℂ ι) :
-    Matrix.toEuclideanLin (A * B) ψ = Matrix.toEuclideanLin A (Matrix.toEuclideanLin B ψ) := by
-  ext a; exact (congrFun (Matrix.mulVec_mulVec ψ.ofLp A B) a).symm
-
-private lemma norm_toEuclideanLin_unitary {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (U : Matrix.unitaryGroup ι ℂ) (ψ : EuclideanSpace ℂ ι) :
-    ‖Matrix.toEuclideanLin (U : Matrix ι ι ℂ) ψ‖ = ‖ψ‖ := by
-  have hinner : ⟪Matrix.toEuclideanLin (U : Matrix ι ι ℂ) ψ,
-      Matrix.toEuclideanLin (U : Matrix ι ι ℂ) ψ⟫_ℂ = ⟪ψ, ψ⟫_ℂ := by
-    rw [← LinearMap.adjoint_inner_right, ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
-      ← toEuclideanLin_mul_apply, ← Matrix.star_eq_conjTranspose,
-      Matrix.mem_unitaryGroup_iff'.mp U.2, toEuclideanLin_one_apply]
-  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-  rw [norm_sq_eq_re_inner (𝕜 := ℂ), norm_sq_eq_re_inner (𝕜 := ℂ), hinner]
-
 private lemma pauliBitMat_apply_finTwoEquiv_symm (xb zb ai bi : Bool) :
     pauliBitMat xb zb (finTwoEquiv.symm ai) (finTwoEquiv.symm bi) =
       if bi = xor ai xb then
@@ -236,80 +224,12 @@ theorem toEuclideanLin_pauliNMat_apply {n : ℕ} (k : ZMod 4) (x z : Fin n → B
       mul_zero, zero_mul]
   · intro h; exact absurd (Finset.mem_univ _) h
 
-/-- The Pauli stabilizer subgroup $\{g \in P_n \mid g\psi = \psi\} \le P_n$ of $\psi$. -/
-noncomputable def pauliStabilizer {n : ℕ} (ψ : QubitSpace n) : Subgroup (pauliQubitGroup n) where
-  carrier := {g : pauliQubitGroup n | Matrix.toEuclideanLin g.1.1 ψ = ψ}
-  one_mem' := by ext a; exact congrFun (Matrix.one_mulVec ψ.ofLp) a
-  mul_mem' {g h} hg hh := by
-    have hmul : Matrix.toEuclideanLin (g.1.1 * h.1.1) ψ =
-        Matrix.toEuclideanLin g.1.1 (Matrix.toEuclideanLin h.1.1 ψ) := by
-      ext a; exact (congrFun (Matrix.mulVec_mulVec ψ.ofLp g.1.1 h.1.1) a).symm
-    change Matrix.toEuclideanLin (g.1.1 * h.1.1) ψ = ψ; rw [hmul, hh, hg]
-  inv_mem' {g} hg := by
-    change Matrix.toEuclideanLin (g⁻¹).1.1 ψ = ψ
-    have h1 : (g⁻¹).1.1 * g.1.1 = 1 :=
-      congrArg (fun u : pauliQubitGroup n ↦ u.1.1) (inv_mul_cancel g)
-    have hmul : Matrix.toEuclideanLin ((g⁻¹).1.1 * g.1.1) ψ =
-        Matrix.toEuclideanLin (g⁻¹).1.1 (Matrix.toEuclideanLin g.1.1 ψ) := by
-      ext a; exact (congrFun (Matrix.mulVec_mulVec ψ.ofLp (g⁻¹).1.1 g.1.1) a).symm
-    calc Matrix.toEuclideanLin (g⁻¹).1.1 ψ
-        = Matrix.toEuclideanLin (g⁻¹).1.1 (Matrix.toEuclideanLin g.1.1 ψ) := by rw [hg]
-      _ = Matrix.toEuclideanLin 1 ψ := by rw [← hmul, h1]
-      _ = ψ := by ext a; exact congrFun (Matrix.one_mulVec ψ.ofLp) a
-
-/-- Membership characterization of `pauliStabilizer ψ`. -/
-@[simp, grind =] theorem mem_pauliStabilizer_iff {n : ℕ} {ψ : QubitSpace n}
-    {g : pauliQubitGroup n} : g ∈ pauliStabilizer ψ ↔ Matrix.toEuclideanLin g.1.1 ψ = ψ := Iff.rfl
-
-/-- An $n$-qubit state $\psi$ is a *stabilizer state* if $\|\psi\| = 1$ and $\psi$ is fixed by a
-commutative subgroup $S \le P_n$ of cardinality $2^n$. -/
-def IsStabilizerState {n : ℕ} (ψ : QubitSpace n) : Prop :=
-  IsNormalizedState ψ ∧ ∃ S : Subgroup (pauliQubitGroup n),
-    IsMulCommutative S ∧ Nat.card S = 2 ^ n ∧ ∀ g ∈ S, Matrix.toEuclideanLin g.1.1 ψ = ψ
-
-/-- Definitional expansion of `IsStabilizerState`. -/
-lemma isStabilizerState_def {n : ℕ} (ψ : QubitSpace n) :
-    IsStabilizerState ψ = (IsNormalizedState ψ ∧ ∃ S : Subgroup (pauliQubitGroup n),
-      IsMulCommutative S ∧ Nat.card S = 2 ^ n ∧ ∀ g ∈ S, Matrix.toEuclideanLin g.1.1 ψ = ψ) := rfl
-
-/-- Logical equivalence characterization of `IsStabilizerState`. -/
-lemma isStabilizerState_iff {n : ℕ} (ψ : QubitSpace n) :
-    IsStabilizerState ψ ↔ IsNormalizedState ψ ∧ ∃ S : Subgroup (pauliQubitGroup n),
-      IsMulCommutative S ∧ Nat.card S = 2 ^ n ∧ ∀ g ∈ S, Matrix.toEuclideanLin g.1.1 ψ = ψ :=
-  Iff.rfl
-
 /-- Every $n$-qubit stabilizer state $\psi$ has full Pauli stabilizer of size at least $2^n$. -/
 theorem two_pow_le_natCard_pauliStabilizer_of_isStabilizerState {n : ℕ} {ψ : QubitSpace n}
     (hψ : IsStabilizerState ψ) : 2 ^ n ≤ Nat.card (pauliStabilizer ψ) := by
   obtain ⟨_, S, _, hcard, hfix⟩ := hψ
-  have : Finite ↥(pauliQubitGroup n) :=
-    Nat.finite_of_card_ne_zero (by rw [natCard_pauliQubitGroup]; positivity)
+  have : Finite ↥(pauliQubitGroup n) := finite_pauliQubitGroup n
   exact hcard ▸ Subgroup.card_le_of_le fun g hg ↦ hfix g hg
-
-/-- Every element of the $n$-qubit Pauli group `pauliQubitGroup n` has order dividing $4$. -/
-theorem pow_four_eq_one_of_mem_pauliQubitGroup {n : ℕ}
-    {P : Matrix.unitaryGroup (Fin n → Bool) ℂ} (hP : P ∈ pauliQubitGroup n) : P ^ 4 = 1 := by
-  obtain ⟨k, x, z, rfl⟩ := mem_pauliQubitGroup_iff.mp hP
-  have hsq : ∀ m : ZMod 4, ∀ x' z' : Fin n → Bool,
-      pauliNUnitary m x' z' ^ 2 = pauliNUnitary (m + m) (fun _ ↦ false) (fun _ ↦ false) := by
-    intro m x' z'; rw [sq, pauliNUnitary_mul]
-    simp_rw [pauliMulPhase_self, Finset.sum_const_zero, add_zero, Bool.xor_self]
-  have h4 : (k + k) + (k + k) = (0 : ZMod 4) := by
-    match k with | ⟨0, _⟩ | ⟨1, _⟩ | ⟨2, _⟩ | ⟨3, _⟩ => rfl
-  rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hsq, hsq, h4, pauliNUnitary_zero_false_false]
-
-/-- A unitary matrix $U \in \mathrm{U}(2^n)$ is a *Clifford unitary* if conjugation by $U$
-normalizes `pauliQubitGroup n`. -/
-def IsCliffordUnitary {n : ℕ} (U : Matrix.unitaryGroup (Fin n → Bool) ℂ) : Prop :=
-  ∀ P ∈ pauliQubitGroup n, U * P * U⁻¹ ∈ pauliQubitGroup n
-
-/-- Definitional expansion of `IsCliffordUnitary`. -/
-lemma isCliffordUnitary_def {n : ℕ} (U : Matrix.unitaryGroup (Fin n → Bool) ℂ) :
-    IsCliffordUnitary U = ∀ P ∈ pauliQubitGroup n, U * P * U⁻¹ ∈ pauliQubitGroup n := rfl
-
-/-- Logical equivalence characterization of `IsCliffordUnitary`. -/
-lemma isCliffordUnitary_iff {n : ℕ} (U : Matrix.unitaryGroup (Fin n → Bool) ℂ) :
-    IsCliffordUnitary U ↔ ∀ P ∈ pauliQubitGroup n, U * P * U⁻¹ ∈ pauliQubitGroup n := Iff.rfl
 
 /-- Phase-up-to-$\mathrm{U}(1)$ characterization of Clifford unitaries. -/
 theorem isCliffordUnitary_iff_forall_exists_circle_smul {n : ℕ}
@@ -363,99 +283,35 @@ theorem isCliffordUnitary_iff_forall_exists_circle_smul {n : ℕ}
     ext a b; simp [pauliNMat_def, pauliPhase_add, mul_assoc]
   exact hsmul ▸ pauliNUnitary_mem_pauliQubitGroup _ _ _
 
-/-- Sitewise generator criterion for Clifford unitaries via conjugation of $X_i$ and $Z_i$. -/
-theorem isCliffordUnitary_of_pauliSite {n : ℕ} {U : Matrix.unitaryGroup (Fin n → Bool) ℂ}
-    (hX : ∀ i : Fin n, U * pauliSiteX i * U⁻¹ ∈ pauliQubitGroup n)
-    (hZ : ∀ i : Fin n, U * pauliSiteZ i * U⁻¹ ∈ pauliQubitGroup n) : IsCliffordUnitary U := by
-  have hscalar : ∀ m : ZMod 4,
-      U * pauliNUnitary m (fun _ ↦ false) (fun _ ↦ false) * U⁻¹ ∈ pauliQubitGroup n := fun m ↦ by
-    have hmat : pauliNMat (n := n) m (fun _ ↦ false) (fun _ ↦ false) =
-        pauliPhase m • (1 : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) := by
-      rw [← pauliNMat_zero_false_false]
-      ext a b
-      rw [pauliNMat_def, Matrix.smul_apply, pauliNMat_def, pauliPhase_zero, one_mul, smul_eq_mul]
-    have hcomm : U * pauliNUnitary m (fun _ ↦ false) (fun _ ↦ false) * U⁻¹ =
-        pauliNUnitary m (fun _ ↦ false) (fun _ ↦ false) := Subtype.ext (by
-      change (U : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) * pauliNMat m _ _ *
-        ((U⁻¹ : Matrix.unitaryGroup (Fin n → Bool) ℂ) :
-          Matrix (Fin n → Bool) (Fin n → Bool) ℂ) = pauliNMat m _ _
-      rw [hmat, Matrix.mul_smul, Matrix.smul_mul, mul_one,
-        show (U : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) *
-          ((U⁻¹ : Matrix.unitaryGroup (Fin n → Bool) ℂ) :
-            Matrix (Fin n → Bool) (Fin n → Bool) ℂ) = 1 from
-          congrArg Subtype.val (mul_inv_cancel U)])
-    rw [hcomm]
-    exact pauliNUnitary_mem_pauliQubitGroup _ _ _
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · intro P hP; obtain ⟨k, x, z, rfl⟩ := mem_pauliQubitGroup_iff.mp hP
-    rw [show x = fun _ ↦ false from funext fun i ↦ i.elim0,
-      show z = fun _ ↦ false from funext fun i ↦ i.elim0]
-    exact hscalar k
-  · change pauliQubitGroup n ≤ (pauliQubitGroup n).comap (MulAut.conj U).toMonoidHom
-    conv_lhs => rw [pauliQubitGroup_eq_closure_sites hn]
-    rw [Subgroup.closure_le]
-    rintro g ((⟨i, rfl⟩ | ⟨i, rfl⟩) | ⟨i, rfl⟩)
-    · exact hX i
-    · have hY : pauliSiteY i =
-          pauliNUnitary 3 (fun _ ↦ false) (fun _ ↦ false) * pauliSiteZ i * pauliSiteX i := by
-        simp only [pauliSiteY_def, pauliSiteZ_def, pauliSiteX_def, pauliNUnitary_mul,
-          pauliMulPhase_false_false_left, Finset.sum_const_zero, add_zero, Bool.false_xor]
-        have hph : ∀ j : Fin n,
-            pauliMulPhase false (Function.update (fun _ ↦ false) i true j)
-              (Function.update (fun _ ↦ false) i true j) false =
-              if j = i then (1 : ZMod 4) else 0 := fun j ↦ by by_cases hj : j = i <;> simp [hj]
-        simp_rw [hph, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-        rw [show (3 : ZMod 4) + 1 = 0 from rfl]
-        congr 1; funext j; by_cases hj : j = i <;> simp [hj]
-      rw [hY]
-      exact ((pauliQubitGroup n).comap (MulAut.conj U).toMonoidHom).mul_mem
-        (((pauliQubitGroup n).comap (MulAut.conj U).toMonoidHom).mul_mem (hscalar 3) (hZ i)) (hX i)
-    · exact hZ i
-
-/-- The $n$-qubit Clifford group $\mathrm{Cl}_n = N_{\mathrm{U}(2^n)}(P_n) \le \mathrm{U}(2^n)$. -/
-def cliffordQubitGroup (n : ℕ) : Subgroup (Matrix.unitaryGroup (Fin n → Bool) ℂ) where
-  carrier := {U | IsCliffordUnitary U}
-  one_mem' P hP := by simpa using hP
-  mul_mem' {U V} hU hV P hP := by simpa [mul_assoc] using hU (V * P * V⁻¹) (hV P hP)
-  inv_mem' {U} hU P hP := by
-    have : Finite ↥(pauliQubitGroup n) :=
-      Nat.finite_of_card_ne_zero (by rw [natCard_pauliQubitGroup]; positivity)
-    let f : ↥(pauliQubitGroup n) → ↥(pauliQubitGroup n) := fun Q ↦ ⟨U * Q.1 * U⁻¹, hU Q.1 Q.2⟩
-    have hinj : Function.Injective f := fun Q₁ Q₂ h ↦ Subtype.ext (by
-      have hval : U * Q₁.1 * U⁻¹ = U * Q₂.1 * U⁻¹ := congrArg Subtype.val h
-      calc Q₁.1 = U⁻¹ * (U * Q₁.1 * U⁻¹) * U := by group
-        _ = U⁻¹ * (U * Q₂.1 * U⁻¹) * U := by rw [hval]
-        _ = Q₂.1 := by group)
-    obtain ⟨Q, hQ⟩ := Finite.surjective_of_injective hinj ⟨P, hP⟩
-    have hUP : U * Q.1 * U⁻¹ = P := congrArg Subtype.val hQ
-    have hinv : U⁻¹ * P * (U⁻¹)⁻¹ = Q.1 := by rw [← hUP]; group
-    exact hinv ▸ Q.2
+/-- The $n$-qubit Clifford group $\mathrm{Cl}_n = N_{\mathrm{U}(2^n)}(P_n) \le \mathrm{U}(2^n)$,
+aliasing the canonical `cliffordGroup n`. -/
+abbrev cliffordQubitGroup (n : ℕ) : Subgroup (Matrix.unitaryGroup (Fin n → Bool) ℂ) :=
+  cliffordGroup n
 
 /-- Membership characterization of `cliffordQubitGroup n`. -/
 @[simp, grind =] theorem mem_cliffordQubitGroup_iff {n : ℕ}
     {U : Matrix.unitaryGroup (Fin n → Bool) ℂ} :
-    U ∈ cliffordQubitGroup n ↔ IsCliffordUnitary U := Iff.rfl
+    U ∈ cliffordQubitGroup n ↔ IsCliffordUnitary U := mem_cliffordGroup_iff
 
 /-- Every $n$-qubit Pauli unitary belongs to the $n$-qubit Clifford group. -/
 theorem pauliQubitGroup_le_cliffordQubitGroup (n : ℕ) : pauliQubitGroup n ≤ cliffordQubitGroup n :=
-  fun _ hU _ hP ↦ (pauliQubitGroup n).mul_mem ((pauliQubitGroup n).mul_mem hU hP)
-    ((pauliQubitGroup n).inv_mem hU)
+  pauliQubitGroup_le_cliffordGroup n
 
 /-- An $n$-qubit state $\psi$ is *Clifford-preparable* if $\psi = c \cdot U|0^n\rangle$ for some
 $c \in \mathrm{U}(1)$ and $U \in \mathrm{Cl}_n$. -/
-def IsCliffordPreparable {n : ℕ} (ψ : QubitSpace n) : Prop :=
+@[expose] def IsCliffordPreparable {n : ℕ} (ψ : QubitSpace n) : Prop :=
   ∃ (c : Circle) (U : cliffordQubitGroup n),
-    ψ = (c : ℂ) • Matrix.toEuclideanLin U.1.1 (ket (fun _ ↦ false))
+    ψ = (c : ℂ) • Matrix.toEuclideanLin U.val.val (ket (fun _ ↦ false))
 
 /-- Definitional expansion of `IsCliffordPreparable`. -/
 lemma isCliffordPreparable_def {n : ℕ} (ψ : QubitSpace n) :
     IsCliffordPreparable ψ = ∃ (c : Circle) (U : cliffordQubitGroup n),
-      ψ = (c : ℂ) • Matrix.toEuclideanLin U.1.1 (ket (fun _ ↦ false)) := rfl
+      ψ = (c : ℂ) • Matrix.toEuclideanLin U.val.val (ket (fun _ ↦ false)) := rfl
 
 /-- Logical equivalence characterization of `IsCliffordPreparable`. -/
 lemma isCliffordPreparable_iff {n : ℕ} (ψ : QubitSpace n) :
     IsCliffordPreparable ψ ↔ ∃ (c : Circle) (U : cliffordQubitGroup n),
-      ψ = (c : ℂ) • Matrix.toEuclideanLin U.1.1 (ket (fun _ ↦ false)) := Iff.rfl
+      ψ = (c : ℂ) • Matrix.toEuclideanLin U.val.val (ket (fun _ ↦ false)) := Iff.rfl
 
 end StabilizerAndClifford
 
@@ -463,42 +319,8 @@ section CliffordInvariance
 
 /-- The computational-basis state $|0^n\rangle$ is an $n$-qubit stabilizer state. -/
 theorem isStabilizerState_ket_false (n : ℕ) :
-    IsStabilizerState (ket (fun _ : Fin n ↦ false)) := by
-  refine ⟨isNormalizedState_ket _, ?_⟩
-  let emb : (Fin n → Bool) → ↥(pauliQubitGroup n) :=
-    fun z ↦ ⟨pauliNUnitary 0 (fun _ ↦ false) z, pauliNUnitary_mem_pauliQubitGroup 0 _ z⟩
-  have hemb_mul : ∀ z₁ z₂ : Fin n → Bool, emb z₁ * emb z₂ = emb (fun i ↦ xor (z₁ i) (z₂ i)) := by
-    intro z₁ z₂; apply Subtype.ext
-    change pauliNUnitary 0 _ z₁ * pauliNUnitary 0 _ z₂ = pauliNUnitary 0 _ _
-    rw [pauliNUnitary_mul]
-    have hph : ∀ i : Fin n, pauliMulPhase false (z₁ i) false (z₂ i) = 0 :=
-      fun i ↦ by cases z₁ i <;> cases z₂ i <;> rfl
-    simp_rw [hph, Finset.sum_const_zero, add_zero, Bool.false_xor]
-  let S : Subgroup (pauliQubitGroup n) :=
-    { carrier := Set.range emb
-      one_mem' := ⟨fun _ ↦ false, Subtype.ext pauliNUnitary_zero_false_false⟩
-      mul_mem' := by rintro _ _ ⟨z₁, rfl⟩ ⟨z₂, rfl⟩; exact ⟨_, (hemb_mul z₁ z₂).symm⟩
-      inv_mem' := by
-        rintro _ ⟨z, rfl⟩; refine ⟨z, Subtype.ext ?_⟩
-        change pauliNUnitary 0 _ z = (pauliNUnitary 0 _ z)⁻¹; rw [pauliNUnitary_inv, neg_zero] }
-  have hcomm : IsMulCommutative S := ⟨⟨by
-    rintro ⟨_, ⟨z₁, rfl⟩⟩ ⟨_, ⟨z₂, rfl⟩⟩; apply Subtype.ext
-    change emb z₁ * emb z₂ = emb z₂ * emb z₁; simp_rw [hemb_mul, Bool.xor_comm]⟩⟩
-  have hequiv : (Fin n → Bool) ≃ S := Equiv.ofBijective (fun z ↦ ⟨emb z, ⟨z, rfl⟩⟩)
-    ⟨fun z₁ z₂ h ↦ congrArg (fun p ↦ p.2.2) (@pauliNUnitary_injective n (0, fun _ ↦ false, z₁)
-      (0, fun _ ↦ false, z₂) (congrArg (fun x : S ↦ x.1.1) h)),
-     fun ⟨_, ⟨z, rfl⟩⟩ ↦ ⟨z, rfl⟩⟩
-  have hcard : Nat.card S = 2 ^ n := by
-    rw [← Nat.card_congr hequiv, Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_bool,
-      Fintype.card_fin]
-  refine ⟨S, hcomm, hcard, ?_⟩
-  rintro _ ⟨z, rfl⟩; ext a
-  rw [show (emb z).1.1 = pauliNMat 0 (fun _ ↦ false) z from rfl, toEuclideanLin_pauliNMat_apply]
-  simp only [pauliPhase_zero, Bool.false_eq_true, false_and, ↓reduceIte, one_mul, Bool.xor_false,
-    ket_apply]
-  by_cases ha : a = fun _ ↦ false
-  · subst ha; simp
-  · simp [ha]
+    IsStabilizerState (ket (fun _ : Fin n ↦ false)) :=
+  isStabilizerState_ket (fun _ : Fin n ↦ false)
 
 /-- The computational-basis state $|0^n\rangle$ is Clifford-preparable. -/
 theorem isCliffordPreparable_ket_false (n : ℕ) :
@@ -514,34 +336,591 @@ theorem isCliffordPreparable_ket_false (n : ℕ) :
 stabilizer state. -/
 theorem IsStabilizerState.clifford_smul {n : ℕ} {ψ : QubitSpace n} (hψ : IsStabilizerState ψ)
     (c : Circle) (U : cliffordQubitGroup n) :
-    IsStabilizerState ((c : ℂ) • Matrix.toEuclideanLin U.1.1 ψ) := by
-  obtain ⟨hnorm, S, hcomm, hcard, hfix⟩ := hψ
-  refine ⟨by rw [isNormalizedState_iff, norm_smul, Circle.norm_coe, one_mul,
-    norm_toEuclideanLin_unitary, hnorm.norm_eq_one], ?_⟩
-  let conjHom : pauliQubitGroup n →* pauliQubitGroup n :=
-    { toFun := fun g ↦ ⟨U.1 * g.1 * U.1⁻¹, U.2 g.1 g.2⟩
-      map_one' := Subtype.ext (by simp)
-      map_mul' := fun g₁ g₂ ↦ Subtype.ext (by simp [mul_assoc]) }
-  have hinj : Function.Injective conjHom := fun g₁ g₂ h ↦ Subtype.ext (by
-    have hval : U.1 * g₁.1 * U.1⁻¹ = U.1 * g₂.1 * U.1⁻¹ := congrArg Subtype.val h
-    calc g₁.1 = U.1⁻¹ * (U.1 * g₁.1 * U.1⁻¹) * U.1 := by group
-      _ = U.1⁻¹ * (U.1 * g₂.1 * U.1⁻¹) * U.1 := by rw [hval]
-      _ = g₂.1 := by group)
-  let S' : Subgroup (pauliQubitGroup n) := S.map conjHom
-  let e : S ≃* S' := S.equivMapOfInjective conjHom hinj
-  refine ⟨S', e.surjective.isMulCommutative, by rw [← Nat.card_congr e.toEquiv, hcard], ?_⟩
-  rintro _ ⟨g, hg, rfl⟩
-  rw [map_smul, ← toEuclideanLin_mul_apply]
-  have hcancel : (conjHom g).1.1 * U.1.1 = U.1.1 * g.1.1 := by
-    change (U.1.1 * g.1.1 * (U.1⁻¹).1) * U.1.1 = U.1.1 * g.1.1
-    rw [mul_assoc (U.1.1 * g.1.1),
-      show (U.1⁻¹).1 * U.1.1 = 1 from congrArg Subtype.val (inv_mul_cancel U.1), mul_one]
-  rw [hcancel, toEuclideanLin_mul_apply, hfix g hg]
+    IsStabilizerState ((c : ℂ) • Matrix.toEuclideanLin U.val.val ψ) := by
+  rw [← unitaryAct_apply]
+  exact (isStabilizerState_smul_iff (Circle.norm_coe c) (unitaryAct U.val ψ)).mpr
+    (hψ.unitaryAct_of_mem_cliffordGroup U.property)
 
 /-- Every Clifford-preparable $n$-qubit state is a stabilizer state. -/
 theorem IsCliffordPreparable.isStabilizerState {n : ℕ} {ψ : QubitSpace n}
     (hψ : IsCliffordPreparable ψ) : IsStabilizerState ψ := by
   obtain ⟨c, U, rfl⟩ := hψ; exact (isStabilizerState_ket_false n).clifford_smul c U
+
+private lemma smul_eq_self_of_isNormalizedState {n : ℕ} {ψ : QubitSpace n}
+    (hψ : IsNormalizedState ψ) {c : ℂ} (hc : c • ψ = ψ) : c = 1 := by
+  rcases smul_eq_zero.mp (by rw [sub_smul, one_smul, hc, sub_self] : (c - 1) • ψ = 0) with
+    h0 | hψ0
+  · exact sub_eq_zero.mp h0
+  · have hn : ‖ψ‖ = 1 := (isNormalizedState_iff ψ).mp hψ
+    rw [hψ0, norm_zero] at hn; exact absurd hn zero_ne_one
+
+private lemma pauliStabilizer_mem_iff_k {n : ℕ} {ψ : QubitSpace n}
+    (hψ : IsNormalizedState ψ) {g : pauliQubitGroup n} (hg : g ∈ pauliStabilizer ψ) :
+    ∃ (k : ZMod 4) (x z : Fin n → Bool), (k = 0 ∨ k = 2) ∧ g.val = pauliNUnitary k x z := by
+  obtain ⟨s, x, z, rfl | rfl, hmat⟩ := hψ.pauliStabilizer_mem_iff_sign hg
+  · refine ⟨0, x, z, Or.inl rfl, Subtype.ext ?_⟩
+    rw [coe_pauliNUnitary, hmat]; simp
+  · refine ⟨2, x, z, Or.inr rfl, Subtype.ext ?_⟩
+    rw [coe_pauliNUnitary, pauliNMat_smul_zero, pauliPhase_two, hmat]; simp
+
+private lemma conj_pauliPiQuarter_of_sym {n : ℕ} (qx qz : Fin n → Bool) (k : ZMod 4)
+    (x z : Fin n → Bool) (h : pauliSymplectic qx qz x z ≠ 0) :
+    ∃ k' : ZMod 4, pauliPiQuarterUnitary qx qz * pauliNUnitary k x z *
+      (pauliPiQuarterUnitary qx qz)⁻¹ = pauliNUnitary k' (fun i ↦ xor (qx i) (x i))
+        (fun i ↦ xor (qz i) (z i)) :=
+  ⟨_, by rw [pauliPiQuarterUnitary_conj_eq_code qx qz (k, x, z), pauliPiQuarterConjCode_def,
+    ite_eq_right_iff.mpr fun h0 ↦ (h h0).elim]⟩
+
+private lemma exists_clifford_conj_pauliSiteZ_zero {m : ℕ} {ψ : QubitSpace (m + 1)}
+    (hψ : IsNormalizedState ψ) {g : pauliQubitGroup (m + 1)} (hg : g ∈ pauliStabilizer ψ)
+    (hg1 : g ≠ 1) : ∃ U ∈ cliffordGroup (m + 1), U * g.val * U⁻¹ = pauliSiteZ 0 := by
+  obtain ⟨k, x, z, hk, hgk⟩ := pauliStabilizer_mem_iff_k hψ hg
+  have hxz : ¬ (x = (fun _ ↦ false) ∧ z = (fun _ ↦ false)) := by
+    rintro ⟨rfl, rfl⟩; rcases hk with rfl | rfl
+    · exact hg1 (Subtype.ext (hgk.trans pauliNUnitary_zero_false_false))
+    · have hact : unitaryAct g.val ψ = (-1 : ℂ) • ψ := by
+        rw [unitaryAct_apply, hgk, coe_pauliNUnitary, pauliNMat_smul_zero, pauliPhase_two,
+          pauliNMat_zero_false_false]
+        ext a; simp
+      have hfix : unitaryAct g.val ψ = ψ := by
+        rw [unitaryAct_apply]; exact mem_pauliStabilizer_iff.mp hg
+      rw [hfix] at hact
+      have hc := smul_eq_self_of_isNormalizedState hψ hact.symm; norm_num at hc
+  let e₀ : Fin (m + 1) → Bool := fun i ↦ decide (i = 0)
+  have he₀_upd : Function.update (fun _ : Fin (m + 1) ↦ false) 0 true = e₀ := by
+    funext i; by_cases hi : i = 0 <;> simp [e₀, hi]
+  have hstep1 : ∃ V₁ ∈ cliffordGroup (m + 1), ∃ (k₁ : ZMod 4) (x₁ z₁ : Fin (m + 1) → Bool),
+      x₁ 0 = true ∧ V₁ * g.val * V₁⁻¹ = pauliNUnitary k₁ x₁ z₁ := by
+    by_cases hx0 : x 0 = true
+    · exact ⟨1, (cliffordGroup (m + 1)).one_mem, k, x, z, hx0, by simpa using hgk⟩
+    · have hx0f : x 0 = false := by cases h : x 0 <;> simp_all
+      by_cases hz0 : z 0 = true
+      · obtain ⟨k₁, hk₁⟩ := conj_pauliPiQuarter_of_sym e₀ (fun _ ↦ false) k x z (by
+          rw [pauliSymplectic_def, Fin.sum_univ_succ]
+          have hr : (∑ j : Fin m, if xor (e₀ j.succ && z j.succ) (false && x j.succ) then
+              (1 : ZMod 2) else 0) = 0 :=
+            Finset.sum_eq_zero fun j _ ↦ by simp [e₀, Fin.succ_ne_zero]
+          simp [e₀, hz0])
+        exact ⟨_, pauliPiQuarterUnitary_mem_cliffordGroup _ _, k₁, _, _, by simp [e₀, hx0f],
+          hgk.symm ▸ hk₁⟩
+      · have hz0f : z 0 = false := by cases h : z 0 <;> simp_all
+        obtain ⟨j, hj⟩ : ∃ j : Fin (m + 1), x j = true ∨ z j = true := by
+          by_contra hno; push Not at hno
+          exact hxz ⟨funext fun i ↦ Bool.eq_false_iff.mpr (hno i).1,
+            funext fun i ↦ Bool.eq_false_iff.mpr (hno i).2⟩
+        have hj0 : j ≠ 0 := fun hj0 ↦ by subst hj0; simp [hx0f, hz0f] at hj
+        let qx : Fin (m + 1) → Bool := fun i ↦ decide (i = 0) || (decide (i = j) && z j)
+        let qz : Fin (m + 1) → Bool := fun i ↦ decide (i = j) && !(z j)
+        obtain ⟨k₁, hk₁⟩ := conj_pauliPiQuarter_of_sym qx qz k x z (by
+          rw [pauliSymplectic_def, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j)]
+          have hr : (∑ i ∈ Finset.univ.erase j,
+              if xor (qx i && z i) (qz i && x i) then (1 : ZMod 2) else 0) = 0 :=
+            Finset.sum_eq_zero fun i hi ↦ by
+              have hij : i ≠ j := (Finset.mem_erase.mp hi).1
+              by_cases hi0 : i = 0
+              · subst hi0; simp [qx, qz, hij, hz0f]
+              · simp [qx, qz, hij, hi0]
+          have ht : (if xor (qx j && z j) (qz j && x j) then (1 : ZMod 2) else 0) = 1 := by
+            rcases hzj : z j <;> rcases hxj : x j <;> simp_all [qx, qz]
+          rw [ht, hr, add_zero]; decide)
+        exact ⟨_, pauliPiQuarterUnitary_mem_cliffordGroup _ _, k₁, _, _, by simp [qx, hx0f],
+          hgk.symm ▸ hk₁⟩
+  obtain ⟨V₁, hV₁, k₁, x₁, z₁, hx₁0, hV₁g⟩ := hstep1
+  let qz₂ : Fin (m + 1) → Bool := fun i ↦ xor (z₁ i) (e₀ i)
+  obtain ⟨k₂, hk₂⟩ := conj_pauliPiQuarter_of_sym x₁ qz₂ k₁ x₁ z₁ (by
+    rw [pauliSymplectic_def, Fin.sum_univ_succ]
+    have hr : (∑ j : Fin m, if xor (x₁ j.succ && z₁ j.succ) (qz₂ j.succ && x₁ j.succ) then
+        (1 : ZMod 2) else 0) = 0 :=
+      Finset.sum_eq_zero fun j _ ↦ by simp [qz₂, e₀, Fin.succ_ne_zero, Bool.and_comm]
+    have h0 : (if xor (x₁ 0 && z₁ 0) (qz₂ 0 && x₁ 0) then (1 : ZMod 2) else 0) = 1 := by
+      cases hz : z₁ 0 <;> simp [qz₂, e₀, hx₁0, hz]
+    rw [h0, hr, add_zero]; decide)
+  let V := pauliPiQuarterUnitary x₁ qz₂ * V₁
+  have hV : V ∈ cliffordGroup (m + 1) :=
+    (cliffordGroup (m + 1)).mul_mem (pauliPiQuarterUnitary_mem_cliffordGroup _ _) hV₁
+  have hVg : V * g.val * V⁻¹ = pauliNUnitary k₂ (fun _ ↦ false) e₀ := by
+    calc V * g.val * V⁻¹
+        = pauliPiQuarterUnitary x₁ qz₂ * (V₁ * g.val * V₁⁻¹) *
+            (pauliPiQuarterUnitary x₁ qz₂)⁻¹ := by
+          dsimp only [V]; rw [mul_inv_rev]; group
+      _ = pauliNUnitary k₂ (fun i ↦ xor (x₁ i) (x₁ i)) (fun i ↦ xor (qz₂ i) (z₁ i)) := by
+            rw [hV₁g, hk₂]
+      _ = pauliNUnitary k₂ (fun _ ↦ false) e₀ := by
+            congr 1
+            · funext i; exact Bool.xor_self _
+            · funext i; rw [show qz₂ i = xor (z₁ i) (e₀ i) from rfl]
+              cases z₁ i <;> cases e₀ i <;> rfl
+  have hVfix : ⟨V * g.val * V⁻¹, conj_mem_pauliQubitGroup_of_mem_cliffordGroup hV g.property⟩ ∈
+      pauliStabilizer (unitaryAct V ψ) := by
+    have hgf : unitaryAct g.val ψ = ψ := by
+        rw [unitaryAct_apply]; exact mem_pauliStabilizer_iff.mp hg
+    rw [mem_pauliStabilizer_iff, ← unitaryAct_apply, ← unitaryAct_mul_apply, mul_assoc,
+      inv_mul_cancel, mul_one, unitaryAct_mul_apply, hgf]
+  obtain ⟨k', x', z', hk', hVg'⟩ :=
+    pauliStabilizer_mem_iff_k ((isNormalizedState_unitaryAct_iff V ψ).mpr hψ) hVfix
+  have hk2_eq : k₂ = k' := congrArg Prod.fst
+    (@pauliNUnitary_injective (m + 1) (k₂, _, e₀) (k', x', z') (hVg.symm.trans hVg'))
+  rcases hk2_eq ▸ hk' with hk0 | hk2
+  · exact ⟨V, hV, by rw [hVg, hk0, pauliSiteZ_def, he₀_upd]⟩
+  · refine ⟨pauliSiteX 0 * V, (cliffordGroup (m + 1)).mul_mem
+        (pauliQubitGroup_le_cliffordGroup _ (pauliSiteX_mem_pauliQubitGroup 0)) hV, ?_⟩
+    calc (pauliSiteX 0 * V) * g.val * (pauliSiteX 0 * V)⁻¹
+        = pauliSiteX 0 * (V * g.val * V⁻¹) * (pauliSiteX 0)⁻¹ := by group
+      _ = pauliSiteX 0 * pauliNUnitary 2 (fun _ ↦ false) e₀ * (pauliSiteX 0)⁻¹ := by rw [hVg, hk2]
+      _ = pauliSiteZ 0 := by
+          rw [mul_inv_eq_iff_eq_mul]; apply Subtype.ext
+          rw [Submonoid.coe_mul, Submonoid.coe_mul, pauliSiteX_def, pauliSiteZ_def, he₀_upd,
+            coe_pauliNUnitary, coe_pauliNUnitary, coe_pauliNUnitary]
+          have hanti : pauliNMat 0 e₀ (fun _ ↦ false) * pauliNMat 0 (fun _ ↦ false) e₀ =
+              -(pauliNMat 0 (fun _ ↦ false) e₀ * pauliNMat 0 e₀ (fun _ ↦ false)) :=
+            pauliNMat_zero_anticomm_of_pauliSymplectic_ne_zero (by
+              rw [pauliSymplectic_def, Fin.sum_univ_succ]
+              have hr : (∑ j : Fin m, if xor (e₀ j.succ && e₀ j.succ)
+                  (false && false) then (1 : ZMod 2) else 0) = 0 :=
+                Finset.sum_eq_zero fun j _ ↦ by simp [e₀, Fin.succ_ne_zero]
+              simp [e₀])
+          rw [pauliNMat_smul_zero 2, pauliPhase_two, Matrix.mul_smul, hanti, neg_smul, smul_neg,
+            neg_neg, one_smul]
+
+private def liftQubitMat {m : ℕ} (M : Matrix (Fin m → Bool) (Fin m → Bool) ℂ) :
+    Matrix (Fin (m + 1) → Bool) (Fin (m + 1) → Bool) ℂ :=
+  Matrix.of fun a b ↦ if a 0 = b 0 then M (fun j ↦ a j.succ) (fun j ↦ b j.succ) else 0
+
+private lemma liftQubitMat_one {m : ℕ} :
+    liftQubitMat (1 : Matrix (Fin m → Bool) (Fin m → Bool) ℂ) = 1 := by
+  ext a b; by_cases hab : a = b
+  · subst hab; simp [liftQubitMat]
+  · rw [liftQubitMat, Matrix.of_apply, Matrix.one_apply_ne hab]
+    split_ifs with h0
+    · exact Matrix.one_apply_ne fun hs ↦ hab (funext fun i ↦ Fin.cases h0 (congrFun hs) i)
+    · rfl
+
+private lemma liftQubitMat_mul {m : ℕ} (A B : Matrix (Fin m → Bool) (Fin m → Bool) ℂ) :
+    liftQubitMat A * liftQubitMat B = liftQubitMat (A * B) := by
+  ext x y
+  change ∑ j : Fin (m + 1) → Bool, liftQubitMat A x j * liftQubitMat B j y =
+    liftQubitMat (A * B) x y
+  rw [← Equiv.sum_comp (Fin.consEquiv (fun _ ↦ Bool)), Fintype.sum_prod_type]
+  simp only [Fin.consEquiv_apply, liftQubitMat, Matrix.of_apply, Fin.cons_zero, Fin.cons_succ]
+  by_cases hxy : x 0 = y 0
+  · rw [Fintype.sum_eq_single (x 0) fun d hd ↦ Finset.sum_eq_zero fun _ _ ↦ by simp [Ne.symm hd]]
+    simp [hxy, Matrix.mul_apply]
+  · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hxy]
+    exact Finset.sum_eq_zero fun d _ ↦ Finset.sum_eq_zero fun _ _ ↦ by
+      by_cases hd : x 0 = d
+      · have hdy : d ≠ y 0 := fun h ↦ hxy (hd.trans h)
+        simp [hd, hdy]
+      · simp [hd]
+
+private lemma liftQubitMat_star {m : ℕ} (A : Matrix (Fin m → Bool) (Fin m → Bool) ℂ) :
+    star (liftQubitMat A) = liftQubitMat (star A) := by
+  ext a b; simp only [Matrix.star_apply, liftQubitMat, Matrix.of_apply, eq_comm]; split_ifs <;> simp
+
+private noncomputable def liftUnitary {m : ℕ} (C : Matrix.unitaryGroup (Fin m → Bool) ℂ) :
+    Matrix.unitaryGroup (Fin (m + 1) → Bool) ℂ :=
+  ⟨liftQubitMat C.val, by
+    rw [Matrix.mem_unitaryGroup_iff, liftQubitMat_star, liftQubitMat_mul,
+      Matrix.mem_unitaryGroup_iff.mp C.property, liftQubitMat_one]⟩
+
+private lemma liftUnitary_pauliNUnitary {m : ℕ} (k : ZMod 4) (x z : Fin m → Bool) :
+    liftUnitary (pauliNUnitary k x z) = pauliNUnitary k (Fin.cons false x) (Fin.cons false z) := by
+  apply Subtype.ext; ext a b
+  change (if a 0 = b 0 then pauliNMat k x z (fun j ↦ a j.succ) (fun j ↦ b j.succ) else 0) =
+    pauliNMat k (Fin.cons false x) (Fin.cons false z) a b
+  rw [pauliNMat_def, pauliNMat_def, Fin.prod_univ_succ]; simp only [Fin.cons_zero, Fin.cons_succ]
+  by_cases hab : a 0 = b 0
+  · simp [hab]
+  · simp [hab, Matrix.one_apply_ne (finTwoEquiv.symm.injective.ne hab)]
+
+private lemma liftUnitary_conj_mem {m : ℕ} (C : Matrix.unitaryGroup (Fin m → Bool) ℂ)
+    {P : Matrix.unitaryGroup (Fin m → Bool) ℂ} (hP : C * P * C⁻¹ ∈ pauliQubitGroup m) :
+    liftUnitary C * liftUnitary P * (liftUnitary C)⁻¹ ∈ pauliQubitGroup (m + 1) := by
+  obtain ⟨k, x, z, hk⟩ := mem_pauliQubitGroup_iff.mp hP
+  have hconj : liftUnitary C * liftUnitary P * (liftUnitary C)⁻¹ = liftUnitary (C * P * C⁻¹) := by
+    rw [mul_inv_eq_iff_eq_mul]; apply Subtype.ext
+    change liftQubitMat C.val * liftQubitMat P.val =
+        liftQubitMat (C * P * C⁻¹).val * liftQubitMat C.val
+    rw [liftQubitMat_mul, liftQubitMat_mul, ← Submonoid.coe_mul, ← Submonoid.coe_mul, mul_assoc,
+      inv_mul_cancel, mul_one]
+  rw [hconj, hk, liftUnitary_pauliNUnitary]; exact pauliNUnitary_mem_pauliQubitGroup _ _ _
+
+private lemma liftUnitary_mem_cliffordGroup {m : ℕ}
+    {C : Matrix.unitaryGroup (Fin m → Bool) ℂ} (hC : C ∈ cliffordGroup m) :
+    liftUnitary C ∈ cliffordGroup (m + 1) := by
+  refine isCliffordUnitary_of_pauliSite (fun i ↦ ?_) (fun i ↦ ?_) <;>
+    refine Fin.cases ?_ (fun j ↦ ?_) i
+  · have hcomm : liftUnitary C * pauliSiteX 0 = pauliSiteX 0 * liftUnitary C := by
+      apply Subtype.ext; ext a b
+      rw [Submonoid.coe_mul, Submonoid.coe_mul]
+      change ∑ c : Fin (m + 1) → Bool, (liftQubitMat C.val) a c * (pauliSiteX 0).val c b =
+        ∑ c : Fin (m + 1) → Bool, (pauliSiteX 0).val a c * (liftQubitMat C.val) c b
+      rw [← Equiv.sum_comp (Fin.consEquiv (fun _ ↦ Bool)),
+        ← Equiv.sum_comp (Fin.consEquiv (fun _ ↦ Bool)), Fintype.sum_prod_type,
+        Fintype.sum_prod_type]
+      simp only [Fin.consEquiv_apply, liftQubitMat, Matrix.of_apply, Fin.cons_zero, Fin.cons_succ,
+        pauliSiteX_def, coe_pauliNUnitary, pauliNMat_def, pauliPhase_zero, one_mul,
+        Fin.prod_univ_succ, Function.update_self, pauliBitMat_true_false]
+      have hrest : ∀ (u v : Fin m → Bool),
+          (∏ k : Fin m, pauliBitMat (Function.update (fun _ ↦ false) (0 : Fin (m + 1)) true
+            k.succ) false (finTwoEquiv.symm (u k)) (finTwoEquiv.symm (v k))) =
+          if u = v then 1 else 0 := fun u v ↦ by
+        by_cases huv : u = v
+        · subst huv; simp only [↓reduceIte]
+          exact Finset.prod_eq_one fun k _ ↦ by simp [Fin.succ_ne_zero]
+        · obtain ⟨k, hk⟩ := Function.ne_iff.mp huv
+          rw [ite_eq_right_iff.mpr fun h ↦ absurd h huv]
+          exact Finset.prod_eq_zero (Finset.mem_univ k) (by
+            simp [Fin.succ_ne_zero, Matrix.one_apply_ne (finTwoEquiv.symm.injective.ne hk)])
+      simp only [hrest, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq',
+        Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+      cases a 0 <;> cases b 0 <;> simp [finTwoEquiv]
+    rw [hcomm, mul_assoc, mul_inv_cancel, mul_one]; exact pauliSiteX_mem_pauliQubitGroup 0
+  · have hsite : pauliSiteX j.succ = liftUnitary (pauliSiteX j) := by
+      rw [pauliSiteX_def, pauliSiteX_def, liftUnitary_pauliNUnitary]; congr 1
+      · exact funext (Fin.cases (by simp [(Fin.succ_ne_zero j).symm]) (fun s ↦ by
+          by_cases hs : s = j <;> simp [hs, Fin.succ_inj]))
+      · exact funext (Fin.cases rfl (fun _ ↦ rfl))
+    rw [hsite]; exact liftUnitary_conj_mem C (hC _ (pauliSiteX_mem_pauliQubitGroup j))
+  · have hcomm : liftUnitary C * pauliSiteZ 0 = pauliSiteZ 0 * liftUnitary C := by
+      apply Subtype.ext; ext a b
+      rw [Submonoid.coe_mul, Submonoid.coe_mul]
+      change ∑ c : Fin (m + 1) → Bool, (liftQubitMat C.val) a c * (pauliSiteZ 0).val c b =
+        ∑ c : Fin (m + 1) → Bool, (pauliSiteZ 0).val a c * (liftQubitMat C.val) c b
+      rw [← Equiv.sum_comp (Fin.consEquiv (fun _ ↦ Bool)),
+        ← Equiv.sum_comp (Fin.consEquiv (fun _ ↦ Bool)), Fintype.sum_prod_type,
+        Fintype.sum_prod_type]
+      simp only [Fin.consEquiv_apply, liftQubitMat, Matrix.of_apply, Fin.cons_zero, Fin.cons_succ,
+        pauliSiteZ_def, coe_pauliNUnitary, pauliNMat_def, pauliPhase_zero, one_mul,
+        Fin.prod_univ_succ, Function.update_self, pauliBitMat_false_true]
+      have hrest : ∀ (u v : Fin m → Bool),
+          (∏ k : Fin m, pauliBitMat false (Function.update (fun _ ↦ false) (0 : Fin (m + 1)) true
+            k.succ) (finTwoEquiv.symm (u k)) (finTwoEquiv.symm (v k))) =
+          if u = v then 1 else 0 := fun u v ↦ by
+        by_cases huv : u = v
+        · subst huv; simp only [↓reduceIte]
+          exact Finset.prod_eq_one fun k _ ↦ by simp [Fin.succ_ne_zero]
+        · obtain ⟨k, hk⟩ := Function.ne_iff.mp huv
+          rw [ite_eq_right_iff.mpr fun h ↦ absurd h huv]
+          exact Finset.prod_eq_zero (Finset.mem_univ k) (by
+            simp [Fin.succ_ne_zero, Matrix.one_apply_ne (finTwoEquiv.symm.injective.ne hk)])
+      simp only [hrest, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq',
+        Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+      cases a 0 <;> cases b 0 <;> simp [finTwoEquiv]
+    rw [hcomm, mul_assoc, mul_inv_cancel, mul_one]; exact pauliSiteZ_mem_pauliQubitGroup 0
+  · have hsite : pauliSiteZ j.succ = liftUnitary (pauliSiteZ j) := by
+      rw [pauliSiteZ_def, pauliSiteZ_def, liftUnitary_pauliNUnitary]; congr 1
+      · exact funext (Fin.cases rfl (fun _ ↦ rfl))
+      · exact funext (Fin.cases (by simp [(Fin.succ_ne_zero j).symm]) (fun s ↦ by
+          by_cases hs : s = j <;> simp [hs, Fin.succ_inj]))
+    rw [hsite]; exact liftUnitary_conj_mem C (hC _ (pauliSiteZ_mem_pauliQubitGroup j))
+
+/-- **Gottesman–Aaronson Equivalence**: a pure $n$-qubit state $\psi \in \mathrm{QubitSpace}(n)$
+is a stabilizer state (fixed by a commutative $2^n$-element Pauli subgroup) if and only if
+$\psi = C|0^n\rangle$ for some Clifford unitary $C \in \mathrm{Cl}_n$. -/
+theorem isStabilizerState_iff_exists_clifford {n : ℕ} (ψ : QubitSpace n) :
+    IsStabilizerState ψ ↔ ∃ C ∈ cliffordGroup n, ψ = unitaryAct C (ket (fun _ ↦ false)) := by
+  refine ⟨?_, fun ⟨C, hC, hψ⟩ ↦
+    hψ ▸ (isStabilizerState_ket (fun _ ↦ false)).unitaryAct_of_mem_cliffordGroup hC⟩
+  induction n with
+  | zero =>
+    intro hψ
+    have hnorm : ‖ψ‖ = 1 := (isNormalizedState_iff ψ).mp hψ.isNormalizedState
+    have hsq : ‖ψ.ofLp (fun _ ↦ false)‖ ^ 2 = 1 := by
+      have hn := congrArg (· ^ 2) hnorm
+      rw [EuclideanSpace.norm_sq_eq, one_pow, Fintype.sum_unique] at hn
+      exact (congrArg (fun x ↦ ‖ψ.ofLp x‖ ^ 2) (Subsingleton.elim _ _)).trans hn
+    have hnorm1 : ‖ψ.ofLp (fun _ ↦ false)‖ = 1 := by
+      have hnonneg : 0 ≤ ‖ψ.ofLp (fun _ ↦ false)‖ := norm_nonneg _
+      nlinarith
+    have hu : ψ.ofLp (fun _ ↦ false) ∈ unitary ℂ := by
+      have hmul : ψ.ofLp (fun _ ↦ false) * star (ψ.ofLp (fun _ ↦ false)) = 1 := by
+        rw [Complex.star_def, Complex.mul_conj]; simp [Complex.normSq_eq_norm_sq, hnorm1]
+      exact Unitary.mem_iff.mpr ⟨(mul_comm (star _) _).trans hmul, hmul⟩
+    refine ⟨phaseUnitary 0 ⟨ψ.ofLp (fun _ ↦ false), hu⟩, phaseUnitary_mem_cliffordGroup 0 _, ?_⟩
+    rw [unitaryAct_phaseUnitary]; ext a; rw [Subsingleton.elim a (fun _ ↦ false)]; simp
+  | succ m ih =>
+    intro hψ
+    rcases (isStabilizerState_iff_unitaryAct ψ).mp hψ with ⟨_, S, _, hcard, hfix⟩
+    have : Finite ↥(pauliQubitGroup (m + 1)) := finite_pauliQubitGroup (m + 1)
+    have : Finite ↥S := Subtype.finite
+    have hnt : Nontrivial S := Finite.one_lt_card_iff_nontrivial.mp <| by
+      rw [hcard]
+      exact lt_of_lt_of_le (by decide) (Nat.pow_le_pow_right (by decide) (Nat.succ_pos m))
+    obtain ⟨⟨g, hgS⟩, hg1⟩ := exists_ne (1 : S)
+    obtain ⟨U, hU, hUg⟩ := exists_clifford_conj_pauliSiteZ_zero hψ.1
+      (mem_pauliStabilizer_iff.mpr (by rw [← unitaryAct_apply]; exact hfix g hgS))
+      (fun h ↦ hg1 (Subtype.ext h))
+    let φ := unitaryAct U ψ
+    have hφ : IsStabilizerState φ := hψ.unitaryAct_of_mem_cliffordGroup hU
+    let S' : Subgroup ↥(pauliQubitGroup (m + 1)) :=
+      S.map (cliffordConjAut (m + 1) ⟨U, hU⟩).toMonoidHom
+    have hS'_comm : ∀ a ∈ S', ∀ b ∈ S', a * b = b * a := by
+      rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩; rw [← map_mul, ← map_mul]
+      exact congrArg _ (congrArg Subtype.val ((hψ.1.isMulCommutative_pauliStabilizer).is_comm.comm
+        ⟨a, mem_pauliStabilizer_iff.mpr (by rw [← unitaryAct_apply]; exact hfix a ha)⟩
+        ⟨b, mem_pauliStabilizer_iff.mpr (by rw [← unitaryAct_apply]; exact hfix b hb)⟩))
+    have hS'_card : Nat.card ↥S' = 2 ^ (m + 1) := by
+      let e := S.equivMapOfInjective (cliffordConjAut (m + 1) ⟨U, hU⟩).toMonoidHom
+        (cliffordConjAut (m + 1) ⟨U, hU⟩).injective
+      rw [← Nat.card_congr e.toEquiv, hcard]
+    have hS'_fix : ∀ q ∈ S', unitaryAct q.val φ = φ := by
+      rintro _ ⟨a, ha, rfl⟩
+      have hcoe : ((cliffordConjAut (m + 1) ⟨U, hU⟩).toMonoidHom a).val = U * a.val * U⁻¹ :=
+        cliffordConjAut_apply_coe ⟨U, hU⟩ a
+      rw [hcoe]
+      change unitaryAct (U * a.val * U⁻¹) (unitaryAct U ψ) = unitaryAct U ψ
+      rw [← unitaryAct_mul_apply, mul_assoc, inv_mul_cancel, mul_one, unitaryAct_mul_apply,
+        hfix a ha]
+    let pZ0 : ↥(pauliQubitGroup (m + 1)) := ⟨pauliSiteZ 0, pauliSiteZ_mem_pauliQubitGroup 0⟩
+    have hpZ0_mem : pZ0 ∈ S' := by
+      refine ⟨g, hgS, Subtype.ext ?_⟩
+      change ((cliffordConjAut (m + 1) ⟨U, hU⟩) g).val = pZ0.val
+      rw [cliffordConjAut_apply_coe, hUg]
+    have hφ_zero : ∀ a : Fin (m + 1) → Bool, a 0 = true → φ.ofLp a = 0 := fun a ha0 ↦ by
+      have ha := congrArg (fun x : QubitSpace (m + 1) ↦ x.ofLp a) (hS'_fix pZ0 hpZ0_mem)
+      rw [unitaryAct_pauliSiteZ, pauliZOp_apply] at ha
+      rw [ha0, bitSpin_true] at ha; push_cast at ha
+      exact (mul_eq_zero.mp (by linear_combination -ha : (2 : ℂ) * φ.ofLp a = 0)).resolve_left
+        two_ne_zero
+    let φ' : QubitSpace m := WithLp.toLp 2 (fun b : Fin m → Bool ↦ φ.ofLp (Fin.cons false b))
+    have hφ'_norm : IsNormalizedState φ' := by
+      rw [isNormalizedState_iff]
+      have hsq : ‖φ'‖ ^ 2 = 1 := by
+        have hsplit := congrArg (· ^ 2) ((isNormalizedState_iff φ).mp hφ.1)
+        rw [one_pow, EuclideanSpace.norm_sq_eq,
+          ← Equiv.sum_comp (Fin.consEquiv (fun _ ↦ Bool)), Fintype.sum_prod_type,
+          Fintype.sum_bool] at hsplit
+        have htrue : (∑ b : Fin m → Bool, ‖φ.ofLp (Fin.cons true b)‖ ^ 2) = 0 :=
+          Finset.sum_eq_zero fun b _ ↦ by rw [hφ_zero _ rfl, norm_zero, sq, zero_mul]
+        rw [EuclideanSpace.norm_sq_eq]; simpa [φ', htrue] using hsplit
+      nlinarith [norm_nonneg φ']
+    have hS'_x0 : ∀ h : S', ((equivPauliQubitGroup (m + 1)).symm h.val).2.1 0 = false := fun h ↦ by
+      set t := (equivPauliQubitGroup (m + 1)).symm h.val
+      have hheq : h.val.val = pauliNUnitary t.1 t.2.1 t.2.2 :=
+        congrArg Subtype.val ((equivPauliQubitGroup (m + 1)).apply_symm_apply h.val).symm
+      have hc := congrArg (fun u : pauliQubitGroup (m +
+          1) ↦ u.val.val) (hS'_comm h.val h.property pZ0 hpZ0_mem)
+      change h.val.val.val * (pauliSiteZ 0).val = (pauliSiteZ 0).val * h.val.val.val at hc
+      rw [hheq, coe_pauliNUnitary, pauliSiteZ_def, coe_pauliNUnitary, pauliNMat_smul_zero t.1,
+        Matrix.smul_mul, Matrix.mul_smul] at hc
+      have hsym := (pauliNMat_zero_comm_iff _ _ _ _).mp
+        (smul_right_injective (Matrix _ _ ℂ) (pauliPhase_ne_zero t.1) hc)
+      rw [pauliSymplectic_def, Fin.sum_univ_succ] at hsym
+      have hr : (∑ j : Fin m, if xor (t.2.1 j.succ && Function.update (fun _ ↦ false) 0 true
+          j.succ) (t.2.2 j.succ && false) then (1 : ZMod 2) else 0) = 0 :=
+        Finset.sum_eq_zero fun j _ ↦ by simp [Fin.succ_ne_zero]
+      rw [hr, add_zero, Function.update_self] at hsym
+      cases hx : t.2.1 0
+      · rfl
+      · simp [hx] at hsym
+    let dropHom : S' →* pauliQubitGroup m :=
+      { toFun := fun h ↦
+          let t := (equivPauliQubitGroup (m + 1)).symm h.val
+          ⟨pauliNUnitary t.1 (fun j ↦ t.2.1 j.succ) (fun j ↦ t.2.2 j.succ),
+            pauliNUnitary_mem_pauliQubitGroup _ _ _⟩
+        map_one' := by
+          apply Subtype.ext
+          have h1 : (equivPauliQubitGroup (m + 1)).symm (1 : pauliQubitGroup (m + 1)) =
+              (0, fun _ ↦ false, fun _ ↦ false) := by
+            rw [show (1 : pauliQubitGroup (m + 1)) = ⟨pauliNUnitary 0 _ _,
+              pauliNUnitary_mem_pauliQubitGroup _ _ _⟩ from
+                Subtype.ext pauliNUnitary_zero_false_false.symm]
+            exact equivPauliQubitGroup_symm_apply _ _ _
+          simp [h1]
+        map_mul' := fun h₁ h₂ ↦ by
+          apply Subtype.ext
+          set t₁ := (equivPauliQubitGroup (m + 1)).symm h₁.val
+          set t₂ := (equivPauliQubitGroup (m + 1)).symm h₂.val
+          have he₁ : h₁.val.val = pauliNUnitary t₁.1 t₁.2.1 t₁.2.2 :=
+            congrArg Subtype.val ((equivPauliQubitGroup (m + 1)).apply_symm_apply h₁.val).symm
+          have he₂ : h₂.val.val = pauliNUnitary t₂.1 t₂.2.1 t₂.2.2 :=
+            congrArg Subtype.val ((equivPauliQubitGroup (m + 1)).apply_symm_apply h₂.val).symm
+          have hprod : (h₁ * h₂).val = ⟨pauliNUnitary
+              (t₁.1 + t₂.1 + ∑ i : Fin (m + 1),
+                pauliMulPhase (t₁.2.1 i) (t₁.2.2 i) (t₂.2.1 i) (t₂.2.2 i))
+              (fun i ↦ xor (t₁.2.1 i) (t₂.2.1 i)) (fun i ↦ xor (t₁.2.2 i) (t₂.2.2 i)),
+              pauliNUnitary_mem_pauliQubitGroup _ _ _⟩ := by
+            apply Subtype.ext; change h₁.val.val * h₂.val.val = _; rw [he₁, he₂, pauliNUnitary_mul]
+          rw [hprod, equivPauliQubitGroup_symm_apply]
+          change pauliNUnitary _ _ _ = pauliNUnitary _ _ _ * pauliNUnitary _ _ _
+          rw [pauliNUnitary_mul, Fin.sum_univ_succ]
+          have h0 : pauliMulPhase (t₁.2.1 0) (t₁.2.2 0) (t₂.2.1 0) (t₂.2.2 0) = 0 := by
+            rw [hS'_x0 h₁, hS'_x0 h₂]; cases t₁.2.2 0 <;> cases t₂.2.2 0 <;> rfl
+          rw [h0, zero_add] }
+    have hpZ0_ker : (⟨pZ0, hpZ0_mem⟩ : S') ∈ dropHom.ker := by
+      apply Subtype.ext
+      have hp : (equivPauliQubitGroup (m + 1)).symm pZ0 =
+          (0, fun _ ↦ false, Function.update (fun _ ↦ false) 0 true) := by
+        have hp' : pZ0 = ⟨pauliNUnitary 0 (fun _ ↦ false) (Function.update (fun _ ↦ false) 0 true),
+            pauliNUnitary_mem_pauliQubitGroup _ _ _⟩ := Subtype.ext (pauliSiteZ_def 0)
+        rw [hp']
+        exact equivPauliQubitGroup_symm_apply _ _ _
+      simp [dropHom, hp, Fin.succ_ne_zero]
+    let fker : dropHom.ker → Bool := fun h ↦ ((equivPauliQubitGroup (m + 1)).symm h.val.val).2.2 0
+    have hker_bij : Function.Bijective fker := by
+      refine ⟨fun a b hab ↦ ?_, fun b ↦ ?_⟩
+      · have ha' := @pauliNUnitary_injective m (_, _, _) (0, fun _ ↦ false, fun _ ↦ false)
+          (congrArg Subtype.val a.property |>.trans pauliNUnitary_zero_false_false.symm)
+        have hb' := @pauliNUnitary_injective m (_, _, _) (0, fun _ ↦ false, fun _ ↦ false)
+          (congrArg Subtype.val b.property |>.trans pauliNUnitary_zero_false_false.symm)
+        apply Subtype.ext; apply Subtype.ext
+        rw [← (equivPauliQubitGroup (m + 1)).apply_symm_apply a.val.val,
+          ← (equivPauliQubitGroup (m + 1)).apply_symm_apply b.val.val]
+        congr 1; ext1
+        · exact (Prod.ext_iff.mp ha').1.trans (Prod.ext_iff.mp hb').1.symm
+        · ext1
+          · funext i; refine Fin.cases ((hS'_x0 a.val).trans (hS'_x0 b.val).symm) (fun j ↦ ?_) i
+            exact (congrFun (Prod.ext_iff.mp (Prod.ext_iff.mp ha').2).1 j).trans
+              (congrFun (Prod.ext_iff.mp (Prod.ext_iff.mp hb').2).1 j).symm
+          · funext i; refine Fin.cases hab (fun j ↦ ?_) i
+            exact (congrFun (Prod.ext_iff.mp (Prod.ext_iff.mp ha').2).2 j).trans
+              (congrFun (Prod.ext_iff.mp (Prod.ext_iff.mp hb').2).2 j).symm
+      · cases b
+        · refine ⟨1, ?_⟩
+          have h1 : (equivPauliQubitGroup (m + 1)).symm (1 : pauliQubitGroup (m + 1)) =
+              (0, fun _ ↦ false, fun _ ↦ false) := by
+            rw [show (1 : pauliQubitGroup (m + 1)) = ⟨pauliNUnitary 0 _ _,
+              pauliNUnitary_mem_pauliQubitGroup _ _ _⟩ from
+                Subtype.ext pauliNUnitary_zero_false_false.symm]
+            exact equivPauliQubitGroup_symm_apply _ _ _
+          simp [fker, h1]
+        · refine ⟨⟨⟨pZ0, hpZ0_mem⟩, hpZ0_ker⟩, ?_⟩
+          have hp : (equivPauliQubitGroup (m + 1)).symm pZ0 =
+              (0, fun _ ↦ false, Function.update (fun _ ↦ false) 0 true) := by
+            have hp' : pZ0 = ⟨pauliNUnitary 0 (fun _ ↦ false)
+                (Function.update (fun _ ↦ false) 0 true),
+                pauliNUnitary_mem_pauliQubitGroup _ _ _⟩ := Subtype.ext (pauliSiteZ_def 0)
+            rw [hp']
+            exact equivPauliQubitGroup_symm_apply _ _ _
+          simp [fker, hp]
+    have hker_card : Nat.card dropHom.ker = 2 := by
+      rw [Nat.card_congr (Equiv.ofBijective fker hker_bij), Nat.card_eq_fintype_card,
+        Fintype.card_bool]
+    have hcard_prod := Subgroup.card_mul_index dropHom.ker
+    rw [hker_card, hS'_card] at hcard_prod
+    change 2 * Nat.card (S' ⧸ dropHom.ker) = 2 ^ (m + 1) at hcard_prod
+    rw [Nat.card_congr (QuotientGroup.quotientKerEquivRange dropHom).toEquiv,
+      pow_succ', Nat.mul_left_cancel_iff (by omega : 0 < 2)] at hcard_prod
+    have hφ'_stab : IsStabilizerState φ' := by
+      rw [isStabilizerState_iff_unitaryAct]
+      refine ⟨hφ'_norm, dropHom.range, ?_, hcard_prod, ?_⟩
+      · rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+        have hab : a * b = b * a := Subtype.ext (hS'_comm a.val a.property b.val b.property)
+        rw [← map_mul, ← map_mul, hab]
+      · rintro _ ⟨h, rfl⟩; ext b
+        set t := (equivPauliQubitGroup (m + 1)).symm h.val
+        have heh : h.val.val = pauliNUnitary t.1 t.2.1 t.2.2 :=
+          congrArg Subtype.val ((equivPauliQubitGroup (m + 1)).apply_symm_apply h.val).symm
+        have hfb := congrArg (fun x : QubitSpace (m + 1) ↦ x.ofLp (Fin.cons false b))
+          (hS'_fix h.val h.property)
+        rw [unitaryAct_apply, heh, coe_pauliNUnitary] at hfb
+        rw [unitaryAct_apply]
+        change (pauliNMat t.1 t.2.1 t.2.2 *ᵥ φ.ofLp) (Fin.cons false b) =
+            φ.ofLp (Fin.cons false b) at hfb
+        change (pauliNMat t.1 (fun j ↦ t.2.1 j.succ) (fun j ↦ t.2.2 j.succ) *ᵥ φ'.ofLp) b =
+            φ'.ofLp b
+        rw [← hfb, Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct]
+        conv_rhs => rw [← Equiv.sum_comp (Fin.consEquiv (fun _ ↦ Bool))]
+        rw [Fintype.sum_prod_type, Fintype.sum_bool]
+        have htrue : (∑ a' : Fin m → Bool,
+            pauliNMat t.1 t.2.1 t.2.2 (Fin.cons false b)
+              (Fin.consEquiv (fun _ ↦ Bool) (true, a')) *
+              φ.ofLp (Fin.consEquiv (fun _ ↦ Bool) (true, a'))) = 0 :=
+          Finset.sum_eq_zero fun a' _ ↦ by
+            simp only [Fin.consEquiv_apply]; rw [hφ_zero _ rfl, mul_zero]
+        rw [htrue, zero_add]
+        refine Finset.sum_congr rfl fun a' _ ↦ ?_
+        simp only [Fin.consEquiv_apply, pauliNMat_def, Fin.prod_univ_succ, Fin.cons_zero,
+          Fin.cons_succ]
+        have hx0 : t.2.1 0 = false := hS'_x0 h
+        have h0 : pauliBitMat (t.2.1 0) (t.2.2 0) (finTwoEquiv.symm false)
+            (finTwoEquiv.symm false) = 1 := by
+          rw [hx0]; cases t.2.2 0 <;> simp [finTwoEquiv]
+        simp [h0, φ']
+    obtain ⟨C', hC', hφ'⟩ := ih φ' hφ'_stab
+    refine ⟨U⁻¹ * liftUnitary C',
+      (cliffordGroup (m + 1)).mul_mem ((cliffordGroup (m + 1)).inv_mem hU)
+        (liftUnitary_mem_cliffordGroup hC'), ?_⟩
+    have hlift : unitaryAct (liftUnitary C') (ket (fun _ : Fin (m + 1) ↦ false)) = φ := by
+      ext a; rw [unitaryAct_apply]
+      change ((liftUnitary C').val *ᵥ (ket (fun _ ↦ false)).ofLp) a = φ.ofLp a
+      simp only [Matrix.mulVec, dotProduct, liftUnitary, liftQubitMat, Matrix.of_apply, ket_apply,
+        mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+      cases ha0 : a 0
+      · have hket := congrArg (fun v : QubitSpace m ↦ v.ofLp (fun j ↦ a j.succ)) hφ'.symm
+        rw [unitaryAct_apply] at hket
+        change (C'.val *ᵥ (ket (fun _ ↦ false)).ofLp) (fun j ↦ a j.succ) =
+          φ.ofLp (Fin.cons false (fun j ↦ a j.succ)) at hket
+        simp only [Matrix.mulVec, dotProduct, ket_apply, mul_ite, mul_one, mul_zero,
+          Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hket
+        have hcons : Fin.cons false (fun j : Fin m ↦ a j.succ) = a :=
+          funext (Fin.cases ha0.symm fun _ ↦ rfl)
+        simpa [hcons] using hket
+      · simp [hφ_zero a ha0]
+    rw [unitaryAct_mul_apply, hlift, unitaryAct_inv_apply_unitaryAct]
+
+private lemma natCard_pauliStabilizer_ket_false (n : ℕ) :
+    Nat.card (pauliStabilizer (ket (fun _ : Fin n ↦ false))) = 2 ^ n := by
+  let f : (Fin n → Bool) → pauliStabilizer (ket (fun _ : Fin n ↦ false)) := fun z ↦
+    ⟨⟨pauliNUnitary 0 (fun _ ↦ false) z, pauliNUnitary_mem_pauliQubitGroup _ _ _⟩, by
+      rw [mem_pauliStabilizer_iff]; ext a
+      rw [show (pauliNUnitary 0 (fun _ ↦ false) z :
+        Matrix.unitaryGroup (Fin n → Bool) ℂ).val = pauliNMat 0 (fun _ ↦ false) z from rfl,
+        toEuclideanLin_pauliNMat_apply]
+      simp only [pauliPhase_zero, Bool.false_eq_true, false_and, ↓reduceIte, one_mul,
+        Bool.xor_false, ket_apply]
+      by_cases ha : a = fun _ ↦ false
+      · simp [ha]
+      · simp [ha]⟩
+  have hbij : Function.Bijective f := by
+    refine ⟨fun z₁ z₂ h ↦ congrArg (fun p ↦ p.2.2) (@pauliNUnitary_injective n (0, _, z₁)
+        (0, _, z₂) (congrArg (fun q : pauliStabilizer _ ↦ q.val.val) h)), fun ⟨g, hg⟩ ↦ ?_⟩
+    obtain ⟨k, x, z, hk, hgk⟩ :=
+      pauliStabilizer_mem_iff_k (isNormalizedState_ket (fun _ ↦ false)) hg
+    have h0 := congrArg (fun v : QubitSpace n ↦ v.ofLp (fun _ ↦ false))
+      (mem_pauliStabilizer_iff.mp hg)
+    rw [show (g.val : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) = pauliNMat k x z from
+      congrArg Subtype.val hgk, toEuclideanLin_pauliNMat_apply] at h0
+    simp only [ket_apply, ↓reduceIte] at h0
+    have hx : x = fun _ ↦ false := by
+      by_contra hne
+      have hzero : (if (fun i ↦ xor false (x i)) = fun _ : Fin n ↦ false then (1 : ℂ) else 0) =
+          0 := ite_eq_right_iff.mpr fun h ↦ absurd (by funext i; simpa using congrFun h i) hne
+      rw [hzero, mul_zero] at h0
+      exact zero_ne_one h0
+    subst hx
+    simp only [Bool.false_eq_true, false_and, ↓reduceIte, one_mul, Bool.xor_false, mul_one] at h0
+    rcases hk with rfl | rfl
+    · exact ⟨z, Subtype.ext (Subtype.ext hgk.symm)⟩
+    · rw [pauliPhase_two] at h0; norm_num at h0
+  rw [← Nat.card_congr (Equiv.ofBijective f hbij), Nat.card_eq_fintype_card,
+    Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
+
+/-- Every stabilizer state has a Pauli stabilizer subgroup of cardinality $2^n$. -/
+theorem IsStabilizerState.natCard_pauliStabilizer {n : ℕ} {ψ : QubitSpace n}
+    (hψ : IsStabilizerState ψ) : Nat.card (pauliStabilizer ψ) = 2 ^ n := by
+  obtain ⟨C, hC, rfl⟩ := (isStabilizerState_iff_exists_clifford ψ).mp hψ
+  let φ := cliffordConjAut n ⟨C, hC⟩
+  let e : pauliStabilizer (unitaryAct C (ket (fun _ ↦ false))) ≃
+      pauliStabilizer (ket (fun _ ↦ false)) :=
+    { toFun := fun g ↦ ⟨φ.symm g.val, by
+        rw [mem_pauliStabilizer_iff, ← unitaryAct_apply]
+        have hg : unitaryAct g.val.val (unitaryAct C (ket (fun _ ↦ false))) =
+            unitaryAct C (ket (fun _ ↦ false)) := by
+          rw [unitaryAct_apply]; exact mem_pauliStabilizer_iff.mp g.property
+        have hcoe : (φ.symm g.val).val = C⁻¹ * g.val.val * C :=
+            cliffordConjAut_symm_apply_coe ⟨C, hC⟩ g.val
+        rw [hcoe, unitaryAct_mul_apply, unitaryAct_mul_apply, hg, unitaryAct_inv_apply_unitaryAct]⟩
+      invFun := fun g ↦ ⟨φ g.val, by
+        rw [mem_pauliStabilizer_iff, ← unitaryAct_apply]
+        have hg : unitaryAct g.val.val (ket (fun _ ↦ false)) = ket (fun _ ↦ false) := by
+          rw [unitaryAct_apply]; exact mem_pauliStabilizer_iff.mp g.property
+        have hcoe : (φ g.val).val = C * g.val.val * C⁻¹ := cliffordConjAut_apply_coe ⟨C, hC⟩ g.val
+        rw [hcoe, ← unitaryAct_mul_apply, mul_assoc, inv_mul_cancel, mul_one,
+          unitaryAct_mul_apply, hg]⟩
+      left_inv := fun g ↦ Subtype.ext (φ.apply_symm_apply g.val)
+      right_inv := fun g ↦ Subtype.ext (φ.symm_apply_apply g.val) }
+  rw [Nat.card_congr e, natCard_pauliStabilizer_ket_false]
 
 end CliffordInvariance
 
@@ -554,7 +933,8 @@ theorem negAllZPauli_mem_pauliStabilizer_wState (n : ℕ) :
       pauliStabilizer (wState n) := by
   rw [mem_pauliStabilizer_iff]; ext a
   rw [show (pauliNUnitary 2 (fun _ ↦ false) (fun _ ↦ true) :
-      Matrix.unitaryGroup (Fin n → Bool) ℂ).1 = pauliNMat 2 (fun _ ↦ false) (fun _ ↦ true) from rfl,
+      Matrix.unitaryGroup (Fin n →
+          Bool) ℂ).val = pauliNMat 2 (fun _ ↦ false) (fun _ ↦ true) from rfl,
     toEuclideanLin_pauliNMat_apply]
   simp only [pauliPhase_two, Bool.false_eq_true, false_and, ↓reduceIte, one_mul, Bool.xor_false]
   by_cases ha : ∃ k : Fin n, a = oneHotBitstring k
@@ -579,7 +959,8 @@ theorem pauliXX_mem_pauliStabilizer_wState_two :
       pauliStabilizer (wState 2) := by
   rw [mem_pauliStabilizer_iff]; ext a
   rw [show (pauliNUnitary 0 (fun _ ↦ true) (fun _ ↦ false) :
-      Matrix.unitaryGroup (Fin 2 → Bool) ℂ).1 = pauliNMat 0 (fun _ ↦ true) (fun _ ↦ false) from rfl,
+      Matrix.unitaryGroup (Fin 2 →
+          Bool) ℂ).val = pauliNMat 0 (fun _ ↦ true) (fun _ ↦ false) from rfl,
     toEuclideanLin_pauliNMat_apply]
   simp only [pauliPhase_zero, Bool.false_eq_true, and_false, ↓reduceIte, mul_one, one_mul,
     Bool.xor_true]
@@ -594,7 +975,8 @@ theorem pauliYY_mem_pauliStabilizer_wState_two :
       pauliStabilizer (wState 2) := by
   rw [mem_pauliStabilizer_iff]; ext a
   rw [show (pauliNUnitary 0 (fun _ ↦ true) (fun _ ↦ true) :
-      Matrix.unitaryGroup (Fin 2 → Bool) ℂ).1 = pauliNMat 0 (fun _ ↦ true) (fun _ ↦ true) from rfl,
+      Matrix.unitaryGroup (Fin 2 →
+          Bool) ℂ).val = pauliNMat 0 (fun _ ↦ true) (fun _ ↦ true) from rfl,
     toEuclideanLin_pauliNMat_apply]
   simp only [pauliPhase_zero, ↓reduceIte, one_mul, Bool.xor_true, Fin.prod_univ_two, Fin.isValue]
   rw [fin_two_bool_eq_mk a, wState_apply, wState_apply, Fin.sum_univ_two, Fin.sum_univ_two]
@@ -643,9 +1025,9 @@ theorem isCliffordPreparable_wState_two : IsCliffordPreparable (wState 2) := by
   let U₀ : Matrix.unitaryGroup (Fin 2 → Bool) ℂ := ⟨s • wTwoSignMat, hmemU⟩
   have hcliff : IsCliffordUnitary U₀ := by
     have hconj_eq : ∀ (P Q : Matrix.unitaryGroup (Fin 2 → Bool) ℂ),
-        wTwoSignMat * P.1 = Q.1 * wTwoSignMat → U₀ * P * U₀⁻¹ = Q := fun P Q hPQ ↦ by
+        wTwoSignMat * P.val = Q.val * wTwoSignMat → U₀ * P * U₀⁻¹ = Q := fun P Q hPQ ↦ by
       rw [mul_inv_eq_iff_eq_mul]; apply Subtype.ext
-      change (s • wTwoSignMat) * P.1 = Q.1 * (s • wTwoSignMat)
+      change (s • wTwoSignMat) * P.val = Q.val * (s • wTwoSignMat)
       rw [Matrix.smul_mul, Matrix.mul_smul, hPQ]
     refine isCliffordUnitary_of_pauliSite (fun i ↦ ?_) (fun i ↦ ?_)
     · fin_cases i
@@ -696,7 +1078,7 @@ theorem mem_pauliStabilizer_wState_iff {n : ℕ} (hn : 3 ≤ n) (g : pauliQubitG
       g = 1 ∨ g = ⟨pauliNUnitary 2 (fun _ ↦ false) (fun _ ↦ true),
         pauliNUnitary_mem_pauliQubitGroup 2 (fun _ ↦ false) (fun _ ↦ true)⟩ := by
   refine ⟨fun hg ↦ ?_, ?_⟩
-  · obtain ⟨k, x, z, hkxz⟩ := mem_pauliQubitGroup_iff.mp g.2
+  · obtain ⟨k, x, z, hkxz⟩ := mem_pauliQubitGroup_iff.mp g.property
     rw [mem_pauliStabilizer_iff] at hg
     have hact : ∀ a : Fin n → Bool,
         pauliPhase k *
@@ -704,7 +1086,7 @@ theorem mem_pauliStabilizer_wState_iff {n : ℕ} (hn : 3 ≤ n) (g : pauliQubitG
             (if x i ∧ z i then -Complex.I else 1) * (if z i then (bitSpin (a i) : ℂ) else 1)) *
           (wState n).ofLp (fun i ↦ xor (a i) (x i)) = (wState n).ofLp a := fun a ↦ by
       have ha := congrArg (fun ψ : QubitSpace n ↦ ψ.ofLp a) hg
-      rwa [show g.1.1 = pauliNMat k x z from congrArg Subtype.val hkxz,
+      rwa [show g.val.val = pauliNMat k x z from congrArg Subtype.val hkxz,
         toEuclideanLin_pauliNMat_apply] at ha
     have hcoef_ne : ∀ a : Fin n → Bool, pauliPhase k *
         (∏ i : Fin n, (if x i ∧ z i then -Complex.I else 1) *

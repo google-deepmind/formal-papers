@@ -49,6 +49,12 @@ Convex/Concave Approximation (SCA / CSSCA) in real normed and Hilbert spaces:
   `Optimization.norm_qQuadBallMax_sub_le`.
 - **Concrete `Fin 2` witness**:
   `Optimization.exists_kkt_multiplier_finTwo_witness`.
+
+## References
+
+* Minjie Tang, Photios A. Stavrou, Marios Kountouris, *CSI-Free Low-Complexity Remote State
+  Estimation over Wireless MIMO Fading Channels using Semantic Analog Aggregation*,
+  arXiv:2501.14358 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

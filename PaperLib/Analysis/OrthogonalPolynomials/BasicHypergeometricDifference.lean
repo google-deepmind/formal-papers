@@ -43,6 +43,11 @@ $q$-Pochhammer basis `(q^{-x}; q)_k (d q^x; q)_k` and its `d = 0` linear special
   `QCalculus.phi43_qRacah_inv_pow_rec_eq`, `QCalculus.phi32_dualQHahn_diff_eq`,
   `QCalculus.phi32_dualQHahn_rec_eq`, `QCalculus.phi32_dualBigQJacobi_diff_eq`,
   `QCalculus.phi32_dualBigQJacobi_rec_eq`, `QCalculus.basicHypergeom_askey_diff_rec_witness`.
+
+## References
+
+* Ryu Sasaki, *Exactly solvable discrete time birth and death processes*, arXiv:2106.03284
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ private lemma qQuadBasis_succ (d q : K) (m x : ℕ) :
 private lemma qPochhammer_inv_pow_shift {q : K} (hq : q ≠ 0) (r s : ℕ) :
     qPochhammer ((q ^ (r + 1))⁻¹) q (s + 1) =
       (1 - (q ^ (r + 1))⁻¹) * qPochhammer ((q ^ r)⁻¹) q s := by
-  rw [TauCeti.qPochhammer_succ_left, show (q ^ (r + 1))⁻¹ * q = (q ^ r)⁻¹ by
+  rw [TauCeti.qPochhammer_succ', show (q ^ (r + 1))⁻¹ * q = (q ^ r)⁻¹ by
     rw [pow_succ]; field_simp [pow_ne_zero r hq]]
 
 private lemma qQuadBasis_fwd_diff {q : K} (hq : q ≠ 0) (d : K) (m x : ℕ) :
@@ -110,7 +115,7 @@ private lemma qQuadBasis_fwd_diff {q : K} (hq : q ≠ 0) (d : K) (m x : ℕ) :
   have h2 : (1 - d * q ^ x) * qPochhammer (d * q ^ (x + 1)) q (m + 1) =
       qPochhammer (d * q ^ x) q m * (1 - d * q ^ x * q ^ m) * (1 - d * q ^ (x + 1) * q ^ m) := by
     rw [TauCeti.qPochhammer_succ, show d * q ^ (x + 1) = d * q ^ x * q by rw [pow_succ]; ring,
-      ← mul_assoc, ← TauCeti.qPochhammer_succ_left, TauCeti.qPochhammer_succ]
+      ← mul_assoc, ← TauCeti.qPochhammer_succ', TauCeti.qPochhammer_succ]
   have hdiff : (1 - d * q ^ x) * (1 - (q ^ x)⁻¹ * q ^ m) -
       (1 - (q ^ (x + 1))⁻¹) * (1 - d * q ^ (x + 1) * q ^ m) =
       (q ^ (x + 1))⁻¹ * (1 - q ^ (m + 1)) * (1 - d * q ^ (2 * x + 1)) := by
@@ -125,14 +130,14 @@ private lemma qQuadBasis_bwd_diff {q : K} (hq : q ≠ 0) (d : K) (m x : ℕ) :
       (1 - q ^ (m + 1)) * (1 - d * q⁻¹ * q ^ (2 * x)) *
         qQuadBasis d q m x * (1 - (q ^ x)⁻¹ * q ^ m) := by
   rcases x with _ | r
-  · rcases m with _ | s <;> simp [qQuadBasis, TauCeti.qPochhammer_succ_left]
+  · rcases m with _ | s <;> simp [qQuadBasis, TauCeti.qPochhammer_succ']
   · simp only [Nat.add_sub_cancel]; have := pow_ne_zero r hq
     have hp1' : (1 - (q ^ (r + 1))⁻¹) * qPochhammer ((q ^ r)⁻¹) q m =
         qPochhammer ((q ^ (r + 1))⁻¹) q m * (1 - (q ^ (r + 1))⁻¹ * q ^ m) := by
       rw [← qPochhammer_inv_pow_shift hq r m, TauCeti.qPochhammer_succ]
     have hp2 : qPochhammer (d * q ^ r) q (m + 1) =
         (1 - d * q ^ r) * qPochhammer (d * q ^ (r + 1)) q m := by
-      rw [TauCeti.qPochhammer_succ_left, show d * q ^ r * q = d * q ^ (r + 1) by
+      rw [TauCeti.qPochhammer_succ', show d * q ^ r * q = d * q ^ (r + 1) by
         rw [pow_succ]; ring]
     have hrel : (1 - q ^ (r + 1)) * qPochhammer ((q ^ r)⁻¹) q m =
         -q ^ (r + 1) * (qPochhammer ((q ^ (r + 1))⁻¹) q m * (1 - (q ^ (r + 1))⁻¹ * q ^ m)) := by
@@ -224,7 +229,7 @@ theorem sum_qQuadratic_diff_eq {q : K} (hq : q ≠ 0) (σ s₁ s₂ d dtilde : K
   have hbwd : D * (qQuadBasis d q (m + 1) x - qQuadBasis d q (m + 1) (x - 1)) = -pD *
       (1 - q ^ (m + 1)) * (1 - u⁻¹ * q ^ m) * qQuadBasis d q m x / (1 - d * q ^ (2 * x)) := by
     rcases eq_or_ne x 0 with rfl | hx0
-    · rcases m with _ | r <;> simp [D, u, qQuadBasis, TauCeti.qPochhammer_succ_left]
+    · rcases m with _ | r <;> simp [D, u, qQuadBasis, TauCeti.qPochhammer_succ']
     · rw [← mul_div_mul_left _ _ (hd_1 hx0), show D * _ = -pD * ((1 - u) *
           (qQuadBasis d q (m + 1) x - qQuadBasis d q (m + 1) (x - 1))) /
           ((1 - d * q⁻¹ * q ^ (2 * x)) * (1 - d * q ^ (2 * x))) by dsimp [D, pD]; ring,
@@ -358,7 +363,7 @@ theorem basicHypergeom_eq_one_of_one {r s : ℕ} {a : Fin r → 𝕜} (b : Fin s
   · exact basicHypergeomTerm_zero a b q z
   · intro k hk; obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
     rw [basicHypergeomTerm_def, Finset.prod_eq_zero (Finset.mem_univ i₀)
-      (by rw [hi, TauCeti.qPochhammer_succ_left]; simp), zero_div, zero_mul, zero_mul]
+      (by rw [hi, TauCeti.qPochhammer_succ']; simp), zero_div, zero_mul, zero_mul]
 
 /-- Boundary evaluation of `${}_2\phi_0` at `a₁ = 1`. -/
 @[simp, grind =] theorem phi20_one_left (a₂ q z : 𝕜) : phi20 1 a₂ q z = 1 :=

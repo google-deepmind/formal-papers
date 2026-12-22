@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Combinatorics.SymmetricFunction.BiAlphabet
 
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.LittlewoodRichardson
+import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.SelfDual
 
 /-!
 # Graded Completion of Symmetric Functions and the Adjoint Operator $H^\perp$
@@ -24,6 +25,11 @@ $(\mathrm{id} \otimes H^\perp)(\Delta f) = (H^\perp \otimes \mathrm{id})(\Delta 
   `TauCeti.SymmetricFunction.totalH`, `TauCeti.SymmetricFunction.totalHPos`,
   `TauCeti.SymmetricFunction.antipodeCompleted`, `TauCeti.SymmetricFunction.hallInnerCompleted`,
   `TauCeti.SymmetricFunction.biHallInner`, `TauCeti.SymmetricFunction.adjMulTotalH`
+
+## References
+
+* Christopher Ryba, *Kronecker Comultiplication of Stable Characters and Restriction From
+  $S_{mn}$ to $S_m \times S_n$*, arXiv:2112.01456 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,12 +111,13 @@ theorem one_coeff (n : ℕ) :
 /-- Cauchy-convolution multiplication on `CompletedSymmetricFunction R`. -/
 noncomputable instance instMul : Mul (CompletedSymmetricFunction R) where
   mul F G := ⟨fun n ↦ ∑ p ∈ (Finset.antidiagonal n).attach,
-    (mem_antidiagonal.mp p.2) ▸ stableSymmetricMul R p.1.1 p.1.2 (F.coeff p.1.1) (G.coeff p.1.2)⟩
+    (mem_antidiagonal.mp p.property) ▸ stableSymmetricMul R p.val.1 p.val.2 (F.coeff p.val.1)
+        (G.coeff p.val.2)⟩
 
 theorem mul_coeff (F G : CompletedSymmetricFunction R) (n : ℕ) :
     (F * G).coeff n = ∑ p ∈ (Finset.antidiagonal n).attach,
-      (mem_antidiagonal.mp p.2) ▸
-        stableSymmetricMul R p.1.1 p.1.2 (F.coeff p.1.1) (G.coeff p.1.2) := (rfl)
+      (mem_antidiagonal.mp p.property) ▸
+        stableSymmetricMul R p.val.1 p.val.2 (F.coeff p.val.1) (G.coeff p.val.2) := (rfl)
 
 @[simp, grind =] theorem coe_stableSymmetricProj_mul_coeff (F G : CompletedSymmetricFunction R)
     (n d : ℕ) :
@@ -434,15 +441,17 @@ private noncomputable def antipodeCompletedHom :
         coe_stableSymmetricProj_stableSymmetricMul]
     have hFG : (-1 : R) ^ n • stableOmega R n ((F * G).coeff n) =
         ∑ p ∈ Finset.antidiagonal n,
-          ((antipodeAlgEquiv R
+          ((HopfAlgebra.antipode R
               (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) p.1 (F.coeff p.1)) *
-            antipodeAlgEquiv R
+            HopfAlgebra.antipode R
               (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) p.2 (G.coeff p.2))) n) := by
       rw [hsum, map_sum, Finset.smul_sum]
       refine Finset.sum_congr rfl fun ⟨a, b⟩ hp ↦ ?_
       have hab : a + b = n := mem_antidiagonal.mp hp
       subst hab
-      rw [← map_mul (antipodeAlgEquiv R), ← antipode_eq_antipodeAlgEquiv, antipode_apply_degree]
+      rw [← HopfAlgebra.antipodeAlgHom_apply, ← HopfAlgebra.antipodeAlgHom_apply,
+        ← map_mul (HopfAlgebra.antipodeAlgHom R (SymmetricFunction R)),
+        HopfAlgebra.antipodeAlgHom_apply, antipode_apply_degree]
     dsimp only
     rw [hFG]
     refine stableSymmetricSubmodule_ext fun d ↦ Subtype.ext ?_
@@ -450,7 +459,7 @@ private noncomputable def antipodeCompletedHom :
     refine Finset.sum_congr rfl fun ⟨a, b⟩ hp ↦ ?_
     have hab : a + b = n := mem_antidiagonal.mp hp
     subst hab
-    rw [← antipode_eq_antipodeAlgEquiv, ← antipode_eq_antipodeAlgEquiv, antipode_of, antipode_of,
+    rw [antipode_of, antipode_of, omega_of, omega_of, ← DirectSum.of_smul, ← DirectSum.of_smul,
       DirectSum.of_mul_of, DirectSum.of_eq_same, gMul_mul_stableSymmetricSubmodule,
       coe_stableSymmetricProj_stableSymmetricMul]
   map_zero' := CompletedSymmetricFunction.ext <| funext fun n ↦ by simp
@@ -484,14 +493,14 @@ noncomputable def antipodeCompleted :
     antipodeCompleted R (antipodeCompleted R F) = F :=
   antipodeCompletedHom_involutive R F
 
-/-- `antipodeCompleted` extends `antipodeAlgEquiv` along `ofSymmetricFunction`. -/
+/-- `antipodeCompleted` extends `HopfAlgebra.antipode` along `ofSymmetricFunction`. -/
 @[simp, grind =] theorem antipodeCompleted_ofSymmetricFunction
     (f : SymmetricFunction R) :
     antipodeCompleted R (ofSymmetricFunction R f) =
-      ofSymmetricFunction R (antipodeAlgEquiv R f) :=
+      ofSymmetricFunction R (HopfAlgebra.antipode R f) :=
   CompletedSymmetricFunction.ext <| funext fun n ↦ by
     rw [antipodeCompleted_coeff, ofSymmetricFunction_coeff, ofSymmetricFunction_coeff,
-      ← antipode_eq_antipodeAlgEquiv, antipode_apply_degree]
+      antipode_apply_degree]
 
 /-- **Reciprocal series identity** $H \cdot \widehat{S}(H) = 1$ in $\widehat{\Lambda}_R$. -/
 theorem totalH_mul_antipodeCompleted_totalH :
@@ -700,14 +709,15 @@ theorem nondegenerate_hallInnerCompleted {G : CompletedSymmetricFunction R} :
   exact nondegenerate_stableHallInner.2 (G.coeff n) fun fn ↦ by
     simpa only [hallInnerCompleted_of] using h (DirectSum.of _ n fn)
 
-/-- `antipodeCompleted` is an isometry against `antipodeAlgEquiv` under `hallInnerCompleted`. -/
+/-- `antipodeCompleted` is an isometry against `HopfAlgebra.antipode` under `hallInnerCompleted`. -/
 theorem hallInnerCompleted_antipode (f : SymmetricFunction R) (G : CompletedSymmetricFunction R) :
-    hallInnerCompleted (antipodeAlgEquiv R f) (antipodeCompleted R G) = hallInnerCompleted f G := by
+    hallInnerCompleted (HopfAlgebra.antipode R f) (antipodeCompleted R G) =
+      hallInnerCompleted f G := by
   induction f using DirectSum.induction_on with
   | zero => simp
   | add _ _ hx hy => rw [map_add, hallInnerCompleted_add_left, hallInnerCompleted_add_left, hx, hy]
   | of n fn =>
-    rw [← antipode_eq_antipodeAlgEquiv, antipode_of, hallInnerCompleted_of, hallInnerCompleted_of,
+    rw [antipode_of, omega_of, ← DirectSum.of_smul, hallInnerCompleted_of, hallInnerCompleted_of,
       antipodeCompleted_coeff, map_smul, map_smul, LinearMap.smul_apply, smul_smul, ← pow_add,
       ← two_mul, pow_mul, neg_one_sq, one_pow, one_smul, stableHallInner_stableOmega]
 
@@ -743,170 +753,20 @@ theorem separatingLeft_biHallInner : LinearMap.SeparatingLeft (biHallInner R) :=
   rw [map_zero, ← biHallInner_biSchur_right]
   exact hu (biSchur R lam mu)
 
-private theorem of_stableSchur_shapePartition_ofPartition {a : ℕ}
-    (nu : a.Partition) :
-    (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) (ofPartition nu).card
-      (stableSchur R (shapePartition (ofPartition nu))) : SymmetricFunction R) =
-      DirectSum.of _ a (stableSchur R nu) :=
-  ext_specialization fun d ↦ by
-    rw [specialization_of, specialization_of, coe_stableSymmetricProj_stableSchur,
-      coe_stableSymmetricProj_stableSchur, schurPoly_eq_rename, schurPoly_eq_rename,
-      ofPartition_shapePartition]
-
-private theorem biHallInner_comul_stableSchur {n a b : ℕ}
-    (lam : n.Partition) (nu : a.Partition) (kap : b.Partition) :
-    biHallInner R (Coalgebra.comul (DirectSum.of _ n (stableSchur R lam)))
-        (DirectSum.of _ a (stableSchur R nu) ⊗ₜ[R] DirectSum.of _ b (stableSchur R kap)) =
-      hallInner R (DirectSum.of _ n (stableSchur R lam))
-        (DirectSum.of _ a (stableSchur R nu) * DirectSum.of _ b (stableSchur R kap)) := by
-  rw [comul_of_stableSchur, map_sum, LinearMap.sum_apply]
-  have hlhs : ∑ mu ∈ (ofPartition lam).subdiagrams,
-      biHallInner R
-        ((DirectSum.of _ mu.card (stableSchur R (shapePartition mu)) : SymmetricFunction R) ⊗ₜ[R]
-          DirectSum.of _ ((ofPartition lam).card - mu.card)
-            (stableSkewSchur R mu (ofPartition lam)))
-        (DirectSum.of _ a (stableSchur R nu) ⊗ₜ[R] DirectSum.of _ b (stableSchur R kap)) =
-      hallInner R (DirectSum.of _ ((ofPartition lam).card - (ofPartition nu).card)
-        (stableSkewSchur R (ofPartition nu) (ofPartition lam)))
-        (DirectSum.of _ b (stableSchur R kap)) := by
-    by_cases hsub : ofPartition nu ≤ ofPartition lam
-    · rw [Finset.sum_eq_single (ofPartition nu)]
-      · rw [biHallInner_tmul, of_stableSchur_shapePartition_ofPartition, hallInner_of_same,
-          stableHallInner_stableSchur, ite_eq_left rfl, one_mul]
-      · intro mu _ hmu_ne
-        rw [biHallInner_tmul]
-        have h0 : hallInner R (DirectSum.of _ mu.card (stableSchur R (shapePartition mu)))
-            (DirectSum.of _ a (stableSchur R nu)) = 0 := by
-          rcases eq_or_ne mu.card a with hca | hca
-          · subst hca
-            rw [hallInner_of_same, stableHallInner_stableSchur, ite_eq_right]
-            intro heq
-            exact hmu_ne ((ofPartition_shapePartition mu).symm.trans (congrArg ofPartition heq))
-          · exact hallInner_of_ne hca _ _
-        rw [h0, zero_mul]
-      · intro hnot
-        exact absurd (YoungDiagram.mem_subdiagrams.mpr hsub) hnot
-    · rw [of_stableSkewSchur_eq_zero_of_not_le hsub, map_zero, LinearMap.zero_apply]
-      refine Finset.sum_eq_zero fun mu hmu ↦ ?_
-      rw [biHallInner_tmul]
-      have hmu_le : mu ≤ ofPartition lam := YoungDiagram.mem_subdiagrams.mp hmu
-      have h0 : hallInner R (DirectSum.of _ mu.card (stableSchur R (shapePartition mu)))
-          (DirectSum.of _ a (stableSchur R nu)) = 0 := by
-        rcases eq_or_ne mu.card a with hca | hca
-        · subst hca
-          rw [hallInner_of_same, stableHallInner_stableSchur, ite_eq_right]
-          intro heq
-          have hmu_eq : mu = ofPartition nu :=
-            (ofPartition_shapePartition mu).symm.trans (congrArg ofPartition heq)
-          exact hsub (hmu_eq ▸ hmu_le)
-        · exact hallInner_of_ne hca _ _
-      rw [h0, zero_mul]
-  rw [hlhs]
-  by_cases hsub : ofPartition nu ≤ ofPartition lam
-  · rw [hallInner_of_stableSkewSchur_left hsub, of_stableSchur_shapePartition_ofPartition,
-      of_stableSchur_shapePartition_ofPartition]
-  · rw [of_stableSkewSchur_eq_zero_of_not_le hsub, map_zero, LinearMap.zero_apply, eq_comm]
-    rcases eq_or_ne n (a + b) with rfl | hne
-    · rw [DirectSum.of_mul_of, gMul_mul_stableSymmetricSubmodule, hallInner_of_same]
-      have hmul_lr : stableSymmetricMul R a b (stableSchur R nu) (stableSchur R kap) =
-          ∑ rho : (a + b).Partition,
-            (Nat.card (LRTableau (ofPartition nu) (ofPartition rho) (ofPartition kap)) : R) •
-              stableSchur R rho := by
-        refine stableSymmetricSubmodule_ext fun d ↦ Subtype.ext ?_
-        rw [coe_stableSymmetricProj_stableSymmetricMul, coe_stableSymmetricProj_stableSchur,
-          coe_stableSymmetricProj_stableSchur, map_sum, Submodule.coe_sum]
-        have hlr := diagramSchurPoly_mul_diagramSchurPoly_eq_sum_natCard_lrTableau
-          (N := d) (R := R) (ofPartition nu) (ofPartition kap)
-        rw [card_ofPartition, card_ofPartition] at hlr
-        rw [schurPoly_eq_rename, rename_diagramSchurPoly, schurPoly_eq_rename,
-          rename_diagramSchurPoly, hlr]
-        refine Finset.sum_congr rfl fun rho _ ↦ ?_
-        rw [map_smul, Submodule.coe_smul, coe_stableSymmetricProj_stableSchur,
-          schurPoly_eq_rename, rename_diagramSchurPoly, Nat.cast_smul_eq_nsmul]
-      rw [hmul_lr, map_sum]
-      refine Finset.sum_eq_zero fun rho _ ↦ ?_
-      rw [map_smul, stableHallInner_stableSchur]
-      by_cases hlr_eq : lam = rho
-      · subst hlr_eq
-        have hempty : IsEmpty (LRTableau (ofPartition nu) (ofPartition lam) (ofPartition kap)) :=
-          isEmpty_lrTableau_of_not_le hsub
-        rw [@Nat.card_of_isEmpty _ hempty, Nat.cast_zero, zero_smul]
-      · rw [ite_eq_right hlr_eq, smul_zero]
-    · rw [DirectSum.of_mul_of, hallInner_of_ne hne]
-
 /-- **Hopf pairing property** of the Hall inner product:
 $\langle \Delta(f), g \otimes h \rangle = \langle f, g \cdot h \rangle$ for all
 $f, g, h \in \Lambda_R$. -/
 theorem biHallInner_comul_tmul (f g h : SymmetricFunction R) :
     biHallInner R (Coalgebra.comul f) (g ⊗ₜ[R] h) = hallInner R f (g * h) := by
-  have h1 : ∀ {n a b : ℕ} (lam : n.Partition) (nu : a.Partition)
-      (gb : stableSymmetricSubmodule R b),
-      biHallInner R (Coalgebra.comul (DirectSum.of _ n (stableSchur R lam)))
-          (DirectSum.of _ a (stableSchur R nu) ⊗ₜ[R] DirectSum.of _ b gb) =
-        hallInner R (DirectSum.of _ n (stableSchur R lam))
-          (DirectSum.of _ a (stableSchur R nu) * DirectSum.of _ b gb) := by
-    intro n a b lam nu gb
-    have hgb : DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) b gb =
-        ∑ kap : b.Partition,
-          (stableSchurBasis R b).repr gb kap • DirectSum.of _ b (stableSchur R kap) := by
-      conv_lhs => rw [← (stableSchurBasis R b).sum_repr gb]
-      rw [← DirectSum.lof_eq_of R, map_sum]
-      exact Finset.sum_congr rfl fun kap _ ↦ by
-        rw [map_smul, stableSchurBasis_apply, DirectSum.lof_eq_of]
-    rw [hgb, TensorProduct.tmul_sum, map_sum, Finset.mul_sum, map_sum]
-    refine Finset.sum_congr rfl fun kap _ ↦ ?_
-    rw [TensorProduct.tmul_smul, map_smul, mul_smul_comm, map_smul,
-      biHallInner_comul_stableSchur]
-  have h2 : ∀ {n a b : ℕ} (lam : n.Partition) (fa : stableSymmetricSubmodule R a)
-      (gb : stableSymmetricSubmodule R b),
-      biHallInner R (Coalgebra.comul (DirectSum.of _ n (stableSchur R lam)))
-          (DirectSum.of _ a fa ⊗ₜ[R] DirectSum.of _ b gb) =
-        hallInner R (DirectSum.of _ n (stableSchur R lam))
-          (DirectSum.of _ a fa * DirectSum.of _ b gb) := by
-    intro n a b lam fa gb
-    have hfa : DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) a fa =
-        ∑ nu : a.Partition,
-          (stableSchurBasis R a).repr fa nu • DirectSum.of _ a (stableSchur R nu) := by
-      conv_lhs => rw [← (stableSchurBasis R a).sum_repr fa]
-      rw [← DirectSum.lof_eq_of R, map_sum]
-      exact Finset.sum_congr rfl fun nu _ ↦ by
-        rw [map_smul, stableSchurBasis_apply, DirectSum.lof_eq_of]
-    have hsm_tmul : ∀ (r : R) (u : BiSym R) (v w : SymmetricFunction R),
-        biHallInner R u ((r • v) ⊗ₜ[R] w) = r * biHallInner R u (v ⊗ₜ[R] w) := fun r u v w ↦ by
-      have ht : (r • v) ⊗ₜ[R] w = r • (v ⊗ₜ[R] w) := TensorProduct.smul_tmul' r v w
-      rw [ht, map_smul, smul_eq_mul]
-    rw [hfa, TensorProduct.sum_tmul, map_sum, Finset.sum_mul, map_sum]
-    refine Finset.sum_congr rfl fun nu _ ↦ ?_
-    rw [hsm_tmul, smul_mul_assoc, map_smul, smul_eq_mul, h1]
-  have h3 : ∀ {a b : ℕ} (fa : stableSymmetricSubmodule R a) (gb : stableSymmetricSubmodule R b),
-      biHallInner R (Coalgebra.comul f) (DirectSum.of _ a fa ⊗ₜ[R] DirectSum.of _ b gb) =
-        hallInner R f (DirectSum.of _ a fa * DirectSum.of _ b gb) := by
-    intro a b fa gb
-    induction f using DirectSum.induction_on with
-    | zero => simp
-    | add x y hx hy =>
-      rw [Coalgebra.comul.map_add, LinearMap.map_add₂, LinearMap.map_add₂, hx, hy]
-    | of n fn =>
-      have hfn : DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) n fn =
-          ∑ lam : n.Partition,
-            (stableSchurBasis R n).repr fn lam • DirectSum.of _ n (stableSchur R lam) := by
-        conv_lhs => rw [← (stableSchurBasis R n).sum_repr fn]
-        rw [← DirectSum.lof_eq_of R, map_sum]
-        exact Finset.sum_congr rfl fun lam _ ↦ by
-          rw [map_smul, stableSchurBasis_apply, DirectSum.lof_eq_of]
-      rw [hfn, map_sum, LinearMap.map_sum₂, map_sum, LinearMap.sum_apply]
-      refine Finset.sum_congr rfl fun lam _ ↦ ?_
-      rw [map_smul, LinearMap.map_smul₂, map_smul, LinearMap.smul_apply, h2]
-  induction g using DirectSum.induction_on with
-  | zero => simp
-  | add g₁ g₂ hg₁ hg₂ =>
-    rw [add_tmul, map_add, add_mul, map_add, hg₁, hg₂]
-  | of a fa =>
-    induction h using DirectSum.induction_on with
-    | zero => simp
-    | add h₁ h₂ hh₁ hh₂ =>
-      rw [tmul_add, map_add, mul_add, map_add, hh₁, hh₂]
-    | of b gb => exact h3 fa gb
+  have heq : ∀ u v : BiSym R, biHallInner R u v = (hallInner R).tmul (hallInner R) v u := by
+    intro u v
+    refine TensorProduct.inductionOn u (fun x₁ x₂ ↦ ?_) (fun u₁ u₂ hu₁ hu₂ ↦ ?_)
+    · refine TensorProduct.inductionOn v (fun y₁ y₂ ↦ ?_) (fun v₁ v₂ hv₁ hv₂ ↦ ?_)
+      · rw [biHallInner_tmul, LinearMap.BilinForm.tmul_apply_tmul, hallInner_comm x₁ y₁,
+          hallInner_comm x₂ y₂]
+      · rw [map_add, map_add, LinearMap.add_apply, hv₁, hv₂]
+    · rw [map_add, LinearMap.add_apply, map_add, hu₁, hu₂]
+  rw [heq, ← hallInner_mul, hallInner_comm]
 
 /-- Degree-$n$ building block of `adjMulTotalH`: sends $f_n \in \Lambda_R^n$ to
 $\sum_{m=0}^n \sum_{\mu \vdash m} \langle f_n, (s_\mu \cdot h_{n-m})_n \rangle_n\, s_\mu$. -/
@@ -970,7 +830,7 @@ $f, g \in \Lambda_R$. -/
     rw [adjMulTotalH_of, hallInnerCompleted_of, adjMulTotalHHomog_apply, LinearMap.map_sum₂]
     by_cases hmn : m ≤ n
     · rw [Finset.sum_eq_single m]
-      · rw [hallInner_of_same, LinearMap.map_sum₂, Finset.sum_eq_single nu]
+      · rw [hallInner_of_of, LinearMap.map_sum₂, Finset.sum_eq_single nu]
         · rw [LinearMap.map_smul₂, stableHallInner_stableSchur, ite_eq_left rfl, smul_eq_mul,
             mul_one, hallInner_of_left]
           congr 1
@@ -1000,7 +860,7 @@ $f, g \in \Lambda_R$. -/
         · intro mu _ hmu
           rw [LinearMap.map_smul₂, stableHallInner_stableSchur, ite_eq_right hmu, smul_zero]
         · intro hnot; exact absurd (Finset.mem_univ nu) hnot
-      · intro k _ hkm; exact hallInner_of_ne hkm _ _
+      · intro k _ hkm; exact hallInner_of_of_of_ne hkm _ _
       · intro hnot; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hmn)) hnot
     · have hgt : n < m := Nat.lt_of_not_ge hmn
       have hl0 : ∑ k ∈ Finset.range (n + 1),
@@ -1013,7 +873,7 @@ $f, g \in \Lambda_R$. -/
                   stableSchur R mu))
             (DirectSum.of _ m (stableSchur R nu)) = 0 :=
         Finset.sum_eq_zero fun k hk ↦
-          hallInner_of_ne (by have := Finset.mem_range.mp hk; omega) _ _
+          hallInner_of_of_of_ne (by have := Finset.mem_range.mp hk; omega) _ _
       have hr0 : (ofSymmetricFunction R (DirectSum.of _ m (stableSchur R nu)) *
           totalH R).coeff n = 0 := by
         refine stableSymmetricSubmodule_ext fun d ↦ Subtype.ext ?_

@@ -30,6 +30,11 @@ parameters.
   `Dynamics.eq_of_isOstrowskiRep`, `Dynamics.existsUnique_isOstrowskiRep`,
   `Dynamics.exists_isOstrowskiRep_and_not_isOstrowskiRep`: Ostrowski numeration representations,
   explicit extractors, existence and uniqueness for positive integers, and non-vacuity witnesses.
+
+## References
+
+* Lorenz Frühwirth, Manuel Hauke, *On the metric upper density of Birkhoff sums for irrational
+  rotations*, arXiv:2303.15992 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

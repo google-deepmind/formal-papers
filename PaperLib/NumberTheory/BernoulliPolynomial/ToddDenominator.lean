@@ -23,8 +23,7 @@ Todd denominators $d_{N, n}$.
 
 ## Main declarations
 
-- `Ring.succ_mul_choose_succ`, `Ring.choose_neg_eq`, `Ring.choose_neg_one`,
-  `Ring.choose_neg_natCast_sub_one`, `Ring.choose_natCast_eq_zero_of_lt`,
+- `Ring.succ_mul_choose_succ`, `Ring.choose_neg_eq`, `Ring.choose_natCast_eq_zero_of_lt`,
   `Ring.choose_eq_prod_fin_div_factorial`, `Int.cast_ringChoose_eq_prod_div_factorial`,
   `Int.ringChoose_neg_three_two`, `Int.ringChoose_two_three`: algebraic and rational product
   identities for generalized binomial coefficients built on Mathlib's `Ring.choose` and
@@ -99,18 +98,6 @@ theorem choose_neg_eq (r : R) (k : ℕ) :
     choose (-r) k = (-1 : R) ^ k * choose (r + (k : R) - 1) k := by
   rw [choose_neg r k, Units.smul_def, zsmul_eq_mul, Int.cast_negOnePow_natCast]
 
-/-- Evaluating `Ring.choose` at $-1$ yields $(-1)^k$ in every binomial ring. -/
-@[simp] theorem choose_neg_one (k : ℕ) : choose (-1 : R) k = (-1 : R) ^ k := by
-  rw [choose_neg_eq, show (1 : R) + (k : R) - 1 = (k : R) by abel, choose_natCast,
-    Nat.choose_self, Nat.cast_one, mul_one]
-
-/-- Evaluating `Ring.choose` at $-m - 1$ for $m \in \mathbb{N}$ yields
-$(-1)^k \binom{m + k}{k}$. -/
-theorem choose_neg_natCast_sub_one (m k : ℕ) :
-    choose (-(m : R) - 1) k = (-1 : R) ^ k * ((m + k).choose k : R) := by
-  rw [show -(m : R) - 1 = -((m + 1 : ℕ) : R) by push_cast; abel, choose_neg_eq,
-    show ((m + 1 : ℕ) : R) + (k : R) - 1 = ((m + k : ℕ) : R) by push_cast; abel, choose_natCast]
-
 /-- Vanishing of `Ring.choose (n : R) k` when $n < k$ in $\mathbb{N}$. -/
 theorem choose_natCast_eq_zero_of_lt {n k : ℕ} (h : n < k) : choose (n : R) k = 0 := by
   rw [choose_natCast, Nat.choose_eq_zero_of_lt h, Nat.cast_zero]
@@ -147,7 +134,7 @@ theorem cast_ringChoose_eq_prod_div_factorial (m : ℤ) (k : ℕ) :
 
 /-- Concrete negative-argument evaluation witness: $\binom{-3}{2} = 6$. -/
 theorem ringChoose_neg_three_two : Ring.choose (-3 : ℤ) 2 = 6 := by
-  have h := Ring.choose_neg_natCast_sub_one (R := ℤ) 2 2
+  have h := TauCeti.Ring.choose_neg_natCast_sub_one (R := ℤ) 2 2
   norm_num at h
   exact h
 
@@ -300,7 +287,7 @@ theorem multiIndexPow_nontrivial_witness {R : Type*} [CommMonoid R] {x y : R}
 @[simp, grind =] theorem multiIndexBernoulli_ones (n : ℕ) :
     multiIndexBernoulli (multiIndexOnes n) = (-1 / 2 : ℚ) ^ n := by
   rw [multiIndexBernoulli_def]
-  simp [div_pow]
+  simp [neg_div, one_div]
 
 /-- The all-ones multivariable Todd coefficient $\mathrm{td}(\mathbf{1}_n)$ equals $(-1/2)^n$. -/
 @[simp, grind =] theorem multiIndexToddCoeff_ones (n : ℕ) :
@@ -520,7 +507,7 @@ private lemma neg_padicValRat_bernoulli_div_factorial_le {p m : ℕ} (hp : p.Pri
   rcases eq_or_ne m 1 with rfl | hm1
   · have hnd1 : ¬ p ∣ 1 := Nat.not_dvd_of_pos_of_lt Nat.one_pos hp.one_lt
     rw [bernoulli_one, Nat.factorial_one, multiplicity_eq_zero_of_not_dvd hnd1, Nat.cast_zero,
-      sub_zero, padicValRat_neg_one_div_two hp]
+      sub_zero, show (-2⁻¹ : ℚ) = -1 / 2 by norm_num, padicValRat_neg_one_div_two hp]
     split_ifs with hp2
     · subst hp2; norm_num
     · positivity
@@ -573,7 +560,7 @@ private lemma todd_coeff_pow_two_mul_dvd {N n k : ℕ} (hkN : k ≤ N) (hkn : k 
     rw [sum_padConst, hr_sum, Nat.sub_sub_self hkn, mul_one, Nat.sub_add_cancel hkN]
   have hr'_coeff : multiIndexToddCoeff r' = multiIndexToddCoeff r * (-1 / 2 : ℚ) ^ k := by
     rw [multiIndexToddCoeff_padConst, Nat.sub_sub_self hkn, bernoulli_one, Nat.factorial_one,
-      Nat.cast_one, div_one]
+      Nat.cast_one, div_one, show (-2⁻¹ : ℚ) = -1 / 2 by norm_num]
   let q := multiIndexToddCoeff r
   have hodd : ¬ (2 : ℤ) ∣ q.num := not_two_dvd_multiIndexToddCoeff_num hr_ne
   have hcop : Nat.Coprime ((-1 : ℤ) ^ k * q.num).natAbs (q.den * 2 ^ k) := by
@@ -612,7 +599,7 @@ private lemma pow_two_dvd_todd_of_even_tail {N n m t : ℕ} (hm : 1 ≤ m)
     rw [multiIndexToddCoeff_cons]
     congr 1
     rw [multiIndexToddCoeff_def]
-    simp [bernoulli_one, div_pow]
+    simp [bernoulli_one, neg_div, one_div]
   have hval : ((2 + t : ℕ) : ℤ) ≤ -padicValRat 2 (multiIndexToddCoeff r) := by
     rw [hcoeff, padicValRat.mul (div_ne_zero hBM_ne hMfac_ne) (pow_ne_zero _ (by norm_num)),
       padicValRat.div hBM_ne hMfac_ne, padicValRat_bernoulli hm (one_dvd _), padicValRat.of_nat,
@@ -804,7 +791,7 @@ theorem multiIndexToddDenom_eq_toddDenominator {N n : ℕ} (hNn : N ≤ n) :
         one_pow, mul_one]
       change multiIndexToddCoeff (Fin.append (fun _ : Fin q ↦ p - 1) (fun _ : Fin rem ↦ 1)) = _
       rw [multiIndexToddCoeff_append, multiIndexToddCoeff_def, multiIndexToddCoeff_def]
-      simp [Finset.prod_const, bernoulli_one, div_pow]
+      simp [Finset.prod_const, bernoulli_one, neg_div, one_div, div_pow]
     have hval_p1 : padicValRat p (bernoulli (p - 1) / ((p - 1).factorial : ℚ)) = -1 := by
       rw [padicValRat.div hB_p1 (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)),
         padicValRat.of_nat]
@@ -813,7 +800,7 @@ theorem multiIndexToddDenom_eq_toddDenominator {N n : ℕ} (hNn : N ≤ n) :
       rw [multiplicity_eq_zero_of_not_dvd hnd_fac, Nat.cast_zero, sub_zero]
       by_cases hp2 : p = 2
       · subst hp2
-        simpa [bernoulli_one] using padicValRat_neg_one_div_two Nat.prime_two
+        simpa [bernoulli_one, neg_div, one_div] using padicValRat_neg_one_div_two Nat.prime_two
       · have hm_ex : ∃ m, 1 ≤ m ∧ p - 1 = 2 * m := by
           obtain ⟨m, hm⟩ := Nat.Prime.odd_of_ne_two hp hp2
           exact ⟨m, by have := hp.two_le; omega, by omega⟩
@@ -872,7 +859,7 @@ theorem pow_two_mul_multiIndexToddDenom_dvd_iff {N n k : ℕ} (hkN : k ≤ N) (h
       (Nat.factorization_le_iff_dvd (pow_ne_zero _ (by decide))
         (multiIndexToddDenom_pos N n).ne').mpr h2k p
     rw [Nat.factorization_mul (pow_ne_zero _ (by decide)) (multiIndexToddDenom_pos _ _).ne',
-      Finsupp.coe_add, Pi.add_apply]
+      FunLike.coe_add, Pi.add_apply]
     set e := (multiIndexToddDenom (N - k) (n - k)).factorization p
     rcases Nat.eq_zero_or_pos e with he0 | he_pos
     · rw [he0, add_zero]
@@ -900,7 +887,7 @@ theorem pow_two_mul_multiIndexToddDenom_dvd_iff {N n k : ℕ} (hkN : k ≤ N) (h
         (mul_ne_zero (pow_ne_zero _ (by decide)) (multiIndexToddCoeff r).den_nz)
         (multiIndexToddDenom_pos N n).ne').mpr hdvd_mul p
       rw [Nat.factorization_mul (pow_ne_zero _ (by decide)) (multiIndexToddCoeff r).den_nz,
-        Finsupp.coe_add, Pi.add_apply] at hmul_fac
+        FunLike.coe_add, Pi.add_apply] at hmul_fac
       omega
 
 /-- Whenever $(n, k, N)$ avoids the odd $n = k = 1$, $N \ge 3$ exception,

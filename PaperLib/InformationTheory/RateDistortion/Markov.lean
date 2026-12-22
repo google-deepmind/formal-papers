@@ -37,6 +37,12 @@ finite-state Markov couplings `markovCoupling`.
   `InformationTheory.markovCoupling_subsigmaCondIndep`, `InformationTheory.markovCoupling_eq_self`,
   `InformationTheory.markovCoupling_map_prod_snd`,
   `InformationTheory.markovCoupling_restrict_snd_fst`.
+
+## References
+
+* Jiakun Liu, H. Vincent Poor, Iickho Song, Wenyi Zhang, *A Rate-Distortion Analysis for
+  Composite Sources Under Subsource-Dependent Fidelity Criteria*, arXiv:2405.11818 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

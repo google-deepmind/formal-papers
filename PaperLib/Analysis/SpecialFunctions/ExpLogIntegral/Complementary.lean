@@ -43,6 +43,11 @@ constant $\delta = e\,E_1(1) = \int_0^{\infty} \frac{e^{-t}}{1 + t}\,dt$:
   `Real.eulerGompertzConstant_eq_exp_mul_complementaryExpIntegral`,
   `Real.eulerGompertzConstant_eq_integral`: the Euler–Gompertz constant $\delta$, bounds, and
   representations.
+
+## References
+
+* Vincent Nguyen, *On Some Series Involving Harmonic and Skew-Harmonic Numbers*,
+  arXiv:2304.11614 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -46,6 +46,8 @@ locale theory.
 * J. Picado and A. Pultr, *Frames and Locales: Topology without Points*, Frontiers in Mathematics,
   Birkhäuser Basel (2011), DOI `10.1007/978-3-0348-0154-6`, ISBN `978-3-0348-0153-9`.
 * S. Vickers, *Topology via Logic*, Cambridge University Press (1989), ISBN `0-521-57651-2`.
+* Igor Arrieta, Martín Hötzel Escardó, Ayberk Tosun, *The Patch Topology in Univalent
+  Foundations*, arXiv:2402.03134 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -568,32 +570,35 @@ def SmallSubsetOrUniv : Type (u + 1) :=
 namespace SmallSubsetOrUniv
 
 @[ext]
-lemma ext {S T : SmallSubsetOrUniv.{u}} (h : S.1 = T.1) : S = T :=
+lemma ext {S T : SmallSubsetOrUniv.{u}} (h : S.val = T.val) : S = T :=
   Subtype.ext h
 
 instance instPartialOrder : PartialOrder SmallSubsetOrUniv.{u} :=
   Subtype.partialOrder _
 
 @[simp]
-lemma le_iff {S T : SmallSubsetOrUniv.{u}} : S ≤ T ↔ S.1 ⊆ T.1 :=
+lemma le_iff {S T : SmallSubsetOrUniv.{u}} : S ≤ T ↔ S.val ⊆ T.val :=
   Iff.rfl
 
 instance instSemilatticeInf : SemilatticeInf SmallSubsetOrUniv.{u} where
-  inf S T := ⟨S.1 ∩ T.1, by
-    rcases S.2 with hS | hS <;> rcases T.2 with hT | hT
-    · exact Or.inl (small_of_injective (f := fun x : ↥(S.1 ∩ T.1) ↦ (⟨x.1, x.2.1⟩ : S.1))
-        fun x y h ↦ Subtype.ext (congrArg (Subtype.val : S.1 → Type u) h))
-    · exact Or.inl (small_of_injective (f := fun x : ↥(S.1 ∩ T.1) ↦ (⟨x.1, x.2.1⟩ : S.1))
-        fun x y h ↦ Subtype.ext (congrArg (Subtype.val : S.1 → Type u) h))
-    · exact Or.inl (small_of_injective (f := fun x : ↥(S.1 ∩ T.1) ↦ (⟨x.1, x.2.2⟩ : T.1))
-        fun x y h ↦ Subtype.ext (congrArg (Subtype.val : T.1 → Type u) h))
+  inf S T := ⟨S.val ∩ T.val, by
+    rcases S.property with hS | hS <;> rcases T.property with hT | hT
+    · exact Or.inl (small_of_injective (f :=
+      fun x : ↥(S.val ∩ T.val) ↦ (⟨x.val, x.property.1⟩ : S.val))
+        fun x y h ↦ Subtype.ext (congrArg (Subtype.val : S.val → Type u) h))
+    · exact Or.inl (small_of_injective (f :=
+      fun x : ↥(S.val ∩ T.val) ↦ (⟨x.val, x.property.1⟩ : S.val))
+        fun x y h ↦ Subtype.ext (congrArg (Subtype.val : S.val → Type u) h))
+    · exact Or.inl (small_of_injective (f :=
+      fun x : ↥(S.val ∩ T.val) ↦ (⟨x.val, x.property.2⟩ : T.val))
+        fun x y h ↦ Subtype.ext (congrArg (Subtype.val : T.val → Type u) h))
     · exact Or.inr (by rw [hS, hT, Set.inter_self])⟩
   inf_le_left _ _ := Set.inter_subset_left
   inf_le_right _ _ := Set.inter_subset_right
   le_inf _ _ _ := Set.subset_inter
 
 @[simp]
-lemma inf_val (S T : SmallSubsetOrUniv.{u}) : (S ⊓ T).1 = S.1 ∩ T.1 :=
+lemma inf_val (S T : SmallSubsetOrUniv.{u}) : (S ⊓ T).val = S.val ∩ T.val :=
   rfl
 
 instance instOrderTop : OrderTop SmallSubsetOrUniv.{u} where
@@ -601,38 +606,38 @@ instance instOrderTop : OrderTop SmallSubsetOrUniv.{u} where
   le_top _ := Set.subset_univ _
 
 @[simp]
-lemma top_val : (⊤ : SmallSubsetOrUniv.{u}).1 = Set.univ :=
+lemma top_val : (⊤ : SmallSubsetOrUniv.{u}).val = Set.univ :=
   rfl
 
 instance instFamSup : FamSup.{u + 1, u} SmallSubsetOrUniv.{u} where
-  famSup {I} f := ⟨⋃ i : I, (f i).1, by
+  famSup {I} f := ⟨⋃ i : I, (f i).val, by
     classical
-    by_cases h : ∃ i : I, (f i).1 = Set.univ
+    by_cases h : ∃ i : I, (f i).val = Set.univ
     · obtain ⟨i, hi⟩ := h
       exact Or.inr (Set.eq_univ_of_univ_subset fun x hx ↦
         Set.mem_iUnion.mpr ⟨i, by rw [hi]; exact hx⟩)
-    · have : ∀ i : I, Small.{u} (f i).1 := fun i ↦
-        (f i).2.resolve_right fun hi ↦ h ⟨i, hi⟩
+    · have : ∀ i : I, Small.{u} (f i).val := fun i ↦
+        (f i).property.resolve_right fun hi ↦ h ⟨i, hi⟩
       refine Or.inl (small_of_surjective
-        (f := fun p : Σ i : I, (f i).1 ↦
-          (⟨p.2.1, Set.mem_iUnion.mpr ⟨p.1, p.2.2⟩⟩ : ↥(⋃ i : I, (f i).1))) ?_)
+        (f := fun p : Σ i : I, (f i).val ↦
+          (⟨p.2.val, Set.mem_iUnion.mpr ⟨p.1, p.2.property⟩⟩ : ↥(⋃ i : I, (f i).val))) ?_)
       rintro ⟨x, hx⟩
       obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
       exact ⟨⟨i, ⟨x, hi⟩⟩, rfl⟩⟩
 
 @[simp]
 lemma famSup_val {I : Type u} (f : I → SmallSubsetOrUniv.{u}) :
-    (famSup f).1 = ⋃ i : I, (f i).1 :=
+    (famSup f).val = ⋃ i : I, (f i).val :=
   rfl
 
 instance instSmallJoinFrame : SmallJoinFrame.{u + 1, u} SmallSubsetOrUniv.{u} :=
   SmallJoinFrame.ofMinimalAxioms SmallSubsetOrUniv.{u}
-    (fun f i ↦ Set.subset_iUnion (fun j ↦ (f j).1) i)
+    (fun f i ↦ Set.subset_iUnion (fun j ↦ (f j).val) i)
     (fun _ _ h ↦ Set.iUnion_subset h)
     (fun _ _ ↦ ext (Set.inter_iUnion _ _))
 
 @[simp]
-lemma bot_val : (⊥ : SmallSubsetOrUniv.{u}).1 = ∅ := by
+lemma bot_val : (⊥ : SmallSubsetOrUniv.{u}).val = ∅ := by
   rw [SmallJoinFrame.bot_eq_famSup.{u + 1, u}, famSup_val, Set.iUnion_of_empty]
 
 instance instNontrivial : Nontrivial SmallSubsetOrUniv.{u} :=
@@ -651,17 +656,17 @@ theorem not_distrib_lub_smallSubsetOrUniv :
   let punitElem : Type u := PUnit.{u + 1}
   let a : SmallSubsetOrUniv.{u} := ⟨{punitElem}, Or.inl inferInstance⟩
   let ι := {α : Type u // α ≠ punitElem}
-  let f : ι → SmallSubsetOrUniv.{u} := fun α ↦ ⟨{α.1}, Or.inl inferInstance⟩
+  let f : ι → SmallSubsetOrUniv.{u} := fun α ↦ ⟨{α.val}, Or.inl inferInstance⟩
   refine ⟨a, ι, f, ⊤, ⟨?_, ?_⟩, ?_⟩
   · rintro _ ⟨_, rfl⟩
     exact le_top
   · intro b hb
-    rcases b.2 with hsm | huniv
+    rcases b.property with hsm | huniv
     · exfalso
-      have hsub : {α : Type u | α ≠ punitElem} ⊆ b.1 := fun α hα ↦
+      have hsub : {α : Type u | α ≠ punitElem} ⊆ b.val := fun α hα ↦
         hb ⟨⟨α, hα⟩, rfl⟩ (Set.mem_singleton α)
       have hsurj : Function.Surjective
-          (fun x : PUnit.{u + 1} ⊕ b.1 ↦ Sum.elim (fun _ ↦ punitElem) Subtype.val x) := by
+          (fun x : PUnit.{u + 1} ⊕ b.val ↦ Sum.elim (fun _ ↦ punitElem) Subtype.val x) := by
         intro α
         by_cases hα : α = punitElem
         · exact ⟨Sum.inl PUnit.unit, hα.symm⟩
@@ -673,11 +678,11 @@ theorem not_distrib_lub_smallSubsetOrUniv :
     have hbot : ∀ i : ι, a ⊓ f i = ⊥ := fun i ↦ ext <| by
       rw [inf_val, bot_val, Set.eq_empty_iff_forall_notMem]
       intro x ⟨hx₁, hx₂⟩
-      exact i.2 ((Set.mem_singleton_iff.mp hx₂).symm.trans (Set.mem_singleton_iff.mp hx₁))
+      exact i.property ((Set.mem_singleton_iff.mp hx₂).symm.trans (Set.mem_singleton_iff.mp hx₁))
     have hle : a ⊓ (⊤ : SmallSubsetOrUniv.{u}) ≤ ⊥ := hdis.2 (by
       rintro _ ⟨i, rfl⟩
       exact (hbot i).le)
-    have hmem : punitElem ∈ (⊥ : SmallSubsetOrUniv.{u}).1 := hle ⟨Set.mem_singleton _, trivial⟩
+    have hmem : punitElem ∈ (⊥ : SmallSubsetOrUniv.{u}).val := hle ⟨Set.mem_singleton _, trivial⟩
     rw [bot_val] at hmem
     exact hmem
 

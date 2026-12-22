@@ -54,6 +54,12 @@ particular regular categories and elementary topoi):
   `CategoryTheory.PowerObject.forallImage_isInternalMonotone`,
   `CategoryTheory.PowerObject.isInternalAdjunction_existsImage_invImage`,
   `CategoryTheory.PowerObject.isInternalAdjunction_invImage_forallImage`
+
+## References
+
+* Michael J. Lambert, *A Topos-Theoretic Semantics of Intuitionistic Modal Logic with an
+  Application to the Logic of Branching Spacetime*, arXiv:2410.13078 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

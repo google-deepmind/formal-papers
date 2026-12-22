@@ -69,7 +69,7 @@ private noncomputable def homeomorphRangeOfCompact {X Y : Type*}
         exact ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨x', hx', hEq⟩ ↦ hinj hEq ▸ hx'⟩
       change IsClosed ((Equiv.ofInjective f hinj).symm ⁻¹' s)
       rw [himg]
-      exact (emb.isClosed_iff_image_isClosed.mp hs).preimage continuous_subtype_val }
+      exact (emb.isClosed_iff_image_isClosed.mp hs).preimage continuous_subtypeVal }
 
 /-- Any continuous nowhere-vanishing function `f : ℝ → ℂ` admits a global continuous logarithm. -/
 theorem exists_continuous_exp_eq_of_real {f : ℝ → ℂ} (hf : Continuous f)
@@ -89,10 +89,11 @@ theorem exists_continuous_exp_eq_of_unitInterval {f : I → ℂ} (hf : Continuou
   let g : ℝ → ℂ := fun r ↦ f (Set.projIcc (0 : ℝ) 1 zero_le_one r)
   have hg : Continuous g := hf.comp continuous_projIcc
   obtain ⟨L, hLc, hLeq⟩ := exists_continuous_exp_eq_of_real hg (fun r ↦ hf₀ _)
-  refine ⟨fun t ↦ L t.1, hLc.comp continuous_subtype_val, fun t ↦ ?_⟩
-  have hproj : Set.projIcc (0 : ℝ) 1 zero_le_one t.1 = t := Set.projIcc_of_mem zero_le_one t.2
-  change Complex.exp (L t.1) = f t
-  rw [hLeq t.1]
+  refine ⟨fun t ↦ L t.val, hLc.comp continuous_subtypeVal, fun t ↦ ?_⟩
+  have hproj : Set.projIcc (0 : ℝ) 1 zero_le_one t.val = t :=
+      Set.projIcc_of_mem zero_le_one t.property
+  change Complex.exp (L t.val) = f t
+  rw [hLeq t.val]
   dsimp only [g]
   rw [hproj]
 
@@ -129,9 +130,9 @@ theorem exists_continuous_exp_eq_of_closedBall {f : closedBall (0 : ℂ) 1 → �
     rintro ⟨z, -, hz⟩; exact hf₀ (radialRetract z) hz
   obtain ⟨L, hLc, hLeq⟩ := Complex.exists_continuousOn_eqOn_exp_comp hsc isOpen_univ
     (hf.comp continuous_radialRetract).continuousOn h0
-  refine ⟨fun z ↦ L z.1, (continuousOn_univ.mp hLc).comp continuous_subtype_val, fun z ↦ ?_⟩
-  have hEq : Complex.exp (L z.1) = f (radialRetract z.1) := hLeq (mem_univ z.1)
-  rwa [radialRetract_of_mem z.2] at hEq
+  refine ⟨fun z ↦ L z.val, (continuousOn_univ.mp hLc).comp continuous_subtypeVal, fun z ↦ ?_⟩
+  have hEq : Complex.exp (L z.val) = f (radialRetract z.val) := hLeq (mem_univ z.val)
+  rwa [radialRetract_of_mem z.property] at hEq
 
 /-- **2D closed-disk embedding theorem.** Any continuous injection `f : closedBall (0 : ℂ) 1 → ℂ`
 sends `sphere 0 1` to a Jordan curve `C`, sends `ball 0 1` onto `jordanInside C`, and sends
@@ -150,32 +151,32 @@ theorem image_closedBall_eq_filledHull_of_continuous_injective
     isCompact_iff_compactSpace.mp (isCompact_closedBall 0 1)
   let eD : closedBall (0 : ℂ) 1 ≃ₜ range f := homeomorphRangeOfCompact hf hinj
   have hS_homeo : sphere (0 : ℂ) 1 ≃ₜ S :=
-    { toFun := fun u ↦ ⟨⟨u.1, sphere_subset_closedBall u.2⟩, u.2⟩
-      invFun := fun u ↦ ⟨u.1.1, u.2⟩
+    { toFun := fun u ↦ ⟨⟨u.val, sphere_subset_closedBall u.property⟩, u.property⟩
+      invFun := fun u ↦ ⟨u.val.val, u.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := Continuous.subtype_mk
-        (Continuous.subtype_mk continuous_subtype_val _) _
+        (Continuous.subtype_mk continuous_subtypeVal _) _
       continuous_invFun := Continuous.subtype_mk
-        (continuous_subtype_val.comp continuous_subtype_val) _ }
+        (continuous_subtypeVal.comp continuous_subtypeVal) _ }
   let hS_im : S ≃ₜ (f '' S) :=
-    { toFun := fun u ↦ ⟨f u.1, mem_image_of_mem f u.2⟩
-      invFun := fun y ↦ ⟨eD.symm ⟨y.1, by rcases y.2 with ⟨u, -, hy⟩; exact ⟨u, hy⟩⟩, by
-        rcases y.2 with ⟨u, hu, hy⟩
-        have hEq : eD.symm ⟨y.1, ⟨u, hy⟩⟩ = u := eD.symm_apply_eq.mpr (Subtype.ext hy.symm)
+    { toFun := fun u ↦ ⟨f u.val, mem_image_of_mem f u.property⟩
+      invFun := fun y ↦ ⟨eD.symm ⟨y.val, by rcases y.property with ⟨u, -, hy⟩; exact ⟨u, hy⟩⟩, by
+        rcases y.property with ⟨u, hu, hy⟩
+        have hEq : eD.symm ⟨y.val, ⟨u, hy⟩⟩ = u := eD.symm_apply_eq.mpr (Subtype.ext hy.symm)
         simpa [hEq] using hu⟩
-      left_inv := fun u ↦ Subtype.ext (eD.symm_apply_apply u.1)
+      left_inv := fun u ↦ Subtype.ext (eD.symm_apply_apply u.val)
       right_inv := fun y ↦ Subtype.ext <| by
-        change (eD (eD.symm ⟨y.1, _⟩) : ℂ) = y.1
+        change (eD (eD.symm ⟨y.val, _⟩) : ℂ) = y.val
         exact congrArg Subtype.val (eD.apply_symm_apply _)
-      continuous_toFun := Continuous.subtype_mk (hf.comp continuous_subtype_val) _
+      continuous_toFun := Continuous.subtype_mk (hf.comp continuous_subtypeVal) _
       continuous_invFun := Continuous.subtype_mk
         (eD.symm.continuous.comp
-          (Continuous.subtype_mk continuous_subtype_val fun y ↦ by
-            rcases y.2 with ⟨u, -, hy⟩; exact ⟨u, hy⟩))
+          (Continuous.subtype_mk continuous_subtypeVal fun y ↦ by
+            rcases y.property with ⟨u, -, hy⟩; exact ⟨u, hy⟩))
         fun y ↦ by
-          rcases y.2 with ⟨u, hu, hy⟩
-          have hEq : eD.symm ⟨y.1, ⟨u, hy⟩⟩ = u := eD.symm_apply_eq.mpr (Subtype.ext hy.symm)
+          rcases y.property with ⟨u, hu, hy⟩
+          have hEq : eD.symm ⟨y.val, ⟨u, hy⟩⟩ = u := eD.symm_apply_eq.mpr (Subtype.ext hy.symm)
           simpa [hEq] using hu }
   have hC : TauCeti.IsJordanCurve (f '' S) := by
     rw [TauCeti.isJordanCurve_iff]
@@ -186,29 +187,29 @@ theorem image_closedBall_eq_filledHull_of_continuous_injective
     by_contra hpB
     have hp_not_range : p ∉ range f := by
       rintro ⟨z, rfl⟩
-      rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.2) with hlt | heq
+      rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.property) with hlt | heq
       · exact hpB ⟨z, mem_ball_zero_iff.mpr hlt, rfl⟩
       · exact hp'.2 ⟨z, mem_sphere_zero_iff_norm.mpr heq, rfl⟩
     obtain ⟨L, hLc, hLeq⟩ := exists_continuous_exp_eq_of_closedBall
       (hf.sub continuous_const) (fun z h ↦ hp_not_range ⟨z, sub_eq_zero.mp h⟩)
     have hlogC : TauCeti.HasContinuousLogOn (fun z ↦ z - p) (f '' S) := by
       rw [TauCeti.hasContinuousLogOn_iff]
-      let Lc : ℂ → ℂ := fun z ↦ if hz : z ∈ f '' S then L (hS_im.symm ⟨z, hz⟩).1 else 0
+      let Lc : ℂ → ℂ := fun z ↦ if hz : z ∈ f '' S then L (hS_im.symm ⟨z, hz⟩).val else 0
       refine ⟨Lc, ?_, fun z hz ↦ ?_⟩
       · rw [continuousOn_iff_continuous_domRestrict]
-        have hcont : Continuous (fun y : f '' S ↦ L (hS_im.symm y).1) :=
-          hLc.comp (continuous_subtype_val.comp hS_im.symm.continuous)
-        exact hcont.congr fun y ↦ by simp only [Lc, Set.domRestrict_apply, y.2, ↓reduceDIte]
+        have hcont : Continuous (fun y : f '' S ↦ L (hS_im.symm y).val) :=
+          hLc.comp (continuous_subtypeVal.comp hS_im.symm.continuous)
+        exact hcont.congr fun y ↦ by simp only [Lc, Set.domRestrict_apply, y.property, ↓reduceDIte]
       · simp only [Lc, hz, ↓reduceDIte]
-        have hEq : f (hS_im.symm ⟨z, hz⟩).1 = z := by
+        have hEq : f (hS_im.symm ⟨z, hz⟩).val = z := by
           change (hS_im (hS_im.symm ⟨z, hz⟩) : ℂ) = z
           exact congrArg Subtype.val (hS_im.apply_symm_apply ⟨z, hz⟩)
-        simpa only [Pi.sub_apply, hEq] using hLeq (hS_im.symm ⟨z, hz⟩).1
+        simpa only [Pi.sub_apply, hEq] using hLeq (hS_im.symm ⟨z, hz⟩).val
     exact (TauCeti.hasContinuousLogOn_sub_iff_notMem_filledHull hC.isClosed
       hC.isCompact.isBounded).mp hlogC hp'.1
   have hB_conn : IsConnected (f '' B) := by
     let incl : ball (0 : ℂ) 1 → closedBall (0 : ℂ) 1 :=
-      fun u ↦ ⟨u.1, ball_subset_closedBall u.2⟩
+      fun u ↦ ⟨u.val, ball_subset_closedBall u.property⟩
     have hBc : IsConnected B := by
       have hball : IsConnected (ball (0 : ℂ) 1) := isConnected_ball one_pos
       have hconn_im := hball.image (fun z ↦ z) continuousOn_id
@@ -238,7 +239,7 @@ theorem image_closedBall_eq_filledHull_of_continuous_injective
     have hunion : B ∪ S = univ := by
       ext z; simp only [B, S, mem_union, mem_ofPred_eq, mem_univ, iff_true,
         mem_ball_zero_iff, mem_sphere_zero_iff_norm]
-      exact lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.2)
+      exact lt_or_eq_of_le (mem_closedBall_zero_iff.mp z.property)
     rw [← image_univ, ← hunion, image_union, hBeq, TauCeti.jordanInside_union_self]
   exact ⟨hC, hBeq, hReq, hBeq ▸ hC.isOpen_jordanInside⟩
 
@@ -253,13 +254,13 @@ theorem isOpen_image_of_continuous_injective_plane {U : Set ℂ} (hU : IsOpen U)
   have hr'_pos : 0 < r' := half_pos hr_pos
   have hcb_sub : closedBall x r' ⊆ U :=
     (closedBall_subset_ball (half_lt_self hr_pos)).trans hr_sub
-  let g : closedBall (0 : ℂ) 1 → ℂ := fun z ↦ f (x + (r' : ℂ) * z.1)
-  have hmap_mem : ∀ z : closedBall (0 : ℂ) 1, x + (r' : ℂ) * z.1 ∈ closedBall x r' := fun z ↦ by
+  let g : closedBall (0 : ℂ) 1 → ℂ := fun z ↦ f (x + (r' : ℂ) * z.val)
+  have hmap_mem : ∀ z : closedBall (0 : ℂ) 1, x + (r' : ℂ) * z.val ∈ closedBall x r' := fun z ↦ by
     rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg hr'_pos.le]
-    nlinarith [mem_closedBall_zero_iff.mp z.2]
+    nlinarith [mem_closedBall_zero_iff.mp z.property]
   have hg_cont : Continuous g :=
-    hf.comp_continuous (continuous_const.add (continuous_const.mul continuous_subtype_val))
+    hf.comp_continuous (continuous_const.add (continuous_const.mul continuous_subtypeVal))
       fun z ↦ hcb_sub (hmap_mem z)
   have hg_inj : Injective g := fun z₁ z₂ h ↦ by
     have heq := hinj (hcb_sub (hmap_mem z₁)) (hcb_sub (hmap_mem z₂)) h
@@ -267,7 +268,7 @@ theorem isOpen_image_of_continuous_injective_plane {U : Set ℂ} (hU : IsOpen U)
     exact Subtype.ext (mul_left_cancel₀ hr'C (add_left_cancel heq))
   obtain ⟨-, -, -, hopen⟩ := image_closedBall_eq_filledHull_of_continuous_injective hg_cont hg_inj
   refine ⟨g '' {z : closedBall (0 : ℂ) 1 | (z : ℂ) ∈ ball (0 : ℂ) 1},
-    by rintro _ ⟨z, -, rfl⟩; exact ⟨x + (r' : ℂ) * z.1, hcb_sub (hmap_mem z), rfl⟩,
+    by rintro _ ⟨z, -, rfl⟩; exact ⟨x + (r' : ℂ) * z.val, hcb_sub (hmap_mem z), rfl⟩,
     hopen, ⟨⟨0, mem_closedBall_self zero_le_one⟩, mem_ball_self one_pos, by simp [g]⟩⟩
 
 /-! ### 2. Angle-Lift Jordan Curve Shortcutting -/
@@ -279,11 +280,11 @@ private noncomputable def jordanPeriodic {P : Set ℂ} (e : P ≃ₜ Circle) (s 
 
 private lemma continuous_jordanPeriodic {P : Set ℂ} (e : P ≃ₜ Circle) :
     Continuous (jordanPeriodic e) :=
-  continuous_subtype_val.comp (e.symm.continuous.comp
+  continuous_subtypeVal.comp (e.symm.continuous.comp
     (Circle.exp.continuous.comp (continuous_const.mul continuous_id)))
 
 private lemma jordanPeriodic_mem {P : Set ℂ} (e : P ≃ₜ Circle) (s : ℝ) :
-    jordanPeriodic e s ∈ P := (e.symm _).2
+    jordanPeriodic e s ∈ P := (e.symm _).property
 
 private lemma jordanPeriodic_add_int {P : Set ℂ} (e : P ≃ₜ Circle) (s : ℝ) (n : ℤ) :
     jordanPeriodic e (s + n) = jordanPeriodic e s := by
@@ -406,9 +407,9 @@ theorem exists_jordanCurve_shortcut_arc {P : Set ℂ} (hP : TauCeti.IsJordanCurv
           rw [show θ / (2 * π) = s + n by linarith, hper_int n s]
         refine ⟨g, ?_, fun z hz ↦ ?_⟩
         · rw [continuousOn_iff_continuous_domRestrict]
-          let q : I → P := fun t ↦ ⟨p t.1, jordanPeriodic_mem e t.1⟩
+          let q : I → P := fun t ↦ ⟨p t.val, jordanPeriodic_mem e t.val⟩
           have hq_cont : Continuous q :=
-            Continuous.subtype_mk (hp_cont.comp continuous_subtype_val) _
+            Continuous.subtype_mk (hp_cont.comp continuous_subtypeVal) _
           have hq_surj : Surjective q := fun ⟨z, hz⟩ ↦ by
             have hz' : z ∈ p '' Ico (0 : ℝ) 1 := by
               simpa only [zero_add] using (jordanPeriodic_image_Ico e 0).symm.subset hz
@@ -417,9 +418,9 @@ theorem exists_jordanCurve_shortcut_arc {P : Set ℂ} (hP : TauCeti.IsJordanCurv
           have hq_quot : IsQuotientMap q :=
             (hq_cont.isClosedMap).isQuotientMap hq_cont hq_surj
           rw [hq_quot.continuous_iff]
-          have hcomp : (P.domRestrict g) ∘ q = fun t : I ↦ L t.1 := by
-            ext t; exact hg_p t.1
-          rw [hcomp]; exact hLc.comp continuous_subtype_val
+          have hcomp : (P.domRestrict g) ∘ q = fun t : I ↦ L t.val := by
+            ext t; exact hg_p t.val
+          rw [hcomp]; exact hLc.comp continuous_subtypeVal
         · have hz' : z ∈ p '' Ico (0 : ℝ) 1 := by
             simpa only [zero_add] using (jordanPeriodic_image_Ico e 0).symm.subset hz
           obtain ⟨s, -, rfl⟩ := hz'
@@ -434,7 +435,7 @@ theorem exists_jordanCurve_shortcut_arc {P : Set ℂ} (hP : TauCeti.IsJordanCurv
     have hΦc : Continuous Φ := hΦ₀c.comp eγ.symm.continuous
     have hΦeq : ∀ z : range γ, Complex.exp (Φ z) = (z : ℂ) - a := fun z ↦ by
       have h1 : Complex.exp (Φ₀ (eγ.symm z)) = γ (eγ.symm z) - a := hΦ₀eq (eγ.symm z)
-      have h2 : γ (eγ.symm z) = z.1 := congrArg Subtype.val (eγ.apply_symm_apply z)
+      have h2 : γ (eγ.symm z) = z.val := congrArg Subtype.val (eγ.apply_symm_apply z)
       rwa [h2] at h1
     -- Closed set `K = p ⁻¹' range γ` and locally constant `dK(s) = L s - Φ (p s)` on `K`.
     let K : Set ℝ := p ⁻¹' range γ
@@ -442,18 +443,18 @@ theorem exists_jordanCurve_shortcut_arc {P : Set ℂ} (hP : TauCeti.IsJordanCurv
     have hK_per : ∀ s : ℝ, s + 1 ∈ K ↔ s ∈ K := fun s ↦ by
       change jordanPeriodic e (s + 1) ∈ range γ ↔ jordanPeriodic e s ∈ range γ
       rw [jordanPeriodic_add_one]
-    let dK : K → ℂ := fun s ↦ L s.1 - Φ ⟨p s.1, s.2⟩
+    let dK : K → ℂ := fun s ↦ L s.val - Φ ⟨p s.val, s.property⟩
     have hdKc : Continuous dK :=
-      (hLc.comp continuous_subtype_val).sub
-        (hΦc.comp (Continuous.subtype_mk (hp_cont.comp continuous_subtype_val) _))
+      (hLc.comp continuous_subtypeVal).sub
+        (hΦc.comp (Continuous.subtype_mk (hp_cont.comp continuous_subtypeVal) _))
     have hdK_exp : ∀ s : K, Complex.exp (dK s) = 1 := fun s ↦ by
-      rw [Complex.exp_sub, hLeq' s.1, hΦeq ⟨p s.1, s.2⟩, div_self (hp_ne s.1)]
+      rw [Complex.exp_sub, hLeq' s.val, hΦeq ⟨p s.val, s.property⟩, div_self (hp_ne s.val)]
     have hdK_shift : ∀ (s : ℝ) (hs : s ∈ K),
         dK ⟨s + 1, (hK_per s).mpr hs⟩ = dK ⟨s, hs⟩ + k * (2 * π * Complex.I) := fun s hs ↦ by
       have hpeq : (⟨p (s + 1), (hK_per s).mpr hs⟩ : range γ) = ⟨p s, hs⟩ :=
         Subtype.ext (jordanPeriodic_add_one e s)
       dsimp only [dK]; rw [hk' s, hpeq]; ring
-    have hdK_loc : ∀ s : K, ∃ δ > 0, ∀ t : K, |t.1 - s.1| < δ → dK t = dK s := fun s ↦ by
+    have hdK_loc : ∀ s : K, ∃ δ > 0, ∀ t : K, |t.val - s.val| < δ → dK t = dK s := fun s ↦ by
       obtain ⟨δ, hδ_pos, hδ⟩ := Metric.continuousAt_iff.mp hdKc.continuousAt π Real.pi_pos
       refine ⟨δ, hδ_pos, fun t ht ↦ ?_⟩
       have hdist : ‖dK t - dK s‖ < π := by
@@ -551,18 +552,19 @@ theorem exists_jordanCurve_shortcut_arc {P : Set ℂ} (hP : TauCeti.IsJordanCurv
       let α : Path (p s₁) (p s₂) :=
         { toFun := fun t ↦ p (s₁ + (t : ℝ) * (s₂ - s₁))
           continuous_toFun := hp_cont.comp (continuous_const.add
-            (continuous_subtype_val.mul continuous_const))
+            (continuous_subtypeVal.mul continuous_const))
           source' := by simp
           target' := by simp }
       have hα_inj : Injective α := fun u v h ↦ by
         have hEq := jordanPeriodic_injOn_Icc e hdiff_lt
-          ⟨by nlinarith [u.2.1], by nlinarith [u.2.2]⟩
-          ⟨by nlinarith [v.2.1], by nlinarith [v.2.2]⟩ h
+          ⟨by nlinarith [u.property.1], by nlinarith [u.property.2]⟩
+          ⟨by nlinarith [v.property.1], by nlinarith [v.property.2]⟩ h
         exact Subtype.ext (mul_right_cancel₀ (sub_pos.mpr hs₁₂).ne' (add_left_cancel hEq))
       have hα_range : range α = p '' Icc s₁ s₂ := by
         ext z; constructor
         · rintro ⟨t, rfl⟩
-          exact ⟨s₁ + (t : ℝ) * (s₂ - s₁), ⟨by nlinarith [t.2.1], by nlinarith [t.2.2]⟩, rfl⟩
+          exact ⟨s₁ + (t : ℝ) * (s₂ -
+              s₁), ⟨by nlinarith [t.property.1], by nlinarith [t.property.2]⟩, rfl⟩
         · rintro ⟨s, ⟨h1, h2⟩, rfl⟩
           have hpos : 0 < s₂ - s₁ := sub_pos.mpr hs₁₂
           refine ⟨⟨(s - s₁) / (s₂ - s₁), div_nonneg (by linarith) hpos.le,
@@ -604,7 +606,7 @@ theorem exists_jordanCurve_shortcut_arc {P : Set ℂ} (hP : TauCeti.IsJordanCurv
         let u₁ : I → ℂ := fun t ↦ H (α t) - L (s₁ + (t : ℝ) * (s₂ - s₁))
         have hu₁c : Continuous u₁ :=
           (hHc.comp_continuous α.continuous fun t ↦ Or.inl (mem_range_self t)).sub
-            (hLc.comp (continuous_const.add (continuous_subtype_val.mul continuous_const)))
+            (hLc.comp (continuous_const.add (continuous_subtypeVal.mul continuous_const)))
         have hEq1 : u₁ 0 = u₁ 1 :=
           TauCeti.eq_of_isPreconnected_of_forall_exp_eq_one (isPreconnected_range hu₁c)
             (by
@@ -706,7 +708,7 @@ theorem exists_jordanCurve_shortcut_arcs {M : ℕ}
         TauCeti.IsJordanCurve Pn ∧
         Pn ⊆ P ∪ ⋃ i : Fin M, range (γ i) ∧
         a ∈ TauCeti.jordanInside Pn ∧
-        ∀ i : Fin M, i.1 < n → IsPreconnected (Pn ∩ range (γ i)) := by
+        ∀ i : Fin M, i.val < n → IsPreconnected (Pn ∩ range (γ i)) := by
     intro n
     induction n with
     | zero =>
@@ -729,7 +731,7 @@ theorem exists_jordanCurve_shortcut_arcs {M : ℕ}
       · have hieq : i = im := Fin.ext heq
         subst hieq; exact hP'_im
   obtain ⟨P', hP', hsub, ha', hpre⟩ := hstep M le_rfl
-  exact ⟨P', hP', hsub, ha', fun i ↦ hpre i i.2⟩
+  exact ⟨P', hP', hsub, ha', fun i ↦ hpre i i.isLt⟩
 
 /-- Merging a finite list of closed subintervals of `I` into pairwise-disjoint closed subintervals
 with the same union. -/
@@ -819,11 +821,13 @@ theorem exists_disjoint_subarcs_covering_compact {X : Type*} [TopologicalSpace X
     obtain ⟨δ, hδ_pos, hδ⟩ := Metric.isOpen_iff.mp hopen t (preimage_mono hKW ht)
     let δ' := min (δ / 2) (1 / 4)
     have hδ'_pos : 0 < δ' := lt_min (half_pos hδ_pos) (by norm_num)
-    let a : I := ⟨max 0 (t.1 - δ'), le_max_left _ _, max_le zero_le_one (by linarith [t.2.2])⟩
-    let b : I := ⟨min 1 (t.1 + δ'), le_min zero_le_one (by linarith [t.2.1]), min_le_left _ _⟩
+    let a : I := ⟨max 0 (t.val -
+        δ'), le_max_left _ _, max_le zero_le_one (by linarith [t.property.2])⟩
+    let b : I := ⟨min 1 (t.val +
+        δ'), le_min zero_le_one (by linarith [t.property.1]), min_le_left _ _⟩
     have hab : a < b := by
       change (a : ℝ) < (b : ℝ)
-      have h1 : (t : ℝ) ≤ 1 := t.2.2; have h0 : (0 : ℝ) ≤ t := t.2.1
+      have h1 : (t : ℝ) ≤ 1 := t.property.2; have h0 : (0 : ℝ) ≤ t := t.property.1
       have hδle : δ' ≤ 1 / 4 := min_le_right _ _
       simp only [a, b]
       rcases le_total (t : ℝ) (1 / 2) with hhalf | hhalf
@@ -832,13 +836,13 @@ theorem exists_disjoint_subarcs_covering_compact {X : Type*} [TopologicalSpace X
     refine ⟨a, b, hab, fun s hs ↦ hδ (by
       rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt]
       have hδlt : δ' < δ := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hδ_pos)
-      have hs1 : (a : ℝ) ≤ s.1 := hs.1
-      have hs2 : s.1 ≤ (b : ℝ) := hs.2
-      exact ⟨by linarith [le_trans (le_max_right (0 : ℝ) (t.1 - δ')) hs1],
-        by linarith [le_trans hs2 (min_le_right (1 : ℝ) (t.1 + δ'))]⟩),
+      have hs1 : (a : ℝ) ≤ s.val := hs.1
+      have hs2 : s.val ≤ (b : ℝ) := hs.2
+      exact ⟨by linarith [le_trans (le_max_right (0 : ℝ) (t.val - δ')) hs1],
+        by linarith [le_trans hs2 (min_le_right (1 : ℝ) (t.val + δ'))]⟩),
       Metric.ball t δ', Metric.isOpen_ball, Metric.mem_ball_self hδ'_pos, fun s hs ↦ ?_⟩
     rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt] at hs
-    exact ⟨max_le s.2.1 (by linarith), le_min s.2.2 (by linarith)⟩
+    exact ⟨max_le s.property.1 (by linarith), le_min s.property.2 (by linarith)⟩
   choose a₀ b₀ hab₀ hIcc₀ U₀ hU₀o htU₀ hU₀sub using hloc
   obtain ⟨F, hFsub, hFfin, hFcov⟩ := hcomp.elim_finite_subcover_image
     (c := fun t : I ↦ if ht : t ∈ γ ⁻¹' K then U₀ t ht else ∅)
@@ -896,14 +900,14 @@ theorem exists_disjoint_subarcs_covering_compact {X : Type*} [TopologicalSpace X
       · exact hwnr (mem_iUnion₂.mpr ⟨r, by simpa using ⟨hrL', hrp⟩, hwr⟩)
     exact lt_of_le_of_lt (hq_sub (left_mem_Icc.mpr (hraw_lt q hq).le)).1
       (lt_of_lt_of_le (hraw_lt q hq) (hq_sub (right_mem_Icc.mpr (hraw_lt q hq).le)).2)
-  refine ⟨L'.length, fun i ↦ (L'[i.1]).1, fun i ↦ (L'[i.1]).2,
-    fun i ↦ hL'_lt _ (List.getElem_mem i.2), fun i j hij ↦ ?_, fun i ↦ ?_, fun s hs ↦ ?_⟩
+  refine ⟨L'.length, fun i ↦ (L'[i.val]).1, fun i ↦ (L'[i.val]).2,
+    fun i ↦ hL'_lt _ (List.getElem_mem i.isLt), fun i j hij ↦ ?_, fun i ↦ ?_, fun s hs ↦ ?_⟩
   · rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-    · exact List.pairwise_iff_getElem.mp hL'pw i.1 j.1 i.2 j.2 hlt
-    · exact (List.pairwise_iff_getElem.mp hL'pw j.1 i.1 j.2 i.2 hgt).symm
+    · exact List.pairwise_iff_getElem.mp hL'pw i.val j.val i.isLt j.isLt hlt
+    · exact (List.pairwise_iff_getElem.mp hL'pw j.val i.val j.isLt i.isLt hgt).symm
   · rintro _ ⟨s, hs, rfl⟩
     obtain ⟨q, hq, hsq⟩ := mem_iUnion₂.mp
-      (hL'un ▸ mem_iUnion₂.mpr ⟨L'[i.1], List.getElem_mem i.2, hs⟩)
+      (hL'un ▸ mem_iUnion₂.mpr ⟨L'[i.val], List.getElem_mem i.isLt, hs⟩)
     exact hraw_sub q hq hsq
   · obtain ⟨p, hp, hsp⟩ := mem_iUnion₂.mp (hL'un.symm ▸ hraw_cov hs)
     obtain ⟨idx, hidx, rfl⟩ := List.mem_iff_getElem.mp hp
@@ -1045,7 +1049,7 @@ theorem exists_vertex_shortcut_jordanCurve {d : ℕ} {v : ℂ} {ε : ℝ} (hε :
         by_contra hgt; push Not at hgt
         exact disjoint_left.mp hρ_disj_tails
           (by rw [mem_closedBall, hdist]; dsimp only [r₀]; linarith)
-          (mem_iUnion.mpr ⟨i, t, ⟨hgt.le, t.2.2⟩, rfl⟩)
+          (mem_iUnion.mpr ⟨i, t, ⟨hgt.le, t.property.2⟩, rfl⟩)
       exact ⟨t, ⟨hge, hle⟩, rfl⟩
     · obtain ⟨j, hzj⟩ := mem_iUnion.mp hzγ
       by_cases hij : i = j
@@ -1091,9 +1095,9 @@ theorem exists_vertex_shortcut_jordanCurve {d : ℕ} {v : ℂ} {ε : ℝ} (hε :
     Subset.antisymm (fun t ht ↦ ⟨csInf_le (OrderBot.bddBelow _) ht,
       le_csSup (OrderTop.bddAbove _) ht⟩) ((hpre_conn i).Icc_subset (hu_mem i) (hw_mem i))
   have hu_pos : ∀ i, (0 : I) < u i := fun i ↦
-    lt_of_le_of_ne (u i).2.1 fun hEq ↦ hvP''.2 ((e i).source ▸ hEq ▸ hu_mem i)
+    lt_of_le_of_ne (u i).property.1 fun hEq ↦ hvP''.2 ((e i).source ▸ hEq ▸ hu_mem i)
   have hw_lt1 : ∀ i, w i < 1 := fun i ↦
-    lt_of_le_of_ne (w i).2.2 fun hEq ↦ he_dst i ((e i).target ▸ ball_subset_closedBall
+    lt_of_le_of_ne (w i).property.2 fun hEq ↦ he_dst i ((e i).target ▸ ball_subset_closedBall
       (hP'_ball (hEq ▸ hw_mem i)).1)
   refine ⟨P', u, w, hP', hP'_ball, hvP', hfill_sub,
     fun i ↦ ⟨hu_pos i, huw_le i, hw_lt1 i⟩, fun i ↦ ?_, fun i ↦ ?_, fun i ↦ ?_⟩

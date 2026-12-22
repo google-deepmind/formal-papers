@@ -53,6 +53,9 @@ binomial power–exponential integrals.
 
 * M. A. Chaudhry and S. M. Zubair, *On a Class of Incomplete Gamma Functions with Applications*,
   CRC Press, Boca Raton, FL, 2001, Chapter 6, Equation (6.2).
+* Alexandros-Apostolos A. Boulogeorgos, Nestor D. Chatzidiamantis, George K. Karagiannidis,
+  *Spectrum Sensing with Multiple Primary Users over Fading Channels*, arXiv:1803.09085 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

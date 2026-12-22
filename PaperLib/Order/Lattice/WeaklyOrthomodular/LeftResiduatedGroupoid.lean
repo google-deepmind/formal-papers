@@ -51,6 +51,8 @@ four-element positive, non-associative, and sharpness witnesses.
   l-groupoids*, Miskolc Math. Notes (2017), `doi:10.18514/mmn.2017.1730`.
 - G. Grätzer, *Lattice Theory: Foundation*, Springer, Basel (2011),
   `doi:10.1007/978-3-0348-0018-1`.
+* Ivan Chajda, Helmut Länger, *Implication in weakly and dually weakly orthomodular lattices*,
+  arXiv:2208.03759 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

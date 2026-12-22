@@ -54,6 +54,12 @@ uniform approximation rates for real-analytic functions on symmetric intervals `
   `neuronCount_chebyshevSeriesRelu_le`, `abs_realizeAt_chebyshevSeriesRelu_sub_le`,
   `chebyshevSeriesRelu_zero_exact`, `chebyshevSeriesRelu_one_exact`,
   `exists_ann_analytic_scaledBernsteinEllipse`.
+
+## References
+
+* Ido Ben-Shaul, Tomer Galanti, Shai Dekel, *Exploring the Approximation Capabilities of
+  Multiplicative Neural Networks for Smooth Functions*, arXiv:2301.04605 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -395,33 +401,33 @@ theorem exists_chebyshev_poly_approx_scaledBernsteinEllipse {M ρ C_K : ℝ}
     (hF_bound : ∀ z ∈ Complex.scaledBernsteinEllipse M ρ, ‖F z‖ ≤ C_K) (n : ℕ) :
     ∃ (p : ℝ[X]) (a : Fin (n + 1) → ℝ),
       p.natDegree ≤ n ∧
-      (∀ x : ℝ, p.eval x = ∑ k : Fin (n + 1), a k * (T ℝ k.1).eval (x / M)) ∧
+      (∀ x : ℝ, p.eval x = ∑ k : Fin (n + 1), a k * (T ℝ k.val).eval (x / M)) ∧
       |a 0| ≤ C_K ∧
-      (∀ k : Fin (n + 1), 1 ≤ k.1 → |a k| ≤ 2 * C_K * ρ ^ (-(k.1 : ℤ))) ∧
+      (∀ k : Fin (n + 1), 1 ≤ k.val → |a k| ≤ 2 * C_K * ρ ^ (-(k.val : ℤ))) ∧
       ∀ x ∈ Set.Icc (-M) M, |p.eval x - K x| ≤ 2 * C_K * ρ ^ (-(n : ℤ)) / (ρ - 1) := by
   let G : ℂ → ℂ := fun w ↦ F ((M : ℂ) * w)
   have hG_diff : DifferentiableOn ℂ G (Complex.bernsteinEllipse ρ) :=
     hF_diff.comp ((differentiable_id.const_mul (M : ℂ)).differentiableOn) fun w hw ↦ ⟨w, hw, rfl⟩
   have hG_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖G w‖ ≤ C_K := fun w hw ↦
     hF_bound ((M : ℂ) * w) ⟨w, hw, rfl⟩
-  have hG_cont : Continuous fun u : Set.Icc (-1 : ℝ) 1 ↦ (G (u.1 : ℂ)).re := by
+  have hG_cont : Continuous fun u : Set.Icc (-1 : ℝ) 1 ↦ (G (u.val : ℂ)).re := by
     refine Complex.continuous_re.comp ?_
     refine hG_diff.continuousOn.comp_continuous
-      (Complex.continuous_ofReal.comp continuous_subtype_val)
-      fun u ↦ Complex.ofReal_Icc_subset_bernsteinEllipse hρ ⟨u.1, u.2, rfl⟩
-  let g : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨fun u ↦ (G (u.1 : ℂ)).re, hG_cont⟩
-  have hMu_mem : ∀ u : Set.Icc (-1 : ℝ) 1, M * u.1 ∈ Set.Icc (-M) M := fun u ↦
-    ⟨by nlinarith [u.2.1], by nlinarith [u.2.2]⟩
-  have hg_apply : ∀ u : Set.Icc (-1 : ℝ) 1, g u = K (M * u.1) := fun u ↦ by
-    change (F ((M : ℂ) * (u.1 : ℂ))).re = K (M * u.1)
-    rw [← Complex.ofReal_mul, hF_ext (M * u.1) (hMu_mem u), Complex.ofReal_re]
-  have hG_ext : ∀ u : Set.Icc (-1 : ℝ) 1, G (u.1 : ℂ) = (g u : ℂ) := fun u ↦ by
+      (Complex.continuous_ofReal.comp continuous_subtypeVal)
+      fun u ↦ Complex.ofReal_Icc_subset_bernsteinEllipse hρ ⟨u.val, u.property, rfl⟩
+  let g : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨fun u ↦ (G (u.val : ℂ)).re, hG_cont⟩
+  have hMu_mem : ∀ u : Set.Icc (-1 : ℝ) 1, M * u.val ∈ Set.Icc (-M) M := fun u ↦
+    ⟨by nlinarith [u.property.1], by nlinarith [u.property.2]⟩
+  have hg_apply : ∀ u : Set.Icc (-1 : ℝ) 1, g u = K (M * u.val) := fun u ↦ by
+    change (F ((M : ℂ) * (u.val : ℂ))).re = K (M * u.val)
+    rw [← Complex.ofReal_mul, hF_ext (M * u.val) (hMu_mem u), Complex.ofReal_re]
+  have hG_ext : ∀ u : Set.Icc (-1 : ℝ) 1, G (u.val : ℂ) = (g u : ℂ) := fun u ↦ by
     rw [hg_apply u]
-    change F ((M : ℂ) * (u.1 : ℂ)) = (K (M * u.1) : ℂ)
-    rw [← Complex.ofReal_mul, hF_ext (M * u.1) (hMu_mem u)]
+    change F ((M : ℂ) * (u.val : ℂ)) = (K (M * u.val) : ℂ)
+    rw [← Complex.ofReal_mul, hF_ext (M * u.val) (hMu_mem u)]
   let q : ℝ[X] := bernsteinChebyshevPartialSum G n
   let p : ℝ[X] := q.comp (Polynomial.C M⁻¹ * Polynomial.X)
-  let a : Fin (n + 1) → ℝ := fun k ↦ bernsteinChebyshevCoeff G k.1
+  let a : Fin (n + 1) → ℝ := fun k ↦ bernsteinChebyshevCoeff G k.val
   refine ⟨p, a, ?_, ?_, ?_, ?_, ?_⟩
   · have hq_deg : q.natDegree ≤ n :=
       Polynomial.natDegree_le_of_degree_le
@@ -451,7 +457,7 @@ theorem exists_chebyshev_poly_approx_scaledBernsteinEllipse {M ρ C_K : ℝ}
     rw [hpeval, ← hgu, abs_sub_comm]
     have hpt := ContinuousMap.norm_coe_le_norm
       (g - q.toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) u
-    rw [ContinuousMap.sub_apply, Real.norm_eq_abs] at hpt
+    rw [sub_apply, Real.norm_eq_abs] at hpt
     exact hpt.trans (norm_sub_bernsteinChebyshevPartialSum_le hρ g hG_diff hG_ext hG_bound n)
 
 end Polynomial.Chebyshev
@@ -814,8 +820,8 @@ theorem abs_realizeAt_chebyshevSeriesRelu_sub_le :
     ∀ (n m : ℕ) (a : Fin (n + 1) → ℝ) {u : ℝ}, u ∈ Set.Icc (-1 : ℝ) 1 →
       |(chebyshevSeriesRelu n m a).realizeAt relu (inDim_chebyshevSeriesRelu n m a)
           (outDim_chebyshevSeriesRelu n m a) ![u] 0 -
-          ∑ k : Fin (n + 1), a k * (Polynomial.Chebyshev.T ℝ k.1).eval u| ≤
-        ∑ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.1 * (2 * (4⁻¹ : ℝ) ^ (m + 1))
+          ∑ k : Fin (n + 1), a k * (Polynomial.Chebyshev.T ℝ k.val).eval u| ≤
+        ∑ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.val * (2 * (4⁻¹ : ℝ) ^ (m + 1))
   | 0, m, a, u, _ => by
     rw [chebyshevSeriesRelu_zero_exact, Fin.sum_univ_one]
     simp only [Fin.val_zero, Nat.cast_zero, Polynomial.Chebyshev.T_zero, Polynomial.eval_one,
@@ -842,12 +848,12 @@ theorem abs_realizeAt_chebyshevSeriesRelu_sub_le :
     have hspec := (realize_chebyshevStateChain_spec m aExt hu' (k + 1)).2.2.2.2.2
     have hsum1 :
         ∑ j ∈ Finset.range (k + 3), aExt j * (Polynomial.Chebyshev.T ℝ j).eval u =
-          ∑ j : Fin (k + 3), a j * (Polynomial.Chebyshev.T ℝ j.1).eval u := by
+          ∑ j : Fin (k + 3), a j * (Polynomial.Chebyshev.T ℝ j.val).eval u := by
       rw [← Fin.sum_univ_eq_sum_range]
       exact Finset.sum_congr rfl fun j _ ↦ by simp [aExt, j.isLt]
     have hsum2 :
         ∑ j ∈ Finset.range (k + 3), |aExt j| * (3 : ℝ) ^ j * (2 * (4⁻¹ : ℝ) ^ (m + 1)) =
-          ∑ j : Fin (k + 3), |a j| * (3 : ℝ) ^ j.1 * (2 * (4⁻¹ : ℝ) ^ (m + 1)) := by
+          ∑ j : Fin (k + 3), |a j| * (3 : ℝ) ^ j.val * (2 * (4⁻¹ : ℝ) ^ (m + 1)) := by
       rw [← Fin.sum_univ_eq_sum_range]
       exact Finset.sum_congr rfl fun j _ ↦ by simp [aExt, j.isLt]
     rw [← hsum1, ← hsum2]
@@ -931,28 +937,29 @@ theorem exists_ann_analytic_scaledBernsteinEllipse {M ρ C_K ε : ℝ}
         nlinarith
       exact (hp_err x hx).trans htrunc
     have hnet_bound :
-        ∑ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.1 * (2 * (4⁻¹ : ℝ) ^ (m + 1)) ≤ ε / 2 := by
+        ∑ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.val * (2 * (4⁻¹ : ℝ) ^ (m + 1)) ≤ ε / 2 := by
       have hcoeff_sum :
-          ∑ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.1 ≤ 6 * C_K * (2 : ℝ) ^ n := by
-        have hterm : ∀ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.1 ≤ 2 * C_K * (3 / 2 : ℝ) ^ k.1 := by
+          ∑ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.val ≤ 6 * C_K * (2 : ℝ) ^ n := by
+        have hterm : ∀ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.val ≤
+            2 * C_K * (3 / 2 : ℝ) ^ k.val := by
           intro k
-          rcases Nat.eq_zero_or_pos k.1 with hk0 | hkpos
+          rcases Nat.eq_zero_or_pos k.val with hk0 | hkpos
           · have hk' : k = 0 := Fin.ext hk0
             subst hk'
             simp only [Fin.val_zero, pow_zero, mul_one]
             linarith [ha0]
           · have hkbound := hak k hkpos
-            have hinv : ρ ^ (-(k.1 : ℤ)) ≤ (2⁻¹ : ℝ) ^ k.1 := by
+            have hinv : ρ ^ (-(k.val : ℤ)) ≤ (2⁻¹ : ℝ) ^ k.val := by
               rw [zpow_neg, zpow_natCast, ← inv_pow]
               exact pow_le_pow_left₀ (by positivity)
-                ((inv_le_inv₀ (by linarith) two_pos).mpr hρ.le) k.1
-            calc |a k| * (3 : ℝ) ^ k.1
-                ≤ (2 * C_K * (2⁻¹ : ℝ) ^ k.1) * (3 : ℝ) ^ k.1 := by
+                ((inv_le_inv₀ (by linarith) two_pos).mpr hρ.le) k.val
+            calc |a k| * (3 : ℝ) ^ k.val
+                ≤ (2 * C_K * (2⁻¹ : ℝ) ^ k.val) * (3 : ℝ) ^ k.val := by
                   gcongr
                   exact hkbound.trans (mul_le_mul_of_nonneg_left hinv (by positivity))
-              _ = 2 * C_K * ((2⁻¹ : ℝ) * 3) ^ k.1 := by rw [mul_pow]; ring
-              _ = 2 * C_K * (3 / 2 : ℝ) ^ k.1 := by norm_num
-        have hgeom : ∑ k : Fin (n + 1), (3 / 2 : ℝ) ^ k.1 ≤ 2 * (3 / 2 : ℝ) ^ (n + 1) := by
+              _ = 2 * C_K * ((2⁻¹ : ℝ) * 3) ^ k.val := by rw [mul_pow]; ring
+              _ = 2 * C_K * (3 / 2 : ℝ) ^ k.val := by norm_num
+        have hgeom : ∑ k : Fin (n + 1), (3 / 2 : ℝ) ^ k.val ≤ 2 * (3 / 2 : ℝ) ^ (n + 1) := by
           rw [Fin.sum_univ_eq_sum_range (fun j ↦ (3 / 2 : ℝ) ^ j) (n + 1),
             geom_sum_eq (by norm_num)]
           have hdiv : ((3 / 2 : ℝ) ^ (n + 1) - 1) / (3 / 2 - 1) =
@@ -962,10 +969,10 @@ theorem exists_ann_analytic_scaledBernsteinEllipse {M ρ C_K ε : ℝ}
           rw [pow_succ, mul_comm]
           exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by norm_num) (by norm_num) n)
             (by norm_num)
-        calc ∑ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.1
-            ≤ ∑ k : Fin (n + 1), 2 * C_K * (3 / 2 : ℝ) ^ k.1 :=
+        calc ∑ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.val
+            ≤ ∑ k : Fin (n + 1), 2 * C_K * (3 / 2 : ℝ) ^ k.val :=
               Finset.sum_le_sum fun k _ ↦ hterm k
-          _ = 2 * C_K * ∑ k : Fin (n + 1), (3 / 2 : ℝ) ^ k.1 := (Finset.mul_sum _ _ _).symm
+          _ = 2 * C_K * ∑ k : Fin (n + 1), (3 / 2 : ℝ) ^ k.val := (Finset.mul_sum _ _ _).symm
           _ ≤ 2 * C_K * (2 * (3 / 2 : ℝ) ^ (n + 1)) :=
               mul_le_mul_of_nonneg_left hgeom (by positivity)
           _ ≤ 2 * C_K * (2 * ((3 / 2 : ℝ) * (2 : ℝ) ^ n)) :=
@@ -996,7 +1003,7 @@ theorem exists_ann_analytic_scaledBernsteinEllipse {M ρ C_K ε : ℝ}
           mul_le_mul_of_nonneg_left h4m hε0.le
         linarith
       rw [← Finset.sum_mul]
-      calc (∑ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.1) * (2 * (4⁻¹ : ℝ) ^ (m + 1))
+      calc (∑ k : Fin (n + 1), |a k| * (3 : ℝ) ^ k.val) * (2 * (4⁻¹ : ℝ) ^ (m + 1))
           ≤ (6 * C_K * (2 : ℝ) ^ n) * (2 * (4⁻¹ : ℝ) ^ (m + 1)) :=
             mul_le_mul_of_nonneg_right hcoeff_sum (by positivity)
         _ = (12 * C_K * (2 : ℝ) ^ n) * ((4 : ℝ) ^ (m + 1))⁻¹ := by

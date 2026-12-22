@@ -88,13 +88,13 @@ lemma Fiber.hom_subsingleton {F : 𝒳 ⥤ 𝒞} [F.Faithful] {G : 𝒞} (X Y : 
 /-- `F.SubRel f X Y` holds when there exists a morphism `φ : X.1 ⟶ Y.1` in `𝒳` lifting `f`
 along `F` (written $X \subseteq_f Y$). -/
 def SubRel (F : 𝒳 ⥤ 𝒞) {G H : 𝒞} (f : G ⟶ H) (X : Fiber F G) (Y : Fiber F H) : Prop :=
-  ∃ φ : X.1 ⟶ Y.1, F.IsHomLift f φ
+  ∃ φ : X.val ⟶ Y.val, F.IsHomLift f φ
 
 lemma subRel_def (F : 𝒳 ⥤ 𝒞) {G H : 𝒞} (f : G ⟶ H) (X : Fiber F G) (Y : Fiber F H) :
-    F.SubRel f X Y = ∃ φ : X.1 ⟶ Y.1, F.IsHomLift f φ := rfl
+    F.SubRel f X Y = ∃ φ : X.val ⟶ Y.val, F.IsHomLift f φ := rfl
 
 lemma SubRel.id (F : 𝒳 ⥤ 𝒞) {G : 𝒞} (X : Fiber F G) : F.SubRel (𝟙 G) X X :=
-  ⟨𝟙 X.1, IsHomLift.id X.2⟩
+  ⟨𝟙 X.val, IsHomLift.id X.property⟩
 
 lemma SubRel.comp {F : 𝒳 ⥤ 𝒞} {E G H : 𝒞} {g : E ⟶ G} {f : G ⟶ H}
     {W : Fiber F E} {X : Fiber F G} {Y : Fiber F H}
@@ -106,7 +106,7 @@ lemma SubRel.comp {F : 𝒳 ⥤ 𝒞} {E G H : 𝒞} {g : E ⟶ G} {f : G ⟶ H}
 /-- `F.SubRel (𝟙 G) X Y` holds if and only if there exists a morphism `X ⟶ Y` in `Fiber F G`. -/
 lemma subRel_id_iff_nonempty_hom {F : 𝒳 ⥤ 𝒞} {G : 𝒞} {X Y : Fiber F G} :
     F.SubRel (𝟙 G) X Y ↔ Nonempty (X ⟶ Y) :=
-  ⟨fun ⟨φ, hφ⟩ ↦ ⟨⟨φ, hφ⟩⟩, fun ⟨φ⟩ ↦ ⟨φ.1, φ.2⟩⟩
+  ⟨fun ⟨φ, hφ⟩ ↦ ⟨⟨φ, hφ⟩⟩, fun ⟨φ⟩ ↦ ⟨φ.val, φ.property⟩⟩
 
 end FormBase
 
@@ -614,11 +614,11 @@ variable {𝒳 : Type u₁} {𝒞 : Type u₂} [Category.{v₁} 𝒳] [Category.
 
 /-- Map a subgroup `X : Fiber F G` to the corresponding subgroup in `Fiber F.op (op G)`. -/
 def fiberToOp {F : 𝒳 ⥤ 𝒞} {G : 𝒞} (X : Fiber F G) : Fiber F.op (op G) :=
-  ⟨op X.1, congrArg op X.2⟩
+  ⟨op X.val, congrArg op X.property⟩
 
 /-- Map a subgroup `X : Fiber F.op (op G)` back to `Fiber F G`. -/
 def fiberOfOp {F : 𝒳 ⥤ 𝒞} {G : 𝒞} (X : Fiber F.op (op G)) : Fiber F G :=
-  ⟨X.1.unop, congrArg unop X.2⟩
+  ⟨X.val.unop, congrArg unop X.property⟩
 
 @[simp]
 lemma fiberOfOp_fiberToOp {F : 𝒳 ⥤ 𝒞} {G : 𝒞} (X : Fiber F G) :
@@ -679,9 +679,9 @@ lemma subRel_op_iff (F : 𝒳 ⥤ 𝒞) {G H : 𝒞} (f : H ⟶ G)
 instance instIsAmnesticOp (F : 𝒳 ⥤ 𝒞) [F.Faithful] [F.IsAmnestic] : F.op.IsAmnestic := by
   refine IsAmnestic.of_faithful fun {G'} {X Y} ⟨e⟩ ↦ ?_
   have hXY : F.SubRel (𝟙 G'.unop) (fiberOfOp Y) (fiberOfOp X) :=
-    (subRel_op_iff F (𝟙 G'.unop) X Y).1 ⟨e.hom.1, e.hom.2⟩
+    (subRel_op_iff F (𝟙 G'.unop) X Y).1 ⟨e.hom.val, e.hom.property⟩
   have hYX : F.SubRel (𝟙 G'.unop) (fiberOfOp X) (fiberOfOp Y) :=
-    (subRel_op_iff F (𝟙 G'.unop) Y X).1 ⟨e.inv.1, e.inv.2⟩
+    (subRel_op_iff F (𝟙 G'.unop) Y X).1 ⟨e.inv.val, e.inv.property⟩
   exact fiberOfOp_injective (le_antisymm (SubRel.le_of_id hYX) (SubRel.le_of_id hXY))
 
 /-- Order isomorphism `Fiber F.op (op G) ≃o (Fiber F G)ᵒᵈ` induced by functorial duality. -/

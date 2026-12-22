@@ -24,6 +24,12 @@ and strong embeddings, and the term-evaluation characterization of generated sub
   `FirstOrder.MSLanguage.Embedding.realize_of_isExistential`,
   `FirstOrder.MSLanguage.Embedding.realize_of_isUniversal`: formula preservation and reflection
   theorems along multi-sorted homomorphisms and strong embeddings.
+
+## References
+
+* Sean Cox, Jonathan Feigert, Mark Kamsma, Marcos Mazari-Armida, Jiří Rosický, *Cofibrant
+  generation of pure monomorphisms in presheaf categories*, arXiv:2506.20278 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -181,12 +187,12 @@ noncomputable def equivRange (f : M ↪[L] N) : M ≃[L] f.toHom.range.Carrier w
 
 /-- Underlying value of `f.equivRange s x` is `f s x`. -/
 @[simp] lemma equivRange_apply (f : M ↪[L] N) (s : S) (x : M s) :
-    (f.equivRange s x).1 = f s x := rfl
+    (f.equivRange s x).val = f s x := rfl
 
 /-- Applying `f` to `f.equivRange.symm s y` recovers `y.1`. -/
 @[simp] lemma apply_equivRange_symm (f : M ↪[L] N) (s : S)
     (y : f.toHom.range.Carrier s) :
-    f s (f.equivRange.symm s y) = y.1 :=
+    f s (f.equivRange.symm s y) = y.val :=
   congrArg Subtype.val (f.equivRange.apply_symm_apply s y)
 
 private lemma realize_term_sum (f : M ↪[L] N) {α : S → Type z₁}
@@ -286,19 +292,19 @@ def topEquiv : (⊤ : L.Substructure M).Carrier ≃[L] M where
 
 /-- Evaluation of `topEquiv L M` projects a subtype element to its underlying value. -/
 @[simp] lemma topEquiv_apply (s : S) (x : (⊤ : L.Substructure M).Carrier s) :
-    topEquiv L M s x = x.1 := rfl
+    topEquiv L M s x = x.val := rfl
 
 /-- Underlying value of `(topEquiv L M).symm s x` is `x`. -/
 @[simp] lemma topEquiv_symm_apply (s : S) (x : M s) :
-    ((topEquiv L M).symm s x).1 = x := rfl
+    ((topEquiv L M).symm s x).val = x := rfl
 
 /-- Explicit description of `(Substructure.closure L X).carrier s` as the range of `L`-terms in
 variables from `X` (valid unconditionally, including empty sort carriers). -/
 theorem carrier_closure_eq_range_term (X : ∀ s, Set (M s)) (s : S) :
     (Substructure.closure L X).carrier s =
-      Set.range (MSTerm.realize (L := L) (fun r (a : ↥(X r)) ↦ a.1) (s := s)) := by
+      Set.range (MSTerm.realize (L := L) (fun r (a : ↥(X r)) ↦ a.val) (s := s)) := by
   let R : L.Substructure M :=
-    { carrier := fun r ↦ Set.range (MSTerm.realize (L := L) (fun t (a : ↥(X t)) ↦ a.1) (s := r))
+    { carrier := fun r ↦ Set.range (MSTerm.realize (L := L) (fun t (a : ↥(X t)) ↦ a.val) (s := r))
       fun_mem := fun sym x hx ↦ by
         choose ts hts using hx
         exact ⟨.func sym ts, by simp [hts]⟩ }
@@ -308,7 +314,7 @@ theorem carrier_closure_eq_range_term (X : ∀ s, Set (M s)) (s : S) :
     exact hle s
   · rintro _ ⟨t, rfl⟩
     induction t with
-    | var a => exact Substructure.le_closure X _ a.2
+    | var a => exact Substructure.le_closure X _ a.property
     | func sym ts ih => exact (Substructure.closure L X).fun_mem sym _ ih
 
 end Substructure

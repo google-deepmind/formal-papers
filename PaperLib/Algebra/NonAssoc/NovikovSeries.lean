@@ -42,6 +42,11 @@ arbitrary commutative rings and fields:
   `LeftNovikovAlgebra.exists_greatest_nilpotent_ideal`, `LeftNovikovAlgebra.nilpotentRadical`,
   `LeftNovikovAlgebra.isNilpotent_iff_nilpotentRadical_eq_top`
 - `LeftNovikovAlgebra.nonNilpotentSolvableMul`, `LeftNovikovAlgebra.nilpotentTwoDimMul`
+
+## References
+
+* Jiarou Jin, Yanyong Hong, *Solvability and nilpotency of transposed Novikov-Poisson algebras*,
+  arXiv:2607.00323 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

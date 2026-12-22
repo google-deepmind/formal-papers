@@ -71,6 +71,8 @@ characterization of Dehn–Sommerville symmetry. All results are proved under st
   227, Springer, New York, 2005, doi:10.1007/b138602.
 * R. P. Stanley, *Combinatorics and Commutative Algebra*, 2nd ed., Progress in Mathematics 41,
   Birkhäuser, Boston, 1996, doi:10.1007/b139094.
+* Wayne A. Johnson, *Exponential Hilbert series and hierarchical log-linear models*,
+  arXiv:2211.03765 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -824,7 +826,7 @@ theorem ofSetLowerSet_faceIdeal_simplexBoundaryUniv (ι : Type*) [Fintype ι] [N
   rw [mem_ofSetLowerSet_faceIdeal_iff, mem_simplexBoundaryUniv_iff, LowerSet.mem_Iio_iff]
   by_cases hσ : σ = ∅
   · subst hσ; simp [Finset.empty_ssubset]
-  · simp [hσ, Finset.nonempty_iff_ne_empty.mpr hσ]
+  · simp [hσ, Finset.ne_empty_iff_nonempty.mp hσ]
 
 /-- For `i < Fintype.card ι`, `simplexBoundaryUniv ι` has `(Fintype.card ι).choose i` faces. -/
 theorem faceCount_simplexBoundaryUniv_of_lt {ι : Type*} [Fintype ι] [Nontrivial ι] {i : ℕ}

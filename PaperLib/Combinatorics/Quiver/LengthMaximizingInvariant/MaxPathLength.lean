@@ -64,6 +64,11 @@ This module defines and studies extremal directed path-length functionals on arb
   `PaperLib.Quiver.exists_nontrivial_maxPathLength_pos_ne_top`,
   `PaperLib.Quiver.exists_nontrivial_maxPathLengthFrom_eq_top`: concrete nontrivial separation
   witnesses.
+
+## References
+
+* Hao Wu, *A Stochastic Gradient Descent Theorem and the Back-Propagation Algorithm*,
+  arXiv:2104.00539 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,7 +194,7 @@ theorem coe_le_maxPathLengthFrom_iff {a : V} {n : ℕ} :
 @[simp, grind =]
 theorem maxPathLengthFrom_eq_zero_iff {a : V} :
     maxPathLengthFrom a = 0 ↔ TauCeti.Quiver.IsSink a := by
-  rw [← le_zero_iff, maxPathLengthFrom_le_iff, TauCeti.Quiver.isSink_iff]
+  rw [← nonpos_iff_eq_zero, maxPathLengthFrom_le_iff, TauCeti.Quiver.isSink_iff]
   constructor
   · intro h b
     refine ⟨fun e ↦ ?_⟩
@@ -273,7 +278,7 @@ theorem maxPathLengthFrom_eq_sSup_succ (a : V) :
 /-- Bellman optimality equation in indexed `iSup` form over the subtype of out-neighbors of `a`. -/
 theorem maxPathLengthFrom_eq_iSup_succ (a : V) :
     maxPathLengthFrom a =
-      ⨆ b : {b : V // Nonempty (a ⟶ b)}, (maxPathLengthFrom b.1 + 1) := by
+      ⨆ b : {b : V // Nonempty (a ⟶ b)}, (maxPathLengthFrom b.val + 1) := by
   rw [maxPathLengthFrom_eq_sSup_succ, sSup_image, iSup_subtype']
   rfl
 
@@ -585,11 +590,11 @@ private instance instQuiverShortcutFin3 : Quiver.{0} ShortcutFin3 where
   Hom i j := PLift (j.val < i.val)
 
 private lemma add_length_le_shortcutFin3 {i j : ShortcutFin3} (p : Path i j) :
-    j.val.1 + p.length ≤ i.val.1 := by
+    j.val.val + p.length ≤ i.val.val := by
   induction p with
-  | nil => exact Nat.le_of_eq (Nat.add_zero i.val.1)
+  | nil => exact Nat.le_of_eq (Nat.add_zero i.val.val)
   | @cons b c q e ih =>
-    have he : c.val.1 + 1 ≤ b.val.1 := e.down
+    have he : c.val.val + 1 ≤ b.val.val := e.down
     rw [Path.length_cons]
     omega
 
@@ -625,7 +630,7 @@ theorem exists_nontrivial_shortcut_maxPathLength :
     · rw [maxPathLengthFrom_le_iff]
       intro b p
       have h := add_length_le_shortcutFin3 p
-      change b.val.1 + p.length ≤ 2 at h
+      change b.val.val + p.length ≤ 2 at h
       have hle : p.length ≤ 2 := by omega
       exact Nat.cast_le.mpr hle
     · exact length_le_maxPathLengthFrom (e21.toPath.cons e10)

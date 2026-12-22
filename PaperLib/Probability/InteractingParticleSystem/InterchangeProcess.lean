@@ -722,18 +722,18 @@ theorem exists_unit_eigenvector_markovSpectralGap [Nontrivial Ω]
     change ev imin * ‖x‖ ^ 2 ≤ (inner ℂ x (T x)).re
     rw [hre, ← b.sum_sq_norm_inner_right x, Finset.mul_sum]
     exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right
-      (hT.eigenvalues_antitone rfl (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.2))) (sq_nonneg _)
+      (hT.eigenvalues_antitone rfl (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.isLt))) (sq_nonneg _)
   let v : EuclideanSpace ℂ Ω := (b imin : EuclideanSpace ℂ Ω)
   have hvn : ‖v‖ = 1 := b.orthonormal.1 imin
   have hve : (-A) v = (ev imin : ℂ) • v :=
     congr_arg Subtype.val (hT.apply_eigenvectorBasis rfl imin)
   have hgap : markovSpectralGap A = ev imin := le_antisymm
-    ((markovSpectralGap_le_of_norm_eq_one A hvn ((hmK v).mp (b imin).2)).trans_eq <| by
+    ((markovSpectralGap_le_of_norm_eq_one A hvn ((hmK v).mp (b imin).property)).trans_eq <| by
       rw [show -A v = (-A) v from rfl, hve, inner_smul_right,
         inner_self_eq_norm_sq_to_K, hvn]; simp)
     (le_csInf ((orthSphere_nonempty (Ω := Ω)).image _) fun _ ⟨f, ⟨hf, ho⟩, hrfl⟩ ↦
       hrfl ▸ by simpa [hf] using hray_ge ⟨f, (hmK f).mpr ho⟩)
-  exact ⟨v, hvn, (hmK v).mp (b imin).2, by rwa [hgap]⟩
+  exact ⟨v, hvn, (hmK v).mp (b imin).property, by rwa [hgap]⟩
 
 theorem isLeast_markovSpectralGap [Nontrivial Ω] {A : Module.End ℂ (EuclideanSpace ℂ Ω)}
     (hA : A.IsSymmetric) (hA1 : A (constOne Ω) = 0) :
@@ -1355,9 +1355,9 @@ theorem re_inner_neg_rwGenerator_real_eq_lapMatrix [Fintype V] [DecidableEq V] (
 
 /-- Identification $\gamma^{\mathrm{RW}}(G) = a(G)$ of the unweighted random walk spectral gap
 with the combinatorial Laplacian algebraic connectivity of a finite simple graph $G$. -/
-theorem rwSpectralGap_eq_algebraicConnectivity [Fintype V] (G : SimpleGraph V) :
+theorem rwSpectralGap_eq_algebraicConnectivity [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] :
     G.rwSpectralGap = G.algebraicConnectivity := by
-  classical
   rw [rwSpectralGap_def, ProbabilityTheory.rwSpectralGap_def, ← G.rwGenerator_def,
     ProbabilityTheory.markovSpectralGap_eq_sInf_real fun u x ↦ by
       rw [G.rwGenerator_def, ProbabilityTheory.rwGenerator_realToComplexEuclidean_apply]; simp,
@@ -1372,7 +1372,9 @@ theorem rwSpectralGap_eq_algebraicConnectivity [Fintype V] (G : SimpleGraph V) :
 finite vertex set, $0 < \gamma^{\mathrm{RW}}(G)$ if and only if $G$ is connected. -/
 theorem rwSpectralGap_pos_iff_connected [Fintype V] [Nontrivial V] (G : SimpleGraph V) :
     0 < G.rwSpectralGap ↔ G.Connected := by
-  rw [G.rwSpectralGap_eq_algebraicConnectivity, G.algebraicConnectivity_pos_iff_connected]
+  classical
+  rw [G.rwSpectralGap_eq_algebraicConnectivity,
+    G.algebraicConnectivity_pos_iff_connected Fintype.one_lt_card]
 
 end GraphBridge
 end SimpleGraph

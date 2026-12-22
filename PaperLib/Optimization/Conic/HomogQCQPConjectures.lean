@@ -39,6 +39,12 @@ and $x_0^\top A_2 x_0 < 1$.
   joint satisfiability of the conjecture hypotheses.
 - `Matrix.not_nonStrictLocalNonGlobalMin_without_not_posSemidef_fin_three`: `Fin 3` counterexample
   showing Conjecture 5.8 fails if `¬ (A₀ + α • A₁ + β • A₂).PosSemidef` is omitted.
+
+## References
+
+* Mengmeng Song, Hongying Liu, Yong Xia, *On Local Minimizers of Quadratically Constrained
+  Nonconvex Homogeneous Quadratic Optimization with at Most Two Constraints*, arXiv:2107.05816
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

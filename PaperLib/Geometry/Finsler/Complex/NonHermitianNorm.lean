@@ -11,7 +11,11 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import TauCeti.Analysis.Complex.LeviForm
+import TauCeti.Analysis.Complex.LeviForm.Basic
+import TauCeti.Analysis.Complex.LeviForm.Laplacian
+import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.Analysis.Complex.LeviForm.RealTrace
 import TauCeti.Analysis.Complex.QuadraticLeviForm
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 
@@ -60,6 +64,11 @@ complex Minkowski norm on a complex normed space. All results are proved under s
   (1975), 153–185.
 - M. Abate and G. Patrizio, *Finsler Metrics — A Global Approach*, Lecture Notes in Math. 1591,
   Springer, 1994, Chapter 2 (Section 2.1).
+
+## References
+
+* Xiyun Xu, Ming Xu, *Left invariant complex Finsler metrics on a complex Lie group*,
+  arXiv:2512.19353 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,7 +113,7 @@ theorem nonHermitianRationalSq_smul (b : Module.Basis (Fin (n + 2)) ℂ E) (c : 
     nonHermitianRationalSq b (c • u) = ‖c‖ ^ 2 * nonHermitianRationalSq b u := by
   by_cases hc : c = 0
   · subst hc; simp
-  · simp only [nonHermitianRationalSq_apply, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+  · simp only [nonHermitianRationalSq_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, map_mul, ← Finset.mul_sum, Complex.normSq_eq_norm_sq]
     have hpow : ‖c‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hc)
     set S := ∑ k : Fin (n + 2), ‖b.repr u k‖ ^ 2
@@ -568,7 +577,7 @@ theorem nonHermitianRationalNorm_parallelogram_ne (b : Module.Basis (Fin (n + 2)
     · intro k hk1
       simp [Finsupp.single_eq_of_ne hk1]
   rw [hsum_add, hsum_sub, hsum_0, hsum_1]
-  simp only [map_add, map_sub, Module.Basis.repr_self, Finsupp.add_apply, Finsupp.sub_apply,
+  simp only [map_add, map_sub, Module.Basis.repr_self, add_apply, sub_apply,
     Finsupp.single_eq_same, Finsupp.single_eq_of_ne h01, Finsupp.single_eq_of_ne (Ne.symm h01)]
   norm_num
 
@@ -619,20 +628,21 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 /-- Translation-invariant complex Finsler function on the holomorphic tangent bundle
 `TangentBundle 𝓘(ℂ, V) V` of a complex normed space `V` induced by a model function `F₀ : V → ℝ`. -/
 noncomputable def constantComplexFinslerMetric (F₀ : V → ℝ) (p : TangentBundle 𝓘(ℂ, V) V) : ℝ :=
-  F₀ (tangentSpaceCastModel 𝓘(ℂ, V) p.1 p.2)
+  F₀ (tangentSpaceCastModel 𝓘(ℂ, V) p.proj p.snd)
 
 theorem constantComplexFinslerMetric_def (F₀ : V → ℝ) :
-    constantComplexFinslerMetric F₀ = fun p ↦ F₀ (tangentSpaceCastModel 𝓘(ℂ, V) p.1 p.2) := rfl
+    constantComplexFinslerMetric F₀ =
+      fun p ↦ F₀ (tangentSpaceCastModel 𝓘(ℂ, V) p.proj p.snd) := rfl
 
 @[simp, grind =] theorem constantComplexFinslerMetric_apply (F₀ : V → ℝ)
     (p : TangentBundle 𝓘(ℂ, V) V) :
-    constantComplexFinslerMetric F₀ p = F₀ (tangentSpaceCastModel 𝓘(ℂ, V) p.1 p.2) := rfl
+    constantComplexFinslerMetric F₀ p = F₀ (tangentSpaceCastModel 𝓘(ℂ, V) p.proj p.snd) := rfl
 
 private theorem contMDiff_tangentSpaceCastModel_snd :
     ContMDiff (𝓘(ℂ, V).tangent.restrictScalars ℝ) 𝓘(ℝ, V) ∞
-      (fun p : TangentBundle 𝓘(ℂ, V) V ↦ tangentSpaceCastModel 𝓘(ℂ, V) p.1 p.2) := by
-  have heq : (fun p : TangentBundle 𝓘(ℂ, V) V ↦ tangentSpaceCastModel 𝓘(ℂ, V) p.1 p.2) =
-      fun p ↦ p.2 := rfl
+      (fun p : TangentBundle 𝓘(ℂ, V) V ↦ tangentSpaceCastModel 𝓘(ℂ, V) p.proj p.snd) := by
+  have heq : (fun p : TangentBundle 𝓘(ℂ, V) V ↦ tangentSpaceCastModel 𝓘(ℂ, V) p.proj p.snd) =
+      fun p ↦ p.snd := rfl
   rw [heq]
   simpa using (contMDiff_snd_tangentBundle_modelSpace (n := ∞) V 𝓘(ℂ, V)).restrictScalars ℝ
 
@@ -647,9 +657,9 @@ theorem isComplexFinslerMetric_constantComplexFinslerMetric {F₀ : V → ℝ}
   · have hF₀_md : ContMDiffOn 𝓘(ℝ, V) 𝓘(ℝ) ∞ F₀ {w : V | w ≠ 0} :=
       contMDiffOn_iff_contDiffOn.mpr hF₀.contDiffOn
     exact hF₀_md.comp hsnd.contMDiffOn fun p hp ↦
-      (tangentSpaceCastModel 𝓘(ℂ, V) p.1).map_ne_zero_iff.mpr hp
+      (tangentSpaceCastModel 𝓘(ℂ, V) p.proj).map_ne_zero_iff.mpr hp
   · intro p hp
-    exact hF₀.pos ((tangentSpaceCastModel 𝓘(ℂ, V) p.1).map_ne_zero_iff.mpr hp)
+    exact hF₀.pos ((tangentSpaceCastModel 𝓘(ℂ, V) p.proj).map_ne_zero_iff.mpr hp)
   · intro z w c
     simp [map_smul, hF₀.homog]
   · intro z w hw

@@ -7,14 +7,15 @@ module
 public import PaperLib.Analysis.Convex.NonconvexEnvelope
 public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import PaperLib.Analysis.Convex.DirectionalDerivative
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Mul
-import TauCeti.Analysis.Convex.SubgradientImage
-import TauCeti.Analysis.Convex.Superlinear
+import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
 # Coercive Global Convex Envelopes and Subgradient Attainment
@@ -60,6 +61,12 @@ dimension zero), and subgradient hull optimality criteria on arbitrary real Hilb
 * `Convex.isConvexEnvelopeOn_doubleWell`, `Convex.convexEnvelopeOf_doubleWell`,
   `Convex.convexEnvelopeOf_doubleWell_Icc`, `Convex.convexEnvelopeOf_inv_one_add_sq`,
   `Convex.not_exists_convexComb_convexEnvelopeOf_inv_one_add_sq_zero`.
+
+## References
+
+* Florian Behr, Georg Dolzmann, Klaus Hackl, Ghina Jezdan, *Analytical and numerical relaxation
+  results for models in soil mechanics*, arXiv:2212.11783 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -288,14 +295,17 @@ section CoerciveGriewankRabier
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+omit [NormedSpace ℝ E] in
 /-- Any lower semicontinuous superlinear function `f : E → ℝ` on a proper real normed space is
 globally bounded below (in fact attains a global minimum). -/
 theorem bddBelow_range_of_lowerSemicontinuous_superlinear [ProperSpace E] {f : E → ℝ}
     (hf_lsc : LowerSemicontinuous f)
     (hf_sup : Tendsto (fun x ↦ f x / ‖x‖) (cocompact E) atTop) :
     BddBelow (Set.range f) := by
-  have hf_top : Tendsto f (cocompact E) atTop := by
-    simpa only [zero_apply, sub_zero] using TauCeti.tendsto_sub_atTop_of_superlinear hf_sup 0
+  have hf_top : Tendsto f (cocompact E) atTop :=
+    (hf_sup.atTop_mul_atTop₀ tendsto_norm_cocompact_atTop).congr' <| by
+      filter_upwards [tendsto_norm_cocompact_atTop.eventually_gt_atTop 0] with x hx
+      exact div_mul_cancel₀ _ hx.ne'
   obtain ⟨K, hK, hK_ge⟩ := mem_cocompact.mp (tendsto_atTop.1 hf_top (f 0))
   obtain ⟨x₀, -, hx₀⟩ := (hf_lsc.lowerSemicontinuousOn (insert (0 : E) K)).exists_isMinOn
     (⟨0, mem_insert 0 K⟩ : (insert (0 : E) K).Nonempty) (hK.insert 0)
@@ -604,13 +614,12 @@ theorem subdifferential_convexEnvelopeOf_univ_nonempty [FiniteDimensional ℝ E]
     (hf_sup : Tendsto (fun x ↦ f x / ‖x‖) (cocompact E) atTop) (x : E) :
     (TauCeti.subdifferential (topDualPairing ℝ E).flip
       (fun z ↦ (convexEnvelopeOf Set.univ f z : EReal)) x).Nonempty := by
-  classical
   have hconv := (isConvexEnvelopeOn_univ_convexEnvelopeOf
     (bddBelow_range_of_lowerSemicontinuous_superlinear hf_lsc hf_sup)).convexOn
-  obtain ⟨ℓ, hℓ⟩ := TauCeti.nonempty_subdifferential_ite hconv
-    (by simp : x ∈ interior (Set.univ : Set E))
+  obtain ⟨ℓ, hℓ⟩ := hconv.exists_continuousLinearMap_add_le Filter.univ_mem
     (continuous_convexEnvelopeOf_univ hf_lsc hf_sup).continuousAt
-  exact ⟨ℓ, by simpa using hℓ⟩
+  exact ⟨ℓ, (TauCeti.mem_subdifferential_coe_iff (topDualPairing ℝ E).flip _).2 fun z ↦
+    hℓ z (mem_univ z)⟩
 
 /-- **Griewank–Rabier subdifferential nonemptiness (inner-product form)**: on a finite-dimensional
 real inner product space, the inner-product subdifferential of `convexEnvelopeOf Set.univ f` is

@@ -85,6 +85,11 @@ This module develops the theory of bifractional Brownian motion (bifBm) with par
   `ProbabilityTheory.IsBifractionalBrownianMotion.integral_sSup_abs_Icc_sq_le`,
   `ProbabilityTheory.IsBifractionalBrownianMotion.exists_integral_sSup_abs_Icc_sq_le`:
   $L^2$ maximal inequality for continuous bifractional Brownian motion with `1 / 2 < H * K`.
+
+## References
+
+* B. L. S. Prakasa Rao, *Nonparametric estimation of linear multiplier for processes driven by a
+  bifractional Brownian motion*, arXiv:2406.07889 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,11 +335,11 @@ private lemma tendsto_partial_exp_sub_one (x : ℝ) :
 
 private lemma quadForm_exp_sub_one_fbmCov_nonneg {H : ℝ} (hH0 : 0 < H) (hH1 : H ≤ 1)
     {I : Finset ℝ≥0} (d : I → ℝ) {u : ℝ} (hu : 0 < u) :
-    0 ≤ ∑ i : I, ∑ j : I, d i * d j * (Real.exp (2 * u * fbmCov H i.1 j.1) - 1) := by
+    0 ≤ ∑ i : I, ∑ j : I, d i * d j * (Real.exp (2 * u * fbmCov H i.val j.val) - 1) := by
   have hpsd_fbm := isCovarianceKernel_fbmCov hH0 hH1 I
   let S : ℕ → ℝ := fun N ↦
     ∑ n ∈ Finset.Ico 1 N, ((2 * u) ^ n / (Nat.factorial n : ℝ)) *
-      (∑ i : I, ∑ j : I, d i * d j * (fbmCov H i.1 j.1) ^ n)
+      (∑ i : I, ∑ j : I, d i * d j * (fbmCov H i.val j.val) ^ n)
   have hS_nonneg (N : ℕ) : 0 ≤ S N := by
     refine Finset.sum_nonneg fun n _ ↦ mul_nonneg (by positivity) ?_
     have hquad := (hpsd_fbm.hadamard_pow n).dotProduct_mulVec_nonneg d
@@ -344,10 +349,10 @@ private lemma quadForm_exp_sub_one_fbmCov_nonneg {H : ℝ} (hH0 : 0 < H) (hH1 : 
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
   have hS_tendsto :
       Tendsto S atTop
-        (𝓝 (∑ i : I, ∑ j : I, d i * d j * (Real.exp (2 * u * fbmCov H i.1 j.1) - 1))) := by
+        (𝓝 (∑ i : I, ∑ j : I, d i * d j * (Real.exp (2 * u * fbmCov H i.val j.val) - 1))) := by
     have hseq : S = fun N ↦
         ∑ i : I, ∑ j : I, d i * d j *
-          ∑ n ∈ Finset.Ico 1 N, (2 * u * fbmCov H i.1 j.1) ^ n / (Nat.factorial n : ℝ) := by
+          ∑ n ∈ Finset.Ico 1 N, (2 * u * fbmCov H i.val j.val) ^ n / (Nat.factorial n : ℝ) := by
       ext N
       dsimp only [S]
       simp_rw [Finset.mul_sum]
@@ -375,19 +380,19 @@ theorem isCovarianceKernel_bifbmCov {H K : ℝ} (hH0 : 0 < H) (hH1 : H ≤ 1)
     intro I
     refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
       (Matrix.IsHermitian.ext fun i j ↦ by
-        simpa only [Matrix.of_apply, star_trivial] using bifbmCov_symm H K j.1 i.1) fun c ↦ ?_
+        simpa only [Matrix.of_apply, star_trivial] using bifbmCov_symm H K j.val i.val) fun c ↦ ?_
     suffices hmul :
         0 ≤ ((2 : ℝ) ^ K * cK) *
           (star c ⬝ᵥ ((Matrix.of fun i j : I ↦ bifbmCov H K i j) *ᵥ c)) from
       nonneg_of_mul_nonneg_right hmul h2K_pos
     have hker (i j : I) :
-        (2 : ℝ) ^ K * cK * bifbmCov H K i.1 j.1 =
+        (2 : ℝ) ^ K * cK * bifbmCov H K i.val j.val =
           ∫ u in Ioi (0 : ℝ),
-            (laplacePowerIntegrand K ((i.1 : ℝ) ^ (2 * H) + (j.1 : ℝ) ^ (2 * H)) u -
-              laplacePowerIntegrand K (|(j.1 : ℝ) - (i.1 : ℝ)| ^ (2 * H)) u) := by
-      have ha : 0 ≤ (i.1 : ℝ) ^ (2 * H) + (j.1 : ℝ) ^ (2 * H) :=
-        add_nonneg (Real.rpow_nonneg i.1.coe_nonneg _) (Real.rpow_nonneg j.1.coe_nonneg _)
-      have hd : 0 ≤ |(j.1 : ℝ) - (i.1 : ℝ)| ^ (2 * H) := Real.rpow_nonneg (abs_nonneg _) _
+            (laplacePowerIntegrand K ((i.val : ℝ) ^ (2 * H) + (j.val : ℝ) ^ (2 * H)) u -
+              laplacePowerIntegrand K (|(j.val : ℝ) - (i.val : ℝ)| ^ (2 * H)) u) := by
+      have ha : 0 ≤ (i.val : ℝ) ^ (2 * H) + (j.val : ℝ) ^ (2 * H) :=
+        add_nonneg (Real.rpow_nonneg i.val.coe_nonneg _) (Real.rpow_nonneg j.val.coe_nonneg _)
+      have hd : 0 ≤ |(j.val : ℝ) - (i.val : ℝ)| ^ (2 * H) := Real.rpow_nonneg (abs_nonneg _) _
       have hint1 := integrableOn_laplacePowerIntegrand hK0 hK_lt ha
       have hint2 := integrableOn_laplacePowerIntegrand hK0 hK_lt hd
       have hcK_eq : ∫ u in Ioi (0 : ℝ), laplacePowerIntegrand K 1 u = cK := rfl
@@ -399,12 +404,12 @@ theorem isCovarianceKernel_bifbmCov {H K : ℝ} (hH0 : 0 < H) (hH1 : H ≤ 1)
       ring
     let f (i j : I) (u : ℝ) : ℝ :=
       c i * c j *
-        (laplacePowerIntegrand K ((i.1 : ℝ) ^ (2 * H) + (j.1 : ℝ) ^ (2 * H)) u -
-          laplacePowerIntegrand K (|(j.1 : ℝ) - (i.1 : ℝ)| ^ (2 * H)) u)
+        (laplacePowerIntegrand K ((i.val : ℝ) ^ (2 * H) + (j.val : ℝ) ^ (2 * H)) u -
+          laplacePowerIntegrand K (|(j.val : ℝ) - (i.val : ℝ)| ^ (2 * H)) u)
     have hf_int (i j : I) : IntegrableOn (f i j) (Ioi (0 : ℝ)) :=
       ((integrableOn_laplacePowerIntegrand hK0 hK_lt
-          (add_nonneg (Real.rpow_nonneg i.1.coe_nonneg _)
-            (Real.rpow_nonneg j.1.coe_nonneg _))).sub
+          (add_nonneg (Real.rpow_nonneg i.val.coe_nonneg _)
+            (Real.rpow_nonneg j.val.coe_nonneg _))).sub
         (integrableOn_laplacePowerIntegrand hK0 hK_lt
           (Real.rpow_nonneg (abs_nonneg _) _))).const_mul (c i * c j)
     have hsum_eq :
@@ -418,14 +423,14 @@ theorem isCovarianceKernel_bifbmCov {H K : ℝ} (hH0 : 0 < H) (hH1 : H ≤ 1)
       rw [integral_finsetSum _ fun j _ ↦ hf_int i j]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       have hterm : ∫ u in Ioi (0 : ℝ), f i j u =
-          c i * c j * ((2 : ℝ) ^ K * cK * bifbmCov H K i.1 j.1) := by
+          c i * c j * ((2 : ℝ) ^ K * cK * bifbmCov H K i.val j.val) := by
         simp only [f, integral_const_mul, ← hker i j]
       rw [hterm]; ring
     rw [hsum_eq]
     refine setIntegral_nonneg measurableSet_Ioi fun u hu ↦ ?_
-    let d : I → ℝ := fun i ↦ c i * Real.exp (-u * (i.1 : ℝ) ^ (2 * H))
+    let d : I → ℝ := fun i ↦ c i * Real.exp (-u * (i.val : ℝ) ^ (2 * H))
     have hquad_eq : ∑ i : I, ∑ j : I, f i j u =
-        (∑ i : I, ∑ j : I, d i * d j * (Real.exp (2 * u * fbmCov H i.1 j.1) - 1)) *
+        (∑ i : I, ∑ j : I, d i * d j * (Real.exp (2 * u * fbmCov H i.val j.val) - 1)) *
           u ^ (-(1 + K)) := by
       simp only [f, laplacePowerIntegrand_sub_eq, d]
       rw [Finset.sum_mul]
@@ -947,11 +952,11 @@ private lemma dyadicGridSeq_mem_Icc (T : ℝ≥0) (p : ℕ × ℕ) : dyadicGridS
 
 private noncomputable def dyadicMaxStep (W : ℝ≥0 → ℝ) (T : ℝ≥0) (n : ℕ) : ℝ :=
   (Finset.univ : Finset (Fin (2 ^ n))).sup' Finset.univ_nonempty
-    fun k ↦ |W (dyadicPt T n (k.1 + 1)) - W (dyadicPt T n k.1)|
+    fun k ↦ |W (dyadicPt T n (k.val + 1)) - W (dyadicPt T n k.val)|
 
 private lemma dyadicMaxStep_nonneg (W : ℝ≥0 → ℝ) (T : ℝ≥0) (n : ℕ) : 0 ≤ dyadicMaxStep W T n :=
   le_trans (abs_nonneg _)
-    (Finset.le_sup' (fun k : Fin (2 ^ n) ↦ |W (dyadicPt T n (k.1 + 1)) - W (dyadicPt T n k.1)|)
+    (Finset.le_sup' (fun k : Fin (2 ^ n) ↦ |W (dyadicPt T n (k.val + 1)) - W (dyadicPt T n k.val)|)
       (Finset.mem_univ ⟨0, by positivity⟩))
 
 private lemma abs_sub_dyadicPt_le_sum_dyadicMaxStep (W : ℝ≥0 → ℝ) (T : ℝ≥0) :
@@ -968,7 +973,7 @@ private lemma abs_sub_dyadicPt_le_sum_dyadicMaxStep (W : ℝ≥0 → ℝ) (T : �
     · rw [zero_add, Finset.range_one, Finset.sum_singleton]
       let k0 : Fin (2 ^ 0) := ⟨0, by norm_num⟩
       have hsub := Finset.le_sup'
-        (f := fun k : Fin (2 ^ 0) ↦ |W (dyadicPt T 0 (k.1 + 1)) - W (dyadicPt T 0 k.1)|)
+        (f := fun k : Fin (2 ^ 0) ↦ |W (dyadicPt T 0 (k.val + 1)) - W (dyadicPt T 0 k.val)|)
         (Finset.mem_univ k0)
       change |W (dyadicPt T 0 1) - W (dyadicPt T 0 0)| ≤ dyadicMaxStep W T 0 at hsub
       rwa [dyadicPt_zero] at hsub
@@ -989,7 +994,7 @@ private lemma abs_sub_dyadicPt_le_sum_dyadicMaxStep (W : ℝ≥0 → ℝ) (T : �
         let kq : Fin (2 ^ (N + 1)) := ⟨2 * q, hq_lt⟩
         have hsub := Finset.le_sup'
           (f := fun k : Fin (2 ^ (N + 1)) ↦
-            |W (dyadicPt T (N + 1) (k.1 + 1)) - W (dyadicPt T (N + 1) k.1)|)
+            |W (dyadicPt T (N + 1) (k.val + 1)) - W (dyadicPt T (N + 1) k.val)|)
           (Finset.mem_univ kq)
         change |W (dyadicPt T (N + 1) (2 * q + 1)) - W (dyadicPt T (N + 1) (2 * q))| ≤
           dyadicMaxStep W T (N + 1) at hsub
@@ -1001,10 +1006,10 @@ private lemma aemeasurable_dyadicMaxStep {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ} (hW : ∀ t, AEMeasurable (W t) P) (T : ℝ≥0) (n : ℕ) :
     AEMeasurable (fun ω ↦ dyadicMaxStep (W · ω) T n) P := by
   let term : Fin (2 ^ n) → Ω → ℝ := fun k ω ↦
-    |W (dyadicPt T n (k.1 + 1)) ω - W (dyadicPt T n k.1) ω|
+    |W (dyadicPt T n (k.val + 1)) ω - W (dyadicPt T n k.val) ω|
   have hterm (k : Fin (2 ^ n)) : AEMeasurable (term k) P :=
     continuous_abs.measurable.comp_aemeasurable
-      ((hW (dyadicPt T n (k.1 + 1))).sub (hW (dyadicPt T n k.1)))
+      ((hW (dyadicPt T n (k.val + 1))).sub (hW (dyadicPt T n k.val)))
   have hfold : ∀ s : Finset (Fin (2 ^ n)),
       s.Nonempty → ∃ g : Ω → ℝ, AEMeasurable g P ∧
         ∀ (hs : s.Nonempty) (ω : Ω), g ω = s.sup' hs fun k ↦ term k ω := by
@@ -1039,13 +1044,13 @@ private lemma eLpNorm_dyadicMaxStep_le (hW : IsBifractionalBrownianMotion H K W 
   have hM_meas : AEStronglyMeasurable M P :=
     (aemeasurable_dyadicMaxStep hW.aemeasurable T n).aestronglyMeasurable
   let g (k : Fin (2 ^ n)) (ω : Ω) : ℝ :=
-    (W (dyadicPt T n (k.1 + 1)) ω - W (dyadicPt T n k.1) ω) ^ 2
+    (W (dyadicPt T n (k.val + 1)) ω - W (dyadicPt T n k.val) ω) ^ 2
   have hg_int (k : Fin (2 ^ n)) : Integrable (g k) P :=
     ((hW.memLp_two_eval _).sub (hW.memLp_two_eval _)).integrable_sq
   have hM_sq_le (ω : Ω) : (M ω) ^ 2 ≤ ∑ k : Fin (2 ^ n), g k ω := by
     obtain ⟨k₀, _, hk₀⟩ := Finset.exists_mem_eq_sup' (Finset.univ_nonempty : (Finset.univ :
       Finset (Fin (2 ^ n))).Nonempty)
-      fun k ↦ |W (dyadicPt T n (k.1 + 1)) ω - W (dyadicPt T n k.1) ω|
+      fun k ↦ |W (dyadicPt T n (k.val + 1)) ω - W (dyadicPt T n k.val) ω|
     have hsq : (M ω) ^ 2 = g k₀ ω := by
       dsimp only [M, dyadicMaxStep, g]
       rw [hk₀, sq_abs]
@@ -1059,7 +1064,7 @@ private lemma eLpNorm_dyadicMaxStep_le (hW : IsBifractionalBrownianMotion H K W 
   have hterm_int (k : Fin (2 ^ n)) :
       ∫ ω, g k ω ∂P ≤ (2 : ℝ) ^ (1 - K) * ((T : ℝ) * (2⁻¹ : ℝ) ^ n) ^ (2 * H * K) := by
     simpa only [g, dyadicPt_sub_abs] using
-      hW.integral_sub_sq_le hH0 hK0 hK1 (dyadicPt T n k.1) (dyadicPt T n (k.1 + 1))
+      hW.integral_sub_sq_le hH0 hK0 hK1 (dyadicPt T n k.val) (dyadicPt T n (k.val + 1))
   have hint_M_sq : ∫ ω, (M ω) ^ 2 ∂P ≤
       (√((2 : ℝ) ^ (1 - K)) * (T : ℝ) ^ (H * K) *
         ((2 : ℝ) ^ (-(H * K - 1 / 2))) ^ n) ^ 2 := by
@@ -1284,7 +1289,7 @@ private lemma sSup_abs_Icc_sq_bound (hW : IsBifractionalBrownianMotion H K W P)
       filter_upwards [hY_ae] with ω ⟨hY0, hY_le⟩
       rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (sq_nonneg _), sq,
         ENNReal.ofReal_mul hY0, ← sq]
-      exact pow_le_pow_left' hY_le 2
+      exact pow_le_pow_left hY_le 2
     exact (lintegral_mono_ae hle_ae).trans hS_inf_lint_le
   have hY_sq_int : Integrable (fun ω ↦ (Y ω) ^ 2) P :=
     ⟨hY_meas.pow 2, hY_sq_lint.trans_lt ENNReal.ofReal_lt_top⟩

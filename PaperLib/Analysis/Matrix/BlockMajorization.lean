@@ -6,11 +6,11 @@ module
 
 public import PaperLib.Analysis.Convex.Majorization
 public import PaperLib.Analysis.Matrix.BlockSparse
-public import PaperLib.Analysis.Matrix.Fischer
 public import PaperLib.Analysis.Matrix.Loewner.Basic
 
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.KyFan
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
@@ -51,7 +51,11 @@ For matrices over `[RCLike 𝕜]` ($\mathbb{R}$ or $\mathbb{C}$), this module de
   `Matrix.PosSemidef.inv_submatrix_le_submatrix_inv`,
   `Matrix.PosDef.inv_sigmaBlock_le_sigmaBlock_inv`.
 * `Matrix.PosDef.prod_det_sum_inv_sigmaBlock_le_det_sum_inv`.
-* `Matrix.exists_strict_blockMajorization_witness`.
+
+## References
+
+* Tin-Yau Tam, Pingping Zhang, *Weak log majorization and determinantal inequalities*,
+  arXiv:1611.05108 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -388,7 +392,7 @@ theorem IsHermitian.eigenvalues₀_diagSigmaBlock_majorizedBy
           mul_zero]
     have heig_diag : hBD.eigenvalues₀ = μFin ∘ σ :=
       (isSymmetric_toEuclideanLin_iff.mpr hBD).eigenvalues_eq_of_eigenbasis
-        finrank_euclideanSpace bFull hμ_anti hw_eigen
+        finrank_euclideanSpace bFull.toBasis hμ_anti hw_eigen
     have hinner_w : ∀ j : Fin N,
         RCLike.re ⟪C.toEuclideanLin (w j), w j⟫_𝕜 = μFin (σ j) := fun j ↦ by
       dsimp only [w]
@@ -539,20 +543,20 @@ theorem PosDef.inv_submatrix_le_submatrix_inv {m n : Type*} [Fintype m] [Decidab
   have he_inl : ∀ i : m, e (Sum.inl i) = f i := fun i ↦ by
     rw [Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl, Equiv.ofInjective_apply]
     exact Equiv.Set.sumCompl_apply_inl (Set.range f) ⟨f i, Set.mem_range_self i⟩
-  have he_inr : ∀ j : {x : n // x ∉ Set.range f}, e (Sum.inr j) = j.1 := fun j ↦ by
+  have he_inr : ∀ j : {x : n // x ∉ Set.range f}, e (Sum.inr j) = j.val := fun j ↦ by
     rw [Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr, Equiv.refl_apply]
     exact Equiv.Set.sumCompl_apply_inr (Set.range f) j
   let B : Matrix m {x : n // x ∉ Set.range f} 𝕜 :=
-    Matrix.of fun i j ↦ A (f i) j.1
+    Matrix.of fun i j ↦ A (f i) j.val
   let D : Matrix {x : n // x ∉ Set.range f} {x : n // x ∉ Set.range f} 𝕜 :=
-    Matrix.of fun i j ↦ A i.1 j.1
+    Matrix.of fun i j ↦ A i.val j.val
   have hblock : A.submatrix e e = Matrix.fromBlocks (A.submatrix f f) B Bᴴ D := by
     ext (i | i) (j | j)
     · simp [he_inl]
     · simp [B, he_inl, he_inr]
     · simp only [Matrix.submatrix_apply, Matrix.fromBlocks_apply₂₁, conjTranspose_apply, B,
         Matrix.of_apply, he_inl, he_inr]
-      exact (hA.isHermitian.apply i.1 (f j)).symm
+      exact (hA.isHermitian.apply i.val (f j)).symm
     · simp [D, he_inr]
   have hM : (Matrix.fromBlocks (A.submatrix f f) B Bᴴ D).PosDef :=
     hblock ▸ hA.submatrix e.injective
@@ -682,10 +686,8 @@ theorem PosDef.prod_det_sum_inv_sigmaBlock_le_det_sum_inv
               Matrix.one_mul]
     rw [hlhs, hrhs] at hkiefer
     exact hkiefer
-  have hfischer := hH_posDef.posSemidef.det_le_prod_submatrix (f := Sigma.fst)
   have hfiber_det : ∀ k : ι,
-      (H.submatrix (fun x : {x : Σ l : ι, α l // x.1 = k} ↦ x.1)
-        (fun x : {x : Σ l : ι, α l // x.1 = k} ↦ x.1)).det =
+      (H.toBlock (fun x ↦ x.1 = k) (fun x ↦ x.1 = k)).det =
         (Matrix.sigmaBlock H k k).det := fun k ↦ by
     let ek : α k ≃ {x : Σ l : ι, α l // x.1 = k} :=
       { toFun := fun a ↦ ⟨⟨k, a⟩, rfl⟩
@@ -693,29 +695,57 @@ theorem PosDef.prod_det_sum_inv_sigmaBlock_le_det_sum_inv
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨⟨l, a⟩, hl⟩ ↦ by subst hl; rfl }
     have hsub : Matrix.sigmaBlock H k k =
-        (H.submatrix (fun x : {x : Σ l : ι, α l // x.1 = k} ↦ x.1)
-          (fun x : {x : Σ l : ι, α l // x.1 = k} ↦ x.1)).submatrix ek ek := by
+        (H.toBlock (fun x ↦ x.1 = k) (fun x ↦ x.1 = k)).submatrix ek ek := by
       ext i j; simp [ek]
     rw [hsub, Matrix.det_submatrix_equiv_self]
-  simp_rw [hfiber_det] at hfischer
+  have hfischer_re : RCLike.re H.det ≤ ∏ k : ι, RCLike.re (Matrix.sigmaBlock H k k).det := by
+    have hind : ∀ s : Finset ι,
+        RCLike.re (H.toBlock (fun x ↦ x.1 ∈ s) (fun x ↦ x.1 ∈ s)).det ≤
+          ∏ k ∈ s, RCLike.re (H.toBlock (fun x ↦ x.1 = k) (fun x ↦ x.1 = k)).det := by
+      intro s
+      induction s using Finset.induction_on with
+      | empty =>
+        have : IsEmpty {x : Σ l : ι, α l // x.1 ∈ (∅ : Finset ι)} :=
+          ⟨fun ⟨_, hx⟩ ↦ by simp at hx⟩
+        simp [Matrix.det_isEmpty]
+      | @insert a s ha ih =>
+        rw [Finset.prod_insert ha]
+        have hstep := hH_posDef.posSemidef.det_toBlock_le_mul
+          (p := fun x ↦ x.1 = a) (q := fun x ↦ x.1 ∈ s) (r := fun x ↦ x.1 ∈ insert a s)
+          (fun x hxa hxs ↦ ha (hxa ▸ hxs)) (fun x ↦ Finset.mem_insert)
+        have hre_step : RCLike.re (H.toBlock (fun x ↦ x.1 ∈ insert a s)
+              (fun x ↦ x.1 ∈ insert a s)).det ≤
+            RCLike.re (H.toBlock (fun x ↦ x.1 = a) (fun x ↦ x.1 = a)).det *
+              RCLike.re (H.toBlock (fun x ↦ x.1 ∈ s) (fun x ↦ x.1 ∈ s)).det := by
+          have h1 := (RCLike.le_iff_re_im.mp hstep).1
+          have hda := det_eq_ofReal_re_herm (hH_posDef.posSemidef.submatrix
+            (Subtype.val (p := fun x : Σ l : ι, α l ↦ x.1 = a))).isHermitian
+          have hds := det_eq_ofReal_re_herm (hH_posDef.posSemidef.submatrix
+            (Subtype.val (p := fun x : Σ l : ι, α l ↦ x.1 ∈ s))).isHermitian
+          rw [hda, hds, ← RCLike.ofReal_mul, RCLike.ofReal_re] at h1
+          exact h1
+        have hnn : 0 ≤ RCLike.re (H.toBlock (fun x ↦ x.1 = a) (fun x ↦ x.1 = a)).det := by
+          simpa using (RCLike.le_iff_re_im.mp
+            (hH_posDef.posSemidef.submatrix
+              (Subtype.val (p := fun x : Σ l : ι, α l ↦ x.1 = a))).det_nonneg).1
+        exact hre_step.trans (mul_le_mul_of_nonneg_left ih hnn)
+    have huniv : (H.toBlock (fun x ↦ x.1 ∈ (Finset.univ : Finset ι))
+        (fun x ↦ x.1 ∈ (Finset.univ : Finset ι))).det = H.det := by
+      let eu : (Σ l : ι, α l) ≃ {x : Σ l : ι, α l // x.1 ∈ (Finset.univ : Finset ι)} :=
+        (Equiv.subtypeUnivEquiv fun (x : Σ l : ι, α l) ↦ Finset.mem_univ x.1).symm
+      have hsub : H = (H.toBlock (fun x ↦ x.1 ∈ (Finset.univ : Finset ι))
+          (fun x ↦ x.1 ∈ (Finset.univ : Finset ι))).submatrix eu eu := by
+        ext p q; simp [eu]
+      conv_rhs => rw [hsub, Matrix.det_submatrix_equiv_self]
+    simpa only [huniv, hfiber_det] using hind Finset.univ
   have hdet_le : ∀ k : ι,
       RCLike.re (Matrix.sigmaBlock H k k).det ≤
         RCLike.re ((∑ i : Fin m, (Matrix.sigmaBlock (A i) k k)⁻¹)⁻¹).det := fun k ↦ by
     have hle_det := (hH_posDef.sigmaBlock k).posSemidef.det_le_det (hblock_le k)
     exact (RCLike.le_iff_re_im.mp hle_det).1
   have hprod_re : RCLike.re H.det ≤
-      ∏ k : ι, RCLike.re ((∑ i : Fin m, (Matrix.sigmaBlock (A i) k k)⁻¹)⁻¹).det := by
-    have hH_det_eq := det_eq_ofReal_re_herm hH_posDef.isHermitian
-    have hHk_det_eq : (∏ k : ι, (Matrix.sigmaBlock H k k).det) =
-        ((∏ k : ι, RCLike.re (Matrix.sigmaBlock H k k).det : ℝ) : 𝕜) := by
-      push_cast
-      exact Finset.prod_congr rfl fun k _ ↦
-        det_eq_ofReal_re_herm (hH_posDef.sigmaBlock k).isHermitian
-    have hfischer_re : RCLike.re H.det ≤ ∏ k : ι, RCLike.re (Matrix.sigmaBlock H k k).det := by
-      rw [hH_det_eq, hHk_det_eq, RCLike.le_iff_re_im, RCLike.ofReal_re, RCLike.ofReal_re]
-        at hfischer
-      exact hfischer.1
-    refine hfischer_re.trans (Finset.prod_le_prod₀
+      ∏ k : ι, RCLike.re ((∑ i : Fin m, (Matrix.sigmaBlock (A i) k k)⁻¹)⁻¹).det :=
+    hfischer_re.trans (Finset.prod_le_prod₀
       (fun k _ ↦ (RCLike.pos_iff.mp (hH_posDef.sigmaBlock k).det_pos).1.le)
       (fun k _ ↦ hdet_le k))
   have hSk_posDef : ∀ k : ι, (∑ i : Fin m, (Matrix.sigmaBlock (A i) k k)⁻¹).PosDef := fun k ↦
@@ -746,9 +776,9 @@ end SubmatrixInverseAndChoi
 
 section Witnesses
 
-/-- Concrete `Fin 2 × Fin 2` witness showing strict block-diagonal majorization and strict
-submatrix-inverse Loewner inequality. -/
-theorem exists_strict_blockMajorization_witness :
+-- Concrete `Fin 2 × Fin 2` witness showing strict block-diagonal majorization and strict
+-- submatrix-inverse Loewner inequality.
+example :
     ∃ (C : Matrix (Σ _ : Fin 2, Fin 2) (Σ _ : Fin 2, Fin 2) ℝ) (hC : C.PosDef),
       hC.isHermitian.diagSigmaBlock.eigenvalues₀ ≠ hC.isHermitian.eigenvalues₀ ∧
         (Matrix.sigmaBlock C 0 0)⁻¹ ≠ Matrix.sigmaBlock (C⁻¹) 0 0 := by

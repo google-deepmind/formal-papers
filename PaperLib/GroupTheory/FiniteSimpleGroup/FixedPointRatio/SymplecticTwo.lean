@@ -57,6 +57,11 @@ degree exceeds $276$ for $m \ge 3$).
 - `Matrix.SymplecticGroup.symplectic_quotient_fpr_ne_one_third_of_five_le`,
   `Matrix.SymplecticGroup.symplectic_quotient_fpr_ne_one_third_of_gt_276`: fixed-point-ratio
   exclusion ($\ne 1/3$) for $m \ge 5$ and for degree $> 276$ with $m \ge 3$.
+
+## References
+
+* Benjamin Marsh, *Cyclic Shuffle Groups: Universal Two-Transitivity and Complete
+  Classification*, arXiv:2608.12526 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -249,7 +254,7 @@ private lemma natCard_zero_step {m : ℕ}
     { toFun := fun w ↦
         if hw : Q' w = 0 then Sum.inl ⟨w, hw⟩
         else Sum.inr ⟨w, (zmod_two_eq_zero_or_one (Q' w)).resolve_left hw⟩
-      invFun := fun s ↦ match s with | Sum.inl w => w.1 | Sum.inr w => w.1
+      invFun := fun s ↦ match s with | Sum.inl w => w.val | Sum.inr w => w.val
       left_inv := fun w ↦ by by_cases hw : Q' w = 0 <;> simp [hw]
       right_inv := fun s ↦ by
         rcases s with ⟨w, hw⟩ | ⟨w, hw⟩
@@ -483,11 +488,11 @@ def symplecticQuadShift (ε : Bool) (m : ℕ)
     (g : Matrix.symplecticGroup (Fin m) (ZMod 2)) : (Fin m ⊕ Fin m) → ZMod 2 :=
   fun k ↦ match k with
     | Sum.inl i =>
-        symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec
+        symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec
           (Pi.single (Sum.inr i) 1)) -
           symplecticStandardQuad ε m (Pi.single (Sum.inr i) 1)
     | Sum.inr i =>
-        symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec
+        symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec
           (Pi.single (Sum.inl i) 1)) -
           symplecticStandardQuad ε m (Pi.single (Sum.inl i) 1)
 
@@ -495,11 +500,11 @@ private lemma symplecticQuadShift_def_aux (ε : Bool) (m : ℕ)
     (g : Matrix.symplecticGroup (Fin m) (ZMod 2)) :
     symplecticQuadShift ε m g = fun k ↦ match k with
       | Sum.inl i =>
-          symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec
+          symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec
             (Pi.single (Sum.inr i) 1)) -
             symplecticStandardQuad ε m (Pi.single (Sum.inr i) 1)
       | Sum.inr i =>
-          symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec
+          symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec
             (Pi.single (Sum.inl i) 1)) -
             symplecticStandardQuad ε m (Pi.single (Sum.inl i) 1) := rfl
 
@@ -508,11 +513,11 @@ theorem symplecticQuadShift_def (ε : Bool) (m : ℕ)
     (g : Matrix.symplecticGroup (Fin m) (ZMod 2)) :
     symplecticQuadShift ε m g = fun k ↦ match k with
       | Sum.inl i =>
-          symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec
+          symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec
             (Pi.single (Sum.inr i) 1)) -
             symplecticStandardQuad ε m (Pi.single (Sum.inr i) 1)
       | Sum.inr i =>
-          symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec
+          symplecticStandardQuad ε m ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec
             (Pi.single (Sum.inl i) 1)) -
             symplecticStandardQuad ε m (Pi.single (Sum.inl i) 1) :=
   symplecticQuadShift_def_aux ε m g
@@ -522,11 +527,11 @@ $Q_\varepsilon(g^{-1} x) = Q_\varepsilon(x) + \omega(u(g), x)$. -/
 theorem symplecticQuadShift_spec (ε : Bool) (m : ℕ)
     (g : Matrix.symplecticGroup (Fin m) (ZMod 2)) (x : (Fin m ⊕ Fin m) → ZMod 2) :
     symplecticStandardQuad ε m
-        ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec x) =
+        ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec x) =
       symplecticStandardQuad ε m x +
         stdSympForm m (ZMod 2) (symplecticQuadShift ε m g) x := by
   let Q := symplecticStandardQuad ε m
-  let A := (g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1
+  let A := (g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val
   let f : ((Fin m ⊕ Fin m) → ZMod 2) →ₗ[ZMod 2] ZMod 2 :=
     { toFun := fun z ↦ Q (A.mulVec z) - Q z
       map_add' := fun z₁ z₂ ↦ by
@@ -553,7 +558,7 @@ theorem symplecticQuadShift_spec (ε : Bool) (m : ℕ)
 theorem symplecticQuadShift_unique (ε : Bool) (m : ℕ)
     (g : Matrix.symplecticGroup (Fin m) (ZMod 2)) {u : (Fin m ⊕ Fin m) → ZMod 2}
     (hu : ∀ x, symplecticStandardQuad ε m
-        ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec x) =
+        ((g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec x) =
       symplecticStandardQuad ε m x + stdSympForm m (ZMod 2) u x) :
     u = symplecticQuadShift ε m g := by
   apply sub_eq_zero.mp
@@ -585,23 +590,23 @@ theorem symplecticQuadShift_one (ε : Bool) (m : ℕ) :
 theorem symplecticQuadShift_mul (ε : Bool) (m : ℕ)
     (g₁ g₂ : Matrix.symplecticGroup (Fin m) (ZMod 2)) :
     symplecticQuadShift ε m (g₁ * g₂) =
-      symplecticQuadShift ε m g₁ + g₁.1.mulVec (symplecticQuadShift ε m g₂) := by
+      symplecticQuadShift ε m g₁ + g₁.val.mulVec (symplecticQuadShift ε m g₂) := by
   symm
   apply symplecticQuadShift_unique
   intro x
-  have hinv : ((g₁ * g₂)⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec x =
-      (g₂⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec
-        ((g₁⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec x) := by
+  have hinv : ((g₁ * g₂)⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec x =
+      (g₂⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec
+        ((g₁⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec x) := by
     rw [_root_.mul_inv_rev, MulMemClass.coe_mul, Matrix.mulVec_mulVec]
   have hmul_id : (g₁ : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) (ZMod 2)) *
-      (g₁⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1 = 1 :=
+      (g₁⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val = 1 :=
     congrArg Subtype.val (mul_inv_cancel g₁)
   have hadj : stdSympForm m (ZMod 2) (symplecticQuadShift ε m g₂)
-        ((g₁⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec x) =
-      stdSympForm m (ZMod 2) (g₁.1.mulVec (symplecticQuadShift ε m g₂)) x := by
+        ((g₁⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec x) =
+      stdSympForm m (ZMod 2) (g₁.val.mulVec (symplecticQuadShift ε m g₂)) x := by
     conv_rhs => rw [← Matrix.one_mulVec x, ← hmul_id, ← Matrix.mulVec_mulVec]
     exact (stdSympForm_mulVec g₁ (symplecticQuadShift ε m g₂)
-      ((g₁⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec x)).symm
+      ((g₁⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec x)).symm
   rw [hinv, symplecticQuadShift_spec ε m g₂, symplecticQuadShift_spec ε m g₁,
     stdSympForm_zmod_two_add_left, hadj, add_assoc]
 
@@ -629,21 +634,21 @@ theorem symplecticQuadShift_eq_zero_iff (ε : Bool) (m : ℕ)
 
 private lemma symplecticStandardQuad_mulVec_add_shift (ε : Bool) (m : ℕ)
     (g : Matrix.symplecticGroup (Fin m) (ZMod 2)) (v : (Fin m ⊕ Fin m) → ZMod 2) :
-    symplecticStandardQuad ε m (g.1.mulVec v + symplecticQuadShift ε m g) =
+    symplecticStandardQuad ε m (g.val.mulVec v + symplecticQuadShift ε m g) =
       symplecticStandardQuad ε m v +
         symplecticStandardQuad ε m (symplecticQuadShift ε m g) := by
-  have hgv : symplecticStandardQuad ε m (g.1.mulVec v) =
+  have hgv : symplecticStandardQuad ε m (g.val.mulVec v) =
       symplecticStandardQuad ε m v +
-        stdSympForm m (ZMod 2) (symplecticQuadShift ε m g) (g.1.mulVec v) := by
-    have hspec := symplecticQuadShift_spec ε m g (g.1.mulVec v)
-    have hmul : (g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1 * g.1 = 1 :=
+        stdSympForm m (ZMod 2) (symplecticQuadShift ε m g) (g.val.mulVec v) := by
+    have hspec := symplecticQuadShift_spec ε m g (g.val.mulVec v)
+    have hmul : (g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val * g.val = 1 :=
       congrArg Subtype.val (inv_mul_cancel g)
     rw [Matrix.mulVec_mulVec, hmul, Matrix.one_mulVec] at hspec
     exact (zmod_two_eq_add_iff _ _ _).mp hspec
   rw [QuadraticMap.map_add (symplecticStandardQuad ε m), polar_symplecticStandardQuad, hgv,
-    stdSympForm_zmod_two_symm m (g.1.mulVec v) (symplecticQuadShift ε m g)]
-  have hcancel : stdSympForm m (ZMod 2) (symplecticQuadShift ε m g) (g.1.mulVec v) +
-      stdSympForm m (ZMod 2) (symplecticQuadShift ε m g) (g.1.mulVec v) = 0 :=
+    stdSympForm_zmod_two_symm m (g.val.mulVec v) (symplecticQuadShift ε m g)]
+  have hcancel : stdSympForm m (ZMod 2) (symplecticQuadShift ε m g) (g.val.mulVec v) +
+      stdSympForm m (ZMod 2) (symplecticQuadShift ε m g) (g.val.mulVec v) = 0 :=
     zmod_two_add_self _
   linear_combination hcancel
 
@@ -663,22 +668,22 @@ theorem symplecticQuadShift_quad_eq_zero (ε : Bool) (m : ℕ)
     let V := (Fin m ⊕ Fin m) → ZMod 2
     let Q := symplecticStandardQuad ε m
     let u := symplecticQuadShift ε m g
-    have hmul_id : (g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1 * g.1 = 1 :=
+    have hmul_id : (g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val * g.val = 1 :=
       congrArg Subtype.val (inv_mul_cancel g)
-    have hid_mul : g.1 * (g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).1 = 1 :=
+    have hid_mul : g.val * (g⁻¹ : Matrix.symplecticGroup (Fin m) (ZMod 2)).val = 1 :=
       congrArg Subtype.val (mul_inv_cancel g)
     let e : {v : V // Q v = 0} ≃ {v : V // Q v = 1} :=
-      { toFun := fun ⟨v, hv⟩ ↦ ⟨g.1.mulVec v + u, by
-          show Q (g.1.mulVec v + u) = 1
+      { toFun := fun ⟨v, hv⟩ ↦ ⟨g.val.mulVec v + u, by
+          show Q (g.val.mulVec v + u) = 1
           rw [symplecticStandardQuad_mulVec_add_shift, hv, zero_add, h1]⟩
-        invFun := fun ⟨w, hw⟩ ↦ ⟨(g⁻¹).1.mulVec (w + u), by
-          show Q ((g⁻¹).1.mulVec (w + u)) = 0
-          have hlin : g.1.mulVec ((g⁻¹).1.mulVec (w + u)) + u = w := by
+        invFun := fun ⟨w, hw⟩ ↦ ⟨(g⁻¹).val.mulVec (w + u), by
+          show Q ((g⁻¹).val.mulVec (w + u)) = 0
+          have hlin : g.val.mulVec ((g⁻¹).val.mulVec (w + u)) + u = w := by
             rw [Matrix.mulVec_mulVec, hid_mul, Matrix.one_mulVec, add_assoc,
               show u + u = 0 from funext fun i ↦ zmod_two_add_self (u i), add_zero]
-          have hsw := symplecticStandardQuad_mulVec_add_shift ε m g ((g⁻¹).1.mulVec (w + u))
+          have hsw := symplecticStandardQuad_mulVec_add_shift ε m g ((g⁻¹).val.mulVec (w + u))
           rw [hlin, hw, h1] at hsw
-          have hadd := (zmod_two_eq_add_iff 1 (Q ((g⁻¹).1.mulVec (w + u))) 1).mp hsw
+          have hadd := (zmod_two_eq_add_iff 1 (Q ((g⁻¹).val.mulVec (w + u))) 1).mp hsw
           simpa [zmod_two_add_self] using hadd⟩
         left_inv := fun ⟨v, _⟩ ↦ Subtype.ext <| by
           have hu2 : u + u = 0 := funext fun i ↦ zmod_two_add_self (u i)
@@ -692,7 +697,7 @@ theorem symplecticQuadShift_quad_eq_zero (ε : Bool) (m : ℕ)
       { toFun := fun v ↦
           if hv : Q v = 0 then Sum.inl ⟨v, hv⟩
           else Sum.inr ⟨v, (zmod_two_eq_zero_or_one (Q v)).resolve_left hv⟩
-        invFun := fun s ↦ match s with | Sum.inl v => v.1 | Sum.inr v => v.1
+        invFun := fun s ↦ match s with | Sum.inl v => v.val | Sum.inr v => v.val
         left_inv := fun v ↦ by by_cases hv : Q v = 0 <;> simp [hv]
         right_inv := fun s ↦ by
           rcases s with ⟨v, hv⟩ | ⟨v, hv⟩
@@ -752,30 +757,30 @@ def symplecticQuadZeroEquivSubtype (ε : Bool) (m : ℕ) :
     SymplecticQuadZero ε m ≃
       {v : (Fin m ⊕ Fin m) → ZMod 2 // symplecticStandardQuad ε m v = 0} where
   toFun x := ⟨x.val, x.quad_eq_zero⟩
-  invFun v := ⟨v.1, v.2⟩
+  invFun v := ⟨v.val, v.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 private lemma symplecticQuadZeroEquivSubtype_apply_aux (ε : Bool) (m : ℕ)
     (x : SymplecticQuadZero ε m) :
-    (symplecticQuadZeroEquivSubtype ε m x).1 = x.val := rfl
+    (symplecticQuadZeroEquivSubtype ε m x).val = x.val := rfl
 
 /-- Evaluation of `symplecticQuadZeroEquivSubtype`. -/
 @[simp]
 theorem symplecticQuadZeroEquivSubtype_apply (ε : Bool) (m : ℕ)
     (x : SymplecticQuadZero ε m) :
-    (symplecticQuadZeroEquivSubtype ε m x).1 = x.val :=
+    (symplecticQuadZeroEquivSubtype ε m x).val = x.val :=
   symplecticQuadZeroEquivSubtype_apply_aux ε m x
 
 private lemma symplecticQuadZeroEquivSubtype_symm_apply_aux (ε : Bool) (m : ℕ)
     (v : {v : (Fin m ⊕ Fin m) → ZMod 2 // symplecticStandardQuad ε m v = 0}) :
-    ((symplecticQuadZeroEquivSubtype ε m).symm v).val = v.1 := rfl
+    ((symplecticQuadZeroEquivSubtype ε m).symm v).val = v.val := rfl
 
 /-- Evaluation of the inverse of `symplecticQuadZeroEquivSubtype`. -/
 @[simp]
 theorem symplecticQuadZeroEquivSubtype_symm_apply (ε : Bool) (m : ℕ)
     (v : {v : (Fin m ⊕ Fin m) → ZMod 2 // symplecticStandardQuad ε m v = 0}) :
-    ((symplecticQuadZeroEquivSubtype ε m).symm v).val = v.1 :=
+    ((symplecticQuadZeroEquivSubtype ε m).symm v).val = v.val :=
   symplecticQuadZeroEquivSubtype_symm_apply_aux ε m v
 
 instance instFintypeSymplecticQuadZero (ε : Bool) (m : ℕ) :
@@ -792,18 +797,18 @@ theorem symplecticQuadZero_zero_val (ε : Bool) (m : ℕ) :
 
 instance instMulActionSymplecticQuadZero (ε : Bool) (m : ℕ) :
     MulAction (Matrix.symplecticGroup (Fin m) (ZMod 2)) (SymplecticQuadZero ε m) where
-  smul g x := ⟨g.1.mulVec x.val + symplecticQuadShift ε m g, by
+  smul g x := ⟨g.val.mulVec x.val + symplecticQuadShift ε m g, by
     rw [symplecticStandardQuad_mulVec_add_shift, x.quad_eq_zero,
       symplecticQuadShift_quad_eq_zero, zero_add]⟩
   one_smul x := by
     refine SymplecticQuadZero.ext ?_
-    change (1 : Matrix.symplecticGroup (Fin m) (ZMod 2)).1.mulVec x.val +
+    change (1 : Matrix.symplecticGroup (Fin m) (ZMod 2)).val.mulVec x.val +
       symplecticQuadShift ε m 1 = x.val
     rw [symplecticQuadShift_one, OneMemClass.coe_one, Matrix.one_mulVec, add_zero]
   mul_smul g₁ g₂ x := by
     refine SymplecticQuadZero.ext ?_
-    change (g₁ * g₂).1.mulVec x.val + symplecticQuadShift ε m (g₁ * g₂) =
-      g₁.1.mulVec (g₂.1.mulVec x.val + symplecticQuadShift ε m g₂) +
+    change (g₁ * g₂).val.mulVec x.val + symplecticQuadShift ε m (g₁ * g₂) =
+      g₁.val.mulVec (g₂.val.mulVec x.val + symplecticQuadShift ε m g₂) +
         symplecticQuadShift ε m g₁
     rw [MulMemClass.coe_mul, ← Matrix.mulVec_mulVec, symplecticQuadShift_mul,
       Matrix.mulVec_add]
@@ -811,14 +816,14 @@ instance instMulActionSymplecticQuadZero (ε : Bool) (m : ℕ) :
 
 private lemma symplecticQuadZero_smul_val_aux (ε : Bool) (m : ℕ)
     (g : Matrix.symplecticGroup (Fin m) (ZMod 2)) (x : SymplecticQuadZero ε m) :
-    (g • x).val = g.1.mulVec x.val + symplecticQuadShift ε m g := rfl
+    (g • x).val = g.val.mulVec x.val + symplecticQuadShift ε m g := rfl
 
 /-- Underlying-vector formula for the affine action of $\mathrm{Sp}_{2m}(2)$ on
 `SymplecticQuadZero ε m`. -/
 @[simp]
 theorem symplecticQuadZero_smul_val (ε : Bool) (m : ℕ)
     (g : Matrix.symplecticGroup (Fin m) (ZMod 2)) (x : SymplecticQuadZero ε m) :
-    (g • x).val = g.1.mulVec x.val + symplecticQuadShift ε m g :=
+    (g • x).val = g.val.mulVec x.val + symplecticQuadShift ε m g :=
   symplecticQuadZero_smul_val_aux ε m g x
 
 /-- Exact cardinality of `SymplecticQuadZero ε m` for $m \ge 1$. -/
@@ -1017,14 +1022,14 @@ private lemma natCard_zero_quad_prod_plane {W : Type*} [AddCommGroup W] [Module 
   let heH : (Fin 2 → ZMod 2) ≃ₗ[ZMod 2] H :=
     { toFun := fun p ↦ ⟨p 0 • u + p 1 • v,
         H.add_mem (H.smul_mem _ hu_mem) (H.smul_mem _ hv_mem)⟩
-      invFun := fun h ↦ ![B h.1 v, B u h.1]
+      invFun := fun h ↦ ![B h.val v, B u h.val]
       map_add' := fun p q ↦ Subtype.ext <| by
         simp only [Pi.add_apply, add_smul, Submodule.coe_add]; abel
       map_smul' := fun c p ↦ Subtype.ext <| by
         simp only [Pi.smul_apply, SetLike.val_smul, RingHom.id_apply, smul_add, smul_assoc]
       left_inv := fun p ↦ by
         ext i; fin_cases i <;> simp [map_add, map_smul, huu, huv1, hvv]
-      right_inv := fun h ↦ Subtype.ext <| by simpa using (hH_repr h.1 h.2).symm }
+      right_inv := fun h ↦ Subtype.ext <| by simpa using (hH_repr h.val h.property).symm }
   have hfinH : Module.finrank (ZMod 2) H = 2 := by rw [← heH.finrank_eq, Module.finrank_fin_fun]
   have hcompl : IsCompl H W' := by
     refine IsCompl.of_eq ?_ ?_
@@ -1072,16 +1077,17 @@ private lemma natCard_zero_quad_prod_plane {W : Type*} [AddCommGroup W] [Module 
     have hadd := Submodule.finrank_add_eq_of_isCompl hcompl; omega
   refine ⟨hfin, ?_⟩
   let eW := Submodule.prodEquivOfIsCompl H W' hcompl
-  have hQ_split : ∀ (h : H) (w' : W'), Q (eW (h, w')) = Q h.1 + Q.restrict W' w' := fun h w' ↦ by
-    change Q (h.1 + w'.1) = Q h.1 + Q w'.1
-    have hbw : B h.1 w'.1 = 0 := LinearMap.BilinForm.mem_orthogonal_iff.mp w'.2 h.1 h.2
-    have hadd := QuadraticMap.map_add Q h.1 w'.1
-    change Q (h.1 + w'.1) = Q h.1 + Q w'.1 + B h.1 w'.1 at hadd
+  have hQ_split : ∀ (h : H) (w' : W'), Q (eW (h, w')) = Q h.val + Q.restrict W' w' := fun h w' ↦ by
+    change Q (h.val + w'.val) = Q h.val + Q w'.val
+    have hbw : B h.val w'.val = 0 :=
+        LinearMap.BilinForm.mem_orthogonal_iff.mp w'.property h.val h.property
+    have hadd := QuadraticMap.map_add Q h.val w'.val
+    change Q (h.val + w'.val) = Q h.val + Q w'.val + B h.val w'.val at hadd
     rw [hbw, add_zero] at hadd; exact hadd
   let Q' := Q.restrict W'
   let eZero : {w : W // Q w = 0} ≃
-      ({h : H // Q h.1 = 0} × {w' : W' // Q' w' = 0}) ⊕
-        ({h : H // Q h.1 = 1} × {w' : W' // Q' w' = 1}) :=
+      ({h : H // Q h.val = 0} × {w' : W' // Q' w' = 0}) ⊕
+        ({h : H // Q h.val = 1} × {w' : W' // Q' w' = 1}) :=
     { toFun := fun ⟨w, hw⟩ ↦
         let p := eW.symm w
         if hqw : Q' p.2 = 0 then
@@ -1091,12 +1097,12 @@ private lemma natCard_zero_quad_prod_plane {W : Type*} [AddCommGroup W] [Module 
             simpa [Q', hqw] using hsw.symm⟩, ⟨p.2, hqw⟩)
         else
           have hqw1 : Q' p.2 = 1 := (zmod_two_eq_zero_or_one (Q' p.2)).resolve_left hqw
-          have hqh1 : Q p.1.1 = 1 := by
+          have hqh1 : Q p.1.val = 1 := by
             have hsw := hQ_split p.1 p.2
             rw [eW.apply_symm_apply, hw] at hsw
-            change 0 = Q p.1.1 + Q' p.2 at hsw
+            change 0 = Q p.1.val + Q' p.2 at hsw
             rw [hqw1] at hsw
-            exact (zmod_two_add_eq_zero_iff (Q p.1.1) 1).mp hsw.symm
+            exact (zmod_two_add_eq_zero_iff (Q p.1.val) 1).mp hsw.symm
           Sum.inr (⟨p.1, hqh1⟩, ⟨p.2, hqw1⟩)
       invFun := fun s ↦ match s with
         | Sum.inl (⟨h, hh⟩, ⟨w', hw'⟩) => ⟨eW (h, w'), by
@@ -1111,7 +1117,7 @@ private lemma natCard_zero_quad_prod_plane {W : Type*} [AddCommGroup W] [Module 
         · have hne : Q' w' ≠ 0 := by rw [hw']; decide
           simp [eW.symm_apply_apply, hne] }
   have hQ_plane : ∀ p : Fin 2 → ZMod 2,
-      Q (heH p).1 = p 0 * Q u + p 1 * Q v + p 0 * p 1 := fun p ↦ by
+      Q (heH p).val = p 0 * Q u + p 1 * Q v + p 0 * p 1 := fun p ↦ by
     change Q (p 0 • u + p 1 • v) = _
     rw [QuadraticMap.map_add Q, QuadraticMap.map_smul, QuadraticMap.map_smul, smul_eq_mul,
       smul_eq_mul, zmod_two_mul_self, zmod_two_mul_self]
@@ -1119,35 +1125,35 @@ private lemma natCard_zero_quad_prod_plane {W : Type*} [AddCommGroup W] [Module 
     rw [LinearMap.map_smul₂, LinearMap.map_smul, smul_eq_mul, smul_eq_mul]
     change p 0 * Q u + p 1 * Q v + p 0 * (p 1 * B u v) = _
     rw [huv1, mul_one]
-  let eH0 : {h : H // Q h.1 = 0} ≃
+  let eH0 : {h : H // Q h.val = 0} ≃
       {p : Fin 2 → ZMod 2 // p 0 * Q u + p 1 * Q v + p 0 * p 1 = 0} :=
     { toFun := fun ⟨h, hh⟩ ↦ ⟨heH.symm h, by rw [← hQ_plane, heH.apply_symm_apply, hh]⟩
       invFun := fun ⟨p, hp⟩ ↦ ⟨heH p, by rw [hQ_plane, hp]⟩
       left_inv := fun ⟨h, _⟩ ↦ Subtype.ext (heH.apply_symm_apply h)
       right_inv := fun ⟨p, _⟩ ↦ Subtype.ext (heH.symm_apply_apply p) }
-  let eHPart : H ≃ {h : H // Q h.1 = 0} ⊕ {h : H // Q h.1 = 1} :=
+  let eHPart : H ≃ {h : H // Q h.val = 0} ⊕ {h : H // Q h.val = 1} :=
     { toFun := fun h ↦
-        if hh : Q h.1 = 0 then Sum.inl ⟨h, hh⟩
-        else Sum.inr ⟨h, (zmod_two_eq_zero_or_one (Q h.1)).resolve_left hh⟩
-      invFun := fun s ↦ match s with | Sum.inl h => h.1 | Sum.inr h => h.1
-      left_inv := fun h ↦ by by_cases hh : Q h.1 = 0 <;> simp [hh]
+        if hh : Q h.val = 0 then Sum.inl ⟨h, hh⟩
+        else Sum.inr ⟨h, (zmod_two_eq_zero_or_one (Q h.val)).resolve_left hh⟩
+      invFun := fun s ↦ match s with | Sum.inl h => h.val | Sum.inr h => h.val
+      left_inv := fun h ↦ by by_cases hh : Q h.val = 0 <;> simp [hh]
       right_inv := fun s ↦ by
         rcases s with ⟨h, hh⟩ | ⟨h, hh⟩
         · simp [hh]
-        · have hne : Q h.1 ≠ 0 := by rw [hh]; decide
+        · have hne : Q h.val ≠ 0 := by rw [hh]; decide
           simp [hne] }
   let eW'Part : W' ≃ {w' : W' // Q' w' = 0} ⊕ {w' : W' // Q' w' = 1} :=
     { toFun := fun w' ↦
         if hw : Q' w' = 0 then Sum.inl ⟨w', hw⟩
         else Sum.inr ⟨w', (zmod_two_eq_zero_or_one (Q' w')).resolve_left hw⟩
-      invFun := fun s ↦ match s with | Sum.inl w' => w'.1 | Sum.inr w' => w'.1
+      invFun := fun s ↦ match s with | Sum.inl w' => w'.val | Sum.inr w' => w'.val
       left_inv := fun w' ↦ by by_cases hw : Q' w' = 0 <;> simp [hw]
       right_inv := fun s ↦ by
         rcases s with ⟨w', hw⟩ | ⟨w', hw⟩
         · simp [hw]
         · have hne : Q' w' ≠ 0 := by rw [hw]; decide
           simp [hne] }
-  have hH_tot : Nat.card {h : H // Q h.1 = 0} + Nat.card {h : H // Q h.1 = 1} = 4 := by
+  have hH_tot : Nat.card {h : H // Q h.val = 0} + Nat.card {h : H // Q h.val = 1} = 4 := by
     have hHcard : Nat.card H = 4 := by
       rw [Module.natCard_eq_pow_finrank (K := ZMod 2), Nat.card_zmod, hfinH]; norm_num
     rw [← hHcard, Nat.card_congr eHPart, Nat.card_sum]
@@ -1156,23 +1162,23 @@ private lemma natCard_zero_quad_prod_plane {W : Type*} [AddCommGroup W] [Module 
     have hW'card : Nat.card W' = 2 ^ Module.finrank (ZMod 2) W' := by
       rw [Module.natCard_eq_pow_finrank (K := ZMod 2), Nat.card_zmod]
     rw [← hW'card, Nat.card_congr eW'Part, Nat.card_sum]
-  have hH0_card : Nat.card {h : H // Q h.1 = 0} = if Q u = 1 ∧ Q v = 1 then 1 else 3 := by
+  have hH0_card : Nat.card {h : H // Q h.val = 0} = if Q u = 1 ∧ Q v = 1 then 1 else 3 := by
     rw [Nat.card_congr eH0, finTwo_quad_card]
   have hcardZero : Nat.card {w : W // Q w = 0} =
-      Nat.card {h : H // Q h.1 = 0} * Nat.card {w' : W' // Q' w' = 0} +
-        Nat.card {h : H // Q h.1 = 1} * Nat.card {w' : W' // Q' w' = 1} := by
+      Nat.card {h : H // Q h.val = 0} * Nat.card {w' : W' // Q' w' = 0} +
+        Nat.card {h : H // Q h.val = 1} * Nat.card {w' : W' // Q' w' = 1} := by
     rw [Nat.card_congr eZero, Nat.card_sum, Nat.card_prod, Nat.card_prod]
   by_cases huv_ell : Q u = 1 ∧ Q v = 1
   · left; refine ⟨huv_ell.1, huv_ell.2, ?_⟩
     simp only [huv_ell, and_self, ↓reduceIte] at hH0_card
-    have hH1_card : Nat.card {h : H // Q h.1 = 1} = 3 := by omega
+    have hH1_card : Nat.card {h : H // Q h.val = 1} = 3 := by omega
     rw [hH0_card, hH1_card] at hcardZero
     change Nat.card {w : W // Q w = 0} =
       3 * 2 ^ Module.finrank (ZMod 2) W' - 2 * Nat.card {w' : W' // Q' w' = 0}
     omega
   · right; refine ⟨huv_ell, ?_⟩
     simp only [huv_ell, ↓reduceIte] at hH0_card
-    have hH1_card : Nat.card {h : H // Q h.1 = 1} = 1 := by omega
+    have hH1_card : Nat.card {h : H // Q h.val = 1} = 1 := by omega
     rw [hH0_card, hH1_card] at hcardZero
     change Nat.card {w : W // Q w = 0} =
       2 * Nat.card {w' : W' // Q' w' = 0} + 2 ^ Module.finrank (ZMod 2) W'
@@ -1383,21 +1389,21 @@ theorem symplectic_quotient_fpr_ne_one_third_of_five_le (ε : Bool) {m : ℕ} (h
       mul_right_cancel₀ (inv_ne_zero hN_real) (by simpa [div_eq_mul_inv] using hfpr_conj)
     exact_mod_cast hreal
   let W : Submodule (ZMod 2) ((Fin m ⊕ Fin m) → ZMod 2) :=
-    LinearMap.ker (h.1.toLin' - LinearMap.id)
+    LinearMap.ker (h.val.mulVecLin - LinearMap.id)
   let Q_W := (symplecticStandardQuad ε m).restrict W
   let eFix : MulAction.fixedBy (SymplecticQuadZero ε m) h ≃ {w : W // Q_W w = 0} :=
     { toFun := fun ⟨x, hx⟩ ↦ ⟨⟨x.val, by
-        rw [LinearMap.mem_ker, LinearMap.sub_apply, Matrix.toLin'_apply, LinearMap.id_apply,
+        rw [LinearMap.mem_ker, LinearMap.sub_apply, Matrix.mulVecLin_apply, LinearMap.id_apply,
           sub_eq_zero]
         have hx' : h • x = x := hx
         have hval := congrArg SymplecticQuadZero.val hx'
         simpa [hh_shift] using hval⟩, x.quad_eq_zero⟩
-      invFun := fun ⟨w, hw⟩ ↦ ⟨⟨w.1, hw⟩, by
-        change h • (⟨w.1, hw⟩ : SymplecticQuadZero ε m) = ⟨w.1, hw⟩
+      invFun := fun ⟨w, hw⟩ ↦ ⟨⟨w.val, hw⟩, by
+        change h • (⟨w.val, hw⟩ : SymplecticQuadZero ε m) = ⟨w.val, hw⟩
         ext i
-        have hw_ker : h.1.mulVec w.1 = w.1 := by
-          have hk := w.2
-          rw [LinearMap.mem_ker, LinearMap.sub_apply, Matrix.toLin'_apply, LinearMap.id_apply,
+        have hw_ker : h.val.mulVec w.val = w.val := by
+          have hk := w.property
+          rw [LinearMap.mem_ker, LinearMap.sub_apply, Matrix.mulVecLin_apply, LinearMap.id_apply,
             sub_eq_zero] at hk
           exact hk
         simp [hh_shift, hw_ker]⟩

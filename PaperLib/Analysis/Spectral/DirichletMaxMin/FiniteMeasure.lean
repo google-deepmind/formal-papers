@@ -41,6 +41,11 @@ measure, with no boundedness or boundary regularity assumptions on `Ω`.
   `TauCeti.PDE.volume_unboundedShrinkingBallsDomain_lt_top`,
   `TauCeti.PDE.not_isBounded_unboundedShrinkingBallsDomain`: explicit unbounded open subset of
   `ℝ^d` (`d ≥ 1`) of positive finite Lebesgue measure.
+
+## References
+
+* Yifan Wang, Hehu Xie, *Improved leading coefficient in the individual Berezin-Li-Yau bound via
+  energy orthogonality*, arXiv:2609.23923 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -119,7 +124,7 @@ private theorem W1p0.isCompactOperator_valueExtendByZeroFiniteL (hp : p ≠ ∞)
     exact hbound u hu h hh
   have htight : UnifTight (fun i : S ↦ ⇑(i : Lp ℝ p mu)) p mu := by
     refine (unifTight_iff_real _ _ _).2 fun _ _ ↦ ⟨(Omega : Set E), hOmega, fun i ↦ ?_⟩
-    obtain ⟨u, _, hu⟩ := i.2
+    obtain ⟨u, _, hu⟩ := i.property
     have hae : (Omega : Set E)ᶜ.indicator ⇑(i : Lp ℝ p mu) =ᵐ[mu] 0 := by
       have hi : (i : Lp ℝ p mu) = T u := hu.symm
       rw [hi, W1p0.coeFn_valueExtendByZeroFiniteL_eq_value]
@@ -317,8 +322,8 @@ theorem norm_value_le_mul_norm_gradient_of_measure_ne_top
   have : Nontrivial (EuclideanSpace ℝ (Fin d)) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [hd_rank]; exact hd_pos)
   have hsob := W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt
-    (mu := volume) (Omega := Omega) (p := 2) (q := 2) ENNReal.ofNat_ne_top hfin le_rfl
-    (δ := 0) (by simp) (by rw [hd_rank]; positivity) u.2
+    (mu := volume) (Omega := Omega) (p := 2) hfin (q := 2) le_rfl
+    (δ := 0) (by simp) (by rw [hd_rank]; positivity) u.property
   have hd_ne : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
   set ω : ℝ := volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1)
   have hconst : (Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) : ℝ)⁻¹ *
@@ -407,16 +412,16 @@ private theorem rayleigh_le_on_eigenSpan
     (heq : ∀ (j : ℕ) (v : W1p0 volume Omega 2),
       dirichletBilin (φ j) v = lam j * dirichletL2Inner (φ j) v)
     (j : ℕ) :
-    LinearIndependent ℝ (fun i : Fin (j + 1) ↦ φ i.1) ∧
-      ∀ u ∈ Submodule.span ℝ (Set.range (fun i : Fin (j + 1) ↦ φ i.1)),
+    LinearIndependent ℝ (fun i : Fin (j + 1) ↦ φ i.val) ∧
+      ∀ u ∈ Submodule.span ℝ (Set.range (fun i : Fin (j + 1) ↦ φ i.val)),
         u ≠ 0 → dirichletRayleighQuotient u ≤ lam j := by
-  let Φ : Fin (j + 1) → W1p0 volume Omega 2 := fun i ↦ φ i.1
+  let Φ : Fin (j + 1) → W1p0 volume Omega 2 := fun i ↦ φ i.val
   have horth (i k : Fin (j + 1)) :
       dirichletL2Inner (Φ i) (Φ k) = if i = k then 1 else 0 := by
-    rw [dirichletL2Inner_def, hval i.1, hval k.1]
+    rw [dirichletL2Inner_def, hval i.val, hval k.val]
     split_ifs with hik
     · subst hik
-      rw [real_inner_self_eq_norm_sq, basis.orthonormal.1 i.1, one_pow]
+      rw [real_inner_self_eq_norm_sq, basis.orthonormal.1 i.val, one_pow]
     · exact basis.orthonormal.2 (Fin.val_ne_of_ne hik)
   have hli : LinearIndependent ℝ Φ :=
     linearIndependent_of_almostOrthonormalL2 (ε₀ := 0) le_rfl (by simp) fun i k ↦ by
@@ -436,20 +441,19 @@ private theorem rayleigh_le_on_eigenSpan
       (fun h ↦ (h (Finset.mem_univ i)).elim), horth i i]
     simp
     ring
-  have hEn : dirichletEnergy (∑ i, c i • Φ i) = ∑ i : Fin (j + 1), lam i.1 * c i ^ 2 := by
+  have hEn : dirichletEnergy (∑ i, c i • Φ i) = ∑ i : Fin (j + 1), lam i.val * c i ^ 2 := by
     have hexp : dirichletEnergy (∑ i, c i • Φ i) =
         ∑ i, ∑ k, c i * c k * dirichletBilin (Φ i) (Φ k) := by
       simpa only [LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
-        Submodule.coe_subtype, W1p.gradientL_apply, ← dirichletEnergy_def,
-        ← dirichletBilin_def] using
+        Submodule.coe_subtype, ← dirichletEnergy_def, ← dirichletBilin_def] using
         norm_sq_linearMap_sum
-          ((W1p.gradientL (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
+          ((W1p.gradient (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
             (w1p0Submodule volume Omega 2).toSubmodule.subtype) Φ c
     rw [hexp]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.sum_eq_single i
-      (fun k _ hki ↦ by rw [heq i.1 (Φ k), horth i k]; simp [hki.symm])
-      (fun h ↦ (h (Finset.mem_univ i)).elim), heq i.1 (Φ i), horth i i]
+      (fun k _ hki ↦ by rw [heq i.val (Φ k), horth i k]; simp [hki.symm])
+      (fun h ↦ (h (Finset.mem_univ i)).elim), heq i.val (Φ i), horth i i]
     simp
     ring
   rw [dirichletRayleighQuotient_def, div_le_iff₀ (dirichletL2NormSq_pos_iff.2 hu0),
@@ -480,7 +484,7 @@ private theorem bessel_parseval_lower_bound {V H₁ H₂ : Type*}
     (hval : ∀ m, Vmap (φ m) = b m)
     (heq : ∀ (m : ℕ) (v : V), ⟪Gmap (φ m), Gmap v⟫_ℝ = lam m * ⟪Vmap (φ m), Vmap v⟫_ℝ)
     (j : ℕ) (u : V)
-    (horth : ∀ m : Fin j, ⟪b m.1, Vmap u⟫_ℝ = 0) :
+    (horth : ∀ m : Fin j, ⟪b m.val, Vmap u⟫_ℝ = 0) :
     lam j * ‖Vmap u‖ ^ 2 ≤ ‖Gmap u‖ ^ 2 := by
   let c : ℕ → ℝ := fun m ↦ ⟪b m, Vmap u⟫_ℝ
   have horth_φ (m n : ℕ) : ⟪Vmap (φ m), Vmap (φ n)⟫_ℝ = if m = n then 1 else 0 := by
@@ -542,24 +546,24 @@ private theorem rayleigh_ge_of_ortho_prefix
     (heq : ∀ (j : ℕ) (v : W1p0 volume Omega 2),
       dirichletBilin (φ j) v = lam j * dirichletL2Inner (φ j) v)
     (j : ℕ) {u : W1p0 volume Omega 2} (hu0 : u ≠ 0)
-    (horth : ∀ m : Fin j, ⟪basis m.1, W1p.value (u : W1p volume Omega 2)⟫_ℝ = 0) :
+    (horth : ∀ m : Fin j, ⟪basis m.val, W1p.value (u : W1p volume Omega 2)⟫_ℝ = 0) :
     lam j ≤ dirichletRayleighQuotient u := by
   have hmul := bessel_parseval_lower_bound basis lam φ
     (W1p0.valueL (mu := volume) (Omega := Omega) (p := 2)).toLinearMap
-    ((W1p.gradientL (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
+    ((W1p.gradient (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
       (w1p0Submodule volume Omega 2).toSubmodule.subtype)
     hmono
     (fun m ↦ by simpa only [ContinuousLinearMap.coe_coe, W1p0.valueL_apply] using hval m)
     (fun m v ↦ by
       simpa only [LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
-        Submodule.coe_subtype, W1p.gradientL_apply, W1p0.valueL_apply,
+        Submodule.coe_subtype, W1p0.valueL_apply,
         ← dirichletBilin_def, ← dirichletL2Inner_def] using heq m v)
     j u
     (fun m ↦ by simpa only [ContinuousLinearMap.coe_coe, W1p0.valueL_apply] using horth m)
   rw [dirichletRayleighQuotient_def, le_div_iff₀ (dirichletL2NormSq_pos_iff.2 hu0),
     dirichletEnergy_def, dirichletL2NormSq_def]
   simpa only [LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
-    Submodule.coe_subtype, W1p.gradientL_apply, W1p0.valueL_apply] using hmul
+    Submodule.coe_subtype, W1p0.valueL_apply] using hmul
 
 private theorem dirichletVariationalEigenvalue_eq_of_ordered_eigenbasis
     {basis : HilbertBasis ℕ ℝ
@@ -572,7 +576,7 @@ private theorem dirichletVariationalEigenvalue_eq_of_ordered_eigenbasis
     (j : ℕ) :
     dirichletVariationalEigenvalue Omega (j + 1) = lam j := by
   obtain ⟨hli, hspan_le⟩ := rayleigh_le_on_eigenSpan hmono hval heq j
-  let Φ : Fin (j + 1) → W1p0 volume Omega 2 := fun i ↦ φ i.1
+  let Φ : Fin (j + 1) → W1p0 volume Omega 2 := fun i ↦ φ i.val
   let L : Submodule ℝ (W1p0 volume Omega 2) := Submodule.span ℝ (Set.range Φ)
   have : FiniteDimensional ℝ L := FiniteDimensional.span_of_finite ℝ (Set.finite_range Φ)
   have hrank : Module.finrank ℝ L = j + 1 := by
@@ -597,7 +601,7 @@ private theorem dirichletVariationalEigenvalue_eq_of_ordered_eigenbasis
     exact (subspaceRayleighInf_le huF hu0).trans (hspan_le u huL hu0)
   let F : W1p0 volume Omega 2 →ₗ[ℝ] (Fin j → ℝ) :=
     LinearMap.pi fun i : Fin j ↦
-      ((innerSL ℝ (basis i.1)).comp
+      ((innerSL ℝ (basis i.val)).comp
         (W1p0.valueL (mu := volume) (Omega := Omega) (p := 2))).toLinearMap
   have hφj_ker : φ j ∈ LinearMap.ker F := by
     rw [LinearMap.mem_ker]
@@ -668,7 +672,7 @@ private theorem exists_ordered_eigenbasis_abstract
     have hg : kappa g ≠ κ := by simpa using hne_eig (e.symm g)
     have h1 := (hweq (u g)).symm.trans ((hsymm w (u g)).trans (heq g w))
     rw [hvalue' g, real_inner_comm (B g) (J w)] at h1
-    rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [HilbertBasis.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
     exact (mul_eq_mul_right_iff.1 h1.symm).resolve_left hg
   exact ⟨basis, kappa ∘ e, u ∘ e, fun j ↦ hpos (e j), he,
     tendsto_comp_atTop_of_finite_setOf_le hfin_sub e.injective, fun j ↦ hune (e j),

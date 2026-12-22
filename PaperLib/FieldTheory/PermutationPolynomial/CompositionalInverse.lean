@@ -53,6 +53,11 @@ composition and $q$-linearized inversion:
 - `FiniteField.isCompositionalInverse_X_pow_three_zmod_five`,
   `FiniteField.not_exists_isCompositionalInverse_X_sq_zmod_five`: concrete positive and negative
   witnesses on `ZMod 5`.
+
+## References
+
+* Sartaj Ul Hasan, Ramandeep Kaur, *Some new classes of permutation polynomials and their
+  compositional inverses*, arXiv:2407.12688 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

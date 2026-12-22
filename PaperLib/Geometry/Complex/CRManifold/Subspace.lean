@@ -37,6 +37,11 @@ with their dual isomorphism `lambda10Fiber V ≃ₗ[ℂ] Module.Dual ℂ V`.
   `CRManifold.contactAnnihilatorSubmodule_le_b10Submodule`, `CRManifold.lambda10Fiber`,
   `CRManifold.lambda10FiberEquivDual`, `CRManifold.lambda10FiberEquivDual_apply_mk`,
   `CRManifold.finrank_lambda10Fiber`.
+
+## References
+
+* Robin Timsit, *Moduli of Legendrian foliations and quadratic differentials in the Heisenberg
+  group*, arXiv:2012.02694 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,28 +112,28 @@ theorem conjSubmodule_inf (V₁ V₂ : Submodule ℂ (ℂ ⊗[ℝ] W)) :
 /-- Conjugate-linear isomorphism `V ≃ₛₗ[starRingEnd ℂ] conjSubmodule V` induced by `tmulConj`. -/
 def conjSubmoduleSemilinearEquiv (V : Submodule ℂ (ℂ ⊗[ℝ] W)) :
     V ≃ₛₗ[starRingEnd ℂ] conjSubmodule V where
-  toFun z := ⟨tmulConj W z.1, tmulConj_mem_conjSubmodule_iff.mpr z.2⟩
-  map_add' z w := Subtype.ext (map_add (tmulConj W) z.1 w.1)
-  map_smul' c z := Subtype.ext (map_smulₛₗ (tmulConj W) c z.1)
-  invFun w := ⟨tmulConj W w.1, w.2⟩
-  left_inv z := Subtype.ext (tmulConj_tmulConj W z.1)
-  right_inv w := Subtype.ext (tmulConj_tmulConj W w.1)
+  toFun z := ⟨tmulConj W z.val, tmulConj_mem_conjSubmodule_iff.mpr z.property⟩
+  map_add' z w := Subtype.ext (map_add (tmulConj W) z.val w.val)
+  map_smul' c z := Subtype.ext (map_smulₛₗ (tmulConj W) c z.val)
+  invFun w := ⟨tmulConj W w.val, w.property⟩
+  left_inv z := Subtype.ext (tmulConj_tmulConj W z.val)
+  right_inv w := Subtype.ext (tmulConj_tmulConj W w.val)
 
 @[simp]
 theorem coe_conjSubmoduleSemilinearEquiv_apply (V : Submodule ℂ (ℂ ⊗[ℝ] W)) (z : V) :
-    (conjSubmoduleSemilinearEquiv V z : ℂ ⊗[ℝ] W) = tmulConj W z.1 := (rfl)
+    (conjSubmoduleSemilinearEquiv V z : ℂ ⊗[ℝ] W) = tmulConj W z.val := (rfl)
 
 @[simp]
 theorem coe_conjSubmoduleSemilinearEquiv_symm_apply (V : Submodule ℂ (ℂ ⊗[ℝ] W))
     (w : conjSubmodule V) :
-    ((conjSubmoduleSemilinearEquiv V).symm w : ℂ ⊗[ℝ] W) = tmulConj W w.1 := (rfl)
+    ((conjSubmoduleSemilinearEquiv V).symm w : ℂ ⊗[ℝ] W) = tmulConj W w.val := (rfl)
 
 private def conjSubmoduleRealLinearEquiv (V : Submodule ℂ (ℂ ⊗[ℝ] W)) :
     V ≃ₗ[ℝ] conjSubmodule V where
   toFun := conjSubmoduleSemilinearEquiv V
   map_add' := map_add (conjSubmoduleSemilinearEquiv V)
   map_smul' r z := Subtype.ext <| by
-    change tmulConj W ((r : ℂ) • z.1) = (r : ℂ) • tmulConj W z.1
+    change tmulConj W ((r : ℂ) • z.val) = (r : ℂ) • tmulConj W z.val
     rw [map_smulₛₗ, Complex.conj_ofReal]
   invFun := (conjSubmoduleSemilinearEquiv V).symm
   left_inv := (conjSubmoduleSemilinearEquiv V).left_inv
@@ -216,19 +221,19 @@ def twoRealPartLinearEquiv {V : Submodule ℂ (ℂ ⊗[ℝ] W)} (hdisj : Disjoin
     V.restrictScalars ℝ ≃ₗ[ℝ] realDistributionSubmodule V :=
   LinearEquiv.ofBijective
     { toFun := fun z ↦
-        ⟨(2 : ℝ) • realPart W z.1, two_smul_realPart_mem_realDistributionSubmodule z.2⟩
+        ⟨(2 : ℝ) • realPart W z.val, two_smul_realPart_mem_realDistributionSubmodule z.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (by simp [smul_add])
       map_smul' := fun r z ↦ Subtype.ext <| by
-        change (2 : ℝ) • realPart W (r • z.1) = r • ((2 : ℝ) • realPart W z.1)
+        change (2 : ℝ) • realPart W (r • z.val) = r • ((2 : ℝ) • realPart W z.val)
         rw [map_smul, smul_comm] } ⟨by
     rw [injective_iff_map_eq_zero]; intro z hz
-    have h2 : (2 : ℝ) • realPart W z.1 = 0 := congrArg Subtype.val hz
-    have hsum : z.1 + tmulConj W z.1 = 0 := by
+    have h2 : (2 : ℝ) • realPart W z.val = 0 := congrArg Subtype.val hz
+    have hsum : z.val + tmulConj W z.val = 0 := by
       rw [← one_tmul_two_smul_realPart, h2, TensorProduct.tmul_zero]
-    have hconj : z.1 ∈ conjSubmodule V := by
+    have hconj : z.val ∈ conjSubmodule V := by
       rw [eq_neg_of_add_eq_zero_left hsum]
-      exact (conjSubmodule V).neg_mem (tmulConj_mem_conjSubmodule_iff.mpr z.2)
-    exact Subtype.ext (hdisj.le_bot ⟨z.2, hconj⟩), by
+      exact (conjSubmodule V).neg_mem (tmulConj_mem_conjSubmodule_iff.mpr z.property)
+    exact Subtype.ext (hdisj.le_bot ⟨z.property, hconj⟩), by
     rintro ⟨v, hv⟩
     obtain ⟨z, hz, u, hu, hvu⟩ := Submodule.mem_sup.mp hv
     set w : ℂ ⊗[ℝ] W := tmulConj W u
@@ -253,20 +258,20 @@ def twoRealPartLinearEquiv {V : Submodule ℂ (ℂ ⊗[ℝ] W)} (hdisj : Disjoin
 @[simp]
 theorem coe_twoRealPartLinearEquiv_apply {V : Submodule ℂ (ℂ ⊗[ℝ] W)}
     (hdisj : Disjoint V (conjSubmodule V)) (z : V.restrictScalars ℝ) :
-    (twoRealPartLinearEquiv hdisj z : W) = (2 : ℝ) • realPart W z.1 := (rfl)
+    (twoRealPartLinearEquiv hdisj z : W) = (2 : ℝ) • realPart W z.val := (rfl)
 
 @[simp]
 theorem realPart_twoRealPartLinearEquiv_symm_apply {V : Submodule ℂ (ℂ ⊗[ℝ] W)}
     (hdisj : Disjoint V (conjSubmodule V)) (v : realDistributionSubmodule V) :
-    realPart W ((twoRealPartLinearEquiv hdisj).symm v).1 = (2⁻¹ : ℝ) • v.1 := by
+    realPart W ((twoRealPartLinearEquiv hdisj).symm v).val = (2⁻¹ : ℝ) • v.val := by
   have h := coe_twoRealPartLinearEquiv_apply hdisj ((twoRealPartLinearEquiv hdisj).symm v)
   rw [LinearEquiv.apply_symm_apply] at h; rw [h, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
 
 @[simp]
 theorem twoRealPartLinearEquiv_symm_apply_add_tmulConj {V : Submodule ℂ (ℂ ⊗[ℝ] W)}
     (hdisj : Disjoint V (conjSubmodule V)) (v : realDistributionSubmodule V) :
-    ((twoRealPartLinearEquiv hdisj).symm v).1 +
-        tmulConj W ((twoRealPartLinearEquiv hdisj).symm v).1 = (1 : ℂ) ⊗ₜ[ℝ] v.1 := by
+    ((twoRealPartLinearEquiv hdisj).symm v).val +
+        tmulConj W ((twoRealPartLinearEquiv hdisj).symm v).val = (1 : ℂ) ⊗ₜ[ℝ] v.val := by
   rw [← one_tmul_two_smul_realPart, realPart_twoRealPartLinearEquiv_symm_apply, smul_smul,
     mul_inv_cancel₀ two_ne_zero, one_smul]
 
@@ -274,7 +279,7 @@ theorem twoRealPartLinearEquiv_symm_apply_add_tmulConj {V : Submodule ℂ (ℂ �
 theorem twoRealPartLinearEquiv_symm_apply_realPart {V : Submodule ℂ (ℂ ⊗[ℝ] W)}
     (hdisj : Disjoint V (conjSubmodule V)) {z : ℂ ⊗[ℝ] W} (hz : z ∈ V) :
     ((twoRealPartLinearEquiv hdisj).symm
-        ⟨realPart W z, realPart_mem_realDistributionSubmodule hz⟩).1 = (2⁻¹ : ℝ) • z := by
+        ⟨realPart W z, realPart_mem_realDistributionSubmodule hz⟩).val = (2⁻¹ : ℝ) • z := by
   have heq : (twoRealPartLinearEquiv hdisj).symm
       ⟨realPart W z, realPart_mem_realDistributionSubmodule hz⟩ =
       ⟨(2⁻¹ : ℝ) • z, V.smul_mem ((2⁻¹ : ℝ) : ℂ) hz⟩ := by
@@ -287,7 +292,7 @@ theorem twoRealPartLinearEquiv_symm_apply_realPart {V : Submodule ℂ (ℂ ⊗[�
 theorem twoRealPartLinearEquiv_symm_apply_imaginaryPart {V : Submodule ℂ (ℂ ⊗[ℝ] W)}
     (hdisj : Disjoint V (conjSubmodule V)) {z : ℂ ⊗[ℝ] W} (hz : z ∈ V) :
     ((twoRealPartLinearEquiv hdisj).symm
-        ⟨imaginaryPart W z, imaginaryPart_mem_realDistributionSubmodule hz⟩).1 =
+        ⟨imaginaryPart W z, imaginaryPart_mem_realDistributionSubmodule hz⟩).val =
       (2⁻¹ : ℝ) • ((-Complex.I) • z) := by
   have hzI : (-Complex.I) • z ∈ V := V.smul_mem (-Complex.I) hz
   have him : (⟨imaginaryPart W z, imaginaryPart_mem_realDistributionSubmodule hz⟩ :
@@ -298,7 +303,7 @@ theorem twoRealPartLinearEquiv_symm_apply_imaginaryPart {V : Submodule ℂ (ℂ 
 
 private def restrictScalarsRealLinearEquiv (V : Submodule ℂ (ℂ ⊗[ℝ] W)) :
     V ≃ₗ[ℝ] V.restrictScalars ℝ :=
-  { toFun := fun z ↦ ⟨z.1, z.2⟩, invFun := fun z ↦ ⟨z.1, z.2⟩,
+  { toFun := fun z ↦ ⟨z.val, z.property⟩, invFun := fun z ↦ ⟨z.val, z.property⟩,
     map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
     left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
@@ -321,13 +326,14 @@ def realDistributionBasis {n : ℕ} {V : Submodule ℂ (ℂ ⊗[ℝ] W)}
   have : FiniteDimensional ℝ (realDistributionSubmodule V) := Module.Finite.equiv eVR
   let fam : Fin n ⊕ Fin n → realDistributionSubmodule V :=
     Sum.elim
-      (fun j ↦ ⟨realPart W (b j).1, realPart_mem_realDistributionSubmodule (b j).2⟩)
-      (fun j ↦ ⟨imaginaryPart W (b j).1, imaginaryPart_mem_realDistributionSubmodule (b j).2⟩)
+      (fun j ↦ ⟨realPart W (b j).val, realPart_mem_realDistributionSubmodule (b j).property⟩)
+      (fun j ↦ ⟨imaginaryPart W (b j).val,
+        imaginaryPart_mem_realDistributionSubmodule (b j).property⟩)
   have hli : LinearIndependent ℝ fam := by
     rw [Fintype.linearIndependent_iff]
     intro g hg
     have hgW : ∑ j : Fin n,
-        (g (Sum.inl j) • realPart W (b j).1 + g (Sum.inr j) • imaginaryPart W (b j).1) = 0 := by
+        (g (Sum.inl j) • realPart W (b j).val + g (Sum.inr j) • imaginaryPart W (b j).val) = 0 := by
       simpa [fam, Fintype.sum_sum_type, Finset.sum_add_distrib] using congrArg Subtype.val hg
     let c : Fin n → ℂ := fun j ↦
       ((2⁻¹ * g (Sum.inl j) : ℝ) : ℂ) - ((2⁻¹ * g (Sum.inr j) : ℝ) : ℂ) * Complex.I
@@ -359,13 +365,13 @@ def realDistributionBasis {n : ℕ} {V : Submodule ℂ (ℂ ⊗[ℝ] W)}
 @[simp]
 theorem coe_realDistributionBasis_inl {n : ℕ} {V : Submodule ℂ (ℂ ⊗[ℝ] W)}
     (hdisj : Disjoint V (conjSubmodule V)) (b : Module.Basis (Fin n) ℂ V) (j : Fin n) :
-    (realDistributionBasis hdisj b (Sum.inl j) : W) = realPart W (b j).1 := by
+    (realDistributionBasis hdisj b (Sum.inl j) : W) = realPart W (b j).val := by
   simp [realDistributionBasis]
 
 @[simp]
 theorem coe_realDistributionBasis_inr {n : ℕ} {V : Submodule ℂ (ℂ ⊗[ℝ] W)}
     (hdisj : Disjoint V (conjSubmodule V)) (b : Module.Basis (Fin n) ℂ V) (j : Fin n) :
-    (realDistributionBasis hdisj b (Sum.inr j) : W) = imaginaryPart W (b j).1 := by
+    (realDistributionBasis hdisj b (Sum.inr j) : W) = imaginaryPart W (b j).val := by
   simp [realDistributionBasis]
 
 end LinearCR
@@ -489,7 +495,7 @@ abbrev lambda10Fiber (V : Submodule ℂ (ℂ ⊗[ℝ] W)) : Type _ :=
 
 private def b10RestrictToDual (V : Submodule ℂ (ℂ ⊗[ℝ] W)) :
     b10Submodule V →ₗ[ℂ] Module.Dual ℂ V :=
-  { toFun := fun η ↦ η.1 ∘ₗ V.subtype, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  { toFun := fun η ↦ η.val ∘ₗ V.subtype, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
 private theorem ker_b10RestrictToDual (V : Submodule ℂ (ℂ ⊗[ℝ] W)) :
     LinearMap.ker (b10RestrictToDual V) =
@@ -498,9 +504,9 @@ private theorem ker_b10RestrictToDual (V : Submodule ℂ (ℂ ⊗[ℝ] W)) :
   simp only [LinearMap.mem_ker, b10RestrictToDual, LinearMap.coe_mk, AddHom.coe_mk,
     LinearMap.ext_iff, LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.zero_apply,
     Submodule.mem_comap, mem_contactAnnihilatorSubmodule_iff]
-  refine ⟨fun hV z hz ↦ ?_, fun hA v ↦ hA v.1 (Submodule.mem_sup_left v.2)⟩
+  refine ⟨fun hV z hz ↦ ?_, fun hA v ↦ hA v.val (Submodule.mem_sup_left v.property)⟩
   obtain ⟨v, hv, w, hw, rfl⟩ := Submodule.mem_sup.mp hz
-  rw [map_add, hV ⟨v, hv⟩, η.2 w hw, add_zero]
+  rw [map_add, hV ⟨v, hv⟩, η.property w hw, add_zero]
 
 private theorem surjective_b10RestrictToDual {V : Submodule ℂ (ℂ ⊗[ℝ] W)}
     (hdisj : Disjoint V (conjSubmodule V)) : Function.Surjective (b10RestrictToDual V) := fun ℓ ↦ by
@@ -530,7 +536,7 @@ def lambda10FiberEquivDual {V : Submodule ℂ (ℂ ⊗[ℝ] W)} (hdisj : Disjoin
 @[simp, grind =]
 theorem lambda10FiberEquivDual_apply_mk {V : Submodule ℂ (ℂ ⊗[ℝ] W)}
     (hdisj : Disjoint V (conjSubmodule V)) (η : b10Submodule V) :
-    lambda10FiberEquivDual hdisj (Submodule.Quotient.mk η) = η.1 ∘ₗ V.subtype := (rfl)
+    lambda10FiberEquivDual hdisj (Submodule.Quotient.mk η) = η.val ∘ₗ V.subtype := (rfl)
 
 /-- Under CR transversality `V ∩ V̄ = {0}`, `dim_ℂ Λ^{1,0} = dim_ℂ V` when finite-dimensional
 (and `0 = 0` otherwise). -/

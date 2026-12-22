@@ -47,6 +47,11 @@ classical tree classes and prefix closures, and gives domain-authentic `[Nontriv
 - `Descriptive.Tree.rootOnlyTree_notMem_illFoundedSet_nat`,
   `Descriptive.Tree.top_mem_illFoundedSet_nat`,
   `Descriptive.Tree.bot_mem_isPruned_bool`, `Descriptive.Tree.rootOnlyTree_notMem_isPruned_bool`.
+
+## References
+
+* Łukasz Mazurkiewicz, Szymon Żeberski, *Ideal Analytic sets*, arXiv:2310.07693 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,12 +305,12 @@ theorem measurable_prefixClosureBool [Countable A] :
   rw [borelMeasurable_to_tree_iff]
   intro u
   have heq : {x : List A → Bool | u ∈ prefixClosureBool x} =
-      ⋃ v : {v : List A // u <+: v}, {x : List A → Bool | x v.1 = true} := by
+      ⋃ v : {v : List A // u <+: v}, {x : List A → Bool | x v.val = true} := by
     ext x
     simp [mem_prefixClosureBool_iff, and_comm]
   rw [heq]
   exact MeasurableSet.iUnion fun v ↦
-    ((continuous_apply (A := fun _ : List A ↦ Bool) v.1).measurable
+    ((continuous_apply (A := fun _ : List A ↦ Bool) v.val).measurable
       (MeasurableSet.singleton true))
 
 /-- The tree-inclusion relation `{(S, T) : tree A × tree A | S ≤ T}` is closed. -/
@@ -339,7 +344,7 @@ lemma mem_illFoundedSet_iff {T : tree A} : T ∈ illFoundedSet A ↔ ¬ IsWellFo
 
 /-- A tree belongs to `illFoundedSet A` iff it admits an infinite branch in `body T`. -/
 theorem mem_illFoundedSet_iff_nonempty_body {T : tree A} :
-    T ∈ illFoundedSet A ↔ (body T).Nonempty :=
+    T ∈ illFoundedSet A ↔ (PaperLib.SetTheory.Descriptive.body T).Nonempty :=
   not_isWellFounded_iff_nonempty_body
 
 lemma bot_notMem_illFoundedSet : (⊥ : tree A) ∉ illFoundedSet A := by
@@ -351,23 +356,24 @@ lemma top_mem_illFoundedSet [Nonempty A] : (⊤ : tree A) ∈ illFoundedSet A :=
 
 private def listLengthEqEquiv (A : Type*) (n : ℕ) :
     {u : List A // u.length = n} ≃ (Fin n → A) where
-  toFun u i := u.1[i.1]'(by omega)
+  toFun u i := u.val[i.val]'(by omega)
   invFun f := ⟨List.ofFn f, by simp⟩
-  left_inv u := Subtype.ext (List.ext_getElem (by simp [u.2]) fun i hi _ ↦ by simp)
+  left_inv u := Subtype.ext (List.ext_getElem (by simp [u.property]) fun i hi _ ↦ by simp)
   right_inv f := funext fun i ↦ by simp
 
 private lemma nonempty_body_of_forall_exists_length [TopologicalSpace A] [DiscreteTopology A]
     [Finite A] [Nonempty A] {T : tree A}
-    (h : ∀ n : ℕ, ∃ u : List A, u.length = n ∧ u ∈ T) : (body T).Nonempty := by
+    (h : ∀ n : ℕ, ∃ u : List A, u.length = n ∧ u ∈ T) : (PaperLib.SetTheory.Descriptive.body
+      T).Nonempty := by
   classical
   let F : ℕ → Set (ℕ → A) := fun n ↦
-    ⋃ u : {u : List A // u.length = n}, if u.1 ∈ T then wordCylinder u.1 else ∅
+    ⋃ u : {u : List A // u.length = n}, if u.val ∈ T then wordCylinder u.val else ∅
   have hF_closed : ∀ n : ℕ, IsClosed (F n) := fun n ↦ by
     have : Finite {u : List A // u.length = n} :=
       (Equiv.finite_iff (listLengthEqEquiv A n)).mpr inferInstance
     refine isClosed_iUnion_of_finite fun u ↦ ?_
     split_ifs
-    · exact isClosed_wordCylinder u.1
+    · exact isClosed_wordCylinder u.val
     · exact isClosed_empty
   have hF_ne : ∀ n : ℕ, (F n).Nonempty := fun n ↦ by
     obtain ⟨u, hlen, huT⟩ := h n
@@ -412,7 +418,7 @@ theorem mem_illFoundedSet_iff_forall_exists_length [Finite A] {T : tree A} :
 closed (hence $G_\delta$ and Borel) in `Descriptive.tree A`. -/
 theorem isClosed_illFoundedSet_of_finite [Finite A] : IsClosed (illFoundedSet A) := by
   have heq : illFoundedSet A =
-      ⋂ n : ℕ, ⋃ u : {u : List A // u.length = n}, cylinder u.1 := by
+      ⋂ n : ℕ, ⋃ u : {u : List A // u.length = n}, cylinder u.val := by
     ext T
     rw [mem_illFoundedSet_iff_forall_exists_length]
     simp
@@ -420,7 +426,7 @@ theorem isClosed_illFoundedSet_of_finite [Finite A] : IsClosed (illFoundedSet A)
   refine isClosed_iInter fun n ↦ ?_
   have : Finite {u : List A // u.length = n} :=
     (Equiv.finite_iff (listLengthEqEquiv A n)).mpr inferInstance
-  exact isClosed_iUnion_of_finite fun u ↦ isClosed_cylinder u.1
+  exact isClosed_iUnion_of_finite fun u ↦ isClosed_cylinder u.val
 
 /-- Over a finite alphabet `A`, `illFoundedSet A` is a $G_\delta$ subset of
 `Descriptive.tree A`. -/
@@ -429,7 +435,7 @@ theorem isGδ_illFoundedSet_of_finite [Finite A] : IsGδ (illFoundedSet A) :=
 
 private theorem analyticSet_illFoundedSet_aux [TopologicalSpace A] [DiscreteTopology A]
     [Countable A] : AnalyticSet (illFoundedSet A) := by
-  let F : Set (tree A × (ℕ → A)) := {p | p.2 ∈ body p.1}
+  let F : Set (tree A × (ℕ → A)) := {p | p.2 ∈ PaperLib.SetTheory.Descriptive.body p.1}
   have hF_open_compl : IsOpen Fᶜ := by
     have heq : Fᶜ = ⋃ u : List A,
         {p : tree A × (ℕ → A) | p.1 ∈ (cylinder u)ᶜ ∧ p.2 ∈ wordCylinder u} := by
@@ -489,7 +495,7 @@ theorem isGδ_isSacksTree [Countable A] : IsGδ {T : tree A | IsSacksTree T} := 
       cylinder ([] : List A) ∩
         ⋂ u : List A, ({T : tree A | u ∉ T} ∪
           ⋃ p : {v : List A // u <+: v} × {q : A × A // q.1 ≠ q.2},
-            (cylinder (p.1.1 ++ [p.2.1.1]) ∩ cylinder (p.1.1 ++ [p.2.1.2]))) := by
+            (cylinder (p.1.val ++ [p.2.val.1]) ∩ cylinder (p.1.val ++ [p.2.val.2]))) := by
     ext T
     rw [Set.mem_ofPred_eq, isSacksTree_iff_nil_mem_and_forall_exists_isSplittingNode]
     simp only [Set.mem_inter_iff, mem_cylinder_iff, Set.mem_iInter, Set.mem_union,

@@ -26,6 +26,11 @@ chains.
   `SimpleGraph.kTGrundyDominationNumber`, `k = 1` bridges to `grundyDominationNumber`,
   `zGrundyDominationNumber`, and `totalGrundyDominationNumber`, monotonicity in $k$, and
   unconditional comparison inequalities.
+
+## References
+
+* Rebekah Herrman, Stephen G. Z. Smith, *Extending Grundy domination to $k$-Grundy domination*,
+  arXiv:2212.09861 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,19 +109,19 @@ private lemma isKSeqGrundy_take {Nout Nin : V → Set V} {k : ℕ} {S : List V}
     (hS : IsKSeqGrundy Nout Nin k S) (n : ℕ) : IsKSeqGrundy Nout Nin k (S.take n) := by
   refine ⟨hS.1.take, fun i ↦ ?_⟩
   have hle : (S.take n).length ≤ S.length := by simp [List.length_take]
-  have hi : i.1 < S.length := lt_of_lt_of_le i.2 hle
-  obtain ⟨w, hw⟩ := hS.2 ⟨i.1, hi⟩; rw [mem_kSeqFootprint_iff] at hw
+  have hi : i.val < S.length := lt_of_lt_of_le i.isLt hle
+  obtain ⟨w, hw⟩ := hS.2 ⟨i.val, hi⟩; rw [mem_kSeqFootprint_iff] at hw
   refine ⟨w, (mem_kSeqFootprint_iff Nout Nin k (S.take n) i w).mpr
     ⟨by simpa [List.getElem_take] using hw.1, ?_⟩⟩
   let ι : Fin (S.take n).length → Fin S.length := Fin.castLE hle
   have hsub : ι '' {j : Fin (S.take n).length | j < i ∧ w ∈ Nin (S.take n)[j]} ⊆
-      {j : Fin S.length | j < ⟨i.1, hi⟩ ∧ w ∈ Nin S[j]} := by
+      {j : Fin S.length | j < ⟨i.val, hi⟩ ∧ w ∈ Nin S[j]} := by
     rintro _ ⟨j, ⟨hji, hjw⟩, rfl⟩; exact ⟨hji, by simpa [ι, List.getElem_take] using hjw⟩
   calc
     ({j : Fin (S.take n).length | j < i ∧ w ∈ Nin (S.take n)[j]}).ncard
       = (ι '' {j : Fin (S.take n).length | j < i ∧ w ∈ Nin (S.take n)[j]}).ncard :=
         (Set.ncard_image_of_injective _ (Fin.castLE_injective hle)).symm
-    _ ≤ ({j : Fin S.length | j < ⟨i.1, hi⟩ ∧ w ∈ Nin S[j]}).ncard :=
+    _ ≤ ({j : Fin S.length | j < ⟨i.val, hi⟩ ∧ w ∈ Nin S[j]}).ncard :=
         Set.ncard_le_ncard hsub (Set.toFinite _)
     _ < k := hw.2
 
@@ -138,7 +143,7 @@ private lemma isKSeqGrundy_concat_iff (Nout Nin : V → Set V) (k : ℕ) (S : Li
     let ι : Fin S.length → Fin (S ++ [v]).length := Fin.castLE hlen_le
     have himg : ι '' {j : Fin S.length | w ∈ Nin S[j]} ⊆
         {j : Fin (S ++ [v]).length | j < lastIdx ∧ w ∈ Nin (S ++ [v])[j]} := by
-      rintro _ ⟨j, hj, rfl⟩; exact ⟨j.2, by simpa [ι, List.getElem_append_left j.2] using hj⟩
+      rintro _ ⟨j, hj, rfl⟩; exact ⟨j.isLt, by simpa [ι, List.getElem_append_left j.isLt] using hj⟩
     calc
       ({j : Fin S.length | w ∈ Nin S[j]}).ncard
         = (ι '' {j : Fin S.length | w ∈ Nin S[j]}).ncard :=
@@ -146,29 +151,29 @@ private lemma isKSeqGrundy_concat_iff (Nout Nin : V → Set V) (k : ℕ) (S : Li
       _ ≤ ({j : Fin (S ++ [v]).length | j < lastIdx ∧ w ∈ Nin (S ++ [v])[j]}).ncard :=
           Set.ncard_le_ncard himg (Set.toFinite _)
       _ < k := hw.2
-  · by_cases hi : i.1 < S.length
-    · obtain ⟨u, hu⟩ := hS.2 ⟨i.1, hi⟩; rw [mem_kSeqFootprint_iff] at hu
+  · by_cases hi : i.val < S.length
+    · obtain ⟨u, hu⟩ := hS.2 ⟨i.val, hi⟩; rw [mem_kSeqFootprint_iff] at hu
       refine ⟨u, (mem_kSeqFootprint_iff Nout Nin k (S ++ [v]) i u).mpr
         ⟨by simpa [List.getElem_append_left hi] using hu.1, ?_⟩⟩
       let A := {j : Fin (S ++ [v]).length | j < i ∧ u ∈ Nin (S ++ [v])[j]}
-      let B := {j : Fin S.length | j < ⟨i.1, hi⟩ ∧ u ∈ Nin S[j]}
+      let B := {j : Fin S.length | j < ⟨i.val, hi⟩ ∧ u ∈ Nin S[j]}
       have hsub : Fin.val '' A ⊆ Fin.val '' B := by
-        rintro _ ⟨j, ⟨hji, hju⟩, rfl⟩; have hjS : j.1 < S.length := lt_trans hji hi
-        exact ⟨⟨j.1, hjS⟩, ⟨hji, by simpa [List.getElem_append_left hjS] using hju⟩, rfl⟩
+        rintro _ ⟨j, ⟨hji, hju⟩, rfl⟩; have hjS : j.val < S.length := lt_trans hji hi
+        exact ⟨⟨j.val, hjS⟩, ⟨hji, by simpa [List.getElem_append_left hjS] using hju⟩, rfl⟩
       calc
         A.ncard = (Fin.val '' A).ncard := (Set.ncard_image_of_injective A Fin.val_injective).symm
         _ ≤ (Fin.val '' B).ncard := Set.ncard_le_ncard hsub (Set.toFinite _)
         _ = B.ncard := Set.ncard_image_of_injective B Fin.val_injective
         _ < k := hu.2
-    · have hieq : i.1 = S.length := by have := i.2; simp at this; omega
+    · have hieq : i.val = S.length := by have := i.isLt; simp at this; omega
       refine ⟨w, (mem_kSeqFootprint_iff Nout Nin k (S ++ [v]) i w).mpr ⟨by simp [hieq, hw], ?_⟩⟩
       let A := {j : Fin (S ++ [v]).length | j < i ∧ w ∈ Nin (S ++ [v])[j]}
       let B := {j : Fin S.length | w ∈ Nin S[j]}
       have hsub : Fin.val '' A ⊆ Fin.val '' B := by
         rintro _ ⟨j, ⟨hji, hjw⟩, rfl⟩
-        have hjS : j.1 < S.length := by change j.1 < i.1 at hji; omega
-        exact ⟨⟨j.1, hjS⟩,
-          show w ∈ Nin S[j.1] by simpa [List.getElem_append_left hjS] using hjw, rfl⟩
+        have hjS : j.val < S.length := by change j.val < i.val at hji; omega
+        exact ⟨⟨j.val, hjS⟩,
+          show w ∈ Nin S[j.val] by simpa [List.getElem_append_left hjS] using hjw, rfl⟩
       calc
         A.ncard = (Fin.val '' A).ncard := (Set.ncard_image_of_injective A Fin.val_injective).symm
         _ ≤ (Fin.val '' B).ncard := Set.ncard_le_ncard hsub (Set.toFinite _)
@@ -229,15 +234,15 @@ private lemma isKSeqGrundy_map_of_equiv {Nout₁ Nin₁ : V → Set V} {Nout₂ 
     (hin : ∀ v, e '' Nin₁ v = Nin₂ (e v)) (k : ℕ) {S : List V}
     (hS : IsKSeqGrundy Nout₁ Nin₁ k S) : IsKSeqGrundy Nout₂ Nin₂ k (S.map e) := by
   refine ⟨hS.1.map e.injective, fun i ↦ ?_⟩
-  have hi : i.1 < S.length := by simpa using i.2
-  obtain ⟨w, hw⟩ := hS.2 ⟨i.1, hi⟩; rw [mem_kSeqFootprint_iff] at hw
+  have hi : i.val < S.length := by simpa using i.isLt
+  obtain ⟨w, hw⟩ := hS.2 ⟨i.val, hi⟩; rw [mem_kSeqFootprint_iff] at hw
   refine ⟨e w, (mem_kSeqFootprint_iff Nout₂ Nin₂ k (S.map e) i (e w)).mpr ⟨?_, ?_⟩⟩
   · simpa only [Fin.getElem_fin, List.getElem_map, ← hout] using Set.mem_image_of_mem e hw.1
-  let ι : Fin (S.map e).length → Fin S.length := fun j ↦ ⟨j.1, by simpa using j.2⟩
+  let ι : Fin (S.map e).length → Fin S.length := fun j ↦ ⟨j.val, by simpa using j.isLt⟩
   have hinj : Function.Injective ι := fun a b hab ↦
     Fin.ext (by simpa [ι] using congrArg Fin.val hab)
   have hsub : ι '' {j : Fin (S.map e).length | j < i ∧ e w ∈ Nin₂ (S.map e)[j]} ⊆
-      {j : Fin S.length | j < ⟨i.1, hi⟩ ∧ w ∈ Nin₁ S[j]} := by
+      {j : Fin S.length | j < ⟨i.val, hi⟩ ∧ w ∈ Nin₁ S[j]} := by
     rintro _ ⟨j, ⟨hji, hjw⟩, rfl⟩
     simp only [Fin.getElem_fin, List.getElem_map, ← hin] at hjw
     exact ⟨hji, e.injective.mem_set_image.mp hjw⟩
@@ -245,7 +250,7 @@ private lemma isKSeqGrundy_map_of_equiv {Nout₁ Nin₁ : V → Set V} {Nout₂ 
     ({j : Fin (S.map e).length | j < i ∧ e w ∈ Nin₂ (S.map e)[j]}).ncard
       = (ι '' {j : Fin (S.map e).length | j < i ∧ e w ∈ Nin₂ (S.map e)[j]}).ncard :=
         (Set.ncard_image_of_injective _ hinj).symm
-    _ ≤ ({j : Fin S.length | j < ⟨i.1, hi⟩ ∧ w ∈ Nin₁ S[j]}).ncard :=
+    _ ≤ ({j : Fin S.length | j < ⟨i.val, hi⟩ ∧ w ∈ Nin₁ S[j]}).ncard :=
         Set.ncard_le_ncard hsub (Set.toFinite _)
     _ < k := hw.2
 

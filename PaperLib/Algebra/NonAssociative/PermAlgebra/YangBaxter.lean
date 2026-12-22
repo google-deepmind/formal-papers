@@ -34,6 +34,11 @@ arbitrary commutative ring `R`.
   `PermAlgebra.rightProj_coboundary_nonsymm_witness`,
   `PermAlgebra.rightProj_symm_not_isPermYBESolution`,
   `PermAlgebra.rightProj_oOperator_semidirect_witness`.
+
+## References
+
+* Tianshui Ma, Feiyan Song, *Admissible Yang-Baxter equation for Nijenhuis perm algebras*,
+  arXiv:2410.07496 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

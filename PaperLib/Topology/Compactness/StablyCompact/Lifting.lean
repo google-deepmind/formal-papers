@@ -58,6 +58,8 @@ $I^{\mathrm{op}}$).
 - A. Carboni and P. T. Johnstone, *Connected limits, familial representability and Artin glueing*,
   Mathematical Structures in Computer Science **5** (1995), no. 4, 441–459,
   DOI: 10.1017/s0960129500001183.
+* Jean Goubault-Larrecq, *A Few Projective Classes of (Non-Hausdorff) Topological Spaces*,
+  arXiv:2404.18614 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -644,23 +646,23 @@ private def restrictConeToOpen {J : Type v} [Category.{w} J] [IsConnected J]
     { app := fun j ↦
         _root_.TopCat.ofHom
           { toFun := fun v ↦
-              unliftElem (coneApp s j v.1) ((mem_coneOpen_iff s j j₀).mpr v.2)
+              unliftElem (coneApp s j v.val) ((mem_coneOpen_iff s j j₀).mpr v.property)
             continuous_toFun := by
               refine TopLift.isOpenEmbedding_up.isInducing.continuous_iff.mpr ?_
               have hcomp :
                   (TopLift.up ∘ fun v : ↥(coneOpen s j₀) ↦
-                    unliftElem (coneApp s j v.1) ((mem_coneOpen_iff s j j₀).mpr v.2)) =
-                    fun v ↦ coneApp s j v.1 := by
+                    unliftElem (coneApp s j v.val) ((mem_coneOpen_iff s j j₀).mpr v.property)) =
+                    fun v ↦ coneApp s j v.val := by
                 funext v
                 exact up_unliftElem _ _
               rw [hcomp]
-              exact (coneApp s j).continuous.comp continuous_subtype_val }
+              exact (coneApp s j).continuous.comp continuous_subtypeVal }
       naturality := fun j₁ j₂ φ ↦ by
         ext v
         apply TopLift.up_injective
         dsimp
         rw [← TopLift.map_up, up_unliftElem, up_unliftElem]
-        exact (coneApp_w s φ v.1).symm }
+        exact (coneApp_w s φ v.val).symm }
 
 private lemma continuous_extendByBot {Y X : Type u} [TopologicalSpace Y] [TopologicalSpace X]
     {V : Set Y} (hV : IsOpen V) [DecidablePred (· ∈ V)] {g : ↥V → X} (hg : Continuous g) :
@@ -736,26 +738,26 @@ instance instPreservesLimitLiftFunctor {J : Type v} [Category.{w} J] [IsConnecte
               rw [← hm₀, TopLift.map_mem_range_up_iff]
             let mV : _root_.TopCat.of ↥(coneOpen s j₀) ⟶ c.pt :=
               _root_.TopCat.ofHom
-                { toFun := fun v ↦ unliftElem (mHom v.1) ((hm_mem v.1).mpr v.2)
+                { toFun := fun v ↦ unliftElem (mHom v.val) ((hm_mem v.val).mpr v.property)
                   continuous_toFun := by
                     refine TopLift.isOpenEmbedding_up.isInducing.continuous_iff.mpr ?_
                     have hcomp :
                         (TopLift.up ∘ fun v : ↥(coneOpen s j₀) ↦
-                          unliftElem (mHom v.1) ((hm_mem v.1).mpr v.2)) =
-                          fun v ↦ mHom v.1 := by
+                          unliftElem (mHom v.val) ((hm_mem v.val).mpr v.property)) =
+                          fun v ↦ mHom v.val := by
                       funext v
                       exact up_unliftElem _ _
                     rw [hcomp]
-                    exact mHom.continuous.comp continuous_subtype_val }
+                    exact mHom.continuous.comp continuous_subtypeVal }
             have hmV_eq_g : mV = g := by
               refine hc.uniq (restrictConeToOpen s j₀) mV fun j ↦ ?_
               ext v
               apply TopLift.up_injective
-              have hmj : TopLift.map (c.π.app j) (mHom v.1) = coneApp s j v.1 :=
-                ConcreteCategory.congr_hom (hm j) v.1
-              have hup_mV : TopLift.up (mV v) = mHom v.1 := up_unliftElem _ _
+              have hmj : TopLift.map (c.π.app j) (mHom v.val) = coneApp s j v.val :=
+                ConcreteCategory.congr_hom (hm j) v.val
+              have hup_mV : TopLift.up (mV v) = mHom v.val := up_unliftElem _ _
               have hup_res :
-                  TopLift.up ((restrictConeToOpen s j₀).π.app j v) = coneApp s j v.1 :=
+                  TopLift.up ((restrictConeToOpen s j₀).π.app j v) = coneApp s j v.val :=
                 up_unliftElem _ _
               change TopLift.up (c.π.app j (mV v)) =
                 TopLift.up ((restrictConeToOpen s j₀).π.app j v)

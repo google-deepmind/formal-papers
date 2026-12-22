@@ -660,12 +660,12 @@ private lemma piSplit_toReal {ι α : Type*} [Fintype ι] [DecidableEq ι] (μ :
   have hi : eqv (a, rest) i = a := by simp [eqv]
   rw [hi]; congr 1; rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
   let esub : ↥(Finset.univ.erase i) ≃ {k : ι // k ≠ i} :=
-    { toFun := fun k ↦ ⟨k.1, (Finset.mem_erase.mp k.2).1⟩
-      invFun := fun k ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩⟩
+    { toFun := fun k ↦ ⟨k.val, (Finset.mem_erase.mp k.property).1⟩
+      invFun := fun k ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [← esub.symm.prod_comp]; refine Finset.prod_congr rfl fun k _ ↦ ?_
-  have hk : eqv (a, rest) k.1 = rest k := by simp [eqv, k.2]
-  change (μ (eqv (a, rest) k.1)).toReal = (μ (rest k)).toReal; rw [hk]
+  have hk : eqv (a, rest) k.val = rest k := by simp [eqv, k.property]
+  change (μ (eqv (a, rest) k.val)).toReal = (μ (rest k)).toReal; rw [hk]
 
 private lemma sum_pi_eval_mul {α : Type*} [Fintype α] (n : ℕ) (μ : PMF α) (g : α → ℝ) (i : Fin n) :
     (∑ w : Fin n → α, (PMF.pi (fun _ : Fin n ↦ μ) w).toReal * g (w i)) =

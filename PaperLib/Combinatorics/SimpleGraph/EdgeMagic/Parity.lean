@@ -25,6 +25,11 @@ non-super-edge-magic witnesses $K_5$ and $C_6$.
   \pmod 4$ edges, every vertex of degree $4$).
 - `SimpleGraph.not_isSuperEdgeMagic_cycleGraph_six`: concrete witness $C_6$ ($6 \equiv 2 \pmod 4$
   edges, every vertex of degree $2$).
+
+## References
+
+* Rikio Ichishima, Francesc A. Muntaner-Batle, *On the super edge-magicness of graphs with a
+  specific degree sequence*, arXiv:2308.10661 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

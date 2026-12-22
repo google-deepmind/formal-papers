@@ -33,6 +33,11 @@ laws in `robinsonQLt`, and transfers $\Delta_0$-absoluteness and $\Sigma_1$-comp
   `provable_numeralTerm_*`, `relMap_*`, `arithToStrictTerm`, `arithToStrictBoundedFormula`,
   `realize_arithToStrict_isOrderDelta0_evalNumeral_iff`,
   `realize_arithToStrict_isOrderSigma1_evalNumeral`.
+
+## References
+
+* Saeed Salehi, *A Reunion of Gödel, Tarski, Carnap, and Rosser* (`A Reunion of Godel, Tarski,
+  Carnap, and Rosser`)*, arXiv:2210.04502 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1055,9 +1060,9 @@ theorem relMap_lt_evalNumeral_iff (x : M) (n : ℕ) :
 
 theorem relMap_lt_evalNumeral_iff_fin (x : M) (n : ℕ) :
     RelMap (ltSymb : Language.strictArithmetic.Relations 2) ![x, evalNumeral M n] ↔
-      ∃ i : Fin n, x = evalNumeral M i.1 := by
+      ∃ i : Fin n, x = evalNumeral M i.val := by
   rw [relMap_lt_evalNumeral_iff]
-  exact ⟨fun ⟨k, hk, h⟩ ↦ ⟨⟨k, hk⟩, h⟩, fun ⟨i, h⟩ ↦ ⟨i.1, i.isLt, h⟩⟩
+  exact ⟨fun ⟨k, hk, h⟩ ↦ ⟨⟨k, hk⟩, h⟩, fun ⟨i, h⟩ ↦ ⟨i.val, i.isLt, h⟩⟩
 
 theorem relMap_le_evalNumeral_iff (x : M) (n : ℕ) :
     (RelMap (ltSymb : Language.strictArithmetic.Relations 2) ![x, evalNumeral M n] ∨

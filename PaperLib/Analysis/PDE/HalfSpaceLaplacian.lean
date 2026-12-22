@@ -7,13 +7,16 @@ module
 
 public import PaperLib.Analysis.EllipticPDE.HalfSpaceReflection
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.PDE.Regularity.Hessian.MeanOscillation
 import TauCeti.Analysis.SpecificLimits.DecayIteration
 import TauCeti.MeasureTheory.Function.Campanato
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -1227,14 +1230,6 @@ theorem exists_holderOnWith_iteratedFDeriv_two_halfSpace_of_laplacian {n : ℕ}
         rw [← closedBall_sdiff_ball]
         exact ⟨hy.1.1, fun hb => hy.2 ⟨hb, hy.1.2⟩⟩
       exact hsp
-    have hmeas_pos : μH (closedBall x r) ≠ 0 := by
-      have hdens := volume_closedBall_inter_halfSpace_ge hx (r := r)
-      have hpos : (0 : ℝ≥0∞) < ((2⁻¹ : ℝ≥0) : ℝ≥0∞) * volume (closedBall x r) :=
-        ENNReal.mul_pos (by simp) (measure_closedBall_pos volume x hr).ne'
-      have heq : μH (closedBall x r) = volume (closedBall x r ∩ halfSpace n) :=
-        Measure.restrict_apply measurableSet_closedBall
-      rw [heq]
-      exact (hpos.trans_le hdens).ne'
     have hmeas_fin : μH (closedBall x r) ≠ ⊤ :=
       (lt_of_le_of_lt (Measure.restrict_apply_le _ _) measure_closedBall_lt_top).ne
     have hmeas_ge : (2⁻¹ : ℝ) * (volB1 * r ^ (n + 1)) ≤ μH.real (closedBall x r) := by
@@ -1254,9 +1249,7 @@ theorem exists_holderOnWith_iteratedFDeriv_two_halfSpace_of_laplacian {n : ℕ}
         hw (fun y hy => (hbound y hy).2.2)
     have hHw_cl : MemLp Hw 2 (μH.restrict (closedBall x r)) := by rwa [hcl_eq_ball]
     let m_avg := ⨍ z in closedBall x r, Hw z ∂μH
-    have hsq := sq_setAverage_norm_le_setAverage_norm_sq hmeas_pos hmeas_fin
-      ((hHw_cl.integrableOn_of_subset one_le_two subset_rfl hmeas_fin).sub
-        (integrableOn_const (C := m_avg) hmeas_fin))
+    have hsq := sq_setAverage_norm_le_setAverage_norm_sq
       (hHw_cl.integrableOn_norm_sub_sq_of_subset subset_rfl hmeas_fin m_avg)
     have havg_eq : ⨍ z in closedBall x r, Hw z ∂μH =
         ⨍ z in ball x r ∩ halfSpace n, Hw z ∂volume := by

@@ -32,6 +32,11 @@ center-valued traces on Type $\mathrm{I}_n$ algebras.
   `VonNeumannAlgebra.IsTypeIn.exists_isCenterValuedTrace`,
   `VonNeumannAlgebra.IsTypeIn.isFinite`,
   `VonNeumannAlgebra.IsProperlyInfinite.hasNoTypeIFiniteSummand`.
+
+## References
+
+* B V Rajarama Bhat, Soumyashant Nayak, P Shankar, *On products of symmetries in von Neumann
+  algebras*, arXiv:2204.00009 (2022) (source licensed under CC BY 4.0).
 -/
 
 open scoped ComplexOrder ENNReal InnerProductSpace Matrix
@@ -52,44 +57,51 @@ matrix von Neumann algebra `matrixVNA M n` acting on $H^n$. -/
 @[expose] noncomputable def cstarMatrixEquivMatrixVNA (M : VonNeumannAlgebra H) (n : ℕ) :
     CStarMatrix (Fin n) (Fin n) M ≃⋆ₐ[ℂ] matrixVNA M n where
   toFun A :=
-    ⟨matrixOp fun i j ↦ (A i j : H →L[ℂ] H),
+    ⟨ContinuousLinearMap.ofPiLpEntries fun i j ↦ (A i j : H →L[ℂ] H),
       mem_matrixVNA_iff.mpr fun i j ↦ by
-        rw [piLpEntry_matrixOp]; exact (A i j).2⟩
-  invFun T := CStarMatrix.ofMatrix fun i j ↦ ⟨T.1.piLpEntry i j, mem_matrixVNA_iff.mp T.2 i j⟩
+        rw [ContinuousLinearMap.piLpEntry_ofPiLpEntries]; exact (A i j).property⟩
+  invFun T := CStarMatrix.ofMatrix fun i j ↦ ⟨T.val.piLpEntry i j, mem_matrixVNA_iff.mp T.property
+      i j⟩
   left_inv A := by
     refine CStarMatrix.ext fun i j ↦ Subtype.ext ?_
-    change (matrixOp fun a b ↦ (A a b : H →L[ℂ] H)).piLpEntry i j = (A i j : H →L[ℂ] H)
-    exact piLpEntry_matrixOp (fun a b ↦ (A a b : H →L[ℂ] H)) i j
-  right_inv T := Subtype.ext (matrixOp_piLpEntry T.1)
-  map_mul' A B := Subtype.ext <| by
-    change matrixOp (fun i j ↦ ((A * B) i j : H →L[ℂ] H)) =
-      matrixOp (fun i j ↦ (A i j : H →L[ℂ] H)) * matrixOp (fun i j ↦ (B i j : H →L[ℂ] H))
-    rw [← matrixOp_mul]
-    congr 1; funext i j
+    change (ContinuousLinearMap.ofPiLpEntries fun a b ↦ (A a b : H →L[ℂ] H)).piLpEntry i j =
+      (A i j : H →L[ℂ] H)
+    exact ContinuousLinearMap.piLpEntry_ofPiLpEntries (fun a b ↦ (A a b : H →L[ℂ] H)) i j
+  right_inv T := Subtype.ext (ContinuousLinearMap.ofPiLpEntries_piLpEntry T.val)
+  map_mul' A B := Subtype.ext <| ContinuousLinearMap.ext_piLpEntry fun i j ↦ by
+    change (ContinuousLinearMap.ofPiLpEntries fun a b ↦ ((A * B) a b : H →L[ℂ] H)).piLpEntry i j =
+      ((ContinuousLinearMap.ofPiLpEntries fun a b ↦ (A a b : H →L[ℂ] H)) *
+        (ContinuousLinearMap.ofPiLpEntries fun a b ↦ (B a b : H →L[ℂ] H))).piLpEntry i j
+    rw [ContinuousLinearMap.piLpEntry_ofPiLpEntries, ContinuousLinearMap.piLpEntry_mul]
+    simp_rw [ContinuousLinearMap.piLpEntry_ofPiLpEntries]
     rw [CStarMatrix.mul_apply]
-    change M.toStarSubalgebra.subtype (∑ k : Fin n, A i k * B k j) =
-      ∑ k : Fin n, M.toStarSubalgebra.subtype (A i k * B k j)
     exact map_sum M.toStarSubalgebra.subtype (fun k ↦ A i k * B k j) Finset.univ
-  map_add' A B := Subtype.ext <| by
-    change matrixOp (fun i j ↦ ((A + B) i j : H →L[ℂ] H)) =
-      matrixOp (fun i j ↦ (A i j : H →L[ℂ] H)) + matrixOp (fun i j ↦ (B i j : H →L[ℂ] H))
-    rw [← matrixOp_add]; rfl
-  map_smul' c A := Subtype.ext <| by
-    change matrixOp (fun i j ↦ ((c • A) i j : H →L[ℂ] H)) =
-      c • matrixOp (fun i j ↦ (A i j : H →L[ℂ] H))
-    rw [← matrixOp_smul]; rfl
-  map_star' A := Subtype.ext <| by
-    change matrixOp (fun i j ↦ ((star A) i j : H →L[ℂ] H)) =
-      star (matrixOp fun i j ↦ (A i j : H →L[ℂ] H))
-    rw [← matrixOp_star]
-    congr 1
+  map_add' A B := Subtype.ext <| ContinuousLinearMap.ext_piLpEntry fun i j ↦ by
+    change (ContinuousLinearMap.ofPiLpEntries fun a b ↦ ((A + B) a b : H →L[ℂ] H)).piLpEntry i j =
+      ((ContinuousLinearMap.ofPiLpEntries fun a b ↦ (A a b : H →L[ℂ] H)) +
+        (ContinuousLinearMap.ofPiLpEntries fun a b ↦ (B a b : H →L[ℂ] H))).piLpEntry i j
+    rw [ContinuousLinearMap.piLpEntry_ofPiLpEntries, ContinuousLinearMap.piLpEntry_add,
+      ContinuousLinearMap.piLpEntry_ofPiLpEntries, ContinuousLinearMap.piLpEntry_ofPiLpEntries]
+    rfl
+  map_smul' c A := Subtype.ext <| ContinuousLinearMap.ext_piLpEntry fun i j ↦ by
+    change (ContinuousLinearMap.ofPiLpEntries fun a b ↦ ((c • A) a b : H →L[ℂ] H)).piLpEntry i j =
+      (c • ContinuousLinearMap.ofPiLpEntries fun a b ↦ (A a b : H →L[ℂ] H)).piLpEntry i j
+    rw [ContinuousLinearMap.piLpEntry_ofPiLpEntries, ContinuousLinearMap.piLpEntry_smul,
+      ContinuousLinearMap.piLpEntry_ofPiLpEntries]
+    rfl
+  map_star' A := Subtype.ext <| ContinuousLinearMap.ext_piLpEntry fun i j ↦ by
+    change (ContinuousLinearMap.ofPiLpEntries fun a b ↦ ((star A) a b : H →L[ℂ] H)).piLpEntry i j =
+      (star (ContinuousLinearMap.ofPiLpEntries fun a b ↦ (A a b : H →L[ℂ] H))).piLpEntry i j
+    rw [ContinuousLinearMap.piLpEntry_ofPiLpEntries, ContinuousLinearMap.piLpEntry_star,
+      ContinuousLinearMap.piLpEntry_ofPiLpEntries]
+    rfl
 
 /-- Matrix entries of `cstarMatrixEquivMatrixVNA M n A` match the entries of `A`. -/
 @[simp, grind =] theorem piLpEntry_cstarMatrixEquivMatrixVNA_apply (M : VonNeumannAlgebra H)
     (n : ℕ) (A : CStarMatrix (Fin n) (Fin n) M) (i j : Fin n) :
     ((cstarMatrixEquivMatrixVNA M n A : matrixVNA M n) :
         Hn H n →L[ℂ] Hn H n).piLpEntry i j = (A i j : H →L[ℂ] H) :=
-  piLpEntry_matrixOp (fun i j ↦ (A i j : H →L[ℂ] H)) i j
+  ContinuousLinearMap.piLpEntry_ofPiLpEntries (fun i j ↦ (A i j : H →L[ℂ] H)) i j
 
 /-- Entrywise evaluation of `(cstarMatrixEquivMatrixVNA M n).symm`. -/
 @[simp, grind =] theorem cstarMatrixEquivMatrixVNA_symm_apply (M : VonNeumannAlgebra H) (n : ℕ)
@@ -99,10 +111,10 @@ matrix von Neumann algebra `matrixVNA M n` acting on $H^n$. -/
 
 private lemma liftCornerOp_compressOp_matrixUnit {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 < n)
     {V : Fin n → Fin n → M} (hV : IsMatrixUnitSystem V) (a : M) (i j : Fin n) :
-    liftCornerOp (V ⟨0, hn⟩ ⟨0, hn⟩).1
-      (compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).1 (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).1) =
-      (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).1 := by
-  have he0 : IsStarProjection (V ⟨0, hn⟩ ⟨0, hn⟩).1 :=
+    liftCornerOp (V ⟨0, hn⟩ ⟨0, hn⟩).val
+      (compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).val (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).val) =
+      (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).val := by
+  have he0 : IsStarProjection (V ⟨0, hn⟩ ⟨0, hn⟩).val :=
     isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩)
   have hmul := (isMatrixUnitSystem_iff V).mp hV
   rw [liftCornerOp_compressOp he0]
@@ -110,25 +122,25 @@ private lemma liftCornerOp_compressOp_matrixUnit {M : VonNeumannAlgebra H} {n : 
     simpa using hmul.2.1 ⟨0, hn⟩ ⟨0, hn⟩ ⟨0, hn⟩ i
   have hR : V j ⟨0, hn⟩ * V ⟨0, hn⟩ ⟨0, hn⟩ = V j ⟨0, hn⟩ := by
     simpa using hmul.2.1 j ⟨0, hn⟩ ⟨0, hn⟩ ⟨0, hn⟩
-  calc (V ⟨0, hn⟩ ⟨0, hn⟩).1 * (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).1 * (V ⟨0, hn⟩ ⟨0, hn⟩).1
-      = ((V ⟨0, hn⟩ ⟨0, hn⟩ * V ⟨0, hn⟩ i) * a * (V j ⟨0, hn⟩ * V ⟨0, hn⟩ ⟨0, hn⟩)).1 := by
+  calc (V ⟨0, hn⟩ ⟨0, hn⟩).val * (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).val * (V ⟨0, hn⟩ ⟨0, hn⟩).val
+      = ((V ⟨0, hn⟩ ⟨0, hn⟩ * V ⟨0, hn⟩ i) * a * (V j ⟨0, hn⟩ * V ⟨0, hn⟩ ⟨0, hn⟩)).val := by
         simp [mul_assoc]
-    _ = (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).1 := by rw [hL, hR]
+    _ = (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).val := by rw [hL, hR]
 
 private noncomputable def matrixUnitsToFun {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 < n)
     {V : Fin n → Fin n → M} (hV : IsMatrixUnitSystem V) (a : M) :
     CStarMatrix (Fin n) (Fin n)
-      (cornerVonNeumannAlgebra M (V ⟨0, hn⟩ ⟨0, hn⟩).2
+      (cornerVonNeumannAlgebra M (V ⟨0, hn⟩ ⟨0, hn⟩).property
         (isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩))) :=
   CStarMatrix.ofMatrix fun i j ↦
-    ⟨compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).1 (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).1,
-      compressOp_mem_cornerVonNeumannAlgebra (V ⟨0, hn⟩ ⟨0, hn⟩).2
+    ⟨compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).val (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).val,
+      compressOp_mem_cornerVonNeumannAlgebra (V ⟨0, hn⟩ ⟨0, hn⟩).property
         (isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩))
-        (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).2⟩
+        (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).property⟩
 
 private lemma cornerEmbed_matrixUnitsToFun {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 < n)
     {V : Fin n → Fin n → M} (hV : IsMatrixUnitSystem V) (a : M) (i j : Fin n) :
-    cornerEmbed M (V ⟨0, hn⟩ ⟨0, hn⟩).2
+    cornerEmbed M (V ⟨0, hn⟩ ⟨0, hn⟩).property
         (isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩))
         (matrixUnitsToFun hn hV a i j) =
       V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩ :=
@@ -138,16 +150,16 @@ private lemma matrixUnitsToFun_add {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 <
     {V : Fin n → Fin n → M} (hV : IsMatrixUnitSystem V) (a b : M) :
     matrixUnitsToFun hn hV (a + b) = matrixUnitsToFun hn hV a + matrixUnitsToFun hn hV b := by
   refine CStarMatrix.ext fun i j ↦ ?_
-  apply cornerEmbed_injective M (V ⟨0, hn⟩ ⟨0, hn⟩).2
+  apply cornerEmbed_injective M (V ⟨0, hn⟩ ⟨0, hn⟩).property
     (isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩))
   apply Subtype.ext
   have h1 := liftCornerOp_compressOp_matrixUnit hn hV (a + b) i j
   have h2 := liftCornerOp_compressOp_matrixUnit hn hV a i j
   have h3 := liftCornerOp_compressOp_matrixUnit hn hV b i j
   let e0 := V ⟨0, hn⟩ ⟨0, hn⟩
-  change liftCornerOp e0.1 (compressOp e0.1 (V ⟨0, hn⟩ i * (a + b) * V j ⟨0, hn⟩).1) =
-    liftCornerOp e0.1 (compressOp e0.1 (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).1 +
-      compressOp e0.1 (V ⟨0, hn⟩ i * b * V j ⟨0, hn⟩).1)
+  change liftCornerOp e0.val (compressOp e0.val (V ⟨0, hn⟩ i * (a + b) * V j ⟨0, hn⟩).val) =
+    liftCornerOp e0.val (compressOp e0.val (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).val +
+      compressOp e0.val (V ⟨0, hn⟩ i * b * V j ⟨0, hn⟩).val)
   rw [liftCornerOp_add, h1, h2, h3]
   have heq : V ⟨0, hn⟩ i * (a + b) * V j ⟨0, hn⟩ =
       V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩ + V ⟨0, hn⟩ i * b * V j ⟨0, hn⟩ := by
@@ -158,14 +170,14 @@ private lemma matrixUnitsToFun_smul {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 
     {V : Fin n → Fin n → M} (hV : IsMatrixUnitSystem V) (c : ℂ) (a : M) :
     matrixUnitsToFun hn hV (c • a) = c • matrixUnitsToFun hn hV a := by
   refine CStarMatrix.ext fun i j ↦ ?_
-  apply cornerEmbed_injective M (V ⟨0, hn⟩ ⟨0, hn⟩).2
+  apply cornerEmbed_injective M (V ⟨0, hn⟩ ⟨0, hn⟩).property
     (isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩))
   apply Subtype.ext
   have h1 := liftCornerOp_compressOp_matrixUnit hn hV (c • a) i j
   have h2 := liftCornerOp_compressOp_matrixUnit hn hV a i j
   let e0 := V ⟨0, hn⟩ ⟨0, hn⟩
-  change liftCornerOp e0.1 (compressOp e0.1 (V ⟨0, hn⟩ i * (c • a) * V j ⟨0, hn⟩).1) =
-    liftCornerOp e0.1 (c • compressOp e0.1 (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).1)
+  change liftCornerOp e0.val (compressOp e0.val (V ⟨0, hn⟩ i * (c • a) * V j ⟨0, hn⟩).val) =
+    liftCornerOp e0.val (c • compressOp e0.val (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).val)
   rw [liftCornerOp_smul, h1, h2]
   have heq : V ⟨0, hn⟩ i * (c • a) * V j ⟨0, hn⟩ = c • (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩) := by
     rw [mul_smul_comm, smul_mul_assoc]
@@ -176,14 +188,14 @@ private lemma matrixUnitsToFun_star {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 
     matrixUnitsToFun hn hV (star a) = star (matrixUnitsToFun hn hV a) := by
   have hV_spec := (isMatrixUnitSystem_iff V).mp hV
   refine CStarMatrix.ext fun i j ↦ ?_
-  apply cornerEmbed_injective M (V ⟨0, hn⟩ ⟨0, hn⟩).2
+  apply cornerEmbed_injective M (V ⟨0, hn⟩ ⟨0, hn⟩).property
     (isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩))
   apply Subtype.ext
   have h1 := liftCornerOp_compressOp_matrixUnit hn hV (star a) i j
   have h2 := liftCornerOp_compressOp_matrixUnit hn hV a j i
   let e0 := V ⟨0, hn⟩ ⟨0, hn⟩
-  change liftCornerOp e0.1 (compressOp e0.1 (V ⟨0, hn⟩ i * star a * V j ⟨0, hn⟩).1) =
-    liftCornerOp e0.1 (star (compressOp e0.1 (V ⟨0, hn⟩ j * a * V i ⟨0, hn⟩).1))
+  change liftCornerOp e0.val (compressOp e0.val (V ⟨0, hn⟩ i * star a * V j ⟨0, hn⟩).val) =
+    liftCornerOp e0.val (star (compressOp e0.val (V ⟨0, hn⟩ j * a * V i ⟨0, hn⟩).val))
   rw [liftCornerOp_star, h1, h2]
   have hstar : star (V ⟨0, hn⟩ j * a * V i ⟨0, hn⟩) =
       V ⟨0, hn⟩ i * star a * V j ⟨0, hn⟩ := by
@@ -197,22 +209,22 @@ private lemma matrixUnitsToFun_mul {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 <
   let i0 : Fin n := ⟨0, hn⟩
   let e0 := V i0 i0
   let he0 := isStarProjection_coe (hV.isStarProjection_diag i0)
-  let emb := cornerEmbed M e0.2 he0
+  let emb := cornerEmbed M e0.property he0
   refine CStarMatrix.ext fun i j ↦ ?_
-  apply cornerEmbed_injective M e0.2 he0
+  apply cornerEmbed_injective M e0.property he0
   apply Subtype.ext
-  have h1 : (emb (matrixUnitsToFun hn hV (a * b) i j)).1 =
-      (V i0 i * (a * b) * V j i0).1 :=
+  have h1 : (emb (matrixUnitsToFun hn hV (a * b) i j)).val =
+      (V i0 i * (a * b) * V j i0).val :=
     liftCornerOp_compressOp_matrixUnit hn hV (a * b) i j
   have hterm : ∀ k : Fin n,
-      (emb (matrixUnitsToFun hn hV a i k * matrixUnitsToFun hn hV b k j)).1 =
-        (V i0 i * a * V k k * b * V j i0).1 := fun k ↦ by
-    change liftCornerOp e0.1 ((matrixUnitsToFun hn hV a i k).1 *
-        (matrixUnitsToFun hn hV b k j).1) = (V i0 i * a * V k k * b * V j i0).1
+      (emb (matrixUnitsToFun hn hV a i k * matrixUnitsToFun hn hV b k j)).val =
+        (V i0 i * a * V k k * b * V j i0).val := fun k ↦ by
+    change liftCornerOp e0.val ((matrixUnitsToFun hn hV a i k).val *
+        (matrixUnitsToFun hn hV b k j).val) = (V i0 i * a * V k k * b * V j i0).val
     rw [liftCornerOp_mul]
-    have ha : liftCornerOp e0.1 (matrixUnitsToFun hn hV a i k).1 = (V i0 i * a * V k i0).1 :=
+    have ha : liftCornerOp e0.val (matrixUnitsToFun hn hV a i k).val = (V i0 i * a * V k i0).val :=
       liftCornerOp_compressOp_matrixUnit hn hV a i k
-    have hb : liftCornerOp e0.1 (matrixUnitsToFun hn hV b k j).1 = (V i0 k * b * V j i0).1 :=
+    have hb : liftCornerOp e0.val (matrixUnitsToFun hn hV b k j).val = (V i0 k * b * V j i0).val :=
       liftCornerOp_compressOp_matrixUnit hn hV b k j
     rw [ha, hb]
     have hk : V k i0 * V i0 k = V k k := by simpa using hV_spec.2.1 k i0 i0 k
@@ -223,8 +235,8 @@ private lemma matrixUnitsToFun_mul {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 <
         _ = V i0 i * a * V k k * b * V j i0 := by rw [hk]
     exact congrArg Subtype.val heq
   have hrhs_eq :
-      (emb ((matrixUnitsToFun hn hV a * matrixUnitsToFun hn hV b) i j)).1 =
-        ∑ k : Fin n, (emb (matrixUnitsToFun hn hV a i k * matrixUnitsToFun hn hV b k j)).1 := by
+      (emb ((matrixUnitsToFun hn hV a * matrixUnitsToFun hn hV b) i j)).val =
+        ∑ k : Fin n, (emb (matrixUnitsToFun hn hV a i k * matrixUnitsToFun hn hV b k j)).val := by
     have hmul_entry : (matrixUnitsToFun hn hV a * matrixUnitsToFun hn hV b) i j =
         ∑ k : Fin n, matrixUnitsToFun hn hV a i k * matrixUnitsToFun hn hV b k j :=
       CStarMatrix.mul_apply
@@ -241,11 +253,11 @@ private lemma matrixUnitsToFun_mul {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 <
       | @insert x s hx ih => rw [Finset.sum_insert hx, Finset.sum_insert hx, hemb_add, ih]
     rw [hemb_sum Finset.univ]
     exact map_sum M.toStarSubalgebra.subtype _ Finset.univ
-  change (emb (matrixUnitsToFun hn hV (a * b) i j)).1 = _
+  change (emb (matrixUnitsToFun hn hV (a * b) i j)).val = _
   rw [h1, hrhs_eq]
   simp_rw [hterm]
-  have hsum_val : (∑ k : Fin n, V i0 i * a * V k k * b * V j i0 : M).1 =
-      ∑ k : Fin n, (V i0 i * a * V k k * b * V j i0 : M).1 :=
+  have hsum_val : (∑ k : Fin n, V i0 i * a * V k k * b * V j i0 : M).val =
+      ∑ k : Fin n, (V i0 i * a * V k k * b * V j i0 : M).val :=
     map_sum M.toStarSubalgebra.subtype _ Finset.univ
   rw [← hsum_val]
   congr 1
@@ -260,18 +272,18 @@ $n \times n$ matrices over the corner von Neumann algebra $V_{00} M V_{00}$. -/
 noncomputable def matrixUnitsEquivCStarMatrix {M : VonNeumannAlgebra H} {n : ℕ}
     (hn : 0 < n) {V : Fin n → Fin n → M} (hV : IsMatrixUnitSystem V) :
     M ≃⋆ₐ[ℂ] CStarMatrix (Fin n) (Fin n)
-      (cornerVonNeumannAlgebra M (V ⟨0, hn⟩ ⟨0, hn⟩).2
+      (cornerVonNeumannAlgebra M (V ⟨0, hn⟩ ⟨0, hn⟩).property
         (isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩))) :=
   let i0 : Fin n := ⟨0, hn⟩
   let e0 : M := V i0 i0
-  let he0 : IsStarProjection e0.1 := isStarProjection_coe (hV.isStarProjection_diag i0)
+  let he0 : IsStarProjection e0.val := isStarProjection_coe (hV.isStarProjection_diag i0)
   have hV_spec := (isMatrixUnitSystem_iff V).mp hV
   { toFun := matrixUnitsToFun hn hV
     invFun := fun B ↦
-      ∑ i : Fin n, ∑ j : Fin n, V i i0 * cornerEmbed M e0.2 he0 (B i j) * V i0 j
+      ∑ i : Fin n, ∑ j : Fin n, V i i0 * cornerEmbed M e0.property he0 (B i j) * V i0 j
     left_inv := fun a ↦ by
       have hterm : ∀ i j : Fin n,
-          V i i0 * cornerEmbed M e0.2 he0 (matrixUnitsToFun hn hV a i j) * V i0 j =
+          V i i0 * cornerEmbed M e0.property he0 (matrixUnitsToFun hn hV a i j) * V i0 j =
             V i i * a * V j j := fun i j ↦ by
         rw [cornerEmbed_matrixUnitsToFun hn hV a i j]
         have h1 : V i i0 * V i0 i = V i i := by simpa using hV_spec.2.1 i i0 i0 i
@@ -280,7 +292,7 @@ noncomputable def matrixUnitsEquivCStarMatrix {M : VonNeumannAlgebra H} {n : ℕ
             = (V i i0 * V i0 i) * a * (V j i0 * V i0 j) := by simp [mul_assoc]
           _ = V i i * a * V j j := by rw [h1, h2]
       change ∑ i : Fin n, ∑ j : Fin n,
-          V i i0 * cornerEmbed M e0.2 he0 (matrixUnitsToFun hn hV a i j) * V i0 j = a
+          V i i0 * cornerEmbed M e0.property he0 (matrixUnitsToFun hn hV a i j) * V i0 j = a
       simp_rw [hterm]
       calc ∑ i : Fin n, ∑ j : Fin n, V i i * a * V j j
           = ∑ i : Fin n, (V i i * a) * ∑ j : Fin n, V j j := by
@@ -290,34 +302,35 @@ noncomputable def matrixUnitsEquivCStarMatrix {M : VonNeumannAlgebra H} {n : ℕ
         _ = a := by rw [hV_spec.2.2, one_mul, mul_one]
     right_inv := fun B ↦ by
       refine CStarMatrix.ext fun i j ↦ ?_
-      apply cornerEmbed_injective M e0.2 he0
+      apply cornerEmbed_injective M e0.property he0
       let Bsum : M :=
-        ∑ k : Fin n, ∑ l : Fin n, V k i0 * cornerEmbed M e0.2 he0 (B k l) * V i0 l
-      change cornerEmbed M e0.2 he0 (matrixUnitsToFun hn hV Bsum i j) =
-        cornerEmbed M e0.2 he0 (B i j)
+        ∑ k : Fin n, ∑ l : Fin n, V k i0 * cornerEmbed M e0.property he0 (B k l) * V i0 l
+      change cornerEmbed M e0.property he0 (matrixUnitsToFun hn hV Bsum i j) =
+        cornerEmbed M e0.property he0 (B i j)
       rw [cornerEmbed_matrixUnitsToFun hn hV Bsum i j]
       dsimp only [Bsum]
       rw [Finset.mul_sum, Finset.sum_mul]
       have hinner : ∀ k : Fin n,
-          V i0 i * (∑ l : Fin n, V k i0 * cornerEmbed M e0.2 he0 (B k l) * V i0 l) * V j i0 =
-            if k = i then cornerEmbed M e0.2 he0 (B i j) else 0 := fun k ↦ by
+          V i0 i * (∑ l : Fin n, V k i0 * cornerEmbed M e0.property he0 (B k l) * V i0 l) * V j i0 =
+            if k = i then cornerEmbed M e0.property he0 (B i j) else 0 := fun k ↦ by
         rw [Finset.mul_sum, Finset.sum_mul]
         have hterm : ∀ l : Fin n,
-            V i0 i * (V k i0 * cornerEmbed M e0.2 he0 (B k l) * V i0 l) * V j i0 =
-              if k = i ∧ l = j then cornerEmbed M e0.2 he0 (B i j) else 0 := fun l ↦ by
-          calc V i0 i * (V k i0 * cornerEmbed M e0.2 he0 (B k l) * V i0 l) * V j i0
-              = (V i0 i * V k i0) * cornerEmbed M e0.2 he0 (B k l) * (V i0 l * V j i0) := by
+            V i0 i * (V k i0 * cornerEmbed M e0.property he0 (B k l) * V i0 l) * V j i0 =
+              if k = i ∧ l = j then cornerEmbed M e0.property he0 (B i j) else 0 := fun l ↦ by
+          calc V i0 i * (V k i0 * cornerEmbed M e0.property he0 (B k l) * V i0 l) * V j i0
+              = (V i0 i * V k i0) * cornerEmbed M e0.property he0 (B k l) * (V i0 l * V j i0) := by
                 simp [mul_assoc]
-            _ = (if i = k then e0 else 0) * cornerEmbed M e0.2 he0 (B k l) *
+            _ = (if i = k then e0 else 0) * cornerEmbed M e0.property he0 (B k l) *
                   (if l = j then e0 else 0) := by
                 rw [hV_spec.2.1 i0 i k i0, hV_spec.2.1 i0 l j i0]
-            _ = if k = i ∧ l = j then cornerEmbed M e0.2 he0 (B i j) else 0 := by
+            _ = if k = i ∧ l = j then cornerEmbed M e0.property he0 (B i j) else 0 := by
                 by_cases hki : k = i <;> by_cases hlj : l = j
                 · subst hki; subst hlj
                   simp only [ite_true, and_self]
                   apply Subtype.ext
-                  have hlr := mul_liftCornerOp_eq he0 (B k l).1
-                  change e0.1 * liftCornerOp e0.1 (B k l).1 * e0.1 = liftCornerOp e0.1 (B k l).1
+                  have hlr := mul_liftCornerOp_eq he0 (B k l).val
+                  change e0.val * liftCornerOp e0.val (B k l).val * e0.val =
+                      liftCornerOp e0.val (B k l).val
                   rw [hlr.1, hlr.2]
                 · simp [hki, hlj]
                 · simp [hki, Ne.symm hki]
@@ -339,10 +352,10 @@ $V_{0i} a V_{j0}$. -/
 @[simp, grind =] theorem liftCornerOp_matrixUnitsEquivCStarMatrix_apply
     {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 < n) {V : Fin n → Fin n → M}
     (hV : IsMatrixUnitSystem V) (a : M) (i j : Fin n) :
-    liftCornerOp (V ⟨0, hn⟩ ⟨0, hn⟩).1 ((matrixUnitsEquivCStarMatrix hn hV a i j).1) =
-      (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).1 := by
-  change liftCornerOp (V ⟨0, hn⟩ ⟨0, hn⟩).1
-    (compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).1 (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).1) = _
+    liftCornerOp (V ⟨0, hn⟩ ⟨0, hn⟩).val ((matrixUnitsEquivCStarMatrix hn hV a i j).val) =
+      (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).val := by
+  change liftCornerOp (V ⟨0, hn⟩ ⟨0, hn⟩).val
+    (compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).val (V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩).val) = _
   exact liftCornerOp_compressOp_matrixUnit hn hV a i j
 
 /-- Explicit formula for the inverse of `matrixUnitsEquivCStarMatrix`. -/
@@ -350,16 +363,16 @@ $V_{0i} a V_{j0}$. -/
     {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 < n) {V : Fin n → Fin n → M}
     (hV : IsMatrixUnitSystem V)
     (B : CStarMatrix (Fin n) (Fin n)
-      (cornerVonNeumannAlgebra M (V ⟨0, hn⟩ ⟨0, hn⟩).2
+      (cornerVonNeumannAlgebra M (V ⟨0, hn⟩ ⟨0, hn⟩).property
         (isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩)))) :
     (matrixUnitsEquivCStarMatrix hn hV).symm B =
       ∑ i : Fin n, ∑ j : Fin n,
         V i ⟨0, hn⟩ *
-          cornerEmbed M (V ⟨0, hn⟩ ⟨0, hn⟩).2
+          cornerEmbed M (V ⟨0, hn⟩ ⟨0, hn⟩).property
             (isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩)) (B i j) *
           V ⟨0, hn⟩ j := by
   change ∑ i : Fin n, ∑ j : Fin n,
-    V i ⟨0, hn⟩ * cornerEmbed M (V ⟨0, hn⟩ ⟨0, hn⟩).2
+    V i ⟨0, hn⟩ * cornerEmbed M (V ⟨0, hn⟩ ⟨0, hn⟩).property
       (isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩)) (B i j) * V ⟨0, hn⟩ j = _
   rfl
 
@@ -373,9 +386,9 @@ theorem matrixUnitsEquivCStarMatrix_apply_diag_of_commute
   have hV_spec := (isMatrixUnitSystem_iff V).mp hV
   let e0 := V ⟨0, hn⟩ ⟨0, hn⟩
   let he0 := isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩)
-  apply cornerEmbed_injective M e0.2 he0
+  apply cornerEmbed_injective M e0.property he0
   apply Subtype.ext
-  change liftCornerOp e0.1 ((matrixUnitsEquivCStarMatrix hn hV a i j).1) = liftCornerOp e0.1 0
+  change liftCornerOp e0.val ((matrixUnitsEquivCStarMatrix hn hV a i j).val) = liftCornerOp e0.val 0
   rw [liftCornerOp_matrixUnitsEquivCStarMatrix_apply, liftCornerOp_zero]
   have h0 : V ⟨0, hn⟩ i * a * V j ⟨0, hn⟩ = 0 := by
     have hL : V ⟨0, hn⟩ i = V ⟨0, hn⟩ i * V i i := by
@@ -499,30 +512,31 @@ noncomputable def centerEquivAbelianCorner {M : VonNeumannAlgebra H} {n : ℕ} (
     {V : Fin n → Fin n → M} (hV : IsMatrixUnitSystem V)
     (hab : StarProjection.IsAbelianProjection (V ⟨0, hn⟩ ⟨0, hn⟩)) :
     M.center ≃⋆ₐ[ℂ]
-      cornerVonNeumannAlgebra M (V ⟨0, hn⟩ ⟨0, hn⟩).2
+      cornerVonNeumannAlgebra M (V ⟨0, hn⟩ ⟨0, hn⟩).property
         (isStarProjection_coe (hV.isStarProjection_diag ⟨0, hn⟩)) :=
   let i0 : Fin n := ⟨0, hn⟩
   let e0 : M := V i0 i0
-  let he0 : IsStarProjection e0.1 := isStarProjection_coe (hV.isStarProjection_diag i0)
+  let he0 : IsStarProjection e0.val := isStarProjection_coe (hV.isStarProjection_diag i0)
   have hV_spec := (isMatrixUnitSystem_iff V).mp hV
   have hlift_center : ∀ z : M.center,
-      liftCornerOp e0.1 (compressOp e0.1 z.1) = e0.1 * z.1 := fun z ↦ by
+      liftCornerOp e0.val (compressOp e0.val z.val) = e0.val * z.val := fun z ↦ by
     rw [liftCornerOp_compressOp he0]
-    calc e0.1 * z.1 * e0.1 = e0.1 * (z.1 * e0.1) := mul_assoc _ _ _
-      _ = e0.1 * (e0.1 * z.1) := by rw [mul_comm_of_mem_center z.2 e0.2]
-      _ = (e0.1 * e0.1) * z.1 := (mul_assoc _ _ _).symm
-      _ = e0.1 * z.1 := by rw [he0.isIdempotentElem.eq]
-  have hinv_center : ∀ b : cornerVonNeumannAlgebra M e0.2 he0,
-      (∑ i : Fin n, V i i0 * cornerEmbed M e0.2 he0 b * V i0 i : M).1 ∈ M.center := fun b ↦ by
+    calc e0.val * z.val * e0.val = e0.val * (z.val * e0.val) := mul_assoc _ _ _
+      _ = e0.val * (e0.val * z.val) := by rw [mul_comm_of_mem_center z.property e0.property]
+      _ = (e0.val * e0.val) * z.val := (mul_assoc _ _ _).symm
+      _ = e0.val * z.val := by rw [he0.isIdempotentElem.eq]
+  have hinv_center : ∀ b : cornerVonNeumannAlgebra M e0.property he0,
+      (∑ i : Fin n, V i i0 * cornerEmbed M e0.property he0 b * V i0 i : M).val ∈ M.center :=
+          fun b ↦ by
     rw [mem_center_iff]
-    refine ⟨(∑ i : Fin n, V i i0 * cornerEmbed M e0.2 he0 b * V i0 i : M).2, ?_⟩
+    refine ⟨(∑ i : Fin n, V i i0 * cornerEmbed M e0.property he0 b * V i0 i : M).property, ?_⟩
     rw [mem_commutant_iff]
     intro x hx
     let a : M := ⟨x, hx⟩
-    let c : M := cornerEmbed M e0.2 he0 b
+    let c : M := cornerEmbed M e0.property he0 b
     have hc_corner : e0 * c * e0 = c := Subtype.ext <| by
-      have hlr := mul_liftCornerOp_eq he0 b.1
-      change e0.1 * liftCornerOp e0.1 b.1 * e0.1 = liftCornerOp e0.1 b.1
+      have hlr := mul_liftCornerOp_eq he0 b.val
+      change e0.val * liftCornerOp e0.val b.val * e0.val = liftCornerOp e0.val b.val
       rw [hlr.1, hlr.2]
     let z : M := ∑ i : Fin n, V i i0 * c * V i0 i
     have ha_decomp : a = ∑ j : Fin n, ∑ k : Fin n,
@@ -531,13 +545,13 @@ noncomputable def centerEquivAbelianCorner {M : VonNeumannAlgebra H} {n : ℕ} (
       rw [matrixUnitsEquivCStarMatrix_symm_apply] at h
       conv_lhs => rw [← h]
       refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-      have heq : cornerEmbed M e0.2 he0 (matrixUnitsEquivCStarMatrix hn hV a j k) =
+      have heq : cornerEmbed M e0.property he0 (matrixUnitsEquivCStarMatrix hn hV a j k) =
           e0 * (V i0 j * a * V k i0) * e0 := Subtype.ext <| by
-        change liftCornerOp e0.1 ((matrixUnitsEquivCStarMatrix hn hV a j k).1) = _
+        change liftCornerOp e0.val ((matrixUnitsEquivCStarMatrix hn hV a j k).val) = _
         rw [liftCornerOp_matrixUnitsEquivCStarMatrix_apply]
-        have hlr := mul_liftCornerOp_eq he0 (matrixUnitsEquivCStarMatrix hn hV a j k).1
+        have hlr := mul_liftCornerOp_eq he0 (matrixUnitsEquivCStarMatrix hn hV a j k).val
         rw [liftCornerOp_matrixUnitsEquivCStarMatrix_apply] at hlr
-        change (V i0 j * a * V k i0).1 = e0.1 * (V i0 j * a * V k i0).1 * e0.1
+        change (V i0 j * a * V k i0).val = e0.val * (V i0 j * a * V k i0).val * e0.val
         rw [hlr.1, hlr.2]
       rw [heq]
     have hza : z * a = a * z := by
@@ -628,37 +642,44 @@ noncomputable def centerEquivAbelianCorner {M : VonNeumannAlgebra H} {n : ℕ} (
       rw [hcomm_c]
     exact (congrArg Subtype.val hza).symm
   { toFun := fun z ↦
-      ⟨compressOp e0.1 z.1, compressOp_mem_cornerVonNeumannAlgebra e0.2 he0 (M.center_le z.2)⟩
+      ⟨compressOp e0.val z.val, compressOp_mem_cornerVonNeumannAlgebra e0.property he0
+          (M.center_le z.property)⟩
     invFun := fun b ↦
-      ⟨(∑ i : Fin n, V i i0 * cornerEmbed M e0.2 he0 b * V i0 i : M).1, hinv_center b⟩
+      ⟨(∑ i : Fin n, V i i0 * cornerEmbed M e0.property he0 b * V i0 i : M).val, hinv_center b⟩
     left_inv := fun z ↦ Subtype.ext <| by
       have hterm : ∀ i : Fin n,
-          (V i i0 * cornerEmbed M e0.2 he0
-            ⟨compressOp e0.1 z.1,
-              compressOp_mem_cornerVonNeumannAlgebra e0.2 he0 (M.center_le z.2)⟩ * V i0 i).1 =
-            (V i i).1 * z.1 := fun i ↦ by
-        have hlift : (cornerEmbed M e0.2 he0
-            ⟨compressOp e0.1 z.1,
-              compressOp_mem_cornerVonNeumannAlgebra e0.2 he0 (M.center_le z.2)⟩).1 =
-            e0.1 * z.1 := hlift_center z
-        change (V i i0).1 * (cornerEmbed M e0.2 he0 _).1 * (V i0 i).1 = (V i i).1 * z.1
+          (V i i0 * cornerEmbed M e0.property he0
+            ⟨compressOp e0.val z.val,
+              compressOp_mem_cornerVonNeumannAlgebra e0.property he0
+                  (M.center_le z.property)⟩ * V i0 i).val =
+            (V i i).val * z.val := fun i ↦ by
+        have hlift : (cornerEmbed M e0.property he0
+            ⟨compressOp e0.val z.val,
+              compressOp_mem_cornerVonNeumannAlgebra e0.property he0
+                  (M.center_le z.property)⟩).val =
+            e0.val * z.val := hlift_center z
+        change (V i i0).val * (cornerEmbed M e0.property he0 _).val * (V i0 i).val =
+            (V i i).val * z.val
         rw [hlift]
         have h1 : V i i0 * e0 = V i i0 := by simpa using hV_spec.2.1 i i0 i0 i0
         have h2 : V i i0 * V i0 i = V i i := by simpa using hV_spec.2.1 i i0 i0 i
-        calc (V i i0).1 * (e0.1 * z.1) * (V i0 i).1
-            = ((V i i0 * e0).1 * z.1) * (V i0 i).1 := by simp [mul_assoc]
-          _ = (V i i0).1 * (z.1 * (V i0 i).1) := by rw [h1, mul_assoc]
-          _ = (V i i0).1 * ((V i0 i).1 * z.1) := by rw [mul_comm_of_mem_center z.2 (V i0 i).2]
-          _ = (V i i0 * V i0 i).1 * z.1 := by simp [mul_assoc]
-          _ = (V i i).1 * z.1 := by rw [h2]
-      change (∑ i : Fin n, V i i0 * cornerEmbed M e0.2 he0
-        ⟨compressOp e0.1 z.1,
-          compressOp_mem_cornerVonNeumannAlgebra e0.2 he0 (M.center_le z.2)⟩ * V i0 i : M).1 = z.1
-      change M.toStarSubalgebra.subtype (∑ i : Fin n, V i i0 * cornerEmbed M e0.2 he0
-        ⟨compressOp e0.1 z.1,
-          compressOp_mem_cornerVonNeumannAlgebra e0.2 he0 (M.center_le z.2)⟩ * V i0 i) = z.1
+        calc (V i i0).val * (e0.val * z.val) * (V i0 i).val
+            = ((V i i0 * e0).val * z.val) * (V i0 i).val := by simp [mul_assoc]
+          _ = (V i i0).val * (z.val * (V i0 i).val) := by rw [h1, mul_assoc]
+          _ = (V i i0).val * ((V i0 i).val * z.val) := by
+              rw [mul_comm_of_mem_center z.property (V i0 i).property]
+          _ = (V i i0 * V i0 i).val * z.val := by simp [mul_assoc]
+          _ = (V i i).val * z.val := by rw [h2]
+      change (∑ i : Fin n, V i i0 * cornerEmbed M e0.property he0
+        ⟨compressOp e0.val z.val,
+          compressOp_mem_cornerVonNeumannAlgebra e0.property he0
+              (M.center_le z.property)⟩ * V i0 i : M).val = z.val
+      change M.toStarSubalgebra.subtype (∑ i : Fin n, V i i0 * cornerEmbed M e0.property he0
+        ⟨compressOp e0.val z.val,
+          compressOp_mem_cornerVonNeumannAlgebra e0.property he0
+              (M.center_le z.property)⟩ * V i0 i) = z.val
       rw [map_sum M.toStarSubalgebra.subtype]
-      change ∑ i : Fin n, (V i i0 * cornerEmbed M e0.2 he0 _ * V i0 i : M).1 = z.1
+      change ∑ i : Fin n, (V i i0 * cornerEmbed M e0.property he0 _ * V i0 i : M).val = z.val
       simp_rw [hterm]
       have hsum_coe : ∑ i : Fin n, (V i i : H →L[ℂ] H) = ((∑ i : Fin n, V i i : M) : H →L[ℂ] H) :=
         (map_sum M.toStarSubalgebra.subtype (fun i ↦ V i i) Finset.univ).symm
@@ -667,77 +688,79 @@ noncomputable def centerEquivAbelianCorner {M : VonNeumannAlgebra H} {n : ℕ} (
         congrArg Subtype.val hV_spec.2.2
       rw [hsum1, one_mul]
     right_inv := fun b ↦ by
-      apply cornerEmbed_injective M e0.2 he0
+      apply cornerEmbed_injective M e0.property he0
       apply Subtype.ext
-      change liftCornerOp e0.1 (compressOp e0.1
-        (∑ i : Fin n, V i i0 * cornerEmbed M e0.2 he0 b * V i0 i : M).1) =
-        liftCornerOp e0.1 b.1
+      change liftCornerOp e0.val (compressOp e0.val
+        (∑ i : Fin n, V i i0 * cornerEmbed M e0.property he0 b * V i0 i : M).val) =
+        liftCornerOp e0.val b.val
       rw [liftCornerOp_compressOp he0]
-      change (e0 * (∑ i : Fin n, V i i0 * cornerEmbed M e0.2 he0 b * V i0 i) * e0).1 =
-        (cornerEmbed M e0.2 he0 b).1
+      change (e0 * (∑ i : Fin n, V i i0 * cornerEmbed M e0.property he0 b * V i0 i) * e0).val =
+        (cornerEmbed M e0.property he0 b).val
       congr 1
       rw [Finset.mul_sum, Finset.sum_mul]
       have hterm : ∀ i : Fin n,
-          e0 * (V i i0 * cornerEmbed M e0.2 he0 b * V i0 i) * e0 =
-            if i = i0 then cornerEmbed M e0.2 he0 b else 0 := fun i ↦ by
-        calc e0 * (V i i0 * cornerEmbed M e0.2 he0 b * V i0 i) * e0
-            = (e0 * V i i0) * cornerEmbed M e0.2 he0 b * (V i0 i * e0) := by simp [mul_assoc]
-          _ = (if i0 = i then e0 else 0) * cornerEmbed M e0.2 he0 b *
+          e0 * (V i i0 * cornerEmbed M e0.property he0 b * V i0 i) * e0 =
+            if i = i0 then cornerEmbed M e0.property he0 b else 0 := fun i ↦ by
+        calc e0 * (V i i0 * cornerEmbed M e0.property he0 b * V i0 i) * e0
+            = (e0 * V i i0) * cornerEmbed M e0.property he0 b * (V i0 i * e0) := by simp [mul_assoc]
+          _ = (if i0 = i then e0 else 0) * cornerEmbed M e0.property he0 b *
                 (if i = i0 then e0 else 0) := by
               rw [hV_spec.2.1 i0 i0 i i0, hV_spec.2.1 i0 i i0 i0]
-          _ = if i = i0 then cornerEmbed M e0.2 he0 b else 0 := by
+          _ = if i = i0 then cornerEmbed M e0.property he0 b else 0 := by
               by_cases hi : i = i0
               · subst hi
                 simp only [ite_true]
                 apply Subtype.ext
-                have hlr := mul_liftCornerOp_eq he0 b.1
-                change e0.1 * liftCornerOp e0.1 b.1 * e0.1 = liftCornerOp e0.1 b.1
+                have hlr := mul_liftCornerOp_eq he0 b.val
+                change e0.val * liftCornerOp e0.val b.val * e0.val = liftCornerOp e0.val b.val
                 rw [hlr.1, hlr.2]
               · simp [hi, Ne.symm hi]
       simp_rw [hterm]; simp
     map_mul' := fun z₁ z₂ ↦ by
-      apply cornerEmbed_injective M e0.2 he0
+      apply cornerEmbed_injective M e0.property he0
       apply Subtype.ext
-      change liftCornerOp e0.1 (compressOp e0.1 (z₁ * z₂).1) =
-        liftCornerOp e0.1 (compressOp e0.1 z₁.1 * compressOp e0.1 z₂.1)
+      change liftCornerOp e0.val (compressOp e0.val (z₁ * z₂).val) =
+        liftCornerOp e0.val (compressOp e0.val z₁.val * compressOp e0.val z₂.val)
       rw [liftCornerOp_mul, hlift_center (z₁ * z₂), hlift_center z₁, hlift_center z₂]
-      change e0.1 * (z₁.1 * z₂.1) = (e0.1 * z₁.1) * (e0.1 * z₂.1)
-      calc e0.1 * (z₁.1 * z₂.1)
-          = (e0.1 * e0.1) * z₁.1 * z₂.1 := by rw [he0.isIdempotentElem.eq, mul_assoc]
-        _ = e0.1 * (e0.1 * z₁.1) * z₂.1 := by simp only [mul_assoc]
-        _ = e0.1 * (z₁.1 * e0.1) * z₂.1 := by rw [← mul_comm_of_mem_center z₁.2 e0.2]
-        _ = (e0.1 * z₁.1) * (e0.1 * z₂.1) := by simp only [mul_assoc]
+      change e0.val * (z₁.val * z₂.val) = (e0.val * z₁.val) * (e0.val * z₂.val)
+      calc e0.val * (z₁.val * z₂.val)
+          = (e0.val * e0.val) * z₁.val * z₂.val := by rw [he0.isIdempotentElem.eq, mul_assoc]
+        _ = e0.val * (e0.val * z₁.val) * z₂.val := by simp only [mul_assoc]
+        _ = e0.val * (z₁.val * e0.val) * z₂.val := by
+            rw [← mul_comm_of_mem_center z₁.property e0.property]
+        _ = (e0.val * z₁.val) * (e0.val * z₂.val) := by simp only [mul_assoc]
     map_add' := fun z₁ z₂ ↦ by
-      apply cornerEmbed_injective M e0.2 he0
+      apply cornerEmbed_injective M e0.property he0
       apply Subtype.ext
-      change liftCornerOp e0.1 (compressOp e0.1 (z₁ + z₂).1) =
-        liftCornerOp e0.1 (compressOp e0.1 z₁.1 + compressOp e0.1 z₂.1)
+      change liftCornerOp e0.val (compressOp e0.val (z₁ + z₂).val) =
+        liftCornerOp e0.val (compressOp e0.val z₁.val + compressOp e0.val z₂.val)
       rw [liftCornerOp_add, hlift_center (z₁ + z₂), hlift_center z₁, hlift_center z₂]
-      change e0.1 * (z₁.1 + z₂.1) = e0.1 * z₁.1 + e0.1 * z₂.1
+      change e0.val * (z₁.val + z₂.val) = e0.val * z₁.val + e0.val * z₂.val
       rw [mul_add]
     map_smul' := fun c z ↦ by
-      apply cornerEmbed_injective M e0.2 he0
+      apply cornerEmbed_injective M e0.property he0
       apply Subtype.ext
-      change liftCornerOp e0.1 (compressOp e0.1 (c • z).1) =
-        liftCornerOp e0.1 (c • compressOp e0.1 z.1)
+      change liftCornerOp e0.val (compressOp e0.val (c • z).val) =
+        liftCornerOp e0.val (c • compressOp e0.val z.val)
       rw [liftCornerOp_smul, hlift_center (c • z), hlift_center z]
-      change e0.1 * (c • z.1) = c • (e0.1 * z.1)
+      change e0.val * (c • z.val) = c • (e0.val * z.val)
       rw [mul_smul_comm]
     map_star' := fun z ↦ by
-      apply cornerEmbed_injective M e0.2 he0
+      apply cornerEmbed_injective M e0.property he0
       apply Subtype.ext
-      change liftCornerOp e0.1 (compressOp e0.1 (star z).1) =
-        liftCornerOp e0.1 (star (compressOp e0.1 z.1))
+      change liftCornerOp e0.val (compressOp e0.val (star z).val) =
+        liftCornerOp e0.val (star (compressOp e0.val z.val))
       rw [liftCornerOp_star, hlift_center (star z), hlift_center z]
-      change e0.1 * star z.1 = star (e0.1 * z.1)
-      rw [star_mul, he0.isSelfAdjoint.star_eq, mul_comm_of_mem_center (star_mem z.2) e0.2] }
+      change e0.val * star z.val = star (e0.val * z.val)
+      rw [star_mul, he0.isSelfAdjoint.star_eq, mul_comm_of_mem_center
+          (star_mem z.property) e0.property] }
 
 /-- Evaluation of `centerEquivAbelianCorner` on `z : M.center`. -/
 @[simp, grind =] theorem centerEquivAbelianCorner_apply {M : VonNeumannAlgebra H} {n : ℕ}
     (hn : 0 < n) {V : Fin n → Fin n → M} (hV : IsMatrixUnitSystem V)
     (hab : StarProjection.IsAbelianProjection (V ⟨0, hn⟩ ⟨0, hn⟩)) (z : M.center) :
-    (centerEquivAbelianCorner hn hV hab z).1 = compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).1 z.1 := by
-  change compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).1 z.1 = compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).1 z.1
+    (centerEquivAbelianCorner hn hV hab z).val = compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).val z.val := by
+  change compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).val z.val = compressOp (V ⟨0, hn⟩ ⟨0, hn⟩).val z.val
   rfl
 
 private noncomputable def typeInEquivOfMatrixUnits {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 < n)
@@ -750,64 +773,67 @@ private noncomputable def typeInEquivOfMatrixUnits {M : VonNeumannAlgebra H} {n 
 private lemma typeInEquivOfMatrixUnits_mem_center {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 < n)
     {V : Fin n → Fin n → M} (hV : IsMatrixUnitSystem V)
     (hab : StarProjection.IsAbelianProjection (V ⟨0, hn⟩ ⟨0, hn⟩)) (z : M.center) :
-    typeInEquivOfMatrixUnits hn hV hab ⟨z.1, M.center_le z.2⟩ =
+    typeInEquivOfMatrixUnits hn hV hab ⟨z.val, M.center_le z.property⟩ =
       CStarMatrix.ofMatrix (Matrix.diagonal fun _ : Fin n ↦ z) := by
   have hV_spec := (isMatrixUnitSystem_iff V).mp hV
   let i0 : Fin n := ⟨0, hn⟩
   let e0 : M := V i0 i0
-  let he0 : IsStarProjection e0.1 := isStarProjection_coe (hV.isStarProjection_diag i0)
+  let he0 : IsStarProjection e0.val := isStarProjection_coe (hV.isStarProjection_diag i0)
   refine CStarMatrix.ext fun i j ↦ ?_
   apply (centerEquivAbelianCorner hn hV hab).injective
   have hL_eq : centerEquivAbelianCorner hn hV hab
-      (typeInEquivOfMatrixUnits hn hV hab ⟨z.1, M.center_le z.2⟩ i j) =
-      matrixUnitsEquivCStarMatrix hn hV ⟨z.1, M.center_le z.2⟩ i j := by
+      (typeInEquivOfMatrixUnits hn hV hab ⟨z.val, M.center_le z.property⟩ i j) =
+      matrixUnitsEquivCStarMatrix hn hV ⟨z.val, M.center_le z.property⟩ i j := by
     change centerEquivAbelianCorner hn hV hab
         ((centerEquivAbelianCorner hn hV hab).symm
-          (matrixUnitsEquivCStarMatrix hn hV ⟨z.1, M.center_le z.2⟩ i j)) =
-      matrixUnitsEquivCStarMatrix hn hV ⟨z.1, M.center_le z.2⟩ i j
+          (matrixUnitsEquivCStarMatrix hn hV ⟨z.val, M.center_le z.property⟩ i j)) =
+      matrixUnitsEquivCStarMatrix hn hV ⟨z.val, M.center_le z.property⟩ i j
     exact (centerEquivAbelianCorner hn hV hab).apply_symm_apply _
   change centerEquivAbelianCorner hn hV hab
-      (typeInEquivOfMatrixUnits hn hV hab ⟨z.1, M.center_le z.2⟩ i j) =
+      (typeInEquivOfMatrixUnits hn hV hab ⟨z.val, M.center_le z.property⟩ i j) =
     centerEquivAbelianCorner hn hV hab
       (CStarMatrix.ofMatrix (Matrix.diagonal fun _ : Fin n ↦ z) i j)
   rw [hL_eq]
-  apply cornerEmbed_injective M e0.2 he0
+  apply cornerEmbed_injective M e0.property he0
   apply Subtype.ext
-  change liftCornerOp e0.1
-      ((matrixUnitsEquivCStarMatrix hn hV ⟨z.1, M.center_le z.2⟩ i j).1) =
-    liftCornerOp e0.1 ((centerEquivAbelianCorner hn hV hab (if i = j then z else 0)).1)
+  change liftCornerOp e0.val
+      ((matrixUnitsEquivCStarMatrix hn hV ⟨z.val, M.center_le z.property⟩ i j).val) =
+    liftCornerOp e0.val ((centerEquivAbelianCorner hn hV hab (if i = j then z else 0)).val)
   rw [liftCornerOp_matrixUnitsEquivCStarMatrix_apply]
   by_cases hij : i = j
   · subst hij
     simp only [ite_true, centerEquivAbelianCorner_apply]
-    change (V i0 i * ⟨z.1, M.center_le z.2⟩ * V i i0).1 =
-      liftCornerOp e0.1 (compressOp e0.1 z.1)
+    change (V i0 i * ⟨z.val, M.center_le z.property⟩ * V i i0).val =
+      liftCornerOp e0.val (compressOp e0.val z.val)
     rw [liftCornerOp_compressOp he0]
     have hmul : V i0 i * V i i0 = e0 := by simpa using hV_spec.2.1 i0 i i i0
-    have hL_eq' : (V i0 i * ⟨z.1, M.center_le z.2⟩ * V i i0).1 = e0.1 * z.1 := by
-      calc (V i0 i * ⟨z.1, M.center_le z.2⟩ * V i i0).1
-          = (V i0 i).1 * (z.1 * (V i i0).1) := by simp [mul_assoc]
-        _ = (V i0 i).1 * ((V i i0).1 * z.1) := by rw [mul_comm_of_mem_center z.2 (V i i0).2]
-        _ = e0.1 * z.1 := by
+    have hL_eq' : (V i0 i * ⟨z.val, M.center_le z.property⟩ * V i i0).val = e0.val * z.val := by
+      calc (V i0 i * ⟨z.val, M.center_le z.property⟩ * V i i0).val
+          = (V i0 i).val * (z.val * (V i i0).val) := by simp [mul_assoc]
+        _ = (V i0 i).val * ((V i i0).val * z.val) := by
+            rw [mul_comm_of_mem_center z.property (V i i0).property]
+        _ = e0.val * z.val := by
             rw [← mul_assoc]
-            exact congrArg (· * z.1) (congrArg Subtype.val hmul)
+            exact congrArg (· * z.val) (congrArg Subtype.val hmul)
     rw [hL_eq']
-    calc e0.1 * z.1 = (e0.1 * e0.1) * z.1 := by rw [he0.isIdempotentElem.eq]
-      _ = e0.1 * (e0.1 * z.1) := mul_assoc _ _ _
-      _ = e0.1 * (z.1 * e0.1) := by rw [mul_comm_of_mem_center z.2 e0.2]
-      _ = e0.1 * z.1 * e0.1 := (mul_assoc _ _ _).symm
+    calc e0.val * z.val = (e0.val * e0.val) * z.val := by rw [he0.isIdempotentElem.eq]
+      _ = e0.val * (e0.val * z.val) := mul_assoc _ _ _
+      _ = e0.val * (z.val * e0.val) := by rw [mul_comm_of_mem_center z.property e0.property]
+      _ = e0.val * z.val * e0.val := (mul_assoc _ _ _).symm
   · simp only [hij, ite_false]
-    have hcz : (centerEquivAbelianCorner hn hV hab 0 : cornerVonNeumannAlgebra M e0.2 he0) = 0 :=
+    have hcz : (centerEquivAbelianCorner hn hV hab 0 : cornerVonNeumannAlgebra M e0.property he0)
+        = 0 :=
       map_zero (centerEquivAbelianCorner hn hV hab)
     rw [hcz]
-    change (V i0 i * ⟨z.1, M.center_le z.2⟩ * V j i0).1 = liftCornerOp e0.1 0
+    change (V i0 i * ⟨z.val, M.center_le z.property⟩ * V j i0).val = liftCornerOp e0.val 0
     rw [liftCornerOp_zero]
     have hmul : V i0 i * V j i0 = 0 := by simpa [hij] using hV_spec.2.1 i0 i j i0
-    have h0 : V i0 i * ⟨z.1, M.center_le z.2⟩ * V j i0 = 0 := Subtype.ext <| by
-      calc (V i0 i).1 * z.1 * (V j i0).1
-          = (V i0 i).1 * (z.1 * (V j i0).1) := by rw [mul_assoc]
-        _ = (V i0 i).1 * ((V j i0).1 * z.1) := by rw [mul_comm_of_mem_center z.2 (V j i0).2]
-        _ = (V i0 i * V j i0).1 * z.1 := by simp [mul_assoc]
+    have h0 : V i0 i * ⟨z.val, M.center_le z.property⟩ * V j i0 = 0 := Subtype.ext <| by
+      calc (V i0 i).val * z.val * (V j i0).val
+          = (V i0 i).val * (z.val * (V j i0).val) := by rw [mul_assoc]
+        _ = (V i0 i).val * ((V j i0).val * z.val) := by
+            rw [mul_comm_of_mem_center z.property (V j i0).property]
+        _ = (V i0 i * V j i0).val * z.val := by simp [mul_assoc]
         _ = 0 := by rw [hmul]; simp
     exact congrArg Subtype.val h0
 
@@ -834,7 +860,7 @@ theorem IsTypeIn.exists_starAlgEquiv_cstarMatrix_center {M : VonNeumannAlgebra H
 matrix $\mathrm{diag}(z, \dots, z)$. -/
 @[simp, grind =] theorem typeInEquivCStarMatrixCenter_mem_center {M : VonNeumannAlgebra H} {n : ℕ}
     (hM : IsTypeIn M n) (z : M.center) :
-    typeInEquivCStarMatrixCenter hM ⟨z.1, M.center_le z.2⟩ =
+    typeInEquivCStarMatrixCenter hM ⟨z.val, M.center_le z.property⟩ =
       CStarMatrix.ofMatrix (Matrix.diagonal fun _ : Fin n ↦ z) := by
   rw [typeInEquivCStarMatrixCenter]
   exact typeInEquivOfMatrixUnits_mem_center _ _ _ z
@@ -844,7 +870,8 @@ elements. -/
 theorem typeInEquivCStarMatrixCenter_symm_diagonal_const {M : VonNeumannAlgebra H}
     {n : ℕ} (hM : IsTypeIn M n) (z : M.center) :
     (typeInEquivCStarMatrixCenter hM).symm
-      (CStarMatrix.ofMatrix (Matrix.diagonal fun _ : Fin n ↦ z)) = ⟨z.1, M.center_le z.2⟩ := by
+      (CStarMatrix.ofMatrix (Matrix.diagonal fun _ : Fin n ↦ z)) =
+          ⟨z.val, M.center_le z.property⟩ := by
   rw [← typeInEquivCStarMatrixCenter_mem_center hM z, StarAlgEquiv.symm_apply_apply]
 
 /-- The center-valued determinant on a Type $\mathrm{I}_n$ von Neumann algebra, computed via
@@ -892,9 +919,9 @@ theorem centerValuedDet_smul_one {M : VonNeumannAlgebra H} {n : ℕ} (hM : IsTyp
 /-- Central scalar multiplication scales the center-valued determinant by $z^n$. -/
 theorem centerValuedDet_smul_center {M : VonNeumannAlgebra H} {n : ℕ} (hM : IsTypeIn M n)
     (z : M.center) (A : M) :
-    centerValuedDet hM (⟨z.1, M.center_le z.2⟩ * A) = z ^ n * centerValuedDet hM A := by
+    centerValuedDet hM (⟨z.val, M.center_le z.property⟩ * A) = z ^ n * centerValuedDet hM A := by
   rw [centerValuedDet_def, centerValuedDet_def]
-  rw [starAlgEquiv_map_mul (typeInEquivCStarMatrixCenter hM) ⟨z.1, M.center_le z.2⟩ A,
+  rw [starAlgEquiv_map_mul (typeInEquivCStarMatrixCenter hM) ⟨z.val, M.center_le z.property⟩ A,
     typeInEquivCStarMatrixCenter_mem_center, centerMatrixDet_diagonal_const_mul]
 
 /-- The center-valued determinant is invariant under unitary conjugation in `M`. -/
@@ -1002,30 +1029,31 @@ private lemma typeInEquivOfMatrixUnits_symm_diag_coe {M : VonNeumannAlgebra H} {
           (V ⟨0, hn⟩ ⟨0, hn⟩ : H →L[ℂ] H)) * (V ⟨0, hn⟩ k : H →L[ℂ] H) := by
   let i0 : Fin n := ⟨0, hn⟩
   let e0 : M := V i0 i0
-  let he0 : IsStarProjection e0.1 := isStarProjection_coe (hV.isStarProjection_diag i0)
+  let he0 : IsStarProjection e0.val := isStarProjection_coe (hV.isStarProjection_diag i0)
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   let b := matrixUnitsEquivCStarMatrix hn hV x j j
-  have hinv_j : (typeInEquivOfMatrixUnits hn hV hab x j j : M.center).1 =
-      (∑ k : Fin n, V k i0 * cornerEmbed M e0.2 he0 b * V i0 k : M).1 := rfl
-  change (typeInEquivOfMatrixUnits hn hV hab x j j : M.center).1 = _
+  have hinv_j : (typeInEquivOfMatrixUnits hn hV hab x j j : M.center).val =
+      (∑ k : Fin n, V k i0 * cornerEmbed M e0.property he0 b * V i0 k : M).val := rfl
+  change (typeInEquivOfMatrixUnits hn hV hab x j j : M.center).val = _
   rw [hinv_j]
-  change M.toStarSubalgebra.subtype (∑ k : Fin n, V k i0 * cornerEmbed M e0.2 he0 b * V i0 k) = _
+  change M.toStarSubalgebra.subtype
+      (∑ k : Fin n, V k i0 * cornerEmbed M e0.property he0 b * V i0 k) = _
   rw [map_sum M.toStarSubalgebra.subtype]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hlift : (cornerEmbed M e0.2 he0 b : H →L[ℂ] H) =
+  have hlift : (cornerEmbed M e0.property he0 b : H →L[ℂ] H) =
       (V i0 i0 : H →L[ℂ] H) *
         ((V i0 j : H →L[ℂ] H) * (x : H →L[ℂ] H) * (V j i0 : H →L[ℂ] H)) *
         (V i0 i0 : H →L[ℂ] H) := by
     have h0 := liftCornerOp_matrixUnitsEquivCStarMatrix_apply hn hV x j j
-    have hlr := mul_liftCornerOp_eq he0 (matrixUnitsEquivCStarMatrix hn hV x j j).1
-    change liftCornerOp e0.1 ((matrixUnitsEquivCStarMatrix hn hV x j j).1) = _
+    have hlr := mul_liftCornerOp_eq he0 (matrixUnitsEquivCStarMatrix hn hV x j j).val
+    change liftCornerOp e0.val ((matrixUnitsEquivCStarMatrix hn hV x j j).val) = _
     rw [h0] at hlr ⊢
-    change (V i0 j * x * V j i0 : M).1 = (e0 * (V i0 j * x * V j i0) * e0).1
+    change (V i0 j * x * V j i0 : M).val = (e0 * (V i0 j * x * V j i0) * e0).val
     exact congrArg Subtype.val (Subtype.ext (by
-      change (V i0 j * x * V j i0 : M).1 = e0.1 * (V i0 j * x * V j i0 : M).1 * e0.1
+      change (V i0 j * x * V j i0 : M).val = e0.val * (V i0 j * x * V j i0 : M).val * e0.val
       rw [hlr.1, hlr.2]))
-  change (V k i0).1 * (cornerEmbed M e0.2 he0 b).1 * (V i0 k).1 = _
+  change (V k i0).val * (cornerEmbed M e0.property he0 b).val * (V i0 k).val = _
   rw [hlift]
 
 private lemma matrixUnit_triple_norm_le {M : VonNeumannAlgebra H} {n : ℕ} (hn : 0 < n)
@@ -1139,10 +1167,11 @@ theorem IsTypeIn.exists_isCenterValuedTrace {M : VonNeumannAlgebra H} {n : ℕ}
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ mul_comm_center _ _
   · intro z x
-    change ((n : ℂ)⁻¹) • ∑ i : Fin n, φ (⟨z.1, M.center_le z.2⟩ * x) i i =
+    change ((n : ℂ)⁻¹) • ∑ i : Fin n, φ (⟨z.val, M.center_le z.property⟩ * x) i i =
       z * (((n : ℂ)⁻¹) • ∑ i : Fin n, φ x i i)
-    have hdiag : ∀ i : Fin n, φ (⟨z.1, M.center_le z.2⟩ * x) i i = z * φ x i i := fun i ↦ by
-      rw [starAlgEquiv_map_mul φ ⟨z.1, M.center_le z.2⟩ x, hφ_def,
+    have hdiag : ∀ i : Fin n, φ (⟨z.val, M.center_le z.property⟩ * x) i i = z * φ x i i :=
+        fun i ↦ by
+      rw [starAlgEquiv_map_mul φ ⟨z.val, M.center_le z.property⟩ x, hφ_def,
         typeInEquivCStarMatrixCenter_mem_center, CStarMatrix.mul_apply]
       simp [Matrix.diagonal_apply]
     simp_rw [hdiag, ← Finset.mul_sum, mul_smul_comm]
@@ -1231,7 +1260,7 @@ theorem IsTypeIn.exists_isCenterValuedTrace {M : VonNeumannAlgebra H} {n : ℕ}
         have hτdiff : τ q₀ - τ q = τ (q₀ - q) := (map_sub τ q₀ q).symm
         rw [hτdiff]
         change (((n : ℂ)⁻¹ • ∑ j : Fin n, φ (q₀ - q) j j : M.center) : H →L[ℂ] H) = _
-        have hsmul_coe : ((n : ℂ)⁻¹ • ∑ j : Fin n, φ (q₀ - q) j j : M.center).1 =
+        have hsmul_coe : ((n : ℂ)⁻¹ • ∑ j : Fin n, φ (q₀ - q) j j : M.center).val =
             (n : ℂ)⁻¹ • ((∑ j : Fin n, φ (q₀ - q) j j : M.center) : H →L[ℂ] H) := rfl
         have hsum_coe : ((∑ j : Fin n, φ (q₀ - q) j j : M.center) : H →L[ℂ] H) =
             ∑ j : Fin n, ((φ (q₀ - q) j j : M.center) : H →L[ℂ] H) :=
@@ -1321,7 +1350,8 @@ theorem IsTypeIn.exists_isCenterValuedTrace {M : VonNeumannAlgebra H} {n : ℕ}
       _ ≤ (⟪ξ, (c : H →L[ℂ] H) ξ⟫_ℂ).re + δ := add_le_add hq_le_c hdiff_re
 
 /-- Every Type $\mathrm{I}_n$ von Neumann algebra is finite. -/
-theorem IsTypeIn.isFinite {M : VonNeumannAlgebra H} {n : ℕ} (hM : IsTypeIn M n) : M.IsFinite := by
+theorem IsTypeIn.isFinite {M : VonNeumannAlgebra H} {n : ℕ} (hM : IsTypeIn M n) :
+  (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) := by
   obtain ⟨τ, hτ⟩ := hM.exists_isCenterValuedTrace
   exact hτ.isFinite
 
@@ -1332,49 +1362,50 @@ theorem IsProperlyInfinite.hasNoTypeIFiniteSummand {M : VonNeumannAlgebra H}
   intro z hz hz0 n hIn
   have hfin := hIn.isFinite
   have hinf := hM.isInfiniteProjection_of_central hz hz0
-  let emb := cornerEmbed M z.2 (isStarProjection_coe hz.isStarProjection)
+  let emb := cornerEmbed M z.property (isStarProjection_coe hz.isStarProjection)
   have hemb_one : emb 1 = z :=
     Subtype.ext (liftCornerOp_one (isStarProjection_coe hz.isStarProjection))
   obtain ⟨_, q, hq, hqz, heq, hne⟩ := StarProjection.isInfiniteProjection_iff_exists.mp hinf
-  let qC : cornerVonNeumannAlgebra M z.2 (isStarProjection_coe hz.isStarProjection) :=
-    ⟨compressOp z.1 q.1,
-      compressOp_mem_cornerVonNeumannAlgebra z.2 (isStarProjection_coe hz.isStarProjection) q.2⟩
+  let qC : cornerVonNeumannAlgebra M z.property (isStarProjection_coe hz.isStarProjection) :=
+    ⟨compressOp z.val q.val,
+      compressOp_mem_cornerVonNeumannAlgebra z.property
+          (isStarProjection_coe hz.isStarProjection) q.property⟩
   have hqC_emb : emb qC = q := Subtype.ext <| by
-    change liftCornerOp z.1 (compressOp z.1 q.1) = q.1
+    change liftCornerOp z.val (compressOp z.val q.val) = q.val
     rw [liftCornerOp_compressOp (isStarProjection_coe hz.isStarProjection)]
     have hqz' : q * z = q := StarProjection.projLe_iff.mp hqz
     have hzq' : z * q = q := hqz.mul_eq_right hq hz.isStarProjection
-    calc z.1 * q.1 * z.1 = (z * q * z).1 := rfl
-      _ = q.1 := by rw [hzq', hqz']
+    calc z.val * q.val * z.val = (z * q * z).val := rfl
+      _ = q.val := by rw [hzq', hqz']
   have hemb_mul : ∀ a b, emb (a * b) = emb a * emb b := fun a b ↦ emb.map_mul' a b
   have hemb_star : ∀ a, emb (star a) = star (emb a) := fun a ↦ emb.map_star' a
   have hqC_proj : IsStarProjection qC := by
     refine ⟨?_, ?_⟩
-    · apply cornerEmbed_injective M z.2 (isStarProjection_coe hz.isStarProjection)
+    · apply cornerEmbed_injective M z.property (isStarProjection_coe hz.isStarProjection)
       rw [hemb_mul, hqC_emb, hq.isIdempotentElem.eq]
-    · apply cornerEmbed_injective M z.2 (isStarProjection_coe hz.isStarProjection)
+    · apply cornerEmbed_injective M z.property (isStarProjection_coe hz.isStarProjection)
       rw [hemb_star, hqC_emb, hq.isSelfAdjoint.star_eq]
-  have heqC : StarProjection.MurrayVonNeumannEquiv (1 : cornerVonNeumannAlgebra M z.2
+  have heqC : StarProjection.MurrayVonNeumannEquiv (1 : cornerVonNeumannAlgebra M z.property
       (isStarProjection_coe hz.isStarProjection)) qC := by
     let v : M := heq.normalizedWitness
-    let vC : cornerVonNeumannAlgebra M z.2 (isStarProjection_coe hz.isStarProjection) :=
-      ⟨compressOp z.1 v.1,
-        compressOp_mem_cornerVonNeumannAlgebra z.2
-          (isStarProjection_coe hz.isStarProjection) v.2⟩
+    let vC : cornerVonNeumannAlgebra M z.property (isStarProjection_coe hz.isStarProjection) :=
+      ⟨compressOp z.val v.val,
+        compressOp_mem_cornerVonNeumannAlgebra z.property
+          (isStarProjection_coe hz.isStarProjection) v.property⟩
     have hvC_emb : emb vC = v := Subtype.ext <| by
-      change liftCornerOp z.1 (compressOp z.1 v.1) = v.1
+      change liftCornerOp z.val (compressOp z.val v.val) = v.val
       rw [liftCornerOp_compressOp (isStarProjection_coe hz.isStarProjection)]
       have hvr : v * z = v := heq.normalizedWitness_mul_right hz.isStarProjection
       have hvq : q * v = v := heq.left_mul_normalizedWitness hq
       have hzq : z * q = q := hqz.mul_eq_right hq hz.isStarProjection
       have hzv : z * v = v := by rw [← hvq, ← mul_assoc, hzq]
-      calc z.1 * v.1 * z.1 = (z * v * z).1 := rfl
-        _ = v.1 := by rw [hzv, hvr]
+      calc z.val * v.val * z.val = (z * v * z).val := rfl
+        _ = v.val := by rw [hzv, hvr]
     refine StarProjection.murrayVonNeumannEquiv_iff.mpr ⟨vC, ?_, ?_⟩
-    · apply cornerEmbed_injective M z.2 (isStarProjection_coe hz.isStarProjection)
+    · apply cornerEmbed_injective M z.property (isStarProjection_coe hz.isStarProjection)
       rw [hemb_mul, hemb_star, hvC_emb, hemb_one]
       exact heq.star_normalizedWitness_mul_self hz.isStarProjection hq
-    · apply cornerEmbed_injective M z.2 (isStarProjection_coe hz.isStarProjection)
+    · apply cornerEmbed_injective M z.property (isStarProjection_coe hz.isStarProjection)
       rw [hemb_mul, hemb_star, hvC_emb, hqC_emb]
       exact heq.normalizedWitness_mul_star_self hz.isStarProjection hq
   have h1 : qC = 1 :=

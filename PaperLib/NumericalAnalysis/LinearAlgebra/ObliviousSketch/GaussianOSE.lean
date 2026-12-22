@@ -47,6 +47,11 @@ subspace embedding (`Matrix.IsObliviousSubspaceEmbedding`) whenever `1 ≤ r`, `
 - `Matrix.isObliviousSubspaceEmbedding_scaledGaussianMatrixMeasure_zero`,
   `Matrix.isObliviousSubspaceEmbedding_scaledGaussianMatrixMeasure`,
   `Matrix.exists_scaledGaussian_obliviousSubspaceEmbedding_witness`.
+
+## References
+
+* John M. Mango, Ronald Katende, *Preserving Extreme Singular Values with One Oblivious Sketch*,
+  arXiv:2511.12802 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -387,7 +392,7 @@ theorem isObliviousSubspaceEmbedding_scaledGaussianMatrixMeasure {s m r : ℕ} (
               4 * (r : ℝ) * (-Real.log ((r : ℝ) / δ)) by ring, hlog_neg]
           norm_num
           ring
-        rw [h4, Real.exp_nat_mul, Real.exp_nat_mul,
+        rw [h4, Real.exp_natCast_mul, Real.exp_natCast_mul,
           Real.exp_log (div_pos hδ0 hr_pos)]
       exact (Real.exp_le_exp.mpr (h1.trans h2)).trans_eq h3
     have hbase_le : (10 : ℝ) * (δ / (r : ℝ)) ^ 4 ≤ δ / 100 := by
@@ -452,7 +457,7 @@ theorem exists_scaledGaussian_obliviousSubspaceEmbedding_witness :
   have hexp : (100 : ℝ) < Real.exp 7 := by
     have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     have hpow : (2 : ℝ) ^ (7 : ℕ) ≤ (Real.exp 1) ^ (7 : ℕ) := by gcongr
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← Real.exp_natCast_mul] at hpow
     norm_num at hpow
     linarith
   have hlog : Real.log ((1 : ℕ) / (1 / 100 : ℝ)) < 7 := by

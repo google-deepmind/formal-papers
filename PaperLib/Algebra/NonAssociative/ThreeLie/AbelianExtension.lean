@@ -80,6 +80,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   219–232.
 * J. A. de Azcárraga and J. M. Izquierdo, *n-ary algebras: a review with applications*, J. Phys. A:
   Math. Theor. **43** (2010), 293001, doi:10.1088/1751-8113/43/29/293001.
+* Shuai Hou, Yunhe Sheng, *Twisted Rota-Baxter operators on 3-Lie algebras and NS-3-Lie
+  algebras*, arXiv:2107.13950 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

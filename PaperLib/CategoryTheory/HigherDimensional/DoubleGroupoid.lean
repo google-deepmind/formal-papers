@@ -57,6 +57,11 @@ standard Lean axioms:
   `CategoryTheory.CommutingSubdouble.coreHomEquiv`,
   `CategoryTheory.CommutingSubdouble.coreGrpdIsoInf`: Brown–Mackenzie core groupoid and its
   identification with the intersection of wide subgroupoids.
+
+## References
+
+* Marcelo Epstein, Mohammadjavad Javadi, *Uniformity theory of weighted composites*,
+  arXiv:2610.11157 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -651,27 +656,27 @@ instance instNontrivial [Nontrivial G] : Nontrivial (CommutingSubdouble H V hH h
 instance instCategory : Category.{v₁} (CommutingSubdouble H V hH hV) where
   Hom a b := {u : a.as ⟶ b.as // u ∈ V.arrows a.as b.as}
   id a := ⟨𝟙 a.as, hV.id_mem a.as⟩
-  comp u v := ⟨u.1 ≫ v.1, V.mul u.2 v.2⟩
-  id_comp u := Subtype.ext (Category.id_comp u.1)
-  comp_id u := Subtype.ext (Category.comp_id u.1)
-  assoc u v x := Subtype.ext (Category.assoc u.1 v.1 x.1)
+  comp u v := ⟨u.val ≫ v.val, V.mul u.property v.property⟩
+  id_comp u := Subtype.ext (Category.id_comp u.val)
+  comp_id u := Subtype.ext (Category.comp_id u.val)
+  assoc u v x := Subtype.ext (Category.assoc u.val v.val x.val)
 
 @[simp]
-lemma id_val (a : CommutingSubdouble H V hH hV) : (𝟙 a : a ⟶ a).1 = 𝟙 a.as := by rfl
+lemma id_val (a : CommutingSubdouble H V hH hV) : (𝟙 a : a ⟶ a).val = 𝟙 a.as := by rfl
 
 @[simp]
 lemma comp_val {a b c : CommutingSubdouble H V hH hV} (u : a ⟶ b) (v : b ⟶ c) :
-    (u ≫ v).1 = u.1 ≫ v.1 := by rfl
+    (u ≫ v).val = u.val ≫ v.val := by rfl
 
 /-- Vertical groupoid on `CommutingSubdouble H V hH hV`. -/
 instance instGroupoid : Groupoid.{v₁} (CommutingSubdouble H V hH hV) where
-  inv u := ⟨Groupoid.inv u.1, V.inv u.2⟩
-  inv_comp u := Subtype.ext (Groupoid.inv_comp u.1)
-  comp_inv u := Subtype.ext (Groupoid.comp_inv u.1)
+  inv u := ⟨Groupoid.inv u.val, V.inv u.property⟩
+  inv_comp u := Subtype.ext (Groupoid.inv_comp u.val)
+  comp_inv u := Subtype.ext (Groupoid.comp_inv u.val)
 
 @[simp]
 lemma inv_val {a b : CommutingSubdouble H V hH hV} (u : a ⟶ b) :
-    (CategoryTheory.inv u).1 = CategoryTheory.inv u.1 := by
+    (CategoryTheory.inv u).val = CategoryTheory.inv u.val := by
   rw [← Groupoid.inv_eq_inv, ← Groupoid.inv_eq_inv]; rfl
 
 /-- Strict double category structure on `CommutingSubdouble H V hH hV` with proarrows in `H` and
@@ -680,18 +685,18 @@ instance instStrictDoubleCategory :
     StrictDoubleCategory.{0, v₁, v₁} (CommutingSubdouble H V hH hV) where
   Pro a b := {m : a.as ⟶ b.as // m ∈ H.arrows a.as b.as}
   hId a := ⟨𝟙 a.as, hH.id_mem a.as⟩
-  hComp m n := ⟨m.1 ≫ n.1, H.mul m.2 n.2⟩
-  hId_hComp m := Subtype.ext (Category.id_comp m.1)
-  hComp_hId m := Subtype.ext (Category.comp_id m.1)
-  hComp_assoc m n p := Subtype.ext (Category.assoc m.1 n.1 p.1)
-  Sq m u v m' := PLift (u.1 ≫ m'.1 = m.1 ≫ v.1)
-  vIdSq m := ⟨(Category.id_comp m.1).trans (Category.comp_id m.1).symm⟩
+  hComp m n := ⟨m.val ≫ n.val, H.mul m.property n.property⟩
+  hId_hComp m := Subtype.ext (Category.id_comp m.val)
+  hComp_hId m := Subtype.ext (Category.comp_id m.val)
+  hComp_assoc m n p := Subtype.ext (Category.assoc m.val n.val p.val)
+  Sq m u v m' := PLift (u.val ≫ m'.val = m.val ≫ v.val)
+  vIdSq m := ⟨(Category.id_comp m.val).trans (Category.comp_id m.val).symm⟩
   vCompSq α β :=
     ⟨by rw [comp_val, comp_val, Category.assoc, β.down, ← Category.assoc, α.down, Category.assoc]⟩
   vIdSq_vCompSq _ := heq_of_cast_eq (by simp) (Subsingleton.elim _ _)
   vCompSq_vIdSq _ := heq_of_cast_eq (by simp) (Subsingleton.elim _ _)
   vCompSq_assoc _ _ _ := heq_of_cast_eq (by simp only [Category.assoc]) (Subsingleton.elim _ _)
-  hIdSq u := ⟨(Category.comp_id u.1).trans (Category.id_comp u.1).symm⟩
+  hIdSq u := ⟨(Category.comp_id u.val).trans (Category.id_comp u.val).symm⟩
   hIdSq_id _ := Subsingleton.elim _ _
   hIdSq_comp _ _ := Subsingleton.elim _ _
   hCompSq α γ := ⟨by rw [← Category.assoc, α.down, Category.assoc, γ.down, Category.assoc]⟩
@@ -715,18 +720,18 @@ private lemma sq_heq {a b a' b' : CommutingSubdouble H V hH hV}
   exact heq_of_eq (Subsingleton.elim α β)
 
 @[simp]
-lemma hId_val (a : CommutingSubdouble H V hH hV) : (hId a).1 = 𝟙 a.as := by rfl
+lemma hId_val (a : CommutingSubdouble H V hH hV) : (hId a).val = 𝟙 a.as := by rfl
 
 @[simp]
 lemma hComp_val {a b c : CommutingSubdouble H V hH hV} (m : Pro a b) (n : Pro b c) :
-    (hComp m n).1 = m.1 ≫ n.1 := by rfl
+    (hComp m n).val = m.val ≫ n.val := by rfl
 
 /-- Strict double groupoid structure on `CommutingSubdouble H V hH hV`. -/
 instance instDoubleGroupoid :
     DoubleGroupoid.{0, v₁, v₁} (CommutingSubdouble H V hH hV) where
-  hInv m := ⟨Groupoid.inv m.1, H.inv m.2⟩
-  hInv_hComp m := Subtype.ext (Groupoid.inv_comp m.1)
-  hComp_hInv m := Subtype.ext (Groupoid.comp_inv m.1)
+  hInv m := ⟨Groupoid.inv m.val, H.inv m.property⟩
+  hInv_hComp m := Subtype.ext (Groupoid.inv_comp m.val)
+  hComp_hInv m := Subtype.ext (Groupoid.comp_inv m.val)
   vInvSq α := ⟨by exact groupoid_inv_comp_eq_comp_inv α.down⟩
   vInvSq_vCompSq _ := by
     exact sq_heq rfl (Groupoid.inv_comp _) (Groupoid.inv_comp _) rfl _ _
@@ -742,7 +747,7 @@ instance instDoubleGroupoid :
 
 @[simp]
 lemma hInv_val {a b : CommutingSubdouble H V hH hV} (m : Pro a b) :
-    (DoubleGroupoid.hInv m).1 = Groupoid.inv m.1 := by rfl
+    (DoubleGroupoid.hInv m).val = Groupoid.inv m.val := by rfl
 
 /-- `CommutingSubdouble H V hH hV` is a slim double groupoid. -/
 theorem isSlim : DoubleGroupoid.IsSlim (CommutingSubdouble H V hH hV) :=
@@ -754,8 +759,8 @@ variable (H V hH hV) in
 @[expose]
 def toSquareDouble : StrictDoubleFunctor (CommutingSubdouble H V hH hV) (SquareDouble G) where
   obj a := SquareDouble.mk a.as
-  map u := SquareDouble.ofHom u.1
-  mapPro m := m.1
+  map u := SquareDouble.ofHom u.val
+  mapPro m := m.val
   mapPro_hId _ := rfl
   mapPro_hComp _ _ := rfl
   mapSq α := ⟨α.down⟩
@@ -787,8 +792,8 @@ coarse double groupoid `CoarseDouble G G id`. -/
 def toAmbientCoarse :
     StrictDoubleFunctor (CommutingSubdouble H V hH hV) (CoarseDouble G G id) where
   obj a := CoarseDouble.mk a.as
-  map u := u.1
-  mapPro m := m.1
+  map u := u.val
+  mapPro m := m.val
   mapPro_hId _ := rfl
   mapPro_hComp _ _ := rfl
   mapSq _ := PUnit.unit
@@ -1167,7 +1172,7 @@ variable {G : Type u} [Groupoid.{v₁} G] (H V : Subgroupoid G)
 /-- In `CommutingSubdouble H V hH hV`, every core morphism `α` has coinciding underlying vertical
 and horizontal arrows in `G`. -/
 theorem coreHom_ver_val_eq_hor_val {x y : CoreGroupoid (CommutingSubdouble H V hH hV)}
-    (α : x ⟶ y) : α.ver.1 = α.hor.1 := by
+    (α : x ⟶ y) : α.ver.val = α.hor.val := by
   have hw := α.sq.down
   simp only [id_val, hId_val, Category.id_comp] at hw
   exact hw.symm
@@ -1179,13 +1184,13 @@ def coreHomEquiv (x y : G) :
       CoreGroupoid.mk (mk y : CommutingSubdouble H V hH hV)) ≃
       {f : x ⟶ y // f ∈ H.arrows x y ∧ f ∈ V.arrows x y} where
   toFun α :=
-    ⟨α.ver.1, (coreHom_ver_val_eq_hor_val H V hH hV α).symm ▸ α.hor.2, α.ver.2⟩
+    ⟨α.ver.val, (coreHom_ver_val_eq_hor_val H V hH hV α).symm ▸ α.hor.property, α.ver.property⟩
   invFun f :=
-    { ver := ⟨f.1, f.2.2⟩
-      hor := ⟨f.1, f.2.1⟩
+    { ver := ⟨f.val, f.property.2⟩
+      hor := ⟨f.val, f.property.1⟩
       sq := ⟨rfl⟩ }
   left_inv α := by
-    have hh : (⟨α.ver.1, (coreHom_ver_val_eq_hor_val H V hH hV α).symm ▸ α.hor.2⟩ :
+    have hh : (⟨α.ver.val, (coreHom_ver_val_eq_hor_val H V hH hV α).symm ▸ α.hor.property⟩ :
         Pro (mk x : CommutingSubdouble H V hH hV) (mk y)) = α.hor :=
       Subtype.ext (coreHom_ver_val_eq_hor_val H V hH hV α)
     exact CoreGroupoid.hom_eq_of_parts rfl hh (sq_heq rfl rfl rfl hh _ _)
@@ -1195,22 +1200,23 @@ def coreHomEquiv (x y : G) :
 lemma coreHomEquiv_apply_val {x y : G}
     (α : CoreGroupoid.mk (mk x : CommutingSubdouble H V hH hV) ⟶
       CoreGroupoid.mk (mk y : CommutingSubdouble H V hH hV)) :
-    (coreHomEquiv H V hH hV x y α).1 = α.ver.1 := by rfl
+    (coreHomEquiv H V hH hV x y α).val = α.ver.val := by rfl
 
 /-- Functor from `CoreGroupoid (CommutingSubdouble H V hH hV)` to the wide intersection
 subgroupoid `(H ⊓ V).objs`. -/
 @[expose]
 def coreToInfFunctor : CoreGroupoid (CommutingSubdouble H V hH hV) ⥤ (H ⊓ V).objs where
   obj x := ⟨x.as.as, ⟨𝟙 x.as.as, hH.id_mem x.as.as, hV.id_mem x.as.as⟩⟩
-  map α := ⟨α.ver.1, (coreHom_ver_val_eq_hor_val H V hH hV α).symm ▸ α.hor.2, α.ver.2⟩
+  map α := ⟨α.ver.val, (coreHom_ver_val_eq_hor_val H V hH hV α).symm ▸ α.hor.property,
+    α.ver.property⟩
 
 /-- Inverse functor from `(H ⊓ V).objs` to `CoreGroupoid (CommutingSubdouble H V hH hV)`. -/
 @[expose]
 def infToCoreFunctor : (H ⊓ V).objs ⥤ CoreGroupoid (CommutingSubdouble H V hH hV) where
-  obj a := CoreGroupoid.mk (mk a.1)
+  obj a := CoreGroupoid.mk (mk a.val)
   map f :=
-    { ver := ⟨f.1, f.2.2⟩
-      hor := ⟨f.1, f.2.1⟩
+    { ver := ⟨f.val, f.property.2⟩
+      hor := ⟨f.val, f.property.1⟩
       sq := ⟨rfl⟩ }
 
 /-- Round-trip composite `coreToInfFunctor ⋙ infToCoreFunctor` is the identity functor. -/

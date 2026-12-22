@@ -26,6 +26,11 @@ has `κ`-filtered colimits and `F` is `κ`-accessible, `Inserter F G` has `κ`-f
   and `κ`-accessibility of `Inserter.proj F G`.
 - `CategoryTheory.Inserter.isCardinalPresentable_of_obj`: sufficient condition for
   `κ`-presentability in `Inserter F G`.
+
+## References
+
+* Leonid Positselski, *The categories of corings and coalgebras over a ring are locally
+  countably presentable*, arXiv:2401.02928 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

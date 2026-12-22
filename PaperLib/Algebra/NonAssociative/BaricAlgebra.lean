@@ -14,8 +14,8 @@ over a field $K$ (not assumed associative or unital), following Etherington (193
 ## Main declarations
 
 * `NonAssocRing.IsBaric`: predicate asserting that a non-associative, non-unital algebra $A$ over a
-  field $K$ admits a nonzero $K$-algebra homomorphism $\omega : A \toₙₐ[K] K$.
-* `NonAssocRing.weightHomSet`: the set of all weight homomorphisms $\omega : A \toₙₐ[K] K$ with
+  field $K$ admits a nonzero $K$-algebra homomorphism $\omega: A \toₙₐ[K] K$.
+* `NonAssocRing.weightHomSet`: the set of all weight homomorphisms $\omega: A \toₙₐ[K] K$ with
   $\omega \ne 0$.
 * `Module.Basis.structureConstants`: the structure constants
   $\gamma_{ijk} = b.\mathrm{repr}(b_i b_j)_k$ of an algebra with respect to a basis $b$.
@@ -31,17 +31,22 @@ over a field $K$ (not assumed associative or unital), following Etherington (193
 
 * I. M. H. Etherington, *Genetic algebras*, Proc. Roy. Soc. Edinburgh 59 (1939), 242–258;
   R. D. Schafer, *Structure of genetic algebras*, Amer. J. Math. 71 (1949), 121–135:
-  - `\label{def:alg-nonassoc-baric}` -> `NonAssocRing.IsBaric`, `NonAssocRing.isBaric_iff`,
+  - -> `NonAssocRing.IsBaric`, `NonAssocRing.isBaric_iff`,
     `NonAssocRing.weightHomSet`, `NonAssocRing.mem_weightHomSet`,
     `NonAssocRing.isBaric_iff_nonempty_weightHomSet`
-  - `\label{def:alg-nonassoc-structure-constants}` -> `Module.Basis.structureConstants`,
+  - -> `Module.Basis.structureConstants`,
     `Module.Basis.structureConstants_apply`, `Module.Basis.mul_eq_sum_structureConstants`,
     `Module.Basis.IsSemiNatural`, `Module.Basis.isSemiNatural_iff`,
     `Module.Basis.etheringtonSolutions`, `Module.Basis.mem_etheringtonSolutions`
-  - `\label{prop:alg-nonassoc-etherington-equiv}` -> `Module.Basis.weightHomEquivEtherington`,
+  - -> `Module.Basis.weightHomEquivEtherington`,
     `Module.Basis.weightHomEquivEtherington_apply`
-  - `\label{thm:alg-nonassoc-schafer-seminatural}` ->
+  - ->
     `NonAssocRing.isBaric_iff_exists_isSemiNatural`
+
+## References
+
+* Dali Zangurashvili, *The criteria for the uniqueness of a weight homomorphism of a baric
+  algebra*, arXiv:2412.04612 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,9 +135,9 @@ private noncomputable def weightHomOfEtherington (b : Module.Basis ι K A) (x : 
   toFun a := ∑ i : ι, b.repr a i * x i
   map_zero' := by simp
   map_add' a c := by
-    simp only [map_add, Finsupp.add_apply, add_mul, Finset.sum_add_distrib]
+    simp only [map_add, add_apply, add_mul, Finset.sum_add_distrib]
   map_smul' r a := by
-    simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, MonoidHom.id_apply, Finset.mul_sum]
+    simp only [map_smul, smul_apply, smul_eq_mul, MonoidHom.id_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     ring
   map_mul' a c := by
@@ -182,27 +187,27 @@ solutions of Etherington's system with respect to a finite basis `b`. -/
 noncomputable def weightHomEquivEtherington (b : Module.Basis ι K A) :
     NonAssocRing.weightHomSet K A ≃ b.etheringtonSolutions where
   toFun ω :=
-    ⟨fun i => ω.1 (b i), by
+    ⟨fun i => ω.val (b i), by
       refine ⟨?_, ?_⟩
       · intro hzero
-        apply ω.2
+        apply ω.property
         ext a
         rw [← b.sum_repr a, map_sum, NonUnitalAlgHom.zero_apply]
         apply Finset.sum_eq_zero
         intro i _
-        have hi0 : ω.1 (b i) = 0 := congrFun hzero i
+        have hi0 : ω.val (b i) = 0 := congrFun hzero i
         rw [map_smul, hi0, smul_zero]
       · intro i j
-        have hmul : ω.1 (b i * b j) = ω.1 (b i) * ω.1 (b j) := map_mul ω.1 (b i) (b j)
+        have hmul : ω.val (b i * b j) = ω.val (b i) * ω.val (b j) := map_mul ω.val (b i) (b j)
         rw [← hmul]
         conv_lhs => rw [b.mul_eq_sum_structureConstants i j]
         rw [map_sum]
         refine Finset.sum_congr rfl fun k _ => ?_
         simp⟩
   invFun x :=
-    ⟨weightHomOfEtherington b x.1 x.2.2, by
+    ⟨weightHomOfEtherington b x.val x.property.2, by
       intro hzero
-      apply x.2.1
+      apply x.property.1
       ext i
       have h1 := congrFun (congrArg DFunLike.coe hzero) (b i)
       simpa [weightHomOfEtherington_apply_basis] using h1⟩
@@ -217,7 +222,7 @@ noncomputable def weightHomEquivEtherington (b : Module.Basis ι K A) :
 @[simp]
 lemma weightHomEquivEtherington_apply (b : Module.Basis ι K A)
     (ω : NonAssocRing.weightHomSet K A) (i : ι) :
-    (b.weightHomEquivEtherington ω).1 i = ω.1 (b i) := by
+    (b.weightHomEquivEtherington ω).val i = ω.val (b i) := by
   simp [weightHomEquivEtherington]
 
 end Etherington
@@ -264,10 +269,10 @@ theorem isBaric_iff_exists_isSemiNatural (b₀ : Module.Basis ι K A) :
       have hci : ∀ i : ι, i ≠ i₀ → c i = 0 := by
         intro i hi
         have hrepr := congrArg (fun a => b₀.repr a i) hc
-        simp only [map_zero, map_sum, Finsupp.zero_apply] at hrepr
+        simp only [map_zero, map_sum, zero_apply] at hrepr
         have hterm : ∀ j : ι, b₀.repr (c j • v j) i = if j = i then c i else 0 := by
           intro j
-          rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
+          rw [map_smul, smul_apply, smul_eq_mul]
           dsimp only [v]
           by_cases hj₀ : j = i₀
           · subst j
@@ -339,7 +344,7 @@ theorem isBaric_iff_exists_isSemiNatural (b₀ : Module.Basis ι K A) :
         simp only [mul_one]
         exact (hb i j).symm
     let ω := b.weightHomEquivEtherington.symm ⟨fun _ => 1, hsol⟩
-    exact ⟨ω.1, ω.2⟩
+    exact ⟨ω.val, ω.property⟩
 
 end Schafer
 

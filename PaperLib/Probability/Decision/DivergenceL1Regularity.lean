@@ -41,6 +41,11 @@ bounded-loss duality to general-space strong duality on $L^1(P)$ and Orlicz spac
 * `ProbabilityTheory.lowerSemicontinuous_ereal_add_linear`
 * `ProbabilityTheory.fDivDensityBall_add_linear`
 * `ProbabilityTheory.lowerSemicontinuous_l1FDivRisk`
+
+## References
+
+* Rui Ding, *f-Betas and Portfolio Optimization with f-Divergence induced Risk Measures*,
+  arXiv:2302.00452 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -525,7 +530,7 @@ theorem lowerSemicontinuous_l1FDivRisk {P : Measure Ω} [IsProbabilityMeasure P]
       set v : ℕ → Lp ℝ 1 P := fun k ↦ u (k + N)
       have hv_lim : Tendsto v atTop (𝓝 f) := hu_lim.comp (tendsto_add_atTop_nat N)
       have hobj_lt : ∀ k : ℕ, ∃ (t : {t : ℝ // 0 < t}) (μ : ℝ),
-          fDivRiskObj P φ₀ δ (v k) t.1 μ < ((r + ε / 2 : ℝ) : EReal) := by
+          fDivRiskObj P φ₀ δ (v k) t.val μ < ((r + ε / 2 : ℝ) : EReal) := by
         intro k
         have hmem : fDivRisk P φ₀ δ (v k) ≤ (r : EReal) := by
           simpa only [Set.mem_preimage, Set.mem_Iic, l1FDivRisk_apply] using hu_mem (k + N)
@@ -536,9 +541,9 @@ theorem lowerSemicontinuous_l1FDivRisk {P : Measure Ω} [IsProbabilityMeasure P]
         obtain ⟨μ, hμ⟩ := iInf_lt_iff.mp ht
         exact ⟨t, μ, hμ⟩
       choose tv₀ μv hobj_lt_spec using hobj_lt
-      set tv : ℕ → ℝ := fun k ↦ (tv₀ k).1
+      set tv : ℕ → ℝ := fun k ↦ (tv₀ k).val
       set mv : ℕ → ℝ := fun k ↦ tv k * μv k
-      have htv_pos : ∀ k, 0 < tv k := fun k ↦ (tv₀ k).2
+      have htv_pos : ∀ k, 0 < tv k := fun k ↦ (tv₀ k).property
       have hpersp_eq (k : ℕ) :
           ((ENNReal.ofReal (tv k) * ∫⁻ ω, divConjugateExcess φ₀ (v k ω / tv k - μv k) ∂P : ℝ≥0∞) :
             EReal) = ((∫⁻ ω, divPerspective φ₀ (tv k) (v k ω - mv k) ∂P : ℝ≥0∞) : EReal) := by

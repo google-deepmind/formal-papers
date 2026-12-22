@@ -93,7 +93,7 @@ theorem IsThetaTriad.thetaSet_subset_filledHull_left_right_iff {p q : ℂ}
   rw [thetaSet_def, union_assoc, union_comm (range γ₂) (range γ₃), ← union_assoc]
   refine union_subset subset_filledHull ?_
   rintro _ ⟨t, rfl⟩
-  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.property with rfl | rfl | ht
   · rw [γ₂.source]; exact subset_filledHull (Or.inl γ₁.source_mem_range)
   · rw [γ₂.target]; exact subset_filledHull (Or.inl γ₁.target_mem_range)
   · exact (hcross ⟨t, ht, rfl⟩).1
@@ -182,7 +182,8 @@ theorem IsThetaTriad.crosscut_trichotomy {p q : ℂ} {γ₁ γ₂ γ₃ : Path p
     rcases mem_thetaSet_iff.mp hwΘ with hw₁ | hw₂ | ⟨t, rfl⟩
     · exact hw.2 (Or.inl hw₁)
     · exact hw.2 (Or.inr hw₂)
-    · rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+    · rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b :=
+        1) t.property with rfl | rfl | ht
       · rw [γ₃.source] at hw; exact hw.2 (Or.inl γ₁.source_mem_range)
       · rw [γ₃.target] at hw; exact hw.2 (Or.inl γ₁.target_mem_range)
       · exact h₃_out ⟨t, ht, rfl⟩ hw.1
@@ -519,7 +520,7 @@ private lemma eq_zero_or_one_of_sqrt_one_sub_sq_eq_zero {t : I}
     (h0 : Real.sqrt (1 - (2 * (t : ℝ) - 1) ^ 2) = 0) :
     t = 0 ∨ t = 1 := by
   have hsq : 1 - (2 * (t : ℝ) - 1) ^ 2 = 0 :=
-    (Real.sqrt_eq_zero (by nlinarith [t.2.1, t.2.2])).mp h0
+    (Real.sqrt_eq_zero (by nlinarith [t.property.1, t.property.2])).mp h0
   rcases sq_eq_one_iff.mp (by linarith : (2 * (t : ℝ) - 1) ^ 2 = 1) with hpos | hneg
   · exact Or.inr (Subtype.ext (show (t : ℝ) = 1 by linarith))
   · exact Or.inl (Subtype.ext (show (t : ℝ) = 0 by linarith))

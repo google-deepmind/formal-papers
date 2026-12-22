@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.NonlinearParabolicRegularity.NeumannSpectrum
 public import PaperLib.Analysis.PDE.BoxSteklov
+public import PaperLib.Analysis.PDE.DirichletSpectrum
 
 import PaperLib.Analysis.NonlinearParabolicRegularity.SmoothDomainTrace
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -28,7 +29,7 @@ trace-class inverse-power summability.
   `PDE.exists_dirichletEigenbasis_of_isSmoothConnectedDomain`: existence of
   `DirichletEigenbasis` on smooth bounded nonempty (and smooth connected) domains.
 * `PDE.DirichletEigenbasis.eigfunWkp`,
-  `PDE.DirichletEigenbasis.weakLaplacianWkpL_eigfunWkp`: arbitrary-order
+  `PDE.DirichletEigenbasis.laplacianL_eigfunWkp`: arbitrary-order
   $W^{m,2}(\Omega)$ Sobolev lifts of every eigenfunction solving $-\Delta_w \varphi_k = \lambda_k
   \varphi_k$.
 * `PDE.DirichletEigenbasis.hasSum_mul_inner_mul_inner_gradient`,
@@ -48,6 +49,11 @@ trace-class inverse-power summability.
   `PDE.not_isDirichletEigenvalue_laplacian_zero`,
   `PDE.not_isDirichletEigenvalue_laplacian_unitBall_of_lt`,
   `PDE.not_exists_nonzero_const_vanishing_frontier`.
+
+## References
+
+* N. A. Larkin, *Global Regular Solutions for the Multi-dimensional Kuramoto-Sivashinsky
+  Equation posed on Smooth Domains*, arXiv:2203.14739 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -249,7 +255,7 @@ private theorem classical_dirichlet_eigenfun_of_weak {n : ℕ} (hn : 2 ≤ n)
     closure_minimal hΩ_eq (isClosed_eq hΔ_cont (continuous_const.mul hg_cd.continuous))
   refine ⟨hcl, fun x₀ hx₀ ↦ ?_⟩
   have htr0 : smoothDomainTrace hn hΩ (u : W1p volume Ω 2) = 0 :=
-    (mem_w1p0Submodule_iff_smoothDomainTrace_eq_zero hn hΩ _).mp u.2
+    (mem_w1p0Submodule_iff_smoothDomainTrace_eq_zero hn hΩ _).mp u.property
   have htr_g : (smoothDomainTrace hn hΩ (u : W1p volume Ω 2) :
       EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[surfaceMeasure (Ω : Set _)] g :=
     smoothDomainTrace_ae_eq_of_continuousOn hn hΩ hg_cd.continuous.continuousOn hug
@@ -396,7 +402,7 @@ private theorem value_eigenLiftEven {m : ℕ}
     (R : (k : ℕ) → Wkp volume Ω 2 k →L[ℝ] Wkp volume Ω 2 (k + 2))
     (hR : ∀ (k : ℕ) (f : Wkp volume Ω 2 k),
       Wkp.firstOrder (k + 1) (R k f) ∈ w1p0Submodule volume Ω 2 ∧
-      -weakLaplacianWkpL k (R k f) = f ∧
+      -Wkp.laplacianL k (R k f) = f ∧
       ∀ v : W1p0 volume Ω 2,
         energyFormH1 (fun _ ↦ 1) 0 0
           (Wkp.firstOrder (k + 1) (R k f) : W1p volume Ω 2) (v : W1p volume Ω 2) =
@@ -530,13 +536,13 @@ private theorem exists_dirichlet_smooth_reps_and_trace {m : ℕ} (hm : 2 ≤ m +
   have hlift_norm : ∀ k q, ‖liftEven k q‖ ≤ prodR q * (1 + lam k) ^ q := fun k q ↦
     norm_eigenLiftEven_le R (b.orthonormal.1 k) (hlam_pos k) q
   let w : ℕ → (r : ℕ) → Wkp volume Ω 2 r := fun k r ↦
-    Wkp.lowerOrderIter (by omega : r ≤ 2 * ((r + 1) / 2)) (liftEven k ((r + 1) / 2))
+    Wkp.toOrderL (by omega : r ≤ 2 * ((r + 1) / 2)) (liftEven k ((r + 1) / 2))
   have hw_ae : ∀ k r, (Wkp.value r (w k r) : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) =ᵐ[
       volume.restrict (Ω : Set _)] b k := fun k r ↦ by
     dsimp only [w]
-    rw [Wkp.value_lowerOrderIter, hlift_val]
+    rw [Wkp.value_toOrderL, hlift_val]
   have hw_norm : ∀ k r, ‖w k r‖ ≤ prodR ((r + 1) / 2) * (1 + lam k) ^ ((r + 1) / 2) :=
-    fun k r ↦ (Wkp.norm_lowerOrderIter_le _ _).trans (hlift_norm k ((r + 1) / 2))
+    fun k r ↦ (Wkp.norm_toOrderL_le _ _).trans (hlift_norm k ((r + 1) / 2))
   obtain ⟨Csob, hCsob_nn, hglob⟩ := exists_globalCompactSmooth_sobolev_bounds hm hΩ
   choose φ hφ_cd hφ_cs hφ_ae hφ_bd using fun k : ℕ ↦ hglob (b k) (w k) (hw_ae k)
   let M : ℕ := (m + 1) / 4 + 1
@@ -705,7 +711,8 @@ theorem eigfun_weak_inner (k : ℕ)
   rw [L2.inner_def, L2.inner_def, D.eigfun_weak k v]
   congr 1
   refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-  simp [RCLike.inner_apply, mul_comm]
+  dsimp only
+  rw [RCLike.inner_apply, conj_trivial, mul_comm]
 
 /-- Weak eigenfunction identity in `energyFormH1 (fun _ ↦ 1) 0 0` form. -/
 theorem eigfun_energyFormH1 (k : ℕ)
@@ -876,22 +883,22 @@ theorem firstOrder_eigfunWkp (m k : ℕ) :
 theorem firstOrder_eigfunWkp_mem_w1p0 (m k : ℕ) :
     Wkp.firstOrder m (D.eigfunWkp (m + 1) k) ∈ w1p0Submodule volume Ω 2 := by
   rw [D.firstOrder_eigfunWkp m k]
-  exact (D.eigfunW1 k).2
+  exact (D.eigfunW1 k).property
 
 /-- Higher-order weak Laplacian eigenfunction equation:
-`PDE.weakLaplacianWkpL m (D.eigfunWkp (m + 2) k) = -(D.eigval k) • D.eigfunWkp m k`. -/
-theorem weakLaplacianWkpL_eigfunWkp (m k : ℕ) :
-    weakLaplacianWkpL m (D.eigfunWkp (m + 2) k) = -(D.eigval k) • D.eigfunWkp m k := by
+`Wkp.laplacianL m (D.eigfunWkp (m + 2) k) = -(D.eigval k) • D.eigfunWkp m k`. -/
+theorem laplacianL_eigfunWkp (m k : ℕ) :
+    Wkp.laplacianL m (D.eigfunWkp (m + 2) k) = -(D.eigval k) • D.eigfunWkp m k := by
   apply Wkp.ext m
-  rw [value_weakLaplacianWkpL, ← Wkp.valueL_apply, map_smul, Wkp.valueL_apply,
+  rw [value_laplacianL, ← Wkp.valueL_apply, map_smul, Wkp.valueL_apply,
     D.value_eigfunWkp]
-  let u₂ := Wkp.lowerOrderIter (by omega : 2 ≤ m + 2) (D.eigfunWkp (m + 2) k)
+  let u₂ := Wkp.toOrderL (by omega : 2 ≤ m + 2) (D.eigfunWkp (m + 2) k)
   have hu₂_fo : Wkp.lowerOrder 1 u₂ = (D.eigfunW1 k : W1p volume Ω 2) := by
     apply W1p.ext_value
-    rw [Wkp.value_lowerOrder_one, Wkp.value_lowerOrderIter, D.value_eigfunWkp, D.basis_val k]
+    rw [Wkp.value_lowerOrder_one, Wkp.value_toOrderL, D.value_eigfunWkp, D.basis_val k]
   rw [← sub_eq_zero]
   refine eq_zero_lp_of_forall_value_inner_eq_zero fun v ↦ ?_
-  rw [inner_sub_left, inner_weakLaplacianL_value_eq_neg_inner_gradient u₂ v, hu₂_fo,
+  rw [inner_sub_left, inner_laplacianL_value_eq_neg_inner_gradient u₂ v, hu₂_fo,
     D.eigfun_weak_inner k v, inner_smul_left]
   simp only [starRingEnd_apply, star_trivial]
   ring
@@ -909,27 +916,11 @@ variable {n : ℕ} {hn : 2 ≤ n} {Ω : Opens (EuclideanSpace ℝ (Fin n))}
   {hΩ_ne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty}
   (D : DirichletEigenbasis hn Ω hΩ hΩ_ne)
 
-private lemma inner_w1p_eq (u v : W1p (volume : Measure (EuclideanSpace ℝ (Fin n))) Ω 2) :
-    ⟪u, v⟫_ℝ = ⟪W1p.value u, W1p.value v⟫_ℝ + ⟪W1p.gradient u, W1p.gradient v⟫_ℝ := by
-  have hadd := W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq (u + v)
-  have hu := W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u
-  have hv := W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq v
-  have hval_sq : ‖W1p.value (u + v)‖ ^ 2 = ‖W1p.value u + W1p.value v‖ ^ 2 :=
-    congrArg (· ^ 2) (congrArg norm (by
-      rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]))
-  have hgrad_sq : ‖W1p.gradient (u + v)‖ ^ 2 = ‖W1p.gradient u + W1p.gradient v‖ ^ 2 :=
-    congrArg (· ^ 2) (congrArg norm (by
-      rw [← W1p.gradientL_apply, map_add, W1p.gradientL_apply, W1p.gradientL_apply]))
-  have h0 := norm_add_sq_real u v
-  have h1 := norm_add_sq_real (W1p.value u) (W1p.value v)
-  have h2 := norm_add_sq_real (W1p.gradient u) (W1p.gradient v)
-  linarith
-
 private lemma inner_w1p0_eq (u v : W1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) Ω 2) :
     ⟪u, v⟫_ℝ =
       ⟪W1p.value (u : W1p volume Ω 2), W1p.value (v : W1p volume Ω 2)⟫_ℝ +
         ⟪W1p.gradient (u : W1p volume Ω 2), W1p.gradient (v : W1p volume Ω 2)⟫_ℝ :=
-  inner_w1p_eq (u : W1p volume Ω 2) (v : W1p volume Ω 2)
+  W1p.inner_eq_inner_value_add_inner_gradient (u : W1p volume Ω 2) (v : W1p volume Ω 2)
 
 private lemma inner_eigfunW1_eq (k : ℕ)
     (v : W1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) Ω 2) :
@@ -973,8 +964,8 @@ private lemma top_le_span_rescaled_eigfunW1 :
   have hval0 : W1p.value (w : W1p volume Ω 2) = 0 := by
     apply D.basis.repr.injective
     ext k
-    rw [map_zero, lp.coeFn_zero, Pi.zero_apply, D.basis.repr_apply_apply, hb0 k]
-  have hv0 : W1p.value (0 : W1p volume Ω 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+    rw [map_zero, FunLike.coe_zero, Pi.zero_apply, D.basis.repr_apply_apply, hb0 k]
+  have hv0 : W1p.value (0 : W1p volume Ω 2) = 0 := map_zero _
   exact Subtype.ext (W1p.ext_value (hval0.trans hv0.symm))
 
 private theorem exists_hilbertBasisW1p0 :

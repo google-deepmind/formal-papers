@@ -112,8 +112,8 @@ private lemma binaryWalkPos_finCons {m : ℕ} (x : ℤ) (b : Bool) (η : Fin m �
       binaryWalkPos (x + binaryStep b) η k := by
   simp only [binaryWalkPos_def, add_assoc]
   congr 1
-  have hsplit : ({j : Fin (m + 1) | j.1 < k + 1} : Finset (Fin (m + 1))) =
-      insert 0 (({i : Fin m | i.1 < k} : Finset (Fin m)).map
+  have hsplit : ({j : Fin (m + 1) | j.val < k + 1} : Finset (Fin (m + 1))) =
+      insert 0 (({i : Fin m | i.val < k} : Finset (Fin m)).map
         ⟨Fin.succ, Fin.succ_injective m⟩) := by
     ext j; refine Fin.cases (by simp) (fun _ ↦ by simp) j
   rw [hsplit, sum_insert (by simp), Fin.cons_zero, sum_map]
@@ -214,9 +214,9 @@ theorem card_strictBallotWords_eq_sub {u d : ℕ} (hdu : d < u) :
           fun ⟨⟨k, hkm, hk0⟩, hend⟩ ↦ ?_⟩
         · rw [binaryWalkPos_end, hcnt]; omega
         · rw [binaryWalkPos_end] at hend; exact ⟨by omega, k, hkm, by omega⟩
-      refine card_bij (fun η hη ↦ (φ ⟨fun i ↦ !η i, (hbad_iff η).mp hη⟩).1) ?_ ?_ ?_
+      refine card_bij (fun η hη ↦ (φ ⟨fun i ↦ !η i, (hbad_iff η).mp hη⟩).val) ?_ ?_ ?_
       · intro η hη
-        have hp := (φ ⟨fun i ↦ !η i, (hbad_iff η).mp hη⟩).2
+        have hp := (φ ⟨fun i ↦ !η i, (hbad_iff η).mp hη⟩).property
         exact mem_filter.mpr ⟨mem_univ _, by linarith⟩
       · intro η₁ hη₁ η₂ hη₂ heq
         have hsub := φ.injective (Subtype.ext heq :
@@ -226,11 +226,11 @@ theorem card_strictBallotWords_eq_sub {u d : ℕ} (hdu : d < u) :
         have hζ' : binaryWalkPos (-1) ζ m = 2 * 0 - -((u : ℤ) - d) := by
           have hm := (mem_filter.mp hζ).2; linarith
         set pre := φ.symm ⟨ζ, hζ'⟩
-        have hnot : (fun i ↦ ! !pre.1 i) = pre.1 := by ext i; simp
-        have hbad_pre : (fun i ↦ !pre.1 i) ∈ BadSuffix := by
-          rw [hbad_iff, hnot]; exact pre.2
-        refine ⟨fun i ↦ !pre.1 i, hbad_pre, ?_⟩
-        have hsub : (⟨fun i ↦ ! !pre.1 i, (hbad_iff _).mp hbad_pre⟩ :
+        have hnot : (fun i ↦ ! !pre.val i) = pre.val := by ext i; simp
+        have hbad_pre : (fun i ↦ !pre.val i) ∈ BadSuffix := by
+          rw [hbad_iff, hnot]; exact pre.property
+        refine ⟨fun i ↦ !pre.val i, hbad_pre, ?_⟩
+        have hsub : (⟨fun i ↦ ! !pre.val i, (hbad_iff _).mp hbad_pre⟩ :
             {ε : Fin m → Bool // (∃ k ≤ m, 0 ≤ binaryWalkPos (-1) ε k) ∧
               binaryWalkPos (-1) ε m = -((u : ℤ) - d)}) = pre := Subtype.ext hnot
         exact congrArg Subtype.val ((congrArg φ hsub).trans (φ.apply_symm_apply ⟨ζ, hζ'⟩))
@@ -306,58 +306,58 @@ private lemma binaryWalkPos_reverseBinarySteps {n : ℕ} (ε : Fin n → Bool) {
     binaryWalkPos 0 (reverseBinarySteps ε) k =
       binaryWalkPos 0 ε n - binaryWalkPos 0 ε (n - k) := by
   simp only [binaryWalkPos_def, zero_add]
-  have hpart : ∑ j : Fin n with j.1 < n, binaryStep (ε j) =
-      (∑ j : Fin n with j.1 < n - k, binaryStep (ε j)) +
-        ∑ j : Fin n with n - k ≤ j.1, binaryStep (ε j) := by
-    have huniv : ({j : Fin n | j.1 < n} : Finset (Fin n)) = univ := by ext j; simp
-    rw [huniv, ← sum_filter_add_sum_filter_not univ (fun j : Fin n ↦ j.1 < n - k)]
+  have hpart : ∑ j : Fin n with j.val < n, binaryStep (ε j) =
+      (∑ j : Fin n with j.val < n - k, binaryStep (ε j)) +
+        ∑ j : Fin n with n - k ≤ j.val, binaryStep (ε j) := by
+    have huniv : ({j : Fin n | j.val < n} : Finset (Fin n)) = univ := by ext j; simp
+    rw [huniv, ← sum_filter_add_sum_filter_not univ (fun j : Fin n ↦ j.val < n - k)]
     congr 2; ext j; simp
   rw [hpart, add_sub_cancel_left]
   refine sum_bij (fun i _ ↦ i.rev) ?_ (fun _ _ _ _ h ↦ Fin.rev_injective h) ?_ (fun _ _ ↦ rfl)
   · intro i hi
-    have hik : i.1 < k := (mem_filter.mp hi).2
+    have hik : i.val < k := (mem_filter.mp hi).2
     simp only [mem_filter, mem_univ, true_and, Fin.val_rev]; omega
   · intro j hj
-    have hjnk : n - k ≤ j.1 := (mem_filter.mp hj).2
+    have hjnk : n - k ≤ j.val := (mem_filter.mp hj).2
     refine ⟨j.rev, ?_, Fin.rev_rev j⟩
     simp only [mem_filter, mem_univ, true_and, Fin.val_rev]; omega
 
 private lemma hittingAfter_coord_eq_nat_iff {z : ℤ} {n : ℕ} (ω : ℕ → ℤ) :
-    hittingAfter (fun k w ↦ w k) {z} 0 ω = (n : WithTop ℕ) ↔
-      ω (Fin.last n).1 = z ∧ ∀ i : Fin n, ω i.castSucc.1 ≠ z := by
+    Function.hittingAfter ω {z} 0 = (n : WithTop ℕ) ↔
+      ω (Fin.last n).val = z ∧ ∀ i : Fin n, ω i.castSucc.val ≠ z := by
   simp only [Fin.val_last, Fin.val_castSucc]
   constructor
   · intro hτ
     have hmem : ω n = z := by
-      have hm := hittingAfter_mem_set_of_ne_top (u := fun k (w : ℕ → ℤ) ↦ w k)
-        (s := {z}) (n := 0) (ω := ω) (by simp [hτ])
+      have hm := Function.hittingAfter_mem_of_ne_top (f := ω) (A := {z}) (t₀ := 0)
+        (by simp [hτ])
       rw [hτ] at hm; exact hm
     refine ⟨hmem, fun i hi ↦ ?_⟩
-    exact notMem_of_lt_hittingAfter
-      (by rw [hτ]; exact WithTop.coe_lt_coe.mpr i.2) (Nat.zero_le i.1) hi
+    exact Function.notMem_of_lt_hittingAfter (Nat.zero_le i.val)
+      (by rw [hτ]; exact WithTop.coe_lt_coe.mpr i.isLt) hi
   · rintro ⟨hn_eq, havoid⟩
-    have hle : hittingAfter (fun k ω ↦ ω k) {z} 0 ω ≤ (n : WithTop ℕ) :=
-      hittingAfter_le_of_mem (Nat.zero_le n) hn_eq
+    have hle : Function.hittingAfter ω {z} 0 ≤ (n : WithTop ℕ) :=
+      Function.hittingAfter_le_of_mem (Nat.zero_le n) hn_eq
     refine le_antisymm hle ?_
-    cases hτ : hittingAfter (fun k ω ↦ ω k) {z} 0 ω with
+    cases hτ : Function.hittingAfter ω {z} 0 with
     | top => simp
     | coe m =>
       rw [hτ] at hle
       rcases eq_or_lt_of_le (WithTop.coe_le_coe.mp hle) with rfl | hlt
       · exact le_rfl
       · have hm : ω m = z := by
-          have hm' := hittingAfter_mem_set_of_ne_top (u := fun k (w : ℕ → ℤ) ↦ w k)
-            (s := {z}) (n := 0) (ω := ω) (by simp [hτ])
+          have hm' := Function.hittingAfter_mem_of_ne_top (f := ω) (A := {z}) (t₀ := 0)
+            (by simp [hτ])
           rw [hτ] at hm'; exact hm'
         exact absurd hm (havoid ⟨m, hlt⟩)
 
 /-- **Otter–Kemperman First-Passage Hitting-Time Formula** (`ℝ≥0∞` multiplicative form): for
 **every** `p : unitInterval` (including asymmetric walks and deterministic endpoints `p ∈ {0, 1}`),
 every initial state `x : ℤ`, and every `a n : ℕ`,
-`n * P {hittingAfter … {x + a} 0 ω = n} = a * P {ω n = x + a}`. -/
+`n * P {Function.hittingAfter ω {x + a} 0 = n} = a * P {ω n = x + a}`. -/
 theorem integerWalk_otter_kemperman (p : unitInterval) (x : ℤ) (a n : ℕ) :
     (n : ℝ≥0∞) * markovChainLaw (Measure.dirac x) (integerWalk p)
-        {ω | hittingAfter (fun k ω ↦ ω k) {x + (a : ℤ)} 0 ω = (n : WithTop ℕ)} =
+        {ω | Function.hittingAfter ω {x + (a : ℤ)} 0 = (n : WithTop ℕ)} =
       (a : ℝ≥0∞) * markovChainLaw (Measure.dirac x) (integerWalk p)
         {ω | ω n = x + (a : ℤ)} := by
   classical
@@ -373,28 +373,28 @@ theorem integerWalk_otter_kemperman (p : unitInterval) (x : ℤ) (a n : ℕ) :
       omega
   rcases Nat.eq_zero_or_pos a with rfl | ha
   · simp only [Nat.cast_zero, add_zero, zero_mul, mul_eq_zero, Nat.cast_eq_zero, hn.ne', false_or]
-    have hsub : {ω : ℕ → ℤ | hittingAfter (fun k ω ↦ ω k) {x} 0 ω = (n : WithTop ℕ)} ⊆
+    have hsub : {ω : ℕ → ℤ | Function.hittingAfter ω {x} 0 = (n : WithTop ℕ)} ⊆
         {ω | ω 0 ≠ x} := fun ω hω h0 ↦ by
-      have hle : hittingAfter (fun k ω ↦ ω k) {x} 0 ω ≤ (0 : WithTop ℕ) :=
-        hittingAfter_le_of_mem (le_rfl : 0 ≤ 0) h0
+      have hle : Function.hittingAfter ω {x} 0 ≤ (0 : WithTop ℕ) :=
+        Function.hittingAfter_le_of_mem (le_rfl : 0 ≤ 0) h0
       rw [hω] at hle
       exact absurd (WithTop.coe_le_coe.mp hle) (not_le.mpr hn)
     refine measure_mono_null hsub ?_
     simpa only [ae_iff, ne_eq] using markovChainLaw_dirac_ae_apply_zero (integerWalk p) x
-  have hhit_event : {ω : ℕ → ℤ | hittingAfter (fun k ω ↦ ω k) {x + (a : ℤ)} 0 ω =
+  have hhit_event : {ω : ℕ → ℤ | Function.hittingAfter ω {x + (a : ℤ)} 0 =
         (n : WithTop ℕ)} =
-      {ω | ω (Fin.last n).1 = x + (a : ℤ) ∧
-        ∀ i : Fin n, ω i.castSucc.1 ≠ x + (a : ℤ)} :=
+      {ω | ω (Fin.last n).val = x + (a : ℤ) ∧
+        ∀ i : Fin n, ω i.castSucc.val ≠ x + (a : ℤ)} :=
     Set.ext fun ω ↦ hittingAfter_coord_eq_nat_iff ω
   have hend_event : ({ω : ℕ → ℤ | ω n = x + (a : ℤ)}) =
-      {ω | ω (Fin.last n).1 = x + (a : ℤ)} := rfl
+      {ω | ω (Fin.last n).val = x + (a : ℤ)} := rfl
   rw [hhit_event, hend_event,
     markovChainLaw_integerWalk_prefix_event p x n
       (fun w ↦ w (Fin.last n) = x + (a : ℤ) ∧ ∀ i : Fin n, w i.castSucc ≠ x + (a : ℤ)),
     markovChainLaw_integerWalk_prefix_event p x n (fun w ↦ w (Fin.last n) = x + (a : ℤ))]
   set HitWords : Finset (Fin n → Bool) :=
     univ.filter fun ε ↦ binaryWalkPos x ε n = x + (a : ℤ) ∧
-      ∀ i : Fin n, binaryWalkPos x ε i.1 ≠ x + (a : ℤ)
+      ∀ i : Fin n, binaryWalkPos x ε i.val ≠ x + (a : ℤ)
   set EndWords : Finset (Fin n → Bool) :=
     univ.filter fun ε ↦ binaryWalkPos x ε n = x + (a : ℤ)
   by_cases hex : ∃ u : ℕ, u ≤ n ∧ 2 * (u : ℤ) - (n : ℤ) = (a : ℤ)
@@ -407,15 +407,15 @@ theorem integerWalk_otter_kemperman (p : unitInterval) (x : ℤ) (a n : ℕ) :
         binaryWalkPos x ε n = x + (a : ℤ) ↔ #{j : Fin n | ε j = true} = u := by
       rw [binaryWalkPos_end]; omega
     have hw_hit : ∑ ε : Fin n → Bool with
-          binaryWalkPos x ε (Fin.last n).1 = x + (a : ℤ) ∧
-            ∀ i : Fin n, binaryWalkPos x ε i.castSucc.1 ≠ x + (a : ℤ),
+          binaryWalkPos x ε (Fin.last n).val = x + (a : ℤ) ∧
+            ∀ i : Fin n, binaryWalkPos x ε i.castSucc.val ≠ x + (a : ℤ),
           ENNReal.ofReal ((p : ℝ) ^ #{j : Fin n | ε j = true} *
             (1 - (p : ℝ)) ^ (n - #{j : Fin n | ε j = true})) =
         HitWords.card • ENNReal.ofReal ((p : ℝ) ^ u * (1 - (p : ℝ)) ^ d) := by
       rw [← sum_const]
       refine sum_congr rfl fun ε hε ↦ ?_
       rw [(hEnd_cnt ε).mp (mem_filter.mp hε).2.1]
-    have hw_end : ∑ ε : Fin n → Bool with binaryWalkPos x ε (Fin.last n).1 = x + (a : ℤ),
+    have hw_end : ∑ ε : Fin n → Bool with binaryWalkPos x ε (Fin.last n).val = x + (a : ℤ),
           ENNReal.ofReal ((p : ℝ) ^ #{j : Fin n | ε j = true} *
             (1 - (p : ℝ)) ^ (n - #{j : Fin n | ε j = true})) =
         EndWords.card • ENNReal.ofReal ((p : ℝ) ^ u * (1 - (p : ℝ)) ^ d) := by
@@ -458,9 +458,9 @@ theorem integerWalk_otter_kemperman (p : unitInterval) (x : ℤ) (a n : ℕ) :
           rw [e.apply_symm_apply] at hc; omega
         have hend : binaryWalkPos x ε n = x + (a : ℤ) := (hEnd_cnt ε).mpr hcnt
         refine ⟨hend, fun i hi ↦ ?_⟩
-        have hpos := hζ.2 (n - i.1) (by omega) (by omega)
+        have hpos := hζ.2 (n - i.val) (by omega) (by omega)
         rw [← hrev_eq, binaryWalkPos_congr_fin hud.symm,
-          binaryWalkPos_reverseBinarySteps ε (by omega), Nat.sub_sub_self i.2.le] at hpos
+          binaryWalkPos_reverseBinarySteps ε (by omega), Nat.sub_sub_self i.isLt.le] at hpos
         rw [binaryWalkPos_eq_add_zero] at hi hend
         omega
     rw [hcard_hit, hcard_end, nsmul_eq_mul, nsmul_eq_mul, ← mul_assoc, ← mul_assoc]
@@ -470,8 +470,8 @@ theorem integerWalk_otter_kemperman (p : unitInterval) (x : ℤ) (a n : ℕ) :
       nlinarith
     exact_mod_cast hballot
   · have hempty1 : ({ε : Fin n → Bool |
-        binaryWalkPos x ε (Fin.last n).1 = x + (a : ℤ) ∧
-          ∀ i : Fin n, binaryWalkPos x ε i.castSucc.1 ≠ x + (a : ℤ)} : Finset _) = ∅ := by
+        binaryWalkPos x ε (Fin.last n).val = x + (a : ℤ) ∧
+          ∀ i : Fin n, binaryWalkPos x ε i.castSucc.val ≠ x + (a : ℤ)} : Finset _) = ∅ := by
       ext ε
       simp only [mem_filter, mem_univ, true_and, Fin.val_last, notMem_empty, iff_false, not_and]
       intro hend _
@@ -480,7 +480,7 @@ theorem integerWalk_otter_kemperman (p : unitInterval) (x : ℤ) (a n : ℕ) :
         simpa using card_filter_le (univ : Finset (Fin n)) (fun j : Fin n ↦ ε j = true)
       exact hex ⟨#{j : Fin n | ε j = true}, hle, by omega⟩
     have hempty2 : ({ε : Fin n → Bool |
-        binaryWalkPos x ε (Fin.last n).1 = x + (a : ℤ)} : Finset _) = ∅ := by
+        binaryWalkPos x ε (Fin.last n).val = x + (a : ℤ)} : Finset _) = ∅ := by
       ext ε
       simp only [mem_filter, mem_univ, true_and, Fin.val_last, notMem_empty, iff_false]
       intro hend
@@ -493,7 +493,7 @@ theorem integerWalk_otter_kemperman (p : unitInterval) (x : ℤ) (a n : ℕ) :
 /-- **Otter–Kemperman First-Passage Hitting-Time Formula** (`Measure.real` multiplicative form). -/
 theorem integerWalk_otter_kemperman_real (p : unitInterval) (x : ℤ) (a n : ℕ) :
     (n : ℝ) * (markovChainLaw (Measure.dirac x) (integerWalk p)).real
-        {ω | hittingAfter (fun k ω ↦ ω k) {x + (a : ℤ)} 0 ω = (n : WithTop ℕ)} =
+        {ω | Function.hittingAfter ω {x + (a : ℤ)} 0 = (n : WithTop ℕ)} =
       (a : ℝ) * (markovChainLaw (Measure.dirac x) (integerWalk p)).real
         {ω | ω n = x + (a : ℤ)} := by
   have h := congrArg ENNReal.toReal (integerWalk_otter_kemperman p x a n)
@@ -504,7 +504,7 @@ theorem integerWalk_otter_kemperman_real (p : unitInterval) (x : ℤ) (a n : ℕ
 theorem integerWalk_hittingAfter_eq_div_real (p : unitInterval) (x : ℤ) (a : ℕ) {n : ℕ}
     (hn : 0 < n) :
     (markovChainLaw (Measure.dirac x) (integerWalk p)).real
-        {ω | hittingAfter (fun k ω ↦ ω k) {x + (a : ℤ)} 0 ω = (n : WithTop ℕ)} =
+        {ω | Function.hittingAfter ω {x + (a : ℤ)} 0 = (n : WithTop ℕ)} =
       ((a : ℝ) / (n : ℝ)) * (markovChainLaw (Measure.dirac x) (integerWalk p)).real
         {ω | ω n = x + (a : ℤ)} := by
   have hpos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
@@ -529,7 +529,7 @@ theorem card_strictBallotWords_two_one : (strictBallotWords 2 1).card = 1 := by
 `p : unitInterval`, `P_{0, p}(\tau_{\{1\}} = 3) = p^2 (1 - p)`. -/
 theorem integerWalk_hittingAfter_one_eq_three (p : unitInterval) :
     markovChainLaw (Measure.dirac 0) (integerWalk p)
-        {ω | hittingAfter (fun k ω ↦ ω k) {1} 0 ω = (3 : WithTop ℕ)} =
+        {ω | Function.hittingAfter ω {1} 0 = (3 : WithTop ℕ)} =
       ENNReal.ofReal ((p : ℝ) ^ 2 * (1 - (p : ℝ))) := by
   have hok := integerWalk_otter_kemperman p 0 1 3
   simp only [zero_add, Nat.cast_one, one_mul] at hok
@@ -566,16 +566,16 @@ theorem integerWalk_max_ge_inter_ne_of_ne_half {p : unitInterval}
       ({ω | ∃ k ≤ 2, 1 ≤ ω k} ∩ {ω | ω 2 = 0}) =
       ENNReal.ofReal ((p : ℝ) * (1 - (p : ℝ))) := by
     have hset : ({ω : ℕ → ℤ | ∃ k ≤ 2, 1 ≤ ω k} ∩ {ω | ω 2 = 0}) =
-        {ω | (∃ i : Fin 3, 1 ≤ ω i.1) ∧ ω (Fin.last 2).1 = 0} := by
+        {ω | (∃ i : Fin 3, 1 ≤ ω i.val) ∧ ω (Fin.last 2).val = 0} := by
       ext ω
       simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Fin.val_last]
       exact and_congr ⟨fun ⟨k, hk, hak⟩ ↦ ⟨⟨k, Nat.lt_succ_of_le hk⟩, hak⟩,
-        fun ⟨i, hai⟩ ↦ ⟨i.1, Nat.lt_succ_iff.mp i.2, hai⟩⟩ Iff.rfl
+        fun ⟨i, hai⟩ ↦ ⟨i.val, Nat.lt_succ_iff.mp i.isLt, hai⟩⟩ Iff.rfl
     rw [hset, markovChainLaw_integerWalk_prefix_event p 0 2
       (fun w ↦ (∃ i : Fin 3, 1 ≤ w i) ∧ w (Fin.last 2) = 0)]
-    let w₀ : Fin 2 → Bool := fun j ↦ j.1 = 0
+    let w₀ : Fin 2 → Bool := fun j ↦ j.val = 0
     have hfilt : ({ε : Fin 2 → Bool |
-        (∃ i : Fin 3, 1 ≤ binaryWalkPos 0 ε i.1) ∧ binaryWalkPos 0 ε (Fin.last 2).1 = 0} :
+        (∃ i : Fin 3, 1 ≤ binaryWalkPos 0 ε i.val) ∧ binaryWalkPos 0 ε (Fin.last 2).val = 0} :
         Finset (Fin 2 → Bool)) = {w₀} := by
       ext ε
       simp only [mem_filter, mem_univ, true_and, mem_singleton, Fin.val_last]

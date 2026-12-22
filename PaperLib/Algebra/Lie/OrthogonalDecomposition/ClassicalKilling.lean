@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 public import TauCeti.Algebra.Lie.Symplectic.Coordinates
 
-import Mathlib.Data.Sym.Card
 import TauCeti.Algebra.Lie.GeneralLinear.Killing
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.LinearAlgebra.Matrix.Trace.LinearMap
@@ -86,41 +85,41 @@ noncomputable def slBasis (i₀ : n) :
 
 @[simp]
 theorem slBasis_repr (i₀ : n) (X : sl n R) (p : {p : n × n // p ≠ (i₀, i₀)}) :
-    (slBasis (R := R) i₀).repr X p = X.val p.1.1 p.1.2 := by
+    (slBasis (R := R) i₀).repr X p = X.val p.val.1 p.val.2 := by
   rw [slBasis, Module.Basis.ofEquivFun_repr_apply, TauCeti.specialLinearEntryEquiv_apply]
 
 @[simp]
-theorem slBasis_apply_of_ne (i₀ : n) (p : {p : n × n // p ≠ (i₀, i₀)}) (h : p.1.1 ≠ p.1.2) :
-    slBasis (R := R) i₀ p = single p.1.1 p.1.2 h 1 := by
+theorem slBasis_apply_of_ne (i₀ : n) (p : {p : n × n // p ≠ (i₀, i₀)}) (h : p.val.1 ≠ p.val.2) :
+    slBasis (R := R) i₀ p = single p.val.1 p.val.2 h 1 := by
   apply (TauCeti.specialLinearEntryEquiv (R := R) i₀).injective
   ext q
   rw [TauCeti.specialLinearEntryEquiv_apply, ← slBasis_repr, Module.Basis.repr_self,
     TauCeti.specialLinearEntryEquiv_apply, val_single, Matrix.single_apply, Finsupp.single_apply]
   by_cases hpq : p = q
   · subst hpq; simp
-  · have hneq : ¬ (p.1.1 = q.1.1 ∧ p.1.2 = q.1.2) := by
+  · have hneq : ¬ (p.val.1 = q.val.1 ∧ p.val.2 = q.val.2) := by
       rintro ⟨h1, h2⟩
       exact hpq (Subtype.ext (Prod.ext h1 h2))
-    simp [hpq, hneq]
+    simp [Ne.symm hpq, hneq]
 
 @[simp]
-theorem slBasis_apply_diag (i₀ : n) (p : {p : n × n // p ≠ (i₀, i₀)}) (h : p.1.1 = p.1.2) :
-    slBasis (R := R) i₀ p = singleSubSingle p.1.1 i₀ 1 := by
+theorem slBasis_apply_diag (i₀ : n) (p : {p : n × n // p ≠ (i₀, i₀)}) (h : p.val.1 = p.val.2) :
+    slBasis (R := R) i₀ p = singleSubSingle p.val.1 i₀ 1 := by
   apply (TauCeti.specialLinearEntryEquiv (R := R) i₀).injective
   ext q
   rw [TauCeti.specialLinearEntryEquiv_apply, ← slBasis_repr, Module.Basis.repr_self,
     TauCeti.specialLinearEntryEquiv_apply, val_singleSubSingle, Matrix.sub_apply,
     Matrix.single_apply, Matrix.single_apply, Finsupp.single_apply]
-  have hq : ¬ (i₀ = q.1.1 ∧ i₀ = q.1.2) := by
+  have hq : ¬ (i₀ = q.val.1 ∧ i₀ = q.val.2) := by
     rintro ⟨h1, h2⟩
-    exact q.2 (Prod.ext h1.symm h2.symm)
+    exact q.property (Prod.ext h1.symm h2.symm)
   rw [ite_eq_right hq, sub_zero]
   by_cases hpq : p = q
   · subst hpq; simp [h]
-  · have hneq : ¬ (p.1.1 = q.1.1 ∧ p.1.1 = q.1.2) := by
+  · have hneq : ¬ (p.val.1 = q.val.1 ∧ p.val.1 = q.val.2) := by
       rintro ⟨h1, h2⟩
       exact hpq (Subtype.ext (Prod.ext h1 (h.symm.trans h2)))
-    simp [hpq, hneq]
+    simp [Ne.symm hpq, hneq]
 
 /-- Projection `Z ↦ Z - Z.trace • E_{i₀, i₀}` from `gl n R` onto `sl n R` for a chosen basepoint
 `i₀ : n`. -/
@@ -165,7 +164,7 @@ theorem killingForm_apply (X Y : sl n R) :
       LinearMap.trace_comp_comm', hproj_L]
     have hgl := Matrix.killingForm_apply (X : Matrix n n R) (Y : Matrix n n R)
     rw [killingForm_apply_apply] at hgl
-    have hX : (X : Matrix n n R).trace = 0 := mem_sl_iff.mp X.2
+    have hX : (X : Matrix n n R).trace = 0 := mem_sl_iff.mp X.property
     rw [hgl, hX]
     ring
 
@@ -206,50 +205,8 @@ scoped instance instModuleFiniteSp : Module.Finite R (sp l R) :=
 
 /-- Over any nontrivial commutative ring `R`, `sp l R` has rank `card l * (2 * card l + 1)`. -/
 theorem finrank_sp [Nontrivial R] :
-    Module.finrank R (sp l R) = Fintype.card l * (2 * Fintype.card l + 1) := by
-  rw [Module.finrank_eq_card_basis (TauCeti.LieAlgebra.Symplectic.rootEntryBasis l R)]
-  have hcard : Fintype.card (TauCeti.LieAlgebra.Symplectic.RootEntryIndex l) =
-      Fintype.card ((l × l) ⊕ (Sym2 l ⊕ Sym2 l)) := rfl
-  rw [hcard, Fintype.card_sum, Fintype.card_sum, Fintype.card_prod, Sym2.card]
-  have hchoose : (Fintype.card l + 1).choose 2 + (Fintype.card l + 1).choose 2 =
-      Fintype.card l * (Fintype.card l + 1) := by
-    rw [← two_mul, Nat.choose_two_right, Nat.add_sub_cancel, mul_comm (Fintype.card l + 1)]
-    exact Nat.mul_div_cancel' (Nat.even_mul_succ_self (Fintype.card l)).two_dvd
-  rw [hchoose]
-  ring
-
-/-- The linear involution `Z ↦ J Zᵀ J` on `(2l) × (2l)` matrices, whose fixed points form
-`sp l R`. -/
-private noncomputable def jConj :
-    Matrix (l ⊕ l) (l ⊕ l) R →ₗ[R] Matrix (l ⊕ l) (l ⊕ l) R :=
-  LinearMap.mulLeft R (J l R) ∘ₗ LinearMap.mulRight R (J l R) ∘ₗ
-    (transposeLinearEquiv (l ⊕ l) (l ⊕ l) R R).toLinearMap
-
-private theorem jConj_apply (Z : Matrix (l ⊕ l) (l ⊕ l) R) :
-    jConj Z = J l R * Zᵀ * J l R := by
-  simp [jConj, mul_assoc]
-
-private theorem jConj_jConj (Z : Matrix (l ⊕ l) (l ⊕ l) R) :
-    jConj (jConj Z) = Z := by
-  simp only [jConj_apply, transpose_mul, J_transpose, transpose_transpose, neg_mul, mul_neg,
-    neg_neg, ← mul_assoc]
-  simpa only [mul_assoc] using J_mul_mul_J_mul_J Z
-
-/-- The map `Z ↦ Z + J Zᵀ J` into `sp l R`, acting as multiplication by `2` on `sp l R`. -/
-private noncomputable def symmetrize : Matrix (l ⊕ l) (l ⊕ l) R →ₗ[R] sp l R where
-  toFun Z := ⟨Z + jConj Z, by
-    rw [mem_sp_iff_J_mul_transpose_mul_J_eq, ← jConj_apply, map_add, jConj_jConj, add_comm]⟩
-  map_add' Z W := by
-    apply Subtype.ext
-    simp only [map_add, AddMemClass.coe_add]
-    abel
-  map_smul' c Z := by
-    apply Subtype.ext
-    simp
-
-private theorem coe_symmetrize_apply (Z : Matrix (l ⊕ l) (l ⊕ l) R) :
-    (symmetrize Z : Matrix (l ⊕ l) (l ⊕ l) R) = Z + jConj Z :=
-  rfl
+    Module.finrank R (sp l R) = Fintype.card l * (2 * Fintype.card l + 1) :=
+  TauCeti.LieAlgebra.Symplectic.finrank_sp l R
 
 private theorem trace_jConj_comp (A B : Matrix (l ⊕ l) (l ⊕ l) R) :
     LinearMap.trace R _ (jConj ∘ₗ LinearMap.mulLeft R A ∘ₗ LinearMap.mulRight R B) =
@@ -296,7 +253,7 @@ theorem two_mul_killingForm_apply_ring (X Y : sp l R) :
     ext1 W
     have hW : jConj (L W) = L W := by
       rw [jConj_apply, ← mem_sp_iff_J_mul_transpose_mul_J_eq]
-      exact (sp l R).lie_mem X.2 ((sp l R).lie_mem Y.2 W.2)
+      exact (sp l R).lie_mem X.property ((sp l R).lie_mem Y.property W.property)
     apply Subtype.ext
     simp only [LinearMap.comp_apply, coe_symmetrize_apply, LinearMap.smul_apply,
       LieHom.coe_toLinearMap, LieSubalgebra.coe_incl, hW]
@@ -309,7 +266,8 @@ theorem two_mul_killingForm_apply_ring (X Y : sp l R) :
       LinearMap.add_comp, map_add, LinearMap.id_comp]
   rw [h1, map_smul, smul_eq_mul, ← killingForm_apply_apply] at htrace
   rw [htrace, hL, ← killingForm_apply_apply, Matrix.killingForm_apply,
-    trace_eq_zero_of_mem_sp X.2, Fintype.card_sum, trace_jConj_comp_ad_comp_ad X.2 Y.2]
+    trace_eq_zero_of_mem_sp X.property, Fintype.card_sum,
+      trace_jConj_comp_ad_comp_ad X.property Y.property]
   push_cast
   ring
 
@@ -439,7 +397,7 @@ theorem diag_eq_zero_of_mem_so (h2 : IsUnit (2 : R)) {A : Matrix n n R} (hA : A 
 when `n` is linearly ordered and `2` is a unit in `R`. -/
 def soEquiv [LinearOrder n] (h2 : IsUnit (2 : R)) :
     so n R ≃ₗ[R] ({p : n × n // p.1 < p.2} → R) where
-  toFun A p := A.val p.1.1 p.1.2
+  toFun A p := A.val p.val.1 p.val.2
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun c := ⟨Matrix.of fun i j ↦
@@ -459,20 +417,20 @@ def soEquiv [LinearOrder n] (h2 : IsUnit (2 : R)) :
     simp only [Matrix.of_apply]
     rcases lt_trichotomy i j with hij | rfl | hji
     · simp [hij]
-    · simp [diag_eq_zero_of_mem_so h2 A.2 i]
+    · simp [diag_eq_zero_of_mem_so h2 A.property i]
     · have hskew : A.val i j = -A.val j i := by
-        have h := congrFun (congrFun ((mem_so n R A.val).mp A.2) j) i
+        have h := congrFun (congrFun ((mem_so n R A.val).mp A.property) j) i
         simp only [Matrix.transpose_apply, Matrix.neg_apply] at h
         exact h
       simp [hji, not_lt.mpr hji.le, hskew]
   right_inv c := by
     funext p
-    simp [p.2]
+    simp [p.property]
 
 @[simp]
 theorem soEquiv_apply [LinearOrder n] (h2 : IsUnit (2 : R)) (A : so n R)
     (p : {p : n × n // p.1 < p.2}) :
-    soEquiv h2 A p = A.val p.1.1 p.1.2 := by
+    soEquiv h2 A p = A.val p.val.1 p.val.2 := by
   rfl
 
 /-- Explicit `R`-basis of `so n R` consisting of the strictly upper-triangular elementary
@@ -485,26 +443,26 @@ noncomputable def soBasis [LinearOrder n] (h2 : IsUnit (2 : R)) :
 @[simp]
 theorem soBasis_repr [LinearOrder n] (h2 : IsUnit (2 : R)) (A : so n R)
     (p : {p : n × n // p.1 < p.2}) :
-    (soBasis h2).repr A p = A.val p.1.1 p.1.2 := by
+    (soBasis h2).repr A p = A.val p.val.1 p.val.2 := by
   rw [soBasis, Module.Basis.ofEquivFun_repr_apply, soEquiv_apply]
 
 @[simp]
 theorem soBasis_apply [LinearOrder n] (h2 : IsUnit (2 : R)) (p : {p : n × n // p.1 < p.2}) :
-    soBasis (R := R) h2 p = skewSingle p.1.1 p.1.2 := by
+    soBasis (R := R) h2 p = skewSingle p.val.1 p.val.2 := by
   apply (soEquiv h2).injective
   ext q
   rw [soEquiv_apply, ← soBasis_repr h2, Module.Basis.repr_self, soEquiv_apply, skewSingle_apply,
     Finsupp.single_apply]
-  have hswap : ¬ (q.1.1 = p.1.2 ∧ q.1.2 = p.1.1) := by
+  have hswap : ¬ (q.val.1 = p.val.2 ∧ q.val.2 = p.val.1) := by
     rintro ⟨h1, h2'⟩
-    exact lt_asymm p.2 (h1 ▸ h2' ▸ q.2)
+    exact lt_asymm p.property (h1 ▸ h2' ▸ q.property)
   rw [ite_eq_right hswap, sub_zero]
   by_cases hpq : p = q
   · subst hpq; simp
-  · have hneq : ¬ (q.1.1 = p.1.1 ∧ q.1.2 = p.1.2) := by
+  · have hneq : ¬ (q.val.1 = p.val.1 ∧ q.val.2 = p.val.2) := by
       rintro ⟨h1, h2'⟩
       exact hpq (Subtype.ext (Prod.ext h1.symm h2'.symm))
-    simp [hpq, hneq]
+    simp [Ne.symm hpq, hneq]
 
 /-- When `2` is a unit in `R`, `so n R` is a free `R`-module (for any finite index type `n`). -/
 theorem free_so_of_isUnit_two (h2 : IsUnit (2 : R)) : Module.Free R (so n R) := by
@@ -523,58 +481,58 @@ theorem finrank_so_of_isUnit_two [Nontrivial R] (h2 : IsUnit (2 : R)) :
   let _ : LinearOrder n := LinearOrder.lift' (Fintype.equivFin n) (Fintype.equivFin n).injective
   rw [Module.finrank_eq_card_basis (soBasis (R := R) h2)]
   have e : {p : n × n // p.1 < p.2} ≃ {s : Finset n // s.card = 2} :=
-    { toFun := fun p ↦ ⟨{p.1.1, p.1.2}, Finset.card_pair p.2.ne⟩
+    { toFun := fun p ↦ ⟨{p.val.1, p.val.2}, Finset.card_pair p.property.ne⟩
       invFun := fun s ↦
-        have hne : s.1.Nonempty := Finset.card_pos.mp (by omega)
-        ⟨(s.1.min' hne, s.1.max' hne), by
-          have hle : s.1.min' hne ≤ s.1.max' hne := Finset.min'_le _ _ (Finset.max'_mem _ hne)
+        have hne : s.val.Nonempty := Finset.card_pos.mp (by omega)
+        ⟨(s.val.min' hne, s.val.max' hne), by
+          have hle : s.val.min' hne ≤ s.val.max' hne := Finset.min'_le _ _ (Finset.max'_mem _ hne)
           refine lt_of_le_of_ne hle fun heq ↦ ?_
-          have hsub : s.1 ⊆ {s.1.min' hne} := fun x hx ↦
+          have hsub : s.val ⊆ {s.val.min' hne} := fun x hx ↦
             Finset.mem_singleton.mpr (le_antisymm
               ((Finset.le_max' _ x hx).trans heq.symm.le) (Finset.min'_le _ x hx))
-          have hle1 : s.1.card ≤ 1 := (Finset.card_le_card hsub).trans (by simp)
+          have hle1 : s.val.card ≤ 1 := (Finset.card_le_card hsub).trans (by simp)
           omega⟩
       left_inv := fun p ↦ by
         apply Subtype.ext
         apply Prod.ext
-        · simp [Finset.min'_eq_iff, p.2.le]
-        · simp [Finset.max'_eq_iff, p.2.le]
+        · simp [Finset.min'_eq_iff, p.property.le]
+        · simp [Finset.max'_eq_iff, p.property.le]
       right_inv := fun s ↦ by
         apply Subtype.ext
-        obtain ⟨a, b, hab, hs⟩ := Finset.card_eq_two.mp s.2
-        have hne : s.1.Nonempty := Finset.card_pos.mp (by omega)
+        obtain ⟨a, b, hab, hs⟩ := Finset.card_eq_two.mp s.property
+        have hne : s.val.Nonempty := Finset.card_pos.mp (by omega)
         rcases lt_or_gt_of_ne hab with hlt | hgt
-        · have hmin : s.1.min' hne = a := by
+        · have hmin : s.val.min' hne = a := by
             rw [Finset.min'_eq_iff]
             exact ⟨by rw [hs]; simp, fun y hy ↦ by
               rw [hs, Finset.mem_insert, Finset.mem_singleton] at hy
               rcases hy with rfl | rfl <;> [exact le_rfl; exact hlt.le]⟩
-          have hmax : s.1.max' hne = b := by
+          have hmax : s.val.max' hne = b := by
             rw [Finset.max'_eq_iff]
             exact ⟨by rw [hs]; simp, fun y hy ↦ by
               rw [hs, Finset.mem_insert, Finset.mem_singleton] at hy
               rcases hy with rfl | rfl <;> [exact hlt.le; exact le_rfl]⟩
-          change ({s.1.min' hne, s.1.max' hne} : Finset n) = s.1
+          change ({s.val.min' hne, s.val.max' hne} : Finset n) = s.val
           rw [hmin, hmax, hs]
-        · have hmin : s.1.min' hne = b := by
+        · have hmin : s.val.min' hne = b := by
             rw [Finset.min'_eq_iff]
             exact ⟨by rw [hs]; simp, fun y hy ↦ by
               rw [hs, Finset.mem_insert, Finset.mem_singleton] at hy
               rcases hy with rfl | rfl <;> [exact hgt.le; exact le_rfl]⟩
-          have hmax : s.1.max' hne = a := by
+          have hmax : s.val.max' hne = a := by
             rw [Finset.max'_eq_iff]
             exact ⟨by rw [hs]; simp, fun y hy ↦ by
               rw [hs, Finset.mem_insert, Finset.mem_singleton] at hy
               rcases hy with rfl | rfl <;> [exact le_rfl; exact hgt.le]⟩
-          change ({s.1.min' hne, s.1.max' hne} : Finset n) = s.1
+          change ({s.val.min' hne, s.val.max' hne} : Finset n) = s.val
           rw [hmin, hmax, hs, Finset.pair_comm] }
   rw [Fintype.card_congr e]
   have hset : Fintype.card {s : Finset n // s.card = 2} =
       (Finset.univ.powersetCard 2 : Finset (Finset n)).card := by
     rw [← Fintype.card_coe]
     refine Fintype.card_congr
-      { toFun := fun s ↦ ⟨s.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, s.2⟩⟩
-        invFun := fun s ↦ ⟨s.1, (Finset.mem_powersetCard.mp s.2).2⟩
+      { toFun := fun s ↦ ⟨s.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, s.property⟩⟩
+        invFun := fun s ↦ ⟨s.val, (Finset.mem_powersetCard.mp s.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [hset, Finset.card_powersetCard, Finset.card_univ]
@@ -646,13 +604,14 @@ theorem killingForm_apply_of_isUnit_two (h2 : IsUnit (2 : R)) (X Y : so n R) :
   have _ : Module.Finite R (so n R) := finite_so_of_isUnit_two h2
   have htrX : (X : Matrix n n R).trace = 0 := by
     simp only [Matrix.trace, Matrix.diag_apply]
-    exact Finset.sum_eq_zero fun i _ ↦ diag_eq_zero_of_mem_so h2 X.2 i
+    exact Finset.sum_eq_zero fun i _ ↦ diag_eq_zero_of_mem_so h2 X.property i
   set L := ad R (Matrix n n R) (X : Matrix n n R) ∘ₗ ad R (Matrix n n R) (Y : Matrix n n R) with hL
   have h1 : skewSymmetrize ∘ₗ L ∘ₗ (so n R).incl.toLinearMap =
       (2 : R) • (ad R (so n R) X ∘ₗ ad R (so n R) Y) := by
     ext1 W
     have hW : negTranspose (L (W : Matrix n n R)) = L W := by
-      have hmem : L (W : Matrix n n R) ∈ so n R := (so n R).lie_mem X.2 ((so n R).lie_mem Y.2 W.2)
+      have hmem : L (W : Matrix n n R) ∈ so n R :=
+        (so n R).lie_mem X.property ((so n R).lie_mem Y.property W.property)
       simp [negTranspose, (mem_so n R _).mp hmem]
     apply Subtype.ext
     simp only [LinearMap.comp_apply, coe_skewSymmetrize_apply, LinearMap.smul_apply,
@@ -667,7 +626,7 @@ theorem killingForm_apply_of_isUnit_two (h2 : IsUnit (2 : R)) (X Y : so n R) :
   rw [h1, map_smul, smul_eq_mul, ← killingForm_apply_apply] at htrace
   apply h2.mul_left_cancel
   rw [htrace, hL, ← killingForm_apply_apply, Matrix.killingForm_apply, htrX,
-    trace_negTranspose_comp_ad_comp_ad X.2 Y.2]
+    trace_negTranspose_comp_ad_comp_ad X.property Y.property]
   ring
 
 /-- Concrete witness on `so (Fin 3) (ZMod 5)`: the Killing form of `skewSingle 0 1` with itself

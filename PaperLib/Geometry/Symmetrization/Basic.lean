@@ -218,8 +218,8 @@ theorem continuous_innerSupportFun (K : ConvexBody E) : Continuous K.innerSuppor
 
 /-- Continuity of `K.innerSupportFun` restricted to the unit sphere `Metric.sphere 0 1`. -/
 theorem continuous_innerSupportFun_on_sphere (K : ConvexBody E) :
-    Continuous fun θ : sphere (0 : E) 1 ↦ K.innerSupportFun θ.1 :=
-  K.continuous_innerSupportFun.comp continuous_subtype_val
+    Continuous fun θ : sphere (0 : E) 1 ↦ K.innerSupportFun θ.val :=
+  K.continuous_innerSupportFun.comp continuous_subtypeVal
 
 /-- Monotonicity of `ConvexBody.innerSupportFun` under convex-body inclusion. -/
 theorem innerSupportFun_mono {K L : ConvexBody E} (hKL : K ≤ L) (u : E) :
@@ -291,16 +291,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The mean radius $L(K) = \int_{\mathbb{S}^{d-1}} H_K(\theta)\,d\sigma(\theta)$ of a convex
 body $K$, integrated against `TauCeti.Probability.uniformSphereMeasure E`. -/
 noncomputable def meanRadius (K : ConvexBody E) : ℝ :=
-  ∫ θ : sphere (0 : E) 1, K.innerSupportFun θ.1 ∂TauCeti.Probability.uniformSphereMeasure E
+  ∫ θ : sphere (0 : E) 1, K.innerSupportFun θ.val ∂TauCeti.Probability.uniformSphereMeasure E
 
 theorem meanRadius_def (K : ConvexBody E) :
     K.meanRadius =
-      ∫ θ : sphere (0 : E) 1, K.innerSupportFun θ.1
+      ∫ θ : sphere (0 : E) 1, K.innerSupportFun θ.val
         ∂TauCeti.Probability.uniformSphereMeasure E := rfl
 
 /-- Integrability of `K.innerSupportFun` on the unit sphere against `uniformSphereMeasure E`. -/
 theorem integrable_innerSupportFun_uniformSphereMeasure (K : ConvexBody E) :
-    Integrable (fun θ : sphere (0 : E) 1 ↦ K.innerSupportFun θ.1)
+    Integrable (fun θ : sphere (0 : E) 1 ↦ K.innerSupportFun θ.val)
       (TauCeti.Probability.uniformSphereMeasure E) :=
   K.continuous_innerSupportFun_on_sphere.integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
@@ -309,7 +309,7 @@ theorem integrable_innerSupportFun_uniformSphereMeasure (K : ConvexBody E) :
 theorem meanRadius_closedBall [Nontrivial E] {r : ℝ} (hr : 0 ≤ r) :
     (closedBall (0 : E) _ hr).meanRadius = r := by
   rw [meanRadius_def]
-  have hfn : (fun θ : sphere (0 : E) 1 ↦ (closedBall (0 : E) _ hr).innerSupportFun θ.1) =
+  have hfn : (fun θ : sphere (0 : E) 1 ↦ (closedBall (0 : E) _ hr).innerSupportFun θ.val) =
       fun _ ↦ r := funext fun θ ↦ by
     rw [innerSupportFun_closedBall hr, norm_eq_of_mem_sphere θ, mul_one]
   rw [hfn, integral_const, probReal_univ, one_smul]
@@ -323,7 +323,7 @@ theorem meanRadius_smul_of_nonneg {c : ℝ} (hc : 0 ≤ c) (K : ConvexBody E) :
 theorem meanRadius_le_of_le {K L : ConvexBody E} (hKL : K ≤ L) :
     K.meanRadius ≤ L.meanRadius :=
   integral_mono K.integrable_innerSupportFun_uniformSphereMeasure
-    L.integrable_innerSupportFun_uniformSphereMeasure fun θ ↦ K.innerSupportFun_mono hKL θ.1
+    L.integrable_innerSupportFun_uniformSphereMeasure fun θ ↦ K.innerSupportFun_mono hKL θ.val
 
 @[simp, grind =]
 theorem meanRadius_add (K L : ConvexBody E) :
@@ -366,7 +366,7 @@ theorem centeredSupportFun_apply (K : ConvexBody E) (u : E) :
 /-- The centered support function has zero integral over the unit sphere under
 `TauCeti.Probability.uniformSphereMeasure E` in positive dimension. -/
 theorem integral_centeredSupportFun_uniformSphereMeasure [Nontrivial E] (K : ConvexBody E) :
-    ∫ θ : sphere (0 : E) 1, K.centeredSupportFun θ.1
+    ∫ θ : sphere (0 : E) 1, K.centeredSupportFun θ.val
       ∂TauCeti.Probability.uniformSphereMeasure E = 0 := by
   simp only [centeredSupportFun_apply]
   rw [integral_sub K.integrable_innerSupportFun_uniformSphereMeasure (integrable_const _),
@@ -978,7 +978,7 @@ theorem steinerSymmetral_ae_eq_tauCeti [FiniteDimensional ℝ E] [MeasurableSpac
   have hproj_y : ∀ t : ℝ,
       EuclideanGeometry.orthComplProj e ((y : E) + t • e) = (y : E) := fun t ↦ by
     rw [map_add, (EuclideanGeometry.orthComplProj_eq_self_iff e (y : E)).mpr
-      (Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2),
+      (Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property),
       EuclideanGeometry.orthComplProj_smul_self, add_zero]
   let I : Set ℝ := {s : ℝ | (y : E) + s • e ∈ A}
   have hsect_y : ∀ t : ℝ, steinerLineSection e A ((y : E) + t • e) = I := fun t ↦ by
@@ -1257,8 +1257,8 @@ theorem exists_convexBody_meanRadius_steinerSymmetral_lt :
   refine ⟨K, e₀, he₀_norm, ?_⟩
   rw [← K.meanRadius_minkowskiSymmetral e₀, meanRadius_def, meanRadius_def]
   let f : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ :=
-    fun θ ↦ (K.minkowskiSymmetral e₀).innerSupportFun θ.1 -
-      (K.steinerSymmetral e₀).innerSupportFun θ.1
+    fun θ ↦ (K.minkowskiSymmetral e₀).innerSupportFun θ.val -
+      (K.steinerSymmetral e₀).innerSupportFun θ.val
   have hopenPos := isOpenPosMeasure_uniformSphereMeasure_finTwo
   have hint_pos :
       0 < ∫ θ, f θ ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2)) :=
@@ -1269,15 +1269,15 @@ theorem exists_convexBody_meanRadius_steinerSymmetral_lt :
         (K.steinerSymmetral e₀).integrable_innerSupportFun_uniformSphereMeasure)
       (fun θ ↦ sub_nonneg.mpr
         ((K.steinerSymmetral e₀).innerSupportFun_mono
-          (K.steinerSymmetral_le_minkowskiSymmetral e₀) θ.1))
+          (K.steinerSymmetral_le_minkowskiSymmetral e₀) θ.val))
       (x := ⟨e₀, mem_sphere_zero_iff_norm.mpr he₀_norm⟩)
       (by dsimp [f]; rw [hsup_BK_e₀, hsup_SK_e₀]; norm_num)
   rw [show (∫ θ, f θ ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))) =
       (∫ θ : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-        (K.minkowskiSymmetral e₀).innerSupportFun θ.1
+        (K.minkowskiSymmetral e₀).innerSupportFun θ.val
           ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))) -
       (∫ θ : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
-        (K.steinerSymmetral e₀).innerSupportFun θ.1
+        (K.steinerSymmetral e₀).innerSupportFun θ.val
           ∂TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))) from
     integral_sub
       (K.minkowskiSymmetral e₀).integrable_innerSupportFun_uniformSphereMeasure

@@ -33,6 +33,11 @@ homomorphism, and basis verification criteria.
   biderivations as a right Leibniz algebra and the canonical inner biderivation morphism.
 - `RightLeibnizDerivation.ofBasis`, `RightLeibnizAntiDerivation.ofBasis`,
   `RightLeibnizBiderivation.ofBasis`: basis criteria on a spanning/basis family.
+
+## References
+
+* Manuel Mancini, *Biderivations of low-dimensional Leibniz algebras*, arXiv:2209.07892 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

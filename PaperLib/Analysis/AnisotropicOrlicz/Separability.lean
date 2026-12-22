@@ -16,6 +16,12 @@ countable dense sequence.
 ## Main declarations
 
 * `MeasureTheory.separableSpace_anisoOrliczFiniteSubmodule_Ioo`.
+
+## References
+
+* Stefania M. Demaria, Fernando D. Mazzone, *Existence of periodic solutions for Hamiltonian
+  inclusion systems using Clarke duality*, arXiv:2608.19289 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Bornology Filter Metric Set Topology
@@ -502,18 +508,18 @@ private lemma exists_disjoint_rat_stepFn_approx {E : Type*} [NormedAddCommGroup 
   choose rawIs hrawIs using fun c : E ↦ exists_rat_unionIoo_symmDiff_lt
     ((s.measurableSet_fiber c).inter measurableSet_Ioo) Set.inter_subset_right hδ_set
   let disjLists : List (List (ℚ × ℚ)) := disjIooAux rawIs cs []
-  let A : Fin k → Set ℝ := fun i ↦ (s ⁻¹' {cs[i.1]}) ∩ Set.Ioo 0 T
-  let W : Fin k → Set ℝ := fun i ↦ unionIoo (disjLists.getD i.1 [])
+  let A : Fin k → Set ℝ := fun i ↦ (s ⁻¹' {cs[i.val]}) ∩ Set.Ioo 0 T
+  let W : Fin k → Set ℝ := fun i ↦ unionIoo (disjLists.getD i.val [])
   have hW_disj : Pairwise fun i j ↦ Disjoint (W i) (W j) := fun i j hij ↦
-    (disjIooAux_props rawIs cs []).1 i.1 j.1 i.2 j.2 (Fin.val_ne_of_ne hij)
+    (disjIooAux_props rawIs cs []).1 i.val j.val i.isLt j.isLt (Fin.val_ne_of_ne hij)
   have hW_meas : ∀ i : Fin k, MeasurableSet (W i) := fun i ↦ measurableSet_unionIoo _
   have hW_symm : ∀ i : Fin k,
       volume (symmDiff (A i) (W i)) ≤ ENNReal.ofReal ((k : ℝ) * δ_set) := by
     intro i
-    let R_i : Set ℝ := unionIoo (rawIs cs[i.1])
-    let U_prev : Set ℝ := ⋃ j ∈ Finset.range i.1, unionIoo (disjLists.getD j [])
+    let R_i : Set ℝ := unionIoo (rawIs cs[i.val])
+    let U_prev : Set ℝ := ⋃ j ∈ Finset.range i.val, unionIoo (disjLists.getD j [])
     have hae_Wi : (W i : Set ℝ) =ᵐ[volume] (R_i \ U_prev) := by
-      refine (disjIooAux_getD_ae rawIs cs [] i.1 i.2).trans ?_
+      refine (disjIooAux_getD_ae rawIs cs [] i.val i.isLt).trans ?_
       simp [unionIoo_nil, R_i, U_prev, disjLists]
     have hsymm_ae : volume (symmDiff (A i) (W i)) = volume (symmDiff (A i) (R_i \ U_prev)) := by
       refine measure_congr ?_
@@ -522,9 +528,9 @@ private lemma exists_disjoint_rat_stepFn_approx {E : Type*} [NormedAddCommGroup 
     rw [hsymm_ae]
     have hsub : symmDiff (A i) (R_i \ U_prev) ⊆
         symmDiff (A i) R_i ∪
-          ⋃ j : Fin i.1,
-            symmDiff (s ⁻¹' {cs[j.1]'(j.2.trans i.2)} ∩ Set.Ioo 0 T)
-              (unionIoo (rawIs (cs[j.1]'(j.2.trans i.2)))) := by
+          ⋃ j : Fin i.val,
+            symmDiff (s ⁻¹' {cs[j.val]'(j.isLt.trans i.isLt)} ∩ Set.Ioo 0 T)
+              (unionIoo (rawIs (cs[j.val]'(j.isLt.trans i.isLt)))) := by
       intro t ht
       rw [Set.mem_symmDiff] at ht
       rcases ht with ⟨htA, ht_not⟩ | ⟨ht_in, htA⟩
@@ -532,7 +538,7 @@ private lemma exists_disjoint_rat_stepFn_approx {E : Type*} [NormedAddCommGroup 
         · have htU : t ∈ U_prev := by by_contra hnotU; exact ht_not ⟨htR, hnotU⟩
           simp only [U_prev, Set.mem_iUnion, Finset.mem_range, exists_prop] at htU
           obtain ⟨j, hj_lt, htWj⟩ := htU
-          have hj_k : j < k := hj_lt.trans i.2
+          have hj_k : j < k := hj_lt.trans i.isLt
           have hnot_Aj : t ∉ s ⁻¹' {cs[j]} ∩ Set.Ioo 0 T := fun htAj ↦
             Nat.ne_of_lt hj_lt ((hcs_nodup.getElem_inj_iff).1 (htA.1.symm.trans htAj.1)).symm
           exact Or.inr (Set.mem_iUnion.2 ⟨⟨j, hj_lt⟩,
@@ -540,42 +546,42 @@ private lemma exists_disjoint_rat_stepFn_approx {E : Type*} [NormedAddCommGroup 
               (Or.inr ⟨disjIooAux_getD_subset rawIs cs [] j hj_k htWj, hnot_Aj⟩)⟩)
         · exact Or.inl (Set.mem_symmDiff.2 (Or.inl ⟨htA, htR⟩))
       · exact Or.inl (Set.mem_symmDiff.2 (Or.inr ⟨ht_in.1, htA⟩))
-    have hbi_le : volume (⋃ j : Fin i.1,
-          symmDiff (s ⁻¹' {cs[j.1]'(j.2.trans i.2)} ∩ Set.Ioo 0 T)
-            (unionIoo (rawIs (cs[j.1]'(j.2.trans i.2))))) ≤
-        ∑ _ ∈ Finset.range i.1, ENNReal.ofReal δ_set := by
+    have hbi_le : volume (⋃ j : Fin i.val,
+          symmDiff (s ⁻¹' {cs[j.val]'(j.isLt.trans i.isLt)} ∩ Set.Ioo 0 T)
+            (unionIoo (rawIs (cs[j.val]'(j.isLt.trans i.isLt))))) ≤
+        ∑ _ ∈ Finset.range i.val, ENNReal.ofReal δ_set := by
       refine (measure_iUnion_fintype_le _ _).trans ?_
       rw [Finset.sum_const, Finset.card_range]
-      refine (Finset.sum_le_sum (s := Finset.univ) (f := fun j : Fin i.1 ↦
-          volume (symmDiff (s ⁻¹' {cs[j.1]'(j.2.trans i.2)} ∩ Set.Ioo 0 T)
-            (unionIoo (rawIs (cs[j.1]'(j.2.trans i.2))))))
-        (fun j _ ↦ (hrawIs (cs[j.1]'(j.2.trans i.2))).le)).trans_eq ?_
+      refine (Finset.sum_le_sum (s := Finset.univ) (f := fun j : Fin i.val ↦
+          volume (symmDiff (s ⁻¹' {cs[j.val]'(j.isLt.trans i.isLt)} ∩ Set.Ioo 0 T)
+            (unionIoo (rawIs (cs[j.val]'(j.isLt.trans i.isLt))))))
+        (fun j _ ↦ (hrawIs (cs[j.val]'(j.isLt.trans i.isLt))).le)).trans_eq ?_
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
     calc volume (symmDiff (A i) (R_i \ U_prev))
         ≤ volume (symmDiff (A i) R_i) +
-            volume (⋃ j : Fin i.1,
-              symmDiff (s ⁻¹' {cs[j.1]'(j.2.trans i.2)} ∩ Set.Ioo 0 T)
-                (unionIoo (rawIs (cs[j.1]'(j.2.trans i.2))))) :=
+            volume (⋃ j : Fin i.val,
+              symmDiff (s ⁻¹' {cs[j.val]'(j.isLt.trans i.isLt)} ∩ Set.Ioo 0 T)
+                (unionIoo (rawIs (cs[j.val]'(j.isLt.trans i.isLt))))) :=
           (measure_mono hsub).trans (measure_union_le _ _)
-      _ ≤ ENNReal.ofReal δ_set + ∑ _ ∈ Finset.range i.1, ENNReal.ofReal δ_set :=
-          add_le_add (hrawIs cs[i.1]).le hbi_le
-      _ = ENNReal.ofReal (((i.1 : ℝ) + 1) * δ_set) := by
+      _ ≤ ENNReal.ofReal δ_set + ∑ _ ∈ Finset.range i.val, ENNReal.ofReal δ_set :=
+          add_le_add (hrawIs cs[i.val]).le hbi_le
+      _ = ENNReal.ofReal (((i.val : ℝ) + 1) * δ_set) := by
           rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← ENNReal.ofReal_natCast,
             ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
             ← ENNReal.ofReal_add hδ_set.le (by positivity)]
           congr 1; ring
       _ ≤ ENNReal.ofReal ((k : ℝ) * δ_set) := ENNReal.ofReal_le_ofReal
           (mul_le_mul_of_nonneg_right
-            (by exact_mod_cast Nat.succ_le_of_lt i.2) hδ_set.le)
+            (by exact_mod_cast Nat.succ_le_of_lt i.isLt) hδ_set.le)
   choose L_i hL_supp hL_approx using fun i : Fin k ↦
-    exists_stepFn_approx_unionIoo hq (disjLists.getD i.1 []) cs[i.1] (lt_min zero_lt_one hδ_val)
+    exists_stepFn_approx_unionIoo hq (disjLists.getD i.val []) cs[i.val] (lt_min zero_lt_one hδ_val)
   let L : List ((ℚ × ℚ) × ℕ) := (List.finRange k).flatMap L_i
   have hL_pt : ∀ t, ‖stepFn q L t‖ ≤ M + 1 := by
     intro t
     by_cases hex_t : ∃ i : Fin k, t ∈ W i
     · obtain ⟨i₀, hti₀⟩ := hex_t
       rw [stepFn_flatMap_eq_of_unique q L_i W hL_supp hW_disj hti₀]
-      obtain ⟨t₀, hst₀⟩ := SimpleFunc.mem_range.1 (Finset.mem_toList.1 (List.getElem_mem i₀.2))
+      obtain ⟨t₀, hst₀⟩ := SimpleFunc.mem_range.1 (Finset.mem_toList.1 (List.getElem_mem i₀.isLt))
       have happ := hL_approx i₀ t
       rw [indicator_of_mem hti₀, ← hst₀] at happ
       have htri : ‖stepFn q (L_i i₀) t‖ ≤ ‖s t₀‖ + ‖s t₀ - stepFn q (L_i i₀) t‖ := by
@@ -587,7 +593,7 @@ private lemma exists_disjoint_rat_stepFn_approx {E : Type*} [NormedAddCommGroup 
   refine ⟨L, hL_pt, ?_⟩
   let E_bad : Set ℝ := ⋃ i : Fin k, symmDiff (A i) (W i)
   have hE_meas : MeasurableSet E_bad := MeasurableSet.iUnion fun i ↦
-    (((s.measurableSet_fiber cs[i.1]).inter measurableSet_Ioo).symmDiff (hW_meas i))
+    (((s.measurableSet_fiber cs[i.val]).inter measurableSet_Ioo).symmDiff (hW_meas i))
   have hE_vol : volume E_bad ≤ ENNReal.ofReal ((k : ℝ) ^ 2 * δ_set) := by
     calc volume E_bad ≤ ∑ i : Fin k, volume (symmDiff (A i) (W i)) :=
           measure_iUnion_fintype_le volume _
@@ -685,7 +691,8 @@ theorem separableSpace_anisoOrliczFiniteSubmodule_Ioo {E : Type*} [NormedAddComm
     ⟨(hstep_mem L).toAnisoOrliczSpace (stepFn q L),
       mem_anisoOrliczFiniteSubmodule_of_memLp_top (hstep_memLp L)⟩
   refine ⟨⟨Set.range stepElem, Set.countable_range stepElem, Metric.dense_iff.2 fun u ε hε ↦ ?_⟩⟩
-  obtain ⟨f, hf_memLp, hf_dist⟩ := (mem_anisoOrliczFiniteSubmodule_iff.1 u.2) (ε / 2) (half_pos hε)
+  obtain ⟨f, hf_memLp, hf_dist⟩ :=
+      (mem_anisoOrliczFiniteSubmodule_iff.1 u.property) (ε / 2) (half_pos hε)
   set r : ℝ := ε / 4
   have hr : 0 < r := by dsimp [r]; linarith
   have hf_ae_bd : ∀ᵐ t ∂μ, ‖(f : ℝ → E) t‖ ≤ (eLpNormEssSup (f : ℝ → E) μ).toReal := by

@@ -34,6 +34,11 @@ and Mathlib's `SimpleGraph.turanNumber`, together with the elementary double-cou
   `choose_le_turanSystemNumber_mul_choose`, `choose_le_choose_mul_turanSystemNumber`,
   `inv_choose_le_turanSystemDensity`
 - `TauCeti.UniformHypergraph.turanSystemNumber_two_three_four`, `turanSystemDensity_two_three`
+
+## References
+
+* Oleg Pikhurko, *Constructions of Tur\'an systems that are tight up to a multiplicative
+  constant*, arXiv:2406.07443 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,12 +113,12 @@ instance instDecidableRelPrimalSimpleGraphAdj [DecidableEq V] (H : UniformHyperg
   refine Finset.card_bij (fun e _ ↦ e.toFinset) ?_ ?_ ?_
   · intro e he
     rw [SimpleGraph.mem_edgeFinset] at he
-    induction e with | h u v =>
+    induction e with | mk u v =>
       have hadj : G.Adj u v := he
       simpa [Sym2.toFinset_mk_eq] using SimpleGraph.insert_mem_toUniformHypergraph_edges.mpr hadj
   · intro e₁ he₁ e₂ he₂ hEq
     rw [SimpleGraph.mem_edgeFinset] at he₁ he₂
-    induction e₁ with | h a b => induction e₂ with | h c d =>
+    induction e₁ with | mk a b => induction e₂ with | mk c d =>
       simp only [Sym2.toFinset_mk_eq] at hEq
       rw [Sym2.eq_iff]
       have hmemc : c ∈ ({a, b} : Finset V) := by rw [hEq]; simp

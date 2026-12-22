@@ -49,6 +49,11 @@ curves and complex multiplication (`IsEllipticCurve`, `HasComplexMultiplication`
   `PaperLib.AlgebraicGeometry.ComplexTorus.HasComplexMultiplication`,
   `PaperLib.AlgebraicGeometry.ComplexTorus.ofUpperHalfPlane`: simplicity, elliptic curves, complex
   multiplication, and concrete CM / non-CM upper-half-plane witnesses.
+
+## References
+
+* Robert Auffarth, Jorge Duque Franco, *On the Picard number and the extension degree of period
+  matrices of complex tori*, arXiv:2503.21642 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,8 +249,8 @@ theorem discreteTopology_pi_lattice {I : Type v} [Finite I] (X : I → ComplexTo
     DiscreteTopology (Submodule.pi Set.univ fun i : I ↦ (X i).lattice) :=
   DiscreteTopology.of_continuous_injective
     (f := fun x : Submodule.pi Set.univ (fun i : I ↦ (X i).lattice) ↦
-      fun i : I ↦ (⟨x.1 i, x.2 i trivial⟩ : (X i).lattice))
-    (continuous_pi fun i ↦ ((continuous_apply i).comp continuous_subtype_val).subtype_mk _)
+      fun i : I ↦ (⟨x.val i, x.property i trivial⟩ : (X i).lattice))
+    (continuous_pi fun i ↦ ((continuous_apply i).comp continuous_subtypeVal).subtype_mk _)
     fun _ _ h ↦ Subtype.ext <| funext fun i ↦ congrArg Subtype.val (congrFun h i)
 
 theorem isZLattice_pi_lattice {I : Type v} [Fintype I] (X : I → ComplexTorus.{u}) :
@@ -443,7 +448,7 @@ theorem isSubtorusSubspace_iff_isZLattice (X : ComplexTorus.{u}) (W : Submodule 
   · intro hW
     refine ⟨eq_top_iff.mpr fun w _ ↦ ?_⟩
     have hw : (w : X.space) ∈ Submodule.span ℝ ((W : Set X.space) ∩ X.lattice) := by
-      rw [hW]; exact w.2
+      rw [hW]; exact w.property
     rw [← himage, ← Submodule.map_span] at hw
     obtain ⟨w', hw', hval⟩ := Submodule.mem_map.mp hw
     exact Subtype.ext hval ▸ hw'
@@ -526,12 +531,12 @@ theorem Hom.isSubtorusSubspace_range {X : ComplexTorus.{u}} {Y : ComplexTorus.{v
   have hgL_range : LinearMap.range gL = ⊤ := eq_top_iff.mpr fun ⟨_, v, hv, rfl⟩ _ ↦ ⟨⟨v, hv⟩, rfl⟩
   let K := X.subtorus (LinearMap.ker A) f.isSubtorusSubspace_ker
   let eKer : LinearMap.ker gL ≃ₗ[ℤ] K.lattice :=
-    { toFun x := ⟨⟨x.1.1, by
-          change A x.1.1 = 0
-          exact congrArg Subtype.val x.2⟩, x.1.2⟩
+    { toFun x := ⟨⟨x.val.val, by
+          change A x.val.val = 0
+          exact congrArg Subtype.val x.property⟩, x.val.property⟩
       invFun y :=
-        let y' : LinearMap.ker A := y.1
-        ⟨⟨y'.1, y.2⟩, Subtype.ext y'.2⟩
+        let y' : LinearMap.ker A := y.val
+        ⟨⟨y'.val, y.property⟩, Subtype.ext y'.property⟩
       left_inv _ := rfl
       right_inv _ := rfl
       map_add' _ _ := rfl
@@ -630,8 +635,8 @@ theorem Hom.isIsogeny_iff_bijective_analyticRep {X : ComplexTorus.{u}} {Y : Comp
         obtain ⟨w, rfl⟩ := f.kerSubtorus.mk_surjective z
         change f (ι (f.kerSubtorus.mk w)) = 0
         let w' : LinearMap.ker A := w
-        have hw : A w'.1 = 0 := w'.2
-        have hmk : ι (f.kerSubtorus.mk w) = X.mk w'.1 := rfl
+        have hw : A w'.val = 0 := w'.property
+        have hmk : ι (f.kerSubtorus.mk w) = X.mk w'.val := rfl
         rw [hmk, ← mk_analyticRep]
         simp [A, hw]
       let toKer : f.kerSubtorus → AddMonoidHom.ker f.toAddMonoidHom := fun z ↦ ⟨ι z, hι_ker z⟩
@@ -800,7 +805,8 @@ theorem Hom.IsIsogeny.isogenyDegree_pos {X : ComplexTorus.{u}} {Y : ComplexTorus
   analyticRep_injective X X <| LinearMap.ext fun v ↦ by
     let e := LinearEquiv.ofBijective f.analyticRep (f.isIsogeny_iff_bijective_analyticRep.mp hf)
     rw [analyticRep_comp, LinearMap.comp_apply, hf.dual_analyticRep, LinearMap.smul_apply,
-      LinearEquiv.coe_coe, show e.symm (f.analyticRep v) = v from e.symm_apply_apply v, map_nsmul,
+      LinearEquiv.coe_toLinearMap, show e.symm (f.analyticRep v) =
+          v from e.symm_apply_apply v, map_nsmul,
       LinearMap.smul_apply, analyticRep_id, LinearMap.id_apply]
 
 @[simp, grind =] theorem Hom.IsIsogeny.comp_dual {X : ComplexTorus.{u}} {Y : ComplexTorus.{v}}
@@ -808,7 +814,8 @@ theorem Hom.IsIsogeny.isogenyDegree_pos {X : ComplexTorus.{u}} {Y : ComplexTorus
   analyticRep_injective Y Y <| LinearMap.ext fun w ↦ by
     let e := LinearEquiv.ofBijective f.analyticRep (f.isIsogeny_iff_bijective_analyticRep.mp hf)
     rw [analyticRep_comp, LinearMap.comp_apply, hf.dual_analyticRep, LinearMap.smul_apply,
-      LinearEquiv.coe_coe, map_nsmul, show f.analyticRep (e.symm w) = w from e.apply_symm_apply w,
+      LinearEquiv.coe_toLinearMap, map_nsmul, show f.analyticRep (e.symm w) =
+          w from e.apply_symm_apply w,
       map_nsmul, LinearMap.smul_apply, analyticRep_id, LinearMap.id_apply]
 
 /-- The dual of an isogeny is itself an isogeny. -/
@@ -822,7 +829,8 @@ theorem Hom.IsIsogeny.dual_isIsogeny {X : ComplexTorus.{u}} {Y : ComplexTorus.{v
       simpa [Nat.cast_smul_eq_nsmul] using h
     exact e.symm.injective (smul_right_injective _ hc h')
   · refine ⟨(f.isogenyDegree : ℂ)⁻¹ • e v, ?_⟩
-    simp only [LinearMap.smul_apply, LinearEquiv.coe_coe, map_smul, ← Nat.cast_smul_eq_nsmul ℂ,
+    simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, map_smul, ←
+        Nat.cast_smul_eq_nsmul ℂ,
       smul_smul]
     rw [e.symm_apply_apply, inv_mul_cancel₀ hc, one_smul]
 
@@ -963,31 +971,19 @@ def Hom.IsIsogeny.ratEndAlgEquiv {X : ComplexTorus.{u}} {Y : ComplexTorus.{v}} {
         have hN2 : N⁻¹ * N⁻¹ * (f.isogenyDegree : ℚ) * (f.isogenyDegree : ℚ) = 1 := by
           change N⁻¹ * N⁻¹ * N * N = 1; field_simp [hN]
         rw [hN2, one_smul])
-  { eqv with
-    map_mul' φ₁ φ₂ := ratAnalyticRep_injective Y Y <| by
-      rw [ratEnd_mul_eq_comp, ratEnd_mul_eq_comp]
-      refine LinearMap.ext fun w ↦ ?_
-      change ratAnalyticRep Y Y (fwd (RatHom.comp X X X φ₁ φ₂)) w =
-        ratAnalyticRep Y Y (RatHom.comp Y Y Y (fwd φ₁) (fwd φ₂)) w
-      rw [hfwd_rep, ratAnalyticRep_comp, LinearMap.comp_apply, ratAnalyticRep_comp,
-        LinearMap.comp_apply, hfwd_rep, hfwd_rep, linearMap_rat_smul hf.dual.analyticRep,
-        linearMap_rat_smul (ratAnalyticRep X X φ₁), linearMap_rat_smul f.analyticRep,
-        analyticRep_dual_comp_apply hf, linearMap_rat_smul (ratAnalyticRep X X φ₁),
-        linearMap_rat_smul f.analyticRep, smul_smul, smul_smul]
-      have hN1 : N⁻¹ * N⁻¹ * (f.isogenyDegree : ℚ) = N⁻¹ := by
-        change N⁻¹ * N⁻¹ * N = N⁻¹; field_simp [hN]
-      rw [hN1]
-    commutes' q := ratAnalyticRep_injective Y Y <| by
-      have h1X : (1 : X.RatEnd) = toRatHom (Hom.id X) := rfl
-      have h1Y : (1 : Y.RatEnd) = toRatHom (Hom.id Y) := rfl
-      change ratAnalyticRep Y Y (fwd (algebraMap ℚ X.RatEnd q)) =
-        ratAnalyticRep Y Y (algebraMap ℚ Y.RatEnd q)
-      rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, map_smul]
-      refine LinearMap.ext fun w ↦ ?_
-      rw [smul_ratAnalyticRep, hfwd_rep, smul_ratAnalyticRep, h1X, h1Y, ratAnalyticRep_toRatHom,
-        ratAnalyticRep_toRatHom, analyticRep_id, analyticRep_id, LinearMap.id_apply,
-        LinearMap.id_apply, analyticRep_comp_dual_apply hf, smul_smul, smul_smul, mul_assoc,
-        inv_mul_cancel₀ hN, mul_one] }
+  AlgEquiv.ofLinearEquiv eqv fun φ₁ φ₂ ↦ ratAnalyticRep_injective Y Y <| by
+    rw [ratEnd_mul_eq_comp, ratEnd_mul_eq_comp]
+    refine LinearMap.ext fun w ↦ ?_
+    change ratAnalyticRep Y Y (fwd (RatHom.comp X X X φ₁ φ₂)) w =
+      ratAnalyticRep Y Y (RatHom.comp Y Y Y (fwd φ₁) (fwd φ₂)) w
+    rw [hfwd_rep, ratAnalyticRep_comp, LinearMap.comp_apply, ratAnalyticRep_comp,
+      LinearMap.comp_apply, hfwd_rep, hfwd_rep, linearMap_rat_smul hf.dual.analyticRep,
+      linearMap_rat_smul (ratAnalyticRep X X φ₁), linearMap_rat_smul f.analyticRep,
+      analyticRep_dual_comp_apply hf, linearMap_rat_smul (ratAnalyticRep X X φ₁),
+      linearMap_rat_smul f.analyticRep, smul_smul, smul_smul]
+    have hN1 : N⁻¹ * N⁻¹ * (f.isogenyDegree : ℚ) = N⁻¹ := by
+      change N⁻¹ * N⁻¹ * N = N⁻¹; field_simp [hN]
+    rw [hN1]
 
 /-- Two complex tori `X` and `Y` are **isogenous** if there exists an isogeny `f : X.Hom Y`. -/
 @[expose] def AreIsogenous (X : ComplexTorus.{u}) (Y : ComplexTorus.{v}) : Prop :=

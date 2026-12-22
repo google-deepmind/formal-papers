@@ -51,6 +51,11 @@ points whose linearization admits a supercritical mode, formalized under standar
   `Dynamics.not_isDiscreteLyapunovStable_nonlinearSaddle_finTwo`,
   `Dynamics.not_isDiscreteLyapunovStableIn_nonlinearBipartite_finThree`,
   `Dynamics.isDiscreteLyapunovStable_quarterTurn_finTwo`.
+
+## References
+
+* Yogesh Trivedi, Ram Singh, Anushaya Mohapatra, *The evolutionary stability of partial
+  migration with Allee effects*, arXiv:2203.00321 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

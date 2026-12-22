@@ -1,23 +1,20 @@
 module
 
-public import CslibFrontier.Computability.QueryComplexity.Quantum.ValueQuery
-public import CslibFrontier.Foundations.BooleanAnalysis.LowDegree
-public import CslibFrontier.Foundations.Data.BitString.Weight
-public import CslibFrontier.Foundations.Quantum.Fourier
-public import CslibFrontier.Foundations.Quantum.POVM
-import CslibFrontier.Foundations.Analysis.InnerProductSpace.PiL2
-import CslibFrontier.Foundations.BooleanAnalysis.Symmetrization
+public import Mathlib.Analysis.Fourier.ZMod
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.LinearAlgebra.UnitaryGroup
+import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Matrix.Spectrum
+import Mathlib.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Exact Quantum Query Complexity in the Modular-Addition Oracle Model
 
 This module develops the exact quantum query complexity model for functions
 `f : BitString n → X` into an arbitrary finite alphabet `X`, using the modular-addition
-oracle `O_x |i, b, w⟩ = |i, b + x_i, w⟩` (`b : ZMod d`) built on
-`Cslib.Quantum.valueOracle`, `Cslib.Quantum.addStep`, `Cslib.Quantum.runValue`, and
-`Cslib.Quantum.POVM`.
+oracle `O_x |i, b, w⟩ = |i, b + x_i, w⟩` (`b : ZMod d`).
 
 It provides:
 1. Unitary building blocks on `EuclideanSpace ℂ`: matrix-unitary conversion, the quantum
@@ -67,8 +64,382 @@ public section
 
 namespace PaperLib.QueryComplexity
 
-open Cslib Cslib.BitString Cslib.Quantum Finset Matrix Polynomial
-open scoped ComplexOrder
+open Finset Matrix Polynomial
+open scoped BigOperators ComplexOrder
+
+/-! ### Self-contained BitString, low-degree polynomial, QFT, value-query, and POVM foundations -/
+
+namespace ExactQuantumQuery
+
+/-- Length-`n` Boolean strings `Fin n → Bool`. -/
+abbrev BitString (n : ℕ) : Type := Fin n → Bool
+
+/-- Coerce a Boolean bit into a semiring `R`: `true ↦ 1`, `false ↦ 0`. -/
+@[expose] def bitVal (R : Type*) [Semiring R] (b : Bool) : R := if b then 1 else 0
+
+/-- Hamming weight of a Boolean string. -/
+@[expose] def weight {ι : Type*} [Fintype ι] (x : ι → Bool) : ℕ :=
+  #{i : ι | x i = true}
+
+/-- Multilinear monomial `∏ i ∈ S, bitVal R (x i)`. -/
+@[expose] def monomial (R : Type*) [CommRing R] {ι : Type*} (S : Finset ι) (x : ι → Bool) : R :=
+  ∏ i ∈ S, bitVal R (x i)
+
+/-- Submodule of Boolean-cube functions of multilinear degree at most `D`. -/
+def lowDegree (R : Type*) [CommRing R] (ι : Type*) (D : ℕ) : Submodule R ((ι → Bool) → R) :=
+  Submodule.span R (monomial R '' {S | #S ≤ D})
+
+private theorem monomial_apply {R : Type*} [CommRing R] {ι : Type*} (S : Finset ι)
+    (x : ι → Bool) : monomial R S x = if ∀ i ∈ S, x i = true then 1 else 0 := by
+  unfold monomial bitVal
+  rw [prod_boole]
+
+private theorem monomial_mul {R : Type*} [CommRing R] {ι : Type*} [DecidableEq ι]
+    (S T : Finset ι) : monomial R S * monomial R T = monomial R (S ∪ T) := by
+  funext x
+  simp only [Pi.mul_apply, monomial_apply, mem_union, or_imp, forall_and]
+  split_ifs <;> simp_all
+
+private theorem lowDegree_mono {R : Type*} [CommRing R] {ι : Type*} {a b : ℕ} (hab : a ≤ b) :
+    lowDegree R ι a ≤ lowDegree R ι b :=
+  Submodule.span_mono <| Set.image_mono fun _ hS ↦ hS.trans hab
+
+private theorem const_mem_lowDegree {R : Type*} [CommRing R] {ι : Type*} (D : ℕ) (c : R) :
+    (fun _ : ι → Bool ↦ c) ∈ lowDegree R ι D := by
+  have h1 : (fun _ : ι → Bool ↦ (1 : R)) ∈ lowDegree R ι D := by
+    refine Submodule.subset_span ⟨∅, by simp, ?_⟩
+    funext x; simp [monomial]
+  have h2 := Submodule.smul_mem _ c h1
+  convert h2 using 1
+  funext x
+  simp
+
+private theorem bitVal_mem_lowDegree {R : Type*} [CommRing R] {ι : Type*} (i : ι) :
+    (fun x : ι → Bool ↦ bitVal R (x i)) ∈ lowDegree R ι 1 := by
+  refine Submodule.subset_span ⟨{i}, by simp, ?_⟩
+  funext x; simp [monomial]
+
+private theorem one_sub_mem_lowDegree {R : Type*} [CommRing R] {ι : Type*} {D : ℕ}
+    {f : (ι → Bool) → R} (hf : f ∈ lowDegree R ι D) :
+    (fun x ↦ 1 - f x) ∈ lowDegree R ι D :=
+  Submodule.sub_mem _ (const_mem_lowDegree D 1) hf
+
+private theorem sum_mem_lowDegree {R : Type*} [CommRing R] {ι α : Type*} (s : Finset α) {D : ℕ}
+    {f : α → (ι → Bool) → R} (hf : ∀ a ∈ s, f a ∈ lowDegree R ι D) :
+    ∑ a ∈ s, f a ∈ lowDegree R ι D :=
+  Submodule.sum_mem _ hf
+
+private theorem mul_mem_lowDegree {R : Type*} [CommRing R] {ι : Type*} {a b : ℕ}
+    {f g : (ι → Bool) → R} (hf : f ∈ lowDegree R ι a) (hg : g ∈ lowDegree R ι b) :
+    f * g ∈ lowDegree R ι (a + b) := by
+  classical
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨S, hS, rfl⟩ := hf
+    induction hg using Submodule.span_induction with
+    | mem g hg =>
+      obtain ⟨T, hT, rfl⟩ := hg
+      rw [monomial_mul]
+      exact Submodule.subset_span ⟨S ∪ T, (card_union_le S T).trans (Nat.add_le_add hS hT), rfl⟩
+    | zero => simp
+    | add g₁ g₂ _ _ ih₁ ih₂ => rw [mul_add]; exact Submodule.add_mem _ ih₁ ih₂
+    | smul c g _ ih => rw [mul_smul_comm]; exact Submodule.smul_mem _ c ih
+  | zero => simp
+  | add f₁ f₂ _ _ ih₁ ih₂ => rw [add_mul]; exact Submodule.add_mem _ ih₁ ih₂
+  | smul c f _ ih => rw [smul_mul_assoc]; exact Submodule.smul_mem _ c ih
+
+private theorem prod_mem_lowDegree {R : Type*} [CommRing R] {ι α : Type*} (s : Finset α) {a : ℕ}
+    {f : α → (ι → Bool) → R} (hf : ∀ i ∈ s, f i ∈ lowDegree R ι a) :
+    ∏ i ∈ s, f i ∈ lowDegree R ι (#s * a) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [prod_empty, card_empty, zero_mul]
+    exact const_mem_lowDegree (R := R) (ι := ι) 0 1
+  | insert i s hi ih =>
+    rw [prod_insert hi, card_insert_of_notMem hi, Nat.succ_mul, Nat.add_comm]
+    exact mul_mem_lowDegree (hf i (mem_insert_self i s))
+      (ih fun j hj ↦ hf j (mem_insert_of_mem hj))
+
+private theorem comp_mem_lowDegree {R : Type*} [CommRing R] {ι κ : Type*}
+    {φ : (κ → Bool) → ι → Bool} (hφ : ∀ i, (fun y ↦ bitVal R (φ y i)) ∈ lowDegree R κ 1)
+    {D : ℕ} {f : (ι → Bool) → R} (hf : f ∈ lowDegree R ι D) :
+    (fun y ↦ f (φ y)) ∈ lowDegree R κ D := by
+  suffices h : lowDegree R ι D ≤ (lowDegree R κ D).comap (LinearMap.funLeft R R φ) from h hf
+  refine Submodule.span_le.2 ?_
+  rintro _ ⟨S, hS, rfl⟩
+  have h : (fun y ↦ monomial R S (φ y)) = ∏ i ∈ S, fun y ↦ bitVal R (φ y i) :=
+    funext fun y ↦ by simp [monomial, Finset.prod_apply]
+  change (fun y ↦ monomial R S (φ y)) ∈ lowDegree R κ D
+  rw [h]
+  exact lowDegree_mono (by simpa using hS) (prod_mem_lowDegree S fun i _ ↦ hφ i)
+
+private def layerAverage {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (f : (ι → Bool) → 𝕜) (k : ℕ) : 𝕜 :=
+  𝔼 x ∈ {x : ι → Bool | weight x = k}, f x
+
+private theorem card_filter_weight_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (r : ℕ) :
+    #{x : ι → Bool | weight x = r} = (Fintype.card ι).choose r := by
+  refine (?_ : #{x : ι → Bool | weight x = r} = #(powersetCard r (univ : Finset ι))).trans
+    (by rw [card_powersetCard, card_univ])
+  refine card_nbij' (fun x ↦ ({i | x i = true} : Finset ι)) (fun s i ↦ decide (i ∈ s))
+    (fun x hx ↦ mem_powersetCard.2 ⟨subset_univ _, (mem_filter.1 hx).2⟩)
+    (fun s hs ↦ mem_filter.2 ⟨mem_univ _, by
+      rw [← (mem_powersetCard.1 hs).2, weight]
+      exact congrArg Finset.card (Finset.ext fun _ ↦ by simp)⟩)
+    (fun x _ ↦ funext fun _ ↦ by simp) (fun s _ ↦ Finset.ext fun _ ↦ by simp)
+
+private theorem card_filter_weight_eq_subset {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (S : Finset ι) (k : ℕ) :
+    #{x : ι → Bool | weight x = k ∧ ∀ i ∈ S, x i = true} =
+      #((univ.powersetCard k).filter (S ⊆ ·)) := by
+  refine card_nbij' (fun x ↦ ({i | x i = true} : Finset ι)) (fun T i ↦ decide (i ∈ T))
+    (fun x hx ↦ by
+      obtain ⟨hw, hS⟩ := (mem_filter.1 hx).2
+      exact mem_filter.2 ⟨mem_powersetCard.2 ⟨subset_univ _, hw⟩, by simpa [subset_iff] using hS⟩)
+    (fun T hT ↦ by
+      obtain ⟨hT, hST⟩ := mem_filter.1 hT
+      refine mem_filter.2 ⟨mem_univ _, ?_, fun i hi ↦ by simpa using hST hi⟩
+      rw [← (mem_powersetCard.1 hT).2, weight]
+      exact congrArg Finset.card (Finset.ext fun _ ↦ by simp))
+    (fun x _ ↦ funext fun _ ↦ by simp) (fun T _ ↦ Finset.ext fun _ ↦ by simp)
+
+private theorem card_filter_powersetCard_subset {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (S : Finset ι) {k : ℕ} (hks : #S ≤ k) :
+    #((univ.powersetCard k).filter (S ⊆ ·)) = (Fintype.card ι - #S).choose (k - #S) := by
+  have hbij : #((univ.powersetCard k).filter (S ⊆ ·)) =
+      #((univ \ S).powersetCard (k - #S)) := by
+    refine card_nbij' (fun T ↦ T \ S) (fun U ↦ U ∪ S)
+      (fun T hT ↦ by
+        obtain ⟨hTk, hST⟩ := mem_filter.1 hT
+        refine mem_powersetCard.2 ⟨sdiff_subset_sdiff (subset_univ T) Subset.rfl, ?_⟩
+        rw [card_sdiff_of_subset hST, (mem_powersetCard.1 hTk).2])
+      (fun U hU ↦ by
+        obtain ⟨hUs, hUc⟩ := mem_powersetCard.1 hU
+        have hdisj : Disjoint U S := disjoint_sdiff_self_left.mono_left hUs
+        refine mem_filter.2 ⟨mem_powersetCard.2 ⟨subset_univ _, ?_⟩, subset_union_right⟩
+        rw [card_union_of_disjoint hdisj, hUc, Nat.sub_add_cancel hks])
+      (fun T hT ↦ sdiff_union_of_subset (mem_filter.1 hT).2)
+      (fun U hU ↦ union_sdiff_cancel_right (disjoint_sdiff_self_left.mono_left
+        (mem_powersetCard.1 hU).1))
+  rw [hbij, card_powersetCard, card_sdiff_of_subset (subset_univ S), card_univ]
+
+private theorem layerAverage_monomial {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (S : Finset ι) {k : ℕ} (hk : k ≤ Fintype.card ι) :
+    layerAverage (monomial 𝕜 S) k = (k.choose #S : 𝕜) / (Fintype.card ι).choose #S := by
+  set n := Fintype.card ι
+  have hsum : ∑ x ∈ {x : ι → Bool | weight x = k}, monomial 𝕜 S x =
+      #((univ.powersetCard k).filter (S ⊆ ·)) := by
+    rw [← card_filter_weight_eq_subset, ← filter_filter, natCast_card_filter]
+    exact sum_congr rfl fun x _ ↦ (monomial_apply S x).trans (by congr)
+  rw [layerAverage, expect_eq_sum_div_card, hsum, card_filter_weight_eq]
+  have hnk : (n.choose k : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos hk).ne'
+  rcases lt_or_ge k #S with hks | hks
+  · have : (univ.powersetCard k).filter (S ⊆ ·) = ∅ :=
+      filter_eq_empty_iff.2 fun T hT hST ↦
+        absurd ((card_le_card hST).trans (mem_powersetCard.1 hT).2.le) (not_le.2 hks)
+    rw [this, Nat.choose_eq_zero_of_lt hks]; simp
+  · rw [card_filter_powersetCard_subset S hks]
+    have hns : (n.choose #S : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos (hks.trans hk)).ne'
+    rw [div_eq_div_iff hnk hns]
+    exact_mod_cast (show (n - #S).choose (k - #S) * n.choose #S = k.choose #S * n.choose k by
+      rw [mul_comm, ← Nat.choose_mul hks, mul_comm])
+
+private theorem exists_natDegree_le_eval_eq_layerAverage {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {D : ℕ} {f : (ι → Bool) → 𝕜}
+    (hf : f ∈ lowDegree 𝕜 ι D) :
+    ∃ q : 𝕜[X], q.natDegree ≤ D ∧
+      ∀ k ≤ Fintype.card ι, q.eval (k : 𝕜) = layerAverage f k := by
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨S, hS, rfl⟩ := hf
+    refine ⟨C (((#S).factorial * (Fintype.card ι).choose #S : ℕ) : 𝕜)⁻¹ * descPochhammer 𝕜 #S,
+      (natDegree_C_mul_le _ _).trans ((descPochhammer_natDegree _ _).trans_le hS), fun k hk ↦ ?_⟩
+    rw [layerAverage_monomial S hk, eval_mul, eval_C, descPochhammer_eval_eq_descFactorial,
+      Nat.descFactorial_eq_factorial_mul_choose]
+    have hfac : ((#S).factorial : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+    push_cast
+    field_simp
+  | zero => exact ⟨0, by simp, fun k _ ↦ by simp [layerAverage]⟩
+  | add f g _ _ hf hg =>
+    obtain ⟨p, hp, hpf⟩ := hf
+    obtain ⟨q, hq, hqg⟩ := hg
+    refine ⟨p + q, natDegree_add_le_of_degree_le hp hq, fun k hk ↦ ?_⟩
+    rw [eval_add, hpf k hk, hqg k hk, layerAverage, layerAverage, layerAverage,
+      ← expect_add_distrib]; rfl
+  | smul a f _ hf =>
+    obtain ⟨p, hp, hpf⟩ := hf
+    refine ⟨C a * p, (natDegree_C_mul_le _ _).trans hp, fun k hk ↦ ?_⟩
+    rw [eval_mul, eval_C, hpf k hk, layerAverage, layerAverage, mul_expect]; rfl
+
+private theorem norm_toLp_mulVec_of_conjTranspose_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {U : Matrix ι ι ℂ} (hU : Uᴴ * U = 1) (ψ : EuclideanSpace ℂ ι) :
+    ‖(WithLp.toLp 2 (U *ᵥ ψ.ofLp) : EuclideanSpace ℂ ι)‖ = ‖ψ‖ := by
+  apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+  have hsq (v : EuclideanSpace ℂ ι) : ‖v‖ ^ 2 = (star v.ofLp ⬝ᵥ v.ofLp).re := by
+    rw [EuclideanSpace.norm_sq_eq, dotProduct, Complex.re_sum]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [Pi.star_apply, Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re]
+  rw [hsq, hsq]
+  change (star (U *ᵥ ψ.ofLp) ⬝ᵥ (U *ᵥ ψ.ofLp)).re = _
+  rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hU, Matrix.one_mulVec]
+
+private theorem sqrt_inv_mul_sqrt_inv (N : ℕ) :
+    (((Real.sqrt N)⁻¹ : ℝ) : ℂ) * (((Real.sqrt N)⁻¹ : ℝ) : ℂ) = (N : ℂ)⁻¹ := by
+  rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg N)]
+  push_cast; rfl
+
+private noncomputable def qftMatrix (N : ℕ) [NeZero N] : Matrix (ZMod N) (ZMod N) ℂ :=
+  Matrix.of fun j k ↦ ((Real.sqrt N)⁻¹ : ℝ) * ZMod.stdAddChar (j * k)
+
+private theorem qftMatrix_mul_star (N : ℕ) [NeZero N] :
+    qftMatrix N * star (qftMatrix N) = 1 := by
+  ext j k
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  have h : ∀ l : ZMod N, qftMatrix N j l * star (qftMatrix N) l k =
+      (N : ℂ)⁻¹ * ZMod.stdAddChar (l * (j - k)) := fun l ↦ by
+    simp only [star_apply, qftMatrix, of_apply, star_mul', Complex.star_def, Complex.conj_ofReal]
+    rw [mul_mul_mul_comm, sqrt_inv_mul_sqrt_inv, ← AddChar.map_neg_eq_conj,
+      ← AddChar.map_add_eq_mul]
+    congr 2; ring
+  rw [Matrix.mul_apply, Matrix.one_apply, sum_congr rfl fun l _ ↦ h l, ← mul_sum,
+    AddChar.sum_mulShift _ (ZMod.isPrimitive_stdAddChar N), ZMod.card]
+  by_cases hjk : j = k <;> simp [hjk, hN, sub_eq_zero]
+
+/-- Unitary quantum Fourier transform matrix over `ZMod N`. -/
+noncomputable def qft (N : ℕ) [NeZero N] : unitaryGroup (ZMod N) ℂ :=
+  ⟨qftMatrix N, mem_unitaryGroup_iff.mpr (qftMatrix_mul_star N)⟩
+
+private theorem qft_apply {N : ℕ} [NeZero N] (j k : ZMod N) :
+    (qft N : Matrix (ZMod N) (ZMod N) ℂ) j k = ((Real.sqrt N)⁻¹ : ℝ) * ZMod.stdAddChar (j * k) :=
+  rfl
+
+/-- Computational basis ket `|x⟩ = EuclideanSpace.single x 1`. -/
+noncomputable def ket {ι : Type*} [DecidableEq ι] (x : ι) : EuclideanSpace ℂ ι :=
+  EuclideanSpace.single x 1
+
+/-- Value-query quantum state space `EuclideanSpace ℂ (ι × V × W)`. -/
+abbrev ValueState (ι V W : Type*) : Type _ := EuclideanSpace ℂ (ι × V × W)
+
+/-- Per-element group-addition unitary `|v⟩ ↦ |v + a⟩` on `EuclideanSpace ℂ V`. -/
+@[expose] noncomputable def addStep {V : Type*} [Fintype V] [AddGroup V] (a : V) :
+    EuclideanSpace ℂ V ≃ₗᵢ[ℂ] EuclideanSpace ℂ V :=
+  LinearIsometryEquiv.piLpCongrLeft 2 ℂ ℂ (Equiv.addRight a)
+
+@[simp] private theorem addStep_apply {V : Type*} [Fintype V] [AddGroup V] (a : V)
+    (φ : EuclideanSpace ℂ V) (v : V) : (addStep a φ).ofLp v = φ.ofLp (v - a) := by
+  simp [addStep, sub_eq_add_neg]
+
+private theorem addStep_ket {V : Type*} [Fintype V] [DecidableEq V] [AddGroup V] (a v : V) :
+    addStep a (ket v) = ket (v + a) := by
+  ext u
+  simp only [addStep_apply, ket, PiLp.single_apply]
+  by_cases h : u = v + a
+  · subst h; simp
+  · have h' : u - a ≠ v := fun heq ↦ h (eq_add_of_sub_eq heq)
+    simp [h, h']
+
+/-- Value-query oracle applying `step (x i)` to the `V` register controlled by `i`. -/
+noncomputable def valueOracle {ι V W α : Type*} [Fintype ι] [Fintype V] [Fintype W]
+    (step : α → (EuclideanSpace ℂ V ≃ₗᵢ[ℂ] EuclideanSpace ℂ V)) (x : ι → α) :
+    ValueState ι V W ≃ₗᵢ[ℂ] ValueState ι V W where
+  toFun φ := WithLp.toLp 2 fun p ↦
+    (step (x p.1) (WithLp.toLp 2 fun v ↦ φ.ofLp (p.1, v, p.2.2))).ofLp p.2.1
+  invFun φ := WithLp.toLp 2 fun p ↦
+    ((step (x p.1)).symm (WithLp.toLp 2 fun v ↦ φ.ofLp (p.1, v, p.2.2))).ofLp p.2.1
+  map_add' φ₁ φ₂ := by
+    ext ⟨i, v, w⟩
+    have h : (WithLp.toLp 2 fun v' ↦ (φ₁ + φ₂).ofLp (i, v', w)) =
+        (WithLp.toLp 2 fun v' ↦ φ₁.ofLp (i, v', w)) +
+          (WithLp.toLp 2 fun v' ↦ φ₂.ofLp (i, v', w)) := rfl
+    dsimp only; rw [h, map_add]; rfl
+  map_smul' c φ := by
+    ext ⟨i, v, w⟩
+    have h : (WithLp.toLp 2 fun v' ↦ (c • φ).ofLp (i, v', w)) =
+        c • (WithLp.toLp 2 fun v' ↦ φ.ofLp (i, v', w)) := rfl
+    dsimp only; rw [h, map_smul]; rfl
+  left_inv φ := by
+    ext ⟨i, v, w⟩
+    exact congrArg (fun u ↦ u.ofLp v)
+      ((step (x i)).left_inv (WithLp.toLp 2 fun v' ↦ φ.ofLp (i, v', w)))
+  right_inv φ := by
+    ext ⟨i, v, w⟩
+    exact congrArg (fun u ↦ u.ofLp v)
+      ((step (x i)).right_inv (WithLp.toLp 2 fun v' ↦ φ.ofLp (i, v', w)))
+  norm_map' φ := by
+    have hsq : ‖(WithLp.toLp 2 fun p : ι × V × W ↦
+        (step (x p.1) (WithLp.toLp 2 fun v ↦ φ.ofLp (p.1, v, p.2.2))).ofLp p.2.1 :
+        ValueState ι V W)‖ ^ 2 = ‖φ‖ ^ 2 := by
+      rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type,
+        Fintype.sum_prod_type]
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [Fintype.sum_prod_type, Fintype.sum_prod_type, Finset.sum_comm]
+      conv_rhs => rw [Finset.sum_comm]
+      refine sum_congr rfl fun w _ ↦ ?_
+      change ∑ v : V, ‖(step (x i) (WithLp.toLp 2 fun v' ↦ φ.ofLp (i, v', w))).ofLp v‖ ^ 2 =
+        ∑ v : V, ‖(WithLp.toLp 2 fun v' ↦ φ.ofLp (i, v', w) : EuclideanSpace ℂ V).ofLp v‖ ^ 2
+      rw [← EuclideanSpace.norm_sq_eq, LinearIsometryEquiv.norm_map, EuclideanSpace.norm_sq_eq]
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
+
+@[simp] private theorem valueOracle_apply {ι V W α : Type*} [Fintype ι] [Fintype V] [Fintype W]
+    (step : α → (EuclideanSpace ℂ V ≃ₗᵢ[ℂ] EuclideanSpace ℂ V)) (x : ι → α)
+    (φ : ValueState ι V W) (i : ι) (v : V) (w : W) :
+    (valueOracle step x φ).ofLp (i, v, w) =
+      (step (x i) (WithLp.toLp 2 fun v' ↦ φ.ofLp (i, v', w))).ofLp v :=
+  rfl
+
+/-- State after `t` value queries with per-symbol step `step` and isometries `U`. -/
+@[expose] noncomputable def runValue {ι V W α : Type*} [Fintype ι] [Fintype V] [Fintype W]
+    (step : α → (EuclideanSpace ℂ V ≃ₗᵢ[ℂ] EuclideanSpace ℂ V))
+    (U : ℕ → ValueState ι V W →ₗᵢ[ℂ] ValueState ι V W)
+    (ψ₀ : ValueState ι V W) (x : ι → α) : ℕ → ValueState ι V W
+  | 0 => U 0 ψ₀
+  | t + 1 => U (t + 1) (valueOracle step x (runValue step U ψ₀ x t))
+
+private theorem norm_runValue {ι V W α : Type*} [Fintype ι] [Fintype V] [Fintype W]
+    (step : α → (EuclideanSpace ℂ V ≃ₗᵢ[ℂ] EuclideanSpace ℂ V))
+    (U : ℕ → ValueState ι V W →ₗᵢ[ℂ] ValueState ι V W)
+    (ψ₀ : ValueState ι V W) (x : ι → α) (t : ℕ) :
+    ‖runValue step U ψ₀ x t‖ = ‖ψ₀‖ := by
+  induction t with
+  | zero => exact (U 0).norm_map ψ₀
+  | succ t ih =>
+    rw [runValue, (U (t + 1)).norm_map, LinearIsometryEquiv.norm_map, ih]
+
+/-- A positive-operator-valued measurement (POVM) with outcomes `A` on `ℂ^ι`. -/
+structure POVM (A ι : Type*) [Fintype A] [Fintype ι] [DecidableEq ι] where
+  /-- Effect operator `E_a` for outcome `a`. -/
+  effect : A → Matrix ι ι ℂ
+  /-- Every effect operator is positive semidefinite. -/
+  posSemidef : ∀ a, (effect a).PosSemidef
+  /-- Effects sum to the identity matrix. -/
+  sum_effect : ∑ a, effect a = 1
+
+namespace POVM
+
+variable {A ι : Type*} [Fintype A] [Fintype ι] [DecidableEq ι]
+
+/-- Born outcome probability `Re ⟨ψ|E_a|ψ⟩` for pure state `ψ`. -/
+@[expose] noncomputable def prob (M : POVM A ι) (ψ : EuclideanSpace ℂ ι) (a : A) : ℝ :=
+  (star ψ.ofLp ⬝ᵥ (M.effect a *ᵥ ψ.ofLp)).re
+
+private theorem prob_nonneg (M : POVM A ι) (ψ : EuclideanSpace ℂ ι) (a : A) :
+    0 ≤ M.prob ψ a :=
+  (Complex.nonneg_iff.mp ((M.posSemidef a).dotProduct_mulVec_nonneg ψ.ofLp)).1
+
+private theorem sum_prob (M : POVM A ι) (ψ : EuclideanSpace ℂ ι) :
+    ∑ a, M.prob ψ a = ‖ψ‖ ^ 2 := by
+  have hre : ∑ a, M.prob ψ a = (star ψ.ofLp ⬝ᵥ ((∑ a, M.effect a) *ᵥ ψ.ofLp)).re := by
+    simp only [prob, ← Complex.re_sum, Matrix.sum_mulVec, dotProduct_sum]
+  rw [hre, M.sum_effect, Matrix.one_mulVec, EuclideanSpace.norm_sq_eq]
+  simp only [dotProduct, Pi.star_apply, Complex.re_sum, Complex.star_def, Complex.conj_mul',
+    ← Complex.ofReal_pow, Complex.ofReal_re]
+
+end POVM
+
+end ExactQuantumQuery
+
+open ExactQuantumQuery
 
 /-! ### Unitary and Euclidean-space linear-isometry helpers -/
 
@@ -85,16 +456,16 @@ noncomputable def unitaryEquivOfMatrix {ι : Type*} [Fintype ι] [DecidableEq ι
   left_inv ψ := by
     ext i
     have hU : (U : Matrix ι ι ℂ)ᴴ * (U : Matrix ι ι ℂ) = 1 :=
-      (mem_unitaryGroup_iff').mp U.2
+      (mem_unitaryGroup_iff').mp U.property
     simp [Matrix.mulVec_mulVec, hU]
   right_inv ψ := by
     ext i
     have hU : (U : Matrix ι ι ℂ) * (U : Matrix ι ι ℂ)ᴴ = 1 :=
-      (mem_unitaryGroup_iff).mp U.2
+      (mem_unitaryGroup_iff).mp U.property
     simp [Matrix.mulVec_mulVec, hU]
   norm_map' ψ :=
-    Matrix.norm_toLp_mulVec_of_conjTranspose_mul_self
-      ((mem_unitaryGroup_iff').mp U.2) ψ
+    norm_toLp_mulVec_of_conjTranspose_mul_self
+      ((mem_unitaryGroup_iff').mp U.property) ψ
 
 @[simp]
 theorem unitaryEquivOfMatrix_apply {ι : Type*} [Fintype ι] [DecidableEq ι]

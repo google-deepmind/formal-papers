@@ -412,11 +412,11 @@ theorem toleratedTverbergNumber_one_right (hd : 1 ≤ d) (t : ℕ) :
     obtain ⟨X₀, hX₀_sub, hX₀_card⟩ := Finset.exists_subset_card_eq hX
     let eX : Fin (t + 1) ≃ X₀ := (Fin.castOrderIso hX₀_card).toEquiv.symm.trans X₀.equivFin.symm
     let emb : Fin (t + 1) ↪ EuclideanSpace ℝ (Fin d) :=
-      ⟨fun j ↦ (eX j).1, fun i j hij ↦ eX.injective (Subtype.ext hij)⟩
+      ⟨fun j ↦ (eX j).val, fun i j hij ↦ eX.injective (Subtype.ext hij)⟩
     have hsub : Finset.univ.map emb ⊆ X := by
       intro x hx
       rcases Finset.mem_map.mp hx with ⟨j, -, rfl⟩
-      exact hX₀_sub (eX j).2
+      exact hX₀_sub (eX j).property
     exact (hasIndexedTolerantPartition_one_right t emb).hasTolerantPartition_of_subset le_rfl hsub
   · by_contra! hlt
     let X := PaperLib.EuclideanSpace.momentCurveFinset d t
@@ -666,11 +666,11 @@ theorem hasTolerantPartition_dim_one_of_card_ge (hr : 1 ≤ r)
   obtain ⟨X₀, hX₀_sub, hX₀_card⟩ := Finset.exists_subset_card_eq hcard
   let eX : Fin m ≃ X₀ := (Fin.castOrderIso hX₀_card).toEquiv.symm.trans X₀.equivFin.symm
   let emb : Fin m ↪ EuclideanSpace ℝ (Fin 1) :=
-    ⟨fun j ↦ (eX j).1, fun i j hij ↦ eX.injective (Subtype.ext hij)⟩
+    ⟨fun j ↦ (eX j).val, fun i j hij ↦ eX.injective (Subtype.ext hij)⟩
   have hsub : Finset.univ.map emb ⊆ X := by
     intro x hx
     rcases Finset.mem_map.mp hx with ⟨j, -, rfl⟩
-    exact hX₀_sub (eX j).2
+    exact hX₀_sub (eX j).property
   exact (hasIndexedTolerantPartition_dim_one hr t emb).hasTolerantPartition_of_subset hr hsub
 
 private lemma not_inter_convexHull_sdiff_of_eq_t_add_one

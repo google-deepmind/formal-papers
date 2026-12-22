@@ -38,6 +38,8 @@ infrastructure underlying Kallenberg's simple point-process vague convergence cr
 ## References
 
 * Olav Kallenberg, *Random Measures, Theory and Applications*, Springer, 2017.
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,22 +286,22 @@ theorem diam_dyadicBox_le {d : ℕ} {R : ℝ} (hR : 0 < R) (k : ℕ) (κ : Fin d
 
 private lemma dyadicBox_succ_subset {d : ℕ} {R : ℝ} (hR : 0 < R) (k : ℕ)
     (κ : Fin d → Fin (2 ^ (k + 1))) :
-    dyadicBox R (k + 1) κ ⊆ dyadicBox R k (fun i ↦ ⟨(κ i).1 / 2,
+    dyadicBox R (k + 1) κ ⊆ dyadicBox R k (fun i ↦ ⟨(κ i).val / 2,
       Nat.div_lt_of_lt_mul (by rw [mul_comm, ← pow_succ]; exact (κ i).isLt)⟩) := by
   intro x hx; rw [dyadicBox, mem_halfOpenIocBox] at hx ⊢; intro i; have hxi := hx i
   have hstep_pos : (0 : ℝ) < 2 * R / ((2 ^ (k + 1) : ℕ) : ℝ) := by positivity
   have hstep_eq : 2 * R / ((2 ^ k : ℕ) : ℝ) = 2 * (2 * R / ((2 ^ (k + 1) : ℕ) : ℝ)) := by
     push_cast [pow_succ']; ring
-  have hq_low' : (2 * ((κ i).1 / 2 : ℕ) : ℝ) ≤ ((κ i).1 : ℝ) := by
-    exact_mod_cast (by omega : 2 * ((κ i).1 / 2) ≤ (κ i).1)
-  have hq_hi' : (((κ i).1 : ℝ) + 1) ≤ (2 * ((κ i).1 / 2 + 1 : ℕ) : ℝ) := by
-    exact_mod_cast (by omega : (κ i).1 + 1 ≤ 2 * ((κ i).1 / 2 + 1))
-  have hlow : dyadicGridLower R k (fun j ↦ ⟨(κ j).1 / 2,
+  have hq_low' : (2 * ((κ i).val / 2 : ℕ) : ℝ) ≤ ((κ i).val : ℝ) := by
+    exact_mod_cast (by omega : 2 * ((κ i).val / 2) ≤ (κ i).val)
+  have hq_hi' : (((κ i).val : ℝ) + 1) ≤ (2 * ((κ i).val / 2 + 1 : ℕ) : ℝ) := by
+    exact_mod_cast (by omega : (κ i).val + 1 ≤ 2 * ((κ i).val / 2 + 1))
+  have hlow : dyadicGridLower R k (fun j ↦ ⟨(κ j).val / 2,
       Nat.div_lt_of_lt_mul (by rw [mul_comm, ← pow_succ]; exact (κ j).isLt)⟩) i ≤
       dyadicGridLower R (k + 1) κ i := by
     dsimp only [dyadicGridLower, gridLower]; rw [hstep_eq]
     have hmul := mul_le_mul_of_nonneg_right hq_low' hstep_pos.le; push_cast at hmul ⊢; linarith
-  have hhi : dyadicGridUpper R (k + 1) κ i ≤ dyadicGridUpper R k (fun j ↦ ⟨(κ j).1 / 2,
+  have hhi : dyadicGridUpper R (k + 1) κ i ≤ dyadicGridUpper R k (fun j ↦ ⟨(κ j).val / 2,
       Nat.div_lt_of_lt_mul (by rw [mul_comm, ← pow_succ]; exact (κ j).isLt)⟩) i := by
     dsimp only [dyadicGridUpper, gridUpper]; rw [hstep_eq]
     have hmul := mul_le_mul_of_nonneg_right hq_hi' hstep_pos.le; push_cast at hmul ⊢; linarith
@@ -339,7 +341,7 @@ theorem tendsto_measureReal_diff_dyadicInnerUnion {d : ℕ} {Λ : Measure (Fin d
       dyadicBox_subset_halfOpenIocBox hR k κ hxκ
     rw [← iUnion_dyadicBox hR (k + 1)] at hx_box
     obtain ⟨κ', hxκ'⟩ := Set.mem_iUnion.mp hx_box
-    let par : Fin d → Fin (2 ^ k) := fun i ↦ ⟨(κ' i).1 / 2,
+    let par : Fin d → Fin (2 ^ k) := fun i ↦ ⟨(κ' i).val / 2,
       Nat.div_lt_of_lt_mul (by rw [mul_comm, ← pow_succ]; exact (κ' i).isLt)⟩
     have hpar_eq : par = κ := by
       by_contra hne

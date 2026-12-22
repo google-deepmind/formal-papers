@@ -57,6 +57,11 @@ All declarations are proved under standard Lean axioms.
 * `AssociationScheme.symRankCharSum`, `AssociationScheme.symRankCharSum_unitCongrSymmEquiv`,
   `AssociationScheme.card_symBorder1_rank_eq`, `AssociationScheme.card_symBorder1_symRankClass_eq`,
   `AssociationScheme.symRankCharSum_symCastUp`.
+
+## References
+
+* Xiaogang Liu, Yuan Luo, *The weight distributions of some cyclic codes with three or four
+  nonzeros over F3*, arXiv:1302.0394 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -103,34 +108,34 @@ theorem fintypeCard_symmSubmodule (m : ℕ) (R : Type*) [CommSemiring R] [Fintyp
 defines an additive automorphism of `Matrix.symmSubmodule ι R`. -/
 noncomputable def unitCongrSymmEquiv {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R]
     {P : Matrix ι ι R} (hP : IsUnit P) : symmSubmodule ι R ≃+ symmSubmodule ι R where
-  toFun A := ⟨Pᵀ * A.1 * P, by
-    rw [mem_symmSubmodule_iff, transpose_mul, transpose_mul, transpose_transpose, A.2,
+  toFun A := ⟨Pᵀ * A.val * P, by
+    rw [mem_symmSubmodule_iff, transpose_mul, transpose_mul, transpose_transpose, A.property,
       Matrix.mul_assoc]⟩
-  invFun B := let Q : Matrix ι ι R := ↑hP.unit⁻¹; ⟨Qᵀ * B.1 * Q, by
-    rw [mem_symmSubmodule_iff, transpose_mul, transpose_mul, transpose_transpose, B.2,
+  invFun B := let Q : Matrix ι ι R := ↑hP.unit⁻¹; ⟨Qᵀ * B.val * Q, by
+    rw [mem_symmSubmodule_iff, transpose_mul, transpose_mul, transpose_transpose, B.property,
       Matrix.mul_assoc]⟩
   left_inv A := by
     ext i j; let Q : Matrix ι ι R := ↑hP.unit⁻¹
-    change (Qᵀ * (Pᵀ * A.1 * P) * Q) i j = A.1 i j
-    rw [show Qᵀ * (Pᵀ * A.1 * P) * Q = (P * Q)ᵀ * A.1 * (P * Q) by
+    change (Qᵀ * (Pᵀ * A.val * P) * Q) i j = A.val i j
+    rw [show Qᵀ * (Pᵀ * A.val * P) * Q = (P * Q)ᵀ * A.val * (P * Q) by
       simp only [transpose_mul, Matrix.mul_assoc], hP.mul_val_inv, transpose_one,
       Matrix.one_mul, Matrix.mul_one]
   right_inv B := by
     ext i j; let Q : Matrix ι ι R := ↑hP.unit⁻¹
-    change (Pᵀ * (Qᵀ * B.1 * Q) * P) i j = B.1 i j
-    rw [show Pᵀ * (Qᵀ * B.1 * Q) * P = (Q * P)ᵀ * B.1 * (Q * P) by
+    change (Pᵀ * (Qᵀ * B.val * Q) * P) i j = B.val i j
+    rw [show Pᵀ * (Qᵀ * B.val * Q) * P = (Q * P)ᵀ * B.val * (Q * P) by
       simp only [transpose_mul, Matrix.mul_assoc], hP.val_inv_mul, transpose_one,
       Matrix.one_mul, Matrix.mul_one]
   map_add' A₁ A₂ := Subtype.ext (by simp [Matrix.mul_add, Matrix.add_mul])
 
 @[simp, grind =] theorem coe_unitCongrSymmEquiv_apply {ι R : Type*} [Fintype ι] [DecidableEq ι]
     [CommSemiring R] {P : Matrix ι ι R} (hP : IsUnit P) (A : symmSubmodule ι R) :
-    (unitCongrSymmEquiv hP A : Matrix ι ι R) = Pᵀ * A.1 * P := by rfl
+    (unitCongrSymmEquiv hP A : Matrix ι ι R) = Pᵀ * A.val * P := by rfl
 
 /-- Unit congruence `Matrix.unitCongrSymmEquiv` preserves matrix rank over any commutative ring. -/
 theorem rank_unitCongrSymmEquiv {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     {P : Matrix ι ι R} (hP : IsUnit P) (A : symmSubmodule ι R) :
-    (unitCongrSymmEquiv hP A).1.rank = A.1.rank := rank_transpose_mul_mul_eq_of_isUnit A.1 hP
+    (unitCongrSymmEquiv hP A).val.rank = A.val.rank := rank_transpose_mul_mul_eq_of_isUnit A.val hP
 
 private lemma two_ne_zero_of_ringChar_ne_two {F : Type*} [Field F] (hF : ringChar F ≠ 2) :
     (2 : F) ≠ 0 := by
@@ -175,10 +180,10 @@ private lemma card_filter_val_lt {m r : ℕ} (hr : r ≤ m) :
     (Finset.univ.filter fun i : Fin m ↦ i.val < r).card = r := by
   have heq : (Finset.univ : Finset (Fin r)).card =
       (Finset.univ.filter fun i : Fin m ↦ i.val < r).card :=
-    Finset.card_nbij (fun k : Fin r ↦ (⟨k.1, lt_of_lt_of_le k.2 hr⟩ : Fin m))
-      (fun k _ ↦ Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩))
+    Finset.card_nbij (fun k : Fin r ↦ (⟨k.val, lt_of_lt_of_le k.isLt hr⟩ : Fin m))
+      (fun k _ ↦ Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩))
       (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-      (fun i hi ↦ ⟨⟨i.1, (Finset.mem_filter.mp (Finset.mem_coe.mp hi)).2⟩,
+      (fun i hi ↦ ⟨⟨i.val, (Finset.mem_filter.mp (Finset.mem_coe.mp hi)).2⟩,
         Finset.mem_coe.mpr (Finset.mem_univ _), rfl⟩)
   simpa using heq.symm
 
@@ -189,17 +194,18 @@ whose nonzero entries are supported in the initial prefix $\{i \in \mathrm{Fin}\
 theorem exists_isUnit_transpose_mul_mul_eq_diagonal_of_rank {F : Type*} [Field F]
     (hF : ringChar F ≠ 2) {m : ℕ} (A : symmSubmodule (Fin m) F) :
     ∃ (P : Matrix (Fin m) (Fin m) F) (d : Fin m → F),
-      IsUnit P ∧ Pᵀ * A.1 * P = diagonal d ∧
-      ∀ i : Fin m, d i ≠ 0 ↔ i.val < A.1.rank := by
+      IsUnit P ∧ Pᵀ * A.val * P = diagonal d ∧
+      ∀ i : Fin m, d i ≠ 0 ↔ i.val < A.val.rank := by
   classical
   let _ : Invertible (2 : F) := invertibleOfNonzero (two_ne_zero_of_ringChar_ne_two hF)
-  obtain ⟨P₀, d₀, hP₀, hdiag₀⟩ := Matrix.IsSymm.exists_isUnit_transpose_mul_mul_eq_diagonal A.2
+  obtain ⟨P₀, d₀, hP₀, hdiag₀⟩ :=
+    Matrix.IsSymm.exists_isUnit_transpose_mul_mul_eq_diagonal A.property
   let S : Finset (Fin m) := Finset.univ.filter fun i ↦ d₀ i ≠ 0
-  let T : Finset (Fin m) := Finset.univ.filter fun i ↦ i.val < A.1.rank
-  have hr_le : A.1.rank ≤ m := by simpa using A.1.rank_le_width
-  have hS_card : S.card = A.1.rank :=
+  let T : Finset (Fin m) := Finset.univ.filter fun i ↦ i.val < A.val.rank
+  have hr_le : A.val.rank ≤ m := by simpa using A.val.rank_le_width
+  have hS_card : S.card = A.val.rank :=
     rank_eq_card_filter_of_transpose_mul_mul_eq_diagonal hP₀ hdiag₀
-  have hT_card : T.card = A.1.rank := card_filter_val_lt hr_le
+  have hT_card : T.card = A.val.rank := card_filter_val_lt hr_le
   have hcard_eq : Fintype.card {i : Fin m // i ∈ T} = Fintype.card {i : Fin m // i ∈ S} := by
     rw [Fintype.card_coe, Fintype.card_coe, hT_card, hS_card]
   have hcard_compl : Fintype.card {i : Fin m // i ∉ T} = Fintype.card {i : Fin m // i ∉ S} := by
@@ -213,13 +219,13 @@ theorem exists_isUnit_transpose_mul_mul_eq_diagonal_of_rank {F : Type*} [Field F
     by_cases hi : i ∈ T
     · simp only [σ, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos hi,
         Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl]
-      exact ⟨fun _ ↦ hi, fun _ ↦ (e₁ ⟨i, hi⟩).2⟩
+      exact ⟨fun _ ↦ hi, fun _ ↦ (e₁ ⟨i, hi⟩).property⟩
     · simp only [σ, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_neg hi,
         Equiv.sumCongr_apply, Sum.map_inr, Equiv.sumCompl_apply_inr]
-      exact ⟨fun h ↦ absurd h (e₂ ⟨i, hi⟩).2, fun h ↦ absurd h hi⟩
+      exact ⟨fun h ↦ absurd h (e₂ ⟨i, hi⟩).property, fun h ↦ absurd h hi⟩
   refine ⟨P₀ * permMatrix σ, d₀ ∘ σ, hP₀.mul (isUnit_permMatrix σ), ?_, fun i ↦ ?_⟩
-  · calc (P₀ * permMatrix σ)ᵀ * A.1 * (P₀ * permMatrix σ)
-        = (permMatrix σ)ᵀ * (P₀ᵀ * A.1 * P₀) * permMatrix σ := by
+  · calc (P₀ * permMatrix σ)ᵀ * A.val * (P₀ * permMatrix σ)
+        = (permMatrix σ)ᵀ * (P₀ᵀ * A.val * P₀) * permMatrix σ := by
           simp only [transpose_mul, Matrix.mul_assoc]
       _ = diagonal (d₀ ∘ σ) := by rw [hdiag₀, transpose_permMatrix_mul_diagonal_mul]
   · exact (by simp [S] : d₀ (σ i) ≠ 0 ↔ σ i ∈ S).trans ((hσ_iff i).trans (by simp [T]))
@@ -268,36 +274,36 @@ theorem symBorder1_mem_symmSubmodule_iff {R : Type*} [CommSemiring R] {m : ℕ}
 symmetric submatrix $B'$, a border vector $u \in R^m$, and a corner scalar $\beta \in R$. -/
 def symBorder1Equiv (R : Type*) [CommSemiring R] (m : ℕ) :
     symmSubmodule (Fin m) R × (Fin m → R) × R ≃ symmSubmodule (Fin (m + 1)) R where
-  toFun p := ⟨symBorder1 p.1.1 p.2.1 p.2.2, symBorder1_mem_symmSubmodule_iff.mpr p.1.2⟩
+  toFun p := ⟨symBorder1 p.1.val p.2.1 p.2.2, symBorder1_mem_symmSubmodule_iff.mpr p.1.property⟩
   invFun B :=
-    (⟨Matrix.of fun i j ↦ B.1 (Fin.castSucc i) (Fin.castSucc j), by
+    (⟨Matrix.of fun i j ↦ B.val (Fin.castSucc i) (Fin.castSucc j), by
       rw [mem_symmSubmodule_iff]; ext i j
       simpa [Matrix.transpose_apply] using
-        congr_fun (congr_fun B.2 (Fin.castSucc i)) (Fin.castSucc j)⟩,
-      fun i ↦ B.1 (Fin.castSucc i) (Fin.last m), B.1 (Fin.last m) (Fin.last m))
+        congr_fun (congr_fun B.property (Fin.castSucc i)) (Fin.castSucc j)⟩,
+      fun i ↦ B.val (Fin.castSucc i) (Fin.last m), B.val (Fin.last m) (Fin.last m))
   left_inv p := by rcases p with ⟨⟨B', hB'⟩, u, β⟩; ext <;> simp
   right_inv B := by
     ext i j; refine Fin.lastCases ?_ (fun i' ↦ ?_) i <;> refine Fin.lastCases ?_ (fun j' ↦ ?_) j
     · simp
     · simpa [Matrix.transpose_apply] using
-        congr_fun (congr_fun B.2 (Fin.last m)) (Fin.castSucc j')
+        congr_fun (congr_fun B.property (Fin.last m)) (Fin.castSucc j')
     · simp
     · simp
 
 @[simp, grind =] theorem symBorder1Equiv_apply_coe {R : Type*} [CommSemiring R] {m : ℕ}
     (p : symmSubmodule (Fin m) R × (Fin m → R) × R) :
     (symBorder1Equiv R m p : Matrix (Fin (m + 1)) (Fin (m + 1)) R) =
-      symBorder1 p.1.1 p.2.1 p.2.2 := by rfl
+      symBorder1 p.1.val p.2.1 p.2.2 := by rfl
 
 /-- Zero-bordered embedding $\mathrm{Sym}_m(R) \to \mathrm{Sym}_{m+1}(R)$ sending $A_0$ to
 `Matrix.symBorder1 A₀.1 0 0`. -/
 def symCastUp {R : Type*} [CommSemiring R] {m : ℕ} (A₀ : symmSubmodule (Fin m) R) :
     symmSubmodule (Fin (m + 1)) R :=
-  ⟨symBorder1 A₀.1 0 0, symBorder1_mem_symmSubmodule_iff.mpr A₀.2⟩
+  ⟨symBorder1 A₀.val 0 0, symBorder1_mem_symmSubmodule_iff.mpr A₀.property⟩
 
 @[simp, grind =] theorem coe_symCastUp {R : Type*} [CommSemiring R] {m : ℕ}
     (A₀ : symmSubmodule (Fin m) R) :
-    (symCastUp A₀ : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = symBorder1 A₀.1 0 0 := by rfl
+    (symCastUp A₀ : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = symBorder1 A₀.val 0 0 := by rfl
 
 /-- Trace formula for the product of two bordered matrices:
 $\mathrm{tr}(\mathrm{symBorder1}(A_1, v_1, \alpha_1)\,\mathrm{symBorder1}(A_2, v_2, \alpha_2)) =
@@ -500,7 +506,7 @@ private lemma rank_symBorder1_diagonal_of_ne_zero {F : Type*} [Field F]
     {v₂ : Fin m → F} {i₀ : Fin m} (hi₀_ge : s ≤ i₀.val) (hc : v₂ i₀ ≠ 0) (γ : F) :
     (symBorder1 (diagonal d) v₂ γ).rank = s + 2 := by
   classical
-  have hs_le : s ≤ m := le_trans hi₀_ge (Nat.le_of_lt i₀.2)
+  have hs_le : s ≤ m := le_trans hi₀_ge (Nat.le_of_lt i₀.isLt)
   have hdi₀ : d i₀ = 0 := not_not.mp (mt (hd i₀).mp (not_lt.mpr hi₀_ge))
   let E := killOtherCoords i₀ (fun b ↦ -(v₂ i₀)⁻¹ * v₂ b)
   have hdiag_E : diagonal d * E = diagonal d := by
@@ -667,10 +673,10 @@ theorem rank_symBorder1_diagonal {F : Type*} [Field F] {m s : ℕ} (hs : s ≤ m
 /-- Zero-bordered embedding `Matrix.symCastUp` preserves matrix rank over any field $F$ with
 $\mathrm{char}(F) \ne 2$. -/
 theorem rank_symCastUp {F : Type*} [Field F] (hF : ringChar F ≠ 2) {m : ℕ}
-    (A₀ : symmSubmodule (Fin m) F) : (symCastUp A₀).1.rank = A₀.1.rank := by
+    (A₀ : symmSubmodule (Fin m) F) : (symCastUp A₀).val.rank = A₀.val.rank := by
   classical
   obtain ⟨P, d, hP, hdiag, hd⟩ := exists_isUnit_transpose_mul_mul_eq_diagonal_of_rank hF A₀
-  have hr : A₀.1.rank ≤ m := by simpa using A₀.1.rank_le_width
+  have hr : A₀.val.rank ≤ m := by simpa using A₀.val.rank_le_width
   rw [coe_symCastUp, rank_symBorder1_congr hP, mulVec_zero, hdiag, rank_symBorder1_diagonal hr hd]
   simp
 
@@ -844,15 +850,16 @@ private lemma matrix_eq_zero_of_rank_eq_zero {F : Type*} [Field F] {m : ℕ}
 $\lfloor (\mathrm{rank}(A) + 1) / 2 \rfloor \in \{0, \dots, \lfloor (m + 1) / 2 \rfloor\}$. -/
 noncomputable def symRankClass (F : Type*) [Field F] (m : ℕ)
     (A : Matrix.symmSubmodule (Fin m) F) : Fin ((m + 1) / 2 + 1) :=
-  ⟨(A.1.rank + 1) / 2, by have hr : A.1.rank ≤ m := by simpa using A.1.rank_le_width
-                          omega⟩
+  ⟨(A.val.rank + 1) / 2, by
+    have hr : A.val.rank ≤ m := by simpa using A.val.rank_le_width
+    omega⟩
 
 theorem symRankClass_def (F : Type*) [Field F] (m : ℕ) (A : Matrix.symmSubmodule (Fin m) F) :
-    (symRankClass F m A).val = (A.1.rank + 1) / 2 := by rfl
+    (symRankClass F m A).val = (A.val.rank + 1) / 2 := by rfl
 
 @[simp, grind =] theorem symRankClass_val (F : Type*) [Field F] (m : ℕ)
     (A : Matrix.symmSubmodule (Fin m) F) :
-    (symRankClass F m A).val = (A.1.rank + 1) / 2 := by rfl
+    (symRankClass F m A).val = (A.val.rank + 1) / 2 := by rfl
 
 @[simp] theorem symRankClass_zero (F : Type*) [Field F] (m : ℕ) : symRankClass F m 0 = 0 := by
   ext; simp
@@ -878,7 +885,7 @@ $A = 0$. -/
 $\mathrm{rank}(A) = 2k - 1$ or $\mathrm{rank}(A) = 2k$. -/
 theorem symRankClass_eq_iff_of_one_le {F : Type*} [Field F] {m : ℕ}
     {k : Fin ((m + 1) / 2 + 1)} (hk : 1 ≤ k.val) (A : Matrix.symmSubmodule (Fin m) F) :
-    symRankClass F m A = k ↔ A.1.rank = 2 * k.val - 1 ∨ A.1.rank = 2 * k.val := by
+    symRankClass F m A = k ↔ A.val.rank = 2 * k.val - 1 ∨ A.val.rank = 2 * k.val := by
   rw [Fin.ext_iff, symRankClass_val]; omega
 
 /-- Over any field $F$ and dimension $m \in \mathbb{N}$, the paired rank-class map
@@ -897,10 +904,10 @@ theorem symRankClass_surjective (F : Type*) [Field F] (m : ℕ) :
         Finset.univ.filter fun i : Fin m ↦ i.val < r := by ext i; simp [d]
     have hcard : (Finset.univ : Finset (Fin r)).card =
         (Finset.univ.filter fun i : Fin m ↦ i.val < r).card :=
-      Finset.card_nbij (fun j : Fin r ↦ (⟨j.1, lt_of_lt_of_le j.2 hr_le⟩ : Fin m))
-        (fun j _ ↦ Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩))
+      Finset.card_nbij (fun j : Fin r ↦ (⟨j.val, lt_of_lt_of_le j.isLt hr_le⟩ : Fin m))
+        (fun j _ ↦ Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩))
         (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-        (fun i hi ↦ ⟨⟨i.1, (Finset.mem_filter.mp (Finset.mem_coe.mp hi)).2⟩,
+        (fun i hi ↦ ⟨⟨i.val, (Finset.mem_filter.mp (Finset.mem_coe.mp hi)).2⟩,
           Finset.mem_coe.mpr (Finset.mem_univ _), rfl⟩)
     rw [hfilt, ← hcard, Finset.card_univ, Fintype.card_fin]; omega
 
@@ -908,11 +915,11 @@ theorem symRankClass_surjective (F : Type*) [Field F] (m : ℕ) :
 `Matrix.symmSubmodule (Fin m) F` over a finite field $F$. -/
 noncomputable def symTraceBichar {F : Type*} [Field F] [Finite F] {m : ℕ}
     (A B : Matrix.symmSubmodule (Fin m) F) : ℂ :=
-  AddChar.FiniteField.stdAddChar F (Matrix.trace (A.1 * B.1))
+  AddChar.FiniteField.stdAddChar F (Matrix.trace (A.val * B.val))
 
 theorem symTraceBichar_def {F : Type*} [Field F] [Finite F] {m : ℕ}
     (A B : Matrix.symmSubmodule (Fin m) F) :
-    symTraceBichar A B = AddChar.FiniteField.stdAddChar F (Matrix.trace (A.1 * B.1)) := by rfl
+    symTraceBichar A B = AddChar.FiniteField.stdAddChar F (Matrix.trace (A.val * B.val)) := by rfl
 
 @[simp] theorem symTraceBichar_zero_left {F : Type*} [Field F] [Finite F] {m : ℕ}
     (B : Matrix.symmSubmodule (Fin m) F) :
@@ -958,15 +965,15 @@ theorem symTraceBichar_conj {F : Type*} [Field F] [Finite F] {m : ℕ}
 $\chi(P^{\mathsf{T}} A P, B) = \chi(A, P B P^{\mathsf{T}})$. -/
 theorem symTraceBichar_mul_mul_transpose {F : Type*} [Field F] [Finite F] {m : ℕ}
     (P : Matrix (Fin m) (Fin m) F) (A B : Matrix.symmSubmodule (Fin m) F) :
-    symTraceBichar ⟨Pᵀ * A.1 * P, by
+    symTraceBichar ⟨Pᵀ * A.val * P, by
         rw [Matrix.mem_symmSubmodule_iff, Matrix.transpose_mul, Matrix.transpose_mul,
-          Matrix.transpose_transpose, A.2, Matrix.mul_assoc]⟩ B =
-      symTraceBichar A ⟨P * B.1 * Pᵀ, by
+          Matrix.transpose_transpose, A.property, Matrix.mul_assoc]⟩ B =
+      symTraceBichar A ⟨P * B.val * Pᵀ, by
         rw [Matrix.mem_symmSubmodule_iff, Matrix.transpose_mul, Matrix.transpose_mul,
-          Matrix.transpose_transpose, B.2, Matrix.mul_assoc]⟩ := by
+          Matrix.transpose_transpose, B.property, Matrix.mul_assoc]⟩ := by
   simp only [symTraceBichar_def]; congr 1
-  have h1 : Pᵀ * A.1 * P * B.1 = Pᵀ * (A.1 * P * B.1) := by simp only [Matrix.mul_assoc]
-  have h2 : A.1 * P * B.1 * Pᵀ = A.1 * (P * B.1 * Pᵀ) := by simp only [Matrix.mul_assoc]
+  have h1 : Pᵀ * A.val * P * B.val = Pᵀ * (A.val * P * B.val) := by simp only [Matrix.mul_assoc]
+  have h2 : A.val * P * B.val * Pᵀ = A.val * (P * B.val * Pᵀ) := by simp only [Matrix.mul_assoc]
   rw [h1, Matrix.trace_mul_comm, h2]
 
 /-- **Nondegeneracy of `symTraceBichar` in odd characteristic**: over any finite field $F$ with
@@ -976,7 +983,7 @@ theorem symTraceBichar_nondeg {F : Type*} [Field F] [Finite F] {m : ℕ}
     (hA : ∀ B : Matrix.symmSubmodule (Fin m) F, symTraceBichar A B = 1) : A = 0 := by
   classical
   by_contra hne
-  obtain ⟨i, j, hij_ne⟩ : ∃ i j : Fin m, A.1 i j ≠ 0 := by
+  obtain ⟨i, j, hij_ne⟩ : ∃ i j : Fin m, A.val i j ≠ 0 := by
     by_contra! hall; exact hne (Subtype.ext (Matrix.ext fun i j ↦ hall i j))
   have h2 : (2 : F) ≠ 0 := by
     intro h20
@@ -987,29 +994,29 @@ theorem symTraceBichar_nondeg {F : Type*} [Field F] [Finite F] {m : ℕ}
   obtain ⟨z, hz⟩ : ∃ z : F, AddChar.FiniteField.stdAddChar F z ≠ 1 := by
     by_contra! hall; exact AddChar.FiniteField.stdAddChar_ne_one F (DFunLike.ext _ _ hall)
   have htr_single : ∀ (a b : Fin m) (c : F),
-      Matrix.trace (A.1 * Matrix.single a b c) = A.1 b a * c := fun a b c ↦ by
+      Matrix.trace (A.val * Matrix.single a b c) = A.val b a * c := fun a b c ↦ by
     simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.single_apply]
     rw [Finset.sum_eq_single b (fun k _ hkb ↦ by
       rw [Finset.sum_eq_zero fun l _ ↦ by simp [Ne.symm hkb]]) (by simp)]
     rw [Finset.sum_eq_single a (fun l _ hla ↦ by simp [Ne.symm hla]) (by simp)]; simp
   by_cases hij : i = j
-  · subst hij; let c : F := z * (A.1 i i)⁻¹
+  · subst hij; let c : F := z * (A.val i i)⁻¹
     let B : Matrix.symmSubmodule (Fin m) F :=
       ⟨Matrix.single i i c, by rw [Matrix.mem_symmSubmodule_iff, Matrix.transpose_single]⟩
     have hval := hA B; rw [symTraceBichar_def, htr_single i i c] at hval
-    have hmul : A.1 i i * c = z := by dsimp [c]; field_simp [hij_ne]
+    have hmul : A.val i i * c = z := by dsimp [c]; field_simp [hij_ne]
     exact hz (hmul ▸ hval)
-  · let c : F := z * (2 * A.1 i j)⁻¹
+  · let c : F := z * (2 * A.val i j)⁻¹
     let B : Matrix.symmSubmodule (Fin m) F :=
       ⟨Matrix.single i j c + Matrix.single j i c, by
         rw [Matrix.mem_symmSubmodule_iff, Matrix.transpose_add, Matrix.transpose_single,
           Matrix.transpose_single, add_comm]⟩
-    have hji : A.1 j i = A.1 i j := by
-      simpa [Matrix.transpose_apply] using congr_fun (congr_fun A.2 i) j
-    have htr : Matrix.trace (A.1 * B.1) = z := by
-      change Matrix.trace (A.1 * (Matrix.single i j c + Matrix.single j i c)) = z
+    have hji : A.val j i = A.val i j := by
+      simpa [Matrix.transpose_apply] using congr_fun (congr_fun A.property i) j
+    have htr : Matrix.trace (A.val * B.val) = z := by
+      change Matrix.trace (A.val * (Matrix.single i j c + Matrix.single j i c)) = z
       rw [mul_add, Matrix.trace_add, htr_single i j c, htr_single j i c, hji]
-      dsimp [c]; have h2a : 2 * A.1 i j ≠ 0 := mul_ne_zero h2 hij_ne
+      dsimp [c]; have h2a : 2 * A.val i j ≠ 0 := mul_ne_zero h2 hij_ne
       field_simp [h2a]; ring
     exact hz (htr ▸ symTraceBichar_def A B ▸ hA B)
 
@@ -1022,14 +1029,14 @@ $$\mathrm{symRankCharSum}(F, m, k, A) =
 \sum_{B \in \mathrm{Sym}_m(F) : \lfloor (\mathrm{rank}(B)+1)/2 \rfloor = k} \chi(A, B).$$ -/
 noncomputable def symRankCharSum (F : Type*) [Field F] [Finite F] (m k : ℕ)
     (A : Matrix.symmSubmodule (Fin m) F) : ℂ :=
-  ∑ B ∈ (Set.toFinite {B : Matrix.symmSubmodule (Fin m) F | (B.1.rank + 1) / 2 = k}).toFinset,
+  ∑ B ∈ (Set.toFinite {B : Matrix.symmSubmodule (Fin m) F | (B.val.rank + 1) / 2 = k}).toFinset,
     symTraceBichar A B
 
 theorem symRankCharSum_eq_sum (F : Type*) [Field F] [Fintype F] (m k : ℕ)
     (A : Matrix.symmSubmodule (Fin m) F)
-    [DecidablePred fun B : Matrix.symmSubmodule (Fin m) F ↦ (B.1.rank + 1) / 2 = k] :
+    [DecidablePred fun B : Matrix.symmSubmodule (Fin m) F ↦ (B.val.rank + 1) / 2 = k] :
     symRankCharSum F m k A =
-      ∑ B ∈ Finset.univ.filter (fun B : Matrix.symmSubmodule (Fin m) F ↦ (B.1.rank + 1) / 2 = k),
+      ∑ B ∈ Finset.univ.filter (fun B : Matrix.symmSubmodule (Fin m) F ↦ (B.val.rank + 1) / 2 = k),
         symTraceBichar A B := by rw [symRankCharSum]; congr 1; ext B; simp
 
 @[simp]
@@ -1038,7 +1045,7 @@ theorem symRankCharSum_zero_class (F : Type*) [Field F] [Finite F] (m : ℕ)
   classical
   let _ : Fintype F := Fintype.ofFinite F; rw [symRankCharSum_eq_sum]
   have hfilt : (Finset.univ.filter fun B : Matrix.symmSubmodule (Fin m) F ↦
-      (B.1.rank + 1) / 2 = 0) = {0} := by
+      (B.val.rank + 1) / 2 = 0) = {0} := by
     ext B; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     exact ⟨fun h ↦ Subtype.ext (matrix_eq_zero_of_rank_eq_zero (by omega)),
       fun h ↦ by subst h; simp⟩
@@ -1050,7 +1057,7 @@ theorem symRankCharSum_eq_zero_of_gt (F : Type*) [Field F] [Finite F] {m k : ℕ
   classical
   let _ : Fintype F := Fintype.ofFinite F; rw [symRankCharSum_eq_sum]
   refine Finset.sum_eq_zero fun B hB ↦ ?_
-  have hr : B.1.rank ≤ m := by simpa using B.1.rank_le_width
+  have hr : B.val.rank ≤ m := by simpa using B.val.rank_le_width
   have hBk := (Finset.mem_filter.mp hB).2; omega
 
 /-- Congruence invariance of `symRankCharSum` under $A \mapsto P^{\mathsf{T}} A P$ (`IsUnit P`). -/
@@ -1066,10 +1073,10 @@ theorem symRankCharSum_unitCongrSymmEquiv {F : Type*} [Field F] [Finite F] {m : 
   let e := Matrix.unitCongrSymmEquiv hPt
   have hterm : ∀ B : Matrix.symmSubmodule (Fin m) F,
       symTraceBichar (Matrix.unitCongrSymmEquiv hP A) B = symTraceBichar A (e B) := fun B ↦ by
-    have heB : e B = ⟨P * B.1 * Pᵀ, by
+    have heB : e B = ⟨P * B.val * Pᵀ, by
         rw [Matrix.mem_symmSubmodule_iff, Matrix.transpose_mul, Matrix.transpose_mul,
-          Matrix.transpose_transpose, B.2, Matrix.mul_assoc]⟩ :=
-      Subtype.ext (by change Pᵀᵀ * B.1 * Pᵀ = P * B.1 * Pᵀ; rw [Matrix.transpose_transpose])
+          Matrix.transpose_transpose, B.property, Matrix.mul_assoc]⟩ :=
+      Subtype.ext (by change Pᵀᵀ * B.val * Pᵀ = P * B.val * Pᵀ; rw [Matrix.transpose_transpose])
     rw [heB]; exact symTraceBichar_mul_mul_transpose P A B
   simp_rw [hterm]
   refine Finset.sum_nbij e (fun B hB ↦ ?_) (fun _ _ _ _ h ↦ e.injective h)
@@ -1077,7 +1084,7 @@ theorem symRankCharSum_unitCongrSymmEquiv {F : Type*} [Field F] [Finite F] {m : 
   · rw [Finset.mem_filter] at hB ⊢
     exact ⟨Finset.mem_univ _, by rw [Matrix.rank_unitCongrSymmEquiv hPt B]; exact hB.2⟩
   · rw [Finset.mem_coe, Finset.mem_filter] at hC ⊢
-    have hr : (e (e.symm C)).1.rank = (e.symm C).1.rank := Matrix.rank_unitCongrSymmEquiv hPt _
+    have hr : (e (e.symm C)).val.rank = (e.symm C).val.rank := Matrix.rank_unitCongrSymmEquiv hPt _
     rw [e.apply_symm_apply] at hr; exact ⟨Finset.mem_univ _, hr ▸ hC.2⟩
 
 private lemma card_filter_zero_tail (F : Type*) [Zero F] [Fintype F] {m s : ℕ} (hs : s ≤ m)
@@ -1085,12 +1092,12 @@ private lemma card_filter_zero_tail (F : Type*) [Zero F] [Fintype F] {m s : ℕ}
     (Finset.univ.filter fun v : Fin m → F ↦ ∀ i : Fin m, s ≤ i.val → v i = 0).card =
       Fintype.card F ^ s := by
   have hbij : {v : Fin m → F // ∀ i : Fin m, s ≤ i.val → v i = 0} ≃ (Fin s → F) :=
-    { toFun := fun ⟨v, _⟩ j ↦ v ⟨j.1, lt_of_lt_of_le j.2 hs⟩
-      invFun := fun w ↦ ⟨fun i ↦ if hi : i.val < s then w ⟨i.1, hi⟩ else 0,
+    { toFun := fun ⟨v, _⟩ j ↦ v ⟨j.val, lt_of_lt_of_le j.isLt hs⟩
+      invFun := fun w ↦ ⟨fun i ↦ if hi : i.val < s then w ⟨i.val, hi⟩ else 0,
         fun i hi ↦ by simp [not_lt.mpr hi]⟩
       left_inv := fun ⟨v, hv⟩ ↦ Subtype.ext <| funext fun i ↦ by
         by_cases hi : i.val < s <;> simp [hi, fun h : ¬ i.val < s ↦ hv i (not_lt.mp h)]
-      right_inv := fun w ↦ funext fun j ↦ by simp [j.2] }
+      right_inv := fun w ↦ funext fun j ↦ by simp [j.isLt] }
   rw [← Fintype.card_subtype, Fintype.card_congr hbij, Fintype.card_fun, Fintype.card_fin]
 
 /-- **Exact rank-fiber counts for one-step symmetric border matrices**: over a finite field $F$ of
@@ -1099,16 +1106,18 @@ there are $q^s$ of rank $s$, $q^{s+1} - q^s$ of rank $s + 1$, $q^{m+1} - q^{s+1}
 and $0$ otherwise. -/
 theorem card_symBorder1_rank_eq {F : Type*} [Field F] [Fintype F] (hF : ringChar F ≠ 2)
     {m : ℕ} (B' : Matrix.symmSubmodule (Fin m) F) (r : ℕ)
-    [DecidablePred fun p : (Fin m → F) × F ↦ (Matrix.symBorder1 B'.1 p.1 p.2).rank = r] :
+    [DecidablePred fun p : (Fin m → F) × F ↦ (Matrix.symBorder1 B'.val p.1 p.2).rank = r] :
     (Finset.univ.filter fun p : (Fin m → F) × F ↦
-      (Matrix.symBorder1 B'.1 p.1 p.2).rank = r).card =
-      if r = B'.1.rank then Fintype.card F ^ B'.1.rank
-      else if r = B'.1.rank + 1 then Fintype.card F ^ (B'.1.rank + 1) - Fintype.card F ^ B'.1.rank
-      else if r = B'.1.rank + 2 then Fintype.card F ^ (m + 1) - Fintype.card F ^ (B'.1.rank + 1)
+      (Matrix.symBorder1 B'.val p.1 p.2).rank = r).card =
+      if r = B'.val.rank then Fintype.card F ^ B'.val.rank
+      else if r = B'.val.rank + 1 then
+        Fintype.card F ^ (B'.val.rank + 1) - Fintype.card F ^ B'.val.rank
+      else if r = B'.val.rank + 2 then
+        Fintype.card F ^ (m + 1) - Fintype.card F ^ (B'.val.rank + 1)
       else 0 := by
   classical
-  set s := B'.1.rank
-  have hs_le : s ≤ m := by simpa [s] using B'.1.rank_le_width
+  set s := B'.val.rank
+  have hs_le : s ≤ m := by simpa [s] using B'.val.rank_le_width
   obtain ⟨P, d, hP, hdiag, hd⟩ := Matrix.exists_isUnit_transpose_mul_mul_eq_diagonal_of_rank hF B'
   have hPt : IsUnit Pᵀ := by
     rwa [Matrix.isUnit_iff_isUnit_det, Matrix.det_transpose, ← Matrix.isUnit_iff_isUnit_det]
@@ -1122,12 +1131,12 @@ theorem card_symBorder1_rank_eq {F : Type*} [Field F] [Fintype F] (hF : ringChar
         (by dsimp only; rw [Matrix.mulVec_mulVec, hPQ, Matrix.one_mulVec]) rfl }
   have he_app : ∀ p, e p = (Pᵀ *ᵥ p.1, p.2) := fun _ ↦ rfl
   have he_sym : ∀ q, e.symm q = (Q *ᵥ q.1, q.2) := fun _ ↦ rfl
-  have hrank_u : ∀ u β, (Matrix.symBorder1 B'.1 u β).rank =
+  have hrank_u : ∀ u β, (Matrix.symBorder1 B'.val u β).rank =
       (Matrix.symBorder1 (Matrix.diagonal d) (Pᵀ *ᵥ u) β).rank :=
     fun u β ↦ by rw [Matrix.rank_symBorder1_congr hP, hdiag]
   have hbij_card :
       (Finset.univ.filter fun p : (Fin m → F) × F ↦
-        (Matrix.symBorder1 B'.1 p.1 p.2).rank = r).card =
+        (Matrix.symBorder1 B'.val p.1 p.2).rank = r).card =
       (Finset.univ.filter fun p : (Fin m → F) × F ↦
         (Matrix.symBorder1 (Matrix.diagonal d) p.1 p.2).rank = r).card :=
     Finset.card_nbij e
@@ -1229,21 +1238,21 @@ on $j$: it equals $q^{2j}$ if $k = j$, $q^{m+1} - q^{2j}$ if $k = j + 1$, and $0
 theorem card_symBorder1_symRankClass_eq {F : Type*} [Field F] [Fintype F] (hF : ringChar F ≠ 2)
     {m : ℕ} (B' : Matrix.symmSubmodule (Fin m) F) (k : ℕ)
     [DecidablePred fun p : (Fin m → F) × F ↦
-      ((Matrix.symBorder1 B'.1 p.1 p.2).rank + 1) / 2 = k] :
+      ((Matrix.symBorder1 B'.val p.1 p.2).rank + 1) / 2 = k] :
     (Finset.univ.filter fun p : (Fin m → F) × F ↦
-      ((Matrix.symBorder1 B'.1 p.1 p.2).rank + 1) / 2 = k).card =
-      if k = (B'.1.rank + 1) / 2 then Fintype.card F ^ (2 * ((B'.1.rank + 1) / 2))
-      else if k = (B'.1.rank + 1) / 2 + 1 then
-        Fintype.card F ^ (m + 1) - Fintype.card F ^ (2 * ((B'.1.rank + 1) / 2))
+      ((Matrix.symBorder1 B'.val p.1 p.2).rank + 1) / 2 = k).card =
+      if k = (B'.val.rank + 1) / 2 then Fintype.card F ^ (2 * ((B'.val.rank + 1) / 2))
+      else if k = (B'.val.rank + 1) / 2 + 1 then
+        Fintype.card F ^ (m + 1) - Fintype.card F ^ (2 * ((B'.val.rank + 1) / 2))
       else 0 := by
   classical
-  set s := B'.1.rank with hs_def
+  set s := B'.val.rank with hs_def
   set j := (s + 1) / 2
   set q := Fintype.card F
   have hq_pos : 0 < q := Fintype.card_pos_iff.mpr ⟨0⟩
-  have hs_le : s ≤ m := by simpa [s] using B'.1.rank_le_width
+  have hs_le : s ≤ m := by simpa [s] using B'.val.rank_le_width
   let F_r : ℕ → Finset ((Fin m → F) × F) := fun r ↦
-    Finset.univ.filter fun p ↦ (Matrix.symBorder1 B'.1 p.1 p.2).rank = r
+    Finset.univ.filter fun p ↦ (Matrix.symBorder1 B'.val p.1 p.2).rank = r
   have hdisj01 : Disjoint (F_r s) (F_r (s + 1)) :=
     Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
   have hdisj12 : Disjoint (F_r (s + 1)) (F_r (s + 2)) :=
@@ -1257,11 +1266,11 @@ theorem card_symBorder1_symRankClass_eq {F : Type*} [Field F] [Fintype F] (hF : 
     have h := card_symBorder1_rank_eq hF B' (s + 2)
     rw [← hs_def, ite_neg (by omega), ite_neg (by omega), ite_pos rfl] at h; exact h
   have hrange : ∀ p : (Fin m → F) × F,
-      (Matrix.symBorder1 B'.1 p.1 p.2).rank = s ∨
-      (Matrix.symBorder1 B'.1 p.1 p.2).rank = s + 1 ∨
-      (Matrix.symBorder1 B'.1 p.1 p.2).rank = s + 2 := fun p ↦ by
+      (Matrix.symBorder1 B'.val p.1 p.2).rank = s ∨
+      (Matrix.symBorder1 B'.val p.1 p.2).rank = s + 1 ∨
+      (Matrix.symBorder1 B'.val p.1 p.2).rank = s + 2 := fun p ↦ by
     by_contra! hnot
-    have h0 := card_symBorder1_rank_eq hF B' (Matrix.symBorder1 B'.1 p.1 p.2).rank
+    have h0 := card_symBorder1_rank_eq hF B' (Matrix.symBorder1 B'.val p.1 p.2).rank
     rw [← hs_def, ite_neg hnot.1, ite_neg hnot.2.1, ite_neg hnot.2.2,
       Finset.card_eq_zero, Finset.filter_eq_empty_iff] at h0
     exact h0 (Finset.mem_univ p) rfl
@@ -1276,7 +1285,7 @@ theorem card_symBorder1_symRankClass_eq {F : Type*} [Field F] [Fintype F] (hF : 
     by_cases hkj : k = j
     · subst hkj; rw [ite_pos rfl]
       have hset : (Finset.univ.filter fun p : (Fin m → F) × F ↦
-          ((Matrix.symBorder1 B'.1 p.1 p.2).rank + 1) / 2 = j) = F_r s := by
+          ((Matrix.symBorder1 B'.val p.1 p.2).rank + 1) / 2 = j) = F_r s := by
         ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, F_r]
         rcases hrange p with h | h | h <;> rw [h] <;> omega
       rw [hset, hcard0, hs_eq, hj]
@@ -1284,7 +1293,7 @@ theorem card_symBorder1_symRankClass_eq {F : Type*} [Field F] [Fintype F] (hF : 
       by_cases hkj1 : k = j + 1
       · subst hkj1; rw [ite_pos rfl]
         have hset : (Finset.univ.filter fun p : (Fin m → F) × F ↦
-            ((Matrix.symBorder1 B'.1 p.1 p.2).rank + 1) / 2 = j + 1) =
+            ((Matrix.symBorder1 B'.val p.1 p.2).rank + 1) / 2 = j + 1) =
             F_r (s + 1) ∪ F_r (s + 2) := by
           ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, F_r]
           rcases hrange p with h | h | h <;> rw [h] <;> omega
@@ -1295,7 +1304,7 @@ theorem card_symBorder1_symRankClass_eq {F : Type*} [Field F] [Fintype F] (hF : 
     by_cases hkj : k = j
     · subst hkj; rw [ite_pos rfl]
       have hset : (Finset.univ.filter fun p : (Fin m → F) × F ↦
-          ((Matrix.symBorder1 B'.1 p.1 p.2).rank + 1) / 2 = j) = F_r s ∪ F_r (s + 1) := by
+          ((Matrix.symBorder1 B'.val p.1 p.2).rank + 1) / 2 = j) = F_r s ∪ F_r (s + 1) := by
         ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, F_r]
         rcases hrange p with h | h | h <;> rw [h] <;> omega
       rw [hset, Finset.card_union_of_disjoint hdisj01, hcard0, hcard1, hadd01, h2j]
@@ -1303,7 +1312,7 @@ theorem card_symBorder1_symRankClass_eq {F : Type*} [Field F] [Fintype F] (hF : 
       by_cases hkj1 : k = j + 1
       · subst hkj1; rw [ite_pos rfl]
         have hset : (Finset.univ.filter fun p : (Fin m → F) × F ↦
-            ((Matrix.symBorder1 B'.1 p.1 p.2).rank + 1) / 2 = j + 1) = F_r (s + 2) := by
+            ((Matrix.symBorder1 B'.val p.1 p.2).rank + 1) / 2 = j + 1) = F_r (s + 2) := by
           ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, F_r]
           rcases hrange p with h | h | h <;> rw [h] <;> omega
         rw [hset, hcard2, h2j]
@@ -1328,13 +1337,13 @@ theorem symRankCharSum_symCastUp {F : Type*} [Field F] [Fintype F] (hF : ringCha
   rw [symRankCharSum_eq_sum, symRankCharSum_eq_sum, symRankCharSum_eq_sum]
   let e := Matrix.symBorder1Equiv F m
   have hB_coe : ∀ B : Matrix.symmSubmodule (Fin (m + 1)) F,
-      B.1 = Matrix.symBorder1 (e.symm B).1.1 (e.symm B).2.1 (e.symm B).2.2 := fun B ↦ by
+      B.val = Matrix.symBorder1 (e.symm B).1.val (e.symm B).2.1 (e.symm B).2.2 := fun B ↦ by
     rw [← Matrix.symBorder1Equiv_apply_coe, e.apply_symm_apply]
   have hsum_equiv :
       (∑ B ∈ Finset.univ.filter (fun B : Matrix.symmSubmodule (Fin (m + 1)) F ↦
-          (B.1.rank + 1) / 2 = k), symTraceBichar (Matrix.symCastUp A₀) B) =
+          (B.val.rank + 1) / 2 = k), symTraceBichar (Matrix.symCastUp A₀) B) =
       ∑ p ∈ Finset.univ.filter (fun p : Matrix.symmSubmodule (Fin m) F × ((Fin m → F) × F) ↦
-          ((Matrix.symBorder1 p.1.1 p.2.1 p.2.2).rank + 1) / 2 = k),
+          ((Matrix.symBorder1 p.1.val p.2.1 p.2.2).rank + 1) / 2 = k),
         symTraceBichar A₀ p.1 := by
     refine Finset.sum_nbij e.symm (fun B hB ↦ ?_) (fun _ _ _ _ h ↦ e.symm.injective h)
       (fun p hp ↦ ⟨e p, ?_, e.symm_apply_apply p⟩) (fun B _ ↦ ?_)
@@ -1347,12 +1356,12 @@ theorem symRankCharSum_symCastUp {F : Type*} [Field F] [Fintype F] (hF : ringCha
   rw [hsum_equiv]
   have hprod :
       (∑ p ∈ Finset.univ.filter (fun p : Matrix.symmSubmodule (Fin m) F × ((Fin m → F) × F) ↦
-          ((Matrix.symBorder1 p.1.1 p.2.1 p.2.2).rank + 1) / 2 = k),
+          ((Matrix.symBorder1 p.1.val p.2.1 p.2.2).rank + 1) / 2 = k),
         symTraceBichar A₀ p.1) =
       ∑ B' : Matrix.symmSubmodule (Fin m) F,
         symTraceBichar A₀ B' *
           ((Finset.univ.filter fun uβ : (Fin m → F) × F ↦
-            ((Matrix.symBorder1 B'.1 uβ.1 uβ.2).rank + 1) / 2 = k).card : ℂ) := by
+            ((Matrix.symBorder1 B'.val uβ.1 uβ.2).rank + 1) / 2 = k).card : ℂ) := by
     rw [Finset.sum_filter, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun B' _ ↦ ?_
     rw [Finset.card_eq_sum_ones, Nat.cast_sum, Finset.sum_filter, Finset.mul_sum]
@@ -1361,25 +1370,25 @@ theorem symRankCharSum_symCastUp {F : Type*} [Field F] [Fintype F] (hF : ringCha
   have hsplit : ∀ B' : Matrix.symmSubmodule (Fin m) F,
       symTraceBichar A₀ B' *
         ((Finset.univ.filter fun uβ : (Fin m → F) × F ↦
-          ((Matrix.symBorder1 B'.1 uβ.1 uβ.2).rank + 1) / 2 = k).card : ℂ) =
-      (if (B'.1.rank + 1) / 2 = k then (q : ℂ) ^ (2 * k) * symTraceBichar A₀ B' else 0) +
-      (if (B'.1.rank + 1) / 2 = k - 1 then
+          ((Matrix.symBorder1 B'.val uβ.1 uβ.2).rank + 1) / 2 = k).card : ℂ) =
+      (if (B'.val.rank + 1) / 2 = k then (q : ℂ) ^ (2 * k) * symTraceBichar A₀ B' else 0) +
+      (if (B'.val.rank + 1) / 2 = k - 1 then
         ((q : ℂ) ^ (m + 1) - (q : ℂ) ^ (2 * (k - 1))) * symTraceBichar A₀ B' else 0) := fun B' ↦ by
     rw [card_symBorder1_symRankClass_eq hF B' k]
-    have hr : B'.1.rank ≤ m := by simpa using B'.1.rank_le_width
-    by_cases h1 : k = (B'.1.rank + 1) / 2
-    · have h2 : (B'.1.rank + 1) / 2 ≠ k - 1 := by omega
+    have hr : B'.val.rank ≤ m := by simpa using B'.val.rank_le_width
+    by_cases h1 : k = (B'.val.rank + 1) / 2
+    · have h2 : (B'.val.rank + 1) / 2 ≠ k - 1 := by omega
       rw [ite_pos h1, ite_pos h1.symm, ite_neg h2]
       simp only [add_zero, Nat.cast_pow, q]; rw [← h1]; ring
-    · have h1' : (B'.1.rank + 1) / 2 ≠ k := Ne.symm h1
+    · have h1' : (B'.val.rank + 1) / 2 ≠ k := Ne.symm h1
       rw [ite_neg h1, ite_neg h1', zero_add]
-      by_cases h2 : k = (B'.1.rank + 1) / 2 + 1
-      · have h2' : (B'.1.rank + 1) / 2 = k - 1 := by omega
-        have hle_pow : q ^ (2 * ((B'.1.rank + 1) / 2)) ≤ q ^ (m + 1) :=
+      by_cases h2 : k = (B'.val.rank + 1) / 2 + 1
+      · have h2' : (B'.val.rank + 1) / 2 = k - 1 := by omega
+        have hle_pow : q ^ (2 * ((B'.val.rank + 1) / 2)) ≤ q ^ (m + 1) :=
           Nat.pow_le_pow_right hq_pos (by omega)
         rw [ite_pos h2, ite_pos h2', Nat.cast_sub hle_pow]
         simp only [Nat.cast_pow, q]; rw [h2']; ring
-      · have h2' : (B'.1.rank + 1) / 2 ≠ k - 1 := by omega
+      · have h2' : (B'.val.rank + 1) / 2 ≠ k - 1 := by omega
         rw [ite_neg h2, ite_neg h2']; simp
   simp_rw [hsplit, Finset.sum_add_distrib, ← Finset.sum_filter, Finset.mul_sum]
 

@@ -71,6 +71,11 @@ standard Lean axioms.
   `Complex.exists_harmonicOnNhd_superlevel_diskAreaMeasure_le`:
   positive constant-function equality check and sharpness witnesses showing the necessity of
   harmonicity and of the origin $L^2$ nondegeneracy hypothesis.
+
+## References
+
+* Zipeng Wang, Xianfeng Zhao, *Toeplitz operators on the weighted harmonic Bergman spaces*,
+  arXiv:1603.06085 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -808,7 +813,7 @@ private lemma measurableSet_zeroSet_of_continuousOn {α β : Type*} [Topological
     ext x
     exact ⟨fun ⟨⟨y, hy⟩, hy0, hxy⟩ ↦ hxy ▸ ⟨hy, hy0⟩, fun ⟨hx, hx0⟩ ↦ ⟨⟨x, hx⟩, hx0, rfl⟩⟩
   rw [← himg]
-  exact (MeasurableEmbedding.subtype_coe hs).measurableSet_image.mpr hcl.measurableSet
+  exact (MeasurableEmbedding.subtypeVal hs).measurableSet_image.mpr hcl.measurableSet
 
 private lemma analyticOnNhd_real_of_harmonicOnNhd {f : ℂ → ℂ} {U : Set ℂ}
     (hf : HarmonicOnNhd f U) : AnalyticOnNhd ℝ f U := by
@@ -1032,7 +1037,7 @@ theorem exists_harmonic_superlevel_diskAreaMeasure_gt {ε δ' : ℝ} (hε0 : 0 <
         ‖g n w - g n x₀‖ ≤ (Real.sqrt Cd * 16 / (d ^ 2 * ε)) * ‖w - (x₀ : ℂ)‖) := by
     intro x₀
     set d : ℝ := 1 - ‖(x₀ : ℂ)‖
-    have hd_pos : 0 < d := sub_pos.mpr (mem_ball_zero_iff.mp x₀.2)
+    have hd_pos : 0 < d := sub_pos.mpr (mem_ball_zero_iff.mp x₀.property)
     have hd4_pos : 0 < d / 4 := by positivity
     have hsub_w : ∀ w ∈ ball (x₀ : ℂ) (d / 4), ball w (d / 4) ⊆ ball (0 : ℂ) 1 := by
       intro w hw z hz
@@ -1105,13 +1110,13 @@ theorem exists_harmonic_superlevel_diskAreaMeasure_gt {ε δ' : ℝ} (hε0 : 0 <
     rw [Metric.equicontinuousAt_iff_right]
     intro η hη
     set d : ℝ := 1 - ‖(x₀ : ℂ)‖
-    have hd_pos : 0 < d := sub_pos.mpr (mem_ball_zero_iff.mp x₀.2)
+    have hd_pos : 0 < d := sub_pos.mpr (mem_ball_zero_iff.mp x₀.property)
     let L : ℝ := Real.sqrt Cd * 16 / (d ^ 2 * ε)
     have hL_nonneg : 0 ≤ L := by dsimp [L]; positivity
     let r : ℝ := min (d / 4) (η / (L + 1))
     have hr_pos : 0 < r := lt_min (by positivity) (div_pos hη (by positivity))
     have hnhds : Subtype.val ⁻¹' ball (x₀ : ℂ) r ∈ 𝓝 x₀ :=
-      continuous_subtype_val.continuousAt.preimage_mem_nhds (ball_mem_nhds (x₀ : ℂ) hr_pos)
+      continuous_subtypeVal.continuousAt.preimage_mem_nhds (ball_mem_nhds (x₀ : ℂ) hr_pos)
     refine Filter.eventually_of_mem hnhds fun x hx n ↦ ?_
     have hlip := (h_local_bounds x₀).2 n (x : ℂ) (ball_subset_ball (min_le_left _ _) hx)
     have hdist_lt : ‖(x : ℂ) - (x₀ : ℂ)‖ < η / (L + 1) := by
@@ -1137,7 +1142,7 @@ theorem exists_harmonic_superlevel_diskAreaMeasure_gt {ε δ' : ℝ} (hε0 : 0 <
     dsimp [g_inf]
     split_ifs with hz
     · rfl
-    · exact absurd x.2 hz
+    · exact absurd x.property hz
   have h_loc_unif : TendstoLocallyUniformlyOn (g ∘ φ) g_inf atTop (ball (0 : ℂ) 1) := by
     rw [tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe]
     have heq_lim : (g_inf ∘ Subtype.val : ball (0 : ℂ) 1 → ℂ) = ⇑g_lim := funext hg_inf_on

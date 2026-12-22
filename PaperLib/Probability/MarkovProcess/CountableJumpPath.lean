@@ -22,6 +22,11 @@ for `ProbabilityTheory.MarkJumpProcess`, under standard Lean axioms.
   shift cocycles, measurability, and zero-atom / continuity results.
 * `ProbabilityTheory.MarkJumpProcess.hasLaw_stateAtStep`: exact law of the embedded skeleton
   chain under `markJumpClockMeasure`.
+
+## References
+
+* Felipe Penafiel, Kádmo Laxa, *Metastability and phase transition in a social network model
+  with multiple opinions*, arXiv:2607.19651 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -42,7 +47,7 @@ private theorem sInf_nat_eq_coe_iff {P : ℕ → Prop} {k : ℕ} :
   let A : Set ℕ∞ := {n : ℕ∞ | ∃ m : ℕ, n = m ∧ P m}
   change sInf A = (k : ℕ∞) ↔ P k ∧ ∀ j < k, ¬ P j
   refine ⟨fun heq ↦ ?_, fun ⟨hk, hprev⟩ ↦ le_antisymm (sInf_le (s := A) ⟨k, rfl, hk⟩) ?_⟩
-  · have hne : A.Nonempty := Set.nonempty_iff_ne_empty.mpr fun hE ↦
+  · have hne : A.Nonempty := Set.ne_empty_iff_nonempty.mp fun hE ↦
       ENat.natCast_ne_top k (by rw [← heq, hE, sInf_empty])
     have hmem : (k : ℕ∞) ∈ A := heq ▸ csInf_mem hne
     rcases hmem with ⟨m, hm_eq, hmP⟩; cases Nat.cast_injective hm_eq
@@ -229,13 +234,13 @@ theorem dependsOnPrefix_stateAtStep (u : S) (m : ℕ) :
 
 private noncomputable def jumpTimePrefix (u : S) (m : ℕ) (p : Fin m → ι → ℝ) : ℝ :=
   ∑ k : Fin m, M.stepHold
-    (M.statePrefix u k.1 (fun j : Fin k.1 ↦ p ⟨j.1, j.2.trans k.2⟩)) (p k)
+    (M.statePrefix u k.val (fun j : Fin k.val ↦ p ⟨j.val, j.isLt.trans k.isLt⟩)) (p k)
 
 private theorem jumpTime_eq_jumpTimePrefix (u : S) (ω : JumpClockSpace ι) (m : ℕ) :
     M.jumpTime u ω m = M.jumpTimePrefix u m (fun j ↦ ω j) := by
   unfold jumpTime jumpTimePrefix; rw [← Fin.sum_univ_eq_sum_range]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [holdAtStep_apply, M.stateAtStep_eq_statePrefix u ω k.1]
+    rw [holdAtStep_apply, M.stateAtStep_eq_statePrefix u ω k.val]
 
 /-- `jumpTime u · m` depends only on the first `m` clock vectors. -/
 theorem dependsOnPrefix_jumpTime (u : S) (m : ℕ) : DependsOnPrefix m (fun ω ↦ M.jumpTime u ω m) :=
@@ -320,9 +325,10 @@ theorem measurable_markAtStep [MeasurableSpace ι] (u : S) (m : ℕ) :
 private theorem measurable_jumpTimePrefix_aux (u : S) (m : ℕ) :
     Measurable (M.jumpTimePrefix u m) :=
   Finset.measurable_sum Finset.univ fun k _ ↦
-    M.measurable_comp_statePrefix (α := ℝ) (β := Fin m → ι → ℝ) u k.1
-      (fun p j ↦ p ⟨j.1, j.2.trans k.2⟩)
-      (Measurable.of_eval fun j : Fin k.1 ↦ measurable_pi_apply (⟨j.1, j.2.trans k.2⟩ : Fin m))
+    M.measurable_comp_statePrefix (α := ℝ) (β := Fin m → ι → ℝ) u k.val
+      (fun p j ↦ p ⟨j.val, j.isLt.trans k.isLt⟩)
+      (Measurable.of_eval fun j : Fin k.val ↦ measurable_pi_apply
+          (⟨j.val, j.isLt.trans k.isLt⟩ : Fin m))
       (fun s p ↦ M.stepHold s (p k)) fun s ↦ (M.measurable_stepHold s).comp (measurable_pi_apply k)
 
 /-- Every preimage of a measurable set under `M.jumpTime u · m` is `m`-prefix measurable. -/
@@ -665,9 +671,9 @@ theorem markJumpClockMeasure_hittingTime_eq_ofReal_zero_of_notMem {u : S} {θ : 
     exact not_lt_of_ge (hb_inf ▸ hc_le) hlt_c
   have hae_zero : ∀ᵐ ω ∂markJumpClockMeasure ι, ¬ ∃ m : ℕ, 1 ≤ m ∧ M.jumpTime u ω m = max t 0 := by
     rw [eventually_iff_exists_mem]
-    refine ⟨(⋃ m : {m : ℕ // 1 ≤ m}, {ω | M.jumpTime u ω m.1 = max t 0})ᶜ,
+    refine ⟨(⋃ m : {m : ℕ // 1 ≤ m}, {ω | M.jumpTime u ω m.val = max t 0})ᶜ,
       compl_mem_ae_iff.mpr (measure_iUnion_null_iff.mpr fun m ↦
-        M.markJumpClockMeasure_jumpTime_eq_zero u m.2 (max t 0)),
+        M.markJumpClockMeasure_jumpTime_eq_zero u m.property (max t 0)),
       fun ω hω ⟨m, hm1, hjm⟩ ↦ hω (Set.mem_iUnion.mpr ⟨⟨m, hm1⟩, hjm⟩)⟩
   refine compl_mem_ae_iff.mp ?_
   filter_upwards [hsub, hae_zero] with ω h1 h2 hhit using h2 (h1 hhit)
@@ -768,19 +774,21 @@ theorem hasLaw_stateAtStep [MeasurableSpace S] [DiscreteMeasurableSpace S] [Coun
   rw [TauCeti.Probability.hasLaw_markovChainLaw_iff_prefixLaw_singleton _ _ hmeas]
   intro n; induction n with
   | zero =>
-    intro w; rw [TauCeti.Probability.prefixLaw_singleton_eq_measure hmeas w, Fin.prod_univ_zero,
-      mul_one, show {ω : JumpClockSpace ι | ∀ i : Fin 1, M.stateAtStep u ω i.1 = w i} =
+    intro w; rw [TauCeti.Probability.prefixLaw_singleton_eq_measure (fun i ↦ hmeas i.val) w,
+      Fin.prod_univ_zero,
+      mul_one, show {ω : JumpClockSpace ι | ∀ i : Fin 1, M.stateAtStep u ω i.val = w i} =
         {ω | u = w 0} by ext ω; simp [Fin.forall_fin_one]]
     by_cases hw : u = w 0 <;> [subst hw; skip] <;> simp [*]
   | succ n ih =>
-    intro w; rw [TauCeti.Probability.prefixLaw_singleton_eq_measure hmeas w]
-    let F : Set (JumpClockSpace ι) := {ω | ∀ i : Fin (n + 1), M.stateAtStep u ω i.1 = w i.castSucc}
+    intro w; rw [TauCeti.Probability.prefixLaw_singleton_eq_measure (fun i ↦ hmeas i.val) w]
+    let F : Set (JumpClockSpace ι) :=
+      {ω | ∀ i : Fin (n + 1), M.stateAtStep u ω i.val = w i.castSucc}
     have hF_pre : IsPrefixMeasurableSet n F := by
       rw [show F = ⋂ i ∈ (Finset.univ : Finset (Fin (n + 1))),
-          {ω | M.stateAtStep u ω i.1 = w i.castSucc} by ext ω; simp [F]]
+          {ω | M.stateAtStep u ω i.val = w i.castSucc} by ext ω; simp [F]]
       exact isPrefixMeasurableSet_biInter _ fun a _ ↦
-        (M.isPrefixMeasurableSet_stateAtStep_pred u a.1 (· = w a.castSucc)).mono_le
-          (Nat.lt_succ_iff.mp a.2)
+        (M.isPrefixMeasurableSet_stateAtStep_pred u a.val (· = w a.castSucc)).mono_le
+          (Nat.lt_succ_iff.mp a.isLt)
     let s_last := w (Fin.last n).castSucc
     let B : Set (JumpClockSpace ι) :=
       {ω' | M.step (M.stepMark s_last (ω' 0)) s_last = w (Fin.last (n + 1))}
@@ -790,7 +798,7 @@ theorem hasLaw_stateAtStep [MeasurableSpace S] [DiscreteMeasurableSpace S] [Coun
         (M.measurable_stepMark s_last)
     have hB_meas : MeasurableSet B :=
       (measurableSet_singleton _).preimage (hm.comp (measurable_pi_apply 0))
-    have hsplit : {ω : JumpClockSpace ι | ∀ i : Fin (n + 2), M.stateAtStep u ω i.1 = w i} =
+    have hsplit : {ω : JumpClockSpace ι | ∀ i : Fin (n + 2), M.stateAtStep u ω i.val = w i} =
         F ∩ shiftJumpClock n ⁻¹' B := by
       ext ω; simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, F, B,
         shiftJumpClock_apply, zero_add]
@@ -801,7 +809,7 @@ theorem hasLaw_stateAtStep [MeasurableSpace S] [DiscreteMeasurableSpace S] [Coun
     have hF_eq : markJumpClockMeasure ι F = Measure.dirac u {w 0} *
         ∏ i : Fin n, M.embeddedKernel (w i.castSucc.castSucc) {w i.succ.castSucc} := by
       have hih := ih (w ∘ Fin.castSucc)
-      rw [TauCeti.Probability.prefixLaw_singleton_eq_measure hmeas] at hih
+      rw [TauCeti.Probability.prefixLaw_singleton_eq_measure (fun i ↦ hmeas i.val)] at hih
       simpa [F, Function.comp_def] using hih
     have hB_eq : markJumpClockMeasure ι B = M.embeddedKernel s_last {w (Fin.last (n + 1))} := by
       rw [show B = (fun ω' : JumpClockSpace ι ↦ ω' 0) ⁻¹'

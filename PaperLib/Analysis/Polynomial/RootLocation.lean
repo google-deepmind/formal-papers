@@ -6,7 +6,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Analysis.Complex.Conformal.Rouche
-import TauCeti.Analysis.Polynomial.Irreducible
+import TauCeti.Analysis.Polynomial.Irreducible.Basic
+import TauCeti.Analysis.Polynomial.Irreducible.Complex
 import TauCeti.Analysis.Polynomial.Order
 
 /-!
@@ -46,6 +47,11 @@ irreducibility criteria for univariate polynomials:
   `Polynomial.exists_root_mem_enestrom_annulus_quadratic`,
   `Polynomial.irreducible_X_cube_add_four_X_sq_add_X_sub_one`,
   `Polynomial.irreducible_rat_X_cube_add_four_X_sq_add_X_sub_one`
+
+## References
+
+* Ziqi Liu, *Examples on the sharpness of an inequality about multiplicities over hyperfields*,
+  arXiv:2010.09492 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -858,7 +864,8 @@ $\mathbb{Z}[X]$. -/
 theorem Monic.irreducible_of_perron {p : ℤ[X]} (hp : p.Monic) (h0 : p.coeff 0 ≠ 0)
     (hperron : (1 : ℤ) + ∑ j ∈ Finset.range (p.natDegree - 1), |p.coeff j| <
       |p.coeff (p.natDegree - 1)|) : Irreducible p :=
-  hp.irreducible_of_card_outer_roots_eq_one h0 (hp.card_roots_one_le_of_perron hperron)
+  hp.irreducible_of_card_filter_complex_roots_one_le_norm_eq_one h0
+    (hp.card_roots_one_le_of_perron hperron)
 
 /-- **Perron's irreducibility theorem in $\mathbb{Q}[X]$.** If $p \in \mathbb{Z}[X]$ is monic with
 $p(0) \neq 0$ and $|a_{n-1}| > 1 + \sum_{j=0}^{n-2} |a_j|$, then its rational cast in
@@ -886,7 +893,7 @@ theorem exists_root_mem_enestrom_annulus_quadratic :
   have hp_c1 : p.coeff 1 = 2 := by simp [p, coeff_one]
   have hp_c2 : p.coeff 2 = 3 := by simp [p, coeff_one]
   have hp_deg : ∀ k > 2, p.coeff k = 0 := fun k hk ↦ by
-    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show (1 : ℕ) ≠ k by omega,
+    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show k ≠ 1 by omega,
       show k ≠ 2 by omega]
   have hp_pos : ∀ k ≤ 2, 0 < p.coeff k := fun k hk ↦ by interval_cases k <;> linarith
   have hlow : enestromLower 2 p = 1 / 2 := le_antisymm
@@ -919,7 +926,7 @@ private lemma perron_cubic_props :
   have hp_c2 : p.coeff 2 = 4 := by simp [p, coeff_one, coeff_X]
   have hp_c3 : p.coeff 3 = 1 := by simp [p, coeff_one, coeff_X]
   have hp_above : ∀ k > 3, p.coeff k = 0 := fun k hk ↦ by
-    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show (1 : ℕ) ≠ k by omega,
+    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show k ≠ 1 by omega,
       show k ≠ 2 by omega, show k ≠ 3 by omega]
   have hp_deg : p.natDegree = 3 :=
     natDegree_eq_of_le_of_coeff_ne_zero (natDegree_le_iff_coeff_eq_zero.mpr hp_above) (by omega)

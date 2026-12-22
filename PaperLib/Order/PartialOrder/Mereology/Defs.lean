@@ -2,12 +2,17 @@ module
 
 public import Mathlib.Basic.Rel
 public import Mathlib.Order.Basic
+public import PaperLib.Order.PartialOrder.Mereology.Basic
+public import PaperLib.Order.PartialOrder.Mereology.Supplementation
+public import PaperLib.Order.PartialOrder.Mereology.Involved
 
 /-!
 # Classical Relational and Order-Theoretic Mereology
 
-This module develops the relational and order-theoretic foundations of classical mereology
-(Leśniewski, Tarski, and Pietruszczak) in a universe-polymorphic setting:
+This module develops the relational (`SetRel`) and order-theoretic (`PartialOrder`) presentation
+of classical mereology (Leśniewski, Tarski, and Pietruszczak) in a universe-polymorphic setting,
+and bridges it to the canonical strict-parthood mereology framework in
+`PaperLib.Order.PartialOrder.Mereology.Basic`, `Supplementation`, and `Involved`:
 
 1. **Order-theoretic extensions of `SetRel`**: Equips binary relations `R : SetRel α α` with
    antisymmetry (`PaperLib.SetRel.IsAntisymm`, `PaperLib.SetRel.antisymm`), the canonical
@@ -15,31 +20,24 @@ This module develops the relational and order-theoretic foundations of classical
    `PaperLib.SetRel.toPartialOrder` with round-trip identities
    (`PaperLib.SetRel.toPartialOrder_le_iff`, `PaperLib.SetRel.ofLE_toPartialOrder`,
    `PaperLib.SetRel.toPartialOrder_ofLE`).
-2. **Relational mereological primitives and basic calculus**: Defines overlap
+2. **Relational mereological primitives and bridges**: Defines overlap
    (`PaperLib.Mereology.Overlaps`), disjointness (`PaperLib.Mereology.DisjointRel`), mereological
    sums (`PaperLib.Mereology.IsSum`), strong supplementation
    (`PaperLib.Mereology.StrongSupplementation`), unrestricted sum existence
    (`PaperLib.Mereology.HasUnrestrictedSums`), and sum uniqueness
-   (`PaperLib.Mereology.HasUniqueSums`). Establishes symmetry, ball-intersection
-   characterizations, singleton and principal-ball sums, Leśniewski's characterization of parthood
-   via sums (`PaperLib.Mereology.mem_iff_exists_isSum`), derivation of reflexivity from
-   transitivity and strong supplementation
-   (`PaperLib.Mereology.StrongSupplementation.isRefl_of_isTrans`), weak supplementation
-   (`PaperLib.Mereology.StrongSupplementation.exists_disjointRel_of_lt`), and derivation of sum
-   uniqueness from antisymmetry, transitivity, and strong supplementation
-   (`PaperLib.Mereology.hasUniqueSums_of_strongSupplementation`).
-3. **Pietruszczak's strong supplementation theorem and sharpness**: Proves that any reflexive,
-   transitive relation admitting unrestricted unique mereological sums satisfies strong
-   supplementation (`PaperLib.Mereology.strongSupplementation_of_hasUniqueSums`), and shows
-   sharpness of the sum-uniqueness hypothesis on the two-element chain `Bool`
-   (`PaperLib.Mereology.hasUnrestrictedSums_ofLE_bool`,
-   `PaperLib.Mereology.not_hasUniqueSums_ofLE_bool`,
-   `PaperLib.Mereology.not_strongSupplementation_ofLE_bool`).
-4. **Classical mereological classes**: Defines `PaperLib.SetRel.IsMereological` on binary
-   relations and `PaperLib.Mereology.IsMereologicalOrder` on partial orders, proves bidirectional
-   bridges between the relational and order-theoretic presentations, provides the canonical
-   mereological sum operator `PaperLib.Mereology.theSum`, and instantiates
-   `PaperLib.Mereology.IsMereologicalOrder` on nonempty subsets `{s : Set α // s.Nonempty}`.
+   (`PaperLib.Mereology.HasUniqueSums`) on arbitrary (possibly non-reflexive) `SetRel M M`.
+   Under reflexivity `[R.IsRefl]` (and unconditionally for `PaperLib.SetRel.ofLE M` on a
+   `PartialOrder M`), proves equivalence bridges to `PaperLib.Mereology.ingrediens`, `overlaps`,
+   `exterior`, `IsPartSum`, `SatisfiesSSP`, `HasArbitraryNonemptySum`, `HasUniqueSum`, and
+   `IsClassicalMereology`, and factors sum uniqueness and Pietruszczak's strong supplementation
+   theorem (`PaperLib.Mereology.hasUniqueSums_of_strongSupplementation`,
+   `PaperLib.Mereology.strongSupplementation_of_hasUniqueSums`) onto the canonical strict-parthood
+   theorems, together with the sharpness witness on `Bool`.
+3. **Classical mereological classes**: Defines `PaperLib.SetRel.IsMereological` on binary
+   relations and `PaperLib.Mereology.IsMereologicalOrder` on partial orders, bridges both to
+   `PaperLib.Mereology.IsClassicalMereology`, provides the canonical mereological sum operator
+   `PaperLib.Mereology.theSum`, and instantiates `PaperLib.Mereology.IsMereologicalOrder` on
+   nonempty subsets `{s : Set α // s.Nonempty}` via `isMereologicalOrder_iff_isClassicalMereology`.
 
 ## Main declarations
 
@@ -50,6 +48,19 @@ This module develops the relational and order-theoretic foundations of classical
 - `PaperLib.Mereology.Overlaps`, `PaperLib.Mereology.DisjointRel`, `PaperLib.Mereology.IsSum`,
   `PaperLib.Mereology.StrongSupplementation`, `PaperLib.Mereology.HasUnrestrictedSums`,
   `PaperLib.Mereology.HasUniqueSums`: relational mereological primitives and axiom predicates.
+- `PaperLib.Mereology.ingrediens_strict_iff`, `PaperLib.Mereology.overlaps_iff_overlaps`,
+  `PaperLib.Mereology.disjointRel_iff_exterior`, `PaperLib.Mereology.isSum_iff_isPartSum`,
+  `PaperLib.Mereology.strongSupplementation_iff_satisfiesSSP`,
+  `PaperLib.Mereology.hasUnrestrictedSums_iff_hasArbitraryNonemptySum`,
+  `PaperLib.Mereology.hasUniqueSums_iff_hasUniqueSum`: bridges to canonical strict-parthood
+  mereology under `[SetRel.IsRefl M R]`.
+- `PaperLib.Mereology.ingrediens_lt_iff`, `PaperLib.Mereology.overlaps_ofLE_iff_overlaps`,
+  `PaperLib.Mereology.disjointRel_ofLE_iff_exterior`,
+  `PaperLib.Mereology.isSum_ofLE_iff_isPartSum`,
+  `PaperLib.Mereology.strongSupplementation_ofLE_iff_satisfiesSSP`,
+  `PaperLib.Mereology.hasUnrestrictedSums_ofLE_iff_hasArbitraryNonemptySum`,
+  `PaperLib.Mereology.hasUniqueSums_ofLE_iff_hasUniqueSum`,
+  `PaperLib.Mereology.isMereologicalOrder_iff_isClassicalMereology`: bridges for `PartialOrder M`.
 - `PaperLib.Mereology.StrongSupplementation.isRefl_of_isTrans`,
   `PaperLib.Mereology.StrongSupplementation.le_of_forall_overlaps`,
   `PaperLib.Mereology.StrongSupplementation.exists_disjointRel_of_lt`,
@@ -59,14 +70,19 @@ This module develops the relational and order-theoretic foundations of classical
   `PaperLib.Mereology.not_hasUniqueSums_ofLE_bool`,
   `PaperLib.Mereology.not_strongSupplementation_ofLE_bool`: Pietruszczak's theorem and sharpness
   on `Bool`.
-- `PaperLib.SetRel.IsMereological`, `PaperLib.Mereology.IsMereologicalOrder`,
-  `PaperLib.Mereology.instIsMereologicalOfLE`,
+- `PaperLib.SetRel.IsMereological`, `PaperLib.SetRel.isMereological_iff_isClassicalMereology`,
+  `PaperLib.Mereology.IsMereologicalOrder`, `PaperLib.Mereology.instIsMereologicalOfLE`,
   `PaperLib.Mereology.isMereologicalOrder_iff_isMereological_ofLE`,
   `PaperLib.Mereology.isMereologicalOrder_of_toPartialOrder`,
   `PaperLib.Mereology.IsMereologicalOrder.of_hasUniqueSums`, `PaperLib.Mereology.theSum`,
   `PaperLib.Mereology.theSum_isSum`, `PaperLib.Mereology.theSum_eq_iff`,
   `PaperLib.Mereology.instIsMereologicalOrderNonemptySet`: classical mereological structures and
   canonical sums.
+
+## References
+
+* Rafal Gruszczynski, Dazhu Li, *The sum relation as a primitive concept of mereology*,
+  arXiv:2310.13450 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +169,7 @@ theorem toPartialOrder_ofLE {α : Type u} [inst : PartialOrder α] :
 
 end PaperLib.SetRel
 
-/-! ### Relational mereological primitives and basic calculus -/
+/-! ### Relational mereological primitives and bridges to strict-parthood mereology -/
 
 namespace PaperLib.Mereology
 
@@ -411,18 +427,88 @@ theorem hasUniqueSums_iff {R : _root_.SetRel M M} :
     HasUniqueSums R ↔ ∀ ⦃x y : M⦄ ⦃X : Set M⦄, IsSum R x X → IsSum R y X → x = y :=
   Iff.rfl
 
+/-! ### Bridges to canonical strict-parthood mereology under `[SetRel.IsRefl M R]` -/
+
+/-- Under reflexivity of `R`, `ingrediens` for the associated strict part
+`fun a b ↦ (a, b) ∈ R ∧ a ≠ b` coincides with `(a, b) ∈ R`. -/
+theorem ingrediens_strict_iff {R : _root_.SetRel M M} [R.IsRefl] {a b : M} :
+    ingrediens (fun x y : M ↦ (x, y) ∈ R ∧ x ≠ y) a b ↔ (a, b) ∈ R := by
+  rw [ingrediens_def]
+  constructor
+  · rintro (rfl | ⟨hab, -⟩)
+    · exact R.refl a
+    · exact hab
+  · intro hab
+    by_cases h : a = b
+    · exact Or.inl h
+    · exact Or.inr ⟨hab, h⟩
+
+/-- Under reflexivity of `R`, `Overlaps R` coincides with `PaperLib.Mereology.overlaps` for
+`fun a b ↦ (a, b) ∈ R ∧ a ≠ b`. -/
+theorem overlaps_iff_overlaps {R : _root_.SetRel M M} [R.IsRefl] {x y : M} :
+    Overlaps R x y ↔ overlaps (fun a b : M ↦ (a, b) ∈ R ∧ a ≠ b) x y := by
+  rw [overlaps_iff, overlaps_part_def]
+  simp only [ingrediens_strict_iff]
+
+/-- Under reflexivity of `R`, `DisjointRel R` coincides with `PaperLib.Mereology.exterior` for
+`fun a b ↦ (a, b) ∈ R ∧ a ≠ b`. -/
+theorem disjointRel_iff_exterior {R : _root_.SetRel M M} [R.IsRefl] {x y : M} :
+    DisjointRel R x y ↔ exterior (fun a b : M ↦ (a, b) ∈ R ∧ a ≠ b) x y := by
+  rw [disjointRel_iff_not_overlaps, overlaps_iff_overlaps, not_overlaps_iff_exterior]
+
+/-- Under reflexivity of `R`, `IsSum R` coincides with `PaperLib.Mereology.IsPartSum` for
+`fun a b ↦ (a, b) ∈ R ∧ a ≠ b`. -/
+theorem isSum_iff_isPartSum {R : _root_.SetRel M M} [R.IsRefl] {x : M} {X : Set M} :
+    IsSum R x X ↔ IsPartSum (fun a b : M ↦ (a, b) ∈ R ∧ a ≠ b) x X := by
+  rw [isSum_iff, isPartSum_def]
+  refine and_congr (by simp only [ingrediens_strict_iff]) ?_
+  constructor
+  · intro h a ha
+    obtain ⟨y, hyX, hay⟩ := h a (ingrediens_strict_iff.mp ha)
+    exact ⟨y, hyX, overlaps_symm (overlaps_iff_overlaps.mp hay)⟩
+  · intro h a ha
+    obtain ⟨y, hyX, hya⟩ := h a (ingrediens_strict_iff.mpr ha)
+    exact ⟨y, hyX, overlaps_iff_overlaps.mpr (overlaps_symm hya)⟩
+
+/-- Under reflexivity of `R`, `StrongSupplementation R` is equivalent to `SatisfiesSSP` for
+`fun a b ↦ (a, b) ∈ R ∧ a ≠ b`. -/
+theorem strongSupplementation_iff_satisfiesSSP {R : _root_.SetRel M M} [R.IsRefl] :
+    StrongSupplementation R ↔ SatisfiesSSP (fun a b : M ↦ (a, b) ∈ R ∧ a ≠ b) := by
+  rw [strongSupplementation_iff_disjointRel, satisfiesSSP_def]
+  simp only [ingrediens_strict_iff, disjointRel_iff_exterior]
+
+/-- Under reflexivity of `R`, `HasUnrestrictedSums R` is equivalent to `HasArbitraryNonemptySum`
+for `fun a b ↦ (a, b) ∈ R ∧ a ≠ b`. -/
+theorem hasUnrestrictedSums_iff_hasArbitraryNonemptySum {R : _root_.SetRel M M} [R.IsRefl] :
+    HasUnrestrictedSums R ↔ HasArbitraryNonemptySum (fun a b : M ↦ (a, b) ∈ R ∧ a ≠ b) := by
+  rw [hasUnrestrictedSums_iff_isSum, hasArbitraryNonemptySum_def]
+  simp only [isSum_iff_isPartSum]
+
+/-- Under reflexivity of `R`, `HasUniqueSums R` is equivalent to `HasUniqueSum` for
+`fun a b ↦ (a, b) ∈ R ∧ a ≠ b`. -/
+theorem hasUniqueSums_iff_hasUniqueSum {R : _root_.SetRel M M} [R.IsRefl] :
+    HasUniqueSums R ↔ HasUniqueSum (fun a b : M ↦ (a, b) ∈ R ∧ a ≠ b) := by
+  rw [hasUniqueSums_iff, hasUniqueSum_def]
+  exact ⟨fun h S x y hx hy ↦ h (isSum_iff_isPartSum.mpr hx) (isSum_iff_isPartSum.mpr hy),
+    fun h x y X hx hy ↦ h X x y (isSum_iff_isPartSum.mp hx) (isSum_iff_isPartSum.mp hy)⟩
+
+private lemma isStrictOrder_strictPart {R : _root_.SetRel M M}
+    [PaperLib.SetRel.IsAntisymm R] [R.IsTrans] :
+    IsStrictOrder M (fun a b : M ↦ (a, b) ∈ R ∧ a ≠ b) where
+  irrefl _ h := h.2 rfl
+  trans _ _ _ hab hbc :=
+    ⟨R.trans hab.1 hbc.1, fun hac ↦ hab.2 (PaperLib.SetRel.antisymm R hab.1 (hac ▸ hbc.1))⟩
+
 /-- Every antisymmetric, transitive binary relation satisfying strong supplementation has unique
 mereological sums. -/
 theorem hasUniqueSums_of_strongSupplementation {R : _root_.SetRel M M}
     [PaperLib.SetRel.IsAntisymm R] [R.IsTrans] (hss : StrongSupplementation R) :
     HasUniqueSums R := by
-  have hle : ∀ {u v : M} {X : Set M}, IsSum R u X → IsSum R v X → u ~[R] v := by
-    intro u v X hu hv
-    refine hss.le_of_forall_overlaps fun z hzu ↦ ?_
-    obtain ⟨w, hwX, c, hcz, hcw⟩ := hu.exists_overlaps hzu
-    exact ⟨c, hcz, R.trans hcw (hv.mem_of_mem hwX)⟩
-  intro x y X hx hy
-  exact PaperLib.SetRel.antisymm R (hle hx hy) (hle hy hx)
+  have : R.IsRefl := hss.isRefl_of_isTrans
+  have hspo : IsStrictOrder M (fun a b : M ↦ (a, b) ∈ R ∧ a ≠ b) := isStrictOrder_strictPart
+  exact hasUniqueSums_iff_hasUniqueSum.mpr
+    ((strongSupplementation_iff_satisfiesSSP.mp hss).hasUniqueSum
+      isAntisymmStrict_of_isStrictOrder hspo.toIsTrans)
 
 /-! ### Pietruszczak's strong supplementation theorem and sharpness -/
 
@@ -432,21 +518,13 @@ supplementation. -/
 theorem strongSupplementation_of_hasUniqueSums {R : _root_.SetRel M M} [R.IsRefl] [R.IsTrans]
     (hsum : HasUnrestrictedSums R) (huniq : HasUniqueSums R) :
     StrongSupplementation R := by
-  intro x y hnxy
-  refine Classical.byContradiction fun hno ↦ hnxy ?_
-  have hov : ∀ z : M, z ~[R] x → Overlaps R z y := fun z hzx ↦
-    Classical.byContradiction fun hz ↦ hno ⟨z, hzx, hz⟩
-  obtain ⟨s, hs⟩ := hasUnrestrictedSums_iff_isSum.mp hsum ⟨x, Set.mem_insert x {y}⟩
-  have hxs : x ~[R] s := hs.mem_of_mem (Set.mem_insert x {y})
-  have hys : y ~[R] s := hs.mem_of_mem (Set.mem_insert_of_mem x rfl)
-  have hsy : IsSum R s {y} := by
-    refine ⟨fun w hw ↦ hw ▸ hys, fun a has ↦ ⟨y, rfl, ?_⟩⟩
-    obtain ⟨w, hw, u, hua, huw⟩ := hs.exists_overlaps has
-    rcases hw with rfl | rfl
-    · obtain ⟨v, hvu, hvy⟩ := hov u huw
-      exact ⟨v, R.trans hvu hua, hvy⟩
-    · exact ⟨u, hua, huw⟩
-  exact huniq hsy (isSum_singleton y) ▸ hxs
+  have : PaperLib.SetRel.IsAntisymm R := ⟨fun x y hxy hyx ↦
+    hasUniqueSums_iff.mp huniq (isSum_insert_self hyx) (Set.pair_comm y x ▸ isSum_insert_self hxy)⟩
+  have hcm : IsClassicalMereology (fun a b : M ↦ (a, b) ∈ R ∧ a ≠ b) :=
+    (isClassicalMereology_def _).mpr
+      ⟨isStrictOrder_strictPart, hasUniqueSums_iff_hasUniqueSum.mp huniq,
+        hasUnrestrictedSums_iff_hasArbitraryNonemptySum.mp hsum⟩
+  exact strongSupplementation_iff_satisfiesSSP.mpr hcm.satisfiesSSP
 
 end Primitives
 
@@ -560,6 +638,36 @@ theorem IsMereological.of_hasUniqueSums [R.IsRefl] [SetRel.IsAntisymm R] [R.IsTr
   strong_supplementation := PaperLib.Mereology.strongSupplementation_of_hasUniqueSums hsum huniq
   unrestricted_sums := hsum
 
+/-- Under reflexivity of `R`, `PaperLib.SetRel.IsMereological R` holds if and only if
+`fun a b ↦ (a, b) ∈ R ∧ a ≠ b` forms a classical mereological structure
+(`PaperLib.Mereology.IsClassicalMereology`). -/
+theorem isMereological_iff_isClassicalMereology [R.IsRefl] :
+    IsMereological R ↔
+      PaperLib.Mereology.IsClassicalMereology (fun a b : M ↦ (a, b) ∈ R ∧ a ≠ b) := by
+  rw [PaperLib.Mereology.isClassicalMereology_def]
+  constructor
+  · intro h
+    have : SetRel.IsAntisymm R := h.isAntisymm
+    have : R.IsTrans := h.isTrans
+    refine ⟨@IsStrictOrder.mk M _ ⟨fun _ hxx ↦ hxx.2 rfl⟩ ⟨fun _ _ _ hab hbc ↦ ⟨R.trans hab.1 hbc.1,
+        fun hac ↦ hab.2 (PaperLib.SetRel.antisymm R hab.1 (hac ▸ hbc.1))⟩⟩,
+      PaperLib.Mereology.hasUniqueSums_iff_hasUniqueSum.mp (IsMereological.hasUniqueSums (R := R)),
+      PaperLib.Mereology.hasUnrestrictedSums_iff_hasArbitraryNonemptySum.mp h.unrestricted_sums⟩
+  · rintro ⟨hspo, huniq, hsum⟩
+    have hcm : PaperLib.Mereology.IsClassicalMereology (fun a b : M ↦ (a, b) ∈ R ∧ a ≠ b) :=
+      (PaperLib.Mereology.isClassicalMereology_def _).mpr ⟨hspo, huniq, hsum⟩
+    have : SetRel.IsAntisymm R := ⟨fun x y hxy hyx ↦ Classical.byContradiction fun hne ↦
+      hspo.irrefl x (hspo.trans x y x ⟨hxy, hne⟩ ⟨hyx, fun heq ↦ hne heq.symm⟩)⟩
+    have : R.IsTrans := ⟨fun x y z hxy hyz ↦ by
+      by_cases h1 : x = y
+      · exact h1 ▸ hyz
+      · by_cases h2 : y = z
+        · exact h2 ▸ hxy
+        · exact (hspo.trans x y z ⟨hxy, h1⟩ ⟨hyz, h2⟩).1⟩
+    exact ⟨‹R.IsRefl›, inferInstance, inferInstance,
+      PaperLib.Mereology.strongSupplementation_iff_satisfiesSSP.mpr hcm.satisfiesSSP,
+      PaperLib.Mereology.hasUnrestrictedSums_iff_hasArbitraryNonemptySum.mpr hsum⟩
+
 /-- On any subsingleton carrier `M`, the identity relation `SetRel.id` is a classical mereological
 relation. -/
 instance instIsMereologicalIdOfSubsingleton [Subsingleton M] :
@@ -605,6 +713,66 @@ instance instIsMereologicalOfLE [PartialOrder M] [IsMereologicalOrder M] :
 theorem isMereologicalOrder_iff_isMereological_ofLE [PartialOrder M] :
     IsMereologicalOrder M ↔ PaperLib.SetRel.IsMereological (PaperLib.SetRel.ofLE M) :=
   ⟨fun _ ↦ inferInstance, fun h ↦ ⟨h.strong_supplementation, h.unrestricted_sums⟩⟩
+
+private lemma strictPart_ofLE_eq_lt [PartialOrder M] :
+    (fun a b : M ↦ (a, b) ∈ PaperLib.SetRel.ofLE M ∧ a ≠ b) = LT.lt :=
+  funext fun _ ↦ funext fun _ ↦ propext lt_iff_le_and_ne.symm
+
+/-- On any `PartialOrder M`, `ingrediens (LT.lt (α := M)) a b` holds if and only if `a ≤ b`. -/
+theorem ingrediens_lt_iff [PartialOrder M] {a b : M} :
+    ingrediens (LT.lt (α := M)) a b ↔ a ≤ b := by
+  rw [ingrediens_def, le_iff_eq_or_lt]
+
+/-- On any `PartialOrder M`, `Overlaps (PaperLib.SetRel.ofLE M)` coincides with
+`PaperLib.Mereology.overlaps (LT.lt (α := M))`. -/
+theorem overlaps_ofLE_iff_overlaps [PartialOrder M] {x y : M} :
+    Overlaps (PaperLib.SetRel.ofLE M) x y ↔ overlaps (LT.lt (α := M)) x y := by
+  simpa only [strictPart_ofLE_eq_lt] using
+    (overlaps_iff_overlaps (R := PaperLib.SetRel.ofLE M) (x := x) (y := y))
+
+/-- On any `PartialOrder M`, `DisjointRel (PaperLib.SetRel.ofLE M)` coincides with
+`PaperLib.Mereology.exterior (LT.lt (α := M))`. -/
+theorem disjointRel_ofLE_iff_exterior [PartialOrder M] {x y : M} :
+    DisjointRel (PaperLib.SetRel.ofLE M) x y ↔ exterior (LT.lt (α := M)) x y := by
+  simpa only [strictPart_ofLE_eq_lt] using
+    (disjointRel_iff_exterior (R := PaperLib.SetRel.ofLE M) (x := x) (y := y))
+
+/-- On any `PartialOrder M`, `IsSum (PaperLib.SetRel.ofLE M)` coincides with
+`PaperLib.Mereology.IsPartSum (LT.lt (α := M))`. -/
+theorem isSum_ofLE_iff_isPartSum [PartialOrder M] {x : M} {X : Set M} :
+    IsSum (PaperLib.SetRel.ofLE M) x X ↔ IsPartSum (LT.lt (α := M)) x X := by
+  simpa only [strictPart_ofLE_eq_lt] using
+    (isSum_iff_isPartSum (R := PaperLib.SetRel.ofLE M) (x := x) (X := X))
+
+/-- On any `PartialOrder M`, `StrongSupplementation (PaperLib.SetRel.ofLE M)` is equivalent to
+`SatisfiesSSP (LT.lt (α := M))`. -/
+theorem strongSupplementation_ofLE_iff_satisfiesSSP [PartialOrder M] :
+    StrongSupplementation (PaperLib.SetRel.ofLE M) ↔ SatisfiesSSP (LT.lt (α := M)) := by
+  simpa only [strictPart_ofLE_eq_lt] using
+    (strongSupplementation_iff_satisfiesSSP (R := PaperLib.SetRel.ofLE M))
+
+/-- On any `PartialOrder M`, `HasUnrestrictedSums (PaperLib.SetRel.ofLE M)` is equivalent to
+`HasArbitraryNonemptySum (LT.lt (α := M))`. -/
+theorem hasUnrestrictedSums_ofLE_iff_hasArbitraryNonemptySum [PartialOrder M] :
+    HasUnrestrictedSums (PaperLib.SetRel.ofLE M) ↔
+      HasArbitraryNonemptySum (LT.lt (α := M)) := by
+  simpa only [strictPart_ofLE_eq_lt] using
+    (hasUnrestrictedSums_iff_hasArbitraryNonemptySum (R := PaperLib.SetRel.ofLE M))
+
+/-- On any `PartialOrder M`, `HasUniqueSums (PaperLib.SetRel.ofLE M)` is equivalent to
+`HasUniqueSum (LT.lt (α := M))`. -/
+theorem hasUniqueSums_ofLE_iff_hasUniqueSum [PartialOrder M] :
+    HasUniqueSums (PaperLib.SetRel.ofLE M) ↔ HasUniqueSum (LT.lt (α := M)) := by
+  simpa only [strictPart_ofLE_eq_lt] using
+    (hasUniqueSums_iff_hasUniqueSum (R := PaperLib.SetRel.ofLE M))
+
+/-- A partial order `M` is a classical mereological order (`IsMereologicalOrder M`) if and only
+if its strict order `LT.lt` forms a classical mereological structure
+(`IsClassicalMereology (LT.lt (α := M))`). -/
+theorem isMereologicalOrder_iff_isClassicalMereology [PartialOrder M] :
+    IsMereologicalOrder M ↔ IsClassicalMereology (LT.lt (α := M)) := by
+  rw [isMereologicalOrder_iff_isMereological_ofLE,
+    PaperLib.SetRel.isMereological_iff_isClassicalMereology, strictPart_ofLE_eq_lt]
 
 /-- Every classical mereological relation `R : SetRel M M` induces a
 `PaperLib.Mereology.IsMereologicalOrder` on `M` equipped with `PaperLib.SetRel.toPartialOrder R`. -/
@@ -662,23 +830,33 @@ theorem theSum_eq_iff [PartialOrder M] [IsMereologicalOrder M]
 /-- Every nonempty subset collection `{s : Set α // s.Nonempty}` ordered by inclusion forms a
 classical mereological order (the canonical Tarski model of nonempty sets). -/
 instance instIsMereologicalOrderNonemptySet {α : Type u} :
-    IsMereologicalOrder {s : Set α // s.Nonempty} where
-  strong_supplementation := by
+    IsMereologicalOrder {s : Set α // s.Nonempty} := by
+  have hssp : SatisfiesSSP (LT.lt (α := {s : Set α // s.Nonempty})) := by
+    rw [satisfiesSSP_def]
     rintro ⟨s, _⟩ ⟨t, _⟩ hnst
-    have hex : ∃ a ∈ s, a ∉ t :=
+    rw [ingrediens_lt_iff] at hnst
+    obtain ⟨a, has, hat⟩ : ∃ a ∈ s, a ∉ t :=
       Classical.byContradiction fun h ↦
         hnst fun a has ↦ Classical.byContradiction fun hat ↦ h ⟨a, has, hat⟩
-    obtain ⟨a, has, hat⟩ := hex
-    refine ⟨⟨{a}, ⟨a, rfl⟩⟩, fun b hb ↦ hb ▸ has, ?_⟩
+    refine ⟨⟨{a}, ⟨a, rfl⟩⟩, ingrediens_lt_iff.mpr fun b hb ↦ hb ▸ has, ?_⟩
+    rw [← not_overlaps_iff_exterior, overlaps_part_def]
     rintro ⟨⟨u, b, hbu⟩, hua, hut⟩
+    rw [ingrediens_lt_iff] at hua hut
     exact hat (hua hbu ▸ hut hbu)
-  unrestricted_sums := by
+  have hsum : HasArbitraryNonemptySum (LT.lt (α := {s : Set α // s.Nonempty})) := by
+    rw [hasArbitraryNonemptySum_def]
     rintro X ⟨⟨s₀, a₀, ha₀⟩, hs₀⟩
-    refine ⟨⟨{a : α | ∃ s ∈ X, a ∈ s.1}, a₀, ⟨s₀, ⟨a₀, ha₀⟩⟩, hs₀, ha₀⟩,
-      fun s hs a has ↦ ⟨s, hs, has⟩, ?_⟩
+    refine ⟨⟨{a : α | ∃ s ∈ X, a ∈ s.val}, a₀, ⟨s₀, ⟨a₀, ha₀⟩⟩, hs₀, ha₀⟩, ?_⟩
+    rw [isPartSum_def]
+    refine ⟨fun s hs ↦ ingrediens_lt_iff.mpr fun a has ↦ ⟨s, hs, has⟩, ?_⟩
     rintro ⟨u, a, hau⟩ hux
+    rw [ingrediens_lt_iff] at hux
     obtain ⟨y, hyX, hay⟩ := hux hau
-    exact ⟨y, hyX, ⟨{a}, ⟨a, rfl⟩⟩, fun b hb ↦ hb ▸ hay, fun b hb ↦ hb ▸ hau⟩
+    refine ⟨y, hyX, (overlaps_part_def _ _ _).mpr ⟨⟨{a}, ⟨a, rfl⟩⟩, ?_, ?_⟩⟩
+    · exact ingrediens_lt_iff.mpr fun b hb ↦ hb ▸ hay
+    · exact ingrediens_lt_iff.mpr fun b hb ↦ hb ▸ hau
+  exact isMereologicalOrder_iff_isClassicalMereology.mpr ((isClassicalMereology_def _).mpr
+    ⟨inferInstance, hssp.hasUniqueSum isAntisymmStrict_of_isStrictOrder inferInstance, hsum⟩)
 
 end OrderBridge
 

@@ -37,6 +37,12 @@ integer base polymatroids without requiring a global equivalence between ambient
   `Polymatroid.IsIso.toBasePolymatroid_tuttePoly_eq`,
   `BasePolymatroid.exists_greedyBase_ne_and_chain_isTight`,
   `BasePolymatroid.exists_comapOn_ne_and_tuttePoly_eq`.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, Tamás Kálmán, *A deletion-contraction formula and monotonicity
+  properties for the polymatroid Tutte polynomial*, arXiv:2309.13639 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -198,16 +204,16 @@ variable {α β γ : Type*}
 
 /-- Pull back a vector `a : β → ℤ` along `w : ↥E' ≃ ↥E`, extending by `0` outside `E'`. -/
 noncomputable def comapVec {E' : Finset α} {E : Finset β} (w : ↥E' ≃ ↥E) (a : β → ℤ) (x : α) : ℤ :=
-  @dite ℤ (x ∈ E') (Classical.dec _) (fun hx ↦ a (w ⟨x, hx⟩).1) (fun _ ↦ 0)
+  @dite ℤ (x ∈ E') (Classical.dec _) (fun hx ↦ a (w ⟨x, hx⟩).val) (fun _ ↦ 0)
 
 /-- Definitional unfolding of `BasePolymatroid.comapVec`. -/
 theorem comapVec_def {E' : Finset α} {E : Finset β} (w : ↥E' ≃ ↥E) (a : β → ℤ) (x : α) :
     comapVec w a x =
-      @dite ℤ (x ∈ E') (Classical.dec _) (fun hx ↦ a (w ⟨x, hx⟩).1) (fun _ ↦ 0) := rfl
+      @dite ℤ (x ∈ E') (Classical.dec _) (fun hx ↦ a (w ⟨x, hx⟩).val) (fun _ ↦ 0) := rfl
 
 /-- Evaluation of `comapVec w a` on `x ∈ E'`. -/
 @[simp, grind =] theorem comapVec_apply_of_mem {E' : Finset α} {E : Finset β} (w : ↥E' ≃ ↥E)
-    (a : β → ℤ) {x : α} (hx : x ∈ E') : comapVec w a x = a (w ⟨x, hx⟩).1 := by
+    (a : β → ℤ) {x : α} (hx : x ∈ E') : comapVec w a x = a (w ⟨x, hx⟩).val := by
   simp [comapVec_def, hx]
 
 /-- `comapVec w a` vanishes outside `E'`. -/
@@ -219,7 +225,7 @@ theorem comapVec_def {E' : Finset α} {E : Finset β} (w : ↥E' ≃ ↥E) (a : 
     {a : β → ℤ} (ha : ∀ y ∉ E, a y = 0) : comapVec w.symm (comapVec w a) = a := by
   ext y
   by_cases hy : y ∈ E
-  · rw [comapVec_apply_of_mem w.symm _ hy, comapVec_apply_of_mem w _ (w.symm ⟨y, hy⟩).2,
+  · rw [comapVec_apply_of_mem w.symm _ hy, comapVec_apply_of_mem w _ (w.symm ⟨y, hy⟩).property,
       w.apply_symm_apply]
   · rw [comapVec_apply_of_notMem w.symm _ hy, ha y hy]
 
@@ -230,23 +236,24 @@ theorem comapVec_def {E' : Finset α} {E : Finset β} (w : ↥E' ≃ ↥E) (a : 
 /-- Image in `Finset β` of `X ∩ E'` under `w : ↥E' ≃ ↥E`, defined without `[DecidableEq]`. -/
 noncomputable def comapImage {E' : Finset α} {E : Finset β} (w : ↥E' ≃ ↥E) (X : Finset α) :
     Finset β :=
-  (@Finset.filter ↥E' (fun x ↦ x.1 ∈ X) (Classical.decPred _) E'.attach).map
-    ⟨fun x ↦ (w x).1, fun _ _ h ↦ w.injective (Subtype.ext h)⟩
+  (@Finset.filter ↥E' (fun x ↦ x.val ∈ X) (Classical.decPred _) E'.attach).map
+    ⟨fun x ↦ (w x).val, fun _ _ h ↦ w.injective (Subtype.ext h)⟩
 
 /-- Definitional unfolding of `BasePolymatroid.comapImage`. -/
 theorem comapImage_def {E' : Finset α} {E : Finset β} (w : ↥E' ≃ ↥E) (X : Finset α) :
     comapImage w X =
-      (@Finset.filter ↥E' (fun x ↦ x.1 ∈ X) (Classical.decPred _) E'.attach).map
-        ⟨fun x ↦ (w x).1, fun _ _ h ↦ w.injective (Subtype.ext h)⟩ := rfl
+      (@Finset.filter ↥E' (fun x ↦ x.val ∈ X) (Classical.decPred _) E'.attach).map
+        ⟨fun x ↦ (w x).val, fun _ _ h ↦ w.injective (Subtype.ext h)⟩ := rfl
 
 /-- Membership characterization for `comapImage w X`. -/
 @[simp, grind =] theorem mem_comapImage_iff {E' : Finset α} {E : Finset β} {w : ↥E' ≃ ↥E}
     {X : Finset α} {y : β} :
-    y ∈ comapImage w X ↔ ∃ hy : y ∈ E, (w.symm ⟨y, hy⟩).1 ∈ X := by
+    y ∈ comapImage w X ↔ ∃ hy : y ∈ E, (w.symm ⟨y, hy⟩).val ∈ X := by
   simp only [comapImage_def, Finset.mem_map, @Finset.mem_filter _ _ (Classical.decPred _),
     Finset.mem_attach, true_and]
-  refine ⟨fun ⟨x, hxX, hwx⟩ ↦ ⟨hwx ▸ (w x).2, ?_⟩, fun ⟨hy, hxX⟩ ↦ ⟨w.symm ⟨y, hy⟩, hxX, ?_⟩⟩
-  · have hsymm : w.symm ⟨y, hwx ▸ (w x).2⟩ = x :=
+  refine ⟨fun ⟨x, hxX, hwx⟩ ↦ ⟨hwx ▸ (w x).property, ?_⟩,
+    fun ⟨hy, hxX⟩ ↦ ⟨w.symm ⟨y, hy⟩, hxX, ?_⟩⟩
+  · have hsymm : w.symm ⟨y, hwx ▸ (w x).property⟩ = x :=
       w.symm_apply_eq.mpr (Subtype.ext hwx.symm)
     rwa [hsymm]
   · exact congrArg Subtype.val (w.apply_symm_apply ⟨y, hy⟩)
@@ -262,18 +269,19 @@ private lemma comapImage_subset {E' : Finset α} {E : Finset β} (w : ↥E' ≃ 
     comapImage w E' = E := by
   ext y
   simp only [mem_comapImage_iff]
-  exact ⟨fun ⟨hy, _⟩ ↦ hy, fun hy ↦ ⟨hy, (w.symm _).2⟩⟩
+  exact ⟨fun ⟨hy, _⟩ ↦ hy, fun hy ↦ ⟨hy, (w.symm _).property⟩⟩
 
 private lemma comapImage_eq_attach_map {E' : Finset α} {E : Finset β} (w : ↥E' ≃ ↥E)
     {I' : Finset α} (hI' : I' ⊆ E') :
     comapImage w I' =
-      I'.attach.map ⟨fun (x : ↥I') ↦ (w ⟨x.1, hI' x.2⟩).1,
+      I'.attach.map ⟨fun (x : ↥I') ↦ (w ⟨x.val, hI' x.property⟩).val,
         fun _ _ h ↦ Subtype.ext (Subtype.mk.inj (w.injective (Subtype.ext h)))⟩ := by
   ext y
   simp only [mem_comapImage_iff, Finset.mem_map, Finset.mem_attach, true_and]
-  refine ⟨fun ⟨hy, hx⟩ ↦ ⟨⟨(w.symm ⟨y, hy⟩).1, hx⟩, ?_⟩, fun ⟨x, hwx⟩ ↦ ⟨hwx ▸ (w _).2, ?_⟩⟩
+  refine ⟨fun ⟨hy, hx⟩ ↦ ⟨⟨(w.symm ⟨y, hy⟩).val, hx⟩, ?_⟩,
+    fun ⟨x, hwx⟩ ↦ ⟨hwx ▸ (w _).property, ?_⟩⟩
   · exact congrArg Subtype.val (w.apply_symm_apply ⟨y, hy⟩)
-  · have hsymm : w.symm ⟨y, hwx ▸ (w ⟨x.1, hI' x.2⟩).2⟩ = ⟨x.1, hI' x.2⟩ :=
+  · have hsymm : w.symm ⟨y, hwx ▸ (w ⟨x.val, hI' x.property⟩).property⟩ = ⟨x.val, hI' x.property⟩ :=
       w.symm_apply_eq.mpr (Subtype.ext hwx.symm)
     simp [hsymm]
 
@@ -282,8 +290,9 @@ private lemma sum_comapImage_comapVec_symm {E' : Finset α} {E : Finset β} (w :
     ∑ y ∈ comapImage w I', comapVec w.symm b y = ∑ x ∈ I', b x := by
   rw [comapImage_eq_attach_map w hI', Finset.sum_map, ← Finset.sum_attach I']
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  change comapVec w.symm b (w ⟨x.1, hI' x.2⟩).1 = b x.1
-  rw [comapVec_apply_of_mem w.symm b (w ⟨x.1, hI' x.2⟩).2, Subtype.coe_eta, w.symm_apply_apply]
+  change comapVec w.symm b (w ⟨x.val, hI' x.property⟩).val = b x.val
+  rw [comapVec_apply_of_mem w.symm b (w ⟨x.val, hI' x.property⟩).property,
+    Subtype.coe_eta, w.symm_apply_apply]
 
 /-- Pull back `P : BasePolymatroid β` along a ground-set bijection `w : ↥E' ≃ ↥P.E` onto
 `E' : Finset α`, with integer bases `{a ∘ w | a ∈ P}` extended by `0` outside `E'`. -/
@@ -294,7 +303,7 @@ noncomputable def comapOn (P : BasePolymatroid β) (E' : Finset α) (w : ↥E' �
   rk_empty := by rw [comapImage_empty, P.rk_empty]
   rk_eq_of_inter_eq {X Y} h := by
     congr 1; ext y; simp only [mem_comapImage_iff]
-    exact exists_congr fun hy ↦ h _ (w.symm ⟨y, hy⟩).2
+    exact exists_congr fun hy ↦ h _ (w.symm ⟨y, hy⟩).property
   rk_submod' {X Y I U} _ _ hI hU := by
     classical
     have hInt : comapImage w I = comapImage w X ∩ comapImage w Y := by
@@ -321,7 +330,7 @@ noncomputable def comapOn (P : BasePolymatroid β) (E' : Finset α) (w : ↥E' �
 /-- Rank of `P.comapOn E' w` on subsets `I' ⊆ E'` (`f_{w(P)}(I') = f(w(I'))`). -/
 theorem comapOn_rk_of_subset (P : BasePolymatroid β) (E' : Finset α) (w : ↥E' ≃ ↥P.E)
     {I' : Finset α} (hI' : I' ⊆ E') :
-    (P.comapOn E' w).rk I' = P.rk (I'.attach.map ⟨fun (x : ↥I') ↦ (w ⟨x.1, hI' x.2⟩).1,
+    (P.comapOn E' w).rk I' = P.rk (I'.attach.map ⟨fun (x : ↥I') ↦ (w ⟨x.val, hI' x.property⟩).val,
       fun _ _ h ↦ Subtype.ext (Subtype.mk.inj (w.injective (Subtype.ext h)))⟩) := by
   rw [comapOn_rk, comapImage_eq_attach_map w hI']
 
@@ -343,7 +352,7 @@ theorem comapOn_rk_of_subset (P : BasePolymatroid β) (E' : Finset α) (w : ↥E
       refine ⟨fun ⟨hy, hm⟩ ↦ ?_, fun hyJ ↦ ⟨hJ hyJ, ?_⟩⟩
       · obtain ⟨hx, hwx⟩ := hm
         simpa [Subtype.coe_eta] using hwx
-      · exact ⟨(w.symm ⟨y, hJ hyJ⟩).2, by simp [Subtype.coe_eta, hyJ]⟩
+      · exact ⟨(w.symm ⟨y, hJ hyJ⟩).property, by simp [Subtype.coe_eta, hyJ]⟩
     have hsub := hle (comapImage w.symm J) (comapImage_subset w.symm J)
     rw [comapOn_rk, ← sum_comapImage_comapVec_symm w b (comapImage_subset w.symm J), hJI] at hsub
     exact hsub
@@ -372,12 +381,12 @@ theorem isBase_comapOn_iff_exists {P : BasePolymatroid β} {E' : Finset α} {w :
 `P.basesFinset.attach` under `comapVec w`. -/
 theorem comapOn_basesFinset (P : BasePolymatroid β) (E' : Finset α) (w : ↥E' ≃ ↥P.E) :
     (P.comapOn E' w).basesFinset =
-      P.basesFinset.attach.map ⟨fun a ↦ comapVec w a.1, fun a₁ a₂ h ↦ Subtype.ext <| by
+      P.basesFinset.attach.map ⟨fun a ↦ comapVec w a.val, fun a₁ a₂ h ↦ Subtype.ext <| by
         dsimp only at h
-        have h₁ : ∀ y ∉ P.E, a₁.1 y = 0 := fun _ hy ↦
-          (mem_basesFinset_iff.mp a₁.2).apply_eq_zero_of_notMem hy
-        have h₂ : ∀ y ∉ P.E, a₂.1 y = 0 := fun _ hy ↦
-          (mem_basesFinset_iff.mp a₂.2).apply_eq_zero_of_notMem hy
+        have h₁ : ∀ y ∉ P.E, a₁.val y = 0 := fun _ hy ↦
+          (mem_basesFinset_iff.mp a₁.property).apply_eq_zero_of_notMem hy
+        have h₂ : ∀ y ∉ P.E, a₂.val y = 0 := fun _ hy ↦
+          (mem_basesFinset_iff.mp a₂.property).apply_eq_zero_of_notMem hy
         rw [← comapVec_symm_comapVec w h₁, ← comapVec_symm_comapVec w h₂, h]⟩ := by
   refine Finset.ext fun b ↦ ?_
   simp only [mem_basesFinset_iff, isBase_comapOn_iff_exists, Finset.mem_map, Finset.mem_attach,
@@ -390,32 +399,33 @@ theorem comapOn_basesFinset (P : BasePolymatroid β) (E' : Finset α) (w : ↥E'
   rw [comapOn_basesFinset, Finset.card_map, Finset.card_attach]
 
 private lemma elemStep_comapVec {E' : Finset α} {E : Finset β} (w : ↥E' ≃ ↥E) (a : β → ℤ)
-    (i j : ↥E') : elemStep (comapVec w a) i.1 j.1 = comapVec w (elemStep a (w i).1 (w j).1) := by
+    (i j : ↥E') :
+    elemStep (comapVec w a) i.val j.val = comapVec w (elemStep a (w i).val (w j).val) := by
   classical
   ext x
   by_cases hx : x ∈ E'
-  · have hxi : (x = i.1) ↔ ((w ⟨x, hx⟩).1 = (w i).1) :=
+  · have hxi : (x = i.val) ↔ ((w ⟨x, hx⟩).val = (w i).val) :=
       ⟨fun h ↦ by subst h; rfl, fun h ↦ congrArg Subtype.val (w.injective (Subtype.ext h))⟩
-    have hxj : (x = j.1) ↔ ((w ⟨x, hx⟩).1 = (w j).1) :=
+    have hxj : (x = j.val) ↔ ((w ⟨x, hx⟩).val = (w j).val) :=
       ⟨fun h ↦ by subst h; rfl, fun h ↦ congrArg Subtype.val (w.injective (Subtype.ext h))⟩
     rw [comapVec_apply_of_mem w _ hx, elemStep_apply, elemStep_apply,
       comapVec_apply_of_mem w a hx]
     simp only [hxi, hxj]
-  · have hxi : x ≠ i.1 := fun h ↦ hx (h ▸ i.2)
-    have hxj : x ≠ j.1 := fun h ↦ hx (h ▸ j.2)
+  · have hxi : x ≠ i.val := fun h ↦ hx (h ▸ i.property)
+    have hxj : x ≠ j.val := fun h ↦ hx (h ▸ j.property)
     rw [comapVec_apply_of_notMem w _ hx, elemStep_apply, comapVec_apply_of_notMem w a hx]
     simp [hxi, hxj]
 
 private lemma isBase_comapOn_elemStep_iff {P : BasePolymatroid β} {E' : Finset α} (w : ↥E' ≃ ↥P.E)
     {a : β → ℤ} (ha : P.IsBase a) (i j : ↥E') :
-    (P.comapOn E' w).IsBase (elemStep (comapVec w a) i.1 j.1) ↔
-      P.IsBase (elemStep a (w i).1 (w j).1) := by
+    (P.comapOn E' w).IsBase (elemStep (comapVec w a) i.val j.val) ↔
+      P.IsBase (elemStep a (w i).val (w j).val) := by
   rw [elemStep_comapVec w a i j]
   refine ⟨fun hb ↦ ?_, fun hb ↦ hb.comapOn w⟩
-  have he0 : ∀ z ∉ P.E, elemStep a (w i).1 (w j).1 z = 0 := fun z hz ↦ by
+  have he0 : ∀ z ∉ P.E, elemStep a (w i).val (w j).val z = 0 := fun z hz ↦ by
     classical
-    have hzi : z ≠ (w i).1 := fun h ↦ hz (h ▸ (w i).2)
-    have hzj : z ≠ (w j).1 := fun h ↦ hz (h ▸ (w j).2)
+    have hzi : z ≠ (w i).val := fun h ↦ hz (h ▸ (w i).property)
+    have hzj : z ≠ (w j).val := fun h ↦ hz (h ▸ (w j).property)
     rw [elemStep_apply, ha.apply_eq_zero_of_notMem hz]; simp [hzi, hzj]
   simpa [comapVec_symm_comapVec w he0] using (isBase_comapOn_iff.mp hb).2
 
@@ -423,56 +433,56 @@ private lemma isBase_comapOn_elemStep_iff {P : BasePolymatroid β} {E' : Finset 
 `w : ↥E' ≃ ↥P.E` between linearly ordered ground sets. -/
 theorem comapOn_tuttePolyOrd [LinearOrder α] [LinearOrder β] (P : BasePolymatroid β)
     (E' : Finset α) (w : ↥E' ≃ ↥P.E)
-    (hw : ∀ x y : ↥E', x.1 < y.1 ↔ (w x).1 < (w y).1) :
+    (hw : ∀ x y : ↥E', x.val < y.val ↔ (w x).val < (w y).val) :
     (P.comapOn E' w).tuttePolyOrd = P.tuttePolyOrd := by
   let Q := P.comapOn E' w
   rw [tuttePolyOrd_def, tuttePolyOrd_def, comapOn_basesFinset, Finset.sum_map,
     ← Finset.sum_attach P.basesFinset]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  have haB : P.IsBase a.1 := mem_basesFinset_iff.mp a.2
-  have hint : ∀ x : ↥E', Q.IsInternallyActive (comapVec w a.1) x.1 ↔
-      P.IsInternallyActive a.1 (w x).1 := fun x ↦ by
-    rw [isInternallyActive_iff, isInternallyActive_iff, comapOn_E, and_iff_right x.2,
-      and_iff_right (w x).2]
+  have haB : P.IsBase a.val := mem_basesFinset_iff.mp a.property
+  have hint : ∀ x : ↥E', Q.IsInternallyActive (comapVec w a.val) x.val ↔
+      P.IsInternallyActive a.val (w x).val := fun x ↦ by
+    rw [isInternallyActive_iff, isInternallyActive_iff, comapOn_E, and_iff_right x.property,
+      and_iff_right (w x).property]
     refine ⟨fun h y hy hlt ↦ ?_, fun h j hj hlt ↦ ?_⟩
     · let j := w.symm ⟨y, hy⟩
-      have hjw : (w j).1 = y := congrArg Subtype.val (w.apply_symm_apply ⟨y, hy⟩)
-      have hstep := h j.1 j.2 ((hw j x).mpr (by rwa [hjw]))
+      have hjw : (w j).val = y := congrArg Subtype.val (w.apply_symm_apply ⟨y, hy⟩)
+      have hstep := h j.val j.property ((hw j x).mpr (by rwa [hjw]))
       rwa [isBase_comapOn_elemStep_iff w haB x j, hjw] at hstep
-    · have hstep := h (w ⟨j, hj⟩).1 (w ⟨j, hj⟩).2 ((hw ⟨j, hj⟩ x).mp hlt)
+    · have hstep := h (w ⟨j, hj⟩).val (w ⟨j, hj⟩).property ((hw ⟨j, hj⟩ x).mp hlt)
       rwa [← isBase_comapOn_elemStep_iff w haB x ⟨j, hj⟩] at hstep
-  have hext : ∀ x : ↥E', Q.IsExternallyActive (comapVec w a.1) x.1 ↔
-      P.IsExternallyActive a.1 (w x).1 := fun x ↦ by
-    rw [isExternallyActive_iff, isExternallyActive_iff, comapOn_E, and_iff_right x.2,
-      and_iff_right (w x).2]
+  have hext : ∀ x : ↥E', Q.IsExternallyActive (comapVec w a.val) x.val ↔
+      P.IsExternallyActive a.val (w x).val := fun x ↦ by
+    rw [isExternallyActive_iff, isExternallyActive_iff, comapOn_E, and_iff_right x.property,
+      and_iff_right (w x).property]
     refine ⟨fun h y hy hlt ↦ ?_, fun h j hj hlt ↦ ?_⟩
     · let j := w.symm ⟨y, hy⟩
-      have hjw : (w j).1 = y := congrArg Subtype.val (w.apply_symm_apply ⟨y, hy⟩)
-      have hstep := h j.1 j.2 ((hw j x).mpr (by rwa [hjw]))
+      have hjw : (w j).val = y := congrArg Subtype.val (w.apply_symm_apply ⟨y, hy⟩)
+      have hstep := h j.val j.property ((hw j x).mpr (by rwa [hjw]))
       rwa [isBase_comapOn_elemStep_iff w haB j x, hjw] at hstep
-    · have hstep := h (w ⟨j, hj⟩).1 (w ⟨j, hj⟩).2 ((hw ⟨j, hj⟩ x).mp hlt)
+    · have hstep := h (w ⟨j, hj⟩).val (w ⟨j, hj⟩).property ((hw ⟨j, hj⟩ x).mp hlt)
       rwa [← isBase_comapOn_elemStep_iff w haB ⟨j, hj⟩ x] at hstep
   have hbij_card : ∀ (SQ : Finset α) (SP : Finset β), SQ ⊆ E' → SP ⊆ P.E →
-      (∀ x : ↥E', x.1 ∈ SQ ↔ (w x).1 ∈ SP) → SQ.card = SP.card := fun SQ SP hSQ hSP hiff ↦
-    Finset.card_bij (fun x hx ↦ (w ⟨x, hSQ hx⟩).1)
+      (∀ x : ↥E', x.val ∈ SQ ↔ (w x).val ∈ SP) → SQ.card = SP.card := fun SQ SP hSQ hSP hiff ↦
+    Finset.card_bij (fun x hx ↦ (w ⟨x, hSQ hx⟩).val)
       (fun x hx ↦ (hiff ⟨x, hSQ hx⟩).mp hx)
       (fun _ _ _ _ h ↦ congrArg Subtype.val (w.injective (Subtype.ext h)))
-      fun y hy ↦ ⟨(w.symm ⟨y, hSP hy⟩).1,
+      fun y hy ↦ ⟨(w.symm ⟨y, hSP hy⟩).val,
         (hiff (w.symm ⟨y, hSP hy⟩)).mpr (by simpa [Subtype.coe_eta] using hy),
         by simp [Subtype.coe_eta]⟩
-  have hoi : Q.onlyIntAct (comapVec w a.1) = P.onlyIntAct a.1 :=
+  have hoi : Q.onlyIntAct (comapVec w a.val) = P.onlyIntAct a.val :=
     hbij_card _ _ (Finset.sdiff_subset.trans (Q.intActFinset_subset_E _))
       (Finset.sdiff_subset.trans (P.intActFinset_subset_E _)) fun x ↦ by
         simp only [Finset.mem_sdiff, mem_intActFinset_iff, mem_extActFinset_iff, hint x, hext x]
-  have hoe : Q.onlyExtAct (comapVec w a.1) = P.onlyExtAct a.1 :=
+  have hoe : Q.onlyExtAct (comapVec w a.val) = P.onlyExtAct a.val :=
     hbij_card _ _ (Finset.sdiff_subset.trans (Q.extActFinset_subset_E _))
       (Finset.sdiff_subset.trans (P.extActFinset_subset_E _)) fun x ↦ by
         simp only [Finset.mem_sdiff, mem_intActFinset_iff, mem_extActFinset_iff, hint x, hext x]
-  have hie : Q.bothAct (comapVec w a.1) = P.bothAct a.1 :=
+  have hie : Q.bothAct (comapVec w a.val) = P.bothAct a.val :=
     hbij_card _ _ (Finset.inter_subset_left.trans (Q.intActFinset_subset_E _))
       (Finset.inter_subset_left.trans (P.intActFinset_subset_E _)) fun x ↦ by
         simp only [Finset.mem_inter, mem_intActFinset_iff, mem_extActFinset_iff, hint x, hext x]
-  change Q.tutteTermOrd (comapVec w a.1) = P.tutteTermOrd a.1
+  change Q.tutteTermOrd (comapVec w a.val) = P.tutteTermOrd a.val
   rw [tutteTermOrd_def, tutteTermOrd_def, hoi, hoe, hie]
 
 /-- **Ground-Set Bijection Invariance of `tuttePoly`**: pulling `P` back along any bijection
@@ -502,11 +512,11 @@ theorem comapOn_tuttePolyOrd [LinearOrder α] [LinearOrder β] (P : BasePolymatr
     · exact (lt_irrefl _ hcard).elim
     · exact (lt_asymm hcard (hlt_imp hy₂ h)).elim
   let keyA (x : α) : ℕ :=
-    @dite ℕ (x ∈ E') (Classical.dec _) (fun hx ↦ rkB (w ⟨x, hx⟩).1) (fun _ ↦ E'.card)
-  have hkeyA_mem : ∀ x : ↥E', keyA x.1 = rkB (w x).1 := fun x ↦ by
-    change @dite ℕ (x.1 ∈ E') (Classical.dec _) _ _ = _; split_ifs with h
+    @dite ℕ (x ∈ E') (Classical.dec _) (fun hx ↦ rkB (w ⟨x, hx⟩).val) (fun _ ↦ E'.card)
+  have hkeyA_mem : ∀ x : ↥E', keyA x.val = rkB (w x).val := fun x ↦ by
+    change @dite ℕ (x.val ∈ E') (Classical.dec _) _ _ = _; split_ifs with h
     · rfl
-    · exact (h x.2).elim
+    · exact (h x.property).elim
   let la₀ : LinearOrder α := @linearOrderOfSTO α WellOrderingRel inferInstance (Classical.decRel _)
   let emb : α → ℕ ×ₗ α := fun x ↦ toLex (keyA x, x)
   have hemb_inj : Function.Injective emb := fun _ _ h ↦ congrArg (Prod.snd ∘ ofLex) h
@@ -514,28 +524,28 @@ theorem comapOn_tuttePolyOrd [LinearOrder α] [LinearOrder β] (P : BasePolymatr
     (@Prod.Lex.instLinearOrder ℕ α inferInstance la₀) emb hemb_inj
   rw [@tuttePoly_eq_tuttePolyOrd α la (P.comapOn E' w), @tuttePoly_eq_tuttePolyOrd β lb P]
   refine @comapOn_tuttePolyOrd α β la lb P E' w fun x y ↦ ?_
-  rw [hrkB_lt (w x).2 (w y).2]
+  rw [hrkB_lt (w x).property (w y).property]
   change @LT.lt (ℕ ×ₗ α) (@Prod.Lex.instLinearOrder ℕ α inferInstance la₀).toLT
-    (emb x.1) (emb y.1) ↔ _
-  rw [@Prod.Lex.lt_iff ℕ α inferInstance la₀.toLT (emb x.1) (emb y.1)]
+    (emb x.val) (emb y.val) ↔ _
+  rw [@Prod.Lex.lt_iff ℕ α inferInstance la₀.toLT (emb x.val) (emb y.val)]
   dsimp only [emb, ofLex_toLex]
   rw [hkeyA_mem x, hkeyA_mem y]
   refine ⟨fun h ↦ h.elim id fun ⟨heq, hlt_a⟩ ↦ ?_, fun h ↦ Or.inl h⟩
-  have hwx_eq : (w x).1 = (w y).1 := by
-    rcases @lt_trichotomy β lb (w x).1 (w y).1 with hlt | hEq | hgt
-    · exact absurd ((hrkB_lt (w x).2 (w y).2).mp hlt) (by omega)
+  have hwx_eq : (w x).val = (w y).val := by
+    rcases @lt_trichotomy β lb (w x).val (w y).val with hlt | hEq | hgt
+    · exact absurd ((hrkB_lt (w x).property (w y).property).mp hlt) (by omega)
     · exact hEq
-    · exact absurd ((hrkB_lt (w y).2 (w x).2).mp hgt) (by omega)
-  have hxy : x.1 = y.1 := congrArg Subtype.val (w.injective (Subtype.ext hwx_eq))
-  exact (@lt_irrefl α la₀.toPreorder x.1 (hxy ▸ hlt_a)).elim
+    · exact absurd ((hrkB_lt (w y).property (w x).property).mp hgt) (by omega)
+  have hxy : x.val = y.val := congrArg Subtype.val (w.injective (Subtype.ext hwx_eq))
+  exact (@lt_irrefl α la₀.toPreorder x.val (hxy ▸ hlt_a)).elim
 
 /-- **Ground-Set Bijection Invariance of `interiorPoly`**. -/
 @[simp, grind =] theorem comapOn_interiorPoly (P : BasePolymatroid β) (E' : Finset α)
     (w : ↥E' ≃ ↥P.E) : (P.comapOn E' w).interiorPoly = P.interiorPoly := by
   have hcard : E'.card = P.E.card :=
-    Finset.card_bij (fun x hx ↦ (w ⟨x, hx⟩).1) (fun x hx ↦ (w ⟨x, hx⟩).2)
+    Finset.card_bij (fun x hx ↦ (w ⟨x, hx⟩).val) (fun x hx ↦ (w ⟨x, hx⟩).property)
       (fun _ _ _ _ h ↦ congrArg Subtype.val (w.injective (Subtype.ext h)))
-      fun y hy ↦ ⟨(w.symm ⟨y, hy⟩).1, (w.symm ⟨y, hy⟩).2,
+      fun y hy ↦ ⟨(w.symm ⟨y, hy⟩).val, (w.symm ⟨y, hy⟩).property,
         congrArg Subtype.val (w.apply_symm_apply ⟨y, hy⟩)⟩
   exact Polynomial.toLaurent_injective <| by
     rw [← toLaurent_interiorPoly, ← toLaurent_interiorPoly, comapOn_E, hcard, comapOn_tuttePoly]
@@ -544,9 +554,9 @@ theorem comapOn_tuttePolyOrd [LinearOrder α] [LinearOrder β] (P : BasePolymatr
 @[simp, grind =] theorem comapOn_exteriorPoly (P : BasePolymatroid β) (E' : Finset α)
     (w : ↥E' ≃ ↥P.E) : (P.comapOn E' w).exteriorPoly = P.exteriorPoly := by
   have hcard : E'.card = P.E.card :=
-    Finset.card_bij (fun x hx ↦ (w ⟨x, hx⟩).1) (fun x hx ↦ (w ⟨x, hx⟩).2)
+    Finset.card_bij (fun x hx ↦ (w ⟨x, hx⟩).val) (fun x hx ↦ (w ⟨x, hx⟩).property)
       (fun _ _ _ _ h ↦ congrArg Subtype.val (w.injective (Subtype.ext h)))
-      fun y hy ↦ ⟨(w.symm ⟨y, hy⟩).1, (w.symm ⟨y, hy⟩).2,
+      fun y hy ↦ ⟨(w.symm ⟨y, hy⟩).val, (w.symm ⟨y, hy⟩).property,
         congrArg Subtype.val (w.apply_symm_apply ⟨y, hy⟩)⟩
   exact Polynomial.toLaurent_injective <| by
     rw [← toLaurent_exteriorPoly, ← toLaurent_exteriorPoly, comapOn_E, hcard, comapOn_tuttePoly]
@@ -564,15 +574,17 @@ variable {α β : Type*} {P : Polymatroid α} {Q : Polymatroid β}
 noncomputable def Iso.toBaseEquiv (e : P.Iso Q) :
     ↥P.toBasePolymatroid.E ≃ ↥Q.toBasePolymatroid.E where
   toFun x := ⟨(e.toEquiv
-    ⟨x.1, by simpa only [toBasePolymatroid_E, Set.Finite.mem_toFinset] using x.2⟩).1, by simp⟩
+    ⟨x.val, by simpa only [toBasePolymatroid_E, Set.Finite.mem_toFinset] using x.property⟩).val,
+    by simp⟩
   invFun y := ⟨(e.toEquiv.symm
-    ⟨y.1, by simpa only [toBasePolymatroid_E, Set.Finite.mem_toFinset] using y.2⟩).1, by simp⟩
+    ⟨y.val, by simpa only [toBasePolymatroid_E, Set.Finite.mem_toFinset] using y.property⟩).val,
+    by simp⟩
   left_inv x := Subtype.ext <| by
     simpa only [Subtype.coe_eta] using congrArg Subtype.val (e.toEquiv.symm_apply_apply
-      ⟨x.1, by simpa only [toBasePolymatroid_E, Set.Finite.mem_toFinset] using x.2⟩)
+      ⟨x.val, by simpa only [toBasePolymatroid_E, Set.Finite.mem_toFinset] using x.property⟩)
   right_inv y := Subtype.ext <| by
     simpa only [Subtype.coe_eta] using congrArg Subtype.val (e.toEquiv.apply_symm_apply
-      ⟨y.1, by simpa only [toBasePolymatroid_E, Set.Finite.mem_toFinset] using y.2⟩)
+      ⟨y.val, by simpa only [toBasePolymatroid_E, Set.Finite.mem_toFinset] using y.property⟩)
 
 /-- A polymatroid isomorphism `e : P.Iso Q` identifies `P.toBasePolymatroid` with the pullback
 `Q.toBasePolymatroid.comapOn` along `e.toBaseEquiv`. -/
@@ -582,7 +594,7 @@ theorem Iso.toBasePolymatroid_eq_comapOn (e : P.Iso Q) :
   refine BasePolymatroid.ext rfl fun I' hI' ↦ ?_
   rw [BasePolymatroid.comapOn_rk_of_subset _ _ _ hI', toBasePolymatroid_rk, toBasePolymatroid_rk]
   congr 1
-  have himg : ((I'.attach.map ⟨fun (x : ↥I') ↦ (e.toBaseEquiv ⟨x.1, hI' x.2⟩).1,
+  have himg : ((I'.attach.map ⟨fun (x : ↥I') ↦ (e.toBaseEquiv ⟨x.val, hI' x.property⟩).val,
       fun _ _ h ↦ Subtype.ext (Subtype.mk.inj (e.toBaseEquiv.injective (Subtype.ext h)))⟩ :
         Finset β) : Set β) = e.image (I' : Set α) := by
     ext y
@@ -592,7 +604,7 @@ theorem Iso.toBasePolymatroid_eq_comapOn (e : P.Iso Q) :
     refine ⟨fun ⟨x, hxI', hxy⟩ ↦ ?_, fun ⟨_, _, ⟨x, hxE, hxI', hxy⟩, rfl⟩ ↦ ?_⟩
     · have hxE : x ∈ P.E := by
         simpa only [toBasePolymatroid_E, Set.Finite.mem_toFinset] using hI' hxI'
-      exact ⟨(e.toEquiv ⟨x, hxE⟩).1, (e.toEquiv ⟨x, hxE⟩).2, ⟨x, hxE, hxI', rfl⟩, hxy⟩
+      exact ⟨(e.toEquiv ⟨x, hxE⟩).val, (e.toEquiv ⟨x, hxE⟩).property, ⟨x, hxE, hxI', rfl⟩, hxy⟩
     · exact ⟨x, hxI', congrArg Subtype.val hxy⟩
   rw [himg, e.rk_image]
 
@@ -729,8 +741,8 @@ theorem exists_comapOn_ne_and_tuttePoly_eq [Nontrivial α] [Nontrivial β] :
   have hy₁ : y₁ ∈ P.E := by simp [hPE, E]
   have hy₂ : y₂ ∈ P.E := by simp [hPE, E]
   let w₁ : ↥E' ≃ ↥P.E :=
-    { toFun := fun x ↦ if x.1 = x₁ then ⟨y₁, hy₁⟩ else ⟨y₂, hy₂⟩
-      invFun := fun y ↦ if y.1 = y₁ then ⟨x₁, hx₁⟩ else ⟨x₂, hx₂⟩
+    { toFun := fun x ↦ if x.val = x₁ then ⟨y₁, hy₁⟩ else ⟨y₂, hy₂⟩
+      invFun := fun y ↦ if y.val = y₁ then ⟨x₁, hx₁⟩ else ⟨x₂, hx₂⟩
       left_inv := fun ⟨x, hxE'⟩ ↦ by
         rcases Finset.mem_insert.mp hxE' with rfl | hmem
         · simp

@@ -50,6 +50,11 @@ concrete witnesses over `ℚ⟦X⟧ ↪ ℚ⸨X⸩` and `ℚ[X] ↪ ℚ[T;T⁻¹
   `Matrix.SpecialLinearGroup.serre_isPushoutSquare_sl2_laurentSeries_rat`,
   `Matrix.SpecialLinearGroup.elementaryGroup_laurentPolynomial_rat_le_sup`:
   concrete non-vacuity witnesses over `k⟦X⟧ ↪ k⸨X⸩` (`ℚ⟦X⟧ ↪ ℚ⸨X⸩`) and `ℚ[X] ↪ ℚ[T;T⁻¹]`.
+
+## References
+
+* Vasiliy Ionin, Artem Semidetnov, *An explicit non-elementary matrix over a bivariate Laurent
+  polynomial ring*, arXiv:2609.04275 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -121,14 +126,14 @@ variable {O : Type*} (K : Type*) [CommRing O] [Field K] [Algebra O K] [IsFractio
 
 /-- The diagonal matrix `diag(π, 1) ∈ GL_2(K)` attached to a nonzero element `π : O`. -/
 def uniformizerDiagGL {π : O} (hπ : π ≠ 0) : GL (Fin 2) K :=
-  TauCeti.diagGL
+  GeneralLinearGroup.diagonal
     (Fin.cases (Units.mk0 (algebraMap O K π)
       ((map_ne_zero_iff _ (IsFractionRing.injective O K)).mpr hπ)) (fun _ ↦ 1))
 
 /-- Unfolding equation for `Matrix.SpecialLinearGroup.uniformizerDiagGL`. -/
 theorem uniformizerDiagGL_def {π : O} (hπ : π ≠ 0) :
     uniformizerDiagGL K hπ =
-      TauCeti.diagGL
+      GeneralLinearGroup.diagonal
         (Fin.cases (Units.mk0 (algebraMap O K π)
           ((map_ne_zero_iff _ (IsFractionRing.injective O K)).mpr hπ)) (fun _ ↦ 1)) := by
   rfl
@@ -140,7 +145,7 @@ variable {K}
 theorem uniformizerDiagGL_coe {π : O} (hπ : π ≠ 0) :
     (uniformizerDiagGL K hπ : Matrix (Fin 2) (Fin 2) K) =
       Matrix.diagonal (Fin.cases (algebraMap O K π) (fun _ : Fin 1 ↦ (1 : K))) := by
-  rw [uniformizerDiagGL_def, TauCeti.diagGL_coe]
+  rw [uniformizerDiagGL_def, GeneralLinearGroup.coe_diagonal_apply]
   congr 1; funext i; refine Fin.cases ?_ (fun _ ↦ ?_) i <;> rfl
 
 /-- Underlying matrix of `(uniformizerDiagGL K hπ)⁻¹`. -/
@@ -149,12 +154,12 @@ theorem uniformizerDiagGL_inv_coe {π : O} (hπ : π ≠ 0) :
     (((uniformizerDiagGL K hπ)⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) =
       Matrix.diagonal (Fin.cases (algebraMap O K π)⁻¹ (fun _ : Fin 1 ↦ (1 : K))) := by
   have hinv : (uniformizerDiagGL K hπ)⁻¹ =
-      TauCeti.diagGL
+      GeneralLinearGroup.diagonal
         (Fin.cases (Units.mk0 (algebraMap O K π)
           ((map_ne_zero_iff _ (IsFractionRing.injective O K)).mpr hπ))⁻¹ (fun _ ↦ 1)) := by
     rw [uniformizerDiagGL_def, ← map_inv]
     congr 1; funext i; refine Fin.cases ?_ (fun _ ↦ ?_) i <;> simp
-  rw [hinv, TauCeti.diagGL_coe]
+  rw [hinv, GeneralLinearGroup.coe_diagonal_apply]
   congr 1; funext i; refine Fin.cases ?_ (fun _ ↦ ?_) i <;> simp
 
 private lemma conjGL_uniformizerDiagGL_inv_coe {π : O} (hπ : π ≠ 0)
@@ -292,7 +297,7 @@ theorem mem_dvrConjSubgroup_iff [IsDomain O] [IsDiscreteValuationRing O]
   let q := v (algebraMap O K π)
   have hπK : algebraMap O K π ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective O K)).mpr hπ
   have hq0 : q ≠ 0 := (Valuation.ne_zero_iff v).mpr hπK
-  have hqpos : 0 < q := zero_lt_iff.mpr hq0
+  have hqpos : 0 < q := pos_iff_ne_zero.mpr hq0
   have hqinv : 0 < q⁻¹ := inv_pos.mpr hqpos
   rw [mem_dvrConjSubgroup_iff_conjGL, mem_dvrIntegralSubgroup_iff, Fin.forall_fin_two]
   simp only [Fin.forall_fin_two, conjGL_uniformizerDiagGL_apply_zero_zero,
@@ -428,8 +433,8 @@ end ConjugatedSubgroup
 section ElementaryBoundAndGeneration
 
 private lemma diagGL_finCases_unit_inv {R : Type*} [CommRing R] (u : Rˣ) :
-    (TauCeti.diagGL (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ))))⁻¹ =
-      TauCeti.diagGL (Fin.cases u⁻¹ (fun _ : Fin 1 ↦ (1 : Rˣ))) := by
+    (GeneralLinearGroup.diagonal (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ))))⁻¹ =
+      GeneralLinearGroup.diagonal (Fin.cases u⁻¹ (fun _ : Fin 1 ↦ (1 : Rˣ))) := by
   rw [← map_inv]; congr 1; funext i; refine Fin.cases ?_ (fun _ ↦ ?_) i <;> rfl
 
 private lemma even_pow_mul_mem_of_isLocalizationAway
@@ -453,9 +458,10 @@ theorem elementaryGroup_le_sup_conjGL_elementaryGroup
     elementaryGroup (Fin 2) R ≤
       (elementaryGroup (Fin 2) B).map (map ι) ⊔
         ((elementaryGroup (Fin 2) B).map (map ι)).map
-          (conjGL (TauCeti.diagGL (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ))))⁻¹).toMonoidHom := by
+          (conjGL (GeneralLinearGroup.diagonal
+            (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ))))⁻¹).toMonoidHom := by
   let E₀ : Subgroup (SpecialLinearGroup (Fin 2) R) := (elementaryGroup (Fin 2) B).map (map ι)
-  let d : GL (Fin 2) R := TauCeti.diagGL (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ)))
+  let d : GL (Fin 2) R := GeneralLinearGroup.diagonal (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ)))
   let S : Subgroup (SpecialLinearGroup (Fin 2) R) := E₀ ⊔ E₀.map (conjGL d⁻¹).toMonoidHom
   have hmem_E₀ {i j : Fin 2} (hij : i ≠ j) (b : B) : transvection hij (ι b) ∈ E₀ := by
     rw [← map_transvection ι hij b]
@@ -524,7 +530,8 @@ theorem elementaryGroup_le_sup_conjGL_of_even_pow_mul_mem
     elementaryGroup (Fin 2) R ≤
       (map ι).range ⊔
         ((map ι).range).map
-          (conjGL (TauCeti.diagGL (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ))))⁻¹).toMonoidHom := by
+          (conjGL (GeneralLinearGroup.diagonal
+            (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ))))⁻¹).toMonoidHom := by
   have hle : (elementaryGroup (Fin 2) B).map (map ι) ≤ (map ι).range := Subgroup.map_le_range _ _
   exact le_trans (elementaryGroup_le_sup_conjGL_elementaryGroup ι π u hu hsurj)
     (sup_le_sup hle (Subgroup.map_mono hle))
@@ -536,8 +543,9 @@ theorem elementaryGroup_localizationAway_le_sup
     elementaryGroup (Fin 2) R ≤
       (map (algebraMap B R)).range ⊔
         ((map (algebraMap B R)).range).map
-          (conjGL (TauCeti.diagGL (Fin.cases (IsLocalization.Away.algebraMap_isUnit π).unit
-            (fun _ : Fin 1 ↦ (1 : Rˣ))))⁻¹).toMonoidHom :=
+          (conjGL (GeneralLinearGroup.diagonal
+            (Fin.cases (IsLocalization.Away.algebraMap_isUnit π).unit
+              (fun _ : Fin 1 ↦ (1 : Rˣ))))⁻¹).toMonoidHom :=
   elementaryGroup_le_sup_conjGL_of_even_pow_mul_mem (algebraMap B R) π
     (IsLocalization.Away.algebraMap_isUnit π).unit (IsUnit.unit_spec _)
     (even_pow_mul_mem_of_isLocalizationAway π)
@@ -552,14 +560,15 @@ theorem map_elementaryGroup_le_sup_conjGL_of_even_pow_mul_mem
     (elementaryGroup (Fin 2) R).map (map ψ) ≤
       (map (ψ.comp ι)).range ⊔
         ((map (ψ.comp ι)).range).map
-          (conjGL (TauCeti.diagGL (Fin.cases (Units.map ψ u)
+          (conjGL (GeneralLinearGroup.diagonal (Fin.cases (Units.map ψ u)
             (fun _ : Fin 1 ↦ (1 : Kˣ))))⁻¹).toMonoidHom := by
-  let dR : GL (Fin 2) R := TauCeti.diagGL (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ)))
-  let dK : GL (Fin 2) K := TauCeti.diagGL (Fin.cases (Units.map ψ u) (fun _ : Fin 1 ↦ (1 : Kˣ)))
+  let dR : GL (Fin 2) R := GeneralLinearGroup.diagonal (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ)))
+  let dK : GL (Fin 2) K := GeneralLinearGroup.diagonal
+    (Fin.cases (Units.map ψ u) (fun _ : Fin 1 ↦ (1 : Kˣ)))
   have hmap_d : Matrix.GeneralLinearGroup.map ψ dR = dK := by
     apply Units.ext; ext i j
     refine Fin.cases ?_ (fun _ ↦ ?_) i <;> refine Fin.cases ?_ (fun _ ↦ ?_) j <;>
-      simp [dR, dK, TauCeti.diagGL_apply]
+      simp [dR, dK, GeneralLinearGroup.coe_diagonal_apply_apply]
   have hcomp :
       (map ψ : SpecialLinearGroup (Fin 2) R →* SpecialLinearGroup (Fin 2) K).comp (map ι) =
         map (ψ.comp ι) := MonoidHom.ext fun g ↦ Subtype.ext <| by ext i j; rfl
@@ -596,7 +605,7 @@ theorem map_elementaryGroup_localizationAway_le_dvr_sup
       ((map_ne_zero_iff _ (IsFractionRing.injective O K)).mpr hφπ) := by
     apply Units.ext; change ψ (u : R) = algebraMap O K (φ π)
     rw [IsUnit.unit_spec]; exact DFunLike.congr_fun hcomm π
-  have hd : TauCeti.diagGL (Fin.cases (Units.map ψ u) (fun _ : Fin 1 ↦ (1 : Kˣ))) =
+  have hd : GeneralLinearGroup.diagonal (Fin.cases (Units.map ψ u) (fun _ : Fin 1 ↦ (1 : Kˣ))) =
       uniformizerDiagGL K hφπ := by rw [uniformizerDiagGL_def, huK]
   rw [hd] at hpush
   exact le_trans hpush (sup_le_sup hrange (Subgroup.map_mono hrange))
@@ -729,7 +738,7 @@ private lemma valuation_diag_eq_one_of_mem_inf {π : O} (hπ : Irreducible π)
   have hv_diag : v (u 0 0 * u 1 1) = 1 := by
     by_contra hne
     have hlt : v (u 0 0 * u 1 1) < 1 :=
-      lt_of_le_of_ne (by rw [map_mul]; exact mul_le_one' hu00 hu11) hne
+      lt_of_le_of_ne (by rw [map_mul]; exact mul_le_one hu00 hu11) hne
     have h1 : v 1 < 1 := by
       calc v 1 = v (u 0 0 * u 1 1 - u 0 1 * u 1 0) := by rw [hdet]
         _ ≤ max (v (u 0 0 * u 1 1)) (v (u 0 1 * u 1 0)) := v.map_sub _ _
@@ -807,7 +816,7 @@ private lemma smul_mem_pingSet₀_of_mem_diff {π : O} (hπ : Irreducible π)
     by_contra hle; rw [not_lt] at hle
     exact hhU ((mem_dvrIntegral_inf_dvrConj_iff_lt_one hπ).mpr ⟨hh00, hle, hh10_lt1, hh11⟩)
   have hx1_pos : 0 < v (x 1) :=
-    zero_lt_iff.mpr ((Valuation.ne_zero_iff v).mpr (pingSet₁_snd_ne_zero hx))
+    pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff v).mpr (pingSet₁_snd_ne_zero hx))
   have hexp_gt1 : (1 : ℤᵐ⁰) < WithZero.exp (1 : ℤ) := WithZero.one_lt_exp_iff.mpr (by omega)
   have h01 : v (h 0 1 * x 1) = WithZero.exp (1 : ℤ) * v (x 1) := by rw [map_mul, hh01_eq]
   have hx1_lt : v (x 1) < WithZero.exp (1 : ℤ) * v (x 1) := by
@@ -846,7 +855,7 @@ private lemma exists_notMem_inf_and_mul_notMem_inf {π : O} (hπ : Irreducible �
       map (algebraMap O K) (transvection one_ne_zero (1 : O))
     have ha₁_not : a₁ ∉ U := fun h ↦ by
       have hlt := ((mem_dvrIntegral_inf_dvrConj_iff_lt_one hπ).mp h).2.2.1
-      rw [show a₁ 1 0 = 1 by simp [a₁, map_transvection, transvection_coe], map_one] at hlt
+      rw [show a₁ 1 0 = 1 by simp [a₁, map_transvection], map_one] at hlt
       exact lt_irrefl (1 : ℤᵐ⁰) hlt
     have hs_not : s ∉ U := fun h ↦ by
       have hlt := ((mem_dvrIntegral_inf_dvrConj_iff_lt_one hπ).mp h).2.2.1
@@ -856,7 +865,7 @@ private lemma exists_notMem_inf_and_mul_notMem_inf {π : O} (hπ : Irreducible �
       have hdiff_10 : (s * a₁⁻¹) 1 0 = -1 := by
         rw [show a₁⁻¹ = transvection (one_ne_zero : (1 : Fin 2) ≠ 0) (-1 : K) by
           simp [a₁, map_transvection, transvection_inv]]
-        change (s.1 * (transvection (one_ne_zero : (1 : Fin 2) ≠ 0) (-1 : K)).1) 1 0 = -1
+        change (s.val * (transvection (one_ne_zero : (1 : Fin 2) ≠ 0) (-1 : K)).val) 1 0 = -1
         rw [Matrix.mul_apply, Fin.sum_univ_two]
         simp [transvection_coe, hs_entry.2.2.1, hs_entry.2.2.2]
       rw [hdiff_10, Valuation.map_neg, map_one] at hlt; exact lt_irrefl (1 : ℤᵐ⁰) hlt
@@ -872,7 +881,7 @@ private lemma exists_notMem_inf_and_mul_notMem_inf {π : O} (hπ : Irreducible �
         (IsDiscreteValuationRing.maximalIdeal O).valuation K (algebraMap O K π)⁻¹ := by
       rw [map_inv₀, valuation_uniformizer_eq_exp_neg_one hπ, WithZero.inv_exp, neg_neg]
       exact WithZero.one_lt_exp_iff.mpr (by omega)
-    have he₁₂_01 : e₁₂ 0 1 = 1 := by simp [e₁₂, map_transvection, transvection_coe]
+    have he₁₂_01 : e₁₂ 0 1 = 1 := by simp [e₁₂, map_transvection]
     have hb₁_not : b₁ ∉ U := fun h ↦ not_lt_of_ge (by
       have h01 := (mem_dvrIntegralSubgroup_iff.mp h.1) 0 1
       rw [show b₁ 0 1 = (algebraMap O K π)⁻¹ from by
@@ -890,7 +899,7 @@ private lemma exists_notMem_inf_and_mul_notMem_inf {π : O} (hπ : Irreducible �
       have hse_01 : (s * e₁₂⁻¹) 0 1 = 1 := by
         rw [show e₁₂⁻¹ = transvection (zero_ne_one : (0 : Fin 2) ≠ 1) (-1 : K) by
           simp [e₁₂, map_transvection, transvection_inv]]
-        change (s.1 * (transvection (zero_ne_one : (0 : Fin 2) ≠ 1) (-1 : K)).1) 0 1 = 1
+        change (s.val * (transvection (zero_ne_one : (0 : Fin 2) ≠ 1) (-1 : K)).val) 0 1 = 1
         rw [Matrix.mul_apply, Fin.sum_univ_two]
         simp [transvection_coe, hs_entry.1, hs_entry.2.1]
       rw [show (b₂ * b₁⁻¹) 0 1 = (algebraMap O K π)⁻¹ from by
@@ -916,8 +925,8 @@ private lemma pingPong_evalSLList {π : O} (hπ : Irreducible π)
       intro x hx; rcases p with ⟨c, g⟩
       have hg_out := hout ⟨c, g⟩ List.mem_cons_self
       cases c <;> rw [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
-      · exact smul_mem_pingSet₁_of_mem_diff hπ g.2 hg_out hx
-      · exact smul_mem_pingSet₀_of_mem_diff hπ g.2 hg_out hx
+      · exact smul_mem_pingSet₁_of_mem_diff hπ g.property hg_out hx
+      · exact smul_mem_pingSet₀_of_mem_diff hπ g.property hg_out hx
     | cons q t' =>
       intro x hx
       have htne : q :: t' ≠ [] := List.cons_ne_nil _ _
@@ -931,8 +940,8 @@ private lemma pingPong_evalSLList {π : O} (hπ : Irreducible π)
       rcases p with ⟨c, g⟩
       have hg_out := hout ⟨c, g⟩ List.mem_cons_self
       cases c
-      · exact smul_mem_pingSet₁_of_mem_diff hπ g.2 hg_out hy
-      · exact smul_mem_pingSet₀_of_mem_diff hπ g.2 hg_out hy
+      · exact smul_mem_pingSet₁_of_mem_diff hπ g.property hg_out hy
+      · exact smul_mem_pingSet₀_of_mem_diff hπ g.property hg_out hy
 
 end PingPong
 
@@ -1033,7 +1042,7 @@ private lemma serrePushoutHom_injective : Function.Injective (serrePushoutHom (K
         pingPong_evalSLList hπ L hLne hchain hout x₀ (hsame ▸ hx₀)
       have hx_head : ((nw.head : SpecialLinearGroup (Fin 2) K) * eval L) • x₀ ∈
           pingSet O K (!c) := by
-        rw [mul_smul]; exact smul_mem_pingSet_of_mem_inf hπ nw.head.2 (!c) hx_eval
+        rw [mul_smul]; exact smul_mem_pingSet_of_mem_inf hπ nw.head.property (!c) hx_eval
       rw [hzw', one_smul] at hx_head; exact (disjoint_pingSet_not O K c).le_bot ⟨hx₀, hx_head⟩
     · have hL'ne : L' ≠ [] := fun hnil ↦ hsame (by simp [L, hnil])
       let ug : serreCarrier O K hπ c := serreSpan O K hπ c nw.head * g
@@ -1267,7 +1276,7 @@ theorem elementaryGroup_laurentPolynomial_rat_le_sup :
     elementaryGroup (Fin 2) (LaurentPolynomial ℚ) ≤
       (map (algebraMap (Polynomial ℚ) (LaurentPolynomial ℚ))).range ⊔
         ((map (algebraMap (Polynomial ℚ) (LaurentPolynomial ℚ))).range).map
-          (conjGL (TauCeti.diagGL
+          (conjGL (GeneralLinearGroup.diagonal
             (Fin.cases (IsLocalization.Away.algebraMap_isUnit (Polynomial.X : Polynomial ℚ)).unit
               (fun _ : Fin 1 ↦ (1 : (LaurentPolynomial ℚ)ˣ))))⁻¹).toMonoidHom :=
   elementaryGroup_localizationAway_le_sup (B := Polynomial ℚ) (R := LaurentPolynomial ℚ)

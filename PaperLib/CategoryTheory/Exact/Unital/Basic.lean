@@ -65,6 +65,9 @@ together with strong points (`PaperLib.CategoryTheory.IsStrongPoint`) and stably
 * Francis Borceux and Dominique Bourn, *Mal'cev, Protomodular, Homological and Semi-Abelian
   Categories*, Mathematics and its Applications **566**, Springer, 2004,
   doi:10.1007/978-1-4020-1962-3.
+* Xabier García-Martínez, Andrea Montoli, Diana Rodelo, Tim Van der Linden, *A comparison
+  between weakly protomodular and protomodular objects in unital categories*, arXiv:2409.19076
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

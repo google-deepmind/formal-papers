@@ -348,10 +348,11 @@ theorem calkinMk_surjective : Function.Surjective (calkinMk 𝕜 E) := by
 /-- The ring-homomorphism kernel of `calkinMk 𝕜 E` is `(compactTwoSidedIdeal 𝕜 E).asIdeal`. -/
 @[simp]
 theorem ker_calkinMk :
-    RingHom.ker (calkinMk 𝕜 E) = (compactTwoSidedIdeal 𝕜 E).asIdeal := by
+    RingHom.ker (calkinMk 𝕜 E : (E →L[𝕜] E) →+* CalkinAlgebra 𝕜 E) =
+      (compactTwoSidedIdeal 𝕜 E).asIdeal := by
   ext T
-  rw [RingHom.mem_ker, calkinMk_eq_quotientMk, TwoSidedIdeal.Quotient.eq_zero_iff_mem,
-    TwoSidedIdeal.mem_asIdeal]
+  rw [RingHom.mem_ker, RingHom.coe_coe, calkinMk_eq_quotientMk,
+    TwoSidedIdeal.Quotient.eq_zero_iff_mem, TwoSidedIdeal.mem_asIdeal]
 
 /-- The Calkin coset of `T` vanishes iff `T` is a compact operator. -/
 @[simp, grind =]

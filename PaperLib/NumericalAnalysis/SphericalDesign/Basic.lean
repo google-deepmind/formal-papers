@@ -5,7 +5,12 @@ public import PaperLib.Geometry.Sphere.Covering
 public import PaperLib.Geometry.Sphere.VoronoiComparison
 
 import Mathlib.Geometry.Euclidean.Angle.Unoriented.TriangleInequality
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Spherical $t$-Designs, Cardinality Lower Bounds, and Riesz Reproducing Kernels
@@ -99,7 +104,7 @@ theorem norm_sub_le_sphericalDist {E : Type*} [NormedAddCommGroup E] [InnerProdu
     ‖(x : E) - (y : E)‖ ≤ sphericalDist x y := by
   rw [sphericalDist_eq_angle]
   exact InnerProductGeometry.norm_sub_le_angle
-    (mem_sphere_zero_iff_norm.mp x.2) (mem_sphere_zero_iff_norm.mp y.2)
+    (mem_sphere_zero_iff_norm.mp x.property) (mem_sphere_zero_iff_norm.mp y.property)
 
 /-- Spherical geodesic distance `Metric.sphericalDist` on the unit sphere is bounded above by
 $\frac{\pi}{2} \|x - y\|$ (Jordan's inequality). -/
@@ -109,7 +114,7 @@ theorem sphericalDist_le_pi_div_two_mul_norm_sub {E : Type*} [NormedAddCommGroup
   have hchord : ‖(x : E) - (y : E)‖ = 2 * Real.sin (sphericalDist x y / 2) := by
     rw [sphericalDist_eq_angle]
     exact InnerProductGeometry.norm_sub_eq_two_mul_sin_half_angle
-      (mem_sphere_zero_iff_norm.mp x.2) (mem_sphere_zero_iff_norm.mp y.2)
+      (mem_sphere_zero_iff_norm.mp x.property) (mem_sphere_zero_iff_norm.mp y.property)
   set θ := sphericalDist x y / 2
   have hθ0 : 0 ≤ θ := div_nonneg (sphericalDist_nonneg x y) (by norm_num)
   have hθ_pi : θ ≤ Real.pi / 2 := by
@@ -203,18 +208,18 @@ theorem exists_nontrivial_isSphericalDesign (d : ℕ) :
     refine ⟨by omega, fun P hP ↦ ?_⟩
     have hantip : (sphereProbMeasure d).map (fun y : UnitSphere d ↦
         (⟨-(y : EuclideanSpace ℝ (Fin (d + 1))),
-          mem_sphere_zero_iff_norm.mpr (by simp [mem_sphere_zero_iff_norm.mp y.2])⟩ :
+          mem_sphere_zero_iff_norm.mpr (by simp [mem_sphere_zero_iff_norm.mp y.property])⟩ :
           UnitSphere d)) = sphereProbMeasure d := by
       rw [sphereProbMeasure_def]
       exact (LinearIsometryEquiv.neg ℝ
         (E := EuclideanSpace ℝ (Fin (d + 1)))).map_uniformSphereMeasure
     let negS : UnitSphere d → UnitSphere d := fun y ↦
       ⟨-(y : EuclideanSpace ℝ (Fin (d + 1))),
-        mem_sphere_zero_iff_norm.mpr (by simp [mem_sphere_zero_iff_norm.mp y.2])⟩
+        mem_sphere_zero_iff_norm.mpr (by simp [mem_sphere_zero_iff_norm.mp y.property])⟩
     have h_int_neg : ∫ y, sphereEval P (negS y) ∂(sphereProbMeasure d) =
         ∫ y, sphereEval P y ∂(sphereProbMeasure d) := by
       have hmeas : AEMeasurable negS (sphereProbMeasure d) :=
-        (continuous_subtype_val.neg.subtype_mk _).measurable.aemeasurable
+        (continuous_subtypeVal.neg.subtype_mk _).measurable.aemeasurable
       have hint : Integrable (sphereEval P) ((sphereProbMeasure d).map negS) := by
         rw [hantip]
         exact (sphereEval P).continuous.integrable_of_hasCompactSupport
@@ -261,29 +266,30 @@ theorem exists_nontrivial_isSphericalDesign (d : ℕ) :
     have hint2 : Integrable (fun y : UnitSphere d ↦ sphereEval P (negS y))
         (sphereProbMeasure d) :=
       ((sphereEval P).continuous.comp
-        (continuous_subtype_val.neg.subtype_mk _)).integrable_of_hasCompactSupport
+        (continuous_subtypeVal.neg.subtype_mk _)).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
     have hadd_int : ∫ y, (sphereEval P y + sphereEval P (negS y))
         ∂(sphereProbMeasure d) = 2 * constantCoeff P := by
       have hcongr : (fun y : UnitSphere d ↦ sphereEval P y + sphereEval P (negS y)) =
           fun _ ↦ 2 * constantCoeff P := by
         ext y
-        rw [sphereEval_apply, sphereEval_apply]
-        have hneg_fn : (fun i : Fin (d + 1) ↦ (negS y).1 i) = -fun i ↦ y.1 i := by
+        simp only [sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply]
+        have hneg_fn : (fun i : Fin (d + 1) ↦ (negS y).val i) = -fun i ↦ y.val i := by
           ext i; rfl
         rw [hneg_fn]
-        exact hsum_aff (fun i ↦ y.1 i)
+        exact hsum_aff (fun i ↦ y.val i)
       rw [hcongr, integral_const]
       simp
     rw [integral_add hint1 hint2, h_int_neg] at hadd_int
     have hint_val : ∫ y, sphereEval P y ∂(sphereProbMeasure d) = constantCoeff P := by
       linarith
     rw [hint_val, Fin.sum_univ_two]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, sphereEval_apply]
-    have hneg_e₀ : (fun i : Fin (d + 1) ↦ u_neg.1 i) = -fun i ↦ u.1 i := by
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, sphereEval_apply,
+      Algebra.algebraMap_self, RingHom.id_apply]
+    have hneg_e₀ : (fun i : Fin (d + 1) ↦ u_neg.val i) = -fun i ↦ u.val i := by
       ext i; rfl
     rw [hneg_e₀]
-    have hu_sum := hsum_aff (fun i ↦ u.1 i)
+    have hu_sum := hsum_aff (fun i ↦ u.val i)
     linarith
 
 /-- Negative witness: a single point on $S^d$ is never a spherical $1$-design (`1 < 2`). -/
@@ -293,21 +299,22 @@ theorem exists_not_isSphericalDesign (d : ℕ) :
   let u : UnitSphere d := ⟨e₀, mem_sphere_zero_iff_norm.mpr (by simp [e₀])⟩
   refine ⟨fun _ ↦ u, fun h ↦ ?_⟩
   rw [isSphericalDesign_iff] at h
-  have hint0 : ∫ y, sphereEval (X 0) y ∂(sphereProbMeasure d) = 0 := by
+  have hint0 : ∫ y, sphereEval (X (0 : Fin (d + 1)) : MvPolynomial (Fin (d + 1)) ℝ) y
+      ∂(sphereProbMeasure d) = 0 := by
     rw [sphereProbMeasure_def]
     have hcoe := integral_coe_uniformSphereMeasure (E := EuclideanSpace ℝ (Fin (d + 1)))
     have hint_vec : Integrable (fun y : UnitSphere d ↦ (y : EuclideanSpace ℝ (Fin (d + 1))))
         (uniformSphereMeasure (EuclideanSpace ℝ (Fin (d + 1)))) :=
-      continuous_subtype_val.integrable_of_hasCompactSupport
+      continuous_subtypeVal.integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
     have hclm := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (d + 1))).integral_comp_comm hint_vec
     have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v 0) hcoe
     simp only [PiLp.zero_apply] at h0
-    have hproj : ∫ y : UnitSphere d, y.1 0
+    have hproj : ∫ y : UnitSphere d, y.val 0
         ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin (d + 1))) = 0 := by
       exact hclm.trans h0
     have heval : (fun y : UnitSphere d ↦ sphereEval (X (0 : Fin (d + 1))) y) =
-        fun y ↦ y.1 0 := by
+        fun y ↦ y.val 0 := by
       ext y; simp [sphereEval_apply]
     rwa [heval]
   have h1 := h.2 (X 0) (by simp [totalDegree_X])
@@ -322,7 +329,7 @@ theorem card_ge_choose_add_choose_of_even_design (d : ℕ) {k N : ℕ} (hk : 1 �
   rw [isSphericalDesign_iff] at hx
   let Φ : (homogeneousSubmodule (Fin (d + 1)) ℝ k ×
       homogeneousSubmodule (Fin (d + 1)) ℝ (k - 1)) →ₗ[ℝ] (Fin N → ℝ) :=
-    { toFun := fun pq i ↦ sphereEval pq.1.1 (x i) + sphereEval pq.2.1 (x i)
+    { toFun := fun pq i ↦ sphereEval pq.1.val (x i) + sphereEval pq.2.val (x i)
       map_add' := fun a b ↦ by ext i; simp; ring
       map_smul' := fun c a ↦ by ext i; simp [Algebra.smul_def]; ring }
   have hΦ_inj : Function.Injective Φ := by
@@ -345,7 +352,7 @@ theorem card_ge_choose_add_choose_of_even_design (d : ℕ) {k N : ℕ} (hk : 1 �
       have hsum0 : ∑ i : Fin N, sphereEval ((p + q) * (p + q)) (x i) = 0 := by
         refine sum_eq_zero fun i _ ↦ ?_
         have hi : sphereEval p (x i) + sphereEval q (x i) = 0 := congrFun h0 i
-        rw [map_mul, map_add, ContinuousMap.mul_apply, ContinuousMap.add_apply, hi, mul_zero]
+        rw [map_mul, map_add, mul_apply, add_apply, hi, mul_zero]
       rw [hsum0, mul_zero]
     have hcont : Continuous (fun y : UnitSphere d ↦ (sphereEval p y + sphereEval q y) ^ 2) :=
       ((sphereEval p).continuous.add (sphereEval q).continuous).pow 2
@@ -358,21 +365,21 @@ theorem card_ge_choose_add_choose_of_even_design (d : ℕ) {k N : ℕ} (hk : 1 �
     have hp_zero : sphereEval p = 0 := by
       ext y
       let y_neg : UnitSphere d := ⟨-(y : EuclideanSpace ℝ (Fin (d + 1))),
-        mem_sphere_zero_iff_norm.mpr (by simp [mem_sphere_zero_iff_norm.mp y.2])⟩
+        mem_sphere_zero_iff_norm.mpr (by simp [mem_sphere_zero_iff_norm.mp y.property])⟩
       have h1 := hfn_zero y
       have h2 := hfn_zero y_neg
       have hp_neg : sphereEval p y_neg = (-1 : ℝ) ^ k * sphereEval p y := by
-        rw [sphereEval_apply, sphereEval_apply]
-        have hsmul : (fun i : Fin (d + 1) ↦ y_neg.1 i) = (-1 : ℝ) • fun i ↦ y.1 i := by
+        simp only [sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply]
+        have hsmul : (fun i : Fin (d + 1) ↦ y_neg.val i) = (-1 : ℝ) • fun i ↦ y.val i := by
           ext i; simp [y_neg]
         rw [hsmul]
-        exact hp_hom.eval_smul (-1 : ℝ) (fun i ↦ y.1 i)
+        exact hp_hom.eval_smul (-1 : ℝ) (fun i ↦ y.val i)
       have hq_neg : sphereEval q y_neg = (-1 : ℝ) ^ (k - 1) * sphereEval q y := by
-        rw [sphereEval_apply, sphereEval_apply]
-        have hsmul : (fun i : Fin (d + 1) ↦ y_neg.1 i) = (-1 : ℝ) • fun i ↦ y.1 i := by
+        simp only [sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply]
+        have hsmul : (fun i : Fin (d + 1) ↦ y_neg.val i) = (-1 : ℝ) • fun i ↦ y.val i := by
           ext i; simp [y_neg]
         rw [hsmul]
-        exact hq_hom.eval_smul (-1 : ℝ) (fun i ↦ y.1 i)
+        exact hq_hom.eval_smul (-1 : ℝ) (fun i ↦ y.val i)
       have hsign : (-1 : ℝ) ^ k = -((-1 : ℝ) ^ (k - 1)) := by
         conv_lhs => rw [← Nat.sub_add_cancel hk, pow_succ]
         ring
@@ -531,7 +538,7 @@ def zeroMeanSpherePolyEquivLp (d t : ℕ) :
 @[simp, grind =]
 theorem coe_zeroMeanSpherePolyEquivLp_apply (d t : ℕ) (P : zeroMeanSpherePoly d t) :
     (zeroMeanSpherePolyEquivLp d t P : Lp ℝ 2 (sphereProbMeasure d)) =
-      ContinuousMap.toLp 2 (sphereProbMeasure d) ℝ P.1 := by
+      ContinuousMap.toLp 2 (sphereProbMeasure d) ℝ P.val := by
   rfl
 
 /-- Finite-dimensionality of the $L^2(\mu_d)$ embedding `zeroMeanSpherePolyLp d t`. -/
@@ -557,16 +564,16 @@ private lemma inner_toLp_eq_integral {d : ℕ} (f g : C(UnitSphere d, ℝ)) :
 /-- Integral representation of the $L^2(\mu_d)$ inner product on `zeroMeanSpherePolyLp d t`. -/
 theorem inner_zeroMeanSpherePolyLp_eq_integral (d t : ℕ) (P Q : zeroMeanSpherePolyLp d t) :
     ⟪P, Q⟫ =
-      ∫ x, ((zeroMeanSpherePolyEquivLp d t).symm P).1 x *
-        ((zeroMeanSpherePolyEquivLp d t).symm Q).1 x ∂(sphereProbMeasure d) := by
+      ∫ x, ((zeroMeanSpherePolyEquivLp d t).symm P).val x *
+        ((zeroMeanSpherePolyEquivLp d t).symm Q).val x ∂(sphereProbMeasure d) := by
   have hP : (P : Lp ℝ 2 (sphereProbMeasure d)) =
       ContinuousMap.toLp 2 (sphereProbMeasure d) ℝ
-        ((zeroMeanSpherePolyEquivLp d t).symm P).1 := by
+        ((zeroMeanSpherePolyEquivLp d t).symm P).val := by
     have h := coe_zeroMeanSpherePolyEquivLp_apply d t ((zeroMeanSpherePolyEquivLp d t).symm P)
     rwa [LinearEquiv.apply_symm_apply] at h
   have hQ : (Q : Lp ℝ 2 (sphereProbMeasure d)) =
       ContinuousMap.toLp 2 (sphereProbMeasure d) ℝ
-        ((zeroMeanSpherePolyEquivLp d t).symm Q).1 := by
+        ((zeroMeanSpherePolyEquivLp d t).symm Q).val := by
     have h := coe_zeroMeanSpherePolyEquivLp_apply d t ((zeroMeanSpherePolyEquivLp d t).symm Q)
     rwa [LinearEquiv.apply_symm_apply] at h
   rw [Submodule.coe_inner, hP, hQ]
@@ -580,7 +587,7 @@ def zeroMeanEvalCLM (d t : ℕ) (x : UnitSphere d) : zeroMeanSpherePolyLp d t �
 /-- Point-evaluation formula for `Quadrature.zeroMeanEvalCLM`. -/
 @[simp, grind =]
 theorem zeroMeanEvalCLM_apply (d t : ℕ) (x : UnitSphere d) (Q : zeroMeanSpherePolyLp d t) :
-    zeroMeanEvalCLM d t x Q = ((zeroMeanSpherePolyEquivLp d t).symm Q).1 x := by
+    zeroMeanEvalCLM d t x Q = ((zeroMeanSpherePolyEquivLp d t).symm Q).val x := by
   rfl
 
 /-- Riesz reproducing element $G_x \in \mathcal{P}_t \subset L^2(\mu_d)$ satisfying
@@ -606,7 +613,7 @@ theorem reproducingPoly_def (d t : ℕ) (x : UnitSphere d) :
 /-- Reproducing identity $\langle Q, G_x \rangle = Q(x)$ in `zeroMeanSpherePolyLp d t`. -/
 @[grind =]
 theorem inner_reproducingPolyLp (d t : ℕ) (x : UnitSphere d) (Q : zeroMeanSpherePolyLp d t) :
-    ⟪Q, reproducingPolyLp d t x⟫ = ((zeroMeanSpherePolyEquivLp d t).symm Q).1 x := by
+    ⟪Q, reproducingPolyLp d t x⟫ = ((zeroMeanSpherePolyEquivLp d t).symm Q).val x := by
   rw [real_inner_comm, reproducingPolyLp_def, InnerProductSpace.toDual_symm_apply,
     zeroMeanEvalCLM_apply]
 
@@ -616,7 +623,7 @@ theorem inner_coe_reproducingPolyLp (d t : ℕ) (x : UnitSphere d)
     (Q : zeroMeanSpherePolyLp d t) :
     ⟪(Q : Lp ℝ 2 (sphereProbMeasure d)),
       (reproducingPolyLp d t x : Lp ℝ 2 (sphereProbMeasure d))⟫ =
-      ((zeroMeanSpherePolyEquivLp d t).symm Q).1 x := by
+      ((zeroMeanSpherePolyEquivLp d t).symm Q).val x := by
   rw [← Submodule.coe_inner, inner_reproducingPolyLp]
 
 /-- Continuity of the reproducing-kernel map $x \mapsto G_x$ from $S^d$ into $\mathcal{P}_t$. -/
@@ -625,7 +632,7 @@ theorem continuous_reproducingPolyLp (d t : ℕ) : Continuous (reproducingPolyLp
       (OrthonormalBasis (Fin (Module.finrank ℝ (zeroMeanSpherePolyLp d t))) ℝ
         (zeroMeanSpherePolyLp d t)) := ⟨stdOrthonormalBasis ℝ _⟩
   have heq : reproducingPolyLp d t = fun x ↦
-      ∑ k, ((zeroMeanSpherePolyEquivLp d t).symm (b k)).1 x • b k := by
+      ∑ k, ((zeroMeanSpherePolyEquivLp d t).symm (b k)).val x • b k := by
     ext1 x
     symm
     have hrepr := b.sum_repr (reproducingPolyLp d t x)
@@ -633,14 +640,14 @@ theorem continuous_reproducingPolyLp (d t : ℕ) : Continuous (reproducingPolyLp
     rw [b.repr_apply_apply, inner_reproducingPolyLp]
   rw [heq]
   suffices ∀ s : Finset (Fin (Module.finrank ℝ (zeroMeanSpherePolyLp d t))),
-      Continuous (fun x ↦ ∑ k ∈ s, ((zeroMeanSpherePolyEquivLp d t).symm (b k)).1 x • b k) from
+      Continuous (fun x ↦ ∑ k ∈ s, ((zeroMeanSpherePolyEquivLp d t).symm (b k)).val x • b k) from
     this univ
   intro s
   induction s using Finset.induction_on with
   | empty => simpa using continuous_const
   | insert k s hk ih =>
     simp_rw [sum_insert hk]
-    exact (((zeroMeanSpherePolyEquivLp d t).symm (b k)).1.continuous.smul continuous_const).add ih
+    exact (((zeroMeanSpherePolyEquivLp d t).symm (b k)).val.continuous.smul continuous_const).add ih
 
 /-- **Reproducing Kernel Characterization of Spherical $t$-Designs**: for $N \ge 1$, a point
 configuration $x : \mathrm{Fin}\,N \to S^d$ is a spherical $t$-design if and only if
@@ -656,14 +663,14 @@ theorem isSphericalDesign_iff_sum_reproducingPolyLp_eq_zero (d t : ℕ) {N : ℕ
     intro Q
     rw [inner_zero_right, inner_sum]
     set qC : zeroMeanSpherePoly d t := (zeroMeanSpherePolyEquivLp d t).symm Q
-    have hqC_mem : qC.1 ∈ zeroMeanSpherePoly d t := qC.2
+    have hqC_mem : qC.val ∈ zeroMeanSpherePoly d t := qC.property
     rw [mem_zeroMeanSpherePoly_iff] at hqC_mem
     obtain ⟨P, hP_deg, hP_eq⟩ := mem_unitSpherePolySubmodule_iff.mp hqC_mem.1
     have hdes := hx.2 P hP_deg
     rw [hP_eq, hqC_mem.2] at hdes
-    have hsum_eval : ∑ i : Fin N, qC.1 (x i) = 0 :=
+    have hsum_eval : ∑ i : Fin N, qC.val (x i) = 0 :=
       (mul_eq_zero.mp hdes.symm).resolve_left (inv_ne_zero hN_ne)
-    have hcongr : (∑ i : Fin N, ⟪Q, reproducingPolyLp d t (x i)⟫) = ∑ i : Fin N, qC.1 (x i) :=
+    have hcongr : (∑ i : Fin N, ⟪Q, reproducingPolyLp d t (x i)⟫) = ∑ i : Fin N, qC.val (x i) :=
       sum_congr rfl fun i _ ↦ inner_reproducingPolyLp d t (x i) Q
     rw [hcongr]
     exact hsum_eval

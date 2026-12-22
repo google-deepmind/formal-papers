@@ -62,7 +62,7 @@ diagonal entries equal to the real eigenvalues of $M$.
 
 ## Source correspondence
 
-- `\label{def:an-matrix-block-real-schur-index}`: `Matrix.realSchurBlockIndex`,
+- `Matrix.realSchurBlockIndex`,
   `Matrix.realSchurBlockIndex_def`, `Matrix.realSchurBlockIndex_apply_of_lt`,
   `Matrix.realSchurBlockIndex_apply_of_ge`, `Matrix.realSchurBlockIndex_two_mul_add`,
   `Matrix.realSchurBlockIndex_two_mul_add_real`, `Matrix.monotone_realSchurBlockIndex`,
@@ -70,18 +70,23 @@ diagonal entries equal to the real eigenvalues of $M$.
   `Matrix.realSchurDiagBlock2_def`, `Matrix.realSchurDiagBlock2_apply`,
   `Matrix.realSchurDiagBlock2_map`, `Matrix.realSchurDiagEntry1`,
   `Matrix.realSchurDiagEntry1_def`, `Matrix.realSchurDiagEntry1_map`.
-- `\label{lem:an-matrix-block-real-schur-charpoly}`: `Matrix.BlockTriangular.charpoly_realSchur`,
+- `Matrix.BlockTriangular.charpoly_realSchur`,
   `Matrix.charpoly_realModalBlock`, `Matrix.isSimilar_realModalBlock_of_charpoly_fin_two`,
   `Matrix.realSchurDiagBlock2_isSimilar_realModalBlock_of_charpoly`,
   `Matrix.not_isSimilar_jordanBlockTwo_realModalBlock_zero`.
-- `\label{thm:an-matrix-block-real-schur}`:
+-
   `Matrix.two_mul_length_add_length_eq_of_roots_charpoly_eq`,
   `Matrix.exists_conjugate_pair_lists_roots_charpoly_complex`,
   `Matrix.exists_mem_orthogonalGroup_realSchur`.
-- `\label{cor:an-matrix-block-real-schur-matrix}`:
+-
   `Matrix.exists_mem_orthogonalGroup_realSchur_of_matrix`.
-- `\label{prop:an-matrix-block-real-schur-witness}`:
+-
   `Matrix.realSchur_witness_fin_three`.
+
+## References
+
+* Fernando De Terán, Froilán M. Dopico, *Generic real Jordan canonical forms*, arXiv:2601.15033
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,29 +105,30 @@ section BlockIndex
 /-- Block-index map partitioning `Fin n` (with `2 * t + m = n`) into `t` blocks of size `2`
 followed by `m` blocks of size `1`. -/
 def realSchurBlockIndex (n t m : ℕ) (hn : 2 * t + m = n) (i : Fin n) : Fin (t + m) :=
-  if h : i.1 < 2 * t then
-    ⟨i.1 / 2, by omega⟩
+  if h : i.val < 2 * t then
+    ⟨i.val / 2, by omega⟩
   else
-    ⟨t + (i.1 - 2 * t), by omega⟩
+    ⟨t + (i.val - 2 * t), by omega⟩
 
 /-- Definitional expansion of `Matrix.realSchurBlockIndex`. -/
 theorem realSchurBlockIndex_def (n t m : ℕ) (hn : 2 * t + m = n) :
     realSchurBlockIndex n t m hn =
-      fun i ↦ if h : i.1 < 2 * t then ⟨i.1 / 2, by omega⟩ else ⟨t + (i.1 - 2 * t), by omega⟩ := by
+      fun i ↦ if h : i.val < 2 * t then ⟨i.val / 2, by omega⟩ else ⟨t +
+          (i.val - 2 * t), by omega⟩ := by
   rfl
 
 /-- Evaluation of `Matrix.realSchurBlockIndex` on the `2 × 2` block range `i.1 < 2 * t`. -/
 theorem realSchurBlockIndex_apply_of_lt (n t m : ℕ) (hn : 2 * t + m = n) (i : Fin n)
-    (hi : i.1 < 2 * t) :
-    realSchurBlockIndex n t m hn i = ⟨i.1 / 2, by omega⟩ := by
+    (hi : i.val < 2 * t) :
+    realSchurBlockIndex n t m hn i = ⟨i.val / 2, by omega⟩ := by
   dsimp only [realSchurBlockIndex]
   split_ifs
   rfl
 
 /-- Evaluation of `Matrix.realSchurBlockIndex` on the `1 × 1` block range `2 * t ≤ i.1`. -/
 theorem realSchurBlockIndex_apply_of_ge (n t m : ℕ) (hn : 2 * t + m = n) (i : Fin n)
-    (hi : 2 * t ≤ i.1) :
-    realSchurBlockIndex n t m hn i = ⟨t + (i.1 - 2 * t), by omega⟩ := by
+    (hi : 2 * t ≤ i.val) :
+    realSchurBlockIndex n t m hn i = ⟨t + (i.val - 2 * t), by omega⟩ := by
   dsimp only [realSchurBlockIndex]
   split_ifs
   · omega
@@ -132,7 +138,7 @@ theorem realSchurBlockIndex_apply_of_ge (n t m : ℕ) (hn : 2 * t + m = n) (i : 
 @[simp, grind =]
 theorem realSchurBlockIndex_two_mul_add (n t m : ℕ) (hn : 2 * t + m = n)
     (i : Fin t) (u : Fin 2) :
-    realSchurBlockIndex n t m hn ⟨2 * i.1 + u.1, by omega⟩ = ⟨i.1, by omega⟩ := by
+    realSchurBlockIndex n t m hn ⟨2 * i.val + u.val, by omega⟩ = ⟨i.val, by omega⟩ := by
   dsimp only [realSchurBlockIndex]
   split_ifs <;> ext <;> dsimp <;> omega
 
@@ -140,7 +146,7 @@ theorem realSchurBlockIndex_two_mul_add (n t m : ℕ) (hn : 2 * t + m = n)
 @[simp, grind =]
 theorem realSchurBlockIndex_two_mul_add_real (n t m : ℕ) (hn : 2 * t + m = n)
     (j : Fin m) :
-    realSchurBlockIndex n t m hn ⟨2 * t + j.1, by omega⟩ = ⟨t + j.1, by omega⟩ := by
+    realSchurBlockIndex n t m hn ⟨2 * t + j.val, by omega⟩ = ⟨t + j.val, by omega⟩ := by
   dsimp only [realSchurBlockIndex]
   split_ifs <;> ext <;> dsimp <;> omega
 
@@ -159,12 +165,12 @@ theorem monotone_realSchurBlockIndex (n t m : ℕ) (hn : 2 * t + m = n) :
 theorem surjective_realSchurBlockIndex (n t m : ℕ) (hn : 2 * t + m = n) :
     Function.Surjective (realSchurBlockIndex n t m hn) := by
   intro k
-  by_cases hk : k.1 < t
-  · let idx : Fin n := ⟨2 * k.1, by omega⟩
+  by_cases hk : k.val < t
+  · let idx : Fin n := ⟨2 * k.val, by omega⟩
     refine ⟨idx, ?_⟩
     rw [realSchurBlockIndex_apply_of_lt n t m hn idx (by dsimp [idx]; omega)]
     ext; dsimp [idx]; omega
-  · let idx : Fin n := ⟨2 * t + (k.1 - t), by omega⟩
+  · let idx : Fin n := ⟨2 * t + (k.val - t), by omega⟩
     refine ⟨idx, ?_⟩
     rw [realSchurBlockIndex_apply_of_ge n t m hn idx (by dsimp [idx]; omega)]
     ext; dsimp [idx]; omega
@@ -172,20 +178,22 @@ theorem surjective_realSchurBlockIndex (n t m : ℕ) (hn : 2 * t + m = n) :
 /-- The `i`-th `2 × 2` diagonal block (`i : Fin t`) of an `n × n` matrix (`2 * t + m = n`). -/
 def realSchurDiagBlock2 {n : ℕ} {R : Type*} (B : Matrix (Fin n) (Fin n) R) (t m : ℕ)
     (hn : 2 * t + m = n) (i : Fin t) : Matrix (Fin 2) (Fin 2) R :=
-  Matrix.of fun u v : Fin 2 ↦ B ⟨2 * i.1 + u.1, by omega⟩ ⟨2 * i.1 + v.1, by omega⟩
+  Matrix.of fun u v : Fin 2 ↦ B ⟨2 * i.val + u.val, by omega⟩ ⟨2 * i.val + v.val, by omega⟩
 
 /-- Definitional expansion of `Matrix.realSchurDiagBlock2`. -/
 theorem realSchurDiagBlock2_def {n : ℕ} {R : Type*} (B : Matrix (Fin n) (Fin n) R) (t m : ℕ)
     (hn : 2 * t + m = n) (i : Fin t) :
     realSchurDiagBlock2 B t m hn i =
-      Matrix.of fun u v : Fin 2 ↦ B ⟨2 * i.1 + u.1, by omega⟩ ⟨2 * i.1 + v.1, by omega⟩ := by
+      Matrix.of fun u v : Fin 2 ↦ B ⟨2 * i.val + u.val, by omega⟩ ⟨2 * i.val +
+          v.val, by omega⟩ := by
   rfl
 
 /-- Entrywise evaluation of `Matrix.realSchurDiagBlock2`. -/
 @[simp, grind =]
 theorem realSchurDiagBlock2_apply {n : ℕ} {R : Type*} (B : Matrix (Fin n) (Fin n) R) (t m : ℕ)
     (hn : 2 * t + m = n) (i : Fin t) (u v : Fin 2) :
-    realSchurDiagBlock2 B t m hn i u v = B ⟨2 * i.1 + u.1, by omega⟩ ⟨2 * i.1 + v.1, by omega⟩ := by
+    realSchurDiagBlock2 B t m hn i u v =
+        B ⟨2 * i.val + u.val, by omega⟩ ⟨2 * i.val + v.val, by omega⟩ := by
   rfl
 
 /-- Entrywise map commutes with `Matrix.realSchurDiagBlock2`. -/
@@ -199,12 +207,12 @@ theorem realSchurDiagBlock2_map {n : ℕ} {R S : Type*} (B : Matrix (Fin n) (Fin
 (`2 * t + m = n`). -/
 def realSchurDiagEntry1 {n : ℕ} {R : Type*} (B : Matrix (Fin n) (Fin n) R) (t m : ℕ)
     (hn : 2 * t + m = n) (j : Fin m) : R :=
-  B ⟨2 * t + j.1, by omega⟩ ⟨2 * t + j.1, by omega⟩
+  B ⟨2 * t + j.val, by omega⟩ ⟨2 * t + j.val, by omega⟩
 
 /-- Definitional expansion of `Matrix.realSchurDiagEntry1`. -/
 theorem realSchurDiagEntry1_def {n : ℕ} {R : Type*} (B : Matrix (Fin n) (Fin n) R) (t m : ℕ)
     (hn : 2 * t + m = n) (j : Fin m) :
-    realSchurDiagEntry1 B t m hn j = B ⟨2 * t + j.1, by omega⟩ ⟨2 * t + j.1, by omega⟩ := by
+    realSchurDiagEntry1 B t m hn j = B ⟨2 * t + j.val, by omega⟩ ⟨2 * t + j.val, by omega⟩ := by
   rfl
 
 /-- Entrywise map commutes with `Matrix.realSchurDiagEntry1`. -/
@@ -229,7 +237,7 @@ theorem BlockTriangular.charpoly_realSchur {n t m : ℕ} {R : Type*} [CommRing R
     B.charpoly =
       (∏ i : Fin t, (realSchurDiagBlock2 B t m hn i).charpoly) *
         (∏ j : Fin m, (X - C (realSchurDiagEntry1 B t m hn j))) := by
-  rw [hB.charpoly]
+  rw [hB.charpoly_eq]
   have himg : Finset.univ.image (realSchurBlockIndex n t m hn) = Finset.univ := by
     ext k
     simp only [Finset.mem_image, Finset.mem_univ, true_and, iff_true]
@@ -238,20 +246,20 @@ theorem BlockTriangular.charpoly_realSchur {n t m : ℕ} {R : Type*} [CommRing R
   congr 1
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
     let k₁ : Fin (t + m) := finSumFinEquiv (Sum.inl i)
-    have hk₁ : k₁ = ⟨i.1, by omega⟩ := by
+    have hk₁ : k₁ = ⟨i.val, by omega⟩ := by
       ext; simp [k₁, finSumFinEquiv_apply_left]
     have hfiber₁ : ∀ a : { a : Fin n // realSchurBlockIndex n t m hn a = k₁ },
-        2 * i.1 ≤ a.1.1 ∧ a.1.1 < 2 * i.1 + 2 := by
+        2 * i.val ≤ a.val.val ∧ a.val.val < 2 * i.val + 2 := by
       intro a
-      let aVal : Fin n := a.1
-      have ha : (realSchurBlockIndex n t m hn aVal).1 = i.1 := by
-        simpa [aVal, k₁, finSumFinEquiv_apply_left] using congrArg Fin.val a.2
+      let aVal : Fin n := a.val
+      have ha : (realSchurBlockIndex n t m hn aVal).val = i.val := by
+        simpa [aVal, k₁, finSumFinEquiv_apply_left] using congrArg Fin.val a.property
       dsimp only [realSchurBlockIndex] at ha
       split_ifs at ha with hlt <;> dsimp at ha <;> omega
     let e₁ : Fin 2 ≃ { a : Fin n // realSchurBlockIndex n t m hn a = k₁ } :=
-      { toFun := fun u ↦ ⟨⟨2 * i.1 + u.1, by omega⟩, by
+      { toFun := fun u ↦ ⟨⟨2 * i.val + u.val, by omega⟩, by
           rw [hk₁]; exact realSchurBlockIndex_two_mul_add n t m hn i u⟩
-        invFun := fun a ↦ ⟨a.1.1 - 2 * i.1, by have := (hfiber₁ a).2; omega⟩
+        invFun := fun a ↦ ⟨a.val.val - 2 * i.val, by have := (hfiber₁ a).2; omega⟩
         left_inv := fun u ↦ by ext; dsimp; omega
         right_inv := fun a ↦ by ext; dsimp; have := (hfiber₁ a).1; omega }
     have hsub : (B.toSquareBlock (realSchurBlockIndex n t m hn) k₁).reindex e₁.symm e₁.symm =
@@ -260,18 +268,18 @@ theorem BlockTriangular.charpoly_realSchur {n t m : ℕ} {R : Type*} [CommRing R
     rw [← Matrix.charpoly_reindex e₁.symm, hsub]
   · refine Finset.prod_congr rfl fun j _ ↦ ?_
     let k₂ : Fin (t + m) := finSumFinEquiv (Sum.inr j)
-    have hk₂ : k₂ = ⟨t + j.1, by omega⟩ := by
+    have hk₂ : k₂ = ⟨t + j.val, by omega⟩ := by
       ext; simp [k₂, finSumFinEquiv_apply_right]
     have hfiber₂ : ∀ a : { a : Fin n // realSchurBlockIndex n t m hn a = k₂ },
-        a.1.1 = 2 * t + j.1 := by
+        a.val.val = 2 * t + j.val := by
       intro a
-      let aVal : Fin n := a.1
-      have ha : (realSchurBlockIndex n t m hn aVal).1 = t + j.1 := by
-        simpa [aVal, k₂, finSumFinEquiv_apply_right] using congrArg Fin.val a.2
+      let aVal : Fin n := a.val
+      have ha : (realSchurBlockIndex n t m hn aVal).val = t + j.val := by
+        simpa [aVal, k₂, finSumFinEquiv_apply_right] using congrArg Fin.val a.property
       dsimp only [realSchurBlockIndex] at ha
       split_ifs at ha with hlt <;> dsimp at ha <;> omega
     let e₂ : Fin 1 ≃ { a : Fin n // realSchurBlockIndex n t m hn a = k₂ } :=
-      { toFun := fun _ ↦ ⟨⟨2 * t + j.1, by omega⟩, by
+      { toFun := fun _ ↦ ⟨⟨2 * t + j.val, by omega⟩, by
           rw [hk₂]; exact realSchurBlockIndex_two_mul_add_real n t m hn j⟩
         invFun := fun _ ↦ 0
         left_inv := fun u ↦ Fin.ext (by omega)
@@ -602,8 +610,8 @@ private lemma real_schur_step_two {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) {a 
       Q₁ ∈ orthogonalGroup (Fin n) ℝ ∧
       let B₁ := Q₁ᵀ * M * Q₁
       let B₀ : Matrix (Fin 2) (Fin 2) ℝ :=
-        Matrix.of fun u v : Fin 2 ↦ B₁ ⟨u.1, by omega⟩ ⟨v.1, by omega⟩
-      (∀ (i : Fin n) (u : Fin 2), 2 ≤ i.1 → B₁ i ⟨u.1, by omega⟩ = 0) ∧
+        Matrix.of fun u v : Fin 2 ↦ B₁ ⟨u.val, by omega⟩ ⟨v.val, by omega⟩
+      (∀ (i : Fin n) (u : Fin 2), 2 ≤ i.val → B₁ i ⟨u.val, by omega⟩ = 0) ∧
       IsSimilar B₀ (realModalBlock a b) ∧
       B₀.charpoly = (X - C a) ^ 2 + C (b ^ 2) := by
   let z : ℂ := (a : ℂ) + (b : ℂ) * Complex.I
@@ -740,7 +748,7 @@ private lemma real_schur_step_two {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) {a 
       conjTranspose_eq_transpose_of_trivial] using hU
   let B₁ : Matrix (Fin n) (Fin n) ℝ := Q₁ᵀ * M * Q₁
   let B₀ : Matrix (Fin 2) (Fin 2) ℝ :=
-    Matrix.of fun u v : Fin 2 ↦ B₁ ⟨u.1, by omega⟩ ⟨v.1, by omega⟩
+    Matrix.of fun u v : Fin 2 ↦ B₁ ⟨u.val, by omega⟩ ⟨v.val, by omega⟩
   have hux_eq : ux = ‖ux‖ • b_onb i₀ + (0 : ℝ) • b_onb i₁ := by
     rw [hb₀, zero_smul, add_zero, show q₀ = ‖ux‖⁻¹ • ux from rfl, smul_smul,
       mul_inv_cancel₀ hux_norm_ne, one_smul]
@@ -767,12 +775,12 @@ private lemma real_schur_step_two {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) {a 
     change M.toEuclideanLin (‖w‖⁻¹ • (uy - c₀ • q₀)) = _
     rw [map_smul, map_sub, map_smul, ← hb₀, hMuy, hMq₀]
     module
-  let e₂ : Fin 2 → EuclideanSpace ℝ (Fin n) := fun u ↦ b_onb ⟨u.1, by omega⟩
+  let e₂ : Fin 2 → EuclideanSpace ℝ (Fin n) := fun u ↦ b_onb ⟨u.val, by omega⟩
   have he₂_orth : ∀ u w' : Fin 2, ⟪e₂ u, e₂ w'⟫_ℝ = if u = w' then 1 else 0 := by
     intro u w'
     by_cases huw : u = w'
     · subst huw; simp [e₂, b_onb.orthonormal.1]
-    · have hne : (⟨u.1, by omega⟩ : Fin n) ≠ ⟨w'.1, by omega⟩ := fun h ↦
+    · have hne : (⟨u.val, by omega⟩ : Fin n) ≠ ⟨w'.val, by omega⟩ := fun h ↦
         huw (Fin.ext (Fin.mk.inj h))
       simp [e₂, huw, b_onb.orthonormal.2 hne]
   let f₂ : Fin 2 → EuclideanSpace ℝ (Fin n) := ![ux, uy]
@@ -801,7 +809,7 @@ private lemma real_schur_step_two {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) {a 
       refine Finset.sum_congr rfl fun w' _ ↦ ?_
       rw [map_smul, inner_smul_right, mul_comm (S w' v')]
       congr 1
-      exact (orthogonal_conj_apply M b_onb ⟨u.1, by omega⟩ ⟨w'.1, by omega⟩).symm
+      exact (orthogonal_conj_apply M b_onb ⟨u.val, by omega⟩ ⟨w'.val, by omega⟩).symm
     have h2 : ⟪e₂ u, M.toEuclideanLin (f₂ v')⟫_ℝ = (S * realModalBlock a b) u v' := by
       rw [hMf₂ v', inner_sum, Matrix.mul_apply]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -825,10 +833,10 @@ private lemma real_schur_step_two {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) {a 
     isSimilar_of_mul_eq_mul_of_isUnit_det hS_det hB₀S
   refine ⟨hn2, Q₁, hQ₁, ?_, hsim_B₀, hsim_B₀.charpoly_eq.trans (charpoly_realModalBlock a b)⟩
   intro i u hi2
-  change B₁ i ⟨u.1, by omega⟩ = 0
-  have hB₁_ik : B₁ i ⟨u.1, by omega⟩ =
-      ⟪b_onb i, M.toEuclideanLin (b_onb ⟨u.1, by omega⟩)⟫_ℝ :=
-    orthogonal_conj_apply M b_onb i ⟨u.1, by omega⟩
+  change B₁ i ⟨u.val, by omega⟩ = 0
+  have hB₁_ik : B₁ i ⟨u.val, by omega⟩ =
+      ⟪b_onb i, M.toEuclideanLin (b_onb ⟨u.val, by omega⟩)⟫_ℝ :=
+    orthogonal_conj_apply M b_onb i ⟨u.val, by omega⟩
   rw [hB₁_ik]
   have hi_ne₀ : i ≠ i₀ := fun h ↦ by subst h; simp [i₀] at hi2
   have hi_ne₁ : i ≠ i₁ := fun h ↦ by subst h; simp [i₁] at hi2
@@ -921,12 +929,12 @@ theorem exists_mem_orthogonalGroup_realSchur {n : ℕ} (M : Matrix (Fin n) (Fin 
       B.BlockTriangular (realSchurBlockIndex n LC.length LR.length hlen) ∧
       (∀ i : Fin LC.length,
         IsSimilar (realSchurDiagBlock2 B LC.length LR.length hlen i)
-          (realModalBlock LC[i.1].1 LC[i.1].2)) ∧
+          (realModalBlock LC[i.val].1 LC[i.val].2)) ∧
       (∀ i : Fin LC.length,
         (realSchurDiagBlock2 B LC.length LR.length hlen i).charpoly =
-          (X - C LC[i.1].1) ^ 2 + C (LC[i.1].2 ^ 2)) ∧
+          (X - C LC[i.val].1) ^ 2 + C (LC[i.val].2 ^ 2)) ∧
       (∀ j : Fin LR.length,
-        realSchurDiagEntry1 B LC.length LR.length hlen j = LR[j.1]) := by
+        realSchurDiagEntry1 B LC.length LR.length hlen j = LR[j.val]) := by
   induction LC generalizing n M with
   | nil =>
     have hlen : 2 * ([] : List (ℝ × ℝ)).length + LR.length = n :=
@@ -940,14 +948,14 @@ theorem exists_mem_orthogonalGroup_realSchur {n : ℕ} (M : Matrix (Fin n) (Fin 
       exists_mem_orthogonalGroup_block_isUpperTriangular_of_list_le_roots M (le_of_eq hreal.symm)
     refine ⟨Q, hQ, ?_, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i, ?_⟩
     · intro p q hpq
-      have hlt : q.1 < p.1 := by
+      have hlt : q.val < p.val := by
         simpa [realSchurBlockIndex] using hpq
       have hlen' : LR.length = n := by simpa using hlen
       exact (isLeadingBlockUpperTriangular_iff.mp htri) p q (by omega) hlt
     · intro j
       dsimp only [realSchurDiagEntry1]
-      have hj : (2 * ([] : List (ℝ × ℝ)).length + j.1) < LR.length := by simp
-      simpa using hdiag ⟨2 * ([] : List (ℝ × ℝ)).length + j.1, by omega⟩ hj
+      have hj : (2 * ([] : List (ℝ × ℝ)).length + j.val) < LR.length := by simp
+      simpa using hdiag ⟨2 * ([] : List (ℝ × ℝ)).length + j.val, by omega⟩ hj
   | cons p LC' ih =>
     rcases p with ⟨a, b⟩
     have hlen : 2 * ((a, b) :: LC').length + LR.length = n :=
@@ -960,14 +968,14 @@ theorem exists_mem_orthogonalGroup_realSchur {n : ℕ} (M : Matrix (Fin n) (Fin 
     obtain ⟨hn2, Q₁, hQ₁, hB₁_zero, hB₀_sim, hB₀_char⟩ := real_schur_step_two M hb hmem
     let B₁ : Matrix (Fin n) (Fin n) ℝ := Q₁ᵀ * M * Q₁
     let B₀ : Matrix (Fin 2) (Fin 2) ℝ :=
-      Matrix.of fun u v : Fin 2 ↦ B₁ ⟨u.1, by omega⟩ ⟨v.1, by omega⟩
+      Matrix.of fun u v : Fin 2 ↦ B₁ ⟨u.val, by omega⟩ ⟨v.val, by omega⟩
     have hB₀_char' : B₀.charpoly = (X - C a) ^ 2 + C (b ^ 2) := hB₀_char
     let d : ℕ := 2 * LC'.length + LR.length
     have h2d : 2 + d = n := by dsimp only [d]; simp at hlen; omega
     let e : Fin 2 ⊕ Fin d ≃ Fin n := finSumFinEquiv.trans (finCongr h2d)
-    have he_inl (u : Fin 2) : e (Sum.inl u) = ⟨u.1, by omega⟩ := by
+    have he_inl (u : Fin 2) : e (Sum.inl u) = ⟨u.val, by omega⟩ := by
       ext; simp [e, finSumFinEquiv_apply_left]
-    have he_inr (r : Fin d) : e (Sum.inr r) = ⟨2 + r.1, by omega⟩ := by
+    have he_inr (r : Fin d) : e (Sum.inr r) = ⟨2 + r.val, by omega⟩ := by
       ext; simp [e, finSumFinEquiv_apply_right]
     let M₁ : Matrix (Fin d) (Fin d) ℝ := B₁.submatrix (e ∘ Sum.inr) (e ∘ Sum.inr)
     have hB₁_sub : B₁.submatrix e e =
@@ -977,7 +985,7 @@ theorem exists_mem_orthogonalGroup_realSchur {n : ℕ} (M : Matrix (Fin n) (Fin 
       · simp [he_inl, he_inr]
       · simp only [submatrix_apply, fromBlocks_apply₂₁, Matrix.zero_apply]
         rw [he_inr, he_inl]
-        exact hB₁_zero ⟨2 + r.1, by omega⟩ v (by dsimp; omega)
+        exact hB₁_zero ⟨2 + r.val, by omega⟩ v (by dsimp; omega)
       · simp [M₁]
     have hM_char : M.charpoly = B₀.charpoly * M₁.charpoly := by
       rw [← charpoly_conj_orthogonal hQ₁ M]
@@ -1029,43 +1037,43 @@ theorem exists_mem_orthogonalGroup_realSchur {n : ℕ} (M : Matrix (Fin n) (Fin 
     refine ⟨Q₁ * Q_ext, Submonoid.mul_mem _ hQ₁ hQ_ext, ?_, ?_, ?_, ?_⟩
     · intro p q hpq
       change B p q = 0
-      by_cases hq2 : q.1 < 2
-      · have hq_idx : (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen q).1 = 0 := by
+      by_cases hq2 : q.val < 2
+      · have hq_idx : (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen q).val = 0 := by
           rw [realSchurBlockIndex_apply_of_lt _ _ _ _ q (by simp; omega)]
           dsimp; omega
-        have hp_not_lt : ¬ p.1 < 2 := by
+        have hp_not_lt : ¬ p.val < 2 := by
           intro hp2
           have hp_idx :
-              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen p).1 = 0 := by
+              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen p).val = 0 := by
             rw [realSchurBlockIndex_apply_of_lt _ _ _ _ p (by simp; omega)]
             dsimp; omega
-          have hlt : (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen q).1 <
-              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen p).1 := hpq
+          have hlt : (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen q).val <
+              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen p).val := hpq
           omega
-        have hp_eq : p = e (Sum.inr ⟨p.1 - 2, by omega⟩) := by
+        have hp_eq : p = e (Sum.inr ⟨p.val - 2, by omega⟩) := by
           rw [he_inr]; ext; dsimp; omega
-        have hq_eq : q = e (Sum.inl ⟨q.1, hq2⟩) := by
+        have hq_eq : q = e (Sum.inl ⟨q.val, hq2⟩) := by
           rw [he_inl]
         rw [hp_eq, hq_eq]
         exact hB_inr_inl _ _
-      · have hp_not_lt : ¬ p.1 < 2 := by
+      · have hp_not_lt : ¬ p.val < 2 := by
           intro hp2
           have hp_idx :
-              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen p).1 = 0 := by
+              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen p).val = 0 := by
             rw [realSchurBlockIndex_apply_of_lt _ _ _ _ p (by simp; omega)]
             dsimp; omega
-          have hlt : (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen q).1 <
-              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen p).1 := hpq
+          have hlt : (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen q).val <
+              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen p).val := hpq
           omega
-        let p' : Fin d := ⟨p.1 - 2, by omega⟩
-        let q' : Fin d := ⟨q.1 - 2, by omega⟩
+        let p' : Fin d := ⟨p.val - 2, by omega⟩
+        let q' : Fin d := ⟨q.val - 2, by omega⟩
         have hp_eq : p = e (Sum.inr p') := by rw [he_inr]; ext; dsimp [p']; omega
         have hq_eq : q = e (Sum.inr q') := by rw [he_inr]; ext; dsimp [q']; omega
-        have h_idx_shift (x : Fin n) (hx2 : ¬ x.1 < 2) :
-            (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen x).1 =
-              (realSchurBlockIndex d LC'.length LR.length hlen' ⟨x.1 - 2, by omega⟩).1 + 1 := by
-          let x' : Fin d := ⟨x.1 - 2, by omega⟩
-          by_cases hlt : x'.1 < 2 * LC'.length
+        have h_idx_shift (x : Fin n) (hx2 : ¬ x.val < 2) :
+            (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen x).val =
+              (realSchurBlockIndex d LC'.length LR.length hlen' ⟨x.val - 2, by omega⟩).val + 1 := by
+          let x' : Fin d := ⟨x.val - 2, by omega⟩
+          by_cases hlt : x'.val < 2 * LC'.length
           · rw [realSchurBlockIndex_apply_of_lt _ _ _ _ x (by simp; dsimp [x'] at hlt; omega),
               realSchurBlockIndex_apply_of_lt _ _ _ _ x' hlt]
             dsimp [x']; omega
@@ -1076,12 +1084,12 @@ theorem exists_mem_orthogonalGroup_realSchur {n : ℕ} (M : Matrix (Fin n) (Fin 
         have hpq' : realSchurBlockIndex d LC'.length LR.length hlen' q' <
             realSchurBlockIndex d LC'.length LR.length hlen' p' := by
           have hp_step :
-              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen p).1 =
-                (realSchurBlockIndex d LC'.length LR.length hlen' p').1 + 1 :=
+              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen p).val =
+                (realSchurBlockIndex d LC'.length LR.length hlen' p').val + 1 :=
             h_idx_shift p hp_not_lt
           have hq_step :
-              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen q).1 =
-                (realSchurBlockIndex d LC'.length LR.length hlen' q').1 + 1 :=
+              (realSchurBlockIndex n ((a, b) :: LC').length LR.length hlen q).val =
+                (realSchurBlockIndex d LC'.length LR.length hlen' q').val + 1 :=
             h_idx_shift q hq2
           rw [Fin.lt_def] at hpq ⊢
           omega
@@ -1092,9 +1100,9 @@ theorem exists_mem_orthogonalGroup_realSchur {n : ℕ} (M : Matrix (Fin n) (Fin 
       | zero =>
         have hblk : realSchurDiagBlock2 B ((a, b) :: LC').length LR.length hlen 0 = B₀ := by
           ext u v
-          have hu : (⟨2 * (0 : Fin ((a, b) :: LC').length).1 + u.1, by omega⟩ : Fin n) =
+          have hu : (⟨2 * (0 : Fin ((a, b) :: LC').length).val + u.val, by omega⟩ : Fin n) =
               e (Sum.inl u) := by rw [he_inl]; ext; dsimp; omega
-          have hv : (⟨2 * (0 : Fin ((a, b) :: LC').length).1 + v.1, by omega⟩ : Fin n) =
+          have hv : (⟨2 * (0 : Fin ((a, b) :: LC').length).val + v.val, by omega⟩ : Fin n) =
               e (Sum.inl v) := by rw [he_inl]; ext; dsimp; omega
           simp only [realSchurDiagBlock2_apply, hu, hv]
           simpa using congrFun (congrFun hB_sub (Sum.inl u)) (Sum.inl v)
@@ -1106,17 +1114,17 @@ theorem exists_mem_orthogonalGroup_realSchur {n : ℕ} (M : Matrix (Fin n) (Fin 
         have hblk : realSchurDiagBlock2 B ((a, b) :: LC').length LR.length hlen i'.succ =
             realSchurDiagBlock2 (Q₂ᵀ * M₁ * Q₂) LC'.length LR.length hlen' i' := by
           ext u v
-          have hu : (⟨2 * i'.succ.1 + u.1, by omega⟩ : Fin n) =
-              e (Sum.inr ⟨2 * i'.1 + u.1, by omega⟩) := by
+          have hu : (⟨2 * i'.succ.val + u.val, by omega⟩ : Fin n) =
+              e (Sum.inr ⟨2 * i'.val + u.val, by omega⟩) := by
             rw [he_inr]; ext; dsimp; omega
-          have hv : (⟨2 * i'.succ.1 + v.1, by omega⟩ : Fin n) =
-              e (Sum.inr ⟨2 * i'.1 + v.1, by omega⟩) := by
+          have hv : (⟨2 * i'.succ.val + v.val, by omega⟩ : Fin n) =
+              e (Sum.inr ⟨2 * i'.val + v.val, by omega⟩) := by
             rw [he_inr]; ext; dsimp; omega
           simp only [realSchurDiagBlock2_apply, hu, hv]
-          simpa using congrFun (congrFun hB_sub (Sum.inr ⟨2 * i'.1 + u.1, by omega⟩))
-            (Sum.inr ⟨2 * i'.1 + v.1, by omega⟩)
+          simpa using congrFun (congrFun hB_sub (Sum.inr ⟨2 * i'.val + u.val, by omega⟩))
+            (Sum.inr ⟨2 * i'.val + v.val, by omega⟩)
         change IsSimilar (realSchurDiagBlock2 B ((a, b) :: LC').length LR.length hlen i'.succ)
-          (realModalBlock LC'[i'.1].1 LC'[i'.1].2)
+          (realModalBlock LC'[i'.val].1 LC'[i'.val].2)
         rw [hblk]
         exact hB₂_sim i'
     · intro i
@@ -1124,9 +1132,9 @@ theorem exists_mem_orthogonalGroup_realSchur {n : ℕ} (M : Matrix (Fin n) (Fin 
       | zero =>
         have hblk : realSchurDiagBlock2 B ((a, b) :: LC').length LR.length hlen 0 = B₀ := by
           ext u v
-          have hu : (⟨2 * (0 : Fin ((a, b) :: LC').length).1 + u.1, by omega⟩ : Fin n) =
+          have hu : (⟨2 * (0 : Fin ((a, b) :: LC').length).val + u.val, by omega⟩ : Fin n) =
               e (Sum.inl u) := by rw [he_inl]; ext; dsimp; omega
-          have hv : (⟨2 * (0 : Fin ((a, b) :: LC').length).1 + v.1, by omega⟩ : Fin n) =
+          have hv : (⟨2 * (0 : Fin ((a, b) :: LC').length).val + v.val, by omega⟩ : Fin n) =
               e (Sum.inl v) := by rw [he_inl]; ext; dsimp; omega
           simp only [realSchurDiagBlock2_apply, hu, hv]
           simpa using congrFun (congrFun hB_sub (Sum.inl u)) (Sum.inl v)
@@ -1138,27 +1146,27 @@ theorem exists_mem_orthogonalGroup_realSchur {n : ℕ} (M : Matrix (Fin n) (Fin 
         have hblk : realSchurDiagBlock2 B ((a, b) :: LC').length LR.length hlen i'.succ =
             realSchurDiagBlock2 (Q₂ᵀ * M₁ * Q₂) LC'.length LR.length hlen' i' := by
           ext u v
-          have hu : (⟨2 * i'.succ.1 + u.1, by omega⟩ : Fin n) =
-              e (Sum.inr ⟨2 * i'.1 + u.1, by omega⟩) := by
+          have hu : (⟨2 * i'.succ.val + u.val, by omega⟩ : Fin n) =
+              e (Sum.inr ⟨2 * i'.val + u.val, by omega⟩) := by
             rw [he_inr]; ext; dsimp; omega
-          have hv : (⟨2 * i'.succ.1 + v.1, by omega⟩ : Fin n) =
-              e (Sum.inr ⟨2 * i'.1 + v.1, by omega⟩) := by
+          have hv : (⟨2 * i'.succ.val + v.val, by omega⟩ : Fin n) =
+              e (Sum.inr ⟨2 * i'.val + v.val, by omega⟩) := by
             rw [he_inr]; ext; dsimp; omega
           simp only [realSchurDiagBlock2_apply, hu, hv]
-          simpa using congrFun (congrFun hB_sub (Sum.inr ⟨2 * i'.1 + u.1, by omega⟩))
-            (Sum.inr ⟨2 * i'.1 + v.1, by omega⟩)
+          simpa using congrFun (congrFun hB_sub (Sum.inr ⟨2 * i'.val + u.val, by omega⟩))
+            (Sum.inr ⟨2 * i'.val + v.val, by omega⟩)
         change (realSchurDiagBlock2 B ((a, b) :: LC').length LR.length hlen i'.succ).charpoly =
-          (X - C LC'[i'.1].1) ^ 2 + C (LC'[i'.1].2 ^ 2)
+          (X - C LC'[i'.val].1) ^ 2 + C (LC'[i'.val].2 ^ 2)
         rw [hblk]
         exact hB₂_char i'
     · intro j
-      have hj : (⟨2 * ((a, b) :: LC').length + j.1, by omega⟩ : Fin n) =
-          e (Sum.inr ⟨2 * LC'.length + j.1, by omega⟩) := by
+      have hj : (⟨2 * ((a, b) :: LC').length + j.val, by omega⟩ : Fin n) =
+          e (Sum.inr ⟨2 * LC'.length + j.val, by omega⟩) := by
         rw [he_inr]; ext; dsimp; omega
-      change realSchurDiagEntry1 B ((a, b) :: LC').length LR.length hlen j = LR[j.1]
+      change realSchurDiagEntry1 B ((a, b) :: LC').length LR.length hlen j = LR[j.val]
       simp only [realSchurDiagEntry1_def, hj]
-      have hval := congrFun (congrFun hB_sub (Sum.inr ⟨2 * LC'.length + j.1, by omega⟩))
-        (Sum.inr ⟨2 * LC'.length + j.1, by omega⟩)
+      have hval := congrFun (congrFun hB_sub (Sum.inr ⟨2 * LC'.length + j.val, by omega⟩))
+        (Sum.inr ⟨2 * LC'.length + j.val, by omega⟩)
       simp only [submatrix_apply, fromBlocks_apply₂₂] at hval
       rw [hval]
       exact hB₂_diag j
@@ -1180,12 +1188,12 @@ theorem exists_mem_orthogonalGroup_realSchur_of_matrix {n : ℕ}
       B.BlockTriangular (realSchurBlockIndex n LC.length LR.length hlen) ∧
       (∀ i : Fin LC.length,
         IsSimilar (realSchurDiagBlock2 B LC.length LR.length hlen i)
-          (realModalBlock LC[i.1].1 LC[i.1].2)) ∧
+          (realModalBlock LC[i.val].1 LC[i.val].2)) ∧
       (∀ i : Fin LC.length,
         (realSchurDiagBlock2 B LC.length LR.length hlen i).charpoly =
-          (X - C LC[i.1].1) ^ 2 + C (LC[i.1].2 ^ 2)) ∧
+          (X - C LC[i.val].1) ^ 2 + C (LC[i.val].2 ^ 2)) ∧
       (∀ j : Fin LR.length,
-        realSchurDiagEntry1 B LC.length LR.length hlen j = LR[j.1]) := by
+        realSchurDiagEntry1 B LC.length LR.length hlen j = LR[j.val]) := by
   obtain ⟨LC, LR, hLC, hroots⟩ := exists_conjugate_pair_lists_roots_charpoly_complex M
   have hlen : 2 * LC.length + LR.length = n :=
     two_mul_length_add_length_eq_of_roots_charpoly_eq hroots

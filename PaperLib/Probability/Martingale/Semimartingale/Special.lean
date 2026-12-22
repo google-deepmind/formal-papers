@@ -10,7 +10,9 @@ import PaperLib.Probability.StochasticCalculus.ItoIntegral.DoobMaximal
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.QuadraticVariation.Uniqueness
 import TauCeti.Probability.BrownianMotion.Martingale
-import TauCeti.Probability.BrownianMotion.QuadraticVariation
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Basic
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Directional
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Uniform
 import TauCeti.Probability.Martingale.Local.Congruence
 import TauCeti.Probability.Process.ExitExhaustion
 import TauCeti.Probability.Process.HittingTime
@@ -32,8 +34,7 @@ positive and negative witnesses.
 * `PaperLib.ProbabilityTheory.IsSpecialSemimartingaleDecomp`,
   `PaperLib.ProbabilityTheory.IsL2SpecialSemimartingaleDecomp`,
   `PaperLib.ProbabilityTheory.isSpecialSemimartingaleDecomp_of_isL2`, projections, and closure.
-* `PaperLib.ProbabilityTheory.IsPredictableDiscrete`,
-  `PaperLib.ProbabilityTheory.ae_eq_zero_of_martingale_of_isPredictableDiscrete`,
+* `PaperLib.ProbabilityTheory.ae_eq_of_discrete_semimartingale_decomp`,
   `PaperLib.ProbabilityTheory.ae_eq_zero_of_locally_martingale_of_continuous_bv_Icc`,
   `PaperLib.ProbabilityTheory.ae_eq_of_isSpecialSemimartingaleDecomp_of_martingale`,
   `PaperLib.ProbabilityTheory.ae_eq_of_isSpecialSemimartingaleDecomp_of_continuous`.
@@ -46,7 +47,7 @@ positive and negative witnesses.
 * `PaperLib.ProbabilityTheory.exists_nontrivial_isL2SpecialSemimartingaleDecomp`,
   `PaperLib.ProbabilityTheory.exists_nontrivial_active_isL2SpecialSemimartingaleDecomp`,
   `PaperLib.ProbabilityTheory.exists_nontrivial_isSpecialSemimartingaleDecomp_not_isL2`,
-  `PaperLib.ProbabilityTheory.exists_nontrivial_martingale_not_isPredictableDiscrete`.
+  `PaperLib.ProbabilityTheory.exists_nontrivial_martingale_not_isStronglyPredictable`.
 -/
 
 public section
@@ -481,41 +482,6 @@ end SpecialSemimartingaleDecomp
 section DiscretePredictableVanishing
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω}
 
-/-- Discrete-time predictability of `M : ℕ → Ω → E` relative to `ℱ : Filtration ℕ mΩ`. -/
-@[expose] def IsPredictableDiscrete [TopologicalSpace E] (ℱ : Filtration ℕ mΩ)
-    (M : ℕ → Ω → E) : Prop :=
-  StronglyMeasurable[ℱ 0] (M 0) ∧ ∀ n, StronglyMeasurable[ℱ n] (M (n + 1))
-
-@[grind =]
-theorem isPredictableDiscrete_iff [TopologicalSpace E] {ℱ : Filtration ℕ mΩ} {M : ℕ → Ω → E} :
-    IsPredictableDiscrete ℱ M ↔
-      StronglyMeasurable[ℱ 0] (M 0) ∧ ∀ n, StronglyMeasurable[ℱ n] (M (n + 1)) := Iff.rfl
-
-/-- `IsPredictableDiscrete` is equivalent to Mathlib's `IsStronglyPredictable` on `ℕ`. -/
-theorem isPredictableDiscrete_iff_isStronglyPredictable [TopologicalSpace E]
-    {ℱ : Filtration ℕ mΩ} {M : ℕ → Ω → E} :
-    IsPredictableDiscrete ℱ M ↔ IsStronglyPredictable ℱ M :=
-  (MeasureTheory.IsStronglyPredictable.iff_measurable_add_one).symm
-
-/-- Any constant discrete-time process is predictable. -/
-theorem isPredictableDiscrete_const [TopologicalSpace E] (ℱ : Filtration ℕ mΩ) (c : E) :
-    IsPredictableDiscrete ℱ (fun _ _ ↦ c) :=
-  ⟨stronglyMeasurable_const, fun _ ↦ stronglyMeasurable_const⟩
-
-/-- Every discrete predictable process is strongly adapted. -/
-theorem IsPredictableDiscrete.stronglyAdapted [TopologicalSpace E] {ℱ : Filtration ℕ mΩ}
-    {M : ℕ → Ω → E} (hM : IsPredictableDiscrete ℱ M) : StronglyAdapted ℱ M
-  | 0 => hM.1
-  | n + 1 => (hM.2 n).mono (ℱ.mono (Nat.le_succ n))
-
-/-- **Discrete-time predictable martingale vanishing**: every predictable `(ℱ, P)`-martingale
-started at `0` vanishes `P`-almost surely at every step `n`. -/
-theorem ae_eq_zero_of_martingale_of_isPredictableDiscrete
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {ℱ : Filtration ℕ mΩ} {P : Measure Ω} [SigmaFiniteFiltration P ℱ] {M : ℕ → Ω → E}
-    (hM : Martingale M ℱ P) (hpred : IsPredictableDiscrete ℱ M) (hM0 : M 0 =ᵐ[P] 0) (n : ℕ) :
-    M n =ᵐ[P] 0 := (hM.eq_zero_of_predictable hpred.2 n).trans hM0
-
 /-- **Uniqueness of discrete-time Doob–Meyer decompositions**. -/
 theorem ae_eq_of_discrete_semimartingale_decomp
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -523,7 +489,7 @@ theorem ae_eq_of_discrete_semimartingale_decomp
     {X : ℕ → Ω → E} {X₀ X₀' : Ω → E} {M₁ M₂ A₁ A₂ : ℕ → Ω → E}
     (hM₁ : Martingale M₁ ℱ P) (hM₂ : Martingale M₂ ℱ P)
     (hM₁_zero : M₁ 0 =ᵐ[P] 0) (hM₂_zero : M₂ 0 =ᵐ[P] 0)
-    (hA₁ : IsPredictableDiscrete ℱ A₁) (hA₂ : IsPredictableDiscrete ℱ A₂)
+    (hA₁ : IsStronglyPredictable ℱ A₁) (hA₂ : IsStronglyPredictable ℱ A₂)
     (hA₁_zero : A₁ 0 =ᵐ[P] 0) (hA₂_zero : A₂ 0 =ᵐ[P] 0)
     (hX₁ : ∀ n, X n =ᵐ[P] fun ω ↦ X₀ ω + M₁ n ω + A₁ n ω)
     (hX₂ : ∀ n, X n =ᵐ[P] fun ω ↦ X₀' ω + M₂ n ω + A₂ n ω) :
@@ -539,11 +505,13 @@ theorem ae_eq_of_discrete_semimartingale_decomp
     have h12 : X₀ ω + M₁ n ω + A₁ n ω = X₀' ω + M₂ n ω + A₂ n ω := h1.symm.trans h2
     rw [h0, add_assoc, add_assoc] at h12
     exact sub_eq_sub_iff_add_eq_add.mpr ((add_left_cancel h12).trans (add_comm _ _))
-  have hB_pred : IsPredictableDiscrete ℱ (A₂ - A₁) :=
-    ⟨hA₂.1.sub hA₁.1, fun n ↦ (hA₂.2 n).sub (hA₁.2 n)⟩
-  have hB_vanish := ae_eq_zero_of_martingale_of_isPredictableDiscrete
-    ((hM₁.sub hM₂).congr hB_pred.stronglyAdapted hD_eq) hB_pred
-    (by filter_upwards [hA₁_zero, hA₂_zero] with ω h1 h2; simp [Pi.sub_apply, h1, h2])
+  have hB_pred : IsStronglyPredictable ℱ (A₂ - A₁) :=
+    IsStronglyPredictable.of_measurable_add_one
+      ((hA₂.stronglyAdapted 0).sub (hA₁.stronglyAdapted 0))
+      (fun n ↦ (hA₂.measurable_add_one n).sub (hA₁.measurable_add_one n))
+  have hB_vanish (n : ℕ) : (A₂ - A₁) n =ᵐ[P] 0 :=
+    (((hM₁.sub hM₂).congr hB_pred.stronglyAdapted hD_eq).eq_zero_of_predictable' hB_pred n).trans
+      (by filter_upwards [hA₁_zero, hA₂_zero] with ω h1 h2; simp [Pi.sub_apply, h1, h2])
   refine ⟨hinit, fun n ↦ ?_, fun n ↦ ?_⟩
   · filter_upwards [hD_eq n, hB_vanish n] with ω hd hb; exact sub_eq_zero.mp (hd.trans hb)
   · filter_upwards [hB_vanish n] with ω hb; exact (sub_eq_zero.mp hb).symm
@@ -676,8 +644,9 @@ variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω}
 
 private lemma bddAbove_image_Icc_of_continuousOn {T : ℝ≥0} {g : ℝ≥0 → ℝ}
     (hg : ContinuousOn g (Set.Icc 0 T)) : BddAbove (g '' Set.Icc 0 T) := by
-  rw [show g '' Set.Icc 0 T = (fun t : Set.Icc (0 : ℝ≥0) T ↦ g t.1) '' Set.univ by ext y; simp]
-  exact (isCompact_univ.image (hg.comp_continuous continuous_subtype_val fun t ↦ t.2)).bddAbove
+  rw [show g '' Set.Icc 0 T = (fun t : Set.Icc (0 : ℝ≥0) T ↦ g t.val) '' Set.univ by ext y; simp]
+  exact (isCompact_univ.image
+    (hg.comp_continuous continuous_subtypeVal fun t ↦ t.property)).bddAbove
 
 private lemma aestronglyMeasurable_sSup_Icc {P : Measure Ω} (T : ℝ≥0)
     {f : ℝ≥0 → Ω → ℝ} (hf_aem : ∀ t ∈ Set.Icc 0 T, AEMeasurable (f t) P)
@@ -690,32 +659,34 @@ private lemma aestronglyMeasurable_sSup_Icc {P : Measure Ω} (T : ℝ≥0)
   have : Nonempty (Set.Icc (0 : ℝ≥0) T) := ⟨⟨0, le_rfl, zero_le⟩⟩
   have : Nonempty D := hDd.nonempty.to_subtype
   have hsup_eq : (fun ω ↦ ENNReal.ofReal (S ω)) =ᵐ[P]
-      fun ω ↦ ⨆ d : D, ENNReal.ofReal (f d.1.1 ω) := by
+      fun ω ↦ ⨆ d : D, ENNReal.ofReal (f d.val.val ω) := by
     filter_upwards [hf_cont, hf_nn] with ω hω h0
-    let g : Set.Icc (0 : ℝ≥0) T → ℝ := fun t ↦ f t.1 ω
+    let g : Set.Icc (0 : ℝ≥0) T → ℝ := fun t ↦ f t.val ω
     have hbdd := bddAbove_image_Icc_of_continuousOn hω
-    have hbdd_D : BddAbove (Set.range fun d : D ↦ g d.1) :=
-      let ⟨M, hM⟩ := hbdd; ⟨M, by rintro _ ⟨d, rfl⟩; exact hM ⟨d.1.1, d.1.2, rfl⟩⟩
-    have hs_eq : S ω = ⨆ d : D, g d.1 := le_antisymm
+    have hbdd_D : BddAbove (Set.range fun d : D ↦ g d.val) :=
+      let ⟨M, hM⟩ := hbdd; ⟨M, by rintro _ ⟨d, rfl⟩; exact hM ⟨d.val.val, d.val.property, rfl⟩⟩
+    have hs_eq : S ω = ⨆ d : D, g d.val := le_antisymm
       (csSup_le ⟨f 0 ω, 0, ⟨le_rfl, zero_le⟩, rfl⟩ fun _ ⟨t, ht, htx⟩ ↦
         htx ▸ isClosed_Iic.closure_subset_iff.mpr
           (by rintro _ ⟨d, hd, rfl⟩; exact le_ciSup hbdd_D ⟨d, hd⟩)
           (image_closure_subset_closure_image
-            (hω.comp_continuous continuous_subtype_val fun u ↦ u.2)
+            (hω.comp_continuous continuous_subtypeVal fun u ↦ u.property)
             ⟨⟨t, ht⟩, by rw [hDd.closure_eq]; exact Set.mem_univ _, rfl⟩))
-      (ciSup_le fun d ↦ le_csSup hbdd ⟨d.1.1, d.1.2, rfl⟩)
-    have htop : (⨆ e : D, ENNReal.ofReal (g e.1)) ≠ ∞ :=
+      (ciSup_le fun d ↦ le_csSup hbdd ⟨d.val.val, d.val.property, rfl⟩)
+    have htop : (⨆ e : D, ENNReal.ofReal (g e.val)) ≠ ∞ :=
       ne_top_of_le_ne_top (b := ENNReal.ofReal (S ω)) ENNReal.ofReal_ne_top
-        (iSup_le fun e : D ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨e.1.1, e.1.2, rfl⟩))
+        (iSup_le fun e : D ↦ ENNReal.ofReal_le_ofReal
+          (le_csSup hbdd ⟨e.val.val, e.val.property, rfl⟩))
     refine le_antisymm ?_
-      (iSup_le fun d : D ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.1.1, d.1.2, rfl⟩))
+      (iSup_le fun d : D ↦ ENNReal.ofReal_le_ofReal
+        (le_csSup hbdd ⟨d.val.val, d.val.property, rfl⟩))
     rw [hs_eq, ENNReal.ofReal_le_iff_le_toReal htop]
     refine ciSup_le fun d : D ↦ ?_
-    have hgd : 0 ≤ g d.1 := h0 d.1.1 d.1.2
+    have hgd : 0 ≤ g d.val := h0 d.val.val d.val.property
     rw [← ENNReal.toReal_ofReal hgd]
-    exact ENNReal.toReal_mono htop (le_iSup (fun e : D ↦ ENNReal.ofReal (g e.1)) d)
+    exact ENNReal.toReal_mono htop (le_iSup (fun e : D ↦ ENNReal.ofReal (g e.val)) d)
   have hm_ofReal := (AEMeasurable.iSup fun d : D ↦
-    (hf_aem d.1.1 d.1.2).ennreal_ofReal).congr hsup_eq.symm
+    (hf_aem d.val.val d.val.property).ennreal_ofReal).congr hsup_eq.symm
   exact (hm_ofReal.ennreal_toReal.congr (by
     filter_upwards [hf_cont, hf_nn] with ω hω h0
     exact ENNReal.toReal_ofReal ((h0 0 ⟨le_rfl, zero_le⟩).trans
@@ -829,7 +800,8 @@ theorem integral_sSup_sum_sq_Icc_le_of_isL2SpecialSemimartingaleDecomp [Fintype 
 theorem isStoppingTime_hittingAfter_sum_sq [Fintype ι] {ℱ : Filtration ℝ≥0 mΩ}
     {X : ι → ℝ≥0 → Ω → ℝ} (hX : ∀ i, StronglyAdapted ℱ (X i))
     (hc : ∀ i, ∀ ω, Continuous (fun t ↦ X i t ω)) (c : ℝ) :
-    IsStoppingTime ℱ (hittingAfter (fun t ω ↦ ∑ i, (X i t ω) ^ 2) (Set.Ici (c ^ 2)) 0) :=
+    IsStoppingTime ℱ
+      (fun ω ↦ Function.hittingAfter (fun t ↦ ∑ i, (X i t ω) ^ 2) (Set.Ici (c ^ 2)) 0) :=
   (show StronglyAdapted ℱ (fun t ω ↦ ∑ i, (X i t ω) ^ 2) from
     fun t ↦ Finset.stronglyMeasurable_fun_sum _ fun i _ ↦ (hX i t).pow 2
     ).adapted.isStoppingTime_hittingAfter_of_isClosed
@@ -838,16 +810,16 @@ theorem isStoppingTime_hittingAfter_sum_sq [Fintype ι] {ℱ : Filtration ℝ≥
 private lemma sum_sq_lt_of_lt_hittingAfter [Fintype ι] {X : ι → ℝ≥0 → Ω → ℝ} (c : ℝ)
     {t : ℝ≥0} {ω : Ω}
     (ht : (t : WithTop ℝ≥0) <
-      hittingAfter (fun s ω' ↦ ∑ i, (X i s ω') ^ 2) (Set.Ici (c ^ 2)) 0 ω) :
+      Function.hittingAfter (fun s ↦ ∑ i, (X i s ω) ^ 2) (Set.Ici (c ^ 2)) 0) :
     ∑ i, (X i t ω) ^ 2 < c ^ 2 := by
-  simpa only [Set.mem_Ici, not_le] using notMem_of_lt_hittingAfter ht zero_le
+  simpa only [Set.mem_Ici, not_le] using Function.notMem_of_lt_hittingAfter zero_le ht
 
 /-- Up to and including the closed exit time, a continuous path started inside the `c`-ball
 satisfies `∑ i, (X i t ω) ^ 2 ≤ c ^ 2`. -/
 theorem sum_sq_le_of_le_hittingAfter [Fintype ι] {X : ι → ℝ≥0 → Ω → ℝ} {c : ℝ} {t : ℝ≥0}
     {ω : Ω} (hc : ∀ i, Continuous (fun s ↦ X i s ω)) (h0 : ∑ i, (X i 0 ω) ^ 2 ≤ c ^ 2)
     (ht : (t : WithTop ℝ≥0) ≤
-      hittingAfter (fun s ω' ↦ ∑ i, (X i s ω') ^ 2) (Set.Ici (c ^ 2)) 0 ω) :
+      Function.hittingAfter (fun s ↦ ∑ i, (X i s ω) ^ 2) (Set.Ici (c ^ 2)) 0) :
     ∑ i, (X i t ω) ^ 2 ≤ c ^ 2 := by
   rcases lt_or_eq_of_le ht with hlt | heq
   · exact (sum_sq_lt_of_lt_hittingAfter c hlt).le
@@ -866,12 +838,15 @@ theorem sum_sq_stoppedProcess_le_of_hittingAfter [Fintype ι] {X : ι → ℝ≥
     {ω : Ω} (hc : ∀ i, Continuous (fun s ↦ X i s ω)) (h0 : ∑ i, (X i 0 ω) ^ 2 ≤ c ^ 2)
     (t : ℝ≥0) :
     ∑ i, (stoppedProcess (X i)
-      (hittingAfter (fun s ω' ↦ ∑ i, (X i s ω') ^ 2) (Set.Ici (c ^ 2)) 0) t ω) ^ 2 ≤ c ^ 2 := by
-  set τ := hittingAfter (fun s ω' ↦ ∑ i, (X i s ω') ^ 2) (Set.Ici (c ^ 2)) 0
+      (fun ω' ↦ Function.hittingAfter (fun s ↦ ∑ i, (X i s ω') ^ 2) (Set.Ici (c ^ 2)) 0)
+      t ω) ^ 2 ≤ c ^ 2 := by
+  let τ := fun ω' ↦ Function.hittingAfter (fun s ↦ ∑ i, (X i s ω') ^ 2) (Set.Ici (c ^ 2)) 0
+  change ∑ i, (stoppedProcess (X i) τ t ω) ^ 2 ≤ c ^ 2
   rcases le_or_gt (t : WithTop ℝ≥0) (τ ω) with ht | ht
   · simp_rw [stoppedProcess_eq_of_le ht]; exact sum_sq_le_of_le_hittingAfter hc h0 ht
-  · obtain ⟨u, hu, _, _⟩ := isClosed_Ici.exists_hittingAfter_eq
-      (continuous_finsetSum _ fun i _ ↦ (hc i).pow 2) ht.ne_top
+  · obtain ⟨u, hu, _, _⟩ := isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous
+      (X := fun s ω' ↦ ∑ i, (X i s ω') ^ 2)
+      (continuous_finsetSum _ fun i _ ↦ (hc i).pow 2).isRightContinuous ht.ne_top
     have hstop (i : ι) : stoppedProcess (X i) τ t ω = X i u ω := by
       rw [stoppedProcess_eq_of_ge ht.le, show τ ω = u from hu]; rfl
     simp_rw [hstop]; exact sum_sq_le_of_le_hittingAfter hc h0 (show τ ω = u from hu).symm.le
@@ -881,12 +856,14 @@ theorem sum_sq_stoppedProcess_le_of_hittingAfter [Fintype ι] {X : ι → ℝ≥
 theorem tendsto_hittingAfter_sum_sq_top [Fintype ι] {X : ι → ℝ≥0 → Ω → ℝ} {ω : Ω}
     (hc : ∀ i, Continuous (fun t ↦ X i t ω)) {c : ℕ → ℝ} (hc_nn : ∀ n, 0 ≤ c n)
     (hc_mono : Monotone c) (hc_top : Tendsto c atTop atTop) :
-    Tendsto (fun n ↦ hittingAfter (fun t ω' ↦ ∑ i, (X i t ω') ^ 2) (Set.Ici ((c n) ^ 2)) 0 ω)
+    Tendsto
+      (fun n ↦ Function.hittingAfter (fun t ↦ ∑ i, (X i t ω) ^ 2) (Set.Ici ((c n) ^ 2)) 0)
       atTop (𝓝 ⊤) := by
-  set Z : ℝ≥0 → Ω → ℝ := fun t ω' ↦ ∑ i, (X i t ω') ^ 2
+  let Z : ℝ≥0 → Ω → ℝ := fun t ω' ↦ ∑ i, (X i t ω') ^ 2
   have hsq_top := (tendsto_pow_atTop (by norm_num : 2 ≠ 0)).comp hc_top
-  simp_rw [show ∀ n, hittingAfter Z (Set.Ici ((c n) ^ 2)) 0 ω =
-      hittingAfter Z (Set.Iio ((c n) ^ 2))ᶜ 0 ω from fun n ↦ by simp [Set.compl_Iio]]
+  change Tendsto (fun n ↦ Function.hittingAfter (Z · ω) (Set.Ici ((c n) ^ 2)) 0) atTop (𝓝 ⊤)
+  simp_rw [show ∀ n, Function.hittingAfter (Z · ω) (Set.Ici ((c n) ^ 2)) 0 =
+      Function.hittingAfter (Z · ω) (Set.Iio ((c n) ^ 2))ᶜ 0 from fun n ↦ by simp [Set.compl_Iio]]
   refine (continuous_finsetSum _ fun i _ ↦ (hc i).pow 2).tendsto_hittingAfter_compl
     (fun _ ↦ isOpen_Iio)
     (fun m n hmn x hx ↦ lt_of_lt_of_le hx (pow_le_pow_left₀ (hc_nn m) (hc_mono hmn) 2))
@@ -977,7 +954,7 @@ theorem exists_nontrivial_isSpecialSemimartingaleDecomp_not_isL2 :
       (volume.withDensity (gaussianPDF 0 1)) := by
     rw [← gaussianReal_of_var_ne_zero 0 one_ne_zero]
     exact ((funext hTV_eq) ▸ hL2.memLp_totalVariation).integrable_sq.congr
-      (.of_forall fun ω ↦ by dsimp only; rw [← Real.exp_nat_mul]; congr 1; ring)
+      (.of_forall fun ω ↦ by dsimp only; rw [← Real.exp_natCast_mul]; congr 1; ring)
   have hint_vol : Integrable (fun _ : ℝ ↦ (√(2 * Real.pi))⁻¹) volume :=
     ((integrable_withDensity_iff (measurable_gaussianPDF 0 1)
       (.of_forall fun _ ↦ gaussianPDF_lt_top)).mp hint_sq).congr (.of_forall fun x ↦ by
@@ -991,11 +968,11 @@ theorem exists_nontrivial_isSpecialSemimartingaleDecomp_not_isL2 :
   · exact lt_irrefl ∞ (Real.volume_univ ▸ hvol.measure_univ_lt_top)
 
 /-- **Negative witness separating adaptedness from discrete predictability** on `Bool`. -/
-theorem exists_nontrivial_martingale_not_isPredictableDiscrete :
+theorem exists_nontrivial_martingale_not_isStronglyPredictable :
     ∃ (Ω : Type) (mΩ : MeasurableSpace Ω) (P : @Measure Ω mΩ)
       (_ : @IsProbabilityMeasure Ω mΩ P) (ℱ : Filtration ℕ mΩ) (M : ℕ → Ω → ℝ),
       Nontrivial Ω ∧ StronglyAdapted ℱ M ∧ Martingale M ℱ P ∧ M 0 = 0 ∧
-      ¬ (M 1 =ᵐ[P] 0) ∧ ¬ IsPredictableDiscrete ℱ M := by
+      ¬ (M 1 =ᵐ[P] 0) ∧ ¬ IsStronglyPredictable ℱ M := by
   let P : Measure Bool := (1 / 2 : ℝ≥0∞) • Measure.dirac true + (1 / 2 : ℝ≥0∞) • Measure.dirac false
   have hP : IsProbabilityMeasure P := ⟨by
     simp [P, add_apply, smul_apply, ENNReal.inv_two_add_inv_two]⟩
@@ -1011,7 +988,7 @@ theorem exists_nontrivial_martingale_not_isPredictableDiscrete :
     · exact stronglyMeasurable_const
     · change StronglyMeasurable[if n + 1 = 0 then ⊥ else ⊤] (M (n + 1))
       rw [ite_eq_right (Nat.succ_ne_zero n)]; exact Measurable.stronglyMeasurable fun _ _ ↦ trivial
-  have hM_mart : Martingale M ℱ P := ⟨hM_sa, fun i j hij ↦ by
+  have hM_mart : Martingale M ℱ P := ⟨hM_sa, fun {i j} hij ↦ by
     rcases i with rfl | i
     · rcases j with rfl | j
       · simp [condExp_of_stronglyMeasurable (ℱ.le 0) (hM_sa 0) Integrable.of_finite]
@@ -1034,7 +1011,8 @@ theorem exists_nontrivial_martingale_not_isPredictableDiscrete :
     simp [P] at htrue
   · have hset : M 1 ⁻¹' {1} = ({true} : Set Bool) := by ext b; cases b <;> simp [M]; norm_num
     rcases MeasurableSpace.measurableSet_bot_iff.mp (show MeasurableSet[⊥] ({true} : Set Bool) by
-      simpa [ℱ, hset] using (hpred.2 0).measurable (measurableSet_singleton 1)) with he | hu
+      simpa [ℱ, hset] using (hpred.measurable_add_one 0).measurable (measurableSet_singleton 1))
+      with he | hu
     exacts [absurd (Set.ext_iff.mp he true) (by simp), absurd (Set.ext_iff.mp hu false) (by simp)]
 
 end Witnesses

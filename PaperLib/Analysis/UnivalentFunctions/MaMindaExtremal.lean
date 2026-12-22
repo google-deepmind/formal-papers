@@ -31,6 +31,12 @@ subordination, growth bounds, and rotation rigidity (Lemma 3.3) of Ma–Minda (1
 3. **Starlike subordination, growth, and rotation rigidity**: $f(z)/z \prec h_\Phi(z)/z$, sharp
    upper and lower growth bounds for $f \in \mathcal{S}^*(\Phi)$, and equality characterization via
    rotations of $h_\Phi$.
+
+## References
+
+* Molla Basir Ahamed, Taimur Rahman, *Bohr inequality and Bohr-Rogosinski inequality for
+  $K$-Quasiconformal harmonic mappings*, arXiv:2508.00012 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

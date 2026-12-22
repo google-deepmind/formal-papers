@@ -48,6 +48,8 @@ inequalities.
   Fields **5** (1999), 319--330.
 * B. Muckenhoupt, *Hardy's inequality with weights*, Studia Math. **44** (1972), 31--38,
   doi:10.4064/sm-44-1-31-38.
+* Bartłomiej Polaczyk, *$P$-log-Sobolev inequalities on $\mathbb{N}$*, arXiv:2309.01263 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,7 +205,7 @@ theorem muckenhouptMicloConst_le_discreteHardyConst {μ : Measure ℕ} [IsProbab
   rw [ennreal_tail_mul_inv_sum_eq_ofReal hsupp k, discreteHardyConst_def]
   refine le_trans ?_ (le_iSup (fun g : {g : ℕ → ℝ //
       InBirthDeathDirichletDomain μ g ∧ 0 < birthDeathDirichletForm μ g g} ↦
-    ENNReal.ofReal ((∫ n, (g.1 n - g.1 0) ^ 2 ∂μ) / birthDeathDirichletForm μ g.1 g.1))
+    ENNReal.ofReal ((∫ n, (g.val n - g.val 0) ^ 2 ∂μ) / birthDeathDirichletForm μ g.val g.val))
     ⟨f, hf_dom, hE_pos⟩)
   dsimp only
   refine ENNReal.ofReal_le_ofReal ?_

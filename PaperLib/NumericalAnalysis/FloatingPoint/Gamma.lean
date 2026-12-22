@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.NumericalAnalysis.FloatingPoint.Basic
+public import PaperLib.NumericalAnalysis.FloatingPoint.ErrorConstant
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -42,6 +43,11 @@ perturbation identities and bounds following Pereira–Lotfi–Langou (2022) and
   `FloatingPoint.abs_sqrt_one_add_sub_one_le_highamGamma_half_succ`,
   `FloatingPoint.abs_sqrt_one_add_sub_one_le_highamGamma_of_abs_le`: sharp and integer-index
   square-root rounding-error bounds for $\sqrt{1 + \theta_n}$.
+
+## References
+
+* Weslley da Silva Pereira, Ali Lotfi, Julien Langou, *Numerical analysis of Givens rotation*,
+  arXiv:2211.04010 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,19 +59,17 @@ namespace FloatingPoint
 section HighamGamma
 
 /-- Higham's rounding-error accumulation constant `γ_x(u) = (x * u) / (1 - x * u)`. -/
-noncomputable def highamGamma (u x : ℝ) : ℝ :=
-  x * u / (1 - x * u)
+@[expose] noncomputable def highamGamma (u x : ℝ) : ℝ := gammaReal x u
 
 /-- Definitional expansion of `FloatingPoint.highamGamma`. -/
 theorem highamGamma_def (u x : ℝ) : highamGamma u x = x * u / (1 - x * u) := by rfl
 
 /-- `highamGamma u 0 = 0`. -/
-@[simp, grind =] theorem highamGamma_zero (u : ℝ) : highamGamma u 0 = 0 := by
-  simp [highamGamma_def]
+@[simp, grind =] theorem highamGamma_zero (u : ℝ) : highamGamma u 0 = 0 := gammaReal_zero_left u
 
 /-- `highamGamma 0 x = 0`. -/
-@[simp, grind =] theorem highamGamma_zero_left (x : ℝ) : highamGamma 0 x = 0 := by
-  simp [highamGamma_def]
+@[simp, grind =] theorem highamGamma_zero_left (x : ℝ) : highamGamma 0 x = 0 :=
+  gammaReal_zero_right x
 
 /-- `highamGamma u x` is nonnegative whenever `0 ≤ x * u` and `x * u < 1`. -/
 theorem highamGamma_nonneg {u x : ℝ} (h0 : 0 ≤ x * u) (h1 : x * u < 1) :
@@ -93,11 +97,7 @@ theorem highamGamma_le_one {u x : ℝ} (h1 : x * u ≤ 1 / 2) :
 
 /-- Identity `1 + highamGamma u x = 1 / (1 - x * u)` whenever `x * u ≠ 1`. -/
 theorem one_add_highamGamma {u x : ℝ} (h1 : x * u ≠ 1) :
-    1 + highamGamma u x = 1 / (1 - x * u) := by
-  rw [highamGamma_def]
-  have hd : 1 - x * u ≠ 0 := sub_ne_zero.mpr (Ne.symm h1)
-  field_simp [hd]
-  ring
+    1 + highamGamma u x = 1 / (1 - x * u) := one_add_gammaReal h1
 
 /-- Identity `1 - highamGamma u x = (1 - 2 * x * u) / (1 - x * u)` whenever `x * u ≠ 1`. -/
 theorem one_sub_highamGamma {u x : ℝ} (h1 : x * u ≠ 1) :
@@ -127,18 +127,7 @@ theorem highamGamma_strictMono {u x y : ℝ} (hu : 0 < u) (hxy : x < y) (hy : y 
 theorem highamGamma_add_le {u x y : ℝ} (hu : 0 ≤ u) (hx : 0 ≤ x) (hy : 0 ≤ y)
     (hxy : (x + y) * u < 1) :
     highamGamma u x + highamGamma u y + highamGamma u x * highamGamma u y ≤
-      highamGamma u (x + y) := by
-  have hxu : x * u < 1 := by nlinarith
-  have hyu : y * u < 1 := by nlinarith
-  have h1 : 1 + highamGamma u x = 1 / (1 - x * u) := one_add_highamGamma hxu.ne
-  have h2 : 1 + highamGamma u y = 1 / (1 - y * u) := one_add_highamGamma hyu.ne
-  have h12 : 1 + highamGamma u (x + y) = 1 / (1 - (x + y) * u) := one_add_highamGamma hxy.ne
-  have hprod : (1 + highamGamma u x) * (1 + highamGamma u y) ≤ 1 + highamGamma u (x + y) := by
-    rw [h1, h2, h12, one_div_mul_one_div]
-    refine one_div_le_one_div_of_le (by linarith) ?_
-    have hxyu : 0 ≤ x * u * (y * u) := by positivity
-    nlinarith
-  linarith
+      highamGamma u (x + y) := gammaReal_add_mul_le hx hy hu hxy
 
 /-- Product form of Higham's gamma composition inequality:
 `(1 + highamGamma u x) * (1 + highamGamma u y) ≤ 1 + highamGamma u (x + y)`. -/
@@ -205,44 +194,45 @@ theorem isThetaProd_inv_of_abs_le {u δ : ℝ} (hδ : |δ| ≤ u) :
 theorem IsThetaProd.mono {u : ℝ} (hu : 0 ≤ u) {m n : ℕ} (hmn : m ≤ n) {θ : ℝ}
     (h : IsThetaProd u m θ) : IsThetaProd u n θ := by
   rcases h with ⟨δ, ρ, hδ, heq⟩
-  refine ⟨fun i ↦ if hi : i.1 < m then δ ⟨i.1, hi⟩ else 0,
-    fun i ↦ if hi : i.1 < m then ρ ⟨i.1, hi⟩ else true, ?_, ?_⟩
+  refine ⟨fun i ↦ if hi : i.val < m then δ ⟨i.val, hi⟩ else 0,
+    fun i ↦ if hi : i.val < m then ρ ⟨i.val, hi⟩ else true, ?_, ?_⟩
   · intro i
     dsimp only
     split_ifs with hi
-    · exact hδ ⟨i.1, hi⟩
+    · exact hδ ⟨i.val, hi⟩
     · simpa using hu
   · rw [heq]
-    have hsplit : ∏ i : Fin n, (if (if hi : i.1 < m then ρ ⟨i.1, hi⟩ else true) then
-        1 + (if hi : i.1 < m then δ ⟨i.1, hi⟩ else 0)
-      else (1 + (if hi : i.1 < m then δ ⟨i.1, hi⟩ else 0))⁻¹) =
+    have hsplit : ∏ i : Fin n, (if (if hi : i.val < m then ρ ⟨i.val, hi⟩ else true) then
+        1 + (if hi : i.val < m then δ ⟨i.val, hi⟩ else 0)
+      else (1 + (if hi : i.val < m then δ ⟨i.val, hi⟩ else 0))⁻¹) =
         ∏ i : Fin m, if ρ i then 1 + δ i else (1 + δ i)⁻¹ := by
       have hcast : ∀ i : Fin n,
-          (if (if hi : i.1 < m then ρ ⟨i.1, hi⟩ else true) then
-            1 + (if hi : i.1 < m then δ ⟨i.1, hi⟩ else 0)
-          else (1 + (if hi : i.1 < m then δ ⟨i.1, hi⟩ else 0))⁻¹) =
-          if hi : i.1 < m then
-            (if ρ ⟨i.1, hi⟩ then 1 + δ ⟨i.1, hi⟩ else (1 + δ ⟨i.1, hi⟩)⁻¹)
+          (if (if hi : i.val < m then ρ ⟨i.val, hi⟩ else true) then
+            1 + (if hi : i.val < m then δ ⟨i.val, hi⟩ else 0)
+          else (1 + (if hi : i.val < m then δ ⟨i.val, hi⟩ else 0))⁻¹) =
+          if hi : i.val < m then
+            (if ρ ⟨i.val, hi⟩ then 1 + δ ⟨i.val, hi⟩ else (1 + δ ⟨i.val, hi⟩)⁻¹)
           else 1 := by
         intro i
         split_ifs <;> simp
       simp_rw [hcast]
-      rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin n ↦ i.1 < m)]
-      have h2 : ∏ x ∈ Finset.univ.filter (fun i : Fin n ↦ ¬i.1 < m),
-          (if hi : x.1 < m then
-            (if ρ ⟨x.1, hi⟩ then 1 + δ ⟨x.1, hi⟩ else (1 + δ ⟨x.1, hi⟩)⁻¹)
+      rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin n ↦ i.val < m)]
+      have h2 : ∏ x ∈ Finset.univ.filter (fun i : Fin n ↦ ¬i.val < m),
+          (if hi : x.val < m then
+            (if ρ ⟨x.val, hi⟩ then 1 + δ ⟨x.val, hi⟩ else (1 + δ ⟨x.val, hi⟩)⁻¹)
           else 1) = 1 := by
         refine Finset.prod_eq_one fun x hx ↦ ?_
-        have hnot : ¬x.1 < m := (Finset.mem_filter.mp hx).2
+        have hnot : ¬x.val < m := (Finset.mem_filter.mp hx).2
         simp [hnot]
       rw [h2, mul_one]
-      refine Finset.prod_bij (fun (i : Fin n) hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩)
+      refine Finset.prod_bij (fun (i : Fin n) hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun i₁ _ i₂ _ h ↦ Fin.ext (by simpa [Fin.mk.injEq] using h))
-        (fun j _ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 hmn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩,
+        (fun j _ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hmn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          j.isLt⟩,
           rfl⟩)
         (fun i hi ↦ ?_)
-      have hlt : i.1 < m := (Finset.mem_filter.mp hi).2
+      have hlt : i.val < m := (Finset.mem_filter.mp hi).2
       simp [hlt]
     exact hsplit.symm
 
@@ -294,91 +284,16 @@ theorem IsThetaProd.one_add_pos {u : ℝ} (hu : u < 1) {n : ℕ} {θ : ℝ}
   · exact inv_pos.mpr h1
   · exact h1
 
-/-- Two-sided multiplicative bounds for a signed relative-error product:
-`(1 - u)^n ≤ (1 + u)⁻¹^n ≤ 1 + θ ≤ (1 - u)⁻¹^n`. -/
-private lemma isThetaProd_bounds {u : ℝ} (hu : 0 ≤ u) (hu1 : u < 1) {n : ℕ} {θ : ℝ}
-    (h : IsThetaProd u n θ) :
-    (1 - u) ^ n ≤ 1 + θ ∧ 1 + θ ≤ (1 - u)⁻¹ ^ n := by
-  rcases h with ⟨δ, ρ, hδ, heq⟩
-  rw [heq]
-  have hmu : 0 < 1 - u := sub_pos.mpr hu1
-  have hpu : 0 < 1 + u := by linarith
-  have hfactor : ∀ i : Fin n,
-      1 - u ≤ (if ρ i then 1 + δ i else (1 + δ i)⁻¹) ∧
-        (if ρ i then 1 + δ i else (1 + δ i)⁻¹) ≤ (1 - u)⁻¹ := by
-    intro i
-    have hdi := abs_le.mp (hδ i)
-    have hpos : 0 < 1 + δ i := by linarith
-    cases ρ i
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      constructor
-      · have h1 : (1 + u)⁻¹ ≤ (1 + δ i)⁻¹ := inv_anti₀ hpos (by linarith)
-        have h2 : 1 - u ≤ (1 + u)⁻¹ := by
-          rw [inv_eq_one_div, le_div_iff₀ hpu]
-          nlinarith
-        exact le_trans h2 h1
-      · exact inv_anti₀ hmu (by linarith)
-    · simp only [↓reduceIte]
-      constructor
-      · linarith
-      · rw [inv_eq_one_div, le_div_iff₀ hmu]
-        nlinarith
-  constructor
-  · calc (1 - u) ^ n
-        = ∏ _i : Fin n, (1 - u) := by simp
-      _ ≤ ∏ i : Fin n, (if ρ i then 1 + δ i else (1 + δ i)⁻¹) :=
-          Finset.prod_le_prod₀ (fun _ _ ↦ hmu.le) fun i _ ↦ (hfactor i).1
-  · calc ∏ i : Fin n, (if ρ i then 1 + δ i else (1 + δ i)⁻¹)
-        ≤ ∏ _i : Fin n, (1 - u)⁻¹ :=
-          Finset.prod_le_prod₀ (fun i _ ↦ le_trans hmu.le (hfactor i).1) fun i _ ↦ (hfactor i).2
-      _ = (1 - u)⁻¹ ^ n := by simp
-
-/-- Bernoulli-type lower bound `1 - n * u ≤ (1 - u)^n` for `0 ≤ u ≤ 1`. -/
-private lemma one_sub_mul_le_one_sub_pow (n : ℕ) {u : ℝ} (hu1 : u ≤ 1) :
-    1 - (n : ℝ) * u ≤ (1 - u) ^ n := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, Nat.cast_succ]
-    have h1 : (1 - (k : ℝ) * u) * (1 - u) ≤ (1 - u) ^ k * (1 - u) :=
-      mul_le_mul_of_nonneg_right ih (by linarith)
-    have h2 : 1 - ((k : ℝ) + 1) * u ≤ (1 - (k : ℝ) * u) * (1 - u) := by
-      have : 0 ≤ (k : ℝ) * u ^ 2 := by positivity
-      nlinarith
-    linarith
-
 /-- **Higham's Lemma 3.1**: if `1 + θ = ∏_{i=1}^n (1 + δ_i)^{±1}` with `|δ_i| ≤ u`, `0 ≤ u`, and
 `n * u < 1`, then `|θ| ≤ γ_n(u) = n * u / (1 - n * u)`. -/
 theorem IsThetaProd.abs_le_highamGamma {u : ℝ} (hu : 0 ≤ u) {n : ℕ} (hnu : (n : ℝ) * u < 1)
     {θ : ℝ} (h : IsThetaProd u n θ) :
     |θ| ≤ highamGamma u n := by
-  cases n with
-  | zero =>
-    rcases h with ⟨_, _, _, heq⟩
-    simp only [Finset.univ_eq_empty, Finset.prod_empty] at heq
-    have hθ : θ = 0 := by linarith
-    simp [hθ]
-  | succ k =>
-    set m : ℕ := k + 1
-    have hu1 : u < 1 := by
-      have h1 : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.succ_pos k
-      nlinarith
-    have hbounds := isThetaProd_bounds hu hu1 h
-    have hbern := one_sub_mul_le_one_sub_pow m hu1.le
-    have hdenom : 0 < 1 - (m : ℝ) * u := sub_pos.mpr hnu
-    have hhi : 1 + θ ≤ 1 + highamGamma u (m : ℝ) := by
-      rw [one_add_highamGamma hnu.ne, one_div]
-      calc 1 + θ ≤ (1 - u)⁻¹ ^ m := hbounds.2
-        _ = ((1 - u) ^ m)⁻¹ := inv_pow (1 - u) m
-        _ ≤ (1 - (m : ℝ) * u)⁻¹ := inv_anti₀ hdenom hbern
-    have hlo : 1 - highamGamma u (m : ℝ) ≤ 1 + θ := by
-      have hnu_le : (m : ℝ) * u ≤ highamGamma u (m : ℝ) := by
-        rw [highamGamma_def, le_div_iff₀ hdenom]
-        have hnn : 0 ≤ ((m : ℝ) * u) ^ 2 := sq_nonneg _
-        nlinarith
-      linarith [hbounds.1, hbern]
-    rw [abs_le]
-    exact ⟨by linarith, by linarith⟩
+  rcases h with ⟨δ, ρ, hδ, heq⟩
+  have hθ : θ = ∏ i : Fin n, (if ρ i then 1 + δ i else (1 + δ i)⁻¹) - 1 := by linarith
+  rw [hθ, highamGamma, ← gammaConst_eq_gammaReal]
+  simpa using abs_prod_one_add_signed_sub_one_le_gammaConst Finset.univ δ ρ hu
+    (by simpa using hnu) (fun i _ ↦ hδ i)
 
 /-- For any `u > 0`, there exists a nonzero single-factor signed relative-error product. -/
 theorem exists_isThetaProd_ne_zero {u : ℝ} (hu : 0 < u) :

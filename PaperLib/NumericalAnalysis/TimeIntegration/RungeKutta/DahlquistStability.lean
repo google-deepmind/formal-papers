@@ -75,6 +75,12 @@ All results are proved under standard Lean axioms.
   `NumericalAnalysis.RungeKutta.exists_dahlquist_stability_separation`: concrete stability profiles
   and five-method separation witness across explicit, A-stable, L-stable, algebraically stable,
   and symplectic classes.
+
+## References
+
+* Daniel Doehring, Michael Schlottke-Lakemper, Gregor J. Gassner, Manuel Torrilhon, *Multirate
+  Time-Integration based on Dynamic ODE Partitioning through Adaptively Refined Meshes for
+  Compressible Fluid Dynamics*, arXiv:2403.05144 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,17 +98,17 @@ variable {s : ℕ}
 /-- Entrywise nilpotency bound for strictly lower-triangular Butcher matrices: if `T.IsExplicit`,
 then `(T.complexMatrix ^ k) i j = 0` whenever `i.1 < j.1 + k`. -/
 theorem IsExplicit.complexMatrix_pow_eq_zero_of_lt {T : ButcherTableau s} (hT : T.IsExplicit) :
-    ∀ k : ℕ, ∀ i j : Fin s, i.1 < j.1 + k → (T.complexMatrix ^ k) i j = 0
+    ∀ k : ℕ, ∀ i j : Fin s, i.val < j.val + k → (T.complexMatrix ^ k) i j = 0
   | 0, i, j, hij => by
     have hne : i ≠ j := fun h ↦ by subst h; omega
     simp [hne]
   | k + 1, i, j, hij => by
     rw [pow_succ, Matrix.mul_apply]
     refine Finset.sum_eq_zero fun l _ ↦ ?_
-    by_cases hlj : l.1 ≤ j.1
+    by_cases hlj : l.val ≤ j.val
     · have hle : l ≤ j := Fin.le_def.mpr hlj
       simp [complexMatrix_apply, hT l j hle]
-    · have hil : i.1 < l.1 + k := by omega
+    · have hil : i.val < l.val + k := by omega
       simp [IsExplicit.complexMatrix_pow_eq_zero_of_lt hT k i l hil]
 
 /-- The `s`-th power of the complexified Butcher matrix of any explicit `s`-stage tableau is

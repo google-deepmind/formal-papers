@@ -114,12 +114,12 @@ theorem IsZFModel.isModelSupercompact_trans_mem {M : ZFClass.{u}} (hM : M.IsZFMo
   have hA_in_U : ∀ β < κ, Psub.sep (fun x ↦ β.toZFSet ⊆ x) ∈ U := fun β hβ ↦ by
     have hβM : β.toZFSet ∈ M := hM.ord_mem_of_lt hβ hκCard.1
     let F := (β.toZFSet.prod U).sep fun p ↦
-      ∃ ξ A : M, p = ZFSet.pair ξ.1 A.1 ∧
-        ∀ x : M, x.1 ∈ A.1 ↔ x.1 ∈ Psub ∧ ξ.1 ∈ x.1
+      ∃ ξ A : M, p = ZFSet.pair ξ.val A.val ∧
+        ∀ x : M, x.val ∈ A.val ↔ x.val ∈ Psub ∧ ξ.val ∈ x.val
     have hFM : F ∈ M := by
       have hbody : ModelDef M 3 (fun xs ↦
-          (xs 2).1 = ZFSet.pair (xs 1).1 (xs 0).1 ∧
-          ∀ x : M, x.1 ∈ (xs 0).1 ↔ x.1 ∈ Psub ∧ (xs 1).1 ∈ x.1) :=
+          (xs 2).val = ZFSet.pair (xs 1).val (xs 0).val ∧
+          ∀ x : M, x.val ∈ (xs 0).val ↔ x.val ∈ Psub ∧ (xs 1).val ∈ x.val) :=
         ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and
           (ModelDef.all ((ModelDef.of_mem 0 1).iff
             ((ModelDef.of_mem_const 0 ⟨Psub, hPsubM⟩).and (ModelDef.of_mem 2 0))))
@@ -167,12 +167,12 @@ theorem IsZFModel.isModelSupercompact_trans_mem {M : ZFClass.{u}} (hM : M.IsZFMo
           ⟨hxP, haEq.symm ▸ hsub (Ordinal.toZFSet_mem_toZFSet_iff.mpr hξ)⟩
     rwa [← hEq]
   let G := (κ.toZFSet.prod U).sep fun p ↦
-    ∃ β A : M, p = ZFSet.pair β.1 A.1 ∧
-      ∀ x : M, x.1 ∈ A.1 ↔ x.1 ∈ Psub ∧ β.1 ⊆ x.1
+    ∃ β A : M, p = ZFSet.pair β.val A.val ∧
+      ∀ x : M, x.val ∈ A.val ↔ x.val ∈ Psub ∧ β.val ⊆ x.val
   have hGM : G ∈ M := by
     have hbody : ModelDef M 3 (fun xs ↦
-        (xs 2).1 = ZFSet.pair (xs 1).1 (xs 0).1 ∧
-        ∀ x : M, x.1 ∈ (xs 0).1 ↔ x.1 ∈ Psub ∧ (xs 1).1 ⊆ x.1) :=
+        (xs 2).val = ZFSet.pair (xs 1).val (xs 0).val ∧
+        ∀ x : M, x.val ∈ (xs 0).val ↔ x.val ∈ Psub ∧ (xs 1).val ⊆ x.val) :=
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and
         (ModelDef.all ((ModelDef.of_mem 0 1).iff
           ((ModelDef.of_mem_const 0 ⟨Psub, hPsubM⟩).and
@@ -244,12 +244,12 @@ theorem IsZFModel.isInnerModelRegularCardinal_of_isModelSupercompact {M : ZFClas
   refine ⟨hκ.1.le, hκ.2.1, fun γ hγκ ⟨f, hfM, hfFunc, hcof⟩ ↦ ?_⟩
   have hγM : γ.toZFSet ∈ M := hM.ord_mem_of_lt hγκ hκ.2.1.1
   let F := (γ.toZFSet.prod U).sep fun p ↦
-    ∃ ξ c A : M, p = ZFSet.pair ξ.1 A.1 ∧ ZFSet.pair ξ.1 c.1 ∈ f ∧
-      ∀ x : M, x.1 ∈ A.1 ↔ x.1 ∈ Psub ∧ c.1 ∈ x.1
+    ∃ ξ c A : M, p = ZFSet.pair ξ.val A.val ∧ ZFSet.pair ξ.val c.val ∈ f ∧
+      ∀ x : M, x.val ∈ A.val ↔ x.val ∈ Psub ∧ c.val ∈ x.val
   have hFM : F ∈ M := by
     have hbody : ModelDef M 4 (fun xs ↦
-        (xs 3).1 = ZFSet.pair (xs 2).1 (xs 0).1 ∧ ZFSet.pair (xs 2).1 (xs 1).1 ∈ f ∧
-        ∀ x : M, x.1 ∈ (xs 0).1 ↔ x.1 ∈ Psub ∧ (xs 1).1 ∈ x.1) :=
+        (xs 3).val = ZFSet.pair (xs 2).val (xs 0).val ∧ ZFSet.pair (xs 2).val (xs 1).val ∈ f ∧
+        ∀ x : M, x.val ∈ (xs 0).val ↔ x.val ∈ Psub ∧ (xs 1).val ∈ x.val) :=
       ((uDef_isPair.toModelDef htr).relabel ![2, 0, 3]).and <|
       (mDef_pairMem_const htr ⟨f, hfM⟩ 2 1).and
         (ModelDef.all ((ModelDef.of_mem 0 1).iff
@@ -270,7 +270,7 @@ theorem IsZFModel.isInnerModelRegularCardinal_of_isModelSupercompact {M : ZFClas
       ⟨A, htr.mem_of_mem hUM hAU⟩, rfl, hac, fun x ↦ by simp [A]⟩, fun B hB ↦ ?_⟩
     obtain ⟨_, a', c', B', hp, hac', hsp⟩ := ZFSet.mem_sep.mp hB
     obtain ⟨haEq, hBEq⟩ := ZFSet.pair_injective hp
-    have hcEq : c'.1 = δ.toZFSet := hcu c'.1 (haEq ▸ hac')
+    have hcEq : c'.val = δ.toZFSet := hcu c'.val (haEq ▸ hac')
     have hBM : B ∈ M := htr.mem_of_mem hUM (ZFSet.pair_mem_prod.mp (ZFSet.mem_sep.mp hB).1).2
     ext z; rw [ZFSet.mem_sep, hBEq]
     constructor
@@ -327,8 +327,8 @@ theorem IsZFCModel.modelCard_powersetM_lt_of_isModelSupercompact {M : ZFClass.{u
   have hE1M : ∀ ξ ∈ α.toZFSet, E1 ξ ∈ M := fun ξ hξ ↦ by
     have hξM : ξ ∈ M := htr.mem_of_mem hαM hξ
     have hbody : ModelDef M 2 (fun xs ↦
-        (xs 1).1 ∈ T ∧ (xs 0).1 ∈ powersetM M α.toZFSet ∧
-        ZFSet.pair (xs 1).1 (xs 0).1 ∈ g ∧ ξ ∈ (xs 0).1) :=
+        (xs 1).val ∈ T ∧ (xs 0).val ∈ powersetM M α.toZFSet ∧
+        ZFSet.pair (xs 1).val (xs 0).val ∈ g ∧ ξ ∈ (xs 0).val) :=
       (ModelDef.of_mem_const 1 ⟨T, hTM⟩).and <|
       (ModelDef.of_mem_const 0 ⟨_, hPM⟩).and <|
       (mDef_pairMem_const htr ⟨g, hgM⟩ 1 0).and (ModelDef.of_const_mem ⟨ξ, hξM⟩ 0)
@@ -338,32 +338,32 @@ theorem IsZFCModel.modelCard_powersetM_lt_of_isModelSupercompact {M : ZFClass.{u
       · rintro ⟨hxT, S, hSP, hxg, hξS⟩
         exact ⟨⟨S, htr.mem_of_mem hPM hSP⟩, hxT, hSP, hxg, hξS⟩
       · rintro ⟨S, hxT, hSP, hxg, hξS⟩
-        exact ⟨hxT, S.1, hSP, hxg, hξS⟩) <|
+        exact ⟨hxT, S.val, hSP, hxg, hξS⟩) <|
       ModelDef.ex hbody).sep_mem htr hzf.satisfiesComprehension hPsubM
   let F := (α.toZFSet.prod U).sep fun p ↦
-    ∃ ξ A : M, p = ZFSet.pair ξ.1 A.1 ∧
-      ((∀ x : M, x.1 ∈ A.1 ↔ x.1 ∈ Psub ∧ x.1 ∈ T ∧
-          ∃ S : M, S.1 ∈ powersetM M α.toZFSet ∧ ZFSet.pair x.1 S.1 ∈ g ∧ ξ.1 ∈ S.1) ∨
-       (∀ x : M, x.1 ∈ A.1 ↔ x.1 ∈ Psub ∧
-          ¬ (x.1 ∈ T ∧ ∃ S : M, S.1 ∈ powersetM M α.toZFSet ∧
-            ZFSet.pair x.1 S.1 ∈ g ∧ ξ.1 ∈ S.1)))
+    ∃ ξ A : M, p = ZFSet.pair ξ.val A.val ∧
+      ((∀ x : M, x.val ∈ A.val ↔ x.val ∈ Psub ∧ x.val ∈ T ∧
+          ∃ S : M, S.val ∈ powersetM M α.toZFSet ∧ ZFSet.pair x.val S.val ∈ g ∧ ξ.val ∈ S.val) ∨
+       (∀ x : M, x.val ∈ A.val ↔ x.val ∈ Psub ∧
+          ¬ (x.val ∈ T ∧ ∃ S : M, S.val ∈ powersetM M α.toZFSet ∧
+            ZFSet.pair x.val S.val ∈ g ∧ ξ.val ∈ S.val)))
   have hFM : F ∈ M := by
     have hP : ModelDef M 4 (fun xs ↦
-        (xs 0).1 ∈ T ∧ ∃ S : M, S.1 ∈ powersetM M α.toZFSet ∧
-          ZFSet.pair (xs 0).1 S.1 ∈ g ∧ (xs 2).1 ∈ S.1) :=
+        (xs 0).val ∈ T ∧ ∃ S : M, S.val ∈ powersetM M α.toZFSet ∧
+          ZFSet.pair (xs 0).val S.val ∈ g ∧ (xs 2).val ∈ S.val) :=
       ModelDef.congr (fun xs ↦ by
         simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]) <|
         (ModelDef.of_mem_const 0 ⟨T, hTM⟩).and <|
         ModelDef.ex ((ModelDef.of_mem_const 0 ⟨_, hPM⟩).and <|
           (mDef_pairMem_const htr ⟨g, hgM⟩ 1 0).and (ModelDef.of_mem 3 0))
     have hbody : ModelDef M 3 (fun xs ↦
-        (xs 2).1 = ZFSet.pair (xs 1).1 (xs 0).1 ∧
-        ((∀ x : M, x.1 ∈ (xs 0).1 ↔ x.1 ∈ Psub ∧
-            (x.1 ∈ T ∧ ∃ S : M, S.1 ∈ powersetM M α.toZFSet ∧
-              ZFSet.pair x.1 S.1 ∈ g ∧ (xs 1).1 ∈ S.1)) ∨
-         (∀ x : M, x.1 ∈ (xs 0).1 ↔ x.1 ∈ Psub ∧
-            ¬ (x.1 ∈ T ∧ ∃ S : M, S.1 ∈ powersetM M α.toZFSet ∧
-              ZFSet.pair x.1 S.1 ∈ g ∧ (xs 1).1 ∈ S.1)))) :=
+        (xs 2).val = ZFSet.pair (xs 1).val (xs 0).val ∧
+        ((∀ x : M, x.val ∈ (xs 0).val ↔ x.val ∈ Psub ∧
+            (x.val ∈ T ∧ ∃ S : M, S.val ∈ powersetM M α.toZFSet ∧
+              ZFSet.pair x.val S.val ∈ g ∧ (xs 1).val ∈ S.val)) ∨
+         (∀ x : M, x.val ∈ (xs 0).val ↔ x.val ∈ Psub ∧
+            ¬ (x.val ∈ T ∧ ∃ S : M, S.val ∈ powersetM M α.toZFSet ∧
+              ZFSet.pair x.val S.val ∈ g ∧ (xs 1).val ∈ S.val)))) :=
       ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
       (ModelDef.all ((ModelDef.of_mem 0 1).iff
         ((ModelDef.of_mem_const 0 ⟨Psub, hPsubM⟩).and hP))).or
@@ -376,27 +376,28 @@ theorem IsZFCModel.modelCard_powersetM_lt_of_isModelSupercompact {M : ZFClass.{u
   have hFunc : ZFSet.IsFunc α.toZFSet U F := by
     refine ⟨ZFSet.sep_subset, fun ξ hξ ↦ ?_⟩
     have hE1_sub : E1 ξ ⊆ Psub := ZFSet.sep_subset
-    have hE1_spec : ∀ x : M, x.1 ∈ E1 ξ ↔ x.1 ∈ Psub ∧ x.1 ∈ T ∧
-        ∃ S : M, S.1 ∈ powersetM M α.toZFSet ∧ ZFSet.pair x.1 S.1 ∈ g ∧ ξ ∈ S.1 := fun x ↦ by
+    have hE1_spec : ∀ x : M, x.val ∈ E1 ξ ↔ x.val ∈ Psub ∧ x.val ∈ T ∧
+        ∃ S : M, S.val ∈ powersetM M α.toZFSet ∧ ZFSet.pair x.val S.val ∈ g ∧ ξ ∈ S.val :=
+            fun x ↦ by
       rw [ZFSet.mem_sep]
       exact and_congr_right fun _ ↦ and_congr_right fun _ ↦
         ⟨fun ⟨S, hSP, h1, h2⟩ ↦ ⟨⟨S, htr.mem_of_mem hPM hSP⟩, hSP, h1, h2⟩,
-         fun ⟨S, hSP, h1, h2⟩ ↦ ⟨S.1, hSP, h1, h2⟩⟩
-    have hE0_spec : ∀ x : M, x.1 ∈ Psub \ E1 ξ ↔ x.1 ∈ Psub ∧
-        ¬ (x.1 ∈ T ∧ ∃ S : M, S.1 ∈ powersetM M α.toZFSet ∧
-          ZFSet.pair x.1 S.1 ∈ g ∧ ξ ∈ S.1) := fun x ↦ by
+         fun ⟨S, hSP, h1, h2⟩ ↦ ⟨S.val, hSP, h1, h2⟩⟩
+    have hE0_spec : ∀ x : M, x.val ∈ Psub \ E1 ξ ↔ x.val ∈ Psub ∧
+        ¬ (x.val ∈ T ∧ ∃ S : M, S.val ∈ powersetM M α.toZFSet ∧
+          ZFSet.pair x.val S.val ∈ g ∧ ξ ∈ S.val) := fun x ↦ by
       rw [ZFSet.mem_sdiff, ZFSet.mem_sep]
       constructor
       · rintro ⟨hxP, hnot⟩
-        exact ⟨hxP, fun ⟨hxT, S, hSP, h1, h2⟩ ↦ hnot ⟨hxP, hxT, S.1, hSP, h1, h2⟩⟩
+        exact ⟨hxP, fun ⟨hxT, S, hSP, h1, h2⟩ ↦ hnot ⟨hxP, hxT, S.val, hSP, h1, h2⟩⟩
       · rintro ⟨hxP, hnot⟩
         exact ⟨hxP, fun ⟨_, hxT, S, hSP, h1, h2⟩ ↦
           hnot ⟨hxT, ⟨S, htr.mem_of_mem hPM hSP⟩, hSP, h1, h2⟩⟩
-    have hdisj : ∀ A B, (∀ x : M, x.1 ∈ A ↔ x.1 ∈ Psub ∧ x.1 ∈ T ∧
-          ∃ S : M, S.1 ∈ powersetM M α.toZFSet ∧ ZFSet.pair x.1 S.1 ∈ g ∧ ξ ∈ S.1) →
-        (∀ x : M, x.1 ∈ B ↔ x.1 ∈ Psub ∧
-          ¬ (x.1 ∈ T ∧ ∃ S : M, S.1 ∈ powersetM M α.toZFSet ∧
-            ZFSet.pair x.1 S.1 ∈ g ∧ ξ ∈ S.1)) →
+    have hdisj : ∀ A B, (∀ x : M, x.val ∈ A ↔ x.val ∈ Psub ∧ x.val ∈ T ∧
+          ∃ S : M, S.val ∈ powersetM M α.toZFSet ∧ ZFSet.pair x.val S.val ∈ g ∧ ξ ∈ S.val) →
+        (∀ x : M, x.val ∈ B ↔ x.val ∈ Psub ∧
+          ¬ (x.val ∈ T ∧ ∃ S : M, S.val ∈ powersetM M α.toZFSet ∧
+            ZFSet.pair x.val S.val ∈ g ∧ ξ ∈ S.val)) →
         A ∈ U → B ∈ U → False := fun A B hA hB hAU hBU ↦ by
       have hint := supercompact_inter_mem hzf hκ.1 hκ.2.1.1 hUM hcomp hAU hBU
       have hEq : Psub.sep (fun x ↦ x ∈ A ∧ x ∈ B) = ∅ := ZFSet.ext fun z ↦ by
@@ -414,8 +415,9 @@ theorem IsZFCModel.modelCard_powersetM_lt_of_isModelSupercompact {M : ZFClass.{u
       have hBM : B ∈ M := htr.mem_of_mem hUM hBU
       rcases hsp with hB1 | hB0
       · ext z
-        have hB1' : ∀ x : M, x.1 ∈ B ↔ x.1 ∈ Psub ∧ x.1 ∈ T ∧
-            ∃ S : M, S.1 ∈ powersetM M α.toZFSet ∧ ZFSet.pair x.1 S.1 ∈ g ∧ ξ ∈ S.1 := fun x ↦ by
+        have hB1' : ∀ x : M, x.val ∈ B ↔ x.val ∈ Psub ∧ x.val ∈ T ∧
+            ∃ S : M, S.val ∈ powersetM M α.toZFSet ∧ ZFSet.pair x.val S.val ∈ g ∧ ξ ∈ S.val :=
+                fun x ↦ by
           simpa [hξEq, hBEq] using hB1 x
         exact ⟨fun hz ↦
             (hE1_spec ⟨z, htr.mem_of_mem hBM hz⟩).mpr ((hB1' ⟨z, htr.mem_of_mem hBM hz⟩).mp hz),
@@ -434,9 +436,9 @@ theorem IsZFCModel.modelCard_powersetM_lt_of_isModelSupercompact {M : ZFClass.{u
       · exfalso
         exact hdisj B (Psub \ E1 ξ) (fun x ↦ by simpa [hξEq, hBEq] using hB1 x) hE0_spec hBU h0U
       · ext z
-        have hB0' : ∀ x : M, x.1 ∈ B ↔ x.1 ∈ Psub ∧
-            ¬ (x.1 ∈ T ∧ ∃ S : M, S.1 ∈ powersetM M α.toZFSet ∧
-              ZFSet.pair x.1 S.1 ∈ g ∧ ξ ∈ S.1) := fun x ↦ by
+        have hB0' : ∀ x : M, x.val ∈ B ↔ x.val ∈ Psub ∧
+            ¬ (x.val ∈ T ∧ ∃ S : M, S.val ∈ powersetM M α.toZFSet ∧
+              ZFSet.pair x.val S.val ∈ g ∧ ξ ∈ S.val) := fun x ↦ by
           simpa [hξEq, hBEq] using hB0 x
         have h0M : Psub \ E1 ξ ∈ M := hrud.sdiff_mem hPsubM (hE1M ξ hξ)
         exact ⟨fun hz ↦
@@ -491,7 +493,7 @@ theorem IsZFCModel.modelCard_powersetM_lt_of_isModelSupercompact {M : ZFClass.{u
       · obtain ⟨_, _, S, _, h1S', hξS⟩ :=
           (hA1 ⟨β₁.toZFSet, htr.mem_of_mem hPsubM hx₁P⟩).mp (hAEq ▸ h1A)
         obtain ⟨_, _, huniq⟩ := hgInj.1.2 β₁.toZFSet (Ordinal.toZFSet_mem_toZFSet_iff.mpr hβ₁κ)
-        have hSEq : S.1 = S₁ := (huniq S.1 h1S').trans (huniq S₁ h1S).symm
+        have hSEq : S.val = S₁ := (huniq S.val h1S').trans (huniq S₁ h1S).symm
         exact hSEq ▸ hξEq ▸ hξS
       · exfalso
         exact ((hA0 ⟨β₀.toZFSet, htr.mem_of_mem hPsubM hx₀P⟩).mp (hAEq ▸ h0A)).2
@@ -507,7 +509,7 @@ theorem IsZFCModel.modelCard_powersetM_lt_of_isModelSupercompact {M : ZFClass.{u
       · obtain ⟨_, _, S, _, h0S', hξS⟩ :=
           (hA1 ⟨β₀.toZFSet, htr.mem_of_mem hPsubM hx₀P⟩).mp (hAEq ▸ h0A)
         obtain ⟨_, _, huniq⟩ := hgInj.1.2 β₀.toZFSet (Ordinal.toZFSet_mem_toZFSet_iff.mpr hβ₀κ)
-        have hSEq : S.1 = S₀ := (huniq S.1 h0S').trans (huniq S₀ h0S).symm
+        have hSEq : S.val = S₀ := (huniq S.val h0S').trans (huniq S₀ h0S).symm
         exact hSEq ▸ hξEq ▸ hξS
       · exfalso
         exact ((hA0 ⟨β₁.toZFSet, htr.mem_of_mem hPsubM hx₁P⟩).mp (hAEq ▸ h1A)).2
@@ -595,14 +597,15 @@ theorem IsZFCModel.modelCard_rankSlice_lt_of_isModelSupercompact {M : ZFClass.{u
         let Ran := ZFSet.pfaRn F
         have hRanM : Ran ∈ M := hzf.zfRan_mem hFM
         have hRdef : ModelDef M 2 (fun xs ↦
-            ∃ V e : M, ZFSet.pair (xs 0).1 V.1 ∈ F ∧ ZFSet.IsZFInjection V.1 (xs 1).1 e.1) :=
+            ∃ V e : M, ZFSet.pair (xs 0).val V.val ∈ F ∧
+                ZFSet.IsZFInjection V.val (xs 1).val e.val) :=
           ModelDef.congr (fun xs ↦ by
             simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
               Matrix.cons_val]) <|
             ModelDef.ex (ModelDef.ex ((mDef_pairMem_const htr ⟨F, hFM⟩ 2 1).and
               ((uDef_isInj.toModelDef htr).relabel ![1, 3, 0])))
         have hRtot : ∀ a ∈ α.toZFSet, ∃ c ∈ κ.toZFSet,
-            ∃ V e : M, ZFSet.pair a V.1 ∈ F ∧ ZFSet.IsZFInjection V.1 c e.1 := fun a ha ↦ by
+            ∃ V e : M, ZFSet.pair a V.val ∈ F ∧ ZFSet.IsZFInjection V.val c e.val := fun a ha ↦ by
           obtain ⟨β, hβα, rfl⟩ := Ordinal.mem_toZFSet_iff.mp ha
           have hβlt : β < κ := hβα.trans hα
           have hVβM : rankSlice M β ∈ M := hzf.pfa_rSlice_mem (hzf.ord_mem_of_lt hβlt hκ.2.1.1)
@@ -661,11 +664,11 @@ theorem IsZFCModel.modelCard_rankSlice_lt_of_isModelSupercompact {M : ZFClass.{u
           have hcκ : c ∈ κ.toZFSet := (ZFSet.pair_mem_prod.mp (hgFunc.1 hac)).2
           have hcδ : c ∈ δ₀.toZFSet := hδ₀ a haα c hcκ hac
           obtain ⟨V', e, haV', heInj⟩ := hgR a haα c hac
-          have hVEq : V'.1 = V := hFpf.2 a V'.1 V haV' haV
+          have hVEq : V'.val = V := hFpf.2 a V'.val V haV' haV
           have hVM : V ∈ M := htr.mem_of_mem hRanM hVRan
           have hcM : c ∈ M := htr.mem_of_mem hκ.2.1.1 hcκ
           have hVle : M.modelCard V ≤ M.modelCard c :=
-            (hM.modelCard_le_iff_exists_injection hVM hcM).mpr ⟨e.1, e.2, hVEq ▸ heInj⟩
+            (hM.modelCard_le_iff_exists_injection hVM hcM).mpr ⟨e.val, e.property, hVEq ▸ heInj⟩
           have hcsub : c ⊆ η.toZFSet := fun t htc ↦
             Ordinal.toZFSet_subset_toZFSet_iff.mpr ((le_max_right _ _).trans (le_max_right _ _))
               ((ZFSet.isOrdinal_toZFSet δ₀).isTransitive c hcδ htc)

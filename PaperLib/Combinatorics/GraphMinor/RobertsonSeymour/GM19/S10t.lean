@@ -66,7 +66,7 @@ theorem theorem_10_5_proof : Theorem105Statement.{w} := by
     · exact ⟨∅, fun Ω hΩ seq hseq ↦ absurd (hseq 0) (notMem_empty _), fun h ↦ absurd h hg⟩
   choose B hBw hBm using hB
   have : Finite 𝓕 := hf
-  refine ⟨⋃ K₀ : 𝓕, B (p K₀.1), IsWellBehavedPlaces.iUnion fun _ ↦ hBw _, ?_⟩
+  refine ⟨⋃ K₀ : 𝓕, B (p K₀.val), IsWellBehavedPlaces.iUnion fun _ ↦ hBw _, ?_⟩
   intro D hm hfl
   obtain ⟨Δ, Z, K, hK⟩ := freedomFlaw D hfl
   have hord : n + 1 ≤ D.ord := by

@@ -30,7 +30,10 @@ import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.MeasureTheory.Function.PreciseRepresentative
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Manifold Morrey–Hölder Embeddings, Weak Compactness, and Lipschitz Characterization
@@ -65,6 +68,11 @@ normed space `E` with `[I.Boundaryless]`, built on `TauCeti.Manifold.HasWeakMGra
 * `RiemannianManifold.lipschitz_of_hasWeakMGradientLp_bound`,
   `RiemannianManifold.hasWeakMGradientLp_of_lipschitz`
 * `RiemannianManifold.exists_flatTorusThree_morreyCompactness_witness`
+
+## References
+
+* Brian Allen, Edward Bryden, *Exploring a modification of dp convergence*, arXiv:2311.13450
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +129,7 @@ private lemma ae_nonpos_of_forall_setIntegral_nonpos {X : Type*} [MeasurableSpac
   have hA0 : μ A = 0 := by
     have hfalse : ∀ᵐ x ∂μ.restrict A, False := by
       filter_upwards [ae_restrict_mem hA, haeA] with x hx1 hx2; exact (ne_of_gt hx1) hx2
-    rw [ae_iff] at hfalse; simpa [Measure.restrict_apply_univ] using hfalse
+    rw [MeasureTheory.ae_iff] at hfalse; simpa [Measure.restrict_apply_univ] using hfalse
   filter_upwards [hfae, compl_mem_ae_iff.mpr hA0] with x hx hnotA
   rw [hx]; exact not_lt.mp hnotA
 
@@ -234,8 +242,11 @@ private lemma exists_morrey_holder_const_inner [ConnectedSpace M] [T2Space M]
     rw [hprec (ball_subset_ball (by linarith) hx_in.2),
       hprec (ball_subset_ball (by linarith) hy_in.2)] at h1; dsimp only at h1
     rw [φ.left_inv hx_in.1, φ.left_inv hy_in.1, Real.dist_eq, hα_eq] at h1
-    have hmono := TauCeti.W1p.toReal_eLpNorm_gradient_mono (T w)
-      (ball_subset_closedBall.trans hcb) subset_rfl
+    have hmono : (eLpNorm (TauCeti.W1p.gradient (T w)) pE
+          (μ.restrict (ball (φ x) (2 * dist (φ x) (φ y))))).toReal ≤
+        (eLpNorm (TauCeti.W1p.gradient (T w)) pE (μ.restrict (Ω : Set E))).toReal :=
+      (TauCeti.W1p.toReal_eLpNorm_gradient_le_norm (T w)
+        (ball_subset_closedBall.trans hcb)).trans_eq (Lp.norm_def _)
     have hE_nn : 0 ≤ (∫ z, ‖g z‖ ^ p ∂(TauCeti.riemannianVolume I M)) ^ (1 / p) :=
       Real.rpow_nonneg (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) p) _
     have hd_le : dist (φ x) (φ y) ≤ Kc * dist x y := by
@@ -381,7 +392,7 @@ private lemma exists_continuous_ae_eq_inner
       fun x ↦ TauCeti.MeasureTheory.preciseRepresentative μ (TauCeti.W1p.value (T w)) (φ x),
       hV_open, hcV, (TauCeti.W1p.continuousOn_preciseRepresentative hn_lt_pE (T w)).comp
         ((continuousOn_extChartAt c).mono inter_subset_left) (fun _ hx ↦ hx.2), ?_⟩
-    filter_upwards [(QuasiMeasurePreserving.of_map_le_smul hmeas hmap).ae
+    filter_upwards [(QuasiMeasurePreserving.of_map_le_smul hmeas.aemeasurable hmap).ae
         ((TauCeti.W1p.ae_eq_preciseRepresentative (T w)).symm.trans hUv),
       ae_restrict_mem hV_open.measurableSet] with x hx hxV
     change TauCeti.MeasureTheory.preciseRepresentative μ (TauCeti.W1p.value (T w))
@@ -778,17 +789,17 @@ private lemma exists_subseq_weak_gradNorm_inner
     exists_mem_w1pSub_of_hasWeakMGradientLp (I := I') (M := N) hη (hW k)
   let B : ℝ := 2 * (max C 0) ^ (1 / η) + 1
   have hwSeq_bd : ∀ k, ‖wSeq k‖ ≤ B := fun k ↦ by
-    have hval := lp_norm_le_of_integral_le hη0 (w1pValL (I := I') (M := N) (wSeq k).1) <|
+    have hval := lp_norm_le_of_integral_le hη0 (w1pValL (I := I') (M := N) (wSeq k).val) <|
       (integral_congr_ae ((hwv k).mono fun _ hx ↦ by rw [hx, Real.norm_eq_abs])).trans_le (hC_u k)
-    have hgrad := lp_norm_le_of_integral_le hη0 (w1pGradL (I := I') (M := N) (wSeq k).1) <|
+    have hgrad := lp_norm_le_of_integral_le hη0 (w1pGradL (I := I') (M := N) (wSeq k).val) <|
       (integral_congr_ae ((hwg k).mono fun _ hx ↦ by
         rw [hx, LinearIsometryEquiv.norm_map])).trans_le (hC_g k)
-    exact (norm_le_norm_w1pValL_add_norm_w1pGradL (wSeq k).1).trans (by dsimp only [B]; linarith)
+    exact (norm_le_norm_w1pValL_add_norm_w1pGradL (wSeq k).val).trans (by dsimp only [B]; linarith)
   obtain ⟨_, ⟨w_lim, _, rfl⟩, ψ₁, hψ₁, hw_weak⟩ :=
     (isSeqCompact_toWeakSpace_lp_closedBall (F' := TauCeti.Sobolev1Jet E') (μ := dV)
       h1ltpE ENNReal.ofReal_ne_top B)
-      (x := fun j ↦ toWeakSpace ℝ (W1pAmbientJet (I := I') (M := N) η) (wSeq (φ₁ j)).1)
-      (fun j ↦ ⟨(wSeq (φ₁ j)).1, mem_closedBall_zero_iff.mpr (hwSeq_bd (φ₁ j)), rfl⟩)
+      (x := fun j ↦ toWeakSpace ℝ (W1pAmbientJet (I := I') (M := N) η) (wSeq (φ₁ j)).val)
+      (fun j ↦ ⟨(wSeq (φ₁ j)).val, mem_closedBall_zero_iff.mpr (hwSeq_bd (φ₁ j)), rfl⟩)
   let fSeq (k : ℕ) : Lp ℝ pE dV := (((hasWeakMGradientLp_iff ..).mp (hW k)).2.1).toLp _
   have hfSeq_bd : ∀ k, ‖fSeq k‖ ≤ B := fun k ↦ by
     have h1 := lp_norm_le_of_integral_le hη0 (fSeq k) <|
@@ -804,7 +815,7 @@ private lemma exists_subseq_weak_gradNorm_inner
   let φ : ℕ → ℕ := φ₁ ∘ ψ₁ ∘ ψ₂
   have hφ : StrictMono φ := hφ₁.comp (hψ₁.comp hψ₂)
   have hw_weak' : Tendsto (fun j ↦ toWeakSpace ℝ (W1pAmbientJet (I := I') (M := N) η)
-      (wSeq (φ j)).1) atTop (𝓝 (toWeakSpace ℝ _ w_lim)) := hw_weak.comp hψ₂.tendsto_atTop
+      (wSeq (φ j)).val) atTop (𝓝 (toWeakSpace ℝ _ w_lim)) := hw_weak.comp hψ₂.tendsto_atTop
   have hw_mem : w_lim ∈ w1pSub (I := I') (M := N) η := by
     have hclosed : IsClosed (toWeakSpace ℝ (W1pAmbientJet (I := I') (M := N) η) ''
         (w1pSub (I := I') (M := N) η : Set (W1pAmbientJet (I := I') (M := N) η))) := by
@@ -813,25 +824,25 @@ private lemma exists_subseq_weak_gradNorm_inner
       exact isClosed_closure
     exact ((toWeakSpace ℝ _).injective.mem_set_image).mp <|
       hclosed.mem_of_tendsto hw_weak' (Eventually.of_forall fun j ↦
-        mem_image_of_mem _ (wSeq (φ j)).2)
+        mem_image_of_mem _ (wSeq (φ j)).property)
   have hconv : Tendsto (fun j ↦ ∫ x, |uSeq (φ j) x - u x| ^ η ∂dV) atTop (𝓝 0) :=
     hconv₁.comp (hψ₁.comp hψ₂).tendsto_atTop
   obtain ⟨w_u, hwuv, -⟩ := exists_mem_w1pSub_of_hasWeakMGradientLp hη hWlim
-  have hval_eq : w1pValL (I := I') (M := N) w_lim = w1pValL (I := I') (M := N) w_u.1 := by
-    have hval_strong : Tendsto (fun j ↦ w1pValL (I := I') (M := N) (wSeq (φ j)).1)
-        atTop (𝓝 (w1pValL (I := I') (M := N) w_u.1)) := by
+  have hval_eq : w1pValL (I := I') (M := N) w_lim = w1pValL (I := I') (M := N) w_u.val := by
+    have hval_strong : Tendsto (fun j ↦ w1pValL (I := I') (M := N) (wSeq (φ j)).val)
+        atTop (𝓝 (w1pValL (I := I') (M := N) w_u.val)) := by
       refine tendsto_iff_norm_sub_tendsto_zero.mpr <|
         tendsto_zero_of_rpow_tendsto_zero hη0 (fun _ ↦ norm_nonneg _) <| hconv.congr fun j ↦ ?_
       rw [lp_norm_rpow_eq_integral hη0]
       exact integral_congr_ae <| by
-        filter_upwards [Lp.coeFn_sub (w1pValL (I := I') (M := N) (wSeq (φ j)).1)
-          (w1pValL (I := I') (M := N) w_u.1), hwv (φ j), hwuv] with x hs h1 h2
+        filter_upwards [Lp.coeFn_sub (w1pValL (I := I') (M := N) (wSeq (φ j)).val)
+          (w1pValL (I := I') (M := N) w_u.val), hwv (φ j), hwuv] with x hs h1 h2
         rw [hs, Pi.sub_apply, h1, h2, Real.norm_eq_abs]
     by_contra hne
     obtain ⟨ℓ, _, hℓ_apply⟩ := exists_dual_vector'' ℝ
-      (w1pValL (I := I') (M := N) w_lim - w1pValL (I := I') (M := N) w_u.1)
+      (w1pValL (I := I') (M := N) w_lim - w1pValL (I := I') (M := N) w_u.val)
     simp only [RCLike.ofReal_real_eq_id, id_eq] at hℓ_apply
-    have h1 : Tendsto (fun j ↦ ℓ (w1pValL (I := I') (M := N) (wSeq (φ j)).1))
+    have h1 : Tendsto (fun j ↦ ℓ (w1pValL (I := I') (M := N) (wSeq (φ j)).val))
         atTop (𝓝 (ℓ (w1pValL (I := I') (M := N) w_lim))) :=
       TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hw_weak'
         (ℓ.comp (w1pValL (I := I') (M := N) (p := η)))
@@ -922,9 +933,9 @@ private lemma exists_subseq_weak_gradNorm_inner
         · rw [← mul_assoc, inv_mul_cancel₀ hz, one_mul, hgn]
       · rw [Set.indicator_of_notMem hmem]; dsimp only [e_vec]
         rw [Set.indicator_of_notMem hmem, inner_zero_right]
-    have hL_le_j : ∀ j, L_A (w1pGradL (I := I') (M := N) (wSeq (φ j)).1) ≤
+    have hL_le_j : ∀ j, L_A (w1pGradL (I := I') (M := N) (wSeq (φ j)).val) ≤
         ∫ x, ‖gSeq (φ j) x‖ * A.indicator (fun _ ↦ (1 : ℝ)) x ∂dV := fun j ↦ by
-      change ∫ x, inner ℝ (w1pGradL (I := I') (M := N) (wSeq (φ j)).1 x) (e_vec x) ∂dV ≤ _
+      change ∫ x, inner ℝ (w1pGradL (I := I') (M := N) (wSeq (φ j)).val x) (e_vec x) ∂dV ≤ _
       have hint_rhs :
           Integrable (fun x ↦ ‖gSeq (φ j) x‖ * A.indicator (fun _ ↦ (1 : ℝ)) x) dV :=
         ((((hasWeakMGradientLp_iff ..).mp (hW (φ j))).2.1).integrable h1lepE).indicator hA |>.congr
@@ -1075,7 +1086,7 @@ private lemma lipschitz_of_hasWeakMGradientLp_bound_inner
       hΩ_t (half_pos (TauCeti.chartVolumeDensity_pos c hc_base)) fun y hy ↦
         (hball_vol y (hball₀ y (ball_subset_ball (by dsimp only [ρ]; linarith) hy)).1).2.1.le
     have hg_Ω : ∀ᵐ y ∂μ.restrict (Ω : Set E'), ‖g (φ.symm y)‖ ≤ L := by
-      filter_upwards [(QuasiMeasurePreserving.of_map_le_smul hfInv_meas hmap_le).ae hg,
+      filter_upwards [(QuasiMeasurePreserving.of_map_le_smul hfInv_meas.aemeasurable hmap_le).ae hg,
         ae_restrict_mem Ω.isOpen.measurableSet] with y hy hyΩ
       change ‖g (fInv y)‖ ≤ L at hy; rwa [hfInv_eq y hyΩ] at hy
     have hchart_lip : ∀ y₁ ∈ ball (φ c) (ρ / 2), ∀ y₂ ∈ ball (φ c) (ρ / 2),

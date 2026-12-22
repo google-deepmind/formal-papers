@@ -68,11 +68,11 @@ private lemma exists_separated_children_of_hasLowerDimScaling {d : ℕ}
     exact Nat.ceil_le.mpr hP_card
   obtain ⟨Q, hQP, hQ_card⟩ := Finset.exists_subset_card_eq hN_le
   let e : Fin N ≃ Q := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hQ_card])).symm
-  refine ⟨fun j ↦ (e j).1, fun j ↦ (hP_sub (hQP (e j).2)).1,
-    fun j ↦ Metric.mem_ball.mp (hP_sub (hQP (e j).2)).2, fun j₁ j₂ hne ↦ ?_⟩
-  have hlt : (((ε * ρ : ℝ≥0) : ℝ≥0∞) < edist (e j₁).1 (e j₂).1) :=
-    hP_sep (hQP (e j₁).2) (hQP (e j₂).2) fun h ↦ hne (e.injective (Subtype.ext h))
-  have hd_pos : 0 < dist (e j₁).1 (e j₂).1 := by
+  refine ⟨fun j ↦ (e j).val, fun j ↦ (hP_sub (hQP (e j).property)).1,
+    fun j ↦ Metric.mem_ball.mp (hP_sub (hQP (e j).property)).2, fun j₁ j₂ hne ↦ ?_⟩
+  have hlt : (((ε * ρ : ℝ≥0) : ℝ≥0∞) < edist (e j₁).val (e j₂).val) :=
+    hP_sep (hQP (e j₁).property) (hQP (e j₂).property) fun h ↦ hne (e.injective (Subtype.ext h))
+  have hd_pos : 0 < dist (e j₁).val (e j₂).val := by
     by_contra h0
     rw [edist_dist, le_antisymm (not_lt.mp h0) dist_nonneg, ENNReal.ofReal_zero] at hlt
     exact not_lt_zero hlt
@@ -180,7 +180,7 @@ private lemma lowerDimBallTreeHist_invariants {d : ℕ} {K : Set (EuclideanSpace
     change IsLegalBobPrefix K α γ (k + 1) hCur (prefixAlice τ hCur) ∧
       (hCur (Fin.last (k + 1))).radius = (α * γ) ^ (k + 1) * B₀.radius
     have hCur_cast : ∀ i : Fin (k + 1), hCur i.castSucc = hPrev i := fun i ↦ by simp [hCur]
-    have hCur_zero : hCur 0 = hPrev 0 := by simpa only [Fin.castSucc_zero'] using hCur_cast 0
+    have hCur_zero : hCur 0 = hPrev 0 := by simpa only [Fin.castSucc_zero] using hCur_cast 0
     have hpref_cast : ∀ j : Fin k, prefixAlice τ hCur j.castSucc = prefixAlice τ hPrev j :=
       fun j ↦ by
         rw [prefixAlice_apply, prefixAlice_apply]; congr 1; funext r

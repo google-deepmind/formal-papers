@@ -84,6 +84,9 @@ and verifies the complex $\mathfrak{sl}_2$ specialization benchmark.
   Graduate Studies in Mathematics 94, AMS (2008), DOI:10.1090/gsm/094.
 * J. Dixmier, *Enveloping Algebras*, Graduate Studies in Mathematics 11, AMS (1996),
   DOI:10.1090/gsm/011.
+* Vyacheslav Futorny, Samuel A. Lopes, Eduardo M. Mendonça, *Representations of Smith algebras
+  which are free over the Cartan subalgebra*, arXiv:2308.07881 (2023) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -189,7 +192,7 @@ private lemma pbwBasis_repr_x_smul (w : VermaModule k g lam) (n : ℕ) :
     (VermaModule.pbwBasis k g lam).repr (x k g • w) n =
       if n = 0 then 0 else (VermaModule.pbwBasis k g lam).repr w (n - 1) := by
   conv_lhs => rw [← sum_pbwBasis_repr w]
-  rw [Finset.smul_sum, map_sum, Finset.sum_apply']
+  rw [Finset.smul_sum, map_sum, sum_apply]
   have hterm : ∀ m ∈ ((VermaModule.pbwBasis k g lam).repr w).support,
       ((VermaModule.pbwBasis k g lam).repr
         (x k g • ((VermaModule.pbwBasis k g lam).repr w m •
@@ -198,8 +201,9 @@ private lemma pbwBasis_repr_x_smul (w : VermaModule k g lam) (n : ℕ) :
     intro m _
     have hmv : x k g • VermaModule.pbwBasis k g lam m = VermaModule.pbwBasis k g lam (m + 1) := by
       simp [VermaModule.pbwBasis_apply, ← mul_smul, ← pow_succ']
-    rw [smul_base_smul_comm, hmv, map_smul, Finsupp.smul_apply, Module.Basis.repr_self,
+    rw [smul_base_smul_comm, hmv, map_smul, smul_apply, Module.Basis.repr_self,
       Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+    simp only [eq_comm (a := n)]
   rw [Finset.sum_congr rfl hterm]
   cases n with
   | zero => simp
@@ -215,7 +219,7 @@ private lemma pbwBasis_repr_h_smul (w : VermaModule k g lam) (n : ℕ) :
     (VermaModule.pbwBasis k g lam).repr (h k g • w) n =
       (lam - (n : k)) * (VermaModule.pbwBasis k g lam).repr w n := by
   conv_lhs => rw [← sum_pbwBasis_repr w]
-  rw [Finset.smul_sum, map_sum, Finset.sum_apply']
+  rw [Finset.smul_sum, map_sum, sum_apply]
   have hterm : ∀ m ∈ ((VermaModule.pbwBasis k g lam).repr w).support,
       ((VermaModule.pbwBasis k g lam).repr
         (h k g • ((VermaModule.pbwBasis k g lam).repr w m •
@@ -225,10 +229,10 @@ private lemma pbwBasis_repr_h_smul (w : VermaModule k g lam) (n : ℕ) :
     have hmv : h k g • VermaModule.pbwBasis k g lam m =
         (lam - (m : k)) • VermaModule.pbwBasis k g lam m := by
       rw [VermaModule.pbwBasis_apply, VermaModule.h_smul_x_pow_highestWeightVector]
-    rw [smul_base_smul_comm, hmv, map_smul, Finsupp.smul_apply, map_smul, Finsupp.smul_apply,
+    rw [smul_base_smul_comm, hmv, map_smul, smul_apply, map_smul, smul_apply,
       Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul, smul_eq_mul, mul_ite, mul_one,
-      mul_zero, mul_comm ((VermaModule.pbwBasis k g lam).repr w m)]
-    split_ifs <;> simp
+      mul_zero, mul_comm ((VermaModule.pbwBasis k g lam).repr w m), ite_mul, zero_mul]
+    simp only [eq_comm (a := n)]
   rw [Finset.sum_congr rfl hterm]
   by_cases hn : n ∈ ((VermaModule.pbwBasis k g lam).repr w).support
   · simp [Finset.sum_ite_eq', hn]
@@ -240,7 +244,7 @@ private lemma pbwBasis_repr_y_smul {u : k[X]} (hu : delta k u = g)
       (u.eval (lam - ((r + 1 : ℕ) : k)) - u.eval lam) *
         (VermaModule.pbwBasis k g lam).repr w (r + 1) := by
   conv_lhs => rw [← sum_pbwBasis_repr w]
-  rw [Finset.smul_sum, map_sum, Finset.sum_apply']
+  rw [Finset.smul_sum, map_sum, sum_apply]
   have hterm : ∀ m ∈ ((VermaModule.pbwBasis k g lam).repr w).support,
       ((VermaModule.pbwBasis k g lam).repr
         (y k g • ((VermaModule.pbwBasis k g lam).repr w m •
@@ -255,7 +259,7 @@ private lemma pbwBasis_repr_y_smul {u : k[X]} (hu : delta k u = g)
       have hv0 : VermaModule.pbwBasis k g lam 0 = VermaModule.highestWeightVector k g lam := by
         simp [VermaModule.pbwBasis_apply]
       rw [smul_base_smul_comm, hv0, VermaModule.y_smul_highestWeightVector, smul_zero, map_zero,
-        Finsupp.zero_apply]
+        zero_apply]
       simp
     | succ m =>
       have hmv : y k g • VermaModule.pbwBasis k g lam (m + 1) =
@@ -264,11 +268,11 @@ private lemma pbwBasis_repr_y_smul {u : k[X]} (hu : delta k u = g)
         rw [VermaModule.pbwBasis_apply,
           VermaModule.y_smul_x_pow_succ_highestWeightVector_potential lam hu m,
           VermaModule.pbwBasis_apply]
-      rw [smul_base_smul_comm, hmv, map_smul, Finsupp.smul_apply, map_smul, Finsupp.smul_apply,
+      rw [smul_base_smul_comm, hmv, map_smul, smul_apply, map_smul, smul_apply,
         Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul, smul_eq_mul]
       by_cases hmr : m = r
       · subst hmr; simp [mul_comm]
-      · simp [hmr]
+      · simp [hmr, Ne.symm hmr]
   rw [Finset.sum_congr rfl hterm]
   by_cases hr : r + 1 ∈ ((VermaModule.pbwBasis k g lam).repr w).support
   · simp [Finset.sum_ite_eq', hr]
@@ -308,10 +312,10 @@ theorem mem_xShiftSubmodule_iff_of_mem_vermaRootSet {u : k[X]} (hu : delta k u =
           rw [pbwBasis_repr_h_smul, ha n hn, mul_zero]
         | halg r =>
           intro n hn
-          rw [algebraMap_smul, map_smul, Finsupp.smul_apply, ha n hn, smul_zero]
+          rw [algebraMap_smul, map_smul, smul_apply, ha n hn, smul_zero]
         | hadd s₁ s₂ hs₁ hs₂ =>
           intro n hn
-          rw [add_smul, map_add, Finsupp.add_apply, hs₁ a ha n hn, hs₂ a ha n hn, add_zero]
+          rw [add_smul, map_add, add_apply, hs₁ a ha n hn, hs₂ a ha n hn, add_zero]
         | hmul s₁ s₂ hs₁ hs₂ =>
           rw [mul_smul]
           exact hs₁ (s₂ • a) (hs₂ a ha) }
@@ -700,7 +704,7 @@ theorem VermaModule.maxSubmodule_eq_xShiftSubmodule {u : k[X]} (hu : delta k u =
     rw [hbot, Submodule.mem_bot] at hmem
     have hr := congrArg (fun v ↦ (pbwBasis k g lam).repr v j₀) hmem
     rw [← pbwBasis_apply, Module.Basis.repr_self, Finsupp.single_eq_same, map_zero,
-      Finsupp.zero_apply] at hr
+      zero_apply] at hr
     exact one_ne_zero hr
   have hmax_ne_bot : maxSubmodule k g lam ≠ ⊥ := by
     intro hbot
@@ -722,61 +726,61 @@ private noncomputable def simpleQuotientEquivFin {u : k[X]} (hu : delta k u = g)
   have hmax : VermaModule.maxSubmodule k g lam = xShiftSubmodule k g lam j₀ :=
     VermaModule.maxSubmodule_eq_xShiftSubmodule hu hne
   let proj : VermaModule k g lam →ₗ[k] (Fin j₀ → k) :=
-    { toFun := fun v i ↦ (VermaModule.pbwBasis k g lam).repr v i.1
+    { toFun := fun v i ↦ (VermaModule.pbwBasis k g lam).repr v i.val
       map_add' := fun a b ↦ by ext i; simp
       map_smul' := fun r a ↦ by ext i; simp }
   have hker : ∀ v ∈ VermaModule.maxSubmodule k g lam, proj v = 0 := by
     intro v hv
     rw [hmax, mem_xShiftSubmodule_iff_of_mem_vermaRootSet hu hj₀] at hv
     ext i
-    exact hv i.1 i.2
+    exact hv i.val i.isLt
   let fwd : SimpleQuotient k g lam →ₗ[k] (Fin j₀ → k) :=
     ((VermaModule.maxSubmodule k g lam).restrictScalars k).liftQ proj hker
   let bwd : (Fin j₀ → k) →ₗ[k] SimpleQuotient k g lam :=
     { toFun := fun c ↦
-        SimpleQuotient.mk (∑ i : Fin j₀, c i • VermaModule.pbwBasis k g lam i.1)
+        SimpleQuotient.mk (∑ i : Fin j₀, c i • VermaModule.pbwBasis k g lam i.val)
       map_add' := fun c d ↦ by
         simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib, map_add]
       map_smul' := fun r c ↦ by
         simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-        have hsum : (∑ i : Fin j₀, (r * c i) • VermaModule.pbwBasis k g lam i.1) =
-            r • ∑ i : Fin j₀, c i • VermaModule.pbwBasis k g lam i.1 := by
+        have hsum : (∑ i : Fin j₀, (r * c i) • VermaModule.pbwBasis k g lam i.val) =
+            r • ∑ i : Fin j₀, c i • VermaModule.pbwBasis k g lam i.val := by
           rw [Finset.smul_sum]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [smul_smul]
         rw [hsum, ← algebraMap_smul (SmithAlgebra k g), map_smul, algebraMap_smul] }
   refine LinearEquiv.ofLinearMap fwd bwd ?_ ?_
   · refine LinearMap.ext fun c ↦ ?_
-    change proj (∑ i : Fin j₀, c i • VermaModule.pbwBasis k g lam i.1) = c
+    change proj (∑ i : Fin j₀, c i • VermaModule.pbwBasis k g lam i.val) = c
     ext i
     change ((VermaModule.pbwBasis k g lam).repr
-      (∑ t : Fin j₀, c t • VermaModule.pbwBasis k g lam t.1)) i.1 = c i
-    rw [map_sum, Finset.sum_apply']
-    simp only [map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_apply,
+      (∑ t : Fin j₀, c t • VermaModule.pbwBasis k g lam t.val)) i.val = c i
+    rw [map_sum, sum_apply]
+    simp only [map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_apply,
       smul_eq_mul]
     rw [Finset.sum_eq_single i]
     · simp
     · intro t _ hti
-      rw [ite_eq_right_iff.mpr (fun h ↦ (hti (Fin.ext h)).elim), mul_zero]
+      rw [ite_eq_right_iff.mpr (fun h ↦ (hti (Fin.ext h.symm)).elim), mul_zero]
     · intro hi
       exact (hi (Finset.mem_univ i)).elim
   · refine LinearMap.ext fun q ↦ ?_
     obtain ⟨v, rfl⟩ := SimpleQuotient.mk_surjective q
     change SimpleQuotient.mk
-      (∑ i : Fin j₀, proj v i • VermaModule.pbwBasis k g lam i.1) = SimpleQuotient.mk v
+      (∑ i : Fin j₀, proj v i • VermaModule.pbwBasis k g lam i.val) = SimpleQuotient.mk v
     rw [← sub_eq_zero, ← map_sub]
     change SimpleQuotient.mk
-      ((∑ i : Fin j₀, ((VermaModule.pbwBasis k g lam).repr v i.1) •
-        VermaModule.pbwBasis k g lam i.1) - v) = 0
+      ((∑ i : Fin j₀, ((VermaModule.pbwBasis k g lam).repr v i.val) •
+        VermaModule.pbwBasis k g lam i.val) - v) = 0
     rw [SimpleQuotient.mk_eq_zero_iff, hmax, mem_xShiftSubmodule_iff_of_mem_vermaRootSet hu hj₀]
     intro n hn
-    rw [map_sub, Finsupp.sub_apply, map_sum, Finset.sum_apply']
-    simp only [map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_apply,
+    rw [map_sub, sub_apply, map_sum, sum_apply]
+    simp only [map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_apply,
       smul_eq_mul]
     rw [Finset.sum_eq_single (⟨n, hn⟩ : Fin j₀)]
     · simp
     · intro t _ htn
-      rw [ite_eq_right_iff.mpr (fun h ↦ (htn (Fin.ext h)).elim), mul_zero]
+      rw [ite_eq_right_iff.mpr (fun h ↦ (htn (Fin.ext h.symm)).elim), mul_zero]
     · intro hmem
       exact (hmem (Finset.mem_univ (⟨n, hn⟩ : Fin j₀))).elim
 
@@ -823,7 +827,7 @@ theorem not_module_finite_simpleQuotient {u : k[X]} (hu : delta k u = g)
     (simpleQuotientEquivVerma hu hemp).restrictScalars k
   have hfinV : Module.Finite k (VermaModule k g lam) := e.finiteDimensional
   let f : Fin (Module.finrank k (VermaModule k g lam) + 1) → VermaModule k g lam :=
-    fun i ↦ VermaModule.pbwBasis k g lam i.1
+    fun i ↦ VermaModule.pbwBasis k g lam i.val
   have hli : LinearIndependent k f :=
     (VermaModule.pbwBasis k g lam).linearIndependent.comp Fin.val Fin.val_injective
   have hle := hli.fintype_card_le_finrank
@@ -855,7 +859,7 @@ theorem SimpleQuotient.y_smul_eq_zero_iff (w : SimpleQuotient k g lam) :
         | zero =>
           have hv0 : VermaModule.highestWeightVector k g lam = VermaModule.pbwBasis k g lam 0 := by
             simp [VermaModule.pbwBasis_apply]
-          rw [map_sub, Finsupp.sub_apply, map_smul, Finsupp.smul_apply, hv0,
+          rw [map_sub, sub_apply, map_smul, smul_apply, hv0,
             Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one, sub_self]
         | succ r =>
           have hv0 : VermaModule.highestWeightVector k g lam = VermaModule.pbwBasis k g lam 0 := by
@@ -869,7 +873,7 @@ theorem SimpleQuotient.y_smul_eq_zero_iff (w : SimpleQuotient k g lam) :
             have hle := Nat.sInf_le hr_root
             omega
           have hv_zero := (mul_eq_zero.mp hr_mem).resolve_left hnz
-          rw [map_sub, Finsupp.sub_apply, map_smul, Finsupp.smul_apply, hv0,
+          rw [map_sub, sub_apply, map_smul, smul_apply, hv0,
             Module.Basis.repr_self, Finsupp.single_apply, ite_eq_right_iff.mpr (by omega),
             smul_zero, sub_zero, hv_zero]
       rw [← SimpleQuotient.mk_eq_zero_iff, map_sub,
@@ -882,7 +886,7 @@ theorem SimpleQuotient.y_smul_eq_zero_iff (w : SimpleQuotient k g lam) :
         intro n hn
         obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hn)
         have hr_mem := congrArg (fun z ↦ (VermaModule.pbwBasis k g lam).repr z r) hmem
-        rw [map_zero, Finsupp.zero_apply, pbwBasis_repr_y_smul hu] at hr_mem
+        rw [map_zero, zero_apply, pbwBasis_repr_y_smul hu] at hr_mem
         have hnz : u.eval (lam - ((r + 1 : ℕ) : k)) - u.eval lam ≠ 0 := by
           intro hz
           have hr_root : r + 1 ∈ vermaRootSet u lam :=
@@ -898,12 +902,12 @@ theorem SimpleQuotient.y_smul_eq_zero_iff (w : SimpleQuotient k g lam) :
         | zero =>
           have hv0 : VermaModule.highestWeightVector k g lam = VermaModule.pbwBasis k g lam 0 := by
             simp [VermaModule.pbwBasis_apply]
-          rw [map_smul, Finsupp.smul_apply, hv0, Module.Basis.repr_self,
+          rw [map_smul, smul_apply, hv0, Module.Basis.repr_self,
             Finsupp.single_eq_same, smul_eq_mul, mul_one]
         | succ r =>
           have hv0 : VermaModule.highestWeightVector k g lam = VermaModule.pbwBasis k g lam 0 := by
             simp [VermaModule.pbwBasis_apply]
-          rw [hv_zero (r + 1) (Nat.succ_pos r), map_smul, Finsupp.smul_apply, hv0,
+          rw [hv_zero (r + 1) (Nat.succ_pos r), map_smul, smul_apply, hv0,
             Module.Basis.repr_self, Finsupp.single_apply, ite_eq_right_iff.mpr (by omega),
             smul_zero]
       rw [hv_eq, ← algebraMap_smul (SmithAlgebra k g), map_smul, algebraMap_smul,
@@ -1030,8 +1034,8 @@ theorem existsUnique_simpleQuotient_of_isSimpleModule_of_finite
     exact hn₀_spec
   let ψ := VermaModule.lift lam v hh_v hy_v
   have hrange : LinearMap.range ψ = ⊤ := by
-    rcases (isSimpleModule_iff (SmithAlgebra k g) M).mp inferInstance |>.2 (LinearMap.range ψ)
-      with hbot | htop
+    rcases ((isSimpleModule_iff (SmithAlgebra k g) M).mp inferInstance).eq_bot_or_eq_top
+        (LinearMap.range ψ) with hbot | htop
     · exfalso
       have hv_range : v ∈ LinearMap.range ψ :=
         ⟨VermaModule.highestWeightVector k g lam,

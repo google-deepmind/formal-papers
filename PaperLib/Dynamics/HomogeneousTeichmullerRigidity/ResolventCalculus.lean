@@ -206,13 +206,13 @@ theorem inner_saResolvent_eq_integral {T : H →L[ℂ] H} (hT : IsSelfAdjoint T)
       simp only [Complex.ofReal_im] at him
       exact hz him.symm
   have hκ : Measurable (fun w : spectrum ℂ T ↦ (w : ℂ).re) :=
-    Complex.continuous_re.measurable.comp measurable_subtype_coe
+    Complex.continuous_re.measurable.comp measurable_subtypeVal
   rw [T.realSpectralPVM_diag hT ψ,
     integral_map hκ.aemeasurable hcont_r.aestronglyMeasurable]
   have hcongr : (fun w : spectrum ℂ T ↦ (((w : ℂ).re : ℂ) - z)⁻¹) =
       fun w : spectrum ℂ T ↦ ((w : ℂ) - z)⁻¹ := by
     ext w
-    rw [← hT.mem_spectrum_eq_re w.2]
+    rw [← hT.mem_spectrum_eq_re w.property]
   rw [hcongr, T.integral_diagMeasure_eq_inner_cfc ψ (fun w : ℂ ↦ (w - z)⁻¹)
     ((continuousOn_id.sub continuousOn_const).inv₀ hne), ← saResolvent_eq_cfc hT hz]
 
@@ -276,7 +276,7 @@ theorem im_inner_saResolvent_pos {T : H →L[ℂ] H} (hT : IsSelfAdjoint T)
     exact (hpos t).ne'
   rw [hsupp, T.realSpectralPVM_diag hT ψ]
   have hκ : Measurable (fun w : spectrum ℂ T ↦ (w : ℂ).re) :=
-    Complex.continuous_re.measurable.comp measurable_subtype_coe
+    Complex.continuous_re.measurable.comp measurable_subtypeVal
   have := hT.isStarNormal
   rw [Measure.map_apply hκ MeasurableSet.univ, preimage_univ, T.diagMeasure_univ ψ]
   exact pos_iff_ne_zero.mpr (pow_ne_zero 2 (eNorm_ne_zero.mpr hψ))
@@ -293,10 +293,10 @@ theorem norm_sq_saResolvent_apply_eq_integral {T : H →L[ℂ] H} (hT : IsSelfAd
     (by fun_prop : Continuous fun t : ℝ ↦ (t - z.re) ^ 2 + z.im ^ 2).inv₀
       fun t ↦ by positivity
   have hκ : Measurable (fun w : spectrum ℂ T ↦ (w : ℂ).re) :=
-    Complex.continuous_re.measurable.comp measurable_subtype_coe
+    Complex.continuous_re.measurable.comp measurable_subtypeVal
   let fC : C(spectrum ℂ T, ℂ) :=
     ⟨fun w ↦ ((w : ℂ) - z)⁻¹,
-      (continuous_subtype_val.sub continuous_const).inv₀ fun w ↦ hne w w.2⟩
+      (continuous_subtypeVal.sub continuous_const).inv₀ fun w ↦ hne w w.property⟩
   have hcfc : cfcHom (a := T) ‹_› fC = saResolvent T z := by
     rw [saResolvent_eq_cfc hT hz, cfc_apply (fun w : ℂ ↦ (w - z)⁻¹) T]
     congr 1
@@ -305,7 +305,7 @@ theorem norm_sq_saResolvent_apply_eq_integral {T : H →L[ℂ] H} (hT : IsSelfAd
   refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
   change ‖((w : ℂ) - z)⁻¹‖ ^ 2 = (((w : ℂ).re - z.re) ^ 2 + z.im ^ 2)⁻¹
   rw [norm_inv, inv_pow, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply,
-    hT.mem_spectrum_eq_re w.2]
+    hT.mem_spectrum_eq_re w.property]
   simp [sq]
 
 /-- Operator-norm bound `‖saResolvent T z‖ ≤ |z.im|⁻¹` for any self-adjoint `T`. -/
@@ -327,7 +327,7 @@ theorem norm_saResolvent_le {T : H →L[ℂ] H} (hT : IsSelfAdjoint T) {z : ℂ}
     have hmass : (((T.realSpectralPVM hT).diag ψ).real univ) = ‖ψ‖ ^ 2 := by
       have := hT.isStarNormal
       have hκ : Measurable (fun w : spectrum ℂ T ↦ (w : ℂ).re) :=
-        Complex.continuous_re.measurable.comp measurable_subtype_coe
+        Complex.continuous_re.measurable.comp measurable_subtypeVal
       rw [Measure.real_def, T.realSpectralPVM_diag hT ψ,
         Measure.map_apply hκ MeasurableSet.univ, preimage_univ, T.diagMeasure_univ ψ,
         ENNReal.toReal_pow, toReal_eNorm]
@@ -393,7 +393,7 @@ theorem hasDerivAt_inner_saResolvent {T : H →L[ℂ] H} (hT : IsSelfAdjoint T)
 theorem tendsto_saResolvent_cobounded (T : H →L[ℂ] H) :
     Tendsto (saResolvent T) (cobounded ℂ) (𝓝 0) := by
   change Tendsto (fun z ↦ -resolvent T z) (cobounded ℂ) (𝓝 0)
-  simpa using (spectrum.resolvent_tendsto_cobounded T).neg
+  simpa using (resolvent_tendsto_cobounded T).neg
 
 /-- If `E` is not an atom of `(T.realSpectralPVM hT).diag ψ`, then `(iε) R_T(E + iε) ψ → 0`
 in norm as `ε ↓ 0`. -/
@@ -995,21 +995,21 @@ theorem integral_pow_realSpectralPVM_diag {T : H →L[ℂ] H} (hT : IsSelfAdjoin
     ∫ t : ℝ, t ^ k ∂((T.realSpectralPVM hT).diag ψ) = (⟪ψ, (T ^ k) ψ⟫_ℂ).re := by
   have := hT.isStarNormal
   have hκ : Measurable (fun w : spectrum ℂ T ↦ (w : ℂ).re) :=
-    Complex.continuous_re.measurable.comp measurable_subtype_coe
+    Complex.continuous_re.measurable.comp measurable_subtypeVal
   have hcont_pow : Continuous (fun t : ℝ ↦ (t : ℂ) ^ k) := by fun_prop
   have hC : ∫ t : ℝ, (t : ℂ) ^ k ∂((T.realSpectralPVM hT).diag ψ) = ⟪ψ, (T ^ k) ψ⟫_ℂ := by
     rw [T.realSpectralPVM_diag hT ψ,
       integral_map hκ.aemeasurable hcont_pow.aestronglyMeasurable]
     have hcongr : (fun w : spectrum ℂ T ↦ ((w : ℂ).re : ℂ) ^ k) =
         fun w : spectrum ℂ T ↦ (w : ℂ) ^ k := by
-      ext w; rw [← hT.mem_spectrum_eq_re w.2]
+      ext w; rw [← hT.mem_spectrum_eq_re w.property]
     rw [hcongr, T.integral_diagMeasure_eq_inner_cfc ψ (fun w : ℂ ↦ w ^ k)
       (continuousOn_id.pow k), cfc_pow_id (R := ℂ) T k]
   have hint : Integrable (fun t : ℝ ↦ (t : ℂ) ^ k) ((T.realSpectralPVM hT).diag ψ) := by
     rw [T.realSpectralPVM_diag hT ψ,
       integrable_map_measure hcont_pow.aestronglyMeasurable hκ.aemeasurable]
     exact (hcont_pow.comp
-      (Complex.continuous_re.comp continuous_subtype_val)).integrable_of_hasCompactSupport
+      (Complex.continuous_re.comp continuous_subtypeVal)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hre := Complex.reCLM.integral_comp_comm hint
   rw [hC] at hre
@@ -1021,16 +1021,16 @@ lemma realSpectralPVM_diag_compl_Icc_eq_zero {T : H →L[ℂ] H} (hT : IsSelfAdj
     ((T.realSpectralPVM hT).diag ψ) (Icc (-C) C)ᶜ = 0 := by
   have := hT.isStarNormal
   have hκ : Measurable (fun w : spectrum ℂ T ↦ (w : ℂ).re) :=
-    Complex.continuous_re.measurable.comp measurable_subtype_coe
+    Complex.continuous_re.measurable.comp measurable_subtypeVal
   rw [T.realSpectralPVM_diag hT ψ, Measure.map_apply hκ measurableSet_Icc.compl]
   have hempty : (fun w : spectrum ℂ T ↦ (w : ℂ).re) ⁻¹' (Icc (-C) C)ᶜ = ∅ := by
     ext w
     simp only [mem_preimage, mem_compl_iff, mem_Icc, mem_empty_iff_false, iff_false, not_not]
     by_cases hH : Nontrivial H
     · exact abs_le.mp ((Complex.abs_re_le_norm (w : ℂ)).trans
-        ((spectrum.norm_le_norm_of_mem w.2).trans hC))
+        ((spectrum.norm_le_norm_of_mem w.property).trans hC))
     · have : Subsingleton H := not_nontrivial_iff_subsingleton.mp hH
-      exact False.elim (by simpa [spectrum.of_subsingleton] using w.2)
+      exact False.elim (by simpa [spectrum.of_subsingleton] using w.property)
   rw [hempty, measure_empty]
 
 /-- Weak convergence of spectral measures under strong operator convergence with uniform norm
@@ -1098,7 +1098,7 @@ theorem weak_tendsto_realSpectralPVM_diag_of_strong {T_seq : ℕ → H →L[ℂ]
       (((S.realSpectralPVM hS).diag ψ).real univ) = ‖ψ‖ ^ 2 := fun S hS ↦ by
     have := hS.isStarNormal
     have hκ : Measurable (fun w : spectrum ℂ S ↦ (w : ℂ).re) :=
-      Complex.continuous_re.measurable.comp measurable_subtype_coe
+      Complex.continuous_re.measurable.comp measurable_subtypeVal
     rw [Measure.real_def, S.realSpectralPVM_diag hS ψ,
       Measure.map_apply hκ MeasurableSet.univ, preimage_univ, S.diagMeasure_univ ψ,
       ENNReal.toReal_pow, toReal_eNorm]

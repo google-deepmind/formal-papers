@@ -5,7 +5,10 @@ public import TauCeti.Analysis.Matrix.Polar.Deformation
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 
 import TauCeti.Geometry.Manifold.Morse.CWModel
-import TauCeti.Geometry.Manifold.RegularValue.Level
+import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
+import TauCeti.Geometry.Manifold.RegularValue.Level.CylindricalGraph
+import TauCeti.Geometry.Manifold.RegularValue.Level.Graph
+import TauCeti.Geometry.Manifold.RegularValue.Level.Open
 import TauCeti.Topology.Algebra.Star.Unitary
 import TauCeti.Topology.Algebra.UnitaryGroup
 
@@ -42,6 +45,8 @@ All results are proved under the standard Lean axioms.
   271–279.
 * K. D. Elworthy and A. J. Tromba, *Differential structures and Fredholm maps on Banach
   manifolds*, in *Global Analysis*, Proc. Sympos. Pure Math. **XV**, Amer. Math. Soc., 1970.
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,7 @@ private theorem isRegularValue_gramMap_one (n : ℕ) (𝕜 : Type*) [RCLike 𝕜
       ((1 / 2 : ℝ) • (A * (S : M))) = (S : M) := by
     change star A * ((1 / 2 : ℝ) • (A * (S : M))) +
       star ((1 / 2 : ℝ) • (A * (S : M))) * A = (S : M)
-    have hS : star (S : M) = (S : M) := S.2
+    have hS : star (S : M) = (S : M) := S.property
     have hstar : star ((1 / 2 : ℝ) • (A * (S : M))) = (1 / 2 : ℝ) • ((S : M) * star A) := by
       rw [star_smul, star_trivial, star_mul, hS]
     rw [hstar, mul_smul_comm, smul_mul_assoc, ← mul_assoc (star A), ← smul_add,
@@ -123,7 +128,7 @@ private theorem isRegularValue_gramMap_one (n : ℕ) (𝕜 : Type*) [RCLike 𝕜
     norm_num
   change selfPartCLM n 𝕜 (((c A).comp (ContinuousLinearMap.id ℝ M) + c.flip A)
     ((1 / 2 : ℝ) • (A * (S : M)))) = S
-  rw [hval, selfPartCLM_apply_of_mem S.2]
+  rw [hval, selfPartCLM_apply_of_mem S.property]
 
 private theorem unitaryGroup_finiteCWType_aux (n : ℕ) (𝕜 : Type*) [RCLike 𝕜] :
     TauCeti.FiniteCWType (unitaryGroup (Fin n) 𝕜) := by
@@ -142,14 +147,15 @@ private theorem unitaryGroup_finiteCWType_aux (n : ℕ) (𝕜 : Type*) [RCLike �
     TauCeti.isManifold_regularLevel
       (I := 𝓘(ℝ, Matrix (Fin n) (Fin n) 𝕜)) (by simp) hfm hreg (rfl : _ = d)
   let e : unitaryGroup (Fin n) 𝕜 ≃ₜ {A : Matrix (Fin n) (Fin n) 𝕜 // gramMap n 𝕜 A = c₁} :=
-    { toFun := fun U ↦ ⟨U.1, Subtype.ext ((gramMap_apply U.1).trans (mem_unitaryGroup_iff'.mp U.2))⟩
-      invFun := fun A ↦ ⟨A.1, mem_unitaryGroup_iff'.mpr (by
-        have h := congrArg Subtype.val A.2
+    { toFun := fun U ↦ ⟨U.val,
+      Subtype.ext ((gramMap_apply U.val).trans (mem_unitaryGroup_iff'.mp U.property))⟩
+      invFun := fun A ↦ ⟨A.val, mem_unitaryGroup_iff'.mpr (by
+        have h := congrArg Subtype.val A.property
         simpa [gramMap_apply, c₁] using h)⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _
-      continuous_invFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _
+      continuous_invFun := continuous_subtypeVal.subtype_mk _ }
   let _ : CompactSpace (unitaryGroup (Fin n) 𝕜) :=
     isCompact_iff_compactSpace.mp TauCeti.Matrix.isCompact_unitaryGroup
   let _ : CompactSpace {A : Matrix (Fin n) (Fin n) 𝕜 // gramMap n 𝕜 A = c₁} :=

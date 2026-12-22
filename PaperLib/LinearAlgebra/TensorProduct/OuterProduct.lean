@@ -52,7 +52,7 @@ variable {ι : Type*} [Fintype ι] {Θ : ι → Type*} {R : Type*} [CommSemiring
 
 /-- The rank-one outer product `fun θ ↦ ∏ d, u d (θ d)` of a mode-indexed family of functions
 `u : (d : ι) → Θ d → R` over a commutative semiring `R`. -/
-def outerProd (u : (d : ι) → Θ d → R) : ((d : ι) → Θ d) → R := fun θ ↦ ∏ d, u d (θ d)
+@[expose] def outerProd (u : (d : ι) → Θ d → R) : ((d : ι) → Θ d) → R := fun θ ↦ ∏ d, u d (θ d)
 
 /-- Definitional expansion of `Matrix.outerProd`. -/
 theorem outerProd_def (u : (d : ι) → Θ d → R) : outerProd u = fun θ ↦ ∏ d, u d (θ d) := by rfl
@@ -396,7 +396,7 @@ section ColMajorVectorization
 
 /-- Reindexing a multiway coordinate array along a pointwise equality `h : n₁ = n₂` of mode
 dimension profiles. -/
-def castDimTensor {ι R : Type*} {n₁ n₂ : ι → ℕ} (h : n₁ = n₂)
+@[expose] def castDimTensor {ι R : Type*} {n₁ n₂ : ι → ℕ} (h : n₁ = n₂)
     (G : ((d : ι) → Fin (n₁ d)) → R) : ((d : ι) → Fin (n₂ d)) → R :=
   fun i ↦ G (fun d ↦ Fin.cast (congr_fun h.symm d) (i d))
 
@@ -421,7 +421,8 @@ theorem castDimTensor_def {ι R : Type*} {n₁ n₂ : ι → ℕ} (h : n₁ = n�
 
 /-- Reverse-colexicographic (column-major, mode `0` varying fastest) bijection between multi-indices
 `((k : Fin d) → Fin (n k))` and `Fin (∏ k, n k)`. -/
-def colMajorEquiv {d : ℕ} (n : Fin d → ℕ) : ((k : Fin d) → Fin (n k)) ≃ Fin (∏ k, n k) :=
+@[expose] def colMajorEquiv {d : ℕ} (n : Fin d → ℕ) :
+    ((k : Fin d) → Fin (n k)) ≃ Fin (∏ k, n k) :=
   finPiFinEquiv
 
 /-- Definitional expansion of `Matrix.colMajorEquiv`. -/
@@ -432,9 +433,64 @@ theorem colMajorEquiv_def {d : ℕ} (n : Fin d → ℕ) : colMajorEquiv n = finP
     (colMajorEquiv n i : ℕ) = ∑ k : Fin d, (i k : ℕ) * ∏ j : Fin k, n (Fin.castLE k.is_lt.le j) :=
   by rfl
 
+/-- Base case (`d = 0`) of `Matrix.colMajorEquiv`. -/
+theorem colMajorEquiv_zero (n : Fin 0 → ℕ) :
+    colMajorEquiv n =
+      (Equiv.ofUnique ((i : Fin 0) → Fin (n i)) (Fin 1)).trans
+        (finCongr (Fin.prod_univ_zero n)).symm :=
+  Equiv.ext fun _ ↦ Fin.ext (by simp [val_colMajorEquiv, Fin.eq_zero])
+
+/-- In degree `0`, `Matrix.colMajorEquiv n i` has natural-number value `0`. -/
+@[grind =] theorem colMajorEquiv_zero_val (n : Fin 0 → ℕ)
+    (i : (k : Fin 0) → Fin (n k)) : (colMajorEquiv n i : ℕ) = 0 := by simp
+
+/-- Step recurrence (`d + 1`) of `Matrix.colMajorEquiv`, peeling off the slowest mode `Fin.last d`
+via `finProdFinEquiv`. -/
+theorem colMajorEquiv_succ {d : ℕ} (n : Fin (d + 1) → ℕ)
+    (i : (k : Fin (d + 1)) → Fin (n k)) :
+    colMajorEquiv n i =
+      Fin.cast ((mul_comm _ _).trans (Fin.prod_univ_castSucc n).symm)
+        (finProdFinEquiv (i (Fin.last d),
+          colMajorEquiv (fun k : Fin d ↦ n k.castSucc) (fun k : Fin d ↦ i k.castSucc))) := by
+  ext
+  simp only [Fin.val_cast, finProdFinEquiv, Equiv.coe_fn_mk, val_colMajorEquiv,
+    Fin.sum_univ_castSucc]
+  have hcast : ∀ k : Fin d,
+      (∏ j : Fin k.castSucc, n (Fin.castLE k.castSucc.is_lt.le j)) =
+        ∏ j : Fin k, n (Fin.castSucc (Fin.castLE k.is_lt.le j)) := fun _ ↦ rfl
+  have hlast :
+      (∏ j : Fin (Fin.last d), n (Fin.castLE (Fin.last d).is_lt.le j)) =
+        ∏ j : Fin d, n j.castSucc :=
+    Fintype.prod_equiv (finCongr (Fin.val_last d)) _ _ fun _ ↦ rfl
+  simp_rw [hcast, hlast]; ring
+
+/-- Natural-number value recurrence (`d + 1`) of `Matrix.colMajorEquiv`. -/
+theorem colMajorEquiv_succ_val {d : ℕ} (n : Fin (d + 1) → ℕ)
+    (i : (k : Fin (d + 1)) → Fin (n k)) :
+    (colMajorEquiv n i : ℕ) =
+      (colMajorEquiv (fun k : Fin d ↦ n k.castSucc) (fun k : Fin d ↦ i k.castSucc) : ℕ) +
+        (∏ k : Fin d, n k.castSucc) * (i (Fin.last d) : ℕ) := by
+  rw [colMajorEquiv_succ, Fin.val_cast]; rfl
+
+/-- Two-mode coordinate formula for `Matrix.colMajorEquiv`:
+`(colMajorEquiv n i : ℕ) = (i 0 : ℕ) + n 0 * (i 1 : ℕ)`. -/
+theorem colMajorEquiv_two_val (n : Fin 2 → ℕ) (i : (k : Fin 2) → Fin (n k)) :
+    (colMajorEquiv n i : ℕ) = (i 0 : ℕ) + n 0 * (i 1 : ℕ) := by
+  rw [colMajorEquiv_succ_val, colMajorEquiv_succ_val]; simp
+
+/-- Two-mode `Matrix.colMajorEquiv` identification with `finProdFinEquiv`:
+`colMajorEquiv n (Fin.cons r (Fin.cons c finZeroElim)) = Fin.cast _ (finProdFinEquiv (c, r))`. -/
+theorem colMajorEquiv_two_cons (n : Fin 2 → ℕ) (r : Fin (n 0)) (c : Fin (n 1)) :
+    colMajorEquiv n (Fin.cons r (Fin.cons c finZeroElim)) =
+      Fin.cast ((mul_comm (n 1) (n 0)).trans (Fin.prod_univ_two n).symm)
+        (finProdFinEquiv (c, r)) := by
+  ext
+  rw [colMajorEquiv_two_val, Fin.val_cast]
+  simp [finProdFinEquiv, mul_comm]
+
 /-- Column-major `R`-linear equivalence flattening `d`-way coordinate arrays on `n : Fin d → ℕ` into
 vectors of length `∏ k, n k` via `Matrix.colMajorEquiv`. -/
-def colMajorVecEquiv (R : Type*) [Semiring R] {d : ℕ} (n : Fin d → ℕ) :
+@[expose] def colMajorVecEquiv (R : Type*) [Semiring R] {d : ℕ} (n : Fin d → ℕ) :
     (((k : Fin d) → Fin (n k)) → R) ≃ₗ[R] (Fin (∏ k, n k) → R) :=
   LinearEquiv.funCongrLeft R R (colMajorEquiv n).symm
 
@@ -512,17 +568,8 @@ theorem colMajorVecEquiv_two_eq_vecLinearEquiv {R : Type*} [Semiring R] (n : Fin
     colMajorVecEquiv R n (fun i ↦ X (i 0) (i 1))
       (Fin.cast ((mul_comm (n 1) (n 0)).trans (Fin.prod_univ_two n).symm)
         (finProdFinEquiv (c, r))) =
-      vecLinearEquiv R (Fin (n 0)) (Fin (n 1)) X (c, r) := by
-  let i : (k : Fin 2) → Fin (n k) := Fin.cons r (Fin.cons c finZeroElim)
-  have hi : colMajorEquiv n i =
-      Fin.cast ((mul_comm (n 1) (n 0)).trans (Fin.prod_univ_two n).symm)
-        (finProdFinEquiv (c, r)) := by
-    ext
-    simp only [val_colMajorEquiv, Fin.sum_univ_two, Fin.val_zero, Fintype.prod_empty, mul_one,
-      Fin.val_one, Fin.prod_univ_one, Fin.castLE_zero, i, Fin.cons_zero, Fin.cons_one,
-      Fin.val_cast, finProdFinEquiv, Equiv.coe_fn_mk]
-    ring
-  rw [← hi, colMajorVecEquiv_colMajorEquiv]; simp [i]
+      vecLinearEquiv R X (c, r) := by
+  rw [← colMajorEquiv_two_cons n r c, colMajorVecEquiv_colMajorEquiv]; simp
 
 /-- Over a commutative semiring, the dot product of binary `Matrix.vecKronecker` vectors factors as
 the product of the component dot products. -/
@@ -549,17 +596,7 @@ theorem colMajorVecEquiv_outerProd_eq_iteratedKroneckerVec {R : Type*} [CommSemi
     have hsucc :
         Fin.cast ((Fin.prod_univ_castSucc n).trans (mul_comm _ _)) (colMajorEquiv n i) =
           finProdFinEquiv (i (Fin.last d), colMajorEquiv _ (fun k : Fin d ↦ i k.castSucc)) := by
-      ext
-      simp only [Fin.val_cast, finProdFinEquiv, Equiv.coe_fn_mk, val_colMajorEquiv,
-        Fin.sum_univ_castSucc]
-      have hcast : ∀ k : Fin d,
-          (∏ j : Fin k.castSucc, n (Fin.castLE k.castSucc.is_lt.le j)) =
-            ∏ j : Fin k, n (Fin.castSucc (Fin.castLE k.is_lt.le j)) := fun _ ↦ rfl
-      have hlast :
-          (∏ j : Fin (Fin.last d), n (Fin.castLE (Fin.last d).is_lt.le j)) =
-            ∏ j : Fin d, n j.castSucc :=
-        Fintype.prod_equiv (finCongr (Fin.val_last d)) _ _ fun _ ↦ rfl
-      simp_rw [hcast, hlast]; ring
+      rw [colMajorEquiv_succ, Fin.cast_cast, Fin.cast_eq_self]
     rw [colMajorVecEquiv_colMajorEquiv, outerProd_apply, Fin.prod_univ_castSucc,
       iteratedKroneckerVec_succ, hsucc, vecKronecker_finProdFinEquiv, ← ih,
       colMajorVecEquiv_colMajorEquiv, outerProd_apply, mul_comm]
@@ -589,7 +626,7 @@ section FrobeniusGeometry
 
 /-- Canonical `ℝ`-linear equivalence `(WithLp.linearEquiv 2 ℝ _).symm` between multiway real
 coordinate tensors and the `ℓ²` `EuclideanSpace ℝ ((k : ι) → Θ k)`. -/
-def tensorEuclideanEquiv {ι : Type*} {Θ : ι → Type*} :
+@[expose] def tensorEuclideanEquiv {ι : Type*} {Θ : ι → Type*} :
     (((k : ι) → Θ k) → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ ((k : ι) → Θ k) :=
   (WithLp.linearEquiv 2 ℝ (((k : ι) → Θ k) → ℝ)).symm
 

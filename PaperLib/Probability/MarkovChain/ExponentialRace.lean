@@ -46,6 +46,11 @@ and almost-sure distinctness of total explosion times across distinct coordinate
   `ProbabilityTheory.ae_tsum_ne_tsum_rubinClockMeasure`: almost-sure positivity, absence of
   cross-coordinate partial-sum ties, explosion-time summability, and distinctness of total
   explosion times.
+
+## References
+
+* Dirk Erhard, Guilherme Reis, *Stochastic processes with competing reinforcements*,
+  arXiv:2105.00880 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,12 +116,12 @@ theorem mem_expRaceWinnerSet {S : Type*} {v₀ : S} {x : S → ℝ} :
 theorem measurableSet_expRaceWinnerSet {S : Type*} [Countable S] (v₀ : S) :
     MeasurableSet (expRaceWinnerSet v₀) := by
   have heq : expRaceWinnerSet v₀ =
-      {x : S → ℝ | 0 < x v₀} ∩ ⋂ w : {w : S // w ≠ v₀}, {x : S → ℝ | x v₀ < x w.1} := by
+      {x : S → ℝ | 0 < x v₀} ∩ ⋂ w : {w : S // w ≠ v₀}, {x : S → ℝ | x v₀ < x w.val} := by
     ext x; simp [expRaceWinnerSet]
   rw [heq]
   exact (measurableSet_lt measurable_const (measurable_pi_apply v₀)).inter
     (MeasurableSet.iInter fun w ↦
-      measurableSet_lt (measurable_pi_apply v₀) (measurable_pi_apply w.1))
+      measurableSet_lt (measurable_pi_apply v₀) (measurable_pi_apply w.val))
 
 /-- Post-race residual clock configuration when `v₀` wins: coordinate `v₀` receives a fresh clock
 `x'`, and every other coordinate `w ≠ v₀` retains its excess `x w - x v₀`. -/
@@ -198,48 +203,49 @@ private lemma expRace_winner_inter_excess_box {S : Type*} [Fintype S] [Decidable
   let S' := {w : S // w ≠ v₀}
   have hmp := TauCeti.measurePreserving_piSplitAt (fun w ↦ expMeasure (rate w)) v₀
   let E : Set (ℝ × (S' → ℝ)) :=
-    {q | 0 < q.1 ∧ ∀ w : S', q.1 < q.2 w ∧ q.2 w - q.1 ∈ B w.1}
+    {q | 0 < q.1 ∧ ∀ w : S', q.1 < q.2 w ∧ q.2 w - q.1 ∈ B w.val}
   have hEm : MeasurableSet E := by
     have heq : E = {q : ℝ × (S' → ℝ) | 0 < q.1} ∩
-        ⋂ w : S', ({q | q.1 < q.2 w} ∩ {q | q.2 w - q.1 ∈ B w.1}) := by ext q; simp [E]
+        ⋂ w : S', ({q | q.1 < q.2 w} ∩ {q | q.2 w - q.1 ∈ B w.val}) := by ext q; simp [E]
     rw [heq]
     refine (measurableSet_lt measurable_const measurable_fst).inter
       (MeasurableSet.iInter fun w ↦ ?_)
     have hw : Measurable fun q : ℝ × (S' → ℝ) ↦ q.2 w :=
       (measurable_pi_apply w).comp measurable_snd
-    exact (measurableSet_lt measurable_fst hw).inter ((hw.sub measurable_fst) (hB w.1))
+    exact (measurableSet_lt measurable_fst hw).inter ((hw.sub measurable_fst) (hB w.val))
   have hpre : {x : S → ℝ | 0 < x v₀ ∧ ∀ w, w ≠ v₀ → x v₀ < x w ∧ x w - x v₀ ∈ B w} =
-      Equiv.piSplitAt v₀ (fun _ : S ↦ ℝ) ⁻¹' E := by ext x; simp [E, S', Equiv.piSplitAt_apply]
+      MeasurableEquiv.piSplitAt v₀ (fun _ : S ↦ ℝ) ⁻¹' E := by
+    ext x; simp [E, S', MeasurableEquiv.piSplitAt_apply]
   rw [hpre, ← Measure.map_apply hmp.measurable hEm, hmp.map_eq, Measure.prod_apply hEm]
   have hslice : ∀ᵐ t ∂expMeasure (rate v₀),
-      Measure.pi (fun w : S' ↦ expMeasure (rate w.1)) (Prod.mk t ⁻¹' E) =
-        ENNReal.ofReal (Real.exp (-((∑ w : S', rate w.1) * t))) *
-          ∏ w : S', expMeasure (rate w.1) (B w.1) := by
+      Measure.pi (fun w : S' ↦ expMeasure (rate w.val)) (Prod.mk t ⁻¹' E) =
+        ENNReal.ofReal (Real.exp (-((∑ w : S', rate w.val) * t))) *
+          ∏ w : S', expMeasure (rate w.val) (B w.val) := by
     filter_upwards [TauCeti.Probability.ae_pos_expMeasure (rate v₀)] with t ht
     have hbox : Prod.mk t ⁻¹' E =
-        Set.univ.pi fun w : S' ↦ {z : ℝ | t < z ∧ z - t ∈ B w.1} := by ext y; simp [E, ht]
+        Set.univ.pi fun w : S' ↦ {z : ℝ | t < z ∧ z - t ∈ B w.val} := by ext y; simp [E, ht]
     rw [hbox, Measure.pi_pi]
-    simp_rw [fun w : S' ↦ expMeasure_Ioi_inter_sub_preimage (hrate w.1) ht.le (hB w.1),
+    simp_rw [fun w : S' ↦ expMeasure_Ioi_inter_sub_preimage (hrate w.val) ht.le (hB w.val),
       Finset.prod_mul_distrib]
     congr 1
     rw [← ENNReal.ofReal_prod_of_nonneg (fun _ _ ↦ (Real.exp_pos _).le), ← Real.exp_sum]
     congr 2; simp_rw [← neg_mul, ← Finset.sum_mul, Finset.sum_neg_distrib]
   rw [lintegral_congr_ae hslice, lintegral_mul_const _ (by fun_prop)]
-  have hlt : -(∑ w : S', rate w.1) < rate v₀ := by
-    linarith [hrate v₀, Finset.sum_nonneg fun w (_ : w ∈ Finset.univ) ↦ (hrate (w : S').1).le]
+  have hlt : -(∑ w : S', rate w.val) < rate v₀ := by
+    linarith [hrate v₀, Finset.sum_nonneg fun w (_ : w ∈ Finset.univ) ↦ (hrate (w : S').val).le]
   have hint := (TauCeti.Probability.integrable_exp_mul_expMeasure_iff (hrate v₀)).mpr hlt
   have hmgf := TauCeti.Probability.mgf_id_expMeasure (hrate v₀) hlt
   rw [ProbabilityTheory.mgf] at hmgf
-  have hlint : ∫⁻ t, ENNReal.ofReal (Real.exp (-((∑ w : S', rate w.1) * t)))
+  have hlint : ∫⁻ t, ENNReal.ofReal (Real.exp (-((∑ w : S', rate w.val) * t)))
       ∂expMeasure (rate v₀) =
-      ENNReal.ofReal (rate v₀ / (rate v₀ + ∑ w : S', rate w.1)) := by
+      ENNReal.ofReal (rate v₀ / (rate v₀ + ∑ w : S', rate w.val)) := by
     simp_rw [← neg_mul]
     rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)]
     congr 1; simpa [id_eq, sub_neg_eq_add] using hmgf
-  have hsum_eq : rate v₀ + ∑ w : S', rate w.1 = ∑ w : S, rate w := by
+  have hsum_eq : rate v₀ + ∑ w : S', rate w.val = ∑ w : S, rate w := by
     rw [← Finset.sum_subtype (Finset.univ.erase v₀) (fun w ↦ by simp) rate,
       Finset.add_sum_erase _ _ (Finset.mem_univ v₀)]
-  have hprod_eq : (∏ w : S', expMeasure (rate w.1) (B w.1)) =
+  have hprod_eq : (∏ w : S', expMeasure (rate w.val) (B w.val)) =
       ∏ w ∈ Finset.univ.erase v₀, expMeasure (rate w) (B w) :=
     (Finset.prod_subtype (Finset.univ.erase v₀) (fun w ↦ by simp)
       (fun w ↦ expMeasure (rate w) (B w))).symm
@@ -276,10 +282,10 @@ theorem expRace_restrict_prod_map_residual {S : Type*} [Fintype S] [DecidableEq 
     · simpa [hw] using h1 w hw
   have hAm : MeasurableSet {x : S → ℝ | ∀ w, w ≠ v₀ → x w - x v₀ ∈ B w} := by
     have heq : {x : S → ℝ | ∀ w, w ≠ v₀ → x w - x v₀ ∈ B w} =
-        ⋂ w : {w : S // w ≠ v₀}, {x : S → ℝ | x w.1 - x v₀ ∈ B w.1} := by ext x; simp
+        ⋂ w : {w : S // w ≠ v₀}, {x : S → ℝ | x w.val - x v₀ ∈ B w.val} := by ext x; simp
     rw [heq]
     exact MeasurableSet.iInter fun w ↦
-      ((measurable_pi_apply w.1).sub (measurable_pi_apply v₀)) (hB w.1)
+      ((measurable_pi_apply w.val).sub (measurable_pi_apply v₀)) (hB w.val)
   rw [hpre, Measure.prod_prod, Measure.restrict_apply hAm]
   have hinter : {x : S → ℝ | ∀ w, w ≠ v₀ → x w - x v₀ ∈ B w} ∩ expRaceWinnerSet v₀ =
       {x : S → ℝ | 0 < x v₀ ∧ ∀ w, w ≠ v₀ → x v₀ < x w ∧ x w - x v₀ ∈ B w} := by
@@ -521,34 +527,22 @@ private lemma measurePreserving_extractZeroAt {S : Type*} [Fintype S] [Decidable
     · rw [rubinShiftRates_apply_of_ne _ _ hv]; exact isProbabilityMeasure_expMeasure (hr v k)
   let S' := {w : S // w ≠ v₀}
   let splitEquiv : (S → ℕ → ℝ) ≃ᵐ (ℕ → ℝ) × (S' → ℕ → ℝ) :=
-    { toEquiv := Equiv.piSplitAt v₀ (fun _ : S ↦ ℕ → ℝ)
-      measurable_toFun :=
-        (measurable_pi_apply v₀).prodMk (measurable_pi_iff.mpr fun w ↦ measurable_pi_apply w.1)
-      measurable_invFun := measurable_pi_iff.mpr fun w ↦ by
-        by_cases hw : w = v₀
-        · have hfun : (fun x : (ℕ → ℝ) × (S' → ℕ → ℝ) ↦
-              (Equiv.piSplitAt v₀ (fun _ : S ↦ ℕ → ℝ)).symm x w) = fun x ↦ x.1 := by
-            subst hw; funext x; simp
-          rw [hfun]; exact measurable_fst
-        · have hfun : (fun x : (ℕ → ℝ) × (S' → ℕ → ℝ) ↦
-              (Equiv.piSplitAt v₀ (fun _ : S ↦ ℕ → ℝ)).symm x w) = fun x ↦ x.2 ⟨w, hw⟩ := by
-            funext x; simp [hw]
-          rw [hfun]; exact (measurable_pi_apply (⟨w, hw⟩ : S')).comp measurable_snd }
+    MeasurableEquiv.piSplitAt v₀ (fun _ : S ↦ ℕ → ℝ)
   have hmp_split1 : MeasurePreserving splitEquiv (rubinClockMeasure r)
       ((Measure.infinitePi fun k ↦ expMeasure (r v₀ k)).prod
-        (Measure.pi fun w : S' ↦ Measure.infinitePi fun k ↦ expMeasure (r w.1 k))) :=
+        (Measure.pi fun w : S' ↦ Measure.infinitePi fun k ↦ expMeasure (r w.val k))) :=
     TauCeti.measurePreserving_piSplitAt _ v₀
   have hmp_split2 : MeasurePreserving splitEquiv (rubinClockMeasure (rubinShiftRates r v₀))
       ((Measure.infinitePi fun k ↦ expMeasure (r v₀ (k + 1))).prod
-        (Measure.pi fun w : S' ↦ Measure.infinitePi fun k ↦ expMeasure (r w.1 k))) := by
+        (Measure.pi fun w : S' ↦ Measure.infinitePi fun k ↦ expMeasure (r w.val k))) := by
     have h := TauCeti.measurePreserving_piSplitAt
       (fun w ↦ Measure.infinitePi fun k ↦ expMeasure (rubinShiftRates r v₀ w k)) v₀
     have heq1 : (fun k ↦ expMeasure (rubinShiftRates r v₀ v₀ k)) =
         fun k ↦ expMeasure (r v₀ (k + 1)) := funext fun _ ↦ by simp
     have heq2 : (fun w : S' ↦ Measure.infinitePi fun k ↦
-        expMeasure (rubinShiftRates r v₀ w.1 k)) =
-        fun w : S' ↦ Measure.infinitePi fun k ↦ expMeasure (r w.1 k) :=
-      funext fun w ↦ congrArg _ <| funext fun k ↦ by rw [rubinShiftRates_apply_of_ne _ _ w.2]
+        expMeasure (rubinShiftRates r v₀ w.val k)) =
+        fun w : S' ↦ Measure.infinitePi fun k ↦ expMeasure (r w.val k) :=
+      funext fun w ↦ congrArg _ <| funext fun k ↦ by rw [rubinShiftRates_apply_of_ne _ _ w.property]
     change MeasurePreserving splitEquiv
       (Measure.pi fun w ↦ Measure.infinitePi fun k ↦ expMeasure (rubinShiftRates r v₀ w k)) _
     rw [← heq1, ← heq2]
@@ -557,7 +551,7 @@ private lemma measurePreserving_extractZeroAt {S : Type*} [Fintype S] [Decidable
     (MeasurePreserving.symm splitEquiv hmp_split2)).comp
       ((MeasureTheory.measurePreserving_prodAssoc (expMeasure (r v₀ 0))
         (Measure.infinitePi fun k ↦ expMeasure (r v₀ (k + 1)))
-        (Measure.pi fun w : S' ↦ Measure.infinitePi fun k ↦ expMeasure (r w.1 k))).comp
+        (Measure.pi fun w : S' ↦ Measure.infinitePi fun k ↦ expMeasure (r w.val k))).comp
         (((measurePreserving_natHeadTail _).prod (MeasurePreserving.id _)).comp hmp_split1))
   have evalMeas : ∀ (u : S) (j : ℕ), Measurable fun z : S → ℕ → ℝ ↦ z u j :=
     fun u j ↦ (measurable_pi_apply j).comp (measurable_pi_apply u)
@@ -568,7 +562,7 @@ private lemma measurePreserving_extractZeroAt {S : Type*} [Fintype S] [Decidable
       exact measurable_pi_iff.mpr fun k ↦ evalMeas w (k + 1)
     · simp only [Function.update_of_ne hw]; exact measurable_pi_apply w
   · ext w k
-    · rfl
+    · simp [splitEquiv, S', MeasurableEquiv.piSplitAt_apply, natHeadTailEquiv]; rfl
     · dsimp only [Function.comp_apply]
       have hleft : (Prod.map id (⇑splitEquiv.symm)
           (MeasurableEquiv.prodAssoc (Prod.map (⇑natHeadTailEquiv) id (splitEquiv z)))).2 =
@@ -576,16 +570,10 @@ private lemma measurePreserving_extractZeroAt {S : Type*} [Fintype S] [Decidable
       rw [hleft]
       by_cases hw : w = v₀
       · subst hw
-        rw [Function.update_self]
-        change (Equiv.piSplitAt w (fun _ : S ↦ ℕ → ℝ)).symm
-          ((natHeadTailEquiv (splitEquiv z).1).2, (splitEquiv z).2) w k = z w (k + 1)
-        rw [Equiv.piSplitAt_symm_apply, dite_eq_left rfl]
-        rfl
-      · change (Equiv.piSplitAt v₀ (fun _ : S ↦ ℕ → ℝ)).symm
-          ((natHeadTailEquiv (splitEquiv z).1).2, (splitEquiv z).2) w k =
-          Function.update z v₀ (fun k ↦ z v₀ (k + 1)) w k
-        rw [Equiv.piSplitAt_symm_apply, dite_eq_right hw, Function.update_of_ne hw]
-        rfl
+        rw [Function.update_self, MeasurableEquiv.piSplitAt_symm_apply_self]
+        simp [splitEquiv, S', MeasurableEquiv.piSplitAt_apply, natHeadTailEquiv]
+      · rw [MeasurableEquiv.piSplitAt_symm_apply_ne _ _ _ hw, Function.update_of_ne hw]
+        simp [splitEquiv, S', MeasurableEquiv.piSplitAt_apply]
 
 /-- **One-step Rubin clock transition identity.** Restricting `rubinClockMeasure rates` to the
 event `rubinClockWinsAt v₀` and pushing forward along `rubinClockAdvance v₀` yields

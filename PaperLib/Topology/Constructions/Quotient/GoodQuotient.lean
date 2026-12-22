@@ -236,7 +236,7 @@ theorem isClosedMap_realAbsQuotientMap : IsClosedMap realAbsQuotientMap := by
       · exact ⟨y, hyF, abs_of_nonneg hy⟩
       · exact ⟨-y, hnyF, by rw [abs_neg, abs_of_nonneg hy]⟩
   rw [hEq]
-  exact (hF.union (hF.preimage continuous_neg)).preimage continuous_subtype_val
+  exact (hF.union (hF.preimage continuous_neg)).preimage continuous_subtypeVal
 
 /-- `PaperLib.MulAction.realAbsQuotientMap` is a topological quotient map. -/
 theorem isQuotientMap_realAbsQuotientMap : _root_.Topology.IsQuotientMap realAbsQuotientMap :=

@@ -56,6 +56,11 @@ This module extends the canonical Bromwich half-plane inversion API
   `LaplaceTransform.tendsto_exp_half_mul_norm_exp_neg_sub_exp_neg_two`,
   `LaplaceTransform.not_exists_norm_le_div_sq_inv_add_one`,
   `LaplaceTransform.not_verticalIntegrable_inv_add_one`
+
+## References
+
+* J. Douglas Wright, *A simple model of radiating solitary waves*, arXiv:2202.06339 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

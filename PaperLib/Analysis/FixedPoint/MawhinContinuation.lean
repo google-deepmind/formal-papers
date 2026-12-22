@@ -35,6 +35,12 @@ determinant-sum corollaries and concrete positive and sharpness witnesses.
   `FixedPoint.MawhinContinuation.exists_counterexample_mawhinHomotopy_without_boundary`: positive
   infinite-dimensional witness on `C([0, 1], ℝ)` and sharpness counterexamples omitting nonzero
   degree or boundary non-vanishing.
+
+## References
+
+* Nolbert Morales, Edward A. Turner, *Generalized Quasispecies Model with Time Delays and
+  Periodic Fluctuations in Replication*, arXiv:2508.12424 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -71,8 +77,8 @@ lemma rangeProj_apply_val {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 @[simp, grind =]
 lemma rangeProj_coe {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (P : E →L[ℝ] E) (hP : ∀ x, P (P x) = P x) (u : LinearMap.range P.toLinearMap) :
-    rangeProj P hP u.1 = u := by
-  ext; rcases u.2 with ⟨x, hx⟩; change P u.1 = u.1; rw [← hx]; exact hP x
+    rangeProj P hP u.val = u := by
+  ext; rcases u.property with ⟨x, hx⟩; change P u.val = u.val; rw [← hx]; exact hP x
 
 end RangeProjection
 
@@ -130,50 +136,51 @@ private lemma exists_tube_around_zero_locus {E : Type*} [NormedAddCommGroup E] [
     (hH_bd : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ frontier Ω, H (t, x) ≠ x)
     (hH_zero_range : ∀ x ∈ closure Ω, H (0, x) ∈ LinearMap.range P.toLinearMap)
     (hdeg : brouwerDegree
-      (fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP (H (0, u.1)))
+      (fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP (H (0, u.val)))
       (Subtype.val ⁻¹' Ω) 0 ≠ 0) :
     ∃ (V₀ : Set (LinearMap.range P.toLinearMap)) (r : ℝ),
       0 < r ∧ IsOpen V₀ ∧ Bornology.IsBounded V₀ ∧ V₀ ⊆ Subtype.val ⁻¹' Ω ∧
       (∀ u ∈ closure (Subtype.val ⁻¹' Ω : Set (LinearMap.range P.toLinearMap)),
-        u - rangeProj P hP (H (0, u.1)) = 0 → u ∈ V₀) ∧
+        u - rangeProj P hP (H (0, u.val)) = 0 → u ∈ V₀) ∧
       (∀ (u : LinearMap.range P.toLinearMap) (w : E),
-        u ∈ closure V₀ → ‖w‖ ≤ r → u.1 + w ∈ Ω) := by
+        u ∈ closure V₀ → ‖w‖ ≤ r → u.val + w ∈ Ω) := by
   let E₀ := LinearMap.range P.toLinearMap
   let U₀ : Set E₀ := Subtype.val ⁻¹' Ω
-  let f₀ : E₀ → E₀ := fun u ↦ u - rangeProj P hP (H (0, u.1))
+  let f₀ : E₀ → E₀ := fun u ↦ u - rangeProj P hP (H (0, u.val))
   obtain ⟨u₀, hu₀_mem, hu₀_eq⟩ := exists_mem_and_eq_of_brouwerDegree_ne_zero hdeg
-  let Z : Set E₀ := {u : E₀ | u.1 ∈ closure Ω ∧ u.1 = H (0, u.1)}
+  let Z : Set E₀ := {u : E₀ | u.val ∈ closure Ω ∧ u.val = H (0, u.val)}
   have hZ_sub_U₀ : Z ⊆ U₀ := by
     intro u hu
-    have hnot_fr : u.1 ∉ frontier Ω := fun hfr ↦ hH_bd 0 ⟨le_rfl, zero_le_one⟩ u.1 hfr hu.2.symm
+    have hnot_fr : u.val ∉ frontier Ω := fun hfr ↦ hH_bd 0 ⟨le_rfl, zero_le_one⟩ u.val hfr hu.2.symm
     rw [hΩ_open.frontier_eq] at hnot_fr
     by_contra huU₀
     exact hnot_fr ⟨hu.1, huU₀⟩
   have hu₀_Z : u₀ ∈ Z := by
     refine ⟨subset_closure hu₀_mem, ?_⟩
-    have hval : (u₀ : E) = P (H (0, u₀.1)) := by
+    have hval : (u₀ : E) = P (H (0, u₀.val)) := by
       have := congrArg Subtype.val (sub_eq_zero.1 hu₀_eq)
       simpa using this
-    exact hval.trans (apply_eq_of_mem_range P hP (hH_zero_range u₀.1 (subset_closure hu₀_mem)))
+    exact hval.trans (apply_eq_of_mem_range P hP (hH_zero_range u₀.val (subset_closure hu₀_mem)))
   have hZ_ne : Z.Nonempty := ⟨u₀, hu₀_Z⟩
   have hZ_bdd : Bornology.IsBounded Z := by
     obtain ⟨C, hC⟩ := hΩ_bdd.closure.subset_closedBall 0
     exact isBounded_iff_forall_norm_le.2 ⟨C, fun u hu ↦ mem_closedBall_zero_iff.1 (hC hu.1)⟩
   have hZ_closed : IsClosed Z := by
-    have hdiff_cont : ContinuousOn (fun u : E₀ ↦ u.1 - H (0, u.1)) (Subtype.val ⁻¹' closure Ω) :=
-      continuous_subtype_val.continuousOn.sub
-        (hH_cont.comp (continuousOn_const.prodMk continuous_subtype_val.continuousOn)
+    have hdiff_cont :
+        ContinuousOn (fun u : E₀ ↦ u.val - H (0, u.val)) (Subtype.val ⁻¹' closure Ω) :=
+      continuous_subtypeVal.continuousOn.sub
+        (hH_cont.comp (continuousOn_const.prodMk continuous_subtypeVal.continuousOn)
           fun u hu ↦ ⟨⟨le_rfl, zero_le_one⟩, hu⟩)
     have hZ_eq : Z = (Subtype.val ⁻¹' closure Ω : Set E₀) ∩
-        (fun u : E₀ ↦ u.1 - H (0, u.1)) ⁻¹' {0} := by ext u; simp [Z, sub_eq_zero]
+        (fun u : E₀ ↦ u.val - H (0, u.val)) ⁻¹' {0} := by ext u; simp [Z, sub_eq_zero]
     rw [hZ_eq]
     exact hdiff_cont.preimage_isClosed_of_isClosed
-      (isClosed_closure.preimage continuous_subtype_val) isClosed_singleton
+      (isClosed_closure.preimage continuous_subtypeVal) isClosed_singleton
   have hZ_comp : IsCompact Z := Metric.isCompact_of_isClosed_isBounded hZ_closed hZ_bdd
-  have hball_exists : ∀ z : E₀, ∃ ρ : ℝ, 0 < ρ ∧ (z ∈ Z → Metric.ball z.1 (2 * ρ) ⊆ Ω) := by
+  have hball_exists : ∀ z : E₀, ∃ ρ : ℝ, 0 < ρ ∧ (z ∈ Z → Metric.ball z.val (2 * ρ) ⊆ Ω) := by
     intro z
     by_cases hz : z ∈ Z
-    · obtain ⟨ρ, hρ, hsub⟩ := Metric.isOpen_iff.1 hΩ_open z.1 (hZ_sub_U₀ hz)
+    · obtain ⟨ρ, hρ, hsub⟩ := Metric.isOpen_iff.1 hΩ_open z.val (hZ_sub_U₀ hz)
       exact ⟨ρ / 2, half_pos hρ, fun _ ↦ by simpa [two_mul] using hsub⟩
     · exact ⟨1, zero_lt_one, fun h ↦ absurd h hz⟩
   choose ρ hρ_pos hρ_sub using hball_exists
@@ -211,15 +218,15 @@ private lemma exists_tube_around_zero_locus {E : Type*} [NormedAddCommGroup E] [
     obtain ⟨z, hzZ, φ, hφ, hz_lim⟩ := hZ_comp.tendsto_subseq hzseq_mem
     exact ⟨z, hzZ, le_of_tendsto ((hseq_lim.comp hφ.tendsto_atTop).dist hz_lim)
       (Eventually.of_forall fun k ↦ (hzseq_lt (φ k)).le)⟩
-  have htube : ∀ (u : E₀) (w : E), u ∈ closure V₀ → ‖w‖ ≤ r → u.1 + w ∈ Ω := by
+  have htube : ∀ (u : E₀) (w : E), u ∈ closure V₀ → ‖w‖ ≤ r → u.val + w ∈ Ω := by
     intro u w hu hw
     obtain ⟨z, hzZ, huz⟩ := hcl_V₀ u hu
     obtain ⟨i, hi_mem, hzi⟩ := mem_iUnion₂.1 (ht_cov hzZ)
     have hR_le : R ≤ ρ i := Finset.inf'_le ρ hi_mem
-    have hdist : dist (u.1 + w) i.1 < 2 * ρ i := by
-      calc dist (u.1 + w) i.1 ≤ dist (u.1 + w) u.1 + dist u.1 i.1 := dist_triangle _ _ _
-        _ ≤ ‖w‖ + (dist u.1 z.1 + dist z.1 i.1) := by
-          rw [dist_eq_norm (u.1 + w) u.1, add_sub_cancel_left]
+    have hdist : dist (u.val + w) i.val < 2 * ρ i := by
+      calc dist (u.val + w) i.val ≤ dist (u.val + w) u.val + dist u.val i.val := dist_triangle _ _ _
+        _ ≤ ‖w‖ + (dist u.val z.val + dist z.val i.val) := by
+          rw [dist_eq_norm (u.val + w) u.val, add_sub_cancel_left]
           exact add_le_add le_rfl (dist_triangle _ _ _)
         _ ≤ r + (r + dist z i) := add_le_add hw (add_le_add huz le_rfl)
         _ < r + (r + ρ i) := by gcongr; exact mem_ball.1 hzi
@@ -229,12 +236,12 @@ private lemma exists_tube_around_zero_locus {E : Type*} [NormedAddCommGroup E] [
   refine ⟨V₀, r, hr_pos, isOpen_biUnion fun _ _ ↦ isOpen_ball, hV₀_bdd, fun u hu ↦ ?_,
     fun u hu hfu ↦ ?_, htube⟩
   · simpa using htube u 0 (subset_closure hu) (by simp [hr_pos.le])
-  · have hu_cl : u.1 ∈ closure Ω :=
-      val_mem_closure_of_mem_closure_preimage continuous_subtype_val hu
-    have hval : (u : E) = P (H (0, u.1)) := by
+  · have hu_cl : u.val ∈ closure Ω :=
+      val_mem_closure_of_mem_closure_preimage continuous_subtypeVal hu
+    have hval : (u : E) = P (H (0, u.val)) := by
       have := congrArg Subtype.val (sub_eq_zero.1 hfu); simpa using this
     exact mem_iUnion₂.2 ⟨u, ⟨hu_cl,
-      hval.trans (apply_eq_of_mem_range P hP (hH_zero_range u.1 hu_cl))⟩, mem_ball_self hr_pos⟩
+      hval.trans (apply_eq_of_mem_range P hP (hH_zero_range u.val hu_cl))⟩, mem_ball_self hr_pos⟩
 
 private lemma isBounded_preimage_val {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (S : Submodule ℝ E) {Ω : Set E} (hΩ_bdd : Bornology.IsBounded Ω) :
@@ -245,13 +252,13 @@ private lemma isBounded_preimage_val {E : Type*} [NormedAddCommGroup E] [NormedS
 private lemma continuousOn_sub_proj_H {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (P : E →L[ℝ] E) {F : Submodule ℝ E} (hF_le : LinearMap.range P.toLinearMap ≤ F)
     {Ω : Set E} {H : ℝ × E → E} (hH_cont : ContinuousOn H (Icc (0 : ℝ) 1 ×ˢ closure Ω)) :
-    ContinuousOn (fun z : F ↦ z - ⟨P (H (0, z.1)), hF_le ⟨H (0, z.1), rfl⟩⟩)
+    ContinuousOn (fun z : F ↦ z - ⟨P (H (0, z.val)), hF_le ⟨H (0, z.val), rfl⟩⟩)
       (closure (Subtype.val ⁻¹' Ω : Set F)) := by
   refine continuousOn_id.sub ?_
-  have hH_sub : ContinuousOn (fun z : F ↦ P (H (0, z.1))) (closure (Subtype.val ⁻¹' Ω : Set F)) :=
+  have hH_sub : ContinuousOn (fun z : F ↦ P (H (0, z.val))) (closure (Subtype.val ⁻¹' Ω : Set F)) :=
     P.continuous.comp_continuousOn <|
-      hH_cont.comp (continuousOn_const.prodMk continuous_subtype_val.continuousOn) fun z hz ↦
-        ⟨⟨le_rfl, zero_le_one⟩, val_mem_closure_of_mem_closure_preimage continuous_subtype_val hz⟩
+      hH_cont.comp (continuousOn_const.prodMk continuous_subtypeVal.continuousOn) fun z hz ↦
+        ⟨⟨le_rfl, zero_le_one⟩, val_mem_closure_of_mem_closure_preimage continuous_subtypeVal hz⟩
   rw [continuousOn_iff_continuous_domRestrict] at hH_sub ⊢
   exact hH_sub.subtype_mk _
 
@@ -267,12 +274,12 @@ private lemma brouwerDegree_sub_range_eq {E : Type*} [NormedAddCommGroup E] [Nor
     (hV₀_open : IsOpen V₀) (hV₀_bdd : Bornology.IsBounded V₀)
     (hV₀_sub : V₀ ⊆ Subtype.val ⁻¹' Ω)
     (hZ_V₀ : ∀ u ∈ closure (Subtype.val ⁻¹' Ω : Set (LinearMap.range P.toLinearMap)),
-      u - rangeProj P hP (H (0, u.1)) = 0 → u ∈ V₀)
+      u - rangeProj P hP (H (0, u.val)) = 0 → u ∈ V₀)
     (htube : ∀ (u : LinearMap.range P.toLinearMap) (w : E),
-      u ∈ closure V₀ → ‖w‖ ≤ r → u.1 + w ∈ Ω) :
-    brouwerDegree (fun z : F ↦ z - ⟨P (H (0, z.1)), hF_le ⟨H (0, z.1), rfl⟩⟩)
+      u ∈ closure V₀ → ‖w‖ ≤ r → u.val + w ∈ Ω) :
+    brouwerDegree (fun z : F ↦ z - ⟨P (H (0, z.val)), hF_le ⟨H (0, z.val), rfl⟩⟩)
         (Subtype.val ⁻¹' Ω) 0 =
-      brouwerDegree (fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP (H (0, u.1)))
+      brouwerDegree (fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP (H (0, u.val)))
         (Subtype.val ⁻¹' Ω) 0 := by
   let E₀ := LinearMap.range P.toLinearMap
   let W : Submodule ℝ E := F ⊓ LinearMap.ker P.toLinearMap
@@ -280,90 +287,93 @@ private lemma brouwerDegree_sub_range_eq {E : Type*} [NormedAddCommGroup E] [Nor
     FiniteDimensional.of_injective (Submodule.inclusion (inf_le_left : W ≤ F))
       (Submodule.inclusion_injective _)
   let e : (E₀ × W) ≃L[ℝ] F :=
-    { toFun := fun p ↦ ⟨p.1.1 + p.2.1, F.add_mem (hF_le p.1.2) p.2.2.1⟩
+    { toFun := fun p ↦ ⟨p.1.val + p.2.val, F.add_mem (hF_le p.1.property) p.2.property.1⟩
       invFun := fun z ↦
-        (rangeProj P hP z.1,
-          ⟨z.1 - P z.1, F.sub_mem z.2 (hF_le ⟨z.1, rfl⟩), by simp [LinearMap.mem_ker, hP]⟩)
+        (rangeProj P hP z.val,
+          ⟨z.val - P z.val, F.sub_mem z.property (hF_le ⟨z.val, rfl⟩),
+            by simp [LinearMap.mem_ker, hP]⟩)
       map_add' := fun _ _ ↦ by ext; simp; abel
       map_smul' := fun _ _ ↦ by ext; simp
       left_inv := fun ⟨u, w⟩ ↦ by
-        have hwP : P w.1 = 0 := w.2.2
-        have hsum : P (u.1 + w.1) = u.1 := by
-          rw [map_add, hwP, add_zero, apply_eq_of_mem_range P hP u.2]
+        have hwP : P w.val = 0 := w.property.2
+        have hsum : P (u.val + w.val) = u.val := by
+          rw [map_add, hwP, add_zero, apply_eq_of_mem_range P hP u.property]
         ext <;> simp [hsum, hwP]
       right_inv := fun z ↦ by ext; simp
       continuous_toFun :=
-        ((continuous_subtype_val.comp continuous_fst).add
-          (continuous_subtype_val.comp continuous_snd)).subtype_mk _
+        ((continuous_subtypeVal.comp continuous_fst).add
+          (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
       continuous_invFun :=
-        ((rangeProj P hP).continuous.comp continuous_subtype_val).prodMk
-          ((continuous_subtype_val.sub (P.continuous.comp continuous_subtype_val)).subtype_mk _) }
+        ((rangeProj P hP).continuous.comp continuous_subtypeVal).prodMk
+          ((continuous_subtypeVal.sub (P.continuous.comp continuous_subtypeVal)).subtype_mk _) }
   let U₀ : Set E₀ := Subtype.val ⁻¹' Ω
   let U_F : Set F := Subtype.val ⁻¹' Ω
-  let f₀ : E₀ → E₀ := fun u ↦ u - rangeProj P hP (H (0, u.1))
-  let f_F : F → F := fun z ↦ z - ⟨P (H (0, z.1)), hF_le ⟨H (0, z.1), rfl⟩⟩
+  let f₀ : E₀ → E₀ := fun u ↦ u - rangeProj P hP (H (0, u.val))
+  let f_F : F → F := fun z ↦ z - ⟨P (H (0, z.val)), hF_le ⟨H (0, z.val), rfl⟩⟩
   let D₀ : Set (E₀ × W) := V₀ ×ˢ Metric.ball (0 : W) r
-  have hU_F_open : IsOpen U_F := hΩ_open.preimage continuous_subtype_val
+  have hU_F_open : IsOpen U_F := hΩ_open.preimage continuous_subtypeVal
   have hD₀_open : IsOpen D₀ := hV₀_open.prod isOpen_ball
   have heD₀_sub : e '' D₀ ⊆ U_F := by
     rintro z ⟨⟨u, w⟩, ⟨hu, hw⟩, rfl⟩
-    exact htube u w.1 (subset_closure hu) (mem_ball_zero_iff.1 hw).le
+    exact htube u w.val (subset_closure hu) (mem_ball_zero_iff.1 hw).le
   have hf_F_cont : ContinuousOn f_F (closure U_F) := continuousOn_sub_proj_H P hF_le hH_cont
   have hf_F_zeros : ∀ z ∈ closure U_F, f_F z = 0 → z ∈ e '' D₀ := by
     intro z hz hfz
-    have hz_cl : z.1 ∈ closure Ω :=
-      val_mem_closure_of_mem_closure_preimage continuous_subtype_val hz
-    have hval : z.1 = P (H (0, z.1)) := by
+    have hz_cl : z.val ∈ closure Ω :=
+      val_mem_closure_of_mem_closure_preimage continuous_subtypeVal hz
+    have hval : z.val = P (H (0, z.val)) := by
       have := congrArg Subtype.val (sub_eq_zero.1 hfz)
       simpa [f_F] using this
-    have hz_eq : z.1 = H (0, z.1) :=
-      hval.trans (apply_eq_of_mem_range P hP (hH_zero_range z.1 hz_cl))
-    have hz_nfr : z.1 ∉ frontier Ω := fun hfr ↦ hH_bd 0 ⟨le_rfl, zero_le_one⟩ z.1 hfr hz_eq.symm
-    have hz_Ω : z.1 ∈ Ω := by
+    have hz_eq : z.val = H (0, z.val) :=
+      hval.trans (apply_eq_of_mem_range P hP (hH_zero_range z.val hz_cl))
+    have hz_nfr : z.val ∉ frontier Ω := fun hfr ↦ hH_bd 0 ⟨le_rfl, zero_le_one⟩ z.val hfr hz_eq.symm
+    have hz_Ω : z.val ∈ Ω := by
       rw [hΩ_open.frontier_eq] at hz_nfr
       by_contra hnot
       exact hz_nfr ⟨hz_cl, hnot⟩
-    let u : E₀ := rangeProj P hP z.1
-    have hu_val : u.1 = z.1 := by
-      change P z.1 = z.1
-      exact apply_eq_of_mem_range P hP (hz_eq ▸ hH_zero_range z.1 hz_cl)
+    let u : E₀ := rangeProj P hP z.val
+    have hu_val : u.val = z.val := by
+      change P z.val = z.val
+      exact apply_eq_of_mem_range P hP (hz_eq ▸ hH_zero_range z.val hz_cl)
     have hu_zero : f₀ u = 0 := by
       apply Subtype.ext
-      change u.1 - P (H (0, u.1)) = 0
+      change u.val - P (H (0, u.val)) = 0
       rw [hu_val, ← hval]
-      exact sub_self z.1
-    refine ⟨(u, 0), ⟨hZ_V₀ u (subset_closure (by change u.1 ∈ Ω; rwa [hu_val])) hu_zero,
-      mem_ball_self hr⟩, Subtype.ext (by change u.1 + (0 : E) = z.1; rw [add_zero, hu_val])⟩
+      exact sub_self z.val
+    refine ⟨(u, 0), ⟨hZ_V₀ u (subset_closure (by change u.val ∈ Ω; rwa [hu_val])) hu_zero,
+      mem_ball_self hr⟩, Subtype.ext (by change u.val + (0 : E) = z.val; rw [add_zero, hu_val])⟩
   have hdeg1 : brouwerDegree f_F (e '' D₀) 0 = brouwerDegree f_F U_F 0 :=
     brouwerDegree_subset_of_zeros_subset (e.toHomeomorph.isOpen_image.2 hD₀_open) hU_F_open
       heD₀_sub (isBounded_preimage_val F hΩ_bdd) hf_F_cont hf_F_zeros
-  let g_prod : E₀ × W → E₀ × W := fun p ↦ (p.1 - rangeProj P hP (H (0, p.1.1 + p.2.1)), p.2)
+  let g_prod : E₀ × W → E₀ × W := fun p ↦ (p.1 - rangeProj P hP (H (0, p.1.val + p.2.val)), p.2)
   have hconj : e.symm ∘ f_F ∘ (e.symm).symm = g_prod := by
     ext1 ⟨u, w⟩
     have hsub : (e (e.symm (f_F (e (u, w)))) : E) = (e (g_prod (u, w)) : E) := by
       rw [e.apply_symm_apply]
-      change (u.1 + w.1) - P (H (0, u.1 + w.1)) = (u.1 - P (H (0, u.1 + w.1))) + w.1; abel
+      change (u.val + w.val) - P (H (0, u.val + w.val)) =
+        (u.val - P (H (0, u.val + w.val))) + w.val
+      abel
     exact e.injective (Subtype.ext hsub)
   have he_img : e.symm '' (e '' D₀) = D₀ := by ext p; simp
   have hdeg2 : brouwerDegree g_prod D₀ 0 = brouwerDegree f_F (e '' D₀) 0 := by
     have hc := brouwerDegree_conj_continuousLinearEquiv e.symm f_F (e '' D₀) 0
     rwa [map_zero, he_img, hconj] at hc
   let G : ℝ × (E₀ × W) → E₀ × W :=
-    fun sp ↦ (sp.2.1 - rangeProj P hP (H (0, sp.2.1.1 + (1 - sp.1) • sp.2.2.1)), sp.2.2)
+    fun sp ↦ (sp.2.1 - rangeProj P hP (H (0, sp.2.1.val + (1 - sp.1) • sp.2.2.val)), sp.2.2)
   have hG_mem : ∀ sp ∈ Icc (0 : ℝ) 1 ×ˢ closure D₀,
-      (0, sp.2.1.1 + (1 - sp.1) • sp.2.2.1) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω := by
+      (0, sp.2.1.val + (1 - sp.1) • sp.2.2.val) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω := by
     rintro ⟨s, u, w⟩ ⟨hs, hcl⟩; rw [closure_prod_eq] at hcl
-    have hwn : ‖(1 - s) • w.1‖ ≤ r := by
+    have hwn : ‖(1 - s) • w.val‖ ≤ r := by
       have hw_le : ‖w‖ ≤ r := mem_closedBall_zero_iff.1 (closure_ball_subset_closedBall hcl.2)
       rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.2 hs.2)]
       exact (mul_le_of_le_one_left (norm_nonneg _) (by linarith [hs.1])).trans hw_le
-    exact ⟨⟨le_rfl, zero_le_one⟩, subset_closure (htube u ((1 - s) • w.1) hcl.1 hwn)⟩
+    exact ⟨⟨le_rfl, zero_le_one⟩, subset_closure (htube u ((1 - s) • w.val) hcl.1 hwn)⟩
   have hG_cont : ContinuousOn G (Icc (0 : ℝ) 1 ×ˢ closure D₀) := by
     have harg : Continuous (fun sp : ℝ × (E₀ × W) ↦
-        ((0 : ℝ), sp.2.1.1 + (1 - sp.1) • sp.2.2.1)) := continuous_const.prodMk <|
-      (continuous_subtype_val.comp (continuous_fst.comp continuous_snd)).add
+        ((0 : ℝ), sp.2.1.val + (1 - sp.1) • sp.2.2.val)) := continuous_const.prodMk <|
+      (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)).add
         ((continuous_const.sub continuous_fst).smul
-          (continuous_subtype_val.comp (continuous_snd.comp continuous_snd)))
+          (continuous_subtypeVal.comp (continuous_snd.comp continuous_snd)))
     exact ((continuous_fst.comp continuous_snd).continuousOn.sub
       ((rangeProj P hP).continuous.comp_continuousOn
         (hH_cont.comp harg.continuousOn hG_mem))).prodMk
@@ -378,7 +388,7 @@ private lemma brouwerDegree_sub_range_eq {E : Type*} [NormedAddCommGroup E] [Nor
         have hnot : (0 : W) ∉ interior (Metric.ball (0 : W) r) := h0fr'.2
         rw [isOpen_ball.interior_eq] at hnot; exact absurd (mem_ball_self hr) hnot
       · exact hufr
-    have hu_Ω : u.1 ∈ Ω := by simpa using htube u 0 hfr_u.1 (by simp [hr.le])
+    have hu_Ω : u.val ∈ Ω := by simpa using htube u 0 hfr_u.1 (by simp [hr.le])
     have hu_zero : f₀ u = 0 := by have := congrArg Prod.fst hzero; simpa [G, f₀] using this
     exact hfr_u.2 (by rw [hV₀_open.interior_eq]; exact hZ_V₀ u (subset_closure hu_Ω) hu_zero)
   have hdeg3 : brouwerDegree g_prod D₀ 0 = brouwerDegree (Prod.map f₀ id) D₀ 0 := by
@@ -388,15 +398,15 @@ private lemma brouwerDegree_sub_range_eq {E : Type*} [NormedAddCommGroup E] [Nor
     rwa [h0, h1] at hhom
   have hf₀_cont : ContinuousOn f₀ (closure U₀) := continuousOn_id.sub
     ((rangeProj P hP).continuous.comp_continuousOn <|
-      hH_cont.comp (continuousOn_const.prodMk continuous_subtype_val.continuousOn) fun u hu ↦
-        ⟨⟨le_rfl, zero_le_one⟩, val_mem_closure_of_mem_closure_preimage continuous_subtype_val hu⟩)
+      hH_cont.comp (continuousOn_const.prodMk continuous_subtypeVal.continuousOn) fun u hu ↦
+        ⟨⟨le_rfl, zero_le_one⟩, val_mem_closure_of_mem_closure_preimage continuous_subtypeVal hu⟩)
   have hV₀_fr : (0 : E₀) ∉ f₀ '' frontier V₀ := fun ⟨u, hu, hfu⟩ ↦
     hu.2 (by rw [hV₀_open.interior_eq]; exact hZ_V₀ u (closure_mono hV₀_sub hu.1) hfu)
   have hdeg4 : brouwerDegree (Prod.map f₀ id) D₀ 0 = brouwerDegree f₀ V₀ 0 :=
     BrouwerDegree.Prod.brouwerDegree_prodMap_id hV₀_open hV₀_bdd hr
       (hf₀_cont.mono (closure_mono hV₀_sub)) hV₀_fr
   have hdeg5 : brouwerDegree f₀ V₀ 0 = brouwerDegree f₀ U₀ 0 :=
-    brouwerDegree_subset_of_zeros_subset hV₀_open (hΩ_open.preimage continuous_subtype_val)
+    brouwerDegree_subset_of_zeros_subset hV₀_open (hΩ_open.preimage continuous_subtypeVal)
       hV₀_sub (isBounded_preimage_val E₀ hΩ_bdd) hf₀_cont hZ_V₀
   rw [← hdeg1, ← hdeg2, hdeg3, hdeg4, hdeg5]
 
@@ -419,7 +429,7 @@ theorem exists_fixedPt_of_mawhinHomotopy {E : Type*} [NormedAddCommGroup E] [Nor
     (hH_bd : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ frontier Ω, H (t, x) ≠ x)
     (hH_zero_range : ∀ x ∈ closure Ω, H (0, x) ∈ LinearMap.range P.toLinearMap)
     (hdeg : brouwerDegree
-      (fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP_idem (H (0, u.1)))
+      (fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP_idem (H (0, u.val)))
       (Subtype.val ⁻¹' Ω) 0 ≠ 0) :
     ∃ x ∈ Ω, H (1, x) = x := by
   obtain ⟨δ, hδ_pos, hδ_le⟩ :=
@@ -435,7 +445,7 @@ theorem exists_fixedPt_of_mawhinHomotopy {E : Type*} [NormedAddCommGroup E] [Nor
     have hε_pos : 0 < ε := lt_min (half_pos hδ_pos) Nat.one_div_pos_of_nat
     obtain ⟨s, ρ, hρ⟩ :=
       ContinuousMap.exists_partitionOfUnity_dist_finsum_smul_le
-        ⟨(Subtype.val : K → E), continuous_subtype_val⟩ hε_pos
+        ⟨(Subtype.val : K → E), continuous_subtypeVal⟩ hε_pos
     let T : Set E := Subtype.val '' (s : Set K)
     have hT_fin : T.Finite := s.finite_toSet.image _
     have : FiniteDimensional ℝ (Submodule.span ℝ T) := FiniteDimensional.span_of_finite ℝ hT_fin
@@ -444,35 +454,35 @@ theorem exists_fixedPt_of_mawhinHomotopy {E : Type*} [NormedAddCommGroup E] [Nor
       ⟨∑ᶠ k : s, ρ k y • ((k : K) : E), by
         simp only [finsum_eq_sum_of_fintype]
         exact F.sum_mem fun k _ ↦ F.smul_mem _ (Submodule.mem_sup_right
-          (Submodule.subset_span ⟨k, k.2, rfl⟩))⟩
+          (Submodule.subset_span ⟨k, k.property, rfl⟩))⟩
     have hQ_cont : Continuous Q := Continuous.subtype_mk (by
       simp only [finsum_eq_sum_of_fintype]; fun_prop) _
     let U_F : Set F := Subtype.val ⁻¹' Ω
-    have hU_F_open : IsOpen U_F := hΩ_open.preimage continuous_subtype_val
-    have hfr_sub : ∀ z ∈ frontier U_F, z.1 ∈ frontier Ω := fun z hz ↦
-      ⟨val_mem_closure_of_mem_closure_preimage continuous_subtype_val hz.1, by
+    have hU_F_open : IsOpen U_F := hΩ_open.preimage continuous_subtypeVal
+    have hfr_sub : ∀ z ∈ frontier U_F, z.val ∈ frontier Ω := fun z hz ↦
+      ⟨val_mem_closure_of_mem_closure_preimage continuous_subtypeVal hz.1, by
         rw [hΩ_open.interior_eq]; intro hzΩ
         exact hz.2 (by rw [hU_F_open.interior_eq]; exact hzΩ)⟩
     let f_F : F → F :=
-      fun z ↦ z - ⟨P (H (0, z.1)), Submodule.mem_sup_left ⟨H (0, z.1), rfl⟩⟩
+      fun z ↦ z - ⟨P (H (0, z.val)), Submodule.mem_sup_left ⟨H (0, z.val), rfl⟩⟩
     let Q_H : ℝ × F → F := fun tz ↦
-      if h : (tz.1, tz.2.1) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω then
-        Q ⟨H (tz.1, tz.2.1), subset_closure (mem_image_of_mem H h)⟩
+      if h : (tz.1, tz.2.val) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω then
+        Q ⟨H (tz.1, tz.2.val), subset_closure (mem_image_of_mem H h)⟩
       else 0
     have hmem_prod : ∀ tz ∈ Icc (0 : ℝ) 1 ×ˢ closure U_F,
-        (tz.1, tz.2.1) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω := fun ⟨_, z⟩ ⟨ht, hz⟩ ↦
-      ⟨ht, val_mem_closure_of_mem_closure_preimage continuous_subtype_val hz⟩
+        (tz.1, tz.2.val) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω := fun ⟨_, z⟩ ⟨ht, hz⟩ ↦
+      ⟨ht, val_mem_closure_of_mem_closure_preimage continuous_subtypeVal hz⟩
     have hQH_cont : ContinuousOn Q_H (Icc (0 : ℝ) 1 ×ˢ closure U_F) := by
-      have hH_comp_sub : ContinuousOn (fun tz : ℝ × F ↦ H (tz.1, tz.2.1))
+      have hH_comp_sub : ContinuousOn (fun tz : ℝ × F ↦ H (tz.1, tz.2.val))
           (Icc (0 : ℝ) 1 ×ˢ closure U_F) := hH_cont.comp
-        (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)).continuousOn hmem_prod
+        (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).continuousOn hmem_prod
       rw [continuousOn_iff_continuous_domRestrict] at hH_comp_sub ⊢
       have hQ_res : Continuous (fun p : ↥(Icc (0 : ℝ) 1 ×ˢ closure U_F) ↦
-          Q ⟨H (p.1.1, p.1.2.1),
-            subset_closure (mem_image_of_mem H (hmem_prod p.1 p.2))⟩) :=
+          Q ⟨H (p.val.1, p.val.2.val),
+            subset_closure (mem_image_of_mem H (hmem_prod p.val p.property))⟩) :=
         hQ_cont.comp (hH_comp_sub.subtype_mk _)
       exact hQ_res.congr fun p ↦ by
-        change _ = Q_H p.1; simp only [Q_H, hmem_prod p.1 p.2, ↓reduceDIte]
+        change _ = Q_H p.val; simp only [Q_H, hmem_prod p.val p.property, ↓reduceDIte]
     let G_F : ℝ × F → F := fun tz ↦ tz.2 - Q_H tz
     have hG_F_cont : ContinuousOn G_F (Icc (0 : ℝ) 1 ×ˢ closure U_F) :=
       continuousOn_snd.sub hQH_cont
@@ -480,24 +490,24 @@ theorem exists_fixedPt_of_mawhinHomotopy {E : Type*} [NormedAddCommGroup E] [Nor
       continuousOn_sub_proj_H P (le_sup_left : LinearMap.range P.toLinearMap ≤ F) hH_cont
     have hlt_rouche : ∀ z ∈ frontier U_F, ‖G_F (0, z) - f_F z‖ < ‖f_F z - 0‖ := by
       intro z hz
-      have hz_fr : z.1 ∈ frontier Ω := hfr_sub z hz
-      have hz_mem : ((0 : ℝ), z.1) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω :=
+      have hz_fr : z.val ∈ frontier Ω := hfr_sub z hz
+      have hz_mem : ((0 : ℝ), z.val) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω :=
         ⟨⟨le_rfl, zero_le_one⟩, frontier_subset_closure hz_fr⟩
-      have hP_eq : P (H (0, z.1)) = H (0, z.1) :=
-        apply_eq_of_mem_range P hP_idem (hH_zero_range z.1 (frontier_subset_closure hz_fr))
+      have hP_eq : P (H (0, z.val)) = H (0, z.val) :=
+        apply_eq_of_mem_range P hP_idem (hH_zero_range z.val (frontier_subset_closure hz_fr))
       have hdiff_eq : (G_F (0, z) - f_F z : E) =
-          H (0, z.1) - (Q ⟨H (0, z.1), subset_closure (mem_image_of_mem H hz_mem)⟩ : E) := by
+          H (0, z.val) - (Q ⟨H (0, z.val), subset_closure (mem_image_of_mem H hz_mem)⟩ : E) := by
         have hQH_val : Q_H (0, z) =
-            Q ⟨H (0, z.1), subset_closure (mem_image_of_mem H hz_mem)⟩ := by
+            Q ⟨H (0, z.val), subset_closure (mem_image_of_mem H hz_mem)⟩ := by
           dsimp only [Q_H]; exact dite_eq_left hz_mem
-        change (z.1 - (Q_H (0, z) : E)) - (z.1 - P (H (0, z.1))) = _
+        change (z.val - (Q_H (0, z) : E)) - (z.val - P (H (0, z.val))) = _
         rw [hQH_val, hP_eq]; abel
       have hnorm_lhs : ‖G_F (0, z) - f_F z‖ ≤ ε := by
         change ‖(G_F (0, z) - f_F z : E)‖ ≤ ε; rw [hdiff_eq, ← dist_eq_norm, dist_comm]
-        exact hρ ⟨H (0, z.1), subset_closure (mem_image_of_mem H hz_mem)⟩
+        exact hρ ⟨H (0, z.val), subset_closure (mem_image_of_mem H hz_mem)⟩
       have hnorm_rhs : δ ≤ ‖f_F z - 0‖ := by
-        rw [sub_zero]; change δ ≤ ‖z.1 - P (H (0, z.1))‖; rw [hP_eq]
-        exact hδ_le 0 ⟨le_rfl, zero_le_one⟩ z.1 hz_fr
+        rw [sub_zero]; change δ ≤ ‖z.val - P (H (0, z.val))‖; rw [hP_eq]
+        exact hδ_le 0 ⟨le_rfl, zero_le_one⟩ z.val hz_fr
       calc ‖G_F (0, z) - f_F z‖ ≤ ε := hnorm_lhs
         _ ≤ δ / 2 := min_le_left _ _
         _ < δ := half_lt_self hδ_pos
@@ -508,17 +518,17 @@ theorem exists_fixedPt_of_mawhinHomotopy {E : Type*} [NormedAddCommGroup E] [Nor
           fun z hz ↦ ⟨⟨le_rfl, zero_le_one⟩, hz⟩) hlt_rouche
     have hG_F_bd : ∀ t ∈ Icc (0 : ℝ) 1, ∀ z ∈ frontier U_F, G_F (t, z) ≠ 0 := by
       intro t ht z hz hzero
-      have hz_fr : z.1 ∈ frontier Ω := hfr_sub z hz
-      have htz_mem : (t, z.1) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω := ⟨ht, frontier_subset_closure hz_fr⟩
+      have hz_fr : z.val ∈ frontier Ω := hfr_sub z hz
+      have htz_mem : (t, z.val) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω := ⟨ht, frontier_subset_closure hz_fr⟩
       have hQH_val : Q_H (t, z) =
-          Q ⟨H (t, z.1), subset_closure (mem_image_of_mem H htz_mem)⟩ := by
+          Q ⟨H (t, z.val), subset_closure (mem_image_of_mem H htz_mem)⟩ := by
         dsimp only [Q_H]; exact dite_eq_left htz_mem
-      have hz_eq : z.1 = (Q ⟨H (t, z.1), subset_closure (mem_image_of_mem H htz_mem)⟩ : E) := by
+      have hz_eq : z.val = (Q ⟨H (t, z.val), subset_closure (mem_image_of_mem H htz_mem)⟩ : E) := by
         have hval := congrArg Subtype.val (sub_eq_zero.1 hzero)
-        change z.1 = (Q_H (t, z) : E) at hval; rwa [hQH_val] at hval
-      have hdist : dist z.1 (H (t, z.1)) ≤ ε := by
-        nth_rw 1 [hz_eq]; exact hρ ⟨H (t, z.1), subset_closure (mem_image_of_mem H htz_mem)⟩
-      have hle : δ ≤ ‖z.1 - H (t, z.1)‖ := hδ_le t ht z.1 hz_fr
+        change z.val = (Q_H (t, z) : E) at hval; rwa [hQH_val] at hval
+      have hdist : dist z.val (H (t, z.val)) ≤ ε := by
+        nth_rw 1 [hz_eq]; exact hρ ⟨H (t, z.val), subset_closure (mem_image_of_mem H htz_mem)⟩
+      have hle : δ ≤ ‖z.val - H (t, z.val)‖ := hδ_le t ht z.val hz_fr
       rw [← dist_eq_norm] at hle; linarith [hdist.trans (min_le_left (δ / 2) (1 / ((n : ℝ) + 1)))]
     have hdeg_hom : brouwerDegree (fun z ↦ G_F (0, z)) U_F 0 =
         brouwerDegree (fun z ↦ G_F (1, z)) U_F 0 :=
@@ -530,16 +540,16 @@ theorem exists_fixedPt_of_mawhinHomotopy {E : Type*} [NormedAddCommGroup E] [Nor
     have hdeg_one_ne : brouwerDegree (fun z ↦ G_F (1, z)) U_F 0 ≠ 0 := by
       rwa [← hdeg_hom, ← hdeg_rouche]
     obtain ⟨z, hzU, hz0⟩ := exists_mem_and_eq_of_brouwerDegree_ne_zero hdeg_one_ne
-    have hz_mem : ((1 : ℝ), z.1) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω :=
+    have hz_mem : ((1 : ℝ), z.val) ∈ Icc (0 : ℝ) 1 ×ˢ closure Ω :=
       ⟨⟨zero_le_one, le_rfl⟩, subset_closure hzU⟩
     have hQH_val : Q_H (1, z) =
-        Q ⟨H (1, z.1), subset_closure (mem_image_of_mem H hz_mem)⟩ := by
+        Q ⟨H (1, z.val), subset_closure (mem_image_of_mem H hz_mem)⟩ := by
       dsimp only [Q_H]; exact dite_eq_left hz_mem
-    have hz_eq : z.1 = (Q ⟨H (1, z.1), subset_closure (mem_image_of_mem H hz_mem)⟩ : E) := by
+    have hz_eq : z.val = (Q ⟨H (1, z.val), subset_closure (mem_image_of_mem H hz_mem)⟩ : E) := by
       have hval := congrArg Subtype.val (sub_eq_zero.1 hz0)
-      change z.1 = (Q_H (1, z) : E) at hval; rwa [hQH_val] at hval
-    refine ⟨z.1, hzU, ?_⟩
-    nth_rw 1 [hz_eq]; exact hρ ⟨H (1, z.1), subset_closure (mem_image_of_mem H hz_mem)⟩
+      change z.val = (Q_H (1, z) : E) at hval; rwa [hQH_val] at hval
+    refine ⟨z.val, hzU, ?_⟩
+    nth_rw 1 [hz_eq]; exact hρ ⟨H (1, z.val), subset_closure (mem_image_of_mem H hz_mem)⟩
   choose x hx_mem hx_dist using hex_approx
   have hy_memK : ∀ n : ℕ, H (1, x n) ∈ K := fun n ↦
     subset_closure (mem_image_of_mem H ⟨⟨zero_le_one, le_rfl⟩, subset_closure (hx_mem n)⟩)
@@ -579,28 +589,28 @@ theorem exists_fixedPt_of_mawhinHomotopy_equiv {E F₀ : Type*}
     (hH_comp : IsCompact (closure (H '' (Icc (0 : ℝ) 1 ×ˢ closure Ω))))
     (hH_bd : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ frontier Ω, H (t, x) ≠ x)
     (hH_zero_range : ∀ x ∈ closure Ω, H (0, x) ∈ LinearMap.range P.toLinearMap)
-    (hdeg : brouwerDegree (fun y : F₀ ↦ y - e.symm (rangeProj P hP_idem (H (0, (e y).1))))
-      {y : F₀ | (e y).1 ∈ Ω} 0 ≠ 0) :
+    (hdeg : brouwerDegree (fun y : F₀ ↦ y - e.symm (rangeProj P hP_idem (H (0, (e y).val))))
+      {y : F₀ | (e y).val ∈ Ω} 0 ≠ 0) :
     ∃ x ∈ Ω, H (1, x) = x := by
   have : FiniteDimensional ℝ (LinearMap.range P.toLinearMap) :=
     e.toLinearEquiv.finiteDimensional
-  have himg : e '' {y : F₀ | (e y).1 ∈ Ω} =
+  have himg : e '' {y : F₀ | (e y).val ∈ Ω} =
       (Subtype.val ⁻¹' Ω : Set (LinearMap.range P.toLinearMap)) := by
     ext u
     simp only [mem_image, Set.mem_ofPred_eq, mem_preimage]
     refine ⟨?_, ?_⟩
     · rintro ⟨y, hy, rfl⟩; exact hy
     · intro hu; exact ⟨e.symm u, by simpa using hu, e.apply_symm_apply u⟩
-  have hconj : e ∘ (fun y : F₀ ↦ y - e.symm (rangeProj P hP_idem (H (0, (e y).1)))) ∘ e.symm =
-      fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP_idem (H (0, u.1)) := by
+  have hconj : e ∘ (fun y : F₀ ↦ y - e.symm (rangeProj P hP_idem (H (0, (e y).val)))) ∘ e.symm =
+      fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP_idem (H (0, u.val)) := by
     ext u
     simp [map_sub, e.apply_symm_apply]
   have hdeg' : brouwerDegree
-      (fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP_idem (H (0, u.1)))
+      (fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP_idem (H (0, u.val)))
       (Subtype.val ⁻¹' Ω) 0 ≠ 0 := by
     have hc := brouwerDegree_conj_continuousLinearEquiv e
-      (fun y : F₀ ↦ y - e.symm (rangeProj P hP_idem (H (0, (e y).1))))
-      {y : F₀ | (e y).1 ∈ Ω} 0
+      (fun y : F₀ ↦ y - e.symm (rangeProj P hP_idem (H (0, (e y).val))))
+      {y : F₀ | (e y).val ∈ Ω} 0
     rw [map_zero, himg, hconj] at hc
     rwa [hc]
   exact exists_fixedPt_of_mawhinHomotopy P hP_idem hΩ_open hΩ_bdd hH_cont hH_comp hH_bd
@@ -617,20 +627,20 @@ private lemma brouwerDegree_eq_sum_sign_det_of_mawhinRegular {E F₀ : Type*}
     (hH_zero_range : ∀ x ∈ closure Ω, H (0, x) ∈ LinearMap.range P.toLinearMap)
     {zeros : Finset F₀} {f₀' : F₀ → F₀ →L[ℝ] F₀}
     (hzeros : ∀ y : F₀, y ∈ zeros ↔
-      (e y).1 ∈ Ω ∧ y - e.symm (rangeProj P hP_idem (H (0, (e y).1))) = 0)
+      (e y).val ∈ Ω ∧ y - e.symm (rangeProj P hP_idem (H (0, (e y).val))) = 0)
     (hf₀_deriv : ∀ y ∈ zeros,
-      HasFDerivAt (fun z : F₀ ↦ z - e.symm (rangeProj P hP_idem (H (0, (e z).1)))) (f₀' y) y)
+      HasFDerivAt (fun z : F₀ ↦ z - e.symm (rangeProj P hP_idem (H (0, (e z).val)))) (f₀' y) y)
     (hf₀_det : ∀ y ∈ zeros, (f₀' y).det ≠ 0) :
-    brouwerDegree (fun y : F₀ ↦ y - e.symm (rangeProj P hP_idem (H (0, (e y).1))))
-        {y : F₀ | (e y).1 ∈ Ω} 0 =
+    brouwerDegree (fun y : F₀ ↦ y - e.symm (rangeProj P hP_idem (H (0, (e y).val))))
+        {y : F₀ | (e y).val ∈ Ω} 0 =
       ∑ y ∈ zeros, (SignType.sign (f₀' y).det : ℤ) ∧
     @brouwerDegree (LinearMap.range P.toLinearMap) _ _ e.toLinearEquiv.finiteDimensional
-        (fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP_idem (H (0, u.1)))
+        (fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP_idem (H (0, u.val)))
         (Subtype.val ⁻¹' Ω) 0 =
       ∑ y ∈ zeros, (SignType.sign (f₀' y).det : ℤ) := by
-  let U₀ : Set F₀ := {y : F₀ | (e y).1 ∈ Ω}
-  let f₀ : F₀ → F₀ := fun y ↦ y - e.symm (rangeProj P hP_idem (H (0, (e y).1)))
-  have hval_e : Continuous (fun y : F₀ ↦ (e y).1) := continuous_subtype_val.comp e.continuous
+  let U₀ : Set F₀ := {y : F₀ | (e y).val ∈ Ω}
+  let f₀ : F₀ → F₀ := fun y ↦ y - e.symm (rangeProj P hP_idem (H (0, (e y).val)))
+  have hval_e : Continuous (fun y : F₀ ↦ (e y).val) := continuous_subtypeVal.comp e.continuous
   have hU₀_open : IsOpen U₀ := hΩ_open.preimage hval_e
   have hU₀_bdd : Bornology.IsBounded U₀ := by
     obtain ⟨C, hC⟩ := hΩ_bdd.subset_closedBall 0
@@ -649,13 +659,13 @@ private lemma brouwerDegree_eq_sum_sign_det_of_mawhinRegular {E F₀ : Type*}
         ⟨⟨le_rfl, zero_le_one⟩, val_mem_closure_of_mem_closure_preimage hval_e hy⟩)
   have hf₀_fr : (0 : F₀) ∉ f₀ '' frontier U₀ := by
     rintro ⟨y, hy, hfy⟩
-    have hy_cl : (e y).1 ∈ closure Ω := val_mem_closure_of_mem_closure_preimage hval_e hy.1
+    have hy_cl : (e y).val ∈ closure Ω := val_mem_closure_of_mem_closure_preimage hval_e hy.1
     have hy_not_int : y ∉ interior U₀ := hy.2
     rw [hU₀_open.interior_eq] at hy_not_int
-    have heq : H (0, (e y).1) = (e y).1 := by
-      have hsub := congrArg (fun z : F₀ ↦ (e z).1) (sub_eq_zero.1 hfy)
-      simpa [apply_eq_of_mem_range P hP_idem (hH_zero_range (e y).1 hy_cl)] using hsub.symm
-    exact hH_bd 0 ⟨le_rfl, zero_le_one⟩ (e y).1 (hΩ_open.frontier_eq ▸ ⟨hy_cl, hy_not_int⟩) heq
+    have heq : H (0, (e y).val) = (e y).val := by
+      have hsub := congrArg (fun z : F₀ ↦ (e z).val) (sub_eq_zero.1 hfy)
+      simpa [apply_eq_of_mem_range P hP_idem (hH_zero_range (e y).val hy_cl)] using hsub.symm
+    exact hH_bd 0 ⟨le_rfl, zero_le_one⟩ (e y).val (hΩ_open.frontier_eq ▸ ⟨hy_cl, hy_not_int⟩) heq
   have hderiv' : ∀ y ∈ U₀, f₀ y = 0 → HasFDerivAt f₀ (f₀' y) y :=
     fun y hy hfy ↦ hf₀_deriv y ((hzeros y).2 ⟨hy, hfy⟩)
   have hdet' : ∀ y ∈ U₀, f₀ y = 0 → (f₀' y).det ≠ 0 :=
@@ -676,7 +686,7 @@ private lemma brouwerDegree_eq_sum_sign_det_of_mawhinRegular {E F₀ : Type*}
     · rintro ⟨y, hy, rfl⟩; exact hy
     · intro hu; exact ⟨e.symm u, by simpa using hu, e.apply_symm_apply u⟩
   have hconj : e ∘ f₀ ∘ e.symm =
-      fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP_idem (H (0, u.1)) := by
+      fun u : LinearMap.range P.toLinearMap ↦ u - rangeProj P hP_idem (H (0, u.val)) := by
     ext u; simp [f₀, map_sub, e.apply_symm_apply]
   have hc := brouwerDegree_conj_continuousLinearEquiv e f₀ U₀ 0
   rw [map_zero, himg, hconj] at hc
@@ -700,9 +710,9 @@ theorem exists_fixedPt_of_mawhinHomotopy_regular {E F₀ : Type*}
     (hH_zero_range : ∀ x ∈ closure Ω, H (0, x) ∈ LinearMap.range P.toLinearMap)
     {zeros : Finset F₀} {f₀' : F₀ → F₀ →L[ℝ] F₀}
     (hzeros : ∀ y : F₀, y ∈ zeros ↔
-      (e y).1 ∈ Ω ∧ y - e.symm (rangeProj P hP_idem (H (0, (e y).1))) = 0)
+      (e y).val ∈ Ω ∧ y - e.symm (rangeProj P hP_idem (H (0, (e y).val))) = 0)
     (hf₀_deriv : ∀ y ∈ zeros,
-      HasFDerivAt (fun z : F₀ ↦ z - e.symm (rangeProj P hP_idem (H (0, (e z).1)))) (f₀' y) y)
+      HasFDerivAt (fun z : F₀ ↦ z - e.symm (rangeProj P hP_idem (H (0, (e z).val)))) (f₀' y) y)
     (hf₀_det : ∀ y ∈ zeros, (f₀' y).det ≠ 0)
     (hsum : ∑ y ∈ zeros, (SignType.sign (f₀' y).det : ℤ) ≠ 0) :
     ∃ x ∈ Ω, H (1, x) = x := by
@@ -738,7 +748,7 @@ private lemma not_finiteDimensional_continuousMap_Icc :
     ¬ FiniteDimensional ℝ C(Icc (0 : ℝ) 1, ℝ) := by
   intro hfin
   let n := finrank ℝ C(Icc (0 : ℝ) 1, ℝ)
-  let v : Fin (n + 1) → C(Icc (0 : ℝ) 1, ℝ) := fun i ↦ ⟨fun t ↦ (t.1 : ℝ) ^ (i : ℕ), by fun_prop⟩
+  let v : Fin (n + 1) → C(Icc (0 : ℝ) 1, ℝ) := fun i ↦ ⟨fun t ↦ (t.val : ℝ) ^ (i : ℕ), by fun_prop⟩
   have hli : LinearIndependent ℝ v := Fintype.linearIndependent_iff.2 fun c hc i ↦
     zero_eq_of_sum_pow_Icc (n + 1) c (fun t ht ↦ by
       simpa [v] using congrArg (fun f : C(Icc (0 : ℝ) 1, ℝ) ↦ f ⟨t, ht⟩) hc) i
@@ -764,17 +774,17 @@ private lemma constZeroProj_idem (f : C(Icc (0 : ℝ) 1, ℝ)) :
 private noncomputable def constZeroEquiv :
     ℝ ≃L[ℝ] LinearMap.range constZeroProj.toLinearMap :=
   { toFun := fun y ↦ ⟨ContinuousMap.const _ y, ⟨ContinuousMap.const _ y, by ext s; rfl⟩⟩
-    invFun := fun u ↦ u.1 ⟨0, left_mem_Icc.2 zero_le_one⟩
+    invFun := fun u ↦ u.val ⟨0, left_mem_Icc.2 zero_le_one⟩
     map_add' := fun _ _ ↦ by ext; simp
     map_smul' := fun _ _ ↦ by ext; simp
     left_inv := fun _ ↦ rfl
     right_inv := fun u ↦ by
-      rcases u.2 with ⟨g, hg⟩
+      rcases u.property with ⟨g, hg⟩
       ext s
       have h0 := congrArg (fun q : C(Icc (0 : ℝ) 1, ℝ) ↦ q ⟨0, left_mem_Icc.2 zero_le_one⟩) hg
       have hs := congrArg (fun q : C(Icc (0 : ℝ) 1, ℝ) ↦ q s) hg
-      change g ⟨0, left_mem_Icc.2 zero_le_one⟩ = u.1 ⟨0, left_mem_Icc.2 zero_le_one⟩ at h0
-      change g ⟨0, left_mem_Icc.2 zero_le_one⟩ = u.1 s at hs
+      change g ⟨0, left_mem_Icc.2 zero_le_one⟩ = u.val ⟨0, left_mem_Icc.2 zero_le_one⟩ at h0
+      change g ⟨0, left_mem_Icc.2 zero_le_one⟩ = u.val s at hs
       exact h0.symm.trans hs
     continuous_toFun := by
       let L : ℝ →ₗ[ℝ] LinearMap.range constZeroProj.toLinearMap :=
@@ -784,7 +794,7 @@ private noncomputable def constZeroEquiv :
       exact L.continuous_of_finiteDimensional
     continuous_invFun :=
       (continuous_eval_const (⟨0, left_mem_Icc.2 zero_le_one⟩ : Icc (0 : ℝ) 1)).comp
-        continuous_subtype_val }
+        continuous_subtypeVal }
 
 private lemma constZeroEquiv_symm_rangeProj (f : C(Icc (0 : ℝ) 1, ℝ)) :
     constZeroEquiv.symm (rangeProj constZeroProj constZeroProj_idem f) =
@@ -833,21 +843,21 @@ theorem exists_witness_mawhinHomotopy_continuousMap :
       (∀ t ∈ Icc (0 : ℝ) 1, ∀ f ∈ frontier Ω, H (t, f) ≠ f) ∧
       (∀ f ∈ closure Ω, H (0, f) ∈ LinearMap.range P.toLinearMap) ∧
       (∀ y : ℝ, y ∈ ({1 / 2} : Finset ℝ) ↔
-        (e y).1 ∈ Ω ∧ y - e.symm (rangeProj P hP (H (0, (e y).1))) = 0) ∧
+        (e y).val ∈ Ω ∧ y - e.symm (rangeProj P hP (H (0, (e y).val))) = 0) ∧
       (∀ y ∈ ({1 / 2} : Finset ℝ),
-        HasFDerivAt (fun z : ℝ ↦ z - e.symm (rangeProj P hP (H (0, (e z).1))))
+        HasFDerivAt (fun z : ℝ ↦ z - e.symm (rangeProj P hP (H (0, (e z).val))))
           (ContinuousLinearMap.id ℝ ℝ) y) ∧
       (ContinuousLinearMap.id ℝ ℝ).det ≠ 0 ∧
       (∑ _y ∈ ({1 / 2} : Finset ℝ), (SignType.sign (ContinuousLinearMap.id ℝ ℝ).det : ℤ)) ≠ 0 ∧
       @brouwerDegree (LinearMap.range P.toLinearMap) _ _ hP_fin
-        (fun u ↦ u - rangeProj P hP (H (0, u.1))) (Subtype.val ⁻¹' Ω) 0 = 1 ∧
+        (fun u ↦ u - rangeProj P hP (H (0, u.val))) (Subtype.val ⁻¹' Ω) 0 = 1 ∧
       (∃ f ∈ Ω, H (1, f) = f ∧
         f ⟨0, left_mem_Icc.2 zero_le_one⟩ ≠ f ⟨1, right_mem_Icc.2 zero_le_one⟩) := by
   refine ⟨not_finiteDimensional_continuousMap_Icc, ?_⟩
   let t₀ : Icc (0 : ℝ) 1 := ⟨0, left_mem_Icc.2 zero_le_one⟩
   let t₁ : Icc (0 : ℝ) 1 := ⟨1, right_mem_Icc.2 zero_le_one⟩
   let c0 : C(Icc (0 : ℝ) 1, ℝ) := ContinuousMap.const _ 1
-  let sId : C(Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+  let sId : C(Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
   let Ω : Set C(Icc (0 : ℝ) 1, ℝ) := Metric.ball 0 2
   let α : ℝ × C(Icc (0 : ℝ) 1, ℝ) → ℝ := fun p ↦ 1 / 2 - (p.2 t₀ - 1 / 2) ^ 3 / 32
   let β : ℝ × C(Icc (0 : ℝ) 1, ℝ) → ℝ := fun p ↦ p.1 * (p.2 t₁ / 4 + 1 / 2)
@@ -891,7 +901,7 @@ theorem exists_witness_mawhinHomotopy_continuousMap :
     obtain ⟨hα, hβ⟩ := hbound_coeff (t, f) ⟨ht, frontier_subset_closure hf⟩
     have hc0 : ‖c0‖ ≤ 1 := (ContinuousMap.norm_le _ zero_le_one).2 fun _ ↦ by simp [c0]
     have hsId : ‖sId‖ ≤ 1 := (ContinuousMap.norm_le _ zero_le_one).2 fun s ↦ by
-      simpa [sId, Real.norm_eq_abs, abs_of_nonneg s.2.1] using s.2.2
+      simpa [sId, Real.norm_eq_abs, abs_of_nonneg s.property.1] using s.property.2
     have hH_le : ‖H (t, f)‖ ≤ 509 / 256 := by
       calc ‖α (t, f) • c0 + β (t, f) • sId‖
           ≤ ‖α (t, f) • c0‖ + ‖β (t, f) • sId‖ := norm_add_le _ _
@@ -902,20 +912,20 @@ theorem exists_witness_mawhinHomotopy_continuousMap :
   have hH_zero : ∀ f ∈ closure Ω, H (0, f) ∈ LinearMap.range constZeroProj.toLinearMap :=
     fun f _ ↦ ⟨H (0, f), by ext s; simp [constZeroProj, H, β, c0, sId]⟩
   have hred : ∀ z : ℝ, constZeroEquiv.symm (rangeProj constZeroProj constZeroProj_idem
-      (H (0, (constZeroEquiv z).1))) = 1 / 2 - (z - 1 / 2) ^ 3 / 32 := fun z ↦ by
+      (H (0, (constZeroEquiv z).val))) = 1 / 2 - (z - 1 / 2) ^ 3 / 32 := fun z ↦ by
     rw [constZeroEquiv_symm_rangeProj]
-    change α (0, (constZeroEquiv z).1) * 1 + β (0, (constZeroEquiv z).1) * 0 = _
+    change α (0, (constZeroEquiv z).val) * 1 + β (0, (constZeroEquiv z).val) * 0 = _
     change (1 / 2 - (z - 1 / 2) ^ 3 / 32) * 1 + (0 * _) * 0 = _
     ring
   have hzeros : ∀ y : ℝ, y ∈ ({1 / 2} : Finset ℝ) ↔
-      (constZeroEquiv y).1 ∈ Ω ∧
+      (constZeroEquiv y).val ∈ Ω ∧
         y - constZeroEquiv.symm (rangeProj constZeroProj constZeroProj_idem
-          (H (0, (constZeroEquiv y).1))) = 0 := by
+          (H (0, (constZeroEquiv y).val))) = 0 := by
     intro y
     have hnorm_const : ‖ContinuousMap.const (Icc (0 : ℝ) 1) y‖ = |y| := le_antisymm
       ((ContinuousMap.norm_le _ (abs_nonneg y)).2 fun _ ↦ by simp)
       (by simpa using (ContinuousMap.const (Icc (0 : ℝ) 1) y).norm_coe_le_norm t₀)
-    have hy_mem : (constZeroEquiv y).1 ∈ Ω ↔ |y| < 2 := by
+    have hy_mem : (constZeroEquiv y).val ∈ Ω ↔ |y| < 2 := by
       change ‖ContinuousMap.const (Icc (0 : ℝ) 1) y‖ < 2 ↔ |y| < 2; rw [hnorm_const]
     rw [Finset.mem_singleton, hy_mem, hred y]
     refine ⟨by rintro rfl; norm_num, fun ⟨_, h0⟩ ↦ ?_⟩
@@ -926,10 +936,10 @@ theorem exists_witness_mawhinHomotopy_continuousMap :
     · nlinarith [sq_nonneg (y - 1 / 2)]
   have hf₀_deriv : ∀ y ∈ ({1 / 2} : Finset ℝ),
       HasFDerivAt (fun z : ℝ ↦ z - constZeroEquiv.symm (rangeProj constZeroProj constZeroProj_idem
-        (H (0, (constZeroEquiv z).1)))) (ContinuousLinearMap.id ℝ ℝ) y := by
+        (H (0, (constZeroEquiv z).val)))) (ContinuousLinearMap.id ℝ ℝ) y := by
     intro y hy; rw [Finset.mem_singleton.1 hy]
     have hfun : (fun z : ℝ ↦ z - constZeroEquiv.symm (rangeProj constZeroProj constZeroProj_idem
-        (H (0, (constZeroEquiv z).1)))) = fun z : ℝ ↦ z - (1 / 2 - (z - 1 / 2) ^ 3 / 32) :=
+        (H (0, (constZeroEquiv z).val)))) = fun z : ℝ ↦ z - (1 / 2 - (z - 1 / 2) ^ 3 / 32) :=
       funext fun z ↦ by rw [hred z]
     rw [hfun]
     have ht : Tendsto (fun z : ℝ ↦ ‖z - 1 / 2‖ ^ 2 / 32)
@@ -948,7 +958,7 @@ theorem exists_witness_mawhinHomotopy_continuousMap :
       have hp : ‖z - 1 / 2‖ ^ 3 = ‖z - 1 / 2‖ * ‖z - 1 / 2‖ ^ 2 := by ring
       rw [hp, mul_div_assoc, ← mul_assoc, inv_mul_cancel₀ hnz, one_mul]
   have hdeg_one : brouwerDegree (fun u : LinearMap.range constZeroProj.toLinearMap ↦
-      u - rangeProj constZeroProj constZeroProj_idem (H (0, u.1))) (Subtype.val ⁻¹' Ω) 0 = 1 := by
+      u - rangeProj constZeroProj constZeroProj_idem (H (0, u.val))) (Subtype.val ⁻¹' Ω) 0 = 1 := by
     have hreg := (brouwerDegree_eq_sum_sign_det_of_mawhinRegular constZeroProj constZeroProj_idem
       constZeroEquiv isOpen_ball isBounded_ball hH_cont.continuousOn hH_bd hH_zero hzeros
       hf₀_deriv (fun _ _ ↦ by simp)).2
@@ -982,7 +992,7 @@ theorem exists_counterexample_mawhinHomotopy_zero_degree :
       (∀ t ∈ Icc (0 : ℝ) 1, ∀ f ∈ frontier Ω, H (t, f) ≠ f) ∧
       (∀ f ∈ closure Ω, H (0, f) ∈ LinearMap.range P.toLinearMap) ∧
       @brouwerDegree (LinearMap.range P.toLinearMap) _ _ hP_fin
-        (fun u ↦ u - rangeProj P hP (H (0, u.1))) (Subtype.val ⁻¹' Ω) 0 = 0 ∧
+        (fun u ↦ u - rangeProj P hP (H (0, u.val))) (Subtype.val ⁻¹' Ω) 0 = 0 ∧
       ¬ ∃ f ∈ Ω, H (1, f) = f := by
   let t₀ : Icc (0 : ℝ) 1 := ⟨0, left_mem_Icc.2 zero_le_one⟩
   let c0 : C(Icc (0 : ℝ) 1, ℝ) := ContinuousMap.const _ 1
@@ -999,12 +1009,12 @@ theorem exists_counterexample_mawhinHomotopy_zero_degree :
     have := congrArg (fun q : C(Icc (0 : ℝ) 1, ℝ) ↦ q t₀) hEq
     change (f t₀ + 1 / 2) * 1 = f t₀ at this; linarith
   have hdeg0 : brouwerDegree (fun u : LinearMap.range constZeroProj.toLinearMap ↦
-      u - rangeProj constZeroProj constZeroProj_idem (H (0, u.1))) (Subtype.val ⁻¹' Ω) 0 = 0 := by
+      u - rangeProj constZeroProj constZeroProj_idem (H (0, u.val))) (Subtype.val ⁻¹' Ω) 0 = 0 := by
     refine brouwerDegree_eq_zero_of_forall_ne fun u _ h0 ↦ ?_
     have hval := congrArg Subtype.val (sub_eq_zero.1 h0)
-    change u.1 = constZeroProj (H (0, u.1)) at hval
+    change u.val = constZeroProj (H (0, u.val)) at hval
     have hev := congrArg (fun q : C(Icc (0 : ℝ) 1, ℝ) ↦ q t₀) hval
-    change u.1 t₀ = (u.1 t₀ + 1 / 2) * 1 at hev; linarith
+    change u.val t₀ = (u.val t₀ + 1 / 2) * 1 at hev; linarith
   have hnt : Nontrivial (LinearMap.range constZeroProj.toLinearMap) :=
     constZeroEquiv.injective.nontrivial
   have hΩ_ne : Ω.Nonempty := ⟨0, mem_ball_self zero_lt_one⟩
@@ -1029,7 +1039,7 @@ theorem exists_counterexample_mawhinHomotopy_without_boundary :
       IsCompact (closure (H '' (Icc (0 : ℝ) 1 ×ˢ closure Ω))) ∧
       (∀ f ∈ closure Ω, H (0, f) ∈ LinearMap.range P.toLinearMap) ∧
       @brouwerDegree (LinearMap.range P.toLinearMap) _ _ hP_fin
-        (fun u ↦ u - rangeProj P hP (H (0, u.1))) (Subtype.val ⁻¹' Ω) 0 = 1 ∧
+        (fun u ↦ u - rangeProj P hP (H (0, u.val))) (Subtype.val ⁻¹' Ω) 0 = 1 ∧
       ¬ ∃ f ∈ Ω, H (1, f) = f := by
   let t₀ : Icc (0 : ℝ) 1 := ⟨0, left_mem_Icc.2 zero_le_one⟩
   let c0 : C(Icc (0 : ℝ) 1, ℝ) := ContinuousMap.const _ 1
@@ -1040,11 +1050,11 @@ theorem exists_counterexample_mawhinHomotopy_without_boundary :
     isCompact_closure_const_line c0 0 2 fun ⟨_, _⟩ ⟨ht, _⟩ ↦
       ⟨by linarith [ht.1], by linarith [ht.2]⟩
   have hdeg_one : brouwerDegree (fun u : LinearMap.range constZeroProj.toLinearMap ↦
-      u - rangeProj constZeroProj constZeroProj_idem (H (0, u.1))) (Subtype.val ⁻¹' Ω) 0 = 1 := by
+      u - rangeProj constZeroProj constZeroProj_idem (H (0, u.val))) (Subtype.val ⁻¹' Ω) 0 = 1 := by
     have heq : (fun u : LinearMap.range constZeroProj.toLinearMap ↦
-        u - rangeProj constZeroProj constZeroProj_idem (H (0, u.1))) = id := by
-      ext u s; change u.1 s - (2 * (0 : ℝ)) * 1 = u.1 s; ring
-    rw [heq, brouwerDegree_id_of_mem (isOpen_ball.preimage continuous_subtype_val) (by simp [Ω])]
+        u - rangeProj constZeroProj constZeroProj_idem (H (0, u.val))) = id := by
+      ext u s; change u.val s - (2 * (0 : ℝ)) * 1 = u.val s; ring
+    rw [heq, brouwerDegree_id_of_mem (isOpen_ball.preimage continuous_subtypeVal) (by simp [Ω])]
   have hnt : Nontrivial (LinearMap.range constZeroProj.toLinearMap) :=
     constZeroEquiv.injective.nontrivial
   have hΩ_ne : Ω.Nonempty := ⟨0, mem_ball_self zero_lt_one⟩

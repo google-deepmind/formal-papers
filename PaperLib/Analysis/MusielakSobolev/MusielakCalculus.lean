@@ -19,23 +19,29 @@ Separability of Bochner Musielak--Orlicz spaces, continuity of the scalar Nemyts
 global `C^1` Fréchet differentiability of the Musielak modular integral, and unconditional `(S_+)`
 monotonicity of its Fréchet derivative:
 
-1. **Separability (`\label{thm:ms-calc-separable}`)**: for `σ`-finite separable `μ`, separable `E`,
+1. **Separability**: for `σ`-finite separable `μ`, separable `E`,
    and uniform scaling `(ℓ, m)` (`0 < ℓ ≤ m`), `MusielakOrliczSpace E Φ μ` is separable
    (`MusielakOrliczSpace.separableSpace_of_uniformScalingBounds`,
    `MusielakOrliczSpace.separableSpace_rpow_var`).
-2. **Nemytskii flux and `C^1` modular calculus (`\label{def:ms-calc-flux}`,
-   `\label{thm:ms-calc-c1}`)**: for a generalized $N$-function density `a` with uniform Simonenko
+2. **Nemytskii flux and `C^1` modular calculus (
+ )**: for a generalized $N$-function density `a` with uniform Simonenko
    bounds `(ℓ, m)` (`1 < ℓ ≤ m`) and `Φ = genNFunctionOfDensity a`, `musielakFluxMap` is continuous
    (`continuous_musielakFluxMap`) and `musielakIntegral Φ · μ` is globally `C^1`
    (`hasFDerivAt_musielakIntegral`, `contDiff_one_musielakIntegral`,
    `contDiff_one_musielakIntegral_rpow_var`) with derivative `musielakModularFDeriv`.
-3. **Strict monotonicity and `(S_+)` (`\label{thm:ms-calc-splus}`)**: `musielakModularFDeriv` is
+3. **Strict monotonicity and `(S_+)`**: `musielakModularFDeriv` is
    strictly monotone (`musielakModularFDeriv_sub_apply_sub_eq_zero_iff`) and satisfies `(S_+)` on
    arbitrary measure spaces (`tendsto_of_limsup_musielakModularFDeriv_sub_le_zero`,
    `tendsto_of_weak_tendsto_of_limsup_musielakModularFDeriv_le_zero`).
 
 ##(Harjulehto--Hästö, Springer LNM
 2236, 2019; Musielak, Springer LNM 1034, 1983).
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -112,8 +118,9 @@ theorem MusielakOrliczSpace.separableSpace_of_uniformScalingBounds {X E : Type*}
       ⇑(indS k hB hBS c) =ᵐ[μ] B.indicator (fun _ ↦ c) := fun k _ hB _ c ↦
     MusielakOrliczSpace.coeFn_indicatorConstOfBdd hB _ c _
   let key (p : Σ _ : ℕ, Σ n : ℕ, (Fin n → u) × (Fin n → 𝒜)) : MusielakOrliczSpace E Φ μ :=
-    ∑ i : Fin p.2.1, indS p.1 ((h𝒜.measurable (p.2.2.2 i).1 (p.2.2.2 i).2).inter (hS_meas p.1))
-      inter_subset_right (p.2.2.1 i).1
+    ∑ i : Fin p.2.1, indS p.1 ((h𝒜.measurable (p.2.2.2 i).val (p.2.2.2 i).property).inter
+        (hS_meas p.1))
+      inter_subset_right (p.2.2.1 i).val
   have : Countable u := count_u.to_subtype
   have : Countable 𝒜 := count_𝒜.to_subtype
   refine ⟨Set.range key, countable_range key, fun f ↦ Metric.mem_closure_iff.2 fun ε hε ↦ ?_⟩
@@ -226,7 +233,7 @@ theorem MusielakOrliczSpace.separableSpace_of_uniformScalingBounds {X E : Type*}
     apply MusielakOrliczSpace.ext
     filter_upwards [MusielakOrliczSpace.coeFn_toMusielakOrliczSpace (hs_mem n),
       MusielakOrliczSpace.coeFn_finsetSum F (fun y ↦ indS k (hB_meas y) (hB_sub y) y),
-      ae_all_iff.2 fun y : F ↦ coe_indS k (hB_meas y.1) (hB_sub y.1) y.1]
+      ae_all_iff.2 fun y : F ↦ coe_indS k (hB_meas y.val) (hB_sub y.val) y.val]
       with x hxS hxsum hxy
     have hxy' : ∀ y ∈ F, (indS k (hB_meas y) (hB_sub y) y) x =
         (B y).indicator (fun _ ↦ y) x := fun y hy ↦ hxy ⟨y, hy⟩
@@ -243,7 +250,8 @@ theorem MusielakOrliczSpace.separableSpace_of_uniformScalingBounds {X E : Type*}
   have hr_pos : 0 < r := by positivity
   have hex_dt : ∀ y : E, ∃ (d : u) (t : 𝒜),
       ‖indS k (hB_meas y) (hB_sub y) y -
-        indS k ((h𝒜.measurable t.1 t.2).inter (hS_meas k)) inter_subset_right d.1‖ ≤ 2 * r := by
+        indS k ((h𝒜.measurable t.val t.property).inter (hS_meas k)) inter_subset_right d.val‖ ≤
+            2 * r := by
     intro y
     let M_y : ℝ := ((k : ℝ) + 1) * (μ (B y)).toReal + 1
     have hMy_pos : 0 < M_y := by positivity
@@ -320,19 +328,19 @@ theorem MusielakOrliczSpace.separableSpace_of_uniformScalingBounds {X E : Type*}
     rw [← sub_add_sub_cancel _ (indS k (hB_meas y) (hB_sub y) d_val)]
     exact (norm_add_le _ _).trans (by linarith)
   let e : Fin F.card ≃ F := F.equivFin.symm
-  choose d_fn t_fn hdt_le using fun i : Fin F.card ↦ hex_dt (e i).1
+  choose d_fn t_fn hdt_le using fun i : Fin F.card ↦ hex_dt (e i).val
   let approx_elem := key ⟨k, F.card, d_fn, t_fn⟩
   have hSn_reindex :
-      Sn n = ∑ i : Fin F.card, indS k (hB_meas (e i).1) (hB_sub (e i).1) (e i).1 := by
+      Sn n = ∑ i : Fin F.card, indS k (hB_meas (e i).val) (hB_sub (e i).val) (e i).val := by
     rw [hSn_sum, ← Finset.sum_coe_sort F (fun y ↦ indS k (hB_meas y) (hB_sub y) y)]
-    exact (Fintype.sum_equiv e (fun i ↦ indS k (hB_meas (e i).1) (hB_sub (e i).1) (e i).1)
-      (fun y ↦ indS k (hB_meas y.1) (hB_sub y.1) y.1) (fun _ ↦ rfl)).symm
+    exact (Fintype.sum_equiv e (fun i ↦ indS k (hB_meas (e i).val) (hB_sub (e i).val) (e i).val)
+      (fun y ↦ indS k (hB_meas y.val) (hB_sub y.val) y.val) (fun _ ↦ rfl)).symm
   have hSn_approx : ‖Sn n - approx_elem‖ < ε / 3 := by
     dsimp only [approx_elem, key]
     rw [hSn_reindex, ← Finset.sum_sub_distrib]
-    have hsum_le : ‖∑ i : Fin F.card, (indS k (hB_meas (e i).1) (hB_sub (e i).1) (e i).1 -
-        indS k ((h𝒜.measurable (t_fn i).1 (t_fn i).2).inter (hS_meas k))
-          inter_subset_right (d_fn i).1)‖ ≤ (F.card : ℝ) * (2 * r) := by
+    have hsum_le : ‖∑ i : Fin F.card, (indS k (hB_meas (e i).val) (hB_sub (e i).val) (e i).val -
+        indS k ((h𝒜.measurable (t_fn i).val (t_fn i).property).inter (hS_meas k))
+          inter_subset_right (d_fn i).val)‖ ≤ (F.card : ℝ) * (2 * r) := by
       refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ hdt_le i).trans_eq ?_)
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     have hcard_lt : ∀ N : ℝ, 0 ≤ N → N * (2 * (ε / (6 * (N + 1)))) < ε / 3 := fun N hN ↦ by
@@ -875,8 +883,8 @@ theorem tendsto_of_weak_tendsto_of_limsup_musielakModularFDeriv_le_zero
   let Λ := musielakModularFDeriv ha hℓ hℓm hsim u₀
   have hΛ_cont : Continuous (fun w :
       WeakSpace ℝ (MusielakOrliczSpace ℝ (genNFunctionOfDensity a) μ) ↦
-      (topDualPairing ℝ (MusielakOrliczSpace ℝ (genNFunctionOfDensity a) μ)).flip w Λ) :=
-    WeakBilin.eval_continuous _ Λ
+      WeakSpace.pairing ℝ (MusielakOrliczSpace ℝ (genNFunctionOfDensity a) μ) w Λ) :=
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ _) Λ
   have h1 : Tendsto (fun n ↦ Λ (u n)) atTop (𝓝 (Λ u₀)) :=
     (hΛ_cont.tendsto (toWeakSpace ℝ _ u₀)).comp hw
   have hΛ_tend : Tendsto (fun n ↦ Λ (u n - u₀)) atTop (𝓝 0) := by

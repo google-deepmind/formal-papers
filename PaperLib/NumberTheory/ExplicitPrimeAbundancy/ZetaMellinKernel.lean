@@ -15,7 +15,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.NumberTheory.LSeries.HardyZ
 import Mathlib.NumberTheory.LSeries.RiemannZeta
+import PaperLib.NumberTheory.LFunctions.RiemannSiegel
 import TauCeti.Analysis.Complex.Rectangle
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Winding.Number.Basic
@@ -419,30 +421,23 @@ theorem completedRiemannZeta_conj {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) :
 
 /-- Hardy's Z function `Z(t) = Re(exp (i * θ(t)) * ζ(1/2 + i t))`. -/
 noncomputable def hardyZ (t : ℝ) : ℝ :=
-  (Complex.exp (I * (riemannSiegelTheta t : ℂ)) *
-    riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I)).re
+  _root_.hardyZ t
 
 /-- Defining formula for `hardyZ`. -/
 theorem hardyZ_eq (t : ℝ) :
     hardyZ t =
       (Complex.exp (I * (riemannSiegelTheta t : ℂ)) *
         riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I)).re := by
-  rw [hardyZ]
+  have htheta : riemannSiegelTheta t = RiemannSiegel.theta t := by
+    rw [riemannSiegelTheta_eq, RiemannSiegel.theta_def]
+    push_cast
+    rfl
+  have h := congrArg Complex.re (RiemannSiegel.exp_I_theta_mul_riemannZeta t)
+  simpa [hardyZ, htheta] using h.symm
 
 /-- `hardyZ` is continuous on `ℝ`. -/
-theorem continuous_hardyZ : Continuous hardyZ := by
-  have h1 : Continuous (fun t : ℝ ↦ Complex.exp (I * (riemannSiegelTheta t : ℂ))) :=
-    Complex.continuous_exp.comp
-      (continuous_const.mul (Complex.continuous_ofReal.comp continuous_riemannSiegelTheta))
-  have h2 : Continuous (fun t : ℝ ↦ riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I)) := by
-    have hmap : Continuous (fun t : ℝ ↦ (1 / 2 : ℂ) + (t : ℂ) * I) :=
-      continuous_const.add (Complex.continuous_ofReal.mul continuous_const)
-    refine continuous_iff_continuousAt.mpr fun t ↦ ?_
-    have hne1 : (1 / 2 : ℂ) + (t : ℂ) * I ≠ 1 := fun h ↦ by
-      have := congrArg Complex.re h; norm_num at this
-    exact (differentiableAt_riemannZeta hne1).continuousAt.comp
-      (f := fun t : ℝ ↦ (1 / 2 : ℂ) + (t : ℂ) * I) hmap.continuousAt
-  exact Complex.continuous_re.comp (h1.mul h2)
+theorem continuous_hardyZ : Continuous hardyZ :=
+  _root_.continuous_hardyZ
 
 /-- Exact relation between `Gammaℝ (1/2 + i t)` and `riemannSiegelTheta t`:
 `Gammaℝ (1/2 + i t) = (π ^ (-1/4) * ‖Γ(1/4 + i t / 2)‖) * exp (i * θ(t))`. -/
@@ -492,36 +487,12 @@ theorem Gammaℝ_half_add_im_eq (t : ℝ) :
 theorem exp_riemannSiegelTheta_mul_zeta_eq_hardyZ (t : ℝ) :
     Complex.exp (I * (riemannSiegelTheta t : ℂ)) * riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I) =
       (hardyZ t : ℂ) := by
-  set s : ℂ := (1 / 2 : ℂ) + (t : ℂ) * I
-  have hs0 : s ≠ 0 := fun h ↦ by have := congrArg Complex.re h; simp [s] at this
-  have hs1 : s ≠ 1 := fun h ↦ by
-    have := congrArg Complex.re h; simp [s] at this
-  have hconj_eq : conj s = 1 - s := by apply Complex.ext <;> simp [s]; norm_num
-  have hΛ_real : (completedRiemannZeta s).im = 0 := by
-    have h1 : conj (completedRiemannZeta s) = completedRiemannZeta s := by
-      rw [← completedRiemannZeta_conj hs0 hs1, hconj_eq, completedRiemannZeta_one_sub]
-    have h2 := congrArg Complex.im h1
-    simp only [Complex.conj_im] at h2
-    linarith
-  set z : ℂ := (1 / 4 : ℂ) + ((t / 2 : ℝ) : ℂ) * I
-  set c : ℝ := π ^ (-(1 / 4 : ℝ)) * ‖Complex.Gamma z‖
-  have hc_pos : 0 < c := by
-    have hne : Complex.Gamma z ≠ 0 :=
-      Complex.Gamma_ne_zero_of_re_pos (by simp [z])
-    exact mul_pos (Real.rpow_pos_of_pos Real.pi_pos _) (norm_pos_iff.mpr hne)
-  have hΓ := Gammaℝ_half_add_im_eq t
-  have hζ := riemannZeta_def_of_ne_zero hs0
-  have hΛ : completedRiemannZeta s =
-      (c : ℂ) * (Complex.exp (I * (riemannSiegelTheta t : ℂ)) * riemannZeta s) := by
-    have hΓne : Gammaℝ s ≠ 0 := by
-      rw [hΓ]
-      exact mul_ne_zero (Complex.ofReal_ne_zero.mpr hc_pos.ne') (Complex.exp_ne_zero _)
-    rw [hζ, ← mul_assoc, ← hΓ, mul_div_cancel₀ _ hΓne]
-  have him : (Complex.exp (I * (riemannSiegelTheta t : ℂ)) * riemannZeta s).im = 0 := by
-    have h1 := congrArg Complex.im hΛ
-    rw [hΛ_real, Complex.im_ofReal_mul] at h1
-    exact (mul_eq_zero.mp h1.symm).resolve_left hc_pos.ne'
-  exact Complex.ext (by simp [hardyZ, s]) (by simp [him])
+  have htheta : riemannSiegelTheta t = RiemannSiegel.theta t := by
+    rw [riemannSiegelTheta_eq, RiemannSiegel.theta_def]
+    push_cast
+    rfl
+  rw [htheta, hardyZ]
+  exact RiemannSiegel.exp_I_theta_mul_riemannZeta t
 
 /-- Exact identity relating `completedRiemannZeta (1/2 + i t)` and `hardyZ t`. -/
 theorem completedRiemannZeta_half_add_im_eq_hardyZ (t : ℝ) :
@@ -550,14 +521,8 @@ theorem completedRiemannZeta_half_add_im_eq_hardyZ (t : ℝ) :
 
 /-- `hardyZ t = 0` if and only if `ζ(1/2 + i t) = 0`. -/
 theorem hardyZ_eq_zero_iff (t : ℝ) :
-    hardyZ t = 0 ↔ riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I) = 0 := by
-  constructor
-  · intro h
-    have heq := exp_riemannSiegelTheta_mul_zeta_eq_hardyZ t
-    rw [h, Complex.ofReal_zero] at heq
-    exact (mul_eq_zero.mp heq).resolve_left (Complex.exp_ne_zero _)
-  · intro h
-    rw [hardyZ, h, mul_zero, Complex.zero_re]
+    hardyZ t = 0 ↔ riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * I) = 0 :=
+  _root_.hardyZ_eq_zero_iff t
 
 /-! ### 3. Sech Fourier transform and rational-weight Mellin transforms -/
 

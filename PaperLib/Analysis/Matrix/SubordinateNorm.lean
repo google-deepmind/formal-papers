@@ -57,6 +57,12 @@ matrix norms, stationary splitting convergence bounds, and sharp Frobenius separ
   `Matrix.isCompatibleMatrixNorm_l2_frobenius`,
   `Matrix.not_isSubordinateMatrixNorm_frobenius_of_two_le_card`,
   `Matrix.exists_not_isSubordinateMatrixNorm_frobenius_fin_two`.
+
+## References
+
+* Ufuk Sevim, Leyla Goren-Sumer, *Consensus of Double Integrator Multiagent Systems under
+  Nonuniform Sampling and Changing Topology*, arXiv:2212.02922 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -773,7 +779,7 @@ theorem IsSubmultiplicativeMatrixNorm.spectralRadius_le {n : Type*} [Fintype n]
     spectralRadius ℂ T ≤ ENNReal.ofReal (N T) := by
   let _ := Classical.decEq n
   rcases isEmpty_or_nonempty n with _ | _
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · rw [spectralRadius_eq_of_unital]
     refine iSup₂_le fun μ hμ ↦ ?_
     obtain ⟨v, hv_ne, hTv⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
@@ -793,7 +799,7 @@ theorem IsSubmultiplicativeMatrixNorm.spectralRadius_le {n : Type*} [Fintype n]
       calc ‖μ‖ * N V = N (μ • V) := (hN.isVectorNorm.smul μ V).symm
         _ = N (T * V) := by rw [hTV]
         _ ≤ N T * N V := hN.mul_le T V
-    rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+    rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal
       (le_of_mul_le_mul_right hle (hN.isVectorNorm.pos_of_ne_zero hV_ne))
 
@@ -823,7 +829,7 @@ theorem IsSubmultiplicativeMatrixNorm.spectralRadius_map_ofReal_le {n : Type*} [
     spectralRadius ℂ (A.map Complex.ofReal) ≤ ENNReal.ofReal (N A) := by
   let _ := Classical.decEq n
   rcases isEmpty_or_nonempty n with _ | _
-  · simp [spectrum.SpectralRadius.of_subsingleton]
+  · simp [spectralRadius_of_subsingleton]
   · obtain ⟨c₁, _, hc₁_pos, _, heq⟩ :=
       matrix_norm_equiv (isVectorNorm_lpOpNorm (𝕜 := ℝ) (n := n) 2) hN.isVectorNorm
     rw [spectralRadius_eq_of_unital]
@@ -865,7 +871,7 @@ theorem IsSubmultiplicativeMatrixNorm.spectralRadius_map_ofReal_le {n : Type*} [
           (eventually_ge_atTop 1) |>.exists
         have := hpow_bound k hk1
         linarith [le_max_left c₁⁻¹ (0 : ℝ)]
-      rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+      rw [← ofReal_norm]
       exact ENNReal.ofReal_le_ofReal hμ_le
 
 /-- For any submultiplicative real matrix norm `N`, `perronRoot A ≤ N A`. -/
@@ -957,7 +963,7 @@ private lemma tendsto_l2_opNorm_pow_one_div_complex {n : Type*} [Fintype n] [Dec
     Tendsto (fun k : ℕ ↦ ‖T ^ k‖ ^ (1 / (k : ℝ))) atTop (𝓝 (spectralRadius ℂ T).toReal) := by
   rcases isEmpty_or_nonempty n with _ | _
   · have hT0 : ∀ k : ℕ, T ^ k = 0 := fun k ↦ Subsingleton.elim _ 0
-    have hr0 : (spectralRadius ℂ T).toReal = 0 := by simp [spectrum.SpectralRadius.of_subsingleton]
+    have hr0 : (spectralRadius ℂ T).toReal = 0 := by simp [spectralRadius_of_subsingleton]
     rw [hr0]
     refine tendsto_const_nhds.congr' ((eventually_ge_atTop 1).mono fun k hk ↦ ?_)
     dsimp only
@@ -1002,7 +1008,7 @@ private lemma tendsto_l2_opNorm_pow_one_div_complex {n : Type*} [Fintype n] [Dec
             rw [Set.not_nonempty_iff_eq_empty] at hempty
             have h0 : spectralRadius ℂ T = 0 := by simp [spectralRadius_eq_of_unital, hempty]
             simp [r, h0] at hr_pos
-          obtain ⟨μ, hμ_mem, hμ_eq⟩ := spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty hspec_ne
+          obtain ⟨μ, hμ_mem, hμ_eq⟩ := exists_eNorm_spectrum_eq_spectralRadius_of_nonempty hspec_ne
           have hμ_norm : ‖μ‖ = r := by
             calc ‖μ‖ = ((‖μ‖₊ : ℝ≥0∞)).toReal := by simp
               _ = r := congrArg ENNReal.toReal hμ_eq
@@ -1011,7 +1017,7 @@ private lemma tendsto_l2_opNorm_pow_one_div_complex {n : Type*} [Fintype n] [Dec
           have hv₂_ne : v₂ ≠ 0 := fun h ↦ hv_ne (funext fun i ↦
             congrArg (fun w : EuclideanSpace ℂ n ↦ w i) h)
           have hle := (T ^ k).l2_opNorm_mulVec v₂
-          have hEq : (EuclideanSpace.equiv n ℂ).symm ((T ^ k) *ᵥ v₂.ofLp) = (μ ^ k) • v₂ := by
+          have hEq : WithLp.toLp 2 ((T ^ k) *ᵥ v₂.ofLp) = (μ ^ k) • v₂ := by
             ext i; simpa [v₂] using congrFun (pow_mulVec_eq_smul hTv k) i
           rw [hEq, norm_smul, norm_pow, hμ_norm] at hle
           exact le_of_mul_le_mul_right hle (norm_pos_iff.mpr hv₂_ne)

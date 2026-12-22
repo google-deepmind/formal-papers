@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Normed.AsymptoticConvexity.Fragmentability
+public import PaperLib.Analysis.Normed.Daugavet.Basic
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.RCLike.Basic
@@ -9,8 +10,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 
 import PaperLib.Analysis.Normed.AsymptoticConvexity.Sprawling
+import PaperLib.Analysis.Normed.Daugavet.Examples
 import PaperLib.Analysis.LocallyConvex.ConeSeparation
-import PaperLib.Analysis.NormedSpace.WeakTopology
 import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.DoubleDual
@@ -18,8 +19,6 @@ import Mathlib.Analysis.Normed.Module.Dual
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
-import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
-import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
@@ -27,34 +26,40 @@ import TauCeti.Analysis.Normed.Lp.Schur
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Goldstine
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Analysis.Normed.Module.WeakSpace.FiniteDimensional
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # The Daugavet Property, Shvydkoy's Diameter-$2$ Theorem, and the Schur Property
 
-This module defines the Daugavet property (`PaperLib.NormedSpace.AsymptoticConvexity.IsDaugavet`)
-and the Schur property (`PaperLib.NormedSpace.AsymptoticConvexity.HasSchurProperty`), establishes
-their invariance under linear isometric and continuous linear equivalences, proves the KSSW slice
-lemma, Bourgain's convex-combination-of-slices lemma, and Shvydkoy's theorem that every nonempty
+This module connects the Daugavet property (`PaperLib.NormedSpace.AsymptoticConvexity.IsDaugavet`,
+factored onto `PaperLib.Daugavet.HasDaugavetProperty`) and the Schur property
+(`PaperLib.NormedSpace.AsymptoticConvexity.HasSchurProperty`), establishes their invariance under
+linear isometric and continuous linear equivalences, proves Shvydkoy's theorem that every nonempty
 relatively weakly open subset of the closed unit ball of a nontrivial real Banach space with the
 Daugavet property has norm diameter $2$, and deduces failure of `PCP` and of any equivalent `AUC`
 norm together with concrete witnesses.
 
 ## Main definitions
 
-* `PaperLib.NormedSpace.AsymptoticConvexity.IsDaugavet`: typeclass asserting that
-  `‖ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y‖ =
-  ‖ContinuousLinearMap.id 𝕜 E‖ + ‖ContinuousLinearMap.smulRight f y‖` for all `f : StrongDual 𝕜 E`
-  and `y : E`.
+* `PaperLib.NormedSpace.AsymptoticConvexity.IsDaugavet`: typeclass factoring onto
+  `PaperLib.Daugavet.HasDaugavetProperty` whenever `‖ContinuousLinearMap.id 𝕜 E‖ = 1`
+  (equivalent to `‖id + smulRight f y‖ = ‖id‖ + ‖smulRight f y‖` on all seminormed spaces).
 * `PaperLib.NormedSpace.AsymptoticConvexity.HasSchurProperty`: typeclass asserting that every
   weakly convergent sequence in `E` converges in norm.
 
 ## Main results
 
-* `PaperLib.NormedSpace.AsymptoticConvexity.isDaugavet_def`,
+* `PaperLib.NormedSpace.AsymptoticConvexity.IsDaugavet.opNorm_id_add_smulRight`,
+  `PaperLib.NormedSpace.AsymptoticConvexity.isDaugavet_def`,
   `PaperLib.NormedSpace.AsymptoticConvexity.isDaugavet_iff`,
+  `PaperLib.NormedSpace.AsymptoticConvexity.isDaugavet_iff_hasDaugavetProperty`,
   `PaperLib.NormedSpace.AsymptoticConvexity.LinearIsometryEquiv.isDaugavet_iff`:
-  characterizations and isometric invariance of the Daugavet property.
+  characterizations, bridges to `PaperLib.Daugavet.HasDaugavetProperty`, and isometric invariance
+  of the Daugavet property.
 * `PaperLib.NormedSpace.AsymptoticConvexity.hasSchurProperty_def`,
   `PaperLib.NormedSpace.AsymptoticConvexity.hasSchurProperty_iff`,
   `PaperLib.NormedSpace.AsymptoticConvexity.hasSchurProperty_iff_tendsto_zero`,
@@ -88,6 +93,9 @@ norm together with concrete witnesses.
   Mathematics **233**, Springer, 2016, `doi:10.1007/978-3-319-31557-7`.
 * T. Hytönen, J. van Neerven, M. Veraar, and L. W. Weis, *Analysis in Banach Spaces*, Springer,
   2016, `doi:10.1007/978-3-319-48520-1`.
+* Florent P. Baudier, *The Kadets--Werner modification of Bourgain--Rosenthal space is
+  asymptotically midpoint uniformly convex*, arXiv:2609.21283 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -101,24 +109,51 @@ namespace PaperLib.NormedSpace.AsymptoticConvexity
 
 section Defs
 
-/-- A normed space `E` over `𝕜` has the *Daugavet property* if
-`‖id + smulRight f y‖ = ‖id‖ + ‖smulRight f y‖` for every rank-one continuous linear operator
-`smulRight f y : E →L[𝕜] E` (`f : StrongDual 𝕜 E`, `y : E`). -/
+/-- A normed space `E` over `𝕜` has the *Daugavet property* if whenever
+`‖ContinuousLinearMap.id 𝕜 E‖ = 1`, `E` satisfies the canonical Daugavet property
+`PaperLib.Daugavet.HasDaugavetProperty 𝕜 E` (equivalently,
+`‖id + smulRight f y‖ = ‖id‖ + ‖smulRight f y‖` for all `f : StrongDual 𝕜 E` and `y : E`). -/
 class IsDaugavet (𝕜 E : Type*) [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] : Prop where
-  /-- The Daugavet norm identity for every rank-one continuous linear operator. -/
-  opNorm_id_add_smulRight : ∀ (f : StrongDual 𝕜 E) (y : E),
-    ‖ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y‖ =
-      ‖ContinuousLinearMap.id 𝕜 E‖ + ‖ContinuousLinearMap.smulRight f y‖
+  /-- On spaces with unit-norm identity, `E` satisfies `PaperLib.Daugavet.HasDaugavetProperty`. -/
+  hasDaugavetProperty_of_norm_id :
+    ‖ContinuousLinearMap.id 𝕜 E‖ = 1 → PaperLib.Daugavet.HasDaugavetProperty 𝕜 E
 
-/-- Definitional formula for `PaperLib.NormedSpace.AsymptoticConvexity.IsDaugavet`. -/
-theorem isDaugavet_def (𝕜 E : Type*) [NontriviallyNormedField 𝕜]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] :
-    IsDaugavet 𝕜 E =
-      (∀ (f : StrongDual 𝕜 E) (y : E),
-        ‖ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y‖ =
-          ‖ContinuousLinearMap.id 𝕜 E‖ + ‖ContinuousLinearMap.smulRight f y‖) :=
-  propext ⟨fun h ↦ h.opNorm_id_add_smulRight, fun h ↦ ⟨h⟩⟩
+/-- Every space with `PaperLib.Daugavet.HasDaugavetProperty` satisfies `IsDaugavet`. -/
+instance instIsDaugavetOfHasDaugavetProperty {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [h : PaperLib.Daugavet.HasDaugavetProperty 𝕜 E] :
+    IsDaugavet 𝕜 E :=
+  ⟨fun _ ↦ h⟩
+
+/-- On a space with unit-norm identity, `IsDaugavet` yields
+`PaperLib.Daugavet.HasDaugavetProperty`. -/
+theorem IsDaugavet.toHasDaugavetProperty {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [IsDaugavet 𝕜 E]
+    (hId : ‖ContinuousLinearMap.id 𝕜 E‖ = 1) :
+    PaperLib.Daugavet.HasDaugavetProperty 𝕜 E :=
+  IsDaugavet.hasDaugavetProperty_of_norm_id hId
+
+/-- On a nontrivial normed space, `IsDaugavet` yields
+`PaperLib.Daugavet.HasDaugavetProperty`. -/
+theorem IsDaugavet.hasDaugavetProperty {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E] [IsDaugavet 𝕜 E] :
+    PaperLib.Daugavet.HasDaugavetProperty 𝕜 E :=
+  IsDaugavet.hasDaugavetProperty_of_norm_id ContinuousLinearMap.norm_id
+
+/-- On a space with unit-norm identity, `IsDaugavet` is equivalent to
+`PaperLib.Daugavet.HasDaugavetProperty`. -/
+theorem isDaugavet_iff_hasDaugavetProperty {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (hId : ‖ContinuousLinearMap.id 𝕜 E‖ = 1) :
+    IsDaugavet 𝕜 E ↔ PaperLib.Daugavet.HasDaugavetProperty 𝕜 E :=
+  ⟨fun h ↦ h.hasDaugavetProperty_of_norm_id hId, fun h ↦ ⟨fun _ ↦ h⟩⟩
+
+private lemma opNorm_eq_zero_of_norm_id_ne_one {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (hId : ‖ContinuousLinearMap.id 𝕜 F‖ ≠ 1) (T : E →L[𝕜] F) : ‖T‖ = 0 :=
+  le_antisymm (T.opNorm_le_bound le_rfl fun x ↦ by
+    simp [PaperLib.Daugavet.norm_eq_zero_of_norm_id_ne_one hId (T x)]) (norm_nonneg T)
 
 /-- Characterization of `PaperLib.NormedSpace.AsymptoticConvexity.IsDaugavet`. -/
 @[grind =]
@@ -127,8 +162,38 @@ theorem isDaugavet_iff (𝕜 E : Type*) [NontriviallyNormedField 𝕜]
     IsDaugavet 𝕜 E ↔
       ∀ (f : StrongDual 𝕜 E) (y : E),
         ‖ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y‖ =
-          ‖ContinuousLinearMap.id 𝕜 E‖ + ‖ContinuousLinearMap.smulRight f y‖ :=
-  ⟨fun h ↦ h.opNorm_id_add_smulRight, fun h ↦ ⟨h⟩⟩
+          ‖ContinuousLinearMap.id 𝕜 E‖ + ‖ContinuousLinearMap.smulRight f y‖ := by
+  by_cases hId : ‖ContinuousLinearMap.id 𝕜 E‖ = 1
+  · rw [isDaugavet_iff_hasDaugavetProperty hId, PaperLib.Daugavet.hasDaugavetProperty_def]
+    simp only [hId]
+  · have hid0 : ‖ContinuousLinearMap.id 𝕜 E‖ = 0 :=
+      opNorm_eq_zero_of_norm_id_ne_one hId (ContinuousLinearMap.id 𝕜 E)
+    have hsmul0 : ∀ (f : StrongDual 𝕜 E) (y : E),
+        ‖ContinuousLinearMap.smulRight f y‖ = 0 := fun f y ↦
+      opNorm_eq_zero_of_norm_id_ne_one hId (ContinuousLinearMap.smulRight f y)
+    have hadd0 : ∀ (f : StrongDual 𝕜 E) (y : E),
+        ‖ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y‖ = 0 := fun f y ↦
+      opNorm_eq_zero_of_norm_id_ne_one hId
+        (ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y)
+    simp only [hid0, hsmul0, hadd0, add_zero, implies_true, iff_true]
+    exact ⟨fun h ↦ absurd h hId⟩
+
+/-- The Daugavet norm identity for every rank-one continuous linear operator. -/
+theorem IsDaugavet.opNorm_id_add_smulRight {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [h : IsDaugavet 𝕜 E]
+    (f : StrongDual 𝕜 E) (y : E) :
+    ‖ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y‖ =
+      ‖ContinuousLinearMap.id 𝕜 E‖ + ‖ContinuousLinearMap.smulRight f y‖ :=
+  (isDaugavet_iff 𝕜 E).mp h f y
+
+/-- Definitional formula for `PaperLib.NormedSpace.AsymptoticConvexity.IsDaugavet`. -/
+theorem isDaugavet_def (𝕜 E : Type*) [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] :
+    IsDaugavet 𝕜 E =
+      (∀ (f : StrongDual 𝕜 E) (y : E),
+        ‖ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y‖ =
+          ‖ContinuousLinearMap.id 𝕜 E‖ + ‖ContinuousLinearMap.smulRight f y‖) :=
+  propext (isDaugavet_iff 𝕜 E)
 
 /-- A normed space `E` over `𝕜` has the *Schur property* if every weakly convergent sequence in `E`
 converges in the norm topology. -/
@@ -186,79 +251,19 @@ theorem ContinuousLinearMap.isDunfordPettis_of_hasSchurProperty {𝕜 E F : Type
   intro x a hx
   exact (T.continuous.tendsto _).comp (HasSchurProperty.tendsto_of_tendsto_toWeakSpace hx)
 
-private lemma LinearIsometryEquiv.isDaugavet {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [IsDaugavet 𝕜 E]
-    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (e : E ≃ₗᵢ[𝕜] F) :
-    IsDaugavet 𝕜 F := by
-  refine ⟨fun g z ↦ ?_⟩
-  let f : StrongDual 𝕜 E := g.comp (e : E →L[𝕜] F)
-  let y : E := e.symm z
-  let eC : E →L[𝕜] F := e
-  let eInv : F →L[𝕜] E := e.symm
-  have hcomp :
-      eInv.comp ((ContinuousLinearMap.id 𝕜 F + ContinuousLinearMap.smulRight g z).comp eC) =
-        ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y := by
-    ext x
-    simp [f, y, eC, eInv, ContinuousLinearMap.smulRight_apply]
-  have hnorm_op :
-      ‖ContinuousLinearMap.id 𝕜 F + ContinuousLinearMap.smulRight g z‖ =
-        ‖ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y‖ := by
-    refine le_antisymm ?_ ?_
-    · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun w ↦ ?_
-      have hmap :=
-        (e.symm.norm_map ((ContinuousLinearMap.id 𝕜 F + ContinuousLinearMap.smulRight g z) w)).symm
-      have harg : eInv ((ContinuousLinearMap.id 𝕜 F + ContinuousLinearMap.smulRight g z) w) =
-          (ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y) (e.symm w) := by
-        calc eInv ((ContinuousLinearMap.id 𝕜 F + ContinuousLinearMap.smulRight g z) w)
-            = (eInv.comp ((ContinuousLinearMap.id 𝕜 F +
-                ContinuousLinearMap.smulRight g z).comp eC)) (e.symm w) := by
-                simp [eC, eInv]
-          _ = (ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y) (e.symm w) := by
-                rw [hcomp]
-      change ‖(ContinuousLinearMap.id 𝕜 F + ContinuousLinearMap.smulRight g z) w‖ ≤ _
-      rw [hmap]
-      change ‖eInv ((ContinuousLinearMap.id 𝕜 F + ContinuousLinearMap.smulRight g z) w)‖ ≤ _
-      rw [harg]
-      simpa only [LinearIsometryEquiv.norm_map] using
-        (ContinuousLinearMap.id 𝕜 E + ContinuousLinearMap.smulRight f y).le_opNorm (e.symm w)
-    · rw [← hcomp]
-      refine ((eInv.opNorm_comp_le _).trans (mul_le_of_le_one_left (norm_nonneg _) ?_)).trans ?_
-      · exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w ↦ by
-          simp [eInv]
-      · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right
-          (norm_nonneg _) ?_)
-        exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
-          simp [eC]
-  have hnorm_id : ‖ContinuousLinearMap.id 𝕜 F‖ = ‖ContinuousLinearMap.id 𝕜 E‖ := by
-    refine le_antisymm ?_ ?_
-    · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun w ↦ ?_
-      have hmap : ‖e.symm w‖ = ‖w‖ := e.symm.norm_map w
-      have hle := (ContinuousLinearMap.id 𝕜 E).le_opNorm (e.symm w)
-      simpa [hmap] using hle
-    · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
-      have hmap : ‖e x‖ = ‖x‖ := e.norm_map x
-      have hle := (ContinuousLinearMap.id 𝕜 F).le_opNorm (e x)
-      simpa [hmap] using hle
-  have hnorm_rk : ‖ContinuousLinearMap.smulRight g z‖ = ‖ContinuousLinearMap.smulRight f y‖ := by
-    rw [ContinuousLinearMap.norm_smulRight_apply, ContinuousLinearMap.norm_smulRight_apply]
-    have hnorm_dual : ‖g‖ = ‖f‖ := by
-      refine le_antisymm ?_ ?_
-      · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun w ↦ ?_
-        have hfw : g w = f (e.symm w) := by simp [f]
-        rw [hfw]
-        simpa only [LinearIsometryEquiv.norm_map] using f.le_opNorm (e.symm w)
-      · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
-        simpa [f] using g.le_opNorm (e x)
-    rw [hnorm_dual, show ‖y‖ = ‖z‖ by simp [y]]
-  rw [hnorm_op, hnorm_id, hnorm_rk]
-  exact IsDaugavet.opNorm_id_add_smulRight f y
-
 /-- Linear isometric equivalences preserve the Daugavet property. -/
 theorem LinearIsometryEquiv.isDaugavet_iff {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (e : E ≃ₗᵢ[𝕜] F) :
-    IsDaugavet 𝕜 E ↔ IsDaugavet 𝕜 F :=
-  ⟨fun _ ↦ LinearIsometryEquiv.isDaugavet e, fun _ ↦ LinearIsometryEquiv.isDaugavet e.symm⟩
+    IsDaugavet 𝕜 E ↔ IsDaugavet 𝕜 F := by
+  have hnorm : ‖ContinuousLinearMap.id 𝕜 E‖ = ‖ContinuousLinearMap.id 𝕜 F‖ :=
+    PaperLib.Daugavet.LinearIsometryEquiv.norm_id_eq e
+  by_cases hE : ‖ContinuousLinearMap.id 𝕜 E‖ = 1
+  · have hF : ‖ContinuousLinearMap.id 𝕜 F‖ = 1 := hnorm ▸ hE
+    rw [isDaugavet_iff_hasDaugavetProperty hE, isDaugavet_iff_hasDaugavetProperty hF]
+    exact PaperLib.Daugavet.LinearIsometryEquiv.hasDaugavetProperty_iff e
+  · have hF : ‖ContinuousLinearMap.id 𝕜 F‖ ≠ 1 := by rwa [← hnorm]
+    exact ⟨fun _ ↦ ⟨fun h ↦ absurd h hF⟩, fun _ ↦ ⟨fun h ↦ absurd h hE⟩⟩
 
 private lemma HasSchurProperty.of_continuousLinearEquiv {𝕜 E F : Type*}
     [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -297,73 +302,13 @@ private lemma kssw_slice_lemma {E : Type*} [NormedAddCommGroup E] [NormedSpace �
       (∀ w ∈ Metric.closedBall (0 : E) 1, 1 - α / 8 < h w → 1 - α < f w) ∧
       (∃ w ∈ Metric.closedBall (0 : E) 1, 1 - α / 8 < h w) ∧
       (∀ w ∈ Metric.closedBall (0 : E) 1, 1 - α / 8 < h w → 2 - 2 * α < ‖w + y‖) := by
-  let T : E →L[ℝ] E := ContinuousLinearMap.smulRight f y
-  have hT_norm : ‖T‖ = 1 := by
-    rw [ContinuousLinearMap.norm_smulRight_apply, hf, hy, mul_one]
-  have hDaug : ‖ContinuousLinearMap.id ℝ E + T‖ = 2 := by
-    rw [IsDaugavet.opNorm_id_add_smulRight f y, ContinuousLinearMap.norm_id, hT_norm]
-    norm_num
-  have hlt_op : 2 - α / 16 < ‖ContinuousLinearMap.id ℝ E + T‖ := by linarith
-  have hex_x0 : ∃ x₀ : E, ‖x₀‖ ≤ 1 ∧ 2 - α / 16 < ‖(ContinuousLinearMap.id ℝ E + T) x₀‖ := by
-    by_contra! hle
-    have hop : ‖ContinuousLinearMap.id ℝ E + T‖ ≤ 2 - α / 16 := by
-      refine ContinuousLinearMap.opNorm_le_bound _ (by linarith) fun x ↦ ?_
-      rcases eq_or_lt_of_le (norm_nonneg x) with hx0 | hxpos
-      · have hx : x = 0 := norm_eq_zero.1 hx0.symm
-        simp only [hx, map_zero, norm_zero]
-        linarith
-      · have hunit := hle (‖x‖⁻¹ • x) (by
-          rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hxpos.le), inv_mul_cancel₀ hxpos.ne'])
-        rw [map_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hxpos.le),
-          ← div_eq_inv_mul, div_le_iff₀ hxpos] at hunit
-        linarith
-    linarith
-  obtain ⟨x₀, hx₀_norm, hx₀_gt⟩ := hex_x0
-  have hfx₀_abs : 1 - α / 16 < |f x₀| := by
-    have htri : ‖x₀ + f x₀ • y‖ ≤ ‖x₀‖ + |f x₀| * ‖y‖ := by
-      calc ‖x₀ + f x₀ • y‖ ≤ ‖x₀‖ + ‖f x₀ • y‖ := norm_add_le _ _
-        _ = ‖x₀‖ + |f x₀| * ‖y‖ := by rw [norm_smul, Real.norm_eq_abs]
-    change ‖x₀ + f x₀ • y‖ > 2 - α / 16 at hx₀_gt
-    rw [hy, mul_one] at htri
-    linarith
-  let s : ℝ := if 0 ≤ f x₀ then 1 else -1
-  have hs_abs : |s| = 1 := by dsimp only [s]; split_ifs <;> norm_num
-  let x : E := s • x₀
-  have hx_ball : x ∈ Metric.closedBall (0 : E) 1 := by
-    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs, hs_abs, one_mul]
-    exact hx₀_norm
-  have hfx_gt : 1 - α / 16 < f x := by
-    have hfx : f x = |f x₀| := by
-      dsimp only [x, s]
-      rw [map_smul, smul_eq_mul]
-      split_ifs with hsign
-      · rw [one_mul, abs_of_nonneg hsign]
-      · push Not at hsign
-        rw [neg_one_mul, abs_of_neg hsign]
-    rwa [hfx]
-  have hxy_gt : 2 - α / 16 < ‖x + f x • y‖ := by
-    have heq : x + f x • y = s • (x₀ + f x₀ • y) := by
-      dsimp only [x]
-      rw [map_smul, smul_eq_mul, smul_add, smul_smul]
-    rw [heq, norm_smul, Real.norm_eq_abs, hs_abs, one_mul]
-    exact hx₀_gt
-  have hfx_le1 : f x ≤ 1 := by
-    have h1 := (f.le_opNorm x).trans
-      (mul_le_of_le_one_right (norm_nonneg f) (mem_closedBall_zero_iff.1 hx_ball))
-    have h2 := (le_abs_self (f x)).trans h1
-    rw [hf] at h2
-    exact h2
-  have hxy_add : 2 - α / 8 < ‖x + y‖ := by
-    have hsplit : x + f x • y = (x + y) - (1 - f x) • y := by
-      rw [sub_smul, one_smul]
-      abel
-    have htri : ‖x + f x • y‖ ≤ ‖x + y‖ + (1 - f x) * ‖y‖ := by
-      rw [hsplit]
-      calc ‖(x + y) - (1 - f x) • y‖ ≤ ‖x + y‖ + ‖(1 - f x) • y‖ := norm_sub_le _ _
-        _ = ‖x + y‖ + (1 - f x) * ‖y‖ := by
-            rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.2 hfx_le1)]
-    rw [hy, mul_one] at htri
-    linarith
+  have : PaperLib.Daugavet.HasDaugavetProperty ℝ E := IsDaugavet.hasDaugavetProperty
+  obtain ⟨x, hx_norm, hfx_gt_re, hxy_gt⟩ :=
+    PaperLib.Daugavet.HasDaugavetProperty.exists_norm_eq_one_re_gt_and_norm_add_gt
+      (𝕜 := ℝ) (X := E) hy hf (by positivity : 0 < α / 16)
+  have hx_ball : x ∈ Metric.closedBall (0 : E) 1 := mem_closedBall_zero_iff.2 hx_norm.le
+  have hfx_gt : 1 - α / 16 < f x := by simpa using hfx_gt_re
+  have hxy_add : 2 - α / 8 < ‖x + y‖ := by linarith
   have hxy_ne : x + y ≠ 0 := by
     intro h0
     rw [h0, norm_zero] at hxy_add
@@ -460,8 +405,8 @@ private lemma bourgain_convex_comb_slices {E : Type*} [NormedAddCommGroup E] [No
         (∑ i, lam i • w i) ∈ toWeakSpace ℝ E ⁻¹' U) := by
   classical
   let p : SeminormFamily ℝ (WeakSpace ℝ E) (StrongDual ℝ E) :=
-    (topDualPairing ℝ E).flip.toSeminormFamily
-  have hp : WithSeminorms p := LinearMap.weakBilin_withSeminorms (topDualPairing ℝ E).flip
+    (WeakSpace.pairing ℝ E).toSeminormFamily
+  have hp : WithSeminorms p := LinearMap.IsWeak.withSeminorms (WeakSpace.pairing ℝ E)
   have hU_zero : (fun w : WeakSpace ℝ E ↦ w + toWeakSpace ℝ E x₀) ⁻¹' U ∈
       𝓝 (0 : WeakSpace ℝ E) :=
     (hU.preimage (continuous_id.add continuous_const)).mem_nhds (by simpa using hx₀U)
@@ -474,8 +419,9 @@ private lemma bourgain_convex_comb_slices {E : Type*} [NormedAddCommGroup E] [No
       simp only [Set.mem_iInter, Seminorm.mem_ball_zero]
       intro g hg
       have hval : p g (toWeakSpace ℝ E z - toWeakSpace ℝ E x₀) = |g z - g x₀| := by
-        change ‖g (z - x₀)‖ = _
-        rw [map_sub, Real.norm_eq_abs]
+        change ‖g ((toWeakSpace ℝ E).symm (toWeakSpace ℝ E z - toWeakSpace ℝ E x₀))‖ = _
+        rw [map_sub, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, map_sub,
+          Real.norm_eq_abs]
       rw [hval]
       exact hz g hg
     simpa only [Set.mem_preimage, sub_add_cancel] using hV₀_sub hmem
@@ -501,8 +447,9 @@ private lemma bourgain_convex_comb_slices {E : Type*} [NormedAddCommGroup E] [No
   let W0 : Set (WeakDual ℝ (StrongDual ℝ E)) :=
     ⋂ g ∈ F, {psi : WeakDual ℝ (StrongDual ℝ E) | |psi g - g x₀| < r / 2}
   have hW0_open : IsOpen W0 := isOpen_biInter_finset fun g _ ↦
-    isOpen_lt (continuous_abs.comp ((WeakBilin.eval_continuous (topDualPairing ℝ _) g).sub
-      continuous_const)) continuous_const
+    isOpen_lt (continuous_abs.comp
+      ((LinearMap.IsWeak.continuous_eval (WeakDual.pairing ℝ (StrongDual ℝ E)) g).sub
+        continuous_const)) continuous_const
   have hphi0_W0 : phi0 ∈ W0 := Set.mem_iInter₂.2 fun g _ ↦ by
     have heval : phi0 g = g x₀ := by
       dsimp only [phi0, J]
@@ -527,27 +474,28 @@ private lemma bourgain_convex_comb_slices {E : Type*} [NormedAddCommGroup E] [No
   let n : ℕ := t'.card
   have hn_pos : 0 < n := Finset.card_pos.2 ht'_ne
   let eFin : Fin n ≃ t' := (Finset.equivFin t').symm
-  let lam : Fin n → ℝ := fun i ↦ w (eFin i).1
-  let extPt : Fin n → WeakDual ℝ (StrongDual ℝ E) := fun i ↦ z (eFin i).1
-  have hlam_pos : ∀ i, 0 < lam i := fun i ↦ hw'_pos _ (eFin i).2
+  let lam : Fin n → ℝ := fun i ↦ w (eFin i).val
+  let extPt : Fin n → WeakDual ℝ (StrongDual ℝ E) := fun i ↦ z (eFin i).val
+  have hlam_pos : ∀ i, 0 < lam i := fun i ↦ hw'_pos _ (eFin i).property
   have hlam_sum : ∑ i, lam i = 1 := by
-    calc ∑ i : Fin n, lam i = ∑ x : t', w x.1 := Fintype.sum_equiv eFin _ (fun x ↦ w x.1)
-          (fun _ ↦ rfl)
+    calc ∑ i : Fin n, lam i = ∑ x : t', w x.val :=
+          Fintype.sum_equiv eFin _ (fun x ↦ w x.val) (fun _ ↦ rfl)
       _ = ∑ i ∈ t', w i := Finset.sum_coe_sort t' w
       _ = 1 := hw'_sum
   have hxi_fin : xi = ∑ i : Fin n, lam i • extPt i := by
     rw [hxi_eq', Finset.centerMass, hw'_sum, inv_one, one_smul]
-    calc ∑ i ∈ t', w i • z i = ∑ x : t', w x.1 • z x.1 := (Finset.sum_coe_sort t' _).symm
+    calc ∑ i ∈ t', w i • z i = ∑ x : t', w x.val • z x.val := (Finset.sum_coe_sort t' _).symm
       _ = ∑ i : Fin n, lam i • extPt i :=
-          (Fintype.sum_equiv eFin (fun i ↦ lam i • extPt i) (fun x ↦ w x.1 • z x.1)
+          (Fintype.sum_equiv eFin (fun i ↦ lam i • extPt i) (fun x ↦ w x.val • z x.val)
             fun _ ↦ rfl).symm
   have hext_mem : ∀ i, extPt i ∈ K.extremePoints ℝ := fun i ↦
-    hz_ext _ (Finset.mem_filter.1 (eFin i).2).1
+    hz_ext _ (Finset.mem_filter.1 (eFin i).property).1
   let V : Fin n → Set (WeakDual ℝ (StrongDual ℝ E)) := fun i ↦
     ⋂ g ∈ F, {psi : WeakDual ℝ (StrongDual ℝ E) | |psi g - extPt i g| < r / 2}
   have hV_open : ∀ i, IsOpen (V i) := fun i ↦ isOpen_biInter_finset fun g _ ↦
-    isOpen_lt (continuous_abs.comp ((WeakBilin.eval_continuous (topDualPairing ℝ _) g).sub
-      continuous_const)) continuous_const
+    isOpen_lt (continuous_abs.comp
+      ((LinearMap.IsWeak.continuous_eval (WeakDual.pairing ℝ (StrongDual ℝ E)) g).sub
+        continuous_const)) continuous_const
   have hext_V : ∀ i, extPt i ∈ V i := fun i ↦
     Set.mem_iInter₂.2 fun g _ ↦ by simp [hr_pos]
   have hslice_all : ∀ i : Fin n, ∃ (f_i : StrongDual ℝ E) (alpha_i : ℝ),
@@ -632,7 +580,8 @@ private lemma bourgain_convex_comb_slices {E : Type*} [NormedAddCommGroup E] [No
       let W_ext : Set (WeakDual ℝ (StrongDual ℝ E)) :=
         {psi : WeakDual ℝ (StrongDual ℝ E) | 1 - alpha_i < psi f_i}
       have hW_ext_open : IsOpen W_ext :=
-        isOpen_lt continuous_const (WeakBilin.eval_continuous (topDualPairing ℝ _) f_i)
+        isOpen_lt continuous_const
+          (LinearMap.IsWeak.continuous_eval (WeakDual.pairing ℝ (StrongDual ℝ E)) f_i)
       obtain ⟨_, hmem_W, _, ⟨u, hu_ball, rfl⟩, hu_eq⟩ :=
         mem_closure_iff.1 hJ_ball_dense W_ext hW_ext_open hext_gt_alpha
       refine ⟨f_i, alpha_i, hf_i_norm, halpha_pos, halpha_le2, ⟨u, hu_ball, ?_⟩, hslice_in_V⟩
@@ -756,11 +705,11 @@ theorem diam_weaklyOpen_closedBall_eq_two_of_isDaugavet {E : Type*} [NormedAddCo
       linarith
     have hstep : ∀ k : ℕ, k ≤ n →
         ∃ (x yw : Fin n → E),
-          (∀ i : Fin n, i.1 < k →
+          (∀ i : Fin n, i.val < k →
             x i ∈ Metric.closedBall (0 : E) 1 ∧ 1 - alpha i < f i (x i) ∧
             yw i ∈ Metric.closedBall (0 : E) 1 ∧ 1 - alpha i < f i (yw i)) ∧
-          2 * (∑ i : Fin n, if i.1 < k then lam i else 0) - 5 * (k : ℝ) * eta ≤
-            ‖∑ i : Fin n, if i.1 < k then lam i • (x i - yw i) else 0‖ := by
+          2 * (∑ i : Fin n, if i.val < k then lam i else 0) - 5 * (k : ℝ) * eta ≤
+            ‖∑ i : Fin n, if i.val < k then lam i • (x i - yw i) else 0‖ := by
       intro k hk
       induction k with
       | zero =>
@@ -768,9 +717,9 @@ theorem diam_weaklyOpen_closedBall_eq_two_of_isDaugavet {E : Type*} [NormedAddCo
       | succ k ih =>
         obtain ⟨xPrev, yPrev, hPrev_mem, hPrev_norm⟩ := ih (Nat.le_of_succ_le hk)
         let kFin : Fin n := ⟨k, hk⟩
-        let z1 : E := ∑ i : Fin n, if i.1 < k then lam i • (xPrev i - yPrev i) else 0
+        let z1 : E := ∑ i : Fin n, if i.val < k then lam i • (xPrev i - yPrev i) else 0
         have hz1_le2 : ‖z1‖ ≤ 2 := by
-          calc ‖z1‖ ≤ ∑ i : Fin n, ‖if i.1 < k then lam i • (xPrev i - yPrev i) else 0‖ :=
+          calc ‖z1‖ ≤ ∑ i : Fin n, ‖if i.val < k then lam i • (xPrev i - yPrev i) else 0‖ :=
                 norm_sum_le _ _
             _ ≤ ∑ i : Fin n, 2 * lam i := by
                 refine Finset.sum_le_sum fun i _ ↦ ?_
@@ -850,7 +799,7 @@ theorem diam_weaklyOpen_closedBall_eq_two_of_isDaugavet {E : Type*} [NormedAddCo
             · simpa [xNext] using hxk_alpha
             · simpa [yNext] using hyk_ball
             · simpa [yNext] using hyk_alpha
-          · have hik' : i.1 < k := lt_of_le_of_ne (Nat.lt_succ_iff.1 hi) (Fin.val_ne_of_ne hik)
+          · have hik' : i.val < k := lt_of_le_of_ne (Nat.lt_succ_iff.1 hi) (Fin.val_ne_of_ne hik)
             have hxPrev : xNext i = xPrev i := ite_eq_right_iff.2 fun h ↦ absurd h hik
             have hyPrev : yNext i = yPrev i := ite_eq_right_iff.2 fun h ↦ absurd h hik
             rw [hxPrev, hyPrev]
@@ -880,11 +829,11 @@ theorem diam_weaklyOpen_closedBall_eq_two_of_isDaugavet {E : Type*} [NormedAddCo
             rw [← heq, norm_neg] at hgt
             linarith
           have hsum_eq :
-              (∑ i : Fin n, if i.1 < k + 1 then lam i • (xNext i - yNext i) else 0) =
+              (∑ i : Fin n, if i.val < k + 1 then lam i • (xNext i - yNext i) else 0) =
                 z2 - lam kFin • yk := by
             have hsplit : ∀ i : Fin n,
-                (if i.1 < k + 1 then lam i • (xNext i - yNext i) else 0) =
-                  (if i.1 < k then lam i • (xPrev i - yPrev i) else 0) +
+                (if i.val < k + 1 then lam i • (xNext i - yNext i) else 0) =
+                  (if i.val < k then lam i • (xPrev i - yPrev i) else 0) +
                     if i = kFin then lam kFin • (xk - yk) else 0 := fun i ↦ by
               by_cases hik : i = kFin
               · subst hik
@@ -892,12 +841,12 @@ theorem diam_weaklyOpen_closedBall_eq_two_of_isDaugavet {E : Type*} [NormedAddCo
                 have hlt1 : (kFin : ℕ) < k + 1 := Nat.lt_succ_self k
                 dsimp only [xNext, yNext]
                 simp [hnotlt, hlt1]
-              · have hik_val : i.1 ≠ k := Fin.val_ne_of_ne hik
-                by_cases hlt : i.1 < k
-                · have hlt' : i.1 < k + 1 := Nat.lt_succ_of_lt hlt
+              · have hik_val : i.val ≠ k := Fin.val_ne_of_ne hik
+                by_cases hlt : i.val < k
+                · have hlt' : i.val < k + 1 := Nat.lt_succ_of_lt hlt
                   dsimp only [xNext, yNext]
                   simp [hik, hlt, hlt']
-                · have hlt' : ¬ i.1 < k + 1 := by omega
+                · have hlt' : ¬ i.val < k + 1 := by omega
                   simp [hik, hlt, hlt']
             simp_rw [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ,
               ite_true]
@@ -905,33 +854,34 @@ theorem diam_weaklyOpen_closedBall_eq_two_of_isDaugavet {E : Type*} [NormedAddCo
             rw [smul_sub]
             abel
           have hlam_sum_eq :
-              (∑ i : Fin n, if i.1 < k + 1 then lam i else 0) =
-                (∑ i : Fin n, if i.1 < k then lam i else 0) + lam kFin := by
+              (∑ i : Fin n, if i.val < k + 1 then lam i else 0) =
+                (∑ i : Fin n, if i.val < k then lam i else 0) + lam kFin := by
             have hsplit : ∀ i : Fin n,
-                (if i.1 < k + 1 then lam i else 0) =
-                  (if i.1 < k then lam i else 0) + if i = kFin then lam kFin else 0 := fun i ↦ by
-              by_cases hik : i = kFin
-              · subst hik
-                simp [kFin]
-              · have hik_val : i.1 ≠ k := Fin.val_ne_of_ne hik
-                by_cases hlt : i.1 < k
-                · have hlt' : i.1 < k + 1 := Nat.lt_succ_of_lt hlt
-                  simp [hik, hlt, hlt']
-                · have hlt' : ¬ i.1 < k + 1 := by omega
-                  simp [hik, hlt, hlt']
+                (if i.val < k + 1 then lam i else 0) =
+                  (if i.val < k then lam i else 0) + if i = kFin then lam kFin else 0 :=
+              fun i ↦ by
+                by_cases hik : i = kFin
+                · subst hik
+                  simp [kFin]
+                · have hik_val : i.val ≠ k := Fin.val_ne_of_ne hik
+                  by_cases hlt : i.val < k
+                  · have hlt' : i.val < k + 1 := Nat.lt_succ_of_lt hlt
+                    simp [hik, hlt, hlt']
+                  · have hlt' : ¬ i.val < k + 1 := by omega
+                    simp [hik, hlt, hlt']
             simp_rw [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ,
               ite_true]
           rw [hsum_eq, hlam_sum_eq]
           have hk_cast : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by norm_cast
           rw [hk_cast]
-          have hprev' : 2 * (∑ i : Fin n, if i.1 < k then lam i else 0) - 5 * (k : ℝ) * eta ≤
+          have hprev' : 2 * (∑ i : Fin n, if i.val < k then lam i else 0) - 5 * (k : ℝ) * eta ≤
               ‖z1‖ := hPrev_norm
           linarith
     obtain ⟨x, yw, hmem_n, hnorm_n⟩ := hstep n le_rfl
     have hx_mem : ∀ i, x i ∈ Metric.closedBall (0 : E) 1 ∧ 1 - alpha i < f i (x i) := fun i ↦
-      ⟨(hmem_n i i.2).1, (hmem_n i i.2).2.1⟩
+      ⟨(hmem_n i i.isLt).1, (hmem_n i i.isLt).2.1⟩
     have hy_mem : ∀ i, yw i ∈ Metric.closedBall (0 : E) 1 ∧ 1 - alpha i < f i (yw i) := fun i ↦
-      ⟨(hmem_n i i.2).2.2.1, (hmem_n i i.2).2.2.2⟩
+      ⟨(hmem_n i i.isLt).2.2.1, (hmem_n i i.isLt).2.2.2⟩
     let u : E := ∑ i, lam i • x i
     let v : E := ∑ i, lam i • yw i
     have huU : u ∈ toWeakSpace ℝ E ⁻¹' U := hcomb_U x hx_mem
@@ -956,18 +906,18 @@ theorem diam_weaklyOpen_closedBall_eq_two_of_isDaugavet {E : Type*} [NormedAddCo
         _ = 1 := by simpa only [mul_one] using hlam_sum
     have huv_dist : dist u v ≤ Metric.diam (toWeakSpace ℝ E ⁻¹' U ∩ Metric.closedBall (0 : E) 1) :=
       Metric.dist_le_diam_of_mem hbdd ⟨huU, huB⟩ ⟨hvU, hvB⟩
-    have huv_eq : u - v = ∑ i : Fin n, if i.1 < n then lam i • (x i - yw i) else 0 := by
+    have huv_eq : u - v = ∑ i : Fin n, if i.val < n then lam i • (x i - yw i) else 0 := by
       dsimp only [u, v]
       rw [← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       split_ifs with h
       · rw [smul_sub]
-      · exact absurd i.2 h
-    have hsum_lam_n : (∑ i : Fin n, if i.1 < n then lam i else 0) = 1 := by
-      have hite : ∀ i : Fin n, (if i.1 < n then lam i else 0) = lam i := fun i ↦ by
+      · exact absurd i.isLt h
+    have hsum_lam_n : (∑ i : Fin n, if i.val < n then lam i else 0) = 1 := by
+      have hite : ∀ i : Fin n, (if i.val < n then lam i else 0) = lam i := fun i ↦ by
         split_ifs with h
         · rfl
-        · exact absurd i.2 h
+        · exact absurd i.isLt h
       simp_rw [hite]
       exact hlam_sum
     have hdist_lower : 2 - 5 * (n : ℝ) * eta ≤ dist u v := by
@@ -999,9 +949,9 @@ theorem not_hasPointOfContinuityProperty_of_isDaugavet {E : Type*} [NormedAddCom
   obtain ⟨U, hU, hwU, hball⟩ := (continuousAt_weakToNormSubtype_iff w).1 hw (1 / 2) (by norm_num)
   let x : E := (weakToNormSubtype (Metric.closedBall (0 : E) 1) w : E)
   have hx_ball : x ∈ Metric.closedBall (0 : E) 1 :=
-    (weakToNormSubtype (Metric.closedBall (0 : E) 1) w).2
+    (weakToNormSubtype (Metric.closedBall (0 : E) 1) w).property
   have hxU : x ∈ toWeakSpace ℝ E ⁻¹' U := by
-    change toWeakSpace ℝ E ((toWeakSpace ℝ E).symm w.1) ∈ U
+    change toWeakSpace ℝ E ((toWeakSpace ℝ E).symm w.val) ∈ U
     rw [LinearEquiv.apply_symm_apply]
     exact hwU
   have hsub : toWeakSpace ℝ E ⁻¹' U ∩ Metric.closedBall (0 : E) 1 ⊆ Metric.closedBall x (1 / 2) :=
@@ -1053,8 +1003,9 @@ instance (priority := 100) FiniteDimensional.toHasSchurProperty {E : Type*} [Nor
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] :
     HasSchurProperty ℝ E where
   tendsto_of_tendsto_toWeakSpace {x} {a} hx := by
-    have hcont := (toWeakSpaceHomeomorph E).symm.continuous.tendsto (toWeakSpace ℝ E a)
-    simpa only [Function.comp_def, toWeakSpaceHomeomorph_symm_apply,
+    have hcont := (TauCeti.toWeakSpaceContinuousLinearEquiv ℝ E).symm.continuous.tendsto
+      (toWeakSpace ℝ E a)
+    simpa only [Function.comp_def, TauCeti.coe_toWeakSpaceContinuousLinearEquiv_symm,
       LinearEquiv.symm_apply_apply] using hcont.comp hx
 
 /-- **Schur's theorem for $\ell^1$**: for every index type `ι` and real or complex scalar field
@@ -1223,231 +1174,27 @@ theorem not_isAsymptoticallyMidpointUniformlyConvex_c0 :
 
 section L1DaugavetWitness
 
-open MeasureTheory
-
-private lemma coeFn_finset_sum_lp {ι : Type*} (s : Finset ι) {μ : Measure ℝ}
-    (h : ι → Lp ℝ 1 μ) :
-    ⇑(∑ i ∈ s, h i) =ᵐ[μ] fun x ↦ ∑ i ∈ s, h i x := by
-  induction s using Finset.cons_induction with
-  | empty =>
-    rw [Finset.sum_empty]
-    exact (Lp.coeFn_zero ℝ 1 μ).trans (ae_of_all _ fun _ ↦ rfl)
-  | cons a s ha ih =>
-    rw [Finset.sum_cons]
-    filter_upwards [Lp.coeFn_add (h a) (∑ i ∈ s, h i), ih] with x hx hsum
-    simpa only [Pi.add_apply, Finset.sum_cons] using hx.trans (congrArg (h a x + ·) hsum)
-
-private noncomputable def unitIco (N : ℕ) (k : Fin N) : Set ℝ :=
-  Ico ((k : ℝ) / N) (((k : ℝ) + 1) / N)
-
-private lemma disjoint_unitIco {N : ℕ} {i j : Fin N} (hij : i ≠ j) :
-    Disjoint (unitIco N i) (unitIco N j) := by
-  rw [Set.disjoint_left]
-  intro x hxi hxj
-  have hN : (0 : ℝ) < N := Nat.cast_pos.2 (lt_of_le_of_lt (Nat.zero_le _) i.isLt)
-  rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-  · have : ((i : ℝ) + 1) / N ≤ (j : ℝ) / N :=
-      div_le_div_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hlt) hN.le
-    linarith [hxi.2, hxj.1]
-  · have : ((j : ℝ) + 1) / N ≤ (i : ℝ) / N :=
-      div_le_div_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hgt) hN.le
-    linarith [hxj.2, hxi.1]
-
-private lemma exists_mem_unitIco {N : ℕ} (hN : 0 < N) {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) :
-    ∃ k : Fin N, x ∈ unitIco N k := by
-  have hN_pos : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hmul_nn : 0 ≤ x * N := mul_nonneg hx.1 hN_pos.le
-  have hk_lt : ⌊x * N⌋₊ < N := (Nat.floor_lt hmul_nn).2 (by nlinarith [hx.2])
-  refine ⟨⟨⌊x * N⌋₊, hk_lt⟩, ?_, ?_⟩
-  · rw [div_le_iff₀ hN_pos]; exact Nat.floor_le hmul_nn
-  · rw [lt_div_iff₀ hN_pos]; exact Nat.lt_floor_add_one (x * N)
-
-private lemma ae_mem_Ico_zero_one :
-    ∀ᵐ x ∂(volume.restrict (Icc (0 : ℝ) 1)), x ∈ Ico (0 : ℝ) 1 := by
-  rw [ae_iff, Measure.restrict_apply' measurableSet_Icc]
-  refine measure_mono_null (t := ({1} : Set ℝ)) ?_ Real.volume_singleton
-  intro x ⟨hx_not, hx_Icc⟩
-  rw [Set.mem_singleton_iff]
-  by_contra hne
-  exact hx_not ⟨hx_Icc.1, lt_of_le_of_ne hx_Icc.2 hne⟩
+open _root_.MeasureTheory
 
 /-- Concrete infinite-dimensional Daugavet witness: $L^1([0, 1]; \mathbb{R})$ has the Daugavet
 property. -/
 instance Lp.isDaugavet_one_unitInterval :
     IsDaugavet ℝ
-      (MeasureTheory.Lp ℝ 1 (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1))) where
-  opNorm_id_add_smulRight f y := by
-    let μ : Measure ℝ := volume.restrict (Icc (0 : ℝ) 1)
-    refine le_antisymm (norm_add_le _ _) ?_
-    by_cases hf : f = 0
-    · simp [hf]
-    by_cases hy : y = 0
-    · simp [hy]
-    have hf_pos : 0 < ‖f‖ := norm_pos_iff.2 hf
-    have hy_pos : 0 < ‖y‖ := norm_pos_iff.2 hy
-    have hid_le : ‖ContinuousLinearMap.id ℝ (Lp ℝ 1 μ)‖ ≤ 1 := ContinuousLinearMap.norm_id_le
-    rw [ContinuousLinearMap.norm_smulRight_apply]
-    refine (show ‖ContinuousLinearMap.id ℝ (Lp ℝ 1 μ)‖ + ‖f‖ * ‖y‖ ≤ 1 + ‖f‖ * ‖y‖ by
-      linarith).trans (le_of_forall_pos_le_add fun ε hε ↦ ?_)
-    let δ : ℝ := min (ε / (4 * ‖y‖)) (‖f‖ / 2)
-    have hδ_pos : 0 < δ := lt_min (by positivity) (by positivity)
-    have hδ_le_eps : δ ≤ ε / (4 * ‖y‖) := min_le_left _ _
-    have hδ_le_f : δ ≤ ‖f‖ / 2 := min_le_right _ _
-    obtain ⟨g₀, hg₀⟩ : ∃ g₀ : Lp ℝ 1 μ, (‖f‖ - δ) * ‖g₀‖ < ‖f g₀‖ := by
-      by_contra! hle
-      exact (show ¬ ‖f‖ ≤ ‖f‖ - δ by linarith)
-        (ContinuousLinearMap.opNorm_le_bound f (by linarith) hle)
-    have hg₀_pos : 0 < ‖g₀‖ := by
-      by_contra hle
-      push Not at hle
-      have hg0 : g₀ = 0 := norm_eq_zero.1 (le_antisymm hle (norm_nonneg g₀))
-      simp [hg0] at hg₀
-    let s : ℝ := if 0 ≤ f g₀ then 1 else -1
-    have hs_abs : |s| = 1 := by dsimp only [s]; split_ifs <;> norm_num
-    have hs_mul : s * f g₀ = ‖f g₀‖ := by
-      rw [Real.norm_eq_abs]; dsimp only [s]
-      split_ifs with hfg
-      · rw [one_mul, abs_of_nonneg hfg]
-      · push Not at hfg; rw [neg_one_mul, abs_of_neg hfg]
-    let g : Lp ℝ 1 μ := (s * ‖g₀‖⁻¹) • g₀
-    have hg_norm : ‖g‖ = 1 := by
-      rw [norm_smul, Real.norm_eq_abs, abs_mul, hs_abs, one_mul,
-        abs_of_pos (inv_pos.2 hg₀_pos), inv_mul_cancel₀ hg₀_pos.ne']
-    have hg_eval : ‖f‖ - δ < f g := by
-      dsimp only [g]
-      rw [map_smul, smul_eq_mul, mul_comm s, mul_assoc, hs_mul,
-        ← div_eq_inv_mul, lt_div_iff₀ hg₀_pos]
-      exact hg₀
-    have hy_int : Integrable y μ := L1.integrable_coeFn y
-    have htarget_pos : 0 < ε / (4 * ‖f‖) := by positivity
-    obtain ⟨η, hη_pos, hη⟩ := exists_pos_setLIntegral_lt_of_measure_lt
-      (μ := μ) (f := fun x ↦ ‖y x‖ₑ) hy_int.hasFiniteIntegral.ne
-      (ENNReal.ofReal_pos.2 htarget_pos).ne'
-    let η' : ENNReal := min η 1
-    have hη'_ne_top : η' ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
-    have hη'_real_pos : 0 < η'.toReal :=
-      ENNReal.toReal_pos (lt_min hη_pos one_pos).ne' hη'_ne_top
-    obtain ⟨m, hm⟩ := exists_nat_one_div_lt hη'_real_pos
-    let N : ℕ := m + 1
-    have hN_pos : 0 < N := Nat.succ_pos m
-    have hI_mu : ∀ k : Fin N, μ (unitIco N k) < η := fun k ↦ by
-      have hvol : volume (unitIco N k) = ENNReal.ofReal (1 / (N : ℝ)) := by
-        rw [unitIco, Real.volume_Ico]; congr 1; ring
-      have hlt : ENNReal.ofReal (1 / (N : ℝ)) < η' := by
-        rw [← ENNReal.ofReal_toReal hη'_ne_top]
-        refine (ENNReal.ofReal_lt_ofReal_iff hη'_real_pos).2 ?_
-        simpa only [N, Nat.cast_add, Nat.cast_one] using hm
-      exact (Measure.restrict_apply_le (Icc (0 : ℝ) 1) (unitIco N k)).trans_lt
-        (hvol.symm ▸ hlt.trans_le (min_le_left _ _))
-    let gPart : Fin N → Lp ℝ 1 μ := fun k ↦
-      ((Lp.memLp g).indicator measurableSet_Ico.nullMeasurableSet).toLp
-        ((unitIco N k).indicator g)
-    have hgPart_ae : ∀ k : Fin N, ⇑(gPart k) =ᵐ[μ] (unitIco N k).indicator g := fun k ↦
-      MemLp.coeFn_toLp _
-    have hsum_pt : ∀ᵐ x ∂μ,
-        (∑ k : Fin N, gPart k x) = g x ∧ (∑ k : Fin N, ‖gPart k x‖) = ‖g x‖ := by
-      filter_upwards [ae_all_iff.2 hgPart_ae, ae_mem_Ico_zero_one] with x hind hxIco
-      obtain ⟨k₀, hk₀⟩ := exists_mem_unitIco hN_pos hxIco
-      have hzero : ∀ k : Fin N, k ≠ k₀ → gPart k x = 0 := fun k hne ↦ by
-        rw [hind k, Set.indicator_of_notMem (Set.disjoint_left.1 (disjoint_unitIco hne.symm) hk₀)]
-      have hval : gPart k₀ x = g x := by rw [hind k₀, Set.indicator_of_mem hk₀]
-      exact ⟨by rw [Finset.sum_eq_single k₀ (fun k _ h ↦ hzero k h) (by simp), hval],
-        by rw [Finset.sum_eq_single k₀ (fun k _ h ↦ by rw [hzero k h, _root_.norm_zero]) (by simp),
-          hval]⟩
-    have hsum_gPart : ∑ k : Fin N, gPart k = g := Lp.ext <| by
-      filter_upwards [coeFn_finset_sum_lp Finset.univ gPart, hsum_pt] with x h1 h2
-      exact h1.trans h2.1
-    have hsum_norm : ∑ k : Fin N, ‖gPart k‖ = 1 := by
-      rw [Finset.sum_congr rfl fun k _ ↦ L1.norm_eq_integral_norm (gPart k),
-        ← integral_finsetSum Finset.univ fun k _ ↦ (L1.integrable_coeFn (gPart k)).norm,
-        integral_congr_ae (hsum_pt.mono fun _ h ↦ h.2), ← L1.norm_eq_integral_norm, hg_norm]
-    have hsum_lt :
-        ∑ k : Fin N, (‖f‖ - δ) * ‖gPart k‖ < ∑ k : Fin N, f (gPart k) := by
-      rw [← Finset.mul_sum, hsum_norm, mul_one, ← map_sum, hsum_gPart]
-      exact hg_eval
-    obtain ⟨k, -, hk_lt⟩ := Finset.exists_lt_of_sum_lt hsum_lt
-    have hgk_pos : 0 < ‖gPart k‖ := by
-      by_contra hle
-      push Not at hle
-      have hgk0 : gPart k = 0 := norm_eq_zero.1 (le_antisymm hle (norm_nonneg _))
-      simp [hgk0] at hk_lt
-    let u : Lp ℝ 1 μ := ‖gPart k‖⁻¹ • gPart k
-    have hu_norm : ‖u‖ = 1 := by
-      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hgk_pos),
-        inv_mul_cancel₀ hgk_pos.ne']
-    have hfu_gt : ‖f‖ - δ < f u := by
-      dsimp only [u]
-      rw [map_smul, smul_eq_mul, ← div_eq_inv_mul, lt_div_iff₀ hgk_pos]
-      exact hk_lt
-    have hfu_pos : 0 < f u := by linarith
-    have hfu_le : f u ≤ ‖f‖ :=
-      (le_abs_self (f u)).trans (by simpa [Real.norm_eq_abs, hu_norm] using f.le_opNorm u)
-    have hu_ae_compl : ∀ᵐ x ∂μ, x ∉ unitIco N k → u x = 0 := by
-      filter_upwards [Lp.coeFn_smul ‖gPart k‖⁻¹ (gPart k), hgPart_ae k] with x hx1 hx2 hxnot
-      rw [hx1, Pi.smul_apply, hx2, Set.indicator_of_notMem hxnot, smul_zero]
-    have hJ_lt : ∫ x in unitIco N k, ‖y x‖ ∂μ < ε / (4 * ‖f‖) := by
-      have heq : ∫ x in unitIco N k, ‖y x‖ ∂μ = (∫⁻ x in unitIco N k, ‖y x‖ₑ ∂μ).toReal := by
-        rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ norm_nonneg _)
-          hy_int.norm.aestronglyMeasurable.restrict]
-        exact congrArg ENNReal.toReal (lintegral_congr fun x ↦ ofReal_norm (y x))
-      rw [heq]
-      calc (∫⁻ x in unitIco N k, ‖y x‖ₑ ∂μ).toReal
-          < (ENNReal.ofReal (ε / (4 * ‖f‖))).toReal :=
-            ENNReal.toReal_strict_mono ENNReal.ofReal_ne_top (hη (unitIco N k) (hI_mu k))
-        _ = ε / (4 * ‖f‖) := ENNReal.toReal_ofReal htarget_pos.le
-    have hJ_nonneg : 0 ≤ ∫ x in unitIco N k, ‖y x‖ ∂μ := integral_nonneg fun _ ↦ norm_nonneg _
-    let φ : ℝ → ℝ := fun x ↦ ‖u x + f u * y x‖
-    have hφ_ae : (fun x ↦ ‖(u + f u • y) x‖) =ᵐ[μ] φ := by
-      filter_upwards [Lp.coeFn_add u (f u • y), Lp.coeFn_smul (f u) y] with x hx1 hx2
-      dsimp only [φ]; rw [hx1, Pi.add_apply, hx2, Pi.smul_apply, smul_eq_mul]
-    have hφ_int : Integrable φ μ := (L1.integrable_coeFn (u + f u • y)).norm.congr hφ_ae
-    have hnorm_sum :
-        ‖u + f u • y‖ = (∫ x in unitIco N k, φ x ∂μ) + ∫ x in (unitIco N k)ᶜ, φ x ∂μ := by
-      rw [L1.norm_eq_integral_norm, integral_congr_ae hφ_ae,
-        ← integral_add_compl (s := unitIco N k) measurableSet_Ico hφ_int]
-    have hint_Ik : 1 - f u * ∫ x in unitIco N k, ‖y x‖ ∂μ ≤ ∫ x in unitIco N k, φ x ∂μ := by
-      have hu_Ik : ∫ x in unitIco N k, ‖u x‖ ∂μ = 1 := by
-        rw [setIntegral_eq_integral_of_ae_compl_eq_zero
-          (hu_ae_compl.mono fun x hx hnot ↦ by rw [hx hnot, _root_.norm_zero]),
-          ← L1.norm_eq_integral_norm, hu_norm]
-      have hsub_le :
-          ∫ x in unitIco N k, (‖u x‖ - f u * ‖y x‖) ∂μ ≤ ∫ x in unitIco N k, φ x ∂μ := by
-        refine integral_mono
-          ((L1.integrable_coeFn u).norm.sub (hy_int.norm.const_mul (f u))).integrableOn
-          hφ_int.integrableOn fun x ↦ ?_
-        have htri := norm_add_le (u x + f u * y x) (-(f u * y x))
-        have heq_u : (u x + f u * y x) + (-(f u * y x)) = u x := by ring
-        rw [heq_u, _root_.norm_neg, norm_mul, Real.norm_of_nonneg hfu_pos.le] at htri
-        dsimp only [φ]; linarith
-      rw [integral_sub (L1.integrable_coeFn u).norm.integrableOn
-        (hy_int.norm.const_mul (f u)).integrableOn, integral_const_mul, hu_Ik] at hsub_le
-      exact hsub_le
-    have hint_compl :
-        ∫ x in (unitIco N k)ᶜ, φ x ∂μ = f u * ‖y‖ - f u * ∫ x in unitIco N k, ‖y x‖ ∂μ := by
-      have hφ_compl : φ =ᵐ[μ.restrict (unitIco N k)ᶜ] fun x ↦ f u * ‖y x‖ := by
-        filter_upwards [ae_restrict_of_ae hu_ae_compl,
-          ae_restrict_mem measurableSet_Ico.compl] with x hx hxmem
-        dsimp only [φ]; rw [hx hxmem, zero_add, norm_mul, Real.norm_of_nonneg hfu_pos.le]
-      rw [integral_congr_ae hφ_compl, integral_const_mul, ← mul_sub]
-      congr 1
-      have hy_split := integral_add_compl (s := unitIco N k) measurableSet_Ico hy_int.norm
-      rw [← L1.norm_eq_integral_norm y] at hy_split
-      linarith
-    have hle_op : ‖u + f u • y‖ ≤
-        ‖ContinuousLinearMap.id ℝ (Lp ℝ 1 μ) + ContinuousLinearMap.smulRight f y‖ := by
-      simpa only [add_apply, ContinuousLinearMap.id_apply, ContinuousLinearMap.smulRight_apply,
-        hu_norm, mul_one] using
-        (ContinuousLinearMap.id ℝ (Lp ℝ 1 μ) + ContinuousLinearMap.smulRight f y).le_opNorm u
-    have hmul_J : f u * ∫ x in unitIco N k, ‖y x‖ ∂μ ≤ ε / 4 := by
-      calc f u * ∫ x in unitIco N k, ‖y x‖ ∂μ
-          ≤ ‖f‖ * (ε / (4 * ‖f‖)) := mul_le_mul hfu_le hJ_lt.le hJ_nonneg hf_pos.le
-        _ = ε / 4 := by field_simp [hf_pos.ne']
-    have hmul_δ : δ * ‖y‖ ≤ ε / 4 := by
-      calc δ * ‖y‖ ≤ (ε / (4 * ‖y‖)) * ‖y‖ := mul_le_mul_of_nonneg_right hδ_le_eps hy_pos.le
-        _ = ε / 4 := by field_simp [hy_pos.ne']
-    have hfu_y : ‖f‖ * ‖y‖ - δ * ‖y‖ ≤ f u * ‖y‖ := by
-      rw [← sub_mul]; exact mul_le_mul_of_nonneg_right hfu_gt.le hy_pos.le
-    linarith
+      (_root_.MeasureTheory.Lp ℝ 1 (volume.restrict (Set.Icc (0 : ℝ) 1))) := by
+  let μ : Measure ℝ := volume.restrict (Icc (0 : ℝ) 1)
+  have : IsFiniteMeasure μ := ⟨by
+    rw [Measure.restrict_apply_univ, Real.volume_Icc]
+    exact ENNReal.ofReal_lt_top⟩
+  have : NullSingletonClass μ := ⟨fun x ↦
+    le_bot_iff.mp ((Measure.restrict_apply_le (Icc (0 : ℝ) 1) {x}).trans (by simp))⟩
+  have : NeZero μ := ⟨fun h ↦ by
+    have h1 : μ (Icc (0 : ℝ) 1) = 1 := by
+      simp [μ, Measure.restrict_apply' measurableSet_Icc]
+    rw [h] at h1
+    exact zero_ne_one h1⟩
+  have : PaperLib.Daugavet.HasDaugavetProperty ℝ (Lp ℝ 1 μ) :=
+    PaperLib.MeasureTheory.Lp.instHasDaugavetPropertyOne μ
+  exact instIsDaugavetOfHasDaugavetProperty
 
 end L1DaugavetWitness
 

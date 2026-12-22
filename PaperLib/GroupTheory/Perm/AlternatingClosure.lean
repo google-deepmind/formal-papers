@@ -37,6 +37,8 @@ and $\mathrm{Fin}\,6$).
 - D. Coppersmith and E. K. Grossman, "Generators for Certain Alternating Groups with Applications
   to Cryptography", *SIAM Journal on Applied Mathematics* 29 (1975), no. 4, 624–627,
   doi:10.1137/0129051.
+* Alex Bishop, Eduard Schesler, *A branch group with unsolvable conjugacy problem*,
+  arXiv:2509.12161 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,9 +79,9 @@ theorem closure_swap_mul_swap_eq_alternatingGroup {p q : Ω} (hpq : p ≠ q) :
             ext z; simp only [Equiv.Perm.coe_mul, Function.comp_apply]; grind
           rw [hdecomp]; exact Subgroup.mul_mem _ (huv hap hbp) (hu hap)
     rw [← Equiv.Perm.closure_three_cycles_eq_alternating, Subgroup.closure_le]
-    intro g hg; obtain ⟨a, ha⟩ := hg.isCycle.nonempty_support
-    have hnodup := hg.nodup_iff_mem_support.mpr ha
-    rw [hg.eq_swap_mul_swap_iff_mem_support.mpr ha]
+    intro g hg; obtain ⟨a, ha⟩ := hg.isCycle.nonempty_supportFinset
+    have hnodup := hg.nodup_iff_mem_supportFinset.mpr ha
+    rw [hg.eq_swap_mul_swap_iff_mem_supportFinset.mpr ha]
     exact SetLike.mem_coe.mpr (by
       simpa only [mul_inv_rev, Equiv.swap_inv, mul_assoc, Equiv.swap_mul_self_mul] using
         Subgroup.mul_mem _ (hswap ⟨a, g a, by grind, rfl⟩)
@@ -145,7 +147,7 @@ private lemma swap_mul_swap_mem_range_ofSubtype {A : Finset Ω} {p q y : Ω}
       Equiv.Perm.mul_mem_alternatingGroup_of_isSwap ⟨p, y, hyp.symm, rfl⟩ ⟨p, q, hpq, rfl⟩⟩ :
         alternatingGroup Ω) ∈ (alternatingGroup.ofSubtype A).range := by
   rw [alternatingGroup.mem_range_ofSubtype_iff]; intro z hz
-  rw [Equiv.Perm.mem_support] at hz; by_contra hzA
+  rw [Equiv.Perm.mem_supportFinset_iff] at hz; by_contra hzA
   apply hz; simp only [Equiv.Perm.coe_mul, Function.comp_apply]
   rw [Equiv.swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem hpA hzA).symm
     (ne_of_mem_of_not_mem hqA hzA).symm]
@@ -320,7 +322,7 @@ private theorem closure_conj_fin_seven_ne_top_of_not_transitive :
       have hk_six : k ∈ MulAction.stabilizer (alternatingGroup (Fin 7)) (6 : Fin 7) := by
         rw [alternatingGroup.mem_range_ofSubtype_iff] at hk
         rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def, Equiv.Perm.smul_def]
-        by_contra hne; have hmem : (6 : Fin 7) ∈ A := hk (Equiv.Perm.mem_support.mpr hne)
+        by_contra hne; have hmem : (6 : Fin 7) ∈ A := hk (Equiv.Perm.mem_supportFinset_iff.mpr hne)
         revert hmem; decide
       exact Subgroup.mul_mem _ (Subgroup.mul_mem _ hg_six hk_six) (Subgroup.inv_mem _ hg_six)
     have hw := (htop ▸ hle) (Subgroup.mem_top (⟨Equiv.swap 0 1 * Equiv.swap 0 6,
@@ -373,7 +375,7 @@ private theorem closure_conj_fin_six_ne_top_of_not_fixes_two :
         · exact Or.inr fun z ↦ by have := hx ((y : Equiv.Perm (Fin 6)) z); have := hy z; tauto
         · exact Or.inl fun z ↦ by have := hx ((y : Equiv.Perm (Fin 6)) z); have := hy z; tauto
       · intro x _ ihx
-        let y' : Fin 6 → Fin 6 := fun z ↦ (x⁻¹ : alternatingGroup (Fin 6)).1 z
+        let y' : Fin 6 → Fin 6 := fun z ↦ (x⁻¹ : alternatingGroup (Fin 6)).val z
         have hs' : ∀ z : Fin 6, (x : Equiv.Perm (Fin 6)) (y' z) = z := fun z ↦ by simp [y']
         rcases ihx with hx | hx
         · exact Or.inl fun z ↦ by have h := hx (y' z); rw [hs'] at h; tauto
@@ -383,13 +385,13 @@ private theorem closure_conj_fin_six_ne_top_of_not_fixes_two :
         ∀ z : Fin 6, ((h : Equiv.Perm (Fin 6)) z).val < 3 ↔ z.val < 3 := fun h hh ↦ by
       refine Subgroup.closure_induction ?_ (fun _ ↦ Iff.rfl)
         (fun _ _ _ _ ih1 ih2 z ↦ (ih1 _).trans (ih2 z))
-        (fun x _ ih z ↦ by simpa using (ih ((x⁻¹ : alternatingGroup (Fin 6)).1 z)).symm) hh
+        (fun x _ ih z ↦ by simpa using (ih ((x⁻¹ : alternatingGroup (Fin 6)).val z)).symm) hh
       rintro _ ⟨g, hg, _, ⟨k₀, rfl⟩, rfl⟩ z
       have hk_p : ∀ w : Fin 6,
           ((alternatingGroup.ofSubtype A k₀ : Equiv.Perm (Fin 6)) w).val < 3 ↔ w.val < 3 := by
         revert k₀; decide
       simp only [Subgroup.coe_mul, Subgroup.coe_inv, Equiv.Perm.coe_mul, Function.comp_apply]
-      let z' : Fin 6 := (g⁻¹ : alternatingGroup (Fin 6)).1 z
+      let z' : Fin 6 := (g⁻¹ : alternatingGroup (Fin 6)).val z
       have hgz : (g : Equiv.Perm (Fin 6)) z' = z := by simp [z']
       rcases hG g hg with hg1 | hg2
       · have h1 := hg1 ((alternatingGroup.ofSubtype A k₀ : Equiv.Perm (Fin 6)) z')

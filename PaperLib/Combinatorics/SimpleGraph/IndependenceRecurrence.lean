@@ -63,6 +63,11 @@ exported by `PaperLib.Combinatorics.ErdosHajnal.Basic` (transitively via
   `PaperLib.SimpleGraph.brokenLogConcaveGraph`
   (a 10-vertex witness $K_7 + \overline{K_3}$ that is unimodal yet fails log-concavity at
   $k = 2$).
+
+## References
+
+* David Galvin, *Trees with non log-concave independent set sequences*, arXiv:2502.10654 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,14 +140,15 @@ private noncomputable def indepSuccEquivSum (G : SimpleGraph V) (v : V) (k : ℕ
       Finset.mem_coe] at ha hb
     rcases ha with ha_eq | ⟨a', ha', rfl⟩ <;> rcases hb with hb_eq | ⟨b', hb', rfl⟩
     · exact hab (ha_eq.trans hb_eq.symm)
-    · rw [ha_eq] at hadj; exact b'.2 ((G.mem_closedNeighborSet v b'.1).mpr (Or.inr hadj))
-    · rw [hb_eq] at hadj; exact a'.2 ((G.mem_closedNeighborSet v a'.1).mpr (Or.inr hadj.symm))
+    · rw [ha_eq] at hadj; exact b'.property ((G.mem_closedNeighborSet v b'.val).mpr (Or.inr hadj))
+    · rw [hb_eq] at hadj; exact a'.property ((G.mem_closedNeighborSet v a'.val).mpr
+        (Or.inr hadj.symm))
     · exact hK.isIndepSet ha' hb' (fun h ↦ hab (congrArg fCl h)) hadj
   · have hvnot : v ∉ K.map fCl := by
       simp only [Finset.mem_map, fCl, subtypeClosedComplValEmb, Function.Embedding.coeFn_mk,
         not_exists, not_and]
       intro x _ hx
-      exact x.2 ((G.mem_closedNeighborSet v x.1).mpr (Or.inl hx))
+      exact x.property ((G.mem_closedNeighborSet v x.val).mpr (Or.inl hx))
     rw [Finset.card_insert_of_notMem hvnot, Finset.card_map, hK.card_eq]
   · rintro ⟨I, hI⟩
     dsimp only
@@ -163,7 +169,7 @@ private noncomputable def indepSuccEquivSum (G : SimpleGraph V) (v : V) (k : ℕ
     · have hvnot : v ∉ J.map fNe := by
         simp only [Finset.mem_map, fNe, subtypeNeValEmb, Function.Embedding.coeFn_mk, not_exists,
           not_and]
-        exact fun x _ hx ↦ x.2 hx
+        exact fun x _ hx ↦ x.property hx
       dsimp only; split_ifs
       exact congrArg Sum.inl (Subtype.ext (Finset.preimage_map fNe J))
     · have hmem : v ∈ insert v (K.map fCl) := Finset.mem_insert_self v _
@@ -173,7 +179,7 @@ private noncomputable def indepSuccEquivSum (G : SimpleGraph V) (v : V) (k : ℕ
         subtypeClosedComplValEmb, Function.Embedding.coeFn_mk]
       refine ⟨?_, fun hxK ↦ Or.inr ⟨x, hxK, rfl⟩⟩
       rintro (hx | ⟨y, hyK, hyx⟩)
-      · exact absurd ((G.mem_closedNeighborSet v x.1).mpr (Or.inl hx)) x.2
+      · exact absurd ((G.mem_closedNeighborSet v x.val).mpr (Or.inl hx)) x.property
       · exact (Subtype.ext hyx) ▸ hyK
 
 /-- **Vertex-deletion recurrence** for independent-set counts: for any vertex `v` of a finite graph
@@ -441,7 +447,7 @@ theorem IsLogConcaveIndepSeq.isUnimodalIndepSeq [Finite V] {G : SimpleGraph V}
   let a : Fin (G.indepNum + 1) → ℤ := fun i ↦ (G.nIndepSetCount i : ℤ)
   have ha0 : ∀ i, 0 ≤ a i := fun i ↦ Nat.cast_nonneg _
   have hnoz : HasNoInternalZerosFin a := hasNoInternalZerosFin_of_pos fun i ↦
-    Nat.cast_pos.mpr (indepSetCount_pos_of_le_indepNum (Nat.lt_succ_iff.mp i.2))
+    Nat.cast_pos.mpr (indepSetCount_pos_of_le_indepNum (Nat.lt_succ_iff.mp i.isLt))
   have hlc : IsLogConcaveFin a := fun k hk ↦ by dsimp only [a]; exact_mod_cast hG k hk
   obtain ⟨m, hm1, hm2⟩ := hlc.isUnimodalFin (Nat.succ_pos G.indepNum) ha0 hnoz
   refine ⟨m, fun i j hij hjm ↦ ?_, fun i j hmi hij ↦ ?_⟩
@@ -461,7 +467,7 @@ theorem hasLogConcaveCoeffsAt_independencePolynomial_iff [Fintype V] (G : Simple
       G.independencePolynomial.coeff i) := by
     refine hasNoInternalZerosFin_of_pos fun i ↦ ?_
     rw [coeff_independencePolynomial]
-    exact Nat.cast_pos.mpr (indepSetCount_pos_of_le_indepNum (Nat.lt_succ_iff.mp i.2))
+    exact Nat.cast_pos.mpr (indepSetCount_pos_of_le_indepNum (Nat.lt_succ_iff.mp i.isLt))
   refine ⟨fun h k hk ↦ ?_, fun h ↦ ⟨hdeg, hnn, hnoz, fun k hk ↦ ?_⟩⟩
   · have := h.2.2.2 k hk
     simp only [coeff_independencePolynomial] at this
@@ -759,14 +765,14 @@ theorem isUnimodalIndepSeq_brokenLogConcaveGraph :
     rw [brokenLogConcaveGraph_indepSetCount_of_two_le (by decide)]; decide
   refine ⟨⟨1, by rw [brokenLogConcaveGraph_indepNum]; decide⟩,
     IsModeOfFin.of_adjacent (fun i hi him ↦ ?_) (fun j hj hmj ↦ ?_)⟩
-  · have hi0 : i.1 = 0 := by change i.1 < 1 at him; omega
+  · have hi0 : i.val = 0 := by change i.val < 1 at him; omega
     dsimp only; rw [hi0, zero_add, indepSetCount_zero, h1]; decide
-  · have hj_lt : j.1 + 1 < 4 := by simpa [brokenLogConcaveGraph_indepNum] using hj
-    have hj_ge : 1 ≤ j.1 := by change 1 ≤ j.1 at hmj; exact hmj
+  · have hj_lt : j.val + 1 < 4 := by simpa [brokenLogConcaveGraph_indepNum] using hj
+    have hj_ge : 1 ≤ j.val := by change 1 ≤ j.val at hmj; exact hmj
     dsimp only
     rcases Nat.eq_or_lt_of_le hj_ge with hj1 | hj2
     · rw [← hj1, h1, h2]; decide
-    · rw [show j.1 = 2 by omega, h2, h3]; decide
+    · rw [show j.val = 2 by omega, h2, h3]; decide
 
 /-- Nontrivial separation witnesses: graphs with log-concave independent-set sequences exist, and
 graphs with unimodal yet non-log-concave independent-set sequences also exist. -/

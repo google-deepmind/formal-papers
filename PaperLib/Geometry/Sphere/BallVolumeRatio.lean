@@ -50,6 +50,11 @@ the normalized spherical cap area profile together with its smooth inverse colat
   `Metric.continuousOn_sphericalCapAngle`, `Metric.hasDerivAt_sphericalCapAngle`,
   `Metric.sphericalCapAngle_two`, `Metric.sin_sphericalCapAngle_two`,
   `Metric.cos_sphericalCapAngle_three`, `Metric.sin_sq_sphericalCapAngle_three`.
+
+## References
+
+* Adel Khalfallah, Bojana Purtić, Miodrag Mateljević, *Schwarz-Pick Lemma for Harmonic and
+  Hyperbolic Harmonic Functions*, arXiv:2111.02618 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -490,7 +495,7 @@ theorem uniformSphereMeasure_closedSphericalCap_eq_openSphericalCap
       TauCeti.Probability.uniformSphereMeasure E (openSphericalCap v t) := by
   let Z : Set (sphere (0 : E) 1) := {x | ⟪(x : E), v⟫ = t}
   have hZ_meas : MeasurableSet Z :=
-    (isClosed_eq (continuous_subtype_val.inner continuous_const) continuous_const).measurableSet
+    (isClosed_eq (continuous_subtypeVal.inner continuous_const) continuous_const).measurableSet
   have hunion : closedSphericalCap v t = openSphericalCap v t ∪ Z := by
     ext x; simp only [mem_closedSphericalCap, mem_union, mem_openSphericalCap, Z, mem_ofPred_eq,
       le_iff_lt_or_eq, eq_comm]
@@ -763,10 +768,10 @@ private def sphericalCapAngleOrderIso {n : ℕ} (hn : 2 ≤ n) :
 theorem existsUnique_sphericalCapAngle {n : ℕ} (hn : 2 ≤ n) {a : ℝ} (ha : a ∈ Icc (-1 : ℝ) 1) :
     ∃! γ, γ ∈ Icc 0 Real.pi ∧ normalizedSphericalCapArea n γ = (1 + a) / 2 := by
   let γ₀ : Icc (0 : ℝ) Real.pi := (sphericalCapAngleOrderIso hn).symm ⟨a, ha⟩
-  have hγ₀_eq : 2 * normalizedSphericalCapArea n γ₀.1 - 1 = a :=
+  have hγ₀_eq : 2 * normalizedSphericalCapArea n γ₀.val - 1 = a :=
     congrArg Subtype.val ((sphericalCapAngleOrderIso hn).apply_symm_apply ⟨a, ha⟩)
-  refine ⟨γ₀.1, ⟨γ₀.2, by linarith⟩, fun γ ⟨hγ_mem, hγ_area⟩ ↦ ?_⟩
-  exact (strictMonoOn_signedCapProfile hn).injOn hγ_mem γ₀.2
+  refine ⟨γ₀.val, ⟨γ₀.property, by linarith⟩, fun γ ⟨hγ_mem, hγ_area⟩ ↦ ?_⟩
+  exact (strictMonoOn_signedCapProfile hn).injOn hγ_mem γ₀.property
     (by dsimp only [signedCapProfile]; linarith)
 
 /-- The inverse spherical cap colatitude angle `γ_{n, a} ∈ [0, π]` solving
@@ -819,9 +824,9 @@ private lemma sphericalCapAngle_eq_orderIso_symm {n : ℕ} (hn : 2 ≤ n) {a : �
     (ha : a ∈ Icc (-1 : ℝ) 1) :
     sphericalCapAngle n a = ((sphericalCapAngleOrderIso hn).symm ⟨a, ha⟩ : ℝ) := by
   let γ₀ := (sphericalCapAngleOrderIso hn).symm ⟨a, ha⟩
-  have hprof : 2 * normalizedSphericalCapArea n γ₀.1 - 1 = a :=
+  have hprof : 2 * normalizedSphericalCapArea n γ₀.val - 1 = a :=
     congrArg Subtype.val ((sphericalCapAngleOrderIso hn).apply_symm_apply ⟨a, ha⟩)
-  exact (sphericalCapAngle_eq_iff hn ha).mpr ⟨γ₀.2, by linarith⟩
+  exact (sphericalCapAngle_eq_iff hn ha).mpr ⟨γ₀.property, by linarith⟩
 
 /-- At `a = -1` in dimension `n ≥ 2`, `sphericalCapAngle n (-1) = 0`. -/
 @[simp, grind =] theorem sphericalCapAngle_neg_one {n : ℕ} (hn : 2 ≤ n) :
@@ -873,8 +878,8 @@ theorem continuousOn_sphericalCapAngle {n : ℕ} (hn : 2 ≤ n) :
   rw [continuousOn_iff_continuous_domRestrict]
   have heq : (Icc (-1 : ℝ) 1).domRestrict (sphericalCapAngle n) =
       fun x : Icc (-1 : ℝ) 1 ↦ ((sphericalCapAngleOrderIso hn).symm x : ℝ) := by
-    ext x; exact sphericalCapAngle_eq_orderIso_symm hn x.2
-  rw [heq]; exact continuous_subtype_val.comp (sphericalCapAngleOrderIso hn).symm.continuous
+    ext x; exact sphericalCapAngle_eq_orderIso_symm hn x.property
+  rw [heq]; exact continuous_subtypeVal.comp (sphericalCapAngleOrderIso hn).symm.continuous
 
 /-- For `n ≥ 2` and `a ∈ (-1, 1)`, `Metric.sphericalCapAngle n a` lies strictly inside `(0, π)`. -/
 theorem sphericalCapAngle_mem_Ioo {n : ℕ} (hn : 2 ≤ n) {a : ℝ} (ha : a ∈ Ioo (-1 : ℝ) 1) :

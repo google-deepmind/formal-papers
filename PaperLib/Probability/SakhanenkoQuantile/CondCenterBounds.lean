@@ -31,6 +31,11 @@ quantile-deviation inversion bounds needed for the Sakhanenko conditional quanti
   exponential sandwich on `[-c₂ * B * B₀, c₂ * B * B₀]` and outer tail decay.
 * `ProbabilityTheory.condDev_center_of_cdf_err`: central-window quantile deviation bound from a
   CDF approximation bound on `|t - t₀| ≤ 2 * √vs`.
+
+## References
+
+* Ion Grama, Michael Nussbaum, *A functional Hungarian construction for sums of independent
+  random variables*, arXiv:2412.15043 (2002) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
@@ -43,6 +44,12 @@ spectral-inertia theory of `surfaceImpedance T R Q` and `surfaceDecayGenerator T
 
 References: Y. B. Fu & A. Mielke, *Proc. R. Soc. Lond. A* 458 (2002), 2523–2543; A. Mielke &
 Y. B. Fu, *Math. Mech. Solids* 9 (2004), 5–15; A. Mielke & P. Sprenger, *J. Elasticity* 51 (1998).
+
+## References
+
+* Marius Apetrii, Emilian Bulgariu, Ionel-Dumitrel Ghiba, Hassam Khan, Patrizio Neff,
+  *Propagation of Love waves in linear elastic isotropic Cosserat materials*, arXiv:2505.11103
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -56,6 +56,12 @@ terms of the entire $\varphi$-function power series `NumericalAnalysis.phiSeries
   `NumericalAnalysis.double_intervalIntegral_exp_I_mul_eq_I_smul_inv_mul_one_sub_phiSeries_one`,
   `NumericalAnalysis.inv_eq_neg_I_smul_inv_one_sub_phiSeries_one_mul_phiSeries_two`:
   double-integral $\varphi_2$ representations and exact $\varphi_2$ matrix inverse identity.
+
+## References
+
+* Shubin Fu, Qing Huo Liu, Qiwei Zhan, Eric T. Chung, Changqing Ye, *MatExPre: A matrix
+  exponential preconditioner for the high-frequency Helmholtz equation*, arXiv:2506.03617 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

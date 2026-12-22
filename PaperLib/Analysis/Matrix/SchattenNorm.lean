@@ -8,13 +8,15 @@ public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
 
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
@@ -446,7 +448,7 @@ theorem schattenNorm_smul {p : ℝ} (hp : 0 < p) (c : 𝕜) (A : Matrix m n 𝕜
       ∑ i : Fin (Fintype.card n), ((c • A).toEuclideanLin.singularValues i) ^ p =
         ‖c‖ ^ p * ∑ i : Fin (Fintype.card n), (A.toEuclideanLin.singularValues i) ^ p := by
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_smul, LinearMap.singularValues_smul, Finsupp.smul_apply, smul_eq_mul,
+    rw [map_smul, LinearMap.singularValues_smul, smul_apply, smul_eq_mul,
       Real.mul_rpow (norm_nonneg c) (A.toEuclideanLin.singularValues_nonneg i)]
   rw [hterm, Real.mul_rpow (Real.rpow_nonneg (norm_nonneg c) p)
       (sum_singularValues_rpow_nonneg p A),
@@ -578,10 +580,6 @@ theorem schattenNorm_anti_left {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) (A : Mat
         Real.rpow_le_rpow (sum_singularValues_rpow_nonneg q A) hsum_q (one_div_pos.mpr hq).le
     _ = s := by rw [← Real.rpow_mul hs_pos.le, mul_one_div_cancel hq.ne', Real.rpow_one]
 
-private lemma l2_opNorm_eq_singularValues_zero (A : Matrix m n 𝕜) :
-    ‖A‖ = A.toEuclideanLin.singularValues 0 :=
-  l2_opNorm_def A ▸ A.toEuclideanLin.norm_toContinuousLinearMap_eq_singularValues_zero
-
 /-- The Schatten `p`-quasinorm dominates the Euclidean operator norm for `p > 0`. -/
 theorem l2_opNorm_le_schattenNorm {p : ℝ} (hp : 0 < p) (A : Matrix m n 𝕜) :
     ‖A‖ ≤ schattenNorm p A := by
@@ -661,7 +659,7 @@ theorem pNumericalRadius_eq_sSup_realPart (p : ℝ) (A : Matrix n n ℂ) :
 
 private lemma isHermitian_half_add_conjTranspose {m : Type*} (A : Matrix m m ℂ) :
     ((1 / 2 : ℂ) • (A + Aᴴ)).IsHermitian := by
-  rw [← coe_realPart_eq_half_add_conjTranspose]; exact (ℜ A).2
+  rw [← coe_realPart_eq_half_add_conjTranspose]; exact (ℜ A).property
 
 private lemma norm_half_add_conjTranspose_le (A : Matrix n n ℂ) :
     ‖(1 / 2 : ℂ) • (A + Aᴴ)‖ ≤ ‖A‖ := by

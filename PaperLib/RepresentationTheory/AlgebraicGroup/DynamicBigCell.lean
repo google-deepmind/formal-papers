@@ -32,6 +32,7 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Basic
 import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
@@ -126,12 +127,12 @@ private lemma toConv_comp_bigCellMulHom {C : Type u} [Field C] [IsAlgClosed C] (
     (Algebra.TensorProduct.map (πZero H l).toAlgHom (πPos H l).toAlgHom)
   rw [show f.comp (bigCellMulHom H l) = g.comp (Bialgebra.comulAlgHom C H) from by
       rw [bigCellMulHom_def]; rfl,
-    TauCeti.Bialgebra.toConv_comp_comulAlgHom g,
+    AlgHom.toConv_comp_comulAlgHom g,
     show g.comp Algebra.TensorProduct.includeLeft = (f.comp (includeLeft :
       (H ⧸ (negIdeal H l).toIdeal) →ₐc[C] BigCellAlg H l).toAlgHom).comp (πNeg H l).toAlgHom
       from by ext x; simp [g, m, includeLeft_toAlgHom],
     show g.comp Algebra.TensorProduct.includeRight = g₂.comp (Bialgebra.comulAlgHom C H) from by
-      ext x; simp [g, m, g₂], TauCeti.Bialgebra.toConv_comp_comulAlgHom g₂,
+      ext x; simp [g, m, g₂], AlgHom.toConv_comp_comulAlgHom g₂,
     show g₂.comp Algebra.TensorProduct.includeLeft = (f.comp (inclMid H l).toAlgHom).comp
       (πZero H l).toAlgHom from by ext x; simp [g₂, inclMid, BialgHom.comp_toAlgHom,
         includeLeft_toAlgHom, includeRight_toAlgHom],
@@ -286,12 +287,12 @@ private lemma exists_fractionRing_algEquiv_of_injOn_closedPoints {C A B : Type u
       inv (functionFieldMap (f ⁻¹ᵁ U).ι) by
       rw [← (h2.symm.trans heq.symm).trans h1, Category.assoc, IsIso.hom_inv_id, Category.comp_id]]
     infer_instance
-  obtain ⟨eA⟩ := nonempty_functionField_algEquiv_of_isOpenImmersion (k := C) (R := A) (Y := X)
+  let eA := functionFieldAlgEquivOfIsOpenImmersion (k := C) (R := A) (Y := X)
     (𝟙 X) (Category.id_comp _) (FractionRing A)
-  obtain ⟨eB⟩ := nonempty_functionField_algEquiv_of_isOpenImmersion (k := C) (R := B) (Y := Y)
+  let eB := functionFieldAlgEquivOfIsOpenImmersion (k := C) (R := B) (Y := Y)
     (𝟙 Y) (Category.id_comp _) (FractionRing B)
-  exact ⟨(eA.symm.trans (AlgEquiv.ofRingEquiv
-    (f := (asIso (functionFieldMap f)).commRingCatIsoToRingEquiv)
+  exact ⟨(eA.symm.trans (AlgEquiv.ofCommutes
+    (e := (asIso (functionFieldMap f)).commRingCatIsoToRingEquiv)
     (functionFieldMap_algebraMap C f))).trans eB⟩
 
 /-- **Dynamic big-cell birationality.**

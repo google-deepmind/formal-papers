@@ -3,7 +3,8 @@ module
 public import PaperLib.Probability.Combinatorics.BinomialRandomGraph.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Inhomogeneous Independent-Edge Random Graph Measures
@@ -58,6 +59,11 @@ measure `SimpleGraph.inhomogeneousRandomMeasure` on finite vertex types `V`, ext
   `SimpleGraph.integral_ncard_edgeSet_inter_inhomogeneousSupRandomMeasure`,
   `SimpleGraph.integral_card_edgeFinset_inter_inhomogeneousSupRandomMeasure`,
   `SimpleGraph.exists_inhomogeneousRandomMeasure_ne_binomialRandom`.
+
+## References
+
+* B. J. K. Kleijn, J. van Waaij, *Asymptotic uncertainty quantification for communities in
+  sparse planted bi-section models*, arXiv:1810.09533 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,8 +128,8 @@ theorem inhomogeneousWeight_nonneg {V : Type*} [Fintype V]
   rw [inhomogeneousWeight_def]
   refine Finset.prod_nonneg fun e _ ↦ ?_
   split_ifs
-  · exact (p e).2.1
-  · exact sub_nonneg.mpr (p e).2.2
+  · exact (p e).property.1
+  · exact sub_nonneg.mpr (p e).property.2
 
 private lemma filter_nonDiagSym2Finset_mem_edgeSet {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidablePred (· ∈ G.edgeSet)] [Fintype G.edgeSet] :
@@ -138,7 +144,7 @@ private noncomputable def simpleGraphEquivNonDiagPowerset (V : Type*) [Fintype V
     let _ := Classical.decPred (· ∈ G.edgeSet)
     ⟨G.edgeFinset, Finset.mem_powerset.mpr fun e he ↦ by
       simpa using G.not_isDiag_of_mem_edgeSet (mem_edgeFinset.mp he)⟩
-  invFun E := fromEdgeSet (E.1 : Set (Sym2 V))
+  invFun E := fromEdgeSet (E.val : Set (Sym2 V))
   left_inv G := by
     classical
     simp
@@ -149,7 +155,7 @@ private noncomputable def simpleGraphEquivNonDiagPowerset (V : Type*) [Fintype V
     induction e using Sym2.ind with | _ u v =>
     simp only [mem_edgeSet, fromEdgeSet_adj, Finset.mem_coe]
     refine ⟨fun h ↦ h.1, fun he ↦ ⟨he, ?_⟩⟩
-    simpa using mem_nonDiagSym2Finset_iff.mp (Finset.mem_powerset.mp E.2 he)
+    simpa using mem_nonDiagSym2Finset_iff.mp (Finset.mem_powerset.mp E.property he)
 
 private lemma sum_prod_ite_mem_edgeSet {V : Type*} [Fintype V] [DecidableEq V]
     (a b : Sym2 V → ℝ) :
@@ -161,16 +167,16 @@ private lemma sum_prod_ite_mem_edgeSet {V : Type*} [Fintype V] [DecidableEq V]
   rw [Finset.prod_add]
   refine (Fintype.sum_equiv (simpleGraphEquivNonDiagPowerset V) _
     (fun E : (nonDiagSym2Finset V).powerset ↦
-      (∏ e ∈ E.1, a e) * ∏ e ∈ nonDiagSym2Finset V \ E.1, b e) fun G ↦ ?_).trans ?_
+      (∏ e ∈ E.val, a e) * ∏ e ∈ nonDiagSym2Finset V \ E.val, b e) fun G ↦ ?_).trans ?_
   · have hite : (∏ e ∈ nonDiagSym2Finset V,
         @ite _ (e ∈ G.edgeSet) (Classical.propDecidable _) (a e) (b e)) =
         ∏ e ∈ nonDiagSym2Finset V, if e ∈ G.edgeSet then a e else b e :=
       Finset.prod_congr rfl fun e _ ↦ by by_cases he : e ∈ G.edgeSet <;> simp [he]
     have h1 : (nonDiagSym2Finset V).filter (· ∈ G.edgeSet) =
-        (simpleGraphEquivNonDiagPowerset V G).1 := by
+        (simpleGraphEquivNonDiagPowerset V G).val := by
       rw [filter_nonDiagSym2Finset_mem_edgeSet]; ext e; simp [simpleGraphEquivNonDiagPowerset]
     have h2 : (nonDiagSym2Finset V).filter (· ∉ G.edgeSet) =
-        nonDiagSym2Finset V \ (simpleGraphEquivNonDiagPowerset V G).1 := by
+        nonDiagSym2Finset V \ (simpleGraphEquivNonDiagPowerset V G).val := by
       ext e; simp [simpleGraphEquivNonDiagPowerset]
     rw [hite, Finset.prod_ite, h1, h2]
   · exact Finset.sum_coe_sort ((nonDiagSym2Finset V).powerset)
@@ -234,8 +240,8 @@ theorem inhomogeneousWeight_pos_iff {V : Type*} [Fintype V]
         0 < if e ∈ G.edgeSet then (p e : ℝ) else 1 - (p e : ℝ) := fun e he ↦ by
       have hge : 0 ≤ if e ∈ G.edgeSet then (p e : ℝ) else 1 - (p e : ℝ) := by
         split_ifs
-        · exact (p e).2.1
-        · exact sub_nonneg.mpr (p e).2.2
+        · exact (p e).property.1
+        · exact sub_nonneg.mpr (p e).property.2
       exact lt_of_le_of_ne hge fun h0 ↦ hpos.ne' (Finset.prod_eq_zero he h0.symm)
     refine ⟨fun e heG ↦ ?_, fun e hnd heG ↦ ?_⟩
     · simpa [heG] using hfac e (mem_nonDiagSym2Finset_iff.mpr (G.not_isDiag_of_mem_edgeSet heG))
@@ -359,9 +365,10 @@ theorem inhomogeneousRandomMeasure_const_eq_binomialRandom (V : Type*) [Fintype 
   rw [(Set.Finite.coe_toFinset hfin).symm, ← sum_measure_singleton, ← sum_measure_singleton]
   refine Finset.sum_congr rfl fun G _ ↦ ?_
   rw [inhomogeneousRandomMeasure_singleton, inhomogeneousWeight_const, binomialRandom_singleton,
-    Nat.card_eq_fintype_card, ENNReal.ofReal_mul (pow_nonneg p.2.1 _), ENNReal.ofReal_pow p.2.1,
-    ENNReal.ofReal_pow (sub_nonneg.mpr p.2.2), ENNReal.ofReal_eq_coe_nnreal p.2.1,
-    ENNReal.ofReal_eq_coe_nnreal (sub_nonneg.mpr p.2.2)]
+    Nat.card_eq_fintype_card, ENNReal.ofReal_mul
+        (pow_nonneg p.property.1 _), ENNReal.ofReal_pow p.property.1,
+    ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2), ENNReal.ofReal_eq_coe_nnreal p.property.1,
+    ENNReal.ofReal_eq_coe_nnreal (sub_nonneg.mpr p.property.2)]
   rfl
 
 /-- For a constant edge probability `p`, `inhomogeneousRandomMeasure V (fun _ ↦ p)` coincides
@@ -449,7 +456,8 @@ theorem inhomogeneousRandomMeasure_edge_mem {V : Type*} [Fintype V]
 theorem inhomogeneousRandomMeasure_real_edge_mem {V : Type*} [Fintype V]
     (p : Sym2 V → unitInterval) {e : Sym2 V} (he : ¬ e.IsDiag) :
     (inhomogeneousRandomMeasure V p).real {G : SimpleGraph V | e ∈ G.edgeSet} = (p e : ℝ) := by
-  rw [measureReal_def, inhomogeneousRandomMeasure_edge_mem p he, ENNReal.toReal_ofReal (p e).2.1]
+  rw [measureReal_def, inhomogeneousRandomMeasure_edge_mem p he, ENNReal.toReal_ofReal
+      (p e).property.1]
 
 private lemma card_edgeFinset_inter_eq_ncard {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) [Fintype G.edgeSet] (S : Finset (Sym2 V)) :

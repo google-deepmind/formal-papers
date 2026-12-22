@@ -21,7 +21,7 @@ indecomposability and unique decomposition results of Harrison's structure theor
 2. **Primitivity--indecomposability correspondence**:
    `MvPolynomial.isIndecomposableForm_linearSubst_iff_isPrimitiveIdempotent` shows that for a
    nondegenerate degree-`d` form `f` (`3 ≤ d`, `ringChar k = 0 ∨ d < ringChar k`) and a nonzero
-   idempotent `E ∈ Z(f)`, the summand `linearSubst E.1 f` is indecomposable if and only if `E` is
+   idempotent `E ∈ Z(f)`, the summand `linearSubst E.val f` is indecomposable if and only if `E` is
    primitive in `Z(f)`.
 3. **Existence and uniqueness of indecomposable direct sum decompositions**:
    - `MvPolynomial.exists_isDirectSumDecomp_isIndecomposableForm`: `f` decomposes as a finite
@@ -38,6 +38,11 @@ indecomposability and unique decomposition results of Harrison's structure theor
 - `MvPolynomial.exists_isDirectSumDecomp_isIndecomposableForm`,
   `MvPolynomial.directSumDecomp_unique_of_indecomposable`,
   `MvPolynomial.directSumDecomp_unique_of_indecomposable_fin`
+
+## References
+
+* Hua-Lin Huang, Lili Liao, Huajun Lu, Chi Zhang, *Harrison center and products of sums of
+  powers*, arXiv:2210.03401 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,12 +68,12 @@ theorem isIndecomposableForm_C_mul_linearForm_pow {d : ℕ} (hd : 2 ≤ d)
       (isHomogeneous_C σ c).mul ((isHomogeneous_linearForm v).pow d)
   refine ⟨hne, hhom, ?_⟩
   rintro ⟨g, hg_ne, hg_hom, hg_sum, P, s, hdisj, _, hvars⟩
-  let b : σ → k := v ᵥ* P.1
-  let g' : Fin 2 → MvPolynomial σ k := fun r ↦ linearSubst P.1 (g r)
+  let b : σ → k := v ᵥ* P.val
+  let g' : Fin 2 → MvPolynomial σ k := fun r ↦ linearSubst P.val (g r)
   have hg'_ne : ∀ r : Fin 2, g' r ≠ 0 := fun r h0 ↦
     hg_ne r ((linearSubstGLEquiv P).injective (by simpa [g'] using h0))
   have hsub_eq : C c * linearForm b ^ d = g' 0 + g' 1 := by
-    have h := congrArg (linearSubst P.1) hg_sum
+    have h := congrArg (linearSubst P.val) hg_sum
     rw [map_mul, linearSubst_C, map_pow, linearSubst_apply_linearForm] at h
     simpa [g', b, Fin.sum_univ_two] using h.symm
   have hproj : ∀ r : Fin 2,
@@ -78,7 +83,7 @@ theorem isIndecomposableForm_C_mul_linearForm_pow {d : ℕ} (hd : 2 ≤ d)
       (vars_subset_iff_linearSubst_projDiagMatrix_eq (s r) (g' r)).mp (hvars r)
     have hkill : linearSubst (projDiagMatrix k (s r)) (g' (1 - r)) = 0 := by
       refine linearSubst_projDiagMatrix_eq_zero_of_disjoint (by omega)
-        ((hg_hom (1 - r)).linearSubst P.1) ?_
+        ((hg_hom (1 - r)).linearSubst P.val) ?_
       refine Disjoint.mono_left (hvars (1 - r)) (hdisj ?_)
       fin_cases r <;> decide
     have happ := congrArg (linearSubst (projDiagMatrix k (s r))) hsub_eq
@@ -212,19 +217,19 @@ theorem isIndecomposableForm_X_pow {d : ℕ} (hd : 2 ≤ d)
 
 /-- **Primitivity--indecomposability correspondence**: for a nondegenerate degree-`d` form `f`
 (`3 ≤ d`, `ringChar k = 0 ∨ d < ringChar k`) and a nonzero idempotent `E ∈ Z(f)`, the summand
-`linearSubst E.1 f` is indecomposable if and only if `E` is primitive in `Z(f)`. -/
+`linearSubst E.val f` is indecomposable if and only if `E` is primitive in `Z(f)`. -/
 theorem isIndecomposableForm_linearSubst_iff_isPrimitiveIdempotent {d : ℕ} (hd : 3 ≤ d)
     (hchar : ringChar k = 0 ∨ d < ringChar k) {f : MvPolynomial σ k} (hf : f.IsHomogeneous d)
     (hnd : f.IsNondegenerateForm)
     {E : harrisonCenter hd (isUnit_factorial_iff_ringChar.mpr hchar) hf}
     (hE : IsIdempotentElem E) (hE0 : E ≠ 0) :
-    (linearSubst E.1 f).IsIndecomposableForm d ↔ TauCeti.IsPrimitiveIdempotent E := by
+    (linearSubst E.val f).IsIndecomposableForm d ↔ TauCeti.IsPrimitiveIdempotent E := by
   let hu := isUnit_factorial_iff_ringChar.mpr hchar
   let _ : CommRing (harrisonCenter hd hu hf) := harrisonCenterCommRing hd hchar hf hnd
-  let fE : MvPolynomial σ k := linearSubst E.1 f
+  let fE : MvPolynomial σ k := linearSubst E.val f
   have hfE_ne : fE ≠ 0 := fun h0 ↦
     hE0 ((linearSubst_eq_zero_iff_of_isIdempotentElem hd hchar hf hnd hE).mp h0)
-  have hfE_hom : fE.IsHomogeneous d := hf.linearSubst E.1
+  have hfE_hom : fE.IsHomogeneous d := hf.linearSubst E.val
   rw [isIndecomposableForm_iff_not_isDecomposableForm hfE_ne hfE_hom]
   refine ⟨fun hind ↦ ?_, fun hprim hdec ↦ ?_⟩
   · by_contra hnot
@@ -243,8 +248,8 @@ theorem isIndecomposableForm_linearSubst_iff_isPrimitiveIdempotent {d : ℕ} (hd
       rw [sub_mul, hEF, hF_idem.eq, sub_self]
     have hE₁_ne : E₁ ≠ 0 := hF0
     have hE₂_ne : E₂ ≠ 0 := fun h0 ↦ hFE (sub_eq_zero.mp h0).symm
-    have hsum_pol : linearSubst E₁.1 f + linearSubst E₂.1 f = fE := by
-      refine eq_of_polarForm_eq hu ((hf.linearSubst E₁.1).add (hf.linearSubst E₂.1)) hfE_hom ?_
+    have hsum_pol : linearSubst E₁.val f + linearSubst E₂.val f = fE := by
+      refine eq_of_polarForm_eq hu ((hf.linearSubst E₁.val).add (hf.linearSubst E₂.val)) hfE_hom ?_
       ext v
       rw [polarForm_add, add_apply,
         polarForm_linearSubst_idempotent_eq_update hd hu hf hE₁_idem,
@@ -280,11 +285,11 @@ theorem isIndecomposableForm_linearSubst_iff_isPrimitiveIdempotent {d : ℕ} (hd
       · simp [Fin.sum_univ_three, E₁, E₂]
     obtain ⟨Q, s, hdisj, huniv, _, hvars⟩ :=
       exists_gl_partition_of_completeOrthogonalIdempotents hd hchar hf hcomp3
-    have hf₁_ne : linearSubst E₁.1 f ≠ 0 := fun h0 ↦
+    have hf₁_ne : linearSubst E₁.val f ≠ 0 := fun h0 ↦
       hE₁_ne ((linearSubst_eq_zero_iff_of_isIdempotentElem hd hchar hf hnd hE₁_idem).mp h0)
-    have hf₂_ne : linearSubst E₂.1 f ≠ 0 := fun h0 ↦
+    have hf₂_ne : linearSubst E₂.val f ≠ 0 := fun h0 ↦
       hE₂_ne ((linearSubst_eq_zero_iff_of_isIdempotentElem hd hchar hf hnd hE₂_idem).mp h0)
-    refine hind ⟨![linearSubst E₁.1 f, linearSubst E₂.1 f], ?_, ?_, ?_, Q,
+    refine hind ⟨![linearSubst E₁.val f, linearSubst E₂.val f], ?_, ?_, ?_, Q,
         ![s 0, s 1 ∪ s 2], ?_, ?_, ?_⟩
     · intro r; fin_cases r <;> assumption
     · intro r; fin_cases r <;> exact hf.linearSubst _
@@ -313,13 +318,13 @@ theorem isIndecomposableForm_linearSubst_iff_isPrimitiveIdempotent {d : ℕ} (hd
       · exact hvars 0
       · exact (hvars 1).trans Finset.subset_union_left
   · obtain ⟨g, hg_ne, hg_hom, hg_sum, Q, τ, hdisj, huniv, hvars⟩ := hdec
-    let fE' : MvPolynomial σ k := linearSubst Q.1 fE
-    have hfE'_eq : ∑ r : Fin 2, linearSubst Q.1 (g r) = fE' := by
+    let fE' : MvPolynomial σ k := linearSubst Q.val fE
+    have hfE'_eq : ∑ r : Fin 2, linearSubst Q.val (g r) = fE' := by
       simp only [fE', ← map_sum, hg_sum]
     have hmem_F : ∀ r : Fin 2,
-        projDiagMatrix k (τ r) ∈ harrisonCenter hd hu (hfE_hom.linearSubst Q.1) := fun r ↦
+        projDiagMatrix k (τ r) ∈ harrisonCenter hd hu (hfE_hom.linearSubst Q.val) := fun r ↦
       linearSubst_projDiagMatrix_mem_harrisonCenter hd hu τ hdisj
-        (fun a ↦ hvars a) hfE'_eq (hfE_hom.linearSubst Q.1) r
+        (fun a ↦ hvars a) hfE'_eq (hfE_hom.linearSubst Q.val) r
     let eqvQ := harrisonCenterLinearSubstGLEquiv hd hu Q hfE_hom
     let F : Fin 2 → harrisonCenter hd hu hfE_hom :=
       fun r ↦ eqvQ.symm ⟨projDiagMatrix k (τ r), hmem_F r⟩
@@ -329,28 +334,28 @@ theorem isIndecomposableForm_linearSubst_iff_isPrimitiveIdempotent {d : ℕ} (hd
         Subtype.ext (sum_projDiagMatrix_eq_one (R := k) hdisj huniv)⟩ :
           CompleteOrthogonalIdempotents (fun r ↦
             (⟨projDiagMatrix k (τ r), hmem_F r⟩ :
-              harrisonCenter hd hu (hfE_hom.linearSubst Q.1)))).map eqvQ.symm.toRingHom
-    have hF_sub : ∀ r : Fin 2, linearSubst (F r).1 fE = g r := by
+              harrisonCenter hd hu (hfE_hom.linearSubst Q.val)))).map eqvQ.symm.toRingHom
+    have hF_sub : ∀ r : Fin 2, linearSubst (F r).val fE = g r := by
       intro r
       apply (linearSubstGLEquiv Q).injective
-      have he_mat : (F r).1 = Q.1 * projDiagMatrix k (τ r) * (Q⁻¹).1 := rfl
-      have hJ_sub : linearSubst (projDiagMatrix k (τ r)) fE' = linearSubst Q.1 (g r) := by
+      have he_mat : (F r).val = Q.val * projDiagMatrix k (τ r) * (Q⁻¹).val := rfl
+      have hJ_sub : linearSubst (projDiagMatrix k (τ r)) fE' = linearSubst Q.val (g r) := by
         calc linearSubst (projDiagMatrix k (τ r)) fE'
-            = linearSubst (projDiagMatrix k (τ r)) (∑ b : Fin 2, linearSubst Q.1 (g b)) :=
+            = linearSubst (projDiagMatrix k (τ r)) (∑ b : Fin 2, linearSubst Q.val (g b)) :=
                 congrArg (linearSubst (projDiagMatrix k (τ r))) hfE'_eq.symm
-          _ = ∑ b : Fin 2, linearSubst (projDiagMatrix k (τ r)) (linearSubst Q.1 (g b)) :=
+          _ = ∑ b : Fin 2, linearSubst (projDiagMatrix k (τ r)) (linearSubst Q.val (g b)) :=
                 map_sum _ _ _
-          _ = linearSubst Q.1 (g r) := by
+          _ = linearSubst Q.val (g r) := by
                 rw [Finset.sum_eq_single r]
                 · exact (vars_subset_iff_linearSubst_projDiagMatrix_eq (τ r)
-                    (linearSubst Q.1 (g r))).mp (hvars r)
+                    (linearSubst Q.val (g r))).mp (hvars r)
                 · intro b _ hbr
                   exact linearSubst_projDiagMatrix_eq_zero_of_disjoint (by omega)
-                    ((hg_hom b).linearSubst Q.1) (Disjoint.mono_left (hvars b) (hdisj hbr))
+                    ((hg_hom b).linearSubst Q.val) (Disjoint.mono_left (hvars b) (hdisj hbr))
                 · exact fun hr ↦ False.elim (hr (Finset.mem_univ r))
-      calc linearSubstGLEquiv Q (linearSubst (F r).1 fE)
-          = linearSubst ((F r).1 * Q.1) fE := (linearSubst_mul_apply _ _ _).symm
-        _ = linearSubst (Q.1 * projDiagMatrix k (τ r)) fE := by
+      calc linearSubstGLEquiv Q (linearSubst (F r).val fE)
+          = linearSubst ((F r).val * Q.val) fE := (linearSubst_mul_apply _ _ _).symm
+        _ = linearSubst (Q.val * projDiagMatrix k (τ r)) fE := by
               rw [he_mat, Matrix.mul_assoc, Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel,
                 Units.val_one, Matrix.mul_one]
         _ = linearSubst (projDiagMatrix k (τ r)) fE' := linearSubst_mul_apply _ _ _
@@ -358,149 +363,155 @@ theorem isIndecomposableForm_linearSubst_iff_isPrimitiveIdempotent {d : ℕ} (hd
     let Θf := polarForm d hu f
     let ΘfE := polarForm d hu fE
     have hΘfE_upd : ∀ (s₀ : Fin d) (v : Fin d → (σ → k)),
-        ΘfE v = Θf (Function.update v s₀ (Matrix.toLin' E.1 (v s₀))) := by
+        ΘfE v = Θf (Function.update v s₀ (Matrix.mulVecLin E.val (v s₀))) := by
       intro s₀ v
       let hsymm_f := isSymmetric_polarForm d hu f
       let eAlg : Θf.harrisonCenter hd hsymm_f := harrisonCenterAlgEquiv hd hu hf E
       have heAlg : IsIdempotentElem eAlg := hE.map (harrisonCenterAlgEquiv hd hu hf).toRingHom
-      rw [show ΘfE = polarForm d hu (linearSubst E.1 f) from rfl,
+      rw [show ΘfE = polarForm d hu (linearSubst E.val f) from rfl,
         polarForm_linearSubst, MultilinearMap.compLinearMap_apply]
       exact MultilinearMap.apply_comp_idempotent_eq_update_slot heAlg s₀ v
-    have hE_rel : ∀ r : Fin 2, E.1 * (F r).1 * (1 - E.1) = 0 := by
+    have hE_rel : ∀ r : Fin 2, E.val * (F r).val * (1 - E.val) = 0 := by
       intro r
-      apply Matrix.toLinAlgEquiv'.injective
+      apply Matrix.mulVecLin_injective
       refine LinearMap.ext fun x ↦ ?_
-      have hrad : Matrix.toLin' (E.1 * (F r).1 * (1 - E.1)) x ∈ Θf.slotRadical ⟨0, by omega⟩ := by
+      have hrad :
+          Matrix.mulVecLin (E.val * (F r).val * (1 - E.val)) x ∈ Θf.slotRadical ⟨0, by omega⟩ := by
         rw [MultilinearMap.mem_slotRadical_iff_update]
         intro w
-        have hF_mem : Matrix.toLin' (F r).1 ∈
+        have hF_mem : Matrix.mulVecLin (F r).val ∈
             ΘfE.harrisonCenter hd (isSymmetric_polarForm d hu fE) :=
-          (mem_harrisonCenter_polarForm_iff hd hu hfE_hom (F r).1).mp (F r).2
+          (mem_harrisonCenter_polarForm_iff hd hu hfE_hom (F r).val).mp (F r).property
         have hmove := (MultilinearMap.mem_harrisonCenter_iff.mp hF_mem)
-          (Function.update w ⟨0, by omega⟩ (Matrix.toLin' (1 - E.1) x))
+          (Function.update w ⟨0, by omega⟩ (Matrix.mulVecLin (1 - E.val) x))
         have hs01 : (⟨0, by omega⟩ : Fin d) ≠ ⟨1, by omega⟩ := by simp
         have hlhs :
-            Function.update (Function.update w ⟨0, by omega⟩ (Matrix.toLin' (1 - E.1) x))
+            Function.update (Function.update w ⟨0, by omega⟩ (Matrix.mulVecLin (1 - E.val) x))
                 ⟨0, by omega⟩
-                (Matrix.toLin' (F r).1
-                  (Function.update w ⟨0, by omega⟩ (Matrix.toLin' (1 - E.1) x) ⟨0, by omega⟩)) =
-              Function.update w ⟨0, by omega⟩ (Matrix.toLin' ((F r).1 * (1 - E.1)) x) := by
-          simp [Matrix.toLin'_mul]
+                (Matrix.mulVecLin (F r).val
+                  (Function.update w ⟨0, by omega⟩ (Matrix.mulVecLin (1 - E.val) x)
+                    ⟨0, by omega⟩)) =
+              Function.update w ⟨0, by omega⟩ (Matrix.mulVecLin ((F r).val * (1 - E.val)) x) := by
+          simp [Matrix.mulVecLin_mul]
         have hrhs :
-            Function.update (Function.update w ⟨0, by omega⟩ (Matrix.toLin' (1 - E.1) x))
+            Function.update (Function.update w ⟨0, by omega⟩ (Matrix.mulVecLin (1 - E.val) x))
                 ⟨1, by omega⟩
-                (Matrix.toLin' (F r).1
-                  (Function.update w ⟨0, by omega⟩ (Matrix.toLin' (1 - E.1) x) ⟨1, by omega⟩)) =
+                (Matrix.mulVecLin (F r).val
+                  (Function.update w ⟨0, by omega⟩ (Matrix.mulVecLin (1 - E.val) x)
+                    ⟨1, by omega⟩)) =
               Function.update
-                (Function.update w ⟨1, by omega⟩ (Matrix.toLin' (F r).1 (w ⟨1, by omega⟩)))
-                ⟨0, by omega⟩ (Matrix.toLin' (1 - E.1) x) := by
+                (Function.update w ⟨1, by omega⟩ (Matrix.mulVecLin (F r).val (w ⟨1, by omega⟩)))
+                ⟨0, by omega⟩ (Matrix.mulVecLin (1 - E.val) x) := by
           rw [Function.update_of_ne hs01.symm, Function.update_comm hs01]
         have hmove2 :
-            ΘfE (Function.update w ⟨0, by omega⟩ (Matrix.toLin' ((F r).1 * (1 - E.1)) x)) = 0 := by
+            ΘfE (Function.update w ⟨0, by omega⟩
+              (Matrix.mulVecLin ((F r).val * (1 - E.val)) x)) = 0 := by
           rw [← hlhs, hmove, hrhs, hΘfE_upd ⟨0, by omega⟩]
-          have hlin0 : Matrix.toLin' E.1
+          have hlin0 : Matrix.mulVecLin E.val
               (Function.update
-                (Function.update w ⟨1, by omega⟩ (Matrix.toLin' (F r).1 (w ⟨1, by omega⟩)))
-                ⟨0, by omega⟩ (Matrix.toLin' (1 - E.1) x) ⟨0, by omega⟩) = 0 := by
-            rw [Function.update_self, ← LinearMap.comp_apply, ← Matrix.toLin'_mul, mul_sub,
-              mul_one, show E.1 * E.1 = E.1 from congrArg Subtype.val hE.eq, sub_self, map_zero,
-              LinearMap.zero_apply]
+                (Function.update w ⟨1, by omega⟩ (Matrix.mulVecLin (F r).val (w ⟨1, by omega⟩)))
+                ⟨0, by omega⟩ (Matrix.mulVecLin (1 - E.val) x) ⟨0, by omega⟩) = 0 := by
+            rw [Function.update_self, ← LinearMap.comp_apply, ← Matrix.mulVecLin_mul, mul_sub,
+              mul_one, show E.val * E.val = E.val from congrArg Subtype.val hE.eq, sub_self,
+              Matrix.mulVecLin_zero, LinearMap.zero_apply]
           rw [hlin0, Function.update_idem]
           exact Θf.map_coord_zero ⟨0, by omega⟩ (Function.update_self _ _ _)
         rw [← hmove2, hΘfE_upd ⟨0, by omega⟩]
-        simp [Matrix.toLin'_mul, Matrix.mul_assoc]
+        simp [Matrix.mulVecLin_mul, Matrix.mul_assoc]
       have hnd_pol := (isNondegenerateForm_iff_polarForm_isNondegenerate (by omega) hchar hf).mp hnd
       simpa using hnd_pol.eq_zero_of_mem_slotRadical hrad
-    have hE_mul_F : ∀ r : Fin 2, E.1 * (F r).1 = E.1 * (F r).1 * E.1 := fun r ↦ by
+    have hE_mul_F : ∀ r : Fin 2, E.val * (F r).val = E.val * (F r).val * E.val := fun r ↦ by
       have h := hE_rel r
       rw [Matrix.mul_sub, Matrix.mul_one, sub_eq_zero] at h
       exact h
-    have hmem_E' : ∀ r : Fin 2, E.1 * (F r).1 ∈ harrisonCenter hd hu hf := by
+    have hmem_E' : ∀ r : Fin 2, E.val * (F r).val ∈ harrisonCenter hd hu hf := by
       intro r
       rw [mem_harrisonCenter_iff, mem_harrisonCenter_polarForm_iff hd hu hf,
         MultilinearMap.mem_harrisonCenter_iff]
       intro v
-      have hF_mem : Matrix.toLin' (F r).1 ∈
+      have hF_mem : Matrix.mulVecLin (F r).val ∈
           ΘfE.harrisonCenter hd (isSymmetric_polarForm d hu fE) :=
-        (mem_harrisonCenter_polarForm_iff hd hu hfE_hom (F r).1).mp (F r).2
-      have hE_mem : Matrix.toLin' E.1 ∈ Θf.harrisonCenter hd (isSymmetric_polarForm d hu f) :=
-        (mem_harrisonCenter_polarForm_iff hd hu hf E.1).mp E.2
+        (mem_harrisonCenter_polarForm_iff hd hu hfE_hom (F r).val).mp (F r).property
+      have hE_mem : Matrix.mulVecLin E.val ∈ Θf.harrisonCenter hd (isSymmetric_polarForm d hu f) :=
+        (mem_harrisonCenter_polarForm_iff hd hu hf E.val).mp E.property
       have h1 :
-          Θf (Function.update v ⟨0, by omega⟩ (Matrix.toLin' (E.1 * (F r).1) (v ⟨0, by omega⟩))) =
+          Θf (Function.update v ⟨0, by omega⟩
+              (Matrix.mulVecLin (E.val * (F r).val) (v ⟨0, by omega⟩))) =
             ΘfE (Function.update v ⟨0, by omega⟩
-              (Matrix.toLin' (F r).1 (Matrix.toLin' E.1 (v ⟨0, by omega⟩)))) := by
+              (Matrix.mulVecLin (F r).val (Matrix.mulVecLin E.val (v ⟨0, by omega⟩)))) := by
         rw [hΘfE_upd ⟨0, by omega⟩, Function.update_self, Function.update_idem]
         congr 1; ext s; by_cases hs : s = ⟨0, by omega⟩
         · subst hs
-          simp only [Function.update_self, ← LinearMap.comp_apply, ← Matrix.toLin'_mul]
+          simp only [Function.update_self, ← LinearMap.comp_apply, ← Matrix.mulVecLin_mul]
           rw [hE_mul_F r, Matrix.mul_assoc]
         · simp [hs]
       have h2 :
           ΘfE (Function.update v ⟨0, by omega⟩
-              (Matrix.toLin' (F r).1 (Matrix.toLin' E.1 (v ⟨0, by omega⟩)))) =
+              (Matrix.mulVecLin (F r).val (Matrix.mulVecLin E.val (v ⟨0, by omega⟩)))) =
             ΘfE (Function.update
-              (Function.update v ⟨0, by omega⟩ (Matrix.toLin' E.1 (v ⟨0, by omega⟩)))
-              ⟨1, by omega⟩ (Matrix.toLin' (F r).1 (v ⟨1, by omega⟩))) := by
+              (Function.update v ⟨0, by omega⟩ (Matrix.mulVecLin E.val (v ⟨0, by omega⟩)))
+              ⟨1, by omega⟩ (Matrix.mulVecLin (F r).val (v ⟨1, by omega⟩))) := by
         have hm := (MultilinearMap.mem_harrisonCenter_iff.mp hF_mem)
-          (Function.update v ⟨0, by omega⟩ (Matrix.toLin' E.1 (v ⟨0, by omega⟩)))
+          (Function.update v ⟨0, by omega⟩ (Matrix.mulVecLin E.val (v ⟨0, by omega⟩)))
         have hs01 : (⟨0, by omega⟩ : Fin d) ≠ ⟨1, by omega⟩ := by simp
         simpa [Function.update_self, Function.update_idem, Function.update_of_ne hs01.symm] using hm
       have h3 :
           ΘfE (Function.update
-              (Function.update v ⟨0, by omega⟩ (Matrix.toLin' E.1 (v ⟨0, by omega⟩)))
-              ⟨1, by omega⟩ (Matrix.toLin' (F r).1 (v ⟨1, by omega⟩))) =
+              (Function.update v ⟨0, by omega⟩ (Matrix.mulVecLin E.val (v ⟨0, by omega⟩)))
+              ⟨1, by omega⟩ (Matrix.mulVecLin (F r).val (v ⟨1, by omega⟩))) =
             Θf (Function.update v ⟨1, by omega⟩
-              (Matrix.toLin' (E.1 * (F r).1) (v ⟨1, by omega⟩))) := by
+              (Matrix.mulVecLin (E.val * (F r).val) (v ⟨1, by omega⟩))) := by
         have hs01 : (⟨0, by omega⟩ : Fin d) ≠ ⟨1, by omega⟩ := by simp
         rw [hΘfE_upd ⟨0, by omega⟩, Function.update_of_ne hs01, Function.update_self]
-        have hE2 : Matrix.toLin' E.1 (Matrix.toLin' E.1 (v ⟨0, by omega⟩)) =
-            Matrix.toLin' E.1 (v ⟨0, by omega⟩) := by
-          rw [← LinearMap.comp_apply, ← Matrix.toLin'_mul,
-            show E.1 * E.1 = E.1 from congrArg Subtype.val hE.eq]
+        have hE2 : Matrix.mulVecLin E.val (Matrix.mulVecLin E.val (v ⟨0, by omega⟩)) =
+            Matrix.mulVecLin E.val (v ⟨0, by omega⟩) := by
+          rw [← LinearMap.comp_apply, ← Matrix.mulVecLin_mul,
+            show E.val * E.val = E.val from congrArg Subtype.val hE.eq]
         rw [hE2, Function.update_comm hs01.symm, Function.update_idem]
         have hmoveE :=
           MultilinearMap.apply_update_eq_apply_update hE_mem ⟨0, by omega⟩ ⟨1, by omega⟩
-            (Function.update v ⟨1, by omega⟩ (Matrix.toLin' (F r).1 (v ⟨1, by omega⟩)))
+            (Function.update v ⟨1, by omega⟩ (Matrix.mulVecLin (F r).val (v ⟨1, by omega⟩)))
         simpa [Function.update_idem, Function.update_of_ne hs01, Function.update_comm hs01,
-          Matrix.toLin'_mul] using hmoveE
+          Matrix.mulVecLin_mul] using hmoveE
       exact h1.trans (h2.trans h3)
-    let E' : Fin 2 → harrisonCenter hd hu hf := fun r ↦ ⟨E.1 * (F r).1, hmem_E' r⟩
+    let E' : Fin 2 → harrisonCenter hd hu hf := fun r ↦ ⟨E.val * (F r).val, hmem_E' r⟩
     have hE'_idem : ∀ r : Fin 2, IsIdempotentElem (E' r) := fun r ↦ Subtype.ext <| by
-      change (E.1 * (F r).1) * (E.1 * (F r).1) = E.1 * (F r).1
-      calc (E.1 * (F r).1) * (E.1 * (F r).1)
-          = ((E.1 * (F r).1) * E.1) * (F r).1 := (Matrix.mul_assoc _ _ _).symm
-        _ = (E.1 * (F r).1) * (F r).1 := by rw [← hE_mul_F r]
-        _ = E.1 * ((F r).1 * (F r).1) := Matrix.mul_assoc _ _ _
-        _ = E.1 * (F r).1 := by
-            rw [show (F r).1 * (F r).1 = (F r).1 from congrArg Subtype.val (hF_comp.idem r).eq]
+      change (E.val * (F r).val) * (E.val * (F r).val) = E.val * (F r).val
+      calc (E.val * (F r).val) * (E.val * (F r).val)
+          = ((E.val * (F r).val) * E.val) * (F r).val := (Matrix.mul_assoc _ _ _).symm
+        _ = (E.val * (F r).val) * (F r).val := by rw [← hE_mul_F r]
+        _ = E.val * ((F r).val * (F r).val) := Matrix.mul_assoc _ _ _
+        _ = E.val * (F r).val := by
+            rw [show (F r).val * (F r).val = (F r).val from
+              congrArg Subtype.val (hF_comp.idem r).eq]
     have hE'01 : E' 0 * E' 1 = 0 := Subtype.ext <| by
-      change (E.1 * (F 0).1) * (E.1 * (F 1).1) = 0
-      calc (E.1 * (F 0).1) * (E.1 * (F 1).1)
-          = ((E.1 * (F 0).1) * E.1) * (F 1).1 := (Matrix.mul_assoc _ _ _).symm
-        _ = E.1 * ((F 0).1 * (F 1).1) := by rw [← hE_mul_F 0, Matrix.mul_assoc]
+      change (E.val * (F 0).val) * (E.val * (F 1).val) = 0
+      calc (E.val * (F 0).val) * (E.val * (F 1).val)
+          = ((E.val * (F 0).val) * E.val) * (F 1).val := (Matrix.mul_assoc _ _ _).symm
+        _ = E.val * ((F 0).val * (F 1).val) := by rw [← hE_mul_F 0, Matrix.mul_assoc]
         _ = 0 := by
-          have ho : (F 0).1 * (F 1).1 = 0 := congrArg Subtype.val (hF_comp.ortho (by decide))
+          have ho : (F 0).val * (F 1).val = 0 := congrArg Subtype.val (hF_comp.ortho (by decide))
           rw [ho, Matrix.mul_zero]
     have hE'10 : E' 1 * E' 0 = 0 := Subtype.ext <| by
-      change (E.1 * (F 1).1) * (E.1 * (F 0).1) = 0
-      calc (E.1 * (F 1).1) * (E.1 * (F 0).1)
-          = ((E.1 * (F 1).1) * E.1) * (F 0).1 := (Matrix.mul_assoc _ _ _).symm
-        _ = E.1 * ((F 1).1 * (F 0).1) := by rw [← hE_mul_F 1, Matrix.mul_assoc]
+      change (E.val * (F 1).val) * (E.val * (F 0).val) = 0
+      calc (E.val * (F 1).val) * (E.val * (F 0).val)
+          = ((E.val * (F 1).val) * E.val) * (F 0).val := (Matrix.mul_assoc _ _ _).symm
+        _ = E.val * ((F 1).val * (F 0).val) := by rw [← hE_mul_F 1, Matrix.mul_assoc]
         _ = 0 := by
-          have ho : (F 1).1 * (F 0).1 = 0 := congrArg Subtype.val (hF_comp.ortho (by decide))
+          have ho : (F 1).val * (F 0).val = 0 := congrArg Subtype.val (hF_comp.ortho (by decide))
           rw [ho, Matrix.mul_zero]
     have hE'_sum : E' 0 + E' 1 = E := Subtype.ext <| by
-      change E.1 * (F 0).1 + E.1 * (F 1).1 = E.1
-      have hc : (F 0).1 + (F 1).1 = 1 := by
+      change E.val * (F 0).val + E.val * (F 1).val = E.val
+      have hc : (F 0).val + (F 1).val = 1 := by
         simpa [Fin.sum_univ_two] using congrArg Subtype.val hF_comp.complete
       rw [← Matrix.mul_add, hc, Matrix.mul_one]
     have hE'_ne : ∀ r : Fin 2, E' r ≠ 0 := fun r hr0 ↦ by
       have hsub := hF_sub r
-      rw [← linearSubst_mul_apply, show E.1 * (F r).1 = (E' r).1 from rfl, hr0] at hsub
+      rw [← linearSubst_mul_apply, show E.val * (F r).val = (E' r).val from rfl, hr0] at hsub
       have hz : linearSubst (0 : Matrix σ σ k) f = 0 := by
-        rw [← zero_smul k (1 : Matrix σ σ k)]
-        simpa using (hf.linearSubst_smul (0 : k) (1 : Matrix σ σ k)).trans
-          (by rw [zero_pow (by omega), zero_smul])
+        rw [linearSubst_zero]
+        change C (constantCoeff f) = 0
+        rw [hf.constantCoeff_eq_zero (by omega), map_zero]
       exact hg_ne r (hsub.symm.trans hz)
     have hsplit := hprim.eq_zero_or_eq_zero_of_add (hE'_idem 0) (hE'_idem 1) hE'01 hE'10 hE'_sum
     rcases hsplit with h0 | h0
@@ -528,8 +539,8 @@ theorem exists_isDirectSumDecomp_isIndecomposableForm {d : ℕ} (hd : 3 ≤ d)
   have he_ne : ∀ i : Fin m, e i ≠ 0 := fun i ↦ (he_prim i).ne_zero
   let eqv := directSumDecompEquivCompleteOrthogonalIdempotents (Fin m) hd hchar hf hnd
   let g := eqv ⟨e, he_comp, he_ne⟩
-  refine ⟨m, g.1, g.2, fun i ↦ ?_⟩
-  rw [show (g.1 : Fin m → MvPolynomial σ k) i = linearSubst (e i).1 f from
+  refine ⟨m, g.val, g.property, fun i ↦ ?_⟩
+  rw [show (g.val : Fin m → MvPolynomial σ k) i = linearSubst (e i).val f from
     congrFun (coe_directSumDecompEquivCompleteOrthogonalIdempotents_apply (Fin m) hd hchar hf hnd
       ⟨e, he_comp, he_ne⟩) i]
   exact (isIndecomposableForm_linearSubst_iff_isPrimitiveIdempotent hd hchar hf hnd

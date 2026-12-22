@@ -58,6 +58,11 @@ determinant positivity, and independent realization on atomless standard Borel p
   `ProbabilityTheory.isTruncatedHamburgerMoment_iff_exists_fin_posSemidef`.
 - `ProbabilityTheory.exists_indepFun_memLp_of_isTruncatedHamburgerMoment`,
   `ProbabilityTheory.exists_truncatedHamburger_witness`.
+
+## References
+
+* Sofia de la Cerda, *A Characterization of the Cumulants as Continuous Moment-Based
+  Statistics*, arXiv:2606.29615 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,23 +77,24 @@ namespace MeasureTheory
 /-- Lower-triangular binomial-factorial matrix `L` of size `N × N` over a commutative ring `R`,
 with `(i, m)`-entry `(i.choose m) ^ 2 * (i - m)!`. -/
 def factorialHankelL (N : ℕ) (R : Type*) [CommRing R] : Matrix (Fin N) (Fin N) R :=
-  Matrix.of fun i m ↦ ((i.1.choose m.1) ^ 2 * (i.1 - m.1).factorial : R)
+  Matrix.of fun i m ↦ ((i.val.choose m.val) ^ 2 * (i.val - m.val).factorial : R)
 
 /-- Definitional unfolding of `MeasureTheory.factorialHankelL`. -/
 lemma factorialHankelL_def (N : ℕ) (R : Type*) [CommRing R] :
     factorialHankelL N R =
-      Matrix.of fun (i m : Fin N) ↦ ((i.1.choose m.1) ^ 2 * (i.1 - m.1).factorial : R) := rfl
+      Matrix.of fun (i m : Fin N) ↦ ((i.val.choose m.val) ^ 2 * (i.val -
+          m.val).factorial : R) := rfl
 
 /-- The `(i, m)`-entry of `factorialHankelL N R` is `(i.choose m) ^ 2 * (i - m)!`. -/
 @[simp, grind =]
 theorem factorialHankelL_apply {N : ℕ} {R : Type*} [CommRing R] (i m : Fin N) :
-    factorialHankelL N R i m = ((i.1.choose m.1) ^ 2 * (i.1 - m.1).factorial : R) := rfl
+    factorialHankelL N R i m = ((i.val.choose m.val) ^ 2 * (i.val - m.val).factorial : R) := rfl
 
 /-- The binomial-factorial factor `factorialHankelL N R` is lower triangular. -/
 theorem isLowerTriangular_factorialHankelL (N : ℕ) (R : Type*) [CommRing R] :
     (factorialHankelL N R).IsLowerTriangular := by
   intro i m him
-  have hlt : i.1 < m.1 := Fin.lt_def.mp him
+  have hlt : i.val < m.val := Fin.lt_def.mp him
   simp [factorialHankelL_apply, Nat.choose_eq_zero_of_lt hlt]
 
 /-- Every diagonal entry of `factorialHankelL N R` equals `1`, hence its determinant is `1`. -/
@@ -117,41 +123,41 @@ private lemma nat_factorial_term_eq (i j m : ℕ) :
   · simp [Nat.choose_eq_zero_of_lt hmi]
 
 private lemma sum_choose_mul_choose_eq {N : ℕ} (i j : Fin N) :
-    ∑ m : Fin N, i.1.choose m.1 * j.1.choose m.1 = (i.1 + j.1).choose i.1 := by
-  rw [Fin.sum_univ_eq_sum_range (fun m ↦ i.1.choose m * j.1.choose m) N]
-  have hsub : Finset.range (i.1 + 1) ⊆ Finset.range N := Finset.range_mono i.isLt
+    ∑ m : Fin N, i.val.choose m.val * j.val.choose m.val = (i.val + j.val).choose i.val := by
+  rw [Fin.sum_univ_eq_sum_range (fun m ↦ i.val.choose m * j.val.choose m) N]
+  have hsub : Finset.range (i.val + 1) ⊆ Finset.range N := Finset.range_mono i.isLt
   rw [← Finset.sum_subset hsub fun m _ hm ↦ by
     rw [Finset.mem_range, not_lt] at hm
     rw [Nat.choose_eq_zero_of_lt hm, zero_mul]]
-  have hsymm : ∑ m ∈ Finset.range (i.1 + 1), i.1.choose m * j.1.choose m =
-      ∑ m ∈ Finset.range (i.1 + 1), j.1.choose m * i.1.choose (i.1 - m) := by
+  have hsymm : ∑ m ∈ Finset.range (i.val + 1), i.val.choose m * j.val.choose m =
+      ∑ m ∈ Finset.range (i.val + 1), j.val.choose m * i.val.choose (i.val - m) := by
     refine Finset.sum_congr rfl fun m hm ↦ ?_
     rw [Finset.mem_range, Nat.lt_succ_iff] at hm
     rw [Nat.choose_symm hm, mul_comm]
   rw [hsymm]
   symm
-  rw [Nat.add_comm i.1 j.1, Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  rw [Nat.add_comm i.val j.val, Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
 
 /-- **Congruence factorization of the factorial Hankel matrix** over any commutative ring `R`:
 `((i + j)!)_{i, j < N} = L * diag((m!)^2) * Lᵀ` with `L = factorialHankelL N R`. -/
 theorem factorialHankel_eq_mul_diagonal_mul_transpose (N : ℕ) (R : Type*) [CommRing R] :
-    Matrix.of (fun i j : Fin N ↦ ((i.1 + j.1).factorial : R)) =
-      factorialHankelL N R * Matrix.diagonal (fun m : Fin N ↦ (m.1.factorial : R) ^ 2) *
+    Matrix.of (fun i j : Fin N ↦ ((i.val + j.val).factorial : R)) =
+      factorialHankelL N R * Matrix.diagonal (fun m : Fin N ↦ (m.val.factorial : R) ^ 2) *
         (factorialHankelL N R)ᵀ := by
   ext i j
   rw [Matrix.mul_apply]
   simp only [Matrix.of_apply, Matrix.mul_diagonal, Matrix.transpose_apply,
     factorialHankelL_apply]
-  have hnat : ∑ m : Fin N, (((i.1.choose m.1) ^ 2 * (i.1 - m.1).factorial) *
-      (m.1.factorial ^ 2) * ((j.1.choose m.1) ^ 2 * (j.1 - m.1).factorial)) =
-      (i.1 + j.1).factorial := by
+  have hnat : ∑ m : Fin N, (((i.val.choose m.val) ^ 2 * (i.val - m.val).factorial) *
+      (m.val.factorial ^ 2) * ((j.val.choose m.val) ^ 2 * (j.val - m.val).factorial)) =
+      (i.val + j.val).factorial := by
     simp_rw [nat_factorial_term_eq, ← Finset.mul_sum, sum_choose_mul_choose_eq]
-    have hmul := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right i.1 j.1)
+    have hmul := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right i.val j.val)
     rw [Nat.add_sub_cancel_left] at hmul
     calc
-      i.1.factorial * j.1.factorial * (i.1 + j.1).choose i.1
-        = (i.1 + j.1).choose i.1 * i.1.factorial * j.1.factorial := by ring
-      _ = (i.1 + j.1).factorial := hmul
+      i.val.factorial * j.val.factorial * (i.val + j.val).choose i.val
+        = (i.val + j.val).choose i.val * i.val.factorial * j.val.factorial := by ring
+      _ = (i.val + j.val).factorial := hmul
   have hcast := congrArg (Nat.cast : ℕ → R) hnat
   push_cast at hcast
   exact hcast.symm
@@ -159,8 +165,8 @@ theorem factorialHankel_eq_mul_diagonal_mul_transpose (N : ℕ) (R : Type*) [Com
 /-- **Determinant of the factorial Hankel matrix** over any commutative ring `R`:
 `det ((i + j)!)_{i, j < N} = ∏ m < N, (m!) ^ 2`. -/
 theorem det_factorialHankel (N : ℕ) (R : Type*) [CommRing R] :
-    (Matrix.of (fun i j : Fin N ↦ ((i.1 + j.1).factorial : R))).det =
-      ∏ m : Fin N, (m.1.factorial : R) ^ 2 := by
+    (Matrix.of (fun i j : Fin N ↦ ((i.val + j.val).factorial : R))).det =
+      ∏ m : Fin N, (m.val.factorial : R) ^ 2 := by
   rw [factorialHankel_eq_mul_diagonal_mul_transpose N R, Matrix.det_mul, Matrix.det_mul,
     Matrix.det_transpose, det_factorialHankelL, Matrix.det_diagonal, one_mul, mul_one]
 
@@ -168,7 +174,7 @@ theorem det_factorialHankel (N : ℕ) (R : Type*) [CommRing R] :
 `H_N((ℓ!)) = L * diag((m!)^2) * Lᵀ`. -/
 theorem hankelMatrix_factorial_eq_mul_diagonal_mul_transpose (N : ℕ) :
     hankelMatrix (fun ℓ ↦ (ℓ.factorial : ℝ)) N =
-      factorialHankelL N ℝ * Matrix.diagonal (fun m : Fin N ↦ (m.1.factorial : ℝ) ^ 2) *
+      factorialHankelL N ℝ * Matrix.diagonal (fun m : Fin N ↦ (m.val.factorial : ℝ) ^ 2) *
         (factorialHankelL N ℝ)ᵀ :=
   factorialHankel_eq_mul_diagonal_mul_transpose N ℝ
 
@@ -176,7 +182,7 @@ theorem hankelMatrix_factorial_eq_mul_diagonal_mul_transpose (N : ℕ) :
 `det H_N((ℓ!)) = ∏ m : Fin N, (m!) ^ 2`. -/
 theorem det_hankelMatrix_factorial (N : ℕ) :
     (hankelMatrix (fun ℓ ↦ (ℓ.factorial : ℝ)) N).det =
-      ∏ m : Fin N, (m.1.factorial : ℝ) ^ 2 :=
+      ∏ m : Fin N, (m.val.factorial : ℝ) ^ 2 :=
   det_factorialHankel N ℝ
 
 /-- Congruence lemma: `hankelMatrix s N` depends only on `s 0, ..., s (2 * N - 2)`. -/
@@ -201,7 +207,7 @@ theorem posDef_hankelMatrix_factorial (N : ℕ) :
   intro p hp
   rw [Matrix.leadingPrincipalMinor_def, leadingPrincipalSubmatrix_hankelMatrix _ hp,
     det_hankelMatrix_factorial p]
-  exact Finset.prod_pos fun m _ ↦ sq_pos_of_pos (Nat.cast_pos.mpr (Nat.factorial_pos m.1))
+  exact Finset.prod_pos fun m _ ↦ sq_pos_of_pos (Nat.cast_pos.mpr (Nat.factorial_pos m.val))
 
 end MeasureTheory
 
@@ -237,7 +243,7 @@ theorem isTruncatedHamburgerMoment_iff {n : ℕ} {x : ℕ → ℝ} :
 `Measure.dirac 0`). -/
 theorem isTruncatedHamburgerMoment_zero (x : ℕ → ℝ) : IsTruncatedHamburgerMoment 0 x :=
   ⟨Measure.dirac 0, inferInstance,
-    by simp [memLp_zero_iff_aestronglyMeasurable.mpr aestronglyMeasurable_id],
+    memLp_dirac (by simp),
     fun _ h1 h0 ↦ absurd (h1.trans h0) (by decide)⟩
 
 /-- Monotonicity of truncated Hamburger moment sequences in the truncation order. -/
@@ -261,18 +267,18 @@ theorem integrable_pow_of_memLp {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Mea
     exact hnorm.mono' hmeas (Filter.Eventually.of_forall fun ω ↦ by simp [norm_pow])
 
 private lemma moment_curve_interior_nonempty (n : ℕ) :
-    let γ : ℝ → (Fin n → ℝ) := fun t i ↦ t ^ (i.1 + 1)
+    let γ : ℝ → (Fin n → ℝ) := fun t i ↦ t ^ (i.val + 1)
     (interior (convexHull ℝ (Set.range γ))).Nonempty := by
   intro γ
-  let M : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j ↦ ((j.1 : ℝ) + 1) ^ (i.1 + 1)
-  have hMT : Mᵀ = Matrix.diagonal (fun j : Fin n ↦ (j.1 : ℝ) + 1) *
-      Matrix.vandermonde (fun j : Fin n ↦ (j.1 : ℝ) + 1) := by
+  let M : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j ↦ ((j.val : ℝ) + 1) ^ (i.val + 1)
+  have hMT : Mᵀ = Matrix.diagonal (fun j : Fin n ↦ (j.val : ℝ) + 1) *
+      Matrix.vandermonde (fun j : Fin n ↦ (j.val : ℝ) + 1) := by
     ext j i
     simp only [Matrix.transpose_apply, M, Matrix.of_apply, Matrix.diagonal_mul,
       Matrix.vandermonde_apply, pow_succ']
-  have hinj : Function.Injective (fun j : Fin n ↦ (j.1 : ℝ) + 1) := by
+  have hinj : Function.Injective (fun j : Fin n ↦ (j.val : ℝ) + 1) := by
     intro a b hab
-    have hab' : (a.1 : ℝ) = (b.1 : ℝ) := by linarith
+    have hab' : (a.val : ℝ) = (b.val : ℝ) := by linarith
     exact Fin.ext (Nat.cast_injective hab')
   have hM_det : M.det ≠ 0 := by
     rw [← Matrix.det_transpose, hMT, Matrix.det_mul, Matrix.det_diagonal]
@@ -310,7 +316,7 @@ private lemma moment_curve_interior_nonempty (n : ℕ) :
     rintro y ⟨c, hc, rfl⟩
     let w : Option (Fin n) → ℝ := fun o ↦ o.elim (1 - ∑ j : Fin n, c j) c
     let z : Option (Fin n) → (Fin n → ℝ) :=
-      fun o ↦ o.elim (γ 0) (fun j ↦ γ ((j.1 : ℝ) + 1))
+      fun o ↦ o.elim (γ 0) (fun j ↦ γ ((j.val : ℝ) + 1))
     refine mem_convexHull_of_exists_fintype w z ?_ ?_ ?_ ?_
     · rintro (_ | j)
       · exact sub_nonneg.mpr hc.2.le
@@ -319,14 +325,14 @@ private lemma moment_curve_interior_nonempty (n : ℕ) :
       ring
     · rintro (_ | j)
       · exact ⟨0, rfl⟩
-      · exact ⟨(j.1 : ℝ) + 1, rfl⟩
+      · exact ⟨(j.val : ℝ) + 1, rfl⟩
     · have hγ0 : γ 0 = 0 := by
         ext i
-        simp [γ, zero_pow (Nat.succ_ne_zero i.1)]
+        simp [γ, zero_pow (Nat.succ_ne_zero i.val)]
       simp only [Fintype.sum_option, Option.elim_none, Option.elim_some, w, z, hγ0, smul_zero,
         zero_add]
       ext i
-      change (∑ j : Fin n, c j • γ ((j.1 : ℝ) + 1)) i = M.mulVec c i
+      change (∑ j : Fin n, c j • γ ((j.val : ℝ) + 1)) i = M.mulVec c i
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, γ, Matrix.mulVec, dotProduct,
         M, Matrix.of_apply]
       exact Finset.sum_congr rfl fun j _ ↦ by ring
@@ -364,9 +370,9 @@ theorem exists_finset_supported_probabilityMeasure_of_isTruncatedHamburgerMoment
     rw [Measure.dirac_apply' _ (Finset.measurableSet _).compl]
     simp
   · obtain ⟨μ, hμ_prob, hμ_mem, hμ_mom⟩ := hx
-    let γ : ℝ → (Fin n → ℝ) := fun t i ↦ t ^ (i.1 + 1)
+    let γ : ℝ → (Fin n → ℝ) := fun t i ↦ t ^ (i.val + 1)
     let C : Set (Fin n → ℝ) := convexHull ℝ (Set.range γ)
-    let v : Fin n → ℝ := fun i ↦ x (i.1 + 1)
+    let v : Fin n → ℝ := fun i ↦ x (i.val + 1)
     have hC_int : (interior C).Nonempty := moment_curve_interior_nonempty n
     by_cases hv : v ∈ interior C
     · obtain ⟨ι, _, w, z, hw₀, hw₁, hz, hcomb⟩ :=
@@ -394,7 +400,7 @@ theorem exists_finset_supported_probabilityMeasure_of_isTruncatedHamburgerMoment
       have hcreal : ∀ i, (c i).toReal = w i := fun i ↦ ENNReal.toReal_ofReal (hw₀ i)
       simp_rw [hcreal, smul_eq_mul]
       let idx : Fin n := ⟨ℓ - 1, by omega⟩
-      have hidx : idx.1 + 1 = ℓ := by dsimp [idx]; omega
+      have hidx : idx.val + 1 = ℓ := by dsimp [idx]; omega
       have hcoord := congrFun hcomb idx
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hcoord
       rw [← hidx]
@@ -428,16 +434,16 @@ theorem exists_finset_supported_probabilityMeasure_of_isTruncatedHamburgerMoment
         conv_lhs => rw [hw]
         simp [map_sum, map_smul, α, hall]
       obtain ⟨i₀, hi₀⟩ := hα_ne
-      let P : ℝ[X] := Polynomial.C (L v) - ∑ i : Fin n, Polynomial.C (α i) * X ^ (i.1 + 1)
+      let P : ℝ[X] := Polynomial.C (L v) - ∑ i : Fin n, Polynomial.C (α i) * X ^ (i.val + 1)
       have hP_ne : P ≠ 0 := by
         intro h0
-        have hcoeff := congrArg (fun Q : ℝ[X] ↦ Q.coeff (i₀.1 + 1)) h0
-        have hC0 : (Polynomial.C (L v)).coeff (i₀.1 + 1) = 0 :=
+        have hcoeff := congrArg (fun Q : ℝ[X] ↦ Q.coeff (i₀.val + 1)) h0
+        have hC0 : (Polynomial.C (L v)).coeff (i₀.val + 1) = 0 :=
           Polynomial.coeff_C_of_ne_zero (Nat.succ_ne_zero _)
-        have hsum : (∑ i : Fin n, Polynomial.C (α i) * X ^ (i.1 + 1)).coeff (i₀.1 + 1) =
+        have hsum : (∑ i : Fin n, Polynomial.C (α i) * X ^ (i.val + 1)).coeff (i₀.val + 1) =
             α i₀ := by
-          change (Polynomial.lcoeff ℝ (i₀.1 + 1))
-            (∑ i : Fin n, Polynomial.C (α i) * X ^ (i.1 + 1)) = α i₀
+          change (Polynomial.lcoeff ℝ (i₀.val + 1))
+            (∑ i : Fin n, Polynomial.C (α i) * X ^ (i.val + 1)) = α i₀
           rw [map_sum]
           rw [Finset.sum_eq_single i₀]
           · simp
@@ -456,37 +462,37 @@ theorem exists_finset_supported_probabilityMeasure_of_isTruncatedHamburgerMoment
         conv_lhs => rw [hw]
         simp only [map_sum, map_smul, smul_eq_mul, α]
         exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
-      have hP_eval : ∀ t : ℝ, P.eval t = L v - ∑ i : Fin n, α i * t ^ (i.1 + 1) := by
+      have hP_eval : ∀ t : ℝ, P.eval t = L v - ∑ i : Fin n, α i * t ^ (i.val + 1) := by
         intro t
-        have hsum : (∑ i : Fin n, Polynomial.C (α i) * X ^ (i.1 + 1)).eval t =
-            ∑ i : Fin n, α i * t ^ (i.1 + 1) := by
+        have hsum : (∑ i : Fin n, Polynomial.C (α i) * X ^ (i.val + 1)).eval t =
+            ∑ i : Fin n, α i * t ^ (i.val + 1) := by
           change (Polynomial.evalRingHom t)
-            (∑ i : Fin n, Polynomial.C (α i) * X ^ (i.1 + 1)) = _
+            (∑ i : Fin n, Polynomial.C (α i) * X ^ (i.val + 1)) = _
           rw [map_sum]
           simp
         simp only [P, eval_sub, eval_C, hsum]
       have hP_nonneg : ∀ t : ℝ, 0 ≤ P.eval t := by
         intro t
         rw [hP_eval t]
-        have hLt : L (γ t) = ∑ i : Fin n, α i * t ^ (i.1 + 1) := hL_eval (γ t)
+        have hLt : L (γ t) = ∑ i : Fin n, α i * t ^ (i.val + 1) := hL_eval (γ t)
         rw [← hLt]
         exact sub_nonneg.mpr (hL_le (γ t) (subset_convexHull ℝ (Set.range γ) ⟨t, rfl⟩))
-      have hsum_int : Integrable (fun t : ℝ ↦ ∑ i : Fin n, α i * t ^ (i.1 + 1)) μ :=
+      have hsum_int : Integrable (fun t : ℝ ↦ ∑ i : Fin n, α i * t ^ (i.val + 1)) μ :=
         integrable_finsetSum _ fun i _ ↦
           (integrable_pow_of_memLp hμ_mem (by omega)).const_mul (α i)
       have hP_int : Integrable (fun t : ℝ ↦ P.eval t) μ := by
-        rw [show (fun t : ℝ ↦ P.eval t) = fun t ↦ L v - ∑ i : Fin n, α i * t ^ (i.1 + 1) from
+        rw [show (fun t : ℝ ↦ P.eval t) = fun t ↦ L v - ∑ i : Fin n, α i * t ^ (i.val + 1) from
           funext hP_eval]
         exact (integrable_const (L v)).sub hsum_int
       have hP_int_zero : ∫ t : ℝ, P.eval t ∂μ = 0 := by
-        rw [show (fun t : ℝ ↦ P.eval t) = fun t ↦ L v - ∑ i : Fin n, α i * t ^ (i.1 + 1) from
+        rw [show (fun t : ℝ ↦ P.eval t) = fun t ↦ L v - ∑ i : Fin n, α i * t ^ (i.val + 1) from
           funext hP_eval]
         rw [integral_sub (integrable_const (L v)) hsum_int, integral_const, probReal_univ,
           smul_eq_mul, one_mul, integral_finsetSum Finset.univ
-            (f := fun i t ↦ α i * t ^ (i.1 + 1)) fun i _ ↦
+            (f := fun i t ↦ α i * t ^ (i.val + 1)) fun i _ ↦
               (integrable_pow_of_memLp hμ_mem (by omega)).const_mul (α i)]
-        have hterm : ∀ i : Fin n, ∫ t : ℝ, α i * t ^ (i.1 + 1) ∂μ = α i * v i := fun i ↦ by
-          rw [integral_const_mul, hμ_mom (i.1 + 1) (by omega) (by omega)]
+        have hterm : ∀ i : Fin n, ∫ t : ℝ, α i * t ^ (i.val + 1) ∂μ = α i * v i := fun i ↦ by
+          rw [integral_const_mul, hμ_mom (i.val + 1) (by omega) (by omega)]
         simp_rw [hterm, ← hL_eval v, sub_self]
       have hae_root : ∀ᵐ t ∂μ, P.eval t = 0 :=
         (integral_eq_zero_iff_of_nonneg hP_nonneg hP_int).mp hP_int_zero
@@ -518,7 +524,7 @@ private noncomputable def extendHankelSeq (N : ℕ) (s : ℕ → ℝ) (m : ℕ) 
     let k := m / 2
     let prev := fun ℓ ↦ if _hℓ : ℓ < m then extendHankelSeq N s ℓ else 0
     let Hk := hankelMatrix prev k
-    let u : Fin k → ℝ := fun i ↦ prev (i.1 + k)
+    let u : Fin k → ℝ := fun i ↦ prev (i.val + k)
     1 + u ⬝ᵥ (Hk⁻¹ *ᵥ u)
 termination_by m
 decreasing_by omega
@@ -530,7 +536,7 @@ private lemma extendHankelSeq_le {N : ℕ} (s : ℕ → ℝ) {m : ℕ} (hm : m �
 private lemma extendHankelSeq_two_mul {N k : ℕ} (s : ℕ → ℝ) (hN : 2 ≤ N) (hk : N ≤ k) :
     let s' := extendHankelSeq N s
     let Hk := hankelMatrix s' k
-    let u : Fin k → ℝ := fun i ↦ s' (i.1 + k)
+    let u : Fin k → ℝ := fun i ↦ s' (i.val + k)
     s' (2 * k) = 1 + u ⬝ᵥ (Hk⁻¹ *ᵥ u) := by
   have hm : ¬ 2 * k ≤ 2 * N - 2 := by omega
   have hodd : ¬ (2 * k) % 2 = 1 := by omega
@@ -539,14 +545,14 @@ private lemma extendHankelSeq_two_mul {N k : ℕ} (s : ℕ → ℝ) (hN : 2 ≤ 
   have hdiv : 2 * k / 2 = k := by omega
   have h_gen : ∀ m : ℕ, k = m →
       (1 + (fun i : Fin m ↦
-          if _h : i.1 + m < 2 * k then extendHankelSeq N s (i.1 + m) else 0) ⬝ᵥ
+          if _h : i.val + m < 2 * k then extendHankelSeq N s (i.val + m) else 0) ⬝ᵥ
         ((hankelMatrix
           (fun ℓ ↦ if _hℓ : ℓ < 2 * k then extendHankelSeq N s ℓ else 0) m)⁻¹ *ᵥ
           fun i : Fin m ↦
-            if _h : i.1 + m < 2 * k then extendHankelSeq N s (i.1 + m) else 0)) =
-      1 + (fun i : Fin k ↦ extendHankelSeq N s (i.1 + k)) ⬝ᵥ
+            if _h : i.val + m < 2 * k then extendHankelSeq N s (i.val + m) else 0)) =
+      1 + (fun i : Fin k ↦ extendHankelSeq N s (i.val + k)) ⬝ᵥ
         ((hankelMatrix (extendHankelSeq N s) k)⁻¹ *ᵥ
-          (fun i : Fin k ↦ extendHankelSeq N s (i.1 + k))) := by
+          (fun i : Fin k ↦ extendHankelSeq N s (i.val + k))) := by
     rintro _ rfl
     have hHk :
         hankelMatrix (fun ℓ ↦ if _hℓ : ℓ < 2 * k then extendHankelSeq N s ℓ else 0) k =
@@ -555,8 +561,8 @@ private lemma extendHankelSeq_two_mul {N k : ℕ} (s : ℕ → ℝ) (hN : 2 ≤ 
       simp only [hankelMatrix_apply]
       exact dite_eq_left (by have := i.isLt; have := j.isLt; omega)
     have hu :
-        (fun i : Fin k ↦ if _h : i.1 + k < 2 * k then extendHankelSeq N s (i.1 + k) else 0) =
-          fun i : Fin k ↦ extendHankelSeq N s (i.1 + k) := by
+        (fun i : Fin k ↦ if _h : i.val + k < 2 * k then extendHankelSeq N s (i.val + k) else 0) =
+          fun i : Fin k ↦ extendHankelSeq N s (i.val + k) := by
       ext i
       exact dite_eq_left (by have := i.isLt; omega)
     rw [hHk, hu]
@@ -564,7 +570,7 @@ private lemma extendHankelSeq_two_mul {N k : ℕ} (s : ℕ → ℝ) (hN : 2 ≤ 
 
 private lemma hankelMatrix_succ_submatrix_finSumUnitEquiv (s : ℕ → ℝ) (k : ℕ) :
     (hankelMatrix s (k + 1)).submatrix (TauCeti.finSumUnitEquiv k) (TauCeti.finSumUnitEquiv k) =
-      Matrix.blockBorder (hankelMatrix s k) (fun i : Fin k ↦ s (i.1 + k)) (s (2 * k)) := by
+      Matrix.blockBorder (hankelMatrix s k) (fun i : Fin k ↦ s (i.val + k)) (s (2 * k)) := by
   ext (i | i) (j | j) <;>
     simp [Matrix.blockBorder_apply_inl_inl, Matrix.blockBorder_apply_inl_inr,
       Matrix.blockBorder_apply_inr_inl, Matrix.blockBorder_apply_inr_inr,
@@ -588,7 +594,7 @@ private lemma posDef_extendHankelSeq {N : ℕ} {s : ℕ → ℝ} (hN : 2 ≤ N)
       dsimp only at hschur
       have hblk_pd :
           (Matrix.blockBorder (hankelMatrix (extendHankelSeq N s) k)
-            (fun i : Fin k ↦ extendHankelSeq N s (i.1 + k))
+            (fun i : Fin k ↦ extendHankelSeq N s (i.val + k))
             (extendHankelSeq N s (2 * k))).PosDef := by
         rw [hschur, Matrix.posDef_blockBorder_schur_iff]
         exact ⟨ih, zero_lt_one⟩
@@ -606,10 +612,10 @@ private lemma posDef_extendHankelSeq {N : ℕ} {s : ℕ → ℝ} (hN : 2 ≤ N)
 private lemma momentLinearMap_mul_eq_dotProduct_hankelMatrix (s : ℕ → ℝ) (N : ℕ)
     (p q : Fin N → ℝ) :
     momentLinearMap s
-      ((∑ i : Fin N, C (p i) * X ^ i.1) * (∑ j : Fin N, C (q j) * X ^ j.1)) =
+      ((∑ i : Fin N, C (p i) * X ^ i.val) * (∑ j : Fin N, C (q j) * X ^ j.val)) =
       p ⬝ᵥ (hankelMatrix s N *ᵥ q) := by
-  have hprod : (∑ i : Fin N, C (p i) * X ^ i.1) * (∑ j : Fin N, C (q j) * X ^ j.1) =
-      ∑ i : Fin N, ∑ j : Fin N, (p i * q j) • X ^ (i.1 + j.1) := by
+  have hprod : (∑ i : Fin N, C (p i) * X ^ i.val) * (∑ j : Fin N, C (q j) * X ^ j.val) =
+      ∑ i : Fin N, ∑ j : Fin N, (p i * q j) • X ^ (i.val + j.val) := by
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.mul_sum]
@@ -625,8 +631,8 @@ private lemma mulVec_hankelMatrix_eq_zero_of_momentLinearMap_sq_zero {s : ℕ �
     (hH : (hankelMatrix s N).PosSemidef) {Q : ℝ[X]} (hQN : Q.natDegree < N)
     (hsq : momentLinearMap s (Q ^ 2) = 0) :
     ∀ r : ℕ, r < N → momentLinearMap s (X ^ r * Q) = 0 := by
-  let q : Fin N → ℝ := fun j ↦ Q.coeff j.1
-  have hQ_eq : Q = ∑ j : Fin N, C (q j) * X ^ j.1 := by
+  let q : Fin N → ℝ := fun j ↦ Q.coeff j.val
+  have hQ_eq : Q = ∑ j : Fin N, C (q j) * X ^ j.val := by
     dsimp only [q]
     rw [Fin.sum_univ_eq_sum_range (fun j ↦ C (Q.coeff j) * X ^ j) N]
     exact Q.as_sum_range_C_mul_X_pow' hQN
@@ -637,7 +643,7 @@ private lemma mulVec_hankelMatrix_eq_zero_of_momentLinearMap_sq_zero {s : ℕ �
   intro r hr
   let idx : Fin N := ⟨r, hr⟩
   have hXr : (X ^ r : ℝ[X]) =
-      ∑ i : Fin N, C ((Pi.single idx (1 : ℝ) : Fin N → ℝ) i) * X ^ i.1 := by
+      ∑ i : Fin N, C ((Pi.single idx (1 : ℝ) : Fin N → ℝ) i) * X ^ i.val := by
     rw [Finset.sum_eq_single idx]
     · simp [idx]
     · intro i _ hi
@@ -649,7 +655,7 @@ private lemma mulVec_hankelMatrix_eq_zero_of_momentLinearMap_sq_zero {s : ℕ �
 private def recurSeq (k : ℕ) (c : Fin k → ℝ) (s : ℕ → ℝ) : ℕ → ℝ
   | ℓ =>
     if _hℓ : ℓ < k then s ℓ
-    else - ∑ j : Fin k, c j * recurSeq k c s (ℓ - k + j.1)
+    else - ∑ j : Fin k, c j * recurSeq k c s (ℓ - k + j.val)
 termination_by ℓ => ℓ
 decreasing_by omega
 
@@ -658,7 +664,7 @@ private lemma recurSeq_lt {k : ℕ} (c : Fin k → ℝ) (s : ℕ → ℝ) {ℓ :
   rw [recurSeq, dite_eq_left hℓ]
 
 private lemma recurSeq_add {k : ℕ} (c : Fin k → ℝ) (s : ℕ → ℝ) (i : ℕ) :
-    recurSeq k c s (i + k) = - ∑ j : Fin k, c j * recurSeq k c s (i + j.1) := by
+    recurSeq k c s (i + k) = - ∑ j : Fin k, c j * recurSeq k c s (i + j.val) := by
   have hnot : ¬ i + k < k := by omega
   rw [recurSeq, dite_eq_right hnot]
   congr 1
@@ -715,7 +721,7 @@ theorem exists_isTruncatedHamburgerMoment_of_posSemidef {n : ℕ} {s : ℕ → �
       rw [← leadingPrincipalSubmatrix_hankelMatrix s hkN]
       exact hH.submatrix (Fin.castLE hkN)
     let e := TauCeti.finSumUnitEquiv k
-    let u : Fin k → ℝ := fun i ↦ s (i.1 + k)
+    let u : Fin k → ℝ := fun i ↦ s (i.val + k)
     let Mblk := Matrix.blockBorder (hankelMatrix s k) u (s (2 * k))
     have hMblk_eq : (hankelMatrix s (k + 1)).submatrix e e = Mblk :=
       hankelMatrix_succ_submatrix_finSumUnitEquiv s k
@@ -750,16 +756,16 @@ theorem exists_isTruncatedHamburgerMoment_of_posSemidef {n : ℕ} {s : ℕ → �
       simpa using hi
     have hw_last : w (Fin.last k) = 1 := by simp [w, vblk, e]
     have hw_castSucc : ∀ j : Fin k, w j.castSucc = c j := fun j ↦ by simp [w, vblk, e]
-    let P : ℝ[X] := X ^ k + ∑ j : Fin k, C (c j) * X ^ j.1
-    have hP_eq_w : P = ∑ j : Fin (k + 1), C (w j) * X ^ j.1 := by
+    let P : ℝ[X] := X ^ k + ∑ j : Fin k, C (c j) * X ^ j.val
+    have hP_eq_w : P = ∑ j : Fin (k + 1), C (w j) * X ^ j.val := by
       rw [Fin.sum_univ_castSucc]
       simp_rw [hw_castSucc, Fin.val_castSucc, hw_last, Fin.val_last, C.map_one, one_mul, add_comm]
       rfl
-    have hP_deg_lt : (∑ j : Fin k, C (c j) * X ^ j.1).degree < (X ^ k : ℝ[X]).degree := by
+    have hP_deg_lt : (∑ j : Fin k, C (c j) * X ^ j.val).degree < (X ^ k : ℝ[X]).degree := by
       rw [degree_X_pow]
       refine (degree_sum_le _ _).trans_lt ?_
       refine (Finset.sup_lt_iff (WithBot.bot_lt_coe k)).mpr fun j _ ↦ ?_
-      exact (degree_C_mul_X_pow_le j.1 (c j)).trans_lt (WithBot.coe_lt_coe.mpr j.isLt)
+      exact (degree_C_mul_X_pow_le j.val (c j)).trans_lt (WithBot.coe_lt_coe.mpr j.isLt)
     have hP_monic : P.Monic := (monic_X_pow k).add_of_left hP_deg_lt
     have hP_natDeg : P.natDegree = k := by
       have hdeg := degree_add_eq_left_of_degree_lt hP_deg_lt
@@ -770,11 +776,11 @@ theorem exists_isTruncatedHamburgerMoment_of_posSemidef {n : ℕ} {s : ℕ → �
       rw [hP_natDeg, natDegree_one] at this
       omega
     have hL_eval : ∀ (t : ℕ → ℝ) (i : ℕ),
-        momentLinearMap t (X ^ i * P) = ∑ j : Fin (k + 1), w j * t (i + j.1) := by
+        momentLinearMap t (X ^ i * P) = ∑ j : Fin (k + 1), w j * t (i + j.val) := by
       intro t i
       rw [hP_eq_w, Finset.mul_sum, map_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [show X ^ i * (C (w j) * X ^ j.1) = w j • X ^ (i + j.1) by
+      rw [show X ^ i * (C (w j) * X ^ j.val) = w j • X ^ (i + j.val) by
         rw [smul_eq_C_mul, pow_add]; ring, map_smul, momentLinearMap_X_pow, smul_eq_mul]
     have hbase : ∀ i : ℕ, i ≤ k → momentLinearMap s (X ^ i * P) = 0 := by
       intro i hi
@@ -791,7 +797,7 @@ theorem exists_isTruncatedHamburgerMoment_of_posSemidef {n : ℕ} {s : ℕ → �
           have hPsq : momentLinearMap s (P ^ 2) = 0 := by
             rw [sq, hP_eq_w, Finset.sum_mul, map_sum]
             refine Finset.sum_eq_zero fun j _ ↦ ?_
-            rw [mul_assoc, ← hP_eq_w, ← smul_eq_C_mul, map_smul, hbase j.1 (by omega), smul_zero]
+            rw [mul_assoc, ← hP_eq_w, ← smul_eq_C_mul, map_smul, hbase j.val (by omega), smul_zero]
           intro i hi
           exact mulVec_hankelMatrix_eq_zero_of_momentLinearMap_sq_zero hH
             (by rw [hP_natDeg]; omega) hPsq i (by omega)
@@ -816,19 +822,19 @@ theorem exists_isTruncatedHamburgerMoment_of_posSemidef {n : ℕ} {s : ℕ → �
                 rw [natDegree_X_pow, hP_natDeg] at hd
                 omega
               have hQsq : momentLinearMap s (Q ^ 2) = 0 := by
-                have hQ2 : Q ^ 2 = ∑ j : Fin (k + 1), w j • (X ^ (2 * (m + 1) + j.1) * P) := by
+                have hQ2 : Q ^ 2 = ∑ j : Fin (k + 1), w j • (X ^ (2 * (m + 1) + j.val) * P) := by
                   calc
                     Q ^ 2 = (X ^ (m + 1) * P) * (X ^ (m + 1) * P) := sq Q
                     _ = X ^ (2 * (m + 1)) * P * P := by rw [two_mul, pow_add]; ring
-                    _ = X ^ (2 * (m + 1)) * (∑ j : Fin (k + 1), C (w j) * X ^ j.1) * P := by
+                    _ = X ^ (2 * (m + 1)) * (∑ j : Fin (k + 1), C (w j) * X ^ j.val) * P := by
                         rw [← hP_eq_w]
-                    _ = ∑ j : Fin (k + 1), w j • (X ^ (2 * (m + 1) + j.1) * P) := by
+                    _ = ∑ j : Fin (k + 1), w j • (X ^ (2 * (m + 1) + j.val) * P) := by
                         rw [Finset.mul_sum, Finset.sum_mul]
                         refine Finset.sum_congr rfl fun j _ ↦ ?_
                         rw [smul_eq_C_mul, pow_add]; ring
                 rw [hQ2, map_sum]
                 refine Finset.sum_eq_zero fun j _ ↦ ?_
-                rw [map_smul, hIH (2 * (m + 1) + j.1) (by have := j.isLt; omega), smul_zero]
+                rw [map_smul, hIH (2 * (m + 1) + j.val) (by have := j.isLt; omega), smul_zero]
               have hres := mulVec_hankelMatrix_eq_zero_of_momentLinearMap_sq_zero hH hQ_deg
                 hQsq (N - 1) (by omega)
               rw [hi_eq, pow_add, mul_assoc]
@@ -837,7 +843,7 @@ theorem exists_isTruncatedHamburgerMoment_of_posSemidef {n : ℕ} {s : ℕ → �
         exact hind (N - 2 - k) le_rfl i (by omega)
     let s' := recurSeq k c s
     have hs_rec : ∀ i : ℕ, i ≤ 2 * N - 3 - k →
-        s (i + k) = - ∑ j : Fin k, c j * s (i + j.1) := by
+        s (i + k) = - ∑ j : Fin k, c j * s (i + j.val) := by
       intro i hi
       have h0 := hprop i hi
       rw [hL_eval s i, Fin.sum_univ_castSucc] at h0
@@ -855,8 +861,8 @@ theorem exists_isTruncatedHamburgerMoment_of_posSemidef {n : ℕ} {s : ℕ → �
           rw [recurSeq_add, hs_rec i (by omega)]
           congr 1
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          change c j * s' (i + j.1) = c j * s (i + j.1)
-          rw [ih (i + j.1) (by omega) (by omega)]
+          change c j * s' (i + j.val) = c j * s (i + j.val)
+          rw [ih (i + j.val) (by omega) (by omega)]
     have hs'_P_zero : ∀ i : ℕ, momentLinearMap s' (X ^ i * P) = 0 := by
       intro i
       rw [hL_eval s' i, Fin.sum_univ_castSucc]
@@ -885,8 +891,8 @@ theorem exists_isTruncatedHamburgerMoment_of_posSemidef {n : ℕ} {s : ℕ → �
       have hR_deg : R.natDegree < k := by
         rw [← hP_natDeg]
         exact Polynomial.natDegree_modByMonic_lt Q hP_monic hP_ne_one
-      let r : Fin k → ℝ := fun j ↦ R.coeff j.1
-      have hR_eq : R = ∑ j : Fin k, C (r j) * X ^ j.1 := by
+      let r : Fin k → ℝ := fun j ↦ R.coeff j.val
+      have hR_eq : R = ∑ j : Fin k, C (r j) * X ^ j.val := by
         dsimp only [r]
         rw [Fin.sum_univ_eq_sum_range (fun j ↦ C (R.coeff j) * X ^ j) k]
         exact R.as_sum_range_C_mul_X_pow' hR_deg

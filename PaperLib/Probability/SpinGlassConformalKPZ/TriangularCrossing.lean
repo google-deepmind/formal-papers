@@ -701,7 +701,7 @@ theorem measurableSet_triangularCrossingEvent {Ω : Set ℂ} (hΩ : Bornology.Is
         refine and_congr_right fun hzΩ ↦ exists_congr fun v ↦ and_congr_left fun hzv ↦ ?_
         have hv : σ' v = σ v := congrFun hEq ⟨v, ⟨z, hzv, hzΩ⟩⟩; rw [hv]
       simpa only [mem_triangularCrossingEvent, hreg] using hσ'⟩
-  rw [hpre]; exact (Measurable.of_eval fun v : F ↦ measurable_pi_apply v.1)
+  rw [hpre]; exact (Measurable.of_eval fun v : F ↦ measurable_pi_apply v.val)
     (Set.Countable.measurableSet (Set.to_countable _))
 
 /-- Every crossing probability lies in $[0, 1]$. -/
@@ -875,13 +875,13 @@ theorem triangularCrossingProb_one_of_conformal {Ω : Set ℂ} (hΩ : TauCeti.Is
       (closure Ω ∩ φ ⁻¹' segment ℝ (0 : ℂ) 1)
       (closure Ω ∩ φ ⁻¹' segment ℝ (((1 - x : ℝ) : ℂ) * equilateralTopVertex)
         equilateralTopVertex) δ :=
-    ⟨γ, (continuous_subtype_val.comp (e.symm.continuous.comp (Continuous.subtype_mk
+    ⟨γ, (continuous_subtypeVal.comp (e.symm.continuous.comp (Continuous.subtype_mk
         (hγ₀_c.comp_continuous (continuous_const.max (continuous_const.min continuous_id)) hcm)
         _))).continuousOn,
-      ⟨(e.symm _).2, by simpa [hφ_γ 0 ⟨le_rfl, zero_le_one⟩] using hγ₀_0⟩,
-      ⟨(e.symm _).2, by simpa [hφ_γ 1 ⟨zero_le_one, le_rfl⟩] using hγ₀_1⟩, fun t ht ↦
+      ⟨(e.symm _).property, by simpa [hφ_γ 0 ⟨le_rfl, zero_le_one⟩] using hγ₀_0⟩,
+      ⟨(e.symm _).property, by simpa [hφ_γ 1 ⟨zero_le_one, le_rfl⟩] using hγ₀_1⟩, fun t ht ↦
       ⟨by obtain ⟨z, hzΩ, hzEq⟩ := hφ_bij.surjOn (hγ₀_Ioo t ht)
-          have hEq : γ t = z := hφ_cl.injOn (e.symm _).2 (subset_closure hzΩ)
+          have hEq : γ t = z := hφ_cl.injOn (e.symm _).property (subset_closure hzΩ)
             ((hφ_γ t ⟨ht.1.le, ht.2.le⟩).trans hzEq.symm)
           exact hEq ▸ hzΩ, by rw [triangularOpenRegion_true hδ]; trivial⟩⟩
   rw [triangularCrossingProb_def, SimpleGraph.siteMeasure_def, bernoulliHomMeasure_one,

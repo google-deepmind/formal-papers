@@ -46,6 +46,12 @@ indices while keeping every face stratum total without `[DecidableEq V]` binders
   palindromic Dehn–Sommerville symmetry $h_j(\Delta; r) = h_{r-j}(\Delta; r)$ for all $j \le r$,
   general simplex-boundary sphere theorem, Euler-characteristic obstruction, and concrete positive
   and negative witnesses on `Fin 3`.
+
+## References
+
+* Jan Snellman, *Hilbert functions over the exterior algebra and f-vectors in higher rank II:
+  Generalizing Linusson's count to sumsets of f-vectors*, arXiv:2610.14985 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

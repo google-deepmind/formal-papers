@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.OperatorIdeal.LindbladSemigroup.CompletelyPositive
 public import PaperLib.Analysis.PositiveTrace
 
 import Mathlib.Analysis.Normed.Operator.Extend
@@ -14,12 +15,14 @@ import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
 # Quantum Fidelity, Trace-Distance Testing, and the Fuchs--van de Graaf Inequality
 
 Reusable quantum-information operator inequalities on real and complex Hilbert spaces (`[RCLike 𝕜]`,
-`[CompleteSpace H]`), building on `ContinuousLinearMap.IsDensityOperator`,
+`[CompleteSpace H]`), building on `ContinuousLinearMap.IsDensityOperator` (bridged at `𝕜 = ℂ` to
+`PaperLib.OperatorIdeal.IsDensityState` on `PaperLib.OperatorIdeal.TraceClassEnd H`),
 `ContinuousLinearMap.quantumFidelity`, `ContinuousLinearMap.posSqrt`,
 `ContinuousLinearMap.nuclearENorm`, and `ContinuousLinearMap.operatorTrace`:
 
 1. **Density operators and quantum fidelity**: `ContinuousLinearMap.IsDensityOperator`
    ($\rho \ge 0$, $\rho \in \mathcal{S}_1(\mathcal{H})$, $\mathrm{Re}\,\mathrm{tr}(\rho) = 1$),
+   canonical complex bridge to `PaperLib.OperatorIdeal.IsDensityState`,
    `ContinuousLinearMap.quantumFidelity` $F(\rho, \sigma) = \|\rho^{1/2}\sigma^{1/2}\|_1$,
    `ContinuousLinearMap.squaredQuantumFidelity` $F_{\mathrm{sq}}(\rho, \sigma) = F(\rho, \sigma)^2$,
    symmetry, unitarity invariance, pure-state rank-one formula
@@ -46,6 +49,11 @@ Reusable quantum-information operator inequalities on real and complex Hilbert s
 - `ContinuousLinearMap.IsDensityOperator`, `ContinuousLinearMap.isDensityOperator_def`,
   `ContinuousLinearMap.isDensityOperator_iff`, `ContinuousLinearMap.isDensityOperator_conj`,
   `ContinuousLinearMap.isDensityOperator_rankOne`: density-operator predicate and closure API.
+- `ContinuousLinearMap.isDensityOperator_toContinuousLinearMap_iff_isDensityState`,
+  `ContinuousLinearMap.isDensityOperator_of_isDensityState`,
+  `ContinuousLinearMap.isDensityOperator_iff_exists_isDensityState`,
+  `ContinuousLinearMap.IsDensityOperator.isDensityState`: canonical bridges between
+  `ContinuousLinearMap.IsDensityOperator` over `ℂ` and `PaperLib.OperatorIdeal.IsDensityState`.
 - `ContinuousLinearMap.quantumFidelity`, `ContinuousLinearMap.squaredQuantumFidelity`,
   `ContinuousLinearMap.quantumFidelity_comm`, `ContinuousLinearMap.quantumFidelity_le_one`,
   `ContinuousLinearMap.squaredQuantumFidelity_le_one`,
@@ -60,11 +68,13 @@ Reusable quantum-information operator inequalities on real and complex Hilbert s
 - `ContinuousLinearMap.half_nuclearENorm_sub_le_sqrt_one_sub_squaredQuantumFidelity`,
   `ContinuousLinearMap.squaredQuantumFidelity_le_one_sub_sq_half_nuclearENorm`: Fuchs--van de
   Graaf trace-distance and squared-fidelity bounds.
-- `ContinuousLinearMap.exists_quantumFidelity_witnesses`: two-dimensional pure-state equality and
-  mixed-state strict inequality witnesses on `EuclideanSpace ℂ (Fin 2)`.
--/
 
-@[expose] public section
+## References
+
+* Gökhan Elmas, Janis Nötzel, *Deterministic Multi-User Identification over Bosonic Channels*,
+  arXiv:2604.22804 (2026) (source licensed under CC BY 4.0). -/
+
+public section
 
 open Filter Topology InnerProductSpace
 open scoped ENNReal NNReal InnerProductSpace lp
@@ -83,6 +93,7 @@ variable {𝕜 : Type u} [RCLike 𝕜]
 /-- A bounded endomorphism `ρ : H →L[𝕜] H` is a **density operator** if it is positive in the
 Loewner order (`0 ≤ ρ`), belongs to the trace-class ideal, and has canonical trace with real part
 equal to `1`. -/
+@[expose]
 def IsDensityOperator (ρ : H →L[𝕜] H) : Prop :=
   0 ≤ ρ ∧
     ρ ∈ ((TauCeti.OperatorIdealFamily.traceClass 𝕜).operatorGauge H H).finiteSubmodule ∧
@@ -97,7 +108,7 @@ theorem isDensityOperator_def (ρ : H →L[𝕜] H) :
   rfl
 
 /-- Equivalence characterization of `ContinuousLinearMap.IsDensityOperator`. -/
-@[simp, grind =]
+@[grind =]
 theorem isDensityOperator_iff (ρ : H →L[𝕜] H) :
     IsDensityOperator ρ ↔
       0 ≤ ρ ∧
@@ -211,26 +222,14 @@ theorem isDensityOperator_conj {H' : Type w} [NormedAddCommGroup H'] [InnerProdu
 operator. -/
 theorem isDensityOperator_rankOne {v : H} (hv : ‖v‖ = 1) :
     IsDensityOperator (rankOne 𝕜 v v) := by
-  have hproj : IsStarProjection (rankOne 𝕜 v v) := by
-    refine ⟨?_, ?_⟩
-    · rw [IsIdempotentElem]
-      ext x
-      change (rankOne 𝕜 v v) ((rankOne 𝕜 v v) x) = rankOne 𝕜 v v x
-      simp [rankOne_apply, inner_self_eq_norm_sq_to_K, hv]
-    · rw [isSelfAdjoint_iff']
-      ext x
-      refine ext_inner_left 𝕜 fun y ↦ ?_
-      rw [adjoint_inner_right, rankOne_apply, rankOne_apply, inner_smul_left, inner_smul_right,
-        inner_conj_symm y v]
-      exact mul_comm _ _
-  refine ⟨nonneg_iff_isPositive.mpr (IsPositive.of_isStarProjection hproj),
-    rankOne_mem_traceClass v v, ?_⟩
+  refine ⟨nonneg_iff_isPositive.mpr (isPositive_rankOne_self v), rankOne_mem_traceClass v v, ?_⟩
   rw [operatorTrace_rankOne, inner_self_eq_norm_sq_to_K, hv]
   simp
 
 /-- The **quantum fidelity**
 $F(\rho, \sigma) \coloneqq \|\rho^{1/2}\,\sigma^{1/2}\|_1 \in [0, \infty)$ of two bounded operators
 on a complete Hilbert space. -/
+@[expose]
 noncomputable def quantumFidelity (ρ σ : H →L[𝕜] H) : ℝ :=
   (ρ.posSqrt ∘L σ.posSqrt).nuclearENorm.toReal
 
@@ -240,6 +239,7 @@ theorem quantumFidelity_def (ρ σ : H →L[𝕜] H) :
   rfl
 
 /-- The **squared quantum fidelity** $F_{\mathrm{sq}}(\rho, \sigma) \coloneqq F(\rho, \sigma)^2$. -/
+@[expose]
 noncomputable def squaredQuantumFidelity (ρ σ : H →L[𝕜] H) : ℝ :=
   quantumFidelity ρ σ ^ 2
 
@@ -362,6 +362,53 @@ theorem squaredQuantumFidelity_rankOne_eq_norm_inner_sq {u v : H} (hu : ‖u‖ 
   rw [squaredQuantumFidelity_def, quantumFidelity_rankOne_eq_norm_inner hu hv]
 
 end DensityAndFidelity
+
+section DensityStateBridge
+
+universe u
+
+variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- A complex trace-class endomorphism `ρ : PaperLib.OperatorIdeal.TraceClassEnd H` is a
+canonical `PaperLib.OperatorIdeal.IsDensityState` if and only if its underlying bounded operator
+`ρ.toContinuousLinearMap` satisfies `ContinuousLinearMap.IsDensityOperator`. -/
+theorem isDensityOperator_toContinuousLinearMap_iff_isDensityState
+    (ρ : PaperLib.OperatorIdeal.TraceClassEnd H) :
+    IsDensityOperator ρ.toContinuousLinearMap ↔ PaperLib.OperatorIdeal.IsDensityState ρ := by
+  rw [isDensityOperator_iff, PaperLib.OperatorIdeal.isDensityState_iff,
+    PaperLib.OperatorIdeal.isTraceClassPositive_iff_nonneg]
+  refine ⟨fun ⟨hpos, _, htr⟩ ↦ ⟨hpos, ?_⟩, fun ⟨hpos, htr⟩ ↦
+    ⟨hpos, ρ.mem_finiteSubmodule, ?_⟩⟩
+  · rw [TauCeti.traceClassTraceCLM_apply,
+      (nonneg_iff_isPositive.mp hpos).operatorTrace_eq_ofReal_re, htr, RCLike.ofReal_one]
+  · rw [← TauCeti.traceClassTraceCLM_apply (H := H) ρ, htr, RCLike.one_re]
+
+/-- Transport from canonical `PaperLib.OperatorIdeal.IsDensityState` to
+`ContinuousLinearMap.IsDensityOperator`. -/
+theorem isDensityOperator_of_isDensityState {ρ : PaperLib.OperatorIdeal.TraceClassEnd H}
+    (hρ : PaperLib.OperatorIdeal.IsDensityState ρ) :
+    IsDensityOperator ρ.toContinuousLinearMap :=
+  (isDensityOperator_toContinuousLinearMap_iff_isDensityState ρ).2 hρ
+
+/-- Equivalence between `ContinuousLinearMap.IsDensityOperator` on `H →L[ℂ] H` and lifting into
+the canonical trace-class carrier `PaperLib.OperatorIdeal.TraceClassEnd H` as a
+`PaperLib.OperatorIdeal.IsDensityState`. -/
+theorem isDensityOperator_iff_exists_isDensityState (ρ : H →L[ℂ] H) :
+    IsDensityOperator ρ ↔
+      ∃ hρ : ρ ∈ ((TauCeti.OperatorIdealFamily.traceClass ℂ).operatorGauge H H).finiteSubmodule,
+        PaperLib.OperatorIdeal.IsDensityState (⟨ρ, hρ⟩ : PaperLib.OperatorIdeal.TraceClassEnd H) :=
+  ⟨fun hρ ↦ ⟨hρ.mem_traceClass,
+    (isDensityOperator_toContinuousLinearMap_iff_isDensityState ⟨ρ, hρ.mem_traceClass⟩).1 hρ⟩,
+   fun ⟨_, hst⟩ ↦ isDensityOperator_of_isDensityState hst⟩
+
+/-- Any complex `ContinuousLinearMap.IsDensityOperator` lifts to a canonical
+`PaperLib.OperatorIdeal.IsDensityState` in `PaperLib.OperatorIdeal.TraceClassEnd H`. -/
+theorem IsDensityOperator.isDensityState {ρ : H →L[ℂ] H} (hρ : IsDensityOperator ρ) :
+    PaperLib.OperatorIdeal.IsDensityState
+      (⟨ρ, hρ.mem_traceClass⟩ : PaperLib.OperatorIdeal.TraceClassEnd H) :=
+  (isDensityOperator_toContinuousLinearMap_iff_isDensityState ⟨ρ, hρ.mem_traceClass⟩).1 hρ
+
+end DensityStateBridge
 
 /-! ### 2. Binary-Test Distinguishability Bound and Fuchs--van de Graaf Inequality -/
 
@@ -741,10 +788,10 @@ private noncomputable def combineOrthogonalIsometry {E : Type*} [NormedAddCommGr
     let w : Kᗮ := Kᗮ.orthogonalProjectionOnto x
     have hp1 : L.orthogonalProjectionOnto ((φ₀ u : E) + (φ₁ w : E)) = φ₀ u := by
       rw [map_add, L.orthogonalProjectionOnto_mem_subspace_eq_self (φ₀ u),
-        L.orthogonalProjectionOnto_apply_of_mem_orthogonal (φ₁ w).2, add_zero]
+        L.orthogonalProjectionOnto_apply_of_mem_orthogonal (φ₁ w).property, add_zero]
     have hp2 : Lᗮ.orthogonalProjectionOnto ((φ₀ u : E) + (φ₁ w : E)) = φ₁ w := by
       rw [map_add, Lᗮ.orthogonalProjectionOnto_apply_of_mem_orthogonal
-        (L.le_orthogonal_orthogonal (φ₀ u).2), zero_add,
+        (L.le_orthogonal_orthogonal (φ₀ u).property), zero_add,
         Lᗮ.orthogonalProjectionOnto_mem_subspace_eq_self (φ₁ w)]
     change (φ₀.symm (L.orthogonalProjectionOnto ((φ₀ u : E) + (φ₁ w : E))) : E) +
       (φ₁.symm (Lᗮ.orthogonalProjectionOnto ((φ₀ u : E) + (φ₁ w : E))) : E) = x
@@ -756,10 +803,10 @@ private noncomputable def combineOrthogonalIsometry {E : Type*} [NormedAddCommGr
     let w : Lᗮ := Lᗮ.orthogonalProjectionOnto y
     have hp1 : K.orthogonalProjectionOnto ((φ₀.symm u : E) + (φ₁.symm w : E)) = φ₀.symm u := by
       rw [map_add, K.orthogonalProjectionOnto_mem_subspace_eq_self (φ₀.symm u),
-        K.orthogonalProjectionOnto_apply_of_mem_orthogonal (φ₁.symm w).2, add_zero]
+        K.orthogonalProjectionOnto_apply_of_mem_orthogonal (φ₁.symm w).property, add_zero]
     have hp2 : Kᗮ.orthogonalProjectionOnto ((φ₀.symm u : E) + (φ₁.symm w : E)) = φ₁.symm w := by
       rw [map_add, Kᗮ.orthogonalProjectionOnto_apply_of_mem_orthogonal
-        (K.le_orthogonal_orthogonal (φ₀.symm u).2), zero_add,
+        (K.le_orthogonal_orthogonal (φ₀.symm u).property), zero_add,
         Kᗮ.orthogonalProjectionOnto_mem_subspace_eq_self (φ₁.symm w)]
     change (φ₀ (K.orthogonalProjectionOnto ((φ₀.symm u : E) + (φ₁.symm w : E))) : E) +
       (φ₁ (Kᗮ.orthogonalProjectionOnto ((φ₀.symm u : E) + (φ₁.symm w : E))) : E) = y
@@ -771,9 +818,9 @@ private noncomputable def combineOrthogonalIsometry {E : Type*} [NormedAddCommGr
     let u : K := K.orthogonalProjectionOnto x
     let w : Kᗮ := Kᗮ.orthogonalProjectionOnto x
     have horth1 : ⟪(φ₀ u : E), (φ₁ w : E)⟫_𝕜 = 0 :=
-      (L.mem_orthogonal (φ₁ w : E)).mp (φ₁ w).2 (φ₀ u : E) (φ₀ u).2
+      (L.mem_orthogonal (φ₁ w : E)).mp (φ₁ w).property (φ₀ u : E) (φ₀ u).property
     have horth2 : ⟪(u : E), (w : E)⟫_𝕜 = 0 :=
-      (K.mem_orthogonal (w : E)).mp w.2 (u : E) u.2
+      (K.mem_orthogonal (w : E)).mp w.property (u : E) u.property
     have hx_split : x = (u : E) + (w : E) := by
       dsimp [u, w]
       exact (K.starProjection_add_starProjection_orthogonal x).symm
@@ -792,7 +839,7 @@ private lemma combineOrthogonalIsometry_apply_coe {E : Type*} [NormedAddCommGrou
   change (φ₀ (K.orthogonalProjectionOnto (u : E)) : E) +
     (φ₁ (Kᗮ.orthogonalProjectionOnto (u : E)) : E) = (φ₀ u : E)
   rw [K.orthogonalProjectionOnto_mem_subspace_eq_self u,
-    Kᗮ.orthogonalProjectionOnto_apply_of_mem_orthogonal (K.le_orthogonal_orthogonal u.2),
+    Kᗮ.orthogonalProjectionOnto_apply_of_mem_orthogonal (K.le_orthogonal_orthogonal u.property),
     map_zero, Submodule.coe_zero, add_zero]
 
 omit [CompleteSpace H] in
@@ -804,23 +851,25 @@ private theorem exists_unitary_map_finset {ι : Type*} {u e : ι → H}
   have : FiniteDimensional 𝕜 V :=
     FiniteDimensional.span_of_finite 𝕜 ((F.finite_toSet.image u).union (F.finite_toSet.image e))
   have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
-  let uV : F → V := fun r ↦ ⟨u r.1, Submodule.subset_span (Set.mem_union_left _ ⟨r.1, r.2, rfl⟩)⟩
-  let eV : F → V := fun r ↦ ⟨e r.1, Submodule.subset_span (Set.mem_union_right _ ⟨r.1, r.2, rfl⟩)⟩
+  let uV : F → V :=
+      fun r ↦ ⟨u r.val, Submodule.subset_span (Set.mem_union_left _ ⟨r.val, r.property, rfl⟩)⟩
+  let eV : F → V :=
+      fun r ↦ ⟨e r.val, Submodule.subset_span (Set.mem_union_right _ ⟨r.val, r.property, rfl⟩)⟩
   let U_sub : Submodule 𝕜 V := Submodule.span 𝕜 (Set.range uV)
   let E_sub : Submodule 𝕜 V := Submodule.span 𝕜 (Set.range eV)
   let uU : F → U_sub := fun r ↦ ⟨uV r, Submodule.subset_span ⟨r, rfl⟩⟩
   let eE : F → E_sub := fun r ↦ ⟨eV r, Submodule.subset_span ⟨r, rfl⟩⟩
   have huU : Orthonormal 𝕜 uU := by
     refine ⟨fun r ↦ ?_, fun r₁ r₂ hne ↦ ?_⟩
-    · change ‖u r.1‖ = 1
-      exact hu.1 r.1
-    · change ⟪u r₁.1, u r₂.1⟫_𝕜 = 0
+    · change ‖u r.val‖ = 1
+      exact hu.1 r.val
+    · change ⟪u r₁.val, u r₂.val⟫_𝕜 = 0
       exact hu.2 fun h ↦ hne (Subtype.ext h)
   have heE : Orthonormal 𝕜 eE := by
     refine ⟨fun r ↦ ?_, fun r₁ r₂ hne ↦ ?_⟩
-    · change ‖e r.1‖ = 1
-      exact he.1 r.1
-    · change ⟪e r₁.1, e r₂.1⟫_𝕜 = 0
+    · change ‖e r.val‖ = 1
+      exact he.1 r.val
+    · change ⟪e r₁.val, e r₂.val⟫_𝕜 = 0
       exact he.2 fun h ↦ hne (Subtype.ext h)
   have hspanU : ⊤ ≤ Submodule.span 𝕜 (Set.range uU) := by
     rintro ⟨x, hx⟩ -
@@ -1112,7 +1161,7 @@ standard basis vectors `e₀ = EuclideanSpace.single 0 1`, `e₁ = EuclideanSpac
    `quantumFidelity ρ halfId = 1 / Real.sqrt 2` and
    `(1 / 2) * (ρ - halfId).nuclearENorm.toReal = 1 / 2`,
    giving strict inequality `(1 / 2) * ‖ρ - halfId‖₁ < √(1 - F_sq(ρ, halfId))`. -/
-theorem exists_quantumFidelity_witnesses :
+private theorem exists_quantumFidelity_witnesses :
     let e₀ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 0 1
     let e₁ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 1 1
     let ψ : ℝ → EuclideanSpace ℂ (Fin 2) :=
@@ -1220,21 +1269,16 @@ theorem exists_quantumFidelity_witnesses :
         · rw [← inner_conj_symm]
           simp [u, hu₀₁]
         · exact absurd rfl hij
-    have hcard : Fintype.card (Fin 2) = Module.finrank ℂ (EuclideanSpace ℂ (Fin 2)) := by
-      simp
+    have hcard : Fintype.card (Fin 2) = Module.finrank ℂ (EuclideanSpace ℂ (Fin 2)) := by simp
     let b_u : HilbertBasis (Fin 2) ℂ (EuclideanSpace ℂ (Fin 2)) :=
       ((basisOfOrthonormalOfCardEqFinrank hu_ortho hcard).toOrthonormalBasis
         (by simpa only [coe_basisOfOrthonormalOfCardEqFinrank] using hu_ortho)).toHilbertBasis
-    have hb_u0 : b_u 0 = u₀ := by
-      simp [b_u, OrthonormalBasis.coe_toHilbertBasis, u]
-    have hb_u1 : b_u 1 = u₁ := by
-      simp [b_u, OrthonormalBasis.coe_toHilbertBasis, u]
+    have hb_u0 : b_u 0 = u₀ := by simp [b_u, OrthonormalBasis.coe_toHilbertBasis, u]
+    have hb_u1 : b_u 1 = u₁ := by simp [b_u, OrthonormalBasis.coe_toHilbertBasis, u]
     have he₀_u₀ : ⟪e₀, u₀⟫_ℂ = (a₀ : ℂ) := by
-      rw [he₀_lin, inner_linComb2 he₀_norm he₁_norm he₀₁]
-      simp
+      rw [he₀_lin, inner_linComb2 he₀_norm he₁_norm he₀₁]; simp
     have he₀_u₁ : ⟪e₀, u₁⟫_ℂ = (a₁ : ℂ) := by
-      rw [he₀_lin, inner_linComb2 he₀_norm he₁_norm he₀₁]
-      simp
+      rw [he₀_lin, inner_linComb2 he₀_norm he₁_norm he₀₁]; simp
     have hψ_u₀ : ⟪ψ θ, u₀⟫_ℂ = ((c * a₀ + s * b₀ : ℝ) : ℂ) := by
       rw [inner_linComb2 he₀_norm he₁_norm he₀₁]
       simp only [RCLike.star_def, Complex.conj_ofReal, Complex.ofReal_add, Complex.ofReal_mul, c, s]
@@ -1345,10 +1389,8 @@ theorem exists_quantumFidelity_witnesses :
     exact ⟨hσ_dens, hfid, htr_norm, heq⟩
   let b_std : HilbertBasis (Fin 2) ℂ (EuclideanSpace ℂ (Fin 2)) :=
     (EuclideanSpace.basisFun (Fin 2) ℂ).toHilbertBasis
-  have hb_std0 : b_std 0 = e₀ := by
-    simp [b_std, e₀, EuclideanSpace.basisFun_apply]
-  have hb_std1 : b_std 1 = e₁ := by
-    simp [b_std, e₁, EuclideanSpace.basisFun_apply]
+  have hb_std0 : b_std 0 = e₀ := by simp [b_std, e₀, EuclideanSpace.basisFun_apply]
+  have hb_std1 : b_std 1 = e₁ := by simp [b_std, e₁, EuclideanSpace.basisFun_apply]
   have hnonneg_smul_id : ∀ {r : ℝ}, 0 ≤ r →
       0 ≤ ((r : ℝ) : ℂ) • ContinuousLinearMap.id ℂ (EuclideanSpace ℂ (Fin 2)) := by
     intro r hr
@@ -1366,26 +1408,22 @@ theorem exists_quantumFidelity_witnesses :
   have hhalf_tc : halfId ∈
       ((TauCeti.OperatorIdealFamily.traceClass ℂ).operatorGauge
         (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2))).finiteSubmodule := by
-    rw [TauCeti.OperatorGauge.mem_finiteSubmodule,
-      TauCeti.OperatorIdealFamily.operatorGauge_apply,
+    rw [TauCeti.OperatorGauge.mem_finiteSubmodule, TauCeti.OperatorIdealFamily.operatorGauge_apply,
       TauCeti.OperatorIdealFamily.gauge_traceClass]
-    have h1 := isHilbertSchmidt_of_finiteDimensional halfId
     simpa [TauCeti.OperatorGauge.mem_finiteSubmodule] using
-      h1.nuclearENorm_comp_lt_top (isHilbertSchmidt_of_finiteDimensional
-        (ContinuousLinearMap.id ℂ (EuclideanSpace ℂ (Fin 2))))
+      (isHilbertSchmidt_of_finiteDimensional halfId).nuclearENorm_comp_lt_top
+        (isHilbertSchmidt_of_finiteDimensional
+          (ContinuousLinearMap.id ℂ (EuclideanSpace ℂ (Fin 2))))
   have hhalf_tr : RCLike.re halfId.operatorTrace = 1 := by
     rw [← tsum_re_inner_eq_re_operatorTrace_of_mem_traceClass hhalf_tc b_std, tsum_fintype,
       Fin.sum_univ_two, hb_std0, hb_std1]
     have he₀_ip : RCLike.re ⟪e₀, halfId e₀⟫_ℂ = 1 / 2 := by
       change RCLike.re ⟪e₀, ((1 / 2 : ℝ) : ℂ) • e₀⟫_ℂ = 1 / 2
-      rw [inner_smul_right, inner_self_eq_norm_sq_to_K, he₀_norm]
-      simp
+      rw [inner_smul_right, inner_self_eq_norm_sq_to_K, he₀_norm]; simp
     have he₁_ip : RCLike.re ⟪e₁, halfId e₁⟫_ℂ = 1 / 2 := by
       change RCLike.re ⟪e₁, ((1 / 2 : ℝ) : ℂ) • e₁⟫_ℂ = 1 / 2
-      rw [inner_smul_right, inner_self_eq_norm_sq_to_K, he₁_norm]
-      simp
-    rw [he₀_ip, he₁_ip]
-    norm_num
+      rw [inner_smul_right, inner_self_eq_norm_sq_to_K, he₁_norm]; simp
+    rw [he₀_ip, he₁_ip]; norm_num
   have hhalf_dens : IsDensityOperator halfId := ⟨hhalf_pos, hhalf_tc, hhalf_tr⟩
   let invSqrt2 : ℝ := 1 / Real.sqrt 2
   have hhalf_sqrt : halfId.posSqrt = ((invSqrt2 : ℝ) : ℂ) •
@@ -1405,19 +1443,14 @@ theorem exists_quantumFidelity_witnesses :
     rw [quantumFidelity_def, posSqrt_rankOne_of_norm_eq_one he₀_norm, hhalf_sqrt]
     have hcomp : ρ ∘L (((invSqrt2 : ℝ) : ℂ) •
         ContinuousLinearMap.id ℂ (EuclideanSpace ℂ (Fin 2))) =
-        ((invSqrt2 : ℝ) : ℂ) • rankOne ℂ e₀ e₀ := by
-      ext x
-      simp [ρ]
+        ((invSqrt2 : ℝ) : ℂ) • rankOne ℂ e₀ e₀ := by ext x; simp [ρ]
     rw [hcomp, nuclearENorm_smul, nuclearENorm_rankOne, ← ofReal_norm e₀, he₀_norm,
       ENNReal.ofReal_one, mul_one, mul_one, toReal_eNorm,
       Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity : 0 < invSqrt2)]
   have hdiff_half0 : (ρ - halfId) e₀ = ((1 / 2 : ℝ) : ℂ) • e₀ := by
-    ext i
-    simp [ρ, halfId, rankOne_apply, inner_self_eq_norm_sq_to_K, he₀_norm]
-    ring
+    ext i; simp [ρ, halfId, rankOne_apply, inner_self_eq_norm_sq_to_K, he₀_norm]; ring
   have hdiff_half1 : (ρ - halfId) e₁ = ((-(1 / 2 : ℝ) : ℝ) : ℂ) • e₁ := by
-    ext i
-    simp [ρ, halfId, rankOne_apply, he₀₁]
+    ext i; simp [ρ, halfId, rankOne_apply, he₀₁]
   have hdiff_tc : (ρ - halfId) ∈
       ((TauCeti.OperatorIdealFamily.traceClass ℂ).operatorGauge
         (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2))).finiteSubmodule :=
@@ -1442,15 +1475,12 @@ theorem exists_quantumFidelity_witnesses :
     rw [nuclearENorm_toReal_eq_tsum_norm_of_pairwise_inner_eq_zero hdiff_fin b_std hpair_half,
       tsum_fintype, Fin.sum_univ_two, hb_std0, hb_std1, hdiff_half0, hdiff_half1,
       norm_smul, norm_smul, he₀_norm, he₁_norm, mul_one, mul_one]
-    simp only [Complex.norm_real, Real.norm_eq_abs]
-    norm_num
+    simp only [Complex.norm_real, Real.norm_eq_abs]; norm_num
   have hstrict : (1 / 2 : ℝ) * (ρ - halfId).nuclearENorm.toReal <
       Real.sqrt (1 - squaredQuantumFidelity ρ halfId) := by
     rw [htr_half, squaredQuantumFidelity_def, hfid_half]
     have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by positivity)
-    have h1 : 1 - (1 / Real.sqrt 2) ^ 2 = 1 / 2 := by
-      rw [div_pow, one_pow, hsq2]
-      norm_num
+    have h1 : 1 - (1 / Real.sqrt 2) ^ 2 = 1 / 2 := by rw [div_pow, one_pow, hsq2]; norm_num
     rw [h1]
     have hlt : (1 / 2 : ℝ) ^ 2 < 1 / 2 := by norm_num
     calc (1 / 2 : ℝ) = Real.sqrt ((1 / 2 : ℝ) ^ 2) := (Real.sqrt_sq (by positivity)).symm
@@ -1458,5 +1488,4 @@ theorem exists_quantumFidelity_witnesses :
   exact ⟨hρ_dens, hpure, hhalf_dens, hfid_half, htr_half, hstrict⟩
 
 end Witnesses
-
 end ContinuousLinearMap

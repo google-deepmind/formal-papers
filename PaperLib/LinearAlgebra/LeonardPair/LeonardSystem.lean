@@ -45,6 +45,11 @@ systems $\Phi = (A; \{E_i\}_{i=0}^d; A^*; \{E^*_i\}_{i=0}^d)$ over an arbitrary 
   `Module.End.LeonardSys.IsIsomorphic`,
   `Module.End.LeonardSys.isIsomorphic_self_iff_exists_unit_conj`,
   `Module.End.LeonardSys.dagger`.
+
+## References
+
+* Kazumasa Nomura, Paul Terwilliger, *Compatibility and companions for Leonard pairs*,
+  arXiv:2112.13326 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -87,11 +92,10 @@ noncomputable def scaledTranspose {n : ℕ} (s : Fin n → K) (hs : ∀ i : Fin 
     simp only [MulOpposite.unop_op, MulOpposite.unop_mul, Matrix.transpose_mul, Matrix.mul_assoc]
     congr 2; rw [← Matrix.mul_assoc (Matrix.diagonal s), diagonal_mul_inv hs, Matrix.one_mul]
   map_add' M N := by apply MulOpposite.unop_injective; simp [Matrix.mul_add, Matrix.add_mul]
-  commutes' c := by
+  map_smul' c M := by
     apply MulOpposite.unop_injective
-    rw [MulOpposite.unop_op, MulOpposite.algebraMap_apply, MulOpposite.unop_op,
-      Algebra.algebraMap_eq_smul_one, Matrix.transpose_smul, Matrix.transpose_one,
-      Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, diagonal_inv_mul hs]
+    simp only [MulOpposite.unop_op, MulOpposite.unop_smul, Matrix.transpose_smul,
+      Matrix.mul_smul, Matrix.smul_mul]
 @[simp] lemma unop_scaledTranspose {n : ℕ} (s : Fin n → K) (hs : ∀ i : Fin n, s i ≠ 0)
     (M : Matrix (Fin n) (Fin n) K) :
     (scaledTranspose s hs M).unop =
@@ -137,10 +141,10 @@ theorem IsIrredTridiagonal.diagonal_tridiagSymmDiag_mul
   by_cases hij : i = j
   · subst hij; exact mul_comm _ _
   · by_cases hij1 : (i : ℕ) = (j : ℕ) + 1
-    · let k : Fin d := ⟨j.1, by omega⟩
+    · let k : Fin d := ⟨j.val, by omega⟩
       rw [show i = k.succ from Fin.ext hij1, show j = k.castSucc from Fin.ext rfl]; exact hstep k
     · by_cases hji1 : (j : ℕ) = (i : ℕ) + 1
-      · let k : Fin d := ⟨i.1, by omega⟩
+      · let k : Fin d := ⟨i.val, by omega⟩
         rw [show i = k.castSucc from Fin.ext rfl, show j = k.succ from Fin.ext hji1,
           mul_comm (M.tridiagSymmDiag k.castSucc), ← hstep k, mul_comm]
       · have hgt : 1 < |(i : ℤ) - (j : ℤ)| := by
@@ -390,7 +394,7 @@ theorem trace_eq_one (hE : IsPrimIdempotentOrdering A E) (i : Fin n) :
       Finsupp.single_eq_same]
   · intro k _ hki
     rw [Matrix.diag_apply, LinearMap.toMatrix_apply,
-      hE.apply_of_mem_range_of_ne hki.symm (hE.someBasis_mem_range k), map_zero, Finsupp.zero_apply]
+      hE.apply_of_mem_range_of_ne hki.symm (hE.someBasis_mem_range k), map_zero, zero_apply]
   · simp
 
 lemma finiteDimensional (hE : IsPrimIdempotentOrdering A E) : FiniteDimensional K V :=
@@ -409,7 +413,7 @@ lemma toMatrix_eq_diagonal (hE : IsPrimIdempotentOrdering A E) {b : Module.Basis
     Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_apply, Matrix.diagonal_apply]
   by_cases hij : j = i
   · subst hij; simp
-  · simp [hij, Ne.symm hij]
+  · simp [Ne.symm hij]
 
 lemma isDiag_toMatrix (hE : IsPrimIdempotentOrdering A E) {b : Module.Basis (Fin n) K V}
     (hb : ∀ i : Fin n, b i ∈ LinearMap.range (E i)) : (LinearMap.toMatrix b b A).IsDiag :=
@@ -1098,9 +1102,8 @@ private def conjUnitAlgEquiv (S : (Module.End K V)ˣ) : Module.End K V ≃ₐ[K]
     simp only [mul_assoc]; congr 1
     rw [← mul_assoc (↑S⁻¹ : Module.End K V), Units.inv_mul, one_mul]
   map_add' X Y := by rw [mul_add, add_mul]
-  commutes' c := by
-    rw [Algebra.algebraMap_eq_smul_one, Algebra.mul_smul_comm, Algebra.smul_mul_assoc, mul_one,
-      Units.mul_inv]
+  map_smul' c X := by
+    rw [Algebra.mul_smul_comm, Algebra.smul_mul_assoc]
 
 private lemma exists_unit_conj_end_of_basis (b : Module.Basis (Fin (d + 1)) K V)
     (σ : Module.End K V ≃ₐ[K] Module.End K V) :
@@ -1416,11 +1419,12 @@ theorem exists_isPrimIdempotentOrdering_fin_two :
     ∃ (A : Module.End ℚ (Fin 2 → ℚ)) (E : Fin 2 → Module.End ℚ (Fin 2 → ℚ)),
       IsPrimIdempotentOrdering A E := by
   let b : Module.Basis (Fin 2) ℚ (Fin 2 → ℚ) := Pi.basisFun ℚ (Fin 2)
-  let A : Module.End ℚ (Fin 2 → ℚ) := Matrix.toLin' (Matrix.diagonal ![1, -1])
+  let A : Module.End ℚ (Fin 2 → ℚ) := Matrix.mulVecLin (Matrix.diagonal ![1, -1])
   have hdiag : (LinearMap.toMatrix b b A).IsDiag := by
-    rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin']; exact Matrix.isDiag_diagonal _
+    rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin]
+    exact Matrix.isDiag_diagonal _
   have hinj : Function.Injective (fun i : Fin 2 ↦ LinearMap.toMatrix b b A i i) := fun i j hij ↦ by
-    rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin'] at hij
+    rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin] at hij
     fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> norm_num at hij
   exact ⟨A, primitiveIdempotent A (fun j ↦ LinearMap.toMatrix b b A j j),
     isPrimIdempotentOrdering_iff_exists_basis.mpr ⟨b, hdiag, hinj, fun _ ↦ rfl⟩⟩
@@ -1455,23 +1459,23 @@ theorem nonempty_leonardSys_fin_two : Nonempty (LeonardSys ℚ (Fin 2 → ℚ) 1
       left_inv := fun v ↦ by ext i; fin_cases i <;> simp
       right_inv := fun v ↦ by ext i; fin_cases i <;> simp <;> ring }
   let b₁ : Module.Basis (Fin 2) ℚ (Fin 2 → ℚ) := b₀.map eP
-  have hLP : FormsLeonardPair (Matrix.toLin' M) (Matrix.toLin' Mstar) := by
+  have hLP : FormsLeonardPair M.mulVecLin Mstar.mulVecLin := by
     refine ⟨1, ⟨b₁, ?_, ?_⟩, ⟨b₀, ?_, ?_⟩⟩
-    · have hval : LinearMap.toMatrix b₁ b₁ (Matrix.toLin' M) = Mstar := by
+    · have hval : LinearMap.toMatrix b₁ b₁ M.mulVecLin = Mstar := by
         ext i j; fin_cases i <;> fin_cases j <;>
           simp [b₁, b₀, eP, M, Mstar, LinearMap.toMatrix_apply, Matrix.mulVec, dotProduct,
             Fin.sum_univ_two, Matrix.tridiagonalMatrix_apply]
       rw [hval, Matrix.isIrredTridiagonal_tridiagonalMatrix_iff]
       exact ⟨fun _ _ ↦ one_ne_zero, fun _ _ ↦ one_ne_zero⟩
-    · have hval : LinearMap.toMatrix b₁ b₁ (Matrix.toLin' Mstar) = M := by
+    · have hval : LinearMap.toMatrix b₁ b₁ Mstar.mulVecLin = M := by
         ext i j; fin_cases i <;> fin_cases j <;>
           simp [b₁, b₀, eP, M, Mstar, LinearMap.toMatrix_apply, Matrix.mulVec, dotProduct,
             Fin.sum_univ_two, Matrix.tridiagonalMatrix_apply]; norm_num
       rw [hval]; exact Matrix.isDiag_diagonal _
-    · rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin',
+    · rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin,
         Matrix.isIrredTridiagonal_tridiagonalMatrix_iff]
       exact ⟨fun _ _ ↦ one_ne_zero, fun _ _ ↦ one_ne_zero⟩
-    · rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin']
+    · rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin]
       exact Matrix.isDiag_diagonal _
   obtain ⟨Φ, -, -⟩ := hLP.exists_leonardSys_of_finrank_eq (d := 1) (by simp); exact ⟨Φ⟩
 end Witnesses

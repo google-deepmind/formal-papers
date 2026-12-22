@@ -728,8 +728,9 @@ theorem isLUB_Icc_iff {E : Type*} [Lattice E] {a b : E} {S : Set (Set.Icc a b)}
     obtain ⟨x₀, hx₀⟩ := hne
     refine ⟨by rintro _ ⟨x, hx, rfl⟩; exact hs.1 hx, fun z hz ↦ ?_⟩
     let y : Set.Icc a b :=
-      ⟨z ⊓ b, le_inf (x₀.2.1.trans (hz ⟨x₀, hx₀, rfl⟩)) (x₀.2.1.trans x₀.2.2), inf_le_right⟩
-    have hy_ub : y ∈ upperBounds S := fun x hx ↦ le_inf (hz ⟨x, hx, rfl⟩) x.2.2
+      ⟨z ⊓ b, le_inf (x₀.property.1.trans (hz ⟨x₀, hx₀, rfl⟩))
+          (x₀.property.1.trans x₀.property.2), inf_le_right⟩
+    have hy_ub : y ∈ upperBounds S := fun x hx ↦ le_inf (hz ⟨x, hx, rfl⟩) x.property.2
     exact (Subtype.coe_le_coe.mpr (hs.2 hy_ub)).trans inf_le_left
   · exact fun hs ↦ ⟨fun x hx ↦ hs.1 ⟨x, hx, rfl⟩,
       fun y hy ↦ hs.2 (by rintro _ ⟨x, hx, rfl⟩; exact hy hx)⟩
@@ -739,10 +740,6 @@ end OrderIntervalLUB
 section OrderIntervalOrderContinuous
 
 variable {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
-
-private lemma isDirectedOrder_of_directedOn_aux {α : Type*} [PartialOrder α] {S : Set α}
-    (hdir : DirectedOn (· ≤ ·) S) : IsDirectedOrder S where
-  directed x y := let ⟨z, hzS, hxz, hyz⟩ := hdir x.1 x.2 y.1 y.2; ⟨⟨z, hzS⟩, hxz, hyz⟩
 
 /-- Every nonempty upward-directed subset `S ⊆ Set.Icc a b` admits a least upper bound
 `s ∈ Set.Icc a b` and converges to `s` in norm along `atTop`. -/
@@ -761,9 +758,9 @@ theorem exists_isLUB_mem_Icc_and_tendsto_of_directedOn {a b : E} {S : Set E}
   obtain ⟨v, hv_lim⟩ :=
     HasOrderContinuousNorm.exists_tendsto (hne.image _) hS₀_nonneg hS₀_dir hS₀_bdd
   let e : S ≃o S₀ :=
-    { toFun := fun x ↦ ⟨(x : E) - a, x.1, x.2, rfl⟩
+    { toFun := fun x ↦ ⟨(x : E) - a, x.val, x.property, rfl⟩
       invFun := fun y ↦ ⟨(y : E) + a, by
-        obtain ⟨x, hxS, hxy⟩ := y.2; simpa [← hxy, sub_add_cancel] using hxS⟩
+        obtain ⟨x, hxS, hxy⟩ := y.property; simpa [← hxy, sub_add_cancel] using hxS⟩
       left_inv := fun x ↦ Subtype.ext (sub_add_cancel (x : E) a)
       right_inv := fun y ↦ Subtype.ext (add_sub_cancel_right (y : E) a)
       map_rel_iff' := sub_le_sub_iff_right a }
@@ -771,11 +768,11 @@ theorem exists_isLUB_mem_Icc_and_tendsto_of_directedOn {a b : E} {S : Set E}
   have hlim : Tendsto (Subtype.val : S → E) atTop (𝓝 (v + a)) := by
     simpa [sub_add_cancel] using hlim_sub.add_const a
   have : Nonempty S := hne.to_subtype
-  have : IsDirectedOrder S := isDirectedOrder_of_directedOn_aux hdir
+  have : IsDirectedOrder S := hdir.isDirectedOrder
   have hs_lub : IsLUB S (v + a) := by
     simpa only [Subtype.range_coe] using
       isLUB_of_tendsto_atTop (f := (Subtype.val : S → E)) (fun _ _ h ↦ h) hlim
-  exact ⟨v + a, isClosed_Icc.mem_of_tendsto hlim (Eventually.of_forall fun x ↦ hsub x.2),
+  exact ⟨v + a, isClosed_Icc.mem_of_tendsto hlim (Eventually.of_forall fun x ↦ hsub x.property),
     hs_lub, hlim⟩
 
 /-- Every nonempty chain `C ⊆ Set.Icc a b` admits a least upper bound `s ∈ Set.Icc a b` and
@@ -793,17 +790,17 @@ theorem exists_isLUB_Icc_and_tendsto_of_isChain {a b : E} {C : Set (Set.Icc a b)
     ∃ s : Set.Icc a b, IsLUB C s ∧ IsLUB (Subtype.val '' C) (s : E) ∧
       Tendsto (fun x : C ↦ ((x : Set.Icc a b) : E)) atTop (𝓝 (s : E)) := by
   let C_E : Set E := Subtype.val '' C
-  have hCE_sub : C_E ⊆ Set.Icc a b := by rintro _ ⟨x, _, rfl⟩; exact x.2
+  have hCE_sub : C_E ⊆ Set.Icc a b := by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hCE_chain : IsChain (· ≤ ·) C_E := by
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne_xy
     exact hchain hx hy fun hxy ↦ hne_xy (congrArg Subtype.val hxy)
   obtain ⟨s₀, hs₀_mem, hs₀_lub, hs₀_lim⟩ :=
     exists_isLUB_mem_Icc_and_tendsto_of_isChain (hne.image _) hCE_sub hCE_chain
   let e : C ≃o C_E :=
-    { toFun := fun x ↦ ⟨(x.1 : E), x.1, x.2, rfl⟩
-      invFun := fun y ↦ ⟨⟨y.1, hCE_sub y.2⟩, by
-        obtain ⟨x, hxC, hxy⟩ := y.2
-        exact (Subtype.ext hxy.symm : (⟨y.1, hCE_sub y.2⟩ : Set.Icc a b) = x) ▸ hxC⟩
+    { toFun := fun x ↦ ⟨(x.val : E), x.val, x.property, rfl⟩
+      invFun := fun y ↦ ⟨⟨y.val, hCE_sub y.property⟩, by
+        obtain ⟨x, hxC, hxy⟩ := y.property
+        exact (Subtype.ext hxy.symm : (⟨y.val, hCE_sub y.property⟩ : Set.Icc a b) = x) ▸ hxC⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -832,7 +829,7 @@ theorem exists_isLUB_Icc_and_tendsto_of_monotone {a b : E} {u : ℕ → Set.Icc 
     ∃ s : Set.Icc a b, IsLUB (Set.range u) s ∧ IsLUB (Set.range (fun n ↦ (u n : E))) (s : E) ∧
       Tendsto (fun n ↦ (u n : E)) atTop (𝓝 (s : E)) := by
   obtain ⟨s₀, hs₀_mem, hs₀_lub, hs₀_lim⟩ := exists_isLUB_mem_Icc_and_tendsto_of_monotone
-    (u := fun n ↦ (u n : E)) (fun _ _ h ↦ hu_mono h) (fun n ↦ (u n).2)
+    (u := fun n ↦ (u n : E)) (fun _ _ h ↦ hu_mono h) (fun n ↦ (u n).property)
   have himg : Subtype.val '' Set.range u = Set.range (fun n ↦ (u n : E)) := by ext x; simp
   exact ⟨⟨s₀, hs₀_mem⟩, (isLUB_Icc_iff (range_nonempty u)).mpr (himg.symm ▸ hs₀_lub),
     hs₀_lub, hs₀_lim⟩
@@ -857,15 +854,16 @@ theorem tendsto_and_isLUB_Icc_map_of_continuousOn_monotoneOn {a b : E}
     {u : ℕ → Set.Icc a b} (hu_mono : Monotone u) {s : Set.Icc a b}
     (hs : IsLUB (Set.range u) s) [HasOrderContinuousNorm E] :
     Monotone (fun n ↦ F (u n)) ∧ Tendsto (fun n ↦ F (u n)) atTop (𝓝 (F s)) ∧
-      IsLUB (Set.range (fun n : ℕ ↦ (⟨F (u n), hF_maps (u n).2⟩ : Set.Icc a b)))
-        ⟨F s, hF_maps s.2⟩ := by
+      IsLUB (Set.range (fun n : ℕ ↦ (⟨F (u n), hF_maps (u n).property⟩ : Set.Icc a b)))
+        ⟨F s, hF_maps s.property⟩ := by
   have hu_within : Tendsto (fun n ↦ (u n : E)) atTop (𝓝[Set.Icc a b] (s : E)) :=
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (tendsto_of_monotone_of_isLUB_Icc hu_mono hs) (Eventually.of_forall fun n ↦ (u n).2)
-  have hFu_mono : Monotone (fun n ↦ F (u n)) := fun _ _ hmn ↦ hF_mono (u _).2 (u _).2 (hu_mono hmn)
+      (tendsto_of_monotone_of_isLUB_Icc hu_mono hs) (Eventually.of_forall fun n ↦ (u n).property)
+  have hFu_mono : Monotone (fun n ↦ F (u n)) :=
+      fun _ _ hmn ↦ hF_mono (u _).property (u _).property (hu_mono hmn)
   have hFu_lim : Tendsto (fun n ↦ F (u n)) atTop (𝓝 (F s)) :=
-    (hF_cont (s : E) s.2).tendsto.comp hu_within
-  let v : ℕ → Set.Icc a b := fun n ↦ ⟨F (u n), hF_maps (u n).2⟩
+    (hF_cont (s : E) s.property).tendsto.comp hu_within
+  let v : ℕ → Set.Icc a b := fun n ↦ ⟨F (u n), hF_maps (u n).property⟩
   have himg : Subtype.val '' Set.range v = Set.range (fun n ↦ F (u n)) := by ext x; simp [v]
   exact ⟨hFu_mono, hFu_lim,
     (isLUB_Icc_iff (range_nonempty v)).mpr (himg.symm ▸ isLUB_of_tendsto_atTop hFu_mono hFu_lim)⟩
@@ -878,8 +876,8 @@ theorem tendsto_and_isLUB_Icc_map_of_continuous_monotone {a b : E}
     {u : ℕ → Set.Icc a b} (hu_mono : Monotone u) {s : Set.Icc a b}
     (hs : IsLUB (Set.range u) s) [HasOrderContinuousNorm E] :
     Monotone (fun n ↦ F (u n)) ∧ Tendsto (fun n ↦ F (u n)) atTop (𝓝 (F s)) ∧
-      IsLUB (Set.range (fun n : ℕ ↦ (⟨F (u n), hF_maps (u n).2⟩ : Set.Icc a b)))
-        ⟨F s, hF_maps s.2⟩ :=
+      IsLUB (Set.range (fun n : ℕ ↦ (⟨F (u n), hF_maps (u n).property⟩ : Set.Icc a b)))
+        ⟨F s, hF_maps s.property⟩ :=
   tendsto_and_isLUB_Icc_map_of_continuousOn_monotoneOn hF_maps (hF_mono.monotoneOn _)
     hF_cont.continuousOn hu_mono hs
 

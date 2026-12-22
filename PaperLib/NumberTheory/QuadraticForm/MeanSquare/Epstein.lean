@@ -28,6 +28,11 @@ proves the punctured lattice double-sum identity at `k = 1`.
 * `TauCeti.BinaryQuadraticForm.epsteinZeta_eq_tsum_ne_zero`: punctured lattice double-series
   identity `Z_f(s) = ∑' p : {p : ℤ × ℤ // p ≠ 0}, (f.eval p.1.1 p.1.2 : ℂ) ^ (-s)` for
   `1 < s.re`.
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 open Finset
@@ -106,14 +111,14 @@ private theorem sqRoots_zmod_prime_pow_card_le {p e : ℕ} (hp : p.Prime) (he : 
           simpa using dvd_sub hpa1_x0 hpa1_dvd
         exact hp_ndvd (Int.natCast_dvd.mp hpa1_D)
       have hv_x0 : 2 * x0.val.factorization p ≤ a := by
-        rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hv_sq_lt
+        rw [Nat.factorization_pow, smul_apply, smul_eq_mul] at hv_sq_lt
         omega
       let k : ℕ := c2 + a / 2
       have hk_le_e : k ≤ e := by dsimp [k]; omega
       have h2x0_ndvd : ¬ p ^ (k + 1) ∣ 2 * x0.val := by
         intro hdvd
         have hle := (hp.pow_dvd_iff_le_factorization (mul_ne_zero two_ne_zero hx0_ne0)).mp hdvd
-        rw [Nat.factorization_mul two_ne_zero hx0_ne0, Finsupp.add_apply] at hle
+        rw [Nat.factorization_mul two_ne_zero hx0_ne0, add_apply] at hle
         by_cases hp2 : p = 2
         · subst hp2
           have hc2_1 : c2 = 1 := ite_eq_left rfl
@@ -458,7 +463,7 @@ private theorem eq_T_zpow_mul_of_bottom_eq {γ₁ γ₂ : SL(2, ℤ)}
     exact hmul11
   have hM00 : M 0 0 = 1 := by
     have hdet := Matrix.det_fin_two (M : Matrix (Fin 2) (Fin 2) ℤ)
-    have hdet1 : (M : Matrix (Fin 2) (Fin 2) ℤ).det = 1 := M.2
+    have hdet1 : (M : Matrix (Fin 2) (Fin 2) ℤ).det = 1 := M.property
     rw [hM10, hM11] at hdet; linarith
   refine ⟨M 0 1, ?_⟩
   have hMT : ModularGroup.T ^ (M 0 1) = M := by
@@ -475,15 +480,17 @@ private theorem card_primReprShell_le {f : BinaryQuadraticForm ℤ} (ha : 0 < f.
   have hfin_stab : (MulAction.stabilizer SL(2, ℤ) f).carrier.Finite :=
     finite_stabilizer_of_discrim_lt_zero hD
   have hbij1 : Function.Bijective (fun γ : P ↦
-      (⟨(γ.1.1 1 1, -γ.1.1 1 0), by
-        obtain ⟨r, -, hγ⟩ := γ.2
+      (⟨(γ.val.val 1 1, -γ.val.val 1 0), by
+        obtain ⟨r, -, hγ⟩ := γ.property
         refine Finset.mem_coe.mpr (Finset.mem_filter.mpr
           ⟨(mem_reprShell_iff_of_posDef ha hD).mpr ?_, ?_⟩)
-        · calc f.eval (γ.1.1 1 1) (-γ.1.1 1 0) = (γ.1 • f).eval 1 0 := by rw [eval_smul]; simp
+        · calc
+            f.eval (γ.val.val 1 1) (-γ.val.val 1 0) = (γ.val • f).eval 1 0 := by
+              rw [eval_smul]; simp
             _ = (m : ℤ) := by rw [eval_one_zero, hγ, primeNormForm_a]
-        · refine ⟨γ.1.1 0 0, γ.1.1 0 1, ?_⟩
-          have hdet := Matrix.det_fin_two (γ.1.1 : Matrix (Fin 2) (Fin 2) ℤ)
-          have hdet1 : (γ.1.1 : Matrix (Fin 2) (Fin 2) ℤ).det = 1 := γ.1.2
+        · refine ⟨γ.val.val 0 0, γ.val.val 0 1, ?_⟩
+          have hdet := Matrix.det_fin_two (γ.val.val : Matrix (Fin 2) (Fin 2) ℤ)
+          have hdet1 : (γ.val.val : Matrix (Fin 2) (Fin 2) ℤ).det = 1 := γ.val.property
           dsimp only
           linarith⟩ : ↥(primShell : Set (ℤ × ℤ)))) := by
     constructor
@@ -546,9 +553,10 @@ private theorem card_primReprShell_le {f : BinaryQuadraticForm ℤ} (ha : 0 < f.
         simp [γ₀, Matrix.mul_apply, Fin.sum_univ_two]
   have hbij2 : Function.Bijective (fun x : ↥(f.equivModRootFinset m) ×
       ↥(MulAction.stabilizer SL(2, ℤ) f) ↦
-      (⟨Classical.choose (mem_equivModRootFinset.mp x.1.2).2 * x.2.1, x.1.1, x.1.2, by
-        rw [mul_smul, MulAction.mem_stabilizer_iff.mp x.2.2]
-        exact Classical.choose_spec (mem_equivModRootFinset.mp x.1.2).2⟩ : P)) := by
+      (⟨Classical.choose (mem_equivModRootFinset.mp x.1.property).2 * x.2.val, x.1.val,
+        x.1.property, by
+        rw [mul_smul, MulAction.mem_stabilizer_iff.mp x.2.property]
+        exact Classical.choose_spec (mem_equivModRootFinset.mp x.1.property).2⟩ : P)) := by
     constructor
     · rintro ⟨⟨r₁, hr₁⟩, ⟨σ₁, hσ₁⟩⟩ ⟨⟨r₂, hr₂⟩, ⟨σ₂, hσ₂⟩⟩ heq
       have hmat := congrArg Subtype.val heq; dsimp only at hmat
@@ -738,23 +746,23 @@ series `∑' p : {p : ℤ × ℤ // p ≠ 0}, (f.eval p.1.1 p.1.2 : ℂ) ^ (-s)`
 public theorem epsteinZeta_eq_tsum_ne_zero {f : BinaryQuadraticForm ℤ} (ha : 0 < f.a)
     (hD : f.discrim < 0) {s : ℂ} (hs : 1 < s.re) :
     epsteinZeta f s =
-      ∑' p : {p : ℤ × ℤ // p ≠ 0}, ((f.eval p.1.1 p.1.2 : ℂ) ^ (-s)) := by
+      ∑' p : {p : ℤ × ℤ // p ≠ 0}, ((f.eval p.val.1 p.val.2 : ℂ) ^ (-s)) := by
   have hLs := LSeriesSummable_reprCount_pow ha hD 1 hs
-  let φ : {p : ℤ × ℤ // p ≠ 0} → ℕ := fun p ↦ (f.eval p.1.1 p.1.2).toNat
-  have hpos_eval (p : {p : ℤ × ℤ // p ≠ 0}) : 0 < f.eval p.1.1 p.1.2 := by
-    have hnn : 0 ≤ f.eval p.1.1 p.1.2 := by
-      have h4 : 4 * f.a * f.eval p.1.1 p.1.2 =
-          (2 * f.a * p.1.1 + f.b * p.1.2) ^ 2 + (-f.discrim) * p.1.2 ^ 2 := by
+  let φ : {p : ℤ × ℤ // p ≠ 0} → ℕ := fun p ↦ (f.eval p.val.1 p.val.2).toNat
+  have hpos_eval (p : {p : ℤ × ℤ // p ≠ 0}) : 0 < f.eval p.val.1 p.val.2 := by
+    have hnn : 0 ≤ f.eval p.val.1 p.val.2 := by
+      have h4 : 4 * f.a * f.eval p.val.1 p.val.2 =
+          (2 * f.a * p.val.1 + f.b * p.val.2) ^ 2 + (-f.discrim) * p.val.2 ^ 2 := by
         rw [eval_def, discrim_def, _root_.discrim]; ring
-      have h4nn : 0 ≤ 4 * f.a * f.eval p.1.1 p.1.2 := by
+      have h4nn : 0 ≤ 4 * f.a * f.eval p.val.1 p.val.2 := by
         rw [h4]
         exact add_nonneg (sq_nonneg _) (mul_nonneg (by omega) (sq_nonneg _))
       nlinarith
-    have hne : f.eval p.1.1 p.1.2 ≠ 0 := by
+    have hne : f.eval p.val.1 p.val.2 ≠ 0 := by
       intro h0
-      exact p.2 ((eval_eq_zero_iff_of_posDef ha hD).mp h0 |> fun ⟨hx, hy⟩ ↦ Prod.ext hx hy)
+      exact p.property ((eval_eq_zero_iff_of_posDef ha hD).mp h0 |> fun ⟨hx, hy⟩ ↦ Prod.ext hx hy)
     omega
-  have hφ_eq (p : {p : ℤ × ℤ // p ≠ 0}) : ((φ p : ℕ) : ℤ) = f.eval p.1.1 p.1.2 :=
+  have hφ_eq (p : {p : ℤ × ℤ // p ≠ 0}) : ((φ p : ℕ) : ℤ) = f.eval p.val.1 p.val.2 :=
     Int.toNat_of_nonneg (hpos_eval p).le
   have hφ_pos (p : {p : ℤ × ℤ // p ≠ 0}) : 1 ≤ φ p := by
     have h1 := hpos_eval p
@@ -794,17 +802,17 @@ public theorem epsteinZeta_eq_tsum_ne_zero {f : BinaryQuadraticForm ℤ} (ha : 0
           iff_false]
         have := hφ_pos p; omega
       simp [hempty]
-    · have hsub : φ ⁻¹' {n} ⊆ {p : {p : ℤ × ℤ // p ≠ 0} | p.1 ∈ f.reprShell n} := by
+    · have hsub : φ ⁻¹' {n} ⊆ {p : {p : ℤ × ℤ // p ≠ 0} | p.val ∈ f.reprShell n} := by
         intro p hp
         have hp' : φ p = n := hp
         rw [Set.mem_ofPred_eq, mem_reprShell_iff_of_posDef ha hD, ← hφ_eq p, hp']
       exact ((f.reprShell n).finite_toSet.preimage Subtype.val_injective.injOn).subset hsub
   have hnorm_sum : Summable (fun p : {p : ℤ × ℤ // p ≠ 0} ↦
-      ‖((f.eval p.1.1 p.1.2 : ℂ) ^ (-s))‖) := by
+      ‖((f.eval p.val.1 p.val.2 : ℂ) ^ (-s))‖) := by
     rw [summable_partition (fun _ ↦ norm_nonneg _)
       (s := fun n ↦ φ ⁻¹' {n}) (fun p ↦ ⟨φ p, rfl, fun _ hn ↦ hn.symm⟩)]
-    refine ⟨fun n ↦ (hfib_fin n).summable (fun p ↦ ‖((f.eval p.1.1 p.1.2 : ℂ) ^ (-s))‖), ?_⟩
-    have hcongr : (fun n : ℕ ↦ ∑' p : φ ⁻¹' {n}, ‖((f.eval p.1.1.1 p.1.1.2 : ℂ) ^ (-s))‖) =
+    refine ⟨fun n ↦ (hfib_fin n).summable (fun p ↦ ‖((f.eval p.val.1 p.val.2 : ℂ) ^ (-s))‖), ?_⟩
+    have hcongr : (fun n : ℕ ↦ ∑' p : φ ⁻¹' {n}, ‖((f.eval p.val.val.1 p.val.val.2 : ℂ) ^ (-s))‖) =
         fun n : ℕ ↦ ‖LSeries.term (fun m ↦ (f.reprCount m : ℂ) ^ 1) s n‖ := by
       funext n
       rcases eq_or_ne n 0 with rfl | hn0
@@ -814,10 +822,10 @@ public theorem epsteinZeta_eq_tsum_ne_zero {f : BinaryQuadraticForm ℤ} (ha : 0
           have := hφ_pos p; omega
         simp [hempty]
       · have hconst : ∀ p : φ ⁻¹' {n},
-            ‖((f.eval p.1.1.1 p.1.1.2 : ℂ) ^ (-s))‖ = (n : ℝ) ^ (-s.re) := by
+            ‖((f.eval p.val.val.1 p.val.val.2 : ℂ) ^ (-s))‖ = (n : ℝ) ^ (-s.re) := by
           rintro ⟨p, hp⟩
           have hp' : φ p = n := hp
-          have hev : (f.eval p.1.1 p.1.2 : ℂ) = (n : ℂ) := by
+          have hev : (f.eval p.val.1 p.val.2 : ℂ) = (n : ℂ) := by
             exact_mod_cast (hφ_eq p).symm.trans (congrArg Nat.cast hp')
           rw [hev, Complex.norm_natCast_cpow_of_pos (Nat.pos_of_ne_zero hn0), Complex.neg_re]
         have : Finite (φ ⁻¹' {n}) := (hfib_fin n).to_subtype
@@ -829,10 +837,10 @@ public theorem epsteinZeta_eq_tsum_ne_zero {f : BinaryQuadraticForm ℤ} (ha : 0
           Real.rpow_neg (Nat.cast_nonneg n), div_eq_mul_inv]
     rw [hcongr]
     exact hLs.norm
-  have hsum : Summable (fun p : {p : ℤ × ℤ // p ≠ 0} ↦ ((f.eval p.1.1 p.1.2 : ℂ) ^ (-s))) :=
+  have hsum : Summable (fun p : {p : ℤ × ℤ // p ≠ 0} ↦ ((f.eval p.val.1 p.val.2 : ℂ) ^ (-s))) :=
     hnorm_sum.of_norm
   have hfib := hsum.hasSum.tsum_fiberwise φ
-  have hlhs : (∑' n : ℕ, ∑' p : φ ⁻¹' {n}, ((f.eval p.1.1.1 p.1.1.2 : ℂ) ^ (-s))) =
+  have hlhs : (∑' n : ℕ, ∑' p : φ ⁻¹' {n}, ((f.eval p.val.val.1 p.val.val.2 : ℂ) ^ (-s))) =
       epsteinZeta f s := by
     rw [epsteinZeta_def, epsteinZetaMoment_def, LSeries]
     refine tsum_congr fun n ↦ ?_
@@ -842,10 +850,11 @@ public theorem epsteinZeta_eq_tsum_ne_zero {f : BinaryQuadraticForm ℤ} (ha : 0
           iff_false]
         have := hφ_pos p; omega
       simp [hempty]
-    · have hconst : ∀ p : φ ⁻¹' {n}, ((f.eval p.1.1.1 p.1.1.2 : ℂ) ^ (-s)) = (n : ℂ) ^ (-s) := by
+    · have hconst : ∀ p : φ ⁻¹' {n},
+          ((f.eval p.val.val.1 p.val.val.2 : ℂ) ^ (-s)) = (n : ℂ) ^ (-s) := by
         rintro ⟨p, hp⟩
         have hp' : φ p = n := hp
-        have hev : (f.eval p.1.1 p.1.2 : ℂ) = (n : ℂ) := by
+        have hev : (f.eval p.val.1 p.val.2 : ℂ) = (n : ℂ) := by
           exact_mod_cast (hφ_eq p).symm.trans (congrArg Nat.cast hp')
         rw [hev]
       have : Finite (φ ⁻¹' {n}) := (hfib_fin n).to_subtype

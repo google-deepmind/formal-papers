@@ -32,6 +32,11 @@ threshold rook growth bounds, `2 ^ (n - 1)` partial-pivoting sharpness, `CP` att
   `Matrix.isGreatest_growthFactor_completePivotedSet`,
   `Matrix.one_le_growthFactorSup_completePivotedSet`,
   `Matrix.two_le_growthFactorSup_completePivotedSet`.
+
+## References
+
+* Alan Edelman, John Urschel, *Some New Results on the Maximum Growth Factor in Gaussian
+  Elimination*, arXiv:2303.04892 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

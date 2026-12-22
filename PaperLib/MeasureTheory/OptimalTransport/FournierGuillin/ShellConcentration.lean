@@ -64,6 +64,11 @@ Fournier–Guillin (2015) empirical $1$-Wasserstein concentration proof on $\mat
   `MeasureTheory.fgMidTol_pos`, `MeasureTheory.sum_fgInnerTol_le`, `MeasureTheory.sum_fgMidTol_le`,
   `MeasureTheory.two_mul_two_pow_mul_exp_eq`, `MeasureTheory.exp_sub_mul_log_two`,
   `MeasureTheory.fg_inner_level_prob_le`.
+
+## References
+
+* Francesco Micheli, Anastasios Tsiamis, John Lygeros, *Data-Driven Distributionally Robust
+  System Level Synthesis*, arXiv:2405.18142 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -397,7 +402,7 @@ theorem measureReal_abs_empiricalFreq_sub_ge_le_bernstein
       dsimp only [P]
       rw [integral_fintype_prod_eq_pow (fun x ↦ Real.exp (s * g x)), Fintype.card_fin]
       exact (pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) h1_mgf K).trans_eq
-        (Real.exp_nat_mul _ _).symm
+        (Real.exp_natCast_mul _ _).symm
     have hexp_simpl : -s * ((K : ℝ) * t) + (K : ℝ) * (2 * s ^ 2 * μ.real S) ≤
         -(K : ℝ) * t ^ 2 / (8 * v) := by
       have h1 : 2 * s ^ 2 * μ.real S ≤ 2 * s ^ 2 * v :=
@@ -771,7 +776,7 @@ lemma exists_outer_shell_cutoff (p : ℕ) {a A : ℝ} (ha : 1 < a) (hA : 1 ≤ A
     have h1 : y / (k' : ℝ) ≤ Real.exp (y / (k' : ℝ)) := by
       have := Real.add_one_le_exp (y / (k' : ℝ)); linarith
     exact (pow_le_pow_left₀ (by positivity) h1 k').trans_eq
-      ((Real.exp_nat_mul _ _).symm.trans (by field_simp [hk'_pos.ne']))
+      ((Real.exp_natCast_mul _ _).symm.trans (by field_simp [hk'_pos.ne']))
   have hexp_ge_bn : (b ^ k') ^ n / (k' : ℝ) ^ k' ≤ Real.exp y := by
     rw [div_pow] at hexp_ge_pow
     rw [show (b ^ k') ^ n = (b ^ n) ^ k' by rw [← pow_mul, mul_comm, pow_mul]]

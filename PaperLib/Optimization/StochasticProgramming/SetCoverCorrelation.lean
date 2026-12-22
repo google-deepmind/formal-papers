@@ -21,6 +21,11 @@ surrogate (Agrawal, Ding, Saberi, and Ye, *Operations Research* 60(1):150–162,
 - `Optimization.exists_twoStageSetCover_gap`: explicit $d = k^2$ disjoint-block set cover instance
   whose independent-marginal surrogate covers at most $\frac{3}{4} k$ blocks and incurs Price of
   Correlation at least $\frac{1}{16} \sqrt{d} \log(\log d) / \log d$ for every $k \ge 16$.
+
+## References
+
+* Chris Cameron, Jason Hartford, Taylor Lundy, Kevin Leyton-Brown, *The Perils of Learning
+  Before Optimizing*, arXiv:2106.10349 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,7 +223,7 @@ private lemma choose_mul_inv_pow_le_exp_div_pow (k s : ℕ) (hk : 0 < k) (hs : 0
     exact hmul.trans_eq (by rw [one_div_pow]; field_simp [ne_of_gt hk_pos])
   have h3 : (s : ℝ) ^ s / (Nat.factorial s : ℝ) ≤ (Real.exp 1) ^ s :=
     (Real.pow_div_factorial_le_exp (s : ℝ) (Nat.cast_nonneg s) s).trans_eq
-      (by rw [← Real.exp_nat_mul, mul_one])
+      (by rw [← Real.exp_natCast_mul, mul_one])
   have hdiv := div_le_div_of_nonneg_right h3 (by positivity : 0 ≤ (s : ℝ) ^ s)
   have hleft : ((s : ℝ) ^ s / (Nat.factorial s : ℝ)) / (s : ℝ) ^ s =
       1 / (Nat.factorial s : ℝ) := by field_simp [ne_of_gt hs_pos]
@@ -311,7 +316,7 @@ private lemma setCover_tail_two_le_one (k : ℕ) (hk : 16 ≤ k) :
     rw [Real.log_mul (by norm_num) (ne_of_gt hk_real_pos)]
     linarith [hlog16 ▸ Real.log_le_log (by norm_num) hk16, Real.log_two_gt_d9]
   have hexp_le := Real.exp_le_exp.mpr hlog2k
-  rw [Real.exp_log (by positivity), Real.exp_nat_mul, Real.exp_sub, Real.exp_log ht_pos]
+  rw [Real.exp_log (by positivity), Real.exp_natCast_mul, Real.exp_sub, Real.exp_log ht_pos]
     at hexp_le
   have hmul := mul_le_mul_of_nonneg_right hexp_le (by positivity : 0 ≤ (Real.exp 1 / (t : ℝ)) ^ t)
   exact hmul.trans_eq (by
@@ -508,7 +513,7 @@ theorem exists_twoStageSetCover_gap (k : ℕ) (hk : 16 ≤ k) :
     have h4L_lt_k : 4 * Real.log k < (k : ℝ) := by
       have h16_lt_exp3 : (16 : ℝ) < Real.exp 3 := by
         have he := Real.exp_one_gt_d9
-        rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+        rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
         nlinarith [sq_nonneg (Real.exp 1)]
       have hlog16_lt3 : Real.log 16 < 3 := (Real.log_lt_iff_lt_exp (by norm_num)).mpr h16_lt_exp3
       have hk16_pos : (0 : ℝ) < (k : ℝ) / 16 := by positivity

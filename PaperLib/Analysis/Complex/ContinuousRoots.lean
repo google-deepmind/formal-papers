@@ -3,6 +3,8 @@ module
 public import PaperLib.Analysis.Complex.OrderedRoots
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
@@ -59,6 +61,11 @@ factors reproduce the family pointwise.
   `Complex.monicCoeffPoly_exp_loop_roots`,
   `Complex.not_differentiableAt_zero_root_of_sq_sub`: concrete branch coalescence, separation,
   monodromy-unwinding, and $C^0$-sharpness witnesses.
+
+## References
+
+* O. A. Veliev, *On the differential operators of odd order with PT-symmetric periodic matrix
+  coefficients*, arXiv:2303.08703 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,13 +302,14 @@ private theorem exists_coherent_roots_of_nested_Icc {d : ℕ} (c : ℝ → Fin d
   let base : {f : Fin d → ℝ → ℂ // Good 0 f} :=
     ⟨Classical.choose hbase_ex, Classical.choose_spec hbase_ex⟩
   let step : ∀ n (prev : {f : Fin d → ℝ → ℂ // Good n f}),
-      {g : Fin d → ℝ → ℂ // Good (n + 1) g ∧ ∀ j, ∀ t ∈ Set.Icc (l n) (m n), g j t = prev.1 j t} :=
+      {g : Fin d → ℝ →
+          ℂ // Good (n + 1) g ∧ ∀ j, ∀ t ∈ Set.Icc (l n) (m n), g j t = prev.val j t} :=
     fun n prev ↦ by
       have hgl_ex : ∃ g : Fin d → ℝ → ℂ,
-          Good (n + 1) g ∧ ∀ j, ∀ t ∈ Set.Icc (l n) (m n), g j t = prev.1 j t := by
+          Good (n + 1) g ∧ ∀ j, ∀ t ∈ Set.Icc (l n) (m n), g j t = prev.val j t := by
         obtain ⟨rL, hrL_cont, hrL_prod⟩ := hleft n
         obtain ⟨rMid, hrMid_cont, hrMid_prod, hrMid_eq⟩ := continuousOn_roots_glue_left
-          (hl (Nat.le_succ n)) (hlm_le n) hrL_cont hrL_prod prev.2.1 prev.2.2
+          (hl (Nat.le_succ n)) (hlm_le n) hrL_cont hrL_prod prev.property.1 prev.property.2
         obtain ⟨rR, hrR_cont, hrR_prod⟩ := hright n
         obtain ⟨g, hg_cont, hg_prod, hg_eq⟩ := continuousOn_roots_glue_right
           ((hl (Nat.le_succ n)).trans (hlm_le n)) (hm (Nat.le_succ n))
@@ -310,8 +318,8 @@ private theorem exists_coherent_roots_of_nested_Icc {d : ℕ} (c : ℝ → Fin d
           rw [hg_eq j t ⟨(hl (Nat.le_succ n)).trans ht.1, ht.2⟩, hrMid_eq j t ht]⟩
       exact ⟨Classical.choose hgl_ex, Classical.choose_spec hgl_ex⟩
   let tower : (n : ℕ) → {f : Fin d → ℝ → ℂ // Good n f} := fun n ↦
-    Nat.rec base (fun k prev ↦ ⟨(step k prev).1, (step k prev).2.1⟩) n
-  refine ⟨fun n ↦ (tower n).1, fun n ↦ (tower n).2.1, fun n ↦ (tower n).2.2, ?_⟩
+    Nat.rec base (fun k prev ↦ ⟨(step k prev).val, (step k prev).property.1⟩) n
+  refine ⟨fun n ↦ (tower n).val, fun n ↦ (tower n).property.1, fun n ↦ (tower n).property.2, ?_⟩
   intro n k hnk
   induction k with
   | zero =>
@@ -322,7 +330,7 @@ private theorem exists_coherent_roots_of_nested_Icc {d : ℕ} (c : ℝ → Fin d
     · intro _ _ _; rfl
     · intro j t ht
       have hk_le : n ≤ k := Nat.le_of_lt_succ hlt
-      exact ((step k (tower k)).2.2 j t ⟨(hl hk_le).trans ht.1, ht.2.trans (hm hk_le)⟩).trans
+      exact ((step k (tower k)).property.2 j t ⟨(hl hk_le).trans ht.1, ht.2.trans (hm hk_le)⟩).trans
         (ihk hk_le j t ht)
 
 /-- Extending local continuous root selection on small subintervals to any compact interval
@@ -337,7 +345,7 @@ private theorem exists_continuousOn_roots_of_local {d : ℕ} (c : ℝ → Fin d 
       ∀ t ∈ Set.Icc u v, monicCoeffPoly (c t) = ∏ j : Fin d, (X - C (r j t)) := by
   choose δ hδ_pos hδ_sub using hlocal
   obtain ⟨η, hη_pos, hη_sub⟩ := lebesgue_number_lemma_of_metric
-    (c := fun i : Set.Icc u v ↦ Metric.ball (i : ℝ) (δ i.1 i.2)) isCompact_Icc
+    (c := fun i : Set.Icc u v ↦ Metric.ball (i : ℝ) (δ i.val i.property)) isCompact_Icc
     (fun _ ↦ isOpen_ball)
     fun t ht ↦ Set.mem_iUnion.2 ⟨⟨t, ht⟩, Metric.mem_ball_self (hδ_pos t ht)⟩
   obtain ⟨N₀, hN₀⟩ := exists_nat_gt ((v - u) / η)

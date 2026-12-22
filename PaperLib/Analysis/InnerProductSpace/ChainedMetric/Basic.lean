@@ -38,6 +38,11 @@ space `E` over `RCLike 𝕜`.
   `ContinuousLinearMap.isStrictlyPositive_comp_of_eq_metricAdjoint_comp`,
   `ContinuousLinearMap.metricAdjoint_comp_self_eq_iff`: unitary similarity via `CFC.sqrt`
   and twisted Gram square-root factorizations.
+
+## References
+
+* Miloslav Znojil, *Feasibility and method of multi-step Hermitization of crypto-Hermitian
+  quantum Hamiltonians*, arXiv:2203.02674 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

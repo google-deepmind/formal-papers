@@ -87,6 +87,8 @@ inequality-constrained nonlinear programs:
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis* (1998), Grundlehren der
   mathematischen Wissenschaften **317**, Springer-Verlag, Berlin, Ch. 1 and Ch. 10,
   ISBN 3-540-62772-3.
+* Egon Peršak, Miguel F. Anjos, *Decision-Focused Forecasting: A Differentiable Multistage
+  Optimisation Architecture*, arXiv:2405.14719 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

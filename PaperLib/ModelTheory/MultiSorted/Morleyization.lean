@@ -636,16 +636,16 @@ theorem msDefinable_morleyize_iff (L : MSLanguage.{u, v, w} S)
     refine ⟨MSFormula.constantsVarsEquiv.symm ψ_L, Set.ext fun v ↦ ?_⟩
     rw [Set.mem_ofPred, Set.mem_ofPred, MSFormula.realize_iff, MSFormula.realize_iff]
     have h1 := @MSBoundedFormula.realize_constantsVarsEquiv S L.morleyize
-      (fun s ↦ ↥(A s)) α M (morleyizeStructure L M) (fun _ a ↦ a.1) [] φ v BVar.elimNil
+      (fun s ↦ ↥(A s)) α M (morleyizeStructure L M) (fun _ a ↦ a.val) [] φ v BVar.elimNil
     have h2 := @MSBoundedFormula.realize_constantsVarsEquiv S L
-      (fun s ↦ ↥(A s)) α M _ (fun _ a ↦ a.1) [] (MSFormula.constantsVarsEquiv.symm ψ_L) v
+      (fun s ↦ ↥(A s)) α M _ (fun _ a ↦ a.val) [] (MSFormula.constantsVarsEquiv.symm ψ_L) v
       BVar.elimNil
     have h3 : (MSBoundedFormula.constantsVarsEquiv (MSFormula.constantsVarsEquiv.symm ψ_L)) =
         ψ_L := _root_.Equiv.apply_symm_apply MSFormula.constantsVarsEquiv ψ_L
     refine h1.symm.trans (Iff.trans ?_ h2)
     rw [h3]
     exact (realize_demorleyizeBoundedFormula
-      (fun s ↦ Sum.elim (fun a : ↥(A s) ↦ a.1) (v s)) ψ_m BVar.elimNil).symm
+      (fun s ↦ Sum.elim (fun a : ↥(A s) ↦ a.val) (v s)) ψ_m BVar.elimNil).symm
   · subst hX
     exact ⟨(L.lhomMorleyize.addConstants (fun s ↦ ↥(A s))).onBoundedFormula φ, Set.ext fun v ↦
       ((L.lhomMorleyize.addConstants (fun s ↦ ↥(A s))).realize_onBoundedFormula φ
@@ -663,10 +663,10 @@ theorem msDefinable₁_morleyize_iff (L : MSLanguage.{u, v, w} S)
   let ψ_L := demorleyizeBoundedFormula ψ_m
   refine ⟨MSBoundedFormula.constantsVarsEquiv.symm ψ_L, Set.ext fun x ↦ ?_⟩
   have h1 := @MSBoundedFormula.realize_constantsVarsEquiv S L.morleyize
-    (fun r ↦ ↥(A r)) (fun _ ↦ Empty) M (morleyizeStructure L M) (fun _ a ↦ a.1) [s] φ
+    (fun r ↦ ↥(A r)) (fun _ ↦ Empty) M (morleyizeStructure L M) (fun _ a ↦ a.val) [s] φ
     (fun _ ↦ Empty.elim) (BVar.cons x BVar.elimNil)
   have h2 := @MSBoundedFormula.realize_constantsVarsEquiv S L
-    (fun r ↦ ↥(A r)) (fun _ ↦ Empty) M _ (fun _ a ↦ a.1) [s]
+    (fun r ↦ ↥(A r)) (fun _ ↦ Empty) M _ (fun _ a ↦ a.val) [s]
     (MSBoundedFormula.constantsVarsEquiv.symm ψ_L)
     (fun _ ↦ Empty.elim) (BVar.cons x BVar.elimNil)
   rw [_root_.Equiv.apply_symm_apply] at h2

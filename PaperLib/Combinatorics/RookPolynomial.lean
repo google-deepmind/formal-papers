@@ -52,6 +52,11 @@ This module extends the classical enumerative theory of non-attacking rook place
   `Combinatorics.rookPoly_remainderSquareBoard_one`,
   `Combinatorics.rookPoly_remainderSquareBoard_two`,
   `Combinatorics.rookNumber_fullRectBoard_two_three`.
+
+## References
+
+* Tian-Xiao He, *The Vertical Recursive Relation of Riordan Arrays and Their Matrix
+  Representation*, arXiv:2206.12898 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,13 +158,13 @@ theorem card_fullSquareBoard (n : ℕ) : (fullSquareBoard n).card = n * n :=
   card_fullRectBoard n n
 
 private def graphFinEmbedding (R : Finset ℕ) {n : ℕ} (f : ↥R ↪ Fin n) : Finset (ℕ × ℕ) :=
-  R.attach.image fun x ↦ (x.1, (f x).1)
+  R.attach.image fun x ↦ (x.val, (f x).val)
 
 private theorem graphFinEmbedding_injective (R : Finset ℕ) {n : ℕ} :
     Function.Injective (graphFinEmbedding R (n := n)) := by
   intro f g hfg
   ext x
-  have hmem : (x.1, (f x).1) ∈ graphFinEmbedding R g := by
+  have hmem : (x.val, (f x).val) ∈ graphFinEmbedding R g := by
     rw [← hfg]
     exact Finset.mem_image.mpr ⟨x, Finset.mem_attach R x, rfl⟩
   obtain ⟨y, _, hy⟩ := Finset.mem_image.mp hmem
@@ -176,10 +181,10 @@ private theorem graphFinEmbedding_mem_fiber {m n k : ℕ} {R : Finset ℕ}
   rw [Finset.mem_filter, Finset.mem_filter, mem_rookPlacements, isNonAttackingRookPlacement_iff]
   refine ⟨⟨⟨fun c hc ↦ ?_, fun c₁ hc₁ c₂ hc₂ hne ↦ ?_⟩, ?_⟩, ?_⟩
   · obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hc
-    exact mem_fullRectBoard.mpr ⟨Finset.mem_range.mp (hRsub x.2), (f x).isLt⟩
+    exact mem_fullRectBoard.mpr ⟨Finset.mem_range.mp (hRsub x.property), (f x).isLt⟩
   · obtain ⟨x₁, _, rfl⟩ := Finset.mem_image.mp hc₁
     obtain ⟨x₂, _, rfl⟩ := Finset.mem_image.mp hc₂
-    have hx : x₁ ≠ x₂ := fun h ↦ hne (congrArg (fun x : ↥R ↦ (x.1, (f x).1)) h)
+    have hx : x₁ ≠ x₂ := fun h ↦ hne (congrArg (fun x : ↥R ↦ (x.val, (f x).val)) h)
     exact ⟨fun h1 ↦ hx (Subtype.ext h1), fun h2 ↦ hx (f.injective (Fin.ext h2))⟩
   · rw [graphFinEmbedding, Finset.card_image_of_injective _ (fun x y h ↦
       Subtype.ext (Prod.mk.inj h).1), Finset.card_attach, hRcard]
@@ -190,7 +195,7 @@ private theorem graphFinEmbedding_mem_fiber {m n k : ℕ} {R : Finset ℕ}
     · rintro ⟨_, ⟨x, hxR, rfl⟩, rfl⟩
       exact hxR
     · intro hiR
-      exact ⟨(i, (f ⟨i, hiR⟩).1), ⟨i, hiR, rfl⟩, rfl⟩
+      exact ⟨(i, (f ⟨i, hiR⟩).val), ⟨i, hiR, rfl⟩, rfl⟩
 
 private theorem fiber_eq_image_graphFinEmbedding {m n k : ℕ} {R : Finset ℕ}
     (hR : R ∈ (Finset.range m).powersetCard k) :
@@ -204,8 +209,8 @@ private theorem fiber_eq_image_graphFinEmbedding {m n k : ℕ} {R : Finset ℕ}
     rw [Finset.mem_filter, Finset.mem_filter, mem_rookPlacements, isNonAttackingRookPlacement_iff]
       at hρ'
     obtain ⟨⟨⟨hsub, hna⟩, _⟩, hfst⟩ := hρ'
-    have hex : ∀ x : ↥R, ∃ c ∈ ρ, c.1 = x.1 := fun x ↦ by
-      have hx : x.1 ∈ ρ.image Prod.fst := hfst ▸ x.2
+    have hex : ∀ x : ↥R, ∃ c ∈ ρ, c.1 = x.val := fun x ↦ by
+      have hx : x.val ∈ ρ.image Prod.fst := hfst ▸ x.property
       exact Finset.mem_image.mp hx
     let toFun : ↥R → Fin n := fun x ↦
       ⟨(Classical.choose (hex x)).2,
@@ -224,7 +229,7 @@ private theorem fiber_eq_image_graphFinEmbedding {m n k : ℕ} {R : Finset ℕ}
     · intro hc
       obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hc
       have hx := Classical.choose_spec (hex x)
-      have heqc : (x.1, (toFun x).1) = Classical.choose (hex x) :=
+      have heqc : (x.val, (toFun x).val) = Classical.choose (hex x) :=
         Prod.ext hx.2.symm rfl
       exact heqc ▸ hx.1
     · intro hc
@@ -234,7 +239,7 @@ private theorem fiber_eq_image_graphFinEmbedding {m n k : ℕ} {R : Finset ℕ}
       have heqc : Classical.choose (hex x) = c :=
         by_contra fun hne ↦ (hna _ hx.1 _ hc hne).1 hx.2
       refine Finset.mem_image.mpr ⟨x, Finset.mem_attach R x, ?_⟩
-      change (x.1, (toFun x).1) = c
+      change (x.val, (toFun x).val) = c
       exact Prod.ext rfl (by rw [← heqc])
   · intro hρ
     obtain ⟨f, _, rfl⟩ := Finset.mem_image.mp hρ

@@ -36,6 +36,11 @@ $\lambda \neq 0$.
   every formal irregular-singular solution as the all-orders Poincaré expansion of a genuine
   holomorphic solution and its derivative on an open neighborhood of any closed truncated sector
   of opening $2\delta < \pi$ ($0 \le \delta < \pi / 2$).
+
+## References
+
+* Joshua Holroyd, Nalini Joshi, *On the Perturbed Second Painlevé Equation*, arXiv:2209.01523
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -804,7 +809,7 @@ theorem exists_holomorphic_irregularSingularSector {lam : ℂ} (hlam : lam ≠ 0
       rcases Complex.mem_closedSector_iff.mp hz.2 with hw0 | hwarg
       · left; rw [hw0, mul_zero]
       · right
-        rw [Complex.arg_real_mul _ hc_pos]
+        rw [Complex.arg_ofReal_mul hc_pos _]
         exact hwarg
   have hsect_sub : closedTruncatedSector θ₀ δ R ⊆ U := fun z hz ↦
     hUTilde_sub (by simpa only [R, mul_div_cancel₀ _ hc_pos.ne'] using hsect_map hz)

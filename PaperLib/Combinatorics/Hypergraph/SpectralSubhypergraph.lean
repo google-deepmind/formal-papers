@@ -53,6 +53,11 @@ uniform hypergraphs via Qi's adjacency tensor `H.adjTensor r`
   `Hypergraph.edges_twoDisjointEdgesTwoFin4`,
   `Hypergraph.exists_disconnected_spectralRadius_component_witness`,
   `Hypergraph.exists_spectralRadius_strict_mono_and_disconnected_witnesses`
+
+## References
+
+* Lihua Feng, Lu Lu, Tingzeng Wu, *Spectral extremal hypergraphs without long Berge cycles*,
+  arXiv:2609.25030 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -287,30 +292,30 @@ private lemma spectralRadius_eq_zero_of_edges_empty {r : ℕ} (hr : 1 ≤ r) {V 
 preserves its adjacency spectral radius. -/
 theorem spectralRadius_mapEmb {r : ℕ} (hr : 2 ≤ r) {V' V : Type*} [Fintype V'] [Fintype V]
     (H' : UniformHypergraph r V') (f : V' ↪ V) :
-    (H'.mapEmb f).toHypergraph.spectralRadius r = H'.toHypergraph.spectralRadius r := by
+    (map f H').toHypergraph.spectralRadius r = H'.toHypergraph.spectralRadius r := by
   classical
   have hr1 : 1 ≤ r := by omega
   have hr0 : r ≠ 0 := by omega
   by_cases hneV' : Nonempty V'
   · have hneV : Nonempty V := ⟨f hneV'.some⟩
     have heval_eq : ∀ y : V → ℝ,
-        Hypermatrix.eval ((H'.mapEmb f).toHypergraph.adjTensor r) y =
+        Hypermatrix.eval ((map f H').toHypergraph.adjTensor r) y =
           Hypermatrix.eval (H'.toHypergraph.adjTensor r) (fun v' ↦ y (f v')) := by
       intro y
-      rw [eval_adjTensor_eq hr1 (H'.mapEmb f) y, eval_adjTensor_eq hr1 H' (fun v' ↦ y (f v')),
-        edges_mapEmb, Finset.sum_map]
+      rw [eval_adjTensor_eq hr1 (map f H') y, eval_adjTensor_eq hr1 H' (fun v' ↦ y (f v')),
+        edges_map, Finset.sum_map]
       congr 1
       refine Finset.sum_congr rfl fun e _ ↦ Finset.prod_map e f y
     refine le_antisymm ?_ ?_
     · let y : V → ℝ :=
-        Hypermatrix.principalEigenvector hr ((H'.mapEmb f).toHypergraph.adjTensor r)
+        Hypermatrix.principalEigenvector hr ((map f H').toHypergraph.adjTensor r)
       have hy_sph : y ∈ Hypermatrix.unitSphereNonneg r V :=
         Hypermatrix.principalEigenvector_mem_unitSphereNonneg hr _
-      have hy_eval : (H'.mapEmb f).toHypergraph.spectralRadius r =
-          Hypermatrix.eval ((H'.mapEmb f).toHypergraph.adjTensor r) y :=
+      have hy_eval : (map f H').toHypergraph.spectralRadius r =
+          Hypermatrix.eval ((map f H').toHypergraph.adjTensor r) y :=
         Hypermatrix.spectralRadius_eq_eval_principalEigenvector hr
-          ((H'.mapEmb f).toHypergraph.isSymmetric_adjTensor r)
-          ((H'.mapEmb f).toHypergraph.isNonneg_adjTensor r)
+          ((map f H').toHypergraph.isSymmetric_adjTensor r)
+          ((map f H').toHypergraph.isNonneg_adjTensor r)
       let x : V' → ℝ := fun v' ↦ y (f v')
       have hx_nn : x ∈ Hypermatrix.nonnegOrthant V' := fun v' ↦ hy_sph.1 (f v')
       have hray : Hypermatrix.eval (H'.toHypergraph.adjTensor r) x ≤
@@ -323,8 +328,8 @@ theorem spectralRadius_mapEmb {r : ℕ} (hr : 2 ≤ r) {V' V : Type*} [Fintype V
           rw [Finset.sum_map]
         rw [hmap, ← hy_sph.2]
         exact Finset.sum_le_univ_sum_of_nonneg fun v ↦ pow_nonneg (hy_sph.1 v) r
-      calc (H'.mapEmb f).toHypergraph.spectralRadius r
-          = Hypermatrix.eval ((H'.mapEmb f).toHypergraph.adjTensor r) y := hy_eval
+      calc (map f H').toHypergraph.spectralRadius r
+          = Hypermatrix.eval ((map f H').toHypergraph.adjTensor r) y := hy_eval
         _ = Hypermatrix.eval (H'.toHypergraph.adjTensor r) x := heval_eq y
         _ ≤ H'.toHypergraph.spectralRadius r * ∑ v' : V', x v' ^ r := hray
         _ ≤ H'.toHypergraph.spectralRadius r * 1 :=
@@ -372,25 +377,25 @@ theorem spectralRadius_mapEmb {r : ℕ} (hr : 2 ≤ r) {V' V : Type*} [Fintype V
           = Hypermatrix.eval (H'.toHypergraph.adjTensor r) x := hx_eval
         _ = Hypermatrix.eval (H'.toHypergraph.adjTensor r) (fun v' ↦ y (f v')) := by
             congr 1; exact (funext hyf).symm
-        _ = Hypermatrix.eval ((H'.mapEmb f).toHypergraph.adjTensor r) y := (heval_eq y).symm
-        _ ≤ (H'.mapEmb f).toHypergraph.spectralRadius r :=
+        _ = Hypermatrix.eval ((map f H').toHypergraph.adjTensor r) y := (heval_eq y).symm
+        _ ≤ (map f H').toHypergraph.spectralRadius r :=
             Hypermatrix.eval_le_spectralRadius hr
-              ((H'.mapEmb f).toHypergraph.isSymmetric_adjTensor r)
-              ((H'.mapEmb f).toHypergraph.isNonneg_adjTensor r) hy_sph
+              ((map f H').toHypergraph.isSymmetric_adjTensor r)
+              ((map f H').toHypergraph.isNonneg_adjTensor r) hy_sph
   · rw [not_nonempty_iff] at hneV'
     have hE' : H'.edges = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun e he ↦ by
       have hpos : 0 < #e := by rw [H'.edge_card e he]; omega
       obtain ⟨v'⟩ := Finset.card_pos.mp hpos
       exact hneV'.false v'
-    have hEmap : (H'.mapEmb f).edges = ∅ := by rw [edges_mapEmb, hE', Finset.map_empty]
+    have hEmap : (map f H').edges = ∅ := by rw [edges_map, hE', Finset.map_empty]
     rw [spectralRadius_eq_zero_of_edges_empty hr1 hEmap,
       spectralRadius_eq_zero_of_edges_empty hr1 hE']
 
-/-- If `(H'.mapEmb f).edges ⊆ H.edges` for a vertex embedding `f : V' ↪ V`, then Berge-`F`-freeness
+/-- If `(map f H').edges ⊆ H.edges` for a vertex embedding `f : V' ↪ V`, then Berge-`F`-freeness
 transfers from `H` to `H'`. -/
 theorem isBergeFree_of_mapEmb_edges_subset {r : ℕ} {V' V W : Type*}
     {H' : UniformHypergraph r V'} {H : UniformHypergraph r V} {f : V' ↪ V}
-    (hsub : (H'.mapEmb f).edges ⊆ H.edges) {F : SimpleGraph W} (hfree : H.IsBergeFree F) :
+    (hsub : (map f H').edges ⊆ H.edges) {F : SimpleGraph W} (hfree : H.IsBergeFree F) :
     H'.IsBergeFree F := by
   rw [isBergeFree_iff] at hfree ⊢
   exact fun hcon ↦ hfree ((hcon.mapEmb f).mono_edges hsub)
@@ -432,16 +437,16 @@ lemma mem_restrictSubtype_edges_iff {r : ℕ} {V : Type*} [DecidableEq V]
 @[simp]
 theorem mapEmb_subtype_restrictSubtype {r : ℕ} {V : Type*} [DecidableEq V]
     (H : UniformHypergraph r V) (U : Finset V) :
-    (H.restrictSubtype U).mapEmb (Function.Embedding.subtype (· ∈ U)) = H.induce U := by
+    map (Function.Embedding.subtype (· ∈ U)) (H.restrictSubtype U) = H.induce U := by
   ext f
-  simp only [mem_mapEmb_edges_iff, mem_restrictSubtype_edges_iff, mem_induce_edges_iff]
+  simp only [mem_map_edges, mem_restrictSubtype_edges_iff, mem_induce_edges_iff]
   refine ⟨?_, ?_⟩
   · rintro ⟨e, he, rfl⟩
     refine ⟨he, fun v hv ↦ ?_⟩
     rcases Finset.mem_map.mp hv with ⟨u, _, rfl⟩
-    exact u.2
+    exact u.property
   · rintro ⟨hfH, hfU⟩
-    let e : Finset U := U.attach.filter fun u ↦ u.1 ∈ f
+    let e : Finset U := U.attach.filter fun u ↦ u.val ∈ f
     have he_map : e.map (Function.Embedding.subtype (· ∈ U)) = f := by
       ext v
       simp only [e, Finset.mem_map, Finset.mem_filter, Finset.mem_attach, true_and,
@@ -488,10 +493,10 @@ private lemma isConnected_toHypergraph_restrictSubtype_of_mem_components {r : �
   obtain ⟨u₀, hu₀⟩ := hUne
   have hVne : (H.restrictSubtype U).toHypergraph.vertexSet.Nonempty := ⟨⟨u₀, hu₀⟩, by simp⟩
   refine ⟨hVne, fun u _ v _ ↦ ?_⟩
-  have huC : u.1 ∈ C := hUC ▸ u.2
-  have hvC : v.1 ∈ C := hUC ▸ v.2
+  have huC : u.val ∈ C := hUC ▸ u.property
+  have hvC : v.val ∈ C := hUC ▸ v.property
   rcases (Hypergraph.mem_components_iff.mp hC) with ⟨w₀, hw₀, rfl⟩
-  have huv : H.toHypergraph.VertReachable u.1 v.1 :=
+  have huv : H.toHypergraph.VertReachable u.val v.val :=
     (Hypergraph.mem_componentOf_iff.mp huC).symm.trans (Hypergraph.mem_componentOf_iff.mp hvC)
   have hlift : ∀ {a b : V}, Relation.ReflTransGen H.toHypergraph.Adj a b → ∀ haU : a ∈ U,
       ∃ hbU : b ∈ U,
@@ -502,7 +507,7 @@ private lemma isConnected_toHypergraph_restrictSubtype_of_mem_components {r : �
     | @tail c b _ hadj ih =>
       intro haU
       obtain ⟨hcU, hpath⟩ := ih haU
-      rcases hadj with ⟨e, heE, hce, hbe⟩
+      rcases hadj with ⟨hcb, e, heE, hce, hbe⟩
       have hcComp : H.toHypergraph.componentOf c = H.toHypergraph.componentOf w₀ :=
         H.toHypergraph.componentOf_eq_of_mem_components hC (hUC ▸ hcU)
       have heComp : e ⊆ H.toHypergraph.componentOf w₀ :=
@@ -514,7 +519,7 @@ private lemma isConnected_toHypergraph_restrictSubtype_of_mem_components {r : �
         intro z hz
         rw [← Finset.mem_coe, hUC]
         exact heComp hz
-      let eU : Finset U := U.attach.filter fun z ↦ z.1 ∈ e₀
+      let eU : Finset U := U.attach.filter fun z ↦ z.val ∈ e₀
       have heU_map : eU.map (Function.Embedding.subtype (· ∈ U)) = e₀ := by
         ext z
         simp only [eU, Finset.mem_map, Finset.mem_filter, Finset.mem_attach, true_and,
@@ -524,13 +529,13 @@ private lemma isConnected_toHypergraph_restrictSubtype_of_mem_components {r : �
         coe_mem_toHypergraph_edgeSet.mpr
           (mem_restrictSubtype_edges_iff.mpr (heU_map.symm ▸ he₀H))
       have hadjU : (H.restrictSubtype U).toHypergraph.Adj ⟨c, hcU⟩ ⟨b, hbU⟩ :=
-        ⟨(eU : Set U), heU_mem,
+        ⟨fun h ↦ hcb (congrArg Subtype.val h), (eU : Set U), heU_mem,
           Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hce⟩),
           Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hbe⟩)⟩
       exact ⟨hbU, hpath.tail hadjU⟩
-  obtain ⟨hvU, hpath⟩ := hlift huv.2.2 u.2
+  obtain ⟨hvU, hpath⟩ := hlift huv.2.2 u.property
   refine ⟨by simp, by simp, ?_⟩
-  rwa [show (⟨v.1, hvU⟩ : U) = v from Subtype.ext rfl] at hpath
+  rwa [show (⟨v.val, hvU⟩ : U) = v from Subtype.ext rfl] at hpath
 
 /-- **Connected-component reduction for finite `r`-uniform hypergraphs (`2 ≤ r`).** For any
 `r`-uniform hypergraph `H` on a finite nonempty vertex type `V`, there exists a nonempty subset
@@ -641,11 +646,11 @@ theorem spectralRadius_lt_of_ssubset {r : ℕ} (hr : 2 ≤ r) {V : Type*} [Finty
 /-- **Strict embedding monotonicity (`2 ≤ r`).** If `H` is a connected `r`-uniform hypergraph on a
 finite vertex type `V`, `H'` is an `r`-uniform hypergraph on a finite nonempty vertex type `V'` with
 `Fintype.card V' < Fintype.card V`, and `f : V' ↪ V` embeds `H'` into `H`
-(`(H'.mapEmb f).edges ⊆ H.edges`), then
+(`(map f H').edges ⊆ H.edges`), then
 `H'.toHypergraph.spectralRadius r < H.toHypergraph.spectralRadius r`. -/
 theorem spectralRadius_lt_of_mapEmb {r : ℕ} (hr : 2 ≤ r) {V' V : Type*} [Fintype V']
     [Nonempty V'] [Fintype V] {H' : UniformHypergraph r V'} {H : UniformHypergraph r V}
-    (f : V' ↪ V) (hconn : H.toHypergraph.IsConnected) (hsub : (H'.mapEmb f).edges ⊆ H.edges)
+    (f : V' ↪ V) (hconn : H.toHypergraph.IsConnected) (hsub : (map f H').edges ⊆ H.edges)
     (hcard : Fintype.card V' < Fintype.card V) :
     H'.toHypergraph.spectralRadius r < H.toHypergraph.spectralRadius r := by
   have hneV : Nonempty V := ⟨f ‹Nonempty V'›.some⟩
@@ -660,15 +665,15 @@ theorem spectralRadius_lt_of_mapEmb {r : ℕ} (hr : 2 ≤ r) {V' V : Type*} [Fin
     hconn.2 (H.toHypergraph_vertexSet.symm ▸ Set.mem_univ (f v₁'))
       (H.toHypergraph_vertexSet.symm ▸ Set.mem_univ v₀)
   obtain ⟨u, _, hadj⟩ := (Relation.ReflTransGen.cases_tail hreach.2.2).resolve_left hne_v.symm
-  rcases hadj with ⟨e, heE, _, hv₀e⟩
+  rcases hadj with ⟨_, e, heE, _, hv₀e⟩
   rw [toHypergraph_edgeSet] at heE
   rcases heE with ⟨e₀, he₀H, rfl⟩
-  have he₀_notMem : e₀ ∉ (H'.mapEmb f).edges := by
-    rw [mem_mapEmb_edges_iff]
+  have he₀_notMem : e₀ ∉ (map f H').edges := by
+    rw [mem_map_edges]
     rintro ⟨e', _, rfl⟩
     rcases Finset.mem_map.mp hv₀e with ⟨v', _, rfl⟩
     exact hv₀ ⟨v', rfl⟩
-  have hssub : (H'.mapEmb f).edges ⊂ H.edges :=
+  have hssub : (map f H').edges ⊂ H.edges :=
     Finset.ssubset_iff_of_subset hsub |>.mpr ⟨e₀, he₀H, he₀_notMem⟩
   rw [← spectralRadius_mapEmb hr H' f]
   exact spectralRadius_lt_of_ssubset hr hconn hssub
@@ -728,7 +733,7 @@ private lemma not_isConnected_twoDisjointEdgesTwoFin4 :
     | @tail c d _ hadj ih =>
       intro ha
       have hc := ih ha
-      rcases hadj with ⟨e, heE, hce, hde⟩
+      rcases hadj with ⟨_, e, heE, hce, hde⟩
       rw [toHypergraph_edgeSet] at heE
       rcases heE with ⟨e₀, he₀, rfl⟩
       rw [edges_twoDisjointEdgesTwoFin4, Finset.mem_insert, Finset.mem_singleton] at he₀
@@ -744,7 +749,7 @@ private lemma isConnected_complete_two_fin3 :
   by_cases huv : u = v
   · subst huv; exact VertReachable.refl (by simp)
   · refine VertReachable.of_adj
-      ⟨({u, v} : Finset (Fin 3)), coe_mem_toHypergraph_edgeSet.mpr ?_, by simp, by simp⟩
+      ⟨huv, ({u, v} : Finset (Fin 3)), coe_mem_toHypergraph_edgeSet.mpr ?_, by simp, by simp⟩
     rw [mem_edges_complete, Finset.card_pair huv]
 
 private lemma isRegularOfDegree_one_complete_two_fin2 :
@@ -797,27 +802,27 @@ theorem exists_disconnected_spectralRadius_component_witness :
     have hsub : eU.map (Function.Embedding.subtype (· ∈ U)) ⊆ U := by
       intro x hx
       rcases Finset.mem_map.mp hx with ⟨u, _, rfl⟩
-      exact u.2
+      exact u.property
     exact hcard ▸ Finset.card_le_card hsub
   have hclosed : ∀ x y : U,
       Relation.ReflTransGen (twoDisjointEdgesTwoFin4.restrictSubtype U).toHypergraph.Adj x y →
-        x.1 ∈ ({0, 1} : Finset (Fin 4)) → y.1 ∈ ({0, 1} : Finset (Fin 4)) := by
+        x.val ∈ ({0, 1} : Finset (Fin 4)) → y.val ∈ ({0, 1} : Finset (Fin 4)) := by
     intro x y hxy
     induction hxy with
     | refl => exact id
     | @tail w z _ hadj ih =>
       intro hx
       have hw := ih hx
-      rcases hadj with ⟨e, heE, hwe, hze⟩
+      rcases hadj with ⟨_, e, heE, hwe, hze⟩
       rw [toHypergraph_edgeSet] at heE
       rcases heE with ⟨e', he', rfl⟩
       have he'm := (mem_restrictSubtype_edges_iff).mp he'
       rw [edges_twoDisjointEdgesTwoFin4, Finset.mem_insert, Finset.mem_singleton] at he'm
       rcases he'm with h01 | h23
-      · have hmem : z.1 ∈ e'.map (Function.Embedding.subtype (· ∈ U)) :=
+      · have hmem : z.val ∈ e'.map (Function.Embedding.subtype (· ∈ U)) :=
           Finset.mem_map_of_mem _ hze
         rwa [h01] at hmem
-      · have hmem : w.1 ∈ e'.map (Function.Embedding.subtype (· ∈ U)) :=
+      · have hmem : w.val ∈ e'.map (Function.Embedding.subtype (· ∈ U)) :=
           Finset.mem_map_of_mem _ hwe
         rw [h23] at hmem
         obtain ⟨hw1, _⟩ := w
@@ -829,13 +834,13 @@ theorem exists_disconnected_spectralRadius_component_witness :
     · refine Or.inl fun z hz ↦ ?_
       have h0U : (0 : Fin 4) ∈ U := by
         have : (0 : Fin 4) ∈ eU.map (Function.Embedding.subtype (· ∈ U)) := h01 ▸ by decide
-        rcases Finset.mem_map.mp this with ⟨u, _, hu⟩; exact hu ▸ u.2
+        rcases Finset.mem_map.mp this with ⟨u, _, hu⟩; exact hu ▸ u.property
       exact hclosed ⟨0, h0U⟩ ⟨z, hz⟩
         (hconn.2 (by simp) (by simp)).2.2 (by simp)
     · refine Or.inr fun z hz ↦ ?_
       have h2U : (2 : Fin 4) ∈ U := by
         have : (2 : Fin 4) ∈ eU.map (Function.Embedding.subtype (· ∈ U)) := h23 ▸ by decide
-        rcases Finset.mem_map.mp this with ⟨u, _, hu⟩; exact hu ▸ u.2
+        rcases Finset.mem_map.mp this with ⟨u, _, hu⟩; exact hu ▸ u.property
       by_contra hz23
       have hz01 : z ∈ ({0, 1} : Finset (Fin 4)) := by fin_cases z <;> simp_all
       have h2_01 : (2 : Fin 4) ∈ ({0, 1} : Finset (Fin 4)) :=
@@ -864,8 +869,8 @@ theorem exists_spectralRadius_strict_mono_and_disconnected_witnesses :
         (complete 2 (Fin 3)).toHypergraph.spectralRadius 2 ∧
       (complete 2 (Fin 2)).toHypergraph.spectralRadius 2 <
         (complete 2 (Fin 3)).toHypergraph.spectralRadius 2 ∧
-      ((complete 2 (Fin 2)).mapEmb f24).edges ⊂ twoDisjointEdgesTwoFin4.edges ∧
-      ((complete 2 (Fin 2)).mapEmb f24).toHypergraph.spectralRadius 2 =
+      (map f24 (complete 2 (Fin 2))).edges ⊂ twoDisjointEdgesTwoFin4.edges ∧
+      (map f24 (complete 2 (Fin 2))).toHypergraph.spectralRadius 2 =
         twoDisjointEdgesTwoFin4.toHypergraph.spectralRadius 2 := by
   intro f24
   have hsub1 : singleEdgeFin3.edges ⊂ (complete 2 (Fin 3)).edges := by
@@ -885,28 +890,28 @@ theorem exists_spectralRadius_strict_mono_and_disconnected_witnesses :
     spectralRadius_lt_of_mapEmb (by decide : 2 ≤ 2) ⟨Fin.castSucc, Fin.castSucc_injective 2⟩
       isConnected_complete_two_fin3
       (fun e he ↦ by
-        rcases mem_mapEmb_edges_iff.mp he with ⟨e₀, he₀, rfl⟩
+        rcases mem_map_edges.mp he with ⟨e₀, he₀, rfl⟩
         rw [mem_edges_complete, Finset.card_map]
         exact (mem_edges_complete.mp he₀))
       (by simp)
-  have hsub3 : ((complete 2 (Fin 2)).mapEmb f24).edges ⊂ twoDisjointEdgesTwoFin4.edges := by
+  have hsub3 : (map f24 (complete 2 (Fin 2))).edges ⊂ twoDisjointEdgesTwoFin4.edges := by
     rw [Finset.ssubset_iff_subset_ne]
     refine ⟨fun e he ↦ ?_, fun hEq ↦ ?_⟩
-    · rcases mem_mapEmb_edges_iff.mp he with ⟨e₀, he₀, rfl⟩
+    · rcases mem_map_edges.mp he with ⟨e₀, he₀, rfl⟩
       have he₀_eq : e₀ = {0, 1} := by
         rw [Finset.eq_univ_of_card e₀ (by simpa using mem_edges_complete.mp he₀)]; decide
       have himg : ({0, 1} : Finset (Fin 2)).map f24 = {0, 1} := by decide
       rw [he₀_eq, himg, edges_twoDisjointEdgesTwoFin4]
       exact Finset.mem_insert_self _ _
     · have h23 : ({2, 3} : Finset (Fin 4)) ∈
-          ((complete 2 (Fin 2)).mapEmb f24).edges := by
+          (map f24 (complete 2 (Fin 2))).edges := by
         rw [hEq, edges_twoDisjointEdgesTwoFin4]
         exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-      rcases mem_mapEmb_edges_iff.mp h23 with ⟨e₀, _, hmap⟩
+      rcases mem_map_edges.mp h23 with ⟨e₀, _, hmap⟩
       have h2 : (2 : Fin 4) ∈ e₀.map f24 := hmap ▸ by decide
       rcases Finset.mem_map.mp h2 with ⟨x, _, hx⟩
       fin_cases x <;> exact absurd hx (by decide)
-  have heq3 : ((complete 2 (Fin 2)).mapEmb f24).toHypergraph.spectralRadius 2 =
+  have heq3 : (map f24 (complete 2 (Fin 2))).toHypergraph.spectralRadius 2 =
       twoDisjointEdgesTwoFin4.toHypergraph.spectralRadius 2 := by
     rw [spectralRadius_mapEmb (by decide : 2 ≤ 2)]
     have h1 := isRegularOfDegree_one_complete_two_fin2.spectralRadius_eq (by decide : 1 ≤ 2)

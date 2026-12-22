@@ -23,6 +23,11 @@ origin-normalized rectangular-grid height functions, the flip-graph isomorphism 
 and the non-isomorphic `1 × 3` strip counterexample.
 
 All results hold under standard Lean axioms.
+
+## References
+
+* Chakshu Gupta, *Height functions on the $m \times n$ Miura-ori flip graph: degree sequence and
+  diameter*, arXiv:2606.22614 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,14 +253,14 @@ angles `(α₁, α₂)` if every interior vertex `(r, c)` is flat-foldable on
 def IsLocallyFlatFoldableMiuraOri {R : Type*} [AddCommGroup R] [LinearOrder R] {m n : ℕ}
     (α₁ α₂ : R) (f : MVAssignment (StampCrease m n)) : Prop :=
   ∀ (r : Fin (m - 1)) (c : Fin (n - 1)),
-    IsFoldableFlatVertex (by omega : 0 < 2) (miuraVertexAngles r.1 α₁ α₂) (stampVertexMV f r c)
+    IsFoldableFlatVertex (by omega : 0 < 2) (miuraVertexAngles r.val α₁ α₂) (stampVertexMV f r c)
 
 /-- Definitional expansion of `IsLocallyFlatFoldableMiuraOri`. -/
 lemma isLocallyFlatFoldableMiuraOri_def {R : Type*} [AddCommGroup R] [LinearOrder R] {m n : ℕ}
     (α₁ α₂ : R) (f : MVAssignment (StampCrease m n)) :
     IsLocallyFlatFoldableMiuraOri α₁ α₂ f ↔
       ∀ (r : Fin (m - 1)) (c : Fin (n - 1)),
-        IsFoldableFlatVertex (by omega : 0 < 2) (miuraVertexAngles r.1 α₁ α₂)
+        IsFoldableFlatVertex (by omega : 0 < 2) (miuraVertexAngles r.val α₁ α₂)
           (stampVertexMV f r c) := by rfl
 
 /-- Characterization of `IsLocallyFlatFoldableMiuraOri`. -/
@@ -263,7 +268,7 @@ lemma isLocallyFlatFoldableMiuraOri_def {R : Type*} [AddCommGroup R] [LinearOrde
     [LinearOrder R] {m n : ℕ} (α₁ α₂ : R) (f : MVAssignment (StampCrease m n)) :
     IsLocallyFlatFoldableMiuraOri α₁ α₂ f ↔
       ∀ (r : Fin (m - 1)) (c : Fin (n - 1)),
-        IsFoldableFlatVertex (by omega : 0 < 2) (miuraVertexAngles r.1 α₁ α₂)
+        IsFoldableFlatVertex (by omega : 0 < 2) (miuraVertexAngles r.val α₁ α₂)
           (stampVertexMV f r c) := by rfl
 
 /-- Decidability of `IsLocallyFlatFoldableMiuraOri`. -/
@@ -271,7 +276,7 @@ instance instDecidablePredIsLocallyFlatFoldableMiuraOri {R : Type*} [AddCommGrou
     [LinearOrder R] (α₁ α₂ : R) (m n : ℕ) :
     DecidablePred (IsLocallyFlatFoldableMiuraOri (R := R) (m := m) (n := n) α₁ α₂) := fun f ↦
   inferInstanceAs (Decidable (∀ (r : Fin (m - 1)) (c : Fin (n - 1)),
-    IsFoldableFlatVertex (by omega : 0 < 2) (miuraVertexAngles r.1 α₁ α₂) (stampVertexMV f r c)))
+    IsFoldableFlatVertex (by omega : 0 < 2) (miuraVertexAngles r.val α₁ α₂) (stampVertexMV f r c)))
 
 /-- Four-cycle integer-sign characterization of `IsLocallyFlatFoldableMiuraOri` for `0 < α₁ < α₂`:
 every interior vertex `(r, c)` satisfies Maekawa--Justin and the alternating 4-cycle equation
@@ -282,23 +287,23 @@ theorem isLocallyFlatFoldableMiuraOri_iff_cycle_eq {R : Type*} [AddCommGroup R] 
     IsLocallyFlatFoldableMiuraOri α₁ α₂ f ↔
       ∀ (r : Fin (m - 1)) (c : Fin (n - 1)),
         (stampVertexMV f r c).SatisfiesMaekawa ∧
-          if r.1 % 2 = 0 then
-            (f (.horiz r ⟨c.1, by omega⟩)).toInt - (f (.vert ⟨r.1, by omega⟩ c)).toInt -
-              (f (.horiz r ⟨c.1 + 1, by omega⟩)).toInt -
-              (f (.vert ⟨r.1 + 1, by omega⟩ c)).toInt = 0
+          if r.val % 2 = 0 then
+            (f (.horiz r ⟨c.val, by omega⟩)).toInt - (f (.vert ⟨r.val, by omega⟩ c)).toInt -
+              (f (.horiz r ⟨c.val + 1, by omega⟩)).toInt -
+              (f (.vert ⟨r.val + 1, by omega⟩ c)).toInt = 0
           else
-            -(f (.horiz r ⟨c.1, by omega⟩)).toInt - (f (.vert ⟨r.1, by omega⟩ c)).toInt +
-              (f (.horiz r ⟨c.1 + 1, by omega⟩)).toInt -
-              (f (.vert ⟨r.1 + 1, by omega⟩ c)).toInt = 0 := by
+            -(f (.horiz r ⟨c.val, by omega⟩)).toInt - (f (.vert ⟨r.val, by omega⟩ c)).toInt +
+              (f (.horiz r ⟨c.val + 1, by omega⟩)).toInt -
+              (f (.vert ⟨r.val + 1, by omega⟩ c)).toInt = 0 := by
   rw [isLocallyFlatFoldableMiuraOri_iff]
   refine forall₂_congr fun r c ↦ ?_
-  by_cases hr : r.1 % 2 = 0
-  · have hα : miuraVertexAngles r.1 α₁ α₂ = ![α₂, α₁, α₁, α₂] := by ext i; simp [hr]
+  by_cases hr : r.val % 2 = 0
+  · have hα : miuraVertexAngles r.val α₁ α₂ = ![α₂, α₁, α₁, α₂] := by ext i; simp [hr]
     rw [hα, isFoldableFlatVertex_miuraEven_iff h1 h2]
     simp only [hr, ↓reduceIte, stampVertexMV_zero, stampVertexMV_one, stampVertexMV_two,
       stampVertexMV_three]
     constructor <;> rintro ⟨hM, heq⟩ <;> exact ⟨hM, by omega⟩
-  · have hα : miuraVertexAngles r.1 α₁ α₂ = ![α₁, α₂, α₂, α₁] := by ext i; simp [hr]
+  · have hα : miuraVertexAngles r.val α₁ α₂ = ![α₁, α₂, α₂, α₁] := by ext i; simp [hr]
     rw [hα, isFoldableFlatVertex_miuraOdd_iff h1 h2]
     simp only [hr, ↓reduceIte, stampVertexMV_zero, stampVertexMV_one, stampVertexMV_two,
       stampVertexMV_three]
@@ -344,32 +349,32 @@ section FaceFlips
 /-- A crease `e : StampCrease m n` is incident to face `v : Fin m × Fin n` if `v` is one of the
 two faces sharing `e`. -/
 def IsIncidentCrease {m n : ℕ} (v : Fin m × Fin n) : StampCrease m n → Prop
-  | .horiz r c => (r.1 = v.1.1 ∨ r.1 + 1 = v.1.1) ∧ c = v.2
-  | .vert r c => r = v.1 ∧ (c.1 = v.2.1 ∨ c.1 + 1 = v.2.1)
+  | .horiz r c => (r.val = v.1.val ∨ r.val + 1 = v.1.val) ∧ c = v.2
+  | .vert r c => r = v.1 ∧ (c.val = v.2.val ∨ c.val + 1 = v.2.val)
 
 /-- Definitional expansion of `IsIncidentCrease`. -/
 lemma isIncidentCrease_def {m n : ℕ} (v : Fin m × Fin n) (e : StampCrease m n) :
     IsIncidentCrease v e = match e with
-      | .horiz r c => (r.1 = v.1.1 ∨ r.1 + 1 = v.1.1) ∧ c = v.2
-      | .vert r c => r = v.1 ∧ (c.1 = v.2.1 ∨ c.1 + 1 = v.2.1) := by
+      | .horiz r c => (r.val = v.1.val ∨ r.val + 1 = v.1.val) ∧ c = v.2
+      | .vert r c => r = v.1 ∧ (c.val = v.2.val ∨ c.val + 1 = v.2.val) := by
   cases e <;> rfl
 
 /-- Decidability of `IsIncidentCrease`. -/
 instance instDecidableIsIncidentCrease {m n : ℕ} (v : Fin m × Fin n) (e : StampCrease m n) :
     Decidable (IsIncidentCrease v e) :=
   match e with
-  | .horiz r c => inferInstanceAs (Decidable ((r.1 = v.1.1 ∨ r.1 + 1 = v.1.1) ∧ c = v.2))
-  | .vert r c => inferInstanceAs (Decidable (r = v.1 ∧ (c.1 = v.2.1 ∨ c.1 + 1 = v.2.1)))
+  | .horiz r c => inferInstanceAs (Decidable ((r.val = v.1.val ∨ r.val + 1 = v.1.val) ∧ c = v.2))
+  | .vert r c => inferInstanceAs (Decidable (r = v.1 ∧ (c.val = v.2.val ∨ c.val + 1 = v.2.val)))
 
 /-- Horizontal-crease characterization of `IsIncidentCrease`. -/
 @[simp, grind =] lemma isIncidentCrease_horiz_iff {m n : ℕ} (v : Fin m × Fin n)
     (r : Fin (m - 1)) (c : Fin n) :
-    IsIncidentCrease v (.horiz r c) ↔ (r.1 = v.1.1 ∨ r.1 + 1 = v.1.1) ∧ c = v.2 := by rfl
+    IsIncidentCrease v (.horiz r c) ↔ (r.val = v.1.val ∨ r.val + 1 = v.1.val) ∧ c = v.2 := by rfl
 
 /-- Vertical-crease characterization of `IsIncidentCrease`. -/
 @[simp, grind =] lemma isIncidentCrease_vert_iff {m n : ℕ} (v : Fin m × Fin n)
     (r : Fin m) (c : Fin (n - 1)) :
-    IsIncidentCrease v (.vert r c) ↔ r = v.1 ∧ (c.1 = v.2.1 ∨ c.1 + 1 = v.2.1) := by rfl
+    IsIncidentCrease v (.vert r c) ↔ r = v.1 ∧ (c.val = v.2.val ∨ c.val + 1 = v.2.val) := by rfl
 
 /-- Flip all creases of `f` incident to the face `v : Fin m × Fin n`. -/
 def miuraOriFlipAt {m n : ℕ} (v : Fin m × Fin n) (f : MVAssignment (StampCrease m n)) :
@@ -401,7 +406,7 @@ distinct assignments are adjacent iff they differ by flipping all creases around
 def miuraOrigamiFlipGraph {R : Type*} [AddCommGroup R] [LinearOrder R] (α₁ α₂ : R) (m n : ℕ) :
     SimpleGraph
       {f : MVAssignment (StampCrease m n) // IsLocallyFlatFoldableMiuraOri α₁ α₂ f} where
-  Adj f₁ f₂ := f₁ ≠ f₂ ∧ ∃ v : Fin m × Fin n, f₂.1 = miuraOriFlipAt v f₁.1
+  Adj f₁ f₂ := f₁ ≠ f₂ ∧ ∃ v : Fin m × Fin n, f₂.val = miuraOriFlipAt v f₁.val
   symm := ⟨fun _ _ ⟨hne, v, hv⟩ ↦ ⟨hne.symm, v, by rw [hv, miuraOriFlipAt_miuraOriFlipAt]⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
@@ -409,20 +414,20 @@ def miuraOrigamiFlipGraph {R : Type*} [AddCommGroup R] [LinearOrder R] (α₁ α
 lemma miuraOrigamiFlipGraph_def {R : Type*} [AddCommGroup R] [LinearOrder R] (α₁ α₂ : R)
     (m n : ℕ) :
     (miuraOrigamiFlipGraph α₁ α₂ m n).Adj =
-      fun f₁ f₂ ↦ f₁ ≠ f₂ ∧ ∃ v : Fin m × Fin n, f₂.1 = miuraOriFlipAt v f₁.1 := by rfl
+      fun f₁ f₂ ↦ f₁ ≠ f₂ ∧ ∃ v : Fin m × Fin n, f₂.val = miuraOriFlipAt v f₁.val := by rfl
 
 /-- Adjacency characterization for `miuraOrigamiFlipGraph`. -/
 @[simp, grind =] lemma miuraOrigamiFlipGraph_adj {R : Type*} [AddCommGroup R] [LinearOrder R]
     (α₁ α₂ : R) (m n : ℕ)
     (f₁ f₂ : {f : MVAssignment (StampCrease m n) // IsLocallyFlatFoldableMiuraOri α₁ α₂ f}) :
     (miuraOrigamiFlipGraph α₁ α₂ m n).Adj f₁ f₂ ↔
-      f₁ ≠ f₂ ∧ ∃ v : Fin m × Fin n, f₂.1 = miuraOriFlipAt v f₁.1 := by rfl
+      f₁ ≠ f₂ ∧ ∃ v : Fin m × Fin n, f₂.val = miuraOriFlipAt v f₁.val := by rfl
 
 /-- Decidability of adjacency in `miuraOrigamiFlipGraph`. -/
 instance instDecidableRelMiuraOrigamiFlipGraphAdj {R : Type*} [AddCommGroup R] [LinearOrder R]
     (α₁ α₂ : R) (m n : ℕ) : DecidableRel (miuraOrigamiFlipGraph α₁ α₂ m n).Adj :=
   fun f₁ f₂ ↦ decidable_of_iff
-    (f₁ ≠ f₂ ∧ ∃ v : Fin m × Fin n, f₂.1 = miuraOriFlipAt v f₁.1)
+    (f₁ ≠ f₂ ∧ ∃ v : Fin m × Fin n, f₂.val = miuraOriFlipAt v f₁.val)
     (miuraOrigamiFlipGraph_adj α₁ α₂ m n f₁ f₂).symm
 
 end FaceFlips
@@ -437,19 +442,19 @@ open Combinatorics.Grid
 mountain--valley assignment. -/
 def heightFnToMiuraMV {m n : ℕ} (h : RectGridHeightFn m n) : MVAssignment (StampCrease m n)
   | .horiz r c =>
-      if h (⟨r.1 + 1, by omega⟩, c) - h (⟨r.1, by omega⟩, c) = 1 then .mountain else .valley
+      if h (⟨r.val + 1, by omega⟩, c) - h (⟨r.val, by omega⟩, c) = 1 then .mountain else .valley
   | .vert r c =>
-      if (-1 : ℤ) ^ r.1 * (h (r, ⟨c.1 + 1, by omega⟩) - h (r, ⟨c.1, by omega⟩)) = 1
+      if (-1 : ℤ) ^ r.val * (h (r, ⟨c.val + 1, by omega⟩) - h (r, ⟨c.val, by omega⟩)) = 1
       then .mountain else .valley
 
 private lemma height_adj_horiz {m n : ℕ} (h : RectGridHeightFn m n)
     (r : Fin (m - 1)) (c : Fin n) :
-    (h (⟨r.1 + 1, by omega⟩, c) - h (⟨r.1, by omega⟩, c)).natAbs = 1 :=
+    (h (⟨r.val + 1, by omega⟩, c) - h (⟨r.val, by omega⟩, c)).natAbs = 1 :=
   isHeightFn_iff.mp h.isHeight (rectGridGraph_adj.mpr (by rw [rectGridDist_def]; simp))
 
 private lemma height_adj_vert {m n : ℕ} (h : RectGridHeightFn m n)
     (r : Fin m) (c : Fin (n - 1)) :
-    (h (r, ⟨c.1 + 1, by omega⟩) - h (r, ⟨c.1, by omega⟩)).natAbs = 1 :=
+    (h (r, ⟨c.val + 1, by omega⟩) - h (r, ⟨c.val, by omega⟩)).natAbs = 1 :=
   isHeightFn_iff.mp h.isHeight (rectGridGraph_adj.mpr (by rw [rectGridDist_def]; simp))
 
 /-- Integer sign of `heightFnToMiuraMV h` on a horizontal crease equals the vertical height
@@ -457,7 +462,7 @@ step. -/
 theorem heightFnToMiuraMV_toInt_horiz {m n : ℕ} (h : RectGridHeightFn m n)
     (r : Fin (m - 1)) (c : Fin n) :
     (heightFnToMiuraMV h (.horiz r c)).toInt =
-      h (⟨r.1 + 1, by omega⟩, c) - h (⟨r.1, by omega⟩, c) := by
+      h (⟨r.val + 1, by omega⟩, c) - h (⟨r.val, by omega⟩, c) := by
   have habs := height_adj_horiz h r c
   dsimp only [heightFnToMiuraMV]
   split_ifs with h1
@@ -469,10 +474,10 @@ horizontal height step. -/
 theorem heightFnToMiuraMV_toInt_vert {m n : ℕ} (h : RectGridHeightFn m n)
     (r : Fin m) (c : Fin (n - 1)) :
     (heightFnToMiuraMV h (.vert r c)).toInt =
-      (-1 : ℤ) ^ r.1 * (h (r, ⟨c.1 + 1, by omega⟩) - h (r, ⟨c.1, by omega⟩)) := by
+      (-1 : ℤ) ^ r.val * (h (r, ⟨c.val + 1, by omega⟩) - h (r, ⟨c.val, by omega⟩)) := by
   have habs := height_adj_vert h r c
   dsimp only [heightFnToMiuraMV]
-  rcases Nat.even_or_odd r.1 with hr | hr <;> split_ifs with h1
+  rcases Nat.even_or_odd r.val with hr | hr <;> split_ifs with h1
   · exact h1.symm
   · rw [hr.neg_one_pow, one_mul] at h1 ⊢; rw [CreaseSign.toInt_valley]; omega
   · exact h1.symm
@@ -486,30 +491,30 @@ theorem isLocallyFlatFoldableMiuraOri_heightFnToMiuraMV {R : Type*}
     IsLocallyFlatFoldableMiuraOri α₁ α₂ (heightFnToMiuraMV h) := by
   rw [isLocallyFlatFoldableMiuraOri_iff_cycle_eq h1 h2]
   intro r c
-  have hs0 := heightFnToMiuraMV_toInt_horiz h r ⟨c.1, by omega⟩
-  have hs1 := heightFnToMiuraMV_toInt_vert h ⟨r.1, by omega⟩ c
-  have hs2 := heightFnToMiuraMV_toInt_horiz h r ⟨c.1 + 1, by omega⟩
-  have hs3 := heightFnToMiuraMV_toInt_vert h ⟨r.1 + 1, by omega⟩ c
+  have hs0 := heightFnToMiuraMV_toInt_horiz h r ⟨c.val, by omega⟩
+  have hs1 := heightFnToMiuraMV_toInt_vert h ⟨r.val, by omega⟩ c
+  have hs2 := heightFnToMiuraMV_toInt_horiz h r ⟨c.val + 1, by omega⟩
+  have hs3 := heightFnToMiuraMV_toInt_vert h ⟨r.val + 1, by omega⟩ c
   dsimp only at hs0 hs1 hs2 hs3
-  by_cases hr : r.1 % 2 = 0
-  · have hpow0 : (-1 : ℤ) ^ r.1 = 1 := (Nat.even_iff.mpr hr).neg_one_pow
-    have hpow1 : (-1 : ℤ) ^ (r.1 + 1) = -1 := (Nat.even_iff.mpr hr).add_one.neg_one_pow
-    have hcyc : (heightFnToMiuraMV h (.horiz r ⟨c.1, by omega⟩)).toInt -
-        (heightFnToMiuraMV h (.vert ⟨r.1, by omega⟩ c)).toInt -
-        (heightFnToMiuraMV h (.horiz r ⟨c.1 + 1, by omega⟩)).toInt -
-        (heightFnToMiuraMV h (.vert ⟨r.1 + 1, by omega⟩ c)).toInt = 0 := by
+  by_cases hr : r.val % 2 = 0
+  · have hpow0 : (-1 : ℤ) ^ r.val = 1 := (Nat.even_iff.mpr hr).neg_one_pow
+    have hpow1 : (-1 : ℤ) ^ (r.val + 1) = -1 := (Nat.even_iff.mpr hr).add_one.neg_one_pow
+    have hcyc : (heightFnToMiuraMV h (.horiz r ⟨c.val, by omega⟩)).toInt -
+        (heightFnToMiuraMV h (.vert ⟨r.val, by omega⟩ c)).toInt -
+        (heightFnToMiuraMV h (.horiz r ⟨c.val + 1, by omega⟩)).toInt -
+        (heightFnToMiuraMV h (.vert ⟨r.val + 1, by omega⟩ c)).toInt = 0 := by
       rw [hs0, hs1, hs2, hs3, hpow0, hpow1]; ring
     refine ⟨satisfiesMaekawa_of_cycle_eq _ (Or.inl ?_), ?_⟩
     · simp only [stampVertexMV_zero, stampVertexMV_one, stampVertexMV_two, stampVertexMV_three]
       omega
     · simp only [hr, ↓reduceIte]; exact hcyc
-  · have hodd : Odd r.1 := Nat.odd_iff.mpr (by omega)
-    have hpow0 : (-1 : ℤ) ^ r.1 = -1 := hodd.neg_one_pow
-    have hpow1 : (-1 : ℤ) ^ (r.1 + 1) = 1 := hodd.add_one.neg_one_pow
-    have hcyc : -(heightFnToMiuraMV h (.horiz r ⟨c.1, by omega⟩)).toInt -
-        (heightFnToMiuraMV h (.vert ⟨r.1, by omega⟩ c)).toInt +
-        (heightFnToMiuraMV h (.horiz r ⟨c.1 + 1, by omega⟩)).toInt -
-        (heightFnToMiuraMV h (.vert ⟨r.1 + 1, by omega⟩ c)).toInt = 0 := by
+  · have hodd : Odd r.val := Nat.odd_iff.mpr (by omega)
+    have hpow0 : (-1 : ℤ) ^ r.val = -1 := hodd.neg_one_pow
+    have hpow1 : (-1 : ℤ) ^ (r.val + 1) = 1 := hodd.add_one.neg_one_pow
+    have hcyc : -(heightFnToMiuraMV h (.horiz r ⟨c.val, by omega⟩)).toInt -
+        (heightFnToMiuraMV h (.vert ⟨r.val, by omega⟩ c)).toInt +
+        (heightFnToMiuraMV h (.horiz r ⟨c.val + 1, by omega⟩)).toInt -
+        (heightFnToMiuraMV h (.vert ⟨r.val + 1, by omega⟩ c)).toInt = 0 := by
       rw [hs0, hs1, hs2, hs3, hpow0, hpow1]; ring
     refine ⟨satisfiesMaekawa_of_cycle_eq _ (Or.inr ?_), ?_⟩
     · simp only [stampVertexMV_zero, stampVertexMV_one, stampVertexMV_two, stampVertexMV_three]
@@ -579,38 +584,40 @@ def miuraOriToHeightFn {R : Type*} [AddCommGroup R] [LinearOrder R] [IsOrderedAd
     {α₁ α₂ : R} (h1 : 0 < α₁) (h2 : α₁ < α₂) {m n : ℕ}
     {f : MVAssignment (StampCrease m n)} (hf : IsLocallyFlatFoldableMiuraOri α₁ α₂ f) :
     RectGridHeightFn m n where
-  toFun v := miuraRawHeight f v.1.1 v.2.1
+  toFun v := miuraRawHeight f v.1.val v.2.val
   isHeight' := by
     rw [isHeightFn_iff]; intro u v huv
     rcases rectGridGraph_adj_iff_step.mp huv with
       ⟨h1', h2'⟩ | ⟨h1', h2'⟩ | ⟨h1', h2'⟩ | ⟨h1', h2'⟩
-    · have hstep := miuraRawHeight_horiz f v.1.1 u.2.1
-      rw [horizInt_eq f (by omega) u.2.2] at hstep
-      have hcol : miuraRawHeight f v.1.1 v.2.1 = miuraRawHeight f v.1.1 u.2.1 := by rw [h2']
-      have hrow : miuraRawHeight f u.1.1 u.2.1 = miuraRawHeight f (v.1.1 + 1) u.2.1 := by
+    · have hstep := miuraRawHeight_horiz f v.1.val u.2.val
+      rw [horizInt_eq f (by omega) u.2.isLt] at hstep
+      have hcol : miuraRawHeight f v.1.val v.2.val = miuraRawHeight f v.1.val u.2.val := by rw [h2']
+      have hrow : miuraRawHeight f u.1.val u.2.val = miuraRawHeight f (v.1.val + 1) u.2.val := by
         rw [h1']
-      have hsq : ((f (.horiz ⟨v.1.1, by omega⟩ ⟨u.2.1, u.2.2⟩)).toInt).natAbs = 1 := by
-        cases f (.horiz ⟨v.1.1, by omega⟩ ⟨u.2.1, u.2.2⟩) <;> decide
+      have hsq : ((f (.horiz ⟨v.1.val, by omega⟩ ⟨u.2.val, u.2.isLt⟩)).toInt).natAbs = 1 := by
+        cases f (.horiz ⟨v.1.val, by omega⟩ ⟨u.2.val, u.2.isLt⟩) <;> decide
       rw [hrow, hcol, hstep]; exact hsq
-    · have hstep := miuraRawHeight_horiz f u.1.1 u.2.1
-      rw [horizInt_eq f (by omega) u.2.2] at hstep
-      have hcol : miuraRawHeight f v.1.1 v.2.1 = miuraRawHeight f (u.1.1 + 1) u.2.1 := by
+    · have hstep := miuraRawHeight_horiz f u.1.val u.2.val
+      rw [horizInt_eq f (by omega) u.2.isLt] at hstep
+      have hcol : miuraRawHeight f v.1.val v.2.val = miuraRawHeight f (u.1.val + 1) u.2.val := by
         rw [h1', h2']
-      have hsq : ((f (.horiz ⟨u.1.1, by omega⟩ ⟨u.2.1, u.2.2⟩)).toInt).natAbs = 1 := by
-        cases f (.horiz ⟨u.1.1, by omega⟩ ⟨u.2.1, u.2.2⟩) <;> decide
+      have hsq : ((f (.horiz ⟨u.1.val, by omega⟩ ⟨u.2.val, u.2.isLt⟩)).toInt).natAbs = 1 := by
+        cases f (.horiz ⟨u.1.val, by omega⟩ ⟨u.2.val, u.2.isLt⟩) <;> decide
       rw [hcol, ← neg_sub, Int.natAbs_neg, hstep]; exact hsq
-    · have hstep := miuraRawHeight_vert h1 h2 hf v.2.1 (by omega) u.1.1 u.1.2
-      rw [vertInt_eq f u.1.2 (by omega)] at hstep
-      have hrow : miuraRawHeight f v.1.1 v.2.1 = miuraRawHeight f u.1.1 v.2.1 := by rw [h1']
-      have hcol : miuraRawHeight f u.1.1 u.2.1 = miuraRawHeight f u.1.1 (v.2.1 + 1) := by
+    · have hstep := miuraRawHeight_vert h1 h2 hf v.2.val (by omega) u.1.val u.1.isLt
+      rw [vertInt_eq f u.1.isLt (by omega)] at hstep
+      have hrow : miuraRawHeight f v.1.val v.2.val = miuraRawHeight f u.1.val v.2.val := by rw [h1']
+      have hcol : miuraRawHeight f u.1.val u.2.val = miuraRawHeight f u.1.val (v.2.val + 1) := by
         rw [h2']
-      have hsq := neg_one_pow_mul_toInt_natAbs u.1.1 (f (.vert ⟨u.1.1, u.1.2⟩ ⟨v.2.1, by omega⟩))
+      have hsq := neg_one_pow_mul_toInt_natAbs u.1.val (f
+          (.vert ⟨u.1.val, u.1.isLt⟩ ⟨v.2.val, by omega⟩))
       rw [hrow, hcol, hstep]; exact hsq
-    · have hstep := miuraRawHeight_vert h1 h2 hf u.2.1 (by omega) u.1.1 u.1.2
-      rw [vertInt_eq f u.1.2 (by omega)] at hstep
-      have hrow : miuraRawHeight f v.1.1 v.2.1 = miuraRawHeight f u.1.1 (u.2.1 + 1) := by
+    · have hstep := miuraRawHeight_vert h1 h2 hf u.2.val (by omega) u.1.val u.1.isLt
+      rw [vertInt_eq f u.1.isLt (by omega)] at hstep
+      have hrow : miuraRawHeight f v.1.val v.2.val = miuraRawHeight f u.1.val (u.2.val + 1) := by
         rw [h1', h2']
-      have hsq := neg_one_pow_mul_toInt_natAbs u.1.1 (f (.vert ⟨u.1.1, u.1.2⟩ ⟨u.2.1, by omega⟩))
+      have hsq := neg_one_pow_mul_toInt_natAbs u.1.val (f
+          (.vert ⟨u.1.val, u.1.isLt⟩ ⟨u.2.val, by omega⟩))
       rw [hrow, ← neg_sub, Int.natAbs_neg, hstep]; exact hsq
   origin_zero' _ _ := by simp [miuraRawHeight]
 
@@ -619,22 +626,22 @@ theorem miuraOriToHeightFn_horiz {R : Type*} [AddCommGroup R] [LinearOrder R]
     [IsOrderedAddMonoid R] {α₁ α₂ : R} (h1 : 0 < α₁) (h2 : α₁ < α₂) {m n : ℕ}
     {f : MVAssignment (StampCrease m n)} (hf : IsLocallyFlatFoldableMiuraOri α₁ α₂ f)
     (r : Fin (m - 1)) (c : Fin n) :
-    miuraOriToHeightFn h1 h2 hf (⟨r.1 + 1, by omega⟩, c) -
-        miuraOriToHeightFn h1 h2 hf (⟨r.1, by omega⟩, c) =
+    miuraOriToHeightFn h1 h2 hf (⟨r.val + 1, by omega⟩, c) -
+        miuraOriToHeightFn h1 h2 hf (⟨r.val, by omega⟩, c) =
       (f (.horiz r c)).toInt := by
-  change miuraRawHeight f (r.1 + 1) c.1 - miuraRawHeight f r.1 c.1 = (f (.horiz r c)).toInt
-  rw [miuraRawHeight_horiz, horizInt_eq f r.2 c.2]
+  change miuraRawHeight f (r.val + 1) c.val - miuraRawHeight f r.val c.val = (f (.horiz r c)).toInt
+  rw [miuraRawHeight_horiz, horizInt_eq f r.isLt c.isLt]
 
 /-- Horizontal height step of `miuraOriToHeightFn` along a vertical crease `.vert r c`. -/
 theorem miuraOriToHeightFn_vert {R : Type*} [AddCommGroup R] [LinearOrder R]
     [IsOrderedAddMonoid R] {α₁ α₂ : R} (h1 : 0 < α₁) (h2 : α₁ < α₂) {m n : ℕ}
     {f : MVAssignment (StampCrease m n)} (hf : IsLocallyFlatFoldableMiuraOri α₁ α₂ f)
     (r : Fin m) (c : Fin (n - 1)) :
-    miuraOriToHeightFn h1 h2 hf (r, ⟨c.1 + 1, by omega⟩) -
-        miuraOriToHeightFn h1 h2 hf (r, ⟨c.1, by omega⟩) =
-      (-1 : ℤ) ^ r.1 * (f (.vert r c)).toInt := by
-  change miuraRawHeight f r.1 (c.1 + 1) - miuraRawHeight f r.1 c.1 = _
-  rw [miuraRawHeight_vert h1 h2 hf c.1 c.2 r.1 r.2, vertInt_eq f r.2 c.2]
+    miuraOriToHeightFn h1 h2 hf (r, ⟨c.val + 1, by omega⟩) -
+        miuraOriToHeightFn h1 h2 hf (r, ⟨c.val, by omega⟩) =
+      (-1 : ℤ) ^ r.val * (f (.vert r c)).toInt := by
+  change miuraRawHeight f r.val (c.val + 1) - miuraRawHeight f r.val c.val = _
+  rw [miuraRawHeight_vert h1 h2 hf c.val c.isLt r.val r.isLt, vertInt_eq f r.isLt c.isLt]
 
 private lemma neg_one_pow_mul_neg_one_pow (k : ℕ) : (-1 : ℤ) ^ k * (-1 : ℤ) ^ k = 1 := by
   rw [← sq, ← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
@@ -653,40 +660,40 @@ private lemma heightFnToMiuraMV_miuraOriToHeightFn {R : Type*} [AddCommGroup R] 
 private lemma diff_eq_of_grid_adj {m n : ℕ} (P : Fin m × Fin n → Prop)
     (h₁ h₂ : Fin m × Fin n → ℤ)
     (hh : ∀ (r : Fin (m - 1)) (c : Fin n),
-      P (⟨r.1, by omega⟩, c) → P (⟨r.1 + 1, by omega⟩, c) →
-      h₁ (⟨r.1 + 1, by omega⟩, c) - h₁ (⟨r.1, by omega⟩, c) =
-        h₂ (⟨r.1 + 1, by omega⟩, c) - h₂ (⟨r.1, by omega⟩, c))
+      P (⟨r.val, by omega⟩, c) → P (⟨r.val + 1, by omega⟩, c) →
+      h₁ (⟨r.val + 1, by omega⟩, c) - h₁ (⟨r.val, by omega⟩, c) =
+        h₂ (⟨r.val + 1, by omega⟩, c) - h₂ (⟨r.val, by omega⟩, c))
     (hv : ∀ (r : Fin m) (c : Fin (n - 1)),
-      P (r, ⟨c.1, by omega⟩) → P (r, ⟨c.1 + 1, by omega⟩) →
-      h₁ (r, ⟨c.1 + 1, by omega⟩) - h₁ (r, ⟨c.1, by omega⟩) =
-        h₂ (r, ⟨c.1 + 1, by omega⟩) - h₂ (r, ⟨c.1, by omega⟩))
+      P (r, ⟨c.val, by omega⟩) → P (r, ⟨c.val + 1, by omega⟩) →
+      h₁ (r, ⟨c.val + 1, by omega⟩) - h₁ (r, ⟨c.val, by omega⟩) =
+        h₂ (r, ⟨c.val + 1, by omega⟩) - h₂ (r, ⟨c.val, by omega⟩))
     {u w : Fin m × Fin n} (huw : (rectGridGraph m n).Adj u w) (hu : P u) (hw : P w) :
     h₁ w - h₁ u = h₂ w - h₂ u := by
   rcases rectGridGraph_adj_iff_step.mp huw with ⟨h1', h2'⟩ | ⟨h1', h2'⟩ | ⟨h1', h2'⟩ | ⟨h1', h2'⟩
-  · let r : Fin (m - 1) := ⟨w.1.1, by omega⟩
-    have hu_eq : u = (⟨r.1 + 1, by omega⟩, w.2) := Prod.ext (Fin.ext h1'.symm) h2'.symm
-    have hw_eq : w = (⟨r.1, by omega⟩, w.2) := Prod.ext (Fin.ext rfl) rfl
+  · let r : Fin (m - 1) := ⟨w.1.val, by omega⟩
+    have hu_eq : u = (⟨r.val + 1, by omega⟩, w.2) := Prod.ext (Fin.ext h1'.symm) h2'.symm
+    have hw_eq : w = (⟨r.val, by omega⟩, w.2) := Prod.ext (Fin.ext rfl) rfl
     have heq := hh r w.2 (hw_eq ▸ hw) (hu_eq ▸ hu)
     have h1u := congrArg h₁ hu_eq; have h1w := congrArg h₁ hw_eq
     have h2u := congrArg h₂ hu_eq; have h2w := congrArg h₂ hw_eq
     omega
-  · let r : Fin (m - 1) := ⟨u.1.1, by omega⟩
-    have hu_eq : u = (⟨r.1, by omega⟩, u.2) := Prod.ext (Fin.ext rfl) rfl
-    have hw_eq : w = (⟨r.1 + 1, by omega⟩, u.2) := Prod.ext (Fin.ext h1'.symm) h2'
+  · let r : Fin (m - 1) := ⟨u.1.val, by omega⟩
+    have hu_eq : u = (⟨r.val, by omega⟩, u.2) := Prod.ext (Fin.ext rfl) rfl
+    have hw_eq : w = (⟨r.val + 1, by omega⟩, u.2) := Prod.ext (Fin.ext h1'.symm) h2'
     have heq := hh r u.2 (hu_eq ▸ hu) (hw_eq ▸ hw)
     have h1u := congrArg h₁ hu_eq; have h1w := congrArg h₁ hw_eq
     have h2u := congrArg h₂ hu_eq; have h2w := congrArg h₂ hw_eq
     omega
-  · let c : Fin (n - 1) := ⟨w.2.1, by omega⟩
-    have hu_eq : u = (w.1, ⟨c.1 + 1, by omega⟩) := Prod.ext h1'.symm (Fin.ext h2'.symm)
-    have hw_eq : w = (w.1, ⟨c.1, by omega⟩) := Prod.ext rfl (Fin.ext rfl)
+  · let c : Fin (n - 1) := ⟨w.2.val, by omega⟩
+    have hu_eq : u = (w.1, ⟨c.val + 1, by omega⟩) := Prod.ext h1'.symm (Fin.ext h2'.symm)
+    have hw_eq : w = (w.1, ⟨c.val, by omega⟩) := Prod.ext rfl (Fin.ext rfl)
     have heq := hv w.1 c (hw_eq ▸ hw) (hu_eq ▸ hu)
     have h1u := congrArg h₁ hu_eq; have h1w := congrArg h₁ hw_eq
     have h2u := congrArg h₂ hu_eq; have h2w := congrArg h₂ hw_eq
     omega
-  · let c : Fin (n - 1) := ⟨u.2.1, by omega⟩
-    have hu_eq : u = (u.1, ⟨c.1, by omega⟩) := Prod.ext rfl (Fin.ext rfl)
-    have hw_eq : w = (u.1, ⟨c.1 + 1, by omega⟩) := Prod.ext h1' (Fin.ext h2'.symm)
+  · let c : Fin (n - 1) := ⟨u.2.val, by omega⟩
+    have hu_eq : u = (u.1, ⟨c.val, by omega⟩) := Prod.ext rfl (Fin.ext rfl)
+    have hw_eq : w = (u.1, ⟨c.val + 1, by omega⟩) := Prod.ext h1' (Fin.ext h2'.symm)
     have heq := hv u.1 c (hu_eq ▸ hu) (hw_eq ▸ hw)
     have h1u := congrArg h₁ hu_eq; have h1w := congrArg h₁ hw_eq
     have h2u := congrArg h₂ hu_eq; have h2w := congrArg h₂ hw_eq
@@ -729,9 +736,9 @@ def miuraOriEquivHeightFn {R : Type*} [AddCommGroup R] [LinearOrder R] [IsOrdere
     {α₁ α₂ : R} (h1 : 0 < α₁) (h2 : α₁ < α₂) (m n : ℕ) :
     {f : MVAssignment (StampCrease m n) // IsLocallyFlatFoldableMiuraOri α₁ α₂ f} ≃
       RectGridHeightFn m n where
-  toFun f := miuraOriToHeightFn h1 h2 f.2
+  toFun f := miuraOriToHeightFn h1 h2 f.property
   invFun h := ⟨heightFnToMiuraMV h, isLocallyFlatFoldableMiuraOri_heightFnToMiuraMV h1 h2 h⟩
-  left_inv f := Subtype.ext (heightFnToMiuraMV_miuraOriToHeightFn h1 h2 f.2)
+  left_inv f := Subtype.ext (heightFnToMiuraMV_miuraOriToHeightFn h1 h2 f.property)
   right_inv h := miuraOriToHeightFn_heightFnToMiuraMV h1 h2 h
 
 /-- Definitional expansion of `miuraOriEquivHeightFn`. -/
@@ -740,13 +747,13 @@ lemma miuraOriEquivHeightFn_def {R : Type*} [AddCommGroup R] [LinearOrder R]
     (miuraOriEquivHeightFn h1 h2 m n :
         {f : MVAssignment (StampCrease m n) // IsLocallyFlatFoldableMiuraOri α₁ α₂ f} →
           RectGridHeightFn m n) =
-      fun f ↦ miuraOriToHeightFn h1 h2 f.2 := by rfl
+      fun f ↦ miuraOriToHeightFn h1 h2 f.property := by rfl
 
 /-- Forward evaluation of `miuraOriEquivHeightFn`. -/
 @[simp, grind =] lemma miuraOriEquivHeightFn_apply {R : Type*} [AddCommGroup R] [LinearOrder R]
     [IsOrderedAddMonoid R] {α₁ α₂ : R} (h1 : 0 < α₁) (h2 : α₁ < α₂) (m n : ℕ)
     (f : {f : MVAssignment (StampCrease m n) // IsLocallyFlatFoldableMiuraOri α₁ α₂ f}) :
-    miuraOriEquivHeightFn h1 h2 m n f = miuraOriToHeightFn h1 h2 f.2 := by rfl
+    miuraOriEquivHeightFn h1 h2 m n f = miuraOriToHeightFn h1 h2 f.property := by rfl
 
 /-- Inverse evaluation of `miuraOriEquivHeightFn`. -/
 @[simp, grind =] lemma miuraOriEquivHeightFn_symm_apply {R : Type*} [AddCommGroup R]
@@ -774,7 +781,7 @@ private lemma row_walk_const {m n : ℕ} (r : Fin m) (c₁ c₂ : Fin n) {F : Fi
       intro hk
       exact (ih (by omega)).trans
         (hstep (rectGridGraph_adj.mpr (by rw [rectGridDist_def]; simp)) rfl rfl)
-  exact (hinc c₁.1 c₁.2).symm.trans (hinc c₂.1 c₂.2)
+  exact (hinc c₁.val c₁.isLt).symm.trans (hinc c₂.val c₂.isLt)
 
 private lemma col_walk_const {m n : ℕ} (c : Fin n) (r₁ r₂ : Fin m) {F : Fin m × Fin n → ℤ}
     (hstep : ∀ ⦃x y : Fin m × Fin n⦄, (rectGridGraph m n).Adj x y →
@@ -787,7 +794,7 @@ private lemma col_walk_const {m n : ℕ} (c : Fin n) (r₁ r₂ : Fin m) {F : Fi
       intro hk
       exact (ih (by omega)).trans
         (hstep (rectGridGraph_adj.mpr (by rw [rectGridDist_def]; simp)) rfl rfl)
-  exact (hinc r₁.1 r₁.2).symm.trans (hinc r₂.1 r₂.2)
+  exact (hinc r₁.val r₁.isLt).symm.trans (hinc r₂.val r₂.isLt)
 
 private lemma eq_on_compl_singleton_of_two_le {m n : ℕ} (hm : 2 ≤ m) (hn : 2 ≤ n)
     (v : Fin m × Fin n) (F : Fin m × Fin n → ℤ)
@@ -837,12 +844,12 @@ private lemma eq_on_compl_singleton_of_mul_le_two {m n : ℕ} (hmn : m * n ≤ 2
 private lemma step_eq_of_flipAt_not_incident {R : Type*} [AddCommGroup R] [LinearOrder R]
     [IsOrderedAddMonoid R] {α₁ α₂ : R} (h1 : 0 < α₁) (h2 : α₁ < α₂) {m n : ℕ}
     {f₁ f₂ : {f : MVAssignment (StampCrease m n) // IsLocallyFlatFoldableMiuraOri α₁ α₂ f}}
-    {v : Fin m × Fin n} (hv : f₂.1 = miuraOriFlipAt v f₁.1)
+    {v : Fin m × Fin n} (hv : f₂.val = miuraOriFlipAt v f₁.val)
     {x y : Fin m × Fin n} (hxy : (rectGridGraph m n).Adj x y) (hx : x ≠ v) (hy : y ≠ v) :
-    (miuraOriToHeightFn h1 h2 f₁.2 x - miuraOriToHeightFn h1 h2 f₂.2 x) =
-      (miuraOriToHeightFn h1 h2 f₁.2 y - miuraOriToHeightFn h1 h2 f₂.2 y) := by
+    (miuraOriToHeightFn h1 h2 f₁.property x - miuraOriToHeightFn h1 h2 f₂.property x) =
+      (miuraOriToHeightFn h1 h2 f₁.property y - miuraOriToHeightFn h1 h2 f₂.property y) := by
   have hd := diff_eq_of_grid_adj (· ≠ v)
-    (miuraOriToHeightFn h1 h2 f₂.2) (miuraOriToHeightFn h1 h2 f₁.2)
+    (miuraOriToHeightFn h1 h2 f₂.property) (miuraOriToHeightFn h1 h2 f₁.property)
     (fun r c h0 h1' ↦ by
       rw [miuraOriToHeightFn_horiz, miuraOriToHeightFn_horiz, hv, miuraOriFlipAt_apply]
       have hnot : ¬ IsIncidentCrease v (.horiz r c) := by
@@ -905,8 +912,8 @@ private lemma heightFlip_adj_implies_flipAt {m n : ℕ} {h₁ h₂ : RectGridHei
     · have hsa := hs a hab; omega
   cases e with
   | horiz r c =>
-    let a : Fin m × Fin n := (⟨r.1, by omega⟩, c)
-    let b : Fin m × Fin n := (⟨r.1 + 1, by omega⟩, c)
+    let a : Fin m × Fin n := (⟨r.val, by omega⟩, c)
+    let b : Fin m × Fin n := (⟨r.val + 1, by omega⟩, c)
     have hadj_ab : (rectGridGraph m n).Adj a b :=
       rectGridGraph_adj.mpr (by rw [rectGridDist_def]; simp [a, b])
     rw [heightFnToMiuraMV_toInt_horiz]
@@ -918,14 +925,14 @@ private lemma heightFlip_adj_implies_flipAt {m n : ℕ} {h₁ h₂ : RectGridHei
         (fun h ↦ Or.inr (Prod.ext (Fin.ext h.symm) hinc.2.symm)))
     · simp only [hinc, ↓reduceIte, heightFnToMiuraMV_toInt_horiz]
       have hav : a ≠ v := fun h ↦ hinc ((isIncidentCrease_horiz_iff v r c).mpr
-        ⟨Or.inl (congrArg (fun p ↦ p.1.1) h), congrArg Prod.snd h⟩)
+        ⟨Or.inl (congrArg (fun p ↦ p.1.val) h), congrArg Prod.snd h⟩)
       have hbv : b ≠ v := fun h ↦ hinc ((isIncidentCrease_horiz_iff v r c).mpr
-        ⟨Or.inr (congrArg (fun p ↦ p.1.1) h), congrArg Prod.snd h⟩)
+        ⟨Or.inr (congrArg (fun p ↦ p.1.val) h), congrArg Prod.snd h⟩)
       have hsa := hs a hav; have hsb := hs b hbv
       change h₂ b - h₂ a = h₁ b - h₁ a; omega
   | vert r c =>
-    let a : Fin m × Fin n := (r, ⟨c.1, by omega⟩)
-    let b : Fin m × Fin n := (r, ⟨c.1 + 1, by omega⟩)
+    let a : Fin m × Fin n := (r, ⟨c.val, by omega⟩)
+    let b : Fin m × Fin n := (r, ⟨c.val + 1, by omega⟩)
     have hadj_ab : (rectGridGraph m n).Adj a b :=
       rectGridGraph_adj.mpr (by rw [rectGridDist_def]; simp [a, b])
     rw [heightFnToMiuraMV_toInt_vert]
@@ -935,15 +942,15 @@ private lemma heightFlip_adj_implies_flipAt {m n : ℕ} {h₁ h₂ : RectGridHei
       have hdiff := hstep_flip a b hadj_ab (hinc.2.elim
         (fun h ↦ Or.inl (Prod.ext hinc.1.symm (Fin.ext h.symm)))
         (fun h ↦ Or.inr (Prod.ext hinc.1.symm (Fin.ext h.symm))))
-      change (-1 : ℤ) ^ r.1 * (h₂ b - h₂ a) = -((-1 : ℤ) ^ r.1 * (h₁ b - h₁ a))
+      change (-1 : ℤ) ^ r.val * (h₂ b - h₂ a) = -((-1 : ℤ) ^ r.val * (h₁ b - h₁ a))
       rw [hdiff, mul_neg]
     · simp only [hinc, ↓reduceIte, heightFnToMiuraMV_toInt_vert]
       have hav : a ≠ v := fun h ↦ hinc ((isIncidentCrease_vert_iff v r c).mpr
-        ⟨congrArg Prod.fst h, Or.inl (congrArg (fun p ↦ p.2.1) h)⟩)
+        ⟨congrArg Prod.fst h, Or.inl (congrArg (fun p ↦ p.2.val) h)⟩)
       have hbv : b ≠ v := fun h ↦ hinc ((isIncidentCrease_vert_iff v r c).mpr
-        ⟨congrArg Prod.fst h, Or.inr (congrArg (fun p ↦ p.2.1) h)⟩)
+        ⟨congrArg Prod.fst h, Or.inr (congrArg (fun p ↦ p.2.val) h)⟩)
       have hsa := hs a hav; have hsb := hs b hbv
-      change (-1 : ℤ) ^ r.1 * (h₂ b - h₂ a) = (-1 : ℤ) ^ r.1 * (h₁ b - h₁ a)
+      change (-1 : ℤ) ^ r.val * (h₂ b - h₂ a) = (-1 : ℤ) ^ r.val * (h₁ b - h₁ a)
       congr 1; omega
 
 /-- **Flip-Graph Isomorphism Theorem**: when `(2 ≤ m ∧ 2 ≤ n) ∨ m * n ≤ 2`, the Miura-ori flip
@@ -959,14 +966,15 @@ def miuraOrigamiFlipGraphIsoHeightGraph {R : Type*} [AddCommGroup R] [LinearOrde
     · rintro ⟨hne, v, s, hs⟩
       have hfne : f₁ ≠ f₂ := fun heq ↦ hne (congrArg (miuraOriEquivHeightFn h1 h2 m n) heq)
       obtain ⟨v', hv'⟩ := heightFlip_adj_implies_flipAt (heightFlipGraph_adj.mpr ⟨hne, v, s, hs⟩)
-      have hmv1 := heightFnToMiuraMV_miuraOriToHeightFn h1 h2 f₁.2
-      have hmv2 := heightFnToMiuraMV_miuraOriToHeightFn h1 h2 f₂.2
+      have hmv1 := heightFnToMiuraMV_miuraOriToHeightFn h1 h2 f₁.property
+      have hmv2 := heightFnToMiuraMV_miuraOriToHeightFn h1 h2 f₂.property
       exact ⟨hfne, v', by rwa [hmv1, hmv2] at hv'⟩
     · rintro ⟨hfne, v, hv⟩
-      have hne : miuraOriToHeightFn h1 h2 f₁.2 ≠ miuraOriToHeightFn h1 h2 f₂.2 := fun heq ↦
+      have hne : miuraOriToHeightFn h1 h2 f₁.property ≠ miuraOriToHeightFn h1 h2 f₂.property :=
+          fun heq ↦
         hfne ((miuraOriEquivHeightFn h1 h2 m n).injective heq)
       let F : Fin m × Fin n → ℤ := fun w ↦
-        miuraOriToHeightFn h1 h2 f₁.2 w - miuraOriToHeightFn h1 h2 f₂.2 w
+        miuraOriToHeightFn h1 h2 f₁.property w - miuraOriToHeightFn h1 h2 f₂.property w
       have hconst : ∃ s : ℤ, ∀ w : Fin m × Fin n, w ≠ v → F w = s := by
         rcases hmn with ⟨hm2, hn2⟩ | hmul2
         · exact eq_on_compl_singleton_of_two_le hm2 hn2 v F
@@ -1020,7 +1028,7 @@ lemma miuraOrigamiFlipGraphIsoRecoloringQuotient_def {R : Type*} [AddCommGroup R
     (h1 : 0 < α₁) (h2 : α₁ < α₂) (m n : ℕ) (hmn : (2 ≤ m ∧ 2 ≤ n) ∨ m * n ≤ 2)
     (f : {f : MVAssignment (StampCrease m n) // IsLocallyFlatFoldableMiuraOri α₁ α₂ f}) :
     miuraOrigamiFlipGraphIsoRecoloringQuotient h1 h2 m n hmn f =
-      (recoloringQuotientEquivHeightFn m n).symm (miuraOriToHeightFn h1 h2 f.2) := by
+      (recoloringQuotientEquivHeightFn m n).symm (miuraOriToHeightFn h1 h2 f.property) := by
   rw [miuraOrigamiFlipGraphIsoRecoloringQuotient_def, RelIso.trans_apply,
     miuraOrigamiFlipGraphIsoHeightGraph_apply, miuraOriEquivHeightFn_apply,
     recoloringQuotientIsoHeightGraph_symm_apply]
@@ -1054,7 +1062,7 @@ theorem two_mul_dist_miuraOrigamiFlipGraph {R : Type*} [AddCommGroup R] [LinearO
     (f₁ f₂ : {f : MVAssignment (StampCrease m n) // IsLocallyFlatFoldableMiuraOri α₁ α₂ f}) :
     2 * (miuraOrigamiFlipGraph α₁ α₂ m n).dist f₁ f₂ =
       l1MedianDisp (fun v ↦
-        miuraOriToHeightFn h1 h2 f₂.2 v - miuraOriToHeightFn h1 h2 f₁.2 v) := by
+        miuraOriToHeightFn h1 h2 f₂.property v - miuraOriToHeightFn h1 h2 f₁.property v) := by
   rw [← (miuraOrigamiFlipGraphIsoHeightGraph h1 h2 m n hmn).dist_eq f₁ f₂]
   exact two_mul_dist_heightFlipGraph _ _
 
@@ -1065,8 +1073,8 @@ theorem dist_miuraOrigamiFlipGraph_eq {R : Type*} [AddCommGroup R] [LinearOrder 
     {m n : ℕ} (hmn : (2 ≤ m ∧ 2 ≤ n) ∨ m * n ≤ 2)
     (f₁ f₂ : {f : MVAssignment (StampCrease m n) // IsLocallyFlatFoldableMiuraOri α₁ α₂ f}) :
     (miuraOrigamiFlipGraph α₁ α₂ m n).dist f₁ f₂ =
-      l1MedianDisp (fun v ↦ miuraOriToHeightFn h1 h2 f₂.2 v -
-        miuraOriToHeightFn h1 h2 f₁.2 v) / 2 := by
+      l1MedianDisp (fun v ↦ miuraOriToHeightFn h1 h2 f₂.property v -
+        miuraOriToHeightFn h1 h2 f₁.property v) / 2 := by
   have h2mul := two_mul_dist_miuraOrigamiFlipGraph h1 h2 hmn f₁ f₂
   omega
 
@@ -1106,7 +1114,7 @@ private lemma card_stampCrease_one_three_subtype {R : Type*} [AddCommGroup R] [L
       IsLocallyFlatFoldableMiuraOri α₁ α₂ f} = 4 := by
   have heq : Fintype.card {f : MVAssignment (StampCrease 1 3) //
       IsLocallyFlatFoldableMiuraOri α₁ α₂ f} = Fintype.card (MVAssignment (StampCrease 1 3)) :=
-    Fintype.card_congr ⟨fun f ↦ f.1,
+    Fintype.card_congr ⟨fun f ↦ f.val,
       fun f ↦ ⟨f, isLocallyFlatFoldableMiuraOri_one_three α₁ α₂ f⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [heq, Fintype.card_fun, CreaseSign.card_eq_two, card_stampCrease]
@@ -1130,8 +1138,8 @@ theorem miuraOrigamiFlipGraph_one_three_eq_top {R : Type*} [AddCommGroup R] [Lin
   have hf_eq : ∀ f g : MVAssignment (StampCrease 1 3),
       f e₀ = g e₀ → f e₁ = g e₁ → f = g := fun f g h0 h1 ↦ funext fun e ↦ by
     rcases hcover e with rfl | rfl <;> assumption
-  by_cases h0 : f₂.1 e₀ = f₁.1 e₀
-  · have h1 : f₂.1 e₁ ≠ f₁.1 e₁ := fun heq ↦ hne (Subtype.ext (hf_eq f₂.1 f₁.1 h0 heq).symm)
+  by_cases h0 : f₂.val e₀ = f₁.val e₀
+  · have h1 : f₂.val e₁ ≠ f₁.val e₁ := fun heq ↦ hne (Subtype.ext (hf_eq f₂.val f₁.val h0 heq).symm)
     refine ⟨(0, 2), hf_eq _ _ ?_ ?_⟩
     · rw [miuraOriFlipAt_apply]; split_ifs with hc
       · exact absurd hc (by decide)
@@ -1139,7 +1147,7 @@ theorem miuraOrigamiFlipGraph_one_three_eq_top {R : Type*} [AddCommGroup R] [Lin
     · rw [miuraOriFlipAt_apply]; split_ifs with hc
       · exact CreaseSign.eq_flip_of_ne h1
       · exact absurd (by decide : IsIncidentCrease ((0, 2) : Fin 1 × Fin 3) e₁) hc
-  · by_cases h1 : f₂.1 e₁ = f₁.1 e₁
+  · by_cases h1 : f₂.val e₁ = f₁.val e₁
     · refine ⟨(0, 0), hf_eq _ _ ?_ ?_⟩
       · rw [miuraOriFlipAt_apply]; split_ifs with hc
         · exact CreaseSign.eq_flip_of_ne h0
@@ -1249,14 +1257,14 @@ degree `2` (whereas every vertex in `miuraOrigamiFlipGraph α₁ α₂ 1 3` has 
 theorem degree_heightFlipGraph_one_three_standard :
     (heightFlipGraph 1 3).degree (RectGridHeightFn.standard 1 3) = 2 := by
   let h₀ := RectGridHeightFn.standard 1 3
-  let h₁ : RectGridHeightFn 1 3 := ⟨fun v ↦ if v.2.1 = 2 then 0 else (v.2.1 : ℤ), by
+  let h₁ : RectGridHeightFn 1 3 := ⟨fun v ↦ if v.2.val = 2 then 0 else (v.2.val : ℤ), by
     rw [isHeightFn_iff]; intro u v huv; rw [rectGridGraph_adj_iff_step] at huv
     fin_cases u <;> fin_cases v <;> simp at huv <;> decide, fun _ _ ↦ rfl⟩
-  let h₂ : RectGridHeightFn 1 3 := ⟨fun v ↦ if v.2.1 = 1 then -1 else 0, by
+  let h₂ : RectGridHeightFn 1 3 := ⟨fun v ↦ if v.2.val = 1 then -1 else 0, by
     rw [isHeightFn_iff]; intro u v huv; rw [rectGridGraph_adj_iff_step] at huv
     fin_cases u <;> fin_cases v <;> simp at huv <;> decide, fun _ _ ↦ rfl⟩
-  have hh₁ : ∀ w, h₁ w = if w.2.1 = 2 then 0 else (w.2.1 : ℤ) := fun _ ↦ rfl
-  have hh₂ : ∀ w, h₂ w = if w.2.1 = 1 then -1 else 0 := fun _ ↦ rfl
+  have hh₁ : ∀ w, h₁ w = if w.2.val = 2 then 0 else (w.2.val : ℤ) := fun _ ↦ rfl
+  have hh₂ : ∀ w, h₂ w = if w.2.val = 1 then -1 else 0 := fun _ ↦ rfl
   have h12 : h₁ ≠ h₂ := fun heq ↦ by
     have hval := congrFun (congrArg DFunLike.coe heq) (0, 1)
     change h₁ (0, 1) = h₂ (0, 1) at hval

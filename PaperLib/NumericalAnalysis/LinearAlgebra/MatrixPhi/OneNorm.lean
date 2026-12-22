@@ -76,6 +76,8 @@ product matrix topology and uniformity.
   Baltimore, MD, 2013, `doi:10.56021/9781421407944`.
 * N. J. Higham, *Functions of Matrices*, Society for Industrial and Applied Mathematics,
   Philadelphia, PA, 2008, `doi:10.1137/1.9780898717778`.
+* Siyu Yang, Dongping Li, *Efficient and accurate computation to the $\varphi$-function and its
+  action on a vector*, arXiv:2101.09674 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

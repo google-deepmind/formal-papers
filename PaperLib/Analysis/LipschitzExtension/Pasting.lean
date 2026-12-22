@@ -28,6 +28,11 @@ of real-valued AMLEs on arbitrary real normed spaces; and nontrivial witnesses o
   `Metric.isAMLEOn_of_coneComparison`, `Metric.exists_isAMLEOn_real`.
   `Metric.satisfiesConeComparisonAbove_id_Ioo`, `Metric.satisfiesConeComparisonBelow_id_Ioo`,
   `Metric.not_satisfiesConeComparisonBelow_abs`, `Metric.not_satisfiesConeComparisonAbove_neg_abs`.
+
+## References
+
+* Alberto Domínguez Corella, Trí Minh Lê, *A note on absolutely minimal extensions in finite
+  metric spaces*, arXiv:2601.09840 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,7 +50,7 @@ variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 theorem isLipschitz_restrict_iff {B : Set X} {f : X → Y} : IsLipschitz (B.domRestrict f) ↔
     ∃ L : ℝ, 0 ≤ L ∧ ∀ x ∈ B, ∀ y ∈ B, dist (f x) (f y) ≤ L * dist x y :=
   isLipschitz_iff_exists_real.trans ⟨fun ⟨L, h0, h⟩ ↦ ⟨L, h0, fun x hx y hy ↦ h ⟨x, hx⟩ ⟨y, hy⟩⟩,
-    fun ⟨L, h0, h⟩ ↦ ⟨L, h0, fun x y ↦ h x.1 x.2 y.1 y.2⟩⟩
+    fun ⟨L, h0, h⟩ ↦ ⟨L, h0, fun x y ↦ h x.val x.property y.val y.property⟩⟩
 
 /-- Restricting a Lipschitz map on `B₂` to a subset `B₁ ⊆ B₂` preserves `Metric.IsLipschitz`. -/
 theorem IsLipschitz.restrict_mono {B₁ B₂ : Set X} {f : X → Y} (hsub : B₁ ⊆ B₂)
@@ -58,19 +63,19 @@ theorem lipschitzSeminorm_restrict_le_iff {B : Set X} {f : X → Y}
     (hf : IsLipschitz (B.domRestrict f)) {L : ℝ} (hL : 0 ≤ L) :
     lipschitzSeminorm (B.domRestrict f) ≤ L ↔ ∀ x ∈ B, ∀ y ∈ B, dist (f x) (f y) ≤ L * dist x y :=
   (lipschitzSeminorm_le_iff hf hL).trans ⟨fun h x hx y hy ↦ h ⟨x, hx⟩ ⟨y, hy⟩,
-    fun h x y ↦ h x.1 x.2 y.1 y.2⟩
+    fun h x y ↦ h x.val x.property y.val y.property⟩
 
 /-- Subset monotonicity of `Metric.lipschitzSeminorm` on set restrictions. -/
 theorem lipschitzSeminorm_restrict_mono {B₁ B₂ : Set X} {f : X → Y} (hsub : B₁ ⊆ B₂)
     (hf : IsLipschitz (B₂.domRestrict f)) :
     lipschitzSeminorm (B₁.domRestrict f) ≤ lipschitzSeminorm (B₂.domRestrict f) :=
   lipschitzSeminorm_le_of_forall (lipschitzSeminorm_nonneg _) fun x y ↦
-    dist_le_lipschitzSeminorm_mul_dist hf ⟨x.1, hsub x.2⟩ ⟨y.1, hsub y.2⟩
+    dist_le_lipschitzSeminorm_mul_dist hf ⟨x.val, hsub x.property⟩ ⟨y.val, hsub y.property⟩
 
 /-- Congruence of `Metric.lipschitzSeminorm (B.domRestrict ·)` under `Set.EqOn`. -/
 theorem lipschitzSeminorm_restrict_congr {B : Set X} {f g : X → Y} (h : EqOn f g B) :
     lipschitzSeminorm (B.domRestrict f) = lipschitzSeminorm (B.domRestrict g) :=
-  lipschitzSeminorm_congr fun x ↦ h x.2
+  lipschitzSeminorm_congr fun x ↦ h x.property
 
 private lemma dist_le_mul_closure_of_continuousOn {B : Set X} {f : X → Y} {L : ℝ}
     (hcont : ContinuousOn f (closure B)) (hB : ∀ x ∈ B, ∀ y ∈ B, dist (f x) (f y) ≤ L * dist x y)
@@ -107,7 +112,7 @@ theorem lipschitzSeminorm_restrict_closure_eq {B : Set X} {f : X → Y}
 theorem lipschitzSeminorm_restrict_subsingleton {B : Set X} (hB : B.Subsingleton) (f : X → Y) :
     lipschitzSeminorm (B.domRestrict f) = 0 :=
   le_antisymm (lipschitzSeminorm_le_of_forall le_rfl fun x y ↦ by
-    rw [Subtype.ext (hB x.2 y.2)]; simp) (lipschitzSeminorm_nonneg _)
+    rw [Subtype.ext (hB x.property y.property)]; simp) (lipschitzSeminorm_nonneg _)
 
 /-- On a metric space, the Lipschitz seminorm of a Lipschitz restriction `B.domRestrict f` equals
 the supremum of all difference quotients `dist (f x) (f y) / dist x y` over distinct `x, y ∈ B`. -/
@@ -496,7 +501,7 @@ theorem isAMLEOn_iff_competitor {u u' : X → Y} {A : Set X} :
       exists_kirszbraun_extension_lipschitzSeminorm_eq (hu'.restrict (frontier V))
     let L₀ : ℝ≥0 := ⟨Metric.lipschitzSeminorm u', Metric.lipschitzSeminorm_nonneg u'⟩
     have hg_on : LipschitzOnWith L₀ g (closure V) :=
-      (hg_lip.lipschitzWith_lipschitzSeminorm.weaken (Subtype.mk_le_mk.mpr
+      (hg_lip.lipschitzWith_lipschitzSeminorm.weaken (NNReal.mk_le_mk.mpr
         (hg_semi ▸ Metric.lipschitzSeminorm_restrict_le hu' (frontier V)))).lipschitzOnWith
     let v : X → Y := Metric.piecewiseOfDisjointOpen (fun _ : Unit ↦ V) (fun _ ↦ g) u'
     have hv_lip : LipschitzWith L₀ v :=

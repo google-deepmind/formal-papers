@@ -12,6 +12,12 @@ azimuthal mode sorting (`EllipsoidBlock`), degenerate Courant–Fischer min-max 
 establish the machine-checked biaxial ellipsoid eigenvalue expansion, multiplicity-two pair
 persistence, and spectral separation near `S²` (Eswarathasan–Kolokolnikov, DOI
 `10.1093/imamat/hxab045`, Theorem 2).
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -93,9 +99,9 @@ private theorem biaxialQuadCoeff_ne_zero {α β : ℝ} (hab : α ≠ β) {l : �
   exact mul_ne_zero h1 (div_pos hnum hden).ne'
 
 private def biaxialRawBasis (l : ℕ) (k : Fin (2 * l + 1)) : C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯ :=
-  if k.1 < l then normSpherePoly (realHarmSin l (l - k.1))
-  else if k.1 = l then normSpherePoly (realHarmCos l 0)
-  else normSpherePoly (realHarmCos l (k.1 - l))
+  if k.val < l then normSpherePoly (realHarmSin l (l - k.val))
+  else if k.val = l then normSpherePoly (realHarmCos l 0)
+  else normSpherePoly (realHarmCos l (k.val - l))
 
 private theorem biaxialRawBasis_range_and_diag (α β : ℝ) (l : ℕ) :
     Set.range (biaxialRawBasis l) = Set.range (stdHarmBasis l) ∧
@@ -115,82 +121,82 @@ private theorem biaxialRawBasis_range_and_diag (α β : ℝ) (l : ℕ) :
     · rintro ⟨k, rfl⟩
       dsimp only [biaxialRawBasis]
       split_ifs with hlt heq
-      · refine ⟨⟨l + (l - k.1), by omega⟩, ?_⟩
-        have hgt : ¬(l + (l - k.1) ≤ l) := by omega
+      · refine ⟨⟨l + (l - k.val), by omega⟩, ?_⟩
+        have hgt : ¬(l + (l - k.val) ≤ l) := by omega
         simp [stdHarmBasis_def, hgt]
       · refine ⟨⟨0, by omega⟩, ?_⟩
         simp [stdHarmBasis_def]
-      · refine ⟨⟨k.1 - l, by omega⟩, ?_⟩
-        simp [stdHarmBasis_def, show k.1 - l ≤ l by omega]
+      · refine ⟨⟨k.val - l, by omega⟩, ?_⟩
+        simp [stdHarmBasis_def, show k.val - l ≤ l by omega]
     · rintro ⟨j, rfl⟩
       rw [stdHarmBasis_def]
       split_ifs with hj
-      · rcases eq_or_ne j.1 0 with hj0 | hj0
+      · rcases eq_or_ne j.val 0 with hj0 | hj0
         · refine ⟨⟨l, by omega⟩, ?_⟩
           simp [biaxialRawBasis, hj0]
-        · refine ⟨⟨l + j.1, by omega⟩, ?_⟩
-          have h1 : ¬(l + j.1 < l) := by omega
+        · refine ⟨⟨l + j.val, by omega⟩, ?_⟩
+          have h1 : ¬(l + j.val < l) := by omega
           simp [biaxialRawBasis, h1, hj0]
-      · refine ⟨⟨l - (j.1 - l), by omega⟩, ?_⟩
-        have h1 : l - (j.1 - l) < l := by omega
-        have h2 : l - (l - (j.1 - l)) = j.1 - l := by omega
+      · refine ⟨⟨l - (j.val - l), by omega⟩, ?_⟩
+        have h1 : l - (j.val - l) < l := by omega
+        have h2 : l - (l - (j.val - l)) = j.val - l := by omega
         simp [biaxialRawBasis, h1, h2]
   · have horth := integral_realHarm_orthonormal l
     have eval_raw (k : Fin (2 * l + 1)) :
-        (k.1 < l → biaxialRawBasis l k = normSpherePoly (realHarmSin l (l - k.1))) ∧
-        (k.1 = l → biaxialRawBasis l k = normSpherePoly (realHarmCos l 0)) ∧
-        (l < k.1 → biaxialRawBasis l k = normSpherePoly (realHarmCos l (k.1 - l))) := by
+        (k.val < l → biaxialRawBasis l k = normSpherePoly (realHarmSin l (l - k.val))) ∧
+        (k.val = l → biaxialRawBasis l k = normSpherePoly (realHarmCos l 0)) ∧
+        (l < k.val → biaxialRawBasis l k = normSpherePoly (realHarmCos l (k.val - l))) := by
       refine ⟨fun h ↦ by simp [biaxialRawBasis, h],
         fun h ↦ by simp [biaxialRawBasis, h],
-        fun h ↦ by simp [biaxialRawBasis, show ¬k.1 < l by omega, show k.1 ≠ l by omega]⟩
-    rcases lt_trichotomy i.1 l with hi_lt | hi_eq | hi_gt
+        fun h ↦ by simp [biaxialRawBasis, show ¬k.val < l by omega, show k.val ≠ l by omega]⟩
+    rcases lt_trichotomy i.val l with hi_lt | hi_eq | hi_gt
     · rw [(eval_raw i).1 hi_lt]
-      rcases lt_trichotomy j.1 l with hj_lt | hj_eq | hj_gt
+      rcases lt_trichotomy j.val l with hj_lt | hj_eq | hj_gt
       · rw [(eval_raw j).1 hj_lt, closedMass_normSpherePoly,
-          (horth (l - i.1) (l - j.1)).2.2 (by omega) (by omega) (by omega) (by omega)]
+          (horth (l - i.val) (l - j.val)).2.2 (by omega) (by omega) (by omega) (by omega)]
         by_cases hij : i = j
         · subst hij
           simp
-        · have hne : l - i.1 ≠ l - j.1 := by omega
+        · have hne : l - i.val ≠ l - j.val := by omega
           rw [ite_eq_right hne, ite_eq_right hij]
       · rw [(eval_raw j).2.1 hj_eq, closedMassBilinForm_comm, closedMass_normSpherePoly,
-          (horth 0 (l - i.1)).1, ite_eq_right (fun (h : i = j) ↦ by omega)]
+          (horth 0 (l - i.val)).1, ite_eq_right (fun (h : i = j) ↦ by omega)]
       · rw [(eval_raw j).2.2 hj_gt, closedMassBilinForm_comm, closedMass_normSpherePoly,
-          (horth (j.1 - l) (l - i.1)).1, ite_eq_right (fun (h : i = j) ↦ by omega)]
+          (horth (j.val - l) (l - i.val)).1, ite_eq_right (fun (h : i = j) ↦ by omega)]
     · rw [(eval_raw i).2.1 hi_eq]
-      rcases lt_trichotomy j.1 l with hj_lt | hj_eq | hj_gt
-      · rw [(eval_raw j).1 hj_lt, closedMass_normSpherePoly, (horth 0 (l - j.1)).1,
+      rcases lt_trichotomy j.val l with hj_lt | hj_eq | hj_gt
+      · rw [(eval_raw j).1 hj_lt, closedMass_normSpherePoly, (horth 0 (l - j.val)).1,
           ite_eq_right (fun (h : i = j) ↦ by omega)]
       · have hij : i = j := Fin.ext (by omega)
         rw [(eval_raw j).2.1 hj_eq, closedMass_normSpherePoly,
           (horth 0 0).2.1 (Nat.zero_le l) (Nat.zero_le l), ite_eq_left rfl, ite_eq_left hij]
       · rw [(eval_raw j).2.2 hj_gt, closedMass_normSpherePoly,
-          (horth 0 (j.1 - l)).2.1 (Nat.zero_le l) (by omega),
+          (horth 0 (j.val - l)).2.1 (Nat.zero_le l) (by omega),
           ite_eq_right (by omega), ite_eq_right (fun (h : i = j) ↦ by omega)]
     · rw [(eval_raw i).2.2 hi_gt]
-      rcases lt_trichotomy j.1 l with hj_lt | hj_eq | hj_gt
-      · rw [(eval_raw j).1 hj_lt, closedMass_normSpherePoly, (horth (i.1 - l) (l - j.1)).1,
+      rcases lt_trichotomy j.val l with hj_lt | hj_eq | hj_gt
+      · rw [(eval_raw j).1 hj_lt, closedMass_normSpherePoly, (horth (i.val - l) (l - j.val)).1,
           ite_eq_right (fun (h : i = j) ↦ by omega)]
       · rw [(eval_raw j).2.1 hj_eq, closedMass_normSpherePoly,
-          (horth (i.1 - l) 0).2.1 (by omega) (Nat.zero_le l),
+          (horth (i.val - l) 0).2.1 (by omega) (Nat.zero_le l),
           ite_eq_right (by omega), ite_eq_right (fun (h : i = j) ↦ by omega)]
       · rw [(eval_raw j).2.2 hj_gt, closedMass_normSpherePoly,
-          (horth (i.1 - l) (j.1 - l)).2.1 (by omega) (by omega)]
+          (horth (i.val - l) (j.val - l)).2.1 (by omega) (by omega)]
         by_cases hij : i = j
         · subst hij
           simp
-        · have hne : i.1 - l ≠ j.1 - l := by omega
+        · have hne : i.val - l ≠ j.val - l := by omega
           rw [ite_eq_right hne, ite_eq_right hij]
-  · have hP (k : Fin (2 * l + 1)) : (if k.1 < l then realHarmSin l (l - k.1)
-        else if k.1 = l then realHarmCos l 0 else realHarmCos l (k.1 - l)) ∈
+  · have hP (k : Fin (2 * l + 1)) : (if k.val < l then realHarmSin l (l - k.val)
+        else if k.val = l then realHarmCos l 0 else realHarmCos l (k.val - l)) ∈
         harmonicSubmodule (Fin 3) ℝ l := by
       split_ifs
       · exact (realHarm_mem_harmonicSubmodule l _).2
       · exact (realHarm_mem_harmonicSubmodule l 0).1
       · exact (realHarm_mem_harmonicSubmodule l _).1
     have hraw_eq (k : Fin (2 * l + 1)) : biaxialRawBasis l k =
-        normSpherePoly (if k.1 < l then realHarmSin l (l - k.1)
-          else if k.1 = l then realHarmCos l 0 else realHarmCos l (k.1 - l)) := by
+        normSpherePoly (if k.val < l then realHarmSin l (l - k.val)
+          else if k.val = l then realHarmCos l 0 else realHarmCos l (k.val - l)) := by
       dsimp only [biaxialRawBasis]
       split_ifs with h1 h2
       · rfl
@@ -201,20 +207,20 @@ private theorem biaxialRawBasis_range_and_diag (α β : ℝ) (l : ℕ) :
     · subst hij
       rw [ite_eq_left rfl, quadModeShift_biaxial_eq]
       split_ifs with hi1 hi2
-      · rw [(harmPertEntry_biaxial_diag α β l (l - i.1)).2 (by omega) (by omega)]
-        have hsq : (((((i : ℕ) : ℤ) - (l : ℤ) : ℤ) : ℝ)) ^ 2 = ((l - i.1 : ℕ) : ℝ) ^ 2 := by
+      · rw [(harmPertEntry_biaxial_diag α β l (l - i.val)).2 (by omega) (by omega)]
+        have hsq : (((((i : ℕ) : ℤ) - (l : ℤ) : ℤ) : ℝ)) ^ 2 = ((l - i.val : ℕ) : ℝ) ^ 2 := by
           rw [Int.cast_sub, Int.cast_natCast, Int.cast_natCast, Nat.cast_sub hi1.le]
           ring
         rw [hsq]
       · rw [(harmPertEntry_biaxial_diag α β l 0).1 (Nat.zero_le l), hi2, sub_self]
         push_cast
         ring
-      · rw [(harmPertEntry_biaxial_diag α β l (i.1 - l)).1 (by omega)]
-        have hsq : (((((i : ℕ) : ℤ) - (l : ℤ) : ℤ) : ℝ)) ^ 2 = ((i.1 - l : ℕ) : ℝ) ^ 2 := by
-          rw [Int.cast_sub, Int.cast_natCast, Int.cast_natCast, Nat.cast_sub (by omega : l ≤ i.1)]
+      · rw [(harmPertEntry_biaxial_diag α β l (i.val - l)).1 (by omega)]
+        have hsq : (((((i : ℕ) : ℤ) - (l : ℤ) : ℤ) : ℝ)) ^ 2 = ((i.val - l : ℕ) : ℝ) ^ 2 := by
+          rw [Int.cast_sub, Int.cast_natCast, Int.cast_natCast, Nat.cast_sub (by omega : l ≤ i.val)]
         rw [hsq]
     · rw [ite_eq_right hij]
-      have hne_val : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+      have hne_val : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
       split_ifs with hi1 hi2 hj1 hj2 hj2' hj1' hj2''
       · exact (harmPertEntry_biaxial_offDiag α β l (by omega)).2
       · exact (harmPertEntry_realHarmCos_sin_eq_zero α α β l _ _).2
@@ -233,7 +239,7 @@ private def sphereRotEnd (θ : ℝ) :
       (smoothEllipsoidPull one_pos one_pos one_pos).symm)
 
 private theorem sphereRotEnd_apply (θ : ℝ) (f : C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯) (u : UnitSphereTwo) :
-    sphereRotEnd θ f u = f ⟨xyRotIso θ u.1, by simp⟩ := by
+    sphereRotEnd θ f u = f ⟨xyRotIso θ u.val, by simp⟩ := by
   let p : Ellipsoid one_pos one_pos one_pos :=
     WithMetric.toWithMetric (ellipsoidMetric one_pos one_pos one_pos) u
   have hp_of : p.ofWithMetric = u :=
@@ -267,7 +273,7 @@ private theorem map_sphereAxisymSubmodule {A B : ℝ} (hA : 0 < A) (hB : 0 < B) 
     refine DFunLike.ext _ _ fun p ↦ ?_
     rw [smoothMapIsometryEquiv_coe, Function.comp_apply, LinearEquiv.coe_toLinearMap,
       smoothEllipsoidPull_apply, smoothEllipsoidPull_apply]
-    have hpt : (biaxialRotIso hA hB ζ p).ofWithMetric = ⟨xyRotIso ζ p.ofWithMetric.1, by simp⟩ :=
+    have hpt : (biaxialRotIso hA hB ζ p).ofWithMetric = ⟨xyRotIso ζ p.ofWithMetric.val, by simp⟩ :=
       Subtype.ext (biaxialRotIso_ofWithMetric_and_mem hA hB ζ p L 0).1
     rw [hpt, ← sphereRotEnd_apply ζ f p.ofWithMetric, show sphereRotEnd ζ f = f from hf]
   · intro hg
@@ -277,7 +283,7 @@ private theorem map_sphereAxisymSubmodule {A B : ℝ} (hA : 0 < A) (hB : 0 < B) 
     let p := WithMetric.toWithMetric (ellipsoidMetric hA hA hB) u
     have hp_of : p.ofWithMetric = u :=
       WithMetric.ofWithMetric_toWithMetric (ellipsoidMetric hA hA hB) u
-    have hrot_p : (biaxialRotIso hA hB ζ p).ofWithMetric = ⟨xyRotIso ζ u.1, by simp⟩ :=
+    have hrot_p : (biaxialRotIso hA hB ζ p).ofWithMetric = ⟨xyRotIso ζ u.val, by simp⟩ :=
       Subtype.ext ((biaxialRotIso_ofWithMetric_and_mem hA hB ζ p L g).1.trans
         (by rw [hp_of]))
     have hev := DFunLike.congr_fun hg p
@@ -306,7 +312,7 @@ private theorem sphereRotEnd_normSpherePoly_realHarm (l m : ℕ) (θ : ℝ) :
       Real.sin ((m : ℝ) * θ) • normSpherePoly (realHarmCos l m) +
         Real.cos ((m : ℝ) * θ) • normSpherePoly (realHarmSin l m) := by
   set c : ℝ := (Real.sqrt (riemannianTotalVolume (𝓡 2) UnitSphereTwo))⁻¹
-  have hu_eq (u : UnitSphereTwo) : (⟨xyRotIso θ u.1, by simp⟩ : UnitSphereTwo) =
+  have hu_eq (u : UnitSphereTwo) : (⟨xyRotIso θ u.val, by simp⟩ : UnitSphereTwo) =
       (xyRotEquiv θ).unitSphereEquiv u :=
     Subtype.ext (by rw [LinearIsometryEquiv.coe_unitSphereEquiv_apply, xyRotEquiv_eq_xyRotIso])
   refine ⟨ContMDiffMap.ext fun u ↦ ?_, ContMDiffMap.ext fun u ↦ ?_, ContMDiffMap.ext fun u ↦ ?_⟩
@@ -377,24 +383,24 @@ private theorem axisym_ortho_nonzero_modes (L : ℕ) {z : C^∞⟮𝓡 2, UnitSp
   have hN0 : ((2 * L + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   rw [stdHarmBasis_def]
   split_ifs with hj
-  · rcases eq_or_ne j.1 0 with hj0 | hj0
+  · rcases eq_or_ne j.val 0 with hj0 | hj0
     · rw [hj0]
       exact hz0 l hl
-    · have hk1 : 1 ≤ j.1 := Nat.pos_of_ne_zero hj0
-      have hkL : j.1 ≤ L := le_trans hj hl
+    · have hk1 : 1 ≤ j.val := Nat.pos_of_ne_zero hj0
+      have hkL : j.val ≤ L := le_trans hj hl
       obtain ⟨hsum_c, hsum_s⟩ := sum_cos_sin_biaxial_eq_zero L hk1 hkL
       have hmul : ((2 * L + 1 : ℕ) : ℝ) *
-          closedMassBilinForm (𝓡 2) UnitSphereTwo (normSpherePoly (realHarmCos l j.1)) z = 0 := by
+          closedMassBilinForm (𝓡 2) UnitSphereTwo (normSpherePoly (realHarmCos l j.val)) z = 0 := by
         calc ((2 * L + 1 : ℕ) : ℝ) *
-              closedMassBilinForm (𝓡 2) UnitSphereTwo (normSpherePoly (realHarmCos l j.1)) z
+              closedMassBilinForm (𝓡 2) UnitSphereTwo (normSpherePoly (realHarmCos l j.val)) z
             = ∑ r ∈ Finset.range (2 * L + 1),
-                closedMassBilinForm (𝓡 2) UnitSphereTwo (normSpherePoly (realHarmCos l j.1))
+                closedMassBilinForm (𝓡 2) UnitSphereTwo (normSpherePoly (realHarmCos l j.val))
                   (sphereRotEnd ((r : ℝ) * ζ) z) := by
               simp_rw [hiter]
               rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
           _ = ∑ r ∈ Finset.range (2 * L + 1),
                 closedMassBilinForm (𝓡 2) UnitSphereTwo
-                  (sphereRotEnd (-(r : ℝ) * ζ) (normSpherePoly (realHarmCos l j.1))) z := by
+                  (sphereRotEnd (-(r : ℝ) * ζ) (normSpherePoly (realHarmCos l j.val))) z := by
               refine Finset.sum_congr rfl fun r _ ↦ ?_
               rw [← closedMass_sphereRotEnd (-(r : ℝ) * ζ)]
               refine congrArg (closedMassBilinForm (𝓡 2) UnitSphereTwo _)
@@ -406,14 +412,14 @@ private theorem axisym_ortho_nonzero_modes (L : ℕ) {z : C^∞⟮𝓡 2, UnitSp
                   show -(r : ℝ) * ζ + (r : ℝ) * ζ = 0 by ring, (xyRotIso_group_laws 0 0).1]
                 rfl))
           _ = 0 := by
-              simp_rw [(sphereRotEnd_normSpherePoly_realHarm l j.1 _).2.1, map_sub, map_smul,
+              simp_rw [(sphereRotEnd_normSpherePoly_realHarm l j.val _).2.1, map_sub, map_smul,
                 LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
-                show ∀ r : ℕ, (j.1 : ℝ) * (-(r : ℝ) * ζ) = -((j.1 : ℝ) * (r : ℝ) * ζ) from
+                show ∀ r : ℕ, (j.val : ℝ) * (-(r : ℝ) * ζ) = -((j.val : ℝ) * (r : ℝ) * ζ) from
                   fun _ ↦ by ring, Real.cos_neg, Real.sin_neg, neg_mul, sub_neg_eq_add]
               rw [Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_mul, hsum_c, hsum_s,
                 zero_mul, zero_mul, add_zero]
       exact (mul_eq_zero.mp hmul).resolve_left hN0
-  · set k : ℕ := j.1 - l
+  · set k : ℕ := j.val - l
     have hk1 : 1 ≤ k := by omega
     have hkL : k ≤ L := by omega
     obtain ⟨hsum_c, hsum_s⟩ := sum_cos_sin_biaxial_eq_zero L hk1 hkL
@@ -452,20 +458,20 @@ private theorem nonempty_courantFischerSet_sphereAxisym (L r : ℕ) :
     ((closedDirichletBilinForm (𝓡 2) UnitSphereTwo).courantFischerSet
       (closedMassBilinForm (𝓡 2) UnitSphereTwo) (sphereAxisymSubmodule L) r).Nonempty := by
   let g : Fin (r + 1) → C^∞⟮𝓡 2, UnitSphereTwo; ℝ⟯ :=
-    fun d ↦ normSpherePoly (realHarmCos d.1 0)
+    fun d ↦ normSpherePoly (realHarmCos d.val 0)
   have hg_mem (d : Fin (r + 1)) : g d ∈ sphereAxisymSubmodule L :=
-    (sphereRotEnd_normSpherePoly_realHarm d.1 0 _).1
+    (sphereRotEnd_normSpherePoly_realHarm d.val 0 _).1
   have hg_orth (i j : Fin (r + 1)) :
       closedMassBilinForm (𝓡 2) UnitSphereTwo (g i) (g j) = if i = j then 1 else 0 := by
     by_cases hij : i = j
     · subst hij
       rw [ite_eq_left rfl, closedMass_normSpherePoly]
-      exact (integral_realHarm_orthonormal i.1 0 0).2.1 (Nat.zero_le _) (Nat.zero_le _)
+      exact (integral_realHarm_orthonormal i.val 0 0).2.1 (Nat.zero_le _) (Nat.zero_le _)
     · rw [ite_eq_right hij]
-      have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
-      have hi_sp : g i ∈ Submodule.span ℝ (Set.range (stdHarmBasis i.1)) :=
+      have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
+      have hi_sp : g i ∈ Submodule.span ℝ (Set.range (stdHarmBasis i.val)) :=
         Submodule.subset_span ⟨⟨0, by omega⟩, by simp [stdHarmBasis_def, g]⟩
-      have hj_sp : g j ∈ Submodule.span ℝ (Set.range (stdHarmBasis j.1)) :=
+      have hj_sp : g j ∈ Submodule.span ℝ (Set.range (stdHarmBasis j.val)) :=
         Submodule.subset_span ⟨⟨0, by omega⟩, by simp [stdHarmBasis_def, g]⟩
       exact closedMass_ortho_of_ne_deg hne hi_sp hj_sp
   have hli : LinearIndependent ℝ g := Fintype.linearIndependent_iff.mpr fun c hc i ↦ by
@@ -563,7 +569,7 @@ private theorem exists_biaxial_both_approx (L : ℕ) (α β : ℝ) :
     ∃ ε_both > 0, ∃ K > 0, ∀ ε : ℝ, 0 < ε → ε < ε_both →
       (0 < 1 + α * ε ∧ 0 < 1 + β * ε) ∧
       (∀ l ≤ L, ∀ j : Fin (2 * l + 1),
-        |(biaxialDirFam α β ε).courantFischer (biaxialMassFam α β ε) ⊤ (l ^ 2 + j.1) -
+        |(biaxialDirFam α β ε).courantFischer (biaxialMassFam α β ε) ⊤ (l ^ 2 + j.val) -
           ((l : ℝ) * ((l : ℝ) + 1) + biaxialSortedShift α β l j * ε)| ≤ K * ε ^ 2) ∧
       (∀ i : ℕ, (L + 1) ^ 2 ≤ i →
         ((L + 1 : ℕ) : ℝ) * (((L + 1 : ℕ) : ℝ) + 1) - K * ε ≤
@@ -678,8 +684,8 @@ private theorem exists_biaxial_both_approx (L : ℕ) (α β : ℝ) :
       (fun r _ _ ↦ (sphereRotEnd_normSpherePoly_realHarm r 0 _).1)
       (fun _ _ _ _ _ ↦ le_rfl)
       (fun r₁ _ r₂ _ i j ↦ by
-        have hi0 : i.1 = 0 := by omega
-        have hj0 : j.1 = 0 := by omega
+        have hi0 : i.val = 0 := by omega
+        have hj0 : j.val = 0 := by omega
         simp only [hi0, hj0, and_true]
         by_cases hrr : r₁ = r₂
         · subst hrr
@@ -724,7 +730,7 @@ private theorem exists_biaxial_both_approx (L : ℕ) (α β : ℝ) :
     have hk : K_top * ε ≤ max K_top K_ax * ε :=
       mul_le_mul_of_nonneg_right (le_max_left _ _) hε_pos.le
     linarith only [hlo, hk]
-  · have hoff_r : blockOffset (fun _ ↦ 1) r + (0 : Fin 1).1 = r := by simp [blockOffset_def]
+  · have hoff_r : blockOffset (fun _ ↦ 1) r + (0 : Fin 1).val = r := by simp [blockOffset_def]
     have hax_r := hblk_ax r hr 0
     rw [hoff_r] at hax_r
     exact hax_r.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg ε))
@@ -742,7 +748,7 @@ theorem ek_biaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β : ℝ) :
         ∃ σ : (l : ℕ) → Equiv.Perm (Fin (2 * l + 1)),
           (∀ l ≤ L, ∀ j : Fin (2 * l + 1),
             let m : ℤ := ((σ l j : ℕ) : ℤ) - (l : ℤ)
-            |laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l ^ 2 + j.1) -
+            |laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l ^ 2 + j.val) -
               ((l : ℝ) * ((l : ℝ) + 1) +
                 quadModeShift (biaxialBaseConst α β l) (biaxialQuadCoeff α β l) m * ε)| ≤
               C * ε ^ 2) ∧
@@ -751,13 +757,13 @@ theorem ek_biaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β : ℝ) :
               (L : ℝ) * ((L : ℝ) + 1) + C * ε + C * ε ^ 2 <
                 laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) i) ∧
             (∀ l ≤ L, ∀ j : Fin (2 * l + 1),
-              laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l ^ 2 + j.1) ≤
+              laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l ^ 2 + j.val) ≤
                 (L : ℝ) * ((L : ℝ) + 1) + C * ε + C * ε ^ 2) ∧
             (∀ l₁ ≤ L, ∀ l₂ ≤ L, ∀ (j₁ : Fin (2 * l₁ + 1)) (j₂ : Fin (2 * l₂ + 1)),
               let m₁ : ℤ := ((σ l₁ j₁ : ℕ) : ℤ) - (l₁ : ℤ)
               let m₂ : ℤ := ((σ l₂ j₂ : ℕ) : ℤ) - (l₂ : ℤ)
-              laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₁ ^ 2 + j₁.1) =
-                laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₂ ^ 2 + j₂.1) ↔
+              laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₁ ^ 2 + j₁.val) =
+                laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₂ ^ 2 + j₂.val) ↔
                   l₁ = l₂ ∧ |m₁| = |m₂|)) := by
   let D_fam := biaxialDirFam α β
   let M_fam := biaxialMassFam α β
@@ -841,7 +847,7 @@ theorem ek_biaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β : ℝ) :
   clear hboth
   refine ⟨haxes, fun hA hB ↦ ⟨σ_fam, ?_, fun hab ↦ ⟨?_, ?_, ?_⟩⟩⟩
   · intro l hl j
-    have heig := pulled_ellipsoid_eigenvalue_eq hA hA hB (l ^ 2 + j.1)
+    have heig := pulled_ellipsoid_eigenvalue_eq hA hA hB (l ^ 2 + j.val)
     have hD_eq : D_fam ε = (closedDirichletBilinForm (𝓡 2) (Ellipsoid hA hA hB)).comp
         (smoothEllipsoidPull hA hA hB).toLinearMap (smoothEllipsoidPull hA hA hB).toLinearMap := by
       dsimp only [D_fam, biaxialDirFam]
@@ -871,7 +877,7 @@ theorem ek_biaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β : ℝ) :
     have hCε2 : C * ε ^ 2 ≤ C * ε := hCε2_top
     linarith only [hlo, hgap, hKε, hCε2, hCε_lt]
   · intro l hl j
-    have heig := pulled_ellipsoid_eigenvalue_eq hA hA hB (l ^ 2 + j.1)
+    have heig := pulled_ellipsoid_eigenvalue_eq hA hA hB (l ^ 2 + j.val)
     have hD_eq : D_fam ε = (closedDirichletBilinForm (𝓡 2) (Ellipsoid hA hA hB)).comp
         (smoothEllipsoidPull hA hA hB).toLinearMap (smoothEllipsoidPull hA hA hB).toLinearMap := by
       dsimp only [D_fam, biaxialDirFam]
@@ -883,7 +889,7 @@ theorem ek_biaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β : ℝ) :
     have happ := (abs_le.mp (hblk_top l hl j)).2
     rw [heig, ← hD_eq, ← hM_eq]
     have hm_abs : |((σ_fam l j : ℕ) : ℤ) - (l : ℤ)| ≤ (l : ℤ) := by
-      have hlt_s := (σ_fam l j).2
+      have hlt_s := (σ_fam l j).isLt
       exact abs_le.mpr ⟨by omega, by omega⟩
     have hμ_le : μ_fam l j ≤ C :=
       (le_abs_self _).trans ((hM_sh_bound l hl _ hm_abs).trans hM_sh_le)
@@ -906,13 +912,13 @@ theorem ek_biaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β : ℝ) :
       dsimp only [M_fam, biaxialMassFam]
       rw [dite_eq_left haxes]
     have happ_el (l : ℕ) (hl : l ≤ L) (j : Fin (2 * l + 1)) :
-        |laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l ^ 2 + j.1) -
+        |laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l ^ 2 + j.val) -
           ((l : ℝ) * ((l : ℝ) + 1) + μ_fam l j * ε)| ≤ C * ε ^ 2 := by
       rw [pulled_ellipsoid_eigenvalue_eq hA hA hB, ← hD_eq, ← hM_eq]
       exact (hblk_top l hl j).trans (mul_le_mul_of_nonneg_right hK_le (sq_nonneg ε))
     have hμ_abs (l : ℕ) (hl : l ≤ L) (j : Fin (2 * l + 1)) : |μ_fam l j| ≤ C := by
       have hm_le : |((σ_fam l j : ℕ) : ℤ) - (l : ℤ)| ≤ (l : ℤ) := by
-        have := (σ_fam l j).2
+        have := (σ_fam l j).isLt
         exact abs_le.mpr ⟨by omega, by omega⟩
       exact (hM_sh_bound l hl _ hm_le).trans hM_sh_le
     constructor
@@ -936,9 +942,9 @@ theorem ek_biaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β : ℝ) :
               ((l₁ : ℝ) * ((l₁ : ℝ) + 1) + μ_fam l₁ j₁ * ε)| ≤ 2 * (C * ε ^ 2) := by
             calc |((l₂ : ℝ) * ((l₂ : ℝ) + 1) + μ_fam l₂ j₂ * ε) -
                   ((l₁ : ℝ) * ((l₁ : ℝ) + 1) + μ_fam l₁ j₁ * ε)|
-                = |(laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₂ ^ 2 + j₂.1) -
+                = |(laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₂ ^ 2 + j₂.val) -
                     ((l₁ : ℝ) * ((l₁ : ℝ) + 1) + μ_fam l₁ j₁ * ε)) -
-                  (laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₂ ^ 2 + j₂.1) -
+                  (laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₂ ^ 2 + j₂.val) -
                     ((l₂ : ℝ) * ((l₂ : ℝ) + 1) + μ_fam l₂ j₂ * ε))| := by ring_nf
               _ ≤ _ := (abs_sub _ _).trans (by linarith only [ha1, ha2])
           have hmu_tri : |(μ_fam l₂ j₂ - μ_fam l₁ j₁) * ε| ≤
@@ -984,9 +990,9 @@ theorem ek_biaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β : ℝ) :
         have htri : |μ_fam l₁ j₁ - μ_fam l₁ j₂| * ε ≤ 2 * (C * ε ^ 2) := by
           calc |μ_fam l₁ j₁ - μ_fam l₁ j₂| * ε
               = |(μ_fam l₁ j₁ - μ_fam l₁ j₂) * ε| := by rw [abs_mul, abs_of_pos hε_pos]
-            _ = |(laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₁ ^ 2 + j₂.1) -
+            _ = |(laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₁ ^ 2 + j₂.val) -
                   ((l₁ : ℝ) * ((l₁ : ℝ) + 1) + μ_fam l₁ j₂ * ε)) -
-                (laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₁ ^ 2 + j₂.1) -
+                (laplaceEigenvalue (𝓡 2) (Ellipsoid hA hA hB) (l₁ ^ 2 + j₂.val) -
                   ((l₁ : ℝ) * ((l₁ : ℝ) + 1) + μ_fam l₁ j₁ * ε))| := by ring_nf
             _ ≤ _ := (abs_sub _ _).trans (by linarith only [ha1, ha2])
         have h1 : δ_gap * ε ≤ |μ_fam l₁ j₁ - μ_fam l₁ j₂| * ε :=
@@ -1009,7 +1015,7 @@ theorem ek_biaxial_ellipsoid_perturbation_bridge (L : ℕ) (α β : ℝ) :
         rw [hjeq]
       · have hm1_ge : 1 ≤ m_nat := Nat.pos_of_ne_zero hm_pos
         have hm_le_l : m_nat ≤ l₁ := by
-          have := (σ_fam l₁ j₁).2
+          have := (σ_fam l₁ j₁).isLt
           have : (m_nat : ℤ) ≤ (l₁ : ℤ) := by
             rw [← hm1_abs]
             exact abs_le.mpr ⟨by omega, by omega⟩

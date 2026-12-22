@@ -54,6 +54,11 @@ complementing `Mathlib.Topology.LocallyClosed`, `Mathlib.Topology.Constructible`
   `Topology.isTopConstructible_Ico_zero_one`,
   `Topology.not_isTopConstructible_range_ratCast`: frontier and interior regularity and real
   witnesses.
+
+## References
+
+* Vladislav Pokidkin, *Combinatorics behind discriminants of polynomial systems*,
+  arXiv:2509.02963 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

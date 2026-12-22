@@ -550,15 +550,9 @@ theorem not_isKKEquiv_complex_punit : ¬ IsKKEquiv ℂ (CStarMatrix (Fin 0) (Fin
       have hid : NonUnitalStarAlgHom.id ℂ (CStarMatrix (Fin 0) (Fin 0) ℂ) = 0 :=
         NonUnitalStarAlgHom.ext fun a ↦ Subsingleton.elim _ _
       have hz := DFunLike.congr_fun (congrArg NonUnitalK0.map hid) z
-      rw [NonUnitalK0.map_id, AddMonoidHom.id_apply] at hz
-      rw [hz]
-      apply NonUnitalK0.ext
-      rw [NonUnitalK0.val_map, NonUnitalK0.val_zero, starMap_zero_eq]
-      have hcomp := orderedK0_map_comp_eq (unitizationInl (CStarMatrix (Fin 0) (Fin 0) ℂ))
-        (unitizationFst (CStarMatrix (Fin 0) (Fin 0) ℂ))
-        ((unitizationInl (CStarMatrix (Fin 0) (Fin 0) ℂ)).comp
-          (unitizationFst (CStarMatrix (Fin 0) (Fin 0) ℂ))) (fun _ ↦ rfl)
-      rw [← DFunLike.congr_fun hcomp z.val, AddMonoidHom.comp_apply, z.val_mem, map_zero]
+      rw [NonUnitalK0.map_id, AddMonoidHom.id_apply, NonUnitalK0.map_zero_hom,
+        AddMonoidHom.zero_apply] at hz
+      exact hz
     rw [h0 x, h0 y]
   have hsubC : Subsingleton (NonUnitalK0 ℂ) := e.toEquiv.subsingleton_congr.mpr hsub
   have heC : NonUnitalK0 ℂ ≃+ StarProjection.OrderedK0 ℂ :=

@@ -2,12 +2,26 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import TauCeti.Analysis.Normed.Interpolation.RealMethod
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Contraction
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Density
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Lebesgue
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Bochner
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.ExponentialPartition
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.FiniteSum
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.KMethod
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Matrix
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.PiLp
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Swap
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SimpleCore
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # Hilbert-Space Quadratic Real Interpolation and Spectral Scale Diagonalization
@@ -52,12 +66,12 @@ variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜]
 /-- Squared quadratic Peetre `K₂`-functional
 `K₂(t, u)^2 = inf {‖x₀‖^2 + t^2 ‖x₁‖^2 | u = x₀ + x₁}` on the sum space of a compatible couple. -/
 def kFunctionalSq (t : ℝ) (u : C.SumSpace) : ℝ :=
-  ⨅ x : {x : X₀ × X₁ // C.fstToSum x.1 + C.sndToSum x.2 = u}, ‖x.1.1‖ ^ 2 + t ^ 2 * ‖x.1.2‖ ^ 2
+  ⨅ x : {x : X₀ × X₁ // C.fstToSum x.1 + C.sndToSum x.2 = u}, ‖x.val.1‖ ^ 2 + t ^ 2 * ‖x.val.2‖ ^ 2
 
 theorem kFunctionalSq_def (t : ℝ) (u : C.SumSpace) :
     C.kFunctionalSq t u =
       ⨅ x : {x : X₀ × X₁ // C.fstToSum x.1 + C.sndToSum x.2 = u},
-        ‖x.1.1‖ ^ 2 + t ^ 2 * ‖x.1.2‖ ^ 2 :=
+        ‖x.val.1‖ ^ 2 + t ^ 2 * ‖x.val.2‖ ^ 2 :=
   (rfl)
 
 /-- Quadratic `(θ, 2)` real-method extended norm
@@ -78,7 +92,7 @@ theorem kFunctionalSq_le {x₀ : X₀} {x₁ : X₁} (h : C.fstToSum x₀ + C.sn
     C.kFunctionalSq t u ≤ ‖x₀‖ ^ 2 + t ^ 2 * ‖x₁‖ ^ 2 := by
   rw [kFunctionalSq_def]
   exact ciInf_le (f := fun x : {x : X₀ × X₁ // C.fstToSum x.1 + C.sndToSum x.2 = u} ↦
-    ‖x.1.1‖ ^ 2 + t ^ 2 * ‖x.1.2‖ ^ 2) ⟨0, by rintro _ ⟨_, rfl⟩; positivity⟩ ⟨(x₀, x₁), h⟩
+    ‖x.val.1‖ ^ 2 + t ^ 2 * ‖x.val.2‖ ^ 2) ⟨0, by rintro _ ⟨_, rfl⟩; positivity⟩ ⟨(x₀, x₁), h⟩
 
 /-- Greatest-lower-bound characterization of `K₂(t, u)^2`. -/
 theorem le_kFunctionalSq_iff {r : ℝ} :
@@ -87,7 +101,7 @@ theorem le_kFunctionalSq_iff {r : ℝ} :
   refine ⟨fun hr x₀ x₁ h ↦ hr.trans (kFunctionalSq_le h), fun H ↦ ?_⟩
   obtain ⟨x₀, x₁, hx⟩ := C.exists_fstToSum_add_sndToSum_eq u
   have : Nonempty {x : X₀ × X₁ // C.fstToSum x.1 + C.sndToSum x.2 = u} := ⟨⟨(x₀, x₁), hx⟩⟩
-  exact le_ciInf fun x ↦ H x.1.1 x.1.2 x.2
+  exact le_ciInf fun x ↦ H x.val.1 x.val.2 x.property
 
 /-- Nonnegativity of `K₂(t, u)^2`. -/
 theorem kFunctionalSq_nonneg : 0 ≤ C.kFunctionalSq t u :=
@@ -385,7 +399,8 @@ theorem kFunctionalSq_spectralScaleCouple_eq {lam : ι → ℝ} (hlam : ∀ i, 0
         (mul_pos ht2 (Real.rpow_pos_of_pos (hlam i) s₁))).ne'
     field_simp [hden]; ring
   have hcost : ‖x₀‖ ^ 2 + t ^ 2 * ‖x₁‖ ^ 2 = ∑' i, κ i * (c i) ^ 2 := by
-    rw [norm_sq_lp_two, norm_sq_lp_two]; simp only [Real.norm_eq_abs, sq_abs]
+    rw [norm_sq_lp_two, norm_sq_lp_two]
+    simp only [Real.norm_eq_abs, sq_abs, x₀, x₁, lp.coe_mk]
     rw [← tsum_mul_left, ← hf₀_summ.tsum_add (hf₁_summ.mul_left (t ^ 2))]
     exact tsum_congr hf_sum
   have hk_eq : C.kFunctionalSq t u = ∑' i, κ i * (c i) ^ 2 := by
@@ -426,7 +441,7 @@ theorem integral_Ioi_spectralKernel {μ θ : ℝ} (hμ : 0 < μ) (hθ : θ ∈ I
   set s := 2 * (1 - θ)
   have hsqrt : 0 < Real.sqrt μ := Real.sqrt_pos.2 hμ
   have hmellin := TauCeti.integral_rpow_div_sq_add_sq (s := s) (by dsimp [s]; linarith [hθ.2])
-    (by dsimp [s]; linarith [hθ.1]) (t := Real.sqrt μ) hsqrt.ne'
+    (by dsimp [s]; linarith [hθ.1]) (Real.sqrt μ)
   have heq : EqOn (fun t : ℝ ↦ μ * t ^ 2 / (μ + t ^ 2) * t ^ (-(2 * θ) - 1))
       (fun t : ℝ ↦ μ * (t ^ (s - 1) / (t ^ 2 + (Real.sqrt μ) ^ 2))) (Ioi 0) := by
     intro t (ht : 0 < t)
@@ -532,9 +547,9 @@ theorem kMethodSqENorm_sq_spectralScaleCouple_eq {lam : ι → ℝ} (hlam : ∀ 
     ENNReal.measurable_ofReal.comp <| (measurable_id.pow_const _).mul
       ((measurable_const.mul (measurable_id.pow_const 2)).div
         (measurable_const.add ((measurable_id.pow_const 2).mul measurable_const)))
-  let F : S → ℝ → ℝ≥0∞ := fun j t ↦ ENNReal.ofReal ((c j.1) ^ 2) * ENNReal.ofReal (K j.1 t)
+  let F : S → ℝ → ℝ≥0∞ := fun j t ↦ ENNReal.ofReal ((c j.val) ^ 2) * ENNReal.ofReal (K j.val t)
   have hF_meas (j : S) : AEMeasurable (F j) TauCeti.multHaar :=
-    (measurable_const.mul (hK_meas j.1)).aemeasurable
+    (measurable_const.mul (hK_meas j.val)).aemeasurable
   have hae : ∀ᶠ t in ae TauCeti.multHaar,
       ENNReal.ofReal (t ^ (-(2 * θ)) * C.kFunctionalSq t u) = ∑' j : S, F j t := by
     filter_upwards [TauCeti.ae_pos_multHaar] with t ht
@@ -555,9 +570,10 @@ theorem kMethodSqENorm_sq_spectralScaleCouple_eq {lam : ι → ℝ} (hlam : ∀ 
     Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos hθ.1) (by nlinarith [Real.pi_pos, hθ.2])
   have hterm (j : S) : ∫⁻ t, F j t ∂TauCeti.multHaar =
       ENNReal.ofReal (Real.pi / (2 * Real.sin (Real.pi * θ))) *
-        ENNReal.ofReal ((lam j.1) ^ ((1 - θ) * s₀ + θ * s₁) * (c j.1) ^ 2) := by
-    rw [lintegral_const_mul _ (hK_meas j.1), lintegral_multHaar_spectralKernel (hlam j.1) s₀ s₁ hθ,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (Real.rpow_nonneg (hlam j.1).le _)]
+        ENNReal.ofReal ((lam j.val) ^ ((1 - θ) * s₀ + θ * s₁) * (c j.val) ^ 2) := by
+    rw [lintegral_const_mul _ (hK_meas j.val),
+      lintegral_multHaar_spectralKernel (hlam j.val) s₀ s₁ hθ,
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (Real.rpow_nonneg (hlam j.val).le _)]
     ring
   simp_rw [hterm, ENNReal.tsum_mul_left]
   congr 1; rw [spectralScaleENormSq_def]
@@ -704,9 +720,11 @@ def spectralScaleKMethodEquiv {lam : ι → ℝ} (hlam : ∀ i, 0 < lam i) (s₀
           (mem_kMethod_spectralScaleCouple_iff hlam s₀ s₁ hθ).1
             (TauCeti.CompatibleCouple.KMethodSpace.toSumₗ_mem u)⟩
       map_add' _ _ := lp.ext <| funext fun i ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, map_add]; ring
+        simp only [FunLike.coe_add, Pi.add_apply, map_add, lp.coe_mk]; ring
       map_smul' _ _ := lp.ext <| funext fun i ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, map_smul, RingHom.id_apply]; ring }
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, map_smul, RingHom.id_apply,
+          lp.coe_mk]
+        ring }
   have hbij : Function.Bijective f := by
     refine ⟨fun u v h ↦ TauCeti.CompatibleCouple.KMethodSpace.ext
       (C.sumSpaceEmbed_injective (funext fun i ↦ mul_left_cancel₀

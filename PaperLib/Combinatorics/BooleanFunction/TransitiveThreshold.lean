@@ -402,16 +402,16 @@ theorem exists_mem_familyAutGroup_disjoint_map {X : Type*} [Fintype X]
     ∃ σ ∈ familyAutGroup ℱ, Disjoint J (J.map σ.toEmbedding) := by
   classical
   let G := familyAutGroup ℱ
-  let fiber : X → X → Finset G := fun x y ↦ Finset.univ.filter (fun σ : G ↦ σ.1 x = y)
+  let fiber : X → X → Finset G := fun x y ↦ Finset.univ.filter (fun σ : G ↦ σ.val x = y)
   have hFiberCard : ∀ x y : X, (fiber x y).card * Fintype.card X = Fintype.card G := fun x y ↦ by
     have hEq : ∀ y' : X, (fiber x y').card = (fiber x y).card := fun y' ↦ by
       obtain ⟨τ, hτ, hτy⟩ := hTrans y' y
       refine Finset.card_bij (fun σ _ ↦ ⟨τ, hτ⟩ * σ) ?_ (fun _ _ _ _ h ↦ mul_left_cancel h) ?_
       · intro σ hσ; simp only [fiber, Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
-        change τ (σ.1 x) = y; rw [hσ, hτy]
+        change τ (σ.val x) = y; rw [hσ, hτy]
       · intro σ hσ; refine ⟨⟨τ, hτ⟩⁻¹ * σ, ?_, by simp⟩
         simp only [fiber, Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
-        change τ⁻¹ (σ.1 x) = y'; rw [hσ, ← hτy]; exact τ.symm_apply_apply y'
+        change τ⁻¹ (σ.val x) = y'; rw [hσ, ← hτy]; exact τ.symm_apply_apply y'
     have hPart : (Finset.univ : Finset G) = Finset.univ.biUnion (fun y' : X ↦ fiber x y') := by
       ext σ; simp [fiber]
     have hDisj : Set.PairwiseDisjoint (↑(Finset.univ : Finset X) : Set X) (fun y' ↦ fiber x y') :=
@@ -423,7 +423,7 @@ theorem exists_mem_familyAutGroup_disjoint_map {X : Type*} [Fintype X]
           rw [Finset.sum_congr rfl fun y' _ ↦ hEq y', Finset.sum_const, Finset.card_univ,
             smul_eq_mul, mul_comm]
       _ = Fintype.card G := by rw [← Finset.card_biUnion hDisj, ← hPart, Finset.card_univ]
-  let bad : Finset G := Finset.univ.filter (fun σ : G ↦ ¬ Disjoint J (J.map σ.1.toEmbedding))
+  let bad : Finset G := Finset.univ.filter (fun σ : G ↦ ¬ Disjoint J (J.map σ.val.toEmbedding))
   have hSub : bad ⊆ (J ×ˢ J).biUnion (fun q ↦ fiber q.1 q.2) := fun σ hσ ↦ by
     simp only [bad, Finset.mem_filter, Finset.mem_univ, true_and, Finset.not_disjoint_iff,
       Finset.mem_map, Equiv.coe_toEmbedding] at hσ
@@ -445,7 +445,7 @@ theorem exists_mem_familyAutGroup_disjoint_map {X : Type*} [Fintype X]
   obtain ⟨σ, hσNot⟩ : ∃ σ : G, σ ∉ bad := by
     by_contra hAll; push Not at hAll; exact (Finset.eq_univ_iff_forall.mpr hAll ▸ hBadLt).false
   simp only [bad, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hσNot
-  exact ⟨σ.1, σ.2, hσNot⟩
+  exact ⟨σ.val, σ.property, hσNot⟩
 
 section DisjointJuntas
 variable {X : Type*}
@@ -625,7 +625,7 @@ def graphEdgePerm (V : Type*) : Equiv.Perm V →* Equiv.Perm (GraphEdge V) where
 
 /-- Underlying `Sym2 V` action of `BooleanFunction.graphEdgePerm`. -/
 @[simp, grind =] lemma graphEdgePerm_apply {V : Type*} (σ : Equiv.Perm V) (e : GraphEdge V) :
-    ((graphEdgePerm V σ e : GraphEdge V) : Sym2 V) = Sym2.map σ e.1 := rfl
+    ((graphEdgePerm V σ e : GraphEdge V) : Sym2 V) = Sym2.map σ e.val := rfl
 
 /-- A set family $\mathcal{F} \subseteq \mathcal{P}(\mathrm{GraphEdge}\,V)$ is a *graph property*
 if it is invariant under all vertex relabellings $\sigma \in \mathrm{Perm}(V)$. -/

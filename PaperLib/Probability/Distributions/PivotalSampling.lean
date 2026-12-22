@@ -185,7 +185,7 @@ private lemma exists_second_fractional {ι : Type*} [Fintype ι] {r : ℕ} {π :
 
 private lemma sum_eq_pair_add_rest {ι : Type*} [Fintype ι] [DecidableEq ι] {u v : ι}
     (huv : u ≠ v) (g : ι → ℝ) :
-    ∑ i : ι, g i = g u + g v + ∑ x : {i : ι // i ≠ u ∧ i ≠ v}, g x.1 := by
+    ∑ i : ι, g i = g u + g v + ∑ x : {i : ι // i ≠ u ∧ i ≠ v}, g x.val := by
   have hv_mem : v ∈ Finset.univ.erase u := Finset.mem_erase.mpr ⟨huv.symm, Finset.mem_univ v⟩
   rw [← Finset.add_sum_erase Finset.univ g (Finset.mem_univ u),
     ← Finset.add_sum_erase (Finset.univ.erase u) g hv_mem, ← add_assoc]
@@ -226,8 +226,8 @@ private lemma notMem_coreFinset_right {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 private lemma coe_mem_coreFinset_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {u v : ι}
     {S : Finset (Option {i : ι // i ≠ u ∧ i ≠ v})} (x : {i : ι // i ≠ u ∧ i ≠ v}) :
-    x.1 ∈ coreFinset u v S ↔ some x ∈ S := by
-  simp [mem_coreFinset_iff, x.2]
+    x.val ∈ coreFinset u v S ↔ some x ∈ S := by
+  simp [mem_coreFinset_iff, x.property]
 
 private lemma eq_map_some_of_none_notMem {α : Type*} [Fintype α] [DecidableEq α]
     {S : Finset (Option α)} (hnone : none ∉ S) :
@@ -263,7 +263,7 @@ private lemma sum_coreFinset_of_none_notMem {ι : Type*} [Fintype ι] [Decidable
     {S : Finset (Option {i : ι // i ≠ u ∧ i ≠ v})} (hnone : none ∉ S) (a : ι → ℝ)
     (aNone : ℝ) :
     ∑ i ∈ coreFinset u v S, a i =
-      ∑ j ∈ S, Option.elim j aNone (fun x ↦ a x.1) := by
+      ∑ j ∈ S, Option.elim j aNone (fun x ↦ a x.val) := by
   conv_rhs => rw [eq_map_some_of_none_notMem hnone]
   simp [coreFinset]
 
@@ -271,7 +271,7 @@ private lemma add_sum_coreFinset_of_none_mem {ι : Type*} [Fintype ι] [Decidabl
     {S : Finset (Option {i : ι // i ≠ u ∧ i ≠ v})} (hnone : none ∈ S) (a : ι → ℝ)
     (aNone : ℝ) :
     aNone + ∑ i ∈ coreFinset u v S, a i =
-      ∑ j ∈ S, Option.elim j aNone (fun x ↦ a x.1) := by
+      ∑ j ∈ S, Option.elim j aNone (fun x ↦ a x.val) := by
   conv_rhs => rw [eq_insert_none_of_none_mem hnone]
   rw [Finset.sum_insert (by simp)]
   simp [coreFinset]
@@ -280,22 +280,22 @@ private lemma add_sum_coreFinset_of_none_mem {ι : Type*} [Fintype ι] [Decidabl
 private structure IsPivotalPMF {ι : Type*} [Fintype ι] (r : ℕ) (π : ι → ℝ)
     (p : PMF {R : Finset ι // R.card = r}) : Prop where
   marg : ∀ i : ι, ∑ R : {R : Finset ι // R.card = r},
-    (p R).toReal * Set.indicator {R | i ∈ R.1} (fun _ ↦ (1 : ℝ)) R = π i
+    (p R).toReal * Set.indicator {R | i ∈ R.val} (fun _ ↦ (1 : ℝ)) R = π i
   pair : ∀ i j : ι, i ≠ j → ∑ R : {R : Finset ι // R.card = r},
-    (p R).toReal * Set.indicator {R | i ∈ R.1 ∧ j ∈ R.1} (fun _ ↦ (1 : ℝ)) R ≤ π i * π j
+    (p R).toReal * Set.indicator {R | i ∈ R.val ∧ j ∈ R.val} (fun _ ↦ (1 : ℝ)) R ≤ π i * π j
   var : 1 ≤ r → ∀ a : ι → ℝ,
     ∑ R : {R : Finset ι // R.card = r},
-      (p R).toReal * ((∑ i ∈ R.1, a i) - ∑ i, π i * a i) ^ 2 ≤
+      (p R).toReal * ((∑ i ∈ R.val, a i) - ∑ i, π i * a i) ^ 2 ≤
       ∑ i, π i * a i ^ 2 - (r : ℝ)⁻¹ * (∑ i, π i * a i) ^ 2
 
 private lemma marg_of_uv_cases {ι : Type*} [Fintype ι] {r : ℕ} {π : ι → ℝ} (u v : ι)
     {q : PMF {R : Finset ι // R.card = r}}
-    (hu : ∑ R, (q R).toReal * Set.indicator {R | u ∈ R.1} (fun _ ↦ (1 : ℝ)) R = π u)
-    (hv : ∑ R, (q R).toReal * Set.indicator {R | v ∈ R.1} (fun _ ↦ (1 : ℝ)) R = π v)
+    (hu : ∑ R, (q R).toReal * Set.indicator {R | u ∈ R.val} (fun _ ↦ (1 : ℝ)) R = π u)
+    (hv : ∑ R, (q R).toReal * Set.indicator {R | v ∈ R.val} (fun _ ↦ (1 : ℝ)) R = π v)
     (hx : ∀ x : {k : ι // k ≠ u ∧ k ≠ v},
-      ∑ R, (q R).toReal * Set.indicator {R | x.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R = π x.1)
+      ∑ R, (q R).toReal * Set.indicator {R | x.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R = π x.val)
     (i : ι) :
-    ∑ R, (q R).toReal * Set.indicator {R | i ∈ R.1} (fun _ ↦ (1 : ℝ)) R = π i := by
+    ∑ R, (q R).toReal * Set.indicator {R | i ∈ R.val} (fun _ ↦ (1 : ℝ)) R = π i := by
   by_cases hiu : i = u
   · exact hiu ▸ hu
   · by_cases hiv : i = v
@@ -305,20 +305,20 @@ private lemma marg_of_uv_cases {ι : Type*} [Fintype ι] {r : ℕ} {π : ι → 
 private lemma pair_of_uv_cases {ι : Type*} [Fintype ι] {r : ℕ} {π : ι → ℝ} (u v : ι)
     {q : PMF {R : Finset ι // R.card = r}}
     (huv : ∑ R, (q R).toReal *
-      Set.indicator {R | u ∈ R.1 ∧ v ∈ R.1} (fun _ ↦ (1 : ℝ)) R ≤ π u * π v)
+      Set.indicator {R | u ∈ R.val ∧ v ∈ R.val} (fun _ ↦ (1 : ℝ)) R ≤ π u * π v)
     (hu : ∀ y : {k : ι // k ≠ u ∧ k ≠ v}, ∑ R, (q R).toReal *
-      Set.indicator {R | u ∈ R.1 ∧ y.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R ≤ π u * π y.1)
+      Set.indicator {R | u ∈ R.val ∧ y.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R ≤ π u * π y.val)
     (hv : ∀ y : {k : ι // k ≠ u ∧ k ≠ v}, ∑ R, (q R).toReal *
-      Set.indicator {R | v ∈ R.1 ∧ y.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R ≤ π v * π y.1)
+      Set.indicator {R | v ∈ R.val ∧ y.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R ≤ π v * π y.val)
     (hxy : ∀ x y : {k : ι // k ≠ u ∧ k ≠ v}, x ≠ y → ∑ R, (q R).toReal *
-      Set.indicator {R | x.1 ∈ R.1 ∧ y.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R ≤ π x.1 * π y.1)
+      Set.indicator {R | x.val ∈ R.val ∧ y.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R ≤ π x.val * π y.val)
     (i j : ι) (hij : i ≠ j) :
     ∑ R, (q R).toReal *
-      Set.indicator {R | i ∈ R.1 ∧ j ∈ R.1} (fun _ ↦ (1 : ℝ)) R ≤ π i * π j := by
+      Set.indicator {R | i ∈ R.val ∧ j ∈ R.val} (fun _ ↦ (1 : ℝ)) R ≤ π i * π j := by
   have symm : ∀ {a b : ι},
-      (∑ R, (q R).toReal * Set.indicator {R | a ∈ R.1 ∧ b ∈ R.1} (fun _ ↦ (1 : ℝ)) R ≤
+      (∑ R, (q R).toReal * Set.indicator {R | a ∈ R.val ∧ b ∈ R.val} (fun _ ↦ (1 : ℝ)) R ≤
         π a * π b) →
-      ∑ R, (q R).toReal * Set.indicator {R | b ∈ R.1 ∧ a ∈ R.1} (fun _ ↦ (1 : ℝ)) R ≤
+      ∑ R, (q R).toReal * Set.indicator {R | b ∈ R.val ∧ a ∈ R.val} (fun _ ↦ (1 : ℝ)) R ≤
         π b * π a := fun h ↦ by simpa only [and_comm, mul_comm] using h
   by_cases hiu : i = u
   · subst hiu
@@ -392,19 +392,19 @@ private lemma exists_isPivotalPMF_of_binary {ι : Type*} [Fintype ι] (r : ℕ) 
     linarith
 
 private lemma indicator_none_mem {α : Type*} {r : ℕ}
-    {R' : {S : Finset (Option α) // S.card = r}} (hnone : none ∈ R'.1) :
-    Set.indicator {x | none ∈ x.1} (fun _ ↦ (1 : ℝ)) R' = 1 := by simp [hnone]
+    {R' : {S : Finset (Option α) // S.card = r}} (hnone : none ∈ R'.val) :
+    Set.indicator {x | none ∈ x.val} (fun _ ↦ (1 : ℝ)) R' = 1 := by simp [hnone]
 
 private lemma indicator_none_notMem {α : Type*} {r : ℕ}
-    {R' : {S : Finset (Option α) // S.card = r}} (hnone : none ∉ R'.1) :
-    Set.indicator {x | none ∈ x.1} (fun _ ↦ (1 : ℝ)) R' = 0 := by simp [hnone]
+    {R' : {S : Finset (Option α) // S.card = r}} (hnone : none ∉ R'.val) :
+    Set.indicator {x | none ∈ x.val} (fun _ ↦ (1 : ℝ)) R' = 0 := by simp [hnone]
 
 /-- Deville–Tillé Case A (`π u + π v ≤ 1`): merge `(u, v)` into `none` with weight `π u + π v` at
 unchanged sample size `r`, then split `none` into `u` or `v` proportionally. -/
 private lemma exists_isPivotalPMF_low {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ℕ}
     {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i) {u v : ι} (huv : u ≠ v) (hu0 : 0 < π u) (hv0 : 0 < π v)
     {p' : PMF {S : Finset (Option {i : ι // i ≠ u ∧ i ≠ v}) // S.card = r}}
-    (hp' : IsPivotalPMF r (fun j ↦ Option.elim j (π u + π v) (fun x ↦ π x.1)) p') :
+    (hp' : IsPivotalPMF r (fun j ↦ Option.elim j (π u + π v) (fun x ↦ π x.val)) p') :
     ∃ p : PMF {R : Finset ι // R.card = r}, IsPivotalPMF r π p := by
   let s : ℝ := π u + π v
   have hs_pos : 0 < s := by linarith
@@ -415,23 +415,23 @@ private lemma exists_isPivotalPMF_low {ι : Type*} [Fintype ι] [DecidableEq ι]
   have h1_sub_qu : 1 - π u / s = π v / s := by dsimp [s]; field_simp; ring
   let K : {S : Finset (Option {i : ι // i ≠ u ∧ i ≠ v}) // S.card = r} →
       PMF {R : Finset ι // R.card = r} := fun R' ↦
-    if hnone : none ∈ R'.1 then
-      have hcard_u : (insert u (coreFinset u v R'.1)).card = r := by
-        rw [Finset.card_insert_of_notMem (notMem_coreFinset_left u v R'.1),
-          card_coreFinset_add_one_of_none_mem hnone, R'.2]
-      have hcard_v : (insert v (coreFinset u v R'.1)).card = r := by
-        rw [Finset.card_insert_of_notMem (notMem_coreFinset_right u v R'.1),
-          card_coreFinset_add_one_of_none_mem hnone, R'.2]
+    if hnone : none ∈ R'.val then
+      have hcard_u : (insert u (coreFinset u v R'.val)).card = r := by
+        rw [Finset.card_insert_of_notMem (notMem_coreFinset_left u v R'.val),
+          card_coreFinset_add_one_of_none_mem hnone, R'.property]
+      have hcard_v : (insert v (coreFinset u v R'.val)).card = r := by
+        rw [Finset.card_insert_of_notMem (notMem_coreFinset_right u v R'.val),
+          card_coreFinset_add_one_of_none_mem hnone, R'.property]
       splitTwo (π u / s) hqu0 hqu1
-        ⟨insert u (coreFinset u v R'.1), hcard_u⟩
-        ⟨insert v (coreFinset u v R'.1), hcard_v⟩
+        ⟨insert u (coreFinset u v R'.val), hcard_u⟩
+        ⟨insert v (coreFinset u v R'.val), hcard_v⟩
     else
-      PMF.pure ⟨coreFinset u v R'.1, (card_coreFinset_of_none_notMem hnone).trans R'.2⟩
+      PMF.pure ⟨coreFinset u v R'.val, (card_coreFinset_of_none_notMem hnone).trans R'.property⟩
   refine ⟨p'.bind K, ⟨marg_of_uv_cases u v ?_ ?_ ?_, pair_of_uv_cases u v ?_ ?_ ?_ ?_, ?_⟩⟩
   · -- Marginal at `u`
     rw [sum_toReal_bind_mul]
-    have hker : ∀ R', (∑ R, (K R' R).toReal * Set.indicator {R | u ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
-        (π u / s) * Set.indicator {R' | none ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+    have hker : ∀ R', (∑ R, (K R' R).toReal * Set.indicator {R | u ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
+        (π u / s) * Set.indicator {R' | none ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_splitTwo_mul]; simp [hnone, huv, notMem_coreFinset_left]
       · rw [sum_toReal_pure_mul]; simp [hnone, notMem_coreFinset_left]
@@ -440,8 +440,8 @@ private lemma exists_isPivotalPMF_low {ι : Type*} [Fintype ι] [DecidableEq ι]
     exact div_mul_cancel₀ (π u) hs_ne
   · -- Marginal at `v`
     rw [sum_toReal_bind_mul]
-    have hker : ∀ R', (∑ R, (K R' R).toReal * Set.indicator {R | v ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
-        (π v / s) * Set.indicator {R' | none ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+    have hker : ∀ R', (∑ R, (K R' R).toReal * Set.indicator {R | v ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
+        (π v / s) * Set.indicator {R' | none ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_splitTwo_mul, h1_sub_qu]; simp [hnone, huv.symm, notMem_coreFinset_right]
       · rw [sum_toReal_pure_mul]; simp [hnone, notMem_coreFinset_right]
@@ -452,20 +452,20 @@ private lemma exists_isPivotalPMF_low {ι : Type*} [Fintype ι] [DecidableEq ι]
     intro x
     rw [sum_toReal_bind_mul]
     have hker : ∀ R',
-        (∑ R, (K R' R).toReal * Set.indicator {R | x.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
-          Set.indicator {R' | some x ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+        (∑ R, (K R' R).toReal * Set.indicator {R | x.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
+          Set.indicator {R' | some x ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_splitTwo_mul]
-        by_cases hxs : some x ∈ R'.1 <;>
-          simp [hxs, coe_mem_coreFinset_iff x, x.2.1, x.2.2]
+        by_cases hxs : some x ∈ R'.val <;>
+          simp [hxs, coe_mem_coreFinset_iff x, x.property.1, x.property.2]
       · rw [sum_toReal_pure_mul]
-        by_cases hxs : some x ∈ R'.1 <;> simp [hxs, coe_mem_coreFinset_iff x]
+        by_cases hxs : some x ∈ R'.val <;> simp [hxs, coe_mem_coreFinset_iff x]
     simp_rw [hker]
     exact hp'.marg (some x)
   · -- Pairwise `(u, v)`
     rw [sum_toReal_bind_mul]
     have hker : ∀ R', (∑ R, (K R' R).toReal *
-        Set.indicator {R | u ∈ R.1 ∧ v ∈ R.1} (fun _ ↦ (1 : ℝ)) R) = 0 := fun R' ↦ by
+        Set.indicator {R | u ∈ R.val ∧ v ∈ R.val} (fun _ ↦ (1 : ℝ)) R) = 0 := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_splitTwo_mul]
         simp [huv, huv.symm, notMem_coreFinset_left, notMem_coreFinset_right]
@@ -477,75 +477,77 @@ private lemma exists_isPivotalPMF_low {ι : Type*} [Fintype ι] [DecidableEq ι]
     intro y
     rw [sum_toReal_bind_mul]
     have hker : ∀ R', (∑ R, (K R' R).toReal *
-        Set.indicator {R | u ∈ R.1 ∧ y.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
+        Set.indicator {R | u ∈ R.val ∧ y.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
           (π u / s) *
-            Set.indicator {R' | none ∈ R'.1 ∧ some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+            Set.indicator {R' | none ∈ R'.val ∧ some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_splitTwo_mul]
-        by_cases hys : some y ∈ R'.1 <;>
-          simp [hnone, hys, coe_mem_coreFinset_iff y, huv, y.2.1, notMem_coreFinset_left]
+        by_cases hys : some y ∈ R'.val <;>
+          simp [hnone, hys, coe_mem_coreFinset_iff y, huv, y.property.1, notMem_coreFinset_left]
       · rw [sum_toReal_pure_mul]; simp [hnone, notMem_coreFinset_left]
     simp_rw [hker]
     rw [sum_toReal_mul_const_mul]
     calc
       (π u / s) * ∑ R', (p' R').toReal *
-          Set.indicator {R' | none ∈ R'.1 ∧ some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R'
-        ≤ (π u / s) * (s * π y.1) :=
+          Set.indicator {R' | none ∈ R'.val ∧ some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R'
+        ≤ (π u / s) * (s * π y.val) :=
           mul_le_mul_of_nonneg_left (hp'.pair none (some y) (by simp)) hqu0
-      _ = π u * π y.1 := by rw [← mul_assoc, div_mul_cancel₀ _ hs_ne]
+      _ = π u * π y.val := by rw [← mul_assoc, div_mul_cancel₀ _ hs_ne]
   · -- Pairwise `(v, y)`
     intro y
     rw [sum_toReal_bind_mul]
     have hker : ∀ R', (∑ R, (K R' R).toReal *
-        Set.indicator {R | v ∈ R.1 ∧ y.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
+        Set.indicator {R | v ∈ R.val ∧ y.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
           (π v / s) *
-            Set.indicator {R' | none ∈ R'.1 ∧ some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+            Set.indicator {R' | none ∈ R'.val ∧ some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_splitTwo_mul, h1_sub_qu]
-        by_cases hys : some y ∈ R'.1 <;>
-          simp [hnone, hys, coe_mem_coreFinset_iff y, huv.symm, y.2.2, notMem_coreFinset_right]
+        by_cases hys : some y ∈ R'.val <;>
+          simp [hnone, hys, coe_mem_coreFinset_iff y, huv.symm, y.property.2,
+            notMem_coreFinset_right]
       · rw [sum_toReal_pure_mul]; simp [hnone, notMem_coreFinset_right]
     simp_rw [hker]
     rw [sum_toReal_mul_const_mul]
     calc
       (π v / s) * ∑ R', (p' R').toReal *
-          Set.indicator {R' | none ∈ R'.1 ∧ some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R'
-        ≤ (π v / s) * (s * π y.1) :=
+          Set.indicator {R' | none ∈ R'.val ∧ some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R'
+        ≤ (π v / s) * (s * π y.val) :=
           mul_le_mul_of_nonneg_left (hp'.pair none (some y) (by simp)) hqv0
-      _ = π v * π y.1 := by rw [← mul_assoc, div_mul_cancel₀ _ hs_ne]
+      _ = π v * π y.val := by rw [← mul_assoc, div_mul_cancel₀ _ hs_ne]
   · -- Pairwise `(x, y)`
     intro x y hxy
     rw [sum_toReal_bind_mul]
     have hker : ∀ R', (∑ R, (K R' R).toReal *
-        Set.indicator {R | x.1 ∈ R.1 ∧ y.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
-          Set.indicator {R' | some x ∈ R'.1 ∧ some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+        Set.indicator {R | x.val ∈ R.val ∧ y.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
+          Set.indicator {R' | some x ∈ R'.val ∧ some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_splitTwo_mul]
-        by_cases hxs : some x ∈ R'.1 <;> by_cases hys : some y ∈ R'.1 <;>
-          simp [hxs, hys, coe_mem_coreFinset_iff, x.2.1, x.2.2, y.2.1, y.2.2]
+        by_cases hxs : some x ∈ R'.val <;> by_cases hys : some y ∈ R'.val <;>
+          simp [hxs, hys, coe_mem_coreFinset_iff, x.property.1, x.property.2, y.property.1,
+            y.property.2]
       · rw [sum_toReal_pure_mul]
-        by_cases hxs : some x ∈ R'.1 <;> by_cases hys : some y ∈ R'.1 <;>
+        by_cases hxs : some x ∈ R'.val <;> by_cases hys : some y ∈ R'.val <;>
           simp [hxs, hys, coe_mem_coreFinset_iff]
     simp_rw [hker]
     exact hp'.pair (some x) (some y) (fun h ↦ hxy (Option.some.inj h))
   · -- Chauvet–Ruiz-Gazen variance bound
     intro hr a
     let aNone : ℝ := (π u * a u + π v * a v) / s
-    let a' : Option {k : ι // k ≠ u ∧ k ≠ v} → ℝ := fun j ↦ Option.elim j aNone (fun x ↦ a x.1)
-    let π' : Option {k : ι // k ≠ u ∧ k ≠ v} → ℝ := fun j ↦ Option.elim j s (fun x ↦ π x.1)
+    let a' : Option {k : ι // k ≠ u ∧ k ≠ v} → ℝ := fun j ↦ Option.elim j aNone (fun x ↦ a x.val)
+    let π' : Option {k : ι // k ≠ u ∧ k ≠ v} → ℝ := fun j ↦ Option.elim j s (fun x ↦ π x.val)
     have hmean_eq : ∑ j, π' j * a' j = ∑ i, π i * a i := by
       rw [Fintype.sum_option, sum_eq_pair_add_rest huv (fun i ↦ π i * a i)]
       dsimp [π', a', aNone, s]
       rw [mul_div_cancel₀ _ hs_ne]
     rw [sum_toReal_bind_mul]
     have hker : ∀ R',
-        (∑ R, (K R' R).toReal * ((∑ i ∈ R.1, a i) - ∑ i, π i * a i) ^ 2) =
-          ((∑ j ∈ R'.1, a' j) - ∑ j, π' j * a' j) ^ 2 +
+        (∑ R, (K R' R).toReal * ((∑ i ∈ R.val, a i) - ∑ i, π i * a i) ^ 2) =
+          ((∑ j ∈ R'.val, a' j) - ∑ j, π' j * a' j) ^ 2 +
             ((π u / s) * a u ^ 2 + (1 - π u / s) * a v ^ 2 - aNone ^ 2) *
-              Set.indicator {R' | none ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+              Set.indicator {R' | none ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; rw [← hmean_eq]; split_ifs with hnone
-      · rw [sum_toReal_splitTwo_mul, Finset.sum_insert (notMem_coreFinset_left u v R'.1),
-          Finset.sum_insert (notMem_coreFinset_right u v R'.1),
+      · rw [sum_toReal_splitTwo_mul, Finset.sum_insert (notMem_coreFinset_left u v R'.val),
+          Finset.sum_insert (notMem_coreFinset_right u v R'.val),
           ← add_sum_coreFinset_of_none_mem hnone a aNone, indicator_none_mem hnone]
         have haNone_eq : (π u / s) * a u + (1 - π u / s) * a v = aNone := by
           rw [h1_sub_qu]; dsimp [aNone]; ring
@@ -562,7 +564,7 @@ private lemma exists_isPivotalPMF_low {ι : Type*} [Fintype ι] [DecidableEq ι]
       change ((π u / s) * a u ^ 2 + (π v / s) * a v ^ 2 - aNone ^ 2) * s = _
       field_simp
     calc
-      (∑ R', (p' R').toReal * ((∑ j ∈ R'.1, a' j) - ∑ j, π' j * a' j) ^ 2) +
+      (∑ R', (p' R').toReal * ((∑ j ∈ R'.val, a' j) - ∑ j, π' j * a' j) ^ 2) +
           ((π u / s) * a u ^ 2 + (1 - π u / s) * a v ^ 2 - aNone ^ 2) * (π u + π v)
         ≤ (∑ j, π' j * a' j ^ 2 - (r : ℝ)⁻¹ * (∑ j, π' j * a' j) ^ 2) +
             (π u * a u ^ 2 + π v * a v ^ 2 - s * aNone ^ 2) :=
@@ -578,13 +580,13 @@ private lemma exists_isPivotalPMF_high {ι : Type*} [Fintype ι] [DecidableEq ι
     {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i) (hsum : ∑ i, π i = r)
     {u v : ι} (huv : u ≠ v) (hu1 : π u < 1) (hv1 : π v < 1) (hhigh : 1 < π u + π v)
     {p' : PMF {S : Finset (Option {i : ι // i ≠ u ∧ i ≠ v}) // S.card = r - 1}}
-    (hp' : IsPivotalPMF (r - 1) (fun j ↦ Option.elim j (π u + π v - 1) (fun x ↦ π x.1)) p') :
+    (hp' : IsPivotalPMF (r - 1) (fun j ↦ Option.elim j (π u + π v - 1) (fun x ↦ π x.val)) p') :
     ∃ p : PMF {R : Finset ι // R.card = r}, IsPivotalPMF r π p := by
   have hr_gt1_real : (1 : ℝ) < r := by
     have hpair_le : π u + π v ≤ ∑ i : ι, π i := by
       rw [sum_eq_pair_add_rest huv π]
-      have hrest_nn : 0 ≤ ∑ x : {k : ι // k ≠ u ∧ k ≠ v}, π x.1 :=
-        Finset.sum_nonneg fun x _ ↦ hπ0 x.1
+      have hrest_nn : 0 ≤ ∑ x : {k : ι // k ≠ u ∧ k ≠ v}, π x.val :=
+        Finset.sum_nonneg fun x _ ↦ hπ0 x.val
       linarith
     linarith [hsum]
   have hr2 : 2 ≤ r := Nat.succ_le_of_lt (Nat.one_lt_cast.mp hr_gt1_real)
@@ -613,29 +615,29 @@ private lemma exists_isPivotalPMF_high {ι : Type*} [Fintype ι] [DecidableEq ι
       _ = qv + β * qu := by dsimp [qv]; ring
   let K : {S : Finset (Option {i : ι // i ≠ u ∧ i ≠ v}) // S.card = r - 1} →
       PMF {R : Finset ι // R.card = r} := fun R' ↦
-    if hnone : none ∈ R'.1 then
-      have hu_notMem : u ∉ insert v (coreFinset u v R'.1) := by
+    if hnone : none ∈ R'.val then
+      have hu_notMem : u ∉ insert v (coreFinset u v R'.val) := by
         simp [huv, notMem_coreFinset_left]
-      have hcard_uv : (insert u (insert v (coreFinset u v R'.1))).card = r := by
+      have hcard_uv : (insert u (insert v (coreFinset u v R'.val))).card = r := by
         rw [Finset.card_insert_of_notMem hu_notMem,
-          Finset.card_insert_of_notMem (notMem_coreFinset_right u v R'.1),
-          card_coreFinset_add_one_of_none_mem hnone, R'.2, hrr']
-      PMF.pure ⟨insert u (insert v (coreFinset u v R'.1)), hcard_uv⟩
+          Finset.card_insert_of_notMem (notMem_coreFinset_right u v R'.val),
+          card_coreFinset_add_one_of_none_mem hnone, R'.property, hrr']
+      PMF.pure ⟨insert u (insert v (coreFinset u v R'.val)), hcard_uv⟩
     else
-      have hcard_u : (insert u (coreFinset u v R'.1)).card = r := by
-        rw [Finset.card_insert_of_notMem (notMem_coreFinset_left u v R'.1),
-          card_coreFinset_of_none_notMem hnone, R'.2, hrr']
-      have hcard_v : (insert v (coreFinset u v R'.1)).card = r := by
-        rw [Finset.card_insert_of_notMem (notMem_coreFinset_right u v R'.1),
-          card_coreFinset_of_none_notMem hnone, R'.2, hrr']
+      have hcard_u : (insert u (coreFinset u v R'.val)).card = r := by
+        rw [Finset.card_insert_of_notMem (notMem_coreFinset_left u v R'.val),
+          card_coreFinset_of_none_notMem hnone, R'.property, hrr']
+      have hcard_v : (insert v (coreFinset u v R'.val)).card = r := by
+        rw [Finset.card_insert_of_notMem (notMem_coreFinset_right u v R'.val),
+          card_coreFinset_of_none_notMem hnone, R'.property, hrr']
       splitTwo qu hqu0 hqu1
-        ⟨insert u (coreFinset u v R'.1), hcard_u⟩
-        ⟨insert v (coreFinset u v R'.1), hcard_v⟩
+        ⟨insert u (coreFinset u v R'.val), hcard_u⟩
+        ⟨insert v (coreFinset u v R'.val), hcard_v⟩
   refine ⟨p'.bind K, ⟨marg_of_uv_cases u v ?_ ?_ ?_, pair_of_uv_cases u v ?_ ?_ ?_ ?_, ?_⟩⟩
   · -- Marginal at `u`
     rw [sum_toReal_bind_mul]
-    have hker : ∀ R', (∑ R, (K R' R).toReal * Set.indicator {R | u ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
-        qu + qv * Set.indicator {R' | none ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+    have hker : ∀ R', (∑ R, (K R' R).toReal * Set.indicator {R | u ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
+        qu + qv * Set.indicator {R' | none ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_pure_mul]; simp [hnone, qv]
       · rw [sum_toReal_splitTwo_mul]; simp [hnone, huv, notMem_coreFinset_left]
@@ -645,8 +647,8 @@ private lemma exists_isPivotalPMF_high {ι : Type*} [Fintype ι] [DecidableEq ι
     linarith [hπu_eq]
   · -- Marginal at `v`
     rw [sum_toReal_bind_mul]
-    have hker : ∀ R', (∑ R, (K R' R).toReal * Set.indicator {R | v ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
-        qv + qu * Set.indicator {R' | none ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+    have hker : ∀ R', (∑ R, (K R' R).toReal * Set.indicator {R | v ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
+        qv + qu * Set.indicator {R' | none ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_pure_mul]; simp [hnone, qv]
       · rw [sum_toReal_splitTwo_mul]; simp [hnone, huv.symm, notMem_coreFinset_right, qv]
@@ -658,21 +660,22 @@ private lemma exists_isPivotalPMF_high {ι : Type*} [Fintype ι] [DecidableEq ι
     intro x
     rw [sum_toReal_bind_mul]
     have hker : ∀ R',
-        (∑ R, (K R' R).toReal * Set.indicator {R | x.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
-          Set.indicator {R' | some x ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+        (∑ R, (K R' R).toReal * Set.indicator {R | x.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
+          Set.indicator {R' | some x ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_pure_mul]
-        by_cases hxs : some x ∈ R'.1 <;> simp [hxs, coe_mem_coreFinset_iff x, x.2.1, x.2.2]
+        by_cases hxs : some x ∈ R'.val <;> simp [hxs, coe_mem_coreFinset_iff x, x.property.1,
+          x.property.2]
       · rw [sum_toReal_splitTwo_mul]
-        by_cases hxs : some x ∈ R'.1 <;>
-          simp [hxs, coe_mem_coreFinset_iff x, x.2.1, x.2.2]
+        by_cases hxs : some x ∈ R'.val <;>
+          simp [hxs, coe_mem_coreFinset_iff x, x.property.1, x.property.2]
     simp_rw [hker]
     exact hp'.marg (some x)
   · -- Pairwise `(u, v)`
     rw [sum_toReal_bind_mul]
     have hker : ∀ R', (∑ R, (K R' R).toReal *
-        Set.indicator {R | u ∈ R.1 ∧ v ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
-          Set.indicator {R' | none ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+        Set.indicator {R | u ∈ R.val ∧ v ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
+          Set.indicator {R' | none ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_pure_mul]; simp [hnone]
       · rw [sum_toReal_splitTwo_mul]
@@ -686,70 +689,73 @@ private lemma exists_isPivotalPMF_high {ι : Type*} [Fintype ι] [DecidableEq ι
     intro y
     rw [sum_toReal_bind_mul]
     have hker : ∀ R', (∑ R, (K R' R).toReal *
-        Set.indicator {R | u ∈ R.1 ∧ y.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
-          qu * Set.indicator {R' | some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' +
-            qv * Set.indicator {R' | none ∈ R'.1 ∧ some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' :=
+        Set.indicator {R | u ∈ R.val ∧ y.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
+          qu * Set.indicator {R' | some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' +
+            qv * Set.indicator {R' | none ∈ R'.val ∧ some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' :=
       fun R' ↦ by
         dsimp only [K]; split_ifs with hnone
         · rw [sum_toReal_pure_mul]
-          by_cases hys : some y ∈ R'.1 <;>
-            simp [hnone, hys, coe_mem_coreFinset_iff y, y.2.1, y.2.2, qv]
+          by_cases hys : some y ∈ R'.val <;>
+            simp [hnone, hys, coe_mem_coreFinset_iff y, y.property.1, y.property.2, qv]
         · rw [sum_toReal_splitTwo_mul]
-          by_cases hys : some y ∈ R'.1 <;>
-            simp [hnone, hys, coe_mem_coreFinset_iff y, huv, y.2.1, y.2.2, notMem_coreFinset_left]
+          by_cases hys : some y ∈ R'.val <;>
+            simp [hnone, hys, coe_mem_coreFinset_iff y, huv, y.property.1, y.property.2,
+              notMem_coreFinset_left]
     simp_rw [hker]
     rw [sum_toReal_mul_add_linear, hp'.marg (some y)]
     calc
-      qu * π y.1 + qv * ∑ R', (p' R').toReal *
-          Set.indicator {R' | none ∈ R'.1 ∧ some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R'
-        ≤ qu * π y.1 + qv * (β * π y.1) :=
+      qu * π y.val + qv * ∑ R', (p' R').toReal *
+          Set.indicator {R' | none ∈ R'.val ∧ some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R'
+        ≤ qu * π y.val + qv * (β * π y.val) :=
           add_le_add le_rfl (mul_le_mul_of_nonneg_left (hp'.pair none (some y) (by simp)) hqv0)
-      _ = π u * π y.1 := by rw [hπu_eq]; ring
+      _ = π u * π y.val := by rw [hπu_eq]; ring
   · -- Pairwise `(v, y)`
     intro y
     rw [sum_toReal_bind_mul]
     have hker : ∀ R', (∑ R, (K R' R).toReal *
-        Set.indicator {R | v ∈ R.1 ∧ y.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
-          qv * Set.indicator {R' | some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' +
-            qu * Set.indicator {R' | none ∈ R'.1 ∧ some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' :=
+        Set.indicator {R | v ∈ R.val ∧ y.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
+          qv * Set.indicator {R' | some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' +
+            qu * Set.indicator {R' | none ∈ R'.val ∧ some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' :=
       fun R' ↦ by
         dsimp only [K]; split_ifs with hnone
         · rw [sum_toReal_pure_mul]
-          by_cases hys : some y ∈ R'.1 <;>
-            simp [hnone, hys, coe_mem_coreFinset_iff y, y.2.1, y.2.2, qv]
+          by_cases hys : some y ∈ R'.val <;>
+            simp [hnone, hys, coe_mem_coreFinset_iff y, y.property.1, y.property.2, qv]
         · rw [sum_toReal_splitTwo_mul]
-          by_cases hys : some y ∈ R'.1 <;>
-            simp [hnone, hys, coe_mem_coreFinset_iff y, huv.symm, y.2.1, y.2.2,
+          by_cases hys : some y ∈ R'.val <;>
+            simp [hnone, hys, coe_mem_coreFinset_iff y, huv.symm, y.property.1, y.property.2,
               notMem_coreFinset_right, qv]
     simp_rw [hker]
     rw [sum_toReal_mul_add_linear, hp'.marg (some y)]
     calc
-      qv * π y.1 + qu * ∑ R', (p' R').toReal *
-          Set.indicator {R' | none ∈ R'.1 ∧ some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R'
-        ≤ qv * π y.1 + qu * (β * π y.1) :=
+      qv * π y.val + qu * ∑ R', (p' R').toReal *
+          Set.indicator {R' | none ∈ R'.val ∧ some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R'
+        ≤ qv * π y.val + qu * (β * π y.val) :=
           add_le_add le_rfl (mul_le_mul_of_nonneg_left (hp'.pair none (some y) (by simp)) hqu0)
-      _ = π v * π y.1 := by rw [hπv_eq]; ring
+      _ = π v * π y.val := by rw [hπv_eq]; ring
   · -- Pairwise `(x, y)`
     intro x y hxy
     rw [sum_toReal_bind_mul]
     have hker : ∀ R', (∑ R, (K R' R).toReal *
-        Set.indicator {R | x.1 ∈ R.1 ∧ y.1 ∈ R.1} (fun _ ↦ (1 : ℝ)) R) =
-          Set.indicator {R' | some x ∈ R'.1 ∧ some y ∈ R'.1} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
+        Set.indicator {R | x.val ∈ R.val ∧ y.val ∈ R.val} (fun _ ↦ (1 : ℝ)) R) =
+          Set.indicator {R' | some x ∈ R'.val ∧ some y ∈ R'.val} (fun _ ↦ (1 : ℝ)) R' := fun R' ↦ by
       dsimp only [K]; split_ifs with hnone
       · rw [sum_toReal_pure_mul]
-        by_cases hxs : some x ∈ R'.1 <;> by_cases hys : some y ∈ R'.1 <;>
-          simp [hxs, hys, coe_mem_coreFinset_iff, x.2.1, x.2.2, y.2.1, y.2.2]
+        by_cases hxs : some x ∈ R'.val <;> by_cases hys : some y ∈ R'.val <;>
+          simp [hxs, hys, coe_mem_coreFinset_iff, x.property.1, x.property.2, y.property.1,
+            y.property.2]
       · rw [sum_toReal_splitTwo_mul]
-        by_cases hxs : some x ∈ R'.1 <;> by_cases hys : some y ∈ R'.1 <;>
-          simp [hxs, hys, coe_mem_coreFinset_iff, x.2.1, x.2.2, y.2.1, y.2.2]
+        by_cases hxs : some x ∈ R'.val <;> by_cases hys : some y ∈ R'.val <;>
+          simp [hxs, hys, coe_mem_coreFinset_iff, x.property.1, x.property.2, y.property.1,
+            y.property.2]
     simp_rw [hker]
     exact hp'.pair (some x) (some y) (fun h ↦ hxy (Option.some.inj h))
   · -- Chauvet–Ruiz-Gazen variance bound via exact sum-of-squares decomposition
     intro _hr a
     let m0 : ℝ := qu * a u + qv * a v
     let aStar : ℝ := qv * a u + qu * a v
-    let a' : Option {k : ι // k ≠ u ∧ k ≠ v} → ℝ := fun j ↦ Option.elim j aStar (fun x ↦ a x.1)
-    let π' : Option {k : ι // k ≠ u ∧ k ≠ v} → ℝ := fun j ↦ Option.elim j β (fun x ↦ π x.1)
+    let a' : Option {k : ι // k ≠ u ∧ k ≠ v} → ℝ := fun j ↦ Option.elim j aStar (fun x ↦ a x.val)
+    let π' : Option {k : ι // k ≠ u ∧ k ≠ v} → ℝ := fun j ↦ Option.elim j β (fun x ↦ π x.val)
     let S' : ℝ := ∑ j, π' j * a' j
     have hmean_eq : m0 + S' = ∑ i, π i * a i := by
       rw [sum_eq_pair_add_rest huv (fun i ↦ π i * a i)]
@@ -759,20 +765,20 @@ private lemma exists_isPivotalPMF_high {ι : Type*} [Fintype ι] [DecidableEq ι
       rw [hπu_eq, hπv_eq]; ring
     rw [sum_toReal_bind_mul]
     have hker : ∀ R',
-        (∑ R, (K R' R).toReal * ((∑ i ∈ R.1, a i) - ∑ i, π i * a i) ^ 2) =
-          ((∑ j ∈ R'.1, a' j) - S') ^ 2 +
+        (∑ R, (K R' R).toReal * ((∑ i ∈ R.val, a i) - ∑ i, π i * a i) ^ 2) =
+          ((∑ j ∈ R'.val, a' j) - S') ^ 2 +
             (qu * qv * (a u - a v) ^ 2 + (-(qu * qv * (a u - a v) ^ 2)) *
-              Set.indicator {R' | none ∈ R'.1} (fun _ ↦ (1 : ℝ)) R') := fun R' ↦ by
+              Set.indicator {R' | none ∈ R'.val} (fun _ ↦ (1 : ℝ)) R') := fun R' ↦ by
       dsimp only [K]; rw [← hmean_eq]; split_ifs with hnone
-      · have hu_notMem : u ∉ insert v (coreFinset u v R'.1) := by
+      · have hu_notMem : u ∉ insert v (coreFinset u v R'.val) := by
           simp [huv, notMem_coreFinset_left]
         rw [sum_toReal_pure_mul, Finset.sum_insert hu_notMem,
-          Finset.sum_insert (notMem_coreFinset_right u v R'.1),
+          Finset.sum_insert (notMem_coreFinset_right u v R'.val),
           ← add_assoc, (by dsimp [m0, aStar, qv]; ring : a u + a v = m0 + aStar), add_assoc,
           add_sum_coreFinset_of_none_mem hnone a aStar, indicator_none_mem hnone]
         dsimp [a']; ring
-      · rw [sum_toReal_splitTwo_mul, Finset.sum_insert (notMem_coreFinset_left u v R'.1),
-          Finset.sum_insert (notMem_coreFinset_right u v R'.1),
+      · rw [sum_toReal_splitTwo_mul, Finset.sum_insert (notMem_coreFinset_left u v R'.val),
+          Finset.sum_insert (notMem_coreFinset_right u v R'.val),
           sum_coreFinset_of_none_notMem hnone a aStar, indicator_none_notMem hnone]
         dsimp [m0, qv, a']; ring
     simp_rw [hker, mul_add, Finset.sum_add_distrib]
@@ -829,26 +835,26 @@ private lemma exists_isPivotalPMF_aux :
         have hn' : Fintype.card (Option {i : ι // i ≠ u ∧ i ≠ v}) ≤ n := by omega
         by_cases hlow : π u + π v ≤ 1
         · let π' : Option {i : ι // i ≠ u ∧ i ≠ v} → ℝ :=
-            fun j ↦ Option.elim j (π u + π v) (fun x ↦ π x.1)
+            fun j ↦ Option.elim j (π u + π v) (fun x ↦ π x.val)
           have hπ'0 : ∀ j, 0 ≤ π' j := fun j ↦ Option.casesOn j (by dsimp [π']; linarith)
-            fun x ↦ hπ0 x.1
-          have hπ'1 : ∀ j, π' j ≤ 1 := fun j ↦ Option.casesOn j hlow fun x ↦ hπ1 x.1
+            fun x ↦ hπ0 x.val
+          have hπ'1 : ∀ j, π' j ≤ 1 := fun j ↦ Option.casesOn j hlow fun x ↦ hπ1 x.val
           have hsum' : ∑ j, π' j = r := by
             rw [Fintype.sum_option, ← hsum, sum_eq_pair_add_rest huv π]; rfl
           rcases exists_isPivotalPMF_aux n hn' r π' hπ'0 hπ'1 hsum' with ⟨p', hp'⟩
           exact exists_isPivotalPMF_low hπ0 huv hu0 hv0 hp'
         · have hhigh : 1 < π u + π v := lt_of_not_ge hlow
           let π' : Option {i : ι // i ≠ u ∧ i ≠ v} → ℝ :=
-            fun j ↦ Option.elim j (π u + π v - 1) (fun x ↦ π x.1)
+            fun j ↦ Option.elim j (π u + π v - 1) (fun x ↦ π x.val)
           have hπ'0 : ∀ j, 0 ≤ π' j := fun j ↦ Option.casesOn j (by dsimp [π']; linarith)
-            fun x ↦ hπ0 x.1
+            fun x ↦ hπ0 x.val
           have hπ'1 : ∀ j, π' j ≤ 1 := fun j ↦ Option.casesOn j (by dsimp [π']; linarith)
-            fun x ↦ hπ1 x.1
+            fun x ↦ hπ1 x.val
           have hr1 : 1 ≤ r := by
             have hpair_le : π u + π v ≤ ∑ i : ι, π i := by
               rw [sum_eq_pair_add_rest huv π]
-              have hnn : 0 ≤ ∑ x : {i : ι // i ≠ u ∧ i ≠ v}, π x.1 :=
-                Finset.sum_nonneg fun x _ ↦ hπ0 x.1
+              have hnn : 0 ≤ ∑ x : {i : ι // i ≠ u ∧ i ≠ v}, π x.val :=
+                Finset.sum_nonneg fun x _ ↦ hπ0 x.val
               linarith
             exact le_of_lt (Nat.one_lt_cast.mp (by linarith [hsum] : (1 : ℝ) < r))
           have hsum' : ∑ j, π' j = (r - 1 : ℕ) := by
@@ -876,11 +882,11 @@ co-inclusion probabilities `≤ π i * π j` (`i ≠ j`), and linear-statistic v
 theorem exists_pivotalSamplingPMF (r : ℕ) (π : ι → ℝ) (hπ0 : ∀ i, 0 ≤ π i)
     (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r) :
     ∃ p : PMF {R : Finset ι // R.card = r},
-      (∀ i : ι, p.toMeasure.real {R | i ∈ R.1} = π i) ∧
-      (∀ i j : ι, i ≠ j → p.toMeasure.real {R | i ∈ R.1 ∧ j ∈ R.1} ≤ π i * π j) ∧
+      (∀ i : ι, p.toMeasure.real {R | i ∈ R.val} = π i) ∧
+      (∀ i j : ι, i ≠ j → p.toMeasure.real {R | i ∈ R.val ∧ j ∈ R.val} ≤ π i * π j) ∧
       (1 ≤ r → ∀ a : ι → ℝ,
         ∑ R : {R : Finset ι // R.card = r},
-          (p R).toReal * ((∑ i ∈ R.1, a i) - ∑ i, π i * a i) ^ 2 ≤
+          (p R).toReal * ((∑ i ∈ R.val, a i) - ∑ i, π i * a i) ^ 2 ≤
           ∑ i, π i * a i ^ 2 - (r : ℝ)⁻¹ * (∑ i, π i * a i) ^ 2) := by
   rcases exists_isPivotalPMF_aux (Fintype.card ι) le_rfl r π hπ0 hπ1 hsum with
     ⟨p, ⟨hmarg, hpair, hvar⟩⟩
@@ -937,7 +943,7 @@ theorem pivotalSamplingMeasure_zero {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i)
   let e : {R : Finset ι // R.card = 0} := ⟨∅, Finset.card_empty⟩
   have hsub : Subsingleton {R : Finset ι // R.card = 0} :=
     ⟨fun R₁ R₂ ↦ Subtype.ext
-      ((Finset.card_eq_zero.mp R₁.2).trans (Finset.card_eq_zero.mp R₂.2).symm)⟩
+      ((Finset.card_eq_zero.mp R₁.property).trans (Finset.card_eq_zero.mp R₂.property).symm)⟩
   refine Measure.ext_of_singleton fun R ↦ ?_
   have hRe : R = e := Subsingleton.elim R e
   subst hRe
@@ -951,14 +957,14 @@ theorem pivotalSamplingMeasure_zero {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i)
 @[simp]
 theorem pivotalSamplingMeasure_real_mem {r : ℕ} {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i)
     (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r) (i : ι) :
-    (pivotalSamplingMeasure r π hπ0 hπ1 hsum).real {R | i ∈ R.1} = π i :=
+    (pivotalSamplingMeasure r π hπ0 hπ1 hsum).real {R | i ∈ R.val} = π i :=
   (exists_pivotalSamplingPMF r π hπ0 hπ1 hsum).choose_spec.1 i
 
 /-- Exact first-order inclusion probability (`ℝ≥0∞`-valued) under `pivotalSamplingMeasure`. -/
 @[simp]
 theorem pivotalSamplingMeasure_mem {r : ℕ} {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i)
     (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r) (i : ι) :
-    pivotalSamplingMeasure r π hπ0 hπ1 hsum {R | i ∈ R.1} = ENNReal.ofReal (π i) := by
+    pivotalSamplingMeasure r π hπ0 hπ1 hsum {R | i ∈ R.val} = ENNReal.ofReal (π i) := by
   have hreal := pivotalSamplingMeasure_real_mem hπ0 hπ1 hsum i
   rw [← hreal, Measure.real, ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
@@ -967,7 +973,7 @@ theorem pivotalSamplingMeasure_mem {r : ℕ} {π : ι → ℝ} (hπ0 : ∀ i, 0 
 `π i * π j`. -/
 theorem pivotalSamplingMeasure_real_mem_and_mem_le {r : ℕ} {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i)
     (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r) {i j : ι} (hij : i ≠ j) :
-    (pivotalSamplingMeasure r π hπ0 hπ1 hsum).real {R | i ∈ R.1 ∧ j ∈ R.1} ≤ π i * π j :=
+    (pivotalSamplingMeasure r π hπ0 hπ1 hsum).real {R | i ∈ R.val ∧ j ∈ R.val} ≤ π i * π j :=
   (exists_pivotalSamplingPMF r π hπ0 hπ1 hsum).choose_spec.2.1 i j hij
 
 end PivotalLaw
@@ -994,23 +1000,23 @@ expectation of `∑ i ∈ R.1, v i` under `pivotalSamplingMeasure` equals `∑ i
 theorem integral_sum_pivotalSamplingMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {r : ℕ} {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i) (hπ1 : ∀ i, π i ≤ 1)
     (hsum : ∑ i, π i = r) (v : ι → E) :
-    ∫ R, (∑ i ∈ R.1, v i) ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum = ∑ i, π i • v i := by
+    ∫ R, (∑ i ∈ R.val, v i) ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum = ∑ i, π i • v i := by
   classical
   rw [integral_pivotalSamplingMeasure]
   let p := pivotalSamplingPMF r π hπ0 hπ1 hsum
   calc
-    ∑ R : {R : Finset ι // R.card = r}, (p R).toReal • ∑ i ∈ R.1, v i
+    ∑ R : {R : Finset ι // R.card = r}, (p R).toReal • ∑ i ∈ R.val, v i
       = ∑ R : {R : Finset ι // R.card = r},
           ∑ i : ι, ((p R).toReal *
-            Set.indicator {R | i ∈ R.1} (fun _ ↦ (1 : ℝ)) R) • v i := by
+            Set.indicator {R | i ∈ R.val} (fun _ ↦ (1 : ℝ)) R) • v i := by
         refine Finset.sum_congr rfl fun R _ ↦ ?_
-        rw [Finset.smul_sum, ← Finset.sum_subset (Finset.subset_univ R.1)]
+        rw [Finset.smul_sum, ← Finset.sum_subset (Finset.subset_univ R.val)]
         · refine Finset.sum_congr rfl fun i hi ↦ ?_
           simp [hi]
         · intro i _ hi
           simp [hi]
     _ = ∑ i : ι, (∑ R : {R : Finset ι // R.card = r},
-          (p R).toReal * Set.indicator {R | i ∈ R.1} (fun _ ↦ (1 : ℝ)) R) • v i := by
+          (p R).toReal * Set.indicator {R | i ∈ R.val} (fun _ ↦ (1 : ℝ)) R) • v i := by
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun i _ ↦ (Finset.sum_smul).symm
     _ = ∑ i : ι, π i • v i := by
@@ -1022,7 +1028,7 @@ theorem integral_sum_pivotalSamplingMeasure {E : Type*} [NormedAddCommGroup E] [
 /-- Scalar expectation of `∑ i ∈ R.1, a i` under `pivotalSamplingMeasure`. -/
 theorem integral_sum_pivotalSamplingMeasure_real {r : ℕ} {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i)
     (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r) (a : ι → ℝ) :
-    ∫ R, (∑ i ∈ R.1, a i) ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum = ∑ i, π i * a i := by
+    ∫ R, (∑ i ∈ R.val, a i) ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum = ∑ i, π i * a i := by
   simpa only [smul_eq_mul] using integral_sum_pivotalSamplingMeasure hπ0 hπ1 hsum a
 
 /-- Empirical barycenter unbiasedness in a real Banach space `E`: when `1 ≤ r` and `π i = r * w i`
@@ -1032,7 +1038,7 @@ theorem integral_barycenter_pivotalSamplingMeasure {E : Type*} [NormedAddCommGro
     [NormedSpace ℝ E] [CompleteSpace E] {r : ℕ} (hr : 1 ≤ r) {w π : ι → ℝ}
     (hπ0 : ∀ i, 0 ≤ π i) (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r)
     (hπ : ∀ i, π i = (r : ℝ) * w i) (v : ι → E) :
-    ∫ R, ((r : ℝ)⁻¹ • ∑ i ∈ R.1, v i) ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum =
+    ∫ R, ((r : ℝ)⁻¹ • ∑ i ∈ R.val, v i) ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum =
       ∑ i, w i • v i := by
   have hr_ne : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   rw [integral_smul, integral_sum_pivotalSamplingMeasure, Finset.smul_sum]
@@ -1050,7 +1056,7 @@ variable {ι : Type*} [Fintype ι]
 /-- Centered second-moment form of the Chauvet–Ruiz-Gazen inequality (`1 ≤ r`). -/
 theorem integral_sum_sub_sq_pivotalSamplingMeasure_le {r : ℕ} (hr : 1 ≤ r) {π : ι → ℝ}
     (hπ0 : ∀ i, 0 ≤ π i) (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r) (a : ι → ℝ) :
-    ∫ R, ((∑ i ∈ R.1, a i) - ∑ i, π i * a i) ^ 2 ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum ≤
+    ∫ R, ((∑ i ∈ R.val, a i) - ∑ i, π i * a i) ^ 2 ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum ≤
       ∑ i, π i * a i ^ 2 - (r : ℝ)⁻¹ * (∑ i, π i * a i) ^ 2 := by
   rw [integral_pivotalSamplingMeasure, pivotalSamplingPMF]
   simpa only [smul_eq_mul] using
@@ -1059,7 +1065,7 @@ theorem integral_sum_sub_sq_pivotalSamplingMeasure_le {r : ℕ} (hr : 1 ≤ r) {
 /-- At sample size `r = 0`, the variance of any subset sum under `pivotalSamplingMeasure` is `0`. -/
 theorem variance_sum_pivotalSamplingMeasure_zero {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i)
     (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = (0 : ℕ)) (a : ι → ℝ) :
-    variance (fun R : {R : Finset ι // R.card = 0} ↦ ∑ i ∈ R.1, a i)
+    variance (fun R : {R : Finset ι // R.card = 0} ↦ ∑ i ∈ R.val, a i)
       (pivotalSamplingMeasure 0 π hπ0 hπ1 hsum) = 0 := by simp
 
 /-- **Chauvet–Ruiz-Gazen Variance Inequality**: for every `1 ≤ r` and every vector `a : ι → ℝ`,
@@ -1067,10 +1073,10 @@ the variance of `∑ i ∈ R.1, a i` under `pivotalSamplingMeasure r π hπ0 hπ
 `∑ i, π i * a i ^ 2 - (r : ℝ)⁻¹ * (∑ i, π i * a i) ^ 2`. -/
 theorem variance_sum_pivotalSamplingMeasure_le {r : ℕ} (hr : 1 ≤ r) {π : ι → ℝ}
     (hπ0 : ∀ i, 0 ≤ π i) (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r) (a : ι → ℝ) :
-    variance (fun R ↦ ∑ i ∈ R.1, a i) (pivotalSamplingMeasure r π hπ0 hπ1 hsum) ≤
+    variance (fun R ↦ ∑ i ∈ R.val, a i) (pivotalSamplingMeasure r π hπ0 hπ1 hsum) ≤
       ∑ i, π i * a i ^ 2 - (r : ℝ)⁻¹ * (∑ i, π i * a i) ^ 2 := by
   let μ := pivotalSamplingMeasure r π hπ0 hπ1 hsum
-  have hmeas : Measurable (fun R : {R : Finset ι // R.card = r} ↦ ∑ i ∈ R.1, a i) :=
+  have hmeas : Measurable (fun R : {R : Finset ι // R.card = r} ↦ ∑ i ∈ R.val, a i) :=
     Measurable.of_discrete
   rw [variance_eq_integral hmeas.aemeasurable, integral_sum_pivotalSamplingMeasure_real]
   exact integral_sum_sub_sq_pivotalSamplingMeasure_le hr hπ0 hπ1 hsum a
@@ -1084,7 +1090,7 @@ theorem variance_sum_pivotalSamplingMeasure_le_categorical [MeasurableSpace ι]
     [MeasurableSingletonClass ι] {r : ℕ} (hr : 1 ≤ r) {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i)
     (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r) (p : StdSimplex ℝ≥0 ι)
     (hp : ∀ i, π i = (r : ℝ) * (p.weights i : ℝ)) (a : ι → ℝ) :
-    variance (fun R ↦ ∑ i ∈ R.1, a i) (pivotalSamplingMeasure r π hπ0 hπ1 hsum) ≤
+    variance (fun R ↦ ∑ i ∈ R.val, a i) (pivotalSamplingMeasure r π hπ0 hπ1 hsum) ≤
       (r : ℝ) * variance a (categoricalMeasure p) := by
   have hr_ne : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hmem : MemLp a 2 (categoricalMeasure p) := MemLp.of_discrete
@@ -1111,7 +1117,7 @@ theorem variance_sum_pivotalSamplingMeasure_le_toMeasure [MeasurableSpace ι]
     [MeasurableSingletonClass ι] {r : ℕ} (hr : 1 ≤ r) {π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i)
     (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r) (q : PMF ι)
     (hq : ∀ i, π i = (r : ℝ) * (q i).toReal) (a : ι → ℝ) :
-    variance (fun R ↦ ∑ i ∈ R.1, a i) (pivotalSamplingMeasure r π hπ0 hπ1 hsum) ≤
+    variance (fun R ↦ ∑ i ∈ R.val, a i) (pivotalSamplingMeasure r π hπ0 hπ1 hsum) ≤
       (r : ℝ) * variance a q.toMeasure := by
   have hr_ne : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hmem : MemLp a 2 q.toMeasure := MemLp.of_discrete
@@ -1149,7 +1155,7 @@ under `pivotalSamplingMeasure` is at most `∑ i, π i * ‖v i‖ ^ 2 - (r : �
 -/
 theorem integral_norm_sum_sub_sq_pivotalSamplingMeasure_le {r : ℕ} (hr : 1 ≤ r) {π : ι → ℝ}
     (hπ0 : ∀ i, 0 ≤ π i) (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r) (v : ι → E) :
-    ∫ R, ‖(∑ i ∈ R.1, v i) - ∑ i, π i • v i‖ ^ 2 ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum ≤
+    ∫ R, ‖(∑ i ∈ R.val, v i) - ∑ i, π i • v i‖ ^ 2 ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum ≤
       ∑ i, π i * ‖v i‖ ^ 2 - (r : ℝ)⁻¹ * ‖∑ i, π i • v i‖ ^ 2 := by
   let V : Submodule ℝ E := Submodule.span ℝ (Set.range v)
   have hfin : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (Set.finite_range v)
@@ -1159,11 +1165,11 @@ theorem integral_norm_sum_sub_sq_pivotalSamplingMeasure_le {r : ℕ} (hr : 1 ≤
   have hmV : (mV : E) = ∑ i : ι, π i • v i := by
     simp [mV, vV]
   have hsubV : ∀ R : {R : Finset ι // R.card = r},
-      ‖(∑ i ∈ R.1, v i) - ∑ i, π i • v i‖ ^ 2 =
+      ‖(∑ i ∈ R.val, v i) - ∑ i, π i • v i‖ ^ 2 =
         ∑ k : Fin (Module.finrank ℝ V),
-          ((∑ i ∈ R.1, ⟪b k, vV i⟫) - ∑ i, π i * ⟪b k, vV i⟫) ^ 2 := by
+          ((∑ i ∈ R.val, ⟪b k, vV i⟫) - ∑ i, π i * ⟪b k, vV i⟫) ^ 2 := by
     intro R
-    have hcoe : (∑ i ∈ R.1, v i) - ∑ i, π i • v i = (((∑ i ∈ R.1, vV i) - mV : V) : E) := by
+    have hcoe : (∑ i ∈ R.val, v i) - ∑ i, π i • v i = (((∑ i ∈ R.val, vV i) - mV : V) : E) := by
       simp [hmV, vV]
     rw [hcoe, Submodule.norm_coe, ← b.sum_sq_inner_right]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -1175,7 +1181,7 @@ theorem integral_norm_sum_sub_sq_pivotalSamplingMeasure_le {r : ℕ} (hr : 1 ≤
   rw [Finset.sum_comm]
   calc
     ∑ k : Fin (Module.finrank ℝ V), ∑ R : {R : Finset ι // R.card = r},
-        (p R).toReal * ((∑ i ∈ R.1, ⟪b k, vV i⟫) - ∑ i, π i * ⟪b k, vV i⟫) ^ 2
+        (p R).toReal * ((∑ i ∈ R.val, ⟪b k, vV i⟫) - ∑ i, π i * ⟪b k, vV i⟫) ^ 2
       ≤ ∑ k : Fin (Module.finrank ℝ V),
           (∑ i, π i * ⟪b k, vV i⟫ ^ 2 - (r : ℝ)⁻¹ * (∑ i, π i * ⟪b k, vV i⟫) ^ 2) := by
         refine Finset.sum_le_sum fun k _ ↦ ?_
@@ -1205,19 +1211,19 @@ at most `(r : ℝ)⁻¹ * (∑ i, w i * ‖v i‖ ^ 2 - ‖∑ i, w i • v i‖
 theorem integral_norm_barycenter_sub_sq_pivotalSamplingMeasure_le {r : ℕ} (hr : 1 ≤ r)
     {w π : ι → ℝ} (hπ0 : ∀ i, 0 ≤ π i) (hπ1 : ∀ i, π i ≤ 1) (hsum : ∑ i, π i = r)
     (hπ : ∀ i, π i = (r : ℝ) * w i) (v : ι → E) :
-    ∫ R, ‖((r : ℝ)⁻¹ • ∑ i ∈ R.1, v i) - ∑ i, w i • v i‖ ^ 2
+    ∫ R, ‖((r : ℝ)⁻¹ • ∑ i ∈ R.val, v i) - ∑ i, w i • v i‖ ^ 2
         ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum ≤
       (r : ℝ)⁻¹ * (∑ i, w i * ‖v i‖ ^ 2 - ‖∑ i, w i • v i‖ ^ 2) := by
   have hr_pos : (0 : ℝ) < r := by exact_mod_cast hr
   have hr_ne : (r : ℝ) ≠ 0 := ne_of_gt hr_pos
   have hpull : ∀ R : {R : Finset ι // R.card = r},
-      ‖((r : ℝ)⁻¹ • ∑ i ∈ R.1, v i) - ∑ i, w i • v i‖ ^ 2 =
-        ((r : ℝ)⁻¹) ^ 2 * ‖(∑ i ∈ R.1, v i) - ∑ i, π i • v i‖ ^ 2 := by
+      ‖((r : ℝ)⁻¹ • ∑ i ∈ R.val, v i) - ∑ i, w i • v i‖ ^ 2 =
+        ((r : ℝ)⁻¹) ^ 2 * ‖(∑ i ∈ R.val, v i) - ∑ i, π i • v i‖ ^ 2 := by
     intro R
-    have hfactor : ((r : ℝ)⁻¹ • ∑ i ∈ R.1, v i) - ∑ i, w i • v i =
-        (r : ℝ)⁻¹ • ((∑ i ∈ R.1, v i) - ∑ i, π i • v i) := by
+    have hfactor : ((r : ℝ)⁻¹ • ∑ i ∈ R.val, v i) - ∑ i, w i • v i =
+        (r : ℝ)⁻¹ • ((∑ i ∈ R.val, v i) - ∑ i, π i • v i) := by
       rw [smul_sub]
-      refine congrArg (((r : ℝ)⁻¹ • ∑ i ∈ R.1, v i) - ·) ?_
+      refine congrArg (((r : ℝ)⁻¹ • ∑ i ∈ R.val, v i) - ·) ?_
       rw [Finset.smul_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [hπ i, smul_smul, inv_mul_cancel_left₀ hr_ne]
@@ -1226,7 +1232,7 @@ theorem integral_norm_barycenter_sub_sq_pivotalSamplingMeasure_le {r : ℕ} (hr 
   rw [integral_const_mul]
   calc
     ((r : ℝ)⁻¹) ^ 2 *
-        ∫ R, ‖(∑ i ∈ R.1, v i) - ∑ i, π i • v i‖ ^ 2 ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum
+        ∫ R, ‖(∑ i ∈ R.val, v i) - ∑ i, π i • v i‖ ^ 2 ∂pivotalSamplingMeasure r π hπ0 hπ1 hsum
       ≤ ((r : ℝ)⁻¹) ^ 2 * (∑ i, π i * ‖v i‖ ^ 2 - (r : ℝ)⁻¹ * ‖∑ i, π i • v i‖ ^ 2) :=
         mul_le_mul_of_nonneg_left
           (integral_norm_sum_sub_sq_pivotalSamplingMeasure_le hr hπ0 hπ1 hsum v) (sq_nonneg _)
@@ -1266,7 +1272,7 @@ theorem exists_finset_card_norm_barycenter_sub_sq_le {r : ℕ} (hr : 1 ≤ r) {w
   by_contra! hall
   let p := pivotalSamplingPMF r π hπ0 hπ1 hsum
   have hstrict : B < ∑ R : {R : Finset ι // R.card = r},
-      (p R).toReal • ‖((r : ℝ)⁻¹ • ∑ i ∈ R.1, v i) - ∑ i, w i • v i‖ ^ 2 := by
+      (p R).toReal • ‖((r : ℝ)⁻¹ • ∑ i ∈ R.val, v i) - ∑ i, w i • v i‖ ^ 2 := by
     have hsum1 : ∑ R : {R : Finset ι // R.card = r}, (p R).toReal = 1 := PMF.sum_toReal_eq_one p
     obtain ⟨R₀, _, hR₀_pos⟩ : ∃ R₀ ∈ Finset.univ, 0 < (p R₀).toReal := by
       by_contra! hle0
@@ -1277,11 +1283,11 @@ theorem exists_finset_card_norm_barycenter_sub_sq_le {r : ℕ} (hr : 1 ≤ r) {w
       B = ∑ R : {R : Finset ι // R.card = r}, (p R).toReal * B := by
           rw [← Finset.sum_mul, hsum1, one_mul]
       _ < ∑ R : {R : Finset ι // R.card = r},
-            (p R).toReal • ‖((r : ℝ)⁻¹ • ∑ i ∈ R.1, v i) - ∑ i, w i • v i‖ ^ 2 := by
+            (p R).toReal • ‖((r : ℝ)⁻¹ • ∑ i ∈ R.val, v i) - ∑ i, w i • v i‖ ^ 2 := by
           simp_rw [smul_eq_mul]
           refine Finset.sum_lt_sum (fun R _ ↦ mul_le_mul_of_nonneg_left
-            (le_of_lt (hall R.1 R.2)) ENNReal.toReal_nonneg) ⟨R₀, Finset.mem_univ R₀, ?_⟩
-          exact mul_lt_mul_of_pos_left (hall R₀.1 R₀.2) hR₀_pos
+            (le_of_lt (hall R.val R.property)) ENNReal.toReal_nonneg) ⟨R₀, Finset.mem_univ R₀, ?_⟩
+          exact mul_lt_mul_of_pos_left (hall R₀.val R₀.property) hR₀_pos
   linarith
 
 end InnerProductBarycenter
@@ -1299,29 +1305,29 @@ theorem variance_pivotalSamplingMeasure_fin_four_single :
     let hπ1 : ∀ i, π i ≤ 1 := fun _ ↦ by norm_num
     let hsum : ∑ i, π i = (2 : ℕ) := by norm_num [π]
     let a : Fin 4 → ℝ := Pi.single 0 1
-    variance (fun R ↦ ∑ i ∈ R.1, a i) (pivotalSamplingMeasure 2 π hπ0 hπ1 hsum) = 1 / 4 ∧
+    variance (fun R ↦ ∑ i ∈ R.val, a i) (pivotalSamplingMeasure 2 π hπ0 hπ1 hsum) = 1 / 4 ∧
       ∑ i, π i * a i ^ 2 - ((2 : ℕ) : ℝ)⁻¹ * (∑ i, π i * a i) ^ 2 = 3 / 8 ∧
-      variance (fun R ↦ ∑ i ∈ R.1, a i) (pivotalSamplingMeasure 2 π hπ0 hπ1 hsum) <
+      variance (fun R ↦ ∑ i ∈ R.val, a i) (pivotalSamplingMeasure 2 π hπ0 hπ1 hsum) <
         ∑ i, π i * a i ^ 2 - ((2 : ℕ) : ℝ)⁻¹ * (∑ i, π i * a i) ^ 2 := by
   intro π hπ0 hπ1 hsum a
   let μ := pivotalSamplingMeasure 2 π hπ0 hπ1 hsum
   have hX : ∀ R : {R : Finset (Fin 4) // R.card = 2},
-      ∑ i ∈ R.1, a i = Set.indicator {R | (0 : Fin 4) ∈ R.1} (fun _ ↦ (1 : ℝ)) R := by
+      ∑ i ∈ R.val, a i = Set.indicator {R | (0 : Fin 4) ∈ R.val} (fun _ ↦ (1 : ℝ)) R := by
     intro R
-    by_cases h0 : (0 : Fin 4) ∈ R.1
-    · rw [← Finset.add_sum_erase R.1 a h0]
-      have hrest : ∑ i ∈ R.1.erase 0, a i = 0 :=
+    by_cases h0 : (0 : Fin 4) ∈ R.val
+    · rw [← Finset.add_sum_erase R.val a h0]
+      have hrest : ∑ i ∈ R.val.erase 0, a i = 0 :=
         Finset.sum_eq_zero fun i hi ↦ Pi.single_eq_of_ne (Finset.mem_erase.mp hi).1 1
       simp [a, h0, hrest]
-    · have hrest : ∑ i ∈ R.1, a i = 0 :=
+    · have hrest : ∑ i ∈ R.val, a i = 0 :=
         Finset.sum_eq_zero fun i hi ↦ Pi.single_eq_of_ne (fun h : i = 0 ↦ h0 (h ▸ hi)) 1
       simp [h0, hrest]
-  have hsq : (fun R : {R : Finset (Fin 4) // R.card = 2} ↦ ∑ i ∈ R.1, a i) ^ 2 =
-      fun R ↦ ∑ i ∈ R.1, a i := by
+  have hsq : (fun R : {R : Finset (Fin 4) // R.card = 2} ↦ ∑ i ∈ R.val, a i) ^ 2 =
+      fun R ↦ ∑ i ∈ R.val, a i := by
     ext R
     rw [Pi.pow_apply, hX R]
-    by_cases h0 : (0 : Fin 4) ∈ R.1 <;> simp [h0]
-  have hvar : variance (fun R ↦ ∑ i ∈ R.1, a i) μ = 1 / 4 := by
+    by_cases h0 : (0 : Fin 4) ∈ R.val <;> simp [h0]
+  have hvar : variance (fun R ↦ ∑ i ∈ R.val, a i) μ = 1 / 4 := by
     rw [variance_eq_sub MemLp.of_discrete, hsq, integral_sum_pivotalSamplingMeasure_real]
     have hm : ∑ i : Fin 4, π i * a i = 1 / 2 := by
       rw [Fin.sum_univ_four]
@@ -1344,17 +1350,17 @@ theorem variance_pivotalSamplingMeasure_fin_four_const_sharp :
     let hπ1 : ∀ i, π i ≤ 1 := fun _ ↦ by norm_num
     let hsum : ∑ i, π i = (2 : ℕ) := by norm_num [π]
     let a : Fin 4 → ℝ := fun _ ↦ 1
-    variance (fun R ↦ ∑ i ∈ R.1, a i) (pivotalSamplingMeasure 2 π hπ0 hπ1 hsum) = 0 ∧
+    variance (fun R ↦ ∑ i ∈ R.val, a i) (pivotalSamplingMeasure 2 π hπ0 hπ1 hsum) = 0 ∧
       ∑ i, π i * a i ^ 2 - ((2 : ℕ) : ℝ)⁻¹ * (∑ i, π i * a i) ^ 2 = 0 ∧
       ∀ c : ℝ, ((2 : ℕ) : ℝ)⁻¹ < c →
         ∑ i, π i * a i ^ 2 - c * (∑ i, π i * a i) ^ 2 <
-          variance (fun R ↦ ∑ i ∈ R.1, a i) (pivotalSamplingMeasure 2 π hπ0 hπ1 hsum) := by
+          variance (fun R ↦ ∑ i ∈ R.val, a i) (pivotalSamplingMeasure 2 π hπ0 hπ1 hsum) := by
   intro π hπ0 hπ1 hsum a
   let μ := pivotalSamplingMeasure 2 π hπ0 hπ1 hsum
-  have hconst : (fun R : {R : Finset (Fin 4) // R.card = 2} ↦ ∑ i ∈ R.1, a i) = fun _ ↦ 2 := by
+  have hconst : (fun R : {R : Finset (Fin 4) // R.card = 2} ↦ ∑ i ∈ R.val, a i) = fun _ ↦ 2 := by
     ext R
-    simp [a, R.2]
-  have hvar : variance (fun R ↦ ∑ i ∈ R.1, a i) μ = 0 := by
+    simp [a, R.property]
+  have hvar : variance (fun R ↦ ∑ i ∈ R.val, a i) μ = 0 := by
     rw [hconst, variance_eq_sub MemLp.of_discrete]
     simp
   have hsum_sq : ∑ i : Fin 4, π i * a i ^ 2 = 2 := by norm_num [π, a]

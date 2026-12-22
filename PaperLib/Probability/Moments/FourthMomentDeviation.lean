@@ -55,6 +55,11 @@ finite-sum specializations, and concrete sharpness and non-vacuity witnesses:
 - `ProbabilityTheory.exists_bool_rademacher_fourthMoment_witness`,
   `ProbabilityTheory.exists_threePoint_fourthMoment_two_attainment`: uniform `Bool` Rademacher and
   symmetric three-point `Fin 3` sharpness witnesses.
+
+## References
+
+* Matthew Kwan, Yuval Wigderson, *The inertia bound is far from tight*, arXiv:2312.04925 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -50,6 +50,12 @@ Lean axioms.
   1995, Chapter 3.
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer-Verlag, Berlin, 1983, Chapters 2–3.
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -957,8 +963,8 @@ theorem harmonicClosureC1Holder_eq_zero_of_boundaryTrace_eq_zero {n : ℕ} {α :
   have hcont : ContinuousOn u.toClosureC1Holder.extZero (closure Ω) := by
     rw [continuousOn_iff_continuous_domRestrict]
     refine u.toClosureC1Holder.valHolder.continuous.congr fun z ↦ ?_
-    change u.toClosureC1Holder.valHolder z = u.toClosureC1Holder.extZero z.1
-    rw [ClosureC1Holder.valHolder_apply, u.toClosureC1Holder.extZero_of_mem z.2]
+    change u.toClosureC1Holder.valHolder z = u.toClosureC1Holder.extZero z.val
+    rw [ClosureC1Holder.valHolder_apply, u.toClosureC1Holder.extZero_of_mem z.property]
   have hharm : HarmonicOnNhd u.toClosureC1Holder.extZero (interior (closure Ω)) := fun x hx ↦
     u.harmonicOnNhd_extZero x (by rwa [hΩ.isOpen.interior_eq, ← hint])
   have hbdry : EqOn u.toClosureC1Holder.extZero 0 (frontier (closure Ω)) := fun x hx ↦ by
@@ -975,8 +981,8 @@ theorem harmonicClosureC1Holder_eq_zero_of_boundaryTrace_eq_zero {n : ℕ} {α :
   apply HarmonicClosureC1Holder.ext
   intro z
   rw [HarmonicClosureC1Holder.zero_apply, ← HarmonicClosureC1Holder.toClosureC1Holder_apply,
-    ← u.toClosureC1Holder.extZero_of_mem z.2]
-  exact heq z.2
+    ← u.toClosureC1Holder.extZero_of_mem z.property]
+  exact heq z.property
 
 theorem boundaryTraceCLM_injective {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) :

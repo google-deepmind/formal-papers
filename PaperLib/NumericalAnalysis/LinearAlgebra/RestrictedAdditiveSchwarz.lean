@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.NumericalAnalysis.LinearAlgebra.Krylov.ConjugateGradient
 public import TauCeti.Analysis.Matrix.Sqrt
 
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
@@ -48,6 +47,12 @@ rings.
   `Matrix.weightedOpNorm_pow_eq_sqrt_sSup_spectrum`,
   `Matrix.exists_weightedOpNorm_transient_growth_complex_fin_two`,
   `Matrix.exists_overlapping_ras_pou_complex_fin_three`.
+
+## References
+
+* Shihua Gong, Martin J. Gander, Ivan G. Graham, Euan A. Spence, *A variational interpretation
+  of Restricted Additive Schwarz with impedance transmission condition for the Helmholtz
+  problem*, arXiv:2103.11379 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,7 +145,8 @@ theorem isSesqSchwarzOp_of_equiv (a : V →ₗ[𝕜] V →ₗ⋆[𝕜] 𝕜) (R_
       (fun i ↦ (e_loc i).symm.toLinearMap ∘ₗ conjDualPullback (R_ext i) ∘ₗ sesqToConjDual a) := by
   intro i u w
   rw [← he i]
-  simp only [coe_comp, LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.apply_symm_apply,
+  simp only [coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+      LinearEquiv.apply_symm_apply,
     conjDualPullback_apply, sesqToConjDual_apply]
 
 /-- Uniqueness of the local Schwarz operator family when each `b i` is represented by a linear
@@ -154,7 +160,8 @@ theorem eq_of_isSesqSchwarzOp {a : V →ₗ[𝕜] V →ₗ⋆[𝕜] 𝕜} {R_ext
   apply (e_loc i).injective
   ext w
   rw [he i, hQ i u w]
-  simp only [coe_comp, LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.apply_symm_apply,
+  simp only [coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+      LinearEquiv.apply_symm_apply,
     conjDualPullback_apply, sesqToConjDual_apply]
 
 /-- Existence and uniqueness of the variational local Schwarz operator family `Q` when each `b i`
@@ -251,7 +258,7 @@ theorem rasIterStep_eq_add_sum_of_local_var (a : V →ₗ[𝕜] V →ₗ⋆[𝕜
   apply (e_loc i).injective
   ext w
   rw [he i, hδ i w]
-  simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, conjDualPullback_apply,
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, conjDualPullback_apply,
     LinearMap.sub_apply, sesqToConjDual_apply]
 
 end FintypeRAS
@@ -711,7 +718,7 @@ theorem repr_rasIterStep_eq_rasMatrixStep [Fintype I] [Fintype L]
     ext i
     simpa only [Module.Basis.equivFun_apply] using
       congr_fun (LinearMap.toMatrix_mulVec_repr (Φ_loc ℓ) Φ (R_wt ℓ) w).symm i
-  rw [hmul_wt, LinearEquiv.coe_coe, equivFun_sesqConjDualEquiv_symm (Φ_loc ℓ) (hB_loc ℓ),
+  rw [hmul_wt, LinearEquiv.coe_toLinearMap, equivFun_sesqConjDualEquiv_symm (Φ_loc ℓ) (hB_loc ℓ),
     sesqLoadVec_conjDualPullback Φ (Φ_loc ℓ) (R_ext ℓ), hres, mulVec_mulVec, mulVec_mulVec]
 
 end NodalBasisBridge
@@ -725,9 +732,9 @@ private lemma isUnit_cfcSqrt_of_posDef {D : Matrix I I 𝕜} (hD : D.PosDef) :
     IsUnit (CFC.sqrt D) :=
   hD.isStrictlyPositive.isUnit_cfcSqrt D
 
-private lemma energyNorm_eq_norm_cfcSqrt {D : Matrix I I 𝕜} (hD : D.PosSemidef)
+private lemma sqrt_re_inner_eq_norm_cfcSqrt {D : Matrix I I 𝕜} (hD : D.PosSemidef)
     (v : EuclideanSpace 𝕜 I) :
-    D.energyNorm v = ‖(CFC.sqrt D).toEuclideanLin v‖ := by
+    Real.sqrt (RCLike.re ⟪v, D.toEuclideanLin v⟫_𝕜) = ‖(CFC.sqrt D).toEuclideanLin v‖ := by
   have hS_herm : (CFC.sqrt D).IsHermitian :=
     (Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg D)).isHermitian
   have hfac : D = (CFC.sqrt D)ᴴ * CFC.sqrt D := by
@@ -737,7 +744,7 @@ private lemma energyNorm_eq_norm_cfcSqrt {D : Matrix I I 𝕜} (hD : D.PosSemide
     conv_lhs => rw [hfac]
     rw [← LinearMap.adjoint_inner_right, ← toEuclideanLin_conjTranspose_eq_adjoint]
     simp only [toEuclideanLin, ← LinearMap.comp_apply, ← toLpLin_mul_same]
-  rw [energyNorm_def, hinner, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, RCLike.ofReal_re,
+  rw [hinner, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, RCLike.ofReal_re,
     Real.sqrt_sq (norm_nonneg _)]
 
 private lemma cfcSqrt_toEuclideanLin_inv_apply {D : Matrix I I 𝕜} (hD : D.PosDef)
@@ -793,12 +800,13 @@ theorem weightedOpNorm_one_right [Nonempty I] {D : Matrix I I 𝕜} (hD : D.PosD
   rw [weightedOpNorm_def, Matrix.mul_one, mul_nonsing_inv _ hdet, norm_one]
 
 /-- **Fundamental `D`-energy operator bound**: for `D.PosDef`,
-`D.energyNorm (M.toEuclideanLin v) ≤ weightedOpNorm D M * D.energyNorm v`. -/
+`√(Re ⟪M v, D (M v)⟫) ≤ weightedOpNorm D M * √(Re ⟪v, D v⟫)`. -/
 theorem energyNorm_toEuclideanLin_le_weightedOpNorm {D : Matrix I I 𝕜} (hD : D.PosDef)
     (M : Matrix I I 𝕜) (v : EuclideanSpace 𝕜 I) :
-    D.energyNorm (M.toEuclideanLin v) ≤ weightedOpNorm D M * D.energyNorm v := by
+    Real.sqrt (RCLike.re ⟪M.toEuclideanLin v, D.toEuclideanLin (M.toEuclideanLin v)⟫_𝕜) ≤
+      weightedOpNorm D M * Real.sqrt (RCLike.re ⟪v, D.toEuclideanLin v⟫_𝕜) := by
   have hdet := (CFC.sqrt D).isUnit_iff_isUnit_det.mp (isUnit_cfcSqrt_of_posDef hD)
-  rw [energyNorm_eq_norm_cfcSqrt hD.posSemidef, energyNorm_eq_norm_cfcSqrt hD.posSemidef,
+  rw [sqrt_re_inner_eq_norm_cfcSqrt hD.posSemidef, sqrt_re_inner_eq_norm_cfcSqrt hD.posSemidef,
     weightedOpNorm_def]
   have heq : (CFC.sqrt D).toEuclideanLin (M.toEuclideanLin v) =
       toEuclideanCLM (𝕜 := 𝕜) (CFC.sqrt D * M * (CFC.sqrt D)⁻¹)
@@ -857,49 +865,60 @@ theorem weightedOpNorm_pow_rasErrorMatrix_le_of_pou {L : Type*} [Fintype L] [Dec
     (mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _))
 
 /-- **Attainment on the `D`-energy unit sphere**: on `[Nonempty I]` for `D.PosDef`, there exists
-`v : EuclideanSpace 𝕜 I` with `D.energyNorm v = 1` (hence `v ≠ 0`) and
-`D.energyNorm (M.toEuclideanLin v) = weightedOpNorm D M`. -/
+`v : EuclideanSpace 𝕜 I` with `√(Re ⟪v, D v⟫) = 1` (hence `v ≠ 0`) and
+`√(Re ⟪M v, D (M v)⟫) = weightedOpNorm D M`. -/
 theorem exists_unit_energyNorm_attains [Nonempty I] {D : Matrix I I 𝕜} (hD : D.PosDef)
     (M : Matrix I I 𝕜) :
-    ∃ v : EuclideanSpace 𝕜 I, v ≠ 0 ∧ D.energyNorm v = 1 ∧
-      D.energyNorm (M.toEuclideanLin v) = weightedOpNorm D M := by
+    ∃ v : EuclideanSpace 𝕜 I, v ≠ 0 ∧ Real.sqrt (RCLike.re ⟪v, D.toEuclideanLin v⟫_𝕜) = 1 ∧
+      Real.sqrt (RCLike.re ⟪M.toEuclideanLin v, D.toEuclideanLin (M.toEuclideanLin v)⟫_𝕜) =
+        weightedOpNorm D M := by
   obtain ⟨u, hu_norm, _, hu_att⟩ :=
     exists_unit_eigenvector_conjTranspose_mul_self
       (CFC.sqrt D * M * (CFC.sqrt D)⁻¹)
   let v : EuclideanSpace 𝕜 I := (CFC.sqrt D)⁻¹.toEuclideanLin u
   have hSv : (CFC.sqrt D).toEuclideanLin v = u := (cfcSqrt_toEuclideanLin_inv_apply hD u).2
-  have hv_norm : D.energyNorm v = 1 := by
-    rw [energyNorm_eq_norm_cfcSqrt hD.posSemidef, hSv, hu_norm]
+  have hv_norm : Real.sqrt (RCLike.re ⟪v, D.toEuclideanLin v⟫_𝕜) = 1 := by
+    rw [sqrt_re_inner_eq_norm_cfcSqrt hD.posSemidef, hSv, hu_norm]
   have hv_ne : v ≠ 0 := by
-    intro h0; rw [h0, energyNorm_zero_right] at hv_norm; exact zero_ne_one hv_norm
+    intro h0; simp [h0] at hv_norm
   refine ⟨v, hv_ne, hv_norm, ?_⟩
-  rw [energyNorm_eq_norm_cfcSqrt hD.posSemidef, weightedOpNorm_def, ← hu_att]
+  rw [sqrt_re_inner_eq_norm_cfcSqrt hD.posSemidef, weightedOpNorm_def, ← hu_att]
   congr 1
   simp only [v, toEuclideanLin, ← LinearMap.comp_apply, ← toLpLin_mul_same, Matrix.mul_assoc]
 
 /-- **`IsGreatest` attainment on the `D`-unit sphere**
-`{D.energyNorm (M v) | D.energyNorm v = 1}`. -/
+`{√(Re ⟪M v, D (M v)⟫) | √(Re ⟪v, D v⟫) = 1}`. -/
 theorem isGreatest_energyNorm_unit_sphere [Nonempty I] {D : Matrix I I 𝕜} (hD : D.PosDef)
     (M : Matrix I I 𝕜) :
-    IsGreatest {r : ℝ | ∃ v : EuclideanSpace 𝕜 I, D.energyNorm v = 1 ∧
-      r = D.energyNorm (M.toEuclideanLin v)} (weightedOpNorm D M) := by
+    IsGreatest {r : ℝ | ∃ v : EuclideanSpace 𝕜 I,
+        Real.sqrt (RCLike.re ⟪v, D.toEuclideanLin v⟫_𝕜) = 1 ∧
+        r = Real.sqrt (RCLike.re ⟪M.toEuclideanLin v, D.toEuclideanLin (M.toEuclideanLin v)⟫_𝕜)}
+      (weightedOpNorm D M) := by
   obtain ⟨v, _, hv1, hv_eq⟩ := exists_unit_energyNorm_attains hD M
   refine ⟨⟨v, hv1, hv_eq.symm⟩, ?_⟩
   rintro r ⟨w, hw1, rfl⟩
   simpa only [hw1, mul_one] using energyNorm_toEuclideanLin_le_weightedOpNorm hD M w
 
 /-- **Rayleigh-quotient supremum characterization**: on `[Nonempty I]` for `D.PosDef`,
-`weightedOpNorm D M = sSup {r : ℝ | ∃ v ≠ 0, r = D.energyNorm (M v) / D.energyNorm v}`. -/
+`weightedOpNorm D M = sSup {r : ℝ | ∃ v ≠ 0, r = √(Re ⟪M v, D (M v)⟫) / √(Re ⟪v, D v⟫)}`. -/
 theorem weightedOpNorm_eq_sSup_div [Nonempty I] {D : Matrix I I 𝕜} (hD : D.PosDef)
     (M : Matrix I I 𝕜) :
     weightedOpNorm D M =
       sSup {r : ℝ | ∃ v : EuclideanSpace 𝕜 I, v ≠ 0 ∧
-        r = D.energyNorm (M.toEuclideanLin v) / D.energyNorm v} := by
+        r = Real.sqrt (RCLike.re ⟪M.toEuclideanLin v, D.toEuclideanLin (M.toEuclideanLin v)⟫_𝕜) /
+          Real.sqrt (RCLike.re ⟪v, D.toEuclideanLin v⟫_𝕜)} := by
   obtain ⟨v₀, hv₀_ne, hv₀_one, hv₀_eq⟩ := exists_unit_energyNorm_attains hD M
   have hub : ∀ v : EuclideanSpace 𝕜 I, v ≠ 0 →
-      D.energyNorm (M.toEuclideanLin v) / D.energyNorm v ≤ weightedOpNorm D M := fun v hv_ne ↦ by
-    have hv_ne0 : D.energyNorm v ≠ 0 := (energyNorm_eq_zero_iff hD).not.mpr hv_ne
-    have hv_pos : 0 < D.energyNorm v := lt_of_le_of_ne (D.energyNorm_nonneg v) hv_ne0.symm
+      Real.sqrt (RCLike.re ⟪M.toEuclideanLin v, D.toEuclideanLin (M.toEuclideanLin v)⟫_𝕜) /
+        Real.sqrt (RCLike.re ⟪v, D.toEuclideanLin v⟫_𝕜) ≤ weightedOpNorm D M := fun v hv_ne ↦ by
+    have hv_ne0 : Real.sqrt (RCLike.re ⟪v, D.toEuclideanLin v⟫_𝕜) ≠ 0 := by
+      rw [sqrt_re_inner_eq_norm_cfcSqrt hD.posSemidef, norm_ne_zero_iff]
+      intro h0
+      apply hv_ne
+      have hinv := congrArg (CFC.sqrt D)⁻¹.toEuclideanLin h0
+      rwa [(cfcSqrt_toEuclideanLin_inv_apply hD v).1, map_zero] at hinv
+    have hv_pos : 0 < Real.sqrt (RCLike.re ⟪v, D.toEuclideanLin v⟫_𝕜) :=
+      lt_of_le_of_ne (Real.sqrt_nonneg _) hv_ne0.symm
     exact (div_le_iff₀ hv_pos).mpr (energyNorm_toEuclideanLin_le_weightedOpNorm hD M v)
   apply le_antisymm
   · refine le_csSup ⟨weightedOpNorm D M, ?_⟩ ⟨v₀, hv₀_ne, by rw [hv₀_one, div_one, hv₀_eq]⟩
@@ -954,9 +973,7 @@ theorem spectrum_inv_mul_conjTranspose_mul_mul {D : Matrix I I 𝕜} (hD : D.Pos
         simp only [Matrix.mul_assoc]
         rw [← Matrix.mul_assoc S⁻¹ S, nonsing_inv_mul S hdet, Matrix.one_mul]
       map_add' := fun X Y ↦ by rw [Matrix.mul_add, Matrix.add_mul]
-      commutes' := fun r ↦ by
-        rw [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
-          mul_nonsing_inv S hdet] }
+      map_smul' := fun r X ↦ by rw [Matrix.mul_smul, Matrix.smul_mul] }
   simpa only [e, S, AlgEquiv.coe_mk, Equiv.coe_fn_mk,
     sqrt_conj_inv_mul_conjTranspose_mul_mul hD M] using
     (AlgEquiv.spectrum_eq e (D⁻¹ * Mᴴ * D * M)).symm
@@ -1113,14 +1130,15 @@ theorem exists_weightedOpNorm_transient_growth_complex_fin_two :
     simp [E] at h10
   have hE_gt : 1 < weightedOpNorm diagOneFour E := by
     let e₀ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single (0 : Fin 2) (1 : ℂ)
-    have he0 : diagOneFour.energyNorm e₀ = 1 := by
-      rw [energyNorm_eq_norm_cfcSqrt posDef_diagOneFour.posSemidef, cfcSqrt_diagOneFour]
+    have he0 : Real.sqrt (RCLike.re ⟪e₀, diagOneFour.toEuclideanLin e₀⟫_ℂ) = 1 := by
+      rw [sqrt_re_inner_eq_norm_cfcSqrt posDef_diagOneFour.posSemidef, cfcSqrt_diagOneFour]
       have hsq : ‖(diagonal ![(1 : ℂ), 2]).toEuclideanLin e₀‖ ^ 2 = (1 : ℝ) ^ 2 := by
         rw [EuclideanSpace.norm_sq_eq]
         simp [e₀, Fin.sum_univ_two, toEuclideanLin, toLpLin_apply, EuclideanSpace.single]
       exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp hsq
-    have hEe0 : 4 ≤ diagOneFour.energyNorm (E.toEuclideanLin e₀) := by
-      rw [energyNorm_eq_norm_cfcSqrt posDef_diagOneFour.posSemidef, cfcSqrt_diagOneFour]
+    have hEe0 : 4 ≤ Real.sqrt (RCLike.re ⟪E.toEuclideanLin e₀,
+        diagOneFour.toEuclideanLin (E.toEuclideanLin e₀)⟫_ℂ) := by
+      rw [sqrt_re_inner_eq_norm_cfcSqrt posDef_diagOneFour.posSemidef, cfcSqrt_diagOneFour]
       have hsq : (4 : ℝ) ^ 2 ≤
           ‖(diagonal ![(1 : ℂ), 2]).toEuclideanLin (E.toEuclideanLin e₀)‖ ^ 2 := by
         rw [EuclideanSpace.norm_sq_eq]

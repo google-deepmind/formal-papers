@@ -156,7 +156,7 @@ private lemma exists_preWeakCNF_of_cfg {T : Type*} (g : ContextFreeGrammar T) :
     | .terminal a => if ha : a ∈ K then some (.inr (e ⟨a, ha⟩)) else none
   let toAtoms : List (Symbol T g.NT) → List Atom := List.filterMap symToAtom?
   let atomToSym : Atom → Symbol T g.NT
-    | .inl B => .nonterminal B | .inr k => .terminal (e.symm k).1
+    | .inl B => .nonterminal B | .inr k => .terminal (e.symm k).val
   let tails₂ : Finset (List Atom) :=
     (g.rules.biUnion fun r => (toAtoms r.output).tails.toFinset).filter (2 ≤ ·.length)
   let mkRHS : List (Symbol T g.NT) → List (Symbol T (Atom ⊕ List Atom))
@@ -164,7 +164,7 @@ private lemma exists_preWeakCNF_of_cfg {T : Type*} (g : ContextFreeGrammar T) :
   let ruleImg : Finset (ContextFreeRule T (Atom ⊕ List Atom)) :=
     g.rules.image fun r => ⟨.inl (.inl r.input), mkRHS r.output⟩
   let termImg : Finset (ContextFreeRule T (Atom ⊕ List Atom)) :=
-    Finset.univ.image fun k : Fin K.card => ⟨.inl (.inr k), [.terminal (e.symm k).1]⟩
+    Finset.univ.image fun k : Fin K.card => ⟨.inl (.inr k), [.terminal (e.symm k).val]⟩
   let tailImg : Finset (ContextFreeRule T (Atom ⊕ List Atom)) :=
     tails₂.image fun l => ⟨.inr l, binarizeRHS l⟩
   let g₂ : ContextFreeGrammar T :=
@@ -209,13 +209,13 @@ private lemma exists_preWeakCNF_of_cfg {T : Type*} (g : ContextFreeGrammar T) :
         | nonterminal B => exact hshape_bin (toAtoms [.nonterminal B])
       · rw [hmk_bin]; exact hshape_bin (toAtoms (x :: y :: ys))
     · simp only [termImg, Finset.mem_image] at hr₂; obtain ⟨k, _, rfl⟩ := hr₂
-      exact Or.inr (Or.inl ⟨(e.symm k).1, rfl⟩)
+      exact Or.inr (Or.inl ⟨(e.symm k).val, rfl⟩)
     · simp only [tailImg, Finset.mem_image] at hr₂; obtain ⟨l, _, rfl⟩ := hr₂
       exact hshape_bin l
   refine ⟨g₂, hshape, ?_⟩
   let φ₂ : Symbol T g₂.NT → List (Symbol T g.NT)
     | .terminal a => [.terminal a] | .nonterminal (.inl (.inl A)) => [.nonterminal A]
-    | .nonterminal (.inl (.inr k)) => [.terminal (e.symm k).1]
+    | .nonterminal (.inl (.inr k)) => [.terminal (e.symm k).val]
     | .nonterminal (.inr l) => l.map atomToSym
   have hbin_φ₂ : ∀ l : List Atom, (binarizeRHS (T := T) l).flatMap φ₂ = l.map atomToSym := by
     intro l
@@ -278,7 +278,7 @@ private lemma exists_preWeakCNF_of_cfg {T : Type*} (g : ContextFreeGrammar T) :
   have hatom_derives : ∀ x : Atom, g₂.Derives [.nonterminal (.inl x)] [injSym (atomToSym x)]
     | .inl _ => Derives.refl _
     | .inr k => by
-      have hrule : ⟨.inl (.inr k), [.terminal (e.symm k).1]⟩ ∈ g₂.rules := by
+      have hrule : ⟨.inl (.inr k), [.terminal (e.symm k).val]⟩ ∈ g₂.rules := by
         simp only [g₂, Finset.mem_union, termImg, Finset.mem_image]
         left; right; exact ⟨k, Finset.mem_univ _, rfl⟩
       simpa [atomToSym, injSym] using derives_of_rule hrule
@@ -464,7 +464,7 @@ private lemma projUsedSym_nonterminal {T : Type*} {g : ContextFreeGrammar T} {B 
 private def liftUsedSym {T : Type*} {g : ContextFreeGrammar T} :
     Symbol T (UsedNT g) → Symbol T g.NT
   | .terminal a => .terminal a
-  | .nonterminal A => .nonterminal A.1
+  | .nonterminal A => .nonterminal A.val
 
 private lemma liftUsedSym_projUsedSym {T : Type*} {g : ContextFreeGrammar T}
     {x : Symbol T g.NT}
@@ -519,9 +519,11 @@ private lemma mem_shrinkNT_rules_iff {T : Type*} (g : ContextFreeGrammar T)
           ⟨⟨r.input, Or.inr ⟨r, hr, Or.inl rfl⟩⟩, r.output.map (projUsedSym g)⟩ := by
   classical
   let f : { r : ContextFreeRule T g.NT // r ∈ g.rules } → ContextFreeRule T (UsedNT g) :=
-    fun q => ⟨⟨q.1.input, Or.inr ⟨q.1, q.2, Or.inl rfl⟩⟩, q.1.output.map (projUsedSym g)⟩
+    fun q => ⟨⟨q.val.input, Or.inr ⟨q.val, q.property, Or.inl rfl⟩⟩,
+      q.val.output.map (projUsedSym g)⟩
   have hfun : (fun q : { r : ContextFreeRule T g.NT // r ∈ g.rules } =>
-      (⟨⟨q.1.input, Or.inr ⟨q.1, q.2, Or.inl rfl⟩⟩, q.1.output.map (fun x => match x with
+      (⟨⟨q.val.input, Or.inr ⟨q.val, q.property, Or.inl rfl⟩⟩,
+        q.val.output.map (fun x => match x with
         | .terminal a => Symbol.terminal a
         | .nonterminal B =>
           if hB : B = g.initial ∨ ∃ r ∈ g.rules, B = r.input ∨ .nonterminal B ∈ r.output then
@@ -613,7 +615,7 @@ private lemma shrinkNT_derives_proj {T : Type*} (g : ContextFreeGrammar T)
 
 /-- `shrinkNT` preserves the language at every occurring nonterminal. -/
 theorem shrinkNT_languageAt {T : Type*} (g : ContextFreeGrammar T) (A : g.shrinkNT.NT) :
-    g.shrinkNT.languageAt A = g.languageAt A.1 := by
+    g.shrinkNT.languageAt A = g.languageAt A.val := by
   ext w
   simp only [mem_languageAt_iff]
   constructor
@@ -641,8 +643,8 @@ theorem shrinkNT_languageAt {T : Type*} (g : ContextFreeGrammar T) (A : g.shrink
     have hsim := shrinkNT_derives_proj g hw
     have hmap : (w.map Symbol.terminal).map (projUsedSym g) = w.map Symbol.terminal := by
       simp [List.map_map, Function.comp_def, projUsedSym]
-    have hinit : projUsedSym g (.nonterminal A.1) = .nonterminal (A : UsedNT g) :=
-      projUsedSym_nonterminal A.2
+    have hinit : projUsedSym g (.nonterminal A.val) = .nonterminal (A : UsedNT g) :=
+      projUsedSym_nonterminal A.property
     change g.shrinkNT.Derives [Symbol.nonterminal (A : UsedNT g)] (w.map Symbol.terminal)
     simpa [hinit, hmap] using hsim
 
@@ -662,17 +664,17 @@ theorem shrinkNT_isReduced_of_used {T : Type*} {g : ContextFreeGrammar T}
       g.IsReachable A) :
     g.shrinkNT.IsReduced := by
   refine ⟨fun A => ?_, fun (A : UsedNT g) => ?_⟩
-  · obtain ⟨w, hw⟩ := hess A.1 A.2
+  · obtain ⟨w, hw⟩ := hess A.val A.property
     exact ⟨w, by rw [shrinkNT_languageAt]; exact hw⟩
-  · obtain ⟨s, hgen, hAs⟩ := hreach A.1 A.2
+  · obtain ⟨s, hgen, hAs⟩ := hreach A.val A.property
     have hsim := shrinkNT_derives_proj g hgen
     have hgen' : g.shrinkNT.Generates (s.map (projUsedSym g)) := by
       simpa [Generates, shrinkNT_initial, projUsedSym_nonterminal (g := g) (Or.inl rfl)] using hsim
     refine ⟨s.map (projUsedSym g), hgen', ?_⟩
-    have hmem : projUsedSym g (.nonterminal A.1) ∈ s.map (projUsedSym g) :=
+    have hmem : projUsedSym g (.nonterminal A.val) ∈ s.map (projUsedSym g) :=
       List.mem_map_of_mem hAs
     change Symbol.nonterminal A ∈ s.map (projUsedSym g)
-    rwa [projUsedSym_nonterminal A.2] at hmem
+    rwa [projUsedSym_nonterminal A.property] at hmem
 
 /-- `shrinkNT` preserves reducedness. -/
 theorem shrinkNT_isReduced {T : Type*} {g : ContextFreeGrammar T} (hg : g.IsReduced) :

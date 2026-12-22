@@ -47,6 +47,11 @@ probability space, together with conditional-indicator submartingale constructio
   `MeasureTheory.exists_nontrivial_supermartingale_violating_submartingale_azuma`,
   `MeasureTheory.exists_nontrivial_unbounded_martingale_violating_azuma`,
   `MeasureTheory.exists_nontrivial_not_submartingale_of_condExp_lt`
+
+## References
+
+* Geyang Wang, Qi Wang, *On the size distribution of Levenshtein balls with radius one*,
+  arXiv:2204.02201 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

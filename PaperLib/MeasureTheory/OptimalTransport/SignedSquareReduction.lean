@@ -27,6 +27,12 @@ transport on `ℝ` under standard Lean axioms:
   `MeasureTheory.wassersteinEDist_two_sq_le_two_mul_wassersteinEDist_one_map`.
 - `MeasureTheory.lintegral_enorm_cdf_sub_tail_le`,
   `MeasureTheory.setIntegral_abs_cdf_sub_Ioc_le_dyadic`.
+
+## References
+
+* Panayotis P. Papavassilopoulos, Grani A. Hanasusanto, Yijie Wang, *A Distributionally Robust
+  Optimization Approach to Quick Response Models under Demand Uncertainty*, arXiv:2508.00541
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

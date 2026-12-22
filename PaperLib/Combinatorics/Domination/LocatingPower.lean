@@ -35,6 +35,12 @@ sums on canonical Mathlib `SimpleGraph` carriers under standard Lean axioms.
   `SimpleGraph.finpartitionLocatingPower_bot`,
   `SimpleGraph.IsTwinFreeGraph.two_mul_card_sub_one_le_finpartitionLocatingPower_bot`,
   `SimpleGraph.IsTwinFreeGraph.finpartitionLocatingPower_bot_eq_eight_of_card_eq_four`.
+
+## References
+
+* Nicolas Bousquet, Quentin Chuet, Victor Falgas-Ravry, Amaury Jacques, Laure Morelle, *A note
+  on locating-dominating sets in twin-free graphs*, arXiv:2405.18162 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -466,8 +472,7 @@ private lemma sum_ncard_compl_parts [Fintype V] [DecidableEq V] [Nonempty V]
     Finset.one_le_card.mpr (P.parts_nonempty Finset.univ_nonempty.ne_empty)
   have hmul : (P.parts.card - 1) * Fintype.card V + Fintype.card V =
       P.parts.card * Fintype.card V := by
-    simpa [Nat.succ_eq_add_one, add_mul] using
-      congrArg (· * Fintype.card V) (Nat.sub_add_cancel hpos)
+    rw [← add_one_mul, Nat.sub_add_cancel hpos]
   omega
 
 /-- For any finite partition `P` of `V` into `k = P.parts.card` nonempty parts,

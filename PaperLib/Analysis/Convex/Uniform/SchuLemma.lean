@@ -48,6 +48,11 @@ explicit `Filter.IsBoundedUnder (· ≤ ·) atTop` hypotheses is also provided.
   `NormedSpace.not_tendsto_norm_sub_zero_piFinTwo`: sharpness counterexamples showing that
   uniform separation of weights from `0` and `1`, full convergence of the convex-combination norm
   (not merely `limsup`), and uniform convexity of the ambient norm are each indispensable.
+
+## References
+
+* R. I. Bot, C. Zalinescu, *On a variant of Schu's lemma*, arXiv:2406.16378 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

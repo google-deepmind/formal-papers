@@ -92,7 +92,7 @@ lemma mapStarAlgHom_comp (ψ : B →⋆ₐ[ℂ] C) (φ : A →⋆ₐ[ℂ] B) :
 /-- Every unital $*$-homomorphism between $C^*$-algebras induces a norm-continuous group
 homomorphism on unitary groups. -/
 theorem continuous_mapStarAlgHom (φ : A →⋆ₐ[ℂ] B) : Continuous (mapStarAlgHom φ) :=
-  continuous_induced_rng.mpr ((map_continuous φ).comp continuous_subtype_val)
+  continuous_induced_rng.mpr ((map_continuous φ).comp continuous_subtypeVal)
 
 /-- Every unital $*$-homomorphism $\varphi \colon A \to B$ maps $\mathcal{U}_0(A)$ into
 $\mathcal{U}_0(B)$. -/
@@ -161,7 +161,7 @@ theorem componentGroupMap_eq_of_homotopy {φ : unitInterval → (A →⋆ₐ[ℂ
 @[simp, grind =]
 theorem mapStarAlgHom_expUnitary (φ : A →⋆ₐ[ℂ] B) (x : selfAdjoint A) :
     mapStarAlgHom φ (selfAdjoint.expUnitary x) =
-      selfAdjoint.expUnitary ⟨φ x, x.2.map φ⟩ := by
+      selfAdjoint.expUnitary ⟨φ x, x.property.map φ⟩ := by
   ext
   change φ (NormedSpace.exp (Complex.I • (x : A))) = NormedSpace.exp (Complex.I • φ (x : A))
   rw [← map_smul φ Complex.I (x : A)]
@@ -183,7 +183,7 @@ theorem map_pathComponentOne_of_surjective {φ : A →⋆ₐ[ℂ] B} (hφ : Func
     obtain ⟨z, hz⟩ := hφ (y : B)
     refine ⟨selfAdjointPart ℝ z, ?_⟩
     rw [selfAdjointPart_apply_coe, LinearMapClass.map_smul_of_tower φ, map_add, map_star,
-      hz, ← selfAdjointPart_apply_coe ℝ, y.2.coe_selfAdjointPart_apply ℝ]
+      hz, ← selfAdjointPart_apply_coe ℝ, y.property.coe_selfAdjointPart_apply ℝ]
   choose f hf using hlift_sa
   refine ⟨(l.map fun y ↦ selfAdjoint.expUnitary (f y)).prod, ?_, ?_⟩
   · exact mem_pathComponentOne_iff.mpr ⟨l.map f, by rw [List.map_map]; rfl⟩
@@ -400,7 +400,7 @@ theorem continuous_diagTwoHom : Continuous (diagTwoHom A) := by
   change Continuous fun u : unitary A ↦ (diagTwo u 1 : CStarMatrix (Fin 2) (Fin 2) A)
   refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
   fin_cases i <;> fin_cases j
-  · exact continuous_subtype_val
+  · exact continuous_subtypeVal
   all_goals exact continuous_const
 
 /-- Continuous path $t \mapsto R(t)$ ($t \in [0, 1]$) in $\mathcal{U}(M_2(A))$ from $1$ to $R(1)$.
@@ -408,7 +408,7 @@ theorem continuous_diagTwoHom : Continuous (diagTwoHom A) := by
 noncomputable def whiteheadRotationPath :
     Path (1 : unitary (CStarMatrix (Fin 2) (Fin 2) A)) (whiteheadRotation A 1) where
   toFun t := whiteheadRotation A (t : ℝ)
-  continuous_toFun := (continuous_whiteheadRotation A).comp continuous_subtype_val
+  continuous_toFun := (continuous_whiteheadRotation A).comp continuous_subtypeVal
   source' := by simp
   target' := by simp
 
@@ -437,7 +437,7 @@ noncomputable def diagTwoStarPath (u : unitary A) :
     diagTwo (star u) 1 * star (whiteheadRotation A (t : ℝ))
   continuous_toFun := by
     have hc : Continuous fun t : unitInterval ↦ whiteheadRotation A (t : ℝ) :=
-      (continuous_whiteheadRotation A).comp continuous_subtype_val
+      (continuous_whiteheadRotation A).comp continuous_subtypeVal
     exact ((continuous_const.mul hc).mul continuous_const).mul hc.star
   source' := by
     simp only [Set.Icc.coe_zero, whiteheadRotation_zero, mul_one, star_one,

@@ -20,9 +20,9 @@ Let `R` be a commutative Noetherian local ring with maximal ideal `𝔪`, residu
 1. **Four-way characterization of Artinian modules and complete symmetric criteria**:
    `TauCeti.IsInjectiveEnvelope.isArtinian_tfae` proves the equivalence between `IsArtinian R M`,
    finite cogeneration into `Fin n → E`, `Module.Finite R̂ (M →ₗ[R] E)`, and
-   `IsNoetherian R̂ (M →ₗ[R] E)`, yielding symmetric equivalences over complete Noetherian local
-   rings (`finite_linearMap_iff_isArtinian`, `isNoetherian_linearMap_iff_isArtinian`,
-   `isArtinian_linearMap_iff_finite`, `isArtinian_linearMap_iff_isNoetherian`).
+   `IsNoetherian R̂ (M →ₗ[R] E)`, yielding symmetric equivalences
+   (`finite_linearMap_iff_isArtinian`, `isNoetherian_linearMap_iff_isArtinian`,
+   `isArtinian_linearMap_iff_isNoetherian`).
 2. **Completion biduality for finitely generated modules**:
    For any finitely generated `R`-module `N` (without assuming `R` complete),
    `TauCeti.IsInjectiveEnvelope.adicCompletionEquivDoubleDual` constructs the canonical `R̂`-linear
@@ -43,17 +43,13 @@ Let `R` be a commutative Noetherian local ring with maximal ideal `𝔪`, residu
 ## Main declarations
 
 - `TauCeti.IsInjectiveEnvelope.adicCompletionLinearEquivEnd`,
-  `TauCeti.IsInjectiveEnvelope.finite_adicCompletion_linearMap_of_isArtinian`,
   `TauCeti.IsInjectiveEnvelope.isArtinian_tfae`,
-  `TauCeti.IsInjectiveEnvelope.finite_adicCompletion_linearMap_iff_isArtinian`,
   `TauCeti.IsInjectiveEnvelope.isNoetherian_adicCompletion_linearMap_iff_isArtinian`,
   `TauCeti.IsInjectiveEnvelope.exists_injective_pi_iff_isArtinian`
 - `TauCeti.IsInjectiveEnvelope.finite_linearMap_iff_isArtinian`,
   `TauCeti.IsInjectiveEnvelope.isNoetherian_linearMap_iff_isArtinian`,
-  `TauCeti.IsInjectiveEnvelope.isArtinian_linearMap_iff_finite`,
   `TauCeti.IsInjectiveEnvelope.isArtinian_linearMap_iff_isNoetherian`
-- `TauCeti.IsInjectiveEnvelope.adicCompletionLinearMapEquivDoubleDual`,
-  `TauCeti.IsInjectiveEnvelope.adicCompletionEquivDoubleDual`,
+- `TauCeti.IsInjectiveEnvelope.adicCompletionEquivDoubleDual`,
   `TauCeti.IsInjectiveEnvelope.comp_of_adicCompletionEquivDoubleDual`,
   `TauCeti.IsInjectiveEnvelope.bijective_applyₗ_iff_bijective_of`,
   `TauCeti.IsInjectiveEnvelope.bijective_applyₗ_iff_isAdicComplete`,
@@ -123,32 +119,6 @@ theorem adicCompletionLinearEquivEnd_apply (hι : IsInjectiveEnvelope ι)
 theorem adicCompletionLinearEquivEnd_symm_apply (hι : IsInjectiveEnvelope ι) (φ : E →ₗ[R] E) :
     hι.adicCompletionLinearEquivEnd.symm φ = hι.adicCompletionEquivEnd.symm φ := by rfl
 
-/-- **The Matlis dual of an Artinian module is finite over the completion.** For an Artinian module
-`M` over a Noetherian local ring `R` and an injective hull `E` of `ResidueField R`, the dual
-`M →ₗ[R] E` is finitely generated over `AdicCompletion (maximalIdeal R) R`. -/
-theorem finite_adicCompletion_linearMap_of_isArtinian (hι : IsInjectiveEnvelope ι) (M : Type w)
-    [AddCommGroup M] [Module R M] [IsArtinian R M] :
-    let _ := AdicCompletion.torsionModule hι.mem_primaryComponent
-    Module.Finite (_root_.AdicCompletion (maximalIdeal R) R) (M →ₗ[R] E) := by
-  intro _
-  let Rhat := _root_.AdicCompletion (maximalIdeal R) R
-  have := hι.moduleInjective
-  obtain ⟨n, j, hj⟩ := exists_injective_pi_of_isArtinian (M := M) hι.injective
-  have hj_surj : Function.Surjective (j.lcomp Rhat E) := fun f ↦
-    Module.Injective.extension_property R E M (Fin n → E) j hj f
-  let piHom : (Fin n → (E →ₗ[R] E)) →ₗ[Rhat] ((Fin n → E) →ₗ[R] E) :=
-    { toFun := fun ψ ↦ ∑ i : Fin n, (ψ i).comp (LinearMap.proj i)
-      map_add' := fun _ _ ↦ by ext; simp [Finset.sum_add_distrib]
-      map_smul' := fun _ _ ↦ by ext; simp [Finset.smul_sum] }
-  have hpiHom_surj : Function.Surjective piHom := fun φ ↦ by
-    refine ⟨fun i ↦ φ.comp (LinearMap.single R (fun _ : Fin n ↦ E) i), LinearMap.ext fun v ↦ ?_⟩
-    simp only [piHom, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.sum_apply, LinearMap.comp_apply,
-      LinearMap.proj_apply, LinearMap.single_apply]
-    conv_rhs => rw [← Finset.univ_sum_single v, map_sum]
-  have : Module.Finite Rhat (E →ₗ[R] E) := Module.Finite.equiv hι.adicCompletionLinearEquivEnd
-  have : Module.Finite Rhat ((Fin n → E) →ₗ[R] E) := Module.Finite.of_surjective piHom hpiHom_surj
-  exact Module.Finite.of_surjective (j.lcomp Rhat E) hj_surj
-
 /-- **Four-way equivalence for Artinian modules over a Noetherian local ring.** For any `R`-module
 `M` and injective hull `E` of `ResidueField R`, `IsArtinian R M`, finite cogeneration into
 `Fin n → E`, `Module.Finite` of `M →ₗ[R] E` over the completion, and `IsNoetherian` of `M →ₗ[R] E`
@@ -166,20 +136,11 @@ theorem isArtinian_tfae (hι : IsInjectiveEnvelope ι) (M : Type w) [AddCommGrou
   tfae_have 1 → 2 := fun h ↦ by have := h; exact exists_injective_pi_of_isArtinian hι.injective
   tfae_have 2 → 1
   | ⟨n, j, hj⟩ => by have := hι.isArtinian; exact isArtinian_of_injective j hj
-  tfae_have 1 → 3 := fun h ↦ by have := h; exact hι.finite_adicCompletion_linearMap_of_isArtinian M
+  tfae_have 1 → 3 := fun h ↦ by have := h; exact hι.finite_adicCompletion_linearMap_of_isArtinian
   tfae_have 3 → 4 := fun h ↦ by have := h; infer_instance
   tfae_have 4 → 3 := fun h ↦ by have := h; exact Module.finite_def.mpr (IsNoetherian.noetherian ⊤)
   tfae_have 3 → 1 := fun h ↦ hι.isArtinian_of_finite_adicCompletion_linearMap h
   tfae_finish
-
-/-- Over a Noetherian local ring `R`, `M →ₗ[R] E` is finitely generated over
-`AdicCompletion (maximalIdeal R) R` if and only if `M` is Artinian over `R`. -/
-theorem finite_adicCompletion_linearMap_iff_isArtinian (hι : IsInjectiveEnvelope ι) {M : Type w}
-    [AddCommGroup M] [Module R M] :
-    (let _ := AdicCompletion.torsionModule hι.mem_primaryComponent;
-      Module.Finite (_root_.AdicCompletion (maximalIdeal R) R) (M →ₗ[R] E)) ↔
-      IsArtinian R M :=
-  (hι.isArtinian_tfae M).out 3 1
 
 /-- Over a Noetherian local ring `R`, `M →ₗ[R] E` is Noetherian over
 `AdicCompletion (maximalIdeal R) R` if and only if `M` is Artinian over `R`. -/
@@ -196,6 +157,14 @@ theorem exists_injective_pi_iff_isArtinian (hι : IsInjectiveEnvelope ι) {M : T
     [AddCommGroup M] [Module R M] :
     (∃ (n : ℕ) (j : M →ₗ[R] (Fin n → E)), Function.Injective j) ↔ IsArtinian R M :=
   (hι.isArtinian_tfae M).out 2 1
+
+/-- Over a Noetherian local ring `R`, the Matlis dual `M →ₗ[R] E` of an arbitrary
+`R`-module `M` is Artinian over `R` if and only if `M` is Noetherian over `R`. -/
+theorem isArtinian_linearMap_iff_isNoetherian (hι : IsInjectiveEnvelope ι) {M : Type w}
+    [AddCommGroup M] [Module R M] :
+    IsArtinian R (M →ₗ[R] E) ↔ IsNoetherian R M := by
+  rw [← hι.finite_iff_isArtinian_linearMap M]
+  exact ⟨fun _ ↦ inferInstance, fun h ↦ Module.finite_def.mpr (h.noetherian ⊤)⟩
 
 section Complete
 
@@ -215,7 +184,7 @@ theorem finite_linearMap_iff_isArtinian (hι : IsInjectiveEnvelope ι) {M : Type
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun r f ↦ (algebraMap_smul Rhat r f).symm }
   rw [idSemilin.finite_iff_of_bijective Function.bijective_id]
-  exact hι.finite_adicCompletion_linearMap_iff_isArtinian
+  exact hι.isArtinian_iff_finite_adicCompletion_linearMap.symm
 
 /-- Over a complete Noetherian local ring `R`, the Matlis dual `M →ₗ[R] E` of an arbitrary
 `R`-module `M` is Noetherian over `R` if and only if `M` is Artinian over `R`. -/
@@ -224,32 +193,6 @@ theorem isNoetherian_linearMap_iff_isArtinian (hι : IsInjectiveEnvelope ι) {M 
     IsNoetherian R (M →ₗ[R] E) ↔ IsArtinian R M := by
   rw [← hι.finite_linearMap_iff_isArtinian]
   exact ⟨fun h ↦ Module.finite_def.mpr (h.noetherian ⊤), fun _ ↦ inferInstance⟩
-
-/-- Over a complete Noetherian local ring `R`, the Matlis dual `M →ₗ[R] E` of an arbitrary
-`R`-module `M` is Artinian over `R` if and only if `M` is finitely generated over `R`. -/
-theorem isArtinian_linearMap_iff_finite (hι : IsInjectiveEnvelope ι) {M : Type w} [AddCommGroup M]
-    [Module R M] :
-    IsArtinian R (M →ₗ[R] E) ↔ Module.Finite R M := by
-  constructor
-  · intro hArt
-    have := hι.moduleInjective
-    have : Module.Finite R ((M →ₗ[R] E) →ₗ[R] E) := hι.finite_linearMap_iff_isArtinian.mpr hArt
-    have hinj : Function.Injective (LinearMap.applyₗ : M →ₗ[R] (M →ₗ[R] E) →ₗ[R] E) :=
-      injective_applyₗ_of_injective hι.injective
-    have hNoethM : IsNoetherian R M :=
-      isNoetherian_of_ker_bot (LinearMap.applyₗ : M →ₗ[R] (M →ₗ[R] E) →ₗ[R] E)
-        (LinearMap.ker_eq_bot.mpr hinj)
-    exact Module.finite_def.mpr (hNoethM.noetherian ⊤)
-  · intro _
-    exact hι.isArtinian_linearMap_of_finite M
-
-/-- Over a complete Noetherian local ring `R`, the Matlis dual `M →ₗ[R] E` of an arbitrary
-`R`-module `M` is Artinian over `R` if and only if `M` is Noetherian over `R`. -/
-theorem isArtinian_linearMap_iff_isNoetherian (hι : IsInjectiveEnvelope ι) {M : Type w}
-    [AddCommGroup M] [Module R M] :
-    IsArtinian R (M →ₗ[R] E) ↔ IsNoetherian R M := by
-  rw [hι.isArtinian_linearMap_iff_finite]
-  exact ⟨fun _ ↦ inferInstance, fun h ↦ Module.finite_def.mpr (h.noetherian ⊤)⟩
 
 end Complete
 
@@ -260,80 +203,8 @@ end ArtinianDual
 section CompletionBiduality
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-  {E : Type v} [AddCommGroup E] [Module R E]
+  {E : Type v} [AddCommGroup E] [Module R E] [Small.{v} R]
   {ι : ResidueField R →ₗ[R] E}
-
-/-- For a finitely generated `R`-module `N` over a Noetherian local ring `R`, restriction of
-scalars identifies completion-linear maps `(N →ₗ[R] E) →ₗ[AdicCompletion (maximalIdeal R) R] E`
-with `R`-linear maps `(N →ₗ[R] E) →ₗ[R] E`. -/
-def adicCompletionLinearMapEquivDoubleDual (hι : IsInjectiveEnvelope ι) (N : Type w)
-    [AddCommGroup N] [Module R N] [Module.Finite R N] :
-    let _ := AdicCompletion.torsionModule hι.mem_primaryComponent
-    ((N →ₗ[R] E) →ₗ[_root_.AdicCompletion (maximalIdeal R) R] E) ≃ₗ[
-      _root_.AdicCompletion (maximalIdeal R) R] ((N →ₗ[R] E) →ₗ[R] E) :=
-  let _ := AdicCompletion.torsionModule hι.mem_primaryComponent
-  let Rhat := _root_.AdicCompletion (maximalIdeal R) R
-  have hHom (f : N →ₗ[R] E) : f ∈ (maximalIdeal R).primaryComponent (N →ₗ[R] E) :=
-    let ⟨n, hn⟩ := (maximalIdeal R).exists_forall_mem_torsionBySet_pow_of_mem_primaryComponent f
-      fun x ↦ hι.mem_primaryComponent (f x)
-    ((maximalIdeal R).primaryComponent_mem (N →ₗ[R] E) f).mpr ⟨n,
-      (Submodule.mem_torsionBySet_iff _ _).mpr fun ⟨s, hs⟩ ↦
-        LinearMap.ext fun x ↦ (Submodule.mem_torsionBySet_iff _ _).mp (hn x) ⟨s, hs⟩⟩
-  have hsmul (a : Rhat) (f : N →ₗ[R] E) :
-      (let _ := (AdicCompletion.torsionModule hHom).toSMul; a • f) = a • f := by
-    obtain ⟨n, hf⟩ := ((maximalIdeal R).primaryComponent_mem (N →ₗ[R] E) f).mp (hHom f)
-    obtain ⟨r, hr⟩ :=
-      Ideal.Quotient.mk_surjective (_root_.AdicCompletion.evalₐ (maximalIdeal R) n a)
-    refine (a.torsion_smul_eq hHom f r hf hr.symm).trans (LinearMap.ext fun x ↦
-      (a.torsion_smul_eq hι.mem_primaryComponent (f x) r ?_ hr.symm).symm)
-    exact (Submodule.mem_torsionBySet_iff _ _).mpr fun s ↦
-      LinearMap.congr_fun ((Submodule.mem_torsionBySet_iff _ _).mp hf s) x
-  have hΦsmul (Φ : (N →ₗ[R] E) →ₗ[R] E) (a : Rhat) (f : N →ₗ[R] E) : Φ (a • f) = a • Φ f := by
-    let _ : Module Rhat (N →ₗ[R] E) := AdicCompletion.torsionModule hHom
-    let ψ : (N →ₗ[R] E) →ₗ[Rhat] E :=
-      (AdicCompletion.torsionRestrictScalarsLinearEquiv hHom hι.mem_primaryComponent).symm Φ
-    have hψ (g : N →ₗ[R] E) : ψ g = Φ g :=
-      AdicCompletion.torsionRestrictScalarsLinearEquiv_symm_apply hHom hι.mem_primaryComponent Φ g
-    rw [← hψ, ← hψ, ← hsmul a f]
-    exact ψ.map_smul a f
-  { toFun := fun Φ ↦ Φ.restrictScalars R
-    map_add' := fun _ _ ↦ rfl
-    map_smul' := fun _ _ ↦ rfl
-    invFun := fun Φ ↦
-      { toFun := Φ
-        map_add' := Φ.map_add
-        map_smul' := hΦsmul Φ }
-    left_inv := fun _ ↦ LinearMap.ext fun _ ↦ rfl
-    right_inv := fun _ ↦ LinearMap.ext fun _ ↦ rfl }
-
-/-- Explicit characterization of `adicCompletionLinearMapEquivDoubleDual` as restriction of
-scalars. -/
-theorem adicCompletionLinearMapEquivDoubleDual_def (hι : IsInjectiveEnvelope ι) (N : Type w)
-    [AddCommGroup N] [Module R N] [Module.Finite R N]
-    (Φ : let _ := AdicCompletion.torsionModule hι.mem_primaryComponent
-      (N →ₗ[R] E) →ₗ[_root_.AdicCompletion (maximalIdeal R) R] E) :
-    let _ := AdicCompletion.torsionModule hι.mem_primaryComponent
-    hι.adicCompletionLinearMapEquivDoubleDual N Φ = Φ.restrictScalars R := by rfl
-
-/-- Forward evaluation of `adicCompletionLinearMapEquivDoubleDual` preserves underlying function
-values on `N →ₗ[R] E`. -/
-@[simp, grind =]
-theorem adicCompletionLinearMapEquivDoubleDual_apply (hι : IsInjectiveEnvelope ι) (N : Type w)
-    [AddCommGroup N] [Module R N] [Module.Finite R N]
-    (Φ : let _ := AdicCompletion.torsionModule hι.mem_primaryComponent
-      (N →ₗ[R] E) →ₗ[_root_.AdicCompletion (maximalIdeal R) R] E)
-    (f : N →ₗ[R] E) :
-    hι.adicCompletionLinearMapEquivDoubleDual N Φ f = Φ f := by rfl
-
-/-- Inverse evaluation of `adicCompletionLinearMapEquivDoubleDual` preserves underlying function
-values on `N →ₗ[R] E`. -/
-@[simp, grind =]
-theorem adicCompletionLinearMapEquivDoubleDual_symm_apply (hι : IsInjectiveEnvelope ι)
-    (N : Type w) [AddCommGroup N] [Module R N] [Module.Finite R N] (Φ : (N →ₗ[R] E) →ₗ[R] E)
-    (f : N →ₗ[R] E) :
-    (hι.adicCompletionLinearMapEquivDoubleDual N).symm Φ f = Φ f := by rfl
-
-variable [Small.{v} R]
 
 /-- **Completion-biduality for finitely generated modules over any Noetherian local ring.**
 For a finitely generated `R`-module `N` over a (not necessarily complete) Noetherian local ring `R`
@@ -347,12 +218,21 @@ def adicCompletionEquivDoubleDual (hι : IsInjectiveEnvelope ι) (N : Type w) [A
   let _ := AdicCompletion.torsionModule hι.mem_primaryComponent
   let Rhat := _root_.AdicCompletion (maximalIdeal R) R
   let Nhat := _root_.AdicCompletion (maximalIdeal R) N
+  have hHom (f : N →ₗ[R] E) : f ∈ (maximalIdeal R).primaryComponent (N →ₗ[R] E) :=
+    let ⟨n, hn⟩ := (maximalIdeal R).exists_forall_mem_torsionBySet_pow_of_mem_primaryComponent f
+      fun x ↦ hι.mem_primaryComponent (f x)
+    ((maximalIdeal R).primaryComponent_mem (N →ₗ[R] E) f).mpr ⟨n,
+      (Submodule.mem_torsionBySet_iff _ _).mpr fun ⟨s, hs⟩ ↦
+        LinearMap.ext fun x ↦ (Submodule.mem_torsionBySet_iff _ _).mp (hn x) ⟨s, hs⟩⟩
   let eEval : Nhat ≃ₗ[Rhat] ((Nhat →ₗ[Rhat] E) →ₗ[Rhat] E) :=
     hι.isInjectiveEnvelope_adicCompletionResidueFieldMap.evalEquivOfFinite Nhat
   let eLift : ((Nhat →ₗ[Rhat] E) →ₗ[Rhat] E) ≃ₗ[Rhat] ((N →ₗ[R] E) →ₗ[Rhat] E) :=
     (AdicCompletion.torsionLiftEquiv (N := N) hι.mem_primaryComponent).symm.arrowCongr
       (LinearEquiv.refl Rhat E)
-  eEval.trans (eLift.trans (hι.adicCompletionLinearMapEquivDoubleDual N))
+  let eRes : ((N →ₗ[R] E) →ₗ[Rhat] E) ≃ₗ[Rhat] ((N →ₗ[R] E) →ₗ[R] E) :=
+    AdicCompletion.restrictScalarsEquivOfPrimaryComponent
+      (maximalIdeal R).fg_of_isNoetherianRing hHom
+  eEval.trans (eLift.trans eRes)
 
 /-- Explicit evaluation formula for `adicCompletionEquivDoubleDual` on arbitrary elements of the
 completion via `TauCeti.AdicCompletion.torsionLiftEquiv`. -/
@@ -394,7 +274,7 @@ theorem bijective_applyₗ_iff_bijective_of (hι : IsInjectiveEnvelope ι) (N : 
       Function.Bijective (_root_.AdicCompletion.of (maximalIdeal R) N) := by
   let _ := AdicCompletion.torsionModule hι.mem_primaryComponent
   rw [← hι.comp_of_adicCompletionEquivDoubleDual N, LinearMap.coe_comp,
-    LinearMap.coe_restrictScalars, LinearEquiv.coe_coe]
+    LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap]
   exact (hι.adicCompletionEquivDoubleDual N).bijective.of_comp_iff' _
 
 /-- For a finitely generated module `N` over a Noetherian local ring `R`, the canonical evaluation

@@ -29,6 +29,12 @@ Banach spaces:
    `ProbabilityTheory.hasDerivAt_expectation_lyapunov_single`).
 
 All results hold under the standard Lean axioms.
+
+## References
+
+* Marc Weber, John Paul Strachan, Christian Ebenbauer, *A Poisson Jump-driven SDE Approach to
+  Distributed Gradient Descent with Sparse Communication*, arXiv:2511.06379 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +114,15 @@ private lemma abs_add_jump_sub_le_sq {E : Type*} [NormedAddCommGroup E]
     _ ≤ (KV : ℝ) * (1 + ‖x + gk x‖ ^ 2) + (KV : ℝ) * (1 + ‖x‖ ^ 2) :=
         add_le_add (hV_quad _) (hV_quad _)
     _ ≤ (KV : ℝ) * (2 + 2 * (1 + (Lg : ℝ) + (Bg : ℝ)) ^ 2) * (1 + ‖x‖ ^ 2) := by
-        have hKV : 0 ≤ (KV : ℝ) := KV.2; nlinarith only [hsq, hKV, sq_nonneg ‖x‖]
+        have hKV : 0 ≤ (KV : ℝ) := KV.val_nonneg; nlinarith only [hsq, hKV, sq_nonneg ‖x‖]
+
+private lemma continuous_time_of_uncurry {E : Type*} [TopologicalSpace E] {f : ℝ → E → E}
+    (hf : Continuous (Function.uncurry f)) (x : E) : Continuous (fun s ↦ f s x) :=
+  hf.comp (continuous_id.prodMk continuous_const)
+
+private lemma lipschitzWith_of_norm_sub_le {E : Type*} [NormedAddCommGroup E] {f : ℝ → E → E}
+    {L : ℝ≥0} (hf : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖) (t : ℝ) : LipschitzWith L (f t) :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by simpa only [dist_eq_norm] using hf t x y
 
 private lemma tendsto_integral_A0_div_right {Ω E κ : Type*} {mΩ : MeasurableSpace Ω}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
@@ -127,6 +141,8 @@ private lemma tendsto_integral_A0_div_right {Ω E κ : Type*} {mΩ : MeasurableS
       (𝓝[Set.Ioi 0] 0) (𝓝 (∫ ω, fderiv ℝ V (X t ω) (f (t : ℝ) (X t ω)) ∂P)) := by
   classical
   let X := multiPoissonJumpSDEFlow f g N t₀ x₀
+  have hfc := continuous_time_of_uncurry hf_cont
+  have hflip := lipschitzWith_of_norm_sub_le hf_lip
   obtain ⟨Y, hY_meas, hY_ae⟩ :=
     exists_filtered_measurable_flow_ae_eq hf_cont hf_lip hf_zero hg_cont hN t₀ x₀ ht₀t
   have hY_asm : AEStronglyMeasurable Y P :=
@@ -136,9 +152,11 @@ private lemma tendsto_integral_A0_div_right {Ω E κ : Type*} {mΩ : MeasurableS
     (integrable_one_add_norm_sq_flow hf_cont hf_lip hf_zero hg_cont hg_lip hg_zero hN
       t₀ x₀ t).congr (by filter_upwards [hY_ae] with ω hω; rw [hω])
   let H : ℝ → E → ℝ := fun u x ↦
-    fderiv ℝ V (timeDepODEFlow f (t : ℝ) x u) (f u (timeDepODEFlow f (t : ℝ) x u))
-  have hode_cont : Continuous (fun p : ℝ × E ↦ timeDepODEFlow f (t : ℝ) p.2 p.1) :=
-    (continuous_timeDepODEFlow hf_cont hf_lip hf_zero).comp
+    fderiv ℝ V (ODE.nonautonomousSolution f hfc hflip (t : ℝ) x u)
+      (f u (ODE.nonautonomousSolution f hfc hflip (t : ℝ) x u))
+  have hode_cont :
+      Continuous (fun p : ℝ × E ↦ ODE.nonautonomousSolution f hfc hflip (t : ℝ) p.2 p.1) :=
+    (ODE.continuous_nonautonomousSolution f hfc hflip).comp
       (continuous_const.prodMk (continuous_snd.prodMk continuous_fst))
   have hH_cont : Continuous (Function.uncurry H) :=
     ((hV.continuous_fderiv (by decide)).comp hode_cont).clm_apply
@@ -148,13 +166,13 @@ private lemma tendsto_integral_A0_div_right {Ω E κ : Type*} {mΩ : MeasurableS
   have hCy_ge1 : 1 ≤ Cy := one_le_mul_of_one_le_of_one_le
     (by linarith [NNReal.coe_nonneg Bf]) (Real.one_le_exp (NNReal.coe_nonneg Lf))
   have hH_bnd : ∀ u ∈ Set.Icc (t : ℝ) ((t : ℝ) + 1), ∀ x : E, |H u x| ≤ CH * (1 + ‖x‖ ^ 2) := by
-    intro u hu x; let y := timeDepODEFlow f (t : ℝ) x u
+    intro u hu x; let y := ODE.nonautonomousSolution f hfc hflip (t : ℝ) x u
     have hu_abs : |u - (t : ℝ)| ≤ 1 := by
       rw [abs_of_nonneg (sub_nonneg.mpr hu.1)]; linarith [hu.2]
     have h2 : ‖x‖ + (Bf : ℝ) * |u - (t : ℝ)| ≤ (1 + (Bf : ℝ)) * (1 + ‖x‖) := by
       nlinarith only [hu_abs, NNReal.coe_nonneg Bf, norm_nonneg x]
     have hy_norm : ‖y‖ ≤ Cy * (1 + ‖x‖) :=
-      (norm_timeDepODEFlow_le_abs hf_cont hf_lip hf_zero (t : ℝ) u x).trans
+      (norm_nonautonomousSolution_le hfc hflip hf_zero (t : ℝ) u x).trans
         ((mul_le_mul h2 (Real.exp_le_exp.mpr (mul_le_of_le_one_right (NNReal.coe_nonneg Lf)
           hu_abs)) (Real.exp_pos _).le (by positivity)).trans_eq (by dsimp [Cy]; ring))
     have hgrad : |H u x| ≤ (KD : ℝ) * (1 + ‖y‖) * ((Lf : ℝ) * ‖y‖ + (Bf : ℝ)) := by
@@ -168,7 +186,7 @@ private lemma tendsto_integral_A0_div_right {Ω E κ : Type*} {mΩ : MeasurableS
         ((mul_le_mul_of_nonneg_left (one_add_sq_le ‖x‖) (by positivity)).trans_eq (by ring))
     calc |H u x| ≤ (KD : ℝ) * (1 + ‖y‖) * (((Lf : ℝ) + (Bf : ℝ) + 1) * (1 + ‖y‖)) :=
           hgrad.trans (mul_le_mul_of_nonneg_left
-            (linear_mul_add_le Lf.2 Bf.2 (norm_nonneg y)) (by positivity))
+            (linear_mul_add_le Lf.val_nonneg Bf.val_nonneg (norm_nonneg y)) (by positivity))
       _ = (KD : ℝ) * ((Lf : ℝ) + (Bf : ℝ) + 1) * (1 + ‖y‖) ^ 2 := by ring
       _ ≤ CH * (1 + ‖x‖ ^ 2) :=
           (mul_le_mul_of_nonneg_left hsq (by positivity)).trans_eq (by dsimp [CH]; ring)
@@ -177,18 +195,21 @@ private lemma tendsto_integral_A0_div_right {Ω E κ : Type*} {mΩ : MeasurableS
     by linarith [hH_bnd u ⟨hu.1, hu.2.trans (by linarith [hh.2])⟩ x,
       hH_bnd (t : ℝ) ⟨le_rfl, by linarith⟩ x]
   have hode_diff_quo : ∀ h > (0 : ℝ), h ≤ 1 → ∀ x : E,
-      |h⁻¹ * (V (timeDepODEFlow f (t : ℝ) x ((t : ℝ) + h)) - V x) - H (t : ℝ) x| ≤
+      |h⁻¹ * (V (ODE.nonautonomousSolution f hfc hflip (t : ℝ) x ((t : ℝ) + h)) - V x) -
+          H (t : ℝ) x| ≤
         rightOscModulus H (t : ℝ) ((t : ℝ) + h) x := by
     intro h hh hh1 x
     have hint_c : IntervalIntegrable (fun u ↦ H u x) volume (t : ℝ) ((t : ℝ) + h) :=
       (hH_cont.comp (continuous_id.prodMk continuous_const)).intervalIntegrable _ _
     have hftc : ∫ u in (t : ℝ)..((t : ℝ) + h), H u x =
-        V (timeDepODEFlow f (t : ℝ) x ((t : ℝ) + h)) - V x := by
-      simpa [H, Function.comp_def, timeDepODEFlow_self] using
+        V (ODE.nonautonomousSolution f hfc hflip (t : ℝ) x ((t : ℝ) + h)) - V x := by
+      simpa [H, Function.comp_def, ODE.nonautonomousSolution_self] using
         intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ ↦
           ((hV.differentiable (by decide) _).hasFDerivAt).comp_hasDerivAt u
-            (hasDerivAt_timeDepODEFlow hf_cont hf_lip hf_zero (t : ℝ) x u)) hint_c
-    have hsub_int : h⁻¹ * (V (timeDepODEFlow f (t : ℝ) x ((t : ℝ) + h)) - V x) - H (t : ℝ) x =
+            (ODE.hasDerivAt_nonautonomousSolution f hfc hflip (t : ℝ) x u)) hint_c
+    have hsub_int :
+        h⁻¹ * (V (ODE.nonautonomousSolution f hfc hflip (t : ℝ) x ((t : ℝ) + h)) - V x) -
+          H (t : ℝ) x =
         h⁻¹ * ∫ u in (t : ℝ)..((t : ℝ) + h), (H u x - H (t : ℝ) x) := by
       rw [← hftc, intervalIntegral.integral_sub hint_c intervalIntegrable_const,
         intervalIntegral.integral_const, smul_eq_mul, add_sub_cancel_left]
@@ -204,7 +225,7 @@ private lemma tendsto_integral_A0_div_right {Ω E κ : Type*} {mΩ : MeasurableS
     exact (mul_le_mul_of_nonneg_left hint_le (inv_pos.mpr hh).le).trans_eq
       (by field_simp [ne_of_gt hh])
   let F_ode : ℝ → Ω → ℝ := fun h ω ↦
-    h⁻¹ * (V (timeDepODEFlow f (t : ℝ) (Y ω) ((t : ℝ) + h)) - V (Y ω))
+    h⁻¹ * (V (ODE.nonautonomousSolution f hfc hflip (t : ℝ) (Y ω) ((t : ℝ) + h)) - V (Y ω))
   have htend_ode : Tendsto (fun h : ℝ ↦ ∫ ω, F_ode h ω ∂P) (𝓝[Set.Ioi 0] 0)
       (𝓝 (∫ ω, H (t : ℝ) (Y ω) ∂P)) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun ω ↦ 3 * CH * (1 + ‖Y ω‖ ^ 2))
@@ -244,19 +265,21 @@ private lemma tendsto_integral_A0_div_right {Ω E κ : Type*} {mΩ : MeasurableS
     have hA0_mΔ : MeasurableSet[MeasurableSpace.comap (fun ω (k : κ) ↦ N k s ω - N k t ω)
         inferInstance] A0 := (measurable_incr_sum N t s) (measurableSet_singleton 0)
     have hA0_ae : ∀ᵐ ω ∂P, ω ∈ A0 →
-        (V (X s ω) - V (X t ω)) = V (timeDepODEFlow f (t : ℝ) (Y ω) (s : ℝ)) - V (Y ω) := by
+        (V (X s ω) - V (X t ω)) =
+          V (ODE.nonautonomousSolution f hfc hflip (t : ℝ) (Y ω) (s : ℝ)) - V (Y ω) := by
       filter_upwards [ae_isSimpleDisjointCounting hN, hY_ae] with ω hpath hY hωA
       have hcount : ∑ k : κ, N k s ω = ∑ k : κ, N k t ω := Finset.sum_congr rfl fun k _ ↦ by
         have h1 := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ Nat.zero_le _)).mp hωA k
           (Finset.mem_univ k)
         have hle : N k t ω ≤ N k s ω := ((isSimpleDisjointCounting_iff _).mp hpath).2.1 k hts
         omega
-      have hXs : X s ω = timeDepODEFlow f (t : ℝ) (Y ω) (s : ℝ) := by
-        dsimp [X]; rw [← multiPoissonJumpSDEFlow_trans hf_cont hf_lip hf_zero g N hpath ht₀t hts
-          x₀, multiPoissonJumpSDEFlow_eq_of_count_eq f g N hts _ hcount, ← hY]
+      have hXs : X s ω = ODE.nonautonomousSolution f hfc hflip (t : ℝ) (Y ω) (s : ℝ) := by
+        dsimp [X]
+        rw [← multiPoissonJumpSDEFlow_trans hfc hflip g N hpath ht₀t hts x₀,
+          multiPoissonJumpSDEFlow_eq_of_count_eq hfc hflip g N hts _ hcount, ← hY]
       rw [hXs, hY]
     have hU_meas : Measurable[ℱ t]
-        (fun ω ↦ V (timeDepODEFlow f (t : ℝ) (Y ω) (s : ℝ)) - V (Y ω)) :=
+        (fun ω ↦ V (ODE.nonautonomousSolution f hfc hflip (t : ℝ) (Y ω) (s : ℝ)) - V (Y ω)) :=
       ((hV.continuous.comp (hode_cont.comp (continuous_const.prodMk continuous_id))).sub
         hV.continuous).measurable.comp hY_meas
     rw [setIntegral_congr_ae ((comap_incr_le hN t s) _ hA0_mΔ) hA0_ae,
@@ -264,7 +287,8 @@ private lemma tendsto_integral_A0_div_right {Ω E κ : Type*} {mΩ : MeasurableS
       measureReal_sum_sub_eq_zero hN hts, hs_coe, add_sub_cancel_left]
     dsimp [F_ode]; rw [integral_const_mul]; ring
   have hY_eq_X : ∫ ω, H (t : ℝ) (Y ω) ∂P = ∫ ω, fderiv ℝ V (X t ω) (f (t : ℝ) (X t ω)) ∂P :=
-    integral_congr_ae (hY_ae.mono fun ω hω ↦ by dsimp [H]; rw [hω, timeDepODEFlow_self])
+    integral_congr_ae (hY_ae.mono fun ω hω ↦ by
+      dsimp [H]; rw [hω, ODE.nonautonomousSolution_self])
   have hexp_1 : Tendsto (fun h : ℝ ↦ Real.exp (-((∑ k : κ, (r k : ℝ)) * h)))
       (𝓝[Set.Ioi 0] 0) (𝓝 1) := by simpa using tendsto_mul_exp_neg 1 (∑ k : κ, (r k : ℝ))
   simpa [hY_eq_X] using (hexp_1.mul htend_ode).congr' hgoal_eq.symm
@@ -400,12 +424,13 @@ private lemma tendsto_integral_A1_div_right {Ω E κ : Type*} {mΩ : MeasurableS
         have h1 := hωA.1; rw [Finset.sum_tsub_distrib _ (fun i _ ↦ hsub_sum i)] at h1
         have hle := Finset.sum_le_sum (s := Finset.univ) fun i _ ↦ hsub_sum i; omega
       have hk_eq : N k s ω = N k t ω + 1 := by have h1 := hωA.2; have hle := hsub_sum k; omega
+      have hfc := continuous_time_of_uncurry hf_cont
+      have hflip := lipschitzWith_of_norm_sub_le hf_lip
       have htrans : X s ω = multiPoissonJumpSDEFlow f g N t (Y ω) s ω := by
-        dsimp [X]; rw [← multiPoissonJumpSDEFlow_trans hf_cont hf_lip hf_zero g N hpath ht₀t
-          hts x₀, hY]
-      obtain ⟨τ, htτ, hτs, hsingle⟩ := multiPoissonJumpSDEFlow_eq_single_jump f g N hpath hts
-        (Y ω) k hsum_eq hk_eq
-      have hbnd := abs_single_jump_lyapunov_sub_le hf_cont hf_lip hf_zero (hg_cont k) (hg_lip k)
+        dsimp [X]; rw [← multiPoissonJumpSDEFlow_trans hfc hflip g N hpath ht₀t hts x₀, hY]
+      obtain ⟨τ, htτ, hτs, hsingle⟩ := multiPoissonJumpSDEFlow_eq_single_jump hfc hflip g N hpath
+        hts (Y ω) k hsum_eq hk_eq
+      have hbnd := abs_single_jump_lyapunov_sub_le hfc hflip hf_zero (hg_cont k) (hg_lip k)
         (hg_zero k) V hV hV_grad (NNReal.coe_le_coe.mpr htτ.le) (NNReal.coe_le_coe.mpr hτs)
         (by rw [hs_coe]; linarith [hh.2]) (Y ω)
       have heq_sub : V (X s ω) - V (X t ω) - U ω = V (X s ω) - V (Y ω + g k (t : ℝ) (Y ω)) := by
@@ -516,17 +541,18 @@ private lemma tendsto_integral_A2_div_right {Ω E κ : Type*} {mΩ : MeasurableS
       filter_upwards [ae_isSimpleDisjointCounting hN, hY_ae] with ω hpath hY
       have hm_path : ∀ k, Monotone (fun u ↦ N k u ω) :=
         ((isSimpleDisjointCounting_iff _).mp hpath).2.1
+      have hfc := continuous_time_of_uncurry hf_cont
+      have hflip := lipschitzWith_of_norm_sub_le hf_lip
       have htrans : X s ω = multiPoissonJumpSDEFlow f g N t (Y ω) s ω := by
-        dsimp [X]; rw [← multiPoissonJumpSDEFlow_trans hf_cont hf_lip hf_zero g N hpath ht₀t
-          hts x₀, hY]
-      have hnorm := norm_multiPoissonJumpSDEFlow_le hf_cont hf_lip hf_zero hg_lip hg_zero N
+        dsimp [X]; rw [← multiPoissonJumpSDEFlow_trans hfc hflip g N hpath ht₀t hts x₀, hY]
+      have hnorm := norm_multiPoissonJumpSDEFlow_le hfc hflip hf_zero hg_lip hg_zero N
         hts (Y ω) ω
       rw [← htrans, (Finset.sum_tsub_distrib _ (fun k _ ↦ hm_path k hts)).symm] at hnorm
       have hnorm' : ‖X s ω‖ ≤ M₁ * (1 + ‖Y ω‖) * b ^ (∑ k : κ, (N k s ω - N k t ω)) := by
         have h1 : (1 + ‖Y ω‖) * Real.exp (((Lf : ℝ) + (Bf : ℝ)) * ((s : ℝ) - (t : ℝ))) ≤
             M₁ * (1 + ‖Y ω‖) := by
           rw [mul_comm]; exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr
-            (mul_le_of_le_one_right (add_nonneg Lf.2 Bf.2)
+            (mul_le_of_le_one_right (add_nonneg Lf.val_nonneg Bf.val_nonneg)
               (by rw [hs_coe]; linarith [hh.2]))) (by positivity)
         linarith [hnorm.trans (mul_le_mul_of_nonneg_right h1 (pow_nonneg hb_pos.le _))]
       have hZ_eq : (b ^ (∑ k : κ, (N k s ω - N k t ω))) ^ 2 = Z ω := by
@@ -627,7 +653,8 @@ theorem hasDerivWithinAt_expectation_lyapunov {Ω E κ : Type*} {mΩ : Measurabl
             (norm_coeff_le hf_lip hf_zero (t : ℝ) (X t ω)) (norm_nonneg _) (by positivity))
           calc ‖fderiv ℝ V (X t ω) (f (t : ℝ) (X t ω))‖
               ≤ (KD : ℝ) * ((Lf : ℝ) + (Bf : ℝ) + 1) * (1 + ‖X t ω‖) ^ 2 :=
-                (h1.trans (mul_le_mul_of_nonneg_left (linear_mul_add_le Lf.2 Bf.2 (norm_nonneg _))
+                (h1.trans (mul_le_mul_of_nonneg_left
+                  (linear_mul_add_le Lf.val_nonneg Bf.val_nonneg (norm_nonneg _))
                   (by positivity))).trans_eq (by ring)
             _ ≤ 2 * (KD : ℝ) * ((Lf : ℝ) + (Bf : ℝ) + 1) * (1 + ‖X t ω‖ ^ 2) :=
                 (mul_le_mul_of_nonneg_left (one_add_sq_le ‖X t ω‖)

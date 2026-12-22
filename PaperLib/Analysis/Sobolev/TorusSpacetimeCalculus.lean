@@ -56,6 +56,12 @@ on `ℝ × UnitAddCircle`, reusing `VerticalOscillation.circleDeriv 1` for spati
 * `UnitAddCircle.hasDerivAt_integral`, `UnitAddCircle.continuousOn_integral`,
   `UnitAddCircle.spaceDeriv_timeDeriv_cos_witness`: parametric differentiation/continuity under the
   circle integral and active cosine–exponential mixed-partial witness.
+
+## References
+
+* Young-Pil Choi, Dong-ha Kim, Dowan Koo, Eitan Tadmor, *Large-time behavior of pressureless
+  Euler--Poisson equations with background states*, arXiv:2506.07812 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -329,10 +335,10 @@ theorem continuousOn_torusLInfNorm {F : ℝ → UnitAddCircle → ℝ} {s : Set 
     (hF : ContinuousOn (spaceTimeLift F) (s ×ˢ univ)) :
     ContinuousOn (fun t ↦ torusLInfNorm (F t)) s := by
   have hF_quot := continuousOn_of_continuousOn_spaceTimeLift hF
-  have hcont_sub : Continuous fun p : s × UnitAddCircle ↦ |F p.1.1 p.2| :=
+  have hcont_sub : Continuous fun p : s × UnitAddCircle ↦ |F p.1.val p.2| :=
     ((continuousOn_iff_continuous_domRestrict.1 hF_quot).comp
-      (Continuous.subtype_mk ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
-        fun p ↦ ⟨p.1.2, mem_univ p.2⟩)).abs
+      (Continuous.subtype_mk ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+        fun p ↦ ⟨p.1.property, mem_univ p.2⟩)).abs
   have hcongr : EqOn (fun t ↦ torusLInfNorm (F t))
       (fun t ↦ sSup (Set.range fun x : UnitAddCircle ↦ |F t x|)) s := fun t ht ↦ by
     have hFt : Continuous (F t) := by

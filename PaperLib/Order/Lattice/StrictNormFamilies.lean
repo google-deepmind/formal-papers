@@ -78,6 +78,9 @@ standard Lean axioms.
 - J. Aczél and C. Alsina, *Characterizations of some classes of quasilinear functions with
   applications to triangular norms and to synthesizing judgements*, Aequationes Mathematicae
   **25** (1982), 313--315, `doi:10.1007/bf02189626`.
+* Lantian Liu, Xinxing Wu, Guanrong Chen, *Picture Fuzzy Interactional Bonferroni Mean Operators
+  via Strict Triangular Norms and Applications to Multi-Criteria Decision Making*,
+  arXiv:2301.01192 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -138,8 +141,8 @@ private lemma isStrictGenerator_of_realFun {τ : unitInterval → ℝ≥0∞} {�
       exact ENNReal.ofReal_lt_top
     · rw [hpos hx, hpos hy]
       have hx_pos : 0 < φ (x : ℝ) := by
-        simpa [h1] using hanti hx (lt_of_lt_of_le hxy y.2.2) le_rfl
-      exact (ENNReal.ofReal_lt_ofReal_iff hx_pos).mpr (hanti hx hxy y.2.2)
+        simpa [h1] using hanti hx (lt_of_lt_of_le hxy y.property.2) le_rfl
+      exact (ENNReal.ofReal_lt_ofReal_iff hx_pos).mpr (hanti hx hxy y.property.2)
   · rw [continuous_iff_continuousAt]
     intro x
     rcases eq_or_lt_of_le (unitInterval.nonneg x) with hx0 | hx
@@ -149,7 +152,7 @@ private lemma isStrictGenerator_of_realFun {τ : unitInterval → ℝ≥0∞} {�
       have hreal : ∀ᶠ r : ℝ in 𝓝 (0 : ℝ), 0 < r → (M : ℝ) < φ r :=
         eventually_nhdsWithin_iff.mp (tendsto_def.mp htend _ (Ioi_mem_atTop (M : ℝ)))
       have hsub_cont : ContinuousAt (Subtype.val : unitInterval → ℝ) (0 : unitInterval) :=
-        continuous_subtype_val.continuousAt
+        continuous_subtypeVal.continuousAt
       have hev : ∀ᶠ y : unitInterval in 𝓝 (0 : unitInterval),
           0 < (y : ℝ) → (M : ℝ) < φ (y : ℝ) :=
         hsub_cont.eventually hreal
@@ -163,7 +166,7 @@ private lemma isStrictGenerator_of_realFun {τ : unitInterval → ℝ≥0∞} {�
           (lt_of_le_of_lt (NNReal.coe_nonneg M) hM)).mpr hM
     · have hcont_aux : ContinuousAt (fun y : unitInterval ↦ ENNReal.ofReal (φ (y : ℝ))) x :=
         ENNReal.continuous_ofReal.continuousAt.comp
-          ((hcont (x : ℝ) ⟨hx, x.2.2⟩).comp continuous_subtype_val.continuousAt)
+          ((hcont (x : ℝ) ⟨hx, x.property.2⟩).comp continuous_subtypeVal.continuousAt)
       refine hcont_aux.congr ?_
       filter_upwards [Ioi_mem_nhds (show (0 : unitInterval) < x from hx)] with y hy
       exact (hpos hy).symm
@@ -353,8 +356,8 @@ $T_\gamma^{\mathrm{SS}}(x, y) = (x^\gamma + y^\gamma - 1)^{1/\gamma}$. -/
 theorem coe_schweizerSklar_of_pos {γ : ℝ} (hγ : γ < 0) {x y : unitInterval}
     (hx : 0 < x) (hy : 0 < y) :
     (schweizerSklar γ hγ x y : ℝ) = ((x : ℝ) ^ γ + (y : ℝ) ^ γ - 1) ^ (1 / γ) := by
-  have hrx : 0 ≤ (1 - (x : ℝ) ^ γ) / γ := schweizerSklar_real_nonneg hγ hx x.2.2
-  have hry : 0 ≤ (1 - (y : ℝ) ^ γ) / γ := schweizerSklar_real_nonneg hγ hy y.2.2
+  have hrx : 0 ≤ (1 - (x : ℝ) ^ γ) / γ := schweizerSklar_real_nonneg hγ hx x.property.2
+  have hry : 0 ≤ (1 - (y : ℝ) ^ γ) / γ := schweizerSklar_real_nonneg hγ hy y.property.2
   rw [schweizerSklar_def,
     coe_eq_of_eq_strictGenInv (isStrictGenerator_schweizerSklarGenerator hγ) hrx hry
       (schweizerSklarGenerator_of_pos γ hx) (schweizerSklarGenerator_of_pos γ hy),
@@ -504,8 +507,8 @@ theorem coe_hamacherParam_of_pos {γ : ℝ} (hγ : 0 < γ) {x y : unitInterval}
       (x : ℝ) * (y : ℝ) / (γ + (1 - γ) * ((x : ℝ) + (y : ℝ) - (x : ℝ) * (y : ℝ))) := by
   have hx0 : (0 : ℝ) < x := hx
   have hy0 : (0 : ℝ) < y := hy
-  have hax : 1 ≤ γ / (x : ℝ) + 1 - γ := one_le_hamacherArg hγ hx0 x.2.2
-  have hay : 1 ≤ γ / (y : ℝ) + 1 - γ := one_le_hamacherArg hγ hy0 y.2.2
+  have hax : 1 ≤ γ / (x : ℝ) + 1 - γ := one_le_hamacherArg hγ hx0 x.property.2
+  have hay : 1 ≤ γ / (y : ℝ) + 1 - γ := one_le_hamacherArg hγ hy0 y.property.2
   have hrx : 0 ≤ Real.log (γ / (x : ℝ) + 1 - γ) := Real.log_nonneg hax
   have hry : 0 ≤ Real.log (γ / (y : ℝ) + 1 - γ) := Real.log_nonneg hay
   rw [hamacherParam_def,
@@ -758,8 +761,8 @@ theorem coe_frank_of_pos {γ : ℝ} (hγ0 : 0 < γ) (hγ1 : γ ≠ 1) {x y : uni
       Real.logb γ (1 + ((γ ^ (x : ℝ) - 1) * (γ ^ (y : ℝ) - 1)) / (γ - 1)) := by
   have hx0 : (0 : ℝ) < x := hx
   have hy0 : (0 : ℝ) < y := hy
-  have hax : 1 ≤ (γ - 1) / (γ ^ (x : ℝ) - 1) := one_le_frankArg hγ0 hγ1 hx0 x.2.2
-  have hay : 1 ≤ (γ - 1) / (γ ^ (y : ℝ) - 1) := one_le_frankArg hγ0 hγ1 hy0 y.2.2
+  have hax : 1 ≤ (γ - 1) / (γ ^ (x : ℝ) - 1) := one_le_frankArg hγ0 hγ1 hx0 x.property.2
+  have hay : 1 ≤ (γ - 1) / (γ ^ (y : ℝ) - 1) := one_le_frankArg hγ0 hγ1 hy0 y.property.2
   have hrx : 0 ≤ Real.log ((γ - 1) / (γ ^ (x : ℝ) - 1)) := Real.log_nonneg hax
   have hry : 0 ≤ Real.log ((γ - 1) / (γ ^ (y : ℝ) - 1)) := Real.log_nonneg hay
   rw [frank_def,
@@ -901,9 +904,9 @@ theorem coe_dombi_of_pos {γ : ℝ} (hγ : 0 < γ) {x y : unitInterval} (hx : 0 
       1 / (1 + (((1 - (x : ℝ)) / (x : ℝ)) ^ γ +
         ((1 - (y : ℝ)) / (y : ℝ)) ^ γ) ^ (1 / γ)) := by
   have hrx : 0 ≤ ((1 - (x : ℝ)) / (x : ℝ)) ^ γ :=
-    Real.rpow_nonneg (div_nonneg (sub_nonneg.mpr x.2.2) (le_of_lt hx)) _
+    Real.rpow_nonneg (div_nonneg (sub_nonneg.mpr x.property.2) (le_of_lt hx)) _
   have hry : 0 ≤ ((1 - (y : ℝ)) / (y : ℝ)) ^ γ :=
-    Real.rpow_nonneg (div_nonneg (sub_nonneg.mpr y.2.2) (le_of_lt hy)) _
+    Real.rpow_nonneg (div_nonneg (sub_nonneg.mpr y.property.2) (le_of_lt hy)) _
   rw [dombi_def,
     coe_eq_of_eq_strictGenInv (isStrictGenerator_dombiGenerator hγ) hrx hry
       (dombiGenerator_of_pos γ hx) (dombiGenerator_of_pos γ hy),
@@ -1029,12 +1032,12 @@ theorem aczelAlsina_eq_ofStrictGenerator (γ : ℝ) (hγ : 0 < γ) :
       have hxR : (0 : ℝ) < x := hx0
       have hyR : (0 : ℝ) < y := hy0
       have hrx : 0 ≤ (-Real.log (x : ℝ)) ^ γ :=
-        Real.rpow_nonneg (neg_nonneg.mpr (Real.log_nonpos hxR.le x.2.2)) _
+        Real.rpow_nonneg (neg_nonneg.mpr (Real.log_nonpos hxR.le x.property.2)) _
       have hry : 0 ≤ (-Real.log (y : ℝ)) ^ γ :=
-        Real.rpow_nonneg (neg_nonneg.mpr (Real.log_nonpos hyR.le y.2.2)) _
+        Real.rpow_nonneg (neg_nonneg.mpr (Real.log_nonpos hyR.le y.property.2)) _
       rw [coe_aczelAlsina_of_ne_zero hγ hx hy,
-        abs_of_nonpos (Real.log_nonpos hxR.le x.2.2),
-        abs_of_nonpos (Real.log_nonpos hyR.le y.2.2),
+        abs_of_nonpos (Real.log_nonpos hxR.le x.property.2),
+        abs_of_nonpos (Real.log_nonpos hyR.le y.property.2),
         coe_eq_of_eq_strictGenInv (isStrictGenerator_aczelAlsinaGenerator hγ) hrx hry
           (aczelAlsinaGenerator_of_pos γ hx0) (aczelAlsinaGenerator_of_pos γ hy0),
         coe_strictGenInv_aczelAlsinaGenerator_ofReal hγ (add_nonneg hrx hry)]
@@ -1059,8 +1062,8 @@ theorem coe_aczelAlsina_of_pos {γ : ℝ} (hγ : 0 < γ) {x y : unitInterval}
   have hxR : (0 : ℝ) < x := hx
   have hyR : (0 : ℝ) < y := hy
   rw [coe_aczelAlsina_of_ne_zero hγ hx.ne' hy.ne',
-    abs_of_nonpos (Real.log_nonpos hxR.le x.2.2),
-    abs_of_nonpos (Real.log_nonpos hyR.le y.2.2)]
+    abs_of_nonpos (Real.log_nonpos hxR.le x.property.2),
+    abs_of_nonpos (Real.log_nonpos hyR.le y.property.2)]
 
 end TNorm
 

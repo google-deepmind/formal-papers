@@ -138,12 +138,12 @@ theorem exists_periodic_orbit_on_compact {α : Type*} [Fintype α]
     have hwFin : w ∈ Ffin := hFfin.mem_toFinset.mpr hwF
     simp [hempty] at hwFin
   let δ : ℝ := Ffin.attach.inf' (Finset.attach_nonempty_iff.mpr hFne)
-    (fun w ↦ εLoc w.1 (hFfinM w.1 w.2))
+    (fun w ↦ εLoc w.val (hFfinM w.val w.property))
   have hδ_pos : 0 < δ := by
     change 0 < Ffin.attach.inf' _ _
     rw [Finset.lt_inf'_iff]
     intro w _
-    exact hεLoc w.1 (hFfinM w.1 w.2)
+    exact hεLoc w.val (hFfinM w.val w.property)
   have hunif : ∀ x ∈ M, ∃ φ : ℝ → α → ℝ, φ 0 = x ∧
       ∀ t ∈ Set.Ioo (-δ) δ, HasDerivAt φ (X (φ t)) t ∧ φ t ∈ M := fun x hx ↦ by
     have hxF := hFcov hx
@@ -153,7 +153,7 @@ theorem exists_periodic_orbit_on_compact {α : Type*} [Fintype α]
     have hxw' : x ∈ Metric.ball w (rLoc w (hFM hwF)) := by
       simpa [rFun, hFM hwF] using hxw
     have hδ_le : δ ≤ εLoc w (hFfinM w hwFin) :=
-      Finset.inf'_le (f := fun u : {u // u ∈ Ffin} ↦ εLoc u.1 (hFfinM u.1 u.2))
+      Finset.inf'_le (f := fun u : {u // u ∈ Ffin} ↦ εLoc u.val (hFfinM u.val u.property))
         (Finset.mem_attach Ffin ⟨w, hwFin⟩)
     obtain ⟨φ, hφ0, hφd⟩ := hLocSol w (hFM hwF) x (Metric.ball_subset_closedBall hxw')
     have hφd' : ∀ t ∈ Set.Ioo (-δ) δ, HasDerivAt φ (X (φ t)) t := fun t ht ↦
@@ -166,22 +166,22 @@ theorem exists_periodic_orbit_on_compact {α : Type*} [Fintype α]
   have hh_mem : h ∈ Set.Ioo (-δ) δ := ⟨by linarith, by linarith⟩
   have hnegh_mem : -h ∈ Set.Ioo (-δ) δ := ⟨by linarith, by linarith⟩
   let nextStep : {x : α → ℝ // x ∈ M} → {x : α → ℝ // x ∈ M} := fun x ↦
-    let φ := Classical.choose (hunif x.1 x.2)
-    ⟨φ h, ((Classical.choose_spec (hunif x.1 x.2)).2 h hh_mem).2⟩
+    let φ := Classical.choose (hunif x.val x.property)
+    ⟨φ h, ((Classical.choose_spec (hunif x.val x.property)).2 h hh_mem).2⟩
   let prevStep : {x : α → ℝ // x ∈ M} → {x : α → ℝ // x ∈ M} := fun x ↦
-    let φ := Classical.choose (hunif x.1 x.2)
-    ⟨φ (-h), ((Classical.choose_spec (hunif x.1 x.2)).2 (-h) hnegh_mem).2⟩
+    let φ := Classical.choose (hunif x.val x.property)
+    ⟨φ (-h), ((Classical.choose_spec (hunif x.val x.property)).2 (-h) hnegh_mem).2⟩
   let yPos : ℕ → {x : α → ℝ // x ∈ M} := Nat.rec ⟨z₀, hz₀⟩ (fun _ y ↦ nextStep y)
   let yNeg : ℕ → {x : α → ℝ // x ∈ M} := Nat.rec (prevStep ⟨z₀, hz₀⟩) (fun _ y ↦ prevStep y)
   let ySub : ℤ → {x : α → ℝ // x ∈ M}
     | Int.ofNat n => yPos n
     | Int.negSucc n => yNeg n
-  let φk : ℤ → ℝ → α → ℝ := fun k ↦ Classical.choose (hunif (ySub k).1 (ySub k).2)
-  have hφk0 : ∀ k : ℤ, φk k 0 = (ySub k).1 := fun k ↦
-    (Classical.choose_spec (hunif (ySub k).1 (ySub k).2)).1
+  let φk : ℤ → ℝ → α → ℝ := fun k ↦ Classical.choose (hunif (ySub k).val (ySub k).property)
+  have hφk0 : ∀ k : ℤ, φk k 0 = (ySub k).val := fun k ↦
+    (Classical.choose_spec (hunif (ySub k).val (ySub k).property)).1
   have hφkd : ∀ k : ℤ, ∀ s ∈ Set.Ioo (-δ) δ,
       HasDerivAt (φk k) (X (φk k s)) s ∧ φk k s ∈ M := fun k ↦
-    (Classical.choose_spec (hunif (ySub k).1 (ySub k).2)).2
+    (Classical.choose_spec (hunif (ySub k).val (ySub k).property)).2
   let gk : ℤ → ℝ → α → ℝ := fun k t ↦ φk k (t - (k : ℝ) * h)
   have hgk_sol : ∀ k : ℤ, ∀ t ∈ Set.Ioo (((k : ℝ) - 2) * h) (((k : ℝ) + 2) * h),
       HasDerivAt (gk k) (X (gk k t)) t ∧ gk k t ∈ M := fun k t ht ↦ by
@@ -209,7 +209,7 @@ theorem exists_periodic_orbit_on_compact {α : Type*} [Fintype α]
         constructor <;> linarith
       have heq₀ : gk (Int.ofNat n) (((n : ℝ) + 1) * h) =
           gk (Int.ofNat n + 1) (((n : ℝ) + 1) * h) := by
-        have hstep : (ySub (Int.ofNat n + 1)).1 = φk (Int.ofNat n) h := by
+        have hstep : (ySub (Int.ofNat n + 1)).val = φk (Int.ofNat n) h := by
           have hadd : Int.ofNat n + 1 = Int.ofNat (n + 1) := rfl
           rw [hadd]
         have h1 : ((n : ℝ) + 1) * h - (Int.ofNat n : ℝ) * h = h := by
@@ -231,7 +231,7 @@ theorem exists_periodic_orbit_on_compact {α : Type*} [Fintype α]
         have h1 : (Int.negSucc n : ℝ) * h - (Int.negSucc n : ℝ) * h = 0 := sub_self _
         have h2 : (Int.negSucc n : ℝ) * h - ((Int.negSucc n + 1 : ℤ) : ℝ) * h = -h := by
           push_cast; ring
-        have hstep : (ySub (Int.negSucc n)).1 = φk (Int.negSucc n + 1) (-h) := by
+        have hstep : (ySub (Int.negSucc n)).val = φk (Int.negSucc n + 1) (-h) := by
           cases n with
           | zero => rfl
           | succ m =>

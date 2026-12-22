@@ -63,6 +63,12 @@ non-diagonal projection in the standard eigenbasis.
   `Matrix.exists_metricProjSet_detHyperbolaSet_eq_singleton`,
   `Matrix.exists_metricProjSet_spdDetHyperbolaSet_eq_singleton`,
   `Matrix.repeatedEigenvalue_nonDiagonal_mem_metricProjSet_detHyperbolaSet`.
+
+## References
+
+* G. V. Carvalho, M. J. H. Anthonissen, J. H. M. ten Thije Boonkkamp, L. Kusch, K. Mitra, et
+  al., *A Mixed Elliptic--Hyperbolic Monge--Ampère Problem: Modeling and a Least-Squares
+  Solver*, arXiv:2610.23544 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

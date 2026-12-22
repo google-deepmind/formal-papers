@@ -6,12 +6,12 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Width
 
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.Cusp.LocalMultiplicity
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.Degree
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Fiber
-import TauCeti.Analysis.Complex.Fuchsian.Compactification.RiemannHurwitz
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.Manifold
 import TauCeti.Analysis.Complex.Fuchsian.Ramification
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.EulerCharacteristic
-import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.Triangulation.Puncture
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
 import TauCeti.NumberTheory.ModularForms.WithCenter
 
@@ -26,7 +26,7 @@ $\widehat{\mathbb{C}} \simeq X_1(3)$.
 
 ## Main declarations
 
-* `TauCeti.conj_T_zpow_mem_Gamma1_iff`, `TauCeti.conj_T_zpow_mem_Gamma1_iff_width_dvd`,
+* `TauCeti.conj_T_zpow_mem_Gamma1_iff_width_dvd`,
   `TauCeti.ModularForm.cuspTranslationOrbitWidth_Gamma1`: exact translation-membership criteria and
   cusp translation orbit widths $N / \gcd(N, \lvert c \rvert)$ for $\Gamma_1(N)$.
 * `CongruenceSubgroup.Gamma1_three_withCenter`, `CongruenceSubgroup.Gamma1_three_map_sl2zToPSL2R`,
@@ -53,6 +53,11 @@ $\widehat{\mathbb{C}} \simeq X_1(3)$.
   `CongruenceSubgroup.degree_eq_one_of_onePoint_to_Gamma1_three`,
   `CongruenceSubgroup.onePointBiholomorphGamma1Three`: Riemann–Hurwitz degree-$1$ criterion and
   specialization yielding $\widehat{\mathbb{C}} \simeq X_1(3)$.
+
+## References
+
+* Eduard Looijenga, Yunpeng Zi, *Monodromy and period map of the Winger Pencil*,
+  arXiv:2109.01810 (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -65,38 +70,31 @@ open scoped ContDiff Manifold MatrixGroups
 
 namespace TauCeti
 
-/-- A translation fixing $\gamma \infty$ lies in $\Gamma_1(N)$ exactly when $j \gamma_{1, 0}$ is
-divisible by $N$. -/
-theorem conj_T_zpow_mem_Gamma1_iff (N : ℕ) (γ : SL(2, ℤ)) (j : ℤ) :
-    γ * ModularGroup.T ^ j * γ⁻¹ ∈ Gamma1 N ↔ (N : ℤ) ∣ j * γ 1 0 := by
-  rw [mem_Gamma1_iff_dvd_lowerRow, γ.coe_conj_T_zpow j]
-  simp only [of_apply, cons_val', cons_val_zero, cons_val_one, empty_val', cons_val_fin_one,
-    add_sub_cancel_left]
-  constructor
-  · rintro ⟨hc, hd⟩
-    have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 :=
-      Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one γ
-    have hid : j * γ 1 0 = (j * γ 0 0 * γ 1 0) * γ 1 1 + (-j * γ 1 0 ^ 2) * γ 0 1 := by
-      calc j * γ 1 0 = j * γ 1 0 * 1 := (mul_one _).symm
-        _ = j * γ 1 0 * (γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0) := by rw [hdet]
-        _ = (j * γ 0 0 * γ 1 0) * γ 1 1 + (-j * γ 1 0 ^ 2) * γ 0 1 := by ring
-    rw [hid]
-    exact dvd_add (dvd_mul_of_dvd_left hd _) (dvd_mul_of_dvd_left hc _)
-  · intro h
-    refine ⟨?_, ?_⟩
-    · have h1 : -j * γ 1 0 ^ 2 = (j * γ 1 0) * (-γ 1 0) := by ring
-      rw [h1]
-      exact dvd_mul_of_dvd_left h _
-    · have h2 : j * γ 0 0 * γ 1 0 = (j * γ 1 0) * γ 0 0 := by ring
-      rw [h2]
-      exact dvd_mul_of_dvd_left h _
-
 /-- The exponents of the translations in $\Gamma_1(N)$ fixing $\gamma \infty$ are precisely the
 multiples of $N / \gcd(N, \lvert \gamma_{1, 0} \rvert)$. -/
 theorem conj_T_zpow_mem_Gamma1_iff_width_dvd (N : ℕ) [NeZero N] (γ : SL(2, ℤ)) (j : ℤ) :
     γ * ModularGroup.T ^ j * γ⁻¹ ∈ Gamma1 N ↔
       ((N / Nat.gcd N (γ 1 0).natAbs : ℕ) : ℤ) ∣ j := by
-  rw [conj_T_zpow_mem_Gamma1_iff, Int.natCast_dvd, Int.natAbs_mul, Int.natCast_dvd]
+  rw [conj_T_zpow_mem_Gamma1_iff]
+  have hiff : ((N : ℤ) ∣ j * γ 0 0 * γ 1 0 ∧ (N : ℤ) ∣ j * γ 1 0 ^ 2) ↔
+      (N : ℤ) ∣ j * γ 1 0 := by
+    constructor
+    · rintro ⟨ha, hc⟩
+      have hdet : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = 1 :=
+        Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one γ
+      have hid : j * γ 1 0 = (j * γ 0 0 * γ 1 0) * γ 1 1 - (j * γ 1 0 ^ 2) * γ 0 1 := by
+        calc j * γ 1 0 = j * γ 1 0 * 1 := (mul_one _).symm
+          _ = j * γ 1 0 * (γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0) := by rw [hdet]
+          _ = (j * γ 0 0 * γ 1 0) * γ 1 1 - (j * γ 1 0 ^ 2) * γ 0 1 := by ring
+      rw [hid]
+      exact dvd_sub (dvd_mul_of_dvd_left ha _) (dvd_mul_of_dvd_left hc _)
+    · intro h
+      refine ⟨?_, ?_⟩
+      · rw [show j * γ 0 0 * γ 1 0 = (j * γ 1 0) * γ 0 0 by ring]
+        exact dvd_mul_of_dvd_left h _
+      · rw [show j * γ 1 0 ^ 2 = (j * γ 1 0) * γ 1 0 by ring]
+        exact dvd_mul_of_dvd_left h _
+  rw [hiff, Int.natCast_dvd, Int.natAbs_mul, Int.natCast_dvd]
   have hg : 0 < Nat.gcd N (γ 1 0).natAbs := Nat.gcd_pos_of_pos_left _ (NeZero.pos N)
   rw [Nat.div_dvd_iff_dvd_mul (Nat.gcd_dvd_left _ _) hg]
   simpa only [gcd_eq_nat_gcd, mul_comm j.natAbs] using
@@ -167,7 +165,7 @@ namespace CongruenceSubgroup
 @[simp]
 theorem Gamma1_three_withCenter : (Gamma1 3).withCenter = Gamma0 3 := by
   apply le_antisymm
-  · exact withCenter_le_Gamma0 (Gamma1_in_Gamma0 3)
+  · exact withCenter_le_Gamma0 (Gamma1_le_Gamma0 3)
   · intro γ hγ
     rw [Subgroup.mem_withCenter_iff_exists_eq_or_eq_neg]
     have hmul : ((γ 1 1 : ℤ) : ZMod 3) * ((γ 0 0 : ℤ) : ZMod 3) = 1 := by
@@ -189,7 +187,7 @@ $\mathrm{PSL}_2(\mathbb{R})$. -/
 theorem Gamma1_three_map_sl2zToPSL2R :
     (Gamma1 3).map sl2zToPSL2R = (Gamma0 3).map sl2zToPSL2R := by
   apply le_antisymm
-  · exact Subgroup.map_mono (Gamma1_in_Gamma0 3)
+  · exact Subgroup.map_mono (Gamma1_le_Gamma0 3)
   · rintro _ ⟨γ, hγ, rfl⟩
     have hmem : γ ∈ (Gamma1 3).withCenter := Gamma1_three_withCenter.symm ▸ hγ
     obtain ⟨γ', hγ', hγ_eq⟩ := Subgroup.mem_withCenter_iff_exists_eq_or_eq_neg.mp hmem
@@ -248,7 +246,8 @@ theorem modularCurveGenus_Gamma1_three : (Gamma1 3).modularCurveGenus = 0 := by
 @[simp]
 theorem eulerChar_compactifiedQuotient_Gamma1_three :
     eulerChar ((Gamma1 3).map sl2zToPSL2R).CompactifiedQuotient = 2 := by
-  rw [Subgroup.eulerChar_compactifiedQuotient_eq_two_sub_two_mul_genus,
+  rw [Subgroup.eulerChar_compactifiedQuotient_eq_two_sub_bettiOne,
+    Subgroup.modularCurveBettiOne_eq_two_mul_modularCurveGenus,
     modularCurveGenus_Gamma1_three]
   norm_num
 
@@ -353,10 +352,10 @@ theorem localMultiplicity_compactifiedQuotientMap_cuspInftyGamma1Three :
   rw [cuspInftyGamma1Three_def, ← hC, localMultiplicity_compactifiedQuotientMap_ofCusp_cuspOrbitMk]
   refine Subgroup.relIndex_eq_one.mpr ?_
   intro g hg
-  obtain ⟨a, ha⟩ := g.2
+  obtain ⟨a, ha⟩ := g.property
   induction a using QuotientGroup.induction_on with
   | H a =>
-    have ha' : sl2zToPSL2R a = g.1 := by
+    have ha' : sl2zToPSL2R a = g.val := by
       simpa only [psl2zToPSL2R_mk] using ha
     have hfix : (sl2zToPSL2R a) • (OnePoint.infty : OnePoint ℝ) = OnePoint.infty := by
       rw [ha']
@@ -417,7 +416,7 @@ theorem localMultiplicity_compactifiedQuotientMap_cuspZeroGamma1Three :
       Finset.sum_pair cuspInftyGamma1Three_ne_cuspZeroGamma1Three]
   have hcast : (∑ᶠ (y : {y // compactifiedQuotientMap hle y =
         ofCusp TauCeti.ModularGroup.cuspOrbitInfty}),
-      localMultiplicity (compactifiedQuotientMap hle) y.1) =
+      localMultiplicity (compactifiedQuotientMap hle) y.val) =
       ∑ᶠ y ∈ S₀, localMultiplicity (compactifiedQuotientMap hle) y := by
     rw [finsum_mem_eq_finite_toFinset_sum _ hfin]
     have : Finite {y // y ∈ S₀} := hfin.to_subtype
@@ -501,32 +500,6 @@ theorem card_stabilizer_Gamma1_three_ellipticPointThreeZ :
     simp [ellipticPointThreeMatrix]
   simp [hdvd]
 
-end CongruenceSubgroup
-
-namespace Subgroup.CompactifiedQuotient
-
-/-- For any discrete Fuchsian subgroup $\Gamma \le \mathrm{PSL}_2(\mathbb{R})$, the local
-multiplicity of the quotient map $\mathbb{H} \to X(\Gamma)$ at $z \in \mathbb{H}$ equals the
-order of the stabilizer of $z$ in $\Gamma$. -/
-theorem localMultiplicity_ofQuotient_comp_quotientMk (Γ : Subgroup PSL(2, ℝ))
-    [DiscreteTopology Γ] (z : ℍ) :
-    localMultiplicity (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)) z =
-      Nat.card (stabilizer Γ z) := by
-  have hofQ : ∀ᶠ q in 𝓝 (Quotient.mk (orbitRel Γ ℍ) z),
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (ofQuotient (Γ := Γ)) q :=
-    .of_forall (mdifferentiable_ofQuotient (Γ := Γ))
-  have hmk : ∀ᶠ τ in 𝓝 z,
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (Quotient.mk (orbitRel Γ ℍ)) τ :=
-    .of_forall (mdifferentiable_quotientMk Γ)
-  have h1 : localMultiplicity (ofQuotient (Γ := Γ)) (Quotient.mk (orbitRel Γ ℍ) z) = 1 :=
-    (localMultiplicity_eq_one_iff hofQ).mpr ⟨univ, univ_mem, ofQuotient_injective.injOn⟩
-  rw [localMultiplicity_comp_of_eventually_mdifferentiableAt hofQ hmk, h1, one_mul,
-    Subgroup.localMultiplicity_quotientMk]
-
-end Subgroup.CompactifiedQuotient
-
-namespace CongruenceSubgroup
-
 /-- The quotient projection $\mathbb{H} \to X_1(3)$ has local multiplicity $3$ at
 `ellipticPointThreeZ`. -/
 @[simp]
@@ -535,9 +508,10 @@ theorem localMultiplicity_ofQuotient_comp_quotientMk_ellipticPointThreeZ :
       (ofQuotient ∘ (Quotient.mk'' : ℍ → orbitRel.Quotient ((Gamma1 3).map sl2zToPSL2R) ℍ))
       ellipticPointThreeZ = 3 := by
   change localMultiplicity
-    (ofQuotient ∘ Quotient.mk (orbitRel ((Gamma1 3).map sl2zToPSL2R) ℍ))
+    (fun σ : ℍ ↦ (ofQuotient (Quotient.mk (orbitRel ((Gamma1 3).map sl2zToPSL2R) ℍ) σ) :
+      ((Gamma1 3).map sl2zToPSL2R).CompactifiedQuotient))
     ellipticPointThreeZ = 3
-  rw [Subgroup.CompactifiedQuotient.localMultiplicity_ofQuotient_comp_quotientMk,
+  rw [TauCeti.Subgroup.CompactifiedQuotient.localMultiplicity_ofQuotient_quotientMk,
     card_stabilizer_Gamma1_three_ellipticPointThreeZ]
 
 /-- Every nontrivial stabilizer in the effective image of $\Gamma_1(3)$ has order $3$. -/
@@ -548,7 +522,7 @@ theorem card_stabilizer_eq_three_of_one_lt_Gamma1_three {z : ℍ}
     ⟨γ, rfl, h2⟩ | ⟨_, -, h3⟩
   · exfalso
     have hmem : γ * ModularGroup.S * γ⁻¹ ∈ Gamma0 3 := by
-      have h2' : Nat.card (stabilizer ((Gamma0 3).map sl2zToPSL2R) (γ • I)) = 2 := by
+      have h2' : Nat.card (stabilizer ((Gamma0 3).map sl2zToPSL2R) (γ • UpperHalfPlane.I)) = 2 := by
         rw [← Gamma1_three_map_sl2zToPSL2R]
         exact h2
       rw [Subgroup.card_stabilizer_map_smul_I] at h2'
@@ -617,8 +591,7 @@ theorem localMultiplicity_eq_one_of_eulerChar_pair
     [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
     [CompactSpace X] [T2Space X] [T2Space Y] [PreconnectedSpace Y]
     [FiniteCWType X] [FiniteCWType Y]
-    (f : FiniteHolomorphicMap X Y) {S : Set Y} (hSfin : S.Finite) (hS : f.branchValues ⊆ S)
-    [FiniteCWType ↥Sᶜ]
+    (f : FiniteHolomorphicMap X Y)
     (hχX : eulerChar X = 2) (hχY : eulerChar Y = 2)
     {x₁ x₂ : X} {c₁ c₂ : Y} (hxne : x₁ ≠ x₂) (hcne : c₁ ≠ c₂)
     (hf₁ : f x₁ = c₁) (hf₂ : f x₂ = c₂) (hpre : f ⁻¹' {c₁, c₂} = {x₁, x₂}) :
@@ -656,7 +629,7 @@ theorem localMultiplicity_eq_one_of_eulerChar_pair
       ext x; simp [hfib₂]
     rw [hft, Finset.sum_singleton] at h
     exact h.symm
-  have hrh := f.eulerChar_eq_degree_mul_eulerChar_sub_ramificationDegree_of_subset hSfin hS
+  have hrh := f.eulerChar_eq_degree_mul_eulerChar_sub_ramificationDegree
   rw [hχX, hχY] at hrh
   have hram_eq : ramificationDegree f = 2 * degree f - 2 := by
     have hpos := degree_pos f
@@ -720,33 +693,8 @@ theorem degree_eq_one_of_onePoint_to_Gamma1_three
   have hχX : eulerChar (OnePoint ℂ) = 2 := by
     rw [eulerChar_onePoint, Complex.finrank_real_complex]
     norm_num
-  let g := TauCeti.Fuchsian.compactifiedQuotientFiniteHolomorphicMap
-    (Gamma1 3).map_sl2zToPSL2R_le_range_psl2zToPSL2R
-  let S₁ : Set psl2zToPSL2R.range.CompactifiedQuotient :=
-    ofQuotient '' psl2zToPSL2R.range.ellipticOrbits ∪ range ofCusp ∪ g '' f.branchValues
-  have hS₁fin : S₁.Finite :=
-    (finite_ellipticOrbits_union_cusps).union (f.finite_branchValues.image g)
-  have hdim : 1 < Module.rank ℝ ℂ := by
-    rw [← Module.finrank_eq_rank ℝ ℂ, Complex.finrank_real_complex]
-    norm_num
-  have : IsManifold 𝓘(ℝ, ℂ) 2 psl2zToPSL2R.range.CompactifiedQuotient :=
-    (inferInstance : IsManifold 𝓘(ℂ) 1 psl2zToPSL2R.range.CompactifiedQuotient)
-      |>.restrictScalars_of_ne_zero 2 (by norm_num)
-  have : FiniteCWType ↥S₁ᶜ := hS₁fin.finiteCWType_compl_of_isTriangulable (E := ℂ) hdim
-    TauCeti.ModularGroup.isTriangulable_compactifiedQuotient
-  let S : Set ((Gamma1 3).map sl2zToPSL2R).CompactifiedQuotient := g ⁻¹' S₁
-  have hSfin : S.Finite := hS₁fin.preimage' fun y _ ↦ g.finite_fiber y
-  have hbrg : g.branchValues ⊆
-      ofQuotient '' psl2zToPSL2R.range.ellipticOrbits ∪ range ofCusp :=
-    TauCeti.Fuchsian.branchValues_subset_ellipticOrbits_union_cusps
-      (Gamma1 3).map_sl2zToPSL2R_le_range_psl2zToPSL2R
-  have : FiniteCWType ↥Sᶜ := g.finiteCWType_compl_preimage (hbrg.trans Set.subset_union_left)
-  have hbrf : f.branchValues ⊆ S := by
-    intro y hy
-    change g y ∈ S₁
-    exact Or.inr ⟨y, hy, rfl⟩
   have hunram : ∀ x, x ≠ x₁ → x ≠ x₂ → localMultiplicity f x = 1 :=
-    f.localMultiplicity_eq_one_of_eulerChar_pair hSfin hbrf hχX
+    f.localMultiplicity_eq_one_of_eulerChar_pair hχX
       eulerChar_compactifiedQuotient_Gamma1_three hxne
       cuspInftyGamma1Three_ne_cuspZeroGamma1Three hf₁ hf₂ hpre
   have hfib_eq : f ⁻¹' {ellipticPointThreeGamma1Three} = {x₀} := by
@@ -777,15 +725,17 @@ theorem degree_eq_one_of_onePoint_to_Gamma1_three
         card_stabilizer_Gamma1_three_ellipticPointThreeZ] at hc
       exact hc
     have hπ_diff : ∀ᶠ q in 𝓝 (φ x), MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
-        (ofQuotient ∘ (Quotient.mk (orbitRel ((Gamma1 3).map sl2zToPSL2R) ℍ))) q :=
+        (fun σ : ℍ ↦ (ofQuotient (Quotient.mk (orbitRel ((Gamma1 3).map sl2zToPSL2R) ℍ) σ) :
+          ((Gamma1 3).map sl2zToPSL2R).CompactifiedQuotient)) q :=
       .of_forall fun z ↦
         (mdifferentiable_ofQuotient _).comp z (mdifferentiable_quotientMk _ z)
     have hmul₃ : localMultiplicity f x = 3 * localMultiplicity φ x := by
       rw [localMultiplicity_congr hφ_eq]
-      change localMultiplicity ((ofQuotient ∘
-        Quotient.mk (orbitRel ((Gamma1 3).map sl2zToPSL2R) ℍ)) ∘ φ) x = _
+      change localMultiplicity ((fun σ : ℍ ↦
+        (ofQuotient (Quotient.mk (orbitRel ((Gamma1 3).map sl2zToPSL2R) ℍ) σ) :
+          ((Gamma1 3).map sl2zToPSL2R).CompactifiedQuotient)) ∘ φ) x = _
       rw [localMultiplicity_comp_of_eventually_mdifferentiableAt hπ_diff hφ_diff,
-        Subgroup.CompactifiedQuotient.localMultiplicity_ofQuotient_comp_quotientMk,
+        TauCeti.Subgroup.CompactifiedQuotient.localMultiplicity_ofQuotient_quotientMk,
         hcard_φ]
     omega
   have hx₀_ne₁ : x₀ ≠ x₁ := by
@@ -866,7 +816,7 @@ theorem cuspTranslationOrbitWidth_Gamma1_four_ne_Gamma0_four_witness :
           TauCeti.ModularForm.CuspTranslationOrbit ((Gamma0 4).map (mapGL ℝ))) = 1 := by
   intro γ
   rw [TauCeti.ModularForm.cuspTranslationOrbitWidth_Gamma1,
-    TauCeti.ModularForm.cuspTranslationOrbitWidth_Gamma0]
+    TauCeti.ModularForm.cuspTranslationOrbitWidth_Gamma0, TauCeti.cuspWidthGamma0_def]
   norm_num [γ]
 
 /-- Non-vacuity witness on $X_1(3)$: `X₁(3)` is nontrivial with distinct cusps

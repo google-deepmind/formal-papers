@@ -95,7 +95,7 @@ theorem lie_eq_zero_of_mem_diagonalCartan {X Y : sl n R}
 
 /-- The diagonal Cartan subalgebra of `sl n R` is abelian. -/
 instance instIsLieAbelianDiagonalCartan : IsLieAbelian (diagonalCartan n R) where
-  trivial X Y := Subtype.ext <| lie_eq_zero_of_mem_diagonalCartan X.2 Y.2
+  trivial X Y := Subtype.ext <| lie_eq_zero_of_mem_diagonalCartan X.property Y.property
 
 /-- Entrywise adjoint action of a diagonal element of `sl n R`. -/
 theorem lie_apply_of_mem_diagonalCartan {X : sl n R} (hX : X ∈ diagonalCartan n R)
@@ -132,7 +132,7 @@ theorem single_not_mem_diagonalCartan {i j : n} (hij : i ≠ j) {r : R} (hr : r 
 /-- The diagonal part of `X : sl n R`, as an `R`-linear endomorphism. -/
 def diagPart : sl n R →ₗ[R] sl n R where
   toFun X := ⟨Matrix.diagonal (Matrix.diag X.val), by
-    rw [mem_sl_iff, Matrix.trace_diagonal]; exact mem_sl_iff.mp X.2⟩
+    rw [mem_sl_iff, Matrix.trace_diagonal]; exact mem_sl_iff.mp X.property⟩
   map_add' _ _ := Subtype.ext <| Matrix.ext fun i j ↦ by by_cases h : i = j <;> simp [h]
   map_smul' _ _ := Subtype.ext <| Matrix.ext fun i j ↦ by by_cases h : i = j <;> simp [h]
 
@@ -204,7 +204,7 @@ theorem entryDual_eq_zero_of_mem_diagonalCartan {i j : n} (hij : i ≠ j)
   mem_diagonalCartan_iff_apply.mp hX i j hij
 
 /-- The sum of the diagonal coordinate functionals vanishes identically on `sl n R`. -/
-theorem sum_entryDual_diag (X : sl n R) : ∑ i : n, entryDual i i X = 0 := mem_sl_iff.mp X.2
+theorem sum_entryDual_diag (X : sl n R) : ∑ i : n, entryDual i i X = 0 := mem_sl_iff.mp X.property
 
 /-- Traceless diagonal unit `E_{ii} - (card n)⁻¹ • I_n` for `hu : IsUnit (Fintype.card n : R)`. -/
 noncomputable def tracelessDiagUnit (hu : IsUnit (Fintype.card n : R)) (i : n) : sl n R :=
@@ -266,19 +266,19 @@ private def entryPatternEquiv {P : n → n → Prop} [DecidableRel P] (hP : ∀ 
     (f : LieSubalgebra R (sl n R))
     (hf : ∀ X : sl n R, X ∈ f ↔ ∀ i j : n, ¬ P i j → X.val i j = 0) (i₀ : n) :
     f ≃ₗ[R] ({p : n × n // p ≠ (i₀, i₀) ∧ P p.1 p.2} → R) where
-  toFun X p := X.val.val p.1.1 p.1.2; map_add' _ _ := rfl; map_smul' _ _ := rfl
+  toFun X p := X.val.val p.val.1 p.val.2; map_add' _ _ := rfl; map_smul' _ _ := rfl
   invFun g :=
     let diag (k : {k : n // k ≠ i₀}) : R :=
-      g ⟨(k.1, k.1), fun h' ↦ k.2 (congrArg Prod.fst h'), hP k.1⟩
+      g ⟨(k.val, k.val), fun h' ↦ k.property (congrArg Prod.fst h'), hP k.val⟩
     ⟨⟨Matrix.of fun i j ↦ if h : (i, j) = (i₀, i₀) then -∑ k : {k : n // k ≠ i₀}, diag k
         else if hp : P i j then g ⟨(i, j), h, hp⟩ else 0, by
       rw [mem_sl_iff]; simp only [Matrix.trace, Matrix.diag_apply, Matrix.of_apply]
       rw [Fintype.sum_eq_add_sum_subtype_ne _ i₀]; simp only [↓reduceDIte]
-      have hc : (∑ k : {k : n // k ≠ i₀}, if h : (k.1, k.1) = (i₀, i₀) then
-          -∑ j : {j : n // j ≠ i₀}, diag j else if hp : P k.1 k.1 then
-            g ⟨(k.1, k.1), h, hp⟩ else 0) = ∑ k : {k : n // k ≠ i₀}, diag k :=
+      have hc : (∑ k : {k : n // k ≠ i₀}, if h : (k.val, k.val) = (i₀, i₀) then
+          -∑ j : {j : n // j ≠ i₀}, diag j else if hp : P k.val k.val then
+            g ⟨(k.val, k.val), h, hp⟩ else 0) = ∑ k : {k : n // k ≠ i₀}, diag k :=
         Finset.sum_congr rfl fun k _ ↦ by
-          rw [dite_eq_right fun h ↦ k.2 (congrArg Prod.fst h), dite_eq_left (hP k.1)]
+          rw [dite_eq_right fun h ↦ k.property (congrArg Prod.fst h), dite_eq_left (hP k.val)]
       rw [hc, neg_add_cancel]⟩,
     (hf _).mpr fun i j hij ↦ by
       simp only [Matrix.of_apply]
@@ -288,19 +288,19 @@ private def entryPatternEquiv {P : n → n → Prop} [DecidableRel P] (hP : ∀ 
   left_inv X := Subtype.ext <| Subtype.ext <| Matrix.ext fun i j ↦ by
     simp only [Matrix.of_apply]; split_ifs with h hp
     · obtain ⟨hi, hj⟩ := Prod.mk.inj h; rw [hi, hj]
-      have htr : ∑ k : n, X.val.val k k = 0 := mem_sl_iff.mp X.1.2
+      have htr : ∑ k : n, X.val.val k k = 0 := mem_sl_iff.mp X.val.property
       rw [Fintype.sum_eq_add_sum_subtype_ne _ i₀] at htr; exact neg_eq_of_add_eq_zero_left htr
     · rfl
-    · exact ((hf X.1).mp X.2 i j hp).symm
+    · exact ((hf X.val).mp X.property i j hp).symm
   right_inv g := funext fun p ↦ by
-    simp only [Matrix.of_apply]; rw [dite_eq_right p.2.1, dite_eq_left p.2.2]
+    simp only [Matrix.of_apply]; rw [dite_eq_right p.property.1, dite_eq_left p.property.2]
 
 private def diagonalCartanEquiv (i₀ : n) : diagonalCartan n R ≃ₗ[R] ({k : n // k ≠ i₀} → R) :=
   (entryPatternEquiv (P := Eq) (fun _ ↦ rfl) (diagonalCartan n R)
     (fun _ ↦ mem_diagonalCartan_iff_apply) i₀).trans (LinearEquiv.funCongrLeft R R
-      ⟨fun k ↦ ⟨(k.1, k.1), fun h ↦ k.2 (congrArg Prod.fst h), rfl⟩,
-       fun p ↦ ⟨p.1.1, fun h ↦ p.2.1 (Prod.ext h (p.2.2.symm.trans h))⟩,
-       fun _ ↦ rfl, fun p ↦ Subtype.ext (Prod.ext rfl p.2.2)⟩)
+      ⟨fun k ↦ ⟨(k.val, k.val), fun h ↦ k.property (congrArg Prod.fst h), rfl⟩,
+       fun p ↦ ⟨p.val.1, fun h ↦ p.property.1 (Prod.ext h (p.property.2.symm.trans h))⟩,
+       fun _ ↦ rfl, fun p ↦ Subtype.ext (Prod.ext rfl p.property.2)⟩)
 
 /-- `diagonalCartan n R` is a free `R`-module for every finite index type `n`. -/
 instance instModuleFreeDiagonalCartan : Module.Free R (diagonalCartan n R) := by
@@ -438,12 +438,12 @@ theorem lie_weightComponent (lam : Dual K (diagonalCartan n K))
   classical
   rw [weightComponent, lie_add, smul_add]; congr 1
   · split_ifs with h0
-    · subst h0; simp [lie_eq_zero_of_mem_diagonalCartan H.2 (diagPart_mem_diagonalCartan X)]
+    · subst h0; simp [lie_eq_zero_of_mem_diagonalCartan H.property (diagPart_mem_diagonalCartan X)]
     · simp
   · rw [lie_sum, Finset.smul_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [lie_sum, Finset.smul_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
     split_ifs with hij hwt
-    · rw [lie_single_of_mem_diagonalCartan H.2 hij, ← hwt, rootWeight_apply]
+    · rw [lie_single_of_mem_diagonalCartan H.property hij, ← hwt, rootWeight_apply]
     all_goals simp
 
 /-- `weightComponent lam` applied to `⁅H, X⁆` scales `weightComponent lam X` by `lam H`. -/
@@ -456,13 +456,14 @@ theorem weightComponent_lie_of_mem_diagonalCartan (lam : Dual K (diagonalCartan 
     · subst h0; simp only [LinearMap.zero_apply, zero_smul]; apply Subtype.ext; ext a b
       by_cases hab : a = b
       · subst hab; rw [diagPart_val, Matrix.diagonal_apply_eq, Matrix.diag_apply,
-          lie_apply_of_mem_diagonalCartan H.2]; simp
+          lie_apply_of_mem_diagonalCartan H.property]; simp
       · simp [Matrix.diagonal_apply_ne _ hab]
     · simp
   · rw [Finset.smul_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.smul_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
     split_ifs with hij hwt
-    · rw [lie_apply_of_mem_diagonalCartan H.2, ← hwt, rootWeight_apply, ← smul_eq_mul, map_smul]
+    · rw [lie_apply_of_mem_diagonalCartan H.property, ← hwt, rootWeight_apply, ← smul_eq_mul,
+      map_smul]
     all_goals simp
 
 private noncomputable def allWeights : Finset (Dual K (diagonalCartan n K)) := by
@@ -496,7 +497,7 @@ private theorem mem_of_sum_eigenvectors_mem
   | insert mu₀ T hmu₀ ih =>
     intro lam hlam
     have hstep (H : diagonalCartan n K) : ∑ mu ∈ T, (mu H - mu₀ H) • v mu ∈ f := by
-      have hsub := f.sub_mem (f.lie_mem (hf H.2) hsum) (f.smul_mem (mu₀ H) hsum)
+      have hsub := f.sub_mem (f.lie_mem (hf H.property) hsum) (f.smul_mem (mu₀ H) hsum)
       rwa [show ⁅H.val, ∑ mu ∈ insert mu₀ T, v mu⁆ - mu₀ H • ∑ mu ∈ insert mu₀ T, v mu =
           ∑ mu ∈ T, (mu H - mu₀ H) • v mu by
         rw [lie_sum, Finset.smul_sum, ← Finset.sum_sub_distrib, Finset.sum_insert hmu₀,
@@ -550,7 +551,7 @@ theorem normalizer_eq_self_of_diagonalCartan_le
   · have ⟨H, hH⟩ : ∃ H : diagonalCartan n K, lam H ≠ 0 := by
       by_contra hall; push Not at hall; exact h0 (LinearMap.ext hall)
     have hHX : ⁅H.val, X⁆ ∈ f := by
-      have hm := (f.mem_normalizer_iff X).mp hX H.val (hf H.2)
+      have hm := (f.mem_normalizer_iff X).mp hX H.val (hf H.property)
       rw [← lie_skew] at hm; simpa using f.neg_mem hm
     have hwc := weightComponent_mem_of_diagonalCartan_le hf hHX lam
     rw [weightComponent_lie_of_mem_diagonalCartan] at hwc
@@ -638,7 +639,7 @@ theorem normalizer_diagonalCartan_fin_two_of_two_eq_zero {R : Type*} [CommRing R
     (h2 : (2 : R) = 0) : (diagonalCartan (Fin 2) R).normalizer = ⊤ := by
   refine eq_top_iff.mpr fun X _ ↦ (LieSubalgebra.mem_normalizer_iff _ _).mpr fun H hH ↦ ?_
   have htr : H.val 0 0 + H.val 1 1 = 0 := by
-    simpa [Matrix.trace, Fin.sum_univ_two] using mem_sl_iff.mp H.2
+    simpa [Matrix.trace, Fin.sum_univ_two] using mem_sl_iff.mp H.property
   have heq : H.val 0 0 = H.val 1 1 := by linear_combination -htr + H.val 0 0 * h2
   refine mem_diagonalCartan_iff_apply.mpr fun i j hij ↦ ?_
   rw [← lie_skew, NegMemClass.coe_neg, Matrix.neg_apply, lie_apply_of_mem_diagonalCartan hH]
@@ -654,7 +655,8 @@ theorem exists_subalgebra_not_root_closed_fin_three_of_two_eq_zero {R : Type*} [
     (a := 1) (b := 0) (by decide) (by simp [C, val_single]) (by simp [C, val_single]) (by decide)
   have hneg : H.val.val 1 1 - H.val.val 0 0 = H.val.val 0 0 - H.val.val 1 1 := by
     linear_combination (H.val.val 1 1 - H.val.val 0 0) * h2
-  rw [lie_add, lie_single_of_mem_diagonalCartan H.2, lie_single_of_mem_diagonalCartan H.2,
+  rw [lie_add, lie_single_of_mem_diagonalCartan H.property,
+    lie_single_of_mem_diagonalCartan H.property,
     hneg, smul_add]
 
 /-- Sharpness for `3 ≠ 0`: if `(3 : R) = 0`, `sl (Fin 3) R` has a non-root-closed subalgebra. -/
@@ -667,13 +669,14 @@ theorem exists_subalgebra_not_root_closed_fin_three_of_three_eq_zero {R : Type*}
   refine spanDiagWith_single_not_mem C (fun H ↦ H.val.val 0 0 - H.val.val 1 1) (fun H ↦ ?_)
     (a := 1) (b := 2) (by decide) (by simp [C, val_single]) (by simp [C, val_single]) (by decide)
   have htr : H.val.val 0 0 + H.val.val 1 1 + H.val.val 2 2 = 0 := by
-    simpa [Matrix.trace, Fin.sum_univ_three, add_assoc] using mem_sl_iff.mp H.val.2
+    simpa [Matrix.trace, Fin.sum_univ_three, add_assoc] using mem_sl_iff.mp H.val.property
   have e1 : H.val.val 1 1 - H.val.val 2 2 = H.val.val 0 0 - H.val.val 1 1 := by
     linear_combination -htr + H.val.val 1 1 * h3
   have e2 : H.val.val 2 2 - H.val.val 0 0 = H.val.val 0 0 - H.val.val 1 1 := by
     linear_combination htr - H.val.val 0 0 * h3
-  rw [lie_add, lie_add, lie_single_of_mem_diagonalCartan H.2,
-    lie_single_of_mem_diagonalCartan H.2, lie_single_of_mem_diagonalCartan H.2, e1, e2,
+  rw [lie_add, lie_add, lie_single_of_mem_diagonalCartan H.property,
+    lie_single_of_mem_diagonalCartan H.property, lie_single_of_mem_diagonalCartan H.property, e1,
+      e2,
     smul_add, smul_add]
 end SharpnessCounterexamples
 end WeightAndNormalizer
@@ -1172,7 +1175,9 @@ private theorem firstMaxParabolicFunctional_ker_zero_succ (d : ℕ)
   have h_lo : ∀ (b a : ℕ) (ha : a < d + 1) (hb : b < d + 1),
       b < a → X.val.val ⟨a, ha⟩ ⟨b, hb⟩ = 0 := fun b ↦ by
     induction b with
-    | zero => intro a ha hb hba; exact mem_firstMaxParabolic_iff.mp X.2 ⟨a, ha⟩ ⟨0, hb⟩ hba rfl
+    | zero =>
+      intro a ha hb hba
+      exact mem_firstMaxParabolic_iff.mp X.property ⟨a, ha⟩ ⟨0, hb⟩ hba rfl
     | succ b ih =>
       intro a ha hb hba; cases a with
       | zero => omega
@@ -1182,7 +1187,7 @@ private theorem firstMaxParabolicFunctional_ker_zero_succ (d : ℕ)
     | zero => intro _; rfl
     | succ a ih => intro ha; rw [← hsn a a ha ha (by omega)]; exact ih (by omega)
   have h_d0 : X.val.val 0 0 = 0 := by
-    have htr : ∑ i : Fin (d + 1), X.val.val i i = 0 := mem_sl_iff.mp X.1.2
+    have htr : ∑ i : Fin (d + 1), X.val.val i i = 0 := mem_sl_iff.mp X.val.property
     have hall : ∀ i : Fin (d + 1), X.val.val i i = X.val.val 0 0 := fun i ↦ h_dg i.val i.isLt
     simp_rw [hall, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at htr
     linear_combination hm.unit.inv * htr - X.val.val 0 0 * isUnit_inv_mul hm
@@ -1288,7 +1293,7 @@ theorem not_injective_kirillovForm_sl_fin_two [Nontrivial R] (F : Dual R (sl (Fi
   let G : sl (Fin 2) R := single 1 0 (by decide) 1
   have hdec (Y : sl (Fin 2) R) : Y = Y.val 0 0 • H + Y.val 0 1 • E + Y.val 1 0 • G := by
     have h11 : Y.val 1 1 = -Y.val 0 0 := eq_neg_of_add_eq_zero_right <| by
-      simpa [Matrix.trace, Fin.sum_univ_two] using mem_sl_iff.mp Y.2
+      simpa [Matrix.trace, Fin.sum_univ_two] using mem_sl_iff.mp Y.property
     apply Subtype.ext; ext i j
     fin_cases i <;> fin_cases j <;> simp [H, E, G, val_singleSubSingle, val_single, h11]
   have hskew (X Y : sl (Fin 2) R) : F ⁅X, Y⁆ = -F ⁅Y, X⁆ := by rw [← lie_skew, map_neg]

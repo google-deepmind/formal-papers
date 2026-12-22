@@ -66,6 +66,11 @@ fractional Brownian motion over any nondegenerate compact interval `[a, b] ⊆ [
 * `ProbabilityTheory.not_isFractionalBrownianMotionVec_zero`,
   `ProbabilityTheory.dimH_euclideanGraphSet_diag_fbm_ae`,
   `ProbabilityTheory.not_isFractionalBrownianMotionVec_diag`.
+
+## References
+
+* Benjamin B. Bruce, Malabika Pramanik, *Two-point patterns determined by curves*,
+  arXiv:2304.02882 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,7 +110,7 @@ theorem isFractionalBrownianMotionVec_iff {H : ℝ} {X : ℝ≥0 → Ω → Eucl
       IsProbabilityMeasure P ∧
         (∀ i : Fin m, IsFractionalBrownianMotion H (fun t ω ↦ X t ω i) P) ∧
         iIndepFun (fun (i : Fin m) ω (t : ℝ≥0) ↦ X t ω i) P :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
+  ⟨fun h ↦ ⟨h.isProbabilityMeasure, h.coord, h.iIndepFun_coord⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
 
 namespace IsFractionalBrownianMotionVec
 
@@ -367,12 +372,12 @@ theorem exists_continuous_isFractionalBrownianMotionVec (m : ℕ) {H : ℝ}
           have h1 := Measure.map_map
             (g := fun u : ℝ≥0 → ℝ ↦ I.restrict (Y₁ · u))
             (f := Function.eval i) (μ := P)
-            (Measurable.of_eval fun t : I ↦ hY₁_meas_t t.1) (measurable_pi_apply i)
+            (Measurable.of_eval fun t : I ↦ hY₁_meas_t t.val) (measurable_pi_apply i)
           rw [(hproj i).map_eq] at h1
           exact h1.symm
         exact {
           aemeasurable := (Measurable.of_eval fun t : I ↦
-            (hY₁_meas_t t.1).comp (measurable_pi_apply i)).aemeasurable
+            (hY₁_meas_t t.val).comp (measurable_pi_apply i)).aemeasurable
           isGaussian_map := hmap_eq ▸ hI.isGaussian_map }⟩
       integral_eval := fun t ↦ by
         have h1 : ∫ ω, Y₁ t (ω i) ∂P = ∫ u, Y₁ t u ∂(P.map (Function.eval i)) :=

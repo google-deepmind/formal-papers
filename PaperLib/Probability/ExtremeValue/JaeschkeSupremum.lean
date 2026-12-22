@@ -39,6 +39,11 @@ Jaeschke's $\mathrm{Gumbel}(\log 2, 1)$ weak limit, all proved under standard Le
   `ProbabilityTheory.chibisov_tendsto_measureReal_le_of_jaeschke_limit`: pointwise CDF
   convergence, weak convergence $V_{k_m} / a_{k_m} \to 1$, and Chibisov's divergence $V_{k_m} \to
   +\infty$ in probability deduced under standard Lean axioms from Jaeschke's Gumbel limit.
+
+## References
+
+* Dietmar Ferger, *On the supremum and its location of the standardized uniform empirical
+  process*, arXiv:2512.17674 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,7 +226,7 @@ theorem continuousWithinAt_stdUniformEmpiricalProcess_Ici {n : ℕ} (x : Fin n �
 def stdUniformEmpiricalSup (n : ℕ) (x : Fin n → ℝ) : ℝ :=
   if 0 < n then
     if ∀ i, x i ∈ Set.Ioo (0 : ℝ) 1 then
-      sSup ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.1) '' Set.univ)
+      sSup ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.val) '' Set.univ)
     else 0
   else 0
 
@@ -230,7 +235,7 @@ lemma stdUniformEmpiricalSup_def (n : ℕ) (x : Fin n → ℝ) :
     stdUniformEmpiricalSup n x =
       if 0 < n then
         if ∀ i, x i ∈ Set.Ioo (0 : ℝ) 1 then
-          sSup ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.1) '' Set.univ)
+          sSup ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.val) '' Set.univ)
         else 0
       else 0 :=
   rfl
@@ -245,7 +250,7 @@ lemma stdUniformEmpiricalSup_zero (x : Fin 0 → ℝ) : stdUniformEmpiricalSup 0
 lemma stdUniformEmpiricalSup_of_pos_of_mem_Ioo {n : ℕ} (hn : 0 < n) {x : Fin n → ℝ}
     (hx : ∀ i, x i ∈ Set.Ioo (0 : ℝ) 1) :
     stdUniformEmpiricalSup n x =
-      sSup ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.1) '' Set.univ) := by
+      sSup ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.val) '' Set.univ) := by
   simp [stdUniformEmpiricalSup_def, hn, hx]
 
 /-- Evaluation of `stdUniformEmpiricalSup n x` off the open unit hypercube. -/
@@ -301,7 +306,7 @@ private lemma empiricalCdfOfFintype_eq_one_of_forall_le {n : ℕ} (hn : 0 < n) {
 bounded above on `(0, 1)`. -/
 theorem bddAbove_image_stdUniformEmpiricalProcess {n : ℕ} (hn : 0 < n) {x : Fin n → ℝ}
     (hx : ∀ i, x i ∈ Set.Ioo (0 : ℝ) 1) :
-    BddAbove ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.1) '' Set.univ) := by
+    BddAbove ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.val) '' Set.univ) := by
   let _ : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   let m : ℝ := Finset.univ.inf' Finset.univ_nonempty x
   let M : ℝ := Finset.univ.sup' Finset.univ_nonempty x
@@ -372,23 +377,23 @@ lemma stdUniformEmpiricalSup_nonneg (n : ℕ) (x : Fin n → ℝ) :
 theorem stdUniformEmpiricalSup_eq_iSup_rat {n : ℕ} (hn : 0 < n) {x : Fin n → ℝ}
     (hx : ∀ i, x i ∈ Set.Ioo (0 : ℝ) 1) :
     stdUniformEmpiricalSup n x =
-      ⨆ q : {q : ℚ // (q : ℝ) ∈ Set.Ioo (0 : ℝ) 1}, stdUniformEmpiricalProcess n x (q.1 : ℝ) := by
+      ⨆ q : {q : ℚ // (q : ℝ) ∈ Set.Ioo (0 : ℝ) 1}, stdUniformEmpiricalProcess n x (q.val : ℝ) := by
   have : Nonempty {q : ℚ // (q : ℝ) ∈ Set.Ioo (0 : ℝ) 1} := ⟨⟨1 / 2, by norm_num⟩⟩
   have hbdd : BddAbove (Set.range fun q : {q : ℚ // (q : ℝ) ∈ Set.Ioo (0 : ℝ) 1} ↦
-      stdUniformEmpiricalProcess n x (q.1 : ℝ)) := by
+      stdUniformEmpiricalProcess n x (q.val : ℝ)) := by
     refine BddAbove.mono ?_ (bddAbove_image_stdUniformEmpiricalProcess hn hx)
     rintro _ ⟨q, rfl⟩
-    exact ⟨⟨(q.1 : ℝ), q.2⟩, Set.mem_univ _, rfl⟩
+    exact ⟨⟨(q.val : ℝ), q.property⟩, Set.mem_univ _, rfl⟩
   refine le_antisymm ?_ (ciSup_le fun q ↦
-    stdUniformEmpiricalProcess_le_stdUniformEmpiricalSup hn hx q.2)
+    stdUniformEmpiricalProcess_le_stdUniformEmpiricalSup hn hx q.property)
   rw [stdUniformEmpiricalSup_of_pos_of_mem_Ioo hn hx]
-  have hne : ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.1) ''
+  have hne : ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.val) ''
       Set.univ).Nonempty :=
     ⟨stdUniformEmpiricalProcess n x (1 / 2), ⟨(1 / 2 : ℝ), by norm_num⟩, Set.mem_univ _, rfl⟩
   refine csSup_le hne ?_
   rintro _ ⟨⟨t, ht⟩, -, rfl⟩
   by_contra! hgt
-  set M := ⨆ q : {q : ℚ // (q : ℝ) ∈ Set.Ioo (0 : ℝ) 1}, stdUniformEmpiricalProcess n x (q.1 : ℝ)
+  set M := ⨆ q : {q : ℚ // (q : ℝ) ∈ Set.Ioo (0 : ℝ) 1}, stdUniformEmpiricalProcess n x (q.val : ℝ)
   obtain ⟨u, htu, hu_sub⟩ := mem_nhdsGE_iff_exists_Ico_subset.mp
     ((continuousWithinAt_stdUniformEmpiricalProcess_Ici x ht).eventually (Ioi_mem_nhds hgt))
   obtain ⟨q, htq, hqu⟩ := exists_rat_btwn (lt_min htu ht.2)
@@ -409,20 +414,20 @@ theorem measurable_stdUniformEmpiricalSup (n : ℕ) : Measurable (stdUniformEmpi
       exact MeasurableSet.iInter fun i ↦ (measurable_pi_apply i) measurableSet_Ioo
     have h_ind : stdUniformEmpiricalSup n = A.indicator (fun x ↦
         ⨆ q : {q : ℚ // (q : ℝ) ∈ Set.Ioo (0 : ℝ) 1},
-          stdUniformEmpiricalProcess n x (q.1 : ℝ)) := by
+          stdUniformEmpiricalProcess n x (q.val : ℝ)) := by
       ext x
       by_cases hx : x ∈ A
       · rw [Set.indicator_of_mem hx, stdUniformEmpiricalSup_eq_iSup_rat hn hx]
       · rw [Set.indicator_of_notMem hx, stdUniformEmpiricalSup_of_not_mem_Ioo hx]
     rw [h_ind]
     refine Measurable.indicator (Measurable.iSup fun q ↦ ?_) hA
-    have hfun : (fun x : Fin n → ℝ ↦ stdUniformEmpiricalProcess n x (q.1 : ℝ)) = fun x ↦
-        |√(n : ℝ) * (@empiricalCdfOfFintype (Fin n) _ ⟨⟨0, hn⟩⟩ x (q.1 : ℝ) - (q.1 : ℝ))| /
-          √((q.1 : ℝ) * (1 - (q.1 : ℝ))) :=
-      funext fun x ↦ stdUniformEmpiricalProcess_apply_of_pos hn x (q.1 : ℝ)
+    have hfun : (fun x : Fin n → ℝ ↦ stdUniformEmpiricalProcess n x (q.val : ℝ)) = fun x ↦
+        |√(n : ℝ) * (@empiricalCdfOfFintype (Fin n) _ ⟨⟨0, hn⟩⟩ x (q.val : ℝ) - (q.val : ℝ))| /
+          √((q.val : ℝ) * (1 - (q.val : ℝ))) :=
+      funext fun x ↦ stdUniformEmpiricalProcess_apply_of_pos hn x (q.val : ℝ)
     rw [hfun]
     exact (continuous_abs.measurable.comp (measurable_const.mul
-      ((@measurable_empiricalCdfOfFintype_apply (Fin n) _ ⟨⟨0, hn⟩⟩ (q.1 : ℝ)).sub
+      ((@measurable_empiricalCdfOfFintype_apply (Fin n) _ ⟨⟨0, hn⟩⟩ (q.val : ℝ)).sub
         measurable_const))).div measurable_const
 
 end JaeschkeDefinitions
@@ -455,7 +460,7 @@ private lemma stdUniformEmpiricalSup_const {n : ℕ} (hn : 0 < n) {u : ℝ}
       mul_div_assoc, one_sub_div_sqrt_mul_one_sub_eq ht]
   apply le_antisymm
   · rw [stdUniformEmpiricalSup_of_pos_of_mem_Ioo hn hx]
-    have hne : ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.1) ''
+    have hne : ((fun t : Set.Ioo (0 : ℝ) 1 ↦ stdUniformEmpiricalProcess n x t.val) ''
         Set.univ).Nonempty :=
       ⟨stdUniformEmpiricalProcess n x u, ⟨u, hu⟩, Set.mem_univ _, rfl⟩
     refine csSup_le hne ?_

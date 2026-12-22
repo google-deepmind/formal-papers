@@ -49,6 +49,11 @@ local norm-approximation and Hausdorff density theorems on countably `n`-rectifi
   `TauCeti.CountablyRectifiable.exists_isCompact_norm_approx_closedBall_pi`: Kirchheim's local norm
   approximation and Hausdorff density theorem on rectifiable sets
   and its non-Euclidean `ℓ_∞^n` unit-cube witness.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,9 +87,10 @@ theorem exists_isCompact_norm_approx_cover {n : ℕ} {Y : Type*} [PseudoMetricSp
     change R ⊆ _; simp [hR0]
   let B₁ : Set E := closedBall (0 : E) 1
   have : CompactSpace B₁ := isCompact_iff_compactSpace.1 (isCompact_closedBall _ _)
-  let Φ (z : R) : C(B₁, ℝ) := ⟨fun v ↦ metricDeriv F z.1 v.1,
-    (metricDeriv F z.1).continuous_of_finiteDimensional.comp continuous_subtype_val⟩
-  choose cz _ hcz_pos _ hcz_le using fun z : R ↦ (metricDeriv F z.1).exists_pos_mul_norm_le z.2.2
+  let Φ (z : R) : C(B₁, ℝ) := ⟨fun v ↦ metricDeriv F z.val v.val,
+    (metricDeriv F z.val).continuous_of_finiteDimensional.comp continuous_subtypeVal⟩
+  choose cz _ hcz_pos _ hcz_le using
+    fun z : R ↦ (metricDeriv F z.val).exists_pos_mul_norm_le z.property.2
   let U (z : R) : Set C(B₁, ℝ) := Metric.ball (Φ z) ((η / 2) * cz z)
   obtain ⟨T₀, hT₀_cnt, hT₀_eq⟩ := TopologicalSpace.isOpen_iUnion_countable U (fun _ ↦ isOpen_ball)
   have hT₀_ne : T₀.Nonempty := by
@@ -94,30 +100,30 @@ theorem exists_isCompact_norm_approx_cover {n : ℕ} {Y : Type*} [PseudoMetricSp
     obtain ⟨z, hzT₀, _⟩ := mem_iUnion₂.1 hmem; exact ⟨z, hzT₀⟩
   obtain ⟨d, hd⟩ := TopologicalSpace.exists_dense_seq E
   let W (z : R) (q : ℕ) : Set E := {u | ∀ y : E, ‖y - u‖ < 1 / (q + 1 : ℝ) →
-    (1 - η) * metricDeriv F z.1 (y - u) ≤ dist (F y) (F u) ∧
-      dist (F y) (F u) ≤ (1 + η) * metricDeriv F z.1 (y - u)}
+    (1 - η) * metricDeriv F z.val (y - u) ≤ dist (F y) (F u) ∧
+      dist (F y) (F u) ≤ (1 + η) * metricDeriv F z.val (y - u)}
   have hW_closed (z : R) (q : ℕ) : IsClosed (W z q) := by
     rw [show W z q = ⋂ y : E, ({u : E | 1 / (q + 1 : ℝ) ≤ ‖y - u‖} ∪
-        {u : E | (1 - η) * metricDeriv F z.1 (y - u) ≤ dist (F y) (F u) ∧
-          dist (F y) (F u) ≤ (1 + η) * metricDeriv F z.1 (y - u)}) by
+        {u : E | (1 - η) * metricDeriv F z.val (y - u) ≤ dist (F y) (F u) ∧
+          dist (F y) (F u) ≤ (1 + η) * metricDeriv F z.val (y - u)}) by
       ext u; simp only [W, mem_ofPred_eq, mem_iInter, mem_union]
       exact forall_congr' fun _ ↦ by rw [imp_iff_not_or, not_lt]]
     refine isClosed_iInter fun y ↦ IsClosed.union
       (isClosed_le continuous_const (by fun_prop : Continuous fun u : E ↦ ‖y - u‖)) ?_
-    have hN_cont : Continuous fun u : E ↦ metricDeriv F z.1 (y - u) :=
-      (metricDeriv F z.1).continuous_of_finiteDimensional.comp (by fun_prop)
+    have hN_cont : Continuous fun u : E ↦ metricDeriv F z.val (y - u) :=
+      (metricDeriv F z.val).continuous_of_finiteDimensional.comp (by fun_prop)
     have hF_cont : Continuous fun u : E ↦ dist (F y) (F u) := continuous_const.dist hF.continuous
     exact (isClosed_le (continuous_const.mul hN_cont) hF_cont).inter
       (isClosed_le hF_cont (continuous_const.mul hN_cont))
   let : Countable T₀ := hT₀_cnt.to_subtype; let : Nonempty T₀ := hT₀_ne.to_subtype
   obtain ⟨e, he_surj⟩ := exists_surjective_nat (T₀ × ℕ × ℕ)
   let K (i : ℕ) : Set E :=
-    W (e i).1.1 (e i).2.1 ∩ closedBall (d (e i).2.2) (1 / (3 * ((e i).2.1 + 1 : ℝ)))
-  let N (i : ℕ) : Seminorm ℝ E := metricDeriv F (e i).1.1.1
+    W (e i).1.val (e i).2.1 ∩ closedBall (d (e i).2.2) (1 / (3 * ((e i).2.1 + 1 : ℝ)))
+  let N (i : ℕ) : Seminorm ℝ E := metricDeriv F (e i).1.val.val
   let ρ (i : ℕ) : ℝ := 1 / ((e i).2.1 + 1 : ℝ)
   refine ⟨K, N, ρ, fun i ↦ (isCompact_closedBall _ _).of_isClosed_subset
       ((hW_closed _ _).inter isClosed_closedBall) inter_subset_right,
-    fun i ↦ (e i).1.1.2.2, fun i ↦ by positivity,
+    fun i ↦ (e i).1.val.property.2, fun i ↦ by positivity,
     fun u huR ↦ ?_, fun i u huK y hy ↦ huK.1 y hy, fun i u huK w hwK ↦ ?_⟩
   · have hmem : Φ ⟨u, huR⟩ ∈ ⋃ z ∈ T₀, U z := by
       rw [hT₀_eq]
@@ -126,7 +132,7 @@ theorem exists_isCompact_norm_approx_cover {n : ℕ} {Y : Type*} [PseudoMetricSp
     have hdist_Φ := (ContinuousMap.dist_lt_iff (mul_pos (half_pos hη) (hcz_pos z))).1
       (mem_ball.1 huUz)
     have hnorm_diff (v : E) :
-        |metricDeriv F u v - metricDeriv F z.1 v| ≤ (η / 2) * metricDeriv F z.1 v := by
+        |metricDeriv F u v - metricDeriv F z.val v| ≤ (η / 2) * metricDeriv F z.val v := by
       rcases eq_or_ne v 0 with rfl | hv; · simp
       have hv0 : 0 < ‖v‖ := norm_pos_iff.2 hv
       have hb1 : ‖v‖⁻¹ • v ∈ B₁ := by
@@ -134,7 +140,7 @@ theorem exists_isCompact_norm_approx_cover {n : ℕ} {Y : Type*} [PseudoMetricSp
           inv_mul_cancel₀ hv0.ne']
       have h1 := (hdist_Φ ⟨‖v‖⁻¹ • v, hb1⟩).le; rw [Real.dist_eq] at h1
       have hsc := mul_le_mul_of_nonneg_left h1 hv0.le
-      change ‖v‖ * |metricDeriv F u (‖v‖⁻¹ • v) - metricDeriv F z.1 (‖v‖⁻¹ • v)| ≤ _ at hsc
+      change ‖v‖ * |metricDeriv F u (‖v‖⁻¹ • v) - metricDeriv F z.val (‖v‖⁻¹ • v)| ≤ _ at hsc
       rw [map_smul_eq_mul, map_smul_eq_mul, Real.norm_of_nonneg (inv_nonneg.2 hv0.le),
         ← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hv0), mul_inv_cancel_left₀ hv0.ne'] at hsc
       exact hsc.trans (by
@@ -151,7 +157,7 @@ theorem exists_isCompact_norm_approx_cover {n : ℕ} {Y : Type*} [PseudoMetricSp
     have hmd1 := @hmd_u y u (hy.trans hq) (by simpa [sub_self] using hδ)
     simp only [sub_self, norm_zero, add_zero] at hmd1
     have hmd2 : |dist (F y) (F u) - metricDeriv F u (y - u)| ≤
-        (η / 2) * metricDeriv F z.1 (y - u) :=
+        (η / 2) * metricDeriv F z.val (y - u) :=
       hmd1.trans (by
         rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (hcz_le z (y - u)).1 (half_pos hη).le)
     have hnd := hnorm_diff (y - u)
@@ -186,7 +192,7 @@ equivalent to null measurability with respect to raw Hausdorff measure `μH[n]`.
 measurable set `A` of finite `d`-dimensional Hausdorff measure (`d ≥ 0`) in a metric Borel space,
 the upper `d`-density of `A` is at most `1` at `μH[d]`-almost every `x ∈ A`. -/
 theorem ae_limsup_hausdorffMeasure_inter_closedBall_div_le_one {X : Type*} [MetricSpace X]
-    [MeasurableSpace X] [BorelSpace X] {d : ℝ} (hd : 0 ≤ d) {A : Set X}
+    [MeasurableSpace X] [BorelSpace X] {d : ℝ} (_hd : 0 ≤ d) {A : Set X}
     (hA : NullMeasurableSet A μH[d]) (hAfin : μH[d] A ≠ ∞) : ∀ᵐ x ∂μH[d], x ∈ A →
       limsup (fun r ↦ μH[d] (closedBall x r ∩ A) / (2 * ENNReal.ofReal r) ^ d) (𝓝[>] 0) ≤ 1 := by
   obtain ⟨A₀, hA₀A, hA₀, hA₀ae⟩ := hA.exists_measurable_subset_ae_eq
@@ -198,7 +204,7 @@ theorem ae_limsup_hausdorffMeasure_inter_closedBall_div_le_one {X : Type*} [Metr
     {x | x ∈ A₀ ∧ ∃ᶠ r in 𝓝[>] 0, c k * ENNReal.ofReal (2 * r) ^ d ≤ μ (closedBall x r)}
   have hB_null (k : ℕ) : μH[d] (B k) = 0 := by
     have hle : c k * μH[d] (B k) ≤ μH[d] (B k) :=
-      (Measure.mul_hausdorffMeasure_le_measure μ hd (A := B k) (fun _ hx ↦ hx.2)).trans
+      (Measure.mul_hausdorffMeasure_le_measure μ (A := B k) (fun _ hx ↦ hx.2)).trans
         (Measure.restrict_apply_le A₀ (B k))
     have hfin : μH[d] (B k) ≠ ∞ := ne_top_of_le_ne_top hA₀fin (measure_mono fun _ hx ↦ hx.1)
     by_contra hne
@@ -290,11 +296,11 @@ private lemma exists_closed_norm_approx_cover_coarse {n : ℕ} {X Y : Type*} [Me
     ⟨by rintro ⟨⟨_, hxZ⟩, ⟨u, huS, hFu⟩, rfl⟩; exact ⟨hxZ, u, huS, hFu⟩,
       fun ⟨hxZ, u, huS, hFu⟩ ↦ ⟨⟨x, hxZ⟩, ⟨u, huS, hFu⟩, rfl⟩⟩
   have hpull_c {S : Set V} (hS : IsCompact S) : IsClosed (pull S) :=
-    hZc.isClosedMap_subtype_val _ ((hS.image hF.continuous).isClosed.preimage hι.continuous)
+    hZc.isClosedMap_subtypeVal _ ((hS.image hF.continuous).isClosed.preimage hι.continuous)
   have hpull_tb {S : Set V} (hS : IsCompact S) : TotallyBounded (pull S) :=
     (totallyBounded_preimage hι.isUniformInducing
-      (hS.image hF.continuous).totallyBounded).image isometry_subtype_coe.uniformContinuous
-  choose hxZ u₀ hu₀ hFu₀ using fun p : pull K₀ ↦ hmem_pull.1 p.2
+      (hS.image hF.continuous).totallyBounded).image isometry_subtypeVal.uniformContinuous
+  choose hxZ u₀ hu₀ hFu₀ using fun p : pull K₀ ↦ hmem_pull.1 p.property
   let φ₀ : X → V := fun x ↦ if hx : x ∈ pull K₀ then u₀ ⟨x, hx⟩ else 0
   obtain ⟨c₀, _, hc₀, _, hN₀_le⟩ := N₀.exists_pos_mul_norm_le hN₀
   have hφ₀_lip : LipschitzOnWith (Real.toNNReal (2 / c₀)) φ₀ (pull K₀) :=
@@ -322,11 +328,11 @@ private lemma exists_closed_norm_approx_cover_coarse {n : ℕ} {X Y : Type*} [Me
     rwa [← sub_eq_zero.1 (hN₀ _ h0)]
   have hφ_anti {S : Set X} (hS : S ⊆ pull K₀) :
       μH[(n : ℝ)] S ≤ (K : ℝ≥0∞) ^ (n : ℝ) * μH[(n : ℝ)] (φ '' S) := by
-    have hanti : AntilipschitzWith K (fun a : S ↦ φ a.1) := AntilipschitzWith.of_le_mul_dist
-      fun a b ↦ (hdist_Fφ (hS a.2) (hS b.2)).symm.trans_le (hF.dist_le_mul _ _)
+    have hanti : AntilipschitzWith K (fun a : S ↦ φ a.val) := AntilipschitzWith.of_le_mul_dist
+      fun a b ↦ (hdist_Fφ (hS a.property) (hS b.property)).symm.trans_le (hF.dist_le_mul _ _)
     rw [show S = Subtype.val '' (univ : Set S) by simp,
-      isometry_subtype_coe.hausdorffMeasure_image (Or.inl (Nat.cast_nonneg n)),
-      show φ '' (Subtype.val '' (univ : Set S)) = (fun a : S ↦ φ a.1) '' univ by ext; simp]
+      isometry_subtypeVal.hausdorffMeasure_image (Or.inl (Nat.cast_nonneg n)),
+      show φ '' (Subtype.val '' (univ : Set S)) = (fun a : S ↦ φ a.val) '' univ by ext; simp]
     exact hanti.le_hausdorffMeasure_image (Nat.cast_nonneg n) univ
   let G : Set X := E₀ ∩ pull K₀
   have hGm : MeasurableSet G := hE₀m.inter (hpull_c hK₀).measurableSet
@@ -613,7 +619,7 @@ private lemma exists_closed_norm_approx_cover_patch {n : ℕ} {X : Type*} [Metri
           ae_iff.1 (hF.ae_metricDifferentiableAt volume), mul_zero, mul_zero]
       exact measure_mono_null (image_mono hsplit)
         (image_union F _ _ ▸ measure_union_null hN1 hF.hausdorffMeasure_image_singular_eq_zero)
-    rw [isometry_subtype_coe.hausdorffMeasure_image (Or.inl (Nat.cast_nonneg n)),
+    rw [isometry_subtypeVal.hausdorffMeasure_image (Or.inl (Nat.cast_nonneg n)),
       hι.hausdorffMeasure_preimage (Or.inl (Nat.cast_nonneg n))]
     exact measure_mono_null inter_subset_left hFRc
   obtain ⟨K₀, N₀, _, hK₀, hN₀, _, hR_cov, _, hpair₀⟩ :=
@@ -626,16 +632,16 @@ private lemma exists_closed_norm_approx_cover_patch {n : ℕ} {X : Type*} [Metri
   have hsub : (E₀ ∩ range f) \ ⋃ p, C p ⊆ Subtype.val '' (ι ⁻¹' (F '' Rᶜ)) ∪
       ⋃ q, (E₀ ∩ Subtype.val '' (ι ⁻¹' (F '' K₀ q))) \ ⋃ m, Cq q m := by
     rintro x ⟨⟨hxE₀, ⟨a, rfl⟩⟩, hxU⟩
-    have hFa : F a.1 = ι ⟨f a, subset_closure (mem_range_self a)⟩ := by
-      rw [← hFeq a.2]; dsimp only [h₀]; exact dite_eq_left_of_eq_true (eq_true a.2)
-    by_cases haR : a.1 ∈ R
+    have hFa : F a.val = ι ⟨f a, subset_closure (mem_range_self a)⟩ := by
+      rw [← hFeq a.property]; dsimp only [h₀]; exact dite_eq_left_of_eq_true (eq_true a.property)
+    by_cases haR : a.val ∈ R
     · obtain ⟨q, hq⟩ := mem_iUnion.1 (hR_cov haR)
       have hx_pull : f a ∈ Subtype.val '' (ι ⁻¹' (F '' K₀ q)) :=
-        ⟨⟨f a, subset_closure (mem_range_self a)⟩, ⟨a.1, hq, hFa⟩, rfl⟩
+        ⟨⟨f a, subset_closure (mem_range_self a)⟩, ⟨a.val, hq, hFa⟩, rfl⟩
       refine Or.inr (mem_iUnion.2 ⟨q, ⟨hxE₀, hx_pull⟩, fun hm ↦ hxU ?_⟩)
       obtain ⟨m, hm'⟩ := mem_iUnion.1 hm
       exact mem_iUnion.2 ⟨Nat.pair q m, by simpa [C] using hm'⟩
-    · exact Or.inl ⟨⟨f a, subset_closure (mem_range_self a)⟩, ⟨a.1, haR, hFa⟩, rfl⟩
+    · exact Or.inl ⟨⟨f a, subset_closure (mem_range_self a)⟩, ⟨a.val, haR, hFa⟩, rfl⟩
   exact measure_mono_null hsub (measure_union_null hR_null (measure_iUnion_null hCq_null))
 
 private lemma exists_countable_closed_norm_approx_cover {n : ℕ} {X : Type*} [MetricSpace X]
@@ -740,7 +746,7 @@ theorem ae_exists_closed_norm_approx_and_density {n : ℕ} {X : Type*} [MetricSp
   have hdiff_ae (m : ℕ) : ∀ᵐ x ∂μH[(n : ℝ)], x ∈ C m →
       Tendsto (fun r ↦ μH[(n : ℝ)] ((closedBall x r ∩ E) \ C m) / (2 * ENNReal.ofReal r) ^ n)
         (𝓝[>] 0) (𝓝 0) := by
-    have hae := TauCeti.ae_tendsto_hausdorffMeasure_inter_closedBall_div (Nat.cast_nonneg n)
+    have hae := TauCeti.ae_tendsto_hausdorffMeasure_inter_closedBall_div
       (hEm.diff (hC_prop m).1.nullMeasurableSet)
       (ne_top_of_le_ne_top hEfin (measure_mono sdiff_subset))
     filter_upwards [hae] with x hx hxm

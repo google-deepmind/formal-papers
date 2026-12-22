@@ -13,9 +13,7 @@ public import TauCeti.LowDimTopology.PrimeDecomposition
 
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 import TauCeti.AlgebraicTopology.UniversalCover.Compact
-import TauCeti.Geometry.Manifold.ConnectedSum.Oriented
-import all TauCeti.Geometry.Manifold.ConnectedSum.Prime
-import TauCeti.Geometry.Manifold.Orientation.Sphere
+import TauCeti.Geometry.Manifold.ConnectedSum.Prime
 import TauCeti.Geometry.Manifold.Riemannian.GeometricStructure.UniversalCover
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
@@ -145,12 +143,12 @@ theorem isSeifertFibered_sphere_three :
       Module.finrank ℝ (EuclideanSpace ℝ (Fin 4)) := by
     simp [finrank_real_of_complex]
   refine (sphereHomeomorphOfFinrankEq hfin).isSeifertFibered_iff.mp ?_
-  have hnorm_sq (x : S) : ‖x.1 0‖ ^ 2 + ‖x.1 1‖ ^ 2 = 1 := by
-    have h := EuclideanSpace.norm_sq_eq x.1
-    rw [mem_sphere_zero_iff_norm.mp x.2, one_pow, Fin.sum_univ_two] at h
+  have hnorm_sq (x : S) : ‖x.val 0‖ ^ 2 + ‖x.val 1‖ ^ 2 = 1 := by
+    have h := EuclideanSpace.norm_sq_eq x.val
+    rw [mem_sphere_zero_iff_norm.mp x.property, one_pow, Fin.sum_univ_two] at h
     exact h.symm
   let r : Setoid S :=
-    { r := fun x y ↦ ∃ t : Circle, (t : ℂ) • x.1 = y.1
+    { r := fun x y ↦ ∃ t : Circle, (t : ℂ) • x.val = y.val
       iseqv :=
         { refl := fun x ↦ ⟨1, by simp⟩
           symm := by
@@ -161,10 +159,10 @@ theorem isSeifertFibered_sphere_three :
             rintro x y z ⟨t, ht⟩ ⟨s, hs⟩
             refine ⟨s * t, ?_⟩
             rw [← hs, ← ht, smul_smul, Circle.coe_mul] } }
-  have hU0_nz {x : S} (hx : ‖x.1 1‖ < 2 * ‖x.1 0‖) : x.1 0 ≠ 0 := fun h0 ↦ by
+  have hU0_nz {x : S} (hx : ‖x.val 1‖ < 2 * ‖x.val 0‖) : x.val 0 ≠ 0 := fun h0 ↦ by
     have h1 := hnorm_sq x
     rw [h0, norm_zero, zero_pow two_ne_zero, zero_add] at h1
-    have : ‖x.1 1‖ = 1 := by nlinarith [norm_nonneg (x.1 1)]
+    have : ‖x.val 1‖ = 1 := by nlinarith [norm_nonneg (x.val 1)]
     rw [h0, norm_zero, mul_zero, this] at hx
     linarith
   have hcl_mem (z : ℂ) : (if ‖z‖ ≤ 1 then z else 0) ∈ closedBall (0 : ℂ) 1 := by
@@ -208,79 +206,80 @@ theorem isSeifertFibered_sphere_three :
           Real.sqrt (1 + 4 * ‖(a.1 : ℂ)‖ ^ 2) :=
         Real.continuous_sqrt.comp (continuous_const.add
           (continuous_const.mul ((continuous_norm.comp
-            (continuous_subtype_val.comp continuous_fst)).pow 2)))
+            (continuous_subtypeVal.comp continuous_fst)).pow 2)))
       exact (Complex.continuous_ofReal.comp (hdenom.inv₀ fun a ↦
         (Real.sqrt_pos.mpr (by positivity)).ne')).mul
-        (continuous_subtype_val.comp continuous_snd)
+        (continuous_subtypeVal.comp continuous_snd)
     · have hdenom : Continuous fun a : SolidTorus ↦
           Real.sqrt (1 + 4 * ‖(a.1 : ℂ)‖ ^ 2) :=
         Real.continuous_sqrt.comp (continuous_const.add
           (continuous_const.mul ((continuous_norm.comp
-            (continuous_subtype_val.comp continuous_fst)).pow 2)))
+            (continuous_subtypeVal.comp continuous_fst)).pow 2)))
       exact ((Complex.continuous_ofReal.comp (continuous_const.mul (hdenom.inv₀ fun a ↦
         (Real.sqrt_pos.mpr (by positivity)).ne'))).mul
-        (continuous_subtype_val.comp continuous_fst)).mul
-        (continuous_subtype_val.comp continuous_snd)
+        (continuous_subtypeVal.comp continuous_fst)).mul
+        (continuous_subtypeVal.comp continuous_snd)
   let mkCircle (z : ℂ) (hz : z ≠ 0) : Circle :=
     ⟨z / (‖z‖ : ℂ), mem_sphere_zero_iff_norm.mpr <| by
       rw [norm_div, Complex.norm_real, norm_norm, div_self (norm_ne_zero_iff.mpr hz)]⟩
   classical
   let toFun0 : S → SolidTorus := fun x ↦
-    let z : ℂ := x.1 1 / (2 * x.1 0)
-    let w : Circle := if h : x.1 0 ≠ 0 then mkCircle (x.1 0) h else 1
+    let z : ℂ := x.val 1 / (2 * x.val 0)
+    let w : Circle := if h : x.val 0 ≠ 0 then mkCircle (x.val 0) h else 1
     (⟨if ‖z‖ ≤ 1 then z else 0, hcl_mem z⟩, w)
-  have hw_val (x : S) (h : x.1 0 ≠ 0) : ((toFun0 x).2 : ℂ) = x.1 0 / (‖x.1 0‖ : ℂ) := by
-    have heq : (toFun0 x).2 = mkCircle (x.1 0) h := by
+  have hw_val (x : S) (h : x.val 0 ≠ 0) : ((toFun0 x).2 : ℂ) = x.val 0 / (‖x.val 0‖ : ℂ) := by
+    have heq : (toFun0 x).2 = mkCircle (x.val 0) h := by
       dsimp only [toFun0]
       split_ifs
       · rfl
       · contradiction
     rw [heq]
-  have hU0_open : IsOpen {x : S | ‖x.1 1‖ < 2 * ‖x.1 0‖} :=
+  have hU0_open : IsOpen {x : S | ‖x.val 1‖ < 2 * ‖x.val 0‖} :=
     isOpen_lt (continuous_norm.comp ((EuclideanSpace.proj (1 : Fin 2)).continuous.comp
-      continuous_subtype_val))
+      continuous_subtypeVal))
       (continuous_const.mul (continuous_norm.comp
-        ((EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtype_val)))
+        ((EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtypeVal)))
   have hV_open : IsOpen {a : SolidTorus | ‖(a.1 : ℂ)‖ < 1} :=
-    isOpen_lt (continuous_norm.comp (continuous_subtype_val.comp continuous_fst)) continuous_const
-  have htoFun0_cont : ContinuousOn toFun0 {x : S | ‖x.1 1‖ < 2 * ‖x.1 0‖} := by
-    have hz_cont : ContinuousOn (fun x : S ↦ x.1 1 / (2 * x.1 0))
-        {x : S | ‖x.1 1‖ < 2 * ‖x.1 0‖} :=
-      ((EuclideanSpace.proj (1 : Fin 2)).continuous.comp continuous_subtype_val).continuousOn.div
+    isOpen_lt (continuous_norm.comp (continuous_subtypeVal.comp continuous_fst)) continuous_const
+  have htoFun0_cont : ContinuousOn toFun0 {x : S | ‖x.val 1‖ < 2 * ‖x.val 0‖} := by
+    have hz_cont : ContinuousOn (fun x : S ↦ x.val 1 / (2 * x.val 0))
+        {x : S | ‖x.val 1‖ < 2 * ‖x.val 0‖} :=
+      ((EuclideanSpace.proj (1 : Fin 2)).continuous.comp continuous_subtypeVal).continuousOn.div
         (continuousOn_const.mul ((EuclideanSpace.proj (0 : Fin 2)).continuous.comp
-          continuous_subtype_val).continuousOn)
+          continuous_subtypeVal).continuousOn)
         fun x hx ↦ mul_ne_zero two_ne_zero (hU0_nz hx)
-    have hz_le : ∀ x ∈ {x : S | ‖x.1 1‖ < 2 * ‖x.1 0‖}, ‖x.1 1 / (2 * x.1 0)‖ ≤ 1 := fun x hx ↦ by
+    have hz_le : ∀ x ∈ {x : S | ‖x.val 1‖ < 2 * ‖x.val 0‖}, ‖x.val 1 / (2 * x.val 0)‖ ≤ 1 :=
+      fun x hx ↦ by
       rw [norm_div, norm_mul, Complex.norm_ofNat]
       exact (div_le_one (mul_pos zero_lt_two (norm_pos_iff.mpr (hU0_nz hx)))).mpr hx.le
-    have hw_cont : ContinuousOn (fun x : S ↦ x.1 0 / (‖x.1 0‖ : ℂ))
-        {x : S | ‖x.1 1‖ < 2 * ‖x.1 0‖} :=
-      ((EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtype_val).continuousOn.div
+    have hw_cont : ContinuousOn (fun x : S ↦ x.val 0 / (‖x.val 0‖ : ℂ))
+        {x : S | ‖x.val 1‖ < 2 * ‖x.val 0‖} :=
+      ((EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtypeVal).continuousOn.div
         (Complex.continuous_ofReal.comp (continuous_norm.comp
-          ((EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtype_val))).continuousOn
+          ((EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtypeVal))).continuousOn
         fun x hx ↦ Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hU0_nz hx))
     refine ContinuousOn.prodMk ?_ ?_
-    · have h1 : ContinuousOn (fun x : S ↦ ((toFun0 x).1 : ℂ)) {x : S | ‖x.1 1‖ < 2 * ‖x.1 0‖} :=
+    · have h1 : ContinuousOn (fun x : S ↦ ((toFun0 x).1 : ℂ)) {x : S | ‖x.val 1‖ < 2 * ‖x.val 0‖} :=
         hz_cont.congr fun x hx ↦ by
           dsimp only [toFun0]
           simp only [hz_le x hx, ↓reduceIte]
       rw [continuousOn_iff_continuous_domRestrict]
       exact continuous_induced_rng.mpr (continuousOn_iff_continuous_domRestrict.mp h1)
-    · have h2 : ContinuousOn (fun x : S ↦ ((toFun0 x).2 : ℂ)) {x : S | ‖x.1 1‖ < 2 * ‖x.1 0‖} :=
+    · have h2 : ContinuousOn (fun x : S ↦ ((toFun0 x).2 : ℂ)) {x : S | ‖x.val 1‖ < 2 * ‖x.val 0‖} :=
         hw_cont.congr fun x hx ↦ hw_val x (hU0_nz hx)
       rw [continuousOn_iff_continuous_domRestrict]
       exact continuous_induced_rng.mpr (continuousOn_iff_continuous_domRestrict.mp h2)
   let e0 : OpenPartialHomeomorph S SolidTorus :=
     { toFun := toFun0
       invFun := mkInv
-      source := {x : S | ‖x.1 1‖ < 2 * ‖x.1 0‖}
+      source := {x : S | ‖x.val 1‖ < 2 * ‖x.val 0‖}
       target := {a : SolidTorus | ‖(a.1 : ℂ)‖ < 1}
       map_source' := fun x hx ↦ by
-        have hnz : x.1 0 ≠ 0 := hU0_nz hx
-        have hlt : ‖x.1 1 / (2 * x.1 0)‖ < 1 := by
+        have hnz : x.val 0 ≠ 0 := hU0_nz hx
+        have hlt : ‖x.val 1 / (2 * x.val 0)‖ < 1 := by
           rw [norm_div, norm_mul, Complex.norm_ofNat]
           exact (div_lt_one (mul_pos zero_lt_two (norm_pos_iff.mpr hnz))).mpr hx
-        change ‖(if ‖x.1 1 / (2 * x.1 0)‖ ≤ 1 then x.1 1 / (2 * x.1 0) else 0)‖ < 1
+        change ‖(if ‖x.val 1 / (2 * x.val 0)‖ ≤ 1 then x.val 1 / (2 * x.val 0) else 0)‖ < 1
         simpa only [hlt.le, ↓reduceIte] using hlt
       map_target' := fun a ha ↦ by
         have hpos : 0 < Real.sqrt (1 + 4 * ‖(a.1 : ℂ)‖ ^ 2) := Real.sqrt_pos.mpr (by positivity)
@@ -292,33 +291,33 @@ theorem isSeifertFibered_sphere_three :
         have hi : 0 < (Real.sqrt (1 + 4 * ‖(a.1 : ℂ)‖ ^ 2))⁻¹ := inv_pos.mpr hpos
         nlinarith [show ‖(a.1 : ℂ)‖ < 1 from ha]
       left_inv' := fun x hx ↦ by
-        have hnz : x.1 0 ≠ 0 := hU0_nz hx
-        have hpos : 0 < ‖x.1 0‖ := norm_pos_iff.mpr hnz
-        have hlt : ‖x.1 1 / (2 * x.1 0)‖ ≤ 1 := by
+        have hnz : x.val 0 ≠ 0 := hU0_nz hx
+        have hpos : 0 < ‖x.val 0‖ := norm_pos_iff.mpr hnz
+        have hlt : ‖x.val 1 / (2 * x.val 0)‖ ≤ 1 := by
           rw [norm_div, norm_mul, Complex.norm_ofNat]
           exact (div_le_one (mul_pos zero_lt_two hpos)).mpr hx.le
-        have hdenom : Real.sqrt (1 + 4 * ‖x.1 1 / (2 * x.1 0)‖ ^ 2) = ‖x.1 0‖⁻¹ := by
+        have hdenom : Real.sqrt (1 + 4 * ‖x.val 1 / (2 * x.val 0)‖ ^ 2) = ‖x.val 0‖⁻¹ := by
           rw [norm_div, norm_mul, Complex.norm_ofNat, div_pow, mul_pow]
-          have h1 : 1 + 4 * (‖x.1 1‖ ^ 2 / (2 ^ 2 * ‖x.1 0‖ ^ 2)) = (‖x.1 0‖⁻¹) ^ 2 := by
-            have hne : ‖x.1 0‖ ≠ 0 := hpos.ne'
+          have h1 : 1 + 4 * (‖x.val 1‖ ^ 2 / (2 ^ 2 * ‖x.val 0‖ ^ 2)) = (‖x.val 0‖⁻¹) ^ 2 := by
+            have hne : ‖x.val 0‖ ≠ 0 := hpos.ne'
             have hsq := hnorm_sq x
             field_simp
             linarith
           rw [h1, Real.sqrt_sq (inv_nonneg.mpr hpos.le)]
-        have hw_eq : ((toFun0 x).2 : ℂ) = x.1 0 / (‖x.1 0‖ : ℂ) := hw_val x hnz
-        have hz_eq : ((toFun0 x).1 : ℂ) = x.1 1 / (2 * x.1 0) := by
+        have hw_eq : ((toFun0 x).2 : ℂ) = x.val 0 / (‖x.val 0‖ : ℂ) := hw_val x hnz
+        have hz_eq : ((toFun0 x).1 : ℂ) = x.val 1 / (2 * x.val 0) := by
           dsimp only [toFun0]
           simp only [hlt, ↓reduceIte]
         apply Subtype.ext; ext i
         fin_cases i
         · change (((Real.sqrt (1 + 4 * ‖((toFun0 x).1 : ℂ)‖ ^ 2))⁻¹ : ℝ) : ℂ) *
-              ((toFun0 x).2 : ℂ) = x.1 0
+              ((toFun0 x).2 : ℂ) = x.val 0
           rw [hz_eq, hw_eq, hdenom, inv_inv]
-          exact mul_div_cancel₀ (x.1 0) (Complex.ofReal_ne_zero.mpr hpos.ne')
+          exact mul_div_cancel₀ (x.val 0) (Complex.ofReal_ne_zero.mpr hpos.ne')
         · change (((2 * (Real.sqrt (1 + 4 * ‖((toFun0 x).1 : ℂ)‖ ^ 2))⁻¹ : ℝ) : ℂ) *
-              ((toFun0 x).1 : ℂ)) * ((toFun0 x).2 : ℂ) = x.1 1
+              ((toFun0 x).1 : ℂ)) * ((toFun0 x).2 : ℂ) = x.val 1
           rw [hz_eq, hw_eq, hdenom, inv_inv]
-          have hc0 : (‖x.1 0‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hpos.ne'
+          have hc0 : (‖x.val 0‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hpos.ne'
           push_cast
           field_simp [hnz, hc0]
       right_inv' := fun a ha ↦ by
@@ -362,10 +361,12 @@ theorem isSeifertFibered_sphere_three :
       continuousOn_invFun := hmkInv_cont.continuousOn }
   have he0_chart : IsSeifertChart r 0 1 e0 :=
     { source_saturated := fun x hx y ⟨t, ht⟩ ↦ by
-        change ‖y.1 1‖ < 2 * ‖y.1 0‖
-        have h0 : y.1 0 = (t : ℂ) * x.1 0 := congrFun (congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦
+        change ‖y.val 1‖ < 2 * ‖y.val 0‖
+        have h0 : y.val 0 = (t : ℂ) * x.val 0 :=
+          congrFun (congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦
           (v : Fin 2 → ℂ)) ht.symm) 0
-        have h1 : y.1 1 = (t : ℂ) * x.1 1 := congrFun (congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦
+        have h1 : y.val 1 = (t : ℂ) * x.val 1 :=
+          congrFun (congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦
           (v : Fin 2 → ℂ)) ht.symm) 1
         rw [h0, h1, norm_mul, norm_mul, Circle.norm_coe, one_mul, one_mul]
         exact hx
@@ -376,79 +377,80 @@ theorem isSeifertFibered_sphere_three :
         exact ha
       rel_iff := fun x hx y hy ↦ by
         rw [SolidTorus.fiberSetoid_zero_one]
-        have hxnz : x.1 0 ≠ 0 := hU0_nz hx
-        have hynz : y.1 0 ≠ 0 := hU0_nz hy
-        have hxle : ‖x.1 1 / (2 * x.1 0)‖ ≤ 1 := by
+        have hxnz : x.val 0 ≠ 0 := hU0_nz hx
+        have hynz : y.val 0 ≠ 0 := hU0_nz hy
+        have hxle : ‖x.val 1 / (2 * x.val 0)‖ ≤ 1 := by
           rw [norm_div, norm_mul, Complex.norm_ofNat]
           exact (div_le_one (mul_pos zero_lt_two (norm_pos_iff.mpr hxnz))).mpr hx.le
-        have hyle : ‖y.1 1 / (2 * y.1 0)‖ ≤ 1 := by
+        have hyle : ‖y.val 1 / (2 * y.val 0)‖ ≤ 1 := by
           rw [norm_div, norm_mul, Complex.norm_ofNat]
           exact (div_le_one (mul_pos zero_lt_two (norm_pos_iff.mpr hynz))).mpr hy.le
-        have hval : (e0 x).1 = (e0 y).1 ↔ x.1 1 / (2 * x.1 0) = y.1 1 / (2 * y.1 0) := by
+        have hval : (e0 x).1 = (e0 y).1 ↔ x.val 1 / (2 * x.val 0) = y.val 1 / (2 * y.val 0) := by
           rw [Subtype.ext_iff]
-          change (if ‖x.1 1 / (2 * x.1 0)‖ ≤ 1 then x.1 1 / (2 * x.1 0) else 0) =
-            (if ‖y.1 1 / (2 * y.1 0)‖ ≤ 1 then y.1 1 / (2 * y.1 0) else 0) ↔ _
+          change (if ‖x.val 1 / (2 * x.val 0)‖ ≤ 1 then x.val 1 / (2 * x.val 0) else 0) =
+            (if ‖y.val 1 / (2 * y.val 0)‖ ≤ 1 then y.val 1 / (2 * y.val 0) else 0) ↔ _
           simp only [hxle, hyle, ↓reduceIte]
         rw [hval]
         constructor
         · rintro ⟨t, ht⟩
-          have h0 : y.1 0 = (t : ℂ) * x.1 0 :=
+          have h0 : y.val 0 = (t : ℂ) * x.val 0 :=
             congrFun (congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦ (v : Fin 2 → ℂ)) ht.symm) 0
-          have h1 : y.1 1 = (t : ℂ) * x.1 1 :=
+          have h1 : y.val 1 = (t : ℂ) * x.val 1 :=
             congrFun (congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦ (v : Fin 2 → ℂ)) ht.symm) 1
           have ht_nz : (t : ℂ) ≠ 0 := fun h ↦ by
             have := Circle.norm_coe t; rw [h, norm_zero] at this; norm_num at this
           rw [h0, h1]
           field_simp [hxnz, ht_nz]
         · intro heq
-          have hrat : x.1 1 / x.1 0 = y.1 1 / y.1 0 := by
+          have hrat : x.val 1 / x.val 0 = y.val 1 / y.val 0 := by
             have h2 : (2 : ℂ) ≠ 0 := two_ne_zero
-            calc x.1 1 / x.1 0 = 2 * (x.1 1 / (2 * x.1 0)) := by field_simp
-              _ = 2 * (y.1 1 / (2 * y.1 0)) := by rw [heq]
-              _ = y.1 1 / y.1 0 := by field_simp
-          have hnorm_eq : ‖x.1 0‖ = ‖y.1 0‖ := by
+            calc x.val 1 / x.val 0 = 2 * (x.val 1 / (2 * x.val 0)) := by field_simp
+              _ = 2 * (y.val 1 / (2 * y.val 0)) := by rw [heq]
+              _ = y.val 1 / y.val 0 := by field_simp
+          have hnorm_eq : ‖x.val 0‖ = ‖y.val 0‖ := by
             have h1 := hnorm_sq x
             have h2 := hnorm_sq y
-            have hnrat : ‖x.1 1‖ / ‖x.1 0‖ = ‖y.1 1‖ / ‖y.1 0‖ := by
+            have hnrat : ‖x.val 1‖ / ‖x.val 0‖ = ‖y.val 1‖ / ‖y.val 0‖ := by
               rw [← norm_div, ← norm_div, hrat]
-            have hx0p : 0 < ‖x.1 0‖ := norm_pos_iff.mpr hxnz
-            have hy0p : 0 < ‖y.1 0‖ := norm_pos_iff.mpr hynz
-            have hx1 : ‖x.1 1‖ = (‖y.1 1‖ / ‖y.1 0‖) * ‖x.1 0‖ := by
+            have hx0p : 0 < ‖x.val 0‖ := norm_pos_iff.mpr hxnz
+            have hy0p : 0 < ‖y.val 0‖ := norm_pos_iff.mpr hynz
+            have hx1 : ‖x.val 1‖ = (‖y.val 1‖ / ‖y.val 0‖) * ‖x.val 0‖ := by
               rw [← hnrat, div_mul_cancel₀ _ hx0p.ne']
             rw [hx1, mul_pow, div_pow] at h1
-            have hsq_eq : ‖x.1 0‖ ^ 2 = ‖y.1 0‖ ^ 2 := by
-              have hne : ‖y.1 0‖ ≠ 0 := hy0p.ne'
-              have hmul : ‖x.1 0‖ ^ 2 * (‖y.1 0‖ ^ 2 + ‖y.1 1‖ ^ 2) = ‖y.1 0‖ ^ 2 := by
+            have hsq_eq : ‖x.val 0‖ ^ 2 = ‖y.val 0‖ ^ 2 := by
+              have hne : ‖y.val 0‖ ≠ 0 := hy0p.ne'
+              have hmul : ‖x.val 0‖ ^ 2 * (‖y.val 0‖ ^ 2 + ‖y.val 1‖ ^ 2) = ‖y.val 0‖ ^ 2 := by
                 field_simp at h1; linarith
               rw [h2, mul_one] at hmul
               exact hmul
             nlinarith
-          let t : Circle := ⟨y.1 0 / x.1 0, mem_sphere_zero_iff_norm.mpr <| by
+          let t : Circle := ⟨y.val 0 / x.val 0, mem_sphere_zero_iff_norm.mpr <| by
             rw [norm_div, hnorm_eq, div_self (norm_ne_zero_iff.mpr hynz)]⟩
           refine ⟨t, ?_⟩
           ext i
           fin_cases i
-          · change (y.1 0 / x.1 0) * x.1 0 = y.1 0
-            exact div_mul_cancel₀ (y.1 0) hxnz
-          · change (y.1 0 / x.1 0) * x.1 1 = y.1 1
-            have hcross : y.1 0 * x.1 1 = y.1 1 * x.1 0 := by
-              have hmul := congrArg (fun c : ℂ ↦ c * (x.1 0 * y.1 0)) hrat
+          · change (y.val 0 / x.val 0) * x.val 0 = y.val 0
+            exact div_mul_cancel₀ (y.val 0) hxnz
+          · change (y.val 0 / x.val 0) * x.val 1 = y.val 1
+            have hcross : y.val 0 * x.val 1 = y.val 1 * x.val 0 := by
+              have hmul := congrArg (fun c : ℂ ↦ c * (x.val 0 * y.val 0)) hrat
               field_simp [hxnz, hynz] at hmul
-              rw [mul_comm (y.1 0), mul_comm (y.1 1)]
+              rw [mul_comm (y.val 0), mul_comm (y.val 1)]
               exact hmul
-            calc (y.1 0 / x.1 0) * x.1 1 = (y.1 0 * x.1 1) / x.1 0 := div_mul_eq_mul_div _ _ _
-              _ = (y.1 1 * x.1 0) / x.1 0 := by rw [hcross]
-              _ = y.1 1 := mul_div_cancel_right₀ (y.1 1) hxnz }
-  have hswap_mem (x : S) : (EuclideanSpace.equiv (Fin 2) ℂ).symm ![x.1 1, x.1 0] ∈ S := by
+            calc (y.val 0 / x.val 0) * x.val 1 = (y.val 0 * x.val 1) / x.val 0 :=
+              div_mul_eq_mul_div _ _ _
+              _ = (y.val 1 * x.val 0) / x.val 0 := by rw [hcross]
+              _ = y.val 1 := mul_div_cancel_right₀ (y.val 1) hxnz }
+  have hswap_mem (x : S) : (EuclideanSpace.equiv (Fin 2) ℂ).symm ![x.val 1, x.val 0] ∈ S := by
     rw [mem_sphere_zero_iff_norm]
-    have hsq : ‖(EuclideanSpace.equiv (Fin 2) ℂ).symm ![x.1 1, x.1 0]‖ ^ 2 = 1 := by
+    have hsq : ‖(EuclideanSpace.equiv (Fin 2) ℂ).symm ![x.val 1, x.val 0]‖ ^ 2 = 1 := by
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-      change ‖x.1 1‖ ^ 2 + ‖x.1 0‖ ^ 2 = 1
+      change ‖x.val 1‖ ^ 2 + ‖x.val 0‖ ^ 2 = 1
       linarith [hnorm_sq x]
-    nlinarith [norm_nonneg ((EuclideanSpace.equiv (Fin 2) ℂ).symm ![x.1 1, x.1 0])]
+    nlinarith [norm_nonneg ((EuclideanSpace.equiv (Fin 2) ℂ).symm ![x.val 1, x.val 0])]
   let swapS : S ≃ₜ S :=
-    { toFun := fun x ↦ ⟨(EuclideanSpace.equiv (Fin 2) ℂ).symm ![x.1 1, x.1 0], hswap_mem x⟩
-      invFun := fun x ↦ ⟨(EuclideanSpace.equiv (Fin 2) ℂ).symm ![x.1 1, x.1 0], hswap_mem x⟩
+    { toFun := fun x ↦ ⟨(EuclideanSpace.equiv (Fin 2) ℂ).symm ![x.val 1, x.val 0], hswap_mem x⟩
+      invFun := fun x ↦ ⟨(EuclideanSpace.equiv (Fin 2) ℂ).symm ![x.val 1, x.val 0], hswap_mem x⟩
       left_inv := fun x ↦ by
         apply Subtype.ext; ext i; fin_cases i <;> rfl
       right_inv := fun x ↦ by
@@ -457,15 +459,15 @@ theorem isSeifertFibered_sphere_three :
         ((EuclideanSpace.equiv (Fin 2) ℂ).symm.continuous.comp
           (continuous_pi fun i ↦ by
             fin_cases i
-            · exact (EuclideanSpace.proj (1 : Fin 2)).continuous.comp continuous_subtype_val
-            · exact (EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtype_val))
+            · exact (EuclideanSpace.proj (1 : Fin 2)).continuous.comp continuous_subtypeVal
+            · exact (EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtypeVal))
         hswap_mem
       continuous_invFun := Continuous.subtype_mk
         ((EuclideanSpace.equiv (Fin 2) ℂ).symm.continuous.comp
           (continuous_pi fun i ↦ by
             fin_cases i
-            · exact (EuclideanSpace.proj (1 : Fin 2)).continuous.comp continuous_subtype_val
-            · exact (EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtype_val))
+            · exact (EuclideanSpace.proj (1 : Fin 2)).continuous.comp continuous_subtypeVal
+            · exact (EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtypeVal))
         hswap_mem }
   have hswap_rel (x y : S) : r x y ↔ r (swapS x) (swapS y) := by
     constructor <;> rintro ⟨t, ht⟩ <;> refine ⟨t, ?_⟩ <;> ext i <;> fin_cases i
@@ -483,14 +485,14 @@ theorem isSeifertFibered_sphere_three :
         (hswap_rel x y).trans (he0_chart.rel_iff (swapS x) hx.2 (swapS y) hy.2) }
   rw [isSeifertFibered_iff]
   refine ⟨r, isSeifertFibration_iff.mpr fun x ↦ ?_⟩
-  by_cases h0 : ‖x.1 1‖ < 2 * ‖x.1 0‖
+  by_cases h0 : ‖x.val 1‖ < 2 * ‖x.val 0‖
   · exact ⟨0, 1, zero_lt_one, isCoprime_one_right, e0, h0, he0_chart⟩
-  · have h1 : ‖x.1 0‖ < 2 * ‖x.1 1‖ := by
+  · have h1 : ‖x.val 0‖ < 2 * ‖x.val 1‖ := by
       by_contra hle
       push Not at h0 hle
       have hsq := hnorm_sq x
-      have hx0 : ‖x.1 0‖ = 0 := by linarith [norm_nonneg (x.1 0), norm_nonneg (x.1 1)]
-      have hx1 : ‖x.1 1‖ = 0 := by linarith [norm_nonneg (x.1 0), norm_nonneg (x.1 1)]
+      have hx0 : ‖x.val 0‖ = 0 := by linarith [norm_nonneg (x.val 0), norm_nonneg (x.val 1)]
+      have hx1 : ‖x.val 1‖ = 0 := by linarith [norm_nonneg (x.val 0), norm_nonneg (x.val 1)]
       rw [hx0, hx1] at hsq
       norm_num at hsq
     exact ⟨0, 1, zero_lt_one, isCoprime_one_right, e1, ⟨trivial, h1⟩, he1_chart⟩
@@ -568,19 +570,19 @@ theorem IsGeometricTorusDecomposition.diffeomorph_comp
     [ChartedSpace (EuclideanSpace ℝ (Fin 3)) N] [IsManifold (𝓡 3) ∞ N]
     {ι : Type*} {T : ι → C(Circle × Circle, M)}
     (hT : IsGeometricTorusDecomposition T) (Φ : M ≃ₘ^∞⟮𝓡 3, 𝓡 3⟯ N) :
-    IsGeometricTorusDecomposition (fun i ↦ (Φ.toHomeomorph : C(M, N)).comp (T i)) where
+    IsGeometricTorusDecomposition (fun i ↦ Φ.toHomeomorph.toContinuousMap.comp (T i)) where
   finite := hT.finite
   isLocallyFlat i := (hT.isLocallyFlat i).homeomorph_comp Φ.toHomeomorph
   isIncompressible i :=
-    (isIncompressible_of_leftInverse (f := (Φ.toHomeomorph : C(M, N)))
-      (r := (Φ.toHomeomorph.symm : C(N, M))) (by ext; simp)).comp (hT.isIncompressible i)
+    (isIncompressible_of_leftInverse (f := Φ.toHomeomorph.toContinuousMap)
+      (r := Φ.toHomeomorph.symm.toContinuousMap) (by ext; simp)).comp (hT.isIncompressible i)
   pairwise_disjoint i j hij := by
-    change Disjoint (range ((Φ.toHomeomorph : C(M, N)).comp (T i)))
-      (range ((Φ.toHomeomorph : C(M, N)).comp (T j)))
+    change Disjoint (range (Φ.toHomeomorph.toContinuousMap.comp (T i)))
+      (range (Φ.toHomeomorph.toContinuousMap.comp (T j)))
     rw [ContinuousMap.coe_comp, ContinuousMap.coe_comp, range_comp, range_comp]
     exact Set.disjoint_image_of_injective Φ.toHomeomorph.injective (hT.pairwise_disjoint hij)
   isSeifertFibered_or_isFiniteVolumeHyperbolic y hy V hV := by
-    have hunion : (⋃ i, range ((Φ.toHomeomorph : C(M, N)).comp (T i))) =
+    have hunion : (⋃ i, range (Φ.toHomeomorph.toContinuousMap.comp (T i))) =
         Φ.toHomeomorph '' (⋃ i, range (T i)) := by
       ext z; simp [image_iUnion, range_comp]
     have hx : Φ.symm y ∉ ⋃ i, range (T i) := fun h ↦ hy (hunion ▸ ⟨Φ.symm y, h, by simp⟩)
@@ -597,16 +599,16 @@ theorem IsGeometricTorusDecomposition.diffeomorph_comp
     have _ : PreconnectedSpace V :=
       Subtype.preconnectedSpace (hV ▸ isPreconnected_connectedComponentIn)
     let eUV : V ≃ₘ^∞⟮𝓡 3, 𝓡 3⟯ U :=
-      { toFun := fun v ↦ ⟨Φ.symm v.1, by change Φ.toHomeomorph (Φ.symm v.1) ∈ (V : Set N); simp⟩
-        invFun := fun u ↦ ⟨Φ u.1, u.2⟩
+      { toFun := fun v ↦ ⟨Φ.symm v.val, by change Φ.toHomeomorph (Φ.symm v.val) ∈ (V : Set N); simp⟩
+        invFun := fun u ↦ ⟨Φ u.val, u.property⟩
         left_inv := fun v ↦ Subtype.ext (by simp)
         right_inv := fun u ↦ Subtype.ext (by simp)
         contMDiff_toFun :=
           (TauCeti.ContMDiff.subtypeVal_comp_iff U _).mp
-            (Φ.symm.contMDiff.comp (contMDiff_subtype_val (U := V)))
+            (Φ.symm.contMDiff.comp (contMDiff_subtypeVal (U := V)))
         contMDiff_invFun :=
           (TauCeti.ContMDiff.subtypeVal_comp_iff V _).mp
-            (Φ.contMDiff.comp (contMDiff_subtype_val (U := U))) }
+            (Φ.contMDiff.comp (contMDiff_subtypeVal (U := U))) }
     rcases hT.isSeifertFibered_or_isFiniteVolumeHyperbolic (Φ.symm y) hx U hU with hS | hH
     · exact Or.inl (eUV.toHomeomorph.isSeifertFibered_iff.mpr hS)
     · exact Or.inr (isFiniteVolumeHyperbolic_of_diffeomorph eUV hH)
@@ -615,18 +617,18 @@ theorem IsGeometricTorusDecomposition.diffeomorph_comp
 private theorem isTorusDecomposition_homeomorph_comp
     {M N : Type*} [TopologicalSpace M] [TopologicalSpace N] {ι : Type*}
     {T : ι → C(Circle × Circle, M)} (hT : IsTorusDecomposition T) (e : M ≃ₜ N) :
-    IsTorusDecomposition (fun i ↦ (e : C(M, N)).comp (T i)) where
+    IsTorusDecomposition (fun i ↦ e.toContinuousMap.comp (T i)) where
   finite := hT.finite
   isLocallyFlat i := (hT.isLocallyFlat i).homeomorph_comp e
   isIncompressible i :=
-    (isIncompressible_of_leftInverse (f := (e : C(M, N)))
-      (r := (e.symm : C(N, M))) (by ext; simp)).comp (hT.isIncompressible i)
+    (isIncompressible_of_leftInverse (f := e.toContinuousMap)
+      (r := e.symm.toContinuousMap) (by ext; simp)).comp (hT.isIncompressible i)
   pairwise_disjoint i j hij := by
-    change Disjoint (range ((e : C(M, N)).comp (T i))) (range ((e : C(M, N)).comp (T j)))
+    change Disjoint (range (e.toContinuousMap.comp (T i))) (range (e.toContinuousMap.comp (T j)))
     rw [ContinuousMap.coe_comp, ContinuousMap.coe_comp, range_comp, range_comp]
     exact Set.disjoint_image_of_injective e.injective (hT.pairwise_disjoint hij)
   isSeifertFibered_or_isAtoroidal y hy V hV := by
-    have hunion : (⋃ i, range ((e : C(M, N)).comp (T i))) = e '' (⋃ i, range (T i)) := by
+    have hunion : (⋃ i, range (e.toContinuousMap.comp (T i))) = e '' (⋃ i, range (T i)) := by
       ext z; simp [image_iUnion, range_comp]
     have hx : e.symm y ∉ ⋃ i, range (T i) := fun h ↦
       hy (hunion ▸ ⟨e.symm y, h, e.apply_symm_apply y⟩)
@@ -638,13 +640,14 @@ private theorem isTorusDecomposition_homeomorph_comp
       change e ⁻¹' (V : Set N) = _
       rw [hV, hunion, ← Homeomorph.image_compl, ← himg, e.preimage_image]
     let eUV : U ≃ₜ V :=
-      { toFun := fun u ↦ ⟨e u.1, u.2⟩
-        invFun := fun v ↦ ⟨e.symm v.1, by change e (e.symm v.1) ∈ (V : Set N); simp⟩
-        left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.1)
-        right_inv := fun v ↦ Subtype.ext (e.apply_symm_apply v.1)
-        continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk fun u ↦ u.2
-        continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk
-          fun v ↦ by change e (e.symm v.1) ∈ (V : Set N); simp }
+      { toFun := fun u ↦ ⟨e u.val, u.property⟩
+        invFun := fun v ↦ ⟨e.symm v.val, by change e (e.symm v.val) ∈ (V : Set N); simp⟩
+        left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.val)
+        right_inv := fun v ↦ Subtype.ext (e.apply_symm_apply v.val)
+        continuous_toFun :=
+          (e.continuous.comp continuous_subtypeVal).subtype_mk fun u ↦ u.property
+        continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk
+          fun v ↦ by change e (e.symm v.val) ∈ (V : Set N); simp }
     exact (hT.isSeifertFibered_or_isAtoroidal (e.symm y) hx U hU).imp
       eUV.isSeifertFibered_iff.mp eUV.isAtoroidal_iff.mp
 
@@ -652,12 +655,12 @@ private theorem isTorusDecomposition_homeomorph_comp
 private theorem isJSJDecomposition_homeomorph_comp
     {M N : Type*} [TopologicalSpace M] [TopologicalSpace N] {ι : Type*}
     {T : ι → C(Circle × Circle, M)} (hT : IsJSJDecomposition T) (e : M ≃ₜ N) :
-    IsJSJDecomposition (fun i ↦ (e : C(M, N)).comp (T i)) where
+    IsJSJDecomposition (fun i ↦ e.toContinuousMap.comp (T i)) where
   isTorusDecomposition := isTorusDecomposition_homeomorph_comp hT.isTorusDecomposition e
   eq_univ_of_isTorusDecomposition s hs := by
     apply hT.eq_univ_of_isTorusDecomposition s
     have hback := isTorusDecomposition_homeomorph_comp hs e.symm
-    have hfun : (fun i : s ↦ (e.symm : C(N, M)).comp ((e : C(M, N)).comp (T i))) =
+    have hfun : (fun i : s ↦ e.symm.toContinuousMap.comp (e.toContinuousMap.comp (T i))) =
         fun i : s ↦ T i := by
       funext i; ext x; simp
     rwa [hfun] at hback
@@ -672,11 +675,11 @@ theorem HasCanonicalGeometricJSJDecomposition.of_diffeomorph
     (hP : HasCanonicalGeometricJSJDecomposition P) (Φ : P ≃ₘ^∞⟮𝓡 3, 𝓡 3⟯ Q) :
     HasCanonicalGeometricJSJDecomposition Q := by
   obtain ⟨⟨n, T, hJSJ, hGeom, hStruct⟩, hUniq⟩ := hP
-  refine ⟨⟨n, fun i ↦ (Φ.toHomeomorph : C(P, Q)).comp (T i),
+  refine ⟨⟨n, fun i ↦ Φ.toHomeomorph.toContinuousMap.comp (T i),
     isJSJDecomposition_homeomorph_comp hJSJ Φ.toHomeomorph,
     IsGeometricTorusDecomposition.diffeomorph_comp hGeom Φ, fun y hy V hV ↦ ?_⟩,
     fun n₁ n₂ T₁ T₂ hT₁ hT₂ ↦ ?_⟩
-  · have hunion : (⋃ i, range ((Φ.toHomeomorph : C(P, Q)).comp (T i))) =
+  · have hunion : (⋃ i, range (Φ.toHomeomorph.toContinuousMap.comp (T i))) =
         Φ.toHomeomorph '' (⋃ i, range (T i)) := by
       ext z; simp [image_iUnion, range_comp]
     have hx : Φ.symm y ∉ ⋃ i, range (T i) := fun h ↦ hy (hunion ▸ ⟨Φ.symm y, h, by simp⟩)
@@ -688,19 +691,20 @@ theorem HasCanonicalGeometricJSJDecomposition.of_diffeomorph
       change Φ.toHomeomorph ⁻¹' (V : Set Q) = _
       rw [hV, hunion, ← Homeomorph.image_compl, ← himg, Φ.toHomeomorph.preimage_image]
     let eUV : U ≃ₜ V :=
-      { toFun := fun u ↦ ⟨Φ u.1, u.2⟩
-        invFun := fun v ↦ ⟨Φ.symm v.1, by change Φ.toHomeomorph (Φ.symm v.1) ∈ (V : Set Q); simp⟩
+      { toFun := fun u ↦ ⟨Φ u.val, u.property⟩
+        invFun := fun v ↦
+          ⟨Φ.symm v.val, by change Φ.toHomeomorph (Φ.symm v.val) ∈ (V : Set Q); simp⟩
         left_inv := fun u ↦ Subtype.ext (by simp)
         right_inv := fun v ↦ Subtype.ext (by simp)
         continuous_toFun :=
-          (Φ.toHomeomorph.continuous.comp continuous_subtype_val).subtype_mk fun u ↦ u.2
-        continuous_invFun := (Φ.toHomeomorph.symm.continuous.comp continuous_subtype_val).subtype_mk
-          fun v ↦ by change Φ.toHomeomorph (Φ.symm v.1) ∈ (V : Set Q); simp }
+          (Φ.toHomeomorph.continuous.comp continuous_subtypeVal).subtype_mk fun u ↦ u.property
+        continuous_invFun := (Φ.toHomeomorph.symm.continuous.comp continuous_subtypeVal).subtype_mk
+          fun v ↦ by change Φ.toHomeomorph (Φ.symm v.val) ∈ (V : Set Q); simp }
     obtain ⟨G, hG⟩ := hStruct (Φ.symm y) hx U hU
     exact ⟨G, eUV.hasGeometricStructure_iff.mp hG⟩
   · obtain ⟨Ψ, hΨ⟩ := hUniq n₁ n₂
-      (fun i ↦ (Φ.toHomeomorph.symm : C(Q, P)).comp (T₁ i))
-      (fun j ↦ (Φ.toHomeomorph.symm : C(Q, P)).comp (T₂ j))
+      (fun i ↦ Φ.toHomeomorph.symm.toContinuousMap.comp (T₁ i))
+      (fun j ↦ Φ.toHomeomorph.symm.toContinuousMap.comp (T₂ j))
       (isJSJDecomposition_homeomorph_comp hT₁ Φ.toHomeomorph.symm)
       (isJSJDecomposition_homeomorph_comp hT₂ Φ.toHomeomorph.symm)
     let e := Φ.toHomeomorph
@@ -721,9 +725,11 @@ theorem HasCanonicalGeometricJSJDecomposition.of_diffeomorph
               ((Homeomorph.refl unitInterval).prodCongr e.symm).isHomeomorph)
         map_zero_left' := fun q ↦ by simp }
     refine ⟨H, ?_⟩
-    have hU1 : (⋃ i, range ((e.symm : C(Q, P)).comp (T₁ i))) = e.symm '' (⋃ i, range (T₁ i)) := by
+    have hU1 : (⋃ i, range (e.symm.toContinuousMap.comp (T₁ i))) =
+        e.symm '' (⋃ i, range (T₁ i)) := by
       ext x; simp [image_iUnion, range_comp]
-    have hU2 : (⋃ j, range ((e.symm : C(Q, P)).comp (T₂ j))) = e.symm '' (⋃ j, range (T₂ j)) := by
+    have hU2 : (⋃ j, range (e.symm.toContinuousMap.comp (T₂ j))) =
+        e.symm '' (⋃ j, range (T₂ j)) := by
       ext x; simp [image_iUnion, range_comp]
     rw [hU1, hU2] at hΨ
     have hfinal : ∀ q, H.final q = e (Ψ.final (e.symm q)) := fun q ↦ by
@@ -885,40 +891,9 @@ theorem nonempty_diffeomorph_of_isConnectedSumOf_sphere
     [ChartedSpace (EuclideanSpace ℝ (Fin 3)) P] [IsManifold (𝓡 3) ∞ P] [Orientable (𝓡 3) P]
     (h : IsConnectedSumOf (𝓡 3) ⊤ M P (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)) :
     Nonempty (M ≃ₘ^∞⟮𝓡 3, 𝓡 3⟯ P) := by
-  obtain ⟨e₁, e₂, h₁, h₂, d₁, d₂, ⟨φ⟩⟩ := h
-  let _ : ChartedSpace (EuclideanSpace ℝ (Fin 3)) (ConnectedSum e₁ e₂) :=
-    ConnectedSum.chartedSpace h₁ h₂
   have _ : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 4)) = 3 + 1) := ⟨by simp⟩
-  have _ : Orientable (𝓡 3) (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) := orientable_sphere
-  have _ : PreconnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
-    Subtype.preconnectedSpace (isPreconnected_sphere (by rw [← Module.finrank_eq_rank]; simp) 0 1)
-  have _ : Nonempty (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
-    NormedSpace.sphere_nonempty_rclike ℝ zero_le_one
-  obtain ⟨oP⟩ := Orientable.nonempty_orientation (I := 𝓡 3) (M := P)
-  obtain ⟨oS⟩ := Orientable.nonempty_orientation (I := 𝓡 3)
-    (M := sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)
-  let oE : Manifold.Orientation (𝓡 3) (EuclideanSpace ℝ (Fin 3))
-      (Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)))) :=
-    Manifold.Orientation.model
-      ((Module.finBasisOfFinrankEq ℝ (EuclideanSpace ℝ (Fin 3)) rfl)).orientation (by simp)
-  have h1_or := (d₁ 0).isOrientationPreservingAt_or_isOrientationReversingAt (by simp) oE oP
-  have h2_or := (d₂ 0).isOrientationPreservingAt_or_isOrientationReversingAt (by simp) oE oS
-  have go (oP' : Manifold.Orientation (𝓡 3) P (Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)))))
-      (oS' : Manifold.Orientation (𝓡 3) (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)
-        (Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)))))
-      (hp : oE.IsOrientationPreservingAt oP' e₁ 0) (hr : oE.IsOrientationReversingAt oS' e₂ 0) :
-      Nonempty (M ≃ₘ^∞⟮𝓡 3, 𝓡 3⟯ P) := by
-    obtain ⟨ψ₁⟩ :=
-      OrientedConnectedSum.nonempty_diffeomorph_connectedSum oP' oS' h₁ h₂ d₁ d₂ oE hp hr
-    obtain ⟨ψ₂⟩ :=
-      OrientedConnectedSum.nonempty_diffeomorph_sphere (n := 3) (F := EuclideanSpace ℝ (Fin 4))
-        oP' oS'
-    exact ⟨φ.symm.trans (ψ₁.symm.trans ψ₂)⟩
-  rcases h1_or with hp1 | hr1 <;> rcases h2_or with hp2 | hr2
-  · exact go oP (-oS) hp1 (by simpa using hp2)
-  · exact go oP oS hp1 hr2
-  · exact go (-oP) (-oS) (by simpa using hr1) (by simpa using hp2)
-  · exact go (-oP) oS (by simpa using hr1) hr2
+  exact h.nonempty_diffeomorph_left_of_sphere (F := EuclideanSpace ℝ (Fin 4)) (by omega)
+    (Diffeomorph.refl (𝓡 3) _ ∞)
 
 end GeometrizationDecomposition
 

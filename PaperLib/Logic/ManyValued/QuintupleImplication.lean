@@ -311,10 +311,10 @@ def jaccardDenom [Fintype U] (D D' : U → I) : ℝ := ∑ x, max (D x : ℝ) (D
     jaccardDenom D D' = ∑ x, max (D x : ℝ) (D' x : ℝ) := rfl
 
 private lemma jaccardNumer_nonneg [Fintype U] (D D' : U → I) : 0 ≤ jaccardNumer D D' :=
-  Finset.sum_nonneg fun x _ ↦ le_min (D x).2.1 (D' x).2.1
+  Finset.sum_nonneg fun x _ ↦ le_min (D x).property.1 (D' x).property.1
 
 private lemma jaccardDenom_nonneg [Fintype U] (D D' : U → I) : 0 ≤ jaccardDenom D D' :=
-  Finset.sum_nonneg fun x _ ↦ le_trans (D x).2.1 (le_max_left _ _)
+  Finset.sum_nonneg fun x _ ↦ le_trans (D x).property.1 (le_max_left _ _)
 
 private lemma jaccardNumer_le_jaccardDenom [Fintype U] (D D' : U → I) :
     jaccardNumer D D' ≤ jaccardDenom D D' := Finset.sum_le_sum fun _ _ ↦ min_le_max
@@ -323,10 +323,10 @@ private lemma jaccardNumer_le_jaccardDenom [Fintype U] (D D' : U → I) :
 theorem jaccardDenom_eq_zero_iff [Fintype U] {D D' : U → I} :
     jaccardDenom D D' = 0 ↔ D = ⊥ ∧ D' = ⊥ := by
   rw [jaccardDenom_apply, Finset.sum_eq_zero_iff_of_nonneg
-    (fun x _ ↦ le_trans (D x).2.1 (le_max_left _ _))]
+    (fun x _ ↦ le_trans (D x).property.1 (le_max_left _ _))]
   refine ⟨fun h ↦ ⟨funext fun x ↦ Subtype.ext ?_, funext fun x ↦ Subtype.ext ?_⟩, ?_⟩
-  · exact le_antisymm ((le_max_left _ _).trans_eq (h x (Finset.mem_univ x))) (D x).2.1
-  · exact le_antisymm ((le_max_right _ _).trans_eq (h x (Finset.mem_univ x))) (D' x).2.1
+  · exact le_antisymm ((le_max_left _ _).trans_eq (h x (Finset.mem_univ x))) (D x).property.1
+  · exact le_antisymm ((le_max_right _ _).trans_eq (h x (Finset.mem_univ x))) (D' x).property.1
   · rintro ⟨rfl, rfl⟩ _ _; simp
 
 /-- Finite Jaccard (min-max) fuzzy similarity measure on a finite universe $U$ (`Fintype`):
@@ -399,7 +399,7 @@ theorem jaccardFuzzySimilarity_eq_zero_iff [Fintype U] {D D' : U → I} (hne : D
   have hpos : 0 < jaccardDenom D D' := lt_of_le_of_ne (jaccardDenom_nonneg D D') (Ne.symm h0)
   rw [← Subtype.coe_inj, coe_jaccardFuzzySimilarity_of_pos hpos, Set.Icc.coe_zero,
     div_eq_zero_iff, or_iff_left h0, jaccardNumer_apply,
-    Finset.sum_eq_zero_iff_of_nonneg (fun x _ ↦ le_min (D x).2.1 (D' x).2.1),
+    Finset.sum_eq_zero_iff_of_nonneg (fun x _ ↦ le_min (D x).property.1 (D' x).property.1),
     areDisjointFuzzySets_iff_min_eq_zero]
   exact ⟨fun h x ↦ Subtype.ext (h x (Finset.mem_univ x)), fun h x _ ↦ congrArg Subtype.val (h x)⟩
 
@@ -433,8 +433,8 @@ theorem jaccardFuzzySimilarity_le_min_of_le [Fintype U] {D D' D'' : U → I}
     Finset.sum_congr rfl fun x _ ↦ min_eq_left (h₁₃ x)
   have hD₁₃ : jaccardDenom D D'' = ∑ x, (D'' x : ℝ) :=
     Finset.sum_congr rfl fun x _ ↦ max_eq_right (h₁₃ x)
-  have hA_nonneg : 0 ≤ ∑ x, (D x : ℝ) := Finset.sum_nonneg fun x _ ↦ (D x).2.1
-  have hB_nonneg : 0 ≤ ∑ x, (D' x : ℝ) := Finset.sum_nonneg fun x _ ↦ (D' x).2.1
+  have hA_nonneg : 0 ≤ ∑ x, (D x : ℝ) := Finset.sum_nonneg fun x _ ↦ (D x).property.1
+  have hB_nonneg : 0 ≤ ∑ x, (D' x : ℝ) := Finset.sum_nonneg fun x _ ↦ (D' x).property.1
   have hAB : ∑ x, (D x : ℝ) ≤ ∑ x, (D' x : ℝ) := Finset.sum_le_sum fun x _ ↦ h₁ x
   have hBC : ∑ x, (D' x : ℝ) ≤ ∑ x, (D'' x : ℝ) := Finset.sum_le_sum fun x _ ↦ h₂ x
   refine le_min ?_ ?_
@@ -659,11 +659,11 @@ theorem isQIPFMPSolution_qipFMP {J : I → I → I} (hJ : ∀ a, Monotone (J a))
   let S : Set (V → I) := {C : V → I | IsQIPFMPMaximizer J D B D' C}
   have : Nonempty S := ⟨⟨⊤, isQIPFMPMaximizer_top hJ D B D'⟩⟩
   refine ⟨(isQIPFMPMaximizer_iff_eq_top hJ).mpr fun x y ↦ ?_, fun _ hC ↦ sInf_le hC⟩
-  have hval : qipFMP J D B D' y = ⨅ c : S, c.1 y := by rw [qipFMP_def, sInf_apply]
+  have hval : qipFMP J D B D' y = ⨅ c : S, c.val y := by rw [qipFMP_def, sInf_apply]
   rw [qipFMPObjective_apply, hval, hrc.map_iInf hJ, hrc.map_iInf hJ, hrc.map_iInf hJ]
-  have heq : ∀ c : S, J (J (D x) (B y)) (J (J (D' x) (D x)) (J (D' x) (c.1 y))) =
+  have heq : ∀ c : S, J (J (D x) (B y)) (J (J (D' x) (D x)) (J (D' x) (c.val y))) =
       J (J (D x) (B y)) (J (J (D' x) (D x)) (J (D' x) 1)) :=
-    fun c ↦ (isQIPFMPMaximizer_iff_eq_top hJ).mp c.2 x y
+    fun c ↦ (isQIPFMPMaximizer_iff_eq_top hJ).mp c.property x y
   simp only [heq, iInf_const]
 
 /-- Li–Qin existence and uniqueness theorem for FMP: when $I$ is non-decreasing and
@@ -689,11 +689,11 @@ theorem isQIPFMTSolution_qipFMT {J : I → I → I} (hJ : ∀ a, Monotone (J a))
   let S : Set (U → I) := {C : U → I | IsQIPFMTMaximizer J D B B' C}
   have : Nonempty S := ⟨⟨⊤, isQIPFMTMaximizer_top hJ D B B'⟩⟩
   refine ⟨(isQIPFMTMaximizer_iff_eq_top hJ).mpr fun x y ↦ ?_, fun _ hC ↦ sInf_le hC⟩
-  have hval : qipFMT J D B B' x = ⨅ c : S, c.1 x := by rw [qipFMT_def, sInf_apply]
+  have hval : qipFMT J D B B' x = ⨅ c : S, c.val x := by rw [qipFMT_def, sInf_apply]
   rw [qipFMTObjective_apply, hval, hrc.map_iInf hJ, hrc.map_iInf hJ, hrc.map_iInf hJ]
-  have heq : ∀ c : S, J (J (D x) (B y)) (J (J (B y) (B' y)) (J (D x) (c.1 x))) =
+  have heq : ∀ c : S, J (J (D x) (B y)) (J (J (B y) (B' y)) (J (D x) (c.val x))) =
       J (J (D x) (B y)) (J (J (B y) (B' y)) (J (D x) 1)) :=
-    fun c ↦ (isQIPFMTMaximizer_iff_eq_top hJ).mp c.2 x y
+    fun c ↦ (isQIPFMTMaximizer_iff_eq_top hJ).mp c.property x y
   simp only [heq, iInf_const]
 
 /-- Li–Qin existence and uniqueness theorem for FMT: when $I$ is non-decreasing and

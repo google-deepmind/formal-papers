@@ -51,6 +51,11 @@ for bounded totally unimodular polyhedra:
 - `Matrix.IsTotallyUnimodular.integerHull_halfspacePolyhedron_eq`,
   `Matrix.IsTotallyUnimodular.integerHull_box_inter_eq`: equality `integerHull P = P` for bounded
   totally unimodular polyhedra and two-sided box-constrained systems.
+
+## References
+
+* Richard A. Brualdi, Geir Dahl, *Sign-restricted matrices of $0$'s, $1$'s, and $-1$'s*,
+  arXiv:2101.04150 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,12 +215,12 @@ theorem finite_extremePoints_halfspacePolyhedron {m n : Type*} [Finite m] [Finty
     (A : Matrix m n ℝ) (b : m → ℝ) :
     (Set.extremePoints ℝ (A.halfspacePolyhedron b)).Finite := by
   let act : Set.extremePoints ℝ (A.halfspacePolyhedron b) → Set m :=
-    fun x ↦ {i : m | (A *ᵥ x.1) i = b i}
+    fun x ↦ {i : m | (A *ᵥ x.val) i = b i}
   have hinj : Function.Injective act := by
     intro x y hxy
-    obtain ⟨-, hx_ker⟩ := mem_extremePoints_halfspacePolyhedron_iff.mp x.2
-    refine Subtype.ext (sub_eq_zero.mp (hx_ker (x.1 - y.1) fun i hi ↦ ?_))
-    have hyi : (A *ᵥ y.1) i = b i := by
+    obtain ⟨-, hx_ker⟩ := mem_extremePoints_halfspacePolyhedron_iff.mp x.property
+    refine Subtype.ext (sub_eq_zero.mp (hx_ker (x.val - y.val) fun i hi ↦ ?_))
+    have hyi : (A *ᵥ y.val) i = b i := by
       have hmem : i ∈ act x := hi
       rwa [hxy] at hmem
     rw [mulVec_sub, Pi.sub_apply, hi, hyi, sub_self]
@@ -249,7 +254,7 @@ theorem IsTotallyUnimodular.extremePoints_halfspacePolyhedron_subset_intPoints
   let b_ℝ : m → ℝ := fun i ↦ (b i : ℝ)
   obtain ⟨-, hker⟩ := mem_extremePoints_halfspacePolyhedron_iff.mp hx
   let I := {i : m // (A_ℝ *ᵥ x) i = b_ℝ i}
-  let v : I → (n → ℝ) := fun i ↦ A_ℝ i.1
+  let v : I → (n → ℝ) := fun i ↦ A_ℝ i.val
   have hspan_v : Submodule.span ℝ (Set.range v) = ⊤ := by
     by_contra hlt
     obtain ⟨φ, hφ_ne, hφ_bot⟩ :=
@@ -275,8 +280,8 @@ theorem IsTotallyUnimodular.extremePoints_halfspacePolyhedron_subset_intPoints
     rw [← Module.finrank_eq_card_basis (Pi.basisFun ℝ n), Module.finrank_eq_card_basis b_κ]
   let e : n ≃ κ := Fintype.equivOfCardEq hcard
   let b_n : Module.Basis n ℝ (n → ℝ) := b_κ.reindex e.symm
-  let f : n → m := fun k ↦ (a (e k)).1
-  have hf_act (k : n) : (A_ℝ *ᵥ x) (f k) = (b (f k) : ℝ) := (a (e k)).2
+  let f : n → m := fun k ↦ (a (e k)).val
+  have hf_act (k : n) : (A_ℝ *ᵥ x) (f k) = (b (f k) : ℝ) := (a (e k)).property
   have hb_n_apply (k : n) : b_n k = A_ℝ (f k) := by
     simp [b_n, b_κ, v, f]
   let B : Matrix n n ℤ := A.submatrix f id

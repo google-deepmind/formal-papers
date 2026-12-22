@@ -56,6 +56,11 @@ hook-chain decomposition of de Bruijn, van Ebbenhorst Tengbergen, and Kruyswijk 
   interval majorization and pointwise midpoint bounds.
 * `Finset.intTupleSumCount_zero_one_three_lt_mid`: strict sharpness witness on `{0, 1, 3}` for
   `ℓ = 3`.
+
+## References
+
+* Simone Costa, *Anticoncentration of Random Sums in $\mathbb{Z}_p$*, arXiv:2602.16595 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

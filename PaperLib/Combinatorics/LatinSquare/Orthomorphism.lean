@@ -43,6 +43,11 @@ homogeneous Latin trades for every odd `k ≥ 9` under standard Lean axioms.
   `LatinTrade.existsHomogeneousLatinTrade_three_fifteen_sixteen`,
   `LatinTrade.not_isThreeOrthomorphismTriple_const_zmodThree`,
   `LatinTrade.not_validOrthomorphismOffsets_zmodFive`: positive and negative finite witnesses.
+
+## References
+
+* Behrooz Bagheri Gh., Diane Donovan, E. S. Mahmoodian, *On the existence of 3-way k-homogeneous
+  Latin trades*, arXiv:1207.1969 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section

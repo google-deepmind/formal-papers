@@ -40,6 +40,11 @@ and bent Boolean functions over $\mathrm{ZMod}\,2$.
 - `BooleanFunction.andTwoZMod`, `isZModBent_andTwoZMod`, `satisfiesPC_two_andTwoZMod`,
   `xorTwoZMod`, `isResilient_one_xorTwoZMod`, `not_isZModBent_xorTwoZMod`,
   `not_satisfiesPC_one_const_zero`, `not_isZModBalanced_const_zero`: separating witnesses.
+
+## References
+
+* Aniruddha Biswas, Palash Sarkar, *Influence of a Set of Variables on a Boolean Function*,
+  arXiv:2107.08676 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,9 +87,10 @@ private lemma zmod2_add_ne_zero_iff (a b : ZMod 2) : a + b ≠ 0 ↔ a ≠ b := 
     rcases zmod2_eq_zero_or_one b with rfl | rfl <;> decide
 
 private lemma sum_subtype_eq_sum_ite {α : Type*} [Fintype α] (p : α → Prop) [DecidablePred p]
-    (g : α → ℝ) : (∑ x : Subtype p, g x.1) = ∑ x : α, if p x then g x else 0 := by
+    (g : α → ℝ) : (∑ x : Subtype p, g x.val) = ∑ x : α, if p x then g x else 0 := by
   rw [← Finset.sum_filter]
-  exact Finset.sum_bij (fun x _ ↦ x.1) (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+  exact Finset.sum_bij (fun x _ ↦ x.val)
+      (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun y hy ↦ ⟨⟨y, (Finset.mem_filter.mp hy).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 
@@ -560,8 +566,8 @@ lemma restrictZMod_eq_of_eq (f : (ι → ZMod 2) → ZMod 2) (T : Finset ι)
 private def splitCoordsEquiv (T : Finset ι) [DecidableEq ι] :
     (({i : ι // i ∈ T} → ZMod 2) × ({i : ι // i ∉ T} → ZMod 2)) ≃ (ι → ZMod 2) where
   toFun p i := if hi : i ∈ T then p.1 ⟨i, hi⟩ else p.2 ⟨i, hi⟩
-  invFun z := (fun i ↦ z i.1, fun j ↦ z j.1)
-  left_inv := fun ⟨x, α⟩ ↦ by ext i <;> simp [i.2]
+  invFun z := (fun i ↦ z i.val, fun j ↦ z j.val)
+  left_inv := fun ⟨x, α⟩ ↦ by ext i <;> simp [i.property]
   right_inv z := by ext i; dsimp only; split_ifs <;> rfl
 
 private lemma splitCoordsEquiv_add (T : Finset ι) [DecidableEq ι]
@@ -615,14 +621,14 @@ theorem poissonSummation_f2 (ψ : (ι → ZMod 2) → ℝ)
       (∑ e : E, zmod2Sign (dotProduct (b + u) e)) =
         if u ∈ b +ᵥ Eperp then (Nat.card E : ℝ) else 0 := fun u ↦ by
     let φ : Module.Dual (ZMod 2) E :=
-      { toFun := fun e ↦ dotProduct (b + u) e.1
-        map_add' := fun e₁ e₂ ↦ dotProduct_add (b + u) e₁.1 e₂.1
+      { toFun := fun e ↦ dotProduct (b + u) e.val
+        map_add' := fun e₁ e₂ ↦ dotProduct_add (b + u) e₁.val e₂.val
         map_smul' := fun c e ↦ by simp [dotProduct_smul] }
     by_cases hu : u ∈ b +ᵥ Eperp
     · simp only [hu, ↓reduceIte]
-      have h0 : ∀ e : E, dotProduct (b + u) e.1 = 0 := fun e ↦ by
+      have h0 : ∀ e : E, dotProduct (b + u) e.val = 0 := fun e ↦ by
         rw [dotProduct_comm]
-        exact Submodule.mem_euclideanDual.mp ((hcoset_shift Eperp b u).mp hu) e.1 e.2
+        exact Submodule.mem_euclideanDual.mp ((hcoset_shift Eperp b u).mp hu) e.val e.property
       simp_rw [h0, zmod2Sign_zero, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one,
         Nat.card_eq_fintype_card]
     · simp only [hu, ↓reduceIte]
@@ -652,8 +658,8 @@ theorem poissonSummation_f2 (ψ : (ι → ZMod 2) → ℝ)
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun u _ ↦ ?_
         rw [Finset.mul_sum]; simp_rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun e _ ↦ ?_
-        have hdot : dotProduct b (a + e.1) + dotProduct u (a + e.1) =
-            dotProduct a b + (dotProduct a u + dotProduct (b + u) e.1) := by
+        have hdot : dotProduct b (a + e.val) + dotProduct u (a + e.val) =
+            dotProduct a b + (dotProduct a u + dotProduct (b + u) e.val) := by
           rw [dotProduct_add, dotProduct_add, add_dotProduct, dotProduct_comm b a,
             dotProduct_comm u a]; ring
         rw [← zmod2Sign_add, hdot, zmod2Sign_add, zmod2Sign_add]; ring
@@ -705,19 +711,19 @@ private lemma euclideanDual_zeroOnSubmodule (T : Finset ι) :
 
 private def zeroOnSubmoduleEquiv (T : Finset ι) [DecidableEq ι] :
     zeroOnSubmodule T ≃ ({i : ι // i ∉ T} → ZMod 2) where
-  toFun w j := w.1 j.1
+  toFun w j := w.val j.val
   invFun α := ⟨splitCoordsEquiv T (0, α), fun i hi ↦ by simp [splitCoordsEquiv, hi]⟩
   left_inv w := Subtype.ext (by
-    ext i; dsimp [splitCoordsEquiv]; split_ifs with hi <;> [exact (w.2 i hi).symm; rfl])
-  right_inv α := by ext j; simp [splitCoordsEquiv, j.2]
+    ext i; dsimp [splitCoordsEquiv]; split_ifs with hi <;> [exact (w.property i hi).symm; rfl])
+  right_inv α := by ext j; simp [splitCoordsEquiv, j.property]
 
 private def zeroOnComplEquiv (T : Finset ι) [DecidableEq ι] :
     ({i : ι // i ∈ T} → ZMod 2) ≃ zeroOnComplSubmodule T where
   toFun δ := ⟨splitCoordsEquiv T (δ, 0), fun i hi ↦ by simp [splitCoordsEquiv, hi]⟩
-  invFun u i := u.1 i.1
-  left_inv δ := by ext i; simp [splitCoordsEquiv, i.2]
+  invFun u i := u.val i.val
+  left_inv δ := by ext i; simp [splitCoordsEquiv, i.property]
   right_inv u := Subtype.ext (by
-    ext i; dsimp [splitCoordsEquiv]; split_ifs with hi <;> [rfl; exact (u.2 i hi).symm])
+    ext i; dsimp [splitCoordsEquiv]; split_ifs with hi <;> [rfl; exact (u.property i hi).symm])
 
 private lemma natCard_zeroOnSubmodule (T : Finset ι) :
     Nat.card (zeroOnSubmodule T) = 2 ^ (Fintype.card ι - T.card) := by
@@ -762,7 +768,7 @@ theorem sum_zmodAutoCorr_restrict_eq (f : (ι → ZMod 2) → ZMod 2) (T : Finse
     have hfilt :
         (∑ α : ι → ZMod 2,
             (by classical exact if ∀ i ∉ T, α i = 0 then zmodAutoCorr f α else 0)) =
-          ∑ α : zeroOnComplSubmodule T, zmodAutoCorr f α.1 := by
+          ∑ α : zeroOnComplSubmodule T, zmodAutoCorr f α.val := by
       rw [sum_subtype_eq_sum_ite (· ∈ zeroOnComplSubmodule T) (zmodAutoCorr f)]
       exact Finset.sum_congr rfl fun α _ ↦ ite_eq_ite_of_iff Iff.rfl _ _
     rw [hfilt, ← Equiv.sum_comp (zeroOnComplEquiv T)]; rfl

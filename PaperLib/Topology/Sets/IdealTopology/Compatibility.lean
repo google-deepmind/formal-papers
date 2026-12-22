@@ -67,6 +67,8 @@ topology $\tau^*(\mathcal{I})$:
 - K. Kuratowski, *Topology. Vol. I*, Academic Press, New York, 1966.
 - R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, Berlin, 1989,
   ISBN `3-88538-006-4`.
+* Anika Njamcul, Aleksandar Pavlović, *On topology expansion using ideals*, arXiv:2312.03197
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,9 +148,9 @@ theorem IsIdealCompatible.isOpen_idealTopology_iff_exists_sdiff
       have hx_not : x ∉ @localFunction X t I Wᶜ := fun hx ↦ hW hx hxW
       exact (@notMem_localFunction_iff X t I Wᶜ x).mp hx_not
     choose U hUo hxU hWU using hex
-    let V : Set X := ⋃ p : W, U p.1 p.2
+    let V : Set X := ⋃ p : W, U p.val p.property
     have hVo : @IsOpen X t V :=
-      @isOpen_iUnion X W t (fun p ↦ U p.1 p.2) (fun p ↦ hUo p.1 p.2)
+      @isOpen_iUnion X W t (fun p ↦ U p.val p.property) (fun p ↦ hUo p.val p.property)
     have hWV : W ⊆ V := fun x hxW ↦ Set.mem_iUnion.mpr ⟨⟨x, hxW⟩, hxU x hxW⟩
     have hKI : V \ W ∈ I := by
       refine hI (V \ W) fun y ⟨hyV, _hyW⟩ ↦ ?_
@@ -206,7 +208,7 @@ theorem isCodenseIdeal_iff_localFunction_univ
     rw [hem] at hxU
     exact hxU
   · by_contra hne
-    obtain ⟨x, hxU⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨x, hxU⟩ := Set.ne_empty_iff_nonempty.mp hne
     have hx_univ : x ∈ @localFunction X t I Set.univ := by
       rw [huniv]
       trivial
@@ -319,7 +321,7 @@ theorem isCodenseIdeal_countable_real :
   intro U hU hcount
   rw [PaperLib.Order.Ideal.mem_countable] at hcount
   by_contra hne
-  obtain ⟨x, hxU⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨x, hxU⟩ := Set.ne_empty_iff_nonempty.mp hne
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU x hxU
   have hsub : Set.Ioo x (x + ε) ⊆ U := by
     intro y hy

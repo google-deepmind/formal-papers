@@ -36,6 +36,11 @@ length $l p^e$.
 * `InformationTheory.stridePoly_witness_split_zmod_five`,
   `InformationTheory.stridePoly_witness_cubed_zmod_seven`: concrete non-vacuity witnesses over
   `ZMod 5` and `ZMod 7`.
+
+## References
+
+* Junru Ma, Jinquan Luo, *MDS Symbol-Pair Codes from Repeated-Root Cyclic Codes*,
+  arXiv:2012.05050 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,24 +120,21 @@ theorem stridePoly_monomial {R : Type*} [Semiring R] {l j : ℕ} (hl : 0 < l) (h
       if m % l = j then Polynomial.monomial (m / l) a else 0 := by
   ext k
   rw [coeff_stridePoly hl, coeff_monomial, Finsupp.single_apply]
-  have hiff : m = k * l + j ↔ m % l = j ∧ m / l = k :=
+  have hiff : k * l + j = m ↔ m % l = j ∧ k = m / l :=
     ⟨fun h ↦
-      ⟨by rw [h, add_comm (k * l) j, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hj],
-       by rw [h, add_comm (k * l) j, Nat.add_mul_div_right _ _ hl, Nat.div_eq_of_lt hj,
+      ⟨by rw [← h, add_comm (k * l) j, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hj],
+       by rw [← h, add_comm (k * l) j, Nat.add_mul_div_right _ _ hl, Nat.div_eq_of_lt hj,
          zero_add]⟩,
      fun ⟨hmod, hdiv_eq⟩ ↦ by
-      have hdiv := (Nat.div_add_mod m l).symm
-      rwa [hmod, hdiv_eq, mul_comm] at hdiv⟩
-  by_cases h1 : m = k * l + j
+      have hdiv := Nat.div_add_mod m l
+      rwa [hmod, ← hdiv_eq, mul_comm] at hdiv⟩
+  by_cases h1 : k * l + j = m
   · obtain ⟨h2, h3⟩ := hiff.mp h1
-    rw [ite_eq_left_iff.mpr fun h ↦ absurd h1 h, ite_eq_left_iff.mpr fun h ↦ absurd h2 h,
-      coeff_monomial, Finsupp.single_apply, ite_eq_left_iff.mpr fun h ↦ absurd h3 h]
+    rw [ite_eq_left h1, ite_eq_left h2, coeff_monomial, Finsupp.single_apply, ite_eq_left h3]
   · by_cases h2 : m % l = j
-    · have h3 : m / l ≠ k := fun hk ↦ h1 (hiff.mpr ⟨h2, hk⟩)
-      rw [ite_eq_right_iff.mpr fun h ↦ absurd h h1, ite_eq_left_iff.mpr fun h ↦ absurd h2 h,
-        coeff_monomial, Finsupp.single_apply, ite_eq_right_iff.mpr fun h ↦ absurd h h3]
-    · rw [ite_eq_right_iff.mpr fun h ↦ absurd h h1, ite_eq_right_iff.mpr fun h ↦ absurd h h2,
-        coeff_zero]
+    · have h3 : k ≠ m / l := fun hk ↦ h1 (hiff.mpr ⟨h2, hk⟩)
+      rw [ite_eq_right h1, ite_eq_left h2, coeff_monomial, Finsupp.single_apply, ite_eq_right h3]
+    · rw [ite_eq_right h1, ite_eq_right h2, coeff_zero]
 
 private lemma coeff_X_pow_mul_comp_X_pow {R : Type*} [Semiring R] {l j : ℕ} (hl : 0 < l)
     (hj : j < l) (g : R[X]) (m : ℕ) :
@@ -147,21 +149,21 @@ private lemma coeff_X_pow_mul_comp_X_pow {R : Type*} [Semiring R] {l j : ℕ} (h
       rw [monomial_comp, ← C_mul_X_pow_eq_monomial, ← pow_mul, mul_comm l k, ← mul_assoc,
         X_pow_mul, mul_assoc, ← pow_add, add_comm j]
     rw [hcomp, coeff_monomial, coeff_monomial, Finsupp.single_apply, Finsupp.single_apply]
-    have hiff : k * l + j = m ↔ m % l = j ∧ k = m / l :=
+    have hiff : m = k * l + j ↔ m % l = j ∧ m / l = k :=
       ⟨fun h ↦
-        ⟨by rw [← h, add_comm (k * l) j, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hj],
-         by rw [← h, add_comm (k * l) j, Nat.add_mul_div_right _ _ hl, Nat.div_eq_of_lt hj,
+        ⟨by rw [h, add_comm (k * l) j, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hj],
+         by rw [h, add_comm (k * l) j, Nat.add_mul_div_right _ _ hl, Nat.div_eq_of_lt hj,
            zero_add]⟩,
        fun ⟨hmod, hdiv_eq⟩ ↦ by
-        have hdiv := Nat.div_add_mod m l
-        rwa [hmod, ← hdiv_eq, mul_comm] at hdiv⟩
-    by_cases h1 : k * l + j = m
+        have hdiv := (Nat.div_add_mod m l).symm
+        rwa [hmod, hdiv_eq, mul_comm] at hdiv⟩
+    by_cases h1 : m = k * l + j
     · obtain ⟨h2, h3⟩ := hiff.mp h1
-      simp only [h1, h2, ← h3, ↓reduceIte]
+      rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left h3]
     · by_cases h2 : m % l = j
-      · have h3 : k ≠ m / l := fun hk ↦ h1 (hiff.mpr ⟨h2, hk⟩)
-        simp [h1, h2, h3]
-      · simp [h1, h2]
+      · have h3 : m / l ≠ k := fun hk ↦ h1 (hiff.mpr ⟨h2, hk⟩)
+        rw [ite_eq_right h1, ite_eq_left h2, ite_eq_right h3]
+      · rw [ite_eq_right h1, ite_eq_right h2]
 
 /-- Stride-`l` decomposition: `∑ j ∈ Finset.range l, X ^ j * (stridePoly l j f).comp (X ^ l) = f`.
 -/

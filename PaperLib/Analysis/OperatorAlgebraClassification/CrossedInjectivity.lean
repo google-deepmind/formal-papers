@@ -8,6 +8,7 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.CommutantInjectivi
 public import PaperLib.Analysis.OperatorAlgebraClassification.HaagerupCrossed
 
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Crossed-Product Operators and Block-Matrix Injectivity
@@ -373,8 +374,8 @@ def unitaryCrossedRep (U : G → (K →L[ℂ] K))
     ext ξ g
     have hmid : U g⁻¹ * U g = 1 := by
       rw [← hU_star]; exact (unitary_mul_star_of_hom U hU_one hU_mul hU_star g).2
-    simp only [Algebra.algebraMap_eq_smul_one, crossedDiag_apply, smul_apply, lp.coeFn_smul,
-      Pi.smul_apply, one_apply_eq_self, mul_smul_comm, smul_mul_assoc, mul_one, hmid]
+    simp only [Algebra.algebraMap_eq_smul_one, crossedDiag_apply, smul_apply, one_apply_eq_self,
+      mul_smul_comm, smul_mul_assoc, mul_one, hmid]
   map_star' x := by
     rw [star_crossedDiag]; ext ξ g
     simp only [crossedDiag_apply, star_mul, hU_star, inv_inv, mul_assoc]
@@ -698,52 +699,52 @@ theorem crossedRightAct_conj_mem_crossedBlockVNA {M : VonNeumannAlgebra K}
 
 private def finsetIncl [DecidableEq G] (F : Finset G) :
     Hn K F.card →L[ℂ] CrossedSpace G K :=
-  ∑ f : F, crossedIncl f.1 ∘L PiLp.proj 2 (fun _ : Fin F.card ↦ K) (F.equivFin f)
+  ∑ f : F, crossedIncl f.val ∘L PiLp.proj 2 (fun _ : Fin F.card ↦ K) (F.equivFin f)
 
 private def finsetCoord (F : Finset G) :
     CrossedSpace G K →L[ℂ] Hn K F.card :=
   ∑ f : F,
     ((PiLp.continuousLinearEquiv 2 ℂ (fun _ : Fin F.card ↦ K)).symm.toContinuousLinearMap ∘L
       ContinuousLinearMap.single ℂ (fun _ : Fin F.card ↦ K) (F.equivFin f)) ∘L
-      crossedCoord f.1
+      crossedCoord f.val
 
 omit [Group G] [CompleteSpace K] in
 private lemma finsetIncl_apply [DecidableEq G] (F : Finset G) (w : Hn K F.card) (g : G) :
     finsetIncl F w g = if hg : g ∈ F then w (F.equivFin ⟨g, hg⟩) else 0 := by
   dsimp only [finsetIncl]
-  rw [sum_apply, lp.coeFn_sum, Finset.sum_apply]
+  rw [sum_apply, FunLike.coe_sum, Finset.sum_apply]
   have hterm (f : F) :
-      ((crossedIncl f.1 ∘L PiLp.proj 2 (fun _ : Fin F.card ↦ K) (F.equivFin f)) w) g =
-        if f.1 = g then w (F.equivFin f) else 0 := by
+      ((crossedIncl f.val ∘L PiLp.proj 2 (fun _ : Fin F.card ↦ K) (F.equivFin f)) w) g =
+        if f.val = g then w (F.equivFin f) else 0 := by
     simp only [ContinuousLinearMap.comp_apply, crossedIncl_apply, lp.single_apply,
       Pi.single_apply, PiLp.proj_apply]
-    by_cases hfg : f.1 = g
+    by_cases hfg : f.val = g
     · subst hfg; simp
-    · have hne : g ≠ f.1 := Ne.symm hfg
+    · have hne : g ≠ f.val := Ne.symm hfg
       simp [hfg, hne]
   simp_rw [hterm]
   by_cases hg : g ∈ F
   · simp only [hg, ↓reduceDIte]
     rw [Finset.sum_eq_single ⟨g, hg⟩]
     · simp
-    · intro b _ hb; have hne : b.1 ≠ g := fun h ↦ hb (Subtype.ext h); simp [hne]
+    · intro b _ hb; have hne : b.val ≠ g := fun h ↦ hb (Subtype.ext h); simp [hne]
     · intro hb; exact (hb (Finset.mem_univ _)).elim
   · simp only [hg, ↓reduceDIte]
     rw [Finset.sum_eq_zero]
-    intro b _; have hne : b.1 ≠ g := fun h ↦ hg (h ▸ b.2); simp [hne]
+    intro b _; have hne : b.val ≠ g := fun h ↦ hg (h ▸ b.property); simp [hne]
 
 omit [Group G] [CompleteSpace K] in
 private lemma finsetCoord_apply (F : Finset G) (ξ : CrossedSpace G K)
     (i : Fin F.card) :
-    finsetCoord F ξ i = ξ ((F.equivFin.symm i).1) := by
+    finsetCoord F ξ i = ξ ((F.equivFin.symm i).val) := by
   simp only [finsetCoord, sum_apply, WithLp.ofLp_sum, Finset.sum_apply,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.single_apply, crossedCoord_apply,
     ContinuousLinearEquiv.coe_coe]
   have hterm (f : F) :
       ((PiLp.continuousLinearEquiv 2 ℂ (fun _ : Fin F.card ↦ K)).symm
-        (Pi.single (M := fun _ : Fin F.card ↦ K) (F.equivFin f) (ξ f.1))).ofLp i =
-        if i = F.equivFin f then ξ f.1 else 0 := by
-    change Pi.single (M := fun _ : Fin F.card ↦ K) (F.equivFin f) (ξ f.1) i = _
+        (Pi.single (M := fun _ : Fin F.card ↦ K) (F.equivFin f) (ξ f.val))).ofLp i =
+        if i = F.equivFin f then ξ f.val else 0 := by
+    change Pi.single (M := fun _ : Fin F.card ↦ K) (F.equivFin f) (ξ f.val) i = _
     simp [Pi.single_apply]
   simp_rw [hterm]
   rw [Finset.sum_eq_single (F.equivFin.symm i)]
@@ -758,13 +759,13 @@ private lemma adjoint_finsetIncl [DecidableEq G] (F : Finset G) :
     (finsetIncl (K := K) F).adjoint = finsetCoord F := by
   symm; rw [ContinuousLinearMap.eq_adjoint_iff]; intro ξ w
   have hsum_eq : ⟪finsetIncl F w, ξ⟫_ℂ =
-      ∑ f : F, ⟪w (F.equivFin f), ξ f.1⟫_ℂ := by
+      ∑ f : F, ⟪w (F.equivFin f), ξ f.val⟫_ℂ := by
     have h1 := lp.hasSum_inner (𝕜 := ℂ) (G := fun _ : G ↦ K) (finsetIncl F w) ξ
     have hfin : ∀ g : G, g ∉ F → ⟪finsetIncl F w g, ξ g⟫_ℂ = 0 := fun g hg ↦ by
       rw [finsetIncl_apply]; simp [hg]
     rw [h1.tsum_eq.symm, tsum_eq_sum hfin, ← Finset.sum_coe_sort F]
     refine Finset.sum_congr rfl fun f _ ↦ ?_
-    rw [finsetIncl_apply]; simp [f.2]
+    rw [finsetIncl_apply]; simp [f.property]
   rw [← inner_conj_symm ξ (finsetIncl F w), hsum_eq, PiLp.inner_apply, ← F.equivFin.sum_comp,
     map_sum]
   refine Finset.sum_congr rfl fun f _ ↦ ?_
@@ -780,7 +781,7 @@ private lemma finsetCoord_comp_finsetIncl [DecidableEq G] (F : Finset G) :
     finsetCoord (K := K) F ∘L finsetIncl F = 1 := by
   ext w i
   rw [ContinuousLinearMap.comp_apply, finsetCoord_apply, finsetIncl_apply]
-  simp [(F.equivFin.symm i).2]
+  simp [(F.equivFin.symm i).property]
 
 omit [Group G] [CompleteSpace K] in
 private lemma norm_finsetIncl_le [DecidableEq G] (F : Finset G) :
@@ -793,10 +794,10 @@ private lemma norm_finsetIncl_le [DecidableEq G] (F : Finset G) :
     have hfin : ∀ g : G, g ∉ F → ‖finsetIncl F w g‖ ^ 2 = 0 := fun g hg ↦ by
       rw [finsetIncl_apply]; simp [hg]
     rw [← h1.tsum_eq, tsum_eq_sum hfin, ← Finset.sum_coe_sort F]
-    have h2 : ∑ f : F, ‖finsetIncl F w f.1‖ ^ 2 = ∑ i : Fin F.card, ‖w i‖ ^ 2 := by
+    have h2 : ∑ f : F, ‖finsetIncl F w f.val‖ ^ 2 = ∑ i : Fin F.card, ‖w i‖ ^ 2 := by
       rw [← F.equivFin.sum_comp]
       refine Finset.sum_congr rfl fun f _ ↦ ?_
-      rw [finsetIncl_apply]; simp [f.2]
+      rw [finsetIncl_apply]; simp [f.property]
     rw [h2, PiLp.norm_sq_eq_of_L2]
   nlinarith [norm_nonneg (finsetIncl F w), norm_nonneg w]
 
@@ -822,7 +823,7 @@ private lemma tendsto_finsetProj [DecidableEq G] (ξ : CrossedSpace G K) :
       (finsetIncl F ∘L finsetCoord F) ξ =
         ∑ g ∈ F, lp.single (E := fun _ : G ↦ K) 2 g (ξ g) := by
     ext g
-    rw [finsetProj_apply, lp.coeFn_sum, Finset.sum_apply]
+    rw [finsetProj_apply, FunLike.coe_sum, Finset.sum_apply]
     simp [lp.single_apply, Pi.single_apply]
   simp_rw [heq]
   exact lp.hasSum_single (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) ξ
@@ -849,20 +850,13 @@ private lemma cpComp'_apply {A B C : Type*}
 private def matrixCP (E0 : (K →L[ℂ] K) →CP (K →L[ℂ] K)) (n : ℕ) :
     (Hn K n →L[ℂ] Hn K n) →CP (Hn K n →L[ℂ] Hn K n) where
   toLinearMap :=
-    { toFun := fun T ↦ matrixOp (fun i j ↦ E0 (T.piLpEntry i j))
-      map_add' := fun T S ↦ by
-        rw [← matrixOp_add]; congr 1; ext i j x
-        have hadd : (T + S).piLpEntry i j = T.piLpEntry i j + S.piLpEntry i j := by
-          ext y; simp
-        change E0 ((T + S).piLpEntry i j) x = (E0 (T.piLpEntry i j) + E0 (S.piLpEntry i j)) x
-        rw [hadd, map_add]
-      map_smul' := fun c T ↦ by
-        rw [RingHom.id_apply, ← matrixOp_smul]; congr 1; ext i j x
-        have hsm : (c • T).piLpEntry i j = c • T.piLpEntry i j := by ext y; simp
-        change E0 ((c • T).piLpEntry i j) x = (c • E0 (T.piLpEntry i j)) x
-        rw [hsm, map_smul] }
+    { toFun := fun T ↦ ContinuousLinearMap.ofPiLpEntries (fun i j ↦ E0 (T.piLpEntry i j))
+      map_add' := fun T S ↦ ContinuousLinearMap.ext_piLpEntry fun i j ↦ by
+        simp [ContinuousLinearMap.piLpEntry_add]
+      map_smul' := fun c T ↦ ContinuousLinearMap.ext_piLpEntry fun i j ↦ by
+        simp [ContinuousLinearMap.piLpEntry_smul] }
   map_cstarMatrix_nonneg' k Y hY := by
-    rw [PaperLib.CStarMatrix.clm_nonneg_iff] at hY ⊢
+    rw [CStarMatrix.nonneg_iff_forall_sum_inner_nonneg] at hY ⊢
     intro v
     let e : Fin (k * n) ≃ Fin k × Fin n := finProdFinEquiv.symm
     let Z : CStarMatrix (Fin (k * n)) (Fin (k * n)) (K →L[ℂ] K) :=
@@ -870,7 +864,7 @@ private def matrixCP (E0 : (K →L[ℂ] K) →CP (K →L[ℂ] K)) (n : ℕ) :
     have hZ_apply (r s : Fin (k * n)) :
         Z r s = (Y (e r).1 (e s).1).piLpEntry (e r).2 (e s).2 := rfl
     have hZ : 0 ≤ Z := by
-      rw [PaperLib.CStarMatrix.clm_nonneg_iff]; intro w
+      rw [CStarMatrix.nonneg_iff_forall_sum_inner_nonneg]; intro w
       let u : Fin k → Hn K n := fun p ↦ WithLp.toLp 2 (fun i ↦ w (e.symm (p, i)))
       have heq : (∑ r : Fin (k * n), ∑ s : Fin (k * n), ⟪w r, Z r s (w s)⟫_ℂ) =
           ∑ p : Fin k, ∑ q : Fin k, ⟪u p, Y p q (u q)⟫_ℂ := by
@@ -884,23 +878,25 @@ private def matrixCP (E0 : (K →L[ℂ] K) →CP (K →L[ℂ] K)) (n : ℕ) :
         simp [hZ_apply, u, ContinuousLinearMap.piLpEntry_apply]
       rw [heq]; exact hY u
     have hEZ : 0 ≤ Z.map E0 := E0.map_cstarMatrix_nonneg Z hZ
-    have hval := (PaperLib.CStarMatrix.clm_nonneg_iff.mp hEZ) (fun r ↦ v (e r).1 (e r).2)
+    have hval :=
+      (CStarMatrix.nonneg_iff_forall_sum_inner_nonneg.mp hEZ) (fun r ↦ v (e r).1 (e r).2)
     have heq2 : (∑ r : Fin (k * n), ∑ s : Fin (k * n),
         ⟪v (e r).1 (e r).2, (Z.map E0) r s (v (e s).1 (e s).2)⟫_ℂ) =
         ∑ p : Fin k, ∑ q : Fin k,
-          ⟪v p, matrixOp (fun i j ↦ E0 ((Y p q).piLpEntry i j)) (v q)⟫_ℂ := by
+          ⟪v p, ContinuousLinearMap.ofPiLpEntries
+            (fun i j ↦ E0 ((Y p q).piLpEntry i j)) (v q)⟫_ℂ := by
       rw [← e.symm.sum_comp]
       simp_rw [← e.symm.sum_comp, Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun q _ ↦ ?_
-      simp only [PiLp.inner_apply, matrixOp_apply, inner_sum, CStarMatrix.map_apply,
-        hZ_apply, e.apply_symm_apply]
+      simp only [PiLp.inner_apply, ContinuousLinearMap.ofPiLpEntries_apply, inner_sum,
+        CStarMatrix.map_apply, hZ_apply, e.apply_symm_apply]
     rwa [heq2] at hval
 
 private lemma matrixCP_apply (E0 : (K →L[ℂ] K) →CP (K →L[ℂ] K)) (n : ℕ)
     (T : Hn K n →L[ℂ] Hn K n) :
-    matrixCP E0 n T = matrixOp (fun i j ↦ E0 (T.piLpEntry i j)) := rfl
+    matrixCP E0 n T = ContinuousLinearMap.ofPiLpEntries (fun i j ↦ E0 (T.piLpEntry i j)) := rfl
 
 omit [Group G] [CompleteSpace K] in
 private lemma crossedEntry_finsetLift [DecidableEq G] (F : Finset G)
@@ -919,10 +915,10 @@ private lemma crossedEntry_finsetLift [DecidableEq G] (F : Finset G)
     · simp only [hl, ↓reduceDIte, PiLp.single_apply, Pi.single_apply]
       by_cases hi : i = F.equivFin ⟨l, hl⟩
       · subst hi; simp
-      · have hne : (F.equivFin.symm i).1 ≠ l := fun heq ↦ hi <|
+      · have hne : (F.equivFin.symm i).val ≠ l := fun heq ↦ hi <|
           F.equivFin.symm.injective (Subtype.ext (by simp [heq]))
         simp [hi, hne]
-    · have hne : (F.equivFin.symm i).1 ≠ l := fun heq ↦ hl (heq ▸ (F.equivFin.symm i).2)
+    · have hne : (F.equivFin.symm i).val ≠ l := fun heq ↦ hl (heq ▸ (F.equivFin.symm i).property)
       simp [hl, hne]
   rw [hcoord]
   by_cases hg : g ∈ F <;> by_cases hl : l ∈ F
@@ -935,22 +931,22 @@ omit [Group G] [CompleteSpace K] in
 private lemma piLpEntry_finsetCompress [DecidableEq G] (F : Finset G)
     (T : CrossedSpace G K →L[ℂ] CrossedSpace G K) (i j : Fin F.card) :
     (finsetCoord F ∘L (T ∘L finsetIncl F)).piLpEntry i j =
-      crossedEntry T (F.equivFin.symm i).1 (F.equivFin.symm j).1 := by
+      crossedEntry T (F.equivFin.symm i).val (F.equivFin.symm j).val := by
   ext v
   rw [ContinuousLinearMap.piLpEntry_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, finsetCoord_apply, crossedEntry_apply]
-  refine congrArg (fun ξ ↦ T ξ (F.equivFin.symm i).1) ?_
+  refine congrArg (fun ξ ↦ T ξ (F.equivFin.symm i).val) ?_
   ext g
   rw [finsetIncl_apply, crossedIncl_apply, lp.single_apply, Pi.single_apply]
   by_cases hg : g ∈ F
   · simp only [hg, ↓reduceDIte, PiLp.single_apply]
-    by_cases hgj : g = (F.equivFin.symm j).1
+    by_cases hgj : g = (F.equivFin.symm j).val
     · have hj : F.equivFin ⟨g, hg⟩ = j := by
         apply F.equivFin.symm.injective; ext; simpa using hgj
       simp [hgj]
     · have hj : F.equivFin ⟨g, hg⟩ ≠ j := fun heq ↦ hgj (by rw [← heq]; simp)
       simp [hgj, hj]
-  · have hne : g ≠ (F.equivFin.symm j).1 := fun h ↦ hg (h ▸ (F.equivFin.symm j).2)
+  · have hne : g ≠ (F.equivFin.symm j).val := fun h ↦ hg (h ▸ (F.equivFin.symm j).property)
     simp [hg, hne]
 
 omit [Group G] in
@@ -960,7 +956,7 @@ theorem IsInjective.crossedBlockVNA (M : VonNeumannAlgebra K) (hM : M.IsInjectiv
   classical
   obtain ⟨E⟩ := isInjective_iff_nonempty_subtype.mp hM
   let E0 : (K →L[ℂ] K) →CP (K →L[ℂ] K) :=
-    cpComp' (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+    cpComp' (CompletelyPositiveMap.ofClass
       M.toStarSubalgebra.subtype) E.toCompletelyPositiveMap
   have hE0_one : E0 1 = 1 := congrArg Subtype.val (E.map_inclusion ⟨1, M.one_mem⟩)
   let Φ (F : Finset G) :
@@ -978,8 +974,8 @@ theorem IsInjective.crossedBlockVNA (M : VonNeumannAlgebra K) (hM : M.IsInjectiv
     intro g l
     rw [crossedEntry_finsetLift]
     split_ifs with hg hl
-    · rw [matrixCP_apply, piLpEntry_matrixOp]
-      exact (E ((finsetCoord F ∘L (T ∘L finsetIncl F)).piLpEntry _ _)).2
+    · rw [matrixCP_apply, ContinuousLinearMap.piLpEntry_ofPiLpEntries]
+      exact (E ((finsetCoord F ∘L (T ∘L finsetIncl F)).piLpEntry _ _)).property
     · exact M.zero_mem
     · exact M.zero_mem
   · have hnorm_Φ1 : ‖Φ F 1‖ ≤ 1 := by
@@ -989,9 +985,8 @@ theorem IsInjective.crossedBlockVNA (M : VonNeumannAlgebra K) (hM : M.IsInjectiv
         finsetCoord_comp_finsetIncl F
       have hmat1 : matrixCP E0 F.card (1 : Hn K F.card →L[ℂ] Hn K F.card) = 1 := by
         rw [matrixCP_apply]
-        conv_rhs => rw [← matrixOp_piLpEntry (1 : Hn K F.card →L[ℂ] Hn K F.card)]
-        congr 1; funext i j
-        rw [← matrixOp_one, piLpEntry_matrixOp]
+        refine ContinuousLinearMap.ext_piLpEntry fun i j ↦ ?_
+        rw [ContinuousLinearMap.piLpEntry_ofPiLpEntries, ContinuousLinearMap.piLpEntry_one]
         by_cases hij : i = j
         · subst hij; simp [hE0_one]
         · simp [hij]
@@ -1008,9 +1003,8 @@ theorem IsInjective.crossedBlockVNA (M : VonNeumannAlgebra K) (hM : M.IsInjectiv
       have hmat : matrixCP E0 F.card (finsetCoord F ∘L (b ∘L finsetIncl F)) =
           finsetCoord F ∘L (b ∘L finsetIncl F) := by
         rw [matrixCP_apply]
-        conv_rhs => rw [← matrixOp_piLpEntry (finsetCoord F ∘L (b ∘L finsetIncl F))]
-        congr 1; funext i j
-        rw [piLpEntry_finsetCompress]
+        refine ContinuousLinearMap.ext_piLpEntry fun i j ↦ ?_
+        rw [ContinuousLinearMap.piLpEntry_ofPiLpEntries, piLpEntry_finsetCompress]
         exact congrArg Subtype.val
           (E.map_inclusion ⟨crossedEntry b _ _, mem_crossedBlockVNA_iff.mp hb _ _⟩)
       rw [hmat]; rfl

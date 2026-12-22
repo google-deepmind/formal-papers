@@ -99,6 +99,8 @@ sequence `s` — unconditionally under standard Lean axioms (`propext`, `Classic
   Cambridge University Press, 2003, `isbn:978-0-521-82332-6`, `doi:10.1017/cbo9780511546563`.
 * J. Shallit, *The Logical Approach to Automatic Sequences*, Cambridge University Press, 2022,
   `isbn:978-1-108-74524-6`, `doi:10.1017/9781108775267`.
+* Shuo Li, *A note on the Lie complexity and beyond*, arXiv:2207.05859 (2022) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -192,16 +194,16 @@ significant digit first and padded with trailing zeros. -/
 @[expose] def parallelDigitsPadded (k : ℕ) (hk : 2 ≤ k) {m : ℕ} (len : ℕ) (x : Fin m → ℕ) :
     List (Fin m → Fin k) :=
   (List.finRange len).map fun i j ↦
-    ⟨(Nat.digits k (x j)).getD i.1 0, by
-      rw [Nat.getD_digits (x j) i.1 hk]
+    ⟨(Nat.digits k (x j)).getD i.val 0, by
+      rw [Nat.getD_digits (x j) i.val hk]
       exact Nat.mod_lt _ (by omega)⟩
 
 /-- Definitional unfolding of `parallelDigitsPadded`. -/
 theorem parallelDigitsPadded_def (k : ℕ) (hk : 2 ≤ k) {m : ℕ} (len : ℕ) (x : Fin m → ℕ) :
     parallelDigitsPadded k hk len x =
       (List.finRange len).map fun i j ↦
-        ⟨(Nat.digits k (x j)).getD i.1 0, by
-          rw [Nat.getD_digits (x j) i.1 hk]
+        ⟨(Nat.digits k (x j)).getD i.val 0, by
+          rw [Nat.getD_digits (x j) i.val hk]
           exact Nat.mod_lt _ (by omega)⟩ :=
   rfl
 
@@ -211,7 +213,7 @@ theorem length_parallelDigitsPadded (k : ℕ) (hk : 2 ≤ k) {m : ℕ} (len : �
   simp [parallelDigitsPadded_def]
 
 private lemma map_finRange_getD_eq_append (L : List ℕ) {len : ℕ} (hlen : L.length ≤ len) :
-    ((List.finRange len).map fun i ↦ L.getD i.1 0) = L ++ List.replicate (len - L.length) 0 := by
+    ((List.finRange len).map fun i ↦ L.getD i.val 0) = L ++ List.replicate (len - L.length) 0 := by
   refine List.ext_getElem (by simp; omega) fun i hi1 hi2 ↦ ?_
   simp only [List.length_map, List.length_finRange] at hi1
   simp only [List.getElem_map, List.getElem_finRange, Fin.val_cast, List.getD_eq_getElem?_getD]
@@ -1362,11 +1364,11 @@ theorem not_isAutomatic_squares {k : ℕ} [NeZero k] (hk : 2 ≤ k)
   intro ha
   obtain ⟨q, C, hC⟩ := ha.exists_fin_apply_mul_pow_add_eq_of_eq hk
   obtain ⟨i, j, hij, hCij⟩ :=
-    Fintype.exists_ne_map_eq_of_card_lt (fun r : Fin (q + 1) ↦ C (3 * r.1)) (by simp)
-  wlog hlt : i.1 < j.1 generalizing i j
+    Fintype.exists_ne_map_eq_of_card_lt (fun r : Fin (q + 1) ↦ C (3 * r.val)) (by simp)
+  wlog hlt : i.val < j.val generalizing i j
   · exact this j i hij.symm hCij.symm (by have := Fin.val_ne_of_ne hij; omega)
-  let x : ℕ := 3 * i.1
-  let y : ℕ := 3 * j.1
+  let x : ℕ := 3 * i.val
+  let y : ℕ := 3 * j.val
   have hxy : x + 3 ≤ y := by omega
   let e : ℕ := 20 * (x + 3) ^ 2
   have hepos : 0 < e := by positivity

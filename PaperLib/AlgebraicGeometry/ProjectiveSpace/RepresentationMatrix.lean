@@ -213,16 +213,14 @@ theorem IsHomogeneous.linearForm_dvd_of_aeval_eq_zero {K : Type*} [Field K]
     have hr_deg : r.totalDegree ≤ m - 1 := by
       by_cases hr0 : r = 0
       · simp [hr0]
-      have hne01 : (0 : Fin 1 →₀ ℕ) ≠ Finsupp.single 0 1 :=
-        (Finsupp.single_ne_zero.mpr one_ne_zero).symm
       have hlin0 : (X (0 : Fin 1) - C c : MvPolynomial (Fin 1) K) ≠ 0 := fun h0 ↦ by
-        simpa [coeff_C, hne01] using
+        simpa [coeff_C] using
           congrArg (fun p : MvPolynomial (Fin 1) K ↦ p.coeff (Finsupp.single 0 1)) h0
       have hlin_deg : (X (0 : Fin 1) - C c : MvPolynomial (Fin 1) K).totalDegree = 1 :=
         le_antisymm ((totalDegree_sub _ _).trans (max_le (by simp) (by simp))) (by
           simpa using le_totalDegree (show Finsupp.single (0 : Fin 1) 1 ∈
             (X (0 : Fin 1) - C c : MvPolynomial (Fin 1) K).support by
-              rw [mem_support_iff]; simp [coeff_C, hne01]))
+              rw [mem_support_iff]; simp [coeff_C]))
       have hmul := totalDegree_mul_of_isDomain hlin0 hr0
       rw [← hdehom, hlin_deg] at hmul
       have hle := (TauCeti.totalDegree_dehomogenize_le i Q).trans hQ.totalDegree_le; omega
@@ -534,9 +532,9 @@ theorem IsRowHomogeneous.mem_rankDropLocus_mk_iff_not_linearIndependent [Finite 
     linearIndependent_row_iff_exists_det_submatrix_ne_zero]
   simp only [det_submatrix_evalPolyMatrix, not_exists, not_not]
 
-/-- For row-homogeneous `M` with `[Fintype c]`, `[v] ∈ M.rankDropLocus L` iff
+/-- For row-homogeneous `M` with `[Finite c]`, `[v] ∈ M.rankDropLocus L` iff
 `(M.evalPolyMatrix v).rank < Fintype.card r`. -/
-theorem IsRowHomogeneous.mem_rankDropLocus_mk_iff_rank_lt [Fintype c]
+theorem IsRowHomogeneous.mem_rankDropLocus_mk_iff_rank_lt [Finite c]
     {M : Matrix r c (MvPolynomial σ R)} {d : r → ℕ} (hM : M.IsRowHomogeneous d) {v : σ → L}
     (hv : v ≠ 0) :
     Projectivization.mk L v hv ∈ M.rankDropLocus L ↔
@@ -886,7 +884,7 @@ theorem not_hasGenericFullRank_zero :
 /-- Negative witness: `[X 0 + 1]` is not row-homogeneous of degree `1`. -/
 theorem not_isRowHomogeneous_add_one : ¬ (Matrix.of fun (_ : Fin 1) (_ : Fin 1) ↦
     (MvPolynomial.X 0 + 1 : MvPolynomial (Fin 2) K)).IsRowHomogeneous (fun _ ↦ 1) := fun h ↦ by
-  have h0 := (h 0 0).coeff_eq_zero (d := 0) (by simp); simp [MvPolynomial.coeff_X] at h0
+  have h0 := (h 0 0).coeff_eq_zero (d := 0) (by simp); simp [MvPolynomial.coeff_zero_X] at h0
 
 /-- The `1 × 2` homogeneous degree-`2` matrix `[X 0 * X 2, X 1 * X 2]` on `ℙ²(K)`. -/
 noncomputable def cofactorLocusWitnessMatrix : Matrix (Fin 1) (Fin 2) (MvPolynomial (Fin 3) K) :=

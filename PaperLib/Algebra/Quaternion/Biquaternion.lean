@@ -373,12 +373,12 @@ theorem imagPart_one : (1 : ℍ[ℂ]).imagPart = 0 := by
 
 /-- Real quaternion part of a complex scalar `(z : ℍ[ℂ])`. -/
 @[simp, grind =]
-theorem realPart_coe (z : ℂ) : (z : ℍ[ℂ]).realPart = (z.re : ℍ[ℝ]) := by
+theorem realPart_coe (z : ℂ) : realPart (z : ℍ[ℂ]) = (z.re : ℍ[ℝ]) := by
   ext <;> simp
 
 /-- Imaginary quaternion part of a complex scalar `(z : ℍ[ℂ])`. -/
 @[simp, grind =]
-theorem imagPart_coe (z : ℂ) : (z : ℍ[ℂ]).imagPart = (z.im : ℍ[ℝ]) := by
+theorem imagPart_coe (z : ℂ) : imagPart (z : ℍ[ℂ]) = (z.im : ℍ[ℝ]) := by
   ext <;> simp
 
 /-- Real quaternion part of `basisI ℂ`. -/
@@ -500,10 +500,8 @@ theorem baseChangeRealComplex_symm_toComplex (q : ℍ[ℝ]) :
 `star : ℂ → ℂ` coordinatewise via `Complex.conjAe`. -/
 noncomputable def complexConj : ℍ[ℂ] ≃ₐ[ℝ] ℍ[ℂ] :=
   { mapRingEquiv Complex.conjAe.toRingEquiv with
-    commutes' r := by
-      rw [IsScalarTower.algebraMap_apply ℝ ℂ ℍ[ℂ], algebraMap_def]
-      exact (mapRingEquiv_apply_coe Complex.conjAe.toRingEquiv (algebraMap ℝ ℂ r)).trans
-        (congrArg Quaternion.coe (Complex.conjAe.commutes r)) }
+    map_smul' r q := by
+      ext <;> exact Complex.conjAe.map_smul' r _ }
 
 /-- Coordinate formula for `Quaternion.complexConj`. -/
 theorem complexConj_def (q : ℍ[ℂ]) :
@@ -730,12 +728,12 @@ theorem IsPure.isPureRootNegOne_complex_iff {ξ : ℍ[ℂ]} (hξ : ξ.IsPure) :
   rw [hξ.isPureRootNegOne_iff_normSq_eq_one, normSq_complex_eq_one_iff]
 
 /-- The central imaginary scalar `(Complex.I : ℍ[ℂ])` is a square root of `-1` in `ℍ[ℂ]`. -/
-theorem isRootNegOne_coe_I : ((Complex.I : ℂ) : ℍ[ℂ]).IsRootNegOne := by
+theorem isRootNegOne_coe_I : IsRootNegOne ((Complex.I : ℂ) : ℍ[ℂ]) := by
   rw [isRootNegOne_iff, ← coe_pow, Complex.I_sq, coe_neg, coe_one]
 
 /-- The negated central imaginary scalar `-(Complex.I : ℍ[ℂ])` is a square root of `-1` in
 `ℍ[ℂ]`. -/
-theorem isRootNegOne_neg_coe_I : (-((Complex.I : ℂ) : ℍ[ℂ])).IsRootNegOne :=
+theorem isRootNegOne_neg_coe_I : IsRootNegOne (-((Complex.I : ℂ) : ℍ[ℂ])) :=
   isRootNegOne_coe_I.neg
 
 /-- Sangwine's full classification of square roots of `-1` in `ℍ[ℂ]`: an element `ξ : ℍ[ℂ]`

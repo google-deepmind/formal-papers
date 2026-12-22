@@ -39,6 +39,11 @@ This module develops block decompositions and Morita context bridges for formal 
   `Ring.FormalMatrixPairing.ofTriangular`, `Ring.FormalMatrix.triangularRingEquiv`,
   `Ring.FormalMatrixPairing.ofMoritaPairing`, `Ring.FormalMatrix.moritaRingEquiv`.
 * `Algebra.MoritaPairing.blockMul`, `Algebra.MoritaPairing.ofBlockMulAssoc`.
+
+## References
+
+* Valeriya Kirova, *Formal Matrix Rings with the Involution Property*, arXiv:2610.04709 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

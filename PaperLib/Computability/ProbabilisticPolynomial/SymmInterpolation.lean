@@ -1,456 +1,497 @@
 module
 
 public import PaperLib.Computability.ProbabilisticPolynomial.Basic
+public import Mathlib.Algebra.MvPolynomial.Degrees
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import Mathlib.RingTheory.Polynomial.Pochhammer
-
-import Mathlib.Data.Nat.Factorial.SuperFactorial
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# Triangular-Basis Vandermonde Determinants and Consecutive-Weight Symmetric Interpolation
+# Symmetric Interpolation on the Boolean Hypercube
 
-Develops the algebraic interpolation machinery on consecutive Hamming-weight slices of the Boolean
-hypercube $\{0, 1\}^\iota$ over arbitrary commutative rings:
+This file develops Vandermonde-style polynomial evaluation determinants, unimodularity of shifted
+binomial matrices, and exact weight-interval and local threshold interpolation on the Boolean
+hypercube using elementary symmetric polynomials.
 
-- **Triangular-degree generalized Vandermonde determinant**: `Computability.polyEvalMatrix` and
-  `Computability.det_polyEvalMatrix_eq_prod_coeff_mul_vandermonde`, proving that for any sequence
-  of univariate polynomials $P_0, \dots, P_{r-1} \in R[X]$ with $\deg(P_j) \le j$ and evaluation
-  nodes $x_0, \dots, x_{r-1} \in R$,
-  $$\det\bigl(P_j(x_i)\bigr)_{0 \le i, j < r}
-    = \Bigl(\prod_{j=0}^{r-1} [X^j] P_j\Bigr) \prod_{0 \le i < j < r} (x_j - x_i).$$
-- **Unimodular consecutive binomial matrices**: `Computability.intBinomShiftMatrix` and
-  `Computability.binomShiftMatrix`, proving $\det\bigl(\binom{m + i}{j}\bigr)_{0 \le i, j < r} = 1$
-  over $\mathbb{Z}$ and hence over every commutative ring $R$, yielding explicit nonsingular
-  inverses over $\mathbb{Z}$ and $R$.
-- **Elementary symmetric hypercube evaluation**: `Computability.evalCube_esymm`,
-  `Computability.totalDegree_esymm_le`, and sparse table `Computability.sparseEsymm`, establishing
-  $e_j(x) = \binom{|x|}{j}$ on $\{0, 1\}^\iota$.
-- **Consecutive Hamming-weight interpolation**: `Computability.weightIntervalPoly` and constructive
-  sparse form `Computability.sparseWeightInterval`, constructing for any $k \in \mathbb{Z}$,
-  $r \ge 1$, and target values $c : \mathbb{Z} \to R$ an $R$-linear combination of elementary
-  symmetric polynomials of total degree at most $r - 1$ that evaluates to $c(|x|)$ at every
-  $x \in \{0, 1\}^\iota$ with $k + 1 \le |x| \le k + r$, together with the specialized local
-  threshold interpolant `Computability.localThresholdPoly`.
+## References
 
-## Main declarations
-
-- `Computability.polyEvalMatrix`,
-  `Computability.det_polyEvalMatrix_eq_prod_coeff_mul_vandermonde`
-- `Computability.intBinomShiftMatrix`, `Computability.det_intBinomShiftMatrix`,
-  `Computability.binomShiftMatrix`, `Computability.det_binomShiftMatrix`
-- `Computability.evalCube_esymm`, `Computability.totalDegree_esymm_le`,
-  `Computability.sparseEsymm`
-- `Computability.weightIntervalPoly`, `Computability.evalCube_weightIntervalPoly`,
-  `Computability.totalDegree_weightIntervalPoly_le`, `Computability.sparseWeightInterval`,
-  `Computability.localThresholdPoly`, `Computability.evalCube_localThresholdPoly`
+* S. Jukna, *Boolean Function Complexity: Advances and Frontiers*, Springer (2012).
+* R. Smolensky, *Algebraic methods in the theory of lower bounds for Boolean circuit complexity*,
+  STOC (1987).
+* A. A. Razborov, *Lower bounds on the size of bounded depth circuits over a complete basis with
+  logical addition*, Mathematical Notes (1987).
 -/
 
-public section
+@[expose] public section
 
 namespace Computability
 
 open scoped BigOperators Matrix
 
+
 section TriangularVandermondeAndUnimodularity
 
-/-- Evaluation matrix `(P j).eval (x i)` of `r` univariate polynomials at `r` points in `R`. -/
+/-- Evaluation matrix of a family of polynomials `P` at a family of points `x`, with `(i, j)`
+entry `(P j).eval (x i)`. -/
 def polyEvalMatrix {R : Type*} [CommRing R] {r : ℕ}
     (x : Fin r → R) (P : Fin r → Polynomial R) : Matrix (Fin r) (Fin r) R :=
   Matrix.of fun i j ↦ (P j).eval (x i)
 
-/-- Definitional unfolding of `Computability.polyEvalMatrix`. -/
-lemma polyEvalMatrix_def {R : Type*} [CommRing R] {r : ℕ}
-    (x : Fin r → R) (P : Fin r → Polynomial R) :
-    polyEvalMatrix x P = Matrix.of fun i j ↦ (P j).eval (x i) := by rfl
-
-/-- Entrywise evaluation of `polyEvalMatrix`. -/
-@[simp, grind =]
-lemma polyEvalMatrix_apply {R : Type*} [CommRing R] {r : ℕ}
-    (x : Fin r → R) (P : Fin r → Polynomial R) (i j : Fin r) :
-    polyEvalMatrix x P i j = (P j).eval (x i) := by rfl
-
-/-- Generalized Vandermonde determinant for triangular-degree polynomial bases: if
-`(P j).natDegree ≤ j` for every `j : Fin r`, then `(polyEvalMatrix x P).det` equals the product of
-diagonal coefficients `(P j).coeff j` times `∏ i, ∏ j ∈ Ioi i, (x j - x i)`. -/
 theorem det_polyEvalMatrix_eq_prod_coeff_mul_vandermonde {R : Type*} [CommRing R] {r : ℕ}
     (x : Fin r → R) (P : Fin r → Polynomial R) (hdeg : ∀ j : Fin r, (P j).natDegree ≤ j) :
     (polyEvalMatrix x P).det =
       (∏ j : Fin r, (P j).coeff j) * ∏ i : Fin r, ∏ j ∈ Finset.Ioi i, (x j - x i) := by
-  rw [polyEvalMatrix_def,
-    Matrix.eval_matrixOfPolynomials_eq_vandermonde_mul_matrixOfPolynomials x P hdeg,
-    Matrix.det_mul, Matrix.det_vandermonde,
-    Matrix.det_of_isUpperTriangular (Matrix.matrixOfPolynomials_isUpperTriangular P hdeg),
-    mul_comm]
-  rfl
+  let C : Matrix (Fin r) (Fin r) R := Matrix.of fun k j ↦ (P j).coeff k.val
+  have hmul : polyEvalMatrix x P = Matrix.vandermonde x * C := by
+    ext i j
+    simp only [polyEvalMatrix, Matrix.of_apply, Matrix.mul_apply, Matrix.vandermonde_apply, C]
+    have hlt : (P j).natDegree < r := Nat.lt_of_le_of_lt (hdeg j) j.isLt
+    rw [Polynomial.eval_eq_sum_range' hlt, ← Fin.sum_univ_eq_sum_range]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [mul_comm]
+  have htri : C.BlockTriangular id := by
+    intro k j hjk
+    have hlt : (P j).natDegree < k.val := Nat.lt_of_le_of_lt (hdeg j) hjk
+    exact Polynomial.coeff_eq_zero_of_natDegree_lt hlt
+  have hCdet : C.det = ∏ j : Fin r, (P j).coeff j := by
+    rw [Matrix.det_of_isUpperTriangular htri]
+    rfl
+  rw [hmul, Matrix.det_mul, Matrix.det_vandermonde, hCdet, mul_comm]
 
-/-- Shifted consecutive integer binomial matrix `((m + i).choose j : ℤ)` of order `r × r`. -/
+/-- Integer shifted binomial matrix with `(i, j)` entry `(m + i).choose j`. -/
 def intBinomShiftMatrix (m r : ℕ) : Matrix (Fin r) (Fin r) ℤ :=
   Matrix.of fun i j ↦ ((m + i.val).choose j.val : ℤ)
 
-/-- Definitional unfolding of `Computability.intBinomShiftMatrix`. -/
-lemma intBinomShiftMatrix_def (m r : ℕ) :
-    intBinomShiftMatrix m r = Matrix.of fun i j ↦ ((m + i.val).choose j.val : ℤ) := by rfl
+private lemma descPochhammer_eval_eq_descFactorial (n k : ℕ) :
+    (descPochhammer ℚ k).eval (n : ℚ) = (n.descFactorial k : ℚ) := by
+  induction k with
+  | zero => simp [descPochhammer_zero]
+  | succ k ih =>
+    rw [descPochhammer_succ_right, Polynomial.eval_mul, ih, Polynomial.eval_sub,
+      Polynomial.eval_X]
+    simp only [Polynomial.eval_natCast]
+    by_cases h : n < k
+    · have h1 : n.descFactorial k = 0 := Nat.descFactorial_eq_zero_iff_lt.mpr h
+      have h2 : n.descFactorial (k + 1) = 0 :=
+        Nat.descFactorial_eq_zero_iff_lt.mpr (Nat.lt_succ_of_lt h)
+      rw [h1, h2, Nat.cast_zero, zero_mul]
+    · have hk : k ≤ n := Nat.le_of_not_lt h
+      rw [Nat.descFactorial_succ, Nat.cast_mul, Nat.cast_sub hk, mul_comm]
 
-/-- Entrywise evaluation of `intBinomShiftMatrix`. -/
-@[simp, grind =]
-lemma intBinomShiftMatrix_apply (m r : ℕ) (i j : Fin r) :
-    intBinomShiftMatrix m r i j = ((m + i.val).choose j.val : ℤ) := by rfl
+private lemma descPochhammer_natDegree_le (k : ℕ) :
+    (descPochhammer ℚ k).natDegree ≤ k := by
+  induction k with
+  | zero => simp [descPochhammer_zero]
+  | succ k ih =>
+    rw [descPochhammer_succ_right]
+    refine (Polynomial.natDegree_mul_le).trans (Nat.add_le_add ih ?_)
+    refine (Polynomial.natDegree_sub_le _ _).trans ?_
+    simp
 
-/-- Every shifted consecutive integer binomial matrix `intBinomShiftMatrix m r` is unimodular
-(`det = 1`). -/
+private lemma descPochhammer_coeff_self (k : ℕ) :
+    (descPochhammer ℚ k).coeff k = 1 := by
+  induction k with
+  | zero => simp [descPochhammer_zero]
+  | succ k ih =>
+    rw [descPochhammer_succ_right, mul_sub, Polynomial.coeff_sub,
+      Polynomial.coeff_mul_X, ih]
+    have hdeg : (descPochhammer ℚ k).natDegree < k + 1 :=
+      Nat.lt_succ_of_le (descPochhammer_natDegree_le k)
+    have hzero : (descPochhammer ℚ k).coeff (k + 1) = 0 :=
+      Polynomial.coeff_eq_zero_of_natDegree_lt hdeg
+    have hsub : (descPochhammer ℚ k * (k : Polynomial ℚ)).coeff (k + 1) = 0 := by
+      rw [← map_natCast Polynomial.C k, mul_comm, Polynomial.coeff_C_mul, hzero,
+        mul_zero]
+    simp only [hsub, sub_zero]
+
+private lemma prod_sub_fin_eq_factorial (r : ℕ) :
+    ∏ i : Fin r, ((r : ℚ) - (i.val : ℚ)) = (r.factorial : ℚ) := by
+  rw [Fin.prod_univ_eq_prod_range (fun k ↦ (r : ℚ) - (k : ℚ)) r]
+  have h1 : ∏ k ∈ Finset.range r, ((r : ℚ) - (k : ℚ)) =
+      ∏ k ∈ Finset.range r, ((r - 1 - k + 1 : ℕ) : ℚ) := by
+    refine Finset.prod_congr rfl fun k hk ↦ ?_
+    have hklt : k < r := Finset.mem_range.mp hk
+    have hsub : r - 1 - k + 1 = r - k := by omega
+    rw [hsub, Nat.cast_sub (Nat.le_of_lt hklt)]
+  rw [h1, Finset.prod_range_reflect (fun k ↦ ((k + 1 : ℕ) : ℚ)) r]
+  have h2 : ∀ n : ℕ, ∏ k ∈ Finset.range n, ((k + 1 : ℕ) : ℚ) = (n.factorial : ℚ) := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ihn =>
+      rw [Finset.prod_range_succ, ihn, Nat.factorial_succ, Nat.cast_mul, mul_comm]
+  exact h2 r
+
+private lemma prod_Ioi_sub_fin_eq_prod_factorial (r : ℕ) :
+    ∏ i : Fin r, ∏ j ∈ Finset.Ioi i, ((j.val : ℚ) - (i.val : ℚ)) =
+      ∏ j : Fin r, (j.val.factorial : ℚ) := by
+  have hIoi : ∀ (m : ℕ) (i : Fin m),
+      ∏ j ∈ Finset.Ioi i, ((j.val : ℚ) - (i.val : ℚ)) =
+        ∏ j : Fin m, if i < j then ((j.val : ℚ) - (i.val : ℚ)) else 1 := by
+    intro m i
+    rw [← Finset.prod_filter]
+    refine Finset.prod_congr ?_ (fun _ _ ↦ rfl)
+    ext j
+    simp
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    simp_rw [hIoi (r + 1)]
+    rw [Fin.prod_univ_castSucc]
+    have hlast : (∏ j : Fin (r + 1), if Fin.last r < j then
+        ((j.val : ℚ) - ((Fin.last r).val : ℚ)) else 1) = 1 := by
+      refine Finset.prod_eq_one fun j _ ↦ ?_
+      rw [ite_eq_right (not_lt_of_ge (Fin.le_last j))]
+    rw [hlast, mul_one]
+    have hstep : ∀ i : Fin r,
+        (∏ j : Fin (r + 1), if Fin.castSucc i < j then
+          ((j.val : ℚ) - ((Fin.castSucc i).val : ℚ)) else 1) =
+          (∏ j : Fin r, if i < j then ((j.val : ℚ) - (i.val : ℚ)) else 1) *
+            ((r : ℚ) - (i.val : ℚ)) := by
+      intro i
+      rw [Fin.prod_univ_castSucc]
+      simp
+    simp_rw [hstep, Finset.prod_mul_distrib, ← hIoi r, ih, prod_sub_fin_eq_factorial]
+    rw [Fin.prod_univ_castSucc]
+    simp
+
 theorem det_intBinomShiftMatrix (m r : ℕ) :
     (intBinomShiftMatrix m r).det = 1 := by
-  cases r with
-  | zero => simp [intBinomShiftMatrix_def]
-  | succ n =>
-    let x : Fin (n + 1) → ℤ := fun i ↦ (i.val : ℤ) + (m : ℤ)
-    let P : Fin (n + 1) → Polynomial ℤ := fun j ↦ descPochhammer ℤ j.val
-    have hpoch_det : (polyEvalMatrix x P).det = (n.superFactorial : ℤ) := by
-      rw [polyEvalMatrix_def, ← Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde x P
-        (fun j ↦ descPochhammer_natDegree ℤ j.val) (fun j ↦ monic_descPochhammer ℤ j.val)]
-      change (Matrix.vandermonde fun i : Fin (n + 1) ↦ (i.val : ℤ) + (m : ℤ)).det = _
-      rw [Matrix.det_vandermonde_add, Matrix.det_vandermonde_id_eq_superFactorial]
-    have hcol : polyEvalMatrix x P =
-        Matrix.of fun i j : Fin (n + 1) ↦
-          (j.val.factorial : ℤ) * intBinomShiftMatrix m (n + 1) i j := by
-      ext i j
-      rw [polyEvalMatrix_apply, Matrix.of_apply, intBinomShiftMatrix_apply]
-      have hdesc := descPochhammer_eval_eq_descFactorial ℤ (m + i.val) j.val
-      push_cast at hdesc
-      dsimp [x, P]
-      rw [show (i.val : ℤ) + (m : ℤ) = (m : ℤ) + (i.val : ℤ) by ring, hdesc,
-        Nat.descFactorial_eq_factorial_mul_choose]
-      push_cast
-      rfl
-    have hmul_det : (polyEvalMatrix x P).det =
-        (∏ j : Fin (n + 1), (j.val.factorial : ℤ)) * (intBinomShiftMatrix m (n + 1)).det := by
-      rw [hcol]
-      exact Matrix.det_mul_row (fun j : Fin (n + 1) ↦ (j.val.factorial : ℤ))
-        (intBinomShiftMatrix m (n + 1))
-    have hprod_sf : (∏ j : Fin (n + 1), (j.val.factorial : ℤ)) = (n.superFactorial : ℤ) := by
-      rw [Fin.prod_univ_eq_prod_range (fun k ↦ (k.factorial : ℤ)) (n + 1)]
-      exact_mod_cast Nat.prod_range_succ_factorial n
-    have hprod_ne : (n.superFactorial : ℤ) ≠ 0 := by
-      rw [← hprod_sf]
-      exact Finset.prod_ne_zero_iff.mpr fun j _ ↦
-        Int.natCast_ne_zero.mpr (Nat.factorial_ne_zero j.val)
-    rw [hpoch_det, hprod_sf] at hmul_det
-    exact mul_left_cancel₀ hprod_ne (hmul_det.symm.trans (mul_one _).symm)
+  apply Int.cast_injective (α := ℚ)
+  rw [Int.cast_one]
+  change (Int.castRingHom ℚ) (intBinomShiftMatrix m r).det = 1
+  rw [(Int.castRingHom ℚ).map_det]
+  let x : Fin r → ℚ := fun i ↦ ((m + i.val : ℕ) : ℚ)
+  let P : Fin r → Polynomial ℚ :=
+    fun j ↦ Polynomial.C ((j.val.factorial : ℚ)⁻¹) * descPochhammer ℚ j.val
+  have hmat : (Int.castRingHom ℚ).mapMatrix (intBinomShiftMatrix m r) = polyEvalMatrix x P := by
+    ext i j
+    simp only [RingHom.mapMatrix_apply, intBinomShiftMatrix, Matrix.map_apply, Matrix.of_apply,
+      Int.coe_castRingHom, Int.cast_natCast, polyEvalMatrix, x, P, Polynomial.eval_mul,
+      Polynomial.eval_C]
+    rw [descPochhammer_eval_eq_descFactorial, Nat.descFactorial_eq_factorial_mul_choose,
+      Nat.cast_mul]
+    have hfac : (j.val.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.val)
+    rw [← mul_assoc, inv_mul_cancel₀ hfac, one_mul]
+  have hdeg : ∀ j : Fin r, (P j).natDegree ≤ j := fun j ↦
+    (Polynomial.natDegree_C_mul_le _ _).trans (descPochhammer_natDegree_le j.val)
+  rw [hmat, det_polyEvalMatrix_eq_prod_coeff_mul_vandermonde x P hdeg]
+  have hcoeff : ∀ j : Fin r, (P j).coeff j = (j.val.factorial : ℚ)⁻¹ := by
+    intro j
+    simp only [P, Polynomial.coeff_C_mul, descPochhammer_coeff_self, mul_one]
+  have hsub : ∀ i j : Fin r, x j - x i = (j.val : ℚ) - (i.val : ℚ) := by
+    intro i j
+    simp only [x, Nat.cast_add]
+    ring
+  simp_rw [hcoeff, hsub, prod_Ioi_sub_fin_eq_prod_factorial, Finset.prod_inv_distrib]
+  have hprod_ne : (∏ j : Fin r, (j.val.factorial : ℚ)) ≠ 0 := by
+    rw [Finset.prod_ne_zero_iff]
+    intro j _
+    exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.val)
+  exact inv_mul_cancel₀ hprod_ne
 
-/-- Shifted consecutive binomial matrix over an arbitrary commutative ring `R`. -/
+/-- Shifted binomial matrix over a commutative ring `R`, obtained by casting
+`intBinomShiftMatrix`. -/
 def binomShiftMatrix (R : Type*) [CommRing R] (m r : ℕ) : Matrix (Fin r) (Fin r) R :=
   (Int.castRingHom R).mapMatrix (intBinomShiftMatrix m r)
-
-/-- Definitional unfolding of `Computability.binomShiftMatrix`. -/
-lemma binomShiftMatrix_def (R : Type*) [CommRing R] (m r : ℕ) :
-    binomShiftMatrix R m r = (Int.castRingHom R).mapMatrix (intBinomShiftMatrix m r) := by rfl
-
-/-- Entrywise evaluation of `binomShiftMatrix`. -/
-@[simp, grind =]
-lemma binomShiftMatrix_apply (R : Type*) [CommRing R] (m r : ℕ) (i j : Fin r) :
-    binomShiftMatrix R m r i j = ((m + i.val).choose j.val : R) := by
-  simp [binomShiftMatrix_def]
-
-/-- `binomShiftMatrix R m r` has determinant `1` over every commutative ring `R`. -/
-@[simp, grind =]
-theorem det_binomShiftMatrix (R : Type*) [CommRing R] (m r : ℕ) :
-    (binomShiftMatrix R m r).det = 1 := by
-  rw [binomShiftMatrix_def, ← RingHom.map_det, det_intBinomShiftMatrix, map_one]
-
-/-- `binomShiftMatrix R m r` has unit determinant over every commutative ring `R`. -/
-lemma isUnit_det_binomShiftMatrix (R : Type*) [CommRing R] (m r : ℕ) :
-    IsUnit (binomShiftMatrix R m r).det := by
-  rw [det_binomShiftMatrix]; exact isUnit_one
-
-/-- Right inverse identity for `binomShiftMatrix R m r`. -/
-lemma mul_inv_binomShiftMatrix (R : Type*) [CommRing R] (m r : ℕ) :
-    binomShiftMatrix R m r * (binomShiftMatrix R m r)⁻¹ = 1 :=
-  Matrix.mul_nonsing_inv _ (isUnit_det_binomShiftMatrix R m r)
-
-/-- Left inverse identity for `binomShiftMatrix R m r`. -/
-lemma inv_mul_binomShiftMatrix (R : Type*) [CommRing R] (m r : ℕ) :
-    (binomShiftMatrix R m r)⁻¹ * binomShiftMatrix R m r = 1 :=
-  Matrix.nonsing_inv_mul _ (isUnit_det_binomShiftMatrix R m r)
 
 end TriangularVandermondeAndUnimodularity
 
 section ElementarySymmetricAndWeightInterpolation
 
-private lemma finsupp_sum_apply_aux {α M γ : Type*} [AddCommMonoid M]
-    (s : Finset γ) (g : γ → α →₀ M) (a : α) :
-    (∑ c ∈ s, g c) a = ∑ c ∈ s, g c a := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | insert c₀ s hc₀ ih =>
-    rw [Finset.sum_insert hc₀, Finset.sum_insert hc₀, Finsupp.coe_add, Pi.add_apply, ih]
-
-private lemma sparseToMvPoly_finset_sum {R : Type*} [CommSemiring R] {ι γ : Type*}
-    (s : Finset γ) (g : γ → Finset ι →₀ R) :
-    sparseToMvPoly (∑ c ∈ s, g c) = ∑ c ∈ s, sparseToMvPoly (g c) := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp [sparseToMvPoly_def]
-  | insert c₀ s hc₀ ih =>
-    rw [Finset.sum_insert hc₀, Finset.sum_insert hc₀, ← ih, sparseToMvPoly_def,
-      sparseToMvPoly_def, sparseToMvPoly_def,
-      Finsupp.sum_add_index' (fun _ ↦ map_zero _)
-        (fun _ _ _ ↦ map_add _ _ _)]
-
-/-- Evaluating the `j`-th elementary symmetric polynomial `MvPolynomial.esymm ι R j` at a Boolean
-point `x : ι → Bool` yields `((BooleanCircuit.hammingWeight x).choose j : R)`. -/
 @[simp, grind =]
 theorem evalCube_esymm (R : Type*) [CommSemiring R] {ι : Type*} [Fintype ι]
     (j : ℕ) (x : ι → Bool) :
     evalCube (MvPolynomial.esymm ι R j) x =
       ((BooleanCircuit.hammingWeight x).choose j : R) := by
+  have hhw : BooleanCircuit.hammingWeight x = (Finset.univ.filter fun i ↦ x i = true).card := rfl
+  have heval : evalCube (MvPolynomial.esymm ι R j) x =
+      ∑ t ∈ (Finset.univ : Finset ι).powersetCard j,
+        ∏ i ∈ t, evalCube (MvPolynomial.X i) x := by
+    rw [MvPolynomial.esymm]
+    simp only [evalCube, map_sum, map_prod]
+  have hX_true : ∀ i : ι, x i = true → evalCube (MvPolynomial.X i : MvPolynomial ι R) x = 1 := by
+    intro i hi
+    simp [evalCube, boolPoint, hi]
+  have hX_false : ∀ i : ι, x i = false → evalCube (MvPolynomial.X i : MvPolynomial ι R) x = 0 := by
+    intro i hi
+    simp [evalCube, boolPoint, hi]
+  let S : Finset ι := Finset.univ.filter (fun i ↦ x i = true)
   classical
-  rw [MvPolynomial.esymm_eq_sum_monomial, evalCube_finset_sum]
-  let ones : Finset ι := Finset.univ.filter (fun i ↦ x i = true)
-  have hterm : ∀ S ∈ (Finset.univ : Finset ι).powersetCard j,
-      evalCube (MvPolynomial.monomial (∑ i ∈ S, Finsupp.single i 1) (1 : R)) x =
-        if S ⊆ ones then 1 else 0 := by
-    intro S _
-    rw [evalCube_monomial, ← setMonomial_def, support_setMonomial]
-    have hiff : (∀ i ∈ S, x i = true) ↔ S ⊆ ones :=
-      ⟨fun h i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ i, h i hi⟩,
-        fun h i hi ↦ (Finset.mem_filter.mp (h hi)).2⟩
-    congr 1
-    exact propext hiff
-  rw [Finset.sum_congr rfl hterm, ← Finset.sum_filter]
-  have hfilt : ((Finset.univ : Finset ι).powersetCard j).filter (fun S ↦ S ⊆ ones) =
-      ones.powersetCard j := by
-    ext S
-    simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and]
-    tauto
-  rw [hfilt, Finset.sum_const, Finset.card_powersetCard, ← BooleanCircuit.hammingWeight_def,
-    nsmul_one]
+  have hprod : ∀ t ∈ (Finset.univ : Finset ι).powersetCard j,
+      (∏ i ∈ t, evalCube (MvPolynomial.X i : MvPolynomial ι R) x) =
+        if t ∈ S.powersetCard j then 1 else 0 := by
+    intro t ht
+    by_cases htS : t ∈ S.powersetCard j
+    · rw [ite_eq_left htS]
+      have hsub : t ⊆ S := (Finset.mem_powersetCard.mp htS).1
+      refine Finset.prod_eq_one fun i hi ↦ ?_
+      exact hX_true i (Finset.mem_filter.mp (hsub hi)).2
+    · rw [ite_eq_right htS]
+      have hcard : t.card = j := (Finset.mem_powersetCard.mp ht).2
+      have hnotsub : ¬ t ⊆ S := fun hsub ↦ htS (Finset.mem_powersetCard.mpr ⟨hsub, hcard⟩)
+      obtain ⟨i, hit, hiS⟩ := Finset.not_subset.mp hnotsub
+      have hfalse : x i = false := by
+        cases hxi : x i
+        · rfl
+        · exfalso; exact hiS (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hxi⟩)
+      exact Finset.prod_eq_zero hit (hX_false i hfalse)
+  have hsub_pow : S.powersetCard j ⊆ (Finset.univ : Finset ι).powersetCard j :=
+    Finset.powersetCard_mono (Finset.subset_univ S)
+  rw [heval, Finset.sum_congr rfl hprod, Finset.sum_ite_mem,
+    Finset.inter_eq_right.mpr hsub_pow, Finset.sum_const, nsmul_eq_mul, mul_one,
+    Finset.card_powersetCard, hhw]
 
-/-- The total degree of `MvPolynomial.esymm ι R j` is at most `j`. -/
-lemma totalDegree_esymm_le (R : Type*) [CommSemiring R] {ι : Type*} [Fintype ι] (j : ℕ) :
-    (MvPolynomial.esymm ι R j).totalDegree ≤ j := by
-  classical
-  rw [MvPolynomial.esymm_eq_sum_monomial]
-  refine MvPolynomial.totalDegree_finsetSum_le fun S hS ↦ ?_
-  refine (MvPolynomial.totalDegree_monomial_le _ (1 : R)).trans ?_
-  rw [← setMonomial_def, sum_setMonomial, (Finset.mem_powersetCard.mp hS).2]
-
-/-- Sparse multilinear table of the `j`-th elementary symmetric polynomial over `ι`. -/
+/-- Sparse multilinear representation of the `j`-th elementary symmetric polynomial. -/
 noncomputable def sparseEsymm (R : Type*) [CommSemiring R] (ι : Type*) [Fintype ι]
     (j : ℕ) : Finset ι →₀ R :=
   ∑ S ∈ (Finset.univ : Finset ι).powersetCard j, Finsupp.single S 1
 
-/-- `sparseToMvPoly (sparseEsymm R ι j)` equals `MvPolynomial.esymm ι R j`. -/
-lemma sparseToMvPoly_sparseEsymm (R : Type*) [CommSemiring R] (ι : Type*)
-    [Fintype ι] (j : ℕ) :
-    sparseToMvPoly (sparseEsymm R ι j) = MvPolynomial.esymm ι R j := by
-  classical
-  rw [sparseEsymm, sparseToMvPoly_finset_sum, MvPolynomial.esymm_eq_sum_monomial]
-  refine Finset.sum_congr rfl fun S _ ↦ ?_
-  rw [sparseToMvPoly_def]
-  by_cases h1 : (1 : R) = 0
-  · simp [h1]
-  · rw [Finsupp.sum, Finsupp.support_single S h1, Finset.sum_singleton,
-      Finsupp.single_eq_same, setMonomial_def]
-
-/-- Effective nonnegative starting weight `max (k + 1) 0` for interpolating on `[k + 1, k + r]`. -/
+/-- Left endpoint (as a natural number) of the integer interval `(k, k + r]`. -/
 def weightIntervalStart (k : ℤ) : ℕ := (max (k + 1) 0).toNat
 
-/-- Coefficient vector `(binomShiftMatrix R (weightIntervalStart k) r)⁻¹ *ᵥ c_shift` expressing a
-consecutive Hamming-weight function in the elementary symmetric polynomial basis. -/
+/-- Coefficients in the elementary symmetric basis for interpolating `c` on `(k, k + r]`. -/
 noncomputable def weightIntervalCoeffs {R : Type*} [CommRing R]
     (k : ℤ) (r : ℕ) (c : ℤ → R) : Fin r → R :=
   (binomShiftMatrix R (weightIntervalStart k) r)⁻¹.mulVec
     (fun i : Fin r ↦ c ((weightIntervalStart k + i.val : ℕ) : ℤ))
 
-/-- Symmetric polynomial over `R` of degree at most `r - 1` taking prescribed values `c (|x|)` on
-all Boolean vectors `x : ι → Bool` with `k + 1 ≤ |x| ≤ k + r`. -/
+/-- Symmetric polynomial interpolating `c` at all Hamming weights in `(k, k + r]`. -/
 noncomputable def weightIntervalPoly (R : Type*) [CommRing R] (ι : Type*) [Fintype ι]
     (k : ℤ) (r : ℕ) (c : ℤ → R) : MvPolynomial ι R :=
   ∑ j : Fin r, MvPolynomial.C (weightIntervalCoeffs k r c j) * MvPolynomial.esymm ι R j.val
 
-/-- Definitional unfolding of `Computability.weightIntervalPoly`. -/
 lemma weightIntervalPoly_def (R : Type*) [CommRing R] (ι : Type*) [Fintype ι]
     (k : ℤ) (r : ℕ) (c : ℤ → R) :
     weightIntervalPoly R ι k r c =
       ∑ j : Fin r,
-        MvPolynomial.C (weightIntervalCoeffs k r c j) * MvPolynomial.esymm ι R j.val := by rfl
+        MvPolynomial.C (weightIntervalCoeffs k r c j) * MvPolynomial.esymm ι R j.val :=
+  rfl
 
-/-- Total degree of `weightIntervalPoly R ι k r c` is at most `r - 1` (and `0` when `r ≤ 1`). -/
+private lemma totalDegree_finset_sum_le {σ R α : Type*} [CommSemiring R]
+    (s : Finset α) (f : α → MvPolynomial σ R) (d : ℕ)
+    (h : ∀ a ∈ s, (f a).totalDegree ≤ d) :
+    (∑ a ∈ s, f a).totalDegree ≤ d := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s has ih =>
+    rw [Finset.sum_insert has]
+    refine (MvPolynomial.totalDegree_add _ _).trans (max_le ?_ ?_)
+    · exact h a (Finset.mem_insert_self a s)
+    · exact ih fun b hb ↦ h b (Finset.mem_insert_of_mem hb)
+
+private lemma totalDegree_esymm_le (R : Type*) [CommSemiring R] (ι : Type*) [Fintype ι]
+    (j : ℕ) : (MvPolynomial.esymm ι R j).totalDegree ≤ j := by
+  classical
+  rw [MvPolynomial.esymm]
+  refine totalDegree_finset_sum_le _ _ j fun t ht ↦ ?_
+  have hcard : t.card = j := (Finset.mem_powersetCard.mp ht).2
+  rw [← hcard]
+  clear ht hcard
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert a t hat ih =>
+    rw [Finset.prod_insert hat, Finset.card_insert_of_notMem hat, Nat.add_comm]
+    refine (MvPolynomial.totalDegree_mul _ _).trans (Nat.add_le_add ?_ ih)
+    rcases subsingleton_or_nontrivial R with _ | _
+    · rw [Subsingleton.elim (MvPolynomial.X a : MvPolynomial ι R) 0]
+      simp
+    · simp only [MvPolynomial.totalDegree_X, le_refl]
+
 theorem totalDegree_weightIntervalPoly_le (R : Type*) [CommRing R] (ι : Type*) [Fintype ι]
     (k : ℤ) (r : ℕ) (c : ℤ → R) :
     (weightIntervalPoly R ι k r c).totalDegree ≤ r - 1 := by
   rw [weightIntervalPoly_def]
-  refine MvPolynomial.totalDegree_finsetSum_le fun j _ ↦ ?_
+  refine totalDegree_finset_sum_le _ _ (r - 1) fun j _ ↦ ?_
   refine (MvPolynomial.totalDegree_mul _ _).trans ?_
   rw [MvPolynomial.totalDegree_C, zero_add]
-  exact (totalDegree_esymm_le R j.val).trans (by omega)
+  exact (totalDegree_esymm_le R ι j.val).trans (Nat.le_pred_of_lt j.isLt)
 
-/-- Exact evaluation of `weightIntervalPoly` on consecutive Hamming-weight slices: for every
-`x : ι → Bool` with `k + 1 ≤ (hammingWeight x : ℤ) ≤ k + r`, `evalCube` equals `c |x|`. -/
 theorem evalCube_weightIntervalPoly (R : Type*) [CommRing R] {ι : Type*} [Fintype ι]
     (k : ℤ) (r : ℕ) (c : ℤ → R) {x : ι → Bool}
     (hlo : k + 1 ≤ (BooleanCircuit.hammingWeight x : ℤ))
     (hhi : (BooleanCircuit.hammingWeight x : ℤ) ≤ k + r) :
     evalCube (weightIntervalPoly R ι k r c) x = c (BooleanCircuit.hammingWeight x : ℤ) := by
-  let m := weightIntervalStart k
-  let w := BooleanCircuit.hammingWeight x
-  have hm_eq : (m : ℤ) = max (k + 1) 0 := Int.toNat_of_nonneg (le_max_right _ _)
-  have hmw : m ≤ w := by
-    have h1 : (m : ℤ) ≤ (w : ℤ) := by rw [hm_eq]; exact max_le hlo (Nat.cast_nonneg w)
-    exact_mod_cast h1
-  have hlt_r : w - m < r := by
-    have h1 : (w : ℤ) < (m : ℤ) + r := by
-      rw [hm_eq]
-      have hk : k + 1 ≤ max (k + 1) 0 := le_max_left _ _
-      linarith
-    omega
-  let idx : Fin r := ⟨w - m, hlt_r⟩
-  have hw_idx : m + idx.val = w := Nat.add_sub_of_le hmw
-  rw [weightIntervalPoly_def, evalCube_finset_sum]
-  have hsum : (∑ j : Fin r,
-      evalCube (MvPolynomial.C (weightIntervalCoeffs k r c j) * MvPolynomial.esymm ι R j.val) x) =
-      (binomShiftMatrix R m r).mulVec (weightIntervalCoeffs k r c) idx := by
-    simp only [Matrix.mulVec, dotProduct]
+  let w : ℕ := BooleanCircuit.hammingWeight x
+  let m : ℕ := weightIntervalStart k
+  have hm_int : (m : ℤ) = max (k + 1) 0 := Int.toNat_of_nonneg (le_max_right _ _)
+  have hmw : m ≤ w := by omega
+  have hwm_lt : w - m < r := by omega
+  let i₀ : Fin r := ⟨w - m, hwm_lt⟩
+  have hmi : m + i₀.val = w := by simp only [i₀]; omega
+  have heval_sum : evalCube (weightIntervalPoly R ι k r c) x =
+      ∑ j : Fin r, weightIntervalCoeffs k r c j *
+        evalCube (MvPolynomial.esymm ι R j.val) x := by
+    rw [weightIntervalPoly_def]
+    simp only [evalCube, map_sum, map_mul, MvPolynomial.eval_C]
+  rw [heval_sum]
+  simp_rw [evalCube_esymm]
+  let A : Matrix (Fin r) (Fin r) R := binomShiftMatrix R m r
+  let v : Fin r → R := fun i ↦ c ((m + i.val : ℕ) : ℤ)
+  have hdet : IsUnit A.det := by
+    change IsUnit ((Int.castRingHom R).mapMatrix (intBinomShiftMatrix m r)).det
+    rw [← (Int.castRingHom R).map_det, det_intBinomShiftMatrix, map_one]
+    exact isUnit_one
+  have hinv : A * A⁻¹ = 1 := Matrix.mul_nonsing_inv A hdet
+  have hstep : (∑ j : Fin r, weightIntervalCoeffs k r c j * (w.choose j.val : R)) =
+      (A.mulVec (A⁻¹.mulVec v)) i₀ := by
+    have hcoeffs : weightIntervalCoeffs k r c = A⁻¹.mulVec v := rfl
+    rw [hcoeffs, ← hmi]
+    simp only [A, binomShiftMatrix, RingHom.mapMatrix_apply, intBinomShiftMatrix,
+      Matrix.map_apply, Matrix.of_apply, Int.coe_castRingHom, Int.cast_natCast, Matrix.mulVec,
+      dotProduct]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [evalCube_mul, evalCube_C, evalCube_esymm, binomShiftMatrix_apply, hw_idx, mul_comm]
-  rw [hsum]
-  dsimp [weightIntervalCoeffs, m]
-  rw [Matrix.mulVec_mulVec, mul_inv_binomShiftMatrix, Matrix.one_mulVec]
-  congr 1
-  exact_mod_cast hw_idx
+    rw [mul_comm]
+  rw [hstep, Matrix.mulVec_mulVec, hinv, Matrix.one_mulVec]
+  simp only [v, hmi]
+  rfl
 
-/-- Sparse multilinear table for `weightIntervalPoly R ι k r c`. -/
+/-- Sparse multilinear representation of `weightIntervalPoly`. -/
 noncomputable def sparseWeightInterval (R : Type*) [CommRing R] (ι : Type*)
     [Fintype ι] (k : ℤ) (r : ℕ) (c : ℤ → R) : Finset ι →₀ R :=
   ∑ j : Fin r, weightIntervalCoeffs k r c j • sparseEsymm R ι j.val
 
-/-- `sparseToMvPoly (sparseWeightInterval R ι k r c)` equals `weightIntervalPoly R ι k r c`. -/
+private lemma sparseToMvPoly_single {R : Type*} [CommSemiring R] {ι : Type*} (S : Finset ι) :
+    sparseToMvPoly (Finsupp.single S (1 : R)) = ∏ i ∈ S, MvPolynomial.X i := by
+  classical
+  rw [sparseToMvPoly, Finsupp.sum_single_index (by simp only [map_zero]),
+    MvPolynomial.monomial_eq, map_one, one_mul, setMonomial, Finsupp.prod]
+  exact Finset.prod_congr (by ext i; simp [Finsupp.single_apply])
+    (fun i hi ↦ by simp [Finsupp.single_apply, hi])
+
+private lemma sparseToMvPoly_sum {R : Type*} [CommSemiring R] {ι α : Type*}
+    (s : Finset α) (f : α → Finset ι →₀ R) :
+    sparseToMvPoly (∑ a ∈ s, f a) = ∑ a ∈ s, sparseToMvPoly (f a) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty, sparseToMvPoly, Finsupp.sum_zero_index]
+  | insert a s has ih =>
+    rw [Finset.sum_insert has, Finset.sum_insert has, ← ih]
+    simp only [sparseToMvPoly]
+    exact Finsupp.sum_add_index' (fun _ ↦ by simp only [map_zero])
+      (fun _ _ _ ↦ by simp only [map_add])
+
+private lemma sparseToMvPoly_smul {R : Type*} [CommSemiring R] {ι : Type*}
+    (a : R) (f : Finset ι →₀ R) :
+    sparseToMvPoly (a • f) = MvPolynomial.C a * sparseToMvPoly f := by
+  simp only [sparseToMvPoly]
+  rw [Finsupp.sum_smul_index' (fun _ ↦ by simp only [map_zero])]
+  simp only [smul_eq_mul, ← MvPolynomial.C_mul_monomial, Finsupp.sum, Finset.mul_sum]
+
 lemma sparseToMvPoly_sparseWeightInterval (R : Type*) [CommRing R] (ι : Type*)
     [Fintype ι] (k : ℤ) (r : ℕ) (c : ℤ → R) :
     sparseToMvPoly (sparseWeightInterval R ι k r c) = weightIntervalPoly R ι k r c := by
-  rw [sparseWeightInterval, sparseToMvPoly_finset_sum, weightIntervalPoly_def]
+  rw [sparseWeightInterval, weightIntervalPoly, sparseToMvPoly_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hsmul : ∀ (a : R) (s : Finset ι →₀ R),
-      sparseToMvPoly (a • s) = MvPolynomial.C a * sparseToMvPoly s := by
-    intro a s
-    rw [sparseToMvPoly_def, sparseToMvPoly_def,
-      Finsupp.sum_smul_index' (fun S ↦ map_zero (MvPolynomial.monomial (setMonomial S)))]
-    conv_lhs => rw [Finsupp.sum]
-    conv_rhs => rw [Finsupp.sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun S _ ↦ ?_
-    rw [smul_eq_mul, ← MvPolynomial.C_mul_monomial]
-  rw [hsmul, sparseToMvPoly_sparseEsymm]
+  rw [sparseToMvPoly_smul, sparseEsymm, sparseToMvPoly_sum, MvPolynomial.esymm]
+  congr 1
+  exact Finset.sum_congr rfl fun S _ ↦ sparseToMvPoly_single S
 
-/-- Support cardinality bound for `sparseWeightInterval R ι k r c`. -/
+private lemma finsupp_finset_sum_apply {α β M : Type*} [AddCommMonoid M]
+    (s : Finset α) (f : α → β →₀ M) (b : β) :
+    (∑ a ∈ s, f a) b = ∑ a ∈ s, f a b := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.sum_empty, Finset.sum_empty, zero_apply]
+  | insert a s has ih =>
+    rw [Finset.sum_insert has, Finset.sum_insert has, add_apply, ih]
+
 lemma card_mem_support_sparseWeightInterval_le {R : Type*} [CommRing R] {ι : Type*}
     [Fintype ι] (k : ℤ) (r : ℕ) (c : ℤ → R) :
     ∀ S ∈ (sparseWeightInterval R ι k r c).support, S.card ≤ r - 1 := by
-  classical
   intro S hS
-  rw [sparseWeightInterval, Finsupp.mem_support_iff, finsupp_sum_apply_aux] at hS
+  rw [Finsupp.mem_support_iff, sparseWeightInterval, finsupp_finset_sum_apply] at hS
   have hex : ∃ j : Fin r, (weightIntervalCoeffs k r c j • sparseEsymm R ι j.val) S ≠ 0 := by
-    by_contra hno; push Not at hno
-    exact hS (Finset.sum_eq_zero fun j _ ↦ hno j)
-  rcases hex with ⟨j, hj⟩
-  rw [Finsupp.smul_apply, smul_eq_mul] at hj
-  have hj_esymm : sparseEsymm R ι j.val S ≠ 0 := right_ne_zero_of_mul hj
-  rw [sparseEsymm, finsupp_sum_apply_aux] at hj_esymm
+    by_contra hnone
+    push Not at hnone
+    exact hS (Finset.sum_eq_zero fun j _ ↦ hnone j)
+  obtain ⟨j, hj⟩ := hex
+  rw [smul_apply, smul_eq_mul] at hj
+  have hEsymm : sparseEsymm R ι j.val S ≠ 0 := fun h0 ↦ hj (by rw [h0, mul_zero])
+  rw [sparseEsymm, finsupp_finset_sum_apply] at hEsymm
   have hexT : ∃ T ∈ (Finset.univ : Finset ι).powersetCard j.val,
       (Finsupp.single T (1 : R)) S ≠ 0 := by
-    by_contra hno; push Not at hno
-    exact hj_esymm (Finset.sum_eq_zero hno)
-  rcases hexT with ⟨T, hT, hTS⟩
-  rw [Finsupp.single_apply] at hTS
-  split_ifs at hTS with heq
-  · rw [← heq, (Finset.mem_powersetCard.mp hT).2]; omega
-  · exact absurd rfl hTS
+    by_contra hnone
+    push Not at hnone
+    exact hEsymm (Finset.sum_eq_zero hnone)
+  obtain ⟨T, hT, hTS⟩ := hexT
+  have hTeq : T = S := by
+    by_contra hne
+    exact hTS (by simp [hne])
+  subst hTeq
+  exact (Finset.mem_powersetCard.mp hT).2 ▸ Nat.le_pred_of_lt j.isLt
 
-/-- Real-threshold Boolean predicate `[|x| / n ≥ θ]` (`true` for empty `ι` iff `θ ≤ 0`). -/
+/-- Boolean threshold predicate comparing the Hamming weight of `x` against `θ * |ι|`. -/
 noncomputable def realThresholdBool {ι : Type*} [Fintype ι] (θ : ℝ) (x : ι → Bool) : Bool :=
   decide (θ * (Fintype.card ι : ℝ) ≤ (BooleanCircuit.hammingWeight x : ℝ))
 
-/-- `realThresholdBool θ x = true` iff `θ * |ι| ≤ hammingWeight x`. -/
 @[simp, grind =]
 lemma realThresholdBool_eq_true_iff {ι : Type*} [Fintype ι] (θ : ℝ) (x : ι → Bool) :
     realThresholdBool θ x = true ↔
       θ * (Fintype.card ι : ℝ) ≤ (BooleanCircuit.hammingWeight x : ℝ) := by
-  unfold realThresholdBool
-  simp
+  simp [realThresholdBool]
 
-/-- `realThresholdBool θ x = false` iff `hammingWeight x < θ * |ι|`. -/
 @[simp, grind =]
 lemma realThresholdBool_eq_false_iff {ι : Type*} [Fintype ι] (θ : ℝ) (x : ι → Bool) :
     realThresholdBool θ x = false ↔
       (BooleanCircuit.hammingWeight x : ℝ) < θ * (Fintype.card ι : ℝ) := by
-  unfold realThresholdBool
-  simp
+  simp [realThresholdBool]
 
-/-- Local integer polynomial `A_{n, θ, B}` of degree at most `2 * B` that agrees with
-`realThresholdBool θ` on every `x : Fin n → Bool` with `|(|x| : ℝ) - θ * n| ≤ B`. -/
+/-- Low-degree integer polynomial computing the threshold `θ * n` on weights within `B` of
+`θ * n`. -/
 noncomputable def localThresholdPoly (n : ℕ) (θ : ℝ) (B : ℕ) : MvPolynomial (Fin n) ℤ :=
   weightIntervalPoly ℤ (Fin n) (⌊θ * (n : ℝ)⌋ - (B : ℤ) - 1) (2 * B + 1)
     (fun z ↦ if θ * (n : ℝ) ≤ (z : ℝ) then 1 else 0)
 
-/-- `localThresholdPoly n θ B` has total degree at most `2 * B`. -/
 lemma totalDegree_localThresholdPoly_le (n : ℕ) (θ : ℝ) (B : ℕ) :
-    (localThresholdPoly n θ B).totalDegree ≤ 2 * B :=
-  (totalDegree_weightIntervalPoly_le ℤ (Fin n) _ (2 * B + 1) _).trans (by omega)
+    (localThresholdPoly n θ B).totalDegree ≤ 2 * B := by
+  simpa [localThresholdPoly] using
+    totalDegree_weightIntervalPoly_le ℤ (Fin n) (⌊θ * (n : ℝ)⌋ - (B : ℤ) - 1) (2 * B + 1)
+      (fun z ↦ if θ * (n : ℝ) ≤ (z : ℝ) then 1 else 0)
 
-/-- Whenever `|(|x| : ℝ) - θ * n| ≤ B`, `localThresholdPoly n θ B` evaluates on `{0, 1}^n` to the
-exact threshold bit `boolBit ℤ (realThresholdBool θ x)`. -/
 theorem evalCube_localThresholdPoly {n : ℕ} (θ : ℝ) (B : ℕ) {x : Fin n → Bool}
     (hclose : |(BooleanCircuit.hammingWeight x : ℝ) - θ * (n : ℝ)| ≤ (B : ℝ)) :
     evalCube (localThresholdPoly n θ B) x = boolBit ℤ (realThresholdBool θ x) := by
-  rcases abs_le.mp hclose with ⟨hlo_r, hhi_r⟩
-  let fz : ℤ := ⌊θ * (n : ℝ)⌋
-  have hfz_le : (fz : ℝ) ≤ θ * (n : ℝ) := Int.floor_le (θ * (n : ℝ))
-  have hlt_fz : θ * (n : ℝ) < (fz : ℝ) + 1 := Int.lt_floor_add_one (θ * (n : ℝ))
-  have hlo : (fz - (B : ℤ) - 1) + 1 ≤ (BooleanCircuit.hammingWeight x : ℤ) := by
-    have hlt_real : ((fz - (B : ℤ) - 1 : ℤ) : ℝ) < (BooleanCircuit.hammingWeight x : ℝ) := by
-      push_cast; linarith
-    have hlt_int : fz - (B : ℤ) - 1 < (BooleanCircuit.hammingWeight x : ℤ) := by
-      exact_mod_cast hlt_real
-    omega
-  have hhi : (BooleanCircuit.hammingWeight x : ℤ) ≤ (fz - (B : ℤ) - 1) + (2 * B + 1 : ℕ) := by
-    have hlt_real : (BooleanCircuit.hammingWeight x : ℝ) < ((fz + (B : ℤ) + 1 : ℤ) : ℝ) := by
-      push_cast; linarith
-    have hlt_int : (BooleanCircuit.hammingWeight x : ℤ) < fz + (B : ℤ) + 1 := by
-      exact_mod_cast hlt_real
-    push_cast; omega
-  rw [localThresholdPoly, evalCube_weightIntervalPoly ℤ _ _ _ hlo hhi]
-  unfold realThresholdBool
-  simp only [Fintype.card_fin, Int.cast_natCast, boolBit_def]
-  classical
-  by_cases hθ : θ * (n : ℝ) ≤ (BooleanCircuit.hammingWeight x : ℝ) <;> simp [hθ]
-
-/-- Definitional unfolding of `localThresholdPoly`. -/
-lemma localThresholdPoly_def (n : ℕ) (θ : ℝ) (B : ℕ) :
-    localThresholdPoly n θ B =
-      weightIntervalPoly ℤ (Fin n) (⌊θ * (n : ℝ)⌋ - (B : ℤ) - 1) (2 * B + 1)
-        (fun z ↦ if θ * (n : ℝ) ≤ (z : ℝ) then 1 else 0) := by
-  rfl
-
-/-- Sparse multilinear table for `localThresholdPoly n θ B`. -/
-noncomputable def sparseLocalThreshold (n : ℕ) (θ : ℝ) (B : ℕ) : Finset (Fin n) →₀ ℤ :=
-  sparseWeightInterval ℤ (Fin n) (⌊θ * (n : ℝ)⌋ - (B : ℤ) - 1) (2 * B + 1)
-    (fun z ↦ if θ * (n : ℝ) ≤ (z : ℝ) then 1 else 0)
-
-/-- `sparseToMvPoly (sparseLocalThreshold n θ B)` equals `localThresholdPoly n θ B`. -/
-lemma sparseToMvPoly_sparseLocalThreshold (n : ℕ) (θ : ℝ) (B : ℕ) :
-    sparseToMvPoly (sparseLocalThreshold n θ B) = localThresholdPoly n θ B :=
-  sparseToMvPoly_sparseWeightInterval ℤ (Fin n) _ _ _
-
-/-- Every subset in `(sparseLocalThreshold n θ B).support` has cardinality at most `2 * B`. -/
-lemma card_mem_support_sparseLocalThreshold_le (n : ℕ) (θ : ℝ) (B : ℕ) :
-    ∀ S ∈ (sparseLocalThreshold n θ B).support, S.card ≤ 2 * B := fun S hS ↦
-  (card_mem_support_sparseWeightInterval_le _ (2 * B + 1) _ S hS).trans (by omega)
+  obtain ⟨hle1, hle2⟩ := abs_sub_le_iff.mp hclose
+  have hfloor1 : ⌊θ * (n : ℝ)⌋ ≤ (BooleanCircuit.hammingWeight x : ℤ) + (B : ℤ) := by
+    have hR : (⌊θ * (n : ℝ)⌋ : ℝ) ≤ (((BooleanCircuit.hammingWeight x : ℤ) + (B : ℤ) : ℤ) : ℝ) := by
+      have hf : (⌊θ * (n : ℝ)⌋ : ℝ) ≤ θ * (n : ℝ) := Int.floor_le (θ * (n : ℝ))
+      push_cast
+      linarith
+    exact Int.cast_le.mp hR
+  have hfloor2 : (BooleanCircuit.hammingWeight x : ℤ) - (B : ℤ) ≤ ⌊θ * (n : ℝ)⌋ := by
+    refine Int.le_floor.mpr ?_
+    push_cast
+    linarith
+  have hlo : (⌊θ * (n : ℝ)⌋ - (B : ℤ) - 1) + 1 ≤ (BooleanCircuit.hammingWeight x : ℤ) := by
+    linarith
+  have hhi : (BooleanCircuit.hammingWeight x : ℤ) ≤
+      (⌊θ * (n : ℝ)⌋ - (B : ℤ) - 1) + ((2 * B + 1 : ℕ) : ℤ) := by
+    push_cast
+    linarith
+  rw [localThresholdPoly, evalCube_weightIntervalPoly ℤ (⌊θ * (n : ℝ)⌋ - (B : ℤ) - 1)
+    (2 * B + 1) _ hlo hhi]
+  rw [Int.cast_natCast]
+  by_cases h : θ * (n : ℝ) ≤ (BooleanCircuit.hammingWeight x : ℝ)
+  · have hb : realThresholdBool θ x = true := by
+      rw [realThresholdBool_eq_true_iff, Fintype.card_fin]
+      exact h
+    rw [ite_eq_left h, hb]
+    simp [boolBit]
+  · have hb : realThresholdBool θ x = false := by
+      rw [realThresholdBool_eq_false_iff, Fintype.card_fin]
+      exact lt_of_not_ge h
+    rw [ite_eq_right h, hb]
+    simp [boolBit]
 
 end ElementarySymmetricAndWeightInterpolation
 
 end Computability
+
+end

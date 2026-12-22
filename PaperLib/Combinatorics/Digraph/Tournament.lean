@@ -55,6 +55,12 @@ arrow-walk (`Digraph.AdjHom`, `TauCeti.ArrowWalk`) and quiver acyclicity
 - `Digraph.exists_isTournament_outDegree_eq_iff`,
   `Digraph.exists_isTournament_fin_outDegree_eq_iff_of_monotone`,
   `Digraph.cycTournamentFinThree`
+
+## References
+
+* Na Tang, Hongying Tang, Tho Le-Ngoc, Baoqing Li, Xiaobing Yuan, *Lifetime Maximization for
+  UAV-Enabled Cognitive-NOMA IoT Networks: Joint Location, Power, and Decoding Order
+  Optimization*, arXiv:2110.01133 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,7 +258,7 @@ noncomputable def IsTournament.toLinearOrder {D : Digraph V} (hD : D.IsTournamen
 on `V`, sending `D` to the reflexive closure `u = v ∨ D.Adj u v` and `l` to `ofLinearOrder l`. -/
 noncomputable def transitiveTournamentEquivLinearOrder (V : Type*) :
     {D : Digraph V // D.IsTournament ∧ IsTrans V D.Adj} ≃ LinearOrder V where
-  toFun D := D.2.1.toLinearOrder D.2.2
+  toFun D := D.property.1.toLinearOrder D.property.2
   invFun l := ⟨ofLinearOrder l, isTournament_ofLinearOrder l, isTrans_ofLinearOrder l⟩
   left_inv _ := rfl
   right_inv _ := LinearOrder.ext_lt fun _ _ ↦ .rfl
@@ -266,12 +272,12 @@ noncomputable def transitiveTournamentEquivLinearOrder (V : Type*) :
 -/
 @[simp] theorem transitiveTournamentEquivLinearOrder_le
     (D : {D : Digraph V // D.IsTournament ∧ IsTrans V D.Adj}) (u v : V) :
-    @LE.le V (transitiveTournamentEquivLinearOrder V D).toLE u v ↔ u = v ∨ D.1.Adj u v := .rfl
+    @LE.le V (transitiveTournamentEquivLinearOrder V D).toLE u v ↔ u = v ∨ D.val.Adj u v := .rfl
 
 /-- Strict comparison under `transitiveTournamentEquivLinearOrder V D` is `D.1.Adj u v`. -/
 @[simp] theorem transitiveTournamentEquivLinearOrder_lt
     (D : {D : Digraph V // D.IsTournament ∧ IsTrans V D.Adj}) (u v : V) :
-    @LT.lt V (transitiveTournamentEquivLinearOrder V D).toLT u v ↔ D.1.Adj u v := .rfl
+    @LT.lt V (transitiveTournamentEquivLinearOrder V D).toLT u v ↔ D.val.Adj u v := .rfl
 
 end TournamentsAndTransitive
 
@@ -367,15 +373,15 @@ theorem IsTournament.eq_of_isKing_of_inDegree_eq_zero [Fintype V] {D : Digraph V
 the induced tournament `D.induce (D.inNeighborSet k)` is also a king of `D`. -/
 theorem IsTournament.isKing_of_isKing_induce_inNeighborSet {D : Digraph V} (hD : D.IsTournament)
     {k : V} {q : D.inNeighborSet k} (hq : (D.induce (D.inNeighborSet k)).IsKing q) :
-    D.IsKing q.1 := by
+    D.IsKing q.val := by
   intro w
   by_cases hwk_eq : w = k
-  · exact .inr (.inl (hwk_eq ▸ q.2))
+  · exact .inr (.inl (hwk_eq ▸ q.property))
   by_cases hwk : D.Adj w k
   · rcases hq ⟨w, hwk⟩ with heq | hadj | ⟨u, hqu, huw⟩
     exacts [.inl (congrArg Subtype.val heq), .inr (.inl (induce_adj.mp hadj)),
-      .inr (.inr ⟨u.1, induce_adj.mp hqu, induce_adj.mp huw⟩)]
-  · exact .inr (.inr ⟨k, q.2, (hD.adj_iff_not_adj (Ne.symm hwk_eq)).mpr hwk⟩)
+      .inr (.inr ⟨u.val, induce_adj.mp hqu, induce_adj.mp huw⟩)]
+  · exact .inr (.inr ⟨k, q.property, (hD.adj_iff_not_adj (Ne.symm hwk_eq)).mpr hwk⟩)
 
 /-- **Maurer's three-kings theorem**: if every vertex of a finite nonempty tournament `D` has
 positive indegree, then `D` possesses at least three pairwise distinct kings. -/
@@ -387,14 +393,15 @@ theorem IsTournament.exists_three_isKing_of_forall_inDegree_pos [Fintype V] [Non
   have hne₁ : Nonempty (D.inNeighborSet k₁) :=
     let ⟨u, hu⟩ := inDegree_pos_iff.mp (hpos k₁); ⟨⟨u, hu⟩⟩
   obtain ⟨q₂, hq₂⟩ := (hD.induce (D.inNeighborSet k₁)).exists_isKing
-  have hk₂ : D.IsKing q₂.1 := hD.isKing_of_isKing_induce_inNeighborSet hq₂
-  have hne₂ : Nonempty (D.inNeighborSet q₂.1) :=
-    let ⟨u, hu⟩ := inDegree_pos_iff.mp (hpos q₂.1); ⟨⟨u, hu⟩⟩
-  obtain ⟨q₃, hq₃⟩ := (hD.induce (D.inNeighborSet q₂.1)).exists_isKing
-  have hk₁₃ : k₁ ≠ q₃.1 := fun heq ↦
-    hD.isOriented.not_adj_symm q₂.2 (Eq.ndrec (motive := fun z ↦ D.Adj z q₂.1) q₃.2 heq.symm)
-  exact ⟨k₁, q₂.1, q₃.1, (hD.isLoopless.ne_of_adj q₂.2).symm, hk₁₃,
-    (hD.isLoopless.ne_of_adj q₃.2).symm, hk₁, hk₂,
+  have hk₂ : D.IsKing q₂.val := hD.isKing_of_isKing_induce_inNeighborSet hq₂
+  have hne₂ : Nonempty (D.inNeighborSet q₂.val) :=
+    let ⟨u, hu⟩ := inDegree_pos_iff.mp (hpos q₂.val); ⟨⟨u, hu⟩⟩
+  obtain ⟨q₃, hq₃⟩ := (hD.induce (D.inNeighborSet q₂.val)).exists_isKing
+  have hk₁₃ : k₁ ≠ q₃.val := fun heq ↦
+    hD.isOriented.not_adj_symm q₂.property (Eq.ndrec (motive :=
+        fun z ↦ D.Adj z q₂.val) q₃.property heq.symm)
+  exact ⟨k₁, q₂.val, q₃.val, (hD.isLoopless.ne_of_adj q₂.property).symm, hk₁₃,
+    (hD.isLoopless.ne_of_adj q₃.property).symm, hk₁, hk₂,
     hD.isKing_of_isKing_induce_inNeighborSet hq₃⟩
 
 /-- **Absence of two-king finite tournaments**: no tournament on a finite vertex type possesses
@@ -816,24 +823,24 @@ theorem exists_isTournament_fin_outDegree_eq_iff_of_monotone {n : ℕ} {s : Fin 
     (∃ D : Digraph (Fin n), D.IsTournament ∧ ∀ i : Fin n, D.outDegree i = s i) ↔
       ∑ i : Fin n, s i = n.choose 2 ∧
         ∀ k : ℕ, k ≤ n →
-          k.choose 2 ≤ ∑ i ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 < k), s i := by
+          k.choose 2 ≤ ∑ i ∈ Finset.univ.filter (fun j : Fin n ↦ j.val < k), s i := by
   rw [exists_isTournament_outDegree_eq_iff, Fintype.card_fin]
   have hinit_eq (k : ℕ) (hk : k ≤ n) :
-      Finset.univ.filter (fun j : Fin n ↦ j.1 < k) =
-        Finset.univ.map ⟨fun i : Fin k ↦ ⟨i.1, i.2.trans_le hk⟩,
+      Finset.univ.filter (fun j : Fin n ↦ j.val < k) =
+        Finset.univ.map ⟨fun i : Fin k ↦ ⟨i.val, i.isLt.trans_le hk⟩,
           fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩ := by
     ext j; simp only [mem_filter, mem_univ, true_and, mem_map]
-    exact ⟨fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.2⟩
+    exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.isLt⟩
   refine and_congr_right' ⟨fun hS k hk ↦ ?_, fun hpref S ↦ ?_⟩
-  · have hcard_k : #(Finset.univ.filter (fun j : Fin n ↦ j.1 < k)) = k := by
+  · have hcard_k : #(Finset.univ.filter (fun j : Fin n ↦ j.val < k)) = k := by
       rw [hinit_eq k hk, Finset.card_map, Finset.card_fin]
-    simpa [hcard_k] using hS (Finset.univ.filter (fun j : Fin n ↦ j.1 < k))
+    simpa [hcard_k] using hS (Finset.univ.filter (fun j : Fin n ↦ j.val < k))
   · let k := #S
     have hk : k ≤ n := (Finset.card_le_univ S).trans_eq (Fintype.card_fin n)
     let e : Fin k ↪o Fin n := S.orderEmbOfFin rfl
-    have hid_le : ∀ (m : ℕ) (hm : m < k), m ≤ (e ⟨m, hm⟩).1 := by
+    have hid_le : ∀ (m : ℕ) (hm : m < k), m ≤ (e ⟨m, hm⟩).val := by
       intro m; induction m with
-      | zero => intro hm; exact Nat.zero_le (e ⟨0, hm⟩).1
+      | zero => intro hm; exact Nat.zero_le (e ⟨0, hm⟩).val
       | succ m ih =>
         intro hm
         have hm' : m < k := Nat.lt_of_succ_lt hm
@@ -845,10 +852,10 @@ theorem exists_isTournament_fin_outDegree_eq_iff_of_monotone {n : ℕ} {s : Fin 
         fun hx ↦ Set.mem_range.mp ((Finset.range_orderEmbOfFin S rfl).symm ▸ Finset.mem_coe.mpr hx)⟩
     calc
       (#S).choose 2 = k.choose 2 := rfl
-      _ ≤ ∑ i ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 < k), s i := hpref k hk
-      _ = ∑ i : Fin k, s ⟨i.1, i.2.trans_le hk⟩ := by rw [hinit_eq k hk, Finset.sum_map]; rfl
+      _ ≤ ∑ i ∈ Finset.univ.filter (fun j : Fin n ↦ j.val < k), s i := hpref k hk
+      _ = ∑ i : Fin k, s ⟨i.val, i.isLt.trans_le hk⟩ := by rw [hinit_eq k hk, Finset.sum_map]; rfl
       _ ≤ ∑ i : Fin k, s (e i) :=
-        Finset.sum_le_sum fun i _ ↦ hs (Fin.le_iff_val_le_val.mpr (hid_le i.1 i.2))
+        Finset.sum_le_sum fun i _ ↦ hs (Fin.le_iff_val_le_val.mpr (hid_le i.val i.isLt))
       _ = ∑ v ∈ S, s v := by rw [← hmap_S, Finset.sum_map]; rfl
 
 /-- Nontrivial positive and negative witnesses on `Fin 2` for `IsTournament` and `IsKing`. -/
@@ -856,7 +863,7 @@ theorem exists_fin_two_isTournament_and_not_isTournament :
     (∃ D : Digraph (Fin 2), D.IsTournament ∧ ∃ v w : Fin 2, D.IsKing v ∧ ¬ D.IsKing w) ∧
       ∃ E : Digraph (Fin 2), ¬ E.IsTournament := by
   have hin0 : (ofLinearOrder (inferInstance : LinearOrder (Fin 2))).inDegree 0 = 0 :=
-    inDegree_eq_zero_iff.mpr fun w hw ↦ Nat.not_lt_zero w.1 hw
+    inDegree_eq_zero_iff.mpr fun w hw ↦ Nat.not_lt_zero w.val hw
   refine ⟨⟨ofLinearOrder inferInstance, isTournament_ofLinearOrder _, 0, 1,
     (isTournament_ofLinearOrder (inferInstance : LinearOrder (Fin 2))).isKing_of_inDegree_eq_zero
       hin0, fun h1 ↦ Fin.zero_ne_one (IsTournament.eq_of_isKing_of_inDegree_eq_zero hin0 h1).symm⟩,

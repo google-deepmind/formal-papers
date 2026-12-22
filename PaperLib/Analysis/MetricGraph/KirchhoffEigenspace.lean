@@ -27,6 +27,11 @@ via pointwise eigenspace dimension equality, and the `K₂` vs `segmentGraph 1` 
   `MetricGraph.finrank_kirchhoffEigenspace_zero_of_isConnected`,
   `MetricGraph.schrodingerEigval_eq_iff_forall_finrank_kirchhoffEigenspace_eq`,
   `MetricGraph.exists_completeTwo_equilateral_kirchhoff_witness`
+
+## References
+
+* John Stewart Fabila-Carrasco, Fernando Lledó, Olaf Post, *Isospectral graphs via spectral
+  bracketing*, arXiv:2207.03924 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -164,7 +169,7 @@ noncomputable def kirchhoffEigenspaceLinearEquiv (μ : ℝ) :
          Subtype.ext hUf⟩⟩
 
 @[simp, grind =] lemma kirchhoffEigenspaceLinearEquiv_apply (μ : ℝ) (U : Γ.kirchhoffEigenspace μ) :
-    (Γ.kirchhoffEigenspaceLinearEquiv μ U).1 = OperatorDomain.toFormDomain U.1 := rfl
+    (Γ.kirchhoffEigenspaceLinearEquiv μ U).val = OperatorDomain.toFormDomain U.val := rfl
 
 private lemma schrodingerForm_kirchhoff_self (u : Γ.FormDomain ∅) :
     Γ.schrodingerForm ∅ 0 0 u u = ‖FormDomain.toDerivL2 u‖ ^ 2 := by
@@ -199,38 +204,39 @@ private lemma nonempty_linearEquiv_weakKirchhoffEigenspace [Nonempty BEdge] (μ 
       ((Γ.finite_setOf_schrodingerEigval_eq μ).toFinset → ℝ)) := by
   obtain ⟨basis, eigvec, -, -, hJ_eq, heig⟩ := Γ.exists_schrodinger_eigenbasis ∅ 0 0
   let F := (Γ.finite_setOf_schrodingerEigval_eq μ).toFinset
-  have heig_mem (k : F) : eigvec k.1 ∈ Γ.weakKirchhoffEigenspace μ :=
-    ((Γ.finite_setOf_schrodingerEigval_eq μ).mem_toFinset.mp k.2) ▸ fun w ↦ heig k.1 w
+  have heig_mem (k : F) : eigvec k.val ∈ Γ.weakKirchhoffEigenspace μ :=
+    ((Γ.finite_setOf_schrodingerEigval_eq μ).mem_toFinset.mp k.property) ▸ fun w ↦ heig k.val w
   have horth_out (u : Γ.weakKirchhoffEigenspace μ) {k : ℕ} (hk : k ∉ F) :
-      basis.repr (FormDomain.toL2 u.1) k = 0 := by
+      basis.repr (FormDomain.toL2 u.val) k = 0 := by
     have hne : Γ.schrodingerEigval ∅ 0 0 k ≠ μ :=
       mt (Γ.finite_setOf_schrodingerEigval_eq μ).mem_toFinset.mpr hk
-    have h1 := ((Γ.mem_weakKirchhoffEigenspace_iff).mp u.2) (eigvec k)
-    have h2 := heig k u.1
+    have h1 := ((Γ.mem_weakKirchhoffEigenspace_iff).mp u.property) (eigvec k)
+    have h2 := heig k u.val
     rw [hJ_eq k, real_inner_comm] at h1
-    rw [Γ.schrodingerForm_symm ∅ 0 0 (eigvec k) u.1, h1, hJ_eq k] at h2
-    have hzero : (μ - Γ.schrodingerEigval ∅ 0 0 k) * ⟪basis k, FormDomain.toL2 u.1⟫_ℝ = 0 := by
+    rw [Γ.schrodingerForm_symm ∅ 0 0 (eigvec k) u.val, h1, hJ_eq k] at h2
+    have hzero : (μ - Γ.schrodingerEigval ∅ 0 0 k) * ⟪basis k, FormDomain.toL2 u.val⟫_ℝ = 0 := by
       linarith
     rw [basis.repr_apply_apply]
     exact (mul_eq_zero.mp hzero).resolve_left (sub_ne_zero.mpr hne.symm)
   exact
-    ⟨{ toFun := fun u k ↦ basis.repr (FormDomain.toL2 u.1) k.1
+    ⟨{ toFun := fun u k ↦ basis.repr (FormDomain.toL2 u.val) k.val
        map_add' := fun _ _ ↦ by ext _; simp
        map_smul' := fun _ _ ↦ by ext _; simp
-       invFun := fun c ↦ ⟨∑ k : F, c k • eigvec k.1,
+       invFun := fun c ↦ ⟨∑ k : F, c k • eigvec k.val,
          Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ (c k) (heig_mem k)⟩
        left_inv := fun u ↦ Subtype.ext <| FormDomain.injective_toL2 <| by
-         have hfin_sum : ∑ k ∈ F, basis.repr (FormDomain.toL2 u.1) k • basis k =
-             FormDomain.toL2 u.1 :=
+         have hfin_sum : ∑ k ∈ F, basis.repr (FormDomain.toL2 u.val) k • basis k =
+             FormDomain.toL2 u.val :=
            (tsum_eq_sum fun k hk ↦ by simp [horth_out u hk]).symm.trans
-             (basis.hasSum_repr (FormDomain.toL2 u.1)).tsum_eq
-         change FormDomain.toL2 (∑ k : F, basis.repr (FormDomain.toL2 u.1) k.1 • eigvec k.1) = _
+             (basis.hasSum_repr (FormDomain.toL2 u.val)).tsum_eq
+         change FormDomain.toL2 (∑ k : F, basis.repr
+             (FormDomain.toL2 u.val) k.val • eigvec k.val) = _
          rw [map_sum]; simp_rw [map_smul, hJ_eq]
-         exact (Finset.sum_attach F (fun k ↦ basis.repr (FormDomain.toL2 u.1) k • basis k)).trans
+         exact (Finset.sum_attach F (fun k ↦ basis.repr (FormDomain.toL2 u.val) k • basis k)).trans
            hfin_sum
        right_inv := fun c ↦ by
          ext k; dsimp only; rw [basis.repr_apply_apply]
-         change ⟪basis k.1, FormDomain.toL2 (∑ j : F, c j • eigvec j.1)⟫_ℝ = c k
+         change ⟪basis k.val, FormDomain.toL2 (∑ j : F, c j • eigvec j.val)⟫_ℝ = c k
          rw [map_sum]; simp_rw [map_smul, hJ_eq, inner_sum, real_inner_smul_right,
            orthonormal_iff_ite.mp basis.orthonormal]
          rw [Finset.sum_eq_single k]
@@ -305,18 +311,18 @@ theorem finrank_kirchhoffEigenspace_zero_of_isConnected [Nonempty BEdge] (hconn 
       sum_integral_zero_graphL2_mul Γ u₁ w]
     simp
   have hspan (u : Γ.weakKirchhoffEigenspace 0) :
-      u.1 = FormDomain.vertexVal u.1 (Γ.src e₀) • u₁ := by
-    have h0 := (Γ.mem_weakKirchhoffEigenspace_iff.mp u.2) u.1
-    rw [schrodingerForm_kirchhoff_self Γ u.1, zero_mul] at h0
-    have hd0 : FormDomain.toDerivL2 u.1 = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp h0)
+      u.val = FormDomain.vertexVal u.val (Γ.src e₀) • u₁ := by
+    have h0 := (Γ.mem_weakKirchhoffEigenspace_iff.mp u.property) u.val
+    rw [schrodingerForm_kirchhoff_self Γ u.val, zero_mul] at h0
+    have hd0 : FormDomain.toDerivL2 u.val = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp h0)
     have hedge_const (e : BEdge) (x : ℝ) (hx : x ∈ Icc 0 (Γ.edgeLen e)) :
-        FormDomain.edgeRep u.1 e x = FormDomain.vertexVal u.1 (Γ.src e) := by
-      have hlip := FormDomain.abs_edgeRep_sub_le u.1 e hx (left_mem_Icc.mpr (Γ.edgeLen_nonneg e))
-      have hde : ‖(FormDomain.toDerivL2 u.1) e‖ = 0 := by rw [hd0, PiLp.zero_apply, norm_zero]
+        FormDomain.edgeRep u.val e x = FormDomain.vertexVal u.val (Γ.src e) := by
+      have hlip := FormDomain.abs_edgeRep_sub_le u.val e hx (left_mem_Icc.mpr (Γ.edgeLen_nonneg e))
+      have hde : ‖(FormDomain.toDerivL2 u.val) e‖ = 0 := by rw [hd0, PiLp.zero_apply, norm_zero]
       rw [hde, mul_zero, FormDomain.edgeRep_at_zero] at hlip
       exact sub_eq_zero.mp (abs_nonpos_iff.mp hlip)
     have hwalk {v w : V} (p : Γ.Walk v w) :
-        FormDomain.vertexVal u.1 v = FormDomain.vertexVal u.1 w := by
+        FormDomain.vertexVal u.val v = FormDomain.vertexVal u.val w := by
       induction p with
       | nil _ => rfl
       | consFwd e hs ht _ ih =>
@@ -326,16 +332,16 @@ theorem finrank_kirchhoffEigenspace_zero_of_isConnected [Nonempty BEdge] (hconn 
           have hlen := hedge_const e (Γ.edgeLen e) (right_mem_Icc.mpr (Γ.edgeLen_nonneg e))
           rw [FormDomain.edgeRep_at_edgeLen, ht, hs] at hlen; exact hlen.trans ih
     refine FormDomain.injective_toL2 ?_; ext e
-    filter_upwards [FormDomain.toL2_ae_eq_edgeRep u.1 e,
-      FormDomain.toL2_ae_eq_edgeRep (FormDomain.vertexVal u.1 (Γ.src e₀) • u₁) e,
+    filter_upwards [FormDomain.toL2_ae_eq_edgeRep u.val e,
+      FormDomain.toL2_ae_eq_edgeRep (FormDomain.vertexVal u.val (Γ.src e₀) • u₁) e,
       ae_restrict_mem measurableSet_Ioo] with x hx1 hx2 hxIoo
     obtain ⟨p⟩ := hconn.2 (Γ.src e) (Γ.src e₀)
     rw [hx1, hx2, FormDomain.edgeRep_smul, hrep1 e x, mul_one,
       hedge_const e x (Ioo_subset_Icc_self hxIoo), hwalk p]
   let eqvR : Γ.weakKirchhoffEigenspace 0 ≃ₗ[ℝ] ℝ :=
-    { toFun := fun u ↦ FormDomain.vertexVal u.1 (Γ.src e₀)
-      map_add' := fun a b ↦ (FormDomain.vertexValL (Γ.src e₀)).map_add a.1 b.1
-      map_smul' := fun c a ↦ (FormDomain.vertexValL (Γ.src e₀)).map_smul c a.1
+    { toFun := fun u ↦ FormDomain.vertexVal u.val (Γ.src e₀)
+      map_add' := fun a b ↦ (FormDomain.vertexValL (Γ.src e₀)).map_add a.val b.val
+      map_smul' := fun c a ↦ (FormDomain.vertexValL (Γ.src e₀)).map_smul c a.val
       invFun := fun a ↦ ⟨a • u₁, Submodule.smul_mem _ a hu₁_mem⟩
       left_inv := fun u ↦ Subtype.ext (hspan u).symm
       right_inv := fun a ↦ by
@@ -434,19 +440,19 @@ private lemma schrodingerEigval_eq_of_formEquiv
     Γ₁.schrodingerEigval ∅ 0 0 = Γ₂.schrodingerEigval ∅ 0 0 := by
   rw [schrodingerEigval_eq_iff_forall_finrank_kirchhoffEigenspace_eq]; intro μ
   let weakEq : Γ₁.weakKirchhoffEigenspace μ ≃ₗ[ℝ] Γ₂.weakKirchhoffEigenspace μ :=
-    { toFun := fun u ↦ ⟨L_form u.1, fun w ↦ by
-        have h1 := u.2 (L_form.symm w)
-        rw [← hform_eq u.1 (L_form.symm w), L_form.apply_symm_apply,
-          ← hinner_eq u.1 (L_form.symm w), L_form.apply_symm_apply] at h1
+    { toFun := fun u ↦ ⟨L_form u.val, fun w ↦ by
+        have h1 := u.property (L_form.symm w)
+        rw [← hform_eq u.val (L_form.symm w), L_form.apply_symm_apply,
+          ← hinner_eq u.val (L_form.symm w), L_form.apply_symm_apply] at h1
         exact h1⟩
       map_add' := fun _ _ ↦ Subtype.ext (by simp)
       map_smul' := fun _ _ ↦ Subtype.ext (by simp)
-      invFun := fun w ↦ ⟨L_form.symm w.1, fun u ↦ by
-        rw [← hform_eq (L_form.symm w.1) u, L_form.apply_symm_apply,
-          ← hinner_eq (L_form.symm w.1) u, L_form.apply_symm_apply]
-        exact w.2 (L_form u)⟩
-      left_inv := fun u ↦ Subtype.ext (L_form.left_inv u.1)
-      right_inv := fun w ↦ Subtype.ext (L_form.right_inv w.1) }
+      invFun := fun w ↦ ⟨L_form.symm w.val, fun u ↦ by
+        rw [← hform_eq (L_form.symm w.val) u, L_form.apply_symm_apply,
+          ← hinner_eq (L_form.symm w.val) u, L_form.apply_symm_apply]
+        exact w.property (L_form u)⟩
+      left_inv := fun u ↦ Subtype.ext (L_form.left_inv u.val)
+      right_inv := fun w ↦ Subtype.ext (L_form.right_inv w.val) }
   exact ((Γ₁.kirchhoffEigenspaceLinearEquiv μ).trans
     (weakEq.trans (Γ₂.kirchhoffEigenspaceLinearEquiv μ).symm)).finrank_eq
 
@@ -469,13 +475,13 @@ private lemma completeTwo_schrodingerEigval_eq_segment :
   have huniq_I₁ := incidHalfEdge_subsingleton_of_subsingleton_edge (G := I₁)
     (fun () ↦ Bool.false_ne_true)
   let L_form : K₂.FormDomain ∅ ≃ₗ[ℝ] I₁.FormDomain ∅ :=
-    { toFun := fun u ↦ ⟨L_H1 u.1, mem_formDomainSubmodule_iff.mpr
+    { toFun := fun u ↦ ⟨L_H1 u.val, mem_formDomainSubmodule_iff.mpr
         ⟨fun v h₁ h₂ ↦ by rw [(huniq_I₁ v).elim h₁ h₂], fun _ hv ↦ hv.elim⟩⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
-      invFun := fun w ↦ ⟨L_H1.symm w.1, mem_formDomainSubmodule_iff.mpr
+      invFun := fun w ↦ ⟨L_H1.symm w.val, mem_formDomainSubmodule_iff.mpr
         ⟨fun v h₁ h₂ ↦ by rw [(huniq_K₂ v).elim h₁ h₂], fun _ hv ↦ hv.elim⟩⟩
-      left_inv := fun u ↦ Subtype.ext (L_H1.left_inv u.1)
-      right_inv := fun w ↦ Subtype.ext (L_H1.right_inv w.1) }
+      left_inv := fun u ↦ Subtype.ext (L_H1.left_inv u.val)
+      right_inv := fun w ↦ Subtype.ext (L_H1.right_inv w.val) }
   have hinner_eq (u w : K₂.FormDomain ∅) :
       ⟪FormDomain.toL2 (L_form u), FormDomain.toL2 (L_form w)⟫_ℝ =
         ⟪FormDomain.toL2 u, FormDomain.toL2 w⟫_ℝ := by

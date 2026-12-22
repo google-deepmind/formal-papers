@@ -24,6 +24,12 @@ multidimensional linear fractional transformations (`DiscreteLFT`), following Be
 Ball–Groenewald–Malakorn (2005).
 
 All declarations are proved under standard Lean axioms.
+
+## References
+
+* Mihály Petreczky, Ziad Alkhoury, Guillaume Mercère, *On the equivalence between functionally
+  affine LPV state-space representations and LFT models*, arXiv:2505.14993 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -607,18 +613,19 @@ private lemma exists_minimal_stable_of_opNorm_lt_one
       have _ := hWproj j
       have hrec : ((b j).repr (projW j (WithLp.toLp 2 (w₀ : E j).ofLp))).ofLp = z := by
         rw [WithLp.toLp_ofLp, (W j).orthogonalProjectionOnto_mem_subspace_eq_self w₀]; simp [w₀]
-      exact hrec ▸ hpush (w₀ : E j).ofLp w₀.2.1
+      exact hrec ▸ hpush (w₀ : E j).ofLp w₀.property.1
   have hred_obs : M_red.IsObservable :=
     (M_red.isObservable_iff_forall_mulVec_eq_zero).mpr fun i z hz ↦ by
       let w₀ : W i := (b i).repr.symm (WithLp.toLp 2 z)
       have _ := hWproj i
       have hw₀U : (w₀ : E i) ∈ Usub i := (M.mem_unobsSubmodule_iff i _).mpr fun w ↦ by
         change M.obsWord i w *ᵥ (w₀ : E i).ofLp = 0
-        rw [← hobs_word w i (w₀ : E i) w₀.2.1,
+        rw [← hobs_word w i (w₀ : E i) w₀.property.1,
           (W i).orthogonalProjectionOnto_mem_subspace_eq_self w₀]
         simpa [w₀] using hz w
       have hsub0 : w₀ = 0 := Subtype.ext
-        (Submodule.disjoint_def.mp (Ksub i).orthogonal_disjoint _ ⟨w₀.2.1, hw₀U⟩ w₀.2.2)
+        (Submodule.disjoint_def.mp (Ksub i).orthogonal_disjoint _
+          ⟨w₀.property.1, hw₀U⟩ w₀.property.2)
       have hzeq : WithLp.toLp 2 z = (b i).repr w₀ := by simp [w₀]
       rw [hsub0, map_zero] at hzeq
       ext a; exact congrFun (congrArg WithLp.ofLp hzeq) a

@@ -11,7 +11,12 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import PaperLib.NumberTheory.ColossallyAbundant.ZetaZeroOrdinates
 public import PaperLib.NumberTheory.LSeries.ChebyshevPsi1
 public import PaperLib.NumberTheory.LSeries.MertensRH
-public import TauCeti.NumberTheory.Mertens
+public import TauCeti.NumberTheory.Mertens.Basic
+public import TauCeti.NumberTheory.Mertens.CofinalCutoff
+public import TauCeti.NumberTheory.Mertens.EulerProductBound
+public import TauCeti.NumberTheory.Mertens.Rescaling
+public import TauCeti.NumberTheory.Mertens.ThetaTransfer
+public import TauCeti.NumberTheory.Mertens.Totient
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub

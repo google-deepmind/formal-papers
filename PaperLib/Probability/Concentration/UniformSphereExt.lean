@@ -68,6 +68,11 @@ deviation tails under `TauCeti.Probability.uniformSphereMeasure E` with optimal 
   `ProbabilityTheory.not_hasSubgaussianMGF_eval_uniformSphereMeasure_fin_one`,
   `ProbabilityTheory.not_hasSubgaussianMGF_sub_integral_eval_fin_one`: three-dimensional
   non-vacuity witness and one-dimensional sharpness counterexample.
+
+## References
+
+* Alexander Barvinok, Mark Rudelson, *When a system of real quadratic equations has a solution*,
+  arXiv:2106.08119 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +145,7 @@ private lemma integrable_exp_mul_sub_integral_uniformSphereMeasure {K : ℝ≥0}
   set μf := ∫ v : sphere (0 : E) 1, f v ∂uniformSphereMeasure E
   refine Integrable.of_bound
     ((Real.continuous_exp.comp
-      (continuous_const.mul ((hf_lip.continuous.comp continuous_subtype_val).sub
+      (continuous_const.mul ((hf_lip.continuous.comp continuous_subtypeVal).sub
         continuous_const))).aestronglyMeasurable)
     (Real.exp (|s| * ((K : ℝ) + |μf|))) (.of_forall fun u ↦ ?_)
   rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_exp]
@@ -186,14 +191,14 @@ theorem integral_exp_mul_sub_integral_uniformSphereMeasure_le_stdGaussian [Nontr
   have hmean : ∫ y, f y ∂stdGaussian E = c * μf := by
     simpa only [smul_eq_mul] using
       integral_stdGaussian_of_posHomog
-        (hf_lip.continuous.comp continuous_subtype_val).aestronglyMeasurable
+        (hf_lip.continuous.comp continuous_subtypeVal).aestronglyMeasurable
         (fun hr x ↦ by simpa only [smul_eq_mul] using hf_homog hr x)
   let Φ : E → sphere (0 : E) 1 × ℝ := fun x ↦ (sphereDirection e x, ‖x‖)
   have hΦ : Measurable Φ := (measurable_sphereDirection e).prodMk measurable_norm
   let G : sphere (0 : E) 1 × ℝ → ℝ := fun z ↦ Real.exp ((s / c) * (z.2 * f z.1 - c * μf))
   have hG_cont : Continuous G :=
     Real.continuous_exp.comp (continuous_const.mul
-      ((continuous_snd.mul ((hf_lip.continuous.comp continuous_subtype_val).comp
+      ((continuous_snd.mul ((hf_lip.continuous.comp continuous_subtypeVal).comp
         continuous_fst)).sub continuous_const))
   have hG_comp : (fun x : E ↦
       Real.exp ((s / c) * (f x - ∫ y, f y ∂stdGaussian E))) = G ∘ Φ := by
@@ -465,7 +470,7 @@ theorem measureReal_uniformSphereMeasure_abs_seminorm_sub_integral_ge_le
 private theorem integral_inner_uniformSphereMeasure (v : E) :
     ∫ u : sphere (0 : E) 1, ⟪v, (u : E)⟫ ∂uniformSphereMeasure E = 0 := by
   have hcoe : Integrable ((↑) : sphere (0 : E) 1 → E) (uniformSphereMeasure E) :=
-    Integrable.of_bound continuous_subtype_val.aestronglyMeasurable 1
+    Integrable.of_bound continuous_subtypeVal.aestronglyMeasurable 1
       (.of_forall fun u ↦ (norm_eq_of_mem_sphere u).le)
   have h := (innerSL ℝ v).integral_comp_comm hcoe
   simpa only [innerSL_apply_apply, integral_coe_uniformSphereMeasure, inner_zero_right] using h
@@ -563,7 +568,7 @@ theorem measureReal_uniformSphereMeasure_eval_fin_three_witness :
   · let u₀ : sphere (0 : E3) 1 := ⟨e₀, mem_sphere_zero_iff_norm.2 he₀⟩
     let U : Set (sphere (0 : E3) 1) := {u | (1 / 2 : ℝ) < u.val 0}
     have hU_open : IsOpen U := isOpen_lt continuous_const
-      ((EuclideanSpace.proj 0).continuous.comp continuous_subtype_val)
+      ((EuclideanSpace.proj 0).continuous.comp continuous_subtypeVal)
     have hu₀ : u₀ ∈ U := by
       have he₀0 : e₀.ofLp 0 = 1 := by simp [e₀]
       change (1 / 2 : ℝ) < e₀.ofLp 0

@@ -35,6 +35,12 @@ congruence theorem for $L_{r + m(k+1)}^{(k)}$ across $0 \le r \le k$.
   four residue cases modulo $2^{k + r - 2}$ for $L_{r + m(k+1)}^{(k)}$ ($k \ge 2$,
   $0 \le r \le k$), together with exact $2$-adic valuation corollaries and concrete witnesses at
   $k = 3, 4$.
+
+## References
+
+* Herbert Batte, Florian Luca, *The Discriminant of the Characteristic Polynomial of the $k$th
+  Fibonacci sequence is not a member of the $k$th Lucas sequence*, arXiv:2504.02514 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

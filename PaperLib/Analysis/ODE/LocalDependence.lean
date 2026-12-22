@@ -7,8 +7,10 @@ module
 public import PaperLib.Analysis.ODE.CompactExit
 public import PaperLib.Analysis.ODE.OmegaLimitCompact
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Topology.Algebra.Order.Floor
 
 /-!
@@ -74,6 +76,11 @@ real normed or Banach space `E`:
 * `ODE.isGlobalODESol_neg_id`, `ODE.neg_id_uniqueness_and_omegaLimit_witness`,
   `ODE.isGlobalODESol_planarRotation`, `ODE.planarRotation_minimalPeriod_witness`,
   `ODE.peano_rpow_nonuniqueness_witness`
+
+## References
+
+* Ido Bright, *A Short Proof that Minimal Sets of Planar Ordinary Differential Equations are
+  Trivial*, arXiv:1309.3294 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -524,15 +531,15 @@ theorem exists_lipschitzOnWith_thickening_of_isCompact {α β : Type*}
   rcases K.eq_empty_or_nonempty with rfl | ⟨y₀, hy₀⟩
   · exact ⟨1, zero_lt_one, 0, by simp, by simp⟩
   have hloc : ∀ z : K, ∃ r > (0 : ℝ), ∃ L : ℝ≥0,
-      ball z.1 (2 * r) ⊆ Ω ∧ LipschitzOnWith L v (ball z.1 (2 * r)) := fun z ↦ by
-    obtain ⟨L, t, ht, hL⟩ := hv (hKΩ z.2)
-    rw [hΩ.nhdsWithin_eq (hKΩ z.2)] at ht
-    obtain ⟨s, hs, hs_sub⟩ := Metric.mem_nhds_iff.mp (inter_mem ht (hΩ.mem_nhds (hKΩ z.2)))
+      ball z.val (2 * r) ⊆ Ω ∧ LipschitzOnWith L v (ball z.val (2 * r)) := fun z ↦ by
+    obtain ⟨L, t, ht, hL⟩ := hv (hKΩ z.property)
+    rw [hΩ.nhdsWithin_eq (hKΩ z.property)] at ht
+    obtain ⟨s, hs, hs_sub⟩ := Metric.mem_nhds_iff.mp (inter_mem ht (hΩ.mem_nhds (hKΩ z.property)))
     refine ⟨s / 2, half_pos hs, L, ?_, ?_⟩
     · rw [mul_div_cancel₀ s two_ne_zero]; exact hs_sub.trans inter_subset_right
     · rw [mul_div_cancel₀ s two_ne_zero]; exact hL.mono (hs_sub.trans inter_subset_left)
   choose r hr L hsub hL using hloc
-  obtain ⟨F, hF_cov⟩ := hK.elim_finite_subcover (fun z : K ↦ ball z.1 (r z))
+  obtain ⟨F, hF_cov⟩ := hK.elim_finite_subcover (fun z : K ↦ ball z.val (r z))
     (fun _ ↦ isOpen_ball) (fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, mem_ball_self (hr ⟨y, hy⟩)⟩)
   have hF_ne : F.Nonempty := by
     obtain ⟨z, hz, _⟩ := mem_iUnion₂.mp (hF_cov hy₀)
@@ -541,49 +548,49 @@ theorem exists_lipschitzOnWith_thickening_of_isCompact {α β : Type*}
   have hr₀_pos : 0 < r₀ := (Finset.lt_inf'_iff hF_ne).mpr fun z _ ↦ hr z
   let ρ : ℝ := r₀ / 2
   have hρ_pos : 0 < ρ := half_pos hr₀_pos
-  have h_ball : ∀ x ∈ thickening ρ K, ∃ z ∈ F, x ∈ ball z.1 (2 * r z) := fun x hx ↦ by
+  have h_ball : ∀ x ∈ thickening ρ K, ∃ z ∈ F, x ∈ ball z.val (2 * r z) := fun x hx ↦ by
     obtain ⟨w, hwK, hxw⟩ := mem_thickening_iff.mp hx
     obtain ⟨z, hzF, hwz⟩ := mem_iUnion₂.mp (hF_cov hwK)
     refine ⟨z, hzF, ?_⟩
     rw [mem_ball] at hwz ⊢
     have hrz : r₀ ≤ r z := Finset.inf'_le r hzF
-    calc dist x z.1 ≤ dist x w + dist w z.1 := dist_triangle x w z.1
+    calc dist x z.val ≤ dist x w + dist w z.val := dist_triangle x w z.val
       _ < ρ + r z := add_lt_add hxw hwz
       _ ≤ 2 * r z := by dsimp [ρ]; linarith
   have h_thick_sub : thickening ρ K ⊆ Ω := fun x hx ↦ by
     obtain ⟨z, hzF, hxz⟩ := h_ball x hx
     exact hsub z hxz
   let L₀ : ℝ≥0 := F.sup L
-  let M : ℝ := F.sup' hF_ne fun z ↦ (L z : ℝ) * (2 * r z) + dist (v z.1) (v y₀)
+  let M : ℝ := F.sup' hF_ne fun z ↦ (L z : ℝ) * (2 * r z) + dist (v z.val) (v y₀)
   have hM_nn : 0 ≤ M := by
     obtain ⟨z, hzF⟩ := hF_ne
-    have h1 : 0 ≤ (L z : ℝ) * (2 * r z) + dist (v z.1) (v y₀) :=
+    have h1 : 0 ≤ (L z : ℝ) * (2 * r z) + dist (v z.val) (v y₀) :=
       add_nonneg (mul_nonneg (NNReal.coe_nonneg _) (mul_nonneg zero_le_two (hr z).le)) dist_nonneg
-    exact h1.trans (Finset.le_sup' (fun z ↦ (L z : ℝ) * (2 * r z) + dist (v z.1) (v y₀)) hzF)
+    exact h1.trans (Finset.le_sup' (fun z ↦ (L z : ℝ) * (2 * r z) + dist (v z.val) (v y₀)) hzF)
   have h_bound : ∀ x ∈ thickening ρ K, dist (v x) (v y₀) ≤ M := fun x hx ↦ by
     obtain ⟨z, hzF, hxz⟩ := h_ball x hx
-    have hdz : dist (v x) (v z.1) ≤ (L z : ℝ) * dist x z.1 :=
-      (hL z).dist_le_mul x hxz z.1 (mem_ball_self (mul_pos two_pos (hr z)))
-    calc dist (v x) (v y₀) ≤ dist (v x) (v z.1) + dist (v z.1) (v y₀) := dist_triangle _ _ _
-      _ ≤ (L z : ℝ) * dist x z.1 + dist (v z.1) (v y₀) := add_le_add hdz le_rfl
-      _ ≤ (L z : ℝ) * (2 * r z) + dist (v z.1) (v y₀) := by
+    have hdz : dist (v x) (v z.val) ≤ (L z : ℝ) * dist x z.val :=
+      (hL z).dist_le_mul x hxz z.val (mem_ball_self (mul_pos two_pos (hr z)))
+    calc dist (v x) (v y₀) ≤ dist (v x) (v z.val) + dist (v z.val) (v y₀) := dist_triangle _ _ _
+      _ ≤ (L z : ℝ) * dist x z.val + dist (v z.val) (v y₀) := add_le_add hdz le_rfl
+      _ ≤ (L z : ℝ) * (2 * r z) + dist (v z.val) (v y₀) := by
           gcongr; exact (mem_ball.mp hxz).le
-      _ ≤ M := Finset.le_sup' (fun z ↦ (L z : ℝ) * (2 * r z) + dist (v z.1) (v y₀)) hzF
+      _ ≤ M := Finset.le_sup' (fun z ↦ (L z : ℝ) * (2 * r z) + dist (v z.val) (v y₀)) hzF
   let L_res : ℝ≥0 := max L₀ ⟨2 * M / ρ, div_nonneg (mul_nonneg zero_le_two hM_nn) hρ_pos.le⟩
   refine ⟨ρ, hρ_pos, L_res, h_thick_sub, LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_⟩
   by_cases hxy : dist x y < ρ
   · obtain ⟨w, hwK, hxw⟩ := mem_thickening_iff.mp hx
     obtain ⟨z, hzF, hwz⟩ := mem_iUnion₂.mp (hF_cov hwK)
     have hrz : r₀ ≤ r z := Finset.inf'_le r hzF
-    have hxz : x ∈ ball z.1 (2 * r z) := by
+    have hxz : x ∈ ball z.val (2 * r z) := by
       rw [mem_ball] at hwz ⊢
-      calc dist x z.1 ≤ dist x w + dist w z.1 := dist_triangle x w z.1
+      calc dist x z.val ≤ dist x w + dist w z.val := dist_triangle x w z.val
         _ < ρ + r z := add_lt_add hxw hwz
         _ ≤ 2 * r z := by dsimp [ρ]; linarith
-    have hyz : y ∈ ball z.1 (2 * r z) := by
+    have hyz : y ∈ ball z.val (2 * r z) := by
       rw [mem_ball] at hwz ⊢
-      calc dist y z.1 ≤ dist y x + dist x w + dist w z.1 := by
-            linarith [dist_triangle y x z.1, dist_triangle x w z.1]
+      calc dist y z.val ≤ dist y x + dist x w + dist w z.val := by
+            linarith [dist_triangle y x z.val, dist_triangle x w z.val]
         _ < ρ + ρ + r z := add_lt_add (add_lt_add (by rwa [dist_comm]) hxw) hwz
         _ ≤ 2 * r z := by dsimp [ρ]; linarith
     have hdl := (hL z).dist_le_mul x hxz y hyz
@@ -620,7 +627,7 @@ private lemma dist_le_exp_of_lipschitzOnWith_thickening {v : E → E} {Ω : Set 
   let S : Set ℝ := {s ∈ Icc 0 T' | r ≤ dist (y s) (x s)}
   have hS_empty : S = ∅ := by
     by_contra hne
-    obtain ⟨s', hs'⟩ := nonempty_iff_ne_empty.mpr hne
+    obtain ⟨s', hs'⟩ := ne_empty_iff_nonempty.mp hne
     have hS_closed : IsClosed S :=
       (continuous_dist.comp_continuousOn
         (hy.continuousOn.prodMk hx'.continuousOn)).preimage_isClosed_of_isClosed

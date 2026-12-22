@@ -34,6 +34,11 @@ powers, and homogeneity of the quotient Boolean algebra $\mathcal{P}(\omega)/\ma
   `BooleanAlgebra.exists_nontrivial_finite_not_isHomogeneous`: nontriviality, atomlessness,
   infiniteness, and homogeneity of $\mathcal{P}(\omega)/\mathrm{fin}$, together with positive and
   negative domain witnesses.
+
+## References
+
+* Mario Jardón Santos, *A note on infinite partitions of free products of Boolean algebras*,
+  arXiv:2202.13451 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +106,7 @@ theorem isHomogeneous_bool : IsHomogeneous Bool := by
   have htop : a = ⊤ := by cases a <;> simp_all [bot_eq_false, top_eq_true]
   subst htop
   exact ⟨{
-    toFun := fun x ↦ x.1
+    toFun := fun x ↦ x.val
     invFun := fun b ↦ ⟨b, OrderTop.le_top b⟩
     left_inv := fun _ ↦ rfl
     right_inv := fun _ ↦ rfl
@@ -138,9 +143,9 @@ theorem IsHomogeneous.isAtomless {B : Type*} [BooleanAlgebra B] [Infinite B] [Is
   refine ⟨fun ⟨a, ha⟩ ↦ ?_⟩
   let e := IsHomogeneous.orderIsoIic a ha.ne_bot
   have hinf : Infinite (Set.Iic a) := (Equiv.infinite_iff e.toEquiv).mpr inferInstance
-  let f : Set.Iic a → Bool := fun x ↦ decide (x.1 = a)
+  let f : Set.Iic a → Bool := fun x ↦ decide (x.val = a)
   have hfinj : Function.Injective f := fun x y hxy ↦ by
-    rcases ha.le_iff.mp x.2 with hx | hx <;> rcases ha.le_iff.mp y.2 with hy | hy
+    rcases ha.le_iff.mp x.property with hx | hx <;> rcases ha.le_iff.mp y.property with hy | hy
     · exact Subtype.ext (hx.trans hy.symm)
     · have hfx : f x = false := decide_eq_false fun h ↦ ha.ne_bot (h.symm.trans hx)
       have hfy : f y = true := decide_eq_true hy
@@ -164,7 +169,7 @@ theorem IsHomogeneous.orderIsoBool_of_nontrivial_finite {B : Type*} [BooleanAlge
   obtain ⟨a, ha⟩ := IsAtomic.exists_atom (α := B)
   have hsimple : IsSimpleOrder (Set.Iic a) :=
     { exists_pair_ne := ⟨⊥, ⊤, fun h ↦ ha.ne_bot (congrArg Subtype.val h).symm⟩
-      eq_bot_or_eq_top := fun x ↦ (ha.le_iff.mp x.2).imp Subtype.ext Subtype.ext }
+      eq_bot_or_eq_top := fun x ↦ (ha.le_iff.mp x.property).imp Subtype.ext Subtype.ext }
   exact ⟨(IsHomogeneous.orderIsoIic a ha.ne_bot).symm.trans IsSimpleOrder.orderIsoBool⟩
 
 end StructureAndWitnesses
@@ -179,12 +184,12 @@ to `∀ i : ι, Set.Iic (d i)`. -/
 def piIicOrderIso {M ι : Type*} [BooleanAlgebra M] [Fintype ι] {d : ι → M}
     (hd : Pairwise fun i j ↦ Disjoint (d i) (d j)) :
     Set.Iic (Finset.univ.sup d) ≃o ∀ i : ι, Set.Iic (d i) where
-  toFun x i := ⟨x.1 ⊓ d i, inf_le_right⟩
+  toFun x i := ⟨x.val ⊓ d i, inf_le_right⟩
   invFun f := ⟨Finset.univ.sup fun i ↦ (f i : M),
-    Finset.sup_le fun i _ ↦ (f i).2.trans (Finset.le_sup (Finset.mem_univ i))⟩
+    Finset.sup_le fun i _ ↦ (f i).property.trans (Finset.le_sup (Finset.mem_univ i))⟩
   left_inv x := Subtype.ext <| by
-    change Finset.univ.sup (fun i ↦ x.1 ⊓ d i) = x.1
-    rw [← Finset.sup_inf_distrib_left, inf_eq_left.mpr x.2]
+    change Finset.univ.sup (fun i ↦ x.val ⊓ d i) = x.val
+    rw [← Finset.sup_inf_distrib_left, inf_eq_left.mpr x.property]
   right_inv f := funext fun i ↦ Subtype.ext <| by
     classical
     change (Finset.univ.sup fun j ↦ (f j : M)) ⊓ d i = (f i : M)
@@ -192,25 +197,25 @@ def piIicOrderIso {M ι : Type*} [BooleanAlgebra M] [Fintype ι] {d : ι → M}
     refine le_antisymm (Finset.sup_le fun j _ ↦ ?_) ?_
     · by_cases hij : j = i
       · subst hij; exact inf_le_left
-      · exact ((hd hij).mono_left (f j).2).eq_bot.trans_le _root_.bot_le
-    · exact (inf_eq_left.mpr (f i).2).symm.trans_le
+      · exact ((hd hij).mono_left (f j).property).eq_bot.trans_le _root_.bot_le
+    · exact (inf_eq_left.mpr (f i).property).symm.trans_le
         (Finset.le_sup (f := fun j ↦ (f j : M) ⊓ d i) (Finset.mem_univ i))
   map_rel_iff' {x y} := by
     refine ⟨fun h ↦ ?_, fun h i ↦ inf_le_inf_right (d i) h⟩
     calc
-      (x : M) = x.1 ⊓ Finset.univ.sup d := (inf_eq_left.mpr x.2).symm
-      _ = Finset.univ.sup (fun i ↦ x.1 ⊓ d i) := Finset.sup_inf_distrib_left ..
-      _ ≤ Finset.univ.sup (fun i ↦ y.1 ⊓ d i) :=
-        Finset.sup_le fun i _ ↦ (show x.1 ⊓ d i ≤ y.1 ⊓ d i from h i).trans
-          (Finset.le_sup (f := fun j ↦ y.1 ⊓ d j) (Finset.mem_univ i))
-      _ = y.1 ⊓ Finset.univ.sup d := (Finset.sup_inf_distrib_left ..).symm
-      _ = (y : M) := inf_eq_left.mpr y.2
+      (x : M) = x.val ⊓ Finset.univ.sup d := (inf_eq_left.mpr x.property).symm
+      _ = Finset.univ.sup (fun i ↦ x.val ⊓ d i) := Finset.sup_inf_distrib_left ..
+      _ ≤ Finset.univ.sup (fun i ↦ y.val ⊓ d i) :=
+        Finset.sup_le fun i _ ↦ (show x.val ⊓ d i ≤ y.val ⊓ d i from h i).trans
+          (Finset.le_sup (f := fun j ↦ y.val ⊓ d j) (Finset.mem_univ i))
+      _ = y.val ⊓ Finset.univ.sup d := (Finset.sup_inf_distrib_left ..).symm
+      _ = (y : M) := inf_eq_left.mpr y.property
 
 /-- Definitional formula for `BooleanAlgebra.piIicOrderIso`. -/
 lemma piIicOrderIso_def {M ι : Type*} [BooleanAlgebra M] [Fintype ι] {d : ι → M}
     (hd : Pairwise fun i j ↦ Disjoint (d i) (d j)) :
     (piIicOrderIso hd : Set.Iic (Finset.univ.sup d) → ∀ i : ι, Set.Iic (d i)) =
-      fun x i ↦ ⟨x.1 ⊓ d i, inf_le_right⟩ :=
+      fun x i ↦ ⟨x.val ⊓ d i, inf_le_right⟩ :=
   rfl
 
 /-- Forward coordinate evaluation of `BooleanAlgebra.piIicOrderIso`. -/
@@ -218,7 +223,7 @@ lemma piIicOrderIso_def {M ι : Type*} [BooleanAlgebra M] [Fintype ι] {d : ι �
 lemma piIicOrderIso_apply {M ι : Type*} [BooleanAlgebra M] [Fintype ι] {d : ι → M}
     (hd : Pairwise fun i j ↦ Disjoint (d i) (d j))
     (x : Set.Iic (Finset.univ.sup d)) (i : ι) :
-    piIicOrderIso hd x i = ⟨x.1 ⊓ d i, inf_le_right⟩ :=
+    piIicOrderIso hd x i = ⟨x.val ⊓ d i, inf_le_right⟩ :=
   rfl
 
 /-- Coerced forward coordinate evaluation of `BooleanAlgebra.piIicOrderIso`. -/
@@ -226,7 +231,7 @@ lemma piIicOrderIso_apply {M ι : Type*} [BooleanAlgebra M] [Fintype ι] {d : ι
 lemma coe_piIicOrderIso_apply {M ι : Type*} [BooleanAlgebra M] [Fintype ι] {d : ι → M}
     (hd : Pairwise fun i j ↦ Disjoint (d i) (d j))
     (x : Set.Iic (Finset.univ.sup d)) (i : ι) :
-    (piIicOrderIso hd x i : M) = x.1 ⊓ d i :=
+    (piIicOrderIso hd x i : M) = x.val ⊓ d i :=
   rfl
 
 /-- Inverse evaluation of `BooleanAlgebra.piIicOrderIso`. -/
@@ -234,7 +239,7 @@ lemma coe_piIicOrderIso_apply {M ι : Type*} [BooleanAlgebra M] [Fintype ι] {d 
 lemma piIicOrderIso_symm_apply {M ι : Type*} [BooleanAlgebra M] [Fintype ι] {d : ι → M}
     (hd : Pairwise fun i j ↦ Disjoint (d i) (d j)) (f : ∀ i : ι, Set.Iic (d i)) :
     (piIicOrderIso hd).symm f = ⟨Finset.univ.sup fun i ↦ (f i : M),
-      Finset.sup_le fun i _ ↦ (f i).2.trans (Finset.le_sup (Finset.mem_univ i))⟩ :=
+      Finset.sup_le fun i _ ↦ (f i).property.trans (Finset.le_sup (Finset.mem_univ i))⟩ :=
   rfl
 
 /-- Coerced inverse evaluation of `BooleanAlgebra.piIicOrderIso`. -/
@@ -372,8 +377,8 @@ theorem isAtomless_pomegaFin : IsAtomless (Order.Ideal.finiteIdeal ℕ).BooleanQ
   let e : ℕ ≃ S := (Nat.Subtype.orderIsoOfNat S).toEquiv
   let S₀ : Set ℕ := Set.range fun n : ℕ ↦ (e (2 * n) : ℕ)
   let S₁ : Set ℕ := Set.range fun n : ℕ ↦ (e (2 * n + 1) : ℕ)
-  have hS₀_sub : S₀ ⊆ S := by rintro _ ⟨n, rfl⟩; exact (e (2 * n)).2
-  have hS₁_sub : S₁ ⊆ S := by rintro _ ⟨n, rfl⟩; exact (e (2 * n + 1)).2
+  have hS₀_sub : S₀ ⊆ S := by rintro _ ⟨n, rfl⟩; exact (e (2 * n)).property
+  have hS₁_sub : S₁ ⊆ S := by rintro _ ⟨n, rfl⟩; exact (e (2 * n + 1)).property
   have hS₀_inf : S₀.Infinite := Set.infinite_range_of_injective fun m n h ↦ by
     have heq := e.injective (Subtype.ext h)
     omega
@@ -416,8 +421,8 @@ theorem isHomogeneous_pomegaFin : IsHomogeneous (Order.Ideal.finiteIdeal ℕ).Bo
     ext x
     refine ⟨?_, fun hx ↦ ⟨e.symm ⟨x, hx⟩, congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)⟩⟩
     rintro ⟨n, rfl⟩
-    exact (e n).2
-  have hf_sub : ∀ X : Set ℕ, f '' X ⊆ S := fun X _ ⟨n, _, hn⟩ ↦ hn ▸ (e n).2
+    exact (e n).property
+  have hf_sub : ∀ X : Set ℕ, f '' X ⊆ S := fun X _ ⟨n, _, hn⟩ ↦ hn ▸ (e n).property
   let toHom : BoundedLatticeHom (Set ℕ) (Set.Iic (I.mkBooleanQuotient S)) :=
     { toFun := fun X ↦ ⟨I.mkBooleanQuotient (f '' X),
         Order.Ideal.mkBooleanQuotient_le_iff.mpr <| by
@@ -468,28 +473,29 @@ theorem isHomogeneous_pomegaFin : IsHomogeneous (Order.Ideal.finiteIdeal ℕ).Bo
     exact ((Order.Ideal.mem_finiteIdeal_iff T).mp hT).preimage hf_inj.injOn
   let ψ : BoundedLatticeHom I.BooleanQuotient I.BooleanQuotient :=
     I.liftBooleanQuotient preHom preHom_vanish
-  have hleft : ∀ q : I.BooleanQuotient, ψ (φ q).1 = q := Order.Ideal.BooleanQuotient.ind fun X ↦ by
-    change ψ (I.liftBooleanQuotient toHom toHom_vanish (I.mkBooleanQuotient X)).1 =
+  have hleft : ∀ q : I.BooleanQuotient, ψ (φ q).val = q :=
+      Order.Ideal.BooleanQuotient.ind fun X ↦ by
+    change ψ (I.liftBooleanQuotient toHom toHom_vanish (I.mkBooleanQuotient X)).val =
       I.mkBooleanQuotient X
     rw [Order.Ideal.liftBooleanQuotient_mk]
     change ψ (I.mkBooleanQuotient (f '' X)) = I.mkBooleanQuotient X
     rw [Order.Ideal.liftBooleanQuotient_mk]
     change I.mkBooleanQuotient (f ⁻¹' (f '' X)) = I.mkBooleanQuotient X
     rw [hf_inj.preimage_image]
-  have hright : ∀ y : Set.Iic (I.mkBooleanQuotient S), φ (ψ y.1) = y := by
+  have hright : ∀ y : Set.Iic (I.mkBooleanQuotient S), φ (ψ y.val) = y := by
     rintro ⟨q, hq⟩
     induction q using Order.Ideal.BooleanQuotient.ind with | h T =>
     apply Subtype.ext
-    change (φ (I.liftBooleanQuotient preHom preHom_vanish (I.mkBooleanQuotient T))).1 =
+    change (φ (I.liftBooleanQuotient preHom preHom_vanish (I.mkBooleanQuotient T))).val =
       I.mkBooleanQuotient T
     rw [Order.Ideal.liftBooleanQuotient_mk]
-    change (φ (I.mkBooleanQuotient (f ⁻¹' T))).1 = I.mkBooleanQuotient T
+    change (φ (I.mkBooleanQuotient (f ⁻¹' T))).val = I.mkBooleanQuotient T
     rw [Order.Ideal.liftBooleanQuotient_mk]
     change I.mkBooleanQuotient (f '' (f ⁻¹' T)) = I.mkBooleanQuotient T
     rw [Set.image_preimage_eq_inter_range, hf_range]
     rw [map_inf, inf_eq_left.mpr hq]
   exact ⟨{
-    toFun := fun y ↦ ψ y.1
+    toFun := fun y ↦ ψ y.val
     invFun := φ
     left_inv := hright
     right_inv := hleft

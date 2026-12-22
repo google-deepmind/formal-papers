@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Normed.Group.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Integral Gronwall Inequalities and Active-Segment Subdivision Bounds
@@ -31,6 +31,12 @@ control and piecewise interval analysis under standard Lean axioms:
      decomposition (`Order.IsStrictIntervalSubdivision.integral_eq_sum_seg`), prefix integral
      bound (`Order.IsStrictIntervalSubdivision.integral_prefix_le_sum_activeSegs`), and the
      concrete uniform-grid witness `Order.witness_uniformGrid_activeSegs`.
+
+## References
+
+* Omar J. Faqir, Eric C. Kerrigan, *Inaccuracy matters: accounting for solution accuracy in
+  event-triggered nonlinear model predictive control*, arXiv:2105.13799 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -57,8 +63,9 @@ theorem le_mul_exp_of_integral_le {a b L : ℝ} {u A : ℝ → ℝ}
     have hs_mem : s ∈ Icc a b := ⟨hs.1, hs.2.trans ht.2⟩
     have hAs : A s ≤ A t := hA hs_mem ht hs.2
     linarith [hle s hs_mem, hAt_nonneg]
-  exact (TauCeti.le_mul_exp_of_le_add_mul_integral hu_sub hL hle_sub t ⟨ht.1, le_rfl⟩).trans_eq
-    (by rw [mul_comm])
+  exact (TauCeti.le_mul_exp_of_le_add_mul_integral hu_sub.integrableOn_Icc hL
+    (MeasureTheory.ae_restrict_of_forall_mem measurableSet_Icc hle_sub) ⟨ht.1, le_rfl⟩
+    (hle_sub t ⟨ht.1, le_rfl⟩)).trans_eq (by rw [mul_comm])
 
 /-- **Normed-space integral Grönwall–Bellman inequality with monotone forcing.** If `a ≤ b`,
 `0 ≤ L`, `e : ℝ → E` is continuous on `[a, b]`, `A : ℝ → ℝ` is monotone on `[a, b]` with
@@ -231,7 +238,7 @@ theorem IsStrictIntervalSubdivision.sum_segLen_eq (hs : IsStrictIntervalSubdivis
     ∑ k : Fin K, subdivSegLen nodes k = t_f - t₀ := by
   calc ∑ k : Fin K, subdivSegLen nodes k
       = ∑ j ∈ Finset.range K, (extNode nodes t_f (j + 1) - extNode nodes t_f j) := by
-          refine Finset.sum_bij (fun k _ ↦ k.1) (fun k _ ↦ Finset.mem_range.mpr k.isLt)
+          refine Finset.sum_bij (fun k _ ↦ k.val) (fun k _ ↦ Finset.mem_range.mpr k.isLt)
             (fun _ _ _ _ h ↦ Fin.ext h)
             (fun j hj ↦ ⟨⟨j, Finset.mem_range.mp hj⟩, Finset.mem_univ _, rfl⟩) (fun k _ ↦ ?_)
           simp only [subdivSegLen_apply]
@@ -373,7 +380,7 @@ theorem IsStrictIntervalSubdivision.integral_eq_sum_seg
   rw [← hsum]
   refine Finset.sum_bij (fun j hj ↦ (⟨j, Finset.mem_range.mp hj⟩ : Fin K))
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.mk.inj h)
-    (fun k _ ↦ ⟨k.1, Finset.mem_range.mpr k.isLt, Fin.ext rfl⟩) (fun j hj ↦ ?_)
+    (fun k _ ↦ ⟨k.val, Finset.mem_range.mpr k.isLt, Fin.ext rfl⟩) (fun j hj ↦ ?_)
   rw [Finset.mem_range] at hj
   rw [extNode_of_lt (by omega), extNode_of_lt (by omega)]
   rfl
@@ -435,7 +442,7 @@ theorem IsStrictIntervalSubdivision.integral_prefix_le_sum_activeSegs
       rw [activeSegs_eq_filter_le_of_nonempty hs hA, Finset.mem_filter]
       exact ⟨Finset.mem_univ _, Nat.le_of_lt_succ hj⟩
     · rw [activeSegs_eq_filter_le_of_nonempty hs hA, Finset.mem_filter] at hk
-      exact ⟨k.1, Finset.mem_range.mpr (Nat.lt_succ_of_le hk.2), Fin.ext rfl⟩
+      exact ⟨k.val, Finset.mem_range.mpr (Nat.lt_succ_of_le hk.2), Fin.ext rfl⟩
     · rw [Finset.mem_range] at hj
       rw [extNode_of_lt (by omega), extNode_of_lt (by omega)]
       rfl

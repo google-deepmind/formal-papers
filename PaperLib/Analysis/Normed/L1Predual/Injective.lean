@@ -20,8 +20,8 @@ operators into its bidual `X**`.
 
 ## Source correspondence
 
-* `\label{sec:l1predual_injective}` — `PaperLib.Analysis.Normed.L1Predual`.
-* `\label{thm:l1_predual_bidual_ext}` —
+* — `PaperLib.Analysis.Normed.L1Predual`.
+* —
   `PaperLib.Analysis.Normed.L1Predual.isL1Predual_hasDoubleDualOperatorExtension`.
 
 ## References
@@ -30,6 +30,8 @@ operators into its bidual `X**`.
   Theorem 6.1, DOI: `10.1090/memo/0048`.
 * H. E. Lacey, *The Isometric Theory of Classical Banach Spaces*, Grundlehren **208**,
   Springer (1974), Chapter 4, DOI: `10.1007/978-3-642-65762-7`.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,11 +459,11 @@ private theorem exists_norm_eq_extension_of_hasBinaryIntersectionProperty
     ∃ T_hat : Z →L[ℝ] W, T_hat.comp ι.toContinuousLinearMap = T ∧ ‖T_hat‖ = ‖T‖ := by
   let P := PartialExt ι T
   let leP (a b : P) : Prop :=
-    ∃ h : a.M ≤ b.M, ∀ x : a.M, b.S ⟨x.1, h x.2⟩ = a.S x
+    ∃ h : a.M ≤ b.M, ∀ x : a.M, b.S ⟨x.val, h x.property⟩ = a.S x
   have hrefl : ∀ a : P, leP a a := fun a ↦ ⟨le_rfl, fun _ ↦ rfl⟩
   have htrans : ∀ a b c : P, leP a b → leP b c → leP a c := by
     rintro a b c ⟨hab, h1⟩ ⟨hbc, h2⟩
-    exact ⟨hab.trans hbc, fun x ↦ (h2 ⟨x.1, hab x.2⟩).trans (h1 x)⟩
+    exact ⟨hab.trans hbc, fun x ↦ (h2 ⟨x.val, hab x.property⟩).trans (h1 x)⟩
   let _ : Preorder P :=
     { le := leP
       le_refl := hrefl
@@ -512,39 +514,39 @@ private theorem exists_norm_eq_extension_of_hasBinaryIntersectionProperty
       rcases htot ha hb with ⟨hab, h1⟩ | ⟨hba, h2⟩
       · exact (h1 ⟨z, hza⟩).symm
       · exact h2 ⟨z, hzb⟩
-    have hex : ∀ z : U, ∃ a ∈ c, ∃ hz : z.1 ∈ a.M, True := fun z ↦ by
-      obtain ⟨a, ha, hza⟩ := mem_iUnion₂.mp z.2
+    have hex : ∀ z : U, ∃ a ∈ c, ∃ hz : z.val ∈ a.M, True := fun z ↦ by
+      obtain ⟨a, ha, hza⟩ := mem_iUnion₂.mp z.property
       exact ⟨a, ha, hza, trivial⟩
     choose pick hpick_mem hpick_in _ using hex
-    let Sfun (z : U) : W := (pick z).S ⟨z.1, hpick_in z⟩
-    have hSfun_eq : ∀ (a : P), a ∈ c → ∀ (z : U) (hza : z.1 ∈ a.M),
-        Sfun z = a.S ⟨z.1, hza⟩ := by
+    let Sfun (z : U) : W := (pick z).S ⟨z.val, hpick_in z⟩
+    have hSfun_eq : ∀ (a : P), a ∈ c → ∀ (z : U) (hza : z.val ∈ a.M),
+        Sfun z = a.S ⟨z.val, hza⟩ := by
       intro a ha z hza
-      exact hagree (pick z) a (hpick_mem z) ha z.1 (hpick_in z) hza
+      exact hagree (pick z) a (hpick_mem z) ha z.val (hpick_in z) hza
     let Slin : U →ₗ[ℝ] W :=
       { toFun := Sfun
         map_add' := fun x y ↦ by
           rcases htot (hpick_mem x) (hpick_mem y) with ⟨hxy, _⟩ | ⟨hyx, _⟩
-          · have hx : x.1 ∈ (pick y).M := hxy (hpick_in x)
-            have hxy' : (x + y).1 ∈ (pick y).M := (pick y).M.add_mem hx (hpick_in y)
+          · have hx : x.val ∈ (pick y).M := hxy (hpick_in x)
+            have hxy' : (x + y).val ∈ (pick y).M := (pick y).M.add_mem hx (hpick_in y)
             rw [hSfun_eq (pick y) (hpick_mem y) (x + y) hxy',
               hSfun_eq (pick y) (hpick_mem y) x hx,
               hSfun_eq (pick y) (hpick_mem y) y (hpick_in y)]
-            exact map_add (pick y).S ⟨x.1, hx⟩ ⟨y.1, hpick_in y⟩
-          · have hy : y.1 ∈ (pick x).M := hyx (hpick_in y)
-            have hxy' : (x + y).1 ∈ (pick x).M := (pick x).M.add_mem (hpick_in x) hy
+            exact map_add (pick y).S ⟨x.val, hx⟩ ⟨y.val, hpick_in y⟩
+          · have hy : y.val ∈ (pick x).M := hyx (hpick_in y)
+            have hxy' : (x + y).val ∈ (pick x).M := (pick x).M.add_mem (hpick_in x) hy
             rw [hSfun_eq (pick x) (hpick_mem x) (x + y) hxy',
               hSfun_eq (pick x) (hpick_mem x) x (hpick_in x),
               hSfun_eq (pick x) (hpick_mem x) y hy]
-            exact map_add (pick x).S ⟨x.1, hpick_in x⟩ ⟨y.1, hy⟩
+            exact map_add (pick x).S ⟨x.val, hpick_in x⟩ ⟨y.val, hy⟩
         map_smul' := fun r x ↦ by
-          have hrx : (r • x).1 ∈ (pick x).M := (pick x).M.smul_mem r (hpick_in x)
+          have hrx : (r • x).val ∈ (pick x).M := (pick x).M.smul_mem r (hpick_in x)
           rw [hSfun_eq (pick x) (hpick_mem x) (r • x) hrx,
             hSfun_eq (pick x) (hpick_mem x) x (hpick_in x)]
-          exact map_smul (pick x).S r ⟨x.1, hpick_in x⟩ }
+          exact map_smul (pick x).S r ⟨x.val, hpick_in x⟩ }
     let Sclm : U →L[ℝ] W := Slin.mkContinuous ‖T‖ fun z ↦ by
-      change ‖(pick z).S ⟨z.1, hpick_in z⟩‖ ≤ ‖T‖ * ‖z‖
-      exact ((pick z).S.le_opNorm ⟨z.1, hpick_in z⟩).trans
+      change ‖(pick z).S ⟨z.val, hpick_in z⟩‖ ≤ ‖T‖ * ‖z‖
+      exact ((pick z).S.le_opNorm ⟨z.val, hpick_in z⟩).trans
         (mul_le_mul_of_nonneg_right (pick z).hnorm (norm_nonneg z))
     rcases hne with ⟨a₀, ha₀⟩
     have hM_le : LinearMap.range ι.toLinearMap ≤ U := fun z hz ↦
@@ -557,11 +559,11 @@ private theorem exists_norm_eq_extension_of_hasBinaryIntersectionProperty
                 rw [hSfun_eq a₀ ha₀ _ (a₀.hM ⟨y, rfl⟩)]
                 exact a₀.hext y
               hnorm := ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg T) fun z ↦
-                ((pick z).S.le_opNorm ⟨z.1, hpick_in z⟩).trans
+                ((pick z).S.le_opNorm ⟨z.val, hpick_in z⟩).trans
                   (mul_le_mul_of_nonneg_right (pick z).hnorm (norm_nonneg z)) }, ?_⟩
     intro a ha
     refine ⟨fun z hz ↦ mem_iUnion₂.mpr ⟨a, ha, hz⟩, fun x ↦ ?_⟩
-    exact hSfun_eq a ha ⟨x.1, mem_iUnion₂.mpr ⟨a, ha, x.2⟩⟩ x.2
+    exact hSfun_eq a ha ⟨x.val, mem_iUnion₂.mpr ⟨a, ha, x.property⟩⟩ x.property
   obtain ⟨m, -, hm_max⟩ := zorn_le_nonempty_Ici₀ p₀
     (fun c _ hc y hy ↦ hchain c hc ⟨y, hy⟩) p₀ le_rfl
   have hm_top : m.M = ⊤ := by
@@ -573,24 +575,24 @@ private theorem exists_norm_eq_extension_of_hasBinaryIntersectionProperty
     obtain ⟨z₀, hz₀⟩ := hnot
     have hneM : Nonempty m.M := ⟨0⟩
     have hball_pair : ∀ u₁ u₂ : m.M,
-        dist (m.S u₁) (m.S u₂) ≤ ‖T‖ * ‖z₀ - u₁.1‖ + ‖T‖ * ‖z₀ - u₂.1‖ := by
+        dist (m.S u₁) (m.S u₂) ≤ ‖T‖ * ‖z₀ - u₁.val‖ + ‖T‖ * ‖z₀ - u₂.val‖ := by
       intro u₁ u₂
       rw [dist_eq_norm, ← map_sub]
       calc ‖m.S (u₁ - u₂)‖
         _ ≤ ‖m.S‖ * ‖u₁ - u₂‖ := m.S.le_opNorm _
-        _ ≤ ‖T‖ * ‖u₁.1 - u₂.1‖ := mul_le_mul_of_nonneg_right m.hnorm (norm_nonneg _)
-        _ ≤ ‖T‖ * (‖z₀ - u₁.1‖ + ‖z₀ - u₂.1‖) := by
+        _ ≤ ‖T‖ * ‖u₁.val - u₂.val‖ := mul_le_mul_of_nonneg_right m.hnorm (norm_nonneg _)
+        _ ≤ ‖T‖ * (‖z₀ - u₁.val‖ + ‖z₀ - u₂.val‖) := by
           refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg T)
-          have htri : u₁.1 - u₂.1 = (z₀ - u₂.1) - (z₀ - u₁.1) := by abel
+          have htri : u₁.val - u₂.val = (z₀ - u₂.val) - (z₀ - u₁.val) := by abel
           rw [htri]
           exact (norm_sub_le _ _).trans (by linarith)
-        _ = ‖T‖ * ‖z₀ - u₁.1‖ + ‖T‖ * ‖z₀ - u₂.1‖ := mul_add _ _ _
-    obtain ⟨w, hw⟩ := hW m.M (fun u ↦ m.S u) (fun u ↦ ‖T‖ * ‖z₀ - u.1‖)
+        _ = ‖T‖ * ‖z₀ - u₁.val‖ + ‖T‖ * ‖z₀ - u₂.val‖ := mul_add _ _ _
+    obtain ⟨w, hw⟩ := hW m.M (fun u ↦ m.S u) (fun u ↦ ‖T‖ * ‖z₀ - u.val‖)
       (fun u ↦ mul_nonneg (norm_nonneg T) (norm_nonneg _)) hball_pair
     let M' : Submodule ℝ Z := m.M ⊔ Submodule.span ℝ {z₀}
-    have hdecomp : ∀ x : M', ∃! p : m.M × ℝ, (p.1 : Z) + p.2 • z₀ = x.1 := by
+    have hdecomp : ∀ x : M', ∃! p : m.M × ℝ, (p.1 : Z) + p.2 • z₀ = x.val := by
       intro x
-      obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp x.2
+      obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp x.property
       obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hv
       refine ⟨(⟨u, hu⟩, t), huv, ?_⟩
       rintro ⟨⟨u', hu'⟩, t'⟩ h'
@@ -598,7 +600,7 @@ private theorem exists_norm_eq_extension_of_hasBinaryIntersectionProperty
         have : (u' - u) + (t' - t) • z₀ = 0 := by
           calc (u' - u) + (t' - t) • z₀
             _ = (u' + t' • z₀) - (u + t • z₀) := by module
-            _ = x.1 - x.1 := by rw [h', huv]
+            _ = x.val - x.val := by rw [h', huv]
             _ = 0 := sub_self _
         calc (t' - t) • z₀
           _ = -((u' - u)) := eq_neg_of_add_eq_zero_right this
@@ -620,16 +622,16 @@ private theorem exists_norm_eq_extension_of_hasBinaryIntersectionProperty
       rfl
     choose pair hpair_eq hpair_uniq using hdecomp
     let S'fun (x : M') : W := m.S (pair x).1 + (pair x).2 • w
-    have hpair_mk : ∀ (u : m.M) (t : ℝ) (hx : u.1 + t • z₀ ∈ M'),
-        pair ⟨u.1 + t • z₀, hx⟩ = (u, t) := fun u t hx ↦
-      (hpair_uniq ⟨u.1 + t • z₀, hx⟩ (u, t) rfl).symm
+    have hpair_mk : ∀ (u : m.M) (t : ℝ) (hx : u.val + t • z₀ ∈ M'),
+        pair ⟨u.val + t • z₀, hx⟩ = (u, t) := fun u t hx ↦
+      (hpair_uniq ⟨u.val + t • z₀, hx⟩ (u, t) rfl).symm
     let S'lin : M' →ₗ[ℝ] W :=
       { toFun := S'fun
         map_add' := fun x y ↦ by
-          have hxy : ((pair x).1 + (pair y).1 : m.M).1 +
-              ((pair x).2 + (pair y).2) • z₀ = (x + y).1 := by
+          have hxy : ((pair x).1 + (pair y).1 : m.M).val +
+              ((pair x).2 + (pair y).2) • z₀ = (x + y).val := by
             change ((pair x).1 : Z) + ((pair y).1 : Z) +
-              ((pair x).2 + (pair y).2) • z₀ = x.1 + y.1
+              ((pair x).2 + (pair y).2) • z₀ = x.val + y.val
             rw [add_smul, ← hpair_eq x, ← hpair_eq y]; abel
           have hp := (hpair_uniq (x + y)
             ((pair x).1 + (pair y).1, (pair x).2 + (pair y).2) hxy).symm
@@ -637,8 +639,8 @@ private theorem exists_norm_eq_extension_of_hasBinaryIntersectionProperty
           rw [hp, map_add, add_smul]
           abel
         map_smul' := fun r x ↦ by
-          have hrx : (r • (pair x).1 : m.M).1 + (r * (pair x).2) • z₀ = (r • x).1 := by
-            change r • ((pair x).1 : Z) + (r * (pair x).2) • z₀ = r • x.1
+          have hrx : (r • (pair x).1 : m.M).val + (r * (pair x).2) • z₀ = (r • x).val := by
+            change r • ((pair x).1 : Z) + (r * (pair x).2) • z₀ = r • x.val
             rw [mul_smul, ← smul_add, hpair_eq x]
           have hp := (hpair_uniq (r • x) (r • (pair x).1, r * (pair x).2) hrx).symm
           simp only [S'fun, RingHom.id_apply, hp, map_smul, smul_add, mul_smul] }
@@ -646,8 +648,8 @@ private theorem exists_norm_eq_extension_of_hasBinaryIntersectionProperty
       intro x
       set u := (pair x).1
       set t := (pair x).2
-      have hx : x.1 = u.1 + t • z₀ := (hpair_eq x).symm
-      change ‖m.S u + t • w‖ ≤ ‖T‖ * ‖x.1‖
+      have hx : x.val = u.val + t • z₀ := (hpair_eq x).symm
+      change ‖m.S u + t • w‖ ≤ ‖T‖ * ‖x.val‖
       rw [hx]
       by_cases ht : t = 0
       · rw [ht]
@@ -658,16 +660,16 @@ private theorem exists_norm_eq_extension_of_hasBinaryIntersectionProperty
           dsimp only [v]
           rw [map_smul, smul_sub, smul_smul, mul_neg, mul_inv_cancel₀ ht, neg_smul,
             one_smul, sub_neg_eq_add, add_comm]
-        have h2 : u.1 + t • z₀ = t • (z₀ - v.1) := by
-          change u.1 + t • z₀ = t • (z₀ - (-t⁻¹) • u.1)
+        have h2 : u.val + t • z₀ = t • (z₀ - v.val) := by
+          change u.val + t • z₀ = t • (z₀ - (-t⁻¹) • u.val)
           rw [smul_sub, smul_smul, mul_neg, mul_inv_cancel₀ ht, neg_smul, one_smul,
             sub_neg_eq_add, add_comm]
-        have hball : ‖w - m.S v‖ ≤ ‖T‖ * ‖z₀ - v.1‖ := by
+        have hball : ‖w - m.S v‖ ≤ ‖T‖ * ‖z₀ - v.val‖ := by
           simpa only [mem_closedBall, dist_eq_norm] using mem_iInter.mp hw v
         rw [h1, h2, norm_smul, norm_smul, Real.norm_eq_abs]
         calc |t| * ‖w - m.S v‖
-          _ ≤ |t| * (‖T‖ * ‖z₀ - v.1‖) := mul_le_mul_of_nonneg_left hball (abs_nonneg t)
-          _ = ‖T‖ * (|t| * ‖z₀ - v.1‖) := by ring
+          _ ≤ |t| * (‖T‖ * ‖z₀ - v.val‖) := mul_le_mul_of_nonneg_left hball (abs_nonneg t)
+          _ = ‖T‖ * (|t| * ‖z₀ - v.val‖) := by ring
     let S' : M' →L[ℝ] W := S'lin.mkContinuous ‖T‖ hS'bound
     have hle_M : m.M ≤ M' := le_sup_left
     let m' : P :=
@@ -679,7 +681,7 @@ private theorem exists_norm_eq_extension_of_hasBinaryIntersectionProperty
           change S'fun ⟨ι y, _⟩ = T y
           dsimp only [S'fun]
           have h1 : (⟨ι y, (m.hM.trans hle_M) ⟨y, rfl⟩⟩ : M') =
-              ⟨(⟨ι y, m.hM ⟨y, rfl⟩⟩ : m.M).1 + (0 : ℝ) • z₀,
+              ⟨(⟨ι y, m.hM ⟨y, rfl⟩⟩ : m.M).val + (0 : ℝ) • z₀,
                 by simpa using hle_M (m.hM ⟨y, rfl⟩)⟩ := by
             ext; simp
           rw [h1, hp]
@@ -687,10 +689,10 @@ private theorem exists_norm_eq_extension_of_hasBinaryIntersectionProperty
         hnorm := ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg T) hS'bound }
     have hmm' : m ≤ m' := by
       refine ⟨hle_M, fun u ↦ ?_⟩
-      change S'fun ⟨u.1, hle_M u.2⟩ = m.S u
+      change S'fun ⟨u.val, hle_M u.property⟩ = m.S u
       dsimp only [S'fun]
-      have h1 : (⟨u.1, hle_M u.2⟩ : M') =
-          ⟨u.1 + (0 : ℝ) • z₀, by simpa using hle_M u.2⟩ := by ext; simp
+      have h1 : (⟨u.val, hle_M u.property⟩ : M') =
+          ⟨u.val + (0 : ℝ) • z₀, by simpa using hle_M u.property⟩ := by ext; simp
       rw [h1, hpair_mk u 0 _]
       simp
     obtain ⟨hback, _⟩ := hm_max hmm'

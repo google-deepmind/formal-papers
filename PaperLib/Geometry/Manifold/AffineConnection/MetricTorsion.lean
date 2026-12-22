@@ -6,7 +6,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Affine
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 
 /-!
 # Metric Connections with Prescribed Torsion and Surface Commutation
@@ -70,6 +73,8 @@ the torsion evaluated on the coordinate velocities:
   Chapters II–III.
 * I. Agricola, *The Srní lectures on non-integrable geometries with torsion*, Arch. Math. (Brno)
   42 (2006), suppl., 5–84.
+* Chengjie Yu, *Canonical connection and a geometric proof of the Frobenius theorem*,
+  arXiv:2504.19092 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

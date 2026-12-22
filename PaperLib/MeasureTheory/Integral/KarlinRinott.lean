@@ -48,6 +48,12 @@ algebraic closure properties and sharpness witnesses.
   `MeasureTheory.karlinRinott_bochner_not_integrable_counterexample`: strict-positivity witness on
   `ℝ`, anti-diagonal non-product probability measure counterexample on `ℝ × ℝ`, and Bochner
   non-integrability counterexample on `(ℝ, volume)`.
+
+## References
+
+* Rotem Assouline, Arnon Chor, Shay Sadovsky, *A refinement of the \v{S}id\'ak-Khatri inequality
+  and a strong Gaussian correlation conjecture*, arXiv:2407.15684 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -179,8 +185,8 @@ private lemma mul_add_mul_le_aux {a₁ a₂ b₁ b₂ c₁ c₂ d₁ d₂ : ℝ�
   set z := c₁ * d₂
   set w := c₂ * d₁
   rcases eq_or_ne w 0 with hw0 | hw0
-  · have hu0 : u = 0 := le_zero_iff.mp (h₁₂.trans_eq hw0)
-    have hv0 : v = 0 := le_zero_iff.mp (h₂₁.trans_eq hw0)
+  · have hu0 : u = 0 := nonpos_iff_eq_zero.mp (h₁₂.trans_eq hw0)
+    have hv0 : v = 0 := nonpos_iff_eq_zero.mp (h₂₁.trans_eq hw0)
     simp [hu0, hv0]
   rcases eq_or_ne w ⊤ with hwt | hwt
   · simp [hwt]

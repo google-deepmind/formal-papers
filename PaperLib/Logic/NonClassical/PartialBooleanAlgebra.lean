@@ -63,7 +63,7 @@ class PartialBooleanAlgebra (V : Type u) extends
   coe_sup_of_subset {B₁ B₂ : Set V} (h₁ : B₁ ∈ components) (h₂ : B₂ ∈ components)
     (hsub : B₁ ⊆ B₂) (x y : B₁) :
     ((let _ := boolAlg B₁ h₁; x ⊔ y : B₁) : V) =
-      ((let _ := boolAlg B₂ h₂; ⟨x.1, hsub x.2⟩ ⊔ ⟨y.1, hsub y.2⟩ : B₂) : V)
+      ((let _ := boolAlg B₂ h₂; ⟨x.val, hsub x.property⟩ ⊔ ⟨y.val, hsub y.property⟩ : B₂) : V)
   /-- **(P5)** Every finite pairwise-compatible set lies inside a single component. -/
   exists_component_of_pairwise_compatible {s : Finset V}
     (hs : ∀ x ∈ s, ∀ y ∈ s, ∃ B ∈ components, x ∈ B ∧ y ∈ B) :
@@ -84,7 +84,7 @@ variable {V : Type u} [PartialBooleanAlgebra V]
 
 /-- Every component `B ∈ components` is closed under complementation `ᶜ`. -/
 theorem compl_mem {B : Set V} (hB : B ∈ components) {x : V} (hx : x ∈ B) : xᶜ ∈ B := by
-  let _ := boolAlg B hB; rw [← coe_compl hB ⟨x, hx⟩]; exact ((⟨x, hx⟩ : B)ᶜ).2
+  let _ := boolAlg B hB; rw [← coe_compl hB ⟨x, hx⟩]; exact ((⟨x, hx⟩ : B)ᶜ).property
 
 /-- Strict order in a component `B ∈ components` agrees with strict order in `V`. -/
 theorem coe_lt_coe {B : Set V} (hB : B ∈ components) {x y : B} :
@@ -102,14 +102,14 @@ private lemma boolAlg_inf_eq {α : Type*} (B : BooleanAlgebra α) (x y : α) :
 theorem coe_inf_of_subset {B₁ B₂ : Set V} (h₁ : B₁ ∈ components) (h₂ : B₂ ∈ components)
     (hsub : B₁ ⊆ B₂) (x y : B₁) :
     ((let _ := boolAlg B₁ h₁; x ⊓ y : B₁) : V) =
-      ((let _ := boolAlg B₂ h₂; ⟨x.1, hsub x.2⟩ ⊓ ⟨y.1, hsub y.2⟩ : B₂) : V) := by
+      ((let _ := boolAlg B₂ h₂; ⟨x.val, hsub x.property⟩ ⊓ ⟨y.val, hsub y.property⟩ : B₂) : V) := by
   let i₁ := boolAlg B₁ h₁; let i₂ := boolAlg B₂ h₂
   rw [congrArg Subtype.val (boolAlg_inf_eq i₁ x y),
-    congrArg Subtype.val (boolAlg_inf_eq i₂ ⟨x.1, hsub x.2⟩ ⟨y.1, hsub y.2⟩),
+    congrArg Subtype.val (boolAlg_inf_eq i₂ ⟨x.val, hsub x.property⟩ ⟨y.val, hsub y.property⟩),
     coe_compl h₁, coe_compl h₂]; congr 1; rw [coe_sup_of_subset h₁ h₂ hsub]
   have hc : ∀ z : B₁, (⟨((@Compl.compl B₁ i₁.toCompl z : B₁) : V),
-      hsub (@Compl.compl B₁ i₁.toCompl z).2⟩ : B₂) =
-        @Compl.compl B₂ i₂.toCompl ⟨z.1, hsub z.2⟩ :=
+      hsub (@Compl.compl B₁ i₁.toCompl z).property⟩ : B₂) =
+        @Compl.compl B₂ i₂.toCompl ⟨z.val, hsub z.property⟩ :=
     fun z ↦ Subtype.ext (by rw [coe_compl h₁, coe_compl h₂])
   rw [hc x, hc y]
 
@@ -119,11 +119,11 @@ def subalgebraOfSubset {B₁ B₂ : Set V} (h₁ : B₁ ∈ components) (h₂ : 
   let _ := boolAlg B₂ h₂
   { carrier := {z : B₂ | (z : V) ∈ B₁}
     supClosed' := fun x hx y hy ↦ by
-      change ((x ⊔ y : B₂) : V) ∈ B₁; rw [← coe_sup_of_subset h₁ h₂ hsub ⟨x.1, hx⟩ ⟨y.1, hy⟩]
-      exact (let _ := boolAlg B₁ h₁; (⟨x.1, hx⟩ ⊔ ⟨y.1, hy⟩ : B₁)).2
+      change ((x ⊔ y : B₂) : V) ∈ B₁; rw [← coe_sup_of_subset h₁ h₂ hsub ⟨x.val, hx⟩ ⟨y.val, hy⟩]
+      exact (let _ := boolAlg B₁ h₁; (⟨x.val, hx⟩ ⊔ ⟨y.val, hy⟩ : B₁)).property
     infClosed' := fun x hx y hy ↦ by
-      change ((x ⊓ y : B₂) : V) ∈ B₁; rw [← coe_inf_of_subset h₁ h₂ hsub ⟨x.1, hx⟩ ⟨y.1, hy⟩]
-      exact (let _ := boolAlg B₁ h₁; (⟨x.1, hx⟩ ⊓ ⟨y.1, hy⟩ : B₁)).2
+      change ((x ⊓ y : B₂) : V) ∈ B₁; rw [← coe_inf_of_subset h₁ h₂ hsub ⟨x.val, hx⟩ ⟨y.val, hy⟩]
+      exact (let _ := boolAlg B₁ h₁; (⟨x.val, hx⟩ ⊓ ⟨y.val, hy⟩ : B₁)).property
     compl_mem' := fun {x} hx ↦ by
       change ((xᶜ : B₂) : V) ∈ B₁; rw [coe_compl h₂]; exact compl_mem h₁ hx
     bot_mem' := by change ((⊥ : B₂) : V) ∈ B₁; rw [coe_bot h₂]; exact bot_mem h₁ }
@@ -138,7 +138,8 @@ def subalgebraOfSubsetOrderIso {B₁ B₂ : Set V} (h₁ : B₁ ∈ components) 
     (hsub : B₁ ⊆ B₂) :
     let _ := boolAlg B₁ h₁; let _ := boolAlg B₂ h₂; B₁ ≃o subalgebraOfSubset h₁ h₂ hsub :=
   let _ := boolAlg B₁ h₁; let _ := boolAlg B₂ h₂
-  { toFun := fun x ↦ ⟨⟨x.1, hsub x.2⟩, x.2⟩, invFun := fun y ↦ ⟨y.1.1, y.2⟩,
+  { toFun := fun x ↦ ⟨⟨x.val, hsub x.property⟩, x.property⟩, invFun :=
+    fun y ↦ ⟨y.val.val, y.property⟩,
     left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := fun {_ _} ↦ Iff.rfl }
 
 @[simp, grind =] theorem coe_subalgebraOfSubsetOrderIso {B₁ B₂ : Set V} (h₁ : B₁ ∈ components)
@@ -253,7 +254,7 @@ components `components`, local `BooleanAlgebra` structures, and axioms (P1)--(P6
       ((@Compl.compl B (boolAlg B hB).toCompl x : B) : V) = compl x)
     (coe_sup_of_subset : ∀ {B₁ B₂} (h₁ : B₁ ∈ components) (h₂ : B₂ ∈ components)
       (hsub : B₁ ⊆ B₂) (x y : B₁), ((let _ := boolAlg B₁ h₁; x ⊔ y : B₁) : V) =
-        ((let _ := boolAlg B₂ h₂; ⟨x.1, hsub x.2⟩ ⊔ ⟨y.1, hsub y.2⟩ : B₂) : V))
+        ((let _ := boolAlg B₂ h₂; ⟨x.val, hsub x.property⟩ ⊔ ⟨y.val, hsub y.property⟩ : B₂) : V))
     (exists_component_of_pairwise_compatible : ∀ {s : Finset V},
       (∀ x ∈ s, ∀ y ∈ s, ∃ B ∈ components, x ∈ B ∧ y ∈ B) → ∃ B ∈ components, (s : Set V) ⊆ B)
     (compatible_of_le : ∀ {x y : V}, le x y → ∃ B ∈ components, x ∈ B ∧ y ∈ B) :
@@ -280,7 +281,7 @@ components `components`, local `BooleanAlgebra` structures, and axioms (P1)--(P6
       ((@Compl.compl B (boolAlg B hB).toCompl x : B) : V) = compl x)
     (coe_sup_of_subset : ∀ {B₁ B₂} (h₁ : B₁ ∈ components) (h₂ : B₂ ∈ components)
       (hsub : B₁ ⊆ B₂) (x y : B₁), ((let _ := boolAlg B₁ h₁; x ⊔ y : B₁) : V) =
-        ((let _ := boolAlg B₂ h₂; ⟨x.1, hsub x.2⟩ ⊔ ⟨y.1, hsub y.2⟩ : B₂) : V))
+        ((let _ := boolAlg B₂ h₂; ⟨x.val, hsub x.property⟩ ⊔ ⟨y.val, hsub y.property⟩ : B₂) : V))
     (exists_component_of_pairwise_compatible : ∀ {s : Finset V},
       (∀ x ∈ s, ∀ y ∈ s, ∃ B ∈ components, x ∈ B ∧ y ∈ B) → ∃ B ∈ components, (s : Set V) ⊆ B)
     (compatible_of_le : ∀ {x y : V}, x ≤ y → ∃ B ∈ components, x ∈ B ∧ y ∈ B) :
@@ -291,9 +292,9 @@ components `components`, local `BooleanAlgebra` structures, and axioms (P1)--(P6
 
 private def equivSetEquiv {V₁ : Type u} {V₂ : Type v} (e : V₁ ≃ V₂) (B₂ : Set V₂) :
     (e ⁻¹' B₂) ≃ B₂ where
-  toFun x := ⟨e x.1, x.2⟩; invFun y := ⟨e.symm y.1, by simp [y.2]⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, x.property⟩; invFun y := ⟨e.symm y.val, by simp [y.property]⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
 
 /-- Transport a `PartialBooleanAlgebra V₁` structure across an equivalence `e : V₁ ≃ V₂`. -/
 @[instance_reducible] noncomputable def ofEquiv {V₁ : Type u} {V₂ : Type v}
@@ -363,7 +364,7 @@ isomorphism `e : V₁ ≃o V₂`, preserving existing order, bound, and compleme
     (fun hB ↦ (P0.coe_bot hB).trans hbot) (fun hB ↦ (P0.coe_top hB).trans htop) P0.inter_mem
     (fun hB ↦ (P0.coe_le_coe hB).trans (hle _ _))
     (fun hB x ↦ by
-      rw [P0.coe_compl hB x, ofEquiv_compl]; change e (e.toEquiv.symm x.1)ᶜ = x.1ᶜ
+      rw [P0.coe_compl hB x, ofEquiv_compl]; change e (e.toEquiv.symm x.val)ᶜ = x.valᶜ
       rw [hcompl, ← RelIso.coe_fn_toEquiv, Equiv.apply_symm_apply])
     P0.coe_sup_of_subset P0.exists_component_of_pairwise_compatible
     (fun hxy ↦ P0.compatible_of_le ((hle _ _).mpr hxy))
@@ -487,11 +488,13 @@ theorem compl_eq_component_compl {x : V} {B : Set V} (hB : B ∈ components) (hx
 
 theorem Compatible.inf_mem {x y : V} (h : Compatible x y)
     {B : Set V} (hB : B ∈ components) (hx : x ∈ B) (hy : y ∈ B) : h.inf ∈ B := by
-  rw [h.inf_eq_component_inf hB hx hy]; exact (let _ := boolAlg B hB; (⟨x, hx⟩ ⊓ ⟨y, hy⟩ : B)).2
+  rw [h.inf_eq_component_inf hB hx hy]
+  exact (let _ := boolAlg B hB; (⟨x, hx⟩ ⊓ ⟨y, hy⟩ : B)).property
 
 theorem Compatible.sup_mem {x y : V} (h : Compatible x y)
     {B : Set V} (hB : B ∈ components) (hx : x ∈ B) (hy : y ∈ B) : h.sup ∈ B := by
-  rw [h.sup_eq_component_sup hB hx hy]; exact (let _ := boolAlg B hB; (⟨x, hx⟩ ⊔ ⟨y, hy⟩ : B)).2
+  rw [h.sup_eq_component_sup hB hx hy]
+  exact (let _ := boolAlg B hB; (⟨x, hx⟩ ⊔ ⟨y, hy⟩ : B)).property
 
 theorem Compatible.inf_eq_of_compatible {x y : V} (h₁ h₂ : Compatible x y) : h₁.inf = h₂.inf := by
   have ⟨B, hB, hx, hy⟩ := h₂; rw [h₁.inf_eq_component_inf hB hx hy]
@@ -817,12 +820,12 @@ theorem toOrthomodularPoset_areCompatible_iff {x y : V} :
       fun {a b} hab ↦ by
       have h' := (coe_le_coe hB).mp hab; rw [coe_compl hB b] at h'
       exact toOrthomodularPoset_orthogonal_iff.mpr (orthogonal_iff.mpr h')
-    have cuv : Compatible (u : V) v := ⟨B, hB, u.2, v.2⟩
-    have cuw : Compatible (u : V) w := ⟨B, hB, u.2, w.2⟩
+    have cuv : Compatible (u : V) v := ⟨B, hB, u.property, v.property⟩
+    have cuw : Compatible (u : V) w := ⟨B, hB, u.property, w.property⟩
     refine ⟨u, v, w, hcl h₁, hcl h₂, hcl h₃, ?_, ?_⟩
-    · exact ((cuv.sup_eq_component_sup hB u.2 v.2).trans
+    · exact ((cuv.sup_eq_component_sup hB u.property v.property).trans
         (congrArg Subtype.val hs₁) : cuv.sup = x) ▸ cuv.isLUB_sup
-    · exact ((cuw.sup_eq_component_sup hB u.2 w.2).trans
+    · exact ((cuw.sup_eq_component_sup hB u.property w.property).trans
         (congrArg Subtype.val hs₂) : cuw.sup = y) ▸ cuw.isLUB_sup
 
 end WeakOMLAndOMPBridge
@@ -894,11 +897,11 @@ def boolOrderIso (e : PartialBooleanAlgebraIso V₁ V₂) {B : Set V₁}
     (hB : B ∈ PartialBooleanAlgebra.components) :
     @OrderIso B (e '' B) (PartialBooleanAlgebra.boolAlg B hB).toLE
       (PartialBooleanAlgebra.boolAlg (e '' B) (e.image_mem_components_iff.mpr hB)).toLE where
-  toFun x := ⟨e x.1, Set.mem_image_of_mem e x.2⟩
-  invFun y := ⟨e.toEquiv.symm y.1, by
-    obtain ⟨x, hx, hxy⟩ := y.2; rw [← hxy, ← e.toEquiv_apply, e.toEquiv.symm_apply_apply]
+  toFun x := ⟨e x.val, Set.mem_image_of_mem e x.property⟩
+  invFun y := ⟨e.toEquiv.symm y.val, by
+    obtain ⟨x, hx, hxy⟩ := y.property; rw [← hxy, ← e.toEquiv_apply, e.toEquiv.symm_apply_apply]
     exact hx⟩
-  left_inv x := Subtype.ext (e.left_inv x.1); right_inv y := Subtype.ext (e.right_inv y.1)
+  left_inv x := Subtype.ext (e.left_inv x.val); right_inv y := Subtype.ext (e.right_inv y.val)
   map_rel_iff' {x y} := by
     rw [PartialBooleanAlgebra.coe_le_coe (e.image_mem_components_iff.mpr hB),
       PartialBooleanAlgebra.coe_le_coe hB]
@@ -1094,13 +1097,13 @@ def componentHom (f : TwoValuedHom V) {B : Set V} (hB : B ∈ components) :
   let _ := boolAlg B hB
   { toFun := fun x ↦ f x
     map_sup' := fun x y ↦ by
-      have hc : Compatible (x : V) y := ⟨B, hB, x.2, y.2⟩
+      have hc : Compatible (x : V) y := ⟨B, hB, x.property, y.property⟩
       change f ((x ⊔ y : B) : V) = (f x || f y)
-      rw [← hc.sup_eq_component_sup hB x.2 y.2, f.map_sup]
+      rw [← hc.sup_eq_component_sup hB x.property y.property, f.map_sup]
     map_inf' := fun x y ↦ by
-      have hc : Compatible (x : V) y := ⟨B, hB, x.2, y.2⟩
+      have hc : Compatible (x : V) y := ⟨B, hB, x.property, y.property⟩
       change f ((x ⊓ y : B) : V) = (f x && f y)
-      rw [← hc.inf_eq_component_inf hB x.2 y.2, f.map_inf]
+      rw [← hc.inf_eq_component_inf hB x.property y.property, f.map_inf]
     map_top' := by change f ((⊤ : B) : V) = true; rw [coe_top hB, f.map_top]
     map_bot' := by change f ((⊥ : B) : V) = false; rw [coe_bot hB, f.map_bot] }
 

@@ -14,14 +14,14 @@ approximation term (SAT) boundary regularization in linear and affine block form
 deltas, and spatial slice integration $\mathbf{H}_\sigma$ in
 `namespace NumericalAnalysis.SummationByParts`:
 
-1. **Grid geometry and tensor quadrature** (`\label{def:sbp-tensor-grid}`):
+1. **Grid geometry and tensor quadrature**:
    `totVol`, `multiQuadWeights`, `multiQuadMatrix`, `axisDiffMatrix`, positivity/invertibility,
    algebraic laws (`axisDiffMatrix_one`, `axisDiffMatrix_mul`, `axisDiffMatrix_transpose`,
    `axisDiffMatrix_map`, `axisDiffMatrix_commute`, `axisDiffMatrix_mulVec_one`), and the
    $(1+1)$-dimensional `PaperLib.Matrix.kroneckerReindex` bridge (`reindex_axisDiffMatrix_zero`,
    `reindex_axisDiffMatrix_one`, `reindex_multiQuadMatrix`).
-2. **Slice projections, SBP IBP, and SAT regularization** (`\label{thm:sbp-tensor-ibp}`,
-   `\label{def:sbp-tensor-sat}`, `\label{thm:sbp-tensor-sat-cancel}`):
+2. **Slice projections, SBP IBP, and SAT regularization** (
+  ):
    `sliceExtract`, `sliceLift`, `axisBoundaryAt`, `axisDiffMatrix_discrete_ibp`,
    `axisSatPenalty` (built on `satPenaltyMatrix`), `axisSatDiffLinear` (bridged to
    `satDiffLinear`), `axisSatOp`, `axisSatAffineBlockMatrix`,
@@ -31,7 +31,7 @@ deltas, and spatial slice integration $\mathbf{H}_\sigma$ in
    `transpose_axisSatDiffLinear_half_mul_multiQuadMatrix`), and eigenvector lifting
    (`axisDiffMatrix_mulVec_lift`, `axisSatDiffLinear_mulVec_lift`).
 3. **Discrete Dirac delta and spatial integration ($\mathbf{H}_\sigma$)**
-   (`\label{def:sbp-discrete-delta-spatint}`, `\label{thm:sbp-spatial-annihilation}`):
+:
    `discreteDelta1D`, `discreteDelta`, `dotProduct_multiQuadMatrix_discreteDelta`, `spatialWeights`,
    `spatialIntegrateMatrix`, `spatialIntegrate`, `spatialIntegrate_axisDiffMatrix_zero`,
    `sliceTimeLift`, `dotProduct_sliceTimeLift_transpose_axisDiff_spatial`, and
@@ -61,6 +61,12 @@ deltas, and spatial slice integration $\mathbf{H}_\sigma$ in
   `dotProduct_sliceTimeLift_transpose_axisDiff_spatial`,
   `sliceTimeLift_dotProduct_transpose_axisSatDiffLinear_zero`,
   `sat_inv_multiQuadMatrix_ne_axisSatPenalty_witness`, `tensorSAT_1p1D_positive_witness`.
+
+## References
+
+* A. Rothkopf, W. A. Horowitz, J. Nordström, *Exact symmetry conservation and automatic mesh
+  refinement in discrete initial boundary value problems*, arXiv:2404.18676 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -607,9 +613,9 @@ private lemma sbpBoundaryOp_eq_single_sub {n : ℕ} (hn : 2 ≤ n) :
   ext i j
   by_cases hij : i = j
   · subst hij
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · simp [Pi.single_apply, Fin.ext_iff, hi0, h0n.symm]
-    · by_cases hin : i.1 = n - 1
+    · by_cases hin : i.val = n - 1
       · simp [Pi.single_apply, Fin.ext_iff, hin, h0n.symm]
       · simp [Fin.ext_iff, hi0, hin]
   · simp [hij]
@@ -696,11 +702,11 @@ theorem axisDiffMatrix_discrete_ibp {d : ℕ} {N : Fin (d + 1) → ℕ}
 
 private lemma satPenaltyMatrix_eq_diagonal {n : ℕ} (σ₀ : ℝ) (p : Fin n → ℝ) :
     satPenaltyMatrix σ₀ p =
-      Matrix.diagonal fun i : Fin n ↦ if i.1 = 0 then σ₀ * (p i)⁻¹ else 0 := by
+      Matrix.diagonal fun i : Fin n ↦ if i.val = 0 then σ₀ * (p i)⁻¹ else 0 := by
   ext i j; rw [satPenaltyMatrix_apply, Matrix.diagonal_apply]
   by_cases hij : i = j
   · subst hij; simp [div_eq_mul_inv]
-  · simp [hij, show ¬(i.1 = 0 ∧ j.1 = 0) from fun ⟨hi, hj⟩ ↦ hij (Fin.ext (hi.trans hj.symm))]
+  · simp [hij, show ¬(i.val = 0 ∧ j.val = 0) from fun ⟨hi, hj⟩ ↦ hij (Fin.ext (hi.trans hj.symm))]
 
 /-- Multidimensional SAT penalty operator $\mathds{S}_a = \mathbb{i} \otimes \cdots \otimes
 (\sigma_0 \mathbb{h}_a^{-1} \mathbb{e}_a^0) \otimes \cdots \otimes \mathbb{i}$, built from the
@@ -718,7 +724,7 @@ theorem axisSatPenalty_def {m : ℕ} {N : Fin m → ℕ} (σ₀ : ℝ) (p : ∀ 
 theorem axisSatPenalty_apply {m : ℕ} {N : Fin m → ℕ} (σ₀ : ℝ) (p : ∀ a : Fin m, Fin (N a) → ℝ)
     (a : Fin m) (r c : Fin (totVol N)) :
     axisSatPenalty σ₀ p a r c =
-      if r = c ∧ ((Matrix.lexMultiIndexEquiv N).symm r a).1 = 0 then
+      if r = c ∧ ((Matrix.lexMultiIndexEquiv N).symm r a).val = 0 then
         σ₀ * (p a ((Matrix.lexMultiIndexEquiv N).symm r a))⁻¹
       else 0 := by
   rw [axisSatPenalty_def, satPenaltyMatrix_eq_diagonal, axisDiffMatrix_diagonal_apply]
@@ -836,10 +842,10 @@ theorem axisSatAffineBlockMatrix_mulVec_snoc {m : ℕ} {N : Fin m → ℕ} (σ�
 private lemma stiffnessMatrix_satPenaltyMatrix {n : ℕ} (σ₀ : ℝ) {p : Fin n → ℝ}
     (hp : ∀ i, p i ≠ 0) :
     stiffnessMatrix p (satPenaltyMatrix σ₀ p) =
-      Matrix.diagonal fun i : Fin n ↦ if i.1 = 0 then σ₀ else 0 := by
+      Matrix.diagonal fun i : Fin n ↦ if i.val = 0 then σ₀ else 0 := by
   ext i j; rw [stiffnessMatrix_apply, satPenaltyMatrix_eq_diagonal, Matrix.diagonal_apply]
   by_cases hij : i = j
-  · subst hij; by_cases hi0 : i.1 = 0 <;> simp [hi0, mul_left_comm, mul_inv_cancel₀ (hp i)]
+  · subst hij; by_cases hi0 : i.val = 0 <;> simp [hi0, mul_left_comm, mul_inv_cancel₀ (hp i)]
   · simp [hij]
 
 /-- General SAT boundary-energy identity for arbitrary penalty parameter `σ₀`:
@@ -869,9 +875,9 @@ theorem transpose_axisSatDiffLinear_mul_multiQuadMatrix_add {m : ℕ} {N : Fin m
     ext i j
     by_cases hij : i = j
     · subst hij
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · simp [Pi.single_apply, Fin.ext_iff, hi0, h0N]; ring
-      · by_cases hiN : i.1 = N a - 1
+      · by_cases hiN : i.val = N a - 1
         · simp [Pi.single_apply, Fin.ext_iff, hiN, h0N.symm]
         · simp [Pi.single_apply, Fin.ext_iff, hi0, hiN]
     · simp [hij]
@@ -1313,7 +1319,7 @@ theorem sliceTimeLift_dotProduct_transpose_axisSatDiffLinear_zero {d : ℕ}
     {D : Matrix (Fin (N a.succ)) (Fin (N a.succ)) ℝ} (hD : D *ᵥ (fun _ ↦ 1) = 0)
     (t : Fin (N 0)) {w : Fin (totVol N) → ℝ}
     (hw : ∀ k : Fin (totVol N), (Matrix.lexMultiIndexEquiv N).symm k 0 = t →
-      ((Matrix.lexMultiIndexEquiv N).symm k a.succ).1 = 0 → w k = 0) :
+      ((Matrix.lexMultiIndexEquiv N).symm k a.succ).val = 0 → w k = 0) :
     sliceTimeLift N t ⬝ᵥ ((axisSatDiffLinear σ₀ p a.succ D)ᵀ *ᵥ w) = 0 := by
   rw [axisSatDiffLinear_def, Matrix.transpose_add, Matrix.add_mulVec, dotProduct_add,
     dotProduct_sliceTimeLift_transpose_axisDiff_spatial N a hD t w, zero_add,
@@ -1418,7 +1424,7 @@ theorem tensorSAT_1p1D_positive_witness :
         simp [trapezoidalDiff_def, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
     rw [htr, smul_zero]
   have hw_bnd : ∀ k : Fin (totVol N), (Matrix.lexMultiIndexEquiv N).symm k 0 = ⟨1, by decide⟩ →
-      ((Matrix.lexMultiIndexEquiv N).symm k 1).1 = 0 →
+      ((Matrix.lexMultiIndexEquiv N).symm k 1).val = 0 →
       (![1, 2, 0, 7] : Fin (totVol N) → ℝ) k = 0 := by
     intro k hk0 hk1
     have hval : (k : ℕ) = 2 := by

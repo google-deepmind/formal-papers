@@ -67,6 +67,11 @@ arbitrary scalar parameters `c₁ c₂ c₃ : R`, building on `Mathlib`, `TauCet
 * `ThreeParamQuaternion.mul_comm_iff`, `ThreeParamQuaternion.exists_mul_comm_ne_of_ne_zero`,
   `ThreeParamQuaternion.normForm_eq_zero_iff_of_pos`,
   `ThreeParamQuaternion.isUnit_iff_ne_zero_of_pos`.
+
+## References
+
+* Gamaliel Morales, *Third-order Jacobsthal $3$-Parameter Generalized Quaternions*,
+  arXiv:2504.03646 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1081,7 +1086,7 @@ def toQuaternionAlgebraEquiv (c₂ c₃ : R) :
   right_inv _ := rfl
   map_mul' _ _ := by ext <;> simp <;> ring
   map_add' _ _ := by rfl
-  commutes' _ := by rfl
+  map_smul' _ _ := by rfl
 
 @[simp, grind =]
 theorem toQuaternionAlgebraEquiv_apply (c₂ c₃ : R) (q : ℍ₃[R,1,c₂,c₃]) :
@@ -1133,7 +1138,7 @@ def toSplitQuaternionEquiv : ℍ₃[R,1,1,-1] ≃ₐ[R] SplitQuaternion R where
   right_inv _ := rfl
   map_mul' _ _ := by ext <;> simp <;> ring
   map_add' _ _ := by rfl
-  commutes' _ := by rfl
+  map_smul' _ _ := by rfl
 
 @[simp, grind =]
 theorem toSplitQuaternionEquiv_apply (q : ℍ₃[R,1,1,-1]) :
@@ -1154,7 +1159,7 @@ def semiQuaternionEquiv : ℍ₃[R,1,1,0] ≃ₐ[R] QuaternionAlgebra R (-1) 0 0
   right_inv _ := rfl
   map_mul' _ _ := by ext <;> simp <;> ring
   map_add' _ _ := by rfl
-  commutes' _ := by rfl
+  map_smul' _ _ := by rfl
 
 @[simp, grind =]
 theorem semiQuaternionEquiv_apply (q : ℍ₃[R,1,1,0]) :
@@ -1171,7 +1176,7 @@ def splitSemiQuaternionEquiv : ℍ₃[R,1,-1,0] ≃ₐ[R] QuaternionAlgebra R 1 
   right_inv _ := rfl
   map_mul' _ _ := by ext <;> simp <;> ring
   map_add' _ _ := by rfl
-  commutes' _ := by rfl
+  map_smul' _ _ := by rfl
 
 @[simp, grind =]
 theorem splitSemiQuaternionEquiv_apply (q : ℍ₃[R,1,-1,0]) :

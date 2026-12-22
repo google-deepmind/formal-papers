@@ -7,7 +7,10 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.MPolynomial.EdgeDegree
 public import PaperLib.Combinatorics.SimpleGraph.TreeGluing
 public import PaperLib.Combinatorics.TopologicalIndex.Degree
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Tactic.Linarith
@@ -71,6 +74,11 @@ $SO_2(G) = \sum_{uv \in E(G)} \frac{|d_u^2 - d_v^2|}{d_u^2 + d_v^2}$ on finite s
   `SimpleGraph.secondSomborIndex_pathGraph_four`,
   `SimpleGraph.secondSomborIndex_starGraph_four`,
   `SimpleGraph.secondSomborIndex_disconnected_fin_three`.
+
+## References
+
+* Zikai Tang, Hanyuan Deng, *Molecular trees with extremal values of the second Sombor index*,
+  arXiv:2208.09154 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -377,14 +385,15 @@ theorem secondSomborIndex_eq_zero_iff_forall_adj_degree_eq :
 
 private lemma degree_connectedComponent_toSimpleGraph_eq
     (c : G.ConnectedComponent) [Fintype c] [DecidableRel c.toSimpleGraph.Adj] (x : c) :
-    c.toSimpleGraph.degree x = G.degree x.1 := by
+    c.toSimpleGraph.degree x = G.degree x.val := by
   rw [← SimpleGraph.card_neighborFinset_eq_degree, ← G.card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun y _ ↦ y.1)
-    (fun y hy ↦ (G.mem_neighborFinset x.1 y.1).mpr ((SimpleGraph.mem_neighborFinset _ x y).mp hy))
+  refine Finset.card_bij (fun y _ ↦ y.val)
+    (fun y hy ↦ (G.mem_neighborFinset x.val y.val).mpr
+        ((SimpleGraph.mem_neighborFinset _ x y).mp hy))
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun z hz ↦ ?_)
-  have hxz : G.Adj x.1 z := (G.mem_neighborFinset x.1 z).mp hz
-  have hzc : z ∈ c.supp := c.mem_supp_of_adj_mem_supp x.2 hxz
+  have hxz : G.Adj x.val z := (G.mem_neighborFinset x.val z).mp hz
+  have hzc : z ∈ c.supp := c.mem_supp_of_adj_mem_supp x.property hxz
   exact ⟨⟨z, hzc⟩, (SimpleGraph.mem_neighborFinset _ x ⟨z, hzc⟩).mpr hxz, rfl⟩
 
 /-- Componentwise regularity criterion: `G.secondSomborIndex = 0` iff every connected component
@@ -404,7 +413,7 @@ theorem secondSomborIndex_eq_zero_iff_connectedComponent_isRegular :
       induction p with
       | nil => rfl
       | @cons a b _ hab _ ih => exact (hadj a b hab).trans ih
-    exact hwalk (c.reachable_of_mem_supp x.2 hu).some
+    exact hwalk (c.reachable_of_mem_supp x.property hu).some
   · intro hreg u v huv
     let c := G.connectedComponentMk u
     let _ : Fintype c := Fintype.ofFinite c
@@ -471,7 +480,7 @@ theorem secondSomborIndex_eq_upper_iff_mul :
       have : s(u, v) ∈ G.edgeFinset := G.mem_edgeFinset.mpr huv
       rw [hE] at this; exact Finset.notMem_empty _ this
     simp [secondSomborIndex_def, edgeDegreeSum_def, edgeWeightSum_def, hE, hE']
-  obtain ⟨e₀, he₀⟩ := Finset.nonempty_iff_ne_empty.mpr hE
+  obtain ⟨e₀, he₀⟩ := Finset.ne_empty_iff_nonempty.mp hE
   have hEne : G.edgeFinset.Nonempty := ⟨e₀, he₀⟩
   have hΔpos : 0 < G.maxDegree := by
     induction e₀ using Sym2.ind with | _ u v =>
@@ -682,13 +691,13 @@ theorem secondSomborIndex_pathGraph {n : ℕ} (hn : 3 ≤ n) :
 private noncomputable def starGraphEdgeEquiv {V : Type*} [Fintype V] [DecidableEq V] (r : V) :
     {v : V // v ≠ r} ≃ (starGraph r).edgeFinset :=
   Equiv.ofBijective
-    (fun v : {v : V // v ≠ r} ↦ ⟨s(r, v.1), by
-      rw [mem_edgeFinset, mem_edgeSet, starGraph_adj]; exact ⟨v.2.symm, Or.inl rfl⟩⟩)
+    (fun v : {v : V // v ≠ r} ↦ ⟨s(r, v.val), by
+      rw [mem_edgeFinset, mem_edgeSet, starGraph_adj]; exact ⟨v.property.symm, Or.inl rfl⟩⟩)
     ⟨fun a b hab ↦ by
       have h := Sym2.eq_iff.mp (congrArg Subtype.val hab)
       rcases h with ⟨_, h2⟩ | ⟨h1, _⟩
       · exact Subtype.ext h2
-      · exact (b.2 h1.symm).elim,
+      · exact (b.property h1.symm).elim,
      fun ⟨e, he⟩ ↦ by
       induction e using Sym2.ind with | _ u v =>
       have hadj : (starGraph r).Adj u v := (starGraph r).mem_edgeFinset.mp he
@@ -708,11 +717,11 @@ theorem secondSomborIndex_starGraph {V : Type*} [Fintype V] [DecidableEq V] (r :
     ← Finset.sum_coe_sort (starGraph r).edgeFinset,
     ← Equiv.sum_comp (starGraphEdgeEquiv r)]
   have hterm : ∀ v : {v : V // v ≠ r},
-      secondSomborWeight ((starGraph r).degree r : ℝ) ((starGraph r).degree v.1 : ℝ) =
+      secondSomborWeight ((starGraph r).degree r : ℝ) ((starGraph r).degree v.val : ℝ) =
         ((Fintype.card V : ℝ) ^ 2 - 2 * (Fintype.card V : ℝ)) /
           ((Fintype.card V : ℝ) ^ 2 - 2 * (Fintype.card V : ℝ) + 2) := by
     intro v
-    rw [degree_starGraph_center, degree_starGraph_of_ne_center v.2, secondSomborWeight_comm,
+    rw [degree_starGraph_center, degree_starGraph_of_ne_center v.property, secondSomborWeight_comm,
       Nat.cast_one]
     have h1 : (1 : ℝ) ≤ ((Fintype.card V - 1 : ℕ) : ℝ) := by
       exact_mod_cast (by omega : 1 ≤ Fintype.card V - 1)
@@ -722,7 +731,7 @@ theorem secondSomborIndex_starGraph {V : Type*} [Fintype V] [DecidableEq V] (r :
   have hsum : ∑ v : {v : V // v ≠ r},
       Sym2.lift ⟨fun u w ↦ secondSomborWeight ((starGraph r).degree u : ℝ)
         ((starGraph r).degree w : ℝ), fun _ _ ↦ secondSomborWeight_comm _ _⟩
-        ((starGraphEdgeEquiv r v).1) =
+        ((starGraphEdgeEquiv r v).val) =
       ∑ _v : {v : V // v ≠ r},
         ((Fintype.card V : ℝ) ^ 2 - 2 * (Fintype.card V : ℝ)) /
           ((Fintype.card V : ℝ) ^ 2 - 2 * (Fintype.card V : ℝ) + 2) :=

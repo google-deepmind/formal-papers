@@ -39,6 +39,11 @@ finite-dimensional witnesses.
 - Non-vacuity and sharpness witnesses (`InnerProductSpace`):
   `exists_norm_sum_fin_sq_sharp_and_strict_two_pow`,
   `exists_bessel_synthesis_witness_and_sharpness`.
+
+## References
+
+* Hari Krishan Malhotra, Manisha Chhillar, Lalit Kumar Vashisht, *Discrete frames of non-uniform
+  shifts in frequency domain*, arXiv:2508.00389 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

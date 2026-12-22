@@ -78,6 +78,8 @@ measure-relative variants, all under standard Lean axioms (`propext`, `Classical
   Springer-Verlag, New York (1998), doi:10.1007/b98956.
 - V. I. Bogachev, *Measure Theory*, Springer-Verlag, Berlin (2007),
   doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
+* Hristo Sariev, *On some properties of probability kernels*, arXiv:2503.20489 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -147,7 +149,7 @@ theorem measurableAtom_comap {m : MeasurableSpace β} (f : α → β) (x : α) :
 is the preimage in $C$ of `@measurableAtom α m x.1`. -/
 theorem measurableAtom_comap_subtypeVal {m : MeasurableSpace α} (C : Set α) (x : C) :
     @measurableAtom C (m.comap (Subtype.val : C → α)) x =
-      (Subtype.val : C → α) ⁻¹' (@measurableAtom α m x.1) :=
+      (Subtype.val : C → α) ⁻¹' (@measurableAtom α m x.val) :=
   measurableAtom_comap Subtype.val x
 
 /-- If $C \subseteq \alpha$ is $m$-measurable and $x \in C$, then the subtype image of the trace
@@ -361,8 +363,8 @@ theorem measurableSpace_comap_val_eq_of_forall_measurableAtom_inter_eq
     hcg₁ hcg₂ fun x ↦ ?_
   rw [measurableAtom_comap_subtypeVal, measurableAtom_comap_subtypeVal]
   ext y
-  have hmem := congrArg (y.1 ∈ ·) (hatom x.1 x.2)
-  simpa only [mem_preimage, mem_inter_iff, y.2, and_true, eq_iff_iff] using hmem
+  have hmem := congrArg (y.val ∈ ·) (hatom x.val x.property)
+  simpa only [mem_preimage, mem_inter_iff, y.property, and_true, eq_iff_iff] using hmem
 
 private lemma measurableAtom_sup {m₁ m₂ : MeasurableSpace α} (x : α) :
     @measurableAtom α (m₁ ⊔ m₂) x = @measurableAtom α m₁ x ∩ @measurableAtom α m₂ x := by

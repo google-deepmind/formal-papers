@@ -1,11 +1,18 @@
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Calculus.TangentCone.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Uniformly Elliptic Matrix Fields, Weak Divergence-Form Solutions, and Critical Sets
@@ -278,7 +285,7 @@ theorem hasHolderMatrixBound_coe_iff_holderOnWith {α M : ℝ≥0}
       0 < α ∧ α ≤ 1 ∧ ∀ i j, HolderOnWith M α (fun x ↦ A x i j) U := by
   rw [hasHolderMatrixBound_iff]
   simp only [NNReal.coe_pos, NNReal.coe_le_one, NNReal.zero_le_coe, true_and,
-    holderOnWith_iff_dist_le, Real.dist_eq]
+    holderOnWith_iff_dist_le]
   exact and_congr_right fun _ ↦ and_congr_right fun _ ↦
     ⟨fun h i j x hx y hy ↦ h x hx y hy i j, fun h x hx y hy i j ↦ h i j x hx y hy⟩
 

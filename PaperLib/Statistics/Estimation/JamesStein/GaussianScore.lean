@@ -70,6 +70,8 @@ specializations):
   DOI `10.1007/b98854`.
 - A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998,
   DOI `10.1017/cbo9780511802256`.
+* Paul W. Vos, *Rethinking Mean Square Error: Information, Generalized Estimation, and the
+  James-Stein Paradox*, arXiv:2412.08475 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -459,7 +461,7 @@ private lemma sq_gaussianLocation_ratio_le {a b t : ℝ} (ht0 : t ≠ 0) (ht1 : 
       exact pow_le_pow_left₀ (abs_nonneg _) hmul_b 2
     have hsq2 : (|t| * (a / 2 - t * b / 4) ^ 2 * Real.exp |z|) ^ 2 =
         t ^ 2 * (a / 2 - t * b / 4) ^ 4 * Real.exp (2 * |z|) := by
-      rw [mul_pow, mul_pow, sq_abs, ← pow_mul, ← Real.exp_nat_mul]
+      rw [mul_pow, mul_pow, sq_abs, ← pow_mul, ← Real.exp_natCast_mul]
       ring_nf
     have hpow4 : (a / 2 - t * b / 4) ^ 4 ≤ (|a| + b + 1) ^ 4 := by
       rw [← (by decide : Even 4).pow_abs (a / 2 - t * b / 4)]
@@ -702,8 +704,8 @@ private lemma hasScoreAt_map_measurableEquiv {Ω₁ Ω₂ : Type*}
     rw [hmap_add', integral_map e.measurable.aemeasurable hf_meas]
     have hw_comp_P : (fun x ↦ w (e x)) =ᵐ[P θ] u := by
       filter_upwards [(ae_map_iff e.measurable.aemeasurable
-        (measurableSet_eq_fun w.1.measurable
-          (u.1.measurable.comp e.symm.measurable))).mp hw_ae] with x hx
+        (measurableSet_eq_fun w.val.measurable
+          (u.val.measurable.comp e.symm.measurable))).mp hw_ae] with x hx
       simpa using hx
     refine integral_congr_ae ?_
     filter_upwards [e.measurableEmbedding.rnDeriv_map (P θ) μ,

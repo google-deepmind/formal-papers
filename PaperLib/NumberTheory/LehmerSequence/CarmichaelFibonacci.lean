@@ -54,6 +54,11 @@ Möbius decomposition (`PaperLib.NumberTheory.LehmerSequence.Archimedean`):
 * `Nat.exists_odd_prime_dvd_lucas_of_seven_le`,
   `Nat.exists_odd_prime_dvd_lucas_forall_lt_not_dvd_iff`: Carmichael's primitive divisor theorem
   and complete small-index classification for `Nat.lucas`.
+
+## References
+
+* Armengol Gasull, Florian Luca, Juan L. Varona, *Three essays on Machin's type formulas*,
+  arXiv:2302.00154 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,7 +69,7 @@ section FibonacciBridges
 
 /-- The integer Lucas sequence with parameters $(1, -1)$ coincides with the Fibonacci sequence
 `Nat.fib`. -/
-@[simp, grind =]
+@[grind =]
 theorem lucasSeqInt_one_neg_one (n : ℕ) : lucasSeqInt 1 (-1) n = (Nat.fib n : ℤ) := by
   induction n using Nat.twoStepInduction with
   | zero => simp
@@ -435,7 +440,7 @@ private lemma forty_eight_div_hundred_lt_log_norm_fibLehmerZeta :
     have he1 := Real.exp_one_lt_d9
     have he_pos : 0 ≤ Real.exp 1 := (Real.exp_pos 1).le
     have hpow_e : Real.exp 12 = Real.exp 1 ^ 12 := by
-      simpa using Real.exp_nat_mul 1 12
+      simpa using Real.exp_natCast_mul 12 1
     calc Real.exp 12 = Real.exp 1 ^ 12 := hpow_e
       _ < (2.7182818286 : ℝ) ^ 12 := pow_lt_pow_left₀ he1 he_pos (by decide)
       _ < (1618 / 1000 : ℝ) ^ 25 := by norm_num

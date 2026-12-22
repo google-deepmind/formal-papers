@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.DominatedConvergence
+import TauCeti.MeasureTheory.Function.BoundedBorel.Exponential
 
 /-!
 # Tomita–Takesaki Modular Theory
@@ -59,18 +60,18 @@ private lemma tomitaH_spectrum_complex_bounds {z : ℂ}
 /-- The bounded Borel symbol `z ↦ exp(i t log((2 - Re z) / Re z))` on `spectrum ℂ (tomitaH ...)`.
 At the endpoints `Re z = 0` and `Re z = 2`, `Real.log 0 = 0`, so this automatically equals `1`. -/
 def tomitaDeltaPowSym (t : ℝ) : BoundedBorelFunction (spectrum ℂ (tomitaH M Ω hΩ_cyc hΩ_sep)) :=
-  let hre : Measurable (fun z : spectrum ℂ (tomitaH M Ω hΩ_cyc hΩ_sep) ↦ z.1.re) :=
-    Complex.continuous_re.measurable.comp continuous_subtype_val.measurable
+  let hre : Measurable (fun z : spectrum ℂ (tomitaH M Ω hΩ_cyc hΩ_sep) ↦ z.val.re) :=
+    Complex.continuous_re.measurable.comp continuous_subtypeVal.measurable
   BoundedBorelFunction.ofFunction
-    (fun z ↦ Complex.exp (↑(t * Real.log ((2 - z.1.re) / z.1.re)) * Complex.I))
+    (fun z ↦ Complex.exp (↑(t * Real.log ((2 - z.val.re) / z.val.re)) * Complex.I))
     (Complex.continuous_exp.measurable.comp ((Complex.continuous_ofReal.measurable.comp
       (measurable_const.mul (Real.measurable_log.comp ((measurable_const.sub hre).div hre)))).mul
       measurable_const))
     ⟨1, zero_le_one, fun _ ↦ (Complex.norm_exp_ofReal_mul_I _).le⟩
 
 private lemma tomitaH_re_measurable :
-    Measurable (fun z : spectrum ℂ (tomitaH M Ω hΩ_cyc hΩ_sep) ↦ z.1.re) :=
-  Complex.continuous_re.measurable.comp continuous_subtype_val.measurable
+    Measurable (fun z : spectrum ℂ (tomitaH M Ω hΩ_cyc hΩ_sep) ↦ z.val.re) :=
+  Complex.continuous_re.measurable.comp continuous_subtypeVal.measurable
 
 /-- The modular unitary operator $\Delta^{it} = ((2 - H) H^{-1})^{it}$ for $t \in \mathbb{R}$,
 defined via the bounded Borel functional calculus of $H = \mathrm{tomitaH}$. -/
@@ -87,7 +88,7 @@ lemma tomitaDeltaPow_add (s t : ℝ) : tomitaDeltaPow M Ω hΩ_cyc hΩ_sep (s + 
     tomitaDeltaPow M Ω hΩ_cyc hΩ_sep s * tomitaDeltaPow M Ω hΩ_cyc hΩ_sep t := by
   rw [tomitaDeltaPow, tomitaDeltaPow, tomitaDeltaPow,
     ← map_mul (tomitaH M Ω hΩ_cyc hΩ_sep).borelCalculus]
-  congr 1; ext z; simp only [BoundedBorelFunction.mul_apply, tomitaDeltaPowSym,
+  congr 1; ext z; simp only [mul_apply, tomitaDeltaPowSym,
     BoundedBorelFunction.ofFunction_apply]; rw [← Complex.exp_add]; congr 1; push_cast; ring
 
 /-- Adjoint law $(\Delta^{it})^* = \Delta^{-it}$. -/
@@ -120,14 +121,14 @@ lemma tomitaDeltaPow_continuous_apply (v : K) :
   let H := tomitaH M Ω hΩ_cyc hΩ_sep; rw [continuous_iff_continuousAt]; intro t₀
   have hlim := H.spectralPVM.tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
     (l := 𝓝 t₀) (F := tomitaDeltaPowSym M Ω hΩ_cyc hΩ_sep)
-    (f := tomitaDeltaPowSym M Ω hΩ_cyc hΩ_sep t₀)
+    (f := tomitaDeltaPowSym M Ω hΩ_cyc hΩ_sep t₀) v
     (Eventually.of_forall fun _ ↦ Eventually.of_forall fun _ ↦ by
       simp only [tomitaDeltaPowSym, BoundedBorelFunction.ofFunction_apply]
       exact (Complex.norm_exp_ofReal_mul_I _).le)
     (Eventually.of_forall fun z ↦ by
       simp only [tomitaDeltaPowSym, BoundedBorelFunction.ofFunction_apply]
       exact (by fun_prop : Continuous (fun t : ℝ ↦
-        Complex.exp (↑(t * Real.log ((2 - z.1.re) / z.1.re)) * Complex.I))).continuousAt) v
+        Complex.exp (↑(t * Real.log ((2 - z.val.re) / z.val.re)) * Complex.I))).continuousAt)
   change Tendsto (fun t : ℝ ↦ (H.borelCalculus (tomitaDeltaPowSym M Ω hΩ_cyc hΩ_sep t)) v)
     (𝓝 t₀) (𝓝 ((H.borelCalculus (tomitaDeltaPowSym M Ω hΩ_cyc hΩ_sep t₀)) v))
   simpa only [H.integral_spectralPVM] using hlim
@@ -139,68 +140,66 @@ lemma tomitaDeltaPow_omega (t : ℝ) : tomitaDeltaPow M Ω hΩ_cyc hΩ_sep t Ω 
     rw [show (tomitaDeltaPow M Ω hΩ_cyc hΩ_sep t - 1) Ω =
           H.borelCalculus (tomitaDeltaPowSym M Ω hΩ_cyc hΩ_sep t - 1) Ω by
         rw [map_sub H.borelCalculus, map_one H.borelCalculus]; rfl, H.norm_sq_borelCalculus_apply]
-    have hH_diag : ∫ z : spectrum ℂ H, ‖z.1 - 1‖ ^ 2 ∂(H.diagMeasure Ω) = 0 := by
-      let id_sym : BoundedBorelFunction (spectrum ℂ H) := BoundedBorelFunction.ofContinuousMap
-        (ContinuousMap.restrict (spectrum ℂ H) (ContinuousMap.id ℂ))
-      have h2 : ‖H.borelCalculus (id_sym - 1) Ω‖ ^ 2 = 0 := by
-        rw [map_sub H.borelCalculus, map_one H.borelCalculus, H.borelCalculus_restrict_id,
+    have hH_diag : ∫ z : spectrum ℂ H, ‖z.val - 1‖ ^ 2 ∂(H.diagMeasure Ω) = 0 := by
+      have h2 : ‖H.borelCalculus (H.spectrumId - 1) Ω‖ ^ 2 = 0 := by
+        rw [map_sub H.borelCalculus, map_one H.borelCalculus, H.borelCalculus_spectrumId,
           sub_apply, one_apply_eq_self, tomitaH_omega, sub_self, norm_zero, sq, mul_zero]
-      rw [H.norm_sq_borelCalculus_apply] at h2; simpa [id_sym] using h2
-    have hae : ∀ᵐ z ∂(H.diagMeasure Ω), z.1 = 1 := by
+      rw [H.norm_sq_borelCalculus_apply] at h2
+      simpa [ContinuousLinearMap.spectrumId_apply] using h2
+    have hae : ∀ᵐ z ∂(H.diagMeasure Ω), z.val = 1 := by
       filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
-        ((by fun_prop : Continuous fun z : spectrum ℂ H ↦ ‖z.1 - (1 : ℂ)‖ ^ 2
+        ((by fun_prop : Continuous fun z : spectrum ℂ H ↦ ‖z.val - (1 : ℂ)‖ ^ 2
           ).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).mp hH_diag] with
         z hz
       exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hz))
     refine integral_eq_zero_of_ae ?_; filter_upwards [hae] with z hz
-    simp only [BoundedBorelFunction.sub_apply, BoundedBorelFunction.one_apply, tomitaDeltaPowSym,
-      BoundedBorelFunction.ofFunction_apply, hz, Complex.one_re]; norm_num
+    simp only [sub_apply, one_apply, tomitaDeltaPowSym, BoundedBorelFunction.ofFunction_apply,
+      hz, Complex.one_re]; norm_num
   have hdiff := norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm)
   rw [sub_apply, one_apply_eq_self, sub_eq_zero] at hdiff; exact hdiff
 private lemma tomitaH_proj_endpoints_zero :
-    ∀ᶠ z in (tomitaH M Ω hΩ_cyc hΩ_sep).spectralPVM.ae, 0 < z.1.re ∧ z.1.re < 2 := by
+    ∀ᶠ z in (tomitaH M Ω hΩ_cyc hΩ_sep).spectralPVM.ae, 0 < z.val.re ∧ z.val.re < 2 := by
   classical
   let H := tomitaH M Ω hΩ_cyc hΩ_sep
-  let Z0 : Set (spectrum ℂ H) := {z | z.1.re = 0}; let Z2 : Set (spectrum ℂ H) := {z | z.1.re = 2}
+  let Z0 : Set (spectrum ℂ H) := {z | z.val.re = 0}; let Z2 : Set (spectrum ℂ H) :=
+      {z | z.val.re = 2}
   have hZ0_m : MeasurableSet Z0 :=
     measurableSet_eq_fun (tomitaH_re_measurable M Ω hΩ_cyc hΩ_sep) measurable_const
   have hZ2_m : MeasurableSet Z2 :=
     measurableSet_eq_fun (tomitaH_re_measurable M Ω hΩ_cyc hΩ_sep) measurable_const
-  let id_sym : BoundedBorelFunction (spectrum ℂ H) := BoundedBorelFunction.ofContinuousMap
-    (ContinuousMap.restrict (spectrum ℂ H) (ContinuousMap.id ℂ))
   have hZ0_zero : H.spectralPVM.proj Z0 hZ0_m = 0 := by
     have hmul : H * H.spectralPVM.proj Z0 hZ0_m = 0 := by
       rw [show H * H.spectralPVM.proj Z0 hZ0_m =
-            H.borelCalculus (id_sym * BoundedBorelFunction.indicator Z0 hZ0_m 1) by
-          rw [map_mul H.borelCalculus, H.borelCalculus_restrict_id, H.borelCalculus_indicator],
+            H.borelCalculus (H.spectrumId * BoundedBorelFunction.indicator Z0 hZ0_m 1) by
+          rw [map_mul H.borelCalculus, H.borelCalculus_spectrumId, H.borelCalculus_indicator],
         ← map_zero H.borelCalculus]
       congr 1; ext z; by_cases hz : z ∈ Z0
-      · have hz0 : z.1 = 0 :=
-          Complex.ext hz (tomitaH_spectrum_complex_bounds M Ω hΩ_cyc hΩ_sep z.2).1
-        simp [id_sym, hz, hz0]
+      · have hz0 : z.val = 0 :=
+          Complex.ext hz (tomitaH_spectrum_complex_bounds M Ω hΩ_cyc hΩ_sep z.property).1
+        simp [ContinuousLinearMap.spectrumId_apply, hz, hz0]
       · simp [hz]
     ext1 u; refine tomitaH_injective M Ω hΩ_cyc hΩ_sep ?_
     change H (H.spectralPVM.proj Z0 hZ0_m u) = H (0 : K); rw [map_zero]; exact congr($hmul u)
   have hZ2_zero : H.spectralPVM.proj Z2 hZ2_m = 0 := by
     have hmul : ((2 : ℝ) • (1 : K →L[ℂ] K) - H) * H.spectralPVM.proj Z2 hZ2_m = 0 := by
-      rw [show (2 : ℝ) • (1 : K →L[ℂ] K) - H = H.borelCalculus ((2 : ℂ) • 1 - id_sym) by
+      rw [show (2 : ℝ) • (1 : K →L[ℂ] K) - H = H.borelCalculus ((2 : ℂ) • 1 - H.spectrumId) by
             rw [map_sub H.borelCalculus, map_smul H.borelCalculus, map_one H.borelCalculus,
-              H.borelCalculus_restrict_id]; rfl,
+              H.borelCalculus_spectrumId]; rfl,
           ← H.borelCalculus_indicator hZ2_m, ← map_mul H.borelCalculus, ← map_zero H.borelCalculus]
       congr 1; ext z; by_cases hz : z ∈ Z2
-      · have hz2 : z.1 = 2 :=
-          Complex.ext hz (tomitaH_spectrum_complex_bounds M Ω hΩ_cyc hΩ_sep z.2).1
-        simp [id_sym, hz, hz2]
+      · have hz2 : z.val = 2 :=
+          Complex.ext hz (tomitaH_spectrum_complex_bounds M Ω hΩ_cyc hΩ_sep z.property).1
+        simp [ContinuousLinearMap.spectrumId_apply, hz, hz2]
       · simp [hz]
     ext1 u; refine two_sub_tomitaH_injective M Ω hΩ_cyc hΩ_sep ?_
     change ((2 : ℝ) • (1 : K →L[ℂ] K) - H) (H.spectralPVM.proj Z2 hZ2_m u) =
       ((2 : ℝ) • (1 : K →L[ℂ] K) - H) (0 : K); rw [map_zero]; exact congr($hmul u)
   filter_upwards [(H.spectralPVM.proj_eq_zero_iff_compl_mem_ae Z0 hZ0_m).mp hZ0_zero,
     (H.spectralPVM.proj_eq_zero_iff_compl_mem_ae Z2 hZ2_m).mp hZ2_zero] with z h0 h2
-  have ⟨_, hge0, hle2⟩ := tomitaH_spectrum_complex_bounds M Ω hΩ_cyc hΩ_sep z.2
+  have ⟨_, hge0, hle2⟩ := tomitaH_spectrum_complex_bounds M Ω hΩ_cyc hΩ_sep z.property
   exact ⟨lt_of_le_of_ne hge0 (Ne.symm h0), lt_of_le_of_ne hle2 h2⟩
 private def tomitaCutoffSet (n : ℕ) : Set (spectrum ℂ (tomitaH M Ω hΩ_cyc hΩ_sep)) :=
-  {z | (1 : ℝ) / (n + 1 : ℝ) ≤ z.1.re ∧ z.1.re ≤ 2 - (1 : ℝ) / (n + 1 : ℝ)}
+  {z | (1 : ℝ) / (n + 1 : ℝ) ≤ z.val.re ∧ z.val.re ≤ 2 - (1 : ℝ) / (n + 1 : ℝ)}
 private lemma measurableSet_cutoff (n : ℕ) :
     MeasurableSet (tomitaCutoffSet M Ω hΩ_cyc hΩ_sep n) :=
   (measurableSet_le measurable_const (tomitaH_re_measurable M Ω hΩ_cyc hΩ_sep)).inter
@@ -215,13 +214,14 @@ private lemma tomitaSpecProj_tendsto_self (v : K) :
   have hlim : Tendsto (fun n : ℕ ↦ H.spectralPVM.integral
       (BoundedBorelFunction.indicator (I n) (measurableSet_cutoff M Ω hΩ_cyc hΩ_sep n) 1) v)
       atTop (𝓝 (H.spectralPVM.integral 1 v)) := by
-    refine H.spectralPVM.tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
+    refine H.spectralPVM.tendsto_integral_apply_filter_of_dominated_convergence (M := 1) v
       (Eventually.of_forall fun n ↦ Eventually.of_forall fun z ↦ by
-        rw [BoundedBorelFunction.indicator_apply]; by_cases hz : z ∈ I n <;> simp [hz]) ?_ v
-    filter_upwards [tomitaH_proj_endpoints_zero M Ω hΩ_cyc hΩ_sep] with z ⟨hz0, hz2⟩
+        rw [BoundedBorelFunction.indicator_apply]; by_cases hz : z ∈ I n <;> simp [hz]) ?_
+    filter_upwards [H.spectralPVM.ae_diag_of_ae v
+      (tomitaH_proj_endpoints_zero M Ω hΩ_cyc hΩ_sep)] with z ⟨hz0, hz2⟩
     obtain ⟨N, hN⟩ := exists_nat_one_div_lt (lt_min hz0 (sub_pos.mpr hz2))
     refine tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ ?_
-    have hlt : (1 : ℝ) / (n + 1 : ℝ) < min z.1.re (2 - z.1.re) :=
+    have hlt : (1 : ℝ) / (n + 1 : ℝ) < min z.val.re (2 - z.val.re) :=
       (one_div_le_one_div_of_le (by positivity)
         (by exact_mod_cast Nat.add_le_add_right hn 1)).trans_lt hN
     rw [BoundedBorelFunction.indicator_apply, Set.indicator_of_mem
@@ -747,51 +747,8 @@ private lemma borelCalculus_exp_eq {T : K →L[ℂ] K} [IsStarNormal T]
     (e_sym : BoundedBorelFunction (spectrum ℂ T))
     (he : ∀ z : spectrum ℂ T, e_sym z = Complex.exp (w * a_sym z)) :
     exp (w • T.borelCalculus a_sym) = T.borelCalculus e_sym := by
-  refine tendsto_nhds_unique
-    (exp_series_hasSum_exp' (𝕂 := ℂ) (w • T.borelCalculus a_sym)).tendsto_sum_nat ?_
-  rw [Metric.tendsto_nhds]; intro ε hε
-  let M : ℝ := ‖w‖ * ‖a_sym‖; have hsum_M := Real.summable_pow_div_factorial M
-  have htail : Tendsto (fun N : ℕ ↦ ∑' k : ℕ, M ^ (k + N) / ((k + N).factorial : ℝ))
-      atTop (𝓝 0) := by
-    have hsub := (hsum_M.hasSum.tendsto_sum_nat).const_sub (∑' k : ℕ, M ^ k / (k.factorial : ℝ))
-    simp only [sub_self] at hsub
-    exact hsub.congr fun N ↦ by linarith [(hsum_M.sum_add_tsum_nat_add N).symm]
-  filter_upwards [(Metric.tendsto_nhds.mp htail) ε hε] with N hN
-  rw [dist_zero_right, Real.norm_of_nonneg (tsum_nonneg fun _ ↦ by positivity)] at hN
-  let p_N : BoundedBorelFunction (spectrum ℂ T) :=
-    ∑ k ∈ Finset.range N, (k.factorial : ℂ)⁻¹ • (w • a_sym) ^ k
-  rw [dist_eq_norm, show ∑ k ∈ Finset.range N, (k.factorial : ℂ)⁻¹ • (w • T.borelCalculus a_sym) ^ k
-      = T.borelCalculus p_N by
-        dsimp only [p_N]; rw [map_sum]
-        exact Finset.sum_congr rfl fun k _ ↦ by rw [map_smul, map_pow, map_smul],
-    ← map_sub T.borelCalculus]
-  refine (T.norm_borelCalculus_le (tsum_nonneg fun _ ↦ by positivity) fun z ↦ ?_).trans_lt hN
-  rw [BoundedBorelFunction.sub_apply, norm_sub_rev, he z]
-  have hpz : p_N z = ∑ k ∈ Finset.range N, (w * a_sym z) ^ k / (k.factorial : ℂ) := by
-    dsimp only [p_N]
-    have hev (f : Finset ℕ) (g : ℕ → BoundedBorelFunction (spectrum ℂ T)) :
-        (∑ k ∈ f, g k) z = ∑ k ∈ f, g k z := by
-      classical
-      induction f using Finset.induction with
-      | empty => rfl | insert a s ha ih => simp [Finset.sum_insert ha, ih]
-    rw [hev]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hpow (m : ℕ) : ((w • a_sym) ^ m) z = (w * a_sym z) ^ m := by
-      induction m with | zero => rfl | succ m ih =>
-        rw [pow_succ, pow_succ, BoundedBorelFunction.mul_apply, ih, BoundedBorelFunction.smul_apply]
-    rw [BoundedBorelFunction.smul_apply, hpow, div_eq_inv_mul]
-  rw [hpz, Complex.exp_eq_exp_ℂ, exp_eq_tsum_div,
-    show (∑' k : ℕ, (w * a_sym z) ^ k / (k.factorial : ℂ)) -
-      (∑ k ∈ Finset.range N, (w * a_sym z) ^ k / (k.factorial : ℂ)) =
-      ∑' k : ℕ, (w * a_sym z) ^ (k + N) / ((k + N).factorial : ℂ) by
-        rw [← (expSeries_div_hasSum_exp (w * a_sym z)).summable.sum_add_tsum_nat_add N]; ring]
-  have hterm (k : ℕ) : ‖(w * a_sym z) ^ (k + N) / ((k + N).factorial : ℂ)‖ ≤
-      M ^ (k + N) / ((k + N).factorial : ℝ) := by
-    rw [norm_div, norm_pow, Complex.norm_natCast]
-    exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) ((norm_mul _ _).le.trans
-      (mul_le_mul_of_nonneg_left (a_sym.norm_coe_le_norm z) (norm_nonneg w))) _) (by positivity)
-  have hs_tail := (summable_nat_add_iff N).mpr hsum_M
-  have hs_nz := hs_tail.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm
-  exact (norm_tsum_le_tsum_norm hs_nz).trans (hs_nz.tsum_le_tsum hterm hs_tail)
+  rw [← map_smul T.borelCalculus, ← T.borelCalculus_exp]
+  congr 1; ext z; rw [BoundedBorelFunction.exp_apply, smul_apply, smul_eq_mul, he z]
 private lemma nonneg_sq_eq_imp_eq {S₁ S₂ : K →L[ℂ] K} (h1 : 0 ≤ S₁) (h2 : 0 ≤ S₂)
     (hsq : S₁ * S₁ = S₂ * S₂) : S₁ = S₂ := by
   have hsqrt {S : K →L[ℂ] K} (hS : 0 ≤ S) : cfc Real.sqrt (S * S) = S := by
@@ -873,26 +830,24 @@ private lemma tomitaR_eq_borelCalculus :
   let f_sym : BoundedBorelFunction (spectrum ℂ H) := BoundedBorelFunction.ofContinuousMap
     (ContinuousMap.restrict (spectrum ℂ H)
       ⟨fun z : ℂ ↦ (Real.sqrt (z.re * (2 - z.re)) : ℂ), by fun_prop⟩)
-  let id_sym : BoundedBorelFunction (spectrum ℂ H) := BoundedBorelFunction.ofContinuousMap
-    (ContinuousMap.restrict (spectrum ℂ H) (ContinuousMap.id ℂ))
   have hsq_f : H.borelCalculus f_sym * H.borelCalculus f_sym = H * ((2 : ℝ) • 1 - H) := by
     rw [show H * ((2 : ℝ) • (1 : K →L[ℂ] K) - H) =
-          H.borelCalculus (id_sym * ((2 : ℂ) • 1 - id_sym)) by
+          H.borelCalculus (H.spectrumId * ((2 : ℂ) • 1 - H.spectrumId)) by
         rw [map_mul H.borelCalculus, map_sub H.borelCalculus, map_smul H.borelCalculus,
-          map_one H.borelCalculus, H.borelCalculus_restrict_id]; rfl, ← map_mul H.borelCalculus]
-    congr 1; ext z; have ⟨him, h0, h2⟩ := tomitaH_spectrum_complex_bounds M Ω hΩ_cyc hΩ_sep z.2
-    simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.sub_apply,
-      BoundedBorelFunction.smul_apply, BoundedBorelFunction.one_apply,
-      BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-      ContinuousMap.coe_mk, ContinuousMap.id_apply, f_sym, id_sym, ← Complex.ofReal_mul,
+          map_one H.borelCalculus, H.borelCalculus_spectrumId]; rfl, ← map_mul H.borelCalculus]
+    congr 1; ext z; have ⟨him, h0, h2⟩ :=
+        tomitaH_spectrum_complex_bounds M Ω hΩ_cyc hΩ_sep z.property
+    simp only [mul_apply, sub_apply, smul_apply, one_apply, smul_eq_mul,
+      ContinuousLinearMap.spectrumId_apply, BoundedBorelFunction.ofContinuousMap_apply,
+      ContinuousMap.restrict_apply, ContinuousMap.coe_mk, f_sym, ← Complex.ofReal_mul,
       Real.mul_self_sqrt (mul_nonneg h0 (sub_nonneg.mpr h2)), mul_one]
-    push_cast; rw [(Complex.ext rfl (by simp [him]) : (z.1.re : ℂ) = z.1)]
+    push_cast; rw [(Complex.ext rfl (by simp [him]) : (z.val.re : ℂ) = z.val)]
   have hf_nn : 0 ≤ H.borelCalculus f_sym := by
     let q_sym : BoundedBorelFunction (spectrum ℂ H) := BoundedBorelFunction.ofContinuousMap
       (ContinuousMap.restrict (spectrum ℂ H)
         ⟨fun z : ℂ ↦ (Real.sqrt (Real.sqrt (z.re * (2 - z.re))) : ℂ), by fun_prop⟩)
     rw [show f_sym = star q_sym * q_sym by
-      ext z; simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.star_apply,
+      ext z; simp only [mul_apply, BoundedBorelFunction.star_apply,
         BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
         ContinuousMap.coe_mk, f_sym, q_sym, RCLike.star_def, Complex.conj_ofReal,
         ← Complex.ofReal_mul, Real.mul_self_sqrt (Real.sqrt_nonneg _)],
@@ -902,14 +857,15 @@ private lemma tomitaR_eq_borelCalculus :
 private lemma tomitaCutoff_bounds (n : ℕ)
     {z : spectrum ℂ (tomitaH M Ω hΩ_cyc hΩ_sep)} (hz : z ∈ tomitaCutoffSet M Ω hΩ_cyc hΩ_sep n) :
     let c_n : ℝ := (1 : ℝ) / (n + 1 : ℝ)
-    0 < z.1.re ∧ 0 < 2 - z.1.re ∧ c_n / 2 ≤ (2 - z.1.re) / z.1.re ∧
-      (2 - z.1.re) / z.1.re ≤ 2 / c_n ∧
-      |Real.log ((2 - z.1.re) / z.1.re)| ≤ |Real.log (c_n / 2)| + |Real.log (2 / c_n)| := by
+    0 < z.val.re ∧ 0 < 2 - z.val.re ∧ c_n / 2 ≤ (2 - z.val.re) / z.val.re ∧
+      (2 - z.val.re) / z.val.re ≤ 2 / c_n ∧
+      |Real.log ((2 - z.val.re) / z.val.re)| ≤ |Real.log (c_n / 2)| + |Real.log (2 / c_n)| := by
   have hc : (0 : ℝ) < (1 : ℝ) / (n + 1 : ℝ) := by positivity
-  have h1 : 0 < z.1.re := lt_of_lt_of_le hc hz.1; have h2 : 0 < 2 - z.1.re := by linarith [hz.2, hc]
-  have hlo := div_le_div₀ h2.le (by linarith [hz.2] : ((1 : ℝ) / (n + 1 : ℝ)) ≤ 2 - z.1.re) h1
-    (by linarith [hz.2, hc] : z.1.re ≤ 2)
-  have hhi := div_le_div₀ zero_le_two (by linarith [hz.1, hc] : 2 - z.1.re ≤ 2) hc hz.1
+  have h1 : 0 < z.val.re := lt_of_lt_of_le hc hz.1; have h2 : 0 < 2 - z.val.re := by
+      linarith [hz.2, hc]
+  have hlo := div_le_div₀ h2.le (by linarith [hz.2] : ((1 : ℝ) / (n + 1 : ℝ)) ≤ 2 - z.val.re) h1
+    (by linarith [hz.2, hc] : z.val.re ≤ 2)
+  have hhi := div_le_div₀ zero_le_two (by linarith [hz.1, hc] : 2 - z.val.re ≤ 2) hc hz.1
   refine ⟨h1, h2, hlo, hhi, abs_le.mpr ⟨?_, ?_⟩⟩ <;>
     linarith [Real.log_le_log (by positivity) hlo, Real.log_le_log (by positivity) hhi,
       neg_abs_le (Real.log (((1 : ℝ) / (n + 1 : ℝ)) / 2)),
@@ -922,7 +878,7 @@ private def tomitaCutoffLogSym (n : ℕ) :
   let c_n : ℝ := (1 : ℝ) / (n + 1 : ℝ); have hre := tomitaH_re_measurable M Ω hΩ_cyc hΩ_sep
   exact BoundedBorelFunction.ofFunction
     (fun z ↦ if z ∈ tomitaCutoffSet M Ω hΩ_cyc hΩ_sep n then
-      (Real.log ((2 - z.1.re) / z.1.re) : ℂ) else 0)
+      (Real.log ((2 - z.val.re) / z.val.re) : ℂ) else 0)
     (Measurable.ite (measurableSet_cutoff M Ω hΩ_cyc hΩ_sep n)
       (Complex.continuous_ofReal.measurable.comp
         (Real.measurable_log.comp ((measurable_const.sub hre).div hre))) measurable_const)
@@ -940,7 +896,7 @@ private def tomitaCutoffExpSym (n : ℕ) (η : ℝ) :
   let c_n : ℝ := (1 : ℝ) / (n + 1 : ℝ); have hre := tomitaH_re_measurable M Ω hΩ_cyc hΩ_sep
   exact BoundedBorelFunction.ofFunction
     (fun z ↦ if z ∈ tomitaCutoffSet M Ω hΩ_cyc hΩ_sep n then
-      (Real.exp (η * Real.log ((2 - z.1.re) / z.1.re)) : ℂ) else 1)
+      (Real.exp (η * Real.log ((2 - z.val.re) / z.val.re)) : ℂ) else 1)
     (Measurable.ite (measurableSet_cutoff M Ω hΩ_cyc hΩ_sep n)
       (Complex.continuous_ofReal.measurable.comp (Real.continuous_exp.measurable.comp
         (measurable_const.mul (Real.measurable_log.comp ((measurable_const.sub hre).div hre)))))
@@ -967,7 +923,7 @@ private def tomitaCutoffRinvSym (n : ℕ) :
   have hre := tomitaH_re_measurable M Ω hΩ_cyc hΩ_sep
   exact BoundedBorelFunction.ofFunction
     (fun z ↦ if z ∈ tomitaCutoffSet M Ω hΩ_cyc hΩ_sep n then
-      (((Real.sqrt (z.1.re * (2 - z.1.re)))⁻¹ : ℝ) : ℂ) else 0)
+      (((Real.sqrt (z.val.re * (2 - z.val.re)))⁻¹ : ℝ) : ℂ) else 0)
     (Measurable.ite (measurableSet_cutoff M Ω hΩ_cyc hΩ_sep n)
       (Complex.continuous_ofReal.measurable.comp (Measurable.inv
         (Real.continuous_sqrt.measurable.comp (hre.mul (measurable_const.sub hre)))))
@@ -1005,8 +961,8 @@ private lemma tomitaCutoff_sa_comm (n : ℕ) :
 private lemma tomitaCutoffRinv_mul_borel (n : ℕ) (η : ℝ)
     (g : BoundedBorelFunction (spectrum ℂ (tomitaH M Ω hΩ_cyc hΩ_sep)))
     (hg : ∀ z ∈ tomitaCutoffSet M Ω hΩ_cyc hΩ_sep n,
-      (((Real.sqrt (z.1.re * (2 - z.1.re)))⁻¹ : ℝ) : ℂ) * g z =
-        (Real.exp (η * Real.log ((2 - z.1.re) / z.1.re)) : ℂ)) :
+      (((Real.sqrt (z.val.re * (2 - z.val.re)))⁻¹ : ℝ) : ℂ) * g z =
+        (Real.exp (η * Real.log ((2 - z.val.re) / z.val.re)) : ℂ)) :
     tomitaCutoffRinv M Ω hΩ_cyc hΩ_sep n * (tomitaH M Ω hΩ_cyc hΩ_sep).borelCalculus g =
       exp ((η : ℂ) • tomitaCutoffLog M Ω hΩ_cyc hΩ_sep n) * tomitaCutoffProj M Ω hΩ_cyc hΩ_sep n ∧
     (tomitaH M Ω hΩ_cyc hΩ_sep).borelCalculus g * tomitaCutoffRinv M Ω hΩ_cyc hΩ_sep n =
@@ -1020,10 +976,10 @@ private lemma tomitaCutoffRinv_mul_borel (n : ℕ) (η : ℝ)
     rw [tomitaCutoff_exp_real, tomitaCutoffProj, ← H.borelCalculus_indicator, tomitaCutoffRinv,
       ← map_mul H.borelCalculus, ← map_mul H.borelCalculus]
     congr 1; ext z
-    simp only [BoundedBorelFunction.mul_apply, tomitaCutoffRinvSym, tomitaCutoffExpSym,
+    simp only [mul_apply, tomitaCutoffRinvSym, tomitaCutoffExpSym,
       BoundedBorelFunction.ofFunction_apply, BoundedBorelFunction.indicator_apply]
     by_cases hz : z ∈ I_n
-    · simp only [hz, ↓reduceIte, Set.indicator_of_mem, BoundedBorelFunction.one_apply, mul_one, I_n]
+    · simp only [hz, ↓reduceIte, Set.indicator_of_mem, one_apply, mul_one, I_n]
       exact hg z hz
     · simp only [hz, ↓reduceIte, zero_mul, Set.indicator_of_notMem, not_false_eq_true, mul_zero,
         I_n]
@@ -1042,13 +998,11 @@ private lemma tomitaCutoffRinv_eqs (n : ℕ) :
     ((2 : ℝ) • (1 : K →L[ℂ] K) - tomitaH M Ω hΩ_cyc hΩ_sep) * R_inv =
       E_n * exp ((1 / 2 : ℂ) • A_n) := by
   let H := tomitaH M Ω hΩ_cyc hΩ_sep
-  let id_sym : BoundedBorelFunction (spectrum ℂ H) := BoundedBorelFunction.ofContinuousMap
-    (ContinuousMap.restrict (spectrum ℂ H) (ContinuousMap.id ℂ))
   let R_sym : BoundedBorelFunction (spectrum ℂ H) := BoundedBorelFunction.ofContinuousMap
     (ContinuousMap.restrict (spectrum ℂ H)
       ⟨fun z : ℂ ↦ (Real.sqrt (z.re * (2 - z.re)) : ℂ), by fun_prop⟩)
-  have hzr (z : spectrum ℂ H) : z.1 = (z.1.re : ℂ) :=
-    Complex.ext rfl (by simp [(tomitaH_spectrum_complex_bounds M Ω hΩ_cyc hΩ_sep z.2).1])
+  have hzr (z : spectrum ℂ H) : z.val = (z.val.re : ℂ) :=
+    Complex.ext rfl (by simp [(tomitaH_spectrum_complex_bounds M Ω hΩ_cyc hΩ_sep z.property).1])
   have hR := tomitaCutoffRinv_mul_borel M Ω hΩ_cyc hΩ_sep n 0 R_sym fun z hz ↦ by
     have ⟨h1, h2, _⟩ := tomitaCutoff_bounds M Ω hΩ_cyc hΩ_sep n hz
     simp only [R_sym, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
@@ -1056,27 +1010,25 @@ private lemma tomitaCutoffRinv_eqs (n : ℕ) :
     rw [← Complex.ofReal_mul, inv_mul_cancel₀ (Real.sqrt_pos.mpr (mul_pos h1 h2)).ne',
       Complex.ofReal_one]
   rw [← tomitaR_eq_borelCalculus, Complex.ofReal_zero, zero_smul, exp_zero, one_mul, mul_one] at hR
-  have hH := tomitaCutoffRinv_mul_borel M Ω hΩ_cyc hΩ_sep n (-1 / 2) id_sym fun z hz ↦ by
+  have hH := tomitaCutoffRinv_mul_borel M Ω hΩ_cyc hΩ_sep n (-1 / 2) H.spectrumId fun z hz ↦ by
     have ⟨h1, h2, _⟩ := tomitaCutoff_bounds M Ω hΩ_cyc hΩ_sep n hz
-    simp only [id_sym, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-      ContinuousMap.id_apply]
-    rw [show (((Real.sqrt (z.1.re * (2 - z.1.re)))⁻¹ : ℝ) : ℂ) * z.1 =
-        (((Real.sqrt (z.1.re * (2 - z.1.re)))⁻¹ * z.1.re : ℝ) : ℂ) by
+    simp only [ContinuousLinearMap.spectrumId_apply]
+    rw [show (((Real.sqrt (z.val.re * (2 - z.val.re)))⁻¹ : ℝ) : ℂ) * z.val =
+        (((Real.sqrt (z.val.re * (2 - z.val.re)))⁻¹ * z.val.re : ℝ) : ℂ) by
           rw [Complex.ofReal_mul]; exact congrArg (_ * ·) (hzr z),
       (real_sqrt_inv_mul_eq_exp_half_log h1 h2).1]
-  rw [H.borelCalculus_restrict_id, show ((-1 / 2 : ℝ) : ℂ) = (-1 / 2 : ℂ) by push_cast; rfl] at hH
-  have h2H := tomitaCutoffRinv_mul_borel M Ω hΩ_cyc hΩ_sep n (1 / 2) ((2 : ℂ) • 1 - id_sym)
+  rw [H.borelCalculus_spectrumId, show ((-1 / 2 : ℝ) : ℂ) = (-1 / 2 : ℂ) by push_cast; rfl] at hH
+  have h2H := tomitaCutoffRinv_mul_borel M Ω hΩ_cyc hΩ_sep n (1 / 2) ((2 : ℂ) • 1 - H.spectrumId)
     fun z hz ↦ by
       have ⟨h1, h2, _⟩ := tomitaCutoff_bounds M Ω hΩ_cyc hΩ_sep n hz
-      simp only [BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-        BoundedBorelFunction.one_apply, id_sym, BoundedBorelFunction.ofContinuousMap_apply,
-        ContinuousMap.restrict_apply, ContinuousMap.id_apply, mul_one]
-      rw [show (2 : ℂ) - z.1 = ((2 - z.1.re : ℝ) : ℂ) by
+      simp only [sub_apply, smul_apply, one_apply, smul_eq_mul,
+        ContinuousLinearMap.spectrumId_apply, mul_one]
+      rw [show (2 : ℂ) - z.val = ((2 - z.val.re : ℝ) : ℂ) by
           rw [congrArg ((2 : ℂ) - ·) (hzr z)]; push_cast; ring,
         ← Complex.ofReal_mul, (real_sqrt_inv_mul_eq_exp_half_log h1 h2).2]
-  rw [show H.borelCalculus ((2 : ℂ) • 1 - id_sym) = (2 : ℝ) • (1 : K →L[ℂ] K) - H by
+  rw [show H.borelCalculus ((2 : ℂ) • 1 - H.spectrumId) = (2 : ℝ) • (1 : K →L[ℂ] K) - H by
         rw [map_sub H.borelCalculus, map_smul H.borelCalculus, map_one H.borelCalculus,
-          H.borelCalculus_restrict_id]; rfl,
+          H.borelCalculus_spectrumId]; rfl,
       show ((1 / 2 : ℝ) : ℂ) = (1 / 2 : ℂ) by push_cast; rfl] at h2H
   exact ⟨hR.1, hR.2, hH.1, hH.2, h2H.1, h2H.2⟩
 private lemma tomitaCutoff_exp_it (n : ℕ) (τ : ℝ) :
@@ -1108,7 +1060,7 @@ private lemma tomitaCutoff_exp_it (n : ℕ) (τ : ℝ) :
   rw [he, tomitaCutoffProj, tomitaDeltaPow, ← H.borelCalculus_indicator, ← map_mul H.borelCalculus,
     ← map_mul H.borelCalculus]
   congr 1; ext z
-  simp only [BoundedBorelFunction.mul_apply, u_sym, BoundedBorelFunction.ofFunction_apply,
+  simp only [mul_apply, u_sym, BoundedBorelFunction.ofFunction_apply,
     BoundedBorelFunction.indicator_apply]
   by_cases hz : z ∈ I_n <;> simp [hz, I_n]
 private lemma tomitaCutoff_exp_decay (n : ℕ) :
@@ -1132,7 +1084,7 @@ private lemma tomitaCutoff_exp_decay (n : ℕ) :
       · rw [← Complex.ofReal_mul, ← Complex.ofReal_exp, Complex.norm_real,
           Real.norm_of_nonneg (Real.exp_pos _).le]
         exact Real.exp_le_one_iff.mpr
-          (by nlinarith [Real.exp_pos (1 * Real.log ((2 - z.1.re) / z.1.re))])
+          (by nlinarith [Real.exp_pos (1 * Real.log ((2 - z.val.re) / z.val.re))])
       · rw [mul_one, ← Complex.ofReal_exp, Complex.norm_real,
           Real.norm_of_nonneg (Real.exp_pos _).le]; exact Real.exp_le_one_iff.mpr (by nlinarith)⟩
   rw [borelCalculus_exp_eq _ ((-t * α : ℝ) : ℂ) e_sym fun _ ↦

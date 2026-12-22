@@ -69,6 +69,11 @@ This module develops classical multiplicative vertex labelings of undirected sim
   `SimpleGraph.cyclePrimeLabeling`, `SimpleGraph.wheelCoprimeLabeling`,
   `SimpleGraph.wheelGraphThreeIsoTopFinFour`, `SimpleGraph.twoColoringCoprimeLabeling`,
   `SimpleGraph.bipartiteCoprimeLabeling`, `SimpleGraph.hypercubeCoprimeLabeling`.
+
+## References
+
+* Anushka Tonapi, Dana Paquin, *On Coprime-Preserving Transformations and Dynamic Coprime
+  Labeling*, arXiv:2603.22552 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

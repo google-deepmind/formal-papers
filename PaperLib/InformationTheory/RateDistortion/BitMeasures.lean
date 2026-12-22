@@ -6,6 +6,7 @@ public import PaperLib.InformationTheory.Entropy.Conditional
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.InformationTheory.KullbackLeibler.Projection
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.ProbabilityMassFunction.Finite
 
 /-!
@@ -20,13 +21,17 @@ with mixture convexity of `bitMutualInfo` under common marginals and finite-part
 
 - `InformationTheory.bitMutualInfo`, `InformationTheory.bitMutualInfo_def`,
   `InformationTheory.bitMutualInfoRV`, `InformationTheory.bitMutualInfoRV_def`,
-  `InformationTheory.bitMutualInfo_zero`, `InformationTheory.bitMutualInfo_prod`,
+  `InformationTheory.bitMutualInfo_zero`, `InformationTheory.bitMutualInfoRV_zero`,
+  `InformationTheory.bitMutualInfo_prod`,
   `InformationTheory.bitMutualInfo_eq_zero_iff`, `InformationTheory.bitMutualInfo_swap`,
   `InformationTheory.bitMutualInfoRV_comm`,
+  `InformationTheory.bitMutualInfoRV_const_left`,
+  `InformationTheory.bitMutualInfoRV_const_right`,
   `InformationTheory.bitMutualInfoRV_eq_zero_iff_indepFun`,
   `InformationTheory.bitMutualInfo_map_prodMap_le`, `InformationTheory.bitMutualInfoRV_comp_le`,
   `InformationTheory.bitMutualInfoRV_ne_top_of_fintype`,
   `InformationTheory.bitMutualInfo_channelJointPMF`,
+  `InformationTheory.toReal_bitMutualInfo`, `InformationTheory.toReal_bitMutualInfoRV`,
   `InformationTheory.toReal_bitMutualInfoRV_eq_sub`,
   `InformationTheory.klDiv_eq_sum_restrict`,
   `InformationTheory.bitMutualInfo_smul_add_smul_le`.
@@ -38,7 +43,20 @@ with mixture convexity of `bitMutualInfo` under common marginals and finite-part
   `InformationTheory.bitCondEntropyRV_ne_top`, `InformationTheory.bitCondEntropyRV_comp_self`,
   `InformationTheory.bitCondEntropyRV_eq_bitEntropyRV_of_indepFun`,
   `InformationTheory.bitCondMutualInfoRV`, `InformationTheory.bitCondMutualInfoRV_def`,
-  `InformationTheory.bitCondMutualInfoRV_comm`.
+  `InformationTheory.bitCondMutualInfoRV_zero`,
+  `InformationTheory.bitCondMutualInfoRV_comm_of_aemeasurable`,
+  `InformationTheory.bitCondMutualInfoRV_comm`,
+  `InformationTheory.bitCondMutualInfoRV_const_left`,
+  `InformationTheory.bitCondMutualInfoRV_const_right`,
+  `InformationTheory.bitCondMutualInfoRV_ne_top`,
+  `InformationTheory.toReal_bitCondMutualInfoRV`,
+  `InformationTheory.toReal_bitCondMutualInfoRV_eq_div`.
+
+## References
+
+* Jiakun Liu, H. Vincent Poor, Iickho Song, Wenyi Zhang, *A Rate-Distortion Analysis for
+  Composite Sources Under Subsource-Dependent Fidelity Criteria*, arXiv:2405.11818 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,6 +102,12 @@ lemma bitMutualInfoRV_def (X : Ω → α) (Y : Ω → β) (P : Measure Ω) :
 theorem bitMutualInfo_zero : bitMutualInfo (0 : Measure (α × β)) = 0 := by
   simp [bitMutualInfo_def]
 
+/-- `bitMutualInfoRV` of the zero measure is zero. -/
+@[simp, grind =]
+theorem bitMutualInfoRV_zero (X : Ω → α) (Y : Ω → β) :
+    bitMutualInfoRV X Y (0 : Measure Ω) = 0 := by
+  simp [bitMutualInfoRV_def]
+
 /-- `bitMutualInfo` of an independent product of probability measures vanishes. -/
 @[simp, grind =]
 theorem bitMutualInfo_prod (μ : Measure α) (ν : Measure β) [IsProbabilityMeasure μ]
@@ -116,6 +140,20 @@ theorem bitMutualInfoRV_eq_zero_iff_indepFun {X : Ω → α} {Y : Ω → β} {P 
     bitMutualInfoRV X Y P = 0 ↔ X ⟂ᵢ[P] Y := by
   rw [bitMutualInfoRV_def, bitMutualInfo_def, ← mutualInfoRV_def, ENNReal.div_eq_zero_iff]
   simp [mutualInfoRV_eq_zero_iff_indepFun hX hY]
+
+/-- `bitMutualInfoRV` of a constant random variable on the left vanishes. -/
+@[simp]
+theorem bitMutualInfoRV_const_left (c : α) {Y : Ω → β} {P : Measure Ω}
+    [IsProbabilityMeasure P] (hY : AEMeasurable Y P) :
+    bitMutualInfoRV (fun _ : Ω ↦ c) Y P = 0 :=
+  (bitMutualInfoRV_eq_zero_iff_indepFun aemeasurable_const hY).2 (indepFun_const_left c Y)
+
+/-- `bitMutualInfoRV` of a constant random variable on the right vanishes. -/
+@[simp]
+theorem bitMutualInfoRV_const_right {X : Ω → α} (c : β) {P : Measure Ω}
+    [IsProbabilityMeasure P] (hX : AEMeasurable X P) :
+    bitMutualInfoRV X (fun _ : Ω ↦ c) P = 0 :=
+  (bitMutualInfoRV_eq_zero_iff_indepFun hX aemeasurable_const).2 (indepFun_const_right X c)
 
 /-- Two-sided data processing inequality for `bitMutualInfo` under product measurable maps. -/
 theorem bitMutualInfo_map_prodMap_le (ρ : Measure (α × β)) [IsProbabilityMeasure ρ]
@@ -151,15 +189,24 @@ theorem bitMutualInfo_channelJointPMF [Fintype α] [MeasurableSingletonClass α]
     ENNReal.ofReal_div_of_pos log_two_pos,
     ENNReal.ofReal_toReal (mutualInfo_ne_top_of_fintype _)]
 
+/-- Real-valued bridge `(bitMutualInfo ρ).toReal = (mutualInfo ρ).toReal / Real.log 2`. -/
+theorem toReal_bitMutualInfo (ρ : Measure (α × β)) :
+    (bitMutualInfo ρ).toReal = (mutualInfo ρ).toReal / Real.log 2 := by
+  rw [bitMutualInfo_def, ENNReal.toReal_div, ENNReal.toReal_ofReal log_two_pos.le]
+
+/-- Real-valued bridge `(bitMutualInfoRV X Y P).toReal = (mutualInfoRV X Y P).toReal / Real.log 2`.
+-/
+theorem toReal_bitMutualInfoRV (X : Ω → α) (Y : Ω → β) (P : Measure Ω) :
+    (bitMutualInfoRV X Y P).toReal = (mutualInfoRV X Y P).toReal / Real.log 2 := by
+  rw [bitMutualInfoRV_def, toReal_bitMutualInfo, mutualInfoRV_def]
+
 /-- Real-valued entropy-reduction identity for `bitMutualInfoRV` on finite singleton spaces. -/
 theorem toReal_bitMutualInfoRV_eq_sub [Fintype α] [MeasurableSingletonClass α]
     [Fintype β] [MeasurableSingletonClass β] {X : Ω → α} {Y : Ω → β} {P : Measure Ω}
     [IsProbabilityMeasure P] (hX : AEMeasurable X P) (hY : AEMeasurable Y P) :
     (bitMutualInfoRV X Y P).toReal =
       (shannonEntropyRVReal X P - condEntropyRVReal X Y P) / Real.log 2 := by
-  rw [bitMutualInfoRV_def, bitMutualInfo_def, ENNReal.toReal_div,
-    ENNReal.toReal_ofReal log_two_pos.le,
-    ← mutualInfoRV_def, toReal_mutualInfoRV_eq_sub_condEntropyRVReal hX hY]
+  rw [toReal_bitMutualInfoRV, toReal_mutualInfoRV_eq_sub_condEntropyRVReal hX hY]
 
 end BitMutualInfo
 
@@ -528,6 +575,31 @@ lemma bitCondMutualInfoRV_def (X : Ω → α) (Y : Ω → β) (Z : Ω → γ) (P
     bitCondMutualInfoRV X Y Z P =
       ∑ z : γ, P (Z ⁻¹' {z}) * bitMutualInfoRV X Y (P[|Z ⁻¹' {z}]) := by rfl
 
+/-- `bitCondMutualInfoRV` under the zero measure vanishes. -/
+@[simp, grind =]
+theorem bitCondMutualInfoRV_zero (X : Ω → α) (Y : Ω → β) (Z : Ω → γ) :
+    bitCondMutualInfoRV X Y Z (0 : Measure Ω) = 0 := by
+  simp [bitCondMutualInfoRV_def]
+
+private lemma aemeasurable_cond {P : Measure Ω} {s : Set Ω} {f : Ω → α}
+    (hf : AEMeasurable f P) : AEMeasurable f (P[|s]) :=
+  (hf.mono_measure Measure.restrict_le_self).smul_measure _
+
+/-- Symmetry of `bitCondMutualInfoRV` in its first two a.e.-measurable arguments for any
+measure `P`. -/
+theorem bitCondMutualInfoRV_comm_of_aemeasurable {X : Ω → α} {Y : Ω → β} {Z : Ω → γ}
+    {P : Measure Ω} (hX : AEMeasurable X P) (hY : AEMeasurable Y P) :
+    bitCondMutualInfoRV X Y Z P = bitCondMutualInfoRV Y X Z P := by
+  rw [bitCondMutualInfoRV_def, bitCondMutualInfoRV_def]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rcases eq_or_ne (P (Z ⁻¹' {z})) 0 with hz | hz
+  · simp [hz]
+  · rcases eq_or_ne (P (Z ⁻¹' {z})) ∞ with htop | htop
+    · have hcond0 : P[|Z ⁻¹' {z}] = 0 := by simp [ProbabilityTheory.cond, htop]
+      simp [hcond0]
+    · have : IsProbabilityMeasure (P[|Z ⁻¹' {z}]) := cond_isProbabilityMeasure_of_finite hz htop
+      rw [bitMutualInfoRV_comm (aemeasurable_cond hX) (aemeasurable_cond hY)]
+
 /-- Symmetry of `bitCondMutualInfoRV` in its first two random-variable arguments. -/
 theorem bitCondMutualInfoRV_comm {X : Ω → α} {Y : Ω → β} {Z : Ω → γ}
     {P : Measure Ω} [IsProbabilityMeasure P] (hX : Measurable X) (hY : Measurable Y) :
@@ -538,6 +610,141 @@ theorem bitCondMutualInfoRV_comm {X : Ω → α} {Y : Ω → β} {Z : Ω → γ}
   · simp [hz]
   · have : IsProbabilityMeasure (P[|Z ⁻¹' {z}]) := cond_isProbabilityMeasure hz
     rw [bitMutualInfoRV_comm hX.aemeasurable hY.aemeasurable]
+
+/-- `bitCondMutualInfoRV` with a constant first argument vanishes. -/
+@[simp]
+theorem bitCondMutualInfoRV_const_left (c : α) {Y : Ω → β} {Z : Ω → γ} {P : Measure Ω}
+    (hY : AEMeasurable Y P) :
+    bitCondMutualInfoRV (fun _ : Ω ↦ c) Y Z P = 0 := by
+  rw [bitCondMutualInfoRV_def]
+  refine Finset.sum_eq_zero fun z _ ↦ ?_
+  rcases eq_or_ne (P (Z ⁻¹' {z})) 0 with hz | hz
+  · simp [hz]
+  · rcases eq_or_ne (P (Z ⁻¹' {z})) ∞ with htop | htop
+    · have hcond0 : P[|Z ⁻¹' {z}] = 0 := by simp [ProbabilityTheory.cond, htop]
+      simp [hcond0]
+    · have : IsProbabilityMeasure (P[|Z ⁻¹' {z}]) := cond_isProbabilityMeasure_of_finite hz htop
+      rw [bitMutualInfoRV_const_left c (aemeasurable_cond hY), mul_zero]
+
+/-- `bitCondMutualInfoRV` with a constant second argument vanishes. -/
+@[simp]
+theorem bitCondMutualInfoRV_const_right {X : Ω → α} (c : β) {Z : Ω → γ} {P : Measure Ω}
+    (hX : AEMeasurable X P) :
+    bitCondMutualInfoRV X (fun _ : Ω ↦ c) Z P = 0 := by
+  rw [bitCondMutualInfoRV_comm_of_aemeasurable hX aemeasurable_const,
+    bitCondMutualInfoRV_const_left c hX]
+
+/-- `bitCondMutualInfoRV X Y Z P` is finite whenever `X` and `Y` take values in finite singleton
+spaces and `P` is a finite measure. -/
+theorem bitCondMutualInfoRV_ne_top [Finite α] [MeasurableSingletonClass α]
+    [Finite β] [MeasurableSingletonClass β] (X : Ω → α) (Y : Ω → β) (Z : Ω → γ)
+    (P : Measure Ω) [IsFiniteMeasure P] : bitCondMutualInfoRV X Y Z P ≠ ∞ := by
+  rw [bitCondMutualInfoRV_def, ne_eq, ENNReal.sum_eq_top]
+  rintro ⟨z, -, htop⟩
+  refine ENNReal.mul_ne_top (measure_ne_top P _) ?_ htop
+  exact bitMutualInfoRV_ne_top_of_fintype X Y (P[|Z ⁻¹' {z}])
+
+/-- Fiberwise `.toReal` expansion of `bitCondMutualInfoRV` for finite-valued `X, Y` and finite
+measure `P`. -/
+theorem toReal_bitCondMutualInfoRV [Finite α] [MeasurableSingletonClass α]
+    [Finite β] [MeasurableSingletonClass β] (X : Ω → α) (Y : Ω → β) (Z : Ω → γ)
+    (P : Measure Ω) [IsFiniteMeasure P] :
+    (bitCondMutualInfoRV X Y Z P).toReal =
+      ∑ z : γ, (P (Z ⁻¹' {z})).toReal * (bitMutualInfoRV X Y (P[|Z ⁻¹' {z}])).toReal := by
+  rw [bitCondMutualInfoRV_def, ENNReal.toReal_sum]
+  · refine Finset.sum_congr rfl fun z _ ↦ ENNReal.toReal_mul
+  · intro z _
+    exact ENNReal.mul_ne_top (measure_ne_top P _) (bitMutualInfoRV_ne_top_of_fintype _ _ _)
+
+private lemma condEntropyRVReal_eq_sum_cond [Fintype α] [MeasurableSingletonClass α]
+    [MeasurableSpace γ] [MeasurableSingletonClass γ]
+    {U : Ω → α} {Z : Ω → γ} {P : Measure Ω} [IsFiniteMeasure P]
+    (hU : AEMeasurable U P) (hZ : AEMeasurable Z P) :
+    condEntropyRVReal U Z P =
+      ∑ z : γ, P.real (Z ⁻¹' {z}) * shannonEntropyRVReal U (P[|Z ⁻¹' {z}]) := by
+  let U' := hU.mk U
+  let Z' := hZ.mk Z
+  have hU'_m : Measurable U' := hU.measurable_mk
+  have hZ'_m : Measurable Z' := hZ.measurable_mk
+  have hU'_ae : U =ᵐ[P] U' := hU.ae_eq_mk
+  have hZ'_ae : Z =ᵐ[P] Z' := hZ.ae_eq_mk
+  have hUZ_ae : (fun ω ↦ (U ω, Z ω)) =ᵐ[P] (fun ω ↦ (U' ω, Z' ω)) :=
+    hU'_ae.prodMk hZ'_ae
+  have hce_eq : condEntropyRVReal U Z P = condEntropyRVReal U' Z' P := by
+    rw [condEntropyRVReal_def, condEntropyRVReal_def, Measure.map_congr hUZ_ae]
+  have hsum_eq :
+      (∑ z : γ, P.real (Z ⁻¹' {z}) * shannonEntropyRVReal U (P[|Z ⁻¹' {z}])) =
+      ∑ z : γ, P.real (Z' ⁻¹' {z}) * shannonEntropyRVReal U' (P[|Z' ⁻¹' {z}]) := by
+    refine Finset.sum_congr rfl fun z _ ↦ ?_
+    have hz_ae : Z ⁻¹' {z} =ᵐ[P] Z' ⁻¹' {z} := hZ'_ae.mono fun ω hω ↦ by simp [hω]
+    have hp_eq : P (Z ⁻¹' {z}) = P (Z' ⁻¹' {z}) := measure_congr hz_ae
+    have hcond_eq : P[|Z ⁻¹' {z}] = P[|Z' ⁻¹' {z}] := cond_congr_ae hz_ae
+    have hac : P[|Z' ⁻¹' {z}] ≪ P :=
+      (Measure.absolutelyContinuous_of_le Measure.restrict_le_self).smul_left _
+    have hU'_cond : U =ᵐ[P[|Z' ⁻¹' {z}]] U' :=
+      hU'_ae.filter_mono (Measure.ae_le_iff_absolutelyContinuous.mpr hac)
+    rw [measureReal_def, hp_eq, ← measureReal_def, hcond_eq, shannonEntropyRVReal_def,
+      shannonEntropyRVReal_def, Measure.map_congr hU'_cond]
+  rw [hce_eq, hsum_eq, condEntropyRVReal_def, condEntropyReal_def,
+    Measure.snd_map_prodMk hU'_m hZ'_m]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  have hmz : (P.map Z').real {z} = P.real (Z' ⁻¹' {z}) := by
+    rw [measureReal_def, Measure.map_apply hZ'_m (measurableSet_singleton z), ← measureReal_def]
+  rw [hmz]
+  rcases eq_or_ne (P (Z' ⁻¹' {z})) 0 with hz | hz
+  · have hzr : P.real (Z' ⁻¹' {z}) = 0 := by simp [Measure.real, hz]
+    rw [hzr, zero_mul]
+    refine Finset.sum_eq_zero fun x _ ↦ ?_
+    have hx_zero : (P.map fun ω ↦ (U' ω, Z' ω)) {(x, z)} = 0 := by
+      rw [Measure.map_apply (hU'_m.prodMk hZ'_m) (measurableSet_singleton (x, z))]
+      exact measure_mono_null (fun ω hω ↦ (Prod.ext_iff.mp hω).2) hz
+    simp [Measure.real, hx_zero]
+  · have hpz_pos : 0 < P.real (Z' ⁻¹' {z}) := ENNReal.toReal_pos hz (measure_ne_top P _)
+    rw [shannonEntropyRVReal_def, shannonEntropyReal_def, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    have hpair :
+        (P.map fun ω ↦ (U' ω, Z' ω)).real {(x, z)} =
+          P.real (Z' ⁻¹' {z}) * ((P[|Z' ⁻¹' {z}]).map U').real {x} := by
+      simp only [measureReal_def,
+        Measure.map_apply (hU'_m.prodMk hZ'_m) (measurableSet_singleton (x, z)),
+        Measure.map_apply hU'_m (measurableSet_singleton x),
+        cond_apply' (hU'_m (measurableSet_singleton x)),
+        ENNReal.toReal_mul, ENNReal.toReal_inv]
+      rw [← mul_assoc, mul_inv_cancel₀ (ENNReal.toReal_pos hz (measure_ne_top P _)).ne', one_mul]
+      congr 2
+      ext ω
+      simp [and_comm]
+    rw [hpair]
+    set q := ((P[|Z' ⁻¹' {z}]).map U').real {x}
+    rcases eq_or_ne q 0 with hq | hq
+    · simp [hq]
+    · have hdiv : P.real (Z' ⁻¹' {z}) / (P.real (Z' ⁻¹' {z}) * q) = q⁻¹ := by
+        rw [div_mul_eq_div_div, div_self hpz_pos.ne', one_div]
+      rw [hdiv, Real.log_inv, Real.negMulLog_def]
+      ring
+
+/-- Real-valued bridge between `bitCondMutualInfoRV` and `condMutualInfoRVReal / Real.log 2` for
+finite-valued random variables under any finite measure. -/
+theorem toReal_bitCondMutualInfoRV_eq_div
+    [Fintype α] [MeasurableSingletonClass α]
+    [Fintype β] [MeasurableSingletonClass β]
+    [MeasurableSpace γ] [MeasurableSingletonClass γ]
+    {X : Ω → α} {Y : Ω → β} {Z : Ω → γ} {P : Measure Ω} [IsFiniteMeasure P]
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (hZ : AEMeasurable Z P) :
+    (bitCondMutualInfoRV X Y Z P).toReal = condMutualInfoRVReal X Y Z P / Real.log 2 := by
+  rw [toReal_bitCondMutualInfoRV, condMutualInfoRVReal_def,
+    condEntropyRVReal_eq_sum_cond hX hZ, condEntropyRVReal_eq_sum_cond hY hZ,
+    condEntropyRVReal_eq_sum_cond (hX.prodMk hY) hZ,
+    ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, Finset.sum_div]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rcases eq_or_ne (P (Z ⁻¹' {z})) 0 with hz | hz
+  · have hzr : P.real (Z ⁻¹' {z}) = 0 := by simp [Measure.real, hz]
+    simp [hz, hzr]
+  · have : IsProbabilityMeasure (P[|Z ⁻¹' {z}]) := cond_isProbabilityMeasure hz
+    have hX' := aemeasurable_cond (s := Z ⁻¹' {z}) hX
+    have hY' := aemeasurable_cond (s := Z ⁻¹' {z}) hY
+    rw [toReal_bitMutualInfoRV, toReal_mutualInfoRV_eq_add_sub_joint hX' hY', ← measureReal_def]
+    ring
 
 end BitEntropyAndConditioning
 

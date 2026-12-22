@@ -10,7 +10,7 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 
 Formalization (under standard Lean axioms) of Shvartsman's open balanced-refinement conjectures for
 Lipschitz selections
-of set-valued mappings `F : M → Set X` from an extended pseudometric space `M` into
+of set-valued mappings `F: M → Set X` from an extended pseudometric space `M` into
 `Metric.compactConvexDimLe m X` (`𝓚_m(X)`), following the `RiemannHypothesis` pattern
 (`PaperLib/CONJECTURES.md`):
 
@@ -23,8 +23,8 @@ of set-valued mappings `F : M → Set X` from an extended pseudometric space `M`
 2. **Unconditional equivalence**: `Metric.balancedRefinementCoreConjectureFor_iff_stabilization` and
    `Metric.balancedRefinementCoreConjecture_iff_stabilization`, showing under standard Lean axioms
    that the core
-   conjecture (`\label{BR-IT}`) and the core-free stabilization conjecture (`\label{ST-IT}`) are
-   logically equivalent for all `M`, `X`, and `m : ℕ`.
+   conjecture and the core-free stabilization conjecture are
+   logically equivalent for all `M`, `X`, and `m: ℕ`.
 3. **Unconditional `m = 0` base case**: exact evaluations of `Metric.finitenessExponent 0 X` and
    `Metric.finitenessNumber 0 X` across `[Subsingleton X]` and `[Nontrivial X]`, singleton-family
    core and fixed-point theorems (`Metric.hasLipschitzSelection_of_mem_compactConvexDimLe_zero`,
@@ -69,6 +69,11 @@ of set-valued mappings `F : M → Set X` from an extended pseudometric space `M`
   `Metric.image_mem_compactConvexDimLe`, `Metric.preimage_mem_compactConvexDimLe_iff`,
   `Metric.smul_mem_compactConvexDimLe`, `Metric.hasFinitenessPrinciple_of_continuousLinearEquiv`,
   `Metric.not_isGammaCore_zero_of_finset_one`.
+
+## References
+
+* Pavel Shvartsman, *On the Core of a Low Dimensional Set-Valued Mapping*, arXiv:2102.07609
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -82,10 +87,10 @@ namespace Metric
 
 section ConjectureStatements
 
-/-- Shvartsman's balanced-refinement core conjecture (`\label{BR-IT}`) for a fixed
-extended pseudometric space `M`, real normed space `X`, and dimension bound `m : ℕ`: there exist
+/-- Shvartsman's balanced-refinement core conjecture for a fixed
+extended pseudometric space `M`, real normed space `X`, and dimension bound `m: ℕ`: there exist
 `γ ≥ 1` and a parameter list `lams` of length `finitenessExponent m X` with entries `≥ 1` such that
-every `F : M → Set X` valued in `compactConvexDimLe m X` and satisfying the
+every `F: M → Set X` valued in `compactConvexDimLe m X` and satisfying the
 `(finitenessNumber m X, 1)`-finite Lipschitz selection condition has
 `iteratedBalancedRefinement lams F` as a `γ`-core. -/
 def BalancedRefinementCoreConjectureFor (M X : Type*) [PseudoEMetricSpace M]
@@ -116,9 +121,9 @@ theorem balancedRefinementCoreConjectureFor_iff {M X : Type*} [PseudoEMetricSpac
             HasFinsetLipschitzSelection F (finitenessNumber m X) 1 →
               IsGammaCore m γ F (iteratedBalancedRefinement lams F) := Iff.rfl
 
-/-- Global form of Shvartsman's balanced-refinement core conjecture (`\label{BR-IT}`) at dimension
-bound `m : ℕ`, universally quantified over all extended pseudometric spaces `M : Type u` and real
-Banach spaces `X : Type v`. -/
+/-- Global form of Shvartsman's balanced-refinement core conjecture at dimension
+bound `m: ℕ`, universally quantified over all extended pseudometric spaces `M: Type u` and real
+Banach spaces `X: Type v`. -/
 def BalancedRefinementCoreConjecture.{u, v} (m : ℕ) : Prop :=
   ∀ (M : Type u) [PseudoEMetricSpace M] (X : Type v) [NormedAddCommGroup X] [NormedSpace ℝ X]
     [CompleteSpace X], BalancedRefinementCoreConjectureFor M X m
@@ -143,10 +148,10 @@ theorem BalancedRefinementCoreConjecture.forSpace.{u, v} {m : ℕ}
     BalancedRefinementCoreConjectureFor M X m :=
   h M X
 
-/-- Shvartsman's balanced-refinement stabilization conjecture (`\label{ST-IT}`,
-`\label{ST-PR}`) for a fixed extended pseudometric space `M`, real normed space `X`, and dimension
-bound `m : ℕ`: there exists a parameter list `lams` of length `finitenessExponent m X + 1` with
-entries `≥ 1` such that for every `F : M → Set X` valued in `compactConvexDimLe m X` and satisfying
+/-- Shvartsman's balanced-refinement stabilization conjecture (
+ ) for a fixed extended pseudometric space `M`, real normed space `X`, and dimension
+bound `m: ℕ`: there exists a parameter list `lams` of length `finitenessExponent m X + 1` with
+entries `≥ 1` such that for every `F: M → Set X` valued in `compactConvexDimLe m X` and satisfying
 the `(finitenessNumber m X, 1)`-finite Lipschitz selection condition, the `ℓ`-th iterate
 `iteratedBalancedRefinement lams.dropLast F` is pointwise nonempty and equals the `(ℓ + 1)`-st
 iterate `iteratedBalancedRefinement lams F`. -/
@@ -184,9 +189,9 @@ theorem balancedRefinementStabilizationConjectureFor_iff {M X : Type*} [PseudoEM
                 ∀ x, iteratedBalancedRefinement lams F x =
                   iteratedBalancedRefinement lams.dropLast F x := Iff.rfl
 
-/-- Global form of Shvartsman's balanced-refinement stabilization conjecture (`\label{ST-IT}`) at
-dimension bound `m : ℕ`, universally quantified over all extended pseudometric spaces `M : Type u`
-and real Banach spaces `X : Type v`. -/
+/-- Global form of Shvartsman's balanced-refinement stabilization conjecture at
+dimension bound `m: ℕ`, universally quantified over all extended pseudometric spaces `M: Type u`
+and real Banach spaces `X: Type v`. -/
 def BalancedRefinementStabilizationConjecture.{u, v} (m : ℕ) : Prop :=
   ∀ (M : Type u) [PseudoEMetricSpace M] (X : Type v) [NormedAddCommGroup X] [NormedSpace ℝ X]
     [CompleteSpace X], BalancedRefinementStabilizationConjectureFor M X m
@@ -219,8 +224,8 @@ end ConjectureStatements
 section ConjectureEquivalence
 
 /-- Equivalence (under standard Lean axioms) between `BalancedRefinementCoreConjectureFor M X m`
-  (`\label{BR-IT}`) and
-`BalancedRefinementStabilizationConjectureFor M X m` (`\label{ST-IT}`). -/
+ and
+`BalancedRefinementStabilizationConjectureFor M X m`. -/
 theorem balancedRefinementCoreConjectureFor_iff_stabilization {M X : Type*} [PseudoEMetricSpace M]
     [NormedAddCommGroup X] [NormedSpace ℝ X] {m : ℕ} :
     BalancedRefinementCoreConjectureFor M X m ↔
@@ -497,7 +502,7 @@ theorem image_mem_compactConvexDimLe.{u₁, u₂} {X₁ : Type u₁} {X₂ : Typ
     exact vsub_mem_vectorSpan ℝ hp₁ hp₂
   let L : vectorSpan ℝ (e '' K) →ₗ[ℝ] vectorSpan ℝ K :=
     (e.symm.toLinearMap.domRestrict (vectorSpan ℝ (e '' K))).codRestrict (vectorSpan ℝ K)
-      fun x ↦ hspan x.2
+      fun x ↦ hspan x.property
   have hLinj : Function.Injective L := fun x y hxy ↦
     Subtype.ext (e.symm.injective (congrArg Subtype.val hxy))
   have hK_rk : Module.rank ℝ (vectorSpan ℝ K) ≤ (m : Cardinal.{u₁}) := by
@@ -637,10 +642,10 @@ theorem not_isGammaCore_zero_of_finset_one :
     split_ifs <;> exact singleton_mem_compactConvexDimLe 0 _
   have hFS : HasFinsetLipschitzSelection F 1 1 := by
     intro S hS
-    refine ⟨fun s ↦ if (s.1 : ℝ) = 0 then 0 else 2, fun s ↦ ?_, fun s t ↦ ?_⟩
+    refine ⟨fun s ↦ if (s.val : ℝ) = 0 then 0 else 2, fun s ↦ ?_, fun s t ↦ ?_⟩
     · dsimp only [F]
       split_ifs <;> simp
-    · have hst : s = t := Subtype.ext (Finset.card_le_one.mp hS s.1 s.2 t.1 t.2)
+    · have hst : s = t := Subtype.ext (Finset.card_le_one.mp hS s.val s.property t.val t.property)
       subst hst
       simp
   have hbal : balancedRefinement 1 F x₀ = ∅ := by

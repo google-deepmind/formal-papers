@@ -42,6 +42,12 @@ step `d`, riskless gross return `R > 0` per period), building on
 * `ProbabilityTheory.crrPathWeight`, `ProbabilityTheory.crrPathWeight_eq_prod`,
   `ProbabilityTheory.sum_crrPathWeight`, `ProbabilityTheory.crrMeasure`,
   `ProbabilityTheory.isProbabilityMeasure_crrMeasure`: product Bernoulli weights and measure.
+
+## References
+
+* Wanchaloem Wunkaew, Yuqing Liu, Kirill V. Golubnichiy, *Using the Newton-Raphson Method with
+  Automatic Differentiation to Numerically Solve the Implied Volatility of Stock Options via the
+  Binomial Model*, arXiv:2207.09033 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,12 +64,12 @@ section MarketDefinitions
 /-- Coordinate prefix projection restricting a binary path `ω : Fin N → Bool` to coordinates
 `j : Fin N` with `j.val < k`. -/
 def crrPrefix (N k : ℕ) (ω : Fin N → Bool) : {j : Fin N // j.val < k} → Bool :=
-  fun j ↦ ω j.1
+  fun j ↦ ω j.val
 
 /-- Evaluation formula for `crrPrefix`. -/
 @[simp, grind =]
 theorem crrPrefix_apply (N k : ℕ) (ω : Fin N → Bool) (j : {j : Fin N // j.val < k}) :
-    crrPrefix N k ω j = ω j.1 :=
+    crrPrefix N k ω j = ω j.val :=
   (rfl)
 
 /-- The coordinate prefix filtration on the binary path space `Fin N → Bool`: at date `k`,
@@ -77,10 +83,10 @@ noncomputable def crrFiltration (N : ℕ) :
     dsimp only
     have hmeas : Measurable
         (fun (g : {j : Fin N // j.val < m} → Bool) (j : {j : Fin N // j.val < k}) ↦
-          g ⟨j.1, j.2.trans_le hkm⟩) := Measurable.of_discrete
+          g ⟨j.val, j.property.trans_le hkm⟩) := Measurable.of_discrete
     have hcomp : crrPrefix N k =
         (fun (g : {j : Fin N // j.val < m} → Bool) (j : {j : Fin N // j.val < k}) ↦
-          g ⟨j.1, j.2.trans_le hkm⟩) ∘ crrPrefix N m := rfl
+          g ⟨j.val, j.property.trans_le hkm⟩) ∘ crrPrefix N m := rfl
     rw [hcomp, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono hmeas.comap_le
   le' := fun k ↦ (Measurable.of_discrete (f := crrPrefix N k)).comap_le
@@ -97,7 +103,7 @@ theorem measurableSet_crrFiltration_iff {N k : ℕ} {A : Set (Fin N → Bool)} :
       ∀ ω₁ ω₂ : Fin N → Bool, (∀ j : Fin N, j.val < k → ω₁ j = ω₂ j) → (ω₁ ∈ A ↔ ω₂ ∈ A) := by
   constructor
   · rintro ⟨B, _, rfl⟩ ω₁ ω₂ hpre
-    have heq : crrPrefix N k ω₁ = crrPrefix N k ω₂ := funext fun j ↦ hpre j.1 j.2
+    have heq : crrPrefix N k ω₁ = crrPrefix N k ω₂ := funext fun j ↦ hpre j.val j.property
     simp only [Set.mem_preimage, heq]
   · intro hpre
     refine ⟨crrPrefix N k '' A, DiscreteMeasurableSpace.forall_measurableSet _, ?_⟩
@@ -138,7 +144,7 @@ theorem crrFiltration_zero (N : ℕ) : crrFiltration N 0 = ⊥ := by
   · intro h
     by_cases hempty : A = ∅
     · exact Or.inl hempty
-    · obtain ⟨ω₀, hω₀⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨ω₀, hω₀⟩ := Set.ne_empty_iff_nonempty.mp hempty
       refine Or.inr (Set.eq_univ_of_forall fun ω ↦ ?_)
       exact (h ω₀ ω fun _ hj ↦ absurd hj (Nat.not_lt_zero _)).mp hω₀
   · rintro (rfl | rfl) <;> intro _ _ _ <;> simp

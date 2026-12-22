@@ -59,6 +59,9 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * F. Dai and Y. Xu, *Approximation Theory and Harmonic Analysis on Spheres and Balls*,
   Springer, 2013.
 * E. Hebey, *Nonlinear Analysis on Manifolds: Sobolev Spaces and Inequalities*, AMS, 2000.
+* Jean Dolbeault, Maria J. Esteban, Alessio Figalli, Rupert L. Frank, Michael Loss, *Sharp
+  stability for Sobolev and log-Sobolev inequalities, with optimal dimensional dependence*,
+  arXiv:2209.08651 (2022) (CC BY 4.0).
 -/
 
 noncomputable section
@@ -872,7 +875,7 @@ private lemma hasSum_norm_starProjection_sq_of_orthogonalFamily
         (V a.1).subtypeₗᵢ (stdOrthonormalBasis ℝ (V a.1) a.2)) = ⨆ k : ℕ, V k := by
     refine le_antisymm (Submodule.span_le.mpr ?_) (iSup_le fun k g hg ↦ ?_)
     · rintro _ ⟨⟨k, j⟩, rfl⟩
-      exact Submodule.mem_iSup_of_mem k (stdOrthonormalBasis ℝ (V k) j).2
+      exact Submodule.mem_iSup_of_mem k (stdOrthonormalBasis ℝ (V k) j).property
     · have hval := congrArg Subtype.val ((stdOrthonormalBasis ℝ (V k)).sum_repr' ⟨g, hg⟩)
       simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower] at hval
       exact hval ▸ Submodule.sum_mem _ fun j _ ↦
@@ -893,7 +896,7 @@ private lemma hasSum_norm_starProjection_sq_of_orthogonalFamily
     refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hparseval
     have hB : B ⟨k, j⟩ = (bk j : H) := by simp [B, bk, HilbertBasis.coe_mkOfOrthogonalEqBot]
     have hinner : ⟪(bk j : H), f⟫_ℝ = ⟪bk j, pf⟫_ℝ := by
-      rw [← Submodule.starProjection_eq_self_iff.mpr (bk j).2,
+      rw [← Submodule.starProjection_eq_self_iff.mpr (bk j).property,
         Submodule.inner_starProjection_left_eq_right]; rfl
     rw [hB, hinner, real_inner_comm (bk j), sq]
   exact hsum ▸ hasSum_fintype _
@@ -969,9 +972,9 @@ public theorem sphericalHarmonicProj_zero_eq_zero_iff (d : ℕ) [Fact (Module.fi
 private lemma integrable_smul_sphere (f : Lp ℝ 2 (uniformSphereMeasure E)) :
     Integrable (fun y : sphere (0 : E) 1 ↦ f y • (y : E)) (uniformSphereMeasure E) := by
   refine Integrable.mono' ((Lp.memLp f).integrable one_le_two).norm
-    ((Lp.aestronglyMeasurable f).smul continuous_subtype_val.aestronglyMeasurable)
+    ((Lp.aestronglyMeasurable f).smul continuous_subtypeVal.aestronglyMeasurable)
     (.of_forall fun y ↦ ?_)
-  simp [norm_smul, mem_sphere_zero_iff_norm.mp y.2]
+  simp [norm_smul, mem_sphere_zero_iff_norm.mp y.property]
 
 private lemma inner_integral_smul_sphere (f : Lp ℝ 2 (uniformSphereMeasure E)) (a : E) :
     ⟪a, ∫ y : sphere (0 : E) 1, f y • (y : E) ∂uniformSphereMeasure E⟫_ℝ =
@@ -1053,7 +1056,7 @@ public theorem sphericalHarmonicProj_one (d : ℕ) [Fact (Module.finrank ℝ E =
     simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, sphereEval_apply] at h1
     have h2 : e.symm.unitSphereEquiv (e.unitSphereEquiv x) = x := Subtype.ext (by simp)
     rw [h2] at h1; conv_lhs => rw [← h1, hp1, map_sum]
-    simp only [smul_eq_mul, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul,
+    simp only [smul_eq_mul, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
       Pi.smul_apply, ContinuousMap.coe_mk]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hi : (e (x : E)).ofLp i = ⟪b i, (x : E)⟫_ℝ := by
@@ -1061,7 +1064,8 @@ public theorem sphericalHarmonicProj_one (d : ℕ) [Fact (Module.finrank ℝ E =
         rw [← e.inner_map_map]; simp [b]
       rw [this, EuclideanSpace.inner_single_left]; simp
     rw [MvPolynomial.smul_eq_C_mul, map_mul, eval_C, eval_X,
-      LinearIsometryEquiv.coe_unitSphereEquiv_apply, hi]
+      LinearIsometryEquiv.coe_unitSphereEquiv_apply, hi, Algebra.algebraMap_self,
+      RingHom.id_apply]
   rw [hY_sum, map_sum, inner_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [map_smul, real_inner_smul_right, hinner_a (b i), mul_zero]
@@ -1441,7 +1445,7 @@ private lemma sphereTwo_harmonic_ne_zero {k : ℕ} {p : MvPolynomial (Fin 3) ℝ
       (ContinuousMap.ext fun x ↦ (harmonicSmooth_apply 2 p x).symm)
   have hse0 := (map_eq_zero_iff _ (MvPolynomial.sphericalHarmonicEquivLp k).injective).mp
     (Subtype.ext hlp0)
-  have hval := congrArg (fun f ↦ f.1 ⟨EuclideanSpace.single (0 : Fin 3) (1 : ℝ), by simp⟩) hse0
+  have hval := congrArg (fun f ↦ f.val ⟨EuclideanSpace.single (0 : Fin 3) (1 : ℝ), by simp⟩) hse0
   rw [sphereEval_apply] at hval; exact hev hval
 
 private lemma sphereTwo_deg2_harm :

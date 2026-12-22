@@ -925,18 +925,18 @@ theorem UnaryNashSubalgebra.ofFn_apply {I : Set ℝ}
 private noncomputable def extendZeroUnaryNash {I : Set ℝ}
     {hI : IsSemialgebraic {x : Fin 1 → ℝ | x 0 ∈ I}}
     (g : UnaryNashSubalgebra I hI) : ℝ → ℝ :=
-  Classical.choose g.2
+  Classical.choose g.property
 
 private lemma extendZeroUnaryNash_spec {I : Set ℝ}
     {hI : IsSemialgebraic {x : Fin 1 → ℝ | x 0 ∈ I}} (g : UnaryNashSubalgebra I hI) :
-    IsUnaryNashOn (extendZeroUnaryNash g) I ∧ ∀ t : I, g.1 t = extendZeroUnaryNash g t :=
-  Classical.choose_spec g.2
+    IsUnaryNashOn (extendZeroUnaryNash g) I ∧ ∀ t : I, g.val t = extendZeroUnaryNash g t :=
+  Classical.choose_spec g.property
 
 /-- The nonnegative subsemiring of `TauCeti.UnaryNashSubalgebra I hI`. -/
 noncomputable def unaryNashNonnegSubsemiring (I : Set ℝ)
     (hI : IsSemialgebraic {x : Fin 1 → ℝ | x 0 ∈ I}) :
     Subsemiring (UnaryNashSubalgebra I hI) where
-  carrier := {g | ∀ t : I, 0 ≤ g.1 t}
+  carrier := {g | ∀ t : I, 0 ≤ g.val t}
   mul_mem' hg₁ hg₂ t := mul_nonneg (hg₁ t) (hg₂ t)
   one_mem' _ := zero_le_one
   add_mem' hg₁ hg₂ t := add_nonneg (hg₁ t) (hg₂ t)
@@ -946,7 +946,7 @@ noncomputable def unaryNashNonnegSubsemiring (I : Set ℝ)
 @[simp, grind =]
 theorem mem_unaryNashNonnegSubsemiring_iff {I : Set ℝ}
     {hI : IsSemialgebraic {x : Fin 1 → ℝ | x 0 ∈ I}} {g : UnaryNashSubalgebra I hI} :
-    g ∈ unaryNashNonnegSubsemiring I hI ↔ ∀ t : I, 0 ≤ g.1 t :=
+    g ∈ unaryNashNonnegSubsemiring I hI ↔ ∀ t : I, 0 ≤ g.val t :=
   Iff.rfl
 
 /-- Active positive and negative witnesses for `TauCeti.unaryNashNonnegSubsemiring` on `univ`:
@@ -979,7 +979,7 @@ theorem unaryNashPolyRestriction_def {I : Set ℝ}
 @[simp, grind =]
 theorem unaryNashPolyRestriction_apply {I : Set ℝ}
     (hI : IsSemialgebraic {x : Fin 1 → ℝ | x 0 ∈ I}) (P : ℝ[X]) (t : I) :
-    (unaryNashPolyRestriction hI P).1 t = P.eval t.1 :=
+    (unaryNashPolyRestriction hI P).val t = P.eval t.val :=
   rfl
 
 private lemma isOpen_of_isOpenIntervalOrRay {I : Set ℝ} (hI : I.IsOpenIntervalOrRay) :
@@ -1011,7 +1011,7 @@ theorem unaryNashPolyRestriction_injective {I : Set ℝ} (hI : I.IsOpenIntervalO
       rw [Metric.mem_ball, Real.dist_eq, abs_lt]
       exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
   refine Polynomial.eq_zero_of_infinite_isRoot P (hinf.mono fun t ht ↦ ?_)
-  simpa [Polynomial.IsRoot.def] using congrArg (fun g : UnaryNashSubalgebra I _ ↦ g.1 ⟨t, ht⟩) hP
+  simpa [Polynomial.IsRoot.def] using congrArg (fun g : UnaryNashSubalgebra I _ ↦ g.val ⟨t, ht⟩) hP
 
 /-- On a nonempty open interval or ray `I ⊆ ℝ`, `TauCeti.UnaryNashSubalgebra I` is an integral
 domain. -/
@@ -1021,7 +1021,7 @@ theorem isDomain_unaryNashSubalgebra {I : Set ℝ} (hI : I.IsOpenIntervalOrRay)
   have : Nontrivial (UnaryNashSubalgebra I (isSemialgebraic_fin1_of_isOpenIntervalOrRay hI)) := by
     obtain ⟨t₀, ht₀⟩ := hne
     refine ⟨⟨0, 1, fun h ↦ ?_⟩⟩
-    have h0 := congrArg (fun g : UnaryNashSubalgebra I _ ↦ g.1 ⟨t₀, ht₀⟩) h
+    have h0 := congrArg (fun g : UnaryNashSubalgebra I _ ↦ g.val ⟨t₀, ht₀⟩) h
     norm_num at h0
   have : NoZeroDivisors
       (UnaryNashSubalgebra I (isSemialgebraic_fin1_of_isOpenIntervalOrRay hI)) := by
@@ -1034,7 +1034,7 @@ theorem isDomain_unaryNashSubalgebra {I : Set ℝ} (hI : I.IsOpenIntervalOrRay)
         ((extendZeroUnaryNash_spec g₁).1.1 t₀ ht₀I).continuousAt.eventually_ne ht₀_ne
       have hg₂_ev : ∀ᶠ t in 𝓝 t₀, extendZeroUnaryNash g₂ t = 0 := by
         filter_upwards [(isOpen_of_isOpenIntervalOrRay hI).mem_nhds ht₀I, hne_ev] with t htI h1ne
-        have hprod := congrArg (fun g : UnaryNashSubalgebra I _ ↦ g.1 ⟨t, htI⟩) hmul
+        have hprod := congrArg (fun g : UnaryNashSubalgebra I _ ↦ g.val ⟨t, htI⟩) hmul
         simp only [Subalgebra.coe_mul, Pi.mul_apply, Subalgebra.coe_zero, Pi.zero_apply,
           (extendZeroUnaryNash_spec g₁).2 ⟨t, htI⟩,
           (extendZeroUnaryNash_spec g₂).2 ⟨t, htI⟩] at hprod
@@ -1169,7 +1169,7 @@ private lemma exists_polynomial_eq_multiplicity_of_isUnaryNashOn {I : Set ℝ}
     · refine ⟨1, f, hf, fun t ht hft ↦ ?_, fun t _ ↦ by simp⟩
       have hmem : t ∈ (∅ : Set ℝ) := hZ_empty ▸ (⟨ht, hft⟩ : t ∈ {t ∈ I | f t = 0})
       exact hmem.elim
-    · obtain ⟨t₀, ht₀I, ht₀0⟩ := Set.nonempty_iff_ne_empty.mpr hZ_empty
+    · obtain ⟨t₀, ht₀I, ht₀0⟩ := Set.ne_empty_iff_nonempty.mp hZ_empty
       have htop : analyticOrderAt f t₀ ≠ ⊤ := fun htop ↦ by
         obtain ⟨t₁, ht₁I, ht₁0⟩ := hf0
         exact ht₁0 (hf.1.eqOn_zero_of_preconnected_of_eventuallyEq_zero hI_conn ht₀I
@@ -1270,9 +1270,9 @@ theorem exists_unit_mul_prod_zeros_of_ne_zero {I : Set ℝ} (hI : I.IsOpenInterv
     (hg : g ≠ 0) :
     ∃ (Z : Finset ℝ) (m : ℝ → ℕ) (u : (UnaryNashSubalgebra I
       (isSemialgebraic_fin1_of_isOpenIntervalOrRay hI))ˣ),
-      (∀ a : ℝ, a ∈ Z ↔ ∃ ha : a ∈ I, g.1 ⟨a, ha⟩ = 0) ∧
+      (∀ a : ℝ, a ∈ Z ↔ ∃ ha : a ∈ I, g.val ⟨a, ha⟩ = 0) ∧
       (∀ a ∈ Z, 0 < m a ∧
-        analyticOrderAt (fun t ↦ @dite ℝ (t ∈ I) (Classical.dec _) (fun ht ↦ g.1 ⟨t, ht⟩)
+        analyticOrderAt (fun t ↦ @dite ℝ (t ∈ I) (Classical.dec _) (fun ht ↦ g.val ⟨t, ht⟩)
           (fun _ ↦ 0)) a = (m a : ℕ∞)) ∧
       g = (u : UnaryNashSubalgebra I _) *
         unaryNashPolyRestriction _ (∏ a ∈ Z, (Polynomial.X - Polynomial.C a) ^ m a) := by
@@ -1311,7 +1311,7 @@ theorem exists_unit_mul_prod_zeros_of_ne_zero {I : Set ℝ} (hI : I.IsOpenInterv
     exact (mul_eq_zero.mp hga).resolve_right (hu₀_ne a haI)
   · obtain ⟨haI, hPa⟩ := (hZ_iff a).mp haZ
     refine ⟨(Polynomial.rootMultiplicity_pos hP_ne0).mpr hPa, ?_⟩
-    have hev : (fun t ↦ @dite ℝ (t ∈ I) (Classical.dec _) (fun ht ↦ g.1 ⟨t, ht⟩) (fun _ ↦ 0)) =ᶠ[
+    have hev : (fun t ↦ @dite ℝ (t ∈ I) (Classical.dec _) (fun ht ↦ g.val ⟨t, ht⟩) (fun _ ↦ 0)) =ᶠ[
         𝓝 a] (v * fun t ↦ d.eval t) := by
       filter_upwards [(isOpen_of_isOpenIntervalOrRay hI).mem_nhds haI] with t ht
       simp [ht, hg_eq, u]
@@ -1393,7 +1393,7 @@ theorem existsUnique_monic_poly_generator_ideal_unaryNashSubalgebra {I : Set ℝ
   let vFun : ℝ → ℝ := extendZeroUnaryNash (v : R)
   have hv_spec := extendZeroUnaryNash_spec (v : R)
   have hv_ne : ∀ a ∈ I, vFun a ≠ 0 := fun a haI hva ↦ by
-    have h1 := congrArg (fun x : R ↦ x.1 ⟨a, haI⟩) v.mul_inv
+    have h1 := congrArg (fun x : R ↦ x.val ⟨a, haI⟩) v.mul_inv
     simp only [Subalgebra.coe_mul, Pi.mul_apply, Subalgebra.coe_one, Pi.one_apply,
       hv_spec.2 ⟨a, haI⟩] at h1
     change vFun a * _ = 1 at h1
@@ -1404,8 +1404,8 @@ theorem existsUnique_monic_poly_generator_ideal_unaryNashSubalgebra {I : Set ℝ
     have hev : ((fun t ↦ (∏ b ∈ Z', (Polynomial.X - Polynomial.C b) ^ e' b).eval t) * vFun) =ᶠ[𝓝 a]
         (fun t ↦ d.eval t) := by
       filter_upwards [(isOpen_of_isOpenIntervalOrRay hI).mem_nhds haI] with t ht
-      have ht_eq := congrArg (fun x : R ↦ x.1 ⟨t, ht⟩) hv
-      change (φ _).1 ⟨t, ht⟩ * (v : R).1 ⟨t, ht⟩ = (φ d).1 ⟨t, ht⟩ at ht_eq
+      have ht_eq := congrArg (fun x : R ↦ x.val ⟨t, ht⟩) hv
+      change (φ _).val ⟨t, ht⟩ * (v : R).val ⟨t, ht⟩ = (φ d).val ⟨t, ht⟩ at ht_eq
       rw [unaryNashPolyRestriction_apply, unaryNashPolyRestriction_apply,
         hv_spec.2 ⟨t, ht⟩] at ht_eq
       exact ht_eq

@@ -64,10 +64,10 @@ noncomputable def dworkRadius (p a : ℕ) : ℝ :=
 /-- For prime `p` and any level `a`, the Dwork overconvergence radius satisfies `1 < R_a`. -/
 theorem one_lt_dworkRadius {p : ℕ} [hp : Fact p.Prime] (a : ℕ) : 1 < dworkRadius p a := by
   dsimp only [dworkRadius]
-  have hp1 : (1 : ℝ) < (p : ℝ) := Nat.one_lt_cast.mpr hp.1.one_lt
+  have hp1 : (1 : ℝ) < (p : ℝ) := Nat.one_lt_cast.mpr hp.out.one_lt
   have hexp : 0 < ((p - 1 : ℕ) : ℝ) / ((p * p ^ a : ℕ) : ℝ) :=
-    div_pos (Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.1.one_lt))
-      (Nat.cast_pos.mpr (Nat.mul_pos hp.1.pos (pow_pos hp.1.pos a)))
+    div_pos (Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.out.one_lt))
+      (Nat.cast_pos.mpr (Nat.mul_pos hp.out.pos (pow_pos hp.out.pos a)))
   exact Real.one_lt_rpow hp1 hexp
 
 /-- For prime `p` and any level `a`, the Dwork overconvergence radius `R_a` is positive. -/
@@ -83,7 +83,7 @@ private lemma constantCoeff_dworkTailLog (p : ℕ) [hp : Fact p.Prime] :
     PowerSeries.constantCoeff (dworkTailLog p) = 0 := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, dworkTailLog, PowerSeries.coeff_mk]
   have h0 : ¬ ∃ k : ℕ, 2 ≤ k ∧ (0 : ℕ) = p ^ k :=
-    fun ⟨k, _, hk⟩ ↦ pow_ne_zero k hp.1.ne_zero hk.symm
+    fun ⟨k, _, hk⟩ ↦ pow_ne_zero k hp.out.ne_zero hk.symm
   simp [h0]
 
 private lemma dworkTheta_eq_mul_tail (p : ℕ) [hp : Fact p.Prime] :
@@ -119,24 +119,24 @@ private lemma dworkTheta_eq_mul_tail (p : ℕ) [hp : Fact p.Prime] :
   · subst hn1
     have h1 : ∃ k : ℕ, 1 = p ^ k := ⟨0, by simp⟩
     have hnot2 : ¬ ∃ k : ℕ, 2 ≤ k ∧ 1 = p ^ k := fun ⟨k, hk, heq⟩ ↦ by
-      have : p ^ 2 ≤ p ^ k := Nat.pow_le_pow_right hp.1.pos hk
-      have h2 := hp.1.two_le
+      have : p ^ 2 ≤ p ^ k := Nat.pow_le_pow_right hp.out.pos hk
+      have h2 := hp.out.two_le
       nlinarith
-    have hne : (1 : ℕ) ≠ p := hp.1.ne_one.symm
+    have hne : (1 : ℕ) ≠ p := hp.out.ne_one.symm
     simp [h1, hnot2, hne]
   · by_cases hnp : n = p
     · rw [hnp]
       have hex1 : ∃ k : ℕ, p = p ^ k := ⟨1, by simp⟩
       have hnot2 : ¬ ∃ k : ℕ, 2 ≤ k ∧ p = p ^ k := fun ⟨k, hk, heq⟩ ↦ by
-        have hlt : p ^ 1 < p ^ k := Nat.pow_lt_pow_right hp.1.one_lt (by omega)
+        have hlt : p ^ 1 < p ^ k := Nat.pow_lt_pow_right hp.out.one_lt (by omega)
         rw [pow_one] at hlt
         omega
-      have hne1 : p ≠ 1 := hp.1.ne_one
+      have hne1 : p ≠ 1 := hp.out.ne_one
       simp only [hne1, ↓reduceIte, zero_sub, mul_neg, mul_one, hex1, hnot2, add_zero,
         map_inv₀, map_natCast]
       have hsplit : (dworkPi p) ^ p = dworkPi p * (dworkPi p) ^ (p - 1) := by
-        rw [← pow_succ', show p - 1 + 1 = p by have := hp.1.pos; omega]
-      have hp_ne : (p : ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr hp.1.ne_zero
+        rw [← pow_succ', show p - 1 + 1 = p by have := hp.out.pos; omega]
+      have hp_ne : (p : ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
       rw [hsplit, dworkPi_pow, mul_neg, neg_mul, mul_assoc, mul_inv_cancel₀ hp_ne, mul_one]
     · simp only [hn1, hnp, ↓reduceIte, sub_self, mul_zero]
       by_cases hex2 : ∃ k : ℕ, 2 ≤ k ∧ n = p ^ k
@@ -157,14 +157,14 @@ private lemma dwork_tail_exponent_ineq {p : ℕ} [hp : Fact p.Prime] {k : ℕ} (
     k * (p - 1) + 1 ≤ (2 * p - 1) * p ^ (k - 2) := by
   induction k, hk using Nat.le_induction with
   | base =>
-    have h2 := hp.1.two_le
+    have h2 := hp.out.two_le
     simp only [Nat.sub_self, pow_zero, mul_one]
     omega
   | succ k hk ih =>
-    have h2 := hp.1.two_le
+    have h2 := hp.out.two_le
     have hpow : p ^ (k + 1 - 2) = p ^ (k - 2) * p := by
       rw [show k + 1 - 2 = (k - 2) + 1 by omega, pow_succ]
-    have hpos : 1 ≤ p ^ (k - 2) := Nat.one_le_pow _ _ hp.1.pos
+    have hpos : 1 ≤ p ^ (k - 2) := Nat.one_le_pow _ _ hp.out.pos
     rw [hpow]
     calc
       (k + 1) * (p - 1) + 1 = (k * (p - 1) + 1) + (p - 1) := by ring
@@ -180,10 +180,10 @@ private lemma norm_dworkTailLog_mul_pow_le {p : ℕ} [hp : Fact p.Prime] (n : �
   rw [PowerSeries.coeff_mk]
   split_ifs with h
   · rcases h with ⟨k, hk, rfl⟩
-    have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.1.pos
-    have hp1 : (1 : ℝ) ≤ (p : ℝ) := Nat.one_le_cast.mpr hp.1.one_lt.le
+    have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.out.pos
+    have hp1 : (1 : ℝ) ≤ (p : ℝ) := Nat.one_le_cast.mpr hp.out.one_lt.le
     have hpm1_pos : (0 : ℝ) < ((p - 1 : ℕ) : ℝ) :=
-      Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.1.one_lt)
+      Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.out.one_lt)
     have hnorm_pk : ‖((p ^ k : ℕ) : ℂ_[p])‖ = (p : ℝ) ^ (-(k : ℝ)) := by
       rw [Nat.cast_pow, norm_pow, show (p : ℂ_[p]) = ((p : ℚ) : ℂ_[p]) by simp,
         norm_ratCast_cp, Rat.cast_natCast, Padic.norm_p, ← Real.rpow_neg_one,
@@ -201,9 +201,10 @@ private lemma norm_dworkTailLog_mul_pow_le {p : ℕ} [hp : Fact p.Prime] (n : �
       exact_mod_cast this
     have hp_ne : (p : ℝ) ≠ 0 := hp_pos.ne'
     have hpm1_eq : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by
-      rw [Nat.cast_sub hp.1.one_lt.le, Nat.cast_one]
+      rw [Nat.cast_sub hp.out.one_lt.le, Nat.cast_one]
     have h2pm1_eq : ((2 * p - 1 : ℕ) : ℝ) = 2 * (p : ℝ) - 1 := by
-      rw [Nat.cast_sub (by have := hp.1.two_le; omega), Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+      rw [Nat.cast_sub (by have := hp.out.two_le; omega), Nat.cast_mul, Nat.cast_ofNat,
+        Nat.cast_one]
     have hpp_eq : ((p * p : ℕ) : ℝ) = (p : ℝ) ^ 2 := by push_cast; ring
     rw [hpp_eq, hpk_split]
     have hmul_pos : 0 < (p : ℝ) - 1 := by linarith [hpm1_eq]
@@ -248,20 +249,20 @@ private lemma norm_exp_dworkTailLog_mul_pow_le {p : ℕ} [hp : Fact p.Prime] {n 
 
 private lemma norm_dworkPi_mul_dworkRadius_one_lt_one (p : ℕ) [hp : Fact p.Prime] :
     ‖dworkPi p‖ * dworkRadius p 1 < 1 := by
-  have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.1.pos
-  have hp1 : (1 : ℝ) < (p : ℝ) := Nat.one_lt_cast.mpr hp.1.one_lt
+  have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.out.pos
+  have hp1 : (1 : ℝ) < (p : ℝ) := Nat.one_lt_cast.mpr hp.out.one_lt
   rw [norm_dworkPi]
   dsimp only [dworkRadius]
   rw [pow_one, ← Real.rpow_add hp_pos]
   refine Real.rpow_lt_one_of_one_lt_of_neg hp1 ?_
   have hpm1_pos : (0 : ℝ) < ((p - 1 : ℕ) : ℝ) :=
-    Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.1.one_lt)
+    Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.out.one_lt)
   have hpp_pos : (0 : ℝ) < ((p * p : ℕ) : ℝ) :=
-    Nat.cast_pos.mpr (Nat.mul_pos hp.1.pos hp.1.pos)
+    Nat.cast_pos.mpr (Nat.mul_pos hp.out.pos hp.out.pos)
   rw [div_add_div _ _ hpm1_pos.ne' hpp_pos.ne']
   refine div_neg_of_neg_of_pos ?_ (mul_pos hpm1_pos hpp_pos)
   have hpm1_eq : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by
-    rw [Nat.cast_sub hp.1.one_lt.le, Nat.cast_one]
+    rw [Nat.cast_sub hp.out.one_lt.le, Nat.cast_one]
   have hpp_eq : ((p * p : ℕ) : ℝ) = (p : ℝ) ^ 2 := by push_cast; ring
   rw [hpm1_eq, hpp_eq]
   nlinarith
@@ -356,14 +357,14 @@ private lemma evalAt_one_exp_C_mul_X_sub_X_pow {p : ℕ} [hp : Fact p.Prime] {c 
   let E₂ : ℂ_[p]⟦X⟧ := E₃.subst (PowerSeries.X ^ p : ℂ_[p]⟦X⟧)
   have hE₁ : E₁.IsRestricted 1 := hres_exp c hc
   have hE₃ : E₃.IsRestricted 1 := hres_exp (-c) (by simpa using hc)
-  have hE₂ : E₂.IsRestricted 1 := isRestricted_subst_X_pow hE₃ hp.1.pos
+  have hE₂ : E₂.IsRestricted 1 := isRestricted_subst_X_pow hE₃ hp.out.pos
   have hE₂_eq :
       E₂ = (PowerSeries.exp ℂ_[p]).subst (-(PowerSeries.C c * PowerSeries.X ^ p)) := by
     dsimp only [E₂, E₃]
     have hsub1 : PowerSeries.HasSubst (PowerSeries.C (-c) * PowerSeries.X : ℂ_[p]⟦X⟧) :=
       PowerSeries.HasSubst.of_constantCoeff_zero' (by simp)
     have hsub2 : PowerSeries.HasSubst (PowerSeries.X ^ p : ℂ_[p]⟦X⟧) :=
-      PowerSeries.HasSubst.X_pow hp.1.ne_zero
+      PowerSeries.HasSubst.X_pow hp.out.ne_zero
     rw [PowerSeries.subst_comp_subst_apply hsub1 hsub2 (PowerSeries.exp ℂ_[p])]
     congr 1
     rw [PowerSeries.subst_mul hsub2, PowerSeries.subst_C, PowerSeries.subst_X hsub2,
@@ -371,11 +372,11 @@ private lemma evalAt_one_exp_C_mul_X_sub_X_pow {p : ℕ} [hp : Fact p.Prime] {c 
     rfl
   have hfac : (PowerSeries.exp ℂ_[p]).subst
       (PowerSeries.C c * (PowerSeries.X - PowerSeries.X ^ p)) = E₁ * E₂ := by
-    rw [hE₂_eq, ← subst_exp_add (by simp) (by simp [hp.1.ne_zero])]
+    rw [hE₂_eq, ← subst_exp_add (by simp) (by simp [hp.out.ne_zero])]
     congr 1; ring
   refine ⟨hfac ▸ MvPowerSeries.IsRestricted.mul hE₁ hE₂, ?_⟩
   have hE₂_ev : E₂.evalAt (1 : ℂ_[p]) = E₃.evalAt (1 : ℂ_[p]) := by
-    simpa only [one_pow] using evalAt_subst_X_pow hE₃ hp.1.pos (x := (1 : ℂ_[p])) (by simp)
+    simpa only [one_pow] using evalAt_subst_X_pow hE₃ hp.out.pos (x := (1 : ℂ_[p])) (by simp)
   have hE₁₃ : E₁ * E₃ = 1 := by
     dsimp only [E₁, E₃]
     rw [← subst_exp_add (by simp) (by simp)]
@@ -393,14 +394,14 @@ theorem dworkZeta_pow_p (p : ℕ) [hp : Fact p.Prime] : (dworkZeta p) ^ p = 1 :=
       (PowerSeries.exp ℂ_[p]).subst
         (PowerSeries.C ((p : ℂ_[p]) * dworkPi p) * (PowerSeries.X - PowerSeries.X ^ p)) := by
     dsimp only [dworkTheta]
-    rw [← subst_exp_nsmul (by simp [hp.1.ne_zero]) p]
+    rw [← subst_exp_nsmul (by simp [hp.out.ne_zero]) p]
     congr 1
     rw [nsmul_eq_mul, ← map_natCast (PowerSeries.C (R := ℂ_[p])) p, ← mul_assoc, ← map_mul]
   have hc_lt : ‖(p : ℂ_[p]) * dworkPi p‖ < ‖dworkPi p‖ := by
     rw [norm_mul, show (p : ℂ_[p]) = ((p : ℚ) : ℂ_[p]) by simp,
       norm_ratCast_cp, Rat.cast_natCast, Padic.norm_p]
     exact mul_lt_of_lt_one_left (norm_dworkPi_pos p)
-      (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.mpr hp.1.one_lt))
+      (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.mpr hp.out.one_lt))
   have hev := (evalAt_one_exp_C_mul_X_sub_X_pow hc_lt).2
   rw [← hpow_ser, (evalAt_pow_of_isRestricted (isRestricted_dworkTheta p) p
     (x := (1 : ℂ_[p])) (by simp)).2] at hev
@@ -436,12 +437,12 @@ theorem dworkZeta_ne_one (p : ℕ) [hp : Fact p.Prime] : dworkZeta p ≠ 1 := by
       _ = ‖dworkPi p‖ * (dworkRadius p 1)⁻¹ := div_eq_mul_inv _ _
   have hcoeff0 : PowerSeries.coeff 0 (dworkTheta p) = 1 := by
     rw [PowerSeries.coeff_zero_eq_constantCoeff_apply]
-    exact PowerSeries.constantCoeff_subst_exp (by simp [hp.1.ne_zero])
+    exact PowerSeries.constantCoeff_subst_exp (by simp [hp.out.ne_zero])
   have hcoeff1 : PowerSeries.coeff 1 (dworkTheta p) = dworkPi p := by
     dsimp only [dworkTheta]
-    rw [coeff_subst_eq_sum _ _ (by simp [hp.1.ne_zero]) 1,
+    rw [coeff_subst_eq_sum _ _ (by simp [hp.out.ne_zero]) 1,
       Finset.sum_range_succ, Finset.sum_range_one]
-    have hne : (1 : ℕ) ≠ p := hp.1.ne_one.symm
+    have hne : (1 : ℕ) ≠ p := hp.out.ne_one.symm
     simp [PowerSeries.coeff_exp, hne]
   let B : ℝ := max (‖dworkPi p‖ ^ 2) (‖dworkPi p‖ * (dworkRadius p 1)⁻¹)
   have hB_nonneg : 0 ≤ B := le_trans (sq_nonneg _) (le_max_left _ _)
@@ -499,7 +500,7 @@ theorem dworkZeta_ne_one (p : ℕ) [hp : Fact p.Prime] : dworkZeta p ≠ 1 := by
 multiplicative order `p`. -/
 theorem dworkZeta_pow_ne_one {p : ℕ} [hp : Fact p.Prime] {k : ℕ} (hk0 : 0 < k) (hkp : k < p) :
     (dworkZeta p) ^ k ≠ 1 := by
-  let : NeZero p := ⟨hp.1.ne_zero⟩
+  let : NeZero p := ⟨hp.out.ne_zero⟩
   intro h1
   have hk_ne : (k : ZMod p) ≠ 0 := by
     intro h0
@@ -534,7 +535,7 @@ private lemma norm_add_pow_p_sub_le_cp {p : ℕ} [hp : Fact p.Prime] {x y : ℂ_
       ∑ i ∈ (Finset.range p).erase 0, x ^ i * y ^ (p - i) * (p.choose i : ℂ_[p]) := by
     rw [add_pow, Finset.sum_range_succ, Nat.sub_self, pow_zero, mul_one,
       Nat.choose_self, Nat.cast_one, mul_one,
-      ← Finset.add_sum_erase _ _ (Finset.mem_range.mpr hp.1.pos)]
+      ← Finset.add_sum_erase _ _ (Finset.mem_range.mpr hp.out.pos)]
     simp only [pow_zero, one_mul, Nat.sub_zero, Nat.choose_zero_right, Nat.cast_one, mul_one]
     ring
   rw [hdiff]
@@ -547,7 +548,7 @@ private lemma norm_add_pow_p_sub_le_cp {p : ℕ} [hp : Fact p.Prime] {x y : ℂ_
         ≤ 1 * 1 * (p : ℝ)⁻¹ := by
           refine mul_le_mul (mul_le_mul (pow_le_one₀ (norm_nonneg _) hx)
             (pow_le_one₀ (norm_nonneg _) hy) (pow_nonneg (norm_nonneg _) _) zero_le_one)
-            (norm_natCast_le_inv_p_of_dvd (hp.1.dvd_choose_self hi0 hilt))
+            (norm_natCast_le_inv_p_of_dvd (hp.out.dvd_choose_self hi0 hilt))
             (norm_nonneg _) (by norm_num)
     _ = (p : ℝ)⁻¹ := by ring
 
@@ -557,7 +558,7 @@ private lemma norm_sum_pow_p_sub_le_cp {p : ℕ} [hp : Fact p.Prime] {ι : Type*
   classical
   have hinv_nonneg : (0 : ℝ) ≤ (p : ℝ)⁻¹ := inv_nonneg.mpr (Nat.cast_nonneg p)
   induction s using Finset.induction with
-  | empty => simp [zero_pow hp.1.ne_zero, hinv_nonneg]
+  | empty => simp [zero_pow hp.out.ne_zero, hinv_nonneg]
   | insert a s ha ih =>
     have ha1 : ‖f a‖ ≤ 1 := hf a (Finset.mem_insert_self a s)
     have hs1 : ‖∑ i ∈ s, f i‖ ≤ 1 :=
@@ -577,14 +578,14 @@ private lemma norm_le_inv_p_of_norm_pow_p_sub_le {p : ℕ} [hp : Fact p.Prime] {
     ‖z‖ ≤ (p : ℝ)⁻¹ := by
   by_contra hgt
   push Not at hgt
-  have hz_pos : 0 < ‖z‖ := lt_trans (inv_pos.mpr (Nat.cast_pos.mpr hp.1.pos)) hgt
+  have hz_pos : 0 < ‖z‖ := lt_trans (inv_pos.mpr (Nat.cast_pos.mpr hp.out.pos)) hgt
   have hzp_lt : ‖z ^ p‖ < ‖z‖ := by
     rw [norm_pow]
     have hsplit : ‖z‖ ^ p = ‖z‖ * ‖z‖ ^ (p - 1) := by
-      rw [← pow_succ', show p - 1 + 1 = p by have := hp.1.pos; omega]
+      rw [← pow_succ', show p - 1 + 1 = p by have := hp.out.pos; omega]
     rw [hsplit]
     exact mul_lt_of_lt_one_right hz_pos
-      (pow_lt_one₀ (norm_nonneg z) hz1 (Nat.sub_pos_of_lt hp.1.one_lt).ne')
+      (pow_lt_one₀ (norm_nonneg z) hz1 (Nat.sub_pos_of_lt hp.out.one_lt).ne')
   have hle : ‖z‖ ≤ max ‖z ^ p - z‖ ‖z ^ p‖ := by
     have hEq : z = -(z ^ p - z) + z ^ p := by ring
     conv_lhs => rw [hEq]
@@ -638,10 +639,10 @@ theorem prod_dworkTheta_teichLift_eq {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤
         rw [Int.cast_sub, Int.cast_pow]
         set a : ZMod p := ((-(m : ℤ) : ℤ) : ZMod p)
         by_cases ha : a = 0
-        · rw [ha, zero_pow hp.1.ne_zero, sub_self]
+        · rw [ha, zero_pow hp.out.ne_zero, sub_self]
         · have h1 := ZMod.pow_card_sub_one_eq_one ha
           have hap : a ^ p = a := calc
-            a ^ p = a ^ (p - 1 + 1) := congrArg (a ^ ·) (Nat.sub_add_cancel hp.1.pos).symm
+            a ^ p = a ^ (p - 1 + 1) := congrArg (a ^ ·) (Nat.sub_add_cancel hp.out.pos).symm
             _ = a * a ^ (p - 1) := pow_succ' a (p - 1)
             _ = a := by rw [h1, mul_one]
           rw [hap, sub_self]
@@ -661,7 +662,7 @@ theorem prod_dworkTheta_teichLift_eq {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤
   have hc_lt : ‖dworkPi p * z‖ < ‖dworkPi p‖ := by
     rw [norm_mul]
     exact mul_lt_of_lt_one_right (norm_dworkPi_pos p)
-      (hz_le.trans_lt (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.mpr hp.1.one_lt)))
+      (hz_le.trans_lt (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.mpr hp.out.one_lt)))
   have hser : ∏ i ∈ Finset.range r, PowerSeries.rescale (t ^ (p ^ i)) (dworkTheta p) =
       (dworkTheta p) ^ m *
         (PowerSeries.exp ℂ_[p]).subst
@@ -673,14 +674,14 @@ theorem prod_dworkTheta_teichLift_eq {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤
               (PowerSeries.C (t ^ (p ^ i)) * PowerSeries.X -
                 PowerSeries.C ((t ^ (p ^ i)) ^ p) * PowerSeries.X ^ p)) := fun i _ ↦ by
       dsimp only [dworkTheta]
-      rw [rescale_subst (t ^ (p ^ i)) (PowerSeries.exp ℂ_[p]) _ (by simp [hp.1.ne_zero])]
+      rw [rescale_subst (t ^ (p ^ i)) (PowerSeries.exp ℂ_[p]) _ (by simp [hp.out.ne_zero])]
       congr 1
       ext k
       rw [PowerSeries.coeff_rescale, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
         map_sub, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
         PowerSeries.coeff_X, PowerSeries.coeff_X_pow]
       rcases eq_or_ne k 1 with rfl | hk1
-      · have hne : (1 : ℕ) ≠ p := hp.1.ne_one.symm
+      · have hne : (1 : ℕ) ≠ p := hp.out.ne_one.symm
         simp only [↓reduceIte, hne, sub_zero, pow_one, mul_one, mul_zero]
         ring
       · rcases eq_or_ne k p with rfl | hkp
@@ -688,7 +689,7 @@ theorem prod_dworkTheta_teichLift_eq {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤
           ring
         · simp only [hk1, hkp, ↓reduceIte, sub_self, mul_zero]
     rw [Finset.prod_congr rfl hresc_each,
-      ← subst_exp_sum _ _ (fun _ _ ↦ by simp [hp.1.ne_zero])]
+      ← subst_exp_sum _ _ (fun _ _ ↦ by simp [hp.out.ne_zero])]
     have hsum_arg : ∑ i ∈ Finset.range r,
         PowerSeries.C (dworkPi p) *
           (PowerSeries.C (t ^ (p ^ i)) * PowerSeries.X -
@@ -698,8 +699,8 @@ theorem prod_dworkTheta_teichLift_eq {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤
         ← map_sum, ← map_sum, hS_shift, ← mul_sub, ← mul_assoc, ← map_mul]
     rw [hsum_arg]
     dsimp only [dworkTheta]
-    rw [← subst_exp_nsmul (by simp [hp.1.ne_zero]) m,
-      ← subst_exp_add (by simp [hp.1.ne_zero]) (by simp [hp.1.ne_zero])]
+    rw [← subst_exp_nsmul (by simp [hp.out.ne_zero]) m,
+      ← subst_exp_add (by simp [hp.out.ne_zero]) (by simp [hp.out.ne_zero])]
     congr 1
     rw [nsmul_eq_mul, ← map_natCast (PowerSeries.C (R := ℂ_[p])) m, ← mul_assoc, ← map_mul,
       ← add_mul, ← map_add]
@@ -741,21 +742,21 @@ theorem dworkThetaPow_decay {p a : ℕ} [hp : Fact p.Prime] (n : ℕ) :
   dsimp only [dworkThetaPow]
   refine norm_coeff_mul_pow_prod_le (Finset.range a) _ (dworkRadius_pos a).le (fun i hi k ↦ ?_) n
   rw [Finset.mem_range] at hi
-  rw [PowerSeries.coeff_subst_X_pow (pow_ne_zero i hp.1.ne_zero)]
+  rw [PowerSeries.coeff_subst_X_pow (pow_ne_zero i hp.out.ne_zero)]
   split_ifs with hdvd
   · have hrad_le : (dworkRadius p a) ^ (p ^ i) ≤ dworkRadius p 1 := by
       dsimp only [dworkRadius]
-      have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.1.pos
-      have hp1 : (1 : ℝ) ≤ (p : ℝ) := Nat.one_le_cast.mpr hp.1.one_lt.le
+      have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.out.pos
+      have hp1 : (1 : ℝ) ≤ (p : ℝ) := Nat.one_le_cast.mpr hp.out.one_lt.le
       rw [pow_one, ← Real.rpow_natCast, ← Real.rpow_mul hp_pos.le]
       refine Real.rpow_le_rpow_of_exponent_le hp1 ?_
-      have hle_nat : p ^ (i + 1) ≤ p ^ a := Nat.pow_le_pow_right hp.1.pos (by omega)
+      have hle_nat : p ^ (i + 1) ≤ p ^ a := Nat.pow_le_pow_right hp.out.pos (by omega)
       have hle_r : ((p ^ i : ℕ) : ℝ) * (p : ℝ) ≤ ((p ^ a : ℕ) : ℝ) := by
         exact_mod_cast (by rwa [← pow_succ])
       have hden1_pos : (0 : ℝ) < ((p * p ^ a : ℕ) : ℝ) :=
-        Nat.cast_pos.mpr (Nat.mul_pos hp.1.pos (pow_pos hp.1.pos a))
+        Nat.cast_pos.mpr (Nat.mul_pos hp.out.pos (pow_pos hp.out.pos a))
       have hden2_pos : (0 : ℝ) < ((p * p : ℕ) : ℝ) :=
-        Nat.cast_pos.mpr (Nat.mul_pos hp.1.pos hp.1.pos)
+        Nat.cast_pos.mpr (Nat.mul_pos hp.out.pos hp.out.pos)
       rw [div_mul_eq_mul_div, div_le_div_iff₀ hden1_pos hden2_pos]
       have hpm1_nn : (0 : ℝ) ≤ ((p - 1 : ℕ) : ℝ) := Nat.cast_nonneg _
       have heq1 : ((p * p : ℕ) : ℝ) = (p : ℝ) * (p : ℝ) := by push_cast; ring
@@ -795,10 +796,10 @@ theorem evalAt_dworkThetaPow {p a : ℕ} [hp : Fact p.Prime] {x : ℂ_[p]} (hx :
   have hres : ∀ i ∈ Finset.range a,
       PowerSeries.IsRestricted 1
         ((dworkTheta p).subst (PowerSeries.X ^ (p ^ i) : ℂ_[p]⟦X⟧)) := fun i _ ↦
-    isRestricted_subst_X_pow (isRestricted_dworkTheta p) (Nat.one_le_pow i p hp.1.pos)
+    isRestricted_subst_X_pow (isRestricted_dworkTheta p) (Nat.one_le_pow i p hp.out.pos)
   rw [dworkThetaPow, (evalAt_prod_of_isRestricted (Finset.range a) _ hres hx).2]
   exact Finset.prod_congr rfl fun i _ ↦
-    evalAt_subst_X_pow (isRestricted_dworkTheta p) (Nat.one_le_pow i p hp.1.pos) hx
+    evalAt_subst_X_pow (isRestricted_dworkTheta p) (Nat.one_le_pow i p hp.out.pos) hx
 
 /-- Level-`a` Dwork splitting identity: for `1 ≤ a`, `1 ≤ m`, and `y ∈ 𝔽_{p^(a*m)}`, the
 `q`-Frobenius orbit product `∏_{j < m} θ_a(τ(y) ^ (q ^ j))` (`q = p ^ a`) equals
@@ -865,7 +866,7 @@ theorem dworkChar_zero {p r : ℕ} [Fact p.Prime] (hr : 1 ≤ r) : dworkChar p r
 theorem dworkChar_add {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤ r) {x y : ResField p}
     (hx : x ∈ finFieldRoots p r) (hy : y ∈ finFieldRoots p r) :
     dworkChar p r (x + y) = dworkChar p r x * dworkChar p r y := by
-  let : NeZero p := ⟨hp.1.ne_zero⟩
+  let : NeZero p := ⟨hp.out.ne_zero⟩
   rw [dworkChar, dworkChar, dworkChar, traceZMod_add hr hx hy, ZMod.val_add, ← pow_add]
   have hmod_pow : ∀ n : ℕ, (dworkZeta p) ^ (n % p) = (dworkZeta p) ^ n := fun n ↦ by
     conv_rhs => rw [← Nat.div_add_mod n p]
@@ -890,7 +891,7 @@ theorem dworkChar_sum {p r : ℕ} [Fact p.Prime] (hr : 1 ≤ r) {ι : Type*} (s 
 `finFieldRoots p r` vanishes for every `1 ≤ r`. -/
 theorem sum_dworkChar_finFieldRoots {p r : ℕ} [hp : Fact p.Prime] (hr : 1 ≤ r) :
     ∑ y ∈ finFieldRoots p r, dworkChar p r y = 0 := by
-  let : NeZero p := ⟨hp.1.ne_zero⟩
+  let : NeZero p := ⟨hp.out.ne_zero⟩
   obtain ⟨y₀, hy₀, htr₀⟩ := exists_traceZMod_ne_zero (p := p) hr
   have hval_pos : 0 < (traceZMod p r y₀).val := by
     by_contra h0

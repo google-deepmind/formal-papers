@@ -68,6 +68,11 @@ normal-complement / semidirect-product characterizations of retracts:
   `Subgroup.isRetract_iff_exists_isCompl_normal`,
   `Subgroup.IsRetract.mulEquivSemidirectProduct`,
   `Subgroup.isRetract_iff_exists_mulEquiv_semidirectProduct`
+
+## References
+
+* Filipp D. Denissov, *Finite normal subgroups of strongly verbally closed groups*,
+  arXiv:2301.02752 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -157,7 +162,7 @@ private lemma coprod_map_mulEquiv_image {H₁ H₂ X : Type*} [Group H₁] [Grou
   have hid : Monoid.Coprod.map (e.toMonoidHom.comp e.symm.toMonoidHom) (FreeGroup.map (id ∘ id)) =
       MonoidHom.id (GX H₂ X) :=
     Monoid.Coprod.hom_ext (MonoidHom.ext fun x ↦ by simp)
-      (FreeGroup.ext_hom _ _ fun x ↦ by simp [FreeGroup.map.of])
+      (FreeGroup.ext_hom _ _ fun x ↦ by simp)
   ext s'
   simp only [Set.mem_image]
   constructor
@@ -333,7 +338,7 @@ theorem isVerballyClosed_iff_image_inter_eq {H : Subgroup G} :
       exact ⟨_, ⟨g', rfl⟩, congrArg Subtype.val hg'⟩
     · rintro ⟨_, ⟨g', rfl⟩, rfl⟩
       exact ⟨⟨H.subtype ∘ g', (FreeGroup.map_evalWord H.subtype w g').symm⟩,
-        (FreeGroup.evalWord w g').2⟩
+        (FreeGroup.evalWord w g').property⟩
   · intro h n w ⟨x, hx⟩ ⟨g, hg⟩
     have hx' : x ∈ Set.range (FreeGroup.evalWord w : (Fin n → G) → G) ∩ (H : Set G) :=
       ⟨⟨g, hg⟩, hx⟩
@@ -352,12 +357,12 @@ theorem IsVerballyClosed.verbalSubgroup_inf_eq {H : Subgroup G} (hH : H.IsVerbal
     Group.verbalSubgroup_eq_closure G W ▸ hxV
   have hprod : ∃ (k : ℕ) (ws : Fin k → W) (bs : Fin k → Bool) (gs : Fin k → α → G),
       (List.ofFn fun i : Fin k ↦
-        if bs i then FreeGroup.evalWord (ws i).1 (gs i)
-        else (FreeGroup.evalWord (ws i).1 (gs i))⁻¹).prod = x := by
+        if bs i then FreeGroup.evalWord (ws i).val (gs i)
+        else (FreeGroup.evalWord (ws i).val (gs i))⁻¹).prod = x := by
     let P : G → Prop := fun y ↦ ∃ (k : ℕ) (ws : Fin k → W) (bs : Fin k → Bool) (gs : Fin k → α → G),
       (List.ofFn fun i : Fin k ↦
-        if bs i then FreeGroup.evalWord (ws i).1 (gs i)
-        else (FreeGroup.evalWord (ws i).1 (gs i))⁻¹).prod = y
+        if bs i then FreeGroup.evalWord (ws i).val (gs i)
+        else (FreeGroup.evalWord (ws i).val (gs i))⁻¹).prod = y
     change P x
     refine Subgroup.closure_induction (p := fun y _ ↦ P y) ?_ ?_ ?_ ?_ hxV'
     · intro y hy
@@ -372,11 +377,12 @@ theorem IsVerballyClosed.verbalSubgroup_inf_eq {H : Subgroup G} (hH : H.IsVerbal
       have hrev : ∀ L : List G, (L.map (·⁻¹)).reverse.prod = L.prod⁻¹ := by
         intro L; induction L with | nil => simp | cons u L ih => simp [ih]
       have hlist : (List.ofFn fun i : Fin k ↦
-              if ((!b ·) ∘ Fin.rev) i then FreeGroup.evalWord ((w ∘ Fin.rev) i).1 ((g ∘ Fin.rev) i)
-              else (FreeGroup.evalWord ((w ∘ Fin.rev) i).1 ((g ∘ Fin.rev) i))⁻¹) =
+              if ((!b ·) ∘ Fin.rev) i then FreeGroup.evalWord ((w ∘ Fin.rev) i).val
+                ((g ∘ Fin.rev) i)
+              else (FreeGroup.evalWord ((w ∘ Fin.rev) i).val ((g ∘ Fin.rev) i))⁻¹) =
           ((List.ofFn fun i : Fin k ↦
-              if b i then FreeGroup.evalWord (w i).1 (g i)
-              else (FreeGroup.evalWord (w i).1 (g i))⁻¹).map (·⁻¹)).reverse := by
+              if b i then FreeGroup.evalWord (w i).val (g i)
+              else (FreeGroup.evalWord (w i).val (g i))⁻¹).map (·⁻¹)).reverse := by
         apply List.ext_getElem
         · simp
         · intro i hi₁ hi₂
@@ -390,12 +396,12 @@ theorem IsVerballyClosed.verbalSubgroup_inf_eq {H : Subgroup G} (hH : H.IsVerbal
   obtain ⟨k, ws, bs, gs, hxeq⟩ := hprod
   let U : FreeGroup (Fin k × α) :=
     (List.ofFn fun i : Fin k ↦
-      FreeGroup.map (fun a ↦ (i, a)) (if bs i then (ws i).1 else (ws i).1⁻¹)).prod
+      FreeGroup.map (fun a ↦ (i, a)) (if bs i then (ws i).val else (ws i).val⁻¹)).prod
   have hU_eval : ∀ {K : Type u} [Group K] (f : Fin k × α → K),
       FreeGroup.evalWord U f =
         (List.ofFn fun i : Fin k ↦
-          if bs i then FreeGroup.evalWord (ws i).1 (fun a ↦ f (i, a))
-          else (FreeGroup.evalWord (ws i).1 (fun a ↦ f (i, a)))⁻¹).prod := by
+          if bs i then FreeGroup.evalWord (ws i).val (fun a ↦ f (i, a))
+          else (FreeGroup.evalWord (ws i).val (fun a ↦ f (i, a)))⁻¹).prod := by
     intro K _ f
     simp only [U, FreeGroup.evalWord_def, map_list_prod, List.map_ofFn]
     congr 1
@@ -414,11 +420,11 @@ theorem IsVerballyClosed.verbalSubgroup_inf_eq {H : Subgroup G} (hH : H.IsVerbal
   · simp only [Bool.false_eq_true, ↓reduceIte]
     refine Subgroup.inv_mem _ (Subgroup.subset_closure ?_)
     rw [Set.mem_iUnion₂]
-    exact ⟨(ws i).1, (ws i).2, fun a ↦ g' (i, a), rfl⟩
+    exact ⟨(ws i).val, (ws i).property, fun a ↦ g' (i, a), rfl⟩
   · simp only [↓reduceIte]
     refine Subgroup.subset_closure ?_
     rw [Set.mem_iUnion₂]
-    exact ⟨(ws i).1, (ws i).2, fun a ↦ g' (i, a), rfl⟩
+    exact ⟨(ws i).val, (ws i).property, fun a ↦ g' (i, a), rfl⟩
 
 /-- In a verbally closed subgroup `H ≤ G`, every element of `H` having an `m`-th root in `G`
 (`m : ℕ`) already has an `m`-th root in `H`. -/
@@ -449,13 +455,14 @@ theorem IsVerballyClosed.trans {H K : Subgroup G} (hHK : H ≤ K)
     (hH : (H.subgroupOf K).IsVerballyClosed) (hK : K.IsVerballyClosed) :
     H.IsVerballyClosed := by
   intro n w h ⟨g, hg⟩
-  obtain ⟨gK, hgK⟩ := hK n w ⟨h.1, hHK h.2⟩ ⟨g, hg⟩
-  obtain ⟨gH, hgH⟩ := hH n w ⟨⟨h.1, hHK h.2⟩, h.2⟩ ⟨gK, Subtype.ext (Subtype.ext_iff.mp hgK)⟩
-  refine ⟨fun i ↦ ⟨((gH i).1 : G), (gH i).2⟩, Subtype.ext ?_⟩
-  have h2 := FreeGroup.map_evalWord H.subtype w (fun i ↦ ⟨((gH i).1 : G), (gH i).2⟩)
+  obtain ⟨gK, hgK⟩ := hK n w ⟨h.val, hHK h.property⟩ ⟨g, hg⟩
+  obtain ⟨gH, hgH⟩ :=
+    hH n w ⟨⟨h.val, hHK h.property⟩, h.property⟩ ⟨gK, Subtype.ext (Subtype.ext_iff.mp hgK)⟩
+  refine ⟨fun i ↦ ⟨((gH i).val : G), (gH i).property⟩, Subtype.ext ?_⟩
+  have h2 := FreeGroup.map_evalWord H.subtype w (fun i ↦ ⟨((gH i).val : G), (gH i).property⟩)
   have h3 := FreeGroup.map_evalWord (K.subtype.comp (H.subgroupOf K).subtype) w gH
   have h4 := congrArg (fun z : H.subgroupOf K ↦ ((z : K) : G)) hgH
-  have hsub : H.subtype ∘ (fun i ↦ (⟨((gH i).1 : G), (gH i).2⟩ : H)) =
+  have hsub : H.subtype ∘ (fun i ↦ (⟨((gH i).val : G), (gH i).property⟩ : H)) =
       (K.subtype.comp (H.subgroupOf K).subtype) ∘ gH := by ext i; rfl
   rw [hsub] at h2
   exact h2.trans (h3.symm.trans h4)
@@ -470,13 +477,13 @@ theorem IsVerballyClosed.map_equiv {H : Subgroup G} (hH : H.IsVerballyClosed) (e
     change e.toMonoidHom (FreeGroup.evalWord w (e.symm ∘ g)) = e y
     rw [FreeGroup.map_evalWord e.toMonoidHom w (e.symm ∘ g)]
     simpa [Function.comp_def] using hg⟩
-  refine ⟨fun i ↦ ⟨e (g' i), mem_map_of_mem _ (g' i).2⟩, Subtype.ext ?_⟩
+  refine ⟨fun i ↦ ⟨e (g' i), mem_map_of_mem _ (g' i).property⟩, Subtype.ext ?_⟩
   have h1 := FreeGroup.map_evalWord ((H.map e.toMonoidHom).subtype) w
-    (fun i ↦ ⟨e (g' i), mem_map_of_mem _ (g' i).2⟩)
+    (fun i ↦ ⟨e (g' i), mem_map_of_mem _ (g' i).property⟩)
   have h2 := FreeGroup.map_evalWord (e.toMonoidHom.comp H.subtype) w g'
   have h3 := congrArg (fun z : H ↦ e (z : G)) hg'
   have h4 : (e.toMonoidHom.comp H.subtype) ∘ g' =
-      ((H.map e.toMonoidHom).subtype) ∘ (fun i ↦ ⟨e (g' i), mem_map_of_mem _ (g' i).2⟩) := by
+      ((H.map e.toMonoidHom).subtype) ∘ (fun i ↦ ⟨e (g' i), mem_map_of_mem _ (g' i).property⟩) := by
     ext i; rfl
   rw [h4] at h2
   exact h1.trans (h2.symm.trans h3)
@@ -518,7 +525,7 @@ theorem IsRelAlgebraicallyClosed.nonempty_V {H : Subgroup G} (hH : H.IsRelAlgebr
   let S₀ : Set (GX H (Fin T.card)) :=
     { u | ∃ (s : GX H X) (hs : s ∈ hS.toFinset), embed s hs = u }
   have hS₀_fin : S₀.Finite := by
-    have : S₀ = (fun p : hS.toFinset ↦ embed p.1 p.2) '' Set.univ := by ext u; simp [S₀]
+    have : S₀ = (fun p : hS.toFinset ↦ embed p.val p.property) '' Set.univ := by ext u; simp [S₀]
     rw [this]; exact Set.finite_univ.image _
   have hcompat : ∀ (s : GX H X) (hs : s ∈ hS.toFinset),
       Monoid.Coprod.map (.id H) (FreeGroup.map (Subtype.val ∘ e.symm)) (embed s hs) = s := by
@@ -548,7 +555,7 @@ theorem IsRelAlgebraicallyClosed.nonempty_V {H : Subgroup G} (hH : H.IsRelAlgebr
   have hs : s ∈ hS.toFinset := hS.mem_toFinset.mpr hsS
   have heval := mem_V.mp hv₀ (embed s hs) ⟨s, hs, rfl⟩
   have hsub : ((fun x ↦ if hx : x ∈ T then v₀ (e ⟨x, hx⟩) else 1) ∘ Subtype.val ∘ e.symm) = v₀ := by
-    ext i; simp [Function.comp_def, (e.symm i).2]
+    ext i; simp [Function.comp_def, (e.symm i).property]
   conv_lhs => rw [← hcompat s hs]
   rw [eval_map_freeGroup, MonoidHom.comp_id, hsub]
   exact heval
@@ -682,14 +689,14 @@ theorem IsRetract.trans {H K : Subgroup G} (hHK : H ≤ K)
   obtain ⟨rH, hrH⟩ := hH
   obtain ⟨rK, hrK⟩ := hK
   let r : G →* H :=
-    { toFun := fun g ↦ ⟨(rH (rK g)).1, (rH (rK g)).2⟩
+    { toFun := fun g ↦ ⟨(rH (rK g)).val, (rH (rK g)).property⟩
       map_one' := by ext; simp
       map_mul' := fun x y ↦ by ext; simp }
   refine ⟨r, ?_⟩
   ext ⟨h, hh⟩
   have h1 : rK h = ⟨h, hHK hh⟩ := DFunLike.congr_fun hrK ⟨h, hHK hh⟩
   have h2 : rH ⟨h, hHK hh⟩ = ⟨⟨h, hHK hh⟩, hh⟩ := DFunLike.congr_fun hrH ⟨⟨h, hHK hh⟩, hh⟩
-  change (((rH (rK h)).1 : G)) = h
+  change (((rH (rK h)).val : G)) = h
   rw [h1, h2]
 
 /-- Every retract solves systems over arbitrary variable alphabets `X : Type*` whenever they are
@@ -1188,7 +1195,7 @@ theorem IsRelAlgebraicallyClosed.isRetract_of_isEquationallyNoetherian {H : Subg
     apply le_antisymm
     · rintro _ ⟨w, rfl⟩
       induction w using Monoid.Coprod.induction_on with
-      | inl h => rw [eval_inl]; exact Subgroup.mem_sup_left h.2
+      | inl h => rw [eval_inl]; exact Subgroup.mem_sup_left h.property
       | inr u =>
         refine Subgroup.mem_sup_right ?_
         simp only [φ, eval_inr]
@@ -1260,11 +1267,11 @@ theorem IsRelAlgebraicallyClosed.isRetract_of_isEquationallyNoetherian_of_fg {H 
     (hEN : IsEquationallyNoetherian (MonoidHom.id H)) : H.IsRetract := by
   obtain ⟨s, hs⟩ := Group.isMulFG_iff.mp ‹Group.FG G›
   let e : s ≃ Fin s.card := s.equivFin
-  let a : Fin s.card → G := fun i ↦ (e.symm i).1
+  let a : Fin s.card → G := fun i ↦ (e.symm i).val
   have hrange : Set.range a = (s : Set G) := by
     ext x
     simp only [Set.mem_range, Finset.mem_coe]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).2, fun hx ↦ ⟨e ⟨x, hx⟩, by simp [a]⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).property, fun hx ↦ ⟨e ⟨x, hx⟩, by simp [a]⟩⟩
   refine hH.isRetract_of_isEquationallyNoetherian_of_sup_closure_eq_top hEN (a := a) ?_
   rw [hrange, hs, sup_top_eq]
 
@@ -1315,7 +1322,7 @@ theorem IsVerballyClosed.commutator_inf_eq {H : Subgroup G} (hH : H.IsVerballyCl
   · rintro ⟨h, hh, rfl⟩
     have hmem : h ∈ (_root_.commutator G).comap H.subtype := by
       rw [hH.comap_commutator_eq]; exact hh
-    exact ⟨hmem, h.2⟩
+    exact ⟨hmem, h.property⟩
 
 /-- If `H ≤ G` is verbally closed in `G`, then the induced map `Abelianization.map H.subtype`
 from `Hᵃᵇ` to `Gᵃᵇ` is injective. -/
@@ -1342,7 +1349,7 @@ theorem ker_isComplement'_of_comp_subtype_eq_id {H : Subgroup G} {r : G →* H}
     exact Subtype.ext_iff.mp (hr2.symm.trans hr1)
   · rw [Set.eq_univ_iff_forall]
     intro g
-    refine ⟨g * (r g : G)⁻¹, ?_, r g, (r g).2, by simp⟩
+    refine ⟨g * (r g : G)⁻¹, ?_, r g, (r g).property, by simp⟩
     change r (g * (r g : G)⁻¹) = 1
     rw [map_mul, map_inv]
     have hrr : r (r g : G) = r g := DFunLike.congr_fun hr (r g)
@@ -1426,7 +1433,7 @@ theorem isRetract_iff_exists_isCompl_normal {G : Type*} [AddGroup G] {H : AddSub
         rw [hrr, neg_add_cancel]
       have heq : (r g : G) + (-(r g : G) + g) = g := by simp
       rw [← heq]
-      exact AddSubgroup.add_mem_sup (r g).2 hmem
+      exact AddSubgroup.add_mem_sup (r g).property hmem
   · rintro ⟨N, hN, hHN⟩
     have hNc : (N.toSubgroup).Normal := ⟨fun n hn g ↦ hN.conj_mem n hn g⟩
     have hcomp : IsCompl H.toSubgroup N.toSubgroup := ⟨by

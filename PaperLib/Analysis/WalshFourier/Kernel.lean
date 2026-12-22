@@ -35,6 +35,11 @@ averaged squared Dirichlet kernel bound reduced to $m$-independent dyadic-XOR pa
 * `MeasureTheory.mem_filter_dyadicBlock_iff`,
   `MeasureTheory.inv_two_pow_sum_sq_walshFunPartialSum_le_pairing`: dyadic-block containment
   characterization and reduction of $2^{-m} \sum_{k < 2^m} S_k(b; x)^2$ to dyadic-XOR pairings.
+
+## References
+
+* Ushangi Goginava, *de la Vallée Poussin Means of Walsh-Fourier Expansions*, arXiv:2605.05135
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

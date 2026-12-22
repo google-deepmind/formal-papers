@@ -55,6 +55,11 @@ non-uniqueness witness when $K > c$.
   `LienardWiechert.contDiffOn_dopplerFactorWithin`:
   closed-interval clamping and $C^1$ retarded-time calculus on compact emission intervals.
 * `LienardWiechert.exists_ne_fixedPoint_of_supersonic`: supersonic non-uniqueness sharpness witness.
+
+## References
+
+* Hanin Al Jebawy, Abdellatif El Badia, Faouzi Triki, *Inverse moving point source problem for
+  the wave equation*, arXiv:2203.07164 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

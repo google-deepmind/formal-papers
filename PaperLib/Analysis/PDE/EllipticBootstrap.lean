@@ -24,7 +24,7 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Scaled
 
 This file establishes the Euclidean interior elliptic regularity bootstrap on open balls in
 `ℝ^{n + 1}`, built directly on the scaled interior Schauder estimate
-(`exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le`)
+(`exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul`)
 and the `C²` Hessian limit theorem
 (`TauCeti.contDiffOn_two_and_holderOnWith_fderiv_fderiv_of_tendstoLocallyUniformlyOn`), proved
 solely under standard Lean axioms.
@@ -740,7 +740,8 @@ public theorem contDiffOn_two_and_holder_partial_of_diffQuot_pde
     {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {r δ : ℝ} (hr : 0 < r) (hδ : 0 < δ)
     {v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     (hv_cd : ContDiffOn ℝ 2 v (ball x₀ (2 * r + δ)))
-    (hv_hol : ∀ ρ < 2 * r + δ, ∃ V : ℝ≥0, HolderOnWith V α (iteratedFDeriv ℝ 2 v) (closedBall x₀ ρ))
+    (_hv_hol : ∀ ρ < 2 * r + δ,
+      ∃ V : ℝ≥0, HolderOnWith V α (iteratedFDeriv ℝ 2 v) (closedBall x₀ ρ))
     (p : Fin (n + 1))
     (hpde : ∀ h : ℝ, 0 < |h| → |h| < δ →
       ∃ a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
@@ -799,63 +800,19 @@ public theorem contDiffOn_two_and_holder_partial_of_diffQuot_pde
   -- Apply `Scaled.lean` with a single `M` independent of `h`.
   let M_a : ℝ≥0 := Ka * ⟨r, hr.le⟩ ^ (α : ℝ)
   obtain ⟨C_sc, -, hsc⟩ :=
-    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
       (n := n) hα0 hα1 lam Lam M_a
   let K_unif : ℝ≥0 := (C_sc * (r ^ (-(2 + (α : ℝ))) * (M₁ : ℝ) + (K : ℝ))).toNNReal
   have hdq_unif (h : ℝ) (hh0 : 0 < |h|) (hh : |h| < δ') :
       HolderOnWith K_unif α (fderiv ℝ (fderiv ℝ (diffQuot v p h))) (ball x₀ r) := by
     obtain ⟨a, ha_ell, ha_hol, ha_rhs⟩ := hpde h hh0 (hh.trans hδ'_lt)
-    obtain ⟨hdq_cd, -, -, hdq_D2⟩ := diffQuot_contDiffOn_and_derivs hδ hv_cd p (hh.trans hδ'_lt)
-    have hqual : ∀ ρ < 2 * r,
-        ∃ V : ℝ≥0, HolderOnWith V α (iteratedFDeriv ℝ 2 (diffQuot v p h)) (closedBall x₀ ρ) := by
-      intro ρ hρ
-      obtain ⟨V, hV⟩ := hv_hol (ρ + δ') (by linarith)
-      refine ⟨(2 * |h|⁻¹ * (V : ℝ)).toNNReal, HolderOnWith.of_dist_le fun x hx y hy ↦ ?_⟩
-      have hx_b : x ∈ ball x₀ (2 * r) := closedBall_subset_ball hρ hx
-      have hy_b : y ∈ ball x₀ (2 * r) := closedBall_subset_ball hρ hy
-      have hx_c : x ∈ closedBall x₀ (ρ + δ') := closedBall_subset_closedBall (by linarith) hx
-      have hy_c : y ∈ closedBall x₀ (ρ + δ') := closedBall_subset_closedBall (by linarith) hy
-      have hsh (z : EuclideanSpace ℝ (Fin (n + 1))) (hz : z ∈ closedBall x₀ ρ) :
-          z + h • EuclideanSpace.single p (1 : ℝ) ∈ closedBall x₀ (ρ + δ') := by
-        rw [mem_closedBall] at hz ⊢
-        have h2 : ‖h • EuclideanSpace.single p (1 : ℝ)‖ = |h| := by
-          simp [norm_smul, Real.norm_eq_abs]
-        calc dist (z + h • EuclideanSpace.single p (1 : ℝ)) x₀
-            ≤ dist (z + h • EuclideanSpace.single p (1 : ℝ)) z + dist z x₀ := dist_triangle _ _ _
-          _ = ‖h • EuclideanSpace.single p (1 : ℝ)‖ + dist z x₀ := by
-              rw [dist_eq_norm, add_sub_cancel_left]
-          _ ≤ ρ + δ' := by rw [h2]; linarith
-      rw [hdq_D2 x hx_b, hdq_D2 y hy_b, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_eq_abs,
-        abs_inv]
-      have h1 := hV.dist_le (hsh x hx) (hsh y hy)
-      have h2 := hV.dist_le hx_c hy_c
-      rw [dist_add_right] at h1
-      have htri : ‖(iteratedFDeriv ℝ 2 v (x + h • EuclideanSpace.single p (1 : ℝ)) -
-              iteratedFDeriv ℝ 2 v x) -
-            (iteratedFDeriv ℝ 2 v (y + h • EuclideanSpace.single p (1 : ℝ)) -
-              iteratedFDeriv ℝ 2 v y)‖ ≤
-          2 * (V : ℝ) * dist x y ^ (α : ℝ) := by
-        have hrew : (iteratedFDeriv ℝ 2 v (x + h • EuclideanSpace.single p (1 : ℝ)) -
-                iteratedFDeriv ℝ 2 v x) -
-              (iteratedFDeriv ℝ 2 v (y + h • EuclideanSpace.single p (1 : ℝ)) -
-                iteratedFDeriv ℝ 2 v y) =
-            (iteratedFDeriv ℝ 2 v (x + h • EuclideanSpace.single p (1 : ℝ)) -
-              iteratedFDeriv ℝ 2 v (y + h • EuclideanSpace.single p (1 : ℝ))) -
-            (iteratedFDeriv ℝ 2 v x - iteratedFDeriv ℝ 2 v y) := by abel
-        rw [hrew]
-        refine (norm_sub_le _ _).trans ?_
-        rw [← dist_eq_norm, ← dist_eq_norm]; linarith
-      rw [Real.coe_toNNReal _ (by positivity)]
-      calc |h|⁻¹ * ‖(iteratedFDeriv ℝ 2 v (x + h • EuclideanSpace.single p (1 : ℝ)) -
-                iteratedFDeriv ℝ 2 v x) -
-              (iteratedFDeriv ℝ 2 v (y + h • EuclideanSpace.single p (1 : ℝ)) -
-                iteratedFDeriv ℝ 2 v y)‖
-          ≤ |h|⁻¹ * (2 * (V : ℝ) * dist x y ^ (α : ℝ)) :=
-            mul_le_mul_of_nonneg_left htri (by positivity)
-        _ = 2 * |h|⁻¹ * (V : ℝ) * dist x y ^ (α : ℝ) := by ring
+    obtain ⟨hdq_cd, -, -, -⟩ := diffQuot_contDiffOn_and_derivs hδ hv_cd p (hh.trans hδ'_lt)
     have hM_le : (Ka : ℝ) * r ^ (α : ℝ) ≤ (M_a : ℝ) := by
       simp only [M_a]; push_cast; rfl
-    have hsc_res := hsc hr ha_ell ha_hol hM_le hdq_cd (hdq_c0 h hh0 hh) hqual ha_rhs
+    have hsc_res := hsc (b := 0) (c := 0) (Kb := 0) (Mb := 0) (Kc := 0) (Mc := 0)
+      hr ha_ell ha_hol hM_le (HolderOnWith.of_dist_le fun _ _ _ _ ↦ by simp)
+      (fun _ _ ↦ by simp) (by simp) (by simp) (HolderOnWith.of_dist_le fun _ _ _ _ ↦ by simp)
+      (fun _ _ ↦ by simp) (by simp) (by simp) hdq_cd (hdq_c0 h hh0 hh) (by simpa using ha_rhs)
     refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
     have hdist : dist (fderiv ℝ (fderiv ℝ (diffQuot v p h)) x)
           (fderiv ℝ (fderiv ℝ (diffQuot v p h)) y) =

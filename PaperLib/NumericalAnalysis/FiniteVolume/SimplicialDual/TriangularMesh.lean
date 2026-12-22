@@ -63,6 +63,11 @@ node-centered edge-based finite-volume discretizations on conforming oriented tr
   `TriangularMesh2D.suspension3D_isInteriorNode_iff`,
   `TriangularMesh2D.suspension3D_isInteriorEdge_iff`,
   `TriangularMesh2D.suspension3D_isInteriorEdge_self_iff`.
+
+## References
+
+* Hiroaki Nishikawa, *An Efficient Implementation of Edge-Based Discretization without Forming
+  Dual Control Volumes*, arXiv:2502.00778 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -616,7 +616,7 @@ private theorem exists_twist_with_frobenius_eq {F : Type*} [Field F] [Finite F]
     have h1 : algebraMap F E x = algebraMap E₀ E (algebraMap F E₀ x) := by
       rw [hι₀_alg, AlgHom.commutes]
     rw [h1, AlgHom.commutes]; rfl
-  have hιE_E₀ : ∀ x : E₀, ιE (ι₀ x) = x.1 := fun x ↦ by
+  have hιE_E₀ : ∀ x : E₀, ιE (ι₀ x) = x.val := fun x ↦ by
     rw [← hι₀_alg, AlgHom.commutes]; rfl
   have hιE_τ : ∀ x : E, ιE (τ x) = iterateFrobenius Kbar p a (ιE x) := fun x ↦ by
     rw [FiniteField.Extension.frob_apply, hq, map_pow, iterateFrobenius_def]

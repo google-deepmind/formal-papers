@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Cosine.HilbertBasis
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.WeightL2Isometry
 public import TauCeti.Probability.Distributions.Uniform.Basic
 
@@ -54,6 +54,11 @@ on `(unitInterval, unitChebyshevMeasure)`.
   `unitInterval.coeFn_unitChebyshevBasis`,
   `unitInterval.unitChebyshevBasis_eq_toLp`, `unitInterval.unitChebyshevBasis_zero_ae_one`,
   `unitInterval.unitChebyshevBasis_repr_eq_integral`, `unitInterval.dense_span_unitChebyshevFun`
+
+## References
+
+* Daniel Potts, Pascal Schröter, *ANOVA approximation with mixed tensor product basis on
+  scattered points*, arXiv:2306.09174 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -303,7 +308,7 @@ instance isOpenPosMeasure_unitUniformMeasure : Measure.IsOpenPosMeasure unitUnif
     rcases isOpen_induced_iff.mp hU with ⟨V, hV, rfl⟩
     obtain ⟨x, hx⟩ := hne
     have hx_cl : (x : ℝ) ∈ closure (Set.Ioo (0 : ℝ) 1) := by
-      rw [closure_Ioo zero_ne_one]; exact x.2
+      rw [closure_Ioo zero_ne_one]; exact x.property
     obtain ⟨y, hyV, hyI⟩ := mem_closure_iff.mp hx_cl V hV hx
     have hpos : 0 < volume (V ∩ Set.Ioo (0 : ℝ) 1) :=
       (hV.inter isOpen_Ioo).measure_pos volume ⟨y, hyV, hyI⟩
@@ -317,7 +322,7 @@ instance isOpenPosMeasure_unitUniformMeasure : Measure.IsOpenPosMeasure unitUnif
 `[0, 1]`. -/
 theorem map_val_unitUniformMeasure_eq_restrict_Icc :
     Measure.map Subtype.val unitUniformMeasure = volume.restrict (Set.Icc (0 : ℝ) 1) := by
-  rw [unitUniformMeasure_eq_volume]; exact unitInterval.measurePreserving_coe.map_eq
+  rw [unitUniformMeasure_eq_volume]; exact measurePreserving_subtypeVal.map_eq
 
 /-- Pushing `unitInterval.unitUniformMeasure` forward to `ℝ` yields Lebesgue measure restricted to
 `(0, 1]`. -/
@@ -385,8 +390,8 @@ theorem unitFourierFun_zero : unitFourierFun 0 = 1 := by ext x; simp
 /-- Pulling `_root_.fourier k` back along the quotient projection `unitInterval → AddCircle 1`
 yields `unitInterval.unitFourierFun k`. -/
 theorem unitFourierFun_eq_fourier (k : ℤ) (x : unitInterval) :
-    unitFourierFun k x = _root_.fourier (T := (1 : ℝ)) k ((x : ℝ) : AddCircle (1 : ℝ)) := by
-  rw [unitFourierFun_apply, _root_.fourier_coe_apply, Complex.ofReal_one, div_one]
+    unitFourierFun k x = AddCircle.fourier (T := (1 : ℝ)) k ((x : ℝ) : AddCircle (1 : ℝ)) := by
+  rw [unitFourierFun_apply, AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one]
 
 /-- Every Fourier mode on `unitInterval` has pointwise norm `1`. -/
 theorem norm_unitFourierFun_apply (k : ℤ) (x : unitInterval) : ‖unitFourierFun k x‖ = 1 := by
@@ -404,11 +409,11 @@ theorem measurePreserving_coe_unitUniformMeasure :
     MeasurePreserving (fun x : unitInterval ↦ ((x : ℝ) : AddCircle (1 : ℝ)))
       unitUniformMeasure (@AddCircle.haarAddCircle 1 ⟨zero_lt_one⟩) := by
   have hm : Measurable (fun x : unitInterval ↦ ((x : ℝ) : AddCircle (1 : ℝ))) :=
-    AddCircle.measurable_mk'.comp measurable_subtype_coe
+    AddCircle.measurable_mk'.comp measurable_subtypeVal
   refine ⟨hm, ?_⟩
   have hcomp : (fun x : unitInterval ↦ ((x : ℝ) : AddCircle (1 : ℝ))) =
       ((↑) : ℝ → AddCircle (1 : ℝ)) ∘ Subtype.val := rfl
-  rw [hcomp, ← Measure.map_map AddCircle.measurable_mk' measurable_subtype_coe,
+  rw [hcomp, ← Measure.map_map AddCircle.measurable_mk' measurable_subtypeVal,
     map_val_unitUniformMeasure_eq_restrict_Ioc]
   have hmp := @AddCircle.measurePreserving_mk 1 ⟨zero_lt_one⟩ 0
   rw [zero_add] at hmp
@@ -441,21 +446,21 @@ theorem integral_haarAddCircle_one_eq_intervalIntegral {E : Type*} [NormedAddCom
 /-- The linear span of the Fourier modes `_root_.fourier k` is uniformly dense in
 `C(AddCircle T, ℂ)`. -/
 theorem dense_span_fourier_addCircle (T : ℝ) [Fact (0 < T)] :
-    Dense (Submodule.span ℂ (Set.range (@_root_.fourier T)) : Set C(AddCircle T, ℂ)) :=
-  Submodule.dense_iff_topologicalClosure_eq_top.mpr (@_root_.span_fourier_closure_eq_top T _)
+    Dense (Submodule.span ℂ (Set.range (@fourier T)) : Set C(AddCircle T, ℂ)) :=
+  Submodule.dense_iff_topologicalClosure_eq_top.mpr (@span_fourier_closure_eq_top T _)
 
 /-- The zeroth vector of `_root_.fourierBasis` is almost everywhere equal to `1`. -/
 theorem fourierBasis_zero_ae_one (T : ℝ) [Fact (0 < T)] :
-    ∀ᵐ t ∂(@AddCircle.haarAddCircle T _), @_root_.fourierBasis T _ 0 t = 1 := by
-  filter_upwards [@_root_.coeFn_fourierLp T _ 2 _ 0] with t ht
-  rw [_root_.coe_fourierBasis, ht, _root_.fourier_zero]
+    ∀ᵐ t ∂(@AddCircle.haarAddCircle T _), @fourierBasis T _ 0 t = 1 := by
+  filter_upwards [@coeFn_fourierLp T _ 2 _ 0] with t ht
+  rw [coe_fourierBasis, ht, AddCircle.fourier_zero]
 
 /-- Each vector of `_root_.fourierBasis` is the `L²` class of the continuous mode
 `_root_.fourier k`. -/
 theorem fourierBasis_eq_toLp (T : ℝ) [Fact (0 < T)] (k : ℤ) :
-    @_root_.fourierBasis T _ k =
-      ContinuousMap.toLp 2 (@AddCircle.haarAddCircle T _) ℂ (_root_.fourier k) :=
-  congrFun (@_root_.coe_fourierBasis T _) k
+    @fourierBasis T _ k =
+      ContinuousMap.toLp 2 (@AddCircle.haarAddCircle T _) ℂ (fourier k) :=
+  congrFun (@coe_fourierBasis T _) k
 
 end AddCircle
 
@@ -505,7 +510,7 @@ theorem star_unitCosineFun (k : ℕ) (x : unitInterval) :
 theorem unitCosineFun_norm_apply_le (k : ℕ) (x : unitInterval) :
     ‖unitCosineFun k x‖ ≤ Real.sqrt 2 := by
   by_cases hk : k = 0
-  · simp only [hk, unitCosineFun_zero, ContinuousMap.one_apply, norm_one]
+  · simp only [hk, unitCosineFun_zero, one_apply, norm_one]
     exact Real.one_le_sqrt.mpr (by norm_num)
   · rw [unitCosineFun_of_ne_zero hk, Complex.norm_real, Real.norm_eq_abs, abs_mul,
       abs_of_nonneg (Real.sqrt_nonneg 2)]
@@ -522,7 +527,7 @@ theorem unitCosineFun_eq_mul_normalizedChebyshevCosine (k : ℕ) (x : unitInterv
       ((Real.sqrt Real.pi * TauCeti.normalizedChebyshevCosine k (Real.pi * x) : ℝ) : ℂ) := by
   have hpi : Real.sqrt Real.pi ≠ 0 := (Real.sqrt_pos.mpr Real.pi_pos).ne'
   by_cases hk : k = 0
-  · simp only [hk, unitCosineFun_zero, ContinuousMap.one_apply,
+  · simp only [hk, unitCosineFun_zero, one_apply,
       TauCeti.normalizedChebyshevCosine_zero]
     rw [mul_one_div_cancel hpi, Complex.ofReal_one]
   · rw [unitCosineFun_of_ne_zero hk, TauCeti.normalizedChebyshevCosine_of_ne_zero hk]
@@ -553,7 +558,7 @@ private lemma measurePreserving_toChebAngle :
     · rintro ⟨h1, h2⟩
       exact ⟨mul_pos Real.pi_pos h1, mul_le_of_le_one_right Real.pi_pos.le h2⟩
   rw [withDensity_const, Measure.map_smul _ hm.aemeasurable, hcomp,
-    ← Measure.map_map (measurable_const_mul Real.pi) measurable_subtype_coe,
+    ← Measure.map_map (measurable_const_mul Real.pi) measurable_subtypeVal,
     map_val_unitUniformMeasure_eq_restrict_Ioc, ← hpre,
     ← Measure.restrict_map (measurable_const_mul Real.pi) measurableSet_Ioc,
     Real.map_volume_mul_left Real.pi_ne_zero, abs_of_pos (inv_pos.mpr Real.pi_pos),
@@ -659,7 +664,7 @@ theorem coeFn_unitCosineBasis (k : ℕ) :
 /-- The zeroth vector of `unitInterval.unitCosineBasis` is almost everywhere equal to `1`. -/
 theorem unitCosineBasis_zero_ae_one : ∀ᵐ x ∂unitUniformMeasure, unitCosineBasis 0 x = 1 := by
   filter_upwards [coeFn_unitCosineBasis 0] with x hx
-  rw [hx, unitCosineFun_zero, ContinuousMap.one_apply]
+  rw [hx, unitCosineFun_zero, one_apply]
 
 /-- Integral formula for the `k`-th coordinate in `unitInterval.unitCosineBasis`. -/
 theorem unitCosineBasis_repr_eq_integral (f : Lp ℂ 2 unitUniformMeasure) (k : ℕ) :
@@ -686,9 +691,9 @@ theorem dense_span_unitCosineFun :
     simp only [Nat.cast_one, mul_one, Complex.ofReal_re] at hre
     exact mul_left_cancel₀ (Real.sqrt_pos.mpr zero_lt_two).ne' hre
   have hxI : Real.pi * (x : ℝ) ∈ Set.Icc 0 Real.pi :=
-    ⟨mul_nonneg Real.pi_pos.le x.2.1, mul_le_of_le_one_right Real.pi_pos.le x.2.2⟩
+    ⟨mul_nonneg Real.pi_pos.le x.property.1, mul_le_of_le_one_right Real.pi_pos.le x.property.2⟩
   have hyI : Real.pi * (y : ℝ) ∈ Set.Icc 0 Real.pi :=
-    ⟨mul_nonneg Real.pi_pos.le y.2.1, mul_le_of_le_one_right Real.pi_pos.le y.2.2⟩
+    ⟨mul_nonneg Real.pi_pos.le y.property.1, mul_le_of_le_one_right Real.pi_pos.le y.property.2⟩
   exact Subtype.ext (mul_left_cancel₀ Real.pi_ne_zero (Real.injOn_cos hxI hyI hcos))
 
 /-! ### 4. Chebyshev Basis on `unitInterval` -/
@@ -733,9 +738,9 @@ theorem ae_pos_unitChebyshevWeightReal :
     · exact (Set.toFinite ({0, 1} : Set unitInterval)).measure_zero volume
   filter_upwards [h01] with x ⟨hx0, hx1⟩
   have hx_pos : (0 : ℝ) < (x : ℝ) :=
-    lt_of_le_of_ne x.2.1 (fun h ↦ hx0 (Subtype.ext h.symm))
+    lt_of_le_of_ne x.property.1 (fun h ↦ hx0 (Subtype.ext h.symm))
   have hx_lt : (x : ℝ) < 1 :=
-    lt_of_le_of_ne x.2.2 (fun h ↦ hx1 (Subtype.ext h))
+    lt_of_le_of_ne x.property.2 (fun h ↦ hx1 (Subtype.ext h))
   have hsub : 0 < (x : ℝ) - (x : ℝ) ^ 2 := by nlinarith
   rw [unitChebyshevWeightReal_apply]
   exact div_pos one_pos (mul_pos Real.pi_pos (Real.sqrt_pos.mpr hsub))
@@ -764,11 +769,11 @@ theorem map_toCheb_unitChebyshevMeasure :
         (fun t : ℝ ↦ ENNReal.ofReal (wReal t)) ∘ Subtype.val := by
       ext x; simp [wReal]
     rw [unitChebyshevMeasure_def, hcomp,
-      unitInterval.measurableEmbedding_coe.map_withDensity_comp _,
+      measurableEmbedding_subtypeVal.map_withDensity_comp _,
       map_val_unitUniformMeasure_eq_restrict_Ioc]
   have hcomp2 : (fun x : unitInterval ↦ 2 * (x : ℝ) - 1) = (fun t : ℝ ↦ 2 * t - 1) ∘ Subtype.val :=
     rfl
-  rw [hcomp2, ← Measure.map_map (by fun_prop) measurable_subtype_coe, hval]
+  rw [hcomp2, ← Measure.map_map (by fun_prop) measurable_subtypeVal, hval]
   have hpre : (fun t : ℝ ↦ 2 * t - 1) ⁻¹' Set.Ioc (-1 : ℝ) 1 = Set.Ioc (0 : ℝ) 1 := by
     ext t
     simp only [Set.mem_preimage, Set.mem_Ioc]
@@ -794,7 +799,7 @@ theorem map_toCheb_unitChebyshevMeasure :
     simp only [wReal]
     ring
   rw [Measure.map_withDensity_eq_withDensity
-    (by fun_prop) measurable_const (by fun_prop) hjac hh]
+    (by fun_prop) aemeasurable_const (by fun_prop) hjac hh]
   rw [TauCeti.chebyshevMeasureT_eq_withDensity,
     ← withDensity_smul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.mpr Real.pi_pos).ne')]
   congr 1
@@ -882,8 +887,8 @@ theorem unitChebyshevFun_eq_eval_T (k : ℕ) (x : unitInterval) :
       else ((Real.sqrt 2 * (Polynomial.Chebyshev.T ℝ k).eval (2 * (x : ℝ) - 1) : ℝ) : ℂ) := by
   by_cases hk : k = 0
   · simp [hk]
-  · have hx1 : (-1 : ℝ) ≤ 2 * (x : ℝ) - 1 := by linarith [x.2.1]
-    have hx2 : 2 * (x : ℝ) - 1 ≤ 1 := by linarith [x.2.2]
+  · have hx1 : (-1 : ℝ) ≤ 2 * (x : ℝ) - 1 := by linarith [x.property.1]
+    have hx2 : 2 * (x : ℝ) - 1 ≤ 1 := by linarith [x.property.2]
     rw [unitChebyshevFun_of_ne_zero hk, ite_eq_right hk]
     congr 2
     rw [← Int.cast_natCast k, ← Polynomial.Chebyshev.T_real_cos, Real.cos_arccos hx1 hx2]
@@ -916,7 +921,7 @@ theorem star_unitChebyshevFun (k : ℕ) (x : unitInterval) :
 theorem unitChebyshevFun_norm_apply_le (k : ℕ) (x : unitInterval) :
     ‖unitChebyshevFun k x‖ ≤ Real.sqrt 2 := by
   by_cases hk : k = 0
-  · simp only [hk, unitChebyshevFun_zero, ContinuousMap.one_apply, norm_one]
+  · simp only [hk, unitChebyshevFun_zero, one_apply, norm_one]
     exact Real.one_le_sqrt.mpr (by norm_num)
   · rw [unitChebyshevFun_of_ne_zero hk, Complex.norm_real, Real.norm_eq_abs, abs_mul,
       abs_of_nonneg (Real.sqrt_nonneg 2)]
@@ -1045,7 +1050,7 @@ theorem coeFn_unitChebyshevBasis (k : ℕ) :
 theorem unitChebyshevBasis_zero_ae_one :
     ∀ᵐ x ∂unitChebyshevMeasure, unitChebyshevBasis 0 x = 1 := by
   filter_upwards [coeFn_unitChebyshevBasis 0] with x hx
-  rw [hx, unitChebyshevFun_zero, ContinuousMap.one_apply]
+  rw [hx, unitChebyshevFun_zero, one_apply]
 
 /-- Integral formula for the `k`-th coordinate in `unitInterval.unitChebyshevBasis`. -/
 theorem unitChebyshevBasis_repr_eq_integral (f : Lp ℂ 2 unitChebyshevMeasure) (k : ℕ) :

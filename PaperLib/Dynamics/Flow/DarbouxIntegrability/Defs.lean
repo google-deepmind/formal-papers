@@ -70,6 +70,9 @@ General $n$-dimensional definitions for Darboux integrability theory of polynomi
   Trans. Amer. Math. Soc. (1983), DOI `10.1090/s0002-9947-1983-0704611-x`.
 - F. Dumortier, J. Llibre, and J. C. Artés, *Qualitative Theory of Planar Differential Systems*,
   Universitext, Springer (2006), DOI `10.1007/978-3-540-32902-2`.
+* Jia Jiao, Shuangling Yang, Qingjian Zhou, Kaiyin Huang, *On a simple model for describing
+  convection of the rotating fluid: integrability, bifurcations and global dynamics*,
+  arXiv:2102.06549 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

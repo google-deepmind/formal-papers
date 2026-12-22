@@ -62,6 +62,12 @@ asymptotic merging, weak-convergence bridges, and limiting-law identification:
   `ProbabilityTheory.not_isTwoParamMarkovSemigroup_const_dirac_bool`,
   `ProbabilityTheory.not_isEvolutionSystemOfMeasures_resetTwoParamSemigroup_bool`:
   two-parameter reset semigroup and examples/counterexamples on `Bool`.
+
+## References
+
+* Manh Hong Duong, Carsten Hartmann, Michela Ottobre, *Coarse graining of stochastic
+  differential equations: averaging and projection method*, arXiv:2506.14939 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

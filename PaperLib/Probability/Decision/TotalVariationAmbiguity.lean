@@ -41,6 +41,12 @@ categories $\mathcal{A}_1, \mathcal{A}_2, \mathcal{A}_3, \mathcal{A}_4$
   `ProbabilityTheory.mem_tvWorstCaseSet_iff_of_finVaR_lt`,
   `ProbabilityTheory.mem_tvWorstCaseSet_iff_of_finVaR_eq`: primal categories and worst-case
   distribution characterization.
+
+## References
+
+* Hamed Rahimian, Guzin Bayraksan, Tito Homem-de-Mello, *Effective Scenarios in Multistage
+  Distributionally Robust Optimization with a Focus on Total Variation Distance*,
+  arXiv:2109.06791 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -480,7 +486,7 @@ theorem finVaR_eq_rvValueAtRisk [MeasurableSpace Ω] [MeasurableSingletonClass �
   let _ : IsProbabilityMeasure hq.toPMF.toMeasure := PMF.toMeasure.isProbabilityMeasure hq.toPMF
   symm
   rw [rvValueAtRisk_apply, valueAtRisk_apply,
-    Measure.quantile_map_finite_eq_iff hq.toPMF.toMeasure Z hβ]
+    Measure.quantile_map_finite_eq_iff hq.toPMF.toMeasure Z ⟨hβ.1, hβ.2.le⟩]
   have hlt_eq : hq.toPMF.toMeasure.real (Z ⁻¹' Set.Iio (finVaR q β Z)) =
       ∑ ω : Ω, {ω | Z ω < finVaR q β Z}.indicator q ω := by
     rw [measureReal_def, PMF.toMeasure_apply_fintype,

@@ -45,6 +45,12 @@ right-zero solution `ζ_c` satisfying `ζ_c σ₂ = 0`:
 * `ODE.isSingularFirstOrderNegSol_const_neg_one`, `ODE.eqOn_poly_of_right_zero`,
   `ODE.not_exists_negSol_right_neg_of_q_zero`,
   `ODE.not_exists_isSingularFirstOrderNegSol_right_zero_of_q_zero`.
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Diffusion-convection reaction equations with
+  sign-changing diffusivity and bistable reaction term*, arXiv:2107.10530 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,11 +159,11 @@ private lemma exists_negSol_subinterval_right_neg {q h : ℝ → ℝ} {σ₁ σ�
   let z : ℝ → ℝ := α.compProj
   have hz_cont : Continuous z := α.continuous_compProj
   have hz_right : z σ₂ = -ε := by
-    change α.compProj t₀.1 = -ε
+    change α.compProj t₀.val = -ε
     rw [FunSpace.compProj_val, ← hα, FunSpace.next_apply₀]
   have hz_deriv_oo : ∀ φ ∈ Ioo a σ₂, HasDerivAt z (F φ (z φ)) φ := fun φ hφ ↦ by
     have hd : HasDerivWithinAt z (F φ (z φ)) (Icc a σ₂) φ :=
-      (ODE.hasDerivWithinAt_picard_Icc t₀.2 hpl.continuousOn_uncurry
+      (ODE.hasDerivWithinAt_picard_Icc t₀.property hpl.continuousOn_uncurry
         hz_cont.continuousOn (fun _ _ ↦ α.compProj_mem_closedBall hpl.mul_max_le) (-ε)
         (Ioo_subset_Icc_self hφ)).congr_of_mem (fun t' ht' ↦ by
           dsimp only [z]

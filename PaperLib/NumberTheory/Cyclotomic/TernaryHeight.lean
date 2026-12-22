@@ -40,6 +40,11 @@ on realized heights below $M(p) = \max_{q, r} A(pqr)$.
 - `Polynomial.ternaryCyclotomicMaxHeight`, `Polynomial.TernaryCyclotomicHeightConjecture`:
   maximal ternary height $M(p)$ for an odd prime $p$ and the Bachman–Bao–Wu height-spectrum
   conjecture (2025).
+
+## References
+
+* Gennady Bachman, *On Heights and Diameters of Ternary Cyclotomic and Inclusion-Exclusion
+  Polynomials*, arXiv:2602.07727 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

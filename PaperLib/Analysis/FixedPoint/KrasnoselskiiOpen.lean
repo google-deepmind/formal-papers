@@ -14,10 +14,10 @@ import TauCeti.Analysis.Convex.SchauderFixedPoint
 /-!
 # Nonlinear Completely Continuous Operators and Open-Set Krasnosel'skii Fixed-Point Theory
 
-Develops nonlinear completely continuous operators on seminormed spaces, a convex-hull
-zero-separation lemma for compact subsets of proper closed convex cones, Krasnosel'skii's general
-Banach-space cone expansion and compression fixed-point theorem on open neighborhoods of `0`,
-its two-ball specialization on `coneAnnulus`, and sharpness counterexamples.
+Develops nonlinear completely continuous operators on bornological topological spaces, a
+convex-hull zero-separation lemma for compact subsets of proper closed convex cones,
+Krasnosel'skii's general Banach-space cone expansion and compression fixed-point theorem on open
+neighborhoods of `0`, its two-ball specialization on `coneAnnulus`, and sharpness counterexamples.
 
 ## Main declarations
 
@@ -32,31 +32,39 @@ its two-ball specialization on `coneAnnulus`, and sharpness counterexamples.
   `exists_fixedPoint_coneAnnulus_of_isCompletelyContinuousOn_isConeCompressionOn`.
 - `exists_counterexample_krasnoselskii_unbounded_open`,
   `exists_counterexample_krasnoselskii_trivial_cone`.
+
+## References
+
+* Cheikh Guendouz, Faouzi Haddouchi, Slimane Benaicha, *Existence of Positive Solutions for a
+  Nonlinear Third-order Integral Boundary Value Problem*, arXiv:1801.08990 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Metric Set Topology
 
 section CompletelyContinuous
 
-open scoped BoundedContinuousFunction
-
-variable {E F : Type*} [SeminormedAddCommGroup E] [TopologicalSpace F]
+variable {E F : Type*} [TopologicalSpace E] [TopologicalSpace F] [Bornology E]
 
 /-- An operator $A : E \to F$ is *completely continuous on $S \subseteq E$* if it is continuous
 on $S$ and maps every bounded subset $B \subseteq S$ to a set with compact closure in $F$. -/
+@[expose]
 def IsCompletelyContinuousOn (A : E → F) (S : Set E) : Prop :=
   ContinuousOn A S ∧ ∀ B ⊆ S, Bornology.IsBounded B → IsCompact (closure (A '' B))
 
 /-- Definitional equality expanding `IsCompletelyContinuousOn A S`. -/
 lemma isCompletelyContinuousOn_def (A : E → F) (S : Set E) : IsCompletelyContinuousOn A S =
-    (ContinuousOn A S ∧ ∀ B ⊆ S, Bornology.IsBounded B → IsCompact (closure (A '' B))) := rfl
+    (ContinuousOn A S ∧ ∀ B ⊆ S, Bornology.IsBounded B →
+      IsCompact (closure (A '' B))) := rfl
 
 /-- Equivalence characterizing `IsCompletelyContinuousOn A S`. -/
-@[simp, grind =] lemma isCompletelyContinuousOn_iff {A : E → F} {S : Set E} :
+@[grind =]
+lemma isCompletelyContinuousOn_iff {A : E → F} {S : Set E} :
     IsCompletelyContinuousOn A S ↔
-      ContinuousOn A S ∧ ∀ B ⊆ S, Bornology.IsBounded B → IsCompact (closure (A '' B)) := Iff.rfl
+      ContinuousOn A S ∧ ∀ B ⊆ S, Bornology.IsBounded B →
+        IsCompact (closure (A '' B)) := Iff.rfl
 
 /-- A completely continuous operator on $S$ is continuous on $S$. -/
 lemma IsCompletelyContinuousOn.continuousOn {A : E → F} {S : Set E}
@@ -82,7 +90,8 @@ lemma isCompletelyContinuousOn_const [T1Space F] (c : F) (S : Set E) :
 $F \times G$. -/
 lemma IsCompletelyContinuousOn.prodMk {G : Type*} [TopologicalSpace G] {A₁ : E → F}
     {A₂ : E → G} {S : Set E} (h₁ : IsCompletelyContinuousOn A₁ S)
-    (h₂ : IsCompletelyContinuousOn A₂ S) : IsCompletelyContinuousOn (fun x ↦ (A₁ x, A₂ x)) S :=
+    (h₂ : IsCompletelyContinuousOn A₂ S) :
+    IsCompletelyContinuousOn (fun x ↦ (A₁ x, A₂ x)) S :=
   ⟨h₁.1.prodMk h₂.1, fun _ hBS hB ↦ ((h₁.isCompact_closure_image hBS hB).prod
     (h₂.isCompact_closure_image hBS hB)).of_isClosed_subset isClosed_closure
     (closure_minimal (fun _ ⟨x, hx, h⟩ ↦ h ▸ ⟨subset_closure ⟨x, hx, rfl⟩,
@@ -90,7 +99,8 @@ lemma IsCompletelyContinuousOn.prodMk {G : Type*} [TopologicalSpace G] {A₁ : E
 
 /-- Postcomposing a completely continuous map on $S$ with a continuous map into a $T_2$ space. -/
 lemma IsCompletelyContinuousOn.comp_continuous {G : Type*} [TopologicalSpace G] [T2Space G]
-    {A : E → F} {g : F → G} {S : Set E} (hg : Continuous g) (hA : IsCompletelyContinuousOn A S) :
+    {A : E → F} {g : F → G} {S : Set E} (hg : Continuous g)
+    (hA : IsCompletelyContinuousOn A S) :
     IsCompletelyContinuousOn (g ∘ A) S := by
   refine ⟨hg.comp_continuousOn hA.1, fun B hBS hB ↦ ?_⟩
   have himg := (hA.isCompact_closure_image hBS hB).image hg
@@ -108,18 +118,9 @@ lemma IsCompletelyContinuousOn.smul {𝕜 : Type*} [SMul 𝕜 F] [ContinuousCons
     [T2Space F] (c : 𝕜) {A : E → F} {S : Set E} (hA : IsCompletelyContinuousOn A S) :
     IsCompletelyContinuousOn (fun x ↦ c • A x) S := hA.comp_continuous (continuous_const_smul c)
 
-/-- On a proper seminormed space, every map continuous on a closed subset $S$ into a $T_2$ space
-is completely continuous on $S$. -/
-theorem isCompletelyContinuousOn_of_continuousOn_of_properSpace [ProperSpace E] [T2Space F]
-    {A : E → F} {S : Set E} (hS : IsClosed S) (hcont : ContinuousOn A S) :
-    IsCompletelyContinuousOn A S := ⟨hcont, fun _ hBS hB ↦ by
-  have himg := hB.isCompact_closure.image_of_continuousOn
-    (hcont.mono (hS.closure_subset_iff.mpr hBS))
-  exact himg.of_isClosed_subset isClosed_closure
-    (closure_minimal (image_mono subset_closure) himg.isClosed)⟩
-
 /-- An operator $A : E \to F$ is *globally completely continuous* if it is continuous on $E$ and
 maps every bounded subset of $E$ to a set with compact closure in $F$. -/
+@[expose]
 def IsCompletelyContinuousMap (A : E → F) : Prop :=
   Continuous A ∧ ∀ B : Set E, Bornology.IsBounded B → IsCompact (closure (A '' B))
 
@@ -128,8 +129,10 @@ lemma isCompletelyContinuousMap_def (A : E → F) : IsCompletelyContinuousMap A 
     (Continuous A ∧ ∀ B : Set E, Bornology.IsBounded B → IsCompact (closure (A '' B))) := rfl
 
 /-- Equivalence characterizing `IsCompletelyContinuousMap A`. -/
-@[simp, grind =] lemma isCompletelyContinuousMap_iff {A : E → F} : IsCompletelyContinuousMap A ↔
-    Continuous A ∧ ∀ B : Set E, Bornology.IsBounded B → IsCompact (closure (A '' B)) := Iff.rfl
+@[grind =]
+lemma isCompletelyContinuousMap_iff {A : E → F} : IsCompletelyContinuousMap A ↔
+    Continuous A ∧ ∀ B : Set E, Bornology.IsBounded B →
+      IsCompact (closure (A '' B)) := Iff.rfl
 
 /-- A globally completely continuous operator is continuous. -/
 lemma IsCompletelyContinuousMap.continuous {A : E → F} (hA : IsCompletelyContinuousMap A) :
@@ -154,6 +157,24 @@ theorem isCompletelyContinuousMap_iff_on_univ {A : E → F} : IsCompletelyContin
 lemma isCompletelyContinuousMap_const [T1Space F] (c : F) :
     IsCompletelyContinuousMap (fun _ : E ↦ c) :=
   isCompletelyContinuousMap_iff_on_univ.mpr (isCompletelyContinuousOn_const c Set.univ)
+
+end CompletelyContinuous
+
+section CompletelyContinuousProper
+
+open scoped BoundedContinuousFunction
+
+variable {E F : Type*} [SeminormedAddCommGroup E] [TopologicalSpace F]
+
+/-- On a proper seminormed space, every map continuous on a closed subset $S$ into a $T_2$ space
+is completely continuous on $S$. -/
+theorem isCompletelyContinuousOn_of_continuousOn_of_properSpace [ProperSpace E] [T2Space F]
+    {A : E → F} {S : Set E} (hS : IsClosed S) (hcont : ContinuousOn A S) :
+    IsCompletelyContinuousOn A S := ⟨hcont, fun _ hBS hB ↦ by
+  have himg := hB.isCompact_closure.image_of_continuousOn
+    (hcont.mono (hS.closure_subset_iff.mpr hBS))
+  exact himg.of_isClosed_subset isClosed_closure
+    (closure_minimal (image_mono subset_closure) himg.isClosed)⟩
 
 /-- Every continuous map from a proper seminormed space to a $T_2$ space is globally completely
 continuous. -/
@@ -222,7 +243,7 @@ theorem not_isCompletelyContinuousOn_unitStep :
       absurd (by positivity : (0 : ℝ) < ((n + 1 : ℕ) : ℝ)⁻¹) hle
   exact one_ne_zero (tendsto_nhds_unique heval1 (tendsto_const_nhds (x := (1 : ℝ)))).symm
 
-end CompletelyContinuous
+end CompletelyContinuousProper
 
 section ConeGeometryAndSeparation
 
@@ -338,7 +359,7 @@ theorem zero_notMem_closure_convexHull_of_isCompact_subset_cone {E : Type*}
           (fun _ ⟨⟨hyB, _⟩, hyx⟩ ↦ ⟨hyB, hyx⟩) (inter_subset_left.trans hB.1)
           (hB.2.1.inter isClosed_closedBall)⟩
   have hStep : ∀ (n : ℕ) (p : {B : Set E // Active B}), ∃ p' : {B : Set E // Active B},
-      p'.1 ⊆ p.1 ∧ ∀ y ∈ p'.1, ∀ z ∈ p'.1, dist y z ≤ 1 / (n + 1 : ℝ) := by
+      p'.val ⊆ p.val ∧ ∀ y ∈ p'.val, ∀ z ∈ p'.val, dist y z ≤ 1 / (n + 1 : ℝ) := by
     intro n ⟨B, hB⟩
     obtain ⟨s, -, hs_cov⟩ := (hC_comp.of_isClosed_subset hB.2.1 hB.1).elim_nhds_subcover
       (fun x ↦ ball x (1 / (2 * (n + 1 : ℝ)))) fun x _ ↦ ball_mem_nhds x (by positivity)
@@ -351,8 +372,8 @@ theorem zero_notMem_closure_convexHull_of_isCompact_subset_cone {E : Type*}
   choose next hnext_sub hnext_diam using hStep
   let Bpair : ℕ → {B : Set E // Active B} := Nat.rec ⟨C, hActive_C⟩ fun n p ↦ next n p
   obtain ⟨y₀, hy₀⟩ := hC_comp.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
-    (fun n ↦ (Bpair n).1) (fun n ↦ hnext_sub n (Bpair n))
-    (fun n ↦ hActive_ne (Bpair n).2) (fun n ↦ (Bpair n).2.2.1)
+    (fun n ↦ (Bpair n).val) (fun n ↦ hnext_sub n (Bpair n))
+    (fun n ↦ hActive_ne (Bpair n).property) (fun n ↦ (Bpair n).property.2.1)
   have hy₀C : y₀ ∈ C := mem_iInter.mp hy₀ 0
   have hnegK : -y₀ ∈ K := by
     rw [← hK.isClosed.closure_eq, Metric.mem_closure_iff]
@@ -361,7 +382,7 @@ theorem zero_notMem_closure_convexHull_of_isCompact_subset_cone {E : Type*}
     have hconv_sub := convexHull_min (fun y hy ↦ mem_closedBall.mpr
       ((hnext_diam n (Bpair n) y hy y₀ (mem_iInter.mp hy₀ (n + 1))).trans hn.le))
       (convex_closedBall y₀ (δ / 2))
-    obtain ⟨_, _, c, hc, hε⟩ := (Bpair (n + 1)).2
+    obtain ⟨_, _, c, hc, hε⟩ := (Bpair (n + 1)).property
     obtain ⟨b, hb, w, hwK, hlt⟩ := hε (c * (δ / 2)) (mul_pos hc (half_pos hδ))
     refine ⟨c⁻¹ • w, hK.smul_mem (inv_nonneg.mpr hc.le) hwK, ?_⟩
     have hbu : ‖b + c⁻¹ • w‖ < δ / 2 := by
@@ -384,9 +405,10 @@ open Dynamics TopologicalSpace
 private noncomputable def unitProj (t : ℝ) : ℝ := projIcc (0 : ℝ) 1 zero_le_one t
 
 private lemma continuous_unitProj : Continuous unitProj :=
-  continuous_subtype_val.comp continuous_projIcc
+  continuous_subtypeVal.comp continuous_projIcc
 
-private lemma unitProj_mem (t : ℝ) : unitProj t ∈ Icc (0 : ℝ) 1 := (projIcc 0 1 zero_le_one t).2
+private lemma unitProj_mem (t : ℝ) : unitProj t ∈ Icc (0 : ℝ) 1 :=
+    (projIcc 0 1 zero_le_one t).property
 
 private lemma unitProj_zero : unitProj 0 = 0 := by simp [unitProj]
 
@@ -403,8 +425,9 @@ private lemma isCompact_closure_convexHull {E : Type*} [NormedAddCommGroup E] [N
 private lemma mem_cone_inter_frontier_of_mem_sdiff_closure {E : Type*} [TopologicalSpace E]
     {K Ω : Set E} (hΩ : IsOpen Ω) {x : ↥K}
     (hx : x ∈ closure ((Subtype.val : ↥K → E) ⁻¹' Ω) \ (Subtype.val : ↥K → E) ⁻¹' Ω) :
-    x.1 ∈ K ∩ frontier Ω :=
-  ⟨x.2, continuous_subtype_val.closure_preimage_subset Ω hx.1, by rw [hΩ.interior_eq]; exact hx.2⟩
+    x.val ∈ K ∩ frontier Ω :=
+  ⟨x.property, continuous_subtypeVal.closure_preimage_subset Ω hx.1, by rw [hΩ.interior_eq]; exact
+      hx.2⟩
 
 private lemma exists_cone_hull_extension {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {K : Set E} (hK : IsProperConvexCone K) {A : E → E} {S : Set E}
@@ -420,17 +443,18 @@ private lemma exists_cone_hull_extension {E : Type*} [NormedAddCommGroup E] [Nor
     ⟨A u, subset_closure (subset_convexHull ℝ C₀ (subset_closure ⟨u, hu, rfl⟩))⟩
   obtain ⟨G_H, hG_ext, -⟩ := dugundji_extension_of_convex hS_cl hH₀_ne
     (convex_convexHull ℝ C₀).closure
-    ⟨fun x ↦ ⟨A x.1, subset_closure (subset_convexHull ℝ C₀ (subset_closure ⟨x.1, x.2, rfl⟩))⟩,
-      (hA_cont.comp_continuous continuous_subtype_val fun x ↦ x.2).subtype_mk _⟩
+    ⟨fun x ↦ ⟨A x.val, subset_closure (subset_convexHull ℝ C₀
+        (subset_closure ⟨x.val, x.property, rfl⟩))⟩,
+      (hA_cont.comp_continuous continuous_subtypeVal fun x ↦ x.property).subtype_mk _⟩
   exact ⟨H₀, isCompact_closure_convexHull hA_comp.totallyBounded,
     closure_minimal (convexHull_min hC₀_K hK.convex) hK.isClosed,
     zero_notMem_closure_convexHull_of_isCompact_subset_cone hK hA_comp hC₀_K h0_notMem,
-    ⟨fun x ↦ (G_H x).1, continuous_subtype_val.comp G_H.continuous⟩, fun x ↦ (G_H x).2,
+    ⟨fun x ↦ (G_H x).val, continuous_subtypeVal.comp G_H.continuous⟩, fun x ↦ (G_H x).property,
     fun x hxS ↦ congrArg Subtype.val (DFunLike.congr_fun hG_ext ⟨x, hxS⟩)⟩
 
 private lemma isCompactAdmissibleMapOn_of_compact_range {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {K : Set E} (hK : IsProperConvexCone K) {f : C(↥K, ↥K)} {U : Set ↥K}
-    (hU : IsOpen U) {M : Set E} (hM : IsCompact M) (hfM : ∀ x : ↥K, (f x).1 ∈ M)
+    (hU : IsOpen U) {M : Set E} (hM : IsCompact M) (hfM : ∀ x : ↥K, (f x).val ∈ M)
     (hbd : ∀ x ∈ closure U \ U, f x ≠ x) : IsCompactAdmissibleMapOn f U := by
   let L : Set ↥K := Subtype.val ⁻¹' M
   have hL := hK.isClosed.isClosedEmbedding_subtypeVal.isCompact_preimage hM
@@ -446,7 +470,7 @@ private lemma isCompactAdmissibleMapOn_of_compact_range {E : Type*} [NormedAddCo
 private lemma isCompactAdmissibleMapHomotopyOn_of_compact_range {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {K : Set E} (hK : IsProperConvexCone K) {H : ℝ → ↥K → ↥K}
     (hH_cont : Continuous (fun p : ℝ × ↥K ↦ H p.1 p.2)) {U : Set ↥K} (hU : IsOpen U)
-    {M : Set E} (hM : IsCompact M) (hHM : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x : ↥K, (H t x).1 ∈ M)
+    {M : Set E} (hM : IsCompact M) (hHM : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x : ↥K, (H t x).val ∈ M)
     (hbd : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ closure U \ U, H t x ≠ x) :
     IsCompactAdmissibleMapHomotopyOn H U := by
   let L : Set ↥K := Subtype.val ⁻¹' M
@@ -465,28 +489,29 @@ private lemma isCompactAdmissibleMapHomotopyOn_of_compact_range {E : Type*} [Nor
 private lemma anrFixedPointIndex_eq_one_of_norm_le_frontier {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {K : Set E} (hK : IsProperConvexCone K) {Ω : Set E} (hΩ : IsOpen Ω)
     (h0 : (0 : E) ∈ Ω) {A : E → E} {F : C(↥K, ↥K)} {M : Set E} (hM : IsCompact M)
-    (hFM : ∀ x : ↥K, (F x).1 ∈ M) (hFA : ∀ x : ↥K, x.1 ∈ frontier Ω → (F x).1 = A x.1)
+    (hFM : ∀ x : ↥K, (F x).val ∈ M) (hFA : ∀ x : ↥K, x.val ∈ frontier Ω → (F x).val = A x.val)
     (hbd_le : ∀ u ∈ K ∩ frontier Ω, ‖A u‖ ≤ ‖u‖)
     (hno_bd : ∀ x ∈ closure ((Subtype.val : ↥K → E) ⁻¹' Ω) \ (Subtype.val : ↥K → E) ⁻¹' Ω,
       F x ≠ x) : anrFixedPointIndex F ((Subtype.val : ↥K → E) ⁻¹' Ω) = 1 := by
   let U : Set ↥K := (Subtype.val : ↥K → E) ⁻¹' Ω
-  have hU : IsOpen U := hΩ.preimage continuous_subtype_val
+  have hU : IsOpen U := hΩ.preimage continuous_subtypeVal
   have hANR := isAbsoluteNeighborhoodRetractForMetrizable_of_convex hK.convex
-  let H : ℝ → ↥K → ↥K := fun t x ↦ ⟨unitProj t • (F x).1, hK.smul_mem (unitProj_mem t).1 (F x).2⟩
+  let H : ℝ → ↥K → ↥K :=
+      fun t x ↦ ⟨unitProj t • (F x).val, hK.smul_mem (unitProj_mem t).1 (F x).property⟩
   have heq := anrFixedPointIndex_homotopy hANR (isCompactAdmissibleMapHomotopyOn_of_compact_range
     (H := H) hK (((continuous_unitProj.comp continuous_fst).smul
-      (continuous_subtype_val.comp (F.continuous.comp continuous_snd))).subtype_mk _) hU
+      (continuous_subtypeVal.comp (F.continuous.comp continuous_snd))).subtype_mk _) hU
     ((isCompact_Icc.prod hM).image continuous_smul)
-    (fun t _ x ↦ ⟨(unitProj t, (F x).1), ⟨unitProj_mem t, hFM x⟩, rfl⟩)
+    (fun t _ x ↦ ⟨(unitProj t, (F x).val), ⟨unitProj_mem t, hFM x⟩, rfl⟩)
     fun t ht x hx_bd hfix ↦ by
       have hmem_fr := mem_cone_inter_frontier_of_mem_sdiff_closure hΩ hx_bd
-      have hx_ne : x.1 ≠ 0 := fun hx0 ↦ hmem_fr.2.2 (by rw [hΩ.interior_eq, hx0]; exact h0)
-      have heq_vec : t • (F x).1 = x.1 := by
+      have hx_ne : x.val ≠ 0 := fun hx0 ↦ hmem_fr.2.2 (by rw [hΩ.interior_eq, hx0]; exact h0)
+      have heq_vec : t • (F x).val = x.val := by
         simpa [H, unitProj_of_mem ht] using congrArg Subtype.val hfix
       rcases eq_or_lt_of_le ht.2 with rfl | ht1
       · exact hno_bd x hx_bd (Subtype.ext (by simpa using heq_vec))
-      · have hnorm_le := (hFA x hmem_fr.2) ▸ hbd_le x.1 hmem_fr
-        have hnorm_eq : ‖t • (F x).1‖ = ‖x.1‖ := congrArg norm heq_vec
+      · have hnorm_le := (hFA x hmem_fr.2) ▸ hbd_le x.val hmem_fr
+        have hnorm_eq : ‖t • (F x).val‖ = ‖x.val‖ := congrArg norm heq_vec
         rw [norm_smul, Real.norm_of_nonneg ht.1] at hnorm_eq
         nlinarith [mul_le_mul_of_nonneg_left hnorm_le ht.1, norm_pos_iff.mpr hx_ne])
   rw [show H 0 = fun _ ↦ ⟨0, hK.zero_mem⟩ by ext x; simp [H, unitProj_zero],
@@ -499,11 +524,11 @@ private lemma anrFixedPointIndex_eq_zero_of_norm_ge_frontier {E : Type*} [Normed
     (hΩ_bdd : Bornology.IsBounded Ω) {A : E → E} (hA_cont : ContinuousOn A (K ∩ frontier Ω))
     (hA_maps : MapsTo A (K ∩ frontier Ω) K) (hA_comp : IsCompact (closure (A '' (K ∩ frontier Ω))))
     (hbd_ge : ∀ u ∈ K ∩ frontier Ω, ‖u‖ ≤ ‖A u‖) {F : C(↥K, ↥K)} {M : Set E} (hM : IsCompact M)
-    (hFM : ∀ x : ↥K, (F x).1 ∈ M) (hFA : ∀ x : ↥K, x.1 ∈ frontier Ω → (F x).1 = A x.1)
+    (hFM : ∀ x : ↥K, (F x).val ∈ M) (hFA : ∀ x : ↥K, x.val ∈ frontier Ω → (F x).val = A x.val)
     (hno_bd : ∀ x ∈ closure ((Subtype.val : ↥K → E) ⁻¹' Ω) \ (Subtype.val : ↥K → E) ⁻¹' Ω,
       F x ≠ x) : anrFixedPointIndex F ((Subtype.val : ↥K → E) ⁻¹' Ω) = 0 := by
   let U : Set ↥K := (Subtype.val : ↥K → E) ⁻¹' Ω
-  have hU : IsOpen U := hΩ.preimage continuous_subtype_val
+  have hU : IsOpen U := hΩ.preimage continuous_subtypeVal
   have hANR := isAbsoluteNeighborhoodRetractForMetrizable_of_convex hK.convex
   let S : Set E := K ∩ frontier Ω
   obtain ⟨r₀, _, hr₀_ball⟩ := Metric.isOpen_iff.mp hΩ 0 h0
@@ -518,8 +543,8 @@ private lemma anrFixedPointIndex_eq_zero_of_norm_ge_frontier {E : Type*} [Normed
   obtain ⟨H₀, hH₀_comp, hH₀_K, h0_H₀, G_E, hG_H₀, hGA⟩ := exists_cone_hull_extension hK
     (hK.isClosed.inter isClosed_frontier) (cone_inter_frontier_nonempty hK hK_ne hΩ h0 hΩ_bdd)
     hA_cont hA_maps hA_comp h0_notMem_C₀
-  let G : C(↥K, ↥K) := ⟨fun x ↦ ⟨G_E x.1, hH₀_K (hG_H₀ x.1)⟩,
-    (G_E.continuous.comp continuous_subtype_val).subtype_mk _⟩
+  let G : C(↥K, ↥K) := ⟨fun x ↦ ⟨G_E x.val, hH₀_K (hG_H₀ x.val)⟩,
+    (G_E.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   obtain ⟨y₀, hy₀_mem, hy₀_min⟩ :=
     hH₀_comp.exists_isMinOn ⟨G_E 0, hG_H₀ 0⟩ continuous_norm.continuousOn
   let δ : ℝ := ‖y₀‖
@@ -528,54 +553,55 @@ private lemma anrFixedPointIndex_eq_zero_of_norm_ge_frontier {E : Type*} [Normed
   let R' : ℝ := max R 0 + 1
   let μ : ℝ := R' / δ
   have hμ_pos : 0 < μ := by positivity [le_max_right R 0]
-  have hGF : ∀ x : ↥K, x.1 ∈ frontier Ω → G x = F x := fun x hfr ↦
-    Subtype.ext ((hGA x.1 ⟨x.2, hfr⟩).trans (hFA x hfr).symm)
-  let H₁ : ℝ → ↥K → ↥K := fun t x ↦ ⟨(1 - unitProj t) • (F x).1 + unitProj t • (G x).1,
-    hK.add_mem (hK.smul_mem (sub_nonneg.mpr (unitProj_mem t).2) (F x).2)
-      (hK.smul_mem (unitProj_mem t).1 (G x).2)⟩
+  have hGF : ∀ x : ↥K, x.val ∈ frontier Ω → G x = F x := fun x hfr ↦
+    Subtype.ext ((hGA x.val ⟨x.property, hfr⟩).trans (hFA x hfr).symm)
+  let H₁ : ℝ → ↥K → ↥K := fun t x ↦ ⟨(1 - unitProj t) • (F x).val + unitProj t • (G x).val,
+    hK.add_mem (hK.smul_mem (sub_nonneg.mpr (unitProj_mem t).2) (F x).property)
+      (hK.smul_mem (unitProj_mem t).1 (G x).property)⟩
   have hFG_idx : anrFixedPointIndex F U = anrFixedPointIndex G U := by
     have heq := anrFixedPointIndex_homotopy hANR (isCompactAdmissibleMapHomotopyOn_of_compact_range
       (H := H₁) hK ((((continuous_const.sub (continuous_unitProj.comp continuous_fst)).smul
-        (continuous_subtype_val.comp (F.continuous.comp continuous_snd))).add
+        (continuous_subtypeVal.comp (F.continuous.comp continuous_snd))).add
         ((continuous_unitProj.comp continuous_fst).smul
-        (continuous_subtype_val.comp (G.continuous.comp continuous_snd)))).subtype_mk _) hU
+        (continuous_subtypeVal.comp (G.continuous.comp continuous_snd)))).subtype_mk _) hU
       ((isCompact_Icc.prod (hM.prod hH₀_comp)).image
         (((continuous_const.sub continuous_fst).smul (continuous_fst.comp continuous_snd)).add
           (continuous_fst.smul (continuous_snd.comp continuous_snd))))
-      (fun t _ x ↦ ⟨(unitProj t, (F x).1, (G x).1), ⟨unitProj_mem t, hFM x, hG_H₀ x.1⟩, rfl⟩)
+      (fun t _ x ↦ ⟨(unitProj t, (F x).val, (G x).val), ⟨unitProj_mem t, hFM x, hG_H₀ x.val⟩, rfl⟩)
       fun t ht x hx_bd hfix ↦ hno_bd x hx_bd ((Subtype.ext (by
         simp only [H₁, unitProj_of_mem ht,
           hGF x (mem_cone_inter_frontier_of_mem_sdiff_closure hΩ hx_bd).2,
           ← add_smul, sub_add_cancel, one_smul]) : H₁ t x = F x) ▸ hfix))
     rwa [show H₁ 0 = F by ext x; simp [H₁, unitProj_zero],
       show H₁ 1 = G by ext x; simp [H₁, unitProj_one]] at heq
-  let H₂ : ℝ → ↥K → ↥K := fun t x ↦ ⟨(1 + unitProj t * μ) • (G x).1,
-    hK.smul_mem (by linarith [mul_nonneg (unitProj_mem t).1 hμ_pos.le]) (G x).2⟩
+  let H₂ : ℝ → ↥K → ↥K := fun t x ↦ ⟨(1 + unitProj t * μ) • (G x).val,
+    hK.smul_mem (by linarith [mul_nonneg (unitProj_mem t).1 hμ_pos.le]) (G x).property⟩
   have hno_fix_one : ∀ x ∈ U, H₂ 1 x ≠ x := fun x hxU hfix ↦ by
-    have hnorm_eq : ‖(1 + μ) • (G x).1‖ = ‖x.1‖ := congrArg norm (by
+    have hnorm_eq : ‖(1 + μ) • (G x).val‖ = ‖x.val‖ := congrArg norm (by
       simpa [H₂, unitProj_one] using congrArg Subtype.val hfix)
     rw [norm_smul, Real.norm_of_nonneg (by linarith)] at hnorm_eq
-    have hGδ : δ ≤ ‖(G x).1‖ := hy₀_min (hG_H₀ x.1)
-    have hxR' : ‖x.1‖ < R' := by linarith [mem_closedBall_zero_iff.mp (hR_sub hxU), le_max_left R 0]
+    have hGδ : δ ≤ ‖(G x).val‖ := hy₀_min (hG_H₀ x.val)
+    have hxR' : ‖x.val‖ < R' := by
+        linarith [mem_closedBall_zero_iff.mp (hR_sub hxU), le_max_left R 0]
     have hcalc : (1 + μ) * δ = δ + R' := by simp only [μ]; field_simp [hδ_pos.ne']
     nlinarith
   have heq₂ := anrFixedPointIndex_homotopy hANR (isCompactAdmissibleMapHomotopyOn_of_compact_range
     (H := H₂) hK
     (((continuous_const.add ((continuous_unitProj.comp continuous_fst).mul continuous_const)).smul
-      (continuous_subtype_val.comp (G.continuous.comp continuous_snd))).subtype_mk _) hU
+      (continuous_subtypeVal.comp (G.continuous.comp continuous_snd))).subtype_mk _) hU
     ((isCompact_Icc.prod hH₀_comp).image
       ((continuous_const.add (continuous_fst.mul continuous_const)).smul continuous_snd))
-    (fun t _ x ↦ ⟨(unitProj t, (G x).1), ⟨unitProj_mem t, hG_H₀ x.1⟩, rfl⟩)
+    (fun t _ x ↦ ⟨(unitProj t, (G x).val), ⟨unitProj_mem t, hG_H₀ x.val⟩, rfl⟩)
     fun t ht x hx_bd hfix ↦ by
       have hmem_fr := mem_cone_inter_frontier_of_mem_sdiff_closure hΩ hx_bd
       have hGx := hGF x hmem_fr.2
       rcases eq_or_lt_of_le ht.1 with rfl | ht_pos
       · exact hno_bd x hx_bd (Subtype.ext (by
           simpa [H₂, unitProj_zero, hGx] using congrArg Subtype.val hfix))
-      · have hnorm_eq : ‖(1 + t * μ) • A x.1‖ = ‖x.1‖ := congrArg norm (by
+      · have hnorm_eq : ‖(1 + t * μ) • A x.val‖ = ‖x.val‖ := congrArg norm (by
           simpa [H₂, unitProj_of_mem ht, hGx, hFA x hmem_fr.2] using congrArg Subtype.val hfix)
         rw [norm_smul, Real.norm_of_nonneg (by positivity)] at hnorm_eq
-        nlinarith [hr₀_S x.1 hmem_fr, hbd_ge x.1 hmem_fr, mul_pos ht_pos hμ_pos])
+        nlinarith [hr₀_S x.val hmem_fr, hbd_ge x.val hmem_fr, mul_pos ht_pos hμ_pos])
   rw [show H₂ 0 = G by ext x; simp [H₂, unitProj_zero],
     anrFixedPointIndex_eq_zero_of_no_fixedPoint hno_fix_one] at heq₂
   exact hFG_idx.trans heq₂
@@ -608,18 +634,18 @@ theorem krasnoselskii_cone_fixedPoint_open {E : Type*} [NormedAddCommGroup E] [N
         (inter_subset_right.trans sdiff_subset))).totallyBounded.subset subset_closure).insert 0)
     have hM_K : M ⊆ K := closure_minimal (convexHull_min (by
       rintro y (rfl | ⟨u, huD, rfl⟩); exacts [hK.zero_mem, hmaps huD]) hK.convex) hK.isClosed
-    let f₀ : C(↥((Subtype.val : ↥K → E) ⁻¹' D), ↥M) := ⟨fun x ↦ ⟨A x.1.1, subset_closure
-      (subset_convexHull ℝ _ (mem_insert_of_mem 0 ⟨x.1.1, x.2, rfl⟩))⟩,
-      (hcc.continuousOn.comp_continuous (continuous_subtype_val.comp continuous_subtype_val)
-        fun x ↦ x.2).subtype_mk _⟩
+    let f₀ : C(↥((Subtype.val : ↥K → E) ⁻¹' D), ↥M) := ⟨fun x ↦ ⟨A x.val.val, subset_closure
+      (subset_convexHull ℝ _ (mem_insert_of_mem 0 ⟨x.val.val, x.property, rfl⟩))⟩,
+      (hcc.continuousOn.comp_continuous (continuous_subtypeVal.comp continuous_subtypeVal)
+        fun x ↦ x.property).subtype_mk _⟩
     obtain ⟨F_M, hF_ext, -⟩ := dugundji_extension_of_convex
-      ((hK.isClosed.inter (isClosed_closure.sdiff hΩ₁)).preimage continuous_subtype_val)
+      ((hK.isClosed.inter (isClosed_closure.sdiff hΩ₁)).preimage continuous_subtypeVal)
       ⟨0, subset_closure (subset_convexHull ℝ _ (mem_insert 0 _))⟩
       (convex_convexHull ℝ _).closure f₀
-    let F : C(↥K, ↥K) := ⟨fun x ↦ ⟨(F_M x).1, hM_K (F_M x).2⟩,
-      (continuous_subtype_val.comp F_M.continuous).subtype_mk _⟩
-    have hFM : ∀ x : ↥K, (F x).1 ∈ M := fun x ↦ (F_M x).2
-    have hFD : ∀ x : ↥K, x.1 ∈ D → (F x).1 = A x.1 := fun x hxD ↦
+    let F : C(↥K, ↥K) := ⟨fun x ↦ ⟨(F_M x).val, hM_K (F_M x).property⟩,
+      (continuous_subtypeVal.comp F_M.continuous).subtype_mk _⟩
+    have hFM : ∀ x : ↥K, (F x).val ∈ M := fun x ↦ (F_M x).property
+    have hFD : ∀ x : ↥K, x.val ∈ D → (F x).val = A x.val := fun x hxD ↦
       congrArg Subtype.val (DFunLike.congr_fun hF_ext ⟨x, hxD⟩)
     have hfr₁_sub : K ∩ frontier Ω₁ ⊆ D := fun u ⟨huK, hcl, hint⟩ ↦
       ⟨huK, closure_mono hsub hcl, by rwa [← hΩ₁.interior_eq]⟩
@@ -627,18 +653,19 @@ theorem krasnoselskii_cone_fixedPoint_open {E : Type*} [NormedAddCommGroup E] [N
       ⟨huK, hcl, fun h1 ↦ by rw [hΩ₂.interior_eq] at hint; exact hint (hsub h1)⟩
     have hno_bd : ∀ {Ω : Set E}, IsOpen Ω → K ∩ frontier Ω ⊆ D →
         ∀ x ∈ closure ((Subtype.val : ↥K → E) ⁻¹' Ω) \ (Subtype.val : ↥K → E) ⁻¹' Ω, F x ≠ x :=
-      fun hΩ hsubD x hx hfx ↦ hfix x.1 (hsubD (mem_cone_inter_frontier_of_mem_sdiff_closure hΩ hx))
+      fun hΩ hsubD x hx hfx ↦ hfix x.val (hsubD
+          (mem_cone_inter_frontier_of_mem_sdiff_closure hΩ hx))
         ((hFD x (hsubD (mem_cone_inter_frontier_of_mem_sdiff_closure hΩ hx))).symm.trans
           (congrArg Subtype.val hfx))
     have hexc : anrFixedPointIndex F ((Subtype.val : ↥K → E) ⁻¹' Ω₂) =
         anrFixedPointIndex F ((Subtype.val : ↥K → E) ⁻¹' Ω₁) :=
       anrFixedPointIndex_excision (isAbsoluteNeighborhoodRetractForMetrizable_of_convex hK.convex)
-        (isCompactAdmissibleMapOn_of_compact_range hK (hΩ₂.preimage continuous_subtype_val)
-          hM_comp hFM (hno_bd hΩ₂ hfr₂_sub)) (hΩ₁.preimage continuous_subtype_val)
+        (isCompactAdmissibleMapOn_of_compact_range hK (hΩ₂.preimage continuous_subtypeVal)
+          hM_comp hFM (hno_bd hΩ₂ hfr₂_sub)) (hΩ₁.preimage continuous_subtypeVal)
         (preimage_mono hsub) fun x ⟨hxU₂, hfx⟩ ↦ by
           by_contra hxU₁
-          exact hfix x.1 ⟨x.2, subset_closure hxU₂, hxU₁⟩
-            ((hFD x ⟨x.2, subset_closure hxU₂, hxU₁⟩).symm.trans (congrArg Subtype.val hfx))
+          exact hfix x.val ⟨x.property, subset_closure hxU₂, hxU₁⟩
+            ((hFD x ⟨x.property, subset_closure hxU₂, hxU₁⟩).symm.trans (congrArg Subtype.val hfx))
     have hcc_fr : ∀ {Ω : Set E}, Bornology.IsBounded Ω → K ∩ frontier Ω ⊆ D →
         IsCompact (closure (A '' (K ∩ frontier Ω))) := fun hΩb hsubD ↦
       hcc.isCompact_closure_image hsubD ((Bornology.IsBounded.closure hΩb).subset
@@ -646,16 +673,16 @@ theorem krasnoselskii_cone_fixedPoint_open {E : Type*} [NormedAddCommGroup E] [N
     have hbdd₁ : Bornology.IsBounded Ω₁ := Bornology.IsBounded.subset hbdd hsub
     rcases hbd with ⟨hbd₁, hbd₂⟩ | ⟨hbd₁, hbd₂⟩
     · have idx₁ := anrFixedPointIndex_eq_one_of_norm_le_frontier hK hΩ₁ h0 hM_comp hFM
-        (fun x hfr ↦ hFD x (hfr₁_sub ⟨x.2, hfr⟩)) hbd₁ (hno_bd hΩ₁ hfr₁_sub)
+        (fun x hfr ↦ hFD x (hfr₁_sub ⟨x.property, hfr⟩)) hbd₁ (hno_bd hΩ₁ hfr₁_sub)
       have idx₂ := anrFixedPointIndex_eq_zero_of_norm_ge_frontier hK hK_ne hΩ₂ (hsub h0) hbdd
         (hcc.continuousOn.mono hfr₂_sub) (hmaps.mono_left hfr₂_sub) (hcc_fr hbdd hfr₂_sub)
-        hbd₂ hM_comp hFM (fun x hfr ↦ hFD x (hfr₂_sub ⟨x.2, hfr⟩)) (hno_bd hΩ₂ hfr₂_sub)
+        hbd₂ hM_comp hFM (fun x hfr ↦ hFD x (hfr₂_sub ⟨x.property, hfr⟩)) (hno_bd hΩ₂ hfr₂_sub)
       linarith
     · have idx₁ := anrFixedPointIndex_eq_zero_of_norm_ge_frontier hK hK_ne hΩ₁ h0 hbdd₁
         (hcc.continuousOn.mono hfr₁_sub) (hmaps.mono_left hfr₁_sub) (hcc_fr hbdd₁ hfr₁_sub)
-        hbd₁ hM_comp hFM (fun x hfr ↦ hFD x (hfr₁_sub ⟨x.2, hfr⟩)) (hno_bd hΩ₁ hfr₁_sub)
+        hbd₁ hM_comp hFM (fun x hfr ↦ hFD x (hfr₁_sub ⟨x.property, hfr⟩)) (hno_bd hΩ₁ hfr₁_sub)
       have idx₂ := anrFixedPointIndex_eq_one_of_norm_le_frontier hK hΩ₂ (hsub h0) hM_comp hFM
-        (fun x hfr ↦ hFD x (hfr₂_sub ⟨x.2, hfr⟩)) hbd₂ (hno_bd hΩ₂ hfr₂_sub)
+        (fun x hfr ↦ hFD x (hfr₂_sub ⟨x.property, hfr⟩)) hbd₂ (hno_bd hΩ₂ hfr₂_sub)
       linarith
 
 /-- **Krasnosel'skii's general open-set cone expansion fixed-point theorem** on

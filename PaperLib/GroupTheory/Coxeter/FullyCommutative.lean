@@ -34,6 +34,11 @@ systems.
 * `CoxeterMatrix.IsRightAngled.simple_isConj_iff`,
   `CoxeterMatrix.IsRightAngled.eq_of_conj_simple_eq`,
   `CoxeterSystem.not_isFullyCommutative_I_one_longest`.
+
+## References
+
+* Harrison Gimenez, *On the Weak Right Order of a Right-Angled Coxeter System*, arXiv:2606.21104
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,16 +327,16 @@ section Subheap
 universe v u
 variable {α : Type u}
 /-- The induced subheap of `H` on a subset `S : Set H`, with subtype order and restricted labels. -/
-@[expose] def subheap (H : Heap.{v, u} α) (S : Set H) : Heap.{v, u} α := ⟨S, fun x ↦ H.label x.1⟩
+@[expose] def subheap (H : Heap.{v, u} α) (S : Set H) : Heap.{v, u} α := ⟨S, fun x ↦ H.label x.val⟩
 
 @[simp, grind =] theorem subheap_label (H : Heap.{v, u} α) (S : Set H) (x : H.subheap S) :
-    (H.subheap S).label x = H.label x.1 := (rfl)
+    (H.subheap S).label x = H.label x.val := (rfl)
 
 @[simp] theorem subheap_le_iff {H : Heap.{v, u} α} {S : Set H} {x y : H.subheap S} :
-    x ≤ y ↔ (x.1 : H) ≤ y.1 := Iff.rfl
+    x ≤ y ↔ (x.val : H) ≤ y.val := Iff.rfl
 
 @[simp] theorem subheap_lt_iff {H : Heap.{v, u} α} {S : Set H} {x y : H.subheap S} :
-    x < y ↔ (x.1 : H) < y.1 := Iff.rfl
+    x < y ↔ (x.val : H) < y.val := Iff.rfl
 
 /-- Canonical isomorphism between `H.subheap Set.univ` and `H`. -/
 def subheapUnivIso (H : Heap.{v, u} α) : HeapIso (H.subheap Set.univ) H :=
@@ -339,7 +344,7 @@ def subheapUnivIso (H : Heap.{v, u} α) : HeapIso (H.subheap Set.univ) H :=
      left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }, fun _ ↦ rfl⟩
 
 @[simp] theorem subheapUnivIso_apply (H : Heap.{v, u} α) (x : H.subheap Set.univ) :
-    H.subheapUnivIso x = x.1 := (rfl)
+    H.subheapUnivIso x = x.val := (rfl)
 
 @[simp] theorem subheapUnivIso_symm_apply (H : Heap.{v, u} α) (x : H) :
     H.subheapUnivIso.symm x = ⟨x, trivial⟩ := (rfl)
@@ -348,19 +353,19 @@ def subheapUnivIso (H : Heap.{v, u} α) : HeapIso (H.subheap Set.univ) H :=
 def subheapSubheapIso (H : Heap.{v, u} α) (S : Set H) (T : Set (H.subheap S)) :
     HeapIso ((H.subheap S).subheap T) (H.subheap (Subtype.val '' T)) where
   toOrderIso :=
-    { toFun := fun x ↦ ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
       invFun := fun y ↦
-        have hyS : y.1 ∈ S := by obtain ⟨z, _, hz⟩ := y.2; exact hz ▸ z.2
-        ⟨⟨y.1, hyS⟩, by
-          obtain ⟨z, hzT, hz⟩ := y.2
-          have heq : (⟨y.1, hyS⟩ : H.subheap S) = z := Subtype.ext hz.symm; exact heq ▸ hzT⟩
+        have hyS : y.val ∈ S := by obtain ⟨z, _, hz⟩ := y.property; exact hz ▸ z.property
+        ⟨⟨y.val, hyS⟩, by
+          obtain ⟨z, hzT, hz⟩ := y.property
+          have heq : (⟨y.val, hyS⟩ : H.subheap S) = z := Subtype.ext hz.symm; exact heq ▸ hzT⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl), right_inv := fun _ ↦ Subtype.ext rfl
       map_rel_iff' := Iff.rfl }
   label_apply' _ := rfl
 
 @[simp] theorem subheapSubheapIso_apply_coe (H : Heap.{v, u} α) (S : Set H)
     (T : Set (H.subheap S)) (x : (H.subheap S).subheap T) :
-    ((H.subheapSubheapIso S T x).1 : H) = x.1.1 := (rfl)
+    ((H.subheapSubheapIso S T x).val : H) = x.val.val := (rfl)
 end Subheap
 end Heap
 
@@ -371,29 +376,29 @@ variable {α : Type u}
 /-- Congruence isomorphism between subheaps defined by equal subsets `S₁ = S₂`. -/
 def subheapCongr {H : Heap.{v, u} α} {S₁ S₂ : Set H} (h : S₁ = S₂) :
     HeapIso (H.subheap S₁) (H.subheap S₂) :=
-  ⟨{ toFun := fun x ↦ ⟨x.1, h ▸ x.2⟩, invFun := fun y ↦ ⟨y.1, h.symm ▸ y.2⟩,
+  ⟨{ toFun := fun x ↦ ⟨x.val, h ▸ x.property⟩, invFun := fun y ↦ ⟨y.val, h.symm ▸ y.property⟩,
      left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }, fun _ ↦ rfl⟩
 
 @[simp] theorem subheapCongr_apply_coe {H : Heap.{v, u} α} {S₁ S₂ : Set H} (h : S₁ = S₂)
-    (x : H.subheap S₁) : ((subheapCongr h x).1 : H) = x.1 := (rfl)
+    (x : H.subheap S₁) : ((subheapCongr h x).val : H) = x.val := (rfl)
 
 /-- Restrict a `HeapIso H₁ H₂` to subheaps `S₁ : Set H₁` and `S₂ : Set H₂` matched by `e`. -/
 def restrictSubheap {H₁ : Heap.{v₁, u} α} {H₂ : Heap.{v₂, u} α} (e : HeapIso H₁ H₂)
     (S₁ : Set H₁) (S₂ : Set H₂) (h : ∀ x : H₁, x ∈ S₁ ↔ e x ∈ S₂) :
     HeapIso (H₁.subheap S₁) (H₂.subheap S₂) :=
-  ⟨{ toFun := fun x ↦ ⟨e x.1, (h x.1).mp x.2⟩,
-     invFun := fun y ↦ ⟨e.symm y.1, (h (e.symm y.1)).mpr (by simpa using y.2)⟩,
-     left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1),
-     right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1),
-     map_rel_iff' := @fun _ _ ↦ e.le_iff_le }, fun x ↦ e.label_apply x.1⟩
+  ⟨{ toFun := fun x ↦ ⟨e x.val, (h x.val).mp x.property⟩,
+     invFun := fun y ↦ ⟨e.symm y.val, (h (e.symm y.val)).mpr (by simpa using y.property)⟩,
+     left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val),
+     right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val),
+     map_rel_iff' := @fun _ _ ↦ e.le_iff_le }, fun x ↦ e.label_apply x.val⟩
 
 @[simp] theorem restrictSubheap_apply_coe {H₁ : Heap.{v₁, u} α} {H₂ : Heap.{v₂, u} α}
     (e : HeapIso H₁ H₂) (S₁ : Set H₁) (S₂ : Set H₂) (h : ∀ x : H₁, x ∈ S₁ ↔ e x ∈ S₂)
-    (x : H₁.subheap S₁) : ((e.restrictSubheap S₁ S₂ h x).1 : H₂) = e x.1 := (rfl)
+    (x : H₁.subheap S₁) : ((e.restrictSubheap S₁ S₂ h x).val : H₂) = e x.val := (rfl)
 
 @[simp] theorem restrictSubheap_symm_apply_coe {H₁ : Heap.{v₁, u} α} {H₂ : Heap.{v₂, u} α}
     (e : HeapIso H₁ H₂) (S₁ : Set H₁) (S₂ : Set H₂) (h : ∀ x : H₁, x ∈ S₁ ↔ e x ∈ S₂)
-    (y : H₂.subheap S₂) : ((e.restrictSubheap S₁ S₂ h).symm y).1 = e.symm y.1 := (rfl)
+    (y : H₂.subheap S₂) : ((e.restrictSubheap S₁ S₂ h).symm y).val = e.symm y.val := (rfl)
 end SubheapIso
 end HeapIso
 
@@ -407,17 +412,17 @@ theorem IsMax.isLowerSet_compl_singleton {P : Type*} [PartialOrder P] {q : P} (h
 universe v u in
 /-- Inside a lower set `I` of `H`, subheap covers coincide with ambient covers. -/
 theorem IsLowerSet.subheap_covBy_iff {α : Type u} {H : LabeledHeap.Heap.{v, u} α} {I : Set H}
-    (hI : IsLowerSet I) {x y : H.subheap I} : x ⋖ y ↔ (x.1 : H) ⋖ y.1 := by
+    (hI : IsLowerSet I) {x y : H.subheap I} : x ⋖ y ↔ (x.val : H) ⋖ y.val := by
   rw [covBy_iff_lt_and_eq_or_eq, covBy_iff_lt_and_eq_or_eq, LabeledHeap.Heap.subheap_lt_iff]
   refine and_congr_right fun _ ↦ ⟨fun h z hxz hzy ↦ ?_, fun h z hxz hzy ↦ ?_⟩
-  · exact (h ⟨z, hI hzy y.2⟩ hxz hzy).imp (congrArg Subtype.val) (congrArg Subtype.val)
-  · exact (h z.1 hxz hzy).imp Subtype.ext Subtype.ext
+  · exact (h ⟨z, hI hzy y.property⟩ hxz hzy).imp (congrArg Subtype.val) (congrArg Subtype.val)
+  · exact (h z.val hxz hzy).imp Subtype.ext Subtype.ext
 
 universe v u in
 /-- Inside a lower set `I` of `H`, `x` is minimal in `H.subheap I` iff `x.1` is minimal in `H`. -/
 theorem IsLowerSet.subheap_isMin_iff {α : Type u} {H : LabeledHeap.Heap.{v, u} α} {I : Set H}
-    (hI : IsLowerSet I) {x : H.subheap I} : IsMin x ↔ IsMin (x.1 : H) :=
-  ⟨fun h z hzx ↦ h (show (⟨z, hI hzx x.2⟩ : H.subheap I) ≤ x from hzx), fun h _ hzx ↦ h hzx⟩
+    (hI : IsLowerSet I) {x : H.subheap I} : IsMin x ↔ IsMin (x.val : H) :=
+  ⟨fun h z hzx ↦ h (show (⟨z, hI hzx x.property⟩ : H.subheap I) ≤ x from hzx), fun h _ hzx ↦ h hzx⟩
 
 /-! ### 3. Commutation moves, fully commutative elements, word heaps, and Stembridge's theorems -/
 
@@ -907,9 +912,10 @@ theorem isMax_wordHeapSnocMax (M : CoxeterMatrix B) (ω : List B) (s : B) :
   exact hq ▸ le_rfl
 
 private lemma snoc_pos_lt {M : CoxeterMatrix B} {ω : List B} {s : B}
-    (p : (M.wordHeap (ω ++ [s])).subheap {M.wordHeapSnocMax ω s}ᶜ) : (p.1.pos : ℕ) < ω.length := by
-  have hlt := p.1.pos.isLt
-  have hne : (p.1.pos : ℕ) ≠ ω.length := fun h ↦ p.2 (WordPos.ext (Fin.ext h))
+    (p : (M.wordHeap (ω ++ [s])).subheap {M.wordHeapSnocMax ω s}ᶜ) :
+        (p.val.pos : ℕ) < ω.length := by
+  have hlt := p.val.pos.isLt
+  have hne : (p.val.pos : ℕ) ≠ ω.length := fun h ↦ p.property (WordPos.ext (Fin.ext h))
   simp only [List.length_append, List.length_singleton] at hlt; omega
 
 private lemma snoc_idx_lt {ω : List B} (s : B) (i : Fin ω.length) :
@@ -918,22 +924,22 @@ private lemma snoc_idx_lt {ω : List B} (s : B) (i : Fin ω.length) :
 
 private lemma snoc_le_iff {M : CoxeterMatrix B} {ω : List B} {s : B}
     (p q : (M.wordHeap (ω ++ [s])).subheap {M.wordHeapSnocMax ω s}ᶜ) :
-    (WordPos.ofFin ⟨p.1.pos.1, snoc_pos_lt p⟩ : M.wordHeap ω) ≤
-      WordPos.ofFin ⟨q.1.pos.1, snoc_pos_lt q⟩ ↔ p ≤ q := by
+    (WordPos.ofFin ⟨p.val.pos.val, snoc_pos_lt p⟩ : M.wordHeap ω) ≤
+      WordPos.ofFin ⟨q.val.pos.val, snoc_pos_lt q⟩ ↔ p ≤ q := by
   refine ⟨fun h ↦ reflTransGen_map
-      (fun x : M.wordHeap ω ↦ (WordPos.ofFin ⟨x.pos.1, snoc_idx_lt s x.pos⟩ :
+      (fun x : M.wordHeap ω ↦ (WordPos.ofFin ⟨x.pos.val, snoc_idx_lt s x.pos⟩ :
         M.wordHeap (ω ++ [s])))
       (fun a b hab ↦ ⟨hab.1, by
-        have h1 : (ω ++ [s])[a.pos.1]'(snoc_idx_lt s a.pos) = ω[a.pos] :=
+        have h1 : (ω ++ [s])[a.pos.val]'(snoc_idx_lt s a.pos) = ω[a.pos] :=
           List.getElem_append_left a.pos.isLt
-        have h2 : (ω ++ [s])[b.pos.1]'(snoc_idx_lt s b.pos) = ω[b.pos] :=
+        have h2 : (ω ++ [s])[b.pos.val]'(snoc_idx_lt s b.pos) = ω[b.pos] :=
           List.getElem_append_left b.pos.isLt
         simpa [h1, h2] using hab.2⟩) h, fun h ↦ ?_⟩
   have H : ∀ {x y : M.wordHeap (ω ++ [s])},
       Relation.ReflTransGen (M.WordHeapRel (ω ++ [s])) x y →
       ∀ (hx : (x.pos : ℕ) < ω.length) (hy : (y.pos : ℕ) < ω.length),
       Relation.ReflTransGen (M.WordHeapRel ω)
-        (WordPos.ofFin ⟨x.pos.1, hx⟩) (WordPos.ofFin ⟨y.pos.1, hy⟩) := by
+        (WordPos.ofFin ⟨x.pos.val, hx⟩) (WordPos.ofFin ⟨y.pos.val, hy⟩) := by
     intro x y hxy; induction hxy with
     | refl => intro _ _; exact .refl
     | @tail b c _ hbc ih =>
@@ -945,8 +951,8 @@ private lemma snoc_le_iff {M : CoxeterMatrix B} {ω : List B} {s : B}
 /-- Removing `M.wordHeapSnocMax ω s` from `M.wordHeap (ω ++ [s])` recovers `M.wordHeap ω`. -/
 def wordHeapSnocSubheapIso (M : CoxeterMatrix B) (ω : List B) (s : B) :
     HeapIso ((M.wordHeap (ω ++ [s])).subheap {M.wordHeapSnocMax ω s}ᶜ) (M.wordHeap ω) :=
-  ⟨{ toFun := fun p ↦ WordPos.ofFin ⟨p.1.pos.1, snoc_pos_lt p⟩,
-     invFun := fun q ↦ ⟨WordPos.ofFin ⟨q.pos.1, snoc_idx_lt s q.pos⟩, fun h ↦
+  ⟨{ toFun := fun p ↦ WordPos.ofFin ⟨p.val.pos.val, snoc_pos_lt p⟩,
+     invFun := fun q ↦ ⟨WordPos.ofFin ⟨q.pos.val, snoc_idx_lt s q.pos⟩, fun h ↦
        q.pos.isLt.ne (congrArg (fun x : M.wordHeap (ω ++ [s]) ↦ (x.pos : ℕ)) h)⟩,
      left_inv := fun _ ↦ Subtype.ext (WordPos.ext rfl), right_inv := fun _ ↦ WordPos.ext rfl,
      map_rel_iff' := @fun p q ↦ snoc_le_iff p q },
@@ -971,49 +977,51 @@ theorem isMin_wordHeapConsMin (M : CoxeterMatrix B) (s : B) (ω : List B) :
   exact hq ▸ le_rfl
 
 private lemma cons_pos_pred_lt {s : B} {ω : List B} (i : Fin (s :: ω).length)
-    (hi : (i : ℕ) ≠ 0) : i.1 - 1 < ω.length := by
+    (hi : (i : ℕ) ≠ 0) : i.val - 1 < ω.length := by
   have hlt := i.isLt; simp only [List.length_cons] at hlt; omega
 
 private lemma getElem_cons_pred {s : B} {ω : List B} (i : Fin (s :: ω).length)
-    (hi : (i : ℕ) ≠ 0) : (s :: ω)[i] = ω[i.1 - 1]'(cons_pos_pred_lt i hi) := by
+    (hi : (i : ℕ) ≠ 0) : (s :: ω)[i] = ω[i.val - 1]'(cons_pos_pred_lt i hi) := by
   simp [List.getElem_cons, hi]
 
 private lemma cons_sub_ne_zero {M : CoxeterMatrix B} {s : B} {ω : List B}
-    (p : (M.wordHeap (s :: ω)).subheap {M.wordHeapConsMin s ω}ᶜ) : (p.1.pos : ℕ) ≠ 0 :=
-  fun h ↦ p.2 (WordPos.ext (Fin.ext h))
+    (p : (M.wordHeap (s :: ω)).subheap {M.wordHeapConsMin s ω}ᶜ) : (p.val.pos : ℕ) ≠ 0 :=
+  fun h ↦ p.property (WordPos.ext (Fin.ext h))
 
 private lemma cons_le_iff {M : CoxeterMatrix B} {s : B} {ω : List B}
     (p q : (M.wordHeap (s :: ω)).subheap {M.wordHeapConsMin s ω}ᶜ) :
-    (WordPos.ofFin ⟨p.1.pos.1 - 1, cons_pos_pred_lt p.1.pos (cons_sub_ne_zero p)⟩ : M.wordHeap ω) ≤
-      WordPos.ofFin ⟨q.1.pos.1 - 1, cons_pos_pred_lt q.1.pos (cons_sub_ne_zero q)⟩ ↔ p ≤ q := by
+    (WordPos.ofFin ⟨p.val.pos.val -
+        1, cons_pos_pred_lt p.val.pos (cons_sub_ne_zero p)⟩ : M.wordHeap ω) ≤
+      WordPos.ofFin ⟨q.val.pos.val - 1, cons_pos_pred_lt q.val.pos (cons_sub_ne_zero q)⟩ ↔
+          p ≤ q := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have hmap := reflTransGen_map (r₂ := M.WordHeapRel (s :: ω))
-      (fun x : M.wordHeap ω ↦ (WordPos.ofFin ⟨x.pos.1 + 1, by simp⟩ : M.wordHeap (s :: ω)))
+      (fun x : M.wordHeap ω ↦ (WordPos.ofFin ⟨x.pos.val + 1, by simp⟩ : M.wordHeap (s :: ω)))
       (fun a b hab ↦ ⟨Nat.add_lt_add_right hab.1 1, by simpa using hab.2⟩) h
-    have hp0 : p.1.pos.1 ≠ 0 := cons_sub_ne_zero p
-    have hq0 : q.1.pos.1 ≠ 0 := cons_sub_ne_zero q
-    have hp_eq : (WordPos.ofFin ⟨p.1.pos.1 - 1 + 1,
-        by simp [cons_pos_pred_lt p.1.pos hp0]⟩ : M.wordHeap (s :: ω)) = p.1 :=
+    have hp0 : p.val.pos.val ≠ 0 := cons_sub_ne_zero p
+    have hq0 : q.val.pos.val ≠ 0 := cons_sub_ne_zero q
+    have hp_eq : (WordPos.ofFin ⟨p.val.pos.val - 1 + 1,
+        by simp [cons_pos_pred_lt p.val.pos hp0]⟩ : M.wordHeap (s :: ω)) = p.val :=
       WordPos.ext (Fin.ext (by dsimp; omega))
-    have hq_eq : (WordPos.ofFin ⟨q.1.pos.1 - 1 + 1,
-        by simp [cons_pos_pred_lt q.1.pos hq0]⟩ : M.wordHeap (s :: ω)) = q.1 :=
+    have hq_eq : (WordPos.ofFin ⟨q.val.pos.val - 1 + 1,
+        by simp [cons_pos_pred_lt q.val.pos hq0]⟩ : M.wordHeap (s :: ω)) = q.val :=
       WordPos.ext (Fin.ext (by dsimp; omega))
-    change Relation.ReflTransGen (M.WordHeapRel (s :: ω)) p.1 q.1; rwa [hp_eq, hq_eq] at hmap
-  · have hp_pos : 0 < (p.1.pos : ℕ) := Nat.pos_of_ne_zero (cons_sub_ne_zero p)
+    change Relation.ReflTransGen (M.WordHeapRel (s :: ω)) p.val q.val; rwa [hp_eq, hq_eq] at hmap
+  · have hp_pos : 0 < (p.val.pos : ℕ) := Nat.pos_of_ne_zero (cons_sub_ne_zero p)
     have H : ∀ {x y : M.wordHeap (s :: ω)},
         Relation.ReflTransGen (M.WordHeapRel (s :: ω)) x y →
         ∀ (hx : (x.pos : ℕ) ≠ 0) (hy : (y.pos : ℕ) ≠ 0),
         Relation.ReflTransGen (M.WordHeapRel ω)
-          (WordPos.ofFin ⟨x.pos.1 - 1, cons_pos_pred_lt x.pos hx⟩)
-          (WordPos.ofFin ⟨y.pos.1 - 1, cons_pos_pred_lt y.pos hy⟩) := by
+          (WordPos.ofFin ⟨x.pos.val - 1, cons_pos_pred_lt x.pos hx⟩)
+          (WordPos.ofFin ⟨y.pos.val - 1, cons_pos_pred_lt y.pos hy⟩) := by
       intro x y hxy; induction hxy with
       | refl => intro _ _; exact .refl
       | @tail b c hxb hbc ih =>
         intro hx _
         have hb := (lt_of_lt_of_le (Nat.pos_of_ne_zero hx) (wordHeap_le_imp_val_le hxb)).ne'
         have hc := (lt_trans (Nat.pos_of_ne_zero hb) hbc.1).ne'
-        have hlt_bc : b.pos.1 - 1 < c.pos.1 - 1 := by
-          have hb0 : b.pos.1 ≠ 0 := hb; have h1 : b.pos.1 < c.pos.1 := hbc.1; omega
+        have hlt_bc : b.pos.val - 1 < c.pos.val - 1 := by
+          have hb0 : b.pos.val ≠ 0 := hb; have h1 : b.pos.val < c.pos.val := hbc.1; omega
         exact (ih hx hb).tail ⟨hlt_bc,
           by simpa [getElem_cons_pred b.pos hb, getElem_cons_pred c.pos hc] using hbc.2⟩
     exact H h (cons_sub_ne_zero p) (lt_of_lt_of_le hp_pos (wordHeap_le_imp_val_le h)).ne'
@@ -1021,14 +1029,15 @@ private lemma cons_le_iff {M : CoxeterMatrix B} {s : B} {ω : List B}
 /-- Removing `M.wordHeapConsMin s ω` from `M.wordHeap (s :: ω)` recovers `M.wordHeap ω`. -/
 def wordHeapConsSubheapIso (M : CoxeterMatrix B) (s : B) (ω : List B) :
     HeapIso ((M.wordHeap (s :: ω)).subheap {M.wordHeapConsMin s ω}ᶜ) (M.wordHeap ω) :=
-  ⟨{ toFun := fun p ↦ WordPos.ofFin ⟨p.1.pos.1 - 1, cons_pos_pred_lt p.1.pos (cons_sub_ne_zero p)⟩,
-     invFun := fun q ↦ ⟨WordPos.ofFin ⟨q.pos.1 + 1, by simp⟩, fun h ↦
-       Nat.succ_ne_zero q.pos.1 (congrArg (fun x : M.wordHeap (s :: ω) ↦ (x.pos : ℕ)) h)⟩,
+  ⟨{ toFun := fun p ↦ WordPos.ofFin ⟨p.val.pos.val -
+      1, cons_pos_pred_lt p.val.pos (cons_sub_ne_zero p)⟩,
+     invFun := fun q ↦ ⟨WordPos.ofFin ⟨q.pos.val + 1, by simp⟩, fun h ↦
+       Nat.succ_ne_zero q.pos.val (congrArg (fun x : M.wordHeap (s :: ω) ↦ (x.pos : ℕ)) h)⟩,
      left_inv := fun p ↦ by
-       have hp0 : p.1.pos.1 ≠ 0 := cons_sub_ne_zero p
+       have hp0 : p.val.pos.val ≠ 0 := cons_sub_ne_zero p
        exact Subtype.ext (WordPos.ext (Fin.ext (by dsimp; omega))),
      right_inv := fun _ ↦ WordPos.ext rfl, map_rel_iff' := @fun p q ↦ cons_le_iff p q },
-   fun p ↦ (getElem_cons_pred p.1.pos (cons_sub_ne_zero p)).symm⟩
+   fun p ↦ (getElem_cons_pred p.val.pos (cons_sub_ne_zero p)).symm⟩
 
 private def swapIdx (k m : ℕ) : ℕ := if m = k then k + 1 else if m = k + 1 then k else m
 
@@ -1056,14 +1065,14 @@ private lemma getElem_commMove_swap (pre suf : List B) (i j : B) (m : ℕ)
 private lemma exists_commMove_heapHom (M : CoxeterMatrix B) (pre suf : List B) {i j : B}
     (hM : M i j = 2) :
     ∃ φ : HeapHom (M.wordHeap (pre ++ [i, j] ++ suf)) (M.wordHeap (pre ++ [j, i] ++ suf)),
-      ∀ p, (φ p).pos.1 = swapIdx pre.length p.pos.1 := by
+      ∀ p, (φ p).pos.val = swapIdx pre.length p.pos.val := by
   let f : M.wordHeap (pre ++ [i, j] ++ suf) → M.wordHeap (pre ++ [j, i] ++ suf) := fun p ↦
-    WordPos.ofFin ⟨swapIdx pre.length p.pos.1, by
+    WordPos.ofFin ⟨swapIdx pre.length p.pos.val, by
       have hm := p.pos.isLt
       dsimp [swapIdx]; simp only [List.length_append, List.length_cons, List.length_nil] at hm ⊢
       split_ifs <;> omega⟩
   refine ⟨⟨f, fun p q hpq ↦ reflTransGen_map f (fun b c hbc ↦ ⟨?_, ?_⟩) hpq,
-    fun p ↦ getElem_commMove_swap pre suf i j p.pos.1 p.pos.isLt⟩, fun _ ↦ rfl⟩
+    fun p ↦ getElem_commMove_swap pre suf i j p.pos.val p.pos.isLt⟩, fun _ ↦ rfl⟩
   · have hnot : ¬ ((b.pos : ℕ) = pre.length ∧ (c.pos : ℕ) = pre.length + 1) := by
       rintro ⟨hb0, hc1⟩
       have hbi : (pre ++ [i, j] ++ suf)[b.pos] = i := by
@@ -1074,8 +1083,8 @@ private lemma exists_commMove_heapHom (M : CoxeterMatrix B) (pre suf : List B) {
         simp [this, List.append_assoc, List.getElem_append_right]
       exact hbc.2 (by rw [hbi, hcj, hM])
     have hlt := hbc.1; dsimp [f, swapIdx]; split_ifs <;> omega
-  · dsimp [f]; rw [getElem_commMove_swap pre suf i j b.pos.1 b.pos.isLt,
-      getElem_commMove_swap pre suf i j c.pos.1 c.pos.isLt]; exact hbc.2
+  · dsimp [f]; rw [getElem_commMove_swap pre suf i j b.pos.val b.pos.isLt,
+      getElem_commMove_swap pre suf i j c.pos.val c.pos.isLt]; exact hbc.2
 
 /-- An elementary commutation move induces an isomorphism of word heaps. -/
 theorem IsCommMove.heapIso {M : CoxeterMatrix B} {u v : List B} (h : M.IsCommMove u v) :
@@ -1085,9 +1094,9 @@ theorem IsCommMove.heapIso {M : CoxeterMatrix B} {u v : List B} (h : M.IsCommMov
   obtain ⟨ψ, hψ⟩ := exists_commMove_heapHom M pre suf ((M.symmetric j i).trans hM)
   refine ⟨HeapIso.ofHomInv φ ψ ?_ ?_⟩
   · ext p; exact WordPos.ext (Fin.ext ((hψ (φ p)).trans ((congrArg _ (hφ p)).trans
-      (swapIdx_involutive pre.length p.pos.1))))
+      (swapIdx_involutive pre.length p.pos.val))))
   · ext q; exact WordPos.ext (Fin.ext ((hφ (ψ q)).trans ((congrArg _ (hψ q)).trans
-      (swapIdx_involutive pre.length q.pos.1))))
+      (swapIdx_involutive pre.length q.pos.val))))
 
 /-- **Stembridge's heap invariance under commutation equivalence** (Stembridge 1996, Proposition
 2.2): any two commutation-equivalent words have isomorphic `B`-heaps. -/

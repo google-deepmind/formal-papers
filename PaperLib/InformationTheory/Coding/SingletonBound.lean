@@ -50,6 +50,11 @@ arbitrary fields.
   `TauCeti.hammingMinDist_singleParityCheckCode`, `TauCeti.isMDS_singleParityCheckCode`,
   `TauCeti.exists_isMDS_fin_three`, `TauCeti.exists_ne_bot_and_not_isMDS_fin_three`: concrete MDS
   families and non-vacuity / non-tautology witnesses over every field.
+
+## References
+
+* Mwawi M. Nyirenda, Siaw-Lynn Ng, Keith M. Martin, *A Combinatorial Model of Interference in
+  Frequency Hopping Schemes*, arXiv:1508.02570 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -321,15 +326,15 @@ coordinate restriction `x ↦ x|_s` is injective on `C`. -/
 theorem injective_restrict_of_ncard_compl_lt_hammingMinDist
     {ι : Type*} {β : ι → Type*} [Fintype ι] [∀ i, DecidableEq (β i)]
     {C : Set (∀ i, β i)} {s : Set ι} (hs : sᶜ.ncard < C.hammingMinDist) :
-    Function.Injective (fun x : C ↦ fun i : s ↦ x.1 i) := by
+    Function.Injective (fun x : C ↦ fun i : s ↦ x.val i) := by
   intro x y hxy
   by_contra hne
-  have hval : x.1 ≠ y.1 := fun h ↦ hne (Subtype.ext h)
-  have hsub : {i | x.1 i ≠ y.1 i} ⊆ sᶜ := fun i hi his ↦ hi (congrFun hxy ⟨i, his⟩)
-  have hd : hammingDist x.1 y.1 ≤ sᶜ.ncard := by
+  have hval : x.val ≠ y.val := fun h ↦ hne (Subtype.ext h)
+  have hsub : {i | x.val i ≠ y.val i} ⊆ sᶜ := fun i hi his ↦ hi (congrFun hxy ⟨i, his⟩)
+  have hd : hammingDist x.val y.val ≤ sᶜ.ncard := by
     rw [TauCeti.hammingDist_eq_ncard_setOf_ne]
     exact Set.ncard_le_ncard hsub
-  exact not_le_of_gt hs ((Set.hammingMinDist_le x.2 y.2 hval).trans hd)
+  exact not_le_of_gt hs ((Set.hammingMinDist_le x.property y.property hval).trans hd)
 
 /-- **Nonlinear Singleton bound**: every code `C ⊆ ι → α` with at least two distinct codewords over
 a finite alphabet `α` satisfies
@@ -434,7 +439,7 @@ theorem finrank_add_hammingMinDist_le_card_add_one
     rw [hammingNorm_eq_ncard_support]
     exact (Set.ncard_le_ncard hsupp).trans ((Set.ncard_insert_le _ _).trans (by omega))
   have hd : (C : Set (ι → F)).hammingMinDist ≤ hammingNorm (x : ι → F) :=
-    Set.hammingMinDist_le_hammingNorm C.zero_mem x.2 hx0
+    Set.hammingMinDist_le_hammingNorm C.zero_mem x.property hx0
   have hsum := Set.ncard_add_ncard_compl s
   rw [Nat.card_eq_fintype_card, hscard] at hsum
   omega
@@ -538,13 +543,13 @@ theorem LinearCode.isInformationSet_iff_linearIndepOn_col
   have hrk : LinearMap.range M.vecMulLinear = ⊤ ↔ M.rank = Fintype.card s := by
     constructor
     · intro hr
-      rw [Matrix.rank_eq_finrank_span_row, ← Matrix.generatedBy_eq_span_rows,
+      rw [← Matrix.finrank_span_range_row, ← Matrix.generatedBy_eq_span_rows,
         Matrix.generatedBy_def, hr, finrank_top, Module.finrank_fintype_fun_eq_card]
     · intro hr
       apply Submodule.eq_top_of_finrank_eq
       rw [← Matrix.generatedBy_def, Matrix.generatedBy_eq_span_rows,
-        ← Matrix.rank_eq_finrank_span_row, hr, Module.finrank_fintype_fun_eq_card]
-  rw [hrk, ← Matrix.rank_transpose, Matrix.rank_eq_finrank_span_row]
+        Matrix.finrank_span_range_row, hr, Module.finrank_fintype_fun_eq_card]
+  rw [hrk, ← Matrix.rank_transpose, ← Matrix.finrank_span_range_row]
   have hcol : Mᵀ.row = fun i : s ↦ G.col i := rfl
   rw [hcol]
   change (Module.finrank F (Submodule.span F (Set.range fun i : s ↦ G.col i)) = Fintype.card s) ↔
@@ -590,7 +595,7 @@ theorem isMDS_iff_forall_isInformationSet {C : LinearCode F ι} (hC : C ≠ ⊥)
     obtain ⟨s, hs_sub, hs_card⟩ := Set.exists_subset_card_eq hk_le
     have hs_info := hinfo s hs_card
     have hxeq0 : (⟨x, hxC⟩ : C) = 0 := hs_info.ext fun i ↦ by
-      have hi : i.1 ∉ Function.support x := hs_sub i.2
+      have hi : i.val ∉ Function.support x := hs_sub i.property
       exact Function.notMem_support.mp hi
     exact hx0 (congrArg Subtype.val hxeq0)
 
@@ -832,21 +837,6 @@ theorem finrank_repetitionCode : Module.finrank F (repetitionCode F ι) = 1 := b
 
 end RepetitionDimension
 
-section SingleParityCheckDimension
-
-variable {F ι : Type*} [Field F] [Fintype ι] [Nonempty ι]
-
-/-- Over a nonempty finite coordinate set, the single-parity-check code has dimension
-`Fintype.card ι - 1`. -/
-@[simp]
-theorem finrank_singleParityCheckCode :
-    Module.finrank F (singleParityCheckCode F ι) = Fintype.card ι - 1 := by
-  have h := Submodule.finrank_add_finrank_euclideanDual (repetitionCode F ι)
-  rw [euclideanDual_repetitionCode, finrank_repetitionCode] at h
-  omega
-
-end SingleParityCheckDimension
-
 section ConcreteMDS
 
 variable {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι]
@@ -929,8 +919,7 @@ theorem hammingMinDist_singleParityCheckCode (hcard : 2 ≤ Fintype.card ι) :
 `singleParityCheckCode F ι` is MDS. -/
 theorem isMDS_singleParityCheckCode (hcard : 2 ≤ Fintype.card ι) :
     IsMDS (singleParityCheckCode F ι) := by
-  have hne_ι : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
-  have hdim := finrank_singleParityCheckCode (F := F) (ι := ι)
+  have hdim := finrank_singleParityCheckCode F ι
   have hne : singleParityCheckCode F ι ≠ ⊥ := by
     intro h
     rw [h, finrank_bot] at hdim

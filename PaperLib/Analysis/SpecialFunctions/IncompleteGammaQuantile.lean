@@ -49,6 +49,8 @@ and monotone in noncentrality $\lambda \ge 0$.
 * E. Furman and R. Zitikis, *A monotonicity property of the composition of regularized and
   inverted-regularized gamma functions with applications*, J. Math. Anal. Appl. 348 (2008),
   no. 2, 971–976.
+* Vaibhav Katewa, Rajasekhar Anguluri, Fabio Pasqualetti, *On a Security vs Privacy Trade-off in
+  Interconnected Dynamical Systems*, arXiv:2006.13416 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

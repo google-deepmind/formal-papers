@@ -27,6 +27,11 @@ Lean axioms).
   integer-power and real-power Darboux products and cofactors.
 - `ODE.invDensityMeasure`, `ODE.vectorFieldDiv`: inverse-density Lebesgue measure `|p(x)|⁻¹ dx`
   and coordinate divergence `tr(J_f(x))`.
+
+## References
+
+* G. R. W. Quispel, D. I. McLaren, C. Evripidou, *Deducing properties of ODEs from their
+  discretization*, arXiv:2104.05951 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,7 +142,7 @@ total degree at most `d` over `U`. -/
 noncomputable def discreteDarbouxLinearMap {ι : Type*} (ϕ : (ι → ℝ) → (ι → ℝ))
     (U : Set (ι → ℝ)) (C : (ι → ℝ) → ℝ) (d : ℕ) :
     MvPolynomial.restrictTotalDegree ι ℝ d →ₗ[ℝ] (U → ℝ) where
-  toFun P x := MvPolynomial.eval (ϕ x.1) P.1 - C x.1 * MvPolynomial.eval x.1 P.1
+  toFun P x := MvPolynomial.eval (ϕ x.val) P.val - C x.val * MvPolynomial.eval x.val P.val
   map_add' P Q := by
     ext x
     simp only [Submodule.coe_add, MvPolynomial.eval_add, Pi.add_apply]
@@ -151,14 +156,15 @@ noncomputable def discreteDarbouxLinearMap {ι : Type*} (ϕ : (ι → ℝ) → (
 theorem discreteDarbouxLinearMap_def {ι : Type*} (ϕ : (ι → ℝ) → (ι → ℝ))
     (U : Set (ι → ℝ)) (C : (ι → ℝ) → ℝ) (d : ℕ) :
     DFunLike.coe (discreteDarbouxLinearMap ϕ U C d) =
-      fun P (x : U) ↦ MvPolynomial.eval (ϕ x.1) P.1 - C x.1 * MvPolynomial.eval x.1 P.1 := by
+      fun P (x : U) ↦ MvPolynomial.eval (ϕ x.val) P.val -
+          C x.val * MvPolynomial.eval x.val P.val := by
   rfl
 
 @[simp, grind =] theorem discreteDarbouxLinearMap_apply {ι : Type*}
     (ϕ : (ι → ℝ) → (ι → ℝ)) (U : Set (ι → ℝ)) (C : (ι → ℝ) → ℝ) (d : ℕ)
     (P : MvPolynomial.restrictTotalDegree ι ℝ d) (x : U) :
     discreteDarbouxLinearMap ϕ U C d P x =
-      MvPolynomial.eval (ϕ x.1) P.1 - C x.1 * MvPolynomial.eval x.1 P.1 := by rfl
+      MvPolynomial.eval (ϕ x.val) P.val - C x.val * MvPolynomial.eval x.val P.val := by rfl
 
 /-- The `ℝ`-submodule of polynomials of total degree at most `d` that are discrete Darboux
 polynomials along `ϕ` on `U` with cofactor `C`. -/
@@ -177,7 +183,7 @@ theorem discreteDarbouxSubmodule_def {ι : Type*} (ϕ : (ι → ℝ) → (ι →
     {ϕ : (ι → ℝ) → (ι → ℝ)} {U : Set (ι → ℝ)} {C : (ι → ℝ) → ℝ} {d : ℕ}
     {P : MvPolynomial.restrictTotalDegree ι ℝ d} :
     P ∈ discreteDarbouxSubmodule ϕ U C d ↔
-      ∀ x ∈ U, MvPolynomial.eval (ϕ x) P.1 = C x * MvPolynomial.eval x P.1 := by
+      ∀ x ∈ U, MvPolynomial.eval (ϕ x) P.val = C x * MvPolynomial.eval x P.val := by
   rw [discreteDarbouxSubmodule_def, LinearMap.mem_ker, funext_iff, Subtype.forall]
   simp only [discreteDarbouxLinearMap_apply, Pi.zero_apply, sub_eq_zero]
 

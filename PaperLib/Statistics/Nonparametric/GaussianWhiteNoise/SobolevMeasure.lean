@@ -32,6 +32,11 @@ series on real Hilbert spaces with respect to Sobolev ellipsoids under standard 
 - `ProbabilityTheory.measureReal_karhunenLoeve_mem_sobolevEllipsoid_eq_zero_of_isPolyDecay`
 - `ProbabilityTheory.measureReal_karhunenLoeve_sobolevNormSq_gt_le`
 - `ProbabilityTheory.measureReal_karhunenLoevePartial_notMem_sobolevEllipsoid_le`
+
+## References
+
+* Akira Horiguchi, Li Ma, Botond T. Szabó, *Sampling depth trade-off in function estimation
+  under a two-level design*, arXiv:2310.02968 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +132,7 @@ theorem measureReal_karhunenLoeve_mem_sobolevEllipsoid_eq_zero {P : Measure Ω}
         Finset.sum_nonneg fun k _ ↦ mul_nonneg (hw_nn k) (sq_nonneg _)
       linarith
     have hX_eq : ∫ ω, X ω ∂P = ∏ k ∈ Finset.range N, (1 + 2 * w k) ^ (-(1 / 2 : ℝ)) := by
-      have hprod_eq : X = fun ω ↦ ∏ i : Fin N, Real.exp (-w i.1 * Z' i.1 ω ^ 2) := by
+      have hprod_eq : X = fun ω ↦ ∏ i : Fin N, Real.exp (-w i.val * Z' i.val ω ^ 2) := by
         ext ω
         dsimp [X]
         rw [Fin.prod_univ_eq_prod_range (fun k ↦ Real.exp (-w k * Z' k ω ^ 2)),
@@ -136,17 +141,17 @@ theorem measureReal_karhunenLoeve_mem_sobolevEllipsoid_eq_zero {P : Measure Ω}
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         ring
       rw [hprod_eq]
-      have hind_fin : iIndepFun (fun i : Fin N ↦ Z' i.1) P :=
+      have hind_fin : iIndepFun (fun i : Fin N ↦ Z' i.val) P :=
         hind'.precomp Fin.val_injective
-      have hind_exp : iIndepFun (fun (i : Fin N) ω ↦ Real.exp (-w i.1 * Z' i.1 ω ^ 2)) P := by
+      have hind_exp : iIndepFun (fun (i : Fin N) ω ↦ Real.exp (-w i.val * Z' i.val ω ^ 2)) P := by
         simpa only [Function.comp_def] using
-          hind_fin.comp (fun (i : Fin N) (x : ℝ) ↦ Real.exp (-w i.1 * x ^ 2)) fun i ↦ by fun_prop
+          hind_fin.comp (fun (i : Fin N) (x : ℝ) ↦ Real.exp (-w i.val * x ^ 2)) fun i ↦ by fun_prop
       have haesm_fac : ∀ i : Fin N,
-          AEStronglyMeasurable (fun ω ↦ Real.exp (-w i.1 * Z' i.1 ω ^ 2)) P := fun i ↦ by
-        have hm := hZ'_meas i.1
+          AEStronglyMeasurable (fun ω ↦ Real.exp (-w i.val * Z' i.val ω ^ 2)) P := fun i ↦ by
+        have hm := hZ'_meas i.val
         fun_prop
-      have hprod_int : (∫ ω, ∏ i : Fin N, Real.exp (-w i.1 * Z' i.1 ω ^ 2) ∂P) =
-          ∏ i : Fin N, ∫ ω, Real.exp (-w i.1 * Z' i.1 ω ^ 2) ∂P := by
+      have hprod_int : (∫ ω, ∏ i : Fin N, Real.exp (-w i.val * Z' i.val ω ^ 2) ∂P) =
+          ∏ i : Fin N, ∫ ω, Real.exp (-w i.val * Z' i.val ω ^ 2) ∂P := by
         simpa only [Finset.prod_apply] using hind_exp.integral_prod_eq_prod_integral haesm_fac
       rw [hprod_int, Fin.prod_univ_eq_prod_range
         (fun k ↦ ∫ ω, Real.exp (-w k * Z' k ω ^ 2) ∂P)]
@@ -339,8 +344,8 @@ theorem measureReal_karhunenLoeve_sobolevNormSq_gt_le {P : Measure Ω}
     have hE_bound : ∀ N : ℕ, P.real (E N) ≤ Real.exp (-t ^ 2 / (4 * (S₂ + t * M))) := by
       intro N
       let K : ℕ := N + (k₀ + 1)
-      let γ : Fin K → ℝ := fun i ↦ w i.1
-      have hγ_nn : ∀ i : Fin K, 0 ≤ γ i := fun i ↦ hw_nn i.1
+      let γ : Fin K → ℝ := fun i ↦ w i.val
+      have hγ_nn : ∀ i : Fin K, 0 ≤ γ i := fun i ↦ hw_nn i.val
       have hγ_norm_pos : 0 < ‖γ‖ := by
         let i₀ : Fin K := ⟨k₀, by omega⟩
         have h1 : ‖γ i₀‖ ≤ ‖γ‖ := norm_le_pi_norm γ i₀
@@ -350,15 +355,15 @@ theorem measureReal_karhunenLoeve_sobolevNormSq_gt_le {P : Measure Ω}
         have : Nonempty (Fin K) := ⟨⟨0, by omega⟩⟩
         rw [pi_norm_le_iff_of_nonneg hM0]
         intro i
-        rw [Real.norm_eq_abs, abs_of_nonneg (hw_nn i.1)]
-        exact hM i.1
-      have hind_fin : iIndepFun (fun i : Fin K ↦ Z i.1) P :=
+        rw [Real.norm_eq_abs, abs_of_nonneg (hw_nn i.val)]
+        exact hM i.val
+      have hind_fin : iIndepFun (fun i : Fin K ↦ Z i.val) P :=
         hind.precomp Fin.val_injective
-      have hZ_fin : ∀ i : Fin K, HasLaw (Z i.1) (gaussianReal 0 1) P := fun i ↦ hZ i.1
-      have hsub_EN : E N ⊆ {ω | ∑ i : Fin K, γ i * (Z i.1 ω ^ 2 - 1) ≥ t} := by
+      have hZ_fin : ∀ i : Fin K, HasLaw (Z i.val) (gaussianReal 0 1) P := fun i ↦ hZ i.val
+      have hsub_EN : E N ⊆ {ω | ∑ i : Fin K, γ i * (Z i.val ω ^ 2 - 1) ≥ t} := by
         intro ω hω
         simp only [E, mem_ofPred_eq, ge_iff_le] at hω ⊢
-        have hsum_eq : (∑ i : Fin K, γ i * (Z i.1 ω ^ 2 - 1)) =
+        have hsum_eq : (∑ i : Fin K, γ i * (Z i.val ω ^ 2 - 1)) =
             (∑ k ∈ Finset.range K, w k * Z k ω ^ 2) - ∑ k ∈ Finset.range K, w k := by
           rw [← Fin.sum_univ_eq_sum_range (fun k ↦ w k * Z k ω ^ 2),
             ← Fin.sum_univ_eq_sum_range w, ← Finset.sum_sub_distrib]
@@ -448,8 +453,8 @@ theorem measureReal_karhunenLoevePartial_notMem_sobolevEllipsoid_le {P : Measure
   · push Not at hzero
     obtain ⟨k₀, hk₀_lt, hk₀_ne⟩ := hzero
     have hk₀_pos : 0 < w k₀ := lt_of_le_of_ne (hw_nn k₀) hk₀_ne.symm
-    let γ : Fin K → ℝ := fun i ↦ w i.1
-    have hγ_nn : ∀ i : Fin K, 0 ≤ γ i := fun i ↦ hw_nn i.1
+    let γ : Fin K → ℝ := fun i ↦ w i.val
+    have hγ_nn : ∀ i : Fin K, 0 ≤ γ i := fun i ↦ hw_nn i.val
     have hγ_norm_pos : 0 < ‖γ‖ := by
       let i₀ : Fin K := ⟨k₀, hk₀_lt⟩
       have h1 : ‖γ i₀‖ ≤ ‖γ‖ := norm_le_pi_norm γ i₀
@@ -459,16 +464,16 @@ theorem measureReal_karhunenLoevePartial_notMem_sobolevEllipsoid_le {P : Measure
       have : Nonempty (Fin K) := ⟨⟨0, by omega⟩⟩
       rw [pi_norm_le_iff_of_nonneg hM0]
       intro i
-      rw [Real.norm_eq_abs, abs_of_nonneg (hw_nn i.1)]
-      exact hM i.1 i.2
-    have hind_fin : iIndepFun (fun i : Fin K ↦ Z i.1) P :=
+      rw [Real.norm_eq_abs, abs_of_nonneg (hw_nn i.val)]
+      exact hM i.val i.isLt
+    have hind_fin : iIndepFun (fun i : Fin K ↦ Z i.val) P :=
       hind.precomp Fin.val_injective
-    have hZ_fin : ∀ i : Fin K, HasLaw (Z i.1) (gaussianReal 0 1) P := fun i ↦ hZ i.1
+    have hZ_fin : ∀ i : Fin K, HasLaw (Z i.val) (gaussianReal 0 1) P := fun i ↦ hZ i.val
     have hsub : {ω | GK ω ∉ ψ.sobolevEllipsoid β √(SK + t)} ⊆
-        {ω | ∑ i : Fin K, γ i * (Z i.1 ω ^ 2 - 1) > t} := by
+        {ω | ∑ i : Fin K, γ i * (Z i.val ω ^ 2 - 1) > t} := by
       intro ω hω
       simp only [mem_ofPred_eq, hmem_iff, not_le, gt_iff_lt] at hω ⊢
-      have hsum_eq : (∑ i : Fin K, γ i * (Z i.1 ω ^ 2 - 1)) =
+      have hsum_eq : (∑ i : Fin K, γ i * (Z i.val ω ^ 2 - 1)) =
           (∑ k ∈ Finset.range K, w k * Z k ω ^ 2) - SK := by
         dsimp only [SK]
         rw [← Fin.sum_univ_eq_sum_range (fun k ↦ w k * Z k ω ^ 2) K,

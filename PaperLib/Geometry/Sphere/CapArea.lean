@@ -66,6 +66,11 @@ finite-dimensional sphere--measure bridge lemmas in `Type*`:
   `Metric.euclideanHausdorffMeasure_openHemisphere_fin_three`,
   `Metric.euclideanHausdorffMeasure_sphereEquator_fin_three`: hemisphere area and equatorial
   slice nullity corollaries.
+
+## References
+
+* Daniel J. Cole, Stuart J. Hall, Rachael Pirie, *Riemannian Geometry and Molecular Surfaces I:
+  Spectrum of the Laplacian*, arXiv:2201.04230 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,14 +99,14 @@ theorem euclideanHausdorffMeasure_image_sphere_zero_one (s : Set (sphere (0 : E)
         TauCeti.Probability.uniformSphereMeasure E s := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · have : IsEmpty (sphere (0 : E) 1) :=
-      ⟨fun x ↦ by simpa [Subsingleton.elim (x : E) 0] using x.2⟩
+      ⟨fun x ↦ by simpa [Subsingleton.elim (x : E) 0] using x.property⟩
     have hs : s = ∅ := Set.eq_empty_of_isEmpty s
     simp [hs]
   · have hcoe_emb : MeasurableEmbedding ((↑) : sphere (0 : E) 1 → E) :=
-      MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet
+      MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet
     have hsub : (((↑) : sphere (0 : E) 1 → E) '' s) ⊆ sphere (0 : E) 1 := by
       rintro y ⟨x, _, rfl⟩
-      exact x.2
+      exact x.property
     have htoSphere :
         μHE[Module.finrank ℝ E - 1] (((↑) : sphere (0 : E) 1 → E) '' s) =
           (volume : Measure E).toSphere s := by
@@ -139,7 +144,7 @@ theorem euclideanHausdorffMeasure_image_sphere (c : E) {r : ℝ} (hr : 0 < r)
   let A : Set E := ((↑) : sphere (0 : E) 1 → E) '' s
   have hA_sub : A ⊆ sphere (0 : E) 1 := by
     rintro y ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   have himage : (fun u : sphere (0 : E) 1 ↦ c + r • (u : E)) '' s = φ '' A := by
     ext y
     simp only [Set.mem_image, A, hφ]
@@ -450,7 +455,7 @@ theorem euclideanHausdorffMeasure_sphere_inter_openHalfSpace_fin_three
       Metric.openSphericalCap u (h / r)
   have hU_sub : U ⊆ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := by
     rintro y ⟨v, _, rfl⟩
-    exact v.2
+    exact v.property
   have himage :
       (fun v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ c + r • (v : EuclideanSpace ℝ (Fin 3))) ''
           Metric.openSphericalCap u (h / r) =

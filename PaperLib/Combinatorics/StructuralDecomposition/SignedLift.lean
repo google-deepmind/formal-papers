@@ -554,45 +554,45 @@ private lemma connected_of_cycleMatroid_connected {α β : Type*} {H : Graph α 
     (hnoiso : ∀ v ∈ V(H), (H.incidenceSet v).Nonempty) : H.Connected := by
   obtain ⟨v₀, hv₀⟩ := hne
   let C := H.connectedComponentOf v₀ hv₀
-  have hsep : H.cycleMatroid.IsSeparator E(C.1) := by
+  have hsep : H.cycleMatroid.IsSeparator E(C.val) := by
     refine Matroid.isSeparator_iff_forall_isCircuit.mpr
       ⟨by rw [Graph.cycleMatroid_ground]; exact C.property.le.edgeSet_mono, fun K hK ↦ ?_⟩
     obtain ⟨u, huH, p, -, rfl⟩ := H.cycleMatroid_isCircuit_iff.mp hK
-    by_cases huC : u ∈ V(C.1)
+    by_cases huC : u ∈ V(C.val)
     · refine Or.inl fun e he ↦ ?_
       obtain ⟨a, b, hab, q, -, rfl⟩ := Graph.Walk.mem_edges_iff_exists_append.mp he
-      have haC : a ∈ V(C.1) := C.property.isClosedSubgraph.mem_vertexSet_of_reachable huC
+      have haC : a ∈ V(C.val) := C.property.isClosedSubgraph.mem_vertexSet_of_reachable huC
         (q.reachable huH)
       exact ((C.property.isClosedSubgraph.isLink_congr haC).mpr hab).edge_mem
     · refine Or.inr (disjoint_left.mpr fun e he heC ↦ ?_)
       obtain ⟨a, b, hab, q, -, rfl⟩ := Graph.Walk.mem_edges_iff_exists_append.mp he
-      obtain ⟨x, y, hxyC⟩ := C.1.exists_isLink_of_mem_edgeSet heC
+      obtain ⟨x, y, hxyC⟩ := C.val.exists_isLink_of_mem_edgeSet heC
       have hxyH : H.IsLink e x y := hxyC.mono C.property.le
-      have haC : a ∈ V(C.1) := by
+      have haC : a ∈ V(C.val) := by
         rcases hab.left_eq_or_eq hxyH with rfl | rfl
         · exact hxyC.left_mem
         · exact hxyC.right_mem
       exact huC
         (C.property.isClosedSubgraph.mem_vertexSet_of_reachable haC (q.reachable huH).symm)
-  have hEC_ne : E(C.1).Nonempty := by
+  have hEC_ne : E(C.val).Nonempty := by
     obtain ⟨e, hev₀⟩ := hnoiso v₀ hv₀
     obtain ⟨w, hvw⟩ := hev₀
-    have hv₀C : v₀ ∈ V(C.1) := H.mem_vertexSet_connectedComponentOf_self hv₀
+    have hv₀C : v₀ ∈ V(C.val) := H.mem_vertexSet_connectedComponentOf_self hv₀
     exact ⟨e, ((C.property.isClosedSubgraph.isLink_congr hv₀C).mpr hvw).edge_mem⟩
-  have hEC_eq : E(C.1) = E(H) := by
+  have hEC_eq : E(C.val) = E(H) := by
     rcases hsep.eq_empty_or_eq_ground with hemp | hgr
     · exact (hEC_ne.ne_empty hemp).elim
     · rwa [Graph.cycleMatroid_ground] at hgr
-  have hVC_eq : V(C.1) = V(H) := by
+  have hVC_eq : V(C.val) = V(H) := by
     refine Subset.antisymm C.property.le.vertexSet_mono fun v hv ↦ ?_
     obtain ⟨e, hev⟩ := hnoiso v hv
     obtain ⟨w, hvw⟩ := hev
-    have heC : e ∈ E(C.1) := hEC_eq.symm ▸ hvw.edge_mem
-    obtain ⟨x, y, hxyC⟩ := C.1.exists_isLink_of_mem_edgeSet heC
+    have heC : e ∈ E(C.val) := hEC_eq.symm ▸ hvw.edge_mem
+    obtain ⟨x, y, hxyC⟩ := C.val.exists_isLink_of_mem_edgeSet heC
     rcases hvw.left_eq_or_eq (hxyC.mono C.property.le) with rfl | rfl
     · exact hxyC.left_mem
     · exact hxyC.right_mem
-  have hC_eq : C.1 = H := (Graph.Compatible.of_le C.property.le).ext hVC_eq hEC_eq
+  have hC_eq : C.val = H := (Graph.Compatible.of_le C.property.le).ext hVC_eq hEC_eq
   rw [← hC_eq]
   exact C.property.connected
 
@@ -687,12 +687,12 @@ private lemma isVertexConnected_three_of_threeConnected_cycleMatroid {α β : Ty
       rw [← hSfin.cast_ncard_eq] at h1
       have h2 : S.ncard < 3 := by exact_mod_cast h1
       omega
-    have huS : u.1 ∉ S := fun h ↦ huS₀ h.1
-    have hvS : v.1 ∉ S := fun h ↦ hvS₀ h.1
-    let A : Set α := {w ∈ V(H) \ S | (H.deleteVerts S).Reachable u.1 w}
+    have huS : u.val ∉ S := fun h ↦ huS₀ h.1
+    have hvS : v.val ∉ S := fun h ↦ hvS₀ h.1
+    let A : Set α := {w ∈ V(H) \ S | (H.deleteVerts S).Reachable u.val w}
     let B : Set α := (V(H) \ S) \ A
-    have huA : u.1 ∈ A := ⟨⟨u.2, huS⟩, Graph.Reachable.refl (by simp [u.2, huS])⟩
-    have hvB : v.1 ∈ B := ⟨⟨v.2, hvS⟩, fun h ↦ hnot_reach h.2⟩
+    have huA : u.val ∈ A := ⟨⟨u.property, huS⟩, Graph.Reachable.refl (by simp [u.property, huS])⟩
+    have hvB : v.val ∈ B := ⟨⟨v.property, hvS⟩, fun h ↦ hnot_reach h.2⟩
     have hAV : A ⊆ V(H) := fun _ h ↦ h.1.1
     have hBV : B ⊆ V(H) := fun _ h ↦ h.1.1
     have hnoAB : ∀ ⦃e x y⦄, H.IsLink e x y → x ∈ A → y ∉ B := by
@@ -705,19 +705,19 @@ private lemma isVertexConnected_three_of_threeConnected_cycleMatroid {α β : Ty
     have hXE : X ⊆ E(H) := fun _ h ↦ h.1
     have hYE : Y ⊆ E(H) := sdiff_subset
     have hX_ge3 : 3 ≤ X.ncard := by
-      have hsub : H.incidenceSet u.1 ⊆ X := fun e he ↦
-        ⟨H.incidenceSet_subset_edgeSet u.1 he, u.1, huA, he⟩
+      have hsub : H.incidenceSet u.val ⊆ X := fun e he ↦
+        ⟨H.incidenceSet_subset_edgeSet u.val he, u.val, huA, he⟩
       exact (three_le_ncard_incidenceSet_of_threeConnected_cycleMatroid
-        hHconn h4 h4E h3M u.2).trans (ncard_le_ncard hsub ((Set.toFinite E(H)).subset hXE))
+        hHconn h4 h4E h3M u.property).trans (ncard_le_ncard hsub ((Set.toFinite E(H)).subset hXE))
     have hY_ge3 : 3 ≤ Y.ncard := by
-      have hsub : H.incidenceSet v.1 ⊆ Y := fun e he ↦ by
-        refine ⟨H.incidenceSet_subset_edgeSet v.1 he, fun ⟨_, x, hxA, hxinc⟩ ↦ ?_⟩
+      have hsub : H.incidenceSet v.val ⊆ Y := fun e he ↦ by
+        refine ⟨H.incidenceSet_subset_edgeSet v.val he, fun ⟨_, x, hxA, hxinc⟩ ↦ ?_⟩
         obtain ⟨z, hvz⟩ := he
         rcases hxinc.eq_or_eq_of_isLink hvz with rfl | rfl
         · exact hvB.2 hxA
         · exact hnoAB hvz.symm hxA hvB
       exact (three_le_ncard_incidenceSet_of_threeConnected_cycleMatroid
-        hHconn h4 h4E h3M v.2).trans (ncard_le_ncard hsub ((Set.toFinite E(H)).subset hYE))
+        hHconn h4 h4E h3M v.property).trans (ncard_le_ncard hsub ((Set.toFinite E(H)).subset hYE))
     have hAS_sub : A ∪ S ⊆ V(H) := union_subset hAV hSV
     have hBS_sub : B ∪ S ⊆ V(H) := union_subset hBV hSV
     have hincX : ∀ e ∈ X, ∀ z, H.Inc e z → z ∈ A ∪ S := by
@@ -747,14 +747,14 @@ private lemma isVertexConnected_three_of_threeConnected_cycleMatroid {α β : Ty
       refine Nat.one_le_iff_ne_zero.mpr fun h0 ↦ ?_
       have hemp := Graph.componentCount_eq_zero_iff.mp h0
       rw [Graph.vertexSet_induce] at hemp
-      exact notMem_empty u.1 (hemp ▸ Or.inl huA)
+      exact notMem_empty u.val (hemp ▸ Or.inl huA)
     have hcY_pos : 1 ≤ ((H.restrict Y).induce (B ∪ S)).componentCount := by
       have hfinK : Finite V((H.restrict Y).induce (B ∪ S)) :=
         (hVfin.subset hBS_sub).to_subtype
       refine Nat.one_le_iff_ne_zero.mpr fun h0 ↦ ?_
       have hemp := Graph.componentCount_eq_zero_iff.mp h0
       rw [Graph.vertexSet_induce] at hemp
-      exact notMem_empty v.1 (hemp ▸ Or.inl hvB)
+      exact notMem_empty v.val (hemp ▸ Or.inl hvB)
     have hAS_card : (A ∪ S).ncard = A.ncard + S.ncard :=
       ncard_union_eq (disjoint_left.mpr fun _ hxA hxS ↦ hxA.1.2 hxS) (hVfin.subset hAV) hSfin
     have hBS_card : (B ∪ S).ncard = B.ncard + S.ncard :=
@@ -803,8 +803,8 @@ theorem exists_isThreeConnSimple_of_threeConnected_isGraphic {β : Type*} {N : M
   have hEG_fin : E(G).Finite := hEG ▸ hE₀_fin
   have : Finite E(G) := hEG_fin.to_subtype
   have hVG_fin : V(G).Finite := by
-    have hlink : ∀ e : E(G₀), ∃ x y, G₀.IsLink e.1 x y := fun e ↦
-      G₀.exists_isLink_of_mem_edgeSet e.2
+    have hlink : ∀ e : E(G₀), ∃ x y, G₀.IsLink e.val x y := fun e ↦
+      G₀.exists_isLink_of_mem_edgeSet e.property
     choose a b hab using hlink
     have hsub : V(G) ⊆ ⋃ e : E(G₀), ({a e, b e} : Set (β × Bool)) := by
       intro v hv
@@ -907,11 +907,11 @@ section FanoDualAndWalkVec
 `i ↦ ∑ j : Fin 3, c j * fanoVec i j`. -/
 theorem mem_fanoMatroid_dual_binaryCycleSpace_iff (y : fanoMatroid✶.E → ZMod 2) :
     y ∈ fanoMatroid✶.binaryCycleSpace ↔
-      ∃ c : Fin 3 → ZMod 2, ∀ i : fanoMatroid✶.E, y i = ∑ j : Fin 3, c j * fanoVec i.1 j := by
+      ∃ c : Fin 3 → ZMod 2, ∀ i : fanoMatroid✶.E, y i = ∑ j : Fin 3, c j * fanoVec i.val j := by
   classical
   let Z : Submodule (ZMod 2) (fanoMatroid✶.E → ZMod 2) :=
     { carrier := {w | ∃ c : Fin 3 → ZMod 2,
-        ∀ i : fanoMatroid✶.E, w i = ∑ j : Fin 3, c j * fanoVec i.1 j}
+        ∀ i : fanoMatroid✶.E, w i = ∑ j : Fin 3, c j * fanoVec i.val j}
       add_mem' := fun ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ ↦ ⟨c₁ + c₂, fun i ↦ by
         simp only [Pi.add_apply, hc₁ i, hc₂ i, ← Finset.sum_add_distrib, add_mul]⟩
       zero_mem' := ⟨0, fun i ↦ by simp⟩
@@ -926,15 +926,15 @@ theorem mem_fanoMatroid_dual_binaryCycleSpace_iff (y : fanoMatroid✶.E → ZMod
     refine Matroid.ext_indep (ofBinaryCycleSpace_ground _ _) fun I hIE ↦ ?_
     rw [ofBinaryCycleSpace_ground, dual_ground, fanoMatroid_ground] at hIE
     rw [ofBinaryCycleSpace_indep_iff, and_iff_right (by simp)]
-    have hZ_iff : (∀ x ∈ Z, (∀ e : fanoMatroid✶.E, x e ≠ 0 → e.1 ∈ I) → x = 0) ↔
+    have hZ_iff : (∀ x ∈ Z, (∀ e : fanoMatroid✶.E, x e ≠ 0 → e.val ∈ I) → x = 0) ↔
         ∀ c : Fin 3 → ZMod 2, (∀ i : Fin 7, i ∉ I → ∑ j : Fin 3, c j * fanoVec i j = 0) →
           c = 0 := by
       constructor
       · intro h c hc
-        let x : fanoMatroid✶.E → ZMod 2 := fun i ↦ ∑ j : Fin 3, c j * fanoVec i.1 j
+        let x : fanoMatroid✶.E → ZMod 2 := fun i ↦ ∑ j : Fin 3, c j * fanoVec i.val j
         have hx0 : x = 0 := h x ⟨c, fun _ ↦ rfl⟩ fun e he ↦ by
           by_contra heI
-          exact he (hc e.1 heI)
+          exact he (hc e.val heI)
         exact hrow_zero c fun i ↦ by simpa [x] using congr_fun hx0 ⟨i, trivial⟩
       · intro h x ⟨c, hc⟩ hsupp
         have hc0 : c = 0 := h c fun i hiI ↦ by
@@ -1080,7 +1080,7 @@ lemma walkVec_eq_zero_of_notMem {α β : Type*} [DecidableEq β] {G : Graph α �
 vertex `x` equals `(if x = s then 1 else 0) + (if x = t then 1 else 0)` in `ZMod 2`. -/
 lemma sum_walkVec_mul_graphIncVec {α β : Type*} [DecidableEq α] [DecidableEq β] {G : Graph α β}
     [Fintype G.cycleMatroid.E] {s t : α} (p : G.Walk s t) (x : α) :
-    ∑ e : G.cycleMatroid.E, walkVec p e.1 * graphIncVec G e.1 x =
+    ∑ e : G.cycleMatroid.E, walkVec p e.val * graphIncVec G e.val x =
       (if x = s then (1 : ZMod 2) else 0) + (if x = t then 1 else 0) := by
   induction p with
   | nil =>
@@ -1088,21 +1088,21 @@ lemma sum_walkVec_mul_graphIncVec {α β : Type*} [DecidableEq α] [DecidableEq 
     split_ifs <;> decide
   | @cons a b c f hf q ih =>
     have hfE : f ∈ G.cycleMatroid.E := by rw [Graph.cycleMatroid_ground]; exact hf.edge_mem
-    have hsplit : ∑ e : G.cycleMatroid.E, walkVec (.cons f hf q) e.1 * graphIncVec G e.1 x =
+    have hsplit : ∑ e : G.cycleMatroid.E, walkVec (.cons f hf q) e.val * graphIncVec G e.val x =
         ∑ e : G.cycleMatroid.E,
-            Pi.single (M := fun _ ↦ ZMod 2) f (1 : ZMod 2) e.1 * graphIncVec G e.1 x +
-          ∑ e : G.cycleMatroid.E, walkVec q e.1 * graphIncVec G e.1 x := by
+            Pi.single (M := fun _ ↦ ZMod 2) f (1 : ZMod 2) e.val * graphIncVec G e.val x +
+          ∑ e : G.cycleMatroid.E, walkVec q e.val * graphIncVec G e.val x := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       simp only [walkVec, Pi.add_apply, add_mul]
     rw [hsplit, ih]
     have hsingle : ∑ e : G.cycleMatroid.E,
-        Pi.single (M := fun _ ↦ ZMod 2) f (1 : ZMod 2) e.1 * graphIncVec G e.1 x =
+        Pi.single (M := fun _ ↦ ZMod 2) f (1 : ZMod 2) e.val * graphIncVec G e.val x =
         graphIncVec G f x := by
       rw [Finset.sum_eq_single ⟨f, hfE⟩]
       · simp
       · intro e _ hne
-        have hne' : e.1 ≠ f := fun h ↦ hne (Subtype.ext h)
+        have hne' : e.val ≠ f := fun h ↦ hne (Subtype.ext h)
         simp [Pi.single_eq_of_ne hne']
       · intro h; exact (h (Finset.mem_univ _)).elim
     rw [hsingle, graphIncVec_of_isLink hf x]

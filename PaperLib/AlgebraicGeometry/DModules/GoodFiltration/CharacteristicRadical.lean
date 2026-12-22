@@ -75,8 +75,8 @@ theorem mem_characteristicRadical_iff (F : ℕ → Submodule R A) (Γ : ℕ → 
 omit [IsScalarTower R A M] in
 private lemma pow_smul_zero_of_symbol_zero_ann (F : ℕ → Submodule R A) (Γ : ℕ → Submodule R M)
     [IsRingFiltration F (prev F)] [IsModuleFiltration F (prev F) Γ (modulePrev Γ)]
-    (a : F 0) (hann : ∀ k : ℕ, ∀ m : Γ k, a.1 • m.1 ∈ modulePrev Γ k) :
-    ∀ (l : ℕ) {x : M}, x ∈ Γ l → (a.1 ^ (l + 1)) • x = 0
+    (a : F 0) (hann : ∀ k : ℕ, ∀ m : Γ k, a.val • m.val ∈ modulePrev Γ k) :
+    ∀ (l : ℕ) {x : M}, x ∈ Γ l → (a.val ^ (l + 1)) • x = 0
   | 0, x, hx => by
       rw [zero_add, pow_one]
       simpa only [modulePrev_zero, Submodule.mem_bot] using hann 0 ⟨x, hx⟩
@@ -89,8 +89,8 @@ omit [IsScalarTower R A M] in
 private lemma pow_smul_mem_of_symbol_pos_ann (F : ℕ → Submodule R A) (Γ : ℕ → Submodule R M)
     [IsRingFiltration F (prev F)] [IsModuleFiltration F (prev F) Γ (modulePrev Γ)]
     {p : ℕ} (hp : 1 ≤ p) (a : F p)
-    (hann : ∀ k : ℕ, ∀ m : Γ k, a.1 • m.1 ∈ modulePrev Γ (p + k)) :
-    ∀ (t l : ℕ) {x : M}, x ∈ Γ l → (a.1 ^ t) • x ∈ Γ (l + t * (p - 1))
+    (hann : ∀ k : ℕ, ∀ m : Γ k, a.val • m.val ∈ modulePrev Γ (p + k)) :
+    ∀ (t l : ℕ) {x : M}, x ∈ Γ l → (a.val ^ t) • x ∈ Γ (l + t * (p - 1))
   | 0, _, _, hx => by simpa using hx
   | t + 1, l, _, hx => by
       have h1 := pow_smul_mem_of_symbol_pos_ann F Γ hp a hann t l hx
@@ -120,21 +120,21 @@ private lemma lof_mem_annihilator_of_mem_annihilator (F : ℕ → Submodule R A)
 
 private lemma pow_symbol_eq (F : ℕ → Submodule R A) [IsRingFiltration F (prev F)]
     {p : ℕ} (a : F p) :
-    ∀ t : ℕ, ∃ hat : a.1 ^ t ∈ F (t * p), (symbol F p a) ^ t = symbol F (t * p) ⟨a.1 ^ t, hat⟩
+    ∀ t : ℕ, ∃ hat : a.val ^ t ∈ F (t * p), (symbol F p a) ^ t = symbol F (t * p) ⟨a.val ^ t, hat⟩
   | 0 => by
-      have ha0 : a.1 ^ 0 ∈ F (0 * p) := by simpa using SetLike.one_mem_graded F
+      have ha0 : a.val ^ 0 ∈ F (0 * p) := by simpa using SetLike.one_mem_graded F
       refine ⟨ha0, ?_⟩; rw [pow_zero, ← symbol_one F]
       have h0 : 0 * p = 0 := Nat.zero_mul p
       revert ha0; rw [h0]; intro ha0
-      exact congrArg (symbol F 0) (Subtype.ext (pow_zero a.1).symm)
+      exact congrArg (symbol F 0) (Subtype.ext (pow_zero a.val).symm)
   | t + 1 => by
       obtain ⟨hat, hsym⟩ := pow_symbol_eq F a t
       have hdeg : p + t * p = (t + 1) * p := by rw [Nat.succ_mul, Nat.add_comm]
-      have hat' : a.1 ^ (t + 1) ∈ F ((t + 1) * p) :=
-        pow_succ' a.1 t ▸ hdeg ▸ SetLike.mul_mem_graded a.2 hat
+      have hat' : a.val ^ (t + 1) ∈ F ((t + 1) * p) :=
+        pow_succ' a.val t ▸ hdeg ▸ SetLike.mul_mem_graded a.property hat
       refine ⟨hat', ?_⟩; rw [pow_succ', hsym, symbol_mul_symbol]
       revert hat'; rw [← hdeg]; intro hat'
-      exact congrArg (symbol F (p + t * p)) (Subtype.ext (pow_succ' a.1 t).symm)
+      exact congrArg (symbol F (p + t * p)) (Subtype.ext (pow_succ' a.val t).symm)
 
 /-- **Filtration-independence of the characteristic radical**: over an almost-commutative filtered
 `R`-algebra `(A, F)`, any two good `F`-module filtrations `Γ` and `Γ'` on `M` have identical
@@ -169,7 +169,7 @@ theorem characteristicRadical_eq_of_isGoodModuleFiltration {F : ℕ → Submodul
   have hsp := lof_mem_annihilator_of_mem_annihilator F Γ₁ hs p
   obtain ⟨a, ha⟩ := principalSymbol_surjective F p (s p)
   rw [← ha, lof_principalSymbol] at hsp ⊢
-  have hann : ∀ (q : ℕ) (m : Γ₁ q), a.1 • m.1 ∈ modulePrev Γ₁ (p + q) := fun q m ↦ by
+  have hann : ∀ (q : ℕ) (m : Γ₁ q), a.val • m.val ∈ modulePrev Γ₁ (p + q) := fun q m ↦ by
     have h0 := Module.mem_annihilator.mp hsp (moduleSymbol Γ₁ q m)
     rwa [symbol_smul_moduleSymbol, moduleSymbol_eq_zero_iff] at h0
   rw [mem_characteristicRadical_iff]; refine ⟨N, ?_⟩
@@ -181,13 +181,13 @@ theorem characteristicRadical_eq_of_isGoodModuleFiltration {F : ℕ → Submodul
     exact Finset.sum_eq_zero fun j _ ↦ by
       rw [← mul_smul, mul_comm, mul_smul, hgen_zero j, smul_zero]
   intro j
-  have hxj : (x j).1 ∈ Γ₁ (k j + d) := (hd (k j)).2 (x j).2
+  have hxj : (x j).val ∈ Γ₁ (k j + d) := (hd (k j)).2 (x j).property
   have hkj_le : k j ≤ K := Finset.le_sup (Finset.mem_univ j)
   obtain ⟨haN, hsymN⟩ := pow_symbol_eq F a N
   rw [hsymN, symbol_smul_moduleSymbol, moduleSymbol_eq_zero_iff]
   cases p with
   | zero =>
-    have hpow0 : (a.1 ^ N) • (x j).1 = 0 := by
+    have hpow0 : (a.val ^ N) • (x j).val = 0 := by
       obtain ⟨e, he⟩ := Nat.exists_eq_add_of_le (by omega : k j + d + 1 ≤ N)
       rw [he, add_comm (k j + d + 1) e, pow_add, mul_smul]
       rw [pow_smul_zero_of_symbol_zero_ann F Γ₁ a (fun q m ↦ by simpa using hann q m) _ hxj,
@@ -199,7 +199,7 @@ theorem characteristicRadical_eq_of_isGoodModuleFiltration {F : ℕ → Submodul
     have hmul : N * (p' + 1) = N * p' + N := Nat.mul_succ N p'
     have hN_def : N = K + 2 * d + 1 := rfl
     obtain ⟨u, hu⟩ : ∃ u : ℕ, N * (p' + 1) + k j = u + 1 := ⟨N * (p' + 1) + k j - 1, by omega⟩
-    change (a.1 ^ N) • (x j).1 ∈ modulePrev Γ₂ (N * (p' + 1) + k j)
+    change (a.val ^ N) • (x j).val ∈ modulePrev Γ₂ (N * (p' + 1) + k j)
     rw [hu, modulePrev_succ]
     have hle_idx : (k j + d) + N * p' ≤ u - d := by omega
     have hud : (u - d) + d = u := by omega

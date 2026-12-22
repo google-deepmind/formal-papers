@@ -21,6 +21,11 @@ factor $2^p$ fails in every dimension $d \ge 2$.
 * `MeasureTheory.discreteOneSidedMuckenhouptConst_lt_top_of_weakOpNorm_lt_top`,
 * `MeasureTheory.discreteOneSidedMuckenhouptConst_one_le_of_weakOpNorm_le`, and
 * `MeasureTheory.exists_not_discreteOneSidedMuckenhouptConst_le_two_mul_pow`.
+
+## References
+
+* Dinghuai Wang, *On the Two-Weight Problem for One-Sided Maximal Operators in Higher
+  Dimensions*, arXiv:2609.08975 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -38,7 +43,7 @@ private lemma memLp_of_finiteSupport {α : Type*} [MeasurableSpace α]
     MemLp f (ENNReal.ofReal p) (Measure.count.withDensity v) := by
   have hq0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp).ne'
   have hqtop : ENNReal.ofReal p ≠ ∞ := ENNReal.ofReal_ne_top
-  rw [memLp_iff, eLpNorm_count_withDensity_finset v f hf.toFinset
+  rw [memLp_iff_eLpNorm_of_ne_zero hq0, eLpNorm_count_withDensity_finset v f hf.toFinset
     (fun x hx ↦ Function.notMem_support.1 (by simpa using hx)) hq0 hqtop,
     ENNReal.toReal_ofReal hp.le]
   refine ENNReal.rpow_lt_top_of_nonneg (y := 1 / p) (by positivity)

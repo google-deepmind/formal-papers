@@ -34,6 +34,11 @@ their conditional consequences.
   `PowerSemigroup.ConjectureB`, `AddPowerSemigroup.ConjectureB`,
   `PowerSemigroup.restrictReducedMulEquivOfConjectureB`,
   `AddPowerSemigroup.restrictReducedAddEquivOfConjectureB`.
+
+## References
+
+* Salvatore Tringali, Kerou Wen, *On the automorphisms of the power semigroups of a numerical
+  semigroup*, arXiv:2604.26901 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,7 +113,7 @@ private lemma semigroupPow_succ {S : Type*} [Semigroup S] (x : S) (n : ℕ+) :
     Nat.rec x (fun _ acc ↦ acc * x) n.natPred * x
   have hpred : (n + 1).natPred = n.natPred + 1 := by
     change (n : ℕ) + 1 - 1 = (n : ℕ) - 1 + 1
-    have hn_pos : 0 < (n : ℕ) := n.2
+    have hn_pos : 0 < (n : ℕ) := n.property
     omega
   rw [hpred]
 

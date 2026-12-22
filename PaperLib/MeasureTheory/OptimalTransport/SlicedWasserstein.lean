@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Quantile
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Measurable
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.OneDimensional

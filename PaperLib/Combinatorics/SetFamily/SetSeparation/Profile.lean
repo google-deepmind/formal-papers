@@ -774,7 +774,7 @@ theorem isTangle_completeGraphFin4Tangle :
         rw [← Set.union_eq_self_of_subset_left (Set.sdiff_eq_empty.mp hAB_empty)]
         exact (_root_.SimpleGraph.isSeparation_iff.mp hsep).1
       exact .inl ⟨hB, by simpa only [hB, Set.inter_univ] using hord⟩
-    · obtain ⟨u, hu⟩ := Set.nonempty_iff_ne_empty.mpr hAB_empty
+    · obtain ⟨u, hu⟩ := Set.ne_empty_iff_nonempty.mp hAB_empty
       have hBA_empty : B \ A = ∅ := by
         by_contra! hBA_ne
         obtain ⟨v, hv⟩ := hBA_ne

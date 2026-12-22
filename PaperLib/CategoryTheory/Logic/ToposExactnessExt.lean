@@ -31,15 +31,20 @@ without assuming external colimit or descent axioms.
 
 ## Source correspondence
 
-- `\label{thm:topos-exact-prod-bc}`: `CategoryTheory.Subobject.pullback_forall_prod_fst`,
+- `CategoryTheory.Subobject.pullback_forall_prod_fst`,
   `CategoryTheory.Subobject.forall_prod_fst_factors_iff`
-- `\label{thm:topos-exact-strict-initial}`: `CategoryTheory.hasInitial_of_isElementaryTopos`,
+- `CategoryTheory.hasInitial_of_isElementaryTopos`,
   `CategoryTheory.hasStrictInitialObjects_of_isElementaryTopos`
-- `\label{def:topos-exact-sup}`, `\label{thm:topos-exact-sup}`:
+-:
   `CategoryTheory.Subobject.toposSup`, `CategoryTheory.Subobject.le_toposSup_left`,
   `CategoryTheory.Subobject.le_toposSup_right`, `CategoryTheory.Subobject.toposSup_le`,
   `CategoryTheory.Subobject.pullback_toposSup`
-- `\label{thm:topos-exact-binary-coprod}`: `CategoryTheory.hasBinaryCoproducts_of_isElementaryTopos`
+- `CategoryTheory.hasBinaryCoproducts_of_isElementaryTopos`
+
+## References
+
+* Davide Castelnovo, Marino Miculan, *On The Axioms Of $\mathcal{M},\mathcal{N}$-Adhesive
+  Categories*, arXiv:2401.12638 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

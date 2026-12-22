@@ -2,11 +2,16 @@ module
 
 public import PaperLib.RepresentationTheory.RepresentationRing.Augmentation
 public import PaperLib.RepresentationTheory.RepresentationRing.PreLambdaRing
-public import TauCeti.LinearAlgebra.ExteriorPower.Prod
+public import TauCeti.LinearAlgebra.ExteriorPower.Prod.BaseChange
+public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
+public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Section
+public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Top
 public import TauCeti.RepresentationTheory.ExteriorPower
 
+import Mathlib.LinearAlgebra.DirectSum.Finite
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
+import TauCeti.LinearAlgebra.ExteriorPower.Trace
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.RepresentationTheory.RepresentationRing.Injective
 
@@ -19,13 +24,11 @@ equivariant Whitney sum isomorphism for exterior powers, the canonical exterior-
 `PreLambdaRing` structure on `TauCeti.repRing k G`, the universal Adams character formula in
 arbitrary characteristic, and the characteristic-zero finite-group `IsAdamsLambdaRing` theorem:
 
-1. **Equivariant Whitney sum isomorphism and principal-minor trace identity**: over any commutative
-   ring $R$ and monoid $G$, `TauCeti.exteriorPower.directSumWedgeTensorEquiv` and
-   `Representation.exteriorPowerProdEquiv` construct the $R[G]$-equivariant isomorphism
+1. **Equivariant Whitney sum isomorphism**: over any commutative ring $R$ and monoid $G$,
+   `Representation.exteriorPowerProdEquiv` lifts `TauCeti.exteriorPower.prodEquivTensor` to the
+   $R[G]$-equivariant isomorphism
    $\bigoplus_{i = 0}^n \bigl(\bigwedge_R^i M \otimes_R \bigwedge_R^{n - i} N\bigr)
-   \xrightarrow{\sim} \bigwedge_R^n(M \times N)$, and
-   `LinearMap.coeff_reverse_charpoly_eq_sign_trace_exteriorPower` identifies the coefficients of
-   $\det(I - t f)$ with signed exterior-power traces.
+   \xrightarrow{\sim} \bigwedge_R^n(M \times N)$.
 2. **Canonical `PreLambdaRing` structure on $R_k(G)$**: `FDRep.exteriorPower` descends via
    `TauCeti.SplitK0.lift` to the unique `PreLambdaRing (TauCeti.repRing k G)` with
    $\lambda^n([V]) = \bigl[\bigwedge_k^n V\bigr]$, satisfying dimension vanishing for
@@ -33,7 +36,8 @@ arbitrary characteristic, and the characteristic-zero finite-group `IsAdamsLambd
    $\varepsilon_{k, G}(\lambda^n([V])) = \binom{\dim_k V}{n}$ (`TauCeti.repRingRank_lambda_of`),
    and naturality under `TauCeti.repRingRes` (`repRingRes_lambda`, `repRingRes_adamsOp`).
 3. **Universal Adams character law and characteristic-zero Adams $\lambda$-ring theorem**:
-   combining the pre-$\lambda$-ring Newton recurrence with Newton's matrix trace identities proves
+   combining the pre-$\lambda$-ring Newton recurrence with `LinearMap.trace_exteriorPower_map` and
+   Newton's matrix trace identities proves
    $\chi_{k, G}(\psi^n(x))(g) = \chi_{k, G}(x)(g^n)$ (`TauCeti.repRingCharacter_adamsOp_apply`) for
    every field $k$, monoid $G$, and $n \ge 1$. For a finite group $G$ in characteristic zero,
    character injectivity upgrades `TauCeti.repRing k G` to an `IsAdamsLambdaRing` with exponent
@@ -42,10 +46,10 @@ arbitrary characteristic, and the characteristic-zero finite-group `IsAdamsLambd
 
 ## Main declarations
 
-- `TauCeti.exteriorPower.directSumWedgeTensorEquiv`, `Representation.exteriorPowerProdEquiv`,
-  `LinearMap.coeff_reverse_charpoly_eq_sign_trace_exteriorPower`
+- `Representation.exteriorPowerProdEquiv`
 - `FDRep.exteriorPower`, `FDRep.finrank_exteriorPower`, `FDRep.exteriorPowerZeroIso`,
-  `FDRep.exteriorPowerOneIso`, `FDRep.exteriorPowerMapIso`, `FDRep.exteriorPowerActionResIso`
+  `FDRep.exteriorPowerOneIso`, `FDRep.exteriorPowerMapIso`, `FDRep.exteriorPowerActionResIso`,
+  `FDRep.character_exteriorPower_eq_sign_coeff_reverse_charpoly`
 - `TauCeti.repRing_exteriorPower_biprod`, `TauCeti.repRingLambdaLift`,
   `TauCeti.instPreLambdaRingRepRing`, `TauCeti.repRing_lambda_of`,
   `TauCeti.repRing_preLambdaRing_unique`, `TauCeti.repRing_lambda_of_eq_zero_of_finrank_lt`,
@@ -60,85 +64,7 @@ public section
 open scoped TensorProduct DirectSum
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 
-/-! ### Equivariant Whitney Sum Isomorphism and Exterior-Power Trace Formula -/
-
-namespace TauCeti.exteriorPower
-
-section WhitneySum
-
-variable (R M N : Type*) [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-
-private noncomputable def directSumWedgeTensorHom (n : ℕ) :
-    (⨁ i : Fin (n + 1), ⋀[R]^i M ⊗[R] ⋀[R]^(n - i) N) →ₗ[R] ⋀[R]^n (M × N) :=
-  DirectSum.toModule R (Fin (n + 1)) (⋀[R]^n (M × N)) fun i ↦
-    wedgeTensor R M N i (n - i) n (by omega)
-
-private noncomputable def directSumWedgeTensorInv (n : ℕ) :
-    ⋀[R]^n (M × N) →ₗ[R] ⨁ i : Fin (n + 1), ⋀[R]^i M ⊗[R] ⋀[R]^(n - i) N :=
-  (∑ i : Fin (n + 1),
-      DirectSum.lof R (Fin (n + 1)) (fun i : Fin (n + 1) ↦ ⋀[R]^i M ⊗[R] ⋀[R]^(n - i) N) i ∘ₗ
-        TensorProduct.map (proj R M i) (proj R N (n - i))) ∘ₗ
-    ((GradedTensorProduct.of R (fun i ↦ ⋀[R]^i M) (fun i ↦ ⋀[R]^i N)).symm.toLinearMap ∘ₗ
-      ((_root_.ExteriorAlgebra.prodEquivTensor R M N).toLinearMap ∘ₗ
-        (⋀[R]^n (M × N)).subtype))
-
-/-- Canonical $R$-linear Whitney sum isomorphism
-$\bigoplus_{i = 0}^n \bigl(\bigwedge_R^i M \otimes_R \bigwedge_R^{n - i} N\bigr)
-\xrightarrow{\sim} \bigwedge_R^n (M \times N)$ over any commutative ring $R$. -/
-noncomputable def directSumWedgeTensorEquiv (n : ℕ) :
-    (⨁ i : Fin (n + 1), ⋀[R]^i M ⊗[R] ⋀[R]^(n - i) N) ≃ₗ[R] ⋀[R]^n (M × N) :=
-  LinearEquiv.ofLinearMap (directSumWedgeTensorHom R M N n) (directSumWedgeTensorInv R M N n)
-    (LinearMap.ext fun x ↦ Subtype.ext <| by
-      simp only [LinearMap.comp_apply, LinearMap.id_apply]
-      let y : _root_.ExteriorAlgebra R M ⊗[R] _root_.ExteriorAlgebra R N :=
-        (GradedTensorProduct.of R (fun i ↦ ⋀[R]^i M) (fun i ↦ ⋀[R]^i N)).symm
-          (_root_.ExteriorAlgebra.prodEquivTensor R M N x)
-      have hmap : directSumWedgeTensorHom R M N n (directSumWedgeTensorInv R M N n x) =
-          ∑ i : Fin (n + 1), wedgeTensor R M N i (n - i) n (by omega)
-            (TensorProduct.map (proj R M i) (proj R N (n - i)) y) := by
-        simp [directSumWedgeTensorHom, directSumWedgeTensorInv, y]
-      rw [hmap, Submodule.coe_sum, sum_coe_wedgeTensor_map_proj]; simp [y])
-    (DirectSum.linearMap_ext R fun k ↦ TensorProduct.ext' fun a b ↦ by
-      set z := directSumWedgeTensorHom R M N n
-        (DirectSum.lof R (Fin (n + 1))
-          (fun i : Fin (n + 1) ↦ ⋀[R]^i M ⊗[R] ⋀[R]^(n - i) N) k (a ⊗ₜ b))
-      have hφ : (z : _root_.ExteriorAlgebra R (M × N)) =
-          (_root_.ExteriorAlgebra.prodEquivTensor R M N).symm
-            ((a : _root_.ExteriorAlgebra R M) ᵍ⊗ₜ[R] (b : _root_.ExteriorAlgebra R N)) := by
-        simp [z, directSumWedgeTensorHom, _root_.ExteriorAlgebra.prodEquivTensor_symm_tmul]
-      have hy : (GradedTensorProduct.of R (fun i ↦ ⋀[R]^i M) (fun i ↦ ⋀[R]^i N)).symm
-          (_root_.ExteriorAlgebra.prodEquivTensor R M N (z : _root_.ExteriorAlgebra R (M × N))) =
-          (a : _root_.ExteriorAlgebra R M) ⊗ₜ[R] (b : _root_.ExteriorAlgebra R N) := by
-        rw [hφ, AlgEquiv.apply_symm_apply, GradedTensorProduct.of_symm_of]
-      change directSumWedgeTensorInv R M N n z = _
-      dsimp only [directSumWedgeTensorInv]
-      simp only [LinearMap.comp_apply, Submodule.coe_subtype, AlgEquiv.toLinearMap_apply,
-        LinearEquiv.coe_toLinearMap, hy, LinearMap.sum_apply, TensorProduct.map_tmul]
-      rw [Finset.sum_eq_single k]
-      · simp
-      · intro i _ hik
-        have hzero : proj R M i (a : _root_.ExteriorAlgebra R M) = 0 := by
-          apply Subtype.ext
-          rw [coe_proj_of_mem a.2, ite_eq_right (fun h : (k : ℕ) = i ↦ hik (Fin.ext h.symm)),
-            ZeroMemClass.coe_zero]
-        rw [hzero, TensorProduct.zero_tmul, map_zero]
-      · simp)
-
-variable {R M N}
-
-/-- Action of `directSumWedgeTensorEquiv R M N n` on the $i$-th direct summand. -/
-@[simp, grind =]
-theorem directSumWedgeTensorEquiv_lof (n : ℕ) (i : Fin (n + 1))
-    (z : ⋀[R]^i M ⊗[R] ⋀[R]^(n - i) N) :
-    directSumWedgeTensorEquiv R M N n
-      (DirectSum.lof R (Fin (n + 1))
-        (fun j : Fin (n + 1) ↦ ⋀[R]^j M ⊗[R] ⋀[R]^(n - j) N) i z) =
-      wedgeTensor R M N i (n - i) n (by omega) z := by
-  simp [directSumWedgeTensorEquiv, directSumWedgeTensorHom]
-
-end WhitneySum
-
-end TauCeti.exteriorPower
+/-! ### Equivariant Whitney Sum Isomorphism -/
 
 namespace Representation
 
@@ -155,31 +81,22 @@ noncomputable def exteriorPowerProdEquiv (ρ : Representation R G M) (σ : Repre
     (n : ℕ) :
     (directSum fun i : Fin (n + 1) ↦ (ρ.exteriorPower i).tprod (σ.exteriorPower (n - i))).Equiv
       ((ρ.prod σ).exteriorPower n) :=
-  Equiv.mk (TauCeti.exteriorPower.directSumWedgeTensorEquiv R M N n) fun g ↦
-    DirectSum.linearMap_ext R fun i ↦ TensorProduct.ext' fun a b ↦ Subtype.ext <| by
-      have hinl : (ρ.prod σ) g ∘ₗ LinearMap.inl R M N = LinearMap.inl R M N ∘ₗ ρ g := by
-        ext x <;> simp
-      have hinr : (ρ.prod σ) g ∘ₗ LinearMap.inr R M N = LinearMap.inr R M N ∘ₗ σ g := by
-        ext x <;> simp
-      have h1 := AlgHom.congr_fun (ExteriorAlgebra.map_comp_map (ρ g) (LinearMap.inl R M N)) a
-      have h2 := AlgHom.congr_fun (ExteriorAlgebra.map_comp_map (σ g) (LinearMap.inr R M N)) b
-      have h3 := AlgHom.congr_fun
-        (ExteriorAlgebra.map_comp_map (LinearMap.inl R M N) ((ρ.prod σ) g)) a
-      have h4 := AlgHom.congr_fun
-        (ExteriorAlgebra.map_comp_map (LinearMap.inr R M N) ((ρ.prod σ) g)) b
-      simp only [AlgHom.comp_apply] at h1 h2 h3 h4
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, directSum_apply,
-        DirectSum.lmap_lof, tprod_apply, TensorProduct.map_tmul, exteriorPower_apply,
-        TauCeti.exteriorPower.directSumWedgeTensorEquiv_lof,
-        TauCeti.exteriorPower.coe_wedgeTensor_tmul, _root_.exteriorPower.coe_map, map_mul]
-      rw [h1, h2, h3, h4, hinl, hinr]
+  Equiv.mk (TauCeti.exteriorPower.prodEquivTensor R M N n).symm fun g ↦
+    LinearMap.ext fun y ↦ by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        Representation.exteriorPower_apply, Representation.directSum_apply,
+        Representation.tprod_apply]
+      have hprod : (ρ.prod σ) g = (ρ g).prodMap (σ g) :=
+        LinearMap.ext fun _ ↦ rfl
+      rw [hprod]
+      exact (TauCeti.exteriorPower.map_prodMap_prodEquivTensor_symm (ρ g) (σ g) n y).symm
 
 /-- Underlying $R$-linear equivalence of `Representation.exteriorPowerProdEquiv`. -/
 @[simp, grind =]
 theorem exteriorPowerProdEquiv_toLinearEquiv (ρ : Representation R G M) (σ : Representation R G N)
     (n : ℕ) :
     (exteriorPowerProdEquiv ρ σ n).toLinearEquiv =
-      TauCeti.exteriorPower.directSumWedgeTensorEquiv R M N n := (rfl)
+      (TauCeti.exteriorPower.prodEquivTensor R M N n).symm := (rfl)
 
 /-- Action of `Representation.exteriorPowerProdEquiv` on the $i$-th direct summand. -/
 @[simp, grind =]
@@ -189,51 +106,11 @@ theorem exteriorPowerProdEquiv_lof (ρ : Representation R G M) (σ : Representat
       (DirectSum.lof R (Fin (n + 1))
         (fun j : Fin (n + 1) ↦ ⋀[R]^j M ⊗[R] ⋀[R]^(n - j) N) i z) =
       TauCeti.exteriorPower.wedgeTensor R M N i (n - i) n (by omega) z :=
-  TauCeti.exteriorPower.directSumWedgeTensorEquiv_lof n i z
+  TauCeti.exteriorPower.prodEquivTensor_symm_lof n i z
 
 end WhitneySum
 
 end Representation
-
-namespace LinearMap
-
-/-- Over any commutative ring $R$, the $m$-th coefficient of $\det(I - t f)$ on a finite free
-$R$-module $M$ equals $(-1)^m$ times the trace of $\bigwedge_R^m f$. -/
-theorem coeff_reverse_charpoly_eq_sign_trace_exteriorPower
-    {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
-    (f : Module.End R M) (m : ℕ) :
-    f.charpoly.reverse.coeff m =
-      (-1 : R) ^ m * LinearMap.trace R (⋀[R]^m M) (_root_.exteriorPower.map m f) := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact Subsingleton.elim _ _
-  let b := Module.finBasis R M
-  rw [← LinearMap.charpoly_toMatrix f b, Matrix.reverse_charpoly, Matrix.coeff_charpolyRev,
-    LinearMap.trace_eq_matrix_trace R (b.exteriorPower m), Matrix.trace]
-  set A := LinearMap.toMatrix b b f
-  congr 1
-  have hdiag : ∀ s : Set.powersetCard (Fin (Module.finrank R M)) m,
-      LinearMap.toMatrix (b.exteriorPower m) (b.exteriorPower m)
-        (_root_.exteriorPower.map m f) s s =
-      (A.submatrix (Subtype.val : s.val → _) Subtype.val).det := fun s ↦ by
-    rw [Module.Basis.toMatrix_exteriorPower_map]
-    let e : Fin m ≃ s.val := (Set.powersetCard.orderIsoOfFin s).toEquiv
-    have he : ∀ a : Fin m, (e a : Fin (Module.finrank R M)) =
-        Set.powersetCard.ofFinEmbEquiv.symm s a := fun a ↦ by
-      rw [Set.powersetCard.ofFinEmbEquiv_symm_apply]
-      exact Finset.coe_orderIsoOfFin_apply s.1 s.2 a
-    have hmat : (Matrix.of fun i j : Fin m ↦
-        A (Set.powersetCard.ofFinEmbEquiv.symm s j)
-          (Set.powersetCard.ofFinEmbEquiv.symm s i)) =
-        ((A.submatrix (Subtype.val : s.val → _) Subtype.val).submatrix e e).transpose := by
-      ext i j; simp [he, A]
-    rw [hmat, Matrix.det_transpose, Matrix.det_submatrix_equiv_self]
-  simp_rw [Matrix.diag_apply, hdiag]
-  refine Finset.sum_bij (fun s hs ↦ ⟨s, Finset.mem_powersetCard_univ.mp hs⟩)
-    (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun s _ ↦ ⟨s.val, Finset.mem_powersetCard_univ.mpr s.prop, Subtype.ext rfl⟩)
-    (fun _ _ ↦ rfl)
-
-end LinearMap
 
 /-! ### Exterior Powers in `FDRep` and Representation-Ring λ-Structure -/
 
@@ -310,13 +187,8 @@ reversed characteristic polynomial of `V.ρ g`. -/
 @[simp, grind =]
 theorem character_exteriorPower_eq_sign_coeff_reverse_charpoly (V : FDRep k G) (n : ℕ) (g : G) :
     (V.exteriorPower n).character g = (-1 : k) ^ n * (V.ρ g).charpoly.reverse.coeff n := by
-  have h := LinearMap.coeff_reverse_charpoly_eq_sign_trace_exteriorPower (V.ρ g) n
-  have hsign : (-1 : k) ^ n * ((-1 : k) ^ n *
-      LinearMap.trace k (⋀[k]^n V) (_root_.exteriorPower.map n (V.ρ g))) =
-      LinearMap.trace k (⋀[k]^n V) (_root_.exteriorPower.map n (V.ρ g)) := by
-    rw [← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
   rw [exteriorPower_def, FDRep.character_of, Representation.character,
-    Representation.exteriorPower_apply, ← hsign, ← h]
+    Representation.exteriorPower_apply, LinearMap.trace_exteriorPower_map]
 
 end Field
 

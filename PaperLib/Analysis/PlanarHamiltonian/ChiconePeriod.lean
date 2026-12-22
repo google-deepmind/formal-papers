@@ -39,6 +39,11 @@ Theory of Chicone's criterion (Chicone 1987, *J. Differential Equations* 69,
   `ODE.hamiltonianPeriod_harmonicOscillator`, `ODE.chiconeNumerator_pendulum_pos`,
   `ODE.pendulum_period_hasDerivAt_pos`, `ODE.pendulum_period_strictMonoOn`,
   `ODE.chiconeNumerator_quartic_neg`, `ODE.quartic_period_strictAntiOn`.
+
+## References
+
+* Michael Borinsky, Jury Radkovski, Suriyah Rajalingam Kannagi, *Tropical QFT and the
+  sine-Gordon model*, arXiv:2610.12653 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -319,7 +324,9 @@ theorem isHamiltonianWell_iff {W W' W'' W''' : ℝ → ℝ} {v_lo v_hi v₀ E_ma
       (∀ v ∈ Ioo v_lo v₀, W' v < 0) ∧ (∀ v ∈ Ioo v₀ v_hi, 0 < W' v) ∧
       (∀ E ∈ Ioo 0 E_max, ∃ y ∈ Ioo v_lo v₀, W y = E) ∧
       (∀ E ∈ Ioo 0 E_max, ∃ z ∈ Ioo v₀ v_hi, W z = E) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8, h.9, h.10, h.11, h.12, h.13, h.14⟩,
+  ⟨fun h ↦ ⟨h.v_lo_lt, h.v₀_lt, h.E_max_pos, h.pot_center, h.deriv1_center, h.deriv2_center_pos,
+    h.hasDerivAt_pot, h.hasDerivAt_deriv1, h.hasDerivAt_deriv2, h.continuousOn_deriv3, h.deriv1_neg,
+      h.deriv1_pos, h.exists_left_turning, h.exists_right_turning⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ ↦
       ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩⟩
 

@@ -67,6 +67,11 @@ This module develops foundational tools for finite integer sumsets `h • A` in 
   `PaperLib.Finset.exists_isNormalized_isAffineEquiv`,
   `PaperLib.Finset.IsNormalized.eq_or_eq_reflectAt_of_isAffineEquiv`: normalization, existence, and
   uniqueness up to reflection.
+
+## References
+
+* Melvyn B. Nathanson, *Inverse problems for sumset sizes of finite sets of integers*,
+  arXiv:2412.16154 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

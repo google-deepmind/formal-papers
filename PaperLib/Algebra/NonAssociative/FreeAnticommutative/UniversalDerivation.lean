@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Algebra.NonAssociative.FreeAnticommutative.ShirshovBasis
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.Algebra.Algebra.CyclicQuotient
+public import TauCeti.Algebra.Lie.Derivation.Basic
 
 /-!
 # Universal Enveloping Algebra, Fox Derivatives, and Divergence for Free Anticommutative Algebras
@@ -35,14 +37,14 @@ ordered alphabet `X` (following Umirbaev 1994, 1996 and Shestakov–Umirbaev 202
    `rightMulOp R X`, the Fox chain rule for `foxDeriv R X (φ g) i`, and the multiplicative chain
    rule `endJacobian (φ.comp ψ) = endJacobian φ * (endJacobian ψ).map (inducedEnvEnd φ)`.
 4. **Derivations, Jacobian matrix, and cyclic divergence
-   (`PaperLib.FreeAnticommAlgebra.AnticommDerivation`,
-   `PaperLib.FreeAnticommAlgebra.AnticommDerivation.ofGenMap`,
-   `PaperLib.FreeAnticommAlgebra.AnticommDerivation.jacobian`,
-   `PaperLib.FreeAnticommAlgebra.AnticommDerivation.divergence`)**: derivations of
-   `FreeAnticommAlgebra R X`, their universal construction from arbitrary generator assignments
-   `X → FreeAnticommAlgebra R X`, their Jacobian matrix over `UniversalEnv R X`, and their cyclic
-   divergence in the commutator quotient
-   `UniversalEnv R X ⧸ PaperLib.FreeAlgebra.commutatorSubmodule R _`.
+   (`PaperLib.FreeAnticommAlgebra.derivation_ext_of`,
+   `PaperLib.FreeAnticommAlgebra.derivationOfGenMap`,
+   `PaperLib.FreeAnticommAlgebra.derivationJacobian`,
+   `PaperLib.FreeAnticommAlgebra.derivationDivergence`)**: derivations of
+   `FreeAnticommAlgebra R X` in `TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)`, their
+   universal construction from arbitrary generator assignments `X → FreeAnticommAlgebra R X`,
+   their Jacobian matrix over `UniversalEnv R X`, and their cyclic divergence in the cyclic
+   commutator quotient `TauCeti.cyclicQuotient R (UniversalEnv R X)`.
 
 ## Main declarations
 
@@ -67,16 +69,21 @@ ordered alphabet `X` (following Umirbaev 1994, 1996 and Shestakov–Umirbaev 202
   `PaperLib.FreeAnticommAlgebra.endJacobian`, `PaperLib.FreeAnticommAlgebra.endJacobian_def`,
   `PaperLib.FreeAnticommAlgebra.endJacobian_apply`,
   `PaperLib.FreeAnticommAlgebra.endJacobian_id`, `PaperLib.FreeAnticommAlgebra.endJacobian_comp`
-- `PaperLib.FreeAnticommAlgebra.AnticommDerivation`,
-  `PaperLib.FreeAnticommAlgebra.AnticommDerivation.ext`,
-  `PaperLib.FreeAnticommAlgebra.AnticommDerivation.ext_of`,
-  `PaperLib.FreeAnticommAlgebra.AnticommDerivation.ofGenMap`,
-  `PaperLib.FreeAnticommAlgebra.AnticommDerivation.ofGenMap_of`,
-  `PaperLib.FreeAnticommAlgebra.AnticommDerivation.ofGenMap_eq`,
-  `PaperLib.FreeAnticommAlgebra.AnticommDerivation.jacobian`,
-  `PaperLib.FreeAnticommAlgebra.AnticommDerivation.jacobian_apply`,
-  `PaperLib.FreeAnticommAlgebra.AnticommDerivation.divergence`,
-  `PaperLib.FreeAnticommAlgebra.AnticommDerivation.divergence_ofGenMap`
+- `PaperLib.FreeAnticommAlgebra.derivation_ext_of`,
+  `PaperLib.FreeAnticommAlgebra.derivationOfGenMap`,
+  `PaperLib.FreeAnticommAlgebra.derivationOfGenMap_of`,
+  `PaperLib.FreeAnticommAlgebra.derivationOfGenMap_eq`,
+  `PaperLib.FreeAnticommAlgebra.derivationJacobian`,
+  `PaperLib.FreeAnticommAlgebra.derivationJacobian_def`,
+  `PaperLib.FreeAnticommAlgebra.derivationJacobian_apply`,
+  `PaperLib.FreeAnticommAlgebra.derivationDivergence`,
+  `PaperLib.FreeAnticommAlgebra.derivationDivergence_def`,
+  `PaperLib.FreeAnticommAlgebra.derivationDivergence_ofGenMap`
+
+## References
+
+* Ruslan Nauryzbaev, Ivan Shestakov, Ualbai Umirbaev, *Chein Automorphisms of Free Metabelian
+  Anticommutative Algebras*, arXiv:2512.11688 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +122,7 @@ variable {R X}
 `FreeAlgebra.ι R u` of `UniversalEnv R X`. -/
 @[simp, grind =]
 theorem rightMulOp_word_regular (u : {w : _root_.FreeMagma X // FreeMagma.IsRegular w}) :
-    rightMulOp R X (word R u.1) = _root_.FreeAlgebra.ι R u := by
+    rightMulOp R X (word R u.val) = _root_.FreeAlgebra.ι R u := by
   rw [← regularBasis_apply (R := R) u, rightMulOp_def, Module.Basis.constr_basis]
 
 /-- On every generator `of R x`, `rightMulOp R X (of R x)` equals the regular degree-`1`
@@ -371,7 +378,7 @@ theorem foxDeriv_mul (a b : FreeAnticommAlgebra R X) (x : X) :
     map_mul (diffExtensionHom R X) a b
   have hsnd := congrArg (fun u : DiffExtension R X ↦ u.snd x) hmul
   simp only [foxDeriv_def, universalDeriv, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [hsnd, DiffExtension.mul_snd, Finsupp.sub_apply, Finsupp.mapRange_apply,
+  rw [hsnd, DiffExtension.mul_snd, sub_apply, Finsupp.mapRange_apply,
     Finsupp.mapRange_apply, diffExtensionHom_fst, diffExtensionHom_fst]
 
 @[simp, grind =]
@@ -414,16 +421,16 @@ endomorphism `φ` of `FreeAnticommAlgebra R X`, mapping each Shirshov regular ge
 @[expose] def inducedEnvEnd
     (φ : FreeAnticommAlgebra R X →ₙₐ[R] FreeAnticommAlgebra R X) :
     UniversalEnv R X →ₐ[R] UniversalEnv R X :=
-  _root_.FreeAlgebra.lift R (fun u ↦ rightMulOp R X (φ (word R u.1)))
+  _root_.FreeAlgebra.lift R (fun u ↦ rightMulOp R X (φ (word R u.val)))
 
 /-- Definitional unfolding of `PaperLib.FreeAnticommAlgebra.inducedEnvEnd`. -/
 theorem inducedEnvEnd_def (φ : FreeAnticommAlgebra R X →ₙₐ[R] FreeAnticommAlgebra R X) :
-    inducedEnvEnd φ = _root_.FreeAlgebra.lift R (fun u ↦ rightMulOp R X (φ (word R u.1))) := rfl
+    inducedEnvEnd φ = _root_.FreeAlgebra.lift R (fun u ↦ rightMulOp R X (φ (word R u.val))) := rfl
 
 @[simp, grind =]
 theorem inducedEnvEnd_ι (φ : FreeAnticommAlgebra R X →ₙₐ[R] FreeAnticommAlgebra R X)
     (u : {w : _root_.FreeMagma X // FreeMagma.IsRegular w}) :
-    inducedEnvEnd φ (_root_.FreeAlgebra.ι R u) = rightMulOp R X (φ (word R u.1)) := by
+    inducedEnvEnd φ (_root_.FreeAlgebra.ι R u) = rightMulOp R X (φ (word R u.val)) := by
   rw [inducedEnvEnd_def, _root_.FreeAlgebra.lift_ι_apply]
 
 /-- `inducedEnvEnd φ` intertwines `rightMulOp R X` with `φ` on all elements of
@@ -549,118 +556,23 @@ end ChainRule
 
 section Derivation
 
-/-- An `R`-linear **derivation** `D : FreeAnticommAlgebra R X →ₗ[R] FreeAnticommAlgebra R X`
-satisfying the Leibniz rule `D (a * b) = D a * b + a * D b` for all `a, b`. -/
-structure AnticommDerivation (R X : Type*) [CommRing R] where
-  /-- Underlying `R`-linear map of the derivation. -/
-  toLinearMap : FreeAnticommAlgebra R X →ₗ[R] FreeAnticommAlgebra R X
-  /-- The Leibniz product rule `D (a * b) = D a * b + a * D b`. -/
-  map_mul' : ∀ a b : FreeAnticommAlgebra R X,
-    toLinearMap (a * b) = toLinearMap a * b + a * toLinearMap b
-
-namespace AnticommDerivation
-
-section Basic
-
-variable {R X : Type*} [CommRing R]
-
-instance instFunLike :
-    FunLike (AnticommDerivation R X) (FreeAnticommAlgebra R X) (FreeAnticommAlgebra R X) where
-  coe D := D.toLinearMap
-  coe_injective D₁ D₂ h := by
-    cases D₁; cases D₂; congr; exact LinearMap.ext (congrFun h)
-
-instance instLinearMapClass :
-    LinearMapClass (AnticommDerivation R X) R
-      (FreeAnticommAlgebra R X) (FreeAnticommAlgebra R X) where
-  map_add D := D.toLinearMap.map_add
-  map_smulₛₗ D := D.toLinearMap.map_smul'
-
-/-- Two derivations are equal if they agree on all elements of `FreeAnticommAlgebra R X`. -/
-@[ext]
-theorem ext {D₁ D₂ : AnticommDerivation R X} (h : ∀ a, D₁ a = D₂ a) : D₁ = D₂ :=
-  DFunLike.ext D₁ D₂ h
-
-@[simp]
-theorem coe_toLinearMap (D : AnticommDerivation R X) :
-    (D.toLinearMap : FreeAnticommAlgebra R X → FreeAnticommAlgebra R X) = D := rfl
-
-/-- Leibniz product rule for `AnticommDerivation`. -/
-@[simp, grind =]
-theorem map_mul (D : AnticommDerivation R X) (a b : FreeAnticommAlgebra R X) :
-    D (a * b) = D a * b + a * D b :=
-  D.map_mul' a b
-
-instance instZero : Zero (AnticommDerivation R X) :=
-  ⟨⟨0, fun a b ↦ by simp⟩⟩
-
-instance instAdd : Add (AnticommDerivation R X) :=
-  ⟨fun D₁ D₂ ↦ ⟨D₁.toLinearMap + D₂.toLinearMap, fun a b ↦ by
-    change D₁ (a * b) + D₂ (a * b) = (D₁ a + D₂ a) * b + a * (D₁ b + D₂ b)
-    simp only [map_mul, add_mul, mul_add]
-    abel⟩⟩
-
-instance instNeg : Neg (AnticommDerivation R X) :=
-  ⟨fun D ↦ ⟨-D.toLinearMap, fun a b ↦ by
-    change -D (a * b) = (-D a) * b + a * (-D b)
-    simp only [map_mul, neg_mul, mul_neg]
-    abel⟩⟩
-
-instance instSub : Sub (AnticommDerivation R X) :=
-  ⟨fun D₁ D₂ ↦ ⟨D₁.toLinearMap - D₂.toLinearMap, fun a b ↦ by
-    change D₁ (a * b) - D₂ (a * b) = (D₁ a - D₂ a) * b + a * (D₁ b - D₂ b)
-    simp only [map_mul, sub_mul, mul_sub]
-    abel⟩⟩
-
-instance instSMul : SMul R (AnticommDerivation R X) :=
-  ⟨fun r D ↦ ⟨r • D.toLinearMap, fun a b ↦ by
-    change r • D (a * b) = (r • D a) * b + a * (r • D b)
-    simp only [map_mul, smul_mul_assoc, mul_smul_comm, smul_add]⟩⟩
-
-@[simp, grind =] theorem zero_apply (a : FreeAnticommAlgebra R X) :
-    (0 : AnticommDerivation R X) a = 0 := rfl
-
-@[simp, grind =] theorem add_apply (D₁ D₂ : AnticommDerivation R X) (a : FreeAnticommAlgebra R X) :
-    (D₁ + D₂) a = D₁ a + D₂ a := rfl
-
-@[simp, grind =] theorem neg_apply (D : AnticommDerivation R X) (a : FreeAnticommAlgebra R X) :
-    (-D) a = -D a := rfl
-
-@[simp, grind =] theorem sub_apply (D₁ D₂ : AnticommDerivation R X) (a : FreeAnticommAlgebra R X) :
-    (D₁ - D₂) a = D₁ a - D₂ a := rfl
-
-@[simp, grind =] theorem smul_apply (r : R) (D : AnticommDerivation R X)
-    (a : FreeAnticommAlgebra R X) :
-    (r • D) a = r • D a := rfl
-
-instance instAddCommGroup : AddCommGroup (AnticommDerivation R X) where
-  add_assoc _ _ _ := by ext; simp [add_assoc]
-  zero_add _ := by ext; simp
-  add_zero _ := by ext; simp
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-  neg_add_cancel _ := by ext; simp
-  sub_eq_add_neg _ _ := by ext; simp [sub_eq_add_neg]
-  add_comm _ _ := by ext; simp [add_comm]
-
-instance instModule : Module R (AnticommDerivation R X) where
-  one_smul _ := by ext; simp
-  mul_smul _ _ _ := by ext; simp [mul_smul]
-  smul_zero _ := by ext; simp
-  smul_add _ _ _ := by ext; simp [smul_add]
-  add_smul _ _ _ := by ext; simp [add_smul]
-  zero_smul _ := by ext; simp
-
-/-- **Uniqueness on generators**: two derivations of `FreeAnticommAlgebra R X` that agree on every
-canonical generator `of R x` are equal. -/
-theorem ext_of {D₁ D₂ : AnticommDerivation R X}
-    (h : ∀ x : X, D₁ (of R x) = D₂ (of R x)) : D₁ = D₂ := by
-  ext a
-  have hword : ∀ w : _root_.FreeMagma X, D₁ (word R w) = D₂ (word R w) := by
+/-- **Uniqueness on generators**: two derivations of `FreeAnticommAlgebra R X` in
+`TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)` that agree on every canonical
+generator `of R x` are equal. -/
+theorem derivation_ext_of {R X : Type*} [CommRing R]
+    {D₁ D₂ : TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)}
+    (h : ∀ x : X, (D₁ : Module.End R (FreeAnticommAlgebra R X)) (of R x) =
+      (D₂ : Module.End R (FreeAnticommAlgebra R X)) (of R x)) : D₁ = D₂ := by
+  apply TauCeti.derivationLieAlgebra.ext
+  intro a
+  have hword : ∀ w : _root_.FreeMagma X,
+      (D₁ : Module.End R (FreeAnticommAlgebra R X)) (word R w) =
+        (D₂ : Module.End R (FreeAnticommAlgebra R X)) (word R w) := by
     intro w
     induction w with
     | ih1 x => simpa using h x
-    | ih2 u v ihu ihv => simp [ihu, ihv]
+    | ih2 u v ihu ihv =>
+      simp [word_mul, TauCeti.derivationLieAlgebra.leibniz, ihu, ihv]
   have hmem :
       a ∈ Submodule.span R (Set.range (word R : _root_.FreeMagma X → FreeAnticommAlgebra R X)) := by
     rw [span_word_eq_top R X]
@@ -670,8 +582,6 @@ theorem ext_of {D₁ D₂ : AnticommDerivation R X}
     (fun r x _ hx ↦ by rw [map_smul, map_smul, hx]) hmem
   rintro _ ⟨w, rfl⟩
   exact hword w
-
-end Basic
 
 section OfGenMap
 
@@ -779,83 +689,96 @@ private lemma derivExtensionLift_fst {R X : Type*} [CommRing R] (F : X → FreeA
 end OfGenMap
 
 /-- **Universal construction of derivations from generator images**: any map
-`F : X → FreeAnticommAlgebra R X` extends uniquely to a derivation `ofGenMap F` of
-`FreeAnticommAlgebra R X` satisfying `ofGenMap F (of R x) = F x` for all `x : X`. -/
-def ofGenMap {R X : Type*} [CommRing R] (F : X → FreeAnticommAlgebra R X) :
-    AnticommDerivation R X where
-  toLinearMap :=
-    { toFun := fun a ↦ (derivExtensionLift F a).snd
-      map_add' := fun a b ↦ by
-        have h := map_add (derivExtensionLift F) a b
-        exact congrArg DerivExtension.snd h
-      map_smul' := fun r a ↦ by
-        have h := map_smul (derivExtensionLift F) r a
-        exact congrArg DerivExtension.snd h }
-  map_mul' a b := by
-    change (derivExtensionLift F (a * b)).snd =
-      (derivExtensionLift F a).snd * b + a * (derivExtensionLift F b).snd
-    rw [_root_.map_mul (derivExtensionLift F) a b]
-    change (derivExtensionLift F a).snd * (derivExtensionLift F b).fst +
-      (derivExtensionLift F a).fst * (derivExtensionLift F b).snd =
-      (derivExtensionLift F a).snd * b + a * (derivExtensionLift F b).snd
-    rw [derivExtensionLift_fst, derivExtensionLift_fst]
+`F : X → FreeAnticommAlgebra R X` extends uniquely to a derivation `derivationOfGenMap F` in
+`TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)` satisfying
+`derivationOfGenMap F (of R x) = F x` for all `x : X`. -/
+def derivationOfGenMap {R X : Type*} [CommRing R] (F : X → FreeAnticommAlgebra R X) :
+    TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X) :=
+  ⟨{ toFun := fun a ↦ (derivExtensionLift F a).snd
+     map_add' := fun a b ↦ by
+       have h := map_add (derivExtensionLift F) a b
+       exact congrArg DerivExtension.snd h
+     map_smul' := fun r a ↦ by
+       have h := map_smul (derivExtensionLift F) r a
+       exact congrArg DerivExtension.snd h },
+    TauCeti.mem_derivationLieAlgebra.mpr fun a b ↦ by
+      change (derivExtensionLift F (a * b)).snd =
+        (derivExtensionLift F a).snd * b + a * (derivExtensionLift F b).snd
+      rw [_root_.map_mul (derivExtensionLift F) a b]
+      change (derivExtensionLift F a).snd * (derivExtensionLift F b).fst +
+        (derivExtensionLift F a).fst * (derivExtensionLift F b).snd =
+        (derivExtensionLift F a).snd * b + a * (derivExtensionLift F b).snd
+      rw [derivExtensionLift_fst, derivExtensionLift_fst]⟩
 
-/-- Evaluation of `AnticommDerivation.ofGenMap F` on a canonical generator `of R x`. -/
+/-- Evaluation of `derivationOfGenMap F` on a canonical generator `of R x`. -/
 @[simp, grind =]
-theorem ofGenMap_of {R X : Type*} [CommRing R] (F : X → FreeAnticommAlgebra R X) (x : X) :
-    ofGenMap F (of R x) = F x := by
+theorem derivationOfGenMap_of {R X : Type*} [CommRing R] (F : X → FreeAnticommAlgebra R X)
+    (x : X) :
+    (derivationOfGenMap F : Module.End R (FreeAnticommAlgebra R X)) (of R x) = F x := by
   change (derivExtensionLift F (of R x)).snd = F x
   simp [derivExtensionLift]
 
-/-- Uniqueness of `AnticommDerivation.ofGenMap`: every derivation is reconstructed from its values
-on canonical generators `of R x`. -/
-theorem ofGenMap_eq {R X : Type*} [CommRing R] (D : AnticommDerivation R X) :
-    ofGenMap (fun x ↦ D (of R x)) = D :=
-  ext_of fun x ↦ ofGenMap_of _ x
+/-- Uniqueness of `derivationOfGenMap`: every derivation in
+`TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)` is reconstructed from its values on
+canonical generators `of R x`. -/
+theorem derivationOfGenMap_eq {R X : Type*} [CommRing R]
+    (D : TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)) :
+    derivationOfGenMap (fun x ↦
+      (D : Module.End R (FreeAnticommAlgebra R X)) (of R x)) = D :=
+  derivation_ext_of fun x ↦ derivationOfGenMap_of _ x
 
 section JacobianAndDivergence
 
 variable {R X : Type*} [CommRing R] [LinearOrder X]
 
 /-- The **Jacobian matrix** `J(D)` over `UniversalEnv R X` of a derivation
-`D : AnticommDerivation R X`, with `(i, j)`-entry `foxDeriv R X (D (of R j)) i`. -/
-@[expose] def jacobian (D : AnticommDerivation R X) :
+`D : TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)`, with `(i, j)`-entry
+`foxDeriv R X ((D : Module.End R (FreeAnticommAlgebra R X)) (of R j)) i`. -/
+@[expose] def derivationJacobian
+    (D : TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)) :
     Matrix X X (UniversalEnv R X) :=
-  Matrix.of fun i j ↦ foxDeriv R X (D (of R j)) i
+  Matrix.of fun i j ↦
+    foxDeriv R X ((D : Module.End R (FreeAnticommAlgebra R X)) (of R j)) i
 
-/-- Definitional unfolding of `PaperLib.FreeAnticommAlgebra.AnticommDerivation.jacobian`. -/
-theorem jacobian_def (D : AnticommDerivation R X) :
-    D.jacobian = Matrix.of fun i j ↦ foxDeriv R X (D (of R j)) i := rfl
+/-- Definitional unfolding of `PaperLib.FreeAnticommAlgebra.derivationJacobian`. -/
+theorem derivationJacobian_def
+    (D : TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)) :
+    derivationJacobian D =
+      Matrix.of fun i j ↦
+        foxDeriv R X ((D : Module.End R (FreeAnticommAlgebra R X)) (of R j)) i := rfl
 
 @[simp, grind =]
-theorem jacobian_apply (D : AnticommDerivation R X) (i j : X) :
-    D.jacobian i j = foxDeriv R X (D (of R j)) i := rfl
+theorem derivationJacobian_apply
+    (D : TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)) (i j : X) :
+    derivationJacobian D i j =
+      foxDeriv R X ((D : Module.End R (FreeAnticommAlgebra R X)) (of R j)) i := rfl
 
-/-- The **cyclic divergence** `div(D)` of a derivation `D : AnticommDerivation R X` on a finite
-generating alphabet `[Fintype X]`, defined as the image of the trace `Matrix.trace D.jacobian` in
-the cyclic commutator quotient
-`UniversalEnv R X ⧸ PaperLib.FreeAlgebra.commutatorSubmodule R
-{w : FreeMagma X // PaperLib.FreeMagma.IsRegular w}`. -/
-@[expose] def divergence [Fintype X] (D : AnticommDerivation R X) :
-    UniversalEnv R X ⧸
-      FreeAlgebra.commutatorSubmodule R {w : _root_.FreeMagma X // FreeMagma.IsRegular w} :=
-  FreeAlgebra.commutatorQuotientMk R _ (Matrix.trace D.jacobian)
+/-- The **cyclic divergence** `div(D)` of a derivation
+`D : TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)` on a finite generating alphabet
+`[Fintype X]`, defined as the image of the trace `Matrix.trace (derivationJacobian D)` in the
+cyclic commutator quotient `TauCeti.cyclicQuotient R (UniversalEnv R X)`. -/
+@[expose] def derivationDivergence [Fintype X]
+    (D : TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)) :
+    TauCeti.cyclicQuotient R (UniversalEnv R X) :=
+  (TauCeti.commutatorSubmodule R (UniversalEnv R X)).mkQ (Matrix.trace (derivationJacobian D))
 
-/-- Definitional unfolding of `PaperLib.FreeAnticommAlgebra.AnticommDerivation.divergence`. -/
-theorem divergence_def [Fintype X] (D : AnticommDerivation R X) :
-    D.divergence = FreeAlgebra.commutatorQuotientMk R _ (Matrix.trace D.jacobian) := rfl
+/-- Definitional unfolding of `PaperLib.FreeAnticommAlgebra.derivationDivergence`. -/
+theorem derivationDivergence_def [Fintype X]
+    (D : TauCeti.derivationLieAlgebra R (FreeAnticommAlgebra R X)) :
+    derivationDivergence D =
+      (TauCeti.commutatorSubmodule R (UniversalEnv R X)).mkQ
+        (Matrix.trace (derivationJacobian D)) := rfl
 
-/-- Explicit formula for the divergence of the universal derivation `ofGenMap F` determined by
-generator images `F : X → FreeAnticommAlgebra R X`. -/
-theorem divergence_ofGenMap [Fintype X] (F : X → FreeAnticommAlgebra R X) :
-    divergence (ofGenMap F) =
-      FreeAlgebra.commutatorQuotientMk R _ (∑ i : X, foxDeriv R X (F i) i) := by
-  rw [divergence_def, Matrix.trace]
-  simp [jacobian_apply, ofGenMap_of]
+/-- Explicit formula for the divergence of the universal derivation `derivationOfGenMap F`
+determined by generator images `F : X → FreeAnticommAlgebra R X`. -/
+theorem derivationDivergence_ofGenMap [Fintype X] (F : X → FreeAnticommAlgebra R X) :
+    derivationDivergence (derivationOfGenMap F) =
+      (TauCeti.commutatorSubmodule R (UniversalEnv R X)).mkQ
+        (∑ i : X, foxDeriv R X (F i) i) := by
+  rw [derivationDivergence_def, Matrix.trace]
+  simp [derivationJacobian_apply, derivationOfGenMap_of]
 
 end JacobianAndDivergence
-
-end AnticommDerivation
 
 end Derivation
 

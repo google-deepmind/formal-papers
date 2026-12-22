@@ -54,6 +54,11 @@ integrality theorem, integer-hull exactness, and integer linear optimization for
   `Optimization.nonSubmodularCapFinFour`, `Optimization.halfVecFinFour`,
   `Optimization.exists_nontrivial_submodular_integerHull_separation`: concrete positive and minimal
   `Fin 4` sharpness witnesses.
+
+## References
+
+* Dang Tuan Hiep, Khai-Hoan Nguyen-Dang, *Supersymmetric Schur polynomials have saturated Newton
+  polytopes*, arXiv:2507.22528 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,12 +199,12 @@ extreme points. -/
 theorem finite_extremePoints_basePolyhedron {E : Type*} [Fintype E] (f : Finset E → ℝ) :
     (Set.extremePoints ℝ (basePolyhedron f)).Finite := by
   let tight : Set.extremePoints ℝ (basePolyhedron f) → Set (Finset E) :=
-    fun x ↦ {S : Finset E | IsTightSet f x.1 S}
+    fun x ↦ {S : Finset E | IsTightSet f x.val S}
   have hinj : Function.Injective tight := by
     intro x y hxy
-    obtain ⟨-, hker⟩ := mem_extremePoints_basePolyhedron_iff.mp x.2
-    refine Subtype.ext (sub_eq_zero.mp (hker (x.1 - y.1) fun S hSx ↦ ?_))
-    have hSy : IsTightSet f y.1 S := by
+    obtain ⟨-, hker⟩ := mem_extremePoints_basePolyhedron_iff.mp x.property
+    refine Subtype.ext (sub_eq_zero.mp (hker (x.val - y.val) fun S hSx ↦ ?_))
+    have hSy : IsTightSet f y.val S := by
       have hmem : S ∈ tight x := hSx
       rwa [hxy] at hmem
     simp only [Pi.sub_apply, Finset.sum_sub_distrib, isTightSet_iff.mp hSx, isTightSet_iff.mp hSy,
@@ -603,8 +608,8 @@ theorem integerHull_basePolyhedron_nonSubmodularCapFinFour_ne :
     rw [mem_basePolyhedron_iff, mem_extendedPolymatroid_iff] at hxB
     have hpair (a b : Fin 4) (hab : a ≠ b) : z a + z b ≤ 1 := by
       have h := hxB.1 {a, b}
-      simp only [Pi.intCastAddMonoidHom_apply, Finset.sum_pair hab,
-        nonSubmodularCapFinFour_apply, Finset.card_pair hab] at h
+      simp only [AddMonoidHom.compLeft_apply, Function.comp_apply, Int.coe_castAddHom,
+        Finset.sum_pair hab, nonSubmodularCapFinFour_apply, Finset.card_pair hab] at h
       exact_mod_cast h
     have h01 := hpair 0 1 (by decide)
     have h23 := hpair 2 3 (by decide)
@@ -614,8 +619,9 @@ theorem integerHull_basePolyhedron_nonSubmodularCapFinFour_ne :
     have h12 := hpair 1 2 (by decide)
     have htot : z 0 + z 1 + z 2 + z 3 = 2 := by
       have h := hxB.2
-      simp only [Pi.intCastAddMonoidHom_apply, Fin.sum_univ_four,
-        nonSubmodularCapFinFour_apply, Finset.card_univ, Fintype.card_fin] at h
+      simp only [AddMonoidHom.compLeft_apply, Function.comp_apply, Int.coe_castAddHom,
+        Fin.sum_univ_four, nonSubmodularCapFinFour_apply, Finset.card_univ,
+        Fintype.card_fin] at h
       exact_mod_cast h
     omega
   have hhull : integerHull (basePolyhedron (fun S ↦ (nonSubmodularCapFinFour S : ℝ))) = ∅ := by

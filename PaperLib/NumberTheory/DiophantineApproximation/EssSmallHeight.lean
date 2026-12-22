@@ -539,7 +539,7 @@ theorem subsum_eq_zero_of_pow_Q_eq {ι : Type*}
   let M : ℕ := vals.card
   have hMN : M ≤ N := Finset.card_image_le
   let e : Fin M ≃ {a // a ∈ vals} := (Fintype.equivFinOfCardEq (Fintype.card_coe vals)).symm
-  let f : Fin M → K := fun j ↦ (e j).1
+  let f : Fin M → K := fun j ↦ (e j).val
   let v : Fin M → K := fun j ↦ ∑ i ∈ s.filter (fun i ↦ (z i) ^ Q = f j), (ε i : K) * z i
   have hf_inj : Function.Injective f := fun j₁ j₂ hj ↦ e.injective (Subtype.ext hj)
   have hfv : ∀ m : Fin M, ∑ j : Fin M, v j * f j ^ (m : ℕ) = 0 := by
@@ -557,13 +557,13 @@ theorem subsum_eq_zero_of_pow_Q_eq {ι : Type*}
       rw [Finset.sum_mul]
       exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).2]
     have hcoe : ∑ a : {a // a ∈ vals},
-        (∑ i ∈ s.filter (fun i ↦ (z i) ^ Q = a.1), (ε i : K) * z i) * a.1 ^ (m : ℕ) = 0 := by
+        (∑ i ∈ s.filter (fun i ↦ (z i) ^ Q = a.val), (ε i : K) * z i) * a.val ^ (m : ℕ) = 0 := by
       rw [Finset.sum_coe_sort vals (fun a ↦
         (∑ i ∈ s.filter (fun i ↦ (z i) ^ Q = a), (ε i : K) * z i) * a ^ (m : ℕ))]
       exact hpull
     exact (Fintype.sum_equiv e (fun j : Fin M ↦ v j * f j ^ (m : ℕ))
       (fun a : {a // a ∈ vals} ↦
-        (∑ i ∈ s.filter (fun i ↦ (z i) ^ Q = a.1), (ε i : K) * z i) * a.1 ^ (m : ℕ))
+        (∑ i ∈ s.filter (fun i ↦ (z i) ^ Q = a.val), (ε i : K) * z i) * a.val ^ (m : ℕ))
       (fun _ ↦ rfl)).trans hcoe
   have hv0 : v = 0 := Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero hf_inj hfv
   have ht_eq : t = s.filter (fun i ↦ (z i) ^ Q = α) := by ext i; simp [ht, Q, N]

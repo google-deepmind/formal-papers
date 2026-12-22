@@ -221,7 +221,7 @@ abbrev RatPair (d : ℕ) (K : Type*) [Field K] : Type _ :=
 
 /-- Projective equivalence setoid on degree-$d$ rational map pairs over $K$. -/
 def ratPairSetoid (d : ℕ) (K : Type*) [Field K] : Setoid (RatPair d K) where
-  r pq₁ pq₂ := ∃ u : Kˣ, pq₂.1.1 = C (u : K) * pq₁.1.1 ∧ pq₂.1.2 = C (u : K) * pq₁.1.2
+  r pq₁ pq₂ := ∃ u : Kˣ, pq₂.val.1 = C (u : K) * pq₁.val.1 ∧ pq₂.val.2 = C (u : K) * pq₁.val.2
   iseqv := {
     refl _ := ⟨1, by simp, by simp⟩
     symm := fun ⟨u, hp, hq⟩ ↦
@@ -234,7 +234,7 @@ def ratPairSetoid (d : ℕ) (K : Type*) [Field K] : Setoid (RatPair d K) where
 /-- Two degree-$d$ rational map pairs are projectively equivalent iff related by a unit scalar. -/
 @[simp, grind =] lemma ratPairSetoid_rel_iff {d : ℕ} {K : Type*} [Field K]
     (pq₁ pq₂ : RatPair d K) : (ratPairSetoid d K).r pq₁ pq₂ ↔
-      ∃ u : Kˣ, pq₂.1.1 = C (u : K) * pq₁.1.1 ∧ pq₂.1.2 = C (u : K) * pq₁.1.2 := Iff.rfl
+      ∃ u : Kˣ, pq₂.val.1 = C (u : K) * pq₁.val.1 ∧ pq₂.val.2 = C (u : K) * pq₁.val.2 := Iff.rfl
 
 /-- Parameter space $\mathrm{Rat}_d(K)$ of degree-$d$ rational maps over a field $K$. -/
 def RatMap (d : ℕ) (K : Type*) [Field K] : Type _ := Quotient (ratPairSetoid d K)
@@ -287,8 +287,8 @@ instance instNontrivialSucc (m : ℕ) : Nontrivial (RatMap (m + 1) K) :=
 
 /-- Projective evaluation $\mathrm{eval}(f) : \mathbb{P}^1(K) \to \mathbb{P}^1(K)$. -/
 noncomputable def evalP1 (f : RatMap d K) : P1 K → P1 K :=
-  Quotient.liftOn f (fun pq ↦ Polynomial.evalP1 K d pq.1.1 pq.1.2) fun pq₁ _ ⟨u, hp, hq⟩ ↦ by
-    funext z; rw [hp, hq, Polynomial.evalP1_C_mul d pq₁.1.1 pq₁.1.2 u.ne_zero z]
+  Quotient.liftOn f (fun pq ↦ Polynomial.evalP1 K d pq.val.1 pq.val.2) fun pq₁ _ ⟨u, hp, hq⟩ ↦ by
+    funext z; rw [hp, hq, Polynomial.evalP1_C_mul d pq₁.val.1 pq₁.val.2 u.ne_zero z]
 
 /-- Evaluation of `[p : q]_d` on `z ∈ P1 K` agrees with `Polynomial.evalP1 K d p q z`. -/
 @[simp, grind =] lemma evalP1_mkPair (p q : K[X]) (h : IsRationalMapPair d p q) (z : P1 K) :
@@ -308,7 +308,8 @@ lemma fixedPoints_def (f : RatMap d K) : f.fixedPoints = Function.fixedPoints f.
 /-- The $n$-th dynamical iterate $f^{[n]} \in \mathrm{Rat}_{d^n}(K)$ of $f$. -/
 noncomputable def iterate (f : RatMap d K) (n : ℕ) : RatMap (d ^ n) K :=
   Quotient.liftOn f
-    (fun pq ↦ mkPair (iterateP d pq.1.1 pq.1.2 n) (iterateQ d pq.1.1 pq.1.2 n) (pq.2.iterate n))
+    (fun pq ↦ mkPair (iterateP d pq.val.1 pq.val.2 n) (iterateQ d pq.val.1 pq.val.2 n)
+        (pq.property.iterate n))
     fun _ _ ⟨u, hp, hq⟩ ↦ (mkPair_eq_mkPair_iff _ _).mpr
       ⟨u ^ Nat.geomSumExp d n, by simp [hp, hq, iterateP_C_mul], by simp [hp, hq, iterateQ_C_mul]⟩
 
@@ -324,11 +325,11 @@ noncomputable def iterate (f : RatMap d K) (n : ℕ) : RatMap (d ^ n) K :=
 /-- Left action of $\mathrm{GL}_2(K)$ on $\mathrm{Rat}_d(K)$ by degree-$d$ Möbius conjugation. -/
 noncomputable instance instMulActionGL : MulAction (GL (Fin 2) K) (RatMap d K) where
   smul g f := Quotient.liftOn f
-    (fun pq ↦ mkPair (pairMobiusConj d g pq.1).1 (pairMobiusConj d g pq.1).2
-      (pq.2.pairMobiusConj g))
+    (fun pq ↦ mkPair (pairMobiusConj d g pq.val).1 (pairMobiusConj d g pq.val).2
+      (pq.property.pairMobiusConj g))
     fun pq₁ pq₂ ⟨u, hp, hq⟩ ↦ by
-      have hsc := pairMobiusConj_C_mul d g (u : K) pq₁.1
-      have hpq : pq₂.1 = (C (u : K) * pq₁.1.1, C (u : K) * pq₁.1.2) := Prod.ext hp hq
+      have hsc := pairMobiusConj_C_mul d g (u : K) pq₁.val
+      have hpq : pq₂.val = (C (u : K) * pq₁.val.1, C (u : K) * pq₁.val.2) := Prod.ext hp hq
       exact (mkPair_eq_mkPair_iff _ _).mpr
         ⟨u, by rw [hpq, congrArg Prod.fst hsc], by rw [hpq, congrArg Prod.snd hsc]⟩
   one_smul f := by
@@ -530,14 +531,14 @@ inner conjugation $\eta \mapsto \gamma \eta \gamma^{-1}$. -/
 noncomputable def autGroupMulEquiv (γ : PGL(2, K)) (f : RatMap d K) :
     f.autGroup ≃* (γ • f).autGroup where
   toFun η := ⟨γ * (η : PGL(2, K)) * γ⁻¹, by
-    rw [mem_autGroup_iff, mul_smul, mul_smul, inv_smul_smul, mem_autGroup_iff.mp η.2]⟩
+    rw [mem_autGroup_iff, mul_smul, mul_smul, inv_smul_smul, mem_autGroup_iff.mp η.property]⟩
   invFun η := ⟨γ⁻¹ * (η : PGL(2, K)) * γ, by
     rw [mem_autGroup_iff]; apply MulAction.injective γ
-    simpa [mul_smul] using mem_autGroup_iff.mp η.2⟩
+    simpa [mul_smul] using mem_autGroup_iff.mp η.property⟩
   left_inv η := Subtype.ext (by group)
   right_inv η := Subtype.ext (by group)
   map_mul' η₁ η₂ := Subtype.ext (by
-    change γ * (η₁.1 * η₂.1) * γ⁻¹ = (γ * η₁.1 * γ⁻¹) * (γ * η₂.1 * γ⁻¹); group)
+    change γ * (η₁.val * η₂.val) * γ⁻¹ = (γ * η₁.val * γ⁻¹) * (γ * η₂.val * γ⁻¹); group)
 
 /-- Forward evaluation of `Dynamics.RatMap.autGroupMulEquiv` as inner conjugation in
 $\mathrm{PGL}_2(K)$. -/

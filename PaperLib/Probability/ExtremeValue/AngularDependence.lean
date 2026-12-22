@@ -49,6 +49,12 @@ $\mathbb{R}^d$ (`EuclideanSpace ℝ (Fin d)`):
   `ProbabilityTheory.rayScaleCoeff_inv_eq_csInf`,
   `ProbabilityTheory.angularDependence_eq_linftyNorm_mul_inv_rayScale_of_pos`,
   `ProbabilityTheory.angularDependence_eq_linftyNorm_mul_inv_rayScale`.
+
+## References
+
+* Callum J. R. Murphy-Barltrop, Reetam Majumder, Jordan Richards, *Deep Learning of Multivariate
+  Extremes via a Geometric Representation*, arXiv:2406.19936 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

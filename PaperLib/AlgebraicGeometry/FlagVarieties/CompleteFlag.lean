@@ -26,6 +26,11 @@ $\mathrm{Hom}_R(N_0, M / N_0)$.
 - `Module.CompleteFlag.stabilizer_stdCompleteFlag`,
   `Module.CompleteFlag.equivQuotientUpperTriangular`
 - `Module.Grassmannian.chartEquivHomQuotient`
+
+## References
+
+* Nicholas Ovenhouse, *$q$-Rationals and Finite Schubert Varieties*, arXiv:2111.07912 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -189,10 +194,10 @@ noncomputable def ofBasis (b : Module.Basis (Fin n) K V) : CompleteFlag K n V wh
     rw [Module.Basis.flag, Set.image_eq_range]
     refine (finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)).trans ?_
     exact (Fintype.card_of_bijective (f := fun j : Fin i.val ↦
-      (⟨⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.le_of_lt_succ i.isLt)⟩, j.2⟩ :
+      (⟨⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.le_of_lt_succ i.isLt)⟩, j.isLt⟩ :
         {x : Fin n | x.castSucc < i}))
       ⟨fun _ _ h ↦ Fin.ext (Fin.mk.inj (Subtype.mk.inj h)),
-        fun ⟨x, hx⟩ ↦ ⟨⟨x.1, hx⟩, rfl⟩⟩).symm.trans (Fintype.card_fin i.val)
+        fun ⟨x, hx⟩ ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩).symm.trans (Fintype.card_fin i.val)
 
 /-- The subspace family of `Module.CompleteFlag.ofBasis b` is `b.flag`. -/
 @[simp, grind =]
@@ -382,14 +387,14 @@ def completeFlagTwoEquivGrassmannian (hV : Module.finrank K V = 2) :
     CompleteFlag K 2 V ≃ {U : Submodule K V // Module.finrank K U = 1} where
   toFun F := F.forgetToGrassmannian 1
   invFun U :=
-    { subspace := ![⊥, U.1, ⊤]
+    { subspace := ![⊥, U.val, ⊤]
       subspace_zero := rfl
       subspace_last := rfl
       mono := fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp at hij ⊢
       finrank_subspace := fun i ↦ by
         fin_cases i
         · exact finrank_bot K V
-        · exact U.2
+        · exact U.property
         · exact (finrank_top K V).trans hV }
   left_inv F := by
     ext i x; fin_cases i
@@ -410,13 +415,13 @@ theorem completeFlagTwoEquivGrassmannian_apply (hV : Module.finrank K V = 2)
 @[simp, grind =]
 theorem completeFlagTwoEquivGrassmannian_symm_subspace (hV : Module.finrank K V = 2)
     (U : {U : Submodule K V // Module.finrank K U = 1}) :
-    ((completeFlagTwoEquivGrassmannian hV).symm U).subspace = ![⊥, U.1, ⊤] := rfl
+    ((completeFlagTwoEquivGrassmannian hV).symm U).subspace = ![⊥, U.val, ⊤] := rfl
 
 /-- The middle subspace of `(Module.completeFlagTwoEquivGrassmannian hV).symm U` is `U.1`. -/
 @[simp]
 theorem completeFlagTwoEquivGrassmannian_symm_subspace_one (hV : Module.finrank K V = 2)
     (U : {U : Submodule K V // Module.finrank K U = 1}) :
-    ((completeFlagTwoEquivGrassmannian hV).symm U).subspace 1 = U.1 := rfl
+    ((completeFlagTwoEquivGrassmannian hV).symm U).subspace 1 = U.val := rfl
 
 /-- When $\dim_K V = 2$ over a division ring $K$, composing
 `Module.completeFlagTwoEquivGrassmannian` with `(Projectivization.equivSubmodule K V).symm`
@@ -609,7 +614,7 @@ private theorem extendFlagLinearMap_injective {n : ℕ} {V : Type*} [AddCommGrou
   have hlast : x (Fin.last n) = 0 := by
     by_contra hne
     have hmem : x (Fin.last n) • v₀ ∈ W := by
-      rw [eq_neg_of_add_eq_zero_right hx]; exact W.neg_mem (e' (Fin.init x)).2
+      rw [eq_neg_of_add_eq_zero_right hx]; exact W.neg_mem (e' (Fin.init x)).property
     exact hv₀ ((Submodule.smul_mem_iff W hne).mp hmem)
   have hinit : Fin.init x = 0 := by simpa [extendFlagLinearMap, hlast] using hx
   exact funext (Fin.lastCases hlast (congr_fun hinit))
@@ -653,7 +658,7 @@ theorem exists_linearEquiv_stdCompleteFlag :
     obtain ⟨e', he'⟩ := exists_linearEquiv_stdCompleteFlag F.restrictInit
     let W := F.subspace (Fin.castSucc (Fin.last n))
     have hlt : W < ⊤ := F.subspace_last ▸ F.strictMono_subspace (Fin.castSucc_lt_last _)
-    obtain ⟨v₀, -, hv₀⟩ := IsConcreteLE.exists_of_lt hlt
+    obtain ⟨v₀, -, hv₀⟩ := exists_mem_notMem_of_lt hlt
     have hf_inj := extendFlagLinearMap_injective W e' hv₀
     have := F.finiteDimensional_ambient
     have hrange : LinearMap.range (extendFlagLinearMap W e' v₀) = ⊤ :=
@@ -782,7 +787,7 @@ noncomputable def equivQuotientUpperTriangular :
       calc
         a • stdCompleteFlag K n = a • ((a⁻¹ * b) • stdCompleteFlag K n) := by rw [hab]
         _ = b • stdCompleteFlag K n := by simp [mul_smul])
-    ⟨fun q₁ q₂ h ↦ Quotient.inductionOn₂' q₁ q₂
+    ⟨fun q₁ q₂ h ↦ Quotient.inductionOn₂ q₁ q₂
         (fun a b (hab : a • stdCompleteFlag K n = b • stdCompleteFlag K n) ↦
           Quotient.sound' <| by
             rw [QuotientGroup.leftRel_apply, TauCeti.UpperTriangularGroup.mem_iff,
@@ -856,21 +861,22 @@ private theorem chartEquiv_comp_linearCombination {x : Fin k → M}
 /-- The canonical $R$-linear retraction $M \to_R N_0$ onto a base point $N_0 \in U_x$ along the
 splitting $M = N_0 \oplus \mathrm{span}_R\{x_0, \dots, x_{k-1}\}$. -/
 noncomputable def chartBaseRetraction (N₀ : chart R x) :
-    M →ₗ[R] N₀.1.toSubmodule :=
-  (LinearMap.id - Fintype.linearCombination R x ∘ₗ (chartEquiv R x N₀).1).codRestrict
-    N₀.1.toSubmodule fun m ↦ by
+    M →ₗ[R] N₀.val.toSubmodule :=
+  (LinearMap.id - Fintype.linearCombination R x ∘ₗ (chartEquiv R x N₀).val).codRestrict
+    N₀.val.toSubmodule fun m ↦ by
       rw [← ker_chartEquiv_apply x N₀, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply,
-        LinearMap.comp_apply, map_sub, chartEquiv_comp_linearCombination (chartEquiv R x N₀).2,
+        LinearMap.comp_apply, map_sub,
+          chartEquiv_comp_linearCombination (chartEquiv R x N₀).property,
         sub_self]
 
 /-- The retraction `Module.Grassmannian.chartBaseRetraction N₀` fixes every element of
 `N₀.1.toSubmodule`. -/
 @[simp]
-theorem chartBaseRetraction_apply_coe (N₀ : chart R x) (n : N₀.1.toSubmodule) :
+theorem chartBaseRetraction_apply_coe (N₀ : chart R x) (n : N₀.val.toSubmodule) :
     chartBaseRetraction N₀ (n : M) = n := by
   apply Subtype.ext
-  have hn : (chartEquiv R x N₀).1 (n : M) = 0 := by
-    rw [← LinearMap.mem_ker, ker_chartEquiv_apply]; exact n.2
+  have hn : (chartEquiv R x N₀).val (n : M) = 0 := by
+    rw [← LinearMap.mem_ker, ker_chartEquiv_apply]; exact n.property
   simp [chartBaseRetraction, hn]
 
 /-- The retraction `Module.Grassmannian.chartBaseRetraction N₀` vanishes on every generator
@@ -885,46 +891,48 @@ theorem chartBaseRetraction_apply_self (N₀ : chart R x) (i : Fin k) :
 `chart R x` stands in canonical pointed bijection with the $R$-module of linear homomorphisms
 $\mathrm{Hom}_R(N_0, M / N_0)$, mapping $N_0$ to $0$. -/
 noncomputable def chartEquivHomQuotient (N₀ : chart R x) :
-    chart R x ≃ (N₀.1.toSubmodule →ₗ[R] M ⧸ N₀.1.toSubmodule) where
+    chart R x ≃ (N₀.val.toSubmodule →ₗ[R] M ⧸ N₀.val.toSubmodule) where
   toFun N :=
-    (chartQuotEquiv N₀).toLinearMap ∘ₗ (chartEquiv R x N).1 ∘ₗ N₀.1.toSubmodule.subtype
+    (chartQuotEquiv N₀).toLinearMap ∘ₗ (chartEquiv R x N).val ∘ₗ N₀.val.toSubmodule.subtype
   invFun ψ :=
     (chartEquiv R x).symm
-      ⟨(chartEquiv R x N₀).1 +
+      ⟨(chartEquiv R x N₀).val +
           (chartQuotEquiv N₀).symm.toLinearMap ∘ₗ ψ ∘ₗ chartBaseRetraction N₀,
         fun i ↦ by simp⟩
   left_inv N := by
     apply (chartEquiv R x).injective
     rw [Equiv.apply_symm_apply]
     ext m i
-    have hret : ((chartEquiv R x N).1 ∘ₗ N₀.1.toSubmodule.subtype) (chartBaseRetraction N₀ m) =
-        (chartEquiv R x N).1 m - (chartEquiv R x N₀).1 m := by
-      change (chartEquiv R x N).1 (m - Fintype.linearCombination R x ((chartEquiv R x N₀).1 m)) = _
-      rw [map_sub, chartEquiv_comp_linearCombination (chartEquiv R x N).2]
+    have hret : ((chartEquiv R x N).val ∘ₗ N₀.val.toSubmodule.subtype) (chartBaseRetraction N₀ m) =
+        (chartEquiv R x N).val m - (chartEquiv R x N₀).val m := by
+      change (chartEquiv R x N).val (m - Fintype.linearCombination R x
+        ((chartEquiv R x N₀).val m)) =
+        _
+      rw [map_sub, chartEquiv_comp_linearCombination (chartEquiv R x N).property]
     have hcomp : ((chartQuotEquiv N₀).symm.toLinearMap ∘ₗ
-        ((chartQuotEquiv N₀).toLinearMap ∘ₗ (chartEquiv R x N).1 ∘ₗ N₀.1.toSubmodule.subtype) ∘ₗ
+        ((chartQuotEquiv N₀).toLinearMap ∘ₗ (chartEquiv R x N).val ∘ₗ N₀.val.toSubmodule.subtype) ∘ₗ
           chartBaseRetraction N₀) m =
-        (chartEquiv R x N).1 m - (chartEquiv R x N₀).1 m := by
-      simpa only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+        (chartEquiv R x N).val m - (chartEquiv R x N₀).val m := by
+      simpa only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         LinearEquiv.symm_apply_apply] using hret
     simp [hcomp]
   right_inv ψ := by
     ext n
-    have hn : (chartEquiv R x N₀).1 (n : M) = 0 := by
-      rw [← LinearMap.mem_ker, ker_chartEquiv_apply]; exact n.2
+    have hn : (chartEquiv R x N₀).val (n : M) = 0 := by
+      rw [← LinearMap.mem_ker, ker_chartEquiv_apply]; exact n.property
     simp [hn]
 
 /-- Pointwise evaluation of `Module.Grassmannian.chartEquivHomQuotient`. -/
-theorem chartEquivHomQuotient_apply (N₀ N : chart R x) (n : N₀.1.toSubmodule) :
-    chartEquivHomQuotient N₀ N n = chartQuotEquiv N₀ ((chartEquiv R x N).1 (n : M)) := rfl
+theorem chartEquivHomQuotient_apply (N₀ N : chart R x) (n : N₀.val.toSubmodule) :
+    chartEquivHomQuotient N₀ N n = chartQuotEquiv N₀ ((chartEquiv R x N).val (n : M)) := rfl
 
 /-- `Module.Grassmannian.chartEquivHomQuotient` maps the chosen base point $N_0 \in U_x$ to $0$. -/
 @[simp, grind =]
 theorem chartEquivHomQuotient_self (N₀ : chart R x) :
     chartEquivHomQuotient N₀ N₀ = 0 := by
   ext n
-  have hn : (chartEquiv R x N₀).1 (n : M) = 0 := by
-    rw [← LinearMap.mem_ker, ker_chartEquiv_apply]; exact n.2
+  have hn : (chartEquiv R x N₀).val (n : M) = 0 := by
+    rw [← LinearMap.mem_ker, ker_chartEquiv_apply]; exact n.property
   simp [chartEquivHomQuotient_apply, hn]
 
 /-- The inverse of `Module.Grassmannian.chartEquivHomQuotient` maps $0$ back to $N_0$. -/
@@ -936,9 +944,9 @@ theorem chartEquivHomQuotient_symm_zero (N₀ : chart R x) :
 /-- Underlying submodule of `(chartEquivHomQuotient N₀).symm ψ`. -/
 @[simp]
 theorem toSubmodule_chartEquivHomQuotient_symm_apply (N₀ : chart R x)
-    (ψ : N₀.1.toSubmodule →ₗ[R] M ⧸ N₀.1.toSubmodule) :
-    ((chartEquivHomQuotient N₀).symm ψ).1.toSubmodule =
-      LinearMap.ker ((chartEquiv R x N₀).1 +
+    (ψ : N₀.val.toSubmodule →ₗ[R] M ⧸ N₀.val.toSubmodule) :
+    ((chartEquivHomQuotient N₀).symm ψ).val.toSubmodule =
+      LinearMap.ker ((chartEquiv R x N₀).val +
         (chartQuotEquiv N₀).symm.toLinearMap ∘ₗ ψ ∘ₗ chartBaseRetraction N₀) :=
   toSubmodule_chartEquiv_symm_apply x _
 

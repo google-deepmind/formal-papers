@@ -32,6 +32,11 @@ before the complex Hilbert space `H : Type u`.
 * `UnitAddTorus.exists_eLpNorm_vectorTrigPoly_intervalFamily_le`: uniform $L^p(\mathbb{T}^1)$ bound
   for the $\ell^2$ square-function of arbitrary finite families of interval Fourier projections of
   vector-valued trigonometric polynomials.
+
+## References
+
+* Moritz Moeller, *Gelfand and sampling numbers of weighted Wiener spaces*, arXiv:2611.12558
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,8 +101,10 @@ private lemma star_toLp_mihlinTrunc1D {m : EuclideanSpace ℝ (Fin 1) → ℂ}
   apply Lp.ext
   filter_upwards [Lp.coeFn_star ((mihlinTrunc1D hm n).toLp ∞
       (volume : Measure (EuclideanSpace ℝ (Fin 1)))),
-    (mihlinTrunc1D hm n).coeFn_toLp ∞ (volume : Measure (EuclideanSpace ℝ (Fin 1))),
-    (mihlinTrunc1D hm' n).coeFn_toLp ∞ (volume : Measure (EuclideanSpace ℝ (Fin 1)))]
+    (mihlinTrunc1D hm n).coeFn_toLp (p := ∞) (by simp)
+      (volume : Measure (EuclideanSpace ℝ (Fin 1))),
+    (mihlinTrunc1D hm' n).coeFn_toLp (p := ∞) (by simp)
+      (volume : Measure (EuclideanSpace ℝ (Fin 1)))]
     with ξ h₁ h₂ h₃
   rw [h₁, Pi.star_apply, h₂, h₃, mihlinTrunc1D_apply, mihlinTrunc1D_apply]
   simp [Complex.real_smul]
@@ -109,7 +116,7 @@ private lemma exists_setIntegral_norm_fourierInv_mihlinTrunc1D_sub_sub_le :
         ∫ x in {x | 2 * ‖h‖ < ‖x‖},
           ‖𝓕⁻ (mihlinTrunc1D hm n) (x - h) - 𝓕⁻ (mihlinTrunc1D hm n) x‖ ≤ B := by
   have hN : Module.finrank ℝ (EuclideanSpace ℝ (Fin 1)) < 2 * 1 := by simp
-  obtain ⟨C₀, hC₀, hpiece⟩ := mihlinBump1D.exists_norm_iteratedFDeriv_littlewoodPaleyPiece_le 1
+  obtain ⟨C₀, hC₀, hpiece⟩ := mihlinBump1D.exists_norm_iteratedFDeriv_littlewoodPaley_smul_le 1
   obtain ⟨C, hC, hK⟩ := SchwartzMap.exists_setIntegral_norm_fourierInv_sum_sub_sub_le (H := ℂ)
     (stdOrthonormalBasis ℝ (EuclideanSpace ℝ (Fin 1))) hN
   refine ⟨C * C₀, mul_nonneg hC hC₀, fun hm hmA n h ↦ ?_⟩
@@ -122,7 +129,8 @@ private lemma exists_setIntegral_norm_fourierInv_mihlinTrunc1D_sub_sub_le :
       SchwartzMap.iteratedLineDerivOp_eq_iteratedFDeriv]
     refine ((iteratedFDeriv ℝ k (mihlinBump1D.littlewoodPaleyPiece hm j :
         EuclideanSpace ℝ (Fin 1) → ℂ) ξ).le_opNorm _).trans ?_
-    simpa using hpiece hm zero_le_one hmA j k hk ξ
+    rw [ContDiffBump.coe_littlewoodPaleyPiece]
+    simpa using hpiece (hm.of_le (by simp)) zero_le_one hmA j k hk ξ
 
 private def mihlinKernel1D {H : Type*} [NormedAddCommGroup H] [NormedSpace ℂ H]
     (σ : 𝓢(EuclideanSpace ℝ (Fin 1), ℂ)) (x y : EuclideanSpace ℝ (Fin 1)) : H →L[ℝ] H :=
@@ -390,8 +398,10 @@ theorem exists_eLpNorm_fourierMultiplierCLM1D_le_uniform.{u}
       atTop (𝓝 (Lp.fourierMultiplierCLM H m' f)) := by
     refine Lp.tendsto_fourierMultiplierCLM_apply (C := 1)
       (.of_forall (norm_toLp_mihlinTrunc1D_le hm hm0)) ?_ f
-    filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc1D hm n).coeFn_toLp ∞
-        (volume : Measure (EuclideanSpace ℝ (Fin 1))), hm', Measure.ae_ne volume 0]
+    filter_upwards [ae_all_iff.2 fun n ↦
+        (mihlinTrunc1D hm n).coeFn_toLp (p := ∞) (by simp)
+          (volume : Measure (EuclideanSpace ℝ (Fin 1))),
+      hm', Measure.ae_ne volume 0]
       with ξ h₁ h₂ h₃
     simp only [h₁, h₂]
     exact tendsto_mihlinTrunc1D hm h₃
@@ -678,7 +688,7 @@ private lemma norm_mFourier_smul_eq {H₀ : Type*} [NormedAddCommGroup H₀] [No
     (k : Fin 1 → ℤ) (x : UnitAddTorus (Fin 1)) (v : H₀) :
     ‖mFourier k x • v‖ = ‖v‖ := by
   rw [norm_smul, show ‖mFourier k x‖ =
-    1 by simp [mFourier, fourier_apply, Circle.norm_coe], one_mul]
+    1 by simp [mFourier, Circle.norm_coe], one_mul]
 
 private lemma piLp_sum_apply {H₀ : Type*} [NormedAddCommGroup H₀]
     {n : ℕ} {ι : Type*} (t : Finset ι)
@@ -700,27 +710,27 @@ private lemma vectorTrigPoly_lowerRay_family_le {H₀ : Type*} [NormedAddCommGro
     {α : Type*} (S : Finset α) (e : S ≃ Fin n) (m₀ : α → ℤ)
     (s : α → Finset (Fin 1 → ℤ)) (c : α → (Fin 1 → ℤ) → H₀) :
     eLpNorm (fun x : UnitAddTorus (Fin 1) ↦ WithLp.toLp 2 fun i : Fin n ↦
-        vectorTrigPoly ((s (e.symm i).1).filter fun k ↦ m₀ (e.symm i).1 ≤ k 0)
-          (c (e.symm i).1) x) p volume ≤
+        vectorTrigPoly ((s (e.symm i).val).filter fun k ↦ m₀ (e.symm i).val ≤ k 0)
+          (c (e.symm i).val) x) p volume ≤
       (C₀ : ℝ≥0∞) * eLpNorm (fun x : UnitAddTorus (Fin 1) ↦
         √(∑ j ∈ S, ‖vectorTrigPoly (s j) (c j) x‖ ^ 2)) p volume := by
   classical
-  let shift (i : Fin n) : Fin 1 → ℤ := fun _ ↦ 1 - m₀ (e.symm i).1
+  let shift (i : Fin n) : Fin 1 → ℤ := fun _ ↦ 1 - m₀ (e.symm i).val
   let sTot : Finset (Fin 1 → ℤ) :=
-    Finset.univ.biUnion fun i : Fin n ↦ (s (e.symm i).1).image (· + shift i)
+    Finset.univ.biUnion fun i : Fin n ↦ (s (e.symm i).val).image (· + shift i)
   let cTot : (Fin 1 → ℤ) → PiLp 2 (fun _ : Fin n ↦ H₀) := fun k' ↦ WithLp.toLp 2 fun i : Fin n ↦
-    if k' - shift i ∈ s (e.symm i).1 then c (e.symm i).1 (k' - shift i) else 0
+    if k' - shift i ∈ s (e.symm i).val then c (e.symm i).val (k' - shift i) else 0
   have hcoord_in (x : UnitAddTorus (Fin 1)) (i : Fin n) :
       (vectorTrigPoly sTot cTot x) i =
-        mFourier (shift i) x • vectorTrigPoly (s (e.symm i).1) (c (e.symm i).1) x := by
+        mFourier (shift i) x • vectorTrigPoly (s (e.symm i).val) (c (e.symm i).val) x := by
     simp only [vectorTrigPoly_apply]
     rw [Finset.smul_sum, piLp_sum_apply]
     simp only [PiLp.smul_apply]
-    have hsub : (s (e.symm i).1).image (· + shift i) ⊆ sTot :=
-      Finset.subset_biUnion_of_mem (fun j : Fin n ↦ (s (e.symm j).1).image (· + shift j))
+    have hsub : (s (e.symm i).val).image (· + shift i) ⊆ sTot :=
+      Finset.subset_biUnion_of_mem (fun j : Fin n ↦ (s (e.symm j).val).image (· + shift j))
         (Finset.mem_univ i)
     rw [← Finset.sum_subset hsub (fun k' _ hk' ↦ by
-      have hnot : k' - shift i ∉ s (e.symm i).1 := fun hmem ↦
+      have hnot : k' - shift i ∉ s (e.symm i).val := fun hmem ↦
         hk' (Finset.mem_image.2 ⟨k' - shift i, hmem, sub_add_cancel _ _⟩)
       simp [cTot, hnot])]
     rw [Finset.sum_image (fun a _ b _ h ↦ add_right_cancel h)]
@@ -732,7 +742,7 @@ private lemma vectorTrigPoly_lowerRay_family_le {H₀ : Type*} [NormedAddCommGro
           (if k' = 0 then (0 : ℂ) else heavisideSymbol1D (WithLp.toLp 2 fun j ↦ (k' j : ℝ))) •
             cTot k') x) i =
         mFourier (shift i) x • vectorTrigPoly
-          ((s (e.symm i).1).filter fun k ↦ m₀ (e.symm i).1 ≤ k 0) (c (e.symm i).1) x := by
+          ((s (e.symm i).val).filter fun k ↦ m₀ (e.symm i).val ≤ k 0) (c (e.symm i).val) x := by
     simp only [vectorTrigPoly_apply]
     rw [Finset.smul_sum, piLp_sum_apply]
     simp only [PiLp.smul_apply]
@@ -741,18 +751,18 @@ private lemma vectorTrigPoly_lowerRay_family_le {H₀ : Type*} [NormedAddCommGro
           if 0 < k' 0 then 1 else 0 := by
       by_cases hk' : k' = 0 <;> simp [hk', heavisideSymbol1D]
     simp_rw [hsym]
-    have hsub : (s (e.symm i).1).image (· + shift i) ⊆ sTot :=
-      Finset.subset_biUnion_of_mem (fun j : Fin n ↦ (s (e.symm j).1).image (· + shift j))
+    have hsub : (s (e.symm i).val).image (· + shift i) ⊆ sTot :=
+      Finset.subset_biUnion_of_mem (fun j : Fin n ↦ (s (e.symm j).val).image (· + shift j))
         (Finset.mem_univ i)
     rw [← Finset.sum_subset hsub (fun k' _ hk' ↦ by
-      have hnot : k' - shift i ∉ s (e.symm i).1 := fun hmem ↦
+      have hnot : k' - shift i ∉ s (e.symm i).val := fun hmem ↦
         hk' (Finset.mem_image.2 ⟨k' - shift i, hmem, sub_add_cancel _ _⟩)
       simp [cTot, hnot])]
     rw [Finset.sum_image (fun a _ b _ h ↦ add_right_cancel h), Finset.sum_filter]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hcond : 0 < k 0 + shift i 0 ↔ m₀ (e.symm i).1 ≤ k 0 := by
+    have hcond : 0 < k 0 + shift i 0 ↔ m₀ (e.symm i).val ≤ k 0 := by
       dsimp only [shift]; omega
-    by_cases hm0 : m₀ (e.symm i).1 ≤ k 0
+    by_cases hm0 : m₀ (e.symm i).val ≤ k 0
     · have hpos : 0 < k 0 + shift i 0 := hcond.2 hm0
       simp only [Pi.add_apply, hpos, ↓reduceIte, one_smul, cTot, add_sub_cancel_right, hk,
         mFourier_add, mul_comm (mFourier k x), smul_smul, hm0]
@@ -764,13 +774,13 @@ private lemma vectorTrigPoly_lowerRay_family_le {H₀ : Type*} [NormedAddCommGro
     congr 1
     simp_rw [hcoord_in, norm_mFourier_smul_eq]
     rw [← Finset.sum_coe_sort S]
-    exact Equiv.sum_comp e.symm (fun a : S ↦ ‖vectorTrigPoly (s a.1) (c a.1) x‖ ^ 2)
+    exact Equiv.sum_comp e.symm (fun a : S ↦ ‖vectorTrigPoly (s a.val) (c a.val) x‖ ^ 2)
   have hnorm_out (x : UnitAddTorus (Fin 1)) :
       ‖vectorTrigPoly sTot (fun k' ↦
           (if k' = 0 then 0 else heavisideSymbol1D (WithLp.toLp 2 fun j ↦ (k' j : ℝ))) •
             cTot k') x‖ =
         ‖WithLp.toLp 2 fun i : Fin n ↦ vectorTrigPoly
-          ((s (e.symm i).1).filter fun k ↦ m₀ (e.symm i).1 ≤ k 0) (c (e.symm i).1) x‖ := by
+          ((s (e.symm i).val).filter fun k ↦ m₀ (e.symm i).val ≤ k 0) (c (e.symm i).val) x‖ := by
     rw [PiLp.norm_eq_of_L2, PiLp.norm_eq_of_L2]
     congr 1
     exact Finset.sum_congr rfl fun i _ ↦ by rw [hcoord_out, norm_mFourier_smul_eq]
@@ -782,8 +792,8 @@ private lemma vectorTrigPoly_lowerRay_family_le {H₀ : Type*} [NormedAddCommGro
   simp_rw [hnorm_out, hnorm_in] at hmih
   have hmeas_lhs : AEStronglyMeasurable
       (fun x : UnitAddTorus (Fin 1) ↦ WithLp.toLp 2 fun i : Fin n ↦
-        vectorTrigPoly ((s (e.symm i).1).filter fun k ↦ m₀ (e.symm i).1 ≤ k 0)
-          (c (e.symm i).1) x) volume :=
+        vectorTrigPoly ((s (e.symm i).val).filter fun k ↦ m₀ (e.symm i).val ≤ k 0)
+          (c (e.symm i).val) x) volume :=
     ((PiLp.continuous_toLp 2 (fun _ : Fin n ↦ H₀)).comp
       (continuous_pi fun _ ↦ continuous_vectorTrigPoly _ _)).aestronglyMeasurable
   rwa [← eLpNorm_norm _ hmeas_lhs]
@@ -811,27 +821,28 @@ theorem exists_eLpNorm_vectorTrigPoly_intervalFamily_le.{u, v}
   let H := PiLp 2 (fun _ : Fin S.card ↦ H₀)
   let b' : α → ℤ := fun j ↦ max (a j - 1) (b j)
   let Fa : UnitAddTorus (Fin 1) → H := fun x ↦ WithLp.toLp 2 fun i : Fin S.card ↦
-    vectorTrigPoly ((s (e.symm i).1).filter fun k ↦ a (e.symm i).1 ≤ k 0) (c (e.symm i).1) x
+    vectorTrigPoly ((s (e.symm i).val).filter fun k ↦ a (e.symm i).val ≤ k 0) (c (e.symm i).val) x
   let Fb : UnitAddTorus (Fin 1) → H := fun x ↦ WithLp.toLp 2 fun i : Fin S.card ↦
-    vectorTrigPoly ((s (e.symm i).1).filter fun k ↦ b' (e.symm i).1 + 1 ≤ k 0) (c (e.symm i).1) x
+    vectorTrigPoly ((s (e.symm i).val).filter fun k ↦ b' (e.symm i).val + 1 ≤ k 0)
+      (c (e.symm i).val) x
   let Fab : UnitAddTorus (Fin 1) → H := fun x ↦ WithLp.toLp 2 fun i : Fin S.card ↦
-    vectorTrigPoly ((s (e.symm i).1).filter fun k ↦ a (e.symm i).1 ≤ k 0 ∧ k 0 ≤ b (e.symm i).1)
-      (c (e.symm i).1) x
+    vectorTrigPoly ((s (e.symm i).val).filter fun k ↦ a (e.symm i).val ≤ k 0 ∧
+      k 0 ≤ b (e.symm i).val) (c (e.symm i).val) x
   have hFab_eq : Fab = Fa - Fb := by
     ext x i
     simp only [Fab, Fa, Fb, Pi.sub_apply, PiLp.sub_apply, vectorTrigPoly_apply, Finset.sum_filter,
       ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases h1 : a (e.symm i).1 ≤ k 0 ∧ k 0 ≤ b (e.symm i).1
-    · have ha : a (e.symm i).1 ≤ k 0 := h1.1
-      have hle : k 0 ≤ b (e.symm i).1 := h1.2
-      have hnb : ¬ b' (e.symm i).1 + 1 ≤ k 0 := by dsimp [b']; omega
+    by_cases h1 : a (e.symm i).val ≤ k 0 ∧ k 0 ≤ b (e.symm i).val
+    · have ha : a (e.symm i).val ≤ k 0 := h1.1
+      have hle : k 0 ≤ b (e.symm i).val := h1.2
+      have hnb : ¬ b' (e.symm i).val + 1 ≤ k 0 := by dsimp [b']; omega
       simp [ha, hle, hnb]
-    · by_cases ha : a (e.symm i).1 ≤ k 0
-      · have hle : ¬ k 0 ≤ b (e.symm i).1 := fun h ↦ h1 ⟨ha, h⟩
-        have hb : b' (e.symm i).1 + 1 ≤ k 0 := by dsimp [b']; omega
+    · by_cases ha : a (e.symm i).val ≤ k 0
+      · have hle : ¬ k 0 ≤ b (e.symm i).val := fun h ↦ h1 ⟨ha, h⟩
+        have hb : b' (e.symm i).val + 1 ≤ k 0 := by dsimp [b']; omega
         simp [ha, hle, hb]
-      · have hnb : ¬ b' (e.symm i).1 + 1 ≤ k 0 := by dsimp [b']; omega
+      · have hnb : ¬ b' (e.symm i).val + 1 ≤ k 0 := by dsimp [b']; omega
         simp [ha, hnb]
   have hnorm_ab (x : UnitAddTorus (Fin 1)) :
       ‖Fab x‖ = √(∑ j ∈ S, ‖vectorTrigPoly
@@ -841,7 +852,8 @@ theorem exists_eLpNorm_vectorTrigPoly_intervalFamily_le.{u, v}
     congr 1
     rw [← Finset.sum_coe_sort S]
     exact Equiv.sum_comp e.symm (fun q : S ↦
-      ‖vectorTrigPoly ((s q.1).filter fun k ↦ a q.1 ≤ k 0 ∧ k 0 ≤ b q.1) (c q.1) x‖ ^ 2)
+      ‖vectorTrigPoly ((s q.val).filter fun k ↦ a q.val ≤ k 0 ∧ k 0 ≤ b q.val)
+        (c q.val) x‖ ^ 2)
   have hFa_bd := vectorTrigPoly_lowerRay_family_le (H₀ := H₀) (n := S.card)
     (fun {m} hm {A} hmA s₀ c₀ ↦ hC₀ hm hmA s₀ c₀) S e a s c
   have hFb_bd := vectorTrigPoly_lowerRay_family_le (H₀ := H₀) (n := S.card)

@@ -33,6 +33,12 @@ axioms, and separations against chordal, Berge perfect, and universal-vertex gra
 - `SimpleGraph.not_isChordal_wheelGraph_four`, `SimpleGraph.not_isDuallyChordal_cycleGraph_four`,
   `SimpleGraph.not_isPerfect_wheelGraph_five`,
   `SimpleGraph.isDuallyChordal_pathGraph_four_not_exists_isUniversal`
+
+## References
+
+* Bijo S. Anand, Manoj Changat, Mitre C. Dourado, Prasanth G. Narasimha-Shenoi, Sabeer S. Ramla,
+  *Partitions and covers in $Δ$ convexity*, arXiv:2501.16960 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -48,7 +54,7 @@ private lemma adj_of_mem_closedNeighborSet_ne {V : Type*} {G : SimpleGraph V} {x
   ((G.mem_closedNeighborSet x y).mp h).resolve_left hne
 
 private lemma mem_closedNeighborSet_induce_iff {V : Type*} {G : SimpleGraph V} {S : Set V}
-    {x y : S} : y ∈ (G.induce S).closedNeighborSet x ↔ y.1 ∈ G.closedNeighborSet x.1 := by
+    {x y : S} : y ∈ (G.induce S).closedNeighborSet x ↔ y.val ∈ G.closedNeighborSet x.val := by
   simp [mem_closedNeighborSet, Subtype.ext_iff]
 
 private lemma image_Ici_zero {α : Type*} {n : ℕ} (σ : Fin (n + 1) ≃ α) :
@@ -114,7 +120,7 @@ private lemma isMaxNeighbor_iff_of_image {α β : Type*} {K : SimpleGraph α} {L
 /-- Maximum neighbors in an induced subgraph `G.induce S` correspond to maximum neighbors in `G`
 relative to `Subtype.val '' T`. -/
 theorem isMaxNeighbor_induce_iff {S : Set V} {T : Set S} {u m : S} :
-    (G.induce S).IsMaxNeighbor T u m ↔ G.IsMaxNeighbor (Subtype.val '' T) u.1 m.1 := by
+    (G.induce S).IsMaxNeighbor T u m ↔ G.IsMaxNeighbor (Subtype.val '' T) u.val m.val := by
   refine (isMaxNeighbor_iff_of_image Subtype.val_injective (fun x ↦ ?_) u m).symm
   ext y
   exact ⟨fun ⟨z, ⟨hzT, hzx⟩, hzy⟩ ↦
@@ -123,7 +129,7 @@ theorem isMaxNeighbor_induce_iff {S : Set V} {T : Set S} {u m : S} :
       ⟨z, ⟨hzT, mem_closedNeighborSet_induce_iff.mpr (hzy.symm ▸ hzx)⟩, hzy⟩⟩
 
 theorem isMaxNeighbor_induce_univ_iff {S : Set V} {u m : S} :
-    (G.induce S).IsMaxNeighbor Set.univ u m ↔ G.IsMaxNeighbor S u.1 m.1 := by
+    (G.induce S).IsMaxNeighbor Set.univ u m ↔ G.IsMaxNeighbor S u.val m.val := by
   rw [isMaxNeighbor_induce_iff, Set.image_univ, Subtype.range_coe]
 
 /-- Graph isomorphisms preserve and reflect maximum neighbors. -/
@@ -166,7 +172,7 @@ theorem IsMaxNeighborhoodOrdering.induce_compl_zero {n : ℕ} {σ : Fin (n + 1) 
   classical
   let τ : Fin n ≃ ({σ 0}ᶜ : Set V) :=
     { toFun := fun j ↦ ⟨σ j.succ, fun h ↦ Fin.succ_ne_zero j (σ.injective h)⟩
-      invFun := fun x ↦ (σ.symm x.1).pred (fun h ↦ x.2 (by simpa using congrArg σ h))
+      invFun := fun x ↦ (σ.symm x.val).pred (fun h ↦ x.property (by simpa using congrArg σ h))
       left_inv := fun j ↦ by simp
       right_inv := fun x ↦ by ext; simp }
   refine ⟨τ, fun i ↦ ?_⟩
@@ -276,17 +282,17 @@ theorem isDuallyChordal_wheelGraph (n : ℕ) : (wheelGraph n).IsDuallyChordal :=
 private noncomputable def consComplEquiv {v : V} {n : ℕ}
     (τ : Fin n ≃ ({v}ᶜ : Set V)) : Fin (n + 1) ≃ V := by
   classical
-  exact { toFun := Fin.cases v (fun j ↦ (τ j).1)
+  exact { toFun := Fin.cases v (fun j ↦ (τ j).val)
           invFun := fun x ↦ if hx : x = v then 0 else (τ.symm ⟨x, hx⟩).succ
           left_inv := fun i ↦ Fin.cases (by simp)
-            (fun j ↦ by have hj : (τ j).1 ≠ v := (τ j).2; simp [hj]) i
+            (fun j ↦ by have hj : (τ j).val ≠ v := (τ j).property; simp [hj]) i
           right_inv := fun x ↦ by by_cases hx : x = v <;> simp [hx] }
 
 private lemma consComplEquiv_zero {v : V} {n : ℕ} (τ : Fin n ≃ ({v}ᶜ : Set V)) :
     consComplEquiv τ 0 = v := rfl
 
 private lemma consComplEquiv_succ {v : V} {n : ℕ} (τ : Fin n ≃ ({v}ᶜ : Set V)) (j : Fin n) :
-    consComplEquiv τ j.succ = (τ j).1 := rfl
+    consComplEquiv τ j.succ = (τ j).val := rfl
 
 private lemma isMaxNeighbor_consComplEquiv_succ {v : V} {n : ℕ} {τ : Fin n ≃ ({v}ᶜ : Set V)}
     (hτ : (G.induce ({v}ᶜ)).IsMaxNeighborhoodOrdering τ) (j : Fin n) :
@@ -421,23 +427,23 @@ private lemma connected_induce_parentGraph {W : Type*} (r₀ : W) (f : W → ℕ
     (hclosed : ∀ z ∈ S, z ≠ r → z ≠ r₀ ∧ p z ∈ S) :
     ((parentGraph r₀ f p hfp).induce S).Connected := by
   let T := parentGraph r₀ f p hfp
-  have hreach : ∀ k : ℕ, ∀ z : S, f z.1 ≤ k → (T.induce S).Reachable z ⟨r, hr⟩ := by
+  have hreach : ∀ k : ℕ, ∀ z : S, f z.val ≤ k → (T.induce S).Reachable z ⟨r, hr⟩ := by
     intro k; induction k with
     | zero =>
       intro z hz
-      by_cases hzr : z.1 = r
+      by_cases hzr : z.val = r
       · have hzr' : z = ⟨r, hr⟩ := Subtype.ext hzr; rw [hzr']
-      · obtain ⟨hz0, _⟩ := hclosed z.1 z.2 hzr; have hlt := hfp z.1 hz0; omega
+      · obtain ⟨hz0, _⟩ := hclosed z.val z.property hzr; have hlt := hfp z.val hz0; omega
     | succ k ih =>
       intro z hz
-      by_cases hzr : z.1 = r
+      by_cases hzr : z.val = r
       · have hzr' : z = ⟨r, hr⟩ := Subtype.ext hzr; rw [hzr']
-      · obtain ⟨hz0, hpS⟩ := hclosed z.1 z.2 hzr
-        have hadj : (T.induce S).Adj z ⟨p z.1, hpS⟩ := Or.inl ⟨hz0, rfl⟩
-        have hlt : f (⟨p z.1, hpS⟩ : S).1 < f z.1 := hfp z.1 hz0
-        exact hadj.reachable.trans (ih ⟨p z.1, hpS⟩ (by omega))
+      · obtain ⟨hz0, hpS⟩ := hclosed z.val z.property hzr
+        have hadj : (T.induce S).Adj z ⟨p z.val, hpS⟩ := Or.inl ⟨hz0, rfl⟩
+        have hlt : f (⟨p z.val, hpS⟩ : S).val < f z.val := hfp z.val hz0
+        exact hadj.reachable.trans (ih ⟨p z.val, hpS⟩ (by omega))
   have : Nonempty S := ⟨⟨r, hr⟩⟩
-  exact ⟨fun a b ↦ (hreach (f a.1) a le_rfl).trans (hreach (f b.1) b le_rfl).symm⟩
+  exact ⟨fun a b ↦ (hreach (f a.val) a le_rfl).trans (hreach (f b.val) b le_rfl).symm⟩
 
 private lemma mem_support_and_treeParent_of_sector {W : Type*} {T : SimpleGraph W}
     (hT : T.IsTree) {o z x y : W} (w : T.Walk x y)
@@ -480,7 +486,7 @@ private lemma exists_min_parent_closed_of_induce_connected {W : Type*} {T : Simp
   have hmem := (mem_support_and_treeParent_of_sector hT (w_S.map emb.toHom)
     (hT.self_mem_sector o z) hr_not_sec).2
   rw [Walk.support_map] at hmem; rcases List.mem_map.mp hmem with ⟨x, _, hval⟩
-  exact ⟨hzo, hval ▸ x.2⟩
+  exact ⟨hzo, hval ▸ x.property⟩
 
 private lemma exists_star_spanning_tree {W : Type*} {H : SimpleGraph W} (hconn : H.Connected)
     {v₀ : W} (hv₀ : H.IsMaxNeighbor Set.univ v₀ v₀) :
@@ -558,8 +564,8 @@ private lemma exists_spanning_tree_of_mno :
           | cons hadj _ ih => exact (hstep hadj).trans ih
         have : Nonempty U := ⟨u₀'⟩
         refine ⟨fun x y ↦ ?_⟩
-        obtain ⟨w⟩ := hconn.preconnected x.1 y.1
-        simpa [ret, show x.1 ≠ v₀ from x.2, show y.1 ≠ v₀ from y.2] using hwalk w
+        obtain ⟨w⟩ := hconn.preconnected x.val y.val
+        simpa [ret, show x.val ≠ v₀ from x.property, show y.val ≠ v₀ from y.property] using hwalk w
       obtain ⟨τ, hτ⟩ := hσ.induce_compl_zero
       obtain ⟨T', hT'le, hT'tree, hT'closed⟩ :=
         exists_spanning_tree_of_mno (k + 1) (H.induce U) τ hU_conn hτ
@@ -567,18 +573,18 @@ private lemma exists_spanning_tree_of_mno :
       let par : W → W := fun z ↦
         if hz : z = v₀ then u₀
         else if z ∈ H.closedNeighborSet v₀ ∧
-            (hT'tree.treeParent u₀' ⟨z, hz⟩).1 ∉ H.closedNeighborSet v₀ then u₀
-        else (hT'tree.treeParent u₀' ⟨z, hz⟩).1
-      have hrnk : ∀ x : U, rnk x.1 = T'.vertexLength u₀' x := fun x ↦ by
+            (hT'tree.treeParent u₀' ⟨z, hz⟩).val ∉ H.closedNeighborSet v₀ then u₀
+        else (hT'tree.treeParent u₀' ⟨z, hz⟩).val
+      have hrnk : ∀ x : U, rnk x.val = T'.vertexLength u₀' x := fun x ↦ by
         dsimp only [rnk]; split
-        · next h => exact False.elim (x.2 h)
+        · next h => exact False.elim (x.property h)
         · rfl
-      have hpar_U : ∀ x : U, par x.1 =
-          if x.1 ∈ H.closedNeighborSet v₀ ∧
-              (hT'tree.treeParent u₀' x).1 ∉ H.closedNeighborSet v₀ then u₀
-          else (hT'tree.treeParent u₀' x).1 := fun x ↦ by
+      have hpar_U : ∀ x : U, par x.val =
+          if x.val ∈ H.closedNeighborSet v₀ ∧
+              (hT'tree.treeParent u₀' x).val ∉ H.closedNeighborSet v₀ then u₀
+          else (hT'tree.treeParent u₀' x).val := fun x ↦ by
         dsimp only [par]; split
-        · next h => exact False.elim (x.2 h)
+        · next h => exact False.elim (x.property h)
         · rfl
       have hf0 : ∀ z, rnk z = 0 ↔ z = u₀ := fun z ↦ by
         by_cases hz : z = v₀
@@ -667,7 +673,7 @@ private lemma uniquePath_support_subset_of_induce_connected {T : SimpleGraph V} 
   have heq : p = hT.uniquePath x y := hT.uniquePath_eq_of_isPath (hp_S.map emb.injective)
   intro z hz
   have hz' : z ∈ (p_S.map emb.toHom).support := by change z ∈ p.support; rw [heq]; exact hz
-  rw [Walk.support_map] at hz'; rcases List.mem_map.mp hz' with ⟨w, _, rfl⟩; exact w.2
+  rw [Walk.support_map] at hz'; rcases List.mem_map.mp hz' with ⟨w, _, rfl⟩; exact w.property
 
 private lemma exists_crossing_edge_of_preconnected {W : Type*} {K : SimpleGraph W}
     (hpre : K.Preconnected) {R : Set W} {x y : W} (hx : x ∈ R) (hy : y ∉ R) :
@@ -716,34 +722,35 @@ theorem IsDuallyChordal.exists_adj_mem_notMem_of_isVertexConnected_two
     exact ⟨hwH, hru.trans (Adj.reachable (G := G.induce H) (u := ⟨u, hu⟩) (v := ⟨w, hwH⟩) huw)⟩
   have hGH₀_conn : (G.induce H₀).Connected := by
     have : Nonempty H₀ := ⟨⟨x₀, hx₀₀⟩⟩
-    have hlift : ∀ {a b : H}, (G.induce H).Walk a b → ∀ ha₀ : a.1 ∈ H₀,
-        ∃ hb₀ : b.1 ∈ H₀, (G.induce H₀).Reachable ⟨a.1, ha₀⟩ ⟨b.1, hb₀⟩ := by
+    have hlift : ∀ {a b : H}, (G.induce H).Walk a b → ∀ ha₀ : a.val ∈ H₀,
+        ∃ hb₀ : b.val ∈ H₀, (G.induce H₀).Reachable ⟨a.val, ha₀⟩ ⟨b.val, hb₀⟩ := by
       intro a b p; induction p with
       | nil => exact fun ha₀ ↦ ⟨ha₀, Reachable.refl _⟩
       | @cons u v _ hadj _ ih =>
-        intro hu₀; have hv₀ : v.1 ∈ H₀ := ⟨v.2, hu₀.2.trans (Adj.reachable hadj)⟩
+        intro hu₀; have hv₀ : v.val ∈ H₀ := ⟨v.property, hu₀.2.trans (Adj.reachable hadj)⟩
         obtain ⟨hc₀, hrc⟩ := ih hv₀
         exact ⟨hc₀,
-          (Adj.reachable (G := G.induce H₀) (u := ⟨u.1, hu₀⟩) (v := ⟨v.1, hv₀⟩) hadj).trans hrc⟩
+          (Adj.reachable (G := G.induce H₀) (u := ⟨u.val, hu₀⟩) (v := ⟨v.val, hv₀⟩) hadj).trans hrc⟩
     exact ⟨fun ⟨_, _, ⟨wa⟩⟩ ⟨_, _, ⟨wb⟩⟩ ↦ (hlift wa hx₀₀).2.symm.trans (hlift wb hx₀₀).2⟩
   obtain ⟨T, hTle, hTtree, hTclosed⟩ :=
     hG.exists_isTree_le_closedNeighborSet_connected (h2.connected (by decide))
   have hTH₀_conn : (T.induce H₀).Connected := by
     have hstep : ∀ {u v : H₀}, (G.induce H₀).Adj u v → (T.induce H₀).Reachable u v := by
       intro u v huv
-      have hsub : ∀ z ∈ (hTtree.uniquePath u.1 v.1).support, z ∈ H₀ := fun z hz ↦ by
-        have hzu := uniquePath_support_subset_of_induce_connected hTtree (hTclosed u.1)
-          (G.self_mem_closedNeighborSet u.1) ((G.mem_closedNeighborSet u.1 v.1).mpr (Or.inr huv))
+      have hsub : ∀ z ∈ (hTtree.uniquePath u.val v.val).support, z ∈ H₀ := fun z hz ↦ by
+        have hzu := uniquePath_support_subset_of_induce_connected hTtree (hTclosed u.val)
+          (G.self_mem_closedNeighborSet u.val) ((G.mem_closedNeighborSet u.val v.val).mpr
+              (Or.inr huv))
           z hz
-        have hzv := uniquePath_support_subset_of_induce_connected hTtree (hTclosed v.1)
-          ((G.mem_closedNeighborSet v.1 u.1).mpr (Or.inr huv.symm))
-          (G.self_mem_closedNeighborSet v.1) z hz
-        rcases (G.mem_closedNeighborSet u.1 z).mp hzu with rfl | h_uz
-        · exact u.2
-        · rcases (G.mem_closedNeighborSet v.1 z).mp hzv with rfl | h_vz
-          · exact v.2
-          · exact hH₀_closed u.2 v.2 huv h_uz h_vz
-      exact reachable_induce_of_support_subset (hTtree.uniquePath u.1 v.1) hsub
+        have hzv := uniquePath_support_subset_of_induce_connected hTtree (hTclosed v.val)
+          ((G.mem_closedNeighborSet v.val u.val).mpr (Or.inr huv.symm))
+          (G.self_mem_closedNeighborSet v.val) z hz
+        rcases (G.mem_closedNeighborSet u.val z).mp hzu with rfl | h_uz
+        · exact u.property
+        · rcases (G.mem_closedNeighborSet v.val z).mp hzv with rfl | h_vz
+          · exact v.property
+          · exact hH₀_closed u.property v.property huv h_uz h_vz
+      exact reachable_induce_of_support_subset (hTtree.uniquePath u.val v.val) hsub
     have hwalkG : ∀ {u v : H₀}, (G.induce H₀).Walk u v → (T.induce H₀).Reachable u v := by
       intro u v w; induction w with
       | nil => exact Reachable.refl _
@@ -754,7 +761,7 @@ theorem IsDuallyChordal.exists_adj_mem_notMem_of_isVertexConnected_two
   obtain ⟨a, haH₀, b, hbH₀, habT⟩ :=
     exists_crossing_edge_of_preconnected hTtree.connected.preconnected hx₀₀ hz_out
   let U : Set V := {a}ᶜ
-  let R : Set U := {u : U | ∃ c : V, hTtree.IsChild a a c ∧ c ∈ H₀ ∧ u.1 ∈ hTtree.sector a c}
+  let R : Set U := {u : U | ∃ c : V, hTtree.IsChild a a c ∧ c ∈ H₀ ∧ u.val ∈ hTtree.sector a c}
   have mem_R_of_mem_H₀ : ∀ {y : V} (hyH₀ : y ∈ H₀) (hya : y ≠ a), (⟨y, hya⟩ : U) ∈ R := by
     intro y hyH₀ hya
     obtain ⟨c, ⟨hc_child, h_in_sec⟩, _⟩ := (hTtree.mem_sector_ne_iff_existsUnique_child).mp
@@ -780,26 +787,27 @@ theorem IsDuallyChordal.exists_adj_mem_notMem_of_isVertexConnected_two
   obtain ⟨p, ⟨c_p, hc_p_child, hc_p_H₀, hp_sec⟩, q, hq_not_R, hpq_adj⟩ :=
     exists_crossing_edge_of_preconnected hU_pre (mem_R_of_mem_H₀ hh_other_H₀ hh_other_ne) hb_not_R
   obtain ⟨hcp_supp, ha_supp⟩ := mem_support_and_treeParent_of_sector hTtree
-    (hTtree.uniquePath p.1 q.1) hp_sec (fun hsec ↦ hq_not_R ⟨c_p, hc_p_child, hc_p_H₀, hsec⟩)
+    (hTtree.uniquePath p.val q.val) hp_sec (fun hsec ↦ hq_not_R ⟨c_p, hc_p_child, hc_p_H₀, hsec⟩)
   rw [hTtree.isAncestor_treeParent_of_isChild hc_p_child] at ha_supp
-  have hpq_G : G.Adj p.1 q.1 := hpq_adj
-  have ha_Np := uniquePath_support_subset_of_induce_connected hTtree (hTclosed p.1)
-    (G.self_mem_closedNeighborSet p.1) ((G.mem_closedNeighborSet p.1 q.1).mpr (Or.inr hpq_G))
+  have hpq_G : G.Adj p.val q.val := hpq_adj
+  have ha_Np := uniquePath_support_subset_of_induce_connected hTtree (hTclosed p.val)
+    (G.self_mem_closedNeighborSet p.val) ((G.mem_closedNeighborSet p.val q.val).mpr (Or.inr hpq_G))
     a ha_supp
-  have hcp_Np := uniquePath_support_subset_of_induce_connected hTtree (hTclosed p.1)
-    (G.self_mem_closedNeighborSet p.1) ((G.mem_closedNeighborSet p.1 q.1).mpr (Or.inr hpq_G))
+  have hcp_Np := uniquePath_support_subset_of_induce_connected hTtree (hTclosed p.val)
+    (G.self_mem_closedNeighborSet p.val) ((G.mem_closedNeighborSet p.val q.val).mpr (Or.inr hpq_G))
     c_p hcp_supp
-  have ha_Nq := uniquePath_support_subset_of_induce_connected hTtree (hTclosed q.1)
-    ((G.mem_closedNeighborSet q.1 p.1).mpr (Or.inr hpq_G.symm)) (G.self_mem_closedNeighborSet q.1)
+  have ha_Nq := uniquePath_support_subset_of_induce_connected hTtree (hTclosed q.val)
+    ((G.mem_closedNeighborSet q.val p.val).mpr (Or.inr hpq_G.symm))
+        (G.self_mem_closedNeighborSet q.val)
     a ha_supp
-  have hap_G : G.Adj a p.1 :=
-    (adj_of_mem_closedNeighborSet_ne ha_Np (fun h : a = p.1 ↦ p.2 h.symm)).symm
-  have haq_G : G.Adj a q.1 :=
-    (adj_of_mem_closedNeighborSet_ne ha_Nq (fun h : a = q.1 ↦ q.2 h.symm)).symm
-  by_cases hpH₀ : p.1 ∈ H₀
-  · exact (fun hqH₀ : q.1 ∈ H₀ ↦ hq_not_R (mem_R_of_mem_H₀ hqH₀ q.2))
+  have hap_G : G.Adj a p.val :=
+    (adj_of_mem_closedNeighborSet_ne ha_Np (fun h : a = p.val ↦ p.property h.symm)).symm
+  have haq_G : G.Adj a q.val :=
+    (adj_of_mem_closedNeighborSet_ne ha_Nq (fun h : a = q.val ↦ q.property h.symm)).symm
+  by_cases hpH₀ : p.val ∈ H₀
+  · exact (fun hqH₀ : q.val ∈ H₀ ↦ hq_not_R (mem_R_of_mem_H₀ hqH₀ q.property))
       (hH₀_closed haH₀ hpH₀ hap_G haq_G hpq_G)
-  · have hcp_p_G : G.Adj c_p p.1 :=
+  · have hcp_p_G : G.Adj c_p p.val :=
       (adj_of_mem_closedNeighborSet_ne hcp_Np (fun h ↦ hpH₀ (h ▸ hc_p_H₀))).symm
     exact hpH₀ (hH₀_closed haH₀ hc_p_H₀ (hTle hc_p_child.adj) hap_G hcp_p_G)
 

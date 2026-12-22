@@ -51,6 +51,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   New York, 1987, ISBN 978-0-387-75952-4, doi:10.1007/978-0-387-75953-1.
 * H. A. David and H. N. Nagaraja, *Order Statistics*, 3rd ed., Wiley, 2003,
   ISBN 978-0-471-38926-2, doi:10.1002/0471722162.
+* Tommaso Lando, Mohammed Es-Salih Benjrada, *A new class of tests for convex-ordered families
+  based on expected order statistics*, arXiv:2501.14075 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -133,10 +136,11 @@ private lemma cdf_map_orderStatistic_zero_neg_scale (μ : Measure ℝ) [IsProbab
     (TauCeti.measurable_orderStatistic 0).neg
   rw [hfun, ← Measure.map_map (by fun_prop : Measurable fun z : ℝ ↦ (z - b) / a) hmeas_neg,
     map_neg_orderStatistic_zero μ n, cdf_map_sub_div_of_pos _ ha b x]
-  simpa [Fintype.card_fin] using cdf_max_iid
+  exact (cdf_max_iid
     (iIndepFun_pi (μ := fun _ : Fin (n + 1) ↦ μ.map Neg.neg) (X := fun _ ↦ id)
       fun _ ↦ aemeasurable_id)
-    (fun i ↦ (measurePreserving_eval (fun _ : Fin (n + 1) ↦ μ.map Neg.neg) i).hasLaw) (b + a * x)
+    (fun i ↦ (measurePreserving_eval (fun _ : Fin (n + 1) ↦ μ.map Neg.neg) i).hasLaw)
+    (b + a * x)).trans (by simp)
 
 private lemma cdf_frechetMeasure_neg {β : ℝ} (hβ : 0 < β) (y : ℝ) :
     cdf ((frechetMeasure β).map Neg.neg) y = 1 - cdf (frechetMeasure β) (-y) := by
@@ -376,11 +380,12 @@ private lemma eventually_neg_of_tendsto_blockMin_frechetMeasure {μ : Measure �
         ProbabilityMeasure ℝ)) atTop (𝓝 νP) := by
     refine (ProbabilityMeasure.tendsto_iff_forall_continuousAt_tendsto_cdf (l := atTop)
       (μ := νP)).mpr fun x _ ↦ ?_
-    have hM_cdf (n : ℕ) (y : ℝ) : cdf (M n) y = cdf (μ.map Neg.neg) y ^ (n + 1) := by
-      simpa [M, Fintype.card_fin] using cdf_max_iid
+    have hM_cdf (n : ℕ) (y : ℝ) : cdf (M n) y = cdf (μ.map Neg.neg) y ^ (n + 1) :=
+      (cdf_max_iid
         (iIndepFun_pi (μ := fun _ : Fin (n + 1) ↦ μ.map Neg.neg) (X := fun _ ↦ id)
           fun _ ↦ aemeasurable_id)
-        (fun i ↦ (measurePreserving_eval (fun _ : Fin (n + 1) ↦ μ.map Neg.neg) i).hasLaw) y
+        (fun i ↦ (measurePreserving_eval (fun _ : Fin (n + 1) ↦ μ.map Neg.neg) i).hasLaw)
+        y).trans (by simp)
     have hlim_succ : Tendsto (fun k ↦ cdf (μ.map Neg.neg)
         (-d (φ k + 1) + (-c (φ k + 1)) * x) ^ (φ k + 2))
         atTop (𝓝 (cdf (frechetMeasure β) x)) :=

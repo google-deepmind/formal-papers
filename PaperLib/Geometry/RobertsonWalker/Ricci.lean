@@ -2,7 +2,12 @@ module
 
 public import PaperLib.Geometry.PseudoRiemannian.Soliton
 public import PaperLib.Geometry.RobertsonWalker.Spacetime
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -56,6 +61,12 @@ $m = 3$, $c = 1$).
   `TauCeti.Manifold.ricciTensor_flatDeSitterMetric_three_one`,
   `TauCeti.Manifold.scalarCurvature_flatDeSitterMetric_three_one`,
   `TauCeti.Manifold.divVec_grwUnitTimeField_flatDeSitterMetric_three_one`.
+
+## References
+
+* Krishnendu De, Young Jin Suh, Uday Chand De, *Characterizations of Perfect fluid spacetimes
+  obeying $f(\mathcal{R})$-gravity equipped with different gradient solitons*, arXiv:2202.03254
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,7 +195,7 @@ variable {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
   {F : Type*} [TopologicalSpace F] [ChartedSpace HF F]
 
 private def openRealScalarLinearEquiv (U : Opens ℝ) (t : U) : TangentSpace 𝓘(ℝ, ℝ) t ≃ₗ[ℝ] ℝ where
-  toFun u := NormedSpace.fromTangentSpace t.1 (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t u)
+  toFun u := NormedSpace.fromTangentSpace t.val (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t u)
   map_add' u v := by rw [map_add, map_add]
   map_smul' r u := by rw [map_smul, map_smul]; rfl
   invFun r := r • openRealUnitField U t
@@ -229,7 +240,7 @@ private lemma grwPseudoOrthonormalBasis_inr (U : Opens ℝ) (f : U → ℝ) (hf_
 private lemma symm_horizontal_eq_smul_grwUnitTimeField (U : Opens ℝ) (p : U × F)
     (u₁ : TangentSpace 𝓘(ℝ, ℝ) p.1) :
     (tangentSpaceProdEquiv p).symm (u₁, 0) =
-      NormedSpace.fromTangentSpace p.1.1
+      NormedSpace.fromTangentSpace p.1.val
         (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 u₁) • grwUnitTimeField (JF := JF) U F p := by
   apply (tangentSpaceProdEquiv p).injective
   rw [ContinuousLinearEquiv.apply_symm_apply, map_smul, tangentSpaceProdEquiv_grwUnitTimeField,
@@ -355,7 +366,7 @@ theorem leviCivitaConnection_grwWarpedMetric_prodVectorField
   rw [grwWarpedMetric_def, warpedNondegenerateMetric_apply, warpedNondegenerateMetric_apply,
     e.apply_symm_apply]
   have hunit_pair : negTimeMetric U p.1 (openRealUnitField U p.1) (e (Z p)).1 =
-      -NormedSpace.fromTangentSpace p.1.1
+      -NormedSpace.fromTangentSpace p.1.val
         (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (e (Z p)).1) := by
     rw [negTimeMetric_apply, fromTangentSpace_openRealUnitField, one_mul]
   have hdiv (a b : ℝ) : f p.1 ^ 2 * (a / f p.1 * b) = f p.1 * a * b := by
@@ -676,8 +687,8 @@ private lemma curvatureTensor_grwWarpedMetric_vertical_horizontal_horizontal
     (grwWarpedMetric U f hf hf_pos gF).leviCivitaConnection.curvatureTensor p
         ((tangentSpaceProdEquiv p).symm (0, w₂)) ((tangentSpaceProdEquiv p).symm (u₁, 0))
         ((tangentSpaceProdEquiv p).symm (v₁, 0)) =
-      -(NormedSpace.fromTangentSpace p.1.1 (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 u₁) *
-          NormedSpace.fromTangentSpace p.1.1 (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 v₁) *
+      -(NormedSpace.fromTangentSpace p.1.val (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 u₁) *
+          NormedSpace.fromTangentSpace p.1.val (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 v₁) *
           (timeDeriv U (timeDeriv U f) p.1 / f p.1)) •
         (tangentSpaceProdEquiv p).symm (0, w₂) := by
   obtain ⟨W, hW, rfl⟩ := exists_contMDiff_section_eq JF EF ∞ w₂
@@ -741,8 +752,8 @@ theorem ricciTensor_grwWarpedMetric_horizontal (p : U × F) (u₁ v₁ : Tangent
     (grwWarpedMetric U f hf hf_pos gF).leviCivitaConnection.ricciTensor p
         ((tangentSpaceProdEquiv p).symm (u₁, 0)) ((tangentSpaceProdEquiv p).symm (v₁, 0)) =
       -(Module.finrank ℝ EF : ℝ) * (timeDeriv U (timeDeriv U f) p.1 / f p.1) *
-        (NormedSpace.fromTangentSpace p.1.1 (tangentSpaceOpenEquiv p.1 u₁) *
-          NormedSpace.fromTangentSpace p.1.1 (tangentSpaceOpenEquiv p.1 v₁)) := by
+        (NormedSpace.fromTangentSpace p.1.val (tangentSpaceOpenEquiv p.1 u₁) *
+          NormedSpace.fromTangentSpace p.1.val (tangentSpaceOpenEquiv p.1 v₁)) := by
   have hf₀ : f p.1 ≠ 0 := (hf_pos p.1).ne'
   obtain ⟨bF, hbF⟩ := exists_orthonormal_basis_gF gF p.2
   rw [ricciTensor_grwWarpedMetric_eq_sum_orthonormal U f hf hf_pos gF p bF hbF,
@@ -753,8 +764,8 @@ theorem ricciTensor_grwWarpedMetric_horizontal (p : U × F) (u₁ v₁ : Tangent
           ((tangentSpaceProdEquiv p).symm (0, (f p.1)⁻¹ • bF i))
           ((tangentSpaceProdEquiv p).symm (u₁, 0)) ((tangentSpaceProdEquiv p).symm (v₁, 0)))
         ((tangentSpaceProdEquiv p).symm (0, (f p.1)⁻¹ • bF i)) =
-      -(NormedSpace.fromTangentSpace p.1.1 (tangentSpaceOpenEquiv p.1 u₁) *
-        NormedSpace.fromTangentSpace p.1.1 (tangentSpaceOpenEquiv p.1 v₁) *
+      -(NormedSpace.fromTangentSpace p.1.val (tangentSpaceOpenEquiv p.1 u₁) *
+        NormedSpace.fromTangentSpace p.1.val (tangentSpaceOpenEquiv p.1 v₁) *
         (timeDeriv U (timeDeriv U f) p.1 / f p.1)) := by
     rw [curvatureTensor_grwWarpedMetric_vertical_horizontal_horizontal, map_smul, smul_apply,
       smul_eq_mul, grwWarpedMetric_apply, ContinuousLinearEquiv.apply_symm_apply]
@@ -866,9 +877,9 @@ theorem ricciTensor_grwWarpedMetric_vertical (p : U × F) (u₂ v₂ : TangentSp
 theorem ricciTensor_grwWarpedMetric (p : U × F) (u v : TangentSpace (𝓘(ℝ, ℝ).prod JF) p) :
     (grwWarpedMetric U f hf hf_pos gF).leviCivitaConnection.ricciTensor p u v =
       -(Module.finrank ℝ EF : ℝ) * (timeDeriv U (timeDeriv U f) p.1 / f p.1) *
-          (NormedSpace.fromTangentSpace p.1.1
+          (NormedSpace.fromTangentSpace p.1.val
               (tangentSpaceOpenEquiv p.1 (tangentSpaceProdEquiv p u).1) *
-            NormedSpace.fromTangentSpace p.1.1
+            NormedSpace.fromTangentSpace p.1.val
               (tangentSpaceOpenEquiv p.1 (tangentSpaceProdEquiv p v).1)) +
         gF.toNondegenerateMetric.leviCivitaConnection.ricciTensor p.2
           (tangentSpaceProdEquiv p u).2 (tangentSpaceProdEquiv p v).2 +
@@ -986,25 +997,26 @@ section FlatDeSitter
 
 /-- Smoothness of the exponential warping function `t ↦ Real.exp (c * t.1)` on `U : Opens ℝ`. -/
 theorem contMDiff_exp_warping (U : Opens ℝ) (c : ℝ) :
-    ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ (fun t : U ↦ Real.exp (c * t.1)) :=
-  ((contDiff_const.mul contDiff_id).exp.contMDiff).comp contMDiff_subtype_val
+    ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ (fun t : U ↦ Real.exp (c * t.val)) :=
+  ((contDiff_const.mul contDiff_id).exp.contMDiff).comp contMDiff_subtypeVal
 
 private lemma timeDeriv_exp_warping (U : Opens ℝ) (c : ℝ) :
-    timeDeriv U (fun t : U ↦ Real.exp (c * t.1)) = fun t : U ↦ c * Real.exp (c * t.1) := by
+    timeDeriv U (fun t : U ↦ Real.exp (c * t.val)) = fun t : U ↦ c * Real.exp (c * t.val) := by
   funext t
-  have hcomp : (fun r : U ↦ Real.exp (c * r.1)) = (fun s : ℝ ↦ Real.exp (c * s)) ∘ Subtype.val :=
+  have hcomp : (fun r : U ↦ Real.exp (c * r.val)) = (fun s : ℝ ↦ Real.exp (c * s)) ∘ Subtype.val :=
     rfl
-  have hd : HasDerivAt (fun s : ℝ ↦ Real.exp (c * s)) (c * Real.exp (c * t.1)) t.1 := by
-    simpa [mul_comm] using ((hasDerivAt_id' t.1).const_mul c).exp
+  have hd : HasDerivAt (fun s : ℝ ↦ Real.exp (c * s)) (c * Real.exp (c * t.val)) t.val := by
+    simpa [mul_comm] using ((hasDerivAt_id' t.val).const_mul c).exp
   rw [hcomp, timeDeriv_comp_subtypeVal U hd.differentiableAt, hd.deriv]
 
 private lemma timeDeriv_timeDeriv_exp_warping (U : Opens ℝ) (c : ℝ) (t : U) :
-    timeDeriv U (timeDeriv U (fun r : U ↦ Real.exp (c * r.1))) t = c ^ 2 * Real.exp (c * t.1) := by
+    timeDeriv U (timeDeriv U (fun r : U ↦ Real.exp (c * r.val))) t =
+        c ^ 2 * Real.exp (c * t.val) := by
   rw [timeDeriv_exp_warping]
-  have hcomp : (fun r : U ↦ c * Real.exp (c * r.1)) =
+  have hcomp : (fun r : U ↦ c * Real.exp (c * r.val)) =
       (fun s : ℝ ↦ c * Real.exp (c * s)) ∘ Subtype.val := rfl
-  have hd : HasDerivAt (fun s : ℝ ↦ c * Real.exp (c * s)) (c ^ 2 * Real.exp (c * t.1)) t.1 := by
-    convert (((hasDerivAt_id' t.1).const_mul c).exp).const_mul c using 1; ring
+  have hd : HasDerivAt (fun s : ℝ ↦ c * Real.exp (c * s)) (c ^ 2 * Real.exp (c * t.val)) t.val := by
+    convert (((hasDerivAt_id' t.val).const_mul c).exp).const_mul c using 1; ring
   rw [hcomp, timeDeriv_comp_subtypeVal U hd.differentiableAt, hd.deriv]
 
 private lemma inner_euclidean_ofLE (m : ℕ) (y : EuclideanSpace ℝ (Fin m))
@@ -1017,21 +1029,21 @@ private lemma inner_euclidean_ofLE (m : ℕ) (y : EuclideanSpace ℝ (Fin m))
 `(⊤ : Opens ℝ) × EuclideanSpace ℝ (Fin m)`:
 $\overline{\mathrm{Ric}}_p(u, v) = m c^2\,\bar{g}_p(u, v)$. -/
 theorem ricciTensor_grwWarpedMetric_exp_euclidean (m : ℕ) (c : ℝ)
-    (hf : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ (fun t : (⊤ : Opens ℝ) ↦ Real.exp (c * t.1)))
-    (hf_pos : ∀ t : (⊤ : Opens ℝ), 0 < Real.exp (c * t.1))
+    (hf : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ (fun t : (⊤ : Opens ℝ) ↦ Real.exp (c * t.val)))
+    (hf_pos : ∀ t : (⊤ : Opens ℝ), 0 < Real.exp (c * t.val))
     (p : ↥(⊤ : Opens ℝ) × EuclideanSpace ℝ (Fin m))
     (u v : TangentSpace (𝓘(ℝ, ℝ).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin m))) p) :
-    (grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.1)) hf hf_pos
+    (grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.val)) hf hf_pos
         ((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin m))).ofLE le_top)
       |>.leviCivitaConnection).ricciTensor p u v =
       (m : ℝ) * c ^ 2 *
-        grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.1)) hf hf_pos
+        grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.val)) hf hf_pos
           ((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin m))).ofLE le_top) p u v := by
   let gE := (riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin m))).ofLE (m := ∞) le_top
   have hricE : gE.toNondegenerateMetric.leviCivitaConnection.ricciTensor p.2 = 0 := by
     rw [ricciTensor_toNondegenerateMetric_eq_of_inner_eq gE (inner_euclidean_ofLE m) p.2]
     exact ricciTensor_leviCivitaConnection_model_space p.2
-  have hexp_ne : Real.exp (c * p.1.1) ≠ 0 := (Real.exp_pos _).ne'
+  have hexp_ne : Real.exp (c * p.1.val) ≠ 0 := (Real.exp_pos _).ne'
   rw [ricciTensor_grwWarpedMetric, grwWarpedMetric_apply, hricE,
     timeDeriv_timeDeriv_exp_warping, timeDeriv_exp_warping, finrank_euclideanSpace_fin]
   simp only [LinearMap.zero_apply]; field_simp [hexp_ne]; ring
@@ -1039,12 +1051,12 @@ theorem ricciTensor_grwWarpedMetric_exp_euclidean (m : ℕ) (c : ℝ)
 /-- **Constant scalar curvature of the flat-fiber exponential de Sitter GRW metric** on
 `(⊤ : Opens ℝ) × EuclideanSpace ℝ (Fin m)`: $\overline{\mathcal{R}}(p) = m (m + 1) c^2$. -/
 theorem scalarCurvature_grwWarpedMetric_exp_euclidean (m : ℕ) (c : ℝ)
-    (hf : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ (fun t : (⊤ : Opens ℝ) ↦ Real.exp (c * t.1)))
-    (hf_pos : ∀ t : (⊤ : Opens ℝ), 0 < Real.exp (c * t.1))
+    (hf : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ (fun t : (⊤ : Opens ℝ) ↦ Real.exp (c * t.val)))
+    (hf_pos : ∀ t : (⊤ : Opens ℝ), 0 < Real.exp (c * t.val))
     (p : ↥(⊤ : Opens ℝ) × EuclideanSpace ℝ (Fin m)) :
-    (grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.1)) hf hf_pos
+    (grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.val)) hf hf_pos
         ((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin m))).ofLE le_top)).scalarCurvature
-      (grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.1)) hf hf_pos
+      (grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.val)) hf hf_pos
         ((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin m))).ofLE le_top)
         |>.leviCivitaConnection) p =
       (m : ℝ) * ((m : ℝ) + 1) * c ^ 2 := by
@@ -1053,7 +1065,7 @@ theorem scalarCurvature_grwWarpedMetric_exp_euclidean (m : ℕ) (c : ℝ)
       gE.toNondegenerateMetric.leviCivitaConnection p.2 = 0 := by
     rw [scalarCurvature_toNondegenerateMetric_eq_of_inner_eq gE (inner_euclidean_ofLE m) p.2]
     exact scalarCurvature_leviCivitaConnection_model_space p.2
-  have hexp_ne : Real.exp (c * p.1.1) ≠ 0 := (Real.exp_pos _).ne'
+  have hexp_ne : Real.exp (c * p.1.val) ≠ 0 := (Real.exp_pos _).ne'
   rw [scalarCurvature_grwWarpedMetric, hscalE, timeDeriv_timeDeriv_exp_warping,
     timeDeriv_exp_warping, finrank_euclideanSpace_fin]
   field_simp [hexp_ne]; ring
@@ -1062,16 +1074,16 @@ theorem scalarCurvature_grwWarpedMetric_exp_euclidean (m : ℕ) (c : ℝ)
 metric** on `(⊤ : Opens ℝ) × EuclideanSpace ℝ (Fin m)`:
 $\mathrm{div}_{\bar{\nabla}}(\partial_t)(p) = m c$. -/
 theorem divVec_grwUnitTimeField_exp_euclidean (m : ℕ) (c : ℝ)
-    (hf : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ (fun t : (⊤ : Opens ℝ) ↦ Real.exp (c * t.1)))
-    (hf_pos : ∀ t : (⊤ : Opens ℝ), 0 < Real.exp (c * t.1))
+    (hf : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ (fun t : (⊤ : Opens ℝ) ↦ Real.exp (c * t.val)))
+    (hf_pos : ∀ t : (⊤ : Opens ℝ), 0 < Real.exp (c * t.val))
     (p : ↥(⊤ : Opens ℝ) × EuclideanSpace ℝ (Fin m)) :
     divVec
-        (grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.1)) hf hf_pos
+        (grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.val)) hf hf_pos
           ((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin m))).ofLE le_top)
           |>.leviCivitaConnection)
         (grwUnitTimeField (JF := 𝓘(ℝ, EuclideanSpace ℝ (Fin m)))
           (⊤ : Opens ℝ) (EuclideanSpace ℝ (Fin m))) p = (m : ℝ) * c := by
-  have hexp_ne : Real.exp (c * p.1.1) ≠ 0 := (Real.exp_pos _).ne'
+  have hexp_ne : Real.exp (c * p.1.val) ≠ 0 := (Real.exp_pos _).ne'
   rw [divVec_grwUnitTimeField, timeDeriv_exp_warping, finrank_euclideanSpace_fin]
   field_simp [hexp_ne]
 
@@ -1082,15 +1094,15 @@ def flatDeSitterMetric (m : ℕ) (c : ℝ) :
     ContMDiffNondegenerateMetric
       (I := 𝓘(ℝ, ℝ).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin m)))
       (M := ↥(⊤ : Opens ℝ) × EuclideanSpace ℝ (Fin m)) :=
-  grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.1))
-    (contMDiff_exp_warping (⊤ : Opens ℝ) c) (fun t ↦ Real.exp_pos (c * t.1))
+  grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.val))
+    (contMDiff_exp_warping (⊤ : Opens ℝ) c) (fun t ↦ Real.exp_pos (c * t.val))
     ((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin m))).ofLE le_top)
 
 /-- Propositional unfolding of `flatDeSitterMetric`. -/
 lemma flatDeSitterMetric_def (m : ℕ) (c : ℝ) :
     flatDeSitterMetric m c =
-      grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.1))
-        (contMDiff_exp_warping (⊤ : Opens ℝ) c) (fun t ↦ Real.exp_pos (c * t.1))
+      grwWarpedMetric (⊤ : Opens ℝ) (fun t ↦ Real.exp (c * t.val))
+        (contMDiff_exp_warping (⊤ : Opens ℝ) c) (fun t ↦ Real.exp_pos (c * t.val))
         ((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin m))).ofLE le_top) := by rfl
 
 /-- Pointwise evaluation of `flatDeSitterMetric`. -/
@@ -1099,11 +1111,11 @@ lemma flatDeSitterMetric_apply (m : ℕ) (c : ℝ)
     (p : ↥(⊤ : Opens ℝ) × EuclideanSpace ℝ (Fin m))
     (u v : TangentSpace (𝓘(ℝ, ℝ).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin m))) p) :
     flatDeSitterMetric m c p u v =
-      -(NormedSpace.fromTangentSpace p.1.1
+      -(NormedSpace.fromTangentSpace p.1.val
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p u).1) *
-        NormedSpace.fromTangentSpace p.1.1
+        NormedSpace.fromTangentSpace p.1.val
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p v).1)) +
-        Real.exp (c * p.1.1) ^ 2 *
+        Real.exp (c * p.1.val) ^ 2 *
           inner ℝ (tangentSpaceProdEquiv p u).2 (tangentSpaceProdEquiv p v).2 := by
   rw [flatDeSitterMetric_def, grwWarpedMetric_apply, Bundle.ContMDiffRiemannianMetric.ofLE_inner]
   rfl

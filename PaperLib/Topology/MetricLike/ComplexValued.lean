@@ -70,6 +70,11 @@ Hosseini–Mohammadzadeh Karizaki) over arbitrary carriers `X : Type*`.
   `ComplexMetric.isBoundedSet_iff_bddAbove`, `ComplexMetric.diam_eq_of_le_of_forall_lt`,
   `ComplexMetric.phaseNormSumDist`, `ComplexMetric.iMaxNormDist`,
   `ComplexMetric.onePlusIMaxDist`.
+
+## References
+
+* A. Hosseini, M. Mohammadzadeh Karizaki, *On the complex valued metric-like spaces*,
+  arXiv:2209.06551 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1164,7 +1169,7 @@ $(0, 1]$. -/
 theorem isComplexPartialMetric_onePlusIMaxDist : IsComplexPartialMetric onePlusIMaxDist := by
   refine ⟨fun x y ↦ ?_, fun x y ↦ ?_, fun x y ↦ ?_, fun x y ↦ ?_, fun x y z ↦ ?_⟩
   · rw [le_iff]
-    have hnn : 0 ≤ max (x : ℝ) (y : ℝ) := _root_.le_trans x.2.1.le (le_max_left _ _)
+    have hnn : 0 ≤ max (x : ℝ) (y : ℝ) := _root_.le_trans x.property.1.le (le_max_left _ _)
     simpa [onePlusIMaxDist_apply] using hnn
   · constructor
     · intro h
@@ -1209,7 +1214,7 @@ theorem isWeaklyComplete_onePlusIMaxDist : IsWeaklyComplete onePlusIMaxDist := b
   have hconst : ∀ n : ℕ, ‖onePlusIMaxDist (seq n) one - onePlusIMaxDist one one‖ = 0 := by
     intro n
     simp only [onePlusIMaxDist_apply, one]
-    rw [max_eq_right (seq n).2.2, max_self, sub_self, norm_zero]
+    rw [max_eq_right (seq n).property.2, max_self, sub_self, norm_zero]
   simp_rw [hconst]
   exact tendsto_const_nhds
 
@@ -1238,7 +1243,7 @@ theorem not_isComplete_onePlusIMaxDist : ¬ IsComplexMetricLikeComplete onePlusI
     have h2 : 1 / ((p.2 : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) := one_div_le_one_div_of_le hN_pos hp2
     have hmax : max (seq p.1 : ℝ) (seq p.2 : ℝ) ≤ 1 / ((N : ℝ) + 1) := max_le h1 h2
     have hmax_nn : 0 ≤ max (seq p.1 : ℝ) (seq p.2 : ℝ) :=
-      _root_.le_trans (seq p.1).2.1.le (le_max_left _ _)
+      _root_.le_trans (seq p.1).property.1.le (le_max_left _ _)
     have hnorm : ‖onePlusIMaxDist (seq p.1) (seq p.2)‖ ≤ Real.sqrt 2 * (1 / ((N : ℝ) + 1)) := by
       rw [onePlusIMaxDist_apply, norm_mul, Complex.norm_real, Real.norm_eq_abs,
         abs_of_nonneg hmax_nn]
@@ -1266,7 +1271,7 @@ theorem not_isComplete_onePlusIMaxDist : ¬ IsComplexMetricLikeComplete onePlusI
   simp only [onePlusIMaxDist_apply, max_self, Complex.mul_re, Complex.add_re, Complex.one_re,
     Complex.I_re, add_zero, Complex.ofReal_re, one_mul, Complex.add_im, Complex.one_im,
     Complex.I_im, zero_add, Complex.ofReal_im, mul_zero, sub_zero, Complex.zero_re] at hre
-  linarith [l.2.1]
+  linarith [l.property.1]
 
 end Witnesses
 

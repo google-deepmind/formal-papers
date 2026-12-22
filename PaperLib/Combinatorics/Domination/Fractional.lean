@@ -56,6 +56,11 @@ and concrete witnesses.
   `SimpleGraph.exists_not_isFracDomination_nontrivial`,
   `SimpleGraph.exists_isFracPacking_nontrivial`,
   `SimpleGraph.exists_not_isFracPacking_nontrivial`.
+
+## References
+
+* Glenn G. Chappell, John Gimbel, Chris Hartman, *Approximations of the domination number of a
+  graph*, arXiv:1701.05961 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

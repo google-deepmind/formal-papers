@@ -92,6 +92,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   New York, 1988.
 - R. G. Jeroslow, "Trivial integer programs unsolvable by branch-and-bound", *Mathematical
   Programming* 6 (1974), 105–109.
+* Santanu S. Dey, Prachi Shah, *Lower bound on size of branch-and-bound trees for solving
+  lot-sizing problem*, arXiv:2112.03965 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -460,9 +462,9 @@ theorem card_le_leafCount_of_solvesMILP {T : SplitBranchTree n} {P : Set (n → 
   classical
   -- Step 1: Select for each `u ∈ S` an index of a leaf region containing `u`.
   have hex : ∀ u : {x // x ∈ S}, ∃ idx : Fin (T.leafRegions P).length,
-      u.1 ∈ (T.leafRegions P)[idx] := by
+      u.val ∈ (T.leafRegions P)[idx] := by
     intro u
-    have hu_union := inter_mixedIntPoints_subset_iUnion_leafRegions hT.1 P (hS_sub u.2)
+    have hu_union := inter_mixedIntPoints_subset_iUnion_leafRegions hT.1 P (hS_sub u.property)
     simp only [Set.mem_iUnion, exists_prop] at hu_union
     obtain ⟨Q, hQ_mem, huQ⟩ := hu_union
     obtain ⟨idx, hidx_lt, hidx⟩ := List.mem_iff_getElem.mp hQ_mem
@@ -472,11 +474,11 @@ theorem card_le_leafCount_of_solvesMILP {T : SplitBranchTree n} {P : Set (n → 
   have hinj : Function.Injective f := by
     intro u v huv
     by_contra hne
-    have hne_val : u.1 ≠ v.1 := Subtype.coe_ne_coe.mpr hne
-    obtain ⟨m, hmP, hag, hlt⟩ := hmid u.1 u.2 v.1 v.2 hne_val
+    have hne_val : u.val ≠ v.val := Subtype.coe_ne_coe.mpr hne
+    obtain ⟨m, hmP, hag, hlt⟩ := hmid u.val u.property v.val v.property hne_val
     have hQ_mem : (T.leafRegions P)[f u] ∈ T.leafRegions P := List.getElem_mem _
-    have huQ : u.1 ∈ (T.leafRegions P)[f u] := hf u
-    have hvQ : v.1 ∈ (T.leafRegions P)[f u] := by simpa [huv] using hf v
+    have huQ : u.val ∈ (T.leafRegions P)[f u] := hf u
+    have hvQ : v.val ∈ (T.leafRegions P)[f u] := by simpa [huv] using hf v
     have hmQ : m ∈ (T.leafRegions P)[f u] :=
       mem_of_midpoint_agreeOn_of_mem_leafRegions hT.1 hQ_mem huQ hvQ hmP hag
     exact not_lt_of_ge (hT.2 _ hQ_mem m hmQ) hlt

@@ -58,7 +58,8 @@ private lemma kUp_sound {h : ℝ} (hh : 0 < h) {T2 wHi : ℕ} (hT2 : 0 < T2)
     (hwHi : 2 * Real.pi / h ≤ (wHi : ℝ)) {ρ : zetaZeroSupport}
     (hγ : (T2 : ℝ) / 2 < |(ρ : ℂ).im|) :
     ‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖ ≤ (kUp T2 wHi : ℝ) / (kScale : ℝ) := by
-  have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+  have hρ := Set.mem_Ioo.mp (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+    (mem_zetaZeroSupport_iff.mp ρ.property))
   have hT2pos : (0 : ℝ) < (T2 : ℝ) := by exact_mod_cast hT2
   have hkSpos : (0 : ℝ) < (kScale : ℝ) := by dsimp [kScale]; norm_num
   have hk1 : ‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖ ≤
@@ -455,7 +456,9 @@ private lemma theta_ge_of_checkInterval {La10 Lb10 hNum target100 : ℕ} {Ts : L
       linarith
     have hbase := theta_ge_of_high_zeros hx hh0 hhx
     let f : zetaZeroSupport → ℝ := fun ρ ↦
-      (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+      ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ
+          (ρ : ℂ)).toNat : ℝ) *
+        x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
     have hf_nn : ∀ ρ, 0 ≤ f ρ := fun ρ ↦ by dsimp [f]; positivity
     have hf_sum : Summable f := summable_hannKernel_zero_term hx1 hh0
     set Tlast : ℕ := Ts.getD m' 2003
@@ -605,8 +608,9 @@ private lemma theta_ge_of_checkInterval {La10 Lb10 hNum target100 : ℕ} {Ts : L
       have hrew_sum : (∑ ρ ∈ zetaZeroFinsetAbs (Tlast : ℝ) \ zetaZeroFinsetAbs (4005 / 2),
             L / x * f ρ) =
           ∑ ρ ∈ zetaZeroFinsetAbs (gridPt Ts (m' + 1)) \ zetaZeroFinsetAbs (gridPt Ts 0),
-            (zetaZeroMult ρ : ℝ) * (L * x ^ ((ρ : ℂ).re - 1) *
-              (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) := by
+            ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ
+                (ρ : ℂ)).toNat : ℝ) *
+              (L * x ^ ((ρ : ℂ).re - 1) * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) := by
         refine Finset.sum_congr (by rw [hTlast_eq]; rfl) fun ρ _ ↦ ?_
         dsimp [f]
         have hxsub : x ^ ((ρ : ℂ).re - 1) = x ^ (ρ : ℂ).re / x := by
@@ -617,8 +621,9 @@ private lemma theta_ge_of_checkInterval {La10 Lb10 hNum target100 : ℕ} {Ts : L
       let wM : ℕ → ℝ := fun k ↦ (M k : ℝ) / (kScale : ℝ)
       have hshells : (∑ k ∈ Finset.range (m' + 1),
             ∑ ρ ∈ zetaZeroFinsetAbs (gridPt Ts (k + 1)) \ zetaZeroFinsetAbs (gridPt Ts k),
-              (zetaZeroMult ρ : ℝ) * (L * x ^ ((ρ : ℂ).re - 1) *
-                (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖))) ≤
+              ((MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ
+                  (ρ : ℂ)).toNat : ℝ) *
+                (L * x ^ ((ρ : ℂ).re - 1) * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖))) ≤
           2 * ∑ k ∈ Finset.range (m' + 1), (a (k + 1) - a k) * wM k := by
         rw [Finset.mul_sum]
         refine Finset.sum_le_sum fun k hk ↦ ?_

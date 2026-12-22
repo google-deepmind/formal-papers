@@ -49,6 +49,12 @@ built on `Affine.Simplex.edgewiseSubsimplex`, `Affine.Simplex.closedSimplex`, an
 - `Affine.Simplex.edgewiseSubsimplex_closedSimplex_one`,
   `Affine.Simplex.edgewiseSubdivisionFinset_one`,
   `Affine.Simplex.stdEuclideanSimplex_two_edgewiseSubdivision_two`.
+
+## References
+
+* Ye-Chao Liu, Jannis Halbey, Sebastian Pokutta, Sébastien Designolle, *Unified Toolbox for
+  Multipartite Entanglement Certification*, arXiv:2507.17435 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

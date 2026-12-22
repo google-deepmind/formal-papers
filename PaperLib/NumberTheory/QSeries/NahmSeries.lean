@@ -36,6 +36,11 @@ $q$-series.
   symmetric $2 \times 2$ quadratic-form matrix, positive definiteness criterion
   $a_{11} > 0 \land a_{12}^2 < 4 a_{11} a_{22}$, and explicit $\mathbb{N} \times \mathbb{N}$
   double-sum formula.
+
+## References
+
+* Cetin Hakimoglu-Brown, *On a conjecture due to Kanade related to Nahm sums*, arXiv:2603.00836
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

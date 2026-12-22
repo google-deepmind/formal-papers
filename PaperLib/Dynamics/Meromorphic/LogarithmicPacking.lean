@@ -41,6 +41,12 @@ to planar Hausdorff-dimension lower bounds:
 * `Dynamics.dimH_le_dimH_image_add_exp`
 * `Dynamics.koebe_quarter_concentric_bounds`
 * `Dynamics.exists_child_disks_of_logarithmicTract`
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -62,7 +68,7 @@ private lemma exp_norm_le_three_halves_on_ball {w : ℂ}
   rw [Complex.norm_exp]
   have hlt3 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
   have hpow : Real.exp (1 / 4 : ℝ) ^ 4 < (3 / 2 : ℝ) ^ 4 := by
-    rw [← Real.exp_nat_mul]
+    rw [← exp_natCast_mul]
     norm_num
     exact hlt3.trans (by norm_num)
   have h14 : Real.exp (1 / 4 : ℝ) < 3 / 2 := by
@@ -131,8 +137,10 @@ theorem biLipschitzOn_add_exp_closedBall (z_ref c : ℂ) :
     rw [← ENNReal.ofReal_coe_nnreal]; rfl
   refine ⟨K_lo, K_hi, inv_pos.mpr hL_lo_pos, ?_, ?_⟩
   · intro x y
-    have hxn : ‖(x : ℂ) - c‖ ≤ 1 / 8 := by simpa [Metric.mem_closedBall, dist_eq_norm] using x.2
-    have hyn : ‖(y : ℂ) - c‖ ≤ 1 / 8 := by simpa [Metric.mem_closedBall, dist_eq_norm] using y.2
+    have hxn : ‖(x : ℂ) - c‖ ≤ 1 / 8 := by
+        simpa [Metric.mem_closedBall, dist_eq_norm] using x.property
+    have hyn : ‖(y : ℂ) - c‖ ≤ 1 / 8 := by
+        simpa [Metric.mem_closedBall, dist_eq_norm] using y.property
     have hxy_le : ‖(x : ℂ) - (y : ℂ)‖ ≤ 1 / 4 := by
       have h := norm_add_le ((x : ℂ) - c) (c - (y : ℂ))
       rw [show (x : ℂ) - c + (c - (y : ℂ)) = (x : ℂ) - (y : ℂ) by ring,
@@ -231,14 +239,14 @@ theorem dimH_le_dimH_image_add_exp (z_ref : ℂ) (E : Set ℂ) :
   obtain ⟨K_lo, _, _, hanti, _⟩ := biLipschitzOn_add_exp_closedBall z_ref (c_grid q)
   have hanti_sub :
       AntilipschitzWith K_lo (fun x : ↥(E ∩ B_grid q) ↦ z_ref + Complex.exp (x : ℂ)) :=
-    fun x y ↦ hanti ⟨x.1, x.2.2⟩ ⟨y.1, y.2.2⟩
+    fun x y ↦ hanti ⟨x.val, x.property.2⟩ ⟨y.val, y.property.2⟩
   have hval_im : (Subtype.val : ↥(E ∩ B_grid q) → ℂ) '' Set.univ = E ∩ B_grid q := by
     ext w; simp
   have hdim_piece : dimH (E ∩ B_grid q) ≤
       dimH ((fun ζ : ℂ ↦ z_ref + Complex.exp ζ) '' (E ∩ B_grid q)) := by
     calc dimH (E ∩ B_grid q)
         = dimH ((Subtype.val : ↥(E ∩ B_grid q) → ℂ) '' Set.univ) := by rw [hval_im]
-      _ = dimH (Set.univ : Set ↥(E ∩ B_grid q)) := isometry_subtype_coe.dimH_image Set.univ
+      _ = dimH (Set.univ : Set ↥(E ∩ B_grid q)) := isometry_subtypeVal.dimH_image Set.univ
       _ ≤ dimH ((fun x : ↥(E ∩ B_grid q) ↦ z_ref + Complex.exp (x : ℂ)) '' Set.univ) :=
           hanti_sub.le_dimH_image Set.univ
       _ = dimH ((fun ζ : ℂ ↦ z_ref + Complex.exp ζ) '' (E ∩ B_grid q)) := by

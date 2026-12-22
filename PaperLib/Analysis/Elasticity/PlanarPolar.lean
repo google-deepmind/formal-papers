@@ -38,6 +38,11 @@ contraction identities.
 - `Elasticity.frobenius_inner_polarSymmMatrix2_applyMatrix_polarFourthOrder`,
   `Elasticity.hookeStoredEnergy_polarFourthOrder`: exact closed-form contraction `L₁ : T : L₂` and
   stored energy in polar parameters, plus non-vacuity and sharpness witnesses.
+
+## References
+
+* P. Vannucci, *Elastic bounds of the coupling tensor of anisotropic composite laminates: a
+  polar approach*, arXiv:2309.17312 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

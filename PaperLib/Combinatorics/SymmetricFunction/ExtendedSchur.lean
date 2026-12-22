@@ -39,6 +39,12 @@ Re-exports `PaperLib.Combinatorics.SymmetricFunction.ExtendedSchur.Laurent` and
   bialternant formula for `schurLaurent` via `antisymmetrizer`.
 - `TauCeti.evalLaurent_one_schurLaurent`: specialization of `schurLaurent` at `1` in terms of
   semistandard Young tableaux of the shifted partition.
+
+## References
+
+* Florian Aigner, Ilse Fischer, *The relation between alternating sign matrices and descending
+  plane partitions: $n+3$ pairs of equivalent statistics*, arXiv:2106.11568 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

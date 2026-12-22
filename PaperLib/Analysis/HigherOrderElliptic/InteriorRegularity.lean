@@ -32,6 +32,11 @@ standard Lean axioms on `EuclideanSpace ℝ (Fin N)`:
 * `HigherOrderElliptic.memComplexWkpLoc_succ_of_distributional`
 * `HigherOrderElliptic.memComplexWkpLoc_of_distributional_same_exp`
 * `HigherOrderElliptic.agmon_interior_lp_regularity_proof`
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -301,31 +306,31 @@ theorem memComplexWkpLoc_succ_of_distributional {N m k : ℕ} (hN : 1 ≤ N) (hm
   obtain ⟨w_Bρ, hw_Bρ⟩ := hu Bρ hBρ_cc
   let j : ℕ := 2 * m - 1 - k
   have hcomm_rep : ∀ (β : {β // β ∈ multiIndicesLe N (2 * m)})
-      (γ : {γ // γ ∈ (MultiIndex.iicFinset β.1).erase β.1}),
+      (γ : {γ // γ ∈ (MultiIndex.iicFinset β.val).erase β.val}),
       ∃ g : Lp ℂ r (volume : Measure (Euc N)), ∀ φ : 𝓓((⊤ : Opens (Euc N)), ℂ),
-        (- (-1 : ℂ) ^ m * (β.1.choose γ.1 : ℂ)) *
-          ∫ x, u x * (b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x *
-            coordMultiDeriv γ.1 (φ : Euc N → ℂ) x) =
+        (- (-1 : ℂ) ^ m * (β.val.choose γ.val : ℂ)) *
+          ∫ x, u x * (b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x *
+            coordMultiDeriv γ.val (φ : Euc N → ℂ) x) =
           ∫ x, (g : Euc N → ℂ) x *
-            coordMultiDeriv (splitMultiIndex γ.1 j).1 (φ : Euc N → ℂ) x := by
+            coordMultiDeriv (splitMultiIndex γ.val j).1 (φ : Euc N → ℂ) x := by
     intro β γ
-    have hβle : MultiIndex.degree β.1 ≤ 2 * m := mem_multiIndicesLe.1 β.2
-    have hγlt : MultiIndex.degree γ.1 < MultiIndex.degree β.1 :=
-      degree_lt_of_mem_erase_iicFinset γ.2
-    have hβpos : 0 < MultiIndex.degree β.1 := Nat.pos_of_ne_zero (by omega)
-    let δ : MultiIndex N := (splitMultiIndex γ.1 j).1
-    let γ₂ : MultiIndex N := (splitMultiIndex γ.1 j).2
+    have hβle : MultiIndex.degree β.val ≤ 2 * m := mem_multiIndicesLe.1 β.property
+    have hγlt : MultiIndex.degree γ.val < MultiIndex.degree β.val :=
+      degree_lt_of_mem_erase_iicFinset γ.property
+    have hβpos : 0 < MultiIndex.degree β.val := Nat.pos_of_ne_zero (by omega)
+    let δ : MultiIndex N := (splitMultiIndex γ.val j).1
+    let γ₂ : MultiIndex N := (splitMultiIndex γ.val j).2
     have hγ₂_k : MultiIndex.degree γ₂ ≤ k := by
-      have h1 := degree_splitMultiIndex_snd γ.1 j
+      have h1 := degree_splitMultiIndex_snd γ.val j
       dsimp only [γ₂, j] at h1 ⊢; omega
-    have hγ₂_β : MultiIndex.degree γ₂ ≤ MultiIndex.degree β.1 := by
-      have h1 := degree_splitMultiIndex_snd γ.1 j; dsimp only [γ₂] at h1 ⊢; omega
+    have hγ₂_β : MultiIndex.degree γ₂ ≤ MultiIndex.degree β.val := by
+      have h1 := degree_splitMultiIndex_snd γ.val j; dsimp only [γ₂] at h1 ⊢; omega
     let aFun : Euc N → ℂ := fun x ↦
-      b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x
+      b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x
     have ha_cd : ContDiffOn ℝ (MultiIndex.degree γ₂) aFun G :=
-      ((hb_cd β.1 hβpos hβle).of_le (by norm_cast)).mul
-        ((contDiff_coordMultiDeriv (Complex.ofRealCLM.contDiff.comp hχ_cd) (β.1 -
-          γ.1)).contDiffOn.of_le
+      ((hb_cd β.val hβpos hβle).of_le (by norm_cast)).mul
+        ((contDiff_coordMultiDeriv (Complex.ofRealCLM.contDiff.comp hχ_cd) (β.val -
+          γ.val)).contDiffOn.of_le
           (WithTop.coe_le_coe.2 le_top))
     have ha_ts_Bρ : tsupport aFun ⊆ (Bρ : Set (Euc N)) :=
       (tsupport_mul_subset_right).trans
@@ -341,43 +346,43 @@ theorem memComplexWkpLoc_succ_of_distributional {N m k : ℕ} (hN : 1 ≤ N) (hm
     have ha_global : ContDiff ℝ (MultiIndex.degree γ₂) aFun :=
       contDiff_of_contDiffOn_tsupport_subset ha_cd ha_ts_G
     have hterm_mem : ∀ σ : {σ // σ ∈ MultiIndex.iicFinset γ₂},
-        MemLp (fun x ↦ localWeakMultiDeriv σ.1
-          ((degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 σ.2)).trans hγ₂_k) hu x *
-          coordMultiDeriv (γ₂ - σ.1) aFun x) r volume := fun σ ↦ by
-      have hσle : σ.1 ≤ γ₂ := MultiIndex.mem_iicFinset_iff.1 σ.2
-      have hσdeg : MultiIndex.degree σ.1 ≤ MultiIndex.degree γ₂ := degree_le_of_le hσle
-      have hloc_mem : MemLp (localWeakMultiDeriv σ.1 (hσdeg.trans hγ₂_k) hu) r
+        MemLp (fun x ↦ localWeakMultiDeriv σ.val
+          ((degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 σ.property)).trans hγ₂_k) hu x *
+          coordMultiDeriv (γ₂ - σ.val) aFun x) r volume := fun σ ↦ by
+      have hσle : σ.val ≤ γ₂ := MultiIndex.mem_iicFinset_iff.1 σ.property
+      have hσdeg : MultiIndex.degree σ.val ≤ MultiIndex.degree γ₂ := degree_le_of_le hσle
+      have hloc_mem : MemLp (localWeakMultiDeriv σ.val (hσdeg.trans hγ₂_k) hu) r
           (volume.restrict (Bρ : Set (Euc N))) :=
-        (Lp.memLp (weakMultiDeriv σ.1 (hσdeg.trans hγ₂_k) w_Bρ)).ae_eq
-          (localWeakMultiDeriv_ae_eq σ.1 (hσdeg.trans hγ₂_k) hu hBρ_cc w_Bρ hw_Bρ).symm
-      have hd_cont : Continuous (coordMultiDeriv (γ₂ - σ.1) aFun) :=
-        (contDiff_iff_contDiffAt.2 fun x ↦ contDiffAt_coordMultiDeriv (k := 0) (γ₂ - σ.1)
+        (Lp.memLp (weakMultiDeriv σ.val (hσdeg.trans hγ₂_k) w_Bρ)).ae_eq
+          (localWeakMultiDeriv_ae_eq σ.val (hσdeg.trans hγ₂_k) hu hBρ_cc w_Bρ hw_Bρ).symm
+      have hd_cont : Continuous (coordMultiDeriv (γ₂ - σ.val) aFun) :=
+        (contDiff_iff_contDiffAt.2 fun x ↦ contDiffAt_coordMultiDeriv (k := 0) (γ₂ - σ.val)
           ha_global.contDiffAt (by rw [MultiIndex.degree_sub hσle]; omega)).continuous
-      have hd_supp : HasCompactSupport (coordMultiDeriv (γ₂ - σ.1) aFun) :=
+      have hd_supp : HasCompactSupport (coordMultiDeriv (γ₂ - σ.val) aFun) :=
         HasCompactSupport.of_support_subset_isCompact ha_supp.isCompact
-          ((subset_tsupport _).trans (tsupport_coordMultiDeriv_subset (γ₂ - σ.1) aFun))
-      have hd_ts : tsupport (coordMultiDeriv (γ₂ - σ.1) aFun) ⊆ (Bρ : Set (Euc N)) :=
-        (tsupport_coordMultiDeriv_subset (γ₂ - σ.1) aFun).trans ha_ts_Bρ
+          ((subset_tsupport _).trans (tsupport_coordMultiDeriv_subset (γ₂ - σ.val) aFun))
+      have hd_ts : tsupport (coordMultiDeriv (γ₂ - σ.val) aFun) ⊆ (Bρ : Set (Euc N)) :=
+        (tsupport_coordMultiDeriv_subset (γ₂ - σ.val) aFun).trans ha_ts_Bρ
       exact memLp_mul_cont_compactSupport_of_memLp_restrict hloc_mem hd_cont hd_supp hd_ts
     let g : Lp ℂ r (volume : Measure (Euc N)) :=
-      (- (-1 : ℂ) ^ m * (β.1.choose γ.1 : ℂ) * (-1 : ℂ) ^ MultiIndex.degree γ₂) •
+      (- (-1 : ℂ) ^ m * (β.val.choose γ.val : ℂ) * (-1 : ℂ) ^ MultiIndex.degree γ₂) •
         ∑ σ ∈ (MultiIndex.iicFinset γ₂).attach,
-          (γ₂.choose σ.1 : ℂ) • (hterm_mem σ).toLp _
+          (γ₂.choose σ.val : ℂ) • (hterm_mem σ).toLp _
     refine ⟨g, fun φ ↦ ?_⟩
     have hsplit_φ : ∀ x : Euc N,
-        coordMultiDeriv γ.1 (φ : Euc N → ℂ) x =
+        coordMultiDeriv γ.val (φ : Euc N → ℂ) x =
           coordMultiDeriv γ₂ (coordMultiDeriv δ (φ : Euc N → ℂ)) x := fun x ↦ by
       have hcd_φ : ContDiffAt ℝ (MultiIndex.degree γ₂ + MultiIndex.degree δ : ℕ)
           (φ : Euc N → ℂ) x :=
         φ.contDiff.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top)
       rw [← coordMultiDeriv_add_index γ₂ δ hcd_φ, add_comm γ₂ δ, splitMultiIndex_add]
-    have hrewrite : ∫ x, u x * (aFun x * coordMultiDeriv γ.1 (φ : Euc N → ℂ) x) =
+    have hrewrite : ∫ x, u x * (aFun x * coordMultiDeriv γ.val (φ : Euc N → ℂ) x) =
         ∫ x, u x * (aFun x * coordMultiDeriv γ₂ (coordMultiDeriv δ (φ : Euc N → ℂ)) x) :=
       integral_congr_ae (.of_forall fun x ↦ by dsimp only; rw [hsplit_φ x])
     have hibp := integral_localWeakMultiDeriv_mul_contDiffOn_leibniz hr_top hu γ₂ hγ₂_k ha_cd
       ha_supp ha_ts_G (contDiff_coordMultiDeriv φ.contDiff δ)
-    change (- (-1 : ℂ) ^ m * (β.1.choose γ.1 : ℂ)) *
-        ∫ x, u x * (aFun x * coordMultiDeriv γ.1 (φ : Euc N → ℂ) x) =
+    change (- (-1 : ℂ) ^ m * (β.val.choose γ.val : ℂ)) *
+        ∫ x, u x * (aFun x * coordMultiDeriv γ.val (φ : Euc N → ℂ) x) =
       ∫ x, (g : Euc N → ℂ) x * (coordMultiDerivTest δ φ : Euc N → ℂ) x
     rw [hrewrite, hibp]
     dsimp only [g]
@@ -393,8 +398,8 @@ theorem memComplexWkpLoc_succ_of_distributional {N m k : ℕ} (hN : 1 ≤ N) (hm
   let Gfun : MultiIndex N → Lp ℂ r (volume : Measure (Euc N)) := fun δ ↦
     (if δ = 0 then fCut + ((μ : ℂ) ^ (2 * m)) • v else 0) +
       ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-        ∑ γ ∈ ((MultiIndex.iicFinset β.1).erase β.1).attach,
-          if (splitMultiIndex γ.1 j).1 = δ then commG β γ else 0
+        ∑ γ ∈ ((MultiIndex.iicFinset β.val).erase β.val).attach,
+          if (splitMultiIndex γ.val j).1 = δ then commG β γ else 0
   have hv_pde : ∀ φ : 𝓓((⊤ : Opens (Euc N)), ℂ),
       ∫ x, (v : Euc N → ℂ) x *
           (((-1 : ℂ) ^ m * ∑ β ∈ multiIndicesLe N (2 * m),
@@ -469,39 +474,39 @@ theorem memComplexWkpLoc_succ_of_distributional {N m k : ℕ} (hN : 1 ≤ N) (hm
               b β x * coordMultiDeriv β (χφ : Euc N → ℂ) x) +
             (μ : ℂ) ^ (2 * m) * (((χ x : ℂ) * u x) * φ x)) +
           ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-            ∑ γ ∈ ((MultiIndex.iicFinset β.1).erase β.1).attach,
-              (- (-1 : ℂ) ^ m * (β.1.choose γ.1 : ℂ)) *
-                (u x * (b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x *
-                  coordMultiDeriv γ.1 (φ : Euc N → ℂ) x)) := fun x ↦ by
+            ∑ γ ∈ ((MultiIndex.iicFinset β.val).erase β.val).attach,
+              (- (-1 : ℂ) ^ m * (β.val.choose γ.val : ℂ)) *
+                (u x * (b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x *
+                  coordMultiDeriv γ.val (φ : Euc N → ℂ) x)) := fun x ↦ by
       have hsum_eq : ∑ β ∈ multiIndicesLe N (2 * m),
           ((χ x : ℂ) * u x) * ((-1 : ℂ) ^ m * (b β x * coordMultiDeriv β (φ : Euc N → ℂ) x)) =
           ∑ β ∈ multiIndicesLe N (2 * m),
             u x * ((-1 : ℂ) ^ m * (b β x * coordMultiDeriv β (χφ : Euc N → ℂ) x)) +
           ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-            ∑ γ ∈ ((MultiIndex.iicFinset β.1).erase β.1).attach,
-              (- (-1 : ℂ) ^ m * (β.1.choose γ.1 : ℂ)) *
-                (u x * (b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x *
-                  coordMultiDeriv γ.1 (φ : Euc N → ℂ) x)) := by
+            ∑ γ ∈ ((MultiIndex.iicFinset β.val).erase β.val).attach,
+              (- (-1 : ℂ) ^ m * (β.val.choose γ.val : ℂ)) *
+                (u x * (b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x *
+                  coordMultiDeriv γ.val (φ : Euc N → ℂ) x)) := by
         rw [← Finset.sum_attach (multiIndicesLe N (2 * m)),
           ← Finset.sum_attach (multiIndicesLe N (2 * m)), ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun β _ ↦ ?_
-        rw [Finset.sum_attach ((MultiIndex.iicFinset β.1).erase β.1) fun γ ↦
-          (- (-1 : ℂ) ^ m * (β.1.choose γ : ℂ)) *
-            (u x * (b β.1 x * coordMultiDeriv (β.1 - γ) (fun y ↦ (χ y : ℂ)) x *
+        rw [Finset.sum_attach ((MultiIndex.iicFinset β.val).erase β.val) fun γ ↦
+          (- (-1 : ℂ) ^ m * (β.val.choose γ : ℂ)) *
+            (u x * (b β.val x * coordMultiDeriv (β.val - γ) (fun y ↦ (χ y : ℂ)) x *
               coordMultiDeriv γ (φ : Euc N → ℂ) x))]
-        have h1 := hleib_χφ β.1 x
-        calc ((χ x : ℂ) * u x) * ((-1 : ℂ) ^ m * (b β.1 x * coordMultiDeriv β.1 (φ : _ → ℂ) x))
-            = u x * ((-1 : ℂ) ^ m * (b β.1 x *
-                ((χ x : ℂ) * coordMultiDeriv β.1 (φ : _ → ℂ) x))) := by ring
-          _ = u x * ((-1 : ℂ) ^ m * (b β.1 x *
-                (coordMultiDeriv β.1 (χφ : _ → ℂ) x -
-                  ∑ γ ∈ (MultiIndex.iicFinset β.1).erase β.1,
-                    (β.1.choose γ : ℂ) * coordMultiDeriv (β.1 - γ) (fun y ↦ (χ y : ℂ)) x *
+        have h1 := hleib_χφ β.val x
+        calc ((χ x : ℂ) * u x) * ((-1 : ℂ) ^ m * (b β.val x * coordMultiDeriv β.val (φ : _ → ℂ) x))
+            = u x * ((-1 : ℂ) ^ m * (b β.val x *
+                ((χ x : ℂ) * coordMultiDeriv β.val (φ : _ → ℂ) x))) := by ring
+          _ = u x * ((-1 : ℂ) ^ m * (b β.val x *
+                (coordMultiDeriv β.val (χφ : _ → ℂ) x -
+                  ∑ γ ∈ (MultiIndex.iicFinset β.val).erase β.val,
+                    (β.val.choose γ : ℂ) * coordMultiDeriv (β.val - γ) (fun y ↦ (χ y : ℂ)) x *
                       coordMultiDeriv γ (φ : _ → ℂ) x))) := by rw [h1]
-          _ = u x * ((-1 : ℂ) ^ m * (b β.1 x * coordMultiDeriv β.1 (χφ : _ → ℂ) x)) +
-              ∑ γ ∈ (MultiIndex.iicFinset β.1).erase β.1,
-                (- (-1 : ℂ) ^ m * (β.1.choose γ : ℂ)) *
-                  (u x * (b β.1 x * coordMultiDeriv (β.1 - γ) (fun y ↦ (χ y : ℂ)) x *
+          _ = u x * ((-1 : ℂ) ^ m * (b β.val x * coordMultiDeriv β.val (χφ : _ → ℂ) x)) +
+              ∑ γ ∈ (MultiIndex.iicFinset β.val).erase β.val,
+                (- (-1 : ℂ) ^ m * (β.val.choose γ : ℂ)) *
+                  (u x * (b β.val x * coordMultiDeriv (β.val - γ) (fun y ↦ (χ y : ℂ)) x *
                     coordMultiDeriv γ (φ : _ → ℂ) x)) := by
               rw [mul_sub, mul_sub, mul_sub, sub_eq_add_neg]
               congr 1
@@ -519,19 +524,19 @@ theorem memComplexWkpLoc_succ_of_distributional {N m k : ℕ} (hN : 1 ≤ N) (hm
         _ = (∑ β ∈ multiIndicesLe N (2 * m),
               u x * ((-1 : ℂ) ^ m * (b β x * coordMultiDeriv β (χφ : _ → ℂ) x)) +
             ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-              ∑ γ ∈ ((MultiIndex.iicFinset β.1).erase β.1).attach,
-                (- (-1 : ℂ) ^ m * (β.1.choose γ.1 : ℂ)) *
-                  (u x * (b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x *
-                    coordMultiDeriv γ.1 (φ : _ → ℂ) x))) +
+              ∑ γ ∈ ((MultiIndex.iicFinset β.val).erase β.val).attach,
+                (- (-1 : ℂ) ^ m * (β.val.choose γ.val : ℂ)) *
+                  (u x * (b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x *
+                    coordMultiDeriv γ.val (φ : _ → ℂ) x))) +
             (μ : ℂ) ^ (2 * m) * (((χ x : ℂ) * u x) * φ x) := by rw [hsum_eq]
         _ = (u x * ((-1 : ℂ) ^ m * ∑ β ∈ multiIndicesLe N (2 * m),
               b β x * coordMultiDeriv β (χφ : _ → ℂ) x) +
             (μ : ℂ) ^ (2 * m) * (((χ x : ℂ) * u x) * φ x)) +
           ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-            ∑ γ ∈ ((MultiIndex.iicFinset β.1).erase β.1).attach,
-              (- (-1 : ℂ) ^ m * (β.1.choose γ.1 : ℂ)) *
-                (u x * (b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x *
-                  coordMultiDeriv γ.1 (φ : _ → ℂ) x)) := by
+            ∑ γ ∈ ((MultiIndex.iicFinset β.val).erase β.val).attach,
+              (- (-1 : ℂ) ^ m * (β.val.choose γ.val : ℂ)) *
+                (u x * (b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x *
+                  coordMultiDeriv γ.val (φ : _ → ℂ) x)) := by
             have h2 : ∑ β ∈ multiIndicesLe N (2 * m),
                 u x * ((-1 : ℂ) ^ m * (b β x * coordMultiDeriv β (χφ : _ → ℂ) x)) =
                 u x * ((-1 : ℂ) ^ m * ∑ β ∈ multiIndicesLe N (2 * m),
@@ -583,37 +588,37 @@ theorem memComplexWkpLoc_succ_of_distributional {N m k : ℕ} (hN : 1 ≤ N) (hm
       ((integrable_lp_mul_test v φ).congr (hv_mem.coeFn_toLp.mono fun x hx ↦ by
         dsimp only; rw [hx])).const_mul _
     have hint_comm : ∀ β ∈ (multiIndicesLe N (2 * m)).attach,
-        ∀ γ ∈ ((MultiIndex.iicFinset β.1).erase β.1).attach,
-          Integrable (fun x ↦ (- (-1 : ℂ) ^ m * (β.1.choose γ.1 : ℂ)) *
-            (u x * (b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x *
-              coordMultiDeriv γ.1 (φ : Euc N → ℂ) x))) volume := fun β _ γ _ ↦ by
-      have hβle : MultiIndex.degree β.1 ≤ 2 * m := mem_multiIndicesLe.1 β.2
-      have hγlt : MultiIndex.degree γ.1 < MultiIndex.degree β.1 :=
-        degree_lt_of_mem_erase_iicFinset γ.2
-      have hβpos : 0 < MultiIndex.degree β.1 := Nat.pos_of_ne_zero (by omega)
+        ∀ γ ∈ ((MultiIndex.iicFinset β.val).erase β.val).attach,
+          Integrable (fun x ↦ (- (-1 : ℂ) ^ m * (β.val.choose γ.val : ℂ)) *
+            (u x * (b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x *
+              coordMultiDeriv γ.val (φ : Euc N → ℂ) x))) volume := fun β _ γ _ ↦ by
+      have hβle : MultiIndex.degree β.val ≤ 2 * m := mem_multiIndicesLe.1 β.property
+      have hγlt : MultiIndex.degree γ.val < MultiIndex.degree β.val :=
+        degree_lt_of_mem_erase_iicFinset γ.property
+      have hβpos : 0 < MultiIndex.degree β.val := Nat.pos_of_ne_zero (by omega)
       have ha_cd0 : ContDiffOn ℝ (0 : ℕ)
-          (fun x ↦ b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x) G :=
-        ((hb_cd β.1 hβpos hβle).of_le (by norm_cast; omega)).mul
+          (fun x ↦ b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x) G :=
+        ((hb_cd β.val hβpos hβle).of_le (by norm_cast; omega)).mul
           ((contDiff_coordMultiDeriv (Complex.ofRealCLM.contDiff.comp hχ_cd)
-            (β.1 - γ.1)).contDiffOn.of_le (WithTop.coe_le_coe.2 le_top))
+            (β.val - γ.val)).contDiffOn.of_le (WithTop.coe_le_coe.2 le_top))
       have ha_ts : tsupport
-          (fun x ↦ b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x) ⊆
+          (fun x ↦ b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x) ⊆
           (G : Set (Euc N)) :=
         (tsupport_mul_subset_right).trans
           ((tsupport_coordMultiDeriv_subset _ _).trans
             ((tsupport_comp_subset Complex.ofReal_zero χ).trans hχ_sub_G))
       have hcont : Continuous (fun x ↦
-          b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x *
-            coordMultiDeriv γ.1 (φ : Euc N → ℂ) x) :=
+          b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x *
+            coordMultiDeriv γ.val (φ : Euc N → ℂ) x) :=
         (contDiff_of_contDiffOn_tsupport_subset ha_cd0 ha_ts).continuous.mul
-          (contDiff_coordMultiDeriv φ.contDiff γ.1).continuous
+          (contDiff_coordMultiDeriv φ.contDiff γ.val).continuous
       have hts : tsupport (fun x ↦
-          b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x *
-            coordMultiDeriv γ.1 (φ : Euc N → ℂ) x) ⊆ (G : Set (Euc N)) :=
+          b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x *
+            coordMultiDeriv γ.val (φ : Euc N → ℂ) x) ⊆ (G : Set (Euc N)) :=
         (tsupport_mul_subset_left).trans ha_ts
       have hsupp : HasCompactSupport (fun x ↦
-          b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x *
-            coordMultiDeriv γ.1 (φ : Euc N → ℂ) x) :=
+          b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x *
+            coordMultiDeriv γ.val (φ : Euc N → ℂ) x) :=
         HasCompactSupport.of_support_subset_isCompact hχ_cpt.isCompact
           ((subset_tsupport _).trans
             ((tsupport_mul_subset_left).trans
@@ -623,10 +628,10 @@ theorem memComplexWkpLoc_succ_of_distributional {N m k : ℕ} (hN : 1 ≤ N) (hm
       exact (integrable_u_mul_cont_compactSupport
         (hu.memComplexLpLoc.locallyIntegrableOn Fact.out) hcont hsupp hts).const_mul _
     have hint_comm_sum : Integrable (fun x ↦ ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-        ∑ γ ∈ ((MultiIndex.iicFinset β.1).erase β.1).attach,
-          (- (-1 : ℂ) ^ m * (β.1.choose γ.1 : ℂ)) *
-            (u x * (b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x *
-              coordMultiDeriv γ.1 (φ : Euc N → ℂ) x))) volume :=
+        ∑ γ ∈ ((MultiIndex.iicFinset β.val).erase β.val).attach,
+          (- (-1 : ℂ) ^ m * (β.val.choose γ.val : ℂ)) *
+            (u x * (b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x *
+              coordMultiDeriv γ.val (φ : Euc N → ℂ) x))) volume :=
       integrable_sum_finset _ _ fun β hβ ↦ integrable_sum_finset _ _ fun γ hγ ↦
         hint_comm β hβ γ hγ
     have hint_12 : Integrable (fun x ↦
@@ -650,14 +655,14 @@ theorem memComplexWkpLoc_succ_of_distributional {N m k : ℕ} (hN : 1 ≤ N) (hm
       filter_upwards [hv_mem.coeFn_toLp] with x hx
       rw [hx]
     have h3 : ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-          ∫ x, ∑ γ ∈ ((MultiIndex.iicFinset β.1).erase β.1).attach,
-            (- (-1 : ℂ) ^ m * (β.1.choose γ.1 : ℂ)) *
-              (u x * (b β.1 x * coordMultiDeriv (β.1 - γ.1) (fun y ↦ (χ y : ℂ)) x *
-                coordMultiDeriv γ.1 (φ : Euc N → ℂ) x)) =
+          ∫ x, ∑ γ ∈ ((MultiIndex.iicFinset β.val).erase β.val).attach,
+            (- (-1 : ℂ) ^ m * (β.val.choose γ.val : ℂ)) *
+              (u x * (b β.val x * coordMultiDeriv (β.val - γ.val) (fun y ↦ (χ y : ℂ)) x *
+                coordMultiDeriv γ.val (φ : Euc N → ℂ) x)) =
         ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-          ∑ γ ∈ ((MultiIndex.iicFinset β.1).erase β.1).attach,
+          ∑ γ ∈ ((MultiIndex.iicFinset β.val).erase β.val).attach,
             ∫ x, (commG β γ : Euc N → ℂ) x *
-              coordMultiDeriv (splitMultiIndex γ.1 j).1 (φ : Euc N → ℂ) x := by
+              coordMultiDeriv (splitMultiIndex γ.val j).1 (φ : Euc N → ℂ) x := by
       refine Finset.sum_congr rfl fun β hβ ↦ ?_
       rw [integral_sum_finset _ _ fun γ hγ ↦ hint_comm β hβ γ hγ]
       refine Finset.sum_congr rfl fun γ _ ↦ ?_
@@ -669,16 +674,16 @@ theorem memComplexWkpLoc_succ_of_distributional {N m k : ℕ} (hN : 1 ≤ N) (hm
       ((∫ x, (fCut : Euc N → ℂ) x * φ x) +
         ∫ x, (((μ : ℂ) ^ (2 * m) • v : Lp ℂ r volume) : Euc N → ℂ) x * φ x) +
       ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-        ∑ γ ∈ ((MultiIndex.iicFinset β.1).erase β.1).attach,
+        ∑ γ ∈ ((MultiIndex.iicFinset β.val).erase β.val).attach,
           ∫ x, (commG β γ : Euc N → ℂ) x *
-            coordMultiDeriv (splitMultiIndex γ.1 j).1 (φ : Euc N → ℂ) x := by
+            coordMultiDeriv (splitMultiIndex γ.val j).1 (φ : Euc N → ℂ) x := by
       have hterm_G : ∀ δ ∈ multiIndicesLe N j,
           ∫ x, (Gfun δ : Euc N → ℂ) x * coordMultiDeriv δ (φ : Euc N → ℂ) x =
             (if δ = 0 then (∫ x, (fCut : Euc N → ℂ) x * φ x) +
                 ∫ x, (((μ : ℂ) ^ (2 * m) • v : Lp ℂ r volume) : Euc N → ℂ) x * φ x else 0) +
             ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-              ∑ γ ∈ ((MultiIndex.iicFinset β.1).erase β.1).attach,
-                if (splitMultiIndex γ.1 j).1 = δ then
+              ∑ γ ∈ ((MultiIndex.iicFinset β.val).erase β.val).attach,
+                if (splitMultiIndex γ.val j).1 = δ then
                   ∫ x, (commG β γ : Euc N → ℂ) x * coordMultiDeriv δ (φ : Euc N → ℂ) x
                 else 0 := fun δ _ ↦ by
         change ∫ x, (Gfun δ : Euc N → ℂ) x * (coordMultiDerivTest δ φ : Euc N → ℂ) x = _
@@ -704,9 +709,9 @@ theorem memComplexWkpLoc_succ_of_distributional {N m k : ℕ} (hN : 1 ≤ N) (hm
         refine Finset.sum_congr rfl fun β _ ↦ ?_
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun γ _ ↦ ?_
-        rw [Finset.sum_ite_eq (multiIndicesLe N j) (splitMultiIndex γ.1 j).1]
-        have hmem : (splitMultiIndex γ.1 j).1 ∈ multiIndicesLe N j :=
-          mem_multiIndicesLe.2 (degree_splitMultiIndex_fst_le γ.1 j)
+        rw [Finset.sum_ite_eq (multiIndicesLe N j) (splitMultiIndex γ.val j).1]
+        have hmem : (splitMultiIndex γ.val j).1 ∈ multiIndicesLe N j :=
+          mem_multiIndicesLe.2 (degree_splitMultiIndex_fst_le γ.val j)
         simp [hmem]
     exact hrhs.symm
   obtain ⟨w_top, hw_top⟩ := hws_μ le_rfl v Gfun hv_pde

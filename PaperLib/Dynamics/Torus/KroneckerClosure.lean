@@ -5,11 +5,13 @@ public import Mathlib.LinearAlgebra.Unimodular
 public import Mathlib.NumberTheory.Real.Irrational
 
 import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
+public import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # Kronecker Equidistribution and Line Containment in Lifted Orbit Closures
@@ -29,7 +31,7 @@ primitive directional constancy of continuous lattice-periodic functions under i
   `UnitAddTorus.tendsto_cesaro_continuousMap_complex_of_isNonResonantModZ`,
   `UnitAddTorus.denseRange_add_nsmul_torusMk_of_isNonResonantModZ`,
   `UnitAddTorus.denseRange_nsmul_torusMk_of_isNonResonantModZ`
-- `Module.isUnimodular_int_iff`, `Module.IsUnimodular.ne_zero`, `Module.IsUnimodular.neg`,
+- `Module.isUnimodular_int_iff`, `Module.IsUnimodular.neg`,
   `ZLattice.basisLattice`, `ZLattice.IsLatticePeriodic`
 - `Dynamics.modZOrbitSet`, `Dynamics.modZRelationSubmodule`
 - `Dynamics.isClosed_modZOrbitSet_of_forall_rat`,
@@ -39,6 +41,11 @@ primitive directional constancy of continuous lattice-periodic functions under i
   `Dynamics.kronecker_line_closure_modZOrbitSet_tfae`
 - `Dynamics.exists_primitive_line_const_of_zPeriodic`,
   `Dynamics.exists_primitive_basisLattice_line_const_of_isLatticePeriodic`
+
+## References
+
+* Yuchen He, Hongkai Zhao, Yimin Zhong, *How much can one learn a partial differential equation
+  from its solution?*, arXiv:2204.04602 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,7 +210,7 @@ theorem tendsto_cesaro_mFourier_of_isNonResonantModZ {α : d → ℝ} (hα : IsN
   rw [TauCeti.UnitAddTorus.integral_mFourier]
   by_cases hk : k = 0
   · subst hk
-    simp only [↓reduceIte, mFourier_zero, ContinuousMap.one_apply, Finset.sum_const,
+    simp only [↓reduceIte, mFourier_zero, one_apply, Finset.sum_const,
       Finset.card_range, nsmul_eq_mul, mul_one]
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_gt_atTop 0] with N hN
@@ -250,16 +257,16 @@ private lemma tendsto_cesaro_span_mFourier_of_isNonResonantModZ {α : d → ℝ}
   | mem g hg => rcases hg with ⟨k, rfl⟩; exact tendsto_cesaro_mFourier_of_isNonResonantModZ hα k
   | zero => simp
   | add f g _ _ ihf ihg =>
-    simp only [ContinuousMap.add_apply, Finset.sum_add_distrib, mul_add,
+    simp only [add_apply, Finset.sum_add_distrib, mul_add,
       integral_add (integrable_continuousMap_unitAddTorus f)
         (integrable_continuousMap_unitAddTorus g)]
     exact ihf.add ihg
   | smul c f _ ihf =>
     have h_int : (∫ y : UnitAddTorus d, (c • f) y) = c * ∫ y, f y := by
-      simpa only [ContinuousMap.smul_apply, smul_eq_mul] using
+      simpa only [smul_apply, smul_eq_mul] using
         integral_const_mul c (fun y : UnitAddTorus d ↦ f y)
     rw [h_int]; refine (ihf.const_mul c).congr fun N ↦ ?_
-    simp only [ContinuousMap.smul_apply, smul_eq_mul, ← Finset.mul_sum, mul_left_comm]
+    simp only [smul_apply, smul_eq_mul, ← Finset.mul_sum, mul_left_comm]
 
 /-- **Discrete Kronecker--Weyl equidistribution** at base point `0`: Cesàro averages of
 `F : C(UnitAddTorus d, ℂ)` along `m ↦ m • torusMk α` converge to `∫ y, F y`. -/
@@ -293,7 +300,7 @@ theorem tendsto_cesaro_continuousMap_complex_of_isNonResonantModZ {α : d → �
   have he1 : (N : ℂ)⁻¹ * ∑ m ∈ Finset.range N, (F - P) (m • torusMk α) =
       (N : ℂ)⁻¹ * (∑ m ∈ Finset.range N, F (m • torusMk α)) -
       (N : ℂ)⁻¹ * (∑ m ∈ Finset.range N, P (m • torusMk α)) := by
-    simp only [ContinuousMap.sub_apply, Finset.sum_sub_distrib, mul_sub]
+    simp only [sub_apply, Finset.sum_sub_distrib, mul_sub]
   have he2 : ∫ y : UnitAddTorus d, (F - P) y = (∫ y, F y) - ∫ y, P y :=
     integral_sub (integrable_continuousMap_unitAddTorus F)
       (integrable_continuousMap_unitAddTorus P)
@@ -360,12 +367,6 @@ theorem isUnimodular_int_iff {M : Type*} [AddCommGroup M] {w : M} :
     Module.IsUnimodular ℤ w ↔ ∃ φ : M →+ ℤ, φ w = 1 := by
   rw [Module.isUnimodular_iff]
   exact ⟨fun ⟨f, hf⟩ ↦ ⟨f.toAddMonoidHom, hf⟩, fun ⟨φ, hφ⟩ ↦ ⟨φ.toIntLinearMap, hφ⟩⟩
-
-/-- Every `R`-unimodular element over a nontrivial semiring `R` is nonzero. -/
-theorem IsUnimodular.ne_zero {R M : Type*} [Semiring R] [Nontrivial R] [AddCommMonoid M]
-    [Module R M] {v : M} (hv : Module.IsUnimodular R v) : v ≠ 0 := by
-  rcases Module.isUnimodular_iff.mp hv with ⟨f, hf⟩
-  rintro rfl; exact zero_ne_one (f.map_zero.symm.trans hf)
 
 /-- Zero is never `R`-unimodular over a nontrivial semiring `R`. -/
 theorem not_isUnimodular_zero (R M : Type*) [Semiring R] [Nontrivial R] [AddCommMonoid M]
@@ -453,7 +454,7 @@ theorem mem_basisLattice_iff_repr (b : Module.Basis ι ℝ E) {x : E} :
     have hsum : (∑ j : ι, z j • b j) = ∑ j : ι, (z j : ℝ) • b j :=
       Finset.sum_congr rfl fun j _ ↦ (Int.cast_smul_eq_zsmul ℝ (z j) (b j)).symm
     refine ⟨z i, ?_⟩
-    rw [hsum, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, Finset.sum_eq_single i]
+    rw [hsum, map_sum, FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single i]
     · simp
     · intro j _ hji; simp [Finsupp.single_eq_of_ne hji.symm]
     · simp
@@ -727,7 +728,7 @@ private lemma exists_snf_nonresonant_reduction {n : ℕ} {θ : Fin n → ℝ}
       (∀ j j' : Fin n, ∑ i : Fin n, u j i * B j' i = if j' = j then 1 else 0) ∧
       (∀ j ∈ S, ∃ m : ℤ, ∑ i : Fin n, (u j i : ℝ) * ((N : ℝ) * θ i) = (m : ℝ)) ∧
       IsNonResonantModZ (fun idx : Fin d ↦
-        ∑ i : Fin n, (u (eSc idx).1 i : ℝ) * ((N : ℝ) * θ i)) := by
+        ∑ i : Fin n, (u (eSc idx).val i : ℝ) * ((N : ℝ) * θ i)) := by
   let L := modZRelationSubmodule θ
   obtain ⟨r, snf⟩ := L.smithNormalForm (Pi.basisFun ℤ (Fin n))
   have hr_le : r ≤ n := by simpa using Fintype.card_le_of_injective snf.f snf.f.injective
@@ -754,7 +755,7 @@ private lemma exists_snf_nonresonant_reduction {n : ℕ} {θ : Fin n → ℝ}
         snf.f.injective
     have hrat_bM : ∀ j : Fin n, ∃ q : ℚ, ∑ i : Fin n, (snf.bM j i : ℝ) * θ i = (q : ℝ) := by
       intro j; obtain ⟨s, rfl⟩ := hsurj j
-      have hmem : snf.a s • snf.bM (snf.f s) ∈ L := by rw [← snf.snf s]; exact (snf.bN s).2
+      have hmem : snf.a s • snf.bM (snf.f s) ∈ L := by rw [← snf.snf s]; exact (snf.bN s).property
       rcases hmem with ⟨m, hm⟩
       have hmul : (snf.a s : ℝ) * ∑ i : Fin n, (snf.bM (snf.f s) i : ℝ) * θ i = (m : ℝ) := by
         rw [Finset.mul_sum]; simpa [Pi.smul_apply, mul_assoc] using hm
@@ -777,13 +778,14 @@ private lemma exists_snf_nonresonant_reduction {n : ℕ} {θ : Fin n → ℝ}
     obtain ⟨q_div, hq_div⟩ : snf.a s ∣ (N : ℤ) :=
       Int.natAbs_dvd.mp (Int.natCast_dvd_natCast.mpr (Finset.dvd_prod_of_mem _ (Finset.mem_univ s)))
     have hmem : (N : ℤ) • snf.bM (snf.f s) ∈ L := by
-      rw [hq_div, mul_comm, mul_smul, ← snf.snf s]; exact Submodule.smul_mem L q_div (snf.bN s).2
+      rw [hq_div, mul_comm, mul_smul,
+        ← snf.snf s]; exact Submodule.smul_mem L q_div (snf.bN s).property
     rcases hmem with ⟨m, hm⟩
     exact ⟨m, by simpa [Pi.smul_apply, mul_assoc, mul_left_comm] using hm⟩
   refine ⟨n - r, snf.bM, B, S, eSc, N, Nat.sub_pos_of_lt hr_lt, hN_pos, hreconstruct, hpair,
     hθ'_S, fun γ hγ m hm ↦ ?_⟩
-  let g : Fin (n - r) → Fin n := fun idx ↦ (eSc idx).1
-  have hg_notMem : ∀ idx, g idx ∉ S := fun idx ↦ Finset.mem_compl.mp (eSc idx).2
+  let g : Fin (n - r) → Fin n := fun idx ↦ (eSc idx).val
+  have hg_notMem : ∀ idx, g idx ∉ S := fun idx ↦ Finset.mem_compl.mp (eSc idx).property
   have hg_inj : Function.Injective g := fun x y hxy ↦ eSc.injective (Subtype.ext hxy)
   let k0 : Fin n → ℤ := ∑ idx : Fin (n - r), γ idx • snf.bM (g idx)
   have hk_mem : (N : ℤ) • k0 ∈ L := ⟨m, by
@@ -797,7 +799,7 @@ private lemma exists_snf_nonresonant_reduction {n : ℕ} {θ : Fin n → ℝ}
       congr_arg Subtype.val (snf.bN.sum_repr kSub)
   refine hγ (funext fun idx ↦ ?_)
   have hlhs : snf.bM.repr ((N : ℤ) • k0) (g idx) = (N : ℤ) * γ idx := by
-    simp only [k0, map_smul, map_sum, Finsupp.coe_smul, Finsupp.coe_finsetSum,
+    simp only [k0, map_smul, map_sum, FunLike.coe_smul, FunLike.coe_sum,
       Pi.smul_apply, Finset.sum_apply, Basis.repr_self, smul_eq_mul]
     rw [Finset.sum_eq_single idx]
     · simp
@@ -805,7 +807,7 @@ private lemma exists_snf_nonresonant_reduction {n : ℕ} {θ : Fin n → ℝ}
     · simp
   have hrhs :
       snf.bM.repr (∑ s : Fin r, snf.bN.repr kSub s • (snf.bN s : Fin n → ℤ)) (g idx) = 0 := by
-    simp only [snf.snf, map_sum, map_smul, Finsupp.coe_finsetSum, Finsupp.coe_smul,
+    simp only [snf.snf, map_sum, map_smul, FunLike.coe_sum, FunLike.coe_smul,
       Finset.sum_apply, Pi.smul_apply, Basis.repr_self, smul_eq_mul]
     exact Finset.sum_eq_zero fun s _ ↦ by
       simp [show snf.f s ≠ g idx from
@@ -819,8 +821,8 @@ private lemma exists_primitive_line_subset_closure_modZOrbitSet_fin {n : ℕ} {�
       ∀ t : ℝ, (fun i : Fin n ↦ t * (w i : ℝ)) ∈ closure (modZOrbitSet θ) := by
   obtain ⟨d, u, B, S, eSc, N, hd_pos, -, hreconstruct, hpair, hθ'_S, hα⟩ :=
     exists_snf_nonresonant_reduction hθ
-  let g : Fin d → Fin n := fun idx ↦ (eSc idx).1
-  have hg_notMem : ∀ idx : Fin d, g idx ∉ S := fun idx ↦ Finset.mem_compl.mp (eSc idx).2
+  let g : Fin d → Fin n := fun idx ↦ (eSc idx).val
+  have hg_notMem : ∀ idx : Fin d, g idx ∉ S := fun idx ↦ Finset.mem_compl.mp (eSc idx).property
   have hg_inj : Function.Injective g := fun x y hxy ↦ eSc.injective (Subtype.ext hxy)
   let α : Fin d → ℝ := fun idx ↦ ∑ i : Fin n, (u (g idx) i : ℝ) * ((N : ℝ) * θ i)
   let idx₀ : Fin d := ⟨0, hd_pos⟩
@@ -1002,8 +1004,8 @@ theorem exists_primitive_basisLattice_line_const_of_isLatticePeriodic {ι E Y : 
     have hvR : (∑ i : ι, (w i : ℝ) • b i) = 0 := by simpa only [Int.cast_smul_eq_zsmul] using hv0
     ext j; classical
     have hj := congr_arg (fun x ↦ b.repr x j) hvR
-    simp only [map_sum, map_smul, Basis.repr_self, Finsupp.coe_finsetSum, Finsupp.coe_smul,
-      Finset.sum_apply, Pi.smul_apply, smul_eq_mul, map_zero, Finsupp.coe_zero, Pi.zero_apply] at hj
+    simp only [map_sum, map_smul, Basis.repr_self, FunLike.coe_sum, FunLike.coe_smul,
+      Finset.sum_apply, Pi.smul_apply, smul_eq_mul, map_zero, FunLike.coe_zero, Pi.zero_apply] at hj
     rw [Finset.sum_eq_single j] at hj
     · simp only [Finsupp.single_eq_same, mul_one] at hj; exact Int.cast_eq_zero.mp hj
     · intro i _ hij; simp [Finsupp.single_eq_of_ne hij.symm]

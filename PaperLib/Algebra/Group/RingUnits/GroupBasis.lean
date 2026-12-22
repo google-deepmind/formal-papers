@@ -18,7 +18,7 @@ automorphisms, cyclic-by-abelian groups, normalized group bases, the Zassenhaus 
 
 1. **Class-preserving automorphisms and Sylow normalization**: specializes
    `MulAut.typePreservingSubgroup` and `MulAut.OutAut.typePreservingSubgroup` to
-   `ConjClasses.mk : G → ConjClasses G` (`MulAut.classPreservingSubgroup`,
+   `ConjClasses.mk: G → ConjClasses G` (`MulAut.classPreservingSubgroup`,
    `MulAut.OutAut.classPreservingSubgroup`), characterizes collapse `Out_c(G) = 1` to inner
    automorphisms, proves triviality on `G ⧸ _root_.commutator G` and `Abelianization G`, and proves
    Sylow normalization up to inner conjugation for finite groups.
@@ -70,8 +70,8 @@ automorphisms, cyclic-by-abelian groups, normalized group bases, the Zassenhaus 
 
 ## Source correspondence
 
-- `\label{sec:gru-group-basis}`: module overview.
-- `\label{def:gru-class-preserving-and-cyclic-by-abelian}`:
+- module overview.
+-
   `MulAut.isConjInvariant_conjClassesMk`, `MulAut.classPreservingSubgroup`,
   `MulAut.classPreservingSubgroup_def`, `MulAut.mem_classPreservingSubgroup_iff`,
   `MulAut.innerAut_le_classPreservingSubgroup`, `MulAut.OutAut.classPreservingSubgroup`,
@@ -85,10 +85,10 @@ automorphisms, cyclic-by-abelian groups, normalized group bases, the Zassenhaus 
   `MulAut.exists_conj_mul_map_sylow_eq`,
   `MulAut.exists_conj_mul_mem_classPreservingSubgroup_and_map_sylow_eq`,
   `Group.IsCyclicByAbelian`, `Group.isCyclicByAbelian_def`.
-- `\label{prop:gru-cyclic-by-abelian-commutator}`:
+-
   `Group.isCyclicByAbelian_iff_isCyclic_commutator`, `MulEquiv.isCyclicByAbelian_iff`,
   `Group.isCyclicByAbelian_subgroup`, `Group.isCyclicByAbelian_quotient`.
-- `\label{def:gru-group-basis-and-zc}`:
+-
   `MonoidAlgebra.IsAugmentationPreserving`, `MonoidAlgebra.canonicalGroupBasis`,
   `MonoidAlgebra.canonicalGroupBasisMulEquiv`,
   `MonoidAlgebra.canonicalGroupBasis_le_normalizedUnits`, `MonoidAlgebra.IsGroupBasis`,
@@ -96,7 +96,7 @@ automorphisms, cyclic-by-abelian groups, normalized group bases, the Zassenhaus 
   `MonoidAlgebra.intToRatRingHom`, `MonoidAlgebra.intToRatUnitsHom`,
   `MonoidAlgebra.ratGroupSubgroup`, `MonoidAlgebra.SatisfiesZC1`, `MonoidAlgebra.SatisfiesZC2`,
   `MonoidAlgebra.SatisfiesZC3`.
-- `\label{prop:gru-zc-hierarchy-and-image-basis}`:
+-
   `MonoidAlgebra.of_toHomUnits_injective`, `MonoidAlgebra.of_int_toHomUnits_injective`,
   `MonoidAlgebra.of_rat_toHomUnits_injective`, `MonoidAlgebra.isGroupBasis_canonicalGroupBasis`,
   `MonoidAlgebra.isGroupBasis_imageGroupBasis`, `MonoidAlgebra.intToRatRingHom_injective`,
@@ -106,19 +106,19 @@ automorphisms, cyclic-by-abelian groups, normalized group bases, the Zassenhaus 
   `MonoidAlgebra.SatisfiesZC3.satisfiesZC2`, `MonoidAlgebra.SatisfiesZC3.satisfiesZC1`,
   `MonoidAlgebra.not_satisfiesZC2_of_isGroupBasis`,
   `MonoidAlgebra.not_satisfiesZC3_of_isGroupBasis`.
-- `\label{def:gru-central-aut-and-zassenhaus-factorization}`:
+-
   `RingEquiv.IsCentral`, `RingEquiv.conj`, `RingEquiv.isCentral_conj`,
   `MonoidAlgebra.HasZassenhausFactorization`,
   `MonoidAlgebra.hasZassenhausFactorization_iff_exists_trans`,
   `MonoidAlgebra.isCentral_mapDomainRingEquiv_iff`,
   `MonoidAlgebra.isAugmentationPreserving_of_isCentral`,
   `MonoidAlgebra.HasZassenhausFactorization.isAugmentationPreserving`.
-- `\label{thm:gru-central-aut-quotient-descent}`: `MonoidAlgebra.isCentral_quotientAut`.
-- `\label{thm:gru-rational-conj-zassenhaus-factorization}`:
+- `MonoidAlgebra.isCentral_quotientAut`.
+-
   `MonoidAlgebra.hasZassenhausFactorization_of_imageGroupBasis_conj_le`,
   `MonoidAlgebra.not_satisfiesZC2_of_not_hasZassenhausFactorization`,
   `MonoidAlgebra.not_satisfiesZC3_of_not_hasZassenhausFactorization`.
-- `\label{rem:gru-group-basis-witnesses}`:
+-
   `Group.isCyclicByAbelian_perm_fin_three`, `Group.not_isCyclicByAbelian_prod_perm_fin_three`,
   `MonoidAlgebra.satisfiesZC3_of_normalizedUnits_eq_canonicalGroupBasis`,
   `MonoidAlgebra.satisfiesZC3_multiplicative_zmod_two`,
@@ -130,6 +130,11 @@ automorphisms, cyclic-by-abelian groups, normalized group bases, the Zassenhaus 
   `MulAut.exists_nontrivial_mem_classPreservingSubgroup`,
   `MulAut.inv_notMem_classPreservingSubgroup_zmod_four`,
   `MonoidAlgebra.not_isAugmentationPreserving_cyclicTwoSignEquiv`.
+
+## References
+
+* Brecht F. Verbeken, *Cyclic-by-abelian counterexamples to the second and third Zassenhaus
+  conjectures*, arXiv:2608.03254 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -443,8 +448,8 @@ theorem not_isCyclicByAbelian_prod_perm_fin_three :
     rw [_root_.commutator_def, Subgroup.commutator_le]; rintro p - q -
     rw [MonoidHom.mem_ker, map_commutatorElement]; exact Commute.commutator_eq (Commute.all _ _)
   have hγ3 : γ ^ 3 = 1 := Subtype.ext <| Prod.ext
-    (sign_eq_one_pow_three_perm_fin_three γ.1.1 (hfst_le γ.2))
-    (sign_eq_one_pow_three_perm_fin_three γ.1.2 (hsnd_le γ.2))
+    (sign_eq_one_pow_three_perm_fin_three γ.val.1 (hfst_le γ.property))
+    (sign_eq_one_pow_three_perm_fin_three γ.val.2 (hsnd_le γ.property))
   have hthree (z : _root_.commutator (Equiv.Perm (Fin 3) × Equiv.Perm (Fin 3))) :
       z = 1 ∨ z = γ ∨ z = γ ^ 2 := by
     obtain ⟨n, hn⟩ := hγ z; dsimp only at hn; subst hn
@@ -704,7 +709,7 @@ theorem isGroupBasis_imageGroupBasis {α : MonoidAlgebra ℤ G ≃+* MonoidAlgeb
       have hsr : (single g r : MonoidAlgebra ℤ G) = r • single g 1 := by simp
       rw [hsr, map_zsmul]
       exact Submodule.smul_mem _ r (Submodule.subset_span
-        ⟨imageGroupBasisMulEquiv α g, (imageGroupBasisMulEquiv α g).2, rfl⟩)
+        ⟨imageGroupBasisMulEquiv α g, (imageGroupBasisMulEquiv α g).property, rfl⟩)
 
 end GroupBasisFinite
 
@@ -1150,7 +1155,7 @@ theorem isAugmentationPreserving_of_isCentral {χ : MonoidAlgebra ℤ G ≃+* Mo
     | add a b ha hb => rw [add_mul, map_add, add_smul, ha, hb]
     | single g r =>
       rw [MonoidAlgebra.augmentation_single]; ext h
-      rw [coeff_smul, Finsupp.smul_apply, smul_eq_mul, hN_coeff, mul_one,
+      rw [coeff_smul_apply, smul_eq_mul, hN_coeff, mul_one,
         coeff_single_mul_apply, hN_coeff, mul_one]
   rw [isAugmentationPreserving_iff]; intro x
   have hfixN : χ N = N := RingEquiv.isCentral_iff.mp hχ N hN_center
@@ -1159,7 +1164,7 @@ theorem isAugmentationPreserving_of_isCentral {χ : MonoidAlgebra ℤ G ≃+* Mo
         MonoidAlgebra.augmentation ℤ G x • N := by
     rw [← hmul_N (χ x), ← hfixN, ← map_mul, hmul_N x, map_zsmul, hfixN]
   have hc := congrArg (fun z : MonoidAlgebra ℤ G ↦ z.coeff 1) heq
-  rw [coeff_smul, coeff_smul, Finsupp.smul_apply, Finsupp.smul_apply, hN_coeff,
+  rw [coeff_smul_apply, coeff_smul_apply, hN_coeff,
     smul_eq_mul, smul_eq_mul, mul_one, mul_one] at hc
   exact hc
 
@@ -1188,7 +1193,7 @@ theorem isCentral_mapDomainRingEquiv_iff (τ : MulAut G) :
   rw [coeff_mapDomain, Finsupp.mapDomain_apply_of_injective τ.injective, coeff_fcClassSum,
     coeff_fcClassSum, ite_eq_left rfl] at hfix
   by_contra hnot
-  have hne : ConjClasses.mk (τ x) ≠ C.1 := fun heq ↦ hnot (ConjClasses.mk_eq_mk_iff_isConj.mp heq)
+  have hne : ConjClasses.mk (τ x) ≠ C.val := fun heq ↦ hnot (ConjClasses.mk_eq_mk_iff_isConj.mp heq)
   rw [ite_eq_right hne] at hfix
   exact one_ne_zero hfix
 
@@ -1295,10 +1300,10 @@ theorem isCentral_quotientAut {X : Type*} [Group X] [Finite X] (K : Subgroup X) 
   have hcardK_ne : Nat.card K ≠ 0 := (Nat.card_pos (α := K)).ne'
   have hclass (C : {C : ConjClasses (X ⧸ K) // C.carrier.Finite}) :
       χBar (fcClassSum ℤ C) = fcClassSum ℤ C := by
-    let S : Finset X := Finset.univ.filter fun x ↦ ConjClasses.mk (πG x) = C.1
+    let S : Finset X := Finset.univ.filter fun x ↦ ConjClasses.mk (πG x) = C.val
     let zS : MonoidAlgebra ℤ X := ∑ x ∈ S, single x (1 : ℤ)
     have hzS_coeff (x : X) :
-        zS.coeff x = if ConjClasses.mk (πG x) = C.1 then 1 else 0 := by
+        zS.coeff x = if ConjClasses.mk (πG x) = C.val then 1 else 0 := by
       simp [zS, S, coeff_sum, coeff_single, Finsupp.single_apply]
     have hzS_center : zS ∈ Set.center (MonoidAlgebra ℤ X) := by
       rw [mem_set_center_iff_mem_subalgebra_center, mem_center_iff_coeff_conj]
@@ -1311,23 +1316,23 @@ theorem isCentral_quotientAut {X : Type*} [Group X] [Finite X] (K : Subgroup X) 
       ext y
       have hlhs : (π zS).coeff y = ((S.filter fun x ↦ πG x = y).card : ℤ) := by
         have hmap : π zS = ∑ x ∈ S, single (πG x) (1 : ℤ) := by simp [π, zS]
-        rw [hmap, coeff_sum, Finsupp.finsetSum_apply, Finset.card_filter]
+        rw [hmap, coeff_sum, sum_apply, Finset.card_filter]
         refine (Finset.sum_congr rfl fun x _ ↦ ?_).trans (Nat.cast_sum _ _).symm
         by_cases hxy : πG x = y <;> simp [coeff_single, hxy]
-      rw [hlhs, coeff_smul, Finsupp.smul_apply, coeff_fcClassSum, nsmul_eq_mul]
-      by_cases hyC : ConjClasses.mk y = C.1
+      rw [hlhs, coeff_smul_apply, coeff_fcClassSum, nsmul_eq_mul]
+      by_cases hyC : ConjClasses.mk y = C.val
       · rw [ite_eq_left hyC, mul_one]
         have hfilt : (S.filter fun x ↦ πG x = y) = Finset.univ.filter fun x ↦ πG x = y := by
           ext x; simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
           exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.symm ▸ hyC, h⟩⟩
         rw [hfilt]; obtain ⟨x₀, rfl⟩ := QuotientGroup.mk'_surjective K y
         let e : K ≃ {x : X // πG x = πG x₀} :=
-          { toFun := fun k ↦ ⟨x₀ * k.1, by
-              change QuotientGroup.mk (x₀ * k.1) = QuotientGroup.mk x₀
-              exact QuotientGroup.eq.mpr (by simp [k.2])⟩
-            invFun := fun x ↦ ⟨x₀⁻¹ * x.1, QuotientGroup.eq.mp x.2.symm⟩
-            left_inv := fun k ↦ Subtype.ext (inv_mul_cancel_left x₀ k.1)
-            right_inv := fun x ↦ Subtype.ext (mul_inv_cancel_left x₀ x.1) }
+          { toFun := fun k ↦ ⟨x₀ * k.val, by
+              change QuotientGroup.mk (x₀ * k.val) = QuotientGroup.mk x₀
+              exact QuotientGroup.eq.mpr (by simp [k.property])⟩
+            invFun := fun x ↦ ⟨x₀⁻¹ * x.val, QuotientGroup.eq.mp x.property.symm⟩
+            left_inv := fun k ↦ Subtype.ext (inv_mul_cancel_left x₀ k.val)
+            right_inv := fun x ↦ Subtype.ext (mul_inv_cancel_left x₀ x.val) }
         rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, (Nat.card_congr e).symm]
       · rw [ite_eq_right hyC, mul_zero]
         have hempty : (S.filter fun x ↦ πG x = y) = ∅ := by
@@ -1438,12 +1443,12 @@ noncomputable def cyclicTwoSignEquiv :
   map_mul' x y := by
     conv_lhs => rw [eq_single_one_add_single_ofAdd_one x, eq_single_one_add_single_ofAdd_one y]
     rw [single_one_add_single_ofAdd_one_mul, single_one_add_single_ofAdd_one_mul]
-    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_apply,
+    simp only [coeff_add, coeff_single, add_apply, Finsupp.single_apply,
       TauCeti.one_ne_ofAdd_one, TauCeti.one_ne_ofAdd_one.symm, ite_true, ite_false,
       add_zero, zero_add]
     congr 1 <;> congr 1 <;> ring
   map_add' x y := by
-    simp only [coeff_add, Finsupp.add_apply, neg_add, single_add]; abel
+    simp only [coeff_add, add_apply, neg_add, single_add]; abel
 
 /-- Sharpness witness on `ℤ[C₂]`: `cyclicTwoSignEquiv` is not augmentation-preserving and its
 `imageGroupBasis` is not a normalized group basis. -/
@@ -1461,7 +1466,7 @@ theorem not_isAugmentationPreserving_cyclicTwoSignEquiv :
   · have hmem :
         (imageGroupBasisMulEquiv cyclicTwoSignEquiv (Multiplicative.ofAdd 1) :
           (MonoidAlgebra ℤ (Multiplicative (ZMod 2)))ˣ) ∈ imageGroupBasis cyclicTwoSignEquiv :=
-      (imageGroupBasisMulEquiv cyclicTwoSignEquiv (Multiplicative.ofAdd 1)).2
+      (imageGroupBasisMulEquiv cyclicTwoSignEquiv (Multiplicative.ofAdd 1)).property
     have hnorm := mem_normalizedUnits_iff.mp ((isGroupBasis_iff.mp hbasis).1 hmem)
     rw [val_coe_imageGroupBasisMulEquiv_apply, himg,
       MonoidAlgebra.augmentation_single] at hnorm

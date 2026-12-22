@@ -37,6 +37,11 @@ over a commutative unital quantale `V`.
   `CategoryTheory.QuantaleEnriched.isbellReflector`,
   `CategoryTheory.QuantaleEnriched.isbellIncl`,
   `CategoryTheory.QuantaleEnriched.isbellEmbed`
+
+## References
+
+* Adriana Balan, Alexander Kurz, *An equational approach to enriched distributivity*,
+  arXiv:2112.13290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -24,6 +24,11 @@ diagonal non-admissible counterexample.
   `EuclideanGeometry.cylLatticeMatrix_def`, `EuclideanGeometry.abs_det_cylLatticeMatrix`,
   `EuclideanGeometry.avoidsOpenUnitCylinder3D_cylLatticeMatrix`,
   `EuclideanGeometry.not_avoidsOpenUnitCylinder3D_halfDiag`.
+
+## References
+
+* Alon Agin, *Constructing Displacement Vectors*, arXiv:2308.03049 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,7 +198,7 @@ theorem det_ne_zero_of_avoidsOpenUnitCylinder3D {B : Matrix (Fin 3) (Fin 3) ℝ}
   let rad : Fin 3 → ℝ := fun j ↦ (N : ℝ) * (1 + |v j|) + 1
   have hrad_pos : ∀ j, 0 < rad j := fun j ↦ by dsimp only [rad]; positivity
   let cellMap : (Fin 3 → Fin (N + 1)) → (Fin 2 → Fin BoxSize) := fun z t ↦
-    let j := (eIdx.symm t).1
+    let j := (eIdx.symm t).val
     let u := (z j : ℝ) - (z k : ℝ) * v j
     let b := Int.toNat ⌊(u + rad j) / (2 * rad j) * BoxSize⌋
     ⟨min b (BoxSize - 1),

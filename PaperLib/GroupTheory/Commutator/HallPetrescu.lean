@@ -310,13 +310,13 @@ private def petrescuWord {n : ℕ} : (m : ℕ) → List (Fin n) → PetrescuFree
   | 0, _ => 1
   | m + 1, L =>
     (((List.finRange m).map fun k ↦
-      ((List.sublistsLen (k.1 + 1) L).map (petrescuWord (k.1 + 1))).prod).prod)⁻¹ *
+      ((List.sublistsLen (k.val + 1) L).map (petrescuWord (k.val + 1))).prod).prod)⁻¹ *
     ((L.map petX).prod * (L.map petY).prod)
 
 private lemma petrescuWord_prod_eq {n : ℕ} (m : ℕ) (L : List (Fin n)) (hL : L.length = m + 1) :
     (L.map petX).prod * (L.map petY).prod =
       ((List.finRange (m + 1)).map fun k ↦
-        ((List.sublistsLen (k.1 + 1) L).map (petrescuWord (k.1 + 1))).prod).prod := by
+        ((List.sublistsLen (k.val + 1) L).map (petrescuWord (k.val + 1))).prod).prod := by
   have hself : List.sublistsLen (m + 1) L = [L] := hL ▸ sublistsLen_self L
   rw [List.finRange_succ_last, List.map_append, List.prod_append, List.map_singleton,
     List.prod_singleton, Fin.val_last, hself, List.map_singleton, List.prod_singleton, List.map_map]
@@ -335,7 +335,8 @@ private lemma petProj_petrescuWord_of_not_mem {n : ℕ} (a : Fin n) :
       · congr 2; rw [List.map_map]; refine List.map_congr_left fun k _ ↦ ?_
         dsimp only [Function.comp_apply]; rw [map_list_prod, List.map_map]; congr 1
         exact List.map_congr_left fun I hI ↦
-          ih (k.1 + 1) (Nat.succ_lt_succ k.2) I fun h ↦ ha ((List.mem_sublistsLen.mp hI).1.subset h)
+          ih (k.val + 1)
+            (Nat.succ_lt_succ k.isLt) I fun h ↦ ha ((List.mem_sublistsLen.mp hI).1.subset h)
       · congr 1 <;>
         · rw [List.map_map]; congr 1; refine List.map_congr_left fun i hi ↦ ?_
           have hne : i ≠ a := fun h ↦ ha (h ▸ hi); simp [petX, petY, petProj_of, hne]
@@ -367,18 +368,18 @@ private lemma petProj_petrescuWord_of_mem {n : ℕ} (a : Fin n) :
           List.map_map]
         have hleft :
             ((List.finRange (m + 1)).map (petProj a ∘ fun k ↦
-              ((List.sublistsLen (k.1 + 1) L).map (petrescuWord (k.1 + 1))).prod)).prod =
+              ((List.sublistsLen (k.val + 1) L).map (petrescuWord (k.val + 1))).prod)).prod =
             ((List.finRange (m + 1)).map fun k ↦
-              ((List.sublistsLen (k.1 + 1) L').map (petrescuWord (k.1 + 1))).prod).prod := by
+              ((List.sublistsLen (k.val + 1) L').map (petrescuWord (k.val + 1))).prod).prod := by
           congr 1; refine List.map_congr_left fun k _ ↦ ?_
           dsimp only [Function.comp_apply]; rw [map_list_prod, List.map_map]
           rw [← prod_filter_eq_prod_of_eq_one (fun I ↦ decide (a ∉ I))
-            (petProj a ∘ petrescuWord (k.1 + 1)) (List.sublistsLen (k.1 + 1) L)]
-          · rw [sublistsLen_filter_not_mem a (k.1 + 1) L]; congr 1
-            exact List.map_congr_left fun I hI ↦ petProj_petrescuWord_of_not_mem a (k.1 + 1) I
+            (petProj a ∘ petrescuWord (k.val + 1)) (List.sublistsLen (k.val + 1) L)]
+          · rw [sublistsLen_filter_not_mem a (k.val + 1) L]; congr 1
+            exact List.map_congr_left fun I hI ↦ petProj_petrescuWord_of_not_mem a (k.val + 1) I
               fun hm ↦ by have := (List.mem_sublistsLen.mp hI).1.subset hm; simp at this
           · intro I hI hfalse
-            exact ih (k.1 + 1) (Nat.succ_lt_succ k.2) I (List.mem_sublistsLen.mp hI).2
+            exact ih (k.val + 1) (Nat.succ_lt_succ k.isLt) I (List.mem_sublistsLen.mp hI).2
               (hnd.sublist (List.mem_sublistsLen.mp hI).1) (by simpa using hfalse)
         rw [hleft, inv_mul_cancel]
 
@@ -410,10 +411,11 @@ private lemma petrescu_quotient_vanish {n r : ℕ} {S : Finset (Fin n)} (hScard 
       Subgroup.commutator_mem_commutator hz (Subgroup.mem_top y)
     rw [hA_top, Subgroup.mem_bot, commutatorElement_eq_one_iff_mul_comm] at h1; exact h1.symm
   let _ : CommGroup ↥A :=
-    { mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hA_cent a.2) b.1).symm }
+    { mul_comm :=
+      fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hA_cent a.property) b.val).symm }
   let qa : Fin n → ↥A →* ↥A := fun a ↦
-    { toFun := fun z ↦ ⟨qproj a z.1, by
-        have hm := Subgroup.mem_map_of_mem (qproj a) z.2
+    { toFun := fun z ↦ ⟨qproj a z.val, by
+        have hm := Subgroup.mem_map_of_mem (qproj a) z.property
         rw [Subgroup.map_lowerCentralSeries] at hm
         exact Subgroup.lowerCentralSeries_mono r le_top hm⟩
       map_one' := Subtype.ext (map_one _), map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _) }
@@ -421,7 +423,7 @@ private lemma petrescu_quotient_vanish {n r : ℕ} {S : Finset (Fin n)} (hScard 
     { toFun := fun z ↦ z * (qa a z)⁻¹, map_one' := by simp
       map_mul' := fun x y ↦ by rw [map_mul, mul_inv]; ac_rfl }
   have hqa_comm : ∀ a b z, qa a (qa b z) = qa b (qa a z) := fun a b z ↦
-    Subtype.ext (hqproj_comm a b z.1)
+    Subtype.ext (hqproj_comm a b z.val)
   have hδ_comm : ∀ a b z, δ a (δ b z) = δ b (δ a z) := fun a b z ↦ by
     change (z * (qa b z)⁻¹) * (qa a (z * (qa b z)⁻¹))⁻¹ =
       (z * (qa a z)⁻¹) * (qa b (z * (qa a z)⁻¹))⁻¹
@@ -462,8 +464,8 @@ private lemma petrescu_quotient_vanish {n r : ℕ} {S : Finset (Fin n)} (hScard 
     change (⊤ : Subgroup Q).lowerCentralSeries r ≤ K
     rw [Subgroup.lowerCentralSeries_eq_normalClosure_iteratedCommutator hX_gen r]
     have _ : K.Normal := ⟨fun x ⟨z, hz, hx⟩ g ↦ by
-      subst hx; exact (show g * z.1 * g⁻¹ = z.1 by
-        rw [Subgroup.mem_center_iff.mp (hA_cent z.2) g]; group).symm ▸ ⟨z, hz, rfl⟩⟩
+      subst hx; exact (show g * z.val * g⁻¹ = z.val by
+        rw [Subgroup.mem_center_iff.mp (hA_cent z.property) g]; group).symm ▸ ⟨z, hz, rfl⟩⟩
     refine Subgroup.normalClosure_le_normal fun _ ⟨l, hl, hlX, hEq⟩ ↦ ?_
     subst hEq
     have hex : ∀ (ls : List Q), (∀ y ∈ ls, y ∈ X) →
@@ -518,7 +520,8 @@ private def petrescuCoeff {G : Type*} [Group G] (x y : G) : ℕ → G
   | 0 => 1
   | m + 1 =>
     (((List.finRange m).map fun k ↦
-      petrescuCoeff x y (k.1 + 1) ^ (m + 1).choose (k.1 + 1)).prod)⁻¹ * (x ^ (m + 1) * y ^ (m + 1))
+      petrescuCoeff x y (k.val + 1) ^ (m + 1).choose (k.val + 1)).prod)⁻¹ * (x ^ (m + 1) * y ^ (m +
+        1))
 
 /-- **Hall–Petrescu formula**: for every group $G$, elements $x, y \in G$, and $n \in \mathbb{N}$,
 there exists a sequence $c : \mathbb{N} \to G$ with $c_k \in \gamma_{k - 1}(\langle x, y \rangle)$
@@ -554,8 +557,9 @@ theorem exists_hallPetrescu {G : Type*} [Group G] (x y : G) (n : ℕ) :
           congr 1
           · congr 2; refine List.map_congr_left fun k _ ↦ ?_
             dsimp only [Function.comp_apply]; rw [map_list_prod, List.map_map]
-            rw [hconst _ (⇑ψ ∘ petrescuWord (k.1 + 1)) (petrescuCoeff x y (k.1 + 1))
-              (fun I hI ↦ ih (k.1 + 1) (Nat.succ_lt_succ k.2) I (List.mem_sublistsLen.mp hI).2),
+            rw [hconst _ (⇑ψ ∘ petrescuWord (k.val + 1)) (petrescuCoeff x y (k.val + 1))
+              (fun I hI ↦ ih (k.val +
+                1) (Nat.succ_lt_succ k.isLt) I (List.mem_sublistsLen.mp hI).2),
               List.length_sublistsLen, hlen]
           · rw [hconst L (⇑ψ ∘ petX) x (fun i _ ↦ hψX i),
               hconst L (⇑ψ ∘ petY) y (fun i _ ↦ hψY i), hlen]
@@ -581,21 +585,21 @@ theorem exists_hallPetrescu {G : Type*} [Group G] (x y : G) (n : ℕ) :
         hconst L (⇑ψ ∘ petY) y (fun i _ ↦ hψY i),
         List.length_finRange, map_list_prod, List.map_map] at heq
       have hrhs : (List.finRange n).map (ψ ∘ fun k ↦
-            ((List.sublistsLen (k.1 + 1) L).map (petrescuWord (k.1 + 1))).prod) =
-          (List.finRange n).map fun k ↦ petrescuCoeff x y (k.1 + 1) ^ n.choose (k.1 + 1) := by
+            ((List.sublistsLen (k.val + 1) L).map (petrescuWord (k.val + 1))).prod) =
+          (List.finRange n).map fun k ↦ petrescuCoeff x y (k.val + 1) ^ n.choose (k.val + 1) := by
         refine List.map_congr_left fun k _ ↦ ?_
         dsimp only [Function.comp_apply]; rw [map_list_prod, List.map_map]
-        rw [hconst _ (⇑ψ ∘ petrescuWord (k.1 + 1)) (petrescuCoeff x y (k.1 + 1))
-          (fun I hI ↦ hcFun_eq (k.1 + 1) I (List.mem_sublistsLen.mp hI).2),
+        rw [hconst _ (⇑ψ ∘ petrescuWord (k.val + 1)) (petrescuCoeff x y (k.val + 1))
+          (fun I hI ↦ hcFun_eq (k.val + 1) I (List.mem_sublistsLen.mp hI).2),
           List.length_sublistsLen, List.length_finRange]
       have hcoeff1 : petrescuCoeff x y 1 = x * y := by rw [petrescuCoeff]; simp
       rw [hrhs, List.finRange_succ, List.map_cons, List.prod_cons, Fin.val_zero, zero_add,
         Nat.choose_one_right, hcoeff1] at heq
       have htail : ((List.finRange m).map Fin.succ).map
-          (fun k ↦ petrescuCoeff x y (k.1 + 1) ^ n.choose (k.1 + 1)) =
+          (fun k ↦ petrescuCoeff x y (k.val + 1) ^ n.choose (k.val + 1)) =
           (List.range' 2 m).map fun k ↦ petrescuCoeff x y k ^ n.choose k := by
         rw [List.map_map]
-        have hfin : (List.finRange m).map (fun k : Fin m ↦ k.1 + 2) = List.range' 2 m :=
+        have hfin : (List.finRange m).map (fun k : Fin m ↦ k.val + 2) = List.range' 2 m :=
           List.ext_getElem (by simp) fun i _ _ ↦ by simp; omega
         rw [← hfin, List.map_map]; rfl
       simpa [htail, n] using heq

@@ -13,8 +13,13 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Sobolev.Trace.Continuous
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Density
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -619,7 +624,8 @@ private theorem exists_halfSpaceLift_W1p :
         hh.aestronglyMeasurable.aemeasurable).trans_eq hgag_eq
     exact add_le_add hP_term hG_term
   have hmem_val : MemLp (halfSpaceLiftFun h) 2 (volume.restrict (normalHalfSpace (E := E) 0)) := by
-    rw [memLp_iff, eLpNorm_eq_eLpNorm' (by norm_num) ENNReal.ofNat_ne_top
+    rw [memLp_iff, inhmgELpNorm_eq_eLpNorm (by norm_num),
+      eLpNorm_eq_eLpNorm' (by norm_num) ENNReal.ofNat_ne_top
         (hcont_u.aestronglyMeasurable (normalHalfSpace (E := E) 0).isOpen.measurableSet),
       eLpNorm'_eq_lintegral_eNorm]
     have hl : (∫⁻ w in normalHalfSpace (E := E) 0, ‖halfSpaceLiftFun h w‖ₑ ^ (2 : ℝ)) < ⊤ := by
@@ -633,7 +639,8 @@ private theorem exists_halfSpaceLift_W1p :
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hl.ne
   have hmem_grad : MemLp (∇ (halfSpaceLiftFun h)) 2
       (volume.restrict (normalHalfSpace (E := E) 0)) := by
-    rw [memLp_iff, eLpNorm_eq_eLpNorm' (by norm_num) ENNReal.ofNat_ne_top
+    rw [memLp_iff, inhmgELpNorm_eq_eLpNorm (by norm_num),
+      eLpNorm_eq_eLpNorm' (by norm_num) ENNReal.ofNat_ne_top
         (hcont_g.aestronglyMeasurable (normalHalfSpace (E := E) 0).isOpen.measurableSet),
       eLpNorm'_eq_lintegral_eNorm]
     have hl : (∫⁻ w in normalHalfSpace (E := E) 0, ‖∇ (halfSpaceLiftFun h) w‖ₑ ^ (2 : ℝ)) < ⊤ := by

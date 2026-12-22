@@ -43,6 +43,11 @@ x N`) requires asymptotic control of `(a N ^ α / x N) ^ (α ^ N) → 1`.
 * `Real.exists_nestedSqrt_lt_fixedPoint`: Vijayaraghavan-type superexponential sharpness witness
   with `a k > 0`, `b k > 0`, `x k > 0`, and `x k = √(a k + b k * x (k + 1))` whose zero-terminated
   approximants converge to a finite limit `≤ (2 / 3) * x 0 < x 0`.
+
+## References
+
+* Aung Phone Maw, *Revisiting an infinitely nested radical*, arXiv:2602.07122 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,11 @@ completeness theorem under standard Lean axioms (`propext`, `Classical.choice`, 
    $t \mapsto (\zeta(\frac{1}{2} + it)/(\frac{1}{2} + it))(M_N(\frac{1}{2} + \delta + it) -
    \mathrm{invZeta}(\frac{1}{2} + \delta + it))$ lies in $L^2(\mathbb{R}, \nu_{\mathrm{M}})$ and
    converges to $0$ in $L^2$-norm as $N \to \infty$.
+
+## References
+
+* Christopher Felder, *Forward operator monoids*, arXiv:2409.16489 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 open Complex Filter Finset MeasureTheory PaperLib Real Set Topology

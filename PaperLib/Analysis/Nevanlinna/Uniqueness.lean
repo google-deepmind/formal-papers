@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Nevanlinna.HyperbolicLogDeriv
 
 import PaperLib.Analysis.MeromorphicDifference.Valiron
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 
 /-!
@@ -29,6 +30,11 @@ and Nevanlinna's Four-Value Theorem (`PaperLib.Analysis.Nevanlinna.FourValue`):
   `ValueDistribution.exp_and_inv_exp_satisfy_fang_uniqueness`,
   `ValueDistribution.exp_and_inv_exp_four_value_moebius`,
   `ValueDistribution.fang_uniqueness_sharpness_exp_sub`
+
+## References
+
+* Molla Basir Ahamed, *On uniqueness of two meromorphic functions sharing three sets with finite
+  weights*, arXiv:2005.05780 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

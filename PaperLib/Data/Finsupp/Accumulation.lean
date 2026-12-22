@@ -41,6 +41,11 @@ additive monoid on `α`.
   `Finsupp.freeAddCommMonoidLift_const_one_nat`: the universal property of `α →₀ ℕ` as the free
   commutative additive monoid on `α`, its naturality, list-fold compatibility, and
   specialization to `Finsupp.totalMass`.
+
+## References
+
+* Bart Jacobs, Michael Johnson, Richard Buckland, *Counting Votes with Multisets*,
+  arXiv:2606.05218 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,8 +94,10 @@ theorem toFinsuppCount_apply {α R : Type*} [AddCommMonoidWithOne R] [DecidableE
   induction l with
   | nil => simp
   | cons x l ih =>
-    simp only [toFinsuppCount_cons, Finsupp.add_apply, ih, count_cons, Finsupp.single_apply]
-    by_cases hxa : x = a <;> simp [hxa, add_comm]
+    simp only [toFinsuppCount_cons, add_apply, ih, count_cons, Finsupp.single_apply]
+    by_cases hxa : x = a
+    · simp [hxa, add_comm]
+    · simp [hxa, Ne.symm hxa]
 
 /-- The total mass of the accumulation of `l : List α` in `α →₀ R` equals `(l.length : R)`. -/
 theorem totalMass_toFinsuppCount {α R : Type*} [AddCommMonoidWithOne R] (l : List α) :

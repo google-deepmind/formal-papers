@@ -41,6 +41,11 @@ $\|u^*\| = \max(\|v^*\|, \varepsilon)$, all under standard Lean axioms.
   `Complex.IsOuterElement.memDiskHardySpace_div_of_ae_le_norm`,
   `Complex.IsPythagoreanPair.memDiskHardySpace_div_of_ae_le_norm`,
   `Complex.exists_isUnit_isOuterElement_ae_norm_eq_max`.
+
+## References
+
+* Thomas Ransford, *On the coefficient formula for de Branges-Rovnyak norms*, arXiv:2605.30114
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,17 +78,19 @@ private lemma eq_of_isOuterElement_ae_norm_eq {a a₁ : HInftyBanachAlg (ball (0
   have hprod0 : evalHInftyDisc q₁ 0 * evalHInftyDisc q₂ 0 = 1 := by
     have hmul : (q₁ * q₂) * a = a := by rw [mul_comm q₁ q₂, mul_assoc, hq₁_eq, hq₂_eq]
     have hval := congrArg (fun x ↦ evalHInftyDisc x 0) hmul
-    rw [evalHInftyDisc_mul_of_mem _ _ z0.2, evalHInftyDisc_mul_of_mem _ _ z0.2] at hval
-    exact mul_right_cancel₀ (ha.evalHInftyDisc_ne_zero z0.2) (hval.trans (one_mul _).symm)
+    rw [evalHInftyDisc_mul_of_mem _ _ z0.property,
+      evalHInftyDisc_mul_of_mem _ _ z0.property] at hval
+    exact mul_right_cancel₀ (ha.evalHInftyDisc_ne_zero z0.property) (hval.trans (one_mul _).symm)
   have hq₁_0_ge : 1 ≤ ‖evalHInftyDisc q₁ 0‖ := by
     have h0 := congrArg Norm.norm hprod0; rw [norm_mul, norm_one] at h0
     have h2 : ‖evalHInftyDisc q₂ 0‖ ≤ 1 := (norm_evalHInftyDisc_le q₂ 0).trans hq₂_norm
     nlinarith [norm_nonneg (evalHInftyDisc q₁ 0)]
   have hq₁_const := Complex.eqOn_of_isPreconnected_of_isMaxOn_norm
-    (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball (differentiableOn_evalHInftyDisc q₁) z0.2
+    (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball
+        (differentiableOn_evalHInftyDisc q₁) z0.property
     fun w _ ↦ ((norm_evalHInftyDisc_le q₁ w).trans hq₁_norm).trans hq₁_0_ge
   have h0_eq := congrArg (fun x ↦ evalHInftyDisc x 0) hq₁_eq
-  rw [evalHInftyDisc_mul_of_mem _ _ z0.2] at h0_eq
+  rw [evalHInftyDisc_mul_of_mem _ _ z0.property] at h0_eq
   have ha_real : evalHInftyDisc a 0 = ((evalHInftyDisc a 0).re : ℂ) :=
     Complex.ext rfl (by simp [ha_pos.2])
   have ha₁_real : evalHInftyDisc a₁ 0 = ((evalHInftyDisc a₁ 0).re : ℂ) :=
@@ -98,8 +105,8 @@ private lemma eq_of_isOuterElement_ae_norm_eq {a a₁ : HInftyBanachAlg (ball (0
     rw [hdiv, Complex.norm_of_nonneg (div_nonneg ha₁_pos.1.le ha_pos.1.le)] at hn1
     rw [hdiv, hn1, Complex.ofReal_one]
   have hq₁_one : q₁ = 1 := Subtype.ext <| BoundedContinuousFunction.ext fun z ↦ by
-    have hz := (hq₁_const z.2).trans hq₁_0_val
-    rwa [evalHInftyDisc_def, bcfZeroExtend_of_mem q₁.1 z.2] at hz
+    have hz := (hq₁_const z.property).trans hq₁_0_val
+    rwa [evalHInftyDisc_def, bcfZeroExtend_of_mem q₁.val z.property] at hz
   rw [hq₁_one, one_mul] at hq₁_eq; exact hq₁_eq.symm
 
 /-! ### 1. Outer Factor Cancellation and $H^\infty \subseteq H^p$ -/
@@ -109,15 +116,19 @@ section OuterCancellation
 /-- If a product `u * v` in $H^\infty_b(B(0, 1))$ is outer, then the left factor `u` is outer. -/
 theorem IsOuterElement.of_mul_left {u v : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (huv : IsOuterElement (u * v)) : IsOuterElement u := by
-  have hu_nz : ∀ z : ball (0 : ℂ) 1, u.1 z ≠ 0 := fun z h0 ↦
-    huv.apply_ne_zero z (by change u.1 z * v.1 z = 0; rw [h0, zero_mul])
-  have hv_nz : ∀ z : ball (0 : ℂ) 1, v.1 z ≠ 0 := fun z h0 ↦
-    huv.apply_ne_zero z (by change u.1 z * v.1 z = 0; rw [h0, mul_zero])
+  have hu_nz : ∀ z : ball (0 : ℂ) 1, u.val z ≠ 0 := fun z h0 ↦
+    huv.apply_ne_zero z (by change u.val z * v.val z = 0; rw [h0, zero_mul])
+  have hv_nz : ∀ z : ball (0 : ℂ) 1, v.val z ≠ 0 := fun z h0 ↦
+    huv.apply_ne_zero z (by change u.val z * v.val z = 0; rw [h0, mul_zero])
   let z0 : ball (0 : ℂ) 1 := ⟨0, mem_ball_self zero_lt_one⟩
   have hu_ne : ∃ z ∈ ball (0 : ℂ) 1, evalHInftyDisc u z ≠ 0 :=
-    ⟨0, z0.2, by rw [evalHInftyDisc_def, bcfZeroExtend_of_mem u.1 z0.2]; exact hu_nz z0⟩
+    ⟨0, z0.property, by
+      rw [evalHInftyDisc_def, bcfZeroExtend_of_mem u.val z0.property]
+      exact hu_nz z0⟩
   have hv_ne : ∃ z ∈ ball (0 : ℂ) 1, evalHInftyDisc v z ≠ 0 :=
-    ⟨0, z0.2, by rw [evalHInftyDisc_def, bcfZeroExtend_of_mem v.1 z0.2]; exact hv_nz z0⟩
+    ⟨0, z0.property, by
+      rw [evalHInftyDisc_def, bcfZeroExtend_of_mem v.val z0.property]
+      exact hv_nz z0⟩
   have hu_sm : IsDiskSmirnov (evalHInftyDisc u) := IsDiskSmirnov.of_hInfty u
   have hv_sm : IsDiskSmirnov (evalHInftyDisc v) := IsDiskSmirnov.of_hInfty v
   have hu_ae_nz : ∀ᵐ t : UnitAddCircle ∂volume, radialBoundaryValue u t ≠ 0 :=
@@ -132,29 +143,29 @@ theorem IsOuterElement.of_mul_left {u v : HInftyBanachAlg (ball (0 : ℂ) 1)}
       (Eventually.of_forall fun _ ↦ by dsimp only; rw [smirnovBoundaryValue_evalHInftyDisc])
   have hpk0 : ∀ s : UnitAddCircle, poissonKernel 0 0 (AddCircle.toCircle s : ℂ) = 1 := fun s ↦ by
     rw [poissonKernel_def, sub_zero, sub_zero, norm_zero, Circle.norm_coe]; norm_num
-  have hu_le : Real.log ‖u.1 z0‖ ≤ ∫ s : UnitAddCircle, Real.log ‖radialBoundaryValue u s‖ := by
-    have hbd := hu_sm.norm_apply_le_exp_integral_poissonKernel_log hu_ne z0.2
-    rw [evalHInftyDisc_def, bcfZeroExtend_of_mem u.1 z0.2] at hbd
+  have hu_le : Real.log ‖u.val z0‖ ≤ ∫ s : UnitAddCircle, Real.log ‖radialBoundaryValue u s‖ := by
+    have hbd := hu_sm.norm_apply_le_exp_integral_poissonKernel_log hu_ne z0.property
+    rw [evalHInftyDisc_def, bcfZeroExtend_of_mem u.val z0.property] at hbd
     have hlog := Real.log_le_log (norm_pos_iff.mpr (hu_nz z0)) hbd
     rw [Real.log_exp] at hlog
     refine hlog.trans_eq (integral_congr_ae (Eventually.of_forall fun s ↦ ?_))
     change poissonKernel 0 0 (AddCircle.toCircle s : ℂ) *
       Real.log ‖smirnovBoundaryValue (evalHInftyDisc u) s‖ = _
     rw [hpk0 s, one_mul, smirnovBoundaryValue_evalHInftyDisc]
-  have hv_le : Real.log ‖v.1 z0‖ ≤ ∫ s : UnitAddCircle, Real.log ‖radialBoundaryValue v s‖ := by
-    have hbd := hv_sm.norm_apply_le_exp_integral_poissonKernel_log hv_ne z0.2
-    rw [evalHInftyDisc_def, bcfZeroExtend_of_mem v.1 z0.2] at hbd
+  have hv_le : Real.log ‖v.val z0‖ ≤ ∫ s : UnitAddCircle, Real.log ‖radialBoundaryValue v s‖ := by
+    have hbd := hv_sm.norm_apply_le_exp_integral_poissonKernel_log hv_ne z0.property
+    rw [evalHInftyDisc_def, bcfZeroExtend_of_mem v.val z0.property] at hbd
     have hlog := Real.log_le_log (norm_pos_iff.mpr (hv_nz z0)) hbd
     rw [Real.log_exp] at hlog
     refine hlog.trans_eq (integral_congr_ae (Eventually.of_forall fun s ↦ ?_))
     change poissonKernel 0 0 (AddCircle.toCircle s : ℂ) *
       Real.log ‖smirnovBoundaryValue (evalHInftyDisc v) s‖ = _
     rw [hpk0 s, one_mul, smirnovBoundaryValue_evalHInftyDisc]
-  have huv_eq : Real.log ‖u.1 z0‖ + Real.log ‖v.1 z0‖ =
+  have huv_eq : Real.log ‖u.val z0‖ + Real.log ‖v.val z0‖ =
       (∫ s : UnitAddCircle, Real.log ‖radialBoundaryValue u s‖) +
         ∫ s : UnitAddCircle, Real.log ‖radialBoundaryValue v s‖ := by
     have h0 := (isOuterElement_iff.mp huv).2.2.2.2
-    have hmul0 : (u * v).1 z0 = u.1 z0 * v.1 z0 := rfl
+    have hmul0 : (u * v).val z0 = u.val z0 * v.val z0 := rfl
     rw [hmul0, norm_mul, Real.log_mul (norm_pos_iff.mpr (hu_nz z0)).ne'
       (norm_pos_iff.mpr (hv_nz z0)).ne'] at h0
     rw [h0, ← integral_add hu_log hv_log]
@@ -244,7 +255,7 @@ theorem existsUnique_pythagoreanPair_of_isDiskSmirnov {φ : ℂ → ℂ} (hφ : 
     exists_outer_norm_le_and_ae_radialBoundaryValue_eq hu_int (M := 0) (Eventually.of_forall hu_le0)
   rw [Real.exp_zero] at hv_norm
   let z0 : ball (0 : ℂ) 1 := ⟨0, mem_ball_self zero_lt_one⟩
-  let v0 : ℂ := v.1 z0
+  let v0 : ℂ := v.val z0
   have hv0_pos : 0 < ‖v0‖ := norm_pos_iff.mpr (hv_out.apply_ne_zero z0)
   let c : ℂ := starRingEnd ℂ v0 / (‖v0‖ : ℂ)
   have hc_norm : ‖c‖ = 1 := by
@@ -255,7 +266,7 @@ theorem existsUnique_pythagoreanPair_of_isDiskSmirnov {φ : ℂ → ℂ} (hφ : 
     dsimp only [a]; rw [norm_smul, hc_norm, one_mul]; exact hv_norm
   have ha_out : IsOuterElement a := hv_out.smul_circle hc_norm
   have ha_0 : evalHInftyDisc a 0 = (‖v0‖ : ℂ) := by
-    rw [evalHInftyDisc_smul, evalHInftyDisc_def, bcfZeroExtend_of_mem v.1 z0.2]
+    rw [evalHInftyDisc_smul, evalHInftyDisc_def, bcfZeroExtend_of_mem v.val z0.property]
     change (starRingEnd ℂ v0 / (‖v0‖ : ℂ)) * v0 = (‖v0‖ : ℂ)
     rw [div_mul_eq_mul_div, Complex.conj_mul', sq, mul_div_cancel_right₀ _
       (Complex.ofReal_ne_zero.mpr hv0_pos.ne')]
@@ -279,7 +290,7 @@ theorem existsUnique_pythagoreanPair_of_isDiskSmirnov {φ : ℂ → ℂ} (hφ : 
       ‖radialBoundaryValue a t‖ ^ 2 = (1 + ‖smirnovBoundaryValue φ t‖ ^ 2)⁻¹ := by
     filter_upwards [ha_bd] with t hat
     have h1 : 0 < 1 + ‖smirnovBoundaryValue φ t‖ ^ 2 := by positivity
-    rw [hat, ← Real.exp_nat_mul]
+    rw [hat, ← Real.exp_natCast_mul]
     have hexp : ((2 : ℕ) : ℝ) * u t = -Real.log (1 + ‖smirnovBoundaryValue φ t‖ ^ 2) := by
       dsimp only [u]; ring
     rw [hexp, Real.exp_neg, Real.exp_log h1]
@@ -294,10 +305,11 @@ theorem existsUnique_pythagoreanPair_of_isDiskSmirnov {φ : ℂ → ℂ} (hφ : 
     hbFun_sm.isBoundedHolomorphicOn_of_ae_norm_le zero_le_one hbFun_le1
   let b : HInftyBanachAlg (ball (0 : ℂ) 1) := toHInftyBanachAlg hb_hol
   have hb_norm : ‖b‖ ≤ 1 := (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ by
-    change ‖b.1 z‖ ≤ 1; rw [coe_toHInftyBanachAlg_apply]
-    exact hbFun_sm.norm_apply_le_of_ae_norm_smirnovBoundaryValue_le zero_le_one hbFun_le1 z.2
+    change ‖b.val z‖ ≤ 1; rw [coe_toHInftyBanachAlg_apply]
+    exact hbFun_sm.norm_apply_le_of_ae_norm_smirnovBoundaryValue_le zero_le_one hbFun_le1 z.property
   have hb_eval : ∀ z ∈ ball (0 : ℂ) 1, evalHInftyDisc b z = evalHInftyDisc a z * φ z :=
-    fun z hz ↦ by rw [evalHInftyDisc_def, bcfZeroExtend_of_mem b.1 hz, coe_toHInftyBanachAlg_apply]
+    fun z hz ↦ by rw [evalHInftyDisc_def, bcfZeroExtend_of_mem b.val hz,
+        coe_toHInftyBanachAlg_apply]
   have hb_bd_ae : ∀ᵐ t : UnitAddCircle ∂volume,
       radialBoundaryValue b t = smirnovBoundaryValue bFun t := by
     filter_upwards [fatouRadialLimitProperty b, hbFun_sm.ae_tendsto_smirnovBoundaryValue]
@@ -306,7 +318,7 @@ theorem existsUnique_pythagoreanPair_of_isDiskSmirnov {φ : ℂ → ℂ} (hφ : 
       (hasRadialBoundaryLimitAt_iff.mp hLb).congr' (by
         filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r ⟨hr0, hr1⟩
         have hw := mul_toCircle_mem_ball hr0.le hr1 t
-        change bcfZeroExtend b.1 ((r : ℂ) * toC t) = bFun ((r : ℂ) * toC t)
+        change bcfZeroExtend b.val ((r : ℂ) * toC t) = bFun ((r : ℂ) * toC t)
         rw [← evalHInftyDisc_def, hb_eval _ hw])
     rw [hLb.radialBoundaryValue_eq]; exact tendsto_nhds_unique hlim_b hb_lim
   have hab_pair : IsPythagoreanPair a b := by
@@ -337,13 +349,13 @@ theorem existsUnique_pythagoreanPair_of_isDiskSmirnov {φ : ℂ → ℂ} (hφ : 
       ⟨by rw [ha_0, Complex.ofReal_re]; exact hv0_pos, by rw [ha_0, Complex.ofReal_im]⟩
       ⟨ha₁_re, ha₁_im⟩ ha₁_norm_ae
     have hb₁_eq : b₁ = b := Subtype.ext <| BoundedContinuousFunction.ext fun z ↦ by
-      have hz1 : evalHInftyDisc b₁ z.1 = evalHInftyDisc b z.1 := by
-        calc evalHInftyDisc b₁ z.1
-            = (evalHInftyDisc b₁ z.1 / evalHInftyDisc a z.1) * evalHInftyDisc a z.1 :=
-              (div_mul_cancel₀ _ (ha_out.evalHInftyDisc_ne_zero z.2)).symm
-          _ = φ z.1 * evalHInftyDisc a z.1 := by rw [← ha₁_eq, hdiv₁ z.1 z.2]
-          _ = evalHInftyDisc b z.1 := by rw [hb_eval z.1 z.2, mul_comm]
-      simpa only [evalHInftyDisc_def, bcfZeroExtend_of_mem _ z.2] using hz1
+      have hz1 : evalHInftyDisc b₁ z.val = evalHInftyDisc b z.val := by
+        calc evalHInftyDisc b₁ z.val
+            = (evalHInftyDisc b₁ z.val / evalHInftyDisc a z.val) * evalHInftyDisc a z.val :=
+              (div_mul_cancel₀ _ (ha_out.evalHInftyDisc_ne_zero z.property)).symm
+          _ = φ z.val * evalHInftyDisc a z.val := by rw [← ha₁_eq, hdiv₁ z.val z.property]
+          _ = evalHInftyDisc b z.val := by rw [hb_eval z.val z.property, mul_comm]
+      simpa only [evalHInftyDisc_def, bcfZeroExtend_of_mem _ z.property] using hz1
     exact Prod.ext ha₁_eq hb₁_eq
 
 end PythagoreanSmirnovBijection

@@ -6,11 +6,12 @@ public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Complement
 
-import PaperLib.AlgebraicTopology.Cohomology.Reduced
 import Mathlib.Topology.Homotopy.Contractible
+import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.AlgebraicTopology.Cohomology.Relative
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Homotopy
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Neighborhood
 
@@ -78,7 +79,7 @@ private lemma hasCohomDimLE_mayerVietoris_left {Z : TopCat.{u}} {U V : Set Z}
 
 private lemma continuous_to_standardSimplex {ι X : Type*} [TopologicalSpace X] {σ : Finset ι}
     {f : X → AbstractSimplicialComplex.StandardSimplex σ}
-    (hf : ∀ v : ι, Continuous fun x ↦ (f x).1 v) :
+    (hf : ∀ v : ι, Continuous fun x ↦ (f x).val v) :
     Continuous f :=
   continuous_induced_rng.mpr (continuous_pi hf)
 
@@ -89,7 +90,7 @@ private abbrev davisOrderComplex {V : Type u} (Γ : SimpleGraph V) :=
 private def davisAvoidSubcomplex {V : Type u} (Γ : SimpleGraph V)
     (W : Set Γ.RightAngledCoxeterGroup) :
     PreAbstractSimplicialComplex { σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes } where
-  faces := { C | C ∈ Γ.davisOrderComplex ∧ ∀ σ ∈ C, ¬ ((σ.1 : Set _) ⊆ W) }
+  faces := { C | C ∈ Γ.davisOrderComplex ∧ ∀ σ ∈ C, ¬ ((σ.val : Set _) ⊆ W) }
   isRelLowerSet_faces := fun _ ⟨hC, hW⟩ ↦
     ⟨(Γ.davisOrderComplex.isRelLowerSet_faces hC).1, fun _ hsub hne ↦
       ⟨(Γ.davisOrderComplex.isRelLowerSet_faces hC).2 hsub hne, fun σ hσ ↦ hW σ (hsub hσ)⟩⟩
@@ -104,12 +105,12 @@ private lemma davisAvoidSubcomplex_empty {V : Type u} (Γ : SimpleGraph V) :
   refine SetLike.ext fun C ↦ ?_
   simp only [davisAvoidSubcomplex, subset_empty_iff, Finset.coe_eq_empty]
   exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun σ _ h0 ↦
-    (Γ.nonempty_of_mem_davisCubes σ.2).ne_empty h0⟩⟩
+    (Γ.nonempty_of_mem_davisCubes σ.property).ne_empty h0⟩⟩
 
 private def davisVertexCone {V : Type u} (Γ : SimpleGraph V)
     (w : Γ.RightAngledCoxeterGroup) :
     PreAbstractSimplicialComplex { σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes } where
-  faces := { C | C ∈ Γ.davisOrderComplex ∧ ∀ σ ∈ C, w ∈ σ.1 }
+  faces := { C | C ∈ Γ.davisOrderComplex ∧ ∀ σ ∈ C, w ∈ σ.val }
   isRelLowerSet_faces := fun _ ⟨hC, hw⟩ ↦
     ⟨(Γ.davisOrderComplex.isRelLowerSet_faces hC).1, fun _ hsub hne ↦
       ⟨(Γ.davisOrderComplex.isRelLowerSet_faces hC).2 hsub hne, fun σ hσ ↦ hw σ (hsub hσ)⟩⟩
@@ -130,19 +131,19 @@ private lemma davisAvoidSubcomplex_insert_sup_cone {V : Type u} (Γ : SimpleGrap
     · exact ⟨hC, fun σ hσ hσW ↦ hsub σ hσ (hσW.trans (Set.subset_insert w W))⟩
     · exact ⟨hC, fun σ hσ hσW ↦ hw (hσW (hmem σ hσ))⟩
   · rintro ⟨hC, hW⟩
-    by_cases hA : ∀ σ ∈ C, ¬ ((σ.1 : Set _) ⊆ insert w W)
+    by_cases hA : ∀ σ ∈ C, ¬ ((σ.val : Set _) ⊆ insert w W)
     · exact Or.inl ⟨hC, hA⟩
     · push Not at hA
       obtain ⟨σ₁, hσ₁, hσ₁sub⟩ := hA
       have hC' := AbstractSimplicialComplex.mem_orderComplex_iff.mp hC
-      obtain ⟨σ₀, hσ₀, hmin⟩ := Finset.exists_min_image C (fun σ ↦ σ.1.card) hC'.1
+      obtain ⟨σ₀, hσ₀, hmin⟩ := Finset.exists_min_image C (fun σ ↦ σ.val.card) hC'.1
       have hle : ∀ σ ∈ C, σ₀ ≤ σ := fun σ hσ ↦ by
         rcases hC'.2.total hσ₀ hσ with h | h
         · exact h
         · exact le_of_eq (Subtype.ext (Finset.eq_of_subset_of_card_le h (hmin σ hσ))).symm
-      have hσ₀sub : (σ₀.1 : Set _) ⊆ insert w W :=
+      have hσ₀sub : (σ₀.val : Set _) ⊆ insert w W :=
         (Finset.coe_subset.mpr (hle σ₁ hσ₁)).trans hσ₁sub
-      have hwσ₀ : w ∈ σ₀.1 := by
+      have hwσ₀ : w ∈ σ₀.val := by
         by_contra hnw
         apply hW σ₀ hσ₀
         intro x hx
@@ -160,7 +161,7 @@ private lemma contractibleSpace_davisVertexCone {V : Type u} (Γ : SimpleGraph V
   let hBK : B ≤ K.toPreAbstractSimplicialComplex := Γ.davisVertexCone_le w
   let v₀ : { σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes } :=
     ⟨{w}, Γ.singleton_mem_davisCubes w⟩
-  let P := { x : K.Realization // x.1.support ∈ B }
+  let P := { x : K.Realization // x.val.support ∈ B }
   have hv₀_mem : ∀ C ∈ B, insert v₀ C ∈ B := fun C ⟨hC, hw⟩ ↦ by
     have hC' := AbstractSimplicialComplex.mem_orderComplex_iff.mp hC
     refine ⟨AbstractSimplicialComplex.mem_orderComplex_iff.mpr
@@ -179,22 +180,22 @@ private lemma contractibleSpace_davisVertexCone {V : Type u} (Γ : SimpleGraph V
     exact ⟨K.singleton_mem v₀, fun σ hσ ↦ by
       rw [Finset.mem_singleton.mp hσ]; exact Finset.mem_singleton_self w⟩⟩
   let Hfun : unitInterval × P → P := fun p ↦ by
-    let F := (1 - (p.1 : ℝ)) • p.2.1.1 + (p.1 : ℝ) • Finsupp.single v₀ 1
-    have hC : p.2.1.1.support ∈ B := p.2.2
+    let F := (1 - (p.1 : ℝ)) • p.2.val.val + (p.1 : ℝ) • Finsupp.single v₀ 1
+    have hC : p.2.val.val.support ∈ B := p.2.property
     have hF_mem : F ∈ (AbstractSimplicialComplex.standardGeometricComplex K).space := by
       rw [AbstractSimplicialComplex.mem_realization_iff]
-      refine ⟨insert v₀ p.2.1.1.support, (hv₀_mem _ hC).1, ?_⟩
+      refine ⟨insert v₀ p.2.val.val.support, (hv₀_mem _ hC).1, ?_⟩
       have hconv := AbstractSimplicialComplex.StandardSimplex.smul_add_single_mem
-        ⟨p.2.1.1, AbstractSimplicialComplex.mem_convexHull_carrier K p.2.1⟩ v₀ p.1
+        ⟨p.2.val.val, AbstractSimplicialComplex.mem_convexHull_carrier K p.2.val⟩ v₀ p.1
       simpa only [Finset.coe_image, AbstractSimplicialComplex.carrier_val] using hconv
-    have hF_B : (⟨F, hF_mem⟩ : K.Realization).1.support ∈ B :=
+    have hF_B : (⟨F, hF_mem⟩ : K.Realization).val.support ∈ B :=
       (B.isRelLowerSet_faces (hv₀_mem _ hC)).2 (fun v hv ↦ by
         rw [Finsupp.mem_support_iff] at hv
-        simp only [F, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+        simp only [F, add_apply, smul_apply, smul_eq_mul,
           Finsupp.single_apply] at hv
         by_contra hnv
-        have hv0 : v₀ ≠ v := fun h ↦ hnv (h ▸ Finset.mem_insert_self _ _)
-        have hp0 : p.2.1.1 v = 0 := Finsupp.notMem_support_iff.mp fun h ↦
+        have hv0 : v ≠ v₀ := fun h ↦ hnv (h ▸ Finset.mem_insert_self _ _)
+        have hp0 : p.2.val.val v = 0 := Finsupp.notMem_support_iff.mp fun h ↦
           hnv (Finset.mem_insert_of_mem h)
         simp [hv0, hp0] at hv)
         (K.isRelLowerSet_faces.prop_of_mem (AbstractSimplicialComplex.support_mem K ⟨F, hF_mem⟩))
@@ -204,22 +205,22 @@ private lemma contractibleSpace_davisVertexCone {V : Type u} (Γ : SimpleGraph V
     intro C hC
     let G : unitInterval × AbstractSimplicialComplex.StandardSimplex C →
         AbstractSimplicialComplex.StandardSimplex (insert v₀ C) := fun p ↦
-      ⟨(1 - (p.1 : ℝ)) • p.2.1 + (p.1 : ℝ) • Finsupp.single v₀ 1, by
+      ⟨(1 - (p.1 : ℝ)) • p.2.val + (p.1 : ℝ) • Finsupp.single v₀ 1, by
         simpa only [Finset.coe_image] using p.2.smul_add_single_mem v₀ p.1⟩
     have hG_cont : Continuous G := by
       refine continuous_to_standardSimplex fun v ↦ ?_
       have hx : Continuous fun p : unitInterval × AbstractSimplicialComplex.StandardSimplex C ↦
-          p.2.1 v :=
+          p.2.val v :=
         ((continuous_apply v).comp (continuous_induced_dom :
           Continuous fun x : AbstractSimplicialComplex.StandardSimplex C ↦
-            (x.1 : { σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes } → ℝ))).comp
+            (x.val : { σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes } → ℝ))).comp
           continuous_snd
       have ht : Continuous fun p : unitInterval × AbstractSimplicialComplex.StandardSimplex C ↦
-          (p.1 : ℝ) := continuous_subtype_val.comp continuous_fst
+          (p.1 : ℝ) := continuous_subtypeVal.comp continuous_fst
       exact (((continuous_const (y := (1 : ℝ))).sub ht).mul hx).add
-        (ht.mul (continuous_const (y := if v₀ = v then (1 : ℝ) else 0))) |>.congr fun p ↦ by
+        (ht.mul (continuous_const (y := Finsupp.single v₀ (1 : ℝ) v))) |>.congr fun p ↦ by
         dsimp [G]
-        simp only [Finsupp.single_apply]
+        simp only [add_apply, smul_apply, smul_eq_mul]
     refine Continuous.subtype_mk
       (((AbstractSimplicialComplex.continuous_faceInclusion K
         ⟨insert v₀ C, (hv₀_mem C hC).1⟩).comp hG_cont).congr fun p ↦ ?_) _
@@ -235,7 +236,7 @@ private lemma contractibleSpace_davisVertexCone {V : Type u} (Γ : SimpleGraph V
       ext v
       dsimp [Hfun, x₀]
       simp [AbstractSimplicialComplex.vertex_val])) }⟩⟩
-  exact (B.topRealizationHomeomorph hBK).contractibleSpace
+  exact (B.ambientHomeomorph (PreAbstractSimplicialComplex.le_top B) hBK).contractibleSpace
 
 private lemma mem_davisCube_compl_insert_iff {V : Type u} [Fintype V] {Γ : SimpleGraph V}
     {W : Set Γ.RightAngledCoxeterGroup} {w : Γ.RightAngledCoxeterGroup}
@@ -293,7 +294,7 @@ private lemma hasCohomDimLE_davisAvoid_inter_cone {V : Type u} [Finite V] (Γ : 
     {n : ℕ} (hSig : (TopCat.of Γ.cliqueComplex.Realization).HasCohomDimLE n)
     (hcompl : ∀ σ ∈ Γ.cliqueComplex, σ.Nonempty →
       (TopCat.of { y : Γ.cliqueComplex.Realization |
-        ¬ ((y.1.support : Set V) ⊆ σ) }).HasCohomDimLE n) :
+        ¬ ((y.val.support : Set V) ⊆ σ) }).HasCohomDimLE n) :
     (TopCat.of (Γ.davisAvoidSubcomplex (insert w W) ⊓
       Γ.davisVertexCone w).Realization).HasCohomDimLE n := by
   classical
@@ -303,20 +304,20 @@ private lemma hasCohomDimLE_davisAvoid_inter_cone {V : Type u} [Finite V] (Γ : 
   let sdK := TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
     sigC.toPreAbstractSimplicialComplex
   let R : PreAbstractSimplicialComplex (Face sigC) :=
-    { faces := { T | T ∈ sdK ∧ ∀ S ∈ T, ¬ (S.1 ⊆ D) }
+    { faces := { T | T ∈ sdK ∧ ∀ S ∈ T, ¬ (S.val ⊆ D) }
       isRelLowerSet_faces := fun _ ⟨hT, hTD⟩ ↦
         ⟨(sdK.isRelLowerSet_faces hT).1, fun _ hsub hne ↦
           ⟨(sdK.isRelLowerSet_faces hT).2 hsub hne, fun S hS ↦ hTD S (hsub hS)⟩⟩ }
   let φ : Face sigC ↪
       { σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes } :=
-    { toFun := fun S ↦ ⟨Γ.davisCube w S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2,
-        Γ.davisCube_mem_davisCubes w S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2⟩
+    { toFun := fun S ↦ ⟨Γ.davisCube w S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2,
+        Γ.davisCube_mem_davisCubes w S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2⟩
       inj' := fun S₁ S₂ h ↦ Subtype.ext
-        (Γ.davisCube_inj_clique (SimpleGraph.mem_cliqueComplex_iff.mp S₁.2).2
-          (SimpleGraph.mem_cliqueComplex_iff.mp S₂.2).2 (congrArg Subtype.val h)) }
+        (Γ.davisCube_inj_clique (SimpleGraph.mem_cliqueComplex_iff.mp S₁.property).2
+          (SimpleGraph.mem_cliqueComplex_iff.mp S₂.property).2 (congrArg Subtype.val h)) }
   have hφ_mono : ∀ {S₁ S₂ : Face sigC}, S₁ ≤ S₂ → φ S₁ ≤ φ S₂ := fun {S₁ S₂} h ↦
-    (Γ.davisCube_subset_davisCube_iff (SimpleGraph.mem_cliqueComplex_iff.mp S₁.2).2
-      (SimpleGraph.mem_cliqueComplex_iff.mp S₂.2).2).mpr h
+    (Γ.davisCube_subset_davisCube_iff (SimpleGraph.mem_cliqueComplex_iff.mp S₁.property).2
+      (SimpleGraph.mem_cliqueComplex_iff.mp S₂.property).2).mpr h
   have hR_le : R ≤ sdK.toPreAbstractSimplicialComplex := fun _ hT ↦ hT.1
   have hmap_eq : R.map φ = Γ.davisAvoidSubcomplex (insert w W) ⊓ Γ.davisVertexCone w := by
     refine SetLike.ext fun C ↦ ?_
@@ -335,10 +336,11 @@ private lemma hasCohomDimLE_davisAvoid_inter_cone {V : Type u} [Finite V] (Γ : 
         · exact Or.inr (hφ_mono h)
       · intro σ hσ
         obtain ⟨S, hST, rfl⟩ := Finset.mem_image.mp hσ
-        change ¬ ((Γ.davisCube w S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2 : Set _) ⊆
+        change ¬ ((Γ.davisCube w S.val
+            (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2 : Set _) ⊆
           insert w W)
         rw [Γ.mem_davisCube_compl_insert_iff hW_le hW_lt
-          (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2]
+          (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2]
         exact hTD S hST
       · obtain ⟨S₁, hS₁, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp ha)
         obtain ⟨S₂, hS₂, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hb)
@@ -347,11 +349,12 @@ private lemma hasCohomDimLE_davisAvoid_inter_cone {V : Type u} [Finite V] (Γ : 
         · exact Or.inr (hφ_mono h)
       · intro σ hσ
         obtain ⟨S, _, rfl⟩ := Finset.mem_image.mp hσ
-        exact Γ.self_mem_davisCube w S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2
+        exact Γ.self_mem_davisCube w S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2
     · rintro ⟨⟨hC_ord, hC_avoid⟩, ⟨_, hC_cone⟩⟩
       have hC_prop : ∀ σ ∈ C, ∃ S : Face sigC,
-          σ.1 = Γ.davisCube w S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2 := fun σ hσ ↦ by
-        obtain ⟨S, hScl, hσeq⟩ := Γ.exists_davisCube_eq σ.2 (hC_cone σ hσ)
+          σ.val = Γ.davisCube w S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2 :=
+              fun σ hσ ↦ by
+        obtain ⟨S, hScl, hσeq⟩ := Γ.exists_davisCube_eq σ.property (hC_cone σ hσ)
         have hSne : S.Nonempty := by
           by_contra hem
           rw [Finset.not_nonempty_iff_eq_empty] at hem
@@ -364,7 +367,7 @@ private lemma hasCohomDimLE_davisAvoid_inter_cone {V : Type u} [Finite V] (Γ : 
           exact Set.mem_insert w W
         exact ⟨⟨S, SimpleGraph.mem_cliqueComplex_iff.mpr ⟨hSne, hScl⟩⟩, hσeq⟩
       choose g hg using hC_prop
-      let T : Finset (Face sigC) := C.attach.image fun σ ↦ g σ.1 σ.2
+      let T : Finset (Face sigC) := C.attach.image fun σ ↦ g σ.val σ.property
       refine ⟨T, ⟨?_, ?_⟩, ?_⟩
       · rw [TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff]
         have hC' := AbstractSimplicialComplex.mem_orderComplex_iff.mp hC_ord
@@ -372,11 +375,11 @@ private lemma hasCohomDimLE_davisAvoid_inter_cone {V : Type u} [Finite V] (Γ : 
         obtain ⟨⟨σ₁, hσ₁⟩, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp ha)
         obtain ⟨⟨σ₂, hσ₂⟩, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hb)
         have hle_iff := Γ.davisCube_subset_davisCube_iff (w := w)
-          (SimpleGraph.mem_cliqueComplex_iff.mp (g σ₁ hσ₁).2).2
-          (SimpleGraph.mem_cliqueComplex_iff.mp (g σ₂ hσ₂).2).2
+          (SimpleGraph.mem_cliqueComplex_iff.mp (g σ₁ hσ₁).property).2
+          (SimpleGraph.mem_cliqueComplex_iff.mp (g σ₂ hσ₂).property).2
         have hle_iff' := Γ.davisCube_subset_davisCube_iff (w := w)
-          (SimpleGraph.mem_cliqueComplex_iff.mp (g σ₂ hσ₂).2).2
-          (SimpleGraph.mem_cliqueComplex_iff.mp (g σ₁ hσ₁).2).2
+          (SimpleGraph.mem_cliqueComplex_iff.mp (g σ₂ hσ₂).property).2
+          (SimpleGraph.mem_cliqueComplex_iff.mp (g σ₁ hσ₁).property).2
         rcases hC'.2.total hσ₁ hσ₂ with h | h
         · refine Or.inl (hle_iff.mp ?_)
           rw [← hg σ₁ hσ₁, ← hg σ₂ hσ₂]; exact h
@@ -386,7 +389,7 @@ private lemma hasCohomDimLE_davisAvoid_inter_cone {V : Type u} [Finite V] (Γ : 
         obtain ⟨⟨σ, hσ⟩, _, rfl⟩ := Finset.mem_image.mp hS
         have hnot := hC_avoid σ hσ
         rw [hg σ hσ, Γ.mem_davisCube_compl_insert_iff hW_le hW_lt
-          (SimpleGraph.mem_cliqueComplex_iff.mp (g σ hσ).2).2] at hnot
+          (SimpleGraph.mem_cliqueComplex_iff.mp (g σ hσ).property).2] at hnot
         exact hnot
       · ext σ
         constructor
@@ -400,51 +403,51 @@ private lemma hasCohomDimLE_davisAvoid_inter_cone {V : Type u} [Finite V] (Γ : 
             Finset.mem_image.mpr ⟨⟨σ, hσ⟩, Finset.mem_attach _ _, rfl⟩,
             Subtype.ext (hg σ hσ).symm⟩
   have hrelab := R.relabelingHomeomorph φ (PreAbstractSimplicialComplex.le_top R)
-    (by rw [hmap_eq]; exact (inf_le_right.trans (Γ.davisVertexCone_le w)))
-  have htopR := R.topRealizationHomeomorph (PreAbstractSimplicialComplex.le_top R)
-  have htopI := (Γ.davisAvoidSubcomplex (insert w W) ⊓ Γ.davisVertexCone w).topRealizationHomeomorph
-    (inf_le_right.trans (Γ.davisVertexCone_le w))
-  have hset_map : { y : Γ.davisOrderComplex.Realization | y.1.support ∈ R.map φ } =
-      { y : Γ.davisOrderComplex.Realization |
-        y.1.support ∈ Γ.davisAvoidSubcomplex (insert w W) ⊓ Γ.davisVertexCone w } := by
+    (PreAbstractSimplicialComplex.le_top _)
+  have hset_map :
+      { y : (⊤ : AbstractSimplicialComplex _).Realization | y.val.support ∈ R.map φ } =
+      { y : (⊤ : AbstractSimplicialComplex _).Realization |
+        y.val.support ∈ Γ.davisAvoidSubcomplex (insert w W) ⊓ Γ.davisVertexCone w } := by
     rw [hmap_eq]
   have heq_homeo : R.Realization ≃ₜ
       (Γ.davisAvoidSubcomplex (insert w W) ⊓ Γ.davisVertexCone w).Realization :=
-    (htopR.trans (hrelab.trans (Homeomorph.setCongr hset_map))).trans htopI.symm
+    hrelab.trans (Homeomorph.setCongr hset_map)
   rw [TopCat.HasCohomDimLE.homeomorph_iff heq_homeo.symm]
   rcases D.eq_empty_or_nonempty with hD_emp | hD_ne
   · have hR_eq : R = sdK.toPreAbstractSimplicialComplex := by
       refine SetLike.ext fun T ↦ ?_
-      change (T ∈ sdK ∧ ∀ S ∈ T, ¬ (S.1 ⊆ D)) ↔ T ∈ sdK
+      change (T ∈ sdK ∧ ∀ S ∈ T, ¬ (S.val ⊆ D)) ↔ T ∈ sdK
       exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun S _ hS0 ↦
-        S.2.1.ne_empty (Finset.subset_empty.mp (hD_emp ▸ hS0))⟩⟩
-    have hR_univ : { x : sdK.Realization | x.1.support ∈ R } = Set.univ := by
+        S.property.1.ne_empty (Finset.subset_empty.mp (hD_emp ▸ hS0))⟩⟩
+    have hR_univ : { x : sdK.Realization | x.val.support ∈ R } = Set.univ := by
       rw [hR_eq]
       exact Set.eq_univ_of_forall fun x ↦ AbstractSimplicialComplex.support_mem _ x
     have hR_homeo : R.Realization ≃ₜ sigC.Realization :=
-      ((R.topRealizationHomeomorph hR_le).trans (Homeomorph.setCongr hR_univ)).trans
+      ((R.ambientHomeomorph (PreAbstractSimplicialComplex.le_top R) hR_le).trans
+        (Homeomorph.setCongr hR_univ)).trans
         ((Homeomorph.Set.univ _).trans
           (AbstractSimplicialComplex.barycentricSubdivisionRealizationHomeomorph sigC))
     exact hSig.of_homeomorph hR_homeo
   · have hD_mem : D ∈ sigC :=
       SimpleGraph.mem_cliqueComplex_iff.mpr ⟨hD_ne, Γ.isClique_rightDescentFinset w⟩
     let P := PreAbstractSimplicialComplex.simplex D
-    have hsub_eq : { x : sdK.Realization | x.1.support ∈ R } =
-        { x : sdK.Realization | (x.1.support : Set (Face sigC)) ⊆
-          { S : Face sigC | S.1 ∉ P } } := by
+    have hsub_eq : { x : sdK.Realization | x.val.support ∈ R } =
+        { x : sdK.Realization | (x.val.support : Set (Face sigC)) ⊆
+          { S : Face sigC | S.val ∉ P } } := by
       ext x
       have hx := AbstractSimplicialComplex.support_mem sdK x
-      change (x.1.support ∈ sdK ∧ ∀ S ∈ x.1.support, ¬ (S.1 ⊆ D)) ↔
-        ∀ S ∈ x.1.support, S.1 ∉ P
+      change (x.val.support ∈ sdK ∧ ∀ S ∈ x.val.support, ¬ (S.val ⊆ D)) ↔
+        ∀ S ∈ x.val.support, S.val ∉ P
       simp only [hx, true_and]
       refine forall₂_congr fun S _ ↦ ?_
-      simp [P, PreAbstractSimplicialComplex.mem_simplex, S.2.1]
+      simp [P, PreAbstractSimplicialComplex.mem_simplex, S.property.1]
     have hR_homeo : R.Realization ≃ₜ
-        (sdK.restrict { S : Face sigC | S.1 ∉ P }).Realization :=
-      ((R.topRealizationHomeomorph hR_le).trans (Homeomorph.setCongr hsub_eq)).trans
-        (sdK.restrictRealizationHomeomorph { S : Face sigC | S.1 ∉ P }).symm
-    have hcompl_eq : { y : sigC.Realization | y.1.support ∉ P } =
-        { y : sigC.Realization | ¬ ((y.1.support : Set V) ⊆ D) } := by
+        (sdK.restrict { S : Face sigC | S.val ∉ P }).Realization :=
+      ((R.ambientHomeomorph (PreAbstractSimplicialComplex.le_top R) hR_le).trans
+        (Homeomorph.setCongr hsub_eq)).trans
+        (sdK.restrictRealizationHomeomorph { S : Face sigC | S.val ∉ P }).symm
+    have hcompl_eq : { y : sigC.Realization | y.val.support ∉ P } =
+        { y : sigC.Realization | ¬ ((y.val.support : Set V) ⊆ D) } := by
       ext y
       simp only [Set.mem_ofPred_eq, P, PreAbstractSimplicialComplex.mem_simplex,
         (AbstractSimplicialComplex.support_mem sigC y).1, true_and, Finset.coe_subset]
@@ -458,7 +461,7 @@ private lemma openSimplicialNeighborhood_sup {ι : Type*} (K : AbstractSimplicia
       K.openSimplicialNeighborhood A ∪ K.openSimplicialNeighborhood B := by
   ext y
   simp only [AbstractSimplicialComplex.mem_openSimplicialNeighborhood_iff, Set.mem_union]
-  change (∃ σ, (σ ∈ A ∨ σ ∈ B) ∧ ∀ v, v ∈ σ ↔ ∀ w, y.1 w ≤ y.1 v) ↔ _
+  change (∃ σ, (σ ∈ A ∨ σ ∈ B) ∧ ∀ v, v ∈ σ ↔ ∀ w, y.val w ≤ y.val v) ↔ _
   exact ⟨fun ⟨σ, hσ, h⟩ ↦ hσ.elim (fun hA ↦ Or.inl ⟨σ, hA, h⟩) (fun hB ↦ Or.inr ⟨σ, hB, h⟩),
     fun h ↦ h.elim (fun ⟨σ, hA, h⟩ ↦ ⟨σ, Or.inl hA, h⟩) (fun ⟨σ, hB, h⟩ ↦ ⟨σ, Or.inr hB, h⟩)⟩
 
@@ -468,7 +471,7 @@ private lemma openSimplicialNeighborhood_inter_eq {ι : Type*} (K : AbstractSimp
       K.openSimplicialNeighborhood (A ⊓ B) := by
   ext y
   simp only [Set.mem_inter_iff, AbstractSimplicialComplex.mem_openSimplicialNeighborhood_iff]
-  change _ ↔ ∃ σ, (σ ∈ A ∧ σ ∈ B) ∧ ∀ v, v ∈ σ ↔ ∀ w, y.1 w ≤ y.1 v
+  change _ ↔ ∃ σ, (σ ∈ A ∧ σ ∈ B) ∧ ∀ v, v ∈ σ ↔ ∀ w, y.val w ≤ y.val v
   exact ⟨fun ⟨⟨σ₁, hσ₁, h1⟩, ⟨σ₂, hσ₂, h2⟩⟩ ↦
     ⟨σ₁, ⟨hσ₁, (Finset.ext fun v ↦ (h1 v).trans (h2 v).symm) ▸ hσ₂⟩, h1⟩,
     fun ⟨σ, ⟨hA, hB⟩, h⟩ ↦ ⟨⟨σ, hA, h⟩, ⟨σ, hB, h⟩⟩⟩
@@ -477,7 +480,8 @@ private def openSimplicialNeighborhoodHomotopyEquiv' {ι : Type*}
     (K : AbstractSimplicialComplex ι) {P : PreAbstractSimplicialComplex ι}
     (hPK : P ≤ K.toPreAbstractSimplicialComplex) :
     ContinuousMap.HomotopyEquiv P.Realization (K.openSimplicialNeighborhood P) :=
-  (P.topRealizationHomeomorph hPK).toHomotopyEquiv.trans
+  letI := Classical.decEq ι
+  (P.ambientHomeomorph (PreAbstractSimplicialComplex.le_top P) hPK).toHomotopyEquiv.trans
     { toFun := ContinuousMap.inclusion (K.setOf_support_mem_subset_openSimplicialNeighborhood P)
       invFun := K.openSimplicialNeighborhoodRetraction P
       left_inv := ⟨(ContinuousMap.Homotopy.refl _).cast rfl (ContinuousMap.ext fun y ↦
@@ -493,16 +497,16 @@ private lemma hasCohomDimLE_openCover_left {ι : Type u} (K : AbstractSimplicial
     (hInter : (TopCat.of (A ⊓ B).Realization).HasCohomDimLE n) :
     (TopCat.of A.Realization).HasCohomDimLE n := by
   let U := K.openSimplicialNeighborhood (A ⊔ B)
-  let UA' : Set U := { x | x.1 ∈ K.openSimplicialNeighborhood A }
-  let UB' : Set U := { x | x.1 ∈ K.openSimplicialNeighborhood B }
+  let UA' : Set U := { x | x.val ∈ K.openSimplicialNeighborhood A }
+  let UB' : Set U := { x | x.val ∈ K.openSimplicialNeighborhood B }
   have hUA'_open : IsOpen UA' :=
-    (K.isOpen_openSimplicialNeighborhood A).preimage continuous_subtype_val
+    (K.isOpen_openSimplicialNeighborhood A).preimage continuous_subtypeVal
   have hUB'_open : IsOpen UB' :=
-    (K.isOpen_openSimplicialNeighborhood B).preimage continuous_subtype_val
+    (K.isOpen_openSimplicialNeighborhood B).preimage continuous_subtypeVal
   have hcover : UA' ∪ UB' = Set.univ := by
     ext x
     simp only [Set.mem_union, Set.mem_ofPred_eq, Set.mem_univ, iff_true, UA', UB']
-    have hx : x.1 ∈ K.openSimplicialNeighborhood (A ⊔ B) := x.2
+    have hx : x.val ∈ K.openSimplicialNeighborhood (A ⊔ B) := x.property
     rw [openSimplicialNeighborhood_sup] at hx
     exact hx
   let hA_sub : K.openSimplicialNeighborhood A ⊆ U := by
@@ -512,40 +516,41 @@ private lemma hasCohomDimLE_openCover_left {ι : Type u} (K : AbstractSimplicial
     rw [show U = K.openSimplicialNeighborhood (A ⊔ B) from rfl, openSimplicialNeighborhood_sup]
     exact Set.subset_union_right
   let eUA' : UA' ≃ₜ K.openSimplicialNeighborhood A :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, hA_sub y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, hA_sub y.property⟩, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtype_val.comp continuous_subtype_val |>.subtype_mk _
-      continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.comp continuous_subtypeVal |>.subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
   let eUB' : UB' ≃ₜ K.openSimplicialNeighborhood B :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, hB_sub y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, hB_sub y.property⟩, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtype_val.comp continuous_subtype_val |>.subtype_mk _
-      continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
-  have hI_mem_to : ∀ x : ↥(UA' ∩ UB'), x.1.1 ∈ K.openSimplicialNeighborhood (A ⊓ B) := fun x ↦ by
-    rw [← openSimplicialNeighborhood_inter_eq]; exact x.2
-  have hI_mem_inv₁ : ∀ y : K.openSimplicialNeighborhood (A ⊓ B), y.1 ∈ U := fun y ↦
+      continuous_toFun := continuous_subtypeVal.comp continuous_subtypeVal |>.subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
+  have hI_mem_to : ∀ x : ↥(UA' ∩ UB'), x.val.val ∈ K.openSimplicialNeighborhood (A ⊓ B) :=
+      fun x ↦ by
+    rw [← openSimplicialNeighborhood_inter_eq]; exact x.property
+  have hI_mem_inv₁ : ∀ y : K.openSimplicialNeighborhood (A ⊓ B), y.val ∈ U := fun y ↦
     hA_sub (by
-      have hy : y.1 ∈ K.openSimplicialNeighborhood A ∩ K.openSimplicialNeighborhood B := by
-        rw [openSimplicialNeighborhood_inter_eq]; exact y.2
+      have hy : y.val ∈ K.openSimplicialNeighborhood A ∩ K.openSimplicialNeighborhood B := by
+        rw [openSimplicialNeighborhood_inter_eq]; exact y.property
       exact hy.1)
   have hI_mem_inv₂ : ∀ y : K.openSimplicialNeighborhood (A ⊓ B),
-      (⟨y.1, hI_mem_inv₁ y⟩ : U) ∈ UA' ∩ UB' := fun y ↦ by
-    have hy : y.1 ∈ K.openSimplicialNeighborhood A ∩ K.openSimplicialNeighborhood B := by
-      rw [openSimplicialNeighborhood_inter_eq]; exact y.2
+      (⟨y.val, hI_mem_inv₁ y⟩ : U) ∈ UA' ∩ UB' := fun y ↦ by
+    have hy : y.val ∈ K.openSimplicialNeighborhood A ∩ K.openSimplicialNeighborhood B := by
+      rw [openSimplicialNeighborhood_inter_eq]; exact y.property
     exact hy
   let eI' : ↥(UA' ∩ UB') ≃ₜ K.openSimplicialNeighborhood (A ⊓ B) :=
-    { toFun := fun x ↦ ⟨x.1.1, hI_mem_to x⟩
-      invFun := fun y ↦ ⟨⟨y.1, hI_mem_inv₁ y⟩, hI_mem_inv₂ y⟩
+    { toFun := fun x ↦ ⟨x.val.val, hI_mem_to x⟩
+      invFun := fun y ↦ ⟨⟨y.val, hI_mem_inv₁ y⟩, hI_mem_inv₂ y⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        (continuous_subtype_val.comp continuous_subtype_val).subtype_mk hI_mem_to
+        (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk hI_mem_to
       continuous_invFun :=
-        ((continuous_subtype_val.subtype_mk hI_mem_inv₁).subtype_mk hI_mem_inv₂) }
+        ((continuous_subtypeVal.subtype_mk hI_mem_inv₁).subtype_mk hI_mem_inv₂) }
   have hU_dim : (TopCat.of U).HasCohomDimLE n :=
     hAB.of_homotopyEquiv (openSimplicialNeighborhoodHomotopyEquiv' K (sup_le hAK hBK)).symm
   have hB'_dim : (TopCat.of UB').HasCohomDimLE 0 := by
@@ -567,7 +572,7 @@ private lemma hasCohomDimLE_davisAvoid_ball {V : Type u} [Finite V] (Γ : Simple
     {n : ℕ} (hSig : (TopCat.of Γ.cliqueComplex.Realization).HasCohomDimLE n)
     (hcompl : ∀ σ ∈ Γ.cliqueComplex, σ.Nonempty →
       (TopCat.of { y : Γ.cliqueComplex.Realization |
-        ¬ ((y.1.support : Set V) ⊆ σ) }).HasCohomDimLE n) :
+        ¬ ((y.val.support : Set V) ⊆ σ) }).HasCohomDimLE n) :
     (TopCat.of (Γ.davisAvoidSubcomplex
       { w | Γ.rightAngledCoxeterSystem.length w ≤ R }).Realization).HasCohomDimLE n := by
   classical
@@ -657,13 +662,14 @@ private lemma hasCohomDimLE_davisAvoid_ball {V : Type u} [Finite V] (Γ : Simple
         · exact hdisj x hxW (List.mem_cons_of_mem w hxt)
   have hbase : (TopCat.of (Γ.davisAvoidSubcomplex ∅).Realization).HasCohomDimLE n := by
     have hset_univ : { x : Γ.davisOrderComplex.Realization |
-        x.1.support ∈ Γ.davisAvoidSubcomplex ∅ } = Set.univ := by
+        x.val.support ∈ Γ.davisAvoidSubcomplex ∅ } = Set.univ := by
       ext x
-      change x.1.support ∈ Γ.davisAvoidSubcomplex ∅ ↔ True
+      change x.val.support ∈ Γ.davisAvoidSubcomplex ∅ ↔ True
       rw [Γ.davisAvoidSubcomplex_empty]
       exact iff_true_intro (AbstractSimplicialComplex.support_mem _ x)
     have heq : (Γ.davisAvoidSubcomplex ∅).Realization ≃ₜ Γ.davisOrderComplex.Realization :=
-      ((Γ.davisAvoidSubcomplex ∅).topRealizationHomeomorph (Γ.davisAvoidSubcomplex_le ∅)).trans
+      ((Γ.davisAvoidSubcomplex ∅).ambientHomeomorph
+        (PreAbstractSimplicialComplex.le_top _) (Γ.davisAvoidSubcomplex_le ∅)).trans
         ((Homeomorph.setCongr hset_univ).trans (Homeomorph.Set.univ _))
     have : ContractibleSpace (Γ.davisAvoidSubcomplex ∅).Realization :=
       have := Γ.contractibleSpace_realization_davisCubes
@@ -697,7 +703,7 @@ theorem isZero_compactSupportCohomology_davisComplex {V : Type} [Finite V] (Γ :
     {n : ℕ} (hSig : (TopCat.of Γ.cliqueComplex.Realization).HasCohomDimLE n)
     (hcompl : ∀ σ ∈ Γ.cliqueComplex, σ.Nonempty →
       (TopCat.of { y : Γ.cliqueComplex.Realization |
-        ¬ ((y.1.support : Set V) ⊆ σ) }).HasCohomDimLE n)
+        ¬ ((y.val.support : Set V) ⊆ σ) }).HasCohomDimLE n)
     {i : ℕ} (hi : n + 1 < i) :
     IsZero ((TopCat.of (AbstractSimplicialComplex.orderComplex
         { σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes }).Realization)
@@ -715,7 +721,7 @@ theorem isZero_compactSupportCohomology_davisComplex {V : Type} [Finite V] (Γ :
       (M := ModuleCat.of ℤ ℤ) i K y = 0
   rw [TopCat.compactSupportCohomologyι_eq_zero_iff]
   obtain ⟨S, hSK⟩ := AbstractSimplicialComplex.exists_finset_support_subset_of_isCompact K.isCompact
-  let R : ℕ := S.sup fun σ ↦ σ.1.sup fun w ↦ Γ.rightAngledCoxeterSystem.length w
+  let R : ℕ := S.sup fun σ ↦ σ.val.sup fun w ↦ Γ.rightAngledCoxeterSystem.length w
   let R' : ℕ := R + Nat.card V
   let F_fin : Finset { σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes } :=
     ((Γ.finite_davisCubes_subset_finite (Γ.finite_length_le R')).toFinset).subtype
@@ -725,15 +731,16 @@ theorem isZero_compactSupportCohomology_davisComplex {V : Type} [Finite V] (Γ :
   let L_set' : Set K_D.Realization :=
     ⋃ C : { C // C ∈ C_fin },
       (AbstractSimplicialComplex.faceInclusion K_D
-        ⟨C.1, (Finset.mem_filter.mp C.2).2⟩) '' Set.univ
+        ⟨C.val, (Finset.mem_filter.mp C.property).2⟩) '' Set.univ
   have hL_compact : IsCompact L_set' := isCompact_iUnion fun C ↦
     (CompactSpace.isCompact_univ).image
-      (AbstractSimplicialComplex.continuous_faceInclusion K_D ⟨C.1, (Finset.mem_filter.mp C.2).2⟩)
+      (AbstractSimplicialComplex.continuous_faceInclusion K_D ⟨C.val,
+          (Finset.mem_filter.mp C.property).2⟩)
   let L : TopologicalSpace.Compacts X := ⟨L_set', hL_compact⟩
   have hKL : K ≤ L := by
     intro x hx
     have hxS := hSK x hx
-    have hsup_mem : x.1.support ∈ C_fin := by
+    have hsup_mem : x.val.support ∈ C_fin := by
       refine Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr fun σ hσ ↦ ?_,
         AbstractSimplicialComplex.support_mem K_D x⟩
       refine Finset.mem_subtype.mpr ((Set.Finite.mem_toFinset _).mpr fun w hw ↦ ?_)
@@ -741,29 +748,29 @@ theorem isZero_compactSupportCohomology_davisComplex {V : Type} [Finite V] (Γ :
       have hwR : Γ.rightAngledCoxeterSystem.length w ≤ R :=
         le_trans (Finset.le_sup (f := fun w ↦ Γ.rightAngledCoxeterSystem.length w) hw)
           (Finset.le_sup (f := fun σ : { σ // σ ∈ Γ.davisCubes } ↦
-            σ.1.sup fun w ↦ Γ.rightAngledCoxeterSystem.length w) (hxS hσ))
+            σ.val.sup fun w ↦ Γ.rightAngledCoxeterSystem.length w) (hxS hσ))
       omega
-    refine Set.mem_iUnion.mpr ⟨⟨x.1.support, hsup_mem⟩, ⟨⟨x.1, by
+    refine Set.mem_iUnion.mpr ⟨⟨x.val.support, hsup_mem⟩, ⟨⟨x.val, by
       simpa only [AbstractSimplicialComplex.carrier_val] using
         AbstractSimplicialComplex.mem_convexHull_carrier K_D x⟩, Set.mem_univ _, ?_⟩⟩
     exact Subtype.ext (AbstractSimplicialComplex.faceInclusion_val K_D _ _)
   let W_R : Set Γ.RightAngledCoxeterGroup := { w | Γ.rightAngledCoxeterSystem.length w ≤ R }
-  let Y_R : Set K_D.Realization := { z | z.1.support ∈ Γ.davisAvoidSubcomplex W_R }
+  let Y_R : Set K_D.Realization := { z | z.val.support ∈ Γ.davisAvoidSubcomplex W_R }
   have hLY : (L : Set X)ᶜ ⊆ Y_R := by
     intro z hzL
     refine ⟨AbstractSimplicialComplex.support_mem K_D z, fun σ' hσ' hσ'W ↦ ?_⟩
-    have hnsup : z.1.support ∉ C_fin := by
+    have hnsup : z.val.support ∉ C_fin := by
       intro hmem
       apply hzL
-      refine Set.mem_iUnion.mpr ⟨⟨z.1.support, hmem⟩, ⟨⟨z.1, by
+      refine Set.mem_iUnion.mpr ⟨⟨z.val.support, hmem⟩, ⟨⟨z.val, by
         simpa only [AbstractSimplicialComplex.carrier_val] using
           AbstractSimplicialComplex.mem_convexHull_carrier K_D z⟩, Set.mem_univ _, ?_⟩⟩
       exact Subtype.ext (AbstractSimplicialComplex.faceInclusion_val K_D _ _)
     rw [Finset.mem_filter, Finset.mem_powerset] at hnsup
-    have hnsub : ¬ z.1.support ⊆ F_fin := fun hsub ↦
+    have hnsub : ¬ z.val.support ⊆ F_fin := fun hsub ↦
       hnsup ⟨hsub, AbstractSimplicialComplex.support_mem K_D z⟩
     obtain ⟨σ, hσ, hσF⟩ := Finset.not_subset.mp hnsub
-    have hσ_sub : ¬ (σ.1 : Set Γ.RightAngledCoxeterGroup) ⊆
+    have hσ_sub : ¬ (σ.val : Set Γ.RightAngledCoxeterGroup) ⊆
         { w | Γ.rightAngledCoxeterSystem.length w ≤ R' } := by
       intro hsub
       exact hσF (Finset.mem_subtype.mpr ((Set.Finite.mem_toFinset _).mpr hsub))
@@ -773,10 +780,10 @@ theorem isZero_compactSupportCohomology_davisComplex {V : Type} [Finite V] (Γ :
     have hchain := (AbstractSimplicialComplex.mem_orderComplex_iff.mp
       (AbstractSimplicialComplex.support_mem K_D z)).2
     rcases hchain.total hσ' hσ with hle | hle
-    · obtain ⟨w₀, hw₀σ'⟩ := Γ.nonempty_of_mem_davisCubes σ'.2
+    · obtain ⟨w₀, hw₀σ'⟩ := Γ.nonempty_of_mem_davisCubes σ'.property
       have hw₀W : Γ.rightAngledCoxeterSystem.length w₀ ≤ R := hσ'W hw₀σ'
-      have hw₀σ : w₀ ∈ σ.1 := hle hw₀σ'
-      obtain ⟨T, hT, hσeq⟩ := Γ.exists_davisCube_eq σ.2 hw₀σ
+      have hw₀σ : w₀ ∈ σ.val := hle hw₀σ'
+      obtain ⟨T, hT, hσeq⟩ := Γ.exists_davisCube_eq σ.property hw₀σ
       have hw₁_par : w₀⁻¹ * w₁ ∈ Γ.rightAngledCoxeterSystem.parabolic (T : Set V) := by
         rw [Finset.mem_coe, hσeq, Γ.mem_davisCube_iff] at hw₁σ
         exact hw₁σ
@@ -803,9 +810,10 @@ theorem isZero_compactSupportCohomology_davisComplex {V : Type} [Finite V] (Γ :
     change Γ.rightAngledCoxeterSystem.length w ≤ R
     exact le_trans (Finset.le_sup (f := fun w ↦ Γ.rightAngledCoxeterSystem.length w) hw)
       (Finset.le_sup (f := fun σ : { σ // σ ∈ Γ.davisCubes } ↦
-        σ.1.sup fun w ↦ Γ.rightAngledCoxeterSystem.length w) (hSK z hzK hσ))
+        σ.val.sup fun w ↦ Γ.rightAngledCoxeterSystem.length w) (hSK z hzK hσ))
   have hY_dim : (TopCat.of Y_R).HasCohomDimLE n := by
-    let eY := (Γ.davisAvoidSubcomplex W_R).topRealizationHomeomorph (Γ.davisAvoidSubcomplex_le W_R)
+    let eY := (Γ.davisAvoidSubcomplex W_R).ambientHomeomorph
+      (PreAbstractSimplicialComplex.le_top _) (Γ.davisAvoidSubcomplex_le W_R)
     exact (Γ.hasCohomDimLE_davisAvoid_ball R hSig hcompl).of_homeomorph eY.symm
   have hY_zero : IsZero ((TopCat.of Y_R).singularCohomology
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (i - 1)) :=

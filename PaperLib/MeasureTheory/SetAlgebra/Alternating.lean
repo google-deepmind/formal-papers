@@ -47,6 +47,12 @@ hit indicators, and Choquet's finite-domain representation and extreme-ray theor
 ## Formalization notes
 
 None.
+
+## References
+
+* Kristóf Bérczi, Boglárka Gehér, András Imolay, László Lovász, Tamás Schwarcz, *Monotonic
+  Decompositions of Submodular Set Functions*, arXiv:2406.04728 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -1004,7 +1010,7 @@ theorem alternatingSum_hitIndicator {k : ℕ} (hk : 1 ≤ k) (A A₀ : Set α) (
     have hrest : ∑ K ∈ U.erase ∅, (-1 : ℝ) ^ K.card *
         hitIndicator A (∅ ∪ ⋃ i ∈ K, (B i ∩ A)) = ∑ K ∈ U.erase ∅, (-1 : ℝ) ^ K.card := by
       refine Finset.sum_congr rfl fun K hK ↦ ?_
-      obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr (Finset.ne_of_mem_erase hK)
+      obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.mp (Finset.ne_of_mem_erase hK)
       obtain ⟨x, hxB, hxA⟩ := hcond.2 i
       have hne : ((∅ ∪ ⋃ j ∈ K, (B j ∩ A)) ∩ A).Nonempty :=
         ⟨x, Or.inr (Set.mem_iUnion₂.mpr ⟨i, hi, hxB, hxA⟩), hxA⟩
@@ -1096,14 +1102,14 @@ theorem choquetCoeff_eq_neg_alternatingSum [Fintype α] (φ : Set α → ℝ) {A
   classical
   rw [choquetCoeff_def]; simp only [hA.ne_empty, ↓reduceIte]
   rw [alternatingSum_def, ← Finset.sum_neg_distrib]
-  let emb : Fin k ↪ α := ⟨fun i ↦ (e i).1, fun i j hij ↦ e.injective (Subtype.ext hij)⟩
+  let emb : Fin k ↪ α := ⟨fun i ↦ (e i).val, fun i j hij ↦ e.injective (Subtype.ext hij)⟩
   let f : Finset (Fin k) → Finset α := fun K ↦ Aᶜ ∪ K.map emb
   have hf_mem : ∀ K, f K ∈ Finset.univ.filter (fun Y ↦ A ∪ Y = Finset.univ) := fun K ↦ by
     simp only [f, Finset.mem_filter, Finset.mem_univ, true_and]; ext x; simp; tauto
   symm; refine Finset.sum_bij (fun K _ ↦ f K) (fun K _ ↦ hf_mem K) ?_ ?_ ?_
   · intro K₁ _ K₂ _ heq; ext i
     have hmem : emb i ∈ f K₁ ↔ emb i ∈ f K₂ := by rw [heq]
-    have hnot : emb i ∉ Aᶜ := Finset.notMem_compl.mpr (e i).2
+    have hnot : emb i ∉ Aᶜ := Finset.notMem_compl.mpr (e i).property
     simpa only [f, Finset.mem_union, hnot, false_or, Finset.mem_map,
       emb.injective.eq_iff, exists_eq_right] using hmem
   · intro Y hY
@@ -1123,7 +1129,7 @@ theorem choquetCoeff_eq_neg_alternatingSum [Fintype α] (φ : Set α → ℝ) {A
     have hinter : A ∩ f K = K.map emb := by
       ext x; simp only [f, Finset.mem_inter, Finset.mem_union, Finset.mem_compl, Finset.mem_map]
       exact ⟨fun ⟨hxA, h⟩ ↦ h.elim (fun hxAc ↦ False.elim (hxAc hxA)) id,
-        fun ⟨i, hi, hix⟩ ↦ ⟨hix ▸ (e i).2, Or.inr ⟨i, hi, hix⟩⟩⟩
+        fun ⟨i, hi, hix⟩ ↦ ⟨hix ▸ (e i).property, Or.inr ⟨i, hi, hix⟩⟩⟩
     have hset : ((f K : Finset α) : Set α) = (A : Set α)ᶜ ∪ ⋃ i ∈ K, {(e i : α)} := by
       ext x
       simp only [f, Finset.coe_union, Finset.coe_compl, Set.mem_union, Set.mem_compl_iff,
@@ -1138,7 +1144,7 @@ theorem IsInfAlternatingOn.choquetCoeff_nonneg [Fintype α] {φ : Set α → ℝ
   classical
   by_cases hA : A = ∅
   · subst hA; simp
-  · have hne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr hA
+  · have hne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp hA
     rw [choquetCoeff_eq_neg_alternatingSum φ hne (Fintype.equivFin A).symm, neg_nonneg]
     exact (h.isKAlternatingOn (Fintype.card_pos_iff.mpr hne.coe_sort)).2
       (Set.mem_univ _) _ (fun _ ↦ Set.mem_univ _)
@@ -1158,7 +1164,8 @@ theorem choquetCoeff_hitIndicator [Fintype α] {A B : Finset α}
     · obtain ⟨y, hy1, hy2⟩ := hall (e.symm ⟨x, hx⟩)
       simp only [Equiv.apply_symm_apply, Set.mem_singleton_iff] at hy1
       subst hy1; exact Finset.mem_coe.mp hy2
-    · rintro rfl; exact ⟨disjoint_compl_left, fun i ↦ ⟨(e i : α), rfl, Finset.mem_coe.mpr (e i).2⟩⟩
+    · rintro rfl
+      exact ⟨disjoint_compl_left, fun i ↦ ⟨(e i : α), rfl, Finset.mem_coe.mpr (e i).property⟩⟩
   simp only [hcond]; split_ifs <;> norm_num
 
 private lemma choquet_inner_sum_eq [Fintype α] [DecidableEq α] (X₀ Y : Finset α) (hY0 : Y ≠ ∅) :
@@ -1276,7 +1283,7 @@ theorem eq_choquetCoeff_of_sum_hitIndicator [Fintype α] {φ : Set α → ℝ} {
   have hoff : ∑ B ∈ (Finset.univ.erase ∅).erase A,
       choquetCoeff (c B • hitIndicator (B : Set α)) A = 0 := Finset.sum_eq_zero fun B hB ↦ by
     have hBA : B ≠ A := (Finset.mem_erase.mp hB).1
-    have hBne := Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp (Finset.mem_erase.mp hB).2).1
+    have hBne := Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp (Finset.mem_erase.mp hB).2).1
     rw [choquetCoeff_smul, choquetCoeff_hitIndicator hA hBne]; simp [hBA]
   rw [hdiag, hoff, add_zero]
 
@@ -1292,7 +1299,7 @@ theorem isInfAlternatingOn_univ_iff_existsUnique_hitIndicator [Fintype α] (φ :
     fun ⟨c, ⟨_, hc_nn, hrep⟩, _⟩ ↦ ?_⟩
   · ext A; by_cases hA : A = ∅
     · subst hA; rw [hc0, choquetCoeff_empty]
-    · exact eq_choquetCoeff_of_sum_hitIndicator hrep (Finset.nonempty_iff_ne_empty.mpr hA)
+    · exact eq_choquetCoeff_of_sum_hitIndicator hrep (Finset.ne_empty_iff_nonempty.mp hA)
   · rw [funext hrep]
     exact isInfAlternatingOn_sum _ c (fun A _ ↦ hc_nn A) _
       fun A _ ↦ isInfAlternatingOn_hitIndicator Set.univ (A : Set α)
@@ -1312,7 +1319,7 @@ theorem isExtreme_isInfAlternatingOn_univ_iff [Finite α] {φ : Set α → ℝ}
       have h := (sum_choquetCoeff_hitIndicator hφ.1 Set.univ).trans huniv
       rwa [Finset.sum_congr rfl fun B hB ↦ by
         have hne : (B : Set α).Nonempty :=
-          Finset.coe_nonempty.mpr (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hB).1)
+          Finset.coe_nonempty.mpr (Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hB).1)
         rw [hitIndicator_univ_of_nonempty hne, mul_one]] at h
     have hex_pos : ∃ A₀ ∈ Finset.univ.erase ∅, 0 < choquetCoeff φ A₀ := by
       by_contra hall; push Not at hall
@@ -1331,7 +1338,7 @@ theorem isExtreme_isInfAlternatingOn_univ_iff [Finite α] {φ : Set α → ℝ}
       simp [ψ₁, ψ₂, smul_eq_mul]
     obtain ⟨c₁, _, _, _, h1, _⟩ := hext ψ₁ ψ₂ hψ₁ hψ₂ hsplit
     have hA₀_ne : (A₀ : Set α).Nonempty :=
-      Finset.coe_nonempty.mpr (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hA₀_mem).1)
+      Finset.coe_nonempty.mpr (Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hA₀_mem).1)
     have hc₁ : c₁ = choquetCoeff φ A₀ := by
       have hv := congrFun h1 Set.univ
       simp only [ψ₁, Pi.smul_apply, smul_eq_mul, hitIndicator_univ_of_nonempty hA₀_ne,
@@ -1349,7 +1356,7 @@ theorem isExtreme_isInfAlternatingOn_univ_iff [Finite α] {φ : Set α → ℝ}
     have hoff : ∀ B ∈ (Finset.univ.erase ∅).erase A₀,
         choquetCoeff ψ₁ B = 0 ∧ choquetCoeff ψ₂ B = 0 := fun B hB ↦ by
       have hBA : A₀ ≠ B := fun h ↦ (Finset.mem_erase.mp hB).1 h.symm
-      have hB_ne := Finset.nonempty_iff_ne_empty.mpr
+      have hB_ne := Finset.ne_empty_iff_nonempty.mp
         (Finset.mem_erase.mp (Finset.mem_erase.mp hB).2).1
       have hsumB : choquetCoeff ψ₁ B + choquetCoeff ψ₂ B = 0 := by
         rw [← choquetCoeff_add, ← hsplit, ← hA₀_coe, choquetCoeff_hitIndicator hB_ne hA₀_ne]

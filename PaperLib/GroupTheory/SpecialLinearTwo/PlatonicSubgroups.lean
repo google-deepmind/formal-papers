@@ -35,6 +35,12 @@ Platonic rotation groups $A_4$, $S_4$, and $A_5$:
 * `Equiv.Perm.mulEquiv_alternating_fin_four_of_card_twelve_orbit_four`.
 * `Equiv.Perm.mulEquiv_perm_fin_four_of_card_twenty_four_sylow_three`.
 * `Equiv.Perm.mulEquiv_alternating_fin_five_of_card_sixty_prime_orders`.
+
+## References
+
+* Barbara Maenhaut, Jeremy Mitchell, Anna Puskas, *An Infinite Family of Connected
+  1-Factorisations of Complete 3-Uniform Hypergraphs*, arXiv:2307.13196 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +131,7 @@ theorem mulEquiv_perm_fin_four_of_card_twenty_four_sylow_three {G : Type*} [Grou
     rw [P₀.card_eq_multiplicity, hcard]
     have hf : (24 : ℕ).factorization 3 = 1 := by
       rw [show (24 : ℕ) = 3 ^ 1 * 8 by decide,
-        Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+        Nat.factorization_mul (by decide) (by decide), add_apply,
         Nat.Prime.factorization_pow Nat.prime_three, Finsupp.single_eq_same,
         Nat.factorization_eq_zero_of_not_dvd (by decide)]
     rw [hf, pow_one]
@@ -146,7 +152,7 @@ theorem mulEquiv_perm_fin_four_of_card_twenty_four_sylow_three {G : Type*} [Grou
     have hH₃_p : IsPGroup 3 H₃ := IsPGroup.of_card (n := 1) (by rw [hH₃_card, pow_one])
     have hall_eq : ∀ Q : Sylow 3 G, (Q : Subgroup G) = H₃ := fun Q ↦ by
       have hfixQ : Q ∈ MulAction.fixedPoints H₃ (Sylow 3 G) := fun g ↦
-        Equiv.congr_fun ((Subgroup.zpowers_le.mpr x.2) g.2) Q
+        Equiv.congr_fun ((Subgroup.zpowers_le.mpr x.property) g.property) Q
       have hleQ : H₃ ≤ (Q : Subgroup G) := hH₃_p.sylow_mem_fixedPoints_iff.mp hfixQ
       have hQ_card : Nat.card Q = 3 :=
         (Nat.card_congr (P₀.equiv Q).toEquiv.symm).trans hP₀_card
@@ -164,7 +170,7 @@ theorem mulEquiv_perm_fin_four_of_card_twenty_four_sylow_three {G : Type*} [Grou
     have hz_ne1 : (z : G) ≠ 1 := fun h1 ↦ by rw [h1, orderOf_one] at hzG; omega
     have hz_cent : (z : G) ∈ Subgroup.center G := by
       rw [Subgroup.mem_center_iff]; intro g
-      have hconj_mem : g * (z : G) * g⁻¹ ∈ K := hK_norm.conj_mem _ z.2 g
+      have hconj_mem : g * (z : G) * g⁻¹ ∈ K := hK_norm.conj_mem _ z.property g
       have hconj_ne1 : g * (z : G) * g⁻¹ ≠ 1 := fun h1 ↦ hz_ne1 <| by
         calc (z : G) = g⁻¹ * (g * (z : G) * g⁻¹) * g := by group
           _ = 1 := by rw [h1]; group
@@ -228,7 +234,7 @@ private lemma card_orderOf_prime_sylow {G : Type*} [Group G] [Finite G]
     let P₀ : Sylow p G := Classical.arbitrary (Sylow p G)
     have h1 := P₀.card_eq_multiplicity
     rw [hSyl_card P₀] at h1
-    exact Nat.pow_right_injective hp.1.one_lt ((pow_one p).trans h1).symm
+    exact Nat.pow_right_injective hp.out.one_lt ((pow_one p).trans h1).symm
   let S := {g : G // orderOf g = p}
   let T := Σ P : Sylow p G, ↥((Finset.univ : Finset P).erase 1)
   have hequiv : S ≃ T :=
@@ -236,15 +242,15 @@ private lemma card_orderOf_prime_sylow {G : Type*} [Group G] [Finite G]
         let P : Sylow p G := Sylow.ofCard (Subgroup.zpowers g)
           (by rw [Nat.card_zpowers, hgp, hfact, pow_one])
         ⟨P, ⟨⟨g, Subgroup.mem_zpowers g⟩, Finset.mem_erase.mpr
-          ⟨fun h1 ↦ hp.1.ne_one <| by
+          ⟨fun h1 ↦ hp.out.ne_one <| by
               have hg1 : g = 1 := congrArg Subtype.val h1
               rw [hg1, orderOf_one] at hgp
               exact hgp.symm,
             Finset.mem_univ _⟩⟩⟩
-      invFun := fun ⟨P, ⟨g, hg1⟩⟩ ↦ ⟨g.1, by
+      invFun := fun ⟨P, ⟨g, hg1⟩⟩ ↦ ⟨g.val, by
         have hdvd : orderOf g ∣ p := by
           have hd := orderOf_dvd_natCard g; rwa [hSyl_card P] at hd
-        rcases hp.1.eq_one_or_self_of_dvd _ hdvd with h1 | hp_eq
+        rcases hp.out.eq_one_or_self_of_dvd _ hdvd with h1 | hp_eq
         · exact absurd (orderOf_eq_one_iff.mp h1) (Finset.mem_erase.mp hg1).1
         · rw [Subgroup.orderOf_coe, hp_eq]⟩
       left_inv := fun ⟨g, _⟩ ↦ rfl
@@ -253,21 +259,21 @@ private lemma card_orderOf_prime_sylow {G : Type*} [Group G] [Finite G]
           have hd := orderOf_dvd_natCard g; rwa [hSyl_card P] at hd
         have hgp : orderOf (g : G) = p := by
           rw [Subgroup.orderOf_coe]
-          exact (hp.1.eq_one_or_self_of_dvd _ hdvd).resolve_left
+          exact (hp.out.eq_one_or_self_of_dvd _ hdvd).resolve_left
             fun h1 ↦ (Finset.mem_erase.mp hg1).1 (orderOf_eq_one_iff.mp h1)
         have hcard_zp :
             Nat.card (Subgroup.zpowers (g : G)) = p ^ (Nat.card G).factorization p := by
           rw [Nat.card_zpowers, hgp, hfact, pow_one]
         have hP_eq : Sylow.ofCard (Subgroup.zpowers (g : G)) hcard_zp = P := by
           apply Sylow.ext
-          refine Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr g.2) ?_
+          refine Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr g.property) ?_
           change Nat.card P ≤ Nat.card (Subgroup.zpowers (g : G))
           rw [Nat.card_zpowers, hgp, hSyl_card P]
         refine Sigma.ext hP_eq ?_
         have hheq : ∀ (Q₁ Q₂ : Sylow p G) (_ : Q₁ = Q₂)
             (a : ↥((Finset.univ : Finset Q₁).erase 1))
             (b : ↥((Finset.univ : Finset Q₂).erase 1)),
-            (a.1 : G) = (b.1 : G) → HEq a b := by
+            (a.val : G) = (b.val : G) → HEq a b := by
           rintro Q _ rfl a b hab
           exact heq_of_eq (Subtype.ext (Subtype.ext hab))
         exact hheq _ _ hP_eq _ _ rfl }
@@ -292,24 +298,24 @@ private lemma not_dvd_normalizer_prime_sylow {G : Type*} [Group G] [Finite G]
   have hP_cyc : IsCyclic P := isCyclic_of_prime_card hP_card
   let φ : Subgroup.normalizer (P : Set G) →* MulAut P :=
     { toFun := fun n ↦
-        { toFun := fun x ↦ ⟨(n : G) * x.1 * (n : G)⁻¹,
-            (Subgroup.mem_normalizer_iff.mp n.2 x.1).mp x.2⟩
-          invFun := fun x ↦ ⟨(n : G)⁻¹ * x.1 * (n : G), by
-            have hinv := (Subgroup.normalizer (P : Set G)).inv_mem n.2
-            simpa using (Subgroup.mem_normalizer_iff.mp hinv x.1).mp x.2⟩
+        { toFun := fun x ↦ ⟨(n : G) * x.val * (n : G)⁻¹,
+            (Subgroup.mem_normalizer_iff.mp n.property x.val).mp x.property⟩
+          invFun := fun x ↦ ⟨(n : G)⁻¹ * x.val * (n : G), by
+            have hinv := (Subgroup.normalizer (P : Set G)).inv_mem n.property
+            simpa using (Subgroup.mem_normalizer_iff.mp hinv x.val).mp x.property⟩
           left_inv := fun x ↦ Subtype.ext (by dsimp only; group)
           right_inv := fun x ↦ Subtype.ext (by dsimp only; group)
           map_mul' := fun x y ↦ Subtype.ext (by dsimp only [Subgroup.coe_mul]; group) }
       map_one' := MulEquiv.ext fun x ↦ Subtype.ext (by simp)
       map_mul' := fun a b ↦ MulEquiv.ext fun x ↦ Subtype.ext (by
-        change ((a * b : Subgroup.normalizer (P : Set G)) : G) * x.1 *
+        change ((a * b : Subgroup.normalizer (P : Set G)) : G) * x.val *
             ((a * b : Subgroup.normalizer (P : Set G)) : G)⁻¹ =
-          (a : G) * ((b : G) * x.1 * (b : G)⁻¹) * (a : G)⁻¹
+          (a : G) * ((b : G) * x.val * (b : G)⁻¹) * (a : G)⁻¹
         simp only [Subgroup.coe_mul]; group) }
   have hφg_pow : (φ g) ^ q = 1 := by
     rw [← map_pow, ← hg, pow_orderOf_eq_one, map_one]
   have hφg1 : φ g = 1 := by
-    rcases hq.1.eq_one_or_self_of_dvd _ (orderOf_dvd_of_pow_eq_one hφg_pow) with h1 | hq_eq
+    rcases hq.out.eq_one_or_self_of_dvd _ (orderOf_dvd_of_pow_eq_one hφg_pow) with h1 | hq_eq
     · exact orderOf_eq_one_iff.mp h1
     · exfalso
       have hdvd_aut : orderOf (φ g) ∣ Nat.card (MulAut P) := orderOf_dvd_natCard (φ g)
@@ -317,7 +323,7 @@ private lemma not_dvd_normalizer_prime_sylow {G : Type*} [Group G] [Finite G]
       exact hq_ndvd hdvd_aut
   obtain ⟨x₀, hx₀⟩ := exists_prime_orderOf_dvd_card' (G := P) p ⟨1, by rw [hP_card, mul_one]⟩
   have hx₀G : orderOf (x₀ : G) = p := by rw [Subgroup.orderOf_coe, hx₀]
-  have hfix_x₀ : (g : G) * x₀.1 * (g : G)⁻¹ = x₀.1 :=
+  have hfix_x₀ : (g : G) * x₀.val * (g : G)⁻¹ = x₀.val :=
     congrArg Subtype.val (MulEquiv.congr_fun hφg1 x₀)
   exact not_commute_of_prime_orders hord (mul_inv_eq_iff_eq_mul.mp hfix_x₀)
     hq_mem hp_mem hpq.symm hgG hx₀G
@@ -338,7 +344,7 @@ theorem mulEquiv_alternating_fin_five_of_card_sixty_prime_orders {G : Type*} [Gr
     rw [P.card_eq_multiplicity, hcard]
     have hf : (60 : ℕ).factorization 5 = 1 := by
       rw [show (60 : ℕ) = 5 ^ 1 * 12 by decide,
-        Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+        Nat.factorization_mul (by decide) (by decide), add_apply,
         Nat.Prime.factorization_pow Nat.prime_five, Finsupp.single_eq_same,
         Nat.factorization_eq_zero_of_not_dvd (by decide)]
     rw [hf, pow_one]
@@ -346,7 +352,7 @@ theorem mulEquiv_alternating_fin_five_of_card_sixty_prime_orders {G : Type*} [Gr
     rw [P.card_eq_multiplicity, hcard]
     have hf : (60 : ℕ).factorization 3 = 1 := by
       rw [show (60 : ℕ) = 3 ^ 1 * 20 by decide,
-        Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+        Nat.factorization_mul (by decide) (by decide), add_apply,
         Nat.Prime.factorization_pow Nat.prime_three, Finsupp.single_eq_same,
         Nat.factorization_eq_zero_of_not_dvd (by decide)]
     rw [hf, pow_one]
@@ -419,7 +425,7 @@ theorem mulEquiv_alternating_fin_five_of_card_sixty_prime_orders {G : Type*} [Gr
     rw [P.card_eq_multiplicity, hcard]
     have hf : (60 : ℕ).factorization 2 = 2 := by
       rw [show (60 : ℕ) = 2 ^ 2 * 15 by decide,
-        Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+        Nat.factorization_mul (by decide) (by decide), add_apply,
         Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
         Nat.factorization_eq_zero_of_not_dvd (by decide)]
     rw [hf]; decide
@@ -443,7 +449,7 @@ theorem mulEquiv_alternating_fin_five_of_card_sixty_prime_orders {G : Type*} [Gr
         · rw [hx1, one_pow]
         · have hx2 : orderOf x = 2 := by
             rw [← Subgroup.orderOf_coe]
-            exact hord2_of_mem_syl2 P x.2 fun h ↦ hx1 (Subtype.ext h)
+            exact hord2_of_mem_syl2 P x.property fun h ↦ hx1 (Subtype.ext h)
           have h := pow_orderOf_eq_one x
           rwa [hx2] at h
       · have hz_ord : orderOf (⟨z, hzP⟩ : P) = 2 := by
@@ -459,11 +465,11 @@ theorem mulEquiv_alternating_fin_five_of_card_sixty_prime_orders {G : Type*} [Gr
     have hz2 : orderOf z = 2 := hord2_of_mem_syl2 P hzP hz1
     have hn3_Cz : ¬ 3 ∣ Nat.card Cz := fun hd3 ↦ by
       obtain ⟨y, hy⟩ := exists_prime_orderOf_dvd_card' (G := Cz) 3 hd3
-      exact not_commute_of_prime_orders hord (Subgroup.mem_centralizer_iff.mp y.2 z rfl)
+      exact not_commute_of_prime_orders hord (Subgroup.mem_centralizer_iff.mp y.property z rfl)
         (Or.inl rfl) (Or.inr (Or.inl rfl)) (by decide) hz2 (by rw [Subgroup.orderOf_coe, hy])
     have hn5_Cz : ¬ 5 ∣ Nat.card Cz := fun hd5 ↦ by
       obtain ⟨y, hy⟩ := exists_prime_orderOf_dvd_card' (G := Cz) 5 hd5
-      exact not_commute_of_prime_orders hord (Subgroup.mem_centralizer_iff.mp y.2 z rfl)
+      exact not_commute_of_prime_orders hord (Subgroup.mem_centralizer_iff.mp y.property z rfl)
         (Or.inl rfl) (Or.inr (Or.inr rfl)) (by decide) hz2 (by rw [Subgroup.orderOf_coe, hy])
     have hdvd60 : Nat.card Cz ∣ 60 := hcard ▸ Cz.card_subgroup_dvd_card
     have h4_dvd_Cz : 4 ∣ Nat.card Cz := by
@@ -481,15 +487,15 @@ theorem mulEquiv_alternating_fin_five_of_card_sixty_prime_orders {G : Type*} [Gr
   have hn2 : Nat.card (Sylow 2 G) = 5 := by
     let _ : Fintype (Sylow 2 G) := Fintype.ofFinite (Sylow 2 G)
     let T₂ := Σ P : Sylow 2 G, ↥((Finset.univ : Finset P).erase 1)
-    let f : T₂ → S₂ := fun ⟨P, ⟨z, hz1⟩⟩ ↦ ⟨z.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      hord2_of_mem_syl2 P z.2 fun h ↦ (Finset.mem_erase.mp hz1).1 (Subtype.ext h)⟩⟩
+    let f : T₂ → S₂ := fun ⟨P, ⟨z, hz1⟩⟩ ↦ ⟨z.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      hord2_of_mem_syl2 P z.property fun h ↦ (Finset.mem_erase.mp hz1).1 (Subtype.ext h)⟩⟩
     have hf_bij : Function.Bijective f := by
       refine ⟨fun ⟨P₁, ⟨z₁, hz₁⟩⟩ ⟨P₂, ⟨z₂, hz₂⟩⟩ hEq ↦ ?_, fun ⟨z, hz⟩ ↦ ?_⟩
       · have hz_eq : (z₁ : G) = (z₂ : G) := congrArg Subtype.val hEq
         have hz₁_ne : (z₁ : G) ≠ 1 := fun h ↦ (Finset.mem_erase.mp hz₁).1 (Subtype.ext h)
         have hP_eq : P₁ = P₂ := Sylow.ext <|
-          (hSyl2_eq_cent P₁ z₁.2 hz₁_ne).trans
-            (hz_eq ▸ (hSyl2_eq_cent P₂ z₂.2 (hz_eq ▸ hz₁_ne)).symm)
+          (hSyl2_eq_cent P₁ z₁.property hz₁_ne).trans
+            (hz_eq ▸ (hSyl2_eq_cent P₂ z₂.property (hz_eq ▸ hz₁_ne)).symm)
         subst hP_eq
         exact Sigma.ext rfl (heq_of_eq (Subtype.ext (Subtype.ext hz_eq)))
       · have hz2 : orderOf z = 2 := (Finset.mem_filter.mp hz).2
@@ -535,7 +541,8 @@ theorem mulEquiv_alternating_fin_five_of_card_sixty_prime_orders {G : Type*} [Gr
     have hall : ∀ Q : Sylow 2 G, (Q : Subgroup G) = Subgroup.centralizer ({(z : G)} : Set G) :=
       fun Q ↦ hSyl2_eq_cent Q
         ((hH₂_p.sylow_mem_fixedPoints_iff.mp fun g ↦
-          Equiv.congr_fun ((Subgroup.zpowers_le.mpr z.2) g.2) Q) (Subgroup.mem_zpowers (z : G)))
+          Equiv.congr_fun ((Subgroup.zpowers_le.mpr z.property) g.property) Q)
+            (Subgroup.mem_zpowers (z : G)))
         hz1
     have hsub : Subsingleton (Sylow 2 G) :=
       ⟨fun Q₁ Q₂ ↦ Sylow.ext ((hall Q₁).trans (hall Q₂).symm)⟩
@@ -547,12 +554,12 @@ theorem mulEquiv_alternating_fin_five_of_card_sixty_prime_orders {G : Type*} [Gr
     have hxG : orderOf (x : G) = 3 := by rw [Subgroup.orderOf_coe, hx]
     have hfact3 : (Nat.card G).factorization 3 = 1 := by
       rw [hcard, show (60 : ℕ) = 3 ^ 1 * 20 by decide,
-        Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+        Nat.factorization_mul (by decide) (by decide), add_apply,
         Nat.Prime.factorization_pow Nat.prime_three, Finsupp.single_eq_same,
         Nat.factorization_eq_zero_of_not_dvd (by decide)]
     let Q₀ : Sylow 3 G := Sylow.ofCard (Subgroup.zpowers (x : G))
       (by rw [Nat.card_zpowers, hxG, hfact3, pow_one])
-    have hQ₀_le_K : (Q₀ : Subgroup G) ≤ K := Subgroup.zpowers_le.mpr x.2
+    have hQ₀_le_K : (Q₀ : Subgroup G) ≤ K := Subgroup.zpowers_le.mpr x.property
     have hS₃_sub : S₃ ⊆ Finset.univ.filter fun g : G ↦ g ∈ K := fun g hg ↦ by
       rw [Finset.mem_filter] at hg ⊢
       refine ⟨Finset.mem_univ _, ?_⟩

@@ -61,9 +61,16 @@ extending `PaperLib.Algebra.NonAssociative.IdealQuotient`:
 - `PaperLib.NonAssocAlg.piQuotientHom`, `PaperLib.NonAssocAlg.IsSubdirectProduct`,
   `PaperLib.NonAssocAlg.isSubdirectProduct_piQuotientHom`,
   `PaperLib.NonAssocAlg.IsSubdirectProduct.isSemiprime`.
+
+## References
+
+* Alexander S. Panasenko, *The Kothe Radical in Novikov Algebras*, arXiv:2610.36903 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace PaperLib
 
@@ -152,7 +159,7 @@ class IsCompletelyPrime (P : NonAssocIdeal R A) : Prop where
 /-- Characterization of `NonAssocIdeal.IsCompletelyPrime`. -/
 theorem isCompletelyPrime_iff (P : NonAssocIdeal R A) :
     P.IsCompletelyPrime ↔ P ≠ ⊤ ∧ ∀ a b : A, a * b ∈ P → a ∈ P ∨ b ∈ P :=
-  ⟨fun h ↦ ⟨h.1, @h.2⟩, fun h ↦ ⟨h.1, @h.2⟩⟩
+  ⟨fun h ↦ ⟨h.ne_top', @h.mem_or_mem'⟩, fun h ↦ ⟨h.1, @h.2⟩⟩
 
 /-- Every completely prime two-sided ideal is proper (`P ≠ ⊤`). -/
 theorem IsCompletelyPrime.ne_top {P : NonAssocIdeal R A} (hP : P.IsCompletelyPrime) : P ≠ ⊤ :=
@@ -214,7 +221,7 @@ class IsPrime (P : NonAssocIdeal R A) : Prop where
 /-- Characterization of `NonAssocIdeal.IsPrime`. -/
 theorem isPrime_iff (P : NonAssocIdeal R A) :
     P.IsPrime ↔ P ≠ ⊤ ∧ ∀ I J : NonAssocIdeal R A, I * J ≤ P → I ≤ P ∨ J ≤ P :=
-  ⟨fun h ↦ ⟨h.1, @h.2⟩, fun h ↦ ⟨h.1, @h.2⟩⟩
+  ⟨fun h ↦ ⟨h.ne_top', @h.le_or_le'⟩, fun h ↦ ⟨h.1, @h.2⟩⟩
 
 /-- Every prime two-sided ideal is proper (`P ≠ ⊤`). -/
 theorem IsPrime.ne_top {P : NonAssocIdeal R A} (hP : P.IsPrime) : P ≠ ⊤ :=
@@ -266,7 +273,7 @@ class IsSemiprime (I : NonAssocIdeal R A) : Prop where
 /-- Characterization of `NonAssocIdeal.IsSemiprime`. -/
 theorem isSemiprime_iff (I : NonAssocIdeal R A) :
     I.IsSemiprime ↔ ∀ J : NonAssocIdeal R A, J * J ≤ I → J ≤ I :=
-  ⟨fun h ↦ @h.1, fun h ↦ ⟨@h⟩⟩
+  ⟨fun h ↦ @h.le_of_mul_self_le', fun h ↦ ⟨@h⟩⟩
 
 /-- If `I` is semiprime and `J * J ≤ I`, then `J ≤ I`. -/
 theorem IsSemiprime.le_of_mul_self_le {I J : NonAssocIdeal R A} (hI : I.IsSemiprime)
@@ -554,7 +561,7 @@ theorem piQuotientHom_apply (I : ι → NonAssocIdeal R A) (a : A) (i : ι) :
 theorem ker_piQuotientHom (I : ι → NonAssocIdeal R A) :
     NonAssocIdeal.ker (piQuotientHom I) = ⨅ i, I i := by
   ext x
-  simp [NonAssocIdeal.mem_ker, funext_iff, NonAssocIdeal.Quotient.mk_eq_zero_iff]
+  simp [funext_iff]
 
 /-- `piQuotientHom I` is injective if and only if `⨅ i, I i = ⊥`. -/
 theorem piQuotientHom_injective_iff (I : ι → NonAssocIdeal R A) :

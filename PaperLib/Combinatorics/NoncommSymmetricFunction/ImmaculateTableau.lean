@@ -30,6 +30,11 @@ Canadian Journal of Mathematics 66 (2014), 525–565, under standard Lean axioms
   `NSym.coeffM_dualImmaculate_eq_immaculateKostka`,
   `NSym.dualImmaculate_eq_sum_immaculateKostka_monomialQSym`: right Pieri rule and dual immaculate
   monomial expansion.
+
+## References
+
+* Darij Grinberg, *Dual immaculate creation operators and a dendriform algebra structure on the
+  quasisymmetric functions*, arXiv:1410.0079 (2014) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -176,9 +181,9 @@ theorem row_mono {α : List ℕ+} (T : ImmaculateTableau α) {i j₁ j₂ : ℕ}
 
 /-- Unique empty `ImmaculateTableau` of empty composition shape `[]`. -/
 instance instUniqueNil : Unique (ImmaculateTableau []) where
-  default := ⟨fun p ↦ absurd p.2 (by simp), fun _ _ h₁ _ _ ↦ absurd h₁ (by simp),
+  default := ⟨fun p ↦ absurd p.property (by simp), fun _ _ h₁ _ _ ↦ absurd h₁ (by simp),
     fun _ _ _ h₁ _ _ ↦ absurd h₁ (by simp)⟩
-  uniq _ := by ext p; exact absurd p.2 (by simp)
+  uniq _ := by ext p; exact absurd p.property (by simp)
 
 end ImmaculateTableau
 
@@ -186,7 +191,7 @@ end ImmaculateTableau
 $k \mapsto k + 1 \in \mathbb{N}_+$ whenever $\alpha$ has block sizes `c.blocks`. -/
 def ofStandardImmaculateTableau {n : ℕ} {α : List ℕ+} {c : Composition n}
     (h : α.map PNat.val = c.blocks) (T : StandardImmaculateTableau c) : ImmaculateTableau α where
-  toFun p := ⟨(T ⟨p.1, immaculateDiagram_eq_compDiagram h ▸ p.2⟩).val + 1, Nat.succ_pos _⟩
+  toFun p := ⟨(T ⟨p.val, immaculateDiagram_eq_compDiagram h ▸ p.property⟩).val + 1, Nat.succ_pos _⟩
   firstCol_strictMono' _ _ h₁ h₂ hi := by
     have hlt := T.firstCol_strictMono (immaculateDiagram_eq_compDiagram h ▸ h₁)
       (immaculateDiagram_eq_compDiagram h ▸ h₂) hi
@@ -199,15 +204,15 @@ def ofStandardImmaculateTableau {n : ℕ} {α : List ℕ+} {c : Composition n}
 @[simp] theorem ofStandardImmaculateTableau_apply_val {n : ℕ} {α : List ℕ+} {c : Composition n}
     (h : α.map PNat.val = c.blocks) (T : StandardImmaculateTableau c) (p : immaculateDiagram α) :
     (ofStandardImmaculateTableau h T p).val =
-      (T ⟨p.1, immaculateDiagram_eq_compDiagram h ▸ p.2⟩).val + 1 := by rfl
+      (T ⟨p.val, immaculateDiagram_eq_compDiagram h ▸ p.property⟩).val + 1 := by rfl
 
 /-- Sending a `StandardImmaculateTableau` to an `ImmaculateTableau` via $k \mapsto k + 1$ is
 injective. -/
 theorem ofStandardImmaculateTableau_injective {n : ℕ} {α : List ℕ+} {c : Composition n}
     (h : α.map PNat.val = c.blocks) : Function.Injective (ofStandardImmaculateTableau h) := by
   intro T₁ T₂ heq; refine DFunLike.ext T₁ T₂ fun q ↦ Fin.ext ?_
-  have hp : q.1 ∈ immaculateDiagram α := (immaculateDiagram_eq_compDiagram h).symm ▸ q.2
-  have hval := congrArg PNat.val (DFunLike.congr_fun heq ⟨q.1, hp⟩)
+  have hp : q.val ∈ immaculateDiagram α := (immaculateDiagram_eq_compDiagram h).symm ▸ q.property
+  have hval := congrArg PNat.val (DFunLike.congr_fun heq ⟨q.val, hp⟩)
   simpa only [ofStandardImmaculateTableau_apply_val, Nat.add_right_cancel_iff] using hval
 
 /-- In any `ImmaculateTableau`, the top-left entry at $(0, 0)$ is at most every entry. -/
@@ -220,7 +225,7 @@ theorem topLeft_le_apply {α : List ℕ+} (T : ImmaculateTableau α)
 /-- In any `ImmaculateTableau`, the top-left entry at $(0, 0)$ is strictly less than every entry
 in any row $i > 0$. -/
 theorem topLeft_lt_of_row_pos {α : List ℕ+} (T : ImmaculateTableau α)
-    (h0 : (0, 0) ∈ immaculateDiagram α) {c : immaculateDiagram α} (hc : 0 < c.1.1) :
+    (h0 : (0, 0) ∈ immaculateDiagram α) {c : immaculateDiagram α} (hc : 0 < c.val.1) :
     T ⟨(0, 0), h0⟩ < T c := by
   rcases c with ⟨⟨i, j⟩, hmem⟩
   have hi0 := firstCol_mem_immaculateDiagram (mem_immaculateDiagram_iff.mp hmem).1
@@ -243,8 +248,8 @@ private def diagramConsEquiv (a : ℕ+) (α : List ℕ+) :
     immaculateDiagram (a :: α) ≃ Fin a.val ⊕ immaculateDiagram α :=
   ⟨fun | ⟨(0, j), hd⟩ => Sum.inl ⟨j, (mem_immaculateDiagram_iff.mp hd).2⟩
        | ⟨(i + 1, j), hd⟩ => Sum.inr ⟨(i, j), mem_of_succ_mem_cons hd⟩,
-    Sum.elim (fun j ↦ ⟨(0, j.val), zero_mem_cons a α j.2⟩)
-      (fun c ↦ ⟨(c.1.1 + 1, c.1.2), succ_mem_cons a c.2⟩),
+    Sum.elim (fun j ↦ ⟨(0, j.val), zero_mem_cons a α j.isLt⟩)
+      (fun c ↦ ⟨(c.val.1 + 1, c.val.2), succ_mem_cons a c.property⟩),
     fun ⟨⟨i, _⟩, _⟩ ↦ by cases i <;> rfl, fun s ↦ by cases s <;> rfl⟩
 
 /-- Top-row decomposition equivalence between `ImmaculateTableau (a :: α)` and pairs consisting of
@@ -253,22 +258,22 @@ $r(0) < T'(c)$ for every cell $c$ of $\alpha$. -/
 def consEquiv (a : ℕ+) (α : List ℕ+) :
     ImmaculateTableau (a :: α) ≃
       {p : {r : Fin a.val → ℕ+ // Monotone r} × ImmaculateTableau α //
-        ∀ c : immaculateDiagram α, p.1.1 ⟨0, a.pos⟩ < p.2 c} where
+        ∀ c : immaculateDiagram α, p.1.val ⟨0, a.pos⟩ < p.2 c} where
   toFun T :=
-    ⟨(⟨fun j ↦ T ⟨(0, j.val), zero_mem_cons a α j.2⟩, fun _ _ hj ↦ T.row_mono _ _ hj⟩,
-      ⟨fun c ↦ T ⟨(c.1.1 + 1, c.1.2), succ_mem_cons a c.2⟩,
+    ⟨(⟨fun j ↦ T ⟨(0, j.val), zero_mem_cons a α j.isLt⟩, fun _ _ hj ↦ T.row_mono _ _ hj⟩,
+      ⟨fun c ↦ T ⟨(c.val.1 + 1, c.val.2), succ_mem_cons a c.property⟩,
         fun _ _ _ _ hi ↦ T.firstCol_strictMono _ _ (Nat.succ_lt_succ hi),
         fun _ _ _ _ _ hj ↦ T.row_mono _ _ hj⟩),
       fun c ↦ topLeft_lt_of_row_pos T (zero_mem_cons a α a.pos)
-        (c := ⟨(c.1.1 + 1, c.1.2), succ_mem_cons a c.2⟩) (Nat.zero_lt_succ _)⟩
+        (c := ⟨(c.val.1 + 1, c.val.2), succ_mem_cons a c.property⟩) (Nat.zero_lt_succ _)⟩
   invFun p :=
-    ⟨fun d ↦ (diagramConsEquiv a α d).elim p.1.1.1 p.1.2,
+    ⟨fun d ↦ (diagramConsEquiv a α d).elim p.val.1.val p.val.2,
       fun i₁ i₂ _ h₂ hi ↦ by
         cases i₁ <;> cases i₂
-        exacts [absurd hi (Nat.lt_irrefl 0), p.2 ⟨(_, 0), mem_of_succ_mem_cons h₂⟩,
+        exacts [absurd hi (Nat.lt_irrefl 0), p.property ⟨(_, 0), mem_of_succ_mem_cons h₂⟩,
           absurd hi (Nat.not_lt_zero _),
-          p.1.2.firstCol_strictMono _ _ (Nat.lt_of_succ_lt_succ hi)],
-      fun i _ _ _ _ hj ↦ by cases i; exacts [p.1.1.2 hj, p.1.2.row_mono _ _ hj]⟩
+          p.val.2.firstCol_strictMono _ _ (Nat.lt_of_succ_lt_succ hi)],
+      fun i _ _ _ _ hj ↦ by cases i; exacts [p.val.1.property hj, p.val.2.row_mono _ _ hj]⟩
   left_inv T := by ext ⟨⟨i, _⟩, _⟩; cases i <;> rfl
   right_inv := fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ by ext1; ext1 <;> [ext; ext ⟨⟨_, _⟩, _⟩] <;> rfl
 
@@ -310,16 +315,16 @@ noncomputable def tableauWeight {α : List ℕ+} (T : ImmaculateTableau α) : �
 
 private lemma tableauWeight_cons_apply (a : ℕ+) (α : List ℕ+) (T : ImmaculateTableau (a :: α))
     (k : ℕ+) : tableauWeight T k =
-      (Finset.univ.filter fun j : Fin a.val ↦ (consEquiv a α T).1.1.1 j = k).card +
-        tableauWeight (consEquiv a α T).1.2 k := by
+      (Finset.univ.filter fun j : Fin a.val ↦ (consEquiv a α T).val.1.val j = k).card +
+        tableauWeight (consEquiv a α T).val.2 k := by
   simp only [tableauWeight_apply, ← Fintype.card_subtype]
   let e1 := (diagramConsEquiv a α).subtypeEquiv (p := fun d ↦ T d = k)
-    (q := fun s ↦ Sum.elim (consEquiv a α T).1.1.1 (consEquiv a α T).1.2 s = k)
+    (q := fun s ↦ Sum.elim (consEquiv a α T).val.1.val (consEquiv a α T).val.2 s = k)
     fun ⟨⟨i, _⟩, _⟩ ↦ by cases i <;> rfl
   let e2 : {s : Fin a.val ⊕ immaculateDiagram α //
-        Sum.elim (consEquiv a α T).1.1.1 (consEquiv a α T).1.2 s = k} ≃
-      {j : Fin a.val // (consEquiv a α T).1.1.1 j = k} ⊕
-        {c : immaculateDiagram α // (consEquiv a α T).1.2 c = k} :=
+        Sum.elim (consEquiv a α T).val.1.val (consEquiv a α T).val.2 s = k} ≃
+      {j : Fin a.val // (consEquiv a α T).val.1.val j = k} ⊕
+        {c : immaculateDiagram α // (consEquiv a α T).val.2 c = k} :=
     ⟨fun ⟨s, hs⟩ ↦ match s with | Sum.inl j => Sum.inl ⟨j, hs⟩ | Sum.inr c => Sum.inr ⟨c, hs⟩,
       Sum.elim (fun ⟨j, hj⟩ ↦ ⟨Sum.inl j, hj⟩) (fun ⟨c, hc⟩ ↦ ⟨Sum.inr c, hc⟩),
       fun ⟨s, _⟩ ↦ by cases s <;> rfl, fun s ↦ by cases s <;> rfl⟩
@@ -359,17 +364,18 @@ theorem compWeight_eq_of_hasContent {α β : List ℕ+} {T : ImmaculateTableau �
   rw [Finsupp.sum_of_support_subset _ hsupp _ (fun _ _ ↦ rfl), Finset.sum_map]
   refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans (sum_fin_get_val β)
   rw [h (emb i)]; have hval : (emb i).val - 1 = i.val := rfl
-  simp only [hval, i.2, ↓reduceDIte, Fin.eta]
+  simp only [hval, i.isLt, ↓reduceDIte, Fin.eta]
 
 /-- Explicit `Fintype` instance on `{T : ImmaculateTableau α // HasContent T β}` via injection
 into `immaculateDiagram α → Fin β.length`. -/
 noncomputable instance instFintypeHasContent (α β : List ℕ+) :
     Fintype {T : ImmaculateTableau α // HasContent T β} :=
   Fintype.ofInjective
-    (fun T c ↦ (⟨(T.1 c).val - 1, apply_val_sub_one_lt_of_hasContent T.2 c⟩ : Fin β.length))
-    fun T₁ T₂ h ↦ Subtype.ext <| DFunLike.ext T₁.1 T₂.1 fun c ↦ PNat.eq <| by
+    (fun T c ↦ (⟨(T.val c).val -
+        1, apply_val_sub_one_lt_of_hasContent T.property c⟩ : Fin β.length))
+    fun T₁ T₂ h ↦ Subtype.ext <| DFunLike.ext T₁.val T₂.val fun c ↦ PNat.eq <| by
       have hc := congrArg (fun f ↦ (f c).val) h
-      dsimp only at hc; have := (T₁.1 c).pos; have := (T₂.1 c).pos; omega
+      dsimp only at hc; have := (T₁.val c).pos; have := (T₂.val c).pos; omega
 
 /-- The immaculate Kostka number $K_{\alpha, \beta}$, counting semistandard immaculate tableaux of
 shape $\alpha$ and content $\beta$. -/
@@ -383,38 +389,40 @@ theorem immaculateKostka_def (α β : List ℕ+) :
 /-- If $|\alpha| \neq |\beta|$, then $K_{\alpha, \beta} = 0$. -/
 theorem immaculateKostka_eq_zero_of_weight_ne {α β : List ℕ+}
     (hne : compWeight α ≠ compWeight β) : immaculateKostka α β = 0 :=
-  Fintype.card_eq_zero_iff.mpr ⟨fun T ↦ hne (compWeight_eq_of_hasContent T.2)⟩
+  Fintype.card_eq_zero_iff.mpr ⟨fun T ↦ hne (compWeight_eq_of_hasContent T.property)⟩
 
 private lemma lower_tableauWeight_one_eq_zero {a : ℕ+} {α : List ℕ+}
-    (T : ImmaculateTableau (a :: α)) : tableauWeight (consEquiv a α T).1.2 1 = 0 := by
+    (T : ImmaculateTableau (a :: α)) : tableauWeight (consEquiv a α T).val.2 1 = 0 := by
   rw [tableauWeight_apply, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-  intro c _ hc; have hlt := (consEquiv a α T).2 c; rw [hc] at hlt; exact not_lt_of_ge one_le hlt
+  intro c _ hc; have hlt :=
+      (consEquiv a α T).property c; rw [hc] at hlt; exact not_lt_of_ge one_le hlt
 
 private lemma topRow_eq_one_of_hasContent_cons {a : ℕ+} {α β : List ℕ+}
     {T : ImmaculateTableau (a :: α)} (h : HasContent T (a :: β)) (j : Fin a.val) :
-    (consEquiv a α T).1.1.1 j = 1 := by
+    (consEquiv a α T).val.1.val j = 1 := by
   have h1 : tableauWeight T 1 = a.val := by simpa using h 1
   rw [tableauWeight_cons_apply, lower_tableauWeight_one_eq_zero, add_zero] at h1
   have hall := Finset.eq_univ_of_card _ (h1.trans (Fintype.card_fin a.val).symm)
-  have hmem : j ∈ Finset.univ.filter (fun i : Fin a.val ↦ (consEquiv a α T).1.1.1 i = 1) :=
+  have hmem : j ∈ Finset.univ.filter (fun i : Fin a.val ↦ (consEquiv a α T).val.1.val i = 1) :=
     hall.symm ▸ Finset.mem_univ j
   exact (Finset.mem_filter.mp hmem).2
 
 private def shrinkCons {a : ℕ+} {α β : List ℕ+}
     (T : {T : ImmaculateTableau (a :: α) // HasContent T (a :: β)}) :
     {T' : ImmaculateTableau α // HasContent T' β} :=
-  let Tlow := (consEquiv a α T.1).1.2
+  let Tlow := (consEquiv a α T.val).val.2
   have hgt1 (c : immaculateDiagram α) : 1 < (Tlow c).val := by
-    have hdom := (consEquiv a α T.1).2 c
-    rwa [topRow_eq_one_of_hasContent_cons T.2 ⟨0, a.pos⟩] at hdom
+    have hdom := (consEquiv a α T.val).property c
+    rwa [topRow_eq_one_of_hasContent_cons T.property ⟨0, a.pos⟩] at hdom
   ⟨mapTableauEntry Tlow (fun x ↦ ⟨max (x.val - 1) 1, by omega⟩) (fun c₁ c₂ hlt ↦ by
       change max ((Tlow c₁).val - 1) 1 < max ((Tlow c₂).val - 1) 1
       have := hgt1 c₁; have := hgt1 c₂; have : (Tlow c₁).val < (Tlow c₂).val := hlt; omega),
     fun k ↦ by
-      have hk := T.2 (k + 1); rw [tableauWeight_cons_apply] at hk
-      have hr0 : (Finset.univ.filter fun j ↦ (consEquiv a α T.1).1.1.1 j = k + 1).card = 0 := by
+      have hk := T.property (k + 1); rw [tableauWeight_cons_apply] at hk
+      have hr0 : (Finset.univ.filter fun j ↦ (consEquiv a α T.val).val.1.val j = k + 1).card =
+          0 := by
         rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro j _ hj
-        rw [topRow_eq_one_of_hasContent_cons T.2 j] at hj
+        rw [topRow_eq_one_of_hasContent_cons T.property j] at hj
         have hv : 1 = k.val + 1 := congrArg PNat.val hj; have := k.pos; omega
       have hdite : (if h : (k + 1).val - 1 < (a :: β).length
           then ((a :: β).get ⟨(k + 1).val - 1, h⟩).val else 0) =
@@ -442,17 +450,17 @@ theorem immaculateKostka_eq_zero_of_lt_lex {α β : List ℕ+}
       rw [compWeight_nil, compWeight_cons]; have := b.pos; omega
   | @rel a as b bs hab =>
       rw [immaculateKostka_def, Fintype.card_eq_zero_iff]; refine ⟨fun T ↦ ?_⟩
-      have hb : tableauWeight T.1 1 = b.val := by simpa using T.2 1
-      have hle : tableauWeight T.1 1 ≤ a.val := by
+      have hb : tableauWeight T.val 1 = b.val := by simpa using T.property 1
+      have hle : tableauWeight T.val 1 ≤ a.val := by
         rw [tableauWeight_cons_apply, lower_tableauWeight_one_eq_zero, add_zero]
         exact (Finset.card_filter_le _ _).trans (by simp)
       have : a.val < b.val := hab; omega
   | @cons a as bs _ ih =>
       rw [immaculateKostka_def, Fintype.card_eq_zero_iff] at ih ⊢
-      exact ⟨fun T ↦ ih.1 (shrinkCons T)⟩
+      exact ⟨fun T ↦ ih.false (shrinkCons T)⟩
 
 private def canonicalTableau (α : List ℕ+) : ImmaculateTableau α :=
-  ⟨fun c ↦ ⟨c.1.1 + 1, Nat.succ_pos _⟩, fun _ _ _ _ hi ↦ Nat.add_lt_add_right hi 1,
+  ⟨fun c ↦ ⟨c.val.1 + 1, Nat.succ_pos _⟩, fun _ _ _ _ hi ↦ Nat.add_lt_add_right hi 1,
     fun _ _ _ _ _ _ ↦ le_rfl⟩
 
 private lemma hasContent_canonicalTableau (α : List ℕ+) : HasContent (canonicalTableau α) α := by
@@ -472,8 +480,8 @@ private lemma hasContent_canonicalTableau (α : List ℕ+) : HasContent (canonic
       fun _ _ h ↦ (Prod.mk.injEq .. ▸ h).2
     rwa [Finset.card_map, Finset.card_image_of_injective _ hinj, Finset.card_range] at hcard
   · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro c _ hc
-    have hv : c.1.1 + 1 = k.val := congrArg PNat.val hc
-    have hi := (mem_immaculateDiagram_iff.mp c.2).1; omega
+    have hv : c.val.1 + 1 = k.val := congrArg PNat.val hc
+    have hi := (mem_immaculateDiagram_iff.mp c.property).1; omega
 
 @[simp] theorem immaculateKostka_self : ∀ α : List ℕ+, immaculateKostka α α = 1
   | [] => Fintype.card_eq_one_iff.mpr ⟨⟨default, fun _ ↦ by simp [tableauWeight_apply]⟩,
@@ -481,16 +489,16 @@ private lemma hasContent_canonicalTableau (α : List ℕ+) : HasContent (canonic
   | a :: α => by
       have hinj : Function.Injective (shrinkCons (a := a) (α := α) (β := α)) := fun T₁ T₂ h ↦ by
         apply Subtype.ext; apply (consEquiv a α).injective; ext1; ext1
-        · ext j; exact (topRow_eq_one_of_hasContent_cons T₁.2 j).trans
-            (topRow_eq_one_of_hasContent_cons T₂.2 j).symm
+        · ext j; exact (topRow_eq_one_of_hasContent_cons T₁.property j).trans
+            (topRow_eq_one_of_hasContent_cons T₂.property j).symm
         · refine DFunLike.ext _ _ fun c ↦ PNat.eq ?_
-          have hc : max (((consEquiv a α T₁.1).1.2 c).val - 1) 1 =
-              max (((consEquiv a α T₂.1).1.2 c).val - 1) 1 := congrArg (fun x ↦ (x.1 c).val) h
-          have h1 := (consEquiv a α T₁.1).2 c; have h2 := (consEquiv a α T₂.1).2 c
-          rw [topRow_eq_one_of_hasContent_cons T₁.2 ⟨0, a.pos⟩] at h1
-          rw [topRow_eq_one_of_hasContent_cons T₂.2 ⟨0, a.pos⟩] at h2
-          change 1 < ((consEquiv a α T₁.1).1.2 c).val at h1
-          change 1 < ((consEquiv a α T₂.1).1.2 c).val at h2; omega
+          have hc : max (((consEquiv a α T₁.val).val.2 c).val - 1) 1 =
+              max (((consEquiv a α T₂.val).val.2 c).val - 1) 1 := congrArg (fun x ↦ (x.val c).val) h
+          have h1 := (consEquiv a α T₁.val).property c; have h2 := (consEquiv a α T₂.val).property c
+          rw [topRow_eq_one_of_hasContent_cons T₁.property ⟨0, a.pos⟩] at h1
+          rw [topRow_eq_one_of_hasContent_cons T₂.property ⟨0, a.pos⟩] at h2
+          change 1 < ((consEquiv a α T₁.val).val.2 c).val at h1
+          change 1 < ((consEquiv a α T₂.val).val.2 c).val at h2; omega
       have hle := Fintype.card_le_of_injective _ hinj
       have hpos : 0 < Fintype.card {T : ImmaculateTableau (a :: α) // HasContent T (a :: α)} :=
         Fintype.card_pos_iff.mpr ⟨⟨canonicalTableau (a :: α), hasContent_canonicalTableau _⟩⟩
@@ -717,7 +725,7 @@ private lemma mem_immaculateDiagram_posPrefix :
 private def stripMaxShape {α : List ℕ+} (T : ImmaculateTableau α) (K : ℕ+) : List ℕ+ :=
   posPrefix <| List.ofFn fun r : Fin α.length ↦
     ((Finset.range (α.get r).val).filter fun c ↦
-      ∃ hc : c < (α.get r).val, T ⟨(r.val, c), mem_immaculateDiagram_iff.mpr ⟨r.2, hc⟩⟩ < K).card
+      ∃ hc : c < (α.get r).val, T ⟨(r.val, c), mem_immaculateDiagram_iff.mpr ⟨r.isLt, hc⟩⟩ < K).card
 
 private lemma mem_immaculateDiagram_stripMaxShape {α : List ℕ+} {T : ImmaculateTableau α} {K : ℕ+}
     (hbound : ∀ c : immaculateDiagram α, T c ≤ K) (p : ℕ × ℕ) :
@@ -725,12 +733,12 @@ private lemma mem_immaculateDiagram_stripMaxShape {α : List ℕ+} {T : Immacula
       ∃ hp : p ∈ immaculateDiagram α, T ⟨p, hp⟩ < K := by
   rcases p with ⟨i, j⟩
   let rowFn (r : Fin α.length) : ℕ := ((Finset.range (α.get r).val).filter fun c ↦
-    ∃ hc : c < (α.get r).val, T ⟨(r.val, c), mem_immaculateDiagram_iff.mpr ⟨r.2, hc⟩⟩ < K).card
+    ∃ hc : c < (α.get r).val, T ⟨(r.val, c), mem_immaculateDiagram_iff.mpr ⟨r.isLt, hc⟩⟩ < K).card
   have hiff (r : Fin α.length) (c : ℕ) (hc : c < (α.get r).val) :
-      T ⟨(r.val, c), mem_immaculateDiagram_iff.mpr ⟨r.2, hc⟩⟩ < K ↔ c < rowFn r := by
+      T ⟨(r.val, c), mem_immaculateDiagram_iff.mpr ⟨r.isLt, hc⟩⟩ < K ↔ c < rowFn r := by
     have key := downwardClosed_lt_card
       (P := fun col ↦ ∃ hcol : col < (α.get r).val,
-        T ⟨(r.val, col), mem_immaculateDiagram_iff.mpr ⟨r.2, hcol⟩⟩ < K)
+        T ⟨(r.val, col), mem_immaculateDiagram_iff.mpr ⟨r.isLt, hcol⟩⟩ < K)
       (fun _ _ hle hj₂ ⟨_, hp₂⟩ ↦ ⟨lt_of_le_of_lt hle hj₂, (T.row_mono _ _ hle).trans_lt hp₂⟩) hc
     exact ⟨fun h ↦ key.mp ⟨hc, h⟩, fun h ↦ (key.mpr h).2⟩
   have hpos (r) (hr : r + 1 < (List.ofFn rowFn).length) : 0 < (List.ofFn rowFn)[r] := by
@@ -749,7 +757,7 @@ private lemma mem_immaculateDiagram_stripMaxShape {α : List ℕ+} {T : Immacula
 private def extendPieriTableau {γ α : List ℕ+} {n : ℕ} (hpieri : α ∈ pieriShapes γ n)
     (T₀ : ImmaculateTableau γ) (K : ℕ+) (hK : ∀ d : immaculateDiagram γ, T₀ d < K) :
     ImmaculateTableau α where
-  toFun c := if hc : c.1 ∈ immaculateDiagram γ then T₀ ⟨c.1, hc⟩ else K
+  toFun c := if hc : c.val ∈ immaculateDiagram γ then T₀ ⟨c.val, hc⟩ else K
   firstCol_strictMono' i₁ i₂ _ h₂ hi := by
     have hi₂ := (mem_immaculateDiagram_iff.mp h₂).1
     have hlen₂ := (mem_pieriShapes_iff.mp hpieri).2.2.1
@@ -769,7 +777,7 @@ private def extendPieriTableau {γ α : List ℕ+} {n : ℕ} (hpieri : α ∈ pi
     (hpieri : α ∈ pieriShapes γ n) (T₀ : ImmaculateTableau γ) (K : ℕ+)
     (hK : ∀ d : immaculateDiagram γ, T₀ d < K) (c : immaculateDiagram α) :
     extendPieriTableau hpieri T₀ K hK c =
-      if hc : c.1 ∈ immaculateDiagram γ then T₀ ⟨c.1, hc⟩ else K := rfl
+      if hc : c.val ∈ immaculateDiagram γ then T₀ ⟨c.val, hc⟩ else K := rfl
 
 private lemma tableauWeight_extendPieriTableau {γ α : List ℕ+} {n : ℕ}
     (hpieri : α ∈ pieriShapes γ n) (T₀ : ImmaculateTableau γ) (K : ℕ+)
@@ -799,10 +807,10 @@ private lemma tableauWeight_extendPieriTableau {γ α : List ℕ+} {n : ℕ}
     simp only [tableauWeight_apply, ← Fintype.card_subtype]
     exact Fintype.card_congr
       ⟨fun ⟨c, hc⟩ ↦
-        have hmem : c.1 ∈ immaculateDiagram γ := by
+        have hmem : c.val ∈ immaculateDiagram γ := by
           by_contra hnm; simp [hnm] at hc; exact hk hc.symm
-        ⟨⟨c.1, hmem⟩, by simpa [hmem] using hc⟩,
-        fun ⟨d, hd⟩ ↦ ⟨⟨d.1, hsub d.2⟩, by simp [d.2, hd]⟩,
+        ⟨⟨c.val, hmem⟩, by simpa [hmem] using hc⟩,
+        fun ⟨d, hd⟩ ↦ ⟨⟨d.val, hsub d.property⟩, by simp [d.property, hd]⟩,
         fun ⟨_, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
 
 private lemma hasContent_extendPieriTableau_iff {γ α β : List ℕ+} {m : ℕ+}
@@ -858,10 +866,11 @@ theorem immaculateKostka_append_singleton (α β : List ℕ+) (m : ℕ+) :
       fun ⟨_, hlt⟩ ↦ by by_contra hnm; simp [hnm] at hlt⟩
   simp only [immaculateKostka_def]; rw [← Finset.sum_coe_sort idxSet, ← Fintype.card_sigma]
   refine (Fintype.card_of_bijective (f := fun (x : Σ γ : idxSet,
-      {T₀ : ImmaculateTableau γ.1 // HasContent T₀ β}) ↦
-    let hpieri := (Finset.mem_filter.mp x.1.2).2
-    ⟨extendPieriTableau hpieri x.2.1 K (hltK x.2.2),
-      (hasContent_extendPieriTableau_iff hpieri x.2.1 (hltK x.2.2)).mpr x.2.2⟩) ⟨?_, ?_⟩).symm
+      {T₀ : ImmaculateTableau γ.val // HasContent T₀ β}) ↦
+    let hpieri := (Finset.mem_filter.mp x.1.property).2
+    ⟨extendPieriTableau hpieri x.2.val K (hltK x.2.property),
+      (hasContent_extendPieriTableau_iff hpieri x.2.val
+          (hltK x.2.property)).mpr x.2.property⟩) ⟨?_, ?_⟩).symm
   · rintro ⟨⟨γ₁, hγ₁⟩, ⟨T₁, hT₁⟩⟩ ⟨⟨γ₂, hγ₂⟩, ⟨T₂, hT₂⟩⟩ heq
     have hfn := DFunLike.congr_fun (congrArg Subtype.val heq)
     have hγeq : γ₁ = γ₂ := immaculateDiagram_injective <| by
@@ -870,47 +879,48 @@ theorem immaculateKostka_append_singleton (α β : List ℕ+) (m : ℕ+) :
     subst hγeq
     refine Sigma.ext (Subtype.ext rfl) (heq_of_eq (Subtype.ext (DFunLike.ext _ _ fun d ↦ ?_)))
     have hsub₁ := immaculateDiagram_subset_of_mem_pieriShapes (Finset.mem_filter.mp hγ₁).2
-    simpa [d.2] using hfn ⟨d.1, hsub₁ d.2⟩
+    simpa [d.property] using hfn ⟨d.val, hsub₁ d.property⟩
   · intro T
-    have hbound (c : immaculateDiagram α) : T.1 c ≤ K := by
-      have hlt := apply_val_sub_one_lt_of_hasContent T.2 c
+    have hbound (c : immaculateDiagram α) : T.val c ≤ K := by
+      have hlt := apply_val_sub_one_lt_of_hasContent T.property c
       rw [List.length_append, List.length_singleton] at hlt
-      change (T.1 c).val ≤ β.length + 1; have := (T.1 c).pos; omega
-    let γ := stripMaxShape T.1 K
+      change (T.val c).val ≤ β.length + 1; have := (T.val c).pos; omega
+    let γ := stripMaxShape T.val K
     have hdiag := mem_immaculateDiagram_stripMaxShape hbound
     have hsub : immaculateDiagram γ ⊆ immaculateDiagram α := fun p hp ↦ ((hdiag p).mp hp).1
-    have hmK : tableauWeight T.1 K = m.val := by simpa [K, List.length_append] using T.2 K
+    have hmK : tableauWeight T.val K = m.val := by simpa [K, List.length_append] using T.property K
     have hcard_γ : compWeight γ + m.val = compWeight α := by
       rw [← card_immaculateDiagram, ← card_immaculateDiagram α, ← hmK, tableauWeight_apply]
       have heq_lt : immaculateDiagram γ = (Finset.univ.filter fun c : immaculateDiagram α ↦
-          T.1 c < K).map ⟨Subtype.val, Subtype.val_injective⟩ := by
+          T.val c < K).map ⟨Subtype.val, Subtype.val_injective⟩ := by
         ext p; rw [hdiag]; simp only [mem_map, mem_filter, mem_univ, true_and]
         exact ⟨fun ⟨hp, hlt⟩ ↦ ⟨⟨p, hp⟩, hlt, rfl⟩, fun ⟨⟨q, hq⟩, hlt, he⟩ ↦ he ▸ ⟨hq, hlt⟩⟩
       rw [heq_lt, Finset.card_map, ← Fintype.card_coe (immaculateDiagram α), ← Finset.card_univ]
-      have hcompl : (Finset.univ.filter fun c : immaculateDiagram α ↦ T.1 c = K) =
-          (Finset.univ.filter fun c : immaculateDiagram α ↦ ¬ T.1 c < K) := by
+      have hcompl : (Finset.univ.filter fun c : immaculateDiagram α ↦ T.val c = K) =
+          (Finset.univ.filter fun c : immaculateDiagram α ↦ ¬ T.val c < K) := by
         ext c; simp only [mem_filter, mem_univ, true_and]
         exact ⟨fun h ↦ h ▸ lt_irrefl K, fun h ↦ le_antisymm (hbound c) (not_lt.mp h)⟩
       rw [hcompl, Finset.card_filter_add_card_filter_not]
     have hlen_b : γ.length ≤ α.length ∧ α.length ≤ γ.length + 1 := by
       simpa [γ, stripMaxShape] using posPrefix_length (List.ofFn fun r : Fin α.length ↦
         ((Finset.range (α.get r).val).filter fun c ↦ ∃ hc : c < (α.get r).val,
-          T.1 ⟨(r.val, c), mem_immaculateDiagram_iff.mpr ⟨r.2, hc⟩⟩ < K).card)
+          T.val ⟨(r.val, c), mem_immaculateDiagram_iff.mpr ⟨r.isLt, hc⟩⟩ < K).card)
     have hpieri : α ∈ pieriShapes γ m.val := by
       refine mem_pieriShapes_iff.mpr ⟨hcard_γ.symm, hlen_b.1, hlen_b.2, fun i hi hi' ↦ ?_⟩
       by_contra hgt; push Not at hgt
       have hm := hsub ((mem_immaculateDiagram_iff (p := (i, (α.get ⟨i, hi'⟩).val))).mpr ⟨hi, hgt⟩)
       exact Nat.lt_irrefl _ (mem_immaculateDiagram_iff.mp hm).2
-    let T₀ : ImmaculateTableau γ := ⟨fun d ↦ T.1 ⟨d.1, hsub d.2⟩,
-      fun _ _ h₁ h₂ hi ↦ T.1.firstCol_strictMono (hsub h₁) (hsub h₂) hi,
-      fun _ _ _ h₁ h₂ hj ↦ T.1.row_mono (hsub h₁) (hsub h₂) hj⟩
-    have hT₀_lt (d : immaculateDiagram γ) : T₀ d < K := ((hdiag d.1).mp d.2).2
-    have hext : extendPieriTableau hpieri T₀ K hT₀_lt = T.1 :=
+    let T₀ : ImmaculateTableau γ := ⟨fun d ↦ T.val ⟨d.val, hsub d.property⟩,
+      fun _ _ h₁ h₂ hi ↦ T.val.firstCol_strictMono (hsub h₁) (hsub h₂) hi,
+      fun _ _ _ h₁ h₂ hj ↦ T.val.row_mono (hsub h₁) (hsub h₂) hj⟩
+    have hT₀_lt (d : immaculateDiagram γ) : T₀ d < K := ((hdiag d.val).mp d.property).2
+    have hext : extendPieriTableau hpieri T₀ K hT₀_lt = T.val :=
       DFunLike.ext _ _ fun c ↦ by
         simp only [extendPieriTableau_apply]; split_ifs with hm
-        exacts [rfl, le_antisymm (not_lt.mp fun hlt ↦ hm ((hdiag c.1).mpr ⟨c.2, hlt⟩)) (hbound c)]
+        exacts [rfl, le_antisymm (not_lt.mp fun hlt ↦ hm ((hdiag c.val).mpr ⟨c.property, hlt⟩))
+            (hbound c)]
     have hT₀ : HasContent T₀ β :=
-      (hasContent_extendPieriTableau_iff hpieri T₀ hT₀_lt).mp (hext.symm ▸ T.2)
+      (hasContent_extendPieriTableau_iff hpieri T₀ hT₀_lt).mp (hext.symm ▸ T.property)
     have hγ : γ ∈ idxSet := Finset.mem_filter.mpr
       ⟨mem_compsOfWeight_iff.mpr (compWeight_eq_of_hasContent hT₀), hpieri⟩
     exact ⟨⟨⟨γ, hγ⟩, ⟨T₀, hT₀⟩⟩, Subtype.ext hext⟩

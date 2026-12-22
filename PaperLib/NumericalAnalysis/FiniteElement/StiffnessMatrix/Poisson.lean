@@ -40,31 +40,32 @@ section Poisson1D
 
 private lemma isSymm_tridiag_stencil (m : ℕ) (a b : ℝ) :
     (Matrix.of fun i j : Fin m ↦
-      if i.1 = j.1 then a else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then b else 0).IsSymm := by
+      if i.val = j.val then a else if i.val + 1 = j.val ∨
+        j.val + 1 = i.val then b else 0).IsSymm := by
   refine IsSymm.ext fun i j ↦ ?_
   simp only [of_apply]
-  by_cases h1 : i.1 = j.1
+  by_cases h1 : i.val = j.val
   · simp [h1]
-  · have h1' : j.1 ≠ i.1 := Ne.symm h1
-    by_cases h2 : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1
+  · have h1' : j.val ≠ i.val := Ne.symm h1
+    by_cases h2 : i.val + 1 = j.val ∨ j.val + 1 = i.val
     · simp [h1, h1', h2, h2.symm]
-    · have h2' : ¬ (j.1 + 1 = i.1 ∨ i.1 + 1 = j.1) := fun h ↦ h2 h.symm
+    · have h2' : ¬ (j.val + 1 = i.val ∨ i.val + 1 = j.val) := fun h ↦ h2 h.symm
       simp [h1, h1', h2, h2']
 
 /-- Unscaled `m × m` symmetric tridiagonal 1D Dirichlet Laplacian stencil matrix `T_m`, with `2` on
 the main diagonal, `-1` on the first sub- and super-diagonals, and `0` elsewhere. -/
 def poissonTridiag (m : ℕ) : Matrix (Fin m) (Fin m) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 = j.1 then 2
-    else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then -1
+    if i.val = j.val then 2
+    else if i.val + 1 = j.val ∨ j.val + 1 = i.val then -1
     else 0
 
 /-- Definitional unfolding of `Matrix.poissonTridiag`. -/
 theorem poissonTridiag_def (m : ℕ) :
     poissonTridiag m =
       Matrix.of fun i j ↦
-        if i.1 = j.1 then 2
-        else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then -1
+        if i.val = j.val then 2
+        else if i.val + 1 = j.val ∨ j.val + 1 = i.val then -1
         else 0 :=
   rfl
 
@@ -72,8 +73,8 @@ theorem poissonTridiag_def (m : ℕ) :
 @[simp, grind =]
 theorem poissonTridiag_apply (m : ℕ) (i j : Fin m) :
     poissonTridiag m i j =
-      if i.1 = j.1 then 2
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then -1
+      if i.val = j.val then 2
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then -1
       else 0 :=
   rfl
 
@@ -85,16 +86,16 @@ theorem isSymm_poissonTridiag (m : ℕ) : (poissonTridiag m).IsSymm :=
 diagonal, `1` on the first sub- and super-diagonals, and `0` elsewhere. -/
 def massTridiag (m : ℕ) : Matrix (Fin m) (Fin m) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 = j.1 then 4
-    else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1
+    if i.val = j.val then 4
+    else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1
     else 0
 
 /-- Definitional unfolding of `Matrix.massTridiag`. -/
 theorem massTridiag_def (m : ℕ) :
     massTridiag m =
       Matrix.of fun i j ↦
-        if i.1 = j.1 then 4
-        else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1
+        if i.val = j.val then 4
+        else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1
         else 0 :=
   rfl
 
@@ -102,8 +103,8 @@ theorem massTridiag_def (m : ℕ) :
 @[simp, grind =]
 theorem massTridiag_apply (m : ℕ) (i j : Fin m) :
     massTridiag m i j =
-      if i.1 = j.1 then 4
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1
+      if i.val = j.val then 4
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1
       else 0 :=
   rfl
 
@@ -154,19 +155,19 @@ theorem isSymm_poissonP1Mass (m : ℕ) : (poissonP1Mass m).IsSymm :=
 /-- The `k`-th **discrete sine mode** `v^{(k)} : Fin m → ℝ` (for mode number `k.1 + 1 ∈ {1, …, m}`),
 with `j`-th component `sin(((j + 1)(k + 1) π) / (m + 1))`. -/
 noncomputable def discreteSineMode (m : ℕ) (k : Fin m) : Fin m → ℝ :=
-  fun j ↦ Real.sin ((((j.1 + 1) * (k.1 + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1))
+  fun j ↦ Real.sin ((((j.val + 1) * (k.val + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1))
 
 /-- Definitional unfolding of `Matrix.discreteSineMode`. -/
 theorem discreteSineMode_def (m : ℕ) (k : Fin m) :
     discreteSineMode m k =
-      fun j ↦ Real.sin ((((j.1 + 1) * (k.1 + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) :=
+      fun j ↦ Real.sin ((((j.val + 1) * (k.val + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) :=
   rfl
 
 /-- Component formula for `Matrix.discreteSineMode`. -/
 @[simp, grind =]
 theorem discreteSineMode_apply (m : ℕ) (k j : Fin m) :
     discreteSineMode m k j =
-      Real.sin ((((j.1 + 1) * (k.1 + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) :=
+      Real.sin ((((j.val + 1) * (k.val + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) :=
   rfl
 
 /-- Every discrete sine mode `discreteSineMode m k` is nonzero since its `0`-th entry is
@@ -175,86 +176,89 @@ theorem discreteSineMode_ne_zero (m : ℕ) (k : Fin m) : discreteSineMode m k �
   intro h0
   have hval := congr_fun h0 ⟨0, Nat.zero_lt_of_lt k.isLt⟩
   simp only [discreteSineMode_apply, zero_add, one_mul, Pi.zero_apply] at hval
-  have hpos : 0 < (((k.1 + 1 : ℕ) : ℝ) * Real.pi) / ((m : ℝ) + 1) := by positivity
-  have hlt : (((k.1 + 1 : ℕ) : ℝ) * Real.pi) / ((m : ℝ) + 1) < Real.pi := by
+  have hpos : 0 < (((k.val + 1 : ℕ) : ℝ) * Real.pi) / ((m : ℝ) + 1) := by positivity
+  have hlt : (((k.val + 1 : ℕ) : ℝ) * Real.pi) / ((m : ℝ) + 1) < Real.pi := by
     rw [div_lt_iff₀ (by positivity)]
-    have hk : ((k.1 + 1 : ℕ) : ℝ) < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ k.isLt
+    have hk : ((k.val + 1 : ℕ) : ℝ) < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ k.isLt
     nlinarith [Real.pi_pos]
   exact (Real.sin_pos_of_pos_of_lt_pi hpos hlt).ne' hval
 
 private lemma sum_tridiag_row {m : ℕ} (a b : ℝ) (f : ℕ → ℝ) (hf0 : f 0 = 0)
     (hfm : f (m + 1) = 0) (i : Fin m) :
-    (∑ j : Fin m, (if i.1 = j.1 then a
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then b else 0) * f (j.1 + 1)) =
-      a * f (i.1 + 1) + b * (f i.1 + f (i.1 + 2)) := by
-  have ha : (∑ j : Fin m, (if i.1 = j.1 then a else 0) * f (j.1 + 1)) = a * f (i.1 + 1) := by
-    have hpt : ∀ j : Fin m, (if i.1 = j.1 then a else 0) * f (j.1 + 1) =
-        if j = i then a * f (i.1 + 1) else 0 := fun j ↦ by
+    (∑ j : Fin m, (if i.val = j.val then a
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then b else 0) * f (j.val + 1)) =
+      a * f (i.val + 1) + b * (f i.val + f (i.val + 2)) := by
+  have ha : (∑ j : Fin m, (if i.val = j.val then a else 0) * f (j.val + 1)) =
+    a * f (i.val + 1) := by
+    have hpt : ∀ j : Fin m, (if i.val = j.val then a else 0) * f (j.val + 1) =
+        if j = i then a * f (i.val + 1) else 0 := fun j ↦ by
       by_cases hij : j = i
       · subst hij; simp
-      · have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h.symm)
+      · have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h.symm)
         simp [hij, hne]
     simp_rw [hpt]; simp
-  have hb1 : (∑ j : Fin m, (if i.1 + 1 = j.1 then b else 0) * f (j.1 + 1)) = b * f (i.1 + 2) := by
-    by_cases hi : i.1 + 1 < m
-    · let j1 : Fin m := ⟨i.1 + 1, hi⟩
-      have hpt : ∀ j : Fin m, (if i.1 + 1 = j.1 then b else 0) * f (j.1 + 1) =
-          if j = j1 then b * f (i.1 + 2) else 0 := fun j ↦ by
+  have hb1 : (∑ j : Fin m, (if i.val + 1 = j.val then b else 0) * f (j.val + 1)) =
+    b * f (i.val + 2) := by
+    by_cases hi : i.val + 1 < m
+    · let j1 : Fin m := ⟨i.val + 1, hi⟩
+      have hpt : ∀ j : Fin m, (if i.val + 1 = j.val then b else 0) * f (j.val + 1) =
+          if j = j1 then b * f (i.val + 2) else 0 := fun j ↦ by
         by_cases hj : j = j1
         · subst hj; simp [j1, add_assoc]
-        · have hne : i.1 + 1 ≠ j.1 := fun h ↦ hj (Fin.ext h.symm)
+        · have hne : i.val + 1 ≠ j.val := fun h ↦ hj (Fin.ext h.symm)
           simp [hj, hne]
       simp_rw [hpt]; simp
-    · have hf2 : f (i.1 + 2) = 0 := by rw [show i.1 + 2 = m + 1 by omega, hfm]
-      have h0 : ∀ j : Fin m, (if i.1 + 1 = j.1 then b else 0) * f (j.1 + 1) = 0 := fun j ↦ by
-        simp [show i.1 + 1 ≠ j.1 by omega]
+    · have hf2 : f (i.val + 2) = 0 := by rw [show i.val + 2 = m + 1 by omega, hfm]
+      have h0 : ∀ j : Fin m, (if i.val + 1 = j.val then b else 0) * f (j.val + 1) = 0 := fun j ↦ by
+        simp [show i.val + 1 ≠ j.val by omega]
       simp_rw [h0]; simp [hf2]
-  have hb2 : (∑ j : Fin m, (if j.1 + 1 = i.1 then b else 0) * f (j.1 + 1)) = b * f i.1 := by
-    by_cases hi0 : i.1 = 0
-    · have h0 : ∀ j : Fin m, (if j.1 + 1 = i.1 then b else 0) * f (j.1 + 1) = 0 := fun j ↦ by
-        simp [show j.1 + 1 ≠ i.1 by omega]
+  have hb2 : (∑ j : Fin m, (if j.val + 1 = i.val then b else 0) * f (j.val + 1)) = b * f i.val := by
+    by_cases hi0 : i.val = 0
+    · have h0 : ∀ j : Fin m, (if j.val + 1 = i.val then b else 0) * f (j.val + 1) = 0 := fun j ↦ by
+        simp [show j.val + 1 ≠ i.val by omega]
       simp_rw [h0]; simp [hi0, hf0]
-    · let j0 : Fin m := ⟨i.1 - 1, by omega⟩
-      have hpt : ∀ j : Fin m, (if j.1 + 1 = i.1 then b else 0) * f (j.1 + 1) =
-          if j = j0 then b * f i.1 else 0 := fun j ↦ by
+    · let j0 : Fin m := ⟨i.val - 1, by omega⟩
+      have hpt : ∀ j : Fin m, (if j.val + 1 = i.val then b else 0) * f (j.val + 1) =
+          if j = j0 then b * f i.val else 0 := fun j ↦ by
         by_cases hj : j = j0
-        · subst hj; simp [show j0.1 + 1 = i.1 by dsimp [j0]; omega]
-        · simp [hj, show j.1 + 1 ≠ i.1 by intro h; apply hj; ext; dsimp [j0]; omega]
+        · subst hj; simp [show j0.val + 1 = i.val by dsimp [j0]; omega]
+        · simp [hj, show j.val + 1 ≠ i.val by intro h; apply hj; ext; dsimp [j0]; omega]
       simp_rw [hpt]; simp
   have hpoint : ∀ j : Fin m,
-      (if i.1 = j.1 then a else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then b else 0) * f (j.1 + 1) =
-      (if i.1 = j.1 then a else 0) * f (j.1 + 1) +
-        (if i.1 + 1 = j.1 then b else 0) * f (j.1 + 1) +
-        (if j.1 + 1 = i.1 then b else 0) * f (j.1 + 1) := fun j ↦ by
-    by_cases h1 : i.1 = j.1
+      (if i.val = j.val then a else if i.val + 1 = j.val ∨
+        j.val + 1 = i.val then b else 0) * f (j.val + 1) =
+      (if i.val = j.val then a else 0) * f (j.val + 1) +
+        (if i.val + 1 = j.val then b else 0) * f (j.val + 1) +
+        (if j.val + 1 = i.val then b else 0) * f (j.val + 1) := fun j ↦ by
+    by_cases h1 : i.val = j.val
     · simp [h1]
-    · by_cases h2 : i.1 + 1 = j.1
-      · simp [h1, h2, show ¬ (j.1 + 1 = i.1) by omega]
-      · by_cases h3 : j.1 + 1 = i.1 <;> simp [h1, h2, h3]
+    · by_cases h2 : i.val + 1 = j.val
+      · simp [h1, h2, show ¬ (j.val + 1 = i.val) by omega]
+      · by_cases h3 : j.val + 1 = i.val <;> simp [h1, h2, h3]
   simp_rw [hpoint, Finset.sum_add_distrib, ha, hb1, hb2]
   ring
 
 private lemma tridiag_mulVec_discreteSineMode_eq {m : ℕ} (a b : ℝ) (k i : Fin m) :
-    (∑ j : Fin m, (if i.1 = j.1 then a
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then b else 0) * discreteSineMode m k j) =
-      (a + 2 * b * Real.cos (((k.1 + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1))) *
+    (∑ j : Fin m, (if i.val = j.val then a
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then b else 0) * discreteSineMode m k j) =
+      (a + 2 * b * Real.cos (((k.val + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1))) *
         discreteSineMode m k i := by
-  let θ : ℝ := ((k.1 + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1)
+  let θ : ℝ := ((k.val + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1)
   let f : ℕ → ℝ := fun r ↦ Real.sin ((r : ℝ) * θ)
   have hf0 : f 0 = 0 := by simp [f]
   have hfm : f (m + 1) = 0 := by
     have hm_ne : (m : ℝ) + 1 ≠ 0 := by positivity
-    have hmul : ((m + 1 : ℕ) : ℝ) * θ = ((k.1 + 1 : ℕ) : ℝ) * Real.pi := by
+    have hmul : ((m + 1 : ℕ) : ℝ) * θ = ((k.val + 1 : ℕ) : ℝ) * Real.pi := by
       dsimp [θ]; push_cast; field_simp
     dsimp [f]; rw [hmul, Real.sin_nat_mul_pi]
-  have hmode : ∀ j : Fin m, discreteSineMode m k j = f (j.1 + 1) := fun j ↦ by
+  have hmode : ∀ j : Fin m, discreteSineMode m k j = f (j.val + 1) := fun j ↦ by
     dsimp [discreteSineMode, f, θ]; congr 1; push_cast; ring
   simp_rw [hmode]
   rw [sum_tridiag_row a b f hf0 hfm i]
-  have htrig : f i.1 + f (i.1 + 2) = 2 * Real.cos θ * f (i.1 + 1) := by
+  have htrig : f i.val + f (i.val + 2) = 2 * Real.cos θ * f (i.val + 1) := by
     dsimp [f]
-    have h_l : (i.1 : ℝ) * θ = ((i.1 + 1 : ℕ) : ℝ) * θ - θ := by push_cast; ring
-    have h_r : ((i.1 + 2 : ℕ) : ℝ) * θ = ((i.1 + 1 : ℕ) : ℝ) * θ + θ := by push_cast; ring
+    have h_l : (i.val : ℝ) * θ = ((i.val + 1 : ℕ) : ℝ) * θ - θ := by push_cast; ring
+    have h_r : ((i.val + 2 : ℕ) : ℝ) * θ = ((i.val + 1 : ℕ) : ℝ) * θ + θ := by push_cast; ring
     rw [h_l, h_r, Real.sin_sub, Real.sin_add]; ring
   rw [htrig]; ring
 
@@ -262,14 +266,14 @@ private lemma tridiag_mulVec_discreteSineMode_eq {m : ℕ} (a b : ℝ) (k i : Fi
 `T_m *ᵥ v^{(k)} = (4 sin²(((k + 1) π) / (2(m + 1)))) • v^{(k)}`. -/
 theorem mulVec_poissonTridiag_discreteSineMode (m : ℕ) (k : Fin m) :
     poissonTridiag m *ᵥ discreteSineMode m k =
-      (4 * Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2) •
+      (4 * Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2) •
         discreteSineMode m k := by
   ext i
   simp only [mulVec, dotProduct, poissonTridiag_apply, Pi.smul_apply, smul_eq_mul]
   rw [tridiag_mulVec_discreteSineMode_eq 2 (-1) k i]
   congr 1
-  let φ : ℝ := ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))
-  have h2φ : ((k.1 + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1) = 2 * φ := by
+  let φ : ℝ := ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))
+  have h2φ : ((k.val + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1) = 2 * φ := by
     dsimp [φ]
     have hm_ne : (m : ℝ) + 1 ≠ 0 := by positivity
     field_simp
@@ -281,14 +285,14 @@ theorem mulVec_poissonTridiag_discreteSineMode (m : ℕ) (k : Fin m) :
 `G_m *ᵥ v^{(k)} = (2 + 4 cos²(((k + 1) π) / (2(m + 1)))) • v^{(k)}`. -/
 theorem mulVec_massTridiag_discreteSineMode (m : ℕ) (k : Fin m) :
     massTridiag m *ᵥ discreteSineMode m k =
-      (2 + 4 * Real.cos (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2) •
+      (2 + 4 * Real.cos (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2) •
         discreteSineMode m k := by
   ext i
   simp only [mulVec, dotProduct, massTridiag_apply, Pi.smul_apply, smul_eq_mul]
   rw [tridiag_mulVec_discreteSineMode_eq 4 1 k i]
   congr 1
-  let φ : ℝ := ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))
-  have h2φ : ((k.1 + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1) = 2 * φ := by
+  let φ : ℝ := ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))
+  have h2φ : ((k.val + 1 : ℝ) * Real.pi) / ((m : ℝ) + 1) = 2 * φ := by
     dsimp [φ]
     have hm_ne : (m : ℝ) + 1 ≠ 0 := by positivity
     field_simp
@@ -298,36 +302,37 @@ theorem mulVec_massTridiag_discreteSineMode (m : ℕ) (k : Fin m) :
 
 private lemma quad_tridiag_succ {n : ℕ} (a b : ℝ) (c : Fin (n + 1) → ℝ) :
     (∑ i : Fin (n + 1), c i * ∑ j : Fin (n + 1),
-      (if i.1 = j.1 then a else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then b else 0) * c j) =
+      (if i.val = j.val then a else if i.val + 1 = j.val ∨ j.val + 1 = i.val then b else 0) * c j) =
     a * (∑ i : Fin (n + 1), c i ^ 2) +
       2 * b * (∑ k : Fin n, c k.castSucc * c k.succ) := by
   let f : ℕ → ℝ := fun r ↦ if hr : 1 ≤ r ∧ r ≤ n + 1 then c ⟨r - 1, by omega⟩ else 0
   have hf0 : f 0 = 0 := by simp [f]
   have hfm : f (n + 2) = 0 := by simp [f]
-  have hfc : ∀ j : Fin (n + 1), c j = f (j.1 + 1) := fun j ↦ by
-    simp [f, show 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ n + 1 from ⟨by omega, by omega⟩]
+  have hfc : ∀ j : Fin (n + 1), c j = f (j.val + 1) := fun j ↦ by
+    simp [f, show 1 ≤ j.val + 1 ∧ j.val + 1 ≤ n + 1 from ⟨by omega, by omega⟩]
   have hrow : ∀ i : Fin (n + 1),
       (∑ j : Fin (n + 1),
-        (if i.1 = j.1 then a else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then b else 0) * c j) =
-      a * f (i.1 + 1) + b * (f i.1 + f (i.1 + 2)) := fun i ↦ by
+        (if i.val = j.val then a else if i.val + 1 = j.val ∨
+          j.val + 1 = i.val then b else 0) * c j) =
+      a * f (i.val + 1) + b * (f i.val + f (i.val + 2)) := fun i ↦ by
     simp_rw [hfc]; exact sum_tridiag_row a b f hf0 hfm i
   simp_rw [hrow]
-  have h1 : (∑ i : Fin (n + 1), c i * f i.1) = ∑ k : Fin n, c k.castSucc * c k.succ := by
+  have h1 : (∑ i : Fin (n + 1), c i * f i.val) = ∑ k : Fin n, c k.castSucc * c k.succ := by
     rw [Fin.sum_univ_succ]
     simp only [Fin.val_zero, hf0, mul_zero, zero_add, Fin.val_succ]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hk0 : f (k.1 + 1) = c k.castSucc := (hfc k.castSucc).symm
+    have hk0 : f (k.val + 1) = c k.castSucc := (hfc k.castSucc).symm
     rw [hk0, mul_comm]
-  have h2 : (∑ i : Fin (n + 1), c i * f (i.1 + 2)) = ∑ k : Fin n, c k.castSucc * c k.succ := by
+  have h2 : (∑ i : Fin (n + 1), c i * f (i.val + 2)) = ∑ k : Fin n, c k.castSucc * c k.succ := by
     rw [Fin.sum_univ_castSucc]
-    have hlast0 : c (Fin.last n) * f ((Fin.last n).1 + 2) = 0 := by simp [hfm]
+    have hlast0 : c (Fin.last n) * f ((Fin.last n).val + 2) = 0 := by simp [hfm]
     rw [hlast0, add_zero]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hk1 : f (k.castSucc.1 + 2) = c k.succ := (hfc k.succ).symm
+    have hk1 : f (k.castSucc.val + 2) = c k.succ := (hfc k.succ).symm
     rw [hk1]
   have hexp : ∀ i : Fin (n + 1),
-      c i * (a * f (i.1 + 1) + b * (f i.1 + f (i.1 + 2))) =
-      a * c i ^ 2 + b * (c i * f i.1) + b * (c i * f (i.1 + 2)) := fun i ↦ by
+      c i * (a * f (i.val + 1) + b * (f i.val + f (i.val + 2))) =
+      a * c i ^ 2 + b * (c i * f i.val) + b * (c i * f (i.val + 2)) := fun i ↦ by
     rw [← hfc i]; ring
   simp_rw [hexp, Finset.sum_add_distrib, ← Finset.mul_sum, h1, h2]
   ring
@@ -515,8 +520,8 @@ theorem dotProduct_mulVec_poissonP1Stiffness_le_mass (m : ℕ) (c : Fin m → �
 
 private lemma orthogonal_discreteSineMode {m : ℕ} {k l : Fin m} (hkl : k ≠ l) :
     dotProduct (discreteSineMode m k) (discreteSineMode m l) = 0 := by
-  let μk : ℝ := 4 * Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
-  let μl : ℝ := 4 * Real.sin (((l.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
+  let μk : ℝ := 4 * Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
+  let μl : ℝ := 4 * Real.sin (((l.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
   have hsym := (isSymm_poissonTridiag m).dotProduct_mulVec_comm
     (x := discreteSineMode m k) (y := discreteSineMode m l)
   rw [mulVec_poissonTridiag_discreteSineMode, mulVec_poissonTridiag_discreteSineMode,
@@ -527,14 +532,14 @@ private lemma orthogonal_discreteSineMode {m : ℕ} {k l : Fin m} (hkl : k ≠ l
   rcases mul_eq_zero.mp hsub with hμ | hdot
   · exfalso
     apply hkl
-    have hsin_eq : Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 =
-        Real.sin (((l.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 := by
+    have hsin_eq : Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 =
+        Real.sin (((l.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 := by
       dsimp [μk, μl] at hμ; linarith
-    have hang : ∀ j : Fin m, 0 < ((j.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) ∧
-        ((j.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) < Real.pi / 2 := fun j ↦ by
+    have hang : ∀ j : Fin m, 0 < ((j.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) ∧
+        ((j.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) < Real.pi / 2 := fun j ↦ by
       refine ⟨by positivity, ?_⟩
       rw [div_lt_div_iff₀ (by positivity) two_pos]
-      have : (j.1 : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ j.isLt
+      have : (j.val : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ j.isLt
       nlinarith [Real.pi_pos]
     have hsk_pos := Real.sin_pos_of_pos_of_lt_pi (hang k).1 (by linarith [(hang k).2, Real.pi_pos])
     have hsl_pos := Real.sin_pos_of_pos_of_lt_pi (hang l).1 (by linarith [(hang l).2, Real.pi_pos])
@@ -578,7 +583,7 @@ private lemma rayleigh_bounds_poissonTridiag (m : ℕ) [NeZero m] (c : Fin m →
         (B.sum_repr (WithLp.toLp 2 c)).symm
     simpa [v] using congr_fun (congr_arg WithLp.ofLp hx_eq) j
   let μ : Fin m → ℝ := fun k ↦
-    4 * Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
+    4 * Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2
   have hortho_sum : ∀ β : Fin m → ℝ,
       dotProduct c (∑ l : Fin m, β l • discreteSineMode m l) =
       ∑ k : Fin m, (α k * β k) * dotProduct (discreteSineMode m k) (discreteSineMode m k) := by
@@ -607,13 +612,13 @@ private lemma rayleigh_bounds_poissonTridiag (m : ℕ) [NeZero m] (c : Fin m →
       μ k ≤ 4 * Real.cos (Real.pi / (2 * ((m : ℝ) + 1))) ^ 2 := fun k ↦ by
     have ha_lo : 0 ≤ Real.pi / (2 * ((m : ℝ) + 1)) := by positivity
     have ha_le : Real.pi / (2 * ((m : ℝ) + 1)) ≤
-        ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) :=
+        ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) :=
       div_le_div_of_nonneg_right
-        (by nlinarith [Real.pi_pos, (Nat.cast_nonneg k.1 : (0 : ℝ) ≤ k.1)]) (by positivity)
-    have hb_le : ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) ≤
+        (by nlinarith [Real.pi_pos, (Nat.cast_nonneg k.val : (0 : ℝ) ≤ k.val)]) (by positivity)
+    have hb_le : ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) ≤
         ((m : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) :=
       div_le_div_of_nonneg_right
-        (by have : (k.1 : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast k.isLt
+        (by have : (k.val : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast k.isLt
             nlinarith [Real.pi_pos]) (by positivity)
     have htop_lt : ((m : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1)) ≤ Real.pi / 2 := by
       rw [div_le_div_iff₀ (by positivity) two_pos]; nlinarith [Real.pi_pos]
@@ -661,7 +666,7 @@ theorem maxEigenvalue_poissonTridiag (m : ℕ) [NeZero m] :
       (rayleigh_bounds_poissonTridiag m c).2) ?_
   let km : Fin m := ⟨m - 1, Nat.sub_lt hm_pos zero_lt_one⟩
   have heig := mulVec_poissonTridiag_discreteSineMode m km
-  have hkm : ((km.1 : ℝ) + 1) = (m : ℝ) := by dsimp [km]; exact_mod_cast Nat.sub_add_cancel hm_pos
+  have hkm : ((km.val : ℝ) + 1) = (m : ℝ) := by dsimp [km]; exact_mod_cast Nat.sub_add_cancel hm_pos
   rw [hkm, sin_mode_max_eq_cos m] at heig
   exact ((isSymm_poissonTridiag m).eigenvalue_mem_Icc_of_mulVec_eq_smul
     (discreteSineMode_ne_zero m km) heig).2

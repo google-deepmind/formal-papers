@@ -223,9 +223,9 @@ private lemma continuousOn_mgf_neg_max_zero {Ω : Type*} {mΩ : MeasurableSpace 
     (integrable_const 1)
     (Eventually.of_forall fun ω ↦ ?_)
   · rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff]
-    exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr u.2) (le_max_left 0 _)
+    exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr u.property) (le_max_left 0 _)
   · exact (Real.continuous_exp.comp
-      ((continuous_subtype_val.neg).mul continuous_const)).continuousAt
+      ((continuous_subtypeVal.neg).mul continuous_const)).continuousAt
 
 private lemma mgf_bondDiscMeasure_eq_integral {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ℝ≥0 mΩ} {P : ℝ → Measure Ω} {R : ℝ≥0 → Ω → ℝ}

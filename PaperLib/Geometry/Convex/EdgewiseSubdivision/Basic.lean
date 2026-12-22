@@ -51,6 +51,12 @@ a simplex*, Discrete Comput. Geom. 24 (2000), 707--719), built on `Affine.Simple
   `Affine.Simplex.edgewiseSubsimplices`, `Affine.Simplex.edgewiseSubdivisionFinset`,
   `Affine.Simplex.iUnion_range_edgewiseSubsimplex_points`,
   `Affine.Simplex.ncard_iUnion_range_edgewiseSubsimplex_points`.
+
+## References
+
+* Ye-Chao Liu, Jannis Halbey, Sebastian Pokutta, Sébastien Designolle, *Unified Toolbox for
+  Multipartite Entanglement Certification*, arXiv:2507.17435 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -237,21 +243,21 @@ $\chi : \mathrm{Fin}(d) \to \mathrm{Fin}(n)$. -/
 def gridKuhnSimplexEquivColorScheme (d n : ℕ) :
     { p : (Fin d → ℤ) × Equiv.Perm (Fin d) // IsGridKuhnSimplex d n p.1 p.2 } ≃
       (Fin d → Fin n) where
-  toFun p := colorSchemeOfGridKuhnSimplex p.2
+  toFun p := colorSchemeOfGridKuhnSimplex p.property
   invFun χ := ⟨(edgewiseBase χ, edgewisePerm χ), isGridKuhnSimplex_of_colorScheme χ⟩
-  left_inv p := Subtype.ext (Prod.ext (edgewiseBase_colorSchemeOfGridKuhnSimplex p.2)
-    (edgewisePerm_colorSchemeOfGridKuhnSimplex p.2))
+  left_inv p := Subtype.ext (Prod.ext (edgewiseBase_colorSchemeOfGridKuhnSimplex p.property)
+    (edgewisePerm_colorSchemeOfGridKuhnSimplex p.property))
   right_inv χ := colorSchemeOfGridKuhnSimplex_of_colorScheme χ
 
 /-- Definitional equation for `Affine.Simplex.gridKuhnSimplexEquivColorScheme`. -/
 theorem gridKuhnSimplexEquivColorScheme_def (d n : ℕ) :
     (gridKuhnSimplexEquivColorScheme d n : _ → Fin d → Fin n) =
-      fun p ↦ colorSchemeOfGridKuhnSimplex p.2 := by rfl
+      fun p ↦ colorSchemeOfGridKuhnSimplex p.property := by rfl
 
 /-- Forward application of `Affine.Simplex.gridKuhnSimplexEquivColorScheme`. -/
 @[simp, grind =] theorem gridKuhnSimplexEquivColorScheme_apply {d n : ℕ}
     (p : { p : (Fin d → ℤ) × Equiv.Perm (Fin d) // IsGridKuhnSimplex d n p.1 p.2 }) :
-    gridKuhnSimplexEquivColorScheme d n p = colorSchemeOfGridKuhnSimplex p.2 := by rfl
+    gridKuhnSimplexEquivColorScheme d n p = colorSchemeOfGridKuhnSimplex p.property := by rfl
 
 /-- Inverse application of `Affine.Simplex.gridKuhnSimplexEquivColorScheme`. -/
 @[simp, grind =] theorem gridKuhnSimplexEquivColorScheme_symm_apply {d n : ℕ} (χ : Fin d → Fin n) :
@@ -277,11 +283,11 @@ end ColorScheme
 section CumulativeGridCount
 
 private lemma strictMono_shift_of_cumulativeGridPoint {d n : ℕ} (z : CumulativeGridPoint d n) :
-    StrictMono (fun r : Fin d ↦ (⟨(z.1 r).toNat + (r : ℕ), by
-      have := z.2.2 r; have := r.isLt; omega⟩ : Fin (n + d))) := by
+    StrictMono (fun r : Fin d ↦ (⟨(z.val r).toNat + (r : ℕ), by
+      have := z.property.2 r; have := r.isLt; omega⟩ : Fin (n + d))) := by
   intro r₁ r₂ hr
   rw [← Fin.val_fin_lt]; dsimp only
-  have hmono := z.2.1 hr.le; have hb1 := (z.2.2 r₁).1; have hb2 := (z.2.2 r₂).1
+  have hmono := z.property.1 hr.le; have hb1 := (z.property.2 r₁).1; have hb2 := (z.property.2 r₂).1
   have hr' : (r₁ : ℕ) < (r₂ : ℕ) := hr
   omega
 
@@ -326,16 +332,16 @@ def cumulativeGridPointEquivPowersetCard (d n : ℕ) :
       Finset.powersetCard d (Finset.univ : Finset (Fin (n + d))) where
   toFun z :=
     let f : Fin d → Fin (n + d) := fun r ↦
-      ⟨(z.1 r).toNat + (r : ℕ), by have := z.2.2 r; have := r.isLt; omega⟩
+      ⟨(z.val r).toNat + (r : ℕ), by have := z.property.2 r; have := r.isLt; omega⟩
     ⟨Finset.univ.image f, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by
       rw [Finset.card_image_of_injective _ (strictMono_shift_of_cumulativeGridPoint z).injective,
         Finset.card_fin]⟩⟩
   invFun S :=
-    let e := S.1.orderEmbOfFin (Finset.mem_powersetCard.mp S.2).2
+    let e := S.val.orderEmbOfFin (Finset.mem_powersetCard.mp S.property).2
     ⟨fun r ↦ ((e r : ℕ) : ℤ) - (r : ℤ), isCumulativeGridPoint_of_orderEmb e⟩
   left_inv z := by
     let f : Fin d → Fin (n + d) := fun r ↦
-      ⟨(z.1 r).toNat + (r : ℕ), by have := z.2.2 r; have := r.isLt; omega⟩
+      ⟨(z.val r).toNat + (r : ℕ), by have := z.property.2 r; have := r.isLt; omega⟩
     have hcard : (Finset.univ.image f).card = d := by
       rw [Finset.card_image_of_injective _ (strictMono_shift_of_cumulativeGridPoint z).injective,
         Finset.card_fin]
@@ -343,11 +349,11 @@ def cumulativeGridPointEquivPowersetCard (d n : ℕ) :
       Finset.orderEmbOfFin_unique hcard (fun r ↦ Finset.mem_image_of_mem f (Finset.mem_univ r))
         (strictMono_shift_of_cumulativeGridPoint z)
     ext r
-    change (((Finset.univ.image f).orderEmbOfFin hcard r : ℕ) : ℤ) - (r : ℤ) = z.1 r
-    rw [← huniq]; have := (z.2.2 r).1; dsimp [f]; omega
+    change (((Finset.univ.image f).orderEmbOfFin hcard r : ℕ) : ℤ) - (r : ℤ) = z.val r
+    rw [← huniq]; have := (z.property.2 r).1; dsimp [f]; omega
   right_inv S := by
-    let hcard : S.1.card = d := (Finset.mem_powersetCard.mp S.2).2
-    let e := S.1.orderEmbOfFin hcard
+    let hcard : S.val.card = d := (Finset.mem_powersetCard.mp S.property).2
+    let e := S.val.orderEmbOfFin hcard
     ext a
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
     constructor
@@ -358,7 +364,7 @@ def cumulativeGridPointEquivPowersetCard (d n : ℕ) :
           by have := (e r).isLt; omega⟩ : Fin (n + d)) = e r := by
         ext; dsimp; omega
       rw [heq]
-      exact Finset.orderEmbOfFin_mem S.1 hcard r
+      exact Finset.orderEmbOfFin_mem S.val hcard r
     · intro ha
       have hmem : a ∈ Set.range e := by rwa [Finset.range_orderEmbOfFin]
       obtain ⟨r, rfl⟩ := hmem
@@ -370,9 +376,10 @@ def cumulativeGridPointEquivPowersetCard (d n : ℕ) :
 /-- Definitional equation for the underlying map of
 `Affine.Simplex.cumulativeGridPointEquivPowersetCard`. -/
 theorem cumulativeGridPointEquivPowersetCard_def (d n : ℕ) (z : CumulativeGridPoint d n) :
-    (cumulativeGridPointEquivPowersetCard d n z).1 =
+    (cumulativeGridPointEquivPowersetCard d n z).val =
       Finset.univ.image (fun r : Fin d ↦
-        (⟨(z.1 r).toNat + (r : ℕ), by have := z.2.2 r; have := r.isLt; omega⟩ : Fin (n + d))) := by
+        (⟨(z.val r).toNat + (r : ℕ), by
+          have := z.property.2 r; have := r.isLt; omega⟩ : Fin (n + d))) := by
   rfl
 
 /-- The cumulative simplex grid $V_{d, n}$ has cardinality $\binom{n + d}{d}$. -/
@@ -482,7 +489,7 @@ private lemma partialSumWeights_cumulWeights {d : ℕ} (u : Fin d → ℝ) :
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       RelEmbedding.coe_toEmbedding, Fin.coe_castLEOrderEmb]
-    exact ⟨fun hi ↦ ⟨⟨i.1, Nat.lt_succ_of_le hi⟩, rfl⟩,
+    exact ⟨fun hi ↦ ⟨⟨i.val, Nat.lt_succ_of_le hi⟩, rfl⟩,
       fun ⟨j, hj⟩ ↦ hj ▸ Nat.lt_succ_iff.mp j.isLt⟩
   rw [partialSumWeights, hfilter, Finset.sum_map]
   let f : Fin (m + 1) → ℝ :=
@@ -537,10 +544,10 @@ private lemma sum_cumulWeights_smul {d : ℕ} (u : Fin d → ℝ) (p : Fin (d + 
 
 private lemma kuhnToSimplex_eq_cumulWeights {d n : ℕ} (hn : 1 ≤ n)
     (z : CumulativeGridPoint d n) :
-    kuhnToSimplex z = cumulWeights (fun r : Fin d ↦ (z.1 r : ℝ) / (n : ℝ)) := by
+    kuhnToSimplex z = cumulWeights (fun r : Fin d ↦ (z.val r : ℝ) / (n : ℝ)) := by
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hext : ∀ p : Fin (d + 2), (kuhnExtendedCoord d n z.1 p : ℝ) / (n : ℝ) =
-      realExtendedCoord (fun r : Fin d ↦ (z.1 r : ℝ) / (n : ℝ)) p := fun p ↦ by
+  have hext : ∀ p : Fin (d + 2), (kuhnExtendedCoord d n z.val p : ℝ) / (n : ℝ) =
+      realExtendedCoord (fun r : Fin d ↦ (z.val r : ℝ) / (n : ℝ)) p := fun p ↦ by
     cases p using Fin.cases with
     | zero => simp [realExtendedCoord_zero]
     | succ p' =>
@@ -557,7 +564,7 @@ private lemma kuhnToSimplex_eq_cumulWeights {d n : ℕ} (hn : 1 ≤ n)
 theorem affineCombination_kuhnToSimplex_eq {d n : ℕ} (s : Affine.Simplex ℝ E d) (hn : 1 ≤ n)
     (z : CumulativeGridPoint d n) :
     Finset.univ.affineCombination ℝ s.points (kuhnToSimplex z) =
-      (∑ r : Fin d, ((z.1 r : ℝ) / (n : ℝ)) • (s.points r.castSucc -ᵥ s.points r.succ)) +ᵥ
+      (∑ r : Fin d, ((z.val r : ℝ) / (n : ℝ)) • (s.points r.castSucc -ᵥ s.points r.succ)) +ᵥ
         s.points (Fin.last d) := by
   rw [s.affineCombination_univ_eq_sum_smul (sum_kuhnToSimplex hn z),
     kuhnToSimplex_eq_cumulWeights hn z, sum_cumulWeights_smul]
@@ -833,19 +840,20 @@ theorem iUnion_range_edgewiseSubsimplex_points {d n : ℕ} (s : Affine.Simplex �
   simp only [Set.mem_iUnion, Set.mem_range, edgewiseSubsimplex_points, Set.image_univ]
   refine ⟨fun ⟨χ, k, hx⟩ ↦ ⟨gridKuhnVertex (isGridKuhnSimplex_of_colorScheme χ) k, hx⟩, ?_⟩
   rintro ⟨z, rfl⟩
-  let b : Fin d → ℤ := fun r ↦ min ((n : ℤ) - 1) (z.1 r)
+  let b : Fin d → ℤ := fun r ↦ min ((n : ℤ) - 1) (z.val r)
   have hgk : IsGridKuhnSimplex d n b Fin.revPerm := by
     rw [isGridKuhnSimplex_iff_monotone_and_bounds]
-    refine ⟨fun _ _ hr ↦ min_le_min_left _ (z.2.1 hr),
-      fun r ↦ by have := z.2.2 r; dsimp [b]; omega, fun _ _ hr _ ↦ ?_⟩
+    refine ⟨fun _ _ hr ↦ min_le_min_left _ (z.property.1 hr),
+      fun r ↦ by have := z.property.2 r; dsimp [b]; omega, fun _ _ hr _ ↦ ?_⟩
     simpa [Fin.revPerm_symm, Fin.revPerm_apply] using Fin.rev_lt_rev.mpr hr
-  let p : Fin d → Prop := fun j ↦ z.1 (Fin.rev j) = (n : ℤ)
+  let p : Fin d → Prop := fun j ↦ z.val (Fin.rev j) = (n : ℤ)
   have hp : ∀ ⦃i j : Fin d⦄, i ≤ j → p j → p i := fun i j hij hj ↦ by
-    have := z.2.1 (Fin.rev_anti hij); have := (z.2.2 (Fin.rev i)).2; dsimp [p] at hj ⊢; omega
+    have := z.property.1 (Fin.rev_anti hij); have :=
+        (z.property.2 (Fin.rev i)).2; dsimp [p] at hj ⊢; omega
   classical
   let k : Fin (d + 1) :=
     ⟨(Finset.univ.filter p).card, Nat.lt_succ_of_le ((Finset.card_le_univ _).trans (by simp))⟩
-  have hm_iff : ∀ r : Fin d, (Fin.rev r : ℕ) < (k : ℕ) ↔ z.1 r = (n : ℤ) := fun r ↦ by
+  have hm_iff : ∀ r : Fin d, (Fin.rev r : ℕ) < (k : ℕ) ↔ z.val r = (n : ℤ) := fun r ↦ by
     simpa [k, p, Fin.rev_rev] using
       Fin.lt_card_filter_univ_iff_apply_of_imp p (fun i j hij hpi ↦ hp hij hpi) (j := Fin.rev r)
   refine ⟨colorSchemeOfGridKuhnSimplex hgk, k, congrArg
@@ -853,7 +861,7 @@ theorem iUnion_range_edgewiseSubsimplex_points {d n : ℕ} (s : Affine.Simplex �
     (Subtype.ext (funext fun r ↦ ?_))⟩
   simp only [coe_gridKuhnVertex, kuhnVertex_apply, edgewiseBase_colorSchemeOfGridKuhnSimplex,
     edgewisePerm_colorSchemeOfGridKuhnSimplex, Fin.revPerm_symm, Fin.revPerm_apply]
-  have := z.2.2 r
+  have := z.property.2 r
   split_ifs with hlt
   · have := (hm_iff r).mp hlt; dsimp [b]; omega
   · have := mt (hm_iff r).mpr hlt; dsimp [b]; omega

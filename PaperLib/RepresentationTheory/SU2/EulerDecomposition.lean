@@ -32,6 +32,11 @@ in `SU(2)` and `SO(3)`. All results hold under standard Lean axioms.
   factorization for all depths `N ≥ 2`.
 * `SU2.exists_toSO3_euler_zxz`, `SU2.exists_toSO3_euler_zyz`:
   `SO(3)` factorizations.
+
+## References
+
+* Gabriel Wong, *Edge modes, extended TQFT, and measurement based quantum computation*,
+  arXiv:2312.00605 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,15 +364,15 @@ private lemma coe_rotX_neg_pi_div_two :
 
 /-- Determinant of `rotZ θ` as a `2 × 2` matrix equals `1`. -/
 theorem det_coe_rotZ (θ : ℝ) : (rotZ θ : Matrix (Fin 2) (Fin 2) ℂ).det = 1 :=
-  (Matrix.mem_specialUnitaryGroup_iff.mp (rotZ θ).2).2
+  (Matrix.mem_specialUnitaryGroup_iff.mp (rotZ θ).property).2
 
 /-- Determinant of `rotX θ` as a `2 × 2` matrix equals `1`. -/
 theorem det_coe_rotX (θ : ℝ) : (rotX θ : Matrix (Fin 2) (Fin 2) ℂ).det = 1 :=
-  (Matrix.mem_specialUnitaryGroup_iff.mp (rotX θ).2).2
+  (Matrix.mem_specialUnitaryGroup_iff.mp (rotX θ).property).2
 
 /-- Determinant of `rotY θ` as a `2 × 2` matrix equals `1`. -/
 theorem det_coe_rotY (θ : ℝ) : (rotY θ : Matrix (Fin 2) (Fin 2) ℂ).det = 1 :=
-  (Matrix.mem_specialUnitaryGroup_iff.mp (rotY θ).2).2
+  (Matrix.mem_specialUnitaryGroup_iff.mp (rotY θ).property).2
 
 private lemma su2_isUnit_coe (g : SU2) : IsUnit (g : Matrix (Fin 2) (Fin 2) ℂ) :=
   ⟨⟨(g : Matrix (Fin 2) (Fin 2) ℂ), ((g⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ),
@@ -654,7 +659,7 @@ theorem coe_apply_one_zero (U : SU2) :
 theorem norm_sq_add_norm_sq_eq_one (U : SU2) :
     ‖(U : Matrix (Fin 2) (Fin 2) ℂ) 0 0‖ ^ 2 + ‖(U : Matrix (Fin 2) (Fin 2) ℂ) 0 1‖ ^ 2 = 1 := by
   have h00 := congrFun (congrFun (Matrix.mem_unitaryGroup_iff.mp
-    (Matrix.specialUnitaryGroup_le_unitaryGroup U.2)) 0) 0
+    (Matrix.specialUnitaryGroup_le_unitaryGroup U.property)) 0) 0
   simp only [Matrix.mul_apply, Fin.sum_univ_two, star_apply, Matrix.one_apply_eq] at h00
   have hre := congrArg Complex.re h00
   simp only [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.add_re,
@@ -762,7 +767,7 @@ noncomputable def eulerXZProd : (N : ℕ) → (Fin (2 * N) → ℝ) → SU2
   | 0, _ => 1
   | N + 1, α =>
     rotZ (α ⟨2 * N + 1, by omega⟩) * rotX (α ⟨2 * N, by omega⟩) *
-      eulerXZProd N (fun i ↦ α ⟨i.1, by omega⟩)
+      eulerXZProd N (fun i ↦ α ⟨i.val, by omega⟩)
 
 /-- Base case `N = 0` of `SU2.eulerXZProd`. -/
 @[simp]
@@ -772,18 +777,18 @@ theorem eulerXZProd_zero (α : Fin 0 → ℝ) : eulerXZProd 0 α = 1 := (rfl)
 theorem eulerXZProd_succ (N : ℕ) (α : Fin (2 * (N + 1)) → ℝ) :
     eulerXZProd (N + 1) α =
       rotZ (α ⟨2 * N + 1, by omega⟩) * rotX (α ⟨2 * N, by omega⟩) *
-        eulerXZProd N (fun i ↦ α ⟨i.1, by omega⟩) := (rfl)
+        eulerXZProd N (fun i ↦ α ⟨i.val, by omega⟩) := (rfl)
 
 /-- Characterization of `eulerXZProd N α` as an explicit ordered `List.prod`. -/
 theorem eulerXZProd_eq_listProd (N : ℕ) (α : Fin (2 * N) → ℝ) :
     eulerXZProd N α =
       ((List.finRange N).reverse.map fun k ↦
-        rotZ (α ⟨2 * k.1 + 1, by omega⟩) * rotX (α ⟨2 * k.1, by omega⟩)).prod := by
+        rotZ (α ⟨2 * k.val + 1, by omega⟩) * rotX (α ⟨2 * k.val, by omega⟩)).prod := by
   induction N with
   | zero => simp
   | succ N ih =>
     rw [eulerXZProd_succ, List.finRange_succ_last, List.reverse_append, List.reverse_singleton,
-      List.singleton_append, List.map_cons, List.prod_cons, ih (fun i ↦ α ⟨i.1, by omega⟩)]
+      List.singleton_append, List.map_cons, List.prod_cons, ih (fun i ↦ α ⟨i.val, by omega⟩)]
     congr 1; simp only [List.map_reverse, List.map_map]; rfl
 
 /-- Every `U ∈ SU(2)` can be represented as `eulerXZProd N α` whenever `N ≥ 2`. -/
@@ -792,11 +797,11 @@ theorem exists_eulerXZProd_eq (U : SU2) {N : ℕ} (hN : 2 ≤ N) :
   obtain ⟨α₂, α₃, α₄, hU⟩ := exists_euler_zxz U
   let αExt : ℕ → ℝ := fun j ↦
     if j = 1 then α₂ else if j = 2 then α₃ else if j = 3 then α₄ else 0
-  have hprefix : ∀ M : ℕ, 2 ≤ M → eulerXZProd M (fun i ↦ αExt i.1) = U := by
+  have hprefix : ∀ M : ℕ, 2 ≤ M → eulerXZProd M (fun i ↦ αExt i.val) = U := by
     intro M hM
     induction M, hM using Nat.le_induction with
     | base =>
-      change eulerXZProd (1 + 1) (fun i ↦ αExt i.1) = U
+      change eulerXZProd (1 + 1) (fun i ↦ αExt i.val) = U
       simp only [eulerXZProd_succ, eulerXZProd_zero, mul_one]
       simp [αExt, hU]
     | succ M hM ih =>
@@ -808,7 +813,7 @@ theorem exists_eulerXZProd_eq (U : SU2) {N : ℕ} (hN : 2 ≤ N) :
         dsimp [αExt]; rw [ite_eq_right_iff.mpr (by omega), ite_eq_right_iff.mpr (by omega),
           ite_eq_right_iff.mpr (by omega)]
       rw [hz, hx, rotZ_zero, rotX_zero, one_mul, one_mul]; exact ih
-  exact ⟨fun i ↦ αExt i.1, (hprefix N hN).symm⟩
+  exact ⟨fun i ↦ αExt i.val, (hprefix N hN).symm⟩
 
 /-- `ZXZ` Euler decomposition in `SO(3)`. -/
 theorem exists_toSO3_euler_zxz (R : specialOrthogonalGroup (Fin 3) ℝ) :

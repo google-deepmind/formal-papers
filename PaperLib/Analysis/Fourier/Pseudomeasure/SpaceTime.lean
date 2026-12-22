@@ -42,6 +42,12 @@ the periodic heat semigroup `Fourier.heatSemigroupCLM` and its exact parabolic n
   identities $\|e^{\mu t \Delta} v_0\|_{\mathcal{PM}^b} = \|v_0\|_{PM^b}$,
   $\|e^{\mu t \Delta} v_0\|_{\mathcal{Z}^{b+2}} = \|v_0\|_{PM^b} / \mu$, and
   $\|e^{\mu t \Delta} v_0\|_{X_{b,b+2}} = (1 + \mu^{-1}) \|v_0\|_{PM^b}$.
+
+## References
+
+* David M. Ambrose, Milton C. Lopes Filho, Helena J. Nussenzveig Lopes, *Improved regularity and
+  analyticity of Cannone-Karch solutions of the three-dimensional Navier-Stokes equations on the
+  torus*, arXiv:2402.01038 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

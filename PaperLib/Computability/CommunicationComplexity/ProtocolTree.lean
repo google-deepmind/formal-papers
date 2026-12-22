@@ -36,6 +36,12 @@ while preserving `CommTree.reachLabel`).
   Kushilevitz--Nisan centroid extraction and $O(\log_2 L)$-depth communication tree rebalancing.
 - `exists_commTree_rebalance_witness`: non-vacuity and sharpness witness on a linear-chain
   communication tree of depth $n$ and $n + 1$ leaves.
+
+## References
+
+* Zach Hunter, Aleksa Milojević, Benny Sudakov, Istvan Tomon, *Communication Complexity of
+  Disjointness under Product Distributions*, arXiv:2603.19490 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -362,7 +368,7 @@ lemma bitsToNat_def {k : ℕ} (bs : Fin k → Bool) :
   cases k <;> rfl
 
 private lemma bitsToNat_testBit {k n : ℕ} (hn : n < 2 ^ k) :
-    bitsToNat (fun i : Fin k ↦ Nat.testBit n i.1) = n := by
+    bitsToNat (fun i : Fin k ↦ Nat.testBit n i.val) = n := by
   induction k generalizing n with
   | zero =>
     simp only [bitsToNat]
@@ -370,8 +376,8 @@ private lemma bitsToNat_testBit {k n : ℕ} (hn : n < 2 ^ k) :
   | succ k ih =>
     simp only [bitsToNat]
     have htail :
-        Fin.tail (fun i : Fin (k + 1) ↦ Nat.testBit n i.1) =
-          fun j : Fin k ↦ Nat.testBit (n / 2) j.1 := by
+        Fin.tail (fun i : Fin (k + 1) ↦ Nat.testBit n i.val) =
+          fun j : Fin k ↦ Nat.testBit (n / 2) j.val := by
       ext j
       simp [Fin.tail, Nat.testBit_succ]
     rw [htail, ih (by rw [pow_succ'] at hn; omega)]
@@ -384,7 +390,7 @@ function $g : X \to Z$ of Alice's input alone by transmitting the binary bits of
 noncomputable def ofAliceFun [Fintype X] [Nonempty Z] (g : X → Z) :
     CommTree X Y Z :=
   let k := Nat.clog 2 (Fintype.card X)
-  ofAliceBits k (fun x i ↦ Nat.testBit (Fintype.equivFin X x).1 i.1) fun bs ↦
+  ofAliceBits k (fun x i ↦ Nat.testBit (Fintype.equivFin X x).val i.val) fun bs ↦
     let m := bitsToNat bs
     if hm : m < Fintype.card X then
       .leaf (g ((Fintype.equivFin X).symm ⟨m, hm⟩))
@@ -395,7 +401,7 @@ noncomputable def ofAliceFun [Fintype X] [Nonempty Z] (g : X → Z) :
 lemma ofAliceFun_def [Fintype X] [Nonempty Z] (g : X → Z) :
     (ofAliceFun g : CommTree X Y Z) =
       let k := Nat.clog 2 (Fintype.card X)
-      ofAliceBits k (fun x i ↦ Nat.testBit (Fintype.equivFin X x).1 i.1) fun bs ↦
+      ofAliceBits k (fun x i ↦ Nat.testBit (Fintype.equivFin X x).val i.val) fun bs ↦
         let m := bitsToNat bs
         if hm : m < Fintype.card X then
           .leaf (g ((Fintype.equivFin X).symm ⟨m, hm⟩))
@@ -408,10 +414,10 @@ lemma ofAliceFun_def [Fintype X] [Nonempty Z] (g : X → Z) :
     (ofAliceFun g : CommTree X Y Z).reachLabel x y = g x := by
   dsimp only [ofAliceFun]
   rw [reachLabel_ofAliceBits]
-  have hlt : (Fintype.equivFin X x).1 < 2 ^ Nat.clog 2 (Fintype.card X) :=
-    lt_of_lt_of_le (Fintype.equivFin X x).2 (Nat.le_pow_clog (by norm_num : 1 < 2) _)
-  have hm : bitsToNat (fun i ↦ Nat.testBit (Fintype.equivFin X x).1 i.1) =
-      (Fintype.equivFin X x).1 := bitsToNat_testBit hlt
+  have hlt : (Fintype.equivFin X x).val < 2 ^ Nat.clog 2 (Fintype.card X) :=
+    lt_of_lt_of_le (Fintype.equivFin X x).isLt (Nat.le_pow_clog (by norm_num : 1 < 2) _)
+  have hm : bitsToNat (fun i ↦ Nat.testBit (Fintype.equivFin X x).val i.val) =
+      (Fintype.equivFin X x).val := bitsToNat_testBit hlt
   simp only [hm, Fin.is_lt, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply, reachLabel_leaf]
 
 /-- The depth of `ofAliceFun g` is at most $\lceil \log_2 |X| \rceil$. -/
@@ -427,7 +433,7 @@ function $g : Y \to Z$ of Bob's input alone by transmitting the binary bits of
 noncomputable def ofBobFun [Fintype Y] [Nonempty Z] (g : Y → Z) :
     CommTree X Y Z :=
   let k := Nat.clog 2 (Fintype.card Y)
-  ofBobBits k (fun y i ↦ Nat.testBit (Fintype.equivFin Y y).1 i.1) fun bs ↦
+  ofBobBits k (fun y i ↦ Nat.testBit (Fintype.equivFin Y y).val i.val) fun bs ↦
     let m := bitsToNat bs
     if hm : m < Fintype.card Y then
       .leaf (g ((Fintype.equivFin Y).symm ⟨m, hm⟩))
@@ -438,7 +444,7 @@ noncomputable def ofBobFun [Fintype Y] [Nonempty Z] (g : Y → Z) :
 lemma ofBobFun_def [Fintype Y] [Nonempty Z] (g : Y → Z) :
     (ofBobFun g : CommTree X Y Z) =
       let k := Nat.clog 2 (Fintype.card Y)
-      ofBobBits k (fun y i ↦ Nat.testBit (Fintype.equivFin Y y).1 i.1) fun bs ↦
+      ofBobBits k (fun y i ↦ Nat.testBit (Fintype.equivFin Y y).val i.val) fun bs ↦
         let m := bitsToNat bs
         if hm : m < Fintype.card Y then
           .leaf (g ((Fintype.equivFin Y).symm ⟨m, hm⟩))
@@ -451,10 +457,10 @@ lemma ofBobFun_def [Fintype Y] [Nonempty Z] (g : Y → Z) :
     (ofBobFun g : CommTree X Y Z).reachLabel x y = g y := by
   dsimp only [ofBobFun]
   rw [reachLabel_ofBobBits]
-  have hlt : (Fintype.equivFin Y y).1 < 2 ^ Nat.clog 2 (Fintype.card Y) :=
-    lt_of_lt_of_le (Fintype.equivFin Y y).2 (Nat.le_pow_clog (by norm_num : 1 < 2) _)
-  have hm : bitsToNat (fun i ↦ Nat.testBit (Fintype.equivFin Y y).1 i.1) =
-      (Fintype.equivFin Y y).1 := bitsToNat_testBit hlt
+  have hlt : (Fintype.equivFin Y y).val < 2 ^ Nat.clog 2 (Fintype.card Y) :=
+    lt_of_lt_of_le (Fintype.equivFin Y y).isLt (Nat.le_pow_clog (by norm_num : 1 < 2) _)
+  have hm : bitsToNat (fun i ↦ Nat.testBit (Fintype.equivFin Y y).val i.val) =
+      (Fintype.equivFin Y y).val := bitsToNat_testBit hlt
   simp only [hm, Fin.is_lt, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply, reachLabel_leaf]
 
 /-- The depth of `ofBobFun g` is at most $\lceil \log_2 |Y| \rceil$. -/
@@ -469,7 +475,7 @@ theorem depth_ofBobFun_le [Fintype Y] [Nonempty Z] (g : Y → Z) :
 noncomputable def ofFiniteFun [Fintype X] [Fintype Y] [Nonempty Z]
     (g : X → Y → Z) : CommTree X Y Z :=
   let k := Nat.clog 2 (Fintype.card X)
-  ofAliceBits k (fun x i ↦ Nat.testBit (Fintype.equivFin X x).1 i.1) fun bs ↦
+  ofAliceBits k (fun x i ↦ Nat.testBit (Fintype.equivFin X x).val i.val) fun bs ↦
     let m := bitsToNat bs
     if hm : m < Fintype.card X then
       ofBobFun (g ((Fintype.equivFin X).symm ⟨m, hm⟩))
@@ -481,7 +487,7 @@ lemma ofFiniteFun_def [Fintype X] [Fintype Y] [Nonempty Z]
     (g : X → Y → Z) :
     (ofFiniteFun g : CommTree X Y Z) =
       let k := Nat.clog 2 (Fintype.card X)
-      ofAliceBits k (fun x i ↦ Nat.testBit (Fintype.equivFin X x).1 i.1) fun bs ↦
+      ofAliceBits k (fun x i ↦ Nat.testBit (Fintype.equivFin X x).val i.val) fun bs ↦
         let m := bitsToNat bs
         if hm : m < Fintype.card X then
           ofBobFun (g ((Fintype.equivFin X).symm ⟨m, hm⟩))
@@ -494,10 +500,10 @@ lemma ofFiniteFun_def [Fintype X] [Fintype Y] [Nonempty Z]
     (ofFiniteFun g : CommTree X Y Z).reachLabel x y = g x y := by
   dsimp only [ofFiniteFun]
   rw [reachLabel_ofAliceBits]
-  have hlt : (Fintype.equivFin X x).1 < 2 ^ Nat.clog 2 (Fintype.card X) :=
-    lt_of_lt_of_le (Fintype.equivFin X x).2 (Nat.le_pow_clog (by norm_num : 1 < 2) _)
-  have hm : bitsToNat (fun i ↦ Nat.testBit (Fintype.equivFin X x).1 i.1) =
-      (Fintype.equivFin X x).1 := bitsToNat_testBit hlt
+  have hlt : (Fintype.equivFin X x).val < 2 ^ Nat.clog 2 (Fintype.card X) :=
+    lt_of_lt_of_le (Fintype.equivFin X x).isLt (Nat.le_pow_clog (by norm_num : 1 < 2) _)
+  have hm : bitsToNat (fun i ↦ Nat.testBit (Fintype.equivFin X x).val i.val) =
+      (Fintype.equivFin X x).val := bitsToNat_testBit hlt
   simp only [hm, Fin.is_lt, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply, reachLabel_ofBobFun]
 
 /-- The depth of `ofFiniteFun g` is at most
@@ -525,11 +531,11 @@ variable {X Y Z : Type*}
 def InteractiveProtocol.pad {c₁ c₂ : ℕ} (hc : c₁ ≤ c₂)
     (P : InteractiveProtocol X Y Z c₁) : InteractiveProtocol X Y Z c₂ where
   aliceSpeaks t hist :=
-    if ht : t.1 < c₁ then P.aliceSpeaks ⟨t.1, ht⟩ (fun i ↦ hist ⟨i.1, i.2⟩) else true
+    if ht : t.val < c₁ then P.aliceSpeaks ⟨t.val, ht⟩ (fun i ↦ hist ⟨i.val, i.isLt⟩) else true
   aliceBit t x hist :=
-    if ht : t.1 < c₁ then P.aliceBit ⟨t.1, ht⟩ x (fun i ↦ hist ⟨i.1, i.2⟩) else false
+    if ht : t.val < c₁ then P.aliceBit ⟨t.val, ht⟩ x (fun i ↦ hist ⟨i.val, i.isLt⟩) else false
   bobBit t y hist :=
-    if ht : t.1 < c₁ then P.bobBit ⟨t.1, ht⟩ y (fun i ↦ hist ⟨i.1, i.2⟩) else false
+    if ht : t.val < c₁ then P.bobBit ⟨t.val, ht⟩ y (fun i ↦ hist ⟨i.val, i.isLt⟩) else false
   out τ := P.out (prefixTranscript hc τ)
 
 /-- Definitional unfolding of `InteractiveProtocol.pad`. -/
@@ -537,17 +543,17 @@ lemma InteractiveProtocol.pad_def {c₁ c₂ : ℕ} (hc : c₁ ≤ c₂)
     (P : InteractiveProtocol X Y Z c₁) :
     P.pad hc =
       { aliceSpeaks := fun t hist ↦
-          if ht : t.1 < c₁ then P.aliceSpeaks ⟨t.1, ht⟩ (fun i ↦ hist ⟨i.1, i.2⟩) else true
+          if ht : t.val < c₁ then P.aliceSpeaks ⟨t.val, ht⟩ (fun i ↦ hist ⟨i.val, i.isLt⟩) else true
         aliceBit := fun t x hist ↦
-          if ht : t.1 < c₁ then P.aliceBit ⟨t.1, ht⟩ x (fun i ↦ hist ⟨i.1, i.2⟩) else false
+          if ht : t.val < c₁ then P.aliceBit ⟨t.val, ht⟩ x (fun i ↦ hist ⟨i.val, i.isLt⟩) else false
         bobBit := fun t y hist ↦
-          if ht : t.1 < c₁ then P.bobBit ⟨t.1, ht⟩ y (fun i ↦ hist ⟨i.1, i.2⟩) else false
+          if ht : t.val < c₁ then P.bobBit ⟨t.val, ht⟩ y (fun i ↦ hist ⟨i.val, i.isLt⟩) else false
         out := fun τ ↦ P.out (prefixTranscript hc τ) } := by rfl
 
 private lemma partialTranscript_eq_of_le {c : ℕ} (P : InteractiveProtocol X Y Z c)
     (x : X) (y : Y) :
     ∀ {m₁ m₂ : ℕ} (h12 : m₁ ≤ m₂) (hm₂ : m₂ ≤ c) (i : Fin m₁),
-      P.partialTranscript x y m₂ hm₂ ⟨i.1, lt_of_lt_of_le i.2 h12⟩ =
+      P.partialTranscript x y m₂ hm₂ ⟨i.val, lt_of_lt_of_le i.isLt h12⟩ =
         P.partialTranscript x y m₁ (le_trans h12 hm₂) i
   | m₁, 0, h12, _, i => by
     have hm₁ : m₁ = 0 := Nat.le_zero.mp h12
@@ -556,8 +562,8 @@ private lemma partialTranscript_eq_of_le {c : ℕ} (P : InteractiveProtocol X Y 
   | m₁, m₂ + 1, h12, hm₂, i => by
     by_cases hlt : m₁ < m₂ + 1
     · have hle : m₁ ≤ m₂ := Nat.lt_succ_iff.mp hlt
-      have hi : (⟨i.1, lt_of_lt_of_le i.2 h12⟩ : Fin (m₂ + 1)).1 < m₂ :=
-        lt_of_lt_of_le i.2 hle
+      have hi : (⟨i.val, lt_of_lt_of_le i.isLt h12⟩ : Fin (m₂ + 1)).val < m₂ :=
+        lt_of_lt_of_le i.isLt hle
       rw [P.partialTranscript_succ_lt x y m₂ hm₂ hi]
       exact partialTranscript_eq_of_le P x y hle (Nat.le_of_succ_le hm₂) i
     · have heq : m₁ = m₂ + 1 := Nat.le_antisymm h12 (Nat.not_lt.mp hlt)
@@ -574,10 +580,10 @@ private lemma partialTranscript_pad {c₁ c₂ : ℕ} (hc : c₁ ≤ c₂)
     have hm' : m ≤ c₁ := Nat.le_of_succ_le hm
     have ih := partialTranscript_pad hc P x y m hm'
     ext i
-    by_cases hi : i.1 < m
+    by_cases hi : i.val < m
     · rw [InteractiveProtocol.partialTranscript_succ_lt _ x y m _ hi,
         InteractiveProtocol.partialTranscript_succ_lt _ x y m _ hi, ih]
-    · have him : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.2 hi)
+    · have him : i = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext (Nat.eq_of_lt_succ_of_not_lt i.isLt hi)
       subst him
       rw [InteractiveProtocol.partialTranscript_succ_self (P.pad hc) x y m (le_trans hm hc),
         InteractiveProtocol.partialTranscript_succ_self P x y m hm, ih]
@@ -600,9 +606,9 @@ private def nodeAt : CommTree X Y Z → (k : ℕ) → (Fin (2 * k) → Bool) →
   | T, 0, _ => T
   | .leaf label, _ + 1, _ => .leaf label
   | .alice _ zero one, k + 1, τ =>
-    nodeAt (if τ ⟨0, by omega⟩ then one else zero) k (fun i ↦ τ ⟨i.1 + 2, by omega⟩)
+    nodeAt (if τ ⟨0, by omega⟩ then one else zero) k (fun i ↦ τ ⟨i.val + 2, by omega⟩)
   | .bob _ zero one, k + 1, τ =>
-    nodeAt (if τ ⟨1, by omega⟩ then one else zero) k (fun i ↦ τ ⟨i.1 + 2, by omega⟩)
+    nodeAt (if τ ⟨1, by omega⟩ then one else zero) k (fun i ↦ τ ⟨i.val + 2, by omega⟩)
 
 private lemma fin_foldl_commTree_leaf {k : ℕ} (label : Z) (b₀ b₁ : Fin k → Bool) :
     Fin.foldl k
@@ -624,30 +630,30 @@ private lemma nodeAt_eq_foldl :
         Fin.foldl k
           (fun U j ↦ match U with
             | .leaf l => .leaf l
-            | .alice _ l r => if τ ⟨2 * j.1, by omega⟩ then r else l
-            | .bob _ l r => if τ ⟨2 * j.1 + 1, by omega⟩ then r else l)
+            | .alice _ l r => if τ ⟨2 * j.val, by omega⟩ then r else l
+            | .bob _ l r => if τ ⟨2 * j.val + 1, by omega⟩ then r else l)
           T
   | 0, T, _ => by simp [nodeAt, Fin.foldl_zero]
   | k + 1, .leaf label, τ => by
     simp only [nodeAt]
     exact (fin_foldl_commTree_leaf label
-      (fun j : Fin (k + 1) ↦ τ ⟨2 * j.1, by omega⟩)
-      (fun j : Fin (k + 1) ↦ τ ⟨2 * j.1 + 1, by omega⟩)).symm
+      (fun j : Fin (k + 1) ↦ τ ⟨2 * j.val, by omega⟩)
+      (fun j : Fin (k + 1) ↦ τ ⟨2 * j.val + 1, by omega⟩)).symm
   | k + 1, .alice _ zero one, τ => by
     rw [Fin.foldl_succ]
     simp only [nodeAt]
-    have h0 : τ ⟨2 * (0 : Fin (k + 1)).1, by omega⟩ = τ ⟨0, by omega⟩ := rfl
-    rw [h0, nodeAt_eq_foldl k _ (fun i ↦ τ ⟨i.1 + 2, by omega⟩)]
+    have h0 : τ ⟨2 * (0 : Fin (k + 1)).val, by omega⟩ = τ ⟨0, by omega⟩ := rfl
+    rw [h0, nodeAt_eq_foldl k _ (fun i ↦ τ ⟨i.val + 2, by omega⟩)]
     congr 1
   | k + 1, .bob _ zero one, τ => by
     rw [Fin.foldl_succ]
     simp only [nodeAt]
-    have h1 : τ ⟨2 * (0 : Fin (k + 1)).1 + 1, by omega⟩ = τ ⟨1, by omega⟩ := rfl
-    rw [h1, nodeAt_eq_foldl k _ (fun i ↦ τ ⟨i.1 + 2, by omega⟩)]
+    have h1 : τ ⟨2 * (0 : Fin (k + 1)).val + 1, by omega⟩ = τ ⟨1, by omega⟩ := rfl
+    rw [h1, nodeAt_eq_foldl k _ (fun i ↦ τ ⟨i.val + 2, by omega⟩)]
     congr 1
 
 private def appendPair {k : ℕ} (σ : Fin (2 * k) → Bool) (a b : Bool) : Fin (2 * (k + 1)) → Bool :=
-  fun i ↦ if hi : i.1 < 2 * k then σ ⟨i.1, hi⟩ else if i.1 = 2 * k then a else b
+  fun i ↦ if hi : i.val < 2 * k then σ ⟨i.val, hi⟩ else if i.val = 2 * k then a else b
 
 private lemma nodeAt_appendPair (T : CommTree X Y Z) (k : ℕ) (σ : Fin (2 * k) → Bool)
     (a b : Bool) :
@@ -670,20 +676,20 @@ private lemma nodeAt_appendPair (T : CommTree X Y Z) (k : ℕ) (σ : Fin (2 * k)
       rw [h1]
   | succ k ih =>
     have hshift :
-        (fun i : Fin (2 * (k + 1)) ↦ appendPair σ a b ⟨i.1 + 2, by omega⟩) =
-          appendPair (fun j : Fin (2 * k) ↦ σ ⟨j.1 + 2, by omega⟩) a b := by
+        (fun i : Fin (2 * (k + 1)) ↦ appendPair σ a b ⟨i.val + 2, by omega⟩) =
+          appendPair (fun j : Fin (2 * k) ↦ σ ⟨j.val + 2, by omega⟩) a b := by
       ext i
       dsimp only [appendPair]
-      by_cases hi : i.1 < 2 * k
-      · have hi2 : i.1 + 2 < 2 * (k + 1) := by omega
+      by_cases hi : i.val < 2 * k
+      · have hi2 : i.val + 2 < 2 * (k + 1) := by omega
         simp only [hi, hi2, ↓reduceDIte]
-      · by_cases heq : i.1 = 2 * k
-        · have hi2 : ¬ (i.1 + 2 < 2 * (k + 1)) := by omega
-          have heq2 : i.1 + 2 = 2 * (k + 1) := by omega
+      · by_cases heq : i.val = 2 * k
+        · have hi2 : ¬ (i.val + 2 < 2 * (k + 1)) := by omega
+          have heq2 : i.val + 2 = 2 * (k + 1) := by omega
           simp only [hi, hi2, ↓reduceDIte]
           rw [ite_eq_left heq2, ite_eq_left heq]
-        · have hi2 : ¬ (i.1 + 2 < 2 * (k + 1)) := by omega
-          have heq2 : ¬ (i.1 + 2 = 2 * (k + 1)) := by omega
+        · have hi2 : ¬ (i.val + 2 < 2 * (k + 1)) := by omega
+          have heq2 : ¬ (i.val + 2 = 2 * (k + 1)) := by omega
           simp only [hi, hi2, ↓reduceDIte]
           simp only [heq, heq2, ↓reduceIte]
     cases T with
@@ -704,8 +710,8 @@ private lemma nodeAt_appendPair (T : CommTree X Y Z) (k : ℕ) (σ : Fin (2 * k)
 
 private lemma nodeAt_prefix (T : CommTree X Y Z) {m k : ℕ} (hk : m / 2 = k)
     (hist : Fin m → Bool) (σ : Fin (2 * k) → Bool)
-    (hσ : ∀ i : Fin (2 * k), hist ⟨i.1, by omega⟩ = σ i) :
-    nodeAt T (m / 2) (fun i ↦ hist ⟨i.1, by omega⟩) = nodeAt T k σ := by
+    (hσ : ∀ i : Fin (2 * k), hist ⟨i.val, by omega⟩ = σ i) :
+    nodeAt T (m / 2) (fun i ↦ hist ⟨i.val, by omega⟩) = nodeAt T k σ := by
   subst hk
   congr 1
   ext i
@@ -715,13 +721,13 @@ private lemma nodeAt_prefix (T : CommTree X Y Z) {m k : ℕ} (hk : m / 2 = k)
 $2 \cdot \mathrm{depth}(T)$ rounds by alternating Alice and Bob at each tree level. -/
 def CommTree.toInteractiveProtocol (T : CommTree X Y Z) :
     InteractiveProtocol X Y Z (2 * T.depth) where
-  aliceSpeaks t _ := decide (t.1 % 2 = 0)
+  aliceSpeaks t _ := decide (t.val % 2 = 0)
   aliceBit t x hist :=
-    match nodeAt T (t.1 / 2) (fun i ↦ hist ⟨i.1, by omega⟩) with
+    match nodeAt T (t.val / 2) (fun i ↦ hist ⟨i.val, by omega⟩) with
     | .alice bit _ _ => bit x
     | _ => false
   bobBit t y hist :=
-    match nodeAt T (t.1 / 2) (fun i ↦ hist ⟨i.1, by omega⟩) with
+    match nodeAt T (t.val / 2) (fun i ↦ hist ⟨i.val, by omega⟩) with
     | .bob bit _ _ => bit y
     | _ => false
   out τ := (nodeAt T T.depth τ).defaultOut
@@ -729,22 +735,22 @@ def CommTree.toInteractiveProtocol (T : CommTree X Y Z) :
 /-- Definitional unfolding of `CommTree.toInteractiveProtocol`. -/
 lemma CommTree.toInteractiveProtocol_def (T : CommTree X Y Z) :
     T.toInteractiveProtocol =
-      { aliceSpeaks := fun t _ ↦ decide (t.1 % 2 = 0)
+      { aliceSpeaks := fun t _ ↦ decide (t.val % 2 = 0)
         aliceBit := fun t x hist ↦
-          match Fin.foldl (t.1 / 2)
+          match Fin.foldl (t.val / 2)
               (fun U j ↦ match U with
                 | .leaf l => .leaf l
-                | .alice _ l r => if hist ⟨2 * j.1, by omega⟩ then r else l
-                | .bob _ l r => if hist ⟨2 * j.1 + 1, by omega⟩ then r else l)
+                | .alice _ l r => if hist ⟨2 * j.val, by omega⟩ then r else l
+                | .bob _ l r => if hist ⟨2 * j.val + 1, by omega⟩ then r else l)
               T with
           | .alice bit _ _ => bit x
           | _ => false
         bobBit := fun t y hist ↦
-          match Fin.foldl (t.1 / 2)
+          match Fin.foldl (t.val / 2)
               (fun U j ↦ match U with
                 | .leaf l => .leaf l
-                | .alice _ l r => if hist ⟨2 * j.1, by omega⟩ then r else l
-                | .bob _ l r => if hist ⟨2 * j.1 + 1, by omega⟩ then r else l)
+                | .alice _ l r => if hist ⟨2 * j.val, by omega⟩ then r else l
+                | .bob _ l r => if hist ⟨2 * j.val + 1, by omega⟩ then r else l)
               T with
           | .bob bit _ _ => bit y
           | _ => false
@@ -752,8 +758,8 @@ lemma CommTree.toInteractiveProtocol_def (T : CommTree X Y Z) :
           (Fin.foldl T.depth
             (fun U j ↦ match U with
               | .leaf l => .leaf l
-              | .alice _ l r => if τ ⟨2 * j.1, by omega⟩ then r else l
-              | .bob _ l r => if τ ⟨2 * j.1 + 1, by omega⟩ then r else l)
+              | .alice _ l r => if τ ⟨2 * j.val, by omega⟩ then r else l
+              | .bob _ l r => if τ ⟨2 * j.val + 1, by omega⟩ then r else l)
             T).defaultOut } := by
   dsimp only [CommTree.toInteractiveProtocol]
   congr 1
@@ -765,16 +771,16 @@ lemma CommTree.toInteractiveProtocol_def (T : CommTree X Y Z) :
     rw [nodeAt_eq_foldl]
 
 private lemma aliceBit_toInteractiveProtocol (T : CommTree X Y Z)
-    (t : Fin (2 * T.depth)) (x : X) (hist : Fin t.1 → Bool) :
+    (t : Fin (2 * T.depth)) (x : X) (hist : Fin t.val → Bool) :
     T.toInteractiveProtocol.aliceBit t x hist =
-      match nodeAt T (t.1 / 2) (fun i ↦ hist ⟨i.1, by omega⟩) with
+      match nodeAt T (t.val / 2) (fun i ↦ hist ⟨i.val, by omega⟩) with
       | .alice bit _ _ => bit x
       | _ => false := rfl
 
 private lemma bobBit_toInteractiveProtocol (T : CommTree X Y Z)
-    (t : Fin (2 * T.depth)) (y : Y) (hist : Fin t.1 → Bool) :
+    (t : Fin (2 * T.depth)) (y : Y) (hist : Fin t.val → Bool) :
     T.toInteractiveProtocol.bobBit t y hist =
-      match nodeAt T (t.1 / 2) (fun i ↦ hist ⟨i.1, by omega⟩) with
+      match nodeAt T (t.val / 2) (fun i ↦ hist ⟨i.val, by omega⟩) with
       | .bob bit _ _ => bit y
       | _ => false := rfl
 
@@ -799,8 +805,8 @@ private lemma toInteractiveProtocol_invariant (T : CommTree X Y Z) (x : X) (y : 
       match nodeAt T k σ₀ with
       | .bob bit _ _ => bit y
       | _ => false
-    have hσ₁_lt : ∀ (i : Fin (2 * k + 1)) (hi : i.1 < 2 * k),
-        P.partialTranscript x y (2 * k + 1) (by omega) i = σ₀ ⟨i.1, hi⟩ :=
+    have hσ₁_lt : ∀ (i : Fin (2 * k + 1)) (hi : i.val < 2 * k),
+        P.partialTranscript x y (2 * k + 1) (by omega) i = σ₀ ⟨i.val, hi⟩ :=
       fun i hi ↦ P.partialTranscript_succ_lt x y (2 * k) (by omega) hi
     have hσ₁_self :
         P.partialTranscript x y (2 * k + 1) (by omega) ⟨2 * k, Nat.lt_succ_self (2 * k)⟩ = a := by
@@ -828,20 +834,20 @@ private lemma toInteractiveProtocol_invariant (T : CommTree X Y Z) (x : X) (y : 
       change T.toInteractiveProtocol.bobBit ⟨2 * k + 1, by omega⟩ y
         (P.partialTranscript x y (2 * k + 1) (by omega)) = b
       rw [bobBit_toInteractiveProtocol, nodeAt_prefix T (by omega : (2 * k + 1) / 2 = k) _ σ₀
-        (fun i ↦ hσ₁_lt ⟨i.1, by omega⟩ i.2)]
+        (fun i ↦ hσ₁_lt ⟨i.val, by omega⟩ i.isLt)]
     have hσ₂_app :
         P.partialTranscript x y (2 * (k + 1)) (by omega) = appendPair σ₀ a b := by
       ext i
       dsimp only [appendPair]
-      by_cases hi : i.1 < 2 * k
+      by_cases hi : i.val < 2 * k
       · have h0 := partialTranscript_eq_of_le P x y (by omega : 2 * k ≤ 2 * (k + 1))
-          (by omega : 2 * (k + 1) ≤ 2 * T.depth) ⟨i.1, hi⟩
+          (by omega : 2 * (k + 1) ≤ 2 * T.depth) ⟨i.val, hi⟩
         simpa [hi] using h0
-      · by_cases heq : i.1 = 2 * k
-        · have hi' : i.1 < 2 * k + 1 := by omega
+      · by_cases heq : i.val = 2 * k
+        · have hi' : i.val < 2 * k + 1 := by omega
           have h1 := partialTranscript_eq_of_le P x y (by omega : 2 * k + 1 ≤ 2 * (k + 1))
-            (by omega : 2 * (k + 1) ≤ 2 * T.depth) ⟨i.1, hi'⟩
-          have him : (⟨i.1, hi'⟩ : Fin (2 * k + 1)) = ⟨2 * k, Nat.lt_succ_self (2 * k)⟩ :=
+            (by omega : 2 * (k + 1) ≤ 2 * T.depth) ⟨i.val, hi'⟩
+          have him : (⟨i.val, hi'⟩ : Fin (2 * k + 1)) = ⟨2 * k, Nat.lt_succ_self (2 * k)⟩ :=
             Fin.ext heq
           have him' : i = ⟨2 * k, by omega⟩ := Fin.ext heq
           rw [him, hσ₁_self] at h1

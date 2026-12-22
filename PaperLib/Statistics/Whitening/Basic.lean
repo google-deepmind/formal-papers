@@ -27,12 +27,10 @@ positive-definite covariance matrix $\Sigma \in \mathbb{R}^{\iota \times \iota}$
 - `Matrix.whitenCrossCov` and `Matrix.whitenCrossCorr`: the cross-covariance matrix
   $\Phi = W \Sigma$ and cross-correlation matrix $\Psi = W \Sigma V^{-1/2}$ between whitened and
   original coordinates, together with the squared multiple-correlation column-sum identity
-  $\Psi^T \Psi = P$ and $\sum_i \Psi_{ij}^2 = 1$.
-- `Matrix.exists_nontrivial_whiteningMatrix_witnesses`: `[Nontrivial]` positive and negative
-  witnesses on `Fin 2`.
+  column-sum identity $\Psi^T \Psi = P$ and $\sum_i \Psi_{ij}^2 = 1$.
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix MatrixOrder
 
@@ -42,7 +40,8 @@ namespace Matrix
 
 /-- A square real matrix `W` is a *whitening* (or *sphering*) matrix for a covariance matrix `S`
 if `W * S * Wᵀ = 1`. -/
-def IsWhiteningMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (S W : Matrix ι ι ℝ) : Prop :=
+@[expose] def IsWhiteningMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (S W : Matrix ι ι ℝ) :
+    Prop :=
   W * S * Wᵀ = 1
 
 theorem isWhiteningMatrix_def {ι : Type*} [Fintype ι] [DecidableEq ι] (S W : Matrix ι ι ℝ) :
@@ -102,7 +101,7 @@ theorem PosDef.isWhiteningMatrix_iff_transpose_mul_self_eq_inv
 /-! ### Diagonal variance matrices and square roots -/
 
 /-- The diagonal variance matrix `V = diag(S₁₁, …, S_dd)` extracted from `S`. -/
-def varDiag {ι : Type*} [DecidableEq ι] (S : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
+@[expose] def varDiag {ι : Type*} [DecidableEq ι] (S : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   Matrix.diagonal S.diag
 
 theorem varDiag_def {ι : Type*} [DecidableEq ι] (S : Matrix ι ι ℝ) :
@@ -130,7 +129,8 @@ theorem trace_varDiag {ι : Type*} [Fintype ι] [DecidableEq ι] (S : Matrix ι 
   simp [varDiag, Matrix.trace]
 
 /-- The diagonal standard-deviation matrix `V^{1/2} = diag(√S₁₁, …, √S_dd)`. -/
-noncomputable def varDiagSqrt {ι : Type*} [DecidableEq ι] (S : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
+@[expose] noncomputable def varDiagSqrt {ι : Type*} [DecidableEq ι] (S : Matrix ι ι ℝ) :
+    Matrix ι ι ℝ :=
   Matrix.diagonal fun i ↦ Real.sqrt (S i i)
 
 theorem varDiagSqrt_def {ι : Type*} [DecidableEq ι] (S : Matrix ι ι ℝ) :
@@ -154,7 +154,8 @@ theorem isSymm_varDiagSqrt {ι : Type*} [DecidableEq ι] (S : Matrix ι ι ℝ) 
   isSymm_diagonal _
 
 /-- The inverse diagonal standard-deviation matrix `V^{-1/2} = diag((√S₁₁)⁻¹, …, (√S_dd)⁻¹)`. -/
-noncomputable def varDiagInvSqrt {ι : Type*} [DecidableEq ι] (S : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
+@[expose] noncomputable def varDiagInvSqrt {ι : Type*} [DecidableEq ι] (S : Matrix ι ι ℝ) :
+    Matrix ι ι ℝ :=
   Matrix.diagonal fun i ↦ (Real.sqrt (S i i))⁻¹
 
 theorem varDiagInvSqrt_def {ι : Type*} [DecidableEq ι] (S : Matrix ι ι ℝ) :
@@ -260,7 +261,7 @@ theorem PosDef.inv_varDiagSqrt {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The unique positive-semidefinite symmetric square root `S^{1/2}` of a real square matrix `S`
 (defined via the continuous functional calculus without requiring a `DecidableEq ι` parameter). -/
-noncomputable def covSqrt {ι : Type*} [Fintype ι] (S : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
+@[expose] noncomputable def covSqrt {ι : Type*} [Fintype ι] (S : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   let _ : DecidableEq ι := Classical.decEq ι
   CFC.sqrt S
 
@@ -310,8 +311,8 @@ theorem PosDef.posDef_covSqrt {ι : Type*} [Fintype ι] {S : Matrix ι ι ℝ} (
   exact hS.det_pos.ne' hsq.symm
 
 /-- The inverse matrix square root `S^{-1/2} = (covSqrt S)⁻¹` of a matrix `S`. -/
-noncomputable def posDefInvSqrt {ι : Type*} [Fintype ι] [DecidableEq ι] (S : Matrix ι ι ℝ) :
-    Matrix ι ι ℝ :=
+@[expose] noncomputable def posDefInvSqrt {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (S : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   (covSqrt S)⁻¹
 
 theorem posDefInvSqrt_def {ι : Type*} [Fintype ι] [DecidableEq ι] (S : Matrix ι ι ℝ) :
@@ -373,8 +374,8 @@ theorem PosDef.eq_posDefInvSqrt_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-! ### Correlation matrix and variance–correlation decomposition -/
 
 /-- The correlation matrix `P = V^{-1/2} S V^{-1/2}` associated to a covariance matrix `S`. -/
-noncomputable def covToCorr {ι : Type*} [Fintype ι] [DecidableEq ι] (S : Matrix ι ι ℝ) :
-    Matrix ι ι ℝ :=
+@[expose] noncomputable def covToCorr {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (S : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   varDiagInvSqrt S * S * varDiagInvSqrt S
 
 theorem covToCorr_def {ι : Type*} [Fintype ι] [DecidableEq ι] (S : Matrix ι ι ℝ) :
@@ -459,7 +460,7 @@ theorem PosDef.inv_covToCorr {ι : Type*} [Fintype ι] [DecidableEq ι] {S : Mat
 /-! ### Cross-covariance, cross-correlation, and squared multiple correlation -/
 
 /-- The cross-covariance matrix `Φ = W * S` between whitened variables `z = W x` and `x`. -/
-def whitenCrossCov {ι : Type*} [Fintype ι] (S W : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
+@[expose] def whitenCrossCov {ι : Type*} [Fintype ι] (S W : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   W * S
 
 theorem whitenCrossCov_def {ι : Type*} [Fintype ι] (S W : Matrix ι ι ℝ) :
@@ -473,8 +474,8 @@ theorem whitenCrossCov_apply {ι : Type*} [Fintype ι] (S W : Matrix ι ι ℝ) 
 
 /-- The cross-correlation matrix `Ψ = W * S * V^{-1/2}` between whitened variables `z = W x` and
 original variables `x`. -/
-noncomputable def whitenCrossCorr {ι : Type*} [Fintype ι] [DecidableEq ι] (S W : Matrix ι ι ℝ) :
-    Matrix ι ι ℝ :=
+@[expose] noncomputable def whitenCrossCorr {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (S W : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   W * S * varDiagInvSqrt S
 
 theorem whitenCrossCorr_def {ι : Type*} [Fintype ι] [DecidableEq ι] (S W : Matrix ι ι ℝ) :
@@ -543,7 +544,7 @@ theorem PosDef.covToCorr_mem_elliptope {d : ℕ} {S : Matrix (Fin d) (Fin d) ℝ
 
 /-- Domain-authentic `[Nontrivial]` positive and negative witnesses for `IsWhiteningMatrix` and
 `covToCorr` on `Matrix (Fin 2) (Fin 2) ℝ`. -/
-theorem exists_nontrivial_whiteningMatrix_witnesses :
+private theorem exists_nontrivial_whiteningMatrix_witnesses :
     ∃ S W₁ W₂ : Matrix (Fin 2) (Fin 2) ℝ,
       S.PosDef ∧ W₁ ≠ W₂ ∧ IsWhiteningMatrix S W₁ ∧ IsWhiteningMatrix S W₂ ∧
       ¬ IsWhiteningMatrix S (0 : Matrix (Fin 2) (Fin 2) ℝ) ∧ covToCorr S ∈ elliptope 2 := by

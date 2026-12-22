@@ -49,6 +49,12 @@ $S_K(E) = \{\Phi \in E^K \mid \Phi^* \Phi = I_K\}$ over a real inner product or 
 * `HilbertStiefel.IsEmbeddedHilbertSubmanifold`, `HilbertStiefel.tangentSpaceOfSlice`,
   `HilbertStiefel.stiefelSliceFun`, `HilbertStiefel.isEmbeddedHilbertSubmanifold_stiefelSet`,
   `HilbertStiefel.tangentSpaceOfSlice_stiefelSet`.
+
+## References
+
+* Harshwardhan Praveen, Jacob Brown, Christopher Earls, *chebgreen: Learning and Interpolating
+  Continuous Empirical Green's Functions from Data*, arXiv:2501.18715 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

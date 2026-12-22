@@ -3,7 +3,18 @@ module
 public import PaperLib.Analysis.PseudodifferentialHyperbolic.CalderonVaillancourt
 public import PaperLib.Analysis.PseudodifferentialHyperbolic.SobolevOperators
 public import PaperLib.Meta.Megatheorem
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Comp
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ConicLift
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Continuity
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Deriv
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ExternalProduct
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.HomogeneousAbove
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Map
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Remainder
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 public import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
@@ -718,7 +729,7 @@ theorem not_elliptic_apriori_bound_zero_symbol
       simpa using congrArg BesselPotentialSpace.toLp h0
     have hfm : SchwartzMap.fourierMultiplierCLM V
         (fun ζ : CoordinateSpace n ↦ (((1 + ‖ζ‖ ^ 2) ^ ((-N) / 2) : ℝ) : ℂ)) u = 0 :=
-      SchwartzMap.injective_toLp 2 volume
+      SchwartzMap.injective_toLp two_ne_zero volume
         (hlp.trans (map_zero (SchwartzMap.toLpCLM ℂ V 2 volume)).symm)
     have hu0 : u = 0 := by
       simpa [hfm] using
@@ -736,13 +747,13 @@ theorem not_elliptic_apriori_bound_zero_symbol
     set fs : CoordinateSpace n → V :=
       fun ζ ↦ (((1 + ‖ζ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ζ
     have hfs_lt : eLpNorm fs 2 volume ≠ (⊤ : ℝ≥0∞) :=
-      (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2).eLpNorm_lt_top.ne
+      (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s u 2 two_ne_zero).eLpNorm_lt_top.ne
     have hsmul : ENNReal.ofReal (R ^ d) * eLpNorm fN 2 volume =
         eLpNorm ((R ^ d : ℝ) • fN) 2 volume := by
       rw [eLpNorm_const_smul, Real.eNorm_eq_ofReal (by positivity)]
     have hmono : eLpNorm ((R ^ d : ℝ) • fN) 2 volume ≤ eLpNorm fs 2 volume := by
       have hfN_meas : AEStronglyMeasurable ((R ^ d : ℝ) • fN) volume :=
-        (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier (-N) u 2
+        (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier (-N) u 2 two_ne_zero
           |>.aestronglyMeasurable).const_smul (R ^ d)
       refine eLpNorm_mono hfN_meas fun ζ ↦ ?_
       simp only [Pi.smul_apply, fN, fs, norm_smul, Complex.norm_real,
@@ -800,14 +811,21 @@ theorem kohnNirenberg_uniform_calculus
     ∃ OpSob : ∀ (m s : ℝ) (a : Symbol n V V m), a.IsUniform →
         H^{s}(CoordinateSpace n, V) →L[ℂ] H^{s - m}(CoordinateSpace n, V),
       IsKohnNirenbergSobolevCalculus OpSob := by
-  refine ⟨kohnNirenbergOpSob, isSobolevExtension_kohnNirenbergOpSob,
+  refine ⟨fun m s a ha ↦ a.quantizeUniformBesselPotentialSpace ha s 2,
+    isSobolevExtension_quantizeUniformBesselPotentialSpace,
     fun m₁ m₂ a b ha hb ↦ ?_, fun m a ha ↦ ?_,
-    fun m R K p hp hR hK hell ↦
-      exists_globalEllipticParametrix_kohnNirenbergOpSob p hp hR hK hell⟩
-  · refine ⟨uniformSharp a ha b hb, isUniform_uniformSharp a ha b hb,
+    fun m R K p hp _hR _hK hell ↦
+      exists_globalEllipticParametrix_quantizeUniformBesselPotentialSpace p hp hell⟩
+  · refine ⟨a.uniformSharp b hb, ha.uniformSharp hb,
       Symbol.inclusion (by norm_num) (uniformSharpRemainder a ha b hb 1),
       (isUniform_uniformSharpRemainder a ha b hb 1).inclusion (by norm_num),
-      toDistr_kohnNirenbergOpSob_comp a ha b hb,
+      fun s u ↦
+        (HasBesselPotentialSpaceExtension.toDistr_quantizeUniformBesselPotentialSpace_uniformSharp
+          (ha.hasBesselPotentialSpaceExtension (p := (2 : ℝ≥0∞))
+            (by norm_num) ENNReal.ofNat_ne_top)
+          (hb.hasBesselPotentialSpaceExtension (p := (2 : ℝ≥0∞))
+            (by norm_num) ENNReal.ofNat_ne_top)
+          s ENNReal.ofNat_ne_top u).symm,
       fun z ↦ by
         simpa only [coefficient_inclusion] using coefficient_uniformSharp_sub_comp a ha b hb z,
       ?_⟩

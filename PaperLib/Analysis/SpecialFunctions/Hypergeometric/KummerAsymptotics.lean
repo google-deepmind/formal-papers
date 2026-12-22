@@ -44,6 +44,11 @@ negative-moment kernel `Real.besselNegMoment`:
   `Real.contDiff_besselNegMoment_right`, `Real.exists_abs_deriv_besselNegMoment_left_le`,
   `Real.exists_uniform_deriv_bounds_besselNegMoment`.
 * `Real.besselNegMoment_witness_pos`, `Real.kummerM_self_neg_tendsto_zero`.
+
+## References
+
+* Kalyan Chakraborty, Takao Komatsu, *Generalized hypergeometric Bernoulli numbers*,
+  arXiv:2103.16124 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -226,8 +231,7 @@ theorem kummerM_eq_euler_integral {a b : ℝ} (ha : 0 < a) (hab : a < b) (x : �
 private lemma intervalIntegrable_exp_mul_beta {a q : ℝ} (ha : 0 < a) (hq : 0 < q) (x : ℝ) :
     IntervalIntegrable (fun t : ℝ ↦ exp (x * t) * t ^ (a - 1) * (1 - t) ^ (q - 1)) volume 0 1 := by
   have hw : IntervalIntegrable (fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (q - 1)) volume 0 1 :=
-    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hq ⟨le_rfl, zero_le_one⟩
-      ⟨zero_le_one, le_rfl⟩
+    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hq
   have hcont : ContinuousOn (fun t : ℝ ↦ exp (x * t)) (Set.uIcc 0 1) :=
     (continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn
   simpa only [mul_assoc] using hw.continuousOn_mul hcont
@@ -267,8 +271,7 @@ theorem kummerM_le_one {a b : ℝ} (ha : 0 < a) (hab : a < b) {x : ℝ} (hx : x 
   have hint_exp := intervalIntegrable_exp_mul_beta ha hba x
   have hint_beta :
       IntervalIntegrable (fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (b - a - 1)) volume 0 1 :=
-    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hba ⟨le_rfl, zero_le_one⟩
-      ⟨zero_le_one, le_rfl⟩
+    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hba
   have hle : ∫ t in (0 : ℝ)..1, exp (x * t) * t ^ (a - 1) * (1 - t) ^ (b - a - 1) ≤
       ∫ t in (0 : ℝ)..1, t ^ (a - 1) * (1 - t) ^ (b - a - 1) := by
     refine intervalIntegral.integral_mono_on zero_le_one hint_exp hint_beta fun t ht ↦ ?_
@@ -393,8 +396,7 @@ private lemma tendsto_rpow_mul_euler_second_half {a b : ℝ} (ha : 0 < a) (hab :
   have hba : 0 < b - a := sub_pos.mpr hab
   have hw_int : IntervalIntegrable (fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (b - a - 1))
       volume (1 / 2 : ℝ) 1 :=
-    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hba (by constructor <;> norm_num)
-      ⟨zero_le_one, le_rfl⟩
+    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hba
   let I : ℝ := ∫ t in (1 / 2 : ℝ)..1, t ^ (a - 1) * (1 - t) ^ (b - a - 1)
   have hupper : Tendsto (fun u : ℝ ↦ (u ^ a * exp (-(1 / 2 : ℝ) * u)) * I) atTop (𝓝 0) := by
     simpa using (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero a (1 / 2) (by norm_num)).mul_const I
@@ -452,7 +454,6 @@ theorem tendsto_rpow_mul_kummerM_neg {a b : ℝ} (ha : 0 < a) (hab : a < b) :
     have hw : IntervalIntegrable (fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (b - a - 1))
         volume (0 : ℝ) (1 / 2 : ℝ) :=
       TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hba
-        ⟨le_rfl, zero_le_one⟩ (by constructor <;> norm_num)
     have hcont : ContinuousOn (fun t : ℝ ↦ exp (-u * t)) (Set.uIcc (0 : ℝ) (1 / 2 : ℝ)) :=
       (continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn
     simpa only [mul_assoc] using hw.continuousOn_mul hcont
@@ -461,7 +462,6 @@ theorem tendsto_rpow_mul_kummerM_neg {a b : ℝ} (ha : 0 < a) (hab : a < b) :
     have hw : IntervalIntegrable (fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (b - a - 1))
         volume (1 / 2 : ℝ) 1 :=
       TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hba
-        (by constructor <;> norm_num) ⟨zero_le_one, le_rfl⟩
     have hcont : ContinuousOn (fun t : ℝ ↦ exp (-u * t)) (Set.uIcc (1 / 2 : ℝ) 1) :=
       (continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn
     simpa only [mul_assoc] using hw.continuousOn_mul hcont

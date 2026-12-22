@@ -51,6 +51,11 @@ complete real inner product space $H$, without finite-dimensionality assumptions
    `VariationalAnalysis.exists_nontrivial_tight_proximalOp_sub`,
    `VariationalAnalysis.exists_nontrivial_not_moreauParameter_of_nonconvex`,
    `VariationalAnalysis.exists_nontrivial_not_moreauParameter_of_nonpos`.
+
+## References
+
+* Radu Ioan Boț, Mikhail A. Karapetyants, *A fast continuous time approach with time scaling for
+  nonsmooth convex optimization*, arXiv:2203.00711 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

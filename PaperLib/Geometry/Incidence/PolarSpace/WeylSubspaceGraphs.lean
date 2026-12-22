@@ -49,6 +49,11 @@ cardinality-degree conjecture under standard Lean axioms.
 - `PolarSpace.SameCardinalitySameDegreeConjecture`: Pasini's conjecture that for $0 \le i < j < n$
   no finite polar space has $(|\Delta_i|, \theta_i) = (|\Delta_j|, \theta_j)$ for any of the
   three graph families $\perp$, $\perp \cup \approx$, or $\perp_{\mathrm{max}}$.
+
+## References
+
+* Antonio Pasini, *Computations regarding certain graphs associated to finite polar spaces*,
+  arXiv:2105.12616 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,27 +102,27 @@ theorem nonempty_rankSubspace {P L : Type*} [Membership P L] {n : ℕ}
 /-- The perpendicularity graph $(\Delta_i, \perp)$ on rank-`(i + 1)` singular subspaces: distinct
 subspaces `X ≠ Y` whose points are mutually collinear (`X.1.IsPerp Y.1`). -/
 def perpGraph (P L : Type*) [Membership P L] (i : ℕ) : SimpleGraph (RankSubspace P L i) where
-  Adj X Y := X ≠ Y ∧ X.1.IsPerp Y.1
+  Adj X Y := X ≠ Y ∧ X.val.IsPerp Y.val
   symm.symm _ _ h := ⟨h.1.symm, h.2.symm⟩
   loopless.irrefl _ h := h.1 rfl
 
 /-- Adjacency characterization in `PolarSpace.perpGraph`. -/
 @[simp, grind =] theorem perpGraph_adj_iff {P L : Type*} [Membership P L] {i : ℕ}
     {X Y : RankSubspace P L i} :
-    (perpGraph P L i).Adj X Y ↔ X ≠ Y ∧ X.1.IsPerp Y.1 := by
+    (perpGraph P L i).Adj X Y ↔ X ≠ Y ∧ X.val.IsPerp Y.val := by
   rw [perpGraph]
 
 /-- The hyperplane-intersection graph $(\Delta_i, \approx)$ on rank-`(i + 1)` singular subspaces:
 distinct subspaces `X ≠ Y` with `(X.1 ⊓ Y.1).rank = i`. -/
 def approxGraph (P L : Type*) [Membership P L] (i : ℕ) : SimpleGraph (RankSubspace P L i) where
-  Adj X Y := X ≠ Y ∧ (X.1 ⊓ Y.1).rank = i
+  Adj X Y := X ≠ Y ∧ (X.val ⊓ Y.val).rank = i
   symm.symm _ _ h := ⟨h.1.symm, by rw [inf_comm]; exact h.2⟩
   loopless.irrefl _ h := h.1 rfl
 
 /-- Adjacency characterization in `PolarSpace.approxGraph`. -/
 @[simp, grind =] theorem approxGraph_adj_iff {P L : Type*} [Membership P L] {i : ℕ}
     {X Y : RankSubspace P L i} :
-    (approxGraph P L i).Adj X Y ↔ X ≠ Y ∧ (X.1 ⊓ Y.1).rank = i := by
+    (approxGraph P L i).Adj X Y ↔ X ≠ Y ∧ (X.val ⊓ Y.val).rank = i := by
   rw [approxGraph]
 
 /-- The union graph $(\Delta_i, \perp \cup \approx)$ on rank-`(i + 1)` singular subspaces. -/
@@ -159,7 +164,7 @@ theorem perpAndApproxGraph_def (P L : Type*) [Membership P L] (i : ℕ) :
 perpendicular rank-`(i + 1)` singular subspaces whose join is maximal. -/
 def perpMaxGraph (P L : Type*) [Membership P L] [IsPolarSpace P L] (i : ℕ) :
     SimpleGraph (RankSubspace P L i) where
-  Adj X Y := ∃ h : X.1.IsPerp Y.1, X ≠ Y ∧ IsMax (SingularSubspace.supOfIsPerp h)
+  Adj X Y := ∃ h : X.val.IsPerp Y.val, X ≠ Y ∧ IsMax (SingularSubspace.supOfIsPerp h)
   symm.symm _ _ := fun ⟨h, hne, hmax⟩ ↦
     ⟨h.symm, hne.symm, by simpa only [← SingularSubspace.supOfIsPerp_comm h] using hmax⟩
   loopless.irrefl _ := fun ⟨_, hne, _⟩ ↦ hne rfl
@@ -168,7 +173,7 @@ def perpMaxGraph (P L : Type*) [Membership P L] [IsPolarSpace P L] (i : ℕ) :
 @[simp, grind =] theorem perpMaxGraph_adj_iff {P L : Type*} [Membership P L]
     [IsPolarSpace P L] {i : ℕ} {X Y : RankSubspace P L i} :
     (perpMaxGraph P L i).Adj X Y ↔
-      ∃ h : X.1.IsPerp Y.1, X ≠ Y ∧ IsMax (SingularSubspace.supOfIsPerp h) := by
+      ∃ h : X.val.IsPerp Y.val, X ≠ Y ∧ IsMax (SingularSubspace.supOfIsPerp h) := by
   rw [perpMaxGraph]
 
 section GraphProperties
@@ -179,15 +184,15 @@ theorem approxGraph_zero_eq_top {P L : Type*} [Membership P L] {n : ℕ}
   ext X Y
   simp only [approxGraph_adj_iff, SimpleGraph.top_adj, and_iff_left_iff_imp]
   intro hne
-  have hle : (X.1 ⊓ Y.1).rank ≤ 1 := by
-    have := SingularSubspace.rank_mono (inf_le_left : X.1 ⊓ Y.1 ≤ X.1)
+  have hle : (X.val ⊓ Y.val).rank ≤ 1 := by
+    have := SingularSubspace.rank_mono (inf_le_left : X.val ⊓ Y.val ≤ X.val)
     omega
   by_contra hne0
-  have hrk1 : (X.1 ⊓ Y.1).rank = 1 := by omega
-  have hX : X.1 ⊓ Y.1 = X.1 :=
-    SingularSubspace.eq_of_le_of_rank_eq inf_le_left (by rw [hrk1, X.2])
-  have hY : X.1 ⊓ Y.1 = Y.1 :=
-    SingularSubspace.eq_of_le_of_rank_eq inf_le_right (by rw [hrk1, Y.2])
+  have hrk1 : (X.val ⊓ Y.val).rank = 1 := by omega
+  have hX : X.val ⊓ Y.val = X.val :=
+    SingularSubspace.eq_of_le_of_rank_eq inf_le_left (by rw [hrk1, X.property])
+  have hY : X.val ⊓ Y.val = Y.val :=
+    SingularSubspace.eq_of_le_of_rank_eq inf_le_right (by rw [hrk1, Y.property])
   exact hne (Subtype.ext (hX.symm.trans hY))
 
 /-- `perpGraph P L i` is a subgraph of `perpOrApproxGraph P L i`. -/
@@ -210,12 +215,13 @@ theorem perpGraph_rank_sub_one_eq_bot {P L : Type*} [Membership P L] {n : ℕ}
   ext X Y
   simp only [perpGraph_adj_iff, SimpleGraph.bot_adj, iff_false, not_and]
   intro hne hperp
-  have hXmax : IsMax X.1 := SingularSubspace.isMax_iff_rank_eq.mpr (by rw [X.2, hi])
-  have hset : setPerp L (X.1 : Set P) = (X.1 : Set P) := SingularSubspace.setPerp_max_eq hXmax
-  have hYX : Y.1 ≤ X.1 := fun y hy ↦ by
-    have : y ∈ setPerp L (X.1 : Set P) := fun x hx ↦ hperp x hx y hy
+  have hXmax : IsMax X.val := SingularSubspace.isMax_iff_rank_eq.mpr (by rw [X.property, hi])
+  have hset : setPerp L (X.val : Set P) = (X.val : Set P) := SingularSubspace.setPerp_max_eq hXmax
+  have hYX : Y.val ≤ X.val := fun y hy ↦ by
+    have : y ∈ setPerp L (X.val : Set P) := fun x hx ↦ hperp x hx y hy
     rwa [hset] at this
-  exact hne (Subtype.ext (SingularSubspace.eq_of_le_of_rank_eq hYX (by rw [Y.2, X.2])).symm)
+  exact hne (Subtype.ext (SingularSubspace.eq_of_le_of_rank_eq hYX
+      (by rw [Y.property, X.property])).symm)
 
 /-- When `2 * i + 2 < n` (i.e., `i < (n - 2) / 2`), `perpMaxGraph P L i` has no edges. -/
 theorem perpMaxGraph_eq_bot_of_two_mul_lt {P L : Type*} [Membership P L] {n : ℕ}
@@ -226,7 +232,7 @@ theorem perpMaxGraph_eq_bot_of_two_mul_lt {P L : Type*} [Membership P L] {n : �
   have hsup_rk : (SingularSubspace.supOfIsPerp hperp).rank = n :=
     SingularSubspace.isMax_iff_rank_eq.mp hmax
   have hgr := SingularSubspace.rank_supOfIsPerp_add_rank_inf_eq hperp
-  rw [hsup_rk, X.2, Y.2] at hgr
+  rw [hsup_rk, X.property, Y.property] at hgr
   omega
 
 /-- On submaximal singular subspaces (`i + 2 = n`), `perpMaxGraph` coincides with `perpGraph`. -/
@@ -238,18 +244,18 @@ theorem perpMaxGraph_eq_perpGraph_of_eq {P L : Type*} [Membership P L] {n : ℕ}
   rw [perpMaxGraph_adj_iff]
   refine ⟨h.2, h.1, SingularSubspace.isMax_iff_rank_eq.mpr ?_⟩
   have hle : (SingularSubspace.supOfIsPerp h.2).rank ≤ n := SingularSubspace.rank_le _
-  have hinf_le : (X.1 ⊓ Y.1).rank ≤ i + 1 := by
-    have := SingularSubspace.rank_mono (inf_le_left : X.1 ⊓ Y.1 ≤ X.1)
+  have hinf_le : (X.val ⊓ Y.val).rank ≤ i + 1 := by
+    have := SingularSubspace.rank_mono (inf_le_left : X.val ⊓ Y.val ≤ X.val)
     omega
-  have hinf_ne : (X.1 ⊓ Y.1).rank ≠ i + 1 := by
+  have hinf_ne : (X.val ⊓ Y.val).rank ≠ i + 1 := by
     intro heq
-    have hX : X.1 ⊓ Y.1 = X.1 :=
-      SingularSubspace.eq_of_le_of_rank_eq inf_le_left (by rw [heq, X.2])
-    have hY : X.1 ⊓ Y.1 = Y.1 :=
-      SingularSubspace.eq_of_le_of_rank_eq inf_le_right (by rw [heq, Y.2])
+    have hX : X.val ⊓ Y.val = X.val :=
+      SingularSubspace.eq_of_le_of_rank_eq inf_le_left (by rw [heq, X.property])
+    have hY : X.val ⊓ Y.val = Y.val :=
+      SingularSubspace.eq_of_le_of_rank_eq inf_le_right (by rw [heq, Y.property])
     exact h.1 (Subtype.ext (hX.symm.trans hY))
   have hgr := SingularSubspace.rank_supOfIsPerp_add_rank_inf_eq h.2
-  rw [X.2, Y.2] at hgr
+  rw [X.property, Y.property] at hgr
   omega
 
 /-- Two nonempty locally finite regular graphs of different degrees cannot be isomorphic. -/
@@ -275,8 +281,8 @@ section BipartiteWeylAndTwins
 def weylBipartiteGraph (P L : Type*) [Membership P L] [IsPolarSpace P L]
     (i j rk rℓ : ℕ) : SimpleGraph (RankSubspace P L i ⊕ RankSubspace P L j) where
   Adj x y := match x, y with
-    | Sum.inl I, Sum.inr J => (I.1 ⊓ J.1).rank = rk ∧ (I.1.projSubspace J.1).rank = rℓ
-    | Sum.inr J, Sum.inl I => (I.1 ⊓ J.1).rank = rk ∧ (I.1.projSubspace J.1).rank = rℓ
+    | Sum.inl I, Sum.inr J => (I.val ⊓ J.val).rank = rk ∧ (I.val.projSubspace J.val).rank = rℓ
+    | Sum.inr J, Sum.inl I => (I.val ⊓ J.val).rank = rk ∧ (I.val.projSubspace J.val).rank = rℓ
     | _, _ => False
   symm.symm x y := by
     cases x <;> cases y <;> simp
@@ -287,14 +293,14 @@ def weylBipartiteGraph (P L : Type*) [Membership P L] [IsPolarSpace P L]
 @[simp, grind =] theorem weylBipartiteGraph_adj_inl_inr {P L : Type*} [Membership P L]
     [IsPolarSpace P L] {i j rk rℓ : ℕ} (I : RankSubspace P L i) (J : RankSubspace P L j) :
     (weylBipartiteGraph P L i j rk rℓ).Adj (Sum.inl I) (Sum.inr J) ↔
-      (I.1 ⊓ J.1).rank = rk ∧ (I.1.projSubspace J.1).rank = rℓ := by
+      (I.val ⊓ J.val).rank = rk ∧ (I.val.projSubspace J.val).rank = rℓ := by
   rw [weylBipartiteGraph]
 
 /-- Right-to-left adjacency characterization in `PolarSpace.weylBipartiteGraph`. -/
 @[simp, grind =] theorem weylBipartiteGraph_adj_inr_inl {P L : Type*} [Membership P L]
     [IsPolarSpace P L] {i j rk rℓ : ℕ} (J : RankSubspace P L j) (I : RankSubspace P L i) :
     (weylBipartiteGraph P L i j rk rℓ).Adj (Sum.inr J) (Sum.inl I) ↔
-      (I.1 ⊓ J.1).rank = rk ∧ (I.1.projSubspace J.1).rank = rℓ := by
+      (I.val ⊓ J.val).rank = rk ∧ (I.val.projSubspace J.val).rank = rℓ := by
   rw [weylBipartiteGraph]
 
 /-- Left-class vertices are non-adjacent in `PolarSpace.weylBipartiteGraph`. -/
@@ -315,8 +321,8 @@ theorem weylBipartiteGraph_adj_inl_inr_comm {P L : Type*} [Membership P L] {n : 
     [IsProjectivePolarSpace P L n] {i j rk rℓ : ℕ}
     (I : RankSubspace P L i) (J : RankSubspace P L j) :
     (weylBipartiteGraph P L i j rk rℓ).Adj (Sum.inl I) (Sum.inr J) ↔
-      (J.1 ⊓ I.1).rank = rk ∧ (J.1.projSubspace I.1).rank = rℓ := by
-  rw [weylBipartiteGraph_adj_inl_inr, inf_comm, SingularSubspace.rank_projSubspace_comm I.1 J.1]
+      (J.val ⊓ I.val).rank = rk ∧ (J.val.projSubspace I.val).rank = rℓ := by
+  rw [weylBipartiteGraph_adj_inl_inr, inf_comm, SingularSubspace.rank_projSubspace_comm I.val J.val]
 
 /-- The set of vertices adjacent to every vertex of `S` in a simple graph `G`. -/
 def commonNeighborsSet {V : Type*} (G : SimpleGraph V) (S : Set V) : Set V :=

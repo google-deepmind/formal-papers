@@ -198,27 +198,30 @@ private lemma isIntRational_torusHypersurface
         (∀ i, x i ∈ finFieldUnits p (a * m)) ∧ eval x (map φ g) = 0} →
         {y : Fin (n + 1) → ResField p //
           (∀ j, y j ∈ finFieldRoots p (a * m)) ∧ ∀ f ∈ S, eval y (map φ f) = 0} := fun x ↦
-      ⟨Fin.cons (∏ i, x.1 i)⁻¹ x.1, fun j ↦ by
+      ⟨Fin.cons (∏ i, x.val i)⁻¹ x.val, fun j ↦ by
           cases j using Fin.cases with
           | zero =>
             rw [Fin.cons_zero, mem_finFieldRoots_iff ham, inv_pow, ← prod_pow]
             congr 1; exact prod_congr rfl fun i _ ↦
-              (mem_finFieldRoots_iff ham (x.1 i)).mp (finFieldUnits_subset_roots (x.2.1 i))
-          | succ i => exact finFieldUnits_subset_roots (x.2.1 i),
+              (mem_finFieldRoots_iff ham (x.val i)).mp
+                (finFieldUnits_subset_roots (x.property.1 i))
+          | succ i => exact finFieldUnits_subset_roots (x.property.1 i),
         fun f hf ↦ by
           simp only [S, mem_insert, mem_singleton] at hf
           rcases hf with rfl | rfl
-          · rw [map_rename, eval_rename]; simpa [g₁] using x.2.2
-          · have hx0 (i : Fin n) : x.1 i ≠ 0 := (mem_finFieldUnits_iff_ne_zero.mp (x.2.1 i)).1
+          · rw [map_rename, eval_rename]; simpa [g₁] using x.property.2
+          · have hx0 (i : Fin n) : x.val i ≠ 0 :=
+              (mem_finFieldUnits_iff_ne_zero.mp (x.property.1 i)).1
             simp [g₂, inv_mul_cancel₀ (prod_ne_zero_iff.mpr fun i _ ↦ hx0 i)]⟩
     refine Nat.card_congr (Equiv.ofBijective F ⟨fun _ _ h ↦
         Subtype.ext <| funext fun i ↦ congrFun (congrArg Subtype.val h) i.succ, fun y ↦ ?_⟩).symm
-    have hprod : y.1 0 * (∏ i : Fin n, y.1 i.succ) = 1 := by
-      simpa [g₂, sub_eq_zero] using y.2.2 g₂ (by simp [S])
-    refine ⟨⟨fun i ↦ y.1 i.succ, fun i ↦ mem_finFieldUnits_iff_ne_zero.mpr ⟨fun h0 ↦ by
+    have hprod : y.val 0 * (∏ i : Fin n, y.val i.succ) = 1 := by
+      simpa [g₂, sub_eq_zero] using y.property.2 g₂ (by simp [S])
+    refine ⟨⟨fun i ↦ y.val i.succ, fun i ↦ mem_finFieldUnits_iff_ne_zero.mpr ⟨fun h0 ↦ by
         rw [prod_eq_zero (mem_univ i) h0, mul_zero] at hprod; exact zero_ne_one hprod,
-      y.2.1 i.succ⟩, by
-        simpa [g₁, map_rename, eval_rename, Function.comp_def] using y.2.2 g₁ (by simp [S])⟩,
+      y.property.1 i.succ⟩, by
+        simpa [g₁, map_rename, eval_rename, Function.comp_def] using
+          y.property.2 g₁ (by simp [S])⟩,
       Subtype.ext <| funext fun j ↦ Fin.cases (inv_eq_of_mul_eq_one_left hprod) (fun _ ↦ rfl) j⟩
   obtain ⟨f, hf0, hf_map⟩ := exists_int_powerSeries_eq_hasseWeilZeta aTor
   rw [aTor.hasseWeilZeta_def, PowerSeries.seqZeta_congr fun m hm ↦
@@ -229,7 +232,7 @@ private lemma isIntRational_torusHypersurface
     norm_cast; rw [torusHypersurfaceCount_def]
     calc _ ≤ Nat.card (Fin n → finFieldRoots p (a * m)) :=
           Nat.card_le_card_of_injective
-            (fun x i ↦ ⟨x.1 i, finFieldUnits_subset_roots (x.2.1 i)⟩)
+            (fun x i ↦ ⟨x.val i, finFieldUnits_subset_roots (x.property.1 i)⟩)
             fun _ _ h ↦ Subtype.ext <| funext fun i ↦ congrArg Subtype.val (congrFun h i)
       _ = B ^ m := by
           simp only [Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_coe,
@@ -271,34 +274,35 @@ private lemma isIntRational_affineHypersurface
       (∀ j, y j ∈ finFieldUnits p (a * m)) ∧ eval y (map φ (gI I)) = 0}
     let : ∀ I : Finset (Fin n), Fintype (B I) := fun I ↦
       have : Finite (B I) := Finite.of_injective
-        (fun y : B I ↦ fun j ↦ (⟨y.1 j, y.2.1 j⟩ : finFieldUnits p (a * m)))
+        (fun y : B I ↦ fun j ↦ (⟨y.val j, y.property.1 j⟩ : finFieldUnits p (a * m)))
         fun _ _ h ↦ Subtype.ext <| funext fun j ↦ congrArg Subtype.val (congrFun h j)
       Fintype.ofFinite (B I)
     let F : (Σ I : Finset (Fin n), B I) → {x : Fin n → ResField p //
         (∀ i, x i ∈ finFieldRoots p (a * m)) ∧
         ∀ f ∈ ({g} : Finset (MvPolynomial (Fin n) k)), eval x (map φ f) = 0} := fun ⟨I, y⟩ ↦
-      ⟨extend I y.1, fun i ↦ by
+      ⟨extend I y.val, fun i ↦ by
           dsimp only [extend]; split_ifs
-          · exact finFieldUnits_subset_roots (y.2.1 _)
+          · exact finFieldUnits_subset_roots (y.property.1 _)
           · exact zero_mem_finFieldRoots (Nat.mul_pos ha hm),
-        fun f hf ↦ by rw [mem_singleton.mp hf, ← heval_gI]; exact y.2.2⟩
+        fun f hf ↦ by rw [mem_singleton.mp hf, ← heval_gI]; exact y.property.2⟩
     have hbij : Function.Bijective F := ⟨fun ⟨I₁, y₁⟩ ⟨I₂, y₂⟩ h ↦ by
-      have hval : extend I₁ y₁.1 = extend I₂ y₂.1 := congrArg Subtype.val h
-      have hsupp {I} (y : B I) (i : Fin n) : extend I y.1 i ≠ 0 ↔ i ∈ I := by
+      have hval : extend I₁ y₁.val = extend I₂ y₂.val := congrArg Subtype.val h
+      have hsupp {I} (y : B I) (i : Fin n) : extend I y.val i ≠ 0 ↔ i ∈ I := by
         simp only [extend]; split_ifs with hi
-        · exact iff_of_true (mem_finFieldUnits_iff_ne_zero.mp (y.2.1 _)).1 hi
+        · exact iff_of_true (mem_finFieldUnits_iff_ne_zero.mp (y.property.1 _)).1 hi
         · simp [hi]
       obtain rfl : I₁ = I₂ := by ext i; rw [← hsupp y₁, ← hsupp y₂, hval]
       congr 1; refine Subtype.ext <| funext fun j ↦ ?_
-      simpa [extend, ((eI I₁).symm j).2] using congrFun hval ((eI I₁).symm j).1, fun x ↦ by
-      let I := univ.filter fun i ↦ x.1 i ≠ 0
-      have hext : extend I (fun j ↦ x.1 ((eI I).symm j).1) = x.1 := by
+      simpa [extend, ((eI I₁).symm j).property] using
+        congrFun hval ((eI I₁).symm j).val, fun x ↦ by
+      let I := univ.filter fun i ↦ x.val i ≠ 0
+      have hext : extend I (fun j ↦ x.val ((eI I).symm j).val) = x.val := by
         ext i; simp only [extend, I, mem_filter, mem_univ, true_and]
         split_ifs with h; · simp
         exact (not_not.mp h).symm
       exact ⟨⟨I, ⟨_, fun j ↦ mem_finFieldUnits_iff_ne_zero.mpr
-        ⟨(mem_filter.mp ((eI I).symm j).2).2, x.2.1 _⟩,
-        by rw [heval_gI, hext]; exact x.2.2 g (mem_singleton_self g)⟩⟩, Subtype.ext hext⟩⟩
+        ⟨(mem_filter.mp ((eI I).symm j).property).2, x.property.1 _⟩,
+        by rw [heval_gI, hext]; exact x.property.2 g (mem_singleton_self g)⟩⟩, Subtype.ext hext⟩⟩
     rw [affineVanishingCount, Nat.card_congr (Equiv.ofBijective F hbij).symm,
       Nat.card_eq_fintype_card, Fintype.card_sigma]
     refine sum_congr rfl fun I _ ↦ ?_
@@ -450,7 +454,7 @@ theorem dwork_hasseWeilZeta_rational_proof
       X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
     exact ⟨U, hU, hx⟩
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ (U x : Set X))
-    (fun x ↦ (U x).2) (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxU x⟩)
+    (fun x ↦ (U x).is_open') (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxU x⟩)
   have hfinX (E : Type u) [Field E] [Finite E] [Algebra k E] : Finite (a.RationalPoint E) :=
     Set.finite_univ_iff.mp <|
       (t.finite_toSet.biUnion fun x _ ↦ (haff (hU x)).1 E).subset fun q _ ↦ by
@@ -481,7 +485,7 @@ theorem dwork_hasseWeilZeta_rational_proof
           rw [hasseWeilZeta_def, ← PowerSeries.seqZeta_zero]
           refine PowerSeries.seqZeta_congr fun m hm ↦ ?_
           let : CharP k (ringChar k) := ringChar.charP k; let : NeZero m := ⟨hm⟩
-          have : IsEmpty ((⊥ : X.Opens) : Scheme.{u}) := ⟨fun x ↦ x.2⟩
+          have : IsEmpty ((⊥ : X.Opens) : Scheme.{u}) := ⟨fun x ↦ x.property⟩
           rw [extensionPointCount_of_neZero _ m, numberOfRationalPoints_of_isEmpty]; rfl
         simpa [h0] using isIntRational_one
       · let s' := s.erase V

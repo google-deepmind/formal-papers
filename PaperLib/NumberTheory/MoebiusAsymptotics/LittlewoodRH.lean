@@ -13,7 +13,7 @@ import Mathlib.Analysis.Complex.BorelCaratheodory
 import Mathlib.Analysis.Complex.Hadamard
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # Littlewood's Equivalence Between the Riemann Hypothesis and the Mertens Bound
@@ -50,6 +50,11 @@ Every declaration in this file is proved unconditionally in Lean with standard a
 - `ArithmeticFunction.riemannHypothesis_iff_mertens_isBigO` and
   `ArithmeticFunction.riemannHypothesis_iff_norm_mertens_le`: Littlewood's asymptotic and
   explicit-constant equivalences for `RiemannHypothesis`.
+
+## References
+
+* Joel L. Schiff, *The Arithmetic Fourier Transform*, arXiv:2012.06963 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ private lemma norm_inv_le_three_div_one_add_abs {z : ℂ} (hz : 1 / 2 ≤ z.re) 
 
 private lemma exp_five_gt_129 : (129 : ℝ) ≤ Real.exp 5 := by
   have h5 : (2.7 : ℝ) ^ 5 ≤ Real.exp 5 := by
-    rw [show (5 : ℝ) = ((5 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (5 : ℝ) = ((5 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (by norm_num) (by linarith [Real.exp_one_gt_d9]) 5
   linarith [show (129 : ℝ) ≤ (2.7 : ℝ) ^ 5 by norm_num]
 

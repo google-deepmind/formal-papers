@@ -42,7 +42,7 @@ def matrixEntry {p : ℕ} [Fact p.Prime] {I J : Type*} {w : I → PosReal} {w' :
 /-- Weighted `i`-th row supremum `sup_j ‖u_{i,j}‖ * (w' i / w j)` of a continuous linear map. -/
 def rowSup {p : ℕ} [Fact p.Prime] {I J : Type*} {w : I → PosReal} {w' : J → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p J w') (i : J) : ℝ :=
-  sSup (insert 0 (Set.range fun j : I => ‖matrixEntry u i j‖ * ((w' i).1 / (w j).1)))
+  sSup (insert 0 (Set.range fun j : I => ‖matrixEntry u i j‖ * ((w' i).val / (w j).val)))
 
 /-- A continuous linear map between weighted `c₀` spaces is nuclear (completely continuous) if its
 weighted row suprema tend to `0` along the cofinite filter. -/
@@ -64,7 +64,7 @@ def nuclearTrace {p : ℕ} [Fact p.Prime] {I : Type*} {w : I → PosReal}
 /-- Principal `S × S` submatrix of an endomorphism `u` on a finite subset `S : Finset I`. -/
 def principalMatrix {p : ℕ} [Fact p.Prime] {I : Type*} {w : I → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w) (S : Finset I) : Matrix S S ℂ_[p] :=
-  fun i j => matrixEntry u i.1 j.1
+  fun i j => matrixEntry u i.val j.val
 
 end NuclearDefs
 
@@ -83,26 +83,26 @@ lemma nuclearTrace_def {I : Type*} {w : I → PosReal}
 @[simp]
 lemma principalMatrix_apply {I : Type*} {w : I → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w) (S : Finset I) (i j : S) :
-    principalMatrix u S i j = matrixEntry u i.1 j.1 := rfl
+    principalMatrix u S i j = matrixEntry u i.val j.val := rfl
 
 lemma weighted_matrixEntry_le_norm {I J : Type*} {w : I → PosReal} {w' : J → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p J w') (i : J) (j : I) :
-    ‖matrixEntry u i j‖ * ((w' i).1 / (w j).1) ≤ ‖u‖ := by
-  have h1 : ‖matrixEntry u i j‖ * (w' i).1 ≤ ‖u (WeightedC0.single (w := w) j 1)‖ :=
+    ‖matrixEntry u i j‖ * ((w' i).val / (w j).val) ≤ ‖u‖ := by
+  have h1 : ‖matrixEntry u i j‖ * (w' i).val ≤ ‖u (WeightedC0.single (w := w) j 1)‖ :=
     WeightedC0.term_le_norm _ i
   have h2 : ‖u (WeightedC0.single (w := w) j 1)‖ ≤
       ‖u‖ * ‖WeightedC0.single (w := w) j 1‖ := u.le_opNorm _
-  have h3 : ‖WeightedC0.single (p := p) (w := w) j 1‖ = (w j).1 := by
+  have h3 : ‖WeightedC0.single (p := p) (w := w) j 1‖ = (w j).val := by
     rw [WeightedC0.norm_single, norm_one, one_mul]
   rw [h3] at h2
-  have hle : ‖matrixEntry u i j‖ * (w' i).1 ≤ ‖u‖ * (w j).1 := h1.trans h2
-  rw [mul_div_assoc', div_le_iff₀ (w j).2]
+  have hle : ‖matrixEntry u i j‖ * (w' i).val ≤ ‖u‖ * (w j).val := h1.trans h2
+  rw [mul_div_assoc', div_le_iff₀ (w j).property]
   exact hle
 
 lemma bddAbove_rowSup {I J : Type*} {w : I → PosReal} {w' : J → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p J w') (i : J) :
     BddAbove (insert 0
-      (Set.range fun j : I => ‖matrixEntry u i j‖ * ((w' i).1 / (w j).1))) := by
+      (Set.range fun j : I => ‖matrixEntry u i j‖ * ((w' i).val / (w j).val))) := by
   refine ⟨‖u‖, ?_⟩
   rintro x (rfl | ⟨j, rfl⟩)
   · exact norm_nonneg u
@@ -123,12 +123,12 @@ lemma rowSup_le_norm {I J : Type*} {w : I → PosReal} {w' : J → PosReal}
 
 lemma weighted_matrixEntry_le_rowSup {I J : Type*} {w : I → PosReal} {w' : J → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p J w') (i : J) (j : I) :
-    ‖matrixEntry u i j‖ * ((w' i).1 / (w j).1) ≤ rowSup u i :=
+    ‖matrixEntry u i j‖ * ((w' i).val / (w j).val) ≤ rowSup u i :=
   le_csSup (bddAbove_rowSup u i) (Set.mem_insert_of_mem 0 ⟨j, rfl⟩)
 
 lemma rowSup_le_iff {I J : Type*} {w : I → PosReal} {w' : J → PosReal}
     {u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p J w'} {i : J} {C : ℝ} (hC : 0 ≤ C) :
-    rowSup u i ≤ C ↔ ∀ j : I, ‖matrixEntry u i j‖ * ((w' i).1 / (w j).1) ≤ C := by
+    rowSup u i ≤ C ↔ ∀ j : I, ‖matrixEntry u i j‖ * ((w' i).val / (w j).val) ≤ C := by
   constructor
   · intro h j; exact (weighted_matrixEntry_le_rowSup u i j).trans h
   · intro h
@@ -141,7 +141,7 @@ lemma norm_matrixEntry_diag_le_rowSup {I : Type*} {w : I → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w) (i : I) :
     ‖matrixEntry u i i‖ ≤ rowSup u i := by
   have h := weighted_matrixEntry_le_rowSup u i i
-  rwa [div_self (w i).2.ne', mul_one] at h
+  rwa [div_self (w i).property.ne', mul_one] at h
 
 lemma norm_matrixEntry_diag_le_norm {I : Type*} {w : I → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w) (i : I) :
@@ -190,21 +190,21 @@ lemma matrixEntry_comp {I J K : Type*} {w : I → PosReal} {w' : J → PosReal}
 
 lemma norm_apply_coord_mul_le_rowSup {I J : Type*} {w : I → PosReal} {w' : J → PosReal}
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p J w') (f : WeightedC0 p I w) (i : J) :
-    ‖u f i‖ * (w' i).1 ≤ rowSup u i * ‖f‖ := by
+    ‖u f i‖ * (w' i).val ≤ rowSup u i * ‖f‖ := by
   rw [apply_eq_tsum_matrixEntry]
-  have hbd : ‖∑' j : I, matrixEntry u i j * f j‖ ≤ rowSup u i * ‖f‖ / (w' i).1 := by
+  have hbd : ‖∑' j : I, matrixEntry u i j * f j‖ ≤ rowSup u i * ‖f‖ / (w' i).val := by
     refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
-      (div_nonneg (mul_nonneg (rowSup_nonneg u i) (norm_nonneg f)) (w' i).2.le) fun j => ?_
-    rw [norm_mul, le_div_iff₀ (w' i).2]
+      (div_nonneg (mul_nonneg (rowSup_nonneg u i) (norm_nonneg f)) (w' i).property.le) fun j => ?_
+    rw [norm_mul, le_div_iff₀ (w' i).property]
     have h1 := weighted_matrixEntry_le_rowSup u i j
     have h2 := WeightedC0.term_le_norm f j
     calc
-      ‖matrixEntry u i j‖ * ‖f j‖ * (w' i).1
-          = (‖matrixEntry u i j‖ * ((w' i).1 / (w j).1)) * (‖f j‖ * (w j).1) := by
-            field_simp [(w j).2.ne']
-      _ ≤ rowSup u i * ‖f‖ := mul_le_mul h1 h2 (mul_nonneg (norm_nonneg _) (w j).2.le)
+      ‖matrixEntry u i j‖ * ‖f j‖ * (w' i).val
+          = (‖matrixEntry u i j‖ * ((w' i).val / (w j).val)) * (‖f j‖ * (w j).val) := by
+            field_simp [(w j).property.ne']
+      _ ≤ rowSup u i * ‖f‖ := mul_le_mul h1 h2 (mul_nonneg (norm_nonneg _) (w j).property.le)
             (rowSup_nonneg u i)
-  exact (le_div_iff₀ (w' i).2).mp hbd
+  exact (le_div_iff₀ (w' i).property).mp hbd
 
 lemma norm_le_of_forall_rowSup_le {I J : Type*} {w : I → PosReal} {w' : J → PosReal}
     {u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p J w'} {C : ℝ} (hC : 0 ≤ C)
@@ -271,13 +271,13 @@ lemma rowSup_add_le {I J : Type*} {w : I → PosReal} {w' : J → PosReal}
   have hent : matrixEntry (u + v) i j = matrixEntry u i j + matrixEntry v i j := rfl
   rw [hent]
   have hna := PadicComplex.isNonarchimedean p (matrixEntry u i j) (matrixEntry v i j)
-  have hpos : 0 ≤ (w' i).1 / (w j).1 := div_nonneg (w' i).2.le (w j).2.le
+  have hpos : 0 ≤ (w' i).val / (w j).val := div_nonneg (w' i).property.le (w j).property.le
   calc
-    ‖matrixEntry u i j + matrixEntry v i j‖ * ((w' i).1 / (w j).1)
-        ≤ max ‖matrixEntry u i j‖ ‖matrixEntry v i j‖ * ((w' i).1 / (w j).1) :=
+    ‖matrixEntry u i j + matrixEntry v i j‖ * ((w' i).val / (w j).val)
+        ≤ max ‖matrixEntry u i j‖ ‖matrixEntry v i j‖ * ((w' i).val / (w j).val) :=
           mul_le_mul_of_nonneg_right hna hpos
-    _ = max (‖matrixEntry u i j‖ * ((w' i).1 / (w j).1))
-            (‖matrixEntry v i j‖ * ((w' i).1 / (w j).1)) := max_mul_of_nonneg _ _ hpos
+    _ = max (‖matrixEntry u i j‖ * ((w' i).val / (w j).val))
+            (‖matrixEntry v i j‖ * ((w' i).val / (w j).val)) := max_mul_of_nonneg _ _ hpos
     _ ≤ max (rowSup u i) (rowSup v i) :=
           max_le_max (weighted_matrixEntry_le_rowSup u i j)
             (weighted_matrixEntry_le_rowSup v i j)
@@ -314,19 +314,19 @@ lemma rowSup_comp_le_right {I J K : Type*} {w : I → PosReal} {w' : J → PosRe
     rowSup (u.comp v) i ≤ rowSup u i * ‖v‖ := by
   refine (rowSup_le_iff (mul_nonneg (rowSup_nonneg u i) (norm_nonneg v))).mpr fun k => ?_
   have h1 := norm_apply_coord_mul_le_rowSup u (v (WeightedC0.single (w := w) k 1)) i
-  have h2 : ‖v (WeightedC0.single (w := w) k 1)‖ ≤ ‖v‖ * (w k).1 := by
+  have h2 : ‖v (WeightedC0.single (w := w) k 1)‖ ≤ ‖v‖ * (w k).val := by
     calc ‖v (WeightedC0.single (w := w) k 1)‖
         ≤ ‖v‖ * ‖WeightedC0.single (p := p) (w := w) k 1‖ := v.le_opNorm _
-      _ = ‖v‖ * (w k).1 := by rw [WeightedC0.norm_single, norm_one, one_mul]
-  have hle : ‖matrixEntry (u.comp v) i k‖ * (w'' i).1 ≤ rowSup u i * (‖v‖ * (w k).1) :=
+      _ = ‖v‖ * (w k).val := by rw [WeightedC0.norm_single, norm_one, one_mul]
+  have hle : ‖matrixEntry (u.comp v) i k‖ * (w'' i).val ≤ rowSup u i * (‖v‖ * (w k).val) :=
     h1.trans (mul_le_mul_of_nonneg_left h2 (rowSup_nonneg u i))
-  rw [mul_div_assoc', div_le_iff₀ (w k).2]
+  rw [mul_div_assoc', div_le_iff₀ (w k).property]
   exact hle.trans_eq (by ring)
 
 lemma IsNuclear.of_tendsto_row_bound {I J : Type*} {w : I → PosReal} {w' : J → PosReal}
     {u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p J w'} {b : J → ℝ}
     (hb_nn : ∀ i, 0 ≤ b i)
-    (hb : ∀ i j, ‖matrixEntry u i j‖ * ((w' i).1 / (w j).1) ≤ b i)
+    (hb : ∀ i j, ‖matrixEntry u i j‖ * ((w' i).val / (w j).val) ≤ b i)
     (ht : Tendsto b cofinite (nhds 0)) : IsNuclear u :=
   squeeze_zero (rowSup_nonneg u) (fun i => (rowSup_le_iff (hb_nn i)).mpr (hb i)) ht
 
@@ -406,68 +406,68 @@ lemma IsNuclear.comp_left {I J K : Type*} {w : I → PosReal} {w' : J → PosRea
   let F : Finset J := hF_fin.toFinset
   have hS_each : ∀ j ∈ F,
       { i : K | ε / 2 ≤
-        ‖matrixEntry v i j‖ * ((w'' i).1 / (w' j).1) * (‖u‖ + 1) }.Finite := by
+        ‖matrixEntry v i j‖ * ((w'' i).val / (w' j).val) * (‖u‖ + 1) }.Finite := by
     intro j _
-    have hpos : 0 < (ε / 2) * (w' j).1 / (‖u‖ + 1) :=
-      div_pos (mul_pos (half_pos hε) (w' j).2) (by linarith [norm_nonneg u])
+    have hpos : 0 < (ε / 2) * (w' j).val / (‖u‖ + 1) :=
+      div_pos (mul_pos (half_pos hε) (w' j).property) (by linarith [norm_nonneg u])
     refine (WeightedC0.finite_ge_of_tendsto_zero (v (WeightedC0.single (w := w') j 1)) hpos).subset
       ?_
     intro i hi
     simp only [Set.mem_ofPred_eq] at hi ⊢
     rw [div_le_iff₀ (by linarith [norm_nonneg u] : 0 < ‖u‖ + 1)]
-    have hmul := mul_le_mul_of_nonneg_right hi (w' j).2.le
+    have hmul := mul_le_mul_of_nonneg_right hi (w' j).property.le
     calc
-      ε / 2 * (w' j).1 ≤
-          ‖matrixEntry v i j‖ * ((w'' i).1 / (w' j).1) * (‖u‖ + 1) * (w' j).1 := hmul
-      _ = ‖(v (WeightedC0.single (w := w') j 1)) i‖ * (w'' i).1 * (‖u‖ + 1) := by
-            rw [matrixEntry]; field_simp [(w' j).2.ne']
+      ε / 2 * (w' j).val ≤
+          ‖matrixEntry v i j‖ * ((w'' i).val / (w' j).val) * (‖u‖ + 1) * (w' j).val := hmul
+      _ = ‖(v (WeightedC0.single (w := w') j 1)) i‖ * (w'' i).val * (‖u‖ + 1) := by
+            rw [matrixEntry]; field_simp [(w' j).property.ne']
   let S : Set K := ⋃ j ∈ F,
-    { i : K | ε / 2 ≤ ‖matrixEntry v i j‖ * ((w'' i).1 / (w' j).1) * (‖u‖ + 1) }
+    { i : K | ε / 2 ≤ ‖matrixEntry v i j‖ * ((w'' i).val / (w' j).val) * (‖u‖ + 1) }
   have hS_fin : S.Finite := F.finite_toSet.biUnion hS_each
   filter_upwards [hS_fin.compl_mem_cofinite] with i hi
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (rowSup_nonneg _ i)]
   have hle : rowSup (v.comp u) i ≤ ε / 2 := by
     refine (rowSup_le_iff (half_pos hε).le).mpr fun k => ?_
-    rw [matrixEntry_comp, mul_div_assoc', div_le_iff₀ (w k).2]
+    rw [matrixEntry_comp, mul_div_assoc', div_le_iff₀ (w k).property]
     have htsum : ‖∑' j : J, matrixEntry v i j * matrixEntry u j k‖ ≤
-        (ε / 2) * (w k).1 / (w'' i).1 := by
+        (ε / 2) * (w k).val / (w'' i).val := by
       refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
-        (div_nonneg (mul_nonneg (half_pos hε).le (w k).2.le) (w'' i).2.le) fun j => ?_
-      rw [norm_mul, le_div_iff₀ (w'' i).2]
-      have hrew : ‖matrixEntry v i j‖ * ‖matrixEntry u j k‖ * (w'' i).1 =
-          (‖matrixEntry v i j‖ * ((w'' i).1 / (w' j).1)) *
-            (‖matrixEntry u j k‖ * ((w' j).1 / (w k).1)) * (w k).1 := by
-        field_simp [(w' j).2.ne', (w k).2.ne']
+        (div_nonneg (mul_nonneg (half_pos hε).le (w k).property.le) (w'' i).property.le) fun j => ?_
+      rw [norm_mul, le_div_iff₀ (w'' i).property]
+      have hrew : ‖matrixEntry v i j‖ * ‖matrixEntry u j k‖ * (w'' i).val =
+          (‖matrixEntry v i j‖ * ((w'' i).val / (w' j).val)) *
+            (‖matrixEntry u j k‖ * ((w' j).val / (w k).val)) * (w k).val := by
+        field_simp [(w' j).property.ne', (w k).property.ne']
       rw [hrew]
-      refine mul_le_mul_of_nonneg_right ?_ (w k).2.le
+      refine mul_le_mul_of_nonneg_right ?_ (w k).property.le
       by_cases hj : j ∈ F
       · have hnot : ¬ (ε / 2 ≤
-            ‖matrixEntry v i j‖ * ((w'' i).1 / (w' j).1) * (‖u‖ + 1)) := by
+            ‖matrixEntry v i j‖ * ((w'' i).val / (w' j).val) * (‖u‖ + 1)) := by
           intro hge; exact hi (Set.mem_biUnion hj hge)
         have hlt := lt_of_not_ge hnot
-        have hu1 : ‖matrixEntry u j k‖ * ((w' j).1 / (w k).1) ≤ ‖u‖ + 1 :=
+        have hu1 : ‖matrixEntry u j k‖ * ((w' j).val / (w k).val) ≤ ‖u‖ + 1 :=
           (weighted_matrixEntry_le_norm u j k).trans (by linarith)
         calc
-          (‖matrixEntry v i j‖ * ((w'' i).1 / (w' j).1)) *
-              (‖matrixEntry u j k‖ * ((w' j).1 / (w k).1))
-              ≤ (‖matrixEntry v i j‖ * ((w'' i).1 / (w' j).1)) * (‖u‖ + 1) :=
+          (‖matrixEntry v i j‖ * ((w'' i).val / (w' j).val)) *
+              (‖matrixEntry u j k‖ * ((w' j).val / (w k).val))
+              ≤ (‖matrixEntry v i j‖ * ((w'' i).val / (w' j).val)) * (‖u‖ + 1) :=
                 mul_le_mul_of_nonneg_left hu1 (mul_nonneg (norm_nonneg _)
-                  (div_nonneg (w'' i).2.le (w' j).2.le))
+                  (div_nonneg (w'' i).property.le (w' j).property.le))
           _ ≤ ε / 2 := hlt.le
       · have hlt : rowSup u j < δ :=
           lt_of_not_ge fun hge => hj (hF_fin.mem_toFinset.mpr hge)
-        have hv_le : ‖matrixEntry v i j‖ * ((w'' i).1 / (w' j).1) ≤ ‖v‖ + 1 :=
+        have hv_le : ‖matrixEntry v i j‖ * ((w'' i).val / (w' j).val) ≤ ‖v‖ + 1 :=
           (weighted_matrixEntry_le_norm v i j).trans (by linarith)
-        have hu_le : ‖matrixEntry u j k‖ * ((w' j).1 / (w k).1) ≤ δ :=
+        have hu_le : ‖matrixEntry u j k‖ * ((w' j).val / (w k).val) ≤ δ :=
           (weighted_matrixEntry_le_rowSup u j k).trans hlt.le
         calc
-          (‖matrixEntry v i j‖ * ((w'' i).1 / (w' j).1)) *
-              (‖matrixEntry u j k‖ * ((w' j).1 / (w k).1))
+          (‖matrixEntry v i j‖ * ((w'' i).val / (w' j).val)) *
+              (‖matrixEntry u j k‖ * ((w' j).val / (w k).val))
               ≤ (‖v‖ + 1) * δ :=
                 mul_le_mul hv_le hu_le (mul_nonneg (norm_nonneg _)
-                  (div_nonneg (w' j).2.le (w k).2.le)) hv1.le
+                  (div_nonneg (w' j).property.le (w k).property.le)) hv1.le
           _ = ε / 2 := by simp only [δ]; field_simp [hv1.ne']
-    exact (le_div_iff₀ (w'' i).2).mp htsum
+    exact (le_div_iff₀ (w'' i).property).mp htsum
   exact hle.trans_lt (half_lt_self hε)
 
 lemma IsNuclear.pow {I : Type*} {w : I → PosReal}
@@ -495,46 +495,48 @@ lemma IsNuclear.exists_finset_rowSup_le {I J : Type*} {w : I → PosReal} {w' : 
 /-- Weight-decay inclusion `WeightedC0 p I w₂ →L WeightedC0 p I w₁` when
 `w₁ i / w₂ i → 0`. -/
 def weightInclusionCLM {I : Type*} {w₁ w₂ : I → PosReal} {C : ℝ} (hC : 0 ≤ C)
-    (hle : ∀ i : I, (w₁ i).1 ≤ C * (w₂ i).1) :
+    (hle : ∀ i : I, (w₁ i).val ≤ C * (w₂ i).val) :
     WeightedC0 p I w₂ →L[ℂ_[p]] WeightedC0 p I w₁ :=
   let L : WeightedC0 p I w₂ →ₗ[ℂ_[p]] WeightedC0 p I w₁ :=
     { toFun := fun f =>
         { toFun := f.toFun
           tendsto_zero := by
-            have ht : Tendsto (fun i : I => C * (‖f.toFun i‖ * (w₂ i).1)) cofinite (nhds 0) := by
+            have ht : Tendsto (fun i : I => C * (‖f.toFun i‖ * (w₂ i).val)) cofinite (nhds 0) := by
               simpa only [mul_zero] using f.tendsto_zero.const_mul C
-            refine squeeze_zero (fun i => mul_nonneg (norm_nonneg _) (w₁ i).2.le) (fun i => ?_) ht
+            refine squeeze_zero (fun i => mul_nonneg (norm_nonneg _) (w₁ i).property.le)
+                (fun i => ?_) ht
             calc
-              ‖f.toFun i‖ * (w₁ i).1 ≤ ‖f.toFun i‖ * (C * (w₂ i).1) :=
+              ‖f.toFun i‖ * (w₁ i).val ≤ ‖f.toFun i‖ * (C * (w₂ i).val) :=
                 mul_le_mul_of_nonneg_left (hle i) (norm_nonneg _)
-              _ = C * (‖f.toFun i‖ * (w₂ i).1) := by ring }
+              _ = C * (‖f.toFun i‖ * (w₂ i).val) := by ring }
       map_add' := fun _ _ => WeightedC0.ext fun _ => rfl
       map_smul' := fun _ _ => WeightedC0.ext fun _ => rfl }
   L.mkContinuous C fun f =>
     (WeightedC0.norm_le_iff (mul_nonneg hC (norm_nonneg f))).mpr fun i => by
-      change ‖f i‖ * (w₁ i).1 ≤ C * ‖f‖
+      change ‖f i‖ * (w₁ i).val ≤ C * ‖f‖
       calc
-        ‖f i‖ * (w₁ i).1 ≤ ‖f i‖ * (C * (w₂ i).1) :=
+        ‖f i‖ * (w₁ i).val ≤ ‖f i‖ * (C * (w₂ i).val) :=
           mul_le_mul_of_nonneg_left (hle i) (norm_nonneg _)
-        _ = C * (‖f i‖ * (w₂ i).1) := by ring
+        _ = C * (‖f i‖ * (w₂ i).val) := by ring
         _ ≤ C * ‖f‖ := mul_le_mul_of_nonneg_left (WeightedC0.term_le_norm f i) hC
 
 @[simp]
 lemma weightInclusionCLM_apply {I : Type*} {w₁ w₂ : I → PosReal} {C : ℝ} (hC : 0 ≤ C)
-    (hle : ∀ i : I, (w₁ i).1 ≤ C * (w₂ i).1) (f : WeightedC0 p I w₂) (i : I) :
+    (hle : ∀ i : I, (w₁ i).val ≤ C * (w₂ i).val) (f : WeightedC0 p I w₂) (i : I) :
     weightInclusionCLM hC hle f i = f i := rfl
 
 lemma isNuclear_weightInclusionCLM {I : Type*} {w₁ w₂ : I → PosReal} {C : ℝ} (hC : 0 ≤ C)
-    (hle : ∀ i : I, (w₁ i).1 ≤ C * (w₂ i).1)
-    (ht : Tendsto (fun i : I => (w₁ i).1 / (w₂ i).1) cofinite (nhds 0)) :
+    (hle : ∀ i : I, (w₁ i).val ≤ C * (w₂ i).val)
+    (ht : Tendsto (fun i : I => (w₁ i).val / (w₂ i).val) cofinite (nhds 0)) :
     IsNuclear (weightInclusionCLM (p := p) hC hle) := by
-  refine IsNuclear.of_tendsto_row_bound (fun i => div_nonneg (w₁ i).2.le (w₂ i).2.le) ?_ ht
+  refine IsNuclear.of_tendsto_row_bound (fun i => div_nonneg (w₁ i).property.le
+      (w₂ i).property.le) ?_ ht
   intro i j
   rw [matrixEntry, weightInclusionCLM_apply]
   by_cases h : i = j
   · subst h; simp
   · rw [WeightedC0.single_apply_ne h, norm_zero, zero_mul]
-    exact div_nonneg (w₁ i).2.le (w₂ i).2.le
+    exact div_nonneg (w₁ i).property.le (w₂ i).property.le
 
 end NuclearBasic
 
@@ -584,7 +586,7 @@ lemma nuclearTrace_truncProj_comp {I : Type*} {w : I → PosReal} (S : Finset I)
     rw [matrixEntry_truncProj_comp, ite_eq_right hi]
   rw [tsum_eq_sum hsupp, ← Finset.sum_coe_sort S]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [matrixEntry_truncProj_comp, ite_eq_left i.2]
+  rw [matrixEntry_truncProj_comp, ite_eq_left i.property]
   rfl
 
 /-- Matrix entries of powers of `truncProj S ∘ u` agree with powers of `principalMatrix u S`
@@ -593,7 +595,7 @@ lemma matrixEntry_truncProj_comp_pow {I : Type*} [DecidableEq I] {w : I → PosR
     (u : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w) :
     ∀ k : ℕ, 1 ≤ k →
       (∀ i : I, i ∉ S → ∀ j : I, matrixEntry (((truncProj S).comp u) ^ k) i j = 0) ∧
-      (∀ (i j : S), matrixEntry (((truncProj S).comp u) ^ k) i.1 j.1 =
+      (∀ (i j : S), matrixEntry (((truncProj S).comp u) ^ k) i.val j.val =
         ((principalMatrix u S) ^ k) i j) := by
   intro k hk
   induction k with
@@ -603,7 +605,7 @@ lemma matrixEntry_truncProj_comp_pow {I : Type*} [DecidableEq I] {w : I → PosR
     | zero =>
       rw [pow_one, pow_one]
       refine ⟨fun i hi j => by rw [matrixEntry_truncProj_comp, ite_eq_right hi], fun i j => ?_⟩
-      rw [matrixEntry_truncProj_comp, ite_eq_left i.2]; rfl
+      rw [matrixEntry_truncProj_comp, ite_eq_left i.property]; rfl
     | succ m =>
       obtain ⟨hzero, hmat⟩ := ih (Nat.succ_le_succ (Nat.zero_le m))
       have hpow : ((truncProj S).comp u) ^ (m + 2) =
@@ -618,12 +620,12 @@ lemma matrixEntry_truncProj_comp_pow {I : Type*} [DecidableEq I] {w : I → PosR
         exact tsum_zero
       · rw [hpow, matrixEntry_comp, pow_succ' (principalMatrix u S), Matrix.mul_apply]
         have hsupp : ∀ r : I, r ∉ S →
-            matrixEntry ((truncProj S).comp u) i.1 r *
-              matrixEntry (((truncProj S).comp u) ^ (m + 1)) r j.1 = 0 := fun r hr => by
-          rw [hzero r hr j.1, mul_zero]
+            matrixEntry ((truncProj S).comp u) i.val r *
+              matrixEntry (((truncProj S).comp u) ^ (m + 1)) r j.val = 0 := fun r hr => by
+          rw [hzero r hr j.val, mul_zero]
         rw [tsum_eq_sum hsupp, ← Finset.sum_coe_sort S]
         refine Finset.sum_congr rfl fun r _ => ?_
-        rw [matrixEntry_truncProj_comp, ite_eq_left i.2, hmat r j]
+        rw [matrixEntry_truncProj_comp, ite_eq_left i.property, hmat r j]
         rfl
 
 lemma nuclearTrace_truncProj_comp_pow {I : Type*} [DecidableEq I] {w : I → PosReal} (S : Finset I)
@@ -652,28 +654,28 @@ private lemma summable_nuclearTrace_prod {I J : Type*} {w : I → PosReal} {w' :
   have hS_each : ∀ i ∈ F,
       { j : I | ε ≤ ‖matrixEntry u i j * matrixEntry v j i‖ }.Finite := by
     intro i _
-    have hpos : 0 < ε * (w' i).1 / (‖u‖ + 1) :=
-      div_pos (mul_pos hε (w' i).2) (by linarith [norm_nonneg u])
+    have hpos : 0 < ε * (w' i).val / (‖u‖ + 1) :=
+      div_pos (mul_pos hε (w' i).property) (by linarith [norm_nonneg u])
     refine (WeightedC0.finite_ge_of_tendsto_zero
       (v (WeightedC0.single (w := w') i 1)) hpos).subset ?_
     intro j hj
     simp only [Set.mem_ofPred_eq, norm_mul] at hj ⊢
     rw [div_le_iff₀ (by linarith [norm_nonneg u] : 0 < ‖u‖ + 1)]
-    have hrew : ‖matrixEntry u i j‖ * ‖matrixEntry v j i‖ * (w' i).1 =
-        (‖matrixEntry u i j‖ * ((w' i).1 / (w j).1)) *
-          (‖(v (WeightedC0.single (w := w') i 1)) j‖ * (w j).1) := by
+    have hrew : ‖matrixEntry u i j‖ * ‖matrixEntry v j i‖ * (w' i).val =
+        (‖matrixEntry u i j‖ * ((w' i).val / (w j).val)) *
+          (‖(v (WeightedC0.single (w := w') i 1)) j‖ * (w j).val) := by
       have hv_ent : matrixEntry v j i = (v (WeightedC0.single (w := w') i 1)) j := rfl
       rw [hv_ent]
-      field_simp [(w j).2.ne']
+      field_simp [(w j).property.ne']
     calc
-      ε * (w' i).1 ≤ ‖matrixEntry u i j‖ * ‖matrixEntry v j i‖ * (w' i).1 :=
-        mul_le_mul_of_nonneg_right hj (w' i).2.le
-      _ = (‖matrixEntry u i j‖ * ((w' i).1 / (w j).1)) *
-            (‖(v (WeightedC0.single (w := w') i 1)) j‖ * (w j).1) := hrew
-      _ ≤ (‖u‖ + 1) * (‖(v (WeightedC0.single (w := w') i 1)) j‖ * (w j).1) :=
+      ε * (w' i).val ≤ ‖matrixEntry u i j‖ * ‖matrixEntry v j i‖ * (w' i).val :=
+        mul_le_mul_of_nonneg_right hj (w' i).property.le
+      _ = (‖matrixEntry u i j‖ * ((w' i).val / (w j).val)) *
+            (‖(v (WeightedC0.single (w := w') i 1)) j‖ * (w j).val) := hrew
+      _ ≤ (‖u‖ + 1) * (‖(v (WeightedC0.single (w := w') i 1)) j‖ * (w j).val) :=
             mul_le_mul_of_nonneg_right ((weighted_matrixEntry_le_norm u i j).trans (by linarith))
-              (mul_nonneg (norm_nonneg _) (w j).2.le)
-      _ = ‖(v (WeightedC0.single (w := w') i 1)) j‖ * (w j).1 * (‖u‖ + 1) := mul_comm _ _
+              (mul_nonneg (norm_nonneg _) (w j).property.le)
+      _ = ‖(v (WeightedC0.single (w := w') i 1)) j‖ * (w j).val * (‖u‖ + 1) := mul_comm _ _
   let B : Set (J × I) := ⋃ i ∈ F,
     ({i} : Set J) ×ˢ { j : I | ε ≤ ‖matrixEntry u i j * matrixEntry v j i‖ }
   have hB_fin : B.Finite :=
@@ -685,17 +687,17 @@ private lemma summable_nuclearTrace_prod {I J : Type*} {w : I → PosReal} {w' :
   · have hlt : rowSup u q.1 < δ :=
       lt_of_not_ge fun hge => hi (hF_fin.mem_toFinset.mpr hge)
     have hrew : ‖matrixEntry u q.1 q.2 * matrixEntry v q.2 q.1‖ =
-        (‖matrixEntry u q.1 q.2‖ * ((w' q.1).1 / (w q.2).1)) *
-        (‖matrixEntry v q.2 q.1‖ * ((w q.2).1 / (w' q.1).1)) := by
-      rw [norm_mul]; field_simp [(w q.2).2.ne', (w' q.1).2.ne']
+        (‖matrixEntry u q.1 q.2‖ * ((w' q.1).val / (w q.2).val)) *
+        (‖matrixEntry v q.2 q.1‖ * ((w q.2).val / (w' q.1).val)) := by
+      rw [norm_mul]; field_simp [(w q.2).property.ne', (w' q.1).property.ne']
     rw [hrew]
     calc
-      (‖matrixEntry u q.1 q.2‖ * ((w' q.1).1 / (w q.2).1)) *
-          (‖matrixEntry v q.2 q.1‖ * ((w q.2).1 / (w' q.1).1))
+      (‖matrixEntry u q.1 q.2‖ * ((w' q.1).val / (w q.2).val)) *
+          (‖matrixEntry v q.2 q.1‖ * ((w q.2).val / (w' q.1).val))
           ≤ rowSup u q.1 * (‖v‖ + 1) :=
             mul_le_mul (weighted_matrixEntry_le_rowSup u q.1 q.2)
               ((weighted_matrixEntry_le_norm v q.2 q.1).trans (by linarith))
-              (mul_nonneg (norm_nonneg _) (div_nonneg (w q.2).2.le (w' q.1).2.le))
+              (mul_nonneg (norm_nonneg _) (div_nonneg (w q.2).property.le (w' q.1).property.le))
               (rowSup_nonneg u q.1)
       _ < δ * (‖v‖ + 1) := mul_lt_mul_of_pos_right hlt hv1
       _ = ε := div_mul_cancel₀ ε hv1.ne'

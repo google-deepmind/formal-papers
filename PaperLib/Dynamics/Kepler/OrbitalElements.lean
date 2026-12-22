@@ -34,6 +34,12 @@ coordinate frame and the three-dimensional inertial reference frame.
   orthogonality of the perifocal-to-inertial frame, exact conic radius identity, vis-viva specific
   mechanical energy $-\mu/(2a)$, specific angular momentum vector $\sqrt{\mu p}\,Q e_2$, and
   concrete non-degenerate witnesses.
+
+## References
+
+* Abhijeet, Mohamed Naveed Gul Mohamed, Aayushman Sharma, Suman Chakravorty, *Optimal Control
+  with Lyapunov Stability Guarantees for Space Applications*, arXiv:2510.08854 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 public section

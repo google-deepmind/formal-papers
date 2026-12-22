@@ -37,6 +37,12 @@ set, the Feinstein–Shannon non-asymptotic random-coding bound, Markov codebook
   `InformationTheory.operationalAvgCapacity_binarySymmetricChannel`,
   `InformationTheory.operationalMaxCapacity_binarySymmetricChannel`,
   `InformationTheory.isAchievableMaxRate_binarySymmetricChannel_quarter`.
+
+## References
+
+* Holger Boche, Rafael F. Schaefer, H. Vincent Poor, *Algorithmic Computability and
+  Approximability of Capacity-Achieving Input Distributions*, arXiv:2202.12617 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,12 +146,12 @@ private lemma piSplit_toReal {ι α : Type*} [Fintype ι] [DecidableEq ι] (μ :
   have hi : eqv (a, rest) i = a := by simp [eqv]
   rw [hi]; congr 1; rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
   let esub : ↥(Finset.univ.erase i) ≃ {k : ι // k ≠ i} :=
-    { toFun := fun k ↦ ⟨k.1, (Finset.mem_erase.mp k.2).1⟩
-      invFun := fun k ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩⟩
+    { toFun := fun k ↦ ⟨k.val, (Finset.mem_erase.mp k.property).1⟩
+      invFun := fun k ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [← esub.symm.prod_comp]; refine Finset.prod_congr rfl fun k _ ↦ ?_
-  have hk : eqv (a, rest) k.1 = rest k := by simp [eqv, k.2]
-  change (μ (eqv (a, rest) k.1)).toReal = (μ (rest k)).toReal; rw [hk]
+  have hk : eqv (a, rest) k.val = rest k := by simp [eqv, k.property]
+  change (μ (eqv (a, rest) k.val)).toReal = (μ (rest k)).toReal; rw [hk]
 
 private lemma sum_pi_eval_mul {α : Type*} [Fintype α] (n : ℕ) (μ : PMF α) (g : α → ℝ) (i : Fin n) :
     (∑ w : Fin n → α, (PMF.pi (fun _ : Fin n ↦ μ) w).toReal * g (w i)) =
@@ -574,14 +580,14 @@ theorem exists_expurgated_code_maxBlockError_le (W : DiscreteChannel X Y) (n : �
     nlinarith [avgBlockError_nonneg W C h2M_pos, (show (M : ℝ) ≤ B.card by exact_mod_cast hB_gt.le)]
   obtain ⟨S, hSG, hScard⟩ := Finset.exists_subset_card_eq hG_card
   let e : Fin M ≃ ↥S := (S.equivFinOfCardEq hScard).symm
-  let ι : Fin M → Fin (2 * M) := fun k ↦ (e k).1
+  let ι : Fin M → Fin (2 * M) := fun k ↦ (e k).val
   have hι_inj : Function.Injective ι := fun k₁ k₂ h ↦ e.injective (Subtype.ext h)
   let C' : ChannelBlockCode X Y n M :=
     { encoder := fun k ↦ C.encoder (ι k)
       decoder := fun y ↦ if h : ∃ k : Fin M, ι k = C.decoder y then h.choose else ⟨0, hM_pos⟩ }
   refine ⟨C', (maxBlockError_le_iff W C' hM_pos).mpr fun k ↦ ?_⟩
   refine (?_ : codeWordError W C' k ≤ codeWordError W C (ι k)).trans
-    ((Finset.mem_filter.mp (hSG (e k).2)).2)
+    ((Finset.mem_filter.mp (hSG (e k).property)).2)
   rw [codeWordError_def, codeWordError_def]; refine Finset.sum_le_sum fun y _ ↦ ?_
   split_ifs with h1 h2
   · rfl

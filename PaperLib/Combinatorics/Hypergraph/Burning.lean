@@ -44,6 +44,11 @@ edgeless hypergraphs, and concrete `[Nontrivial]` separation witnesses.
   `Hypergraph.trivialOn_lazyBurningNumber`,
   `Hypergraph.exists_lazyBurningNumber_eq_one_fin_four`,
   `Hypergraph.exists_singleton_edge_lazyBurning_fin_two`.
+
+## References
+
+* Aida Abiad, Pax Mallee, *Propagation processes on (hyper)graphs: where zero forcing and
+  burning meet*, arXiv:2602.13149 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -502,7 +507,7 @@ private lemma exists_isBurningSeq_extend {H : Hypergraph V} (hV : V(H).Finite) :
     by_cases hemp : (V(H) \ H.burnRoundSet x k) = ∅
     · refine ⟨k, Nat.le_add_right k m, x, hx, ?_⟩
       exact Set.sdiff_eq_empty.mp hemp
-    · obtain ⟨v, hvV, hvn⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨v, hvV, hvn⟩ := Set.ne_empty_iff_nonempty.mp hemp
       let x' : Fin (k + 1) → V := fun i ↦ if h : i.val < k then x ⟨i.val, h⟩ else v
       have hprefix : ∀ t ≤ k, H.burnRoundSet x' t = H.burnRoundSet x t := by
         intro t ht
@@ -651,9 +656,10 @@ theorem zeroForcingStep_leviLift (H : Hypergraph V) (B : Set V) :
             ((SimpleGraph.zeroForces_iff H.leviGraph (H.leviLift B) _ _).mp hu).2.2.1
         · obtain ⟨-, -, hadj, huniq⟩ :=
             (SimpleGraph.zeroForces_iff H.leviGraph (H.leviLift B) _ _).mp hu
-          refine Or.inr ⟨(e : Set V), e.2, H.leviGraph_adj_inr_inl.mp hadj, fun z ⟨hz, hzv⟩ ↦ ?_⟩
+          refine Or.inr ⟨(e : Set V), e.property, H.leviGraph_adj_inr_inl.mp hadj, fun z ⟨hz, hzv⟩
+              ↦ ?_⟩
           by_contra hzB
-          have hzV : z ∈ V(H) := H.mem_vertexSet_of_mem_edgeSet e.2 hz
+          have hzV : z ∈ V(H) := H.mem_vertexSet_of_mem_edgeSet e.property hz
           have hzw := huniq (Sum.inl ⟨z, hzV⟩) (H.leviGraph_adj_inr_inl.mpr hz) (by simpa)
           exact hzv (congrArg Subtype.val (Sum.inl.inj hzw))
     · rintro (hvB | ⟨e, he, hve, heB⟩)
@@ -695,7 +701,7 @@ theorem isZeroForcingSet_leviLift_iff (H : Hypergraph V) (B : Set V) :
     exact mem_lazyBurnClosure.mpr ⟨n, hn⟩
   · intro h x
     rcases x with v | e
-    · obtain ⟨n, hn⟩ := mem_lazyBurnClosure.mp (h v.2)
+    · obtain ⟨n, hn⟩ := mem_lazyBurnClosure.mp (h v.property)
       refine (SimpleGraph.mem_zeroForcingClosure H.leviGraph (H.leviLift B) (Sum.inl v)).mpr
         ⟨n, ?_⟩
       rw [zeroForcingStep_iterate_leviLift, mem_leviLift_inl]
@@ -940,21 +946,19 @@ theorem IsConnected.isLazyBurningSet_singleton_of_isUniform_two {H : Hypergraph 
     | refl => exact H.subset_lazyBurnClosure {u₀} (Set.mem_singleton u₀)
     | @tail x y _ hadj ih =>
       obtain ⟨n, hn⟩ := mem_lazyBurnClosure.mp ih
-      obtain ⟨e, he, hxe, hye⟩ := hadj
-      by_cases hyx : y = x
-      · exact mem_lazyBurnClosure.mpr ⟨n, hyx ▸ hn⟩
-      · have hef : e.Finite := hu.finite_of_mem he
-        have he2 : e.ncard = 2 := hu.ncard_eq he
-        have hpair : ({x, y} : Set V) ⊆ e := Set.pair_subset hxe hye
-        have hpair_card : ({x, y} : Set V).ncard = 2 := Set.ncard_pair (Ne.symm hyx)
-        have heq : {x, y} = e := Set.eq_of_subset_of_ncard_le hpair (by omega) hef
-        refine mem_lazyBurnClosure.mpr ⟨n + 1, ?_⟩
-        rw [Function.iterate_succ_apply']
-        refine mem_lazyBurnStep.mpr (Or.inr ⟨e, he, hye, fun z hz ↦ ?_⟩)
-        have hz_pair : z ∈ ({x, y} : Set V) := heq ▸ hz.1
-        rcases hz_pair with rfl | rfl
-        · exact hn
-        · exact absurd rfl hz.2
+      obtain ⟨hxy, e, he, hxe, hye⟩ := hadj
+      have hef : e.Finite := hu.finite_of_mem he
+      have he2 : e.ncard = 2 := hu.ncard_eq he
+      have hpair : ({x, y} : Set V) ⊆ e := Set.pair_subset hxe hye
+      have hpair_card : ({x, y} : Set V).ncard = 2 := Set.ncard_pair hxy
+      have heq : {x, y} = e := Set.eq_of_subset_of_ncard_le hpair (by omega) hef
+      refine mem_lazyBurnClosure.mpr ⟨n + 1, ?_⟩
+      rw [Function.iterate_succ_apply']
+      refine mem_lazyBurnStep.mpr (Or.inr ⟨e, he, hye, fun z hz ↦ ?_⟩)
+      have hz_pair : z ∈ ({x, y} : Set V) := heq ▸ hz.1
+      rcases hz_pair with rfl | rfl
+      · exact hn
+      · exact absurd rfl hz.2
   exact key hreach.2.2
 
 /-- Every connected `2`-uniform hypergraph with finite vertex set has lazy burning number `1`. -/

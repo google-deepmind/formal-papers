@@ -38,6 +38,11 @@ compactly supported cutoffs (`exists_mem_complexWkp0Submodule_toLp_ae_eq_mul`,
   `HigherOrderElliptic.weakMultiDeriv_cutoff_split_ae_eq`.
 * `HigherOrderElliptic.localWeakMultiDeriv`, `HigherOrderElliptic.localWeakMultiDeriv_ae_eq`,
   `HigherOrderElliptic.localWeakMultiDeriv_contDiff_compat`.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -962,14 +967,14 @@ theorem weakMultiDeriv_cutoff_ae_eq {η : EuclideanSpace ℝ (Fin N) → ℝ}
   have hre := weakMultiDerivWkpL_cutoff_ae_eq hη hv_re α hα
   have him := weakMultiDerivWkpL_cutoff_ae_eq hη hv_im α hα
   have hall : ∀ᵐ x ∂μ.restrict Ω, ∀ β : ↑(MultiIndex.iicFinset α),
-      ∀ hβ : MultiIndex.degree β.1 ≤ k,
-        (weakMultiDeriv β.1 hβ u : EuclideanSpace ℝ (Fin N) → ℂ) x =
-          (Wkp.value (k - MultiIndex.degree β.1) (weakMultiDerivWkpL β.1 hβ u.re) x : ℂ) +
-            Complex.I * (Wkp.value (k - MultiIndex.degree β.1)
-              (weakMultiDerivWkpL β.1 hβ u.im) x : ℂ) := by
+      ∀ hβ : MultiIndex.degree β.val ≤ k,
+        (weakMultiDeriv β.val hβ u : EuclideanSpace ℝ (Fin N) → ℂ) x =
+          (Wkp.value (k - MultiIndex.degree β.val) (weakMultiDerivWkpL β.val hβ u.re) x : ℂ) +
+            Complex.I * (Wkp.value (k - MultiIndex.degree β.val)
+              (weakMultiDerivWkpL β.val hβ u.im) x : ℂ) := by
     refine ae_all_iff.2 fun β ↦ ?_
-    by_cases hβ : MultiIndex.degree β.1 ≤ k
-    · filter_upwards [ComplexWkp.toLp_ae_eq (weakMultiDerivL β.1 hβ u)] with x hx _
+    by_cases hβ : MultiIndex.degree β.val ≤ k
+    · filter_upwards [ComplexWkp.toLp_ae_eq (weakMultiDerivL β.val hβ u)] with x hx _
       simpa [weakMultiDeriv] using hx
     · exact Eventually.of_forall fun x hβ' ↦ absurd hβ' hβ
   filter_upwards [ComplexWkp.toLp_ae_eq (weakMultiDerivL α hα v), hre, him, hall]
@@ -1016,7 +1021,7 @@ private lemma exists_localWeakMultiDeriv_data {k : ℕ}
   classical
   by_cases hne : (Ω : Set (EuclideanSpace ℝ (Fin N))).Nonempty
   · let Cov := {V : Opens (EuclideanSpace ℝ (Fin N)) // IsCompactlyContained V Ω}
-    have hcov : (Ω : Set (EuclideanSpace ℝ (Fin N))) = ⋃ V : Cov, (V.1 : Set _) := by
+    have hcov : (Ω : Set (EuclideanSpace ℝ (Fin N))) = ⋃ V : Cov, (V.val : Set _) := by
       ext x; refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
       · obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Ω.isOpen x hx
         have hcb : Metric.closedBall x (r / 2) ⊆ Ω :=
@@ -1024,9 +1029,9 @@ private lemma exists_localWeakMultiDeriv_data {k : ℕ}
         exact Set.mem_iUnion.2 ⟨⟨⟨Metric.ball x (r / 2), Metric.isOpen_ball⟩,
           isCompactlyContained_ball hcb⟩, Metric.mem_ball_self (half_pos hr)⟩
       · obtain ⟨V, hxV⟩ := Set.mem_iUnion.1 hx
-        exact V.2.le hxV
+        exact V.property.le hxV
     obtain ⟨T, hTc, hTu⟩ := TopologicalSpace.isOpen_iUnion_countable
-      (fun V : Cov ↦ (V.1 : Set (EuclideanSpace ℝ (Fin N)))) (fun V ↦ V.1.isOpen)
+      (fun V : Cov ↦ (V.val : Set (EuclideanSpace ℝ (Fin N)))) (fun V ↦ V.val.isOpen)
     have hTne : T.Nonempty := by
       obtain ⟨x, hx⟩ := hne
       rw [hcov, ← hTu] at hx
@@ -1035,71 +1040,72 @@ private lemma exists_localWeakMultiDeriv_data {k : ℕ}
     have : Nonempty T := ⟨⟨hTne.some, hTne.some_mem⟩⟩
     have : Countable T := hTc.to_subtype
     obtain ⟨seq, hseq⟩ := exists_surjective_nat T
-    let V : ℕ → Cov := fun n ↦ (seq n).1
-    let w : ∀ n : ℕ, ComplexWkp volume (V n).1 p k := fun n ↦ (hu (V n).1 (V n).2).choose
-    have hw : ∀ n : ℕ, (ComplexWkp.toLp (w n) : _ → ℂ) =ᵐ[volume.restrict (V n).1] u :=
-      fun n ↦ (hu (V n).1 (V n).2).choose_spec
+    let V : ℕ → Cov := fun n ↦ (seq n).val
+    let w : ∀ n : ℕ, ComplexWkp volume (V n).val p k := fun n ↦ (hu (V n).val (V n).property).choose
+    have hw : ∀ n : ℕ, (ComplexWkp.toLp (w n) : _ → ℂ) =ᵐ[volume.restrict (V n).val] u :=
+      fun n ↦ (hu (V n).val (V n).property).choose_spec
     let a : ℕ → EuclideanSpace ℝ (Fin N) → ℂ := fun n ↦ weakMultiDeriv α hα (w n)
-    have hcompat : ∀ m n : ℕ, a m =ᵐ[volume.restrict ((V m).1 ∩ (V n).1 : Set _)] a n := by
+    have hcompat : ∀ m n : ℕ, a m =ᵐ[volume.restrict ((V m).val ∩ (V n).val : Set _)] a n := by
       intro m n
-      have hWm : ComplexWkp.restrictL (inf_le_left : (V m).1 ⊓ (V n).1 ≤ (V m).1) k (w m) =
-          ComplexWkp.restrictL (inf_le_right : (V m).1 ⊓ (V n).1 ≤ (V n).1) k (w n) := by
+      have hWm : ComplexWkp.restrictL (inf_le_left : (V m).val ⊓ (V n).val ≤ (V m).val) k (w m) =
+          ComplexWkp.restrictL (inf_le_right : (V m).val ⊓ (V n).val ≤ (V n).val) k (w n) := by
         apply ComplexWkp.toLp_injective
         apply Lp.ext
-        exact ((ComplexWkp.toLp_restrictL_ae (inf_le_left : (V m).1 ⊓ (V n).1 ≤ (V m).1) k
+        exact ((ComplexWkp.toLp_restrictL_ae (inf_le_left : (V m).val ⊓ (V n).val ≤ (V m).val) k
             (w m)).trans
           (ae_restrict_of_ae_restrict_of_subset
-            (SetLike.coe_subset_coe.2 (inf_le_left : (V m).1 ⊓ (V n).1 ≤ (V m).1)) (hw m))).trans
-          (((ComplexWkp.toLp_restrictL_ae (inf_le_right : (V m).1 ⊓ (V n).1 ≤ (V n).1) k
+            (SetLike.coe_subset_coe.2 (inf_le_left : (V m).val ⊓ (V n).val ≤
+                (V m).val)) (hw m))).trans
+          (((ComplexWkp.toLp_restrictL_ae (inf_le_right : (V m).val ⊓ (V n).val ≤ (V n).val) k
               (w n)).trans
             (ae_restrict_of_ae_restrict_of_subset
-              (SetLike.coe_subset_coe.2 (inf_le_right : (V m).1 ⊓ (V n).1 ≤ (V n).1))
+              (SetLike.coe_subset_coe.2 (inf_le_right : (V m).val ⊓ (V n).val ≤ (V n).val))
               (hw n))).symm)
-      have h1 := weakMultiDeriv_restrictL (U := (V m).1 ⊓ (V n).1) inf_le_left α hα (w m)
-      have h2 := weakMultiDeriv_restrictL (U := (V m).1 ⊓ (V n).1) inf_le_right α hα (w n)
+      have h1 := weakMultiDeriv_restrictL (U := (V m).val ⊓ (V n).val) inf_le_left α hα (w m)
+      have h2 := weakMultiDeriv_restrictL (U := (V m).val ⊓ (V n).val) inf_le_right α hα (w n)
       rw [hWm] at h1
       exact h1.symm.trans h2
     obtain ⟨g, hg⟩ := TauCeti.exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter
-      (fun n ↦ (V n).1.isOpen.measurableSet) hcompat
+      (fun n ↦ (V n).val.isOpen.measurableSet) hcompat
     refine ⟨g, fun U hU wU hwU ↦ ?_⟩
     have hUcov : (U : Set (EuclideanSpace ℝ (Fin N))) ⊆
-        ⋃ n : ℕ, ((V n).1 : Set (EuclideanSpace ℝ (Fin N))) := by
+        ⋃ n : ℕ, ((V n).val : Set (EuclideanSpace ℝ (Fin N))) := by
       intro x hx
       have hxΩ : x ∈ (Ω : Set _) := hU.le hx
       rw [hcov, ← hTu] at hxΩ
       obtain ⟨s, hsT, hxs⟩ := Set.mem_iUnion₂.1 hxΩ
       obtain ⟨n, hn⟩ := hseq ⟨s, hsT⟩
       refine Set.mem_iUnion.2 ⟨n, ?_⟩
-      change x ∈ ((seq n).1.1 : Set (EuclideanSpace ℝ (Fin N)))
+      change x ∈ ((seq n).val.val : Set (EuclideanSpace ℝ (Fin N)))
       rw [congrArg Subtype.val hn]
       exact hxs
-    refine TauCeti.ae_restrict_of_subset_iUnion_isOpen (fun n ↦ (U ⊓ (V n).1).isOpen)
+    refine TauCeti.ae_restrict_of_subset_iUnion_isOpen (fun n ↦ (U ⊓ (V n).val).isOpen)
       (fun x hx ↦ let ⟨n, hn⟩ := Set.mem_iUnion.1 (hUcov hx); Set.mem_iUnion.2 ⟨n, hx, hn⟩)
       fun n ↦ ?_
-    have heq_w : ComplexWkp.restrictL (inf_le_left : U ⊓ (V n).1 ≤ U) k wU =
-        ComplexWkp.restrictL (inf_le_right : U ⊓ (V n).1 ≤ (V n).1) k (w n) := by
+    have heq_w : ComplexWkp.restrictL (inf_le_left : U ⊓ (V n).val ≤ U) k wU =
+        ComplexWkp.restrictL (inf_le_right : U ⊓ (V n).val ≤ (V n).val) k (w n) := by
       apply ComplexWkp.toLp_injective
       apply Lp.ext
-      exact ((ComplexWkp.toLp_restrictL_ae (inf_le_left : U ⊓ (V n).1 ≤ U) k wU).trans
+      exact ((ComplexWkp.toLp_restrictL_ae (inf_le_left : U ⊓ (V n).val ≤ U) k wU).trans
         (ae_restrict_of_ae_restrict_of_subset
-          (SetLike.coe_subset_coe.2 (inf_le_left : U ⊓ (V n).1 ≤ U)) hwU)).trans
-        (((ComplexWkp.toLp_restrictL_ae (inf_le_right : U ⊓ (V n).1 ≤ (V n).1) k (w n)).trans
+          (SetLike.coe_subset_coe.2 (inf_le_left : U ⊓ (V n).val ≤ U)) hwU)).trans
+        (((ComplexWkp.toLp_restrictL_ae (inf_le_right : U ⊓ (V n).val ≤ (V n).val) k (w n)).trans
           (ae_restrict_of_ae_restrict_of_subset
-            (SetLike.coe_subset_coe.2 (inf_le_right : U ⊓ (V n).1 ≤ (V n).1)) (hw n))).symm)
-    have h1 := weakMultiDeriv_restrictL (U := U ⊓ (V n).1)
-      (inf_le_left : U ⊓ (V n).1 ≤ U) α hα wU
-    have h2 := weakMultiDeriv_restrictL (U := U ⊓ (V n).1)
-      (inf_le_right : U ⊓ (V n).1 ≤ (V n).1) α hα (w n)
+            (SetLike.coe_subset_coe.2 (inf_le_right : U ⊓ (V n).val ≤ (V n).val)) (hw n))).symm)
+    have h1 := weakMultiDeriv_restrictL (U := U ⊓ (V n).val)
+      (inf_le_left : U ⊓ (V n).val ≤ U) α hα wU
+    have h2 := weakMultiDeriv_restrictL (U := U ⊓ (V n).val)
+      (inf_le_right : U ⊓ (V n).val ≤ (V n).val) α hα (w n)
     rw [heq_w] at h1
     have hgV : g =ᵐ[volume.restrict
-        ((U : Set (EuclideanSpace ℝ (Fin N))) ∩ ((V n).1 : Set (EuclideanSpace ℝ (Fin N))))]
+        ((U : Set (EuclideanSpace ℝ (Fin N))) ∩ ((V n).val : Set (EuclideanSpace ℝ (Fin N))))]
         a n :=
       ae_restrict_of_ae_restrict_of_subset
         (Set.inter_subset_right :
-          (U : Set (EuclideanSpace ℝ (Fin N))) ∩ ((V n).1 : Set (EuclideanSpace ℝ (Fin N))) ⊆
-            ((V n).1 : Set (EuclideanSpace ℝ (Fin N)))) (hg n)
+          (U : Set (EuclideanSpace ℝ (Fin N))) ∩ ((V n).val : Set (EuclideanSpace ℝ (Fin N))) ⊆
+            ((V n).val : Set (EuclideanSpace ℝ (Fin N)))) (hg n)
     have h12 : a n =ᵐ[volume.restrict
-        ((U : Set (EuclideanSpace ℝ (Fin N))) ∩ ((V n).1 : Set (EuclideanSpace ℝ (Fin N))))]
+        ((U : Set (EuclideanSpace ℝ (Fin N))) ∩ ((V n).val : Set (EuclideanSpace ℝ (Fin N))))]
         weakMultiDeriv α hα wU :=
       ae_restrict_of_ae_restrict_of_subset (by rw [Opens.coe_inf]) (h2.symm.trans h1)
     rw [Opens.coe_inf]
@@ -1133,20 +1139,21 @@ theorem localWeakMultiDeriv_contDiff_compat (α : MultiIndex N) {k : ℕ}
     (huf : u =ᵐ[volume.restrict (Ω : Set _)] f) :
     localWeakMultiDeriv α hα hu =ᵐ[volume.restrict (Ω : Set _)] coordMultiDeriv α f := by
   have hcov : (Ω : Set (EuclideanSpace ℝ (Fin N))) =
-      ⋃ V : {V : Opens (EuclideanSpace ℝ (Fin N)) // IsCompactlyContained V Ω}, (V.1 : Set _) := by
+      ⋃ V : {V : Opens (EuclideanSpace ℝ (Fin N)) // IsCompactlyContained V Ω},
+          (V.val : Set _) := by
     ext x; refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
     · obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Ω.isOpen x hx
       exact Set.mem_iUnion.2 ⟨⟨⟨Metric.ball x (r / 2), Metric.isOpen_ball⟩,
         isCompactlyContained_ball ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hball)⟩,
         Metric.mem_ball_self (half_pos hr)⟩
     · obtain ⟨V, hxV⟩ := Set.mem_iUnion.1 hx
-      exact V.2.le hxV
-  refine TauCeti.ae_restrict_of_subset_iUnion_isOpen (fun V ↦ V.1.isOpen) hcov.subset fun V ↦ ?_
-  obtain ⟨w, hw⟩ := hu V.1 V.2
-  have hw_f : (ComplexWkp.toLp w : _ → ℂ) =ᵐ[volume.restrict V.1] f :=
-    hw.trans (ae_restrict_of_ae_restrict_of_subset V.2.le huf)
-  exact (localWeakMultiDeriv_ae_eq α hα hu V.2 w hw).trans
-    (weakMultiDeriv_contDiff_compat α hα w (hf.mono V.2.le) hw_f)
+      exact V.property.le hxV
+  refine TauCeti.ae_restrict_of_subset_iUnion_isOpen (fun V ↦ V.val.isOpen) hcov.subset fun V ↦ ?_
+  obtain ⟨w, hw⟩ := hu V.val V.property
+  have hw_f : (ComplexWkp.toLp w : _ → ℂ) =ᵐ[volume.restrict V.val] f :=
+    hw.trans (ae_restrict_of_ae_restrict_of_subset V.property.le huf)
+  exact (localWeakMultiDeriv_ae_eq α hα hu V.property w hw).trans
+    (weakMultiDeriv_contDiff_compat α hα w (hf.mono V.property.le) hw_f)
 
 end WeakMultiDeriv
 

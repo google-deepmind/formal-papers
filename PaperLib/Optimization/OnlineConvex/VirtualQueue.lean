@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Optimization.FirstOrder.BregmanIteration
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Topology.MetricSpace.Lipschitz
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -50,6 +51,12 @@ inner product spaces `E`:
 - `Optimization.vqbStep_one_step_inner_le`, `Optimization.vqbStep_one_step_feasible_le`.
 - `Optimization.vqbStep_finTwo_witness`, `Optimization.exists_nonunique_min_without_prox`,
   `Optimization.exists_not_vqbStep_one_step_of_infeasible`.
+
+## References
+
+* Ning Qi, Kaidi Huang, Zhiyuan Fan, Bolun Xu, *Long-Term Energy Management for Microgrid with
+  Hybrid Hydrogen-Battery Energy Storage: A Prediction-Free Coordinated Optimization Framework*,
+  arXiv:2407.21698 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

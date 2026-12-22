@@ -160,7 +160,7 @@ private lemma summable_exp_I_mul_div_pow {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) :
 private lemma exp_I_mul_pow_re_im (θ : ℝ) (m : ℕ) :
     (Complex.exp (Complex.I * θ) ^ m).re = Real.cos (m * θ) ∧
       (Complex.exp (Complex.I * θ) ^ m).im = Real.sin (m * θ) := by
-  rw [← Complex.exp_nat_mul,
+  rw [← Complex.exp_natCast_mul,
     show (m : ℂ) * (Complex.I * (θ : ℂ)) = (((m : ℝ) * θ : ℝ) : ℂ) * Complex.I by push_cast; ring,
     Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
   exact ⟨rfl, rfl⟩
@@ -208,18 +208,18 @@ end MultipleClausenGlaisher
 section OneDimensionalEvaluations
 
 private def nonzeroIntEquivSumNat : {m : ℤ // m ≠ 0} ≃ ℕ ⊕ ℕ where
-  toFun m := if 0 < m.1 then Sum.inl (m.1.toNat - 1) else Sum.inr ((-m.1).toNat - 1)
+  toFun m := if 0 < m.val then Sum.inl (m.val.toNat - 1) else Sum.inr ((-m.val).toNat - 1)
   invFun
     | Sum.inl k => ⟨(k + 1 : ℕ), by omega⟩
     | Sum.inr k => ⟨-((k + 1 : ℕ) : ℤ), by omega⟩
   left_inv m := by
     dsimp only; split_ifs with h
     · refine Subtype.ext ?_
-      change ((m.1.toNat - 1 + 1 : ℕ) : ℤ) = m.1
+      change ((m.val.toNat - 1 + 1 : ℕ) : ℤ) = m.val
       omega
-    · have hlt : m.1 < 0 := lt_of_le_of_ne (not_lt.mp h) m.2
+    · have hlt : m.val < 0 := lt_of_le_of_ne (not_lt.mp h) m.property
       refine Subtype.ext ?_
-      change -((((-m.1).toNat - 1 + 1 : ℕ)) : ℤ) = m.1
+      change -((((-m.val).toNat - 1 + 1 : ℕ)) : ℤ) = m.val
       omega
   right_inv
     | Sum.inl k => by simp
@@ -241,7 +241,7 @@ private lemma bilateral_exp_div_pow_eq {n : ℕ} (hn : 2 ≤ n) (x : ℝ) :
   have hg_inl : g ∘ Sum.inl = fun k : ℕ ↦
       Complex.exp (Complex.I * ((2 * π * x : ℝ) : ℂ)) ^ (k + 1) / ((k + 1 : ℂ) ^ n) := by
     ext k; dsimp only [g, term, Function.comp_apply]
-    rw [hsymm_inl k, ← Complex.exp_nat_mul]
+    rw [hsymm_inl k, ← Complex.exp_natCast_mul]
     congr 1; · congr 1; push_cast; ring
     · push_cast; rfl
   have hg_inr : g ∘ Sum.inr = fun k : ℕ ↦
@@ -250,7 +250,7 @@ private lemma bilateral_exp_div_pow_eq {n : ℕ} (hn : 2 ≤ n) (x : ℝ) :
           (Complex.exp (Complex.I * ((2 * π * x : ℝ) : ℂ)) ^ (k + 1) / ((k + 1 : ℂ) ^ n)) := by
     ext k; dsimp only [g, term, Function.comp_apply]
     rw [hsymm_inr k, map_div₀, map_pow, ← Complex.exp_conj, map_mul, Complex.conj_I,
-      Complex.conj_ofReal, ← Complex.exp_nat_mul, map_pow, map_add, map_natCast, map_one,
+      Complex.conj_ofReal, ← Complex.exp_natCast_mul, map_pow, map_add, map_natCast, map_one,
       Int.cast_neg, Int.cast_natCast]
     have hpow_neg : (-((k + 1 : ℕ) : ℂ)) ^ n = (-1 : ℂ) ^ n * ((k + 1 : ℂ) ^ n) := by
       rw [neg_eq_neg_one_mul, mul_pow]; push_cast; rfl

@@ -4,6 +4,7 @@ public import PaperLib.Algebra.Order.LeftOrderable
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Algebra.Colimit.DirectLimit
 
+import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.Ultrafilter.Defs
 import Mathlib.Tactic.Group
@@ -55,6 +56,8 @@ witnesses including the Klein bottle group, dyadic direct limits, and `ℤˣ`.
   doi:10.1307/mmj/1028998233.
 - R. G. Burns and V. W. D. Hale, *A Note on Group Rings of Certain Torsion-Free Groups*,
   Canadian Mathematical Bulletin 15 (1972), no. 3, 441–445, doi:10.4153/cmb-1972-080-3.
+* Azer Akhmedov, Cody Martin, *Examples of left-orderable and non-left-orderable HNN
+  extensions*, arXiv:2301.00052 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,8 +101,8 @@ theorem isLeftOrderable_iff_forall_fin_subsemigroup {G : Type*} [Group G] :
     · exact ⟨⊥, Subsemigroup.notMem_bot, by simp⟩
     · have hk : 1 ≤ F.card := Finset.card_pos.mpr hne
       let e : Fin F.card ≃ F := F.equivFin.symm
-      let g : Fin F.card → G := fun i ↦ (e i).1
-      have hg : ∀ i, g i ≠ 1 := fun i hgi ↦ h1F (hgi ▸ (e i).2)
+      let g : Fin F.card → G := fun i ↦ (e i).val
+      have hg : ∀ i, g i ≠ 1 := fun i hgi ↦ h1F (hgi ▸ (e i).property)
       obtain ⟨ε, hε⟩ := hFin F.card hk g hg
       refine ⟨Subsemigroup.closure (Set.range fun i ↦ g i ^ (ε i : ℤ)), hε, fun x hxF ↦ ?_⟩
       let i : Fin F.card := e.symm ⟨x, hxF⟩
@@ -239,14 +242,14 @@ private lemma subsemigroup_closure_bool_map_of {ι : Type*} [Preorder ι] [IsDir
     {f : ∀ _ _ h, T h} [∀ i j (h : i ≤ j), FunLike (T h) (G i) (G j)]
     [DirectedSystem G (f · · ·)] [∀ i j h, MonoidHomClass (T h) (G i) (G j)]
     {F : Finset (_root_.DirectLimit G f)} {i₀ : ι} (a : F → G i₀)
-    (ha : ∀ x : F, of G f i₀ (a x) = x.1) (ε : F → Bool) :
-    Subsemigroup.closure (Set.range fun x : F ↦ if ε x then x.1 else x.1⁻¹) ≤
+    (ha : ∀ x : F, of G f i₀ (a x) = x.val) (ε : F → Bool) :
+    Subsemigroup.closure (Set.range fun x : F ↦ if ε x then x.val else x.val⁻¹) ≤
       (Subsemigroup.closure (Set.range fun x : F ↦ if ε x then a x else (a x)⁻¹)).map
         (of G f i₀).toMulHom := by
   refine Subsemigroup.closure_le.mpr ?_
   rintro _ ⟨x, rfl⟩
   refine ⟨if ε x then a x else (a x)⁻¹, Subsemigroup.subset_closure ⟨x, rfl⟩, ?_⟩
-  change (of G f i₀) (if ε x then a x else (a x)⁻¹) = if ε x then x.1 else x.1⁻¹
+  change (of G f i₀) (if ε x then a x else (a x)⁻¹) = if ε x then x.val else x.val⁻¹
   rw [apply_ite (of G f i₀), map_inv, ha x]
 
 private lemma normalGenSub_conj_mem {M : Type*} [Group M] (s : Set M) :
@@ -302,15 +305,15 @@ theorem isLeftOrderable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempt
   intro F h1F
   by_contra! hNo
   obtain ⟨i₀, hi₀⟩ := exists_subset_range_of (G := G) (f := f) F
-  have ha_ex : ∀ x : F, ∃ y : G i₀, of G f i₀ y = x.1 := fun x ↦ hi₀ x.2
+  have ha_ex : ∀ x : F, ∃ y : G i₀, of G f i₀ y = x.val := fun x ↦ hi₀ x.property
   choose a ha using ha_ex
   have hOne : ∀ ε : F → Bool,
       (1 : _root_.DirectLimit G f) ∈
-        Subsemigroup.closure (Set.range fun x : F ↦ if ε x then x.1 else x.1⁻¹) := by
+        Subsemigroup.closure (Set.range fun x : F ↦ if ε x then x.val else x.val⁻¹) := by
     intro ε
     by_contra hnot
     obtain ⟨x, hxF, hxS, hxinvS⟩ :=
-      hNo (Subsemigroup.closure (Set.range fun x : F ↦ if ε x then x.1 else x.1⁻¹)) hnot
+      hNo (Subsemigroup.closure (Set.range fun x : F ↦ if ε x then x.val else x.val⁻¹)) hnot
     rcases hε : ε ⟨x, hxF⟩ with _ | _
     · exact hxinvS (Subsemigroup.subset_closure ⟨⟨x, hxF⟩, by simp [hε]⟩)
     · exact hxS (Subsemigroup.subset_closure ⟨⟨x, hxF⟩, by simp [hε]⟩)
@@ -331,11 +334,11 @@ theorem isLeftOrderable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempt
     hJ (j ε) (Finset.mem_insert_of_mem (Finset.mem_image_of_mem j (Finset.mem_univ ε)))
   let b : F → G J := fun x ↦ f i₀ J hJ₀ (a x)
   have hb_ne : ∀ x : F, b x ≠ 1 := fun x hbx ↦ by
-    have hx1 : x.1 = 1 := by
-      calc x.1 = of G f i₀ (a x) := (ha x).symm
+    have hx1 : x.val = 1 := by
+      calc x.val = of G f i₀ (a x) := (ha x).symm
         _ = of G f J (b x) := (of_f hJ₀ (a x)).symm
         _ = 1 := by rw [hbx, map_one]
-    exact h1F (hx1 ▸ x.2)
+    exact h1F (hx1 ▸ x.property)
   obtain ⟨P, hP⟩ := _root_.Group.isLeftOrderable_iff_exists_leftPositiveCone.mp (hG J)
   let ε : F → Bool := fun x ↦ decide (b x ∈ P)
   have h1_mem_J :
@@ -380,13 +383,13 @@ theorem isBiOrderable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty 
   intro F h1F
   by_contra! hNo
   obtain ⟨i₀, hi₀⟩ := exists_subset_range_of (G := G) (f := f) F
-  have ha_ex : ∀ x : F, ∃ y : G i₀, of G f i₀ y = x.1 := fun x ↦ hi₀ x.2
+  have ha_ex : ∀ x : F, ∃ y : G i₀, of G f i₀ y = x.val := fun x ↦ hi₀ x.property
   choose a ha using ha_ex
   let SLim : (F → Bool) → Subsemigroup (_root_.DirectLimit G f) := fun ε ↦
     Subsemigroup.closure
       { z : _root_.DirectLimit G f |
         ∃ (g y : _root_.DirectLimit G f),
-          y ∈ Set.range (fun x : F ↦ if ε x then x.1 else x.1⁻¹) ∧ z = g * y * g⁻¹ }
+          y ∈ Set.range (fun x : F ↦ if ε x then x.val else x.val⁻¹) ∧ z = g * y * g⁻¹ }
   have hOne : ∀ ε : F → Bool, (1 : _root_.DirectLimit G f) ∈ SLim ε := by
     intro ε
     by_contra hnot
@@ -433,11 +436,11 @@ theorem isBiOrderable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty 
     hJ (j ε) (Finset.mem_insert_of_mem (Finset.mem_image_of_mem j (Finset.mem_univ ε)))
   let b : F → G J := fun x ↦ f i₀ J hJ₀ (a x)
   have hb_ne : ∀ x : F, b x ≠ 1 := fun x hbx ↦ by
-    have hx1 : x.1 = 1 := by
-      calc x.1 = of G f i₀ (a x) := (ha x).symm
+    have hx1 : x.val = 1 := by
+      calc x.val = of G f i₀ (a x) := (ha x).symm
         _ = of G f J (b x) := (of_f hJ₀ (a x)).symm
         _ = 1 := by rw [hbx, map_one]
-    exact h1F (hx1 ▸ x.2)
+    exact h1F (hx1 ▸ x.property)
   obtain ⟨P, hP⟩ := _root_.Group.isBiOrderable_iff_exists_biPositiveCone.mp (hG J)
   let ε : F → Bool := fun x ↦ decide (b x ∈ P)
   have h1_mem_J : (1 : G J) ∈ normalGenSubAt (f := f) i₀ a ε J hJ₀ := by
@@ -522,7 +525,7 @@ theorem isBiOrderable_iSup_of_directed {G : Type*} [Group G] {ι : Sort*}
     obtain ⟨i₀, hi₀⟩ := exists_mem_finset_of_directed hdir hsup F
     let SLim : (F → Bool) → Subsemigroup G := fun ε ↦
       Subsemigroup.closure
-        { z : G | ∃ (g : G) (x : F), z = g * (if ε x then x.1 else x.1⁻¹) * g⁻¹ }
+        { z : G | ∃ (g : G) (x : F), z = g * (if ε x then x.val else x.val⁻¹) * g⁻¹ }
     have hconj_lim : ∀ ε (h : G) ⦃a : G⦄, a ∈ SLim ε → h * a * h⁻¹ ∈ SLim ε := by
       intro ε h a ha
       induction ha using Subsemigroup.closure_induction with
@@ -542,7 +545,8 @@ theorem isBiOrderable_iSup_of_directed {G : Type*} [Group G] {ι : Sort*}
     let subGen : (F → Bool) → ∀ (k : ι), H i₀ ≤ H k → Subsemigroup (H k) := fun ε k hk ↦
       Subsemigroup.closure
         { u : H k | ∃ (h : H k) (x : F),
-          u = h * (if ε x then ⟨x.1, hk (hi₀ x.2)⟩ else ⟨x.1, hk (hi₀ x.2)⟩⁻¹) * h⁻¹ }
+          u = h * (if ε x then ⟨x.val, hk (hi₀ x.property)⟩ else ⟨x.val, hk
+              (hi₀ x.property)⟩⁻¹) * h⁻¹ }
     have hsubGen_mono : ∀ (ε : F → Bool) {k₁ k₂ : ι} (hk₁ : H i₀ ≤ H k₁) (hk₁₂ : H k₁ ≤ H k₂)
         {w : H k₁}, w ∈ subGen ε k₁ hk₁ →
           inclusion hk₁₂ w ∈ subGen ε k₂ (hk₁.trans hk₁₂) := by
@@ -565,9 +569,9 @@ theorem isBiOrderable_iSup_of_directed {G : Type*} [Group G] {ι : Sort*}
         have hg_mem : g ∈ ⨆ i, H i := hsup ▸ mem_top g
         obtain ⟨i₁, hi₁⟩ := (mem_iSup_of_directed hdir).mp hg_mem
         obtain ⟨k, hk₀, hk₁⟩ := hdir i₀ i₁
-        have hxk : x.1 ∈ H k := hk₀ (hi₀ x.2)
+        have hxk : x.val ∈ H k := hk₀ (hi₀ x.property)
         have hgk : g ∈ H k := hk₁ hi₁
-        have hzk : g * (if ε x then x.1 else x.1⁻¹) * g⁻¹ ∈ H k := by
+        have hzk : g * (if ε x then x.val else x.val⁻¹) * g⁻¹ ∈ H k := by
           refine (H k).mul_mem ((H k).mul_mem hgk ?_) ((H k).inv_mem hgk)
           split_ifs
           · exact hxk
@@ -607,10 +611,10 @@ theorem isBiOrderable_iSup_of_directed {G : Type*} [Group G] {ι : Sort*}
         · exact (hJ₁s ε' hmem').trans hJJ₁
     obtain ⟨J, hJ₀, hJε⟩ := hJoin Finset.univ
     obtain ⟨P, hP⟩ := _root_.Group.isBiOrderable_iff_exists_biPositiveCone.mp (hH J)
-    let b : F → H J := fun x ↦ ⟨x.1, hJ₀ (hi₀ x.2)⟩
+    let b : F → H J := fun x ↦ ⟨x.val, hJ₀ (hi₀ x.property)⟩
     have hb_ne : ∀ x : F, b x ≠ 1 := fun x hbx ↦ by
-      have hx1 : x.1 = 1 := congrArg Subtype.val hbx
-      exact h1F (hx1 ▸ x.2)
+      have hx1 : x.val = 1 := congrArg Subtype.val hbx
+      exact h1F (hx1 ▸ x.property)
     let ε : F → Bool := fun x ↦ decide (b x ∈ P)
     have h1_mem_J : (1 : H J) ∈ subGen ε J hJ₀ := by
       have hm := hsubGen_mono ε (hk ε) (hJε ε (Finset.mem_univ ε)) (h1k ε)
@@ -623,11 +627,11 @@ theorem isBiOrderable_iSup_of_directed {G : Type*} [Group G] {ι : Sort*}
       rcases hP.isLeftPositiveCone.trichotomy (b x) with hx1 | hxP | hxinvP
       · exact False.elim (hb_ne x hx1)
       · have hbx : b x ∈ P := hxP
-        have hEq : (⟨x.1, hJ₀ (hi₀ x.2)⟩ : H J) = b x := rfl
+        have hEq : (⟨x.val, hJ₀ (hi₀ x.property)⟩ : H J) = b x := rfl
         simp [ε, hEq, hbx]
       · have hnot : b x ∉ P := fun hmem ↦ hP.isLeftPositiveCone.inv_notMem hxinvP
           (by simpa using hmem)
-        have hEq : (⟨x.1, hJ₀ (hi₀ x.2)⟩ : H J) = b x := rfl
+        have hEq : (⟨x.val, hJ₀ (hi₀ x.property)⟩ : H J) = b x := rfl
         simpa [ε, hEq, hnot] using hxinvP
     exact hP.isLeftPositiveCone.one_notMem (hle_P h1_mem_J)
   · have hEmpty : IsEmpty ι := not_nonempty_iff.mp hne

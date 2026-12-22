@@ -31,6 +31,11 @@ O'Neil's `3 r` bound on `f**` fails on the `f*`-Lorentz functional `eLorentzNorm
   `MeasureTheory.memLorentz_indicator_convolution_witness`,
   `MeasureTheory.exists_three_mul_r_lt_eLorentzNorm_lconvolution`,
   `MeasureTheory.exists_three_mul_r_lt_eLorentzNorm_convolution`.
+
+## References
+
+* Ana Čolović, Xinyu Gao, *Boundedness of Bilinear Bessel Potentials*, arXiv:2603.15962 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -459,10 +464,12 @@ theorem maximalRearrangement_lconvolution_le {G : Type*} [AddCommGroup G] [Measu
     ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 ht).ne' ENNReal.ofReal_ne_top
   have hf_id : If + T * a = T * μ.maximalRearrangement f t := by
     rw [μ.ofReal_mul_maximalRearrangement f t,
-      μ.lintegral_decreasingRearrangement_eq_lintegral_sub hf t]
+      ← μ.integratedDecreasingRearrangement_apply f t,
+      μ.integratedDecreasingRearrangement_eq_lintegral_sub hf t]
   have hg_id : Ig + T * b = T * μ.maximalRearrangement g t := by
     rw [μ.ofReal_mul_maximalRearrangement g t,
-      μ.lintegral_decreasingRearrangement_eq_lintegral_sub hg t]
+      ← μ.integratedDecreasingRearrangement_apply g t,
+      μ.integratedDecreasingRearrangement_eq_lintegral_sub hg t]
   have hcomb := hsubadd.trans (add_le_add (add_le_add h11 h12) (add_le_add h21 h22))
   refine hcomb.trans_eq ?_
   have hp1 : T * a * b + a * Ig = a * (Ig + T * b) := by ring
@@ -978,9 +985,9 @@ private lemma eLorentzNorm_convolution_le_enorm_lconvolution
       ‖L‖ₑ * eLorentzNorm ((fun t ↦ ‖f t‖ₑ) ⋆ₗ[μ] fun t ↦ ‖g t‖ₑ) r α μ := by
   have hpt : ∀ x, ‖(f ⋆[L, μ] g) x‖ₑ ≤ ‖L‖ₑ * ((fun t ↦ ‖f t‖ₑ) ⋆ₗ[μ] fun t ↦ ‖g t‖ₑ) x :=
     fun x ↦ by
-      rw [lconvolution_def, ← lintegral_const_mul' _ _ eNorm_ne_top]
-      exact (enorm_convolution_le_lintegral L μ x).trans_eq
-        (lintegral_congr fun t ↦ by rw [neg_add_eq_sub, mul_assoc])
+      rw [lconvolution_def]
+      refine (enorm_convolution_le_lintegral L μ x).trans_eq ?_
+      congr 1; exact lintegral_congr fun t ↦ by rw [neg_add_eq_sub]
   rw [eLorentzNorm_def, eLorentzNorm_def, ← lorentzRearrFunctional_def,
     ← lorentzRearrFunctional_def]
   refine (lorentzRearrFunctional_mono (fun s ↦ μ.decreasingRearrangement_mono hpt s) r α).trans_eq

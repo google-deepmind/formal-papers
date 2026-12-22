@@ -45,6 +45,8 @@ $4z \le r + 2$:
   Discrete Applied Mathematics **219** (2017), 110--116.
 - J. Tuite and G. Erskine, *On total regularity of mixed graphs with order close to the Moore
   bound*, Graphs and Combinatorics **38** (2022), no. 4, 143.
+* Gabriela Araujo-Pardo, Lydia Mirabel Mendoza-Cadena, *A Note on Mixed Cages of Girth 5*,
+  arXiv:2503.17152 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,7 +463,7 @@ private lemma fst_eq_add_cycleFiveWalkShift :
   | _, _, .cons (t := x) (x := y) p e => by
       have ih := fst_eq_add_cycleFiveWalkShift p
       simp only [cycleFiveWalkShift, Fin.ofNat_eq_cast] at ih ⊢
-      rcases e.1 with hd | ha
+      rcases e.down with hd | ha
       · have hxy : x.1 = y.1 := hd.1
         rw [ite_eq_left_iff.mpr (fun h ↦ absurd hxy h), add_zero, ← hxy, ih]
       · have hyx : y.1 = x.1 + 1 := ha

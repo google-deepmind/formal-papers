@@ -61,6 +61,8 @@ witnesses in every positive dimension.
 - R. Schneider, *Convex Bodies: The Brunn–Minkowski Theory*, 2nd ed., Encyclopedia of Mathematics
   and its Applications 151, Cambridge University Press, 2014, §1.1,
   doi:10.1017/CBO9781139003858.
+* Beatrice Maier, Tim Netzer, *A Note on the Carathéodory Number of the Joint Numerical Range*,
+  arXiv:2409.04444 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -339,11 +341,11 @@ private lemma exists_finset_card_le_of_not_mem_iUnion_fenchel {E ι : Type*}
       exact hb_sub (mem_range_self k)
   have hpT : p ∈ convexHull ℝ (T : Set E) := by
     refine mem_convexHull_of_exists_fintype (ι := Option J)
-      (fun o ↦ Option.elim o (1 / m) fun k ↦ c k.1)
-      (fun o ↦ Option.elim o y fun k ↦ b k.1) ?_ ?_ ?_ ?_
+      (fun o ↦ Option.elim o (1 / m) fun k ↦ c k.val)
+      (fun o ↦ Option.elim o y fun k ↦ b k.val) ?_ ?_ ?_ ?_
     · rintro (_ | k)
       · exact (one_div_pos.mpr hm_pos).le
-      · exact hc_nonneg k.1
+      · exact hc_nonneg k.val
     · rw [Fintype.sum_option]
       dsimp only [Option.elim]
       rw [Finset.sum_coe_sort J c, hsum_c]
@@ -351,7 +353,7 @@ private lemma exists_finset_card_le_of_not_mem_iUnion_fenchel {E ι : Type*}
     · rintro (_ | k)
       · exact Finset.mem_coe.mpr (Finset.mem_insert_self y _)
       · exact Finset.mem_coe.mpr
-          (Finset.mem_insert_of_mem (Finset.mem_image_of_mem b k.2))
+          (Finset.mem_insert_of_mem (Finset.mem_image_of_mem b k.property))
     · rw [Fintype.sum_option]
       dsimp only [Option.elim]
       rw [Finset.sum_coe_sort J (fun k ↦ c k • b k), hp_eq]
@@ -395,12 +397,12 @@ theorem caratheodoryNumber_le_finrank_of_isPreconnected {E : Type*} [NormedAddCo
     {y : E | ∀ j : ι, j ≠ i → b.coord j y / w j < b.coord i y / w i}
   have hO_open : ∀ i : ι, IsOpen (O i) := fun i ↦ by
     have hO_eq :
-        O i = ⋂ j : {j : ι // j ≠ i}, {y : E | b.coord j.1 y / w j.1 < b.coord i y / w i} := by
+        O i = ⋂ j : {j : ι // j ≠ i}, {y : E | b.coord j.val y / w j.val < b.coord i y / w i} := by
       ext y
       simp [O]
     rw [hO_eq]
     exact isOpen_iInter_of_finite fun j ↦
-      isOpen_lt ((b.coord j.1).continuous_of_finiteDimensional.div_const _)
+      isOpen_lt ((b.coord j.val).continuous_of_finiteDimensional.div_const _)
         ((b.coord i).continuous_of_finiteDimensional.div_const _)
   have hO_disj : ∀ i j : ι, i ≠ j → Disjoint (O i) (O j) := fun i j hij ↦
     Set.disjoint_left.mpr fun y hyi hyj ↦
@@ -413,9 +415,10 @@ theorem caratheodoryNumber_le_finrank_of_isPreconnected {E : Type*} [NormedAddCo
   have hS_cover : S ⊆ ⋃ i : ι, O i :=
     exists_finset_card_le_of_not_mem_iUnion_fenchel hdim hcard b hz_sub hw_pos hw_sum hzp hno
   obtain ⟨i₀, i₁, hi₀₁⟩ := Fintype.one_lt_card_iff.mp (by omega : 1 < Fintype.card ι)
-  let V : Set E := ⋃ j : {j : ι // j ≠ i₀}, O j.1
-  have hV_open : IsOpen V := isOpen_iUnion fun j ↦ hO_open j.1
-  have hdisj : Disjoint (O i₀) V := Set.disjoint_iUnion_right.mpr fun j ↦ hO_disj i₀ j.1 j.2.symm
+  let V : Set E := ⋃ j : {j : ι // j ≠ i₀}, O j.val
+  have hV_open : IsOpen V := isOpen_iUnion fun j ↦ hO_open j.val
+  have hdisj : Disjoint (O i₀) V :=
+    Set.disjoint_iUnion_right.mpr fun j ↦ hO_disj i₀ j.val j.property.symm
   have hsubUV : S ⊆ O i₀ ∪ V := fun y hyS ↦ by
     obtain ⟨i, hi⟩ := mem_iUnion.mp (hS_cover hyS)
     by_cases hii₀ : i = i₀
@@ -463,7 +466,7 @@ theorem caratheodoryNumber_le_finrank_direction_of_isPreconnected {E : Type*}
     constructor
     · rintro ⟨v, rfl⟩
       rw [hf_apply, add_comm, ← vadd_eq_add]
-      exact P.vadd_mem_of_mem_direction v.2 hp₀P
+      exact P.vadd_mem_of_mem_direction v.property hp₀P
     · intro hxP
       refine ⟨⟨x -ᵥ p₀, P.vsub_mem_direction hxP hp₀P⟩, ?_⟩
       simp [hf_apply, vsub_eq_sub]
@@ -514,7 +517,7 @@ theorem exists_affineSubspace_finrank_eq_of_card_le {E : Type*} [AddCommGroup E]
     (bQ.linearIndependent.comp _ (Fin.castLE_injective hr_le)).map' Q.subtype Q.ker_subtype
   have hSQ_fin : Module.finrank ℝ SQ = r := by
     rw [finrank_span_eq_card hv_lin, Fintype.card_fin]
-  have hSQ_le : SQ ≤ Q := Submodule.span_le.mpr (Set.range_subset_iff.mpr fun j ↦ (bQ _).2)
+  have hSQ_le : SQ ≤ Q := Submodule.span_le.mpr (Set.range_subset_iff.mpr fun j ↦ (bQ _).property)
   have hdisj : Disjoint U SQ := hQ.disjoint.mono_right hSQ_le
   let W : Submodule ℝ E := U ⊔ SQ
   have hW_fin : Module.finrank ℝ W = k := by
@@ -615,7 +618,7 @@ theorem affineIndependent_stdSimplexVertices (d : ℕ) :
   have hcomp :
       (fun i : Fin d ↦ stdSimplexVertices d i.succ - 0) =
         (fun i : {j : Fin (d + 1) // j ≠ 0} ↦
-          stdSimplexVertices d i.1 -ᵥ stdSimplexVertices d 0) ∘ finSuccAboveEquiv 0 := by
+          stdSimplexVertices d i.val -ᵥ stdSimplexVertices d 0) ∘ finSuccAboveEquiv 0 := by
     ext i
     simp [vsub_eq_sub, finSuccAboveEquiv_apply]
   rw [hcomp, linearIndependent_equiv] at hlin

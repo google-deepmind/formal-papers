@@ -7,7 +7,8 @@ import PaperLib.Computability.ComputableAnalysis.EffectiveEncoding
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Computability.Partrec
 import Mathlib.Computability.Primrec.List
-import TauCeti.RingTheory.MvPolynomial.Groebner.SPolynomialCompletion
+import TauCeti.RingTheory.MvPolynomial.Groebner.Buchberger
+import TauCeti.RingTheory.MvPolynomial.Groebner.Finite
 
 /-!
 # Computable Gröbner Basis Completion over `ℚ`
@@ -17,6 +18,11 @@ Gröbner basis completion (`MvPolynomial.computeGroebnerBasis`) in `ℚ[X₀, ..
 `MonomialOrder.lex` via unbounded search (`Nat.rfindOpt`).
 
 All results use standard Lean axioms only.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,24 +104,24 @@ private lemma polyCoeff_eq_coeff (N : ℕ) (p : List (List ℕ × ℚ)) (e : Lis
   | nil => simp [polyCoeff]
   | cons t p ih =>
     simp only [polyCoeff, List.map_cons, List.sum_cons, ofMonomialList_cons,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at ih ⊢
+      AddMonoidAlgebra.coeff_add, add_apply] at ih ⊢
     rw [ih, coeff_monomial]
-    exact congrArg (· + _) (if_congr (padExp_eq_iff N t.1 e) rfl rfl)
+    exact congrArg (· + _) (if_congr ((padExp_eq_iff N t.1 e).trans eq_comm) rfl rfl)
 
 private lemma coeff_ofMonomialList_eq_zero_of_forall_ne (N : ℕ) (p : List (List ℕ × ℚ))
     (d : Fin N →₀ ℕ) (h : ∀ t ∈ p, ofExp N t.1 ≠ d) : (ofMonomialList N p).coeff d = 0 := by
   induction p with
   | nil => simp
   | cons t p ih =>
-    rw [ofMonomialList_cons, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_monomial]
-    change (if ofExp N t.1 = d then t.2 else 0) + (ofMonomialList N p).coeff d = 0
-    rw [ite_eq_right_iff.mpr fun heq ↦ (h t List.mem_cons_self heq).elim, zero_add]
+    rw [ofMonomialList_cons, AddMonoidAlgebra.coeff_add, add_apply, coeff_monomial]
+    change (if d = ofExp N t.1 then t.2 else 0) + (ofMonomialList N p).coeff d = 0
+    rw [ite_eq_right_iff.mpr fun heq ↦ (h t List.mem_cons_self heq.symm).elim, zero_add]
     exact ih fun s hs ↦ h s (List.mem_cons_of_mem t hs)
 
 private lemma ofMonomialList_eq_zero_iff (N : ℕ) (p : List (List ℕ × ℚ)) :
     ofMonomialList N p = 0 ↔ ∀ t ∈ p, polyCoeff N p t.1 = 0 := by
   refine ⟨fun hp t _ ↦ by rw [polyCoeff_eq_coeff, hp]; simp, fun h ↦ ?_⟩
-  ext d; rw [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  ext d; rw [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   by_cases hex : ∃ t ∈ p, ofExp N t.1 = d
   · rcases hex with ⟨t, ht, rfl⟩; rw [← polyCoeff_eq_coeff]; exact h t ht
   · push Not at hex; exact coeff_ofMonomialList_eq_zero_of_forall_ne N p d hex
@@ -400,25 +406,25 @@ theorem isGroebnerBasis_of_isGroebnerCert {N : ℕ} {G : List (List (List ℕ ×
           ∑ j ∈ s, (Finsupp.single ⟨ofMonomialList N (H.getD j.val []), hmemH j⟩ (rTerm j)) x := by
         intro s; induction s using Finset.induction_on with
         | empty => simp
-        | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+        | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
       dsimp only [c]
       rw [hsum]
       simp only [Sx, Finsupp.single_apply, Finset.sum_filter, eq_comm]
     rw [hcx]
     by_cases hemp : Sx = ∅
     · simp [hemp]
-    · obtain ⟨j₀, hj₀⟩ := Finset.nonempty_iff_ne_empty.2 hemp
+    · obtain ⟨j₀, hj₀⟩ := Finset.ne_empty_iff_nonempty.1 hemp
       have hle_sup := MonomialOrder.lex.withBotDegree_sum_le (s := Sx) (f := rTerm)
       obtain ⟨jmax, hjmax, hmaxeq⟩ := Finset.exists_mem_eq_sup Sx ⟨j₀, hj₀⟩
         (fun j ↦ MonomialOrder.lex.toWithBotSyn (MonomialOrder.lex.withBotDegree (rTerm j)))
-      have hmax_le : MonomialOrder.lex.toWithBotSyn (MonomialOrder.lex.withBotDegree x.1) +
+      have hmax_le : MonomialOrder.lex.toWithBotSyn (MonomialOrder.lex.withBotDegree x.val) +
           MonomialOrder.lex.toWithBotSyn (MonomialOrder.lex.withBotDegree (rTerm jmax)) ≤
           MonomialOrder.lex.toWithBotSyn (MonomialOrder.lex.withBotDegree s) := by
-        have hxj : ofMonomialList N (H.getD jmax.val []) = x.1 :=
+        have hxj : ofMonomialList N (H.getD jmax.val []) = x.val :=
           congrArg Subtype.val (Finset.mem_filter.1 hjmax).2
         rcases eq_or_ne (rTerm jmax) 0 with hr0 | hr0
         · simp [hr0]
-        · have hxj_nz : x.1 ≠ 0 := by
+        · have hxj_nz : x.val ≠ 0 := by
             rw [← hxj]; exact hnz _ (by simp [List.getD_eq_getElem?_getD, jmax.isLt])
           obtain ⟨hs0, hdeg⟩ := hs_deg jmax.val (List.mem_range.2 jmax.isLt) hr0
           rw [MonomialOrder.toWithBotSyn_withBotDegree_add_le_iff (m := MonomialOrder.lex)
@@ -459,16 +465,14 @@ Buchberger certificate `IsGroebnerCert N G cert`. -/
 theorem exists_isGroebnerCert (N : ℕ) (G : List (List (List ℕ × ℚ))) :
     ∃ cert, IsGroebnerCert N G cert := by
   classical
-  let Gfin : Finset (MvPolynomial (Fin N) ℚ) := (G.map (ofMonomialList N)).toFinset
-  have hGset : (Gfin : Set (MvPolynomial (Fin N) ℚ)) = ofMonomialList N '' {g | g ∈ G} := by
-    ext p; simp [Gfin]
-  obtain ⟨Hfin, _, _, hGB⟩ :=
-    MonomialOrder.exists_sPolynomialStep_completion MonomialOrder.lex Gfin
+  obtain ⟨Hfin, hGB⟩ :=
+    MonomialOrder.exists_finset_isGroebnerBasis MonomialOrder.lex
+      (Ideal.span (ofMonomialList N '' {g | g ∈ G}))
   let Hnz : Finset (MvPolynomial (Fin N) ℚ) := Hfin.erase 0
   have hGB_nz : MonomialOrder.lex.IsGroebnerBasis (Hnz : Set (MvPolynomial (Fin N) ℚ))
       (Ideal.span (ofMonomialList N '' {g | g ∈ G})) := by
     rw [show (Hnz : Set (MvPolynomial (Fin N) ℚ)) = (Hfin : Set _) \ {0} by ext p; simp [Hnz],
-      MonomialOrder.isGroebnerBasis_sdiff_singleton_zero, ← hGset]
+      MonomialOrder.isGroebnerBasis_sdiff_singleton_zero]
     exact hGB
   let Hlist : List (MvPolynomial (Fin N) ℚ) := Hnz.toList
   have hHnodup : Hlist.Nodup := Finset.nodup_toList Hnz
@@ -527,10 +531,10 @@ theorem exists_isGroebnerCert (N : ℕ) (G : List (List (List ℕ × ℚ))) :
         ⟨fun j₁ j₂ h ↦ Fin.ext ((List.Nodup.getElem_inj_iff hHnodup).1 (by
             rw [← hHget j₁.val j₁.isLt, ← hHget j₂.val j₂.isLt]; exact congrArg Subtype.val h)),
          fun x ↦ by
-           obtain ⟨j, hj, hjeq⟩ := List.mem_iff_getElem.1 (Finset.mem_toList.2 x.2)
+           obtain ⟨j, hj, hjeq⟩ := List.mem_iff_getElem.1 (Finset.mem_toList.2 x.property)
            have hjH : j < H.length := by rw [List.length_map]; exact hj
            refine ⟨⟨j, hjH⟩, Subtype.ext ?_⟩
-           change ofMonomialList N (H.getD j []) = x.1
+           change ofMonomialList N (H.getD j []) = x.val
            rw [hHget j hjH]; exact hjeq⟩
       refine ⟨fun j ↦ if hj : j < H.length then toMonomialList N (c (eIdx ⟨j, hj⟩)) else [],
         fun _ _ ↦ ⟨?_, ?_⟩⟩
@@ -544,7 +548,7 @@ theorem exists_isGroebnerCert (N : ℕ) (G : List (List (List ℕ × ℚ))) :
         exact Finset.sum_congr rfl fun j _ ↦ by simp [eIdx, j.isLt]
       · intro j hj hr0; simp only [hj, ↓reduceDIte, ofMonomialList_toMonomialList] at hr0 ⊢
         have hx0 : (eIdx ⟨j, hj⟩ : MvPolynomial (Fin N) ℚ) ≠ 0 :=
-          (Finset.mem_erase.1 (eIdx ⟨j, hj⟩).2).1
+          (Finset.mem_erase.1 (eIdx ⟨j, hj⟩).property).1
         have hdeg_wb := hc_deg (eIdx ⟨j, hj⟩)
         have hs0 : MonomialOrder.lex.sPolynomial
             (ofMonomialList N (H.getD a [])) (ofMonomialList N (H.getD b [])) ≠ 0 := by
@@ -984,8 +988,9 @@ private lemma groebnerSearch_dom (x : ℕ × List (List (List ℕ × ℚ))) :
   rw [Nat.rfindOpt_dom]
   obtain ⟨cert, hcert⟩ := exists_isGroebnerCert x.1 x.2
   refine ⟨@Encodable.encode CertT Primcodable.toEncodable cert, cert, ?_⟩
-  rw [Option.mem_def, groebnerSearchStep,
-    @Encodable.encodek CertT Primcodable.toEncodable cert, Option.bind_some,
+  rw [Option.mem_def]
+  dsimp only [groebnerSearchStep]
+  rw [@Encodable.encodek CertT Primcodable.toEncodable cert, Option.bind_some,
     decide_eq_true hcert, Bool.cond_true]
 
 /-- Total computable function returning a `MonomialOrder.lex`-Gröbner basis (in monomial-list

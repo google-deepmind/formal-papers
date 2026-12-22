@@ -275,7 +275,7 @@ private lemma cauchySeq_branch_eval (γ : ℕ → Bool) (f : StrongDual ℝ (Tre
     | refl => exact Nat.lt_of_succ_le (hge ((seq i).2 + 1))
     | @step j _ ih => exact ih.trans ((hseq_lt j).trans (Nat.lt_of_succ_le (hge ((seq j).2 + 1))))
   refine false_of_linear_le_sqrt hε (norm_nonneg f) (by norm_num : (0 : ℝ) < 4) fun k ↦ ?_
-  let m : Fin k → ℕ := fun j ↦ (seq j.1).1; let n : Fin k → ℕ := fun j ↦ (seq j.1).2
+  let m : Fin k → ℕ := fun j ↦ (seq j.val).1; let n : Fin k → ℕ := fun j ↦ (seq j.val).2
   let d : Fin k → ℝ := fun j ↦
     f (treeBasisVec (treeBranchNode γ (n j))) - f (treeBasisVec (treeBranchNode γ (m j)))
   let σ : Fin k → ℝ := fun j ↦ if 0 ≤ d j then 1 else -1
@@ -283,8 +283,8 @@ private lemma cauchySeq_branch_eval (γ : ℕ → Bool) (f : StrongDual ℝ (Tre
     ∑ j : Fin k, σ j • (treeBasisVec (treeBranchNode γ (n j)) -
       treeBasisVec (treeBranchNode γ (m j)))
   have hz_norm : ‖z‖ ≤ Real.sqrt (4 * k) :=
-    (norm_alternating_branch_diff_le γ k m n (fun j ↦ hseq_lt j.1)
-      (fun i j hij ↦ hseq_sep i.1 j.1 hij) σ fun j ↦ by by_cases h : 0 ≤ d j <;> simp [σ, h])
+    (norm_alternating_branch_diff_le γ k m n (fun j ↦ hseq_lt j.val)
+      (fun i j hij ↦ hseq_sep i.val j.val hij) σ fun j ↦ by by_cases h : 0 ≤ d j <;> simp [σ, h])
       |>.trans_eq (sqrt_four_mul k).symm
   have hfz_lb : (k : ℝ) * ε ≤ f z := by
     rw [show f z = ∑ j : Fin k, |d j| by
@@ -294,7 +294,7 @@ private lemma cauchySeq_branch_eval (γ : ℕ → Bool) (f : StrongDual ℝ (Tre
       · simp [σ, h, abs_of_nonneg h]
       · push Not at h; simp [σ, not_le.mpr h, abs_of_neg h]]
     exact (by simp : (k : ℝ) * ε = ∑ _j : Fin k, ε).trans_le
-      (Finset.sum_le_sum fun j _ ↦ hseq_eps j.1)
+      (Finset.sum_le_sum fun j _ ↦ hseq_eps j.val)
   exact hfz_lb.trans <| (le_abs_self _).trans <| (Real.norm_eq_abs _).symm.trans_le <|
     (ContinuousLinearMap.le_opNorm f z).trans (mul_le_mul_of_nonneg_left hz_norm (norm_nonneg f))
 
@@ -361,16 +361,17 @@ private lemma exists_level_injOn (F : Finset (ℕ → Bool)) (n : ℕ) :
         obtain ⟨k, hk⟩ := Function.ne_iff.mp (fun heq : γ = γ' ↦ hγ (heq ▸ h'))
         exact ⟨k + 1, fun m hm ↦ jtBranchNode_ne_of_getElem hk (by omega)⟩
       choose sep hsep_eq using hsep
-      let m := max m₁ (G.attach.sup fun x ↦ sep x.1 x.2); have hm₁_le : m₁ ≤ m := le_max_left _ _
+      let m := max m₁ (G.attach.sup fun x ↦ sep x.val x.property); have hm₁_le : m₁ ≤ m :=
+          le_max_left _ _
       refine ⟨m, hm₁.trans hm₁_le, fun a ha b hb heq ↦ ?_⟩
       dsimp only at heq; rw [Finset.mem_coe, Finset.mem_insert] at ha hb
       rcases ha with rfl | ha <;> rcases hb with rfl | hb
       · rfl
       · exact absurd heq (hsep_eq b hb m ((Finset.le_sup
-          (f := fun x : {x // x ∈ G} ↦ sep x.1 x.2) (Finset.mem_attach G ⟨b, hb⟩)).trans
+          (f := fun x : {x // x ∈ G} ↦ sep x.val x.property) (Finset.mem_attach G ⟨b, hb⟩)).trans
           (le_max_right _ _)))
       · exact absurd heq.symm (hsep_eq a ha m ((Finset.le_sup
-          (f := fun x : {x // x ∈ G} ↦ sep x.1 x.2) (Finset.mem_attach G ⟨a, ha⟩)).trans
+          (f := fun x : {x // x ∈ G} ↦ sep x.val x.property) (Finset.mem_attach G ⟨a, ha⟩)).trans
           (le_max_right _ _)))
       · exact hinj₁ ha hb (by
           dsimp only; rw [← take_jtBranchNode a hm₁_le, ← take_jtBranchNode b hm₁_le, heq])
@@ -763,21 +764,21 @@ private lemma tendsto_norm_comp_jtSubtreeProj_branch_of_eval_eq_zero (γ : ℕ �
   choose nextB hnext_le nextY hnext_norm hnext_supp hnext_zero hnext_val using hblock
   let step : ℕ → {p : ℕ × ℕ // N₀ ≤ p.1 ∧ p.1 ≤ p.2} :=
     Nat.rec ⟨(N₀, nextB N₀ le_rfl), le_rfl, hnext_le N₀ le_rfl⟩ fun _ s ↦
-      have hge : N₀ ≤ s.1.2 + 1 := le_trans s.2.1 (le_trans s.2.2 (Nat.le_succ _))
-      ⟨(s.1.2 + 1, nextB (s.1.2 + 1) hge), hge, hnext_le (s.1.2 + 1) hge⟩
-  have hstep_sep : ∀ i j : ℕ, i < j → (step i).1.2 < (step j).1.1 := fun i j hij ↦ by
+      have hge : N₀ ≤ s.val.2 + 1 := le_trans s.property.1 (le_trans s.property.2 (Nat.le_succ _))
+      ⟨(s.val.2 + 1, nextB (s.val.2 + 1) hge), hge, hnext_le (s.val.2 + 1) hge⟩
+  have hstep_sep : ∀ i j : ℕ, i < j → (step i).val.2 < (step j).val.1 := fun i j hij ↦ by
     induction hij with | refl => exact Nat.lt_succ_self _ | @step j _ ih =>
-      exact lt_trans ih (lt_of_le_of_lt (step j).2.2 (Nat.lt_succ_self _))
+      exact lt_trans ih (lt_of_le_of_lt (step j).property.2 (Nat.lt_succ_self _))
   refine false_of_linear_le_sqrt (by positivity : 0 < ε / 4) (norm_nonneg h)
     (by norm_num : (0 : ℝ) < 8) fun M ↦ ?_
-  let aF : Fin M → ℕ := fun r ↦ (step r.1).1.1; let bF : Fin M → ℕ := fun r ↦ (step r.1).1.2
-  have ha_ge (r : Fin M) : N₀ ≤ aF r := (step r.1).2.1
+  let aF : Fin M → ℕ := fun r ↦ (step r.val).val.1; let bF : Fin M → ℕ := fun r ↦ (step r.val).val.2
+  have ha_ge (r : Fin M) : N₀ ≤ aF r := (step r.val).property.1
   have hb_eq (r : Fin M) : bF r = nextB (aF r) (ha_ge r) := by
-    cases hr : r.1 <;> simp [aF, bF, step, hr]
+    cases hr : r.val <;> simp [aF, bF, step, hr]
   let yF : Fin M → (TreeSpace Bool) := fun r ↦ nextY (aF r) (ha_ge r)
   have hz_norm : ‖∑ r : Fin M, yF r‖ ≤ Real.sqrt (8 * (M : ℝ)) :=
     norm_sum_zeroSum_branchBlocks_le γ M aF bF yF
-      (fun r ↦ (step r.1).2.2) (fun r₁ r₂ hlt ↦ hstep_sep r₁.1 r₂.1 hlt)
+      (fun r ↦ (step r.val).property.2) (fun r₁ r₂ hlt ↦ hstep_sep r₁.val r₂.val hlt)
       (fun r u hu ↦ hnext_supp (aF r) (ha_ge r) u fun k hk1 hk2 ↦ hu k hk1 (hb_eq r ▸ hk2))
       (fun r ↦ by rw [hb_eq r]; exact hnext_zero (aF r) (ha_ge r))
       (fun r ↦ hnext_norm (aF r) (ha_ge r))
@@ -1082,7 +1083,7 @@ private lemma norm_sum_band_vectors_le (M : ℕ) (m n : ℕ → ℕ) (x : ℕ �
       obtain ⟨_, _, hSj⟩ := Finset.mem_biUnion.mp hS; exact (Finset.mem_filter.mp hSj).1)
       fun S hS hnot ↦ ?_
     have hJ_emp : J S = ∅ := by
-      by_contra hne; have hne' := Finset.nonempty_iff_ne_empty.mpr hne
+      by_contra hne; have hne' := Finset.ne_empty_iff_nonempty.mp hne
       exact hnot (Finset.mem_biUnion.mpr ⟨(J S).min' hne',
         (Finset.mem_filter.mp (Finset.min'_mem _ hne')).1, Finset.mem_filter.mpr ⟨hS, hne', rfl⟩⟩)
     rw [Finset.sum_eq_zero fun u hu ↦ by
@@ -1109,16 +1110,17 @@ private lemma norm_sum_band_vectors_le (M : ℕ) (m n : ℕ → ℕ) (x : ℕ �
           ⟨prefix_of_prefix_of_length_le (((hSmem u₁).mp hu₁S).1.trans ((hSmem u₁).mp hu₁S).2)
             (List.take_prefix _ t) (by rw [hv_len]; exact hs_le), List.take_prefix _ t⟩⟩
       choose vf hvf_lvl hvf_mem using hnode
-      have hinj : Set.InjOn (fun S : {S // S ∈ Fcross j} ↦ vf S.1 S.2)
+      have hinj : Set.InjOn (fun S : {S // S ∈ Fcross j} ↦ vf S.val S.property)
           ((Fcross j).attach : Set _) := fun S₁ _ S₂ _ heq ↦ by
         dsimp only at heq; by_contra hne
         exact Finset.disjoint_left.mp
-          (hdisj (Finset.mem_filter.mp (Finset.mem_filter.mp S₁.2).1).1
-            (Finset.mem_filter.mp (Finset.mem_filter.mp S₂.2).1).1 fun h ↦ hne (Subtype.ext h))
-          (hvf_mem S₁.1 S₁.2) (heq ▸ hvf_mem S₂.1 S₂.2)
+          (hdisj (Finset.mem_filter.mp (Finset.mem_filter.mp S₁.property).1).1
+            (Finset.mem_filter.mp (Finset.mem_filter.mp S₂.property).1).1 fun h ↦ hne
+                (Subtype.ext h))
+          (hvf_mem S₁.val S₁.property) (heq ▸ hvf_mem S₂.val S₂.property)
       rw [← Finset.card_attach, ← Finset.card_image_of_injOn hinj, ← card_jtLevel (m (j + 1))]
       exact Finset.card_le_card fun _ hv ↦ by
-        obtain ⟨S, _, rfl⟩ := Finset.mem_image.mp hv; exact hvf_lvl S.1 S.2
+        obtain ⟨S, _, rfl⟩ := Finset.mem_image.mp hv; exact hvf_lvl S.val S.property
     let tail : ℝ := ∑ k ∈ Finset.Ico (j + 1) M, ε k
     have htail_sq : (2 ^ (m (j + 1)) : ℝ) * tail ^ 2 ≤ 1 := by
       have htail_le : tail ≤ 1 / Real.sqrt (2 ^ m (j + 1)) :=

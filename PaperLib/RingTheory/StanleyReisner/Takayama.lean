@@ -31,6 +31,11 @@ degree-zero characterizations. All proofs use standard Lean axioms.
   `localCohomology.nontrivial_takayamaGradedPiece_zero_iff`,
   `localCohomology.finrank_takayamaGradedPiece_zero_eq_one`,
   `localCohomology.nontrivial_mvPolynomial_quotient_iff`.
+
+## References
+
+* Lizhong Chu, Dancheng Lu, *The $a_0$-invariants of powers of a two-dimensional squarefree
+  monomial ideal*, arXiv:2112.04844 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,10 +187,10 @@ private noncomputable def cechQuotBaseMap {V : Type u} [Fintype V] {K : Type v} 
 private def cechShiftEquiv {V : Type u} [Fintype V] [DecidableEq V] {K : Type v} [CommSemiring K]
     (I : Ideal (MvPolynomial V K)) (F : Finset V) :
     {b : V → ℤ // IsCechBasisDegree I F b} ≃ {b : V → ℤ // IsCechBasisDegree I F b} where
-  toFun b := ⟨fun v ↦ b.1 v + if v ∈ F then 1 else 0, isCechBasisDegree_shift_add.mpr b.2⟩
-  invFun b := ⟨fun v ↦ b.1 v - if v ∈ F then 1 else 0, by
+  toFun b := ⟨fun v ↦ b.val v + if v ∈ F then 1 else 0, isCechBasisDegree_shift_add.mpr b.property⟩
+  invFun b := ⟨fun v ↦ b.val v - if v ∈ F then 1 else 0, by
     rw [← isCechBasisDegree_shift_add (F := F)]
-    simpa [sub_add_cancel] using b.2⟩
+    simpa [sub_add_cancel] using b.property⟩
   left_inv b := Subtype.ext (funext fun v ↦ by simp)
   right_inv b := Subtype.ext (funext fun v ↦ by simp)
 
@@ -262,17 +267,17 @@ private lemma cechShiftLinearEquiv_iterate_congr {V : Type u} [Fintype V] [Decid
       | zero => rfl
       | succ n ih => rw [Function.iterate_succ_apply', ih, hlin]; rfl
     rw [hit a, hit b]
-  · obtain ⟨v₀, hv₀⟩ := Finset.nonempty_iff_ne_empty.mpr hF
+  · obtain ⟨v₀, hv₀⟩ := Finset.ne_empty_iff_nonempty.mp hF
     have hdeg := congrArg (fun p : MvPolynomial V K ↦ p.coeff (a • finsetIndicator F)) hab
     rw [prod_X_eq_monomial_finsetIndicator, monomial_pow, one_pow, monomial_pow, one_pow,
       coeff_monomial, coeff_monomial, ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)] at hdeg
     have hne : a = b := by
       by_contra hne
-      have hdiff : b • finsetIndicator F ≠ a • finsetIndicator F := fun heq ↦ by
+      have hdiff : a • finsetIndicator F ≠ b • finsetIndicator F := fun heq ↦ by
         have hv := congrArg (fun f : V →₀ ℕ ↦ f v₀) heq
-        simp only [Finsupp.smul_apply, smul_eq_mul, finsetIndicator_apply,
+        simp only [smul_apply, smul_eq_mul, finsetIndicator_apply,
           ite_eq_left_iff.mpr (fun h ↦ absurd hv₀ h), mul_one] at hv
-        exact hne hv.symm
+        exact hne hv
       rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hdiff)] at hdeg
       exact one_ne_zero hdeg
     subst hne; rfl
@@ -291,17 +296,17 @@ private lemma cechShiftLinearEquiv_symm_iterate_single {V : Type u} [Fintype V] 
     {K : Type v} [Field K] (I : Ideal (MvPolynomial V K)) (F : Finset V) (n : ℕ)
     (x : {b : V → ℤ // IsCechBasisDegree I F b}) (c : K) :
     (cechShiftLinearEquiv I F).symm^[n] (Finsupp.single x c) =
-      Finsupp.single ⟨fun v ↦ x.1 v - (if v ∈ F then (n : ℤ) else 0), by
+      Finsupp.single ⟨fun v ↦ x.val v - (if v ∈ F then (n : ℤ) else 0), by
         induction n generalizing x with
-        | zero => simpa using x.2
+        | zero => simpa using x.property
         | succ n ih =>
-          have hx' : IsCechBasisDegree I F (fun v ↦ x.1 v - if v ∈ F then 1 else 0) :=
-            ((cechShiftEquiv I F).symm x).2
-          have hsub : (fun v ↦ x.1 v - if v ∈ F then (↑(n + 1) : ℤ) else 0) =
-              fun v ↦ (x.1 v - if v ∈ F then 1 else 0) - if v ∈ F then (n : ℤ) else 0 := by
+          have hx' : IsCechBasisDegree I F (fun v ↦ x.val v - if v ∈ F then 1 else 0) :=
+            ((cechShiftEquiv I F).symm x).property
+          have hsub : (fun v ↦ x.val v - if v ∈ F then (↑(n + 1) : ℤ) else 0) =
+              fun v ↦ (x.val v - if v ∈ F then 1 else 0) - if v ∈ F then (n : ℤ) else 0 := by
             funext v; split_ifs <;> omega
           rw [hsub]
-          exact ih ⟨fun v ↦ x.1 v - if v ∈ F then 1 else 0, hx'⟩⟩ c := by
+          exact ih ⟨fun v ↦ x.val v - if v ∈ F then 1 else 0, hx'⟩⟩ c := by
   induction n generalizing x with
   | zero => simp
   | succ n ih =>
@@ -347,10 +352,10 @@ private noncomputable def cechLocFwdFun {V : Type u} [Fintype V] {K : Type v}
   let xF : MvPolynomial V K := cechProd (fun v : V ↦ (X v : MvPolynomial V K)) F
   have hxF : xF = ∏ v ∈ F, (X v : MvPolynomial V K) := cechProd_def _ F
   let expOf (s : cechSubmonoid (fun v : V ↦ (X v : MvPolynomial V K)) F) : ℕ :=
-    Classical.choose s.2
+    Classical.choose s.property
   have hexpOf (s : cechSubmonoid (fun v : V ↦ (X v : MvPolynomial V K)) F) :
-      xF ^ expOf s = s.1 :=
-    Classical.choose_spec s.2
+      xF ^ expOf s = s.val :=
+    Classical.choose_spec s.property
   refine z.liftOn (fun p ↦ (cechShiftLinearEquiv I F).symm^[expOf p.2]
     (cechQuotBaseMap hI F p.1)) ?_
   rintro ⟨m, s⟩ ⟨m', s'⟩ ⟨u, hu⟩
@@ -382,10 +387,10 @@ private lemma cechLocFwdFun_mk_pow {V : Type u} [Fintype V] {K : Type v}
   classical
   let s : cechSubmonoid (fun v : V ↦ (X v : MvPolynomial V K)) F :=
     cechPowElem (fun v : V ↦ (X v : MvPolynomial V K)) F r
-  have hspec : (∏ v ∈ F, (X v : MvPolynomial V K)) ^ Classical.choose s.2 =
+  have hspec : (∏ v ∈ F, (X v : MvPolynomial V K)) ^ Classical.choose s.property =
       (∏ v ∈ F, (X v : MvPolynomial V K)) ^ r := by
     rw [← cechProd_def (fun v : V ↦ (X v : MvPolynomial V K)) F]
-    exact Classical.choose_spec s.2
+    exact Classical.choose_spec s.property
   exact congrFun (cechShiftLinearEquiv_symm_iterate_congr I F hspec) (cechQuotBaseMap hI F m)
 
 /-- $\mathbb{Z}^V$-graded `K`-linear equivalence between the Čech localization
@@ -432,21 +437,21 @@ noncomputable def cechLocGradedEquiv {V : Type u} [Fintype V] {K : Type v} [Fiel
   let bwd : ({b : V → ℤ // IsCechBasisDegree I F b} →₀ K) →ₗ[K]
       LocalizedModule (cechSubmonoid xVars F) (MvPolynomial V K ⧸ I) :=
     Finsupp.linearCombination K fun b ↦
-      LocalizedModule.mk (Ideal.Quotient.mk I (monomial (posShift b.1 F) 1))
-        (cechPowElem xVars F (shiftExp b.1 F))
+      LocalizedModule.mk (Ideal.Quotient.mk I (monomial (posShift b.val F) 1))
+        (cechPowElem xVars F (shiftExp b.val F))
   refine LinearEquiv.ofLinearMap fwd bwd ?_ ?_
   · apply Finsupp.lhom_ext'; intro b; apply LinearMap.ext_ring
     dsimp only [fwd, bwd]
     simp only [LinearMap.comp_apply, LinearMap.id_apply, LinearMap.coe_mk, AddHom.coe_mk,
       Finsupp.lsingle_apply, Finsupp.linearCombination_single, one_smul]
     rw [cechLocFwdFun_mk_pow]
-    change (cechShiftLinearEquiv I F).symm^[shiftExp b.1 F]
-        (cechBaseMap I F (monomial (posShift b.1 F) 1)) = _
-    have hdeg : (F : Set V) ∈ degreeComplex I (posShift b.1 F) :=
+    change (cechShiftLinearEquiv I F).symm^[shiftExp b.val F]
+        (cechBaseMap I F (monomial (posShift b.val F) 1)) = _
+    have hdeg : (F : Set V) ∈ degreeComplex I (posShift b.val F) :=
       (mem_degreeComplex_of_eq_outside I (F : Set V) fun v hv ↦
-        posShift_eq_outside b.2.1 (by simpa using hv)).mpr b.2.2
+        posShift_eq_outside b.property.1 (by simpa using hv)).mpr b.property.2
     rw [cechBaseMap_monomial_of_mem I F hdeg, cechShiftLinearEquiv_symm_iterate_single]
-    congr 1; apply Subtype.ext; funext v; dsimp only; rw [posShift_cast b.2.1 v]; simp
+    congr 1; apply Subtype.ext; funext v; dsimp only; rw [posShift_cast b.property.1 v]; simp
   · apply LinearMap.ext; intro z; refine z.induction_on fun m s ↦ ?_; rcases s with ⟨_, r, rfl⟩
     obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective m
     let g_r : MvPolynomial V K →ₗ[K]
@@ -487,7 +492,7 @@ noncomputable def cechLocGradedEquiv {V : Type u} [Fintype V] {K : Type v} [Fiel
           rw [mem_negSuppFinset_iff] at hw; by_contra hwF
           rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hwF), sub_zero] at hw; omega
       have hc := posShift_cast hsub v
-      rw [Finsupp.add_apply, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.smul_apply,
+      rw [add_apply, add_apply, smul_apply, smul_apply,
         smul_eq_mul, smul_eq_mul, finsetIndicator_apply]
       zify; rw [hc]; split_ifs <;> omega
     · rw [cechBaseMap_monomial_of_notMem I F hdeg, map_iterate_zero, map_zero]
@@ -546,9 +551,10 @@ noncomputable def cechGradedTransition {V : Type u} [Fintype V] {K : Type v} [Fi
       ({b : V → ℤ // IsCechBasisDegree I F' b} →₀ K) :=
   let _ := Classical.decPred fun b : V → ℤ ↦ (F' : Set V) ∈ degreeComplex I (intPosPart b)
   Finsupp.linearCombination K fun b ↦
-    if h : (F' : Set V) ∈ degreeComplex I (intPosPart b.1) then
+    if h : (F' : Set V) ∈ degreeComplex I (intPosPart b.val) then
       Finsupp.single
-        ⟨b.1, isCechBasisDegree_iff.mpr ⟨(isCechBasisDegree_iff.mp b.2).1.trans hFF', h⟩⟩ (1 : K)
+        ⟨b.val, isCechBasisDegree_iff.mpr ⟨(isCechBasisDegree_iff.mp b.property).1.trans hFF', h⟩⟩
+            (1 : K)
     else 0
 
 /-- Evaluation of `localCohomology.cechGradedTransition` on a basis vector `Finsupp.single b c`. -/
@@ -558,9 +564,10 @@ theorem cechGradedTransition_single {V : Type u} [Fintype V] {K : Type v} [Field
     [DecidablePred fun b : V → ℤ ↦ (F' : Set V) ∈ degreeComplex I (intPosPart b)]
     (b : {b : V → ℤ // IsCechBasisDegree I F b}) (c : K) :
     cechGradedTransition I hFF' (Finsupp.single b c) =
-      if h : (F' : Set V) ∈ degreeComplex I (intPosPart b.1) then
+      if h : (F' : Set V) ∈ degreeComplex I (intPosPart b.val) then
         Finsupp.single
-          ⟨b.1, isCechBasisDegree_iff.mpr ⟨(isCechBasisDegree_iff.mp b.2).1.trans hFF', h⟩⟩ c
+          ⟨b.val, isCechBasisDegree_iff.mpr ⟨(isCechBasisDegree_iff.mp b.property).1.trans hFF',
+              h⟩⟩ c
       else 0 := by
   classical
   rw [show Finsupp.single b c = c • Finsupp.single b (1 : K) by simp, map_smul,
@@ -585,41 +592,41 @@ theorem cechLocGradedEquiv_cechTransition {V : Type u} [Fintype V] {K : Type v} 
   | single b c =>
     rw [show Finsupp.single b c = c • Finsupp.single b (1 : K) by simp, map_smul,
       LinearMap.map_smul_of_tower, map_smul, map_smul]; congr 1
-    have hb : negSuppFinset b.1 ⊆ F ∧ (F : Set V) ∈ degreeComplex I (intPosPart b.1) :=
-      isCechBasisDegree_iff.mp b.2
+    have hb : negSuppFinset b.val ⊆ F ∧ (F : Set V) ∈ degreeComplex I (intPosPart b.val) :=
+      isCechBasisDegree_iff.mp b.property
     have hsymm : (cechLocGradedEquiv hI F).symm (Finsupp.single b 1) =
-        LocalizedModule.mk (Ideal.Quotient.mk I (monomial (posShift b.1 F) 1))
-          (cechPowElem (fun v : V ↦ (X v : MvPolynomial V K)) F (shiftExp b.1 F)) := by
+        LocalizedModule.mk (Ideal.Quotient.mk I (monomial (posShift b.val F) 1))
+          (cechPowElem (fun v : V ↦ (X v : MvPolynomial V K)) F (shiftExp b.val F)) := by
       apply (cechLocGradedEquiv hI F).injective
-      have hdeg : (F : Set V) ∈ degreeComplex I (posShift b.1 F) :=
+      have hdeg : (F : Set V) ∈ degreeComplex I (posShift b.val F) :=
         (mem_degreeComplex_of_eq_outside I (F : Set V) fun v hv ↦
           posShift_eq_outside hb.1 (by simpa using hv)).mpr hb.2
       rw [LinearEquiv.apply_symm_apply, cechLocGradedEquiv_mk_pow_of_mem hI F hdeg]
       congr 1; apply Subtype.ext; funext v; dsimp only; rw [posShift_cast hb.1 v]; simp
     rw [hsymm, cechTransition_mk_pow]
     have hsmul :
-        cechProd (fun v : V ↦ (X v : MvPolynomial V K)) (F' \ F) ^ shiftExp b.1 F •
-          Ideal.Quotient.mk I (monomial (posShift b.1 F) 1) =
+        cechProd (fun v : V ↦ (X v : MvPolynomial V K)) (F' \ F) ^ shiftExp b.val F •
+          Ideal.Quotient.mk I (monomial (posShift b.val F) 1) =
           Ideal.Quotient.mk I
-            (monomial (posShift b.1 F + shiftExp b.1 F • finsetIndicator (F' \ F)) 1) := by
+            (monomial (posShift b.val F + shiftExp b.val F • finsetIndicator (F' \ F)) 1) := by
       change Ideal.Quotient.mk I
-          ((cechProd (fun v : V ↦ (X v : MvPolynomial V K)) (F' \ F)) ^ shiftExp b.1 F *
-            monomial (posShift b.1 F) 1) = _
+          ((cechProd (fun v : V ↦ (X v : MvPolynomial V K)) (F' \ F)) ^ shiftExp b.val F *
+            monomial (posShift b.val F) 1) = _
       rw [cechProd_def, prod_X_pow_mul_monomial]
     change cechLocGradedEquiv hI F'
         (LocalizedModule.mk
-          (cechProd (fun v : V ↦ (X v : MvPolynomial V K)) (F' \ F) ^ shiftExp b.1 F •
-            Ideal.Quotient.mk I (monomial (posShift b.1 F) 1))
-          (cechPowElem (fun v : V ↦ (X v : MvPolynomial V K)) F' (shiftExp b.1 F))) = _
+          (cechProd (fun v : V ↦ (X v : MvPolynomial V K)) (F' \ F) ^ shiftExp b.val F •
+            Ideal.Quotient.mk I (monomial (posShift b.val F) 1))
+          (cechPowElem (fun v : V ↦ (X v : MvPolynomial V K)) F' (shiftExp b.val F))) = _
     rw [hsmul, cechGradedTransition_single]
     have hdeg_iff :
         (F' : Set V) ∈ degreeComplex I
-            (posShift b.1 F + shiftExp b.1 F • finsetIndicator (F' \ F)) ↔
-          (F' : Set V) ∈ degreeComplex I (intPosPart b.1) :=
+            (posShift b.val F + shiftExp b.val F • finsetIndicator (F' \ F)) ↔
+          (F' : Set V) ∈ degreeComplex I (intPosPart b.val) :=
       mem_degreeComplex_of_eq_outside I (F' : Set V) fun v hv ↦ by
         have hvF' : v ∉ F' := by simpa using hv
         simp [finsetIndicator_apply, hvF', posShift_eq_outside hb.1 fun h ↦ hvF' (hFF' h)]
-    by_cases h2 : (F' : Set V) ∈ degreeComplex I (intPosPart b.1)
+    by_cases h2 : (F' : Set V) ∈ degreeComplex I (intPosPart b.val)
     · rw [dite_eq_left h2, cechLocGradedEquiv_mk_pow_of_mem hI F' (hdeg_iff.mpr h2)]
       congr 1; apply Subtype.ext; funext v
       have hc := posShift_cast hb.1 v
@@ -661,16 +668,16 @@ private lemma cechGradedTransition_apply {V : Type u} [Fintype V] {K : Type v} [
   classical
   induction x using Finsupp.induction_linear with
   | zero => simp
-  | add x₁ x₂ h₁ h₂ => simp only [map_add, Finsupp.add_apply, h₁, h₂]; split_ifs <;> simp
+  | add x₁ x₂ h₁ h₂ => simp only [map_add, add_apply, h₁, h₂]; split_ifs <;> simp
   | single b' c =>
     rw [cechGradedTransition_single]
-    by_cases hdeg : (F' : Set V) ∈ degreeComplex I (intPosPart b'.1)
+    by_cases hdeg : (F' : Set V) ∈ degreeComplex I (intPosPart b'.val)
     · rw [dite_eq_left hdeg]
       by_cases hb : IsCechBasisDegree I F b
       · rw [dite_eq_left hb]
-        by_cases heq : b'.1 = b
-        · have h1 : (⟨b'.1, isCechBasisDegree_iff.mpr
-              ⟨(isCechBasisDegree_iff.mp b'.2).1.trans hFF', hdeg⟩⟩ :
+        by_cases heq : b'.val = b
+        · have h1 : (⟨b'.val, isCechBasisDegree_iff.mpr
+              ⟨(isCechBasisDegree_iff.mp b'.property).1.trans hFF', hdeg⟩⟩ :
               {b'' : V → ℤ // IsCechBasisDegree I F' b''}) = ⟨b, hb'⟩ := Subtype.ext heq
           rw [h1, show b' = ⟨b, hb⟩ from Subtype.ext heq,
             Finsupp.single_eq_same, Finsupp.single_eq_same]
@@ -678,12 +685,12 @@ private lemma cechGradedTransition_apply {V : Type u} [Fintype V] {K : Type v} [
             Finsupp.single_eq_of_ne (fun h ↦ heq (congrArg Subtype.val h).symm)]
       · rw [dite_eq_right hb]
         exact Finsupp.single_eq_of_ne fun h ↦
-          hb ((show b'.1 = b from (congrArg Subtype.val h).symm) ▸ b'.2)
-    · rw [dite_eq_right hdeg, Finsupp.coe_zero, Pi.zero_apply]
+          hb ((show b'.val = b from (congrArg Subtype.val h).symm) ▸ b'.property)
+    · rw [dite_eq_right hdeg, FunLike.coe_zero, Pi.zero_apply]
       by_cases hb : IsCechBasisDegree I F b
       · rw [dite_eq_left hb]
         exact (Finsupp.single_eq_of_ne fun h ↦ hdeg (by
-          have heq : b = b'.1 := congrArg Subtype.val h
+          have heq : b = b'.val := congrArg Subtype.val h
           rw [heq] at hb'
           exact (isCechBasisDegree_iff.mp hb').2)).symm
       · rw [dite_eq_right hb]
@@ -693,7 +700,7 @@ private noncomputable def cechProj {V : Type} [Fintype V] {K : Type u} [Field K]
     CechCochain (fun v : V ↦ (X v : MvPolynomial V K)) (MvPolynomial V K ⧸ I) p →ₗ[K]
       GradedCochain I b p where
   toFun c := Finsupp.equivFunOnFinite.symm fun F ↦
-    cechLocGradedEquiv hI F.1 (c ⟨F.1, F.2.1⟩) ⟨b, F.2.2⟩
+    cechLocGradedEquiv hI F.val (c ⟨F.val, F.property.1⟩) ⟨b, F.property.2⟩
   map_add' c₁ c₂ := by ext F; simp [map_add]
   map_smul' r c := by ext F; simp [map_smul]
 
@@ -702,18 +709,19 @@ private noncomputable def cechIncl {V : Type} [Fintype V] {K : Type u} [Field K]
     GradedCochain I b p →ₗ[K]
       CechCochain (fun v : V ↦ (X v : MvPolynomial V K)) (MvPolynomial V K ⧸ I) p where
   toFun y F :=
-    let _ := Classical.dec (IsCechBasisDegree I F.1 b)
-    (cechLocGradedEquiv hI F.1).symm
-      (if hb : IsCechBasisDegree I F.1 b then Finsupp.single ⟨b, hb⟩ (y ⟨F.1, F.2, hb⟩) else 0)
+    let _ := Classical.dec (IsCechBasisDegree I F.val b)
+    (cechLocGradedEquiv hI F.val).symm
+      (if hb : IsCechBasisDegree I F.val b then Finsupp.single ⟨b, hb⟩
+          (y ⟨F.val, F.property, hb⟩) else 0)
   map_add' y₁ y₂ := funext fun F ↦ by
     dsimp only
-    by_cases hb : IsCechBasisDegree I F.1 b
-    · simp only [dite_eq_left hb, Pi.add_apply, Finsupp.add_apply, Finsupp.single_add, map_add]
+    by_cases hb : IsCechBasisDegree I F.val b
+    · simp only [dite_eq_left hb, Pi.add_apply, add_apply, Finsupp.single_add, map_add]
     · simp only [dite_eq_right hb, Pi.add_apply, map_zero, add_zero]
   map_smul' r y := funext fun F ↦ by
     dsimp only
-    by_cases hb : IsCechBasisDegree I F.1 b
-    · simp only [dite_eq_left hb, RingHom.id_apply, Pi.smul_apply, Finsupp.smul_apply,
+    by_cases hb : IsCechBasisDegree I F.val b
+    · simp only [dite_eq_left hb, RingHom.id_apply, Pi.smul_apply, smul_apply,
         ← Finsupp.smul_single, map_smul]
     · simp only [dite_eq_right hb, RingHom.id_apply, Pi.smul_apply, map_zero, smul_zero]
 
@@ -732,7 +740,7 @@ private lemma cechProj_cechIncl_of_ne {V : Type} [Fintype V] {K : Type u} [Field
     cechProj hI p b' (cechIncl hI p b y) = 0 := by
   ext ⟨F, hcard, hdeg⟩
   dsimp only [cechProj, cechIncl, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [Finsupp.coe_equivFunOnFinite_symm, LinearEquiv.apply_symm_apply, Finsupp.coe_zero,
+  rw [Finsupp.coe_equivFunOnFinite_symm, LinearEquiv.apply_symm_apply, FunLike.coe_zero,
     Pi.zero_apply]
   split_ifs with hb
   · exact Finsupp.single_eq_of_ne (fun h ↦ hne (congrArg Subtype.val h))
@@ -744,26 +752,26 @@ private lemma exists_finset_sum_cechIncl_cechProj {V : Type} [Fintype V] {K : Ty
     ∃ S : Finset (V → ℤ), ∑ b ∈ S, cechIncl hI p b (cechProj hI p b c) = c := by
   classical
   refine ⟨Finset.univ.biUnion fun F : {F : Finset V // F.card = p} ↦
-    (cechLocGradedEquiv hI F.1 (c F)).support.image Subtype.val, funext fun F ↦ ?_⟩
-  apply (cechLocGradedEquiv hI F.1).injective
-  rw [Finset.sum_apply, map_sum]; ext b₀; rw [Finsupp.finsetSum_apply]
+    (cechLocGradedEquiv hI F.val (c F)).support.image Subtype.val, funext fun F ↦ ?_⟩
+  apply (cechLocGradedEquiv hI F.val).injective
+  rw [Finset.sum_apply, map_sum]; ext b₀; rw [sum_apply]
   have hterm : ∀ b : V → ℤ,
-      cechLocGradedEquiv hI F.1 (cechIncl hI p b (cechProj hI p b c) F) b₀ =
-        if b = b₀.1 then cechLocGradedEquiv hI F.1 (c F) b₀ else 0 := fun b ↦ by
+      cechLocGradedEquiv hI F.val (cechIncl hI p b (cechProj hI p b c) F) b₀ =
+        if b = b₀.val then cechLocGradedEquiv hI F.val (c F) b₀ else 0 := fun b ↦ by
     dsimp only [cechIncl, cechProj, LinearMap.coe_mk, AddHom.coe_mk]
     rw [LinearEquiv.apply_symm_apply]
-    by_cases h2 : b = b₀.1
+    by_cases h2 : b = b₀.val
     · subst h2; rw [ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)]
       split_ifs with h1
       · simp
-      · exact absurd b₀.2 h1
+      · exact absurd b₀.property h1
     · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h h2)]
       split_ifs with h1
       · exact Finsupp.single_eq_of_ne (fun h ↦ h2 (congrArg Subtype.val h).symm)
       · rfl
   simp_rw [hterm]
-  by_cases hmem : b₀ ∈ (cechLocGradedEquiv hI F.1 (c F)).support
-  · rw [Finset.sum_eq_single b₀.1 (fun _ _ hne ↦ ite_eq_right_iff.mpr (fun h ↦ absurd h hne))
+  by_cases hmem : b₀ ∈ (cechLocGradedEquiv hI F.val (c F)).support
+  · rw [Finset.sum_eq_single b₀.val (fun _ _ hne ↦ ite_eq_right_iff.mpr (fun h ↦ absurd h hne))
       (fun hnot ↦ (hnot (Finset.mem_biUnion.mpr
         ⟨F, Finset.mem_univ F, Finset.mem_image_of_mem _ hmem⟩)).elim)]
     simp
@@ -776,19 +784,20 @@ private noncomputable def gradedDiff {V : Type} [Fintype V] [LinearOrder V] {K :
   toFun y := by
     classical
     exact Finsupp.equivFunOnFinite.symm fun S ↦
-      ∑ j ∈ S.1.attach,
-        if hj : IsCechBasisDegree I (S.1.erase j.1) b then
-          (-1 : K) ^ cechSignExp S.1 j.1 * y ⟨S.1.erase j.1, card_erase_eq S.2.1 j.2, hj⟩
+      ∑ j ∈ S.val.attach,
+        if hj : IsCechBasisDegree I (S.val.erase j.val) b then
+          (-1 : K) ^ cechSignExp S.val j.val * y ⟨S.val.erase j.val, card_erase_eq S.property.1
+              j.property, hj⟩
         else 0
   map_add' y₁ y₂ := by
     classical
     ext ⟨S, hS_card, hS_deg⟩
-    simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.add_apply, ← Finset.sum_add_distrib]
+    simp only [Finsupp.coe_equivFunOnFinite_symm, add_apply, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_; split_ifs <;> simp [mul_add]
   map_smul' r y := by
     classical
     ext ⟨S, hS_card, hS_deg⟩
-    simp only [Finsupp.coe_equivFunOnFinite_symm, RingHom.id_apply, Finsupp.smul_apply,
+    simp only [Finsupp.coe_equivFunOnFinite_symm, RingHom.id_apply, smul_apply,
       smul_eq_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_; split_ifs <;> ring
 
@@ -801,18 +810,18 @@ private lemma cechProj_comp_cechDiffK {V : Type} [Fintype V] [LinearOrder V] {K 
   dsimp only [cechProj, gradedDiff, LinearMap.coe_mk, AddHom.coe_mk, cechDiffK,
     LinearMap.restrictScalars_apply]
   rw [Finsupp.coe_equivFunOnFinite_symm, Finsupp.coe_equivFunOnFinite_symm,
-    cechDiff_apply, map_sum, Finsupp.finsetSum_apply]
+    cechDiff_apply, map_sum, sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hsmul :
-      ((-1 : MvPolynomial V K) ^ cechSignExp S j.1) •
-        cechTransition (fun v : V ↦ (X v : MvPolynomial V K)) (Finset.erase_subset j.1 S)
-          (MvPolynomial V K ⧸ I) (c ⟨S.erase j.1, card_erase_eq hS_card j.2⟩) =
-      ((-1 : K) ^ cechSignExp S j.1) •
-        cechTransition (fun v : V ↦ (X v : MvPolynomial V K)) (Finset.erase_subset j.1 S)
-          (MvPolynomial V K ⧸ I) (c ⟨S.erase j.1, card_erase_eq hS_card j.2⟩) := by
-    rw [← algebraMap_smul (MvPolynomial V K) ((-1 : K) ^ cechSignExp S j.1), map_pow, map_neg,
+      ((-1 : MvPolynomial V K) ^ cechSignExp S j.val) •
+        cechTransition (fun v : V ↦ (X v : MvPolynomial V K)) (Finset.erase_subset j.val S)
+          (MvPolynomial V K ⧸ I) (c ⟨S.erase j.val, card_erase_eq hS_card j.property⟩) =
+      ((-1 : K) ^ cechSignExp S j.val) •
+        cechTransition (fun v : V ↦ (X v : MvPolynomial V K)) (Finset.erase_subset j.val S)
+          (MvPolynomial V K ⧸ I) (c ⟨S.erase j.val, card_erase_eq hS_card j.property⟩) := by
+    rw [← algebraMap_smul (MvPolynomial V K) ((-1 : K) ^ cechSignExp S j.val), map_pow, map_neg,
       map_one]
-  rw [hsmul, map_smul, Finsupp.smul_apply, smul_eq_mul, cechLocGradedEquiv_cechTransition,
+  rw [hsmul, map_smul, smul_apply, smul_eq_mul, cechLocGradedEquiv_cechTransition,
     cechGradedTransition_apply _ hS_deg, Finsupp.coe_equivFunOnFinite_symm]
   split_ifs <;> simp
 
@@ -875,7 +884,7 @@ private noncomputable def explicitProj {V : Type} [Fintype V] [LinearOrder V] {K
     (LinearMap.codRestrict (LinearMap.ker (gradedDiff I b i))
       ((cechProj hI i b).comp (LinearMap.ker (cechDiffK I i)).subtype) fun x ↦ by
         rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype,
-          ← cechProj_comp_cechDiffK, LinearMap.mem_ker.mp x.2, map_zero])
+          ← cechProj_comp_cechDiffK, LinearMap.mem_ker.mp x.property, map_zero])
     (by
       rintro x ⟨w, hw⟩
       simp only [Submodule.mem_comap, LinearMap.mem_range, Submodule.coe_subtype,
@@ -890,7 +899,7 @@ private noncomputable def explicitIncl {V : Type} [Fintype V] [LinearOrder V] {K
     (LinearMap.codRestrict (LinearMap.ker (cechDiffK I i))
       ((cechIncl hI i b).comp (LinearMap.ker (gradedDiff I b i)).subtype) fun z ↦ by
         rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype,
-          ← cechIncl_gradedDiff, LinearMap.mem_ker.mp z.2, map_zero])
+          ← cechIncl_gradedDiff, LinearMap.mem_ker.mp z.property, map_zero])
     (by
       rintro z ⟨w, hw⟩
       simp only [Submodule.mem_comap, LinearMap.mem_range, Submodule.coe_subtype,
@@ -902,31 +911,31 @@ private lemma explicitProj_explicitIncl_self {V : Type} [Fintype V] [LinearOrder
     [Field K] {I : Ideal (MvPolynomial V K)} (hI : IsMonomialIdeal I) (i : ℕ) (b : V → ℤ)
     (z : GradedCochainHomology I b i) :
     explicitProj hI i b (explicitIncl hI i b z) = z := by
-  refine Quotient.inductionOn' z fun x ↦ ?_
+  refine Quotient.inductionOn z fun x ↦ ?_
   change Submodule.Quotient.mk _ = Submodule.Quotient.mk _
-  congr 1; exact Subtype.ext (cechProj_cechIncl_self hI i b x.1)
+  congr 1; exact Subtype.ext (cechProj_cechIncl_self hI i b x.val)
 
 private lemma explicitProj_explicitIncl_of_ne {V : Type} [Fintype V] [LinearOrder V] {K : Type u}
     [Field K] {I : Ideal (MvPolynomial V K)} (hI : IsMonomialIdeal I) (i : ℕ) {b b' : V → ℤ}
     (hne : b' ≠ b) (z : GradedCochainHomology I b i) :
     explicitProj hI i b' (explicitIncl hI i b z) = 0 := by
-  refine Quotient.inductionOn' z fun x ↦ ?_
+  refine Quotient.inductionOn z fun x ↦ ?_
   change Submodule.Quotient.mk _ = 0; rw [Submodule.Quotient.mk_eq_zero]
   convert Submodule.zero_mem _ using 1
-  exact Subtype.ext (cechProj_cechIncl_of_ne hI i hne x.1)
+  exact Subtype.ext (cechProj_cechIncl_of_ne hI i hne x.val)
 
 private lemma exists_finset_sum_explicitIncl_explicitProj {V : Type} [Fintype V] [LinearOrder V]
     {K : Type u} [Field K] {I : Ideal (MvPolynomial V K)} (hI : IsMonomialIdeal I) (i : ℕ)
     (x : ExplicitCechCohomology I i) :
     ∃ S : Finset (V → ℤ), ∑ b ∈ S, explicitIncl hI i b (explicitProj hI i b x) = x := by
   refine Submodule.Quotient.induction_on _ x fun c ↦ ?_
-  obtain ⟨S, hS⟩ := exists_finset_sum_cechIncl_cechProj hI i c.1; refine ⟨S, ?_⟩
+  obtain ⟨S, hS⟩ := exists_finset_sum_cechIncl_cechProj hI i c.val; refine ⟨S, ?_⟩
   let P := (LinearMap.range (cechPrevDiff I i)).comap (LinearMap.ker (cechDiffK I i)).subtype
   have hsum_q :
       (∑ b ∈ S, explicitIncl hI i b (explicitProj hI i b (Submodule.Quotient.mk c))) =
-        ∑ b ∈ S, P.mkQ ⟨cechIncl hI i b (cechProj hI i b c.1), by
+        ∑ b ∈ S, P.mkQ ⟨cechIncl hI i b (cechProj hI i b c.val), by
           rw [LinearMap.mem_ker, ← cechIncl_gradedDiff, ← cechProj_comp_cechDiffK,
-            LinearMap.mem_ker.mp c.2, map_zero, map_zero]⟩ :=
+            LinearMap.mem_ker.mp c.property, map_zero, map_zero]⟩ :=
     Finset.sum_congr rfl fun _ _ ↦ rfl
   rw [hsum_q, ← map_sum P.mkQ, Submodule.mkQ_apply]; congr 1; ext1; simp [hS]
 
@@ -945,7 +954,7 @@ private lemma isInternal_range_of_proj_incl {K ι M : Type*} {G : ι → Type*}
     (hsum : ∀ x : M, ∃ S : Finset ι, ∑ b ∈ S, incl b (proj b x) = x) :
     DirectSum.IsInternal (fun b ↦ LinearMap.range (incl b)) := by
   have hproj : ∀ (b₀ : ι) (y : ⨁ b, LinearMap.range (incl b)),
-      incl b₀ (proj b₀ (DirectSum.coeAddMonoidHom _ y)) = (y b₀).1 := fun b₀ y ↦ by
+      incl b₀ (proj b₀ (DirectSum.coeAddMonoidHom _ y)) = (y b₀).val := fun b₀ y ↦ by
     induction y using DirectSum.induction_on with
     | zero => simp
     | of b w =>
@@ -994,7 +1003,7 @@ private noncomputable def cechHomologyToExplicit {V : Type} [LinearOrder V]
       intro w; change (((cechComplex xVars).obj M).d m (m + 1)).hom w = cechDiffK I m w
       rw [cechComplex_obj_d]; rfl
   have hran : ∀ y : S'.g.hom.ker, y ∈ LinearMap.range S'.moduleCatToCycles ↔
-      (⟨y.1, (hker y.1).mp y.2⟩ : LinearMap.ker (cechDiffK I i)) ∈
+      (⟨y.val, (hker y.val).mp y.property⟩ : LinearMap.ker (cechDiffK I i)) ∈
         (LinearMap.range (cechPrevDiff I i)).comap (LinearMap.ker (cechDiffK I i)).subtype := by
     intro y
     rw [Submodule.mem_comap, Submodule.coe_subtype, LinearMap.mem_range, LinearMap.mem_range]
@@ -1002,15 +1011,15 @@ private noncomputable def cechHomologyToExplicit {V : Type} [LinearOrder V]
       fun ⟨w, hw⟩ ↦ ⟨w, Subtype.ext ((hd_prev w).trans hw)⟩⟩
   let e1 : (S'.moduleCatLeftHomologyData.H : Type u) ≃ₗ[K] ExplicitCechCohomology I i :=
     { toFun := fun q ↦ Quotient.liftOn' q
-        (fun y ↦ Submodule.Quotient.mk ⟨y.1, (hker y.1).mp y.2⟩)
+        (fun y ↦ Submodule.Quotient.mk ⟨y.val, (hker y.val).mp y.property⟩)
         (fun x y h ↦ (Submodule.Quotient.eq _).mpr
           ((hran (x - y)).mp ((Submodule.quotientRel_def _).mp h)))
       invFun := fun q ↦ Quotient.liftOn' q
-        (fun y ↦ Submodule.Quotient.mk ⟨y.1, (hker y.1).mpr y.2⟩)
+        (fun y ↦ Submodule.Quotient.mk ⟨y.val, (hker y.val).mpr y.property⟩)
         (fun x y h ↦ (Submodule.Quotient.eq _).mpr
-          ((hran ⟨x.1 - y.1, (hker (x.1 - y.1)).mpr (x - y).2⟩).mpr
+          ((hran ⟨x.val - y.val, (hker (x.val - y.val)).mpr (x - y).property⟩).mpr
             ((Submodule.quotientRel_def _).mp h)))
-      map_add' := fun q₁ q₂ ↦ Quotient.inductionOn₂' q₁ q₂ fun _ _ ↦ rfl
+      map_add' := fun q₁ q₂ ↦ Quotient.inductionOn₂ q₁ q₂ fun _ _ ↦ rfl
       map_smul' := fun c q ↦ by
         obtain ⟨y, hy⟩ := Submodule.mkQ_surjective (LinearMap.range S'.moduleCatToCycles) q
         rw [← algebraMap_smul (MvPolynomial V K) c q, ← hy]
@@ -1019,9 +1028,9 @@ private noncomputable def cechHomologyToExplicit {V : Type} [LinearOrder V]
             _ _ = (RingHom.id K) c • Quotient.liftOn' (Submodule.Quotient.mk y) _ _
         simp only [RingHom.id_apply]
         exact congrArg Submodule.Quotient.mk
-          (Subtype.ext (funext fun F ↦ algebraMap_smul (MvPolynomial V K) c (y.1 F)))
-      left_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
-      right_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl }
+          (Subtype.ext (funext fun F ↦ algebraMap_smul (MvPolynomial V K) c (y.val F)))
+      left_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
+      right_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ rfl }
   exact (e0.toLinearEquiv.restrictScalars K).trans e1
 
 open CategoryTheory in
@@ -1047,23 +1056,24 @@ private def gradedFaceEquivOrderedFace {V : Type} [Fintype V] [LinearOrder V] {K
     GradedCochainFace I b ((negSuppFinset b).card + k) ≃
       ((degreeComplex I (intPosPart b)).link (negSupp b)).OrderedFace k where
   toFun F :=
-    ⟨F.1 \ negSuppFinset b, by
-      have hsub := (isCechBasisDegree_iff.mp F.2.2).1
-      have hcard := Finset.card_sdiff_add_card_eq_card hsub; have hF := F.2.1; omega, by
-      have hsub := (isCechBasisDegree_iff.mp F.2.2).1
+    ⟨F.val \ negSuppFinset b, by
+      have hsub := (isCechBasisDegree_iff.mp F.property.2).1
+      have hcard := Finset.card_sdiff_add_card_eq_card hsub; have hF := F.property.1; omega, by
+      have hsub := (isCechBasisDegree_iff.mp F.property.2).1
       rw [LowerSet.mem_link_iff, ← coe_negSuppFinset b]
       refine ⟨Finset.disjoint_coe.mpr Finset.sdiff_disjoint, ?_⟩
       rw [← Finset.coe_union, Finset.sdiff_union_of_subset hsub]
-      exact (isCechBasisDegree_iff.mp F.2.2).2⟩
+      exact (isCechBasisDegree_iff.mp F.property.2).2⟩
   invFun σ :=
-    ⟨negSuppFinset b ∪ σ.1, by
-      rw [Finset.card_union_of_disjoint (disjoint_negSuppFinset_of_mem_link σ.2.2), σ.2.1], by
+    ⟨negSuppFinset b ∪ σ.val, by
+      rw [Finset.card_union_of_disjoint
+          (disjoint_negSuppFinset_of_mem_link σ.property.2), σ.property.1], by
       rw [isCechBasisDegree_iff]; refine ⟨Finset.subset_union_left, ?_⟩
       rw [Finset.coe_union, coe_negSuppFinset, Set.union_comm]
-      exact ((LowerSet.mem_link_iff ..).mp σ.2.2).2⟩
-  left_inv F := Subtype.ext (Finset.union_sdiff_of_subset (isCechBasisDegree_iff.mp F.2.2).1)
+      exact ((LowerSet.mem_link_iff ..).mp σ.property.2).2⟩
+  left_inv F := Subtype.ext (Finset.union_sdiff_of_subset (isCechBasisDegree_iff.mp F.property.2).1)
   right_inv σ :=
-    Subtype.ext (Finset.union_sdiff_cancel_left (disjoint_negSuppFinset_of_mem_link σ.2.2))
+    Subtype.ext (Finset.union_sdiff_cancel_left (disjoint_negSuppFinset_of_mem_link σ.property.2))
 
 private def gaugeSign {V : Type} [LinearOrder V] (K : Type u) [CommRing K]
     (G σ : Finset V) : K :=
@@ -1089,22 +1099,22 @@ private noncomputable def gradedCochainEquivAugCochain {V : Type} [Fintype V] [L
     GradedCochain I b ((negSuppFinset b).card + k) ≃ₗ[K]
       ((degreeComplex I (intPosPart b)).link (negSupp b)).AugCochain K k where
   toFun y := Finsupp.equivFunOnFinite.symm fun σ ↦
-    gaugeSign K (negSuppFinset b) σ.1 * y ((gradedFaceEquivOrderedFace I b k).symm σ)
+    gaugeSign K (negSuppFinset b) σ.val * y ((gradedFaceEquivOrderedFace I b k).symm σ)
   invFun x := Finsupp.equivFunOnFinite.symm fun F ↦
-    gaugeSign K (negSuppFinset b) (F.1 \ negSuppFinset b) *
+    gaugeSign K (negSuppFinset b) (F.val \ negSuppFinset b) *
       x (gradedFaceEquivOrderedFace I b k F)
   map_add' _ _ := by ext _; simp [mul_add]
   map_smul' _ _ := by
-    ext _; simp only [Finsupp.coe_equivFunOnFinite_symm, RingHom.id_apply, Finsupp.smul_apply,
+    ext _; simp only [Finsupp.coe_equivFunOnFinite_symm, RingHom.id_apply, smul_apply,
       smul_eq_mul]; ring
   left_inv y := by
     ext F; simp only [Finsupp.coe_equivFunOnFinite_symm, Equiv.symm_apply_apply]
-    change gaugeSign K (negSuppFinset b) (F.1 \ negSuppFinset b) *
-      (gaugeSign K (negSuppFinset b) (F.1 \ negSuppFinset b) * y F) = y F
+    change gaugeSign K (negSuppFinset b) (F.val \ negSuppFinset b) *
+      (gaugeSign K (negSuppFinset b) (F.val \ negSuppFinset b) * y F) = y F
     rw [← mul_assoc, gaugeSign_sq, one_mul]
   right_inv x := by
     ext σ; simp only [Finsupp.coe_equivFunOnFinite_symm]
-    have hsub : ((gradedFaceEquivOrderedFace I b k).symm σ).1 \ negSuppFinset b = σ.1 :=
+    have hsub : ((gradedFaceEquivOrderedFace I b k).symm σ).val \ negSuppFinset b = σ.val :=
       congrArg Subtype.val ((gradedFaceEquivOrderedFace I b k).apply_symm_apply σ)
     rw [hsub, (gradedFaceEquivOrderedFace I b k).apply_symm_apply σ, ← mul_assoc, gaugeSign_sq,
       one_mul]
@@ -1124,63 +1134,66 @@ private lemma gradedCochainEquivAugCochain_diff {V : Type} [Fintype V] [LinearOr
     AddHom.coe_mk]
   rw [Finsupp.coe_equivFunOnFinite_symm, Finsupp.coe_equivFunOnFinite_symm,
     LowerSet.augCoboundary_apply]
-  set S : Finset V := G ∪ τ.1
-  have hdisj : Disjoint G τ.1 := disjoint_negSuppFinset_of_mem_link τ.2.2
+  set S : Finset V := G ∪ τ.val
+  have hdisj : Disjoint G τ.val := disjoint_negSuppFinset_of_mem_link τ.property.2
   have hScard : S.card = (G.card + k) + 1 := by
-    rw [Finset.card_union_of_disjoint hdisj, τ.2.1]; omega
+    rw [Finset.card_union_of_disjoint hdisj, τ.property.1]; omega
   have hL : (gradedFaceEquivOrderedFace I b (k + 1)).symm τ = ⟨S, hScard, by
         rw [isCechBasisDegree_iff]; refine ⟨Finset.subset_union_left, ?_⟩
         rw [Finset.coe_union, coe_negSuppFinset, Set.union_comm]
-        exact ((LowerSet.mem_link_iff ..).mp τ.2.2).2⟩ := Subtype.ext rfl
+        exact ((LowerSet.mem_link_iff ..).mp τ.property.2).2⟩ := Subtype.ext rfl
   rw [hL]; dsimp only; rw [Finsupp.coe_equivFunOnFinite_symm, Finset.mul_sum]
   let gFun : V → K := fun j ↦
     if hj : j ∈ S ∧ IsCechBasisDegree I (S.erase j) b then
-      gaugeSign K G τ.1 *
+      gaugeSign K G τ.val *
         ((-1 : K) ^ cechSignExp S j * y ⟨S.erase j, card_erase_eq hScard hj.1, hj.2⟩)
     else 0
   have hS_sum :
-      (∑ j ∈ S.attach, gaugeSign K (negSuppFinset b) τ.1 *
-        if hj : IsCechBasisDegree I (S.erase j.1) b then
-          (-1 : K) ^ cechSignExp S j.1 * y ⟨S.erase j.1, card_erase_eq hScard j.2, hj⟩
+      (∑ j ∈ S.attach, gaugeSign K (negSuppFinset b) τ.val *
+        if hj : IsCechBasisDegree I (S.erase j.val) b then
+          (-1 : K) ^ cechSignExp S j.val * y ⟨S.erase j.val, card_erase_eq hScard j.property, hj⟩
         else 0) = ∑ j ∈ S, gFun j := by
-    rw [← Finset.sum_attach S]; exact Finset.sum_congr rfl fun j _ ↦ by simp [gFun, j.2, G]
-  have hτ_sum : ∑ j ∈ S, gFun j = ∑ j ∈ τ.1, gFun j := by
+    rw [← Finset.sum_attach S]; exact Finset.sum_congr rfl fun j _ ↦ by simp [gFun, j.property, G]
+  have hτ_sum : ∑ j ∈ S, gFun j = ∑ j ∈ τ.val, gFun j := by
     refine (Finset.sum_subset Finset.subset_union_right fun j hjS hjτ ↦ ?_).symm
     have hjG : j ∈ G := (Finset.mem_union.mp hjS).resolve_right hjτ
     exact dite_eq_right fun h ↦
       Finset.notMem_erase j S ((isCechBasisDegree_iff.mp h.2).1 hjG)
-  rw [hS_sum, hτ_sum, ← Finset.sum_attach τ.1]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hjS : j.1 ∈ S := Finset.mem_union_right G j.2
-  have hjG : j.1 ∉ G := Finset.disjoint_right.mp hdisj j.2
-  have her_eq : S.erase j.1 = G ∪ τ.1.erase j.1 := by
+  rw [hS_sum, hτ_sum, ← Finset.sum_attach τ.val]; refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have hjS : j.val ∈ S := Finset.mem_union_right G j.property
+  have hjG : j.val ∉ G := Finset.disjoint_right.mp hdisj j.property
+  have her_eq : S.erase j.val = G ∪ τ.val.erase j.val := by
     ext x; simp only [S, Finset.mem_erase, Finset.mem_union]
     exact ⟨fun ⟨hxj, hx⟩ ↦ hx.elim Or.inl (fun hxτ ↦ Or.inr ⟨hxj, hxτ⟩),
       fun hx ↦ hx.elim (fun hxG ↦ ⟨fun h ↦ hjG (h ▸ hxG), Or.inl hxG⟩)
         (fun ⟨hxj, hxτ⟩ ↦ ⟨hxj, Or.inr hxτ⟩)⟩
-  have hσ_mem : (τ.1.erase j.1 : Set V) ∈ Δ :=
-    Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset j.1 τ.1)) τ.2.2
-  have hdeg_er : IsCechBasisDegree I (S.erase j.1) b := by
+  have hσ_mem : (τ.val.erase j.val : Set V) ∈ Δ :=
+    Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset j.val τ.val)) τ.property.2
+  have hdeg_er : IsCechBasisDegree I (S.erase j.val) b := by
     rw [isCechBasisDegree_iff, her_eq]; refine ⟨Finset.subset_union_left, ?_⟩
     rw [Finset.coe_union, coe_negSuppFinset, Set.union_comm]
     exact ((LowerSet.mem_link_iff ..).mp hσ_mem).2
   dsimp only [gFun]; split_ifs with hcond
   · have hface_eq :
-        (⟨S.erase j.1, card_erase_eq hScard hcond.1, hcond.2⟩ :
+        (⟨S.erase j.val, card_erase_eq hScard hcond.1, hcond.2⟩ :
           GradedCochainFace I b (G.card + k)) =
         (gradedFaceEquivOrderedFace I b k).symm
-          ⟨τ.1.erase j.1, (by rw [Finset.card_erase_of_mem j.2, τ.2.1]; simp), hσ_mem⟩ :=
+          ⟨τ.val.erase j.val, (by rw [Finset.card_erase_of_mem j.property, τ.property.1]; simp),
+              hσ_mem⟩ :=
       Subtype.ext her_eq
     rw [hface_eq]
-    have hsign : gaugeSign K G τ.1 * (-1 : K) ^ cechSignExp S j.1 =
-        (LowerSet.insertSign (τ.1.erase j.1) j.1 : K) * gaugeSign K G (τ.1.erase j.1) := by
-      rw [gaugeSign, gaugeSign, cechSignExp_union_disjoint hdisj j.1,
-        (Finset.add_sum_erase τ.1 (fun w ↦ cechSignExp G w) j.2).symm, LowerSet.insertSign_def,
+    have hsign : gaugeSign K G τ.val * (-1 : K) ^ cechSignExp S j.val =
+        (LowerSet.insertSign (τ.val.erase j.val) j.val : K) * gaugeSign K G
+            (τ.val.erase j.val) := by
+      rw [gaugeSign, gaugeSign, cechSignExp_union_disjoint hdisj j.val,
+        (Finset.add_sum_erase τ.val
+            (fun w ↦ cechSignExp G w) j.property).symm, LowerSet.insertSign_def,
         Int.cast_pow, Int.cast_neg, Int.cast_one, ← pow_add, ← pow_add]
-      have hexp : cechSignExp G j.1 + (∑ w ∈ τ.1.erase j.1, cechSignExp G w) +
-          (cechSignExp G j.1 + ((τ.1.erase j.1).filter (· < j.1)).card) =
-          2 * cechSignExp G j.1 +
-            (((τ.1.erase j.1).filter (· < j.1)).card +
-              ∑ w ∈ τ.1.erase j.1, cechSignExp G w) := by
+      have hexp : cechSignExp G j.val + (∑ w ∈ τ.val.erase j.val, cechSignExp G w) +
+          (cechSignExp G j.val + ((τ.val.erase j.val).filter (· < j.val)).card) =
+          2 * cechSignExp G j.val +
+            (((τ.val.erase j.val).filter (· < j.val)).card +
+              ∑ w ∈ τ.val.erase j.val, cechSignExp G w) := by
         omega
       rw [hexp, pow_add, pow_mul, neg_one_sq, one_pow, one_mul]
     rw [← mul_assoc, hsign, mul_assoc]
@@ -1190,12 +1203,13 @@ private noncomputable def gradedKerEquivAugKer {V : Type} [Fintype V] [LinearOrd
     [Field K] (I : Ideal (MvPolynomial V K)) (b : V → ℤ) (k : ℕ) :
     LinearMap.ker (gradedDiff I b ((negSuppFinset b).card + k)) ≃ₗ[K]
       LinearMap.ker (((degreeComplex I (intPosPart b)).link (negSupp b)).augCoboundary K k) where
-  toFun x := ⟨gradedCochainEquivAugCochain I b k x.1, by
-    rw [LinearMap.mem_ker, ← gradedCochainEquivAugCochain_diff, LinearMap.mem_ker.mp x.2, map_zero]⟩
-  invFun y := ⟨(gradedCochainEquivAugCochain I b k).symm y.1, by
+  toFun x := ⟨gradedCochainEquivAugCochain I b k x.val, by
+    rw [LinearMap.mem_ker, ← gradedCochainEquivAugCochain_diff, LinearMap.mem_ker.mp x.property,
+        map_zero]⟩
+  invFun y := ⟨(gradedCochainEquivAugCochain I b k).symm y.val, by
     rw [LinearMap.mem_ker]; apply (gradedCochainEquivAugCochain I b (k + 1)).injective
     rw [map_zero, gradedCochainEquivAugCochain_diff, LinearEquiv.apply_symm_apply,
-      LinearMap.mem_ker.mp y.2]⟩
+      LinearMap.mem_ker.mp y.property]⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
   left_inv _ := Subtype.ext ((gradedCochainEquivAugCochain I b k).symm_apply_apply _)
@@ -1209,8 +1223,8 @@ private lemma gradedPrevDiff_eq_zero_of_le {V : Type} [Fintype V] [LinearOrder V
   | zero => rfl
   | succ m =>
     have hempty : IsEmpty (GradedCochainFace I b m) := ⟨fun F ↦ by
-      have h1 := Finset.card_le_card (isCechBasisDegree_iff.mp F.2.2).1
-      have h2 := F.2.1; omega⟩
+      have h1 := Finset.card_le_card (isCechBasisDegree_iff.mp F.property.2).1
+      have h2 := F.property.1; omega⟩
     change GradedCochain I b m at y; rw [Subsingleton.elim y 0, map_zero]
 
 private noncomputable def gradedHomologyEquivAugCochainHomology {V : Type} [Fintype V]
@@ -1275,10 +1289,10 @@ private lemma isInternal_comap_of_linearEquiv {K ι M N : Type*} [Ring K]
     DirectSum.IsInternal (fun b ↦ (A b).comap e.toLinearMap) := by
   let B (b : ι) : Submodule K M := (A b).comap e.toLinearMap
   let fwdHom (b : ι) : B b →+ A b :=
-    { toFun := fun w ↦ ⟨e w.1, w.2⟩, map_zero' := Subtype.ext (map_zero e),
+    { toFun := fun w ↦ ⟨e w.val, w.property⟩, map_zero' := Subtype.ext (map_zero e),
       map_add' := fun _ _ ↦ Subtype.ext (map_add e _ _) }
   let bwdHom (b : ι) : A b →+ B b :=
-    { toFun := fun w ↦ ⟨e.symm w.1, by simp [B, w.2]⟩,
+    { toFun := fun w ↦ ⟨e.symm w.val, by simp [B, w.property]⟩,
       map_zero' := Subtype.ext (map_zero e.symm),
       map_add' := fun _ _ ↦ Subtype.ext (map_add e.symm _ _) }
   let fwd : (⨁ b, B b) →+ ⨁ b, A b := DFinsupp.mapRange.addMonoidHom fwdHom
@@ -1302,8 +1316,8 @@ private lemma isInternal_comap_of_linearEquiv {K ι M N : Type*} [Ring K]
   refine ⟨(injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_, fun x ↦ ?_⟩
   · have hfz : fwd z = 0 := hA.injective ((hcoe_fwd z).trans (by rw [hz, map_zero, map_zero]))
     refine DFunLike.ext z 0 fun b ↦ Subtype.ext (e.map_eq_zero_iff.mp ?_)
-    have hb := congrArg (fun u : (⨁ i, A i) ↦ (u b).1) hfz
-    change e (z b).1 = (0 : A b).1 at hb; exact hb.trans Submodule.coe_zero
+    have hb := congrArg (fun u : (⨁ i, A i) ↦ (u b).val) hfz
+    change e (z b).val = (0 : A b).val at hb; exact hb.trans Submodule.coe_zero
   · obtain ⟨y, hy⟩ := hA.surjective (e x)
     exact ⟨bwd y, e.injective ((hcoe_bwd y).trans hy)⟩
 
@@ -1321,8 +1335,8 @@ theorem takayamaGradedPiece_eq_bot_of_lt {V : Type} [Fintype V] [LinearOrder V] 
     (hlt : i < (negSuppFinset b).card) :
     takayamaGradedPiece hI i b = ⊥ := by
   have hempty : IsEmpty (GradedCochainFace I b i) := ⟨fun F ↦ by
-    have hle := Finset.card_le_card (isCechBasisDegree_iff.mp F.2.2).1
-    have hF := F.2.1; omega⟩
+    have hle := Finset.card_le_card (isCechBasisDegree_iff.mp F.property.2).1
+    have hF := F.property.1; omega⟩
   have hsub : Subsingleton (GradedCochainHomology I b i) := inferInstance
   rw [Submodule.eq_bot_iff]; rintro x ⟨z, hz⟩
   rw [Subsingleton.elim z 0, map_zero] at hz
@@ -1332,8 +1346,9 @@ private noncomputable def gradedPieceToHomology {V : Type} [Fintype V] [LinearOr
     [Field K] {I : Ideal (MvPolynomial V K)} (hI : IsMonomialIdeal I) (i : ℕ) (b : V → ℤ) :
     takayamaGradedPiece hI i b ≃ₗ[K] GradedCochainHomology I b i :=
   let e1 : takayamaGradedPiece hI i b ≃ₗ[K] LinearMap.range (explicitIncl hI i b) :=
-    { toFun := fun x ↦ ⟨localToExplicitEquiv I i x.1, x.2⟩
-      invFun := fun y ↦ ⟨(localToExplicitEquiv I i).symm y.1, by simp [takayamaGradedPiece, y.2]⟩
+    { toFun := fun x ↦ ⟨localToExplicitEquiv I i x.val, x.property⟩
+      invFun := fun y ↦ ⟨(localToExplicitEquiv I i).symm y.val, by simp [takayamaGradedPiece,
+          y.property]⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _)
       left_inv := fun _ ↦ Subtype.ext ((localToExplicitEquiv I i).symm_apply_apply _)
@@ -1407,13 +1422,13 @@ noncomputable def takayamaGradedPieceZeroEquiv {V : Type} [Fintype V] [LinearOrd
   have hΔ : (Δ : Set (Set V)) = {∅} := (degreeComplex_eq_iic_empty_iff hI (intPosPart b)).mpr hcrit
   have hmem0 : (∅ : Set V) ∈ Δ := by rw [← SetLike.mem_coe, hΔ]; rfl
   have hempty1 : IsEmpty (Δ.OrderedFace 1) := ⟨fun τ ↦ by
-    have hτ : τ.1 = ∅ := Finset.coe_eq_empty.mp (Set.mem_singleton_iff.mp (hΔ ▸ τ.2.2))
-    have hc := τ.2.1; rw [hτ, Finset.card_empty] at hc; exact Nat.zero_ne_one hc⟩
+    have hτ : τ.val = ∅ := Finset.coe_eq_empty.mp (Set.mem_singleton_iff.mp (hΔ ▸ τ.property.2))
+    have hc := τ.property.1; rw [hτ, Finset.card_empty] at hc; exact Nat.zero_ne_one hc⟩
   have htop : LinearMap.ker (Δ.augCoboundary K 0) = ⊤ :=
     eq_top_iff.mpr fun _ _ ↦ LinearMap.mem_ker.mpr (Subsingleton.elim _ 0)
   have : Unique (Δ.OrderedFace 0) :=
     { default := ⟨∅, rfl, by simpa using hmem0⟩
-      uniq := fun σ ↦ Subtype.ext (Finset.card_eq_zero.mp σ.2.1) }
+      uniq := fun σ ↦ Subtype.ext (Finset.card_eq_zero.mp σ.property.1) }
   let e_deg : Δ.AugCochainHomology K 0 ≃ₗ[K] K :=
     (LinearEquiv.ofEq _ _ htop).trans
       (Submodule.topEquiv.trans (Finsupp.uniqueLinearEquiv K K default))

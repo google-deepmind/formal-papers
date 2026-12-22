@@ -55,6 +55,8 @@ multiple divisor generating series, proving the Bachmann--Kühn stuffle and shuf
   Mathematics, Springer New York, 1990, `doi:10.1007/978-1-4612-0999-7`.
 * Jianqiang Zhao, *Multiple Zeta Functions, Multiple Polylogarithms and Their Special Values*,
   Series on Number Theory and Its Applications, World Scientific, 2015, `doi:10.1142/9634`.
+* Henrik Bachmann, *A Weighted Sum Formula for Double Eisenstein Series*, arXiv:2607.21358
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -335,11 +337,11 @@ private lemma coeff_gGenSeriesX_mul_gGenSeriesY (q : ℂ) (d : Fin 2 →₀ ℕ)
       · exfalso; apply hne
         have ha0 : a 0 = d 0 := by
           have h0 := congrArg (· 0) hab
-          rw [Finsupp.coe_add, Pi.add_apply, hb0, add_zero] at h0
+          rw [FunLike.coe_add, Pi.add_apply, hb0, add_zero] at h0
           exact h0
         have hb1 : b 1 = d 1 := by
           have h1 := congrArg (· 1) hab
-          rw [Finsupp.coe_add, Pi.add_apply, ha1, zero_add] at h1
+          rw [FunLike.coe_add, Pi.add_apply, ha1, zero_add] at h1
           exact h1
         refine Prod.ext (Finsupp.ext fun i ↦ ?_) (Finsupp.ext fun i ↦ ?_) <;>
           fin_cases i <;> simp [dX, dY, ha0, ha1, hb0, hb1]
@@ -353,34 +355,34 @@ private lemma doubleGSeries_eq_tsum_m_v {r s : ℕ} {q : ℂ} :
     doubleGSeries (r + 1) (s + 1) q =
       ∑' x : {m : ℕ+ × ℕ+ // m.2 < m.1} × (ℕ+ × ℕ+),
         (((x.2.1 : ℂ) ^ r / (r.factorial : ℂ)) * ((x.2.2 : ℂ) ^ s / (s.factorial : ℂ))) *
-          q ^ ((x.1.1.1 : ℕ) * (x.2.1 : ℕ) + (x.1.1.2 : ℕ) * (x.2.2 : ℕ)) := by
+          q ^ ((x.1.val.1 : ℕ) * (x.2.1 : ℕ) + (x.1.val.2 : ℕ) * (x.2.2 : ℕ)) := by
   rw [doubleGSeries_def, gSeries_def]
   dsimp only [List.length_cons, List.length_nil, Nat.zero_add]
   let e : ({m : ℕ+ × ℕ+ // m.2 < m.1} × (ℕ+ × ℕ+)) ≃
       ({m : Fin 2 → ℕ // StrictAnti m} × (Fin 2 → ℕ)) :=
     { toFun mn :=
-        (⟨![(mn.1.1.1 : ℕ) - 1, (mn.1.1.2 : ℕ) - 1], fun i j hij ↦ by
+        (⟨![(mn.1.val.1 : ℕ) - 1, (mn.1.val.2 : ℕ) - 1], fun i j hij ↦ by
             fin_cases i <;> fin_cases j
             · exact absurd hij (lt_irrefl _)
             · dsimp
-              have hlt : (mn.1.1.2 : ℕ) < (mn.1.1.1 : ℕ) := mn.1.2
-              have hp : 0 < (mn.1.1.2 : ℕ) := mn.1.1.2.pos
+              have hlt : (mn.1.val.2 : ℕ) < (mn.1.val.1 : ℕ) := mn.1.property
+              have hp : 0 < (mn.1.val.2 : ℕ) := mn.1.val.2.pos
               omega
             · exact absurd hij (by decide)
             · exact absurd hij (lt_irrefl _)⟩,
           ![(mn.2.1 : ℕ) - 1, (mn.2.2 : ℕ) - 1])
       invFun mn :=
-        (⟨(⟨mn.1.1 0 + 1, Nat.succ_pos _⟩, ⟨mn.1.1 1 + 1, Nat.succ_pos _⟩),
+        (⟨(⟨mn.1.val 0 + 1, Nat.succ_pos _⟩, ⟨mn.1.val 1 + 1, Nat.succ_pos _⟩),
             by
-              change mn.1.1 1 + 1 < mn.1.1 0 + 1
-              have := mn.1.2 (by decide : (0 : Fin 2) < 1)
+              change mn.1.val 1 + 1 < mn.1.val 0 + 1
+              have := mn.1.property (by decide : (0 : Fin 2) < 1)
               omega⟩,
           (⟨mn.2 0 + 1, Nat.succ_pos _⟩, ⟨mn.2 1 + 1, Nat.succ_pos _⟩))
       left_inv mn := by
         ext1
         · apply Subtype.ext
-          exact Prod.ext (PNat.eq (Nat.sub_add_cancel mn.1.1.1.pos))
-            (PNat.eq (Nat.sub_add_cancel mn.1.1.2.pos))
+          exact Prod.ext (PNat.eq (Nat.sub_add_cancel mn.1.val.1.pos))
+            (PNat.eq (Nat.sub_add_cancel mn.1.val.2.pos))
         · exact Prod.ext (PNat.eq (Nat.sub_add_cancel mn.2.1.pos))
             (PNat.eq (Nat.sub_add_cancel mn.2.2.pos))
       right_inv mn := by
@@ -391,8 +393,8 @@ private lemma doubleGSeries_eq_tsum_m_v {r s : ℕ} {q : ℂ} :
   refine tsum_congr fun x ↦ ?_
   dsimp only [Function.comp_apply, e, Equiv.coe_fn_mk]
   rw [Fin.prod_univ_two]
-  have hm1 : (x.1.1.1 : ℕ) - 1 + 1 = (x.1.1.1 : ℕ) := Nat.sub_add_cancel x.1.1.1.pos
-  have hm2 : (x.1.1.2 : ℕ) - 1 + 1 = (x.1.1.2 : ℕ) := Nat.sub_add_cancel x.1.1.2.pos
+  have hm1 : (x.1.val.1 : ℕ) - 1 + 1 = (x.1.val.1 : ℕ) := Nat.sub_add_cancel x.1.val.1.pos
+  have hm2 : (x.1.val.2 : ℕ) - 1 + 1 = (x.1.val.2 : ℕ) := Nat.sub_add_cancel x.1.val.2.pos
   have hn1 : (x.2.1 : ℕ) - 1 + 1 = (x.2.1 : ℕ) := Nat.sub_add_cancel x.2.1.pos
   have hn2 : (x.2.2 : ℕ) - 1 + 1 = (x.2.2 : ℕ) := Nat.sub_add_cancel x.2.2.pos
   have hn1c : (((x.2.1 : ℕ) - 1 : ℕ) : ℂ) + 1 = (x.2.1 : ℂ) := by exact_mod_cast hn1
@@ -453,8 +455,8 @@ theorem gGenSeriesX_mul_gGenSeriesY_eq_stuffle {q : ℂ} (hq : ‖q‖ < 1) :
           (ℕ+ × (ℕ+ × ℕ+))) ≃
         ((ℕ+ × ℕ+) × (ℕ+ × ℕ+)) :=
     { toFun
-        | .inl x => (x.1.1, x.2)
-        | .inr (.inl x) => ((x.1.1.2, x.1.1.1), (x.2.2, x.2.1))
+        | .inl x => (x.1.val, x.2)
+        | .inr (.inl x) => ((x.1.val.2, x.1.val.1), (x.2.2, x.2.1))
         | .inr (.inr x) => ((x.1, x.1), x.2)
       invFun x :=
         if hlt : x.1.2 < x.1.1 then .inl (⟨x.1, hlt⟩, x.2)
@@ -462,7 +464,7 @@ theorem gGenSeriesX_mul_gGenSeriesY_eq_stuffle {q : ℂ} (hq : ‖q‖ < 1) :
         else .inr (.inr (x.1.1, x.2))
       left_inv x := by
         rcases x with x | x | x
-        · simp [x.1.2]
+        · simp [x.1.property]
         · rcases x with ⟨⟨⟨u₁, u₂⟩, hu⟩, ⟨v₁, v₂⟩⟩
           have hnot : ¬ u₁ < u₂ := hu.not_gt
           simp [hnot, hu]
@@ -510,7 +512,7 @@ theorem gGenSeriesX_mul_gGenSeriesY_eq_stuffle {q : ℂ} (hq : ‖q‖ < 1) :
     · rw [doubleGSeries_eq_tsum_m_v]
       refine tsum_congr fun x ↦ ?_
       dsimp only [Function.comp_apply, F, eSplit, Equiv.coe_fn_mk]
-      rw [add_comm ((x.1.1.1 : ℕ) * (x.2.1 : ℕ))]
+      rw [add_comm ((x.1.val.1 : ℕ) * (x.2.1 : ℕ))]
       ring
   · have hdiag := summable_diag_pnat r s hq
     have hFdiag : (∑' x : ℕ+ × (ℕ+ × ℕ+), F (.inr (.inr x))) =
@@ -764,13 +766,14 @@ private lemma summable_double_v_sum_pnat (a b : ℕ) {q : ℂ} (hq : ‖q‖ < 1
         change (x.2.1 : ℕ) < (x.1 : ℕ) + (x.2.1 : ℕ)
         exact lt_add_of_pos_left _ x.1.pos⟩, x.2.2)
       invFun y :=
-        (⟨(y.1.1.1 : ℕ) - (y.1.1.2 : ℕ), Nat.sub_pos_of_lt ((PNat.coe_lt_coe _ _).mpr y.1.2)⟩,
-          y.1.1.2, y.2)
+        (⟨(y.1.val.1 : ℕ) -
+            (y.1.val.2 : ℕ), Nat.sub_pos_of_lt ((PNat.coe_lt_coe _ _).mpr y.1.property)⟩,
+          y.1.val.2, y.2)
       left_inv x := Prod.ext (PNat.eq (by simp)) (Prod.ext rfl rfl)
       right_inv y := Prod.ext (Subtype.ext (Prod.ext (PNat.eq
-        (Nat.sub_add_cancel (Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr y.1.2)))) rfl)) rfl }
+        (Nat.sub_add_cancel (Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr y.1.property)))) rfl)) rfl }
   let emb : {m : ℕ+ × ℕ+ // m.2 < m.1} × (ℕ+ × ℕ+) → (ℕ+ × ℕ+) × (ℕ+ × ℕ+) :=
-    fun y ↦ (y.1.1, y.2)
+    fun y ↦ (y.1.val, y.2)
   have hemb : Function.Injective emb := by
     rintro ⟨m₁, v₁⟩ ⟨m₂, v₂⟩ h
     dsimp only [emb] at h
@@ -789,8 +792,9 @@ private lemma doubleGSeries_eq_tsum_v_sum (a b : ℕ) {q : ℂ} (hq : ‖q‖ < 
         change (x.1.2 : ℕ) < (x.1.1 : ℕ) + (x.1.2 : ℕ)
         exact lt_add_of_pos_left _ x.1.1.pos⟩, x.2)
       invFun y :=
-        ((⟨(y.1.1.1 : ℕ) - (y.1.1.2 : ℕ), Nat.sub_pos_of_lt ((PNat.coe_lt_coe _ _).mpr y.1.2)⟩,
-          y.1.1.2), y.2)
+        ((⟨(y.1.val.1 : ℕ) -
+            (y.1.val.2 : ℕ), Nat.sub_pos_of_lt ((PNat.coe_lt_coe _ _).mpr y.1.property)⟩,
+          y.1.val.2), y.2)
       left_inv x := by
         ext1
         · exact Prod.ext (PNat.eq (by simp)) rfl
@@ -799,10 +803,10 @@ private lemma doubleGSeries_eq_tsum_v_sum (a b : ℕ) {q : ℂ} (hq : ‖q‖ < 
         ext1
         · apply Subtype.ext
           exact Prod.ext (PNat.eq
-            (Nat.sub_add_cancel (Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr y.1.2)))) rfl
+            (Nat.sub_add_cancel (Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr y.1.property)))) rfl
         · rfl }
   let emb : {m : ℕ+ × ℕ+ // m.2 < m.1} × (ℕ+ × ℕ+) → (ℕ+ × ℕ+) × (ℕ+ × ℕ+) :=
-    fun y ↦ (y.1.1, y.2)
+    fun y ↦ (y.1.val, y.2)
   have hemb : Function.Injective emb := by
     rintro ⟨m₁, v₁⟩ ⟨m₂, v₂⟩ h
     dsimp only [emb] at h
@@ -816,7 +820,7 @@ private lemma doubleGSeries_eq_tsum_v_sum (a b : ℕ) {q : ℂ} (hq : ‖q‖ < 
       dsimp only [Function.comp_apply, e, Equiv.coe_fn_mk, emb]; rfl
   have he_tsum : (∑' y : {m : ℕ+ × ℕ+ // m.2 < m.1} × (ℕ+ × ℕ+),
       (((y.2.1 : ℂ) ^ a / (a.factorial : ℂ)) * ((y.2.2 : ℂ) ^ b / (b.factorial : ℂ))) *
-        q ^ ((y.1.1.1 : ℕ) * (y.2.1 : ℕ) + (y.1.1.2 : ℕ) * (y.2.2 : ℕ))) =
+        q ^ ((y.1.val.1 : ℕ) * (y.2.1 : ℕ) + (y.1.val.2 : ℕ) * (y.2.2 : ℕ))) =
       ∑' x : (ℕ+ × ℕ+) × (ℕ+ × ℕ+),
         (((x.2.1 : ℂ) ^ a / (a.factorial : ℂ)) * ((x.2.2 : ℂ) ^ b / (b.factorial : ℂ))) *
           q ^ (((x.1.1 : ℕ) + (x.1.2 : ℕ)) * (x.2.1 : ℕ) + (x.1.2 : ℕ) * (x.2.2 : ℕ)) := by
@@ -879,16 +883,17 @@ private lemma doubleGSeries_sum_choose_left (r s : ℕ) {q : ℂ} (hq : ‖q‖ 
     (∑ j ∈ Finset.range (r + 1), (Nat.choose (r + s - j) s : ℂ) *
       doubleGSeries (r + s - j + 1) (j + 1) q) =
       ∑' x : {v : ℕ+ × ℕ+ // v.2 < v.1} × (ℕ+ × ℕ+),
-        (((x.1.1.1 : ℂ) ^ r / (r.factorial : ℂ)) * ((x.1.1.2 : ℂ) ^ s / (s.factorial : ℂ))) *
-          q ^ ((x.2.1 : ℕ) * (x.1.1.1 : ℕ) + (x.2.2 : ℕ) * (x.1.1.2 : ℕ)) := by
+        (((x.1.val.1 : ℂ) ^ r / (r.factorial : ℂ)) * ((x.1.val.2 : ℂ) ^ s / (s.factorial : ℂ))) *
+          q ^ ((x.2.1 : ℕ) * (x.1.val.1 : ℕ) + (x.2.2 : ℕ) * (x.1.val.2 : ℕ)) := by
   let eBij : {v : ℕ+ × ℕ+ // v.2 < v.1} × (ℕ+ × ℕ+) ≃ ℕ+ × ℕ+ × (ℕ+ × ℕ+) :=
-    { toFun x := (x.2.2, x.2.1, (x.1.1.2,
-        ⟨(x.1.1.1 : ℕ) - (x.1.1.2 : ℕ), Nat.sub_pos_of_lt ((PNat.coe_lt_coe _ _).mpr x.1.2)⟩))
+    { toFun x := (x.2.2, x.2.1, (x.1.val.2,
+        ⟨(x.1.val.1 : ℕ) -
+            (x.1.val.2 : ℕ), Nat.sub_pos_of_lt ((PNat.coe_lt_coe _ _).mpr x.1.property)⟩))
       invFun y := (⟨(y.2.2.1 + y.2.2.2, y.2.2.1), by
           change (y.2.2.1 : ℕ) < (y.2.2.1 : ℕ) + (y.2.2.2 : ℕ)
           exact lt_add_of_pos_right _ y.2.2.2.pos⟩, (y.2.1, y.1))
       left_inv x := Prod.ext (Subtype.ext (Prod.ext (PNat.eq
-        (Nat.add_sub_of_le (Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr x.1.2)))) rfl))
+        (Nat.add_sub_of_le (Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr x.1.property)))) rfl))
         (Prod.ext rfl rfl)
       right_inv y := Prod.ext rfl (Prod.ext rfl (Prod.ext rfl (PNat.eq (by simp)))) }
   let e2 : (ℕ+ × ℕ+) × (ℕ+ × ℕ+) ≃ ℕ+ × ℕ+ × (ℕ+ × ℕ+) :=
@@ -897,19 +902,20 @@ private lemma doubleGSeries_sum_choose_left (r s : ℕ) {q : ℂ} (hq : ‖q‖ 
       left_inv _ := rfl
       right_inv _ := rfl }
   have hexp_bij : ∀ x : {v : ℕ+ × ℕ+ // v.2 < v.1} × (ℕ+ × ℕ+),
-      (((x.2.2 : ℕ) + (x.2.1 : ℕ)) * (x.1.1.2 : ℕ) +
-        (x.2.1 : ℕ) * ((x.1.1.1 : ℕ) - (x.1.1.2 : ℕ))) =
-        (x.2.1 : ℕ) * (x.1.1.1 : ℕ) + (x.2.2 : ℕ) * (x.1.1.2 : ℕ) := fun x ↦ by
-    have hle : (x.1.1.2 : ℕ) ≤ (x.1.1.1 : ℕ) := Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr x.1.2)
+      (((x.2.2 : ℕ) + (x.2.1 : ℕ)) * (x.1.val.2 : ℕ) +
+        (x.2.1 : ℕ) * ((x.1.val.1 : ℕ) - (x.1.val.2 : ℕ))) =
+        (x.2.1 : ℕ) * (x.1.val.1 : ℕ) + (x.2.2 : ℕ) * (x.1.val.2 : ℕ) := fun x ↦ by
+    have hle : (x.1.val.2 : ℕ) ≤ (x.1.val.1 : ℕ) :=
+        Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr x.1.property)
     rw [Nat.add_mul, Nat.mul_sub_left_distrib, add_assoc,
       Nat.add_sub_cancel' (Nat.mul_le_mul_left (x.2.1 : ℕ) hle), add_comm]
   have heq : ∀ j ∈ Finset.range (r + 1),
       (Nat.choose (r + s - j) s : ℂ) * doubleGSeries (r + s - j + 1) (j + 1) q =
         ∑' x : {v : ℕ+ × ℕ+ // v.2 < v.1} × (ℕ+ × ℕ+),
           (Nat.choose (r + s - j) s : ℂ) *
-            ((((x.1.1.2 : ℂ) ^ (r + s - j) / ((r + s - j).factorial : ℂ)) *
-                (((x.1.1.1 : ℂ) - (x.1.1.2 : ℂ)) ^ j / (j.factorial : ℂ))) *
-              q ^ ((x.2.1 : ℕ) * (x.1.1.1 : ℕ) + (x.2.2 : ℕ) * (x.1.1.2 : ℕ))) := by
+            ((((x.1.val.2 : ℂ) ^ (r + s - j) / ((r + s - j).factorial : ℂ)) *
+                (((x.1.val.1 : ℂ) - (x.1.val.2 : ℂ)) ^ j / (j.factorial : ℂ))) *
+              q ^ ((x.2.1 : ℕ) * (x.1.val.1 : ℕ) + (x.2.2 : ℕ) * (x.1.val.2 : ℕ))) := by
     intro j _
     rw [doubleGSeries_eq_tsum_v_sum (r + s - j) j hq]
     have hs1 := summable_double_v_sum_pnat (r + s - j) j hq
@@ -952,13 +958,14 @@ private lemma doubleGSeries_sum_choose_left (r s : ℕ) {q : ℂ} (hq : ‖q‖ 
               (x.2.1 : ℕ) * (x.2.2.2 : ℕ)))) =
         ∑' x : {v : ℕ+ × ℕ+ // v.2 < v.1} × (ℕ+ × ℕ+),
           (Nat.choose (r + s - j) s : ℂ) *
-            ((((x.1.1.2 : ℂ) ^ (r + s - j) / ((r + s - j).factorial : ℂ)) *
-                (((x.1.1.1 : ℂ) - (x.1.1.2 : ℂ)) ^ j / (j.factorial : ℂ))) *
-              q ^ ((x.2.1 : ℕ) * (x.1.1.1 : ℕ) + (x.2.2 : ℕ) * (x.1.1.2 : ℕ))) := by
+            ((((x.1.val.2 : ℂ) ^ (r + s - j) / ((r + s - j).factorial : ℂ)) *
+                (((x.1.val.1 : ℂ) - (x.1.val.2 : ℂ)) ^ j / (j.factorial : ℂ))) *
+              q ^ ((x.2.1 : ℕ) * (x.1.val.1 : ℕ) + (x.2.2 : ℕ) * (x.1.val.2 : ℕ))) := by
       rw [← eBij.tsum_eq]
       refine tsum_congr fun x ↦ ?_
       dsimp only [Function.comp_apply, eBij, Equiv.coe_fn_mk]
-      have hle : (x.1.1.2 : ℕ) ≤ (x.1.1.1 : ℕ) := Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr x.1.2)
+      have hle : (x.1.val.2 : ℕ) ≤ (x.1.val.1 : ℕ) :=
+          Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr x.1.property)
       simp only [PNat.mk_coe, Nat.cast_sub hle]
       rw [hexp_bij x]
     rw [hprod_mul, ← tsum_mul_left]
@@ -967,32 +974,33 @@ private lemma doubleGSeries_sum_choose_left (r s : ℕ) {q : ℂ} (hq : ‖q‖ 
   have hsum_all : ∀ j ∈ Finset.range (r + 1),
       Summable (fun x : {v : ℕ+ × ℕ+ // v.2 < v.1} × (ℕ+ × ℕ+) ↦
         (Nat.choose (r + s - j) s : ℂ) *
-          ((((x.1.1.2 : ℂ) ^ (r + s - j) / ((r + s - j).factorial : ℂ)) *
-              (((x.1.1.1 : ℂ) - (x.1.1.2 : ℂ)) ^ j / (j.factorial : ℂ))) *
-            q ^ ((x.2.1 : ℕ) * (x.1.1.1 : ℕ) + (x.2.2 : ℕ) * (x.1.1.2 : ℕ)))) := by
+          ((((x.1.val.2 : ℂ) ^ (r + s - j) / ((r + s - j).factorial : ℂ)) *
+              (((x.1.val.1 : ℂ) - (x.1.val.2 : ℂ)) ^ j / (j.factorial : ℂ))) *
+            q ^ ((x.2.1 : ℕ) * (x.1.val.1 : ℕ) + (x.2.2 : ℕ) * (x.1.val.2 : ℕ)))) := by
     intro j _
     have hsj := (summable_double_v_sum_pnat (r + s - j) j hq).mul_left
       (Nat.choose (r + s - j) s : ℂ)
     refine (eBij.summable_iff.mpr hsj).congr fun x ↦ ?_
     dsimp only [Function.comp_apply, eBij, Equiv.coe_fn_mk]
-    have hle : (x.1.1.2 : ℕ) ≤ (x.1.1.1 : ℕ) := Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr x.1.2)
+    have hle : (x.1.val.2 : ℕ) ≤ (x.1.val.1 : ℕ) :=
+        Nat.le_of_lt ((PNat.coe_lt_coe _ _).mpr x.1.property)
     simp only [PNat.mk_coe, Nat.cast_sub hle]
     rw [hexp_bij x]
   rw [← Summable.tsum_finsetSum hsum_all]
   refine tsum_congr fun x ↦ ?_
-  have hs := sum_choose_add_sub_left r s (x.1.1.2 : ℂ) ((x.1.1.1 : ℂ) - (x.1.1.2 : ℂ))
-  have hsub_add : (x.1.1.2 : ℂ) + ((x.1.1.1 : ℂ) - (x.1.1.2 : ℂ)) = (x.1.1.1 : ℂ) := by ring
+  have hs := sum_choose_add_sub_left r s (x.1.val.2 : ℂ) ((x.1.val.1 : ℂ) - (x.1.val.2 : ℂ))
+  have hsub_add : (x.1.val.2 : ℂ) + ((x.1.val.1 : ℂ) - (x.1.val.2 : ℂ)) = (x.1.val.1 : ℂ) := by ring
   rw [hsub_add] at hs
   have hmul : (∑ j ∈ Finset.range (r + 1),
       (Nat.choose (r + s - j) s : ℂ) *
-        ((((x.1.1.2 : ℂ) ^ (r + s - j) / ((r + s - j).factorial : ℂ)) *
-            (((x.1.1.1 : ℂ) - (x.1.1.2 : ℂ)) ^ j / (j.factorial : ℂ))) *
-          q ^ ((x.2.1 : ℕ) * (x.1.1.1 : ℕ) + (x.2.2 : ℕ) * (x.1.1.2 : ℕ)))) =
+        ((((x.1.val.2 : ℂ) ^ (r + s - j) / ((r + s - j).factorial : ℂ)) *
+            (((x.1.val.1 : ℂ) - (x.1.val.2 : ℂ)) ^ j / (j.factorial : ℂ))) *
+          q ^ ((x.2.1 : ℕ) * (x.1.val.1 : ℕ) + (x.2.2 : ℕ) * (x.1.val.2 : ℕ)))) =
       (∑ j ∈ Finset.range (r + 1),
         (Nat.choose (r + s - j) s : ℂ) *
-          (((x.1.1.2 : ℂ) ^ (r + s - j) / ((r + s - j).factorial : ℂ)) *
-            (((x.1.1.1 : ℂ) - (x.1.1.2 : ℂ)) ^ j / (j.factorial : ℂ)))) *
-        q ^ ((x.2.1 : ℕ) * (x.1.1.1 : ℕ) + (x.2.2 : ℕ) * (x.1.1.2 : ℕ)) := by
+          (((x.1.val.2 : ℂ) ^ (r + s - j) / ((r + s - j).factorial : ℂ)) *
+            (((x.1.val.1 : ℂ) - (x.1.val.2 : ℂ)) ^ j / (j.factorial : ℂ)))) *
+        q ^ ((x.2.1 : ℕ) * (x.1.val.1 : ℕ) + (x.2.2 : ℕ) * (x.1.val.2 : ℕ)) := by
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun j _ ↦ by ring
   rw [hmul, hs]
@@ -1001,12 +1009,12 @@ private lemma doubleGSeries_sum_choose_right (r s : ℕ) {q : ℂ} (hq : ‖q‖
     (∑ j ∈ Finset.range (s + 1), (Nat.choose (r + s - j) r : ℂ) *
       doubleGSeries (r + s - j + 1) (j + 1) q) =
       ∑' x : {v : ℕ+ × ℕ+ // v.1 < v.2} × (ℕ+ × ℕ+),
-        (((x.1.1.1 : ℂ) ^ r / (r.factorial : ℂ)) * ((x.1.1.2 : ℂ) ^ s / (s.factorial : ℂ))) *
-          q ^ ((x.2.1 : ℕ) * (x.1.1.1 : ℕ) + (x.2.2 : ℕ) * (x.1.1.2 : ℕ)) := by
+        (((x.1.val.1 : ℂ) ^ r / (r.factorial : ℂ)) * ((x.1.val.2 : ℂ) ^ s / (s.factorial : ℂ))) *
+          q ^ ((x.2.1 : ℕ) * (x.1.val.1 : ℕ) + (x.2.2 : ℕ) * (x.1.val.2 : ℕ)) := by
   let eSwap : {v : ℕ+ × ℕ+ // v.1 < v.2} × (ℕ+ × ℕ+) ≃
       {v : ℕ+ × ℕ+ // v.2 < v.1} × (ℕ+ × ℕ+) :=
-    { toFun x := (⟨(x.1.1.2, x.1.1.1), x.1.2⟩, (x.2.2, x.2.1))
-      invFun y := (⟨(y.1.1.2, y.1.1.1), y.1.2⟩, (y.2.2, y.2.1))
+    { toFun x := (⟨(x.1.val.2, x.1.val.1), x.1.property⟩, (x.2.2, x.2.1))
+      invFun y := (⟨(y.1.val.2, y.1.val.1), y.1.property⟩, (y.2.2, y.2.1))
       left_inv _ := rfl
       right_inv _ := rfl }
   have hL := doubleGSeries_sum_choose_left s r hq
@@ -1014,7 +1022,7 @@ private lemma doubleGSeries_sum_choose_right (r s : ℕ) {q : ℂ} (hq : ‖q‖
   rw [hL, ← eSwap.tsum_eq]
   refine tsum_congr fun x ↦ ?_
   dsimp only [Function.comp_apply, eSwap, Equiv.coe_fn_mk]
-  rw [add_comm ((x.2.2 : ℕ) * (x.1.1.2 : ℕ))]
+  rw [add_comm ((x.2.2 : ℕ) * (x.1.val.2 : ℕ))]
   ring
 
 private lemma diag_shuffle_rem_identity (r s : ℕ) {q : ℂ} (hq : ‖q‖ < 1) :
@@ -1177,7 +1185,7 @@ theorem gGenSeriesX_mul_gGenSeriesY_eq_shuffle {q : ℂ} (hq : ‖q‖ < 1) :
   rw [map_add, map_sub, map_add,
     coeff_gGenSeriesX_mul_gGenSeriesY, coeff_subst_linear_XY_X, coeff_subst_linear_XY_Y,
     coeff_gGenSeriesXY, coeff_gShuffleRemSeries]
-  simp only [coeff_gGenSeriesTwo, Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+  simp only [coeff_gGenSeriesTwo, FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
     Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_add]
   change singleGSeries (r + 1) q * singleGSeries (s + 1) q =
@@ -1215,8 +1223,8 @@ theorem gGenSeriesX_mul_gGenSeriesY_eq_shuffle {q : ℂ} (hq : ‖q‖ < 1) :
           (ℕ+ × (ℕ+ × ℕ+))) ≃
         ((ℕ+ × ℕ+) × (ℕ+ × ℕ+)) :=
     { toFun
-        | .inl x => (x.1.1, x.2)
-        | .inr (.inl x) => (x.1.1, x.2)
+        | .inl x => (x.1.val, x.2)
+        | .inr (.inl x) => (x.1.val, x.2)
         | .inr (.inr x) => ((x.1, x.1), x.2)
       invFun x :=
         if hgt : x.1.2 < x.1.1 then .inl (⟨x.1, hgt⟩, x.2)
@@ -1224,7 +1232,7 @@ theorem gGenSeriesX_mul_gGenSeriesY_eq_shuffle {q : ℂ} (hq : ‖q‖ < 1) :
         else .inr (.inr (x.1.1, x.2))
       left_inv x := by
         rcases x with x | x | x
-        · simp [x.1.2]
+        · simp [x.1.property]
         · rcases x with ⟨⟨⟨v₁, v₂⟩, hv⟩, u⟩
           have hnot : ¬ v₂ < v₁ := hv.not_gt
           simp [hnot, hv]
@@ -1288,13 +1296,13 @@ theorem gGenSeriesX_mul_gGenSeriesY_eq_shuffle {q : ℂ} (hq : ‖q‖ < 1) :
   rw [hinr_eq, diag_shuffle_rem_identity r s hq]
   have hA : (∑' x : {v : ℕ+ × ℕ+ // v.2 < v.1} × (ℕ+ × ℕ+), F (.inl x)) =
       ∑' x : {v : ℕ+ × ℕ+ // v.2 < v.1} × (ℕ+ × ℕ+),
-        (((x.1.1.1 : ℂ) ^ r / (r.factorial : ℂ)) * ((x.1.1.2 : ℂ) ^ s / (s.factorial : ℂ))) *
-          q ^ ((x.2.1 : ℕ) * (x.1.1.1 : ℕ) + (x.2.2 : ℕ) * (x.1.1.2 : ℕ)) :=
+        (((x.1.val.1 : ℂ) ^ r / (r.factorial : ℂ)) * ((x.1.val.2 : ℂ) ^ s / (s.factorial : ℂ))) *
+          q ^ ((x.2.1 : ℕ) * (x.1.val.1 : ℕ) + (x.2.2 : ℕ) * (x.1.val.2 : ℕ)) :=
     tsum_congr fun x ↦ by dsimp only [F, eSplit, Equiv.coe_fn_mk]; ring
   have hB : (∑' x : {v : ℕ+ × ℕ+ // v.1 < v.2} × (ℕ+ × ℕ+), F (.inr (.inl x))) =
       ∑' x : {v : ℕ+ × ℕ+ // v.1 < v.2} × (ℕ+ × ℕ+),
-        (((x.1.1.1 : ℂ) ^ r / (r.factorial : ℂ)) * ((x.1.1.2 : ℂ) ^ s / (s.factorial : ℂ))) *
-          q ^ ((x.2.1 : ℕ) * (x.1.1.1 : ℕ) + (x.2.2 : ℕ) * (x.1.1.2 : ℕ)) :=
+        (((x.1.val.1 : ℂ) ^ r / (r.factorial : ℂ)) * ((x.1.val.2 : ℂ) ^ s / (s.factorial : ℂ))) *
+          q ^ ((x.2.1 : ℕ) * (x.1.val.1 : ℕ) + (x.2.2 : ℕ) * (x.1.val.2 : ℕ)) :=
     tsum_congr fun x ↦ by dsimp only [F, eSplit, Equiv.coe_fn_mk]; ring
   rw [hA, hB]
   ring

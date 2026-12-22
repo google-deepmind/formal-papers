@@ -31,6 +31,11 @@ Haar probability measures and for unnormalized Haar `volume` of total mass `T`.
 * `MeasureTheory.Measure.torusCircleCosineDensity`,
   `MeasureTheory.Measure.exists_unitAddTorus_prod_addCircle_fisher_pos`: explicit positive- and
   zero-entropy densities on `UnitAddTorus (Fin 2) × AddCircle (2 * Real.pi)`.
+
+## References
+
+* M. Bruna, M. Burger, A. Esposito, S. M. Schulz, *Phase Separation in Systems of Interacting
+  Active Brownian Particles*, arXiv:2110.07054 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,9 +58,8 @@ private lemma entropy_smul_ofReal {X : Type*} [MeasurableSpace X] {μ : Measure 
     {T : ℝ} (hT : 0 < T) (f : X → ℝ) :
     (ENNReal.ofReal T • μ).entropy f + Real.log T * ∫ x, f x ∂(ENNReal.ofReal T • μ) =
       T * μ.entropy f := by
-  have hsmul : ENNReal.ofReal T • μ = Real.toNNReal T • μ := rfl
-  rw [hsmul, entropy_smul_measure (Real.toNNReal T) f, ← hsmul, integral_smul_measure,
-    ENNReal.toReal_ofReal hT.le, Real.coe_toNNReal T hT.le, smul_eq_mul]
+  rw [entropy_smul_measure μ (ENNReal.ofReal T) f, integral_smul_measure,
+    ENNReal.toReal_ofReal hT.le, smul_eq_mul]
   ring
 
 /-! ### Tensorized logarithmic Sobolev inequalities on `UnitAddTorus (Fin k)` -/
@@ -77,7 +81,11 @@ theorem entropy_unitAddTorus_sq_le {k : ℕ} {u : UnitAddTorus (Fin k) → ℝ}
   have hu2log_int : Integrable (fun x ↦ u x ^ 2 * Real.log (u x ^ 2)) (Measure.pi μ) := by
     rw [← hvol]
     exact integrable_of_continuous_compact (Real.continuous_mul_log.comp (hu_cont.pow 2))
-  have hpi := entropy_pi_le μ (fun x ↦ sq_nonneg (u x)) hu2_int hu2log_int
+  have hpi : (Measure.pi μ).entropy (fun x ↦ u x ^ 2) ≤
+      ∑ i : Fin k, ∫ x, (μ i).entropy (fun y ↦ u (Function.update x i y) ^ 2) ∂Measure.pi μ := by
+    simpa only [TauCeti.entropyAlong_def] using
+      TauCeti.entropy_pi_le_sum_integral μ (Eventually.of_forall fun x ↦ sq_nonneg (u x))
+        hu2_int.aestronglyMeasurable hu2log_int
   have hslice : ∀ (i : Fin k) (x : UnitAddTorus (Fin k)),
       (μ i).entropy (fun y ↦ u (Function.update x i y) ^ 2) ≤
         10 * ∫ y : UnitAddCircle, torusPartDeriv u i (Function.update x i y) ^ 2 := by
@@ -123,10 +131,13 @@ theorem entropy_unitAddTorus_sq_le {k : ℕ} {u : UnitAddTorus (Fin k) → ℝ}
         (fun x ↦ 10 * ∫ y : UnitAddCircle, torusPartDeriv u i (Function.update x i y) ^ 2)
         (Measure.pi μ) :=
       ((hmp.integrable_comp_of_integrable hpd_int).integral_prod_left).const_mul 10
+    have hent_int : Integrable
+        (fun x ↦ (μ i).entropy (fun y ↦ u (Function.update x i y) ^ 2)) (Measure.pi μ) :=
+      (TauCeti.integrable_entropyAlong μ hu2_int.aestronglyMeasurable hu2log_int i).congr
+        (Eventually.of_forall fun x ↦ TauCeti.entropyAlong_def μ (fun x ↦ u x ^ 2) i x)
     calc ∫ x, (μ i).entropy (fun y ↦ u (Function.update x i y) ^ 2) ∂Measure.pi μ
         ≤ ∫ x, (10 * ∫ y, torusPartDeriv u i (Function.update x i y) ^ 2 ∂μ i) ∂Measure.pi μ :=
-          integral_mono (integrable_entropy_update_pi μ (fun x ↦ sq_nonneg (u x)) hu2_int
-            hu2log_int i) hrhs_int (fun x ↦ hslice i x)
+          integral_mono hent_int hrhs_int (fun x ↦ hslice i x)
       _ = 10 * ∫ x, ∫ y, torusPartDeriv u i (Function.update x i y) ^ 2 ∂μ i ∂Measure.pi μ :=
           integral_const_mul _ _
       _ = 10 * ∫ x, torusPartDeriv u i x ^ 2 ∂Measure.pi μ := by
@@ -312,7 +323,9 @@ theorem entropy_unitAddTorus_prod_haarAddCircle_sq_le
           (integral_nonneg fun _ ↦ sq_nonneg _))
     calc ∫ x, ν.entropy (fun θ ↦ u (x, θ) ^ 2) ∂μ
         ≤ ∫ x, (max 10 (10 * T ^ 2) * ∫ θ, addCircleDeriv (fun θ ↦ u (x, θ)) θ ^ 2 ∂ν) ∂μ :=
-          integral_mono (integrable_entropy_prod_right (fun p ↦ sq_nonneg (u p)) hu2_int hu2log_int)
+          integral_mono
+            (integrable_entropy_prod_left μ ν (fun p ↦ u p ^ 2) hu2log_int
+              (integrable_marginal_mul_log_left μ ν hu2_int hu2log_int))
             (hiB.integral_prod_left.const_mul _) hslice
       _ = max 10 (10 * T ^ 2) * ∫ x, ∫ θ, addCircleDeriv (fun θ ↦ u (x, θ)) θ ^ 2 ∂ν ∂μ :=
           integral_const_mul _ _
@@ -335,7 +348,9 @@ theorem entropy_unitAddTorus_prod_haarAddCircle_sq_le
     calc ∫ θ, μ.entropy (fun x ↦ u (x, θ) ^ 2) ∂ν
         ≤ ∫ θ, (max 10 (10 * T ^ 2) *
             ∫ x, (∑ i : Fin k, torusPartDeriv (fun x ↦ u (x, θ)) i x ^ 2) ∂μ) ∂ν :=
-          integral_mono (integrable_entropy_prod_left (fun p ↦ sq_nonneg (u p)) hu2_int hu2log_int)
+          integral_mono
+            (integrable_entropy_prod_right μ ν (fun p ↦ u p ^ 2) hu2log_int
+              (integrable_marginal_mul_log_right μ ν hu2_int hu2log_int))
             (hiA.integral_prod_right.const_mul _) hslice
       _ = max 10 (10 * T ^ 2) *
             ∫ θ, ∫ x, (∑ i : Fin k, torusPartDeriv (fun x ↦ u (x, θ)) i x ^ 2) ∂μ ∂ν :=
@@ -346,7 +361,8 @@ theorem entropy_unitAddTorus_prod_haarAddCircle_sq_le
   calc (μ.prod ν).entropy (fun p ↦ u p ^ 2)
       ≤ (∫ x, ν.entropy (fun θ ↦ u (x, θ) ^ 2) ∂μ) +
           ∫ θ, μ.entropy (fun x ↦ u (x, θ) ^ 2) ∂ν :=
-        entropy_prod_le (fun p ↦ sq_nonneg (u p)) hu2_int hu2log_int
+        entropy_prod_le μ ν (fun p ↦ u p ^ 2) (Eventually.of_forall fun p ↦ sq_nonneg (u p))
+          hu2_int hu2log_int
     _ ≤ max 10 (10 * T ^ 2) * ∫ p, addCircleDeriv (fun θ ↦ u (p.1, θ)) p.2 ^ 2 ∂(μ.prod ν) +
           max 10 (10 * T ^ 2) *
             ∫ p, (∑ i : Fin k, torusPartDeriv (fun x ↦ u (x, p.2)) i p.1 ^ 2) ∂(μ.prod ν) :=
@@ -527,8 +543,8 @@ local instance instFactTwoPiPosLSI : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_po
 
 private lemma toCircle_coe_re_eq_cos (s : ℝ) :
     (AddCircle.toCircle (s : UnitAddCircle) : ℂ).re = Real.cos (2 * Real.pi * s) := by
-  have h := fourier_coe_apply (T := (1 : ℝ)) (n := (1 : ℤ)) (x := s)
-  rw [fourier_one] at h
+  have h := AddCircle.fourier_coe_apply (T := (1 : ℝ)) (n := (1 : ℤ)) (x := s)
+  rw [AddCircle.fourier_one] at h
   rw [show (AddCircle.toCircle (s : UnitAddCircle) : ℂ) =
       Complex.exp ((2 * Real.pi * s : ℝ) * Complex.I) by rw [h]; congr 1; push_cast; ring,
     Complex.exp_ofReal_mul_I_re]
@@ -616,8 +632,14 @@ private lemma exists_unitAddCircle_peaked_entropy_gt_log_two_pi :
             abs_of_pos h8pi_pos, le_rfl]
         · simp only [v, htS, not_false_eq_true, indicator_of_notMem, Real.exp_zero,
             Real.norm_eq_abs, abs_one]; linarith)
-  have hdv := integral_mul_sub_mul_log_integral_exp_le_entropy hf0 hf_int hflog_int hfv_int
-    hvexp_int
+  have hdv : ∫ t : UnitAddCircle, f t * v t ≤
+      (volume : Measure UnitAddCircle).entropy f +
+        (∫ t : UnitAddCircle, f t) * Real.log (∫ t : UnitAddCircle, Real.exp (v t)) := by
+    have hvf_int : Integrable (fun t ↦ v t * f t) volume := by
+      simpa only [mul_comm] using hfv_int
+    simpa only [mul_comm (v _) (f _)] using
+      integral_mul_le_entropy_add_mul_log_integral_exp (volume : Measure UnitAddCircle)
+        hf0 hf_int hflog_int hvexp_int hvf_int
   have hmem_S_iff : ∀ s ∈ Ioc (-1 / 2 : ℝ) (1 / 2), (s : UnitAddCircle) ∈ S ↔ s ∈ Icc (-a) a := by
     intro s ⟨hs1, hs2⟩
     refine ⟨fun hsS ↦ ?_, fun hsI ↦ ⟨s, hsI, rfl⟩⟩
@@ -802,8 +824,8 @@ theorem exists_unitAddTorus_prod_addCircle_fisher_pos :
   have hcos0 : 0 ≤ᵐ[P] torusCircleCosineDensity :=
     Eventually.of_forall fun p ↦ (circleCosineDensity_pos (p.1 0)).le
   have hcos_ent_pos : 0 < P.entropy torusCircleCosineDensity := by
-    refine lt_of_le_of_ne (entropy_nonneg hcos0 hcos_int hcos_log_int) fun hz ↦ ?_
-    have hae := (entropy_eq_zero_iff_ae_eq_integral hcos0 hcos_int hcos_log_int).mp hz.symm
+    refine lt_of_le_of_ne (entropy_nonneg P hcos0 hcos_int hcos_log_int) fun hz ↦ ?_
+    have hae := (entropy_eq_zero_iff P hcos0 hcos_int hcos_log_int).mp hz.symm
     have heq := hcos_cont.ae_eq_iff_eq P continuous_const |>.mp hae
     have hsame : torusCircleCosineDensity
         ((fun _ ↦ ((0 : ℝ) : UnitAddCircle)), (0 : AddCircle (2 * Real.pi))) =
@@ -828,8 +850,7 @@ theorem exists_unitAddTorus_prod_addCircle_fisher_pos :
       rw [volume_pi]; exact measurePreserving_eval (fun _ : Fin 2 ↦ volume) 0
     exact heval.comp measurePreserving_fst
   have hentP_eq : P.entropy gPos = (volume : Measure UnitAddCircle).entropy f1 :=
-    hmp0.entropy_comp hf1_cont.aestronglyMeasurable
-      (Real.continuous_mul_log.comp hf1_cont).aestronglyMeasurable
+    hmp0.entropy_comp hf1_cont.aemeasurable
   have hintP_eq : ∫ p, gPos p ∂P = ∫ t : UnitAddCircle, f1 t := by
     rw [← hmp0.map_eq, integral_map hmp0.measurable.aemeasurable hf1_cont.aestronglyMeasurable]
   have hgPos_vol_pos :
@@ -842,7 +863,8 @@ theorem exists_unitAddTorus_prod_addCircle_fisher_pos :
         ENNReal.toReal_ofReal Real.two_pi_pos.le, smul_eq_mul, hintP_eq]
     rw [hentP_eq, hvol_int] at hid
     nlinarith [Real.two_pi_pos, hf1_gt]
-  exact ⟨⟨_, _, hp0⟩, ⟨hcos_ent_pos, entropy_const 1⟩, gPos, hgPos_pos, hgPos_cd, hgPos_vol_pos,
+  exact ⟨⟨_, _, hp0⟩, ⟨hcos_ent_pos, entropy_const_of_isProbabilityMeasure P 1⟩, gPos, hgPos_pos,
+    hgPos_cd, hgPos_vol_pos,
     entropy_unitAddTorus_prod_addCircle_le_fisher hT1 hgPos_cd hgPos_pos⟩
 
 end TorusExamples

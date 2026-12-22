@@ -32,6 +32,11 @@ e^{(c + i y)t}\,dy$ converges to $\mu(t) - \mu(-\infty)$ ($c > 0$) and $\mu(t) -
   `BilateralLaplace.tendsto_inversion_unitStep`,
   `BilateralLaplace.tendsto_inversion_twoSidedExp_of_pos`,
   `BilateralLaplace.tendsto_inversion_twoSidedExp_of_neg`.
+
+## References
+
+* João Fontinha, Jorge Buescu, Jaouen Ramalho, *Laplace measure transitions and ghosts for
+  meromorphic functions*, arXiv:2604.04162 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

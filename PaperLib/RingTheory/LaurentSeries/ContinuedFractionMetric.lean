@@ -32,6 +32,11 @@ additive Haar probability measure `LaurentSeries.haarFracIdeal`, the Berthé–N
 `LaurentSeries.cfCylinder_eq_coset_lattice` / `LaurentSeries.haarFracIdeal_cfCylinder`, mutual
 independence of partial quotients, exact geometric degree distribution, expectation
 $|F| / (|F| - 1)$, and the positive-characteristic Khinchin strong law.
+
+## References
+
+* Sanghoon Kwon, *Exact renewal laws for minimal common-denominator profiles in simultaneous
+  Laurent-series approximation*, arXiv:2608.06299 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +102,7 @@ theorem coe_injective : Function.Injective (FracIdeal.val (K := K)) := fun _ _ �
 
 /-- Every coerced element of `FracIdeal K` belongs to `TauCeti.LaurentSeries.lattice K K 1`. -/
 theorem coe_mem_lattice (x : FracIdeal K) :
-    (x : LaurentSeries K) ∈ TauCeti.LaurentSeries.lattice K K 1 := by exact x.2
+    (x : LaurentSeries K) ∈ TauCeti.LaurentSeries.lattice K K 1 := by exact x.property
 
 @[simp, grind =] theorem coe_zero : ((0 : FracIdeal K) : LaurentSeries K) = 0 := by rfl
 
@@ -158,7 +163,7 @@ def equivLattice : FracIdeal K ≃ₗ[K] ↥(TauCeti.LaurentSeries.lattice K K 1
 
 @[simp, grind =] theorem equivLattice_symm_apply (y : ↥(TauCeti.LaurentSeries.lattice K K 1)) :
     (equivLattice K).symm y = ofLaurent (y : LaurentSeries K) := by
-  apply ext; rw [coe_ofLaurent]; exact (tailCutoffProj_coe ⟨y.1, y.2⟩).symm
+  apply ext; rw [coe_ofLaurent]; exact (tailCutoffProj_coe ⟨y.val, y.property⟩).symm
 
 variable (K) in
 /-- Tautological homeomorphism between `FracIdeal K` and `lattice K K 1`. -/
@@ -174,7 +179,7 @@ def homeomorphLattice : FracIdeal K ≃ₜ ↥(TauCeti.LaurentSeries.lattice K K
   exact equivLattice_symm_apply y
 
 /-- The coercion `FracIdeal K → LaurentSeries K` is continuous. -/
-theorem continuous_coe : Continuous (FracIdeal.val (K := K)) := by exact continuous_subtype_val
+theorem continuous_coe : Continuous (FracIdeal.val (K := K)) := by exact continuous_subtypeVal
 
 /-- The `(j + 1)`-st Laurent coefficient (`[z^{-(j+1)}] x`) of `x : FracIdeal K`. -/
 def coeffNat (x : FracIdeal K) (j : ℕ) : K := (x : LaurentSeries K).coeff ((j : ℤ) + 1)
@@ -294,12 +299,12 @@ theorem measurable_coeffNat [MeasurableSpace K] (j : ℕ) :
   exact (isOpen_biUnion fun a _ ↦ isOpen_coeffNat_eq j a).measurableSet
 
 private def cylSet (N : ℕ) (c : Fin N → K) : Set (FracIdeal K) :=
-  {x : FracIdeal K | ∀ j : Fin N, x.coeffNat j.1 = c j}
+  {x : FracIdeal K | ∀ j : Fin N, x.coeffNat j.val = c j}
 
 private theorem isOpen_cylSet (N : ℕ) (c : Fin N → K) : IsOpen (cylSet N c) := by
-  rw [show cylSet N c = ⋂ j : Fin N, {x : FracIdeal K | x.coeffNat j.1 = c j} by
+  rw [show cylSet N c = ⋂ j : Fin N, {x : FracIdeal K | x.coeffNat j.val = c j} by
     ext; simp [cylSet]]
-  exact isOpen_iInter_of_finite fun j ↦ isOpen_coeffNat_eq j.1 (c j)
+  exact isOpen_iInter_of_finite fun j ↦ isOpen_coeffNat_eq j.val (c j)
 
 private theorem exists_cylSet_subset_of_isOpen {U : Set (FracIdeal K)} (hU : IsOpen U)
     {x : FracIdeal K} (hx : x ∈ U) :
@@ -310,7 +315,7 @@ private theorem exists_cylSet_subset_of_isOpen {U : Set (FracIdeal K)} (hU : IsO
     continuous_id.add continuous_const
   rcases (TauCeti.LaurentSeries.hasBasis_nhds_zero_lattice (K := K)).mem_iff.mp
       (hcont.continuousAt (hV.mem_nhds hxV)) with ⟨a, -, ha⟩
-  refine ⟨(a - 1).toNat, fun j ↦ x.coeffNat j.1, fun _ ↦ rfl, fun y hy ↦ ?_⟩
+  refine ⟨(a - 1).toNat, fun j ↦ x.coeffNat j.val, fun _ ↦ rfl, fun y hy ↦ ?_⟩
   have hmem : (y : LaurentSeries K) - (x : LaurentSeries K) ∈
       TauCeti.LaurentSeries.lattice K K a := by
     rw [TauCeti.LaurentSeries.mem_lattice_iff]; intro k hk; rw [coeff_sub]
@@ -336,11 +341,11 @@ instance instCompactSpace : CompactSpace (FracIdeal F) := by
   have hcont : Continuous ((coeffEquiv F).symm : (ℕ → F) → FracIdeal F) := by
     rw [continuous_def]; intro U hU; rw [isOpen_iff_mem_nhds]; intro u hu
     rcases exists_cylSet_subset_of_isOpen hU hu with ⟨N, c, huc, hcU⟩
-    have hopen : IsOpen {v : ℕ → F | ∀ j : Fin N, v j.1 = c j} := by
-      rw [show {v : ℕ → F | ∀ j : Fin N, v j.1 = c j} =
-          ⋂ j : Fin N, (Function.eval j.1) ⁻¹' ({c j} : Set F) by ext; simp]
+    have hopen : IsOpen {v : ℕ → F | ∀ j : Fin N, v j.val = c j} := by
+      rw [show {v : ℕ → F | ∀ j : Fin N, v j.val = c j} =
+          ⋂ j : Fin N, (Function.eval j.val) ⁻¹' ({c j} : Set F) by ext; simp]
       exact isOpen_iInter_of_finite fun j ↦
-        (isOpen_discrete ({c j} : Set F)).preimage (continuous_apply j.1)
+        (isOpen_discrete ({c j} : Set F)).preimage (continuous_apply j.val)
     filter_upwards [hopen.mem_nhds (fun j ↦ by simpa using huc j)] with v hv
     exact hcU fun j ↦ by simpa using hv j
   refine ⟨?_⟩; rw [← (coeffEquiv F).symm.surjective.range_eq]; exact isCompact_range hcont
@@ -360,15 +365,15 @@ theorem measurable_coeffEquiv_symm [MeasurableSpace F] [DiscreteMeasurableSpace 
     Measurable (⇑(coeffEquiv F).symm : (ℕ → F) → FracIdeal F) := by
   refine measurable_generateFrom fun U hU ↦ ?_
   have hU_eq :
-      U = ⋃ (p : {p : Σ N : ℕ, Fin N → F // cylSet p.1 p.2 ⊆ U}), cylSet p.1.1 p.1.2 := by
+      U = ⋃ (p : {p : Σ N : ℕ, Fin N → F // cylSet p.1 p.2 ⊆ U}), cylSet p.val.1 p.val.2 := by
     ext x; simp only [Set.mem_iUnion, Subtype.exists]
     refine ⟨fun hx ↦ ?_, fun ⟨_, hp, hxp⟩ ↦ hp hxp⟩
     rcases exists_cylSet_subset_of_isOpen hU hx with ⟨N, c, hxc, hcU⟩; exact ⟨⟨N, c⟩, hcU, hxc⟩
   rw [hU_eq, Set.preimage_iUnion]
   refine MeasurableSet.iUnion fun p ↦ ?_
-  rw [show (coeffEquiv F).symm ⁻¹' cylSet p.1.1 p.1.2 =
-      ⋂ j : Fin p.1.1, (Function.eval j.1) ⁻¹' ({p.1.2 j} : Set F) by ext; simp [cylSet]]
-  exact MeasurableSet.iInter fun j ↦ (measurable_pi_apply j.1) MeasurableSet.of_discrete
+  rw [show (coeffEquiv F).symm ⁻¹' cylSet p.val.1 p.val.2 =
+      ⋂ j : Fin p.val.1, (Function.eval j.val) ⁻¹' ({p.val.2 j} : Set F) by ext; simp [cylSet]]
+  exact MeasurableSet.iInter fun j ↦ (measurable_pi_apply j.val) MeasurableSet.of_discrete
 
 variable (F) in
 /-- Measurable equivalence `FracIdeal F ≃ᵐ (ℕ → F)` over finite discrete measurable `F`. -/
@@ -416,21 +421,21 @@ private theorem isProbabilityMeasure_haarFracIdealAux [DiscreteMeasurableSpace F
     Set.preimage_univ, measure_univ]
 
 private theorem haarFracIdealAux_cylinder [DiscreteMeasurableSpace F] (N : ℕ) (c : Fin N → F) :
-    haarFracIdealAux F {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.1 = c j} =
+    haarFracIdealAux F {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.val = c j} =
       ((Fintype.card F : ℝ≥0∞) ^ N)⁻¹ := by
   have _ := isProbabilityMeasure_uniformUniv (F := F)
-  have hmeas : MeasurableSet {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.1 = c j} :=
+  have hmeas : MeasurableSet {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.val = c j} :=
     (FracIdeal.isOpen_cylSet N c).measurableSet
   rw [haarFracIdealAux, Measure.map_apply FracIdeal.measurable_coeffEquiv_symm hmeas]
   let t : ℕ → Set F := fun i ↦ if h : i < N then {c ⟨i, h⟩} else Set.univ
   have hpre : (FracIdeal.coeffEquiv F).symm ⁻¹'
-      {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.1 = c j} = Set.pi (Finset.range N) t := by
+      {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.val = c j} = Set.pi (Finset.range N) t := by
     ext u
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, FracIdeal.coeffNat_coeffEquiv_symm,
       Set.mem_pi, Finset.mem_coe, Finset.mem_range]
     refine ⟨fun hu i hi ↦ ?_, fun hu j ↦ ?_⟩
     · simp only [t, hi, ↓reduceDIte, Set.mem_singleton_iff]; exact hu ⟨i, hi⟩
-    · simpa only [t, j.2, ↓reduceDIte, Set.mem_singleton_iff] using hu j.1 j.2
+    · simpa only [t, j.isLt, ↓reduceDIte, Set.mem_singleton_iff] using hu j.val j.isLt
   rw [hpre, Measure.infinitePi_pi
     (μ := fun _ : ℕ ↦ Measure.uniformOfFinset (Finset.univ : Finset F))
     (fun _ _ ↦ MeasurableSet.of_discrete)]
@@ -499,13 +504,13 @@ instance instIsProbabilityMeasureHaarFracIdeal : IsProbabilityMeasure (haarFracI
 
 /-- Exact `haarFracIdeal` measure of any finite coordinate cylinder in `FracIdeal F`. -/
 theorem haarFracIdeal_cylinder (N : ℕ) (c : Fin N → F) :
-    haarFracIdeal F {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.1 = c j} =
+    haarFracIdeal F {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.val = c j} =
       ((Fintype.card F : ℝ≥0∞) ^ N)⁻¹ :=
   @haarFracIdealAux_cylinder F _ _ ⊤ discreteMeasurableSpace_top N c
 
 /-- Real-valued `haarFracIdeal` measure of any finite coordinate cylinder in `FracIdeal F`. -/
 theorem haarFracIdeal_real_cylinder (N : ℕ) (c : Fin N → F) :
-    (haarFracIdeal F).real {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.1 = c j} =
+    (haarFracIdeal F).real {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.val = c j} =
       ((Fintype.card F : ℝ) ^ N)⁻¹ := by
   rw [Measure.real_def, haarFracIdeal_cylinder, ENNReal.toReal_inv, ENNReal.toReal_pow,
     ENNReal.toReal_natCast]
@@ -520,11 +525,11 @@ theorem haarFracIdeal_coset_lattice {x₀ : LaurentSeries F}
       ((Fintype.card F : ℝ≥0∞) ^ N)⁻¹ := by
   have heq : {x : FracIdeal F |
       (x : LaurentSeries F) - x₀ ∈ TauCeti.LaurentSeries.lattice F F ((N : ℤ) + 1)} =
-      {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.1 = x₀.coeff ((j.1 : ℤ) + 1)} := by
+      {x : FracIdeal F | ∀ j : Fin N, x.coeffNat j.val = x₀.coeff ((j.val : ℤ) + 1)} := by
     ext x
     simp only [TauCeti.LaurentSeries.mem_lattice_iff, Set.mem_ofPred_eq, coeff_sub, sub_eq_zero,
       FracIdeal.coeffNat_def]
-    refine ⟨fun h j ↦ h ((j.1 : ℤ) + 1) (by omega), fun h k hk ↦ ?_⟩
+    refine ⟨fun h j ↦ h ((j.val : ℤ) + 1) (by omega), fun h k hk ↦ ?_⟩
     by_cases hk1 : k < 1
     · rw [x.coeff_coe_of_lt_one hk1, TauCeti.LaurentSeries.coeff_eq_zero_of_mem_lattice hx₀ hk1]
     · have h' := h ⟨(k - 1).toNat, by omega⟩; dsimp only at h'
@@ -612,13 +617,13 @@ private theorem coeff_finset_sum_poly {ι : Type*} (s : Finset ι) (f : ι → P
 omit [Fintype F] in
 private theorem countable_polynomial [Finite F] : Countable (Polynomial F) := by
   let e : (Σ d : ℕ, Fin (d + 1) → F) → Polynomial F :=
-    fun p ↦ ∑ i : Fin (p.1 + 1), Polynomial.monomial i.1 (p.2 i)
-  refine Function.Surjective.countable (f := e) fun P ↦ ⟨⟨P.natDegree, fun i ↦ P.coeff i.1⟩, ?_⟩
+    fun p ↦ ∑ i : Fin (p.1 + 1), Polynomial.monomial i.val (p.2 i)
+  refine Function.Surjective.countable (f := e) fun P ↦ ⟨⟨P.natDegree, fun i ↦ P.coeff i.val⟩, ?_⟩
   ext n; simp only [e, coeff_finset_sum_poly, Polynomial.coeff_monomial_apply]
   by_cases hn : n ≤ P.natDegree
   · rw [Finset.sum_eq_single ⟨n, Nat.lt_succ_of_le hn⟩]
     · simp
-    · intro b _ hb; exact ite_eq_right_iff.mpr fun h ↦ (hb (Fin.ext h)).elim
+    · intro b _ hb; exact ite_eq_right_iff.mpr fun h ↦ (hb (Fin.ext h.symm)).elim
     · intro hm; exact (hm (Finset.mem_univ _)).elim
   · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (not_le.mp hn)]
     exact Finset.sum_eq_zero fun _ _ ↦ ite_eq_right_iff.mpr fun _ ↦ by omega
@@ -660,7 +665,7 @@ private theorem sum_Icc_one_eq_sum_range {M : Type*} [AddCommMonoid M] (m : ℕ)
       Finset.sum_insert (by simp), ih, Finset.sum_range_succ, add_comm]
 
 private theorem sum_Icc_one_eq_sum_fin {M : Type*} [AddCommMonoid M] (m : ℕ) (f : ℕ → M) :
-    ∑ k ∈ Finset.Icc 1 m, f k = ∑ i : Fin m, f (i.1 + 1) := by
+    ∑ k ∈ Finset.Icc 1 m, f k = ∑ i : Fin m, f (i.val + 1) := by
   rw [sum_Icc_one_eq_sum_range, ← Fin.sum_univ_eq_sum_range (fun i ↦ f (i + 1))]
 
 section CylinderAlgebraic
@@ -894,7 +899,7 @@ theorem cfCylinder_eq_coset_lattice (m : ℕ) {B : ℕ → Polynomial K} (hB0 : 
     set D' : ℕ := ∑ k ∈ Finset.Icc 1 m, (B' k).natDegree
     have hsum_eq : ∑ k ∈ Finset.Icc 1 (m + 1), (B k).natDegree = (B 1).natDegree + D' := by
       rw [sum_Icc_one_eq_sum_fin, Fin.sum_univ_succ]; congr 1
-      rw [show D' = ∑ i : Fin m, (B' (i.1 + 1)).natDegree from sum_Icc_one_eq_sum_fin m _]
+      rw [show D' = ∑ i : Fin m, (B' (i.val + 1)).natDegree from sum_Icc_one_eq_sum_fin m _]
       exact Finset.sum_congr rfl fun i _ ↦ by simp [B']
     ext x
     have hmem_succ : x ∈ cfCylinder (m + 1) B ↔
@@ -994,42 +999,42 @@ theorem card_natDegree_eq {h : ℕ} (hh : 1 ≤ h) :
       (Fintype.card F - 1) * Fintype.card F ^ h := by
   classical
   have hsum_coeff : ∀ (v : Fin h → F) (k : ℕ),
-      (∑ i : Fin h, Polynomial.monomial i.1 (v i)).coeff k =
+      (∑ i : Fin h, Polynomial.monomial i.val (v i)).coeff k =
         if hk : k < h then v ⟨k, hk⟩ else 0 := fun v k ↦ by
     rw [coeff_finset_sum_poly]; simp_rw [Polynomial.coeff_monomial_apply]
     split_ifs with hk
     · rw [Finset.sum_eq_single ⟨k, hk⟩]
       · simp
-      · intro b _ hb; exact ite_eq_right_iff.mpr fun heq ↦ (hb (Fin.ext heq)).elim
+      · intro b _ hb; exact ite_eq_right_iff.mpr fun heq ↦ (hb (Fin.ext heq.symm)).elim
       · intro hm; exact (hm (Finset.mem_univ _)).elim
     · exact Finset.sum_eq_zero fun _ _ ↦ ite_eq_right_iff.mpr fun _ ↦ by omega
   let e : {P : Polynomial F // P.natDegree = h} ≃ {c : F // c ≠ 0} × (Fin h → F) :=
     { toFun := fun ⟨P, hP⟩ ↦
         ⟨⟨P.coeff h, by
           have hP0 : P ≠ 0 := fun h0 ↦ by rw [h0, Polynomial.natDegree_zero] at hP; omega
-          rw [← hP]; exact Polynomial.leadingCoeff_ne_zero.mpr hP0⟩, fun i ↦ P.coeff i.1⟩
+          rw [← hP]; exact Polynomial.leadingCoeff_ne_zero.mpr hP0⟩, fun i ↦ P.coeff i.val⟩
       invFun := fun ⟨⟨c, hc⟩, v⟩ ↦
-        ⟨Polynomial.monomial h c + ∑ i : Fin h, Polynomial.monomial i.1 (v i),
+        ⟨Polynomial.monomial h c + ∑ i : Fin h, Polynomial.monomial i.val (v i),
          Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
           (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun k hk ↦ by
             rw [Polynomial.coeff_add, Polynomial.coeff_monomial_apply, hsum_coeff]
-            simp [show h ≠ k by omega, show ¬k < h by omega])
+            simp [show k ≠ h by omega, show ¬k < h by omega])
           (by
             rw [Polynomial.coeff_add, Polynomial.coeff_monomial_same, hsum_coeff,
               dite_eq_right (lt_irrefl h), add_zero]; exact hc)⟩
       left_inv := fun ⟨P, hP⟩ ↦ by
         ext k; rw [Polynomial.coeff_add, Polynomial.coeff_monomial_apply, hsum_coeff]
         rcases lt_trichotomy k h with hlt | rfl | hgt
-        · simp [hlt.ne', hlt]
+        · simp [hlt.ne, hlt]
         · simp
-        · simp only [hgt.ne, ↓reduceIte, not_lt.mpr hgt.le, ↓reduceDIte, add_zero]
+        · simp only [hgt.ne', ↓reduceIte, not_lt.mpr hgt.le, ↓reduceDIte, add_zero]
           exact (Polynomial.coeff_eq_zero_of_natDegree_lt (hP ▸ hgt)).symm
       right_inv := fun ⟨⟨c, hc⟩, v⟩ ↦ by
         ext1
         · ext; dsimp only; rw [Polynomial.coeff_add, Polynomial.coeff_monomial_same, hsum_coeff,
             dite_eq_right (lt_irrefl h), add_zero]
         · ext j; dsimp only; rw [Polynomial.coeff_add, Polynomial.coeff_monomial_apply, hsum_coeff]
-          simp [j.2, j.2.ne'] }
+          simp [j.isLt, j.isLt.ne] }
   rw [Nat.card_congr e, Nat.card_prod, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
     Fintype.card_fun, Fintype.card_fin, Fintype.card_subtype_compl]; simp
 
@@ -1041,56 +1046,56 @@ private theorem countable_posPoly [Finite F] : Countable (PosPoly F) := by
   have _ : Countable (Polynomial F) := countable_polynomial; infer_instance
 
 private def posPolyWeight (P : PosPoly F) : ℝ≥0∞ :=
-  ((Fintype.card F : ℝ≥0∞) ^ (2 * P.1.natDegree))⁻¹
+  ((Fintype.card F : ℝ≥0∞) ^ (2 * P.val.natDegree))⁻¹
 
 private def posPolySeq {m : ℕ} (v : Fin m → PosPoly F) (k : ℕ) : Polynomial F :=
-  if h : 1 ≤ k ∧ k ≤ m then (v ⟨k - 1, by omega⟩).1 else 0
+  if h : 1 ≤ k ∧ k ≤ m then (v ⟨k - 1, by omega⟩).val else 0
 
 omit [Fintype F] in
 private theorem posPolySeq_apply {m : ℕ} (v : Fin m → PosPoly F) {k : ℕ}
-    (hk1 : 1 ≤ k) (hkm : k ≤ m) : posPolySeq v k = (v ⟨k - 1, by omega⟩).1 :=
+    (hk1 : 1 ≤ k) (hkm : k ≤ m) : posPolySeq v k = (v ⟨k - 1, by omega⟩).val :=
   dite_eq_left (⟨hk1, hkm⟩ : 1 ≤ k ∧ k ≤ m)
 
 omit [Fintype F] in
 private theorem posPolySeq_succ {m : ℕ} (v : Fin m → PosPoly F) (i : Fin m) :
-    posPolySeq v (i.1 + 1) = (v i).1 := by
+    posPolySeq v (i.val + 1) = (v i).val := by
   rw [posPolySeq_apply v (by omega) (by omega),
-    show (⟨i.1 + 1 - 1, by omega⟩ : Fin m) = i from Fin.ext (Nat.add_sub_cancel _ _)]
+    show (⟨i.val + 1 - 1, by omega⟩ : Fin m) = i from Fin.ext (Nat.add_sub_cancel _ _)]
 
 omit [Fintype F] in
 private theorem posPolySeq_deg {m : ℕ} (v : Fin m → PosPoly F) :
     ∀ k ∈ Finset.Icc 1 m, 1 ≤ (posPolySeq v k).natDegree := fun k hk ↦ by
   have h1 := Finset.mem_Icc.mp hk
-  rw [posPolySeq_apply v h1.1 h1.2]; exact (v ⟨k - 1, by omega⟩).2
+  rw [posPolySeq_apply v h1.1 h1.2]; exact (v ⟨k - 1, by omega⟩).property
 
 private theorem tsum_posPolyWeight_finset (m : ℕ) (S : Fin m → Set (Polynomial F)) :
     haarFracIdeal F
-        {x : FracIdeal F | ∀ i : Fin m, cfPartialQuot (x : LaurentSeries F) (i.1 + 1) ∈ S i} =
-      ∏ i : Fin m, ∑' P : PosPoly F, Set.indicator (S i) (fun _ ↦ posPolyWeight P) P.1 := by
+        {x : FracIdeal F | ∀ i : Fin m, cfPartialQuot (x : LaurentSeries F) (i.val + 1) ∈ S i} =
+      ∏ i : Fin m, ∑' P : PosPoly F, Set.indicator (S i) (fun _ ↦ posPolyWeight P) P.val := by
   have _ : Countable (PosPoly F) := countable_posPoly
   let E : Set (FracIdeal F) :=
-    {x : FracIdeal F | ∀ i : Fin m, cfPartialQuot (x : LaurentSeries F) (i.1 + 1) ∈ S i}
+    {x : FracIdeal F | ∀ i : Fin m, cfPartialQuot (x : LaurentSeries F) (i.val + 1) ∈ S i}
   let U : Set (FracIdeal F) :=
-    ⋃ v : {v : Fin m → PosPoly F // ∀ i : Fin m, (v i).1 ∈ S i}, cfCylinder m (posPolySeq v.1)
+    ⋃ v : {v : Fin m → PosPoly F // ∀ i : Fin m, (v i).val ∈ S i}, cfCylinder m (posPolySeq v.val)
   have hEU_ae : (E : Set (FracIdeal F)) =ᵐ[haarFracIdeal F] U := by
     filter_upwards [ae_not_mem_range_ratFuncAtInf (F := F)] with x hx
     refine ⟨fun hxE ↦ ?_, fun hxU ↦ ?_⟩
     · let v : Fin m → PosPoly F := fun i ↦
-        ⟨cfPartialQuot (x : LaurentSeries F) (i.1 + 1),
-          one_le_natDegree_cfPartialQuot_of_irrational hx (i.1 + 1) (by omega)⟩
+        ⟨cfPartialQuot (x : LaurentSeries F) (i.val + 1),
+          one_le_natDegree_cfPartialQuot_of_irrational hx (i.val + 1) (by omega)⟩
       refine Set.mem_iUnion.mpr ⟨⟨v, hxE⟩, fun k hk ↦ ?_⟩
       have h1 := Finset.mem_Icc.mp hk
       rw [posPolySeq_apply v h1.1 h1.2]; simp only [v, show k - 1 + 1 = k by omega]
     · rcases Set.mem_iUnion.mp hxU with ⟨⟨v, hvS⟩, hxv⟩; intro i
-      have hki := hxv (i.1 + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
+      have hki := hxv (i.val + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
       rw [posPolySeq_succ] at hki; rw [hki]; exact hvS i
   have hdisj : Pairwise
-      (Disjoint on fun v : {v : Fin m → PosPoly F // ∀ i : Fin m, (v i).1 ∈ S i} ↦
-        cfCylinder m (posPolySeq v.1)) := by
+      (Disjoint on fun v : {v : Fin m → PosPoly F // ∀ i : Fin m, (v i).val ∈ S i} ↦
+        cfCylinder m (posPolySeq v.val)) := by
     intro v₁ v₂ hne; rw [Function.onFun, Set.disjoint_left]; intro x hx₁ hx₂
     refine hne (Subtype.ext (funext fun i ↦ Subtype.ext ?_))
-    have h1 := hx₁ (i.1 + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
-    have h2 := hx₂ (i.1 + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
+    have h1 := hx₁ (i.val + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
+    have h2 := hx₂ (i.val + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
     rw [posPolySeq_succ] at h1 h2; exact h1.symm.trans h2
   have hterm : ∀ v : Fin m → PosPoly F,
       haarFracIdeal F (cfCylinder m (posPolySeq v)) = ∏ i : Fin m, posPolyWeight (v i) := by
@@ -1103,22 +1108,22 @@ private theorem tsum_posPolyWeight_finset (m : ℕ) (S : Fin m → Set (Polynomi
     rfl
   change haarFracIdeal F E = _
   rw [measure_congr hEU_ae,
-    measure_iUnion hdisj fun v ↦ (isOpen_cfCylinder m (posPolySeq_deg v.1)).measurableSet]
-  have hsub : (∑' v : {v : Fin m → PosPoly F // ∀ i : Fin m, (v i).1 ∈ S i},
-      haarFracIdeal F (cfCylinder m (posPolySeq v.1))) =
+    measure_iUnion hdisj fun v ↦ (isOpen_cfCylinder m (posPolySeq_deg v.val)).measurableSet]
+  have hsub : (∑' v : {v : Fin m → PosPoly F // ∀ i : Fin m, (v i).val ∈ S i},
+      haarFracIdeal F (cfCylinder m (posPolySeq v.val))) =
       ∑' v : Fin m → PosPoly F,
-        ∏ i : Fin m, Set.indicator (S i) (fun _ ↦ posPolyWeight (v i)) (v i).1 := by
-    have hrew : (∑' v : {v : Fin m → PosPoly F // ∀ i : Fin m, (v i).1 ∈ S i},
-        haarFracIdeal F (cfCylinder m (posPolySeq v.1))) =
-        ∑' v : {v : Fin m → PosPoly F // ∀ i : Fin m, (v i).1 ∈ S i},
-          ∏ i : Fin m, posPolyWeight (v.1 i) := tsum_congr fun v ↦ hterm v.1
+        ∏ i : Fin m, Set.indicator (S i) (fun _ ↦ posPolyWeight (v i)) (v i).val := by
+    have hrew : (∑' v : {v : Fin m → PosPoly F // ∀ i : Fin m, (v i).val ∈ S i},
+        haarFracIdeal F (cfCylinder m (posPolySeq v.val))) =
+        ∑' v : {v : Fin m → PosPoly F // ∀ i : Fin m, (v i).val ∈ S i},
+          ∏ i : Fin m, posPolyWeight (v.val i) := tsum_congr fun v ↦ hterm v.val
     rw [hrew]
-    change (∑' v : {v : Fin m → PosPoly F | ∀ i : Fin m, (v i).1 ∈ S i},
-        ∏ i : Fin m, posPolyWeight (v.1 i)) = _
-    rw [tsum_subtype ({v : Fin m → PosPoly F | ∀ i : Fin m, (v i).1 ∈ S i})
+    change (∑' v : {v : Fin m → PosPoly F | ∀ i : Fin m, (v i).val ∈ S i},
+        ∏ i : Fin m, posPolyWeight (v.val i)) = _
+    rw [tsum_subtype ({v : Fin m → PosPoly F | ∀ i : Fin m, (v i).val ∈ S i})
       (fun v ↦ ∏ i : Fin m, posPolyWeight (v i))]
     refine tsum_congr fun v ↦ ?_
-    by_cases hv : ∀ i : Fin m, (v i).1 ∈ S i
+    by_cases hv : ∀ i : Fin m, (v i).val ∈ S i
     · rw [Set.indicator_of_mem hv]
       exact Finset.prod_congr rfl fun i _ ↦
         (Set.indicator_of_mem (hv i) (fun _ ↦ posPolyWeight (v i))).symm
@@ -1143,7 +1148,7 @@ private theorem tsum_posPolyWeight_finset (m : ℕ) (S : Fin m → Set (Polynomi
           f 0 p.1 * ∏ i : Fin n, f i.succ (p.2 i))]
       simp_rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, ih (fun i ↦ f i.succ),
         Fin.prod_univ_succ]
-  exact hfactor m (fun i P ↦ Set.indicator (S i) (fun _ ↦ posPolyWeight P) P.1)
+  exact hfactor m (fun i P ↦ Set.indicator (S i) (fun _ ↦ posPolyWeight P) P.val)
 
 private theorem tsum_posPolyWeight_eq_one : ∑' P : PosPoly F, posPolyWeight P = 1 := by
   have h := tsum_posPolyWeight_finset (F := F) 1 (fun _ ↦ Set.univ)
@@ -1153,10 +1158,10 @@ private theorem tsum_posPolyWeight_eq_one : ∑' P : PosPoly F, posPolyWeight P 
 
 private theorem haarFracIdeal_cfPartialQuot_mem {j : ℕ} (hj : 1 ≤ j) (A : Set (Polynomial F)) :
     haarFracIdeal F {x : FracIdeal F | cfPartialQuot (x : LaurentSeries F) j ∈ A} =
-      ∑' P : PosPoly F, Set.indicator A (fun _ ↦ posPolyWeight P) P.1 := by
-  let S : Fin j → Set (Polynomial F) := fun i ↦ if i.1 + 1 = j then A else Set.univ
+      ∑' P : PosPoly F, Set.indicator A (fun _ ↦ posPolyWeight P) P.val := by
+  let S : Fin j → Set (Polynomial F) := fun i ↦ if i.val + 1 = j then A else Set.univ
   have heq : {x : FracIdeal F | cfPartialQuot (x : LaurentSeries F) j ∈ A} =
-      {x : FracIdeal F | ∀ i : Fin j, cfPartialQuot (x : LaurentSeries F) (i.1 + 1) ∈ S i} := by
+      {x : FracIdeal F | ∀ i : Fin j, cfPartialQuot (x : LaurentSeries F) (i.val + 1) ∈ S i} := by
     ext x; simp only [Set.mem_ofPred_eq, S]
     refine ⟨fun hx i ↦ by split_ifs with hi <;> [rwa [hi]; exact Set.mem_univ _],
       fun hx ↦ by simpa [show j - 1 + 1 = j by omega] using hx ⟨j - 1, by omega⟩⟩
@@ -1164,7 +1169,7 @@ private theorem haarFracIdeal_cfPartialQuot_mem {j : ℕ} (hj : 1 ≤ j) (A : Se
     Finset.prod_eq_single_of_mem ⟨j - 1, by omega⟩ (Finset.mem_univ _)]
   · simp [S, show j - 1 + 1 = j by omega]
   · intro i _ hi
-    simp only [S, show i.1 + 1 ≠ j from fun h ↦ hi (Fin.ext (by dsimp; omega)), ↓reduceIte,
+    simp only [S, show i.val + 1 ≠ j from fun h ↦ hi (Fin.ext (by dsimp; omega)), ↓reduceIte,
       Set.indicator_univ]
     exact tsum_posPolyWeight_eq_one
 
@@ -1203,27 +1208,27 @@ theorem iIndep_comap_cfPartialQuot :
     · exact ⟨Set.univ, fun h ↦ (hi h).elim⟩
   choose A hA using hS
   let m : ℕ := s.sup id + 1
-  let S : Fin m → Set (Polynomial F) := fun j ↦ if j.1 ∈ s then A j.1 else Set.univ
+  let S : Fin m → Set (Polynomial F) := fun j ↦ if j.val ∈ s then A j.val else Set.univ
   have hinter : (⋂ i ∈ s, f i) =
-      {x : FracIdeal F | ∀ j : Fin m, cfPartialQuot (x : LaurentSeries F) (j.1 + 1) ∈ S j} := by
+      {x : FracIdeal F | ∀ j : Fin m, cfPartialQuot (x : LaurentSeries F) (j.val + 1) ∈ S j} := by
     ext x; simp only [Set.mem_iInter, Set.mem_ofPred_eq, S]
     refine ⟨fun hx j ↦ ?_, fun hx i hi ↦ ?_⟩
     · split_ifs with hj
-      · have hxj := hx j.1 hj; rwa [hA j.1 hj] at hxj
+      · have hxj := hx j.val hj; rwa [hA j.val hj] at hxj
       · exact Set.mem_univ _
     · have hxi := hx ⟨i, Nat.lt_succ_of_le (Finset.le_sup (f := id) hi)⟩
       simp only [hi, ↓reduceIte] at hxi; rw [hA i hi]; exact hxi
   rw [hinter, tsum_posPolyWeight_finset]
-  let sFin : Finset (Fin m) := Finset.univ.filter fun j : Fin m ↦ j.1 ∈ s
+  let sFin : Finset (Fin m) := Finset.univ.filter fun j : Fin m ↦ j.val ∈ s
   rw [← Finset.prod_subset (Finset.subset_univ sFin)]
-  · refine Finset.prod_bij (fun j _ ↦ j.1) (fun _ hj ↦ (Finset.mem_filter.mp hj).2)
+  · refine Finset.prod_bij (fun j _ ↦ j.val) (fun _ hj ↦ (Finset.mem_filter.mp hj).2)
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun i hi ↦ ⟨⟨i, Nat.lt_succ_of_le (Finset.le_sup (f := id) hi)⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩, rfl⟩) fun j hj ↦ ?_
     have hjs := (Finset.mem_filter.mp hj).2
-    simp only [S, hjs, ↓reduceIte]; rw [hA j.1 hjs, haarFracIdeal_cfPartialQuot_mem (by omega)]
+    simp only [S, hjs, ↓reduceIte]; rw [hA j.val hjs, haarFracIdeal_cfPartialQuot_mem (by omega)]
   · intro j _ hj
-    simp only [S, show j.1 ∉ s from fun h ↦ hj (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩),
+    simp only [S, show j.val ∉ s from fun h ↦ hj (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩),
       ↓reduceIte, Set.indicator_univ]
     exact tsum_posPolyWeight_eq_one
 
@@ -1236,9 +1241,9 @@ private theorem measurableSet_cfPartialQuot_mem [Finite F] {j : ℕ} (hj : 1 ≤
   let Rat : Set (FracIdeal F) :=
     {x : FracIdeal F | (x : LaurentSeries F) ∈ Set.range (ratFuncAtInf (K := F))}
   let U : Set (FracIdeal F) :=
-    ⋃ v : {v : Fin j → PosPoly F // (v ⟨j - 1, by omega⟩).1 ∈ A}, cfCylinder j (posPolySeq v.1)
+    ⋃ v : {v : Fin j → PosPoly F // (v ⟨j - 1, by omega⟩).val ∈ A}, cfCylinder j (posPolySeq v.val)
   have hU_meas : MeasurableSet U :=
-    MeasurableSet.iUnion fun v ↦ (isOpen_cfCylinder j (posPolySeq_deg v.1)).measurableSet
+    MeasurableSet.iUnion fun v ↦ (isOpen_cfCylinder j (posPolySeq_deg v.val)).measurableSet
   have hsplit : E = (U \ Rat) ∪ (E ∩ Rat) := by
     ext x; by_cases hxR : x ∈ Rat
     · simp only [Set.mem_union, Set.mem_sdiff, hxR, not_true_eq_false, and_false, false_or,
@@ -1247,9 +1252,9 @@ private theorem measurableSet_cfPartialQuot_mem [Finite F] {j : ℕ} (hj : 1 ≤
         Set.mem_inter_iff, and_false, or_false]
       refine ⟨fun hxE ↦ ?_, fun hxU ↦ ?_⟩
       · let v : Fin j → PosPoly F := fun i ↦
-          ⟨cfPartialQuot (x : LaurentSeries F) (i.1 + 1),
-            one_le_natDegree_cfPartialQuot_of_irrational hxR (i.1 + 1) (by omega)⟩
-        have hvA : (v ⟨j - 1, by omega⟩).1 ∈ A := by
+          ⟨cfPartialQuot (x : LaurentSeries F) (i.val + 1),
+            one_le_natDegree_cfPartialQuot_of_irrational hxR (i.val + 1) (by omega)⟩
+        have hvA : (v ⟨j - 1, by omega⟩).val ∈ A := by
           simp only [v, show j - 1 + 1 = j by omega]; exact hxE
         refine Set.mem_iUnion.mpr ⟨⟨v, hvA⟩, fun k hk ↦ ?_⟩
         have hb := Finset.mem_Icc.mp hk
@@ -1298,26 +1303,26 @@ theorem haarFracIdeal_natDegree_cfPartialQuot_eq {j h : ℕ} (hj : 1 ≤ j) (hh 
       {x : FracIdeal F |
         cfPartialQuot (x : LaurentSeries F) j ∈ {P : Polynomial F | P.natDegree = h}} = _
   rw [haarFracIdeal_cfPartialQuot_mem hj]
-  let e : {P : Polynomial F // P.natDegree = h} → PosPoly F := fun P ↦ ⟨P.1, by omega⟩
+  let e : {P : Polynomial F // P.natDegree = h} → PosPoly F := fun P ↦ ⟨P.val, by omega⟩
   have he_inj : Function.Injective e :=
     fun _ _ h' ↦ Subtype.ext (congrArg (Subtype.val : PosPoly F → Polynomial F) h')
   let g : PosPoly F → ℝ≥0∞ :=
-    fun Q ↦ Set.indicator {R : Polynomial F | R.natDegree = h} (fun _ ↦ posPolyWeight Q) Q.1
+    fun Q ↦ Set.indicator {R : Polynomial F | R.natDegree = h} (fun _ ↦ posPolyWeight Q) Q.val
   have hsum : (∑' P : PosPoly F, g P) =
       ∑' _ : {P : Polynomial F // P.natDegree = h}, ((Fintype.card F : ℝ≥0∞) ^ (2 * h))⁻¹ := by
     have h2 : (∑' P : {P : Polynomial F // P.natDegree = h}, g (e P)) =
         ∑' _ : {P : Polynomial F // P.natDegree = h}, ((Fintype.card F : ℝ≥0∞) ^ (2 * h))⁻¹ :=
       tsum_congr fun P ↦ by
         change Set.indicator {R : Polynomial F | R.natDegree = h}
-            (fun _ ↦ posPolyWeight ⟨P.1, _⟩) P.1 = _
-        rw [Set.indicator_of_mem P.2, posPolyWeight, P.2]
+            (fun _ ↦ posPolyWeight ⟨P.val, _⟩) P.val = _
+        rw [Set.indicator_of_mem P.property, posPolyWeight, P.property]
     rw [← h2, ← tsum_range g he_inj, tsum_subtype (Set.range e) g]
     refine tsum_congr fun Q ↦ ?_
-    by_cases hQ : Q.1.natDegree = h
-    · exact (Set.indicator_of_mem (⟨⟨Q.1, hQ⟩, Subtype.ext rfl⟩ : Q ∈ Set.range e) g).symm
+    by_cases hQ : Q.val.natDegree = h
+    · exact (Set.indicator_of_mem (⟨⟨Q.val, hQ⟩, Subtype.ext rfl⟩ : Q ∈ Set.range e) g).symm
     · have hnot : Q ∉ Set.range e := by
         rintro ⟨⟨P, hP⟩, hPQ⟩
-        exact hQ ((congrArg (fun R : PosPoly F ↦ R.1.natDegree) hPQ).symm.trans hP)
+        exact hQ ((congrArg (fun R : PosPoly F ↦ R.val.natDegree) hPQ).symm.trans hP)
       rw [Set.indicator_of_notMem hnot, show g Q = 0 from Set.indicator_of_notMem hQ _]
   change ∑' P : PosPoly F, g P = _; rw [hsum]
   have h1 : 1 < Fintype.card F := Fintype.one_lt_card

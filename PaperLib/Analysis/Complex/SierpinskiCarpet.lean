@@ -31,6 +31,11 @@ grid-line immunity, topological properties, and local closed-frame theorem.
   its finite stages.
 * `Complex.sierpinskiCarpet_exists_rectangle_frontier_subset`: local closed-frame theorem around
   every point of the Sierpiński carpet.
+
+## References
+
+* Krzysztof Leśniak, Magdalena Nowak, *Split square and split carpet as examples of
+  non-metrizable IFS attractors*, arXiv:2208.14253 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1006,16 +1011,17 @@ theorem isPathConnected_sierpinskiCarpet : IsPathConnected sierpinskiCarpet := b
       z ∈ carpetCell m ab.1 ab.2}) :
       {ab : ℕ × ℕ // IsAdmissibleCarpetCell (m + 1) ab.1 ab.2 ∧
         z ∈ carpetCell (m + 1) ab.1 ab.2} :=
-    let hex := exists_admissible_subcell hz st.2.2
+    let hex := exists_admissible_subcell hz st.property.2
     let hi_spec := Classical.choose_spec hex
     let hj_spec := Classical.choose_spec hi_spec.2
-    ⟨(3 * st.1.1 + Classical.choose hex, 3 * st.1.2 + Classical.choose hi_spec.2),
-      isAdmissibleCarpetCell_mul_three_add st.2.1 hi_spec.1 hj_spec.1 hj_spec.2.1, hj_spec.2.2⟩
+    ⟨(3 * st.val.1 + Classical.choose hex, 3 * st.val.2 + Classical.choose hi_spec.2),
+      isAdmissibleCarpetCell_mul_three_add st.property.1 hi_spec.1 hj_spec.1 hj_spec.2.1,
+        hj_spec.2.2⟩
   let cellSeq : ∀ m : ℕ, {ab : ℕ × ℕ // IsAdmissibleCarpetCell m ab.1 ab.2 ∧
       z ∈ carpetCell m ab.1 ab.2} :=
     Nat.rec ⟨(0, 0), isAdmissibleCarpetCell_zero_zero 0, h0_cell⟩ step
-  let a (m : ℕ) : ℕ := (cellSeq m).1.1
-  let b (m : ℕ) : ℕ := (cellSeq m).1.2
+  let a (m : ℕ) : ℕ := (cellSeq m).val.1
+  let b (m : ℕ) : ℕ := (cellSeq m).val.2
   let p (m : ℕ) : ℂ := (a m : ℝ) / 3 ^ m + ((b m : ℝ) / 3 ^ m) * I
   let S (m : ℕ) : Set ℂ :=
     frontier (carpetCell m (a m) (b m)) ∪ frontier (carpetCell (m + 1) (a (m + 1)) (b (m + 1)))
@@ -1023,21 +1029,21 @@ theorem isPathConnected_sierpinskiCarpet : IsPathConnected sierpinskiCarpet := b
   rw [← hp0]
   refine joinedIn_of_seq_tendsto S (fun m ↦ 2 * (1 / 3 : ℝ) ^ m)
     isClosed_sierpinskiCarpet ?_ ?_ ?_ ?_ ?_
-  · exact fun m ↦ union_subset (frontier_carpetCell_subset_sierpinskiCarpet (cellSeq m).2.1)
-      (frontier_carpetCell_subset_sierpinskiCarpet (cellSeq (m + 1)).2.1)
+  · exact fun m ↦ union_subset (frontier_carpetCell_subset_sierpinskiCarpet (cellSeq m).property.1)
+      (frontier_carpetCell_subset_sierpinskiCarpet (cellSeq (m + 1)).property.1)
   · intro m
-    let hi_spec := Classical.choose_spec (exists_admissible_subcell hz (cellSeq m).2.2)
+    let hi_spec := Classical.choose_spec (exists_admissible_subcell hz (cellSeq m).property.2)
     let hj_spec := Classical.choose_spec hi_spec.2
     exact (isPathConnected_carpetCell_frontier_union_subcell hi_spec.1 hj_spec.1
       hj_spec.2.1).joinedIn (p m) (.inl (lowerLeft_mem_frontier_carpetCell m (a m) (b m)))
       (p (m + 1)) (.inr (lowerLeft_mem_frontier_carpetCell (m + 1) (a (m + 1)) (b (m + 1))))
   · intro m w hw
-    let hi_spec := Classical.choose_spec (exists_admissible_subcell hz (cellSeq m).2.2)
+    let hi_spec := Classical.choose_spec (exists_admissible_subcell hz (cellSeq m).property.2)
     let hj_spec := Classical.choose_spec hi_spec.2
     have hw_cell : w ∈ carpetCell m (a m) (b m) :=
       hw.elim (fun hw1 ↦ (isClosed_rectangle _ _).frontier_subset hw1) fun hw2 ↦
         carpetCell_succ_subset hi_spec.1 hj_spec.1 ((isClosed_rectangle _ _).frontier_subset hw2)
-    simpa [one_div_pow, div_eq_mul_inv] using carpetCell_dist_le hw_cell (cellSeq m).2.2
+    simpa [one_div_pow, div_eq_mul_inv] using carpetCell_dist_le hw_cell (cellSeq m).property.2
   · exact fun m n hmn ↦ mul_le_mul_of_nonneg_left
       (pow_le_pow_of_le_one (by positivity) (by norm_num) hmn) (by positivity)
   · simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity)

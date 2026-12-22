@@ -39,6 +39,8 @@ Kosloff–Volný coboundary series observable `kvObservable T fBar` with asympto
 * Z. Kosloff and D. Volný, *Local limit theorem in deterministic systems*, Ann. Inst. H. Poincaré
   Probab. Statist. **58** (2022), 548–566, doi:10.1214/21-AIHP1169.
 * J. Aaronson, *An Introduction to Infinite Ergodic Theory*, AMS, 1997, doi:10.1090/surv/050.
+* Wen Huang, Song Shao, Xiangdong Ye, *A counterexample on polynomial multiple convergence
+  without commutativity*, arXiv:2301.12409 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -394,8 +396,10 @@ theorem tendsto_integral_sq_birkhoffSum_kvObservable_div [IsProbabilityMeasure �
             (memLp_kvCoboundaryTerm hT.measurable hfBar k).comp_measurePreserving (hT.iterate m))
         have htri : (eLpNorm (L + U) 2 μ).toReal ≤
             (eLpNorm L 2 μ).toReal + (eLpNorm U 2 μ).toReal :=
-          (ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hL_mem.ne, hU_mem.ne⟩)
-            (eLpNorm_add_le one_le_two)).trans_eq (ENNReal.toReal_add hL_mem.ne hU_mem.ne)
+          (ENNReal.toReal_mono
+            (ENNReal.add_ne_top.mpr ⟨hL_mem.eLpNorm_ne_top, hU_mem.eLpNorm_ne_top⟩)
+            (eLpNorm_add_le one_le_two)).trans_eq
+              (ENNReal.toReal_add hL_mem.eLpNorm_ne_top hU_mem.eLpNorm_ne_top)
         rw [hsplit, ← add_div]
         exact div_le_div_of_nonneg_right htri (Real.sqrt_nonneg _)
       exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
@@ -412,16 +416,20 @@ theorem tendsto_integral_sq_birkhoffSum_kvObservable_div [IsProbabilityMeasure �
         (eLpNorm (M n) 2 μ).toReal + (eLpNorm D 2 μ).toReal := by
       have hS_eq : S n = M n + D := by funext x; simp [D]
       rw [hS_eq]
-      exact (ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨(hM_mem n).ne, hD_mem.ne⟩)
-        (eLpNorm_add_le one_le_two)).trans_eq (ENNReal.toReal_add (hM_mem n).ne hD_mem.ne)
+      exact (ENNReal.toReal_mono
+        (ENNReal.add_ne_top.mpr ⟨(hM_mem n).eLpNorm_ne_top, hD_mem.eLpNorm_ne_top⟩)
+        (eLpNorm_add_le one_le_two)).trans_eq
+          (ENNReal.toReal_add (hM_mem n).eLpNorm_ne_top hD_mem.eLpNorm_ne_top)
     have h2 : (eLpNorm (M n) 2 μ).toReal ≤
         (eLpNorm (S n) 2 μ).toReal + (eLpNorm D 2 μ).toReal := by
       have hM_eq : M n = S n + (-D) := by funext x; simp [D]
       rw [hM_eq]
       have hneg : eLpNorm (-D) 2 μ = eLpNorm D 2 μ := eLpNorm_neg D 2 μ
-      exact (ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨(hS_mem n).ne, hneg ▸ hD_mem.ne⟩)
+      exact (ENNReal.toReal_mono
+        (ENNReal.add_ne_top.mpr ⟨(hS_mem n).eLpNorm_ne_top, hneg ▸ hD_mem.eLpNorm_ne_top⟩)
         (eLpNorm_add_le one_le_two)).trans_eq
-          ((ENNReal.toReal_add (hS_mem n).ne (hneg ▸ hD_mem.ne)).trans (by rw [hneg]))
+          ((ENNReal.toReal_add (hS_mem n).eLpNorm_ne_top (hneg ▸ hD_mem.eLpNorm_ne_top)).trans
+            (by rw [hneg]))
     have habs : |(eLpNorm (S n) 2 μ).toReal - (eLpNorm (M n) 2 μ).toReal| ≤
         (eLpNorm D 2 μ).toReal := abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩
     rw [Real.norm_eq_abs]
@@ -575,9 +583,9 @@ private lemma norm_charFun_birkhoffSum_kvObservable_le [IsProbabilityMeasure μ]
           refine Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) fun _ _ ↦ ?_
           have h1w : 1 - w ≤ Real.exp (-w) := by linarith [Real.add_one_le_exp (-w)]
           calc (1 - w) ^ 2 ≤ (Real.exp (-w)) ^ 2 := pow_le_pow_left₀ (by linarith) h1w 2
-            _ = Real.exp (-2 * w) := by rw [← Real.exp_nat_mul]; push_cast; ring_nf
+            _ = Real.exp (-2 * w) := by rw [← Real.exp_natCast_mul]; push_cast; ring_nf
       _ = Real.exp (-(((n - (kvScaleStep k - 1) : ℕ) : ℝ) * (2 * w))) := by
-          rw [Finset.prod_const, Nat.card_Ico, ← Real.exp_nat_mul]; ring_nf
+          rw [Finset.prod_const, Nat.card_Ico, ← Real.exp_natCast_mul]; ring_nf
       _ ≤ Real.exp (-((n : ℝ) * w)) := by
           refine Real.exp_le_exp.mpr ?_
           have hcard : n ≤ 2 * (n - (kvScaleStep k - 1)) := by omega
@@ -633,7 +641,7 @@ private lemma norm_charFun_map_add_sub_le [IsProbabilityMeasure μ] {Y Z : X →
     rw [eLpNorm_one_eq_lintegral_eNorm hZ.aestronglyMeasurable,
       ← ofReal_integral_norm_eq_lintegral_eNorm hZ1,
       ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ norm_nonneg _)]]
-  exact ENNReal.toReal_mono hZ.ne (eLpNorm_le_eLpNorm_of_exponent_le one_le_two)
+  exact ENNReal.toReal_mono hZ.eLpNorm_ne_top (eLpNorm_le_eLpNorm_of_exponent_le one_le_two)
 
 private lemma norm_loLog_sub_quadSum_le {n k : ℕ} (hn : 1 ≤ n) (hk1 : 1 ≤ k) (s : ℝ) :
     ‖(∑ r ∈ Finset.range (n + kvScaleStep k - 1),
@@ -883,7 +891,7 @@ private lemma tendsto_mainWindow_charFun_birkhoffSum [IsProbabilityMeasure μ]
         _ = 1 / 2 := by norm_num
     have hpos : 0 < 1 - w := by linarith
     rw [show (2 : ℝ) * Real.log (1 - w) = ((2 : ℕ) : ℝ) * Real.log (1 - w) by norm_num,
-      Real.exp_nat_mul, Real.exp_log hpos]
+      Real.exp_natCast_mul, Real.exp_log hpos]
   exact (Real.continuous_exp.continuousAt.tendsto.comp (tendsto_mainWindow_logCharFun s)).congr'
     (hexp_eq.mono fun _ h ↦ h.symm)
 

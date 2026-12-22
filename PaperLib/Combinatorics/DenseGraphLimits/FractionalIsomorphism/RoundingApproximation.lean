@@ -56,6 +56,11 @@ partition.
   `DenseGraphLimits.cutDist_ofMatrix_corner_eq`,
   `DenseGraphLimits.exists_equitable_graph_cutDist_const_half`:
   concrete non-vacuity and sharpness witnesses.
+
+## References
+
+* Jan Hladký, Daniel Iľkovič, Jared León, Xichao Shu, *On cospectral graphons*, arXiv:2411.13229
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -806,7 +811,7 @@ private lemma tendsto_two_mul_four_pow_mul_exp {a : ℝ} (ha : 0 < a) :
     Tendsto (fun N : ℕ ↦ 2 * 4 ^ N * Real.exp (-(a * (N : ℝ) - 1) ^ 2 / 2)) atTop (𝓝 0) := by
   have hexp : ∀ N : ℕ, 2 * 4 ^ N * Real.exp (-(a * (N : ℝ) - 1) ^ 2 / 2) =
       2 * Real.exp ((N : ℝ) * (Real.log 4 + a - a ^ 2 / 2 * (N : ℝ)) + -(1 / 2)) := fun N ↦ by
-    rw [← Real.exp_log (by norm_num : (0 : ℝ) < 4), ← Real.exp_nat_mul, mul_assoc,
+    rw [← Real.exp_log (by norm_num : (0 : ℝ) < 4), ← Real.exp_natCast_mul, mul_assoc,
       ← Real.exp_add, Real.log_exp]
     ring_nf
   simp_rw [hexp]

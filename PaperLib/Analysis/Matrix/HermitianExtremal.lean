@@ -6,8 +6,11 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Extremal Eigenvalue Bounds for Hermitian Matrices
@@ -58,6 +61,11 @@ exact equality characterization.
   `Matrix.hermitianExtremal_rank_one_traceVariance_witness_fin_two`,
   `Matrix.hermitianExtremal_diag_strict_separation_witness_fin_three`,
   `Matrix.hermitianExtremal_similarity_gershgorin_witness_fin_two`.
+
+## References
+
+* M. Rajesh Kannan, Navish Kumar, Shivaramakrishna Pragada, *Bounds for the extremal eigenvalues
+  of gain Laplacian matrices*, arXiv:2102.07560 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,13 +96,13 @@ private lemma eigenvaluesInc_last_eq_eigenvalues₀_zero {A : Matrix n n 𝕜} (
 private lemma eigenvaluesInc_zero_le_eigenvalues₀ {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     (i : Fin (Fintype.card n)) : hA.eigenvaluesInc ⟨0, Fintype.card_pos⟩ ≤ hA.eigenvalues₀ i := by
   rw [eigenvaluesInc_zero_eq_eigenvalues₀_last]
-  exact hA.eigenvalues₀_antitone (by rw [Fin.le_def]; dsimp; have := i.2; omega)
+  exact hA.eigenvalues₀_antitone (by rw [Fin.le_def]; dsimp; have := i.isLt; omega)
 
 private lemma eigenvaluesInc_le_eigenvaluesInc_last {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     (i : Fin (Fintype.card n)) :
     hA.eigenvaluesInc i ≤
       hA.eigenvaluesInc ⟨Fintype.card n - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ :=
-  hA.eigenvaluesInc_mono (by rw [Fin.le_def]; dsimp; have := i.2; omega)
+  hA.eigenvaluesInc_mono (by rw [Fin.le_def]; dsimp; have := i.isLt; omega)
 
 private lemma eigenvalues₀_le_eigenvaluesInc_last {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     (i : Fin (Fintype.card n)) :
@@ -238,19 +246,19 @@ private lemma re_inner_comm (x y : EuclideanSpace 𝕜 n) :
 `k`-tuple `y : Fin k.1 → EuclideanSpace 𝕜 n`, there is a unit vector orthogonal to all `y j` whose
 Rayleigh quotient is at most `hA.eigenvaluesInc k`. -/
 theorem IsHermitian.exists_unit_ortho_re_inner_le_eigenvaluesInc {A : Matrix n n 𝕜}
-    (hA : A.IsHermitian) (k : Fin (Fintype.card n)) (y : Fin k.1 → EuclideanSpace 𝕜 n) :
+    (hA : A.IsHermitian) (k : Fin (Fintype.card n)) (y : Fin k.val → EuclideanSpace 𝕜 n) :
     ∃ x : EuclideanSpace 𝕜 n, x ≠ 0 ∧ ‖x‖ = 1 ∧ (∀ j, ⟪y j, x⟫_𝕜 = 0) ∧
       RCLike.re ⟪x, A.toEuclideanLin x⟫_𝕜 ≤ hA.eigenvaluesInc k := by
   have hT := isSymmetric_toEuclideanLin_iff.mpr hA
   set S : Submodule 𝕜 (EuclideanSpace 𝕜 n) := Submodule.span 𝕜 (Set.range y)
-  have hS_dim : Module.finrank 𝕜 S ≤ k.1 := by
-    change Set.finrank 𝕜 (Set.range y) ≤ k.1
+  have hS_dim : Module.finrank 𝕜 S ≤ k.val := by
+    change Set.finrank 𝕜 (Set.range y) ≤ k.val
     simpa only [Fintype.card_fin] using finrank_range_le_card (R := 𝕜) (b := y)
   have hW_dim : (k.rev : ℕ) + 1 ≤ Module.finrank 𝕜 Sᗮ := by
     have hsum := S.finrank_add_finrank_orthogonal
     rw [finrank_euclideanSpace] at hsum
-    have hrev : (k.rev : ℕ) + 1 = Fintype.card n - k.1 := by
-      simp only [Fin.val_rev]; have := k.2; omega
+    have hrev : (k.rev : ℕ) + 1 = Fintype.card n - k.val := by
+      simp only [Fin.val_rev]; have := k.isLt; omega
     omega
   obtain ⟨x, hxW, hx1, hxle⟩ := hT.exists_unit_vector_re_inner_le_eigenvalue_of_le_finrank
     finrank_euclideanSpace k.rev Sᗮ hW_dim
@@ -264,12 +272,12 @@ linearly independent `k`-tuple `y` such that every nonzero vector orthogonal to 
 Rayleigh quotient at least `hA.eigenvaluesInc k`. -/
 theorem IsHermitian.exists_linearIndependent_ortho_eigenvaluesInc_le_re_inner
     {A : Matrix n n 𝕜} (hA : A.IsHermitian) (k : Fin (Fintype.card n)) :
-    ∃ y : Fin k.1 → EuclideanSpace 𝕜 n, LinearIndependent 𝕜 y ∧
+    ∃ y : Fin k.val → EuclideanSpace 𝕜 n, LinearIndependent 𝕜 y ∧
       ∀ x : EuclideanSpace 𝕜 n, x ≠ 0 → (∀ j, ⟪y j, x⟫_𝕜 = 0) →
         hA.eigenvaluesInc k ≤ RCLike.re ⟪x, A.toEuclideanLin x⟫_𝕜 / ‖x‖ ^ 2 := by
   have hT := isSymmetric_toEuclideanLin_iff.mpr hA
   set b := hT.eigenvectorBasis finrank_euclideanSpace
-  let f : Fin k.1 → Fin (Fintype.card n) := fun j ↦ (Fin.castLT j (j.2.trans k.2)).rev
+  let f : Fin k.val → Fin (Fintype.card n) := fun j ↦ (Fin.castLT j (j.isLt.trans k.isLt)).rev
   have hf_inj : Function.Injective f := fun j₁ j₂ h ↦
     Fin.ext (by simpa using congrArg Fin.val (Fin.rev_injective h))
   refine ⟨b ∘ f, b.orthonormal.linearIndependent.comp f hf_inj, fun x hx hperp ↦ ?_⟩
@@ -284,14 +292,14 @@ theorem IsHermitian.exists_linearIndependent_ortho_eigenvaluesInc_le_re_inner
   · exact mul_le_mul_of_nonneg_right
       (by simpa only [eigenvaluesInc_def, IsHermitian.eigenvalues₀] using
         hT.eigenvalues_antitone finrank_euclideanSpace hi) (sq_nonneg _)
-  · have hlt : (i.rev : ℕ) < k.1 := by
+  · have hlt : (i.rev : ℕ) < k.val := by
       rw [not_le, Fin.lt_def] at hi
       simp only [Fin.val_rev] at hi ⊢
-      have := k.2; have := i.2; omega
-    have hfi : f ⟨i.rev.1, hlt⟩ = i := Fin.ext (by simp [f]; have := i.2; omega)
+      have := k.isLt; have := i.isLt; omega
+    have hfi : f ⟨i.rev.val, hlt⟩ = i := Fin.ext (by simp [f]; have := i.isLt; omega)
     have hzero : (b.repr x).ofLp i = 0 := by
       rw [b.repr_apply_apply, ← hfi]
-      exact hperp ⟨i.rev.1, hlt⟩
+      exact hperp ⟨i.rev.val, hlt⟩
     rw [hzero]; simp
 
 /-- **Dual tuple-orthogonal Courant–Fischer (lower direction at ascending index `k`)**: for any
@@ -299,11 +307,11 @@ theorem IsHermitian.exists_linearIndependent_ortho_eigenvaluesInc_le_re_inner
 is at least `hA.eigenvaluesInc k`. -/
 theorem IsHermitian.exists_unit_ortho_eigenvaluesInc_le_re_inner {A : Matrix n n 𝕜}
     (hA : A.IsHermitian) (k : Fin (Fintype.card n))
-    (y : Fin (Fintype.card n - 1 - k.1) → EuclideanSpace 𝕜 n) :
+    (y : Fin (Fintype.card n - 1 - k.val) → EuclideanSpace 𝕜 n) :
     ∃ x : EuclideanSpace 𝕜 n, x ≠ 0 ∧ ‖x‖ = 1 ∧ (∀ j, ⟪y j, x⟫_𝕜 = 0) ∧
       hA.eigenvaluesInc k ≤ RCLike.re ⟪x, A.toEuclideanLin x⟫_𝕜 := by
-  have hcast : k.rev.1 = Fintype.card n - 1 - k.1 := by
-    simp only [Fin.val_rev]; have := k.2; omega
+  have hcast : k.rev.val = Fintype.card n - 1 - k.val := by
+    simp only [Fin.val_rev]; have := k.isLt; omega
   obtain ⟨x, hx0, hx1, hperp, hle⟩ := hA.neg.exists_unit_ortho_re_inner_le_eigenvaluesInc k.rev
     (y ∘ Fin.cast hcast)
   refine ⟨x, hx0, hx1, fun j ↦ ?_, ?_⟩
@@ -318,14 +326,14 @@ exists a linearly independent `(|n| - 1 - k)`-tuple `y` such that every nonzero 
 to all `y j` has Rayleigh quotient at most `hA.eigenvaluesInc k`. -/
 theorem IsHermitian.exists_linearIndependent_ortho_re_inner_le_eigenvaluesInc
     {A : Matrix n n 𝕜} (hA : A.IsHermitian) (k : Fin (Fintype.card n)) :
-    ∃ y : Fin (Fintype.card n - 1 - k.1) → EuclideanSpace 𝕜 n, LinearIndependent 𝕜 y ∧
+    ∃ y : Fin (Fintype.card n - 1 - k.val) → EuclideanSpace 𝕜 n, LinearIndependent 𝕜 y ∧
       ∀ x : EuclideanSpace 𝕜 n, x ≠ 0 → (∀ j, ⟪y j, x⟫_𝕜 = 0) →
         RCLike.re ⟪x, A.toEuclideanLin x⟫_𝕜 / ‖x‖ ^ 2 ≤ hA.eigenvaluesInc k := by
-  have hcast : k.rev.1 = Fintype.card n - 1 - k.1 := by
-    simp only [Fin.val_rev]; have := k.2; omega
+  have hcast : k.rev.val = Fintype.card n - 1 - k.val := by
+    simp only [Fin.val_rev]; have := k.isLt; omega
   obtain ⟨y, hy_lin, hbound⟩ :=
     hA.neg.exists_linearIndependent_ortho_eigenvaluesInc_le_re_inner k.rev
-  let e : Fin (Fintype.card n - 1 - k.1) ≃ Fin k.rev.1 := finCongr hcast.symm
+  let e : Fin (Fintype.card n - 1 - k.val) ≃ Fin k.rev.val := finCongr hcast.symm
   refine ⟨y ∘ e, hy_lin.comp e e.injective, fun x hx0 hperp ↦ ?_⟩
   have h := hbound x hx0 (fun j ↦ by
     have hj := hperp (e.symm j)
@@ -363,11 +371,11 @@ theorem exists_norm_sub_diag_le_similarity_of_mulVec_eq_smul {𝕜 n : Type*} [N
           rw [hcd, one_mulVec]
       _ = diagonal (fun i ↦ (c i)⁻¹) *ᵥ (μ • v) := by rw [← mulVec_mulVec, hAv]
       _ = μ • w := mulVec_smul _ μ v
-  have hμ : Module.End.HasEigenvalue (Matrix.toLin' B) μ := by
+  have hμ : Module.End.HasEigenvalue (Matrix.mulVecLin B) μ := by
     rw [Module.End.hasEigenvalue_iff]
     intro hbot
-    have hmem : w ∈ Module.End.eigenspace (Matrix.toLin' B) μ :=
-      Module.End.mem_eigenspace_iff.mpr (by simpa only [toLin'_apply] using hBw)
+    have hmem : w ∈ Module.End.eigenspace (Matrix.mulVecLin B) μ :=
+      Module.End.mem_eigenspace_iff.mpr (by simpa only [mulVecLin_apply] using hBw)
     rw [hbot, Submodule.mem_bot] at hmem
     exact hw0 hmem
   obtain ⟨i, hi⟩ := eigenvalue_mem_ball hμ
@@ -655,9 +663,9 @@ private lemma posDef_eigenvaluesInc_last_inv [Nonempty n] {A : Matrix n n 𝕜} 
             rw [smul_smul, inv_mul_cancel₀ hne, one_smul]
       _ = ((hA.isHermitian.eigenvaluesInc r)⁻¹ : 𝕜) • w r := by rw [hmul]
   have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hA.inv.isHermitian) finrank_euclideanSpace w
+    (isSymmetric_toEuclideanLin_iff.mpr hA.inv.isHermitian) finrank_euclideanSpace w.toBasis
     (fun _ _ hrs ↦ inv_anti₀ (hpos _) (hA.isHermitian.eigenvaluesInc_mono hrs))
-    (fun r ↦ by simpa using hw r)
+    (fun r ↦ by simpa only [OrthonormalBasis.coe_toBasis, RCLike.ofReal_inv] using hw r)
   have h0 : hA.inv.isHermitian.eigenvalues₀ ⟨0, Fintype.card_pos⟩ =
       (hA.isHermitian.eigenvaluesInc ⟨0, Fintype.card_pos⟩)⁻¹ := by
     simpa only [IsHermitian.eigenvalues₀] using congrFun heq ⟨0, Fintype.card_pos⟩
@@ -1016,7 +1024,7 @@ theorem PosSemidef.traceVarianceBound_eq_eigenvaluesInc_last_iff {A : Matrix n n
     traceVarianceBound A k =
         hA.isHermitian.eigenvaluesInc
           ⟨Fintype.card n - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ ↔
-      ∀ i : Fin (Fintype.card n), 1 ≤ i.1 →
+      ∀ i : Fin (Fintype.card n), 1 ≤ i.val →
         hA.isHermitian.eigenvaluesInc i =
           hA.isHermitian.eigenvaluesInc
             ⟨Fintype.card n - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ := by
@@ -1103,12 +1111,12 @@ theorem PosSemidef.traceVarianceBound_eq_eigenvaluesInc_last_iff {A : Matrix n n
     · subst hi
       have herase : ∑ j ∈ Finset.univ.erase (⟨0, by omega⟩ : Fin (Fintype.card n)), d j = 0 := by
         refine Finset.sum_eq_zero fun j hj ↦ ?_
-        have hj1 : 1 ≤ j.1 :=
+        have hj1 : 1 ≤ j.val :=
           Nat.succ_le_of_lt (Nat.pos_of_ne_zero (Fin.val_ne_of_ne (Finset.mem_erase.mp hj).1))
         simp only [d, hall j hj1]
         exact sub_self _
       rw [herase, mul_zero]
-    · have hi1 : 1 ≤ i.1 := Nat.succ_le_of_lt (Nat.pos_of_ne_zero (Fin.val_ne_of_ne hi))
+    · have hi1 : 1 ≤ i.val := Nat.succ_le_of_lt (Nat.pos_of_ne_zero (Fin.val_ne_of_ne hi))
       have hdi : d i = 0 := by
         simp only [d, hall i hi1]
         exact sub_self _

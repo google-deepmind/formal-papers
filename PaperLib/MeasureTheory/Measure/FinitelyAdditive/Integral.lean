@@ -62,6 +62,9 @@ and nontrivial Dirac and ultrafilter witnesses (`ofUltrafilter`).
   46–66, `doi:10.1090/s0002-9947-1952-0045194-x`.
 - C. D. Aliprantis and K. C. Border, *Infinite Dimensional Analysis*, Springer-Verlag, 2006,
   `doi:10.1007/3-540-29587-9`.
+* Alexander Zhdanok, Anna Khuruma, *Decompositions of finitely additive Markov chains and
+  invariant measures in discrete space*, arXiv:2105.10418 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -170,6 +173,16 @@ def toSignedMeasure (μ : BoundedCharge X) (hca : μ.IsCountablyAdditive) : Sign
     (ofSignedMeasure ν).toSignedMeasure (isCountablyAdditive_ofSignedMeasure ν) = ν := by
   ext s _; rw [toSignedMeasure_apply, ofSignedMeasure_apply]
 
+/-- A bounded charge is countably additive iff it agrees on all measurable sets with a
+`SignedMeasure X`. -/
+theorem isCountablyAdditive_iff_exists_signedMeasure (μ : BoundedCharge X) :
+    μ.IsCountablyAdditive ↔ ∃ s : SignedMeasure X, ∀ A, MeasurableSet A → s A = μ A :=
+  ⟨fun hμ ↦ ⟨μ.toSignedMeasure hμ, fun _ _ ↦ toSignedMeasure_apply μ hμ _⟩,
+    fun ⟨s, hs⟩ ↦ by
+      have heq : ofSignedMeasure s = μ := ext hs
+      rw [← heq]
+      exact isCountablyAdditive_ofSignedMeasure s⟩
+
 end MeasureBridges
 
 end BoundedCharge
@@ -193,6 +206,12 @@ def indicator (s : Set X) (hs : MeasurableSet s) : BoundedBorelMap X ℝ :=
     indicator s hs x = s.indicator 1 x := by
   rw [indicator]; exact _root_.MeasureTheory.BoundedBorelMap.ofFunction_apply _ _ _ x
 
+theorem indicator_apply_of_mem {s : Set X} (hs : MeasurableSet s) {x : X} (hx : x ∈ s) :
+    indicator s hs x = 1 := by simp [hx]
+
+theorem indicator_apply_of_notMem {s : Set X} (hs : MeasurableSet s) {x : X} (hx : x ∉ s) :
+    indicator s hs x = 0 := by simp [hx]
+
 @[simp] theorem indicator_empty : indicator (X := X) ∅ MeasurableSet.empty = 0 := by ext x; simp
 
 @[simp] theorem indicator_univ :
@@ -202,8 +221,18 @@ theorem indicator_union {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet
     (hst : Disjoint s t) : indicator (s ∪ t) (hs.union ht) = indicator s hs + indicator t ht := by
   ext x; simp [Set.indicator_union_of_disjoint hst]
 
+theorem indicator_compl (s : Set X) (hs : MeasurableSet s) :
+    indicator sᶜ hs.compl = 1 - indicator s hs := by
+  ext x; by_cases hx : x ∈ s <;> simp [hx]
+
 theorem norm_indicator_le (s : Set X) (hs : MeasurableSet s) : ‖indicator s hs‖ ≤ 1 :=
   (norm_le zero_le_one).2 fun x ↦ by by_cases hx : x ∈ s <;> simp [hx]
+
+theorem norm_indicator_eq_one {s : Set X} (hs : MeasurableSet s) (hne : s.Nonempty) :
+    ‖indicator s hs‖ = 1 :=
+  le_antisymm (norm_indicator_le s hs) <| by
+    obtain ⟨x, hx⟩ := hne
+    simpa [hx] using (indicator s hs).norm_coe_le_norm x
 
 theorem indicator_nonneg (s : Set X) (hs : MeasurableSet s) (x : X) : 0 ≤ indicator s hs x := by
   rw [indicator_apply]; exact Set.indicator_nonneg (fun _ _ ↦ zero_le_one) x
@@ -316,6 +345,11 @@ theorem integral_toBoundedBorelMap (μ : BoundedCharge X) (g : SimpleFunc X ℝ)
   exact LinearMap.extendOfNorm_eq SimpleFunc.denseRange_toBoundedBorelMapLM
     ⟨‖μ‖, fun x ↦ by simpa [Real.norm_eq_abs] using abs_integralSimple_le_norm μ x⟩ g
 
+theorem integral_toBoundedBorelMap_eq_sum (μ : BoundedCharge X) (g : SimpleFunc X ℝ) :
+    μ.integral (SimpleFunc.toBoundedBorelMap g) = ∑ c ∈ g.range, μ (g ⁻¹' {c}) * c := by
+  rw [integral_toBoundedBorelMap, AddContent.integralSimple_apply]
+  simp_rw [toAddContent_apply]
+
 @[simp] theorem integral_indicator (μ : BoundedCharge X) {s : Set X} (hs : MeasurableSet s) :
     μ.integral (BoundedBorelMap.indicator s hs) = μ s := by
   have h := μ.integral_toBoundedBorelMap
@@ -330,6 +364,10 @@ theorem integral_toBoundedBorelMap (μ : BoundedCharge X) (g : SimpleFunc X ℝ)
       c • BoundedBorelMap.indicator Set.univ MeasurableSet.univ := by ext x; simp
   rw [hconst, integral_def, map_smul, smul_eq_mul, ← integral_def,
     integral_indicator μ MeasurableSet.univ]
+
+@[simp] theorem integral_one (μ : BoundedCharge X) : μ.integral 1 = μ Set.univ := by
+  change μ.integral (_root_.MeasureTheory.BoundedBorelMap.const 1) = μ Set.univ
+  rw [integral_const, one_mul]
 
 @[simp] theorem integral_zero (μ : BoundedCharge X) : μ.integral 0 = 0 := map_zero μ.toDualCLM
 
@@ -540,6 +578,20 @@ theorem integral_eq_bochner {μ : BoundedCharge X} (h0 : 0 ≤ μ) (hca : μ.IsC
     | add _ hf hg => rw [SimpleFunc.toBoundedBorelMap_add, map_add, hf, hg, map_add]
   exact congrArg (fun L : StrongDual ℝ (BoundedBorelMap X ℝ) ↦ L f) hψ_eq.symm
 
+/-- For a finite positive measure `ν`, charge integration against `ofMeasure ν` coincides with
+the Lebesgue–Bochner integral. -/
+theorem integral_ofMeasure (ν : Measure X) [IsFiniteMeasure ν] (f : BoundedBorelMap X ℝ) :
+    (ofMeasure ν).integral f = ∫ x, f x ∂ν := by
+  rw [integral_eq_bochner (ofMeasure_nonneg ν) (isCountablyAdditive_ofMeasure ν),
+    toMeasure_ofMeasure]
+
+/-- A bounded charge `μ` is nonnegative iff `μ.integral f ≥ 0` for all `f ≥ 0`. -/
+theorem integral_nonneg_iff_forall {μ : BoundedCharge X} :
+    0 ≤ μ ↔ ∀ f : BoundedBorelMap X ℝ, 0 ≤ f → 0 ≤ μ.integral f := by
+  refine ⟨fun hμ f hf ↦ integral_nonneg hμ hf, fun h s hs ↦ ?_⟩
+  rw [← integral_indicator μ hs]
+  exact h _ fun x ↦ BoundedBorelMap.indicator_nonneg s hs x
+
 /-- **Banach–Alaoglu weak* ultrafilter cluster limit**: every norm-bounded sequence `(μ n)` in
 `BoundedCharge X` admits a weak* limit `μ` along a nonprincipal ultrafilter `U : Ultrafilter ℕ`
 (namely `Tendsto (fun n ↦ (μ n).integral f) U (𝓝 (μ.integral f))` for every `f`) with
@@ -569,7 +621,7 @@ theorem exists_weakStar_ultrafilter_limit (μs : ℕ → BoundedCharge X) {C : �
       simpa [K, Metric.mem_closedBall, dist_zero_right] using hLK
     simpa [← norm_toDualCLM μ, hμ_dual] using hnormL
   · have heval : Continuous fun ψ : WeakDual ℝ (BoundedBorelMap X ℝ) ↦ ψ f :=
-      WeakDual.eval_continuous f
+      WeakDual.continuous_eval continuous_id f
     have hlim : Tendsto (fun n ↦ (φ n) f) U (𝓝 (L f)) :=
       (heval.continuousAt.tendsto.comp hL_tend)
     simpa [φ, integral_def, hμ_dual] using hlim
@@ -603,6 +655,66 @@ theorem not_isPurelyFinitelyAdditive_dirac (x : X) : ¬ (dirac x).IsPurelyFinite
   rw [dirac_apply_of_mem x MeasurableSet.univ (Set.mem_univ x), zero_apply] at h1; norm_num at h1
 
 end DiracWitness
+
+section GeneralUltrafilterWitness
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- The `{0, 1}`-valued finitely additive probability charge induced on an arbitrary measurable
+space `(X, Σ)` by an ultrafilter `𝒰` on `X`. -/
+def ultrafilterCharge (𝒰 : Ultrafilter X) : BoundedCharge X := by
+  classical
+  exact ofMeasurable (fun s _ ↦ if s ∈ 𝒰 then 1 else 0) (by simp)
+    (fun s t _ _ hdisj ↦ by
+      rw [Ultrafilter.union_mem_iff]
+      by_cases hsU : s ∈ 𝒰 <;> by_cases htU : t ∈ 𝒰
+      · exfalso
+        have hinter : s ∩ t ∈ 𝒰 := Filter.inter_mem hsU htU
+        rw [hdisj.inter_eq] at hinter
+        exact Ultrafilter.empty_notMem hinter
+      · simp [hsU, htU]
+      · simp [hsU, htU]
+      · simp [hsU, htU])
+    ⟨1, fun s _ ↦ by split_ifs <;> norm_num⟩
+
+@[simp] theorem ultrafilterCharge_apply_of_mem (𝒰 : Ultrafilter X) {s : Set X}
+    (hs : MeasurableSet s) (hsU : s ∈ 𝒰) : ultrafilterCharge 𝒰 s = 1 := by
+  classical rw [ultrafilterCharge, ofMeasurable_apply _ _ _ _ hs, ite_eq_left hsU]
+
+@[simp] theorem ultrafilterCharge_apply_of_notMem (𝒰 : Ultrafilter X) {s : Set X}
+    (hs : MeasurableSet s) (hsU : s ∉ 𝒰) : ultrafilterCharge 𝒰 s = 0 := by
+  classical rw [ultrafilterCharge, ofMeasurable_apply _ _ _ _ hs, ite_eq_right hsU]
+
+theorem ultrafilterCharge_mem_probSimplex (𝒰 : Ultrafilter X) :
+    ultrafilterCharge 𝒰 ∈ probSimplex X := by
+  rw [mem_probSimplex_iff]
+  refine ⟨fun s hs ↦ ?_, ultrafilterCharge_apply_of_mem 𝒰 MeasurableSet.univ Filter.univ_mem⟩
+  by_cases hsU : s ∈ 𝒰
+  · simp [hs, hsU]
+  · simp [hs, hsU]
+
+/-- A non-principal ultrafilter (`Filter.hyperfilter ℕ`) induces a purely finitely additive
+probability charge on `ℕ`. -/
+theorem ultrafilterCharge_hyperfilter_mem_pfaProbSimplex :
+    ultrafilterCharge (Filter.hyperfilter ℕ) ∈ pfaProbSimplex ℕ := by
+  have hprob := (mem_probSimplex_iff.mp (ultrafilterCharge_mem_probSimplex (Filter.hyperfilter ℕ)))
+  rw [mem_pfaProbSimplex_iff]
+  refine ⟨hprob.1, hprob.2, (isPurelyFinitelyAdditive_iff_of_nonneg hprob.1).mpr ?_⟩
+  intro lam hlam0 hlam_le hlam_ca
+  have hsingle (n : ℕ) : lam {n} = 0 := by
+    have hnot : ({n} : Set ℕ) ∉ Filter.hyperfilter ℕ :=
+      Filter.notMem_hyperfilter_of_finite (Set.finite_singleton n)
+    have hle := hlam_le {n} (measurableSet_singleton n)
+    rw [ultrafilterCharge_apply_of_notMem _ (measurableSet_singleton n) hnot] at hle
+    exact le_antisymm hle (nonneg_apply hlam0 {n})
+  have huniv : (⋃ n : ℕ, ({n} : Set ℕ)) = Set.univ := by ext n; simp
+  have hsum := hlam_ca.hasSum (fun n ↦ measurableSet_singleton n)
+    (fun i j hij ↦ disjoint_singleton.mpr hij)
+  rw [huniv] at hsum
+  simp_rw [hsingle] at hsum
+  exact (eq_zero_iff_univ_eq_zero_of_nonneg hlam0).mpr (hasSum_zero.unique hsum).symm
+
+end GeneralUltrafilterWitness
 
 section UltrafilterWitness
 

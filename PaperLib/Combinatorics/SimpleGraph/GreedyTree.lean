@@ -45,6 +45,11 @@ types, and two sharp uniqueness characterizations of the greedy tree.
   `SimpleGraph.treesWithDegreeSeq_fin6_nonrealizable_eq_empty`,
   `SimpleGraph.greedyTree_fin6_eq`, `SimpleGraph.bfsOrder_greedyTree_fin6`,
   `SimpleGraph.exists_mem_treesWithDegreeSeq_fin6_ne_greedyTree`
+
+## References
+
+* Ivan Damnjanović, Dragan Stevanović, *Greedy trees have minimum Sombor indices*,
+  arXiv:2211.05559 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

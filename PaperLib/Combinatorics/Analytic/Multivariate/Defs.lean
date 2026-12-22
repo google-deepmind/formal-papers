@@ -58,6 +58,12 @@ Boltzmann tilted probability distributions, cumulant expansions, and Gaussian or
 ## Formalization notes
 
 None.
+
+## References
+
+* Emma Caizergues, François Durand, Marc Noy, Élie de Panafieu, Vlady Ravelomanana, *Probability
+  of a Condorcet Winner for Large Electorates: An Analytic Combinatorics Approach*,
+  arXiv:2505.06028 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,7 +383,7 @@ theorem coeffSupport_zero {σ R : Type*} [Semiring R] :
 $B \neq 0$. -/
 theorem coeffSupport_nonempty_iff {σ R : Type*} [Semiring R] {B : MvPowerSeries σ R} :
     B.coeffSupport.Nonempty ↔ B ≠ 0 := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, Set.eq_empty_iff_forall_notMem]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, Set.eq_empty_iff_forall_notMem]
   simp [MvPowerSeries.ext_iff]
 
 /-- The support difference set $\mathrm{supp}(B) - \mathrm{supp}(B) \subseteq \mathbb{Z}^d$ of a
@@ -719,7 +725,7 @@ theorem boltzmannWeight_eq_coeff_mul_prod_exp {d : ℕ} (B : MvPowerSeries (Fin 
   rw [boltzmannWeight_def, Real.exp_sum]
   congr 1
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  exact Real.exp_nat_mul (t j) (n j)
+  exact Real.exp_natCast_mul (n j) (t j)
 
 /-- The total Boltzmann partition function $\sum_n b_n e^{\langle n, t \rangle}$ equals
 $B(e^{t_1}, \dots, e^{t_d})$. -/
@@ -898,7 +904,7 @@ theorem criticalInvSubmatrix_def {d : ℕ} (H : Matrix (Fin d) (Fin d) ℝ) (τ 
 @[simp, grind =]
 theorem criticalInvSubmatrix_apply {d : ℕ} (H : Matrix (Fin d) (Fin d) ℝ) (τ : Fin d → ℝ)
     (j k : criticalSet τ) :
-    criticalInvSubmatrix H τ j k = H⁻¹ j.1 k.1 := by
+    criticalInvSubmatrix H τ j k = H⁻¹ j.val k.val := by
   rfl
 
 /-- Extension of a vector $u$ defined on `criticalSet τ` to $\mathbb{R}^d$ by zero-padding

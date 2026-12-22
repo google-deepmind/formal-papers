@@ -54,6 +54,11 @@ for all $z \in \mathbb{R}^m$ and $\tau \in \mathbb{R}$.
   `EuclideanSpace.isAnisotropicHolder_anisotropicSplitWitness`,
   `EuclideanSpace.not_isAnisotropicHolder_anisotropicSplitWitness_isotropic_two`: positive
   non-vacuity and anisotropic-versus-isotropic separation witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Nora Serdyukova, *Pointwise minimax lower bounds under a multi-index constraint: the price of
+  an unknown orientation*, arXiv:2610.19208 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -762,8 +767,8 @@ theorem IsAnisotropicHolder.abs_sub_le_sum_rpow {m : ℕ} {β L : ℝ} (hβ1 : �
     |g (z + u) - g z| ≤ L * ∑ k : Fin m, |u k| ^ β := by
   have hfloor : Real.strictFloorNat β = 0 := Real.strictFloorNat_eq_zero_iff.mpr hβ1
   have hstep : ∀ (n : ℕ) (hn : n ≤ m),
-      |g (z + ∑ k : Fin m with k.1 < n, u k • EuclideanSpace.single k 1) - g z| ≤
-        L * ∑ k : Fin m with k.1 < n, |u k| ^ β := by
+      |g (z + ∑ k : Fin m with k.val < n, u k • EuclideanSpace.single k 1) - g z| ≤
+        L * ∑ k : Fin m with k.val < n, |u k| ^ β := by
     intro n
     induction n with
     | zero =>
@@ -774,16 +779,16 @@ theorem IsAnisotropicHolder.abs_sub_le_sum_rpow {m : ℕ} {β L : ℝ} (hβ1 : �
       intro hn
       have hn_lt : n < m := hn
       let k₀ : Fin m := ⟨n, hn_lt⟩
-      have hk₀_not : k₀ ∉ Finset.univ.filter (fun k : Fin m ↦ k.1 < n) := by simp [k₀]
-      have hfilter : Finset.univ.filter (fun k : Fin m ↦ k.1 < n + 1) =
-          insert k₀ (Finset.univ.filter (fun k : Fin m ↦ k.1 < n)) := by
+      have hk₀_not : k₀ ∉ Finset.univ.filter (fun k : Fin m ↦ k.val < n) := by simp [k₀]
+      have hfilter : Finset.univ.filter (fun k : Fin m ↦ k.val < n + 1) =
+          insert k₀ (Finset.univ.filter (fun k : Fin m ↦ k.val < n)) := by
         ext k
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff, k₀]
         omega
       rw [hfilter, Finset.sum_insert hk₀_not, Finset.sum_insert hk₀_not, mul_add]
       let S : EuclideanSpace ℝ (Fin m) :=
-        ∑ k : Fin m with k.1 < n, u k • EuclideanSpace.single k 1
+        ∑ k : Fin m with k.val < n, u k • EuclideanSpace.single k 1
       have hinc : |g (z + (u k₀ • EuclideanSpace.single k₀ 1 + S)) - g (z + S)| ≤
           L * |u k₀| ^ β := by
         rw [add_comm (u k₀ • EuclideanSpace.single k₀ 1) S, ← add_assoc]
@@ -793,8 +798,8 @@ theorem IsAnisotropicHolder.abs_sub_le_sum_rpow {m : ℕ} {β L : ℝ} (hβ1 : �
           |g (z + (u k₀ • EuclideanSpace.single k₀ 1 + S)) - g (z + S)| + |g (z + S) - g z| :=
         abs_sub_le _ _ _
       linarith [ih (Nat.le_of_lt hn_lt)]
-  have hfull : (∑ k : Fin m with k.1 < m, u k • EuclideanSpace.single k 1) = u := by
-    have hfilt : Finset.univ.filter (fun k : Fin m ↦ k.1 < m) = Finset.univ := by
+  have hfull : (∑ k : Fin m with k.val < m, u k • EuclideanSpace.single k 1) = u := by
+    have hfilt : Finset.univ.filter (fun k : Fin m ↦ k.val < m) = Finset.univ := by
       ext k; simp
     rw [hfilt]
     ext i
@@ -804,8 +809,8 @@ theorem IsAnisotropicHolder.abs_sub_le_sum_rpow {m : ℕ} {β L : ℝ} (hβ1 : �
     · simp
     · intro j _ hji; simp [hji.symm]
     · intro hi; exact (hi (Finset.mem_univ i)).elim
-  have hsum_full : (∑ k : Fin m with k.1 < m, |u k| ^ β) = ∑ k : Fin m, |u k| ^ β := by
-    have hfilt : Finset.univ.filter (fun k : Fin m ↦ k.1 < m) = Finset.univ := by
+  have hsum_full : (∑ k : Fin m with k.val < m, |u k| ^ β) = ∑ k : Fin m, |u k| ^ β := by
+    have hfilt : Finset.univ.filter (fun k : Fin m ↦ k.val < m) = Finset.univ := by
       ext k; simp
     rw [hfilt]
   have hfinal := hstep m le_rfl

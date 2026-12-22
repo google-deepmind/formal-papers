@@ -69,6 +69,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   `doi:10.1002/9781118627372`.
 - M. Conforti, G. Cornuéjols, and G. Zambelli, *Integer Programming*, Graduate Texts in
   Mathematics **271**, Springer, 2014, `doi:10.1007/978-3-319-11008-0`.
+* Friedrich Eisenbrand, Samuel Fiorini, Lars Rohwedder, Jiaye Wei, *Polyhedral extended
+  formulations that approximate the Gomory closure for packing problems*, arXiv:2607.09222
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -128,7 +131,8 @@ polyhedron on which the integer linear inequality `c_ℝ ⬝ᵥ x ≤ k` (`c : n
 then intersecting `elemCGClosure Q` with the supporting hyperplane `{x | c_ℝ ⬝ᵥ x = k}` is
 contained in the elementary Chvátal–Gomory closure of the face `Q ∩ {x | c_ℝ ⬝ᵥ x = k}`. -/
 theorem elemCGClosure_inter_hyperplane_subset {Q : Set (n → ℝ)}
-    (hQ : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) Q) {c : n → ℤ} {k : ℤ}
+    (hQ : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) Q)
+    {c : n → ℤ} {k : ℤ}
     (hvalid : ∀ x ∈ Q, (fun i ↦ (c i : ℝ)) ⬝ᵥ x ≤ (k : ℝ)) :
     elemCGClosure Q ∩ {x : n → ℝ | (fun i ↦ (c i : ℝ)) ⬝ᵥ x = (k : ℝ)} ⊆
       elemCGClosure (Q ∩ {x : n → ℝ | (fun i ↦ (c i : ℝ)) ⬝ᵥ x = (k : ℝ)}) := by
@@ -219,7 +223,8 @@ theorem elemCGClosure_inter_hyperplane_subset {Q : Set (n → ℝ)}
 any step count `q : ℕ`, intersecting `iteratedCGClosure q Q` with `{x | c_ℝ ⬝ᵥ x = k}` is
 contained in `iteratedCGClosure q (Q ∩ {x | c_ℝ ⬝ᵥ x = k})`. -/
 theorem iteratedCGClosure_inter_hyperplane_subset {Q : Set (n → ℝ)}
-    (hQ : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) Q) {c : n → ℤ} {k : ℤ}
+    (hQ : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) Q)
+    {c : n → ℤ} {k : ℤ}
     (hvalid : ∀ x ∈ Q, (fun i ↦ (c i : ℝ)) ⬝ᵥ x ≤ (k : ℝ)) (q : ℕ) :
     iteratedCGClosure q Q ∩ {x : n → ℝ | (fun i ↦ (c i : ℝ)) ⬝ᵥ x = (k : ℝ)} ⊆
       iteratedCGClosure q (Q ∩ {x : n → ℝ | (fun i ↦ (c i : ℝ)) ⬝ᵥ x = (k : ℝ)}) := by
@@ -227,7 +232,9 @@ theorem iteratedCGClosure_inter_hyperplane_subset {Q : Set (n → ℝ)}
   | zero => exact Set.Subset.rfl
   | succ q ih =>
     rw [iteratedCGClosure_succ', iteratedCGClosure_succ']
-    have hQq : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (iteratedCGClosure q Q) :=
+    have hQq :
+        TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
+          (iteratedCGClosure q Q) :=
       isRationalPolyhedron_iteratedCGClosure q hQ
     have hvalid_q : ∀ x ∈ iteratedCGClosure q Q, (fun i ↦ (c i : ℝ)) ⬝ᵥ x ≤ (k : ℝ) :=
       fun x hx ↦ hvalid x (iteratedCGClosure_subset hx)
@@ -242,7 +249,7 @@ section FiniteRank
 variable {n : Type*} [Fintype n]
 
 private lemma step_down_int_dotProduct {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hbdd : Bornology.IsBounded P) {c : n → ℤ} {k : ℤ}
     (hvalid : ∀ x ∈ P, (fun i ↦ (c i : ℝ)) ⬝ᵥ x ≤ (k : ℝ))
     (hface_empty : ∃ q : ℕ,
@@ -250,7 +257,8 @@ private lemma step_down_int_dotProduct {P : Set (n → ℝ)}
     ∃ t : ℕ, ∀ x ∈ iteratedCGClosure t P, (fun i ↦ (c i : ℝ)) ⬝ᵥ x ≤ ((k - 1 : ℤ) : ℝ) := by
   obtain ⟨q, hq⟩ := hface_empty
   have hPq_poly :
-      TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (iteratedCGClosure q P) :=
+      TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
+        (iteratedCGClosure q P) :=
     isRationalPolyhedron_iteratedCGClosure q hP
   have hPq_bdd : Bornology.IsBounded (iteratedCGClosure q P) :=
     hbdd.subset iteratedCGClosure_subset
@@ -281,7 +289,7 @@ private lemma step_down_int_dotProduct {P : Set (n → ℝ)}
     exact hx_le.trans (Int.cast_mono hfloor_le)
 
 private lemma step_down_int_dotProduct_iter {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hbdd : Bornology.IsBounded P) {c : n → ℤ} {k₀ : ℤ} {M : ℕ}
     (hinit : ∃ s₀ : ℕ, ∀ x ∈ iteratedCGClosure s₀ P, (fun i ↦ (c i : ℝ)) ⬝ᵥ x ≤ (k₀ : ℝ))
     (hstep : ∀ m < M, ∀ s : ℕ,
@@ -339,13 +347,13 @@ private lemma exists_iteratedCGClosure_eq_empty_of_subsingleton_disjoint_intPoin
 `Q : Set (n → ℝ)` containing no integer lattice points (`Q ∩ intPoints n = ∅`) becomes empty after
 finitely many elementary Chvátal–Gomory closure steps. -/
 theorem exists_iteratedCGClosure_eq_empty_of_disjoint_intPoints {Q : Set (n → ℝ)}
-    (hQ : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) Q)
+    (hQ : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) Q)
     (hbdd : Bornology.IsBounded Q) (hdisj : Q ∩ intPoints n = ∅) :
     ∃ t : ℕ, iteratedCGClosure t Q = ∅ := by
   classical
   -- Step 1: Set up strong induction on the affine dimension d = finrank(affineSpan Q).
   suffices h_ind : ∀ d : ℕ, ∀ Q : Set (n → ℝ),
-      TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) Q →
+      TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) Q →
       Bornology.IsBounded Q →
       Q ∩ intPoints n = ∅ →
       Module.finrank ℝ (affineSpan ℝ Q).direction = d →
@@ -427,7 +435,7 @@ theorem exists_iteratedCGClosure_eq_empty_of_disjoint_intPoints {Q : Set (n → 
 /-- **Chvátal's finite-rank theorem.** For every bounded rational polyhedron `P : Set (n → ℝ)`,
 there exists a finite iteration count `T : ℕ` such that `iteratedCGClosure T P = integerHull P`. -/
 theorem exists_iteratedCGClosure_eq_integerHull {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hbdd : Bornology.IsBounded P) :
     ∃ T : ℕ, iteratedCGClosure T P = integerHull P := by
   -- Step 1: Handle the integer-free case directly via finite termination to ∅.
@@ -437,7 +445,9 @@ theorem exists_iteratedCGClosure_eq_integerHull {P : Set (n → ℝ)}
     rw [hT, integerHull_def, hdisj, convexHull_empty]
   · -- Step 2: Obtain an integer half-space presentation C x ≤ β of integerHull P (Meyer)
     -- and step down each defining inequality independently.
-    have hhull_poly : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (integerHull P) :=
+    have hhull_poly :
+        TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
+          (integerHull P) :=
       isRationalPolyhedron_integerHull hP
     obtain ⟨R, C, β, hhull_eq⟩ := isRationalPolyhedron_iff_exists_int_matrix.mp hhull_poly
     have hrow_reach : ∀ r : Fin R, ∃ t : ℕ,
@@ -574,7 +584,7 @@ theorem chvatalRank_eq_iff {P : Set (n → ℝ)} (h : HasChvatalRank P) {t : ℕ
 
 /-- Every bounded rational polyhedron in `n → ℝ` has finite Chvátal rank. -/
 theorem hasChvatalRank_of_isRationalPolyhedron_of_isBounded {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hbdd : Bornology.IsBounded P) :
     HasChvatalRank P :=
   exists_iteratedCGClosure_eq_integerHull hP hbdd

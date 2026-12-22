@@ -40,6 +40,11 @@ the convexity sharpness witnesses on $\mathbb{R}$.
   `isPreAsymptoticSeminorm_abs_add_cos_add_one`, `not_convexOn_abs_add_cos_add_one`,
   `takagi`, `takagiPlusAbs`, `isPreAsymptoticSeminorm_takagiPlusAbs`,
   `not_tvsGateauxDifferentiableAt_takagiPlusAbs`, `not_bornDifferentiableAt_takagiPlusAbs`.
+
+## References
+
+* Jerzy Kakol, Arkady Leiderman, *On the product of Weak Asplund locally convex spaces*,
+  arXiv:2412.10221 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,20 +112,20 @@ private lemma TVSGateauxDifferentiableAt.comp_add_right_real {E : Type*} [AddCom
   exact ⟨δ, hδ, fun t ht₀ ht ↦ by simpa only [add_right_comm x₀ (t • v) a] using hs t ht₀ ht⟩
 
 private lemma dense_of_local_dense {Z : Type*} [TopologicalSpace Z] {Ω : Set Z}
-    (h : ∀ z : Z, ∃ U : Set Z, IsOpen U ∧ z ∈ U ∧ Dense {x : U | x.1 ∈ Ω}) :
+    (h : ∀ z : Z, ∃ U : Set Z, IsOpen U ∧ z ∈ U ∧ Dense {x : U | x.val ∈ Ω}) :
     Dense Ω := by
   rw [dense_iff_inter_open]
   intro O hOo ⟨z₀, hz₀O⟩
   rcases h z₀ with ⟨U, hUo, hz₀U, hUd⟩
-  rcases hUd.inter_open_nonempty (Subtype.val ⁻¹' O) (hOo.preimage continuous_subtype_val)
+  rcases hUd.inter_open_nonempty (Subtype.val ⁻¹' O) (hOo.preimage continuous_subtypeVal)
     ⟨⟨z₀, hz₀U⟩, hz₀O⟩ with ⟨x, hxO, hxΩ⟩
-  exact ⟨x.1, hxO, hxΩ⟩
+  exact ⟨x.val, hxO, hxΩ⟩
 
 /-- Local-to-global dense-$G_\delta$ gluing on an arbitrary topological space via a maximal
 pairwise disjoint family of open subsets, without requiring `BaireSpace`. -/
 private lemma exists_isGδ_dense_of_local {Z : Type*} [TopologicalSpace Z] {Ω : Set Z}
     (h : ∀ z : Z, ∃ U : Set Z, IsOpen U ∧ z ∈ U ∧
-      ∃ G : Set U, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, x.1 ∈ Ω) :
+      ∃ G : Set U, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, x.val ∈ Ω) :
     ∃ G₀ : Set Z, IsGδ G₀ ∧ Dense G₀ ∧ ∀ z ∈ G₀, z ∈ Ω := by
   classical
   let GoodOpen : Set Z → Prop := fun W ↦ IsOpen W ∧ W.Nonempty ∧
@@ -147,7 +152,7 @@ private lemma exists_isGδ_dense_of_local {Z : Type*} [TopologicalSpace Z] {Ω :
     have hW₀_ne : W₀.Nonempty := ⟨z₀, hz₀O, hz₀U⟩
     let V : ℕ → Set Z := fun k ↦ W₀ ∩ Subtype.val '' (u k)
     have hV_open : ∀ k, IsOpen (V k) ∧ V k ⊆ W₀ := fun k ↦
-      ⟨hW₀_open.inter (hUo.isOpenMap_subtype_val (u k) (hu_open k)), inter_subset_left⟩
+      ⟨hW₀_open.inter (hUo.isOpenMap_subtypeVal (u k) (hu_open k)), inter_subset_left⟩
     have hV_inter : (⋂ k, V k) = W₀ ∩ Subtype.val '' G := by
       ext x
       constructor
@@ -161,9 +166,9 @@ private lemma exists_isGδ_dense_of_local {Z : Type*} [TopologicalSpace Z] {Ω :
         exact mem_iInter.mpr fun k ↦ ⟨hxW₀, y, mem_iInter.mp (hG_eq ▸ hyG) k, rfl⟩
     have hW₀_good : GoodOpen W₀ := by
       refine ⟨hW₀_open, hW₀_ne, V, hV_open, fun O' hO'o ⟨w, hwO'⟩ hO'W₀ ↦ ?_, ?_⟩
-      · rcases hGd.inter_open_nonempty (Subtype.val ⁻¹' O') (hO'o.preimage continuous_subtype_val)
+      · rcases hGd.inter_open_nonempty (Subtype.val ⁻¹' O') (hO'o.preimage continuous_subtypeVal)
           ⟨⟨w, (hO'W₀ hwO').2⟩, hwO'⟩ with ⟨y, hyO', hyG⟩
-        exact ⟨y.1, hyO', hV_inter.symm ▸ ⟨hO'W₀ hyO', y, hyG, rfl⟩⟩
+        exact ⟨y.val, hyO', hV_inter.symm ▸ ⟨hO'W₀ hyO', y, hyG, rfl⟩⟩
       · rw [hV_inter]
         rintro _ ⟨_, y, hyG, rfl⟩
         exact hGΩ y hyG
@@ -176,7 +181,7 @@ private lemma exists_isGδ_dense_of_local {Z : Type*} [TopologicalSpace Z] {Ω :
       ⟨fun W' hW' ↦ (mem_insert_iff.mp hW').elim (fun hEq ↦ hEq ▸ hW₀_good) (h𝒲_good W'),
         pairwiseDisjoint_insert.mpr ⟨h𝒲_disj, fun W' hW' _ ↦ hW₀_disj W' hW'⟩⟩
     exact hW₀_notMem (h𝒲_max.eq_of_subset hins (subset_insert W₀ 𝒲) ▸ mem_insert W₀ 𝒲)
-  choose V hV_open hV_dense hV_Ω using fun (W : 𝒲) ↦ (h𝒲_good W.1 W.2).2.2
+  choose V hV_open hV_dense hV_Ω using fun (W : 𝒲) ↦ (h𝒲_good W.val W.property).2.2
   let U_glob : ℕ → Set Z := fun k ↦ ⋃ W : 𝒲, V W k
   have hU_open : ∀ k, IsOpen (U_glob k) := fun k ↦ isOpen_iUnion fun W ↦ (hV_open W k).1
   have hInter_eq : (⋂ k, U_glob k) = ⋃ W : 𝒲, ⋂ k, V W k := by
@@ -188,7 +193,7 @@ private lemma exists_isGδ_dense_of_local {Z : Type*} [TopologicalSpace Z] {Ω :
       rcases mem_iUnion.mp (mem_iInter.mp hx k) with ⟨Wk, hxk⟩
       have hEq : Wk = W₀ := by
         by_contra hne
-        exact disjoint_left.mp (h𝒲_disj Wk.2 W₀.2 (Subtype.coe_ne_coe.mpr hne))
+        exact disjoint_left.mp (h𝒲_disj Wk.property W₀.property (Subtype.coe_ne_coe.mpr hne))
           ((hV_open Wk k).2 hxk) ((hV_open W₀ 0).2 hx0)
       exact hEq ▸ hxk
     · intro hx
@@ -433,28 +438,28 @@ private lemma dense_of_univ_extension {P : (E → ℝ) → E → Prop}
     {D : Set E} (hDo : IsOpen D) (hDc : Convex ℝ D) {f : E → ℝ}
     (hf_cont : ContinuousOn f D) (hf_conv : ConvexOn ℝ D f)
     (h_univ : ∀ g : E → ℝ, Continuous g → ConvexOn ℝ Set.univ g → Dense {x : E | P g x}) :
-    Dense {z : D | P f z.1} := by
+    Dense {z : D | P f z.val} := by
   refine dense_of_local_dense fun x₀ ↦ ?_
   obtain ⟨p, g, hp_cont, hg_cont, hg_conv, -, -, hg_eq⟩ :=
-    exists_global_convex_extension hDo hDc x₀.2 hf_cont hf_conv
-  let W : Set E := {x : E | p (x - x₀.1) < 1 / 2}
+    exists_global_convex_extension hDo hDc x₀.property hf_cont hf_conv
+  let W : Set E := {x : E | p (x - x₀.val) < 1 / 2}
   have hWo : IsOpen W := isOpen_lt (hp_cont.comp (by fun_prop)) continuous_const
-  have hx₀W : x₀.1 ∈ W := by change p (x₀.1 - x₀.1) < 1 / 2; simp
-  let U : Set D := {x : D | x.1 ∈ W}
-  have hUo : IsOpen U := hWo.preimage continuous_subtype_val
+  have hx₀W : x₀.val ∈ W := by change p (x₀.val - x₀.val) < 1 / 2; simp
+  let U : Set D := {x : D | x.val ∈ W}
+  have hUo : IsOpen U := hWo.preimage continuous_subtypeVal
   have hgd := h_univ g hg_cont hg_conv
   refine ⟨U, hUo, hx₀W, dense_iff_inter_open.mpr fun O hOo ⟨y₀, hy₀O⟩ ↦ ?_⟩
   have hOU_open : IsOpen ((Subtype.val : D → E) '' ((Subtype.val : U → D) '' O)) :=
-    hDo.isOpenMap_subtype_val _ (hUo.isOpenMap_subtype_val O hOo)
-  let O_shift : Set E := (fun u : E ↦ x₀.1 + u) ⁻¹'
+    hDo.isOpenMap_subtypeVal _ (hUo.isOpenMap_subtypeVal O hOo)
+  let O_shift : Set E := (fun u : E ↦ x₀.val + u) ⁻¹'
     ((Subtype.val : D → E) '' ((Subtype.val : U → D) '' O))
   have hOs_open : IsOpen O_shift := hOU_open.preimage (by fun_prop)
-  have hOs_ne : O_shift.Nonempty := ⟨y₀.1.1 - x₀.1, y₀.1, ⟨y₀, hy₀O, rfl⟩, by simp⟩
+  have hOs_ne : O_shift.Nonempty := ⟨y₀.val.val - x₀.val, y₀.val, ⟨y₀, hy₀O, rfl⟩, by simp⟩
   rcases hgd.inter_open_nonempty O_shift hOs_open hOs_ne with ⟨u, ⟨zD, ⟨z, hzO, rfl⟩, hzeq⟩, hgu⟩
-  have hzx : z.1.1 - x₀.1 = u := sub_eq_of_eq_add' hzeq
-  have heqW : EqOn (fun x ↦ g (x - x₀.1) + f x₀.1) f W := fun x hx ↦ by
-    have := (hg_eq (x - x₀.1) hx).2.2; simp only [add_sub_cancel] at this; linarith
-  exact ⟨z, hzO, hP_shift g f W hWo x₀.1 z.1.1 z.2 heqW (hzx ▸ hgu)⟩
+  have hzx : z.val.val - x₀.val = u := sub_eq_of_eq_add' hzeq
+  have heqW : EqOn (fun x ↦ g (x - x₀.val) + f x₀.val) f W := fun x hx ↦ by
+    have := (hg_eq (x - x₀.val) hx).2.2; simp only [add_sub_cancel] at this; linarith
+  exact ⟨z, hzO, hP_shift g f W hWo x₀.val z.val.val z.property heqW (hzx ▸ hgu)⟩
 
 private lemma exists_isGδ_dense_of_univ_extension {P : (E → ℝ) → E → Prop}
     (hP_shift : ∀ (g f : E → ℝ) (W : Set E), IsOpen W → ∀ (x₀ z : E), z ∈ W →
@@ -463,25 +468,25 @@ private lemma exists_isGδ_dense_of_univ_extension {P : (E → ℝ) → E → Pr
     (hf_cont : ContinuousOn f D) (hf_conv : ConvexOn ℝ D f)
     (h_univ : ∀ g : E → ℝ, Continuous g → ConvexOn ℝ Set.univ g →
       ∃ G : Set E, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, P g x) :
-    ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ z ∈ G, P f z.1 := by
-  refine exists_isGδ_dense_of_local (Ω := {z : D | P f z.1}) fun x₀ ↦ ?_
+    ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ z ∈ G, P f z.val := by
+  refine exists_isGδ_dense_of_local (Ω := {z : D | P f z.val}) fun x₀ ↦ ?_
   obtain ⟨p, g, hp_cont, hg_cont, hg_conv, -, -, hg_eq⟩ :=
-    exists_global_convex_extension hDo hDc x₀.2 hf_cont hf_conv
-  let W : Set E := {x : E | p (x - x₀.1) < 1 / 2}
+    exists_global_convex_extension hDo hDc x₀.property hf_cont hf_conv
+  let W : Set E := {x : E | p (x - x₀.val) < 1 / 2}
   have hWo : IsOpen W := isOpen_lt (hp_cont.comp (by fun_prop)) continuous_const
-  have hx₀W : x₀.1 ∈ W := by change p (x₀.1 - x₀.1) < 1 / 2; simp
-  let U : Set D := {x : D | x.1 ∈ W}
-  have hUo : IsOpen U := hWo.preimage continuous_subtype_val
+  have hx₀W : x₀.val ∈ W := by change p (x₀.val - x₀.val) < 1 / 2; simp
+  let U : Set D := {x : D | x.val ∈ W}
+  have hUo : IsOpen U := hWo.preimage continuous_subtypeVal
   rcases h_univ g hg_cont hg_conv with ⟨Gg, hGgδ, hGgd, hGg⟩
-  let sh : U → E := fun z ↦ z.1.1 - x₀.1
+  let sh : U → E := fun z ↦ z.val.val - x₀.val
   have hsh_emb : Topology.IsOpenEmbedding sh :=
-    (Homeomorph.subRight x₀.1).isOpenEmbedding.comp
+    (Homeomorph.subRight x₀.val).isOpenEmbedding.comp
       (hDo.isOpenEmbedding_subtypeVal.comp hUo.isOpenEmbedding_subtypeVal)
   refine ⟨U, hUo, hx₀W, sh ⁻¹' Gg, hGgδ.preimage hsh_emb.continuous,
     hGgd.preimage hsh_emb.isOpenMap, fun z hz ↦ ?_⟩
-  have heqW : EqOn (fun x ↦ g (x - x₀.1) + f x₀.1) f W := fun x hx ↦ by
-    have := (hg_eq (x - x₀.1) hx).2.2; simp only [add_sub_cancel] at this; linarith
-  exact hP_shift g f W hWo x₀.1 z.1.1 z.2 heqW (hGg _ hz)
+  have heqW : EqOn (fun x ↦ g (x - x₀.val) + f x₀.val) f W := fun x hx ↦ by
+    have := (hg_eq (x - x₀.val) hx).2.2; simp only [add_sub_cancel] at this; linarith
+  exact hP_shift g f W hWo x₀.val z.val.val z.property heqW (hGg _ hz)
 
 /-- In a locally convex real TVS `E`, `IsGateauxDiffTVS E` holds if and only if every globally
 defined continuous convex function `f : E → ℝ` has a dense set of Gâteaux differentiability points.
@@ -495,9 +500,9 @@ theorem isGateauxDiffTVS_iff_forall_univ :
       hf_cont.continuousOn hf_conv
     rw [dense_iff_inter_open]
     intro O hOo ⟨x₀, hx₀O⟩
-    rcases hd.inter_open_nonempty (Subtype.val ⁻¹' O) (hOo.preimage continuous_subtype_val)
+    rcases hd.inter_open_nonempty (Subtype.val ⁻¹' O) (hOo.preimage continuous_subtypeVal)
       ⟨⟨x₀, mem_univ x₀⟩, hx₀O⟩ with ⟨y, hyO, hyD⟩
-    exact ⟨y.1, hyO, hyD⟩
+    exact ⟨y.val, hyO, hyD⟩
   · refine dense_of_univ_extension (fun g f W hWo x₀ z hz heqW hg ↦ ?_) hDo hDc hf_cont hf_conv h
     have h1 : TVSGateauxDifferentiableAt ℝ (fun x ↦ g (x + -x₀)) z :=
       (by simpa [sub_eq_add_neg] using hg :
@@ -518,9 +523,9 @@ theorem isFrechetDiffTVS_iff_forall_univ :
       hf_cont.continuousOn hf_conv
     rw [dense_iff_inter_open]
     intro O hOo ⟨x₀, hx₀O⟩
-    rcases hd.inter_open_nonempty (Subtype.val ⁻¹' O) (hOo.preimage continuous_subtype_val)
+    rcases hd.inter_open_nonempty (Subtype.val ⁻¹' O) (hOo.preimage continuous_subtypeVal)
       ⟨⟨x₀, mem_univ x₀⟩, hx₀O⟩ with ⟨y, hyO, hyD⟩
-    exact ⟨y.1, hyO, hyD⟩
+    exact ⟨y.val, hyO, hyD⟩
   · refine dense_of_univ_extension (fun g f W hWo x₀ z hz heqW hg ↦ ?_) hDo hDc hf_cont hf_conv h
     have h1 : BornDifferentiableAt ℝ (fun x ↦ g (x + -x₀)) z :=
       (by simpa [sub_eq_add_neg] using hg :
@@ -858,32 +863,35 @@ theorem isGateauxDiffTVS_iff_forall_isAsymptoticSeminorm :
     rw [← isGateauxDiffTVS_iff_forall_univ]
     refine ⟨fun D hDo _hDne hDc f hf_cont hf_conv ↦ dense_of_local_dense fun x₀ ↦ ?_⟩
     obtain ⟨F, ℓ, e, W, hF, hWo, hx₀W, _, hfW⟩ :=
-      exists_asymptoticSeminorm_local_representation hDo hDc x₀.2 hf_cont hf_conv
-    let U : Set D := {x : D | x.1 ∈ W}
-    have hUo : IsOpen U := hWo.preimage continuous_subtype_val
+      exists_asymptoticSeminorm_local_representation hDo hDc x₀.property hf_cont hf_conv
+    let U : Set D := {x : D | x.val ∈ W}
+    have hUo : IsOpen U := hWo.preimage continuous_subtypeVal
     have hFd := h F hF
     refine ⟨U, hUo, hx₀W, dense_iff_inter_open.mpr fun O hOo ⟨y₀, hy₀O⟩ ↦ ?_⟩
     have hOU_open : IsOpen ((Subtype.val : D → E) '' ((Subtype.val : U → D) '' O)) :=
-      hDo.isOpenMap_subtype_val _ (hUo.isOpenMap_subtype_val O hOo)
-    let O_shift : Set E := (fun y : E ↦ y - (e - x₀.1)) ⁻¹'
+      hDo.isOpenMap_subtypeVal _ (hUo.isOpenMap_subtypeVal O hOo)
+    let O_shift : Set E := (fun y : E ↦ y - (e - x₀.val)) ⁻¹'
       ((Subtype.val : D → E) '' ((Subtype.val : U → D) '' O))
     have hOs_open : IsOpen O_shift := hOU_open.preimage (by fun_prop)
     have hOs_ne : O_shift.Nonempty :=
-      ⟨y₀.1.1 + (e - x₀.1), y₀.1, ⟨y₀, hy₀O, rfl⟩, by simp⟩
+      ⟨y₀.val.val + (e - x₀.val), y₀.val, ⟨y₀, hy₀O, rfl⟩, by simp⟩
     rcases hFd.inter_open_nonempty O_shift hOs_open hOs_ne with ⟨y, ⟨zD, ⟨z, hzO, rfl⟩, hzeq⟩, hFy⟩
-    have hzy : z.1.1 + (e - x₀.1) = y := by
-      have : y - (e - x₀.1) = z.1.1 := hzeq.symm
+    have hzy : z.val.val + (e - x₀.val) = y := by
+      have : y - (e - x₀.val) = z.val.val := hzeq.symm
       rw [← this]; abel
     have hF_tr : TVSGateauxDifferentiableAt ℝ
-        (fun x ↦ 10 * (F (x + (e - x₀.1)) - ℓ (x + (e - x₀.1)) - 1) + f x₀.1) z.1.1 := by
-      have h1 : TVSGateauxDifferentiableAt ℝ (fun x ↦ F (x + (e - x₀.1))) z.1.1 :=
+        (fun x ↦ 10 * (F (x + (e - x₀.val)) - ℓ (x + (e - x₀.val)) - 1) + f x₀.val)
+        z.val.val := by
+      have h1 : TVSGateauxDifferentiableAt ℝ (fun x ↦ F (x + (e - x₀.val))) z.val.val :=
         (by simpa [hzy] using hFy :
-          TVSGateauxDifferentiableAt ℝ F (z.1.1 + (e - x₀.1))).comp_add_right_real (e - x₀.1)
-      have h2 : TVSGateauxDifferentiableAt ℝ (fun x ↦ ℓ (x + (e - x₀.1))) z.1.1 :=
-        ((ℓ.bornDifferentiableAt _).tvsGateauxDifferentiableAt).comp_add_right_real (e - x₀.1)
-      have h3 := (h1.sub_real h2).sub_real (tvsGateauxDifferentiableAt_const_real 1 z.1.1)
-      exact (h3.const_smul_real 10).add_real (tvsGateauxDifferentiableAt_const_real (f x₀.1) z.1.1)
-    exact ⟨z, hzO, hF_tr.congr_of_isOpen (fun x hx ↦ (hfW x hx).symm) hWo z.2⟩
+          TVSGateauxDifferentiableAt ℝ F (z.val.val + (e - x₀.val))).comp_add_right_real
+            (e - x₀.val)
+      have h2 : TVSGateauxDifferentiableAt ℝ (fun x ↦ ℓ (x + (e - x₀.val))) z.val.val :=
+        ((ℓ.bornDifferentiableAt _).tvsGateauxDifferentiableAt).comp_add_right_real (e - x₀.val)
+      have h3 := (h1.sub_real h2).sub_real (tvsGateauxDifferentiableAt_const_real 1 z.val.val)
+      exact (h3.const_smul_real 10).add_real
+        (tvsGateauxDifferentiableAt_const_real (f x₀.val) z.val.val)
+    exact ⟨z, hzO, hF_tr.congr_of_isOpen (fun x hx ↦ (hfW x hx).symm) hWo z.property⟩
 
 /-- In a Hausdorff locally convex real TVS `E`, `IsFrechetDiffTVS E` holds if and only if every
 Eyland–Sharp asymptotic seminorm on `E` has a dense set of bornological Fréchet differentiability
@@ -899,32 +907,33 @@ theorem isFrechetDiffTVS_iff_forall_isAsymptoticSeminorm :
     rw [← isFrechetDiffTVS_iff_forall_univ]
     refine ⟨fun D hDo _hDne hDc f hf_cont hf_conv ↦ dense_of_local_dense fun x₀ ↦ ?_⟩
     obtain ⟨F, ℓ, e, W, hF, hWo, hx₀W, _, hfW⟩ :=
-      exists_asymptoticSeminorm_local_representation hDo hDc x₀.2 hf_cont hf_conv
-    let U : Set D := {x : D | x.1 ∈ W}
-    have hUo : IsOpen U := hWo.preimage continuous_subtype_val
+      exists_asymptoticSeminorm_local_representation hDo hDc x₀.property hf_cont hf_conv
+    let U : Set D := {x : D | x.val ∈ W}
+    have hUo : IsOpen U := hWo.preimage continuous_subtypeVal
     have hFd := h F hF
     refine ⟨U, hUo, hx₀W, dense_iff_inter_open.mpr fun O hOo ⟨y₀, hy₀O⟩ ↦ ?_⟩
     have hOU_open : IsOpen ((Subtype.val : D → E) '' ((Subtype.val : U → D) '' O)) :=
-      hDo.isOpenMap_subtype_val _ (hUo.isOpenMap_subtype_val O hOo)
-    let O_shift : Set E := (fun y : E ↦ y - (e - x₀.1)) ⁻¹'
+      hDo.isOpenMap_subtypeVal _ (hUo.isOpenMap_subtypeVal O hOo)
+    let O_shift : Set E := (fun y : E ↦ y - (e - x₀.val)) ⁻¹'
       ((Subtype.val : D → E) '' ((Subtype.val : U → D) '' O))
     have hOs_open : IsOpen O_shift := hOU_open.preimage (by fun_prop)
     have hOs_ne : O_shift.Nonempty :=
-      ⟨y₀.1.1 + (e - x₀.1), y₀.1, ⟨y₀, hy₀O, rfl⟩, by simp⟩
+      ⟨y₀.val.val + (e - x₀.val), y₀.val, ⟨y₀, hy₀O, rfl⟩, by simp⟩
     rcases hFd.inter_open_nonempty O_shift hOs_open hOs_ne with ⟨y, ⟨zD, ⟨z, hzO, rfl⟩, hzeq⟩, hFy⟩
-    have hzy : z.1.1 + (e - x₀.1) = y := by
-      have : y - (e - x₀.1) = z.1.1 := hzeq.symm
+    have hzy : z.val.val + (e - x₀.val) = y := by
+      have : y - (e - x₀.val) = z.val.val := hzeq.symm
       rw [← this]; abel
     have hF_tr : BornDifferentiableAt ℝ
-        (fun x ↦ 10 * (F (x + (e - x₀.1)) - ℓ (x + (e - x₀.1)) - 1) + f x₀.1) z.1.1 := by
-      have h1 : BornDifferentiableAt ℝ (fun x ↦ F (x + (e - x₀.1))) z.1.1 :=
+        (fun x ↦ 10 * (F (x + (e - x₀.val)) - ℓ (x + (e - x₀.val)) - 1) + f x₀.val)
+        z.val.val := by
+      have h1 : BornDifferentiableAt ℝ (fun x ↦ F (x + (e - x₀.val))) z.val.val :=
         (by simpa [hzy] using hFy :
-          BornDifferentiableAt ℝ F (z.1.1 + (e - x₀.1))).comp_add_right (e - x₀.1)
-      have h2 : BornDifferentiableAt ℝ (fun x ↦ ℓ (x + (e - x₀.1))) z.1.1 :=
-        (ℓ.bornDifferentiableAt _).comp_add_right (e - x₀.1)
-      have h3 := (h1.sub h2).sub (bornDifferentiableAt_const 1 z.1.1)
-      exact (h3.const_smul 10).add (bornDifferentiableAt_const (f x₀.1) z.1.1)
-    exact ⟨z, hzO, hF_tr.congr_of_isOpen (fun x hx ↦ (hfW x hx).symm) hWo z.2⟩
+          BornDifferentiableAt ℝ F (z.val.val + (e - x₀.val))).comp_add_right (e - x₀.val)
+      have h2 : BornDifferentiableAt ℝ (fun x ↦ ℓ (x + (e - x₀.val))) z.val.val :=
+        (ℓ.bornDifferentiableAt _).comp_add_right (e - x₀.val)
+      have h3 := (h1.sub h2).sub (bornDifferentiableAt_const 1 z.val.val)
+      exact (h3.const_smul 10).add (bornDifferentiableAt_const (f x₀.val) z.val.val)
+    exact ⟨z, hzO, hF_tr.congr_of_isOpen (fun x hx ↦ (hfW x hx).symm) hWo z.property⟩
 
 /-- In a Hausdorff locally convex real TVS `E`, `IsWeakAsplundTVS E` holds if and only if every
 Eyland–Sharp asymptotic seminorm on `E` is Gâteaux differentiable on a dense $G_\delta$ subset of
@@ -940,30 +949,32 @@ theorem isWeakAsplundTVS_iff_forall_isAsymptoticSeminorm :
   · have : Nontrivial E := not_subsingleton_iff_nontrivial.mp hsub
     rw [← isWeakAsplundTVS_iff_forall_univ]
     refine ⟨fun D hDo _hDne hDc f hf_cont hf_conv ↦
-      exists_isGδ_dense_of_local (Ω := {z : D | TVSGateauxDifferentiableAt ℝ f z.1})
+      exists_isGδ_dense_of_local (Ω := {z : D | TVSGateauxDifferentiableAt ℝ f z.val})
         fun x₀ ↦ ?_⟩
     obtain ⟨F, ℓ, e, W, hF, hWo, hx₀W, _, hfW⟩ :=
-      exists_asymptoticSeminorm_local_representation hDo hDc x₀.2 hf_cont hf_conv
-    let U : Set D := {x : D | x.1 ∈ W}
-    have hUo : IsOpen U := hWo.preimage continuous_subtype_val
+      exists_asymptoticSeminorm_local_representation hDo hDc x₀.property hf_cont hf_conv
+    let U : Set D := {x : D | x.val ∈ W}
+    have hUo : IsOpen U := hWo.preimage continuous_subtypeVal
     rcases h F hF with ⟨GF, hGFδ, hGFd, hGF⟩
-    let sh : U → E := fun z ↦ z.1.1 + (e - x₀.1)
+    let sh : U → E := fun z ↦ z.val.val + (e - x₀.val)
     have hsh_emb : Topology.IsOpenEmbedding sh := by
-      have hemb1 : Topology.IsOpenEmbedding (fun z : U ↦ z.1.1) :=
+      have hemb1 : Topology.IsOpenEmbedding (fun z : U ↦ z.val.val) :=
         hDo.isOpenEmbedding_subtypeVal.comp hUo.isOpenEmbedding_subtypeVal
-      exact (Homeomorph.addRight (e - x₀.1)).isOpenEmbedding.comp hemb1
+      exact (Homeomorph.addRight (e - x₀.val)).isOpenEmbedding.comp hemb1
     refine ⟨U, hUo, hx₀W, sh ⁻¹' GF, hGFδ.preimage hsh_emb.continuous,
       hGFd.preimage hsh_emb.isOpenMap, fun z hz ↦ ?_⟩
-    have hFy : TVSGateauxDifferentiableAt ℝ F (z.1.1 + (e - x₀.1)) := hGF _ hz
+    have hFy : TVSGateauxDifferentiableAt ℝ F (z.val.val + (e - x₀.val)) := hGF _ hz
     have hF_tr : TVSGateauxDifferentiableAt ℝ
-        (fun x ↦ 10 * (F (x + (e - x₀.1)) - ℓ (x + (e - x₀.1)) - 1) + f x₀.1) z.1.1 := by
-      have h1 : TVSGateauxDifferentiableAt ℝ (fun x ↦ F (x + (e - x₀.1))) z.1.1 :=
-        hFy.comp_add_right_real (e - x₀.1)
-      have h2 : TVSGateauxDifferentiableAt ℝ (fun x ↦ ℓ (x + (e - x₀.1))) z.1.1 :=
-        ((ℓ.bornDifferentiableAt _).tvsGateauxDifferentiableAt).comp_add_right_real (e - x₀.1)
-      have h3 := (h1.sub_real h2).sub_real (tvsGateauxDifferentiableAt_const_real 1 z.1.1)
-      exact (h3.const_smul_real 10).add_real (tvsGateauxDifferentiableAt_const_real (f x₀.1) z.1.1)
-    exact hF_tr.congr_of_isOpen (fun x hx ↦ (hfW x hx).symm) hWo z.2
+        (fun x ↦ 10 * (F (x + (e - x₀.val)) - ℓ (x + (e - x₀.val)) - 1) + f x₀.val)
+        z.val.val := by
+      have h1 : TVSGateauxDifferentiableAt ℝ (fun x ↦ F (x + (e - x₀.val))) z.val.val :=
+        hFy.comp_add_right_real (e - x₀.val)
+      have h2 : TVSGateauxDifferentiableAt ℝ (fun x ↦ ℓ (x + (e - x₀.val))) z.val.val :=
+        ((ℓ.bornDifferentiableAt _).tvsGateauxDifferentiableAt).comp_add_right_real (e - x₀.val)
+      have h3 := (h1.sub_real h2).sub_real (tvsGateauxDifferentiableAt_const_real 1 z.val.val)
+      exact (h3.const_smul_real 10).add_real
+        (tvsGateauxDifferentiableAt_const_real (f x₀.val) z.val.val)
+    exact hF_tr.congr_of_isOpen (fun x hx ↦ (hfW x hx).symm) hWo z.property
 
 /-- In a Hausdorff locally convex real TVS `E`, `IsAsplundTVS E` holds if and only if every
 Eyland–Sharp asymptotic seminorm on `E` is bornologically Fréchet differentiable on a dense
@@ -979,30 +990,31 @@ theorem isAsplundTVS_iff_forall_isAsymptoticSeminorm :
   · have : Nontrivial E := not_subsingleton_iff_nontrivial.mp hsub
     rw [← isAsplundTVS_iff_forall_univ]
     refine ⟨fun D hDo _hDne hDc f hf_cont hf_conv ↦
-      exists_isGδ_dense_of_local (Ω := {z : D | BornDifferentiableAt ℝ f z.1})
+      exists_isGδ_dense_of_local (Ω := {z : D | BornDifferentiableAt ℝ f z.val})
         fun x₀ ↦ ?_⟩
     obtain ⟨F, ℓ, e, W, hF, hWo, hx₀W, _, hfW⟩ :=
-      exists_asymptoticSeminorm_local_representation hDo hDc x₀.2 hf_cont hf_conv
-    let U : Set D := {x : D | x.1 ∈ W}
-    have hUo : IsOpen U := hWo.preimage continuous_subtype_val
+      exists_asymptoticSeminorm_local_representation hDo hDc x₀.property hf_cont hf_conv
+    let U : Set D := {x : D | x.val ∈ W}
+    have hUo : IsOpen U := hWo.preimage continuous_subtypeVal
     rcases h F hF with ⟨GF, hGFδ, hGFd, hGF⟩
-    let sh : U → E := fun z ↦ z.1.1 + (e - x₀.1)
+    let sh : U → E := fun z ↦ z.val.val + (e - x₀.val)
     have hsh_emb : Topology.IsOpenEmbedding sh := by
-      have hemb1 : Topology.IsOpenEmbedding (fun z : U ↦ z.1.1) :=
+      have hemb1 : Topology.IsOpenEmbedding (fun z : U ↦ z.val.val) :=
         hDo.isOpenEmbedding_subtypeVal.comp hUo.isOpenEmbedding_subtypeVal
-      exact (Homeomorph.addRight (e - x₀.1)).isOpenEmbedding.comp hemb1
+      exact (Homeomorph.addRight (e - x₀.val)).isOpenEmbedding.comp hemb1
     refine ⟨U, hUo, hx₀W, sh ⁻¹' GF, hGFδ.preimage hsh_emb.continuous,
       hGFd.preimage hsh_emb.isOpenMap, fun z hz ↦ ?_⟩
-    have hFy : BornDifferentiableAt ℝ F (z.1.1 + (e - x₀.1)) := hGF _ hz
+    have hFy : BornDifferentiableAt ℝ F (z.val.val + (e - x₀.val)) := hGF _ hz
     have hF_tr : BornDifferentiableAt ℝ
-        (fun x ↦ 10 * (F (x + (e - x₀.1)) - ℓ (x + (e - x₀.1)) - 1) + f x₀.1) z.1.1 := by
-      have h1 : BornDifferentiableAt ℝ (fun x ↦ F (x + (e - x₀.1))) z.1.1 :=
-        hFy.comp_add_right (e - x₀.1)
-      have h2 : BornDifferentiableAt ℝ (fun x ↦ ℓ (x + (e - x₀.1))) z.1.1 :=
-        (ℓ.bornDifferentiableAt _).comp_add_right (e - x₀.1)
-      have h3 := (h1.sub h2).sub (bornDifferentiableAt_const 1 z.1.1)
-      exact (h3.const_smul 10).add (bornDifferentiableAt_const (f x₀.1) z.1.1)
-    exact hF_tr.congr_of_isOpen (fun x hx ↦ (hfW x hx).symm) hWo z.2
+        (fun x ↦ 10 * (F (x + (e - x₀.val)) - ℓ (x + (e - x₀.val)) - 1) + f x₀.val)
+        z.val.val := by
+      have h1 : BornDifferentiableAt ℝ (fun x ↦ F (x + (e - x₀.val))) z.val.val :=
+        hFy.comp_add_right (e - x₀.val)
+      have h2 : BornDifferentiableAt ℝ (fun x ↦ ℓ (x + (e - x₀.val))) z.val.val :=
+        (ℓ.bornDifferentiableAt _).comp_add_right (e - x₀.val)
+      have h3 := (h1.sub h2).sub (bornDifferentiableAt_const 1 z.val.val)
+      exact (h3.const_smul 10).add (bornDifferentiableAt_const (f x₀.val) z.val.val)
+    exact hF_tr.congr_of_isOpen (fun x hx ↦ (hfW x hx).symm) hWo z.property
 
 end Characterizations
 

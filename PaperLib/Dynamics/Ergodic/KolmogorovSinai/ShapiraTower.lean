@@ -109,7 +109,7 @@ lemma exists_measurable_finpartition_refining {𝒰 : Set (Set X)} (h𝒰_fin : 
   classical
   let s : Finset (Set X) := h𝒰_fin.toFinset
   let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  let U : Fin s.card → Set X := fun r ↦ (e r).1
+  let U : Fin s.card → Set X := fun r ↦ (e r).val
   let D : Fin s.card → Set X := fun r ↦ U r \ ⋃ (j : Fin s.card) (_ : j < r), U j
   have hD_disj : Pairwise (Disjoint on D) := fun r₁ r₂ hne ↦ by
     rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -119,11 +119,11 @@ lemma exists_measurable_finpartition_refining {𝒰 : Set (Set X)} (h𝒰_fin : 
     refine Set.eq_univ_of_forall fun x ↦ ?_
     obtain ⟨V, hV𝒰, hxV⟩ := Set.mem_sUnion.mp (h𝒰_cov (Set.mem_univ x))
     have hex : ∃ n : ℕ, ∃ hn : n < s.card, x ∈ U ⟨n, hn⟩ :=
-      ⟨(e.symm ⟨V, h𝒰_fin.mem_toFinset.mpr hV𝒰⟩).1,
-        (e.symm ⟨V, h𝒰_fin.mem_toFinset.mpr hV𝒰⟩).2, by simpa [U] using hxV⟩
+      ⟨(e.symm ⟨V, h𝒰_fin.mem_toFinset.mpr hV𝒰⟩).val,
+        (e.symm ⟨V, h𝒰_fin.mem_toFinset.mpr hV𝒰⟩).isLt, by simpa [U] using hxV⟩
     refine Set.mem_iUnion.mpr ⟨⟨Nat.find hex, (Nat.find_spec hex).1⟩, (Nat.find_spec hex).2, ?_⟩
     simp only [Set.mem_iUnion, not_exists]
-    exact fun j hj hxj ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨j.2, hxj⟩) hj
+    exact fun j hj hxj ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨j.isLt, hxj⟩) hj
   let ξ : Finpartition (Set.univ : Set X) :=
     Finpartition.ofErase (Finset.univ.image D)
       (Finset.supIndep_iff_pairwiseDisjoint.mpr fun u hu v hv huv ↦ by
@@ -134,11 +134,11 @@ lemma exists_measurable_finpartition_refining {𝒰 : Set (Set X)} (h𝒰_fin : 
         Set.sUnion_range, hD_univ])
   refine ⟨ξ, fun A hA ↦ ?_, fun A hA ↦ ?_⟩
   · obtain ⟨r, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_erase.mp hA).2
-    exact (h𝒰_meas _ (h𝒰_fin.mem_toFinset.mp (e r).2)).diff
+    exact (h𝒰_meas _ (h𝒰_fin.mem_toFinset.mp (e r).property)).diff
       (MeasurableSet.biUnion (Set.to_countable _) fun j _ ↦
-        h𝒰_meas _ (h𝒰_fin.mem_toFinset.mp (e j).2))
+        h𝒰_meas _ (h𝒰_fin.mem_toFinset.mp (e j).property))
   · obtain ⟨r, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_erase.mp (Finset.mem_coe.mp hA)).2
-    exact ⟨U r, h𝒰_fin.mem_toFinset.mp (e r).2, Set.sdiff_subset⟩
+    exact ⟨U r, h𝒰_fin.mem_toFinset.mp (e r).property, Set.sdiff_subset⟩
 
 private lemma eventually_smb_good_atoms' {μ : Measure X} [IsProbabilityMeasure μ] {f : X → X}
     (hErg : Ergodic f μ) {P : Finpartition (Set.univ : Set X)}
@@ -246,7 +246,7 @@ theorem katokOpenCoverStrictUpperEntropy_le_openCoverMeasureEntropy
     intro ξ hξ href
     let h := dynamicalPartitionEntropy f μ ξ
     have hh_nn : 0 ≤ h := dynamicalPartitionEntropy_nonneg f ξ
-    choose Uof hUof hCsub using fun (C : ξ.parts) ↦ href C.1 (Finset.mem_coe.mpr C.2)
+    choose Uof hUof hCsub using fun (C : ξ.parts) ↦ href C.val (Finset.mem_coe.mpr C.property)
     refine ENNReal.le_of_forall_pos_le_add fun η_nn hη_pos _ ↦ ?_
     let η : ℝ := (η_nn : ℝ)
     have hη : 0 < η := NNReal.coe_pos.mpr hη_pos
@@ -258,11 +258,12 @@ theorem katokOpenCoverStrictUpperEntropy_le_openCoverMeasureEntropy
       obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hn1)
       let 𝒢 := (ξ.dynamicalRefinement f (m + 1)).parts.filter fun A ↦
         Real.exp (-((m + 1 : ℕ) : ℝ) * (h + η)) ≤ μ.real A
-      have hA_it : ∀ A ∈ 𝒢, ∀ k : Fin (m + 1), ∃ C : ξ.parts, A ⊆ f^[k.1] ⁻¹' C.1 := fun A hA k ↦
-        let ⟨C, hC, hAC⟩ := exists_subset_preimage_of_mem_dynRef' k.2 (Finset.mem_filter.mp hA).1
+      have hA_it : ∀ A ∈ 𝒢, ∀ k : Fin (m + 1), ∃ C : ξ.parts, A ⊆ f^[k.val] ⁻¹' C.val :=
+          fun A hA k ↦
+        let ⟨C, hC, hAC⟩ := exists_subset_preimage_of_mem_dynRef' k.isLt (Finset.mem_filter.mp hA).1
         ⟨⟨C, hC⟩, hAC⟩
-      choose Cfn hCfn using fun (A : {A // A ∈ 𝒢}) (k : Fin (m + 1)) ↦ hA_it A.1 A.2 k
-      let Φ : {A // A ∈ 𝒢} → Set X := fun A ↦ ⋂ k : Fin (m + 1), f^[k.1] ⁻¹' Uof (Cfn A k)
+      choose Cfn hCfn using fun (A : {A // A ∈ 𝒢}) (k : Fin (m + 1)) ↦ hA_it A.val A.property k
+      let Φ : {A // A ∈ 𝒢} → Set X := fun A ↦ ⋂ k : Fin (m + 1), f^[k.val] ⁻¹' Uof (Cfn A k)
       let ℋ : Finset (Set X) := 𝒢.attach.image Φ
       have hℋsub : (ℋ : Set (Set X)) ⊆ dynSetCover f 𝒰 (m + 1) := by
         intro E hE
@@ -378,7 +379,7 @@ lemma dynamicalPartitionEntropy_eq_zero_of_measure_finset_eq_one
       by_contra hempty
       have hsub : A ⊆ (F : Set X)ᶜ := fun x hxA hxF ↦ hempty ⟨x, hxA, hxF⟩
       exact (Finset.mem_filter.mp hA).2 (measure_mono_null hsub hcompl0)
-    choose pickF hpickF using fun (A : {A // A ∈ posAtoms}) ↦ hinterF A.1 A.2
+    choose pickF hpickF using fun (A : {A // A ∈ posAtoms}) ↦ hinterF A.val A.property
     have hinj : Function.Injective
         (fun A : {A // A ∈ posAtoms} ↦ (⟨pickF A, (hpickF A).2⟩ : F)) := by
       intro A₁ A₂ heq
@@ -386,7 +387,7 @@ lemma dynamicalPartitionEntropy_eq_zero_of_measure_finset_eq_one
       refine Subtype.ext ?_
       by_contra hne
       exact Set.disjoint_left.mp
-        (Q.disjoint (Finset.mem_filter.mp A₁.2).1 (Finset.mem_filter.mp A₂.2).1 hne)
+        (Q.disjoint (Finset.mem_filter.mp A₁.property).1 (Finset.mem_filter.mp A₂.property).1 hne)
         (hpickF A₁).1 (hval ▸ (hpickF A₂).1)
     have hcard_le : posAtoms.card ≤ F.card := by
       simpa using Fintype.card_le_of_injective _ hinj
@@ -598,7 +599,7 @@ lemma exists_returnFree_subset_ge_of_nonatomic
     (hErg : Ergodic f μ) (hatom : ∀ x : X, μ {x} = 0)
     {G : Set X} (hG_meas : MeasurableSet G) (hG_pos : 0 < μ.real G) (n : ℕ) (hn : 1 ≤ n) :
     ∃ S : Set X, S ⊆ G ∧ MeasurableSet S ∧ μ.real G / (2 * (n : ℝ)) ≤ μ.real S ∧
-      Pairwise (fun i j : Fin n ↦ Disjoint (f^[i.1] ⁻¹' S) (f^[j.1] ⁻¹' S)) := by
+      Pairwise (fun i j : Fin n ↦ Disjoint (f^[i.val] ⁻¹' S) (f^[j.val] ⁻¹' S)) := by
   classical
   have hmp : MeasurePreserving f μ μ := hErg.toMeasurePreserving
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
@@ -624,25 +625,25 @@ lemma exists_returnFree_subset_ge_of_nonatomic
       change f^[t] (f^[j] x) ∈ A at hxt
       rw [← Function.iterate_add_apply] at hxt
       exact hxnot (Set.mem_iUnion₂.mpr ⟨t + j, by omega, hxt⟩)
-  let Slice : Fin n → Set X := fun r ↦ G ∩ ⋃ (q : ℕ) (_ : 1 ≤ q), D (q * n + r.1)
+  let Slice : Fin n → Set X := fun r ↦ G ∩ ⋃ (q : ℕ) (_ : 1 ≤ q), D (q * n + r.val)
   have hSlice_meas : ∀ r : Fin n, MeasurableSet (Slice r) := fun r ↦
-    hG_meas.inter (MeasurableSet.biUnion (Set.to_countable _) fun q _ ↦ hD_meas (q * n + r.1))
+    hG_meas.inter (MeasurableSet.biUnion (Set.to_countable _) fun q _ ↦ hD_meas (q * n + r.val))
   have hSlice_disj_self : ∀ r : Fin n,
-      Pairwise (fun i j : Fin n ↦ Disjoint (f^[i.1] ⁻¹' Slice r) (f^[j.1] ⁻¹' Slice r)) := by
+      Pairwise (fun i j : Fin n ↦ Disjoint (f^[i.val] ⁻¹' Slice r) (f^[j.val] ⁻¹' Slice r)) := by
     intro r i j hij
-    wlog hlt : i.1 < j.1 generalizing i j
+    wlog hlt : i.val < j.val generalizing i j
     · exact (this hij.symm (lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne hij.symm))).symm
     refine Set.disjoint_left.mpr fun x ⟨_, hxiD⟩ ⟨_, hxjD⟩ ↦ ?_
     obtain ⟨q₁, hq₁, h1⟩ := Set.mem_iUnion₂.mp hxiD
     obtain ⟨q₂, _, h2⟩ := Set.mem_iUnion₂.mp hxjD
-    let d : ℕ := j.1 - i.1
+    let d : ℕ := j.val - i.val
     have hd_lt : d < n := by omega
-    have hd_le : d ≤ q₁ * n + r.1 := le_trans hd_lt.le
+    have hd_le : d ≤ q₁ * n + r.val := le_trans hd_lt.le
       (le_trans (Nat.le_mul_of_pos_left n hq₁) (Nat.le_add_right _ _))
-    have hshift : f^[j.1] x ∈ D (q₁ * n + r.1 - d) := by
+    have hshift : f^[j.val] x ∈ D (q₁ * n + r.val - d) := by
       have hstep := hD_shift hd_le h1
-      rwa [← Function.iterate_add_apply, show d + i.1 = j.1 by omega] at hstep
-    have hneq : q₁ * n + r.1 - d ≠ q₂ * n + r.1 := by
+      rwa [← Function.iterate_add_apply, show d + i.val = j.val by omega] at hstep
+    have hneq : q₁ * n + r.val - d ≠ q₂ * n + r.val := by
       intro heq
       have h1' : n * q₁ = n * q₂ + d := by rw [Nat.mul_comm n q₁, Nat.mul_comm n q₂]; omega
       have hmod := congrArg (· % n) h1'
@@ -749,16 +750,16 @@ structure PaintedTowerFamily (e : X ≃ᵐ X) (𝒰 : Set (Set X)) (K : ℕ) whe
   /-- Every word entry belongs to `𝒰`. -/
   word_mem : ∀ s P j, word s P j ∈ 𝒰
   /-- Forward iterates of `P` lie in `word s P j`. -/
-  piece_sub : ∀ s (P : pieces s) j, P.1 ⊆ (e : X → X)^[j.1] ⁻¹' word s P j
+  piece_sub : ∀ s (P : pieces s) j, P.val ⊆ (e : X → X)^[j.val] ⁻¹' word s P j
   /-- Return-free disjointness of the `height s` rungs of tower `s`. -/
   base_returnFree : ∀ s,
     Pairwise fun i j : Fin (height s) ↦
-      Disjoint ((e.symm : X → X)^[i.1] ⁻¹' (⋃ P ∈ pieces s, P))
-               ((e.symm : X → X)^[j.1] ⁻¹' (⋃ P ∈ pieces s, P))
+      Disjoint ((e.symm : X → X)^[i.val] ⁻¹' (⋃ P ∈ pieces s, P))
+               ((e.symm : X → X)^[j.val] ⁻¹' (⋃ P ∈ pieces s, P))
   /-- Pairwise disjointness between distinct towers `s₁ ≠ s₂`. -/
   towers_disj : Pairwise fun s₁ s₂ : Fin K ↦
-    Disjoint (⋃ (j : Fin (height s₁)), (e.symm : X → X)^[j.1] ⁻¹' (⋃ P ∈ pieces s₁, P))
-             (⋃ (j : Fin (height s₂)), (e.symm : X → X)^[j.1] ⁻¹' (⋃ P ∈ pieces s₂, P))
+    Disjoint (⋃ (j : Fin (height s₁)), (e.symm : X → X)^[j.val] ⁻¹' (⋃ P ∈ pieces s₁, P))
+             (⋃ (j : Fin (height s₂)), (e.symm : X → X)^[j.val] ⁻¹' (⋃ P ∈ pieces s₂, P))
 
 /-- Base `⋃ P ∈ T.pieces s, P` of stage `s` in a `PaintedTowerFamily`. -/
 def PaintedTowerFamily.base {e : X ≃ᵐ X} {𝒰 : Set (Set X)} {K : ℕ}
@@ -773,12 +774,12 @@ lemma PaintedTowerFamily.base_def {e : X ≃ᵐ X} {𝒰 : Set (Set X)} {K : ℕ
 /-- Full tower `⋃ j < T.height s, (e.symm)^[j] ⁻¹' T.base s` of stage `s`. -/
 def PaintedTowerFamily.tower {e : X ≃ᵐ X} {𝒰 : Set (Set X)} {K : ℕ}
     (T : PaintedTowerFamily e 𝒰 K) (s : Fin K) : Set X :=
-  ⋃ j : Fin (T.height s), (e.symm : X → X)^[j.1] ⁻¹' T.base s
+  ⋃ j : Fin (T.height s), (e.symm : X → X)^[j.val] ⁻¹' T.base s
 
 /-- Definitional unfolding of `PaintedTowerFamily.tower`. -/
 lemma PaintedTowerFamily.tower_def {e : X ≃ᵐ X} {𝒰 : Set (Set X)} {K : ℕ}
     (T : PaintedTowerFamily e 𝒰 K) (s : Fin K) :
-    T.tower s = ⋃ j : Fin (T.height s), (e.symm : X → X)^[j.1] ⁻¹' T.base s := rfl
+    T.tower s = ⋃ j : Fin (T.height s), (e.symm : X → X)^[j.val] ⁻¹' T.base s := rfl
 
 /-- Union `⋃ s : Fin K, T.tower s` of all towers in `T`. -/
 def PaintedTowerFamily.covered {e : X ≃ᵐ X} {𝒰 : Set (Set X)} {K : ℕ}
@@ -798,7 +799,7 @@ lemma PaintedTowerFamily.measurableSet_base {e : X ≃ᵐ X} {𝒰 : Set (Set X)
 /-- Measurability of `T.tower s`. -/
 lemma PaintedTowerFamily.measurableSet_tower {e : X ≃ᵐ X} {𝒰 : Set (Set X)} {K : ℕ}
     (T : PaintedTowerFamily e 𝒰 K) (s : Fin K) : MeasurableSet (T.tower s) :=
-  MeasurableSet.iUnion fun j ↦ e.symm.measurable.iterate j.1 (T.measurableSet_base s)
+  MeasurableSet.iUnion fun j ↦ e.symm.measurable.iterate j.val (T.measurableSet_base s)
 
 /-- Measurability of `T.covered`. -/
 lemma PaintedTowerFamily.measurableSet_covered {e : X ≃ᵐ X} {𝒰 : Set (Set X)} {K : ℕ}
@@ -830,7 +831,7 @@ def PaintedTowerFamily.empty (e : X ≃ᵐ X) (𝒰 : Set (Set X)) :
 
 @[simp, grind =] lemma PaintedTowerFamily.mem_tower_iff {e : X ≃ᵐ X} {𝒰 : Set (Set X)} {K : ℕ}
     (T : PaintedTowerFamily e 𝒰 K) (s : Fin K) {x : X} :
-    x ∈ T.tower s ↔ ∃ j : Fin (T.height s), (e.symm : X → X)^[j.1] x ∈ T.base s := by
+    x ∈ T.tower s ↔ ∃ j : Fin (T.height s), (e.symm : X → X)^[j.val] x ∈ T.base s := by
   simp [PaintedTowerFamily.tower]
 
 @[simp, grind =] lemma PaintedTowerFamily.mem_covered_iff {e : X ≃ᵐ X} {𝒰 : Set (Set X)} {K : ℕ}
@@ -916,18 +917,18 @@ theorem PaintedTowerFamily.exists_finpartition_entropy_le
           Real.negMulLog (μ.real T.coveredᶜ) := by
   classical
   obtain ⟨ξ₀, hξ₀_meas, hξ₀_ref⟩ := exists_measurable_finpartition_refining h𝒰_fin h𝒰_meas h𝒰_cov
-  choose U₀ hU₀_mem hU₀_sub using fun (A : ξ₀.parts) ↦ hξ₀_ref A.1 (Finset.mem_coe.mpr A.2)
+  choose U₀ hU₀_mem hU₀_sub using fun (A : ξ₀.parts) ↦ hξ₀_ref A.val (Finset.mem_coe.mpr A.property)
   let Ulist : Finset (Set X) := h𝒰_fin.toFinset
   let idxType := Σ (s : Fin K) (_ : T.pieces s), Fin (T.height s)
-  let Rung : idxType → Set X := fun ⟨s, P, j⟩ ↦ (e.symm : X → X)^[j.1] ⁻¹' P.1
+  let Rung : idxType → Set X := fun ⟨s, P, j⟩ ↦ (e.symm : X → X)^[j.val] ⁻¹' P.val
   have hRung_meas : ∀ α : idxType, MeasurableSet (Rung α) := fun ⟨s, P, j⟩ ↦
-    e.symm.measurable.iterate j.1 (T.pieces_meas s P.1 P.2)
+    e.symm.measurable.iterate j.val (T.pieces_meas s P.val P.property)
   have hRung_sub_word : ∀ α : idxType, Rung α ⊆ T.word α.1 α.2.1 α.2.2 := by
     rintro ⟨s, P, j⟩ x hx
     have hP := T.piece_sub s P j hx
     rw [Set.mem_preimage] at hP
-    have hinv : (e : X → X)^[j.1] ((e.symm : X → X)^[j.1] x) = x :=
-      Function.LeftInverse.iterate e.right_inv j.1 x
+    have hinv : (e : X → X)^[j.val] ((e.symm : X → X)^[j.val] x) = x :=
+      Function.LeftInverse.iterate e.right_inv j.val x
     rwa [hinv] at hP
   have hRung_disj : Pairwise (Disjoint on Rung) := by
     rintro ⟨s₁, P₁, j₁⟩ ⟨s₂, P₂, j₂⟩ hne
@@ -935,19 +936,20 @@ theorem PaintedTowerFamily.exists_finpartition_entropy_le
     · subst hs
       by_cases hj : j₁ = j₂
       · subst hj
-        have hPne : P₁.1 ≠ P₂.1 := fun hP ↦ hne (by congr; exact Subtype.ext hP)
+        have hPne : P₁.val ≠ P₂.val := fun hP ↦ hne (by congr; exact Subtype.ext hP)
         exact Set.disjoint_left.mpr fun x hx1 hx2 ↦
-          Set.disjoint_left.mp (T.pieces_disj s₁ P₁.2 P₂.2 hPne) hx1 hx2
+          Set.disjoint_left.mp (T.pieces_disj s₁ P₁.property P₂.property hPne) hx1 hx2
       · refine (T.base_returnFree s₁ hj).mono ?_ ?_
-        · exact fun x hx ↦ Set.mem_iUnion₂.mpr ⟨P₁.1, P₁.2, hx⟩
-        · exact fun x hx ↦ Set.mem_iUnion₂.mpr ⟨P₂.1, P₂.2, hx⟩
+        · exact fun x hx ↦ Set.mem_iUnion₂.mpr ⟨P₁.val, P₁.property, hx⟩
+        · exact fun x hx ↦ Set.mem_iUnion₂.mpr ⟨P₂.val, P₂.property, hx⟩
     · refine (T.towers_disj hs).mono ?_ ?_
-      · exact fun x hx ↦ Set.mem_iUnion.mpr ⟨j₁, Set.mem_iUnion₂.mpr ⟨P₁.1, P₁.2, hx⟩⟩
-      · exact fun x hx ↦ Set.mem_iUnion.mpr ⟨j₂, Set.mem_iUnion₂.mpr ⟨P₂.1, P₂.2, hx⟩⟩
+      · exact fun x hx ↦ Set.mem_iUnion.mpr ⟨j₁, Set.mem_iUnion₂.mpr ⟨P₁.val, P₁.property, hx⟩⟩
+      · exact fun x hx ↦ Set.mem_iUnion.mpr ⟨j₂, Set.mem_iUnion₂.mpr ⟨P₂.val, P₂.property, hx⟩⟩
   have hRung_union : (⋃ α : idxType, Rung α) = T.covered := by
     refine Set.Subset.antisymm ?_ ?_
     · refine Set.iUnion_subset fun ⟨s, P, j⟩ x hx ↦ ?_
-      exact Set.mem_iUnion.mpr ⟨s, Set.mem_iUnion.mpr ⟨j, Set.mem_iUnion₂.mpr ⟨P.1, P.2, hx⟩⟩⟩
+      exact Set.mem_iUnion.mpr ⟨s, Set.mem_iUnion.mpr ⟨j, Set.mem_iUnion₂.mpr ⟨P.val, P.property,
+          hx⟩⟩⟩
     · intro x hx
       obtain ⟨s, hxs⟩ := Set.mem_iUnion.mp hx
       obtain ⟨j, hxj⟩ := Set.mem_iUnion.mp hxs
@@ -955,11 +957,11 @@ theorem PaintedTowerFamily.exists_finpartition_entropy_le
       exact Set.mem_iUnion.mpr ⟨⟨s, ⟨P, hP⟩, j⟩, hxP⟩
   let Cell : Set X → Set X := fun U ↦
     (⋃ (α : idxType) (_ : T.word α.1 α.2.1 α.2.2 = U), Rung α) ∪
-    (⋃ (A : ξ₀.parts) (_ : U₀ A = U), T.coveredᶜ ∩ A.1)
+    (⋃ (A : ξ₀.parts) (_ : U₀ A = U), T.coveredᶜ ∩ A.val)
   have hCell_meas : ∀ U ∈ Ulist, MeasurableSet (Cell U) := fun U _ ↦
     (MeasurableSet.iUnion fun α ↦ MeasurableSet.iUnion fun _ ↦ hRung_meas α).union
       (MeasurableSet.iUnion fun A ↦ MeasurableSet.iUnion fun _ ↦
-        T.measurableSet_covered.compl.inter (hξ₀_meas A.1 A.2))
+        T.measurableSet_covered.compl.inter (hξ₀_meas A.val A.property))
   have hCell_sub : ∀ U ∈ Ulist, Cell U ⊆ U := by
     intro U _ x hx
     rcases hx with hx1 | hx2
@@ -983,7 +985,8 @@ theorem PaintedTowerFamily.exists_finpartition_entropy_le
     · obtain ⟨A₁, rfl, -, hxA₁⟩ := Set.mem_iUnion₂.mp h1C
       obtain ⟨A₂, rfl, -, hxA₂⟩ := Set.mem_iUnion₂.mp h2C
       have hAeq : A₁ = A₂ := Subtype.ext <| by
-        by_contra hAne; exact Set.disjoint_left.mp (ξ₀.disjoint A₁.2 A₂.2 hAne) hxA₁ hxA₂
+        by_contra hAne; exact Set.disjoint_left.mp
+            (ξ₀.disjoint A₁.property A₂.property hAne) hxA₁ hxA₂
       rw [hAeq]
   have hCell_univ : (⋃ U ∈ Ulist, Cell U) = Set.univ := by
     refine Set.eq_univ_of_forall fun x ↦ ?_
@@ -1098,7 +1101,7 @@ theorem PaintedTowerFamily.exists_finpartition_entropy_le
     intro N hNM B hB
     obtain ⟨hb_ne, B₁, B₂, ⟨hB₁, hB₂⟩, rfl⟩ := by
       simpa [Finpartition.parts_inf, Set.bot_eq_empty] using hB
-    obtain ⟨x₀, hx₀₁, hx₀₂⟩ := Set.nonempty_iff_ne_empty.mpr hb_ne
+    obtain ⟨x₀, hx₀₁, hx₀₂⟩ := hb_ne
     obtain ⟨D, hD, hx₀D⟩ := exists_atom_mem_parts' (ξ.dynamicalRefinement e N) x₀
     refine ⟨D, hD, fun y ⟨hy₁, hy₂⟩ ↦ ?_⟩
     have hmem_dyn : ∀ {n : ℕ} {x' y' : X} {D' : Set X},
@@ -1127,36 +1130,36 @@ theorem PaintedTowerFamily.exists_finpartition_entropy_le
     · have hMt : M ≤ t := not_lt.mp htM
       by_cases hcov_t : (e : X → X)^[t] x₀ ∈ T.covered
       · obtain ⟨⟨s, P, j⟩, hxα⟩ := Set.mem_iUnion.mp (hRung_union.symm ▸ hcov_t)
-        have hj_le_t : j.1 ≤ t := le_trans (le_of_lt (j.2.trans (hheight_lt_M s))) hMt
-        have hstep_x₀ : (e : X → X)^[t - j.1] x₀ ∈ P.1 := by
-          have heq : (e : X → X)^[t] x₀ = (e : X → X)^[j.1] ((e : X → X)^[t - j.1] x₀) := by
+        have hj_le_t : j.val ≤ t := le_trans (le_of_lt (j.isLt.trans (hheight_lt_M s))) hMt
+        have hstep_x₀ : (e : X → X)^[t - j.val] x₀ ∈ P.val := by
+          have heq : (e : X → X)^[t] x₀ = (e : X → X)^[j.val] ((e : X → X)^[t - j.val] x₀) := by
             rw [← Function.iterate_add_apply, Nat.add_sub_of_le hj_le_t]
-          have h1 : (e.symm : X → X)^[j.1] ((e : X → X)^[t] x₀) ∈ P.1 := hxα
-          rwa [heq, hlinv.iterate j.1 ((e : X → X)^[t - j.1] x₀)] at h1
-        have hP_ne : P.1 ≠ ⊥ := Set.nonempty_iff_ne_empty.mp ⟨_, hstep_x₀⟩
-        have hP_Ψ : P.1 ∈ Ψ.parts := Finset.mem_erase.mpr ⟨hP_ne, Finset.mem_insert_of_mem
-          (Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨s, Finset.mem_univ s, P.2⟩))⟩
-        have hstep_y : (e : X → X)^[t - j.1] y ∈ P.1 :=
-          (hsame_dynRef hB₁ hx₀₁ hy₁ (by omega : t - j.1 < N) hP_Ψ).mp hstep_x₀
+          have h1 : (e.symm : X → X)^[j.val] ((e : X → X)^[t] x₀) ∈ P.val := hxα
+          rwa [heq, hlinv.iterate j.val ((e : X → X)^[t - j.val] x₀)] at h1
+        have hP_ne : P.val ≠ ⊥ := Set.ne_empty_iff_nonempty.mpr ⟨_, hstep_x₀⟩
+        have hP_Ψ : P.val ∈ Ψ.parts := Finset.mem_erase.mpr ⟨hP_ne, Finset.mem_insert_of_mem
+          (Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨s, Finset.mem_univ s, P.property⟩))⟩
+        have hstep_y : (e : X → X)^[t - j.val] y ∈ P.val :=
+          (hsame_dynRef hB₁ hx₀₁ hy₁ (by omega : t - j.val < N) hP_Ψ).mp hstep_x₀
         have hyα : (e : X → X)^[t] y ∈ Rung ⟨s, P, j⟩ := by
-          change (e.symm : X → X)^[j.1] ((e : X → X)^[t] y) ∈ P.1
-          have heq : (e : X → X)^[t] y = (e : X → X)^[j.1] ((e : X → X)^[t - j.1] y) := by
+          change (e.symm : X → X)^[j.val] ((e : X → X)^[t] y) ∈ P.val
+          have heq : (e : X → X)^[t] y = (e : X → X)^[j.val] ((e : X → X)^[t - j.val] y) := by
             rw [← Function.iterate_add_apply, Nat.add_sub_of_le hj_le_t]
-          rw [heq, hlinv.iterate j.1 ((e : X → X)^[t - j.1] y)]
+          rw [heq, hlinv.iterate j.val ((e : X → X)^[t - j.val] y)]
           exact hstep_y
         let U := T.word s P j
         have hxCell : (e : X → X)^[t] x₀ ∈ Cell U :=
           Or.inl (Set.mem_iUnion₂.mpr ⟨⟨s, P, j⟩, rfl, hxα⟩)
         have hyCell : (e : X → X)^[t] y ∈ Cell U :=
           Or.inl (Set.mem_iUnion₂.mpr ⟨⟨s, P, j⟩, rfl, hyα⟩)
-        have hCell_ne : Cell U ≠ ⊥ := Set.nonempty_iff_ne_empty.mp ⟨_, hxCell⟩
+        have hCell_ne : Cell U ≠ ⊥ := Set.ne_empty_iff_nonempty.mpr ⟨_, hxCell⟩
         have hCell_ξ : Cell U ∈ ξ.parts := Finset.mem_erase.mpr
           ⟨hCell_ne, Finset.mem_image_of_mem Cell (h𝒰_fin.mem_toFinset.mpr (T.word_mem s P j))⟩
         have hC_eq : Cell U = C := by
           by_contra hne; exact Set.disjoint_left.mp (ξ.disjoint hCell_ξ hC hne) hxCell htx₀
         exact hC_eq ▸ hyCell
       · have hZ_mem : (e : X → X)^[t] x₀ ∈ T.coveredᶜ ∩ C := ⟨hcov_t, htx₀⟩
-        have hZ_ne : T.coveredᶜ ∩ C ≠ ⊥ := Set.nonempty_iff_ne_empty.mp ⟨_, hZ_mem⟩
+        have hZ_ne : T.coveredᶜ ∩ C ≠ ⊥ := Set.ne_empty_iff_nonempty.mpr ⟨_, hZ_mem⟩
         have hZ_Ψ : T.coveredᶜ ∩ C ∈ Ψ.parts := Finset.mem_erase.mpr ⟨hZ_ne,
           Finset.mem_insert_of_mem (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hC))⟩
         exact ((hsame_dynRef hB₁ hx₀₁ hy₁ ht hZ_Ψ).mp hZ_mem).2
@@ -1240,20 +1243,20 @@ theorem PaintedTowerFamily.exists_finpartition_entropy_le
     have hmp_symm : MeasurePreserving e.symm μ μ := he_mp.symm e
     have hdisj_rungs :
         ((Finset.univ : Finset (Fin (T.height s))) : Set (Fin (T.height s))).PairwiseDisjoint
-        (fun j : Fin (T.height s) ↦ (e.symm : X → X)^[j.1] ⁻¹' T.base s) :=
+        (fun j : Fin (T.height s) ↦ (e.symm : X → X)^[j.val] ⁻¹' T.base s) :=
       fun _ _ _ _ hne ↦ T.base_returnFree s hne
     have hmeas_rungs : ∀ j ∈ (Finset.univ : Finset (Fin (T.height s))),
-        MeasurableSet ((e.symm : X → X)^[j.1] ⁻¹' T.base s) := fun j _ ↦
-      e.symm.measurable.iterate j.1 (T.measurableSet_base s)
+        MeasurableSet ((e.symm : X → X)^[j.val] ⁻¹' T.base s) := fun j _ ↦
+      e.symm.measurable.iterate j.val (T.measurableSet_base s)
     have hbi := measureReal_biUnion_finset (μ := μ) hdisj_rungs hmeas_rungs
     have heq_u : (⋃ j ∈ (Finset.univ : Finset (Fin (T.height s))),
-        (e.symm : X → X)^[j.1] ⁻¹' T.base s) = T.tower s := by
+        (e.symm : X → X)^[j.val] ⁻¹' T.base s) = T.tower s := by
       ext x; simp [PaintedTowerFamily.tower]
     rw [heq_u] at hbi
-    have hcongr : ∑ j : Fin (T.height s), μ.real ((e.symm : X → X)^[j.1] ⁻¹' T.base s) =
+    have hcongr : ∑ j : Fin (T.height s), μ.real ((e.symm : X → X)^[j.val] ⁻¹' T.base s) =
         ∑ _j : Fin (T.height s), μ.real (T.base s) :=
       Finset.sum_congr rfl fun j _ ↦ by
-        have hpre := (hmp_symm.iterate j.1).measure_preimage
+        have hpre := (hmp_symm.iterate j.val).measure_preimage
           (T.measurableSet_base s).nullMeasurableSet
         simp [Measure.real, hpre]
     rw [hbi, hcongr, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]

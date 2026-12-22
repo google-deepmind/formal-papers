@@ -43,6 +43,11 @@ complex coherent algebras:
 * `AssociationScheme.isRelCoherentConfig_trivialRelRainbow`,
   `AssociationScheme.isRelCoherentConfig_discreteRelRainbow`,
   `AssociationScheme.isRelCoherentConfig_directedThreeCycleRainbow`.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,7 +151,7 @@ lemma mul_relAdjMatrix (F : Type v) [Semiring F] (hC : IsRelCoherentConfig S)
     {s r : Set (X × X)} (hs : s ∈ S) (hr : r ∈ S) :
     let _ : Fintype S := hC.isRelRainbow.finite.fintype
     relAdjMatrix F s * relAdjMatrix F r =
-      ∑ t : S, (relIntersectionNumber s r t.1 : F) • relAdjMatrix F t.1 := by
+      ∑ t : S, (relIntersectionNumber s r t.val : F) • relAdjMatrix F t.val := by
   classical
   let _ : Fintype S := hC.isRelRainbow.finite.fintype
   ext x y
@@ -155,10 +160,10 @@ lemma mul_relAdjMatrix (F : Type v) [Semiring F] (hC : IsRelCoherentConfig S)
   let t₀ : S := ⟨relAt S x y, hC.isRelRainbow.relAt_mem x y⟩
   rw [Finset.sum_eq_single t₀]
   · rw [relAdjMatrix_apply_of_mem (hC.isRelRainbow.mem_relAt x y), mul_one,
-      hC.relInterCount_eq hs hr t₀.2 (hC.isRelRainbow.mem_relAt x y)]
+      hC.relInterCount_eq hs hr t₀.property (hC.isRelRainbow.mem_relAt x y)]
   · intro t _ hne
     rw [relAdjMatrix_apply_of_notMem fun hm ↦
-      hne (Subtype.ext (hC.isRelRainbow.relAt_unique t.2 hm)), mul_zero]
+      hne (Subtype.ext (hC.isRelRainbow.relAt_unique t.property hm)), mul_zero]
   · simp
 
 /-- Coherent algebra over $\mathbb{C}$ associated to a relational coherent configuration. -/
@@ -183,7 +188,7 @@ noncomputable def coherentAlgebra [DecidableEq X] {S : Set (Set (X × X))}
         rintro _ ⟨r, hr, rfl⟩
         rw [hC.mul_relAdjMatrix ℂ hs hr]
         exact Submodule.sum_mem _ fun t _ ↦
-          Submodule.smul_mem _ _ (Submodule.subset_span ⟨t.1, t.2, rfl⟩)
+          Submodule.smul_mem _ _ (Submodule.subset_span ⟨t.val, t.property, rfl⟩)
       add_mem' := fun hM hN ↦ (rainbowAlgebra ℂ hC.isRelRainbow).add_mem hM hN
       zero_mem' := (rainbowAlgebra ℂ hC.isRelRainbow).zero_mem
       algebraMap_mem' := fun r ↦ by
@@ -250,13 +255,13 @@ $X$. -/
 noncomputable def coherentEquiv (X : Type u) [Fintype X] [DecidableEq X] :
     CoherentAlgebra X ≃ {S : Set (Set (X × X)) // IsRelCoherentConfig S} where
   toFun W := ⟨W.toCoherentJordanAlgebra.relSet, W.isRelCoherentConfig_relSet⟩
-  invFun S := S.2.coherentAlgebra
+  invFun S := S.property.coherentAlgebra
   left_inv W := CoherentAlgebra.ext (SetLike.ext fun M ↦ by
     change M ∈ W.isRelCoherentConfig_relSet.coherentAlgebra ↔ M ∈ W
     rw [IsRelCoherentConfig.mem_coherentAlgebra_iff, rainbowAlgebra_relSet,
       CoherentJordanAlgebra.mem_toRainbowAlgebra, CoherentAlgebra.mem_toCoherentJordanAlgebra_iff])
   right_inv S := Subtype.ext (by
-    change S.2.coherentAlgebra.toCoherentJordanAlgebra.relSet = S.1
+    change S.property.coherentAlgebra.toCoherentJordanAlgebra.relSet = S.val
     simp)
 
 /-- Relational coherent closure (Weisfeiler--Leman closure) $\mathrm{WL}(S)$ of a family of

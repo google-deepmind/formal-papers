@@ -57,13 +57,13 @@ Lean axioms, together with its standard consequences and base-case and sharpness
 
 ## Source correspondence
 
-* `\label{sec:l1predual_lindenstrauss}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.lindenstrauss_isL1Predual_tfae`,
   `PaperLib.Analysis.Normed.L1Predual.IsLocallyComplemented.isL1Predual`,
   `PaperLib.Analysis.Normed.L1Predual.isL1Predual_doubleDual_iff`.
-* `\label{thm:lindenstrauss_6_1}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.lindenstrauss_isL1Predual_tfae`.
-* `\label{cor:lindenstrauss_equivalences}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.isL1Predual_iff_hasCompactOperatorExtension`,
   `PaperLib.Analysis.Normed.L1Predual.isL1Predual_iff_hasFiniteDimExtensionProperty`,
   `PaperLib.Analysis.Normed.L1Predual.isL1Predual_iff_hasDoubleDualOperatorExtension`,
@@ -72,7 +72,7 @@ Lean axioms, together with its standard consequences and base-case and sharpness
   `PaperLib.Analysis.Normed.L1Predual.IsLocallyComplemented.isL1Predual`,
   `PaperLib.Analysis.Normed.L1Predual.lp_isL1Predual_top`,
   `PaperLib.Analysis.Normed.L1Predual.piLp_isL1Predual_top`.
-* `\label{prop:lindenstrauss_standard-lean-axioms_witnesses}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.real_hasCompactOperatorExtension`,
   `PaperLib.Analysis.Normed.L1Predual.real_hasFiniteDimExtensionProperty`,
   `PaperLib.Analysis.Normed.L1Predual.real_hasDoubleDualOperatorExtension`,
@@ -98,6 +98,8 @@ Lean axioms, together with its standard consequences and base-case and sharpness
 * P. Harmand, D. Werner, and W. Werner, *M-Ideals in Banach Spaces and Banach Algebras*,
   Lecture Notes in Mathematics **1547**, Springer-Verlag, Berlin (1993),
   DOI: `10.1007/bfb0084355`.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

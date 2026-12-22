@@ -28,6 +28,11 @@ witnesses.
   `EuclideanGeometry.planarCupCapRamsey`, `EuclideanGeometry.planarCupCapRamsey_eq`.
 * `EuclideanGeometry.cupWitness3`, `EuclideanGeometry.capWitness3`,
   `EuclideanGeometry.collinearGenericityWitness3`, `EuclideanGeometry.verticalGenericityWitness2`.
+
+## References
+
+* Gábor Damásdi, Zichao Dong, Manfred Scheucher, Ji Zeng, *Saturation results around the
+  Erdős–Szekeres problem*, arXiv:2312.01223 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -389,18 +394,18 @@ theorem exists_isCupSeq_or_isCapSeq_of_last_eq_first {k l : ℕ} (hk : 2 ≤ k) 
   rcases lt_or_gt_of_ne hsne with hlt | hgt
   · left
     let p' : Fin (k + 1) → EuclideanSpace ℝ (Fin 2) :=
-      fun i ↦ if hi : i.1 < k then p ⟨i.1, hi⟩ else q ⟨1, by omega⟩
+      fun i ↦ if hi : i.val < k then p ⟨i.val, hi⟩ else q ⟨1, by omega⟩
     refine ⟨p', ?_, fun i j hij ↦ ?_, fun i hi ↦ ?_⟩
     · ext z; simp only [Set.mem_range, Set.mem_union, Set.mem_singleton_iff, p']
       refine ⟨fun ⟨i, hi⟩ ↦ by split_ifs at hi <;> [exact Or.inl ⟨_, hi⟩; exact Or.inr hi.symm],
-        fun h ↦ h.elim (fun ⟨i, hi⟩ ↦ ⟨⟨i.1, by omega⟩, by simp [hi]⟩)
+        fun h ↦ h.elim (fun ⟨i, hi⟩ ↦ ⟨⟨i.val, by omega⟩, by simp [hi]⟩)
           (fun h ↦ ⟨⟨k, by omega⟩, by simp [h]⟩)⟩
     · dsimp [p']; split_ifs with hi hj hj
       · exact hp.1 (Fin.mk_lt_mk.mpr hij)
       · exact (hp.1.monotone (Fin.le_iff_val_le_val.mpr (Nat.le_pred_of_lt hi))).trans_lt
           (by rw [heq]; exact hx2)
-      · exfalso; have : i.1 < j.1 := hij; omega
-      · exfalso; have : i.1 < j.1 := hij; omega
+      · exfalso; have : i.val < j.val := hij; omega
+      · exfalso; have : i.val < j.val := hij; omega
     · dsimp [p']
       by_cases hi2 : i + 2 < k
       · rw [dite_eq_left_of_eq_true (eq_true (by omega)),
@@ -417,17 +422,17 @@ theorem exists_isCupSeq_or_isCapSeq_of_last_eq_first {k l : ℕ} (hk : 2 ≤ k) 
         rw [h1, h2]; exact hlt
   · right
     let q' : Fin (l + 1) → EuclideanSpace ℝ (Fin 2) :=
-      fun i ↦ if hi : i.1 = 0 then p ⟨k - 2, by omega⟩ else q ⟨i.1 - 1, by omega⟩
+      fun i ↦ if hi : i.val = 0 then p ⟨k - 2, by omega⟩ else q ⟨i.val - 1, by omega⟩
     refine ⟨q', ?_, fun i j hij ↦ ?_, fun i hi ↦ ?_⟩
     · ext z; simp only [Set.mem_range, Set.mem_union, Set.mem_singleton_iff, q']
       refine ⟨fun ⟨i, hi⟩ ↦ by split_ifs at hi <;> [exact Or.inl hi.symm; exact Or.inr ⟨_, hi⟩],
         fun h ↦ h.elim (fun h ↦ ⟨0, by simp [h]⟩)
-          (fun ⟨i, hi⟩ ↦ ⟨⟨i.1 + 1, by omega⟩, by simp [hi]⟩)⟩
+          (fun ⟨i, hi⟩ ↦ ⟨⟨i.val + 1, by omega⟩, by simp [hi]⟩)⟩
     · dsimp [q']; split_ifs with hi hj hj
-      · exfalso; have : i.1 < j.1 := hij; omega
+      · exfalso; have : i.val < j.val := hij; omega
       · exact hx1.trans_le (hq.1.monotone (Fin.le_iff_val_le_val.mpr (Nat.zero_le _)))
-      · exfalso; have : i.1 < j.1 := hij; omega
-      · exact hq.1 (Fin.mk_lt_mk.mpr (by have : i.1 < j.1 := hij; omega))
+      · exfalso; have : i.val < j.val := hij; omega
+      · exact hq.1 (Fin.mk_lt_mk.mpr (by have : i.val < j.val := hij; omega))
     · dsimp [q']
       by_cases hi0 : i = 0
       · subst hi0; simp [hgt]
@@ -640,21 +645,21 @@ theorem isPlanarGeneric_and_isCupCapFree_union_of_separated
     have hp0_mem : p ⟨0, by omega⟩ ∈ A ∨ p ⟨0, by omega⟩ ∈ B := by
       simpa using hpAB (Set.mem_range_self _)
     rcases hp0_mem with hp0A | hp0B
-    · have hp_rest : ∀ i : Fin (k - 1), p ⟨i.1, by omega⟩ ∈ A := by
+    · have hp_rest : ∀ i : Fin (k - 1), p ⟨i.val, by omega⟩ ∈ A := by
         intro i
-        have hi_mem : p ⟨i.1, by omega⟩ ∈ A ∨ p ⟨i.1, by omega⟩ ∈ B := by
+        have hi_mem : p ⟨i.val, by omega⟩ ∈ A ∨ p ⟨i.val, by omega⟩ ∈ B := by
           simpa using hpAB (Set.mem_range_self _)
         rcases hi_mem with h | hB0
         · exact h
         · exfalso
-          have hilk : (⟨i.1, by omega⟩ : Fin k) < ⟨k - 1, by omega⟩ :=
-            Fin.mk_lt_mk.mpr (by have := i.2; omega)
-          have h0i : (⟨0, by omega⟩ : Fin k) < ⟨i.1, by omega⟩ := by
+          have hilk : (⟨i.val, by omega⟩ : Fin k) < ⟨k - 1, by omega⟩ :=
+            Fin.mk_lt_mk.mpr (by have := i.isLt; omega)
+          have h0i : (⟨0, by omega⟩ : Fin k) < ⟨i.val, by omega⟩ := by
             by_contra hle
-            have hi0 : i.1 = 0 := by
-              have : ¬ (0 : ℕ) < i.1 := by simpa [Fin.lt_def] using hle
+            have hi0 : i.val = 0 := by
+              have : ¬ (0 : ℕ) < i.val := by simpa [Fin.lt_def] using hle
               omega
-            have heq0 : p ⟨i.1, by omega⟩ = p ⟨0, by omega⟩ := by simp [hi0]
+            have heq0 : p ⟨i.val, by omega⟩ = p ⟨0, by omega⟩ := by simp [hi0]
             rw [heq0] at hB0; exact (hsepX _ hp0A _ hB0).ne rfl
           have hb₂_mem : p ⟨k - 1, by omega⟩ ∈ B := by
             have hb₂AB : p ⟨k - 1, by omega⟩ ∈ A ∨ p ⟨k - 1, by omega⟩ ∈ B := by
@@ -663,7 +668,7 @@ theorem isPlanarGeneric_and_isCupCapFree_union_of_separated
             · exfalso; exact (hsepX _ hb₂A _ hB0).not_gt (hp.1 hilk)
             · exact hb₂B
           have habove := hp.strictAboveLine_left h0i hilk
-          have hbelow := hA_below (p ⟨i.1, by omega⟩) hB0 (p ⟨k - 1, by omega⟩) hb₂_mem
+          have hbelow := hA_below (p ⟨i.val, by omega⟩) hB0 (p ⟨k - 1, by omega⟩) hb₂_mem
             (hp.injective.ne hilk.ne) (p ⟨0, by omega⟩) hp0A
           exact habove.2.not_gt hbelow.2
       apply hA_free.1
@@ -676,7 +681,7 @@ theorem isPlanarGeneric_and_isCupCapFree_union_of_separated
         rcases hi_mem with hA0 | hB0
         · exfalso
           exact (hsepX (p i) hA0 (p ⟨0, by omega⟩) hp0B).not_ge
-            (hp.1.monotone (Fin.le_iff_val_le_val.mpr (Nat.zero_le i.1)))
+            (hp.1.monotone (Fin.le_iff_val_le_val.mpr (Nat.zero_le i.val)))
         · exact hB0
       exact hB_free.1 (hasCup_iff_exists_isCupSeq.mpr ⟨p, hpB, hp⟩)
   · intro hcap
@@ -690,21 +695,21 @@ theorem isPlanarGeneric_and_isCupCapFree_union_of_separated
         rcases hi_mem with hA0 | hB0
         · exact hA0
         · exfalso
-          have hle : i ≤ ⟨l - 1, by omega⟩ := Fin.le_iff_val_le_val.mpr (Nat.le_pred_of_lt i.2)
+          have hle : i ≤ ⟨l - 1, by omega⟩ := Fin.le_iff_val_le_val.mpr (Nat.le_pred_of_lt i.isLt)
           exact (hsepX (q ⟨l - 1, by omega⟩) hq_last_A (q i) hB0).not_ge (hq.1.monotone hle)
       exact hA_free.2 (hasCap_iff_exists_isCapSeq.mpr ⟨q, hqA, hq⟩)
-    · have hq_rest : ∀ i : Fin (l - 1), q ⟨i.1 + 1, by omega⟩ ∈ B := by
+    · have hq_rest : ∀ i : Fin (l - 1), q ⟨i.val + 1, by omega⟩ ∈ B := by
         intro i
-        have hi_mem : q ⟨i.1 + 1, by omega⟩ ∈ A ∨ q ⟨i.1 + 1, by omega⟩ ∈ B := by
+        have hi_mem : q ⟨i.val + 1, by omega⟩ ∈ A ∨ q ⟨i.val + 1, by omega⟩ ∈ B := by
           simpa using hqAB (Set.mem_range_self _)
         rcases hi_mem with hA0 | hB0
         · exfalso
-          have h0lt : (⟨0, by omega⟩ : Fin l) < ⟨i.1 + 1, by omega⟩ := Fin.mk_lt_mk.mpr (by omega)
-          have hlt_last : (⟨i.1 + 1, by omega⟩ : Fin l) < ⟨l - 1, by omega⟩ := by
+          have h0lt : (⟨0, by omega⟩ : Fin l) < ⟨i.val + 1, by omega⟩ := Fin.mk_lt_mk.mpr (by omega)
+          have hlt_last : (⟨i.val + 1, by omega⟩ : Fin l) < ⟨l - 1, by omega⟩ := by
             by_contra hle
-            have hge : l - 1 ≤ i.1 + 1 := by simpa [Fin.lt_def] using hle
-            have heq : (⟨i.1 + 1, by omega⟩ : Fin l) = ⟨l - 1, by omega⟩ :=
-              Fin.ext (by have hi2 := i.2; dsimp at *; omega)
+            have hge : l - 1 ≤ i.val + 1 := by simpa [Fin.lt_def] using hle
+            have heq : (⟨i.val + 1, by omega⟩ : Fin l) = ⟨l - 1, by omega⟩ :=
+              Fin.ext (by have hi2 := i.isLt; dsimp at *; omega)
             rw [heq] at hA0; exact (hsepX _ hA0 _ hq_last_B).ne rfl
           have ha₁_mem : q ⟨0, by omega⟩ ∈ A := by
             have ha₁AB : q ⟨0, by omega⟩ ∈ A ∨ q ⟨0, by omega⟩ ∈ B := by
@@ -713,17 +718,17 @@ theorem isPlanarGeneric_and_isCupCapFree_union_of_separated
             · exact ha₁A
             · exfalso; exact (hsepX _ hA0 _ ha₁B).not_gt (hq.1 h0lt)
           have hbelow := hq.strictBelowLine_right h0lt hlt_last
-          have habove := hB_above (q ⟨0, by omega⟩) ha₁_mem (q ⟨i.1 + 1, by omega⟩) hA0
+          have habove := hB_above (q ⟨0, by omega⟩) ha₁_mem (q ⟨i.val + 1, by omega⟩) hA0
             (hq.injective.ne h0lt.ne) (q ⟨l - 1, by omega⟩) hq_last_B
           exact habove.2.not_gt hbelow.2
         · exact hB0
       apply hB_free.2
       let ι : Fin (l - 1) ↪o Fin l :=
-        { toFun := fun i ↦ ⟨i.1 + 1, by omega⟩
+        { toFun := fun i ↦ ⟨i.val + 1, by omega⟩
           inj' := fun a b hab ↦ Fin.ext (by
-            have hval : a.1 + 1 = b.1 + 1 := congrArg Fin.val hab; omega)
+            have hval : a.val + 1 = b.val + 1 := congrArg Fin.val hab; omega)
           map_rel_iff' := fun {a b} ↦ by
-            change a.1 + 1 ≤ b.1 + 1 ↔ a.1 ≤ b.1
+            change a.val + 1 ≤ b.val + 1 ↔ a.val ≤ b.val
             omega }
       refine hasCap_iff_exists_isCapSeq.mpr ⟨q ∘ ι, ?_, hq.comp_orderEmbedding ι⟩
       rintro _ ⟨i, rfl⟩; exact hq_rest i

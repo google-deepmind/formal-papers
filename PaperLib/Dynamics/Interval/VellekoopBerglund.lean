@@ -42,6 +42,11 @@ positive hitting times in `Dynamics.IsTopologicallyTransitive` and Birkhoff equi
   `Dynamics.not_isTopologicallyTransitive_id_unitIcc`,
   `Dynamics.not_isMetricDevaneyChaotic_id_unitIcc`,
   `Dynamics.exists_noninterval_transitive_not_chaotic`: positive and sharpness witnesses.
+
+## References
+
+* Rezki Chemlal, *A note on combining chaotic dynamical systems using the fuzzy logic XOR
+  operator*, arXiv:2101.00053 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,7 +162,7 @@ private lemma exists_between_dist_lt {I : Set ℝ} (hI : I.OrdConnected) {x y : 
   have ht_le_eps : t ≤ ε / (2 * |(y : ℝ) - (x : ℝ)|) := min_le_right _ _
   let zr : ℝ := (1 - t) * (x : ℝ) + t * (y : ℝ)
   have hzr_mem : zr ∈ I := by
-    refine mem_uIcc_of_ordConnected hI x.2 y.2 ?_
+    refine mem_uIcc_of_ordConnected hI x.property y.property ?_
     rcases le_total (x : ℝ) (y : ℝ) with hle | hge
     · rw [uIcc_of_le hle]; exact ⟨by nlinarith, by nlinarith⟩
     · rw [uIcc_of_ge hge]; exact ⟨by nlinarith, by nlinarith⟩
@@ -200,12 +205,14 @@ private lemma exists_mem_uIcc_eq_of_le_of_le {I : Set ℝ} (hI : I.OrdConnected)
   · obtain ⟨w, hw, hgw⟩ := this v u hc.symm (not_le.mp huv).le
     exact ⟨w, uIcc_comm (v : ℝ) (u : ℝ) ▸ hw, hgw⟩
   let clamp : ℝ → ↥I := fun r ↦
-    ⟨max (u : ℝ) (min r (v : ℝ)), hI.out u.2 v.2 ⟨le_max_left _ _, max_le huv (min_le_right _ _)⟩⟩
+    ⟨max (u : ℝ) (min r (v : ℝ)), hI.out u.property v.property ⟨le_max_left _ _, max_le huv
+        (min_le_right _ _)⟩⟩
   have hclamp_cont : Continuous clamp :=
     Continuous.subtype_mk (continuous_const.max (continuous_id.min continuous_const)) _
   let G : ℝ → ℝ := g ∘ clamp
   have hG_cont : Continuous G := hg.comp hclamp_cont
-  have hG_eq : ∀ (r : ℝ) (hr : r ∈ Icc (u : ℝ) (v : ℝ)), G r = g ⟨r, hI.out u.2 v.2 hr⟩ :=
+  have hG_eq : ∀ (r : ℝ) (hr : r ∈ Icc (u : ℝ) (v : ℝ)), G r =
+      g ⟨r, hI.out u.property v.property hr⟩ :=
     fun r hr ↦ congrArg g (Subtype.ext (by dsimp [clamp]; rw [min_eq_left hr.2, max_eq_right hr.1]))
   have hGu : G u = g u := hG_eq (u : ℝ) ⟨le_rfl, huv⟩
   have hGv : G v = g v := hG_eq (v : ℝ) ⟨huv, le_rfl⟩
@@ -214,7 +221,7 @@ private lemma exists_mem_uIcc_eq_of_le_of_le {I : Set ℝ} (hI : I.OrdConnected)
     · exact intermediate_value_Icc huv hG_cont.continuousOn ⟨hGu ▸ h1, hGv ▸ h2⟩
     · exact intermediate_value_Icc' huv hG_cont.continuousOn ⟨hGv ▸ h1, hGu ▸ h2⟩
   obtain ⟨w, hw, hGw⟩ := hex
-  exact ⟨⟨w, hI.out u.2 v.2 hw⟩, uIcc_of_le huv ▸ hw, (hG_eq w hw).symm.trans hGw⟩
+  exact ⟨⟨w, hI.out u.property v.property hw⟩, uIcc_of_le huv ▸ hw, (hG_eq w hw).symm.trans hGw⟩
 
 private lemma ordConnected_coe_image {I : Set ℝ} (hI : I.OrdConnected) {g : ↥I → ↥I}
     (hg : Continuous g) {S : Set ↥I} (hS : (Subtype.val '' S).OrdConnected) :
@@ -225,7 +232,7 @@ private lemma ordConnected_coe_image {I : Set ℝ} (hI : I.OrdConnected) {g : �
   have hc : ((g u : ℝ) ≤ z ∧ z ≤ (g v : ℝ)) ∨ ((g v : ℝ) ≤ z ∧ z ≤ (g u : ℝ)) :=
     Or.inl ⟨hz.1, hz.2⟩
   obtain ⟨w, hw_uIcc, hgw⟩ := exists_mem_uIcc_eq_of_le_of_le hI
-    (continuous_subtype_val.comp hg) u v hc
+    (continuous_subtypeVal.comp hg) u v hc
   have hw_S : w ∈ S := by
     have hw_im : (w : ℝ) ∈ Subtype.val '' S :=
       mem_uIcc_of_ordConnected hS ⟨u, hu, rfl⟩ ⟨v, hv, rfl⟩ hw_uIcc
@@ -299,7 +306,7 @@ private lemma exists_mem_interior_isFixedPt_of_isTopologicallyTransitive
         intro u v hu hv hgu hgv
         let diff : ↥I → ℝ := fun z ↦ (g z : ℝ) - (z : ℝ)
         have hdiff_cont : Continuous diff :=
-          (continuous_subtype_val.comp hg).sub continuous_subtype_val
+          (continuous_subtypeVal.comp hg).sub continuous_subtypeVal
         obtain ⟨w, hw_uIcc, hgw⟩ := exists_mem_uIcc_eq_of_le_of_le hI hdiff_cont u v (c := 0)
           (Or.inl ⟨by dsimp [diff]; linarith, by dsimp [diff]; linarith⟩)
         have hw_int : w ∈ Iint := by
@@ -323,7 +330,7 @@ private lemma exists_mem_interior_isFixedPt_of_isTopologicallyTransitive
         · exact hx_lt
     let c : ↥I := ⟨(x₁ + x₂) / 2, hmid⟩
     have hc_int : c ∈ Iint := hmid_int
-    have hg_cont : Continuous (fun z : ↥I ↦ (g z : ℝ)) := continuous_subtype_val.comp hg
+    have hg_cont : Continuous (fun z : ↥I ↦ (g z : ℝ)) := continuous_subtypeVal.comp hg
     rcases hsign with hpos | hneg
     · have hle_all : ∀ x : ↥I, (c : ℝ) ≤ (x : ℝ) → (c : ℝ) ≤ (g x : ℝ) := fun x hcx ↦ by
         by_cases hx_int : x ∈ Iint
@@ -339,8 +346,8 @@ private lemma exists_mem_interior_isFixedPt_of_isTopologicallyTransitive
           have hz_int : z ∈ Iint := ⟨⟨hc_int.1.choose, hc_int.1.choose_spec.trans hcz⟩, ⟨x, hzx⟩⟩
           linarith [(abs_lt.mp (hball z hz_dist)).2, hpos z hz_int]
       obtain ⟨n, _, ⟨x, hxU, rfl⟩, hyV⟩ := htrans {x : ↥I | (c : ℝ) < (x : ℝ)}
-        {x : ↥I | (x : ℝ) < (c : ℝ)} (isOpen_Ioi.preimage continuous_subtype_val) hc_int.2
-        (isOpen_Iio.preimage continuous_subtype_val) hc_int.1
+        {x : ↥I | (x : ℝ) < (c : ℝ)} (isOpen_Ioi.preimage continuous_subtypeVal) hc_int.2
+        (isOpen_Iio.preimage continuous_subtypeVal) hc_int.1
       have hinv : ∀ m : ℕ, (c : ℝ) ≤ (g^[m] x : ℝ) := fun m ↦ by
         induction m with
         | zero => exact hxU.le
@@ -361,8 +368,8 @@ private lemma exists_mem_interior_isFixedPt_of_isTopologicallyTransitive
             ⟨⟨x, hxz⟩, ⟨hc_int.2.choose, hzc.trans hc_int.2.choose_spec⟩⟩
           linarith [(abs_lt.mp (hball z hz_dist)).1, hneg z hz_int]
       obtain ⟨n, _, ⟨x, hxU, rfl⟩, hyV⟩ := htrans {x : ↥I | (x : ℝ) < (c : ℝ)}
-        {x : ↥I | (c : ℝ) < (x : ℝ)} (isOpen_Iio.preimage continuous_subtype_val) hc_int.1
-        (isOpen_Ioi.preimage continuous_subtype_val) hc_int.2
+        {x : ↥I | (c : ℝ) < (x : ℝ)} (isOpen_Iio.preimage continuous_subtypeVal) hc_int.1
+        (isOpen_Ioi.preimage continuous_subtypeVal) hc_int.2
       have hinv : ∀ m : ℕ, (g^[m] x : ℝ) ≤ (c : ℝ) := fun m ↦ by
         induction m with
         | zero => exact hxU.le
@@ -392,7 +399,7 @@ private lemma case1_contradiction_of_hit_fixedPt
     intro m hm y hy
     have hm1 : 1 ≤ m := hk1.trans hm
     have hdiff_cont : Continuous (fun z : ↥I ↦ (g^[m] z : ℝ) - (z : ℝ)) :=
-      (continuous_subtype_val.comp (hg.iterate m)).sub continuous_subtype_val
+      (continuous_subtypeVal.comp (hg.iterate m)).sub continuous_subtypeVal
     have hneq : ∀ z : ↥I, (z : ℝ) ∈ Ioo a b → (g^[m] z : ℝ) ≠ (z : ℝ) := fun z hz heq ↦
       hno z hz m hm1 (Subtype.ext heq)
     constructor <;> intro hxp
@@ -433,7 +440,7 @@ private lemma case1_contradiction_of_hit_fixedPt
     have hF_sub_Bc : F ⊆ Bᶜ := fun z hzF hzB ↦
       (hr_sub ((Metric.mem_closedBall.mp hzB).trans_lt (half_lt_self hr_pos))).2 hzF
     let W : Set ↥I := {y : ↥I | (y : ℝ) ∈ Ioo a b} ∩ ⋂ m ∈ Finset.range k, (g^[m]) ⁻¹' Bᶜ
-    have hW_open : IsOpen W := (isOpen_Ioo.preimage continuous_subtype_val).inter
+    have hW_open : IsOpen W := (isOpen_Ioo.preimage continuous_subtypeVal).inter
       (isOpen_biInter_finset fun m _ ↦ Metric.isClosed_closedBall.isOpen_compl.preimage
         (hg.iterate m))
     have hx₁_W : x₁ ∈ W := ⟨hx₁_mem, Set.mem_iInter₂.mpr fun m hm ↦
@@ -446,16 +453,16 @@ private lemma case1_contradiction_of_hit_fixedPt
     · exact hL_disj n (Nat.le_of_not_lt hn_lt) y hyW.1 (hV_sub_L hyV)
   rcases hside with ⟨hlt_p, u, hu⟩ | ⟨hp_lt, v, hv⟩
   · have huIcc_sub : Ioo (u : ℝ) a ⊆ I :=
-      fun r hr ↦ hI.out u.2 (hsub (left_mem_Icc.mpr hab.le)) ⟨hr.1.le, hr.2.le⟩
-    refine hsub_side {y : ↥I | (y : ℝ) ∈ Ioo (u : ℝ) a} (isOpen_Ioo.preimage continuous_subtype_val)
+      fun r hr ↦ hI.out u.property (hsub (left_mem_Icc.mpr hab.le)) ⟨hr.1.le, hr.2.le⟩
+    refine hsub_side {y : ↥I | (y : ℝ) ∈ Ioo (u : ℝ) a} (isOpen_Ioo.preimage continuous_subtypeVal)
       ((Set.Ioo_infinite hu).preimage
         (by rw [Subtype.range_coe_subtype, Set.ofPred_mem_eq]; exact huIcc_sub))
       fun m hm y hy hyL ↦ ?_
     have hgt := (hsign m hm y hy).1 (hlt_p x₁ hx₁_mem)
     linarith [hy.1, hyL.2]
   · have hvIcc_sub : Ioo b (v : ℝ) ⊆ I :=
-      fun r hr ↦ hI.out (hsub (right_mem_Icc.mpr hab.le)) v.2 ⟨hr.1.le, hr.2.le⟩
-    refine hsub_side {y : ↥I | (y : ℝ) ∈ Ioo b (v : ℝ)} (isOpen_Ioo.preimage continuous_subtype_val)
+      fun r hr ↦ hI.out (hsub (right_mem_Icc.mpr hab.le)) v.property ⟨hr.1.le, hr.2.le⟩
+    refine hsub_side {y : ↥I | (y : ℝ) ∈ Ioo b (v : ℝ)} (isOpen_Ioo.preimage continuous_subtypeVal)
       ((Set.Ioo_infinite hv).preimage
         (by rw [Subtype.range_coe_subtype, Set.ofPred_mem_eq]; exact hvIcc_sub))
       fun m hm y hy hyL ↦ ?_
@@ -505,7 +512,7 @@ private lemma finite_compl_of_finite_iUnion_ordConnected_dense {I : Set ℝ} {m 
     · rw [Metric.mem_closure_iff]
       intro ε hε
       obtain ⟨y, hyM, hyd⟩ := Metric.mem_closure_iff.mp hj ε hε
-      exact ⟨y.1, ⟨y, hyM, rfl⟩, by simpa [Subtype.dist_eq, Real.dist_eq] using hyd⟩
+      exact ⟨y.val, ⟨y, hyM, rfl⟩, by simpa [Subtype.dist_eq, Real.dist_eq] using hyd⟩
     · obtain ⟨y, hyM, hy_eq⟩ := him
       exact Subtype.ext hy_eq ▸ hyM
   have hfin_rhs : (⋃ j : Fin m, (closure (Subtype.val '' M j) \ Subtype.val '' M j)).Finite :=
@@ -746,7 +753,7 @@ private lemma exists_two_side_components_of_finite_compl
     refine Set.ordConnected_iff.mpr fun _ hx _ hy _ _ hz ↦ ?_
     obtain ⟨x, hxD, rfl⟩ := hx
     obtain ⟨y, hyD, rfl⟩ := hy
-    refine ⟨⟨_, hI.out x.2 y.2 hz⟩, ⟨fun hi ↦ lt_of_lt_of_le (hxD.1 hi) hz.1,
+    refine ⟨⟨_, hI.out x.property y.property hz⟩, ⟨fun hi ↦ lt_of_lt_of_le (hxD.1 hi) hz.1,
       fun hi ↦ lt_of_le_of_lt hz.2 (hyD.2 hi)⟩, rfl⟩
   have hD_disj : Pairwise (fun i j : Fin (k + 1) ↦ Disjoint (D i) (D j)) := by
     intro i j hij
@@ -787,7 +794,7 @@ private lemma exists_two_side_components_of_finite_compl
     let v := s ⟨i.val, hik⟩
     have huv : (u : ℝ) < (v : ℝ) := s.strictMono (Fin.mk_lt_mk.mpr (by omega))
     let mr : ℝ := ((u : ℝ) + (v : ℝ)) / 2
-    exact ⟨⟨mr, hI.out u.2 v.2 ⟨by dsimp [mr]; linarith, by dsimp [mr]; linarith⟩⟩,
+    exact ⟨⟨mr, hI.out u.property v.property ⟨by dsimp [mr]; linarith, by dsimp [mr]; linarith⟩⟩,
       fun _ ↦ show (u : ℝ) < mr by dsimp [mr]; linarith,
       fun _ ↦ show mr < (v : ℝ) by dsimp [mr]; linarith⟩
   let idx : Finset (Fin (k + 1)) := Finset.univ.filter (fun i ↦ (D i).Nonempty)
@@ -813,7 +820,7 @@ private lemma exists_two_side_components_of_finite_compl
   obtain ⟨m₀, hm₀⟩ := (hs_range.symm ▸ hp_notU : p ∈ Set.range s)
   obtain ⟨u₀, hu₀⟩ := hp_left
   obtain ⟨xL, hxL_lt, hxL_U⟩ :=
-    hU_dense.inter_open_nonempty _ (isOpen_Iio.preimage continuous_subtype_val) ⟨u₀, hu₀⟩
+    hU_dense.inter_open_nonempty _ (isOpen_Iio.preimage continuous_subtypeVal) ⟨u₀, hu₀⟩
   obtain ⟨iL, hxL_D⟩ := mem_iUnion.mp (hD_union.symm ▸ hxL_U)
   have hiL_mem : iL ∈ idx := Finset.mem_filter.mpr ⟨Finset.mem_univ iL, ⟨xL, hxL_D⟩⟩
   have hiL_le : iL.val ≤ m₀.val := by
@@ -823,7 +830,7 @@ private lemma exists_two_side_components_of_finite_compl
     exact not_lt_of_gt hxL_lt ((hm₀ ▸ s.monotone hle_m0).trans_lt (hxL_D.1 hiL0))
   obtain ⟨v₀, hv₀⟩ := hp_right
   obtain ⟨xR, hxR_gt, hxR_U⟩ :=
-    hU_dense.inter_open_nonempty _ (isOpen_Ioi.preimage continuous_subtype_val) ⟨v₀, hv₀⟩
+    hU_dense.inter_open_nonempty _ (isOpen_Ioi.preimage continuous_subtypeVal) ⟨v₀, hv₀⟩
   obtain ⟨iR, hxR_D⟩ := mem_iUnion.mp (hD_union.symm ▸ hxR_U)
   have hiR_mem : iR ∈ idx := Finset.mem_filter.mpr ⟨Finset.mem_univ iR, ⟨xR, hxR_D⟩⟩
   have hiR_ge : m₀.val + 1 ≤ iR.val := by
@@ -1016,7 +1023,7 @@ private lemma contradiction_of_invariant_half
       (f^[2 * k + 1] x : ℝ) ∈ H → (f^[2 * k + 1] x : ℝ) = (p : ℝ))
     (hinterior_in_U : ∀ q : ↥H,
       (∃ u : ↥H, (u : ℝ) < (q : ℝ)) → (∃ v : ↥H, (q : ℝ) < (v : ℝ)) →
-      (⟨(q : ℝ), hH_sub q.2⟩ : ↥I) ∈ U)
+      (⟨(q : ℝ), hH_sub q.property⟩ : ↥I) ∈ U)
     (hq_ne_p : ∀ q : ↥H,
       (∃ u : ↥H, (u : ℝ) < (q : ℝ)) → (∃ v : ↥H, (q : ℝ) < (v : ℝ)) → (q : ℝ) ≠ (p : ℝ))
     {a₀ a b b₀ : ℝ} (ha₀a : a₀ < a) (hab : a < b) (hbb₀ : b < b₀)
@@ -1025,11 +1032,11 @@ private lemma contradiction_of_invariant_half
     (hU_eq : ∀ q ∈ U, ∃ n : ℕ, ∃ y : ↥I, (y : ℝ) ∈ Ioo a b ∧ f^[n] y = q) :
     False := by
   classical
-  let ι : ↥H → ↥I := fun x ↦ ⟨(x : ℝ), hH_sub x.2⟩
-  have hι_cont : Continuous ι := Continuous.subtype_mk continuous_subtype_val _
-  let g : ↥H → ↥H := fun x ↦ ⟨(f^[2] (ι x) : ℝ), hf2_maps (ι x) x.2⟩
+  let ι : ↥H → ↥I := fun x ↦ ⟨(x : ℝ), hH_sub x.property⟩
+  have hι_cont : Continuous ι := Continuous.subtype_mk continuous_subtypeVal _
+  let g : ↥H → ↥H := fun x ↦ ⟨(f^[2] (ι x) : ℝ), hf2_maps (ι x) x.property⟩
   have hg : Continuous g :=
-    Continuous.subtype_mk (continuous_subtype_val.comp ((hf.iterate 2).comp hι_cont)) _
+    Continuous.subtype_mk (continuous_subtypeVal.comp ((hf.iterate 2).comp hι_cont)) _
   have hg_iter : ∀ k : ℕ, ∀ x : ↥H, (g^[k] x : ℝ) = (f^[2 * k] (ι x) : ℝ) := fun k x ↦ by
     induction k with
     | zero => rfl
@@ -1057,8 +1064,8 @@ private lemma contradiction_of_invariant_half
     let S : Set ↥I := {z : ↥I | (z : ℝ) ∈ H ∧ (z : ℝ) ≠ (p : ℝ)}
     obtain ⟨n, _, ⟨z, hzO₁, rfl⟩, hzO₂⟩ := htrans (Metric.ball (ι y₁) ε₁ ∩ S)
       (Metric.ball (ι y₂) ε₂ ∩ S) (Metric.isOpen_ball.inter hH_int_open)
-      ⟨ι y₁, Metric.mem_ball_self hε₁, y₁.2, hy₁_ne⟩
-      (Metric.isOpen_ball.inter hH_int_open) ⟨ι y₂, Metric.mem_ball_self hε₂, y₂.2, hy₂_ne⟩
+      ⟨ι y₁, Metric.mem_ball_self hε₁, y₁.property, hy₁_ne⟩
+      (Metric.isOpen_ball.inter hH_int_open) ⟨ι y₂, Metric.mem_ball_self hε₂, y₂.property, hy₂_ne⟩
     rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
     · rw [show k + k = 2 * k by omega] at hzO₂
       let z' : ↥H := ⟨(z : ℝ), hzO₁.2.1⟩
@@ -1097,7 +1104,7 @@ private lemma contradiction_of_invariant_half
     exact case1_contradiction_of_hit_fixedPt hH_ord hH_nt hg hg_trans hq_fix hab hsub_ab hno_g
       hside_g ⟨k, by omega, x₁H, hx₁_mem, hgk_hit⟩
   · have hodd_eq : (f^[2 * k + 1] x₁ : ℝ) = (q : ℝ) := congrArg Subtype.val hx₁_hit
-    exact hq_ne_p q hq_left hq_right (hodd_eq ▸ hf_odd x₁ hx₁H_mem k (hodd_eq ▸ q.2))
+    exact hq_ne_p q hq_left hq_right (hodd_eq ▸ hf_odd x₁ hx₁H_mem k (hodd_eq ▸ q.property))
 
 /-- **Vellekoop--Berglund theorem (periodic-point density)**: every continuous, topologically
 transitive self-map $f : I \to I$ on a nondegenerate real interval $I \subseteq \mathbb{R}$ has
@@ -1137,14 +1144,14 @@ theorem dense_periodicPts_of_isTopologicallyTransitive_interval
     by_contra! hboth
     exact hp_not_Ioo₀ ⟨hboth.1, hboth.2⟩
   let J : Set ↥I := {y : ↥I | (y : ℝ) ∈ Ioo a b}
-  have hJ_open : IsOpen J := isOpen_Ioo.preimage continuous_subtype_val
+  have hJ_open : IsOpen J := isOpen_Ioo.preimage continuous_subtypeVal
   have hJ_ne : J.Nonempty := ⟨⟨(a + b) / 2, hsub ⟨by linarith, by linarith⟩⟩,
     ⟨by dsimp; linarith, by dsimp; linarith⟩⟩
   have hJ_ord : (Subtype.val '' J).OrdConnected := by
     refine Set.ordConnected_iff.mpr fun _ hx _ hy _ _ hz ↦ ?_
     obtain ⟨x, hxJ, rfl⟩ := hx
     obtain ⟨y, hyJ, rfl⟩ := hy
-    exact ⟨⟨_, hI.out x.2 y.2 hz⟩,
+    exact ⟨⟨_, hI.out x.property y.property hz⟩,
       ⟨lt_of_lt_of_le hxJ.1 hz.1, lt_of_le_of_lt hz.2 hyJ.2⟩, rfl⟩
   by_cases hk : ∃ k ≥ 1, ∃ x₁ : ↥I, (x₁ : ℝ) ∈ Ioo a b ∧ f^[k] x₁ = p
   · have hside : ((∀ y : ↥I, (y : ℝ) ∈ Ioo a b → (y : ℝ) < (p : ℝ)) ∧ ∃ u : ↥I, (u : ℝ) < a) ∨
@@ -1210,7 +1217,7 @@ theorem dense_periodicPts_of_isTopologicallyTransitive_interval
             exact ⟨z, Subtype.ext hxp ▸ Metric.mem_ball.mpr hzp, (hgt hu).2⟩
           · exact ⟨x, Metric.mem_ball_self hε, hxp⟩
         obtain ⟨y, ⟨hyb, hylt⟩, hyU⟩ := hU_dense.inter_open_nonempty _
-          (Metric.isOpen_ball.inter (isOpen_Iio.preimage continuous_subtype_val)) hne
+          (Metric.isOpen_ball.inter (isOpen_Iio.preimage continuous_subtypeVal)) hne
         exact (hC_union ▸ hyU).elim (fun hy0 ↦ ⟨y, hy0, by rw [dist_comm]; exact hyb⟩)
           fun hy1 ↦ absurd (hC1_gt y hy1) (not_lt_of_gt hylt)
     have hcl1 : ∀ x : ↥I, (p : ℝ) ≤ (x : ℝ) → x ∈ closure C1 := fun x hx_le ↦
@@ -1223,27 +1230,27 @@ theorem dense_periodicPts_of_isTopologicallyTransitive_interval
             exact ⟨z, Subtype.ext hpx.symm ▸ Metric.mem_ball.mpr hzp, (hlt hv).1⟩
           · exact ⟨x, Metric.mem_ball_self hε, hpx⟩
         obtain ⟨y, ⟨hyb, hygt⟩, hyU⟩ := hU_dense.inter_open_nonempty _
-          (Metric.isOpen_ball.inter (isOpen_Ioi.preimage continuous_subtype_val)) hne
+          (Metric.isOpen_ball.inter (isOpen_Ioi.preimage continuous_subtypeVal)) hne
         exact (hC_union ▸ hyU).elim (fun hy0 ↦ absurd (hC0_lt y hy0) (not_lt_of_gt hygt))
           fun hy1 ↦ ⟨y, hy1, by rw [dist_comm]; exact hyb⟩
     have hf_LR : ∀ x : ↥I, (x : ℝ) ≤ (p : ℝ) → (p : ℝ) ≤ (f x : ℝ) := fun x hx ↦
-      closure_minimal (fun y hy ↦ (hC1_gt y hy).le) (isClosed_Ici.preimage continuous_subtype_val)
+      closure_minimal (fun y hy ↦ (hC1_gt y hy).le) (isClosed_Ici.preimage continuous_subtypeVal)
         (closure_mono hfC0 (image_closure_subset_closure_image hf ⟨x, hcl0 x hx, rfl⟩))
     have hf_RL : ∀ x : ↥I, (p : ℝ) ≤ (x : ℝ) → (f x : ℝ) ≤ (p : ℝ) := fun x hx ↦
-      closure_minimal (fun y hy ↦ (hC0_lt y hy).le) (isClosed_Iic.preimage continuous_subtype_val)
+      closure_minimal (fun y hy ↦ (hC0_lt y hy).le) (isClosed_Iic.preimage continuous_subtypeVal)
         (closure_mono hfC1 (image_closure_subset_closure_image hf ⟨x, hcl1 x hx, rfl⟩))
     have hU_eq' : ∀ q ∈ U, ∃ n : ℕ, ∃ y : ↥I, (y : ℝ) ∈ Ioo a b ∧ f^[n] y = q :=
       fun q hq ↦ mem_iUnion.mp (hU_eq_iter ▸ hq)
     have hC1_all : ∀ q : ↥I, (p : ℝ) < (q : ℝ) → (∃ v : ↥I, (q : ℝ) < (v : ℝ)) → q ∈ U := by
       rintro q hpq ⟨v, hv⟩
       have hne1 : ({y : ↥I | (p : ℝ) < (y : ℝ) ∧ (y : ℝ) < (q : ℝ)}).Nonempty :=
-        ⟨⟨(p + q) / 2, hI.out p.2 q.2 ⟨by linarith, by linarith⟩⟩,
+        ⟨⟨(p + q) / 2, hI.out p.property q.property ⟨by linarith, by linarith⟩⟩,
           by dsimp; linarith, by dsimp; linarith⟩
       obtain ⟨z₁, hz₁_in, hz₁_U⟩ := hU_dense.inter_open_nonempty _
-        ((isOpen_Ioi.preimage continuous_subtype_val).inter
-          (isOpen_Iio.preimage continuous_subtype_val)) hne1
+        ((isOpen_Ioi.preimage continuous_subtypeVal).inter
+          (isOpen_Iio.preimage continuous_subtypeVal)) hne1
       obtain ⟨z₂, hz₂_in, hz₂_U⟩ := hU_dense.inter_open_nonempty _
-        (isOpen_Ioi.preimage continuous_subtype_val) ⟨v, hv⟩
+        (isOpen_Ioi.preimage continuous_subtypeVal) ⟨v, hv⟩
       rw [← hC_union] at hz₁_U hz₂_U
       have hz₁_C1 : z₁ ∈ C1 :=
         hz₁_U.elim (fun h ↦ absurd (hC0_lt z₁ h) (not_lt_of_gt hz₁_in.1)) id
@@ -1255,13 +1262,13 @@ theorem dense_periodicPts_of_isTopologicallyTransitive_interval
     have hC0_all : ∀ q : ↥I, (q : ℝ) < (p : ℝ) → (∃ u : ↥I, (u : ℝ) < (q : ℝ)) → q ∈ U := by
       rintro q hqp ⟨u, hu⟩
       have hne2 : ({y : ↥I | (q : ℝ) < (y : ℝ) ∧ (y : ℝ) < (p : ℝ)}).Nonempty :=
-        ⟨⟨(q + p) / 2, hI.out q.2 p.2 ⟨by linarith, by linarith⟩⟩,
+        ⟨⟨(q + p) / 2, hI.out q.property p.property ⟨by linarith, by linarith⟩⟩,
           by dsimp; linarith, by dsimp; linarith⟩
       obtain ⟨z₁, hz₁_in, hz₁_U⟩ := hU_dense.inter_open_nonempty _
-        (isOpen_Iio.preimage continuous_subtype_val) ⟨u, hu⟩
+        (isOpen_Iio.preimage continuous_subtypeVal) ⟨u, hu⟩
       obtain ⟨z₂, hz₂_in, hz₂_U⟩ := hU_dense.inter_open_nonempty _
-        ((isOpen_Ioi.preimage continuous_subtype_val).inter
-          (isOpen_Iio.preimage continuous_subtype_val)) hne2
+        ((isOpen_Ioi.preimage continuous_subtypeVal).inter
+          (isOpen_Iio.preimage continuous_subtypeVal)) hne2
       rw [← hC_union] at hz₁_U hz₂_U
       have hz₁_C0 : z₁ ∈ C0 :=
         hz₁_U.elim id (fun h ↦ absurd (hC1_gt z₁ h) (not_lt_of_gt (hz₁_in.trans hqp)))
@@ -1273,12 +1280,13 @@ theorem dense_periodicPts_of_isTopologicallyTransitive_interval
     rcases hp_side₀ with hpa | hbp
     · let H : Set ℝ := I ∩ Ici (p : ℝ)
       obtain ⟨v, hv⟩ := hp_right
-      have hH_nt : H.Nontrivial := ⟨(p : ℝ), ⟨p.2, le_rfl⟩, (v : ℝ), ⟨v.2, hv.le⟩, hv.ne⟩
+      have hH_nt : H.Nontrivial :=
+          ⟨(p : ℝ), ⟨p.property, le_rfl⟩, (v : ℝ), ⟨v.property, hv.le⟩, hv.ne⟩
       have hH_int_open : IsOpen {z : ↥I | (z : ℝ) ∈ H ∧ (z : ℝ) ≠ (p : ℝ)} := by
         have heq : {z : ↥I | (z : ℝ) ∈ H ∧ (z : ℝ) ≠ (p : ℝ)} =
             {z : ↥I | (p : ℝ) < (z : ℝ)} := by
           ext z; simp [H, lt_iff_le_and_ne, ne_comm]
-        exact heq ▸ isOpen_Ioi.preimage continuous_subtype_val
+        exact heq ▸ isOpen_Ioi.preimage continuous_subtypeVal
       have hf_odd : ∀ x : ↥I, (x : ℝ) ∈ H → ∀ k : ℕ,
           (f^[2 * k + 1] x : ℝ) ∈ H → (f^[2 * k + 1] x : ℝ) = (p : ℝ) := fun x hx k hfk ↦ by
         have hstep : ∀ t : ℕ, (p : ℝ) ≤ (f^[2 * t] x : ℝ) := fun t ↦ by
@@ -1290,19 +1298,20 @@ theorem dense_periodicPts_of_isTopologicallyTransitive_interval
         rw [show 2 * k + 1 = 1 + 2 * k by omega, iterate_add_apply, iterate_one] at hfk ⊢
         exact le_antisymm (hf_RL _ (hstep k)) hfk.2
       exact contradiction_of_invariant_half (hI.inter ordConnected_Ici) hH_nt (fun _ h ↦ h.1)
-        hf htrans hH_int_open (fun x hx ↦ ⟨(f^[2] x).2, hf_LR (f x) (hf_RL x hx.2)⟩) hf_odd
+        hf htrans hH_int_open (fun x hx ↦ ⟨(f^[2] x).property, hf_LR (f x) (hf_RL x hx.2)⟩) hf_odd
         (fun q ⟨u, hu⟩ ⟨v', hv'⟩ ↦
-          hC1_all ⟨(q : ℝ), q.2.1⟩ (u.2.2.trans_lt hu) ⟨⟨v', v'.2.1⟩, hv'⟩)
-        (fun q ⟨u, hu⟩ _ ↦ (u.2.2.trans_lt hu).ne') ha₀a hab hbb₀
+          hC1_all ⟨(q : ℝ), q.property.1⟩ (u.property.2.trans_lt hu) ⟨⟨v', v'.property.1⟩, hv'⟩)
+        (fun q ⟨u, hu⟩ _ ↦ (u.property.2.trans_lt hu).ne') ha₀a hab hbb₀
         (fun r hr ↦ ⟨hsub₀ hr, hpa.trans hr.1⟩) hno hU_eq'
     · let H : Set ℝ := I ∩ Iic (p : ℝ)
       obtain ⟨u, hu⟩ := hp_left
-      have hH_nt : H.Nontrivial := ⟨(u : ℝ), ⟨u.2, hu.le⟩, (p : ℝ), ⟨p.2, le_rfl⟩, hu.ne⟩
+      have hH_nt : H.Nontrivial :=
+          ⟨(u : ℝ), ⟨u.property, hu.le⟩, (p : ℝ), ⟨p.property, le_rfl⟩, hu.ne⟩
       have hH_int_open : IsOpen {z : ↥I | (z : ℝ) ∈ H ∧ (z : ℝ) ≠ (p : ℝ)} := by
         have heq : {z : ↥I | (z : ℝ) ∈ H ∧ (z : ℝ) ≠ (p : ℝ)} =
             {z : ↥I | (z : ℝ) < (p : ℝ)} := by
           ext z; simp [H, lt_iff_le_and_ne]
-        exact heq ▸ isOpen_Iio.preimage continuous_subtype_val
+        exact heq ▸ isOpen_Iio.preimage continuous_subtypeVal
       have hf_odd : ∀ x : ↥I, (x : ℝ) ∈ H → ∀ k : ℕ,
           (f^[2 * k + 1] x : ℝ) ∈ H → (f^[2 * k + 1] x : ℝ) = (p : ℝ) := fun x hx k hfk ↦ by
         have hstep : ∀ t : ℕ, (f^[2 * t] x : ℝ) ≤ (p : ℝ) := fun t ↦ by
@@ -1314,10 +1323,10 @@ theorem dense_periodicPts_of_isTopologicallyTransitive_interval
         rw [show 2 * k + 1 = 1 + 2 * k by omega, iterate_add_apply, iterate_one] at hfk ⊢
         exact le_antisymm hfk.2 (hf_LR _ (hstep k))
       exact contradiction_of_invariant_half (hI.inter ordConnected_Iic) hH_nt (fun _ h ↦ h.1)
-        hf htrans hH_int_open (fun x hx ↦ ⟨(f^[2] x).2, hf_RL (f x) (hf_LR x hx.2)⟩) hf_odd
+        hf htrans hH_int_open (fun x hx ↦ ⟨(f^[2] x).property, hf_RL (f x) (hf_LR x hx.2)⟩) hf_odd
         (fun q ⟨u', hu'⟩ ⟨v, hv⟩ ↦
-          hC0_all ⟨(q : ℝ), q.2.1⟩ (hv.trans_le v.2.2) ⟨⟨u', u'.2.1⟩, hu'⟩)
-        (fun q _ ⟨v, hv⟩ ↦ (hv.trans_le v.2.2).ne) ha₀a hab hbb₀
+          hC0_all ⟨(q : ℝ), q.property.1⟩ (hv.trans_le v.property.2) ⟨⟨u', u'.property.1⟩, hu'⟩)
+        (fun q _ ⟨v, hv⟩ ↦ (hv.trans_le v.property.2).ne) ha₀a hab hbb₀
         (fun r hr ↦ ⟨hsub₀ hr, hr.2.trans hbp⟩) hno hU_eq'
 
 /-- **Vellekoop--Berglund theorem (sensitive dependence)**: every continuous, topologically
@@ -1384,8 +1393,8 @@ theorem not_isTopologicallyTransitive_id_unitIcc :
   intro h
   let U : Set (Icc (0 : ℝ) 1) := {x | (x : ℝ) < 1 / 2}
   let V : Set (Icc (0 : ℝ) 1) := {x | 1 / 2 < (x : ℝ)}
-  have hU_open : IsOpen U := isOpen_Iio.preimage continuous_subtype_val
-  have hV_open : IsOpen V := isOpen_Ioi.preimage continuous_subtype_val
+  have hU_open : IsOpen U := isOpen_Iio.preimage continuous_subtypeVal
+  have hV_open : IsOpen V := isOpen_Ioi.preimage continuous_subtypeVal
   have hU_ne : U.Nonempty := ⟨⟨0, left_mem_Icc.mpr zero_le_one⟩, by dsimp [U]; norm_num⟩
   have hV_ne : V.Nonempty := ⟨⟨1, right_mem_Icc.mpr zero_le_one⟩, by dsimp [V]; norm_num⟩
   obtain ⟨n, _, ⟨x, hxU, rfl⟩, hxV⟩ := h U V hU_open hU_ne hV_open hV_ne

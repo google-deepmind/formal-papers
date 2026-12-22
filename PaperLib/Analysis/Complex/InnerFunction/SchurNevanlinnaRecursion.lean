@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.CoronaCauchyBeltrami.BlaschkeFactor
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
@@ -213,10 +215,10 @@ theorem exists_hInfty_div_of_norm_le_mul {F B : ℂ → ℂ}
     {z₀ : ℂ} (hz₀ : z₀ ∈ ball (0 : ℂ) 1) (hBz₀ : B z₀ ≠ 0)
     {M : ℝ} (hM : 0 ≤ M) (hbd : ∀ z ∈ ball (0 : ℂ) 1, ‖F z‖ ≤ M * ‖B z‖) :
     ∃ h : HInftyBanachAlg (ball (0 : ℂ) 1), ‖h‖ ≤ M ∧
-      ∀ z : ball (0 : ℂ) 1, F z.1 = B z.1 * h.1 z := by
+      ∀ z : ball (0 : ℂ) 1, F z.val = B z.val * h.val z := by
   classical
   by_cases hF0 : ∀ z ∈ ball (0 : ℂ) 1, F z = 0
-  · exact ⟨0, by simpa using hM, fun z ↦ by simp [hF0 z.1 z.2]⟩
+  · exact ⟨0, by simpa using hM, fun z ↦ by simp [hF0 z.val z.property]⟩
   · push Not at hF0; obtain ⟨z₁, hz₁, hFz₁⟩ := hF0
     have hF_an : AnalyticOnNhd ℂ F (ball (0 : ℂ) 1) := hF.analyticOnNhd isOpen_ball
     have hB_an : AnalyticOnNhd ℂ B (ball (0 : ℂ) 1) := hB.analyticOnNhd isOpen_ball
@@ -312,8 +314,9 @@ theorem exists_hInfty_div_of_norm_le_mul {F B : ℂ → ℂ}
         nhdsWithin_le_nhds (isOpen_ball.mem_nhds hz)] with w hw hwb
       rw [hH_of_ne w hw.1, norm_div, div_le_iff₀ (norm_pos_iff.mpr hw.1)]; exact hbd w hwb
     let hbh : IsBoundedHolomorphicOn (ball (0 : ℂ) 1) H := ⟨hH_diff, M, hM, hH_bd⟩
-    exact ⟨toHInftyBanachAlg hbh, (BoundedContinuousFunction.norm_le hM).mpr fun z ↦ hH_bd z.1 z.2,
-      fun z ↦ hH_mul z.1 z.2⟩
+    exact ⟨toHInftyBanachAlg hbh,
+        (BoundedContinuousFunction.norm_le hM).mpr fun z ↦ hH_bd z.val z.property,
+      fun z ↦ hH_mul z.val z.property⟩
 
 /-- Maximum-modulus division principle: if $B$ is continuous on $\overline{B}(0, 1)$ with
 $\|B(\zeta)\| = 1$ on $S(0, 1)$ and $g$ is holomorphic on $B(0, 1)$ with $\|B(z) g(z)\| \le M$ on
@@ -437,36 +440,36 @@ private def baseProd (a : ℕ → ℂ) (z₀ : ℂ) (N : ℕ) (z : ℂ) : ℂ :=
   ∏ k ∈ Finset.range N, baseFactor a z₀ k z
 
 private lemma baseRho_pos_lt_one {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) (k : ℕ) :
-    0 < baseRho a z₀.1 k ∧ baseRho a z₀.1 k < 1 := by
-  have hne : z₀.1 ≠ a k := fun h ↦
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) (k : ℕ) :
+    0 < baseRho a z₀.val k ∧ baseRho a z₀.val k < 1 := by
+  have hne : z₀.val ≠ a k := fun h ↦
     hB_z₀ ((coe_blaschkeSeqHInfty_eq_zero_iff 1 ha z₀).mpr ⟨k, h⟩)
   refine ⟨?_, TauCeti.pseudoHyperbolicExpr_lt_one_of_norm_lt_one
-    (mem_ball_zero_iff.mp z₀.2) (mem_ball_zero_iff.mp (ha.1 k))⟩
+    (mem_ball_zero_iff.mp z₀.property) (mem_ball_zero_iff.mp (ha.1 k))⟩
   rw [baseRho, TauCeti.pseudoHyperbolicExpr_def, norm_div]
   exact div_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hne))
     (TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one
-      (mem_ball_zero_iff.mp z₀.2).le (mem_ball_zero_iff.mp (ha.1 k)))
+      (mem_ball_zero_iff.mp z₀.property).le (mem_ball_zero_iff.mp (ha.1 k)))
 
 private lemma norm_basePhase {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) (k : ℕ) :
-    ‖basePhase a z₀.1 k‖ = 1 := by
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) (k : ℕ) :
+    ‖basePhase a z₀.val k‖ = 1 := by
   have hpos := (baseRho_pos_lt_one ha hB_z₀ k).1
   rw [basePhase, norm_div, Complex.norm_of_nonneg hpos.le,
     norm_normalizedBlaschkeFactor_eq_pseudoHyperbolicExpr]
   exact div_self hpos.ne'
 
 private lemma baseFactor_z₀ {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) (k : ℕ) :
-    baseFactor a z₀.1 k z₀.1 = (baseRho a z₀.1 k : ℂ) := by
-  have hne : normalizedBlaschkeFactor (a k) z₀.1 ≠ 0 := by
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) (k : ℕ) :
+    baseFactor a z₀.val k z₀.val = (baseRho a z₀.val k : ℂ) := by
+  have hne : normalizedBlaschkeFactor (a k) z₀.val ≠ 0 := by
     rw [← norm_ne_zero_iff, norm_normalizedBlaschkeFactor_eq_pseudoHyperbolicExpr]
     exact (baseRho_pos_lt_one ha hB_z₀ k).1.ne'
   rw [baseFactor, basePhase, div_mul_cancel₀ _ hne]
 
 private lemma norm_baseFactor {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) (k : ℕ) (z : ℂ) :
-    ‖baseFactor a z₀.1 k z‖ = TauCeti.pseudoHyperbolicExpr z (a k) := by
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) (k : ℕ) (z : ℂ) :
+    ‖baseFactor a z₀.val k z‖ = TauCeti.pseudoHyperbolicExpr z (a k) := by
   rw [baseFactor, norm_mul, norm_basePhase ha hB_z₀ k, one_mul,
     norm_normalizedBlaschkeFactor_eq_pseudoHyperbolicExpr]
 
@@ -476,15 +479,15 @@ private lemma baseFactor_self (a : ℕ → ℂ) (z₀ : ℂ) (k : ℕ) : baseFac
   · simp [normalizedBlaschkeFactor_def, h0]
 
 private lemma norm_baseFactor_eq_one_of_mem_sphere {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) (k : ℕ)
-    {ζ : ℂ} (hζ : ζ ∈ sphere (0 : ℂ) 1) : ‖baseFactor a z₀.1 k ζ‖ = 1 := by
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) (k : ℕ)
+    {ζ : ℂ} (hζ : ζ ∈ sphere (0 : ℂ) 1) : ‖baseFactor a z₀.val k ζ‖ = 1 := by
   rw [baseFactor, norm_mul, norm_basePhase ha hB_z₀ k, one_mul,
     norm_normalizedBlaschkeFactor_eq_one_of_norm_eq_one (mem_ball_zero_iff.mp (ha.1 k))
       (mem_sphere_zero_iff_norm.mp hζ)]
 
 private lemma norm_baseFactor_le_one_of_mem_closedBall {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) (k : ℕ)
-    {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1) : ‖baseFactor a z₀.1 k z‖ ≤ 1 := by
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) (k : ℕ)
+    {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1) : ‖baseFactor a z₀.val k z‖ ≤ 1 := by
   rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp hz) with hlt | heq
   · rw [norm_baseFactor ha hB_z₀ k]
     exact (TauCeti.pseudoHyperbolicExpr_lt_one_of_norm_lt_one hlt
@@ -517,17 +520,17 @@ private lemma differentiableOn_baseFactor_schurDomain (a : ℕ → ℂ) (z₀ : 
   differentiableOn_baseFactor a z₀ k fun _ hw ↦ hw (a k) (subset_closure ⟨k, rfl⟩)
 
 private lemma hInfty_div_baseFactor {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) (k : ℕ)
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) (k : ℕ)
     {φ : ℂ → ℂ} (hφ_diff : DifferentiableOn ℂ φ (ball (0 : ℂ) 1))
     (hφ_le : ∀ z ∈ ball (0 : ℂ) 1, ‖φ z‖ ≤ 1) (hφ_zero : φ (a k) = 0) :
     ∃ g : HInftyBanachAlg (ball (0 : ℂ) 1), ‖g‖ ≤ 1 ∧
-      ∀ z : ball (0 : ℂ) 1, φ z.1 = baseFactor a z₀.1 k z.1 * g.1 z := by
+      ∀ z : ball (0 : ℂ) 1, φ z.val = baseFactor a z₀.val k z.val * g.val z := by
   let c : ℂ → ℂ := fun z ↦
-    if a k = 0 then basePhase a z₀.1 k
-    else -(basePhase a z₀.1 k * (conj (a k) / (‖a k‖ : ℂ))) / (1 - conj (a k) * z)
+    if a k = 0 then basePhase a z₀.val k
+    else -(basePhase a z₀.val k * (conj (a k) / (‖a k‖ : ℂ))) / (1 - conj (a k) * z)
   have hc_ne : ∀ z ∈ ball (0 : ℂ) 1, c z ≠ 0 := fun z hz ↦ by
     dsimp only [c]
-    have hph : basePhase a z₀.1 k ≠ 0 :=
+    have hph : basePhase a z₀.val k ≠ 0 :=
       norm_ne_zero_iff.mp (by rw [norm_basePhase ha hB_z₀ k]; exact one_ne_zero)
     split_ifs with ha0
     · exact hph
@@ -542,7 +545,7 @@ private lemma hInfty_div_baseFactor {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
         ((differentiableOn_const 1).sub ((differentiableOn_const _).mul differentiableOn_id))
         fun z hz ↦ TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
           (mem_ball_zero_iff.mp hz).le (mem_ball_zero_iff.mp (ha.1 k))
-  have hb_eq : ∀ z, baseFactor a z₀.1 k z = (z - a k) * c z := fun z ↦ by
+  have hb_eq : ∀ z, baseFactor a z₀.val k z = (z - a k) * c z := fun z ↦ by
     dsimp only [c]; rw [baseFactor, normalizedBlaschkeFactor_def]; split_ifs with ha0
     · simp [ha0]; ring
     · ring
@@ -550,28 +553,28 @@ private lemma hInfty_div_baseFactor {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
   have hg_diff : DifferentiableOn ℂ gFun (ball (0 : ℂ) 1) :=
     ((Complex.differentiableOn_dslope (isOpen_ball.mem_nhds (ha.1 k))).mpr hφ_diff).div
       hc_diff hc_ne
-  have hg_mul : ∀ z ∈ ball (0 : ℂ) 1, baseFactor a z₀.1 k z * gFun z = φ z := fun z hz ↦ by
+  have hg_mul : ∀ z ∈ ball (0 : ℂ) 1, baseFactor a z₀.val k z * gFun z = φ z := fun z hz ↦ by
     rw [hb_eq z, show (z - a k) * c z * (dslope φ (a k) z / c z) =
         (z - a k) * dslope φ (a k) z by field_simp [hc_ne z hz]]
     simpa [hφ_zero] using sub_smul_dslope φ (a k) z
   have hg_le : ∀ z ∈ ball (0 : ℂ) 1, ‖gFun z‖ ≤ 1 :=
-    norm_le_of_mul_sphere_one_le (continuousOn_baseFactor_closedBall ha z₀.1 k)
+    norm_le_of_mul_sphere_one_le (continuousOn_baseFactor_closedBall ha z₀.val k)
       (fun ζ hζ ↦ norm_baseFactor_eq_one_of_mem_sphere ha hB_z₀ k hζ)
       hg_diff (fun z hz ↦ by rw [hg_mul z hz]; exact hφ_le z hz)
   exact ⟨toHInftyBanachAlg ⟨hg_diff, 1, zero_le_one, hg_le⟩,
-    (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ hg_le z.1 z.2,
-    fun z ↦ (hg_mul z.1 z.2).symm⟩
+    (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ hg_le z.val z.property,
+    fun z ↦ (hg_mul z.val z.property).symm⟩
 
 private lemma one_sub_norm_le_mul_one_sub_baseRho_sq {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {z₀ : ball (0 : ℂ) 1} (k : ℕ) :
-    1 - ‖a k‖ ≤ (4 / (1 - ‖z₀.1‖ ^ 2)) * (1 - baseRho a z₀.1 k ^ 2) := by
-  have hz₀ : ‖z₀.1‖ < 1 := mem_ball_zero_iff.mp z₀.2
+    1 - ‖a k‖ ≤ (4 / (1 - ‖z₀.val‖ ^ 2)) * (1 - baseRho a z₀.val k ^ 2) := by
+  have hz₀ : ‖z₀.val‖ < 1 := mem_ball_zero_iff.mp z₀.property
   have hak : ‖a k‖ < 1 := mem_ball_zero_iff.mp (ha.1 k)
-  have hpos : 0 < 1 - ‖z₀.1‖ ^ 2 := by nlinarith [norm_nonneg z₀.1]
-  have hden_pos : 0 < ‖1 - conj (a k) * z₀.1‖ :=
+  have hpos : 0 < 1 - ‖z₀.val‖ ^ 2 := by nlinarith [norm_nonneg z₀.val]
+  have hden_pos : 0 < ‖1 - conj (a k) * z₀.val‖ :=
     TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one hz₀.le hak
-  have hid : 1 - baseRho a z₀.1 k ^ 2 =
-      ((1 - ‖z₀.1‖ ^ 2) * (1 - ‖a k‖ ^ 2)) / ‖1 - conj (a k) * z₀.1‖ ^ 2 := by
+  have hid : 1 - baseRho a z₀.val k ^ 2 =
+      ((1 - ‖z₀.val‖ ^ 2) * (1 - ‖a k‖ ^ 2)) / ‖1 - conj (a k) * z₀.val‖ ^ 2 := by
     rw [baseRho, TauCeti.pseudoHyperbolicExpr_def, norm_div, div_pow,
       one_sub_div (sq_pos_of_pos hden_pos).ne']
     congr 1; apply Complex.ofReal_injective; push_cast
@@ -579,14 +582,14 @@ private lemma one_sub_norm_le_mul_one_sub_baseRho_sq {a : ℕ → ℂ} (ha : IsB
       RingHomCompTriple.comp_apply, RingHom.id_apply]
     ring
   rw [hid]
-  have hden_le : ‖1 - conj (a k) * z₀.1‖ ≤ 2 := by
-    calc ‖1 - conj (a k) * z₀.1‖ ≤ ‖(1 : ℂ)‖ + ‖conj (a k) * z₀.1‖ := norm_sub_le _ _
-      _ = 1 + ‖a k‖ * ‖z₀.1‖ := by rw [norm_one, norm_mul, norm_conj]
-      _ ≤ 2 := by nlinarith [norm_nonneg (a k), norm_nonneg z₀.1]
-  have hden_sq : ‖1 - conj (a k) * z₀.1‖ ^ 2 ≤ 4 := by
-    nlinarith [norm_nonneg (1 - conj (a k) * z₀.1)]
-  rw [show (4 / (1 - ‖z₀.1‖ ^ 2)) * (((1 - ‖z₀.1‖ ^ 2) * (1 - ‖a k‖ ^ 2)) /
-      ‖1 - conj (a k) * z₀.1‖ ^ 2) = 4 * (1 - ‖a k‖ ^ 2) / ‖1 - conj (a k) * z₀.1‖ ^ 2 by
+  have hden_le : ‖1 - conj (a k) * z₀.val‖ ≤ 2 := by
+    calc ‖1 - conj (a k) * z₀.val‖ ≤ ‖(1 : ℂ)‖ + ‖conj (a k) * z₀.val‖ := norm_sub_le _ _
+      _ = 1 + ‖a k‖ * ‖z₀.val‖ := by rw [norm_one, norm_mul, norm_conj]
+      _ ≤ 2 := by nlinarith [norm_nonneg (a k), norm_nonneg z₀.val]
+  have hden_sq : ‖1 - conj (a k) * z₀.val‖ ^ 2 ≤ 4 := by
+    nlinarith [norm_nonneg (1 - conj (a k) * z₀.val)]
+  rw [show (4 / (1 - ‖z₀.val‖ ^ 2)) * (((1 - ‖z₀.val‖ ^ 2) * (1 - ‖a k‖ ^ 2)) /
+      ‖1 - conj (a k) * z₀.val‖ ^ 2) = 4 * (1 - ‖a k‖ ^ 2) / ‖1 - conj (a k) * z₀.val‖ ^ 2 by
     field_simp [hpos.ne'], le_div_iff₀ (sq_pos_of_pos hden_pos)]
   nlinarith [norm_nonneg (a k), sub_nonneg.mpr hak.le]
 
@@ -611,10 +614,10 @@ private lemma norm_normalizedBlaschkeFactor_sub_one_le {a w : ℂ} {R δ : ℝ}
         mul_le_mul_of_nonneg_left hden_ge (by positivity)
 
 private lemma summable_norm_basePhase_sub_one {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) :
-    ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ᶠ k in atTop, ‖basePhase a z₀.1 k - 1‖ ≤ C₀ * (1 - ‖a k‖) := by
-  have hz₀ : ‖z₀.1‖ < 1 := mem_ball_zero_iff.mp z₀.2
-  set C1 : ℝ := (1 + ‖z₀.1‖) / (1 - ‖z₀.1‖)
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) :
+    ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ᶠ k in atTop, ‖basePhase a z₀.val k - 1‖ ≤ C₀ * (1 - ‖a k‖) := by
+  have hz₀ : ‖z₀.val‖ < 1 := mem_ball_zero_iff.mp z₀.property
+  set C1 : ℝ := (1 + ‖z₀.val‖) / (1 - ‖z₀.val‖)
   have hC1_nn : 0 ≤ C1 := by positivity
   refine ⟨4 * C1, by positivity, ?_⟩
   have htend0 : Tendsto (fun k ↦ 1 - ‖a k‖) atTop (𝓝 0) :=
@@ -628,32 +631,33 @@ private lemma summable_norm_basePhase_sub_one {a : ℕ → ℂ} (ha : IsBlaschke
     exact h0.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))
   filter_upwards [h_ev1, h_ev2] with k hk1 hk2
   have ha0 : a k ≠ 0 := fun h0 ↦ by rw [h0, norm_zero, sub_zero] at hk1; linarith
-  have hden_ge : 1 - ‖z₀.1‖ ≤ ‖1 - conj (a k) * z₀.1‖ := by
-    have htri := norm_sub_norm_le (1 : ℂ) (conj (a k) * z₀.1)
+  have hden_ge : 1 - ‖z₀.val‖ ≤ ‖1 - conj (a k) * z₀.val‖ := by
+    have htri := norm_sub_norm_le (1 : ℂ) (conj (a k) * z₀.val)
     rw [norm_one, norm_mul, norm_conj] at htri
-    nlinarith [mem_ball_zero_iff.mp (ha.1 k), norm_nonneg z₀.1]
-  have hf_bd : ‖normalizedBlaschkeFactor (a k) z₀.1 - 1‖ ≤ C1 * (1 - ‖a k‖) :=
+    nlinarith [mem_ball_zero_iff.mp (ha.1 k), norm_nonneg z₀.val]
+  have hf_bd : ‖normalizedBlaschkeFactor (a k) z₀.val - 1‖ ≤ C1 * (1 - ‖a k‖) :=
     norm_normalizedBlaschkeFactor_sub_one_le ha0 (mem_ball_zero_iff.mp (ha.1 k)).le le_rfl
       (sub_pos.mpr hz₀) hden_ge
-  have hrho_ge : 1 / 2 ≤ baseRho a z₀.1 k := by
-    have htri := norm_sub_norm_le (1 : ℂ) (normalizedBlaschkeFactor (a k) z₀.1)
+  have hrho_ge : 1 / 2 ≤ baseRho a z₀.val k := by
+    have htri := norm_sub_norm_le (1 : ℂ) (normalizedBlaschkeFactor (a k) z₀.val)
     rw [norm_one, norm_normalizedBlaschkeFactor_eq_pseudoHyperbolicExpr, norm_sub_rev] at htri
     rw [baseRho]; linarith
-  have hfn_ne : normalizedBlaschkeFactor (a k) z₀.1 ≠ 0 :=
+  have hfn_ne : normalizedBlaschkeFactor (a k) z₀.val ≠ 0 :=
     norm_ne_zero_iff.mp (by
       rw [norm_normalizedBlaschkeFactor_eq_pseudoHyperbolicExpr]
       exact (baseRho_pos_lt_one ha hB_z₀ k).1.ne')
-  have hnum : ‖(baseRho a z₀.1 k : ℂ) - normalizedBlaschkeFactor (a k) z₀.1‖ ≤
-      2 * ‖normalizedBlaschkeFactor (a k) z₀.1 - 1‖ := by
-    have h1 : ‖(baseRho a z₀.1 k : ℂ) - 1‖ ≤ ‖normalizedBlaschkeFactor (a k) z₀.1 - 1‖ := by
+  have hnum : ‖(baseRho a z₀.val k : ℂ) - normalizedBlaschkeFactor (a k) z₀.val‖ ≤
+      2 * ‖normalizedBlaschkeFactor (a k) z₀.val - 1‖ := by
+    have h1 : ‖(baseRho a z₀.val k : ℂ) - 1‖ ≤ ‖normalizedBlaschkeFactor (a k) z₀.val - 1‖ := by
       rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
         baseRho, ← norm_normalizedBlaschkeFactor_eq_pseudoHyperbolicExpr]
-      simpa [norm_one] using abs_norm_sub_norm_le (normalizedBlaschkeFactor (a k) z₀.1) (1 : ℂ)
-    calc ‖(baseRho a z₀.1 k : ℂ) - normalizedBlaschkeFactor (a k) z₀.1‖
-        = ‖((baseRho a z₀.1 k : ℂ) - 1) - (normalizedBlaschkeFactor (a k) z₀.1 - 1)‖ := by ring_nf
-      _ ≤ ‖(baseRho a z₀.1 k : ℂ) - 1‖ + ‖normalizedBlaschkeFactor (a k) z₀.1 - 1‖ :=
+      simpa [norm_one] using abs_norm_sub_norm_le (normalizedBlaschkeFactor (a k) z₀.val) (1 : ℂ)
+    calc ‖(baseRho a z₀.val k : ℂ) - normalizedBlaschkeFactor (a k) z₀.val‖
+        = ‖((baseRho a z₀.val k : ℂ) - 1) - (normalizedBlaschkeFactor (a k) z₀.val - 1)‖ := by
+            ring_nf
+      _ ≤ ‖(baseRho a z₀.val k : ℂ) - 1‖ + ‖normalizedBlaschkeFactor (a k) z₀.val - 1‖ :=
           norm_sub_le _ _
-      _ ≤ 2 * ‖normalizedBlaschkeFactor (a k) z₀.1 - 1‖ := by linarith
+      _ ≤ 2 * ‖normalizedBlaschkeFactor (a k) z₀.val - 1‖ := by linarith
   rw [basePhase, div_sub_one hfn_ne, norm_div,
     norm_normalizedBlaschkeFactor_eq_pseudoHyperbolicExpr, ← baseRho,
     div_le_iff₀ (baseRho_pos_lt_one ha hB_z₀ k).1]
@@ -662,10 +666,10 @@ private lemma summable_norm_basePhase_sub_one {a : ℕ → ℂ} (ha : IsBlaschke
   nlinarith
 
 private lemma baseFactor_sub_one_bound_on_compact {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0)
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0)
     {K : Set ℂ} (hKΩ : K ⊆ schurDomain a) (hKc : IsCompact K) :
     ∃ C_K : ℝ, 0 ≤ C_K ∧ ∀ᶠ k in atTop, ∀ z ∈ K,
-      ‖baseFactor a z₀.1 k z - 1‖ ≤ C_K * (1 - ‖a k‖) := by
+      ‖baseFactor a z₀.val k z - 1‖ ≤ C_K * (1 - ‖a k‖) := by
   obtain ⟨C₀, hC₀_nn, hph_ev⟩ := summable_norm_basePhase_sub_one ha hB_z₀
   rcases K.eq_empty_or_nonempty with rfl | hKne
   · exact ⟨0, le_rfl, Eventually.of_forall fun _ _ hz ↦ False.elim hz⟩
@@ -690,35 +694,35 @@ private lemma baseFactor_sub_one_bound_on_compact {a : ℕ → ℂ} (ha : IsBlas
     have hf_bd := norm_normalizedBlaschkeFactor_sub_one_le ha0
       (mem_ball_zero_iff.mp (ha.1 k)).le (hmax hzK) hδ_pos
       (isMinOn_iff.mp hmin (a k, z) ⟨subset_closure ⟨k, rfl⟩, hzK⟩)
-    have hsplit : baseFactor a z₀.1 k z - 1 =
-        basePhase a z₀.1 k * (normalizedBlaschkeFactor (a k) z - 1) +
-          (basePhase a z₀.1 k - 1) := by rw [baseFactor]; ring
+    have hsplit : baseFactor a z₀.val k z - 1 =
+        basePhase a z₀.val k * (normalizedBlaschkeFactor (a k) z - 1) +
+          (basePhase a z₀.val k - 1) := by rw [baseFactor]; ring
     rw [hsplit]
-    calc ‖basePhase a z₀.1 k * (normalizedBlaschkeFactor (a k) z - 1) +
-            (basePhase a z₀.1 k - 1)‖
-        ≤ ‖basePhase a z₀.1 k * (normalizedBlaschkeFactor (a k) z - 1)‖ +
-            ‖basePhase a z₀.1 k - 1‖ := norm_add_le _ _
-      _ = ‖normalizedBlaschkeFactor (a k) z - 1‖ + ‖basePhase a z₀.1 k - 1‖ := by
+    calc ‖basePhase a z₀.val k * (normalizedBlaschkeFactor (a k) z - 1) +
+            (basePhase a z₀.val k - 1)‖
+        ≤ ‖basePhase a z₀.val k * (normalizedBlaschkeFactor (a k) z - 1)‖ +
+            ‖basePhase a z₀.val k - 1‖ := norm_add_le _ _
+      _ = ‖normalizedBlaschkeFactor (a k) z - 1‖ + ‖basePhase a z₀.val k - 1‖ := by
           rw [norm_mul, norm_basePhase ha hB_z₀ k, one_mul]
       _ ≤ ((1 + R) / δ + C₀) * (1 - ‖a k‖) := by linarith
 
 private lemma exists_circle_tendsto_baseProd {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) :
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) :
     ∃ u₀ : Circle, ∀ z ∈ ball (0 : ℂ) 1,
-      Tendsto (fun N ↦ baseProd a z₀.1 N z) atTop (𝓝 ((u₀ : ℂ) * blaschkeSeqMap 1 a z)) := by
+      Tendsto (fun N ↦ baseProd a z₀.val N z) atTop (𝓝 ((u₀ : ℂ) * blaschkeSeqMap 1 a z)) := by
   obtain ⟨C₀, _, hph_ev⟩ := summable_norm_basePhase_sub_one ha hB_z₀
-  have hsum : Summable (fun k ↦ ‖basePhase a z₀.1 k - 1‖) :=
+  have hsum : Summable (fun k ↦ ‖basePhase a z₀.val k - 1‖) :=
     (ha.2.mul_left C₀).of_norm_bounded_eventually (by
       rw [Nat.cofinite_eq_atTop]; filter_upwards [hph_ev] with k hk
       rwa [Real.norm_of_nonneg (norm_nonneg _)])
   have hlim_ph := (by simpa using multipliable_one_add_of_summable hsum :
-    Multipliable (fun k ↦ basePhase a z₀.1 k)).hasProd.tendsto_prod_nat
-  have hu_norm : ‖∏' k, basePhase a z₀.1 k‖ = 1 :=
+    Multipliable (fun k ↦ basePhase a z₀.val k)).hasProd.tendsto_prod_nat
+  have hu_norm : ‖∏' k, basePhase a z₀.val k‖ = 1 :=
     tendsto_nhds_unique hlim_ph.norm (by
-      have h1 : ∀ N, ‖∏ k ∈ Finset.range N, basePhase a z₀.1 k‖ = 1 := fun N ↦ by
+      have h1 : ∀ N, ‖∏ k ∈ Finset.range N, basePhase a z₀.val k‖ = 1 := fun N ↦ by
         rw [norm_prod]; exact Finset.prod_eq_one fun k _ ↦ norm_basePhase ha hB_z₀ k
       simp_rw [h1]; exact tendsto_const_nhds)
-  refine ⟨⟨∏' k, basePhase a z₀.1 k, mem_sphere_zero_iff_norm.mpr hu_norm⟩, fun z hz ↦ ?_⟩
+  refine ⟨⟨∏' k, basePhase a z₀.val k, mem_sphere_zero_iff_norm.mpr hu_norm⟩, fun z hz ↦ ?_⟩
   have hlim_z : Tendsto (fun N ↦ ∏ k ∈ Finset.range N, normalizedBlaschkeFactor (a k) z) atTop
       (𝓝 (blaschkeSeqMap 1 a z)) := by
     simpa [blaschkeSeqMap_def] using
@@ -726,24 +730,24 @@ private lemma exists_circle_tendsto_baseProd {a : ℕ → ℂ} (ha : IsBlaschkeS
   simpa only [baseProd, baseFactor, Finset.prod_mul_distrib] using hlim_ph.mul hlim_z
 
 private lemma exists_baseProd_mul_tail {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0) (N : ℕ) :
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0) (N : ℕ) :
     ∃ tail : HInftyBanachAlg (ball (0 : ℂ) 1), ∀ z : ball (0 : ℂ) 1,
-      (blaschkeSeqHInfty 1 ha).1 z = baseProd a z₀.1 N z.1 * tail.1 z := by
+      (blaschkeSeqHInfty 1 ha).val z = baseProd a z₀.val N z.val * tail.val z := by
   have haN : IsBlaschkeSeq (fun k ↦ a (k + N)) :=
     ⟨fun k ↦ ha.1 (k + N), (summable_nat_add_iff N).mpr ha.2⟩
-  let ph : ℂ := (∏ k ∈ Finset.range N, basePhase a z₀.1 k)⁻¹
+  let ph : ℂ := (∏ k ∈ Finset.range N, basePhase a z₀.val k)⁻¹
   refine ⟨algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) ph * blaschkeSeqHInfty 1 haN, fun z ↦ ?_⟩
-  change blaschkeSeqMap 1 a z.1 =
-    baseProd a z₀.1 N z.1 * (ph * blaschkeSeqMap 1 (fun k ↦ a (k + N)) z.1)
-  have hph_ne : ∏ k ∈ Finset.range N, basePhase a z₀.1 k ≠ 0 :=
+  change blaschkeSeqMap 1 a z.val =
+    baseProd a z₀.val N z.val * (ph * blaschkeSeqMap 1 (fun k ↦ a (k + N)) z.val)
+  have hph_ne : ∏ k ∈ Finset.range N, basePhase a z₀.val k ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun k _ ↦
       norm_ne_zero_iff.mp (by rw [norm_basePhase ha hB_z₀ k]; exact one_ne_zero)
   simp only [blaschkeSeqMap_def, Circle.coe_one, one_mul, baseProd, baseFactor,
     Finset.prod_mul_distrib, ph]
-  rw [← mul_assoc, mul_assoc (∏ k ∈ Finset.range N, basePhase a z₀.1 k),
-    mul_comm (∏ k ∈ Finset.range N, normalizedBlaschkeFactor (a k) z.1), ← mul_assoc,
+  rw [← mul_assoc, mul_assoc (∏ k ∈ Finset.range N, basePhase a z₀.val k),
+    mul_comm (∏ k ∈ Finset.range N, normalizedBlaschkeFactor (a k) z.val), ← mul_assoc,
     mul_inv_cancel₀ hph_ne, one_mul]
-  exact ((multipliable_normalizedBlaschkeFactor haN z.2).prod_mul_tprod_nat_mul').symm
+  exact ((multipliable_normalizedBlaschkeFactor haN z.property).prod_mul_tprod_nat_mul').symm
 
 private def schurConst (w : ℂ) : SMat2 :=
   SMat2.smul ((Real.sqrt (1 - ‖w‖ ^ 2) : ℂ)⁻¹) ⟨1, w, conj w, 1⟩
@@ -861,8 +865,8 @@ private lemma eq_schurStepMat_mobius_of_div {w y b ω : ℂ} (hw : ‖w‖ < 1) 
   rw [eq_div_iff h2]; linear_combination h3
 
 private lemma norm_lt_one_of_mobius_eq_G {G w : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.1 z‖ + ‖w.1 z‖ ≤ 1) {z₀ : ball (0 : ℂ) 1}
-    (hw_z₀ : w.1 z₀ ≠ 0) {A : ℂ → SMat2}
+    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.val z‖ + ‖w.val z‖ ≤ 1) {z₀ : ball (0 : ℂ) 1}
+    (hw_z₀ : w.val z₀ ≠ 0) {A : ℂ → SMat2}
     (hA_cont : ContinuousOn (fun z ↦ (A z).p) (closedBall (0 : ℂ) 1) ∧
       ContinuousOn (fun z ↦ (A z).q) (closedBall (0 : ℂ) 1) ∧
       ContinuousOn (fun z ↦ (A z).r) (closedBall (0 : ℂ) 1) ∧
@@ -870,19 +874,19 @@ private lemma norm_lt_one_of_mobius_eq_G {G w : HInftyBanachAlg (ball (0 : ℂ) 
     (hA_Jc : ∀ z ∈ closedBall (0 : ℂ) 1, (A z).IsJContractive)
     (hA_Ju : ∀ ζ ∈ sphere (0 : ℂ) 1, (A ζ).IsJUnitary)
     {g : HInftyBanachAlg (ball (0 : ℂ) 1)} (hg : ‖g‖ ≤ 1)
-    (hG_eq : ∀ z : ball (0 : ℂ) 1, G.1 z = (A z.1).mobius (g.1 z)) :
-    ∀ z : ball (0 : ℂ) 1, ‖g.1 z‖ < 1 := by
+    (hG_eq : ∀ z : ball (0 : ℂ) 1, G.val z = (A z.val).mobius (g.val z)) :
+    ∀ z : ball (0 : ℂ) 1, ‖g.val z‖ < 1 := by
   intro z₁; by_contra hge; push Not at hge
-  have hg_le : ∀ z : ball (0 : ℂ) 1, ‖g.1 z‖ ≤ 1 := fun z ↦
-    (BoundedContinuousFunction.norm_coe_le_norm g.1 z).trans hg
-  have hg_eq1 : ‖g.1 z₁‖ = 1 := le_antisymm (hg_le z₁) hge
-  have hmax : IsMaxOn (norm ∘ bcfZeroExtend g.1) (ball (0 : ℂ) 1) z₁.1 := fun z hz ↦ by
-    change ‖bcfZeroExtend g.1 z‖ ≤ ‖bcfZeroExtend g.1 z₁.1‖
-    rw [bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ z₁.2, hg_eq1]; exact hg_le ⟨z, hz⟩
+  have hg_le : ∀ z : ball (0 : ℂ) 1, ‖g.val z‖ ≤ 1 := fun z ↦
+    (BoundedContinuousFunction.norm_coe_le_norm g.val z).trans hg
+  have hg_eq1 : ‖g.val z₁‖ = 1 := le_antisymm (hg_le z₁) hge
+  have hmax : IsMaxOn (norm ∘ bcfZeroExtend g.val) (ball (0 : ℂ) 1) z₁.val := fun z hz ↦ by
+    change ‖bcfZeroExtend g.val z‖ ≤ ‖bcfZeroExtend g.val z₁.val‖
+    rw [bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ z₁.property, hg_eq1]; exact hg_le ⟨z, hz⟩
   have hconst := Complex.eqOn_of_isPreconnected_of_isMaxOn_norm
     (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball (isBoundedHolomorphicOn_bcfZeroExtend g).1
-    z₁.2 hmax
-  set c : ℂ := g.1 z₁
+    z₁.property hmax
+  set c : ℂ := g.val z₁
   have hc1 : ‖c‖ = 1 := hg_eq1
   let F : ℂ → ℂ := fun z ↦ (A z).mobius c
   have hF_cont : ContinuousOn F (closedBall (0 : ℂ) 1) :=
@@ -891,27 +895,28 @@ private lemma norm_lt_one_of_mobius_eq_G {G w : HInftyBanachAlg (ball (0 : ℂ) 
       fun z hz ↦ (hA_Jc z hz).den_ne_zero hc1.le
   have hF_sph : ∀ ζ ∈ sphere (0 : ℂ) 1, ‖F ζ‖ = 1 := fun ζ hζ ↦
     (hA_Ju ζ hζ).norm_mobius_eq_one hc1
-  have hFG : ∀ z : ball (0 : ℂ) 1, G.1 z = F z.1 := fun z ↦ by
-    have hcz : g.1 z = c := by
-      have h1 := hconst z.2; rwa [bcfZeroExtend_of_mem _ z.2, bcfZeroExtend_of_mem _ z₁.2] at h1
+  have hFG : ∀ z : ball (0 : ℂ) 1, G.val z = F z.val := fun z ↦ by
+    have hcz : g.val z = c := by
+      have h1 := hconst z.property; rwa [bcfZeroExtend_of_mem _ z.property, bcfZeroExtend_of_mem _
+          z₁.property] at h1
     rw [hG_eq z, hcz]
   have hunif := Metric.uniformContinuousOn_iff.mp
     ((isCompact_closedBall (0 : ℂ) 1).uniformContinuousOn_of_continuous hF_cont)
-  have hw0 : ‖w.1 z₀‖ = 0 := by
+  have hw0 : ‖w.val z₀‖ = 0 := by
     refine le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) (norm_nonneg _)
     rw [zero_add]; obtain ⟨δ, hδ0, hδ⟩ := hunif ε hε
-    set r : ℝ := max ((‖z₀.1‖ + 1) / 2) (1 - δ / 2)
-    have hr_gt : ‖z₀.1‖ < r :=
-      lt_of_lt_of_le (by linarith [mem_ball_zero_iff.mp z₀.2]) (le_max_left _ _)
-    have hr_pos : 0 < r := (norm_nonneg z₀.1).trans_lt hr_gt
-    have hr_lt : r < 1 := max_lt (by linarith [mem_ball_zero_iff.mp z₀.2]) (by linarith)
-    have hdiff : DiffContOnCl ℂ (bcfZeroExtend w.1) (ball (0 : ℂ) r) :=
+    set r : ℝ := max ((‖z₀.val‖ + 1) / 2) (1 - δ / 2)
+    have hr_gt : ‖z₀.val‖ < r :=
+      lt_of_lt_of_le (by linarith [mem_ball_zero_iff.mp z₀.property]) (le_max_left _ _)
+    have hr_pos : 0 < r := (norm_nonneg z₀.val).trans_lt hr_gt
+    have hr_lt : r < 1 := max_lt (by linarith [mem_ball_zero_iff.mp z₀.property]) (by linarith)
+    have hdiff : DiffContOnCl ℂ (bcfZeroExtend w.val) (ball (0 : ℂ) r) :=
       ⟨(isBoundedHolomorphicOn_bcfZeroExtend w).1.mono (ball_subset_ball hr_lt.le),
         (isBoundedHolomorphicOn_bcfZeroExtend w).1.continuousOn.mono
           (by rw [closure_ball _ hr_pos.ne']; exact closedBall_subset_ball hr_lt)⟩
     have hle := Complex.norm_le_of_forall_mem_frontier_norm_le (C := ε) isBounded_ball hdiff
       (fun z hz ↦ ?_) (by rw [closure_ball _ hr_pos.ne', mem_closedBall_zero_iff]; exact hr_gt.le)
-    · rwa [bcfZeroExtend_of_mem _ z₀.2] at hle
+    · rwa [bcfZeroExtend_of_mem _ z₀.property] at hle
     · rw [frontier_ball (0 : ℂ) hr_pos.ne', mem_sphere_zero_iff_norm] at hz
       have hz0 : z ≠ 0 := by intro h0; rw [h0, norm_zero] at hz; linarith
       let u : ℂ := ((‖z‖⁻¹ : ℝ) : ℂ) * z
@@ -930,7 +935,7 @@ private lemma norm_lt_one_of_mobius_eq_G {G w : HInftyBanachAlg (ball (0 : ℂ) 
             _ = (((r - 1 : ℝ) : ℂ)) * (((‖z‖⁻¹ : ℝ) : ℂ) * z) := by push_cast; ring
         rw [hzu, norm_mul, hu_norm, mul_one, Complex.norm_real, Real.norm_eq_abs,
           abs_of_neg (sub_neg.mpr hr_lt)]
-        linarith [le_max_right ((‖z₀.1‖ + 1) / 2) (1 - δ / 2)]
+        linarith [le_max_right ((‖z₀.val‖ + 1) / 2) (1 - δ / 2)]
       have hFd := hδ z (mem_closedBall_zero_iff.mpr (hz.trans_le hr_lt.le))
         u (mem_closedBall_zero_iff.mpr hu_norm.le) hdist
       rw [dist_eq_norm] at hFd
@@ -945,7 +950,7 @@ private lemma norm_lt_one_of_mobius_eq_G {G w : HInftyBanachAlg (ball (0 : ℂ) 
 private structure SchurState (a : ℕ → ℂ) (G : HInftyBanachAlg (ball (0 : ℂ) 1))
     (z₀ : ball (0 : ℂ) 1) (N : ℕ) where
   g : HInftyBanachAlg (ball (0 : ℂ) 1)
-  hg : ∀ z : ball (0 : ℂ) 1, ‖g.1 z‖ < 1
+  hg : ∀ z : ball (0 : ℂ) 1, ‖g.val z‖ < 1
   A : ℂ → SMat2
   hA_hol : DifferentiableOn ℂ (fun z ↦ (A z).p) (schurDomain a) ∧
     DifferentiableOn ℂ (fun z ↦ (A z).q) (schurDomain a) ∧
@@ -955,20 +960,20 @@ private structure SchurState (a : ℕ → ℂ) (G : HInftyBanachAlg (ball (0 : �
     ContinuousOn (fun z ↦ (A z).q) (closedBall (0 : ℂ) 1) ∧
     ContinuousOn (fun z ↦ (A z).r) (closedBall (0 : ℂ) 1) ∧
     ContinuousOn (fun z ↦ (A z).s) (closedBall (0 : ℂ) 1)
-  hA_det : ∀ z, (A z).det = baseProd a z₀.1 N z
+  hA_det : ∀ z, (A z).det = baseProd a z₀.val N z
   hA_Jc : ∀ z ∈ closedBall (0 : ℂ) 1, (A z).IsJContractive
   hA_Ju : ∀ ζ ∈ sphere (0 : ℂ) 1, (A ζ).IsJUnitary
-  hG_eq : ∀ z : ball (0 : ℂ) 1, G.1 z = (A z.1).mobius (g.1 z)
+  hG_eq : ∀ z : ball (0 : ℂ) 1, G.val z = (A z.val).mobius (g.val z)
 
 private lemma schurStateStep_exists {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {G w : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.1 z‖ + ‖w.1 z‖ ≤ 1)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0)
-    (hw_z₀ : w.1 z₀ ≠ 0) (k : ℕ) (st : SchurState a G z₀ k) :
-    let wk : ℂ := st.g.1 ⟨a k, ha.1 k⟩
-    let ANext : ℂ → SMat2 := fun z ↦ (st.A z).mul (schurStepMat wk (baseFactor a z₀.1 k z))
+    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.val z‖ + ‖w.val z‖ ≤ 1)
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0)
+    (hw_z₀ : w.val z₀ ≠ 0) (k : ℕ) (st : SchurState a G z₀ k) :
+    let wk : ℂ := st.g.val ⟨a k, ha.1 k⟩
+    let ANext : ℂ → SMat2 := fun z ↦ (st.A z).mul (schurStepMat wk (baseFactor a z₀.val k z))
     ∃ gNext : HInftyBanachAlg (ball (0 : ℂ) 1),
-      (∀ z : ball (0 : ℂ) 1, ‖gNext.1 z‖ < 1) ∧
+      (∀ z : ball (0 : ℂ) 1, ‖gNext.val z‖ < 1) ∧
       (DifferentiableOn ℂ (fun z ↦ (ANext z).p) (schurDomain a) ∧
        DifferentiableOn ℂ (fun z ↦ (ANext z).q) (schurDomain a) ∧
        DifferentiableOn ℂ (fun z ↦ (ANext z).r) (schurDomain a) ∧
@@ -977,13 +982,14 @@ private lemma schurStateStep_exists {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
        ContinuousOn (fun z ↦ (ANext z).q) (closedBall (0 : ℂ) 1) ∧
        ContinuousOn (fun z ↦ (ANext z).r) (closedBall (0 : ℂ) 1) ∧
        ContinuousOn (fun z ↦ (ANext z).s) (closedBall (0 : ℂ) 1)) ∧
-      (∀ z, (ANext z).det = baseProd a z₀.1 (k + 1) z) ∧
+      (∀ z, (ANext z).det = baseProd a z₀.val (k + 1) z) ∧
       (∀ z ∈ closedBall (0 : ℂ) 1, (ANext z).IsJContractive) ∧
       (∀ ζ ∈ sphere (0 : ℂ) 1, (ANext ζ).IsJUnitary) ∧
-      (∀ z : ball (0 : ℂ) 1, G.1 z = (ANext z.1).mobius (gNext.1 z)) := by
+      (∀ z : ball (0 : ℂ) 1, G.val z = (ANext z.val).mobius (gNext.val z)) := by
   intro wk ANext
   have hwk : ‖wk‖ < 1 := st.hg ⟨a k, ha.1 k⟩
-  let φ : ℂ → ℂ := fun z ↦ (bcfZeroExtend st.g.1 z - wk) / (1 - conj wk * bcfZeroExtend st.g.1 z)
+  let φ : ℂ → ℂ :=
+      fun z ↦ (bcfZeroExtend st.g.val z - wk) / (1 - conj wk * bcfZeroExtend st.g.val z)
   have hφ_diff : DifferentiableOn ℂ φ (ball (0 : ℂ) 1) :=
     ((isBoundedHolomorphicOn_bcfZeroExtend st.g).1.sub (differentiableOn_const wk)).div
       ((differentiableOn_const 1).sub
@@ -997,19 +1003,19 @@ private lemma schurStateStep_exists {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
   have hφ_zero : φ (a k) = 0 := by
     dsimp only [φ]; rw [bcfZeroExtend_of_mem _ (ha.1 k)]; simp [wk]
   obtain ⟨gNext, hgNext_le, hgNext_mul⟩ := hInfty_div_baseFactor ha hB_z₀ k hφ_diff hφ_le hφ_zero
-  let M : ℂ → SMat2 := fun z ↦ schurStepMat wk (baseFactor a z₀.1 k z)
+  let M : ℂ → SMat2 := fun z ↦ schurStepMat wk (baseFactor a z₀.val k z)
   have hM_hol : DifferentiableOn ℂ (fun z ↦ (M z).p) (schurDomain a) ∧
       DifferentiableOn ℂ (fun z ↦ (M z).q) (schurDomain a) ∧
       DifferentiableOn ℂ (fun z ↦ (M z).r) (schurDomain a) ∧
       DifferentiableOn ℂ (fun z ↦ (M z).s) (schurDomain a) := by
-    have hb := differentiableOn_baseFactor_schurDomain a z₀.1 k
+    have hb := differentiableOn_baseFactor_schurDomain a z₀.val k
     simp only [M, schurStepMat, schurConst, diagFactor, SMat2.smul, SMat2.mul]
     refine ⟨?_, ?_, ?_, ?_⟩ <;> fun_prop (disch := assumption)
   have hM_cont : ContinuousOn (fun z ↦ (M z).p) (closedBall (0 : ℂ) 1) ∧
       ContinuousOn (fun z ↦ (M z).q) (closedBall (0 : ℂ) 1) ∧
       ContinuousOn (fun z ↦ (M z).r) (closedBall (0 : ℂ) 1) ∧
       ContinuousOn (fun z ↦ (M z).s) (closedBall (0 : ℂ) 1) := by
-    have hb := continuousOn_baseFactor_closedBall ha z₀.1 k
+    have hb := continuousOn_baseFactor_closedBall ha z₀.val k
     simp only [M, schurStepMat, schurConst, diagFactor, SMat2.smul, SMat2.mul]
     refine ⟨?_, ?_, ?_, ?_⟩ <;> fun_prop (disch := assumption)
   have hANext_hol : DifferentiableOn ℂ (fun z ↦ (ANext z).p) (schurDomain a) ∧
@@ -1034,17 +1040,17 @@ private lemma schurStateStep_exists {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     SMat2.isJUnitary_mul (st.hA_Ju ζ hζ)
       (SMat2.isJUnitary_mul (schurConst_isJUnitary hwk)
         (diagFactor_isJUnitary (norm_baseFactor_eq_one_of_mem_sphere ha hB_z₀ k hζ)))
-  have hG_eq : ∀ z : ball (0 : ℂ) 1, G.1 z = (ANext z.1).mobius (gNext.1 z) := fun z ↦ by
-    have hgn_le : ‖gNext.1 z‖ ≤ 1 :=
-      (BoundedContinuousFunction.norm_coe_le_norm gNext.1 z).trans hgNext_le
-    have hM_Jc : (M z.1).IsJContractive :=
+  have hG_eq : ∀ z : ball (0 : ℂ) 1, G.val z = (ANext z.val).mobius (gNext.val z) := fun z ↦ by
+    have hgn_le : ‖gNext.val z‖ ≤ 1 :=
+      (BoundedContinuousFunction.norm_coe_le_norm gNext.val z).trans hgNext_le
+    have hM_Jc : (M z.val).IsJContractive :=
       SMat2.isJContractive_mul (schurConst_isJUnitary hwk).isJContractive
         (diagFactor_isJContractive
-          (norm_baseFactor_le_one_of_mem_closedBall ha hB_z₀ k (ball_subset_closedBall z.2)))
-    have hstep_eq : st.g.1 z = (M z.1).mobius (gNext.1 z) := by
-      have h1 := hgNext_mul z; dsimp only [φ] at h1; rw [bcfZeroExtend_of_mem _ z.2] at h1
+          (norm_baseFactor_le_one_of_mem_closedBall ha hB_z₀ k (ball_subset_closedBall z.property)))
+    have hstep_eq : st.g.val z = (M z.val).mobius (gNext.val z) := by
+      have h1 := hgNext_mul z; dsimp only [φ] at h1; rw [bcfZeroExtend_of_mem _ z.property] at h1
       exact eq_schurStepMat_mobius_of_div hwk (st.hg z).le
-        (norm_baseFactor_le_one_of_mem_closedBall ha hB_z₀ k (ball_subset_closedBall z.2))
+        (norm_baseFactor_le_one_of_mem_closedBall ha hB_z₀ k (ball_subset_closedBall z.property))
         hgn_le h1
     rw [st.hG_eq z, hstep_eq, ← SMat2.mobius_mul (hM_Jc.den_ne_zero hgn_le)]
   exact ⟨gNext,
@@ -1057,13 +1063,13 @@ private lemma schurStateStep_exists {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
 
 private def schurStateStep {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {G w : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.1 z‖ + ‖w.1 z‖ ≤ 1)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0)
-    (hw_z₀ : w.1 z₀ ≠ 0) (k : ℕ) (st : SchurState a G z₀ k) :
+    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.val z‖ + ‖w.val z‖ ≤ 1)
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0)
+    (hw_z₀ : w.val z₀ ≠ 0) (k : ℕ) (st : SchurState a G z₀ k) :
     SchurState a G z₀ (k + 1) :=
   { g := (schurStateStep_exists ha hGw hB_z₀ hw_z₀ k st).choose
     hg := (schurStateStep_exists ha hGw hB_z₀ hw_z₀ k st).choose_spec.1
-    A := fun z ↦ (st.A z).mul (schurStepMat (st.g.1 ⟨a k, ha.1 k⟩) (baseFactor a z₀.1 k z))
+    A := fun z ↦ (st.A z).mul (schurStepMat (st.g.val ⟨a k, ha.1 k⟩) (baseFactor a z₀.val k z))
     hA_hol := (schurStateStep_exists ha hGw hB_z₀ hw_z₀ k st).choose_spec.2.1
     hA_cont := (schurStateStep_exists ha hGw hB_z₀ hw_z₀ k st).choose_spec.2.2.1
     hA_det := (schurStateStep_exists ha hGw hB_z₀ hw_z₀ k st).choose_spec.2.2.2.1
@@ -1073,16 +1079,16 @@ private def schurStateStep {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
 
 private def schurSeq {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {G w : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.1 z‖ + ‖w.1 z‖ ≤ 1)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0)
-    (hw_z₀ : w.1 z₀ ≠ 0) : (N : ℕ) → SchurState a G z₀ N
+    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.val z‖ + ‖w.val z‖ ≤ 1)
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0)
+    (hw_z₀ : w.val z₀ ≠ 0) : (N : ℕ) → SchurState a G z₀ N
   | 0 =>
     { g := G
       hg := norm_lt_one_of_mobius_eq_G hGw hw_z₀
         ⟨continuousOn_const, continuousOn_const, continuousOn_const, continuousOn_const⟩
         (fun _ _ ↦ SMat2.isJContractive_one) (fun _ _ ↦ SMat2.isJUnitary_one)
         ((BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ by
-          change ‖G.1 z‖ ≤ 1; linarith [hGw z, norm_nonneg (w.1 z)])
+          change ‖G.val z‖ ≤ 1; linarith [hGw z, norm_nonneg (w.val z)])
         (fun z ↦ by simp [SMat2.one, SMat2.mobius])
       A := fun _ ↦ SMat2.one
       hA_hol := ⟨differentiableOn_const _, differentiableOn_const _,
@@ -1096,57 +1102,58 @@ private def schurSeq {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
 
 private lemma schurSeq_forward {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {G w : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.1 z‖ + ‖w.1 z‖ ≤ 1)
-    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0)
-    (hw_z₀ : w.1 z₀ ≠ 0) (N : ℕ)
+    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.val z‖ + ‖w.val z‖ ≤ 1)
+    {z₀ : ball (0 : ℂ) 1} (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0)
+    (hw_z₀ : w.val z₀ ≠ 0) (N : ℕ)
     {f : HInftyBanachAlg (ball (0 : ℂ) 1)} (hf : ‖f‖ ≤ 1)
     (hdiv : ∃ h : HInftyBanachAlg (ball (0 : ℂ) 1),
-      ∀ z : ball (0 : ℂ) 1, f.1 z - G.1 z = baseProd a z₀.1 N z.1 * h.1 z) :
+      ∀ z : ball (0 : ℂ) 1, f.val z - G.val z = baseProd a z₀.val N z.val * h.val z) :
     ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
-      ∀ z : ball (0 : ℂ) 1, f.1 z = ((schurSeq ha hGw hB_z₀ hw_z₀ N).A z.1).mobius (ω.1 z) := by
+      ∀ z : ball (0 : ℂ) 1, f.val z =
+          ((schurSeq ha hGw hB_z₀ hw_z₀ N).A z.val).mobius (ω.val z) := by
   induction N with
   | zero => exact ⟨f, hf, fun _ ↦ by simp [schurSeq, SMat2.one, SMat2.mobius]⟩
   | succ N ih =>
     rcases hdiv with ⟨h, hh⟩
     let st := schurSeq ha hGw hB_z₀ hw_z₀ N
-    have hb_bh : IsBoundedHolomorphicOn (ball (0 : ℂ) 1) (baseFactor a z₀.1 N) :=
-      ⟨(differentiableOn_baseFactor_schurDomain a z₀.1 N).mono
+    have hb_bh : IsBoundedHolomorphicOn (ball (0 : ℂ) 1) (baseFactor a z₀.val N) :=
+      ⟨(differentiableOn_baseFactor_schurDomain a z₀.val N).mono
           (subset_union_left.trans (ball_union_sdiff_subset_schurDomain ha)),
         1, zero_le_one, fun z hz ↦
           norm_baseFactor_le_one_of_mem_closedBall ha hB_z₀ N (ball_subset_closedBall hz)⟩
     obtain ⟨ω₁, hω₁_le, hω₁_eq⟩ := ih ⟨toHInftyBanachAlg hb_bh * h, fun z ↦ by
       have h1 := hh z
       simp only [baseProd, Finset.prod_range_succ] at h1
-      change f.1 z - G.1 z = baseProd a z₀.1 N z.1 * (baseFactor a z₀.1 N z.1 * h.1 z)
+      change f.val z - G.val z = baseProd a z₀.val N z.val * (baseFactor a z₀.val N z.val * h.val z)
       rw [h1]; dsimp only [baseProd]; ring⟩
-    have hω₁_pt : ∀ z : ball (0 : ℂ) 1, ‖ω₁.1 z‖ ≤ 1 := fun z ↦
-      (BoundedContinuousFunction.norm_coe_le_norm ω₁.1 z).trans hω₁_le
-    let wk : ℂ := st.g.1 ⟨a N, ha.1 N⟩
+    have hω₁_pt : ∀ z : ball (0 : ℂ) 1, ‖ω₁.val z‖ ≤ 1 := fun z ↦
+      (BoundedContinuousFunction.norm_coe_le_norm ω₁.val z).trans hω₁_le
+    let wk : ℂ := st.g.val ⟨a N, ha.1 N⟩
     have hwk : ‖wk‖ < 1 := st.hg ⟨a N, ha.1 N⟩
-    have hω₁_at : ω₁.1 ⟨a N, ha.1 N⟩ = wk := by
-      have hBN_an : AnalyticOnNhd ℂ (baseProd a z₀.1 N) (ball (0 : ℂ) 1) :=
+    have hω₁_at : ω₁.val ⟨a N, ha.1 N⟩ = wk := by
+      have hBN_an : AnalyticOnNhd ℂ (baseProd a z₀.val N) (ball (0 : ℂ) 1) :=
         (DifferentiableOn.fun_finsetProd fun k _ ↦
-          (differentiableOn_baseFactor_schurDomain a z₀.1 k).mono
+          (differentiableOn_baseFactor_schurDomain a z₀.val k).mono
             (subset_union_left.trans (ball_union_sdiff_subset_schurDomain ha))).analyticOnNhd
           isOpen_ball
-      have hBN_z₀ : baseProd a z₀.1 N z₀.1 ≠ 0 :=
+      have hBN_z₀ : baseProd a z₀.val N z₀.val ≠ 0 :=
         Finset.prod_ne_zero_iff.mpr fun k _ ↦ by
           rw [baseFactor_z₀ ha hB_z₀ k]
           exact Complex.ofReal_ne_zero.mpr (baseRho_pos_lt_one ha hB_z₀ k).1.ne'
-      have hBN_nev : ¬ ∀ᶠ w in 𝓝 (a N), baseProd a z₀.1 N w = 0 := fun hev ↦
+      have hBN_nev : ¬ ∀ᶠ w in 𝓝 (a N), baseProd a z₀.val N w = 0 := fun hev ↦
         hBN_z₀ (hBN_an.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-          (convex_ball (0 : ℂ) 1).isPreconnected (ha.1 N) hev z₀.2)
+          (convex_ball (0 : ℂ) 1).isPreconnected (ha.1 N) hev z₀.property)
       obtain ⟨m, gB, hgB_an, hgB_ne, hgB_ev⟩ :=
         (hBN_an (a N) (ha.1 N)).exists_eventuallyEq_pow_smul_ne_zero_iff.mpr hBN_nev
-      have hBN_nz : ∀ᶠ w in 𝓝[≠] (a N), baseProd a z₀.1 N w ≠ 0 := by
+      have hBN_nz : ∀ᶠ w in 𝓝[≠] (a N), baseProd a z₀.val N w ≠ 0 := by
         filter_upwards [nhdsWithin_le_nhds hgB_ev,
           nhdsWithin_le_nhds (hgB_an.continuousAt.eventually_ne hgB_ne), self_mem_nhdsWithin]
           with w hBw hgBw hne
         rw [hBw, smul_eq_mul]; exact mul_ne_zero (pow_ne_zero m (sub_ne_zero.mpr hne)) hgBw
-      let LHS : ℂ → ℂ := fun w ↦ bcfZeroExtend ω₁.1 w - bcfZeroExtend st.g.1 w
-      let RHS : ℂ → ℂ := fun w ↦ baseFactor a z₀.1 N w * bcfZeroExtend h.1 w *
-        (((st.A w).r * bcfZeroExtend ω₁.1 w + (st.A w).s) *
-          ((st.A w).r * bcfZeroExtend st.g.1 w + (st.A w).s))
+      let LHS : ℂ → ℂ := fun w ↦ bcfZeroExtend ω₁.val w - bcfZeroExtend st.g.val w
+      let RHS : ℂ → ℂ := fun w ↦ baseFactor a z₀.val N w * bcfZeroExtend h.val w *
+        (((st.A w).r * bcfZeroExtend ω₁.val w + (st.A w).s) *
+          ((st.A w).r * bcfZeroExtend st.g.val w + (st.A w).s))
       have hA_c : ContinuousAt (fun w ↦ (st.A w).r) (a N) ∧
           ContinuousAt (fun w ↦ (st.A w).s) (a N) :=
         ⟨st.hA_hol.2.2.1.continuousOn.continuousAt
@@ -1161,8 +1168,8 @@ private lemma schurSeq_forward {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
           ((isBoundedHolomorphicOn_bcfZeroExtend st.g).1.continuousOn.continuousAt
             (isOpen_ball.mem_nhds (ha.1 N)))).tendsto.mono_left nhdsWithin_le_nhds
       have hR_lim : Tendsto RHS (𝓝[≠] (a N)) (𝓝 (RHS (a N))) := by
-        have hc1 : ContinuousAt (baseFactor a z₀.1 N) (a N) :=
-          (differentiableOn_baseFactor_schurDomain a z₀.1 N).continuousOn.continuousAt
+        have hc1 : ContinuousAt (baseFactor a z₀.val N) (a N) :=
+          (differentiableOn_baseFactor_schurDomain a z₀.val N).continuousOn.continuousAt
             ((isOpen_schurDomain ha).mem_nhds (ball_union_sdiff_subset_schurDomain ha
               (Or.inl (ha.1 N))))
         have hc2 := (isBoundedHolomorphicOn_bcfZeroExtend h).1.continuousOn.continuousAt
@@ -1183,24 +1190,24 @@ private lemma schurSeq_forward {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
         have hd2 := hJc.den_ne_zero (st.hg ⟨z, hz⟩).le
         have hdiff := hh ⟨z, hz⟩
         rw [hω₁_eq ⟨z, hz⟩, st.hG_eq ⟨z, hz⟩, SMat2.mobius_sub hd1 hd2, st.hA_det z] at hdiff
-        have hprod_succ : baseProd a z₀.1 (N + 1) z =
-            baseProd a z₀.1 N z * baseFactor a z₀.1 N z := by
+        have hprod_succ : baseProd a z₀.val (N + 1) z =
+            baseProd a z₀.val N z * baseFactor a z₀.val N z := by
           simp only [baseProd, Finset.prod_range_succ]
         rw [hprod_succ] at hdiff
-        have h2 := congrArg (· * (((st.A z).r * ω₁.1 ⟨z, hz⟩ + (st.A z).s) *
-          ((st.A z).r * st.g.1 ⟨z, hz⟩ + (st.A z).s))) hdiff
+        have h2 := congrArg (· * (((st.A z).r * ω₁.val ⟨z, hz⟩ + (st.A z).s) *
+          ((st.A z).r * st.g.val ⟨z, hz⟩ + (st.A z).s))) hdiff
         rw [div_mul_cancel₀ _ (mul_ne_zero hd1 hd2)] at h2
-        have h3 : baseProd a z₀.1 N z * (ω₁.1 ⟨z, hz⟩ - st.g.1 ⟨z, hz⟩) =
-            baseProd a z₀.1 N z * (baseFactor a z₀.1 N z * h.1 ⟨z, hz⟩ *
-              (((st.A z).r * ω₁.1 ⟨z, hz⟩ + (st.A z).s) *
-                ((st.A z).r * st.g.1 ⟨z, hz⟩ + (st.A z).s))) := by
+        have h3 : baseProd a z₀.val N z * (ω₁.val ⟨z, hz⟩ - st.g.val ⟨z, hz⟩) =
+            baseProd a z₀.val N z * (baseFactor a z₀.val N z * h.val ⟨z, hz⟩ *
+              (((st.A z).r * ω₁.val ⟨z, hz⟩ + (st.A z).s) *
+                ((st.A z).r * st.g.val ⟨z, hz⟩ + (st.A z).s))) := by
           linear_combination h2
         exact (mul_left_cancel₀ hBnz h3).symm
       dsimp only [LHS, RHS] at hEq_at
       rw [baseFactor_self, zero_mul, zero_mul, bcfZeroExtend_of_mem _ (ha.1 N),
         bcfZeroExtend_of_mem _ (ha.1 N)] at hEq_at
       exact sub_eq_zero.mp hEq_at
-    let ψ : ℂ → ℂ := fun z ↦ (bcfZeroExtend ω₁.1 z - wk) / (1 - conj wk * bcfZeroExtend ω₁.1 z)
+    let ψ : ℂ → ℂ := fun z ↦ (bcfZeroExtend ω₁.val z - wk) / (1 - conj wk * bcfZeroExtend ω₁.val z)
     have hψ_diff : DifferentiableOn ℂ ψ (ball (0 : ℂ) 1) :=
       ((isBoundedHolomorphicOn_bcfZeroExtend ω₁).1.sub (differentiableOn_const wk)).div
         ((differentiableOn_const 1).sub
@@ -1215,14 +1222,15 @@ private lemma schurSeq_forward {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
       dsimp only [ψ]; rw [bcfZeroExtend_of_mem _ (ha.1 N), hω₁_at]; simp
     obtain ⟨ω, hω_le, hω_mul⟩ := hInfty_div_baseFactor ha hB_z₀ N hψ_diff hψ_le hψ_zero
     refine ⟨ω, hω_le, fun z ↦ ?_⟩
-    have hω_pt : ‖ω.1 z‖ ≤ 1 := (BoundedContinuousFunction.norm_coe_le_norm ω.1 z).trans hω_le
-    have hM_Jc : (schurStepMat wk (baseFactor a z₀.1 N z.1)).IsJContractive :=
+    have hω_pt : ‖ω.val z‖ ≤ 1 := (BoundedContinuousFunction.norm_coe_le_norm ω.val z).trans hω_le
+    have hM_Jc : (schurStepMat wk (baseFactor a z₀.val N z.val)).IsJContractive :=
       SMat2.isJContractive_mul (schurConst_isJUnitary hwk).isJContractive
         (diagFactor_isJContractive
-          (norm_baseFactor_le_one_of_mem_closedBall ha hB_z₀ N (ball_subset_closedBall z.2)))
-    have h1 := hω_mul z; dsimp only [ψ] at h1; rw [bcfZeroExtend_of_mem _ z.2] at h1
+          (norm_baseFactor_le_one_of_mem_closedBall ha hB_z₀ N (ball_subset_closedBall z.property)))
+    have h1 := hω_mul z; dsimp only [ψ] at h1; rw [bcfZeroExtend_of_mem _ z.property] at h1
     have hstep := eq_schurStepMat_mobius_of_div hwk (hω₁_pt z)
-      (norm_baseFactor_le_one_of_mem_closedBall ha hB_z₀ N (ball_subset_closedBall z.2)) hω_pt h1
+      (norm_baseFactor_le_one_of_mem_closedBall ha hB_z₀ N
+          (ball_subset_closedBall z.property)) hω_pt h1
     rw [hω₁_eq z, hstep, ← SMat2.mobius_mul (hM_Jc.den_ne_zero hω_pt)]
     rfl
 
@@ -1237,17 +1245,17 @@ reflected complement $\Omega = \{z \mid \forall \zeta \in \overline{\mathrm{rang
 theorem exists_schurNevanlinna_finite_recursion
     {a : ℕ → ℂ} (ha : IsBlaschkeSeq a)
     {G w : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.1 z‖ + ‖w.1 z‖ ≤ 1)
+    (hGw : ∀ z : ball (0 : ℂ) 1, ‖G.val z‖ + ‖w.val z‖ ≤ 1)
     {z₀ : ball (0 : ℂ) 1}
-    (hB_z₀ : (blaschkeSeqHInfty 1 ha).1 z₀ ≠ 0)
-    (hw_z₀ : w.1 z₀ ≠ 0) :
+    (hB_z₀ : (blaschkeSeqHInfty 1 ha).val z₀ ≠ 0)
+    (hw_z₀ : w.val z₀ ≠ 0) :
     let Ω : Set ℂ := {z : ℂ | ∀ ζ ∈ closure (Set.range a), conj ζ * z ≠ 1}
     ∃ (b : ℕ → ℂ → ℂ) (ρ : ℕ → ℝ) (u₀ : Circle) (wk : ℕ → ℂ)
       (Ap Aq Ar As : ℕ → ℂ → ℂ) (gSeq : ℕ → HInftyBanachAlg (ball (0 : ℂ) 1)),
       IsOpen Ω ∧
       ball (0 : ℂ) 1 ∪ (sphere (0 : ℂ) 1 \ closure (Set.range a)) ⊆ Ω ∧
-      (∀ k, 0 < ρ k ∧ ρ k < 1 ∧ b k z₀.1 = (ρ k : ℂ) ∧
-        1 - ‖a k‖ ≤ (4 / (1 - ‖z₀.1‖ ^ 2)) * (1 - ρ k ^ 2)) ∧
+      (∀ k, 0 < ρ k ∧ ρ k < 1 ∧ b k z₀.val = (ρ k : ℂ) ∧
+        1 - ‖a k‖ ≤ (4 / (1 - ‖z₀.val‖ ^ 2)) * (1 - ρ k ^ 2)) ∧
       (∀ k, DifferentiableOn ℂ (b k) Ω ∧ ContinuousOn (b k) (closedBall (0 : ℂ) 1) ∧
         (∀ ζ ∈ sphere (0 : ℂ) 1, ‖b k ζ‖ = 1) ∧
         (∀ z ∈ closedBall (0 : ℂ) 1, ‖b k z‖ ≤ 1)) ∧
@@ -1257,7 +1265,7 @@ theorem exists_schurNevanlinna_finite_recursion
         Tendsto (fun N ↦ ∏ k ∈ Finset.range N, b k z) atTop
           (𝓝 ((u₀ : ℂ) * blaschkeSeqMap 1 a z))) ∧
       (∀ N, ∃ tail : HInftyBanachAlg (ball (0 : ℂ) 1), ∀ z : ball (0 : ℂ) 1,
-        (blaschkeSeqHInfty 1 ha).1 z = (∏ k ∈ Finset.range N, b k z.1) * tail.1 z) ∧
+        (blaschkeSeqHInfty 1 ha).val z = (∏ k ∈ Finset.range N, b k z.val) * tail.val z) ∧
       (∀ k, ‖wk k‖ < 1) ∧
       (∀ z, Ap 0 z = 1 ∧ Aq 0 z = 0 ∧ Ar 0 z = 0 ∧ As 0 z = 1) ∧
       (∀ k z,
@@ -1273,27 +1281,28 @@ theorem exists_schurNevanlinna_finite_recursion
         ContinuousOn (Ar N) (closedBall (0 : ℂ) 1) ∧
         ContinuousOn (As N) (closedBall (0 : ℂ) 1)) ∧
       (∀ N z, Ap N z * As N z - Aq N z * Ar N z = ∏ k ∈ Finset.range N, b k z) ∧
-      (∀ N (z : ball (0 : ℂ) 1), ‖(gSeq N).1 z‖ < 1 ∧
-        G.1 z = (Ap N z.1 * (gSeq N).1 z + Aq N z.1) /
-          (Ar N z.1 * (gSeq N).1 z + As N z.1)) ∧
+      (∀ N (z : ball (0 : ℂ) 1), ‖(gSeq N).val z‖ < 1 ∧
+        G.val z = (Ap N z.val * (gSeq N).val z + Aq N z.val) /
+          (Ar N z.val * (gSeq N).val z + As N z.val)) ∧
       (∀ N (f : HInftyBanachAlg (ball (0 : ℂ) 1)), ‖f‖ ≤ 1 →
         (∃ h : HInftyBanachAlg (ball (0 : ℂ) 1),
-          ∀ z : ball (0 : ℂ) 1, f.1 z - G.1 z = (∏ k ∈ Finset.range N, b k z.1) * h.1 z) →
+          ∀ z : ball (0 : ℂ) 1, f.val z - G.val z = (∏ k ∈ Finset.range N, b k z.val) * h.val z) →
         ∃ ω : HInftyBanachAlg (ball (0 : ℂ) 1), ‖ω‖ ≤ 1 ∧
           ∀ z : ball (0 : ℂ) 1,
-            f.1 z = (Ap N z.1 * ω.1 z + Aq N z.1) / (Ar N z.1 * ω.1 z + As N z.1)) := by
+            f.val z = (Ap N z.val * ω.val z + Aq N z.val) / (Ar N z.val * ω.val z +
+                As N z.val)) := by
   obtain ⟨u₀, hu₀⟩ := exists_circle_tendsto_baseProd ha hB_z₀
   let seq := schurSeq ha hGw hB_z₀ hw_z₀
-  refine ⟨baseFactor a z₀.1, baseRho a z₀.1, u₀,
-    fun k ↦ (seq k).g.1 ⟨a k, ha.1 k⟩,
+  refine ⟨baseFactor a z₀.val, baseRho a z₀.val, u₀,
+    fun k ↦ (seq k).g.val ⟨a k, ha.1 k⟩,
     fun N z ↦ ((seq N).A z).p, fun N z ↦ ((seq N).A z).q,
     fun N z ↦ ((seq N).A z).r, fun N z ↦ ((seq N).A z).s,
     fun N ↦ (seq N).g,
     isOpen_schurDomain ha, ball_union_sdiff_subset_schurDomain ha,
     fun k ↦ ⟨(baseRho_pos_lt_one ha hB_z₀ k).1, (baseRho_pos_lt_one ha hB_z₀ k).2,
       baseFactor_z₀ ha hB_z₀ k, one_sub_norm_le_mul_one_sub_baseRho_sq ha k⟩,
-    fun k ↦ ⟨differentiableOn_baseFactor_schurDomain a z₀.1 k,
-      continuousOn_baseFactor_closedBall ha z₀.1 k,
+    fun k ↦ ⟨differentiableOn_baseFactor_schurDomain a z₀.val k,
+      continuousOn_baseFactor_closedBall ha z₀.val k,
       fun ζ hζ ↦ norm_baseFactor_eq_one_of_mem_sphere ha hB_z₀ k hζ,
       fun z hz ↦ norm_baseFactor_le_one_of_mem_closedBall ha hB_z₀ k hz⟩,
     fun K hKΩ hKc ↦ baseFactor_sub_one_bound_on_compact ha hB_z₀ hKΩ hKc,
@@ -1306,9 +1315,10 @@ theorem exists_schurNevanlinna_finite_recursion
     fun N z ↦ (seq N).hA_det z,
     fun N z ↦ ⟨(seq N).hg z, (seq N).hG_eq z⟩,
     fun N _ hf hdiv ↦ schurSeq_forward ha hGw hB_z₀ hw_z₀ N hf hdiv⟩
-  change let c : ℂ := (Real.sqrt (1 - ‖(seq k).g.1 ⟨a k, ha.1 k⟩‖ ^ 2) : ℂ)⁻¹; _
+  change let c : ℂ := (Real.sqrt (1 - ‖(seq k).g.val ⟨a k, ha.1 k⟩‖ ^ 2) : ℂ)⁻¹; _
   have hA : (seq (k + 1)).A z =
-      ((seq k).A z).mul (schurStepMat ((seq k).g.1 ⟨a k, ha.1 k⟩) (baseFactor a z₀.1 k z)) := rfl
+      ((seq k).A z).mul (schurStepMat ((seq k).g.val ⟨a k, ha.1 k⟩)
+          (baseFactor a z₀.val k z)) := rfl
   simp only [hA, schurStepMat, schurConst, diagFactor, SMat2.smul, SMat2.mul]
   refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
 

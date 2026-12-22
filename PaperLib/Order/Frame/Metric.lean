@@ -76,6 +76,8 @@ canonical `Metric.ediam` metric diameter on `TopologicalSpace.Opens X` for any
   (1984).
 - J. Picado and A. Pultr, *Frames and Locales: Topology without points*, Frontiers in
   Mathematics, Birkhäuser Basel, 2011, `doi:10.1007/978-3-0348-0154-6`.
+* Igor Arrieta, *The DeMorganization of a locale*, arXiv:2406.12486 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -471,14 +473,14 @@ along a surjective frame homomorphism `f : FrameHom L M`, sending
 `y ↦ ⨅ x : {x : L // f x = y}, d x.1`. -/
 @[expose] noncomputable def quotient (d : PreMetricDiameter L) (f : FrameHom L M)
     (hf : Function.Surjective f) : PreMetricDiameter M where
-  toFun y := ⨅ x : {x : L // f x = y}, d x.1
+  toFun y := ⨅ x : {x : L // f x = y}, d x.val
   map_bot' :=
     nonpos_iff_eq_zero.mp
-      ((iInf_le (fun x : {x : L // f x = ⊥} ↦ d x.1) ⟨⊥, by simp⟩).trans_eq d.map_bot)
+      ((iInf_le (fun x : {x : L // f x = ⊥} ↦ d x.val) ⟨⊥, by simp⟩).trans_eq d.map_bot)
   monotone' y₁ y₂ hy := by
     obtain ⟨x₁₀, hx₁₀⟩ := hf y₁
     refine le_iInf fun ⟨x₂, hx₂⟩ ↦ ?_
-    refine (iInf_le (fun x : {x : L // f x = y₁} ↦ d x.1)
+    refine (iInf_le (fun x : {x : L // f x = y₁} ↦ d x.val)
       ⟨x₁₀ ⊓ x₂, by rw [map_inf, hx₁₀, hx₂, inf_eq_left.mpr hy]⟩).trans ?_
     exact d.apply_mono inf_le_right
   map_sup_le' y₁ y₂ hy := by
@@ -488,22 +490,22 @@ along a surjective frame homomorphism `f : FrameHom L M`, sending
     rintro ⟨x₁, rfl⟩
     rw [tsub_le_iff_right]
     have hx : x₁ ⊓ x₂ ≠ ⊥ := fun hbot ↦ hy (by simp [← map_inf, hbot])
-    exact (iInf_le (fun x : {x : L // f x = f x₁ ⊔ f x₂} ↦ d x.1)
+    exact (iInf_le (fun x : {x : L // f x = f x₁ ⊔ f x₂} ↦ d x.val)
       ⟨x₁ ⊔ x₂, map_sup f x₁ x₂⟩).trans (d.map_sup_le hx)
   sSup_lt_eq_top' ε hε := by
     have htop : sSup (f '' {a : L | d a < ε}) = ⊤ := by
       rw [← map_sSup f, d.sSup_lt_eq_top hε, map_top]
     refine top_unique (htop.symm.le.trans (sSup_le_sSup ?_))
     rintro _ ⟨a, ha, rfl⟩
-    exact (iInf_le (fun x : {x : L // f x = f a} ↦ d x.1) ⟨a, rfl⟩).trans_lt ha
+    exact (iInf_le (fun x : {x : L // f x = f a} ↦ d x.val) ⟨a, rfl⟩).trans_lt ha
 
 /-- Underlying function formula for `Order.PreMetricDiameter.quotient`. -/
 theorem quotient_def (d : PreMetricDiameter L) (f : FrameHom L M) (hf : Function.Surjective f) :
-    ⇑(d.quotient f hf) = fun y : M ↦ ⨅ x : {x : L // f x = y}, d x.1 := rfl
+    ⇑(d.quotient f hf) = fun y : M ↦ ⨅ x : {x : L // f x = y}, d x.val := rfl
 
 @[simp, grind =]
 theorem quotient_apply (d : PreMetricDiameter L) (f : FrameHom L M) (hf : Function.Surjective f)
-    (y : M) : d.quotient f hf y = ⨅ x : {x : L // f x = y}, d x.1 := rfl
+    (y : M) : d.quotient f hf y = ⨅ x : {x : L // f x = y}, d x.val := rfl
 
 end Quotient
 
@@ -540,7 +542,7 @@ surjective frame homomorphism `f : FrameHom L M`, sending
 
 /-- Underlying function formula for `Order.MetricDiameter.quotient`. -/
 theorem quotient_def (d : MetricDiameter L) (f : FrameHom L M) (hf : Function.Surjective f) :
-    ⇑(d.quotient f hf) = fun y : M ↦ ⨅ x : {x : L // f x = y}, d x.1 := rfl
+    ⇑(d.quotient f hf) = fun y : M ↦ ⨅ x : {x : L // f x = y}, d x.val := rfl
 
 @[simp, grind =]
 theorem toPreMetricDiameter_quotient (d : MetricDiameter L) (f : FrameHom L M)
@@ -549,7 +551,7 @@ theorem toPreMetricDiameter_quotient (d : MetricDiameter L) (f : FrameHom L M)
 
 @[simp, grind =]
 theorem quotient_apply (d : MetricDiameter L) (f : FrameHom L M) (hf : Function.Surjective f)
-    (y : M) : d.quotient f hf y = ⨅ x : {x : L // f x = y}, d x.1 := rfl
+    (y : M) : d.quotient f hf y = ⨅ x : {x : L // f x = y}, d x.val := rfl
 
 end Quotient
 
@@ -702,25 +704,25 @@ variable {L : Type*} [Order.Frame L]
 `d : Order.PreMetricDiameter L` along `S.restrict : FrameHom L S`. -/
 @[expose] noncomputable def preMetricDiameter (d : Order.PreMetricDiameter L) (S : Sublocale L) :
     Order.PreMetricDiameter S :=
-  d.quotient S.restrict fun s ↦ ⟨s.1, S.restrict_of_mem s.2⟩
+  d.quotient S.restrict fun s ↦ ⟨s.val, S.restrict_of_mem s.property⟩
 
 /-- Underlying function formula for `Sublocale.preMetricDiameter`. -/
 theorem preMetricDiameter_def (d : Order.PreMetricDiameter L) (S : Sublocale L) :
-    ⇑(preMetricDiameter d S) = fun s : S ↦ ⨅ x : {x : L // S.restrict x = s}, d x.1 := rfl
+    ⇑(preMetricDiameter d S) = fun s : S ↦ ⨅ x : {x : L // S.restrict x = s}, d x.val := rfl
 
 @[simp, grind =]
 theorem preMetricDiameter_apply (d : Order.PreMetricDiameter L) (S : Sublocale L) (s : S) :
-    preMetricDiameter d S s = ⨅ x : {x : L // S.restrict x = s}, d x.1 := rfl
+    preMetricDiameter d S s = ⨅ x : {x : L // S.restrict x = s}, d x.val := rfl
 
 /-- Induced metric diameter on a sublocale `S : Sublocale L` obtained as the quotient of
 `d : Order.MetricDiameter L` along `S.restrict : FrameHom L S`. -/
 @[expose] noncomputable def metricDiameter (d : Order.MetricDiameter L) (S : Sublocale L) :
     Order.MetricDiameter S :=
-  d.quotient S.restrict fun s ↦ ⟨s.1, S.restrict_of_mem s.2⟩
+  d.quotient S.restrict fun s ↦ ⟨s.val, S.restrict_of_mem s.property⟩
 
 /-- Underlying function formula for `Sublocale.metricDiameter`. -/
 theorem metricDiameter_def (d : Order.MetricDiameter L) (S : Sublocale L) :
-    ⇑(metricDiameter d S) = fun s : S ↦ ⨅ x : {x : L // S.restrict x = s}, d x.1 := rfl
+    ⇑(metricDiameter d S) = fun s : S ↦ ⨅ x : {x : L // S.restrict x = s}, d x.val := rfl
 
 @[simp, grind =]
 theorem toPreMetricDiameter_metricDiameter (d : Order.MetricDiameter L) (S : Sublocale L) :
@@ -728,12 +730,12 @@ theorem toPreMetricDiameter_metricDiameter (d : Order.MetricDiameter L) (S : Sub
 
 @[simp, grind =]
 theorem metricDiameter_apply (d : Order.MetricDiameter L) (S : Sublocale L) (s : S) :
-    metricDiameter d S s = ⨅ x : {x : L // S.restrict x = s}, d x.1 := rfl
+    metricDiameter d S s = ⨅ x : {x : L // S.restrict x = s}, d x.val := rfl
 
 /-- Every sublocale `S : Sublocale L` of a metrizable frame `L` is metrizable. -/
 instance instIsMetrizableFrame [Order.IsMetrizableFrame L] (S : Sublocale L) :
     Order.IsMetrizableFrame S :=
-  S.restrict.isMetrizableFrame_of_surjective fun s ↦ ⟨s.1, S.restrict_of_mem s.2⟩
+  S.restrict.isMetrizableFrame_of_surjective fun s ↦ ⟨s.val, S.restrict_of_mem s.property⟩
 
 end MetricSublocale
 
@@ -751,7 +753,7 @@ space `X`, sending each open subset `U` to its extended diameter `Metric.ediam (
   map_bot' := Metric.ediam_empty
   monotone' _ _ hUV := Metric.ediam_mono hUV
   map_sup_le' U V hUV :=
-    Metric.ediam_union_le (Set.nonempty_iff_ne_empty.mpr fun h ↦ hUV (SetLike.coe_set_eq.mp h))
+    Metric.ediam_union_le (Set.ne_empty_iff_nonempty.mp fun h ↦ hUV (SetLike.coe_set_eq.mp h))
   sSup_lt_eq_top' ε hε := by
     let δ : ENNReal := min ε 1
     have hδ_pos : 0 < δ := lt_min hε zero_lt_one
@@ -789,7 +791,7 @@ space `X`, sending each open subset `U` to its extended diameter `Metric.ediam (
     let V : Opens X := ⟨Metric.eball x r, Metric.isOpen_eball⟩
     refine mem_sSup.mpr ⟨V, ⟨r, hr, fun C hC hCV z hzC ↦ ?_⟩, Metric.mem_eball_self hr⟩
     have hne : ((C : Set X) ∩ (V : Set X)).Nonempty :=
-      Set.nonempty_iff_ne_empty.mpr fun h ↦ hCV (SetLike.coe_set_eq.mp h)
+      Set.ne_empty_iff_nonempty.mp fun h ↦ hCV (SetLike.coe_set_eq.mp h)
     obtain ⟨y, hyC, hyV⟩ := hne
     apply hball
     rw [Metric.mem_eball]
@@ -903,9 +905,9 @@ theorem exists_nonempty_isDiscreteFamily_real :
   · refine (emetricMetricDiameter ℝ).isDiscreteFamily_of_forall_le
       (ε := (1 / 4 : ENNReal)) (by norm_num) fun W hW i j hWi hWj ↦ ?_
     have hne_i : ((W : Set ℝ) ∩ (f i : Set ℝ)).Nonempty :=
-      Set.nonempty_iff_ne_empty.mpr fun h ↦ hWi (SetLike.coe_set_eq.mp h)
+      Set.ne_empty_iff_nonempty.mp fun h ↦ hWi (SetLike.coe_set_eq.mp h)
     have hne_j : ((W : Set ℝ) ∩ (f j : Set ℝ)).Nonempty :=
-      Set.nonempty_iff_ne_empty.mpr fun h ↦ hWj (SetLike.coe_set_eq.mp h)
+      Set.ne_empty_iff_nonempty.mp fun h ↦ hWj (SetLike.coe_set_eq.mp h)
     obtain ⟨u, huW, hui⟩ := hne_i
     obtain ⟨v, hvW, hvj⟩ := hne_j
     by_contra hij

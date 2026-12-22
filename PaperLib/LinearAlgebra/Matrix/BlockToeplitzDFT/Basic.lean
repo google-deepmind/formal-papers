@@ -31,6 +31,12 @@ matrices, and rectangular `2N × 2N` block-circulant embeddings.
    `Matrix.conjTranspose_blockToeplitzEmbed`,
    `Matrix.mulVec_blockToeplitz_eq_sub_blockToeplitzEmbed`,
    and `Matrix.conjTranspose_mulVec_blockToeplitz_eq_sub_blockToeplitzEmbed`.
+
+## References
+
+* Stefan Henneking, Sreeram Venkat, Omar Ghattas, *Goal-Oriented Real-Time Bayesian Inference
+  for Linear Autonomous Dynamical Systems With Application to Digital Twins for Tsunami Early
+  Warning*, arXiv:2501.14911 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

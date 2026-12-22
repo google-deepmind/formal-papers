@@ -48,6 +48,11 @@ All results are proved under standard Lean axioms.
   `Real.integral_laguerreFun_sq_mul_id`, `Real.integral_laguerreFun_sq_mul_inv`,
   `Real.integral_laguerreFun_sq_mul_inv_sq`,
   and `Real.integral_laguerreFun_sq_mul_inv_cube`.
+
+## References
+
+* Amin Rezaei Akbarieh, Hossein Motavalli, *The Klein-Gordon Equation for the Coulomb Potential
+  in Non-commutative Space*, arXiv:0911.4929 (2009) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -635,7 +640,7 @@ private lemma laguerreFun_sq_mul_rpow_ptwise (α : ℝ) (k : ℕ) (β : ℝ) {x 
     rw [← Real.rpow_natCast (x ^ (α / 2)) 2, ← Real.rpow_mul hx.le,
       show α / 2 * (2 : ℕ) = α by norm_num, ← Real.rpow_add hx]
   have hexp : Real.exp (-x / 2) ^ 2 = Real.exp (-x) := by
-    rw [← Real.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     ring
   rw [Real.laguerreFun_def, unitLaguerrePoly_def, eval_mul, eval_C]

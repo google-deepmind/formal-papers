@@ -115,8 +115,8 @@ theorem coeff_eq_zero_of_maxExp_lt (P : R[T;T⁻¹]) {m : ℤ} (hm : maxExp P < 
 theorem maxExp_mul_T {P : R[T;T⁻¹]} (hP : P ≠ 0) (s : ℤ) : maxExp (P * T s) = maxExp P + s := by
   have hPT : P * T s ≠ 0 := fun h ↦ hP (by simpa [mul_T_assoc] using congrArg (· * T (-s)) h)
   obtain ⟨hd, hgt⟩ := (maxExp_eq_iff hP (maxExp P)).mp rfl
-  refine (maxExp_eq_iff hPT _).mpr ⟨by rwa [← T_mul, coeff_T_mul, add_sub_cancel_right], ?_⟩
-  intro m hm; rw [← T_mul, coeff_T_mul]; exact hgt (m - s) (by omega)
+  refine (maxExp_eq_iff hPT _).mpr ⟨by rwa [coeff_mul_T, add_sub_cancel_right], ?_⟩
+  intro m hm; rw [coeff_mul_T]; exact hgt (m - s) (by omega)
 
 /-- Over a nontrivial semiring, `maxExp (T s) = s`. -/
 @[simp, grind =] theorem maxExp_T [Nontrivial R] (s : ℤ) : maxExp (T s : R[T;T⁻¹]) = s := by
@@ -382,23 +382,22 @@ private lemma coeff_lspace_aux :
     have ha_pos : 0 < a := ha_gt 0 (List.mem_of_getLast? hlast')
     refine ⟨fun m ↦ ?_, fun B hB m hm ↦ ?_⟩
     · rw [lspaceAlexanderPoly_cons_of_ne_nil a hne', AddMonoidAlgebra.coeff_sub,
-        AddMonoidAlgebra.coeff_add, Finsupp.sub_apply, Finsupp.add_apply, T_apply, T_apply]
+        AddMonoidAlgebra.coeff_add, sub_apply, add_apply, T_apply, T_apply]
       by_cases hm_eq : m.natAbs = a
       · rw [ih_van a ha_gt m (by omega), sub_zero]
-        have hne_neg : (a : ℤ) ≠ -(a : ℤ) := by omega
         rcases Int.natAbs_eq m with hm_pos | hm_neg
-        · rw [hm_eq] at hm_pos; rw [hm_pos]; simp [hne_neg.symm]
-        · rw [hm_eq] at hm_neg; rw [hm_neg]; simp [hne_neg]
-      · simp only [show (a : ℤ) ≠ m by omega, show -(a : ℤ) ≠ m by omega, ↓reduceIte,
+        · rw [hm_eq] at hm_pos; rw [hm_pos]; simp [ha_pos.ne']
+        · rw [hm_eq] at hm_neg; rw [hm_neg]; simp [ha_pos.ne']
+      · simp only [show m ≠ (a : ℤ) by omega, show m ≠ -(a : ℤ) by omega, ↓reduceIte,
           add_zero, zero_sub]
         have hmem := ih_tri m
         simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem ⊢
         rcases hmem with h | h | h <;> omega
     · rw [lspaceAlexanderPoly_cons_of_ne_nil a hne', AddMonoidAlgebra.coeff_sub,
-        AddMonoidAlgebra.coeff_add, Finsupp.sub_apply, Finsupp.add_apply, T_apply, T_apply,
+        AddMonoidAlgebra.coeff_add, sub_apply, add_apply, T_apply, T_apply,
         ih_van B (fun x hx ↦ hB x (List.mem_cons_of_mem a hx)) m hm]
       have haB : a < B := hB a List.mem_cons_self
-      simp [show (a : ℤ) ≠ m by omega, show -(a : ℤ) ≠ m by omega]
+      simp [show m ≠ (a : ℤ) by omega, show m ≠ -(a : ℤ) by omega]
 
 /-- Every coefficient of `lspaceAlexanderPoly E` for an L-space exponent sequence `E` lies in
 `{-1, 0, 1}`. -/
@@ -434,9 +433,9 @@ theorem coeff_lspaceAlexanderPoly_genus {g : ℕ} {E : List ℕ} (hE : IsLSpaceE
     have hlast' : bs.getLast? = some 0 := by rwa [List.getLast?_cons_of_ne_nil hbs] at hlast
     have ha_pos : 0 < a := ha_gt 0 (List.mem_of_getLast? hlast')
     rw [lspaceAlexanderPoly_cons_of_ne_nil a hbs, AddMonoidAlgebra.coeff_sub,
-      AddMonoidAlgebra.coeff_add, Finsupp.sub_apply, Finsupp.add_apply, T_apply, T_apply,
+      AddMonoidAlgebra.coeff_add, sub_apply, add_apply, T_apply, T_apply,
       (coeff_lspace_aux hbs hlast' hpw').2 a ha_gt (a : ℤ) (by omega)]
-    simp [show -(a : ℤ) ≠ (a : ℤ) by omega]
+    simp [ha_pos.ne']
 
 /-- For an L-space exponent sequence `E` of genus `g`, `maxExp (lspaceAlexanderPoly E) = g`. -/
 theorem maxExp_lspaceAlexanderPoly {g : ℕ} {E : List ℕ} (hE : IsLSpaceExponentSeq g E) :

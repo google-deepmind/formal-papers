@@ -1,5 +1,7 @@
 module
 
+public import TauCeti.ModelTheory.Complexity
+
 public import PaperLib.ModelTheory.Classification.Basic
 public import PaperLib.ModelTheory.LinearOrder.EffectiveQE
 public import PaperLib.ModelTheory.Saturation.TupleEquivalence
@@ -23,10 +25,10 @@ universe-polymorphic elementary-embedding lifting, and `[Nontrivial]` witnesses.
 
 - `Theory.IsSubstructureComplete`, `isPartialElementaryMap_of_elementaryEmbedding_equiv`,
   `Theory.onTheory_models_iff_typesWith_eq`, `Theory.exists_mem_iff_of_completeType_sep`,
-  `BoundedFormula.IsQF.mapTermRel`, `BoundedFormula.IsQF.equivSentence`,
-  `BoundedFormula.IsQF.equivSentence_symm`, `BoundedFormula.unshiftFormula`,
-  `BoundedFormula.unshiftFormula_def`, `BoundedFormula.realize_unshiftFormula`,
-  `BoundedFormula.IsQF.unshiftFormula`, `Theory.CompleteType.qfEquivalentOnTuples_of_isQF_imp`,
+  `BoundedFormula.IsQF.equivSentence`, `BoundedFormula.IsQF.equivSentence_symm`,
+  `BoundedFormula.unshiftFormula`, `BoundedFormula.unshiftFormula_def`,
+  `BoundedFormula.realize_unshiftFormula`, `BoundedFormula.IsQF.unshiftFormula`,
+  `Theory.CompleteType.qfEquivalentOnTuples_of_isQF_imp`,
   `Theory.HasQuantifierElimination.isPartialElementaryMap`,
   `Theory.hasQuantifierElimination_iff_isSubstructureComplete`,
   `Theory.IsSubstructureComplete.isPartialElementaryMap`,
@@ -84,7 +86,7 @@ theorem isPartialElementaryMap_of_elementaryEmbedding_equiv
     [L.Structure M] [L.Structure N] [L.Structure E₁] [L.Structure E₂]
     (ι₁ : E₁ ↪ₑ[L] M) (ι₂ : E₂ ↪ₑ[L] N) (e : E₁ ≃[L] E₂)
     {S : L.Substructure M} (f : S ↪[L] N)
-    (hcomm : ∀ x : S, ∃ y : E₁, ι₁ y = x.1 ∧ ι₂ (e y) = f x) :
+    (hcomm : ∀ x : S, ∃ y : E₁, ι₁ y = x.val ∧ ι₂ (e y) = f x) :
     L.IsPartialElementaryMap (f : ↥(S : Set M) → N) := by
   rw [isPartialElementaryMap_iff]; intro n φ x
   choose y hy₁ hy₂ using fun i : Fin n ↦ hcomm (x i)
@@ -165,8 +167,8 @@ theorem Theory.exists_mem_iff_of_completeType_sep {L : Language.{u, v}} {T : L.T
     have hU_cpt : IsCompact U := (_root_.CompleteType.isClosed_typesWith σ).isCompact
     have hp_eta : ∀ p ∈ U, ∃ η ∈ Δ, p ∈ T.typesWith η ∧ T.typesWith η ⊆ U := by
       intro p hp
-      have hq_ex : ∀ q : V, ∃ δ ∈ Δ, δ ∈ p ∧ δ ∉ q.1 := fun q ↦ by
-        by_contra! hall; exact (q.1.not_mem_iff σ).mp q.2 (hsep p q.1 hall hp)
+      have hq_ex : ∀ q : V, ∃ δ ∈ Δ, δ ∈ p ∧ δ ∉ q.val := fun q ↦ by
+        by_contra! hall; exact (q.val.not_mem_iff σ).mp q.property (hsep p q.val hall hp)
       choose δq hδq_Δ hδq_p hδq_notq using hq_ex
       have hcovV : V ⊆ ⋃ q : V, T.typesWith (∼(δq q)) := fun q hq ↦
         mem_iUnion.mpr ⟨⟨q, hq⟩, (q.not_mem_iff (δq ⟨q, hq⟩)).mpr (hδq_notq ⟨q, hq⟩)⟩
@@ -181,7 +183,7 @@ theorem Theory.exists_mem_iff_of_completeType_sep {L : Language.{u, v}} {T : L.T
         rw [htypesWith_listInf] at hr
         exact (r.not_mem_iff (δq q)).mp hr_not
           (mem_iInter₂.mp hr (δq q) (List.mem_map.mpr ⟨q, Finset.mem_toList.mpr hqsV, rfl⟩))
-    choose ηp hηp_Δ hηp_mem hηp_sub using fun p : U ↦ hp_eta p.1 p.2
+    choose ηp hηp_Δ hηp_mem hηp_sub using fun p : U ↦ hp_eta p.val p.property
     obtain ⟨sU, hsU⟩ := hU_cpt.elim_finite_subcover (fun p : U ↦ T.typesWith (ηp p))
       (fun p ↦ _root_.CompleteType.isOpen_typesWith (ηp p))
       (fun p hp ↦ mem_iUnion.mpr ⟨⟨p, hp⟩, hηp_mem ⟨p, hp⟩⟩)
@@ -194,19 +196,6 @@ theorem Theory.exists_mem_iff_of_completeType_sep {L : Language.{u, v}} {T : L.T
     · rw [htypesWith_listSup]; intro r hr
       rcases mem_iUnion₂.mp hr with ⟨_, hξ, hrξ⟩
       rcases List.mem_map.mp hξ with ⟨p, _, rfl⟩; exact hηp_sub p hrξ
-
-/-- Mapping terms and relation symbols via `BoundedFormula.mapTermRel` with the identity arity
-shift preserves quantifier-freeness (`BoundedFormula.IsQF`). -/
-theorem BoundedFormula.IsQF.mapTermRel {L L' : Language} {α β : Type*} {n : ℕ}
-    {ft : ∀ k, L.Term (α ⊕ Fin k) → L'.Term (β ⊕ Fin k)} {fr : ∀ k, L.Relations k → L'.Relations k}
-    {φ : L.BoundedFormula α n} (hφ : φ.IsQF) : (φ.mapTermRel ft fr fun _ ↦ id).IsQF := by
-  induction hφ with
-  | falsum => exact isQF_bot
-  | of_isAtomic hA =>
-    cases hA with
-    | equal _ _ => exact (IsAtomic.equal _ _).isQF
-    | rel _ _ => exact (IsAtomic.rel _ _).isQF
-  | imp _ _ ih₁ ih₂ => exact ih₁.imp ih₂
 
 /-- Converting a quantifier-free `L`-formula `φ : L.Formula α` to an `L[[α]]`-sentence via
 `Formula.equivSentence` preserves quantifier-freeness (`BoundedFormula.IsQF`). -/
@@ -536,8 +525,8 @@ theorem exists_embedding_into_elementary_extension_of_existential_imp
     rw [Theory.isSatisfiable_iff_isFinitelySatisfiable]; intro F hF
     let F_D : Finset L[[γ]].Sentence := F.filter (· ∈ inlM.onTheory (L.diagram M₁))
     let F_eq : Finset L[[γ]].Sentence := F.filter (· ∈ eqSet)
-    choose δf hδf_mem hδf_eq using fun ξ : ↥F_D ↦ (Finset.mem_filter.mp ξ.2).2
-    choose idx hidx_eq using fun ξ : ↥F_eq ↦ (Finset.mem_filter.mp ξ.2).2
+    choose δf hδf_mem hδf_eq using fun ξ : ↥F_D ↦ (Finset.mem_filter.mp ξ.property).2
+    choose idx hidx_eq using fun ξ : ↥F_eq ↦ (Finset.mem_filter.mp ξ.property).2
     let δ_conj : L[[M₁]].Sentence := listInf (F_D.attach.toList.map δf)
     have hδ_qf : δ_conj.IsQF := IsQF.listInf fun _ hs ↦ by
       rcases List.mem_map.mp hs with ⟨ξ, _, rfl⟩; exact (mem_diagram.mp (hδf_mem ξ)).1
@@ -550,7 +539,7 @@ theorem exists_embedding_into_elementary_extension_of_existential_imp
     let S : Finset M₁ := ψ_D.freeVarFinset ∪ F_eq.attach.image (fun ξ ↦ a₁ (idx ξ))
     let eS : ↥S ≃ Fin S.card := S.equivFin
     let ψ_S : L.Formula (Fin S.card) :=
-      ψ_D.restrictFreeVar (fun x ↦ eS ⟨x.1, Finset.mem_union_left _ x.2⟩)
+      ψ_D.restrictFreeVar (fun x ↦ eS ⟨x.val, Finset.mem_union_left _ x.property⟩)
     let eq_list : List (L.Formula (β ⊕ Fin S.card)) :=
       F_eq.attach.toList.map fun ξ ↦
         Term.equal (Term.var (Sum.inr (eS ⟨a₁ (idx ξ),
@@ -563,7 +552,7 @@ theorem exists_embedding_into_elementary_extension_of_existential_imp
       ((hδ_qf.equivSentence_symm.restrictFreeVar _).relabel _).inf heq_qf
     have hθ_M₁ : (matrix.iExs (Fin S.card)).Realize a₁ := by
       rw [Formula.realize_iExs]
-      refine ⟨fun k ↦ (eS.symm k).1, Formula.realize_inf.mpr ⟨?_, ?_⟩⟩
+      refine ⟨fun k ↦ (eS.symm k).val, Formula.realize_inf.mpr ⟨?_, ?_⟩⟩
       · dsimp only [ψ_S]; rw [Formula.realize_relabel, Sum.elim_comp_inr]
         exact (BoundedFormula.realize_restrictFreeVar (id : M₁ → M₁) (fun _ ↦ by simp)).mpr hψ_D_M₁
       · rw [Formula.Realize, realize_listInf]; intro χ hχ
@@ -579,7 +568,7 @@ theorem exists_embedding_into_elementary_extension_of_existential_imp
     have hψ_D_M₂ : ψ_D.Realize valM₁ := by
       dsimp only [ψ_S] at hys_D; rw [Formula.realize_relabel, Sum.elim_comp_inr] at hys_D
       exact (BoundedFormula.realize_restrictFreeVar valM₁
-        (fun x ↦ (hval_S x.1 (Finset.mem_union_left _ x.2)).symm)).mp hys_D
+        (fun x ↦ (hval_S x.val (Finset.mem_union_left _ x.property)).symm)).mp hys_D
     let valγ : γ → M₂ := Sum.elim valM₁ id
     let _ : (constantsOn γ).Structure M₂ := constantsOn.structure valγ
     have hinl_exp := lhomWithConstantsMap_isExpansionOn (L := L)
@@ -642,20 +631,10 @@ theorem exists_embedding_into_elementary_extension_of_existential_imp
   simpa only [Term.realize_constants, Embedding.equivModelsDiagram_symm_apply,
     ElementaryEmbedding.equivModelsElementaryDiagram_symm_apply, g, j, gFun, jFun] using heq_N₀
 
-private lemma isQF_toFormula {α : Type*} {n : ℕ}
-    {φ : L.BoundedFormula α n} (hφ : φ.IsQF) : φ.toFormula.IsQF := by
-  induction hφ with
-  | falsum => exact isQF_bot
-  | of_isAtomic hA =>
-    cases hA with
-    | equal _ _ => exact (IsAtomic.equal _ _).isQF
-    | rel _ _ => exact (IsAtomic.rel _ _).isQF
-  | imp _ _ ih₁ ih₂ => exact ih₁.imp ih₂
-
 private lemma isUniversal_toFormula {α : Type*} {n : ℕ}
     {φ : L.BoundedFormula α n} (hφ : φ.IsUniversal) : φ.toFormula.IsUniversal := by
   induction hφ with
-  | of_isQF hq => exact (isQF_toFormula hq).isUniversal
+  | of_isQF hq => exact hq.toFormula.isUniversal
   | all _ ih => exact (ih.relabel _).all
 
 private lemma isExistential_mapTermRel {L' : Language} {α β : Type*} {n : ℕ}
@@ -687,7 +666,7 @@ private lemma exists_isExistential_of_fin {T : L.Theory}
   let s : Finset α := φ.freeVarFinset
   let e : ↥s ≃ Fin s.card := s.equivFin
   obtain ⟨ψ₀, hψ₀, hIff⟩ := hFin s.card n (φ.restrictFreeVar e)
-  let g : Fin s.card → α := fun k ↦ (e.symm k).1
+  let g : Fin s.card → α := fun k ↦ (e.symm k).val
   refine ⟨ψ₀.mapFreeVar g, isExistential_mapFreeVar g hψ₀, fun M v xs ↦ ?_⟩
   rw [BoundedFormula.realize_iff, BoundedFormula.realize_mapFreeVar]
   exact (BoundedFormula.realize_restrictFreeVar v (fun a ↦ by simp [g])).symm.trans
@@ -742,7 +721,7 @@ private lemma exists_exs_isQF_of_isExistential {α : Type*}
         ψ.Realize v xs ↔ θ.exs.Realize (Sum.elim v xs) := by
   induction hψ with
   | @of_isQF n φ hq =>
-    refine ⟨0, φ.toFormula, isQF_toFormula hq, fun v xs ↦ ?_⟩
+    refine ⟨0, φ.toFormula, hq.toFormula, fun v xs ↦ ?_⟩
     change φ.Realize v xs ↔ φ.toFormula.Realize (Sum.elim v xs)
     rw [BoundedFormula.realize_toFormula, Sum.elim_comp_inl, Sum.elim_comp_inr]
   | @ex n χ _ ih =>

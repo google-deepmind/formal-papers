@@ -78,7 +78,7 @@ variable [Metric.IsGromovHyperbolic X]
 
 /-- Isometric group action on `X` induces a group action on `Metric.GromovBoundary o`. -/
 instance instMulActionGromovBoundary (o : X) : MulAction G (Metric.GromovBoundary o) where
-  smul g := Quotient.map (fun s ↦ ⟨fun n ↦ g • s.1 n, isGromovSeq_smul g s.2⟩)
+  smul g := Quotient.map (fun s ↦ ⟨fun n ↦ g • s.val n, isGromovSeq_smul g s.property⟩)
     (fun _ _ h ↦ gromovSeqEquiv_smul g h)
   one_smul ξ := by
     induction ξ using Metric.GromovBoundary.ind with

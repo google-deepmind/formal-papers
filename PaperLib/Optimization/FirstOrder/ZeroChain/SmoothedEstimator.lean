@@ -57,6 +57,12 @@ Bernoulli-$p$ mean-squared smooth gradient estimator `zeroChainSmoothedGrad` for
   probability-$p$ zero-chain property (`isFirstOrderProbZeroChain_zeroChainSmoothedGrad`), bounded
   variance $\varsigma^2 (1 - p) / p$ ($\varsigma = 23$), mean-squared smoothness $\bar\ell_1^2 / p$
   ($\bar\ell_1 = 328$), and $L^2$ integrability (`memLp_two_zeroChainSmoothedGrad`).
+
+## References
+
+* Zhirayr Tovmasyan, Artavazd Maranjyan, Peter Richtárik, *Rennala MVR: Improved Time Complexity
+  for Parallel Stochastic Optimization via Momentum-Based Variance Reduction*, arXiv:2605.08871
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -577,7 +583,7 @@ private lemma bumpDerivSq_le_max {v : ℝ} (hv : 0 ≤ v) :
       (by positivity)
   have he_lo : (2718281828 : ℝ) / 1000000000 ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   have he3 : ((2718281828 : ℝ) / 1000000000) ^ 3 ≤ Real.exp 3 := by
-    rw [show Real.exp 3 = Real.exp 1 ^ 3 by simp [← Real.exp_nat_mul]]
+    rw [show Real.exp 3 = Real.exp 1 ^ 3 by simp [← Real.exp_natCast_mul]]
     exact pow_le_pow_left₀ (by norm_num) he_lo 3
   set r : ℝ := 32 * (24445 / 10000 : ℝ) / 25 - 3
   have her : 1 + r + r ^ 2 / 2 ≤ Real.exp r := by
@@ -616,7 +622,7 @@ private lemma abs_zeroChainBumpKernelDeriv_le (t : ℝ) :
     have hsq : |zeroChainBumpKernelDeriv t| ^ 2 =
         ((256 / 25 : ℝ) ^ 2 * bumpDerivSq v) * Real.exp (-(16 / 25 : ℝ)) ^ 2 := by
       rw [sq_abs, zeroChainBumpKernelDeriv_def, hker, hq_eq, hd_eq, bumpDerivSq, mul_pow, mul_pow,
-        mul_pow, ← Real.exp_nat_mul (-(16 * v / 25)) 2,
+        mul_pow, ← Real.exp_natCast_mul 2 (-(16 * v / 25)),
         show ((2 : ℕ) : ℝ) * -(16 * v / 25) = -(32 * v / 25) by push_cast; ring]
       dsimp [v]; field_simp [h1mu2.ne']; ring
     have hle_sq : |zeroChainBumpKernelDeriv t| ^ 2 ≤
@@ -643,7 +649,7 @@ private lemma hasDerivAt_bumpProfile_of_mem {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u <
     show 100 * (3 / 8 + u / 8 - 1 / 4) * (1 / 2 - (3 / 8 + u / 8)) = 25 / 16 * (1 - u ^ 2) by ring]
   set v : ℝ := u ^ 2 / (1 - u ^ 2)
   have hv_alg : bumpDerivSq v = (u / (1 - u ^ 2) ^ 2 * Real.exp (-(16 * v / 25))) ^ 2 := by
-    rw [bumpDerivSq, mul_pow, ← Real.exp_nat_mul (-(16 * v / 25)) 2,
+    rw [bumpDerivSq, mul_pow, ← Real.exp_natCast_mul 2 (-(16 * v / 25)),
       show ((2 : ℕ) : ℝ) * -(16 * v / 25) = -(32 * v / 25) by push_cast; ring]
     dsimp [v]; field_simp [h1mu2.ne']; ring
   rw [hv_alg, Real.sqrt_sq (mul_nonneg (div_nonneg hu0 (sq_nonneg _)) (Real.exp_pos _).le)]
@@ -777,7 +783,7 @@ private lemma trapezoid_grid_le_integral {f : ℝ → ℝ} {h : ℝ} (hh : 0 ≤
 private lemma bumpProfile_ge_of_p5 {u a : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1) (ha : 0 ≤ a)
     (h : a ≤ p5 (-(8 * u ^ 2 / (25 * (1 - u ^ 2))))) : a ^ 2 ≤ bumpProfile u := by
   have hsq := pow_le_pow_left₀ ha (h.trans (p5_le_exp _)) 2
-  rw [← Real.exp_nat_mul] at hsq
+  rw [← Real.exp_natCast_mul] at hsq
   rw [bumpProfile_eq_exp (abs_lt.2 ⟨by linarith, hu1⟩)]
   exact hsq.trans_eq (by congr 1; push_cast; ring)
 
@@ -1243,8 +1249,8 @@ theorem zeroChainGatePerturb_eq_zero_of_ne {T : ℕ} {x : EuclideanSpace ℝ (Fi
 private lemma exp_three_halves_lt_nine_halves : Real.exp (3 / 2) < 9 / 2 := by
   have he : Real.exp 1 < 2.72 := by linarith [Real.exp_one_lt_d9]
   have hsq : Real.exp (3 / 2) ^ 2 < (9 / 2 : ℝ) ^ 2 := by
-    rw [← Real.exp_nat_mul, show (2 : ℕ) * (3 / 2 : ℝ) = (3 : ℕ) * (1 : ℝ) by push_cast; ring,
-      Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul, show (2 : ℕ) * (3 / 2 : ℝ) = (3 : ℕ) * (1 : ℝ) by push_cast; ring,
+      Real.exp_natCast_mul]
     linarith [pow_lt_pow_left₀ he (Real.exp_pos 1).le (by decide : 3 ≠ 0)]
   nlinarith [Real.exp_pos (3 / 2)]
 

@@ -78,7 +78,7 @@ private lemma measureReal_map_mul_abs_ge_le {w α : ℝ} (hw : 0 ≤ w) (hα : 0
     ((le_div_iff₀' (pow_pos hα 4)).mpr hmarkov)
 
 private lemma sum_fin_ite_lt_eq_sum_range {L k : ℕ} (hk : k ≤ L) (f : ℕ → ℝ) :
-    (∑ i : Fin L, if i.1 < k then f i.1 else 0) = ∑ j ∈ Finset.range k, f j := by
+    (∑ i : Fin L, if i.val < k then f i.val else 0) = ∑ j ∈ Finset.range k, f j := by
   rw [← Finset.sum_filter]
   refine Finset.sum_nbij Fin.val (fun _ hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
     (fun _ _ _ _ h ↦ Fin.ext h) (fun j hj ↦ ?_) (fun _ _ ↦ rfl)
@@ -91,27 +91,27 @@ private lemma measure_exists_le_abs_sum_Ico_eq_range {Ω : Type*} [MeasurableSpa
     (a L : ℕ) (c α : ℝ) :
     P {ω | ∃ k ≤ L, α ≤ |∑ i ∈ Finset.Ico a (a + k), c * X i ω|} =
       P {ω | ∃ k ≤ L, α ≤ |∑ i ∈ Finset.range k, c * X i ω|} := by
-  let U : Ω → Fin L → ℝ := fun ω i ↦ X (a + i.1) ω
-  let V : Ω → Fin L → ℝ := fun ω i ↦ X i.1 ω
+  let U : Ω → Fin L → ℝ := fun ω i ↦ X (a + i.val) ω
+  let V : Ω → Fin L → ℝ := fun ω i ↦ X i.val ω
   have hX_ae (k : ℕ) : AEMeasurable (X k) P := (hident k).aemeasurable_fst
-  have hU_ae : AEMeasurable U P := aemeasurable_pi_iff.mpr fun i ↦ hX_ae (a + i.1)
-  have hV_ae : AEMeasurable V P := aemeasurable_pi_iff.mpr fun i ↦ hX_ae i.1
-  have hU_indep : iIndepFun (fun i : Fin L ↦ X (a + i.1)) P :=
-    hindep.precomp (g := fun i : Fin L ↦ a + i.1) fun _ _ hij ↦ Fin.ext (Nat.add_left_cancel hij)
-  have hV_indep : iIndepFun (fun i : Fin L ↦ X i.1) P :=
+  have hU_ae : AEMeasurable U P := aemeasurable_pi_iff.mpr fun i ↦ hX_ae (a + i.val)
+  have hV_ae : AEMeasurable V P := aemeasurable_pi_iff.mpr fun i ↦ hX_ae i.val
+  have hU_indep : iIndepFun (fun i : Fin L ↦ X (a + i.val)) P :=
+    hindep.precomp (g := fun i : Fin L ↦ a + i.val) fun _ _ hij ↦ Fin.ext (Nat.add_left_cancel hij)
+  have hV_indep : iIndepFun (fun i : Fin L ↦ X i.val) P :=
     hindep.precomp (g := Fin.val) Fin.val_injective
   have hmap_eq : P.map U = P.map V := by
     dsimp only [U, V]
-    rw [hU_indep.map_fun_eq_pi_map (fun i : Fin L ↦ hX_ae (a + i.1)),
-      hV_indep.map_fun_eq_pi_map (fun i : Fin L ↦ hX_ae i.1)]
+    rw [hU_indep.map_fun_eq_pi_map (fun i : Fin L ↦ hX_ae (a + i.val)),
+      hV_indep.map_fun_eq_pi_map (fun i : Fin L ↦ hX_ae i.val)]
     congr 1; ext i : 1
-    exact (hident (a + i.1)).map_eq.trans (hident i.1).map_eq.symm
+    exact (hident (a + i.val)).map_eq.trans (hident i.val).map_eq.symm
   let B : Set (Fin L → ℝ) := ⋃ k : Fin (L + 1),
-    {y : Fin L → ℝ | α ≤ |∑ i : Fin L, if i.1 < k.1 then c * y i else 0|}
+    {y : Fin L → ℝ | α ≤ |∑ i : Fin L, if i.val < k.val then c * y i else 0|}
   have hB_meas : MeasurableSet B := by
     refine MeasurableSet.iUnion fun k ↦ measurableSet_le measurable_const ?_
     refine continuous_abs.measurable.comp (Finset.measurable_sum _ fun i _ ↦ ?_)
-    by_cases hik : i.1 < k.1
+    by_cases hik : i.val < k.val
     · simp only [hik, ↓reduceIte]; exact (measurable_const_mul c).comp (measurable_pi_apply i)
     · simp only [hik, ↓reduceIte]; exact measurable_const
   have hpre_U : U ⁻¹' B = {ω | ∃ k ≤ L, α ≤ |∑ i ∈ Finset.Ico a (a + k), c * X i ω|} := by

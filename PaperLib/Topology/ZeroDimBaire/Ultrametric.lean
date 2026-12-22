@@ -32,6 +32,11 @@ discrete `ℝ`), and note that the Euclidean metric on `ℝ` is not an ultrametr
 - `UltranormalSpace.ultranormalSpace_pi_nat_of_discrete`: ultranormality of countable products
   `ℕ → A` of discrete spaces, together with examples `ultranormalSpace_pi_nat_bool`,
   `ultranormalSpace_pi_nat_real`, and `not_isUltrametricDist_real`.
+
+## References
+
+* Yoshito Ishiki, *Spaces of metrics are Baire*, arXiv:2402.04565 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -53,14 +58,14 @@ theorem of_isUltrametricDist (X : Type*) [PseudoMetricSpace X] [IsUltrametricDis
       intro x hx
       exact Metric.isOpen_iff.mp hB.isOpen_compl x (Set.disjoint_left.mp hAB hx)
     choose r hr_pos hr_sub using hball
-    let V : Set X := ⋃ x : A, Metric.ball x.1 (r x.1 x.2)
+    let V : Set X := ⋃ x : A, Metric.ball x.val (r x.val x.property)
     have hVo : IsOpen V := isOpen_iUnion fun _ ↦ Metric.isOpen_ball
     have hAV : A ⊆ V := fun x hx ↦
       mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (hr_pos x hx)⟩
     have hVB : Disjoint V B := by
       refine Set.disjoint_left.mpr fun y hyV hyB ↦ ?_
       obtain ⟨x, hxV⟩ := mem_iUnion.mp hyV
-      exact hr_sub x.1 x.2 hxV hyB
+      exact hr_sub x.val x.property hxV hyB
     have hVc : IsClosed V := by
       rw [← closure_subset_iff_isClosed]
       intro y hy
@@ -69,18 +74,18 @@ theorem of_isUltrametricDist (X : Type*) [PseudoMetricSpace X] [IsUltrametricDis
       · obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.isOpen_iff.mp hA.isOpen_compl y hyA
         obtain ⟨z, hzV, hz_ball⟩ := Metric.mem_closure_iff.mp hy δ hδ_pos
         obtain ⟨x, hxV⟩ := mem_iUnion.mp hzV
-        have hxz : dist z x.1 < r x.1 x.2 := Metric.mem_ball.mp hxV
+        have hxz : dist z x.val < r x.val x.property := Metric.mem_ball.mp hxV
         have hyz : dist y z < δ := hz_ball
-        have hyx_ge : δ ≤ dist y x.1 := by
+        have hyx_ge : δ ≤ dist y x.val := by
           by_contra! hlt
-          exact hδ_sub (Metric.mem_ball.mpr (by simpa [dist_comm] using hlt)) x.2
-        have htri : dist y x.1 ≤ max (dist y z) (dist z x.1) :=
-          IsUltrametricDist.dist_triangle_max y z x.1
-        have hyx_le_zx : dist y x.1 ≤ dist z x.1 := by
+          exact hδ_sub (Metric.mem_ball.mpr (by simpa [dist_comm] using hlt)) x.property
+        have htri : dist y x.val ≤ max (dist y z) (dist z x.val) :=
+          IsUltrametricDist.dist_triangle_max y z x.val
+        have hyx_le_zx : dist y x.val ≤ dist z x.val := by
           rcases le_max_iff.mp htri with h1 | h2
           · exact False.elim (not_lt_of_ge hyx_ge (h1.trans_lt hyz))
           · exact h2
-        have hxy : dist y x.1 < r x.1 x.2 := hyx_le_zx.trans_lt hxz
+        have hxy : dist y x.val < r x.val x.property := hyx_le_zx.trans_lt hxz
         exact mem_iUnion.mpr ⟨x, Metric.mem_ball.mpr hxy⟩
     exact ⟨V, ⟨hVc, hVo⟩, hAV, hVB⟩
 

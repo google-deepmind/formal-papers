@@ -2,39 +2,41 @@ module
 
 public import PaperLib.Analysis.QCalculus.QGauss
 public import Mathlib.Algebra.Polynomial.Derivative
-public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.PiTopology
+public import TauCeti.Algebra.Polynomial.QDerivative
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 
 /-!
 # Chen--Liu $q$-Differential Operator, Iterated Leibniz Rules, and Series Action
 
 Reusable development of the factor-free Chen--Liu $q$-differential operator $D_q$ on univariate
-polynomials $R[X]$, formal power series $R\llbracket X \rrbracket$, and scalar functions
-$\mathbb{k} \to \mathbb{k}$:
+polynomials $R[X]$ (extending `Polynomial.adaptedQDerivative`), formal power series
+$R\llbracket X \rrbracket$, and scalar functions $\mathbb{k} \to \mathbb{k}$:
 
-1. **Polynomial and formal power series Chen--Liu operators**: `chenLiuPolyDeriv` and
-   `chenLiuSeriesDeriv` over any commutative ring `R`, mapping $X^m \mapsto (1 - q^m) X^{m-1}$,
-   their defining shift identities $X D_q(f) = f(X) - f(q X)$, product and scaling rules,
-   iterated monomial/coefficient formulas, iterated $q$-Leibniz identities, and continuity in
-   `PowerSeries.WithPiTopology`.
-2. **Scalar-function Chen--Liu operator**: `chenLiuDeriv`, the universal bridge
+1. **Polynomial adapted $q$-derivative extensions**: evaluation identities, scaling equivariance,
+   symmetric product rule, iterated monomial/coefficient formulas, and the exact iterated
+   $q$-Leibniz rule for `Polynomial.adaptedQDerivative`.
+2. **Formal power series Chen--Liu operator**: `chenLiuSeriesDeriv`, coefficient/monomial rules,
+   polynomial coercion compatibility with `Polynomial.adaptedQDerivative`, shift identity,
+   scaling equivariance, asymmetric product rules, iterated monomial/coefficient formulas,
+   iterated $q$-Leibniz rule, and continuity in `PowerSeries.WithPiTopology`.
+3. **Scalar-function Chen--Liu operator**: `chenLiuDeriv`, the universal bridge
    `chenLiuDeriv_eq_one_sub_mul_qDeriv`, elementary calculus rules (including the exact $x = 0$
    boundary), polynomial evaluation compatibility, iterated $q$-Leibniz rules away from $0$, and
    power-series-on-a-disk termwise differentiation at and around $0$.
-3. **Iterated Chen--Liu derivatives of standard kernels**: closed-form expressions for
+4. **Iterated Chen--Liu derivatives of standard kernels**: closed-form expressions for
    $(D_q)^k(t \mapsto (a t; q)_\infty)$, $(D_q)^k(t \mapsto (a t; q)_\infty^{-1})$,
    $(D_q)^k(t \mapsto (c t; q)_{m+1}^{-1})$, and $(D_q)^k(t \mapsto (1 - y t)^{-1})$ across the
    full nonvanishing locus including $x = 0$ and $q = 0$.
 
 ## Main declarations
 
-* `QCalculus.chenLiuPolyDeriv`, `QCalculus.coeff_chenLiuPolyDeriv`,
-  `QCalculus.X_mul_chenLiuPolyDeriv`, `QCalculus.chenLiuPolyDeriv_comp_smul_X`,
-  `QCalculus.chenLiuPolyDeriv_mul`, `QCalculus.iterate_chenLiuPolyDeriv_X_pow`,
-  `QCalculus.iterate_chenLiuPolyDeriv_mul`.
-* `QCalculus.chenLiuSeriesDeriv`, `QCalculus.coeff_chenLiuSeriesDeriv`,
-  `QCalculus.X_mul_chenLiuSeriesDeriv`, `QCalculus.chenLiuSeriesDeriv_rescale`,
+* `Polynomial.eval_mul_adaptedQDerivative`, `Polynomial.eval_adaptedQDerivative_zero`,
+  `Polynomial.adaptedQDerivative_comp_C_mul_X`,
+  `Polynomial.iterate_adaptedQDerivative_comp_C_mul_X`, `Polynomial.adaptedQDerivative_mul'`,
+  `Polynomial.coeff_iterate_adaptedQDerivative`, `Polynomial.iterate_adaptedQDerivative_X_pow`,
+  `Polynomial.iterate_adaptedQDerivative_mul`.
+* `QCalculus.chenLiuSeriesDeriv`, `QCalculus.X_mul_chenLiuSeriesDeriv`,
   `QCalculus.chenLiuSeriesDeriv_mul`, `QCalculus.coeff_iterate_chenLiuSeriesDeriv`,
   `QCalculus.iterate_chenLiuSeriesDeriv_mul`, `QCalculus.continuous_chenLiuSeriesDeriv`,
   `QCalculus.chenLiuSeriesDeriv_tsum`.
@@ -46,11 +48,14 @@ $\mathbb{k} \to \mathbb{k}$:
   `QCalculus.iterate_chenLiuDeriv_inv_qPochhammerInf`,
   `QCalculus.iterate_chenLiuDeriv_inv_qPochhammer_succ`,
   `QCalculus.iterate_chenLiuDeriv_inv_one_sub_mul`.
+
+## References
+
+* Ronald Orozco López, *On the Heine Binomial Operators*, arXiv:2410.18058 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
-
-namespace QCalculus
 
 open scoped Polynomial PowerSeries
 
@@ -83,186 +88,90 @@ private lemma qBinom_add_mul_qPochhammer {R : Type*} [CommRing R] (q : R) (n k :
 private lemma choose_two_succ' (k : ℕ) : (k + 1).choose 2 = k.choose 2 + k := by
   rw [Nat.choose_succ_succ, Nat.choose_one_right, add_comm]
 
-private lemma coeff_comp_smul_X {R : Type*} [CommRing R] (c : R) (p : R[X]) (n : ℕ) :
-    (p.comp (c • Polynomial.X)).coeff n = c ^ n * p.coeff n := by
+private lemma coeff_comp_C_mul_X {R : Type*} [CommRing R] (c : R) (p : R[X]) (n : ℕ) :
+    (p.comp (Polynomial.C c * Polynomial.X)).coeff n = c ^ n * p.coeff n := by
   induction p using Polynomial.induction_on' with
   | add p₁ p₂ ih₁ ih₂ => simp [Polynomial.add_comp, ih₁, ih₂, mul_add]
   | monomial k a =>
-    rw [Polynomial.monomial_comp, smul_pow, ← Polynomial.C_mul_X_pow_eq_monomial,
-      Polynomial.smul_eq_C_mul, ← mul_assoc, ← Polynomial.C_mul, Polynomial.coeff_C_mul,
-      Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+    rw [Polynomial.monomial_comp, mul_pow, ← Polynomial.C_pow, ← Polynomial.C_mul_X_pow_eq_monomial,
+      ← mul_assoc, ← Polynomial.C_mul, Polynomial.coeff_C_mul, Polynomial.coeff_C_mul,
+      Polynomial.coeff_X_pow]
     by_cases hnk : n = k
     · subst hnk; simp [mul_comm]
     · simp [hnk]
 
 end Helpers
 
-/-! ### Polynomial Chen--Liu operator on `R[X]` -/
+/-! ### Polynomial adapted $q$-derivative extensions on `R[X]` -/
 
-section PolynomialOperator
+namespace Polynomial
+
+section AdaptedQDerivativeExtensions
 
 variable {R : Type*} [CommRing R]
 
-/-- The factor-free Chen--Liu $q$-differential operator $D_q$ on $R[X]$ over any commutative ring
-`R`, defined coefficientwise by $(D_q p)_n = (1 - q^{n+1}) p_{n+1}$. -/
-noncomputable def chenLiuPolyDeriv (q : R) : R[X] →ₗ[R] R[X] where
-  toFun p := p.sum fun n a ↦ Polynomial.C (a * (1 - q ^ n)) * Polynomial.X ^ (n - 1)
-  map_add' p₁ p₂ := by
-    rw [Polynomial.sum_add_index] <;>
-      simp only [add_mul, forall_const, map_add, zero_mul, map_zero]
-  map_smul' r p := by
-    dsimp
-    rw [Polynomial.sum_smul_index]
-    · simp only [Polynomial.sum, Polynomial.smul_eq_C_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun n _ ↦ ?_
-      rw [mul_assoc, Polynomial.C_mul, mul_assoc]
-    · intro n; simp
-
-theorem chenLiuPolyDeriv_apply (q : R) (p : R[X]) :
-    chenLiuPolyDeriv q p =
-      p.sum fun n a ↦ Polynomial.C (a * (1 - q ^ n)) * Polynomial.X ^ (n - 1) :=
-  rfl
-
-@[simp, grind =]
-theorem coeff_chenLiuPolyDeriv (q : R) (p : R[X]) (n : ℕ) :
-    (chenLiuPolyDeriv q p).coeff n = (1 - q ^ (n + 1)) * p.coeff (n + 1) := by
-  rw [chenLiuPolyDeriv_apply]
-  simp only [Polynomial.coeff_sum, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-  rw [Polynomial.sum, Finset.sum_eq_single (n + 1)]
-  · simp [mul_comm]
-  · intro b _ hb
-    cases b with
-    | zero => simp
-    | succ b =>
-      have hnb : n ≠ b := fun h ↦ hb (congrArg Nat.succ h.symm)
-      simp [hnb]
-  · intro hn
-    simp [Polynomial.notMem_support_iff.mp hn]
-
-@[simp, grind =]
-theorem chenLiuPolyDeriv_C (q r : R) : chenLiuPolyDeriv q (Polynomial.C r) = 0 := by
-  ext n; simp
-
-@[simp, grind =]
-theorem chenLiuPolyDeriv_one (q : R) : chenLiuPolyDeriv q (1 : R[X]) = 0 := by
-  rw [← Polynomial.C_1, chenLiuPolyDeriv_C]
-
-@[simp, grind =]
-theorem chenLiuPolyDeriv_X_pow (q : R) (m : ℕ) :
-    chenLiuPolyDeriv q (Polynomial.X ^ m) =
-      Polynomial.C (1 - q ^ m) * Polynomial.X ^ (m - 1) := by
-  ext n
-  cases m with
-  | zero => simp
-  | succ m =>
-    rw [coeff_chenLiuPolyDeriv, Polynomial.coeff_X_pow, Polynomial.coeff_C_mul,
-      Polynomial.coeff_X_pow, Nat.add_sub_cancel]
-    by_cases hnm : n = m
-    · subst hnm; simp
-    · simp [hnm]
-
-@[simp, grind =]
-theorem chenLiuPolyDeriv_X (q : R) : chenLiuPolyDeriv q Polynomial.X = Polynomial.C (1 - q) := by
-  simpa using chenLiuPolyDeriv_X_pow q 1
-
-@[simp, grind =]
-theorem chenLiuPolyDeriv_one_left (p : R[X]) : chenLiuPolyDeriv (1 : R) p = 0 := by
-  ext n; simp
-
-/-- Polynomial shift identity $X \cdot D_q(p) = p(X) - p(q X)$ over any commutative ring `R`. -/
-theorem X_mul_chenLiuPolyDeriv (q : R) (p : R[X]) :
-    Polynomial.X * chenLiuPolyDeriv q p = p - p.comp (q • Polynomial.X) := by
-  ext n
-  cases n with
-  | zero => simp [coeff_comp_smul_X]
-  | succ n =>
-    rw [Polynomial.coeff_X_mul, coeff_chenLiuPolyDeriv, Polynomial.coeff_sub, coeff_comp_smul_X]
-    ring
-
-/-- Polynomial evaluation identity $x \cdot (D_q p)(x) = p(x) - p(q x)$ over any commutative ring
+/-- Polynomial evaluation identity $x \cdot (D'_q p)(x) = p(x) - p(q x)$ over any commutative ring
 `R`. -/
-theorem eval_mul_chenLiuPolyDeriv (q : R) (p : R[X]) (x : R) :
-    x * (chenLiuPolyDeriv q p).eval x = p.eval x - p.eval (q * x) := by
-  have h := congrArg (Polynomial.eval x) (X_mul_chenLiuPolyDeriv q p)
-  simpa [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_comp, smul_eq_mul] using h
+theorem eval_mul_adaptedQDerivative (q : R) (p : R[X]) (x : R) :
+    x * (adaptedQDerivative q p).eval x = p.eval x - p.eval (q * x) := by
+  have h := congrArg (eval x) (X_mul_adaptedQDerivative q p)
+  simpa [eval_mul, eval_sub, eval_comp] using h
 
-/-- Polynomial evaluation at `0`: $(D_q p)(0) = (1 - q) \cdot p'(0)$. -/
-theorem eval_chenLiuPolyDeriv_zero (q : R) (p : R[X]) :
-    (chenLiuPolyDeriv q p).eval 0 = (1 - q) * (Polynomial.derivative p).eval 0 := by
-  rw [← Polynomial.coeff_zero_eq_eval_zero, ← Polynomial.coeff_zero_eq_eval_zero,
-    coeff_chenLiuPolyDeriv, Polynomial.coeff_derivative]
+/-- Polynomial evaluation at `0`: $(D'_q p)(0) = (1 - q) \cdot p'(0)$. -/
+theorem eval_adaptedQDerivative_zero (q : R) (p : R[X]) :
+    (adaptedQDerivative q p).eval 0 = (1 - q) * (derivative p).eval 0 := by
+  rw [← coeff_zero_eq_eval_zero, ← coeff_zero_eq_eval_zero,
+    coeff_adaptedQDerivative, coeff_derivative]
   simp
 
-/-- Polynomial scaling equivariance $D_q(p(c X)) = c \cdot (D_q p)(c X)$. -/
-theorem chenLiuPolyDeriv_comp_smul_X (q c : R) (p : R[X]) :
-    chenLiuPolyDeriv q (p.comp (c • Polynomial.X)) =
-      c • (chenLiuPolyDeriv q p).comp (c • Polynomial.X) := by
+/-- Polynomial scaling equivariance $D'_q(p(c X)) = c \cdot (D'_q p)(c X)$. -/
+theorem adaptedQDerivative_comp_C_mul_X (q c : R) (p : R[X]) :
+    adaptedQDerivative q (p.comp (C c * X)) = c • (adaptedQDerivative q p).comp (C c * X) := by
   ext n
-  rw [coeff_chenLiuPolyDeriv, coeff_comp_smul_X, AddMonoidAlgebra.coeff_smul_apply,
-    coeff_comp_smul_X, coeff_chenLiuPolyDeriv, smul_eq_mul, pow_succ c n]
+  rw [coeff_adaptedQDerivative, coeff_comp_C_mul_X, AddMonoidAlgebra.coeff_smul_apply,
+    coeff_comp_C_mul_X, coeff_adaptedQDerivative, smul_eq_mul, pow_succ c n]
   ring
 
-/-- Iterated polynomial scaling equivariance $(D_q)^k(p(c X)) = c^k \cdot ((D_q)^k p)(c X)$. -/
-theorem iterate_chenLiuPolyDeriv_comp_smul_X (q c : R) (k : ℕ) (p : R[X]) :
-    (chenLiuPolyDeriv q)^[k] (p.comp (c • Polynomial.X)) =
-      c ^ k • ((chenLiuPolyDeriv q)^[k] p).comp (c • Polynomial.X) := by
+/-- Iterated polynomial scaling equivariance $(D'_q)^k(p(c X)) = c^k \cdot ((D'_q)^k p)(c X)$. -/
+theorem iterate_adaptedQDerivative_comp_C_mul_X (q c : R) (k : ℕ) (p : R[X]) :
+    (adaptedQDerivative q)^[k] (p.comp (C c * X)) =
+      c ^ k • ((adaptedQDerivative q)^[k] p).comp (C c * X) := by
   induction k generalizing p with
   | zero => simp
   | succ k ih =>
-    rw [Function.iterate_succ_apply', ih, map_smul, chenLiuPolyDeriv_comp_smul_X,
+    rw [Function.iterate_succ_apply', ih, map_smul, adaptedQDerivative_comp_C_mul_X,
       smul_smul, pow_succ, Function.iterate_succ_apply']
 
-/-- Asymmetric product rule $D_q(p \cdot r) = D_q(p) \cdot r + p(q X) \cdot D_q(r)$ on $R[X]$. -/
-theorem chenLiuPolyDeriv_mul (q : R) (p r : R[X]) :
-    chenLiuPolyDeriv q (p * r) =
-      chenLiuPolyDeriv q p * r + p.comp (q • Polynomial.X) * chenLiuPolyDeriv q r := by
-  ext n
-  have hmul : Polynomial.X * chenLiuPolyDeriv q (p * r) =
-      Polynomial.X *
-        (chenLiuPolyDeriv q p * r + p.comp (q • Polynomial.X) * chenLiuPolyDeriv q r) := by
-    calc
-      Polynomial.X * chenLiuPolyDeriv q (p * r)
-          = p * r - (p * r).comp (q • Polynomial.X) := X_mul_chenLiuPolyDeriv q (p * r)
-      _ = (p - p.comp (q • Polynomial.X)) * r +
-            p.comp (q • Polynomial.X) * (r - r.comp (q • Polynomial.X)) := by
-            rw [Polynomial.mul_comp]; ring
-      _ = Polynomial.X * (chenLiuPolyDeriv q p * r +
-            p.comp (q • Polynomial.X) * chenLiuPolyDeriv q r) := by
-            rw [← X_mul_chenLiuPolyDeriv q p, ← X_mul_chenLiuPolyDeriv q r]; ring
-  simpa only [Polynomial.coeff_X_mul] using congrArg (fun f : R[X] ↦ f.coeff (n + 1)) hmul
-
-/-- Symmetric companion product rule $D_q(p \cdot r) = p \cdot D_q(r) + D_q(p) \cdot r(q X)$ on
+/-- Symmetric companion product rule $D'_q(p \cdot r) = p \cdot D'_q(r) + D'_q(p) \cdot r(q X)$ on
 $R[X]$. -/
-theorem chenLiuPolyDeriv_mul' (q : R) (p r : R[X]) :
-    chenLiuPolyDeriv q (p * r) =
-      p * chenLiuPolyDeriv q r + chenLiuPolyDeriv q p * r.comp (q • Polynomial.X) := by
-  rw [mul_comm p r, chenLiuPolyDeriv_mul]
+theorem adaptedQDerivative_mul' (q : R) (p r : R[X]) :
+    adaptedQDerivative q (p * r) =
+      p * adaptedQDerivative q r + adaptedQDerivative q p * r.comp (C q * X) := by
+  rw [mul_comm p r, adaptedQDerivative_mul]
   ring
 
-/-- Coefficient of an iterated Chen--Liu derivative on $R[X]$:
-$((D_q)^k p)_n = \binom{n+k}{k}_q (q; q)_k p_{n+k}$. -/
+/-- Coefficient of an iterated adapted $q$-derivative on $R[X]$:
+$((D'_q)^k p)_n = \binom{n+k}{k}_q (q; q)_k p_{n+k}$. -/
 @[simp, grind =]
-theorem coeff_iterate_chenLiuPolyDeriv (q : R) (k : ℕ) (p : R[X]) (n : ℕ) :
-    ((chenLiuPolyDeriv q)^[k] p).coeff n =
+theorem coeff_iterate_adaptedQDerivative (q : R) (k : ℕ) (p : R[X]) (n : ℕ) :
+    ((adaptedQDerivative q)^[k] p).coeff n =
       QAnalogue.qBinom q (n + k) k * TauCeti.qPochhammer q q k * p.coeff (n + k) := by
   induction k generalizing p n with
   | zero => simp
   | succ k ih =>
-    rw [Function.iterate_succ_apply', coeff_chenLiuPolyDeriv, ih, qBinom_add_mul_qPochhammer,
+    rw [Function.iterate_succ_apply', coeff_adaptedQDerivative, ih, qBinom_add_mul_qPochhammer,
       qBinom_add_mul_qPochhammer, show n + (k + 1) = n + 1 + k by omega,
-      TauCeti.qPochhammer_succ_left (q ^ (n + 1)) q k, pow_succ q (n + 1)]
+      TauCeti.qPochhammer_succ' (q ^ (n + 1)) q k, pow_succ q (n + 1)]
     ring
 
-/-- Iterated Chen--Liu derivative of a monomial $X^m$:
-$(D_q)^k(X^m) = \binom{m}{k}_q (q; q)_k X^{m - k}$ (automatically $0$ for $m < k$). -/
+/-- Iterated adapted $q$-derivative of a monomial $X^m$:
+$(D'_q)^k(X^m) = \binom{m}{k}_q (q; q)_k X^{m - k}$ (automatically $0$ for $m < k$). -/
 @[simp, grind =]
-theorem iterate_chenLiuPolyDeriv_X_pow (q : R) (k m : ℕ) :
-    (chenLiuPolyDeriv q)^[k] (Polynomial.X ^ m) =
-      Polynomial.C (QAnalogue.qBinom q m k * TauCeti.qPochhammer q q k) *
-        Polynomial.X ^ (m - k) := by
+theorem iterate_adaptedQDerivative_X_pow (q : R) (k m : ℕ) :
+    (adaptedQDerivative q)^[k] (X ^ m) =
+      C (QAnalogue.qBinom q m k * TauCeti.qPochhammer q q k) * X ^ (m - k) := by
   ext n
-  rw [coeff_iterate_chenLiuPolyDeriv, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
-    Polynomial.coeff_X_pow]
+  rw [coeff_iterate_adaptedQDerivative, coeff_C_mul, coeff_X_pow, coeff_X_pow]
   by_cases hkm : k ≤ m
   · by_cases hnm : n + k = m
     · subst hnm; simp
@@ -274,58 +183,57 @@ theorem iterate_chenLiuPolyDeriv_X_pow (q : R) (k m : ℕ) :
     rw [ite_eq_right_iff.mpr fun h ↦ absurd h hne, mul_zero,
       QAnalogue.qBinom_eq_zero_of_lt q hlt', zero_mul, zero_mul]
 
-/-- Exact iterated $q$-Leibniz rule for `chenLiuPolyDeriv` on $R[X]$:
-$(D_q)^n(p \cdot r) = \sum_{k=0}^n \binom{n}{k}_q ((D_q)^k p) \cdot ((D_q)^{n-k} r)(q^k X)$. -/
-theorem iterate_chenLiuPolyDeriv_mul (q : R) (n : ℕ) (p r : R[X]) :
-    (chenLiuPolyDeriv q)^[n] (p * r) =
+/-- Exact iterated $q$-Leibniz rule for `Polynomial.adaptedQDerivative` on $R[X]$:
+$(D'_q)^n(p \cdot r) = \sum_{k=0}^n \binom{n}{k}_q ((D'_q)^k p) \cdot ((D'_q)^{n-k} r)(q^k X)$. -/
+theorem iterate_adaptedQDerivative_mul (q : R) (n : ℕ) (p r : R[X]) :
+    (adaptedQDerivative q)^[n] (p * r) =
       ∑ k ∈ Finset.range (n + 1),
         QAnalogue.qBinom q n k •
-          (((chenLiuPolyDeriv q)^[k] p) *
-            ((chenLiuPolyDeriv q)^[n - k] r).comp (q ^ k • Polynomial.X)) := by
+          (((adaptedQDerivative q)^[k] p) *
+            ((adaptedQDerivative q)^[n - k] r).comp (C (q ^ k) * X)) := by
   induction n with
   | zero =>
-    simp [Polynomial.comp_X]
+    simp [comp_X]
   | succ n ih =>
     rw [Function.iterate_succ_apply', ih, map_sum]
     have hstep : ∀ k ∈ Finset.range (n + 1),
-        chenLiuPolyDeriv q (QAnalogue.qBinom q n k •
-          (((chenLiuPolyDeriv q)^[k] p) *
-            ((chenLiuPolyDeriv q)^[n - k] r).comp (q ^ k • Polynomial.X))) =
+        adaptedQDerivative q (QAnalogue.qBinom q n k •
+          (((adaptedQDerivative q)^[k] p) *
+            ((adaptedQDerivative q)^[n - k] r).comp (C (q ^ k) * X))) =
         (q ^ k * QAnalogue.qBinom q n k) •
-          (((chenLiuPolyDeriv q)^[k] p) *
-            ((chenLiuPolyDeriv q)^[n + 1 - k] r).comp (q ^ k • Polynomial.X)) +
+          (((adaptedQDerivative q)^[k] p) *
+            ((adaptedQDerivative q)^[n + 1 - k] r).comp (C (q ^ k) * X)) +
         QAnalogue.qBinom q n k •
-          (((chenLiuPolyDeriv q)^[k + 1] p) *
-            ((chenLiuPolyDeriv q)^[n - k] r).comp (q ^ (k + 1) • Polynomial.X)) := by
+          (((adaptedQDerivative q)^[k + 1] p) *
+            ((adaptedQDerivative q)^[n - k] r).comp (C (q ^ (k + 1)) * X)) := by
       intro k hk
       have hk_le : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
       have hsub1 : (n - k).succ = n + 1 - k := by omega
       have hsub2 : k.succ = k + 1 := rfl
-      rw [map_smul, chenLiuPolyDeriv_mul', chenLiuPolyDeriv_comp_smul_X,
-        ← Function.iterate_succ_apply' (chenLiuPolyDeriv q) k p,
-        ← Function.iterate_succ_apply' (chenLiuPolyDeriv q) (n - k) r,
-        hsub1, hsub2, Polynomial.comp_assoc,
-        Polynomial.smul_comp, Polynomial.X_comp, smul_smul, pow_succ q k, mul_smul_comm,
-        smul_add, smul_smul, mul_comm (QAnalogue.qBinom q n k) (q ^ k)]
+      rw [map_smul, adaptedQDerivative_mul', adaptedQDerivative_comp_C_mul_X,
+        ← Function.iterate_succ_apply' (adaptedQDerivative q) k p,
+        ← Function.iterate_succ_apply' (adaptedQDerivative q) (n - k) r,
+        hsub1, hsub2, comp_assoc, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul, ← pow_succ q k,
+        mul_smul_comm, smul_add, smul_smul, mul_comm (QAnalogue.qBinom q n k) (q ^ k)]
     rw [Finset.sum_congr rfl hstep, Finset.sum_add_distrib]
     have h1 : (∑ k ∈ Finset.range (n + 1),
         (q ^ k * QAnalogue.qBinom q n k) •
-          (((chenLiuPolyDeriv q)^[k] p) *
-            ((chenLiuPolyDeriv q)^[n + 1 - k] r).comp (q ^ k • Polynomial.X))) =
+          (((adaptedQDerivative q)^[k] p) *
+            ((adaptedQDerivative q)^[n + 1 - k] r).comp (C (q ^ k) * X))) =
         ∑ k ∈ Finset.range (n + 2),
         (q ^ k * QAnalogue.qBinom q n k) •
-          (((chenLiuPolyDeriv q)^[k] p) *
-            ((chenLiuPolyDeriv q)^[n + 1 - k] r).comp (q ^ k • Polynomial.X)) := by
+          (((adaptedQDerivative q)^[k] p) *
+            ((adaptedQDerivative q)^[n + 1 - k] r).comp (C (q ^ k) * X)) := by
       rw [Finset.sum_range_succ _ (n + 1), QAnalogue.qBinom_eq_zero_of_lt q (Nat.lt_succ_self n),
         mul_zero, zero_smul, add_zero]
     have h2 : (∑ k ∈ Finset.range (n + 1),
         QAnalogue.qBinom q n k •
-          (((chenLiuPolyDeriv q)^[k + 1] p) *
-            ((chenLiuPolyDeriv q)^[n - k] r).comp (q ^ (k + 1) • Polynomial.X))) =
+          (((adaptedQDerivative q)^[k + 1] p) *
+            ((adaptedQDerivative q)^[n - k] r).comp (C (q ^ (k + 1)) * X))) =
         ∑ k ∈ Finset.range (n + 1),
         QAnalogue.qBinom q n k •
-          (((chenLiuPolyDeriv q)^[k + 1] p) *
-            ((chenLiuPolyDeriv q)^[n + 1 - (k + 1)] r).comp (q ^ (k + 1) • Polynomial.X)) := by
+          (((adaptedQDerivative q)^[k + 1] p) *
+            ((adaptedQDerivative q)^[n + 1 - (k + 1)] r).comp (C (q ^ (k + 1)) * X)) := by
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [Nat.succ_sub_succ_eq_sub]
     rw [h1, h2, Finset.sum_range_succ' _ (n + 1), Finset.sum_range_succ' _ (n + 1)]
@@ -336,7 +244,11 @@ theorem iterate_chenLiuPolyDeriv_mul (q : R) (n : ℕ) (p r : R[X]) :
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [← add_smul, QAnalogue.qBinom_succ_succ]
 
-end PolynomialOperator
+end AdaptedQDerivativeExtensions
+
+end Polynomial
+
+namespace QCalculus
 
 /-! ### Formal power series Chen--Liu operator on `R⟦X⟧` -/
 
@@ -395,7 +307,7 @@ theorem chenLiuSeriesDeriv_X_pow (q : R) (m : ℕ) :
 
 @[simp, grind =]
 theorem chenLiuSeriesDeriv_coe (q : R) (p : R[X]) :
-    chenLiuSeriesDeriv q (p : R⟦X⟧) = ((chenLiuPolyDeriv q p : R[X]) : R⟦X⟧) := by
+    chenLiuSeriesDeriv q (p : R⟦X⟧) = ((Polynomial.adaptedQDerivative q p : R[X]) : R⟦X⟧) := by
   ext n; simp
 
 /-- Formal power series shift identity $X \cdot D_q(f) = f - f(q X)$ in $R\llbracket X \rrbracket$.
@@ -463,7 +375,7 @@ theorem coeff_iterate_chenLiuSeriesDeriv (q : R) (k : ℕ) (f : R⟦X⟧) (n : �
   | succ k ih =>
     rw [Function.iterate_succ_apply', coeff_chenLiuSeriesDeriv, ih, qBinom_add_mul_qPochhammer,
       qBinom_add_mul_qPochhammer, show n + (k + 1) = n + 1 + k by omega,
-      TauCeti.qPochhammer_succ_left (q ^ (n + 1)) q k, pow_succ q (n + 1)]
+      TauCeti.qPochhammer_succ' (q ^ (n + 1)) q k, pow_succ q (n + 1)]
     ring
 
 /-- Iterated Chen--Liu derivative of a formal monomial $X^m$ in $R\llbracket X \rrbracket$:
@@ -759,23 +671,27 @@ theorem chenLiuDeriv_congr_of_ne_zero {q : 𝕜} {f g : 𝕜 → 𝕜} {x : 𝕜
   rw [chenLiuDeriv_of_ne_zero hx, chenLiuDeriv_of_ne_zero hx, h1, h2]
 
 /-- Polynomial evaluation compatibility: `chenLiuDeriv q (fun t ↦ p.eval t) x` agrees with
-`(chenLiuPolyDeriv q p).eval x` for every $q, x \in \mathbb{k}$ and $p \in \mathbb{k}[X]$. -/
+`(Polynomial.adaptedQDerivative q p).eval x` for every $q, x \in \mathbb{k}$ and
+$p \in \mathbb{k}[X]$. -/
 theorem chenLiuDeriv_eval_poly (q : 𝕜) (p : 𝕜[X]) (x : 𝕜) :
-    chenLiuDeriv q (fun t ↦ p.eval t) x = (chenLiuPolyDeriv q p).eval x := by
+    chenLiuDeriv q (fun t ↦ p.eval t) x = (Polynomial.adaptedQDerivative q p).eval x := by
   by_cases hx : x = 0
   · subst hx
-    rw [chenLiuDeriv_zero, eval_chenLiuPolyDeriv_zero, p.deriv]
-  · rw [chenLiuDeriv_of_ne_zero hx, ← eval_mul_chenLiuPolyDeriv q p x, mul_div_cancel_left₀ _ hx]
+    rw [chenLiuDeriv_zero, Polynomial.eval_adaptedQDerivative_zero, p.deriv]
+  · rw [chenLiuDeriv_of_ne_zero hx, ← Polynomial.eval_mul_adaptedQDerivative q p x,
+      mul_div_cancel_left₀ _ hx]
 
 /-- Iterated polynomial evaluation compatibility:
-`(chenLiuDeriv q)^[k] (fun t ↦ p.eval t) x = ((chenLiuPolyDeriv q)^[k] p).eval x` for all
-$q, x \in \mathbb{k}$, $k \in \mathbb{N}$, and $p \in \mathbb{k}[X]$. -/
+`(chenLiuDeriv q)^[k] (fun t ↦ p.eval t) x = ((Polynomial.adaptedQDerivative q)^[k] p).eval x` for
+all $q, x \in \mathbb{k}$, $k \in \mathbb{N}$, and $p \in \mathbb{k}[X]$. -/
 theorem iterate_chenLiuDeriv_eval_poly (q : 𝕜) (k : ℕ) (p : 𝕜[X]) (x : 𝕜) :
-    (chenLiuDeriv q)^[k] (fun t ↦ p.eval t) x = ((chenLiuPolyDeriv q)^[k] p).eval x := by
+    (chenLiuDeriv q)^[k] (fun t ↦ p.eval t) x =
+      ((Polynomial.adaptedQDerivative q)^[k] p).eval x := by
   induction k generalizing p x with
   | zero => rfl
   | succ k ih =>
-    have hfun : chenLiuDeriv q (fun t ↦ p.eval t) = fun t ↦ (chenLiuPolyDeriv q p).eval t :=
+    have hfun : chenLiuDeriv q (fun t ↦ p.eval t) =
+        fun t ↦ (Polynomial.adaptedQDerivative q p).eval t :=
       funext (chenLiuDeriv_eval_poly q p)
     rw [Function.iterate_succ_apply, hfun, ih, Function.iterate_succ_apply]
 
@@ -787,14 +703,15 @@ theorem iterate_chenLiuDeriv_pow (q : 𝕜) (k m : ℕ) (x : 𝕜) :
     (chenLiuDeriv q)^[k] (fun t ↦ t ^ m) x =
       QAnalogue.qBinom q m k * TauCeti.qPochhammer q q k * x ^ (m - k) := by
   have h := iterate_chenLiuDeriv_eval_poly q k (Polynomial.X ^ m) x
-  simpa [Polynomial.eval_pow, Polynomial.eval_X, iterate_chenLiuPolyDeriv_X_pow] using h
+  simpa [Polynomial.eval_pow, Polynomial.eval_X,
+    Polynomial.iterate_adaptedQDerivative_X_pow] using h
 
 /-- Power rule $D_q(t \mapsto t^m)(x) = (1 - q^m) x^{m - 1}$, valid unconditionally for all
 $q, x \in \mathbb{k}$ and $m \in \mathbb{N}$. -/
 theorem chenLiuDeriv_pow (q : 𝕜) (m : ℕ) (x : 𝕜) :
     chenLiuDeriv q (fun t ↦ t ^ m) x = (1 - q ^ m) * x ^ (m - 1) := by
   have h := chenLiuDeriv_eval_poly q (Polynomial.X ^ m) x
-  simpa [Polynomial.eval_pow, Polynomial.eval_X, chenLiuPolyDeriv_X_pow] using h
+  simpa [Polynomial.eval_pow, Polynomial.eval_X, Polynomial.adaptedQDerivative_X_pow] using h
 
 /-- Exact iterated $q$-Leibniz rule for `chenLiuDeriv` away from `0` (with $(D_q)^{n-k} g$
 evaluated at the shifted point $q^k x$ — note there is **no** extra $q^{k(n-k)}$ prefactor):
@@ -1058,7 +975,7 @@ theorem iterate_chenLiuDeriv_of_hasSum_pow {q : 𝕜} (hq : ‖q‖ ≤ 1) {c : 
         QAnalogue.qBinom q (m + (k + 1)) (k + 1) *
           TauCeti.qPochhammer q q (k + 1) * c (m + (k + 1)) := fun m ↦ by
       rw [qBinom_add_mul_qPochhammer, qBinom_add_mul_qPochhammer,
-        TauCeti.qPochhammer_succ_left (q ^ (m + 1)) q k, pow_succ q (m + 1),
+        TauCeti.qPochhammer_succ' (q ^ (m + 1)) q k, pow_succ q (m + 1),
         show m + 1 + k = m + (k + 1) by omega]
       ring
     refine ⟨fun t ht ↦ (hsum_step t ht).congr fun m ↦ by rw [hcoeff_eq], fun t ht ↦ ?_⟩
@@ -1264,7 +1181,7 @@ theorem iterate_chenLiuDeriv_inv_qPochhammer_succ {q : 𝕜} (hq : ‖q‖ < 1) 
       simp [iterate_chenLiuDeriv_inv_qPochhammer_succ_zero hq c m (k + 1)]
     · rw [show m + (k + 1) + 1 = (m + k + 1) + 1 by omega] at hcx ⊢
       have hsr := TauCeti.qPochhammer_succ (c * x) q (m + k + 1)
-      have hsl := TauCeti.qPochhammer_succ_left (c * x) q (m + k + 1)
+      have hsl := TauCeti.qPochhammer_succ' (c * x) q (m + k + 1)
       rw [show c * x * q = c * (q * x) by ring] at hsl
       have hcx_prev : TauCeti.qPochhammer (c * x) q (m + k + 1) ≠ 0 :=
         left_ne_zero_of_mul (hsr ▸ hcx)

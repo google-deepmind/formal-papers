@@ -54,6 +54,11 @@ Lovász (1987), Plummer (1980), Carvalho–Lucchesi–Murty (2015), and He–Lu 
   `SimpleGraph.IsBrace.cubicVertices_eq_univ_of_card_eq_six`,
   `SimpleGraph.ncard_cubicVertices_add_ncard_nonCubicVertices`,
   `SimpleGraph.isBrace_completeBipartiteGraph_three`.
+
+## References
+
+* Koustav De, *A Tight Lower Bound on Cubic Vertices and Upper Bounds on Thin and Non-thin edges
+  in Planar Braces*, arXiv:2510.25188 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -493,11 +498,11 @@ theorem IsBrace.isTwoExtendable [Finite V] (hG : G.IsBrace) (h4 : 4 ≤ Nat.card
       rw [Set.ncard_sdiff (Set.pair_subset ha₁ ha₂), Set.ncard_pair ha_ne]
     have hB'_ncard : B'.ncard = A.ncard - 2 := by
       rw [Set.ncard_sdiff (Set.pair_subset hb₁ hb₂), Set.ncard_pair hb_ne, hAB]
-    let t : ↥A' → Finset ↥B' := fun x ↦ Finset.univ.filter fun y ↦ G.Adj x.1 y.1
+    let t : ↥A' → Finset ↥B' := fun x ↦ Finset.univ.filter fun y ↦ G.Adj x.val y.val
     have hHall : ∀ s : Finset ↥A', s.card ≤ (s.biUnion t).card := fun s ↦ by
       by_cases hs : s.Nonempty
       · let S : Set V := Subtype.val '' (s : Set ↥A')
-        have hSA' : S ⊆ A' := by rintro _ ⟨x, _, rfl⟩; exact x.2
+        have hSA' : S ⊆ A' := by rintro _ ⟨x, _, rfl⟩; exact x.property
         have hSA : S ⊆ A := hSA'.trans Set.sdiff_subset
         have hS_ncard : S.ncard = s.card := by
           rw [Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset]
@@ -507,7 +512,7 @@ theorem IsBrace.isTwoExtendable [Finite V] (hG : G.IsBrace) (h4 : 4 ≤ Nat.card
         have hN_sub : G.setNeighborSet S \ {b₁, b₂} ⊆
             Subtype.val '' ((s.biUnion t : Finset ↥B') : Set ↥B') := fun w ⟨hwN, hwb⟩ ↦ by
           obtain ⟨_, ⟨x, hxs, rfl⟩, hadj⟩ := (G.mem_setNeighborSet S w).mp hwN
-          refine ⟨⟨w, hbip.mem_of_mem_adj x.2.1 hadj, hwb⟩, ?_, rfl⟩
+          refine ⟨⟨w, hbip.mem_of_mem_adj x.property.1 hadj, hwb⟩, ?_, rfl⟩
           simp only [Finset.mem_coe, Finset.mem_biUnion, t, Finset.mem_filter, Finset.mem_univ,
             true_and]
           exact ⟨x, hxs, hadj⟩
@@ -523,11 +528,11 @@ theorem IsBrace.isTwoExtendable [Finite V] (hG : G.IsBrace) (h4 : 4 ≤ Nat.card
       · rw [Finset.not_nonempty_iff_eq_empty.mp hs]; simp
     obtain ⟨φ, hφ_inj, hφ_mem⟩ :=
       (Finset.all_card_le_biUnion_card_iff_existsInjective' t).mp hHall
-    have hφ_adj : ∀ x : ↥A', G.Adj x.1 (φ x).1 := fun x ↦ by simpa [t] using hφ_mem x
+    have hφ_adj : ∀ x : ↥A', G.Adj x.val (φ x).val := fun x ↦ by simpa [t] using hφ_mem x
     have hφ_bij : Bijective φ := (Fintype.bijective_iff_injective_and_card φ).mpr ⟨hφ_inj, by
       rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
         Nat.card_coe_set_eq, Nat.card_coe_set_eq, hA'_ncard, hB'_ncard]⟩
-    let E : Set (Sym2 V) := {s(a₁, b₁), s(a₂, b₂)} ∪ Set.range (fun x : ↥A' ↦ s(x.1, (φ x).1))
+    let E : Set (Sym2 V) := {s(a₁, b₁), s(a₂, b₂)} ∪ Set.range (fun x : ↥A' ↦ s(x.val, (φ x).val))
     have hPM : G.IsPerfectMatchingSet E := by
       rw [isPerfectMatchingSet_iff]
       refine ⟨⟨fun e he ↦ ?_, ?_⟩, fun v ↦ ?_⟩
@@ -537,9 +542,10 @@ theorem IsBrace.isTwoExtendable [Finite V] (hG : G.IsBrace) (h4 : 4 ≤ Nat.card
         · exact G.mem_edgeSet.mpr (hφ_adj x)
       · have hdisj_range : ∀ (x : ↥A') {a b : V}, a ∈ A → b ∈ B →
             a ∈ ({a₁, a₂} : Set V) → b ∈ ({b₁, b₂} : Set V) →
-            Disjoint (s(a, b) : Set V) (s(x.1, (φ x).1) : Set V) :=
-          fun x a b ha hb ha12 hb12 ↦ disjoint_sym2_bipartite hbip ha hb x.2.1 (φ x).2.1
-            (fun h ↦ x.2.2 (h ▸ ha12)) (fun h ↦ (φ x).2.2 (h ▸ hb12))
+            Disjoint (s(a, b) : Set V) (s(x.val, (φ x).val) : Set V) :=
+          fun x a b ha hb ha12 hb12 ↦ disjoint_sym2_bipartite hbip ha hb x.property.1
+              (φ x).property.1
+            (fun h ↦ x.property.2 (h ▸ ha12)) (fun h ↦ (φ x).property.2 (h ▸ hb12))
         rintro f₁ hf₁ f₂ hf₂ hne
         rcases hf₁ with (rfl | rfl) | ⟨x₁, rfl⟩ <;> rcases hf₂ with (rfl | rfl) | ⟨x₂, rfl⟩
         · exact False.elim (hne rfl)
@@ -550,21 +556,22 @@ theorem IsBrace.isTwoExtendable [Finite V] (hG : G.IsBrace) (h4 : 4 ≤ Nat.card
         · exact hdisj_range x₂ ha₂ hb₂ (Or.inr rfl) (Or.inr rfl)
         · exact (hdisj_range x₁ ha₁ hb₁ (Or.inl rfl) (Or.inl rfl)).symm
         · exact (hdisj_range x₁ ha₂ hb₂ (Or.inr rfl) (Or.inr rfl)).symm
-        · have hx_ne : x₁ ≠ x₂ := fun h ↦ hne (congrArg (fun x : ↥A' ↦ s(x.1, (φ x).1)) h)
-          exact disjoint_sym2_bipartite hbip x₁.2.1 (φ x₁).2.1 x₂.2.1 (φ x₂).2.1
+        · have hx_ne : x₁ ≠ x₂ := fun h ↦ hne (congrArg (fun x : ↥A' ↦ s(x.val, (φ x).val)) h)
+          exact disjoint_sym2_bipartite hbip x₁.property.1 (φ x₁).property.1 x₂.property.1
+              (φ x₂).property.1
             (Subtype.val_injective.ne hx_ne) (Subtype.val_injective.ne (hφ_inj.ne hx_ne))
       · rcases (huniv ▸ Set.mem_univ v : v ∈ A ∪ B) with hvA | hvB
         · by_cases hv12 : v ∈ ({a₁, a₂} : Set V)
           · rcases hv12 with rfl | rfl
             · exact ⟨s(v, b₁), Or.inl (Or.inl rfl), Sym2.mem_mk_left v b₁⟩
             · exact ⟨s(v, b₂), Or.inl (Or.inr rfl), Sym2.mem_mk_left v b₂⟩
-          · exact ⟨s(v, (φ ⟨v, hvA, hv12⟩).1), Or.inr ⟨⟨v, hvA, hv12⟩, rfl⟩, Sym2.mem_mk_left v _⟩
+          · exact ⟨s(v, (φ ⟨v, hvA, hv12⟩).val), Or.inr ⟨⟨v, hvA, hv12⟩, rfl⟩, Sym2.mem_mk_left v _⟩
         · by_cases hv12 : v ∈ ({b₁, b₂} : Set V)
           · rcases hv12 with rfl | rfl
             · exact ⟨s(a₁, v), Or.inl (Or.inl rfl), Sym2.mem_mk_right a₁ v⟩
             · exact ⟨s(a₂, v), Or.inl (Or.inr rfl), Sym2.mem_mk_right a₂ v⟩
           · obtain ⟨x, hx⟩ := hφ_bij.2 ⟨v, hvB, hv12⟩
-            exact ⟨s(x.1, v), Or.inr ⟨x, by dsimp; rw [hx]⟩, Sym2.mem_mk_right x.1 v⟩
+            exact ⟨s(x.val, v), Or.inr ⟨x, by dsimp; rw [hx]⟩, Sym2.mem_mk_right x.val v⟩
     obtain ⟨M, hM, hMeq⟩ := isPerfectMatchingSet_iff_exists_subgraph.mp hPM
     exact ⟨M, hM, hMeq ▸ Or.inl (Or.inl rfl), hMeq ▸ Or.inl (Or.inr rfl)⟩
 

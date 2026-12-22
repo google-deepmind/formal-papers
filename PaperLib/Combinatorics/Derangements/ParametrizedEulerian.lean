@@ -62,6 +62,12 @@ multivariate weighted Ehrhart $h^*$-polynomials of rational polytopes.
   `Polynomial.forall_coeff_parametrizedEulerianPoly_nonneg_iff`: coefficient and evaluation
   nonnegativity for $\lambda \in [0, 1]$, strict interior positivity for $\lambda \in (0, 1)$, and
   sharpness / exact characterization of $[0, 1]$ over linearly ordered commutative rings.
+
+## References
+
+* Esme Bajo, Robert Davis, Jesús A. De Loera, Alexey Garber, Sofía Garzón Mora, et al.,
+  *Weighted Ehrhart Theory: Extending Stanley's nonnegativity theorem*, arXiv:2303.09614 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -75,6 +75,11 @@ digital hyperspaces `G.hyperspaceGraph` (`NonemptyFinset V`) and connected digit
   `IsFixedDeformRetraction.connectedHyperspace`, `IsStrongFixedDeformRetraction.hyperspace`,
   `IsStrongFixedDeformRetraction.connectedHyperspace`,
   `pathGraph_three_hyperspace_contractible_witness`.
+
+## References
+
+* Laurence Boxer, *Hyperspaces and Function Graphs in Digital Topology*, arXiv:2108.13310 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,11 +117,11 @@ private lemma hyperspaceGraph_adjOrEq_image {φ ψ : V → W} {A B : NonemptyFin
     exact ⟨φ a, NonemptyFinset.mem_image.mpr ⟨a, ha, rfl⟩, adjOrEq_symm (h (adjOrEq_symm hba))⟩
 
 private lemma connectedHyperspace_adjOrEq_iff_val {A B : G.connectedSubset} :
-    G.connectedHyperspace.AdjOrEq A B ↔ G.hyperspaceGraph.AdjOrEq A.1 B.1 :=
+    G.connectedHyperspace.AdjOrEq A B ↔ G.hyperspaceGraph.AdjOrEq A.val B.val :=
   connectedHyperspace_adjOrEq_iff.trans hyperspaceGraph_adjOrEq_iff.symm
 
 private lemma connectedHyperspaceMap_val (f : DigitalMap G H) (A : G.connectedSubset) :
-    (f.connectedHyperspaceMap A).1 = A.1.image f :=
+    (f.connectedHyperspaceMap A).val = A.val.image f :=
   congrArg Subtype.val (f.connectedHyperspaceMap_apply A)
 
 private lemma image_eq_self_of_forall_eq {φ : V → V} {A : NonemptyFinset V}
@@ -200,10 +205,10 @@ theorem hyperspace_def (F : DigitalHomotopy G H f g m) :
 theorem hyperspace_trans (F₁ : DigitalHomotopy G H f g m₁) (F₂ : DigitalHomotopy G H g h m₂) :
     (F₁.trans F₂).hyperspace = F₁.hyperspace.trans F₂.hyperspace := by
   ext A t x
-  by_cases ht : t.1 ≤ m₁
+  by_cases ht : t.val ≤ m₁
   · rw [F₁.hyperspace.trans_apply_le F₂.hyperspace A ht, hyperspace_apply, hyperspace_apply]
     simp only [NonemptyFinset.mem_image, F₁.trans_apply_le F₂ _ ht]
-  · have hge : m₁ ≤ t.1 := by omega
+  · have hge : m₁ ≤ t.val := by omega
     rw [F₁.hyperspace.trans_apply_ge F₂.hyperspace A hge, hyperspace_apply, hyperspace_apply]
     simp only [NonemptyFinset.mem_image, F₁.trans_apply_ge F₂ _ hge]
 
@@ -220,7 +225,7 @@ noncomputable def connectedHyperspace (F : DigitalHomotopy G H f g m) :
   adj_time' A {_ _} ht := by
     rw [connectedHyperspace_adjOrEq_iff_val, connectedHyperspaceMap_val,
       connectedHyperspaceMap_val]
-    exact hyperspaceGraph_adjOrEq_image_self A.1 fun a _ ↦ by
+    exact hyperspaceGraph_adjOrEq_image_self A.val fun a _ ↦ by
       simpa only [atTime_apply] using F.adj_time a ht
   adj_space' t {_ _} hA := (F.atTime t).connectedHyperspaceMap.map_adjOrEq hA
 
@@ -234,29 +239,29 @@ theorem connectedHyperspace_def (F : DigitalHomotopy G H f g m) :
         adj_time' := fun A {_ _} ht ↦ by
           rw [connectedHyperspace_adjOrEq_iff_val, connectedHyperspaceMap_val,
             connectedHyperspaceMap_val]
-          exact hyperspaceGraph_adjOrEq_image_self A.1 fun a _ ↦ by
+          exact hyperspaceGraph_adjOrEq_image_self A.val fun a _ ↦ by
             simpa only [atTime_apply] using F.adj_time a ht
         adj_space' := fun t {_ _} hA ↦
           (F.atTime t).connectedHyperspaceMap.map_adjOrEq hA } := rfl
 
 @[simp, grind =] theorem connectedHyperspace_apply_val (F : DigitalHomotopy G H f g m)
     (A : G.connectedSubset) (t : Fin (m + 1)) :
-    (F.connectedHyperspace A t).1 = A.1.image (fun x ↦ F x t) := by
-  change ((F.atTime t).connectedHyperspaceMap A).1 = A.1.image (fun x ↦ F x t)
+    (F.connectedHyperspace A t).val = A.val.image (fun x ↦ F x t) := by
+  change ((F.atTime t).connectedHyperspaceMap A).val = A.val.image (fun x ↦ F x t)
   rw [connectedHyperspaceMap_val]
-  exact congrArg A.1.image (funext (F.atTime_apply t))
+  exact congrArg A.val.image (funext (F.atTime_apply t))
 
 @[simp] theorem connectedHyperspace_atTime (F : DigitalHomotopy G H f g m) (t : Fin (m + 1)) :
     F.connectedHyperspace.atTime t = (F.atTime t).connectedHyperspaceMap :=
   DigitalMap.ext fun A ↦ Subtype.ext (by
     rw [atTime_apply, connectedHyperspace_apply_val, connectedHyperspaceMap_val]
-    exact congrArg A.1.image (funext fun x ↦ (F.atTime_apply t x).symm))
+    exact congrArg A.val.image (funext fun x ↦ (F.atTime_apply t x).symm))
 
 @[simp] theorem connectedHyperspace_refl (f : DigitalMap G H) :
     (refl f).connectedHyperspace = refl f.connectedHyperspaceMap :=
   ext fun A t ↦ Subtype.ext (by
     rw [connectedHyperspace_apply_val, refl_apply, connectedHyperspaceMap_val]
-    exact congrArg A.1.image (funext fun x ↦ refl_apply f x t))
+    exact congrArg A.val.image (funext fun x ↦ refl_apply f x t))
 
 @[simp] theorem connectedHyperspace_symm (F : DigitalHomotopy G H f g m) :
     F.symm.connectedHyperspace = F.connectedHyperspace.symm :=
@@ -268,11 +273,11 @@ theorem connectedHyperspace_trans (F₁ : DigitalHomotopy G H f g m₁)
     (F₁.trans F₂).connectedHyperspace =
       F₁.connectedHyperspace.trans F₂.connectedHyperspace := by
   refine ext fun A t ↦ Subtype.ext ?_
-  by_cases ht : t.1 ≤ m₁
+  by_cases ht : t.val ≤ m₁
   · rw [F₁.connectedHyperspace.trans_apply_le F₂.connectedHyperspace A ht,
       connectedHyperspace_apply_val, connectedHyperspace_apply_val]
     ext x; simp only [NonemptyFinset.mem_image, F₁.trans_apply_le F₂ _ ht]
-  · have hge : m₁ ≤ t.1 := by omega
+  · have hge : m₁ ≤ t.val := by omega
     rw [F₁.connectedHyperspace.trans_apply_ge F₂.connectedHyperspace A hge,
       connectedHyperspace_apply_val, connectedHyperspace_apply_val]
     ext x; simp only [NonemptyFinset.mem_image, F₁.trans_apply_ge F₂ _ hge]
@@ -309,7 +314,7 @@ theorem hyperspace_isPointed_of_forall {f' g' : DigitalMap G G}
 `A : G.connectedSubset`, then `F.connectedHyperspace` fixes `A` at every time step. -/
 theorem connectedHyperspace_isPointed_of_forall {f' g' : DigitalMap G G}
     {F : DigitalHomotopy G G f' g' m} {A : G.connectedSubset}
-    (hA : ∀ a ∈ A.1, F.IsPointed a a) : F.connectedHyperspace.IsPointed A A := by
+    (hA : ∀ a ∈ A.val, F.IsPointed a a) : F.connectedHyperspace.IsPointed A A := by
   rw [isPointed_iff]
   intro t
   apply Subtype.ext
@@ -396,10 +401,10 @@ theorem hyperspace_trans (F₁ : StrongDigitalHomotopy G H f g m₁)
     (F₂ : StrongDigitalHomotopy G H g h m₂) :
     (F₁.trans F₂).hyperspace = F₁.hyperspace.trans F₂.hyperspace := by
   ext A t x
-  by_cases ht : t.1 ≤ m₁
+  by_cases ht : t.val ≤ m₁
   · rw [F₁.hyperspace.trans_apply_le F₂.hyperspace A ht, hyperspace_apply, hyperspace_apply]
     simp only [NonemptyFinset.mem_image, F₁.trans_apply_le F₂ _ ht]
-  · have hge : m₁ ≤ t.1 := by omega
+  · have hge : m₁ ≤ t.val := by omega
     rw [F₁.hyperspace.trans_apply_ge F₂.hyperspace A hge, hyperspace_apply, hyperspace_apply]
     simp only [NonemptyFinset.mem_image, F₁.trans_apply_ge F₂ _ hge]
 
@@ -433,10 +438,10 @@ theorem connectedHyperspace_def (F : StrongDigitalHomotopy G H f g m) :
 
 @[simp, grind =] theorem connectedHyperspace_apply_val (F : StrongDigitalHomotopy G H f g m)
     (A : G.connectedSubset) (t : Fin (m + 1)) :
-    (F.connectedHyperspace A t).1 = A.1.image (fun x ↦ F x t) := by
-  change ((F.atTime t).connectedHyperspaceMap A).1 = A.1.image (fun x ↦ F x t)
+    (F.connectedHyperspace A t).val = A.val.image (fun x ↦ F x t) := by
+  change ((F.atTime t).connectedHyperspaceMap A).val = A.val.image (fun x ↦ F x t)
   rw [connectedHyperspaceMap_val]
-  exact congrArg A.1.image (funext (F.atTime_apply t))
+  exact congrArg A.val.image (funext (F.atTime_apply t))
 
 @[simp] theorem toDigitalHomotopy_connectedHyperspace (F : StrongDigitalHomotopy G H f g m) :
     F.connectedHyperspace.toDigitalHomotopy = F.toDigitalHomotopy.connectedHyperspace :=
@@ -449,13 +454,13 @@ theorem connectedHyperspace_def (F : StrongDigitalHomotopy G H f g m) :
     F.connectedHyperspace.atTime t = (F.atTime t).connectedHyperspaceMap :=
   DigitalMap.ext fun A ↦ Subtype.ext (by
     rw [atTime_apply, connectedHyperspace_apply_val, connectedHyperspaceMap_val]
-    exact congrArg A.1.image (funext fun x ↦ (F.atTime_apply t x).symm))
+    exact congrArg A.val.image (funext fun x ↦ (F.atTime_apply t x).symm))
 
 @[simp] theorem connectedHyperspace_refl (f : DigitalMap G H) :
     (refl f).connectedHyperspace = refl f.connectedHyperspaceMap :=
   ext fun A t ↦ Subtype.ext (by
     rw [connectedHyperspace_apply_val, refl_apply, connectedHyperspaceMap_val]
-    exact congrArg A.1.image (funext fun x ↦ refl_apply f x t))
+    exact congrArg A.val.image (funext fun x ↦ refl_apply f x t))
 
 @[simp] theorem connectedHyperspace_symm (F : StrongDigitalHomotopy G H f g m) :
     F.symm.connectedHyperspace = F.connectedHyperspace.symm :=
@@ -467,11 +472,11 @@ theorem connectedHyperspace_trans (F₁ : StrongDigitalHomotopy G H f g m₁)
     (F₁.trans F₂).connectedHyperspace =
       F₁.connectedHyperspace.trans F₂.connectedHyperspace := by
   refine ext fun A t ↦ Subtype.ext ?_
-  by_cases ht : t.1 ≤ m₁
+  by_cases ht : t.val ≤ m₁
   · rw [F₁.connectedHyperspace.trans_apply_le F₂.connectedHyperspace A ht,
       connectedHyperspace_apply_val, connectedHyperspace_apply_val]
     ext x; simp only [NonemptyFinset.mem_image, F₁.trans_apply_le F₂ _ ht]
-  · have hge : m₁ ≤ t.1 := by omega
+  · have hge : m₁ ≤ t.val := by omega
     rw [F₁.connectedHyperspace.trans_apply_ge F₂.connectedHyperspace A hge,
       connectedHyperspace_apply_val, connectedHyperspace_apply_val]
     ext x; simp only [NonemptyFinset.mem_image, F₁.trans_apply_ge F₂ _ hge]
@@ -505,7 +510,7 @@ theorem hyperspace_isPointed_of_forall {f' g' : DigitalMap G G}
 `A : G.connectedSubset`, then `F.connectedHyperspace` fixes `A` at every time step. -/
 theorem connectedHyperspace_isPointed_of_forall {f' g' : DigitalMap G G}
     {F : StrongDigitalHomotopy G G f' g' m} {A : G.connectedSubset}
-    (hA : ∀ a ∈ A.1, F.IsPointed a a) : F.connectedHyperspace.IsPointed A A := by
+    (hA : ∀ a ∈ A.val, F.IsPointed a a) : F.connectedHyperspace.IsPointed A A := by
   rw [← isPointed_toDigitalHomotopy, toDigitalHomotopy_connectedHyperspace]
   exact DigitalHomotopy.connectedHyperspace_isPointed_of_forall fun a ha ↦
     isPointed_toDigitalHomotopy.mpr (hA a ha)
@@ -622,7 +627,7 @@ digital map at the singleton connected subset `{c}`. -/
         ⟨{c}, singleton_mem_connectedSubset H c⟩ := by
   apply DigitalMap.ext; intro A; apply Subtype.ext
   simpa only [DigitalMap.connectedHyperspaceMap_apply, DigitalMap.hyperspaceMap_apply,
-    DigitalMap.const_apply] using DFunLike.congr_fun (hyperspaceMap_const G H c) A.1
+    DigitalMap.const_apply] using DFunLike.congr_fun (hyperspaceMap_const G H c) A.val
 
 private lemma hyperspaceMap_singleton_eq {f : DigitalMap G H} (hf : f x₀ = y₀) :
     f.hyperspaceMap {x₀} = {y₀} := by
@@ -816,7 +821,7 @@ coincides with the induced hyperspace map of `(DigitalMap.subtypeVal G Y).comp r
 `(DigitalMap.subtypeVal G Y).comp r`. -/
 @[simp] theorem subtypeVal_comp_connectedHyperspaceRetraction (r : DigitalMap G (G.induce Y)) :
     (DigitalMap.subtypeVal G.connectedHyperspace
-        { A : G.connectedSubset | A.1.toSet ⊆ Y }).comp r.connectedHyperspaceRetraction =
+        { A : G.connectedSubset | A.val.toSet ⊆ Y }).comp r.connectedHyperspaceRetraction =
       ((DigitalMap.subtypeVal G Y).comp r).connectedHyperspaceMap := by
   apply DigitalMap.ext; intro A; apply Subtype.ext
   ext x
@@ -840,7 +845,7 @@ theorem IsDigitalDeformRetraction.hyperspace (h : G.IsDigitalDeformRetraction Y 
 `{A : G.connectedSubset | A.1.toSet ⊆ Y}`. -/
 theorem IsDigitalDeformRetraction.connectedHyperspace (h : G.IsDigitalDeformRetraction Y r) :
     G.connectedHyperspace.IsDigitalDeformRetraction
-      { A : G.connectedSubset | A.1.toSet ⊆ Y } r.connectedHyperspaceRetraction := by
+      { A : G.connectedSubset | A.val.toSet ⊆ Y } r.connectedHyperspaceRetraction := by
   rw [isDigitalDeformRetraction_iff] at h ⊢
   obtain ⟨hr, hhtpy⟩ := h
   refine ⟨hr.connectedHyperspace, ?_⟩
@@ -864,7 +869,7 @@ digital deformation retraction `r.connectedHyperspaceRetraction` of `G.connected
 theorem IsStrongHtpyDeformRetraction.connectedHyperspace
     (h : G.IsStrongHtpyDeformRetraction Y r) :
     G.connectedHyperspace.IsStrongHtpyDeformRetraction
-      { A : G.connectedSubset | A.1.toSet ⊆ Y } r.connectedHyperspaceRetraction := by
+      { A : G.connectedSubset | A.val.toSet ⊆ Y } r.connectedHyperspaceRetraction := by
   rw [isStrongHtpyDeformRetraction_iff] at h ⊢
   obtain ⟨hr, hhtpy⟩ := h
   refine ⟨hr.connectedHyperspace, ?_⟩
@@ -891,7 +896,7 @@ retraction `r.connectedHyperspaceRetraction` of `G.connectedHyperspace` onto
 `{A : G.connectedSubset | A.1.toSet ⊆ Y}`. -/
 theorem IsFixedDeformRetraction.connectedHyperspace (h : G.IsFixedDeformRetraction Y r) :
     G.connectedHyperspace.IsFixedDeformRetraction
-      { A : G.connectedSubset | A.1.toSet ⊆ Y } r.connectedHyperspaceRetraction := by
+      { A : G.connectedSubset | A.val.toSet ⊆ Y } r.connectedHyperspaceRetraction := by
   rw [isFixedDeformRetraction_iff] at h ⊢
   obtain ⟨hr, m, F, hfix⟩ := h
   refine ⟨hr.connectedHyperspace, m,
@@ -922,7 +927,7 @@ digital deformation retraction `r.connectedHyperspaceRetraction` of `G.connected
 theorem IsStrongFixedDeformRetraction.connectedHyperspace
     (h : G.IsStrongFixedDeformRetraction Y r) :
     G.connectedHyperspace.IsStrongFixedDeformRetraction
-      { A : G.connectedSubset | A.1.toSet ⊆ Y } r.connectedHyperspaceRetraction := by
+      { A : G.connectedSubset | A.val.toSet ⊆ Y } r.connectedHyperspaceRetraction := by
   rw [isStrongFixedDeformRetraction_iff] at h ⊢
   obtain ⟨hr, m, F, hfix⟩ := h
   refine ⟨hr.connectedHyperspace, m,
@@ -949,14 +954,14 @@ theorem pathGraph_three_hyperspace_contractible_witness :
         ⟨{0}, singleton_mem_connectedSubset (pathGraph 3) 0⟩ ∧
       (∃ R : DigitalMap (pathGraph 3).hyperspaceGraph
           ((pathGraph 3).hyperspaceGraph.induce
-            { A : NonemptyFinset (Fin 3) | A.toSet ⊆ {x : Fin 3 | x.1 ≤ 1} }),
+            { A : NonemptyFinset (Fin 3) | A.toSet ⊆ {x : Fin 3 | x.val ≤ 1} }),
         (pathGraph 3).hyperspaceGraph.IsStrongFixedDeformRetraction
-          { A : NonemptyFinset (Fin 3) | A.toSet ⊆ {x : Fin 3 | x.1 ≤ 1} } R) ∧
+          { A : NonemptyFinset (Fin 3) | A.toSet ⊆ {x : Fin 3 | x.val ≤ 1} } R) ∧
       ∃ R' : DigitalMap (pathGraph 3).connectedHyperspace
           ((pathGraph 3).connectedHyperspace.induce
-            { A : (pathGraph 3).connectedSubset | A.1.toSet ⊆ {x : Fin 3 | x.1 ≤ 1} }),
+            { A : (pathGraph 3).connectedSubset | A.val.toSet ⊆ {x : Fin 3 | x.val ≤ 1} }),
         (pathGraph 3).connectedHyperspace.IsStrongFixedDeformRetraction
-          { A : (pathGraph 3).connectedSubset | A.1.toSet ⊆ {x : Fin 3 | x.1 ≤ 1} } R' := by
+          { A : (pathGraph 3).connectedSubset | A.val.toSet ⊆ {x : Fin 3 | x.val ≤ 1} } R' := by
   obtain ⟨hcon, r, _, _, hstrong⟩ := pathGraph_three_contractible_witness
   exact ⟨hcon.hyperspace, hcon.connectedHyperspace,
     ⟨r.hyperspaceRetraction, hstrong.hyperspace⟩,

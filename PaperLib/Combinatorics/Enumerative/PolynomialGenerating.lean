@@ -46,6 +46,11 @@ for both hypotheses of the exact-degree formula.
 - `PowerSeries.exists_eval_one_eq_zero_natDegree_ne_sub_one`,
   `PowerSeries.exists_degree_ge_not_exists_polynomial_eval_eq`: concrete sharpness witnesses over
   `ℚ` showing that neither $U(1) \neq 0$ nor $\deg U < \alpha$ can be omitted.
+
+## References
+
+* Bakir Farhi, *On the sum of the values of a polynomial at natural numbers which form a
+  decreasing arithmetic progression*, arXiv:2110.07400 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -395,8 +400,7 @@ theorem genSeriesNum_X : (Polynomial.X : R[X]).genSeriesNum = Polynomial.X := by
   · simp
   · simp [PowerSeries.coeff_succ_X_mul]
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
-      coeff_evalNatPowerSeries, eval_X, coeff_coe, coeff_X, show ¬ (1 = n + 2) by omega,
-      ↓reduceIte]
+      coeff_evalNatPowerSeries, eval_X, coeff_coe, coeff_X]
     push_cast
     ring
 
@@ -433,7 +437,7 @@ theorem genSeriesNum_X_pow_two :
     norm_num
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       coeff_evalNatPowerSeries, eval_pow, eval_X, coeff_coe, coeff_add, coeff_X_pow, coeff_X,
-      show ¬ (n + 3 = 2) by omega, show ¬ (1 = n + 3) by omega, ↓reduceIte, add_zero]
+      show ¬ (n + 3 = 2) by omega, ↓reduceIte]
     push_cast
     ring
 
@@ -687,7 +691,7 @@ noncomputable def degreeLTGenSeriesEquiv (α : ℕ) :
   left_inv P := by
     ext1
     apply evalNatPowerSeries_injective_ratAlgebra
-    have hP : (P : R[X]).degree < (α : WithBot ℕ) := mem_degreeLT.mp P.2
+    have hP : (P : R[X]).degree < (α : WithBot ℕ) := mem_degreeLT.mp P.property
     have hcoe : (((PowerSeries.trunc α
         ((1 - PowerSeries.X) ^ α * (P : R[X]).evalNatPowerSeries)) : R[X]) : PowerSeries R) =
         (1 - PowerSeries.X) ^ α * (P : R[X]).evalNatPowerSeries := by
@@ -710,7 +714,7 @@ noncomputable def degreeLTGenSeriesEquiv (α : ℕ) :
       mul_one]
   right_inv U := by
     ext1
-    have hU : (U : R[X]).degree < (α : WithBot ℕ) := mem_degreeLT.mp U.2
+    have hU : (U : R[X]).degree < (α : WithBot ℕ) := mem_degreeLT.mp U.property
     have hser := (evalNatPowerSeries_eq_mul_invOneSubPow_iff.mp
       (evalNatPowerSeries_invGenSeriesPoly hU))
     nontriviality R
@@ -731,7 +735,7 @@ theorem coe_degreeLTGenSeriesEquiv_apply {α : ℕ} (P : Polynomial.degreeLT R �
     ((degreeLTGenSeriesEquiv R α P : R[X]) : PowerSeries R) =
       (1 - PowerSeries.X) ^ α * (P : R[X]).evalNatPowerSeries := by
   nontriviality R
-  have hP : (P : R[X]).degree < (α : WithBot ℕ) := mem_degreeLT.mp P.2
+  have hP : (P : R[X]).degree < (α : WithBot ℕ) := mem_degreeLT.mp P.property
   rcases α with _ | d
   · have hP0 : (P : R[X]) = 0 := by
       by_contra hne
@@ -786,7 +790,7 @@ theorem degree_lt_of_evalNatPowerSeries_eq_mul_invOneSubPow {α : ℕ} {P U : R[
     evalNatPowerSeries_injective_ratAlgebra
       (h.trans (evalNatPowerSeries_degreeLTGenSeriesEquiv_symm ⟨U, mem_degreeLT.mpr hU⟩).symm)
   rw [hPQ]
-  exact mem_degreeLT.mp Q.2
+  exact mem_degreeLT.mp Q.property
 
 end RatAlgebra
 

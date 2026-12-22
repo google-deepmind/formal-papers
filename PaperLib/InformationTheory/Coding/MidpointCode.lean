@@ -166,15 +166,15 @@ theorem card_grid (n k : ℕ) : Fintype.card (Grid n k) = (k + 1) ^ n := by
   simp [Grid]
 
 private def finModShift (m : ℕ) (hm : 0 < m) (s : ℤ) (x : Fin m) : Fin m :=
-  ⟨(((x.1 : ℤ) + s) % (m : ℤ)).toNat, by
-    have h0 : 0 ≤ ((x.1 : ℤ) + s) % (m : ℤ) := Int.emod_nonneg _ (by omega)
-    have hlt : ((x.1 : ℤ) + s) % (m : ℤ) < (m : ℤ) := Int.emod_lt_of_pos _ (by omega)
+  ⟨(((x.val : ℤ) + s) % (m : ℤ)).toNat, by
+    have h0 : 0 ≤ ((x.val : ℤ) + s) % (m : ℤ) := Int.emod_nonneg _ (by omega)
+    have hlt : ((x.val : ℤ) + s) % (m : ℤ) < (m : ℤ) := Int.emod_lt_of_pos _ (by omega)
     omega⟩
 
 private theorem finModShift_coe (m : ℕ) (hm : 0 < m) (s : ℤ) (x : Fin m) :
-    ((finModShift m hm s x).1 : ℤ) = ((x.1 : ℤ) + s) % (m : ℤ) := by
+    ((finModShift m hm s x).val : ℤ) = ((x.val : ℤ) + s) % (m : ℤ) := by
   dsimp [finModShift]
-  have h0 : 0 ≤ ((x.1 : ℤ) + s) % (m : ℤ) := Int.emod_nonneg _ (by omega)
+  have h0 : 0 ≤ ((x.val : ℤ) + s) % (m : ℤ) := Int.emod_nonneg _ (by omega)
   omega
 
 private def finModShiftEquiv (m : ℕ) (hm : 0 < m) (s : ℤ) : Equiv.Perm (Fin m) where
@@ -184,7 +184,7 @@ private def finModShiftEquiv (m : ℕ) (hm : 0 < m) (s : ℤ) : Equiv.Perm (Fin 
     apply Fin.ext
     have h1 := finModShift_coe m hm (-s) (finModShift m hm s x)
     have h2 := finModShift_coe m hm s x
-    have hmod : (((x.1 : ℤ) + s) % (m : ℤ) + -s) % (m : ℤ) = (x.1 : ℤ) := by
+    have hmod : (((x.val : ℤ) + s) % (m : ℤ) + -s) % (m : ℤ) = (x.val : ℤ) := by
       rw [Int.emod_add_emod, add_neg_cancel_right]
       exact Int.emod_eq_of_lt (by omega) (by omega)
     rw [h2, hmod] at h1
@@ -193,7 +193,7 @@ private def finModShiftEquiv (m : ℕ) (hm : 0 < m) (s : ℤ) : Equiv.Perm (Fin 
     apply Fin.ext
     have h1 := finModShift_coe m hm s (finModShift m hm (-s) x)
     have h2 := finModShift_coe m hm (-s) x
-    have hmod : (((x.1 : ℤ) + -s) % (m : ℤ) + s) % (m : ℤ) = (x.1 : ℤ) := by
+    have hmod : (((x.val : ℤ) + -s) % (m : ℤ) + s) % (m : ℤ) = (x.val : ℤ) := by
       rw [Int.emod_add_emod, neg_add_cancel_right]
       exact Int.emod_eq_of_lt (by omega) (by omega)
     rw [h2, hmod] at h1
@@ -206,7 +206,7 @@ private theorem gridShiftEquiv_eq_gridOfInt {n k : ℕ} {x : Grid n k} {d : Fin 
     (h : inGrid k (gridToInt x + d)) :
     gridShiftEquiv k d x = gridOfInt (gridToInt x + d) h := by
   ext i
-  change (finModShift (k + 1) (by omega) (d i) (x i)).1 = _
+  change (finModShift (k + 1) (by omega) (d i) (x i)).val = _
   have hcoe := finModShift_coe (k + 1) (by omega) (d i) (x i)
   rcases h i with ⟨hlo, hhi⟩
   simp only [Pi.add_apply, gridToInt] at hlo hhi
@@ -235,8 +235,8 @@ private theorem symGridToInt_symGridShiftEquiv {n k : ℕ} {z : Grid n (2 * k)} 
   omega
 
 private def gridFlipEquiv (n k : ℕ) : Equiv.Perm (Grid n k) where
-  toFun x i := ⟨k - (x i).1, by omega⟩
-  invFun x i := ⟨k - (x i).1, by omega⟩
+  toFun x i := ⟨k - (x i).val, by omega⟩
+  invFun x i := ⟨k - (x i).val, by omega⟩
   left_inv x := by ext i; dsimp; have := (x i).isLt; omega
   right_inv x := by ext i; dsimp; have := (x i).isLt; omega
 
@@ -274,7 +274,7 @@ private theorem card_1d_shift_ge (k : ℕ) (s : ℤ) :
           Finset.mem_range, emb]
         constructor
         · rintro ⟨x, hx, rfl⟩
-          change x.1 < k + 1 - s.natAbs
+          change x.val < k + 1 - s.natAbs
           omega
         · intro hm
           exact ⟨⟨m, by omega⟩, by dsimp; omega, rfl⟩
@@ -297,8 +297,8 @@ private theorem card_1d_shift_ge (k : ℕ) (s : ℤ) :
         constructor
         · rintro ⟨x, hx, rfl⟩
           refine ⟨x.isLt, ?_⟩
-          change 0 ≤ (x.1 : ℤ) + s ∧ _ at hx
-          change s.natAbs ≤ x.1
+          change 0 ≤ (x.val : ℤ) + s ∧ _ at hx
+          change s.natAbs ≤ x.val
           omega
         · rintro ⟨hm, hge⟩
           exact ⟨⟨m, hm⟩, by dsimp; omega, rfl⟩
@@ -577,7 +577,7 @@ theorem pluralityDiff_zero {G : Type*} [AddCommGroup G] [DecidableEq G] {n k₁ 
       (if hx : inGrid k₁ (gridToInt x + 0) then
         decide (A (gridOfInt (gridToInt x + 0) hx) - A x = pluralityDiff A 0)
       else false) = true).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     have hc0 : diffCount A 0 (pluralityDiff A 0) = 0 := by
       rw [diffCount, hemp, Finset.card_empty]
@@ -692,8 +692,8 @@ theorem pluralityDiff_good_card_ge {G : Type*} [AddCommGroup G] [DecidableEq G]
           rcases hx i with ⟨hlo, hhi⟩
           change 0 ≤ (k₁ : ℤ) + symGridToInt z i - (x i : ℤ) at hlo
           change (k₁ : ℤ) + symGridToInt z i - (x i : ℤ) ≤ (k₁ : ℤ) at hhi
-          change 0 ≤ ((k₁ - (x i).1 : ℕ) : ℤ) + symGridToInt z i ∧
-            ((k₁ - (x i).1 : ℕ) : ℤ) + symGridToInt z i ≤ (k₁ : ℤ)
+          change 0 ≤ ((k₁ - (x i).val : ℕ) : ℤ) + symGridToInt z i ∧
+            ((k₁ - (x i).val : ℕ) : ℤ) + symGridToInt z i ≤ (k₁ : ℤ)
           have := (x i).isLt
           omega
         · intro hu
@@ -702,8 +702,8 @@ theorem pluralityDiff_good_card_ge {G : Type*} [AddCommGroup G] [DecidableEq G]
           rcases hu i with ⟨hlo, hhi⟩
           change 0 ≤ (u i : ℤ) + symGridToInt z i at hlo
           change (u i : ℤ) + symGridToInt z i ≤ (k₁ : ℤ) at hhi
-          change 0 ≤ (k₁ : ℤ) + symGridToInt z i - ((k₁ - (u i).1 : ℕ) : ℤ) ∧
-            (k₁ : ℤ) + symGridToInt z i - ((k₁ - (u i).1 : ℕ) : ℤ) ≤ (k₁ : ℤ)
+          change 0 ≤ (k₁ : ℤ) + symGridToInt z i - ((k₁ - (u i).val : ℕ) : ℤ) ∧
+            (k₁ : ℤ) + symGridToInt z i - ((k₁ - (u i).val : ℕ) : ℤ) ≤ (k₁ : ℤ)
           have := (u i).isLt
           omega
       rw [← hmap, Finset.card_map]
@@ -1087,7 +1087,7 @@ theorem pluralityDiff_add {G : Type*} [AddCommGroup G] [DecidableEq G]
       exact_mod_cast Finset.card_union_add_card_inter (S1 ∩ S2) S3
     linarith
   have hne : (S1 ∩ S2 ∩ S3).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     rw [hemp, Finset.card_empty, Nat.cast_zero] at hinter_pos
     exact lt_irrefl 0 hinter_pos
@@ -1459,7 +1459,7 @@ theorem linearTest_exists_image_close {G : Type*} [AddCommGroup G] [DecidableEq 
         exact_mod_cast Finset.card_union_add_card_inter A_alpha A_beta
       linarith
     have hne : (A_alpha ∩ A_beta).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp
       rw [hemp, Finset.card_empty, Nat.cast_zero] at hinter_pos
       exact lt_irrefl 0 hinter_pos

@@ -5,6 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
+
+public import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 public import PaperLib.Algebra.Algebra.SelfDualCorner
 
 /-!
@@ -52,7 +54,7 @@ dual-basis calculus, proved unconditionally under standard Lean axioms:
   `LinearMap.isUnit_det_mulGramMatrix_iff_isFrobeniusFunctional`: ring-general Gram-determinant
   criterion, basis independence, and Frobenius equivalence over fields.
 * `LinearMap.dualBasis_mul_basis`, `LinearMap.basis_mul_dualBasis`,
-  `LinearMap.dualBasis_repr_apply`, `LinearMap.eq_sum_dualBasis`,
+  `LinearMap.dualBasis_repr_apply`, `LinearMap.eq_sum_dualBasis_mul`,
   `LinearMap.basis_repr_eq_apply_dualBasis_mul`, `LinearMap.eq_dualBasis_of_forall_apply_mul`,
   `LinearMap.basis_mul_dualBasis_eq`, `LinearMap.dualBasis_mul_basis_eq`,
   `LinearMap.dualBasis_eq_sum_dualBasis`: biorthogonality, coordinate expansions, uniqueness,
@@ -71,6 +73,8 @@ dual-basis calculus, proved unconditionally under standard Lean axioms:
   II–III, ISBN 3-540-64243-9, Zbl 0904.00001.
 * [T. Y. Lam, *Lectures on Modules and Rings*][lam_1999] (1999), Graduate Texts in Mathematics,
   Section 16, doi:10.1007/978-1-4612-0525-8.
+* Yanbo Li, *Radicals of symmetric cellular algebras*, arXiv:0911.3524 (2009) (source licensed
+  under CC BY 3.0).
 
 ## Tags
 
@@ -251,7 +255,7 @@ theorem dualBasis_repr_apply (τ : A →ₗ[R] R) (b : Basis ι R A)
   rfl
 
 /-- Expansion of any `x : A` in the dual basis: `x = ∑ i, τ (x * b i) • D i`. -/
-theorem eq_sum_dualBasis (τ : A →ₗ[R] R) (b : Basis ι R A)
+theorem eq_sum_dualBasis_mul (τ : A →ₗ[R] R) (b : Basis ι R A)
     (hτ : IsUnit (τ.mulGramMatrix b).det) (x : A) :
     x = ∑ i, τ (x * b i) • τ.dualBasis b hτ i := by
   conv_lhs => rw [← (τ.dualBasis b hτ).sum_repr x]
@@ -278,7 +282,6 @@ theorem eq_dualBasis_of_forall_apply_mul {τ : A →ₗ[R] R} (b : Basis ι R A)
     d j = τ.dualBasis b hτ j := by
   refine (τ.dualBasis b hτ).ext_elem fun i ↦ ?_
   rw [dualBasis_repr_apply, hd i j, Basis.repr_self, Finsupp.single_apply]
-  by_cases hij : i = j <;> simp [hij, Ne.symm]
 
 /-- Left multiplication structure constants on the dual basis: if `b k * b i = ∑ j, r_{k,i,j} b j`
 and `τ` is symmetric, then `b i * D j = ∑ k, r_{k, i, j} • D k`. -/
@@ -304,7 +307,7 @@ theorem dualBasis_mul_basis_eq (τ : A →ₗ[R] R)
 theorem dualBasis_eq_sum_dualBasis_mul {τ τ' : A →ₗ[R] R} (b : Basis ι R A)
     (hτ : IsUnit (τ.mulGramMatrix b).det) (hτ' : IsUnit (τ'.mulGramMatrix b).det) (i : ι) :
     τ'.dualBasis b hτ' i = ∑ j, τ (τ'.dualBasis b hτ' i * b j) • τ.dualBasis b hτ j :=
-  eq_sum_dualBasis τ b hτ (τ'.dualBasis b hτ' i)
+  eq_sum_dualBasis_mul τ b hτ (τ'.dualBasis b hτ' i)
 
 /-- Change-of-trace formula for dual bases: given a symmetric functional `τ` with invertible Gram
 determinant on `b` and a second trace `τ'` with invertible Gram determinant, the dual basis `D'`
@@ -555,7 +558,7 @@ example :
       right_inv := fun A ↦ by simp
       map_mul' := fun A B ↦ by simp [Matrix.transpose_mul]
       map_add' := fun A B ↦ by simp [Matrix.transpose_add]
-      commutes' := fun r ↦ MulOpposite.unop_injective (by simp) }
+      map_smul' := fun r A ↦ by simp }
   exact LinearMap.existsUnique_centralUnit_apply_antiInvolution hperf i
     fun A ↦ Matrix.transpose_transpose A
 

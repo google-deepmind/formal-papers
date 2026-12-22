@@ -54,6 +54,11 @@ and the incomparability theorem for monomial initial ideals over arbitrary field
 - `MonomialOrder.colex_single_zero_lt_one`, `MonomialOrder.lex_single_one_lt_zero`,
   `MonomialOrder.not_isGroebnerBasis_colex_witnessPair`,
   `MonomialOrder.incomparable_initialIdeal_witnessPair`.
+
+## References
+
+* Satoshi Murai, Hidefumi Ohsugi, Kohji Yanagawa, *A note on the reducedness and Gr\"obner bases
+  of Specht ideals*, arXiv:2111.05525 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -231,7 +236,7 @@ private lemma mem_support_rename_castSucc_mul_X_last_pow [CommSemiring R]
     Finset.mem_singleton.1 (support_monomial_subset hv)
   subst hv'
   refine ⟨?_, a, ha, huv.symm⟩
-  rw [← huv, Finsupp.add_apply,
+  rw [← huv, add_apply,
     Finsupp.mapDomain_of_notMem_range _ _ last_notMem_range_castSucc,
     zero_add, Finsupp.single_eq_same]
 
@@ -274,7 +279,7 @@ theorem colex_degree_finLast_sum [CommSemiring R] {d : ℕ}
   have hk_le : k ≤ d := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
   rcases lt_or_eq_of_le hk_le with hlt | hkd
   · refine (colex_lt_of_last_lt ?_).le
-    rw [Finsupp.add_apply, Finsupp.mapDomain_of_notMem_range _ _ last_notMem_range_castSucc,
+    rw [add_apply, Finsupp.mapDomain_of_notMem_range _ _ last_notMem_range_castSucc,
       zero_add, Finsupp.single_eq_same, htop_last]
     exact hlt
   · subst hkd

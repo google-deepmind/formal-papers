@@ -25,6 +25,12 @@ moment sequences on `[0, ∞)` under standard Lean axioms:
 
 * `MeasureTheory.exists_pos_measure_Iio_eq_zero_of_ne`
 * `MeasureTheory.existsUnique_maximal_gap_of_stieltjes_indeterminate`
+
+## References
+
+* Alan D. Sokal, James Walrad, *Continued-fraction characterization of Stieltjes moment
+  sequences with support in $[\xi, \infty)$*, arXiv:2404.12131 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

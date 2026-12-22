@@ -147,7 +147,7 @@ theorem norm_toEuclideanCLM_sqrt_map_ofReal_sq_le {p : ℕ} {A : Matrix (Fin p) 
   have hl2 : ‖(Matrix.toEuclideanCLM (n := Fin p) (𝕜 := ℂ)) B‖ = ‖B‖ := by
     rw [Matrix.l2_opNorm_def]; rfl
   rw [hl2, sq, ← CStarRing.norm_star_mul_self, star_eq_conjTranspose, hBh.eq, hBB]
-  exact (Matrix.l2_opNorm_map_ofReal_le A).trans hAC
+  exact (Matrix.l2_opNorm_map_ofReal A).le.trans hAC
 
 open scoped Matrix.Norms.L2Operator in
 /-- Euclidean operator norm of `A.map Complex.ofReal` is bounded by `C` when `‖A‖ ≤ C`. -/
@@ -158,7 +158,7 @@ theorem norm_toEuclideanCLM_map_ofReal_le {p : ℕ} {A : Matrix (Fin p) (Fin p) 
       ‖A.map Complex.ofReal‖ := by
     rw [Matrix.l2_opNorm_def]; rfl
   rw [hl2]
-  exact (Matrix.l2_opNorm_map_ofReal_le A).trans hAC
+  exact (Matrix.l2_opNorm_map_ofReal A).le.trans hAC
 
 /-- Left multiplication by a fixed complex matrix is measurable. -/
 theorem measurable_matrix_mul_const_left {p : ℕ} (A : Matrix (Fin p) (Fin p) ℂ) :
@@ -231,7 +231,8 @@ theorem memLp_four_ofReal_entry {Ω : Type*} [MeasurableSpace Ω] {P : Measure �
   have hmeas : AEStronglyMeasurable (fun ω ↦ (Z ω i j : ℂ)) P :=
     Complex.continuous_ofReal.comp_aestronglyMeasurable
       (hZ.integrable_entry i j).aestronglyMeasurable
-  rw [memLp_iff, eLpNorm_eq_eLpNorm' (by norm_num) (by norm_num) hmeas,
+  rw [memLp_iff, inhmgELpNorm_eq_eLpNorm (by norm_num),
+    eLpNorm_eq_eLpNorm' (by norm_num) (by norm_num) hmeas,
     eLpNorm'_eq_lintegral_eNorm]
   refine ENNReal.rpow_lt_top_of_nonneg (by norm_num) (ne_of_lt ?_)
   have hfin : ∫⁻ ω, ‖(Z ω i j) ^ 4‖ₑ ∂P < ∞ :=
@@ -298,7 +299,7 @@ theorem indepFun_anisoColSumErase_column {Ω : Type*} [MeasurableSpace Ω] {P : 
   have hΨ₂ : Measurable Ψ₂ := measurable_pi_iff.2 fun i ↦
     Complex.continuous_ofReal.measurable.comp ((measurable_pi_apply i).comp (measurable_pi_apply _))
   have hcomp := hpair.comp hΨ₁ hΨ₂
-  have hleft : (fun ω ↦ Ψ₁ (fun l : Finset.univ.erase j ↦ fun i ↦ Z ω i l.1)) =
+  have hleft : (fun ω ↦ Ψ₁ (fun l : Finset.univ.erase j ↦ fun i ↦ Z ω i l.val)) =
       fun ω ↦ anisoColSumErase B n (fun l i ↦ Z ω i l) j := by
     funext ω
     simp only [Ψ₁, anisoColSumErase_def]
@@ -357,7 +358,7 @@ theorem resolventTransform_anisotropicSampleCovariance_eq_stieltjesOfCols
   rw [← hspec]
   have hres := Matrix.resolventTransform_spectralMeasure _ hS.map_ofReal
     (hS.map_ofReal.notMem_spectrum_of_im_ne_zero hz)
-  rw [hres, Fintype.card_fin, hmap, stieltjesOfCols_def]
+  rw [hres, Matrix.normalizedResolventTrace_def, Fintype.card_fin, hmap, stieltjesOfCols_def]
 
 /-- `stieltjesOfCols` is measurable in the column tuple. -/
 theorem measurable_stieltjesOfCols {p n : ℕ} (B : Matrix (Fin p) (Fin p) ℂ) (z : ℂ) :

@@ -60,6 +60,11 @@ restricting to measurable functions or assuming `[DiscreteMeasurableSpace X]` re
   `MeasureTheory.ipmEDist_kantorovichClass_dirac`, `MeasureTheory.ipmEDist_rkhsUnitBall_dirac`,
   `MeasureTheory.ipmDist_kolmogorovClass_one_dirac`,
   `MeasureTheory.exists_strict_ipmDist_dudley_lt_kantorovich`: classical bridges and witnesses.
+
+## References
+
+* Piyushi Manupriya, J. Saketha Nath, Pratik Jawanpuria, *MMD-Regularized Unbalanced Optimal
+  Transport*, arXiv:2011.05001 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -511,8 +516,8 @@ theorem ipmContinuousEDist_smul {X : Type*} [TopologicalSpace X] [MeasurableSpac
     ipmContinuousEDist (c • G) μ ν = ENNReal.ofReal |c| * ipmContinuousEDist G μ ν := by
   have himg : ((↑) : C(X, ℝ) → X → ℝ) '' (c • G) = c • (((↑) : C(X, ℝ) → X → ℝ) '' G) := by
     ext g; constructor
-    · rintro ⟨_, ⟨f, hf, rfl⟩, rfl⟩; exact ⟨f, ⟨f, hf, rfl⟩, (ContinuousMap.coe_smul c f).symm⟩
-    · rintro ⟨_, ⟨f, hf, rfl⟩, rfl⟩; exact ⟨c • f, ⟨f, hf, rfl⟩, ContinuousMap.coe_smul c f⟩
+    · rintro ⟨_, ⟨f, hf, rfl⟩, rfl⟩; exact ⟨f, ⟨f, hf, rfl⟩, (FunLike.coe_smul c f).symm⟩
+    · rintro ⟨_, ⟨f, hf, rfl⟩, rfl⟩; exact ⟨c • f, ⟨f, hf, rfl⟩, FunLike.coe_smul c f⟩
   rw [ipmContinuousEDist_def, himg, ipmEDist_smul, ← ipmContinuousEDist_def]
 
 /-- Homogeneity of `MeasureTheory.ipmContinuousDist` under scalar multiplication of `G`. -/
@@ -730,7 +735,7 @@ private lemma equicontinuous_of_weakContinuous_ipmContinuousDist {X : Type*} [Me
         simp_rw [integral_dirac]; exact (φ.continuous.tendsto x₀).comp hx_tend)
       (fun _ ↦ tendsto_const_nhds)
   have hε_le : ε ≤ 0 := ge_of_tendsto htend (Eventually.of_forall fun k ↦ by
-    have hle := abs_integral_sub_le_ipmContinuousDist (f k).2 (hdirac_fin x₀ (x k))
+    have hle := abs_integral_sub_le_ipmContinuousDist (f k).property (hdirac_fin x₀ (x k))
     have hge : ε ≤ dist ((f k : C(X, ℝ)) x₀) ((f k : C(X, ℝ)) (x k)) :=
       Classical.choose_spec (hx k).2
     rw [Real.dist_eq, abs_sub_comm] at hge; exact hge.trans (by simpa [integral_dirac] using hle))
@@ -965,8 +970,8 @@ theorem dudleyClass_subset_kantorovichClass (X : Type*) [PseudoMetricSpace X] :
     dudleyClass X ⊆ kantorovichClass X := fun f ⟨hf_lip, hf_bdd⟩ ↦
   (isEmpty_or_nonempty X).elim
     (fun h ↦ have := h; LipschitzWith.of_edist_le fun x ↦ isEmptyElim x)
-    fun ⟨x₀⟩ ↦ hf_lip.lipschitzWith_lipschitzSeminorm.weaken
-      (Subtype.mk_le_mk.mpr (by linarith [abs_nonneg (f x₀), hf_bdd x₀]))
+    fun ⟨x₀⟩ ↦ hf_lip.lipschitzWith_lipschitzSeminorm.weaken <|
+      NNReal.coe_le_coe.mp ((le_add_of_nonneg_left (abs_nonneg (f x₀))).trans (hf_bdd x₀))
 
 /-- Every function in `dudleyClass X` is bounded by `1`, so `dudleyClass X ⊆ totalVariationClass X`.
 -/

@@ -41,6 +41,9 @@ measure `HomogeneousGroup.quasiSphereMeasure hN` and dilation parameterization
 
 * Michael Ruzhansky and Durvudkhan Suragan, *Hardy Inequalities on Homogeneous Groups*,
   Progress in Mathematics, Birkhäuser, Cham, 2019, `doi:10.1007/978-3-030-02895-4`.
+* Michael Ruzhansky, Anjali Shriwastawa, Bankteshwar Tiwari, *Hardy inequalities on metric
+  measure spaces, IV: The case $p=1$*, arXiv:2212.07236 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -62,11 +65,11 @@ noncomputable def quasiNormPolarDecomposition :
     RadialPolarDecomposition (HomogeneousGroup.haarMeasure G) N :=
   RadialPolarDecomposition.ofParam (HomogeneousGroup.haarMeasure G) N
     (HomogeneousGroup.quasiSphereMeasure hN)
-    (fun r (y : HomogeneousGroup.unitQuasiSphere N) ↦ HomogeneousGroup.dilation r y.1)
+    (fun r (y : HomogeneousGroup.unitQuasiSphere N) ↦ HomogeneousGroup.dilation r y.val)
     (fun r (_ : G) ↦ ENNReal.ofReal (r ^ (HomogeneousGroup.homDim G - 1)))
     hN.measurable hN.nonneg
-    (fun _ ↦ ((HomogeneousGroup.continuous_dilation _).comp continuous_subtype_val).measurable)
-    (fun hr y ↦ by rw [hN.dilation hr, HomogeneousGroup.mem_unitQuasiSphere.mp y.2, mul_one])
+    (fun _ ↦ ((HomogeneousGroup.continuous_dilation _).comp continuous_subtypeVal).measurable)
+    (fun hr y ↦ by rw [hN.dilation hr, HomogeneousGroup.mem_unitQuasiSphere.mp y.property, mul_one])
     (fun _ ↦ measurable_const)
     (by
       rw [show {x : G | N x = 0} = {(1 : G)} from Set.ext fun _ ↦ hN.eq_zero_iff]
@@ -75,19 +78,19 @@ noncomputable def quasiNormPolarDecomposition :
       have hcon :
           (fun r : ℝ ↦
             ∫⁻ y : HomogeneousGroup.unitQuasiSphere N,
-              φ (HomogeneousGroup.dilation r y.1) *
+              φ (HomogeneousGroup.dilation r y.val) *
                 ENNReal.ofReal (r ^ (HomogeneousGroup.homDim G - 1))
               ∂HomogeneousGroup.quasiSphereMeasure hN) =
           fun r : ℝ ↦
             (∫⁻ y : HomogeneousGroup.unitQuasiSphere N,
-              φ (HomogeneousGroup.dilation r y.1) ∂HomogeneousGroup.quasiSphereMeasure hN) *
+              φ (HomogeneousGroup.dilation r y.val) ∂HomogeneousGroup.quasiSphereMeasure hN) *
               ENNReal.ofReal (r ^ (HomogeneousGroup.homDim G - 1)) := by
         ext r
         have hcomp :
             Measurable (fun y : HomogeneousGroup.unitQuasiSphere N ↦
-              φ (HomogeneousGroup.dilation r y.1)) :=
+              φ (HomogeneousGroup.dilation r y.val)) :=
           hφ.comp ((HomogeneousGroup.continuous_dilation r).comp
-            continuous_subtype_val).measurable
+            continuous_subtypeVal).measurable
         exact lintegral_mul_const _ hcomp
       rw [hcon]
       exact ((HomogeneousGroup.measurable_lintegral_dilation hN hφ).mul
@@ -103,20 +106,20 @@ noncomputable def quasiNormPolarDecomposition :
               ∂HomogeneousGroup.quasiSphereMeasure hN
           = ∫⁻ r in Ioo (0 : ℝ) R,
               ∫⁻ y : HomogeneousGroup.unitQuasiSphere N,
-                φ (HomogeneousGroup.dilation r y.1) *
+                φ (HomogeneousGroup.dilation r y.val) *
                   ENNReal.ofReal (r ^ (HomogeneousGroup.homDim G - 1))
                 ∂HomogeneousGroup.quasiSphereMeasure hN := by
             refine setLIntegral_congr_fun measurableSet_Ioo fun r hr ↦
               lintegral_congr fun y ↦ ?_
             have hmem :
-                HomogeneousGroup.dilation r y.1 ∈ HomogeneousGroup.closedQuasiBall N R := by
+                HomogeneousGroup.dilation r y.val ∈ HomogeneousGroup.closedQuasiBall N R := by
               rw [HomogeneousGroup.mem_closedQuasiBall, hN.dilation hr.1,
-                HomogeneousGroup.mem_unitQuasiSphere.mp y.2, mul_one]
+                HomogeneousGroup.mem_unitQuasiSphere.mp y.property, mul_one]
               exact hr.2.le
             simp [φ, hmem]
         _ ≤ ∫⁻ r in Ioi (0 : ℝ),
               ∫⁻ y : HomogeneousGroup.unitQuasiSphere N,
-                φ (HomogeneousGroup.dilation r y.1) *
+                φ (HomogeneousGroup.dilation r y.val) *
                   ENNReal.ofReal (r ^ (HomogeneousGroup.homDim G - 1))
                 ∂HomogeneousGroup.quasiSphereMeasure hN :=
             lintegral_mono_set Ioo_subset_Ioi_self
@@ -131,7 +134,7 @@ noncomputable def quasiNormPolarDecomposition :
 theorem quasiNormPolarDecomposition_sphereMeasure (r : ℝ) :
     (quasiNormPolarDecomposition hN).sphereMeasure r =
       (HomogeneousGroup.quasiSphereMeasure hN).map
-        (fun y : HomogeneousGroup.unitQuasiSphere N ↦ HomogeneousGroup.dilation r y.1) :=
+        (fun y : HomogeneousGroup.unitQuasiSphere N ↦ HomogeneousGroup.dilation r y.val) :=
   rfl
 
 /-- Radial Jacobian density of `quasiNormPolarDecomposition hN` at radius `r`. -/
@@ -147,8 +150,8 @@ theorem quasiNormPolarDecomposition_radialWeight (r : ℝ) :
       ENNReal.ofReal (r ^ (HomogeneousGroup.homDim G - 1)) *
         HomogeneousGroup.quasiSphereMeasure hN Set.univ := by
   have hm : Measurable
-      (fun y : HomogeneousGroup.unitQuasiSphere N ↦ HomogeneousGroup.dilation r y.1) :=
-    ((HomogeneousGroup.continuous_dilation r).comp continuous_subtype_val).measurable
+      (fun y : HomogeneousGroup.unitQuasiSphere N ↦ HomogeneousGroup.dilation r y.val) :=
+    ((HomogeneousGroup.continuous_dilation r).comp continuous_subtypeVal).measurable
   rw [RadialPolarDecomposition.radialWeight_def, quasiNormPolarDecomposition_sphereMeasure]
   simp_rw [quasiNormPolarDecomposition_jacobian]
   rw [lintegral_const, Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ]

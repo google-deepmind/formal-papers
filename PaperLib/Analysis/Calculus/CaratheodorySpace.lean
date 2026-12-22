@@ -43,6 +43,12 @@ regularity-separation witnesses.
   `MeasureTheory.CaratheodoryCk.constX`: trajectory evaluation and state-independent lifting.
 * `MeasureTheory.indicatorSinWitness`, `MeasureTheory.indicatorSinCk`,
   `MeasureTheory.linearXWitness`, `MeasureTheory.scaledFreqSinWitness`: concrete witnesses.
+
+## References
+
+* Jonathan R. Cangelosi, Matthias Heinkenschloss, *Sensitivity of ODE Solutions and Quantities
+  of Interest with Respect to Component Functions in the Dynamics*, arXiv:2411.09655 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -329,13 +335,13 @@ def aeZeroCaratheodorySubmodule (μ : Measure Ω) (E F : Type*)
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] (k : ℕ) :
     Submodule ℝ (preCaratheodorySubmodule μ E F k) where
-  carrier := {g | ∀ᵐ t ∂μ, ∀ x : E, g.1 t x = 0}
+  carrier := {g | ∀ᵐ t ∂μ, ∀ x : E, g.val t x = 0}
   zero_mem' := ae_of_all μ fun _ _ ↦ rfl
   add_mem' {a b} hg₁ hg₂ := by
-    change ∀ᵐ t ∂μ, ∀ x : E, a.1 t x + b.1 t x = 0
+    change ∀ᵐ t ∂μ, ∀ x : E, a.val t x + b.val t x = 0
     filter_upwards [hg₁, hg₂] with t ht₁ ht₂ x using by simp [ht₁ x, ht₂ x]
   smul_mem' c {a} hg := by
-    change ∀ᵐ t ∂μ, ∀ x : E, c • a.1 t x = 0
+    change ∀ᵐ t ∂μ, ∀ x : E, c • a.val t x = 0
     filter_upwards [hg] with t ht x using by simp [ht x]
 
 /-- The Banach space $\mathcal{G}^k(\mu; E, F)$ of bounded $C^k$-Carathéodory functions
@@ -395,8 +401,9 @@ instance instModule : Module ℝ (CaratheodoryCk μ E F k) :=
 
 /-- Quotient norm on `CaratheodoryCk μ E F k` induced by `caratheodoryPreNorm μ k`. -/
 noncomputable instance instNorm : Norm (CaratheodoryCk μ E F k) where
-  norm g := Quotient.liftOn' g.ofQuot (fun a ↦ caratheodoryPreNorm μ k a.1) fun a b hab ↦ by
-    have hsub : ∀ᵐ t ∂μ, ∀ x : E, -a.1 t x + b.1 t x = 0 := QuotientAddGroup.leftRel_apply.mp hab
+  norm g := Quotient.liftOn' g.ofQuot (fun a ↦ caratheodoryPreNorm μ k a.val) fun a b hab ↦ by
+    have hsub : ∀ᵐ t ∂μ, ∀ x : E, -a.val t x + b.val t x = 0 :=
+      QuotientAddGroup.leftRel_apply.mp hab
     exact caratheodoryPreNorm_congr_ae k (hsub.mono fun _ ht x ↦ neg_add_eq_zero.mp (ht x))
 
 /-- Equivalence class in `CaratheodoryCk μ E F k` of `g` satisfying `IsPreCaratheodoryCk μ k g`. -/
@@ -443,13 +450,13 @@ theorem mkOfPre_eq_zero_iff {g : Ω → E → F} (hg : IsPreCaratheodoryCk μ k 
     ‖mkOfPre g hg‖ = caratheodoryPreNorm μ k g := rfl
 
 /-- Canonical representative `Ω → E → F` of an equivalence class in `CaratheodoryCk μ E F k`. -/
-noncomputable def rep (g : CaratheodoryCk μ E F k) : Ω → E → F := g.ofQuot.out.1
+noncomputable def rep (g : CaratheodoryCk μ E F k) : Ω → E → F := g.ofQuot.out.val
 
-theorem rep_def (g : CaratheodoryCk μ E F k) : g.rep = g.ofQuot.out.1 := rfl
+theorem rep_def (g : CaratheodoryCk μ E F k) : g.rep = g.ofQuot.out.val := rfl
 
 /-- The canonical representative `g.rep` satisfies `IsPreCaratheodoryCk μ k`. -/
 theorem isPreCaratheodoryCk_rep (g : CaratheodoryCk μ E F k) :
-    IsPreCaratheodoryCk μ k g.rep := g.ofQuot.out.2
+    IsPreCaratheodoryCk μ k g.rep := g.ofQuot.out.property
 
 /-- For `μ`-almost every `t`, `g.rep t` is `C^k` on `E`. -/
 theorem ae_contDiff_rep (g : CaratheodoryCk μ E F k) :
@@ -821,14 +828,14 @@ noncomputable def castLE {k l : ℕ} (hkl : k ≤ l) :
   LinearMap.mkContinuous
     { toFun := fun g ↦ ⟨Submodule.mapQ (aeZeroCaratheodorySubmodule μ E F l)
         (aeZeroCaratheodorySubmodule μ E F k)
-        ({ toFun := fun a ↦ ⟨a.1, a.2.mono hkl⟩, map_add' := fun _ _ ↦ rfl,
+        ({ toFun := fun a ↦ ⟨a.val, a.property.mono hkl⟩, map_add' := fun _ _ ↦ rfl,
            map_smul' := fun _ _ ↦ rfl } :
           preCaratheodorySubmodule μ E F l →ₗ[ℝ] preCaratheodorySubmodule μ E F k)
         (fun _ h ↦ h) g.ofQuot⟩
       map_add' := fun g₁ g₂ ↦ ext_ofQuot (map_add _ g₁.ofQuot g₂.ofQuot)
       map_smul' := fun c g ↦ ext_ofQuot (map_smul _ c g.ofQuot) }
-    1 fun ⟨q⟩ ↦ Quotient.inductionOn' q fun a ↦ by
-      rw [one_mul]; exact caratheodoryPreNorm_mono μ hkl a.1
+    1 fun ⟨q⟩ ↦ Quotient.inductionOn q fun a ↦ by
+      rw [one_mul]; exact caratheodoryPreNorm_mono μ hkl a.val
 
 @[simp, grind =]
 theorem castLE_mkOfPre {k l : ℕ} (hkl : k ≤ l) (g : Ω → E → F)

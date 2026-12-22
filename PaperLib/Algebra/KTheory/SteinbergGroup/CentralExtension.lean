@@ -82,6 +82,8 @@ Lean axioms:
   Gauthier-Villars, Paris, 1962, pp. 113–127.
 * J. Milnor, *Introduction to Algebraic K-Theory*, Annals of Mathematics Studies 72, Princeton
   University Press, 1971, Corollary 9.9.
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,7 +238,7 @@ theorem isFinitelyPresented_unstableSteinbergGroup_of_finite (R : Type u) [Ring 
   cases nonempty_fintype R
   let Gen := PaperLib.Algebra.KTheory.IndexedSteinbergGen (Fin n) R
   have : Fintype Gen := Fintype.ofEquiv ({p : Fin n × Fin n // p.1 ≠ p.2} × R)
-    { toFun := fun x ↦ ⟨x.1.2, x.2⟩, invFun := fun g ↦ (⟨(g.row, g.col), g.ne⟩, g.val),
+    { toFun := fun x ↦ ⟨x.1.property, x.2⟩, invFun := fun g ↦ (⟨(g.row, g.col), g.ne⟩, g.val),
       left_inv := fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl }
   let m : ℕ := Fintype.card Gen
   let e : Fin m ≃ Gen := (Fintype.equivFin Gen).symm
@@ -261,20 +263,21 @@ theorem isFinitelyPresented_unstableSteinbergGroup_of_finite (R : Type u) [Ring 
     let P2 := {p : Fin n × Fin n // p.1 ≠ p.2}
     let S1 : Set (FreeGroup Gen) :=
       Set.range fun q : P2 × R × R ↦
-        FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.2 q.2.1) *
-          FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.2 q.2.2) *
-          (FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.2 (q.2.1 + q.2.2)))⁻¹
-    let P4 := {q : P2 × P2 // q.1.1.2 ≠ q.2.1.1 ∧ q.1.1.1 ≠ q.2.1.2}
+        FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.property q.2.1) *
+          FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.property q.2.2) *
+          (FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.property (q.2.1 +
+              q.2.2)))⁻¹
+    let P4 := {q : P2 × P2 // q.1.val.2 ≠ q.2.val.1 ∧ q.1.val.1 ≠ q.2.val.2}
     let S2 : Set (FreeGroup Gen) :=
       Set.range fun q : P4 × R × R ↦
-        ⁅FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.1.1.2 q.2.1),
-          FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.1.2.2 q.2.2)⁆
+        ⁅FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.val.1.property q.2.1),
+          FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.val.2.property q.2.2)⁆
     let P3 := {t : Fin n × Fin n × Fin n // t.1 ≠ t.2.1 ∧ t.2.1 ≠ t.2.2 ∧ t.1 ≠ t.2.2}
     let S3 : Set (FreeGroup Gen) :=
       Set.range fun q : P3 × R × R ↦
-        ⁅FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.2.1 q.2.1),
-          FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.2.2.1 q.2.2)⁆ *
-          (FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.2.2.2 (q.2.1 *
+        ⁅FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.property.1 q.2.1),
+          FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.property.2.1 q.2.2)⁆ *
+          (FreeGroup.of (PaperLib.Algebra.KTheory.IndexedSteinbergGen.mk q.1.property.2.2 (q.2.1 *
           q.2.2)))⁻¹
     have hfin : (S1 ∪ S2 ∪ S3).Finite :=
       ((Set.finite_range _).union (Set.finite_range _)).union (Set.finite_range _)

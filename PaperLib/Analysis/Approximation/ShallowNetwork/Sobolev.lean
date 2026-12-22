@@ -56,6 +56,12 @@ Sobolev-space (`TauCeti.Wkp`) universal approximation theory for shallow neural 
 * `ShallowNetwork.isLipschitzDomain_ball_succ`, `ShallowNetwork.ball_fin1_eq_setOf_lt`,
   `ShallowNetwork.isLipschitzDomain_Ioo_fin1`, `ShallowNetwork.witness_tanh_approx_wkp_ball_fin2`,
   `ShallowNetwork.witness_const_activation_not_dense_wkp_ball_fin1`.
+
+## References
+
+* Mingxing Weng, Zhiping Mao, Jie Shen, *Deep collocation method: A framework for solving PDEs
+  using neural networks with error control*, arXiv:2502.17203 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -753,8 +759,9 @@ theorem denseRange_restrictL_ofTestFunctionₗ_of_isLipschitzDomain {d : ℕ}
     have hpiece : ∀ x : t, ∃ w : TauCeti.Wkp volume Ω p k,
         (TauCeti.Wkp.value k w : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) =ᵐ[volume.restrict Ω]
           fun y ↦ (ψ x ∘ eSplit) y * TauCeti.Wkp.value k u y := fun x ↦
-      TauCeti.Wkp.exists_value_ae_eq_mul_of_hasCompactSupport k ((hψ x x.2).1.comp heSplit_cd)
-        (hcpt_pull (hψ x x.2).2.2.1) u
+      TauCeti.Wkp.exists_value_ae_eq_mul_of_hasCompactSupport k
+          ((hψ x x.property).1.comp heSplit_cd)
+        (hcpt_pull (hψ x x.property).2.2.1) u
     choose w hw using hpiece
     have hvanish : ∀ {c : EuclideanSpace ℝ (Fin (m + 1)) → ℝ} {v : TauCeti.Wkp volume Ω p k},
         (TauCeti.Wkp.value k v : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) =ᵐ[volume.restrict Ω]
@@ -775,7 +782,7 @@ theorem denseRange_restrictL_ofTestFunctionₗ_of_isLipschitzDomain {d : ℕ}
     refine Submodule.add_mem _
       (mem_polyTestClosure_of_subset hp (hcpt_pull hψ₀c) hψ₀'_sub k w₀ (hvanish hw₀))
       (Submodule.sum_mem _ fun x _ ↦ ?_)
-    obtain ⟨-, -, hc, hab⟩ := hchart x x.2; obtain ⟨-, -, -, hts_x⟩ := hψ x x.2
+    obtain ⟨-, -, hc, hab⟩ := hchart x x.property; obtain ⟨-, -, -, hts_x⟩ := hψ x x.property
     have hc' : (Ω : Set _).IsLipschitzChartWith L (eSplit.trans (e x)) (φ x) (a x) (b x) := by
       have h1 := hc.image_affineIsometryEquiv eSplit.symm
       have hΩ_eq : eSplit.symm '' Ω' = (Ω : Set _) := by
@@ -787,7 +794,7 @@ theorem denseRange_restrictL_ofTestFunctionₗ_of_isLipschitzDomain {d : ℕ}
       refine preimage_mono (hts_x.trans (preimage_mono (TauCeti.normalCylinder_mono ?_ le_rfl)))
       have : (0 : ℝ) ≤ 2 * L * b x := by have := hc.toIsLipschitzChart.radius_pos; positivity
       linarith
-    exact mem_polyTestClosure_of_chart hp hc' (hcpt_pull (hψ x x.2).2.2.1) hts' k (w x)
+    exact mem_polyTestClosure_of_chart hp hc' (hcpt_pull (hψ x x.property).2.2.1) hts' k (w x)
       (hvanish (hw x))
 
 /-- On a bounded Euclidean Lipschitz domain `Ω` with `1 ≤ p < ∞`, globally smooth Sobolev functions

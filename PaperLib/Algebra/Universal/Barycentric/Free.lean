@@ -23,6 +23,12 @@ Neumann 1970; Romanowska--Smith 1985/2002).
 * `Barycentric.chainOp`, `Barycentric.Free.existsUnique_chain`, `Barycentric.op_op_shared_right`,
   `Barycentric.Free.lift`, `Barycentric.Free.liftEquiv`, `Barycentric.freeEquivSimplex`.
 * `Barycentric.finSimplex`, `Barycentric.baryComb`, `Barycentric.uniformComb`.
+
+## References
+
+* Anna B. Romanowska, Jonathan D. H. Smith, Anna Zamojska-Dzienio, *On the intrinsic geometry of
+  polyhedra: Convex polygon coordinates*, arXiv:2603.08757 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -151,10 +157,10 @@ theorem mem_freeSubalgebra_iff {X : Type*} {w : X → ℝ} :
     · rw [Finset.mem_union, not_or] at hx; simp [hs₁_z x hx.1, hs₂_z x hx.2]
     · simp only [Pi.barycentricAlgebra_op_apply, Real.barycentricAlgebra_op]
       exact (Finset.mem_union.mp hx).elim
-        (fun h ↦ add_pos_of_pos_of_nonneg (mul_pos (sub_pos.mpr q.2.2) (hs₁_p x h))
-          (mul_nonneg q.2.1.le (hv x)))
-        fun h ↦ add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr q.2.2.le) (hu x))
-          (mul_pos q.2.1 (hs₂_p x h))
+        (fun h ↦ add_pos_of_pos_of_nonneg (mul_pos (sub_pos.mpr q.property.2) (hs₁_p x h))
+          (mul_nonneg q.property.1.le (hv x)))
+        fun h ↦ add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr q.property.2.le) (hu x))
+          (mul_pos q.property.1 (hs₂_p x h))
     · simp only [Pi.barycentricAlgebra_op_apply, Real.barycentricAlgebra_op,
         Finset.sum_add_distrib, ← Finset.mul_sum]
       rw [← Finset.sum_subset Finset.subset_union_left (fun x _ hx ↦ hs₁_z x hx), hs₁_s,
@@ -173,36 +179,36 @@ theorem of_injective {X : Type*} : Function.Injective (of (X := X)) :=
 
 /-- The free barycentric algebra over an empty type is empty. -/
 instance instIsEmpty {X : Type*} [IsEmpty X] : IsEmpty (Free X) :=
-  ⟨fun w ↦ let ⟨_, ⟨x, _⟩, _⟩ := mem_freeSubalgebra_iff.mp w.2; IsEmpty.false x⟩
+  ⟨fun w ↦ let ⟨_, ⟨x, _⟩, _⟩ := mem_freeSubalgebra_iff.mp w.property; IsEmpty.false x⟩
 
 /-- Named emptiness theorem for `Barycentric.Free X` when `X` is empty. -/
 theorem isEmpty {X : Type*} [IsEmpty X] : IsEmpty (Free X) := inferInstance
 
 /-- Canonical finite support `{x | 0 < w x}` of `w : Barycentric.Free X`. -/
 noncomputable def support {X : Type*} (w : Free X) : Finset X :=
-  (mem_freeSubalgebra_iff.mp w.2).choose
+  (mem_freeSubalgebra_iff.mp w.property).choose
 
 /-- Every element of `Barycentric.Free X` has nonempty finite support. -/
 theorem support_nonempty {X : Type*} (w : Free X) : w.support.Nonempty :=
-  (mem_freeSubalgebra_iff.mp w.2).choose_spec.1
+  (mem_freeSubalgebra_iff.mp w.property).choose_spec.1
 
 @[simp, grind =] theorem mem_support_iff {X : Type*} {w : Free X} {x : X} :
-    x ∈ w.support ↔ 0 < w.1 x := by
-  have hs := (mem_freeSubalgebra_iff.mp w.2).choose_spec
+    x ∈ w.support ↔ 0 < w.val x := by
+  have hs := (mem_freeSubalgebra_iff.mp w.property).choose_spec
   exact ⟨fun hx ↦ hs.2.2.1 x hx, fun hp ↦ by by_contra hn; linarith [hs.2.1 x hn]⟩
 
 /-- Coordinates of any `w : Barycentric.Free X` are nonnegative. -/
-theorem apply_nonneg {X : Type*} (w : Free X) (x : X) : 0 ≤ w.1 x := by
+theorem apply_nonneg {X : Type*} (w : Free X) (x : X) : 0 ≤ w.val x := by
   by_cases hx : x ∈ w.support
   · exact (mem_support_iff.mp hx).le
-  · exact ((mem_freeSubalgebra_iff.mp w.2).choose_spec.2.1 x hx).ge
+  · exact ((mem_freeSubalgebra_iff.mp w.property).choose_spec.2.1 x hx).ge
 
-theorem apply_eq_zero_iff {X : Type*} {w : Free X} {x : X} : w.1 x = 0 ↔ x ∉ w.support := by
+theorem apply_eq_zero_iff {X : Type*} {w : Free X} {x : X} : w.val x = 0 ↔ x ∉ w.support := by
   rw [mem_support_iff]
   exact ⟨fun hz hp ↦ by linarith, fun hle ↦ le_antisymm (not_lt.mp hle) (w.apply_nonneg x)⟩
 
-@[simp] theorem sum_support {X : Type*} (w : Free X) : ∑ x ∈ w.support, w.1 x = 1 :=
-  (mem_freeSubalgebra_iff.mp w.2).choose_spec.2.2.2
+@[simp] theorem sum_support {X : Type*} (w : Free X) : ∑ x ∈ w.support, w.val x = 1 :=
+  (mem_freeSubalgebra_iff.mp w.property).choose_spec.2.2.2
 
 @[simp] theorem support_of {X : Type*} (x : X) : (of x).support = {x} := by
   ext y; rw [mem_support_iff, Finset.mem_singleton, coe_of]; by_cases h : y = x <;> simp [delta, h]
@@ -212,18 +218,20 @@ theorem mem_support_op {X : Type*} (q : Set.Ioo (0 : ℝ) 1) (w₁ w₂ : Free X
     x ∈ (Algebra.op q w₁ w₂).support ↔ x ∈ w₁.support ∨ x ∈ w₂.support := by
   simp only [mem_support_iff, Subalgebra.coe_op, Pi.barycentricAlgebra_op_apply,
     Real.barycentricAlgebra_op]
-  refine ⟨fun h ↦ by by_contra! hle; nlinarith [q.2.1, q.2.2, hle.1, hle.2], fun h ↦ h.elim
-    (fun h1 ↦ add_pos_of_pos_of_nonneg (mul_pos (sub_pos.mpr q.2.2) h1)
-      (mul_nonneg q.2.1.le (w₂.apply_nonneg x)))
-    fun h2 ↦ add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr q.2.2.le) (w₁.apply_nonneg x))
-      (mul_pos q.2.1 h2)⟩
+  refine ⟨fun h ↦ by by_contra! hle; nlinarith [q.property.1, q.property.2, hle.1, hle.2], fun h ↦
+      h.elim
+    (fun h1 ↦ add_pos_of_pos_of_nonneg (mul_pos (sub_pos.mpr q.property.2) h1)
+      (mul_nonneg q.property.1.le (w₂.apply_nonneg x)))
+    fun h2 ↦ add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr q.property.2.le)
+        (w₁.apply_nonneg x))
+      (mul_pos q.property.1 h2)⟩
 
 /-- Singleton support characterizes the generators `Free.of x`. -/
 theorem card_support_eq_one_iff {X : Type*} {w : Free X} :
     w.support.card = 1 ↔ ∃ x, w = of x := by
   refine ⟨fun h ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ by simp⟩
   obtain ⟨x₀, hx₀⟩ := Finset.card_eq_one.mp h
-  have hw0 : w.1 x₀ = 1 := by simpa [hx₀] using w.sum_support
+  have hw0 : w.val x₀ = 1 := by simpa [hx₀] using w.sum_support
   refine ⟨x₀, Subtype.ext (funext fun x ↦ ?_)⟩
   by_cases hx : x = x₀
   · subst hx; simp [hw0]
@@ -238,19 +246,19 @@ private theorem peel_exists {X : Type*} {w : Free X} (hc : w.support.card ≠ 1)
       (∀ x ∈ u.support, x ∈ w.support ∧ x ≠ y) ∧ u.support.card + 1 = w.support.card ∧
       Algebra.op a u (of y) = w := by
   classical
-  have hlt : w.1 y < 1 := lt_one_of_sum_eq_one
+  have hlt : w.val y < 1 := lt_one_of_sum_eq_one
     (by have := Finset.card_pos.mpr w.support_nonempty; omega) hy
     (fun _ ↦ mem_support_iff.mp) w.sum_support
-  have hs := (mem_freeSubalgebra_iff.mp w.2).choose_spec
+  have hs := (mem_freeSubalgebra_iff.mp w.property).choose_spec
   obtain ⟨hne, hz', hp', hs', hop⟩ := peelWeightFun_spec hy hs.2.1 hs.2.2.1 hs.2.2.2 hlt
   let u : Free X :=
-    ⟨peelWeightFun w.support w.1 y, mem_freeSubalgebra_iff.mpr ⟨_, hne, hz', hp', hs'⟩⟩
+    ⟨peelWeightFun w.support w.val y, mem_freeSubalgebra_iff.mpr ⟨_, hne, hz', hp', hs'⟩⟩
   have hsup : u.support = w.support.erase y := by
-    ext x; rw [mem_support_iff]; change 0 < peelWeightFun w.support w.1 y x ↔ _
+    ext x; rw [mem_support_iff]; change 0 < peelWeightFun w.support w.val y x ↔ _
     by_cases hx : x ∈ w.support.erase y
     · exact ⟨fun _ ↦ hx, fun _ ↦ hp' x hx⟩
     · rw [hz' x hx]; exact ⟨fun h ↦ absurd h (lt_irrefl 0), fun h ↦ False.elim (hx h)⟩
-  exact ⟨⟨w.1 y, Set.mem_Ioo.mpr ⟨mem_support_iff.mp hy, hlt⟩⟩, u,
+  exact ⟨⟨w.val y, Set.mem_Ioo.mpr ⟨mem_support_iff.mp hy, hlt⟩⟩, u,
     fun x hx ↦ by rw [hsup, Finset.mem_erase] at hx; exact ⟨hx.2, hx.1⟩,
     by rw [hsup, Finset.card_erase_add_one hy], Subtype.ext hop⟩
 
@@ -285,11 +293,11 @@ theorem Hom.map_chainOp {A A' : Type*} [Algebra A] [Algebra A'] (φ : Hom A A')
   | nil => rfl
   | cons _ _ ih => simp only [List.map_cons, chainOp_cons, ← φ.map_op]; exact ih _
 
-private def chainHeadWeight (qs : List (Set.Ioo (0 : ℝ) 1)) : ℝ := (qs.map fun q ↦ 1 - q.1).prod
+private def chainHeadWeight (qs : List (Set.Ioo (0 : ℝ) 1)) : ℝ := (qs.map fun q ↦ 1 - q.val).prod
 
 private def chainTailWeights : List (Set.Ioo (0 : ℝ) 1) → List ℝ
   | [] => []
-  | q :: qs => (q.1 * chainHeadWeight qs) :: chainTailWeights qs
+  | q :: qs => (q.val * chainHeadWeight qs) :: chainTailWeights qs
 
 /-- Explicit list of $r + 1$ convex-combination weights associated to $[q_1, \dots, q_r]$. -/
 def chainWeights (qs : List (Set.Ioo (0 : ℝ) 1)) : List ℝ :=
@@ -298,14 +306,14 @@ def chainWeights (qs : List (Set.Ioo (0 : ℝ) 1)) : List ℝ :=
 private lemma chainHeadWeight_pos (qs : List (Set.Ioo (0 : ℝ) 1)) : 0 < chainHeadWeight qs := by
   induction qs with
   | nil => simp [chainHeadWeight]
-  | cons q _ ih => exact mul_pos (sub_pos.mpr q.2.2) ih
+  | cons q _ ih => exact mul_pos (sub_pos.mpr q.property.2) ih
 
 private lemma chainTailWeights_pos {qs : List (Set.Ioo (0 : ℝ) 1)} {c : ℝ}
     (hc : c ∈ chainTailWeights qs) : 0 < c := by
   induction qs with
   | nil => simp [chainTailWeights] at hc
   | cons q qs ih =>
-    exact (List.mem_cons.mp hc).elim (fun h ↦ h ▸ mul_pos q.2.1 (chainHeadWeight_pos qs)) ih
+    exact (List.mem_cons.mp hc).elim (fun h ↦ h ▸ mul_pos q.property.1 (chainHeadWeight_pos qs)) ih
 
 /-- Every weight in `Barycentric.chainWeights qs` is strictly positive. -/
 theorem chainWeights_pos {qs : List (Set.Ioo (0 : ℝ) 1)} {c : ℝ} (hc : c ∈ chainWeights qs) :
@@ -330,10 +338,10 @@ private theorem evalChain_concat {X : Type*} (x₀ x : X) (q : Set.Ioo (0 : ℝ)
 
 /-- Explicit convex-combination expansion of `Free.evalChain` with weights `chainWeights`. -/
 theorem coe_evalChain_apply {X : Type*} (x₀ : X) (pairs : List (X × Set.Ioo (0 : ℝ) 1)) (y : X) :
-    (evalChain x₀ pairs).1 y = (List.zipWith (fun x c ↦ c * delta x y)
+    (evalChain x₀ pairs).val y = (List.zipWith (fun x c ↦ c * delta x y)
       (x₀ :: pairs.map Prod.fst) (chainWeights (pairs.map Prod.snd))).sum := by
   have haux : ∀ (u : Free X) (l : List (X × Set.Ioo (0 : ℝ) 1)),
-      (chainOp u (l.map fun p ↦ (of p.1, p.2))).1 y = chainHeadWeight (l.map Prod.snd) * u.1 y +
+      (chainOp u (l.map fun p ↦ (of p.1, p.2))).val y = chainHeadWeight (l.map Prod.snd) * u.val y +
         (List.zipWith (fun x c ↦ c * delta x y) (l.map Prod.fst)
           (chainTailWeights (l.map Prod.snd))).sum := fun u l ↦ by
     induction l generalizing u with
@@ -358,7 +366,7 @@ theorem mem_support_evalChain {X : Type*} (x₀ : X) (pairs : List (X × Set.Ioo
 private lemma evalChain_concat_max {X : Type*} [LinearOrder X] {x₀ x : X}
     {q : Set.Ioo (0 : ℝ) 1} {init : List (X × Set.Ioo (0 : ℝ) 1)}
     (hc : List.IsChain (· < ·) (x₀ :: (init ++ [(x, q)]).map Prod.fst)) :
-    List.IsChain (· < ·) (x₀ :: init.map Prod.fst) ∧ (evalChain x₀ init).1 x = 0 ∧
+    List.IsChain (· < ·) (x₀ :: init.map Prod.fst) ∧ (evalChain x₀ init).val x = 0 ∧
       x₀ < x ∧ ∀ z ∈ (evalChain x₀ (init ++ [(x, q)])).support, z ≤ x := by
   rw [List.map_append, List.map_singleton] at hc
   have hpw : List.Pairwise (· < ·) ((x₀ :: init.map Prod.fst) ++ [x]) :=
@@ -440,21 +448,25 @@ end Free
 
 /-- Outer weight $(1 - t) a + t b \in (0, 1)$ in `Barycentric.op_op_shared_right`. -/
 def sharedRightOuter (t a b : Set.Ioo (0 : ℝ) 1) : Set.Ioo (0 : ℝ) 1 :=
-  ⟨(1 - t.1) * a.1 + t.1 * b.1,
-    by nlinarith [t.2.1, t.2.2, a.2.1, b.2.1], by nlinarith [t.2.1, t.2.2, a.2.2, b.2.2]⟩
+  ⟨(1 - t.val) * a.val + t.val * b.val,
+    by nlinarith [t.property.1, t.property.2, a.property.1, b.property.1], by nlinarith
+        [t.property.1, t.property.2, a.property.2, b.property.2]⟩
 
 @[simp, grind =] theorem sharedRightOuter_coe (t a b : Set.Ioo (0 : ℝ) 1) :
-    (sharedRightOuter t a b).1 = (1 - t.1) * a.1 + t.1 * b.1 := by rfl
+    (sharedRightOuter t a b).val = (1 - t.val) * a.val + t.val * b.val := by rfl
 
 /-- Inner weight $t(1 - b) / (1 - ((1 - t)a + t b)) \in (0, 1)$ in `op_op_shared_right`. -/
 noncomputable def sharedRightInner (t a b : Set.Ioo (0 : ℝ) 1) : Set.Ioo (0 : ℝ) 1 :=
-  ⟨t.1 * (1 - b.1) / (1 - (sharedRightOuter t a b).1),
-    div_pos (mul_pos t.2.1 (sub_pos.mpr b.2.2)) (sub_pos.mpr (sharedRightOuter t a b).2.2),
-    (div_lt_one (sub_pos.mpr (sharedRightOuter t a b).2.2)).mpr (by
-      rw [sharedRightOuter_coe]; nlinarith [t.2.1, t.2.2, a.2.1, a.2.2, b.2.1, b.2.2])⟩
+  ⟨t.val * (1 - b.val) / (1 - (sharedRightOuter t a b).val),
+    div_pos (mul_pos t.property.1 (sub_pos.mpr b.property.2)) (sub_pos.mpr
+        (sharedRightOuter t a b).property.2),
+    (div_lt_one (sub_pos.mpr (sharedRightOuter t a b).property.2)).mpr (by
+      rw [sharedRightOuter_coe]; nlinarith [t.property.1, t.property.2, a.property.1,
+          a.property.2, b.property.1, b.property.2])⟩
 
 @[simp, grind =] theorem sharedRightInner_coe (t a b : Set.Ioo (0 : ℝ) 1) :
-    (sharedRightInner t a b).1 = t.1 * (1 - b.1) / (1 - ((1 - t.1) * a.1 + t.1 * b.1)) := by rfl
+    (sharedRightInner t a b).val =
+        t.val * (1 - b.val) / (1 - ((1 - t.val) * a.val + t.val * b.val)) := by rfl
 
 /-- **4-term shared-right-endpoint identity** in every barycentric algebra:
 $(x_1 y \underline{a})(x_2 y \underline{b})\underline{t} =
@@ -466,7 +478,8 @@ theorem op_op_shared_right {A : Type*} [Algebra A] (t a b : Set.Ioo (0 : ℝ) 1)
     skew_assoc_right (skewDiv a t) (comp b) y y x₂, Algebra.idem,
     Algebra.skew_comm (mulOpen (skewDiv a t) (comp b)) y x₂,
     skew_assoc_right (dualMul a t) (comp (mulOpen (skewDiv a t) (comp b))) x₁ x₂ y]
-  have hat : a.1 + t.1 - a.1 * t.1 ≠ 0 := by have h := (dualMul a t).2.1.ne'; rwa [dualMul_coe] at h
+  have hat : a.val + t.val - a.val * t.val ≠ 0 := by
+      have h := (dualMul a t).property.1.ne'; rwa [dualMul_coe] at h
   have houter : mulOpen (dualMul a t) (comp (mulOpen (skewDiv a t) (comp b))) =
       sharedRightOuter t a b := by
     ext; simp only [mulOpen_coe, dualMul_coe, comp_coe, skewDiv_coe, sharedRightOuter_coe]
@@ -474,11 +487,12 @@ theorem op_op_shared_right {A : Type*} [Algebra A] (t a b : Set.Ioo (0 : ℝ) 1)
   have hinner : skewDivRight (dualMul a t) (comp (mulOpen (skewDiv a t) (comp b))) =
       sharedRightInner t a b := by
     ext
-    have hprod : (dualMul a t).1 * (comp (mulOpen (skewDiv a t) (comp b))).1 =
-        (sharedRightOuter t a b).1 := by simpa only [mulOpen_coe] using congrArg Subtype.val houter
+    have hprod : (dualMul a t).val * (comp (mulOpen (skewDiv a t) (comp b))).val =
+        (sharedRightOuter t a b).val := by
+            simpa only [mulOpen_coe] using congrArg Subtype.val houter
     simp only [skewDivRight_coe, sharedRightInner_coe, ← sharedRightOuter_coe]
     rw [hprod]; simp only [dualMul_coe, comp_coe, mulOpen_coe, skewDiv_coe]
-    field_simp [hat, (sub_pos.mpr (sharedRightOuter t a b).2.2).ne']; ring
+    field_simp [hat, (sub_pos.mpr (sharedRightOuter t a b).property.2).ne']; ring
   rw [houter, hinner]
 
 /-- Boundary shared-endpoint identity when only the left argument contains `y`. -/
@@ -610,8 +624,9 @@ theorem lift_unique {X A : Type*} [Algebra A] {f : X → A} {g : Hom (Free X) A}
     (hg : ∀ x, g (of x) = f x) : g = lift f := by
   ext w
   refine (Subalgebra.span_induction (p := fun u ↦ ∃ hu : u ∈ freeSubalgebra X,
-      g ⟨u, hu⟩ = lift f ⟨u, hu⟩) ?_ ?_ w.2).choose_spec
-  · rintro _ ⟨x, rfl⟩; exact ⟨(of x).2, by change g (of x) = lift f (of x); rw [hg x, lift_of]⟩
+      g ⟨u, hu⟩ = lift f ⟨u, hu⟩) ?_ ?_ w.property).choose_spec
+  · rintro _ ⟨x, rfl⟩
+    exact ⟨(of x).property, by change g (of x) = lift f (of x); rw [hg x, lift_of]⟩
   · rintro q _ _ ⟨hu, hgu⟩ ⟨hv, hgv⟩
     exact ⟨(freeSubalgebra X).op_mem q hu hv, by
       change g (Algebra.op q ⟨_, hu⟩ ⟨_, hv⟩) = lift f (Algebra.op q ⟨_, hu⟩ ⟨_, hv⟩)
@@ -650,14 +665,14 @@ noncomputable def simplexToFree {X : Type*} (p : Convexity.StdSimplex ℝ X) : F
 
 /-- Canonical conversion from `Barycentric.Free X` to `Convexity.StdSimplex ℝ X`. -/
 noncomputable def freeToSimplex {X : Type*} (w : Free X) : Convexity.StdSimplex ℝ X where
-  weights := Finsupp.onFinset w.support w.1 fun _ hx ↦ not_not.mp (mt w.apply_eq_zero_iff.mpr hx)
+  weights := Finsupp.onFinset w.support w.val fun _ hx ↦ not_not.mp (mt w.apply_eq_zero_iff.mpr hx)
   nonneg x := w.apply_nonneg x
   total := by
     rw [Finsupp.sum_of_support_subset _ Finsupp.support_onFinset_subset _ (fun _ _ ↦ rfl)]
     exact w.sum_support
 
 @[simp, grind =] theorem freeToSimplex_weights_apply {X : Type*} (w : Free X) (x : X) :
-    (freeToSimplex w).weights x = w.1 x := by rfl
+    (freeToSimplex w).weights x = w.val x := by rfl
 
 @[simp] theorem simplexToFree_freeToSimplex {X : Type*} (w : Free X) :
     simplexToFree (freeToSimplex w) = w := by ext x; rfl
@@ -667,7 +682,7 @@ noncomputable def freeToSimplex {X : Type*} (w : Free X) : Convexity.StdSimplex 
 
 private lemma freeToSimplex_weights_op {X : Type*} (q : Set.Ioo (0 : ℝ) 1) (u₁ u₂ : Free X) :
     (freeToSimplex (Algebra.op q u₁ u₂)).weights =
-      (1 - q.1) • (freeToSimplex u₁).weights + q.1 • (freeToSimplex u₂).weights := by ext x; rfl
+      (1 - q.val) • (freeToSimplex u₁).weights + q.val • (freeToSimplex u₂).weights := by ext x; rfl
 
 /-- Bijection between `Barycentric.Free X` and `Convexity.StdSimplex ℝ X`. -/
 noncomputable def freeEquivSimplex (X : Type*) : Free X ≃ Convexity.StdSimplex ℝ X :=
@@ -686,12 +701,12 @@ noncomputable def finSimplex {V : Type*} [Fintype V] (w : V → ℝ)
 /-- Binary barycentric operation $(1 - q) p_1 + q p_2$ on `Convexity.StdSimplex ℝ X`. -/
 noncomputable def simplexOp {X : Type*} (q : Set.Ioo (0 : ℝ) 1)
     (p₁ p₂ : Convexity.StdSimplex ℝ X) : Convexity.StdSimplex ℝ X :=
-  Convexity.convexCombPair (1 - q.1) q.1 (sub_nonneg.mpr q.2.2.le) q.2.1.le
-    (sub_add_cancel 1 q.1) p₁ p₂
+  Convexity.convexCombPair (1 - q.val) q.val (sub_nonneg.mpr q.property.2.le) q.property.1.le
+    (sub_add_cancel 1 q.val) p₁ p₂
 
 @[simp, grind =] theorem simplexOp_weights_apply {X : Type*} (q : Set.Ioo (0 : ℝ) 1)
     (p₁ p₂ : Convexity.StdSimplex ℝ X) (x : X) :
-    (simplexOp q p₁ p₂).weights x = (1 - q.1) * p₁.weights x + q.1 * p₂.weights x := by
+    (simplexOp q p₁ p₂).weights x = (1 - q.val) * p₁.weights x + q.val * p₂.weights x := by
   simp [simplexOp]
 
 @[simp] theorem simplexToFree_simplexOp {X : Type*} (q : Set.Ioo (0 : ℝ) 1)
@@ -736,7 +751,7 @@ theorem baryComb_map {X Y A : Type*} [Algebra A] (p : Convexity.StdSimplex ℝ X
       ext y; simp only [coe_simplexToFree, Convexity.StdSimplex.weights_map,
         freeToSimplex_weights_op, Finsupp.mapDomain_add, Finsupp.mapDomain_smul]; rfl⟩
   have hψ : ψ = Free.map g := Free.lift_unique fun x ↦ by
-    ext y; change ((freeToSimplex (Free.of x)).map g).weights y = (Free.of (g x)).1 y
+    ext y; change ((freeToSimplex (Free.of x)).map g).weights y = (Free.of (g x)).val y
     rw [← simplexToFree_single x, freeToSimplex_simplexToFree]
     by_cases hyg : y = g x <;> simp [delta, hyg]
   have hp : Free.map g (simplexToFree p) = simplexToFree (p.map g) := by
@@ -779,12 +794,12 @@ theorem baryComb_real_eq {V : Type*} [Fintype V] (p : Convexity.StdSimplex ℝ V
 theorem baryComb_convex_coe {V W : Type*} [Fintype V] [AddCommGroup W] [Module ℝ W]
     {s : Set W} (hs : Convex ℝ s) (p : Convexity.StdSimplex ℝ V) (f : V → s) :
     ((@baryComb V s (Convex.toBarycentricAlgebra hs) p f : s) : W) =
-      ∑ v : V, p.weights v • (f v).1 := by
+      ∑ v : V, p.weights v • (f v).val := by
   let subHom : @Hom s W (Convex.toBarycentricAlgebra hs) (Module.toBarycentricAlgebra W) :=
     @Hom.mk s W (Convex.toBarycentricAlgebra hs) (Module.toBarycentricAlgebra W) Subtype.val
       fun q x y ↦ by rw [Convex.toBarycentricAlgebra_op_coe, Module.toBarycentricAlgebra_op]
   exact (@Hom.map_baryComb V s W (Convex.toBarycentricAlgebra hs)
-    (Module.toBarycentricAlgebra W) subHom p f).trans (baryComb_module_eq p fun v ↦ (f v).1)
+    (Module.toBarycentricAlgebra W) subHom p f).trans (baryComb_module_eq p fun v ↦ (f v).val)
 
 /-- Over `[Fintype V]`, `baryComb` in `unitInterval` coerces to `∑ v, p.weights v * (f v : ℝ)`. -/
 theorem baryComb_unitInterval_coe {V : Type*} [Fintype V] (p : Convexity.StdSimplex ℝ V)
@@ -798,7 +813,7 @@ theorem Subalgebra.baryComb_mem {X A : Type*} [Algebra A] {B : Subalgebra A}
   let fB : X → B := fun x ↦ ⟨f x, hf x⟩
   have hmap := Hom.map_baryComb (Hom.subtype B) p fB
   have hcomp : ⇑(Hom.subtype B) ∘ fB = f := funext fun x ↦ Hom.subtype_apply B (fB x)
-  rw [Hom.subtype_apply, hcomp] at hmap; exact hmap ▸ (baryComb p fB).2
+  rw [Hom.subtype_apply, hcomp] at hmap; exact hmap ▸ (baryComb p fB).property
 
 /-- Uniform probability distribution (`StdSimplex.barycenter`) on a finite nonempty type `V`. -/
 noncomputable def uniformSimplex (V : Type*) [Fintype V] [Nonempty V] :

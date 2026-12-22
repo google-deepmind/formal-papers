@@ -29,6 +29,11 @@ Explicit construction of integer relative Heffter arrays `H_5(n; 5)` over `ZMod 
   `HeffterArray.isIntRelativeHeffterArray_heffter5Mod3`:
   general five-diagonal construction of `H_5(n; 5)` for `n % 4 = 3`, `7 ≤ n`, and its
   verification.
+
+## References
+
+* Lorenzo Mella, *Completing the Existence Problem for Integer Relative Heffter Arrays
+  $\mathrm{H}_k(n;k)$*, arXiv:2609.24399 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,7 +48,7 @@ section Order7
 /-- Explicit `7 × 7` integer relative Heffter array `H_5(7; 5)` supported on the five diagonals
 `c - r ∈ {0, 1, 2, 3, 4}` in `Fin 7`. -/
 def heffter5Order7 (r c : Fin 7) : Option ℤ :=
-  match r.1, (c - r).1 with
+  match r.val, (c - r).val with
   | 0, 0 => some 2    | 0, 1 => some 4    | 0, 2 => some (-18)
   | 0, 3 => some (-22)| 0, 4 => some 34
   | 1, 0 => some (-31)| 1, 1 => some 26   | 1, 2 => some 13
@@ -62,7 +67,7 @@ def heffter5Order7 (r c : Fin 7) : Option ℤ :=
 
 lemma heffter5Order7_def (r c : Fin 7) :
     heffter5Order7 r c =
-      match r.1, (c - r).1 with
+      match r.val, (c - r).val with
       | 0, 0 => some 2    | 0, 1 => some 4    | 0, 2 => some (-18)
       | 0, 3 => some (-22)| 0, 4 => some 34
       | 1, 0 => some (-31)| 1, 1 => some 26   | 1, 2 => some 13
@@ -125,11 +130,11 @@ def heffter5Mod3 (n : ℕ) : Fin n → Fin n → Option ℤ :=
       let dm : Fin n := ⟨m, by omega⟩
       let d := c - r
       let p0r : ℤ :=
-        if r.1 % 2 = 0 then ((2 * m + 2 + r.1 / 2 : ℕ) : ℤ) else ((1 + r.1 / 2 : ℕ) : ℤ)
+        if r.val % 2 = 0 then ((2 * m + 2 + r.val / 2 : ℕ) : ℤ) else ((1 + r.val / 2 : ℕ) : ℤ)
       let p1r : ℤ :=
-        if r.1 % 2 = 0 then ((1 + r.1 / 2 : ℕ) : ℤ) else ((2 * m + 3 + r.1 / 2 : ℕ) : ℤ)
-      let p2r : ℤ := (((r.1 + m + 1) % n : ℕ) : ℤ) + 1
-      let p3r : ℤ := (((r.1 + 2 * m + 1) % n : ℕ) : ℤ) + 1
+        if r.val % 2 = 0 then ((1 + r.val / 2 : ℕ) : ℤ) else ((2 * m + 3 + r.val / 2 : ℕ) : ℤ)
+      let p2r : ℤ := (((r.val + m + 1) % n : ℕ) : ℤ) + 1
+      let p3r : ℤ := (((r.val + 2 * m + 1) % n : ℕ) : ℤ) + 1
       let d0r : ℤ := p0r + p1r - p2r - p3r
       if d = 0 then some d0r
       else if d = -1 then some (-(2 * (n : ℤ) + 1 + p0r))
@@ -151,11 +156,11 @@ lemma heffter5Mod3_def (n : ℕ) :
           let dm : Fin n := ⟨m, by omega⟩
           let d := c - r
           let p0r : ℤ :=
-            if r.1 % 2 = 0 then ((2 * m + 2 + r.1 / 2 : ℕ) : ℤ) else ((1 + r.1 / 2 : ℕ) : ℤ)
+            if r.val % 2 = 0 then ((2 * m + 2 + r.val / 2 : ℕ) : ℤ) else ((1 + r.val / 2 : ℕ) : ℤ)
           let p1r : ℤ :=
-            if r.1 % 2 = 0 then ((1 + r.1 / 2 : ℕ) : ℤ) else ((2 * m + 3 + r.1 / 2 : ℕ) : ℤ)
-          let p2r : ℤ := (((r.1 + m + 1) % n : ℕ) : ℤ) + 1
-          let p3r : ℤ := (((r.1 + 2 * m + 1) % n : ℕ) : ℤ) + 1
+            if r.val % 2 = 0 then ((1 + r.val / 2 : ℕ) : ℤ) else ((2 * m + 3 + r.val / 2 : ℕ) : ℤ)
+          let p2r : ℤ := (((r.val + m + 1) % n : ℕ) : ℤ) + 1
+          let p3r : ℤ := (((r.val + 2 * m + 1) % n : ℕ) : ℤ) + 1
           let d0r : ℤ := p0r + p1r - p2r - p3r
           if d = 0 then some d0r
           else if d = -1 then some (-(2 * (n : ℤ) + 1 + p0r))
@@ -179,17 +184,17 @@ private lemma mul_four_add_three_eq {n : ℕ} (hn4 : n % 4 = 3) :
 
 private def p0 (n : ℕ) (r : Fin n) : ℤ :=
   let m := (n - 3) / 4
-  if r.1 % 2 = 0 then ((2 * m + 2 + r.1 / 2 : ℕ) : ℤ) else ((1 + r.1 / 2 : ℕ) : ℤ)
+  if r.val % 2 = 0 then ((2 * m + 2 + r.val / 2 : ℕ) : ℤ) else ((1 + r.val / 2 : ℕ) : ℤ)
 
 private def p1 (n : ℕ) (r : Fin n) : ℤ :=
   let m := (n - 3) / 4
-  if r.1 % 2 = 0 then ((1 + r.1 / 2 : ℕ) : ℤ) else ((2 * m + 3 + r.1 / 2 : ℕ) : ℤ)
+  if r.val % 2 = 0 then ((1 + r.val / 2 : ℕ) : ℤ) else ((2 * m + 3 + r.val / 2 : ℕ) : ℤ)
 
 private def p2 (n : ℕ) (r : Fin n) : ℤ :=
-  (((r.1 + (n - 3) / 4 + 1) % n : ℕ) : ℤ) + 1
+  (((r.val + (n - 3) / 4 + 1) % n : ℕ) : ℤ) + 1
 
 private def p3 (n : ℕ) (r : Fin n) : ℤ :=
-  (((r.1 + 2 * ((n - 3) / 4) + 1) % n : ℕ) : ℤ) + 1
+  (((r.val + 2 * ((n - 3) / 4) + 1) % n : ℕ) : ℤ) + 1
 
 private def d0 (n : ℕ) (r : Fin n) : ℤ := p0 n r + p1 n r - p2 n r - p3 n r
 
@@ -211,7 +216,7 @@ private lemma heffter5Mod3_eq_diagVal {n : ℕ} [NeZero n] (hn11 : 11 ≤ n) (hn
   rfl
 
 private lemma fin_val_one_of_one_lt {n : ℕ} [NeZero n] (hn : 1 < n) :
-    (1 : Fin n).1 = 1 := by
+    (1 : Fin n).val = 1 := by
   change (1 % n : ℕ) = 1
   exact Nat.mod_eq_of_lt hn
 
@@ -221,18 +226,18 @@ private lemma diag_ne_of_nodup {n : ℕ} [NeZero n] (hn11 : 11 ≤ n) (hn4 : n %
       (-1 : Fin n) ≠ 1 ∧ (-1 : Fin n) ≠ -dm ∧ (-1 : Fin n) ≠ dm ∧
       (1 : Fin n) ≠ -dm ∧ (1 : Fin n) ≠ dm ∧ (-dm : Fin n) ≠ dm := by
   have hm_eq := mul_four_add_three_eq hn4
-  have h0 : (0 : Fin n).1 = 0 := Fin.val_zero n
-  have h1 : (1 : Fin n).1 = 1 := fin_val_one_of_one_lt (by omega)
+  have h0 : (0 : Fin n).val = 0 := Fin.val_zero n
+  have h1 : (1 : Fin n).val = 1 := fin_val_one_of_one_lt (by omega)
   have h1ne0 : (1 : Fin n) ≠ 0 := fun h ↦ by
     have hv := congrArg Fin.val h; rw [h1, h0] at hv; omega
   have hdmne0 : (⟨(n - 3) / 4, by omega⟩ : Fin n) ≠ 0 := fun h ↦ by
     have hv := congrArg Fin.val h; rw [h0] at hv; dsimp at hv; omega
-  have hm1 : (-1 : Fin n).1 = n - 1 := by
+  have hm1 : (-1 : Fin n).val = n - 1 := by
     rw [Fin.val_neg]
     split_ifs with h
     · exact absurd h h1ne0
     · rw [h1]
-  have hmdm : (-⟨(n - 3) / 4, by omega⟩ : Fin n).1 = n - (n - 3) / 4 := by
+  have hmdm : (-⟨(n - 3) / 4, by omega⟩ : Fin n).val = n - (n - 3) / 4 := by
     rw [Fin.val_neg]
     split_ifs with h
     · exact absurd h hdmne0
@@ -265,31 +270,22 @@ private lemma diagVal_zero {n : ℕ} [NeZero n] (r : Fin n) :
 private lemma diagVal_neg_one {n : ℕ} [NeZero n] (hn11 : 11 ≤ n) (hn4 : n % 4 = 3) (r : Fin n) :
     diagVal n r (-1) = some (-(2 * (n : ℤ) + 1 + p0 n r)) := by
   obtain ⟨h0m1, _⟩ := diag_ne_of_nodup hn11 hn4
-  rw [diagVal]
-  split_ifs with h1 h2 <;> first | exact absurd h1.symm h0m1 | rfl | exact absurd rfl h2
+  simp [diagVal, h0m1.symm]
 
 private lemma diagVal_one {n : ℕ} [NeZero n] (hn11 : 11 ≤ n) (hn4 : n % 4 = 3) (r : Fin n) :
     diagVal n r 1 = some (-(3 * (n : ℤ) + 1 + p1 n r)) := by
   obtain ⟨_, h01, _, _, hm11, _⟩ := diag_ne_of_nodup hn11 hn4
-  rw [diagVal]
-  split_ifs with h1 h2 h3 <;>
-    first | exact absurd h1.symm h01 | exact absurd h2.symm hm11 | rfl | exact absurd rfl h3
+  simp [diagVal, h01.symm, hm11.symm]
 
 private lemma diagVal_neg_dm {n : ℕ} [NeZero n] (hn11 : 11 ≤ n) (hn4 : n % 4 = 3) (r : Fin n) :
     diagVal n r (-⟨(n - 3) / 4, by omega⟩) = some ((n : ℤ) + p2 n r) := by
   obtain ⟨_, _, h0mdm, _, _, hm1mdm, _, h1mdm, _⟩ := diag_ne_of_nodup hn11 hn4
-  rw [diagVal]
-  split_ifs with h1 h2 h3 h4 <;>
-    first | exact absurd h1.symm h0mdm | exact absurd h2.symm hm1mdm |
-      exact absurd h3.symm h1mdm | rfl | exact absurd rfl h4
+  simp [diagVal, h0mdm.symm, hm1mdm.symm, h1mdm.symm]
 
 private lemma diagVal_dm {n : ℕ} [NeZero n] (hn11 : 11 ≤ n) (hn4 : n % 4 = 3) (r : Fin n) :
     diagVal n r ⟨(n - 3) / 4, by omega⟩ = some (4 * (n : ℤ) + 2 + p3 n r) := by
   obtain ⟨_, _, _, h0dm, _, _, hm1dm, _, h1dm, hmdmdm⟩ := diag_ne_of_nodup hn11 hn4
-  rw [diagVal]
-  split_ifs with h1 h2 h3 h4 h5 <;>
-    first | exact absurd h1.symm h0dm | exact absurd h2.symm hm1dm |
-      exact absurd h3.symm h1dm | exact absurd h4.symm hmdmdm | rfl | exact absurd rfl h5
+  simp [diagVal, h0dm.symm, hm1dm.symm, h1dm.symm, hmdmdm.symm]
 
 private lemma diagVal_isSome_iff {n : ℕ} [NeZero n] (r d : Fin n) :
     (diagVal n r d).isSome ↔
@@ -307,23 +303,23 @@ theorem heffter5Mod3_mem_diags {n : ℕ} [NeZero n] (hn11 : 11 ≤ n) (hn4 : n %
   exact (diagVal_isSome_iff r (c - r)).mp h
 
 private lemma p0_add_p1 {n : ℕ} (hn4 : n % 4 = 3) (c : Fin n) :
-    p0 n c + p1 n c = 2 * (((n - 3) / 4 : ℕ) : ℤ) + 3 + (c.1 : ℤ) := by
+    p0 n c + p1 n c = 2 * (((n - 3) / 4 : ℕ) : ℤ) + 3 + (c.val : ℤ) := by
   have hm_eq := mul_four_add_three_eq hn4
   simp only [p0, p1]
   split_ifs <;> omega
 
 private lemma p0_add_one_add_p1_sub_one {n : ℕ} [NeZero n] (hn11 : 11 ≤ n) (hn4 : n % 4 = 3)
     (c : Fin n) :
-    p0 n (c + 1) + p1 n (c - 1) = 2 * (((n - 3) / 4 : ℕ) : ℤ) + 3 + (c.1 : ℤ) := by
+    p0 n (c + 1) + p1 n (c - 1) = 2 * (((n - 3) / 4 : ℕ) : ℤ) + 3 + (c.val : ℤ) := by
   have hm_eq := mul_four_add_three_eq hn4
   have hc_lt := c.isLt
-  have h1 : (1 : Fin n).1 = 1 := fin_val_one_of_one_lt (by omega)
-  have hadd : (c + 1).1 = (c.1 + 1) % n := by rw [Fin.val_add, h1]
-  have hsub : (c - 1).1 = (n - 1 + c.1) % n := by rw [Fin.val_sub, h1]
+  have h1 : (1 : Fin n).val = 1 := fin_val_one_of_one_lt (by omega)
+  have hadd : (c + 1).val = (c.val + 1) % n := by rw [Fin.val_add, h1]
+  have hsub : (c - 1).val = (n - 1 + c.val) % n := by rw [Fin.val_sub, h1]
   simp only [p0, p1, hadd, hsub]
   clear hadd hsub h1
   generalize (n - 3) / 4 = m at *
-  generalize c.1 = k at *
+  generalize c.val = k at *
   clear c; subst hm_eq
   rcases eq_or_ne k 0 with rfl | hk0
   · have hmod1 : (0 + 1) % (4 * m + 3) = 1 := Nat.mod_eq_of_lt (by omega)
@@ -510,44 +506,44 @@ private lemma p1_mem_Icc {n : ℕ} (hn4 : n % 4 = 3) (r : Fin n) :
 
 private lemma p2_mem_Icc {n : ℕ} (r : Fin n) :
     1 ≤ p2 n r ∧ p2 n r ≤ (n : ℤ) := by
-  have hlt : (((r.1 + (n - 3) / 4 + 1) % n : ℕ) : ℤ) < (n : ℤ) :=
+  have hlt : (((r.val + (n - 3) / 4 + 1) % n : ℕ) : ℤ) < (n : ℤ) :=
     Int.ofNat_lt.mpr (Nat.mod_lt _ r.pos)
   simp only [p2]; omega
 
 private lemma p3_mem_Icc {n : ℕ} (r : Fin n) :
     1 ≤ p3 n r ∧ p3 n r ≤ (n : ℤ) := by
-  have hlt : (((r.1 + 2 * ((n - 3) / 4) + 1) % n : ℕ) : ℤ) < (n : ℤ) :=
+  have hlt : (((r.val + 2 * ((n - 3) / 4) + 1) % n : ℕ) : ℤ) < (n : ℤ) :=
     Int.ofNat_lt.mpr (Nat.mod_lt _ r.pos)
   simp only [p3]; omega
 
 private lemma d0_eq_cases {n : ℕ} (hn4 : n % 4 = 3) (r : Fin n) :
     let m := (n - 3) / 4
-    (r.1 ≤ 2 * m + 1 → d0 n r = -((r.1 + m + 1 : ℕ) : ℤ)) ∧
-    (2 * m + 2 ≤ r.1 → r.1 ≤ 3 * m + 1 → d0 n r = ((3 * m + 2 - r.1 : ℕ) : ℤ)) ∧
-    (3 * m + 2 ≤ r.1 → d0 n r = ((7 * m + 5 - r.1 : ℕ) : ℤ)) := by
+    (r.val ≤ 2 * m + 1 → d0 n r = -((r.val + m + 1 : ℕ) : ℤ)) ∧
+    (2 * m + 2 ≤ r.val → r.val ≤ 3 * m + 1 → d0 n r = ((3 * m + 2 - r.val : ℕ) : ℤ)) ∧
+    (3 * m + 2 ≤ r.val → d0 n r = ((7 * m + 5 - r.val : ℕ) : ℤ)) := by
   have hm_eq := mul_four_add_three_eq hn4
   have hr := r.isLt
   have hp01 := p0_add_p1 hn4 r
   simp only [d0, hp01, p2, p3]
   refine ⟨fun h1 ↦ ?_, fun h1 h2 ↦ ?_, fun h1 ↦ ?_⟩
-  · have hm1 : (r.1 + (n - 3) / 4 + 1) % n = r.1 + (n - 3) / 4 + 1 :=
+  · have hm1 : (r.val + (n - 3) / 4 + 1) % n = r.val + (n - 3) / 4 + 1 :=
       Nat.mod_eq_of_lt (by omega)
-    have hm2 : (r.1 + 2 * ((n - 3) / 4) + 1) % n = r.1 + 2 * ((n - 3) / 4) + 1 :=
+    have hm2 : (r.val + 2 * ((n - 3) / 4) + 1) % n = r.val + 2 * ((n - 3) / 4) + 1 :=
       Nat.mod_eq_of_lt (by omega)
     rw [hm1, hm2]; omega
-  · have hm1 : (r.1 + (n - 3) / 4 + 1) % n = r.1 + (n - 3) / 4 + 1 :=
+  · have hm1 : (r.val + (n - 3) / 4 + 1) % n = r.val + (n - 3) / 4 + 1 :=
       Nat.mod_eq_of_lt (by omega)
-    have hm2 : (r.1 + 2 * ((n - 3) / 4) + 1) % n = r.1 + 2 * ((n - 3) / 4) + 1 - n := by
-      rw [show r.1 + 2 * ((n - 3) / 4) + 1 = n + (r.1 + 2 * ((n - 3) / 4) + 1 - n) by omega,
+    have hm2 : (r.val + 2 * ((n - 3) / 4) + 1) % n = r.val + 2 * ((n - 3) / 4) + 1 - n := by
+      rw [show r.val + 2 * ((n - 3) / 4) + 1 = n + (r.val + 2 * ((n - 3) / 4) + 1 - n) by omega,
         Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
       omega
     rw [hm1, hm2]; omega
-  · have hm1 : (r.1 + (n - 3) / 4 + 1) % n = r.1 + (n - 3) / 4 + 1 - n := by
-      rw [show r.1 + (n - 3) / 4 + 1 = n + (r.1 + (n - 3) / 4 + 1 - n) by omega,
+  · have hm1 : (r.val + (n - 3) / 4 + 1) % n = r.val + (n - 3) / 4 + 1 - n := by
+      rw [show r.val + (n - 3) / 4 + 1 = n + (r.val + (n - 3) / 4 + 1 - n) by omega,
         Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
       omega
-    have hm2 : (r.1 + 2 * ((n - 3) / 4) + 1) % n = r.1 + 2 * ((n - 3) / 4) + 1 - n := by
-      rw [show r.1 + 2 * ((n - 3) / 4) + 1 = n + (r.1 + 2 * ((n - 3) / 4) + 1 - n) by omega,
+    have hm2 : (r.val + 2 * ((n - 3) / 4) + 1) % n = r.val + 2 * ((n - 3) / 4) + 1 - n := by
+      rw [show r.val + 2 * ((n - 3) / 4) + 1 = n + (r.val + 2 * ((n - 3) / 4) + 1 - n) by omega,
         Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
       omega
     rw [hm1, hm2]; omega
@@ -557,9 +553,9 @@ private lemma d0_natAbs_mem_Icc {n : ℕ} (hn4 : n % 4 = 3) (r : Fin n) :
   have hm_eq := mul_four_add_three_eq hn4
   have hr := r.isLt
   obtain ⟨hc1, hc2, hc3⟩ := d0_eq_cases hn4 r
-  rcases le_or_gt r.1 (2 * ((n - 3) / 4) + 1) with h1 | h1
+  rcases le_or_gt r.val (2 * ((n - 3) / 4) + 1) with h1 | h1
   · rw [hc1 h1, Int.natAbs_neg, Int.natAbs_natCast]; omega
-  · rcases le_or_gt r.1 (3 * ((n - 3) / 4) + 1) with h2 | h2
+  · rcases le_or_gt r.val (3 * ((n - 3) / 4) + 1) with h2 | h2
     · rw [hc2 (by omega) h2, Int.natAbs_natCast]; omega
     · rw [hc3 (by omega), Int.natAbs_natCast]; omega
 

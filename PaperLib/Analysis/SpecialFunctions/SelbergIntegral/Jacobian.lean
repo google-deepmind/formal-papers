@@ -66,6 +66,11 @@ variables on `Fin n → ℂ` used in Neretin's evaluation of complex Selberg int
 * `Complex.integrable_neretinPrimaryMap_iff`, `Complex.lintegral_neretinPrimaryMap`,
   `Complex.integral_neretinPrimaryMap`, `Complex.integrable_neretinDualMap_iff`,
   `Complex.lintegral_neretinDualMap`, `Complex.integral_neretinDualMap`
+
+## References
+
+* Yury A. Neretin, *On the Dotsenko-Fateev complex twin of the Selberg integral and its
+  extensions*, arXiv:2212.09112 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -204,7 +209,7 @@ private theorem exists_ofFn_prod_X_sub_C {P : K[X]} {n : ℕ}
     ∃ u : Fin n → K, P = ∏ p : Fin n, (X - C (u p)) := by
   have hlen : P.roots.toList.length = n := by
     simpa [Multiset.length_toList] using (splits_iff_card_roots.mp hsp).trans hdeg
-  let u : Fin n → K := fun p ↦ P.roots.toList[p.1]'(hlen ▸ p.2)
+  let u : Fin n → K := fun p ↦ P.roots.toList[p.val]'(hlen ▸ p.isLt)
   have hlist : List.ofFn u = P.roots.toList :=
     List.ext_get (by simp [hlen]) fun i _ _ ↦ by simp [u]
   refine ⟨u, ?_⟩
@@ -627,7 +632,7 @@ private theorem det_neretinPrimaryNumerator {m : ℕ} (z : Fin m → K) {u : Fin
     have hdeg_lt : ((Polynomial.X ^ (k : ℕ) : K[X])).degree <
         (Finset.univ : Finset (Fin (m + 1))).card := by
       rw [Finset.card_fin, Polynomial.degree_X_pow, Nat.cast_withBot, Nat.cast_withBot]
-      exact WithBot.coe_lt_coe.mpr k.2
+      exact WithBot.coe_lt_coe.mpr k.isLt
     have h := Lagrange.eq_interpolate (s := Finset.univ) (v := u) hu.injOn hdeg_lt
     rw [Lagrange.interpolate_apply] at h; conv_lhs => rw [h]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -983,7 +988,7 @@ theorem hasFDerivAt_neretinPrimaryMap {m : ℕ} (z : Fin m → ℂ) (u : Fin (m 
         ∑ p : Fin (m + 1), (Matrix.neretinPrimaryJacobianMatrix z u i p) •
           (ContinuousLinearMap.proj p : (Fin (m + 1) → ℂ) →L[ℂ] ℂ)) u :=
     hasFDerivAt_pi.mpr (Fin.lastCases (by simpa using hY) (fun α ↦ by simpa using hX α))
-  exact hpi.congr_fderiv (by ext v i; simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct])
+  exact hpi.congr_fderiv (by ext v i; simp [Matrix.mulVec, dotProduct])
 
 /-- The `ℝ`-Fréchet derivative of `Polynomial.neretinPrimaryMap z` at `u` is the scalar
 restriction of `Matrix.toLin' (Matrix.neretinPrimaryJacobianMatrix z u)`. -/
@@ -1000,8 +1005,8 @@ theorem abs_det_fderiv_neretinPrimaryMap {m : ℕ} (z : Fin m → ℂ) (u : Fin 
       ‖(Matrix.neretinPrimaryJacobianMatrix z u).det‖ ^ 2 := by
   rw [(hasFDerivAt_neretinPrimaryMap_real z u).fderiv, ContinuousLinearMap.det,
     ContinuousLinearMap.coe_restrictScalars, LinearMap.det_restrictScalars_eq_normSq,
-    LinearMap.coe_toContinuousLinearMap, LinearMap.det_toLin', Complex.normSq_eq_norm_sq,
-    abs_of_nonneg (sq_nonneg _)]
+    LinearMap.coe_toContinuousLinearMap, Matrix.toLin'_apply', Matrix.det_mulVecLin,
+    Complex.normSq_eq_norm_sq, abs_of_nonneg (sq_nonneg _)]
 
 /-- When `z` is injective, the absolute real Jacobian determinant of
 `Polynomial.neretinPrimaryMap z` at `u` equals
@@ -1039,7 +1044,7 @@ theorem hasFDerivAt_neretinDualMap {m : ℕ} (u : Fin (m + 1) → ℂ) (z : Fin 
       Matrix.neretinDualJacobianMatrix_apply, c, Finset.mul_sum]
     exact Finset.sum_congr rfl fun α _ ↦ by ring
   exact (hasFDerivAt_pi.mpr hcoord).congr_fderiv
-    (by ext w p; simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct])
+    (by ext w p; simp [Matrix.mulVec, dotProduct])
 
 /-- The `ℝ`-Fréchet derivative of `Polynomial.neretinDualMap u` at `z` is the scalar restriction
 of `Matrix.toLin' (Matrix.neretinDualJacobianMatrix u z)`. -/
@@ -1056,8 +1061,8 @@ theorem abs_det_fderiv_neretinDualMap {m : ℕ} (u : Fin (m + 1) → ℂ) (z : F
       ‖(Matrix.neretinDualJacobianMatrix u z).det‖ ^ 2 := by
   rw [(hasFDerivAt_neretinDualMap_real u z).fderiv, ContinuousLinearMap.det,
     ContinuousLinearMap.coe_restrictScalars, LinearMap.det_restrictScalars_eq_normSq,
-    LinearMap.coe_toContinuousLinearMap, LinearMap.det_toLin', Complex.normSq_eq_norm_sq,
-    abs_of_nonneg (sq_nonneg _)]
+    LinearMap.coe_toContinuousLinearMap, Matrix.toLin'_apply', Matrix.det_mulVecLin,
+    Complex.normSq_eq_norm_sq, abs_of_nonneg (sq_nonneg _)]
 
 /-- When `u` is injective, the absolute real Jacobian determinant of `Polynomial.neretinDualMap u`
 at `z` equals
@@ -1096,7 +1101,7 @@ theorem isOpen_openRealPartChamber (n : ℕ) (σ : Equiv.Perm (Fin n)) :
     IsOpen (openRealPartChamber n σ) := by
   have heq : openRealPartChamber n σ =
       ⋂ p : { p : Fin n × Fin n // p.1 < p.2 },
-        { u : Fin n → ℂ | (u (σ p.1.1)).re < (u (σ p.1.2)).re } := by
+        { u : Fin n → ℂ | (u (σ p.val.1)).re < (u (σ p.val.2)).re } := by
     ext u; simp only [mem_openRealPartChamber_iff, mem_iInter, mem_ofPred_eq, Subtype.forall,
       Prod.forall, StrictMono]
   rw [heq]
@@ -1105,16 +1110,17 @@ theorem isOpen_openRealPartChamber (n : ℕ) (σ : Equiv.Perm (Fin n)) :
 
 private theorem strictMono_perm_eq_one {n : ℕ} {π : Equiv.Perm (Fin n)} (hπ : StrictMono π) :
     π = 1 := by
-  ext i; suffices h : ∀ k : ℕ, ∀ hk : k < n, π ⟨k, hk⟩ = ⟨k, hk⟩ from congrArg Fin.val (h i.1 i.2)
+  ext i; suffices h : ∀ k : ℕ, ∀ hk : k < n, π ⟨k, hk⟩ =
+      ⟨k, hk⟩ from congrArg Fin.val (h i.val i.isLt)
   intro k; induction k using Nat.strong_induction_on with
   | _ k ih =>
-    intro hk; have hge : ∀ a : Fin n, a.1 < k → π a = a := fun a ha ↦ ih a.1 ha a.2
-    have hle : k ≤ (π ⟨k, hk⟩).1 := by
+    intro hk; have hge : ∀ a : Fin n, a.val < k → π a = a := fun a ha ↦ ih a.val ha a.isLt
+    have hle : k ≤ (π ⟨k, hk⟩).val := by
       by_contra hlt; rw [not_le] at hlt
       exact hlt.ne (congrArg Fin.val (π.injective (hge (π ⟨k, hk⟩) hlt).symm)).symm
     obtain ⟨j, hj⟩ := π.surjective ⟨k, hk⟩
     have hj_eq : j = ⟨k, hk⟩ := by
-      rcases lt_trichotomy j.1 k with hlt | heq | hgt
+      rcases lt_trichotomy j.val k with hlt | heq | hgt
       · exact absurd (congrArg Fin.val (hj ▸ hge j hlt)) hlt.ne'
       · exact Fin.ext heq
       · have h1 := hπ (show (⟨k, hk⟩ : Fin n) < j from hgt); rw [hj] at h1
@@ -1134,7 +1140,7 @@ theorem volume_compl_iUnion_openRealPartChamber_eq_zero (n : ℕ) :
     volume (⋃ σ : Equiv.Perm (Fin n), openRealPartChamber n σ)ᶜ = 0 := by
   have hsub : (⋃ σ : Equiv.Perm (Fin n), openRealPartChamber n σ)ᶜ ⊆
       ⋃ p : { p : Fin n × Fin n // p.1 ≠ p.2 },
-        (LinearMap.ker (⟨⟨fun u : Fin n → ℂ ↦ (u p.1.1).re - (u p.1.2).re,
+        (LinearMap.ker (⟨⟨fun u : Fin n → ℂ ↦ (u p.val.1).re - (u p.val.2).re,
           fun u v ↦ by simp; ring⟩, fun c u ↦ by simp; ring⟩ : (Fin n → ℂ) →ₗ[ℝ] ℝ) :
           Set (Fin n → ℂ)) := by
     intro u hu; rw [mem_compl_iff, mem_iUnion] at hu; push Not at hu
@@ -1148,13 +1154,13 @@ theorem volume_compl_iUnion_openRealPartChamber_eq_zero (n : ℕ) :
     change (u i).re - (u j).re = 0; exact sub_eq_zero.mpr hij
   refine measure_mono_null hsub (measure_iUnion_null fun p ↦ ?_)
   let L : (Fin n → ℂ) →ₗ[ℝ] ℝ :=
-    { toFun := fun u ↦ (u p.1.1).re - (u p.1.2).re
+    { toFun := fun u ↦ (u p.val.1).re - (u p.val.2).re
       map_add' := fun u v ↦ by simp; ring
       map_smul' := fun c u ↦ by simp; ring }
   have hne_top : LinearMap.ker L ≠ ⊤ := fun htop ↦ by
-    have hmem : Pi.single p.1.1 (1 : ℂ) ∈ LinearMap.ker L := htop ▸ Submodule.mem_top
+    have hmem : Pi.single p.val.1 (1 : ℂ) ∈ LinearMap.ker L := htop ▸ Submodule.mem_top
     rw [LinearMap.mem_ker] at hmem
-    have hval : L (Pi.single p.1.1 (1 : ℂ)) = 1 := by simp [L, Ne.symm p.2]
+    have hval : L (Pi.single p.val.1 (1 : ℂ)) = 1 := by simp [L, Ne.symm p.property]
     exact one_ne_zero (hval ▸ hmem)
   exact Measure.addHaar_submodule volume (LinearMap.ker L) hne_top
 

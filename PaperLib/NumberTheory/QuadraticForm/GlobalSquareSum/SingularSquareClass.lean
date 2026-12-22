@@ -55,6 +55,11 @@ outside $S$, forming an $\mathbb{F}_2$-subspace $\mathbb{E}_S \le K^\times / (K^
   `PaperLib.NumberField.exists_hilbertSymbol_eq_one_and_eq_neg_one_at_prime`
 - `PaperLib.NumberField.singularSquareClasses_empty_rat`,
   `PaperLib.NumberField.natCard_squareClassGroup_rat_two`
+
+## References
+
+* Przemysław Koprowski, *Solving sums of squares in global fields*, arXiv:2111.08558 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,7 +268,8 @@ private theorem mem_singularSquareClasses_iff_mem_selmerGroup
     squareClass_mem_singularSquareClasses_iff]
   exact forall₂_congr fun v _ ↦ by
     rw [HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, Nat.cast_ofNat,
-      ← even_iff_two_dvd, even_ordAt_iff_even_toAdd_valuationOfNeZero]
+      ← even_iff_two_dvd, even_ordAt_iff_even_toAdd_valuationOfNeZero,
+      HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log]
 
 /-- Explicit multiplicative isomorphism identifying `Multiplicative (singularSquareClasses S)` with
 the `2`-Selmer group `K(S, 2)`. -/
@@ -271,29 +277,29 @@ noncomputable def singularSquareClassesMulEquivSelmerGroup (S : Finset (HeightOn
     Multiplicative (singularSquareClasses S) ≃* IsDedekindDomain.selmerGroup
       (R := 𝓞 K) (K := K) (S := (S : Set (HeightOneSpectrum (𝓞 K)))) (n := 2) where
   toFun x := ⟨multiplicativeSquareClassEquivPowTwo
-    (Multiplicative.ofAdd (Multiplicative.toAdd x).1),
-    (mem_singularSquareClasses_iff_mem_selmerGroup S (Multiplicative.toAdd x).1).mp
-      (Multiplicative.toAdd x).2⟩
+    (Multiplicative.ofAdd (Multiplicative.toAdd x).val),
+    (mem_singularSquareClasses_iff_mem_selmerGroup S (Multiplicative.toAdd x).val).mp
+      (Multiplicative.toAdd x).property⟩
   invFun y := Multiplicative.ofAdd
-    ⟨Multiplicative.toAdd (multiplicativeSquareClassEquivPowTwo.symm y.1), by
-      have hy := y.2
-      rw [← multiplicativeSquareClassEquivPowTwo.apply_symm_apply y.1,
-        ← ofAdd_toAdd (multiplicativeSquareClassEquivPowTwo.symm y.1)] at hy
+    ⟨Multiplicative.toAdd (multiplicativeSquareClassEquivPowTwo.symm y.val), by
+      have hy := y.property
+      rw [← multiplicativeSquareClassEquivPowTwo.apply_symm_apply y.val,
+        ← ofAdd_toAdd (multiplicativeSquareClassEquivPowTwo.symm y.val)] at hy
       exact (mem_singularSquareClasses_iff_mem_selmerGroup S _).mpr hy⟩
   left_inv x := Multiplicative.toAdd.injective (Subtype.ext (by simp))
   right_inv y := Subtype.ext (by simp)
   map_mul' x₁ x₂ := Subtype.ext <| by
     change multiplicativeSquareClassEquivPowTwo
-        (Multiplicative.ofAdd ((Multiplicative.toAdd x₁).1 + (Multiplicative.toAdd x₂).1)) =
-      multiplicativeSquareClassEquivPowTwo (Multiplicative.ofAdd (Multiplicative.toAdd x₁).1) *
-        multiplicativeSquareClassEquivPowTwo (Multiplicative.ofAdd (Multiplicative.toAdd x₂).1)
+        (Multiplicative.ofAdd ((Multiplicative.toAdd x₁).val + (Multiplicative.toAdd x₂).val)) =
+      multiplicativeSquareClassEquivPowTwo (Multiplicative.ofAdd (Multiplicative.toAdd x₁).val) *
+        multiplicativeSquareClassEquivPowTwo (Multiplicative.ofAdd (Multiplicative.toAdd x₂).val)
     rw [ofAdd_add, map_mul]
 
 theorem coe_singularSquareClassesMulEquivSelmerGroup (S : Finset (HeightOneSpectrum (𝓞 K)))
-    (x : singularSquareClasses S) {a : Kˣ} (ha : x.1 = TauCeti.squareClass a) :
+    (x : singularSquareClasses S) {a : Kˣ} (ha : x.val = TauCeti.squareClass a) :
     (singularSquareClassesMulEquivSelmerGroup S (Multiplicative.ofAdd x) :
       Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range) = QuotientGroup.mk a := by
-  change multiplicativeSquareClassEquivPowTwo (Multiplicative.ofAdd x.1) = QuotientGroup.mk a
+  change multiplicativeSquareClassEquivPowTwo (Multiplicative.ofAdd x.val) = QuotientGroup.mk a
   rw [ha, multiplicativeSquareClassEquivPowTwo_ofAdd_squareClass]
 
 /-- Explicit equivalence between `singularSquareClasses S` and the `2`-Selmer group `K(S, 2)`. -/
@@ -458,7 +464,8 @@ private lemma constUnit_squareClass_mem_empty (u : (algebraicClosure k F)ˣ) :
   rw [squareClass_mem_singularSquareClasses_iff]; intro P _
   have hval : ((Units.map (algebraicClosure k F).val.toMonoidHom u : Fˣ) : F) =
       ((u : algebraicClosure k F) : F) := rfl
-  rw [hval, P.ord_eq_zero_of_isAlgebraic (mem_algebraicClosure_iff.mp u.1.2)]; exact Even.zero
+  rw [hval, P.ord_eq_zero_of_isAlgebraic (mem_algebraicClosure_iff.mp u.val.property)]
+  exact Even.zero
 
 private lemma finite_singularSquareClasses_empty [Finite k] (hF : IsFunctionField k F) :
     Finite (singularSquareClasses (∅ : Finset (Place k F))) := by
@@ -467,11 +474,11 @@ private lemma finite_singularSquareClasses_empty [Finite k] (hF : IsFunctionFiel
   have _ : FiniteDimensional k (algebraicClosure k F) := hF.finiteDimensional_algebraicClosure
   have _ : Finite (algebraicClosure k F) := Module.finite_of_finite k
   let rep (x : singularSquareClasses (∅ : Finset (Place k F))) : Fˣ :=
-    Additive.toMul (Quotient.out x.1)
+    Additive.toMul (Quotient.out x.val)
   have hrep_even (x : singularSquareClasses (∅ : Finset (Place k F))) (P : Place k F) :
       Even (P.ord (rep x : F)) := by
-    have hx := x.2
-    rw [← squareClass_toMul_out x.1, squareClass_mem_singularSquareClasses_iff] at hx
+    have hx := x.property
+    rw [← squareClass_toMul_out x.val, squareClass_mem_singularSquareClasses_iff] at hx
     exact hx P (Finset.notMem_empty P)
   let picOf (x : singularSquareClasses (∅ : Finset (Place k F))) : (Divisor.degreeClass hF).ker :=
     ⟨(Place.orderSystem hF).divisorClass (halfPrincipalDivisor hF (rep x)), by
@@ -512,8 +519,8 @@ private lemma finite_singularSquareClasses_empty [Finite k] (hF : IsFunctionFiel
     ext; simp only [uF, Units.val_mul, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val]
     have hx0_ne : (rep x₀ : F) ≠ 0 := (rep x₀).ne_zero; have hg_ne : (g : F) ≠ 0 := g.ne_zero
     field_simp [hx0_ne, hg_ne]
-  change x₀.1 + squareClass (Units.map (algebraicClosure k F).val.toMonoidHom u₀) = x.1
-  rw [hu₀_eq, ← squareClass_toMul_out x₀.1, ← squareClass_toMul_out x.1]
+  change x₀.val + squareClass (Units.map (algebraicClosure k F).val.toMonoidHom u₀) = x.val
+  rw [hu₀_eq, ← squareClass_toMul_out x₀.val, ← squareClass_toMul_out x.val]
   change squareClass (rep x₀) + squareClass uF = squareClass (rep x)
   conv_rhs => rw [hrep_eq, squareClass_mul, squareClass_mul]
   rw [(squareClass_eq_zero_iff _).mpr ⟨g, sq g⟩]
@@ -526,21 +533,22 @@ theorem finite_singularSquareClasses [Finite k] (hF : IsFunctionField k F)
     (S : Finset (Place k F)) : Finite (singularSquareClasses S) := by
   classical
   have _ := finite_singularSquareClasses_empty hF
-  let res : singularSquareClasses S → (S → ZMod 2) := fun x P ↦ valuationParityAt P.1 x.1
+  let res : singularSquareClasses S → (S → ZMod 2) := fun x P ↦ valuationParityAt P.val x.val
   let incl : singularSquareClasses (∅ : Finset (Place k F)) → singularSquareClasses S :=
-    fun z ↦ ⟨z.1, singularSquareClasses_mono (Finset.empty_subset S) z.2⟩
+    fun z ↦ ⟨z.val, singularSquareClasses_mono (Finset.empty_subset S) z.property⟩
   refine Finite.of_surjective (fun p : (S → ZMod 2) × singularSquareClasses (∅ : Finset (Place k F))
     ↦ if hv : ∃ x₀, res x₀ = p.1 then hv.choose + incl p.2 else 0) fun x ↦ ?_
   have hex : ∃ x₀, res x₀ = res x := ⟨x, rfl⟩
   set x₀ := hex.choose
-  have hdiff : (x - x₀).1 ∈ singularSquareClasses (∅ : Finset (Place k F)) := by
+  have hdiff : (x - x₀).val ∈ singularSquareClasses (∅ : Finset (Place k F)) := by
     rw [mem_singularSquareClasses_iff]; intro P _
     by_cases hPS : P ∈ S
     · have hP := congrFun hex.choose_spec ⟨P, hPS⟩
-      change valuationParityAt P (x.1 - x₀.1) = 0; rw [map_sub, sub_eq_zero]; exact hP.symm
-    · exact (x - x₀).2 P hPS
-  refine ⟨(res x, ⟨(x - x₀).1, hdiff⟩), ?_⟩
-  dsimp only; rw [dite_eq_left hex]; exact Subtype.ext (by change x₀.1 + (x.1 - x₀.1) = x.1; abel)
+      change valuationParityAt P (x.val - x₀.val) = 0; rw [map_sub, sub_eq_zero]; exact hP.symm
+    · exact (x - x₀).property P hPS
+  refine ⟨(res x, ⟨(x - x₀).val, hdiff⟩), ?_⟩
+  dsimp only; rw [dite_eq_left hex]
+  exact Subtype.ext (by change x₀.val + (x.val - x₀.val) = x.val; abel)
 
 /-- Over a global function field `F / k` with finite constant field `k`,
 `PaperLib.FunctionField.singularSquareClasses S` is finite-dimensional over `ZMod 2`. -/
@@ -906,9 +914,9 @@ theorem exists_hilbertSymbol_eq_one_and_eq_neg_one_at_prime
   obtain ⟨y, hy⟩ := TauCeti.exists_hilbertSymbolOnSquareClasses_eq_neg_one hx_mem.2
   set g₀ : (v.adicCompletion K)ˣ := Additive.toMul (Quotient.out x)
   set h₀ : (v.adicCompletion K)ˣ := Additive.toMul (Quotient.out y)
-  let fg : ∀ w : ({v} : Finset (HeightOneSpectrum (𝓞 K))), (w.1.adicCompletion K)ˣ :=
+  let fg : ∀ w : ({v} : Finset (HeightOneSpectrum (𝓞 K))), (w.val.adicCompletion K)ˣ :=
     fun ⟨w, hw⟩ ↦ by cases Finset.mem_singleton.mp hw; exact g₀
-  let fh : ∀ w : ({v} : Finset (HeightOneSpectrum (𝓞 K))), (w.1.adicCompletion K)ˣ :=
+  let fh : ∀ w : ({v} : Finset (HeightOneSpectrum (𝓞 K))), (w.val.adicCompletion K)ˣ :=
     fun ⟨w, hw⟩ ↦ by cases Finset.mem_singleton.mp hw; exact h₀
   obtain ⟨g, hg_sq, -⟩ := TauCeti.GlobalNumberFields.exists_fieldUnit_isSquare_div_at_places
     {v} ∅ fg isEmptyElim

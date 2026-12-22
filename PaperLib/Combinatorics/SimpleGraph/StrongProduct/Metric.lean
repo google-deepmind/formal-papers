@@ -1,17 +1,19 @@
 module
 
+public import PaperLib.Combinatorics.Chessboard.Basic
 public import PaperLib.Combinatorics.SimpleGraph.MutualVisibility
 public import PaperLib.Combinatorics.SimpleGraph.StrongProduct.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Diam
 
 /-!
-# Strong-Product Walk Constructions, Metrics, and Connectedness
+# Strong-Product Walk Constructions, Metrics, Diameters, and King Grid Graphs
 
 This module develops the diagonal-plus-tail delayed-final-step walk construction
 `PaperLib.SimpleGraph.Walk.strongProdJoin` and coordinate walk projections on binary and indexed
 strong products, proving exact $\ell_\infty$ extended and finite shortest-walk distance formulas,
-reachability and connectedness characterizations for arbitrary binary strong products and finite
-indexed strong products, and concrete finite-graph witnesses on canonical Mathlib `SimpleGraph`
-carriers.
+reachability, connectedness, and diameter characterizations for arbitrary binary strong products and
+finite indexed strong products, and specializations to rectangular king grid graphs
+`pathGraph m ⊠ pathGraph n` and `Combinatorics.Chessboard.kingGraph (rectBoard m n)`.
 
 ## Main declarations
 
@@ -27,11 +29,12 @@ carriers.
   `PaperLib.SimpleGraph.Walk.strongProdFst`, `PaperLib.SimpleGraph.Walk.strongProdSnd`,
   `PaperLib.SimpleGraph.Walk.length_strongProdFst_le`,
   `PaperLib.SimpleGraph.Walk.length_strongProdSnd_le`.
-- **Binary strong-product metric and connectedness**:
+- **Binary strong-product metric, connectedness, and diameter**:
   `PaperLib.SimpleGraph.reachable_strongProd_iff`, `PaperLib.SimpleGraph.edist_strongProd`,
   `PaperLib.SimpleGraph.dist_strongProd_of_reachable`, `PaperLib.SimpleGraph.dist_strongProd`,
   `PaperLib.SimpleGraph.Preconnected.strongProd`, `PaperLib.SimpleGraph.Connected.strongProd`,
-  `PaperLib.SimpleGraph.connected_strongProd_iff`.
+  `PaperLib.SimpleGraph.connected_strongProd_iff`, `PaperLib.SimpleGraph.ediam_strongProd`,
+  `PaperLib.SimpleGraph.diam_strongProd`, `PaperLib.SimpleGraph.diam_strongProd_of_connected`.
 - **Finite indexed strong-product metric and connectedness**:
   `PaperLib.SimpleGraph.Walk.projPiStrongProd`,
   `PaperLib.SimpleGraph.Walk.length_projPiStrongProd_le`,
@@ -41,8 +44,31 @@ carriers.
   `PaperLib.SimpleGraph.dist_piStrongProd`, `PaperLib.SimpleGraph.Preconnected.piStrongProd`,
   `PaperLib.SimpleGraph.Connected.piStrongProd`,
   `PaperLib.SimpleGraph.connected_piStrongProd_iff`.
+- **King grid graphs and chessboard isomorphism**:
+  `PaperLib.SimpleGraph.preconnected_pathGraph_strongProd`,
+  `PaperLib.SimpleGraph.connected_pathGraph_strongProd`,
+  `PaperLib.SimpleGraph.connected_pathGraph_strongProd_of_pos`,
+  `PaperLib.SimpleGraph.edist_pathGraph_strongProd`,
+  `PaperLib.SimpleGraph.dist_pathGraph_strongProd`,
+  `PaperLib.SimpleGraph.ediam_pathGraph_strongProd`,
+  `PaperLib.SimpleGraph.diam_pathGraph_strongProd`,
+  `PaperLib.SimpleGraph.pathGraphStrongProdIsoKingGraph`,
+  `PaperLib.SimpleGraph.pathGraphStrongProdIsoKingGraph_toEquiv`,
+  `PaperLib.SimpleGraph.pathGraphStrongProdIsoKingGraph_apply`,
+  `PaperLib.SimpleGraph.pathGraphStrongProdIsoKingGraph_symm_apply`,
+  `PaperLib.SimpleGraph.connected_kingGraph_rectBoard`,
+  `PaperLib.SimpleGraph.edist_kingGraph_rectBoard`,
+  `PaperLib.SimpleGraph.dist_kingGraph_rectBoard`,
+  `PaperLib.SimpleGraph.ediam_kingGraph_rectBoard`,
+  `PaperLib.SimpleGraph.diam_kingGraph_rectBoard`.
 - **Concrete witnesses**: `PaperLib.SimpleGraph.strongProd_pathGraph_two_three_dist`,
   `PaperLib.SimpleGraph.strongProd_pathGraph_three_four_dist`.
+
+## References
+
+* Serafino Cicerone, Gabriele Di Stefano, Sandi Klavžar, Ismael G. Yero, *Mutual-visibility in
+  strong products of graphs via total mutual-visibility*, arXiv:2210.07835 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,8 +287,8 @@ private lemma Walk.mem_dropLast_support_strongProdJoin {g g' : V} {h h' : W}
       · rw [Walk.support_cons_dropLast]
         exact List.mem_cons_of_mem _ h2
 
-/-- Whenever `2 ≤ p.length` and `2 ≤ q.length`, every internal vertex of `Walk.strongProdJoin p q`
-has both coordinates internal in `p` and `q` respectively. -/
+/-- Whenever `2 ≤ p.length` and `2 ≤ q.length`, every internal vertex of
+`Walk.strongProdJoin p q` has both coordinates internal in `p` and `q` respectively. -/
 theorem Walk.mem_internalVertices_strongProdJoin {g g' : V} {h h' : W}
     {p : G.Walk g g'} {q : H.Walk h h'} (hp : 2 ≤ p.length) (hq : 2 ≤ q.length) :
     ∀ x ∈ (Walk.strongProdJoin p q).internalVertices,
@@ -387,7 +413,8 @@ reachable. -/
 theorem dist_strongProd_of_reachable {G : SimpleGraph V} {H : SimpleGraph W} {x y : V × W}
     (hx : G.Reachable x.1 y.1) (hy : H.Reachable x.2 y.2) :
     (G ⊠ H).dist x y = max (G.dist x.1 y.1) (H.dist x.2 y.2) := by
-  have hcast : ((G ⊠ H).dist x y : ℕ∞) = ((max (G.dist x.1 y.1) (H.dist x.2 y.2) : ℕ) : ℕ∞) := by
+  have hcast :
+      ((G ⊠ H).dist x y : ℕ∞) = ((max (G.dist x.1 y.1) (H.dist x.2 y.2) : ℕ) : ℕ∞) := by
     rw [(reachable_strongProd_iff.mpr ⟨hx, hy⟩).coe_dist_eq_edist, edist_strongProd,
       ← hx.coe_dist_eq_edist, ← hy.coe_dist_eq_edist, ← Nat.mono_cast.map_max]
   exact Nat.cast_injective hcast
@@ -422,6 +449,46 @@ theorem connected_strongProd_iff {G : SimpleGraph V} {H : SimpleGraph W} :
   have : Nonempty W := ⟨h₀⟩
   exact ⟨⟨fun a₁ a₂ ↦ (reachable_strongProd_iff.mp (h (a₁, h₀) (a₂, h₀))).1⟩,
     ⟨fun b₁ b₂ ↦ (reachable_strongProd_iff.mp (h (g₀, b₁) (g₀, b₂))).2⟩⟩
+
+/-- Exact extended diameter of the strong product `G ⊠ H` of nonempty graphs:
+`(G ⊠ H).ediam = max G.ediam H.ediam`. -/
+theorem ediam_strongProd [Nonempty V] [Nonempty W] (G : SimpleGraph V) (H : SimpleGraph W) :
+    (G ⊠ H).ediam = max G.ediam H.ediam := by
+  refine le_antisymm ?_ ?_
+  · refine ediam_le_of_edist_le fun x y ↦ ?_
+    rw [edist_strongProd]
+    exact max_le_max edist_le_ediam edist_le_ediam
+  · obtain ⟨v₀⟩ := ‹Nonempty V›
+    obtain ⟨w₀⟩ := ‹Nonempty W›
+    refine max_le ?_ ?_
+    · rw [ediam_def]
+      refine iSup_le fun ⟨u₁, u₂⟩ ↦ ?_
+      calc G.edist u₁ u₂
+          = (G ⊠ H).edist (u₁, w₀) (u₂, w₀) := by simp
+        _ ≤ (G ⊠ H).ediam := edist_le_ediam
+    · rw [ediam_def]
+      refine iSup_le fun ⟨w₁, w₂⟩ ↦ ?_
+      calc H.edist w₁ w₂
+          = (G ⊠ H).edist (v₀, w₁) (v₀, w₂) := by simp
+        _ ≤ (G ⊠ H).ediam := edist_le_ediam
+
+/-- Exact finite diameter of the strong product `G ⊠ H` of nonempty graphs with finite extended
+diameters. -/
+theorem diam_strongProd [Nonempty V] [Nonempty W] {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.ediam ≠ ⊤) (hH : H.ediam ≠ ⊤) :
+    (G ⊠ H).diam = max G.diam H.diam := by
+  have heq : (G ⊠ H).ediam = ((max G.diam H.diam : ℕ) : ℕ∞) := by
+    rw [ediam_strongProd, ← natCast_diam_eq_ediam_iff.mpr hG,
+      ← natCast_diam_eq_ediam_iff.mpr hH, ← Nat.mono_cast.map_max]
+  rw [diam, heq, ENat.toNat_natCast]
+
+/-- Exact finite diameter of the strong product `G ⊠ H` of finite connected graphs. -/
+theorem diam_strongProd_of_connected [Finite V] [Finite W] {G : SimpleGraph V}
+    {H : SimpleGraph W} (hG : G.Connected) (hH : H.Connected) :
+    (G ⊠ H).diam = max G.diam H.diam := by
+  have : Nonempty V := hG.nonempty
+  have : Nonempty W := hH.nonempty
+  exact diam_strongProd (connected_iff_ediam_ne_top.mp hG) (connected_iff_ediam_ne_top.mp hH)
 
 end BinaryMetric
 
@@ -579,7 +646,7 @@ theorem dist_piStrongProd_of_reachable [Finite ι] {G : ∀ i, SimpleGraph (V i)
       exact le_iSup (fun j ↦ (G j).edist (x j) (y j)) i
   · have h_empty : IsEmpty ι := not_nonempty_iff.mp hne
     have hxy : x = y := funext isEmptyElim
-    rw [hxy, dist_self, iSup, Set.range_eq_empty, csSup_empty]
+    rw [hxy, dist_self, iSup, Set.range_eq_empty, sSup_empty]
     rfl
 
 /-- Exact natural-number shortest-walk distance on a finite indexed strong product of connected
@@ -615,7 +682,208 @@ theorem connected_piStrongProd_iff [Finite ι] {G : ∀ i, SimpleGraph (V i)} :
 
 end IndexedMetric
 
-/-! ### 4. Concrete Metric and Delayed-Walk Witnesses -/
+/-! ### 4. King Grid Graphs (`pathGraph m ⊠ pathGraph n`) and Chessboard Isomorphism -/
+
+section KingGrid
+
+open Combinatorics.Chessboard
+
+private lemma pathGraph_length_walk {N : ℕ} {i j : Fin N} (p : (pathGraph N).Walk i j) :
+    (j : ℕ) - i + (i - j) ≤ p.length := by
+  induction p with
+  | nil => simp
+  | cons h p ih =>
+    rw [pathGraph_adj] at h
+    rw [_root_.SimpleGraph.Walk.length_cons]
+    omega
+
+private lemma edist_pathGraph_add_le {N : ℕ} :
+    ∀ (d : ℕ) (i : Fin N) (hi : i + d < N), (pathGraph N).edist i ⟨i + d, hi⟩ ≤ d
+  | 0, i, _ => by simp
+  | d + 1, i, hi => by
+    have h1 := edist_pathGraph_add_le d i (by omega)
+    have h2 : (pathGraph N).edist ⟨i + d, by omega⟩ ⟨i + (d + 1), hi⟩ ≤ 1 :=
+      edist_le_one_iff_adj_or_eq.2 (.inl (pathGraph_adj.2 (.inl rfl)))
+    calc (pathGraph N).edist i ⟨i + (d + 1), hi⟩
+        ≤ (pathGraph N).edist i ⟨i + d, by omega⟩ +
+          (pathGraph N).edist ⟨i + d, by omega⟩ ⟨i + (d + 1), hi⟩ := (pathGraph N).edist_triangle
+      _ ≤ d + 1 := add_le_add h1 h2
+      _ = ((d + 1 : ℕ) : ℕ∞) := by push_cast; rfl
+
+private lemma edist_pathGraph_eq {N : ℕ} (i j : Fin N) :
+    (pathGraph N).edist i j = ((j : ℕ) - i + (i - j) : ℕ) := by
+  refine le_antisymm ?_ ?_
+  · rcases le_total (i : ℕ) j with h | h
+    · have hle := edist_pathGraph_add_le (j - i) i (by omega)
+      have hj : (⟨i + (j - i), by omega⟩ : Fin N) = j := Fin.ext (by dsimp; omega)
+      rw [hj] at hle
+      rwa [show (j : ℕ) - i + (i - j) = j - i by omega]
+    · have hle := edist_pathGraph_add_le (i - j) j (by omega)
+      have hi : (⟨j + (i - j), by omega⟩ : Fin N) = i := Fin.ext (by dsimp; omega)
+      rw [hi, edist_comm] at hle
+      rwa [show (j : ℕ) - i + (i - j) = i - j by omega]
+  · obtain ⟨p, hp⟩ := (preconnected_pathGraph N i j).exists_walk_length_eq_edist
+    rw [← hp]
+    exact_mod_cast pathGraph_length_walk p
+
+private lemma ediam_pathGraph_eq (n : ℕ) : (pathGraph n).ediam = ((n - 1 : ℕ) : ℕ∞) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · exact ediam_eq_zero_of_subsingleton
+  · refine le_antisymm (ediam_le_of_edist_le fun u v ↦ ?_) ?_
+    · rw [edist_pathGraph_eq, Nat.cast_le]
+      omega
+    · calc ((n - 1 : ℕ) : ℕ∞)
+          = (pathGraph n).edist ⟨0, hn⟩ ⟨n - 1, by omega⟩ := by
+            rw [edist_pathGraph_eq]
+            simp
+        _ ≤ (pathGraph n).ediam := edist_le_ediam
+
+/-- The strong product `pathGraph m ⊠ pathGraph n` is preconnected for all `m, n : ℕ`. -/
+theorem preconnected_pathGraph_strongProd (m n : ℕ) :
+    (pathGraph m ⊠ pathGraph n).Preconnected :=
+  Preconnected.strongProd (preconnected_pathGraph m) (preconnected_pathGraph n)
+
+/-- The strong product `pathGraph m ⊠ pathGraph n` is connected whenever `m` and `n` are
+nonzero. -/
+theorem connected_pathGraph_strongProd {m n : ℕ} [NeZero m] [NeZero n] :
+    (pathGraph m ⊠ pathGraph n).Connected :=
+  Connected.strongProd (connected_pathGraph.mpr (NeZero.ne m))
+    (connected_pathGraph.mpr (NeZero.ne n))
+
+/-- The strong product `pathGraph m ⊠ pathGraph n` is connected whenever `0 < m` and `0 < n`. -/
+theorem connected_pathGraph_strongProd_of_pos {m n : ℕ} (hm : 0 < m) (hn : 0 < n) :
+    (pathGraph m ⊠ pathGraph n).Connected :=
+  Connected.strongProd (connected_pathGraph.mpr hm.ne') (connected_pathGraph.mpr hn.ne')
+
+-- `@[simp]` omitted: `simp` already simplifies `(pathGraph m ⊠ pathGraph n).edist u v`
+-- via `edist_strongProd`.
+/-- Exact extended Chebyshev distance on `pathGraph m ⊠ pathGraph n`. -/
+theorem edist_pathGraph_strongProd {m n : ℕ} (u v : Fin m × Fin n) :
+    (pathGraph m ⊠ pathGraph n).edist u v =
+      (max (Int.natAbs ((u.1 : ℤ) - v.1)) (Int.natAbs ((u.2 : ℤ) - v.2)) : ℕ) := by
+  rw [edist_strongProd, edist_pathGraph_eq, edist_pathGraph_eq, ← Nat.mono_cast.map_max]
+  congr 1; omega
+
+/-- Exact natural-number Chebyshev distance on `pathGraph m ⊠ pathGraph n`. -/
+@[simp]
+theorem dist_pathGraph_strongProd {m n : ℕ} (u v : Fin m × Fin n) :
+    (pathGraph m ⊠ pathGraph n).dist u v =
+      max (Int.natAbs ((u.1 : ℤ) - v.1)) (Int.natAbs ((u.2 : ℤ) - v.2)) := by
+  change ((pathGraph m ⊠ pathGraph n).edist u v).toNat = _
+  rw [edist_pathGraph_strongProd, ENat.toNat_natCast]
+
+/-- Exact extended diameter of `pathGraph m ⊠ pathGraph n` for nonzero `m` and `n`. -/
+theorem ediam_pathGraph_strongProd (m n : ℕ) [NeZero m] [NeZero n] :
+    (pathGraph m ⊠ pathGraph n).ediam = ((max (m - 1) (n - 1) : ℕ) : ℕ∞) := by
+  have hm : (pathGraph m).Connected := connected_pathGraph.mpr (NeZero.ne m)
+  have hn : (pathGraph n).Connected := connected_pathGraph.mpr (NeZero.ne n)
+  have : Nonempty (Fin m) := hm.nonempty
+  have : Nonempty (Fin n) := hn.nonempty
+  rw [ediam_strongProd, ediam_pathGraph_eq, ediam_pathGraph_eq, ← Nat.mono_cast.map_max]
+
+/-- Exact finite diameter of `pathGraph m ⊠ pathGraph n` for nonzero `m` and `n`. -/
+theorem diam_pathGraph_strongProd (m n : ℕ) [NeZero m] [NeZero n] :
+    (pathGraph m ⊠ pathGraph n).diam = max (m - 1) (n - 1) := by
+  rw [diam, ediam_pathGraph_strongProd, ENat.toNat_natCast]
+
+private lemma eq_or_pathGraph_adj_iff_abs_sub_le_one {k : ℕ} (a b : Fin k) :
+    a = b ∨ (pathGraph k).Adj a b ↔ |(a : ℤ) - (b : ℤ)| ≤ 1 := by
+  rw [pathGraph_adj, Fin.ext_iff, abs_le]
+  omega
+
+/-- Canonical bundled graph isomorphism identifying the `m × n` king grid
+`pathGraph m ⊠ pathGraph n` with `Combinatorics.Chessboard.kingGraph (rectBoard m n)`. -/
+def pathGraphStrongProdIsoKingGraph (m n : ℕ) :
+    pathGraph m ⊠ pathGraph n ≃g kingGraph (rectBoard m n) where
+  toEquiv := (rectBoardEquivFin m n).symm
+  map_rel_iff' {u v} := by
+    rw [kingGraph_adj, kingAdj_def, strongProd_adj,
+      eq_or_pathGraph_adj_iff_abs_sub_le_one u.1 v.1,
+      eq_or_pathGraph_adj_iff_abs_sub_le_one u.2 v.2]
+    simp only [rectBoardEquivFin_symm_apply, add_sub_add_right_eq_sub, ne_eq, Prod.ext_iff,
+      Fin.ext_iff]
+    omega
+
+/-- Definitional identification of the underlying equivalence of
+`PaperLib.SimpleGraph.pathGraphStrongProdIsoKingGraph`. -/
+theorem pathGraphStrongProdIsoKingGraph_toEquiv (m n : ℕ) :
+    (pathGraphStrongProdIsoKingGraph m n).toEquiv = (rectBoardEquivFin m n).symm := by
+  rfl
+
+@[simp, grind =]
+theorem pathGraphStrongProdIsoKingGraph_apply {m n : ℕ} (w : Fin m × Fin n) :
+    (pathGraphStrongProdIsoKingGraph m n w : ℤ × ℤ) = ((w.1 : ℤ) + 1, (w.2 : ℤ) + 1) := by
+  rfl
+
+@[simp, grind =]
+theorem pathGraphStrongProdIsoKingGraph_symm_apply {m n : ℕ} (u : rectBoard m n) :
+    (pathGraphStrongProdIsoKingGraph m n).symm u =
+      (⟨(u.val.1 - 1).toNat, by have := mem_rectBoard_iff.mp u.property; omega⟩,
+       ⟨(u.val.2 - 1).toNat, by have := mem_rectBoard_iff.mp u.property; omega⟩) := by
+  rfl
+
+/-- The rectangular chessboard king graph `kingGraph (rectBoard m n)` is connected whenever
+`m` and `n` are nonzero. -/
+theorem connected_kingGraph_rectBoard {m n : ℕ} [NeZero m] [NeZero n] :
+    (kingGraph (rectBoard m n)).Connected := by
+  have hc : (pathGraph m ⊠ pathGraph n).Connected := connected_pathGraph_strongProd
+  have _ : Nonempty (rectBoard m n) :=
+    hc.nonempty.map (pathGraphStrongProdIsoKingGraph m n)
+  exact ⟨(pathGraphStrongProdIsoKingGraph m n).preconnected_iff.mp hc.preconnected⟩
+
+/-- Exact extended Chebyshev distance on `Combinatorics.Chessboard.kingGraph (rectBoard m n)`. -/
+theorem edist_kingGraph_rectBoard {m n : ℕ} (u v : rectBoard m n) :
+    (kingGraph (rectBoard m n)).edist u v =
+      (max (Int.natAbs (u.val.1 - v.val.1)) (Int.natAbs (u.val.2 - v.val.2)) : ℕ) := by
+  let e := pathGraphStrongProdIsoKingGraph m n
+  have hu : u = e (e.symm u) := (e.apply_symm_apply u).symm
+  have hv : v = e (e.symm v) := (e.apply_symm_apply v).symm
+  conv_lhs => rw [hu, hv, e.edist_eq, edist_pathGraph_strongProd]
+  have h1 : (((e.symm u).1 : ℤ) - ((e.symm v).1 : ℤ)) = u.val.1 - v.val.1 := by
+    have hu' := mem_rectBoard_iff.mp u.property
+    have hv' := mem_rectBoard_iff.mp v.property
+    simp only [e, pathGraphStrongProdIsoKingGraph_symm_apply]
+    omega
+  have h2 : (((e.symm u).2 : ℤ) - ((e.symm v).2 : ℤ)) = u.val.2 - v.val.2 := by
+    have hu' := mem_rectBoard_iff.mp u.property
+    have hv' := mem_rectBoard_iff.mp v.property
+    simp only [e, pathGraphStrongProdIsoKingGraph_symm_apply]
+    omega
+  rw [h1, h2]
+
+/-- Exact natural-number Chebyshev distance on
+`Combinatorics.Chessboard.kingGraph (rectBoard m n)`. -/
+theorem dist_kingGraph_rectBoard {m n : ℕ} (u v : rectBoard m n) :
+    (kingGraph (rectBoard m n)).dist u v =
+      max (Int.natAbs (u.val.1 - v.val.1)) (Int.natAbs (u.val.2 - v.val.2)) := by
+  change ((kingGraph (rectBoard m n)).edist u v).toNat = _
+  rw [edist_kingGraph_rectBoard, ENat.toNat_natCast]
+
+private lemma iso_ediam_eq {α β : Type*} {G₁ : SimpleGraph α} {G₂ : SimpleGraph β}
+    (e : G₁ ≃g G₂) : G₁.ediam = G₂.ediam := by
+  refine le_antisymm (ediam_le_of_edist_le fun x y ↦ ?_) (ediam_le_of_edist_le fun u v ↦ ?_)
+  · rw [← e.edist_eq]
+    exact edist_le_ediam
+  · calc G₂.edist u v
+        = G₂.edist (e (e.symm u)) (e (e.symm v)) := by simp
+      _ = G₁.edist (e.symm u) (e.symm v) := e.edist_eq _ _
+      _ ≤ G₁.ediam := edist_le_ediam
+
+/-- Exact extended diameter of `Combinatorics.Chessboard.kingGraph (rectBoard m n)` for
+nonzero `m` and `n`. -/
+theorem ediam_kingGraph_rectBoard (m n : ℕ) [NeZero m] [NeZero n] :
+    (kingGraph (rectBoard m n)).ediam = ((max (m - 1) (n - 1) : ℕ) : ℕ∞) := by
+  rw [← iso_ediam_eq (pathGraphStrongProdIsoKingGraph m n), ediam_pathGraph_strongProd]
+
+/-- Exact finite diameter of `Combinatorics.Chessboard.kingGraph (rectBoard m n)` for
+nonzero `m` and `n`. -/
+theorem diam_kingGraph_rectBoard (m n : ℕ) [NeZero m] [NeZero n] :
+    (kingGraph (rectBoard m n)).diam = max (m - 1) (n - 1) := by
+  rw [diam, ediam_kingGraph_rectBoard, ENat.toNat_natCast]
+
+end KingGrid
+
+/-! ### 5. Concrete Metric, Diameter, and Delayed-Walk Witnesses -/
 
 section ConcreteMetricWitnesses
 
@@ -701,12 +969,12 @@ example :
     Walk.mem_internalVertices_strongProdJoin (by decide) (by decide)⟩
 
 /- Concrete finite indexed metric and connectedness witness on `Fin 3` for the family
-`i ↦ pathGraph (i.1 + 2)` (`P₂`, `P₃`, `P₄`): the indexed strong product is connected and has
-opposite-corner distance `⨆ i, dist = 3`. -/
+`i ↦ pathGraph (i.1 + 2)` (`P₂`, `P₃`, `P₄`): the indexed strong product is connected and
+has opposite-corner distance `⨆ i, dist = 3`. -/
 example :
-    let G : ∀ i : Fin 3, SimpleGraph (Fin (i.1 + 2)) := fun i ↦ pathGraph (i.1 + 2)
+    let G : ∀ i : Fin 3, SimpleGraph (Fin (i.val + 2)) := fun i ↦ pathGraph (i.val + 2)
     (piStrongProd G).Connected ∧
-      (piStrongProd G).dist (fun _ ↦ 0) (fun i ↦ ⟨i.1 + 1, by omega⟩) = 3 := by
+      (piStrongProd G).dist (fun _ ↦ 0) (fun i ↦ ⟨i.val + 1, by omega⟩) = 3 := by
   intro G
   have hconn : ∀ i : Fin 3, (G i).Connected := fun i ↦ connected_pathGraph.mpr (by omega)
   refine ⟨connected_piStrongProd_iff.mpr hconn, ?_⟩
@@ -726,8 +994,50 @@ example :
       rw [h2]
   · calc (3 : ℕ)
         = (G 2).dist 0 ⟨2 + 1, by omega⟩ := h2.symm
-      _ ≤ ⨆ i : Fin 3, (G i).dist 0 ⟨i.1 + 1, by omega⟩ :=
-          le_ciSup (Finite.bddAbove_range (fun i : Fin 3 ↦ (G i).dist 0 ⟨i.1 + 1, by omega⟩)) 2
+      _ ≤ ⨆ i : Fin 3, (G i).dist 0 ⟨i.val + 1, by omega⟩ :=
+          le_ciSup
+            (Finite.bddAbove_range (fun i : Fin 3 ↦ (G i).dist 0 ⟨i.val + 1, by omega⟩)) 2
+
+/- Non-vacuity adjacency, non-adjacency, and diameter witness on `pathGraph 3 ⊠ pathGraph 4`, and
+Chebyshev distance witness on `kingGraph (rectBoard 3 4)`. -/
+example :
+    (pathGraph 3 ⊠ pathGraph 4).Adj ((0 : Fin 3), (0 : Fin 4)) ((1 : Fin 3), (1 : Fin 4)) ∧
+      ¬ (pathGraph 3 ⊠ pathGraph 4).Adj
+          ((0 : Fin 3), (0 : Fin 4)) ((2 : Fin 3), (1 : Fin 4)) ∧
+      (pathGraph 3 ⊠ pathGraph 4).diam = 3 ∧
+      (Combinatorics.Chessboard.kingGraph (Combinatorics.Chessboard.rectBoard 3 4)).dist
+          ⟨(1, 1), by rw [Combinatorics.Chessboard.mem_rectBoard_iff]; omega⟩
+          ⟨(3, 4), by rw [Combinatorics.Chessboard.mem_rectBoard_iff]; omega⟩ = 3 := by
+  refine ⟨by decide, by decide, ?_, ?_⟩
+  · rw [diam_pathGraph_strongProd]
+    decide
+  · rw [dist_kingGraph_rectBoard]
+    decide
+
+/- Sharpness witness for `dist_strongProd_of_reachable`: when the left coordinates are unreachable
+(`⊥` on `Fin 2`), the totalized `dist` in `(⊥ : SimpleGraph (Fin 2)) ⊠ pathGraph 3` is `0`,
+strictly smaller than `max ((⊥ : SimpleGraph (Fin 2)).dist 0 1) ((pathGraph 3).dist 0 2) = 2`. -/
+example :
+    ((⊥ : SimpleGraph (Fin 2)) ⊠ pathGraph 3).dist ((0 : Fin 2), (0 : Fin 3))
+        ((1 : Fin 2), (2 : Fin 3)) = 0 ∧
+      max ((⊥ : SimpleGraph (Fin 2)).dist (0 : Fin 2) (1 : Fin 2))
+          ((pathGraph 3).dist (0 : Fin 3) (2 : Fin 3)) = 2 := by
+  refine ⟨?_, ?_⟩
+  · apply dist_eq_zero_of_not_reachable
+    rw [reachable_strongProd_iff]
+    rintro ⟨⟨w⟩, -⟩
+    cases w with
+    | cons h _ => exact h
+  · simp [dist_bot, pathGraph_three_dist_0_2]
+
+/- Sharpness witness for `ediam_strongProd`: when the right factor is empty (`pathGraph 0`),
+`(pathGraph 3 ⊠ pathGraph 0).ediam = 0 ≠ 2 = max (pathGraph 3).ediam (pathGraph 0).ediam`. -/
+example :
+    (pathGraph 3 ⊠ pathGraph 0).ediam = 0 ∧
+      max (pathGraph 3).ediam (pathGraph 0).ediam = 2 := by
+  refine ⟨ediam_eq_zero_of_subsingleton, ?_⟩
+  rw [ediam_pathGraph_eq, ediam_pathGraph_eq]
+  decide
 
 end ConcreteMetricWitnesses
 

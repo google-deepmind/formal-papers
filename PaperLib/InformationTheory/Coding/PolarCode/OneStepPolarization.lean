@@ -52,6 +52,12 @@ All theorems are proved under standard Lean axioms.
   one-step evolution bounds and geometric potential contraction.
 * `InformationTheory.exists_binarySymmetricChannel_oneStepPolarization_witness`:
   concrete non-trivial witness on the binary symmetric channel with crossover probability $1/4$.
+
+## References
+
+* Jincheng Dai, Jinnan Piao, Kai Niu, *Progressive Rate-Filling: A Framework for Agile
+  Construction of Multilevel Polar-Coded Modulation*, arXiv:2011.10308 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

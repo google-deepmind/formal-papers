@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.NormedSpace.LumerGiles
 public import PaperLib.Analysis.NormedSpace.Smoothness
 public import Mathlib.Analysis.Convex.Star
 public import Mathlib.Analysis.InnerProductSpace.OfNorm
@@ -16,16 +17,18 @@ import Mathlib.Topology.Order.IntermediateValue
 /-!
 # Lumer Semi-Inner Products, Isosceles Inner-Product Characterizations, and Birkhoff Thales Circles
 
-Lumer semi-inner products on real seminormed spaces, sphere-tangent Birkhoff--James orthogonality,
-the James (1945) and Alonso--Martini--Wu (2012) characterizations of real inner product spaces via
-isosceles and Birkhoff--James orthogonality, and Birkhoff Thales circles and star-convex domains.
+Lumer semi-inner products on real seminormed spaces (factored onto `IsSemiInnerProduct ℝ` from
+`PaperLib.Analysis.NormedSpace.LumerGiles`), sphere-tangent Birkhoff--James orthogonality, the James
+(1945) and Alonso--Martini--Wu (2012) characterizations of real inner product spaces via isosceles
+and Birkhoff--James orthogonality, and Birkhoff Thales circles and star-convex domains.
 
 ## Main declarations
 
-* `IsLumerSemiInnerProduct`, `lumerSemiInnerProduct`,
+* `lumerSemiInnerProduct`, `isLumerSemiInnerProduct_def`, `isLumerSemiInnerProduct_iff`,
   `isLumerSemiInnerProduct_lumerSemiInnerProduct`,
   `IsLumerSemiInnerProduct.eq_lumerSemiInnerProduct`,
-  `isBirkhoffOrthogonal_iff_lumerSemiInnerProduct_eq_zero`.
+  `isBirkhoffOrthogonal_iff_lumerSemiInnerProduct_eq_zero` (using `IsLumerSemiInnerProduct` and
+  `isSemiInnerProduct_real_iff` from `PaperLib.Analysis.NormedSpace.LumerGiles`).
 * `isBirkhoffOrthogonal_of_hasDerivAt_sphere`, `isBirkhoffOrthogonal_of_hasDerivAt_norm_eq`.
 * `exists_isIsoscelesOrthogonal_add_smul`,
   `parallelogram_law_of_forall_sphere_isBirkhoffOrthogonal_add_sub`,
@@ -70,61 +73,52 @@ end
 section LumerSemiInnerProduct
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A pairing `s : E → E → ℝ` on a real seminormed space `E` is a **Lumer semi-inner product** if
-it is additive and `ℝ`-homogeneous in its first argument, satisfies `s x x = ‖x‖ ^ 2` and
-`|s x y| ≤ ‖x‖ * ‖y‖`, and is `ℝ`-homogeneous in its second argument. -/
-def IsLumerSemiInnerProduct (s : E → E → ℝ) : Prop :=
-  (∀ x₁ x₂ y : E, s (x₁ + x₂) y = s x₁ y + s x₂ y) ∧
-  (∀ (c : ℝ) (x y : E), s (c • x) y = c * s x y) ∧
-  (∀ x : E, s x x = ‖x‖ ^ 2) ∧ (∀ x y : E, |s x y| ≤ ‖x‖ * ‖y‖) ∧
-  (∀ (c : ℝ) (x y : E), s x (c • y) = c * s x y)
-
 /-- Defining characterization of `IsLumerSemiInnerProduct`. -/
 theorem isLumerSemiInnerProduct_def {s : E → E → ℝ} :
     IsLumerSemiInnerProduct s ↔
       (∀ x₁ x₂ y : E, s (x₁ + x₂) y = s x₁ y + s x₂ y) ∧
       (∀ (c : ℝ) (x y : E), s (c • x) y = c * s x y) ∧
       (∀ x : E, s x x = ‖x‖ ^ 2) ∧ (∀ x y : E, |s x y| ≤ ‖x‖ * ‖y‖) ∧
-      (∀ (c : ℝ) (x y : E), s x (c • y) = c * s x y) := by rfl
+      (∀ (c : ℝ) (x y : E), s x (c • y) = c * s x y) := by
+  rw [← isSemiInnerProduct_real_iff, isSemiInnerProduct_iff]
+  simp only [star_trivial, Real.norm_eq_abs]
+  tauto
 
-@[simp, grind =] theorem isLumerSemiInnerProduct_iff {s : E → E → ℝ} :
+@[grind =] theorem isLumerSemiInnerProduct_iff {s : E → E → ℝ} :
     IsLumerSemiInnerProduct s ↔
       (∀ x₁ x₂ y : E, s (x₁ + x₂) y = s x₁ y + s x₂ y) ∧
       (∀ (c : ℝ) (x y : E), s (c • x) y = c * s x y) ∧
       (∀ x : E, s x x = ‖x‖ ^ 2) ∧ (∀ x y : E, |s x y| ≤ ‖x‖ * ‖y‖) ∧
-      (∀ (c : ℝ) (x y : E), s x (c • y) = c * s x y) := by rfl
+      (∀ (c : ℝ) (x y : E), s x (c • y) = c * s x y) :=
+  isLumerSemiInnerProduct_def
 
 namespace IsLumerSemiInnerProduct
 variable {s : E → E → ℝ}
 theorem add_left (h : IsLumerSemiInnerProduct s) (x₁ x₂ y) : s (x₁ + x₂) y = s x₁ y + s x₂ y :=
-  h.1 x₁ x₂ y
+  IsSemiInnerProduct.add_left h x₁ x₂ y
 
 theorem smul_left (h : IsLumerSemiInnerProduct s) (c : ℝ) (x y) : s (c • x) y = c * s x y :=
-  h.2.1 c x y
+  IsSemiInnerProduct.smul_left h c x y
 
-theorem apply_self (h : IsLumerSemiInnerProduct s) (x) : s x x = ‖x‖ ^ 2 := h.2.2.1 x
+theorem apply_self (h : IsLumerSemiInnerProduct s) (x) : s x x = ‖x‖ ^ 2 :=
+  IsSemiInnerProduct.apply_self h x
 
-theorem abs_le (h : IsLumerSemiInnerProduct s) (x y) : |s x y| ≤ ‖x‖ * ‖y‖ := h.2.2.2.1 x y
+theorem abs_le (h : IsLumerSemiInnerProduct s) (x y) : |s x y| ≤ ‖x‖ * ‖y‖ := by
+  simpa [Real.norm_eq_abs] using IsSemiInnerProduct.norm_le h x y
 
-theorem smul_right (h : IsLumerSemiInnerProduct s) (c : ℝ) (x y) : s x (c • y) = c * s x y :=
-  h.2.2.2.2 c x y
+theorem smul_right (h : IsLumerSemiInnerProduct s) (c : ℝ) (x y) : s x (c • y) = c * s x y := by
+  simpa using IsSemiInnerProduct.smul_right h c x y
 
 /-- Vanishing of a Lumer semi-inner product `s y x = 0` implies `IsBirkhoffOrthogonal ℝ x y`. -/
 theorem isBirkhoffOrthogonal (hs : IsLumerSemiInnerProduct s) {x y : E} (h : s y x = 0) :
-    IsBirkhoffOrthogonal ℝ x y := by
-  rcases eq_or_ne ‖x‖ 0 with hx | hx
-  · exact isBirkhoffOrthogonal_of_norm_eq_zero hx y
-  · refine isBirkhoffOrthogonal_def.mpr fun c ↦
-      le_of_mul_le_mul_right ?_ (lt_of_le_of_ne (norm_nonneg x) (Ne.symm hx))
-    calc ‖x‖ * ‖x‖ = s x x := by rw [hs.apply_self, sq]
-      _ = s (x + c • y) x := by rw [hs.add_left, hs.smul_left, h, mul_zero, add_zero]
-      _ ≤ |s (x + c • y) x| := le_abs_self _
-      _ ≤ ‖x + c • y‖ * ‖x‖ := hs.abs_le _ _
+    IsBirkhoffOrthogonal ℝ x y :=
+  IsSemiInnerProduct.isBirkhoffOrthogonal hs h
 end IsLumerSemiInnerProduct
 
 /-- The **canonical Lumer semi-inner product** on a smooth real seminormed space `E`, defined by
-`lumerSemiInnerProduct x y = dualityMap ℝ y x`. -/
-noncomputable def lumerSemiInnerProduct [IsSmoothNorm E] (x y : E) : ℝ := dualityMap ℝ y x
+`lumerSemiInnerProduct x y = dualityMap ℝ y x` (factored onto `smoothSemiInnerProduct ℝ`). -/
+noncomputable abbrev lumerSemiInnerProduct [IsSmoothNorm E] (x y : E) : ℝ :=
+  smoothSemiInnerProduct ℝ x y
 
 theorem lumerSemiInnerProduct_def [IsSmoothNorm E] (x y : E) :
     lumerSemiInnerProduct x y = dualityMap ℝ y x := by rfl
@@ -132,71 +126,60 @@ theorem lumerSemiInnerProduct_def [IsSmoothNorm E] (x y : E) :
 section SmoothLumerAPI
 variable [IsSmoothNorm E]
 
-@[simp, grind =] theorem lumerSemiInnerProduct_self (x : E) :
-    lumerSemiInnerProduct x x = ‖x‖ ^ 2 := by simp [lumerSemiInnerProduct_def]
+@[grind =] theorem lumerSemiInnerProduct_self (x : E) :
+    lumerSemiInnerProduct x x = ‖x‖ ^ 2 :=
+  isSemiInnerProduct_smoothSemiInnerProduct.apply_self x
 
-@[simp, grind =] theorem lumerSemiInnerProduct_zero_left (y : E) :
-    lumerSemiInnerProduct (0 : E) y = 0 := by simp [lumerSemiInnerProduct_def]
+@[grind =] theorem lumerSemiInnerProduct_zero_left (y : E) :
+    lumerSemiInnerProduct (0 : E) y = 0 :=
+  isSemiInnerProduct_smoothSemiInnerProduct.zero_left y
 
-@[simp, grind =] theorem lumerSemiInnerProduct_zero_right (x : E) :
-    lumerSemiInnerProduct x (0 : E) = 0 := by simp [lumerSemiInnerProduct_def]
+@[grind =] theorem lumerSemiInnerProduct_zero_right (x : E) :
+    lumerSemiInnerProduct x (0 : E) = 0 :=
+  isSemiInnerProduct_smoothSemiInnerProduct.zero_right x
 
-@[simp, grind =] theorem lumerSemiInnerProduct_add_left (x₁ x₂ y : E) :
+@[grind =] theorem lumerSemiInnerProduct_add_left (x₁ x₂ y : E) :
     lumerSemiInnerProduct (x₁ + x₂) y = lumerSemiInnerProduct x₁ y + lumerSemiInnerProduct x₂ y :=
-  by simp [lumerSemiInnerProduct_def]
+  isSemiInnerProduct_smoothSemiInnerProduct.add_left x₁ x₂ y
 
-@[simp, grind =] theorem lumerSemiInnerProduct_sub_left (x₁ x₂ y : E) :
+@[grind =] theorem lumerSemiInnerProduct_sub_left (x₁ x₂ y : E) :
     lumerSemiInnerProduct (x₁ - x₂) y = lumerSemiInnerProduct x₁ y - lumerSemiInnerProduct x₂ y :=
-  by simp [lumerSemiInnerProduct_def]
+  isSemiInnerProduct_smoothSemiInnerProduct.sub_left x₁ x₂ y
 
-@[simp, grind =] theorem lumerSemiInnerProduct_neg_left (x y : E) :
-    lumerSemiInnerProduct (-x) y = -lumerSemiInnerProduct x y := by simp [lumerSemiInnerProduct_def]
+@[grind =] theorem lumerSemiInnerProduct_neg_left (x y : E) :
+    lumerSemiInnerProduct (-x) y = -lumerSemiInnerProduct x y :=
+  isSemiInnerProduct_smoothSemiInnerProduct.neg_left x y
 
-@[simp, grind =] theorem lumerSemiInnerProduct_smul_left (c : ℝ) (x y : E) :
-    lumerSemiInnerProduct (c • x) y = c * lumerSemiInnerProduct x y := by
-  simp [lumerSemiInnerProduct_def]
+@[grind =] theorem lumerSemiInnerProduct_smul_left (c : ℝ) (x y : E) :
+    lumerSemiInnerProduct (c • x) y = c * lumerSemiInnerProduct x y :=
+  isSemiInnerProduct_smoothSemiInnerProduct.smul_left c x y
 
-@[simp, grind =] theorem lumerSemiInnerProduct_smul_right (c : ℝ) (x y : E) :
+@[grind =] theorem lumerSemiInnerProduct_smul_right (c : ℝ) (x y : E) :
     lumerSemiInnerProduct x (c • y) = c * lumerSemiInnerProduct x y := by
-  simp [lumerSemiInnerProduct_def]
+  have h := (isSemiInnerProduct_smoothSemiInnerProduct (𝕜 := ℝ) (E := E)).smul_right c x y
+  simpa only [star_trivial] using h
 
 /-- Cauchy--Schwarz inequality for `lumerSemiInnerProduct`. -/
 theorem abs_lumerSemiInnerProduct_le (x y : E) : |lumerSemiInnerProduct x y| ≤ ‖x‖ * ‖y‖ := by
-  rw [lumerSemiInnerProduct_def, ← Real.norm_eq_abs]
-  exact ((dualityMap ℝ y).le_opNorm x).trans_eq (by rw [norm_dualityMap, mul_comm])
+  have h := (isSemiInnerProduct_smoothSemiInnerProduct (𝕜 := ℝ) (E := E)).norm_le x y
+  simpa only [Real.norm_eq_abs] using h
 
 /-- On a smooth real seminormed space, `lumerSemiInnerProduct` is a Lumer semi-inner product. -/
 theorem isLumerSemiInnerProduct_lumerSemiInnerProduct :
     IsLumerSemiInnerProduct (lumerSemiInnerProduct (E := E)) :=
-  ⟨lumerSemiInnerProduct_add_left, lumerSemiInnerProduct_smul_left,
-    lumerSemiInnerProduct_self, abs_lumerSemiInnerProduct_le, lumerSemiInnerProduct_smul_right⟩
+  isSemiInnerProduct_smoothSemiInnerProduct
 
 /-- **Uniqueness of Lumer semi-inner products on smooth spaces**: every Lumer semi-inner product
 on a smooth real seminormed space coincides with `lumerSemiInnerProduct`. -/
 theorem IsLumerSemiInnerProduct.eq_lumerSemiInnerProduct {s : E → E → ℝ}
-    (hs : IsLumerSemiInnerProduct s) (x y : E) : s x y = lumerSemiInnerProduct x y := by
-  let f₀ : E →ₗ[ℝ] ℝ :=
-    { toFun := fun z ↦ s z y, map_add' := fun z₁ z₂ ↦ hs.add_left z₁ z₂ y
-      map_smul' := fun c z ↦ by simp [hs.smul_left] }
-  let f : StrongDual ℝ E := f₀.mkContinuous ‖y‖ fun z ↦ by
-    change |s z y| ≤ ‖y‖ * ‖z‖; rw [mul_comm]; exact hs.abs_le z y
-  have hf_mem : f ∈ TauCeti.dualitySet ℝ y := by
-    rw [TauCeti.mem_dualitySet_iff]
-    refine ⟨hs.apply_self y, le_antisymm (f₀.mkContinuous_norm_le (norm_nonneg y) _) ?_⟩
-    rcases eq_or_ne ‖y‖ 0 with hy | hy
-    · rw [hy]; exact norm_nonneg f
-    · exact le_of_mul_le_mul_right (calc ‖y‖ * ‖y‖ = f y := by rw [← sq, ← hs.apply_self y]; rfl
-        _ ≤ ‖f y‖ := le_abs_self _
-        _ ≤ ‖f‖ * ‖y‖ := f.le_opNorm y) (lt_of_le_of_ne (norm_nonneg y) (Ne.symm hy))
-  rw [lumerSemiInnerProduct_def, ← eq_dualityMap_of_mem_dualitySet hf_mem]; rfl
+    (hs : IsLumerSemiInnerProduct s) (x y : E) : s x y = lumerSemiInnerProduct x y :=
+  hs.eq_smoothSemiInnerProduct x y
 
 /-- On a smooth real seminormed space, `IsBirkhoffOrthogonal ℝ x y` holds if and only if
 `lumerSemiInnerProduct y x = 0`. -/
 theorem isBirkhoffOrthogonal_iff_lumerSemiInnerProduct_eq_zero {x y : E} :
-    IsBirkhoffOrthogonal ℝ x y ↔ lumerSemiInnerProduct y x = 0 := by
-  rw [isBirkhoffOrthogonal_iff_exists_dualitySet, lumerSemiInnerProduct_def]
-  exact ⟨fun ⟨f, hf, hfy⟩ ↦ eq_dualityMap_of_mem_dualitySet hf ▸ hfy,
-    fun h ↦ ⟨dualityMap ℝ x, dualityMap_mem_dualitySet ℝ x, h⟩⟩
+    IsBirkhoffOrthogonal ℝ x y ↔ lumerSemiInnerProduct y x = 0 :=
+  isBirkhoffOrthogonal_iff_smoothSemiInnerProduct_eq_zero
 end SmoothLumerAPI
 end LumerSemiInnerProduct
 
@@ -204,12 +187,11 @@ section InnerProductLumer
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- On a real inner product space, the inner product is a Lumer semi-inner product. -/
-theorem isLumerSemiInnerProduct_inner : IsLumerSemiInnerProduct (inner ℝ : E → E → ℝ) :=
-  ⟨inner_add_left, fun c x y ↦ real_inner_smul_left x y c, real_inner_self_eq_norm_sq,
-    abs_real_inner_le_norm, fun c x y ↦ real_inner_smul_right x y c⟩
+theorem isLumerSemiInnerProduct_inner : IsLumerSemiInnerProduct (inner ℝ : E → E → ℝ) := by
+  simpa only [real_inner_comm] using (isSemiInnerProduct_inner (𝕜 := ℝ) (E := E))
 
 /-- On a real inner product space, `lumerSemiInnerProduct` coincides with the inner product. -/
-@[simp, grind =] theorem lumerSemiInnerProduct_eq_inner (x y : E) :
+@[grind =] theorem lumerSemiInnerProduct_eq_inner (x y : E) :
     lumerSemiInnerProduct x y = ⟪x, y⟫_ℝ :=
   (isLumerSemiInnerProduct_inner.eq_lumerSemiInnerProduct x y).symm
 end InnerProductLumer
@@ -594,11 +576,32 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   InnerProductSpace.ofNorm ℝ fun x y ↦ by
     simpa [sq] using parallelogram_law_of_forall_sphere_isBirkhoffOrthogonal_add_sub h x y
 
+/-- Polarization identity for `innerProductSpaceOfBirkhoffAddSub`. -/
+theorem innerProductSpaceOfBirkhoffAddSub_eq_inner
+    (h : ∀ u ∈ Metric.sphere (0 : E) 1, ∀ v ∈ Metric.sphere (0 : E) 1,
+      IsBirkhoffOrthogonal ℝ (u + v) (u - v)) (x y : E) :
+    @Inner.inner ℝ E (innerProductSpaceOfBirkhoffAddSub h).toInner x y =
+      (‖x + y‖ ^ 2 - ‖x - y‖ ^ 2) / 4 := by
+  let inst : InnerProductSpace ℝ E := innerProductSpaceOfBirkhoffAddSub h
+  have h1 := @norm_add_sq_real E _ inst x y
+  have h2 := @norm_sub_sq_real E _ inst x y
+  linarith
+
 /-- Construct a real `InnerProductSpace ℝ E` from `IsIsoscelesOrthogonal → IsBirkhoffOrthogonal`. -/
 @[instance_reducible] noncomputable def innerProductSpaceOfIsoscelesImpBirkhoff
     (h : ∀ x y : E, IsIsoscelesOrthogonal x y → IsBirkhoffOrthogonal ℝ x y) :
     InnerProductSpace ℝ E :=
   innerProductSpaceOfBirkhoffAddSub (forall_isIsosceles_imp_birkhoff_iff_sphere_add_sub.mp h)
+
+/-- Polarization identity for `innerProductSpaceOfIsoscelesImpBirkhoff`. -/
+theorem innerProductSpaceOfIsoscelesImpBirkhoff_eq_inner
+    (h : ∀ x y : E, IsIsoscelesOrthogonal x y → IsBirkhoffOrthogonal ℝ x y) (x y : E) :
+    @Inner.inner ℝ E (innerProductSpaceOfIsoscelesImpBirkhoff h).toInner x y =
+      (‖x + y‖ ^ 2 - ‖x - y‖ ^ 2) / 4 := by
+  let inst : InnerProductSpace ℝ E := innerProductSpaceOfIsoscelesImpBirkhoff h
+  have h1 := @norm_add_sq_real E _ inst x y
+  have h2 := @norm_sub_sq_real E _ inst x y
+  linarith
 
 /-- Construct a real `InnerProductSpace ℝ E` from `IsBirkhoffOrthogonal → IsIsoscelesOrthogonal`. -/
 @[instance_reducible] noncomputable def innerProductSpaceOfBirkhoffImpIsosceles
@@ -607,6 +610,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   InnerProductSpace.ofNorm ℝ fun x y ↦ by
     simpa [sq] using parallelogram_law_of_roberts
       (forall_isIsosceles_imp_roberts_of_birkhoff_imp_isosceles h) x y
+
+/-- Polarization identity for `innerProductSpaceOfBirkhoffImpIsosceles`. -/
+theorem innerProductSpaceOfBirkhoffImpIsosceles_eq_inner
+    (h : ∀ x y : E, IsBirkhoffOrthogonal ℝ x y → IsIsoscelesOrthogonal x y) (x y : E) :
+    @Inner.inner ℝ E (innerProductSpaceOfBirkhoffImpIsosceles h).toInner x y =
+      (‖x + y‖ ^ 2 - ‖x - y‖ ^ 2) / 4 := by
+  let inst : InnerProductSpace ℝ E := innerProductSpaceOfBirkhoffImpIsosceles h
+  have h1 := @norm_add_sq_real E _ inst x y
+  have h2 := @norm_sub_sq_real E _ inst x y
+  linarith
 end NormedJames
 
 /-- **James (1945) and Alonso--Martini--Wu (2012) TFAE characterization of real inner product

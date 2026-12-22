@@ -20,6 +20,11 @@ $K_\infty R = -\mathcal{H}(R')$ acting on $2\pi$-periodic $C^2$-conormal remaind
   $K_\infty R(u) = o(|u|^{\alpha - 1})$ as $u \to 0$ ($u \ne 0$) for $\alpha \in (0, 1)$.
 * `PaperLib.MeasureTheory.exists_hasPeriodicDtN_and_isLittleO_log_of_hasConormalOrder_one`:
   $K_\infty R(u) = o(\log |u|)$ as $u \to 0$ ($u \ne 0$) for $\alpha = 1$.
+
+## References
+
+* Spencer Locke, Dmitry E. Pelinovsky, *Peaked Stokes waves as solutions of Babenko's equation*,
+  arXiv:2410.20452 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

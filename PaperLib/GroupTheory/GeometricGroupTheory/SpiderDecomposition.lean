@@ -35,6 +35,11 @@ classify almost isomorphisms between spider unfolding trees in
 ## Source notes
 
 None.
+
+## References
+
+* Roman Gorazd, *Cocompact unfolding trees*, arXiv:2507.07503 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -76,10 +81,11 @@ theorem almostIsomorphic_unfoldingComplRoot' {V : Type u} [Quiver.{v} V]
       (ComplSubquiver (({unfoldingRoot R} : Finset (UnfoldingVertex R)) : Set (UnfoldingVertex R)))
       (ComplSubquiver ((∅ : Finset W) : Set W)) :=
     { objEquiv :=
-        { toFun := fun p ↦ (complEmptyEquiv' W).objEquiv.symm (e.objEquiv ⟨p.1, hmem_s.mp p.2⟩)
+        { toFun := fun p ↦
+            (complEmptyEquiv' W).objEquiv.symm (e.objEquiv ⟨p.val, hmem_s.mp p.property⟩)
           invFun := fun q ↦
             let x := e.objEquiv.symm ((complEmptyEquiv' W).objEquiv q)
-            ⟨x.1, hmem_s.mpr x.2⟩
+            ⟨x.val, hmem_s.mpr x.property⟩
           left_inv := fun p ↦ Subtype.ext <| by
             dsimp
             rw [(complEmptyEquiv' W).objEquiv.apply_symm_apply, e.objEquiv.symm_apply_apply]
@@ -87,7 +93,7 @@ theorem almostIsomorphic_unfoldingComplRoot' {V : Type u} [Quiver.{v} V]
             dsimp
             rw [e.objEquiv.apply_symm_apply, (complEmptyEquiv' W).objEquiv.symm_apply_apply] }
       homEquiv := fun {p₁ p₂} ↦
-        e.homEquiv (a := ⟨p₁.1, hmem_s.mp p₁.2⟩) (b := ⟨p₂.1, hmem_s.mp p₂.2⟩) }
+        e.homEquiv (a := ⟨p₁.val, hmem_s.mp p₁.property⟩) (b := ⟨p₂.val, hmem_s.mp p₂.property⟩) }
   exact ⟨{unfoldingRoot R}, ∅, hpc, isPrefixClosed_empty, ⟨eCompl⟩⟩
 
 private lemma isPrefixClosed_notMem_of_path {T : Type u} [Quiver.{v} T]
@@ -156,15 +162,15 @@ private def unfoldingPathOfBasePath {V : Type u} [Quiver.{v} V] {R : V}
 private def unfoldingComplEquivCone {V : Type u} [Quiver.{v} V] {R : V}
     {K : Finset (UnfoldingVertex R)} (hK : IsPrefixClosed K)
     (p : ComplSubquiver (K : Set (UnfoldingVertex R)))
-    (q₀ : UnfoldingVertex p.1.target) :
+    (q₀ : UnfoldingVertex p.val.target) :
     ComplSubquiver (K : Set (UnfoldingVertex R)) :=
-  ⟨unfoldingAppend p.1 q₀,
-    isPrefixClosed_notMem_of_path hK (unfoldingPathOfBasePath p.1 q₀.path) p.2⟩
+  ⟨unfoldingAppend p.val q₀,
+    isPrefixClosed_notMem_of_path hK (unfoldingPathOfBasePath p.val q₀.path) p.property⟩
 
 private def complPathOfBasePath {V : Type u} [Quiver.{v} V] {R : V}
     {K : Finset (UnfoldingVertex R)} (hK : IsPrefixClosed K)
     (p : ComplSubquiver (K : Set (UnfoldingVertex R))) :
-    ∀ {zt : V} (q₀ : Path p.1.target zt),
+    ∀ {zt : V} (q₀ : Path p.val.target zt),
       Path p (unfoldingComplEquivCone hK p ⟨zt, q₀⟩)
   | _, .nil => .nil
   | _, .cons π₀ e =>
@@ -175,13 +181,13 @@ private lemma exists_reachable_complSubquiver_iff {V : Type u} [Quiver.{v} V] {R
     {K : Finset (UnfoldingVertex R)} (hK : IsPrefixClosed K)
     (p : ComplSubquiver (K : Set (UnfoldingVertex R))) (x : UnfoldingVertex R) :
     (∃ hx : x ∉ (K : Set (UnfoldingVertex R)), Nonempty (Path p ⟨x, hx⟩)) ↔
-      ∃ q₀ : UnfoldingVertex p.1.target, unfoldingAppend p.1 q₀ = x := by
+      ∃ q₀ : UnfoldingVertex p.val.target, unfoldingAppend p.val q₀ = x := by
   constructor
   · rintro ⟨hx, ⟨π⟩⟩
     obtain ⟨q₀, hq₀⟩ := pathOfUnfoldingPath ((ComplSubquiver.incl _).mapPath π)
     exact ⟨⟨x.target, q₀⟩, UnfoldingVertex.ext rfl (heq_of_eq hq₀.symm)⟩
   · rintro ⟨⟨zt, q₀⟩, rfl⟩
-    exact ⟨isPrefixClosed_notMem_of_path hK (unfoldingPathOfBasePath p.1 q₀) p.2,
+    exact ⟨isPrefixClosed_notMem_of_path hK (unfoldingPathOfBasePath p.val q₀) p.property,
       ⟨complPathOfBasePath hK p q₀⟩⟩
 
 private abbrev ReachCone {T : Type u} [Quiver.{v} T] (p : T) : Type u :=
@@ -189,33 +195,33 @@ private abbrev ReachCone {T : Type u} [Quiver.{v} T] (p : T) : Type u :=
 
 private instance instQuiverReachCone {T : Type u} [Quiver.{v} T] (p : T) :
     Quiver.{v} (ReachCone p) where
-  Hom a b := a.1 ⟶ b.1
+  Hom a b := a.val ⟶ b.val
 
 private noncomputable def mkReachConeEquiv {V : Type u} [Quiver.{v} V] {R : V}
     {K : Finset (UnfoldingVertex R)}
     (hK : IsPrefixClosed K) (p₀ : ComplSubquiver (K : Set (UnfoldingVertex R))) :
-    RootedEquiv (UnfoldingVertex p₀.1.target) (unfoldingRoot p₀.1.target)
+    RootedEquiv (UnfoldingVertex p₀.val.target) (unfoldingRoot p₀.val.target)
       (ReachCone p₀) ⟨p₀, ⟨.nil⟩⟩ :=
-  let toF (q : UnfoldingVertex p₀.1.target) : ReachCone p₀ :=
+  let toF (q : UnfoldingVertex p₀.val.target) : ReachCone p₀ :=
     ⟨unfoldingComplEquivCone hK p₀ q,
-      ((exists_reachable_complSubquiver_iff hK p₀ (unfoldingAppend p₀.1 q)).mpr ⟨q, rfl⟩).2⟩
+      ((exists_reachable_complSubquiver_iff hK p₀ (unfoldingAppend p₀.val q)).mpr ⟨q, rfl⟩).2⟩
   have hbij : Function.Bijective toF :=
-    ⟨fun q₁ q₂ h ↦ unfoldingAppend_inj p₀.1 (congrArg (fun x ↦ x.1.1) h),
+    ⟨fun q₁ q₂ h ↦ unfoldingAppend_inj p₀.val (congrArg (fun x ↦ x.val.val) h),
       fun ⟨z, hz⟩ ↦
-        let ⟨q, hq⟩ := (exists_reachable_complSubquiver_iff hK p₀ z.1).mp ⟨z.2, hz⟩
+        let ⟨q, hq⟩ := (exists_reachable_complSubquiver_iff hK p₀ z.val).mp ⟨z.property, hz⟩
         ⟨q, Subtype.ext (Subtype.ext hq)⟩⟩
   let eqObj := _root_.Equiv.ofBijective toF hbij
   { objEquiv := eqObj
     homEquiv := fun {q₁ q₂} ↦
       ⟨fun f ↦ ULift.up ⟨f.down.arrow, by
-          change p₀.1.path.comp q₂.path = (p₀.1.path.comp q₁.path).cons f.down.arrow
+          change p₀.val.path.comp q₂.path = (p₀.val.path.comp q₁.path).cons f.down.arrow
           rw [f.down.eq_cons, Path.comp_cons]⟩,
         fun g ↦
           let arr : q₁.target ⟶ q₂.target := g.down.arrow
-          have hcons : p₀.1.path.comp q₂.path = (p₀.1.path.comp q₁.path).cons arr :=
+          have hcons : p₀.val.path.comp q₂.path = (p₀.val.path.comp q₁.path).cons arr :=
             g.down.eq_cons
           have hq : q₂.path = q₁.path.cons arr :=
-            Path.comp_injective_right p₀.1.path (by rw [Path.comp_cons]; exact hcons)
+            Path.comp_injective_right p₀.val.path (by rw [Path.comp_cons]; exact hcons)
           ULift.up ⟨arr, hq⟩,
         fun _ ↦ by apply _root_.ULift.ext; apply UnfoldingHom.ext; rfl,
         fun _ ↦ by apply _root_.ULift.ext; apply UnfoldingHom.ext; rfl⟩
@@ -230,19 +236,19 @@ theorem path_of_complSubquiver_equiv_reach {V₁ : Type u₁} {V₂ : Type u₂}
     (φ : Quiver.Equiv (ComplSubquiver (K₁ : Set (UnfoldingVertex R₁)))
       (ComplSubquiver (K₂ : Set (UnfoldingVertex R₂))))
     (p : ComplSubquiver (K₁ : Set (UnfoldingVertex R₁))) :
-    Nonempty (RootedEquiv (UnfoldingVertex p.1.target) (unfoldingRoot p.1.target)
-      (UnfoldingVertex (φ.objEquiv p).1.target) (unfoldingRoot (φ.objEquiv p).1.target)) := by
+    Nonempty (RootedEquiv (UnfoldingVertex p.val.target) (unfoldingRoot p.val.target)
+      (UnfoldingVertex (φ.objEquiv p).val.target) (unfoldingRoot (φ.objEquiv p).val.target)) := by
   classical
   let mid : RootedEquiv (ReachCone p) ⟨p, ⟨.nil⟩⟩
       (ReachCone (φ.objEquiv p)) ⟨φ.objEquiv p, ⟨.nil⟩⟩ :=
     { objEquiv :=
-        { toFun := fun z ↦ ⟨φ.objEquiv z.1, ⟨φ.toPrefunctor.mapPath z.2.some⟩⟩
+        { toFun := fun z ↦ ⟨φ.objEquiv z.val, ⟨φ.toPrefunctor.mapPath z.property.some⟩⟩
           invFun := fun w ↦
-            ⟨φ.objEquiv.symm w.1,
+            ⟨φ.objEquiv.symm w.val,
               ⟨Path.cast (φ.objEquiv.symm_apply_apply p) rfl
-                (φ.symm.toPrefunctor.mapPath w.2.some)⟩⟩
-          left_inv := fun z ↦ Subtype.ext (φ.objEquiv.symm_apply_apply z.1)
-          right_inv := fun w ↦ Subtype.ext (φ.objEquiv.apply_symm_apply w.1) }
+                (φ.symm.toPrefunctor.mapPath w.property.some)⟩⟩
+          left_inv := fun z ↦ Subtype.ext (φ.objEquiv.symm_apply_apply z.val)
+          right_inv := fun w ↦ Subtype.ext (φ.objEquiv.apply_symm_apply w.val) }
       homEquiv := fun {_ _} ↦ φ.homEquiv
       map_root := rfl }
   exact ⟨((mkReachConeEquiv hK₁ p).trans mid).trans (mkReachConeEquiv hK₂ (φ.objEquiv p)).symm⟩
@@ -535,13 +541,14 @@ private lemma rooted_multiSpider_of_hasNoSinks {n : ℕ}
     {G : Fin n → Type u} [∀ i, Quiver.{v} (G i)]
     {m : Fin n → ℕ} (ρ : ∀ i : Fin n, Fin (m i) → G i)
     (hreach : ∀ (i : Fin n) (x : G i), ∃ j : Fin (m i), Nonempty (Path (ρ i j) x)) :
-    IsRootedGraph (MultiSpiderGraph G ρ) .root
-  | .root => ⟨.nil⟩
-  | .comp i x =>
-    let ⟨j, ⟨π⟩⟩ := hreach i x
-    let e₀ : (MultiSpiderGraph.root : MultiSpiderGraph G ρ) ⟶ .comp i (ρ i j) :=
-      ULift.up ⟨j, rfl⟩
-    ⟨e₀.toPath.comp (multiSpiderCompPath ρ i π)⟩
+    RootedConnected (MultiSpiderGraph.root : MultiSpiderGraph G ρ) :=
+  ⟨fun
+    | .root => ⟨.nil⟩
+    | .comp i x =>
+      let ⟨j, ⟨π⟩⟩ := hreach i x
+      let e₀ : (MultiSpiderGraph.root : MultiSpiderGraph G ρ) ⟶ .comp i (ρ i j) :=
+        ULift.up ⟨j, rfl⟩
+      ⟨e₀.toPath.comp (multiSpiderCompPath ρ i π)⟩⟩
 
 private def splitPathAt {V : Type u} [Quiver.{v} V] {a : V} (N : ℕ) :
     ∀ {b : V} (p : Path a b), N ≤ p.length →
@@ -585,9 +592,9 @@ private def path_take_eq_of_comp {V : Type u} [Quiver.{v} V] {a c : V} :
 private lemma unfoldingCompl_len_ge {H : Type u} [Quiver.{v} H] {S : H}
     {N : ℕ} {K : Finset (UnfoldingVertex S)}
     (hK : ∀ p : UnfoldingVertex S, p ∈ K ↔ p.path.length < N)
-    (p : ComplSubquiver (K : Set (UnfoldingVertex S))) : N ≤ p.1.path.length := by
+    (p : ComplSubquiver (K : Set (UnfoldingVertex S))) : N ≤ p.val.path.length := by
   by_contra hlt
-  apply p.2
+  apply p.property
   rw [Finset.mem_coe, hK]
   exact Nat.lt_of_not_le hlt
 
@@ -596,18 +603,19 @@ private def splitCompl {H : Type u} [Quiver.{v} H] {S : H}
     (hK : ∀ p : UnfoldingVertex S, p ∈ K ↔ p.path.length < N)
     (hFr : ∀ p : UnfoldingVertex S, p ∈ Fr ↔ p.path.length = N)
     (p : ComplSubquiver (K : Set (UnfoldingVertex S))) :
-    Σ' (q : Fr) (r : Path q.1.target p.1.target), p.1.path = q.1.path.comp r :=
-  let s := splitPathAt N p.1.path (unfoldingCompl_len_ge hK p)
+    Σ' (q : Fr) (r : Path q.val.target p.val.target), p.val.path = q.val.path.comp r :=
+  let s := splitPathAt N p.val.path (unfoldingCompl_len_ge hK p)
   ⟨⟨⟨s.1, s.2.1⟩, (hFr ⟨s.1, s.2.1⟩).mpr s.2.2.2.2⟩, s.2.2.1, s.2.2.2.1⟩
 
 private def splitCompl_uniq {H : Type u} [Quiver.{v} H] {S : H}
     {N : ℕ} {Fr : Finset (UnfoldingVertex S)}
     (hFr : ∀ p : UnfoldingVertex S, p ∈ Fr ↔ p.path.length = N)
-    {t : H} {a₁ a₂ : Fr} {r₁ : Path a₁.1.target t} {r₂ : Path a₂.1.target t}
-    (heq : a₁.1.path.comp r₁ = a₂.1.path.comp r₂) :
-    Σ' h : a₁ = a₂, (h ▸ (⟨t, r₁⟩ : UnfoldingVertex a₁.1.target)) = ⟨t, r₂⟩ := by
+    {t : H} {a₁ a₂ : Fr} {r₁ : Path a₁.val.target t} {r₂ : Path a₂.val.target t}
+    (heq : a₁.val.path.comp r₁ = a₂.val.path.comp r₂) :
+    Σ' h : a₁ = a₂, (h ▸ (⟨t, r₁⟩ : UnfoldingVertex a₁.val.target)) = ⟨t, r₂⟩ := by
   obtain ⟨ht, hp⟩ :=
-    path_take_eq_of_comp heq (((hFr a₁.1).mp a₁.2).trans ((hFr a₂.1).mp a₂.2).symm)
+    path_take_eq_of_comp heq
+      (((hFr a₁.val).mp a₁.property).trans ((hFr a₂.val).mp a₂.property).symm)
   rcases a₁ with ⟨⟨t₁, p₁⟩, ha₁⟩; rcases a₂ with ⟨⟨t₂, p₂⟩, ha₂⟩
   dsimp at ht hp; subst ht
   have hp' : p₁ = p₂ := by simpa using hp
@@ -622,25 +630,25 @@ private def unfoldingComplLtFwdHom {H : Type u} [Quiver.{v} H] (S : H)
     (Fr : Finset (UnfoldingVertex S))
     (hFr : ∀ p : UnfoldingVertex S, p ∈ Fr ↔ p.path.length = N)
     {p₁ p₂ : ComplSubquiver (K : Set (UnfoldingVertex S))} (e : p₁ ⟶ p₂) :
-    (⟨(splitCompl N hK hFr p₁).1, ⟨p₁.1.target, (splitCompl N hK hFr p₁).2.1⟩⟩ :
-      UnfoldingForest (fun p : Fr ↦ p.1.target)) ⟶
-      ⟨(splitCompl N hK hFr p₂).1, ⟨p₂.1.target, (splitCompl N hK hFr p₂).2.1⟩⟩ := by
-  have heq_p : (splitCompl N hK hFr p₁).1.1.path.comp
+    (⟨(splitCompl N hK hFr p₁).1, ⟨p₁.val.target, (splitCompl N hK hFr p₁).2.1⟩⟩ :
+      UnfoldingForest (fun p : Fr ↦ p.val.target)) ⟶
+      ⟨(splitCompl N hK hFr p₂).1, ⟨p₂.val.target, (splitCompl N hK hFr p₂).2.1⟩⟩ := by
+  have heq_p : (splitCompl N hK hFr p₁).1.val.path.comp
         ((splitCompl N hK hFr p₁).2.1.cons e.down.arrow) =
-      (splitCompl N hK hFr p₂).1.1.path.comp (splitCompl N hK hFr p₂).2.1 := by
+      (splitCompl N hK hFr p₂).1.val.path.comp (splitCompl N hK hFr p₂).2.1 := by
     rw [Path.comp_cons, ← (splitCompl N hK hFr p₁).2.2, ← e.down.eq_cons,
       ← (splitCompl N hK hFr p₂).2.2]
   obtain ⟨hidx, hr⟩ := splitCompl_uniq hFr heq_p
   refine ⟨hidx, ?_⟩
   have haux : ∀ {q₁ q₂ : Fr} (hq : q₁ = q₂)
-      (r₁ : Path q₁.1.target p₁.1.target) (r₂ : Path q₂.1.target p₂.1.target),
-      (hq ▸ (⟨p₂.1.target, r₁.cons e.down.arrow⟩ : UnfoldingVertex q₁.1.target)) =
-        (⟨p₂.1.target, r₂⟩ : UnfoldingVertex q₂.1.target) →
-      @Quiver.Hom (UnfoldingVertex q₂.1.target) _
-        (hq ▸ (⟨p₁.1.target, r₁⟩ : UnfoldingVertex q₁.1.target)) ⟨p₂.1.target, r₂⟩ := by
+      (r₁ : Path q₁.val.target p₁.val.target) (r₂ : Path q₂.val.target p₂.val.target),
+      (hq ▸ (⟨p₂.val.target, r₁.cons e.down.arrow⟩ : UnfoldingVertex q₁.val.target)) =
+        (⟨p₂.val.target, r₂⟩ : UnfoldingVertex q₂.val.target) →
+      @Quiver.Hom (UnfoldingVertex q₂.val.target) _
+        (hq ▸ (⟨p₁.val.target, r₁⟩ : UnfoldingVertex q₁.val.target)) ⟨p₂.val.target, r₂⟩ := by
     intro q₁ q₂ hq r₁ r₂ hr'
     subst hq; dsimp at hr'
-    have hp : (r₁.cons e.down.arrow : Path q₁.1.target p₂.1.target) = r₂ :=
+    have hp : (r₁.cons e.down.arrow : Path q₁.val.target p₂.val.target) = r₂ :=
       eq_of_heq ((UnfoldingVertex.mk.injEq _ _ _ _).mp hr').2
     exact ULift.up ⟨e.down.arrow, hp.symm⟩
   exact haux hidx (splitCompl N hK hFr p₁).2.1 (splitCompl N hK hFr p₂).2.1 hr
@@ -651,14 +659,14 @@ private def unfoldingComplLtBwdHom {H : Type u} [Quiver.{v} H] (S : H)
     (Fr : Finset (UnfoldingVertex S))
     (hFr : ∀ p : UnfoldingVertex S, p ∈ Fr ↔ p.path.length = N)
     {p₁ p₂ : ComplSubquiver (K : Set (UnfoldingVertex S))}
-    (g : (⟨(splitCompl N hK hFr p₁).1, ⟨p₁.1.target, (splitCompl N hK hFr p₁).2.1⟩⟩ :
-      UnfoldingForest (fun p : Fr ↦ p.1.target)) ⟶
-      ⟨(splitCompl N hK hFr p₂).1, ⟨p₂.1.target, (splitCompl N hK hFr p₂).2.1⟩⟩) : p₁ ⟶ p₂ :=
+    (g : (⟨(splitCompl N hK hFr p₁).1, ⟨p₁.val.target, (splitCompl N hK hFr p₁).2.1⟩⟩ :
+      UnfoldingForest (fun p : Fr ↦ p.val.target)) ⟶
+      ⟨(splitCompl N hK hFr p₂).1, ⟨p₂.val.target, (splitCompl N hK hFr p₂).2.1⟩⟩) : p₁ ⟶ p₂ :=
   let haux : ∀ {q₁ q₂ : Fr} (hq : q₁ = q₂)
-      (r₁ : Path q₁.1.target p₁.1.target) (r₂ : Path q₂.1.target p₂.1.target),
-      p₁.1.path = q₁.1.path.comp r₁ → p₂.1.path = q₂.1.path.comp r₂ →
-      ((hq ▸ (⟨p₁.1.target, r₁⟩ : UnfoldingVertex q₁.1.target)) ⟶
-        (⟨p₂.1.target, r₂⟩ : UnfoldingVertex q₂.1.target)) →
+      (r₁ : Path q₁.val.target p₁.val.target) (r₂ : Path q₂.val.target p₂.val.target),
+      p₁.val.path = q₁.val.path.comp r₁ → p₂.val.path = q₂.val.path.comp r₂ →
+      ((hq ▸ (⟨p₁.val.target, r₁⟩ : UnfoldingVertex q₁.val.target)) ⟶
+        (⟨p₂.val.target, r₂⟩ : UnfoldingVertex q₂.val.target)) →
       (p₁ ⟶ p₂) := by
     intro q₁ q₂ hq r₁ r₂ h1 h2 f
     subst hq; dsimp at f
@@ -674,31 +682,31 @@ private def unfoldingComplLtEquivForestClean {H : Type u} [Quiver.{v} H] (S : H)
     (Fr : Finset (UnfoldingVertex S))
     (hFr : ∀ p : UnfoldingVertex S, p ∈ Fr ↔ p.path.length = N) :
     Quiver.Equiv (ComplSubquiver (K : Set (UnfoldingVertex S)))
-      (UnfoldingForest (fun p : Fr ↦ p.1.target)) where
+      (UnfoldingForest (fun p : Fr ↦ p.val.target)) where
   objEquiv :=
-    { toFun := fun p ↦ ⟨(splitCompl N hK hFr p).1, ⟨p.1.target, (splitCompl N hK hFr p).2.1⟩⟩
+    { toFun := fun p ↦ ⟨(splitCompl N hK hFr p).1, ⟨p.val.target, (splitCompl N hK hFr p).2.1⟩⟩
       invFun := fun f ↦
-        ⟨⟨f.val.target, f.idx.1.path.comp f.val.path⟩, fun hp ↦ by
+        ⟨⟨f.val.target, f.idx.val.path.comp f.val.path⟩, fun hp ↦ by
           have h1 := (hK _).mp (Finset.mem_coe.mp hp)
-          have h2 := (hFr f.idx.1).mp f.idx.2
-          change (f.idx.1.path.comp f.val.path).length < N at h1
+          have h2 := (hFr f.idx.val).mp f.idx.property
+          change (f.idx.val.path.comp f.val.path).length < N at h1
           rw [Path.length_comp, h2] at h1; omega⟩
       left_inv := fun p ↦
         Subtype.ext (UnfoldingVertex.ext rfl (heq_of_eq (splitCompl N hK hFr p).2.2.symm))
       right_inv := fun ⟨q, ⟨t, r⟩⟩ ↦ by
         let p : ComplSubquiver (K : Set (UnfoldingVertex S)) :=
-          ⟨⟨t, q.1.path.comp r⟩, fun hp ↦ by
+          ⟨⟨t, q.val.path.comp r⟩, fun hp ↦ by
             have h1 := (hK _).mp (Finset.mem_coe.mp hp)
-            have h2 := (hFr q.1).mp q.2
-            change (q.1.path.comp r).length < N at h1
+            have h2 := (hFr q.val).mp q.property
+            change (q.val.path.comp r).length < N at h1
             rw [Path.length_comp, h2] at h1; omega⟩
         obtain ⟨hq, hr⟩ := splitCompl_uniq hFr (splitCompl N hK hFr p).2.2
-        have aux : ∀ {q₁ q₂ : Fr} {r₁ : Path q₁.1.target t} {r₂ : Path q₂.1.target t}
+        have aux : ∀ {q₁ q₂ : Fr} {r₁ : Path q₁.val.target t} {r₂ : Path q₂.val.target t}
             (hq' : q₂ = q₁),
-            (hq' ▸ (⟨t, r₂⟩ : UnfoldingVertex q₂.1.target)) =
-              (⟨t, r₁⟩ : UnfoldingVertex q₁.1.target) →
-            (⟨q₁, ⟨t, r₁⟩⟩ : UnfoldingForest (fun q : Fr ↦ q.1.target)) =
-              (⟨q₂, ⟨t, r₂⟩⟩ : UnfoldingForest (fun q : Fr ↦ q.1.target)) := by
+            (hq' ▸ (⟨t, r₂⟩ : UnfoldingVertex q₂.val.target)) =
+              (⟨t, r₁⟩ : UnfoldingVertex q₁.val.target) →
+            (⟨q₁, ⟨t, r₁⟩⟩ : UnfoldingForest (fun q : Fr ↦ q.val.target)) =
+              (⟨q₂, ⟨t, r₂⟩⟩ : UnfoldingForest (fun q : Fr ↦ q.val.target)) := by
           intro q₁ q₂ r₁ r₂ hq' hr'
           subst hq'
           have hrr : r₂ = r₁ := eq_of_heq ((UnfoldingVertex.mk.injEq t r₂ t r₁).mp hr').2
@@ -707,12 +715,12 @@ private def unfoldingComplLtEquivForestClean {H : Type u} [Quiver.{v} H] (S : H)
   homEquiv := fun {p₁ p₂} ↦
     { toFun := unfoldingComplLtFwdHom S N K hK Fr hFr
       invFun := unfoldingComplLtBwdHom S N K hK Fr hFr
-      left_inv := fun _ ↦ Subsingleton.elim (α := p₁.1 ⟶ p₂.1) _ _
+      left_inv := fun _ ↦ Subsingleton.elim (α := p₁.val ⟶ p₂.val) _ _
       right_inv := fun ⟨hidx, f⟩ ↦ by
         have haux : ∀ {a₁ a₂ : Fr} (h : a₁ = a₂)
-            (r₁ : Path a₁.1.target p₁.1.target) (r₂ : Path a₂.1.target p₂.1.target)
-            (g₁ g₂ : @Quiver.Hom (UnfoldingVertex a₂.1.target) _
-              (h ▸ (⟨p₁.1.target, r₁⟩ : UnfoldingVertex a₁.1.target)) ⟨p₂.1.target, r₂⟩),
+            (r₁ : Path a₁.val.target p₁.val.target) (r₂ : Path a₂.val.target p₂.val.target)
+            (g₁ g₂ : @Quiver.Hom (UnfoldingVertex a₂.val.target) _
+              (h ▸ (⟨p₁.val.target, r₁⟩ : UnfoldingVertex a₁.val.target)) ⟨p₂.val.target, r₂⟩),
             g₁ = g₂ := by
           intro a₁ a₂ h r₁ r₂ g₁ g₂
           subst h
@@ -807,7 +815,7 @@ source-free, sink-free, weakly connected, pairwise non-isomorphic, and satisfy
 `IsNonRedundant (DisjointUnionQuiver G)`. -/
 theorem exists_multiSpider_almostIsomorphic_of_hasNoSinks
     {H : Type u} [Quiver.{v} H] [Finite H] [∀ a b : H, Finite (a ⟶ b)] (S : H)
-    (hRoot : IsRootedGraph H S) (hNS : HasNoSinks H) :
+    (hRoot : RootedConnected S) (hNS : HasNoSinks H) :
     ∃ (n : ℕ) (G : Fin n → Type u) (_ : ∀ i, Quiver.{v} (G i))
       (_ : ∀ i, Finite (G i)) (_ : ∀ i (a b : G i), Finite (a ⟶ b))
       (m : Fin n → ℕ) (ρ : ∀ i : Fin n, Fin (m i) → G i),
@@ -817,7 +825,7 @@ theorem exists_multiSpider_almostIsomorphic_of_hasNoSinks
       (∀ i j : Fin n, i ≠ j → IsEmpty (Quiver.Equiv (G i) (G j))) ∧
       IsNonRedundant (DisjointUnionQuiver G) ∧
       (∀ i, 0 < m i) ∧
-      IsRootedGraph (MultiSpiderGraph G ρ) .root ∧
+      RootedConnected (MultiSpiderGraph.root : MultiSpiderGraph G ρ) ∧
       AlmostIsomorphicUnfoldingTrees S (MultiSpiderGraph.root : MultiSpiderGraph G ρ) := by
   classical
   let _ : Fintype H := Fintype.ofFinite H
@@ -839,7 +847,7 @@ theorem exists_multiSpider_almostIsomorphic_of_hasNoSinks
     exact ⟨And.right, fun h ↦ ⟨by omega, h⟩⟩
   have hFr_rec : ∀ p ∈ Fr, ∃ c : H, (∃ q : Path c c, 0 < q.length) ∧ Nonempty (Path c p.target) :=
     fun p hp ↦ recVert_of_path_ge_card p.path (by rw [(hFr_mem p).mp hp])
-  let frToRec (p : Fr) : RecVert H := ⟨p.1.target, hFr_rec p.1 p.2⟩
+  let frToRec (p : Fr) : RecVert H := ⟨p.val.target, hFr_rec p.val p.property⟩
   let eCompl : Quiver.Equiv (ComplSubquiver (K : Set (UnfoldingVertex S)))
       (UnfoldingForest (fun p : Fr ↦ (frToRec p).val)) :=
     unfoldingComplLtEquivForestClean S N K hK_mem Fr hFr_mem
@@ -892,7 +900,7 @@ theorem exists_multiSpider_almostIsomorphic_of_hasNoSinks
     have hq₀ : SmallNecQuot.mk (NecQuotient.mk rel r₀) = q₀ := by
       exact congrArg SmallNecQuot.mk hr₀
     obtain ⟨c', ⟨q', hq'⟩, ⟨π_cr⟩⟩ := r₀.has_cycle
-    obtain ⟨πSc'⟩ := hRoot c'
+    obtain ⟨πSc'⟩ := hRoot.nonempty_path c'
     let fullPath : Path S r₀.val :=
       (πSc'.comp (Nat.iterate (fun r : Path c' c' ↦ r.comp q') N .nil)).comp π_cr
     have hfull_len : N ≤ fullPath.length := by
@@ -917,8 +925,8 @@ theorem exists_multiSpider_almostIsomorphic_of_hasNoSinks
     exact Fintype.card_pos_iff.mpr ⟨⟨p, hidx⟩⟩
   let ρ : ∀ i : Fin n, Fin (m i) → G i := fun i j ↦
     let p := (Fintype.equivFin (fib i)).symm j
-    p.2 ▸ (toG (frToRec p.1)).val
-  have hRootMulti : IsRootedGraph (MultiSpiderGraph G ρ) .root := by
+    p.property ▸ (toG (frToRec p.val)).val
+  have hRootMulti : RootedConnected (MultiSpiderGraph.root : MultiSpiderGraph G ρ) := by
     refine rooted_multiSpider_of_hasNoSinks ρ fun i x ↦ ?_
     obtain ⟨p, hidx, hpath⟩ := hReachComp i x
     let j : Fin (m i) := Fintype.equivFin (fib i) ⟨p, hidx⟩
@@ -943,16 +951,16 @@ theorem exists_multiSpider_almostIsomorphic_of_hasNoSinks
         MultiSpiderGraph G ρ) = .comp (toG (frToRec p)).idx (toG (frToRec p)).val := fun p ↦ by
     change MultiSpiderGraph.comp (toG (frToRec p)).idx
         (((Fintype.equivFin (fib (toG (frToRec p)).idx)).symm
-            (Fintype.equivFin (fib (toG (frToRec p)).idx) ⟨p, rfl⟩)).2 ▸
+            (Fintype.equivFin (fib (toG (frToRec p)).idx) ⟨p, rfl⟩)).property ▸
           (toG (frToRec ((Fintype.equivFin (fib (toG (frToRec p)).idx)).symm
-            (Fintype.equivFin (fib (toG (frToRec p)).idx) ⟨p, rfl⟩)).1)).val) =
+            (Fintype.equivFin (fib (toG (frToRec p)).idx) ⟨p, rfl⟩)).val)).val) =
       MultiSpiderGraph.comp (toG (frToRec p)).idx (toG (frToRec p)).val
     have hsym : (Fintype.equivFin (fib (toG (frToRec p)).idx)).symm
         (Fintype.equivFin (fib (toG (frToRec p)).idx) ⟨p, rfl⟩) =
         (⟨p, rfl⟩ : fib (toG (frToRec p)).idx) :=
       (Fintype.equivFin _).symm_apply_apply (⟨p, rfl⟩ : fib (toG (frToRec p)).idx)
     exact congrArg (fun (q : fib (toG (frToRec p)).idx) ↦
-      (MultiSpiderGraph.comp (toG (frToRec p)).idx (q.2 ▸ (toG (frToRec q.1)).val) :
+      (MultiSpiderGraph.comp (toG (frToRec p)).idx (q.property ▸ (toG (frToRec q.val)).val) :
         MultiSpiderGraph G ρ)) hsym
   have hTreeEquiv (p : Fr) :
       Nonempty (RootedEquiv (UnfoldingVertex (frToRec p).val) (unfoldingRoot (frToRec p).val)

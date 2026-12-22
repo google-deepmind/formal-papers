@@ -75,6 +75,11 @@ stronger condition extending `p`:
   `Forcing.not_hasCCC_nonzeroPowerset_set_nat`, `Forcing.not_isKnaster_nonzeroPowerset_set_nat`,
   `Forcing.nontrivial_not_hasCCC_nonzeroPowerset_set_nat`: nontrivial positive and negative
   witnesses.
+
+## References
+
+* Juan M. Santiago, Matteo Viale, *Boolean valued semantics for infinitary logics*,
+  arXiv:2112.09416 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -327,7 +332,7 @@ instance instIsKnasterFinSupportProd {I : Type u} {P : I → Type v}
     IsKnaster (FinSupportProd P) where
   exists_uncountable_pairwise_compat S hS := by
     have hfin : ∀ p ∈ S, (support (p : ∀ i, P i)).Finite :=
-      fun p _ ↦ Cardinal.lt_aleph0_iff_set_finite.mp p.card_support_coe_lt
+      fun p _ ↦ Cardinal.mk_set_lt_aleph0_iff.mp p.card_support_coe_lt
     have hext : ∀ ⦃p⦄, p ∈ S → ∀ ⦃q⦄, q ∈ S →
         (support (p : ∀ i, P i) = support (q : ∀ i, P i) ∧
           ∀ i ∈ support (p : ∀ i, P i), p i = q i) → p = q := by
@@ -531,9 +536,9 @@ theorem lift_card_candidateValues_lt_of_singleValuedAt {P : Type u} [Preorder P]
     (hR : ∀ ⦃p q : P⦄ ⦃y₁ y₂ : Y⦄, R p x y₁ → R q x y₂ → y₁ ≠ y₂ → ¬ Compat p q) :
     Cardinal.lift.{u} #(candidateValues R x) < Cardinal.lift.{w} κ := by
   let f : candidateValues R x → P :=
-    fun y ↦ Classical.choose (mem_candidateValues_iff.mp y.2)
-  have hf : ∀ y : candidateValues R x, R (f y) x y.1 :=
-    fun y ↦ Classical.choose_spec (mem_candidateValues_iff.mp y.2)
+    fun y ↦ Classical.choose (mem_candidateValues_iff.mp y.property)
+  have hf : ∀ y : candidateValues R x, R (f y) x y.val :=
+    fun y ↦ Classical.choose_spec (mem_candidateValues_iff.mp y.property)
   have hf_inj : Function.Injective f := by
     intro y₁ y₂ heq
     by_contra hne
@@ -541,7 +546,7 @@ theorem lift_card_candidateValues_lt_of_singleValuedAt {P : Type u} [Preorder P]
   have hanti : IsAntichain Compat (Set.range f) := by
     rw [isAntichain_compat_iff]
     rintro _ ⟨y₁, rfl⟩ _ ⟨y₂, rfl⟩ hne
-    have hy : y₁.1 ≠ y₂.1 := Subtype.coe_ne_coe.mpr fun h ↦ hne (congrArg f h)
+    have hy : y₁.val ≠ y₂.val := Subtype.coe_ne_coe.mpr fun h ↦ hne (congrArg f h)
     exact hR (hf y₁) (hf y₂) hy
   rw [← Cardinal.mk_range_eq_of_injective hf_inj, Cardinal.lift_lt]
   exact HasChainCondition.card_lt hanti
@@ -620,14 +625,14 @@ theorem iInf_iSup_eq_bot_of_hasChainCondition {B X Y : Type u} [CompleteBooleanA
     (hX : #X < κ) (hY : κ ≤ #Y) (u : X → Y → B)
     (hu : ∀ (x : X) ⦃y₁ y₂ : Y⦄, y₁ ≠ y₂ → u x y₁ ⊓ u x y₂ = ⊥) :
     (⨅ y : Y, ⨆ x : X, u x y) = ⊥ := by
-  let R : {b : B // b ≠ ⊥} → X → Y → Prop := fun p x y ↦ p.1 ≤ u x y
+  let R : {b : B // b ≠ ⊥} → X → Y → Prop := fun p x y ↦ p.val ≤ u x y
   have hR : ∀ ⦃p q : {b : B // b ≠ ⊥}⦄ ⦃x : X⦄ ⦃y₁ y₂ : Y⦄,
       R p x y₁ → R q x y₂ → y₁ ≠ y₂ → ¬ Compat p q := by
     intro p q x y₁ y₂ hp hq hy hcompat
     obtain ⟨r, hrp, hrq⟩ := compat_iff.mp hcompat
-    have hrle : r.1 ≤ u x y₁ ⊓ u x y₂ :=
+    have hrle : r.val ≤ u x y₁ ⊓ u x y₂ :=
       le_inf ((Subtype.coe_le_coe.mpr hrp).trans hp) ((Subtype.coe_le_coe.mpr hrq).trans hq)
-    exact r.2 (le_bot_iff.mp (hrle.trans_eq (hu x hy)))
+    exact r.property (le_bot_iff.mp (hrle.trans_eq (hu x hy)))
   obtain ⟨y₀, hy₀⟩ := exists_forall_not_rel_of_hasChainCondition hκ hX hY hR
   have hbot : ∀ x : X, u x y₀ = ⊥ := fun x ↦ by
     by_contra hne
@@ -715,14 +720,14 @@ private noncomputable def updateFinSupportProd {I : Type u} {P : I → Type v}
   classical
   let f : ∀ i : I, P i := Function.update (p : ∀ i, P i) i₀ a
   have hfin_p : (support (p : ∀ i, P i)).Finite :=
-    Cardinal.lt_aleph0_iff_set_finite.mp p.card_support_coe_lt
+    Cardinal.mk_set_lt_aleph0_iff.mp p.card_support_coe_lt
   have hsub : support f ⊆ insert i₀ (support (p : ∀ i, P i)) := by
     intro i hi
     by_cases h : i = i₀
     · subst h; exact Set.mem_insert i _
     · refine Set.mem_insert_of_mem i₀ ?_
       simpa [f, Function.update_of_ne h] using hi
-  exact ⟨f, Cardinal.lt_aleph0_iff_set_finite.mpr ((hfin_p.insert i₀).subset hsub)⟩
+  exact ⟨f, Cardinal.mk_set_lt_aleph0_iff.mpr ((hfin_p.insert i₀).subset hsub)⟩
 
 private lemma updateFinSupportProd_self {I : Type u} {P : I → Type v}
     [∀ i, Preorder (P i)] [∀ i, OrderTop (P i)]
@@ -797,7 +802,7 @@ theorem nontrivial_uncountable_isKnaster_finSupportProd :
     inferInstance, inferInstance⟩
 
 private def singletonNonzero (x : Set ℕ) : {s : Set (Set ℕ) // s ≠ ⊥} :=
-  ⟨{x}, show ({x} : Set (Set ℕ)) ≠ ⊥ from Set.singleton_ne_empty x⟩
+  ⟨{x}, show ({x} : Set (Set ℕ)) ≠ ⊥ from (Set.singleton_nonempty x).ne_empty⟩
 
 private lemma singletonNonzero_injective : Function.Injective singletonNonzero :=
   fun _ _ h ↦ Set.singleton_injective (congrArg Subtype.val h)
@@ -816,9 +821,9 @@ theorem not_hasCCC_nonzeroPowerset_set_nat : ¬ HasCCC {s : Set (Set ℕ) // s �
     obtain ⟨w, hw₁, hw₂⟩ := compat_iff.mp hcompat
     have hx : x₁ ≠ x₂ := fun h ↦ hne (congrArg singletonNonzero h)
     have hinter : ({x₁} : Set (Set ℕ)) ∩ {x₂} = ⊥ := Set.singleton_inter_eq_empty.mpr hx
-    have hwbot : w.1 ≤ ⊥ :=
+    have hwbot : w.val ≤ ⊥ :=
       (le_inf (Subtype.coe_le_coe.mpr hw₁) (Subtype.coe_le_coe.mpr hw₂)).trans_eq hinter
-    exact w.2 (le_bot_iff.mp hwbot)
+    exact w.property (le_bot_iff.mp hwbot)
   have hcnt : (Set.range singletonNonzero).Countable :=
     @HasCCC.countable {s : Set (Set ℕ) // s ≠ ⊥} _ hccc _ hanti
   have : Countable (Set.range singletonNonzero) := Set.countable_coe_iff.mpr hcnt

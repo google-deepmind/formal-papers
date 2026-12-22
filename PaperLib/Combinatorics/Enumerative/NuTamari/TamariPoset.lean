@@ -69,6 +69,8 @@ This module develops the path-combinatorial theory of $\mathrm{Tam}_\nu$:
   doi:10.1016/0012-365x(94)90019-1.
 - T. McConville, *Lattice structure of Grid–Tamari orders*, J. Combin. Theory Ser. A **148**
   (2017), 27–56, doi:10.1016/j.jcta.2016.12.001.
+* Cesar Ceballos, Clément Chenevière, *On linear intervals in the alt $ν$-Tamari lattices*,
+  arXiv:2305.02250 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,11 +84,11 @@ open Finset
 section Helpers
 
 private lemma prefixSum_succ_fin {n : ℕ} (v : Fin (n + 1) → ℕ) (k : Fin n) :
-    TauCeti.prefixSum (k.1 + 2) v = TauCeti.prefixSum (k.1 + 1) v + v k.succ := by
-  rw [TauCeti.prefixSum_succ (show k.1 + 1 < n + 1 by omega)]; rfl
+    TauCeti.prefixSum (k.val + 2) v = TauCeti.prefixSum (k.val + 1) v + v k.succ := by
+  rw [TauCeti.prefixSum_succ (show k.val + 1 < n + 1 by omega)]; rfl
 
 private lemma val_le_prefixSum {n : ℕ} (v : Fin (n + 1) → ℕ) (i : Fin (n + 1)) :
-    v i ≤ TauCeti.prefixSum (i.1 + 1) v := by
+    v i ≤ TauCeti.prefixSum (i.val + 1) v := by
   rw [TauCeti.prefixSum_succ i.isLt]; exact Nat.le_add_left _ _
 
 private lemma list_getElem_congr_idx {α : Type*} {l : List α} {i j : ℕ} (hij : i = j)
@@ -94,26 +96,27 @@ private lemma list_getElem_congr_idx {α : Type*} {l : List α} {i j : ℕ} (hij
 
 private lemma prefixSum_sub_eq_filter_Ico {n : ℕ} (v : Fin (n + 1) → ℕ) {r s : Fin (n + 1)}
     (hrs : r ≤ s) :
-    TauCeti.prefixSum (s.1 + 1) v =
-      TauCeti.prefixSum (r.1 + 1) v + ∑ k : Fin n with r.1 ≤ k.1 ∧ k.1 < s.1, v k.succ := by
+    TauCeti.prefixSum (s.val + 1) v =
+      TauCeti.prefixSum (r.val + 1) v + ∑ k : Fin n with r.val ≤ k.val ∧
+          k.val < s.val, v k.succ := by
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Fin.le_def.mp hrs)
   induction d generalizing s with
   | zero =>
     have hsr : s = r := Fin.ext (by omega)
-    have hempty : (Finset.univ.filter fun k : Fin n ↦ r.1 ≤ k.1 ∧ k.1 < s.1) = ∅ := by
+    have hempty : (Finset.univ.filter fun k : Fin n ↦ r.val ≤ k.val ∧ k.val < s.val) = ∅ := by
       ext k; simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
-      intro _; have : s.1 = r.1 := congrArg Fin.val hsr; omega
+      intro _; have : s.val = r.val := congrArg Fin.val hsr; omega
     rw [hempty, Finset.sum_empty, add_zero, hsr]
   | succ d ih =>
-    let s₀ : Fin (n + 1) := ⟨r.1 + d, by have := s.isLt; omega⟩
-    let k₀ : Fin n := ⟨r.1 + d, by have := s.isLt; omega⟩
+    let s₀ : Fin (n + 1) := ⟨r.val + d, by have := s.isLt; omega⟩
+    let k₀ : Fin n := ⟨r.val + d, by have := s.isLt; omega⟩
     have hih := ih (s := s₀) (Fin.le_def.mpr (by simp [s₀])) rfl
-    have hfilt : (Finset.univ.filter fun k : Fin n ↦ r.1 ≤ k.1 ∧ k.1 < s.1) =
-        insert k₀ (Finset.univ.filter fun k : Fin n ↦ r.1 ≤ k.1 ∧ k.1 < s₀.1) := by
+    have hfilt : (Finset.univ.filter fun k : Fin n ↦ r.val ≤ k.val ∧ k.val < s.val) =
+        insert k₀ (Finset.univ.filter fun k : Fin n ↦ r.val ≤ k.val ∧ k.val < s₀.val) := by
       ext k; simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff, s₀, k₀]; omega
     rw [hfilt, Finset.sum_insert (by simp [s₀, k₀]),
-      show s.1 + 1 = k₀.1 + 2 by simp [k₀]; omega, prefixSum_succ_fin,
-      show k₀.1 + 1 = s₀.1 + 1 by simp [s₀, k₀], hih]
+      show s.val + 1 = k₀.val + 2 by simp [k₀]; omega, prefixSum_succ_fin,
+      show k₀.val + 1 = s₀.val + 1 by simp [s₀, k₀], hih]
     omega
 
 private lemma stepsOfRowList_append (l₁ l₂ : List ℕ) (hl₁ : l₁ ≠ []) (hl₂ : l₂ ≠ []) :
@@ -171,16 +174,16 @@ private lemma stepsOfRowList_split_mid (l₁ : List ℕ) (d e : ℕ) (l₂ : Lis
       List.append_assoc, List.singleton_append]
 
 private lemma sum_ofFn_prefix {n m : ℕ} (hm : m ≤ n + 1) (f : Fin (n + 1) → ℕ) :
-    (List.ofFn (fun i : Fin m ↦ f ⟨i.1, lt_of_lt_of_le i.isLt hm⟩)).sum =
+    (List.ofFn (fun i : Fin m ↦ f ⟨i.val, lt_of_lt_of_le i.isLt hm⟩)).sum =
       TauCeti.prefixSum m f := by rw [List.sum_ofFn, TauCeti.prefixSum_eq_sum_castLE hm]; rfl
 
 private lemma vertex_fst_le_prefixSum {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν)
-    {j : Fin (n + 1)} {x : ℤ} (hx : (x, (j.1 : ℤ)) ∈ μ.toLatticePath.vertices) :
-    x ≤ ((TauCeti.prefixSum (j.1 + 1) μ.rowSteps : ℕ) : ℤ) := by
+    {j : Fin (n + 1)} {x : ℤ} (hx : (x, (j.val : ℤ)) ∈ μ.toLatticePath.vertices) :
+    x ≤ ((TauCeti.prefixSum (j.val + 1) μ.rowSteps : ℕ) : ℤ) := by
   have hle := vertex_fst_le_card_filter μ.toLatticePath hx
   have hcard : (Finset.univ.filter fun t : Fin (NuPath.eastCount ν) ↦
-      μ.toLatticePath.eastHeight t ≤ (j.1 : ℤ)).card =
-      TauCeti.prefixSum (j.1 + 1) μ.rowSteps := by
+      μ.toLatticePath.eastHeight t ≤ (j.val : ℤ)).card =
+      TauCeti.prefixSum (j.val + 1) μ.rowSteps := by
     rw [← card_filter_eastHeight_le]
     congr 2; funext i; rw [card_filter_eastHeight_eq, μ.count_eastHeights_toLatticePath i]
   omega
@@ -336,11 +339,11 @@ section ExcursionRotation
 -/
 @[expose]
 def nuEndAlt {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (s : Fin (n + 1)) : ℤ :=
-  nuAltitude ν ((TauCeti.prefixSum (s.1 + 1) μ.rowSteps : ℕ) : ℤ) s.1
+  nuAltitude ν ((TauCeti.prefixSum (s.val + 1) μ.rowSteps : ℕ) : ℤ) s.val
 
 /-- Definitional expansion of `nuEndAlt`. -/
 theorem nuEndAlt_def {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (s : Fin (n + 1)) :
-    nuEndAlt μ s = nuAltitude ν ((TauCeti.prefixSum (s.1 + 1) μ.rowSteps : ℕ) : ℤ) s.1 := rfl
+    nuEndAlt μ s = nuAltitude ν ((TauCeti.prefixSum (s.val + 1) μ.rowSteps : ℕ) : ℤ) s.val := rfl
 
 /-- Every row-end $\nu$-altitude of a `NuPath ν` is nonnegative. -/
 theorem nuEndAlt_nonneg {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (s : Fin (n + 1)) :
@@ -359,7 +362,8 @@ endpoint `(eastCount ν, n)`. -/
 theorem nuEndAlt_sub_eq {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) {r s : Fin (n + 1)}
     (hrs : r ≤ s) :
     nuEndAlt μ s - nuEndAlt μ r =
-      ∑ k : Fin n with r.1 ≤ k.1 ∧ k.1 < s.1, ((ν k.succ : ℤ) - (μ.rowSteps k.succ : ℤ)) := by
+      ∑ k : Fin n with r.val ≤ k.val ∧
+          k.val < s.val, ((ν k.succ : ℤ) - (μ.rowSteps k.succ : ℤ)) := by
   rw [nuEndAlt_def, nuEndAlt_def, nuAltitude_def, nuAltitude_def,
     prefixSum_sub_eq_filter_Ico ν hrs, prefixSum_sub_eq_filter_Ico μ.rowSteps hrs,
     Nat.cast_add, Nat.cast_add, Nat.cast_sum, Nat.cast_sum, Finset.sum_sub_distrib]
@@ -375,7 +379,7 @@ theorem nuEndAlt_last_le {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (
 @[expose]
 def nuExcursionEndRow {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin n) : Fin (n + 1) :=
   (Finset.univ.filter fun s : Fin (n + 1) ↦
-    r.1 < s.1 ∧ nuEndAlt μ s ≤ nuEndAlt μ r.castSucc).min'
+    r.val < s.val ∧ nuEndAlt μ s ≤ nuEndAlt μ r.castSucc).min'
     ⟨Fin.last n, by
       simp only [mem_filter, mem_univ, true_and, Fin.val_last]
       exact ⟨r.isLt, nuEndAlt_last_le μ r⟩⟩
@@ -383,12 +387,12 @@ def nuExcursionEndRow {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r :
 private lemma nuExcursionEndRow_mem_filter {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν)
     (r : Fin n) :
     nuExcursionEndRow μ r ∈ Finset.univ.filter fun s : Fin (n + 1) ↦
-      r.1 < s.1 ∧ nuEndAlt μ s ≤ nuEndAlt μ r.castSucc :=
+      r.val < s.val ∧ nuEndAlt μ s ≤ nuEndAlt μ r.castSucc :=
   Finset.min'_mem _ _
 
 /-- `nuExcursionEndRow μ r` lies strictly above `r`. -/
 theorem lt_nuExcursionEndRow {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin n) :
-    r.1 < (nuExcursionEndRow μ r).1 :=
+    r.val < (nuExcursionEndRow μ r).val :=
   (mem_filter.mp (nuExcursionEndRow_mem_filter μ r)).2.1
 
 /-- At `nuExcursionEndRow μ r`, `nuEndAlt` drops to or below its value at `r.castSucc`. -/
@@ -399,14 +403,14 @@ theorem nuEndAlt_nuExcursionEndRow_le {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ :
 /-- Any row `s > r` with `nuEndAlt μ s ≤ nuEndAlt μ r.castSucc` is at least
 `nuExcursionEndRow μ r`. -/
 theorem nuExcursionEndRow_le {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin n)
-    {s : Fin (n + 1)} (hrs : r.1 < s.1) (hs : nuEndAlt μ s ≤ nuEndAlt μ r.castSucc) :
+    {s : Fin (n + 1)} (hrs : r.val < s.val) (hs : nuEndAlt μ s ≤ nuEndAlt μ r.castSucc) :
     nuExcursionEndRow μ r ≤ s :=
   Finset.min'_le _ s (mem_filter.mpr ⟨mem_univ _, hrs, hs⟩)
 
 /-- Every intermediate row `s` with `r.1 < s.1` and `s < nuExcursionEndRow μ r` has strictly
 larger `nuEndAlt` than `r.castSucc`. -/
 theorem lt_nuEndAlt_of_lt_nuExcursionEndRow {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν)
-    (r : Fin n) {s : Fin (n + 1)} (hrs : r.1 < s.1) (hs : s < nuExcursionEndRow μ r) :
+    (r : Fin n) {s : Fin (n + 1)} (hrs : r.val < s.val) (hs : s < nuExcursionEndRow μ r) :
     nuEndAlt μ r.castSucc < nuEndAlt μ s := by
   by_contra hle; push Not at hle
   exact absurd (nuExcursionEndRow_le μ r hrs hle) (not_le_of_gt hs)
@@ -415,8 +419,8 @@ theorem lt_nuEndAlt_of_lt_nuExcursionEndRow {n : ℕ} {ν : Fin (n + 1) → ℕ}
 theorem nuExcursionEndRow_eq_iff {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin n)
     {s : Fin (n + 1)} :
     nuExcursionEndRow μ r = s ↔
-      r.1 < s.1 ∧ nuEndAlt μ s ≤ nuEndAlt μ r.castSucc ∧
-        ∀ t : Fin (n + 1), r.1 < t.1 → t < s → nuEndAlt μ r.castSucc < nuEndAlt μ t := by
+      r.val < s.val ∧ nuEndAlt μ s ≤ nuEndAlt μ r.castSucc ∧
+        ∀ t : Fin (n + 1), r.val < t.val → t < s → nuEndAlt μ r.castSucc < nuEndAlt μ t := by
   constructor
   · rintro rfl
     exact ⟨lt_nuExcursionEndRow μ r, nuEndAlt_nuExcursionEndRow_le μ r,
@@ -431,29 +435,29 @@ theorem nuExcursionEndRow_eq_iff {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPa
 `nuEndAlt μ r.castSucc`. -/
 @[expose]
 def nuExcursionReturnEastOffset {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin n) : ℕ :=
-  (nuAltitude ν ((TauCeti.prefixSum (nuExcursionEndRow μ r).1 μ.rowSteps : ℕ) : ℤ)
-      (nuExcursionEndRow μ r).1 - nuEndAlt μ r.castSucc).toNat
+  (nuAltitude ν ((TauCeti.prefixSum (nuExcursionEndRow μ r).val μ.rowSteps : ℕ) : ℤ)
+      (nuExcursionEndRow μ r).val - nuEndAlt μ r.castSucc).toNat
 
 private lemma nuExcursionReturnEastOffset_bounds_int {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν)
     (r : Fin n) :
     let s := nuExcursionEndRow μ r
-    let a := nuAltitude ν ((TauCeti.prefixSum s.1 μ.rowSteps : ℕ) : ℤ) s.1 -
+    let a := nuAltitude ν ((TauCeti.prefixSum s.val μ.rowSteps : ℕ) : ℤ) s.val -
       nuEndAlt μ r.castSucc
     0 ≤ a ∧ a ≤ (μ.rowSteps s : ℤ) := by
   intro s a
   have hrs := lt_nuExcursionEndRow μ r
-  let p : Fin n := ⟨s.1 - 1, by have := s.isLt; omega⟩
-  have hp_eq : p.1 + 1 = s.1 := by dsimp [p]; omega
-  have ha_eq : nuAltitude ν ((TauCeti.prefixSum s.1 μ.rowSteps : ℕ) : ℤ) s.1 =
+  let p : Fin n := ⟨s.val - 1, by have := s.isLt; omega⟩
+  have hp_eq : p.val + 1 = s.val := by dsimp [p]; omega
+  have ha_eq : nuAltitude ν ((TauCeti.prefixSum s.val μ.rowSteps : ℕ) : ℤ) s.val =
       nuEndAlt μ p.castSucc + (ν p.succ : ℤ) := by
     rw [← hp_eq, nuAltitude_succ, dite_eq_left p.isLt, nuEndAlt_def, Fin.val_castSucc]
   have hge : nuEndAlt μ r.castSucc ≤ nuEndAlt μ p.castSucc := by
-    by_cases hpr : r.1 = p.1
+    by_cases hpr : r.val = p.val
     · rw [show p.castSucc = r.castSucc from Fin.ext (by simp [hpr])]
     · exact le_of_lt (lt_nuEndAlt_of_lt_nuExcursionEndRow μ r
         (by rw [Fin.val_castSucc]; omega) (Fin.lt_def.mpr (by rw [Fin.val_castSucc]; omega)))
   have hend : nuEndAlt μ s =
-      nuAltitude ν ((TauCeti.prefixSum s.1 μ.rowSteps : ℕ) : ℤ) s.1 - (μ.rowSteps s : ℤ) := by
+      nuAltitude ν ((TauCeti.prefixSum s.val μ.rowSteps : ℕ) : ℤ) s.val - (μ.rowSteps s : ℤ) := by
     rw [nuEndAlt_def, nuAltitude_def, nuAltitude_def, TauCeti.prefixSum_succ s.isLt μ.rowSteps]
     simp only [Fin.eta]; push_cast; omega
   have hle_end : nuEndAlt μ s ≤ nuEndAlt μ r.castSucc := nuEndAlt_nuExcursionEndRow_le μ r
@@ -470,9 +474,9 @@ theorem nuExcursionReturnEastOffset_le {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ 
 equals `nuEndAlt μ r.castSucc`. -/
 theorem nuAltitude_nuExcursionReturn_eq {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin n) :
     nuAltitude ν
-        ((TauCeti.prefixSum (nuExcursionEndRow μ r).1 μ.rowSteps : ℕ) +
+        ((TauCeti.prefixSum (nuExcursionEndRow μ r).val μ.rowSteps : ℕ) +
           (nuExcursionReturnEastOffset μ r : ℤ))
-        (nuExcursionEndRow μ r).1 =
+        (nuExcursionEndRow μ r).val =
       nuEndAlt μ r.castSucc := by
   have hb := nuExcursionReturnEastOffset_bounds_int μ r
   dsimp only [nuExcursionReturnEastOffset] at hb ⊢
@@ -480,10 +484,10 @@ theorem nuAltitude_nuExcursionReturn_eq {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ
   omega
 
 private lemma prefixSum_transferStepFn {n : ℕ} (v : Fin (n + 1) → ℕ) (r : Fin n)
-    (s : Fin (n + 1)) (hrs : r.1 < s.1) (hk : 1 ≤ v r.castSucc) (t : ℕ) :
+    (s : Fin (n + 1)) (hrs : r.val < s.val) (hk : 1 ≤ v r.castSucc) (t : ℕ) :
     TauCeti.prefixSum t (fun i ↦ if i = r.castSucc then v r.castSucc - 1
         else if i = s then v s + 1 else v i) =
-      if r.1 + 1 ≤ t ∧ t ≤ s.1 then TauCeti.prefixSum t v - 1 else TauCeti.prefixSum t v := by
+      if r.val + 1 ≤ t ∧ t ≤ s.val then TauCeti.prefixSum t v - 1 else TauCeti.prefixSum t v := by
   have hr_ne_s : r.castSucc ≠ s := Fin.ne_of_val_ne (by rw [Fin.val_castSucc]; omega)
   have hfn : ∀ i : Fin (n + 1),
       ((if i = r.castSucc then v r.castSucc - 1 else if i = s then v s + 1 else v i : ℕ) : ℤ) =
@@ -495,7 +499,7 @@ private lemma prefixSum_transferStepFn {n : ℕ} (v : Fin (n + 1) → ℕ) (r : 
     · by_cases h2 : i = s
       · subst h2; simp only [h1, ↓reduceIte]; omega
       · simp only [h1, h2, ite_false]; omega
-  set filt : Finset (Fin (n + 1)) := Finset.univ.filter fun i : Fin (n + 1) ↦ i.1 < t
+  set filt : Finset (Fin (n + 1)) := Finset.univ.filter fun i : Fin (n + 1) ↦ i.val < t
   have hz : ((TauCeti.prefixSum t (fun i ↦ if i = r.castSucc then v r.castSucc - 1
         else if i = s then v s + 1 else v i) : ℕ) : ℤ) =
       ((TauCeti.prefixSum t v : ℕ) : ℤ) + (if s ∈ filt then (1 : ℤ) else 0) -
@@ -503,14 +507,14 @@ private lemma prefixSum_transferStepFn {n : ℕ} (v : Fin (n + 1) → ℕ) (r : 
     rw [TauCeti.prefixSum_def, TauCeti.prefixSum_def, Nat.cast_sum, Nat.cast_sum]
     simp only [hfn, Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_ite_eq']
     rfl
-  have hs_mem : s ∈ filt ↔ s.1 < t := by simp [filt]
-  have hr_mem : r.castSucc ∈ filt ↔ r.1 < t := by simp [filt]
-  by_cases hmid : r.1 + 1 ≤ t ∧ t ≤ s.1
+  have hs_mem : s ∈ filt ↔ s.val < t := by simp [filt]
+  have hr_mem : r.castSucc ∈ filt ↔ r.val < t := by simp [filt]
+  by_cases hmid : r.val + 1 ≤ t ∧ t ≤ s.val
   · rw [ite_eq_right (fun h ↦ by have := hs_mem.mp h; omega),
       ite_eq_left (hr_mem.mpr (by omega))] at hz
     rw [ite_eq_left hmid]; omega
   · rw [ite_eq_right hmid]
-    by_cases hlt : t ≤ r.1
+    by_cases hlt : t ≤ r.val
     · rw [ite_eq_right (fun h ↦ by have := hs_mem.mp h; omega),
         ite_eq_right (fun h ↦ by have := hr_mem.mp h; omega)] at hz; omega
     · rw [ite_eq_left (hs_mem.mpr (by omega)), ite_eq_left (hr_mem.mpr (by omega))] at hz; omega
@@ -521,22 +525,22 @@ namespace NuPath
 strictly higher row `s` (`hrs : r.1 < s.1`), producing a new `NuPath ν`. -/
 @[expose]
 def transferStep {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin n) (s : Fin (n + 1))
-    (hrs : r.1 < s.1) (hk : 1 ≤ μ.rowSteps r.castSucc) : NuPath ν where
+    (hrs : r.val < s.val) (hk : 1 ≤ μ.rowSteps r.castSucc) : NuPath ν where
   rowSteps i :=
     if i = r.castSucc then μ.rowSteps r.castSucc - 1
     else if i = s then μ.rowSteps s + 1
     else μ.rowSteps i
   prefixSum_le j := by
-    rw [prefixSum_transferStepFn μ.rowSteps r s hrs hk (j.1 + 1)]
+    rw [prefixSum_transferStepFn μ.rowSteps r s hrs hk (j.val + 1)]
     split_ifs <;> [exact (Nat.sub_le _ _).trans (μ.prefixSum_le j); exact μ.prefixSum_le j]
   sum_eq := by
     have h1 := prefixSum_transferStepFn μ.rowSteps r s hrs hk (n + 1)
-    have hnot : ¬ (r.1 + 1 ≤ n + 1 ∧ n + 1 ≤ s.1) := by have := s.isLt; omega
+    have hnot : ¬ (r.val + 1 ≤ n + 1 ∧ n + 1 ≤ s.val) := by have := s.isLt; omega
     rw [ite_eq_right hnot, TauCeti.prefixSum_of_le le_rfl, TauCeti.prefixSum_of_le le_rfl] at h1
     rw [h1, μ.sum_eq]
 
 @[simp, grind =] theorem rowSteps_transferStep {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν)
-    (r : Fin n) (s : Fin (n + 1)) (hrs : r.1 < s.1) (hk : 1 ≤ μ.rowSteps r.castSucc)
+    (r : Fin n) (s : Fin (n + 1)) (hrs : r.val < s.val) (hk : 1 ≤ μ.rowSteps r.castSucc)
     (i : Fin (n + 1)) :
     (μ.transferStep r s hrs hk).rowSteps i =
       if i = r.castSucc then μ.rowSteps r.castSucc - 1
@@ -546,30 +550,30 @@ def transferStep {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin 
 /-- Prefix sums of `μ.transferStep r s hrs hk` drop by `1` for `r.1 + 1 ≤ t ≤ s.1` and agree with
 `μ` elsewhere. -/
 theorem prefixSum_transferStep {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin n)
-    (s : Fin (n + 1)) (hrs : r.1 < s.1) (hk : 1 ≤ μ.rowSteps r.castSucc) (t : ℕ) :
+    (s : Fin (n + 1)) (hrs : r.val < s.val) (hk : 1 ≤ μ.rowSteps r.castSucc) (t : ℕ) :
     TauCeti.prefixSum t (μ.transferStep r s hrs hk).rowSteps =
-      if r.1 + 1 ≤ t ∧ t ≤ s.1 then TauCeti.prefixSum t μ.rowSteps - 1
+      if r.val + 1 ≤ t ∧ t ≤ s.val then TauCeti.prefixSum t μ.rowSteps - 1
       else TauCeti.prefixSum t μ.rowSteps :=
   prefixSum_transferStepFn μ.rowSteps r s hrs hk t
 
 /-- Every East-step transfer strictly increases the path in the $\nu$-Dyck lattice `NuDyck ν`. -/
 theorem nuDyck_lt_transferStep {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin n)
-    (s : Fin (n + 1)) (hrs : r.1 < s.1) (hk : 1 ≤ μ.rowSteps r.castSucc) :
+    (s : Fin (n + 1)) (hrs : r.val < s.val) (hk : 1 ≤ μ.rowSteps r.castSucc) :
     (⟨μ⟩ : NuDyck ν) < ⟨μ.transferStep r s hrs hk⟩ := by
   refine lt_of_le_of_ne (NuDyck.le_iff.mpr fun j ↦ ?_) (fun heq ↦ ?_)
   · rw [prefixSum_transferStep]; split_ifs <;> [exact Nat.sub_le _ _; exact le_rfl]
   · have hps := congrArg
-      (fun x : NuDyck ν ↦ TauCeti.prefixSum (r.1 + 1) x.path.rowSteps) heq
+      (fun x : NuDyck ν ↦ TauCeti.prefixSum (r.val + 1) x.path.rowSteps) heq
     dsimp only at hps
     rw [prefixSum_transferStep, ite_eq_left ⟨le_rfl, hrs⟩] at hps
-    have hpos : 1 ≤ TauCeti.prefixSum (r.1 + 1) μ.rowSteps :=
+    have hpos : 1 ≤ TauCeti.prefixSum (r.val + 1) μ.rowSteps :=
       hk.trans (val_le_prefixSum μ.rowSteps r.castSucc)
     omega
 
 /-- Unique valley and return-row recovery: `μ.transferStep r s` uniquely determines both `r` and
 `s` from `μ` and the resulting path. -/
 theorem transferStep_inj_indices {n : ℕ} {ν : Fin (n + 1) → ℕ} {μ : NuPath ν}
-    {r₁ r₂ : Fin n} {s₁ s₂ : Fin (n + 1)} {hrs₁ : r₁.1 < s₁.1} {hrs₂ : r₂.1 < s₂.1}
+    {r₁ r₂ : Fin n} {s₁ s₂ : Fin (n + 1)} {hrs₁ : r₁.val < s₁.val} {hrs₂ : r₂.val < s₂.val}
     {hk₁ : 1 ≤ μ.rowSteps r₁.castSucc} {hk₂ : 1 ≤ μ.rowSteps r₂.castSucc}
     (heq : μ.transferStep r₁ s₁ hrs₁ hk₁ = μ.transferStep r₂ s₂ hrs₂ hk₂) :
     r₁ = r₂ ∧ s₁ = s₂ := by
@@ -595,30 +599,30 @@ theorem transferStep_inj_indices {n : ℕ} {ν : Fin (n + 1) → ℕ} {μ : NuPa
 `d ≤ μ.rowSteps s`: `μ.toLatticePath.steps = A ++ [false] ++ B ++ C` and
 `(μ.transferStep r s hrs hk).toLatticePath.steps = A ++ B ++ [false] ++ C`. -/
 theorem toLatticePath_steps_transferStep {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν)
-    (r : Fin n) (s : Fin (n + 1)) (hrs : r.1 < s.1) (hk : 1 ≤ μ.rowSteps r.castSucc)
+    (r : Fin n) (s : Fin (n + 1)) (hrs : r.val < s.val) (hk : 1 ≤ μ.rowSteps r.castSucc)
     {d : ℕ} (hd_le : d ≤ μ.rowSteps s) :
     ∃ (A B C : List Bool),
       μ.toLatticePath.steps = A ++ [false] ++ B ++ C ∧
       (μ.transferStep r s hrs hk).toLatticePath.steps = A ++ B ++ [false] ++ C ∧
-      (A ++ [false]).count false = TauCeti.prefixSum (r.1 + 1) μ.rowSteps ∧
-      (A ++ [false]).count true = r.1 ∧
-      (A ++ [false] ++ B).count false = TauCeti.prefixSum s.1 μ.rowSteps + d ∧
-      (A ++ [false] ++ B).count true = s.1 ∧
+      (A ++ [false]).count false = TauCeti.prefixSum (r.val + 1) μ.rowSteps ∧
+      (A ++ [false]).count true = r.val ∧
+      (A ++ [false] ++ B).count false = TauCeti.prefixSum s.val μ.rowSteps + d ∧
+      (A ++ [false] ++ B).count true = s.val ∧
       B.head? = some true := by
-  let lA0 : List ℕ := List.ofFn (fun i : Fin r.1 ↦ μ.rowSteps ⟨i.1, by omega⟩)
+  let lA0 : List ℕ := List.ofFn (fun i : Fin r.val ↦ μ.rowSteps ⟨i.val, by omega⟩)
   let lA : List ℕ := lA0 ++ [μ.rowSteps r.castSucc - 1]
   let lB0 : List ℕ :=
-    List.ofFn (fun i : Fin (s.1 - r.1 - 1) ↦ μ.rowSteps ⟨i.1 + r.1 + 1, by omega⟩)
+    List.ofFn (fun i : Fin (s.val - r.val - 1) ↦ μ.rowSteps ⟨i.val + r.val + 1, by omega⟩)
   let lB : List ℕ := lB0 ++ [d]
-  let lC1 : List ℕ := List.ofFn (fun i : Fin (n - s.1) ↦ μ.rowSteps ⟨s.1 + 1 + i.1, by omega⟩)
+  let lC1 : List ℕ := List.ofFn (fun i : Fin (n - s.val) ↦ μ.rowSteps ⟨s.val + 1 + i.val, by omega⟩)
   let lC : List ℕ := (μ.rowSteps s - d) :: lC1
   let A : List Bool := stepsOfRowList lA
   let B : List Bool := true :: stepsOfRowList lB
   let C : List Bool := stepsOfRowList lC
   have hlA_eq_pref : lA0 ++ [μ.rowSteps r.castSucc] =
-      List.ofFn (fun i : Fin (r.1 + 1) ↦ μ.rowSteps ⟨i.1, by omega⟩) := by
+      List.ofFn (fun i : Fin (r.val + 1) ↦ μ.rowSteps ⟨i.val, by omega⟩) := by
     refine List.ext_getElem (by simp [lA0]) fun i hi _ ↦ ?_
-    have hi_lt : i < r.1 + 1 := by
+    have hi_lt : i < r.val + 1 := by
       simp only [lA0, List.length_append, List.length_ofFn, List.length_singleton] at hi; exact hi
     dsimp only [lA0]; rw [List.getElem_ofFn]
     rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp hi_lt) with hir | hir
@@ -627,7 +631,7 @@ theorem toLatticePath_steps_transferStep {n : ℕ} {ν : Fin (n + 1) → ℕ} (�
       rw [List.getElem_append_right (by simp only [List.length_ofFn]; exact le_rfl),
         List.getElem_singleton]; congr 1
   have hlBC_eq : lB0 ++ μ.rowSteps s :: lC1 =
-      List.ofFn (fun i : Fin (n - r.1) ↦ μ.rowSteps ⟨r.1 + 1 + i.1, by omega⟩) := by
+      List.ofFn (fun i : Fin (n - r.val) ↦ μ.rowSteps ⟨r.val + 1 + i.val, by omega⟩) := by
     refine List.ext_getElem (by simp [lB0, lC1]; omega) fun i hi _ ↦ ?_
     simp only [lB0, lC1, List.getElem_append, List.length_ofFn, List.getElem_cons]
     split_ifs <;> simp only [List.getElem_ofFn] <;> congr 1 <;> exact Fin.ext (by dsimp; omega)
@@ -640,13 +644,13 @@ theorem toLatticePath_steps_transferStep {n : ℕ} {ν : Fin (n + 1) → ℕ} (�
     split_ifs <;> [rfl; (congr 1; exact Fin.ext (by dsimp; omega))]
   have hofFn_rot : List.ofFn (μ.transferStep r s hrs hk).rowSteps =
       lA ++ (lB0 ++ (μ.rowSteps s + 1) :: lC1) := by
-    have hlA_len : lA.length = r.1 + 1 := by simp [lA, lA0]
-    have hlB0_len : lB0.length = s.1 - r.1 - 1 := by simp [lB0]
+    have hlA_len : lA.length = r.val + 1 := by simp [lA, lA0]
+    have hlB0_len : lB0.length = s.val - r.val - 1 := by simp [lB0]
     have hlen : (lA ++ (lB0 ++ (μ.rowSteps s + 1) :: lC1)).length = n + 1 := by
       simp [hlA_len, hlB0_len, lC1]; omega
     refine List.ext_getElem (by simpa using hlen.symm) fun i hi _ ↦ ?_
     rw [List.getElem_ofFn, rowSteps_transferStep]
-    rcases lt_trichotomy i r.1 with hir | hir | hir
+    rcases lt_trichotomy i r.val with hir | hir | hir
     · rw [List.getElem_append_left (by rw [hlA_len]; omega)]
       dsimp only [lA]
       rw [List.getElem_append_left (by simp only [lA0, List.length_ofFn]; exact hir),
@@ -658,24 +662,24 @@ theorem toLatticePath_steps_transferStep {n : ℕ} {ν : Fin (n + 1) → ℕ} (�
       rw [List.getElem_append_right (by simp only [lA0, List.length_ofFn]; exact hir.symm.le),
         List.getElem_singleton, ite_eq_left (Fin.ext (by rw [Fin.val_castSucc]; exact hir))]
     · rw [List.getElem_append_right (by rw [hlA_len]; omega)]
-      rcases lt_trichotomy i s.1 with his | his | his
-      · rw [list_getElem_congr_idx (show i - lA.length = i - (r.1 + 1) by rw [hlA_len]),
+      rcases lt_trichotomy i s.val with his | his | his
+      · rw [list_getElem_congr_idx (show i - lA.length = i - (r.val + 1) by rw [hlA_len]),
           List.getElem_append_left (by rw [hlB0_len]; omega)]
         dsimp only [lB0]
         rw [List.getElem_ofFn,
           ite_eq_right (Fin.ne_of_val_ne (by dsimp only; rw [Fin.val_castSucc]; omega)),
           ite_eq_right (Fin.ne_of_val_ne (by dsimp only; omega))]
         congr 1; exact Fin.ext (by dsimp; omega)
-      · rw [list_getElem_congr_idx (show i - lA.length = i - (r.1 + 1) by rw [hlA_len]),
+      · rw [list_getElem_congr_idx (show i - lA.length = i - (r.val + 1) by rw [hlA_len]),
           List.getElem_append_right (by rw [hlB0_len]; omega),
-          list_getElem_congr_idx (show i - (r.1 + 1) - lB0.length = 0 by rw [hlB0_len]; omega),
+          list_getElem_congr_idx (show i - (r.val + 1) - lB0.length = 0 by rw [hlB0_len]; omega),
           List.getElem_cons_zero,
           ite_eq_right (Fin.ne_of_val_ne (by dsimp only; rw [Fin.val_castSucc]; omega)),
           ite_eq_left (Fin.ext his)]
-      · rw [list_getElem_congr_idx (show i - lA.length = i - (r.1 + 1) by rw [hlA_len]),
+      · rw [list_getElem_congr_idx (show i - lA.length = i - (r.val + 1) by rw [hlA_len]),
           List.getElem_append_right (by rw [hlB0_len]; omega),
           list_getElem_congr_idx
-            (show i - (r.1 + 1) - lB0.length = (i - s.1 - 1) + 1 by rw [hlB0_len]; omega),
+            (show i - (r.val + 1) - lB0.length = (i - s.val - 1) + 1 by rw [hlB0_len]; omega),
           List.getElem_cons_succ]
         dsimp only [lC1]
         rw [List.getElem_ofFn,
@@ -707,34 +711,34 @@ theorem toLatticePath_steps_transferStep {n : ℕ} {ν : Fin (n + 1) → ℕ} (�
         (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
         (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)), ← hBC_rot]
     dsimp only [A, B, lA]; simp only [List.append_assoc, List.cons_append]
-  have hA_cf : (A ++ [false]).count false = TauCeti.prefixSum (r.1 + 1) μ.rowSteps := by
+  have hA_cf : (A ++ [false]).count false = TauCeti.prefixSum (r.val + 1) μ.rowSteps := by
     rw [hA_false, count_false_stepsOfRowList, hlA_eq_pref, sum_ofFn_prefix (by omega)]
-  have hA_ct : (A ++ [false]).count true = r.1 := by
+  have hA_ct : (A ++ [false]).count true = r.val := by
     rw [hA_false, count_true_stepsOfRowList _
         (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)),
       hlA_eq_pref, List.length_ofFn, Nat.add_sub_cancel]
-  have hB_cf : (A ++ [false] ++ B).count false = TauCeti.prefixSum s.1 μ.rowSteps + d := by
+  have hB_cf : (A ++ [false] ++ B).count false = TauCeti.prefixSum s.val μ.rowSteps + d := by
     rw [List.count_append, hA_cf]
     have hBf : B.count false = lB.sum := by
       dsimp only [B]; rw [List.count_cons_of_ne (by decide), count_false_stepsOfRowList]
     have hlB0_sum : lB0.sum =
-        TauCeti.prefixSum s.1 μ.rowSteps - TauCeti.prefixSum (r.1 + 1) μ.rowSteps := by
-      have hps_eq : TauCeti.prefixSum s.1 μ.rowSteps =
-          TauCeti.prefixSum (r.1 + 1) μ.rowSteps + lB0.sum := by
-        rw [← sum_ofFn_prefix (by omega : s.1 ≤ n + 1)]
-        have hsplit : List.ofFn (fun i : Fin s.1 ↦ μ.rowSteps ⟨i.1, by omega⟩) =
-            List.ofFn (fun i : Fin (r.1 + 1) ↦ μ.rowSteps ⟨i.1, by omega⟩) ++ lB0 := by
+        TauCeti.prefixSum s.val μ.rowSteps - TauCeti.prefixSum (r.val + 1) μ.rowSteps := by
+      have hps_eq : TauCeti.prefixSum s.val μ.rowSteps =
+          TauCeti.prefixSum (r.val + 1) μ.rowSteps + lB0.sum := by
+        rw [← sum_ofFn_prefix (by omega : s.val ≤ n + 1)]
+        have hsplit : List.ofFn (fun i : Fin s.val ↦ μ.rowSteps ⟨i.val, by omega⟩) =
+            List.ofFn (fun i : Fin (r.val + 1) ↦ μ.rowSteps ⟨i.val, by omega⟩) ++ lB0 := by
           refine List.ext_getElem (by simp [lB0]; omega) fun i hi _ ↦ ?_
           simp only [lB0, List.getElem_append, List.length_ofFn, List.getElem_ofFn]
           split_ifs <;> [rfl; (congr 1; exact Fin.ext (by dsimp; omega))]
         rw [hsplit, List.sum_append, sum_ofFn_prefix (by omega)]
       omega
-    have hps_mono : TauCeti.prefixSum (r.1 + 1) μ.rowSteps ≤ TauCeti.prefixSum s.1 μ.rowSteps :=
+    have hps_mono : TauCeti.prefixSum (r.val + 1) μ.rowSteps ≤ TauCeti.prefixSum s.val μ.rowSteps :=
       TauCeti.monotone_prefixSum (fun _ ↦ Nat.zero_le _) hrs
     rw [hBf]; dsimp only [lB]; rw [List.sum_append, List.sum_singleton, hlB0_sum]; omega
-  have hB_ct : (A ++ [false] ++ B).count true = s.1 := by
+  have hB_ct : (A ++ [false] ++ B).count true = s.val := by
     rw [List.count_append, hA_ct]
-    have hBt : B.count true = s.1 - r.1 := by
+    have hBt : B.count true = s.val - r.val := by
       dsimp only [B]
       rw [List.count_cons_self, count_true_stepsOfRowList lB
           (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))]
@@ -765,7 +769,7 @@ theorem nuRotate_def {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : 
 theorem prefixSum_nuRotate {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin n)
     (hk : 1 ≤ μ.rowSteps r.castSucc) (t : ℕ) :
     TauCeti.prefixSum t (μ.nuRotate r hk).rowSteps =
-      if r.1 + 1 ≤ t ∧ t ≤ (nuExcursionEndRow μ r).1 then TauCeti.prefixSum t μ.rowSteps - 1
+      if r.val + 1 ≤ t ∧ t ≤ (nuExcursionEndRow μ r).val then TauCeti.prefixSum t μ.rowSteps - 1
       else TauCeti.prefixSum t μ.rowSteps :=
   μ.prefixSum_transferStep r (nuExcursionEndRow μ r) (lt_nuExcursionEndRow μ r) hk t
 
@@ -792,13 +796,13 @@ theorem toLatticePath_steps_nuRotate {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : 
     ∃ (A B C : List Bool),
       μ.toLatticePath.steps = A ++ [false] ++ B ++ C ∧
       (μ.nuRotate r hk).toLatticePath.steps = A ++ B ++ [false] ++ C ∧
-      (A ++ [false]).count false = TauCeti.prefixSum (r.1 + 1) μ.rowSteps ∧
-      (A ++ [false]).count true = r.1 ∧
-      (A ++ [false] ++ B).count false = TauCeti.prefixSum s.1 μ.rowSteps + d ∧
-      (A ++ [false] ++ B).count true = s.1 ∧
+      (A ++ [false]).count false = TauCeti.prefixSum (r.val + 1) μ.rowSteps ∧
+      (A ++ [false]).count true = r.val ∧
+      (A ++ [false] ++ B).count false = TauCeti.prefixSum s.val μ.rowSteps + d ∧
+      (A ++ [false] ++ B).count true = s.val ∧
       B.head? = some true ∧
-      nuElevation ν r.1 B = 0 ∧
-      (∀ m : ℕ, 0 < m → m < B.length → 0 < nuElevation ν r.1 (B.take m)) := by
+      nuElevation ν r.val B = 0 ∧
+      (∀ m : ℕ, 0 < m → m < B.length → 0 < nuElevation ν r.val (B.take m)) := by
   intro s d
   obtain ⟨A, B, C, hsteps_mu, hsteps_rot, hA_cf, hA_ct, hB_cf, hB_ct, hB_head⟩ :=
     μ.toLatticePath_steps_transferStep r s (lt_nuExcursionEndRow μ r) hk
@@ -810,23 +814,24 @@ theorem toLatticePath_steps_nuRotate {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : 
   have htake_kq : μ.toLatticePath.steps.take kq = A ++ [false] ++ B := by
     rw [hsteps_mu]; exact List.take_left
   have hkp_vert : μ.toLatticePath.vertex kp =
-      (((TauCeti.prefixSum (r.1 + 1) μ.rowSteps : ℕ) : ℤ), (r.1 : ℤ)) := by
+      (((TauCeti.prefixSum (r.val + 1) μ.rowSteps : ℕ) : ℤ), (r.val : ℤ)) := by
     rw [μ.toLatticePath.vertex_def, htake_kp, PaperLib.CylindricPartition.endPoint_def, hA_cf,
       hA_ct]
     ext <;> dsimp only <;> omega
   have hkq_vert : μ.toLatticePath.vertex kq =
-      (((TauCeti.prefixSum s.1 μ.rowSteps + d : ℕ) : ℤ), (s.1 : ℤ)) := by
+      (((TauCeti.prefixSum s.val μ.rowSteps + d : ℕ) : ℤ), (s.val : ℤ)) := by
     rw [μ.toLatticePath.vertex_def, htake_kq, PaperLib.CylindricPartition.endPoint_def, hB_cf,
       hB_ct]
     ext <;> dsimp only <;> omega
-  have helev_B : nuElevation ν r.1 B = 0 := by
+  have helev_B : nuElevation ν r.val B = 0 := by
     have hsub := nuAltitude_vertex_sub_toLatticePath μ (show kp ≤ kq by simp [kp, kq])
     rw [show (μ.toLatticePath.steps.take kq).drop kp = B from htake_kq ▸ List.drop_left,
       hkp_vert, hkq_vert] at hsub
     dsimp only at hsub
-    rw [show ((r.1 : ℤ)).toNat = r.1 by omega, show ((s.1 : ℤ)).toNat = s.1 by omega] at hsub
+    rw [show ((r.val : ℤ)).toNat = r.val by omega, show ((s.val : ℤ)).toNat =
+        s.val by omega] at hsub
     have hret := nuAltitude_nuExcursionReturn_eq μ r
-    change nuAltitude ν ((TauCeti.prefixSum s.1 μ.rowSteps : ℕ) + (d : ℤ)) s.1 =
+    change nuAltitude ν ((TauCeti.prefixSum s.val μ.rowSteps : ℕ) + (d : ℤ)) s.val =
       nuEndAlt μ r.castSucc at hret
     rw [nuEndAlt_def, Fin.val_castSucc] at hret
     push_cast at hsub hret; omega
@@ -845,10 +850,10 @@ theorem toLatticePath_steps_nuRotate {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : 
   have hsub := nuAltitude_vertex_sub_toLatticePath μ (show kp ≤ kp + m by omega)
   rw [htake_m, hkp_vert] at hsub
   dsimp only at hsub
-  rw [show ((r.1 : ℤ)).toNat = r.1 by omega] at hsub
+  rw [show ((r.val : ℤ)).toNat = r.val by omega] at hsub
   have hk_mem : μ.toLatticePath.vertex (kp + m) ∈ μ.toLatticePath.vertices :=
     μ.toLatticePath.mem_vertices.mpr ⟨kp + m, by omega, rfl⟩
-  have hk_snd_ge : (r.1 : ℤ) + 1 ≤ (μ.toLatticePath.vertex (kp + m)).2 := by
+  have hk_snd_ge : (r.val : ℤ) + 1 ≤ (μ.toLatticePath.vertex (kp + m)).2 := by
     have hsucc := μ.toLatticePath.vertex_succ (k := kp) (by omega)
     obtain ⟨bs, hB_eq⟩ : ∃ bs, B = true :: bs := by
       cases B with
@@ -863,30 +868,30 @@ theorem toLatticePath_steps_nuRotate {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : 
     rw [hstep_kp, PaperLib.CylindricPartition.stepDelta_true, hkp_vert] at hsucc
     have hmono := μ.toLatticePath.vertex_mono_snd (show kp + 1 ≤ kp + m by omega)
     rwa [hsucc] at hmono
-  have hk_snd_le : (μ.toLatticePath.vertex (kp + m)).2 ≤ (s.1 : ℤ) := by
+  have hk_snd_le : (μ.toLatticePath.vertex (kp + m)).2 ≤ (s.val : ℤ) := by
     have hmono := μ.toLatticePath.vertex_mono_snd (show kp + m ≤ kq by omega)
     rwa [hkq_vert] at hmono
   set v := μ.toLatticePath.vertex (kp + m)
   set y := v.2.toNat
   have hy_eq : (y : ℤ) = v.2 := by dsimp only [y]; omega
-  by_cases hys : y < s.1
+  by_cases hys : y < s.val
   · let yFin : Fin (n + 1) := ⟨y, by have := s.isLt; omega⟩
-    have hy_mem : (v.1, (yFin.1 : ℤ)) ∈ μ.toLatticePath.vertices := by
+    have hy_mem : (v.1, (yFin.val : ℤ)) ∈ μ.toLatticePath.vertices := by
       convert hk_mem using 1; ext <;> [rfl; exact hy_eq.symm]
     have hx_le := vertex_fst_le_prefixSum μ hy_mem
     have hlt_alt : nuEndAlt μ r.castSucc < nuEndAlt μ yFin :=
       lt_nuEndAlt_of_lt_nuExcursionEndRow μ r (by dsimp [yFin]; omega) (Fin.lt_def.mpr hys)
     simp only [nuEndAlt_def, nuAltitude_def, yFin, Fin.val_castSucc] at hx_le hlt_alt hsub
     omega
-  · have hy_s : y = s.1 := by omega
+  · have hy_s : y = s.val := by omega
     have hsum1 := μ.toLatticePath.vertex_fst_add_snd (by omega : kp + m ≤ _)
     change v.1 + v.2 = 0 + 0 + ((kp + m : ℕ) : ℤ) at hsum1
     have hsum2 := μ.toLatticePath.vertex_fst_add_snd hlen.2
     rw [hkq_vert] at hsum2
     have hlt_idx : kp + m < kq := hlen.1
-    have hv1_lt : v.1 < ((TauCeti.prefixSum s.1 μ.rowSteps + d : ℕ) : ℤ) := by omega
+    have hv1_lt : v.1 < ((TauCeti.prefixSum s.val μ.rowSteps + d : ℕ) : ℤ) := by omega
     have hret := nuAltitude_nuExcursionReturn_eq μ r
-    change nuAltitude ν ((TauCeti.prefixSum s.1 μ.rowSteps : ℕ) + (d : ℤ)) s.1 =
+    change nuAltitude ν ((TauCeti.prefixSum s.val μ.rowSteps : ℕ) + (d : ℤ)) s.val =
       nuEndAlt μ r.castSucc at hret
     rw [hy_s] at hsub
     simp only [nuEndAlt_def, Fin.val_castSucc, nuAltitude_def] at hsub hret
@@ -990,66 +995,67 @@ private lemma prefixBot_last {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath �
   rw [NuPath.prefixSum_ofPrefixSum _ _ _ _ _ _ j.isLt]
   split_ifs with h
   · rfl
-  · have hj_last : j.1 + 1 = n + 1 := by have := j.isLt; omega
+  · have hj_last : j.val + 1 = n + 1 := by have := j.isLt; omega
     simp only [Nat.succ_eq_add_one] at *
     rw [hj_last, TauCeti.prefixSum_of_le le_rfl, TauCeti.prefixSum_of_le le_rfl, μ.sum_eq]
 
 private lemma prefixBot_step {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (r : Fin n) :
     ∀ (d : ℕ) (cur : NuPath ν),
-      TauCeti.prefixSum (r.1 + 1) cur.rowSteps -
-          TauCeti.prefixSum (r.1 + 1) (prefixBot μ (r.1 + 1) r.isLt).rowSteps = d →
-      TauCeti.prefixSum (r.1 + 1) (prefixBot μ (r.1 + 1) r.isLt).rowSteps ≤
-          TauCeti.prefixSum (r.1 + 1) cur.rowSteps →
-      (∀ t : ℕ, t ≤ n + 1 → t ≠ r.1 + 1 →
+      TauCeti.prefixSum (r.val + 1) cur.rowSteps -
+          TauCeti.prefixSum (r.val + 1) (prefixBot μ (r.val + 1) r.isLt).rowSteps = d →
+      TauCeti.prefixSum (r.val + 1) (prefixBot μ (r.val + 1) r.isLt).rowSteps ≤
+          TauCeti.prefixSum (r.val + 1) cur.rowSteps →
+      (∀ t : ℕ, t ≤ n + 1 → t ≠ r.val + 1 →
         TauCeti.prefixSum t cur.rowSteps =
-          TauCeti.prefixSum t (prefixBot μ (r.1 + 1) r.isLt).rowSteps) →
-      NuPath.NuTamariLE cur (prefixBot μ (r.1 + 1) r.isLt) := by
+          TauCeti.prefixSum t (prefixBot μ (r.val + 1) r.isLt).rowSteps) →
+      NuPath.NuTamariLE cur (prefixBot μ (r.val + 1) r.isLt) := by
   intro d; induction d with
   | zero =>
     intro cur hd hle hother
     rw [NuPath.ext_of_prefixSum fun j ↦
-      if hj : j.1 + 1 = r.1 + 1 then by rw [hj]; omega else hother (j.1 + 1) j.isLt hj]
+      if hj : j.val + 1 = r.val + 1 then by rw [hj]; omega else hother (j.val + 1) j.isLt hj]
   | succ d ih =>
     intro cur hd hle hother
-    let tgt := prefixBot μ (r.1 + 1) r.isLt
-    have hps_tgt_r := hother r.1 (by have := r.isLt; omega) (by omega)
-    have htgt_r : TauCeti.prefixSum r.1 tgt.rowSteps = TauCeti.prefixSum r.1 μ.rowSteps := by
+    let tgt := prefixBot μ (r.val + 1) r.isLt
+    have hps_tgt_r := hother r.val (by have := r.isLt; omega) (by omega)
+    have htgt_r : TauCeti.prefixSum r.val tgt.rowSteps = TauCeti.prefixSum r.val μ.rowSteps := by
       dsimp only [tgt, prefixBot]
       rw [NuPath.prefixSum_ofPrefixSum _ _ _ _ _ _ (by have := r.isLt; omega),
         ite_eq_left (by omega)]
-    have htgt_r1 : TauCeti.prefixSum (r.1 + 1) tgt.rowSteps =
-        TauCeti.prefixSum (r.1 + 1) μ.rowSteps := by
+    have htgt_r1 : TauCeti.prefixSum (r.val + 1) tgt.rowSteps =
+        TauCeti.prefixSum (r.val + 1) μ.rowSteps := by
       dsimp only [tgt, prefixBot]
       rw [NuPath.prefixSum_ofPrefixSum _ _ _ _ _ _ (by have := r.isLt; omega), ite_eq_left le_rfl]
-    have hle' : TauCeti.prefixSum (r.1 + 1) μ.rowSteps ≤ TauCeti.prefixSum (r.1 + 1) cur.rowSteps :=
+    have hle' : TauCeti.prefixSum (r.val + 1) μ.rowSteps ≤
+        TauCeti.prefixSum (r.val + 1) cur.rowSteps :=
       htgt_r1 ▸ hle
-    have hd' : TauCeti.prefixSum (r.1 + 1) cur.rowSteps -
-        TauCeti.prefixSum (r.1 + 1) μ.rowSteps = d + 1 := htgt_r1 ▸ hd
+    have hd' : TauCeti.prefixSum (r.val + 1) cur.rowSteps -
+        TauCeti.prefixSum (r.val + 1) μ.rowSteps = d + 1 := htgt_r1 ▸ hd
     have hk : 1 ≤ cur.rowSteps r.castSucc := by
-      have hcur_r : TauCeti.prefixSum r.1 cur.rowSteps = TauCeti.prefixSum r.1 μ.rowSteps :=
+      have hcur_r : TauCeti.prefixSum r.val cur.rowSteps = TauCeti.prefixSum r.val μ.rowSteps :=
         hps_tgt_r.trans htgt_r
-      have hsucc := TauCeti.prefixSum_succ (show r.1 < n + 1 by omega) cur.rowSteps
-      change TauCeti.prefixSum (r.1 + 1) cur.rowSteps =
-        TauCeti.prefixSum r.1 cur.rowSteps + cur.rowSteps r.castSucc at hsucc
-      have hmono : TauCeti.prefixSum r.1 μ.rowSteps ≤ TauCeti.prefixSum (r.1 + 1) μ.rowSteps :=
-        TauCeti.monotone_prefixSum (fun _ ↦ Nat.zero_le _) (Nat.le_succ r.1)
+      have hsucc := TauCeti.prefixSum_succ (show r.val < n + 1 by omega) cur.rowSteps
+      change TauCeti.prefixSum (r.val + 1) cur.rowSteps =
+        TauCeti.prefixSum r.val cur.rowSteps + cur.rowSteps r.castSucc at hsucc
+      have hmono : TauCeti.prefixSum r.val μ.rowSteps ≤ TauCeti.prefixSum (r.val + 1) μ.rowSteps :=
+        TauCeti.monotone_prefixSum (fun _ ↦ Nat.zero_le _) (Nat.le_succ r.val)
       omega
-    have hps_cur_r2 : TauCeti.prefixSum (r.1 + 2) cur.rowSteps =
-        TauCeti.prefixSum (r.1 + 2) ν := by
-      have h1 := hother (r.1 + 2) (by have := r.isLt; omega) (by omega)
+    have hps_cur_r2 : TauCeti.prefixSum (r.val + 2) cur.rowSteps =
+        TauCeti.prefixSum (r.val + 2) ν := by
+      have h1 := hother (r.val + 2) (by have := r.isLt; omega) (by omega)
       dsimp only [tgt, prefixBot] at h1
       rwa [NuPath.prefixSum_ofPrefixSum _ _ _ _ _ _ (by have := r.isLt; omega),
         ite_eq_right (by omega)] at h1
     have hend_le : nuEndAlt cur r.succ ≤ nuEndAlt cur r.castSucc := by
       rw [nuEndAlt_def, nuEndAlt_def, nuAltitude_def, nuAltitude_def, Fin.val_succ,
-        Fin.val_castSucc, show r.1 + 1 + 1 = r.1 + 2 from rfl, hps_cur_r2, sub_self]
+        Fin.val_castSucc, show r.val + 1 + 1 = r.val + 2 from rfl, hps_cur_r2, sub_self]
       exact Int.sub_nonneg_of_le (Int.ofNat_le.mpr (cur.prefixSum_le r.castSucc))
     have hexc : nuExcursionEndRow cur r = r.succ :=
       (nuExcursionEndRow_eq_iff cur r).mpr
         ⟨by simp, hend_le, fun _ _ hts ↦ by rw [Fin.lt_def, Fin.val_succ] at hts; omega⟩
     let cur' := cur.nuRotate r hk
-    have hcur'_sub : TauCeti.prefixSum (r.1 + 1) cur'.rowSteps =
-        TauCeti.prefixSum (r.1 + 1) cur.rowSteps - 1 := by
+    have hcur'_sub : TauCeti.prefixSum (r.val + 1) cur'.rowSteps =
+        TauCeti.prefixSum (r.val + 1) cur.rowSteps - 1 := by
       dsimp only [cur']; rw [NuPath.prefixSum_nuRotate, hexc, ite_eq_left ⟨le_rfl, by simp⟩]
     exact NuPath.NuTamariLE.trans (NuPath.NuTamariLE.single ⟨r, hk, rfl⟩)
       (ih cur' (by rw [htgt_r1]; omega) (by rw [htgt_r1]; omega) fun t ht hne ↦ by
@@ -1078,7 +1084,7 @@ theorem NuPath.NuTamariLE.bottom_le {n : ℕ} (ν : Fin (n + 1) → ℕ) (μ : N
   simpa [prefixBot_last] using hchain n le_rfl
 
 private def areaSum {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) : ℕ :=
-  ∑ j : Fin (n + 1), TauCeti.prefixSum (j.1 + 1) μ.rowSteps
+  ∑ j : Fin (n + 1), TauCeti.prefixSum (j.val + 1) μ.rowSteps
 
 private lemma exists_row_pos_of_ne_top {n : ℕ} {ν : Fin (n + 1) → ℕ} {μ : NuPath ν}
     (hne : μ ≠ NuPath.top ν) : ∃ r : Fin n, 1 ≤ μ.rowSteps r.castSucc := by
@@ -1091,12 +1097,12 @@ private lemma exists_row_pos_of_ne_top {n : ℕ} {ν : Fin (n + 1) → ℕ} {μ 
       Finset.sum_eq_zero fun r _ ↦ by have := hnone r; omega
     omega
   · rw [ite_eq_right hi]
-    have hi_lt : i.1 < n := by
+    have hi_lt : i.val < n := by
       have := i.isLt
-      have : i.1 ≠ n := fun h ↦ hi (Fin.ext (by rw [Fin.val_last]; exact h))
+      have : i.val ≠ n := fun h ↦ hi (Fin.ext (by rw [Fin.val_last]; exact h))
       omega
-    have hle0 := hnone ⟨i.1, hi_lt⟩
-    rw [show (⟨i.1, hi_lt⟩ : Fin n).castSucc = i from Fin.ext rfl] at hle0; omega
+    have hle0 := hnone ⟨i.val, hi_lt⟩
+    rw [show (⟨i.val, hi_lt⟩ : Fin n).castSucc = i from Fin.ext rfl] at hle0; omega
 
 private lemma areaSum_lt_of_nuDyck_lt {n : ℕ} {ν : Fin (n + 1) → ℕ} {μ₁ μ₂ : NuPath ν}
     (hlt : (⟨μ₁⟩ : NuDyck ν) < ⟨μ₂⟩) : areaSum μ₂ < areaSum μ₁ := by
@@ -1198,15 +1204,15 @@ private lemma nuEndAlt_le_of_nuDyck_le {n : ℕ} {ν : Fin (n + 1) → ℕ} {μ 
     (h : (⟨μ⟩ : NuDyck ν) ≤ ⟨η⟩) (t : Fin (n + 1)) :
     nuEndAlt μ t ≤ nuEndAlt η t := by
   rw [nuEndAlt_def, nuEndAlt_def, nuAltitude_def, nuAltitude_def]
-  have hle : ((TauCeti.prefixSum (t.1 + 1) η.rowSteps : ℕ) : ℤ) ≤
-      ((TauCeti.prefixSum (t.1 + 1) μ.rowSteps : ℕ) : ℤ) :=
+  have hle : ((TauCeti.prefixSum (t.val + 1) η.rowSteps : ℕ) : ℤ) ≤
+      ((TauCeti.prefixSum (t.val + 1) μ.rowSteps : ℕ) : ℤ) :=
     Int.ofNat_le.mpr (NuDyck.le_iff.mp h t)
   omega
 
 private lemma prefixSum_eq_of_between_nuRotate {n : ℕ} {ν : Fin (n + 1) → ℕ} {μ η : NuPath ν}
     (r : Fin n) (hk : 1 ≤ μ.rowSteps r.castSucc)
     (h_bot : (⟨μ⟩ : NuDyck ν) ≤ ⟨η⟩) (h_top : (⟨η⟩ : NuDyck ν) ≤ ⟨μ.nuRotate r hk⟩)
-    {t : ℕ} (hnot : ¬ (r.1 + 1 ≤ t ∧ t ≤ (nuExcursionEndRow μ r).1)) :
+    {t : ℕ} (hnot : ¬ (r.val + 1 ≤ t ∧ t ≤ (nuExcursionEndRow μ r).val)) :
     TauCeti.prefixSum t η.rowSteps = TauCeti.prefixSum t μ.rowSteps := by
   have h1 := NuDyck.le_iff_nat.mp h_bot t
   have h2 := NuDyck.le_iff_nat.mp h_top t
@@ -1217,39 +1223,39 @@ private lemma step_bounds_between_nuRotate {n : ℕ} {ν : Fin (n + 1) → ℕ} 
     (r r₁ : Fin n) (hk : 1 ≤ μ.rowSteps r.castSucc) (hk₁ : 1 ≤ η.rowSteps r₁.castSucc)
     (h_mu_η : (⟨μ⟩ : NuDyck ν) ≤ ⟨η⟩) (h_η₁_rot : (⟨η₁⟩ : NuDyck ν) ≤ ⟨μ.nuRotate r hk⟩)
     (hstep_eq : η₁ = η.nuRotate r₁ hk₁) :
-    r.1 ≤ r₁.1 ∧ (nuExcursionEndRow η r₁).1 ≤ (nuExcursionEndRow μ r).1 := by
+    r.val ≤ r₁.val ∧ (nuExcursionEndRow η r₁).val ≤ (nuExcursionEndRow μ r).val := by
   let s := nuExcursionEndRow μ r
   let s₁ := nuExcursionEndRow η r₁
   constructor
   · by_contra hlt; push Not at hlt
-    have hnot : ¬ (r.1 + 1 ≤ r₁.1 + 1 ∧ r₁.1 + 1 ≤ s.1) := by omega
-    have hps_mu : TauCeti.prefixSum (r₁.1 + 1) (μ.nuRotate r hk).rowSteps =
-        TauCeti.prefixSum (r₁.1 + 1) μ.rowSteps := by
+    have hnot : ¬ (r.val + 1 ≤ r₁.val + 1 ∧ r₁.val + 1 ≤ s.val) := by omega
+    have hps_mu : TauCeti.prefixSum (r₁.val + 1) (μ.nuRotate r hk).rowSteps =
+        TauCeti.prefixSum (r₁.val + 1) μ.rowSteps := by
       rw [NuPath.prefixSum_nuRotate, ite_eq_right hnot]
-    have hps_η : TauCeti.prefixSum (r₁.1 + 1) η.rowSteps ≤
-        TauCeti.prefixSum (r₁.1 + 1) μ.rowSteps := NuDyck.le_iff_nat.mp h_mu_η (r₁.1 + 1)
-    have hps_η₁ : TauCeti.prefixSum (r₁.1 + 1) (μ.nuRotate r hk).rowSteps ≤
-        TauCeti.prefixSum (r₁.1 + 1) η₁.rowSteps := NuDyck.le_iff_nat.mp h_η₁_rot (r₁.1 + 1)
-    have hrot_drop : TauCeti.prefixSum (r₁.1 + 1) η₁.rowSteps =
-        TauCeti.prefixSum (r₁.1 + 1) η.rowSteps - 1 := by
+    have hps_η : TauCeti.prefixSum (r₁.val + 1) η.rowSteps ≤
+        TauCeti.prefixSum (r₁.val + 1) μ.rowSteps := NuDyck.le_iff_nat.mp h_mu_η (r₁.val + 1)
+    have hps_η₁ : TauCeti.prefixSum (r₁.val + 1) (μ.nuRotate r hk).rowSteps ≤
+        TauCeti.prefixSum (r₁.val + 1) η₁.rowSteps := NuDyck.le_iff_nat.mp h_η₁_rot (r₁.val + 1)
+    have hrot_drop : TauCeti.prefixSum (r₁.val + 1) η₁.rowSteps =
+        TauCeti.prefixSum (r₁.val + 1) η.rowSteps - 1 := by
       rw [hstep_eq, NuPath.prefixSum_nuRotate, ite_eq_left ⟨le_rfl, lt_nuExcursionEndRow η r₁⟩]
-    have hpos : 1 ≤ TauCeti.prefixSum (r₁.1 + 1) η.rowSteps :=
+    have hpos : 1 ≤ TauCeti.prefixSum (r₁.val + 1) η.rowSteps :=
       hk₁.trans (val_le_prefixSum η.rowSteps r₁.castSucc)
     omega
   · by_contra hgt; push Not at hgt
-    have hnot : ¬ (r.1 + 1 ≤ s₁.1 ∧ s₁.1 ≤ s.1) := by omega
-    have hps_mu : TauCeti.prefixSum s₁.1 (μ.nuRotate r hk).rowSteps =
-        TauCeti.prefixSum s₁.1 μ.rowSteps := by
+    have hnot : ¬ (r.val + 1 ≤ s₁.val ∧ s₁.val ≤ s.val) := by omega
+    have hps_mu : TauCeti.prefixSum s₁.val (μ.nuRotate r hk).rowSteps =
+        TauCeti.prefixSum s₁.val μ.rowSteps := by
       rw [NuPath.prefixSum_nuRotate, ite_eq_right hnot]
-    have hps_η : TauCeti.prefixSum s₁.1 η.rowSteps ≤
-        TauCeti.prefixSum s₁.1 μ.rowSteps := NuDyck.le_iff_nat.mp h_mu_η s₁.1
-    have hps_η₁ : TauCeti.prefixSum s₁.1 (μ.nuRotate r hk).rowSteps ≤
-        TauCeti.prefixSum s₁.1 η₁.rowSteps := NuDyck.le_iff_nat.mp h_η₁_rot s₁.1
-    have hrs₁ : r₁.1 + 1 ≤ s₁.1 := lt_nuExcursionEndRow η r₁
-    have hrot_drop : TauCeti.prefixSum s₁.1 η₁.rowSteps =
-        TauCeti.prefixSum s₁.1 η.rowSteps - 1 := by
+    have hps_η : TauCeti.prefixSum s₁.val η.rowSteps ≤
+        TauCeti.prefixSum s₁.val μ.rowSteps := NuDyck.le_iff_nat.mp h_mu_η s₁.val
+    have hps_η₁ : TauCeti.prefixSum s₁.val (μ.nuRotate r hk).rowSteps ≤
+        TauCeti.prefixSum s₁.val η₁.rowSteps := NuDyck.le_iff_nat.mp h_η₁_rot s₁.val
+    have hrs₁ : r₁.val + 1 ≤ s₁.val := lt_nuExcursionEndRow η r₁
+    have hrot_drop : TauCeti.prefixSum s₁.val η₁.rowSteps =
+        TauCeti.prefixSum s₁.val η.rowSteps - 1 := by
       rw [hstep_eq, NuPath.prefixSum_nuRotate, ite_eq_left ⟨hrs₁, le_rfl⟩]
-    have hpos : 1 ≤ TauCeti.prefixSum s₁.1 η.rowSteps :=
+    have hpos : 1 ≤ TauCeti.prefixSum s₁.val η.rowSteps :=
       (hk₁.trans (val_le_prefixSum η.rowSteps r₁.castSucc)).trans
         (TauCeti.monotone_prefixSum (fun _ ↦ Nat.zero_le _) hrs₁)
     omega
@@ -1257,11 +1263,11 @@ private lemma step_bounds_between_nuRotate {n : ℕ} {ν : Fin (n + 1) → ℕ} 
 private lemma nuExcursionEndRow_eq_of_between {n : ℕ} {ν : Fin (n + 1) → ℕ} {μ η : NuPath ν}
     (r : Fin n) (hk : 1 ≤ μ.rowSteps r.castSucc)
     (h_bot : (⟨μ⟩ : NuDyck ν) ≤ ⟨η⟩) (h_top : (⟨η⟩ : NuDyck ν) ≤ ⟨μ.nuRotate r hk⟩)
-    (h_eq_r : TauCeti.prefixSum (r.1 + 1) η.rowSteps = TauCeti.prefixSum (r.1 + 1) μ.rowSteps) :
+    (h_eq_r : TauCeti.prefixSum (r.val + 1) η.rowSteps = TauCeti.prefixSum (r.val + 1) μ.rowSteps) :
     nuExcursionEndRow η r = nuExcursionEndRow μ r := by
   let s := nuExcursionEndRow μ r
-  have h_eq_s : TauCeti.prefixSum (s.1 + 1) η.rowSteps =
-      TauCeti.prefixSum (s.1 + 1) μ.rowSteps :=
+  have h_eq_s : TauCeti.prefixSum (s.val + 1) η.rowSteps =
+      TauCeti.prefixSum (s.val + 1) μ.rowSteps :=
     prefixSum_eq_of_between_nuRotate r hk h_bot h_top (by omega)
   have halt_r : nuEndAlt η r.castSucc = nuEndAlt μ r.castSucc := by
     rw [nuEndAlt_def, nuEndAlt_def, Fin.val_castSucc, h_eq_r]
@@ -1276,15 +1282,15 @@ private lemma nuExcursionEndRow_eq_of_between {n : ℕ} {ν : Fin (n + 1) → �
 private lemma eq_left_of_nuTamariLE_nuRotate {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν)
     (r : Fin n) (hk : 1 ≤ μ.rowSteps r.castSucc) {η : NuPath ν}
     (h_le : NuPath.NuTamariLE η (μ.nuRotate r hk)) (h_dyck : (⟨μ⟩ : NuDyck ν) ≤ ⟨η⟩)
-    (h_eq_r : TauCeti.prefixSum (r.1 + 1) η.rowSteps = TauCeti.prefixSum (r.1 + 1) μ.rowSteps) :
+    (h_eq_r : TauCeti.prefixSum (r.val + 1) η.rowSteps = TauCeti.prefixSum (r.val + 1) μ.rowSteps) :
     η = μ := by
   rw [NuPath.nuTamariLE_def] at h_le
   induction h_le using Relation.ReflTransGen.head_induction_on with
   | refl =>
-    have hps : TauCeti.prefixSum (r.1 + 1) (μ.nuRotate r hk).rowSteps =
-        TauCeti.prefixSum (r.1 + 1) μ.rowSteps - 1 := by
+    have hps : TauCeti.prefixSum (r.val + 1) (μ.nuRotate r hk).rowSteps =
+        TauCeti.prefixSum (r.val + 1) μ.rowSteps - 1 := by
       rw [NuPath.prefixSum_nuRotate, ite_eq_left ⟨le_rfl, lt_nuExcursionEndRow μ r⟩]
-    have hpos : 1 ≤ TauCeti.prefixSum (r.1 + 1) μ.rowSteps :=
+    have hpos : 1 ≤ TauCeti.prefixSum (r.val + 1) μ.rowSteps :=
       hk.trans (val_le_prefixSum μ.rowSteps r.castSucc)
     omega
   | @head η η₁ hstep h_rest ih =>
@@ -1298,27 +1304,27 @@ private lemma eq_left_of_nuTamariLE_nuRotate {n : ℕ} {ν : Fin (n + 1) → ℕ
     · subst r₁
       have hexc_eq := nuExcursionEndRow_eq_of_between r hk h_dyck h_η_rot h_eq_r
       refine NuPath.ext_of_prefixSum fun j ↦ ?_
-      by_cases hmid : r.1 + 1 ≤ j.1 + 1 ∧ j.1 + 1 ≤ (nuExcursionEndRow μ r).1
-      · have hps_η := η.prefixSum_nuRotate r hk₁ (j.1 + 1)
+      by_cases hmid : r.val + 1 ≤ j.val + 1 ∧ j.val + 1 ≤ (nuExcursionEndRow μ r).val
+      · have hps_η := η.prefixSum_nuRotate r hk₁ (j.val + 1)
         rw [hexc_eq, ite_eq_left hmid] at hps_η
-        have hps_μ := μ.prefixSum_nuRotate r hk (j.1 + 1)
+        have hps_μ := μ.prefixSum_nuRotate r hk (j.val + 1)
         rw [ite_eq_left hmid] at hps_μ
         have hle_bot := NuDyck.le_iff.mp h_dyck j
         have hle_top := NuDyck.le_iff.mp h_η₁_rot j
         dsimp only at hle_bot hle_top
-        have hpos_η : 1 ≤ TauCeti.prefixSum (j.1 + 1) η.rowSteps :=
+        have hpos_η : 1 ≤ TauCeti.prefixSum (j.val + 1) η.rowSteps :=
           (hk₁.trans (val_le_prefixSum η.rowSteps r.castSucc)).trans
             (TauCeti.monotone_prefixSum (fun _ ↦ Nat.zero_le _) hmid.1)
-        have hpos_μ : 1 ≤ TauCeti.prefixSum (j.1 + 1) μ.rowSteps :=
+        have hpos_μ : 1 ≤ TauCeti.prefixSum (j.val + 1) μ.rowSteps :=
           (hk.trans (val_le_prefixSum μ.rowSteps r.castSucc)).trans
             (TauCeti.monotone_prefixSum (fun _ ↦ Nat.zero_le _) hmid.1)
         omega
       · exact prefixSum_eq_of_between_nuRotate r hk h_dyck h_η_rot hmid
-    · have hnot : ¬ (r₁.1 + 1 ≤ r.1 + 1 ∧ r.1 + 1 ≤ (nuExcursionEndRow η r₁).1) := by
-        have hne_val : r₁.1 ≠ r.1 := fun h ↦ hr₁ (Fin.ext h)
+    · have hnot : ¬ (r₁.val + 1 ≤ r.val + 1 ∧ r.val + 1 ≤ (nuExcursionEndRow η r₁).val) := by
+        have hne_val : r₁.val ≠ r.val := fun h ↦ hr₁ (Fin.ext h)
         omega
-      have h_eq_r₁ : TauCeti.prefixSum (r.1 + 1) (η.nuRotate r₁ hk₁).rowSteps =
-          TauCeti.prefixSum (r.1 + 1) μ.rowSteps := by
+      have h_eq_r₁ : TauCeti.prefixSum (r.val + 1) (η.nuRotate r₁ hk₁).rowSteps =
+          TauCeti.prefixSum (r.val + 1) μ.rowSteps := by
         rw [NuPath.prefixSum_nuRotate, ite_eq_right hnot, h_eq_r]
       have heq_μ : η.nuRotate r₁ hk₁ = μ := ih (h_dyck.trans h_η_η₁.le) h_eq_r₁
       have hlt : (⟨μ⟩ : NuDyck ν) < ⟨μ⟩ :=
@@ -1346,11 +1352,11 @@ theorem covBy_of_nuRotationStep {n : ℕ} {ν : Fin (n + 1) → ℕ} {x y : NuTa
       have hy_le_z : y ≤ z := NuTamari.le_iff.mpr (hy.symm ▸ h₁_le_z)
       exact not_le_of_gt hzy hy_le_z
     · have hb := step_bounds_between_nuRotate r r₁ hk hk₁ le_rfl h₁_le_rot.nuDyck_le rfl
-      have hnot : ¬ (r₁.1 + 1 ≤ r.1 + 1 ∧ r.1 + 1 ≤ (nuExcursionEndRow x.path r₁).1) := by
-        have hne_val : r₁.1 ≠ r.1 := fun h ↦ hr₁ (Fin.ext h)
+      have hnot : ¬ (r₁.val + 1 ≤ r.val + 1 ∧ r.val + 1 ≤ (nuExcursionEndRow x.path r₁).val) := by
+        have hne_val : r₁.val ≠ r.val := fun h ↦ hr₁ (Fin.ext h)
         omega
-      have h_eq_r : TauCeti.prefixSum (r.1 + 1) (x.path.nuRotate r₁ hk₁).rowSteps =
-          TauCeti.prefixSum (r.1 + 1) x.path.rowSteps := by
+      have h_eq_r : TauCeti.prefixSum (r.val + 1) (x.path.nuRotate r₁ hk₁).rowSteps =
+          TauCeti.prefixSum (r.val + 1) x.path.rowSteps := by
         rw [NuPath.prefixSum_nuRotate, ite_eq_right hnot]
       have heq_x : x.path.nuRotate r₁ hk₁ = x.path :=
         eq_left_of_nuTamariLE_nuRotate x.path r hk h₁_le_rot
@@ -1424,7 +1430,7 @@ private theorem nuTamari_eneen_cover_witness :
         refine (nuExcursionEndRow_eq_iff _ 0).mpr ⟨by decide, ?_, ?_⟩
         · simp only [nuEndAlt_def, nuAltitude_def, TauCeti.prefixSum_def,
             NuPath.rowSteps_bottom]; decide
-        · intro t ht1 ht2; have ht1' : 0 < t.1 := ht1; have ht2' : t.1 < 1 := ht2; omega
+        · intro t ht1 ht2; have ht1' : 0 < t.val := ht1; have ht2' : t.val < 1 := ht2; omega
       have heq := congrArg (fun p : NuPath ![1, 2, 0] ↦ p.rowSteps 1) hrot
       rw [NuPath.rowSteps_nuRotate, hex0, NuPath.rowSteps_bottom, h5] at heq
       revert heq; decide

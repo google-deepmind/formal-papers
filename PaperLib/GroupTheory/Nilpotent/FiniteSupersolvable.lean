@@ -5,6 +5,7 @@ public import PaperLib.GroupTheory.Subgroup.ChiefSeries
 public import Mathlib.GroupTheory.SpecificGroups.Quaternion
 public import Mathlib.GroupTheory.SpecificGroups.ZGroup
 
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import Mathlib.GroupTheory.Transfer
 import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
@@ -51,6 +52,11 @@ the Frattini argument, and Burnside's normal $p$-complement transfer theorem), t
   `alternatingGroup.exists_isCoatom_not_normal_and_not_isMulCommutative_fin_five`,
   `alternatingGroup.not_forall_isCoatom_and_not_isSolvable_fin_five`: `[Nontrivial]` witnesses on
   $Q_8$, $A_4$, and $A_5$.
+
+## References
+
+* Marius T arn auceanu, *On CLT and non-CLT groups*, arXiv:2403.05774 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +85,7 @@ private lemma inf_step_injective {G : Type*} [Group G] {N A B : Subgroup G}
   rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
   intro x hx
   have hxA : (x : G) ∈ A := (QuotientGroup.eq_one_iff (Subgroup.inclusion inf_le_right x)).mp hx
-  have hx_inf : (x : G) ∈ N ⊓ A := ⟨x.2.1, hxA⟩
+  have hx_inf : (x : G) ∈ N ⊓ A := ⟨x.property.1, hxA⟩
   exact Subgroup.mem_bot.mpr (Subtype.ext (Subgroup.mem_bot.mp (hbot ▸ hx_inf)))
 
 /-- Every minimal normal subgroup of a (not necessarily finite) supersolvable group is cyclic. -/
@@ -268,7 +274,7 @@ section MaximalSubgroupSolvability
 private lemma isMulCommutative_of_le {G : Type*} [Group G] {H M : Subgroup G} (hle : H ≤ M)
     [IsMulCommutative M] : IsMulCommutative H :=
   ⟨⟨fun a b ↦ Subtype.ext (show (a : G) * b = b * a from
-    congrArg Subtype.val (mul_comm' (⟨a.1, hle a.2⟩ : M) ⟨b.1, hle b.2⟩))⟩⟩
+    congrArg Subtype.val (mul_comm' (⟨a.val, hle a.property⟩ : M) ⟨b.val, hle b.property⟩))⟩⟩
 
 private lemma isMulCommutative_of_surjective_hom {A B : Type*} [Group A] [Group B]
     [IsMulCommutative A] (f : A →* B) (hf : Function.Surjective f) : IsMulCommutative B :=
@@ -281,7 +287,7 @@ private lemma isMulCommutative_comap_to_sub {G Q : Type*} [Group G] [Group Q] {f
     (hf : Function.Surjective f) {M : Subgroup Q} [IsMulCommutative ↥(M.comap f)] :
     IsMulCommutative M := by
   let ψ : ↥(M.comap f) →* ↥M :=
-    (f.comp (M.comap f).subtype).codRestrict M fun x ↦ x.2
+    (f.comp (M.comap f).subtype).codRestrict M fun x ↦ x.property
   refine isMulCommutative_of_surjective_hom ψ fun ⟨q, hq⟩ ↦ ?_
   obtain ⟨g, rfl⟩ := hf q
   exact ⟨⟨g, hq⟩, rfl⟩
@@ -431,7 +437,7 @@ theorem Group.isSupersolvable_of_forall_isCoatom_isCyclic {G : Type*} [Group G] 
           have : IsCyclic ↥(Mbar.comap π) :=
             hmax (Mbar.comap π) (Subgroup.isCoatom_comap_of_surjective hπ hMb)
           let ψ : ↥(Mbar.comap π) →* ↥Mbar :=
-            (π.comp (Mbar.comap π).subtype).codRestrict Mbar fun x ↦ x.2
+            (π.comp (Mbar.comap π).subtype).codRestrict Mbar fun x ↦ x.property
           exact isCyclic_of_surjective ψ fun ⟨q, hq⟩ ↦ by
             obtain ⟨g, rfl⟩ := hπ q
             exact ⟨⟨g, hq⟩, rfl⟩
@@ -579,8 +585,8 @@ theorem Group.isSolvable_of_forall_isCoatom_normal_or_isMulCommutative {G : Type
       isMulCommutative_of_le (hNN_map_le.trans hNK_le_M)
     have hNN_comm : IsMulCommutative NN :=
       ⟨⟨fun a b ↦ Subtype.ext <| N.subtype_injective <| congrArg Subtype.val <|
-        mul_comm' (⟨N.subtype a.1, Subgroup.mem_map_of_mem _ a.2⟩ : ↥(NN.map N.subtype))
-          ⟨N.subtype b.1, Subgroup.mem_map_of_mem _ b.2⟩⟩⟩
+        mul_comm' (⟨N.subtype a.val, Subgroup.mem_map_of_mem _ a.property⟩ : ↥(NN.map N.subtype))
+          ⟨N.subtype b.val, Subgroup.mem_map_of_mem _ b.property⟩⟩⟩
     have hNP_cent : NN ≤ Subgroup.centralizer ((P : Subgroup N) : Set N) := fun n hn y hy ↦
       congrArg Subtype.val (mul_comm' (⟨y, Subgroup.le_normalizer hy⟩ : NN) ⟨n, hn⟩)
     let K₀ : Subgroup N := (MonoidHom.transferSylow P hNP_cent).ker
@@ -600,7 +606,7 @@ theorem Group.isSolvable_of_forall_isCoatom_normal_or_isMulCommutative {G : Type
       hK₀_ne_bot ((Subgroup.map_eq_bot_iff_of_injective _ N.subtype_injective).mp hbot)
     have hL₀_ne_N : L₀ ≠ N := fun heq ↦ hK₀_ne_top <| by
       have hc := congrArg (Subgroup.comap N.subtype) heq
-      have hcomap_N : N.comap N.subtype = ⊤ := eq_top_iff.mpr fun x _ ↦ x.2
+      have hcomap_N : N.comap N.subtype = ⊤ := eq_top_iff.mpr fun x _ ↦ x.property
       rwa [Subgroup.comap_map_eq_self_of_injective N.subtype_injective, hcomap_N] at hc
     exact (hN_min.eq_bot_or_eq_self hL₀_norm (Subgroup.map_subtype_le K₀)).elim
       hL₀_ne_bot hL₀_ne_N

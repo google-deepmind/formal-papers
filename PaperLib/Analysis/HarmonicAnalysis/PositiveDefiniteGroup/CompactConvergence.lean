@@ -12,9 +12,10 @@ public import TauCeti.Analysis.PositiveDefinite.AddGroup
 import PaperLib.Analysis.Bochner.PolyaCriterion
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.Normed.Module.WeakDual
-import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.Algebra.Group.Pointwise.Set.Basic
+import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Group Convolution, Weak $L^2$ Sequential Compactness, and the Raikov--Sasvári Theorem
@@ -30,7 +31,7 @@ compact-uniform upgrade for sequences of continuous positive-definite functions:
    (`PaperLib.IsPositiveDefiniteSub.norm_sub_addGroupConv_indicator_sq_le`)**: uniform bound against
    $f * (\mu(V)^{-1}\mathbf{1}_V)$ over symmetric relatively compact neighborhoods of $0$.
 3. **Hilbert-space weak sequential compactness (`PaperLib.InnerProductSpace`)**: inner-product test
-   for `WeakSpace 𝕜 E`, Banach--Steinhaus boundedness, and weak sequential compactness of balls.
+   for `WeakSpace 𝕜 E` and weak sequential compactness of balls.
 4. **Sasvári's weak-to-compact-uniform convolution lemma
    (`PaperLib.MeasureTheory.tendstoUniformlyOn_addGroupConv_of_tendsto_weak`)**:
    $\varphi_n \rightharpoonup \varphi_0$ in $L^2(G)$ upgrades to compact-uniform convergence of
@@ -50,7 +51,6 @@ compact-uniform upgrade for sequences of continuous positive-definite functions:
 * `PaperLib.IsPositiveDefiniteSub.norm_sub_addGroupConv_indicator_sq_le`,
   `PaperLib.IsPositiveDefiniteSub.abs_sub_addGroupConv_indicator_sq_le`.
 * `PaperLib.InnerProductSpace.tendsto_toWeakSpace_iff_inner`,
-  `PaperLib.InnerProductSpace.isBounded_of_tendsto_toWeakSpace`,
   `PaperLib.InnerProductSpace.exists_subseq_tendsto_toWeakSpace_of_norm_le`.
 * `PaperLib.MeasureTheory.tendstoUniformlyOn_addGroupConv_of_tendsto_weak_of_norm_le`,
   `PaperLib.MeasureTheory.tendstoUniformlyOn_addGroupConv_of_tendsto_weak`.
@@ -59,6 +59,11 @@ compact-uniform upgrade for sequences of continuous positive-definite functions:
 * `PaperLib.PositiveDefiniteGroup.modulatedTent`,
   `PaperLib.PositiveDefiniteGroup.tendsto_toWeakSpace_modulatedTent`,
   `PaperLib.PositiveDefiniteGroup.not_tendstoUniformlyOn_modulatedTent_singleton_zero`.
+
+## References
+
+* Mita Dimpho Ramabulana, *On the Existence of an Extremal Function for the Delsarte Extremal
+  Problem*, arXiv:2407.04410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -439,12 +444,6 @@ open _root_.InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
-private lemma injective_topDualPairing_flip : Function.Injective ((topDualPairing 𝕜 E).flip) := by
-  intro x y hxy; apply (toDualMap 𝕜 E).injective; ext z
-  have h := congrArg (starRingEnd 𝕜) (LinearMap.congr_fun hxy (toDualMap 𝕜 E z))
-  simpa only [LinearMap.flip_apply, topDualPairing_apply, toDualMap_apply_apply,
-    inner_conj_symm] using h
-
 variable [CompleteSpace E]
 
 /-- In a Hilbert space `E` over `𝕜`, convergence in the weak topology `WeakSpace 𝕜 E` is
@@ -452,29 +451,8 @@ equivalent to convergence of inner products against every test vector `v : E`. -
 theorem tendsto_toWeakSpace_iff_inner {ι : Type*} {l : Filter ι} {u : ι → E} {u₀ : E} :
     Tendsto (fun i ↦ toWeakSpace 𝕜 E (u i)) l (𝓝 (toWeakSpace 𝕜 E u₀)) ↔
       ∀ v : E, Tendsto (fun i ↦ ⟪v, u i⟫_𝕜) l (𝓝 ⟪v, u₀⟫_𝕜) := by
-  have hemb : Topology.IsEmbedding (fun (x : WeakSpace 𝕜 E) (φ : StrongDual 𝕜 E) ↦
-      ((topDualPairing 𝕜 E).flip x) φ) :=
-    WeakBilin.isEmbedding (B := (topDualPairing 𝕜 E).flip)
-      (injective_topDualPairing_flip (𝕜 := 𝕜) (E := E))
-  have happ (w : E) (φ : StrongDual 𝕜 E) :
-      ((topDualPairing 𝕜 E).flip (toWeakSpace 𝕜 E w)) φ = φ w := rfl
-  rw [hemb.tendsto_nhds_iff, Function.comp_def, tendsto_pi_nhds]; simp_rw [happ]
+  rw [TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto]
   exact ⟨fun h v ↦ h (toDual 𝕜 E v), fun h φ ↦ by simpa using h ((toDual 𝕜 E).symm φ)⟩
-
-/-- Every weakly convergent sequence in a Hilbert space is uniformly bounded in norm
-(via the Banach--Steinhaus uniform boundedness principle). -/
-theorem isBounded_of_tendsto_toWeakSpace {u : ℕ → E} {u₀ : E}
-    (h : Tendsto (fun n ↦ toWeakSpace 𝕜 E (u n)) atTop (𝓝 (toWeakSpace 𝕜 E u₀))) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ n, ‖u n‖ ≤ C := by
-  have hpt : ∀ v : E, ∃ M : ℝ, ∀ n : ℕ, ‖(toDual 𝕜 E (u n)) v‖ ≤ M := fun v ↦ by
-    have hlim : Tendsto (fun n ↦ ‖(toDual 𝕜 E (u n)) v‖) atTop (𝓝 ‖⟪u₀, v⟫_𝕜‖) := by
-      simpa [toDual_apply_apply, RCLike.star_def, inner_conj_symm] using
-        (tendsto_toWeakSpace_iff_inner.mp h v).star.norm
-    obtain ⟨M, hM⟩ := hlim.bddAbove_range; exact ⟨M, fun n ↦ hM ⟨n, rfl⟩⟩
-  obtain ⟨C', hC'⟩ := banach_steinhaus hpt
-  refine ⟨max C' 0, le_max_right _ _, fun n ↦ ?_⟩
-  exact (by simpa only [LinearIsometryEquiv.norm_map] using hC' n : ‖u n‖ ≤ C').trans
-    (le_max_left _ _)
 
 /-- **Weak sequential compactness of closed balls in arbitrary Hilbert spaces.** Every
 norm-bounded sequence `u : ℕ → E` with `∀ n, ‖u n‖ ≤ C` in a complete inner-product space admits
@@ -504,12 +482,12 @@ theorem exists_subseq_tendsto_toWeakSpace_of_norm_le {u : ℕ → E} {C : ℝ} (
     let y : S := ⟨S.starProjection v, S.starProjection_apply_mem v⟩
     have hinner_proj (z : S) : ⟪v, (z : E)⟫_𝕜 = conj ⟪z, y⟫_𝕜 := by
       have horth : ⟪v - S.starProjection v, (z : E)⟫_𝕜 = 0 :=
-        S.starProjection_inner_eq_zero v z z.2
+        S.starProjection_inner_eq_zero v z z.property
       have hproj : ⟪v, (z : E)⟫_𝕜 = ⟪(y : E), (z : E)⟫_𝕜 :=
         sub_eq_zero.mp (by rwa [← inner_sub_left])
       rw [hproj, ← Submodule.coe_inner, inner_conj_symm]
     have hcongr : Tendsto (fun n ↦ ⟪v, u (σ n)⟫_𝕜) atTop (𝓝 (star (φ₀ y))) :=
-      (((WeakDual.eval_continuous y).tendsto φ₀).comp hφ_lim).star.congr'
+      (((WeakDual.continuous_eval continuous_id y).tendsto φ₀).comp hφ_lim).star.congr'
         (Eventually.of_forall fun n ↦ by
           change star (⟪w (σ n), y⟫_𝕜) = ⟪v, u (σ n)⟫_𝕜
           rw [RCLike.star_def, ← hinner_proj (w (σ n))])
@@ -594,8 +572,9 @@ theorem tendstoUniformlyOn_addGroupConv_of_tendsto_weak
     (hweak : Tendsto (fun n ↦ toWeakSpace 𝕜 (Lp 𝕜 2 μ) ((hφ n).toLp (φ n)))
       atTop (𝓝 (toWeakSpace 𝕜 (Lp 𝕜 2 μ) (hφ₀.toLp φ₀)))) {K : Set G} (hK : IsCompact K) :
     TendstoUniformlyOn (fun n ↦ addGroupConv μ k (φ n)) (addGroupConv μ k φ₀) atTop K := by
-  obtain ⟨C, _, hC⟩ := PaperLib.InnerProductSpace.isBounded_of_tendsto_toWeakSpace hweak
-  exact tendstoUniformlyOn_addGroupConv_of_tendsto_weak_of_norm_le hk hφ hφ₀ hC hweak hK
+  obtain ⟨C, hC⟩ := hweak.isBounded_range_of_toWeakSpace.exists_norm_le
+  exact tendstoUniformlyOn_addGroupConv_of_tendsto_weak_of_norm_le hk hφ hφ₀
+    (fun n ↦ hC _ ⟨n, rfl⟩) hweak hK
 
 /-- Right-kernel form of Sasvári's weak-to-compact-uniform convolution lemma: if `φ n → φ₀`
 weakly in `Lp 𝕜 2 μ` and `k ∈ L²(μ)`, then `addGroupConv μ (φ n) k` converges uniformly to

@@ -97,10 +97,10 @@ theorem norm_poincareBallEmbed_lt_one (x : HypSpace m) :
 /-- Embed the visual boundary sphere `HypSphere m` into `closedBall (0 : ℝ^{m+1}) 1`. -/
 def sphereToClosedBall (θ : HypSphere m) :
     Metric.closedBall (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 :=
-  ⟨θ.1, by rw [mem_closedBall_zero_iff, hypSphere_norm]⟩
+  ⟨θ.val, by rw [mem_closedBall_zero_iff, hypSphere_norm]⟩
 
 theorem sphereToClosedBall_def (θ : HypSphere m) :
-    (sphereToClosedBall θ : EuclideanSpace ℝ (Fin (m + 1))) = θ.1 := by rfl
+    (sphereToClosedBall θ : EuclideanSpace ℝ (Fin (m + 1))) = θ.val := by rfl
 
 @[simp]
 theorem norm_sphereToClosedBall (θ : HypSphere m) :
@@ -108,7 +108,7 @@ theorem norm_sphereToClosedBall (θ : HypSphere m) :
   hypSphere_norm θ
 
 theorem continuous_sphereToClosedBall : Continuous (sphereToClosedBall (m := m)) :=
-  continuous_subtype_val.subtype_mk _
+  continuous_subtypeVal.subtype_mk _
 
 theorem sphereToClosedBall_injective : Function.Injective (sphereToClosedBall (m := m)) :=
   fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ClosedUnitBall m → _) h)
@@ -123,22 +123,22 @@ theorem range_sphereToClosedBall :
     fun h ↦ ⟨⟨v, mem_sphere_zero_iff_norm.mpr h⟩, rfl⟩⟩
 
 private theorem norm_stereoVec_le_one (v : ClosedUnitBall m) :
-    ‖(2 / (1 + ‖v.1‖ ^ 2)) • v.1‖ ≤ 1 := by
+    ‖(2 / (1 + ‖v.val‖ ^ 2)) • v.val‖ ≤ 1 := by
   rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity), div_mul_eq_mul_div,
     div_le_one (by positivity)]
-  nlinarith [sq_nonneg (1 - ‖v.1‖), mem_closedBall_zero_iff.mp v.2]
+  nlinarith [sq_nonneg (1 - ‖v.val‖), mem_closedBall_zero_iff.mp v.property]
 
 private theorem extPoisson_denom_pos (z : HypSpace m) (v : ClosedUnitBall m) :
-    0 < hypTime z.ofWithMetric - ⟪z.ofWithMetric, (2 / (1 + ‖v.1‖ ^ 2)) • v.1⟫_ℝ := by
-  linarith [real_inner_le_norm z.ofWithMetric ((2 / (1 + ‖v.1‖ ^ 2)) • v.1),
+    0 < hypTime z.ofWithMetric - ⟪z.ofWithMetric, (2 / (1 + ‖v.val‖ ^ 2)) • v.val⟫_ℝ := by
+  linarith [real_inner_le_norm z.ofWithMetric ((2 / (1 + ‖v.val‖ ^ 2)) • v.val),
     mul_le_of_le_one_right (norm_nonneg z.ofWithMetric) (norm_stereoVec_le_one v),
     norm_lt_hypTime z.ofWithMetric]
 
 /-- Continuous extension of `poissonKernel z z'` to `closedBall (0 : ℝ^{m+1}) 1`. -/
 def extPoissonKernel (z z' : HypSpace m)
     (v : Metric.closedBall (0 : EuclideanSpace ℝ (Fin (m + 1))) 1) : ℝ :=
-  (hypTime z.ofWithMetric - ⟪z.ofWithMetric, (2 / (1 + ‖v.1‖ ^ 2)) • v.1⟫_ℝ) /
-    (hypTime z'.ofWithMetric - ⟪z'.ofWithMetric, (2 / (1 + ‖v.1‖ ^ 2)) • v.1⟫_ℝ)
+  (hypTime z.ofWithMetric - ⟪z.ofWithMetric, (2 / (1 + ‖v.val‖ ^ 2)) • v.val⟫_ℝ) /
+    (hypTime z'.ofWithMetric - ⟪z'.ofWithMetric, (2 / (1 + ‖v.val‖ ^ 2)) • v.val⟫_ℝ)
 
 theorem extPoissonKernel_def (z z' : HypSpace m)
     (v : Metric.closedBall (0 : EuclideanSpace ℝ (Fin (m + 1))) 1) :
@@ -159,9 +159,9 @@ theorem extPoissonKernel_pos (z z' : HypSpace m)
 
 theorem continuous_extPoissonKernel (z z' : HypSpace m) :
     Continuous (extPoissonKernel z z') := by
-  have hmap : Continuous (fun v : ClosedUnitBall m ↦ (2 / (1 + ‖v.1‖ ^ 2)) • v.1) :=
-    (continuous_const.div (continuous_const.add (continuous_subtype_val.norm.pow 2))
-      fun v ↦ (by positivity : (0 : ℝ) < 1 + ‖v.1‖ ^ 2).ne').smul continuous_subtype_val
+  have hmap : Continuous (fun v : ClosedUnitBall m ↦ (2 / (1 + ‖v.val‖ ^ 2)) • v.val) :=
+    (continuous_const.div (continuous_const.add (continuous_subtypeVal.norm.pow 2))
+      fun v ↦ (by positivity : (0 : ℝ) < 1 + ‖v.val‖ ^ 2).ne').smul continuous_subtypeVal
   exact (continuous_const.sub (continuous_const.inner hmap)).div
     (continuous_const.sub (continuous_const.inner hmap)) fun v ↦ (extPoisson_denom_pos z' v).ne'
 
@@ -176,7 +176,7 @@ theorem extPoissonKernel_hypOrigin_mem_Icc (z : HypSpace m)
     (v : Metric.closedBall (0 : EuclideanSpace ℝ (Fin (m + 1))) 1) :
     Real.exp (-hypDist (hypOrigin m) z) ≤ extPoissonKernel (hypOrigin m) z v ∧
       extPoissonKernel (hypOrigin m) z v ≤ Real.exp (hypDist (hypOrigin m) z) := by
-  set t := hypDist (hypOrigin m) z; set w := (2 / (1 + ‖v.1‖ ^ 2)) • v.1
+  set t := hypDist (hypOrigin m) z; set w := (2 / (1 + ‖v.val‖ ^ 2)) • v.val
   have hcs := abs_le.mp ((abs_real_inner_le_norm z.ofWithMetric w).trans
     (mul_le_of_le_one_right (norm_nonneg _) (norm_stereoVec_le_one v)))
   have hlo : Real.exp (-t) ≤ hypTime z.ofWithMetric - ⟪z.ofWithMetric, w⟫_ℝ := by
@@ -197,11 +197,11 @@ theorem extPoissonKernel_poincareBallEmbed (z z' w : HypSpace m) :
   have ht : 0 < hypTime w.ofWithMetric := hypTime_pos w.ofWithMetric
   have hden : 0 < 1 + hypTime w.ofWithMetric := by linarith
   have hsq : hypTime w.ofWithMetric ^ 2 = 1 + ‖w.ofWithMetric‖ ^ 2 := hypTime_sq w.ofWithMetric
-  have hnorm : ‖(poincareBallEmbed w).1‖ ^ 2 =
+  have hnorm : ‖(poincareBallEmbed w).val‖ ^ 2 =
       ‖w.ofWithMetric‖ ^ 2 / (1 + hypTime w.ofWithMetric) ^ 2 := by
     rw [poincareBallEmbed_def, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hden),
       ← div_eq_inv_mul, div_pow]
-  have hvec : (2 / (1 + ‖(poincareBallEmbed w).1‖ ^ 2)) • (poincareBallEmbed w).1 =
+  have hvec : (2 / (1 + ‖(poincareBallEmbed w).val‖ ^ 2)) • (poincareBallEmbed w).val =
       (hypTime w.ofWithMetric)⁻¹ • w.ofWithMetric := by
     rw [hnorm, poincareBallEmbed_def, smul_smul]; congr 1
     have hpos : 0 < 1 + ‖w.ofWithMetric‖ ^ 2 / (1 + hypTime w.ofWithMetric) ^ 2 := by positivity
@@ -262,32 +262,32 @@ theorem tendsto_exp_sub_dist_sub_extPoissonKernel (z z' : HypSpace m) :
     _ < ε := half_lt_self hε
 
 private theorem lorentzClosedBall_denom_pos (g : LorentzGroup m) (v : ClosedUnitBall m) :
-    0 < (1 - ‖v.1‖ ^ 2) + (g (1 + ‖v.1‖ ^ 2, (2 : ℝ) • v.1)).1 := by
-  have hp1 : 0 < (g (1 + ‖v.1‖ ^ 2, (2 : ℝ) • v.1)).1 :=
+    0 < (1 - ‖v.val‖ ^ 2) + (g (1 + ‖v.val‖ ^ 2, (2 : ℝ) • v.val)).1 := by
+  have hp1 : 0 < (g (1 + ‖v.val‖ ^ 2, (2 : ℝ) • v.val)).1 :=
     g.time_pos_of_norm_le (by positivity) (by
       rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-      nlinarith [sq_nonneg (1 - ‖v.1‖)])
-  nlinarith [mem_closedBall_zero_iff.mp v.2, norm_nonneg v.1]
+      nlinarith [sq_nonneg (1 - ‖v.val‖)])
+  nlinarith [mem_closedBall_zero_iff.mp v.property, norm_nonneg v.val]
 
 /-- Continuous extension of the `LorentzGroup m` action to `closedBall (0 : ℝ^{m+1}) 1`,
 intertwining `poincareBallEmbed` on `HypSpace m` and `sphereToClosedBall` on `HypSphere m`. -/
 def lorentzClosedBall (g : LorentzGroup m)
     (v : Metric.closedBall (0 : EuclideanSpace ℝ (Fin (m + 1))) 1) :
     Metric.closedBall (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 :=
-  let b : ℝ := 1 - ‖v.1‖ ^ 2
-  let p := g (1 + ‖v.1‖ ^ 2, (2 : ℝ) • v.1)
+  let b : ℝ := 1 - ‖v.val‖ ^ 2
+  let p := g (1 + ‖v.val‖ ^ 2, (2 : ℝ) • v.val)
   ⟨(b + p.1)⁻¹ • p.2, by
     have hden : 0 < b + p.1 := lorentzClosedBall_denom_pos g v
     have hq : p.1 ^ 2 - ‖p.2‖ ^ 2 = b ^ 2 := by
-      have h := g.map_minkowskiNormSq (1 + ‖v.1‖ ^ 2, (2 : ℝ) • v.1)
+      have h := g.map_minkowskiNormSq (1 + ‖v.val‖ ^ 2, (2 : ℝ) • v.val)
       simp only [minkowskiNormSq_def, norm_smul, Real.norm_eq_abs,
         abs_of_pos (by norm_num : (0 : ℝ) < 2)] at h
-      calc p.1 ^ 2 - ‖p.2‖ ^ 2 = (1 + ‖v.1‖ ^ 2) ^ 2 - (2 * ‖v.1‖) ^ 2 := h
+      calc p.1 ^ 2 - ‖p.2‖ ^ 2 = (1 + ‖v.val‖ ^ 2) ^ 2 - (2 * ‖v.val‖) ^ 2 := h
         _ = b ^ 2 := by dsimp only [b]; ring
     rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hden),
       ← div_eq_inv_mul, div_le_one hden]
     have hb : 0 ≤ b := by
-      dsimp only [b]; nlinarith [mem_closedBall_zero_iff.mp v.2, norm_nonneg v.1]
+      dsimp only [b]; nlinarith [mem_closedBall_zero_iff.mp v.property, norm_nonneg v.val]
     nlinarith [norm_nonneg p.2]⟩
 
 theorem lorentzClosedBall_def (g : LorentzGroup m)
@@ -300,12 +300,12 @@ theorem lorentzClosedBall_def (g : LorentzGroup m)
           (2 : ℝ) • (v : EuclideanSpace ℝ (Fin (m + 1))))).2 := by rfl
 
 theorem continuous_lorentzClosedBall (g : LorentzGroup m) : Continuous (lorentzClosedBall g) := by
-  have ha : Continuous (fun v : ClosedUnitBall m ↦ 1 + ‖v.1‖ ^ 2) :=
-    continuous_const.add (continuous_subtype_val.norm.pow 2)
-  have hb : Continuous (fun v : ClosedUnitBall m ↦ 1 - ‖v.1‖ ^ 2) :=
-    continuous_const.sub (continuous_subtype_val.norm.pow 2)
-  have h2v : Continuous (fun v : ClosedUnitBall m ↦ (2 : ℝ) • v.1) :=
-    (continuous_const : Continuous fun _ ↦ (2 : ℝ)).smul continuous_subtype_val
+  have ha : Continuous (fun v : ClosedUnitBall m ↦ 1 + ‖v.val‖ ^ 2) :=
+    continuous_const.add (continuous_subtypeVal.norm.pow 2)
+  have hb : Continuous (fun v : ClosedUnitBall m ↦ 1 - ‖v.val‖ ^ 2) :=
+    continuous_const.sub (continuous_subtypeVal.norm.pow 2)
+  have h2v : Continuous (fun v : ClosedUnitBall m ↦ (2 : ℝ) • v.val) :=
+    (continuous_const : Continuous fun _ ↦ (2 : ℝ)).smul continuous_subtypeVal
   have hg : Continuous (fun q : ℝ × EuclideanSpace ℝ (Fin (m + 1)) ↦ g q) := by
     simpa only [LorentzGroup.coe_toContinuousLinearEquiv] using g.toContinuousLinearEquiv.continuous
   have hp := hg.comp (ha.prodMk h2v)
@@ -318,16 +318,16 @@ theorem lorentzClosedBall_poincareBallEmbed (g : LorentzGroup m) (x : HypSpace m
   apply Subtype.ext; rw [lorentzClosedBall_def]
   have hden : 0 < 1 + hypTime x.ofWithMetric := by linarith [hypTime_pos x.ofWithMetric]
   have hsq : hypTime x.ofWithMetric ^ 2 = 1 + ‖x.ofWithMetric‖ ^ 2 := hypTime_sq x.ofWithMetric
-  have hnorm_sq : ‖(poincareBallEmbed x).1‖ ^ 2 =
+  have hnorm_sq : ‖(poincareBallEmbed x).val‖ ^ 2 =
       ‖x.ofWithMetric‖ ^ 2 / (1 + hypTime x.ofWithMetric) ^ 2 := by
     rw [poincareBallEmbed_def, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hden),
       ← div_eq_inv_mul, div_pow]
-  have ha : 1 + ‖(poincareBallEmbed x).1‖ ^ 2 =
+  have ha : 1 + ‖(poincareBallEmbed x).val‖ ^ 2 =
       (2 / (1 + hypTime x.ofWithMetric)) * hypTime x.ofWithMetric := by
     rw [hnorm_sq]; field_simp [hden.ne']; nlinarith
-  have hb : 1 - ‖(poincareBallEmbed x).1‖ ^ 2 = 2 / (1 + hypTime x.ofWithMetric) := by
+  have hb : 1 - ‖(poincareBallEmbed x).val‖ ^ 2 = 2 / (1 + hypTime x.ofWithMetric) := by
     rw [hnorm_sq]; field_simp [hden.ne']; nlinarith
-  have hpair : (1 + ‖(poincareBallEmbed x).1‖ ^ 2, (2 : ℝ) • (poincareBallEmbed x).1) =
+  have hpair : (1 + ‖(poincareBallEmbed x).val‖ ^ 2, (2 : ℝ) • (poincareBallEmbed x).val) =
       (2 / (1 + hypTime x.ofWithMetric)) • hypLift x.ofWithMetric := by
     rw [ha, poincareBallEmbed_def, smul_smul, ← div_eq_mul_inv]
     ext <;> simp [hypLift_fst, hypLift_snd]
@@ -343,7 +343,7 @@ theorem lorentzClosedBall_sphereToClosedBall (g : LorentzGroup m) (θ : HypSpher
   apply Subtype.ext
   rw [lorentzClosedBall_def, sphereToClosedBall_def, sphereToClosedBall_def, hypSphere_norm]
   norm_num
-  have hpair : ((2 : ℝ), (2 : ℝ) • θ.1) = (2 : ℝ) • ((1 : ℝ), θ.1) := by ext <;> simp
+  have hpair : ((2 : ℝ), (2 : ℝ) • θ.val) = (2 : ℝ) • ((1 : ℝ), θ.val) := by ext <;> simp
   rw [hpair, map_smul, lorentz_apply_null g θ, smul_smul, Prod.smul_fst, Prod.smul_snd,
     smul_eq_mul, mul_one, smul_smul,
     inv_mul_cancel₀ (mul_ne_zero two_ne_zero (lorentzFactor_pos g θ).ne'), one_smul]
@@ -442,16 +442,17 @@ theorem finite_inter_closedBall_of_isUniformlyDiscrete {W : Set (HypSpace m)}
 private theorem volume_radialSlab_ge (m : ℕ) (θ : HypSphere m) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
     ENNReal.ofReal ((1 / 4 : ℝ) * (ε / (2 * Real.sqrt (m + 1 : ℝ))) ^ m) ≤
       (volume : Measure (EuclideanSpace ℝ (Fin (m + 1))))
-        {y | 1 / 2 ≤ ‖y‖ ∧ ‖y‖ ≤ 1 ∧ ‖‖y‖⁻¹ • y - θ.1‖ < ε} := by
+        {y | 1 / 2 ≤ ‖y‖ ∧ ‖y‖ ≤ 1 ∧ ‖‖y‖⁻¹ • y - θ.val‖ < ε} := by
   obtain ⟨U, hU⟩ := exists_linearIsometryEquiv_single_zero (hypSphere_norm θ)
   set e₀ : EuclideanSpace ℝ (Fin (m + 1)) := EuclideanSpace.single (0 : Fin (m + 1)) (1 : ℝ)
   set Sθ : Set (EuclideanSpace ℝ (Fin (m + 1))) :=
-    {y | 1 / 2 ≤ ‖y‖ ∧ ‖y‖ ≤ 1 ∧ ‖‖y‖⁻¹ • y - θ.1‖ < ε}
+    {y | 1 / 2 ≤ ‖y‖ ∧ ‖y‖ ≤ 1 ∧ ‖‖y‖⁻¹ • y - θ.val‖ < ε}
   set Se : Set (EuclideanSpace ℝ (Fin (m + 1))) :=
     {y | 1 / 2 ≤ ‖y‖ ∧ ‖y‖ ≤ 1 ∧ ‖‖y‖⁻¹ • y - e₀‖ < ε}
   have hpre : U ⁻¹' Sθ = Se := by
     ext y; simp only [Set.mem_preimage, Set.mem_ofPred_eq, Sθ, Se, U.norm_map]
-    rw [show ‖‖y‖⁻¹ • U y - θ.1‖ = ‖‖y‖⁻¹ • y - e₀‖ by rw [← hU, ← map_smul, ← map_sub, U.norm_map]]
+    rw [show ‖‖y‖⁻¹ • U y - θ.val‖ =
+        ‖‖y‖⁻¹ • y - e₀‖ by rw [← hU, ← map_smul, ← map_sub, U.norm_map]]
   rw [show volume Sθ = volume Se by rw [← hpre,
     (LinearIsometryEquiv.measurePreserving U).measure_preimage_emb
       U.toHomeomorph.measurableEmbedding]]
@@ -562,7 +563,7 @@ theorem card_shell_le_exp_mul (hm : 1 ≤ m) {W : Set (HypSpace m)} (hW : IsUnif
         rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs,
           abs_of_pos (inv_pos.mpr hr), inv_mul_cancel₀ hr.ne']⟩
     have hw_eq : ∀ w (hw : w ≠ hypOrigin m),
-        w.ofWithMetric = Real.sinh (hypDist (hypOrigin m) w) • (dir w hw).1 := fun w hw ↦ by
+        w.ofWithMetric = Real.sinh (hypDist (hypOrigin m) w) • (dir w hw).val := fun w hw ↦ by
       have hsn : Real.sinh (hypDist (hypOrigin m) w) ≠ 0 := by
         rw [← norm_eq_sinh_hypDist]
         exact norm_ne_zero_iff.mpr fun h0 ↦
@@ -574,10 +575,10 @@ theorem card_shell_le_exp_mul (hm : 1 ≤ m) {W : Set (HypSpace m)} (hW : IsUnif
       (by linarith [min_le_left (1 : ℝ) (Real.sinh (δ / 4)),
         Real.one_le_exp (show 0 ≤ a + 1 by linarith)])
     have hsep_dir : ∀ w₁ (hw₁ : w₁ ∈ A'), ∀ w₂ (hw₂ : w₂ ∈ A'), w₁ ≠ w₂ →
-        2 * ε ≤ ‖(dir w₁ hw₁.2).1 - (dir w₂ hw₂.2).1‖ := by
+        2 * ε ≤ ‖(dir w₁ hw₁.2).val - (dir w₂ hw₂.2).val‖ := by
       intro w₁ hw₁ w₂ hw₂ hne
       set r₁ := hypDist (hypOrigin m) w₁; set r₂ := hypDist (hypOrigin m) w₂
-      set u₁ := (dir w₁ hw₁.2).1; set u₂ := (dir w₂ hw₂.2).1
+      set u₁ := (dir w₁ hw₁.2).val; set u₂ := (dir w₂ hw₂.2).val
       have hcosh_eq : Real.cosh (hypDist w₁ w₂) =
           Real.cosh (r₁ - r₂) + Real.sinh r₁ * Real.sinh r₂ * (‖u₁ - u₂‖ ^ 2 / 2) := by
         rw [cosh_hypDist_eq, hypTime_eq_cosh_hypDist, hypTime_eq_cosh_hypDist,
@@ -616,7 +617,7 @@ theorem card_shell_le_exp_mul (hm : 1 ≤ m) {W : Set (HypSpace m)} (hW : IsUnif
           Real.sinh r₁ * Real.sinh r₂ * (‖u₁ - u₂‖ ^ 2 / 2)).trans
           (mul_le_mul_of_nonneg_right hprod_le (by positivity))
       have hsq_ge : (Real.sinh (δ / 4) / Real.exp (a + 1)) ^ 2 ≤ ‖u₁ - u₂‖ ^ 2 := by
-        rw [div_pow, ← Real.exp_nat_mul, div_le_iff₀ (Real.exp_pos _),
+        rw [div_pow, ← Real.exp_natCast_mul, div_le_iff₀ (Real.exp_pos _),
           show ((2 : ℕ) : ℝ) * (a + 1) = 2 * (a + 1) by norm_num]
         nlinarith [sq_nonneg (Real.sinh (δ / 4))]
       have hexp_pos : 0 < Real.exp (a + 1) := Real.exp_pos _
@@ -625,11 +626,11 @@ theorem card_shell_le_exp_mul (hm : 1 ≤ m) {W : Set (HypSpace m)} (hW : IsUnif
             div_le_div_of_nonneg_right (min_le_right _ _) hexp_pos.le
         _ ≤ ‖u₁ - u₂‖ := by nlinarith [norm_nonneg (u₁ - u₂), div_nonneg hsinh_pos.le hexp_pos.le]
     let slab : A' → Set (EuclideanSpace ℝ (Fin (m + 1))) := fun w ↦
-      {y | 1 / 2 ≤ ‖y‖ ∧ ‖y‖ ≤ 1 ∧ ‖‖y‖⁻¹ • y - (dir w.1 w.2.2).1‖ < ε}
+      {y | 1 / 2 ≤ ‖y‖ ∧ ‖y‖ ≤ 1 ∧ ‖‖y‖⁻¹ • y - (dir w.val w.property.2).val‖ < ε}
     have hdisj : Pairwise fun w₁ w₂ : A' ↦ Disjoint (slab w₁) (slab w₂) := by
       intro w₁ w₂ hne; rw [Set.disjoint_left]; intro y hy₁ hy₂
-      have hsep12 := hsep_dir w₁.1 w₁.2 w₂.1 w₂.2 fun h ↦ hne (Subtype.ext h)
-      set d₁ := (dir w₁.1 w₁.2.2).1; set d₂ := (dir w₂.1 w₂.2.2).1
+      have hsep12 := hsep_dir w₁.val w₁.property w₂.val w₂.property fun h ↦ hne (Subtype.ext h)
+      set d₁ := (dir w₁.val w₁.property.2).val; set d₂ := (dir w₂.val w₂.property.2).val
       have htri : ‖d₁ - d₂‖ ≤ ‖‖y‖⁻¹ • y - d₁‖ + ‖‖y‖⁻¹ • y - d₂‖ := by
         rw [show d₁ - d₂ = (‖y‖⁻¹ • y - d₂) - (‖y‖⁻¹ • y - d₁) by abel]
         linarith [norm_sub_le (‖y‖⁻¹ • y - d₂) (‖y‖⁻¹ • y - d₁)]
@@ -646,7 +647,7 @@ theorem card_shell_le_exp_mul (hm : 1 ≤ m) {W : Set (HypSpace m)} (hW : IsUnif
       calc _ = ∑ _w : A', ENNReal.ofReal ((1 / 4 : ℝ) * (ε / (2 * Real.sqrt (m + 1 : ℝ))) ^ m) := by
             simp
         _ ≤ ∑ w : A', volume (slab w) :=
-            Finset.sum_le_sum fun w _ ↦ volume_radialSlab_ge m (dir w.1 w.2.2) hεpos hε1
+            Finset.sum_le_sum fun w _ ↦ volume_radialSlab_ge m (dir w.val w.property.2) hεpos hε1
         _ = volume (⋃ w ∈ (Finset.univ : Finset A'), slab w) :=
             (measure_biUnion_finset (fun _ _ _ _ h ↦ hdisj h) (fun w _ ↦ hmeas w)).symm
         _ ≤ volume (Metric.closedBall (0 : EuclideanSpace ℝ (Fin (m + 1))) 1) :=
@@ -662,7 +663,7 @@ theorem card_shell_le_exp_mul (hm : 1 ≤ m) {W : Set (HypSpace m)} (hW : IsUnif
       dsimp only [ε]
       rw [div_div, mul_comm (2 * Real.exp (a + 1)), ← mul_assoc,
         show 2 * Real.sqrt (m + 1 : ℝ) * 2 = 4 * Real.sqrt (m + 1 : ℝ) by ring,
-        ← div_div, div_pow, Real.exp_nat_mul, mul_div_assoc]
+        ← div_div, div_pow, Real.exp_natCast_mul, mul_div_assoc]
     have hA'le : (A'.ncard : ℝ) ≤ K₀ * Real.exp ((m : ℝ) * (a + 1)) := by
       rw [hA'card]
       have h1 := (le_div_iff₀ (by positivity)).mpr htoReal
@@ -726,7 +727,7 @@ theorem card_shell_le_exp_mul (hm : 1 ≤ m) {W : Set (HypSpace m)} (hW : IsUnif
         mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k hk ↦ by
           have hkN : k ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
           rw [show r ^ (N - k) = Real.exp (-((N - k : ℕ) : ℝ) * ((m : ℝ) * η)) by
-            dsimp only [r]; rw [← Real.exp_nat_mul]; congr 1; ring, ← Real.exp_add]
+            dsimp only [r]; rw [← Real.exp_natCast_mul]; congr 1; ring, ← Real.exp_add]
           exact Real.exp_le_exp.mpr (by rw [Nat.cast_sub hkN]; nlinarith)) hK₁.le
     _ = K₁ * Real.exp ((m : ℝ) * R) * ∑ j ∈ Finset.range (N + 1), r ^ j := by
         rw [← Finset.mul_sum, mul_assoc]
@@ -763,8 +764,9 @@ theorem summable_exp_neg_mul_hypDist_of_gt_dim (hm : 1 ≤ m) {W : Set (HypSpace
                   ← Set.ncard_image_of_injective (Fk : Set W) Subtype.val_injective]
                 refine Set.ncard_le_ncard ?_ hfin
                 rintro _ ⟨w, hw, rfl⟩
-                exact ⟨w.2, by rw [← (Finset.mem_filter.mp hw).2]
-                               exact (Nat.lt_floor_add_one (hypDist (hypOrigin m) w.1)).le⟩
+                exact ⟨w.property, by
+                  rw [← (Finset.mem_filter.mp hw).2]
+                  exact (Nat.lt_floor_add_one (hypDist (hypOrigin m) w.val)).le⟩
               exact (by exact_mod_cast hnc : (Fk.card : ℝ) ≤ _).trans
                 (hcard ((k : ℝ) + 1) (by positivity))
             calc ∑ w ∈ Fk, Real.exp (-s * hypDist (hypOrigin m) w)
@@ -783,7 +785,7 @@ theorem summable_exp_neg_mul_hypDist_of_gt_dim (hm : 1 ≤ m) {W : Set (HypSpace
       _ = C * Real.exp (m : ℝ) * ∑ k ∈ Finset.range (N + 1), q ^ k := by
           rw [← Finset.mul_sum]; congr 1
           exact Finset.sum_congr rfl fun k _ ↦ by
-            dsimp only [q]; rw [← Real.exp_nat_mul]; congr 1; ring
+            dsimp only [q]; rw [← Real.exp_natCast_mul]; congr 1; ring
       _ ≤ C * Real.exp (m : ℝ) * (1 - q)⁻¹ :=
           mul_le_mul_of_nonneg_left (by
             rw [geom_sum_eq hq_lt.ne, show (q ^ (N + 1) - 1) / (q - 1) = (1 - q ^ (N + 1)) / (1 - q)

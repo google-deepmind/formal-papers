@@ -43,6 +43,11 @@ the ball tree `ballTree 𝒢`:
   `SimpleGraph.ballTreeRayClosureEquiv_symm_apply`,
   `SimpleGraph.mem_closure_locallyFiniteRootedClass_tfae`
 - `SimpleGraph.isCompact_locallyFiniteRootedClass_degree_le`
+
+## References
+
+* Florian Lehner, *A note on classes of subgraphs of locally finite graphs*, arXiv:2205.12824
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +80,7 @@ theorem existsUnique_locallyFiniteRootedClass_of_coherent (c : ℕ → RootedCou
     (hfin : ∀ r : ℕ, ∃ x : RootedCountableGraph, RootedCountableClass.mk x = c r ∧ x.verts.Finite)
     (hself : ∀ r : ℕ, (c r).ballClass r = c r)
     (hstep : ∀ r : ℕ, (c (r + 1)).ballClass r = c r) :
-    ∃! x : LocallyFiniteRootedClass, ∀ r : ℕ, x.1.ballClass r = c r := by
+    ∃! x : LocallyFiniteRootedClass, ∀ r : ℕ, x.val.ballClass r = c r := by
   let 𝒢 : Set RootedCountableClass := Set.range c
   let p : ℕ → ballTreeVerts 𝒢 := fun r ↦ ⟨(c r, r), ⟨c r, ⟨r, rfl⟩, hself r⟩⟩
   have hp : IsBallTreeRay p :=
@@ -85,7 +90,7 @@ theorem existsUnique_locallyFiniteRootedClass_of_coherent (c : ℕ → RootedCou
     exact isLocallyFinite_of_finite_rep (hfin r)
   let x₀ : LocallyFiniteRootedClass := ⟨pathLimit p hp, pathLimit_isLocallyFinite h𝒢 p hp⟩
   refine ⟨x₀, fun r ↦ pathLimit_ballClass p hp r, fun y hy ↦ Subtype.ext ?_⟩
-  refine eq_of_localDist_eq_zero_of_isLocallyFinite y.2 x₀.2 ?_
+  refine eq_of_localDist_eq_zero_of_isLocallyFinite y.property x₀.property ?_
   rw [dist_eq_localDist, localDist_eq_zero_iff]
   intro r
   rw [hy r, pathLimit_ballClass p hp r]
@@ -100,15 +105,15 @@ section CompletenessAndSeparability
 inequality. -/
 theorem LocallyFiniteRootedClass.dist_triangle_max (x y z : LocallyFiniteRootedClass) :
     Dist.dist x z ≤ max (Dist.dist x y) (Dist.dist y z) := by
-  change localDist x.1 z.1 ≤ max (localDist x.1 y.1) (localDist y.1 z.1)
-  exact localDist_ultrametric x.1 y.1 z.1
+  change localDist x.val z.val ≤ max (localDist x.val y.val) (localDist y.val z.val)
+  exact localDist_ultrametric x.val y.val z.val
 
 /-- A sequence in `LocallyFiniteRootedClass` converges to `y` if and only if for every radius
 `r`, its closed `r`-balls eventually agree with those of `y`. -/
 theorem LocallyFiniteRootedClass.tendsto_atTop_iff {x : ℕ → LocallyFiniteRootedClass}
     {y : LocallyFiniteRootedClass} :
     Filter.Tendsto x Filter.atTop (nhds y) ↔
-      ∀ r : ℕ, ∃ N : ℕ, ∀ n ≥ N, (x n).1.ballClass r = y.1.ballClass r := by
+      ∀ r : ℕ, ∃ N : ℕ, ∀ n ≥ N, (x n).val.ballClass r = y.val.ballClass r := by
   rw [Metric.tendsto_atTop]
   refine ⟨fun h r ↦ ?_, fun h ε hε ↦ ?_⟩
   · obtain ⟨N, hN⟩ := h (Real.exp (-(r : ℝ))) (Real.exp_pos _)
@@ -128,23 +133,23 @@ instance instCompleteSpaceLocallyFiniteRootedClass : CompleteSpace LocallyFinite
     fun r ↦ Metric.cauchySeq_iff.mp hu (Real.exp (-(r : ℝ))) (Real.exp_pos _)
   classical
   let N : ℕ → ℕ := fun r ↦ (hN_spec r).choose
-  have hagree : ∀ r m n, N r ≤ m → N r ≤ n → (u m).1.ballClass r = (u n).1.ballClass r :=
+  have hagree : ∀ r m n, N r ≤ m → N r ≤ n → (u m).val.ballClass r = (u n).val.ballClass r :=
     fun r m n hm hn ↦
       localDist_le_exp_neg_iff.mp ((hN_spec r).choose_spec m hm n hn).le
-  let c : ℕ → RootedCountableClass := fun r ↦ (u (N r)).1.ballClass r
+  let c : ℕ → RootedCountableClass := fun r ↦ (u (N r)).val.ballClass r
   have hfin : ∀ r : ℕ,
       ∃ x : RootedCountableGraph, RootedCountableClass.mk x = c r ∧ x.verts.Finite :=
-    fun r ↦ RootedCountableClass.ballClass_finite_rep (u (N r)).2 r
+    fun r ↦ RootedCountableClass.ballClass_finite_rep (u (N r)).property r
   have hself : ∀ r : ℕ, (c r).ballClass r = c r :=
-    fun r ↦ RootedCountableClass.ballClass_ballClass (u (N r)).1 le_rfl
+    fun r ↦ RootedCountableClass.ballClass_ballClass (u (N r)).val le_rfl
   have hstep : ∀ r : ℕ, (c (r + 1)).ballClass r = c r := by
     intro r
     let m := max (N r) (N (r + 1))
-    have h1 : c (r + 1) = (u m).1.ballClass (r + 1) :=
+    have h1 : c (r + 1) = (u m).val.ballClass (r + 1) :=
       hagree (r + 1) (N (r + 1)) m le_rfl (le_max_right _ _)
-    have h2 : (u m).1.ballClass r = c r :=
+    have h2 : (u m).val.ballClass r = c r :=
       hagree r m (N r) (le_max_left _ _) le_rfl
-    rw [h1, RootedCountableClass.ballClass_ballClass (u m).1 (Nat.le_succ r), h2]
+    rw [h1, RootedCountableClass.ballClass_ballClass (u m).val (Nat.le_succ r), h2]
   obtain ⟨y, hy, -⟩ := existsUnique_locallyFiniteRootedClass_of_coherent c hfin hself hstep
   refine ⟨y, LocallyFiniteRootedClass.tendsto_atTop_iff.mpr fun r ↦ ?_⟩
   exact ⟨N r, fun n hn ↦ (hagree r n (N r) hn le_rfl).trans (hy r).symm⟩
@@ -152,23 +157,23 @@ instance instCompleteSpaceLocallyFiniteRootedClass : CompleteSpace LocallyFinite
 /-- The finite rooted isomorphism classes form a dense subset of `LocallyFiniteRootedClass`. -/
 theorem dense_finite_locallyFiniteRootedClass :
     Dense {x : LocallyFiniteRootedClass |
-      ∃ y : RootedCountableGraph, RootedCountableClass.mk y = x.1 ∧ y.verts.Finite} := by
+      ∃ y : RootedCountableGraph, RootedCountableClass.mk y = x.val ∧ y.verts.Finite} := by
   rw [Metric.dense_iff]
   intro x ε hε
   obtain ⟨r, hr⟩ := exists_exp_neg_lt hε
-  have hrep := RootedCountableClass.ballClass_finite_rep x.2 r
-  let z : LocallyFiniteRootedClass := ⟨x.1.ballClass r, isLocallyFinite_of_finite_rep hrep⟩
+  have hrep := RootedCountableClass.ballClass_finite_rep x.property r
+  let z : LocallyFiniteRootedClass := ⟨x.val.ballClass r, isLocallyFinite_of_finite_rep hrep⟩
   refine ⟨z, ?_, hrep⟩
   change Dist.dist z x < ε
   refine lt_of_le_of_lt ?_ hr
-  exact localDist_le_exp_neg_iff.mpr (RootedCountableClass.ballClass_ballClass x.1 le_rfl)
+  exact localDist_le_exp_neg_iff.mpr (RootedCountableClass.ballClass_ballClass x.val le_rfl)
 
 /-- `LocallyFiniteRootedClass` is a separable metric space. -/
 instance instSeparableSpaceLocallyFiniteRootedClass :
     TopologicalSpace.SeparableSpace LocallyFiniteRootedClass := by
   let S : Set LocallyFiniteRootedClass :=
     {x : LocallyFiniteRootedClass |
-      ∃ y : RootedCountableGraph, RootedCountableClass.mk y = x.1 ∧ y.verts.Finite}
+      ∃ y : RootedCountableGraph, RootedCountableClass.mk y = x.val ∧ y.verts.Finite}
   have hcount : S.Countable :=
     countable_finite_rootedCountableClass.preimage Subtype.val_injective
   exact ⟨⟨S, hcount, dense_finite_locallyFiniteRootedClass⟩⟩
@@ -181,17 +186,17 @@ section BallTreeStructure
 
 private lemma ballTree_depth_le_add_walk_length {𝒢 : Set RootedCountableClass}
     {u v : ballTreeVerts 𝒢} (w : (ballTree 𝒢).Walk u v) :
-    v.1.2 ≤ u.1.2 + w.length := by
+    v.val.2 ≤ u.val.2 + w.length := by
   induction w with
   | nil => simp
   | @cons a b c hadj q ih =>
-    have hstep : b.1.2 ≤ a.1.2 + 1 := by
+    have hstep : b.val.2 ≤ a.val.2 + 1 := by
       rcases ballTree_adj.mp hadj with ⟨h, _⟩ | ⟨h, _⟩ <;> omega
     rw [Walk.length_cons]
     omega
 
 private lemma ballTree_exists_walk_root_length {𝒢 : Set RootedCountableClass} (hne : 𝒢.Nonempty) :
-    ∀ (n : ℕ) (p : ballTreeVerts 𝒢), p.1.2 = n →
+    ∀ (n : ℕ) (p : ballTreeVerts 𝒢), p.val.2 = n →
       ∃ w : (ballTree 𝒢).Walk (ballTreeRoot hne) p, w.length = n := by
   intro n
   induction n with
@@ -201,15 +206,15 @@ private lemma ballTree_exists_walk_root_length {𝒢 : Set RootedCountableClass}
     exact ⟨Walk.nil, rfl⟩
   | succ n ih =>
     intro p hp
-    have hparent : (ballTreeParent p).1.2 = n := by
+    have hparent : (ballTreeParent p).val.2 = n := by
       rw [ballTreeParent_val, hp]; omega
     obtain ⟨w, hw⟩ := ih (ballTreeParent p) hparent
     exact ⟨w.concat (ballTree_adj_parent (by omega)), by simp [hw]⟩
 
 /-- The graph distance in `ballTree 𝒢` from `ballTreeRoot hne` to `(B, r)` equals the depth `r`. -/
 theorem ballTree_dist_root {𝒢 : Set RootedCountableClass} (hne : 𝒢.Nonempty)
-    (p : ballTreeVerts 𝒢) : (ballTree 𝒢).dist (ballTreeRoot hne) p = p.1.2 := by
-  obtain ⟨w₀, hw₀⟩ := ballTree_exists_walk_root_length hne p.1.2 p rfl
+    (p : ballTreeVerts 𝒢) : (ballTree 𝒢).dist (ballTreeRoot hne) p = p.val.2 := by
+  obtain ⟨w₀, hw₀⟩ := ballTree_exists_walk_root_length hne p.val.2 p rfl
   refine le_antisymm ((dist_le w₀).trans_eq hw₀) ?_
   obtain ⟨w, hw⟩ := (ballTree_connected 𝒢 hne).exists_walk_length_eq_dist (ballTreeRoot hne) p
   have hle := ballTree_depth_le_add_walk_length w
@@ -239,25 +244,25 @@ private lemma ballClass_card_le_of_degree_le {c : RootedCountableClass} {Δ : �
 theorem ballTree_level_finite_of_degree_le {𝒢 : Set RootedCountableClass} {Δ : ℕ}
     (hbdd : ∀ c ∈ 𝒢, ∃ x : RootedCountableGraph,
       RootedCountableClass.mk x = c ∧ ∀ v : x.verts, (x.graph.neighborSet v).encard ≤ (Δ : ℕ∞))
-    (r : ℕ) : {p : ballTreeVerts 𝒢 | p.1.2 = r}.Finite := by
+    (r : ℕ) : {p : ballTreeVerts 𝒢 | p.val.2 = r}.Finite := by
   let F : Set RootedCountableClass :=
     {B : RootedCountableClass |
       ∃ y : RootedCountableGraph,
         RootedCountableClass.mk y = B ∧ y.verts.Finite ∧ y.verts.ncard ≤ (Δ + 1) ^ r}
   have hF : F.Finite := finite_rootedCountableClass_card_le ((Δ + 1) ^ r)
   have _ : Finite F := hF.to_subtype
-  refine Set.Finite.of_finite_image (f := fun p : ballTreeVerts 𝒢 ↦ p.1.1) ?_ ?_
+  refine Set.Finite.of_finite_image (f := fun p : ballTreeVerts 𝒢 ↦ p.val.1) ?_ ?_
   · refine hF.subset ?_
     rintro B ⟨p, hp, rfl⟩
     dsimp only
-    obtain ⟨c, hc𝒢, hc⟩ := p.2
-    have hpr : p.1.2 = r := hp
+    obtain ⟨c, hc𝒢, hc⟩ := p.property
+    have hpr : p.val.2 = r := hp
     rw [hpr] at hc
     rw [← hc]
     exact ballClass_card_le_of_degree_le (hbdd c hc𝒢) r
   · intro p hp q hq hpq
-    have hpr : p.1.2 = r := hp
-    have hqr : q.1.2 = r := hq
+    have hpr : p.val.2 = r := hp
+    have hqr : q.val.2 = r := hq
     exact Subtype.ext (Prod.ext hpq (hpr.trans hqr.symm))
 
 /-- If every class in `𝒢` has a representative with degree bounded by `Δ`, then `ballTree 𝒢` is
@@ -267,12 +272,12 @@ theorem ballTree_isLocallyFinite_of_degree_le {𝒢 : Set RootedCountableClass} 
       RootedCountableClass.mk x = c ∧ ∀ v : x.verts, (x.graph.neighborSet v).encard ≤ (Δ : ℕ∞)) :
     (ballTree 𝒢).IsLocallyFinite := by
   intro p
-  refine ((ballTree_level_finite_of_degree_le hbdd (p.1.2 + 1)).union
-    (ballTree_level_finite_of_degree_le hbdd (p.1.2 - 1))).subset ?_
+  refine ((ballTree_level_finite_of_degree_le hbdd (p.val.2 + 1)).union
+    (ballTree_level_finite_of_degree_le hbdd (p.val.2 - 1))).subset ?_
   intro q hq
   rcases ballTree_adj.mp hq with ⟨h, _⟩ | ⟨h, _⟩
   · left; exact h.symm
-  · right; change q.1.2 = p.1.2 - 1; omega
+  · right; change q.val.2 = p.val.2 - 1; omega
 
 /-- If `𝒢` is nonempty and every class in `𝒢` has a representative with degree bounded by `Δ`, then
 `ballTree 𝒢` admits a locally finite planar drawing in `ℂ`. -/
@@ -332,7 +337,7 @@ theorem exists_ballTree_not_isLocallyFinite :
   have hq_inj : Function.Injective q := by
     intro m n hmn
     have hball : (starClass m).ballClass 1 = (starClass n).ballClass 1 :=
-      congrArg (fun p : ballTreeVerts 𝒢 ↦ p.1.1) hmn
+      congrArg (fun p : ballTreeVerts 𝒢 ↦ p.val.1) hmn
     let xm := RootedCountableGraph.ofCountable (starGraph m) (starGraph_connected m) none
     let xn := RootedCountableGraph.ofCountable (starGraph n) (starGraph_connected n) none
     rw [RootedCountableClass.ballClass_mk, RootedCountableClass.ballClass_mk,
@@ -364,21 +369,22 @@ section ClosureCharacterization
 @[expose] noncomputable def ballTreeRayClosureEquiv {𝒢 : Set RootedCountableClass}
     (h𝒢 : ∀ g ∈ 𝒢, g.IsLocallyFinite) :
     {p : ℕ → ballTreeVerts 𝒢 // IsBallTreeRay p} ≃
-      {x : LocallyFiniteRootedClass // x.1 ∈ closure 𝒢} where
+      {x : LocallyFiniteRootedClass // x.val ∈ closure 𝒢} where
   toFun p :=
-    ⟨⟨pathLimit p.1 p.2, pathLimit_isLocallyFinite h𝒢 p.1 p.2⟩, pathLimit_mem_closure p.1 p.2⟩
+    ⟨⟨pathLimit p.val p.property, pathLimit_isLocallyFinite h𝒢 p.val p.property⟩,
+        pathLimit_mem_closure p.val p.property⟩
   invFun x :=
-    ⟨fun r ↦ ⟨(x.1.1.ballClass r, r),
-        mem_ballTreeVerts.mpr (mem_closure_iff_forall_ballClass.mp x.2 r)⟩,
+    ⟨fun r ↦ ⟨(x.val.val.ballClass r, r),
+        mem_ballTreeVerts.mpr (mem_closure_iff_forall_ballClass.mp x.property r)⟩,
       ⟨fun _ ↦ rfl, fun r ↦ ballTree_adj.mpr
-        (Or.inl ⟨rfl, RootedCountableClass.ballClass_ballClass x.1.1 (Nat.le_succ r)⟩)⟩⟩
+        (Or.inl ⟨rfl, RootedCountableClass.ballClass_ballClass x.val.val (Nat.le_succ r)⟩)⟩⟩
   left_inv p := by
     ext r
-    · exact pathLimit_ballClass p.1 p.2 r
-    · exact (p.2.1 r).symm
+    · exact pathLimit_ballClass p.val p.property r
+    · exact (p.property.1 r).symm
   right_inv x := by
     refine Subtype.ext (Subtype.ext (eq_of_localDist_eq_zero_of_isLocallyFinite
-      (pathLimit_isLocallyFinite h𝒢 _ _) x.1.2 ?_))
+      (pathLimit_isLocallyFinite h𝒢 _ _) x.val.property ?_))
     rw [dist_eq_localDist, localDist_eq_zero_iff]
     intro r
     exact pathLimit_ballClass _ _ r
@@ -387,18 +393,19 @@ section ClosureCharacterization
 theorem ballTreeRayClosureEquiv_apply {𝒢 : Set RootedCountableClass}
     (h𝒢 : ∀ g ∈ 𝒢, g.IsLocallyFinite) (p : {p : ℕ → ballTreeVerts 𝒢 // IsBallTreeRay p}) :
     ballTreeRayClosureEquiv h𝒢 p =
-      ⟨⟨pathLimit p.1 p.2, pathLimit_isLocallyFinite h𝒢 p.1 p.2⟩,
-        pathLimit_mem_closure p.1 p.2⟩ := rfl
+      ⟨⟨pathLimit p.val p.property, pathLimit_isLocallyFinite h𝒢 p.val p.property⟩,
+        pathLimit_mem_closure p.val p.property⟩ := rfl
 
 @[simp]
 theorem ballTreeRayClosureEquiv_symm_apply {𝒢 : Set RootedCountableClass}
     (h𝒢 : ∀ g ∈ 𝒢, g.IsLocallyFinite)
-    (x : {x : LocallyFiniteRootedClass // x.1 ∈ closure 𝒢}) :
+    (x : {x : LocallyFiniteRootedClass // x.val ∈ closure 𝒢}) :
     (ballTreeRayClosureEquiv h𝒢).symm x =
-      ⟨fun r ↦ ⟨(x.1.1.ballClass r, r),
-          mem_ballTreeVerts.mpr (mem_closure_iff_forall_ballClass.mp x.2 r)⟩,
+      ⟨fun r ↦ ⟨(x.val.val.ballClass r, r),
+          mem_ballTreeVerts.mpr (mem_closure_iff_forall_ballClass.mp x.property r)⟩,
         ⟨fun _ ↦ rfl, fun r ↦ ballTree_adj.mpr
-          (Or.inl ⟨rfl, RootedCountableClass.ballClass_ballClass x.1.1 (Nat.le_succ r)⟩)⟩⟩ := rfl
+          (Or.inl ⟨rfl, RootedCountableClass.ballClass_ballClass x.val.val
+              (Nat.le_succ r)⟩)⟩⟩ := rfl
 
 /-- Three-way characterization of membership in `closure 𝒢` for locally finite classes:
 topological closure, membership of every closed `r`-ball in `ballTreeVerts 𝒢`, and unique
@@ -406,27 +413,28 @@ realization as `pathLimit` of a level ray in `ballTree 𝒢`. -/
 theorem mem_closure_locallyFiniteRootedClass_tfae {𝒢 : Set RootedCountableClass}
     (h𝒢 : ∀ g ∈ 𝒢, g.IsLocallyFinite) (x : LocallyFiniteRootedClass) :
     List.TFAE [
-      x.1 ∈ closure 𝒢,
-      ∀ r : ℕ, (x.1.ballClass r, r) ∈ ballTreeVerts 𝒢,
-      ∃! p : {p : ℕ → ballTreeVerts 𝒢 // IsBallTreeRay p}, x.1 = pathLimit p.1 p.2] := by
+      x.val ∈ closure 𝒢,
+      ∀ r : ℕ, (x.val.ballClass r, r) ∈ ballTreeVerts 𝒢,
+      ∃! p : {p : ℕ → ballTreeVerts 𝒢 // IsBallTreeRay p}, x.val = pathLimit p.val p.property] := by
   tfae_have 1 → 2 := fun hx r ↦ mem_ballTreeVerts.mpr (mem_closure_iff_forall_ballClass.mp hx r)
   tfae_have 2 → 3 := fun hball ↦ by
-    let p₀ : ℕ → ballTreeVerts 𝒢 := fun r ↦ ⟨(x.1.ballClass r, r), hball r⟩
+    let p₀ : ℕ → ballTreeVerts 𝒢 := fun r ↦ ⟨(x.val.ballClass r, r), hball r⟩
     have hp₀ : IsBallTreeRay p₀ :=
       ⟨fun _ ↦ rfl, fun r ↦ ballTree_adj.mpr
-        (Or.inl ⟨rfl, RootedCountableClass.ballClass_ballClass x.1 (Nat.le_succ r)⟩)⟩
+        (Or.inl ⟨rfl, RootedCountableClass.ballClass_ballClass x.val (Nat.le_succ r)⟩)⟩
     refine ⟨⟨p₀, hp₀⟩, ?_, fun q hq ↦ ?_⟩
-    · refine eq_of_localDist_eq_zero_of_isLocallyFinite x.2 (pathLimit_isLocallyFinite h𝒢 p₀ hp₀) ?_
+    · refine eq_of_localDist_eq_zero_of_isLocallyFinite x.property
+        (pathLimit_isLocallyFinite h𝒢 p₀ hp₀) ?_
       rw [dist_eq_localDist, localDist_eq_zero_iff]
       intro r
       exact (pathLimit_ballClass p₀ hp₀ r).symm
     · dsimp only at hq
       ext r
-      · rw [← pathLimit_ballClass q.1 q.2 r, ← hq]
-      · exact q.2.1 r
+      · rw [← pathLimit_ballClass q.val q.property r, ← hq]
+      · exact q.property.1 r
   tfae_have 3 → 1 := by
     rintro ⟨p, hp, -⟩
-    exact hp ▸ pathLimit_mem_closure p.1 p.2
+    exact hp ▸ pathLimit_mem_closure p.val p.property
   tfae_finish
 
 end ClosureCharacterization
@@ -440,21 +448,21 @@ representative with maximum degree at most `Δ` is compact in `LocallyFiniteRoot
 theorem isCompact_locallyFiniteRootedClass_degree_le (Δ : ℕ) :
     IsCompact {x : LocallyFiniteRootedClass |
       ∃ y : RootedCountableGraph,
-        RootedCountableClass.mk y = x.1 ∧
+        RootedCountableClass.mk y = x.val ∧
           ∀ v : y.verts, (y.graph.neighborSet v).encard ≤ (Δ : ℕ∞)} := by
   let S : Set LocallyFiniteRootedClass :=
     {x : LocallyFiniteRootedClass |
       ∃ y : RootedCountableGraph,
-        RootedCountableClass.mk y = x.1 ∧
+        RootedCountableClass.mk y = x.val ∧
           ∀ v : y.verts, (y.graph.neighborSet v).encard ≤ (Δ : ℕ∞)}
   have hclosed : IsClosed S := by
     rw [← closure_subset_iff_isClosed]
     intro x hx
-    obtain ⟨y, hy_mk⟩ := RootedCountableClass.exists_rep x.1
+    obtain ⟨y, hy_mk⟩ := RootedCountableClass.exists_rep x.val
     refine ⟨y, hy_mk, fun v ↦ ?_⟩
     let r := y.graph.dist y.root v + 1
     obtain ⟨z, hzS, hzx⟩ := Metric.mem_closure_iff.mp hx (Real.exp (-(r : ℝ))) (Real.exp_pos _)
-    have hball_eq : z.1.ballClass r = x.1.ballClass r :=
+    have hball_eq : z.val.ballClass r = x.val.ballClass r :=
       (localDist_le_exp_neg_iff.mp hzx.le).symm
     obtain ⟨y', hy'_mk, hy'_deg⟩ := hzS
     rw [← hy_mk, ← hy'_mk, RootedCountableClass.ballClass_mk,
@@ -477,46 +485,47 @@ theorem isCompact_locallyFiniteRootedClass_degree_le (Δ : ℕ) :
         _ ≤ (y.graph.dist y.root v : ℕ∞) + 1 :=
             add_le_add hrv.le (edist_eq_one_iff_adj.mpr hu).le
         _ = (r : ℕ∞) := by push_cast [r]; rfl
-    let ι : y.graph.neighborSet v → y'.graph.neighborSet w_ball.1 := fun u ↦
-      ⟨(e ⟨u.1, hneighbor_sub u.1 u.2⟩).1, by
+    let ι : y.graph.neighborSet v → y'.graph.neighborSet w_ball.val := fun u ↦
+      ⟨(e ⟨u.val, hneighbor_sub u.val u.property⟩).val, by
         have hadj_ball :
-            (y.graph.closedBallGraph y.root r).Adj v_ball ⟨u.1, hneighbor_sub u.1 u.2⟩ :=
-          closedBallGraph_adj.mpr u.2
+            (y.graph.closedBallGraph y.root r).Adj v_ball ⟨u.val, hneighbor_sub u.val u.property⟩ :=
+          closedBallGraph_adj.mpr u.property
         have hadj_ball' : (y'.graph.closedBallGraph y'.root r).Adj w_ball
-            (e ⟨u.1, hneighbor_sub u.1 u.2⟩) :=
+            (e ⟨u.val, hneighbor_sub u.val u.property⟩) :=
           e.map_adj_iff.mpr hadj_ball
         exact closedBallGraph_adj.mp hadj_ball'⟩
     have hι_inj : Function.Injective ι := by
       intro u₁ u₂ hu
-      have hval : (e ⟨u₁.1, hneighbor_sub u₁.1 u₁.2⟩).1 =
-          (e ⟨u₂.1, hneighbor_sub u₂.1 u₂.2⟩).1 :=
-        congrArg (fun z : y'.graph.neighborSet w_ball.1 ↦ z.1) hu
-      have h1 : e ⟨u₁.1, hneighbor_sub u₁.1 u₁.2⟩ = e ⟨u₂.1, hneighbor_sub u₂.1 u₂.2⟩ :=
+      have hval : (e ⟨u₁.val, hneighbor_sub u₁.val u₁.property⟩).val =
+          (e ⟨u₂.val, hneighbor_sub u₂.val u₂.property⟩).val :=
+        congrArg (fun z : y'.graph.neighborSet w_ball.val ↦ z.val) hu
+      have h1 : e ⟨u₁.val, hneighbor_sub u₁.val u₁.property⟩ =
+          e ⟨u₂.val, hneighbor_sub u₂.val u₂.property⟩ :=
         Subtype.ext hval
-      have h2 : (⟨u₁.1, hneighbor_sub u₁.1 u₁.2⟩ : y.graph.closedBallSet y.root r) =
-          ⟨u₂.1, hneighbor_sub u₂.1 u₂.2⟩ := e.toIso.injective h1
-      exact Subtype.ext (congrArg (fun z : y.graph.closedBallSet y.root r ↦ z.1) h2)
+      have h2 : (⟨u₁.val, hneighbor_sub u₁.val u₁.property⟩ : y.graph.closedBallSet y.root r) =
+          ⟨u₂.val, hneighbor_sub u₂.val u₂.property⟩ := e.toIso.injective h1
+      exact Subtype.ext (congrArg (fun z : y.graph.closedBallSet y.root r ↦ z.val) h2)
     calc (y.graph.neighborSet v).encard
         = ENat.card (y.graph.neighborSet v) := (ENat.card_coe_set_eq _).symm
-      _ ≤ ENat.card (y'.graph.neighborSet w_ball.1) := ENat.card_le_card_of_injective hι_inj
-      _ = (y'.graph.neighborSet w_ball.1).encard := ENat.card_coe_set_eq _
-      _ ≤ (Δ : ℕ∞) := hy'_deg w_ball.1
+      _ ≤ ENat.card (y'.graph.neighborSet w_ball.val) := ENat.card_le_card_of_injective hι_inj
+      _ = (y'.graph.neighborSet w_ball.val).encard := ENat.card_coe_set_eq _
+      _ ≤ (Δ : ℕ∞) := hy'_deg w_ball.val
   have htb : TotallyBounded S := by
     rw [Metric.totallyBounded_iff]
     intro ε hε
     obtain ⟨r, hr⟩ := exists_exp_neg_lt hε
-    let B : Set RootedCountableClass := (fun x : LocallyFiniteRootedClass ↦ x.1.ballClass r) '' S
+    let B : Set RootedCountableClass := (fun x : LocallyFiniteRootedClass ↦ x.val.ballClass r) '' S
     have hB_fin : B.Finite := by
       refine (finite_rootedCountableClass_card_le ((Δ + 1) ^ r)).subset ?_
       rintro b ⟨x, hxS, rfl⟩
       exact ballClass_card_le_of_degree_le hxS r
     have _ : Finite B := hB_fin.to_subtype
     classical
-    let f : B → LocallyFiniteRootedClass := fun b ↦ b.2.choose
+    let f : B → LocallyFiniteRootedClass := fun b ↦ b.property.choose
     refine ⟨Set.range f, Set.finite_range f, fun x hxS ↦ ?_⟩
-    let b : B := ⟨x.1.ballClass r, x, hxS, rfl⟩
+    let b : B := ⟨x.val.ballClass r, x, hxS, rfl⟩
     refine Set.mem_iUnion₂.mpr ⟨f b, ⟨b, rfl⟩, Metric.mem_ball.mpr (lt_of_le_of_lt ?_ hr)⟩
-    exact localDist_le_exp_neg_iff.mpr b.2.choose_spec.2.symm
+    exact localDist_le_exp_neg_iff.mpr b.property.choose_spec.2.symm
   exact isCompact_iff_totallyBounded_isComplete.mpr ⟨htb, hclosed.isComplete⟩
 
 end Compactness

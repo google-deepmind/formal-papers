@@ -68,6 +68,12 @@ random walk heat diffusion on locally finite graphs `G : SimpleGraph V` and regu
   `SimpleGraph.isTree_and_graphHeatKernel_completeGraph_fin_two`: the $n$-step random-walk kernel,
   pointwise heat kernel $h_t(x, y)$, and their fundamental analytic, probabilistic, and geometric
   properties, together with a concrete witness on $K_2$.
+
+## References
+
+* Edagardo Álvarez, Marina Murillo-Arcila, Rodrigo Ponce, Juan C. Pozo, *Logarithmic Bramson
+  correction for Fisher--KPP equations on homogeneous trees*, arXiv:2609.33805 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -342,9 +348,9 @@ noncomputable def graphMeanOpCLM (G : SimpleGraph V) [∀ v, Fintype (G.neighbor
     {d : ℕ} (hG : G.IsRegularOfDegree d) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     lp (fun _ : V ↦ ℝ) p →L[ℝ] lp (fun _ : V ↦ ℝ) p :=
   LinearMap.mkContinuous
-    { toFun f := ⟨G.graphMeanOp f, memℓp_graphMeanOp_of_degree_le (fun v ↦ (hG v).le) f.2⟩
-      map_add' f g := Subtype.ext (G.graphMeanOp_add f g)
-      map_smul' c f := Subtype.ext (G.graphMeanOp_smul c f) }
+    { toFun f := ⟨G.graphMeanOp f, memℓp_graphMeanOp_of_degree_le (fun v ↦ (hG v).le) f.memℓp⟩
+      map_add' f g := lp.ext (G.graphMeanOp_add f g)
+      map_smul' c f := lp.ext (G.graphMeanOp_smul c f) }
     1 fun f ↦ by
       rw [one_mul]
       rcases eq_or_ne p ∞ with rfl | hp_top
@@ -486,7 +492,7 @@ theorem norm_graphHeatSemigroup_le_one (G : SimpleGraph V) [∀ v, Fintype (G.ne
     (by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero])
 
 /-- Operator-norm heat equation $\frac{d}{dt} e^{-t\mathcal{L}} = -\mathcal{L} e^{-t\mathcal{L}}$
-on $\ell^p(V)$ (`\label{prop:thk-semigroup-properties}`). -/
+on $\ell^p(V)$. -/
 theorem hasDerivAt_graphHeatSemigroup (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
     {d : ℕ} (hG : G.IsRegularOfDegree d) (p : ℝ≥0∞) [Fact (1 ≤ p)] (t : ℝ) :
     HasDerivAt (G.graphHeatSemigroup hG p)
@@ -500,7 +506,7 @@ theorem hasDerivAt_graphHeatSemigroup (G : SimpleGraph V) [∀ v, Fintype (G.nei
   rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.neg_comp]
 
 /-- Strong $\ell^p(V)$ heat equation $(\partial_t + \mathcal{L})(e^{-t\mathcal{L}} f) = 0$ for any
-initial datum $f \in \ell^p(V)$ (`\label{prop:thk-semigroup-properties}`). -/
+initial datum $f \in \ell^p(V)$. -/
 theorem hasDerivAt_graphHeatSemigroup_apply (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
     {d : ℕ} (hG : G.IsRegularOfDegree d) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (f : lp (fun _ : V ↦ ℝ) p) (t : ℝ) :
@@ -753,9 +759,9 @@ theorem graphHeatSemigroup_apply_eq_tsum (G : SimpleGraph V) [∀ v, Fintype (G.
       (NormedSpace.exp (t • G.graphMeanOpCLM hG p) f x) :=
     (hop.mapL ev).congr_fun fun n ↦ by
       simp only [ev, ContinuousLinearMap.comp_apply, lp.evalCLM_apply,
-        ContinuousLinearMap.apply_apply, smul_apply, smul_pow, lp.coeFn_smul,
-        Pi.smul_apply, smul_eq_mul, G.pow_graphMeanOpCLM_apply hG p n f x]; ring
-  rw [graphHeatSemigroup_def, smul_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+        ContinuousLinearMap.apply_apply, smul_apply, smul_pow, smul_eq_mul,
+        G.pow_graphMeanOpCLM_apply hG p n f x]; ring
+  rw [graphHeatSemigroup_def, smul_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     ← hev.tsum_eq]
 
 /-- On a `d`-regular graph, the pointwise heat kernel $h_t(x, y)$ coincides with
@@ -784,7 +790,7 @@ theorem graphHeatKernel_symm (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet 
   simp only [graphHeatKernel_def, G.walkKernel_symm hG]
 
 /-- Pointwise heat equation $\frac{d}{dt} h_t(x, y) = -(\mathcal{L}_x h_t(\cdot, y))(x)$ on any
-locally finite simple graph (`\label{thm:thk-kernel-properties}`). -/
+locally finite simple graph. -/
 theorem hasDerivAt_graphHeatKernel (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
     (t : ℝ) (x y : V) :
     HasDerivAt (fun u : ℝ ↦ G.graphHeatKernel u x y)
@@ -933,7 +939,7 @@ theorem tsum_graphHeatKernel (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet 
   (G.hasSum_graphHeatKernel hG hd t x).tsum_eq
 
 /-- Kernel convolution `HasSum` representation of the heat semigroup on $\ell^p(V)$ for every
-$1 \le p \le \infty$ (`\label{thm:thk-kernel-properties}`):
+$1 \le p \le \infty$:
 `HasSum (fun y ↦ G.graphHeatKernel t x y * f y) (G.graphHeatSemigroup hG p t f x)`. -/
 theorem hasSum_graphHeatSemigroup (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
     {d : ℕ} (hG : G.IsRegularOfDegree d) (p : ℝ≥0∞) [Fact (1 ≤ p)]
@@ -958,7 +964,7 @@ theorem hasSum_graphHeatSemigroup (G : SimpleGraph V) [∀ v, Fintype (G.neighbo
 
 /-- Kernel convolution `tsum` formula $(e^{-t\mathcal{L}} f)(x) = \sum_{y \in V} h_t(x, y) f(y)$
 for all $f \in \ell^p(V)$, $1 \le p \le \infty$, and $t \in \mathbb{R}$
-(`\label{thm:thk-kernel-properties}`). -/
+. -/
 theorem tsum_graphHeatSemigroup (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
     {d : ℕ} (hG : G.IsRegularOfDegree d) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (t : ℝ) (f : lp (fun _ : V ↦ ℝ) p) (x : V) :
@@ -1164,8 +1170,8 @@ private lemma treeParent_eq_of_adj {V : Type*} {T : SimpleGraph V} (hT : T.IsTre
     ((tree_parent_existsUnique hT o u hu).choose_spec.2 p ⟨hadj, hdist⟩).symm
 
 private lemma treeParent_mem_sphere {V : Type*} {T : SimpleGraph V} (hT : T.IsTree) (o : V)
-    {k : ℕ} (v : {v : V // T.dist o v = k + 1}) : T.dist o (treeParent T hT o v.1) = k := by
-  have hv_ne : v.1 ≠ o := fun h ↦ by have hv := v.2; rw [h, dist_self] at hv; omega
+    {k : ℕ} (v : {v : V // T.dist o v = k + 1}) : T.dist o (treeParent T hT o v.val) = k := by
+  have hv_ne : v.val ≠ o := fun h ↦ by have hv := v.property; rw [h, dist_self] at hv; omega
   have hp := treeParent_spec hT hv_ne; omega
 
 private noncomputable def treeChildSet {V : Type*} (T : SimpleGraph V) (o u : V) : Set V :=
@@ -1173,12 +1179,12 @@ private noncomputable def treeChildSet {V : Type*} (T : SimpleGraph V) (o u : V)
 
 private noncomputable def treeSphereSigmaEquiv {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     (o : V) (k : ℕ) :
-    {v : V // T.dist o v = k + 1} ≃ Σ u : {v : V // T.dist o v = k}, treeChildSet T o u.1 where
+    {v : V // T.dist o v = k + 1} ≃ Σ u : {v : V // T.dist o v = k}, treeChildSet T o u.val where
   toFun v :=
-    have hv_ne : v.1 ≠ o := fun h ↦ by have hv := v.2; rw [h, dist_self] at hv; omega
+    have hv_ne : v.val ≠ o := fun h ↦ by have hv := v.property; rw [h, dist_self] at hv; omega
     have hp := treeParent_spec hT hv_ne
-    ⟨⟨treeParent T hT o v.1, treeParent_mem_sphere hT o v⟩, ⟨v.1, hp.1.symm, hp.2⟩⟩
-  invFun uw := ⟨uw.2.1, by rw [uw.2.2.2, uw.1.2]⟩
+    ⟨⟨treeParent T hT o v.val, treeParent_mem_sphere hT o v⟩, ⟨v.val, hp.1.symm, hp.2⟩⟩
+  invFun uw := ⟨uw.2.val, by rw [uw.2.property.2, uw.1.property]⟩
   left_inv _ := Subtype.ext rfl
   right_inv := fun ⟨⟨u, hu⟩, ⟨w, hw1, hw2⟩⟩ ↦ by
     have hw_ne : w ≠ o := fun h ↦ by rw [h, dist_self] at hw2; omega
@@ -1217,26 +1223,26 @@ private noncomputable def extendSphereEquiv {V : Type*} {T : SimpleGraph V}
     [∀ v, Fintype (T.neighborSet v)] (hT : T.IsTree) {q : ℕ} (hReg : T.IsRegularOfDegree (q + 1))
     (o₁ o₂ : V) (k : ℕ) (ek : {v : V // T.dist o₁ v = k} ≃ {w : V // T.dist o₂ w = k}) :
     {v : V // T.dist o₁ v = k + 1} ≃ {w : V // T.dist o₂ w = k + 1} :=
-  have hzero (u : {v : V // T.dist o₁ v = k}) : u.1 = o₁ ↔ (ek u).1 = o₂ := by
-    rw [eq_comm (a := u.1), ← hT.connected.dist_eq_zero_iff, u.2,
-      eq_comm (a := (ek u).1), ← hT.connected.dist_eq_zero_iff, (ek u).2]
+  have hzero (u : {v : V // T.dist o₁ v = k}) : u.val = o₁ ↔ (ek u).val = o₂ := by
+    rw [eq_comm (a := u.val), ← hT.connected.dist_eq_zero_iff, u.property,
+      eq_comm (a := (ek u).val), ← hT.connected.dist_eq_zero_iff, (ek u).property]
   (treeSphereSigmaEquiv hT o₁ k).trans
-    ((Equiv.sigmaCongr ek fun u ↦ treeChildEquiv hT hReg o₁ u.1 o₂ (ek u).1 (hzero u)).trans
+    ((Equiv.sigmaCongr ek fun u ↦ treeChildEquiv hT hReg o₁ u.val o₂ (ek u).val (hzero u)).trans
       (treeSphereSigmaEquiv hT o₂ k).symm)
 
 private lemma treeParent_extendSphereEquiv {V : Type*} {T : SimpleGraph V}
     [∀ v, Fintype (T.neighborSet v)] (hT : T.IsTree) {q : ℕ} (hReg : T.IsRegularOfDegree (q + 1))
     (o₁ o₂ : V) (k : ℕ) (ek : {v : V // T.dist o₁ v = k} ≃ {w : V // T.dist o₂ w = k})
     (v : {v : V // T.dist o₁ v = k + 1}) :
-    treeParent T hT o₂ (extendSphereEquiv hT hReg o₁ o₂ k ek v).1 =
-      (ek ⟨treeParent T hT o₁ v.1, treeParent_mem_sphere hT o₁ v⟩).1 := by
-  have hzero (u : {v : V // T.dist o₁ v = k}) : u.1 = o₁ ↔ (ek u).1 = o₂ := by
-    rw [eq_comm (a := u.1), ← hT.connected.dist_eq_zero_iff, u.2,
-      eq_comm (a := (ek u).1), ← hT.connected.dist_eq_zero_iff, (ek u).2]
+    treeParent T hT o₂ (extendSphereEquiv hT hReg o₁ o₂ k ek v).val =
+      (ek ⟨treeParent T hT o₁ v.val, treeParent_mem_sphere hT o₁ v⟩).val := by
+  have hzero (u : {v : V // T.dist o₁ v = k}) : u.val = o₁ ↔ (ek u).val = o₂ := by
+    rw [eq_comm (a := u.val), ← hT.connected.dist_eq_zero_iff, u.property,
+      eq_comm (a := (ek u).val), ← hT.connected.dist_eq_zero_iff, (ek u).property]
   have heq : treeSphereSigmaEquiv hT o₂ k (extendSphereEquiv hT hReg o₁ o₂ k ek v) =
-      Equiv.sigmaCongr (β₁ := fun u ↦ treeChildSet T o₁ u.1)
-        (β₂ := fun w ↦ treeChildSet T o₂ w.1) ek
-        (fun u ↦ treeChildEquiv hT hReg o₁ u.1 o₂ (ek u).1 (hzero u))
+      Equiv.sigmaCongr (β₁ := fun u ↦ treeChildSet T o₁ u.val)
+        (β₂ := fun w ↦ treeChildSet T o₂ w.val) ek
+        (fun u ↦ treeChildEquiv hT hReg o₁ u.val o₂ (ek u).val (hzero u))
         (treeSphereSigmaEquiv hT o₁ k v) := by
     simp [extendSphereEquiv]
   exact congrArg Subtype.val (congrArg Sigma.fst heq)
@@ -1245,11 +1251,11 @@ private noncomputable def modifyChildEquiv {V : Type*} {T : SimpleGraph V}
     [∀ v, Fintype (T.neighborSet v)] (hT : T.IsTree) {q : ℕ} (hReg : T.IsRegularOfDegree (q + 1))
     (o₁ o₂ : V) (k : ℕ) (ek : {v : V // T.dist o₁ v = k} ≃ {w : V // T.dist o₂ w = k})
     (y₁ : {v : V // T.dist o₁ v = k + 1}) (y₂ : {w : V // T.dist o₂ w = k + 1})
-    (hpar_y : ek ⟨treeParent T hT o₁ y₁.1, treeParent_mem_sphere hT o₁ y₁⟩ =
-      ⟨treeParent T hT o₂ y₂.1, treeParent_mem_sphere hT o₂ y₂⟩) :
+    (hpar_y : ek ⟨treeParent T hT o₁ y₁.val, treeParent_mem_sphere hT o₁ y₁⟩ =
+      ⟨treeParent T hT o₂ y₂.val, treeParent_mem_sphere hT o₂ y₂⟩) :
     {e' : {v : V // T.dist o₁ v = k + 1} ≃ {w : V // T.dist o₂ w = k + 1} //
-      e' y₁ = y₂ ∧ ∀ v, treeParent T hT o₂ (e' v).1 =
-        (ek ⟨treeParent T hT o₁ v.1, treeParent_mem_sphere hT o₁ v⟩).1} := by
+      e' y₁ = y₂ ∧ ∀ v, treeParent T hT o₂ (e' v).val =
+        (ek ⟨treeParent T hT o₁ v.val, treeParent_mem_sphere hT o₁ v⟩).val} := by
   classical
   let e0 := extendSphereEquiv hT hReg o₁ o₂ k ek
   let τ := Equiv.swap (e0 y₁) y₂
@@ -1259,7 +1265,7 @@ private noncomputable def modifyChildEquiv {V : Type*} {T : SimpleGraph V}
   · cases e0.injective hv1
     simpa [τ] using (congrArg Subtype.val hpar_y).symm
   · by_cases hv2 : e0 v = y₂
-    · have hp_y₂ : treeParent T hT o₂ y₂.1 = treeParent T hT o₂ (e0 y₁).1 := by
+    · have hp_y₂ : treeParent T hT o₂ y₂.val = treeParent T hT o₂ (e0 y₁).val := by
         rw [treeParent_extendSphereEquiv hT hReg o₁ o₂ k ek y₁, hpar_y]
       have hτ : (e0.trans τ) v = e0 y₁ := by simp [τ, hv2]
       rw [hτ, ← hp_y₂, ← hv2, he0_v]
@@ -1273,15 +1279,15 @@ private lemma exists_marked_sphere_chain {V : Type*} {T : SimpleGraph V}
       ∃ e : ∀ k ≤ n, {v : V // T.dist o₁ v = k} ≃ {w : V // T.dist o₂ w = k},
         e n le_rfl y₁ = y₂ ∧
         ∀ (k : ℕ) (hk : k + 1 ≤ n) (v : {v : V // T.dist o₁ v = k + 1}),
-          treeParent T hT o₂ (e (k + 1) hk v).1 =
+          treeParent T hT o₂ (e (k + 1) hk v).val =
             (e k (Nat.le_of_succ_le hk)
-              ⟨treeParent T hT o₁ v.1, treeParent_mem_sphere hT o₁ v⟩).1 :=
+              ⟨treeParent T hT o₁ v.val, treeParent_mem_sphere hT o₁ v⟩).val :=
   fun n ↦ by
   induction n with
   | zero =>
     intro y₁ y₂
     have huniq (o : V) (v : {v : V // T.dist o v = 0}) : v = ⟨o, dist_self⟩ :=
-      Subtype.ext (hT.connected.dist_eq_zero_iff.mp v.2).symm
+      Subtype.ext (hT.connected.dist_eq_zero_iff.mp v.property).symm
     let e0 : {v : V // T.dist o₁ v = 0} ≃ {w : V // T.dist o₂ w = 0} :=
       ⟨fun _ ↦ ⟨o₂, dist_self⟩, fun _ ↦ ⟨o₁, dist_self⟩,
         fun v ↦ (huniq o₁ v).symm, fun w ↦ (huniq o₂ w).symm⟩
@@ -1293,13 +1299,14 @@ private lemma exists_marked_sphere_chain {V : Type*} {T : SimpleGraph V}
     let top := modifyChildEquiv hT hReg o₁ o₂ n (e_prev n le_rfl) y₁ y₂ he_p
     let e_full (k : ℕ) (hk : k ≤ n + 1) :
         {v : V // T.dist o₁ v = k} ≃ {w : V // T.dist o₂ w = k} :=
-      if hkn : k ≤ n then e_prev k hkn else (show k = n + 1 by omega) ▸ top.1
+      if hkn : k ≤ n then e_prev k hkn else (show k = n + 1 by omega) ▸ top.val
     refine ⟨e_full, ?_, fun k hk v ↦ ?_⟩
-    · dsimp only [e_full]; rw [dite_eq_right (by omega)]; exact top.2.1
+    · dsimp only [e_full]; rw [dite_eq_right (by omega)]; exact top.property.1
     · by_cases hkn : k + 1 ≤ n
       · dsimp only [e_full]; rw [dite_eq_left hkn, dite_eq_left (by omega)]; exact he_par k hkn v
       · obtain rfl : k = n := by omega
-        dsimp only [e_full]; rw [dite_eq_right (by omega), dite_eq_left le_rfl]; exact top.2.2 v
+        dsimp only [e_full]; rw [dite_eq_right (by omega),
+          dite_eq_left le_rfl]; exact top.property.2 v
 
 private noncomputable def extendSphereChain {V : Type*} {T : SimpleGraph V}
     [∀ v, Fintype (T.neighborSet v)] (hT : T.IsTree) {q : ℕ} (hReg : T.IsRegularOfDegree (q + 1))
@@ -1345,8 +1352,8 @@ theorem exists_iso_of_isTree_isRegularOfDegree_dist_eq {V : Type*} {T : SimpleGr
       exists_marked_sphere_chain hTree hReg x₁ x₂ n ⟨y₁, rfl⟩ ⟨y₂, hdist.symm⟩
     let eAll := extendSphereChain hTree hReg x₁ x₂ e_init
     have heAll_par (k : ℕ) (v : {v : V // T.dist x₁ v = k + 1}) :
-        treeParent T hTree x₂ (eAll (k + 1) v).1 =
-          (eAll k ⟨treeParent T hTree x₁ v.1, treeParent_mem_sphere hTree x₁ v⟩).1 := by
+        treeParent T hTree x₂ (eAll (k + 1) v).val =
+          (eAll k ⟨treeParent T hTree x₁ v.val, treeParent_mem_sphere hTree x₁ v⟩).val := by
       by_cases hkn : k + 1 ≤ n
       · dsimp only [eAll]
         rw [extendSphereChain_eq_of_le hTree hReg x₁ x₂ e_init (k + 1) hkn,
@@ -1356,15 +1363,15 @@ theorem exists_iso_of_isTree_isRegularOfDegree_dist_eq {V : Type*} {T : SimpleGr
           simp only [eAll, extendSphereChain, dite_eq_right hkn]
         rw [h1]; exact treeParent_extendSphereEquiv hTree hReg x₁ x₂ k (eAll k) v
     let tot (o : V) : V ≃ Σ k : ℕ, {v : V // T.dist o v = k} :=
-      ⟨fun v ↦ ⟨T.dist o v, ⟨v, rfl⟩⟩, fun ⟨_, v⟩ ↦ v.1, fun _ ↦ rfl,
+      ⟨fun v ↦ ⟨T.dist o v, ⟨v, rfl⟩⟩, fun ⟨_, v⟩ ↦ v.val, fun _ ↦ rfl,
         fun ⟨_, _, h⟩ ↦ by subst h; rfl⟩
     let E : V ≃ V := (tot x₁).trans ((Equiv.sigmaCongrRight eAll).trans (tot x₂).symm)
-    have hE_apply (v : V) (k : ℕ) (hk : T.dist x₁ v = k) : E v = (eAll k ⟨v, hk⟩).1 := by
+    have hE_apply (v : V) (k : ℕ) (hk : T.dist x₁ v = k) : E v = (eAll k ⟨v, hk⟩).val := by
       have hsig : (⟨T.dist x₁ v, ⟨v, rfl⟩⟩ : Σ m : ℕ, {u : V // T.dist x₁ u = m}) =
           ⟨k, ⟨v, hk⟩⟩ := Sigma.subtype_ext hk rfl
       exact congrArg (fun p : Σ m : ℕ, {u : V // T.dist x₁ u = m} ↦
         ((tot x₂).symm (Equiv.sigmaCongrRight eAll p))) hsig
-    have hE_dist (v : V) : T.dist x₂ (E v) = T.dist x₁ v := (eAll (T.dist x₁ v) ⟨v, rfl⟩).2
+    have hE_dist (v : V) : T.dist x₂ (E v) = T.dist x₁ v := (eAll (T.dist x₁ v) ⟨v, rfl⟩).property
     have hE_par (v : V) (hv : v ≠ x₁) :
         treeParent T hTree x₂ (E v) = E (treeParent T hTree x₁ v) := by
       obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (hTree.connected.pos_dist_of_ne hv.symm).ne'

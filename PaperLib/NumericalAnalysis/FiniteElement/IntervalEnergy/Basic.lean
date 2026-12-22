@@ -53,6 +53,11 @@ carries the initial-value energy inner product
   `FiniteElement.norm_toContinuousMapL_unitAffineEnergyWitness`,
   `FiniteElement.unitRampEnergyWitness`,
   `FiniteElement.unitRampEnergyWitness_notMem_intervalH2Submodule`.
+
+## References
+
+* Matthias Chung, Justin Krueger, Honghu Liu, *Least-Squares Finite Element Method for Ordinary
+  Differential Equations*, arXiv:2109.15133 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,17 +93,19 @@ theorem toEvolutionSpace_injective :
 /-- Zero trajectory in `IntervalEnergySpace H a b`. -/
 instance instZero : Zero (IntervalEnergySpace H a b) := ⟨⟨0⟩⟩
 /-- Pointwise sum in `IntervalEnergySpace H a b`. -/
-instance instAdd : Add (IntervalEnergySpace H a b) := ⟨fun u v ↦ ⟨u.1 + v.1⟩⟩
+instance instAdd : Add (IntervalEnergySpace H a b) :=
+    ⟨fun u v ↦ ⟨u.toEvolutionSpace + v.toEvolutionSpace⟩⟩
 /-- Negation in `IntervalEnergySpace H a b`. -/
-instance instNeg : Neg (IntervalEnergySpace H a b) := ⟨fun u ↦ ⟨-u.1⟩⟩
+instance instNeg : Neg (IntervalEnergySpace H a b) := ⟨fun u ↦ ⟨-u.toEvolutionSpace⟩⟩
 /-- Subtraction in `IntervalEnergySpace H a b`. -/
-instance instSub : Sub (IntervalEnergySpace H a b) := ⟨fun u v ↦ ⟨u.1 - v.1⟩⟩
+instance instSub : Sub (IntervalEnergySpace H a b) :=
+    ⟨fun u v ↦ ⟨u.toEvolutionSpace - v.toEvolutionSpace⟩⟩
 /-- Natural-number scalar multiplication in `IntervalEnergySpace H a b`. -/
-instance instSMulNat : SMul ℕ (IntervalEnergySpace H a b) := ⟨fun n u ↦ ⟨n • u.1⟩⟩
+instance instSMulNat : SMul ℕ (IntervalEnergySpace H a b) := ⟨fun n u ↦ ⟨n • u.toEvolutionSpace⟩⟩
 /-- Integer scalar multiplication in `IntervalEnergySpace H a b`. -/
-instance instSMulInt : SMul ℤ (IntervalEnergySpace H a b) := ⟨fun n u ↦ ⟨n • u.1⟩⟩
+instance instSMulInt : SMul ℤ (IntervalEnergySpace H a b) := ⟨fun n u ↦ ⟨n • u.toEvolutionSpace⟩⟩
 /-- Real scalar multiplication in `IntervalEnergySpace H a b`. -/
-instance instSMulReal : SMul ℝ (IntervalEnergySpace H a b) := ⟨fun c u ↦ ⟨c • u.1⟩⟩
+instance instSMulReal : SMul ℝ (IntervalEnergySpace H a b) := ⟨fun c u ↦ ⟨c • u.toEvolutionSpace⟩⟩
 /-- Inhabited instance on `IntervalEnergySpace H a b` witnessed by `0`. -/
 instance instInhabited : Inhabited (IntervalEnergySpace H a b) := ⟨0⟩
 
@@ -338,11 +345,11 @@ private lemma rawToContinuousMap_eq_ftc (u : IntervalEnergySpace H a b) (t : Icc
   have hftc := (hasWeakLineDerivOn_raw u).integral_eq_sub
     ((Lp.memLp (rawWeakDeriv u)).integrable one_le_two) hw
     (TauCeti.EvolutionSpace.value_ae_eq_toContinuousMap hab u.toEvolutionSpace)
-    (left_mem_Icc.mpr hab.le) t.2
+    (left_mem_Icc.mpr hab.le) t.property
   have hwa : w a = rawEvalLeft u :=
     congrArg (rawToContinuousMap u) (projIcc_of_mem hab.le (left_mem_Icc.mpr hab.le))
   have hwt : w t = rawToContinuousMap u t :=
-    congrArg (rawToContinuousMap u) (projIcc_of_mem hab.le t.2)
+    congrArg (rawToContinuousMap u) (projIcc_of_mem hab.le t.property)
   rw [hwt, hwa] at hftc; rw [hftc, add_sub_cancel]
 
 /-- Linear equivalence sending `u : IntervalEnergySpace H a b` to its energy jet
@@ -427,13 +434,13 @@ instance instCompleteSpace : CompleteSpace (IntervalEnergySpace H a b) :=
 
 private lemma pointwise_norm_sq_le_energy (u : IntervalEnergySpace H a b) (t : Icc a b) :
     ‖rawToContinuousMap u t‖ ^ 2 ≤ (1 + ((t : ℝ) - a)) * ‖u‖ ^ 2 := by
-  have hta : 0 ≤ (t : ℝ) - a := sub_nonneg.mpr t.2.1
+  have hta : 0 ≤ (t : ℝ) - a := sub_nonneg.mpr t.property.1
   have hnorm_u : ‖u‖ ^ 2 = ‖rawWeakDeriv u‖ ^ 2 + ‖rawEvalLeft u‖ ^ 2 := by
     change ‖energyJetLIE u‖ ^ 2 = _; rw [WithLp.prod_norm_sq_eq_of_L2]; rfl
   have hint_le : ‖∫ s in a..(t : ℝ), rawWeakDeriv u s‖ ≤
       Real.sqrt ((t : ℝ) - a) * ‖rawWeakDeriv u‖ := by
     rw [← Real.sqrt_sq (norm_nonneg _)]
-    refine (Real.sqrt_le_sqrt (norm_integral_lp_two_sq_le (rawWeakDeriv u) t.2)).trans_eq ?_
+    refine (Real.sqrt_le_sqrt (norm_integral_lp_two_sq_le (rawWeakDeriv u) t.property)).trans_eq ?_
     rw [Real.sqrt_mul hta, Real.sqrt_sq (norm_nonneg _)]
   have htri : ‖rawToContinuousMap u t‖ ≤
       ‖rawEvalLeft u‖ + Real.sqrt ((t : ℝ) - a) * ‖rawWeakDeriv u‖ := by
@@ -752,7 +759,7 @@ theorem intervalIntegrable_weakDerivL (u : IntervalEnergySpace H a b) (s t : Icc
     IntervalIntegrable (weakDerivL u) volume (s : ℝ) (t : ℝ) := by
   have hab : a ≤ b := (Fact.out : a < b).le
   exact (intervalIntegrable_lp_two hab (weakDerivL u)).mono_set
-    (by simpa only [uIcc_of_le hab] using ordConnected_Icc.uIcc_subset s.2 t.2)
+    (by simpa only [uIcc_of_le hab] using ordConnected_Icc.uIcc_subset s.property t.property)
 
 /-- The `L²` field `toL2L u` agrees almost everywhere on `Ioo a b` with `toContinuousMapL u`. -/
 theorem toL2L_ae_eq_toContinuousMapL (u : IntervalEnergySpace H a b) :
@@ -769,9 +776,9 @@ theorem evalAtL_sub_evalAtL (u : IntervalEnergySpace H a b) (s t : Icc a b) :
   have hw : ContinuousOn w (Icc a b) :=
     ((toContinuousMapL u).continuous.comp continuous_projIcc).continuousOn
   have hftc := (hasWeakLineDerivOn_toL2L u).integral_eq_sub (integrableOn_weakDerivL u) hw
-    (toL2L_ae_eq_toContinuousMapL u) s.2 t.2
-  have hws : w s = evalAtL s u := congrArg (toContinuousMapL u) (projIcc_of_mem hab.le s.2)
-  have hwt : w t = evalAtL t u := congrArg (toContinuousMapL u) (projIcc_of_mem hab.le t.2)
+    (toL2L_ae_eq_toContinuousMapL u) s.property t.property
+  have hws : w s = evalAtL s u := congrArg (toContinuousMapL u) (projIcc_of_mem hab.le s.property)
+  have hwt : w t = evalAtL t u := congrArg (toContinuousMapL u) (projIcc_of_mem hab.le t.property)
   rw [← hws, ← hwt, hftc]
 
 /-- Fundamental theorem of calculus from the left endpoint `a`. -/
@@ -811,8 +818,9 @@ theorem integral_inner_weakDerivL_eq_sub_of_mem (u v : IntervalEnergySpace H a b
     refine (ae_restrict_iff' measurableSet_Ioo).1 ?_
     rw [weakDerivL_eq_rawWeakDeriv]; exact (rieszFromDualCLM H).coeFn_compLpL _
   have hmem_Ioo : ∀ r : ℝ, r ≠ b → r ∈ uIoc (s : ℝ) (t : ℝ) → r ∈ Ioo a b := fun r hrb hr ↦
-    ⟨lt_of_le_of_lt (le_min s.2.1 t.2.1) hr.1,
-      lt_of_le_of_ne (ordConnected_Icc.uIcc_subset s.2 t.2 (uIoc_subset_uIcc hr)).2 hrb⟩
+    ⟨lt_of_le_of_lt (le_min s.property.1 t.property.1) hr.1,
+      lt_of_le_of_ne (ordConnected_Icc.uIcc_subset s.property t.property
+          (uIoc_subset_uIcc hr)).2 hrb⟩
   have hL : (∫ r in (s : ℝ)..(t : ℝ), ⟪weakDerivL u r, toL2L v r⟫_ℝ) =
       ∫ r in (s : ℝ)..(t : ℝ), TauCeti.EvolutionSpace.timeDeriv u.toEvolutionSpace r
         (TauCeti.EvolutionSpace.value v.toEvolutionSpace r) := by
@@ -868,14 +876,14 @@ theorem norm_evalAtL_apply_le (t : Icc a b) (u : IntervalEnergySpace H a b) :
     ‖evalAtL t u‖ ≤ Real.sqrt (1 + ((t : ℝ) - a)) * ‖u‖ := by
   rw [← Real.sqrt_sq (norm_nonneg (evalAtL t u))]
   refine (Real.sqrt_le_sqrt (pointwise_norm_sq_le_energy u t)).trans_eq ?_
-  rw [Real.sqrt_mul (by linarith [t.2.1]), Real.sqrt_sq (norm_nonneg u)]
+  rw [Real.sqrt_mul (by linarith [t.property.1]), Real.sqrt_sq (norm_nonneg u)]
 
 /-- Operator-norm upper bound `‖toContinuousMapL‖ ≤ √(1 + (b - a))`. -/
 theorem norm_toContinuousMapL_le :
     ‖toContinuousMapL (H := H) (a := a) (b := b)‖ ≤ Real.sqrt (1 + (b - a)) :=
   ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun u ↦
     (ContinuousMap.norm_le _ (by positivity)).mpr fun t ↦
-      (norm_evalAtL_apply_le t u).trans (by gcongr; exact t.2.2)
+      (norm_evalAtL_apply_le t u).trans (by gcongr; exact t.property.2)
 
 /-- Exact operator norm `‖toContinuousMapL‖ = √(1 + (b - a))` when `H` is nontrivial, attained at
 `t ↦ (1 + (t - a)) • e` for any unit vector `e : H`. -/
@@ -948,9 +956,10 @@ theorem sqrt_sub_le_norm_toL2L [Nontrivial H] :
     change e + ∫ s in a..(t : ℝ), (0 : Lp H 2 (volume.restrict (Ioo a b))) s = e
     have hz : ∫ s in a..(t : ℝ), (0 : Lp H 2 (volume.restrict (Ioo a b))) s = 0 := by
       have hae : ((0 : Lp H 2 (volume.restrict (Ioo a b))) : ℝ → H) =ᵐ[volume.restrict (Ioo a t)]
-          fun _ ↦ (0 : H) := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right t.2.2)
+          fun _ ↦ (0 : H) :=
+              ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right t.property.2)
           (Lp.coeFn_zero H 2 (volume.restrict (Ioo a b)))
-      rw [intervalIntegral.integral_of_le t.2.1, integral_Ioc_eq_integral_Ioo,
+      rw [intervalIntegral.integral_of_le t.property.1, integral_Ioc_eq_integral_Ioo,
         integral_congr_ae hae, integral_zero]
     rw [hz, add_zero]
   have hl2_sq : ‖toL2L u‖ ^ 2 = b - a := by
@@ -1084,13 +1093,13 @@ theorem ofContDiffOn_def {f : ℝ → H} (hf : ContDiffOn ℝ 1 f (Icc a b)) :
   let hd_mem := memLp_two_Ioo_of_continuousOn_Icc hd_cont
   ext t; rw [ofContDiffOn_def, toContinuousMapL_volterraPrimitiveLIE_apply]
   change f a + ∫ s in a..(t : ℝ), (hd_mem.toLp (derivWithin f (Icc a b))) s = f t
-  rw [integral_toLp_eq_of_mem_Icc hd_mem t.2]
-  rcases eq_or_lt_of_le t.2.1 with hta | hat
+  rw [integral_toLp_eq_of_mem_Icc hd_mem t.property]
+  rcases eq_or_lt_of_le t.property.1 with hta | hat
   · rw [← hta, intervalIntegral.integral_same, add_zero]
-  · have hsub : Icc a (t : ℝ) ⊆ Icc a b := Icc_subset_Icc_right t.2.2
+  · have hsub : Icc a (t : ℝ) ⊆ Icc a b := Icc_subset_Icc_right t.property.2
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hat.le (hf.continuousOn.mono hsub)
       (fun s hs ↦ by
-        have hnhds : Icc a b ∈ 𝓝 s := Icc_mem_nhds hs.1 (hs.2.trans_le t.2.2)
+        have hnhds : Icc a b ∈ 𝓝 s := Icc_mem_nhds hs.1 (hs.2.trans_le t.property.2)
         rw [derivWithin_of_mem_nhds hnhds]
         exact ((hf.contDiffAt hnhds).differentiableAt one_ne_zero).hasDerivAt)
       ((intervalIntegrable_iff_integrableOn_Icc_of_le hat.le).2
@@ -1171,12 +1180,12 @@ def compContDiff {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K] [C
   have hftc := (hasWeakLineDerivOn_fderiv_comp u hΦ).integral_eq_sub
     ((memLp_fderiv_comp u hΦ).integrable one_le_two)
     (hΦ.continuous.comp ((toContinuousMapL u).continuous.comp continuous_projIcc)).continuousOn
-    EventuallyEq.rfl (left_mem_Icc.mpr hab.le) t.2
+    EventuallyEq.rfl (left_mem_Icc.mpr hab.le) t.property
   dsimp only [Function.comp_apply] at hftc
   rw [compContDiff, toContinuousMapL_volterraPrimitiveLIE_apply]
   change Φ (evalLeftL u) + ∫ s in a..(t : ℝ), ((memLp_fderiv_comp u hΦ).toLp _) s = _
-  rw [integral_toLp_eq_of_mem_Icc (memLp_fderiv_comp u hΦ) t.2, hftc,
-    projIcc_of_mem hab.le t.2, projIcc_of_mem hab.le (left_mem_Icc.mpr hab.le),
+  rw [integral_toLp_eq_of_mem_Icc (memLp_fderiv_comp u hΦ) t.property, hftc,
+    projIcc_of_mem hab.le t.property, projIcc_of_mem hab.le (left_mem_Icc.mpr hab.le),
     evalLeftL_eq_toContinuousMapL_apply]
   exact add_sub_cancel _ _
 
@@ -1294,11 +1303,11 @@ theorem secondWeakDeriv_sub {u v : IntervalEnergySpace H a b}
 /-- `secondWeakDeriv` bundled as an `ℝ`-linear map on `intervalH2Submodule H a b`. -/
 def secondWeakDerivLinear :
     intervalH2Submodule H a b →ₗ[ℝ] Lp H 2 (volume.restrict (Ioo a b)) where
-  toFun u := secondWeakDeriv u.1
-  map_add' u v := secondWeakDeriv_add u.2 v.2
-  map_smul' c u := secondWeakDeriv_smul c u.1
+  toFun u := secondWeakDeriv u.val
+  map_add' u v := secondWeakDeriv_add u.property v.property
+  map_smul' c u := secondWeakDeriv_smul c u.val
 @[simp, grind =] theorem secondWeakDerivLinear_apply (u : intervalH2Submodule H a b) :
-    secondWeakDerivLinear u = secondWeakDeriv u.1 := by rfl
+    secondWeakDerivLinear u = secondWeakDeriv u.val := by rfl
 /-- Lift `weakDerivL u` of `u ∈ intervalH2Submodule H a b` to an element of
 `IntervalEnergySpace H a b` with `toL2L = weakDerivL u` and `weakDerivL = secondWeakDeriv u`. -/
 def firstDerivOfMemH2 {u : IntervalEnergySpace H a b} (hu : u ∈ intervalH2Submodule H a b) :
@@ -1390,7 +1399,7 @@ theorem norm_toContinuousMapL_unitAffineEnergyWitness :
   have hsup : ‖toContinuousMapL unitAffineEnergyWitness‖ = 2 := by
     refine le_antisymm ((ContinuousMap.norm_le _ (by positivity)).mpr fun t ↦ ?_) ?_
     · rw [← evalAtL_eq_toContinuousMapL_apply, evalAtL_unitAffineEnergyWitness,
-        Real.norm_eq_abs, abs_of_nonneg (by linarith [t.2.1])]; linarith [t.2.2]
+        Real.norm_eq_abs, abs_of_nonneg (by linarith [t.property.1])]; linarith [t.property.2]
     · calc (2 : ℝ) = ‖toContinuousMapL unitAffineEnergyWitness (rightEndpoint 0 1)‖ := by
               rw [← evalRightL_eq_toContinuousMapL_apply, unitAffineEnergyWitness,
                 evalRightL_ofContDiffOn]; norm_num

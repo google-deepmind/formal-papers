@@ -47,6 +47,12 @@ Tensor-product and spectral power RKHSs reside in the companion module
   `RKHS.kernel_mulSpace`, `RKHS.mem_mulSpace_iff`, `RKHS.norm_mulSpace_eq_sInf`,
   `RKHS.mulSpaceEquivOfInjective`.
 * `RKHS.sumSpace_finTwo_witnesses`, `RKHS.mulSpace_finTwo_witnesses`.
+
+## References
+
+* Marius-Constantin Dinu, Markus Holzleitner, Maximilian Beck, Hoan Duc Nguyen, Andrea Huber, et
+  al., *Addressing Parameter Choice Issues in Unsupervised Domain Adaptation by Aggregation*,
+  arXiv:2305.01281 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,7 +267,7 @@ theorem disjoint_and_equiv_sumSpace_of_isometry (J : H₁ →ₗᵢ[𝕜] H₂)
     intro f₁ f₂ hEq x
     have hJeq : J f₁ = (f₂ : H₂) := RKHS.ext fun y ↦ (hJ f₁ y).trans (hEq y)
     have hmem : (f₂ : H₂) ∈ J.range := hJeq ▸ LinearMap.mem_range_self J.toLinearMap f₁
-    have hz : (f₂ : H₂) = 0 := inner_self_eq_zero.mp (f₂.2 _ hmem)
+    have hz : (f₂ : H₂) = 0 := inner_self_eq_zero.mp (f₂.property _ hmem)
     rw [hEq x]
     change (f₂ : H₂) x = 0
     rw [hz, RKHS.coe_zero, Pi.zero_apply]
@@ -303,7 +309,7 @@ theorem disjoint_and_equiv_sumSpace_of_isometry (J : H₁ →ₗᵢ[𝕜] H₂)
     ((orthogonalProdEquivOfIsometry J f).fst, (orthogonalProdEquivOfIsometry J f).snd))) x = f x
   rw [Add'.generator_apply]
   conv_rhs => rw [hf_eq]
-  simp [hJ]
+  simp [hJ, coe_subtypeVal]
 
 end OrthogonalComplementDecomp
 

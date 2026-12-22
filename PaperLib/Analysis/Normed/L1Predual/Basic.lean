@@ -63,25 +63,25 @@ via strict convexity of $\ell_2^2$ versus additivity of the $L_1$-norm on nonneg
 
 ## Source correspondence
 
-* `\label{sec:l1predual_basic}` — `PaperLib.Analysis.Normed.L1Predual.IsL1Predual`,
+* — `PaperLib.Analysis.Normed.L1Predual.IsL1Predual`,
   `PaperLib.Analysis.Normed.L1Predual.HasCompactOperatorExtension`,
   `PaperLib.Analysis.Normed.L1Predual.HasFiniteDimExtensionProperty`,
   `PaperLib.Analysis.Normed.L1Predual.HasDoubleDualOperatorExtension`.
-* `\label{def:is_l1_predual}` — `PaperLib.Analysis.Normed.L1Predual.IsL1Predual`,
+* — `PaperLib.Analysis.Normed.L1Predual.IsL1Predual`,
   `PaperLib.Analysis.Normed.L1Predual.isL1Predual_def`,
   `PaperLib.Analysis.Normed.L1Predual.isL1Predual_iff_of_linearIsometryEquiv`,
   `PaperLib.Analysis.Normed.L1Predual.strongDualEquivTopologicalClosure`,
   `PaperLib.Analysis.Normed.L1Predual.isL1Predual_topologicalClosure_iff`.
-* `\label{def:extension_properties}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.HasCompactOperatorExtension`,
   `PaperLib.Analysis.Normed.L1Predual.HasFiniteDimExtensionProperty`,
   `PaperLib.Analysis.Normed.L1Predual.HasDoubleDualOperatorExtension`,
   `HasCompactOperatorExtension.hasFiniteDimExtensionProperty`,
   `HasDoubleDualOperatorExtension.hasFiniteDimExtensionProperty_doubleDual`.
-* `\label{lem:locally_complemented_fin_ext}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.IsLocallyComplemented.hasFiniteDimExtensionProperty`,
   `PaperLib.Analysis.Normed.L1Predual.hasFiniteDimExtensionProperty_topologicalClosure`.
-* `\label{prop:l1predual_witnesses}` — `PaperLib.Analysis.Normed.L1Predual.real_isL1Predual`,
+* — `PaperLib.Analysis.Normed.L1Predual.real_isL1Predual`,
   `PaperLib.Analysis.Normed.L1Predual.not_isL1Predual_euclidean_two`.
 
 ## References
@@ -98,6 +98,8 @@ via strict convexity of $\ell_2^2$ versus additivity of the $L_1$-norm on nonneg
   DOI: `10.1007/978-3-642-66557-8`.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Springer, New York (2006),
   DOI: `10.1007/0-387-28142-8`.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,16 +169,16 @@ variable {X : Type u} [SeminormedAddCommGroup X] [NormedSpace ℝ X] (Y : Submod
 
 private lemma denseRange_inclusionTopologicalClosure :
     DenseRange (Y.subtypeL.codRestrict Y.topologicalClosure
-      (fun y ↦ Submodule.le_topologicalClosure Y y.2)).toLinearMap := by
+      (fun y ↦ Submodule.le_topologicalClosure Y y.property)).toLinearMap := by
   rw [DenseRange, dense_iff_closure_eq, eq_univ_iff_forall]
   intro x
   rw [Metric.mem_closure_iff]
   intro ε hε
   have hx : (x : X) ∈ closure (Y : Set X) := by
-    simpa only [← SetLike.mem_coe, Submodule.topologicalClosure_coe] using x.2
+    simpa only [← SetLike.mem_coe, Submodule.topologicalClosure_coe] using x.property
   obtain ⟨y, hy, hxy⟩ := Metric.mem_closure_iff.mp hx ε hε
   refine ⟨(Y.subtypeL.codRestrict Y.topologicalClosure
-    (fun z ↦ Submodule.le_topologicalClosure Y z.2)) ⟨y, hy⟩, Set.mem_range_self _, ?_⟩
+    (fun z ↦ Submodule.le_topologicalClosure Y z.property)) ⟨y, hy⟩, Set.mem_range_self _, ?_⟩
   exact hxy
 
 /-- Canonical linear isometric equivalence between `StrongDual ℝ Y` and the strong dual of its
@@ -186,12 +188,13 @@ noncomputable def strongDualEquivTopologicalClosure :
     StrongDual ℝ Y ≃ₗᵢ[ℝ] StrongDual ℝ ↥Y.topologicalClosure where
   toFun f :=
     f.toLinearMap.extendOfNorm (Y.subtypeL.codRestrict Y.topologicalClosure
-      (fun y ↦ Submodule.le_topologicalClosure Y y.2)).toLinearMap
+      (fun y ↦ Submodule.le_topologicalClosure Y y.property)).toLinearMap
   invFun g := g.comp (Y.subtypeL.codRestrict Y.topologicalClosure
-    (fun y ↦ Submodule.le_topologicalClosure Y y.2))
+    (fun y ↦ Submodule.le_topologicalClosure Y y.property))
   map_add' f₁ f₂ := by
     let j : Y →L[ℝ] ↥Y.topologicalClosure :=
-      Y.subtypeL.codRestrict Y.topologicalClosure (fun z ↦ Submodule.le_topologicalClosure Y z.2)
+      Y.subtypeL.codRestrict Y.topologicalClosure
+          (fun z ↦ Submodule.le_topologicalClosure Y z.property)
     have hd := denseRange_inclusionTopologicalClosure Y
     refine LinearMap.extendOfNorm_unique hd (‖f₁‖ + ‖f₂‖) ?_
       (f₁.toLinearMap.extendOfNorm j.toLinearMap + f₂.toLinearMap.extendOfNorm j.toLinearMap) ?_
@@ -211,7 +214,8 @@ noncomputable def strongDualEquivTopologicalClosure :
       exact congrArg₂ (· + ·) h1 h2
   map_smul' c f := by
     let j : Y →L[ℝ] ↥Y.topologicalClosure :=
-      Y.subtypeL.codRestrict Y.topologicalClosure (fun z ↦ Submodule.le_topologicalClosure Y z.2)
+      Y.subtypeL.codRestrict Y.topologicalClosure
+          (fun z ↦ Submodule.le_topologicalClosure Y z.property)
     have hd := denseRange_inclusionTopologicalClosure Y
     refine LinearMap.extendOfNorm_unique hd (‖c‖ * ‖f‖) ?_
       (c • f.toLinearMap.extendOfNorm j.toLinearMap) ?_
@@ -237,10 +241,11 @@ noncomputable def strongDualEquivTopologicalClosure :
       (denseRange_inclusionTopologicalClosure Y) ‖g‖ ?_ g rfl
     intro y
     exact g.le_opNorm ((Y.subtypeL.codRestrict Y.topologicalClosure
-      (fun z ↦ Submodule.le_topologicalClosure Y z.2)) y)
+      (fun z ↦ Submodule.le_topologicalClosure Y z.property)) y)
   norm_map' f := by
     let j : Y →L[ℝ] ↥Y.topologicalClosure :=
-      Y.subtypeL.codRestrict Y.topologicalClosure (fun z ↦ Submodule.le_topologicalClosure Y z.2)
+      Y.subtypeL.codRestrict Y.topologicalClosure
+          (fun z ↦ Submodule.le_topologicalClosure Y z.property)
     have hd := denseRange_inclusionTopologicalClosure Y
     refine le_antisymm ?_ ?_
     · exact LinearMap.opNorm_extendOfNorm_le hd (norm_nonneg f) fun y ↦ f.le_opNorm y
@@ -253,7 +258,8 @@ noncomputable def strongDualEquivTopologicalClosure :
 
 @[simp]
 theorem strongDualEquivTopologicalClosure_apply (f : StrongDual ℝ Y) (y : Y) :
-    strongDualEquivTopologicalClosure Y f ⟨y.1, Submodule.le_topologicalClosure Y y.2⟩ = f y :=
+    strongDualEquivTopologicalClosure Y f ⟨y.val, Submodule.le_topologicalClosure Y y.property⟩ =
+        f y :=
   LinearMap.extendOfNorm_eq (denseRange_inclusionTopologicalClosure Y)
     ⟨‖f‖, fun z ↦ f.le_opNorm z⟩ y
 
@@ -261,7 +267,7 @@ theorem strongDualEquivTopologicalClosure_apply (f : StrongDual ℝ Y) (y : Y) :
 theorem strongDualEquivTopologicalClosure_symm_apply (g : StrongDual ℝ ↥Y.topologicalClosure)
     (y : Y) :
     (strongDualEquivTopologicalClosure Y).symm g y =
-      g ⟨y.1, Submodule.le_topologicalClosure Y y.2⟩ := by
+      g ⟨y.val, Submodule.le_topologicalClosure Y y.property⟩ := by
   unfold strongDualEquivTopologicalClosure
   rfl
 
@@ -435,7 +441,7 @@ theorem IsLocallyComplemented.hasFiniteDimExtensionProperty {X : Type u}
       simp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
         Submodule.subtypeL_apply, i] at hz
       rw [hz]
-      exact (T z).2
+      exact (T z).property
     have hfix := hPfix (codΦ (ι z)) hmem
     have h1 : (P (codΦ (ι z)) : X) = Φ (ι z) := hfix
     have h2 : Φ (ι z) = (T z : X) := by
@@ -500,13 +506,14 @@ theorem hasFiniteDimExtensionProperty_topologicalClosure {X : Type u}
       ∃ y : Y, ‖(y : X) - (T (b k) : X)‖ < η := by
     intro k
     have hcl : (T (b k) : X) ∈ closure (Y : Set X) := by
-      simpa only [← SetLike.mem_coe, Submodule.topologicalClosure_coe] using (T (b k)).2
+      simpa only [← SetLike.mem_coe, Submodule.topologicalClosure_coe] using (T (b k)).property
     obtain ⟨y, hy, hdist⟩ := Metric.mem_closure_iff.mp hcl η hηpos
     exact ⟨⟨y, hy⟩, by simpa only [dist_eq_norm, norm_sub_rev] using hdist⟩
   choose y hy using happrox
   let S : Z →L[ℝ] Y := (b.constr ℝ y).toContinuousLinearMap
   let j : Y →L[ℝ] ↥Y.topologicalClosure :=
-    Y.subtypeL.codRestrict Y.topologicalClosure (fun u ↦ Submodule.le_topologicalClosure Y u.2)
+    Y.subtypeL.codRestrict Y.topologicalClosure
+        (fun u ↦ Submodule.le_topologicalClosure Y u.property)
   have hj_norm : ∀ u : Y, ‖j u‖ = ‖u‖ := fun _ ↦ rfl
   have hjS_diff : ‖T - j.comp S‖ ≤ δ * ‖T‖ := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun z ↦ ?_

@@ -4,8 +4,10 @@ public import PaperLib.NumberTheory.Analytic.FareyArcs.Defs
 
 import PaperLib.NumberTheory.Analytic.FareyArcs.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Smooth Derivative Scales, Discrete Kusmin--Landau, and Second-Derivative Bounds
@@ -71,21 +73,6 @@ theorem hasSmoothDerivScale_iff {g : ℝ → ℝ} {B h A : ℝ} {c₁ c₂ : ℕ
         ∀ x ∈ Set.Icc B (B + h), c₁ j * (A * B ^ (1 - (j : ℤ))) ≤ |iteratedDeriv j g x| ∧
           |iteratedDeriv j g x| ≤ c₂ j * (A * B ^ (1 - (j : ℤ))) := by rfl
 
-private lemma iteratedDeriv_log_of_pos :
-    ∀ (k : ℕ) {x : ℝ}, 0 < x →
-      iteratedDeriv (k + 1) Real.log x =
-        (-1 : ℝ) ^ k * (k.factorial : ℝ) * x ^ (-((k + 1 : ℕ) : ℤ))
-  | 0, x, _ => by simp [iteratedDeriv_succ, Real.deriv_log]
-  | k + 1, x, hx => by
-    rw [iteratedDeriv_succ]
-    have hev : iteratedDeriv (k + 1) Real.log =ᶠ[nhds x]
-        fun t : ℝ ↦ (-1 : ℝ) ^ k * (k.factorial : ℝ) * t ^ (-((k + 1 : ℕ) : ℤ)) := by
-      filter_upwards [isOpen_Ioi.mem_nhds hx] with t ht
-      exact iteratedDeriv_log_of_pos k ht
-    rw [hev.deriv_eq, ((hasDerivAt_zpow (-((k + 1 : ℕ) : ℤ)) x (Or.inl hx.ne')).const_mul _).deriv,
-      Nat.factorial_succ, show -((k + 1 : ℕ) : ℤ) - 1 = -((k + 2 : ℕ) : ℤ) by omega, ← mul_assoc]
-    congr 1; push_cast; ring
-
 /-- Positive witness for `CircleMethod.HasSmoothDerivScale`: $\log x$ on $[1, 2]$ satisfies the
 smooth derivative-scale bounds with $B = h = A = 1$, $c_1(j) = (j - 1)!/2^j$, and
 $c_2(j) = (j - 1)!$. -/
@@ -103,17 +90,11 @@ theorem hasSmoothDerivScale_log :
     fun x hx ↦ ?_⟩
   rw [Set.mem_Icc] at hx
   have hx_pos : 0 < x := by linarith
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hj
-  rw [iteratedDeriv_log_of_pos k hx_pos,
-    show |(-1 : ℝ) ^ k * (k.factorial : ℝ) * x ^ (-((k + 1 : ℕ) : ℤ))| =
-        (k.factorial : ℝ) / x ^ (k + 1) by
-      rw [abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-        abs_of_pos (Nat.cast_pos.mpr (Nat.factorial_pos k)), zpow_neg, abs_inv, zpow_natCast,
-        abs_of_pos (pow_pos hx_pos _), div_eq_mul_inv],
-    Nat.add_sub_cancel, one_zpow, mul_one, mul_one, mul_one]
-  exact ⟨div_le_div_of_nonneg_left (Nat.cast_nonneg _) (pow_pos hx_pos _)
-      (pow_le_pow_left₀ hx_pos.le (by linarith) (k + 1)),
-    div_le_self (Nat.cast_nonneg _) (one_le_pow₀ hx.1)⟩
+  rw [Real.iteratedDeriv_log hj x, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+    abs_of_pos hfac_pos, abs_of_pos (pow_pos hx_pos _), one_zpow, mul_one, mul_one, one_mul]
+  exact ⟨div_le_div_of_nonneg_left hfac_pos.le (pow_pos hx_pos _)
+      (pow_le_pow_left₀ hx_pos.le (by linarith) j),
+    div_le_self hfac_pos.le (one_le_pow₀ hx.1)⟩
 
 /-- Negative witness for `CircleMethod.HasSmoothDerivScale`: no constant function satisfies the
 smooth derivative-scale condition on any nonempty interval $[B, B + h]$ ($h \ge 0$, $A > 0$). -/

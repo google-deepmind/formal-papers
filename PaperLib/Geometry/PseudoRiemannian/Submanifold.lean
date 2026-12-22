@@ -31,7 +31,10 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Chart
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -57,6 +60,11 @@ signatures, proved in Lean with standard axioms without `[RiemannianBundle]`.
   `PseudoRiemannianGeometry.pullback`, `IsPseudoRiemannianImmersion.signature_eq_add_normal`,
   `PseudoRiemannianGeometry.tangentRetract`, `PseudoRiemannianGeometry.tangentProj`,
   `PseudoRiemannianGeometry.normalProj`, and smoothness on pullback sections.
+
+## References
+
+* Payel Karmakar, *CR-submanifolds of Some Lorentzian Manifolds and K-manifolds*,
+  arXiv:2106.04946 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,7 +215,7 @@ private lemma prod_restrict_orthogonal_equiv (hBs : B.IsSymm) (W : Submodule ℝ
   let hc := B.isCompl_orthogonal_of_restrict_nondegenerate hBs.isRefl hW
   refine ⟨⟨Submodule.prodEquivOfIsCompl W (B.orthogonal W) hc, fun p ↦ ?_⟩⟩
   change B (p.1 + p.2 : V) (p.1 + p.2 : V) = B p.1 p.1 + B p.2 p.2
-  have h12 : B (p.1 : V) (p.2 : V) = 0 := p.2.2 p.1 p.1.2
+  have h12 : B (p.1 : V) (p.2 : V) = 0 := p.2.property p.1 p.1.property
   have h21 : B (p.2 : V) (p.1 : V) = 0 := hBs.isRefl.eq_zero h12
   simp only [map_add, LinearMap.add_apply, h12, h21, add_zero, zero_add]
 

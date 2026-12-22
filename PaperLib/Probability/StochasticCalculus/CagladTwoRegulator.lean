@@ -39,6 +39,11 @@ axioms.
   `ProbabilityTheory.cagladJumpPos_cagladStepPlusRamp_zero`,
   `ProbabilityTheory.cagladContPos_cagladStepPlusRamp`,
   `ProbabilityTheory.not_isCagladBVZero_const_one`: positive and negative witnesses.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -452,7 +457,7 @@ theorem isCagladBVZero_cagladStepPlusRamp : IsCagladBVZero cagladStepPlusRamp :=
   isCagladBVZero_of_twoRegulator_initialJump (dPos := 2) (dNeg := 0)
     (ℓPos := fun t : ℝ≥0 ↦ (t : ℝ)) (ℓNeg := fun _ ↦ 0) (Z := fun _ ↦ -1) (α := -1) (β := 1)
     (by norm_num) le_rfl (Or.inr rfl) (by norm_num) NNReal.coe_zero rfl
-    continuous_subtype_val continuous_const (fun _ _ h ↦ h) monotone_const continuous_const
+    NNReal.continuous_coe continuous_const (fun _ _ h ↦ h) monotone_const continuous_const
     (fun s t hst h ↦ False.elim ((lt_irrefl (-1 : ℝ)) (h s ⟨le_rfl, hst⟩)))
     (fun _ _ _ _ ↦ rfl) fun t ↦ by simp
 
@@ -461,7 +466,7 @@ theorem cagladJumpPos_cagladStepPlusRamp_zero : cagladJumpPos cagladStepPlusRamp
   cagladJumpPos_zero_of_twoRegulator_initialJump (dPos := 2) (dNeg := 0)
     (ℓPos := fun t : ℝ≥0 ↦ (t : ℝ)) (ℓNeg := fun _ ↦ 0)
     (by norm_num) le_rfl (Or.inr rfl) NNReal.coe_zero rfl
-    continuous_subtype_val continuous_const fun t ↦ by simp
+    NNReal.continuous_coe continuous_const fun t ↦ by simp
 
 /-- Continuous positive variation $(f^+)^{\mathrm{c}}(t) = t$ of `cagladStepPlusRamp`. -/
 theorem cagladContPos_cagladStepPlusRamp (t : ℝ≥0) :
@@ -469,7 +474,7 @@ theorem cagladContPos_cagladStepPlusRamp (t : ℝ≥0) :
   cagladContPos_of_twoRegulator_initialJump (dPos := 2) (dNeg := 0)
     (ℓPos := fun t : ℝ≥0 ↦ (t : ℝ)) (ℓNeg := fun _ ↦ 0) (Z := fun _ ↦ -1) (α := -1) (β := 1)
     (by norm_num) le_rfl (Or.inr rfl) (by norm_num) NNReal.coe_zero rfl
-    continuous_subtype_val continuous_const (fun _ _ h ↦ h) monotone_const continuous_const
+    NNReal.continuous_coe continuous_const (fun _ _ h ↦ h) monotone_const continuous_const
     (fun s u hsu h ↦ False.elim ((lt_irrefl (-1 : ℝ)) (h s ⟨le_rfl, hsu⟩)))
     (fun _ _ _ _ ↦ rfl) (fun u ↦ by simp) t
 

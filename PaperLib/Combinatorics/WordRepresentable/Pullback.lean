@@ -64,6 +64,11 @@ universe-polymorphic vertex types:
   `SimpleGraph.IsWordRepresentable.exists_isSemiTransitiveOrientationOf_isSource`,
   `SimpleGraph.exists_semiTransitivelyOrientable_fin_three`, `SimpleGraph.wheelGraph_five_le_top`,
   `SimpleGraph.not_isWordRepresentable_wheelGraph_five`
+
+## References
+
+* Sumin Huang, Sergey Kitaev, Artem Pyatkin, *An embedding technique in the study of
+  word-representabiliy of graphs*, arXiv:2312.10377 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,17 +120,17 @@ theorem IsSemiTransitive.adj_of_chain {D : Digraph V} (h : D.IsSemiTransitive) {
       have hnodup : l.Nodup := by
         rw [List.nodup_iff_injective_getElem]
         intro a b heq
-        change l[a.1] = l[b.1] at heq
+        change l[a.val] = l[b.val] at heq
         by_contra hab
-        have hval : a.1 ≠ b.1 := fun hval ↦ hab (Fin.ext hval)
+        have hval : a.val ≠ b.val := fun hval ↦ hab (Fin.ext hval)
         rcases Nat.lt_or_gt_of_ne hval with hlt | hgt
-        · have ht := hwalk hlt b.2
+        · have ht := hwalk hlt b.isLt
           rw [heq] at ht
           exact h.isAcyclic _ ht
-        · have ht := hwalk hgt a.2
+        · have ht := hwalk hgt a.isLt
           rw [heq] at ht
           exact h.isAcyclic _ ht
-      let a : Fin l.length → V := fun k ↦ l[k.1]'k.2
+      let a : Fin l.length → V := fun k ↦ l[k.val]'k.isLt
       have hinj : Injective a := List.nodup_iff_injective_getElem.mp hnodup
       have hchain' : ∀ (k : ℕ) (hk : k + 1 < l.length),
           D.Adj (a ⟨k, by omega⟩) (a ⟨k + 1, hk⟩) :=
@@ -153,7 +158,7 @@ theorem IsTransitive.isSemiTransitive {D : Digraph V} (htr : D.IsTransitive)
       rcases Nat.lt_succ_iff_lt_or_eq.mp hpq with hlt | rfl
       · exact htr (ih hlt (by omega)) hstep
       · exact hstep
-  exact hwalk hij j.2
+  exact hwalk hij j.isLt
 
 /-- Every transitive orientation of `G` is a semi-transitive orientation of `G`. -/
 theorem IsTransitiveOrientationOf.isSemiTransitiveOrientationOf {D : Digraph V}
@@ -439,7 +444,7 @@ theorem Hom.isSemiTransitive_pullback_of_no_shortcut {G : SimpleGraph V} {H : Si
       simpa [l, hl1] using hy.symm
     rw [hx', hy']
     exact hshort
-  have hadj := hnoshort l hlen hch hcord i.1 j.1 (by simp [l]) (by simp [l]) hij
+  have hadj := hnoshort l hlen hch hcord i.val j.val (by simp [l]) (by simp [l]) hij
   simpa [l] using hadj
 
 /-- **Step-bounded height/rank criterion for pullback semi-transitivity**: suppose `φ : G →g H`,

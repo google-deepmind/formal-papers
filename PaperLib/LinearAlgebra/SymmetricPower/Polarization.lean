@@ -2,9 +2,8 @@ module
 
 public import Mathlib.Data.Nat.Factorial.NatCast
 public import TauCeti.LinearAlgebra.SymmetricPower.Algebra
-public import TauCeti.LinearAlgebra.TensorPower.Symmetric
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 
-import PaperLib.LinearAlgebra.SymmetricPower.Basic
 import TauCeti.LinearAlgebra.Multilinear.Polarization
 import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 
@@ -187,17 +186,17 @@ theorem consMul_purePower (k : ℕ) (x : M) :
 symmetric power of `x` maps to `(SymmetricAlgebra.ι R M x) ^ n`. -/
 @[simp, grind =]
 theorem toSymmetricAlgebra_purePower (x : M) :
-    TauCeti.SymmetricPower.toSymmetricAlgebra R M n (purePower R (Fin n) M x) =
+    toSymmetricAlgebra R M n (purePower R (Fin n) M x) =
       SymmetricAlgebra.ι R M x ^ n := by
-  rw [purePower_def, TauCeti.SymmetricPower.toSymmetricAlgebra_tprod, Finset.prod_const,
+  rw [purePower_def, toSymmetricAlgebra_tprod, Finset.prod_const,
     Finset.card_univ, Fintype.card_fin]
 
-/-- Under `TauCeti.SymmetricPower.toHomogeneous`, the coercion of the image of `purePower` to
+/-- Under `SymmetricPower.toHomogeneous`, the coercion of the image of `purePower` to
 `SymmetricAlgebra R M` equals `(SymmetricAlgebra.ι R M x) ^ n`. -/
 theorem toHomogeneous_purePower (x : M) :
-    (TauCeti.SymmetricPower.toHomogeneous R M n (purePower R (Fin n) M x) :
+    (toHomogeneous R M n (purePower R (Fin n) M x) :
         SymmetricAlgebra R M) = SymmetricAlgebra.ι R M x ^ n := by
-  rw [TauCeti.SymmetricPower.coe_toHomogeneous_apply, toSymmetricAlgebra_purePower]
+  rw [coe_toHomogeneous_apply, toSymmetricAlgebra_purePower]
 
 /-- Over a nontrivial commutative semiring `R`, the degree-`0` pure symmetric power of `0` is
 nonzero (its image in `SymmetricAlgebra R M` is `1`), showing that `[Nonempty ι]` in
@@ -205,7 +204,7 @@ nonzero (its image in `SymmetricAlgebra R M` is `1`), showing that `[Nonempty ι
 theorem purePower_zero_ne_zero_fin_zero [Nontrivial R] :
     purePower R (Fin 0) M 0 ≠ 0 := by
   intro h
-  have h1 : TauCeti.SymmetricPower.toSymmetricAlgebra R M 0 (purePower R (Fin 0) M 0) = 1 := by
+  have h1 : toSymmetricAlgebra R M 0 (purePower R (Fin 0) M 0) = 1 := by
     rw [toSymmetricAlgebra_purePower, pow_zero]
   rw [h, _root_.map_zero] at h1
   exact zero_ne_one h1
@@ -245,9 +244,10 @@ powers of `∑ i ∈ Sᶜ, m i` equals `(Fintype.card ι)!` times the pure symme
 theorem sum_neg_one_pow_card_smul_purePower_sum_compl [DecidableEq ι] (m : ι → M) :
     ∑ S : Finset ι, (-1 : R) ^ S.card • purePower R ι M (∑ i ∈ Sᶜ, m i) =
       (Fintype.card ι).factorial • (⨂ₛ[R] i, m i) := by
+  have hmk : ∀ f : ι → M, mk R ι M (PiTensorProduct.tprod R f) = ⨂ₛ[R] i, f i := fun _ ↦ rfl
   have h := congrArg (mk R ι M)
     (PiTensorProduct.sum_neg_one_pow_card_smul_tprod_sum_compl (R := R) m)
-  simpa only [map_sum, _root_.map_smul, mk_tprod, purePower_def, tprod_equiv, Finset.sum_const,
+  simpa only [map_sum, _root_.map_smul, hmk, purePower_def, tprod_equiv, Finset.sum_const,
     Finset.card_univ, Fintype.card_perm] using h
 
 /-- Over any commutative ring `R` and finite index type `ι`, `(Fintype.card ι)! • ⨂ₛ[R] i, m i`
@@ -574,7 +574,7 @@ theorem toSymmetricTensors_mkSymmetricTensors (t : TensorPower.symmetricTensors 
     toSymmetricTensors R M n (mkSymmetricTensors R M n t) = n.factorial • t := by
   apply Subtype.ext
   rw [coe_toSymmetricTensors_apply, mkSymmetricTensors_apply,
-    toTensorPower_mk_of_mem_symmetricTensors t.2]
+    toTensorPower_mk_of_mem_symmetricTensors t.property]
   exact (map_nsmul (TensorPower.symmetricTensors R M n).subtype n.factorial t).symm
 
 /-- Composing `mkSymmetricTensors` followed by `toSymmetricTensors` equals scalar multiplication by

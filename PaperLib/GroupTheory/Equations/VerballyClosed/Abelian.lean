@@ -44,6 +44,11 @@ This module develops the abelian theory of verbally closed subgroups:
   `Subgroup.IsPure.isRetract_of_fg_quotient`, `Subgroup.IsVerballyClosed.isRetract_of_fg_abelian`,
   `Subgroup.isVerballyClosed_tfae_of_fg_abelian`
 * `CommGroup.isStronglyVerballyClosed`, `MonoidHom.IsVerballyClosed.isRetract_of_fg_comm`
+
+## References
+
+* Filipp D. Denissov, *Finite normal subgroups of strongly verbally closed groups*,
+  arXiv:2301.02752 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,10 +74,10 @@ theorem FreeGroup.evalWord_eq_prod_zpow_exponentSum {A : Type*} [CommGroup A] {n
     · intro hi; exact absurd (Finset.mem_univ i) hi
   | inv_of i ih =>
     rw [FreeGroup.evalWord_inv, ih, MonoidHom.map_inv, toAdd_inv]
-    simp [Finset.prod_inv_distrib, zpow_neg, Finsupp.neg_apply]
+    simp [Finset.prod_inv_distrib, zpow_neg, neg_apply]
   | mul u v hu hv =>
     rw [FreeGroup.evalWord_mul, hu, hv, MonoidHom.map_mul, toAdd_mul, ← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun r _ ↦ by rw [Finsupp.add_apply, zpow_add]
+    exact Finset.prod_congr rfl fun r _ ↦ by rw [add_apply, zpow_add]
 
 namespace Subgroup
 
@@ -100,7 +105,7 @@ theorem IsVerballyClosed.isPure {G : Type*} [Group G] {H : Subgroup G}
     (hH : H.IsVerballyClosed) : H.IsPure := by
   intro m g hg
   obtain ⟨h', hh'⟩ := hH.exists_pow_eq m (h := ⟨g ^ m, hg⟩) rfl
-  exact ⟨h'.1, h'.2, Subtype.ext_iff.mp hh'⟩
+  exact ⟨h'.val, h'.property, Subtype.ext_iff.mp hh'⟩
 
 private lemma exists_finset_gcd_linear_comb {α : Type*} (f : α → ℤ) (s : Finset α) :
     ∃ (d : ℕ) (u : α → ℤ), (∀ x ∈ s, (d : ℤ) ∣ f x) ∧ ∑ x ∈ s, f x * u x = (d : ℤ) := by
@@ -156,7 +161,7 @@ theorem isVerballyClosed_iff_isPure {A : Type*} [CommGroup A] {H : Subgroup A} :
           refine Finset.prod_congr rfl fun r _ ↦ ?_; rw [← zpow_mul]
       _ = ∏ r : Fin n, g r ^ e r := by
           refine Finset.prod_congr rfl fun r _ ↦ ?_; rw [mul_comm, ← hc r]
-  obtain ⟨h₀, hh₀_mem, hh₀_pow⟩ := hPure d base (hpow.symm ▸ h.2)
+  obtain ⟨h₀, hh₀_mem, hh₀_pow⟩ := hPure d base (hpow.symm ▸ h.property)
   refine ⟨fun r ↦ ⟨h₀, hh₀_mem⟩ ^ u r, ?_⟩
   apply Subtype.ext
   rw [FreeGroup.evalWord_eq_prod_zpow_exponentSum]
@@ -310,7 +315,7 @@ theorem IsPure.isRetract_of_fg_quotient {A : Type*} [AddCommGroup A] {H : AddSub
       map_add' := fun x y ↦ by ext; simp [sub_add_sub_comm] }
   refine ⟨rRet, ?_⟩
   ext h
-  have hh : π (h : A) = 0 := (QuotientAddGroup.eq_zero_iff (h : A)).mpr h.2
+  have hh : π (h : A) = 0 := (QuotientAddGroup.eq_zero_iff (h : A)).mpr h.property
   simp [rRet, hh]
 
 /-- Every pure subgroup of a finitely generated additive abelian group is a retract. -/
@@ -331,8 +336,8 @@ theorem isVerballyClosed_tfae_of_fg {A : Type*} [AddCommGroup A] [AddGroup.FG A]
   tfae_have 1 → 2 := by
     rintro ⟨r, hr⟩
     refine Subgroup.IsRetract.isVerballyClosed ⟨
-      { toFun := fun x ↦ ⟨Multiplicative.ofAdd (r (Multiplicative.toAdd x)).1,
-          (r (Multiplicative.toAdd x)).2⟩
+      { toFun := fun x ↦ ⟨Multiplicative.ofAdd (r (Multiplicative.toAdd x)).val,
+          (r (Multiplicative.toAdd x)).property⟩
         map_one' := by ext; simp
         map_mul' := fun x y ↦ by ext; simp }, ?_⟩
     ext h
@@ -379,12 +384,12 @@ theorem IsPure.isRetract_of_fg_quotient {A : Type*} [CommGroup A] {H : Subgroup 
   have hPureAdd : H.toAddSubgroup.IsPure := fun m g hg ↦ hH m g hg
   obtain ⟨r, hr⟩ := hPureAdd.isRetract_of_fg_quotient
   refine ⟨
-    { toFun := fun a ↦ ⟨Additive.toMul (r (Additive.ofMul a)).1, (r (Additive.ofMul a)).2⟩
+    { toFun := fun a ↦ ⟨Additive.toMul (r (Additive.ofMul a)).val, (r (Additive.ofMul a)).property⟩
       map_one' := by ext; simp
       map_mul' := fun x y ↦ by ext; simp }, ?_⟩
   ext h
   exact congrArg (fun z : H.toAddSubgroup ↦ Additive.toMul (z : Additive A))
-    (DFunLike.congr_fun hr ⟨Additive.ofMul (h : A), h.2⟩)
+    (DFunLike.congr_fun hr ⟨Additive.ofMul (h : A), h.property⟩)
 
 /-- Every verbally closed subgroup `H ≤ A` of a commutative group `A` with finitely generated
 quotient `A ⧸ H` is a retract of `A`. -/
@@ -496,8 +501,8 @@ theorem isStronglyVerballyClosed (H : Type u) [CommGroup H] :
         obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hy
         have hc : ⁅hFull (Sum.inr (i, 0)), hFull (Sum.inr (i, 1))⁆ = 1 := by
           apply Subtype.ext
-          obtain ⟨a, ha⟩ := (hFull (Sum.inr (i, 0))).2
-          obtain ⟨b, hb⟩ := (hFull (Sum.inr (i, 1))).2
+          obtain ⟨a, ha⟩ := (hFull (Sum.inr (i, 0))).property
+          obtain ⟨b, hb⟩ := (hFull (Sum.inr (i, 1))).property
           simp only [commutatorElement_def, Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_one,
             ← ha, ← hb]
           rw [← map_mul, ← map_inv, ← map_inv, ← map_mul, ← map_mul, mul_comm a b,
@@ -532,12 +537,12 @@ theorem isStronglyVerballyClosed (H : Type u) [CommGroup H] :
       ψ ⟨x, hx⟩ ∈ Subgroup.closure (Finset.univ.image gen : Set (A ⧸ j.range))
     have hk_sup : (k : G) ∈ Subgroup.closure ((ι.range : Set G) ∪
         (Subgroup.closure (Set.range v) : Set G)) := by
-      have hk2 : (k : G) ∈ ι.range ⊔ Subgroup.closure (Set.range v) := k.2
+      have hk2 : (k : G) ∈ ι.range ⊔ Subgroup.closure (Set.range v) := k.property
       rwa [Subgroup.sup_eq_closure] at hk2
     have hclosure_le : Subgroup.closure ((ι.range : Set G) ∪
         (Subgroup.closure (Set.range v) : Set G)) ≤ K := by
       dsimp only [K]; rw [Subgroup.sup_eq_closure]
-    change P k.1 k.2
+    change P k.val k.property
     refine Subgroup.closure_induction (p := fun x hx ↦ P x (hclosure_le hx)) ?_ ?_ ?_ ?_ hk_sup
     · rintro y (hy1 | hy2)
       · obtain ⟨h₀, rfl⟩ := hy1

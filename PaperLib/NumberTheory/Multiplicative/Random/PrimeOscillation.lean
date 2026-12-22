@@ -57,6 +57,8 @@ axioms:
 - H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I: Classical Theory*,
   Cambridge Studies in Advanced Mathematics **97**, Cambridge University Press, Cambridge, 2007,
   Chapters 2 and 6, DOI: `10.1017/cbo9780511618314`, ISBN: `978-0-521-84903-6`.
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,7 +209,7 @@ theorem sum_primesLE_log_div_le {x : ℝ} (hx : 2 ≤ x) :
     have hexp1 : Real.exp 1 < 2.72 := by linarith [Real.exp_one_lt_d9]
     have hexp2 : Real.exp 2 < (2 : ℝ) ^ (3 : ℕ) := by
       have hsq := pow_lt_pow_left₀ hexp1 (Real.exp_pos 1).le two_ne_zero
-      rw [← Real.exp_nat_mul] at hsq
+      rw [← Real.exp_natCast_mul] at hsq
       norm_num at hsq ⊢
       linarith
     have hlt := Real.log_lt_log (Real.exp_pos 2) hexp2
@@ -282,7 +284,7 @@ private lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
   have hexp1 : Real.exp 1 < 4 := by linarith [Real.exp_one_lt_d9]
   have hhalf_lt : Real.exp (1 / 2) < 2 := by
     have hsq : (Real.exp (1 / 2)) ^ (2 : ℕ) < (2 : ℝ) ^ 2 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
       exact hexp1
     nlinarith [Real.exp_pos (1 / 2 : ℝ)]

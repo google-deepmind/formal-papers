@@ -94,6 +94,8 @@ lower bounds for binomial laws, and balls-into-bins tail bounds on uniform produ
 
 - S. Janson, T. Łuczak, A. Ruciński, *Random Graphs*, Wiley, 2000, Chapter 1 (asymptotic
   equivalence of binomial and uniform models for monotone and convex properties).
+* Brett Leroux, Luis Rademacher, *Expansion of random $0/1$ polytopes*, arXiv:2207.03627 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -790,7 +792,7 @@ theorem uniformOn_bin_empty_le {B : Type*} [Fintype B] [Nonempty B]
     (1 - (Fintype.card B : ℝ)⁻¹) ^ n
       ≤ Real.exp (-(Fintype.card B : ℝ)⁻¹) ^ n := pow_le_pow_left₀ hnn hstep n
     _ = Real.exp (-(n : ℝ) / Fintype.card B) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
 
 private lemma measureReal_exists_le_card_mul {Ω B : Type*} [MeasurableSpace Ω] [Fintype B]
     {μ : Measure Ω} {Q : B → Set Ω} {C : ℝ} (hQ : ∀ b : B, μ.real (Q b) ≤ C) :

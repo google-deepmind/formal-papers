@@ -42,6 +42,11 @@ pointwise finiteness in $N$.
 - Karamata (1962), *Some theorems concerning slowly varying functions*, Tech. Summary Report 369,
   Mathematics Research Center, Theorem 3; Bingham, Goldie, and Teugels (1987), *Regular
   Variation*, Cambridge University Press, Chapter 1.
+
+## References
+
+* Thierry Huillet, Martin Möhle, *Asymptotic genealogies for a class of generalized
+  Wright-Fisher models*, arXiv:2106.10939 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set

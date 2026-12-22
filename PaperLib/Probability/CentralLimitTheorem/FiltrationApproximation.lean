@@ -36,6 +36,11 @@ quadratic variation under standard Lean axioms:
 * `MeasureTheory.exists_partition_approx_of_aestronglyMeasurable`
 * `ProbabilityTheory.tendsto_atTop_of_optQuadVar_pos`
 * `ProbabilityTheory.IsMartingaleDiffArray.measureReal_abs_sum_ge_le_of_quadVar`
+
+## References
+
+* Gabriel Saco, *Fixed-Horizon Self-Normalized Inference for Adaptive Experiments via Martingale
+  AIPW/DML with Logged Propensities*, arXiv:2602.15559 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -325,12 +330,12 @@ theorem exists_partition_approx_of_aestronglyMeasurable {Ω₀ : Type*}
       dsimp only [L]; push_cast; linarith
     dsimp only [step]; rw [div_lt_iff₀ (by positivity)]
     rw [div_lt_iff₀ hδ₀] at hlt; linarith
-  let y : Fin L → ℝ := fun ℓ ↦ c_lo + ((ℓ.1 : ℝ) + 1 / 2) * step
+  let y : Fin L → ℝ := fun ℓ ↦ c_lo + ((ℓ.val : ℝ) + 1 / 2) * step
   have hy_mem (ℓ : Fin L) : c_lo ≤ y ℓ ∧ y ℓ ≤ c_hi := by
     refine ⟨?_, ?_⟩
     · dsimp only [y]; nlinarith [hstep_pos]
-    · have hℓ : (ℓ.1 : ℝ) + 1 ≤ (L : ℝ) := by exact_mod_cast ℓ.2
-      have h1 : ((ℓ.1 : ℝ) + 1 / 2) * step ≤ (L : ℝ) * step :=
+    · have hℓ : (ℓ.val : ℝ) + 1 ≤ (L : ℝ) := by exact_mod_cast ℓ.isLt
+      have h1 : ((ℓ.val : ℝ) + 1 / 2) * step ≤ (L : ℝ) * step :=
         mul_le_mul_of_nonneg_right (by linarith) hstep_pos.le
       have hLne : (L : ℝ) ≠ 0 := by positivity
       have hLs : (L : ℝ) * step = c_hi - c_lo := by dsimp only [step]; field_simp
@@ -348,7 +353,7 @@ theorem exists_partition_approx_of_aestronglyMeasurable {Ω₀ : Type*}
       rw [show idx ⁻¹' s = ⋃ ℓ' ∈ s, idx ⁻¹' {ℓ'} by ext x; simp]
       refine MeasurableSet.biUnion s.to_countable fun ℓ' _ ↦ ?_
       have heq : idx ⁻¹' {ℓ'} = (fun x : ℝ ↦ (x - c_lo) / step) ⁻¹'
-          {u : ℝ | min (L - 1) (Nat.floor u) = ℓ'.1} := by
+          {u : ℝ | min (L - 1) (Nat.floor u) = ℓ'.val} := by
         ext x; simp [idx, Fin.ext_iff]
       rw [heq]
       refine MeasurableSet.preimage ?_ (by fun_prop)
@@ -364,12 +369,12 @@ theorem exists_partition_approx_of_aestronglyMeasurable {Ω₀ : Type*}
               ext u; simp only [Set.mem_ofPred_eq, le_min_iff, Set.mem_empty_iff_false, iff_false]
               exact fun h ↦ hk h.1
             rw [hs]; exact MeasurableSet.empty
-      have hdiff : {u : ℝ | min (L - 1) (Nat.floor u) = ℓ'.1} =
-          {u : ℝ | ℓ'.1 ≤ min (L - 1) (Nat.floor u)} \
-            {u : ℝ | ℓ'.1 + 1 ≤ min (L - 1) (Nat.floor u)} := by
+      have hdiff : {u : ℝ | min (L - 1) (Nat.floor u) = ℓ'.val} =
+          {u : ℝ | ℓ'.val ≤ min (L - 1) (Nat.floor u)} \
+            {u : ℝ | ℓ'.val + 1 ≤ min (L - 1) (Nat.floor u)} := by
         ext u; simp only [Set.mem_ofPred_eq, Set.mem_sdiff]; omega
       rw [hdiff]
-      exact (hm ℓ'.1).diff (hm (ℓ'.1 + 1))
+      exact (hm ℓ'.val).diff (hm (ℓ'.val + 1))
     exact (hidx_meas.comp hvtilde_sm.measurable) (measurableSet_singleton ℓ)
   have hE_disj : Pairwise (Disjoint on E) := fun i j hij ↦
     Set.disjoint_left.mpr fun ω hi hj ↦ hij (hi.symm.trans hj)
@@ -385,7 +390,7 @@ theorem exists_partition_approx_of_aestronglyMeasurable {Ω₀ : Type*}
   have hBs_M (ℓ : Fin L) : MeasurableSet[G M] (Bs ℓ) :=
     hG_mono (Finset.le_sup (Finset.mem_univ ℓ)) _ (hBs_meas ℓ)
   let A : Fin L → Set Ω₀ := fun ℓ ↦
-    if ℓ.1 + 1 < L then Bs ℓ \ ⋃ r : Fin L, if r < ℓ then Bs r else ∅
+    if ℓ.val + 1 < L then Bs ℓ \ ⋃ r : Fin L, if r < ℓ then Bs r else ∅
     else (⋃ r : Fin L, if r < ℓ then Bs r else ∅)ᶜ
   have hA_meas (ℓ : Fin L) : MeasurableSet[G M] (A ℓ) := by
     dsimp only [A]
@@ -402,7 +407,7 @@ theorem exists_partition_approx_of_aestronglyMeasurable {Ω₀ : Type*}
     wlog hlt : i < j generalizing i j
     · exact (this hij.symm ((Ne.lt_or_gt hij).resolve_left hlt)).symm
     refine Set.disjoint_left.mpr fun ω hωi hωj ↦ ?_
-    have hi_lt : i.1 + 1 < L := by have := j.2; exact lt_of_le_of_lt hlt this
+    have hi_lt : i.val + 1 < L := by have := j.isLt; exact lt_of_le_of_lt hlt this
     have hωBi : ω ∈ Bs i := by
       dsimp only [A] at hωi
       simp only [hi_lt, ↓reduceIte] at hωi
@@ -441,7 +446,7 @@ theorem exists_partition_approx_of_aestronglyMeasurable {Ω₀ : Type*}
         · simp at hr
     · push Not at hne
       let r_last : Fin L := ⟨L - 1, Nat.sub_lt hL_pos Nat.zero_lt_one⟩
-      have hnot : ¬ r_last.1 + 1 < L := by dsimp only [r_last]; omega
+      have hnot : ¬ r_last.val + 1 < L := by dsimp only [r_last]; omega
       refine ⟨r_last, ?_⟩
       dsimp only [A]; simp only [hnot, ↓reduceIte]
       intro hmem
@@ -457,14 +462,14 @@ theorem exists_partition_approx_of_aestronglyMeasurable {Ω₀ : Type*}
     have hdiv_le : (x - c_lo) / step ≤ (L : ℝ) := by
       rw [div_le_iff₀ hstep_pos]; linarith
     by_cases htop : Nat.floor ((x - c_lo) / step) ≤ L - 1
-    · have hidx_val : (idx x).1 = Nat.floor ((x - c_lo) / step) := min_eq_right htop
-      have h1 : ((idx x).1 : ℝ) ≤ (x - c_lo) / step := by
+    · have hidx_val : (idx x).val = Nat.floor ((x - c_lo) / step) := min_eq_right htop
+      have h1 : ((idx x).val : ℝ) ≤ (x - c_lo) / step := by
         rw [hidx_val]; exact Nat.floor_le hdiv_nn
-      have h2 : (x - c_lo) / step < ((idx x).1 : ℝ) + 1 := by
+      have h2 : (x - c_lo) / step < ((idx x).val : ℝ) + 1 := by
         rw [hidx_val]; exact Nat.lt_floor_add_one _
-      have hlo' : c_lo + ((idx x).1 : ℝ) * step ≤ x := by
+      have hlo' : c_lo + ((idx x).val : ℝ) * step ≤ x := by
         have := (le_div_iff₀ hstep_pos).mp h1; linarith
-      have hhi' : x < c_lo + (((idx x).1 : ℝ) + 1) * step := by
+      have hhi' : x < c_lo + (((idx x).val : ℝ) + 1) * step := by
         have := (div_lt_iff₀ hstep_pos).mp h2; linarith
       have habs : |x - y (idx x)| ≤ step / 2 := by
         dsimp only [y]
@@ -478,7 +483,7 @@ theorem exists_partition_approx_of_aestronglyMeasurable {Ω₀ : Type*}
         have h1 : (L : ℝ) ≤ (x - c_lo) / step := hfloor_ge.trans hfloor_le
         have := (le_div_iff₀ hstep_pos).mp h1
         linarith
-      have hidx_val : (idx x).1 = L - 1 := min_eq_left (Nat.le_of_lt htop)
+      have hidx_val : (idx x).val = L - 1 := min_eq_left (Nat.le_of_lt htop)
       have hy_val : y (idx x) = c_hi - step / 2 := by
         dsimp only [y]; rw [hidx_val, Nat.cast_sub hL_pos, Nat.cast_one]; linarith
       rw [hy_val, hx_eq, show c_hi - (c_hi - step / 2) = step / 2 by ring,
@@ -499,12 +504,12 @@ theorem exists_partition_approx_of_aestronglyMeasurable {Ω₀ : Type*}
       linarith
     · exact Or.inl heq
   have hAE_bound : P₀.real (⋃ ℓ, (A ℓ \ E ℓ)) < η := by
-    have hdiff_sub (r : Fin L) (hr : r.1 + 1 < L) :
+    have hdiff_sub (r : Fin L) (hr : r.val + 1 < L) :
         A r \ E r ⊆ E r ∆ Bs r := fun ω ⟨hA, hnE⟩ ↦ by
       have hB : ω ∈ Bs r := by
         dsimp only [A] at hA; simp only [hr, ↓reduceIte] at hA; exact hA.1
       exact Or.inr ⟨hB, hnE⟩
-    have hEr_sub (r : Fin L) (hr : r.1 + 1 < L) :
+    have hEr_sub (r : Fin L) (hr : r.val + 1 < L) :
         E r \ A r ⊆ (E r ∆ Bs r) ∪ ⋃ s : Fin L, (E s ∆ Bs s) := fun ω ⟨hE, hnA⟩ ↦ by
       dsimp only [A] at hnA; simp only [hr, ↓reduceIte] at hnA
       by_cases hB : ω ∈ Bs r
@@ -518,28 +523,28 @@ theorem exists_partition_approx_of_aestronglyMeasurable {Ω₀ : Type*}
           exact Set.mem_iUnion.mpr ⟨s, Or.inr ⟨hs, hnEs⟩⟩
         · simp at hs
       · exact Or.inl (Or.inl ⟨hE, hB⟩)
-    have h_last_sub (ℓ : Fin L) (_ : ¬ ℓ.1 + 1 < L) :
-        A ℓ \ E ℓ ⊆ ⋃ r : Fin L, (if r.1 + 1 < L then E r \ A r else ∅) := fun ω ⟨hA, hnE⟩ ↦ by
+    have h_last_sub (ℓ : Fin L) (_ : ¬ ℓ.val + 1 < L) :
+        A ℓ \ E ℓ ⊆ ⋃ r : Fin L, (if r.val + 1 < L then E r \ A r else ∅) := fun ω ⟨hA, hnE⟩ ↦ by
       have hUω : ω ∈ ⋃ r, E r := by rw [hE_univ]; trivial
       obtain ⟨r, hEr⟩ := Set.mem_iUnion.mp hUω
       have hr_ne : r ≠ ℓ := fun heq ↦ hnE (heq ▸ hEr)
-      have hr_lt : r.1 + 1 < L := by have := r.2; omega
+      have hr_lt : r.val + 1 < L := by have := r.isLt; omega
       exact Set.mem_iUnion.mpr ⟨r, by
         simp only [hr_lt, ↓reduceIte]
         refine ⟨hEr, fun hAr ↦ Set.disjoint_left.mp (hA_disj hr_ne) hAr hA⟩⟩
     have h_all_sub :
         ⋃ ℓ, (A ℓ \ E ℓ) ⊆ ⋃ r : Fin L, ((E r ∆ Bs r) ∪
-          (if r.1 + 1 < L then E r \ A r else ∅)) := by
+          (if r.val + 1 < L then E r \ A r else ∅)) := by
       intro ω hω
       obtain ⟨ℓ, hℓ⟩ := Set.mem_iUnion.mp hω
-      by_cases hlt : ℓ.1 + 1 < L
+      by_cases hlt : ℓ.val + 1 < L
       · exact Set.mem_iUnion.mpr ⟨ℓ, Or.inl (hdiff_sub ℓ hlt hℓ)⟩
       · obtain ⟨r, hr⟩ := Set.mem_iUnion.mp (h_last_sub ℓ hlt hℓ)
         split_ifs at hr with hrlt
         · exact Set.mem_iUnion.mpr ⟨r, Or.inr (by simp only [hrlt, ↓reduceIte]; exact hr)⟩
         · simp at hr
     have h_each_lt (r : Fin L) :
-        P₀.real ((E r ∆ Bs r) ∪ (if r.1 + 1 < L then E r \ A r else ∅)) ≤
+        P₀.real ((E r ∆ Bs r) ∪ (if r.val + 1 < L then E r \ A r else ∅)) ≤
           2 * η' + ∑ s : Fin L, P₀.real (E s ∆ Bs s) := by
       refine (measureReal_union_le _ _).trans ?_
       split_ifs with hrlt
@@ -563,9 +568,9 @@ theorem exists_partition_approx_of_aestronglyMeasurable {Ω₀ : Type*}
         (L : ℝ) * (2 * η' + (L : ℝ) * η') := by
       calc P₀.real (⋃ ℓ, (A ℓ \ E ℓ))
           ≤ P₀.real (⋃ r : Fin L, ((E r ∆ Bs r) ∪
-              (if r.1 + 1 < L then E r \ A r else ∅))) := measureReal_mono h_all_sub
+              (if r.val + 1 < L then E r \ A r else ∅))) := measureReal_mono h_all_sub
         _ ≤ ∑ r : Fin L, P₀.real ((E r ∆ Bs r) ∪
-              (if r.1 + 1 < L then E r \ A r else ∅)) := measureReal_iUnion_fintype_le _
+              (if r.val + 1 < L then E r \ A r else ∅)) := measureReal_iUnion_fintype_le _
         _ ≤ ∑ _ : Fin L, (2 * η' + ∑ s : Fin L, P₀.real (E s ∆ Bs s)) :=
             Finset.sum_le_sum fun r _ ↦ h_each_lt r
         _ = (L : ℝ) * (2 * η' + ∑ s : Fin L, P₀.real (E s ∆ Bs s)) := by simp [mul_add]

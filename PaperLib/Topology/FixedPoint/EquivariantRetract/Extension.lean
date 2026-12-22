@@ -69,6 +69,8 @@ and concrete positive and negative witnesses under the $\mathbb{Z}/2\mathbb{Z}$ 
   orbit spaces*, Topology Appl. 157 (2010), 2737–2745, DOI `10.1016/j.topol.2010.08.012`.
 * T. tom Dieck, *Transformation Groups*, De Gruyter Studies in Mathematics, Walter de Gruyter,
   Berlin, 1987, DOI `10.1515/9783110858372`.
+* Pavel S. Gevorgyan, *Yu. M. Smirnov's General Equivariant Shape Theory*, arXiv:2307.06012
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,12 +86,12 @@ namespace PaperLib.EquivariantMap
 @[expose]
 def subtypeVal (G : Type*) {X : Type*} [Monoid G] [_root_.TopologicalSpace X] [MulAction G X]
     (s : SubMulAction G X) : _root_.EquivariantMap G s X where
-  toContinuousMap := ⟨Subtype.val, continuous_subtype_val⟩
+  toContinuousMap := ⟨Subtype.val, continuous_subtypeVal⟩
   map_smul' _ _ := rfl
 
 @[simp, grind =]
 theorem subtypeVal_apply {G X : Type*} [Monoid G] [_root_.TopologicalSpace X] [MulAction G X]
-    (s : SubMulAction G X) (x : s) : subtypeVal G s x = x.1 := rfl
+    (s : SubMulAction G X) (x : s) : subtypeVal G s x = x.val := rfl
 
 end PaperLib.EquivariantMap
 
@@ -111,7 +113,7 @@ globally and equivariantly to `Z`. -/
 theorem exists_extension_rightShiftSpace {Z : Type w} [_root_.TopologicalSpace Z]
     [MetrizableSpace Z] [MulAction G Z] [ContinuousSMul G Z] {A : SubMulAction G Z}
     (hA : IsClosed (A : Set Z)) (f : _root_.EquivariantMap G A (MulAction.RightShiftSpace G E)) :
-    ∃ F : _root_.EquivariantMap G Z (MulAction.RightShiftSpace G E), ∀ a : A, F a.1 = f a := by
+    ∃ F : _root_.EquivariantMap G Z (MulAction.RightShiftSpace G E), ∀ a : A, F a.val = f a := by
   let f₁ : C((A : Set Z), E) :=
     ⟨fun a ↦ f a 1, MulAction.RightShiftSpace.evalOne.continuous.comp f.continuous⟩
   obtain ⟨F₁, hF₁, -⟩ := _root_.TopologicalSpace.dugundji_extension_space hA f₁
@@ -141,9 +143,9 @@ theorem exists_extension_rightShiftSpace {Z : Type w} [_root_.TopologicalSpace Z
     change F₁ (g • (h • z)) = F₁ ((g * h) • z)
     rw [mul_smul]
   · ext g
-    change F₁ (g • a.1) = f a g
-    have h_act : F₁ ((g • a).1) = f (g • a) 1 := congrArg (fun φ : C(A, E) ↦ φ (g • a)) hF₁
-    have h_eq : F₁ (g • a.1) = f (g • a) 1 := h_act
+    change F₁ (g • a.val) = f a g
+    have h_act : F₁ ((g • a).val) = f (g • a) 1 := congrArg (fun φ : C(A, E) ↦ φ (g • a)) hF₁
+    have h_eq : F₁ (g • a.val) = f (g • a) 1 := h_act
     rw [h_eq, f.map_smul, MulAction.RightShiftSpace.smul_apply, one_mul]
 
 /-- Every compact-group right-shift normed space `PaperLib.MulAction.RightShiftSpace G E` is a
@@ -168,7 +170,7 @@ theorem exists_extension_rightShiftSpace_open
     [ContinuousSMul G Z] {A : SubMulAction G Z} (hA : IsClosed (A : Set Z))
     (f : _root_.EquivariantMap G A U) :
     ∃ (V : SubMulAction G Z) (_ : IsOpen (V : Set Z)) (hAV : (A : Set Z) ⊆ (V : Set Z))
-      (F : _root_.EquivariantMap G V U), ∀ a : A, F ⟨a.1, hAV a.2⟩ = f a := by
+      (F : _root_.EquivariantMap G V U), ∀ a : A, F ⟨a.val, hAV a.property⟩ = f a := by
   obtain ⟨F, hF⟩ :=
     exists_extension_rightShiftSpace hA ((PaperLib.EquivariantMap.subtypeVal G U).comp f)
   let V : SubMulAction G Z :=
@@ -180,10 +182,10 @@ theorem exists_extension_rightShiftSpace_open
   have hAV : (A : Set Z) ⊆ (V : Set Z) := fun z hz ↦ by
     change F z ∈ (U : Set (MulAction.RightShiftSpace G E))
     rw [hF ⟨z, hz⟩]
-    exact (f ⟨z, hz⟩).2
+    exact (f ⟨z, hz⟩).property
   refine ⟨V, hU.preimage F.continuous, hAV,
-    ⟨⟨fun v ↦ ⟨F v.1, v.2⟩, (F.continuous.comp continuous_subtype_val).subtype_mk _⟩,
-      fun g v ↦ Subtype.ext (F.map_smul g v.1)⟩,
+    ⟨⟨fun v ↦ ⟨F v.val, v.property⟩, (F.continuous.comp continuous_subtypeVal).subtype_mk _⟩,
+      fun g v ↦ Subtype.ext (F.map_smul g v.val)⟩,
     fun a ↦ Subtype.ext (hF a)⟩
 
 /-- Every open $G$-invariant subset of `PaperLib.MulAction.RightShiftSpace G E` is a $G$-ANE
@@ -217,7 +219,7 @@ private lemma exists_closedEmbedding_rightShiftSpace {Y : Type u} [_root_.Topolo
       (_ : ∀ ⦃Z : Type w⦄ [_root_.TopologicalSpace Z] [MetrizableSpace Z] [MulAction G Z]
         [ContinuousSMul G Z] ⦃A : SubMulAction G Z⦄, IsClosed (A : Set Z) →
         ∀ f : _root_.EquivariantMap G A E,
-          ∃ F : _root_.EquivariantMap G Z E, ∀ a : A, F a.1 = f a)
+          ∃ F : _root_.EquivariantMap G Z E, ∀ a : A, F a.val = f a)
       (e : _root_.EquivariantMap G Y E), IsClosedEmbedding e := by
   let mY₀ : MetricSpace Y := _root_.TopologicalSpace.metrizableSpaceMetric Y
   let mY : MetricSpace Y := @PaperLib.MulAction.supDistMetricSpace G Y _ _ _ mY₀ _ ‹_›
@@ -287,11 +289,11 @@ theorem IsEquivariantANR.exists_extension {Y : Type u} [_root_.TopologicalSpace 
     [MulAction G Z] [ContinuousSMul G Z] {A : SubMulAction G Z} (hA : IsClosed (A : Set Z))
     (f : _root_.EquivariantMap G A Y) :
     ∃ (U : SubMulAction G Z) (_ : IsOpen (U : Set Z)) (hAU : (A : Set Z) ⊆ (U : Set Z))
-      (F : _root_.EquivariantMap G U Y), ∀ a : A, F ⟨a.1, hAU a.2⟩ = f a := by
+      (F : _root_.EquivariantMap G U Y), ∀ a : A, F ⟨a.val, hAU a.property⟩ = f a := by
   have : ContinuousSMul G Y := hY.continuousSMul
   have : MetrizableSpace Y := hY.metrizableSpace
   rcases isEmpty_or_nonempty Y with hY_empty | hY_ne
-  · have : IsEmpty ↥(⊥ : SubMulAction G Z) := ⟨fun x ↦ x.2⟩
+  · have : IsEmpty ↥(⊥ : SubMulAction G Z) := ⟨fun x ↦ x.property⟩
     refine ⟨⊥, isOpen_empty, fun z hz ↦ isEmptyElim (f ⟨z, hz⟩),
       _root_.EquivariantMap.ofIsEmpty G (⊥ : SubMulAction G Z) Y, fun a ↦ isEmptyElim (f a)⟩
   · obtain ⟨y₀⟩ := hY_ne
@@ -309,11 +311,12 @@ theorem IsEquivariantANR.exists_extension {Y : Type u} [_root_.TopologicalSpace 
       rw [hF_tilde ⟨z, hz⟩]
       exact hrange ⟨f ⟨z, hz⟩, rfl⟩
     let F_U : _root_.EquivariantMap G U N :=
-      ⟨⟨fun u ↦ ⟨F_tilde u.1, u.2⟩, (F_tilde.continuous.comp continuous_subtype_val).subtype_mk _⟩,
-        fun g u ↦ Subtype.ext (F_tilde.map_smul g u.1)⟩
+      ⟨⟨fun u ↦ ⟨F_tilde u.val, u.property⟩,
+          (F_tilde.continuous.comp continuous_subtypeVal).subtype_mk _⟩,
+        fun g u ↦ Subtype.ext (F_tilde.map_smul g u.val)⟩
     refine ⟨U, hN_open.preimage F_tilde.continuous, hAU, r.comp F_U, fun a ↦ ?_⟩
-    change r ⟨F_tilde a.1, hAU a.2⟩ = f a
-    have h_sub : (⟨F_tilde a.1, hAU a.2⟩ : N) = ⟨e (f a), hrange ⟨f a, rfl⟩⟩ :=
+    change r ⟨F_tilde a.val, hAU a.property⟩ = f a
+    have h_sub : (⟨F_tilde a.val, hAU a.property⟩ : N) = ⟨e (f a), hrange ⟨f a, rfl⟩⟩ :=
       Subtype.ext (hF_tilde a)
     rw [h_sub]
     exact hr (f a)
@@ -325,7 +328,7 @@ theorem IsEquivariantAR.exists_extension {Y : Type u} [_root_.TopologicalSpace Y
     (hY : IsEquivariantAR G Y) {Z : Type w} [_root_.TopologicalSpace Z] [MetrizableSpace Z]
     [MulAction G Z] [ContinuousSMul G Z] {A : SubMulAction G Z} (hA : IsClosed (A : Set Z))
     (f : _root_.EquivariantMap G A Y) :
-    ∃ F : _root_.EquivariantMap G Z Y, ∀ a : A, F a.1 = f a := by
+    ∃ F : _root_.EquivariantMap G Z Y, ∀ a : A, F a.val = f a := by
   have : ContinuousSMul G Y := hY.continuousSMul
   have : MetrizableSpace Y := hY.metrizableSpace
   rcases isEmpty_or_nonempty Y with hY_empty | hY_ne
@@ -335,7 +338,7 @@ theorem IsEquivariantAR.exists_extension {Y : Type u} [_root_.TopologicalSpace Y
     obtain ⟨r, hr⟩ := hY.2.2 (Z := E) he_cl
     obtain ⟨F_tilde, hF_tilde⟩ := hext hA (e.comp f)
     refine ⟨r.comp F_tilde, fun a ↦ ?_⟩
-    change r (F_tilde a.1) = f a
+    change r (F_tilde a.val) = f a
     rw [hF_tilde a]
     exact hr (f a)
 
@@ -378,7 +381,7 @@ theorem IsEquivariantANR.of_equivariantRetract {X : Type w} {Y : Type u}
   refine isEquivariantANR_of_metrizableSpace_of_ane ⟨inferInstance, fun Z _ _ _ _ A hA f ↦ ?_⟩
   obtain ⟨U, hU, hAU, F, hF⟩ := hY.exists_extension hA (i.comp f)
   refine ⟨U, hU, hAU, r.comp F, fun a ↦ ?_⟩
-  change r (F ⟨a.1, hAU a.2⟩) = f a
+  change r (F ⟨a.val, hAU a.property⟩) = f a
   rw [hF a]
   exact congrArg (fun φ : _root_.EquivariantMap G X X ↦ φ (f a)) hri
 
@@ -395,7 +398,7 @@ theorem IsEquivariantAR.of_equivariantRetract {X : Type w} {Y : Type u}
   refine isEquivariantAR_of_metrizableSpace_of_ae ⟨inferInstance, fun Z _ _ _ _ A hA f ↦ ?_⟩
   obtain ⟨F, hF⟩ := hY.exists_extension hA (i.comp f)
   refine ⟨r.comp F, fun a ↦ ?_⟩
-  change r (F a.1) = f a
+  change r (F a.val) = f a
   rw [hF a]
   exact congrArg (fun φ : _root_.EquivariantMap G X X ↦ φ (f a)) hri
 
@@ -425,12 +428,12 @@ theorem IsOpen.isEquivariantANR_subMulAction {Y : Type u} [_root_.TopologicalSpa
   obtain ⟨V, hV_open, hAV, F, hF⟩ :=
     hY.exists_extension hA ((PaperLib.EquivariantMap.subtypeVal G U).comp f)
   let W_set : Set Z := Subtype.val '' (F ⁻¹' (U : Set Y))
-  have hW_open : IsOpen W_set := hV_open.isOpenMap_subtype_val _ (hU.preimage F.continuous)
+  have hW_open : IsOpen W_set := hV_open.isOpenMap_subtypeVal _ (hU.preimage F.continuous)
   have hAW : (A : Set Z) ⊆ W_set := fun z hz ↦
     ⟨⟨z, hAV hz⟩, by
       change F ⟨z, hAV hz⟩ ∈ (U : Set Y)
       rw [hF ⟨z, hz⟩]
-      exact (f ⟨z, hz⟩).2, rfl⟩
+      exact (f ⟨z, hz⟩).property, rfl⟩
   have hW_inv : ∀ (g : G) (z : Z), z ∈ W_set → g • z ∈ W_set := by
     rintro g z ⟨v, hv, rfl⟩
     refine ⟨g • v, ?_, rfl⟩
@@ -438,17 +441,17 @@ theorem IsOpen.isEquivariantANR_subMulAction {Y : Type u} [_root_.TopologicalSpa
     rw [F.map_smul]
     exact U.smul_mem g hv
   let W : SubMulAction G Z := ⟨W_set, hW_inv⟩
-  have hWV : ∀ w : W, w.1 ∈ (V : Set Z) := fun w ↦ by
-    obtain ⟨v, -, hv⟩ := w.2
-    exact hv ▸ v.2
-  have hFW : ∀ w : W, F ⟨w.1, hWV w⟩ ∈ (U : Set Y) := fun w ↦ by
-    obtain ⟨v, hv, hvw⟩ := w.2
-    have hveq : (⟨w.1, hWV w⟩ : V) = v := Subtype.ext hvw.symm
+  have hWV : ∀ w : W, w.val ∈ (V : Set Z) := fun w ↦ by
+    obtain ⟨v, -, hv⟩ := w.property
+    exact hv ▸ v.property
+  have hFW : ∀ w : W, F ⟨w.val, hWV w⟩ ∈ (U : Set Y) := fun w ↦ by
+    obtain ⟨v, hv, hvw⟩ := w.property
+    have hveq : (⟨w.val, hWV w⟩ : V) = v := Subtype.ext hvw.symm
     exact hveq ▸ hv
   refine ⟨W, hW_open, hAW,
-    ⟨⟨fun w ↦ ⟨F ⟨w.1, hWV w⟩, hFW w⟩,
-        (F.continuous.comp (continuous_subtype_val.subtype_mk hWV)).subtype_mk _⟩,
-      fun g w ↦ Subtype.ext (F.map_smul g ⟨w.1, hWV w⟩)⟩,
+    ⟨⟨fun w ↦ ⟨F ⟨w.val, hWV w⟩, hFW w⟩,
+        (F.continuous.comp (continuous_subtypeVal.subtype_mk hWV)).subtype_mk _⟩,
+      fun g w ↦ Subtype.ext (F.map_smul g ⟨w.val, hWV w⟩)⟩,
     fun a ↦ Subtype.ext (hF a)⟩
 
 end AntonianMardesic
@@ -505,7 +508,7 @@ theorem IsEquivariantANR.exists_equivariantHomotopy_restrict {G : Type v} {X : T
     ∃ (V : SubMulAction G X) (_ : IsOpen (V : Set X)) (hAV : (A : Set X) ⊆ (V : Set X))
       (Htilde : EquivariantHomotopy (f.comp (PaperLib.EquivariantMap.subtypeVal G V))
         (g.comp (PaperLib.EquivariantMap.subtypeVal G V))),
-      ∀ (t : unitInterval) (a : A), Htilde (t, ⟨a.1, hAV a.2⟩) = H (t, a) := by
+      ∀ (t : unitInterval) (a : A), Htilde (t, ⟨a.val, hAV a.property⟩) = H (t, a) := by
   classical
   have : ContinuousSMul G Y := hY.continuousSMul
   let : CompactSpace TrivialI := trivialI_compact
@@ -553,31 +556,31 @@ theorem IsEquivariantANR.exists_equivariantHomotopy_restrict {G : Type v} {X : T
   have hc₁ : ContinuousOn h_fun C₁ :=
     (g.continuous.comp continuous_snd).continuousOn.congr hh_1
   have hcA : ContinuousOn h_fun C_A := by
-    let ψ : C_A → Y := fun p ↦ H (p.1.1.val, ⟨p.1.2, p.2⟩)
+    let ψ : C_A → Y := fun p ↦ H (p.val.1.val, ⟨p.val.2, p.property⟩)
     have hψ : Continuous ψ := H.continuous.comp
-      ((trivialIEquiv.continuous.comp (continuous_fst.comp continuous_subtype_val)).prodMk
-        ((continuous_snd.comp continuous_subtype_val).subtype_mk fun p ↦ p.2))
+      ((trivialIEquiv.continuous.comp (continuous_fst.comp continuous_subtypeVal)).prodMk
+        ((continuous_snd.comp continuous_subtypeVal).subtype_mk fun p ↦ p.property))
     exact continuousOn_iff_continuous_domRestrict.mpr
-      (hψ.congr fun p ↦ (hh_A p.1 p.2).symm)
-  have hC_cont : Continuous (fun p : C ↦ h_fun p.1) :=
+      (hψ.congr fun p ↦ (hh_A p.val p.property).symm)
+  have hC_cont : Continuous (fun p : C ↦ h_fun p.val) :=
     continuousOn_iff_continuous_domRestrict.mp
       ((hc₀.union_of_isClosed hcA hC₀ hC_A).union_of_isClosed hc₁ (hC₀.union hC_A) hC₁)
-  have hC_smul : ∀ (k : G) (p : C), h_fun (k • p.1) = k • h_fun p.1 := fun k p ↦ by
-    rcases p.2 with (hp | hp) | hp
-    · rw [hh_0 (k • p.1) hp, hh_0 p.1 hp]
-      exact f.map_smul k p.1.2
-    · have hkp : k • p.1 ∈ C_A := A.smul_mem k hp
-      rw [hh_A (k • p.1) hkp, hh_A p.1 hp]
-      exact H.map_smul p.1.1.val k ⟨p.1.2, hp⟩
-    · rw [hh_1 (k • p.1) hp, hh_1 p.1 hp]
-      exact g.map_smul k p.1.2
-  let hMap : _root_.EquivariantMap G C Y := ⟨⟨fun p ↦ h_fun p.1, hC_cont⟩, hC_smul⟩
+  have hC_smul : ∀ (k : G) (p : C), h_fun (k • p.val) = k • h_fun p.val := fun k p ↦ by
+    rcases p.property with (hp | hp) | hp
+    · rw [hh_0 (k • p.val) hp, hh_0 p.val hp]
+      exact f.map_smul k p.val.2
+    · have hkp : k • p.val ∈ C_A := A.smul_mem k hp
+      rw [hh_A (k • p.val) hkp, hh_A p.val hp]
+      exact H.map_smul p.val.1.val k ⟨p.val.2, hp⟩
+    · rw [hh_1 (k • p.val) hp, hh_1 p.val hp]
+      exact g.map_smul k p.val.2
+  let hMap : _root_.EquivariantMap G C Y := ⟨⟨fun p ↦ h_fun p.val, hC_cont⟩, hC_smul⟩
   obtain ⟨U, hU_open, hCU, htilde, htilde_eq⟩ := hY.exists_extension hC_closed hMap
-  have htube : ∀ a : A, ∃ W_a : Set X, IsOpen W_a ∧ a.1 ∈ W_a ∧
+  have htube : ∀ a : A, ∃ W_a : Set X, IsOpen W_a ∧ a.val ∈ W_a ∧
       (Set.univ : Set TrivialI) ×ˢ W_a ⊆ (U : Set (TrivialI × X)) := fun a ↦ by
-    have hsub : (Set.univ : Set TrivialI) ×ˢ ({a.1} : Set X) ⊆ (U : Set (TrivialI × X)) := by
+    have hsub : (Set.univ : Set TrivialI) ×ˢ ({a.val} : Set X) ⊆ (U : Set (TrivialI × X)) := by
       rintro ⟨t, _⟩ ⟨-, rfl⟩
-      exact hCU (Or.inl (Or.inr a.2))
+      exact hCU (Or.inl (Or.inr a.property))
     obtain ⟨U_t, W_a, -, hW_open, hUt_univ, haW, hUW⟩ :=
       generalized_tube_lemma isCompact_univ isCompact_singleton hU_open hsub
     exact ⟨W_a, hW_open, haW rfl, fun p hp ↦ @hUW p ⟨hUt_univ (Set.mem_univ p.1), hp.2⟩⟩
@@ -590,30 +593,30 @@ theorem IsEquivariantANR.exists_equivariantHomotopy_restrict {G : Type v} {X : T
     obtain ⟨a, ha⟩ := Set.mem_iUnion.mp hx
     exact @hUW a (t, x) ⟨Set.mem_univ t, ha⟩
   obtain ⟨V, hV_open, hAV, hVW⟩ := exists_open_subMulAction_subset A hW_open hAW
-  have hVU : ∀ (t : unitInterval) (v : V), (⟨t⟩, v.1) ∈ (U : Set (TrivialI × X)) := fun t v ↦
-    @hWU (⟨t⟩, v.1) ⟨Set.mem_univ _, hVW v.2⟩
+  have hVU : ∀ (t : unitInterval) (v : V), (⟨t⟩, v.val) ∈ (U : Set (TrivialI × X)) := fun t v ↦
+    @hWU (⟨t⟩, v.val) ⟨Set.mem_univ _, hVW v.property⟩
   let Htilde : EquivariantHomotopy (f.comp (PaperLib.EquivariantMap.subtypeVal G V))
       (g.comp (PaperLib.EquivariantMap.subtypeVal G V)) :=
-    { toFun := fun p ↦ htilde ⟨(⟨p.1⟩, p.2.1), hVU p.1 p.2⟩
+    { toFun := fun p ↦ htilde ⟨(⟨p.1⟩, p.2.val), hVU p.1 p.2⟩
       continuous_toFun := htilde.continuous.comp
         (((trivialIEquiv.symm.continuous.comp continuous_fst).prodMk
-          (continuous_subtype_val.comp continuous_snd)).subtype_mk fun p ↦ hVU p.1 p.2)
+          (continuous_subtypeVal.comp continuous_snd)).subtype_mk fun p ↦ hVU p.1 p.2)
       map_zero_left := fun v ↦ by
-        have hmem : (⟨0⟩, v.1) ∈ (C : Set (TrivialI × X)) := Or.inl (Or.inl rfl)
-        change htilde ⟨(⟨0⟩, v.1), hCU hmem⟩ = f v.1
-        rw [htilde_eq ⟨(⟨0⟩, v.1), hmem⟩]
-        exact hh_0 (⟨0⟩, v.1) rfl
+        have hmem : (⟨0⟩, v.val) ∈ (C : Set (TrivialI × X)) := Or.inl (Or.inl rfl)
+        change htilde ⟨(⟨0⟩, v.val), hCU hmem⟩ = f v.val
+        rw [htilde_eq ⟨(⟨0⟩, v.val), hmem⟩]
+        exact hh_0 (⟨0⟩, v.val) rfl
       map_one_left := fun v ↦ by
-        have hmem : (⟨1⟩, v.1) ∈ (C : Set (TrivialI × X)) := Or.inr rfl
-        change htilde ⟨(⟨1⟩, v.1), hCU hmem⟩ = g v.1
-        rw [htilde_eq ⟨(⟨1⟩, v.1), hmem⟩]
-        exact hh_1 (⟨1⟩, v.1) rfl
-      prop' := fun t k v ↦ htilde.map_smul k ⟨(⟨t⟩, v.1), hVU t v⟩ }
+        have hmem : (⟨1⟩, v.val) ∈ (C : Set (TrivialI × X)) := Or.inr rfl
+        change htilde ⟨(⟨1⟩, v.val), hCU hmem⟩ = g v.val
+        rw [htilde_eq ⟨(⟨1⟩, v.val), hmem⟩]
+        exact hh_1 (⟨1⟩, v.val) rfl
+      prop' := fun t k v ↦ htilde.map_smul k ⟨(⟨t⟩, v.val), hVU t v⟩ }
   refine ⟨V, hV_open, hAV, Htilde, fun t a ↦ ?_⟩
-  have hmem : (⟨t⟩, a.1) ∈ (C : Set (TrivialI × X)) := Or.inl (Or.inr a.2)
-  change htilde ⟨(⟨t⟩, a.1), hCU hmem⟩ = H (t, a)
-  rw [htilde_eq ⟨(⟨t⟩, a.1), hmem⟩]
-  exact hh_A (⟨t⟩, a.1) a.2
+  have hmem : (⟨t⟩, a.val) ∈ (C : Set (TrivialI × X)) := Or.inl (Or.inr a.property)
+  change htilde ⟨(⟨t⟩, a.val), hCU hmem⟩ = H (t, a)
+  rw [htilde_eq ⟨(⟨t⟩, a.val), hmem⟩]
+  exact hh_A (⟨t⟩, a.val) a.property
 
 end HomotopyExtension
 
@@ -678,9 +681,9 @@ theorem isEquivariantAE_real : IsEquivariantAE (Multiplicative (ZMod 2)) ℝ := 
       rw [← mul_smul, hσ_sq, one_smul]
       ring
   refine ⟨⟨⟨F_fun, hF_cont⟩, hF_smul⟩, fun a ↦ ?_⟩
-  change (F₀ a.1 - F₀ (σ • a.1)) / 2 = f a
-  have h1 : F₀ a.1 = f a := congrArg (fun φ : C(A, ℝ) ↦ φ a) hF₀
-  have h2 : F₀ (σ • a.1) = f (σ • a) := congrArg (fun φ : C(A, ℝ) ↦ φ (σ • a)) hF₀
+  change (F₀ a.val - F₀ (σ • a.val)) / 2 = f a
+  have h1 : F₀ a.val = f a := congrArg (fun φ : C(A, ℝ) ↦ φ a) hF₀
+  have h2 : F₀ (σ • a.val) = f (σ • a) := congrArg (fun φ : C(A, ℝ) ↦ φ (σ • a)) hF₀
   have h3 : f (σ • a) = -(f a) := by
     rw [f.map_smul, zmod2_smul_real_def, zmod2Sign_gen, neg_one_mul]
   rw [h1, h2, h3]
@@ -703,12 +706,12 @@ theorem isEquivariantANR_bool : IsEquivariantANR (Multiplicative (ZMod 2)) Bool 
   let A_t : Set Z := Subtype.val '' (f ⁻¹' {true})
   let A_f : Set Z := Subtype.val '' (f ⁻¹' {false})
   rcases A_t.eq_empty_or_nonempty with hAt | hAt_ne
-  · have : IsEmpty ↥(⊥ : SubMulAction (Multiplicative (ZMod 2)) Z) := ⟨fun x ↦ x.2⟩
+  · have : IsEmpty ↥(⊥ : SubMulAction (Multiplicative (ZMod 2)) Z) := ⟨fun x ↦ x.property⟩
     refine ⟨⊥, isOpen_empty, fun z hz ↦ ?_,
         _root_.EquivariantMap.ofIsEmpty (Multiplicative (ZMod 2)) (⊥ : SubMulAction _ Z) Bool,
         fun a ↦ False.elim ?_⟩
     · cases hfa : f ⟨z, hz⟩
-      · have hσz : (σ • (⟨z, hz⟩ : A)).1 ∈ A_t :=
+      · have hσz : (σ • (⟨z, hz⟩ : A)).val ∈ A_t :=
           ⟨σ • ⟨z, hz⟩, by
             change f (σ • ⟨z, hz⟩) = true
             rw [hσ_flip, hfa]; rfl, rfl⟩
@@ -718,22 +721,22 @@ theorem isEquivariantANR_bool : IsEquivariantANR (Multiplicative (ZMod 2)) Bool 
         rw [hAt] at hz_t
         exact hz_t
     · cases hfa : f a
-      · have hσa : (σ • a).1 ∈ A_t := ⟨σ • a, by
+      · have hσa : (σ • a).val ∈ A_t := ⟨σ • a, by
           change f (σ • a) = true
           rw [hσ_flip, hfa]; rfl, rfl⟩
         rw [hAt] at hσa
         exact hσa
-      · have ha_t : a.1 ∈ A_t := ⟨a, hfa, rfl⟩
+      · have ha_t : a.val ∈ A_t := ⟨a, hfa, rfl⟩
         rw [hAt] at ha_t
         exact ha_t
   · have hAt_cl : IsClosed A_t :=
-      hA.isClosedMap_subtype_val _ ((isClosed_discrete {true}).preimage f.continuous)
+      hA.isClosedMap_subtypeVal _ ((isClosed_discrete {true}).preimage f.continuous)
     have hAf_cl : IsClosed A_f :=
-      hA.isClosedMap_subtype_val _ ((isClosed_discrete {false}).preimage f.continuous)
+      hA.isClosedMap_subtypeVal _ ((isClosed_discrete {false}).preimage f.continuous)
     have hAf_ne : A_f.Nonempty := by
       obtain ⟨_, ⟨a, ha, rfl⟩⟩ := hAt_ne
       have hfa : f a = true := ha
-      exact ⟨(σ • a).1, σ • a, by
+      exact ⟨(σ • a).val, σ • a, by
         change f (σ • a) = false
         rw [hσ_flip, hfa]; rfl, rfl⟩
     let W_t : Set Z := {z | infDist z A_t < infDist z A_f}
@@ -790,24 +793,24 @@ theorem isEquivariantANR_bool : IsEquivariantANR (Multiplicative (ZMod 2)) Bool 
           hAf_Wf ⟨σ • ⟨z, hz⟩, by
             change f (σ • ⟨z, hz⟩) = false
             rw [hσ_flip, hfa]; rfl, rfl⟩⟩
-    let F_fun : U → Bool := fun u ↦ if u.1 ∈ W_t then true else false
-    have hWt_U_open : IsOpen {u : U | u.1 ∈ W_t} := hWt_open.preimage continuous_subtype_val
-    have hWf_U_open : IsOpen {u : U | u.1 ∉ W_t} := by
-      have heq : {u : U | u.1 ∉ W_t} = {u : U | u.1 ∈ W_f} := by
+    let F_fun : U → Bool := fun u ↦ if u.val ∈ W_t then true else false
+    have hWt_U_open : IsOpen {u : U | u.val ∈ W_t} := hWt_open.preimage continuous_subtypeVal
+    have hWf_U_open : IsOpen {u : U | u.val ∉ W_t} := by
+      have heq : {u : U | u.val ∉ W_t} = {u : U | u.val ∈ W_f} := by
         ext u
-        rcases u.2 with ⟨h1, _⟩ | ⟨h1, _⟩
-        · simp [h1, show u.1 ∉ W_f from fun h ↦ hWt_Wf_disj h1 h]
-        · simp [show u.1 ∉ W_t from fun h ↦ hWt_Wf_disj h h1, h1]
+        rcases u.property with ⟨h1, _⟩ | ⟨h1, _⟩
+        · simp [h1, show u.val ∉ W_f from fun h ↦ hWt_Wf_disj h1 h]
+        · simp [show u.val ∉ W_t from fun h ↦ hWt_Wf_disj h h1, h1]
       rw [heq]
-      exact hWf_open.preimage continuous_subtype_val
+      exact hWf_open.preimage continuous_subtypeVal
     have hF_cont : Continuous F_fun := by
       rw [continuous_def]
       intro s _
       have hs : F_fun ⁻¹' s =
-          ({u : U | u.1 ∈ W_t} ∩ (if true ∈ s then Set.univ else ∅)) ∪
-          ({u : U | u.1 ∉ W_t} ∩ (if false ∈ s then Set.univ else ∅)) := by
+          ({u : U | u.val ∈ W_t} ∩ (if true ∈ s then Set.univ else ∅)) ∪
+          ({u : U | u.val ∉ W_t} ∩ (if false ∈ s then Set.univ else ∅)) := by
         ext u
-        by_cases hu : u.1 ∈ W_t
+        by_cases hu : u.val ∈ W_t
         · simp [F_fun, hu]
         · simp [F_fun, hu]
       rw [hs]
@@ -820,16 +823,16 @@ theorem isEquivariantANR_bool : IsEquivariantANR (Multiplicative (ZMod 2)) Bool 
       · obtain rfl : g = σ := eq_ofAdd_one_of_ne_one hg
         rw [zmod2_smul_bool_def, ite_eq_right_iff.mpr fun h ↦ absurd h hσ_ne]
         dsimp [F_fun]
-        rcases u.2 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · have hnot : σ • u.1 ∉ W_t := fun h ↦ hWt_Wf_disj h h2
+        rcases u.property with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · have hnot : σ • u.val ∉ W_t := fun h ↦ hWt_Wf_disj h h2
           simp [h1, hnot]
-        · have hnot : u.1 ∉ W_t := fun h ↦ hWt_Wf_disj h h1
-          have h2' : σ • u.1 ∈ W_t := h2
+        · have hnot : u.val ∉ W_t := fun h ↦ hWt_Wf_disj h h1
+          have h2' : σ • u.val ∈ W_t := h2
           simp [h2', hnot]
     refine ⟨U, hU_open, hAU, ⟨⟨F_fun, hF_cont⟩, hF_smul⟩, fun a ↦ ?_⟩
     dsimp [F_fun]
     cases hfa : f a
-    · have hnot : a.1 ∉ W_t := fun h ↦ hWt_Wf_disj h (hAf_Wf ⟨a, hfa, rfl⟩)
+    · have hnot : a.val ∉ W_t := fun h ↦ hWt_Wf_disj h (hAf_Wf ⟨a, hfa, rfl⟩)
       simp [hnot]
     · simp [hAt_Wt ⟨a, hfa, rfl⟩]
 

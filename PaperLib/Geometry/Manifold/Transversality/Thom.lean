@@ -53,6 +53,11 @@ boundaryless `C^∞` real manifolds:
   `Manifold.not_isTransverseToSubmanifold_add_sq_zero`,
   `Manifold.isTransverseToSubmanifold_add_sq_one`,
   `Manifold.isTransverseToSubmanifold_add_sq_neg_one`.
+
+## References
+
+* Shunsuke Ichiki, *Non-density of $C^0$-stable mappings on non-compact manifolds*,
+  arXiv:2301.01553 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,30 +112,32 @@ private theorem mfderiv_comp_inclusion_apply
     [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
     [TopologicalSpace N] [ChartedSpace G N]
     {U V : TopologicalSpace.Opens M} (hUV : U ≤ V) {g : V → N} (x : U) (v : TangentSpace I x) :
-    mfderiv I J (fun y : U ↦ g ⟨y.1, hUV y.2⟩) x v =
-      mfderiv I J g ⟨x.1, hUV x.2⟩ v := by
-  let y₀ : N := g ⟨x.1, hUV x.2⟩
-  let f₀ : M → N := Function.extend (Subtype.val : U → M) (fun y : U ↦ g ⟨y.1, hUV y.2⟩)
+    mfderiv I J (fun y : U ↦ g ⟨y.val, hUV y.property⟩) x v =
+      mfderiv I J g ⟨x.val, hUV x.property⟩ v := by
+  let y₀ : N := g ⟨x.val, hUV x.property⟩
+  let f₀ : M → N := Function.extend (Subtype.val : U → M) (fun y : U ↦ g ⟨y.val, hUV y.property⟩)
     (fun _ ↦ y₀)
-  have hev1 : (fun y : U ↦ g ⟨y.1, hUV y.2⟩) =ᶠ[𝓝 x] (fun y : U ↦ f₀ y.1) :=
+  have hev1 : (fun y : U ↦ g ⟨y.val, hUV y.property⟩) =ᶠ[𝓝 x] (fun y : U ↦ f₀ y.val) :=
     Filter.Eventually.of_forall fun y ↦
-      (Subtype.val_injective.extend_apply (fun z : U ↦ g ⟨z.1, hUV z.2⟩) (fun _ ↦ y₀) y).symm
-  have hev2 : (fun z : V ↦ f₀ z.1) =ᶠ[𝓝 ⟨x.1, hUV x.2⟩] g := by
-    have hnhds : (Subtype.val : V → M) ⁻¹' (U : Set M) ∈ 𝓝 (⟨x.1, hUV x.2⟩ : V) :=
-      (U.2.preimage continuous_subtype_val).mem_nhds x.2
+      (Subtype.val_injective.extend_apply (fun z : U ↦ g ⟨z.val, hUV z.property⟩)
+          (fun _ ↦ y₀) y).symm
+  have hev2 : (fun z : V ↦ f₀ z.val) =ᶠ[𝓝 ⟨x.val, hUV x.property⟩] g := by
+    have hnhds : (Subtype.val : V → M) ⁻¹' (U : Set M) ∈ 𝓝 (⟨x.val, hUV x.property⟩ : V) :=
+      (U.is_open'.preimage continuous_subtypeVal).mem_nhds x.property
     filter_upwards [hnhds] with z hz
     exact Subtype.val_injective.extend_apply
-      (fun y : U ↦ g ⟨y.1, hUV y.2⟩) (fun _ ↦ y₀) ⟨z.1, hz⟩
-  have hm1 : mfderiv I J (fun y : U ↦ g ⟨y.1, hUV y.2⟩) x v =
-      mfderiv I J (fun y : U ↦ f₀ y.1) x v :=
+      (fun y : U ↦ g ⟨y.val, hUV y.property⟩) (fun _ ↦ y₀) ⟨z.val, hz⟩
+  have hm1 : mfderiv I J (fun y : U ↦ g ⟨y.val, hUV y.property⟩) x v =
+      mfderiv I J (fun y : U ↦ f₀ y.val) x v :=
     DFunLike.congr_fun (hev1.mfderiv_eq (I := I) (I' := J)) v
-  have hm2 : mfderiv I J (fun y : U ↦ f₀ y.1) x v = mfderiv I J f₀ x.1 v :=
+  have hm2 : mfderiv I J (fun y : U ↦ f₀ y.val) x v = mfderiv I J f₀ x.val v :=
     TauCeti.Manifold.mfderiv_comp_subtype_val_apply (I := J) (J := I) (f := f₀) v
-  have hm3 : mfderiv I J (fun z : V ↦ f₀ z.1) ⟨x.1, hUV x.2⟩ v = mfderiv I J f₀ x.1 v :=
+  have hm3 : mfderiv I J (fun z : V ↦ f₀ z.val) ⟨x.val, hUV x.property⟩ v =
+      mfderiv I J f₀ x.val v :=
     TauCeti.Manifold.mfderiv_comp_subtype_val_apply (I := J) (J := I) (U := V) (f := f₀)
-      (x := ⟨x.1, hUV x.2⟩) v
-  have hm4 : mfderiv I J (fun z : V ↦ f₀ z.1) ⟨x.1, hUV x.2⟩ v =
-      mfderiv I J g ⟨x.1, hUV x.2⟩ v :=
+      (x := ⟨x.val, hUV x.property⟩) v
+  have hm4 : mfderiv I J (fun z : V ↦ f₀ z.val) ⟨x.val, hUV x.property⟩ v =
+      mfderiv I J g ⟨x.val, hUV x.property⟩ v :=
     DFunLike.congr_fun (hev2.mfderiv_eq (I := I) (I' := J)) v
   exact hm1.trans (hm2.trans (hm3.symm.trans hm4))
 
@@ -144,66 +151,67 @@ private theorem lindelofSpace_opens_prod_normedSpace
     [NormedAddCommGroup E_A] [NormedSpace ℝ E_A] [FiniteDimensional ℝ E_A]
     (U_X : TopologicalSpace.Opens X) [LindelofSpace U_X] (S : TopologicalSpace.Opens E_A) :
     LindelofSpace
-      (⟨(U_X : Set X) ×ˢ (S : Set E_A), U_X.2.prod S.2⟩ :
+      (⟨(U_X : Set X) ×ˢ (S : Set E_A), U_X.is_open'.prod S.is_open'⟩ :
         TopologicalSpace.Opens (X × E_A)) := by
   let U₀ : TopologicalSpace.Opens (X × E_A) :=
-    ⟨(U_X : Set X) ×ˢ (S : Set E_A), U_X.2.prod S.2⟩
+    ⟨(U_X : Set X) ×ˢ (S : Set E_A), U_X.is_open'.prod S.is_open'⟩
   obtain ⟨c, hc, hcov⟩ := LindelofSpace.elim_nhds_subcover
-    (fun x : U_X ↦ (Subtype.val : U_X → X) ⁻¹' (chartAt H_X x.1).source)
-    fun x ↦ continuous_subtype_val.continuousAt.preimage_mem_nhds
-      (chart_source_mem_nhds H_X x.1)
+    (fun x : U_X ↦ (Subtype.val : U_X → X) ⁻¹' (chartAt H_X x.val).source)
+    fun x ↦ continuous_subtypeVal.continuousAt.preimage_mem_nhds
+      (chart_source_mem_nhds H_X x.val)
   have : ProperSpace E_X := FiniteDimensional.proper ℝ E_X
   have : SecondCountableTopology H_X := I_X.isClosedEmbedding.isEmbedding.secondCountableTopology
   have hcov_U₀ :
       (Set.univ : Set U₀) =
-        ⋃ x ∈ c, {p : U₀ | p.1.1 ∈ (chartAt H_X x.1).source} := by
+        ⋃ x ∈ c, {p : U₀ | p.val.1 ∈ (chartAt H_X x.val).source} := by
     ext p
     simp only [mem_univ, mem_iUnion, mem_ofPred_eq, exists_prop, true_iff]
-    have hp : (⟨p.1.1, p.2.1⟩ : U_X) ∈ ⋃ x ∈ c,
-        (Subtype.val : U_X → X) ⁻¹' (chartAt H_X x.1).source :=
+    have hp : (⟨p.val.1, p.property.1⟩ : U_X) ∈ ⋃ x ∈ c,
+        (Subtype.val : U_X → X) ⁻¹' (chartAt H_X x.val).source :=
       hcov.ge (mem_univ _)
     simpa only [mem_iUnion, mem_preimage, exists_prop] using hp
   change LindelofSpace U₀
   rw [← isLindelof_univ_iff, hcov_U₀]
   refine hc.isLindelof_biUnion fun x _ ↦ ?_
-  let W_x : Set (X × E_A) := (chartAt H_X x.1).source ×ˢ Set.univ
+  let W_x : Set (X × E_A) := (chartAt H_X x.val).source ×ˢ Set.univ
   have hsc_W : SecondCountableTopology W_x := by
-    have hsc_chart : SecondCountableTopology (chartAt H_X x.1).source := by
-      let φ : (chartAt H_X x.1).source ≃ₜ (chartAt H_X x.1).target :=
-        { toFun := fun z ↦ ⟨chartAt H_X x.1 z.1, (chartAt H_X x.1).map_source z.2⟩
-          invFun := fun w ↦ ⟨(chartAt H_X x.1).symm w.1, (chartAt H_X x.1).map_target w.2⟩
-          left_inv := fun z ↦ Subtype.ext ((chartAt H_X x.1).left_inv z.2)
-          right_inv := fun w ↦ Subtype.ext ((chartAt H_X x.1).right_inv w.2)
+    have hsc_chart : SecondCountableTopology (chartAt H_X x.val).source := by
+      let φ : (chartAt H_X x.val).source ≃ₜ (chartAt H_X x.val).target :=
+        { toFun := fun z ↦ ⟨chartAt H_X x.val z.val, (chartAt H_X x.val).map_source z.property⟩
+          invFun := fun w ↦ ⟨(chartAt H_X x.val).symm w.val,
+              (chartAt H_X x.val).map_target w.property⟩
+          left_inv := fun z ↦ Subtype.ext ((chartAt H_X x.val).left_inv z.property)
+          right_inv := fun w ↦ Subtype.ext ((chartAt H_X x.val).right_inv w.property)
           continuous_toFun :=
-            ((chartAt H_X x.1).continuousOn.comp_continuous continuous_subtype_val
-              (fun z ↦ z.2)).subtype_mk _
+            ((chartAt H_X x.val).continuousOn.comp_continuous continuous_subtypeVal
+              (fun z ↦ z.property)).subtype_mk _
           continuous_invFun :=
-            ((chartAt H_X x.1).continuousOn_symm.comp_continuous continuous_subtype_val
-              (fun w ↦ w.2)).subtype_mk _ }
+            ((chartAt H_X x.val).continuousOn_symm.comp_continuous continuous_subtypeVal
+              (fun w ↦ w.property)).subtype_mk _ }
       exact φ.secondCountableTopology
-    let ψ : W_x ≃ₜ ((chartAt H_X x.1).source × E_A) :=
-      { toFun := fun p ↦ (⟨p.1.1, p.2.1⟩, p.1.2)
-        invFun := fun q ↦ ⟨(q.1.1, q.2), q.1.2, trivial⟩
+    let ψ : W_x ≃ₜ ((chartAt H_X x.val).source × E_A) :=
+      { toFun := fun p ↦ (⟨p.val.1, p.property.1⟩, p.val.2)
+        invFun := fun q ↦ ⟨(q.1.val, q.2), q.1.property, trivial⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         continuous_toFun :=
-          ((continuous_fst.comp continuous_subtype_val).subtype_mk _).prodMk
-            (continuous_snd.comp continuous_subtype_val)
+          ((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+            (continuous_snd.comp continuous_subtypeVal)
         continuous_invFun :=
-          (((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)).subtype_mk _ }
+          (((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)).subtype_mk _ }
     exact ψ.secondCountableTopology
   have hsub_W :
-      Subtype.val '' {p : U₀ | p.1.1 ∈ (chartAt H_X x.1).source} ⊆ W_x := by
+      Subtype.val '' {p : U₀ | p.val.1 ∈ (chartAt H_X x.val).source} ⊆ W_x := by
     rintro _ ⟨p, hp, rfl⟩
     exact ⟨hp, trivial⟩
   rw [Subtype.isLindelof_iff]
   let S_W : Set W_x :=
-    Subtype.val ⁻¹' (Subtype.val '' {p : U₀ | p.1.1 ∈ (chartAt H_X x.1).source})
+    Subtype.val ⁻¹' (Subtype.val '' {p : U₀ | p.val.1 ∈ (chartAt H_X x.val).source})
   have himg_S : (Subtype.val : W_x → X × E_A) '' S_W =
-      Subtype.val '' {p : U₀ | p.1.1 ∈ (chartAt H_X x.1).source} :=
+      Subtype.val '' {p : U₀ | p.val.1 ∈ (chartAt H_X x.val).source} :=
     (Subtype.image_preimage_val _ _).trans (inter_eq_right.2 hsub_W)
   rw [← himg_S]
-  exact (HereditarilyLindelofSpace.isLindelof S_W).image continuous_subtype_val
+  exact (HereditarilyLindelofSpace.isLindelof S_W).image continuous_subtypeVal
 
 end Helpers
 
@@ -221,11 +229,11 @@ variable {E H M F G N : Type*}
 transversality at every point of `U`. -/
 theorem isTransverseToSubmanifoldAt_comp_inclusion_iff
     {U V : TopologicalSpace.Opens M} (hUV : U ≤ V) {g : V → N} {Z : Set N} (x : U) :
-    IsTransverseToSubmanifoldAt I J (fun y : U ↦ g ⟨y.1, hUV y.2⟩) Z x ↔
-      IsTransverseToSubmanifoldAt I J g Z ⟨x.1, hUV x.2⟩ := by
+    IsTransverseToSubmanifoldAt I J (fun y : U ↦ g ⟨y.val, hUV y.property⟩) Z x ↔
+      IsTransverseToSubmanifoldAt I J g Z ⟨x.val, hUV x.property⟩ := by
   have hrange :
-      LinearMap.range (mfderiv I J (fun y : U ↦ g ⟨y.1, hUV y.2⟩) x).toLinearMap =
-        LinearMap.range (mfderiv I J g ⟨x.1, hUV x.2⟩).toLinearMap := by
+      LinearMap.range (mfderiv I J (fun y : U ↦ g ⟨y.val, hUV y.property⟩) x).toLinearMap =
+        LinearMap.range (mfderiv I J g ⟨x.val, hUV x.property⟩).toLinearMap := by
     ext w
     constructor
     · rintro ⟨v, rfl⟩
@@ -239,10 +247,10 @@ a transverse map. -/
 theorem IsTransverseToSubmanifold.comp_inclusion
     {U V : TopologicalSpace.Opens M} (hUV : U ≤ V) {g : V → N} {Z : Set N}
     (hg : IsTransverseToSubmanifold I J g Z) :
-    IsTransverseToSubmanifold I J (fun y : U ↦ g ⟨y.1, hUV y.2⟩) Z :=
+    IsTransverseToSubmanifold I J (fun y : U ↦ g ⟨y.val, hUV y.property⟩) Z :=
   (isTransverseToSubmanifold_def I J _ Z).2 fun x ↦
     (isTransverseToSubmanifoldAt_comp_inclusion_iff hUV x).2
-      ((isTransverseToSubmanifold_def I J g Z).1 hg ⟨x.1, hUV x.2⟩)
+      ((isTransverseToSubmanifold_def I J g Z).1 hg ⟨x.val, hUV x.property⟩)
 
 end OpensTransfer
 
@@ -253,7 +261,7 @@ section ProductOpens
 @[simp]
 theorem parametricSliceOpens_prod {X A : Type*} [TopologicalSpace X] [TopologicalSpace A]
     (U_X : TopologicalSpace.Opens X) (W : TopologicalSpace.Opens A) {a : A} (ha : a ∈ W) :
-    parametricSliceOpens ⟨(U_X : Set X) ×ˢ (W : Set A), U_X.2.prod W.2⟩ a = U_X := by
+    parametricSliceOpens ⟨(U_X : Set X) ×ˢ (W : Set A), U_X.is_open'.prod W.is_open'⟩ a = U_X := by
   ext x
   simp [ha]
 
@@ -268,13 +276,14 @@ theorem isTransverseToSubmanifold_parametricSliceMap_prod_iff
     [TopologicalSpace H_Y] {J : ModelWithCorners ℝ E_Y H_Y}
     [TopologicalSpace Y] [ChartedSpace H_Y Y]
     {U_X : TopologicalSpace.Opens X} {W : TopologicalSpace.Opens A}
-    {F : (⟨(U_X : Set X) ×ˢ (W : Set A), U_X.2.prod W.2⟩ :
+    {F : (⟨(U_X : Set X) ×ˢ (W : Set A), U_X.is_open'.prod W.is_open'⟩ :
       TopologicalSpace.Opens (X × A)) → Y}
     {a : A} (ha : a ∈ W) {Z : Set Y} :
     IsTransverseToSubmanifold I_X J (parametricSliceMap F a) Z ↔
       IsTransverseToSubmanifold I_X J
-        (fun x : U_X ↦ F ⟨(x.1, a), x.2, ha⟩) Z := by
-  let U : TopologicalSpace.Opens (X × A) := ⟨(U_X : Set X) ×ˢ (W : Set A), U_X.2.prod W.2⟩
+        (fun x : U_X ↦ F ⟨(x.val, a), x.property, ha⟩) Z := by
+  let U : TopologicalSpace.Opens (X × A) :=
+      ⟨(U_X : Set X) ×ˢ (W : Set A), U_X.is_open'.prod W.is_open'⟩
   have hU_eq : parametricSliceOpens U a = U_X := parametricSliceOpens_prod U_X W ha
   have hle₁ : U_X ≤ parametricSliceOpens U a := by rw [hU_eq]
   have hle₂ : parametricSliceOpens U a ≤ U_X := by rw [hU_eq]
@@ -282,11 +291,12 @@ theorem isTransverseToSubmanifold_parametricSliceMap_prod_iff
   · intro h
     refine (isTransverseToSubmanifold_def I_X J _ Z).2 fun x ↦ ?_
     exact (isTransverseToSubmanifoldAt_comp_inclusion_iff (I := I_X) (J := J) hle₁ x).2
-      ((isTransverseToSubmanifold_def I_X J (parametricSliceMap F a) Z).1 h ⟨x.1, hle₁ x.2⟩)
+      ((isTransverseToSubmanifold_def I_X J
+          (parametricSliceMap F a) Z).1 h ⟨x.val, hle₁ x.property⟩)
   · intro h
     refine (isTransverseToSubmanifold_def I_X J _ Z).2 fun x ↦ ?_
     exact (isTransverseToSubmanifoldAt_comp_inclusion_iff (I := I_X) (J := J) hle₂ x).2
-      ((isTransverseToSubmanifold_def I_X J _ Z).1 h ⟨x.1, hle₂ x.2⟩)
+      ((isTransverseToSubmanifold_def I_X J _ Z).1 h ⟨x.val, hle₂ x.property⟩)
 
 end ProductOpens
 
@@ -319,9 +329,9 @@ theorem isMeagre_not_isTransverseToSubmanifold_parametricSliceMap
     IsMeagre {a : A | ¬ IsTransverseToSubmanifold I_X J (parametricSliceMap F a) Z} := by
   by_cases hne : (F ⁻¹' Z).Nonempty
   · let U' : TopologicalSpace.Opens U := ⊤
-    let F' : U' → Y := fun v ↦ F v.1
+    let F' : U' → Y := fun v ↦ F v.val
     let B : Set U' := F' ⁻¹' Z
-    have hF' : ContMDiff (I_X.prod I_A) J ∞ F' := hF.comp contMDiff_subtype_val
+    have hF' : ContMDiff (I_X.prod I_A) J ∞ F' := hF.comp contMDiff_subtypeVal
     have htrans' : IsTransverseToSubmanifold (I_X.prod I_A) J F' Z := htrans.comp_subtypeVal
     obtain ⟨u₀, hu₀⟩ := hne
     have hne' : B.Nonempty := ⟨⟨u₀, trivial⟩, hu₀⟩
@@ -333,9 +343,9 @@ theorem isMeagre_not_isTransverseToSubmanifold_parametricSliceMap
     let _ := C
     let _ := hB_man
     let dim_B := Module.finrank ℝ (E_X × E_A) + d - Module.finrank ℝ E_Y
-    let π_B : B → A := fun q ↦ q.1.1.1.2
+    let π_B : B → A := fun q ↦ q.val.val.val.2
     have hπ_cont : ContMDiff 𝓘(ℝ, Fin dim_B → ℝ) I_A ∞ π_B :=
-      contMDiff_snd.comp (contMDiff_subtype_val.comp (contMDiff_subtype_val.comp hEmb.contMDiff))
+      contMDiff_snd.comp (contMDiff_subtypeVal.comp (contMDiff_subtypeVal.comp hEmb.contMDiff))
     have hU_hered : HereditarilyLindelofSpace U :=
       hereditarilyLindelofSpace_of_chartedSpace_lindelof (I_X.prod I_A)
     have hB_lin : LindelofSpace B := inferInstance
@@ -350,9 +360,9 @@ theorem isMeagre_not_isTransverseToSubmanifold_parametricSliceMap
     have hxZ : parametricSliceMap F a x ∈ Z := by
       by_contra hnot
       exact hx (isTransverseToSubmanifoldAt_of_notMem hnot)
-    have hFxZ : F ⟨(x.1, a), x.2⟩ ∈ Z := by
+    have hFxZ : F ⟨(x.val, a), x.property⟩ ∈ Z := by
       simpa only [parametricSliceMap_apply] using hxZ
-    let b : B := ⟨⟨⟨(x.1, a), x.2⟩, trivial⟩, hFxZ⟩
+    let b : B := ⟨⟨⟨(x.val, a), x.property⟩, trivial⟩, hFxZ⟩
     have hb_crit : ¬ TauCeti.IsRegularPoint 𝓘(ℝ, Fin dim_B → ℝ) I_A π_B b :=
       (not_isRegularPoint_snd_on_preimage_iff hr1 hF hZ htrans' hEmb
         (by simp) b).2 hx
@@ -366,7 +376,7 @@ theorem isMeagre_not_isTransverseToSubmanifold_parametricSliceMap
       refine isTransverseToSubmanifoldAt_of_notMem ?_
       rw [parametricSliceMap_apply]
       intro hmem
-      exact hne ⟨⟨(x.1, a), x.2⟩, hmem⟩
+      exact hne ⟨⟨(x.val, a), x.property⟩, hmem⟩
     rw [hempty]
     exact IsMeagre.empty
 
@@ -463,17 +473,17 @@ theorem exists_mem_ball_isTransverseToSubmanifold_on_opens
     (hsub : (U_X : Set X) ×ˢ Metric.ball a₀ ε ⊆ (U : Set (X × E_A))) :
     ∃ (a : E_A) (ha : a ∈ Metric.ball a₀ ε),
       IsTransverseToSubmanifold I_X J
-        (fun x : U_X ↦ F ⟨(x.1, a), hsub ⟨x.2, ha⟩⟩) Z := by
+        (fun x : U_X ↦ F ⟨(x.val, a), hsub ⟨x.property, ha⟩⟩) Z := by
   let U₀ : TopologicalSpace.Opens (X × E_A) :=
-    ⟨(U_X : Set X) ×ˢ Metric.ball a₀ ε, U_X.2.prod Metric.isOpen_ball⟩
+    ⟨(U_X : Set X) ×ˢ Metric.ball a₀ ε, U_X.is_open'.prod Metric.isOpen_ball⟩
   have hU₀_lin : LindelofSpace U₀ :=
     lindelofSpace_opens_prod_normedSpace I_X U_X ⟨Metric.ball a₀ ε, Metric.isOpen_ball⟩
   have hle_U : U₀ ≤ U := hsub
-  let F₀ : U₀ → Y := fun v ↦ F ⟨v.1, hsub v.2⟩
+  let F₀ : U₀ → Y := fun v ↦ F ⟨v.val, hsub v.property⟩
   have hι : ContMDiff (I_X.prod 𝓘(ℝ, E_A)) (I_X.prod 𝓘(ℝ, E_A)) ∞
       (TopologicalSpace.Opens.inclusion hle_U) :=
     (TauCeti.ContMDiff.subtypeVal_comp_iff U (TopologicalSpace.Opens.inclusion hle_U)).1
-      contMDiff_subtype_val
+      contMDiff_subtypeVal
   have hF₀ : ContMDiff (I_X.prod 𝓘(ℝ, E_A)) J ∞ F₀ := hF.comp hι
   have htrans₀ : IsTransverseToSubmanifold (I_X.prod 𝓘(ℝ, E_A)) J F₀ Z :=
     htrans.comp_inclusion hle_U
@@ -491,41 +501,41 @@ section Witnesses
 
 private theorem contMDiff_add_sq_real :
     ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) ∞
-      (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) := by
+      (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) := by
   have hcd : ContDiff ℝ ∞ (fun p : ℝ × ℝ ↦ p.1 ^ 2 + p.2) :=
     (contDiff_fst.pow 2).add contDiff_snd
   have hm : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : ℝ × ℝ ↦ p.1 ^ 2 + p.2) := by
     rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
     exact hcd.contMDiff
-  exact hm.comp contMDiff_subtype_val
+  exact hm.comp contMDiff_subtypeVal
 
 private theorem isTransverseToSubmanifold_add_sq_real :
     IsTransverseToSubmanifold (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ)
-      (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) ({0} : Set ℝ) := by
+      (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) ({0} : Set ℝ) := by
   rw [isTransverseToSubmanifold_def]
   intro u
   rw [isTransverseToSubmanifoldAt_comp_subtypeVal_iff (f := fun p : ℝ × ℝ ↦ p.1 ^ 2 + p.2) u,
     isTransverseToSubmanifoldAt_singleton_iff, TauCeti.isRegularPoint_iff]
   intro _
   let f : ℝ × ℝ → ℝ := fun p ↦ p.1 ^ 2 + p.2
-  let γ : ℝ → ℝ × ℝ := fun t ↦ (u.1.1, t)
-  have hf_mdiff : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) f u.1 := by
+  let γ : ℝ → ℝ × ℝ := fun t ↦ (u.val.1, t)
+  have hf_mdiff : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) f u.val := by
     have hcd : ContDiff ℝ 1 f := (contDiff_fst.pow 2).add contDiff_snd
     rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
-    exact hcd.contMDiff.mdifferentiable one_ne_zero u.1
-  have hγ_mdiff : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ u.1.2 :=
-    (contMDiff_const.prodMk contMDiff_id).mdifferentiable one_ne_zero u.1.2
-  have hfg : HasFDerivAt (f ∘ γ) (ContinuousLinearMap.id ℝ ℝ) u.1.2 := by
-    have heq : (f ∘ γ) = fun t : ℝ ↦ u.1.1 ^ 2 + t := rfl
+    exact hcd.contMDiff.mdifferentiable one_ne_zero u.val
+  have hγ_mdiff : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ u.val.2 :=
+    (contMDiff_const.prodMk contMDiff_id).mdifferentiable one_ne_zero u.val.2
+  have hfg : HasFDerivAt (f ∘ γ) (ContinuousLinearMap.id ℝ ℝ) u.val.2 := by
+    have heq : (f ∘ γ) = fun t : ℝ ↦ u.val.1 ^ 2 + t := rfl
     rw [heq]
-    exact (hasFDerivAt_id u.1.2).const_add (u.1.1 ^ 2)
-  have hmf_comp : mfderiv 𝓘(ℝ) 𝓘(ℝ) (f ∘ γ) u.1.2 = ContinuousLinearMap.id ℝ ℝ :=
+    exact (hasFDerivAt_id u.val.2).const_add (u.val.1 ^ 2)
+  have hmf_comp : mfderiv 𝓘(ℝ) 𝓘(ℝ) (f ∘ γ) u.val.2 = ContinuousLinearMap.id ℝ ℝ :=
     hfg.hasMFDerivAt.mfderiv
   have hcomp := mfderiv_comp (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod 𝓘(ℝ)) (I'' := 𝓘(ℝ))
-    u.1.2 hf_mdiff hγ_mdiff
+    u.val.2 hf_mdiff hγ_mdiff
   rw [hmf_comp] at hcomp
   intro y
-  refine ⟨mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ u.1.2 y, ?_⟩
+  refine ⟨mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ u.val.2 y, ?_⟩
   exact (DFunLike.congr_fun hcomp y).symm
 
 /-- Witness for Thom Parametric Transversality (meagre form): for `F (x, a) = x ^ 2 + a` on
@@ -534,7 +544,7 @@ meagre in `ℝ`. -/
 theorem isMeagre_not_isTransverseToSubmanifold_add_sq :
     IsMeagre {a : ℝ | ¬ IsTransverseToSubmanifold 𝓘(ℝ) 𝓘(ℝ)
       (parametricSliceMap
-        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) a)
+        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) a)
       ({0} : Set ℝ)} :=
   isMeagre_not_isTransverseToSubmanifold_parametricSliceMap
     contMDiff_add_sq_real (isEmbeddedSubmanifold_singleton_zero_real ∞)
@@ -546,7 +556,7 @@ theorem isMeagre_not_isTransverseToSubmanifold_add_sq :
 theorem dense_isTransverseToSubmanifold_add_sq :
     Dense {a : ℝ | IsTransverseToSubmanifold 𝓘(ℝ) 𝓘(ℝ)
       (parametricSliceMap
-        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) a)
+        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) a)
       ({0} : Set ℝ)} :=
   dense_setOf_isTransverseToSubmanifold_parametricSliceMap
     contMDiff_add_sq_real (isEmbeddedSubmanifold_singleton_zero_real ∞)
@@ -557,12 +567,12 @@ not transverse to `{0}`. -/
 theorem not_isTransverseToSubmanifold_add_sq_zero :
     ¬ IsTransverseToSubmanifold 𝓘(ℝ) 𝓘(ℝ)
       (parametricSliceMap
-        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) (0 : ℝ))
+        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) (0 : ℝ))
       ({0} : Set ℝ) := by
   intro h
   have h0 : transversalityDefectAt 𝓘(ℝ) 𝓘(ℝ)
       (parametricSliceMap
-        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) (0 : ℝ))
+        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) (0 : ℝ))
       ({0} : Set ℝ) ⟨0, trivial⟩ = 0 :=
     transversalityDefectAt_eq_zero_iff.2 ((isTransverseToSubmanifold_def 𝓘(ℝ) 𝓘(ℝ) _ _).1 h
       ⟨0, trivial⟩)
@@ -574,27 +584,27 @@ avoids `{0}` and hence is transverse to `{0}`. -/
 theorem isTransverseToSubmanifold_add_sq_one :
     IsTransverseToSubmanifold 𝓘(ℝ) 𝓘(ℝ)
       (parametricSliceMap
-        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) (1 : ℝ))
+        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) (1 : ℝ))
       ({0} : Set ℝ) := by
   rw [isTransverseToSubmanifold_def]
   intro x
   refine isTransverseToSubmanifoldAt_of_notMem ?_
   rw [parametricSliceMap_apply, mem_singleton_iff]
-  nlinarith [sq_nonneg x.1]
+  nlinarith [sq_nonneg x.val]
 
 /-- Active positive slice witness: for `F (x, a) = x ^ 2 + a` at `a = -1`, the slice map
 `x ↦ x ^ 2 - 1` hits `{0}` at `x = ±1` and is transverse to `{0}`. -/
 theorem isTransverseToSubmanifold_add_sq_neg_one :
     IsTransverseToSubmanifold 𝓘(ℝ) 𝓘(ℝ)
       (parametricSliceMap
-        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) (-1 : ℝ))
+        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) (-1 : ℝ))
       ({0} : Set ℝ) := by
   rw [isTransverseToSubmanifold_def]
   intro x
   have hslice_eq :
       parametricSliceMap
-          (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) (-1 : ℝ) =
-        fun y : parametricSliceOpens ⊤ (-1 : ℝ) ↦ y.1 ^ 2 - 1 := by
+          (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) (-1 : ℝ) =
+        fun y : parametricSliceOpens ⊤ (-1 : ℝ) ↦ y.val ^ 2 - 1 := by
     funext y
     rw [parametricSliceMap_apply]
     ring
@@ -602,19 +612,19 @@ theorem isTransverseToSubmanifold_add_sq_neg_one :
     (f := fun y : ℝ ↦ y ^ 2 - 1) x, isTransverseToSubmanifoldAt_singleton_iff,
     TauCeti.isRegularPoint_iff_surjective_fderiv]
   intro hx0
-  have hxne : x.1 ≠ 0 := by
+  have hxne : x.val ≠ 0 := by
     intro h0
     rw [h0] at hx0
     norm_num at hx0
-  have hfd : fderiv ℝ (fun y : ℝ ↦ y ^ 2 - 1) x.1 =
-      (2 * x.1) • ContinuousLinearMap.id ℝ ℝ := by
-    have hd : HasDerivAt (fun y : ℝ ↦ y ^ 2 - 1) (2 * x.1) x.1 := by
-      simpa using ((hasDerivAt_pow 2 x.1).sub_const (1 : ℝ))
+  have hfd : fderiv ℝ (fun y : ℝ ↦ y ^ 2 - 1) x.val =
+      (2 * x.val) • ContinuousLinearMap.id ℝ ℝ := by
+    have hd : HasDerivAt (fun y : ℝ ↦ y ^ 2 - 1) (2 * x.val) x.val := by
+      simpa using ((hasDerivAt_pow 2 x.val).sub_const (1 : ℝ))
     ext
     simp [hd.hasFDerivAt.fderiv]
   rw [hfd]
   intro w
-  refine ⟨w / (2 * x.1), ?_⟩
+  refine ⟨w / (2 * x.val), ?_⟩
   simp [mul_div_cancel₀ _ (mul_ne_zero two_ne_zero hxne)]
 
 end Witnesses

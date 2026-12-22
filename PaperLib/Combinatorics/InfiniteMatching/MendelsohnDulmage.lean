@@ -34,6 +34,11 @@ uncovered by $M_2 \upharpoonright T'$ without finiteness, countability, or cardi
 - `BipartiteGraph.exists_isMatching_coversTop_coversBot_natShift_singleton_zero`,
   `BipartiteGraph.exists_isMatching_coversTop_coversBot_natShift_even`: proper-subset non-vacuity
   witnesses on `BipartiteGraph.natShiftBipartiteGraph`.
+
+## References
+
+* Łukasz Kamiński, *Definable sets in Skolem arithmetic*, arXiv:2510.02062 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,9 +79,9 @@ theorem coversSet_image_inl_union_image_inr_iff (M : Set (S × T)) (S' : Set S) 
   simp
 
 private lemma isMatching_range_subtype_of_injective {G : BipartiteGraph S T} {S' : Set S}
-    {φ : S' → T} (hinj : Function.Injective φ) (hadj : ∀ s : S', G.Adj s.1 (φ s)) :
-    G.IsMatching (Set.range fun s : S' ↦ (s.1, φ s)) := by
-  refine ⟨fun _ ⟨s, h⟩ ↦ h ▸ (mem_edgeSet_iff G s.1 (φ s)).mpr (hadj s), ?_, ?_⟩
+    {φ : S' → T} (hinj : Function.Injective φ) (hadj : ∀ s : S', G.Adj s.val (φ s)) :
+    G.IsMatching (Set.range fun s : S' ↦ (s.val, φ s)) := by
+  refine ⟨fun _ ⟨s, h⟩ ↦ h ▸ (mem_edgeSet_iff G s.val (φ s)).mpr (hadj s), ?_, ?_⟩
   · rintro s t₁ t₂ ⟨s₁, h₁⟩ ⟨s₂, h₂⟩
     simp only [Prod.mk.injEq] at h₁ h₂
     have hs : s₁ = s₂ := Subtype.ext (h₁.1.trans h₂.1.symm)
@@ -91,14 +96,14 @@ if and only if there exists an injective neighbor selection `φ : S' → T` with
 for all `s : S'`. -/
 theorem exists_isMatching_coversTop_iff (G : BipartiteGraph S T) (S' : Set S) :
     (∃ M : Set (S × T), G.IsMatching M ∧ CoversTop M S') ↔
-      ∃ φ : S' → T, Function.Injective φ ∧ ∀ s : S', G.Adj s.1 (φ s) := by
+      ∃ φ : S' → T, Function.Injective φ ∧ ∀ s : S', G.Adj s.val (φ s) := by
   constructor
   · rintro ⟨M, hM, hC⟩
-    choose φ hφ using fun s : S' ↦ hC s.1 s.2
+    choose φ hφ using fun s : S' ↦ hC s.val s.property
     exact ⟨φ, fun s₁ s₂ hEq ↦ Subtype.ext (hM.eq_of_right (hEq ▸ hφ s₁) (hφ s₂)),
       fun s ↦ hM.adj (hφ s)⟩
   · rintro ⟨φ, hinj, hadj⟩
-    exact ⟨Set.range fun s : S' ↦ (s.1, φ s), isMatching_range_subtype_of_injective hinj hadj,
+    exact ⟨Set.range fun s : S' ↦ (s.val, φ s), isMatching_range_subtype_of_injective hinj hadj,
       fun s hs ↦ ⟨φ ⟨s, hs⟩, ⟨s, hs⟩, rfl⟩⟩
 
 /-- A bipartite graph `G : BipartiteGraph S T` admits a matching covering `T' : Set T` on the
@@ -106,15 +111,15 @@ bottom if and only if there exists an injective neighbor selection `ψ : T' → 
 `G.Adj (ψ t) t.1` for all `t : T'`. -/
 theorem exists_isMatching_coversBot_iff (G : BipartiteGraph S T) (T' : Set T) :
     (∃ M : Set (S × T), G.IsMatching M ∧ CoversBot M T') ↔
-      ∃ ψ : T' → S, Function.Injective ψ ∧ ∀ t : T', G.Adj (ψ t) t.1 := by
+      ∃ ψ : T' → S, Function.Injective ψ ∧ ∀ t : T', G.Adj (ψ t) t.val := by
   constructor
   · rintro ⟨M, hM, hC⟩
     obtain ⟨ψ, hψ_inj, hψ_adj⟩ := (exists_isMatching_coversTop_iff G.swap T').mp
       ⟨Prod.swap '' M, (isMatching_swap_iff G M).mpr hM, (coversTop_swap_iff M T').mpr hC⟩
-    exact ⟨ψ, hψ_inj, fun t ↦ (swap_adj G t.1 (ψ t)).mp (hψ_adj t)⟩
+    exact ⟨ψ, hψ_inj, fun t ↦ (swap_adj G t.val (ψ t)).mp (hψ_adj t)⟩
   · rintro ⟨ψ, hψ_inj, hψ_adj⟩
     obtain ⟨M', hM', hC'⟩ := (exists_isMatching_coversTop_iff G.swap T').mpr
-      ⟨ψ, hψ_inj, fun t ↦ (swap_adj G t.1 (ψ t)).mpr (hψ_adj t)⟩
+      ⟨ψ, hψ_inj, fun t ↦ (swap_adj G t.val (ψ t)).mpr (hψ_adj t)⟩
     exact ⟨Prod.swap '' M', by simpa using (isMatching_swap_iff G.swap M').mpr hM',
       (coversBot_swap_iff M' T').mpr hC'⟩
 
@@ -215,8 +220,8 @@ theorem exists_isMatching_coversTop_coversBot_iff (G : BipartiteGraph S T)
 and `T'` on the bottom. -/
 theorem exists_isMatching_coversTop_coversBot_of_injective {G : BipartiteGraph S T}
     {S' : Set S} {T' : Set T} {φ : S' → T} (hφ_inj : Function.Injective φ)
-    (hφ_adj : ∀ s : S', G.Adj s.1 (φ s)) {ψ : T' → S} (hψ_inj : Function.Injective ψ)
-    (hψ_adj : ∀ t : T', G.Adj (ψ t) t.1) :
+    (hφ_adj : ∀ s : S', G.Adj s.val (φ s)) {ψ : T' → S} (hψ_inj : Function.Injective ψ)
+    (hψ_adj : ∀ t : T', G.Adj (ψ t) t.val) :
     ∃ M : Set (S × T), G.IsMatching M ∧ CoversTop M S' ∧ CoversBot M T' := by
   obtain ⟨M₁, hM₁, hC₁⟩ := (exists_isMatching_coversTop_iff G S').mpr ⟨φ, hφ_inj, hφ_adj⟩
   obtain ⟨M₂, hM₂, hC₂⟩ := (exists_isMatching_coversBot_iff G T').mpr ⟨ψ, hψ_inj, hψ_adj⟩
@@ -229,8 +234,8 @@ theorem exists_isMatching_coversTop_coversBot_of_injective {G : BipartiteGraph S
 theorem exists_isMatching_coversTop_coversBot_iff_exists_injective (G : BipartiteGraph S T)
     (S' : Set S) (T' : Set T) :
     (∃ M : Set (S × T), G.IsMatching M ∧ CoversTop M S' ∧ CoversBot M T') ↔
-      (∃ φ : S' → T, Function.Injective φ ∧ ∀ s : S', G.Adj s.1 (φ s)) ∧
-        (∃ ψ : T' → S, Function.Injective ψ ∧ ∀ t : T', G.Adj (ψ t) t.1) := by
+      (∃ φ : S' → T, Function.Injective φ ∧ ∀ s : S', G.Adj s.val (φ s)) ∧
+        (∃ ψ : T' → S, Function.Injective ψ ∧ ∀ t : T', G.Adj (ψ t) t.val) := by
   rw [exists_isMatching_coversTop_coversBot_iff, exists_isMatching_coversTop_iff,
     exists_isMatching_coversBot_iff]
 

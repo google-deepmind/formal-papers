@@ -59,6 +59,11 @@ accelerated linear rate `(1 + √q)(1 - √q)^k` and the Nesterov `4 / (k + 1)^2
 - **Non-vacuity and sharpness witnesses**:
   `Optimization.scFista_finTwo_witness`,
   `Optimization.scFista_not_linear_without_strongConvexity`.
+
+## References
+
+* Matthias J. Ehrhardt, Lindon Roberts, *Analyzing Inexact Hypergradients for Bilevel Learning*,
+  arXiv:2301.04764 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

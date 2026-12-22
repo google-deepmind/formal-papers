@@ -70,6 +70,11 @@ Lean with standard axioms:
   `ProbabilityTheory.quenchedDefectBondMeasure_real_ray_eq_zero_of_lt_half`,
   `ProbabilityTheory.bernoulliHomMeasure_one_vertCrossEvent_parallelogramBox_eq_one`,
   `ProbabilityTheory.tendsto_bernoulliHomMeasure_vertCrossEvent_zero_of_lt_half`.
+
+## References
+
+* Lucas Leproult, Maria Eulália Vares, *Critical oriented percolation enhanced along random
+  supercritical horizontal lines*, arXiv:2610.18312 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,7 +96,7 @@ def quadToEvenSite (u : ℕ × ℕ) : EvenLatticeSite :=
 /-- Underlying coordinates of `quadToEvenSite u`. -/
 @[simp, grind =]
 theorem quadToEvenSite_val (u : ℕ × ℕ) :
-    (quadToEvenSite u).1 = ((u.1 : ℤ) - (u.2 : ℤ), u.1 + u.2) := rfl
+    (quadToEvenSite u).val = ((u.1 : ℤ) - (u.2 : ℤ), u.1 + u.2) := rfl
 
 /-- `quadToEvenSite` sends `(0, 0)` to `originEvenSite`. -/
 @[simp, grind =]
@@ -100,33 +105,34 @@ theorem quadToEvenSite_zero : quadToEvenSite (0, 0) = originEvenSite := by ext <
 /-- Injectivity of `quadToEvenSite`. -/
 theorem quadToEvenSite_injective : Function.Injective quadToEvenSite := by
   rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h
-  have h1 := congrArg (fun z : EvenLatticeSite ↦ z.1.1) h
-  have h2 := congrArg (fun z : EvenLatticeSite ↦ z.1.2) h
+  have h1 := congrArg (fun z : EvenLatticeSite ↦ z.val.1) h
+  have h2 := congrArg (fun z : EvenLatticeSite ↦ z.val.2) h
   dsimp at h1 h2; exact Prod.ext (by omega) (by omega)
 
 /-- Forward light cone $\{z \in \widetilde{\mathbb{Z}}^2_+ \mid |z_1| \le z_2\}$ of the origin. -/
 def EvenForwardCone : Set EvenLatticeSite :=
-  {z : EvenLatticeSite | |z.1.1| ≤ (z.1.2 : ℤ)}
+  {z : EvenLatticeSite | |z.val.1| ≤ (z.val.2 : ℤ)}
 
 /-- Membership characterization for `EvenForwardCone`. -/
 @[simp, grind =]
 theorem mem_evenForwardCone_iff {z : EvenLatticeSite} :
-    z ∈ EvenForwardCone ↔ |z.1.1| ≤ (z.1.2 : ℤ) := Iff.rfl
+    z ∈ EvenForwardCone ↔ |z.val.1| ≤ (z.val.2 : ℤ) := Iff.rfl
 
 /-- Bijection between $\mathbb{N}^2$ and `EvenForwardCone` induced by `quadToEvenSite`. -/
 def quadEvenConeEquiv : (ℕ × ℕ) ≃ EvenForwardCone where
   toFun u := ⟨quadToEvenSite u, by rw [mem_evenForwardCone_iff, abs_le]; dsimp; omega⟩
-  invFun z := (((z.1.1.2 : ℤ) + z.1.1.1).toNat / 2, ((z.1.1.2 : ℤ) - z.1.1.1).toNat / 2)
+  invFun z := (((z.val.val.2 : ℤ) +
+      z.val.val.1).toNat / 2, ((z.val.val.2 : ℤ) - z.val.val.1).toNat / 2)
   left_inv := fun ⟨a, b⟩ ↦ by dsimp; ext <;> omega
   right_inv := fun ⟨z, hz⟩ ↦ by
     rw [mem_evenForwardCone_iff, abs_le] at hz
-    obtain ⟨k, hk⟩ := z.2
+    obtain ⟨k, hk⟩ := z.property
     ext <;> dsimp <;> omega
 
 /-- The range of `quadToEvenSite` is the forward cone `EvenForwardCone`. -/
 theorem range_quadToEvenSite : Set.range quadToEvenSite = EvenForwardCone := by
   ext z
-  exact ⟨fun ⟨u, h⟩ ↦ h ▸ (quadEvenConeEquiv u).2,
+  exact ⟨fun ⟨u, h⟩ ↦ h ▸ (quadEvenConeEquiv u).property,
     fun hz ↦ ⟨quadEvenConeEquiv.symm ⟨z, hz⟩, congrArg Subtype.val
       (quadEvenConeEquiv.apply_symm_apply ⟨z, hz⟩)⟩⟩
 
@@ -377,7 +383,7 @@ theorem coe_orientedSiteCritUnit : (orientedSiteCritUnit : ℝ) = orientedSiteCr
 private lemma bddAbove_orientedSiteSubcritSet :
     BddAbove
       ((Subtype.val : unitInterval → ℝ) '' {p : unitInterval | orientedSiteHomTheta p = 0}) :=
-  ⟨1, by rintro _ ⟨q, _, rfl⟩; exact q.2.2⟩
+  ⟨1, by rintro _ ⟨q, _, rfl⟩; exact q.property.2⟩
 
 /-- For every subcritical parameter $p < \widetilde{p}_c^{\mathrm{site}}$,
 $\widetilde{\theta}_{\mathrm{site}}(p) = 0$. -/
@@ -417,7 +423,7 @@ theorem finite_parallelogramBox (z u v : ℝ × ℝ) : (parallelogramBox z u v).
   obtain ⟨s, ⟨hs0, hs1⟩, t, ⟨ht0, ht1⟩, hw1, hw2⟩ := hw
   have hs_abs : |s| ≤ 1 := abs_le.mpr ⟨by linarith, by linarith⟩
   have ht_abs : |t| ≤ 1 := abs_le.mpr ⟨by linarith, by linarith⟩
-  have habs1 : |(w.1.1 : ℝ)| ≤ |z.1| + |u.1| + |v.1| := by
+  have habs1 : |(w.val.1 : ℝ)| ≤ |z.1| + |u.1| + |v.1| := by
     rw [hw1]
     calc
       |z.1 + s * u.1 + t * v.1| ≤ |z.1| + |s * u.1| + |t * v.1| := by
@@ -425,10 +431,10 @@ theorem finite_parallelogramBox (z u v : ℝ × ℝ) : (parallelogramBox z u v).
       _ = |z.1| + |s| * |u.1| + |t| * |v.1| := by rw [abs_mul, abs_mul]
       _ ≤ |z.1| + 1 * |u.1| + 1 * |v.1| := by gcongr
       _ = |z.1| + |u.1| + |v.1| := by ring
-  have hM : |(w.1.1 : ℝ)| ≤ (M : ℝ) :=
+  have hM : |(w.val.1 : ℝ)| ≤ (M : ℝ) :=
     habs1.trans ((Nat.le_ceil _).trans (by dsimp [M]; push_cast; linarith))
-  have hN : ((w.1.2 : ℕ) : ℝ) ≤ (N : ℝ) := by
-    have hw2' : ((w.1.2 : ℕ) : ℝ) ≤ |z.2| + |v.2| := by
+  have hN : ((w.val.2 : ℕ) : ℝ) ≤ (N : ℝ) := by
+    have hw2' : ((w.val.2 : ℕ) : ℝ) ≤ |z.2| + |v.2| := by
       rw [hw2]
       calc
         z.2 + t * v.2 ≤ |z.2| + |t * v.2| :=
@@ -481,7 +487,7 @@ theorem measurableSet_boxCrossEvent_of_finite {B : Set EvenLatticeSite} (hB : B.
     {x | ∃ a ∈ A, ∃ c ∈ C, HasOrientedSitePathIn (extendB x) B a c}
   have hEfin : MeasurableSet Efin := by rw [measurableSpace_pi_bool_eq_top]; trivial
   have hproj : Measurable (B.domRestrict : (EvenLatticeSite → Bool) → (B → Bool)) :=
-    Measurable.of_eval fun i : B ↦ measurable_pi_apply i.1
+    Measurable.of_eval fun i : B ↦ measurable_pi_apply i.val
   have hpre : B.domRestrict ⁻¹' Efin = boxCrossEvent A B C := by
     ext η
     simp only [Set.mem_preimage, Efin, Set.mem_ofPred_eq, mem_boxCrossEvent_iff]
@@ -534,16 +540,16 @@ coordinate in $[\lceil z_2 \rceil_+, \lceil z_2 \rceil_+ + c - 1]$. -/
 theorem snd_mem_Icc_of_mem_parallelogramBox_int_height {z u : ℝ × ℝ} {b : ℝ} {c : ℕ}
     (hz : 0 ≤ z.2) (hc : 1 ≤ c) {w : EvenLatticeSite}
     (hw : w ∈ parallelogramBox z u (b, (c : ℝ))) :
-    ⌈z.2⌉₊ ≤ w.1.2 ∧ w.1.2 ≤ ⌈z.2⌉₊ + c - 1 := by
+    ⌈z.2⌉₊ ≤ w.val.2 ∧ w.val.2 ≤ ⌈z.2⌉₊ + c - 1 := by
   obtain ⟨_, _, t, ht, _, hw2⟩ := hw
-  exact (exists_mem_Ico_natCast_eq_iff hz hc w.1.2).mp ⟨t, ht, hw2⟩
+  exact (exists_mem_Ico_natCast_eq_iff hz hc w.val.2).mp ⟨t, ht, hw2⟩
 
 /-- When $a \ge 2$, $z_2 \ge 0$, and integer $c \ge 1$, every height
 $h \in [\lceil z_2 \rceil_+, \lceil z_2 \rceil_+ + c - 1]$ is inhabited in
 `parallelogramBox z (a, 0) (b, c)`. -/
 theorem image_snd_parallelogramBox_int_height {z : ℝ × ℝ} (hz : 0 ≤ z.2) {a b : ℝ}
     (ha : 2 ≤ a) {c : ℕ} (hc : 1 ≤ c) :
-    (fun w : EvenLatticeSite ↦ w.1.2) '' parallelogramBox z (a, 0) (b, (c : ℝ)) =
+    (fun w : EvenLatticeSite ↦ w.val.2) '' parallelogramBox z (a, 0) (b, (c : ℝ)) =
       {h : ℕ | ⌈z.2⌉₊ ≤ h ∧ h ≤ ⌈z.2⌉₊ + c - 1} := by
   ext h
   simp only [Set.mem_image, Set.mem_ofPred_eq]
@@ -585,7 +591,7 @@ theorem image_reflectEvenSite_parallelogramBox (z u v : ℝ × ℝ) :
       reflectEvenSite_reflectEvenSite w⟩
 
 private lemma image_bottomBoundary_of_snd_iff {f : EvenLatticeSite → EvenLatticeSite}
-    (hsnd : ∀ u v, (f u).1.2 ≤ (f v).1.2 ↔ u.1.2 ≤ v.1.2) (R : Set EvenLatticeSite) :
+    (hsnd : ∀ u v, (f u).val.2 ≤ (f v).val.2 ↔ u.val.2 ≤ v.val.2) (R : Set EvenLatticeSite) :
     f '' bottomBoundary R = bottomBoundary (f '' R) := by
   ext w; simp only [Set.mem_image, mem_bottomBoundary_iff]; refine ⟨?_, ?_⟩
   · rintro ⟨u, ⟨huR, hmin⟩, rfl⟩
@@ -594,7 +600,7 @@ private lemma image_bottomBoundary_of_snd_iff {f : EvenLatticeSite → EvenLatti
     exact ⟨u, ⟨huR, fun u' hu'R ↦ (hsnd u u').mp (hmin (f u') ⟨u', hu'R, rfl⟩)⟩, rfl⟩
 
 private lemma image_topBoundary_of_snd_iff {f : EvenLatticeSite → EvenLatticeSite}
-    (hsnd : ∀ u v, (f u).1.2 ≤ (f v).1.2 ↔ u.1.2 ≤ v.1.2) (R : Set EvenLatticeSite) :
+    (hsnd : ∀ u v, (f u).val.2 ≤ (f v).val.2 ↔ u.val.2 ≤ v.val.2) (R : Set EvenLatticeSite) :
     f '' topBoundary R = topBoundary (f '' R) := by
   ext w; simp only [Set.mem_image, mem_topBoundary_iff]; refine ⟨?_, ?_⟩
   · rintro ⟨u, ⟨huR, hmax⟩, rfl⟩
@@ -603,8 +609,8 @@ private lemma image_topBoundary_of_snd_iff {f : EvenLatticeSite → EvenLatticeS
     exact ⟨u, ⟨huR, fun u' hu'R ↦ (hsnd u' u).mp (hmax (f u') ⟨u', hu'R, rfl⟩)⟩, rfl⟩
 
 private lemma image_leftBoundary_of_mono {f : EvenLatticeSite → EvenLatticeSite}
-    (hsnd : ∀ u v, (f u).1.2 = (f v).1.2 ↔ u.1.2 = v.1.2)
-    (hfst : ∀ u v, (f u).1.1 ≤ (f v).1.1 ↔ u.1.1 ≤ v.1.1) (R : Set EvenLatticeSite) :
+    (hsnd : ∀ u v, (f u).val.2 = (f v).val.2 ↔ u.val.2 = v.val.2)
+    (hfst : ∀ u v, (f u).val.1 ≤ (f v).val.1 ↔ u.val.1 ≤ v.val.1) (R : Set EvenLatticeSite) :
     f '' leftBoundary R = leftBoundary (f '' R) := by
   ext w; simp only [Set.mem_image, mem_leftBoundary_iff]; refine ⟨?_, ?_⟩
   · rintro ⟨u, ⟨huR, hl⟩, rfl⟩
@@ -616,8 +622,8 @@ private lemma image_leftBoundary_of_mono {f : EvenLatticeSite → EvenLatticeSit
       (hfst u u').mp (hl (f u') ⟨u', hu'R, rfl⟩ ((hsnd u' u).mpr hh))⟩, rfl⟩
 
 private lemma image_rightBoundary_of_mono {f : EvenLatticeSite → EvenLatticeSite}
-    (hsnd : ∀ u v, (f u).1.2 = (f v).1.2 ↔ u.1.2 = v.1.2)
-    (hfst : ∀ u v, (f u).1.1 ≤ (f v).1.1 ↔ u.1.1 ≤ v.1.1) (R : Set EvenLatticeSite) :
+    (hsnd : ∀ u v, (f u).val.2 = (f v).val.2 ↔ u.val.2 = v.val.2)
+    (hfst : ∀ u v, (f u).val.1 ≤ (f v).val.1 ↔ u.val.1 ≤ v.val.1) (R : Set EvenLatticeSite) :
     f '' rightBoundary R = rightBoundary (f '' R) := by
   ext w; simp only [Set.mem_image, mem_rightBoundary_iff]; refine ⟨?_, ?_⟩
   · rintro ⟨u, ⟨huR, hr⟩, rfl⟩
@@ -769,15 +775,15 @@ theorem image_shiftEvenSite_parallelogramBox (b : ℤ) (m : ℕ) (hb : Even (b +
   simp only [Set.mem_image, mem_parallelogramBox_iff]
   refine ⟨fun ⟨w', ⟨s, hs, t, ht, hw1, hw2⟩, hw⟩ ↦ ?_, fun ⟨s, hs, t, ht, hw1, hw2⟩ ↦ ?_⟩
   · subst hw; refine ⟨s, hs, t, ht, ?_, ?_⟩ <;> simp [hw1, hw2] <;> ring
-  · have hm_le_real : (m : ℝ) ≤ (w.1.2 : ℝ) := by linarith [mul_nonneg ht.1 hv]
-    have hm_le : m ≤ w.1.2 := Nat.cast_le.mp hm_le_real
-    have hev : Even ((w.1.1 - b) + ((w.1.2 - m : ℕ) : ℤ)) := by
-      obtain ⟨k₁, hk₁⟩ := w.2; obtain ⟨k₂, hk₂⟩ := hb; exact ⟨k₁ - k₂, by omega⟩
-    let w₀ : EvenLatticeSite := ⟨(w.1.1 - b, w.1.2 - m), hev⟩
+  · have hm_le_real : (m : ℝ) ≤ (w.val.2 : ℝ) := by linarith [mul_nonneg ht.1 hv]
+    have hm_le : m ≤ w.val.2 := Nat.cast_le.mp hm_le_real
+    have hev : Even ((w.val.1 - b) + ((w.val.2 - m : ℕ) : ℤ)) := by
+      obtain ⟨k₁, hk₁⟩ := w.property; obtain ⟨k₂, hk₂⟩ := hb; exact ⟨k₁ - k₂, by omega⟩
+    let w₀ : EvenLatticeSite := ⟨(w.val.1 - b, w.val.2 - m), hev⟩
     refine ⟨w₀, ⟨s, hs, t, ht, ?_, ?_⟩, EvenLatticeSite.ext
-      (by change w.1.1 - b + b = w.1.1; omega) (by change w.1.2 - m + m = w.1.2; omega)⟩
-    · change ((w.1.1 - b : ℤ) : ℝ) = z.1 + s * u.1 + t * v.1; push_cast; linarith
-    · change ((w.1.2 - m : ℕ) : ℝ) = z.2 + t * v.2; rw [Nat.cast_sub hm_le]; linarith
+      (by change w.val.1 - b + b = w.val.1; omega) (by change w.val.2 - m + m = w.val.2; omega)⟩
+    · change ((w.val.1 - b : ℤ) : ℝ) = z.1 + s * u.1 + t * v.1; push_cast; linarith
+    · change ((w.val.2 - m : ℕ) : ℝ) = z.2 + t * v.2; rw [Nat.cast_sub hm_le]; linarith
 
 /-- Space-time shift invariance of `vertCrossEvent` probabilities for any finite region $R$. -/
 theorem bernoulliHomMeasure_real_vertCrossEvent_shiftEvenSite (p : unitInterval)
@@ -833,7 +839,7 @@ private lemma bernoulliHomMeasure_real_forall_true {ι : Type*} (p : unitInterva
   let Sset : Set ι := (S : Set ι)
   let _ : Fintype Sset := S.fintypeCoeSort
   have hm : Measurable (Sset.domRestrict : (ι → Bool) → (Sset → Bool)) :=
-    Measurable.of_eval fun i : Sset ↦ measurable_pi_apply i.1
+    Measurable.of_eval fun i : Sset ↦ measurable_pi_apply i.val
   have hpre : {ω : ι → Bool | ∀ i ∈ S, ω i = true} =
       Sset.domRestrict ⁻¹' ({fun _ : Sset ↦ true} : Set (Sset → Bool)) := by
     ext ω; simp [Sset, funext_iff]
@@ -848,7 +854,7 @@ private def bondWordEdges : EvenLatticeSite → List Bool → Finset (EvenLattic
 
 private lemma snd_lt_of_mem_bondWordEdges :
     ∀ (ds : List Bool) (z : EvenLatticeSite) (e : EvenLatticeSite × Bool),
-      e ∈ bondWordEdges z ds → z.1.2 ≤ e.1.1.2
+      e ∈ bondWordEdges z ds → z.val.2 ≤ e.1.val.2
   | [], _, _, he => by simp [bondWordEdges] at he
   | d :: ds, z, e, he => by
     rcases Finset.mem_insert.mp he with rfl | hrest
@@ -900,7 +906,7 @@ private lemma hasInfiniteOrientedBondRay_eq_iInter (z₀ : EvenLatticeSite) :
   refine ⟨fun ⟨γ, h0, hstep⟩ n ↦ ?_, fun hall ↦ ?_⟩
   · choose d hd_eq hd_open using hstep
     have haux : ∀ (m : ℕ) (k : ℕ),
-        ∀ e ∈ bondWordEdges (γ k) (List.ofFn (fun i : Fin m ↦ d (k + i.1))), ω e = true := by
+        ∀ e ∈ bondWordEdges (γ k) (List.ofFn (fun i : Fin m ↦ d (k + i.val))), ω e = true := by
       intro m; induction m with
       | zero => intro k; simp [bondWordEdges]
       | succ m ih =>
@@ -910,7 +916,7 @@ private lemma hasInfiniteOrientedBondRay_eq_iInter (z₀ : EvenLatticeSite) :
         · rw [Fin.val_zero, add_zero, ← hd_eq k] at hrest
           refine ih (k + 1) e ?_
           convert hrest using 2; ext i; simp [Nat.add_assoc, Nat.add_comm 1]
-    exact ⟨fun i : Fin n ↦ d i.1, by simpa [h0] using haux n 0⟩
+    exact ⟨fun i : Fin n ↦ d i.val, by simpa [h0] using haux n 0⟩
   · classical
     let R : EvenLatticeSite → Prop := fun z ↦
       ∀ m : ℕ, ∃ w : Fin m → Bool, ∀ e ∈ bondWordEdges z (List.ofFn w), ω e = true
@@ -941,10 +947,10 @@ private lemma hasInfiniteOrientedBondRay_eq_iInter (z₀ : EvenLatticeSite) :
     let nextZ : {z : EvenLatticeSite // R z} → {z : EvenLatticeSite // R z} := fun ⟨z, hz⟩ ↦
       ⟨stepTarget z (Classical.choose (hstepR z hz)), (Classical.choose_spec (hstepR z hz)).2⟩
     let seq : ℕ → {z : EvenLatticeSite // R z} := fun n ↦ nextZ^[n] ⟨z₀, hall⟩
-    refine ⟨fun n ↦ (seq n).1, rfl, fun n ↦ ?_⟩
-    let d := Classical.choose (hstepR (seq n).1 (seq n).2)
-    refine ⟨d, ?_, (Classical.choose_spec (hstepR (seq n).1 (seq n).2)).1⟩
-    change (nextZ^[n + 1] ⟨z₀, hall⟩).1 = stepTarget (seq n).1 d
+    refine ⟨fun n ↦ (seq n).val, rfl, fun n ↦ ?_⟩
+    let d := Classical.choose (hstepR (seq n).val (seq n).property)
+    refine ⟨d, ?_, (Classical.choose_spec (hstepR (seq n).val (seq n).property)).1⟩
+    change (nextZ^[n + 1] ⟨z₀, hall⟩).val = stepTarget (seq n).val d
     rw [Function.iterate_succ_apply']
 
 /-- Cylinder measurability of `{ω | HasInfiniteOrientedBondRay ω z₀}`. -/
@@ -972,20 +978,21 @@ theorem measurable_quenchedDefectBondMeasure_real_ray (p : unitInterval) (z₀ :
     let Sset : Set (EvenLatticeSite × Bool) := (S : Set (EvenLatticeSite × Bool))
     let _ : Fintype Sset := S.fintypeCoeSort
     let Afin : Set (Sset → Bool) :=
-      {x | ∃ w : Fin n → Bool, ∀ e : Sset, e.1 ∈ bondWordEdges z₀ (List.ofFn w) → x e = true}
+      {x | ∃ w : Fin n → Bool, ∀ e : Sset, e.val ∈ bondWordEdges z₀ (List.ofFn w) → x e = true}
     have hAfin_meas : MeasurableSet Afin := by rw [measurableSpace_pi_bool_eq_top]; trivial
     have hproj : Measurable (Sset.domRestrict : (EvenLatticeSite × Bool → Bool) → (Sset → Bool)) :=
-      Measurable.of_eval fun e : Sset ↦ measurable_pi_apply e.1
+      Measurable.of_eval fun e : Sset ↦ measurable_pi_apply e.val
     have hpre : Sset.domRestrict ⁻¹' Afin = bondLevelEvent z₀ n := by
       ext ω
       simp only [Set.mem_preimage, Afin, Set.mem_ofPred_eq, bondLevelEvent, Set.mem_iUnion]
-      refine exists_congr fun w ↦ ⟨fun h e he ↦ ?_, fun h e he ↦ h e.1 he⟩
+      refine exists_congr fun w ↦ ⟨fun h e he ↦ ?_, fun h e he ↦ h e.val he⟩
       have heS : e ∈ Sset := Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨w, Finset.mem_univ w, he⟩)
       exact h ⟨e, heS⟩ he
     have heq_fn : (fun ζ : ℕ → ℕ ↦ (quenchedDefectBondMeasure p ζ).real (bondLevelEvent z₀ n)) =
         fun ζ : ℕ → ℕ ↦ ∑ x : (Sset → Bool), Afin.indicator
           (fun x ↦ ∏ e : Sset,
-            if x e then (p : ℝ) ^ (1 + ζ e.1.1.1.2) else 1 - (p : ℝ) ^ (1 + ζ e.1.1.1.2)) x := by
+            if x e then (p : ℝ) ^ (1 + ζ e.val.1.val.2) else 1 - (p : ℝ) ^ (1 +
+                ζ e.val.1.val.2)) x := by
       ext ζ
       rw [← hpre, ← map_measureReal_apply hproj hAfin_meas, quenchedDefectBondMeasure_def,
         map_domRestrict_bernoulliProdMeasure, bernoulliProdMeasure_real_apply, tsum_fintype]
@@ -994,9 +1001,9 @@ theorem measurable_quenchedDefectBondMeasure_real_ray (p : unitInterval) (z₀ :
     by_cases hx : x ∈ Afin
     · simp only [Set.indicator_of_mem hx]
       refine Finset.measurable_prod Finset.univ fun e _ ↦ ?_
-      have hcoord : Measurable (fun ζ : ℕ → ℕ ↦ (p : ℝ) ^ (1 + ζ e.1.1.1.2)) :=
+      have hcoord : Measurable (fun ζ : ℕ → ℕ ↦ (p : ℝ) ^ (1 + ζ e.val.1.val.2)) :=
         (measurable_of_countable (fun k : ℕ ↦ (p : ℝ) ^ (1 + k))).comp
-          (measurable_pi_apply e.1.1.1.2)
+          (measurable_pi_apply e.val.1.val.2)
       cases x e
       · exact measurable_const.sub hcoord
       · exact hcoord
@@ -1012,8 +1019,9 @@ private lemma map_bothBonds_bernoulliHomMeasure (p : unitInterval) :
     (bernoulliHomMeasure (EvenLatticeSite × Bool) p).map
         (fun (ω : EvenLatticeSite × Bool → Bool) (u : ℕ × ℕ) ↦
           ω (quadToEvenSite u, true) && ω (quadToEvenSite u, false)) =
-      orientedQuadMeasure ⟨(p : ℝ) ^ 2, sq_nonneg (p : ℝ), pow_le_one₀ p.2.1 p.2.2⟩ := by
-  let pSq : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg (p : ℝ), pow_le_one₀ p.2.1 p.2.2⟩
+      orientedQuadMeasure ⟨(p : ℝ) ^ 2, sq_nonneg
+          (p : ℝ), pow_le_one₀ p.property.1 p.property.2⟩ := by
+  let pSq : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg (p : ℝ), pow_le_one₀ p.property.1 p.property.2⟩
   let fInj : ((q : ℕ × ℕ) × Bool) → EvenLatticeSite × Bool := fun x ↦ (quadToEvenSite x.1, x.2)
   have hfInj : Function.Injective fInj := by
     rintro ⟨q₁, b₁⟩ ⟨q₂, b₂⟩ h
@@ -1046,7 +1054,8 @@ private lemma map_bothBonds_bernoulliHomMeasure (p : unitInterval) :
     orientedQuadMeasure_def, bernoulliHomMeasure_def, bernoulliProdMeasure_def]
   have hp_mul : (unitInterval.toNNReal p : ℝ≥0∞) * (unitInterval.toNNReal p : ℝ≥0∞) =
       (unitInterval.toNNReal pSq : ℝ≥0∞) := by
-    simp [ENNReal.coe_nnreal_eq, unitInterval.coe_toNNReal, ← ENNReal.ofReal_mul p.2.1, pSq, sq]
+    simp [ENNReal.coe_nnreal_eq, unitInterval.coe_toNNReal, ← ENNReal.ofReal_mul p.property.1,
+        pSq, sq]
   have htrue_mass : (bernoulliHomMeasure Bool p).map
       (fun x : Bool → Bool ↦ x true && x false) {true} = (unitInterval.toNNReal pSq : ℝ≥0∞) := by
     have hset : (fun x : Bool → Bool ↦ x true && x false) ⁻¹' ({true} : Set Bool) =
@@ -1075,7 +1084,7 @@ private lemma map_bothBonds_bernoulliHomMeasure (p : unitInterval) :
           inferInstance
       rw [← compl_compl s, prob_compl_eq_one_sub hs.compl, hcompl, htrue_mass]
       simp [ENNReal.coe_nnreal_eq, unitInterval.coe_toNNReal, unitInterval.coe_symm_eq,
-        ← ENNReal.ofReal_one, ENNReal.ofReal_sub 1 pSq.2.1]
+        ← ENNReal.ofReal_one, ENNReal.ofReal_sub 1 pSq.property.1]
     · have hempty : s = ∅ := by ext b; cases b <;> simp [ht, hf]
       simp [hempty]
   congr 1; funext _; exact hpair
@@ -1106,12 +1115,13 @@ private lemma hasInfiniteOrientedBondRay_of_bothBonds_infEvent {ω : EvenLattice
     if h1 : R (u.1 + 1, u.2) then (⟨(u.1 + 1, u.2), h1⟩, true)
     else (⟨(u.1, u.2 + 1), (hstep u hu).2.resolve_left h1⟩, false)
   let seq : ℕ → {u : ℕ × ℕ // R u} := fun n ↦ (fun s ↦ (nextU s).1)^[n] ⟨(0, 0), h0⟩
-  refine ⟨fun n ↦ quadToEvenSite (seq n).1, quadToEvenSite_zero, fun n ↦ ?_⟩
-  have hopen : ω' (seq n).1 = true := (hstep (seq n).1 (seq n).2).1
+  refine ⟨fun n ↦ quadToEvenSite (seq n).val, quadToEvenSite_zero, fun n ↦ ?_⟩
+  have hopen : ω' (seq n).val = true := (hstep (seq n).val (seq n).property).1
   have hboth := Bool.and_eq_true_iff.mp hopen
   refine ⟨(nextU (seq n)).2, ?_, by cases (nextU (seq n)).2; exacts [hboth.2, hboth.1]⟩
   have hiter : seq (n + 1) = (nextU (seq n)).1 := Function.iterate_succ_apply' _ n _
-  change quadToEvenSite (seq (n + 1)).1 = stepTarget (quadToEvenSite (seq n).1) (nextU (seq n)).2
+  change quadToEvenSite (seq (n + 1)).val =
+      stepTarget (quadToEvenSite (seq n).val) (nextU (seq n)).2
   rw [hiter]
   generalize seq n = sn
   rcases sn with ⟨⟨a, b⟩, hab⟩
@@ -1127,7 +1137,7 @@ theorem quenchedDefectBondMeasure_zero_pos_of_sq_gt_crit {p : unitInterval}
     (hp : orientedSiteCritProb < (p : ℝ) ^ 2) :
     0 < (quenchedDefectBondMeasure p (fun _ ↦ 0)).real
       {ω | HasInfiniteOrientedBondRay ω originEvenSite} := by
-  let pSq : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg (p : ℝ), pow_le_one₀ p.2.1 p.2.2⟩
+  let pSq : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg (p : ℝ), pow_le_one₀ p.property.1 p.property.2⟩
   have hpSq_pos : 0 < (pSq : ℝ) := lt_of_le_of_lt
     (le_trans (by norm_num) half_le_orientedSiteCritProb) hp
   have htheta_pos : 0 < orientedTheta pSq := by
@@ -1171,9 +1181,12 @@ theorem quenchedDefectBondMeasure_real_ray_eq_zero_of_lt_half {p : unitInterval}
     (hp : (p : ℝ) < 1 / 2) (ζ : ℕ → ℕ) :
     (quenchedDefectBondMeasure p ζ).real {ω | HasInfiniteOrientedBondRay ω originEvenSite} = 0 := by
   have hdom : (fun e : EvenLatticeSite × Bool ↦
-      (⟨(p : ℝ) ^ (1 + ζ e.1.1.2), pow_nonneg p.2.1 _, pow_le_one₀ p.2.1 p.2.2⟩ : unitInterval)) ≤
+      (⟨(p : ℝ) ^ (1 +
+          ζ e.1.val.2), pow_nonneg p.property.1 _, pow_le_one₀ p.property.1 p.property.2⟩ :
+              unitInterval)) ≤
       fun _ ↦ p := fun e ↦
-    Subtype.mk_le_mk.mpr ((pow_le_pow_of_le_one p.2.1 p.2.2 (by omega : 1 ≤ 1 + ζ e.1.1.2)).trans_eq
+    Subtype.mk_le_mk.mpr ((pow_le_pow_of_le_one p.property.1 p.property.2 (by omega : 1 ≤
+        1 + ζ e.1.val.2)).trans_eq
       (pow_one _))
   have hmono : (quenchedDefectBondMeasure p ζ).real
       {ω | HasInfiniteOrientedBondRay ω originEvenSite} ≤
@@ -1205,7 +1218,7 @@ theorem quenchedDefectBondMeasure_real_ray_eq_zero_of_lt_half {p : unitInterval}
           simp_rw [bernoulliHomMeasure_real_forall_true, card_bondWordEdges]
           simp
       _ = (2 * (p : ℝ)) ^ n := (mul_pow 2 (p : ℝ) n).symm
-  have htend := tendsto_pow_atTop_nhds_zero_of_lt_one (by linarith [p.2.1])
+  have htend := tendsto_pow_atTop_nhds_zero_of_lt_one (by linarith [p.property.1])
     (by linarith : 2 * (p : ℝ) < 1)
   have hzero : (bernoulliHomMeasure (EvenLatticeSite × Bool) p).real
       {ω | HasInfiniteOrientedBondRay ω originEvenSite} ≤ 0 :=
@@ -1231,12 +1244,12 @@ theorem bernoulliHomMeasure_one_vertCrossEvent_parallelogramBox_eq_one {z : ℝ 
     obtain ⟨t, ht, hth⟩ := (exists_mem_Ico_natCast_eq_iff hz hc h).mpr ⟨hlo, hhi⟩
     have hm_ge : z.1 ≤ (m : ℝ) := Int.le_ceil z.1
     have hm_lt : (m : ℝ) < z.1 + 1 := Int.ceil_lt_add_one z.1
-    have hx_ge : z.1 ≤ ((siteAt h).1.1 : ℝ) := by
+    have hx_ge : z.1 ≤ ((siteAt h).val.1 : ℝ) := by
       dsimp [siteAt]; split_ifs <;> push_cast <;> linarith
-    have hx_lt : ((siteAt h).1.1 : ℝ) < z.1 + a := by
+    have hx_lt : ((siteAt h).val.1 : ℝ) < z.1 + a := by
       dsimp [siteAt]; split_ifs <;> push_cast <;> linarith
     have ha_pos : 0 < a := by linarith
-    refine ⟨(((siteAt h).1.1 : ℝ) - z.1) / a, ⟨div_nonneg (by linarith) ha_pos.le,
+    refine ⟨(((siteAt h).val.1 : ℝ) - z.1) / a, ⟨div_nonneg (by linarith) ha_pos.le,
       (div_lt_one ha_pos).mpr (by linarith)⟩, t, ht, ?_, hth⟩
     field_simp [ha_pos.ne']; ring
   have hstep_site : ∀ h : ℕ, EvenOrientedStep (siteAt h) (siteAt (h + 1)) := by
@@ -1281,7 +1294,7 @@ private def siteWordVerts : EvenLatticeSite → List Bool → Finset EvenLattice
   | z, d :: ds => insert (stepTarget z d) (siteWordVerts (stepTarget z d) ds)
 
 private lemma snd_gt_of_mem_siteWordVerts :
-    ∀ (ds : List Bool) (z u : EvenLatticeSite), u ∈ siteWordVerts z ds → z.1.2 < u.1.2
+    ∀ (ds : List Bool) (z u : EvenLatticeSite), u ∈ siteWordVerts z ds → z.val.2 < u.val.2
   | [], _, _, hu => by simp [siteWordVerts] at hu
   | d :: ds, z, u, hu => by
     rcases Finset.mem_insert.mp hu with rfl | hrest
@@ -1299,7 +1312,7 @@ private lemma card_siteWordVerts :
 
 private lemma exists_list_of_hasOrientedSitePath {η : EvenLatticeSite → Bool}
     {a c : EvenLatticeSite} (h : HasOrientedSitePath η a c) :
-    ∃ ds : List Bool, ds.length = c.1.2 - a.1.2 ∧ ∀ u ∈ siteWordVerts a ds, η u = true := by
+    ∃ ds : List Bool, ds.length = c.val.2 - a.val.2 ∧ ∀ u ∈ siteWordVerts a ds, η u = true := by
   induction h with
   | refl _ => exact ⟨[], by simp, by simp [siteWordVerts]⟩
   | step hs hu hr ih =>
@@ -1321,7 +1334,7 @@ theorem tendsto_bernoulliHomMeasure_vertCrossEvent_zero_of_lt_half {p : unitInte
         (vertCrossEvent (parallelogramBox (0, 0) ((n : ℝ), 0) (0, 3 * (n : ℝ)))))
       atTop (𝓝 0) := by
   let r : ℝ := 2 * (p : ℝ)
-  have hr0 : 0 ≤ r := by dsimp [r]; linarith [p.2.1]
+  have hr0 : 0 ≤ r := by dsimp [r]; linarith [p.property.1]
   have hr1 : r < 1 := by dsimp [r]; linarith
   have hnorm : ‖r‖ < 1 := by rwa [Real.norm_eq_abs, abs_of_nonneg hr0]
   have htend_dom : Tendsto (fun n : ℕ ↦ (n : ℝ) * r ^ n) atTop (𝓝 0) :=
@@ -1334,25 +1347,25 @@ theorem tendsto_bernoulliHomMeasure_vertCrossEvent_zero_of_lt_half {p : unitInte
   rw [hR_eq]
   have h0_mem : originEvenSite ∈ R :=
     ⟨0, ⟨le_rfl, zero_lt_one⟩, 0, ⟨le_rfl, zero_lt_one⟩, by simp, by simp⟩
-  have htop_ex : ∃ w ∈ R, w.1.2 = 3 * n - 1 := by
+  have htop_ex : ∃ w ∈ R, w.val.2 = 3 * n - 1 := by
     have himg := image_snd_parallelogramBox_int_height (z := (0, 0)) le_rfl (b := 0)
       (a := (n : ℝ)) (by exact_mod_cast hn) (c := 3 * n) (by omega)
     have hmem : 3 * n - 1 ∈ {h : ℕ | ⌈(0 : ℝ)⌉₊ ≤ h ∧ h ≤ ⌈(0 : ℝ)⌉₊ + 3 * n - 1} := by simp
     rw [← himg] at hmem; exact hmem
   have hR_fin : R.Finite := finite_parallelogramBox _ _ _
-  let B₀ : Finset EvenLatticeSite := hR_fin.toFinset.filter fun a ↦ a.1.2 = 0
+  let B₀ : Finset EvenLatticeSite := hR_fin.toFinset.filter fun a ↦ a.val.2 = 0
   have hcard_B₀ : B₀.card ≤ n := by
-    have hmaps : Set.MapsTo (fun a : EvenLatticeSite ↦ a.1.1)
+    have hmaps : Set.MapsTo (fun a : EvenLatticeSite ↦ a.val.1)
         (B₀ : Set EvenLatticeSite) (Finset.Ico (0 : ℤ) (n : ℤ) : Set ℤ) := by
       intro a ha
       obtain ⟨haR_mem, _⟩ := Finset.mem_filter.mp ha
       obtain ⟨s, ⟨hs0, hs1⟩, _, _, ha1, _⟩ := hR_fin.mem_toFinset.mp haR_mem
       dsimp at ha1
       have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-      have ha1_lo : ((0 : ℤ) : ℝ) ≤ (a.1.1 : ℝ) := by rw [ha1, Int.cast_zero]; nlinarith
-      have ha1_hi : (a.1.1 : ℝ) < ((n : ℤ) : ℝ) := by rw [ha1, Int.cast_natCast]; nlinarith
+      have ha1_lo : ((0 : ℤ) : ℝ) ≤ (a.val.1 : ℝ) := by rw [ha1, Int.cast_zero]; nlinarith
+      have ha1_hi : (a.val.1 : ℝ) < ((n : ℤ) : ℝ) := by rw [ha1, Int.cast_natCast]; nlinarith
       exact Finset.mem_coe.mpr (Finset.mem_Ico.mpr ⟨Int.cast_le.mp ha1_lo, Int.cast_lt.mp ha1_hi⟩)
-    have hinj : Set.InjOn (fun a : EvenLatticeSite ↦ a.1.1) (B₀ : Set EvenLatticeSite) :=
+    have hinj : Set.InjOn (fun a : EvenLatticeSite ↦ a.val.1) (B₀ : Set EvenLatticeSite) :=
       fun a₁ ha₁ a₂ ha₂ heq ↦ EvenLatticeSite.ext heq
         ((Finset.mem_filter.mp ha₁).2.trans (Finset.mem_filter.mp ha₂).2.symm)
     exact (Finset.card_le_card_of_injOn _ hmaps hinj).trans_eq (by simp)
@@ -1361,18 +1374,18 @@ theorem tendsto_bernoulliHomMeasure_vertCrossEvent_zero_of_lt_half {p : unitInte
       ⋃ a ∈ B₀, ⋃ w ∈ (Finset.univ : Finset (Fin L → Bool)),
         {η | ∀ u ∈ siteWordVerts a (List.ofFn w), η u = true} := by
     intro η ⟨a, ha_bot, c, hc_top, hp⟩
-    have ha0 : a.1.2 = 0 := Nat.eq_zero_of_le_zero (ha_bot.2 originEvenSite h0_mem)
+    have ha0 : a.val.2 = 0 := Nat.eq_zero_of_le_zero (ha_bot.2 originEvenSite h0_mem)
     obtain ⟨w_top, hw_topR, hw_top2⟩ := htop_ex
-    have hc_hi : c.1.2 ≤ L := by
+    have hc_hi : c.val.2 ≤ L := by
       have := (snd_mem_Icc_of_mem_parallelogramBox_int_height (z := (0, 0)) le_rfl
         (c := 3 * n) (by omega) hc_top.1).2
       simpa [L] using this
-    have hc_lo : L ≤ c.1.2 := by have := hc_top.2 w_top hw_topR; dsimp [L]; omega
-    have hcL : c.1.2 = L := le_antisymm hc_hi hc_lo
+    have hc_lo : L ≤ c.val.2 := by have := hc_top.2 w_top hw_topR; dsimp [L]; omega
+    have hcL : c.val.2 = L := le_antisymm hc_hi hc_lo
     have haB₀ : a ∈ B₀ := Finset.mem_filter.mpr ⟨hR_fin.mem_toFinset.mpr ha_bot.1, ha0⟩
     obtain ⟨ds, hlen, hds⟩ := exists_list_of_hasOrientedSitePath hp.toHasOrientedSitePath
     have hdsL : ds.length = L := by omega
-    let w : Fin L → Bool := fun i ↦ ds[i.1]'(by omega)
+    let w : Fin L → Bool := fun i ↦ ds[i.val]'(by omega)
     have hofFn : List.ofFn w = ds := List.ext_getElem (by simp [hdsL]) fun i _ _ ↦ by simp [w]
     exact Set.mem_biUnion haB₀ (Set.mem_biUnion (Finset.mem_univ w) (by rwa [hofFn]))
   calc

@@ -36,6 +36,11 @@ positivity relation $\prec$ (`ComplexMetric.strictLt`), the coordinatewise latti
 - `ComplexMetric.abs_nonneg`, `ComplexMetric.abs_add_le`, `ComplexMetric.abs_sub_le`,
   `ComplexMetric.norm_abs_eq`, `ComplexMetric.abs_le_one_add_I_mul_norm`,
   `ComplexMetric.exists_pos_one_add_I_strictLt`.
+
+## References
+
+* A. Hosseini, M. Mohammadzadeh Karizaki, *On the complex valued metric-like spaces*,
+  arXiv:2209.06551 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

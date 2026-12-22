@@ -52,6 +52,12 @@ finite-rank subspaces `PDE.neumannCosSubspace`, and commuting Fourier cosine pro
   `PDE.neumannResolventCLM_cos_mode_witness`, `PDE.neumannResolventCLM_succ_mode_tail_eq`,
   `PDE.neumannCosMode_succ_not_mem_neumannCosSubspace`:
   exact operator-norm and `(N + 1)`-st mode sharpness witnesses.
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -134,7 +140,7 @@ private def neumannResolventLM (L : ℝ) (hL : 0 < L) :
     C(Icc 0 L, ℝ) →ₗ[ℝ] C(Icc 0 L, ℝ) where
   toFun g := ⟨fun x ↦ intervalNeumannResolvent L (Set.IccExtend hL.le g) x,
     ((continuous_intervalNeumannResolvent hL
-      (g.continuous.Icc_extend' (h := hL.le)).continuousOn).comp continuous_subtype_val)⟩
+      (g.continuous.Icc_extend' (h := hL.le)).continuousOn).comp continuous_subtypeVal)⟩
   map_add' g₁ g₂ := by
     ext x
     exact intervalNeumannResolvent_add ((g₁.continuous.Icc_extend' (h := hL.le)).intervalIntegrable
@@ -146,7 +152,7 @@ private def neumannResolventLM (L : ℝ) (hL : 0 < L) :
 def neumannResolventCLM (L : ℝ) (hL : 0 < L) : C(Icc 0 L, ℝ) →L[ℝ] C(Icc 0 L, ℝ) :=
   (neumannResolventLM L hL).mkContinuous 1 fun g ↦ by
     rw [one_mul, ContinuousMap.norm_le _ (norm_nonneg g)]; intro x
-    refine abs_intervalNeumannResolvent_le hL x.2
+    refine abs_intervalNeumannResolvent_le hL x.property
       ((g.continuous.Icc_extend' (h := hL.le)).intervalIntegrable 0 L) fun s hs ↦ ?_
     rw [Set.IccExtend_of_mem hL.le g hs]; exact g.norm_coe_le_norm ⟨s, hs⟩
 
@@ -212,16 +218,16 @@ theorem isCompact_closure_neumannResolventCLM_image_closedBall (L : ℝ) (hL : 0
       rintro x y ⟨_, ⟨_, ⟨g, hg, rfl⟩, rfl⟩⟩
       have hgn : ‖g‖ ≤ R := (mem_closedBall_zero_iff.mp hg).trans (le_max_left _ _)
       obtain ⟨happly, _, hv'_cont, _, hv_deriv, _, _, _, hv'_bd⟩ := neumannResolventCLM_ode L hL g
-      have hsub : [[(x : ℝ), (y : ℝ)]] ⊆ Icc 0 L := Set.uIcc_subset_Icc x.2 y.2
+      have hsub : [[(x : ℝ), (y : ℝ)]] ⊆ Icc 0 L := Set.uIcc_subset_Icc x.property y.property
       have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun z hz ↦ hv_deriv z (hsub hz))
         ((hv'_cont.mono hsub).intervalIntegrable)
       have hnorm : ‖intervalNeumannResolvent L (Set.IccExtend hL.le g) y -
-          intervalNeumannResolvent L (Set.IccExtend hL.le g) x‖ ≤ R * |y.1 - x.1| := by
+          intervalNeumannResolvent L (Set.IccExtend hL.le g) x‖ ≤ R * |y.val - x.val| := by
         rw [← hftc]
         exact intervalIntegral.norm_integral_le_of_norm_le_const fun z hz ↦
           (hv'_bd z (hsub (Set.uIoc_subset_uIcc hz))).trans hgn
       change dist (neumannResolventCLM L hL g x) (neumannResolventCLM L hL g y) ≤ R * dist x y
-      rw [happly x.1 x.2, happly y.1 y.2, Real.dist_eq]
+      rw [happly x.val x.property, happly y.val y.property, Real.dist_eq]
       simpa only [Real.norm_eq_abs, Subtype.dist_eq, Real.dist_eq, abs_sub_comm] using hnorm
   have himg : Φ.symm.toHomeomorph '' closure A = closure S := by
     rw [Φ.symm.toHomeomorph.image_closure, ← Set.image_comp,
@@ -270,13 +276,13 @@ theorem neumannResolventCLM_neumannCosMode (L : ℝ) (hL : 0 < L) (j : ℕ) :
     neumannResolventCLM L hL (neumannCosMode L j) =
       (1 + ((j : ℝ) * π / L) ^ 2)⁻¹ • neumannCosMode L j := by
   ext x
-  rw [neumannResolventCLM_apply, ContinuousMap.smul_apply, neumannCosMode_apply, smul_eq_mul]
-  have hcongr : intervalNeumannResolvent L (Set.IccExtend hL.le (neumannCosMode L j)) x.1 =
-      intervalNeumannResolvent L (fun s ↦ cos (j * π * s / L)) x.1 := by
+  rw [neumannResolventCLM_apply, smul_apply, neumannCosMode_apply, smul_eq_mul]
+  have hcongr : intervalNeumannResolvent L (Set.IccExtend hL.le (neumannCosMode L j)) x.val =
+      intervalNeumannResolvent L (fun s ↦ cos (j * π * s / L)) x.val := by
     rw [intervalNeumannResolvent_def, intervalNeumannResolvent_def]
     refine intervalIntegral.integral_congr fun s hs ↦ ?_
     rw [uIcc_of_le hL.le] at hs; rw [Set.IccExtend_of_mem hL.le _ hs, neumannCosMode_apply]
-  rw [hcongr, intervalNeumannResolvent_cos_mode hL j x.2]
+  rw [hcongr, intervalNeumannResolvent_cos_mode hL j x.property]
 
 /-- Finite-dimensional subspace of `C(Icc 0 L, ℝ)` spanned by the Neumann cosine modes
 `0 ≤ j ≤ N`. -/
@@ -455,7 +461,7 @@ theorem neumannCosProj_apply (L : ℝ) (hL : 0 < L) (N : ℕ) (g : C(Icc 0 L, �
   | empty => simp
   | insert j s hj ih =>
     simp only [Finset.sum_insert hj, add_apply, ContinuousLinearMap.smulRight_apply,
-      ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul, ih]
+      smul_apply, smul_eq_mul, ih]
 
 /-- The range of `neumannCosProj L hL N` lies in `neumannCosSubspace L N`. -/
 theorem neumannCosProj_mem (L : ℝ) (hL : 0 < L) (N : ℕ) (g : C(Icc 0 L, ℝ)) :
@@ -757,10 +763,10 @@ theorem norm_neumannResolventCLM_comp_sub_neumannCosProj_le (L : ℝ) (hL : 0 < 
       lamN ^ 2 * (L * ‖g‖ ^ 2) :=
     hB_W.trans (mul_le_mul_of_nonneg_left ((integral_sq_sub_proj_le L hL N g).trans hg_bd)
       (sq_nonneg _))
-  have hvx_sq : intervalNeumannResolvent L w x.1 ^ 2 ≤ (L * lamN * ‖g‖) ^ 2 :=
+  have hvx_sq : intervalNeumannResolvent L w x.val ^ 2 ≤ (L * lamN * ‖g‖) ^ 2 :=
     (abs_sq_le_length_mul_integral_deriv_sq hL (continuous_intervalNeumannResolvent hL
       hw_cont).continuousOn (continuousOn_intervalNeumannResolventDeriv hL hw_cont)
-      (fun y hy ↦ hasDerivAt_intervalNeumannResolvent hL hw_cont hy) hv_zero_int x.2).trans
+      (fun y hy ↦ hasDerivAt_intervalNeumannResolvent hL hw_cont hy) hv_zero_int x.property).trans
       ((mul_le_mul_of_nonneg_left hB_le hL.le).trans_eq (by ring))
   change ‖(neumannResolventCLM L hL u) x‖ ≤ L ^ 2 / ((N + 1 : ℝ) * π) * ‖g‖
   rw [neumannResolventCLM_apply, Real.norm_eq_abs,

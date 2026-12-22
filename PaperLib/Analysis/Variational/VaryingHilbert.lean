@@ -36,6 +36,12 @@ limit Hilbert space is separable, under standard Lean axioms.
   `Variational.HilbertConvergence.exists_subseq_tendstoWeak`: weak vector convergence, strong
   operator convergence, uniform norm boundedness, core characterization, norm lower
   semicontinuity, and weak sequential precompactness when the limit space is separable.
+
+## References
+
+* Mario Ayala, Nicolas Dirr, Grigorios A. Pavliotis, Johannes Zimmer, *Reversibility, covariance
+  and coarse-graining for Langevin dynamics: On the choice of multiplicative noise*,
+  arXiv:2511.03347 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -751,7 +757,7 @@ theorem HilbertConvergence.exists_subseq_tendstoWeak [TopologicalSpace.Separable
       (𝓝 ((α k : I k) : ℝ)) := by
     intro k
     have hproj : Continuous (fun p : ∀ j, I j ↦ ((p k : I k) : ℝ)) :=
-      continuous_subtype_val.comp (continuous_apply k)
+      continuous_subtypeVal.comp (continuous_apply k)
     exact hproj.continuousAt.tendsto.comp hα_tendsto
   have hv_conv : ∀ v : C.core, ∃ lv : ℝ,
       Tendsto (fun m ↦ ⟪u (φ m), C.embed (φ m) v⟫_ℝ) atTop (𝓝 lv) := by

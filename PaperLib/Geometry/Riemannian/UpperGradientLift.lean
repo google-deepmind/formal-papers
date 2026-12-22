@@ -30,6 +30,11 @@ converse direction `N^{1,p}(M) → W^{1,p}(M)` together with the almost-everywhe
 * `RiemannianManifold.exists_hasWeakMGradientLp_and_le_ae_of_isWeakUpperGradient`: given
   `u ∈ L^p(M)` with a measurable `L^p` `p`-weak upper gradient `h_m` (`1 ≤ p`), constructs a
   manifold weak `W^{1,p}` gradient `g` of `u` satisfying `‖g x‖ₑ ≤ h_m x` almost everywhere.
+
+## References
+
+* Brian Allen, Edward Bryden, *Exploring a modification of dp convergence*, arXiv:2311.13450
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,7 +189,7 @@ theorem exists_c1_chartBall_partitionOfUnity :
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover U hU_open hU_cov
   let N := s.card
   let e : Fin N ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  let α : Fin N → M := fun j ↦ (e j).1
+  let α : Fin N → M := fun j ↦ (e j).val
   let z₀ : Fin N → F := fun j ↦ chartEuclidCoord (I := I) (α j) (α j)
   let r : Fin N → ℝ := fun j ↦ rx (α j)
   have hψ (j : Fin N) : ∃ ψ : M → ℝ, ContMDiff I 𝓘(ℝ) 1 ψ ∧ (∀ x, 0 ≤ ψ x) ∧
@@ -360,9 +365,9 @@ private lemma chartBall_exists_w1p_and_bound {p : ℝ} (hp : 1 ≤ p) {u : M →
           (ae_chartEuclidParam_of_ae (I := I) α isOpen_ball
             h2r_cpt hball hu_lp.aestronglyMeasurable.ae_eq_mk)))
     change MemLp u_loc (ENNReal.ofReal p) (volume.restrict (Metric.ball z₀ r))
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
       ENNReal.ofReal_ne_top haesm, ENNReal.toReal_ofReal hp0.le]
-    have hfin := memLp_iff.1 hu_lp
+    have hfin := hu_lp.eLpNorm_lt_top
     rw [eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
       ENNReal.ofReal_ne_top hu_lp.aestronglyMeasurable, ENNReal.toReal_ofReal hp0.le] at hfin
     exact (lintegral_mono_set hr_sub).trans_lt
@@ -398,7 +403,7 @@ private lemma chartBall_exists_w1p_and_bound {p : ℝ} (hp : 1 ≤ p) {u : M →
   have hall : ∀ᵐ z ∂(volume.restrict (Ω : Set _)), ∀ v ∈ D,
       ‖inner ℝ (grad_loc z) v‖ₑ ≤ h_m (Φ z) * ‖chartEuclidDeriv (I := I) α z v‖ₑ := by
     have : Countable D := hD_cnt.to_subtype
-    filter_upwards [ae_all_iff.2 fun v : D ↦ hv_ae v.1] with z hz v hv
+    filter_upwards [ae_all_iff.2 fun v : D ↦ hv_ae v.val] with z hz v hv
     exact hz ⟨v, hv⟩
   filter_upwards [hU_grad', hall, ae_restrict_mem isOpen_ball.measurableSet] with z hzU hzD hzΩ
   rw [hzU]
@@ -578,7 +583,7 @@ private lemma w1p_top_gradient_testFunction_lintegral_le {d : ℕ} {p c : ℝ}
   set D := TauCeti.W1p.ofTestFunctionₗ volume ⊤ (ENNReal.ofReal p) φ - W
   have hsub : TauCeti.W1p.gradient D =
       TauCeti.W1p.gradient (TauCeti.W1p.ofTestFunctionₗ volume ⊤ (ENNReal.ofReal p) φ) -
-        TauCeti.W1p.gradient W := TauCeti.W1p.gradient_sub _ _
+        TauCeti.W1p.gradient W := map_sub _ _ _
   have hcoe : ⇑(TauCeti.W1p.gradient
       (TauCeti.W1p.ofTestFunctionₗ volume ⊤ (ENNReal.ofReal p) φ) -
       TauCeti.W1p.gradient W) =ᵐ[volume]
@@ -984,24 +989,24 @@ theorem exists_hasWeakMGradientLp_and_le_ae_of_isWeakUpperGradient {p : ℝ} (hp
         (InnerProductSpace.toDual ℝ _).symm.continuous.comp
           ((φ j k).contDiff.continuous_fderiv (by simp))
       have h1 : Measurable (fun x : PK j ↦ ENNReal.ofReal (C_inv j) ^ p *
-          ‖∇ (φ j k : _ → ℝ) (chartEuclidCoord (I := I) (α j) x.1) -
-            grad_m j (chartEuclidCoord (I := I) (α j) x.1)‖ₑ ^ p) :=
+          ‖∇ (φ j k : _ → ℝ) (chartEuclidCoord (I := I) (α j) x.val) -
+            grad_m j (chartEuclidCoord (I := I) (α j) x.val)‖ₑ ^ p) :=
         measurable_const.mul ((((hgrad_φ_c.measurable.comp hcc_m).sub
           ((hgrad_m_meas j).comp hcc_m)).eNorm).pow_const p)
       have h2 : Measurable (fun x : PK j ↦ ENNReal.ofReal (Cχ j) ^ p *
-          ‖(φ j k : _ → ℝ) (chartEuclidCoord (I := I) (α j) x.1) - u_m x.1‖ₑ ^ p) :=
+          ‖(φ j k : _ → ℝ) (chartEuclidCoord (I := I) (α j) x.val) - u_m x.val‖ₑ ^ p) :=
         measurable_const.mul (((((φ j k).contDiff.continuous.measurable.comp hcc_m).sub
-          (hu_m_meas.comp measurable_subtype_coe)).eNorm).pow_const p)
+          (hu_m_meas.comp measurable_subtypeVal)).eNorm).pow_const p)
       have heq1 : (PK j).domRestrict (term_m j k) = fun x : PK j ↦
           ENNReal.ofReal (C_inv j) ^ p *
-            ‖∇ (φ j k : _ → ℝ) (chartEuclidCoord (I := I) (α j) x.1) -
-              grad_m j (chartEuclidCoord (I := I) (α j) x.1)‖ₑ ^ p +
+            ‖∇ (φ j k : _ → ℝ) (chartEuclidCoord (I := I) (α j) x.val) -
+              grad_m j (chartEuclidCoord (I := I) (α j) x.val)‖ₑ ^ p +
           ENNReal.ofReal (Cχ j) ^ p *
-            ‖(φ j k : _ → ℝ) (chartEuclidCoord (I := I) (α j) x.1) - u_m x.1‖ₑ ^ p :=
-        funext fun x ↦ by simp [term_m, x.2]
+            ‖(φ j k : _ → ℝ) (chartEuclidCoord (I := I) (α j) x.val) - u_m x.val‖ₑ ^ p :=
+        funext fun x ↦ by simp [term_m, x.property]
       rw [heq1]; exact h1.add h2
     · have heq2 : (PK j)ᶜ.domRestrict (term_m j k) = fun _ ↦ (0 : ℝ≥0∞) :=
-        funext fun x ↦ by simp [term_m, indicator_of_notMem x.2]
+        funext fun x ↦ by simp [term_m, indicator_of_notMem x.property]
       rw [heq2]; exact measurable_const
   let B (k : ℕ) (x : M) : ℝ≥0∞ :=
     (N : ℝ≥0∞) ^ p * (2 : ℝ≥0∞) ^ p * ∑ j : Fin N, term_m j k x
@@ -1168,7 +1173,7 @@ theorem exists_hasWeakMGradientLp_and_le_ae_of_isWeakUpperGradient {p : ℝ} (hp
     exact tendsto_iff_dist_tendsto_zero.2 <|
       squeeze_zero (fun _ ↦ dist_nonneg) hle hx
   have hg_lp : MemLp (fun x ↦ ‖g x‖) (ENNReal.ofReal p) dV := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
       ENNReal.ofReal_ne_top hg_aesm, ENNReal.toReal_ofReal hp0.le]
     calc ∫⁻ x, ‖‖g x‖‖ₑ ^ p ∂dV = ∫⁻ x, ‖g x‖ₑ ^ p ∂dV :=
           lintegral_congr fun x ↦ by simp only [eNorm_norm]

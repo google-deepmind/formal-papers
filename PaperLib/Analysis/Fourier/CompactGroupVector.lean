@@ -64,6 +64,11 @@ synthesis:
   `CompactGroupHarmonic.fourierSesqFun_vecFourierSynthesis`,
   `CompactGroupHarmonic.exists_continuousMap_fourierSesqFun_eq`: finite-support vector Fourier
   synthesis, Schur orthogonality, and $\mathscr{S}_1$ uniform convergence to $C(G; E)$.
+
+## References
+
+* Yaogan Mensah, *Sobolev spaces of vector-valued functions on compact groups*, arXiv:2406.10191
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -766,6 +771,7 @@ noncomputable def schattenSeqLinearEquiv (models : ι → IrrepModel ℂ G) (p :
       Complex.ofReal_ne_zero.mpr (schattenWeight_pos (models i) p).ne'
     conv_rhs => rw [sesq_basis_reconstruct (models i).basis (φ.toSesq i) ξ η]
     refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
+    simp only [lp.coe_mk]
     rw [smul_smul, smul_smul]
     refine congrArg (fun c : ℂ ↦ c • φ.toSesq i ((models i).basis b) ((models i).basis a)) ?_
     calc (starRingEnd ℂ) ((models i).basis.repr ξ b) * (models i).basis.repr η a *
@@ -782,12 +788,13 @@ noncomputable def schattenSeqLinearEquiv (models : ι → IrrepModel ℂ G) (p :
     dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
     have hne : ((((models i).dim : ℝ) ^ (p⁻¹).toReal : ℝ) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr (schattenWeight_pos (models i) p).ne'
+    simp only [lp.coe_mk]
     rw [sesq_basis_eval (models i).basis
       (fun ab ↦ ((((models i).dim : ℝ) ^ (p⁻¹).toReal : ℝ) : ℂ)⁻¹ • u ⟨i, ab⟩) a₀ b₀,
       smul_smul, mul_inv_cancel₀ hne, one_smul]
   map_add' φ ψ := by
     ext x
-    rw [lp.coeFn_add, Pi.add_apply]
+    rw [FunLike.coe_add, Pi.add_apply]
     change ((((models x.1).dim : ℝ) ^ (p⁻¹).toReal : ℝ) : ℂ) •
         ((φ.toSesq x.1 + ψ.toSesq x.1) ((models x.1).basis x.2.2) ((models x.1).basis x.2.1)) =
       ((((models x.1).dim : ℝ) ^ (p⁻¹).toReal : ℝ) : ℂ) •
@@ -797,7 +804,7 @@ noncomputable def schattenSeqLinearEquiv (models : ι → IrrepModel ℂ G) (p :
     simp [smul_add]
   map_smul' c φ := by
     ext x
-    rw [lp.coeFn_smul, Pi.smul_apply]
+    rw [FunLike.coe_smul, Pi.smul_apply]
     change ((((models x.1).dim : ℝ) ^ (p⁻¹).toReal : ℝ) : ℂ) •
         ((c • φ.toSesq x.1) ((models x.1).basis x.2.2) ((models x.1).basis x.2.1)) =
       c • ((((models x.1).dim : ℝ) ^ (p⁻¹).toReal : ℝ) : ℂ) •
@@ -1050,7 +1057,7 @@ theorem vecFourierSynthesis_apply {ι : Type*} (models : ι → IrrepModel ℂ G
         ∑ a : Fin (models i).dim, ∑ b : Fin (models i).dim,
           ⟪(models i).rep x ((models i).basis a), (models i).basis b⟫_ℂ •
             φ i ((models i).basis b) ((models i).basis a) := by
-  rw [vecFourierSynthesis, ContinuousMap.coe_sum, Finset.sum_apply]
+  rw [vecFourierSynthesis, FunLike.coe_sum, Finset.sum_apply]
   rfl
 
 /-- Pointwise norm bound for `vecFourierSynthesis`. -/

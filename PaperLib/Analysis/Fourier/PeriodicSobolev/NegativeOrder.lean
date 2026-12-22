@@ -44,6 +44,11 @@ difference embeddings `measureDiffNegSobolev`, and the Wasserstein-$W_2$ compari
   `UnitAddTorus.norm_measureDiffNegSobolev_map_ofLp_sq_le_mul_wassersteinEDist_sq`,
   `UnitAddTorus.pos_norm_measureDiffNegSobolev_dirac_volume`: Wasserstein-$W_2$ comparison bounds
   for $s > d/2 + 1$ and concrete nontriviality witness.
+
+## References
+
+* Luciano Lopez, Sabrina Francesca Pellegrino, *A space-time discretization of a nonlinear
+  peridynamic model on a 2D lamina*, arXiv:2102.06485 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -391,7 +396,7 @@ private theorem isClosed_range_toSeq :
       (hcos_tend k), fun k ↦ tendsto_nhds_unique ((hsin_tend (-k)).congr fun n ↦
       (u n).sinCoeff_neg k) (hsin_tend k).neg,
       tendsto_nhds_unique ((hcos_tend 0).congr fun n ↦ (u n).cosCoeff_zero) tendsto_const_nhds, ?_⟩
-    have hy_sum := (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 y.2
+    have hy_sum := (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 y.memℓp
     have hpos : L ^ d ≠ 0 := (pow_pos hL.out d).ne'
     have hms_ne (k : Fin d → ℤ) : modeScaleNeg d L s k ≠ 0 := (modeScaleNeg_pos hL.out s k).ne'
     refine (hy_sum.mul_left (L ^ d)⁻¹).congr fun k ↦ ?_
@@ -853,25 +858,28 @@ def periodicZeroMeanSubspaceEquiv (m : ℕ) :
     periodicZeroMeanSubspace d L m ≃ₗᵢ[ℝ] PeriodicNegSobolev d L (-(m : ℝ)) :=
   let fwd : periodicZeroMeanSubspace d L m →ₗ[ℝ] PeriodicNegSobolev d L (-(m : ℝ)) :=
     { toFun := fun u ↦
-        ⟨fun k ↦ torusCosCoeff u.1.val k, fun k ↦ torusSinCoeff u.1.val k,
+        ⟨fun k ↦ torusCosCoeff u.val.val k, fun k ↦ torusSinCoeff u.val.val k,
           ⟨fun k ↦ torusCosCoeff_neg _ k, fun k ↦ torusSinCoeff_neg _ k, by
              simpa only [PeriodicSobolev.toL2_apply] using (isPeriodicZeroMean_iff
-               (PeriodicSobolev.toL2 u.1)).1 ((mem_periodicZeroMeanSubspace_iff u.1).1 u.2),
-           ((memPeriodicSobolev_iff L m u.1.val).1 u.1.mem).congr fun k ↦ by
+               (PeriodicSobolev.toL2 u.val)).1
+                   ((mem_periodicZeroMeanSubspace_iff u.val).1 u.property),
+           ((memPeriodicSobolev_iff L m u.val.val).1 u.val.mem).congr fun k ↦ by
              simp only [neg_neg, Real.rpow_natCast]⟩⟩
       map_add' := fun u v ↦ PeriodicNegSobolev.ext
         (funext fun k ↦ by
-          change torusCosCoeff (u + v).1.val k = torusCosCoeff u.1.val k + torusCosCoeff v.1.val k
+          change torusCosCoeff (u + v).val.val k =
+              torusCosCoeff u.val.val k + torusCosCoeff v.val.val k
           rw [Submodule.coe_add, PeriodicSobolev.val_add, torusCosCoeff_add_periodic hL.out])
         (funext fun k ↦ by
-          change torusSinCoeff (u + v).1.val k = torusSinCoeff u.1.val k + torusSinCoeff v.1.val k
+          change torusSinCoeff (u + v).val.val k =
+              torusSinCoeff u.val.val k + torusSinCoeff v.val.val k
           rw [Submodule.coe_add, PeriodicSobolev.val_add, torusSinCoeff_add_periodic hL.out])
       map_smul' := fun c u ↦ PeriodicNegSobolev.ext
         (funext fun k ↦ by
-          change torusCosCoeff (c • u).1.val k = c * torusCosCoeff u.1.val k
+          change torusCosCoeff (c • u).val.val k = c * torusCosCoeff u.val.val k
           rw [Submodule.coe_smul, PeriodicSobolev.val_smul, torusCosCoeff_smul_periodic hL.out])
         (funext fun k ↦ by
-          change torusSinCoeff (c • u).1.val k = c * torusSinCoeff u.1.val k
+          change torusSinCoeff (c • u).val.val k = c * torusSinCoeff u.val.val k
           rw [Submodule.coe_smul, PeriodicSobolev.val_smul, torusSinCoeff_smul_periodic hL.out]) }
   let invFun : PeriodicNegSobolev d L (-(m : ℝ)) → periodicZeroMeanSubspace d L m := fun v ↦
     ⟨PeriodicSobolev.ofRealFourierCoeffs v.cosCoeff v.sinCoeff v.cosCoeff_neg v.sinCoeff_neg
@@ -884,20 +892,22 @@ def periodicZeroMeanSubspaceEquiv (m : ℕ) :
       map_add' := fun v₁ v₂ ↦ Subtype.ext (PeriodicSobolev.ext
         (eq_of_torusCoeff_eq_periodic hL.out
           (fun k ↦ by
-            change torusCosCoeff (invFun (v₁ + v₂)).1.val k =
-              torusCosCoeff ((invFun v₁).1 + (invFun v₂).1).val k
+            change torusCosCoeff (invFun (v₁ + v₂)).val.val k =
+              torusCosCoeff ((invFun v₁).val + (invFun v₂).val).val k
             rw [PeriodicSobolev.val_add, torusCosCoeff_add_periodic hL.out]; simp [invFun])
           (fun k ↦ by
-            change torusSinCoeff (invFun (v₁ + v₂)).1.val k =
-              torusSinCoeff ((invFun v₁).1 + (invFun v₂).1).val k
+            change torusSinCoeff (invFun (v₁ + v₂)).val.val k =
+              torusSinCoeff ((invFun v₁).val + (invFun v₂).val).val k
             rw [PeriodicSobolev.val_add, torusSinCoeff_add_periodic hL.out]; simp [invFun])))
       map_smul' := fun c v ↦ Subtype.ext (PeriodicSobolev.ext
         (eq_of_torusCoeff_eq_periodic hL.out
           (fun k ↦ by
-            change torusCosCoeff (invFun (c • v)).1.val k = torusCosCoeff (c • (invFun v).1).val k
+            change torusCosCoeff (invFun (c • v)).val.val k =
+                torusCosCoeff (c • (invFun v).val).val k
             rw [PeriodicSobolev.val_smul, torusCosCoeff_smul_periodic hL.out]; simp [invFun])
           (fun k ↦ by
-            change torusSinCoeff (invFun (c • v)).1.val k = torusSinCoeff (c • (invFun v).1).val k
+            change torusSinCoeff (invFun (c • v)).val.val k =
+                torusSinCoeff (c • (invFun v).val).val k
             rw [PeriodicSobolev.val_smul, torusSinCoeff_smul_periodic hL.out]; simp [invFun]))) }
   { toLinearEquiv := LinearEquiv.ofLinearMap fwd inv
       (LinearMap.ext fun v ↦ PeriodicNegSobolev.ext
@@ -910,7 +920,7 @@ def periodicZeroMeanSubspaceEquiv (m : ℕ) :
     norm_map' := fun u ↦ by
       change ‖fwd u‖ = ‖u‖
       have hsq : ‖fwd u‖ ^ 2 = ‖u‖ ^ 2 := by
-        refine (hasSum_norm_sq (fwd u)).unique ((PeriodicSobolev.hasSum_norm_sq u.1).congr_fun
+        refine (hasSum_norm_sq (fwd u)).unique ((PeriodicSobolev.hasSum_norm_sq u.val).congr_fun
           fun k ↦ ?_)
         simp only [neg_neg, Real.rpow_natCast]; rfl
       nlinarith [norm_nonneg (fwd u), norm_nonneg u] }
@@ -918,12 +928,12 @@ def periodicZeroMeanSubspaceEquiv (m : ℕ) :
 /-- Cosine coefficients of `periodicZeroMeanSubspaceEquiv m u`. -/
 @[simp] theorem periodicZeroMeanSubspaceEquiv_cosCoeff (m : ℕ) (u : periodicZeroMeanSubspace d L m)
     (k : Fin d → ℤ) :
-    (periodicZeroMeanSubspaceEquiv m u).cosCoeff k = torusCosCoeff u.1.val k := by rfl
+    (periodicZeroMeanSubspaceEquiv m u).cosCoeff k = torusCosCoeff u.val.val k := by rfl
 
 /-- Sine coefficients of `periodicZeroMeanSubspaceEquiv m u`. -/
 @[simp] theorem periodicZeroMeanSubspaceEquiv_sinCoeff (m : ℕ) (u : periodicZeroMeanSubspace d L m)
     (k : Fin d → ℤ) :
-    (periodicZeroMeanSubspaceEquiv m u).sinCoeff k = torusSinCoeff u.1.val k := by rfl
+    (periodicZeroMeanSubspaceEquiv m u).sinCoeff k = torusSinCoeff u.val.val k := by rfl
 
 /-- Duality pairing of `u : PeriodicNegSobolev d L s` against `φ : PeriodicSobolev d L m` (`s ≤ m`),
 projecting `φ` onto its zero-mean fluctuation `periodicFluctProj d L m φ`. -/
@@ -1230,12 +1240,12 @@ theorem norm_mFourier_sub_le {L : ℝ} (hL : 0 < L) (k : Fin d → ℤ)
     conv_lhs => rw [hx, mFourier_apply_add]
     ring
   rw [hmul, norm_mul, norm_mFourier_apply, one_mul]
-  have hprod : ‖mFourier k (x - y) - 1‖ ≤ ∑ i : Fin d, ‖fourier (k i) ((x - y) i) - 1‖ :=
-    norm_prod_sub_one_le Finset.univ (fun i ↦ fourier (k i) ((x - y) i)) fun i _ ↦ by
-      rw [fourier_apply, Circle.norm_coe]
-  have hterm : ∑ i : Fin d, ‖fourier (k i) ((x - y) i) - 1‖ ≤
+  have hprod : ‖mFourier k (x - y) - 1‖ ≤ ∑ i : Fin d, ‖AddCircle.fourier (k i) ((x - y) i) - 1‖ :=
+    norm_prod_sub_one_le Finset.univ (fun i ↦ AddCircle.fourier (k i) ((x - y) i)) fun i _ ↦ by
+      rw [AddCircle.fourier_apply, Circle.norm_coe]
+  have hterm : ∑ i : Fin d, ‖AddCircle.fourier (k i) ((x - y) i) - 1‖ ≤
       (2 * Real.pi * ∑ i : Fin d, |(k i : ℝ)|) * dist x y := by
-    calc ∑ i : Fin d, ‖fourier (k i) ((x - y) i) - 1‖
+    calc ∑ i : Fin d, ‖AddCircle.fourier (k i) ((x - y) i) - 1‖
         ≤ ∑ i : Fin d, (2 * Real.pi * |(k i : ℝ)|) * dist x y := Finset.sum_le_sum fun i _ ↦ by
           have h1 := TauCeti.norm_fourier_sub_one_le (T := (1 : ℝ)) (k i) ((x - y) i)
           rw [TauCeti.norm_two_pi_I_mul_intCast_div one_pos (k i), div_one] at h1
@@ -1348,7 +1358,7 @@ theorem norm_measureDiffNegSobolev_sq_le_mul_wassersteinEDist_sq
         ((Complex.continuous_re.comp (mFourier (-k)).continuous).integrable_of_hasCompactSupport
           (.of_compactSpace _))
         ((Complex.continuous_re.comp (mFourier (-k)).continuous).integrable_of_hasCompactSupport
-          (.of_compactSpace _)) hW1_ne_top).trans (mul_le_mul_of_nonneg_left hW12 K.2)
+          (.of_compactSpace _)) hW1_ne_top).trans (mul_le_mul_of_nonneg_left hW12 K.val_nonneg)
     have hsin_le : |u.sinCoeff k| ≤ (K : ℝ) * (TauCeti.wassersteinEDist 2 μ ν).toReal := by
       rw [measureDiffNegSobolev_sinCoeff, measureSinCoeff_def, measureSinCoeff_def]
       exact (abs_integral_sub_le_mul_wassersteinEDist_one μ ν
@@ -1356,7 +1366,7 @@ theorem norm_measureDiffNegSobolev_sq_le_mul_wassersteinEDist_sq
         ((Complex.continuous_im.comp (mFourier (-k)).continuous).integrable_of_hasCompactSupport
           (.of_compactSpace _))
         ((Complex.continuous_im.comp (mFourier (-k)).continuous).integrable_of_hasCompactSupport
-          (.of_compactSpace _)) hW1_ne_top).trans (mul_le_mul_of_nonneg_left hW12 K.2)
+          (.of_compactSpace _)) hW1_ne_top).trans (mul_le_mul_of_nonneg_left hW12 K.val_nonneg)
     have hK2 : (K : ℝ) ^ 2 = L ^ 2 * (d : ℝ) * periodicFreqSq L k := by
       have hKval : (K : ℝ) = L * Real.sqrt (d * periodicFreqSq L k) := rfl
       rw [hKval, mul_pow, Real.sq_sqrt (mul_nonneg (Nat.cast_nonneg d) (periodicFreqSq_nonneg L k))]

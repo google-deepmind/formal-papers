@@ -63,6 +63,11 @@ real expansion for all `1 ≤ n` and sharp small-`α` asymptotics for `n = 2`, `
   `Real.polylog_three_exp_neg_isBigO`, `Real.polylog_exp_neg_sub_zeta_linear_isLittleO`,
   `Real.tendsto_polylog_exp_neg_sub_zeta_div`,
   `Real.polylog_exp_neg_sub_zeta_linear_isBigO`: small-`α` expansion corollaries as `α → 0⁺`.
+
+## References
+
+* Piotr Bialas, Zdzislaw Burda, Desmond A. Johnston, *R\'enyi Entropy of Zeta-Urns*,
+  arXiv:2307.14472 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -52,6 +52,11 @@ Hilbert spaces (RKHS), and Chen's `ℓ¹` stability characterization:
   `RKHS.isMercerKernel_geomRankOneKernel`, `RKHS.isStableKernel_geomRankOneKernel`,
   `RKHS.identitySeqKernel`, `RKHS.identitySeqKernel_def`, `RKHS.identitySeqKernel_apply`,
   `RKHS.isMercerKernel_identitySeqKernel`, `RKHS.not_isStableKernel_identitySeqKernel`.
+
+## References
+
+* Mohammad Khosravi, Roy S. Smith, *Regularized Identification with Internal Positivity
+  Side-Information*, arXiv:2111.00407 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -417,12 +422,12 @@ private noncomputable def kernelSeriesCLM {K : ℕ → ℕ → ℝ} (hstab : IsS
         ext t
         have hu := (hstab (⇑u) (memℓp_infty_iff.mp (lp.memℓp u))).1 t
         have hv := (hstab (⇑v) (memℓp_infty_iff.mp (lp.memℓp v))).1 t
-        simp only [lp.coeFn_add, Pi.add_apply, add_mul]
+        simp only [FunLike.coe_add, Pi.add_apply, add_mul]
         exact hu.tsum_add hv
       map_smul' := fun c u ↦ by
         ext t
         have hu := (hstab (⇑u) (memℓp_infty_iff.mp (lp.memℓp u))).1 t
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_assoc]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_assoc]
         exact hu.tsum_const_smul c }
   have hclosed : IsClosed (T.graph : Set (lp (fun _ : ℕ ↦ ℝ) ∞ × lp (fun _ : ℕ ↦ ℝ) 1)) := by
     have hgraph : (T.graph : Set (lp (fun _ : ℕ ↦ ℝ) ∞ × lp (fun _ : ℕ ↦ ℝ) 1)) =
@@ -437,7 +442,7 @@ private noncomputable def kernelSeriesCLM {K : ℕ → ℕ → ℝ} (hstab : IsS
         (fun u : lp (fun _ : ℕ ↦ ℝ) ∞ ↦ T u t) := by
       refine LipschitzWith.of_dist_le_mul fun u v ↦ ?_
       have hsub : T u t - T v t = ∑' s, (u - v) s * K t s := by
-        rw [← Pi.sub_apply, ← lp.coeFn_sub, ← map_sub T u v]
+        rw [← Pi.sub_apply, ← FunLike.coe_sub, ← map_sub T u v]
         rfl
       have hbd : ∀ s, |(u - v) s| ≤ ‖u - v‖ := fun s ↦ by
         simpa [Real.norm_eq_abs] using lp.norm_apply_le_norm ENNReal.top_ne_zero (u - v) s
@@ -463,7 +468,7 @@ private lemma memℓp_one_of_isStableKernel {K : ℕ → ℕ → ℝ} (hK : IsMe
     split_ifs <;> norm_num
   let u : lp (fun _ : ℕ ↦ ℝ) ∞ := ⟨u_fn, memℓp_infty ⟨1, by rintro _ ⟨t, rfl⟩; exact hu_le t⟩⟩
   have hu_norm : ‖u‖ ≤ 1 := lp.norm_le_of_forall_le zero_le_one fun t ↦ by
-    simpa [Real.norm_eq_abs] using hu_le t
+    simpa [Real.norm_eq_abs, u] using hu_le t
   let v : H := ∑ t ∈ Finset.range N, u t • seqKerFun H t
   have hT_row (t : ℕ) : T u t = ∑ s ∈ Finset.range N, u s * K t s := by
     rw [kernelSeriesCLM_apply]
@@ -516,10 +521,11 @@ private lemma isClosed_graph_lpOneIncl (H : Type*) [NormedAddCommGroup H]
       { toFun := fun g ↦ ⟨⇑g, hmem g⟩
         map_add' := fun _ _ ↦ by
           ext t
-          simp only [lp.coeFn_add, RKHS.coe_add, Pi.add_apply]
+          simp only [FunLike.coe_add, lp.coe_mk, RKHS.coe_add, Pi.add_apply]
         map_smul' := fun _ _ ↦ by
           ext t
-          simp only [lp.coeFn_smul, RKHS.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply] }
+          simp only [FunLike.coe_smul, lp.coe_mk, RKHS.coe_smul, Pi.smul_apply, smul_eq_mul,
+            RingHom.id_apply] }
     IsClosed (L.graph : Set (H × lp (fun _ : ℕ ↦ ℝ) 1)) := by
   intro L
   have hgraph : (L.graph : Set (H × lp (fun _ : ℕ ↦ ℝ) 1)) =
@@ -610,10 +616,11 @@ noncomputable def toLpOneCLM {K : ℕ → ℕ → ℝ} (H : Type*) [NormedAddCom
     { toFun := fun g ↦ ⟨⇑g, hmem g⟩
       map_add' := fun _ _ ↦ by
         ext t
-        simp only [lp.coeFn_add, RKHS.coe_add, Pi.add_apply]
+        simp only [FunLike.coe_add, lp.coe_mk, RKHS.coe_add, Pi.add_apply]
       map_smul' := fun _ _ ↦ by
         ext t
-        simp only [lp.coeFn_smul, RKHS.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply] }
+        simp only [FunLike.coe_smul, lp.coe_mk, RKHS.coe_smul, Pi.smul_apply, smul_eq_mul,
+          RingHom.id_apply] }
   have hclosed : IsClosed (L.graph : Set (H × lp (fun _ : ℕ ↦ ℝ) 1)) := by
     have hgraph : (L.graph : Set (H × lp (fun _ : ℕ ↦ ℝ) 1)) =
         ⋂ t : ℕ, {p | p.2 t = p.1 t} := by
@@ -656,12 +663,12 @@ theorem isMercerKernel_geomRankOneKernel : IsMercerKernel geomRankOneKernel := b
   refine ⟨fun h0 ↦ ?_, ?_⟩
   · have hval : geomRankOneKernel 0 0 = 0 := congrFun (congrFun h0 0) 0
     norm_num [geomRankOneKernel] at hval
-  · have heq : Matrix.of geomRankOneKernel =
-        fun s t : ℕ ↦ star ((1 / 2 : ℝ) ^ s) * ((1 / 2 : ℝ) ^ t) := by
+  · let v : ℕ → ℝ := fun s ↦ (1 / 2 : ℝ) ^ s
+    have heq : Matrix.of geomRankOneKernel = Matrix.vecMulVec (star v) v := by
       ext s t
-      simp [geomRankOneKernel, pow_add]
+      simp [v, geomRankOneKernel, Matrix.vecMulVec, pow_add]
     rw [heq]
-    exact TauCeti.posSemidef_rankOne (fun s : ℕ ↦ (1 / 2 : ℝ) ^ s)
+    exact Matrix.posSemidef_vecMulVec_star_self v
 
 /-- `geomRankOneKernel` is a stable sequence kernel. -/
 theorem isStableKernel_geomRankOneKernel : IsStableKernel geomRankOneKernel := by

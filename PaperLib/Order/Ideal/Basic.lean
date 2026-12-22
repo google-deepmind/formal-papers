@@ -56,9 +56,14 @@ natural density zero ideal (`Order.Ideal.densityZero`), summable ideals
   `Order.Ideal.not_isAnalytic_of_isAdmissible_isMaximal`:
   analytic ideals on $\mathbb{N}$, Cantor-space and Borel criteria, analyticity of the finite,
   summable, and density-zero ideals, and non-analyticity of maximal admissible ideals.
+
+## References
+
+* Tamim Aziz, Sanjoy Ghosal, *On the role of the Ky Fan metric in rough ideal convergence in
+  probability*, arXiv:2601.01797 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Order.Ideal
 
@@ -165,7 +170,7 @@ theorem isMaximal_iff_mem_or_compl_mem {I : Order.Ideal (Set α)} :
   refine ⟨fun hI ↦ ⟨hI.toIsProper, hI.mem_or_compl_mem⟩, fun ⟨hprop, hmem⟩ ↦ ?_⟩
   rw [isMaximal_iff_isCoatom]
   refine ⟨hprop.ne_top, fun J hIJ ↦ ?_⟩
-  obtain ⟨A, hAJ, hAI⟩ := IsConcreteLE.exists_of_lt hIJ
+  obtain ⟨A, hAJ, hAI⟩ := exists_mem_notMem_of_lt hIJ
   have hAcI : Aᶜ ∈ I := (hmem A).resolve_left hAI
   have htop : (⊤ : Set α) ∈ J := by
     simpa only [Set.union_compl_self, Set.top_eq_univ] using sup_mem hAJ (hIJ.le hAcI)
@@ -189,7 +194,7 @@ variable {α : Type*}
 
 /-- An ideal `I : Order.Ideal (Set α)` is a *$P$-ideal* if every countable family of members of `I`
 admits a pseudo-union `B ∈ I` covering each member modulo a finite set. -/
-def IsPIdeal (I : Order.Ideal (Set α)) : Prop :=
+@[expose] def IsPIdeal (I : Order.Ideal (Set α)) : Prop :=
   ∀ A : ℕ → Set α, (∀ n : ℕ, A n ∈ I) → ∃ B ∈ I, ∀ n : ℕ, (A n \ B).Finite
 
 /-- Definitional equality unfolding `Order.Ideal.IsPIdeal`. -/
@@ -347,7 +352,7 @@ private lemma upperNaturalDensity_union_le (A B : Set ℕ) :
     (Dynamics.isCoboundedUnder_prefixCardIcc_div B) (Dynamics.isBoundedUnder_prefixCardIcc_div B))
 
 /-- The ideal `Order.Ideal.densityZero` of subsets of `ℕ` having upper natural density `0`. -/
-def densityZero : Order.Ideal (Set ℕ) where
+@[expose] def densityZero : Order.Ideal (Set ℕ) where
   carrier := {A : Set ℕ | Dynamics.upperNaturalDensity A = 0}
   lower' {B A} hAB (hB : Dynamics.upperNaturalDensity B = 0) :=
     le_antisymm ((Dynamics.upperNaturalDensity_mono hAB).trans_eq hB)
@@ -587,7 +592,7 @@ variable {α : Type*}
 
 /-- The *summable ideal* `Order.Ideal.summableIdeal s` associated with `s : α → ℝ`: the ideal
 of subsets `A ⊆ α` on which `s` is unconditionally summable. -/
-def summableIdeal (s : α → ℝ) : Order.Ideal (Set α) :=
+@[expose] def summableIdeal (s : α → ℝ) : Order.Ideal (Set α) :=
   (Filter.summableFilter s).negligibleIdeal
 
 /-- Definitional equality unfolding `Order.Ideal.summableIdeal`. -/
@@ -713,7 +718,7 @@ private lemma bitComplHomeomorph_image_cantorSet (I : Order.Ideal (Set ℕ)) :
 
 /-- An ideal `I : Order.Ideal (Set ℕ)` is *analytic* if its dual filter `I.complFilter` is
 analytic (`Filter.IsAnalytic`). -/
-def IsAnalytic (I : Order.Ideal (Set ℕ)) : Prop :=
+@[expose] def IsAnalytic (I : Order.Ideal (Set ℕ)) : Prop :=
   I.complFilter.IsAnalytic
 
 /-- Definitional equality unfolding `Order.Ideal.IsAnalytic`. -/
@@ -779,7 +784,7 @@ theorem isAnalytic_densityZero : densityZero.IsAnalytic := by
     {ω : ℕ → Bool |
       (Dynamics.prefixCardIcc {n : ℕ | ω n = true} N : ℝ) / (N : ℝ) ≤ 1 / ((k : ℝ) + 1)}
   have hE_eq : ∀ k M N : ℕ, E k M N =
-      (fun ω : ℕ → Bool ↦ fun i : Fin (N + 1) ↦ ω i.1) ⁻¹'
+      (fun ω : ℕ → Bool ↦ fun i : Fin (N + 1) ↦ ω i.val) ⁻¹'
         {v : Fin (N + 1) → Bool |
           (Dynamics.prefixCardIcc {n : ℕ | ∃ h : n ≤ N, v ⟨n, Nat.lt_succ_of_le h⟩ = true} N :
             ℝ) / (N : ℝ) ≤ 1 / ((k : ℝ) + 1)} := by
@@ -794,8 +799,8 @@ theorem isAnalytic_densityZero : densityZero.IsAnalytic := by
     rw [Dynamics.prefixCardIcc_def, Dynamics.prefixCardIcc_def, hset]
   have hE_closed : ∀ k M N : ℕ, IsClosed (E k M N) := fun k M N ↦ by
     rw [hE_eq k M N]
-    have hcont : Continuous (fun ω : ℕ → Bool ↦ fun i : Fin (N + 1) ↦ ω i.1) :=
-      continuous_pi fun i ↦ continuous_apply i.1
+    have hcont : Continuous (fun ω : ℕ → Bool ↦ fun i : Fin (N + 1) ↦ ω i.val) :=
+      continuous_pi fun i ↦ continuous_apply i.val
     exact (isClosed_discrete _).preimage hcont
   let F : ℕ → ℕ → Set (ℕ → Bool) := fun k M ↦ ⋂ N : ℕ, ⋂ (_ : M ≤ N), E k M N
   have hF_closed : ∀ k M : ℕ, IsClosed (F k M) := fun k M ↦

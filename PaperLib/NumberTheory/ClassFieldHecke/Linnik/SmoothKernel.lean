@@ -450,7 +450,7 @@ theorem bilatLaplace_linnikWeight_neg_log_re_ge {ℓ : ℕ} (hℓ : 2 ≤ ℓ) {
     have hmul : Real.exp (L / (2 * (ℓ : ℝ))) * Real.exp (-(L / (2 * (ℓ : ℝ)))) = 1 := by
       rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
     field_simp [hLpos.ne', hℓpos.ne']; nlinarith [hmul]
-  rw [hfac, mul_pow, ← mul_assoc, ← Real.exp_nat_mul,
+  rw [hfac, mul_pow, ← mul_assoc, ← Real.exp_natCast_mul,
     show (ℓ : ℝ) * (L / (2 * (ℓ : ℝ))) = L / 2 by field_simp [hℓpos.ne'],
     ← Real.exp_add, add_halves, Real.exp_log hxpos, mul_comm]
   have h1le : (1 : ℝ) ≤ L / (2 * (ℓ : ℝ)) := (one_le_div (by positivity)).mpr hLge
@@ -591,7 +591,7 @@ theorem norm_bilatLaplace_linnikWeight_neg_mul_log_le_ratio {ℓ : ℕ} (hℓ : 
   have hpow : (2 * (ℓ : ℝ) * (1 + Real.exp (s.re * L / (2 * (ℓ : ℝ)))) / (‖s‖ * L)) ^ ℓ ≤
       (4 : ℝ) ^ ℓ * ‖s‖ ^ (-(ℓ : ℝ)) * ((ℓ : ℝ) / L) ^ ℓ * Real.exp (s.re * L / 2) :=
     (pow_le_pow_left₀ (by positivity) hfac ℓ).trans_eq <| by
-      rw [mul_pow, mul_pow, mul_pow, inv_pow, ← Real.exp_nat_mul, Real.rpow_neg hsnorm.le,
+      rw [mul_pow, mul_pow, mul_pow, inv_pow, ← Real.exp_natCast_mul, Real.rpow_neg hsnorm.le,
         Real.rpow_natCast,
         show (ℓ : ℝ) * (s.re * L / (2 * (ℓ : ℝ))) = s.re * L / 2 by field_simp [hℓpos.ne']]
   have hexp_x : Real.exp (s.re * L / 2) * Real.exp (s.re * L / 2) = x ^ (-(1 - s.re)) * x := by

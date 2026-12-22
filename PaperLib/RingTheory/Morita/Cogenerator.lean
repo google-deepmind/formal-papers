@@ -14,8 +14,9 @@ public import Mathlib.RingTheory.Ideal.Quotient.Basic
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 import Mathlib.CategoryTheory.Generator.Abelian
-import PaperLib.RingTheory.Morita.Progenerator
-import TauCeti.Algebra.Module.Injective.Cogenerator
+import TauCeti.Algebra.Category.ModuleCat.Generator
+import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
+import TauCeti.Algebra.Module.Injective.Cogenerator.LocalRing
 import TauCeti.Algebra.Module.Injective.DivisionRing
 
 /-!
@@ -101,6 +102,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   §19A, doi:10.1007/978-1-4612-0525-8.
 * B. Stenström, *Rings of Quotients*, Springer, 1975, doi:10.1007/978-3-642-66066-5.
 * P. Freyd, *Abelian Categories*, Harper & Row, 1964, Theorem 3.37.
+* Sholastica Luambano, David Ssevviiri, *Locally prime modules*, arXiv:2602.18804 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -471,17 +474,13 @@ end Module
 
 namespace Rat
 
-@[instance_reducible]
-private noncomputable def ratDivisibleByIntQuotientOne :
-    DivisibleBy (ℚ ⧸ (1 : Submodule ℤ ℚ)) ℤ :=
-  Function.Surjective.divisibleBy (1 : Submodule ℤ ℚ).mkQ (1 : Submodule ℤ ℚ).mkQ_surjective
-    fun q n ↦ map_zsmul (1 : Submodule ℤ ℚ).mkQ n q
-
 /-- **Injectivity of `ℚ ⧸ ℤ` over `ℤ`.** The quotient `ℚ ⧸ (1 : Submodule ℤ ℚ)` is an injective
 `ℤ`-module. -/
 theorem injective_int_quotient_one :
     _root_.Module.Injective ℤ (ℚ ⧸ (1 : Submodule ℤ ℚ)) :=
-  (@_root_.Module.Baer.of_divisible _ _ ratDivisibleByIntQuotientOne).injective
+  have : IsDivisibleBy (ℚ ⧸ (1 : Submodule ℤ ℚ)) ℕ :=
+    QuotientAddGroup.isDivisibleBy (1 : Submodule ℤ ℚ).toAddSubgroup
+  (_root_.Module.Baer.of_isDivisibleBy _).injective
 
 /-- **`ℚ ⧸ ℤ` is an injective cogenerator over `ℤ`.** -/
 instance instIsCogeneratorIntQuotientOne :

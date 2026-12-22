@@ -7,7 +7,12 @@ public import TauCeti.Analysis.PDE.DirichletProblem
 import PaperLib.Analysis.EllipticBoundaryContinuity.BoundaryOscillation
 import PaperLib.Analysis.EllipticBoundaryContinuity.Counterexamples
 import PaperLib.Analysis.EllipticBoundaryContinuity.StampacchiaRegularity.OscillationUpgrade
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.Basic
 import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
+import TauCeti.Analysis.Sobolev.FiniteMeasure
+import TauCeti.Analysis.SpecificLimits.DecayIteration
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Stampacchia--De Giorgi--Nash--Moser Global Boundary Continuity and Hölder Regularity
@@ -63,6 +68,290 @@ private lemma card_mul_two_sub_lt_two_mul {ι : Type*} [Fintype ι] [Nonempty ι
   have hr1 : (1 : ℝ) < r := by exact_mod_cast hr
   nlinarith [mul_pos hn (sub_pos.mpr hr1)]
 
+/-- Inhomogeneous De Giorgi boundary oscillation power-law decay: combining homogeneous
+boundary decay (`exists_ae_abs_value_le_mul_div_rpow_of_ball_diff`) with local Stampacchia
+$L^\infty$ bounds and `DecayIteration`. -/
+private theorem
+    exists_ae_abs_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] [Nonempty ι]
+    {lam Lam θ₀ : ℝ} (hθ₀ : 0 < θ₀) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+      ∀ {α : ℝ}, 0 < α → α < α₀ → α < 2 - (Fintype.card ι : ℝ) / r →
+      ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+        {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
+        {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R₀ s M₀ : ℝ},
+        UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+        AEStronglyMeasurable a (mu.restrict Omega) →
+        MemLp f r (mu.restrict ((Omega : Set _) ∩ ball x₀ R₀)) →
+        u ∈ w1p0Submodule mu Omega 2 →
+        (∀ v : W1p0 mu Omega 2,
+          energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+            ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+        0 < s → s ≤ R₀ →
+        (∀ᵐ x ∂mu.restrict ((Omega : Set _) ∩ ball x₀ R₀), |W1p.value u x| ≤ M₀) →
+        (∀ R, 0 < R → R ≤ R₀ →
+          θ₀ * mu.real (ball x₀ R) ≤ mu.real (ball x₀ R \ (Omega : Set _))) →
+        ∀ᵐ x ∂mu.restrict ((Omega : Set _) ∩ ball x₀ s),
+          |W1p.value u x| ≤ C * (s / R₀) ^ α *
+            (M₀ + R₀ ^ (2 - (Fintype.card ι : ℝ) / r) *
+              (eLpNorm f r (mu.restrict ((Omega : Set _) ∩ ball x₀ R₀))).toReal / lam) := by
+  obtain ⟨α₀, C₀, hα₀, _, hC₀, hhom⟩ :=
+    exists_ae_abs_value_le_mul_div_rpow_of_ball_diff (mu := mu) (lam := lam) (Lam := Lam) hθ₀
+  refine ⟨α₀, hα₀, fun {r} hr hrn {α} hα0 hα_lt_α₀ hα_lt_gap ↦ ?_⟩
+  obtain ⟨C_st, hC_st, hst⟩ := exists_ae_abs_value_le_mul_div_mul_rpow_drift (mu := mu) hr hrn
+  obtain ⟨ε₀, C_iter, hε₀, hC_iter, hdecay⟩ :=
+    TauCeti.exists_le_mul_div_rpow_mul_add_mul_rpow_of_le_mul_add
+      (A := C₀) (α := α₀) (β := α) (γ := α) hC₀.le hα_lt_α₀ hα_lt_α₀
+  let C_w : ℝ := C_st * (mu.real (ball (0 : EuclideanSpace ℝ ι) 1)) ^
+    (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹)
+  have hC_w_nn : 0 ≤ C_w :=
+    mul_nonneg hC_st.le (Real.rpow_nonneg measureReal_nonneg _)
+  refine ⟨C_iter * max 1 ((C₀ + 1) * C_w), by positivity,
+    fun {Omega a f u x₀ R₀ s M₀} hell ha hf hu_mem hu_eq hs hsR₀ huM₀ hdens ↦ ?_⟩
+  have hR₀ : 0 < R₀ := hs.trans_le hsR₀
+  have hlam : 0 < lam := hell.pos
+  by_cases hmu0 : mu ((Omega : Set _) ∩ ball x₀ s) = 0
+  · rw [Measure.restrict_eq_zero.mpr hmu0]; simp
+  have hneBot : (ae (mu.restrict ((Omega : Set _) ∩ ball x₀ R₀))).NeBot := by
+    refine ae_restrict_neBot.mpr (fun h0 ↦ hmu0 (measure_mono_null ?_ h0))
+    exact inter_subset_inter_right _ (ball_subset_ball hsR₀)
+  have hM₀_nn : 0 ≤ M₀ := by
+    obtain ⟨x, hx⟩ := huM₀.exists
+    exact (abs_nonneg _).trans hx
+  let S : ℝ → Set ℝ := fun t ↦
+    {m : ℝ | 0 ≤ m ∧ ∀ᵐ x ∂mu.restrict ((Omega : Set _) ∩ ball x₀ t), |W1p.value u x| ≤ m}
+  have hM₀_mem : ∀ t, t ≤ R₀ → M₀ ∈ S t := fun t htR₀ ↦ ⟨hM₀_nn,
+    ae_restrict_of_ae_restrict_of_subset (inter_subset_inter_right _ (ball_subset_ball htR₀)) huM₀⟩
+  let φ : ℝ → ℝ := fun t ↦ sInf (S t)
+  have hφ_nn : ∀ t ∈ Set.Ioc 0 R₀, 0 ≤ φ t := fun t ht ↦
+    le_csInf ⟨M₀, hM₀_mem t ht.2⟩ fun _ hm ↦ hm.1
+  have hφ_le_M₀ : φ R₀ ≤ M₀ :=
+    csInf_le ⟨0, fun _ hm ↦ hm.1⟩ (hM₀_mem R₀ le_rfl)
+  have hφ_mono : MonotoneOn φ (Set.Ioc 0 R₀) := by
+    intro ρ hρ r' hr' hρr'
+    exact csInf_le_csInf ⟨0, fun _ hm ↦ hm.1⟩ ⟨M₀, hM₀_mem r' hr'.2⟩ fun m hm ↦ ⟨hm.1,
+      ae_restrict_of_ae_restrict_of_subset
+        (inter_subset_inter_right _ (ball_subset_ball hρr')) hm.2⟩
+  have hφ_ae : ∀ t, t ≤ R₀ →
+      ∀ᵐ x ∂mu.restrict ((Omega : Set _) ∩ ball x₀ t), |W1p.value u x| ≤ φ t := by
+    intro t htR₀
+    have hne : (S t).Nonempty := ⟨M₀, hM₀_mem t htR₀⟩
+    have hbdd : BddBelow (S t) := ⟨0, fun _ hm ↦ hm.1⟩
+    have hmk : ∀ k : ℕ, ∃ m ∈ S t, m < φ t + 1 / ((k : ℝ) + 1) := fun k ↦
+      exists_lt_of_csInf_lt hne (lt_add_of_pos_right _ (by positivity))
+    choose m hmS hmlt using hmk
+    have hae_all : ∀ᵐ x ∂mu.restrict ((Omega : Set _) ∩ ball x₀ t),
+        ∀ k : ℕ, |W1p.value u x| ≤ m k := ae_all_iff.mpr fun k ↦ (hmS k).2
+    have hlim : Tendsto (fun k : ℕ ↦ φ t + 1 / ((k : ℝ) + 1)) atTop (𝓝 (φ t)) := by
+      simpa only [add_zero] using
+        tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+    filter_upwards [hae_all] with x hx
+    exact ge_of_tendsto hlim (Eventually.of_forall fun k ↦ (hx k).trans (hmlt k).le)
+  let F_loc : ℝ := (eLpNorm f r (mu.restrict ((Omega : Set _) ∩ ball x₀ R₀))).toReal
+  have hF_loc_nn : 0 ≤ F_loc := ENNReal.toReal_nonneg
+  have hstep : ∀ s' ρ : ℝ, 0 < s' → s' ≤ ρ → ρ ≤ R₀ →
+      φ s' ≤ C₀ * ((s' / ρ) ^ α₀ + 0) * φ ρ +
+        ((C₀ + 1) * C_w * F_loc / lam * R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α)) * ρ ^ α := by
+    intro s' ρ hs' hs'ρ hρR₀
+    have hρ : 0 < ρ := hs'.trans_le hs'ρ
+    let Bρ : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ ρ, isOpen_ball⟩
+    let Uρ : Opens (EuclideanSpace ℝ ι) := Omega ⊓ Bρ
+    have hUρ_sub : (Uρ : Set _) = (Omega : Set _) ∩ ball x₀ ρ := rfl
+    have hUρ_le : Uρ ≤ Omega := inf_le_left
+    have hUρ_fin : mu Uρ ≠ ∞ :=
+      ((measure_mono (inf_le_right : Uρ ≤ Bρ)).trans_lt measure_ball_lt_top).ne
+    have hellU : UniformlyEllipticOn (Uρ : Set _) a lam Lam := hell.mono_set hUρ_le
+    have haU : AEStronglyMeasurable a (mu.restrict Uρ) :=
+      ha.mono_measure (Measure.restrict_mono hUρ_le le_rfl)
+    have hUρ_R₀ : (Uρ : Set _) ⊆ (Omega : Set _) ∩ ball x₀ R₀ :=
+      inter_subset_inter_right _ (ball_subset_ball hρR₀)
+    have hfU : MemLp f r (mu.restrict Uρ) :=
+      hf.mono_measure (Measure.restrict_mono hUρ_R₀ le_rfl)
+    obtain ⟨w, hw_eq, _⟩ := hellU.existsUnique_forall_energyFormH1_eq_setIntegral_of_memLp
+      (c := 0) (gamma := 0) haU aestronglyMeasurable_const (fun _ _ ↦ by simp)
+      (fun _ _ ↦ le_rfl) hUρ_fin hr (card_mul_two_sub_lt_two_mul hr hrn) hfU
+    have hw_ae := hst (b := 0) (c := 0) (beta := 0) (gamma := 0) hUρ_fin hellU haU
+      aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ ↦ by simp)
+      (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl)
+      (fun _ _ ↦ by simp only [mul_zero, zero_mul]; exact mul_nonneg hlam.le (norm_nonneg _))
+      hfU hw_eq
+    have hn_pos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
+    have hr0 : (0 : ℝ) < r := by exact_mod_cast zero_lt_one.trans hr
+    have hexp_pos : 0 < 2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹ := by
+      rw [sub_pos, inv_eq_one_div, div_lt_div_iff₀ hr0 hn_pos]
+      simpa using hrn
+    have hvol_le : mu.real (Uρ : Set _) ≤ ρ ^ (Fintype.card ι) *
+        mu.real (ball (0 : EuclideanSpace ℝ ι) 1) := by
+      have hsub_ball : (Uρ : Set _) ⊆ ball x₀ ρ := inter_subset_right
+      have hvol_ball : mu.real (ball x₀ ρ) =
+          ρ ^ (Fintype.card ι) * mu.real (ball (0 : EuclideanSpace ℝ ι) 1) := by
+        simpa [finrank_euclideanSpace] using mu.addHaar_real_ball_of_pos x₀ hρ
+      exact (measureReal_mono hsub_ball measure_ball_lt_top.ne).trans_eq hvol_ball
+    have hvol_rpow : mu.real (Uρ : Set _) ^ (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹) ≤
+        ρ ^ (2 - (Fintype.card ι : ℝ) / r) *
+          mu.real (ball (0 : EuclideanSpace ℝ ι) 1) ^ (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹) := by
+      calc mu.real (Uρ : Set _) ^ (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹)
+          ≤ (ρ ^ (Fintype.card ι) * mu.real (ball (0 : EuclideanSpace ℝ ι) 1)) ^
+              (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹) :=
+            Real.rpow_le_rpow measureReal_nonneg hvol_le hexp_pos.le
+        _ = (ρ ^ (Fintype.card ι : ℝ)) ^ (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹) *
+              mu.real (ball (0 : EuclideanSpace ℝ ι) 1) ^
+                (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹) := by
+            rw [Real.mul_rpow (pow_nonneg hρ.le _) measureReal_nonneg, Real.rpow_natCast]
+        _ = ρ ^ (2 - (Fintype.card ι : ℝ) / r) *
+              mu.real (ball (0 : EuclideanSpace ℝ ι) 1) ^
+                (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹) := by
+            rw [← Real.rpow_mul hρ.le]
+            congr 2
+            field_simp [hn_pos.ne', hr0.ne']
+    have hfU_le : (eLpNorm f r (mu.restrict Uρ)).toReal ≤ F_loc :=
+      ENNReal.toReal_mono hf.eLpNorm_ne_top
+        (eLpNorm_mono_measure f (Measure.restrict_mono hUρ_R₀ le_rfl))
+    have hw_bnd : ∀ᵐ x ∂mu.restrict Uρ,
+        |W1p.value (w : W1p mu Uρ 2) x| ≤
+          C_w * ρ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam := by
+      refine hw_ae.mono fun x hx ↦ hx.trans ?_
+      have h1 : C_st * (eLpNorm f r (mu.restrict Uρ)).toReal / lam *
+          mu.real (Uρ : Set _) ^ (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹) ≤
+          C_st * F_loc / lam * (ρ ^ (2 - (Fintype.card ι : ℝ) / r) *
+            mu.real (ball (0 : EuclideanSpace ℝ ι) 1) ^
+              (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹)) := by gcongr
+      exact h1.trans_eq (by dsimp only [C_w]; ring)
+    let w_ext : W1p0 mu Omega 2 := W1p0.extendByZeroL hUρ_le w
+    let H : W1p0 mu Omega 2 := ⟨u, hu_mem⟩ - w_ext
+    have hcoeff0 : MemLp (fun x ↦ energyIntegrand (a x) (0 : EuclideanSpace ℝ ι) (0 : ℝ)) ⊤
+        (mu.restrict Uρ) :=
+      memLp_energyIntegrand_of_bounds (b := 0) (c := 0) (beta := 0) (gamma := 0) hellU.upper_nonneg
+        haU aestronglyMeasurable_const aestronglyMeasurable_const
+        (fun _ hx η ξ ↦ hellU.upper_bound hx η ξ) (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)
+    have hH_eq : ∀ v : W1p0 mu (Omega ⊓ Bρ) 2,
+        energyFormH1 a 0 0 (W1p.restrictL inf_le_left (H : W1p mu Omega 2))
+          (v : W1p mu (Omega ⊓ Bρ) 2) = 0 := by
+      intro v
+      have hres_H : W1p.restrictL hUρ_le (H : W1p mu Omega 2) =
+          W1p.restrictL hUρ_le u - (w : W1p mu Uρ 2) := by
+        change W1p.restrictL hUρ_le (u - (w_ext : W1p mu Omega 2)) = _
+        rw [map_sub, W1p0.restrictL_extendByZeroL]
+      rw [hres_H, energyFormH1_sub_left (a := a) (b := 0) (c := 0) hcoeff0,
+        energyFormH1_restrictL, hu_eq, hw_eq]
+      have hset : ∫ x in Omega,
+          f x * W1p.value (W1p0.extendByZeroL hUρ_le v : W1p mu Omega 2) x ∂mu =
+          ∫ x in Uρ, f x * W1p.value (v : W1p mu Uρ 2) x ∂mu := by
+        rw [W1p0.value_extendByZeroL]
+        exact setIntegral_extendByZeroLpₗᵢ ℝ Uρ.isOpen.measurableSet.nullMeasurableSet hUρ_le
+          (fun x y ↦ f x * y) (fun _ ↦ mul_zero _) (W1p.value (v : W1p mu Uρ 2))
+      rw [hset, sub_self]
+    have hw_ext_ae : ∀ᵐ x ∂mu.restrict Uρ,
+        W1p.value (w_ext : W1p mu Omega 2) x = W1p.value (w : W1p mu Uρ 2) x := by
+      have hae_O := (W1p0.value_extendByZeroL_ae hUρ_le w).filter_mono
+        (ae_mono (Measure.restrict_mono hUρ_le le_rfl))
+      filter_upwards [hae_O, ae_restrict_mem Uρ.isOpen.measurableSet] with x hx hxU
+      rw [hx, indicator_of_mem hxU]
+    have hH_val : ∀ᵐ x ∂mu.restrict Uρ,
+        W1p.value (H : W1p mu Omega 2) x = W1p.value u x - W1p.value (w : W1p mu Uρ 2) x := by
+      have hsub : ⇑(W1p.value (H : W1p mu Omega 2)) =ᵐ[mu.restrict Omega]
+          ⇑(W1p.value u) - ⇑(W1p.value (w_ext : W1p mu Omega 2)) := by
+        have hH_eq_sub : (H : W1p mu Omega 2) = u - (w_ext : W1p mu Omega 2) := rfl
+        rw [hH_eq_sub, map_sub]
+        exact Lp.coeFn_sub _ _
+      filter_upwards [hsub.filter_mono (ae_mono (Measure.restrict_mono hUρ_le le_rfl)),
+        hw_ext_ae] with x h1 h2
+      rw [h1, Pi.sub_apply, h2]
+    have hH_bnd : ∀ᵐ x ∂mu.restrict Uρ,
+        |W1p.value (H : W1p mu Omega 2) x| ≤
+          φ ρ + C_w * ρ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam := by
+      filter_upwards [hH_val, hφ_ae ρ hρR₀, hw_bnd] with x hHv hux hwx
+      rw [hHv]
+      exact (abs_sub _ _).trans (add_le_add hux hwx)
+    have hH_s' := hhom hell ha (fun R hR hRρ ↦ hdens R hR (hRρ.trans hρR₀)) hs' hs'ρ le_rfl
+      (add_nonneg (hφ_nn ρ ⟨hρ, hρR₀⟩) (by positivity)) hH_eq hH_bnd
+    have hUs'_sub : (Omega : Set _) ∩ ball x₀ s' ⊆ (Uρ : Set _) :=
+      inter_subset_inter_right _ (ball_subset_ball hs'ρ)
+    have hu_s' : ∀ᵐ x ∂mu.restrict ((Omega : Set _) ∩ ball x₀ s'),
+        |W1p.value u x| ≤ C₀ * ((s' / ρ) ^ α₀ + 0) * φ ρ +
+          ((C₀ + 1) * C_w * F_loc / lam * R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α)) * ρ ^ α := by
+      filter_upwards [hH_s', hH_val.filter_mono (ae_mono (Measure.restrict_mono hUs'_sub le_rfl)),
+        hw_bnd.filter_mono (ae_mono (Measure.restrict_mono hUs'_sub le_rfl))] with x hHx hHv hwx
+      have hu_eq_x : W1p.value u x =
+          W1p.value (H : W1p mu Omega 2) x + W1p.value (w : W1p mu Uρ 2) x := by linarith
+      have hsr_le1 : (s' / ρ) ^ α₀ ≤ 1 :=
+        Real.rpow_le_one (div_nonneg hs'.le hρ.le) ((div_le_one hρ).mpr hs'ρ) hα₀.le
+      have hρ_split : ρ ^ (2 - (Fintype.card ι : ℝ) / r) ≤
+          R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α) * ρ ^ α := by
+        calc ρ ^ (2 - (Fintype.card ι : ℝ) / r)
+            = ρ ^ ((2 - (Fintype.card ι : ℝ) / r - α) + α) := by congr 1; ring
+          _ = ρ ^ (2 - (Fintype.card ι : ℝ) / r - α) * ρ ^ α := Real.rpow_add hρ _ _
+          _ ≤ R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α) * ρ ^ α :=
+              mul_le_mul_of_nonneg_right
+                (Real.rpow_le_rpow hρ.le hρR₀ (sub_nonneg.mpr hα_lt_gap.le))
+                (Real.rpow_nonneg hρ.le _)
+      have hW_nn : 0 ≤ C_w * F_loc / lam := by positivity
+      calc |W1p.value u x|
+          ≤ |W1p.value (H : W1p mu Omega 2) x| + |W1p.value (w : W1p mu Uρ 2) x| :=
+            hu_eq_x ▸ abs_add_le _ _
+        _ ≤ C₀ * (s' / ρ) ^ α₀ * (φ ρ + C_w * ρ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam) +
+              C_w * ρ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam := add_le_add hHx hwx
+        _ = C₀ * (s' / ρ) ^ α₀ * φ ρ +
+              (C₀ * (s' / ρ) ^ α₀ + 1) * (C_w * F_loc / lam) *
+                ρ ^ (2 - (Fintype.card ι : ℝ) / r) := by ring
+        _ ≤ C₀ * (s' / ρ) ^ α₀ * φ ρ +
+              (C₀ * 1 + 1) * (C_w * F_loc / lam) *
+                (R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α) * ρ ^ α) := by
+            gcongr
+        _ = C₀ * ((s' / ρ) ^ α₀ + 0) * φ ρ +
+              ((C₀ + 1) * C_w * F_loc / lam * R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α)) *
+                ρ ^ α := by ring
+    exact csInf_le ⟨0, fun _ hm ↦ hm.1⟩
+      ⟨add_nonneg (mul_nonneg (mul_nonneg hC₀.le (by positivity)) (hφ_nn ρ ⟨hρ, hρR₀⟩))
+        (by positivity), hu_s'⟩
+  have hB_nn : 0 ≤ (C₀ + 1) * C_w * F_loc / lam * R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α) := by
+    positivity
+  have hφ_s := hdecay (R := R₀) (ε := 0) hB_nn hε₀.le hφ_mono hφ_nn hstep s R₀ hs hsR₀ le_rfl
+  have hsR₀_pow : R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α) * s ^ α =
+      (s / R₀) ^ α * R₀ ^ (2 - (Fintype.card ι : ℝ) / r) := by
+    rw [Real.rpow_sub hR₀, Real.div_rpow hs.le hR₀.le]
+    ring
+  have hφ_s_le : φ s ≤ C_iter * max 1 ((C₀ + 1) * C_w) * (s / R₀) ^ α *
+      (M₀ + R₀ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam) := by
+    have h1 : (s / R₀) ^ α * φ R₀ +
+        ((C₀ + 1) * C_w * F_loc / lam * R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α)) * s ^ α ≤
+        max 1 ((C₀ + 1) * C_w) * (s / R₀) ^ α *
+          (M₀ + R₀ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam) := by
+      have hterm1 : (s / R₀) ^ α * φ R₀ ≤ max 1 ((C₀ + 1) * C_w) * (s / R₀) ^ α * M₀ := by
+        calc (s / R₀) ^ α * φ R₀
+            ≤ (s / R₀) ^ α * M₀ :=
+              mul_le_mul_of_nonneg_left hφ_le_M₀ (Real.rpow_nonneg (by positivity) _)
+          _ = 1 * ((s / R₀) ^ α * M₀) := (one_mul _).symm
+          _ ≤ max 1 ((C₀ + 1) * C_w) * ((s / R₀) ^ α * M₀) :=
+              mul_le_mul_of_nonneg_right (le_max_left _ _)
+                (mul_nonneg (Real.rpow_nonneg (by positivity) _) hM₀_nn)
+          _ = max 1 ((C₀ + 1) * C_w) * (s / R₀) ^ α * M₀ := by ring
+      have hterm2 : ((C₀ + 1) * C_w * F_loc / lam * R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α)) *
+            s ^ α ≤
+          max 1 ((C₀ + 1) * C_w) * (s / R₀) ^ α *
+            (R₀ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam) := by
+        calc ((C₀ + 1) * C_w * F_loc / lam * R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α)) * s ^ α
+            = ((C₀ + 1) * C_w) * ((s / R₀) ^ α *
+                (R₀ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam)) := by
+              rw [mul_assoc _ (R₀ ^ _) (s ^ _), hsR₀_pow]; ring
+          _ ≤ max 1 ((C₀ + 1) * C_w) * ((s / R₀) ^ α *
+                (R₀ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam)) :=
+              mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
+          _ = max 1 ((C₀ + 1) * C_w) * (s / R₀) ^ α *
+                (R₀ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam) := by ring
+      linarith
+    calc φ s ≤ C_iter * ((s / R₀) ^ α * φ R₀ +
+          ((C₀ + 1) * C_w * F_loc / lam * R₀ ^ (2 - (Fintype.card ι : ℝ) / r - α)) * s ^ α) :=
+          hφ_s
+      _ ≤ C_iter * (max 1 ((C₀ + 1) * C_w) * (s / R₀) ^ α *
+            (M₀ + R₀ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam)) :=
+          mul_le_mul_of_nonneg_left h1 hC_iter.le
+      _ = C_iter * max 1 ((C₀ + 1) * C_w) * (s / R₀) ^ α *
+            (M₀ + R₀ ^ (2 - (Fintype.card ι : ℝ) / r) * F_loc / lam) := by ring
+  exact (hφ_ae s hsR₀).mono fun x hx ↦ hx.trans hφ_s_le
+
+
 /-! ### 1. Stampacchia--De Giorgi--Nash--Moser global boundary continuity and Hölder regularity -/
 
 section MainTheorem
@@ -114,37 +403,41 @@ theorem exists_holderWith_and_dirichletSupNorm_le_of_hasExteriorMeasureDensity
     sub_pos.mpr ((div_lt_iff₀ hr0).mpr (by linarith))
   refine (exists_poincare_coercive_constant (mu := mu) hOmega hlam).elim fun c₀ hpoin_all ↦ ?_
   have hc₀ := hpoin_all.1
-  refine (exists_ae_abs_value_le_mul_div_mul_rpow (mu := mu) hr hrn).elim fun C_st hst_all ↦ ?_
-  have hC_st := hst_all.1
-  refine (exists_holderOnWith_preciseRepresentative_of_memLp (mu := mu) (lam := lam) (Lam := Lam)
-    hr hrn).elim fun α₁ hα₁_all ↦ hα₁_all.elim fun C_int hCi_all ↦ ?_
-  have hα₁_pos := hCi_all.1
-  have hα₁_le1 := hCi_all.2.1
-  have hC_int := hCi_all.2.2.1
-  refine (exists_ae_abs_value_le_mul_div_rpow_add_of_hasExteriorMeasureDensityAt (mu := mu)
-    (lam := lam) (Lam := Lam) hθ₀ hr hrn).elim fun β hβ_all ↦ hβ_all.elim fun C_bd hbd_all ↦ ?_
-  have hβ_pos := hbd_all.1
-  have hC_bd := hbd_all.2.2.1
-  have hα_ex : ∃ α : ℝ≥0, 0 < α ∧ α ≤ 1 ∧ (α : ℝ) ≤ (α₁ : ℝ) ∧ (α : ℝ) ≤ β ∧
-      (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r := by
-    let α_gap : ℝ≥0 := Real.toNNReal (min 1 (2 - (Fintype.card ι : ℝ) / r))
-    have hα_gap_coe : (α_gap : ℝ) = min 1 (2 - (Fintype.card ι : ℝ) / r) :=
+  obtain ⟨C_st, hC_st, hst⟩ := exists_ae_abs_value_le_mul_div_mul_rpow_drift (mu := mu) hr hrn
+  refine (exists_holderOnWith_preciseRepresentative_of_memLp
+    (mu := mu) (lam := lam) (Lam := Lam)).elim fun α₁ hα₁_all ↦ ?_
+  have hα₁_pos := hα₁_all.1
+  refine (exists_ae_abs_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff
+    (mu := mu) (lam := lam) (Lam := Lam) hθ₀).elim fun α₂ hα₂_all ↦ ?_
+  have hα₂_pos := hα₂_all.1
+  have hα_ex : ∃ α : ℝ≥0, 0 < α ∧ α ≤ 1 ∧ (α : ℝ) < α₁ ∧ (α : ℝ) < α₂ ∧
+      (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r := by
+    let α_bnd : ℝ≥0 := Real.toNNReal
+      (min 1 (min (α₁ / 2) (min (α₂ / 2) ((2 - (Fintype.card ι : ℝ) / r) / 2))))
+    have hα_bnd_coe : (α_bnd : ℝ) =
+        min 1 (min (α₁ / 2) (min (α₂ / 2) ((2 - (Fintype.card ι : ℝ) / r) / 2))) :=
       Real.coe_toNNReal _ (by positivity)
-    let β_nn : ℝ≥0 := Real.toNNReal β
-    have hβ_nn_coe : (β_nn : ℝ) = β := Real.coe_toNNReal β hβ_pos.le
-    refine ⟨min α₁ (min β_nn α_gap),
-      lt_min hα₁_pos (lt_min (NNReal.coe_pos.mp (hβ_nn_coe ▸ hβ_pos))
-        (NNReal.coe_pos.mp (hα_gap_coe ▸ lt_min one_pos hgap_pos))),
-      (min_le_left _ _).trans hα₁_le1, NNReal.coe_le_coe.2 (min_le_left _ _),
-      hβ_nn_coe ▸ NNReal.coe_le_coe.2 ((min_le_right _ _).trans (min_le_left _ _)),
-      (NNReal.coe_le_coe.2 ((min_le_right _ _).trans (min_le_right _ _))).trans
-        (hα_gap_coe ▸ min_le_right _ _)⟩
+    refine ⟨α_bnd,
+      NNReal.coe_pos.mp (hα_bnd_coe ▸ lt_min one_pos
+        (lt_min (half_pos hα₁_pos) (lt_min (half_pos hα₂_pos) (half_pos hgap_pos)))),
+      NNReal.coe_le_coe.mp (by rw [hα_bnd_coe]; exact min_le_left _ _),
+      hα_bnd_coe ▸ (min_le_right _ _).trans_lt ((min_le_left _ _).trans_lt (half_lt_self hα₁_pos)),
+      hα_bnd_coe ▸ (min_le_right _ _).trans_lt ((min_le_right _ _).trans_lt
+        ((min_le_left _ _).trans_lt (half_lt_self hα₂_pos))),
+      hα_bnd_coe ▸ (min_le_right _ _).trans_lt ((min_le_right _ _).trans_lt
+        ((min_le_right _ _).trans_lt (half_lt_self hgap_pos)))⟩
   refine hα_ex.elim fun α hα_all ↦ ?_
   have hα0 := hα_all.1
   have hα1 := hα_all.2.1
-  have hα_le_α₁ := hα_all.2.2.1
-  have hα_le_β := hα_all.2.2.2.1
-  have hα_le_gap := hα_all.2.2.2.2
+  have hα_lt_α₁ := hα_all.2.2.1
+  have hα_lt_α₂ := hα_all.2.2.2.1
+  have hα_lt_gap := hα_all.2.2.2.2
+  have hα_le_gap : (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r := hα_lt_gap.le
+  refine (hα₁_all.2.2 hr hrn hα0 hα_lt_α₁ hα_le_gap).elim fun C_int hCi_all ↦ ?_
+  have hC_int := hCi_all.1
+  refine (hα₂_all.2 hr hrn (NNReal.coe_pos.2 hα0) hα_lt_α₂ hα_lt_gap).elim
+    fun C_bd hbd_all ↦ ?_
+  have hC_bd := hbd_all.1
   refine (show ∃ K_st : ℝ, 0 ≤ K_st ∧
       K_st = C_st / lam * mu.real (Omega : Set _) ^ (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹) from
     ⟨_, by positivity, rfl⟩).elim fun K_st hK_st_all ↦ ?_
@@ -167,7 +460,7 @@ theorem exists_holderWith_and_dirichletSupNorm_le_of_hasExteriorMeasureDensity
   have hC₁_nn := hC₁_all.1
   have hC₁_eq := hC₁_all.2
   refine (show ∃ C₂ : ℝ, 0 ≤ C₂ ∧
-      C₂ = C_int * (4 : ℝ) ^ (α₁ : ℝ) *
+      C₂ = C_int * (4 : ℝ) ^ (α : ℝ) *
         max ((4 : ℝ) ^ ((Fintype.card ι : ℝ) / 2) * √(mu.real (ball (0 : EuclideanSpace ℝ ι) 1)))
           ((max 1 (Metric.diam (Omega : Set (EuclideanSpace ℝ ι)))) ^
             (2 - (Fintype.card ι : ℝ) / r - (α : ℝ)) * K_g / lam) from
@@ -185,7 +478,10 @@ theorem exists_holderWith_and_dirichletSupNorm_le_of_hasExteriorMeasureDensity
   set F : ℝ := (eLpNorm f r (mu.restrict Omega)).toReal
   have hF_nn : 0 ≤ F := ENNReal.toReal_nonneg
   have hu_ae : ∀ᵐ x ∂mu.restrict Omega, |W1p.value (u : W1p mu Omega 2) x| ≤ K_st * F :=
-    (hst_all.2 hOmega hell ha hc hc_bound hc_nonneg hf hsol).mono fun x hx ↦
+    (hst (b := 0) (beta := 0) hOmega hell ha aestronglyMeasurable_const hc
+      (fun _ _ ↦ by simp) hc_bound hc_nonneg
+      (fun _ _ ↦ by simp only [mul_zero, zero_mul]; exact mul_nonneg hlam.le (norm_nonneg _))
+      hf hsol).mono fun x hx ↦
       hx.trans_eq (by rw [hK_st_eq]; ring)
   have hu_norm : ‖(u : W1p mu Omega 2)‖ ≤ K_W12 * F := by
     rw [hK_W12_eq]
@@ -201,8 +497,8 @@ theorem exists_holderWith_and_dirichletSupNorm_le_of_hasExteriorMeasureDensity
     (Omega : Set (EuclideanSpace ℝ ι)).indicator
       (TauCeti.MeasureTheory.preciseRepresentative mu (W1p.value (u : W1p mu Omega 2)))
   have hint_all := interior_continuity_and_ball_oscillation hb hlam hr hrn
-    hα0 hα_le_α₁ hα_le_gap hC_int hK_g_nn hF_nn hC₂_eq hell ha hg_mem
-    hg_eLp hu_prin hu_ae (fun hB haB hgB hwB hρ hK ↦ hCi_all.2.2.2 hB haB hgB hwB hρ hK)
+    hα0 le_rfl hα_le_gap hC_int hK_g_nn hF_nn hC₂_eq hell ha hg_mem
+    hg_eLp hu_prin hu_ae (fun hB haB hgB hwB hρ hK ↦ hCi_all.2 hB haB hgB hwB hρ hK)
   have huc_cont := hint_all.1
   have huc_M₀ := hint_all.2.1
   have huc_int := hint_all.2.2
@@ -210,9 +506,10 @@ theorem exists_holderWith_and_dirichletSupNorm_le_of_hasExteriorMeasureDensity
     filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet,
       W1p.ae_eq_preciseRepresentative (u : W1p mu Omega 2)] with x hxΩ hpr
     simp [uc, indicator_of_mem hxΩ, hpr]
-  have huc_bdry := boundary_decay_of_hasExteriorMeasureDensity hdens hlam hα0 hα1 hα_le_β hC_bd
+  have huc_bdry := boundary_decay_of_hasExteriorMeasureDensity hdens hlam hα0 hα1 le_rfl hC_bd
     hK_st_nn hK_g_nn hF_nn hC₁_eq hg_mem hg_eLp hu_ae huc_cont hae_uc huc_M₀
-    (fun hda hgl hs hsR₀ hM₀ hul ↦ hbd_all.2.2.2 hell ha hda hgl hu_prin hs hsR₀ hM₀ hul)
+    (fun hda hgl hs hsR₀ _ hul ↦ hbd_all.2 hell ha hgl u.property hu_prin hs
+      (hsR₀.trans (half_le_self hR₀.le)) hul (fun _ ↦ hda.measureReal_ball_le))
   have huc_out : ∀ x ∉ (Omega : Set (EuclideanSpace ℝ ι)), uc x = 0 :=
     fun x hx ↦ indicator_of_notMem hx _
   have huc_sup : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), |uc x| ≤ C₁ * F := fun x hx ↦
@@ -561,8 +858,11 @@ theorem exists_diff_dirichletSupNorm_le_of_hasExteriorMeasureDensity
   have hsub_sol : ∀ v : W1p0 mu Omega 2,
       energyFormH1 a 0 c ((u₁ - u₂ : W1p0 mu Omega 2) : W1p mu Omega 2) (v : W1p mu Omega 2) =
         ∫ x in Omega, (f₁ - f₂) x * W1p.value (v : W1p mu Omega 2) x ∂mu := fun v ↦ by
-    have h1 := integrable_mul_value_of_memLp hOmega hr hrn hf₁ v
-    have h2 := integrable_mul_value_of_memLp hOmega hr hrn hf₂ v
+    have hrn' : (finrank ℝ (EuclideanSpace ℝ ι) : ℝ) * (2 - r) < 2 * r := by
+      rw [finrank_euclideanSpace]
+      exact card_mul_two_sub_lt_two_mul hr hrn
+    have h1 := W1p0.integrable_mul_value_of_memLp hOmega hr hrn' hf₁ v
+    have h2 := W1p0.integrable_mul_value_of_memLp hOmega hr hrn' hf₂ v
     have hsub := energyFormH1_sub_left (a := a) (b := 0) (c := c) hcoeffc
       (u₁ : W1p mu Omega 2) (v : W1p mu Omega 2) (u₂ : W1p mu Omega 2)
     rw [Submodule.coe_sub, hsub, hsol₁ v, hsol₂ v, ← integral_sub h1 h2]

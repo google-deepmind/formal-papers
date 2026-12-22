@@ -12,6 +12,7 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.UniformSpace.HeineCantor
 public import TauCeti.Analysis.Normed.Operator.Exponential
 public import TauCeti.Analysis.ODE.LyapunovPerron.Basic
+public import TauCeti.Analysis.ODE.LyapunovPerron.Linear
 
 import PaperLib.Dynamics.CenterManifoldReduction.Attraction
 import PaperLib.Dynamics.CenterManifoldReduction.SpectralSplitting
@@ -24,7 +25,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.ODE.ExponentialDichotomy.Hyperbolic
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Weighted Half-Line Green Kernels and Fast Spectral Decay Bounds
@@ -45,9 +46,11 @@ bounds, and uniform fast exponential decay over compact slow base sets.
   `Dynamics.hasFDerivAt_compWeighted`, `Dynamics.contDiff_compWeighted`: weighted superposition
   $u \mapsto (t \mapsto e^{-\delta t} g(e^{\eta t} u(t)))$ for compactly supported $g$ and its
   $C^k$ smoothness when $(k + 1)\eta < \delta$.
-* `Dynamics.shiftLinearGen`, `Dynamics.halfHomCLM`, `Dynamics.halfGreenCLM`: shifted linear
-  generator $A_0 - \eta I$ and the associated bounded half-line homogeneous and Lyapunov--Perron
-  Green continuous linear maps with scale-shift intertwining identities.
+* `Dynamics.shiftLinearGen`, `Dynamics.halfHomCLM`, `Dynamics.norm_exp_shiftLinearGen_proj_le`,
+  `Dynamics.norm_exp_shiftLinearGen_sub_proj_le`,
+  `Dynamics.decayShiftCLM_lyapunovPerronIntegralCLM`: shifted linear generator $A_0 - \eta I$,
+  bounded half-line homogeneous operator, shifted exponential dichotomy bounds, and scale-shift
+  intertwining for `ContinuousLinearMap.lyapunovPerronIntegralCLM`.
 * `Dynamics.eq_zero_of_intertwining_spectral`, `Dynamics.norm_le_mul_exp_on_subspace`,
   `Dynamics.exists_uniform_fast_decay_pair`: spectral Sylvester-intertwining vanishing, subspace
   exponential Grönwall bound, and uniform fast exponential contraction over compact $K_s$.
@@ -565,146 +568,64 @@ lemma decayShiftCLM_halfHomCLM {Z : Type*} [NormedAddCommGroup Z] [NormedSpace �
     congr 2
     ring
 
-/-- Shifted forward half-line Lyapunov--Perron Green operator on `ℝ≥0 →ᵇ Z` for
+/-- Forward exponential decay bound for `Dynamics.shiftLinearGen` on $\mathrm{ran}(P_Z)$ under a
+uniform forward bound on $A_0$. -/
+lemma norm_exp_shiftLinearGen_proj_le {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+    [CompleteSpace Z] {A₀ P_Z : Z →L[ℝ] Z} {K₀ : ℝ≥0}
+    (hsZ : ∀ t : ℝ, 0 ≤ t → ∀ z : Z, ‖NormedSpace.exp (t • A₀) (P_Z z)‖ ≤ K₀ * ‖z‖)
+    {η : ℝ} (hη : 0 < η) (t : ℝ) (ht : 0 ≤ t) (z : Z) :
+    ‖NormedSpace.exp (t • shiftLinearGen A₀ η) (P_Z z)‖ ≤
+      K₀ * Real.exp (-(η.toNNReal : ℝ) * t) * ‖z‖ := by
+  rw [exp_shiftLinearGen_apply, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _),
+    Real.coe_toNNReal η hη.le]
+  calc Real.exp (-η * t) * ‖NormedSpace.exp (t • A₀) (P_Z z)‖
+      ≤ Real.exp (-η * t) * (K₀ * ‖z‖) :=
+        mul_le_mul_of_nonneg_left (hsZ t ht z) (Real.exp_nonneg _)
+    _ = K₀ * Real.exp (-η * t) * ‖z‖ := by ring
+
+/-- Backward exponential decay bound for `Dynamics.shiftLinearGen` on $\mathrm{ran}(I - P_Z)$ when
 $0 < \eta \le \alpha_0 / 2$. -/
-noncomputable def halfGreenCLM {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [CompleteSpace Z] (A₀ P_Z : Z →L[ℝ] Z) {K₀ α₀ : ℝ≥0}
-    (hsZ : ∀ t : ℝ, 0 ≤ t → ∀ z : Z, ‖NormedSpace.exp (t • A₀) (P_Z z)‖ ≤ K₀ * ‖z‖)
+lemma norm_exp_shiftLinearGen_sub_proj_le {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+    [CompleteSpace Z] {A₀ P_Z : Z →L[ℝ] Z} {K₀ α₀ : ℝ≥0}
     (huZ : ∀ t : ℝ, t ≤ 0 → ∀ z : Z,
       ‖NormedSpace.exp (t • A₀) (z - P_Z z)‖ ≤ K₀ * Real.exp (α₀ * t) * ‖z‖)
-    {η : ℝ} (hη : 0 < η) (hηα : η ≤ (α₀ : ℝ) / 2) :
-    (ℝ≥0 →ᵇ Z) →L[ℝ] (ℝ≥0 →ᵇ Z) :=
-  let hη_pos : (0 : ℝ≥0) < ⟨η, hη.le⟩ := by exact_mod_cast hη
-  have hs' (r : ℝ) (hr : 0 ≤ r) (z : Z) :
-      ‖NormedSpace.exp (r • shiftLinearGen A₀ η) (P_Z z)‖ ≤
-        K₀ * Real.exp (-(⟨η, hη.le⟩ : ℝ≥0) * r) * ‖z‖ := by
-    rw [exp_shiftLinearGen_apply, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
-    calc Real.exp (-η * r) * ‖NormedSpace.exp (r • A₀) (P_Z z)‖
-        ≤ Real.exp (-η * r) * (K₀ * ‖z‖) :=
-          mul_le_mul_of_nonneg_left (hsZ r hr z) (Real.exp_nonneg _)
-      _ = K₀ * Real.exp (-(⟨η, hη.le⟩ : ℝ≥0) * r) * ‖z‖ := by
-          change _ = (K₀ : ℝ) * Real.exp (-η * r) * ‖z‖
-          ring
-  have hu' (r : ℝ) (hr : r ≤ 0) (z : Z) :
-      ‖NormedSpace.exp (r • shiftLinearGen A₀ η) (z - P_Z z)‖ ≤
-        K₀ * Real.exp ((⟨η, hη.le⟩ : ℝ≥0) * r) * ‖z‖ := by
-    rw [exp_shiftLinearGen_apply, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
-    have hexp_le : Real.exp (-η * r) * Real.exp ((α₀ : ℝ) * r) ≤ Real.exp (η * r) := by
-      rw [← Real.exp_add]
-      exact Real.exp_le_exp.mpr (by nlinarith)
-    calc Real.exp (-η * r) * ‖NormedSpace.exp (r • A₀) (z - P_Z z)‖
-        ≤ Real.exp (-η * r) * (K₀ * Real.exp (α₀ * r) * ‖z‖) :=
-          mul_le_mul_of_nonneg_left (huZ r hr z) (Real.exp_nonneg _)
-      _ = K₀ * (Real.exp (-η * r) * Real.exp ((α₀ : ℝ) * r)) * ‖z‖ := by ring
-      _ ≤ K₀ * Real.exp ((⟨η, hη.le⟩ : ℝ≥0) * r) * ‖z‖ :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp_le K₀.coe_nonneg)
-            (norm_nonneg z)
-  have hpt (F : ℝ≥0 →ᵇ Z) (t : ℝ≥0) :
-      ‖ContinuousLinearMap.lyapunovPerronIntegral (shiftLinearGen A₀ η) P_Z
-        (fun s ↦ F s.toNNReal) (t : ℝ)‖ ≤ (2 * (K₀ : ℝ) / η) * ‖F‖ := by
-    refine (ContinuousLinearMap.norm_lyapunovPerronIntegral_le hs' hu' hη_pos
-      (fun s ↦ F.norm_coe_le_norm s.toNNReal) t.coe_nonneg).trans_eq ?_
-    change 2 * (K₀ : ℝ) * ‖F‖ / η = 2 * (K₀ : ℝ) / η * ‖F‖
-    ring
-  let Fmap : (ℝ≥0 →ᵇ Z) →ₗ[ℝ] (ℝ≥0 →ᵇ Z) :=
-    { toFun := fun F ↦ BoundedContinuousFunction.ofNormedAddCommGroup
-        (fun t : ℝ≥0 ↦ ContinuousLinearMap.lyapunovPerronIntegral (shiftLinearGen A₀ η) P_Z
-          (fun s ↦ F s.toNNReal) (t : ℝ))
-        ((ContinuousLinearMap.continuous_lyapunovPerronIntegral hu' hη_pos
-          (show Continuous fun s : ℝ ↦ F s.toNNReal from
-            F.continuous.comp continuous_real_toNNReal)
-          (fun s ↦ F.norm_coe_le_norm s.toNNReal)).comp NNReal.continuous_coe)
-        ((2 * (K₀ : ℝ) / η) * ‖F‖) (hpt F)
-      map_add' := fun F₁ F₂ ↦ BoundedContinuousFunction.ext fun t ↦ by
-        change ContinuousLinearMap.lyapunovPerronIntegral (shiftLinearGen A₀ η) P_Z
-            (fun s ↦ (F₁ + F₂) s.toNNReal) (t : ℝ) =
-          ContinuousLinearMap.lyapunovPerronIntegral (shiftLinearGen A₀ η) P_Z
-            (fun s ↦ F₁ s.toNNReal) (t : ℝ) +
-          ContinuousLinearMap.lyapunovPerronIntegral (shiftLinearGen A₀ η) P_Z
-            (fun s ↦ F₂ s.toNNReal) (t : ℝ)
-        have hg₁ : Continuous fun s : ℝ ↦ F₁ s.toNNReal :=
-          F₁.continuous.comp continuous_real_toNNReal
-        have hg₂ : Continuous fun s : ℝ ↦ (-F₂) s.toNNReal :=
-          (-F₂).continuous.comp continuous_real_toNNReal
-        have hsub := ContinuousLinearMap.lyapunovPerronIntegral_sub
-          (A := shiftLinearGen A₀ η) (P := P_Z) hu' hη_pos
-          hg₁ (fun s ↦ F₁.norm_coe_le_norm s.toNNReal)
-          hg₂ (fun s ↦ (-F₂).norm_coe_le_norm s.toNNReal) (t : ℝ)
-        have hneg : (fun s : ℝ ↦ (-F₂) s.toNNReal) = (-1 : ℝ) • (fun s : ℝ ↦ F₂ s.toNNReal) :=
-          funext fun s ↦ by simp
-        have heq_fn : (fun s : ℝ ↦ (F₁ + F₂) s.toNNReal) =
-            (fun s : ℝ ↦ F₁ s.toNNReal) - (fun s : ℝ ↦ (-F₂) s.toNNReal) :=
-          funext fun s ↦ by simp [sub_neg_eq_add]
-        rw [heq_fn, ← hsub, hneg, ContinuousLinearMap.lyapunovPerronIntegral_smul]
-        simp [sub_eq_add_neg]
-      map_smul' := fun c F ↦ BoundedContinuousFunction.ext fun t ↦
-        ContinuousLinearMap.lyapunovPerronIntegral_smul c (fun s ↦ F s.toNNReal) (t : ℝ) }
-  Fmap.mkContinuous (2 * (K₀ : ℝ) / η) fun F ↦
-    (BoundedContinuousFunction.norm_le (mul_nonneg (div_nonneg (by positivity) hη.le)
-      (norm_nonneg F))).mpr (hpt F)
+    {η : ℝ} (hη : 0 < η) (hηα : η ≤ (α₀ : ℝ) / 2) (t : ℝ) (ht : t ≤ 0) (z : Z) :
+    ‖NormedSpace.exp (t • shiftLinearGen A₀ η) (z - P_Z z)‖ ≤
+      K₀ * Real.exp ((η.toNNReal : ℝ) * t) * ‖z‖ := by
+  rw [exp_shiftLinearGen_apply, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _),
+    Real.coe_toNNReal η hη.le]
+  have hexp_le : Real.exp (-η * t) * Real.exp ((α₀ : ℝ) * t) ≤ Real.exp (η * t) := by
+    rw [← Real.exp_add]
+    exact Real.exp_le_exp.mpr (by nlinarith)
+  calc Real.exp (-η * t) * ‖NormedSpace.exp (t • A₀) (z - P_Z z)‖
+      ≤ Real.exp (-η * t) * (K₀ * Real.exp (α₀ * t) * ‖z‖) :=
+        mul_le_mul_of_nonneg_left (huZ t ht z) (Real.exp_nonneg _)
+    _ = K₀ * (Real.exp (-η * t) * Real.exp ((α₀ : ℝ) * t)) * ‖z‖ := by ring
+    _ ≤ K₀ * Real.exp (η * t) * ‖z‖ :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp_le K₀.coe_nonneg)
+          (norm_nonneg z)
 
-/-- Pointwise evaluation of `Dynamics.halfGreenCLM`. -/
-@[simp]
-lemma halfGreenCLM_apply {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [CompleteSpace Z] (A₀ P_Z : Z →L[ℝ] Z) {K₀ α₀ : ℝ≥0}
-    (hsZ : ∀ t : ℝ, 0 ≤ t → ∀ z : Z, ‖NormedSpace.exp (t • A₀) (P_Z z)‖ ≤ K₀ * ‖z‖)
-    (huZ : ∀ t : ℝ, t ≤ 0 → ∀ z : Z,
-      ‖NormedSpace.exp (t • A₀) (z - P_Z z)‖ ≤ K₀ * Real.exp (α₀ * t) * ‖z‖)
-    {η : ℝ} (hη : 0 < η) (hηα : η ≤ (α₀ : ℝ) / 2) (F : ℝ≥0 →ᵇ Z) (t : ℝ≥0) :
-    halfGreenCLM A₀ P_Z hsZ huZ hη hηα F t =
-      ContinuousLinearMap.lyapunovPerronIntegral (shiftLinearGen A₀ η) P_Z
-        (fun s ↦ F s.toNNReal) (t : ℝ) := rfl
-
-/-- Operator norm bound $\|\mathrm{halfGreenCLM}\| \le 2 K_0 / \eta$. -/
-lemma norm_halfGreenCLM_le {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [CompleteSpace Z] (A₀ P_Z : Z →L[ℝ] Z) {K₀ α₀ : ℝ≥0}
-    (hsZ : ∀ t : ℝ, 0 ≤ t → ∀ z : Z, ‖NormedSpace.exp (t • A₀) (P_Z z)‖ ≤ K₀ * ‖z‖)
-    (huZ : ∀ t : ℝ, t ≤ 0 → ∀ z : Z,
-      ‖NormedSpace.exp (t • A₀) (z - P_Z z)‖ ≤ K₀ * Real.exp (α₀ * t) * ‖z‖)
-    {η : ℝ} (hη : 0 < η) (hηα : η ≤ (α₀ : ℝ) / 2) :
-    ‖halfGreenCLM A₀ P_Z hsZ huZ hη hηα‖ ≤ 2 * (K₀ : ℝ) / η := by
-  have hη_pos : (0 : ℝ≥0) < ⟨η, hη.le⟩ := by exact_mod_cast hη
-  refine ContinuousLinearMap.opNorm_le_bound _ (div_nonneg (by positivity) hη.le) fun F ↦ ?_
-  refine (BoundedContinuousFunction.norm_le
-    (mul_nonneg (div_nonneg (by positivity) hη.le) (norm_nonneg F))).mpr fun t ↦ ?_
-  rw [halfGreenCLM_apply]
-  refine (ContinuousLinearMap.norm_lyapunovPerronIntegral_le
-    (fun r hr z ↦ by
-      rw [exp_shiftLinearGen_apply, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
-      calc Real.exp (-η * r) * ‖NormedSpace.exp (r • A₀) (P_Z z)‖
-          ≤ Real.exp (-η * r) * (K₀ * ‖z‖) :=
-            mul_le_mul_of_nonneg_left (hsZ r hr z) (Real.exp_nonneg _)
-        _ = K₀ * Real.exp (-(⟨η, hη.le⟩ : ℝ≥0) * r) * ‖z‖ := by
-            change _ = (K₀ : ℝ) * Real.exp (-η * r) * ‖z‖
-            ring)
-    (fun r hr z ↦ by
-      rw [exp_shiftLinearGen_apply, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _)]
-      have hexp_le : Real.exp (-η * r) * Real.exp ((α₀ : ℝ) * r) ≤ Real.exp (η * r) := by
-        rw [← Real.exp_add]
-        exact Real.exp_le_exp.mpr (by nlinarith)
-      calc Real.exp (-η * r) * ‖NormedSpace.exp (r • A₀) (z - P_Z z)‖
-          ≤ Real.exp (-η * r) * (K₀ * Real.exp (α₀ * r) * ‖z‖) :=
-            mul_le_mul_of_nonneg_left (huZ r hr z) (Real.exp_nonneg _)
-        _ = K₀ * (Real.exp (-η * r) * Real.exp ((α₀ : ℝ) * r)) * ‖z‖ := by ring
-        _ ≤ K₀ * Real.exp ((⟨η, hη.le⟩ : ℝ≥0) * r) * ‖z‖ :=
-            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp_le K₀.coe_nonneg)
-              (norm_nonneg z))
-    hη_pos (fun s ↦ F.norm_coe_le_norm s.toNNReal) t.coe_nonneg).trans_eq ?_
-  change 2 * (K₀ : ℝ) * ‖F‖ / η = 2 * (K₀ : ℝ) / η * ‖F‖
-  ring
-
-/-- Scale-shift intertwining identity for `Dynamics.halfGreenCLM`. -/
-lemma decayShiftCLM_halfGreenCLM {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [CompleteSpace Z] (A₀ P_Z : Z →L[ℝ] Z) {K₀ α₀ : ℝ≥0}
-    (hsZ : ∀ t : ℝ, 0 ≤ t → ∀ z : Z, ‖NormedSpace.exp (t • A₀) (P_Z z)‖ ≤ K₀ * ‖z‖)
-    (huZ : ∀ t : ℝ, t ≤ 0 → ∀ z : Z,
-      ‖NormedSpace.exp (t • A₀) (z - P_Z z)‖ ≤ K₀ * Real.exp (α₀ * t) * ‖z‖)
-    {η₁ η₂ : ℝ} (hη₁ : 0 < η₁) (hη₁₂ : η₁ ≤ η₂) (hη₂α : η₂ ≤ (α₀ : ℝ) / 2) (F : ℝ≥0 →ᵇ Z) :
-    decayShiftCLM (sub_nonneg.mpr hη₁₂) (halfGreenCLM A₀ P_Z hsZ huZ hη₁ (hη₁₂.trans hη₂α) F) =
-      halfGreenCLM A₀ P_Z hsZ huZ (hη₁.trans_le hη₁₂) hη₂α
+/-- Scale-shift intertwining identity for `ContinuousLinearMap.lyapunovPerronIntegralCLM` with
+`Dynamics.shiftLinearGen`. -/
+lemma decayShiftCLM_lyapunovPerronIntegralCLM {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+    [CompleteSpace Z] (A₀ P_Z : Z →L[ℝ] Z) {K₁ K₂ α₁ α₂ : ℝ≥0} {η₁ η₂ : ℝ} (hη₁₂ : η₁ ≤ η₂)
+    (hs₁ : ∀ t : ℝ, 0 ≤ t → ∀ z : Z,
+      ‖NormedSpace.exp (t • shiftLinearGen A₀ η₁) (P_Z z)‖ ≤ K₁ * Real.exp (-α₁ * t) * ‖z‖)
+    (hu₁ : ∀ t : ℝ, t ≤ 0 → ∀ z : Z,
+      ‖NormedSpace.exp (t • shiftLinearGen A₀ η₁) (z - P_Z z)‖ ≤ K₁ * Real.exp (α₁ * t) * ‖z‖)
+    (hα₁ : 0 < α₁)
+    (hs₂ : ∀ t : ℝ, 0 ≤ t → ∀ z : Z,
+      ‖NormedSpace.exp (t • shiftLinearGen A₀ η₂) (P_Z z)‖ ≤ K₂ * Real.exp (-α₂ * t) * ‖z‖)
+    (hu₂ : ∀ t : ℝ, t ≤ 0 → ∀ z : Z,
+      ‖NormedSpace.exp (t • shiftLinearGen A₀ η₂) (z - P_Z z)‖ ≤ K₂ * Real.exp (α₂ * t) * ‖z‖)
+    (hα₂ : 0 < α₂) (F : ℝ≥0 →ᵇ Z) :
+    decayShiftCLM (sub_nonneg.mpr hη₁₂)
+        (ContinuousLinearMap.lyapunovPerronIntegralCLM (shiftLinearGen A₀ η₁) P_Z hs₁ hu₁ hα₁ F) =
+      ContinuousLinearMap.lyapunovPerronIntegralCLM (shiftLinearGen A₀ η₂) P_Z hs₂ hu₂ hα₂
         (decayShiftCLM (sub_nonneg.mpr hη₁₂) F) :=
   BoundedContinuousFunction.ext fun t ↦ by
-    rw [decayShiftCLM_apply, halfGreenCLM_apply, halfGreenCLM_apply,
+    rw [decayShiftCLM_apply, ContinuousLinearMap.lyapunovPerronIntegralCLM_apply,
+      ContinuousLinearMap.lyapunovPerronIntegralCLM_apply,
       ContinuousLinearMap.lyapunovPerronIntegral_def,
       ContinuousLinearMap.lyapunovPerronIntegral_def, smul_sub,
       ← intervalIntegral.integral_smul, ← MeasureTheory.integral_smul]
@@ -905,7 +826,7 @@ private lemma exists_exp_decay_on_invariant_subspace (L : Ef →L[ℝ] Ef) {S : 
     · have hmul : C a * X ^ (n + 1) = (C a * X ^ n) * X := by ring
       rw [hmul, map_mul (aeval B) (C a * X ^ n) X, mul_apply_eq_comp, aeval_X,
         map_mul (aeval LS) (C a * X ^ n) X, mul_apply_eq_comp, aeval_X, ← ih (LS x)]
-      exact congrArg (aeval B (C a * X ^ n)) (hBs x.1 x.2)
+      exact congrArg (aeval B (C a * X ^ n)) (hBs x.val x.property)
   let q : ℝ[X] := LS.charpoly * (X + 1)
   have hq : aeval B q = 0 := by
     ext v
@@ -1061,7 +982,8 @@ theorem norm_le_mul_exp_on_subspace {Ah : Ef →L[ℝ] Ef} {S : Submodule ℝ Ef
           mul_le_mul_of_nonneg_left hwr (Real.exp_pos (α * r)).le
       _ = Kh * ‖w 0‖ + (Kh * M) * ∫ s in (0 : ℝ)..r, φ s := by
           linear_combination (Kh * ‖w 0‖ + (Kh * M) * ∫ s in (0 : ℝ)..r, φ s) * hcancel
-  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont (mul_nonneg hKh hM) hgron_hyp t ht
+  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc
+    (mul_nonneg hKh hM) (ae_restrict_of_forall_mem measurableSet_Icc hgron_hyp) ht (hgron_hyp t ht)
   rw [sub_zero] at hgron
   have hcancel : Real.exp (-α * t) * Real.exp (α * t) = 1 := by
     rw [← Real.exp_add]

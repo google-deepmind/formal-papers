@@ -2,8 +2,9 @@ module
 
 public import PaperLib.RingTheory.WittVector.GaloisRing.Basic
 
-import PaperLib.RingTheory.WittVector.StrictRing
 import Mathlib.FieldTheory.Finite.Trace
+import TauCeti.RingTheory.AdicCompletion.Nilpotent
+import TauCeti.RingTheory.WittVector.AdicLift
 
 /-!
 # Galois Rings: Generalized Frobenius Trace and Categoricity
@@ -31,6 +32,12 @@ truncation compatibility, and surjectivity, and establishes the axiomatic charac
   `PaperLib.IsGaloisRing.nonempty_residueField_ringEquiv`,
   `PaperLib.IsGaloisRing.nonempty_ringEquiv_galoisRing`: boundary identifications and categoricity
   of Galois rings up to ring isomorphism.
+
+## References
+
+* Deng-Ming Xu, Chen Meng, Gang Wang, Fang-Wei Fu, *The Jacobi sums over Galois rings of
+  arbitrary characters and their applications in constructing asymptotically optimal codebooks*,
+  arXiv:2105.14177 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,7 +254,7 @@ theorem galoisTrace_surjective [Field k] [Fintype k] [CharP k p] :
       apply primeWittHom_injective p 1 k
       ext i
       rw [Fin.eq_zero i, map_one (primeWittHom p 1 k), ← constantCoeff_apply,
-        ← constantCoeff_apply, primeWittHom_galoisTrace_finrankZMod, map_sum]
+        ← constantCoeff_apply, primeWittHom_galoisTrace_finrankZMod, map_sum, map_one]
       simp_rw [constantCoeff_apply]
       have hterm : ∀ j ∈ Finset.range (finrankZMod p k),
           ((frobeniusEquiv (p := p) (n := 1) (R := k) ^ j) (truncate hm1 x)).coeff 0 =
@@ -256,7 +263,7 @@ theorem galoisTrace_surjective [Field k] [Fintype k] [CharP k p] :
         change x.coeff 0 ^ p ^ j = a ^ p ^ j
         dsimp only [x]
         rw [coeff_teichmuller_zero]
-      exact (Finset.sum_congr rfl hterm).trans (hsum_a.trans (map_one (constantCoeff p 1 k)).symm)
+      exact (Finset.sum_congr rfl hterm).trans hsum_a
     have ht_unit : IsUnit t := by
       rw [← ZMod.natCast_zmod_val t, ZMod.isUnit_natCast_iff_not_dvd_pow hp.out (Nat.succ_pos m)]
       intro hdvd
@@ -309,7 +316,8 @@ theorem isGaloisRing_def (R : Type*) [CommRing R] (p n s : ℕ) :
     IsGaloisRing R p n s ↔
       Fact p.Prime ∧ 1 ≤ n ∧ 1 ≤ s ∧ Finite R ∧ CharP R (p ^ n) ∧ Nat.card R = p ^ (n * s) ∧
         ∃ (hloc : IsLocalRing R), @IsLocalRing.maximalIdeal R _ hloc = Ideal.span {(p : R)} :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.7, h.6, h.8⟩,
+  ⟨fun h ↦ ⟨h.prime_p, h.one_le_n, h.one_le_s, h.finite, h.charP, h.natCard_eq, h.isLocalRing,
+      h.maximalIdeal_eq_span_p⟩,
    fun ⟨h1, h2, h3, h4, h5, h7, h6, h8⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
 
 /-- Characterization of `PaperLib.IsGaloisRing R p n s`. -/
@@ -359,13 +367,13 @@ theorem natCard_eq (p n s : ℕ) [Fact p.Prime] [NeZero s] :
 /-- Canonical ring isomorphism `PaperLib.GaloisRing p n 1 ≃+* ZMod (p ^ n)`. -/
 @[expose] noncomputable def ringEquivZMod (p n : ℕ) [Fact p.Prime] :
     GaloisRing p n 1 ≃+* ZMod (p ^ n) :=
-  (_root_.TruncatedWittVector.mapEquiv (GaloisField.equivZmodP p).toRingEquiv).trans
+  (_root_.TruncatedWittVector.mapEquiv n (GaloisField.equivZmodP p).toRingEquiv).trans
     (_root_.TruncatedWittVector.zmodEquivTrunc p n).symm
 
 /-- Canonical ring isomorphism `PaperLib.GaloisRing p 1 s ≃+* GaloisField p s`. -/
 @[expose] noncomputable def ringEquivGaloisField (p s : ℕ) [Fact p.Prime] :
     GaloisRing p 1 s ≃+* GaloisField p s :=
-  _root_.TruncatedWittVector.lengthOneRingEquiv
+  _root_.TruncatedWittVector.oneEquiv p (GaloisField p s)
 
 /-- The canonical Galois ring `PaperLib.GaloisRing p n s` (`n ≠ 0`, `s ≠ 0`) satisfies
 `PaperLib.IsGaloisRing`. -/
@@ -377,7 +385,7 @@ theorem natCard_eq (p n s : ℕ) [Fact p.Prime] [NeZero s] :
   finite := by
     let _ : Fintype (GaloisField p s) := Fintype.ofFinite _
     exact Finite.of_fintype _
-  charP := _root_.TruncatedWittVector.charP_pow p n (GaloisField p s)
+  charP := _root_.TruncatedWittVector.charP p (GaloisField p s) n
   isLocalRing := inferInstance
   natCard_eq := natCard_eq p n s
   maximalIdeal_eq_span_p := TruncatedWittVector.maximalIdeal_eq_span_p
@@ -498,7 +506,8 @@ private theorem natCard_ideal_pow_p {R : Type*} [CommRing R] {p n s : ℕ}
         (QuotientAddGroup.quotientAddEquivOfEq hq_ker.symm).trans
           (QuotientAddGroup.quotientKerEquivOfSurjective qHom hq_surj)
       have hsub_equiv : I₁_sub ≃ I₁ :=
-        ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun y ↦ ⟨⟨y.1, hI₁_le y.2⟩, y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+        ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun y ↦ ⟨⟨y.val, hI₁_le y.property⟩, y.property⟩, fun _
+            ↦ rfl, fun _ ↦ rfl⟩
       have hcard_mul := AddSubgroup.card_mul_index I₁_sub
       change Nat.card I₁_sub * Nat.card (I₀ ⧸ I₁_sub) = Nat.card I₀ at hcard_mul
       rw [Nat.card_congr hsub_equiv, ← Nat.card_congr hquot_equiv.toEquiv] at hcard_mul
@@ -568,13 +577,15 @@ theorem nonempty_ringEquiv_galoisRing {R : Type*} [CommRing R] {p n s : ℕ}
       map_eq_zero_iff _ eRes.injective, IsLocalRing.residue_eq_zero_iff]
   let qEquiv : R ⧸ Ideal.span {(p : R)} ≃+* GaloisField p s :=
     (Ideal.quotEquivOfEq hq_ker.symm).trans (RingHom.quotientKerEquivOfSurjective hq_surj)
-  have hp_nil : IsNilpotent (p : R) :=
-    ⟨n, by rw [← Nat.cast_pow, CharP.cast_eq_zero R (p ^ n)]⟩
+  have _ : IsAdicComplete (Ideal.span {(p : R)}) R :=
+    TauCeti.isAdicComplete_of_pow_smul_eq_bot (k := n) (by
+      rw [Ideal.span_singleton_pow, ← Nat.cast_pow, CharP.cast_eq_zero R (p ^ n)]
+      simp)
   let Φ : WittVector p (GaloisField p s) →+* R :=
-    WittVector.liftOfIsNilpotent hp_nil qEquiv.symm.toRingHom
+    TauCeti.WittVector.adicLift (Ideal.span {(p : R)}) qEquiv.symm.toRingHom
   have hqΦ : ∀ x : WittVector p (GaloisField p s), q (Φ x) = x.coeff 0 := fun x ↦ by
     change qEquiv (Ideal.Quotient.mk (Ideal.span {(p : R)}) (Φ x)) = x.coeff 0
-    rw [WittVector.mk_liftOfIsNilpotent, RingEquiv.toRingHom_eq_coe,
+    rw [TauCeti.WittVector.mk_adicLift, RingEquiv.toRingHom_eq_coe,
       RingHom.coe_coe, qEquiv.apply_symm_apply]
   have hker_le : RingHom.ker (WittVector.truncate (p := p) (R := GaloisField p s) n) ≤
       RingHom.ker Φ := by
@@ -610,7 +621,7 @@ theorem nonempty_ringEquiv_galoisRing {R : Type*} [CommRing R] {p n s : ℕ}
       rw [← map_zero (WittVector.truncate n)]
       refine _root_.TruncatedWittVector.ext fun i ↦ ?_
       rw [WittVector.coeff_truncate, WittVector.coeff_truncate, WittVector.zero_coeff,
-        ← WittVector.teichmullerCoeff_pow, hall i.1 i.2,
+        ← WittVector.teichmullerCoeff_pow, hall i.val i.isLt,
         zero_pow (pow_ne_zero _ hR.prime_p.out.ne_zero)]
     let m := Nat.find hex
     have hm_lt : m < n := (Nat.find_spec hex).1

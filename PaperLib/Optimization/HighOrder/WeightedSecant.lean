@@ -1,5 +1,4 @@
 module
-
 public import PaperLib.Analysis.Matrix.HermitianInverse
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -56,7 +55,9 @@ optimization methods on `EuclideanSpace ℝ ι`:
 - `Optimization.bilinearTensor`, `Optimization.weightedSecant_hosuUpdate_witness_fin_two`,
   `Optimization.weightedOpNorm_sharp_cond_witness_fin_two`,
   `Optimization.weightedOpNorm_not_posDef_failure_witness_fin_two`.
--/
+## References
+* Coralia Cartis, Sadok Jerad, Karl Welzel, *On Global Rates for Regularization
+  Methods based on Secant Derivative Approximations*, arXiv:2509.07580 (2026) (CC BY 4.0). -/
 
 @[expose] public section
 
@@ -665,10 +666,10 @@ private lemma single_slot_onb_sum {κ : Type*} [Fintype κ]
           simp_rw [parseval_onb_coords b]; simp
 
 private def splitFinAt (r₀ : Fin p) : (Fin p → ι) ≃ (ι × ({r : Fin p // r ≠ r₀} → ι)) where
-  toFun f := (f r₀, fun r ↦ f r.1)
+  toFun f := (f r₀, fun r ↦ f r.val)
   invFun q r := if h : r = r₀ then q.1 else q.2 ⟨r, h⟩
   left_inv f := funext fun r ↦ by by_cases h : r = r₀ <;> simp [h]
-  right_inv q := Prod.ext (by simp) (funext fun x ↦ by simp [x.2])
+  right_inv q := Prod.ext (by simp) (funext fun x ↦ by simp [x.property])
 
 private lemma sum_onb_prefix_eq (b : OrthonormalBasis ι ℝ (EuclideanSpace ℝ ι))
     (T₁ T₂ : ContinuousMultilinearMap ℝ (fun _ : Fin p ↦ EuclideanSpace ℝ ι) ℝ) :
@@ -734,7 +735,7 @@ theorem tensorFrobInner_eq_sum_onb {κ : Type*} [Fintype κ]
   rw [← hcongr, hsum]
   refine Finset.sum_congr rfl fun f _ ↦ ?_
   have hfn : (fun r : Fin p ↦ if r.val < p then b' (f r) else EuclideanSpace.single (f r) 1) =
-      b' ∘ f := funext fun r ↦ by simp [r.2]
+      b' ∘ f := funext fun r ↦ by simp [r.isLt]
   rw [hfn]
 
 /-- Orthonormal-basis representation of the squared tensor Frobenius norm. -/
@@ -1002,8 +1003,8 @@ theorem tensorFrobNorm_weighted_hosuUpdate_pythagoras
   have he₀_norm : ‖e₀‖ = 1 := by simp [e₀, norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv_ne)]
   have horth_e₀ : Orthonormal ℝ ((↑) : ({e₀} : Set (EuclideanSpace ℝ ι)) → EuclideanSpace ℝ ι) :=
     orthonormal_iff_ite.mpr fun x y ↦ by
-      have heq : x = y := Subtype.ext (x.2.trans y.2.symm); subst heq
-      simp only [↓reduceIte, real_inner_self_eq_norm_sq]; rw [x.2, he₀_norm, one_pow]
+      have heq : x = y := Subtype.ext (x.property.trans y.property.symm); subst heq
+      simp only [↓reduceIte, real_inner_self_eq_norm_sq]; rw [x.property, he₀_norm, one_pow]
   obtain ⟨u, b, hsub, hb⟩ := horth_e₀.exists_orthonormalBasis_extension
   let j₀ : u := ⟨e₀, hsub (Set.mem_singleton e₀)⟩
   have hb_j₀ : b j₀ = e₀ := by simp [hb, j₀]
@@ -1081,8 +1082,7 @@ theorem tensorFrobNorm_weighted_hosuUpdate_eq_iff
           (weightedTensor_inv_cancel _ hW.isUnit).symm
       _ = 0 := by rw [hzero, weightedTensor_zero]
 
-/-- **Combined HOSU Frobenius least-change optimality and uniqueness**, following Welzel (2024).
--/
+/-- **Combined HOSU Frobenius least-change optimality and uniqueness**, following Welzel (2024). -/
 theorem tensorFrobNorm_weighted_hosuUpdate_le_and_unique
     {T₀ Ttilde T : ContinuousMultilinearMap ℝ (fun _ : Fin (p + 1) ↦ EuclideanSpace ℝ ι) ℝ}
     {W : Matrix ι ι ℝ} (hW : W.PosDef) {s : EuclideanSpace ℝ ι} (hs : s ≠ 0)

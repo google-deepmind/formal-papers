@@ -54,6 +54,11 @@ unit circle $\mathbb{T} = \mathbb{R} / \mathbb{Z}$ (`UnitAddCircle`):
   `SumOfTranslates.continuousOn_torusArcMax_of_one_of_singular`,
   `SumOfTranslates.continuousOn_torusMaxInf_of_singular`,
   `SumOfTranslates.mem_openTorusSimplex_of_forall_torusArcMax_ne_bot`.
+
+## References
+
+* Béla Nagy, Szilárd Gy. Révész, *On the weighted trigonometric Bojanov-Chebyshev extremal
+  problem*, arXiv:2309.06083 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -206,7 +211,7 @@ theorem continuousAt_torusLift0 {t : UnitAddCircle} (ht : t ≠ 0) :
     funext torusLift0_def
   rw [heq]
   have ht' : t ≠ ((0 : ℝ) : UnitAddCircle) := by simpa [AddCircle.coe_zero] using ht
-  exact continuous_subtype_val.continuousAt.comp (AddCircle.continuousAt_equivIco 1 0 ht')
+  exact continuous_subtypeVal.continuousAt.comp (AddCircle.continuousAt_equivIco 1 0 ht')
 
 /-- `torusLift0` is continuous on $\mathbb{T} \setminus \{0\}$. -/
 theorem continuousOn_torusLift0 : ContinuousOn torusLift0 {t : UnitAddCircle | t ≠ 0} :=
@@ -525,13 +530,13 @@ theorem liftedMaxSup_eq_torusMaxSup {n : ℕ} [NeZero n] {K : Fin n → ℝ → 
 
 private noncomputable def liftedReparam {n : ℕ} [NeZero n] (x : Fin n → ℝ) (k : Fin n)
     (u : Icc (0 : ℝ) 1) : ℝ :=
-  (1 - u.1) * x k + u.1 * liftedArcEnd x k
+  (1 - u.val) * x k + u.val * liftedArcEnd x k
 
 private theorem continuous_liftedReparam {n : ℕ} [NeZero n] (k : Fin n) :
     Continuous (fun p : Icc (0 : ℝ) 1 × (Fin n → ℝ) ↦ liftedReparam p.2 k p.1) :=
-  ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
+  ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
     ((continuous_apply k).comp continuous_snd)).add
-    ((continuous_subtype_val.comp continuous_fst).mul
+    ((continuous_subtypeVal.comp continuous_fst).mul
       ((continuous_liftedArcEnd k).comp continuous_snd))
 
 private theorem image_liftedReparam {n : ℕ} [NeZero n] {x : Fin n → ℝ}
@@ -559,11 +564,11 @@ private theorem liftedArcMax_eq_iSup_reparam {n : ℕ} [NeZero n] (K : Fin n →
 private theorem continuous_liftedReparam_pure {n : ℕ} [NeZero n] {K : Fin n → ℝ → EReal}
     (hK : ∀ j, IsPeriodicKernel (K j)) (k : Fin n) :
     Continuous (fun p : (Icc (0 : ℝ) 1) × (liftedCyclicSimplex n) ↦
-      pureSumTranslates K p.2.1 (liftedReparam p.2.1 k p.1)) :=
+      pureSumTranslates K p.2.val (liftedReparam p.2.val k p.1)) :=
   (continuous_pureSumTranslates_of_periodic hK).comp
-    ((continuous_subtype_val.comp continuous_snd).prodMk
+    ((continuous_subtypeVal.comp continuous_snd).prodMk
       ((continuous_liftedReparam k).comp
-        (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))))
+        (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))))
 
 /-- If $K_1, \dots, K_n$ are $1$-periodic kernels and $J$ is upper semicontinuous (with
 $J < \top$), then every lifted arc maximum `liftedArcMax K J · k` is upper semicontinuous on
@@ -572,20 +577,21 @@ theorem upperSemicontinuousOn_liftedArcMax_of_upperSemicontinuousOn {n : ℕ} [N
     {K : Fin n → ℝ → EReal} {J : ℝ → EReal} (hK : ∀ j, IsPeriodicKernel (K j))
     (hJ_top : ∀ t, J t ≠ ⊤) (hJ : UpperSemicontinuous J) (k : Fin n) :
     UpperSemicontinuousOn (fun x ↦ liftedArcMax K J x k) (liftedCyclicSimplex n) := by
-  rw [← upperSemicontinuousOn_iff_restrict]
+  rw [← upperSemicontinuous_restrict_iff]
   let S := liftedCyclicSimplex n
   let g : (Icc (0 : ℝ) 1) × S → EReal :=
-    fun p ↦ J (liftedReparam p.2.1 k p.1) + pureSumTranslates K p.2.1 (liftedReparam p.2.1 k p.1)
-  have hrep : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦ liftedReparam p.2.1 k p.1) :=
+    fun p ↦ J (liftedReparam p.2.val k p.1) +
+        pureSumTranslates K p.2.val (liftedReparam p.2.val k p.1)
+  have hrep : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦ liftedReparam p.2.val k p.1) :=
     (continuous_liftedReparam k).comp
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
   have hg_usc := upperSemicontinuous_add_of_ne_top (hJ.comp hrep)
     (continuous_liftedReparam_pure hK k).upperSemicontinuous
     (fun p ↦ hJ_top _) (fun p ↦ pureSumTranslates_ne_top_of_periodic hK _ _)
   have hsup := upperSemicontinuous_iSup_of_compactSpace hg_usc
   have heq_fn : (fun x : S ↦ ⨆ u : Icc (0 : ℝ) 1, g (u, x)) =
       (S.domRestrict fun x ↦ liftedArcMax K J x k) := by
-    ext x; exact (liftedArcMax_eq_iSup_reparam K J x.2 k).symm
+    ext x; exact (liftedArcMax_eq_iSup_reparam K J x.property k).symm
   rwa [← heq_fn]
 
 /-- If $K_1, \dots, K_n$ are $1$-periodic kernels and $J$ is extended continuous (with $J < \top$),
@@ -597,14 +603,15 @@ theorem continuousOn_liftedArcMax_of_continuous {n : ℕ} [NeZero n]
   rw [continuousOn_iff_continuous_domRestrict]
   let S := liftedCyclicSimplex n
   let g : (Icc (0 : ℝ) 1) × S → EReal :=
-    fun p ↦ J (liftedReparam p.2.1 k p.1) + pureSumTranslates K p.2.1 (liftedReparam p.2.1 k p.1)
-  have hrep : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦ liftedReparam p.2.1 k p.1) :=
+    fun p ↦ J (liftedReparam p.2.val k p.1) +
+        pureSumTranslates K p.2.val (liftedReparam p.2.val k p.1)
+  have hrep : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦ liftedReparam p.2.val k p.1) :=
     (continuous_liftedReparam k).comp
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
   have hg_cont := continuous_add_of_ne_top (hJ.comp hrep) (continuous_liftedReparam_pure hK k)
     (fun p ↦ hJ_top _) (fun p ↦ pureSumTranslates_ne_top_of_periodic hK _ _)
   exact (continuous_iSup_of_compactSpace hg_cont).congr
-    fun x ↦ (liftedArcMax_eq_iSup_reparam K J x.2 k).symm
+    fun x ↦ (liftedArcMax_eq_iSup_reparam K J x.property k).symm
 
 private theorem pureSum_le_of_trunc_diff {fx fx₀ : EReal} {R BJ C η : ℝ}
     (hfx_ntop : fx ≠ ⊤) (hfx₀_ntop : fx₀ ≠ ⊤)
@@ -701,7 +708,7 @@ private theorem lowerSemicontinuousWithinAt_liftedArcMax_of_singular {n : ℕ} [
     (hKs : ∀ j, IsSingularKernel (K j)) (hJ : ∃ B : ℝ, ∀ t : ℝ, J t ≤ (B : EReal))
     (k : Fin n) {x₀ : Fin n → ℝ} (hx₀ : x₀ ∈ liftedCyclicSimplex n) {y : EReal}
     (hy : y < liftedArcMax K J x₀ k) :
-    ∀ᶠ x : liftedCyclicSimplex n in 𝓝 ⟨x₀, hx₀⟩, y < liftedArcMax K J x.1 k := by
+    ∀ᶠ x : liftedCyclicSimplex n in 𝓝 ⟨x₀, hx₀⟩, y < liftedArcMax K J x.val k := by
   obtain ⟨BJ, hBJ⟩ := hJ
   rw [liftedArcMax_def] at hy; simp only [lt_iSup_iff, exists_prop] at hy
   obtain ⟨t₀, ht₀, hFt₀⟩ := hy
@@ -722,37 +729,37 @@ private theorem lowerSemicontinuousWithinAt_liftedArcMax_of_singular {n : ℕ} [
     refine lt_of_le_of_ne ht₀.2 ?_
     rw [liftedArcEnd_def]; split_ifs <;> [exact ht₀_ne _; exact ht₀_ne_shift]
   let S := liftedCyclicSimplex n
-  have hleft : ∀ᶠ x : S in 𝓝 ⟨x₀, hx₀⟩, x.1 k ≤ t₀ := by
-    filter_upwards [((continuous_apply k).comp continuous_subtype_val).continuousAt.eventually
+  have hleft : ∀ᶠ x : S in 𝓝 ⟨x₀, hx₀⟩, x.val k ≤ t₀ := by
+    filter_upwards [((continuous_apply k).comp continuous_subtypeVal).continuousAt.eventually
       (Iio_mem_nhds hleft_lt)] with x hx; exact hx.le
-  have hright : ∀ᶠ x : S in 𝓝 ⟨x₀, hx₀⟩, t₀ ≤ liftedArcEnd x.1 k := by
+  have hright : ∀ᶠ x : S in 𝓝 ⟨x₀, hx₀⟩, t₀ ≤ liftedArcEnd x.val k := by
     filter_upwards [((continuous_liftedArcEnd k).comp
-      continuous_subtype_val).continuousAt.eventually (Ioi_mem_nhds hright_lt)] with x hx
+      continuous_subtypeVal).continuousAt.eventually (Ioi_mem_nhds hright_lt)] with x hx
     exact hx.le
-  have hcont_F : ContinuousAt (fun x : S ↦ sumTranslates K J x.1 t₀) ⟨x₀, hx₀⟩ := by
-    have hpure : Continuous fun x : S ↦ pureSumTranslates K x.1 t₀ :=
+  have hcont_F : ContinuousAt (fun x : S ↦ sumTranslates K J x.val t₀) ⟨x₀, hx₀⟩ := by
+    have hpure : Continuous fun x : S ↦ pureSumTranslates K x.val t₀ :=
       (continuous_pureSumTranslates_of_periodic hK).comp
-        (continuous_subtype_val.prodMk continuous_const)
+        (continuous_subtypeVal.prodMk continuous_const)
     have hadd : ContinuousAt (fun p : EReal × EReal ↦ p.1 + p.2)
         (J t₀, pureSumTranslates K x₀ t₀) :=
       EReal.continuousAt_add (Or.inl ((hBJ t₀).trans_lt (EReal.coe_lt_top _)).ne)
         (Or.inr (pureSumTranslates_ne_top_of_periodic hK x₀ t₀))
-    exact ContinuousAt.comp (f := fun x : S ↦ pureSumTranslates K x.1 t₀)
+    exact ContinuousAt.comp (f := fun x : S ↦ pureSumTranslates K x.val t₀)
       (hadd.comp (continuousAt_const.prodMk continuousAt_id)) hpure.continuousAt
   filter_upwards [hleft, hright, hcont_F (Ioi_mem_nhds hFt₀)] with x hxl hxr hxF
-  exact hxF.trans_le (le_iSup₂ (f := fun t _ ↦ sumTranslates K J x.1 t) t₀ ⟨hxl, hxr⟩)
+  exact hxF.trans_le (le_iSup₂ (f := fun t _ ↦ sumTranslates K J x.val t) t₀ ⟨hxl, hxr⟩)
 
 private theorem upperSemicontinuousWithinAt_liftedArcMax_of_singular {n : ℕ} [NeZero n]
     {K : Fin n → ℝ → EReal} {J : ℝ → EReal} (hK : ∀ j, IsPeriodicKernel (K j))
     (hKs : ∀ j, IsSingularKernel (K j)) (hJ : ∃ B : ℝ, ∀ t : ℝ, J t ≤ (B : EReal))
     (k : Fin n) {x₀ : Fin n → ℝ} (hx₀ : x₀ ∈ liftedCyclicSimplex n) {c : EReal}
     (hc : liftedArcMax K J x₀ k < c) :
-    ∀ᶠ x : liftedCyclicSimplex n in 𝓝 ⟨x₀, hx₀⟩, liftedArcMax K J x.1 k < c := by
+    ∀ᶠ x : liftedCyclicSimplex n in 𝓝 ⟨x₀, hx₀⟩, liftedArcMax K J x.val k < c := by
   obtain ⟨BJ, hBJ⟩ := hJ; choose BK hBK using fun j ↦ (hK j).bddAbove
   have hntop := liftedArcMax_lt_top_of_bdd hK ⟨BJ, hBJ⟩ x₀ k
   rcases eq_or_ne c ⊤ with rfl | hc_top
   · exact Filter.Eventually.of_forall fun x ↦
-      lt_top_iff_ne_top.mpr (liftedArcMax_lt_top_of_bdd hK ⟨BJ, hBJ⟩ x.1 k)
+      lt_top_iff_ne_top.mpr (liftedArcMax_lt_top_of_bdd hK ⟨BJ, hBJ⟩ x.val k)
   · lift c to ℝ using ⟨hc_top, bot_lt_iff_ne_bot.mp (bot_le.trans_lt hc)⟩
     obtain ⟨r, hr1, hr2⟩ : ∃ r : ℝ, liftedArcMax K J x₀ k < (r : EReal) ∧ r < c := by
       rcases eq_or_ne (liftedArcMax K J x₀ k) ⊥ with hbot | hnbot
@@ -770,57 +777,57 @@ private theorem upperSemicontinuousWithinAt_liftedArcMax_of_singular {n : ℕ} [
     set δ := min 1 (min δ₁ δ₂)
     filter_upwards [Metric.ball_mem_nhds (⟨x₀, hx₀⟩ : liftedCyclicSimplex n)
       (lt_min one_pos (lt_min hδ₁pos hδ₂pos))] with x hx_ball
-    have hx_dist : dist x.1 x₀ < δ := hx_ball
-    have hx_le1 : dist x.1 x₀ ≤ 1 := (hx_dist.trans_le (min_le_left _ _)).le
-    have hx_dist1 : dist x.1 x₀ < δ₁ :=
+    have hx_dist : dist x.val x₀ < δ := hx_ball
+    have hx_le1 : dist x.val x₀ ≤ 1 := (hx_dist.trans_le (min_le_left _ _)).le
+    have hx_dist1 : dist x.val x₀ < δ₁ :=
       hx_dist.trans_le ((min_le_right _ _).trans (min_le_left _ _))
-    have hx_coord : ∀ j : Fin n, |x.1 j - x₀ j| < δ₂ := fun j ↦ by
-      simpa [Real.dist_eq] using ((dist_le_pi_dist x.1 x₀ j).trans_lt hx_dist).trans_le
+    have hx_coord : ∀ j : Fin n, |x.val j - x₀ j| < δ₂ := fun j ↦ by
+      simpa [Real.dist_eq] using ((dist_le_pi_dist x.val x₀ j).trans_lt hx_dist).trans_le
         ((min_le_right _ _).trans (min_le_right _ _))
-    have hle : liftedArcMax K J x.1 k ≤ ((r + ε / 2 : ℝ) : EReal) := by
+    have hle : liftedArcMax K J x.val k ≤ ((r + ε / 2 : ℝ) : EReal) := by
       rw [liftedArcMax_def]; refine iSup₂_le fun t ht ↦ ?_; rw [liftedArc_def, mem_Icc] at ht
       have ht_ab : t ∈ Icc (x₀ k - 1) (liftedArcEnd x₀ k + 1) := by
-        have hxk_le : x₀ k - 1 ≤ x.1 k := by
-          linarith [(abs_le.mp ((dist_le_pi_dist x.1 x₀ k).trans hx_le1)).1]
-        have hend_le : liftedArcEnd x.1 k ≤ liftedArcEnd x₀ k + 1 := by
+        have hxk_le : x₀ k - 1 ≤ x.val k := by
+          linarith [(abs_le.mp ((dist_le_pi_dist x.val x₀ k).trans hx_le1)).1]
+        have hend_le : liftedArcEnd x.val k ≤ liftedArcEnd x₀ k + 1 := by
           rw [liftedArcEnd_def, liftedArcEnd_def]; split_ifs with hk
-          · linarith [(abs_le.mp ((dist_le_pi_dist x.1 x₀ ⟨k.val + 1, hk⟩).trans hx_le1)).2]
-          · linarith [(abs_le.mp ((dist_le_pi_dist x.1 x₀ 0).trans hx_le1)).2]
+          · linarith [(abs_le.mp ((dist_le_pi_dist x.val x₀ ⟨k.val + 1, hk⟩).trans hx_le1)).2]
+          · linarith [(abs_le.mp ((dist_le_pi_dist x.val x₀ 0).trans hx_le1)).2]
         exact ⟨hxk_le.trans ht.1, ht.2.trans hend_le⟩
       by_cases ht0 : t ∈ liftedArc x₀ k
-      · by_cases hcut : pureSumTranslates K x.1 t ≤ ((r - BJ - 1 : ℝ) : EReal)
+      · by_cases hcut : pureSumTranslates K x.val t ≤ ((r - BJ - 1 : ℝ) : EReal)
         · exact (add_le_add (hBJ t) hcut).trans
             (by rw [← EReal.coe_add, EReal.coe_le_coe_iff]; linarith)
         · push Not at hcut
-          have hfx_le := pureSum_le_of_trunc_diff (pureSumTranslates_ne_top_of_periodic hK x.1 t)
+          have hfx_le := pureSum_le_of_trunc_diff (pureSumTranslates_ne_top_of_periodic hK x.val t)
             (pureSumTranslates_ne_top_of_periodic hK x₀ t) hcut rfl (min_le_right _ _)
-            (hδ₁ x.1 hx_le1 hx_dist1 t ht_ab)
+            (hδ₁ x.val hx_le1 hx_dist1 t ht_ab)
           have hF0_le : sumTranslates K J x₀ t ≤ (r : EReal) :=
             (le_iSup₂ (f := fun s _ ↦ sumTranslates K J x₀ s) t ht0 |>.trans_eq
               (liftedArcMax_def K J x₀ k).symm).trans hr1.le
-          calc sumTranslates K J x.1 t
-              = J t + pureSumTranslates K x.1 t := sumTranslates_apply _ _ _ _
+          calc sumTranslates K J x.val t
+              = J t + pureSumTranslates K x.val t := sumTranslates_apply _ _ _ _
             _ ≤ J t + (pureSumTranslates K x₀ t + (η : EReal)) := add_le_add le_rfl hfx_le
             _ = sumTranslates K J x₀ t + (η : EReal) := by rw [sumTranslates_apply, add_assoc]
             _ ≤ (r : EReal) + (η : EReal) := add_le_add hF0_le le_rfl
             _ ≤ ((r + ε / 2 : ℝ) : EReal) := by
                 rw [← EReal.coe_add, EReal.coe_le_coe_iff]; linarith [min_le_left (ε / 2) 1]
       · rw [liftedArc_def, mem_Icc, not_and_or, not_le, not_le] at ht0
-        have hbad_j : ∃ j : Fin n, K j (t - x.1 j) ≤ ((r - 1 - BJ - sumPosBK : ℝ) : EReal) := by
+        have hbad_j : ∃ j : Fin n, K j (t - x.val j) ≤ ((r - 1 - BJ - sumPosBK : ℝ) : EReal) := by
           rcases ht0 with hlt_left | hgt_right
           · have := abs_lt.mp (hx_coord k); exact ⟨k, hδ₂ k _ ⟨by linarith, by linarith⟩⟩
           · rw [liftedArcEnd_def] at ht hgt_right; split_ifs at ht hgt_right with hk
             · have := abs_lt.mp (hx_coord ⟨k.val + 1, hk⟩)
               exact ⟨⟨k.val + 1, hk⟩, hδ₂ _ _ ⟨by linarith, by linarith⟩⟩
             · have := abs_lt.mp (hx_coord 0)
-              have hper : K 0 (t - x.1 0) = K 0 (t - x.1 0 - 1) := by
-                simpa [sub_add_cancel] using (hK 0).2 (t - x.1 0 - 1)
+              have hper : K 0 (t - x.val 0) = K 0 (t - x.val 0 - 1) := by
+                simpa [sub_add_cancel] using (hK 0).2 (t - x.val 0 - 1)
               exact ⟨0, by rw [hper]; exact hδ₂ 0 _ ⟨by linarith, by linarith⟩⟩
         obtain ⟨j₀, hj₀⟩ := hbad_j
-        have hsum_le : pureSumTranslates K x.1 t ≤ ((r - 1 - BJ : ℝ) : EReal) := by
+        have hsum_le : pureSumTranslates K x.val t ≤ ((r - 1 - BJ : ℝ) : EReal) := by
           rw [pureSumTranslates_apply,
-            ← Finset.add_sum_erase Finset.univ (fun j ↦ K j (t - x.1 j)) (Finset.mem_univ j₀)]
-          exact (add_le_add hj₀ (sum_erase_le_sumPos BK (fun j ↦ K j (t - x.1 j))
+            ← Finset.add_sum_erase Finset.univ (fun j ↦ K j (t - x.val j)) (Finset.mem_univ j₀)]
+          exact (add_le_add hj₀ (sum_erase_le_sumPos BK (fun j ↦ K j (t - x.val j))
             (fun j ↦ hBK j _) j₀)).trans (by rw [← EReal.coe_add, EReal.coe_le_coe_iff]; linarith)
         exact (add_le_add (hBJ t) hsum_le).trans
           (by rw [← EReal.coe_add, EReal.coe_le_coe_iff]; linarith [hε])
@@ -834,7 +841,7 @@ theorem continuousOn_liftedArcMax_of_singular {n : ℕ} [NeZero n]
     (k : Fin n) :
     ContinuousOn (fun x ↦ liftedArcMax K J x k) (liftedCyclicSimplex n) := by
   intro x₀ hx₀; rw [continuousWithinAt_iff_continuousAt_domRestrict _ hx₀]
-  change Tendsto (fun x : liftedCyclicSimplex n ↦ liftedArcMax K J x.1 k)
+  change Tendsto (fun x : liftedCyclicSimplex n ↦ liftedArcMax K J x.val k)
     (𝓝 ⟨x₀, hx₀⟩) (𝓝 (liftedArcMax K J x₀ k))
   rw [tendsto_order]
   exact ⟨fun _ hy ↦ lowerSemicontinuousWithinAt_liftedArcMax_of_singular hK hKs hJ k hx₀ hy,
@@ -1293,7 +1300,7 @@ private theorem continuousWithinAt_torusMaxInf_of_mem_diag {n : ℕ} [NeZero n]
     exact le_bot_iff.mp ((iInf_le _ 0).trans_eq (torusArcMax_zero_of_mem_diag J hn1 hKs hnd))
   rw [continuousWithinAt_iff_continuousAt_domRestrict _ hy₀]
   let S := closedTorusSimplex n
-  change Tendsto (fun y : S ↦ torusMaxInf K J y.1) (𝓝 ⟨y₀, hy₀⟩) (𝓝 (torusMaxInf K J y₀))
+  change Tendsto (fun y : S ↦ torusMaxInf K J y.val) (𝓝 ⟨y₀, hy₀⟩) (𝓝 (torusMaxInf K J y₀))
   rw [hy₀_bot, tendsto_order]
   refine ⟨fun _ ha ↦ False.elim (not_lt_of_ge bot_le ha), fun b hb ↦ ?_⟩
   obtain ⟨R, _, hR2⟩ := EReal.exists_between_coe_real hb
@@ -1314,85 +1321,85 @@ private theorem continuousWithinAt_torusMaxInf_of_mem_diag {n : ℕ} [NeZero n]
   have hne_c : ∀ j : Fin n, y₀ j ≠ c := fun j heq ↦
     hhalf_ne (add_eq_left.mp ((hnd j 0 ▸ heq).symm))
   have hnear : ∀ᶠ y : S in 𝓝 ⟨y₀, hy₀⟩,
-      ∀ j : Fin n, torusCutInv c (y.1 j) ∈ Ioo (1 / 2 - ε) (1 / 2 + ε) := by
+      ∀ j : Fin n, torusCutInv c (y.val j) ∈ Ioo (1 / 2 - ε) (1 / 2 + ε) := by
     rw [eventually_all]; intro j
     have hcont_j := (continuousAt_torusCutInv (hne_c j)).comp
-      (f := fun y : S ↦ y.1 j)
-      (((continuous_apply j).comp continuous_subtype_val).continuousAt (x := ⟨y₀, hy₀⟩))
+      (f := fun y : S ↦ y.val j)
+      (((continuous_apply j).comp continuous_subtypeVal).continuousAt (x := ⟨y₀, hy₀⟩))
     have hεpos : 0 < ε := lt_min (half_pos hδpos) (by norm_num)
     exact hcont_j.eventually (isOpen_Ioo.mem_nhds (by
       change torusCutInv c (y₀ j) ∈ Ioo (1 / 2 - ε) (1 / 2 + ε)
       rw [hnd j 0, hcut_a]; exact ⟨by linarith, by linarith⟩))
   filter_upwards [hnear] with y hy_near
-  by_cases hyd : y.1 ∈ torusDiag n
-  · have hy_bot : torusMaxInf K J y.1 = ⊥ := by
+  by_cases hyd : y.val ∈ torusDiag n
+  · have hy_bot : torusMaxInf K J y.val = ⊥ := by
       rw [torusMaxInf_def]
       exact le_bot_iff.mp ((iInf_le _ 0).trans_eq (torusArcMax_zero_of_mem_diag J hn1 hKs hyd))
     rw [hy_bot]; exact (EReal.bot_lt_coe R).trans hR2
-  · have hy_ne_c : ∀ j : Fin n, y.1 j ≠ c := fun j heq ↦ by
-      have h0 : torusCutInv c (y.1 j) = 0 := by
+  · have hy_ne_c : ∀ j : Fin n, y.val j ≠ c := fun j heq ↦ by
+      have h0 : torusCutInv c (y.val j) = 0 := by
         rw [heq]; have hcut : torusCut c 0 = c := by simp [torusCut_apply]
         nth_rw 2 [← hcut]; exact torusCutInv_torusCut (left_mem_Ico.mpr zero_lt_one)
       linarith [(hy_near j).1, min_le_right (δ / 2) (1 / 4 : ℝ)]
-    obtain ⟨j₀, hj₀⟩ := exists_cut_index_of_mem_closedTorusSimplex y.2 hy_ne_c
+    obtain ⟨j₀, hj₀⟩ := exists_cut_index_of_mem_closedTorusSimplex y.property hy_ne_c
     have hn2 : 1 < n := by have := NeZero.pos n; omega
     obtain ⟨k, hk⟩ : ∃ k : Fin n, k ≠ j₀ := by
       by_cases hj : j₀ = 0
       · exact ⟨⟨1, hn2⟩, fun heq ↦ absurd (congrArg Fin.val (heq.trans hj)) (by simp)⟩
       · exact ⟨0, Ne.symm hj⟩
-    set s₀ := torusCutInv c (y.1 (k + 1)) - torusCutInv c (y.1 k)
+    set s₀ := torusCutInv c (y.val (k + 1)) - torusCutInv c (y.val k)
     have hs₀_nonneg : 0 ≤ s₀ := sub_nonneg.mpr (hj₀ k hk)
     have hs₀_lt : s₀ < 2 * ε := by dsimp [s₀]; linarith [(hy_near k).1, (hy_near (k + 1)).2]
     have h2ε_le : 2 * ε ≤ δ := by dsimp [ε]; linarith [min_le_left (δ / 2) (1 / 4 : ℝ)]
     have h2ε_half : 2 * ε ≤ 1 / 2 := by dsimp [ε]; linarith [min_le_right (δ / 2) (1 / 4 : ℝ)]
     have hs₀_Ico : s₀ ∈ Ico (0 : ℝ) 1 := ⟨hs₀_nonneg, by linarith⟩
-    have hcut_s₀ : torusCut (y.1 k) s₀ = y.1 (k + 1) := by
-      have hyk : ((torusCutInv c (y.1 k) : ℝ) : UnitAddCircle) + c =
+    have hcut_s₀ : torusCut (y.val k) s₀ = y.val (k + 1) := by
+      have hyk : ((torusCutInv c (y.val k) : ℝ) : UnitAddCircle) + c =
           (y : Fin n → UnitAddCircle) k := by
-        simpa [torusCut_apply] using torusCut_torusCutInv c (y.1 k)
-      have hyk1 : ((torusCutInv c (y.1 (k + 1)) : ℝ) : UnitAddCircle) + c =
+        simpa [torusCut_apply] using torusCut_torusCutInv c (y.val k)
+      have hyk1 : ((torusCutInv c (y.val (k + 1)) : ℝ) : UnitAddCircle) + c =
           (y : Fin n → UnitAddCircle) (k + 1) := by
-        simpa [torusCut_apply] using torusCut_torusCutInv c (y.1 (k + 1))
-      calc torusCut (y.1 k) s₀
-          = (((torusCutInv c (y.1 (k + 1)) : ℝ) : UnitAddCircle) -
-              ((torusCutInv c (y.1 k) : ℝ) : UnitAddCircle)) +
+        simpa [torusCut_apply] using torusCut_torusCutInv c (y.val (k + 1))
+      calc torusCut (y.val k) s₀
+          = (((torusCutInv c (y.val (k + 1)) : ℝ) : UnitAddCircle) -
+              ((torusCutInv c (y.val k) : ℝ) : UnitAddCircle)) +
               (y : Fin n → UnitAddCircle) k := by
             rw [torusCut_apply]; dsimp [s₀]
-        _ = (((torusCutInv c (y.1 (k + 1)) : ℝ) : UnitAddCircle) -
-              ((torusCutInv c (y.1 k) : ℝ) : UnitAddCircle)) +
-              (((torusCutInv c (y.1 k) : ℝ) : UnitAddCircle) + c) := by
+        _ = (((torusCutInv c (y.val (k + 1)) : ℝ) : UnitAddCircle) -
+              ((torusCutInv c (y.val k) : ℝ) : UnitAddCircle)) +
+              (((torusCutInv c (y.val k) : ℝ) : UnitAddCircle) + c) := by
             congr 1; exact hyk.symm
-        _ = ((torusCutInv c (y.1 (k + 1)) : ℝ) : UnitAddCircle) + c := by abel
-        _ = y.1 (k + 1) := hyk1
-    have hinv_s₀ : torusCutInv (y.1 k) (y.1 (k + 1)) = s₀ := by
+        _ = ((torusCutInv c (y.val (k + 1)) : ℝ) : UnitAddCircle) + c := by abel
+        _ = y.val (k + 1) := hyk1
+    have hinv_s₀ : torusCutInv (y.val k) (y.val (k + 1)) = s₀ := by
       rw [← hcut_s₀, torusCutInv_torusCut hs₀_Ico]
-    have harc_le : torusArcMax K J y.1 k ≤ (R : EReal) := by
+    have harc_le : torusArcMax K J y.val k ≤ (R : EReal) := by
       rw [torusArcMax_def, torusArc_of_not_mem_diag hn1 hyd k, torusClosedArc_def, hinv_s₀]
       refine iSup₂_le fun t ht ↦ ?_; obtain ⟨s, hs, rfl⟩ := ht
       have hs_Ico : s ∈ Ico (0 : ℝ) 1 := ⟨hs.1, by linarith [hs.2]⟩
-      have hlift : torusLift0 (torusCut (y.1 k) s - y.1 k) = s := by
+      have hlift : torusLift0 (torusCut (y.val k) s - y.val k) = s := by
         rw [torusCut_apply, add_sub_cancel_right]; exact torusLift0_coe_of_mem hs_Ico
       rw [torusSumTranslates_apply, torusPureSumTranslates_apply]
-      have hk_le : torusFun (K k) (torusCut (y.1 k) s - y.1 k) ≤
+      have hk_le : torusFun (K k) (torusCut (y.val k) s - y.val k) ≤
           ((R - 1 - BJ - sumPosBK : ℝ) : EReal) := by
         rw [torusFun_def, hlift]; exact hδ k s ⟨by linarith [hs.1], by linarith [hs.2]⟩
       have hrest := sum_erase_le_sumPos BK
-        (fun j ↦ torusFun (K j) (torusCut (y.1 k) s - y.1 j))
+        (fun j ↦ torusFun (K j) (torusCut (y.val k) s - y.val j))
         (fun j ↦ by
-          rw [torusFun_def]; have hIco := torusLift0_mem_Ico (torusCut (y.1 k) s - y.1 j)
+          rw [torusFun_def]; have hIco := torusLift0_mem_Ico (torusCut (y.val k) s - y.val j)
           exact hBK j _ ⟨by linarith [hIco.1], hIco.2.le⟩) k
-      have hsum_le : (∑ j : Fin n, torusFun (K j) (torusCut (y.1 k) s - y.1 j)) ≤
+      have hsum_le : (∑ j : Fin n, torusFun (K j) (torusCut (y.val k) s - y.val j)) ≤
           ((R - 1 - BJ : ℝ) : EReal) := by
         rw [← Finset.add_sum_erase Finset.univ
-          (fun j ↦ torusFun (K j) (torusCut (y.1 k) s - y.1 j)) (Finset.mem_univ k)]
+          (fun j ↦ torusFun (K j) (torusCut (y.val k) s - y.val j)) (Finset.mem_univ k)]
         exact (add_le_add hk_le hrest).trans
           (by rw [← EReal.coe_add, EReal.coe_le_coe_iff]; linarith)
-      have hJ_le : torusFun J (torusCut (y.1 k) s) ≤ (BJ : EReal) := by
+      have hJ_le : torusFun J (torusCut (y.val k) s) ≤ (BJ : EReal) := by
         rw [torusFun_def]; exact hBJ _
       exact (add_le_add hJ_le hsum_le).trans
         (by rw [← EReal.coe_add, EReal.coe_le_coe_iff]; linarith)
     exact ((by rw [torusMaxInf_def]; exact iInf_le _ k :
-      torusMaxInf K J y.1 ≤ torusArcMax K J y.1 k).trans harc_le).trans_lt hR2
+      torusMaxInf K J y.val ≤ torusArcMax K J y.val k).trans harc_le).trans_lt hR2
 
 /-- When all $1$-periodic kernels $K_1, \dots, K_n$ are singular and $J$ is $1$-periodic and
 globally bounded above, `torusMaxInf K J` is continuous on all of `closedTorusSimplex n`

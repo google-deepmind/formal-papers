@@ -34,6 +34,11 @@ generator-matching uniqueness under $L^2$-circulation span, following Lovász
 * `SimpleGraph.Graphing.existsUnique_generator_symmDiff_eq_zero_of_isPerfectMatching`:
   uniqueness of measurable perfect matchings when generator matching circulations span
   `G.circulationSubspace`.
+
+## References
+
+* Gábor Kun, László Márton Tóth, *Graphings with few circulations*, arXiv:2512.17071 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,15 +317,15 @@ private lemma prefixWalk_congr {J : Type*} {m₁ m₂ : ℕ} (s₁ : Fin m₁ �
       ih (by omega) (by omega) fun j hj₁ hj₂ hj ↦ hs j hj₁ hj₂ (Nat.lt_succ_of_lt hj)]
 
 private lemma prefixWalk_reverse_prod {J : Type*} (P : List (Equiv.Perm J)) (x : J) :
-    prefixWalk P.length (fun k : Fin P.length ↦ P.reverse[k.1]'(by simp))
+    prefixWalk P.length (fun k : Fin P.length ↦ P.reverse[k.val]'(by simp))
       x P.length = P.prod x := by
   induction P with
   | nil => rfl
   | cons a P' ih =>
     let s : Fin (a :: P').length → Equiv.Perm J :=
-      fun k ↦ (a :: P').reverse[k.1]'(by rw [List.length_reverse]; exact k.2)
+      fun k ↦ (a :: P').reverse[k.val]'(by rw [List.length_reverse]; exact k.isLt)
     let s' : Fin P'.length → Equiv.Perm J :=
-      fun k ↦ P'.reverse[k.1]'(by rw [List.length_reverse]; exact k.2)
+      fun k ↦ P'.reverse[k.val]'(by rw [List.length_reverse]; exact k.isLt)
     have hpre : prefixWalk (a :: P').length s x P'.length =
         prefixWalk P'.length s' x P'.length :=
       prefixWalk_congr s s' x P'.length (by simp) le_rfl fun j hj₁ hj₂ hj ↦ by
@@ -381,21 +386,21 @@ private lemma measure_fixedBy_permList_eq_zero {J : Type*} [MeasurableSpace J]
     [StandardBorelSpace J] (G : Graphing J) (htree : G.IsTreeing) {X₀ : Set J}
     (hX₀ : G.measure X₀ᶜ = 0) (P : List (Equiv.Perm J)) (hP : P ≠ [])
     (hmp : ∀ k : Fin P.length,
-      MeasurePreserving (P.reverse[k.1]'(by simp)) G.measure G.measure)
+      MeasurePreserving (P.reverse[k.val]'(by simp)) G.measure G.measure)
     (hadj : ∀ x ∈ X₀, ∀ k : Fin P.length,
       G.graph.Adj
-        (prefixWalk P.length (fun i ↦ P.reverse[i.1]'(by simp)) x k.1)
-        (prefixWalk P.length (fun i ↦ P.reverse[i.1]'(by simp)) x (k.1 + 1)))
+        (prefixWalk P.length (fun i ↦ P.reverse[i.val]'(by simp)) x k.val)
+        (prefixWalk P.length (fun i ↦ P.reverse[i.val]'(by simp)) x (k.val + 1)))
     (hnb : ∀ x ∈ X₀, ∀ k : ℕ, k + 2 ≤ P.length →
-      prefixWalk P.length (fun i ↦ P.reverse[i.1]'(by simp)) x k ≠
-        prefixWalk P.length (fun i ↦ P.reverse[i.1]'(by simp)) x (k + 2)) :
+      prefixWalk P.length (fun i ↦ P.reverse[i.val]'(by simp)) x k ≠
+        prefixWalk P.length (fun i ↦ P.reverse[i.val]'(by simp)) x (k + 2)) :
     G.measure {x : J | P.prod x = x} = 0 := by
-  let step : Fin P.length → Equiv.Perm J := fun i ↦ P.reverse[i.1]'(by simp)
+  let step : Fin P.length → Equiv.Perm J := fun i ↦ P.reverse[i.val]'(by simp)
   let pre : Fin P.length → Set J :=
-    fun k ↦ (fun x ↦ prefixWalk P.length step x k.1) ⁻¹' G.cycleVertexSet
+    fun k ↦ (fun x ↦ prefixWalk P.length step x k.val) ⁻¹' G.cycleVertexSet
   have hpre_zero : ∀ k : Fin P.length, G.measure (pre k) = 0 := fun k ↦ by
     dsimp [pre]
-    rw [(measurePreserving_prefixWalk G step hmp k.1).measure_preimage
+    rw [(measurePreserving_prefixWalk G step hmp k.val).measure_preimage
       G.measurableSet_cycleVertexSet.nullMeasurableSet]
     exact htree
   refine measure_mono_null (fun x hfix ↦ ?_)
@@ -688,13 +693,13 @@ theorem exists_essentiallyFree_coprodZModTwoAction_of_isProperEdgeColoring (G : 
     let P : List (Equiv.Perm J) := wd.toList.map fun l ↦ T l.fst
     have hP_ne : P ≠ [] := by simp [P, hwd_ne]
     let R := wd.toList.reverse
-    let step : Fin P.length → Equiv.Perm J := fun i ↦ P.reverse[i.1]'(by simp)
+    let step : Fin P.length → Equiv.Perm J := fun i ↦ P.reverse[i.val]'(by simp)
     have hstep_def : ∀ {j : ℕ} (hj : j < P.length),
         step ⟨j, hj⟩ = T (R[j]'(by simpa [R, P] using hj)).fst := fun hj ↦ by
       dsimp [step, P, R]
       simp only [List.getElem_reverse, List.getElem_map, List.length_map]
     have hmp_step : ∀ k : Fin P.length, MeasurePreserving (step k) G.measure G.measure := fun k ↦ by
-      rw [show step k = step ⟨k.1, k.2⟩ from rfl, hstep_def k.2]
+      rw [show step k = step ⟨k.val, k.isLt⟩ from rfl, hstep_def k.isLt]
       exact hT_mp _
     have hwalk_X₀ : ∀ x ∈ X₀, ∀ k ≤ P.length, prefixWalk P.length step x k ∈ X₀ := by
       intro x hx k hk
@@ -705,10 +710,11 @@ theorem exists_essentiallyFree_coprodZModTwoAction_of_isProperEdgeColoring (G : 
         have hkX₀ := ih (by omega)
         exact hX₀_inv (hT_mem _ _ hkX₀).1 hkX₀
     have hadj_step : ∀ x ∈ X₀, ∀ k : Fin P.length,
-        G.graph.Adj (prefixWalk P.length step x k.1) (prefixWalk P.length step x (k.1 + 1)) := by
+        G.graph.Adj (prefixWalk P.length step x k.val) (prefixWalk P.length step x (k.val +
+            1)) := by
       intro x hx k
-      have hkX₀ := hwalk_X₀ x hx k.1 k.2.le
-      rw [prefixWalk_succ step x k.2, hstep_def k.2]
+      have hkX₀ := hwalk_X₀ x hx k.val k.isLt.le
+      rw [prefixWalk_succ step x k.isLt, hstep_def k.isLt]
       exact (hT_mem _ _ hkX₀).1
     have hR_chain : R.IsChain (fun l l' ↦ l.fst ≠ l'.fst) :=
       List.isChain_reverse.mpr (wd.chain_ne.imp fun _ _ h ↦ h.symm)
@@ -803,7 +809,7 @@ theorem existsUnique_generator_symmDiff_eq_zero_of_isPerfectMatching (G : Graphi
       fun h ↦ by rw [← h, ← mul_smul, coprodZModTwoGen_sq, one_smul],
       fun h ↦ by rw [← h, ← mul_smul, coprodZModTwoGen_sq, one_smul]⟩
     simp only [firstGen, heq_pred]
-  let c : G.graph.EdgeLabeling (Fin d) := fun e ↦ Sym2.lift ⟨firstGen, hcomm⟩ e.1
+  let c : G.graph.EdgeLabeling (Fin d) := fun e ↦ Sym2.lift ⟨firstGen, hcomm⟩ e.val
   have hc_get : ∀ (x y : J) (h : G.graph.Adj x y), c.get x y h = firstGen x y :=
     fun x y _ ↦ rfl
   have hsm : ∀ i : Fin d, MeasurableSet {p : J × J | coprodZModTwoGen i • p.1 = p.2} :=

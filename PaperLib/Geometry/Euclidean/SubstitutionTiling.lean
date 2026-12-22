@@ -45,6 +45,11 @@ substitution tilings in `EuclideanSpace ℝ (Fin n)`:
   `EuclideanGeometry.TileSubstitution.support_supertilePatch`.
 * `EuclideanGeometry.dyadicUnitTile`, `EuclideanGeometry.dyadicIntervalSub`,
   `EuclideanGeometry.support_supertilePatch_dyadicIntervalSub`.
+
+## References
+
+* Mustafa Ismail Ozkaraca, *The Fibonacci Space-Filling Curve*, arXiv:2406.05583 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -806,7 +811,7 @@ private noncomputable def supertileData (k : ℕ) {p : EuclideanTile n L} (hp : 
 singleton patch `{p}` if `p ∉ μ.protoset`). -/
 noncomputable def supertilePatch (k : ℕ) (p : EuclideanTile n L) : TilePatch n L := by
   classical
-  exact if hp : p ∈ μ.protoset then (μ.supertileData k hp).1 else TilePatch.singleton p
+  exact if hp : p ∈ μ.protoset then (μ.supertileData k hp).val else TilePatch.singleton p
 
 /-- The `0`-supertile `μ^0(p)` is the singleton patch `{p}`. -/
 @[simp]
@@ -838,7 +843,7 @@ theorem mem_tiles_supertilePatch_succ {k : ℕ} {p : EuclideanTile n L} (hp : p 
 theorem support_supertilePatch (k : ℕ) {p : EuclideanTile n L} (hp : p ∈ μ.protoset) :
     (μ.supertilePatch k p).support = (μ.factor ^ k) • p.support := by
   simp only [supertilePatch, hp, ↓reduceDIte]
-  exact (μ.supertileData k hp).2.1
+  exact (μ.supertileData k hp).property.1
 
 /-- Every tile of a `k`-supertile `μ^k(p)` (`p ∈ μ.protoset`) is a translate of a prototile in
 `μ.protoset`. -/
@@ -846,7 +851,7 @@ theorem tiles_supertilePatch_subset_translate (k : ℕ) {p : EuclideanTile n L}
     (hp : p ∈ μ.protoset) {t : EuclideanTile n L} (ht : t ∈ (μ.supertilePatch k p).tiles) :
     ∃ q ∈ μ.protoset, ∃ x, t = q.translate x := by
   simp only [supertilePatch, hp, ↓reduceDIte] at ht
-  exact (μ.supertileData k hp).2.2 t ht
+  exact (μ.supertileData k hp).property.2 t ht
 
 end TileSubstitution
 

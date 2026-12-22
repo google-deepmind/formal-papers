@@ -311,37 +311,37 @@ theorem card_add_card_le_two_mul_of_disjoint_triangles {ι : Type*} [Fintype ι]
       angle_comm (a i) (c i) (b i)]
   have hdisj_fiber : ∀ (v : R2), Pairwise fun x y :
       {ik : ι × Fin 3 // ik ∈ Finset.univ.filter (fun ik : ι × Fin 3 ↦ vert ik = v)} ↦
-      Disjoint (interior (convexHull ℝ ({v, leftN x.1, rightN x.1} : Set R2)))
-        (interior (convexHull ℝ ({v, leftN y.1, rightN y.1} : Set R2))) := fun v x y hxy ↦ by
+      Disjoint (interior (convexHull ℝ ({v, leftN x.val, rightN x.val} : Set R2)))
+        (interior (convexHull ℝ ({v, leftN y.val, rightN y.val} : Set R2))) := fun v x y hxy ↦ by
     dsimp only
-    have hvx : vert x.1 = v := (Finset.mem_filter.mp x.2).2
-    have hvy : vert y.1 = v := (Finset.mem_filter.mp y.2).2
-    have hfst : x.1.1 ≠ y.1.1 := fun hsame ↦ hxy (Subtype.ext (Prod.ext hsame (by
-      apply (hind x.1.1).injective
+    have hvx : vert x.val = v := (Finset.mem_filter.mp x.property).2
+    have hvy : vert y.val = v := (Finset.mem_filter.mp y.property).2
+    have hfst : x.val.1 ≠ y.val.1 := fun hsame ↦ hxy (Subtype.ext (Prod.ext hsame (by
+      apply (hind x.val.1).injective
       have heq := hvx.trans hvy.symm; dsimp only [vert] at heq; simpa [hsame] using heq)))
-    have hx_eq : ({v, leftN x.1, rightN x.1} : Set R2) = {a x.1.1, b x.1.1, c x.1.1} := by
-      have := hset_eq x.1; rwa [hvx] at this
-    have hy_eq : ({v, leftN y.1, rightN y.1} : Set R2) = {a y.1.1, b y.1.1, c y.1.1} := by
-      have := hset_eq y.1; rwa [hvy] at this
+    have hx_eq : ({v, leftN x.val, rightN x.val} : Set R2) = {a x.val.1, b x.val.1, c x.val.1} := by
+      have := hset_eq x.val; rwa [hvx] at this
+    have hy_eq : ({v, leftN y.val, rightN y.val} : Set R2) = {a y.val.1, b y.val.1, c y.val.1} := by
+      have := hset_eq y.val; rwa [hvy] at this
     rw [hx_eq, hy_eq]; exact hdisj hfst
   have hfiber_le : ∀ v ∈ ω, ∑ ik ∈ Finset.univ.filter (fun ik : ι × Fin 3 ↦ vert ik = v),
       angle (leftN ik) (vert ik) (rightN ik) ≤ if v ∈ H then π else 2 * π := fun v _ ↦ by
     let F := Finset.univ.filter (fun ik : ι × Fin 3 ↦ vert ik = v)
-    rw [← Finset.sum_coe_sort F, show ∑ ik : F, angle (leftN ik.1) (vert ik.1) (rightN ik.1) =
-        ∑ ik : F, angle (leftN ik.1) v (rightN ik.1) from
-      Finset.sum_congr rfl fun ik _ ↦ by rw [(Finset.mem_filter.mp ik.2).2]]
+    rw [← Finset.sum_coe_sort F, show ∑ ik : F, angle (leftN ik.val) (vert ik.val) (rightN ik.val) =
+        ∑ ik : F, angle (leftN ik.val) v (rightN ik.val) from
+      Finset.sum_congr rfl fun ik _ ↦ by rw [(Finset.mem_filter.mp ik.property).2]]
     split_ifs with hvH
     · rcases hsupp v hvH with ⟨n, hn, hle⟩
       exact sum_angle_le_pi_of_disjoint_triangles_halfplane v n hn
-        (fun ik : F ↦ leftN ik.1) (fun ik : F ↦ rightN ik.1)
+        (fun ik : F ↦ leftN ik.val) (fun ik : F ↦ rightN ik.val)
         (fun ik ↦ hle _ (by
-          rcases ik.1 with ⟨i, k⟩; fin_cases k <;> [exact hb i; exact hc i; exact ha i]))
+          rcases ik.val with ⟨i, k⟩; fin_cases k <;> [exact hb i; exact hc i; exact ha i]))
         (fun ik ↦ hle _ (by
-          rcases ik.1 with ⟨i, k⟩; fin_cases k <;> [exact hc i; exact ha i; exact hb i]))
-        (fun ik ↦ (Finset.mem_filter.mp ik.2).2 ▸ hind_k ik.1) (hdisj_fiber v)
+          rcases ik.val with ⟨i, k⟩; fin_cases k <;> [exact hc i; exact ha i; exact hb i]))
+        (fun ik ↦ (Finset.mem_filter.mp ik.property).2 ▸ hind_k ik.val) (hdisj_fiber v)
     · exact sum_angle_le_two_pi_of_disjoint_triangles v
-        (fun ik : F ↦ leftN ik.1) (fun ik : F ↦ rightN ik.1)
-        (fun ik ↦ (Finset.mem_filter.mp ik.2).2 ▸ hind_k ik.1) (hdisj_fiber v)
+        (fun ik : F ↦ leftN ik.val) (fun ik : F ↦ rightN ik.val)
+        (fun ik ↦ (Finset.mem_filter.mp ik.property).2 ▸ hind_k ik.val) (hdisj_fiber v)
   have hmaps : ∀ ik ∈ (Finset.univ : Finset (ι × Fin 3)), vert ik ∈ ω := by
     rintro ⟨i, k⟩ _; fin_cases k <;> [exact ha i; exact hb i; exact hc i]
   have hcard : ((ω \ H).card : ℝ) + (H.card : ℝ) = (ω.card : ℝ) := by
@@ -582,8 +582,8 @@ private lemma exists_fan_triangles_of_sphere {S : Finset R2} {z : R2} {R : ℝ} 
   let emb : Fin (S.card - 1) ↪o ℝ := K.orderEmbOfFin hK_card
   choose v hv_mem hv_key using fun j : Fin (S.card - 1) ↦
     Finset.mem_image.mp (K.orderEmbOfFin_mem hK_card j)
-  let b : Fin (S.card - 2) → R2 := fun j ↦ v ⟨j.1, by omega⟩
-  let c : Fin (S.card - 2) → R2 := fun j ↦ v ⟨j.1 + 1, by omega⟩
+  let b : Fin (S.card - 2) → R2 := fun j ↦ v ⟨j.val, by omega⟩
+  let c : Fin (S.card - 2) → R2 := fun j ↦ v ⟨j.val + 1, by omega⟩
   have hcross_pos : ∀ j : Fin (S.card - 2), 0 < planarCross (c j - a₀) (b j - a₀) := fun j ↦ by
     have hlt : key (b j) < key (c j) := by
       rw [hv_key, hv_key]; exact emb.strictMono (by simp [Fin.lt_def])
@@ -639,10 +639,10 @@ private lemma exists_fan_triangles_of_sphere {S : Finset R2} {z : R2} {R : ℝ} 
                 linarith [mul_pos hcq (sq_pos_of_pos hR)]⟩
     have hi := hioo i hqi; have hj := hioo j hqj; rw [hv_key, hv_key] at hi hj
     rcases lt_or_gt_of_ne hij with hlt | hlt
-    · have : emb ⟨i.1 + 1, by omega⟩ ≤ emb ⟨j.1, by omega⟩ :=
+    · have : emb ⟨i.val + 1, by omega⟩ ≤ emb ⟨j.val, by omega⟩ :=
         emb.monotone (by simp only [Fin.le_def]; exact Nat.succ_le_of_lt hlt)
       linarith [hi.2, hj.1]
-    · have : emb ⟨j.1 + 1, by omega⟩ ≤ emb ⟨i.1, by omega⟩ :=
+    · have : emb ⟨j.val + 1, by omega⟩ ≤ emb ⟨i.val, by omega⟩ :=
         emb.monotone (by simp only [Fin.le_def]; exact Nat.succ_le_of_lt hlt)
       linarith [hj.2, hi.1]
   · refine interior_mono (convexHull_mono fun x hx ↦ ?_)
@@ -824,14 +824,14 @@ private lemma card_delaunayEdges_le_of_not_collinear {ω : Finset R2}
       rcases mem_contactSites.mp p1.2.2.1 with ⟨hm, hd⟩
       have := isEmptyCircle_iff.mp p2.2.1 e₁.1 hm; rwa [← hzeq, hd] at this
     exact le_antisymm hle1 hle2
-  choose repZ hrep_mem hrep_eq using fun z : Z ↦ Finset.mem_image.mp z.2
+  choose repZ hrep_mem hrep_eq using fun z : Z ↦ Finset.mem_image.mp z.property
   let radZ : Z → ℝ := fun z ↦ RMap (repZ z)
-  let siteZ : Z → Finset R2 := fun z ↦ contactSites ω z.1 (radZ z)
+  let siteZ : Z → Finset R2 := fun z ↦ contactSites ω z.val (radZ z)
   have hsiteZ_card : ∀ z : Z, 3 ≤ (siteZ z).card := fun z ↦ by
     have := (hzR _ (hrep_mem z)).2.2.2.2.1; rwa [hrep_eq z] at this
-  have hsiteZ_empty : ∀ z : Z, IsEmptyCircle ω z.1 (radZ z) := fun z ↦ by
+  have hsiteZ_empty : ∀ z : Z, IsEmptyCircle ω z.val (radZ z) := fun z ↦ by
     have := (hzR _ (hrep_mem z)).2.1; rwa [hrep_eq z] at this
-  have hfib_le : ∀ z : Z, (OE_bdd.filter (fun e ↦ zMap e = z.1)).card ≤ (siteZ z).card := fun z ↦
+  have hfib_le : ∀ z : Z, (OE_bdd.filter (fun e ↦ zMap e = z.val)).card ≤ (siteZ z).card := fun z ↦
     Finset.card_le_card_of_injOn Prod.fst (fun e he ↦ by
       rcases Finset.mem_filter.mp he with ⟨he_bdd, hzeq⟩
       have hReq := hR_unique he_bdd (hrep_mem z) (hzeq.trans (hrep_eq z).symm)

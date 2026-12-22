@@ -7,7 +7,15 @@ module
 
 public import PaperLib.Geometry.IndexTheory.HodgeChart
 public import Mathlib.Analysis.InnerProductSpace.Completion
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Complex
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Euclidean
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Naturality
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Weitzenbock
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
@@ -224,22 +232,22 @@ variable {m : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (Euc m) M]
 /-- Bundled smooth top form `⟨α, β⟩ vol` associated to two smooth `k`-forms `α` and `β`. -/
 def innerTopForm (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : ℕ} (hkl : k + l = m)
     (α β : SmoothForm (𝓡 m) M ℝ k) : SmoothForm (𝓡 m) M ℝ m :=
-  ⟨fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k (α.1 x) (β.1 x) •
+  ⟨fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k (α.val x) (β.val x) •
       riemannianVolumeForm o x,
     (SmoothForm.isSmoothForm_inner_smul_riemannianVolumeForm o hkl α β).mem_smoothBundleForms⟩
 
 @[simp]
 theorem coe_innerTopForm (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : ℕ}
     (hkl : k + l = m) (α β : SmoothForm (𝓡 m) M ℝ k) :
-    (innerTopForm o hkl α β).1 =
-      fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k (α.1 x) (β.1 x) •
+    (innerTopForm o hkl α β).val =
+      fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k (α.val x) (β.val x) •
         riemannianVolumeForm o x := by rfl
 
 omit [RiemannianBundle (TangentSpace (M := M) (𝓡 m))]
   [IsContMDiffRiemannianBundle (𝓡 m) ∞ (Euc m) (TangentSpace (M := M) (𝓡 m))] in
 theorem integralTopForm_add_smooth [CompactSpace M]
     (o : Manifold.Orientation (𝓡 m) M (Fin m)) (φ ψ : SmoothForm (𝓡 m) M ℝ m) :
-    integralTopForm o (φ + ψ).1 = integralTopForm o φ.1 + integralTopForm o ψ.1 := by
+    integralTopForm o (φ + ψ).val = integralTopForm o φ.val + integralTopForm o ψ.val := by
   rw [Submodule.coe_add]
   exact integralTopForm_add_of_compactSpace o (φ.isSmoothForm.of_le bot_le)
     (ψ.isSmoothForm.of_le bot_le)
@@ -249,7 +257,7 @@ omit [RiemannianBundle (TangentSpace (M := M) (𝓡 m))]
 theorem integralTopForm_sum_smooth [CompactSpace M] {ι : Type*}
     (o : Manifold.Orientation (𝓡 m) M (Fin m)) (s : Finset ι)
     (f : ι → SmoothForm (𝓡 m) M ℝ m) :
-    integralTopForm o (∑ i ∈ s, f i).1 = ∑ i ∈ s, integralTopForm o (f i).1 := by
+    integralTopForm o (∑ i ∈ s, f i).val = ∑ i ∈ s, integralTopForm o (f i).val := by
   classical
   induction s using Finset.induction_on with
   | empty =>
@@ -263,11 +271,11 @@ omit [RiemannianBundle (TangentSpace (M := M) (𝓡 m))]
 theorem integralTopForm_le_smooth [CompactSpace M] [NeZero m]
     (o : Manifold.Orientation (𝓡 m) M (Fin m)) (φ ψ : SmoothForm (𝓡 m) M ℝ m)
     (hle : ∀ x (b : Module.Basis (Fin m) ℝ (TangentSpace (𝓡 m) x)),
-      b.orientation = o.orientationAt x → φ.1 x b ≤ ψ.1 x b) :
-    integralTopForm o φ.1 ≤ integralTopForm o ψ.1 := by
-  have hnn : 0 ≤ integralTopForm o (ψ + (-1 : ℝ) • φ).1 := by
+      b.orientation = o.orientationAt x → φ.val x b ≤ ψ.val x b) :
+    integralTopForm o φ.val ≤ integralTopForm o ψ.val := by
+  have hnn : 0 ≤ integralTopForm o (ψ + (-1 : ℝ) • φ).val := by
     refine integralTopForm_nonneg o fun x b hb ↦ ?_
-    change ψ.1 x b + (-1 : ℝ) * φ.1 x b ≥ 0
+    change ψ.val x b + (-1 : ℝ) * φ.val x b ≥ 0
     linarith [hle x b hb]
   rw [integralTopForm_add_smooth, SetLike.val_smul, integralTopForm_smul] at hnn
   linarith
@@ -283,59 +291,60 @@ private theorem hodgeStar_funSMul (o : Manifold.Orientation (𝓡 m) M (Fin m)) 
     SmoothForm.coe_funSMulₗ, SmoothForm.coe_hodgeStar]
   dsimp only
   rw [RoughForm.hodgeStar_apply]
-  exact map_smul _ (f x) (α.1 x)
+  exact map_smul _ (f x) (α.val x)
 
 omit [IsContMDiffRiemannianBundle (𝓡 m) ∞ (Euc m) (TangentSpace (M := M) (𝓡 m))] in
 /-- Pointwise bound on `⟨d(f α), d(f α)⟩` in terms of `⟨α, α⟩` and `⟨dα, dα⟩`. -/
 private theorem inner_mextDeriv_funSMul_le (o : Manifold.Orientation (𝓡 m) M (Fin m))
     {k : ℕ} (f : C^∞⟮𝓡 m, M; ℝ⟯) (α : SmoothForm (𝓡 m) M ℝ k) (x : M) :
     alternatingFormInner (TangentSpace (𝓡 m) x) (k + 1)
-        ((mextDerivₗ (𝓡 m) k (SmoothForm.funSMulₗ f α)).1 x)
-        ((mextDerivₗ (𝓡 m) k (SmoothForm.funSMulₗ f α)).1 x) ≤
+        ((mextDerivₗ (𝓡 m) k (SmoothForm.funSMulₗ f α)).val x)
+        ((mextDerivₗ (𝓡 m) k (SmoothForm.funSMulₗ f α)).val x) ≤
       2 * (Fintype.card (Set.powersetCard (Fin m) (k + 1)) : ℝ) * ((k + 1 : ℝ) ^ 2) *
         alternatingFormInner (TangentSpace (𝓡 m) x) 1
-          ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x)
-          ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x) *
-        alternatingFormInner (TangentSpace (𝓡 m) x) k (α.1 x) (α.1 x) +
+          ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x)
+          ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x) *
+        alternatingFormInner (TangentSpace (𝓡 m) x) k (α.val x) (α.val x) +
       2 * (f x) ^ 2 *
         alternatingFormInner (TangentSpace (𝓡 m) x) (k + 1)
-          ((mextDerivₗ (𝓡 m) k α).1 x) ((mextDerivₗ (𝓡 m) k α).1 x) := by
+          ((mextDerivₗ (𝓡 m) k α).val x) ((mextDerivₗ (𝓡 m) k α).val x) := by
   let df : SmoothForm (𝓡 m) M ℝ 1 :=
     mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)
   let uForm : SmoothForm (𝓡 m) M ℝ (k + 1) :=
     LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm (𝓡 m) M ℝ q)
       (show 1 + k = k + 1 by omega) (SmoothForm.wedge df α)
-  let u : TangentSpace (𝓡 m) x [⋀^Fin (k + 1)]→L[ℝ] ℝ := uForm.1 x
-  have hsplit : (mextDerivₗ (𝓡 m) k (SmoothForm.funSMulₗ f α)).1 x =
-      u + f x • (mextDerivₗ (𝓡 m) k α).1 x := by
+  let u : TangentSpace (𝓡 m) x [⋀^Fin (k + 1)]→L[ℝ] ℝ := uForm.val x
+  have hsplit : (mextDerivₗ (𝓡 m) k (SmoothForm.funSMulₗ f α)).val x =
+      u + f x • (mextDerivₗ (𝓡 m) k α).val x := by
     ext v
     rw [mextDerivₗ_apply, SmoothForm.coe_funSMulₗ,
       mextDeriv_fun_smul (f.contMDiff.mdifferentiable (by simp) x)
         (α.contMDiff.mdifferentiable (by simp) x) v]
-    simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
-      smul_eq_mul, mextDerivₗ_apply]
+    simp only [add_apply, smul_apply, smul_eq_mul, mextDerivₗ_apply]
     congr 1
-    have hu : u v = (RoughForm.wedge df.1 α.1) x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) := by
+    have hu : u v = (RoughForm.wedge df.val α.val) x (v ∘ Fin.cast (show 1 + k =
+        k + 1 by omega)) := by
       simpa only [u, uForm, SmoothForm.coe_wedge] using
         SmoothForm.cast_apply (show 1 + k = k + 1 by omega) (SmoothForm.wedge df α) x v
     rw [hu, RoughForm.wedge_apply, RoughForm.wedge_apply]
     simp only [df, mextDerivₗ_apply, SmoothForm.coe_ofFunction]
   rw [hsplit]
-  have hpar := alternatingFormInner_add_self_le u (f x • (mextDerivₗ (𝓡 m) k α).1 x)
+  have hpar := alternatingFormInner_add_self_le u (f x • (mextDerivₗ (𝓡 m) k α).val x)
   have hsmul :
       alternatingFormInner (TangentSpace (𝓡 m) x) (k + 1)
-        (f x • (mextDerivₗ (𝓡 m) k α).1 x) (f x • (mextDerivₗ (𝓡 m) k α).1 x) =
+        (f x • (mextDerivₗ (𝓡 m) k α).val x) (f x • (mextDerivₗ (𝓡 m) k α).val x) =
       (f x) ^ 2 *
         alternatingFormInner (TangentSpace (𝓡 m) x) (k + 1)
-          ((mextDerivₗ (𝓡 m) k α).1 x) ((mextDerivₗ (𝓡 m) k α).1 x) := by
+          ((mextDerivₗ (𝓡 m) k α).val x) ((mextDerivₗ (𝓡 m) k α).val x) := by
     simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, sq]
     ring
   have hdim : Module.finrank ℝ (TangentSpace (𝓡 m) x) = m :=
     (o.fact_finrank_tangentSpace x).out
   let b : OrthonormalBasis (Fin m) ℝ (TangentSpace (𝓡 m) x) := stdOrthonormalBasis ℝ _
     |>.reindex (Fintype.equivFinOfCardEq (by simp [hdim]))
-  have hw := alternatingFormInner_wedge_one_le b (df.1 x) (α.1 x) u fun v ↦ by
-    have hu : u v = (RoughForm.wedge df.1 α.1) x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) := by
+  have hw := alternatingFormInner_wedge_one_le b (df.val x) (α.val x) u fun v ↦ by
+    have hu : u v = (RoughForm.wedge df.val α.val) x (v ∘ Fin.cast (show 1 + k =
+        k + 1 by omega)) := by
       simpa only [u, uForm, SmoothForm.coe_wedge] using
         SmoothForm.cast_apply (show 1 + k = k + 1 by omega) (SmoothForm.wedge df α) x v
     rw [hu, RoughForm.wedge_apply]
@@ -347,32 +356,32 @@ private theorem inner_codifferential_funSMul_le (o : Manifold.Orientation (𝓡 
     {k l : ℕ} (hkl : k + 1 + l = m) (f : C^∞⟮𝓡 m, M; ℝ⟯)
     (α : SmoothForm (𝓡 m) M ℝ (k + 1)) (x : M) :
     alternatingFormInner (TangentSpace (𝓡 m) x) k
-        ((SmoothForm.codifferential o hkl (SmoothForm.funSMulₗ f α)).1 x)
-        ((SmoothForm.codifferential o hkl (SmoothForm.funSMulₗ f α)).1 x) ≤
+        ((SmoothForm.codifferential o hkl (SmoothForm.funSMulₗ f α)).val x)
+        ((SmoothForm.codifferential o hkl (SmoothForm.funSMulₗ f α)).val x) ≤
       2 * (Fintype.card (Set.powersetCard (Fin m) (l + 1)) : ℝ) * ((l + 1 : ℝ) ^ 2) *
         alternatingFormInner (TangentSpace (𝓡 m) x) 1
-          ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x)
-          ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x) *
-        alternatingFormInner (TangentSpace (𝓡 m) x) (k + 1) (α.1 x) (α.1 x) +
+          ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x)
+          ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x) *
+        alternatingFormInner (TangentSpace (𝓡 m) x) (k + 1) (α.val x) (α.val x) +
       2 * (f x) ^ 2 *
         alternatingFormInner (TangentSpace (𝓡 m) x) k
-          ((SmoothForm.codifferential o hkl α).1 x)
-          ((SmoothForm.codifferential o hkl α).1 x) := by
+          ((SmoothForm.codifferential o hkl α).val x)
+          ((SmoothForm.codifferential o hkl α).val x) := by
   let _ := o.fact_finrank_tangentSpace x
   have hkl' : k + (l + 1) = m := by omega
   have hstar_cod (β : SmoothForm (𝓡 m) M ℝ (k + 1)) :
       alternatingFormInner (TangentSpace (𝓡 m) x) k
-        ((SmoothForm.codifferential o hkl β).1 x) ((SmoothForm.codifferential o hkl β).1 x) =
+        ((SmoothForm.codifferential o hkl β).val x) ((SmoothForm.codifferential o hkl β).val x) =
       alternatingFormInner (TangentSpace (𝓡 m) x) (l + 1)
-        ((mextDerivₗ (𝓡 m) l (SmoothForm.hodgeStar o hkl β)).1 x)
-        ((mextDerivₗ (𝓡 m) l (SmoothForm.hodgeStar o hkl β)).1 x) := by
+        ((mextDerivₗ (𝓡 m) l (SmoothForm.hodgeStar o hkl β)).val x)
+        ((mextDerivₗ (𝓡 m) l (SmoothForm.hodgeStar o hkl β)).val x) := by
     have h1 := ((o.orientationAt x).alternatingFormInner_formHodgeStar
       (by rw [(o.fact_finrank_tangentSpace x).out]; exact hkl')
-      ((SmoothForm.codifferential o hkl β).1 x) ((SmoothForm.codifferential o hkl β).1 x)).symm
+      ((SmoothForm.codifferential o hkl β).val x) ((SmoothForm.codifferential o hkl β).val x)).symm
     have h2 : (o.orientationAt x).formHodgeStar
         (by rw [(o.fact_finrank_tangentSpace x).out]; exact hkl')
-        ((SmoothForm.codifferential o hkl β).1 x) =
-      (-1 : ℝ) ^ (k + 1) • (mextDerivₗ (𝓡 m) l (SmoothForm.hodgeStar o hkl β)).1 x := by
+        ((SmoothForm.codifferential o hkl β).val x) =
+      (-1 : ℝ) ^ (k + 1) • (mextDerivₗ (𝓡 m) l (SmoothForm.hodgeStar o hkl β)).val x := by
       have hc := congrFun (congrArg Subtype.val
         (SmoothForm.hodgeStar_codifferential o hkl hkl' β)) x
       simpa only [SmoothForm.coe_hodgeStar, RoughForm.hodgeStar_apply, SetLike.val_smul,
@@ -386,30 +395,30 @@ private theorem inner_codifferential_funSMul_le (o : Manifold.Orientation (𝓡 
   have hstep := inner_mextDeriv_funSMul_le o f (SmoothForm.hodgeStar o hkl α) x
   have hstar_α :
       alternatingFormInner (TangentSpace (𝓡 m) x) l
-        ((SmoothForm.hodgeStar o hkl α).1 x) ((SmoothForm.hodgeStar o hkl α).1 x) =
-      alternatingFormInner (TangentSpace (𝓡 m) x) (k + 1) (α.1 x) (α.1 x) := by
+        ((SmoothForm.hodgeStar o hkl α).val x) ((SmoothForm.hodgeStar o hkl α).val x) =
+      alternatingFormInner (TangentSpace (𝓡 m) x) (k + 1) (α.val x) (α.val x) := by
     rw [SmoothForm.coe_hodgeStar, RoughForm.hodgeStar_apply]
     exact (o.orientationAt x).alternatingFormInner_formHodgeStar
-      (by rw [(o.fact_finrank_tangentSpace x).out]; exact hkl) (α.1 x) (α.1 x)
+      (by rw [(o.fact_finrank_tangentSpace x).out]; exact hkl) (α.val x) (α.val x)
   rwa [hstar_α] at hstep
 
 private theorem integralTopForm_mextDeriv_funSMul_le [CompactSpace M] [NeZero m]
     (o : Manifold.Orientation (𝓡 m) M (Fin m)) (f : C^∞⟮𝓡 m, M; ℝ⟯) {Bf Bdf : ℝ}
     (hfle : ∀ x : M, (f x) ^ 2 ≤ Bf)
     (hdfle : ∀ x : M, alternatingFormInner (TangentSpace (𝓡 m) x) 1
-      ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x)
-      ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x) ≤ Bdf)
+      ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x)
+      ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x) ≤ Bdf)
     {p q : ℕ} (hpq : p + (q + 1) = m) (α : SmoothForm (𝓡 m) M ℝ p) :
     integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1)
-        ((mextDerivₗ (𝓡 m) p (SmoothForm.funSMulₗ f α)).1 x)
-        ((mextDerivₗ (𝓡 m) p (SmoothForm.funSMulₗ f α)).1 x) •
+        ((mextDerivₗ (𝓡 m) p (SmoothForm.funSMulₗ f α)).val x)
+        ((mextDerivₗ (𝓡 m) p (SmoothForm.funSMulₗ f α)).val x) •
         riemannianVolumeForm o x) ≤
       (2 * (Fintype.card (Set.powersetCard (Fin m) (p + 1)) : ℝ) * ((p + 1 : ℝ) ^ 2) * Bdf) *
         integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) p
-          (α.1 x) (α.1 x) • riemannianVolumeForm o x) +
+          (α.val x) (α.val x) • riemannianVolumeForm o x) +
       (2 * Bf) *
         integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1)
-          ((mextDerivₗ (𝓡 m) p α).1 x) ((mextDerivₗ (𝓡 m) p α).1 x) •
+          ((mextDerivₗ (𝓡 m) p α).val x) ((mextDerivₗ (𝓡 m) p α).val x) •
           riemannianVolumeForm o x) := by
   let A := 2 * (Fintype.card (Set.powersetCard (Fin m) (p + 1)) : ℝ) * ((p + 1 : ℝ) ^ 2) * Bdf
   let φ := innerTopForm o (show p + 1 + q = m by omega)
@@ -418,7 +427,7 @@ private theorem integralTopForm_mextDeriv_funSMul_le [CompactSpace M] [NeZero m]
   let ψ := A • innerTopForm o hpq α α +
     (2 * Bf) • innerTopForm o (show p + 1 + q = m by omega)
       (mextDerivₗ (𝓡 m) p α) (mextDerivₗ (𝓡 m) p α)
-  have hle : integralTopForm o φ.1 ≤ integralTopForm o ψ.1 := by
+  have hle : integralTopForm o φ.val ≤ integralTopForm o ψ.val := by
     refine integralTopForm_le_smooth o φ ψ fun x b hb ↦ ?_
     let _ := o.fact_finrank_tangentSpace x
     have hvol : 0 ≤ riemannianVolumeForm o x b := by
@@ -426,23 +435,23 @@ private theorem integralTopForm_mextDeriv_funSMul_le [CompactSpace M] [NeZero m]
       exact (Orientation.volumeForm_apply_pos_iff.2 hb).le
     have hpt := inner_mextDeriv_funSMul_le o f α x
     have h1 : alternatingFormInner (TangentSpace (𝓡 m) x) 1
-        ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x)
-        ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x) *
-        alternatingFormInner (TangentSpace (𝓡 m) x) p (α.1 x) (α.1 x) ≤
-        Bdf * alternatingFormInner (TangentSpace (𝓡 m) x) p (α.1 x) (α.1 x) :=
+        ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x)
+        ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x) *
+        alternatingFormInner (TangentSpace (𝓡 m) x) p (α.val x) (α.val x) ≤
+        Bdf * alternatingFormInner (TangentSpace (𝓡 m) x) p (α.val x) (α.val x) :=
       mul_le_mul_of_nonneg_right (hdfle x) (alternatingFormInner_self_nonneg _)
     have h2 : (f x) ^ 2 * alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1)
-          ((mextDerivₗ (𝓡 m) p α).1 x) ((mextDerivₗ (𝓡 m) p α).1 x) ≤
+          ((mextDerivₗ (𝓡 m) p α).val x) ((mextDerivₗ (𝓡 m) p α).val x) ≤
         Bf * alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1)
-          ((mextDerivₗ (𝓡 m) p α).1 x) ((mextDerivₗ (𝓡 m) p α).1 x) :=
+          ((mextDerivₗ (𝓡 m) p α).val x) ((mextDerivₗ (𝓡 m) p α).val x) :=
       mul_le_mul_of_nonneg_right (hfle x) (alternatingFormInner_self_nonneg _)
     have hcoeff :
         alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1)
-          ((mextDerivₗ (𝓡 m) p (SmoothForm.funSMulₗ f α)).1 x)
-          ((mextDerivₗ (𝓡 m) p (SmoothForm.funSMulₗ f α)).1 x) ≤
-        A * alternatingFormInner (TangentSpace (𝓡 m) x) p (α.1 x) (α.1 x) +
+          ((mextDerivₗ (𝓡 m) p (SmoothForm.funSMulₗ f α)).val x)
+          ((mextDerivₗ (𝓡 m) p (SmoothForm.funSMulₗ f α)).val x) ≤
+        A * alternatingFormInner (TangentSpace (𝓡 m) x) p (α.val x) (α.val x) +
         (2 * Bf) * alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1)
-          ((mextDerivₗ (𝓡 m) p α).1 x) ((mextDerivₗ (𝓡 m) p α).1 x) := by
+          ((mextDerivₗ (𝓡 m) p α).val x) ((mextDerivₗ (𝓡 m) p α).val x) := by
       have hpos : 0 ≤ 2 * (Fintype.card (Set.powersetCard (Fin m) (p + 1)) : ℝ) *
           ((p + 1 : ℝ) ^ 2) :=
         mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) (sq_nonneg _)
@@ -452,8 +461,7 @@ private theorem integralTopForm_mextDeriv_funSMul_le [CompactSpace M] [NeZero m]
     have hmul := mul_le_mul_of_nonneg_right hcoeff hvol
     rw [add_mul, mul_assoc A, mul_assoc (2 * Bf)] at hmul
     simpa only [φ, ψ, Submodule.coe_add, SetLike.val_smul, Pi.add_apply, Pi.smul_apply,
-      coe_innerTopForm, ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
-      smul_eq_mul] using hmul
+      coe_innerTopForm, add_apply, smul_apply, smul_eq_mul] using hmul
   rw [integralTopForm_add_smooth, SetLike.val_smul, SetLike.val_smul, integralTopForm_smul,
     integralTopForm_smul] at hle
   simpa only [φ, ψ, coe_innerTopForm] using hle
@@ -462,20 +470,20 @@ private theorem integralTopForm_codifferential_funSMul_le [CompactSpace M] [NeZe
     (o : Manifold.Orientation (𝓡 m) M (Fin m)) (f : C^∞⟮𝓡 m, M; ℝ⟯) {Bf Bdf : ℝ}
     (hfle : ∀ x : M, (f x) ^ 2 ≤ Bf)
     (hdfle : ∀ x : M, alternatingFormInner (TangentSpace (𝓡 m) x) 1
-      ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x)
-      ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x) ≤ Bdf)
+      ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x)
+      ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x) ≤ Bdf)
     {p q : ℕ} (hpq : p + 1 + q = m) (α : SmoothForm (𝓡 m) M ℝ (p + 1)) :
     integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) p
-        ((SmoothForm.codifferential o hpq (SmoothForm.funSMulₗ f α)).1 x)
-        ((SmoothForm.codifferential o hpq (SmoothForm.funSMulₗ f α)).1 x) •
+        ((SmoothForm.codifferential o hpq (SmoothForm.funSMulₗ f α)).val x)
+        ((SmoothForm.codifferential o hpq (SmoothForm.funSMulₗ f α)).val x) •
         riemannianVolumeForm o x) ≤
       (2 * (Fintype.card (Set.powersetCard (Fin m) (q + 1)) : ℝ) * ((q + 1 : ℝ) ^ 2) * Bdf) *
         integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1)
-          (α.1 x) (α.1 x) • riemannianVolumeForm o x) +
+          (α.val x) (α.val x) • riemannianVolumeForm o x) +
       (2 * Bf) *
         integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) p
-          ((SmoothForm.codifferential o hpq α).1 x)
-          ((SmoothForm.codifferential o hpq α).1 x) • riemannianVolumeForm o x) := by
+          ((SmoothForm.codifferential o hpq α).val x)
+          ((SmoothForm.codifferential o hpq α).val x) • riemannianVolumeForm o x) := by
   let A := 2 * (Fintype.card (Set.powersetCard (Fin m) (q + 1)) : ℝ) * ((q + 1 : ℝ) ^ 2) * Bdf
   let φ := innerTopForm o (show p + (q + 1) = m by omega)
     (SmoothForm.codifferential o hpq (SmoothForm.funSMulₗ f α))
@@ -483,7 +491,7 @@ private theorem integralTopForm_codifferential_funSMul_le [CompactSpace M] [NeZe
   let ψ := A • innerTopForm o hpq α α +
     (2 * Bf) • innerTopForm o (show p + (q + 1) = m by omega)
       (SmoothForm.codifferential o hpq α) (SmoothForm.codifferential o hpq α)
-  have hle : integralTopForm o φ.1 ≤ integralTopForm o ψ.1 := by
+  have hle : integralTopForm o φ.val ≤ integralTopForm o ψ.val := by
     refine integralTopForm_le_smooth o φ ψ fun x b hb ↦ ?_
     let _ := o.fact_finrank_tangentSpace x
     have hvol : 0 ≤ riemannianVolumeForm o x b := by
@@ -491,26 +499,26 @@ private theorem integralTopForm_codifferential_funSMul_le [CompactSpace M] [NeZe
       exact (Orientation.volumeForm_apply_pos_iff.2 hb).le
     have hpt := inner_codifferential_funSMul_le o hpq f α x
     have h1 : alternatingFormInner (TangentSpace (𝓡 m) x) 1
-        ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x)
-        ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).1 x) *
-        alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1) (α.1 x) (α.1 x) ≤
-        Bdf * alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1) (α.1 x) (α.1 x) :=
+        ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x)
+        ((mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)).val x) *
+        alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1) (α.val x) (α.val x) ≤
+        Bdf * alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1) (α.val x) (α.val x) :=
       mul_le_mul_of_nonneg_right (hdfle x) (alternatingFormInner_self_nonneg _)
     have h2 : (f x) ^ 2 * alternatingFormInner (TangentSpace (𝓡 m) x) p
-          ((SmoothForm.codifferential o hpq α).1 x)
-          ((SmoothForm.codifferential o hpq α).1 x) ≤
+          ((SmoothForm.codifferential o hpq α).val x)
+          ((SmoothForm.codifferential o hpq α).val x) ≤
         Bf * alternatingFormInner (TangentSpace (𝓡 m) x) p
-          ((SmoothForm.codifferential o hpq α).1 x)
-          ((SmoothForm.codifferential o hpq α).1 x) :=
+          ((SmoothForm.codifferential o hpq α).val x)
+          ((SmoothForm.codifferential o hpq α).val x) :=
       mul_le_mul_of_nonneg_right (hfle x) (alternatingFormInner_self_nonneg _)
     have hcoeff :
         alternatingFormInner (TangentSpace (𝓡 m) x) p
-          ((SmoothForm.codifferential o hpq (SmoothForm.funSMulₗ f α)).1 x)
-          ((SmoothForm.codifferential o hpq (SmoothForm.funSMulₗ f α)).1 x) ≤
-        A * alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1) (α.1 x) (α.1 x) +
+          ((SmoothForm.codifferential o hpq (SmoothForm.funSMulₗ f α)).val x)
+          ((SmoothForm.codifferential o hpq (SmoothForm.funSMulₗ f α)).val x) ≤
+        A * alternatingFormInner (TangentSpace (𝓡 m) x) (p + 1) (α.val x) (α.val x) +
         (2 * Bf) * alternatingFormInner (TangentSpace (𝓡 m) x) p
-          ((SmoothForm.codifferential o hpq α).1 x)
-          ((SmoothForm.codifferential o hpq α).1 x) := by
+          ((SmoothForm.codifferential o hpq α).val x)
+          ((SmoothForm.codifferential o hpq α).val x) := by
       have hpos : 0 ≤ 2 * (Fintype.card (Set.powersetCard (Fin m) (q + 1)) : ℝ) *
           ((q + 1 : ℝ) ^ 2) :=
         mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) (sq_nonneg _)
@@ -520,8 +528,7 @@ private theorem integralTopForm_codifferential_funSMul_le [CompactSpace M] [NeZe
     have hmul := mul_le_mul_of_nonneg_right hcoeff hvol
     rw [add_mul, mul_assoc A, mul_assoc (2 * Bf)] at hmul
     simpa only [φ, ψ, Submodule.coe_add, SetLike.val_smul, Pi.add_apply, Pi.smul_apply,
-      coe_innerTopForm, ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
-      smul_eq_mul] using hmul
+      coe_innerTopForm, add_apply, smul_apply, smul_eq_mul] using hmul
   rw [integralTopForm_add_smooth, SetLike.val_smul, SetLike.val_smul, integralTopForm_smul,
     integralTopForm_smul] at hle
   simpa only [φ, ψ, coe_innerTopForm] using hle
@@ -534,17 +541,17 @@ theorem exists_cutoff_energy_bound [CompactSpace M] [BoundarylessManifold (𝓡 
     (hkl : k + l = m) (f : C^∞⟮𝓡 m, M; ℝ⟯) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ α : SmoothForm (𝓡 m) M ℝ k,
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-          ((SmoothForm.hodgeLaplacian o hkl (SmoothForm.funSMulₗ f α)).1 x)
-          ((SmoothForm.funSMulₗ f α).1 x) • riemannianVolumeForm o x) ≤
+          ((SmoothForm.hodgeLaplacian o hkl (SmoothForm.funSMulₗ f α)).val x)
+          ((SmoothForm.funSMulₗ f α).val x) • riemannianVolumeForm o x) ≤
         C * (integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-              ((SmoothForm.hodgeLaplacian o hkl α).1 x) (α.1 x) • riemannianVolumeForm o x) +
+              ((SmoothForm.hodgeLaplacian o hkl α).val x) (α.val x) • riemannianVolumeForm o x) +
           integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-              (α.1 x) (α.1 x) • riemannianVolumeForm o x)) := by
+              (α.val x) (α.val x) • riemannianVolumeForm o x)) := by
   let df : SmoothForm (𝓡 m) M ℝ 1 :=
     mextDerivₗ (𝓡 m) 0 (SmoothForm.ofFunction (I := 𝓡 m) f)
   have hf_cont : Continuous (fun x : M ↦ (f x) ^ 2) := (f.contMDiff.continuous).pow 2
   have hdf_cont : Continuous (fun x : M ↦
-      alternatingFormInner (TangentSpace (𝓡 m) x) 1 (df.1 x) (df.1 x)) := by
+      alternatingFormInner (TangentSpace (𝓡 m) x) 1 (df.val x) (df.val x)) := by
     let _ : IsManifold (𝓡 m) (0 + 1) M :=
       (‹IsManifold (𝓡 m) ∞ M›).of_le (by simp)
     let _ : IsContMDiffRiemannianBundle (𝓡 m) 0 (Euc m) (TangentSpace (M := M) (𝓡 m)) :=
@@ -562,7 +569,7 @@ theorem exists_cutoff_energy_bound [CompactSpace M] [BoundarylessManifold (𝓡 
   have hfle (x : M) : (f x) ^ 2 ≤ Bf :=
     (le_abs_self _).trans ((hB₁ x (mem_univ x)).trans (le_max_left _ _))
   have hdfle (x : M) :
-      alternatingFormInner (TangentSpace (𝓡 m) x) 1 (df.1 x) (df.1 x) ≤ Bdf :=
+      alternatingFormInner (TangentSpace (𝓡 m) x) 1 (df.val x) (df.val x) ≤ Bdf :=
     (le_abs_self _).trans ((hB₂ x (mem_univ x)).trans (le_max_left _ _))
   let C₁ : ℝ := 2 * (Fintype.card (Set.powersetCard (Fin m) (k + 1)) : ℝ) *
     ((k + 1 : ℝ) ^ 2) * Bdf
@@ -578,8 +585,8 @@ theorem exists_cutoff_energy_bound [CompactSpace M] [BoundarylessManifold (𝓡 
   have hcs (β : SmoothForm (𝓡 m) M ℝ k) : β ∈ compactlySupportedForms (𝓡 m) M k := by
     simp [compactlySupportedForms_eq_top]
   have hα_nn : 0 ≤ integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-      (α.1 x) (α.1 x) • riemannianVolumeForm o x) :=
-    RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.1
+      (α.val x) (α.val x) • riemannianVolumeForm o x) :=
+    RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.val
   have hC1_le : C₁ ≤ C := le_trans (le_add_of_nonneg_right hC2_nn) (le_max_right _ _)
   have hC2_le : C₂ ≤ C := le_trans (le_add_of_nonneg_left hC1_nn) (le_max_right _ _)
   have hCsum_le : C₁ + C₂ ≤ C := le_max_right _ _
@@ -593,7 +600,7 @@ theorem exists_cutoff_energy_bound [CompactSpace M] [BoundarylessManifold (𝓡 
       SmoothForm.integralTopForm_inner_codifferential_mextDeriv o hkl' _ _ (.inl (hcs _))]
     have hb := integralTopForm_mextDeriv_funSMul_le o f hfle hdfle hkl α
     have hdn : 0 ≤ integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) 1
-        ((mextDerivₗ (𝓡 m) 0 α).1 x) ((mextDerivₗ (𝓡 m) 0 α).1 x) •
+        ((mextDerivₗ (𝓡 m) 0 α).val x) ((mextDerivₗ (𝓡 m) 0 α).val x) •
         riemannianVolumeForm o x) :=
       RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o _
     have h1 := mul_le_mul_of_nonneg_right hC1_le hα_nn
@@ -606,7 +613,7 @@ theorem exists_cutoff_energy_bound [CompactSpace M] [BoundarylessManifold (𝓡 
       SmoothForm.integralTopForm_inner_mextDeriv_codifferential o hkl _ _ (.inl (hcs _))]
     have hb := integralTopForm_codifferential_funSMul_le o f hfle hdfle hkl α
     have hcn : 0 ≤ integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        ((SmoothForm.codifferential o hkl α).1 x) ((SmoothForm.codifferential o hkl α).1 x) •
+        ((SmoothForm.codifferential o hkl α).val x) ((SmoothForm.codifferential o hkl α).val x) •
         riemannianVolumeForm o x) :=
       RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o _
     have h1 := mul_le_mul_of_nonneg_right hC2_le hα_nn
@@ -618,11 +625,11 @@ theorem exists_cutoff_energy_bound [CompactSpace M] [BoundarylessManifold (𝓡 
     have hb1 := integralTopForm_mextDeriv_funSMul_le o f hfle hdfle hkl α
     have hb2 := integralTopForm_codifferential_funSMul_le o f hfle hdfle hkl α
     have hdn : 0 ≤ integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x)
-        (k + 1 + 1) ((mextDerivₗ (𝓡 m) (k + 1) α).1 x)
-        ((mextDerivₗ (𝓡 m) (k + 1) α).1 x) • riemannianVolumeForm o x) :=
+        (k + 1 + 1) ((mextDerivₗ (𝓡 m) (k + 1) α).val x)
+        ((mextDerivₗ (𝓡 m) (k + 1) α).val x) • riemannianVolumeForm o x) :=
       RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o _
     have hcn : 0 ≤ integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        ((SmoothForm.codifferential o hkl α).1 x) ((SmoothForm.codifferential o hkl α).1 x) •
+        ((SmoothForm.codifferential o hkl α).val x) ((SmoothForm.codifferential o hkl α).val x) •
         riemannianVolumeForm o x) :=
       RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o _
     have h1 := mul_le_mul_of_nonneg_right hCsum_le hα_nn
@@ -685,7 +692,7 @@ theorem toPre_ofPre (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : ℕ} (h
 abbrev preInner (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : ℕ} (hkl : k + l = m) :
     PreInnerProductSpace.Core ℝ (PreFormL2 o hkl) where
   inner u v := integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-    ((ofPre o hkl u).1 x) ((ofPre o hkl v).1 x) • riemannianVolumeForm o x)
+    ((ofPre o hkl u).val x) ((ofPre o hkl v).val x) • riemannianVolumeForm o x)
   conj_inner_symm u v := by
     simp only [conj_trivial]
     exact RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o _ _
@@ -714,7 +721,7 @@ theorem inner_toPre (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : ℕ} (h
     (α β : SmoothForm (𝓡 m) M ℝ k) :
     ⟪toPre o hkl α, toPre o hkl β⟫_ℝ =
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        (α.1 x) (β.1 x) • riemannianVolumeForm o x) := by rfl
+        (α.val x) (β.val x) • riemannianVolumeForm o x) := by rfl
 
 end PreFormL2
 
@@ -767,16 +774,16 @@ abbrev preInner (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : ℕ} (hkl :
     PreInnerProductSpace.Core ℝ (PreFormH1 o hkl) where
   inner u v :=
     integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-      ((ofPre o hkl u).1 x) ((ofPre o hkl v).1 x) • riemannianVolumeForm o x) +
+      ((ofPre o hkl u).val x) ((ofPre o hkl v).val x) • riemannianVolumeForm o x) +
     integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-      ((SmoothForm.hodgeLaplacian o hkl (ofPre o hkl u)).1 x) ((ofPre o hkl v).1 x) •
+      ((SmoothForm.hodgeLaplacian o hkl (ofPre o hkl u)).val x) ((ofPre o hkl v).val x) •
       riemannianVolumeForm o x)
   conj_inner_symm u v := by
     simp only [conj_trivial]
-    rw [RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o (ofPre o hkl v).1,
+    rw [RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o (ofPre o hkl v).val,
       SmoothForm.integralTopForm_inner_hodgeLaplacian_eq_inner_hodgeLaplacian o hkl _ _
         (.inl (by simp [compactlySupportedForms_eq_top])),
-      RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o (ofPre o hkl v).1]
+      RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o (ofPre o hkl v).val]
   re_inner_nonneg u := by
     simp only [RCLike.re_to_real]
     exact add_nonneg
@@ -794,9 +801,9 @@ abbrev preInner (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : ℕ} (hkl :
     simp only [map_smul, SetLike.val_smul, Pi.smul_apply, map_smul, LinearMap.smul_apply,
       smul_assoc, conj_trivial]
     have h1 := integralTopForm_smul o r (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-      ((ofPre o hkl u).1 x) ((ofPre o hkl v).1 x) • riemannianVolumeForm o x)
+      ((ofPre o hkl u).val x) ((ofPre o hkl v).val x) • riemannianVolumeForm o x)
     have h2 := integralTopForm_smul o r (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-      ((SmoothForm.hodgeLaplacian o hkl (ofPre o hkl u)).1 x) ((ofPre o hkl v).1 x) •
+      ((SmoothForm.hodgeLaplacian o hkl (ofPre o hkl u)).val x) ((ofPre o hkl v).val x) •
       riemannianVolumeForm o x)
     change integralTopForm o (r • _) + integralTopForm o (r • _) = _
     rw [h1, h2]
@@ -814,9 +821,9 @@ theorem inner_toPre (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : ℕ} (h
     (α β : SmoothForm (𝓡 m) M ℝ k) :
     ⟪toPre o hkl α, toPre o hkl β⟫_ℝ =
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        (α.1 x) (β.1 x) • riemannianVolumeForm o x) +
+        (α.val x) (β.val x) • riemannianVolumeForm o x) +
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        ((SmoothForm.hodgeLaplacian o hkl α).1 x) (β.1 x) • riemannianVolumeForm o x) := by rfl
+        ((SmoothForm.hodgeLaplacian o hkl α).val x) (β.val x) • riemannianVolumeForm o x) := by rfl
 
 end PreFormH1
 
@@ -849,7 +856,7 @@ theorem inner_ofSmoothL2 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : �
     (α β : SmoothForm (𝓡 m) M ℝ k) :
     ⟪ofSmoothL2 o hkl α, ofSmoothL2 o hkl β⟫_ℝ =
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        (α.1 x) (β.1 x) • riemannianVolumeForm o x) := by
+        (α.val x) (β.val x) • riemannianVolumeForm o x) := by
   exact (UniformSpace.Completion.inner_coe _ _).trans (PreFormL2.inner_toPre o hkl α β)
 
 omit [BoundarylessManifold (𝓡 m) M] [T2Space M] in
@@ -857,7 +864,7 @@ theorem norm_ofSmoothL2_sq (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : 
     (hkl : k + l = m) (α : SmoothForm (𝓡 m) M ℝ k) :
     ‖ofSmoothL2 o hkl α‖ ^ 2 =
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        (α.1 x) (α.1 x) • riemannianVolumeForm o x) := by
+        (α.val x) (α.val x) • riemannianVolumeForm o x) := by
   rw [← real_inner_self_eq_norm_sq, inner_ofSmoothL2]
 
 @[simp]
@@ -865,18 +872,18 @@ theorem inner_ofSmoothH1 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : �
     (α β : SmoothForm (𝓡 m) M ℝ k) :
     ⟪ofSmoothH1 o hkl α, ofSmoothH1 o hkl β⟫_ℝ =
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        (α.1 x) (β.1 x) • riemannianVolumeForm o x) +
+        (α.val x) (β.val x) • riemannianVolumeForm o x) +
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        ((SmoothForm.hodgeLaplacian o hkl α).1 x) (β.1 x) • riemannianVolumeForm o x) := by
+        ((SmoothForm.hodgeLaplacian o hkl α).val x) (β.val x) • riemannianVolumeForm o x) := by
   exact (UniformSpace.Completion.inner_coe _ _).trans (PreFormH1.inner_toPre o hkl α β)
 
 theorem norm_ofSmoothH1_sq (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : ℕ}
     (hkl : k + l = m) (α : SmoothForm (𝓡 m) M ℝ k) :
     ‖ofSmoothH1 o hkl α‖ ^ 2 =
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        (α.1 x) (α.1 x) • riemannianVolumeForm o x) +
+        (α.val x) (α.val x) • riemannianVolumeForm o x) +
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        ((SmoothForm.hodgeLaplacian o hkl α).1 x) (α.1 x) • riemannianVolumeForm o x) := by
+        ((SmoothForm.hodgeLaplacian o hkl α).val x) (α.val x) • riemannianVolumeForm o x) := by
   rw [← real_inner_self_eq_norm_sq, inner_ofSmoothH1]
 
 omit [BoundarylessManifold (𝓡 m) M] [T2Space M] in
@@ -911,7 +918,7 @@ private def preToL2 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l : ℕ} (h
       obtain ⟨α, rfl⟩ := (PreFormH1.toPre o hkl).surjective u
       rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
         ← real_inner_self_eq_norm_sq (PreFormH1.toPre o hkl α)]
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, PreFormH1.ofPre_toPre,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, PreFormH1.ofPre_toPre,
         norm_ofSmoothL2_sq, PreFormH1.inner_toPre]
       exact le_add_of_nonneg_right
         (SmoothForm.integralTopForm_inner_hodgeLaplacian_self_nonneg o hkl
@@ -943,7 +950,7 @@ theorem dirichletForm_ofSmoothH1 (o : Manifold.Orientation (𝓡 m) M (Fin m)) {
     (hkl : k + l = m) (α β : SmoothForm (𝓡 m) M ℝ k) :
     dirichletForm o hkl (ofSmoothH1 o hkl α) (ofSmoothH1 o hkl β) =
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        ((SmoothForm.hodgeLaplacian o hkl α).1 x) (β.1 x) • riemannianVolumeForm o x) := by
+        ((SmoothForm.hodgeLaplacian o hkl α).val x) (β.val x) • riemannianVolumeForm o x) := by
   rw [dirichletForm_apply, inner_ofSmoothH1, toL2_ofSmoothH1, toL2_ofSmoothH1, inner_ofSmoothL2,
     add_sub_cancel_left]
 
@@ -1004,7 +1011,7 @@ theorem ofSmoothL2_injective (o : Manifold.Orientation (𝓡 m) M (Fin m)) {k l 
   rw [injective_iff_map_eq_zero]
   intro α hα
   have h0 : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-      (α.1 x) (α.1 x) • riemannianVolumeForm o x) = 0 := by
+      (α.val x) (α.val x) • riemannianVolumeForm o x) = 0 := by
     rw [← norm_ofSmoothL2_sq o hkl α, hα, norm_zero, zero_pow two_ne_zero]
   exact (SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff o hkl
     (by simp [compactlySupportedForms_eq_top])).mp h0

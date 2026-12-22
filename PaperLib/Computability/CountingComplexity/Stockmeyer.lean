@@ -46,6 +46,12 @@ second-level bridges to `InSigma2P` and $\mathrm{NP}^{\mathrm{coNP}}$.
   `Computability.inPiP_iff_inPiPAlt`, `Computability.inSigmaP_two_iff_inSigma2P`,
   `Computability.inNPOracleClass_coNP_iff_inSigmaP_two`,
   `Computability.exists_inSigmaPAlt_witness`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -128,7 +134,7 @@ private def clkProg (tm : FinTM2) (outA : tm.Γ tm.k₁ ≃ Bool) (cK : ℕ) (hc
       (.branch (fun s ↦ s.2.2.1.isSome)
         (.load (fun s ↦ mkDrain s.2.1) (.goto fun _ ↦ .inr (.inr i)))
         (.load (fun s ↦ mkDrain s.2.1) (.goto fun _ ↦
-          if h : i.1 + 1 < cK then .inr (.inr ⟨i.1 + 1, h⟩) else .inr (.inl 3))))
+          if h : i.val + 1 < cK then .inr (.inr ⟨i.val + 1, h⟩) else .inr (.inl 3))))
 
 private lemma clkStk_updA (tm : FinTM2) (SA : ∀ k, List (tm.Γ k))
     (s0 : List (tm.Γ tm.k₀ ⊕ Unit)) (s1 : List (tm.Γ tm.k₀)) (s2 : List Unit) (s3 : List Bool)
@@ -180,12 +186,12 @@ private lemma clkStep_drain (tm : FinTM2) (outA : tm.Γ tm.k₁ ≃ Bool)
   have hone : ∀ (i : Fin cK) (S : ∀ k', List (clkΓ tm k')),
       ∃ s ≤ (S (eK i)).length + 1, (flip bind (TM2.step p))^[s]
         (some ⟨some (.inr (.inr i)), mkD res, S⟩) =
-        some ⟨some (if h : i.1 + 1 < cK then .inr (.inr ⟨i.1 + 1, h⟩) else .inr (.inl 3)),
+        some ⟨some (if h : i.val + 1 < cK then .inr (.inr ⟨i.val + 1, h⟩) else .inr (.inl 3)),
           mkD res, Function.update S (eK i) []⟩ := fun i S ↦ by
     have hloop : ∀ (u : List (clkΓ tm (eK i))), ∃ s ≤ u.length + 1,
         (flip bind (TM2.step p))^[s] (some ⟨some (.inr (.inr i)), mkD res,
           Function.update S (eK i) u⟩) =
-        some ⟨some (if h : i.1 + 1 < cK then .inr (.inr ⟨i.1 + 1, h⟩) else .inr (.inl 3)),
+        some ⟨some (if h : i.val + 1 < cK then .inr (.inr ⟨i.val + 1, h⟩) else .inr (.inl 3)),
           mkD res, Function.update S (eK i) []⟩ := fun u ↦ by
       induction u with
       | nil => exact exists_iterate_step (congrArg some <| by
@@ -196,8 +202,8 @@ private lemma clkStep_drain (tm : FinTM2) (outA : tm.Γ tm.k₁ ≃ Bool)
           simp [p, clkProg, TM2.stepAux, mkD, Function.update_idem]) ih
     simpa [Function.update_eq_self] using hloop (S (eK i))
   have hall : ∀ (d k : ℕ), cK - k = d → k ≤ cK → ∀ (S : ∀ k', List (clkΓ tm k')),
-      (∀ j : Fin cK, j.1 < k → S (eK j) = []) →
-      ∃ s ≤ (∑ j : Fin cK, if k ≤ j.1 then (S (eK j)).length else 0) + d,
+      (∀ j : Fin cK, j.val < k → S (eK j) = []) →
+      ∃ s ≤ (∑ j : Fin cK, if k ≤ j.val then (S (eK j)).length else 0) + d,
         (flip bind (TM2.step p))^[s] (some ⟨some (if h : k < cK then .inr (.inr ⟨k, h⟩)
           else .inr (.inl 3)), mkD res, S⟩) =
         some ⟨some (.inr (.inl 3)), mkD res, clkStk tm (fun _ ↦ []) [] [] [] []⟩ := by
@@ -206,7 +212,7 @@ private lemma clkStep_drain (tm : FinTM2) (outA : tm.Γ tm.k₁ ≃ Bool)
       intro k hrem hk S hzero; have hkeq : k = cK := by omega
       have hSe : S = clkStk tm (fun _ ↦ []) [] [] [] [] := funext fun a ↦ by
         have ha' : S a = [] := Eq.mp (congrArg (fun x ↦ S x = []) (eK.apply_symm_apply a))
-          (hzero (eK.symm a) (by rw [hkeq]; exact (eK.symm a).2))
+          (hzero (eK.symm a) (by rw [hkeq]; exact (eK.symm a).isLt))
         rcases a with _ | j; · simpa [clkStk] using ha'
         · fin_cases j <;> simpa [clkStk] using ha'
       exact ⟨0, Nat.zero_le _, by simp [hkeq, hSe]⟩
@@ -218,17 +224,17 @@ private lemma clkStep_drain (tm : FinTM2) (outA : tm.Γ tm.k₁ ≃ Bool)
         · rw [Function.update_of_ne (fun h ↦ hji (eK.injective h))]
           exact hzero j (lt_of_le_of_ne (Nat.le_of_lt_succ hj) (fun h ↦ hji (Fin.ext h)))
       have hsum : (S (eK i)).length + (∑ j : Fin cK,
-          if k + 1 ≤ j.1 then (Function.update S (eK i) [] (eK j)).length else 0) =
-          ∑ j : Fin cK, if k ≤ j.1 then (S (eK j)).length else 0 := by
-        have hterm : ∀ j : Fin cK, (if k ≤ j.1 then (S (eK j)).length else 0) =
+          if k + 1 ≤ j.val then (Function.update S (eK i) [] (eK j)).length else 0) =
+          ∑ j : Fin cK, if k ≤ j.val then (S (eK j)).length else 0 := by
+        have hterm : ∀ j : Fin cK, (if k ≤ j.val then (S (eK j)).length else 0) =
             (if j = i then (S (eK i)).length else 0) +
-              (if k + 1 ≤ j.1 then (Function.update S (eK i) [] (eK j)).length else 0) :=
+              (if k + 1 ≤ j.val then (Function.update S (eK i) [] (eK j)).length else 0) :=
           fun j ↦ by
             by_cases hji : j = i; · subst hji; simp [i]
-            · have hne : j.1 ≠ k := fun h ↦ hji (Fin.ext h)
+            · have hne : j.val ≠ k := fun h ↦ hji (Fin.ext h)
               simp only [hji, ↓reduceIte, zero_add,
                 Function.update_of_ne (fun h ↦ hji (eK.injective h))]
-              by_cases hle : k ≤ j.1 <;> simp [hle, show k + 1 ≤ j.1 ↔ k ≤ j.1 by omega]
+              by_cases hle : k ≤ j.val <;> simp [hle, show k + 1 ≤ j.val ↔ k ≤ j.val by omega]
         simp_rw [hterm]
         simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
       rcases hone i S with ⟨s₁, hs₁, hev₁⟩; rcases hih with ⟨s₂, hs₂, hev₂⟩
@@ -411,7 +417,7 @@ private noncomputable def clockedSimTM2 (tm : FinTM2) (outA : tm.Γ tm.k₁ ≃ 
 /-! #### Unary-Delimited Finite-Alphabet Binary Encoder and Decoder -/
 
 private def encodeUnary {n : ℕ} {αΓ : Type} (e : αΓ ≃ Fin n) (u : List αΓ) : List Bool :=
-  u.flatMap fun a ↦ List.replicate (e a).1 false ++ [true]
+  u.flatMap fun a ↦ List.replicate (e a).val false ++ [true]
 
 private def decodeUnaryAux {n : ℕ} {αΓ : Type} (e : αΓ ≃ Fin n) (a₀ : αΓ) :
     List Bool → ℕ → List αΓ
@@ -434,10 +440,10 @@ private lemma decodeUnary_encodeUnary {n : ℕ} {αΓ : Type} (e : αΓ ≃ Fin 
   | nil => rfl
   | cons a as ih =>
     have hcons : encodeUnary e (a :: as) =
-        List.replicate (e a).1 false ++ true :: encodeUnary e as := by
+        List.replicate (e a).val false ++ true :: encodeUnary e as := by
       simp [encodeUnary]
-    rw [hcons, decodeUnaryAux_rep e a₀ _ (e a).1 0 (by omega), Nat.zero_add]
-    simp [decodeUnaryAux, (e a).2, ih]
+    rw [hcons, decodeUnaryAux_rep e a₀ _ (e a).val 0 (by omega), Nat.zero_add]
+    simp [decodeUnaryAux, (e a).isLt, ih]
 
 private lemma length_decodeUnaryAux_le {n : ℕ} {αΓ : Type} (e : αΓ ≃ Fin n) (a₀ : αΓ) :
     ∀ (w : List Bool) (c : ℕ), (decodeUnaryAux e a₀ w c).length ≤ w.length
@@ -473,7 +479,7 @@ private noncomputable def encodeUnaryTM2 {n : ℕ} {αΓ : Type} [Fintype αΓ] 
   let prog : Bool → TM2.Stmt (encΓ αΓ) Bool σ := fun
     | false => .pop 0 (fun _ o ↦ (o, none))
         (.branch (fun s ↦ s.1.isSome)
-          (dispatchFin (fun s ↦ match s.1 with | some a => (e a).1 | none => n)
+          (dispatchFin (fun s ↦ match s.1 with | some a => (e a).val | none => n)
             (fun k ↦ pushRevListStmt 1 (List.replicate k false ++ [true])
               (.load (fun _ ↦ v₀) (.goto fun _ ↦ false)))
             (.load (fun _ ↦ v₀) (.goto fun _ ↦ false)) n)
@@ -502,12 +508,12 @@ private noncomputable def encodeUnaryTM2 {n : ℕ} {αΓ : Type} [Fintype αΓ] 
     | cons a as ih =>
       intro acc; rw [List.length_cons, Nat.add_right_comm]
       have hst : TM2.step prog ⟨some false, v₀, mkS (a :: as) acc []⟩ =
-          some ⟨some false, v₀, mkS as ((List.replicate (e a).1 false ++ [true]).reverse ++ acc)
+          some ⟨some false, v₀, mkS as ((List.replicate (e a).val false ++ [true]).reverse ++ acc)
             []⟩ := congrArg some <| by
         simp only [prog, TM2.stepAux, mkS, List.head?_cons, Option.isSome_some, Bool.cond_true,
           List.tail_cons, hupd0]
-        rw [stepAux_dispatchFin (fun s : σ ↦ match s.1 with | some a => (e a).1 | none => n)
-          _ _ (some a, none) _ n (e a).2, stepAux_pushRevListStmt, hupd1]; rfl
+        rw [stepAux_dispatchFin (fun s : σ ↦ match s.1 with | some a => (e a).val | none => n)
+          _ _ (some a, none) _ n (e a).isLt, stepAux_pushRevListStmt, hupd1]; rfl
       refine exists_iterate_step hst ?_
       simpa [encodeUnary, List.flatMap_cons, List.reverse_append, List.append_assoc] using ih _
   have hrev := exists_iterate_transferStmt prog 1 2 (by decide) id (fun s ↦ s.2)
@@ -521,11 +527,11 @@ private noncomputable def encodeUnaryTM2 {n : ℕ} {αΓ : Type} [Fintype αΓ] 
     | nil => simp [encodeUnary]
     | cons a as ih =>
       have hcons : encodeUnary e (a :: as) =
-          (List.replicate (e a).1 false ++ [true]) ++ encodeUnary e as := by
+          (List.replicate (e a).val false ++ [true]) ++ encodeUnary e as := by
         simp [encodeUnary]
       rw [hcons, List.length_append, List.length_append, List.length_replicate, List.length_cons,
         List.length_nil, List.length_cons, Nat.mul_succ]
-      have := (e a).2; omega
+      have := (e a).isLt; omega
   have hp0 := hloop u []; rw [List.append_nil] at hp0
   have hinit : initList tm (u.map (Equiv.refl _).invFun) = ⟨some false, v₀, mkS u [] []⟩ :=
     cfg_ext rfl rfl fun j ↦ by fin_cases j <;> simp [tm, initList, mkS]
@@ -555,9 +561,9 @@ private noncomputable def decodeUnaryTM2 {n : ℕ} {αΓ : Type} [Fintype αΓ]
     | false => .pop 0 (fun s o ↦ (s.1, o, none))
         (.branch (fun s ↦ s.2.1.isSome)
           (.branch (fun s ↦ s.2.1.getD false)
-            (.push 1 (fun s ↦ if h : s.1.1 < n then e.symm ⟨s.1.1, h⟩ else a₀)
+            (.push 1 (fun s ↦ if h : s.1.val < n then e.symm ⟨s.1.val, h⟩ else a₀)
               (.load (fun _ ↦ v₀) (.goto fun _ ↦ false)))
-            (.load (fun s ↦ (⟨min (s.1.1 + 1) n, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩,
+            (.load (fun s ↦ (⟨min (s.1.val + 1) n, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩,
               none, none)) (.goto fun _ ↦ false)))
           (.load (fun _ ↦ v₀) (.goto fun _ ↦ true)))
     | true => transferStmt 1 2 id (fun s ↦ s.2.2) (fun o ↦ (⟨0, Nat.zero_lt_succ n⟩, none, o))
@@ -579,18 +585,18 @@ private noncomputable def decodeUnaryTM2 {n : ℕ} {αΓ : Type} [Fintype αΓ]
   have hloop : ∀ (u : List Bool) (c : Fin (n + 1)) (acc : List αΓ),
       ∃ s ≤ u.length + 1, (flip bind (TM2.step prog))^[s]
         (some ⟨some false, (c, none, none), mkS u acc []⟩) =
-        some ⟨some true, v₀, mkS [] ((decodeUnaryAux e a₀ u c.1).reverse ++ acc) []⟩ := by
+        some ⟨some true, v₀, mkS [] ((decodeUnaryAux e a₀ u c.val).reverse ++ acc) []⟩ := by
     intro u; induction u with
     | nil => intro c acc; exact ⟨1, by simp, congrArg some <| by
         simp [prog, TM2.stepAux, mkS, v₀, decodeUnaryAux]⟩
     | cons b bs ih =>
       intro c acc; rw [List.length_cons, Nat.add_right_comm]; cases b
       · have hst : TM2.step prog ⟨some false, (c, none, none), mkS (false :: bs) acc []⟩ =
-            some ⟨some false, (⟨min (c.1 + 1) n, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩,
+            some ⟨some false, (⟨min (c.val + 1) n, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩,
               none, none), mkS bs acc []⟩ :=
           congrArg some <| by simp [prog, TM2.stepAux, mkS, hupd0]
         exact exists_iterate_step hst (ih _ acc)
-      · let x := if h : c.1 < n then e.symm ⟨c.1, h⟩ else a₀
+      · let x := if h : c.val < n then e.symm ⟨c.val, h⟩ else a₀
         have hst : TM2.step prog ⟨some false, (c, none, none), mkS (true :: bs) acc []⟩ =
             some ⟨some false, v₀, mkS bs (x :: acc) []⟩ :=
           congrArg some <| by simp [prog, TM2.stepAux, mkS, hupd0, hupd1, x]

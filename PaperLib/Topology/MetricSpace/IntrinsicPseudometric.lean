@@ -44,6 +44,11 @@ equality of path lengths and intrinsic distances on `X` and on arbitrary subspac
   `Metric.intrinsicDist_foldedRealPseudoMetric_zero_one`,
   `Metric.isIntrinsicGeodesic_segment_zero_two_real`,
   `Metric.not_isIntrinsicGeodesic_folded_loop_real`
+
+## References
+
+* David Beers, Gillian Grindstaff, *Intrinsic Bottleneck Distance for Merge Trees*,
+  arXiv:2509.02755 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,13 +70,13 @@ monotone partitions `0 = t₀ ≤ t₁ ≤ ⋯ ≤ tₙ = 1` of `[0, 1]` of
 `∑ i, ENNReal.ofReal (d.dist (γ (t i)) (γ (t (i + 1))))`. -/
 noncomputable def pathLength {a b : X} (γ : Path a b) : ℝ≥0∞ :=
   ⨆ p : Σ n : ℕ, { t : Fin (n + 1) → I // Monotone t ∧ t 0 = 0 ∧ t (Fin.last n) = 1 },
-    ∑ i : Fin p.1, ENNReal.ofReal (d.dist (γ (p.2.1 i.castSucc)) (γ (p.2.1 i.succ)))
+    ∑ i : Fin p.1, ENNReal.ofReal (d.dist (γ (p.2.val i.castSucc)) (γ (p.2.val i.succ)))
 
 /-- Definitional unfolding of `Metric.pathLength`. -/
 theorem pathLength_def {a b : X} (γ : Path a b) :
     pathLength d γ =
       ⨆ p : Σ n : ℕ, { t : Fin (n + 1) → I // Monotone t ∧ t 0 = 0 ∧ t (Fin.last n) = 1 },
-        ∑ i : Fin p.1, ENNReal.ofReal (d.dist (γ (p.2.1 i.castSucc)) (γ (p.2.1 i.succ))) := rfl
+        ∑ i : Fin p.1, ENNReal.ofReal (d.dist (γ (p.2.val i.castSucc)) (γ (p.2.val i.succ))) := rfl
 
 /-- Any finite monotone partition of `[0, 1]` bounds `Metric.pathLength` from below. -/
 theorem sum_ofReal_dist_le_pathLength {a b : X} (γ : Path a b) {n : ℕ} (t : Fin (n + 1) → I)
@@ -84,7 +89,7 @@ without endpoint constraints. -/
 theorem pathLength_eq_iSup_monotone {a b : X} (γ : Path a b) :
     pathLength d γ =
       ⨆ p : Σ n : ℕ, { t : Fin (n + 1) → I // Monotone t },
-        ∑ i : Fin p.1, ENNReal.ofReal (d.dist (γ (p.2.1 i.castSucc)) (γ (p.2.1 i.succ))) := by
+        ∑ i : Fin p.1, ENNReal.ofReal (d.dist (γ (p.2.val i.castSucc)) (γ (p.2.val i.succ))) := by
   refine le_antisymm (iSup_le fun ⟨n, t, ht, _, _⟩ ↦ le_iSup_of_le ⟨n, t, ht⟩ le_rfl) ?_
   refine iSup_le fun ⟨n, t, ht⟩ ↦ ?_
   let s : Fin (n + 3) → I := Fin.cons (α := fun _ ↦ I) 0 (Fin.snoc t 1)
@@ -144,41 +149,44 @@ theorem pathLength_symm {a b : X} (γ : Path a b) : pathLength d γ.symm = pathL
 
 private lemma path_trans_le_half {a b c : X} (γ : Path a b) (δ : Path b c)
     {t : I} (ht : (t : ℝ) ≤ 1 / 2) :
-    (γ.trans δ) t = γ ⟨2 * t, ⟨mul_nonneg zero_le_two t.2.1, by linarith⟩⟩ := by
+    (γ.trans δ) t = γ ⟨2 * t, ⟨mul_nonneg zero_le_two t.property.1, by linarith⟩⟩ := by
   simp only [Path.trans_apply, ht, ↓reduceDIte]
 
 private lemma path_trans_half_le {a b c : X} (γ : Path a b) (δ : Path b c)
     {t : I} (ht : 1 / 2 ≤ (t : ℝ)) :
-    (γ.trans δ) t = δ ⟨2 * t - 1, unitInterval.two_mul_sub_one_mem_iff.mpr ⟨ht, t.2.2⟩⟩ := by
+    (γ.trans δ) t = δ ⟨2 * t - 1, unitInterval.two_mul_sub_one_mem_iff.mpr ⟨ht, t.property.2⟩⟩ := by
   rw [Path.trans_apply]; split_ifs with h
   · have ht_eq : (t : ℝ) = 1 / 2 := le_antisymm h ht
-    rw [show (⟨2 * (t : ℝ), (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨t.2.1, h⟩⟩ : I) = 1 from
+    rw [show (⟨2 * (t : ℝ), (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨t.property.1, h⟩⟩ : I) =
+      1 from
         Subtype.ext (by simp [ht_eq]),
-      show (⟨2 * (t : ℝ) - 1, unitInterval.two_mul_sub_one_mem_iff.mpr ⟨ht, t.2.2⟩⟩ : I) = 0 from
+      show (⟨2 * (t : ℝ) - 1, unitInterval.two_mul_sub_one_mem_iff.mpr ⟨ht, t.property.2⟩⟩ : I) =
+        0 from
         Subtype.ext (by simp [ht_eq]), γ.target, δ.source]
   · rfl
 
 private noncomputable def clampL (u : I) : I := ⟨2 * min (u : ℝ) (1 / 2),
-  ⟨mul_nonneg zero_le_two (le_min u.2.1 (by norm_num)), by linarith [min_le_right (u : ℝ) (1 / 2)]⟩⟩
+  ⟨mul_nonneg zero_le_two (le_min u.property.1 (by norm_num)),
+    by linarith [min_le_right (u : ℝ) (1 / 2)]⟩⟩
 
 private noncomputable def clampR (u : I) : I :=
   ⟨2 * max (u : ℝ) (1 / 2) - 1, ⟨by linarith [le_max_right (u : ℝ) (1 / 2)],
-    by linarith [max_le u.2.2 (by norm_num : (1 / 2 : ℝ) ≤ 1)]⟩⟩
+    by linarith [max_le u.property.2 (by norm_num : (1 / 2 : ℝ) ≤ 1)]⟩⟩
 
 private noncomputable def halfL (u : I) : I :=
-  ⟨(u : ℝ) / 2, ⟨div_nonneg u.2.1 zero_le_two, by linarith [u.2.2]⟩⟩
+  ⟨(u : ℝ) / 2, ⟨div_nonneg u.property.1 zero_le_two, by linarith [u.property.2]⟩⟩
 
 private noncomputable def halfR (u : I) : I :=
-  ⟨1 / 2 + (u : ℝ) / 2, ⟨by linarith [u.2.1], by linarith [u.2.2]⟩⟩
+  ⟨1 / 2 + (u : ℝ) / 2, ⟨by linarith [u.property.1], by linarith [u.property.2]⟩⟩
 
 private lemma trans_halfL {a b c : X} (γ : Path a b) (δ : Path b c) (u : I) :
     (γ.trans δ) (halfL u) = γ u :=
-  (path_trans_le_half γ δ (by dsimp [halfL]; linarith [u.2.2])).trans
+  (path_trans_le_half γ δ (by dsimp [halfL]; linarith [u.property.2])).trans
     (congrArg γ (Subtype.ext (by dsimp [halfL]; ring)))
 
 private lemma trans_halfR {a b c : X} (γ : Path a b) (δ : Path b c) (u : I) :
     (γ.trans δ) (halfR u) = δ u :=
-  (path_trans_half_le γ δ (by dsimp [halfR]; linarith [u.2.1])).trans
+  (path_trans_half_le γ δ (by dsimp [halfR]; linarith [u.property.1])).trans
     (congrArg δ (Subtype.ext (by dsimp [halfR]; ring)))
 
 /-- Concatenating two paths adds their `d`-lengths. -/
@@ -190,14 +198,14 @@ theorem pathLength_trans {a b c : X} (γ : Path a b) (δ : Path b c) :
     let t₁ : Fin (n + 1) → I := clampL ∘ t
     let t₂ : Fin (n + 1) → I := clampR ∘ t
     have hL1 {u : I} (h : (u : ℝ) ≤ 1 / 2) :
-        clampL u = ⟨2 * u, ⟨mul_nonneg zero_le_two u.2.1, by linarith⟩⟩ :=
+        clampL u = ⟨2 * u, ⟨mul_nonneg zero_le_two u.property.1, by linarith⟩⟩ :=
       Subtype.ext (by dsimp [clampL]; rw [min_eq_left h])
     have hG1 {u : I} (h : 1 / 2 ≤ (u : ℝ)) : clampL u = 1 :=
       Subtype.ext (by dsimp [clampL]; rw [min_eq_right h]; norm_num)
     have hL2 {u : I} (h : (u : ℝ) ≤ 1 / 2) : clampR u = 0 :=
       Subtype.ext (by dsimp [clampR]; rw [max_eq_right h]; norm_num)
     have hG2 {u : I} (h : 1 / 2 ≤ (u : ℝ)) :
-        clampR u = ⟨2 * u - 1, unitInterval.two_mul_sub_one_mem_iff.mpr ⟨h, u.2.2⟩⟩ :=
+        clampR u = ⟨2 * u - 1, unitInterval.two_mul_sub_one_mem_iff.mpr ⟨h, u.property.2⟩⟩ :=
       Subtype.ext (by dsimp [clampR]; rw [max_eq_left h])
     have hterm (i : Fin n) :
         ENNReal.ofReal (d.dist ((γ.trans δ) (t i.castSucc)) ((γ.trans δ) (t i.succ))) ≤
@@ -484,8 +492,8 @@ theorem intrinsicDist_map_le_of_joined {Y : Type*} [TopologicalSpace Y]
 
 /-- Constraining paths to a subset `S : Set X` can only increase intrinsic distance. -/
 theorem intrinsicDist_le_subspace (S : Set X) (x y : S) :
-    intrinsicDist d x.1 y.1 ≤ intrinsicDist (d.induced Subtype.val) x y :=
-  intrinsicDist_map_le d continuous_subtype_val x y
+    intrinsicDist d x.val y.val ≤ intrinsicDist (d.induced Subtype.val) x y :=
+  intrinsicDist_map_le d continuous_subtypeVal x y
 
 /-- When `X` carries an ambient `PseudoMetricSpace X`, `Metric.intrinsicDist` equals
 `TauCeti.intrinsicEDist`. -/
@@ -556,13 +564,13 @@ private lemma exists_partition_Icc_dist_eq {X : Type*} [TopologicalSpace X]
         rw [Fin.succ_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc]; exact hseq k)⟩
   let S : Set ℝ := { x : ℝ | ∃ hx : x ∈ I, x ≤ b ∧ Reachable ⟨x, hx⟩ }
   have ha_mem : (a : ℝ) ∈ S :=
-    ⟨a.2, hab, le_rfl, 0, fun _ ↦ a, fun _ _ _ ↦ le_rfl, rfl, rfl, fun i ↦ i.elim0⟩
+    ⟨a.property, hab, le_rfl, 0, fun _ ↦ a, fun _ _ _ ↦ le_rfl, rfl, rfl, fun i ↦ i.elim0⟩
   have hNonempty : S.Nonempty := ⟨a, ha_mem⟩
   have hBdd : BddAbove S := ⟨b, fun _ hx ↦ hx.2.1⟩
   let c : ℝ := sSup S
   have hac : (a : ℝ) ≤ c := le_csSup hBdd ha_mem
   have hcb : c ≤ (b : ℝ) := csSup_le hNonempty fun _ hx ↦ hx.2.1
-  let cI : I := ⟨c, ⟨a.2.1.trans hac, hcb.trans b.2.2⟩⟩
+  let cI : I := ⟨c, ⟨a.property.1.trans hac, hcb.trans b.property.2⟩⟩
   obtain ⟨U, hU_nhds, hU_eq⟩ := hloc cI
   obtain ⟨δ, hδ_pos, hball⟩ := Metric.mem_nhds_iff.mp hU_nhds
   have hc_reach : Reachable cI := by
@@ -582,8 +590,8 @@ private lemma exists_partition_Icc_dist_eq {X : Type*} [TopologicalSpace X]
     let y : ℝ := min (b : ℝ) (c + δ / 2)
     have hcy : c < y := lt_min (lt_of_le_of_ne hcb hne) (lt_add_of_pos_right c (half_pos hδ_pos))
     have hyb : y ≤ (b : ℝ) := min_le_left _ _
-    let yI : I := ⟨y, ⟨a.2.1.trans (hac.trans hcy.le), hyb.trans b.2.2⟩⟩
-    exact hcy.not_ge (le_csSup hBdd ⟨yI.2, hyb, hsnoc hc_reach hcy.le (hU_eq yI (hball <| by
+    let yI : I := ⟨y, ⟨a.property.1.trans (hac.trans hcy.le), hyb.trans b.property.2⟩⟩
+    exact hcy.not_ge (le_csSup hBdd ⟨yI.property, hyb, hsnoc hc_reach hcy.le (hU_eq yI (hball <| by
       rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hcy.le)]
       linarith [min_le_right (b : ℝ) (c + δ / 2)]))⟩)
   rw [show cI = b from Subtype.ext hcb_eq] at hc_reach; exact hc_reach.2
@@ -793,8 +801,8 @@ theorem intrinsicDist_induced_eq_of_local_eq {X : Type*} [TopologicalSpace X]
     intrinsicDist (d₁.induced (Subtype.val : S → X)) =
       intrinsicDist (d₂.induced (Subtype.val : S → X)) :=
   funext₂ fun x y ↦ intrinsicDist_eq_of_local_eq (d₁.induced Subtype.val) (d₂.induced Subtype.val)
-    (fun u v ↦ hle u.1 v.1) (fun u ↦ let ⟨W, hW, hWeq⟩ := hloc u.1
-      ⟨Subtype.val ⁻¹' W, continuousAt_subtype_val.preimage_mem_nhds hW, fun v hv ↦ hWeq v.1 hv⟩)
+    (fun u v ↦ hle u.val v.val) (fun u ↦ let ⟨W, hW, hWeq⟩ := hloc u.val
+      ⟨Subtype.val ⁻¹' W, continuousAt_subtypeVal.preimage_mem_nhds hW, fun v hv ↦ hWeq v.val hv⟩)
     x y
 
 end LocalEquality
@@ -813,10 +821,10 @@ noncomputable def truncatedPseudoMetric {X : Type*} (d : PseudoMetricSpace X) (c
   dist_triangle x y z := by
     rcases le_total (c : ℝ) (d.dist x y) with hxy | hxy
     · exact (min_le_left _ _).trans
-        (le_add_of_le_of_nonneg (le_min le_rfl hxy) (le_min c.2 dist_nonneg))
+        (le_add_of_le_of_nonneg (le_min le_rfl hxy) (le_min c.val_nonneg dist_nonneg))
     · rcases le_total (c : ℝ) (d.dist y z) with hyz | hyz
       · exact (min_le_left _ _).trans
-          (le_add_of_nonneg_of_le (le_min c.2 dist_nonneg) (le_min le_rfl hyz))
+          (le_add_of_nonneg_of_le (le_min c.val_nonneg dist_nonneg) (le_min le_rfl hyz))
       · exact (min_le_right _ _).trans
           ((d.dist_triangle x y z).trans (add_le_add (le_min hxy le_rfl) (le_min hyz le_rfl)))
 

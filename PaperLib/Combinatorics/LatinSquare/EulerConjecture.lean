@@ -34,6 +34,12 @@ $n \equiv 2 \pmod{4}$):
   Bose--Shrikhande--Parker theorem on `Fin n` and arbitrary finite carriers.
 - `LatinSquare.exists_orthogonal_fin_ten_and_not_fin_six`: separation witness contrasting order
   `10` with order `6`.
+
+## References
+
+* Shaocheng Liu, Qi Chen, Minquan Cheng, *Entropy Functions on Two-Dimensional Faces of
+  Polymatroidal Region of Degree Four—Part II: Information Theoretic Constraints Breed New
+  Combinatorial Structures*, arXiv:2510.26552 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

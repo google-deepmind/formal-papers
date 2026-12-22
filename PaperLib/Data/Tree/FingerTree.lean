@@ -58,6 +58,8 @@ axioms.
   and Discrete Methods 6(2), 306–318, `doi:10.1137/0606031`.
 * Chris Okasaki (1998), *Purely Functional Data Structures*, Cambridge University Press,
   `ISBN 978-0-521-66350-2`.
+* Jan van Brügge, *Liquid Amortization: Proving Amortized Complexity with LiquidHaskell
+  (Functional Pearl)*, arXiv:2407.13671 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

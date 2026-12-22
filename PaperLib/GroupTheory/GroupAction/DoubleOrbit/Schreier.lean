@@ -33,6 +33,11 @@ cocycles on `Mathlib` and `TauCeti` carriers:
   `MulAction.schreierCocycle_mem_stabilizer`, `MulAction.schreierCocycle_one`,
   `MulAction.mul_orbitTransporter_eq`, `MulAction.schreierCocycle_mul`,
   `MulAction.schreierCocycle_inv_smul`.
+
+## References
+
+* Aleks Kleyn, *Covariance in Non-Commutative Algebra*, arXiv:2306.00880 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

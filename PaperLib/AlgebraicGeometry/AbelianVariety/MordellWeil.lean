@@ -11,6 +11,7 @@ import PaperLib.AlgebraicGeometry.AbelianVariety.HeightDescent
 import PaperLib.AlgebraicGeometry.AbelianVariety.WeakMordellWeil
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.FinitelyGenerated
+import TauCeti.GroupTheory.Finiteness
 
 /-!
 # Mordell–Weil Theorem for Abelian Varieties
@@ -83,37 +84,27 @@ section AbelianGroupHelpers
 
 private def moduleTorsionAddEquiv {G : Type*} [AddCommGroup G] :
     Submodule.torsion ℤ G ≃+ AddCommGroup.torsion G where
-  toFun x := ⟨x.1, by
+  toFun x := ⟨x.val, by
     rw [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_nsmul_eq_zero]
-    obtain ⟨⟨a, ha⟩, hax⟩ := (Submodule.mem_torsion_iff x.1).mp x.2
+    obtain ⟨⟨a, ha⟩, hax⟩ := (Submodule.mem_torsion_iff x.val).mp x.property
     refine ⟨a.natAbs, Int.natAbs_pos.mpr (mem_nonZeroDivisors_iff_ne_zero.mp ha), ?_⟩
-    have hsmul : a • x.1 = 0 := hax
+    have hsmul : a • x.val = 0 := hax
     rcases Int.natAbs_eq a with h | h
     · rw [← natCast_zsmul, ← h]
       exact hsmul
     · rw [← neg_eq_zero, ← natCast_zsmul, ← neg_smul, ← h]
       exact hsmul⟩
-  invFun x := ⟨x.1, by
+  invFun x := ⟨x.val, by
     rw [Submodule.mem_torsion_iff]
-    have hx := x.2
+    have hx := x.property
     rw [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_nsmul_eq_zero] at hx
     obtain ⟨n, hn, hnx⟩ := hx
     refine ⟨⟨(n : ℤ), mem_nonZeroDivisors_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hn.ne')⟩, ?_⟩
-    change (n : ℤ) • x.1 = 0
+    change (n : ℤ) • x.val = 0
     rwa [natCast_zsmul]⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
-
-private lemma finite_torsion_of_fg {G : Type*} [AddCommGroup G] [hG : AddGroup.FG G] :
-    Finite (AddCommGroup.torsion G) := by
-  have : Module.Finite ℤ G := Module.Finite.iff_addGroup_fg.mpr hG
-  have : Module.Finite ℤ (Submodule.torsion ℤ G) :=
-    Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
-  have hfin : Finite (Submodule.torsion ℤ G) :=
-    Module.finite_of_fg_torsion (Submodule.torsion ℤ G)
-      (Submodule.torsion_isTorsion (R := ℤ) (M := G))
-  exact Finite.of_equiv _ (moduleTorsionAddEquiv (G := G)).toEquiv
 
 private lemma exists_rank_and_torsion_addEquiv_of_fg {G : Type*} [AddCommGroup G]
     [hG : AddGroup.FG G] :
@@ -184,9 +175,9 @@ theorem mordellWeil_fg {K : Type u} [Field K] [NumberField K] (A : AbelianVariet
   obtain ⟨L₂, _, _, _, hweak₂⟩ :=
     exists_finiteExtension_weakMordellWeil_two (A.baseChange L₁) hM₁_va (hCube L₁ _ M₁)
   have : NumberField L₂ := NumberField.of_module_finite (K := L₁) (L := L₂)
-  let M₂ := LineBundleClass.pullback (baseChangeFst (A.baseChange L₁) L₂) M₁
-  have hM₂_va := isVeryAmpleOver_pullback_baseChangeFst (L := L₂) (A.baseChange L₁) hM₁_va
-  have hM₂_sym := isSymmetricLineBundle_pullback_baseChangeFst (L := L₂) (A.baseChange L₁) hM₁_sym
+  let M₂ := LineBundleClass.pullback ((A.baseChange L₁).baseChangeπ L₂) M₁
+  have hM₂_va := isVeryAmpleOver_pullback_baseChangeπ (L := L₂) (A.baseChange L₁) hM₁_va
+  have hM₂_sym := isSymmetricLineBundle_pullback_baseChangeπ (L := L₂) (A.baseChange L₁) hM₁_sym
   have : AddGroup.FG (RationalPoints ((A.baseChange L₁).baseChange L₂)) :=
     addGroup_fg_of_veryAmple_symmetric_cube_weak ((A.baseChange L₁).baseChange L₂)
       hM₂_va hM₂_sym (hCube L₂ _ M₂) hweak₂
@@ -216,7 +207,8 @@ theorem mordellWeil_fg_corollaries {K : Type u} [Field K] [NumberField K]
     (∀ (L : Type u) [Field L] [Algebra K L] [FiniteDimensional K L],
       AddGroup.FG (RationalPoints (A.baseChange L))) := by
   have hfg : AddGroup.FG (RationalPoints A) := mordellWeil_fg A
-  have htors : Finite (AddCommGroup.torsion (RationalPoints A)) := finite_torsion_of_fg
+  have htors : Finite (AddCommGroup.torsion (RationalPoints A)) :=
+    TauCeti.AddCommGroup.finite_torsion_of_fg _
   refine ⟨Module.Finite.iff_addGroup_fg.mpr hfg, htors,
     exists_rank_and_torsion_addEquiv_of_fg, ?_, ?_, ?_⟩
   · intro n hn
@@ -225,14 +217,14 @@ theorem mordellWeil_fg_corollaries {K : Type u} [Field K] [NumberField K]
   · intro n hn
     refine Finite.of_injective
       (fun x : {x : RationalPoints A // n • x = 0} ↦
-        (⟨x.1, by
+        (⟨x.val, by
           rw [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_nsmul_eq_zero]
           refine ⟨n.natAbs, Int.natAbs_pos.mpr hn, ?_⟩
           rcases Int.natAbs_eq n with h | h
           · rw [← natCast_zsmul, ← h]
-            exact x.2
+            exact x.property
           · rw [← neg_eq_zero, ← natCast_zsmul, ← neg_smul, ← h]
-            exact x.2⟩ : AddCommGroup.torsion (RationalPoints A))) ?_
+            exact x.property⟩ : AddCommGroup.torsion (RationalPoints A))) ?_
     intro x y h
     exact Subtype.ext (congrArg (Subtype.val : AddCommGroup.torsion (RationalPoints A) → _) h)
   · intro L _ _ _
@@ -311,7 +303,7 @@ private lemma finite_algHom_of_finiteType {k R : Type u} [Field k] [Finite k] [C
     [Algebra k R] [hft : Algebra.FiniteType k R] :
     Finite (R →ₐ[k] k) := by
   obtain ⟨s, hs⟩ := hft.out
-  refine Finite.of_injective (fun (f : R →ₐ[k] k) (x : s) ↦ f x.1) ?_
+  refine Finite.of_injective (fun (f : R →ₐ[k] k) (x : s) ↦ f x.val) ?_
   intro f g hfg
   apply AlgHom.ext
   intro r
@@ -330,15 +322,15 @@ private lemma finite_sections_of_spec_finiteType {k : Type u} [Field k] [Finite 
   have : Finite (R →ₐ[k] k) := finite_algHom_of_finiteType
   refine Finite.of_injective
     (fun g : {g : Spec (.of k) ⟶ Spec R // g ≫ Spec.map φ = 𝟙 (Spec (.of k))} ↦
-      ({ toRingHom := (Spec.homEquiv g.1).hom
+      ({ toRingHom := (Spec.homEquiv g.val).hom
          commutes' := fun c ↦ by
-           have hcomp : φ ≫ Spec.homEquiv g.1 = 𝟙 (CommRingCat.of k) := by
+           have hcomp : φ ≫ Spec.homEquiv g.val = 𝟙 (CommRingCat.of k) := by
              apply Spec.homEquiv.symm.injective
-             change Spec.map (φ ≫ Spec.homEquiv g.1) = Spec.map (𝟙 (CommRingCat.of k))
+             change Spec.map (φ ≫ Spec.homEquiv g.val) = Spec.map (𝟙 (CommRingCat.of k))
              rw [Spec.map_comp, Spec.map_id]
-             change Spec.homEquiv.symm (Spec.homEquiv g.1) ≫ Spec.map φ = 𝟙 (Spec (.of k))
+             change Spec.homEquiv.symm (Spec.homEquiv g.val) ≫ Spec.map φ = 𝟙 (Spec (.of k))
              rw [Equiv.symm_apply_apply]
-             exact g.2
+             exact g.property
            exact congrArg (fun f : CommRingCat.of k ⟶ CommRingCat.of k ↦ f c) hcomp } :
         R →ₐ[k] k)) ?_
   intro g₁ g₂ h
@@ -385,7 +377,7 @@ theorem finite_rationalPoints_of_finiteField {k : Type u} [Field k] [Finite k]
     rintro _ ⟨q, rfl⟩
     rw [Subsingleton.elim q p₀]
     exact hi
-  let ψ : T → (Spec (.of k) ⟶ A.toScheme) := fun t ↦ t.2.1 ≫ (e t.1).inv ≫ 𝒰.f t.1
+  let ψ : T → (Spec (.of k) ⟶ A.toScheme) := fun t ↦ t.2.val ≫ (e t.1).inv ≫ 𝒰.f t.1
   refine Finite.of_injective
     (fun x : RationalPoints A ↦
       let i := (hcov x).choose
@@ -433,7 +425,8 @@ theorem not_fg_rationalPoints_baseChange_algebraicClosure (W : WeierstrassCurve 
   intro hfg
   have hfg' : AddGroup.FG W'.toAffine.Point :=
     AddGroup.fg_of_surjective (f := e.toAddMonoidHom) e.surjective
-  have hfinTor : Finite (AddCommGroup.torsion W'.toAffine.Point) := finite_torsion_of_fg
+  have hfinTor : Finite (AddCommGroup.torsion W'.toAffine.Point) :=
+    TauCeti.AddCommGroup.finite_torsion_of_fg _
   let N : ℕ := Nat.card (AddCommGroup.torsion W'.toAffine.Point) + 1
   have hNpos : 0 < N := Nat.succ_pos _
   have hNchar : ((N : ℤ) : L) ≠ 0 := by
@@ -441,10 +434,10 @@ theorem not_fg_rationalPoints_baseChange_algebraicClosure (W : WeierstrassCurve 
     exact Nat.cast_ne_zero.mpr hNpos.ne'
   have hinj : Function.Injective
       (fun x : AddSubgroup.torsionBy W'.toAffine.Point (N : ℤ) ↦
-        (⟨x.1, by
+        (⟨x.val, by
           rw [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_nsmul_eq_zero]
           refine ⟨N, hNpos, ?_⟩
-          have hx : (N : ℤ) • x.1 = 0 := x.2
+          have hx : (N : ℤ) • x.val = 0 := x.property
           rwa [natCast_zsmul] at hx⟩ : AddCommGroup.torsion W'.toAffine.Point)) := by
     intro x y h
     exact Subtype.ext (congrArg (Subtype.val : AddCommGroup.torsion W'.toAffine.Point → _) h)

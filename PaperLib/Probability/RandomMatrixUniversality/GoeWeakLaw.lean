@@ -32,8 +32,7 @@ theorem psiScale_nonneg {N : ℕ} {z : ℂ} (hz : 0 ≤ z.im) : 0 ≤ psiScale N
   rw [psiScale_def]; positivity
 /-- `psiScale N z` is strictly positive for `0 < N` and `0 < z.im`. -/
 theorem psiScale_pos {N : ℕ} (hN : 0 < N) {z : ℂ} (hz : 0 < z.im) : 0 < psiScale N z := by
-  rw [psiScale_def]
-  exact add_pos_of_nonneg_of_pos (Real.sqrt_nonneg _)
+  rw [psiScale_def]; exact add_pos_of_nonneg_of_pos (Real.sqrt_nonneg _)
     (inv_pos.mpr (mul_pos (Nat.cast_pos.mpr hN) hz))
 /-- `psiScale 0 z = 0`. -/
 @[simp] theorem psiScale_zero (z : ℂ) : psiScale 0 z = 0 := by rw [psiScale_def]; simp
@@ -48,8 +47,7 @@ theorem resolventTransform_semicircleReal_sq_add_mul_add_one {z : ℂ} (hz : 0 <
 theorem resolventTransform_semicircleReal_eq_neg_inv_add {z : ℂ} (hz : 0 < z.im) :
     resolventTransform (semicircleReal 0 1) z =
       -(z + resolventTransform (semicircleReal 0 1) z)⁻¹ := by
-  set m := resolventTransform (semicircleReal 0 1) z
-  have hq : m * (z + m) = -1 := by
+  set m := resolventTransform (semicircleReal 0 1) z; have hq : m * (z + m) = -1 := by
     linear_combination resolventTransform_semicircleReal_sq_add_mul_add_one hz
   have hzm : z + m ≠ 0 := right_ne_zero_of_mul (by rw [hq]; norm_num)
   exact mul_right_cancel₀ hzm (by rw [hq, neg_mul, inv_mul_cancel₀ hzm])
@@ -150,9 +148,9 @@ end SemicircleStieltjes
 /-! ### General-variance Schur decomposition and conditional row concentration -/
 section SchurAndRowConcentration
 private lemma sum_ne_eq_sum_erase {α M : Type*} [Fintype α] [DecidableEq α] [AddCommMonoid M]
-    (i : α) (f : α → M) : ∑ k : {a // a ≠ i}, f k.1 = ∑ k ∈ Finset.univ.erase i, f k :=
-  Finset.sum_nbij (fun k : {a // a ≠ i} ↦ k.1)
-    (fun k _ ↦ Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩)
+    (i : α) (f : α → M) : ∑ k : {a // a ≠ i}, f k.val = ∑ k ∈ Finset.univ.erase i, f k :=
+  Finset.sum_nbij (fun k : {a // a ≠ i} ↦ k.val)
+    (fun k _ ↦ Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun k hk ↦ ⟨⟨k, (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 /-- Local Schur fluctuation `Z_i(z)` for a general variance profile `S`:
@@ -162,22 +160,22 @@ def goeWignerSchurError {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (S : Matrix (
   let G := (A - z • 1)⁻¹
   let Gi := ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹
   A i i + (S i i : ℂ) * G i i -
-    (∑ k : {a // a ≠ i}, (S i k.1 : ℂ) * (Gi k k - G k.1 k.1)) -
-    (∑ k : {a // a ≠ i}, (star (A k.1 i) * A k.1 i - (S i k.1 : ℂ)) * Gi k k) -
-    offDiagQuadForm Gi (fun k (_ : Unit) ↦ A k.1 i) ()
+    (∑ k : {a // a ≠ i}, (S i k.val : ℂ) * (Gi k k - G k.val k.val)) -
+    (∑ k : {a // a ≠ i}, (star (A k.val i) * A k.val i - (S i k.val : ℂ)) * Gi k k) -
+    offDiagQuadForm Gi (fun k (_ : Unit) ↦ A k.val i) ()
 /-- Definitional expansion of `ProbabilityTheory.goeWignerSchurError`. -/
 theorem goeWignerSchurError_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ)
     (S : Matrix (Fin N) (Fin N) ℝ)
     (z : ℂ) (i : Fin N) :
     goeWignerSchurError A S z i =
       A i i + (S i i : ℂ) * (A - z • 1)⁻¹ i i -
-        (∑ k : {a // a ≠ i}, (S i k.1 : ℂ) *
+        (∑ k : {a // a ≠ i}, (S i k.val : ℂ) *
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ k k -
-            (A - z • 1)⁻¹ k.1 k.1)) -
-        (∑ k : {a // a ≠ i}, (star (A k.1 i) * A k.1 i - (S i k.1 : ℂ)) *
+            (A - z • 1)⁻¹ k.val k.val)) -
+        (∑ k : {a // a ≠ i}, (star (A k.val i) * A k.val i - (S i k.val : ℂ)) *
           ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ k k) -
         offDiagQuadForm ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹
-          (fun k (_ : Unit) ↦ A k.1 i) () := (rfl)
+          (fun k (_ : Unit) ↦ A k.val i) () := (rfl)
 /-- Exact Schur decomposition with general variance profile `S`: `((A - z • 1)⁻¹ i i)⁻¹ =
   -z - ∑ k, (S i k : ℂ) * (A - z • 1)⁻¹ k k + goeWignerSchurError A S z i`. -/
 theorem inv_self_eq_neg_sub_sum_variance_add_goeWignerSchurError {N : ℕ}
@@ -187,24 +185,24 @@ theorem inv_self_eq_neg_sub_sum_variance_add_goeWignerSchurError {N : ℕ}
       -z - ∑ k : Fin N, (S i k : ℂ) * (A - z • 1)⁻¹ k k + goeWignerSchurError A S z i := by
   set G := (A - z • 1)⁻¹
   set Gi := ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹
-  have hloo := hA.inv_inv_sub_smul_one_apply_self hz i
-  have hquad : star (fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ (Gi *ᵥ fun a : {a // a ≠ i} ↦ A a.1 i) =
-      (∑ k : {a // a ≠ i}, star (A k.1 i) * Gi k k * A k.1 i) +
-        offDiagQuadForm Gi (fun k (_ : Unit) ↦ A k.1 i) () := by
-    rw [← randomQuadForm_eq_sum_diag_add_offDiagQuadForm Gi (fun k (_ : Unit) ↦ A k.1 i) (),
+  have hloo := hA.inv_inv_sub_smul_one_apply_self hz i; rw [Matrix.minorResolvent_def] at hloo
+  have hquad : star (fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ (Gi *ᵥ fun a : {a // a ≠ i} ↦ A a.val i) =
+      (∑ k : {a // a ≠ i}, star (A k.val i) * Gi k k * A k.val i) +
+        offDiagQuadForm Gi (fun k (_ : Unit) ↦ A k.val i) () := by
+    rw [← randomQuadForm_eq_sum_diag_add_offDiagQuadForm Gi (fun k (_ : Unit) ↦ A k.val i) (),
       randomQuadForm_def]
     simp only [dotProduct, Matrix.mulVec, Pi.star_apply, Finset.mul_sum, mul_assoc]
   have hsplit_sum : ∑ k : Fin N, (S i k : ℂ) * G k k =
-      (S i i : ℂ) * G i i + ∑ k : {a // a ≠ i}, (S i k.1 : ℂ) * G k.1 k.1 := by
+      (S i i : ℂ) * G i i + ∑ k : {a // a ≠ i}, (S i k.val : ℂ) * G k.val k.val := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
       sum_ne_eq_sum_erase i fun k ↦ (S i k : ℂ) * G k k]
-  have hcomb : ∑ k : {a // a ≠ i}, star (A k.1 i) * Gi k k * A k.1 i =
-      (∑ k : {a // a ≠ i}, (S i k.1 : ℂ) * G k.1 k.1) +
-        (∑ k : {a // a ≠ i}, (S i k.1 : ℂ) * (Gi k k - G k.1 k.1)) +
-        (∑ k : {a // a ≠ i}, (star (A k.1 i) * A k.1 i - (S i k.1 : ℂ)) * Gi k k) := by
+  have hcomb : ∑ k : {a // a ≠ i}, star (A k.val i) * Gi k k * A k.val i =
+      (∑ k : {a // a ≠ i}, (S i k.val : ℂ) * G k.val k.val) +
+        (∑ k : {a // a ≠ i}, (S i k.val : ℂ) * (Gi k k - G k.val k.val)) +
+        (∑ k : {a // a ≠ i}, (star (A k.val i) * A k.val i - (S i k.val : ℂ)) * Gi k k) := by
     simp_rw [← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
   change (G i i)⁻¹ = A i i - z -
-    (star fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ (Gi *ᵥ fun a : {a // a ≠ i} ↦ A a.1 i) at hloo
+    (star fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ (Gi *ᵥ fun a : {a // a ≠ i} ↦ A a.val i) at hloo
   rw [goeWignerSchurError_def]; change (G i i)⁻¹ = -z - (∑ k, (S i k : ℂ) * G k k) + _
   rw [hsplit_sum, hloo, hquad, hcomb]; ring
 /-- Unconditional deterministic Ward bound on the Schur minor-difference term:
@@ -214,38 +212,39 @@ theorem norm_sum_variance_minor_sub_le {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ
     (S : Matrix (Fin N) (Fin N) ℝ) {c₂ : ℝ} (hc₂ : 0 ≤ c₂) (i : Fin N)
     (hS_nn : ∀ k : Fin N, k ≠ i → 0 ≤ S i k) (hS_le : ∀ k : Fin N, k ≠ i → S i k ≤ c₂ / N)
     {z : ℂ} (hz : 0 < z.im) :
-    ‖∑ k : {a // a ≠ i}, (S i k.1 : ℂ) *
+    ‖∑ k : {a // a ≠ i}, (S i k.val : ℂ) *
         (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ k k -
-          (A - z • 1)⁻¹ k.1 k.1)‖ ≤ c₂ / ((N : ℝ) * z.im) := by
+          (A - z • 1)⁻¹ k.val k.val)‖ ≤ c₂ / ((N : ℝ) * z.im) := by
   set G := (A - z • 1)⁻¹
   have hGii_pos : 0 < ‖G i i‖ := norm_pos_iff.mpr (hA.inv_sub_smul_one_apply_self_ne_zero hz.ne' i)
   have hterm (k : {a // a ≠ i}) :
-      ‖(S i k.1 : ℂ) * (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ k k -
-        G k.1 k.1)‖ ≤ (c₂ / (N : ℝ)) * (‖G k.1 i‖ * ‖G i k.1‖ / ‖G i i‖) := by
+      ‖(S i k.val : ℂ) *
+          (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ k k -
+            G k.val k.val)‖ ≤ (c₂ / (N : ℝ)) * (‖G k.val i‖ * ‖G i k.val‖ / ‖G i i‖) := by
     rw [show ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ k k -
-        G k.1 k.1 = -(G k.1 i * G i k.1 / G i i) by
+        G k.val k.val = -(G k.val i * G i k.val / G i i) by
           linear_combination -(hA.inv_sub_smul_one_sub_minor_apply_eq hz.ne' i k k),
-      norm_mul, norm_neg, Complex.norm_real, Real.norm_of_nonneg (hS_nn k.1 k.2), norm_div,
+      norm_mul, norm_neg, Complex.norm_real, Real.norm_of_nonneg (hS_nn k.val k.property), norm_div,
       norm_mul]
-    exact mul_le_mul_of_nonneg_right (hS_le k.1 k.2) (by positivity)
-  have hsum_cs : ∑ k : {a // a ≠ i}, ‖G k.1 i‖ * ‖G i k.1‖ ≤ (G i i).im / z.im := by
-    have hcol : ∑ k : {a // a ≠ i}, ‖G k.1 i‖ ^ 2 ≤ (G i i).im / z.im := by
+    exact mul_le_mul_of_nonneg_right (hS_le k.val k.property) (by positivity)
+  have hsum_cs : ∑ k : {a // a ≠ i}, ‖G k.val i‖ * ‖G i k.val‖ ≤ (G i i).im / z.im := by
+    have hcol : ∑ k : {a // a ≠ i}, ‖G k.val i‖ ^ 2 ≤ (G i i).im / z.im := by
       rw [sum_ne_eq_sum_erase i fun k ↦ ‖G k i‖ ^ 2]
       exact (Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _) fun _ _ _ ↦
         sq_nonneg _).trans_eq (hA.sum_norm_inv_sub_smul_one_apply_col_sq hz.ne' i)
-    have hrow : ∑ k : {a // a ≠ i}, ‖G i k.1‖ ^ 2 ≤ (G i i).im / z.im := by
+    have hrow : ∑ k : {a // a ≠ i}, ‖G i k.val‖ ^ 2 ≤ (G i i).im / z.im := by
       rw [sum_ne_eq_sum_erase i fun k ↦ ‖G i k‖ ^ 2]
       exact (Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _) fun _ _ _ ↦
         sq_nonneg _).trans_eq (by
           simpa only [RCLike.im_eq_complex_im] using hA.sum_norm_inv_sub_smul_one_apply_sq hz.ne' i)
     have him_nn : 0 ≤ (G i i).im / z.im :=
       div_nonneg (hA.im_inv_sub_smul_one_apply_self_pos hz i).le hz.le
-    have hsq_le : (∑ k : {a // a ≠ i}, ‖G k.1 i‖ * ‖G i k.1‖) ^ 2 ≤ ((G i i).im / z.im) ^ 2 :=
+    have hsq_le : (∑ k : {a // a ≠ i}, ‖G k.val i‖ * ‖G i k.val‖) ^ 2 ≤ ((G i i).im / z.im) ^ 2 :=
       (Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset {a // a ≠ i})
-        (fun k ↦ ‖G k.1 i‖) (fun k ↦ ‖G i k.1‖)).trans
+        (fun k ↦ ‖G k.val i‖) (fun k ↦ ‖G i k.val‖)).trans
         (by rw [sq]; exact mul_le_mul hcol hrow (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) him_nn)
     nlinarith [Finset.sum_nonneg (s := (Finset.univ : Finset {a // a ≠ i})) fun k _ ↦
-      mul_nonneg (norm_nonneg (G k.1 i)) (norm_nonneg (G i k.1))]
+      mul_nonneg (norm_nonneg (G k.val i)) (norm_nonneg (G i k.val))]
   have him_le : (G i i).im / z.im / ‖G i i‖ ≤ z.im⁻¹ := by
     rw [div_div, div_le_iff₀ (mul_pos hz hGii_pos)]
     simpa [inv_mul_cancel_left₀ hz.ne'] using
@@ -301,25 +300,27 @@ theorem indepFun_minor_row_of_isAsymptoticWignerMatrix {Ω : Type*} [MeasurableS
     {N : ℕ} {H : Ω → Matrix (Fin N) (Fin N) ℂ} {P : Measure Ω} {c₁ c₂ c₃ : ℝ}
     (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (i : Fin N) :
     IndepFun (fun ω ↦ (H ω).submatrix ((↑) : {a // a ≠ i} → Fin N) ((↑) : {a // a ≠ i} → Fin N))
-      (fun ω (a : {a // a ≠ i}) ↦ (H ω a.1 i).re) P := by
+      (fun ω (a : {a // a ≠ i}) ↦ (H ω a.val i).re) P := by
   rw [isAsymptoticWignerMatrix_def] at hW
   obtain ⟨_, _, _, hherm, hmeas, hindep, _, _, _, _, _⟩ := hW
   let U := {ij : Fin N × Fin N // ij.1 ≤ ij.2}
-  let sM : Finset U := Finset.univ.filter fun p ↦ p.1.1 ≠ i ∧ p.1.2 ≠ i
-  let sR : Finset U := Finset.univ.filter fun p ↦ (p.1.1 = i ∨ p.1.2 = i) ∧ p.1.1 ≠ p.1.2
+  let sM : Finset U := Finset.univ.filter fun p ↦ p.val.1 ≠ i ∧ p.val.2 ≠ i
+  let sR : Finset U := Finset.univ.filter fun p ↦ (p.val.1 = i ∨ p.val.2 = i) ∧ p.val.1 ≠ p.val.2
   have hdisj : Disjoint sM sR := Finset.disjoint_left.mpr fun p hpM hpR ↦ by
     have h1 := (Finset.mem_filter.mp hpM).2; have h2 := (Finset.mem_filter.mp hpR).2
     rcases h2.1 with h | h <;> [exact h1.1 h; exact h1.2 h]
   let fM : (↥sM → ℂ) → Matrix {a // a ≠ i} {a // a ≠ i} ℂ := fun u a b ↦
-    if h : a.1 ≤ b.1 then u ⟨⟨(a.1, b.1), h⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2, b.2⟩⟩
-    else star (u ⟨⟨(b.1, a.1), le_of_not_ge h⟩,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2, a.2⟩⟩)
+    if h : a.val ≤ b.val then
+      u ⟨⟨(a.val, b.val), h⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property, b.property⟩⟩
+    else star (u ⟨⟨(b.val, a.val), le_of_not_ge h⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property, a.property⟩⟩)
   let fR : (↥sR → ℂ) → ({a // a ≠ i} → ℝ) := fun u a ↦
-    if h : a.1 ≤ i then
-      (u ⟨⟨(a.1, i), h⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr rfl, a.2⟩⟩).re
-    else (u ⟨⟨(i, a.1), le_of_not_ge h⟩,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl rfl, a.2.symm⟩⟩).re
-  have hcomp := (hindep.indepFun_finset₀ sM sR hdisj fun p ↦ (hmeas p.1.1 p.1.2).aemeasurable).comp
+    if h : a.val ≤ i then
+      (u ⟨⟨(a.val, i), h⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr rfl, a.property⟩⟩).re
+    else (u ⟨⟨(i, a.val), le_of_not_ge h⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl rfl, a.property.symm⟩⟩).re
+  have hcomp :=
+    (hindep.indepFun_finset₀ sM sR hdisj fun p ↦ (hmeas p.val.1 p.val.2).aemeasurable).comp
     (Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦ by
       change Measurable fun u : ↥sM → ℂ ↦ fM u a b; dsimp only [fM]; split_ifs
       · exact measurable_pi_apply _
@@ -327,44 +328,44 @@ theorem indepFun_minor_row_of_isAsymptoticWignerMatrix {Ω : Type*} [MeasurableS
     (Measurable.of_eval fun a ↦ by
       change Measurable fun u : ↥sR → ℂ ↦ fR u a; dsimp only [fR]; split_ifs <;>
         exact Complex.continuous_re.measurable.comp (measurable_pi_apply _))
-  have h1 : (fM ∘ fun ω (p : ↥sM) ↦ H ω p.1.1.1 p.1.1.2) =
+  have h1 : (fM ∘ fun ω (p : ↥sM) ↦ H ω p.val.val.1 p.val.val.2) =
       fun ω ↦ (H ω).submatrix ((↑) : {a // a ≠ i} → Fin N) ((↑) : {a // a ≠ i} → Fin N) := by
-    ext ω a b; change fM (fun p : ↥sM ↦ H ω p.1.1.1 p.1.1.2) a b = H ω a.1 b.1
+    ext ω a b; change fM (fun p : ↥sM ↦ H ω p.val.val.1 p.val.val.2) a b = H ω a.val b.val
     dsimp only [fM]; split_ifs with h
     · rfl
-    · exact (hherm ω).apply a.1 b.1
-  have h2 : (fR ∘ fun ω (p : ↥sR) ↦ H ω p.1.1.1 p.1.1.2) =
-      fun ω (a : {a // a ≠ i}) ↦ (H ω a.1 i).re := by
-    ext ω a; change fR (fun p : ↥sR ↦ H ω p.1.1.1 p.1.1.2) a = (H ω a.1 i).re
+    · exact (hherm ω).apply a.val b.val
+  have h2 : (fR ∘ fun ω (p : ↥sR) ↦ H ω p.val.val.1 p.val.val.2) =
+      fun ω (a : {a // a ≠ i}) ↦ (H ω a.val i).re := by
+    ext ω a; change fR (fun p : ↥sR ↦ H ω p.val.val.1 p.val.val.2) a = (H ω a.val i).re
     dsimp only [fR]; split_ifs with h
     · rfl
     · simpa only [Complex.star_def, Complex.conj_re] using
-        congr_arg Complex.re ((hherm ω).apply a.1 i)
+        congr_arg Complex.re ((hherm ω).apply a.val i)
   exact h1 ▸ h2 ▸ hcomp
 private lemma iIndepFun_row_of_isAsymptoticWignerMatrix {Ω : Type*} [MeasurableSpace Ω]
     {N : ℕ} {H : Ω → Matrix (Fin N) (Fin N) ℂ} {P : Measure Ω} {c₁ c₂ c₃ : ℝ}
     (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (i : Fin N) :
-    iIndepFun (fun (a : {a // a ≠ i}) ω ↦ (H ω a.1 i).re) P := by
+    iIndepFun (fun (a : {a // a ≠ i}) ω ↦ (H ω a.val i).re) P := by
   rw [isAsymptoticWignerMatrix_def] at hW
   obtain ⟨_, _, _, hherm, _, hindep, _, _, _, _, _⟩ := hW
   let U := {ij : Fin N × Fin N // ij.1 ≤ ij.2}
   let emb : {a // a ≠ i} → U := fun a ↦
-    if h : a.1 ≤ i then ⟨(a.1, i), h⟩ else ⟨(i, a.1), le_of_not_ge h⟩
+    if h : a.val ≤ i then ⟨(a.val, i), h⟩ else ⟨(i, a.val), le_of_not_ge h⟩
   have hemb : Function.Injective emb := fun a b hab ↦ by
     dsimp only [emb] at hab; split_ifs at hab with ha hb hb
-    · exact Subtype.ext (congr_arg (fun p : U ↦ p.1.1) hab)
-    · exact absurd (congr_arg (fun p : U ↦ p.1.1) hab) a.2
-    · exact absurd (congr_arg (fun p : U ↦ p.1.1) hab).symm b.2
-    · exact Subtype.ext (congr_arg (fun p : U ↦ p.1.2) hab)
+    · exact Subtype.ext (congr_arg (fun p : U ↦ p.val.1) hab)
+    · exact absurd (congr_arg (fun p : U ↦ p.val.1) hab) a.property
+    · exact absurd (congr_arg (fun p : U ↦ p.val.1) hab).symm b.property
+    · exact Subtype.ext (congr_arg (fun p : U ↦ p.val.2) hab)
   have h1 := (hindep.precomp hemb).comp (fun _ ↦ Complex.re)
     (fun _ ↦ Complex.continuous_re.measurable)
-  rwa [show (fun (a : {a // a ≠ i}) ↦ Complex.re ∘ fun ω ↦ H ω (emb a).1.1 (emb a).1.2) =
-      fun (a : {a // a ≠ i}) ω ↦ (H ω a.1 i).re by
-        ext a ω; change (H ω (emb a).1.1 (emb a).1.2).re = (H ω a.1 i).re
+  rwa [show (fun (a : {a // a ≠ i}) ↦ Complex.re ∘ fun ω ↦ H ω (emb a).val.1 (emb a).val.2) =
+      fun (a : {a // a ≠ i}) ω ↦ (H ω a.val i).re by
+        ext a ω; change (H ω (emb a).val.1 (emb a).val.2).re = (H ω a.val i).re
         dsimp only [emb]; split_ifs with ha
         · rfl
         · simpa only [Complex.star_def, Complex.conj_re] using
-            congr_arg Complex.re ((hherm ω).apply a.1 i)] at h1
+            congr_arg Complex.re ((hherm ω).apply a.val i)] at h1
 private lemma measurableSet_isHermitian {m : Type*} [Countable m] :
     MeasurableSet {M : Matrix m m ℂ | M.IsHermitian} := by
   have heq : {M : Matrix m m ℂ | M.IsHermitian} =
@@ -381,24 +382,25 @@ private lemma wigner_row_props {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     {H : Ω → Matrix (Fin N) (Fin N) ℂ} {P : Measure Ω} {c₁ c₂ c₃ B : ℝ}
     (hW : IsAsymptoticWignerMatrix H P c₁ c₂ c₃) (hreal : IsRealSymmetricEnsemble H)
     (hbound : ∀ ω (i j : Fin N), ‖H ω i j‖ ≤ B) (i : Fin N) :
-    let X : Ω → ({a // a ≠ i} → ℝ) := fun ω a ↦ (H ω a.1 i).re
+    let X : Ω → ({a // a ≠ i} → ℝ) := fun ω a ↦ (H ω a.val i).re
     (∀ k : {a // a ≠ i}, ∫ ω, X ω k ∂P = 0) ∧
     (∀ k : {a // a ≠ i}, ∀ᵐ ω ∂P, |X ω k| ≤ B) ∧
     (∀ k : {a // a ≠ i}, ∫ ω, (X ω k) ^ 2 ∂P ≤ c₂ / (N : ℝ)) ∧
-    (∀ ω (k : {a // a ≠ i}), ((X ω k : ℝ) : ℂ) = H ω k.1 i) ∧
-    (∀ k : {a // a ≠ i}, (∫ ω, ‖H ω i k.1‖ ^ 2 ∂P) = ∫ ω, (X ω k) ^ 2 ∂P) := by
+    (∀ ω (k : {a // a ≠ i}), ((X ω k : ℝ) : ℂ) = H ω k.val i) ∧
+    (∀ k : {a // a ≠ i}, (∫ ω, ‖H ω i k.val‖ ^ 2 ∂P) = ∫ ω, (X ω k) ^ 2 ∂P) := by
   rw [isAsymptoticWignerMatrix_def] at hW; rw [isRealSymmetricEnsemble_def] at hreal
   obtain ⟨_, _, _, hherm, _, hindep, hLp, hmean, _, _, hvar⟩ := hW
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have hsq (k : {a // a ≠ i}) (ω : Ω) : ((H ω k.1 i).re) ^ 2 = ‖H ω k.1 i‖ ^ 2 := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hreal ω k.1 i]; ring
-  refine ⟨fun k ↦ ?_, fun k ↦ ae_of_all P fun ω ↦ (Complex.abs_re_le_norm _).trans (hbound ω k.1 i),
-    fun k ↦ by simpa only [hsq] using hvar k.1 i,
-    fun ω k ↦ Complex.ext rfl (by simp [hreal ω k.1 i]),
+  have hsq (k : {a // a ≠ i}) (ω : Ω) : ((H ω k.val i).re) ^ 2 = ‖H ω k.val i‖ ^ 2 := by
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hreal ω k.val i]; ring
+  refine ⟨fun k ↦ ?_,
+    fun k ↦ ae_of_all P fun ω ↦ (Complex.abs_re_le_norm _).trans (hbound ω k.val i),
+    fun k ↦ by simpa only [hsq] using hvar k.val i,
+    fun ω k ↦ Complex.ext rfl (by simp [hreal ω k.val i]),
     fun k ↦ integral_congr_ae (ae_of_all P fun ω ↦ by
-      dsimp only; rw [← (hherm ω).apply i k.1, Complex.star_def, Complex.norm_conj, hsq])⟩
-  have hre := integral_re ((hLp k.1 i).integrable one_le_two)
-  simpa only [RCLike.re_eq_complex_re, hmean k.1 i, Complex.zero_re] using hre
+      dsimp only; rw [← (hherm ω).apply i k.val, Complex.star_def, Complex.norm_conj, hsq])⟩
+  have hre := integral_re ((hLp k.val i).integrable one_le_two)
+  simpa only [RCLike.re_eq_complex_re, hmean k.val i, Complex.zero_re] using hre
 /-- **Conditional row concentration for off-diagonal resolvent entries:**
 for real symmetric bounded Wigner `H` (`‖H i j‖ ≤ B`), `j ≠ i`, `0 < z.im`, on the minor event
 `∀ k, ‖G^{(i)}_{j, k}‖ ≤ Γ_off` and `(G^{(i)}_{j, j}).im ≤ Γ_im`, the linear form concentrates. -/
@@ -412,7 +414,7 @@ theorem measureReal_offDiag_linearForm_ge_le {Ω : Type*} [MeasurableSpace Ω] {
       ((H ω).submatrix ((↑) : {a // a ≠ i} → Fin N) ((↑) : {a // a ≠ i} → Fin N) - z • 1)⁻¹
     P.real {ω | (∀ k : {a // a ≠ i}, ‖Gi ω ⟨j, hji⟩ k‖ ≤ Γ_off) ∧
         (Gi ω ⟨j, hji⟩ ⟨j, hji⟩).im ≤ Γ_im ∧
-        t ≤ ‖∑ k : {a // a ≠ i}, Gi ω ⟨j, hji⟩ k * H ω k.1 i‖} ≤
+        t ≤ ‖∑ k : {a // a ≠ i}, Gi ω ⟨j, hji⟩ k * H ω k.val i‖} ≤
       4 * Real.exp (-t ^ 2 / (4 * (c₂ / (N : ℝ)) * (Γ_im / z.im) + B * Γ_off * t)) := by
   intro Gi; have hW_def := hW; rw [isAsymptoticWignerMatrix_def] at hW_def
   obtain ⟨hc₁, hc₁₂, _, hherm, hmeas, hindep, _, _, _, _, _⟩ := hW_def
@@ -421,7 +423,7 @@ theorem measureReal_offDiag_linearForm_ge_le {Ω : Type*} [MeasurableSpace Ω] {
   obtain ⟨hX_mean, hX_bound, hX_var, hH_ofReal, _⟩ := wigner_row_props hW hreal hbound i
   let M_minor := Matrix {a // a ≠ i} {a // a ≠ i} ℂ; let j' : {a // a ≠ i} := ⟨j, hji⟩
   let Y : Ω → M_minor := fun ω ↦ (H ω).submatrix (↑) (↑)
-  let X : Ω → ({a // a ≠ i} → ℝ) := fun ω a ↦ (H ω a.1 i).re
+  let X : Ω → ({a // a ≠ i} → ℝ) := fun ω a ↦ (H ω a.val i).re
   let Q : M_minor → Prop := fun M ↦ M.IsHermitian ∧
     (∀ k : {a // a ≠ i}, ‖(M - z • 1)⁻¹ j' k‖ ≤ Γ_off) ∧ (((M - z • 1)⁻¹ j' j').im ≤ Γ_im)
   let E : Set (M_minor × ({a // a ≠ i} → ℝ)) :=
@@ -438,16 +440,15 @@ theorem measureReal_offDiag_linearForm_ge_le {Ω : Type*} [MeasurableSpace Ω] {
         (Complex.continuous_ofReal.measurable.comp
           ((measurable_pi_apply k).comp measurable_snd))).norm)
   refine (measureReal_mono fun ω hω ↦ by
-    simp only [mem_ofPred_eq] at hω ⊢
-    exact ⟨⟨(hherm ω).submatrix _, hω.1, hω.2.1⟩, by
+    simp only [mem_ofPred_eq] at hω ⊢; exact ⟨⟨(hherm ω).submatrix _, hω.1, hω.2.1⟩, by
       change t ≤ ‖∑ k : {a // a ≠ i}, (Y ω - z • 1)⁻¹ j' k * (X ω k : ℂ)‖
       simpa only [X, Y, Gi, j', hH_ofReal ω] using hω.2.2⟩).trans
     (measureReal_indepFun_and_le_of_forall (indepFun_minor_row_of_isAsymptoticWignerMatrix hW i)
-      (Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦ hmeas a.1 b.1)
-      (Measurable.of_eval fun a ↦ Complex.continuous_re.measurable.comp (hmeas a.1 i))
+      (Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦ hmeas a.val b.val)
+      (Measurable.of_eval fun a ↦ Complex.continuous_re.measurable.comp (hmeas a.val i))
       hE hQ (by positivity) fun M ⟨hMh, hMoff, hMim⟩ ↦ ?_)
   refine (measureReal_norm_linearForm_ge_le (iIndepFun_row_of_isAsymptoticWignerMatrix hW i)
-    (fun k ↦ (Complex.continuous_re.measurable.comp (hmeas k.1 i)).aemeasurable) hX_mean
+    (fun k ↦ (Complex.continuous_re.measurable.comp (hmeas k.val i)).aemeasurable) hX_mean
     hB (div_nonneg hc₂ (Nat.cast_nonneg N)) hΓ_off hX_bound hX_var
     (fun k ↦ (M - z • 1)⁻¹ j' k) hMoff ht).trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
   have hward : ∑ k : {a // a ≠ i}, ‖(M - z • 1)⁻¹ j' k‖ ^ 2 ≤ Γ_im / z.im :=
@@ -488,8 +489,9 @@ theorem measureReal_schur_quad_parts_gt_le {Ω : Type*} [MeasurableSpace Ω] {N 
         (∀ k l : {a // a ≠ i}, k ≠ l → ‖Gi ω k l‖ ≤ Γ_off) ∧
         (∀ k : {a // a ≠ i}, (Gi ω k k).im ≤ Γ_row) ∧
         (∑ k : {a // a ≠ i}, (Gi ω k k).im ≤ (N : ℝ) * Γ_im) ∧
-        (t_d ≤ ‖∑ k : {a // a ≠ i}, (star (H ω k.1 i) * H ω k.1 i - (S i k.1 : ℂ)) * Gi ω k k‖ ∨
-          T_off < ‖offDiagQuadForm (Gi ω) (fun k _ ↦ H ω k.1 i) ()‖)} ≤
+        (t_d ≤ ‖∑ k : {a // a ≠ i},
+            (star (H ω k.val i) * H ω k.val i - (S i k.val : ℂ)) * Gi ω k k‖ ∨
+          T_off < ‖offDiagQuadForm (Gi ω) (fun k _ ↦ H ω k.val i) ()‖)} ≤
       4 * Real.exp (-t_d ^ 2 / (4 * c₂ * B ^ 2 * Γ_d ^ 2 + B ^ 2 * Γ_d * t_d)) +
         4 * ((N : ℝ) + 1) * Real.exp (-r) := by
   intro S Gi T_off; have hW_def := hW; rw [isAsymptoticWignerMatrix_def] at hW_def
@@ -499,10 +501,11 @@ theorem measureReal_schur_quad_parts_gt_le {Ω : Type*} [MeasurableSpace Ω] {N 
   obtain ⟨hX_mean, hX_bound, hX_var, hH_ofReal, hS_eq⟩ := wigner_row_props hW hreal hbound i
   let M_minor := Matrix {a // a ≠ i} {a // a ≠ i} ℂ
   let Y : Ω → M_minor := fun ω ↦ (H ω).submatrix (↑) (↑)
-  let X : Ω → ({a // a ≠ i} → ℝ) := fun ω a ↦ (H ω a.1 i).re
-  have hY_meas : Measurable Y := Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦ hmeas a.1 b.1
+  let X : Ω → ({a // a ≠ i} → ℝ) := fun ω a ↦ (H ω a.val i).re
+  have hY_meas : Measurable Y :=
+    Measurable.of_eval fun a ↦ Measurable.of_eval fun b ↦ hmeas a.val b.val
   have hX_meas : Measurable X :=
-    Measurable.of_eval fun a ↦ Complex.continuous_re.measurable.comp (hmeas a.1 i)
+    Measurable.of_eval fun a ↦ Complex.continuous_re.measurable.comp (hmeas a.val i)
   have hX_ind := iIndepFun_row_of_isAsymptoticWignerMatrix hW i
   have hcard_le : (Fintype.card {a // a ≠ i} : ℝ) ≤ N := by
     exact_mod_cast (Fintype.card_subtype_le fun a : Fin N ↦ a ≠ i).trans_eq (Fintype.card_fin N)
@@ -528,7 +531,7 @@ theorem measureReal_schur_quad_parts_gt_le {Ω : Type*} [MeasurableSpace Ω] {N 
       Complex.continuous_im.measurable.comp (measurable_matrix_inv_sub_apply z k k))
       measurable_const))))
   let E₁ : Set (M_minor × ({a // a ≠ i} → ℝ)) :=
-    {p | t_d ≤ ‖∑ k : {a // a ≠ i}, (p.1 - z • 1)⁻¹ k k * (((p.2 k) ^ 2 - S i k.1 : ℝ) : ℂ)‖}
+    {p | t_d ≤ ‖∑ k : {a // a ≠ i}, (p.1 - z • 1)⁻¹ k k * (((p.2 k) ^ 2 - S i k.val : ℝ) : ℂ)‖}
   let E₂ : Set (M_minor × ({a // a ≠ i} → ℝ)) :=
     {p | T_off < ‖∑ k : {a // a ≠ i}, ∑ l ∈ Finset.univ.erase k,
       star (p.2 k : ℂ) * (p.1 - z • 1)⁻¹ k l * (p.2 l : ℂ)‖}
@@ -563,14 +566,13 @@ theorem measureReal_schur_quad_parts_gt_le {Ω : Type*} [MeasurableSpace Ω] {N 
       (((X ω k ^ 2 - ∫ ω', X ω' k ^ 2 ∂P : ℝ) : ℂ))‖} by
         ext ω; simp only [E₁, mem_ofPred_eq, S, hS_eq]; rfl]
     refine (measureReal_norm_diagQuadForm_sub_mean_ge_le hX_ind
-      (fun k ↦ (Complex.continuous_re.measurable.comp (hmeas k.1 i)).aemeasurable)
+      (fun k ↦ (Complex.continuous_re.measurable.comp (hmeas k.val i)).aemeasurable)
       (div_nonneg hc₂ (Nat.cast_nonneg N)) hΓ_d hX_bound hX_var
       (fun k ↦ (M - z • 1)⁻¹ k k) hMd ht_d).trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
     rcases ht_d.eq_or_lt with rfl | ht_pos; · simp
     set D₁ := 4 * (B ^ 2 * (c₂ / (N : ℝ))) * (∑ k : {a // a ≠ i}, ‖(M - z • 1)⁻¹ k k‖ ^ 2) +
       B ^ 2 * Γ_d * t_d
-    set D₂ := 4 * c₂ * B ^ 2 * Γ_d ^ 2 + B ^ 2 * Γ_d * t_d
-    have hle_D : D₁ ≤ D₂ := by
+    set D₂ := 4 * c₂ * B ^ 2 * Γ_d ^ 2 + B ^ 2 * Γ_d * t_d; have hle_D : D₁ ≤ D₂ := by
       have hsum_le : ∑ k : {a // a ≠ i}, ‖(M - z • 1)⁻¹ k k‖ ^ 2 ≤ (N : ℝ) * Γ_d ^ 2 :=
         (Finset.sum_le_sum fun k _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hMd k) 2).trans (by
           rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
@@ -607,7 +609,7 @@ theorem measureReal_schur_quad_parts_gt_le {Ω : Type*} [MeasurableSpace Ω] {N 
           (div_le_div_of_nonneg_right (hMrow k) hz.le)
       rw [Finset.sum_add_distrib, mul_div_assoc]; linarith
     have hoff := measureReal_norm_offDiagQuadForm_gt_le hX_ind
-      (fun k ↦ (Complex.continuous_re.measurable.comp (hmeas k.1 i)).aemeasurable) hX_mean
+      (fun k ↦ (Complex.continuous_re.measurable.comp (hmeas k.val i)).aemeasurable) hX_mean
       hB (div_nonneg hc₂ (Nat.cast_nonneg N)) (by positivity : 0 ≤ 2 * Γ_row / z.im) hΓ_off
       hX_bound hX_var (M - z • 1)⁻¹ hR hMoff hr
     have hF2_le : ∑ k : {a // a ≠ i}, ∑ l ∈ Finset.univ.erase k, ‖(M - z • 1)⁻¹ k l‖ ^ 2 ≤
@@ -635,8 +637,7 @@ end SchurAndRowConcentration
 section DeterministicBootstrap
 private lemma norm_avg_fin_le {N : ℕ} (hN : 0 < N) (f : Fin N → ℂ) {M : ℝ}
     (hf : ∀ i : Fin N, ‖f i‖ ≤ M) : ‖((N : ℂ)⁻¹) * ∑ i : Fin N, f i‖ ≤ M := by
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  rw [norm_mul, norm_inv, Complex.norm_natCast]
+  have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN; rw [norm_mul, norm_inv, Complex.norm_natCast]
   refine (mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ hf i))
     (by positivity)).trans_eq ?_
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
@@ -687,7 +688,7 @@ theorem inv_sub_smul_one_apply_offDiag_eq {N : ℕ} {A : Matrix (Fin N) (Fin N) 
     (A - z • 1)⁻¹ j i =
       -(A - z • 1)⁻¹ i i * ∑ k : {a // a ≠ i},
         ((A.submatrix ((↑) : {a // a ≠ i} → Fin N) ((↑) : {a // a ≠ i} → Fin N) - z • 1)⁻¹
-          ⟨j, hji⟩ k) * A k.1 i := by
+          ⟨j, hji⟩ k) * A k.val i := by
   set G := (A - z • 1)⁻¹
   set B : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := A.submatrix (↑) (↑) - z • 1
   have hB_unit : IsUnit B.det := (Matrix.isUnit_iff_isUnit_det B).mp
@@ -695,19 +696,19 @@ theorem inv_sub_smul_one_apply_offDiag_eq {N : ℕ} {A : Matrix (Fin N) (Fin N) 
   have hmul : (A - z • 1) * G = 1 := Matrix.mul_nonsing_inv _
     ((Matrix.isUnit_iff_isUnit_det (A - z • 1)).mp
       (hA.isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz)))
-  have hvec : B *ᵥ (fun k : {a // a ≠ i} ↦ G k.1 i) =
-      -(G i i) • (fun k : {a // a ≠ i} ↦ A k.1 i) := by
-    ext k; have hent := congr_fun (congr_fun hmul k.1) i
+  have hvec : B *ᵥ (fun k : {a // a ≠ i} ↦ G k.val i) =
+      -(G i i) • (fun k : {a // a ≠ i} ↦ A k.val i) := by
+    ext k; have hent := congr_fun (congr_fun hmul k.val) i
     simp only [Matrix.mul_apply, Matrix.one_apply,
-      ite_eq_right_iff.mpr fun h ↦ absurd h k.2] at hent
+      ite_eq_right_iff.mpr fun h ↦ absurd h k.property] at hent
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), ← sum_ne_eq_sum_erase i] at hent
-    have hbij : ∑ l : {a // a ≠ i}, (A - z • 1) k.1 l.1 * G l.1 i =
-        ∑ l : {a // a ≠ i}, B k l * G l.1 i := Finset.sum_congr rfl fun l _ ↦ by
+    have hbij : ∑ l : {a // a ≠ i}, (A - z • 1) k.val l.val * G l.val i =
+        ∑ l : {a // a ≠ i}, B k l * G l.val i := Finset.sum_congr rfl fun l _ ↦ by
       simp only [B, Matrix.sub_apply, Matrix.submatrix_apply, Matrix.smul_apply, Matrix.one_apply,
         smul_eq_mul, Subtype.ext_iff]
-    rw [hbij, show (A - z • 1) k.1 i = A k.1 i by
+    rw [hbij, show (A - z • 1) k.val i = A k.val i by
       simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply,
-        ite_eq_right_iff.mpr fun h ↦ absurd h k.2, smul_zero, sub_zero]] at hent
+        ite_eq_right_iff.mpr fun h ↦ absurd h k.property, smul_zero, sub_zero]] at hent
     simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul]; linear_combination hent
   have hinv := congr_arg (B⁻¹ *ᵥ ·) hvec
   rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hB_unit, Matrix.one_mulVec,
@@ -823,8 +824,7 @@ theorem norm_diag_sub_avg_and_residual_le_of_schur {N : ℕ} (hN : 0 < N)
   have hw_le (i : Fin N) : ‖w i‖ ≤ W := Finset.le_sup' (fun j : Fin N ↦ ‖w j‖) (Finset.mem_univ i)
   obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_sup' hne (fun i : Fin N ↦ ‖w i‖)
   change W = ‖w i₀‖ at hi₀
-  have hW_nn : 0 ≤ W := (norm_nonneg (w i₀)).trans hi₀.symm.le
-  have hW_le_2Λ : W ≤ 2 * Λ_d :=
+  have hW_nn : 0 ≤ W := (norm_nonneg (w i₀)).trans hi₀.symm.le; have hW_le_2Λ : W ≤ 2 * Λ_d :=
     hi₀.symm ▸ (norm_sub_le (v i₀) v_avg).trans (by linarith [hΛ_bd i₀])
   have hTw_le (i : Fin N) : ‖Tw i‖ ≤ (1 - α / 2) * W := by
     have h1 (k : Fin N) : ‖((S i k - α / (N : ℝ) : ℝ) : ℂ) * w k‖ ≤
@@ -850,16 +850,14 @@ theorem norm_diag_sub_avg_and_residual_le_of_schur {N : ℕ} (hN : 0 < N)
         (G i i * m) = m :=
       hschur ▸ by rw [← mul_assoc,
         inv_mul_cancel₀ (hA.inv_sub_smul_one_apply_self_ne_zero hz.ne' i), one_mul]
-    rw [hsumG, show G i i = m + v i by dsimp only [v]; ring] at hlin
-    dsimp only [δ] at hlin ⊢
+    rw [hsumG, show G i i = m + v i by dsimp only [v]; ring] at hlin; dsimp only [δ] at hlin ⊢
     linear_combination hlin + (m + v i) * resolventTransform_semicircleReal_sq_add_mul_add_one hz
   let q : Fin N → ℂ := fun j ↦ v j * Sv j - v_avg ^ 2
   have hq_exp (j : Fin N) : q j = w j * v_avg + v_avg * Tw j +
       v j * (∑ k : Fin N, (S j k : ℂ) - 1) * v_avg + w j * Tw j := by
     dsimp only [q]; rw [hSv_eq j]; nth_rw 1 [show v j = v_avg + w j by dsimp only [w]; ring]; ring
   have hq_pt (j : Fin N) : ‖q j‖ ≤ 4 * Λ_d * W + (c₃ / (N : ℝ)) * Λ_d := by
-    have hTwj : ‖Tw j‖ ≤ W := (hTw_le j).trans (by nlinarith)
-    rw [hq_exp j]
+    have hTwj : ‖Tw j‖ ≤ W := (hTw_le j).trans (by nlinarith); rw [hq_exp j]
     have ht1 : ‖w j * v_avg‖ ≤ W * Λ_d := by
       rw [norm_mul]; exact mul_le_mul (hw_le j) hv_avg_le (norm_nonneg _) hW_nn
     have ht2 : ‖v_avg * Tw j‖ ≤ Λ_d * W := by
@@ -877,8 +875,7 @@ theorem norm_diag_sub_avg_and_residual_le_of_schur {N : ℕ} (hN : 0 < N)
     (m ^ 2 * (∑ k : Fin N, (S j k : ℂ) - 1) * v j - m ^ 2 * δ j - m * v j * δ j + m * q j)
   have havg_id : (1 - m ^ 2) * v_avg - m * v_avg ^ 2 = E_avg := by
     have hsum_Sv : ∑ i : Fin N, Sv i = ∑ k : Fin N, (∑ i : Fin N, (S k i : ℂ)) * v k := by
-      simp only [Sv]; rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun k _ ↦ by
+      simp only [Sv]; rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun k _ ↦ by
         rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun i _ ↦ by rw [hS_sym i k]
     have hsum_pt := Finset.sum_congr (rfl : (Finset.univ : Finset (Fin N)) = _) fun i _ ↦ hpt i
     have hN_avg : (N : ℂ) * v_avg = ∑ i : Fin N, v i := by rw [hv_avg_eq, mul_inv_cancel_left₀ hNne]
@@ -895,8 +892,7 @@ theorem norm_diag_sub_avg_and_residual_le_of_schur {N : ℕ} (hN : 0 < N)
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul],
         ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun j _ ↦ by dsimp only [q]; ring
-    rw [hlhs, hrhs] at hsum_pt
-    have hcomb : (N : ℂ) * ((1 - m ^ 2) * v_avg - m * v_avg ^ 2) =
+    rw [hlhs, hrhs] at hsum_pt; have hcomb : (N : ℂ) * ((1 - m ^ 2) * v_avg - m * v_avg ^ 2) =
         ∑ j : Fin N, (m ^ 2 * (∑ k : Fin N, (S j k : ℂ) - 1) * v j -
           m ^ 2 * δ j - m * v j * δ j + m * q j) := by
       rw [show ∑ j : Fin N, (m ^ 2 * (∑ k : Fin N, (S j k : ℂ) - 1) * v j -
@@ -1222,8 +1218,7 @@ private theorem measureReal_weak_local_law_point_bad_le_aux {Ω : Type*} [Measur
       (∀ a b : Fin N, ‖(H ω - z • 1)⁻¹ a b‖ ≤ 3 / 2) ∧ (∀ k l : {a // a ≠ i}, ‖Gi i ω k l‖ ≤ 3) ∧
       (∀ k : {a // a ≠ i}, (Gi i ω k k).im ≤ 3) ∧
       (∑ k : {a // a ≠ i}, (Gi i ω k k).im ≤ (N : ℝ) * 3) := by
-    set G := (H ω - z • 1)⁻¹
-    have hG_bd (a b : Fin N) : ‖G a b‖ ≤ 3 / 2 := by
+    set G := (H ω - z • 1)⁻¹; have hG_bd (a b : Fin N) : ‖G a b‖ ≤ 3 / 2 := by
       have h := hΛ a b; by_cases hab : a = b
       · subst hab; simp only [↓reduceIte] at h; linarith [norm_sub_norm_le (G a a) m]
       · simp only [hab, ↓reduceIte, sub_zero] at h; linarith
@@ -1232,15 +1227,16 @@ private theorem measureReal_weak_local_law_point_bad_le_aux {Ω : Type*} [Measur
       · have hGii_lo : ‖m‖ / 2 ≤ ‖G i i‖ := by
           have h := hΛ i i; simp only [↓reduceIte] at h; rw [norm_sub_rev] at h
           linarith [norm_sub_norm_le m (G i i), hΛ_m hzm]
-        have heq : Gi i ω k l = G k.1 l.1 - G k.1 i * G i l.1 / G i i := by
+        have heq : Gi i ω k l = G k.val l.val - G k.val i * G i l.val / G i i := by
           linear_combination -((hherm ω).inv_sub_smul_one_sub_minor_apply_eq hz.ne' i k l)
-        have hfrac : ‖G k.1 i * G i l.1 / G i i‖ ≤ 1 / 2 := by
+        have hfrac : ‖G k.val i * G i l.val / G i i‖ ≤ 1 / 2 := by
           rw [norm_div, norm_mul,
             div_le_iff₀ (norm_pos_iff.mpr ((hherm ω).inv_sub_smul_one_apply_self_ne_zero hz.ne' i))]
-          linarith [mul_le_mul ((by simpa [k.2] using hΛ k.1 i : ‖G k.1 i‖ ≤ Λ_max).trans
-            (hΛ_m hzm)) ((by simpa [l.2.symm] using hΛ i l.1 : ‖G i l.1‖ ≤ Λ_max).trans hΛ_half)
+          linarith [mul_le_mul
+            ((by simpa [k.property] using hΛ k.val i : ‖G k.val i‖ ≤ Λ_max).trans (hΛ_m hzm))
+            ((by simpa [l.property.symm] using hΛ i l.val : ‖G i l.val‖ ≤ Λ_max).trans hΛ_half)
             (norm_nonneg _) (by positivity)]
-        rw [heq]; exact (norm_sub_le _ _).trans (by linarith [hG_bd k.1 l.1])
+        rw [heq]; exact (norm_sub_le _ _).trans (by linarith [hG_bd k.val l.val])
       · have h1 : ‖Gi i ω k l‖ ≤ z.im⁻¹ := by
           simpa [Gi, abs_of_pos hz] using (Matrix.norm_apply_le_l2_opNorm (Gi i ω) k l).trans
             (((hherm ω).submatrix _).l2_opNorm_inv_sub_smul_one_le (z := z) hz.ne')
@@ -1255,11 +1251,12 @@ private theorem measureReal_weak_local_law_point_bad_le_aux {Ω : Type*} [Measur
     {ω | (∀ k : {a // a ≠ i}, ‖Gi i ω k k‖ ≤ 3) ∧ (∀ k l : {a // a ≠ i}, k ≠ l → ‖Gi i ω k l‖ ≤ 3) ∧
       (∀ k : {a // a ≠ i}, (Gi i ω k k).im ≤ 3) ∧
       (∑ k : {a // a ≠ i}, (Gi i ω k k).im ≤ (N : ℝ) * 3) ∧
-      (t_d ≤ ‖∑ k : {a // a ≠ i}, (star (H ω k.1 i) * H ω k.1 i - (S i k.1 : ℂ)) * Gi i ω k k‖ ∨
-        T_off < ‖offDiagQuadForm (Gi i ω) (fun k _ ↦ H ω k.1 i) ()‖)}
+      (t_d ≤ ‖∑ k : {a // a ≠ i},
+          (star (H ω k.val i) * H ω k.val i - (S i k.val : ℂ)) * Gi i ω k k‖ ∨
+        T_off < ‖offDiagQuadForm (Gi i ω) (fun k _ ↦ H ω k.val i) ()‖)}
   let BO (p : Σ j : Fin N, {a // a ≠ j}) : Set Ω :=
     {ω | (∀ k : {a // a ≠ p.1}, ‖Gi p.1 ω p.2 k‖ ≤ 3) ∧ (Gi p.1 ω p.2 p.2).im ≤ 3 ∧
-      t_off ≤ ‖∑ k : {a // a ≠ p.1}, Gi p.1 ω p.2 k * H ω k.1 p.1‖}
+      t_off ≤ ‖∑ k : {a // a ≠ p.1}, Gi p.1 ω p.2 k * H ω k.val p.1‖}
   have hsub : {ω | (∀ i j : Fin N, ‖(H ω - z • 1)⁻¹ i j - (if i = j then m else 0)‖ ≤ Λ_max) ∧
       ((∃ i : Fin N, weakLocalSchurThreshold N c₂ B z.im r < ‖goeWignerSchurError (H ω) S z i‖) ∨
         (∃ i j : Fin N, i ≠ j ∧ Δ_off < ‖(H ω - z • 1)⁻¹ i j‖))} ⊆
@@ -1293,7 +1290,7 @@ private theorem measureReal_weak_local_law_point_bad_le_aux {Ω : Type*} [Measur
       obtain ⟨hG_bd, hGi_bd, him_bd, _⟩ := hminor ω hΛ j
       refine ⟨fun k ↦ hGi_bd ⟨i, hij⟩ k, him_bd ⟨i, hij⟩, ?_⟩
       have hnorm : ‖(H ω - z • 1)⁻¹ i j‖ ≤
-          2 * ‖∑ k : {a // a ≠ j}, Gi j ω ⟨i, hij⟩ k * H ω k.1 j‖ := by
+          2 * ‖∑ k : {a // a ≠ j}, Gi j ω ⟨i, hij⟩ k * H ω k.val j‖ := by
         rw [inv_sub_smul_one_apply_offDiag_eq (hherm ω) hz.ne' j i hij, norm_mul, norm_neg]
         exact mul_le_mul_of_nonneg_right ((hG_bd j j).trans (by norm_num)) (norm_nonneg _)
       linarith [show Δ_off = 2 * t_off by dsimp only [Δ_off, t_off]; ring]
@@ -1310,7 +1307,7 @@ private theorem measureReal_weak_local_law_point_bad_le_aux {Ω : Type*} [Measur
       Real.exp_le_exp.mpr (by linarith : -r ≤ -r / 40)])
   have hBO (p : Σ j : Fin N, {a // a ≠ j}) : P.real (BO p) ≤ 4 * Real.exp (-r / 40) :=
     (measureReal_offDiag_linearForm_ge_le hW hreal hB (by norm_num : (0 : ℝ) ≤ 3)
-      (by positivity : 0 ≤ t_off) hbound hz p.1 p.2.1 p.2.2).trans
+      (by positivity : 0 ≤ t_off) hbound hz p.1 p.2.val p.2.property).trans
       (mul_le_mul_of_nonneg_left ((Real.exp_le_exp.mpr (by
         rw [neg_div, neg_div]
         refine neg_le_neg (div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) ?_)
@@ -1330,7 +1327,7 @@ private theorem measureReal_weak_local_law_point_bad_le_aux {Ω : Type*} [Measur
     have hcard : (Fintype.card (Σ j : Fin N, {a // a ≠ j}) : ℝ) ≤ (N : ℝ) ^ 2 := by
       exact_mod_cast (Fintype.card_sigma.trans_le ((Finset.sum_le_sum fun j _ ↦
         (Fintype.card_subtype_le fun a : Fin N ↦ a ≠ j).trans_eq (Fintype.card_fin N)).trans_eq
-        (by simp [smul_eq_mul, sq])))
+        (by simp [sq])))
     exact (mul_le_mul_of_nonneg_right hcard (by positivity)).trans_eq (by ring)
   linarith
 /-- **Single-point conditional probabilistic estimate for bounded real symmetric Wigner matrices:**
@@ -1406,10 +1403,10 @@ theorem weak_local_semicircle_law_bounded {Ω : Type*} [MeasurableSpace Ω] {N :
   have hS_sym (i j : Fin N) : S i j = S j i := integral_congr_ae (ae_of_all P fun ω ↦ by
     dsimp only; rw [← (hherm ω).apply i j, Complex.star_def, Complex.norm_conj])
   have hS_nn (i j : Fin N) : 0 ≤ S i j := integral_nonneg fun _ ↦ sq_nonneg _
-  let Eg : Fin (M_E + 1) → ℝ := fun a ↦ min E₀ (-E₀ + (a.1 : ℝ) * h)
+  let Eg : Fin (M_E + 1) → ℝ := fun a ↦ min E₀ (-E₀ + (a.val : ℝ) * h)
   let ηg : ℕ → ℝ := fun k ↦ max η_min (η_top - (k : ℝ) * h)
-  have hEg_bd (a : Fin (M_E + 1)) : |Eg a| ≤ E₀ :=
-    abs_le.mpr ⟨le_min (by linarith) (by nlinarith [Nat.cast_nonneg (α := ℝ) a.1]), min_le_left _ _⟩
+  have hEg_bd (a : Fin (M_E + 1)) : |Eg a| ≤ E₀ := abs_le.mpr
+    ⟨le_min (by linarith) (by nlinarith [Nat.cast_nonneg (α := ℝ) a.val]), min_le_left _ _⟩
   have hηg_range (k : ℕ) : η_min ≤ ηg k ∧ ηg k ≤ η_top :=
     ⟨le_max_left _ _, max_le hη_le (by nlinarith [Nat.cast_nonneg (α := ℝ) k])⟩
   have hηg_dec (k : ℕ) : ηg (k + 1) ≤ ηg k ∧ ηg k - ηg (k + 1) ≤ h := by
@@ -1421,7 +1418,7 @@ theorem weak_local_semicircle_law_bounded {Ω : Type*} [MeasurableSpace Ω] {N :
     · rw [show ηg k = η_min from max_eq_left h1]
       linarith [le_max_left η_min (η_top - ((k + 1 : ℕ) : ℝ) * h)]
   have hgrid {L x : ℝ} (hx0 : 0 ≤ x) (hxL : x ≤ L) :
-      ∃ k : Fin (Nat.ceil (L / h) + 1), |x - min L ((k.1 : ℝ) * h)| ≤ h := by
+      ∃ k : Fin (Nat.ceil (L / h) + 1), |x - min L ((k.val : ℝ) * h)| ≤ h := by
     let M := Nat.ceil (L / h); let k := min M ⌊x / h⌋₊
     refine ⟨⟨k, Nat.lt_succ_of_le (min_le_left _ _)⟩, ?_⟩
     by_cases hk : ⌊x / h⌋₊ ≤ M
@@ -1433,11 +1430,11 @@ theorem weak_local_semicircle_law_bounded {Ω : Type*} [MeasurableSpace Ω] {N :
         le_trans (by exact_mod_cast (le_of_not_ge hk)) (Nat.floor_le (div_nonneg hx0 hh.le))
       have hEq : x = L :=
         le_antisymm hxL (by linarith [(div_le_div_iff_of_pos_right hh).mp (hM.trans h1)])
-      have hge : L ≤ ((⟨k, Nat.lt_succ_of_le (min_le_left _ _)⟩ : Fin (M + 1)).1 : ℝ) * h := by
+      have hge : L ≤ ((⟨k, Nat.lt_succ_of_le (min_le_left _ _)⟩ : Fin (M + 1)).val : ℝ) * h := by
         simpa [k, min_eq_left (le_of_not_ge hk)] using (div_le_iff₀ hh).mp hM
       rw [min_eq_left hge, hEq, sub_self, abs_zero]; exact hh.le
   let Bad (p : Fin (M_E + 1) × Fin (M_η + 1)) : Set Ω :=
-    let z : ℂ := ⟨Eg p.1, ηg p.2.1⟩
+    let z : ℂ := ⟨Eg p.1, ηg p.2.val⟩
     let Δ_oz : ℝ := 2 * r * (Real.sqrt (c₂ / ((N : ℝ) * z.im)) + B)
     {ω | (∀ i j : Fin N, ‖(H ω - z • 1)⁻¹ i j -
           (if i = j then resolventTransform (semicircleReal 0 1) z else 0)‖ ≤ Λ_max) ∧
@@ -1456,13 +1453,13 @@ theorem weak_local_semicircle_law_bounded {Ω : Type*} [MeasurableSpace Ω] {N :
       (by linarith [(abs_le.mp hre).1]) (by linarith [(abs_le.mp hre).2])
     obtain ⟨b, hb⟩ := hgrid (L := η_top - η_min) (x := η_top - z.im) (by linarith) (by linarith)
     have ha' : |z.re - Eg a| ≤ h := by
-      rwa [show z.re - Eg a = z.re + E₀ - min (2 * E₀) ((a.1 : ℝ) * h) by
-        dsimp only [Eg]; rcases le_total (2 * E₀) ((a.1 : ℝ) * h) with h1 | h1 <;>
+      rwa [show z.re - Eg a = z.re + E₀ - min (2 * E₀) ((a.val : ℝ) * h) by
+        dsimp only [Eg]; rcases le_total (2 * E₀) ((a.val : ℝ) * h) with h1 | h1 <;>
           [rw [min_eq_left h1, min_eq_left (by linarith)];
            rw [min_eq_right h1, min_eq_right (by linarith)]] <;> ring]
-    have hb' : |z.im - ηg b.1| ≤ h := by
-      rw [show z.im - ηg b.1 = -(η_top - z.im - min (η_top - η_min) ((b.1 : ℝ) * h)) by
-        dsimp only [ηg]; rcases le_total (η_top - η_min) ((b.1 : ℝ) * h) with h1 | h1 <;>
+    have hb' : |z.im - ηg b.val| ≤ h := by
+      rw [show z.im - ηg b.val = -(η_top - z.im - min (η_top - η_min) ((b.val : ℝ) * h)) by
+        dsimp only [ηg]; rcases le_total (η_top - η_min) ((b.val : ℝ) * h) with h1 | h1 <;>
           [rw [min_eq_left h1, max_eq_left (by linarith)];
            rw [min_eq_right h1, max_eq_right (by linarith)]] <;> ring, abs_neg]; exact hb
     have hboot := weak_local_law_vertical_bootstrap hN (hherm ω) hS_sym hc₁ hc₃ hrow hlo hS_nn
@@ -1476,18 +1473,18 @@ theorem weak_local_semicircle_law_bounded {Ω : Type*} [MeasurableSpace Ω] {N :
         obtain ⟨h1, h2⟩ := hok hΛk; have hk_lo := (hηg_range k).1
         exact ⟨fun i ↦ (h1 i).trans (weakLocalSchurThreshold_anti_im (N := N) hc₂ hB hη_min hk_lo
           (by linarith)), fun i j hij ↦ (h2 i j hij).trans (by gcongr)⟩)
-      b.1 (Nat.le_of_lt_succ b.2)
-    have hdiff : ‖z - (⟨Eg a, ηg b.1⟩ : ℂ)‖ ≤ 2 * h :=
+      b.val (Nat.le_of_lt_succ b.isLt)
+    have hdiff : ‖z - (⟨Eg a, ηg b.val⟩ : ℂ)‖ ≤ 2 * h :=
       (Complex.norm_le_abs_re_add_abs_im _).trans (by simp only [sub_re, sub_im]; linarith)
     simpa only [show 2 * (2 * h) / η_min ^ 2 = 4 * h / η_min ^ 2 by ring] using
       resolvent_lipschitz_transfer hN (hherm ω) hη_min (by positivity : 0 ≤ 2 * h)
-        (hηg_range b.1).1 hz_lo hdiff hboot.1 hboot.2
+        (hηg_range b.val).1 hz_lo hdiff hboot.1 hboot.2
   exact (((measureReal_mono hsub).trans (measureReal_iUnion_fintype_le Bad)).trans
     (Finset.sum_le_sum fun (p : Fin (M_E + 1) × Fin (M_η + 1)) _ ↦
       measureReal_weak_local_law_point_bad_le_aux hN hW hreal hB hbound hΛ_half hr
-        (z := ⟨Eg p.1, ηg p.2.1⟩) (hη_min.trans_le (hηg_range p.2.1).1) fun hzm ↦
+        (z := ⟨Eg p.1, ηg p.2.val⟩) (hη_min.trans_le (hηg_range p.2.val).1) fun hzm ↦
           (min_le_right _ _).trans (by
-            have hz' : 0 < (⟨Eg p.1, ηg p.2.1⟩ : ℂ).im := hη_min.trans_le (hηg_range p.2.1).1
+            have hz' : 0 < (⟨Eg p.1, ηg p.2.val⟩ : ℂ).im := hη_min.trans_le (hηg_range p.2.val).1
             have hinv := norm_resolventTransform_semicircleReal_inv_le (hEg_bd p.1) hz' hzm
             linarith [inv_le_of_inv_le₀ (norm_pos_iff.mpr
               (resolventTransform_semicircleReal_ne_zero hz')) (by linarith : _ ≤ E₀ + 3)]))).trans

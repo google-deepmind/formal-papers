@@ -44,6 +44,11 @@ attainable neighborhood from the manifold inverse function theorem.
 * `Dynamics.isBilinearControllableFrom_driftless_iff`
 * `Dynamics.isBilinearControllable_driftless_iff`
 * `Dynamics.isBilinearAccessible_gl_one_not_connected`
+
+## References
+
+* A. Sanand Amita Dilip, Chirayu D. Athalye, *Structural Controllability of Bilinear Systems on
+  $\mathbb{SE(n)}$*, arXiv:2310.00589 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,7 +297,7 @@ theorem isBilinearAccessibleFrom_of_bilinearGeneratedLieSubalgebra_eq_top
   have hv_ex : ∀ m : Fin dMax, ∃ v : Fin k₀ → ℝ,
       L₀ ((NormedSpace.fromTangentSpace t₀).symm v) = (b m : TangentSpace I (F₀ t₀)) :=
     fun m ↦ by
-      obtain ⟨w, hw⟩ := (b m).2
+      obtain ⟨w, hw⟩ := (b m).property
       exact ⟨NormedSpace.fromTangentSpace t₀ w, by simpa using hw⟩
   choose v hv using hv_ex
   let α : (Fin dMax → ℝ) →L[ℝ] (Fin k₀ → ℝ) :=

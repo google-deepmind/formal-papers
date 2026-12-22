@@ -69,6 +69,12 @@ growth, and Kurdyka–Łojasiewicz (`KL`) exponents of forward-backward envelope
 ## Source clarifications
 
 None.
+
+## References
+
+* Yuqia Wu, Pengcheng Wu, Yaohua Hu, Shaohua Pan, Xiaoqi Yang, *A Globalized Semismooth Newton
+  Method for Prox-regular Optimization Problems*, arXiv:2509.05765 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -535,11 +541,11 @@ theorem isLocalQuadGrowth_of_isMetricallySubregularAt_fderiv {h : H → ℝ} {g 
     Metric.closedBall_subset_closedBall ((min_le_right _ _).trans (min_le_right _ _))
   let B : Type _ := Metric.closedBall xBar r₁
   have : CompleteSpace B := Metric.isClosed_closedBall.completeSpace_coe
-  let φ : B → ℝ := fun z ↦ h z.1
+  let φ : B → ℝ := fun z ↦ h z.val
   have hφ_lsc : LowerSemicontinuous φ :=
     (continuousOn_iff_continuous_domRestrict.1 fun z hz ↦
       (hh z (hcb_r₀ hz)).continuousAt.continuousWithinAt).lowerSemicontinuous
-  have hφ_bdd : BddBelow (range φ) := ⟨h xBar, by rintro _ ⟨z, rfl⟩; exact hcb_min z.1 z.2⟩
+  have hφ_bdd : BddBelow (range φ) := ⟨h xBar, by rintro _ ⟨z, rfl⟩; exact hcb_min z.val z.property⟩
   let S : Set H := {z | g z = 0}
   have hSne : S.Nonempty := ⟨xBar, hg0⟩
   refine ⟨r₁ / 2, half_pos hr₁, (4 * κ)⁻¹, by positivity, fun x hx ↦ ?_⟩
@@ -576,10 +582,10 @@ theorem isLocalQuadGrowth_of_isMetricallySubregularAt_fderiv {h : H → ℝ} {g 
     have hlam : 0 < lam := div_pos (mul_pos two_pos hε_pos) hd_pos
     obtain ⟨y, hy_le, hy_min⟩ :=
       hφ_lsc.exists_add_mul_dist_le_and_lt_add_mul_dist hφ_bdd hlam ⟨x, hx_cb⟩
-    have hyx_le : dist y.1 x ≤ d / 2 := by
-      have h1 : lam * dist y.1 x ≤ ε := by
-        have hle : h y.1 + lam * dist y.1 x ≤ h x := hy_le
-        have hy_ge : h xBar ≤ h y.1 := hcb_min y.1 y.2
+    have hyx_le : dist y.val x ≤ d / 2 := by
+      have h1 : lam * dist y.val x ≤ ε := by
+        have hle : h y.val + lam * dist y.val x ≤ h x := hy_le
+        have hy_ge : h xBar ≤ h y.val := hcb_min y.val y.property
         linarith
       have h2 : lam * (d / 2) = ε := by
         dsimp only [lam]
@@ -588,27 +594,27 @@ theorem isLocalQuadGrowth_of_isMetricallySubregularAt_fderiv {h : H → ℝ} {g 
       exact (mul_le_mul_iff_right₀ hlam).1 (by linarith)
     have hd_le_r1 : d ≤ r₁ / 2 :=
       (Metric.infDist_le_dist_of_mem (x := x) (s := S) hg0).trans (Metric.mem_closedBall.1 hx)
-    have hy_ball : y.1 ∈ Metric.ball xBar r₁ := Metric.mem_ball.2 <| by
-      calc dist y.1 xBar ≤ dist y.1 x + dist x xBar := dist_triangle _ _ _
+    have hy_ball : y.val ∈ Metric.ball xBar r₁ := Metric.mem_ball.2 <| by
+      calc dist y.val xBar ≤ dist y.val x + dist x xBar := dist_triangle _ _ _
         _ ≤ d / 2 + r₁ / 2 := add_le_add hyx_le (Metric.mem_closedBall.1 hx)
         _ ≤ (r₁ / 2) / 2 + r₁ / 2 := by linarith
         _ < r₁ := by linarith
-    have hy_min_H : ∀ z ∈ Metric.closedBall xBar r₁, h y.1 ≤ h z + lam * ‖z - y.1‖ := by
+    have hy_min_H : ∀ z ∈ Metric.closedBall xBar r₁, h y.val ≤ h z + lam * ‖z - y.val‖ := by
       intro z hz
       by_cases hzy : (⟨z, hz⟩ : B) = y
-      · have heq : z = y.1 := congrArg Subtype.val hzy
+      · have heq : z = y.val := congrArg Subtype.val hzy
         subst heq
         simp
       · exact (hy_min ⟨z, hz⟩ hzy).le.trans_eq (by
-          change h z + lam * dist (⟨z, hz⟩ : B) y = h z + lam * ‖z - y.1‖
+          change h z + lam * dist (⟨z, hz⟩ : B) y = h z + lam * ‖z - y.val‖
           rw [Subtype.dist_eq, dist_eq_norm])
-    have hgy_norm : ‖g y.1‖ ≤ lam :=
-      norm_grad_le_of_ekeland_ball hy_ball (hh y.1 (hcb_r₀ y.2)) hy_min_H hlam
-    have hy_inf : d / 2 ≤ Metric.infDist y.1 S := by
-      have hsub_d := infDist_sub_dist_le_infDist hSne x y.1
+    have hgy_norm : ‖g y.val‖ ≤ lam :=
+      norm_grad_le_of_ekeland_ball hy_ball (hh y.val (hcb_r₀ y.property)) hy_min_H hlam
+    have hy_inf : d / 2 ≤ Metric.infDist y.val S := by
+      have hsub_d := infDist_sub_dist_le_infDist hSne x y.val
       rw [dist_comm] at hsub_d
       linarith
-    have hsub_y := hreg y.1 (hcb_δ₀ y.2)
+    have hsub_y := hreg y.val (hcb_δ₀ y.property)
     have hcomb : d / 2 ≤ κ * ((2 * ε) / d) :=
       hy_inf.trans (hsub_y.trans (mul_le_mul_of_nonneg_left hgy_norm hκ.le))
     have hmul : d ^ 2 / 2 ≤ 2 * κ * ε := by

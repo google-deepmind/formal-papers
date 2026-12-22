@@ -49,6 +49,12 @@ computations on `Quandle.SymQuandle.TrivialSwapBool` and `Quandle.Conj G`.
   `Quandle.SymRack.AssociatedGroup.exists_nontrivial_associatedGroup_comm_and_noncomm`: isomorphism
   `AssociatedGroup SymQuandle.TrivialSwapBool ≃* Multiplicative ℤ`, surjection onto `Gᵐᵒᵖ` for
   conjugation quandles, and `[Nontrivial]` non-abelianity witness on `Conj (Equiv.Perm (Fin 3))`.
+
+## References
+
+* Biswadeep Karmakar, Deepanshi Saraf, Mahender Singh, *Generalized (co)homology of symmetric
+  quandles over homogeneous Beck modules*, arXiv:2401.14143 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -189,7 +195,7 @@ variable (R) in
 def liftEquiv (G : Type*) [Group G] :
     { f : R → G // (∀ x y : R, f (y ◃ x) = (f y)⁻¹ * f x * f y) ∧
         (∀ x : R, f (SymmetricRack.symm x) = (f x)⁻¹) } ≃ (AssociatedGroup R →* G) where
-  toFun f := lift f.1 f.2.1 f.2.2
+  toFun f := lift f.val f.property.1 f.property.2
   invFun φ := ⟨fun x ↦ φ (of x), fun x y ↦ by simp, fun x ↦ by simp⟩
   left_inv f := Subtype.ext (funext fun x ↦ lift_of _ _ _ x)
   right_inv φ := hom_ext fun x ↦ lift_of _ _ _ x
@@ -198,11 +204,11 @@ def liftEquiv (G : Type*) [Group G] :
 @[simp] theorem liftEquiv_apply {G : Type*} [Group G]
     (f : { f : R → G // (∀ x y : R, f (y ◃ x) = (f y)⁻¹ * f x * f y) ∧
         (∀ x : R, f (SymmetricRack.symm x) = (f x)⁻¹) }) :
-    liftEquiv R G f = lift f.1 f.2.1 f.2.2 := rfl
+    liftEquiv R G f = lift f.val f.property.1 f.property.2 := rfl
 
 /-- Evaluation of `(SymRack.AssociatedGroup.liftEquiv R G).symm` at `x : R`. -/
 @[simp, grind =] theorem liftEquiv_symm_apply {G : Type*} [Group G] (φ : AssociatedGroup R →* G)
-    (x : R) : ((liftEquiv R G).symm φ).1 x = φ (of x) := rfl
+    (x : R) : ((liftEquiv R G).symm φ).val x = φ (of x) := rfl
 
 end AssociatedGroup
 end Definition

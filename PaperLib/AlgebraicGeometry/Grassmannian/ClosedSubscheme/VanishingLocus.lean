@@ -326,7 +326,7 @@ noncomputable def comapSurjectiveEquiv (f : M →ₗ[R] M') (hf : Function.Surje
     intro x hx
     rw [Submodule.mem_comap, LinearMap.mem_ker.1 hx]
     exact N'.toSubmodule.zero_mem⟩
-  invFun N := mapSurjectiveOfVanishing f hf N.1 N.2
+  invFun N := mapSurjectiveOfVanishing f hf N.val N.property
   left_inv N' := by
     ext1
     rw [toSubmodule_mapSurjectiveOfVanishing, toSubmodule_comapSurjective,
@@ -338,14 +338,14 @@ noncomputable def comapSurjectiveEquiv (f : M →ₗ[R] M') (hf : Function.Surje
     rw [toSubmodule_comapSurjective, toSubmodule_mapSurjectiveOfVanishing,
       Submodule.comap_map_eq, sup_eq_left, ker_baseChange_of_surjective f hf,
       ← submoduleVanishingIdeal_eq_bot_iff]
-    exact N.2
+    exact N.property
 
 /-- The underlying Grassmannian point of `comapSurjectiveEquiv f hf N'` is
 `comapSurjective f hf N'`. -/
 @[simp]
 theorem coe_comapSurjectiveEquiv_apply (f : M →ₗ[R] M') (hf : Function.Surjective f)
     (N' : G(k, A ⊗[R] M'; A)) :
-    (comapSurjectiveEquiv f hf N').1 = comapSurjective f hf N' :=
+    (comapSurjectiveEquiv f hf N').val = comapSurjective f hf N' :=
   (rfl)
 
 /-- The underlying submodule of `(comapSurjectiveEquiv f hf).symm N` is the image of
@@ -353,8 +353,8 @@ theorem coe_comapSurjectiveEquiv_apply (f : M →ₗ[R] M') (hf : Function.Surje
 @[simp]
 theorem toSubmodule_comapSurjectiveEquiv_symm_apply (f : M →ₗ[R] M') (hf : Function.Surjective f)
     (N : {N : G(k, A ⊗[R] M; A) // submoduleVanishingIdeal N (LinearMap.ker f) = ⊥}) :
-    ((comapSurjectiveEquiv f hf).symm N).toSubmodule = N.1.toSubmodule.map (f.baseChange A) :=
-  toSubmodule_mapSurjectiveOfVanishing f hf N.1 N.2
+    ((comapSurjectiveEquiv f hf).symm N).toSubmodule = N.val.toSubmodule.map (f.baseChange A) :=
+  toSubmodule_mapSurjectiveOfVanishing f hf N.val N.property
 
 end SubmoduleVanishingPoints
 
@@ -385,7 +385,7 @@ theorem schemeSubmoduleVanishingLocus_def (K : Submodule R M) :
 private theorem comap_chartι_schemeSubmoduleVanishingLocus (K : Submodule R M) (x : Fin k → M) :
     (schemeSubmoduleVanishingLocus k K).comap (chartι R x) =
       ofIdealTop ((submoduleVanishingIdeal
-        (chartHomEquiv R x (ChartAlgebra R x) (AlgHom.id R _)).1 K).map
+        (chartHomEquiv R x (ChartAlgebra R x) (AlgHom.id R _)).val K).map
         (Scheme.ΓSpecIso (.of (ChartAlgebra R x))).inv.hom) := by
   rw [schemeSubmoduleVanishingLocus_def, ← toSchemeHom_chartHomEquiv_id,
     comap_toSchemeHom_schemeIdealLocus]
@@ -432,9 +432,9 @@ noncomputable def schemeSubmoduleVanishingLocusHomEquiv (K : Submodule R M) (A :
 theorem schemeSubmoduleVanishingLocusHomEquiv_apply_comp_subschemeι (K : Submodule R M)
     {A : Type u} [CommRing A] [Algebra R A]
     (N : {N : G(k, A ⊗[R] M; A) // K.baseChange A ≤ N.toSubmodule}) :
-    (schemeSubmoduleVanishingLocusHomEquiv k K A N).1 ≫
+    (schemeSubmoduleVanishingLocusHomEquiv k K A N).val ≫
         (schemeSubmoduleVanishingLocus k K).subschemeι =
-      toSchemeHom N.1 :=
+      toSchemeHom N.val :=
   schemeIdealLocusHomEquiv_apply_comp_subschemeι (R := R) (M := M) (k := k)
     (fun N ↦ submoduleVanishingIdeal N K) (fun g N ↦ submoduleVanishingIdeal_map g N K) _
 
@@ -446,8 +446,8 @@ theorem toSchemeHom_schemeSubmoduleVanishingLocusHomEquiv_symm_apply (K : Submod
     (h : {h : Spec (.of A) ⟶ (schemeSubmoduleVanishingLocus k K).subscheme //
       h ≫ (schemeSubmoduleVanishingLocus k K).subschemeι ≫ toSpec R M k =
         Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
-    toSchemeHom ((schemeSubmoduleVanishingLocusHomEquiv k K A).symm h).1 =
-      h.1 ≫ (schemeSubmoduleVanishingLocus k K).subschemeι :=
+    toSchemeHom ((schemeSubmoduleVanishingLocusHomEquiv k K A).symm h).val =
+      h.val ≫ (schemeSubmoduleVanishingLocus k K).subschemeι :=
   toSchemeHom_schemeIdealLocusHomEquiv_symm_apply (R := R) (M := M) (k := k)
     (fun N ↦ submoduleVanishingIdeal N K) (fun g N ↦ submoduleVanishingIdeal_map g N K) h
 
@@ -561,7 +561,7 @@ noncomputable def schemeSurjectiveSubschemeIso (f : M →ₗ[R] M') (hf : Functi
     (le_ker_of_chart_cover (schemeSurjectiveHom k f hf) _ fun x' ↦ by
       rw [← toSchemeHom_chartHomEquiv_id, toSchemeHom_schemeSurjectiveHom,
         schemeSubmoduleVanishingLocus_le_ker_toSchemeHom_iff]
-      exact (comapSurjectiveEquiv f hf _).2)
+      exact (comapSurjectiveEquiv f hf _).property)
     (Scheme.Cover.mkOfCovers (Fin k → M') _ (chartι R) chartι_jointly_surjective)
     (exists_spec_comp_schemeSurjectiveHom f hf)
     (spec_comp_schemeSurjectiveHom_injective f hf)
@@ -685,7 +685,7 @@ private def projInt (i : Fin 2) : (Fin 2 → ℤ) →ₗ[ℤ] (Fin 1 → ℤ) :=
 
 private noncomputable def pointOfChartInt (i : Fin 2) :=
   ((chartBaseChangeEquiv ℤ ℤ (fun _ : Fin 1 ↦ (Pi.single i 1 : Fin 2 → ℤ))).symm
-    ⟨projInt i, fun j ↦ by fin_cases j; ext l; fin_cases l; simp [projInt]⟩).1
+    ⟨projInt i, fun j ↦ by fin_cases j; ext l; fin_cases l; simp [projInt]⟩).val
 
 private theorem toSubmodule_pointOfChartInt (i : Fin 2) :
     (pointOfChartInt i).toSubmodule = LinearMap.ker ((projInt i).liftBaseChange ℤ) :=

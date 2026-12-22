@@ -26,6 +26,12 @@ bound ball masses via `LogarithmicFrostman` cut packing to apply
 
 * `Dynamics.ofReal_le_dimH_meromorphicEscapingSet_of_logarithmicTract`
 * `Dynamics.two_le_dimH_meromorphicEscapingSet_of_logarithmicTract`
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -141,7 +147,7 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
   let e : ∀ n : ℕ, Fin (CardN n) ≃ ↥(validWords children s_init n) :=
     fun n ↦ (validWords children s_init n).equivFin.symm
   let FullSeq : Type := ∀ n : ℕ, Fin (CardN n)
-  let wordOf : ∀ {n : ℕ}, Fin (CardN n) → (Fin n → ℝ × ℤ) := fun {n} j ↦ (e n j).1
+  let wordOf : ∀ {n : ℕ}, Fin (CardN n) → (Fin n → ℝ × ℤ) := fun {n} j ↦ (e n j).val
   let PathSpace : Set FullSeq :=
     {σ : FullSeq | ∀ n : ℕ, truncWord (Nat.le_succ n) (wordOf (σ (n + 1))) = wordOf (σ n)}
   have hPath_eq : PathSpace = ⋂ n : ℕ,
@@ -177,10 +183,10 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
          rw [h1, h2]
          exact extWordSeq_coh firstChild s_init v n⟩
   let cyl : ∀ {n : ℕ}, (Fin n → ℝ × ℤ) → Set Sym :=
-    fun {n} u ↦ {σ : Sym | wordOf (σ.1 n) = u}
+    fun {n} u ↦ {σ : Sym | wordOf (σ.val n) = u}
   have hcyl_clopen : ∀ {n : ℕ} {u : Fin n → ℝ × ℤ},
       u ∈ validWords children s_init n → IsClopen (cyl u) := fun {n} {u} hu ↦ by
-    have heq : cyl u = (fun σ : Sym ↦ σ.1 n) ⁻¹' {(e n).symm ⟨u, hu⟩} := by
+    have heq : cyl u = (fun σ : Sym ↦ σ.val n) ⁻¹' {(e n).symm ⟨u, hu⟩} := by
       ext σ
       simp only [cyl, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
       constructor
@@ -192,7 +198,7 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
         dsimp [wordOf]
         rw [h, Equiv.apply_symm_apply]
     rw [heq]
-    exact (isClopen_discrete _).preimage ((continuous_apply n).comp continuous_subtype_val)
+    exact (isClopen_discrete _).preimage ((continuous_apply n).comp continuous_subtypeVal)
   have hextSym_mem_cyl : ∀ {n N : ℕ} (hnN : n ≤ N) {u : Fin n → ℝ × ℤ} {v : Fin N → ℝ × ℤ}
       (hv : v ∈ validWords children s_init N),
       extSym v hv ∈ cyl u ↔ truncWord hnN v = u := fun {n} {N} hnN {u} {v} hv ↦ by
@@ -200,13 +206,13 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
     rw [extWordSeq_eq_trunc firstChild s_init v hnN]
   let μN : ℕ → Measure Sym := fun N ↦
     ∑ v ∈ (validWords children s_init N).attach,
-      ENNReal.ofReal (wordWeight children s_init v.1) • Measure.dirac (extSym v.1 v.2)
+      ENNReal.ofReal (wordWeight children s_init v.val) • Measure.dirac (extSym v.val v.property)
   have hprob_μN : ∀ N : ℕ, IsProbabilityMeasure (μN N) := fun N ↦ by
     constructor
     dsimp only [μN]
     rw [measure_finset_sum_apply]
     simp only [smul_apply, Measure.dirac_apply_of_mem (Set.mem_univ _), smul_eq_mul, mul_one]
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun v _ ↦ wordWeight_nonneg v.1),
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun v _ ↦ wordWeight_nonneg v.val),
       Finset.sum_attach (validWords children s_init N) (wordWeight children s_init),
       sum_validWords_wordWeight_eq_one hs₀_le hinit_pos hch_ne hch_pair N, ENNReal.ofReal_one]
   let PN : ℕ → ProbabilityMeasure Sym := fun N ↦ ⟨μN N, hprob_μN N⟩
@@ -217,16 +223,17 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
     dsimp only [μN]
     rw [measure_finset_sum_apply]
     have hterm : ∀ v ∈ (validWords children s_init N).attach,
-        (ENNReal.ofReal (wordWeight children s_init v.1) • Measure.dirac (extSym v.1 v.2))
+        (ENNReal.ofReal (wordWeight children s_init v.val) • Measure.dirac
+            (extSym v.val v.property))
           (cyl u) =
-        ENNReal.ofReal (if truncWord hnN v.1 = u then wordWeight children s_init v.1 else 0) :=
+        ENNReal.ofReal (if truncWord hnN v.val = u then wordWeight children s_init v.val else 0) :=
       fun v _ ↦ by
       rw [smul_apply, smul_eq_mul,
         Measure.dirac_apply' _ (hcyl_clopen hu).isOpen.measurableSet, Set.indicator_apply]
-      by_cases hmem : extSym v.1 v.2 ∈ cyl u
-      · have htr := (hextSym_mem_cyl hnN v.2).mp hmem
+      by_cases hmem : extSym v.val v.property ∈ cyl u
+      · have htr := (hextSym_mem_cyl hnN v.property).mp hmem
         simp [hmem, htr]
-      · have htr : truncWord hnN v.1 ≠ u := fun h ↦ hmem ((hextSym_mem_cyl hnN v.2).mpr h)
+      · have htr : truncWord hnN v.val ≠ u := fun h ↦ hmem ((hextSym_mem_cyl hnN v.property).mpr h)
         simp [hmem, htr]
     rw [Finset.sum_congr rfl hterm, ← ENNReal.ofReal_sum_of_nonneg (fun v _ ↦ by
       split_ifs
@@ -246,15 +253,15 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
     measure_clopen_le_of_clusterPt hP_cl (hcyl_clopen hu) (wordWeight_nonneg u) (N₁ := n)
       fun N hN ↦ (hμN_cyl_eq hN hu).le
   let approxPt : ℕ → Sym → ℂ := fun n σ ↦
-    compMap G (wordOf (σ.1 n)) (wordScale s_init (wordOf (σ.1 n)) : ℂ)
+    compMap G (wordOf (σ.val n)) (wordScale s_init (wordOf (σ.val n)) : ℂ)
   have happrox_step : ∀ n : ℕ, ∀ σ : Sym,
       ‖approxPt (n + 1) σ - approxPt n σ‖ ≤ (3 / 2 : ℝ) * ((1 / 4 : ℝ) ^ n * s_init) := by
     intro n σ
-    let u := wordOf (σ.1 n)
-    let v := wordOf (σ.1 (n + 1))
-    have hu_mem : u ∈ validWords children s_init n := (e n (σ.1 n)).2
-    have hv_mem : v ∈ validWords children s_init (n + 1) := (e (n + 1) (σ.1 (n + 1))).2
-    have hinit_eq : Fin.init v = u := by rw [← truncWord_succ_eq_init]; exact σ.2 n
+    let u := wordOf (σ.val n)
+    let v := wordOf (σ.val (n + 1))
+    have hu_mem : u ∈ validWords children s_init n := (e n (σ.val n)).property
+    have hv_mem : v ∈ validWords children s_init (n + 1) := (e (n + 1) (σ.val (n + 1))).property
+    have hinit_eq : Fin.init v = u := by rw [← truncWord_succ_eq_init]; exact σ.property n
     let p := v (Fin.last n)
     have hp_mem : p ∈ children (wordScale s_init u) := by
       have h := (mem_validWords_succ.mp hv_mem).2; rwa [hinit_eq] at h
@@ -305,11 +312,11 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
     have hn_lt : 4 * s_init * (1 / 4 : ℝ) ^ n < ε := by
       have h := hn n le_rfl
       rwa [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at h
-    have hcyl_nhds : cyl (wordOf (σ.1 n)) ∈ 𝓝 σ :=
-      (hcyl_clopen (e n (σ.1 n)).2).isOpen.mem_nhds rfl
+    have hcyl_nhds : cyl (wordOf (σ.val n)) ∈ 𝓝 σ :=
+      (hcyl_clopen (e n (σ.val n)).property).isOpen.mem_nhds rfl
     refine Filter.mem_of_superset hcyl_nhds fun τ hτ ↦ ?_
     have heq_app : approxPt n τ = approxPt n σ := by
-      have h1 : wordOf (τ.1 n) = wordOf (σ.1 n) := hτ
+      have h1 : wordOf (τ.val n) = wordOf (σ.val n) := hτ
       dsimp [approxPt]
       rw [h1]
     have htri : ‖π' τ - π' σ‖ ≤ ‖π' τ - approxPt n τ‖ + ‖approxPt n σ - π' σ‖ := by
@@ -324,27 +331,27 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
     rw [dist_eq_norm]
     linarith
   have hπ'_mem_closedBall : ∀ (n : ℕ) (σ : Sym),
-      π' σ ∈ compMap G (wordOf (σ.1 n)) ''
-        Metric.closedBall (wordScale s_init (wordOf (σ.1 n)) : ℂ)
-          (wordScale s_init (wordOf (σ.1 n)) / 8) := by
+      π' σ ∈ compMap G (wordOf (σ.val n)) ''
+        Metric.closedBall (wordScale s_init (wordOf (σ.val n)) : ℂ)
+          (wordScale s_init (wordOf (σ.val n)) / 8) := by
     intro n σ
-    have happrox_mem : ∀ d : ℕ, approxPt (n + d) σ ∈ compMap G (wordOf (σ.1 n)) ''
-        Metric.closedBall (wordScale s_init (wordOf (σ.1 n)) : ℂ)
-          (wordScale s_init (wordOf (σ.1 n)) / 8) := by
+    have happrox_mem : ∀ d : ℕ, approxPt (n + d) σ ∈ compMap G (wordOf (σ.val n)) ''
+        Metric.closedBall (wordScale s_init (wordOf (σ.val n)) : ℂ)
+          (wordScale s_init (wordOf (σ.val n)) / 8) := by
       intro d
       induction d generalizing n with
       | zero =>
-        have hpos_sc : 0 ≤ wordScale s_init (wordOf (σ.1 n)) / 8 := by
-          have := (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair (e n (σ.1 n)).2).2.2
+        have hpos_sc : 0 ≤ wordScale s_init (wordOf (σ.val n)) / 8 := by
+          have := (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair (e n (σ.val n)).property).2.2
           linarith [hinit_pos]
-        exact ⟨wordScale s_init (wordOf (σ.1 n)), Metric.mem_closedBall_self hpos_sc, rfl⟩
+        exact ⟨wordScale s_init (wordOf (σ.val n)), Metric.mem_closedBall_self hpos_sc, rfl⟩
       | succ d ih =>
         obtain ⟨ζ, hζ, hζ_eq⟩ := ih (n + 1)
-        let u := wordOf (σ.1 n)
-        let v := wordOf (σ.1 (n + 1))
-        have hu_mem : u ∈ validWords children s_init n := (e n (σ.1 n)).2
-        have hv_mem : v ∈ validWords children s_init (n + 1) := (e (n + 1) (σ.1 (n + 1))).2
-        have hinit_eq : Fin.init v = u := by rw [← truncWord_succ_eq_init]; exact σ.2 n
+        let u := wordOf (σ.val n)
+        let v := wordOf (σ.val (n + 1))
+        have hu_mem : u ∈ validWords children s_init n := (e n (σ.val n)).property
+        have hv_mem : v ∈ validWords children s_init (n + 1) := (e (n + 1) (σ.val (n + 1))).property
+        have hinit_eq : Fin.init v = u := by rw [← truncWord_succ_eq_init]; exact σ.property n
         let p := v (Fin.last n)
         have hp_mem : p ∈ children (wordScale s_init u) := by
           have h := (mem_validWords_succ.mp hv_mem).2; rwa [hinit_eq] at h
@@ -365,17 +372,17 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
         change compMap G u (branchMap G p ζ) = compMap G v ζ
         rw [hv_eq, compMap_snoc]
         rfl
-    have hu_mem : wordOf (σ.1 n) ∈ validWords children s_init n := (e n (σ.1 n)).2
-    have hsu_pos : 0 < wordScale s_init (wordOf (σ.1 n)) :=
+    have hu_mem : wordOf (σ.val n) ∈ validWords children s_init n := (e n (σ.val n)).property
+    have hsu_pos : 0 < wordScale s_init (wordOf (σ.val n)) :=
       lt_of_lt_of_le hinit_pos (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair hu_mem).2.2
     have hcomp_props := compMap_props hs₀_gt ha_pos hs₀_le hinit_pos hG_an hG_inj hch_maps hu_mem
-    have hcont_on : ContinuousOn (compMap G (wordOf (σ.1 n)))
-        (Metric.closedBall (wordScale s_init (wordOf (σ.1 n)) : ℂ)
-          (wordScale s_init (wordOf (σ.1 n)) / 8)) :=
+    have hcont_on : ContinuousOn (compMap G (wordOf (σ.val n)))
+        (Metric.closedBall (wordScale s_init (wordOf (σ.val n)) : ℂ)
+          (wordScale s_init (wordOf (σ.val n)) / 8)) :=
       (hcomp_props.1.continuousOn).mono (Metric.closedBall_subset_ball (by linarith))
-    have hclosed_im : IsClosed (compMap G (wordOf (σ.1 n)) ''
-        Metric.closedBall (wordScale s_init (wordOf (σ.1 n)) : ℂ)
-          (wordScale s_init (wordOf (σ.1 n)) / 8)) :=
+    have hclosed_im : IsClosed (compMap G (wordOf (σ.val n)) ''
+        Metric.closedBall (wordScale s_init (wordOf (σ.val n)) : ℂ)
+          (wordScale s_init (wordOf (σ.val n)) / 8)) :=
       ((isCompact_closedBall _ _).image_of_continuousOn hcont_on).isClosed
     exact hclosed_im.mem_of_tendsto ((hπ'_tendsto σ).comp (tendsto_add_atTop_nat n))
       (Filter.Eventually.of_forall fun d ↦ by simpa [Nat.add_comm] using happrox_mem d)
@@ -390,20 +397,20 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
   have hE_esc : (fun ζ : ℂ ↦ z_ref + Complex.exp ζ) '' E ⊆ meromorphicEscapingSet f := by
     rintro _ ⟨_, ⟨σ, _, rfl⟩, rfl⟩
     have hex_y : ∀ n : ℕ, ∃ y : ℂ,
-        y ∈ Metric.closedBall (wordScale s_init (wordOf (σ.1 n)) : ℂ)
-          (wordScale s_init (wordOf (σ.1 n)) / 8) ∧
-        compMap G (wordOf (σ.1 n)) y = π' σ := fun n ↦ hπ'_mem_closedBall n σ
+        y ∈ Metric.closedBall (wordScale s_init (wordOf (σ.val n)) : ℂ)
+          (wordScale s_init (wordOf (σ.val n)) / 8) ∧
+        compMap G (wordOf (σ.val n)) y = π' σ := fun n ↦ hπ'_mem_closedBall n σ
     choose y hy_mem hy_eq using hex_y
     have hy0 : y 0 = π' σ := by simpa [compMap_zero] using hy_eq 0
     have hy_step : ∀ n : ℕ,
         y n = G (y (n + 1)) +
-          ((wordOf (σ.1 (n + 1)) (Fin.last n)).2 : ℂ) * (2 * Real.pi * Complex.I) := by
+          ((wordOf (σ.val (n + 1)) (Fin.last n)).2 : ℂ) * (2 * Real.pi * Complex.I) := by
       intro n
-      let u := wordOf (σ.1 n)
-      let v := wordOf (σ.1 (n + 1))
-      have hu_mem : u ∈ validWords children s_init n := (e n (σ.1 n)).2
-      have hv_mem : v ∈ validWords children s_init (n + 1) := (e (n + 1) (σ.1 (n + 1))).2
-      have hinit_eq : Fin.init v = u := by rw [← truncWord_succ_eq_init]; exact σ.2 n
+      let u := wordOf (σ.val n)
+      let v := wordOf (σ.val (n + 1))
+      have hu_mem : u ∈ validWords children s_init n := (e n (σ.val n)).property
+      have hv_mem : v ∈ validWords children s_init (n + 1) := (e (n + 1) (σ.val (n + 1))).property
+      have hinit_eq : Fin.init v = u := by rw [← truncWord_succ_eq_init]; exact σ.property n
       let p := v (Fin.last n)
       have hp_mem : p ∈ children (wordScale s_init u) := by
         have h := (mem_validWords_succ.mp hv_mem).2; rwa [hinit_eq] at h
@@ -431,15 +438,15 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
       have hcomp_props := compMap_props hs₀_gt ha_pos hs₀_le hinit_pos hG_an hG_inj hch_maps hu_mem
       exact hcomp_props.2.1 hyn_mem hbp_mem hcomp_eq
     have hy_re_ge : ∀ n : ℕ, (7 / 8 : ℝ) * ((2 : ℝ) ^ n * s_init) ≤ (y n).re := fun n ↦ by
-      have hu_mem := (e n (σ.1 n)).2
+      have hu_mem := (e n (σ.val n)).property
       have hsu_ge := wordScale_ge_of_mem hs₀_le hinit_pos hch_pair hu_mem
-      have hnorm : ‖y n - (wordScale s_init (wordOf (σ.1 n)) : ℂ)‖ ≤
-          wordScale s_init (wordOf (σ.1 n)) / 8 := by
+      have hnorm : ‖y n - (wordScale s_init (wordOf (σ.val n)) : ℂ)‖ ≤
+          wordScale s_init (wordOf (σ.val n)) / 8 := by
         simpa [Metric.mem_closedBall, dist_eq_norm] using hy_mem n
-      have hre := (Complex.abs_re_le_norm (y n - (wordScale s_init (wordOf (σ.1 n)) : ℂ))).trans
+      have hre := (Complex.abs_re_le_norm (y n - (wordScale s_init (wordOf (σ.val n)) : ℂ))).trans
         hnorm
       simp only [Complex.sub_re, Complex.ofReal_re] at hre
-      have h1 : (7 / 8 : ℝ) * wordScale s_init (wordOf (σ.1 n)) ≤ (y n).re := by
+      have h1 : (7 / 8 : ℝ) * wordScale s_init (wordOf (σ.val n)) ≤ (y n).re := by
         linarith [(abs_le.mp hre).1]
       linarith [hsu_ge.1]
     have hy_re_a : ∀ n : ℕ, a < (y n).re := fun n ↦ by
@@ -478,32 +485,33 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
   let candNodes : Finset (TreeIdx children s_init) :=
     (Finset.Icc 1 N_max).sigma fun n ↦ (validWords children s_init n).attach
   let cutNodes : Finset (TreeIdx children s_init) := candNodes.filter fun w ↦
-    scaleRadius G s_init w.2.1 < r ∧
-    r ≤ scaleRadius G s_init (parentOf w).2.1 ∧
-    (compMap G w.2.1 ''
-      Metric.closedBall (wordScale s_init w.2.1 : ℂ) (wordScale s_init w.2.1 / 8) ∩
+    scaleRadius G s_init w.2.val < r ∧
+    r ≤ scaleRadius G s_init (parentOf w).2.val ∧
+    (compMap G w.2.val ''
+      Metric.closedBall (wordScale s_init w.2.val : ℂ) (wordScale s_init w.2.val / 8) ∩
       Metric.ball x r).Nonempty
-  have hpre_sub : π' ⁻¹' Metric.ball x r ⊆ ⋃ w ∈ cutNodes, cyl w.2.1 := by
+  have hpre_sub : π' ⁻¹' Metric.ball x r ⊆ ⋃ w ∈ cutNodes, cyl w.2.val := by
     intro σ hσ_ball
-    have hex_stop : ∃ n : ℕ, scaleRadius G s_init (wordOf (σ.1 n)) < r :=
-      ⟨N_max, (hscale_pow (e N_max (σ.1 N_max)).2).trans_lt hN_max_spec⟩
+    have hex_stop : ∃ n : ℕ, scaleRadius G s_init (wordOf (σ.val n)) < r :=
+      ⟨N_max, (hscale_pow (e N_max (σ.val N_max)).property).trans_lt hN_max_spec⟩
     obtain ⟨m, hm_eq⟩ : ∃ m : ℕ, Nat.find hex_stop = m := ⟨_, rfl⟩
-    have hm_spec : scaleRadius G s_init (wordOf (σ.1 m)) < r := hm_eq ▸ Nat.find_spec hex_stop
+    have hm_spec : scaleRadius G s_init (wordOf (σ.val m)) < r := hm_eq ▸ Nat.find_spec hex_stop
     have hm_pos : 0 < m := by
       by_contra h0
       have hm0 : m = 0 := by omega
       rw [hm0, scaleRadius_zero] at hm_spec
       linarith
     have hm_le : m ≤ N_max :=
-      hm_eq ▸ Nat.find_min' hex_stop ((hscale_pow (e N_max (σ.1 N_max)).2).trans_lt hN_max_spec)
+      hm_eq ▸ Nat.find_min' hex_stop ((hscale_pow (e N_max
+          (σ.val N_max)).property).trans_lt hN_max_spec)
     obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = n + 1 := ⟨m - 1, by omega⟩
     let w : TreeIdx children s_init :=
-      ⟨n + 1, ⟨wordOf (σ.1 (n + 1)), (e (n + 1) (σ.1 (n + 1))).2⟩⟩
-    have hw_par : (parentOf w).2.1 = wordOf (σ.1 n) := by
+      ⟨n + 1, ⟨wordOf (σ.val (n + 1)), (e (n + 1) (σ.val (n + 1))).property⟩⟩
+    have hw_par : (parentOf w).2.val = wordOf (σ.val n) := by
       dsimp [w]
       rw [← truncWord_succ_eq_init]
-      exact σ.2 n
-    have hpar_ge : r ≤ scaleRadius G s_init (parentOf w).2.1 := by
+      exact σ.property n
+    have hpar_ge : r ≤ scaleRadius G s_init (parentOf w).2.val := by
       rw [hw_par]
       by_contra hlt; push Not at hlt
       exact Nat.find_min hex_stop (hm_eq ▸ Nat.lt_succ_self n) hlt
@@ -514,30 +522,30 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
         hm_spec, hpar_ge, ⟨π' σ, hπ'_mem_closedBall (n + 1) σ, hσ_ball⟩⟩
     exact Set.mem_iUnion₂.mpr ⟨w, hw_mem_cut, rfl⟩
   have hμ_ball_le : μ (π' ⁻¹' Metric.ball x r) ≤
-      ∑ w ∈ cutNodes, ENNReal.ofReal (wordWeight children s_init w.2.1) :=
+      ∑ w ∈ cutNodes, ENNReal.ofReal (wordWeight children s_init w.2.val) :=
     (measure_mono hpre_sub).trans <| (measure_biUnion_finset_le _ _).trans <|
-      Finset.sum_le_sum fun w _ ↦ hμ_cyl_le w.2.2
+      Finset.sum_le_sum fun w _ ↦ hμ_cyl_le w.2.property
   let parents : Finset (TreeIdx children s_init) := cutNodes.image parentOf
   have hfib_spec : ∀ u ∈ parents, ∀ w ∈ cutNodes.filter (fun w ↦ parentOf w = u),
-      1 ≤ w.1 ∧ parentOf w = u ∧ scaleRadius G s_init w.2.1 < r ∧
-      (compMap G w.2.1 ''
-        Metric.closedBall (wordScale s_init w.2.1 : ℂ) (wordScale s_init w.2.1 / 8) ∩
+      1 ≤ w.1 ∧ parentOf w = u ∧ scaleRadius G s_init w.2.val < r ∧
+      (compMap G w.2.val ''
+        Metric.closedBall (wordScale s_init w.2.val : ℂ) (wordScale s_init w.2.val / 8) ∩
         Metric.ball x r).Nonempty := fun u _ w hw ↦ by
     have hwf := Finset.mem_filter.mp hw
     have hwc := Finset.mem_filter.mp hwf.1
     have hws := Finset.mem_sigma.mp hwc.1
     exact ⟨(Finset.mem_Icc.mp hws.1).1, hwf.2, hwc.2.1, hwc.2.2.2⟩
-  have hparents_spec : ∀ u ∈ parents, r ≤ scaleRadius G s_init u.2.1 ∧
-      (compMap G u.2.1 ''
-        Metric.closedBall (wordScale s_init u.2.1 : ℂ) (wordScale s_init u.2.1 / 8) ∩
+  have hparents_spec : ∀ u ∈ parents, r ≤ scaleRadius G s_init u.2.val ∧
+      (compMap G u.2.val ''
+        Metric.closedBall (wordScale s_init u.2.val : ℂ) (wordScale s_init u.2.val / 8) ∩
         Metric.ball x r).Nonempty ∧
-      ∃ p ∈ children (wordScale s_init u.2.1),
-        scaleRadius G s_init (Fin.snoc u.2.1 p) < r := fun u hu ↦ by
+      ∃ p ∈ children (wordScale s_init u.2.val),
+        scaleRadius G s_init (Fin.snoc u.2.val p) < r := fun u hu ↦ by
     obtain ⟨w₀, hw₀, hpar₀⟩ := Finset.mem_image.mp hu
     have hwf := Finset.mem_filter.mp hw₀
     have hws := Finset.mem_sigma.mp hwf.1
     have hw_1 : 1 ≤ w₀.1 := (Finset.mem_Icc.mp hws.1).1
-    have hw_par_r : r ≤ scaleRadius G s_init u.2.1 := hpar₀ ▸ hwf.2.2.1
+    have hw_par_r : r ≤ scaleRadius G s_init u.2.val := hpar₀ ▸ hwf.2.2.1
     rcases w₀ with ⟨m, ⟨w_fn, hw_valid⟩⟩
     dsimp at hw_1
     obtain ⟨n, hn_eq⟩ : ∃ n : ℕ, m = n + 1 := ⟨m - 1, by omega⟩
@@ -545,11 +553,11 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
     rw [parentOf_succ] at hpar₀
     have hn_u : n = u.1 := congrArg Sigma.fst hpar₀
     subst hn_u
-    have hinit_eq : Fin.init w_fn = u.2.1 :=
+    have hinit_eq : Fin.init w_fn = u.2.val :=
       congrArg Subtype.val (eq_of_heq (Sigma.ext_iff.mp hpar₀).2)
     obtain ⟨hinit, hlast⟩ := mem_validWords_succ.mp hw_valid
     have hs_u_ge := wordScale_ge_of_mem hs₀_le hinit_pos hch_pair hinit
-    have hlast_u : w_fn (Fin.last u.1) ∈ children (wordScale s_init u.2.1) := by
+    have hlast_u : w_fn (Fin.last u.1) ∈ children (wordScale s_init u.2.val) := by
       rwa [hinit_eq] at hlast
     obtain ⟨y, ⟨ζ, hζ_ball, rfl⟩, hy_ball⟩ := hwf.2.2.2
     have hws_eq : wordScale s_init w_fn = (w_fn (Fin.last u.1)).1 := wordScale_succ s_init w_fn
@@ -558,13 +566,13 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
       Metric.closedBall_subset_ball (by
         have h := (hch_pair _ hs_u_ge.2.1 _ hlast).1; linarith) hζ_ball
     have hbp_in : branchMap G (w_fn (Fin.last u.1)) ζ ∈
-        Metric.closedBall (wordScale s_init u.2.1 : ℂ) (wordScale s_init u.2.1 / 8) := by
+        Metric.closedBall (wordScale s_init u.2.val : ℂ) (wordScale s_init u.2.val / 8) := by
       rw [← hinit_eq]
       exact Metric.ball_subset_closedBall ((hch_maps _ hs_u_ge.2.1 _ hlast).2.2 hζ_open)
-    have him_eq : compMap G u.2.1 (branchMap G (w_fn (Fin.last u.1)) ζ) = compMap G w_fn ζ := by
-      have hw_eq : Fin.snoc u.2.1 (w_fn (Fin.last u.1)) = w_fn := by
+    have him_eq : compMap G u.2.val (branchMap G (w_fn (Fin.last u.1)) ζ) = compMap G w_fn ζ := by
+      have hw_eq : Fin.snoc u.2.val (w_fn (Fin.last u.1)) = w_fn := by
         rw [← hinit_eq, Fin.snoc_init_self]
-      have h1 := congrFun (compMap_snoc G u.2.1 (w_fn (Fin.last u.1))) ζ
+      have h1 := congrFun (compMap_snoc G u.2.val (w_fn (Fin.last u.1))) ζ
       rw [hw_eq] at h1
       exact h1.symm
     refine ⟨hw_par_r, ⟨compMap G w_fn ζ, ⟨_, hbp_in, him_eq⟩, hy_ball⟩,
@@ -573,9 +581,9 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
     exact hwf.2.1
   have hparents_card := two_antichain_parents_card_le hs₀_gt ha_pos hs₀_le hinit_pos hc_min_pos
     hs_init_chi hG_an hG_inj hch_step hch_disj hr_pos' parents hparents_spec
-  have hgroup : ∑ w ∈ cutNodes, ENNReal.ofReal (wordWeight children s_init w.2.1) ≤
+  have hgroup : ∑ w ∈ cutNodes, ENNReal.ofReal (wordWeight children s_init w.2.val) ≤
       ∑ u ∈ parents, ∑ w ∈ cutNodes.filter (fun w ↦ parentOf w = u),
-        ENNReal.ofReal (wordWeight children s_init w.2.1) := by
+        ENNReal.ofReal (wordWeight children s_init w.2.val) := by
     have hfib : cutNodes = parents.biUnion fun u ↦ cutNodes.filter (fun w ↦ parentOf w = u) := by
       ext w
       simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_image, parents]
@@ -592,16 +600,16 @@ private lemma exists_cantor_frostman_measure {f : ℂ → ℂ} {z_ref : ℂ} {R�
     conv_lhs => rw [hfib, Finset.sum_biUnion hdisj_fib]
   have hparent_sum : ∀ u ∈ parents,
       ∑ w ∈ cutNodes.filter (fun w ↦ parentOf w = u),
-        ENNReal.ofReal (wordWeight children s_init w.2.1) ≤
+        ENNReal.ofReal (wordWeight children s_init w.2.val) ≤
       ENNReal.ofReal (C_par * r ^ t) := fun u hu ↦
     parent_fiber_weight_le hs₀_gt ha_pos hs₀_le hinit_pos hc_min_pos hc_card_pos ht_pos ht_lt
       hcap hG_an hG_inj hch_card hch_step hch_disj hr_pos' (hparents_spec u hu).1
       (cutNodes.filter (fun w ↦ parentOf w = u)) (hfib_spec u hu)
   rw [Measure.map_apply hπ'_cont.measurable Metric.isOpen_ball.measurableSet]
   calc μ (π' ⁻¹' Metric.ball x r)
-      ≤ ∑ w ∈ cutNodes, ENNReal.ofReal (wordWeight children s_init w.2.1) := hμ_ball_le
+      ≤ ∑ w ∈ cutNodes, ENNReal.ofReal (wordWeight children s_init w.2.val) := hμ_ball_le
     _ ≤ ∑ u ∈ parents, ∑ w ∈ cutNodes.filter (fun w ↦ parentOf w = u),
-          ENNReal.ofReal (wordWeight children s_init w.2.1) := hgroup
+          ENNReal.ofReal (wordWeight children s_init w.2.val) := hgroup
     _ ≤ ∑ _u ∈ parents, ENNReal.ofReal (C_par * r ^ t) := Finset.sum_le_sum hparent_sum
     _ = ENNReal.ofReal ((parents.card : ℝ) * (C_par * r ^ t)) := by
         rw [Finset.sum_const, nsmul_eq_mul, ← ENNReal.ofReal_natCast parents.card,

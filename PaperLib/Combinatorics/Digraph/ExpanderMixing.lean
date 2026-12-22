@@ -45,6 +45,11 @@ showing that complex eigenvalues alone do not control directed edge mixing.
   `Digraph.isSpectralExpander_deBruijnDigraphTwo_iff`,
   `Digraph.not_isSpectralExpander_deBruijnDigraphTwo_zero`,
   `Digraph.exists_regular_digraph_eigenvalue_zero_not_expanderMixing`
+
+## References
+
+* Xu Yuming, *The matrices of argumentation frameworks*, arXiv:1110.1416 (2011) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section

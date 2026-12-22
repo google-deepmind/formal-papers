@@ -67,6 +67,8 @@ from polynomial sequences `ℕ → ℕ[X]` into `ThetaDioid⟦X⟧`, all proved 
 * D. Maclagan and B. Sturmfels, *Introduction to Tropical Geometry*, Graduate Studies in
   Mathematics **161**, American Mathematical Society, Providence, RI, 2015,
   ISBN 978-0-8218-5198-2, `doi:10.1090/gsm/161`.
+* César Bautista-Ramos, *Unbounded log-concavity breaks in independence polynomials of
+  spherically symmetric trees*, arXiv:2610.04172 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -769,7 +771,7 @@ theorem polySeqHom_const_X : polySeqHom (fun _ ↦ Polynomial.X) = PowerSeries.X
   rcases eq_or_ne j 1 with rfl | hj
   · simp only [↓reduceIte, Polynomial.coeff_X_one, Nat.cast_one]
     exact map_one mk
-  · simp only [hj, ↓reduceIte, Polynomial.coeff_X, Ne.symm hj, Nat.cast_zero]
+  · simp only [hj, ↓reduceIte, Polynomial.coeff_X, Nat.cast_zero]
     exact map_zero mk
 
 /-- `polySeqHom` sends every nonzero constant natural-cast polynomial sequence `k ↦ (c : ℕ[X])`

@@ -78,6 +78,11 @@ variables and descending exponential order statistics:
   `ProbabilityTheory.integral_descendingSort_fin_two_zero_expMeasure_one`,
   `ProbabilityTheory.integral_linearComb_pi_expMeasure_neg_sharpness`,
   `ProbabilityTheory.not_integrable_exp_neg_mul_linearComb_pi_expMeasure_boundary`.
+
+## References
+
+* Andrea Baiocchi, Asmad Razzaque, *Asymptotic analysis of sum-rate under SIC*, arXiv:2405.12937
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -402,7 +407,8 @@ private lemma renyiDescending_eq_conj (n : ℕ) :
         ((renyiAscendingEquiv n : (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ)).comp
           (renyiRevEquiv n : (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ))) := by
   refine LinearMap.ext fun x ↦ funext fun k ↦ ?_
-  simp only [renyiDescending_apply, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply]
+  simp only [renyiDescending_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    Function.comp_apply]
   change _ = renyiAscendingEquiv n (renyiRevEquiv n x) k.rev
   rw [renyiAscendingEquiv_apply]
   refine Finset.sum_nbij' Fin.rev Fin.rev ?_ ?_ (fun _ _ ↦ Fin.rev_rev _)
@@ -589,7 +595,7 @@ theorem map_orderStatistics_pi_expMeasure (n : ℕ) (r : ℝ) :
         intro htop
         have hmem : renyiAscendingEquiv n (Pi.single i (1 : ℝ)) ∈ K :=
           htop.symm ▸ Submodule.mem_top
-        simp only [K, LinearMap.mem_ker, LinearMap.coe_comp, LinearEquiv.coe_coe,
+        simp only [K, LinearMap.mem_ker, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
           Function.comp_apply, LinearEquiv.symm_apply_apply, LinearMap.proj_apply,
           Pi.single_eq_same] at hmem
         exact one_ne_zero hmem
@@ -652,7 +658,7 @@ theorem map_descendingSort_pi_expMeasure (n : ℕ) (r : ℝ) :
     funext x k
     have h := LinearMap.congr_fun (renyiDescending_eq_conj n) x
     have h1 := congrFun h k
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply] at h1 ⊢
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply] at h1 ⊢
     rw [h1]
     change renyiAscendingEquiv n (renyiRevEquiv n x) k.rev =
       revEquiv (renyiAscendingEquiv n (revEquiv x)) k

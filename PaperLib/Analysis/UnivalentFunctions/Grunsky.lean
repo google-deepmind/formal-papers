@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
@@ -32,6 +33,11 @@ univalent functions $f \in \mathcal{S}$ (`Complex.IsSchlicht`) on the open unit 
 * `Complex.grunskyCoeff`, `Complex.grunskyCoeff_def`, `Complex.grunskyCoeff_zero_zero`,
   `Complex.grunskyCoeff_one_zero`, `Complex.hasSum_grunskyLog`, `Complex.hasSum_grunskyCoeff_row`,
   `Complex.grunskyCoeff_comm`.
+
+## References
+
+* Milutin Obradović, Nikola Tuneski, *Improvements of certain results of the class $\mathcal{S}$
+  of univalent functions*, arXiv:2411.13102 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

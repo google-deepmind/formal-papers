@@ -64,6 +64,12 @@ polydisc fiber slices.
   `MeasureTheory.volume_toSphere_complex_univ_fin_two`,
   `MeasureTheory.tendsto_dirac_inv_succ_integral_of_moments_witness`,
   `MeasureTheory.volume_real_sncPolydiscSlice_fin_two_witness`.
+
+## References
+
+* Hassan Issa, Hassan Abbas, Bassam Mourad, *On an integral representation of the normalized
+  trace of the $k$-th symmetric tensor power of matrices and some applications*,
+  arXiv:2106.01486 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -209,7 +215,7 @@ theorem integrable_euclideanSpace_complex_monomial_mul_exp_neg_norm_sq (n : ℕ)
 $(n - 1)! (\prod_{j=1}^n \alpha_j!) / (\sum_{j=1}^n \alpha_j + n - 1)!$. -/
 theorem integral_complexSphere_monomial {n : ℕ} (hn : 0 < n) (α : Fin n → ℕ) :
     ∫ z : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1,
-        (∏ j : Fin n, ‖z.1 j‖ ^ (2 * α j)) ∂(complexSphereMeasure n) =
+        (∏ j : Fin n, ‖z.val j‖ ^ (2 * α j)) ∂(complexSphereMeasure n) =
       ((n - 1).factorial : ℝ) * (∏ j : Fin n, ((α j).factorial : ℝ)) /
         (((∑ j : Fin n, α j) + n - 1).factorial : ℝ) := by
   have : Nontrivial (EuclideanSpace ℂ (Fin n)) := nontrivial_euclideanSpace_complex hn
@@ -222,20 +228,20 @@ theorem integral_complexSphere_monomial {n : ℕ} (hn : 0 < n) (α : Fin n → �
     finrank_real_euclideanSpace_complex] at hpolar
   have hray (u : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1) :
       (∫ r in Set.Ioi (0 : ℝ), r ^ (2 * n - 1) • F (r • (u : EuclideanSpace ℂ (Fin n)))) =
-        (((K + n - 1).factorial : ℝ) / 2) * ∏ j : Fin n, ‖u.1 j‖ ^ (2 * α j) := by
+        (((K + n - 1).factorial : ℝ) / 2) * ∏ j : Fin n, ‖u.val j‖ ^ (2 * α j) := by
     have hcongr : EqOn
         (fun r : ℝ ↦ r ^ (2 * n - 1) • F (r • (u : EuclideanSpace ℂ (Fin n))))
         (fun r : ℝ ↦ (r ^ (((2 * n - 1) + 2 * K : ℕ) : ℝ) * Real.exp (-r ^ (2 : ℝ))) *
-          ∏ j : Fin n, ‖u.1 j‖ ^ (2 * α j)) (Set.Ioi 0) := by
+          ∏ j : Fin n, ‖u.val j‖ ^ (2 * α j)) (Set.Ioi 0) := by
       intro r hr
       have hr0 : 0 ≤ r := le_of_lt hr
       have hprod : (∏ j : Fin n, ‖(r • (u : EuclideanSpace ℂ (Fin n))) j‖ ^ (2 * α j)) =
-          r ^ (2 * K) * ∏ j : Fin n, ‖u.1 j‖ ^ (2 * α j) := by
+          r ^ (2 * K) * ∏ j : Fin n, ‖u.val j‖ ^ (2 * α j) := by
         calc (∏ j : Fin n, ‖(r • (u : EuclideanSpace ℂ (Fin n))) j‖ ^ (2 * α j))
-            = ∏ j : Fin n, (r ^ (2 * α j) * ‖u.1 j‖ ^ (2 * α j)) :=
+            = ∏ j : Fin n, (r ^ (2 * α j) * ‖u.val j‖ ^ (2 * α j)) :=
               Finset.prod_congr rfl fun j _ ↦ by
                 rw [PiLp.smul_apply, norm_smul, Real.norm_of_nonneg hr0, mul_pow]
-          _ = r ^ (2 * K) * ∏ j : Fin n, ‖u.1 j‖ ^ (2 * α j) := by
+          _ = r ^ (2 * K) * ∏ j : Fin n, ‖u.val j‖ ^ (2 * α j) := by
               rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, ← Finset.mul_sum]
       simp only [F, smul_eq_mul, hprod, norm_smul, Real.norm_of_nonneg hr0,
         norm_eq_of_mem_sphere u, mul_one, Real.rpow_natCast, Real.rpow_two, pow_add]
@@ -253,7 +259,7 @@ theorem integral_complexSphere_monomial {n : ℕ} (hn : 0 < n) (α : Fin n → �
   have hfac_pos : (0 : ℝ) < ((K + n - 1).factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
   have hpi_pos : (0 : ℝ) < Real.pi ^ n := by positivity
   have htoSphere :
-      (∫ z : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1, (∏ j : Fin n, ‖z.1 j‖ ^ (2 * α j))
+      (∫ z : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1, (∏ j : Fin n, ‖z.val j‖ ^ (2 * α j))
           ∂(volume : Measure (EuclideanSpace ℂ (Fin n))).toSphere) =
         2 * Real.pi ^ n * (∏ j : Fin n, ((α j).factorial : ℝ)) / ((K + n - 1).factorial : ℝ) := by
     rw [eq_div_iff hfac_pos.ne']; linarith
@@ -274,7 +280,9 @@ theorem integrable_norm_rpow_of_eLpNormEssSup_ne_top {α E : Type*} [MeasurableS
     Integrable (fun x ↦ ‖f x‖ ^ p) μ := by
   rcases hp.eq_or_lt with rfl | hp_pos
   · simp
-  · have htop : MemLp f ∞ μ := by rw [memLp_iff, eLpNorm_exponent_top hf]; exact hbdd.lt_top
+  · have htop : MemLp f ∞ μ := by
+      rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero, eLpNorm_exponent_top hf]
+      exact hbdd.lt_top
     have hp_mem : MemLp f (ENNReal.ofReal p) μ := htop.mono_exponent le_top
     simpa [ENNReal.toReal_ofReal hp_pos.le] using
       hp_mem.integrable_norm_rpow (ENNReal.ofReal_pos.mpr hp_pos).ne' ENNReal.ofReal_ne_top
@@ -851,7 +859,7 @@ section Witnesses
 $\int_{S^3} \lvert z_0 \rvert^2 \, \mathrm{d}\sigma_2(z) = 1 / 2$. -/
 theorem integral_complexSphere_monomial_fin_two_one_zero :
     ∫ z : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1,
-        (∏ j : Fin 2, ‖z.1 j‖ ^ (2 * (![1, 0] j))) ∂(complexSphereMeasure 2) = 1 / 2 := by
+        (∏ j : Fin 2, ‖z.val j‖ ^ (2 * (![1, 0] j))) ∂(complexSphereMeasure 2) = 1 / 2 := by
   rw [integral_complexSphere_monomial (n := 2) (by decide) ![1, 0]]
   norm_num [Fin.sum_univ_two, Fin.prod_univ_two, Nat.factorial]
 
@@ -859,7 +867,7 @@ theorem integral_complexSphere_monomial_fin_two_one_zero :
 $\int_{S^3} \lvert z_0 \rvert^2 \lvert z_1 \rvert^2 \, \mathrm{d}\sigma_2(z) = 1 / 6$. -/
 theorem integral_complexSphere_monomial_fin_two_one_one :
     ∫ z : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1,
-        (∏ j : Fin 2, ‖z.1 j‖ ^ (2 * (![1, 1] j))) ∂(complexSphereMeasure 2) = 1 / 6 := by
+        (∏ j : Fin 2, ‖z.val j‖ ^ (2 * (![1, 1] j))) ∂(complexSphereMeasure 2) = 1 / 6 := by
   rw [integral_complexSphere_monomial (n := 2) (by decide) ![1, 1]]
   norm_num [Fin.sum_univ_two, Fin.prod_univ_two, Nat.factorial]
 

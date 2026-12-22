@@ -74,7 +74,7 @@ theorem exists_torsionFree_quotient_subgroup [Finite V] (F : Finset Γ.RightAngl
     obtain ⟨H, hH⟩ := Group.exists_finiteIndexNormalSubgroup_notMem g (Finset.ne_of_mem_erase hg)
     exact ⟨H.toSubgroup, inferInstance, inferInstance, hH⟩
   choose Kg hKg_norm hKg_fin hKg_not using
-    fun g : {x // x ∈ F.erase 1} ↦ havoid g.1 g.2
+    fun g : {x // x ∈ F.erase 1} ↦ havoid g.val g.property
   let Λ : Subgroup Γ.RightAngledCoxeterGroup := K₀ ⊓ ⨅ g : {x // x ∈ F.erase 1}, Kg g
   have hiInf_norm : (⨅ g : {x // x ∈ F.erase 1}, Kg g).Normal :=
     ⟨fun n hn g ↦ Subgroup.mem_iInf.mpr fun i ↦
@@ -140,8 +140,8 @@ theorem davisQuotientProj_eq_iff (Λ : Subgroup Γ.RightAngledCoxeterGroup)
     Γ.davisQuotientProj Λ u = Γ.davisQuotientProj Λ v ↔
       ∃ g ∈ Λ, (g : Γ.RightAngledCoxeterGroup) * u = v := by
   rw [davisQuotientProj, Quotient.eq'', MulAction.orbitRel_apply]
-  refine ⟨fun ⟨g, hg⟩ ↦ ⟨g.1⁻¹, Subgroup.inv_mem _ g.2, by
-    change g.1 * v = u at hg; rw [← hg]; group⟩,
+  refine ⟨fun ⟨g, hg⟩ ↦ ⟨g.val⁻¹, Subgroup.inv_mem _ g.property, by
+    change g.val * v = u at hg; rw [← hg]; group⟩,
     fun ⟨g, hg, hgu⟩ ↦ ⟨⟨g⁻¹, Subgroup.inv_mem _ hg⟩, by
       change g⁻¹ * v = u; rw [← hgu]; group⟩⟩
 
@@ -410,19 +410,21 @@ def davisQuotientCubeEquivBool {Λ : Subgroup Γ.RightAngledCoxeterGroup}
   classical
   subst hτeq
   let e_proj : σ ≃ σ.image (Γ.davisQuotientProj Λ) :=
-    { toFun := fun x ↦ ⟨Γ.davisQuotientProj Λ x.1, Finset.mem_image_of_mem _ x.2⟩
+    { toFun := fun x ↦ ⟨Γ.davisQuotientProj Λ x.val, Finset.mem_image_of_mem _ x.property⟩
       invFun := fun q ↦
-        let h := Finset.mem_image.mp q.2
+        let h := Finset.mem_image.mp q.property
         ⟨h.choose, h.choose_spec.1⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
         exact Γ.injOn_davisQuotientProj_davisCube htf hσ
-          (Finset.mem_image.mp (Finset.mem_image_of_mem (Γ.davisQuotientProj Λ) x.2)).choose_spec.1
-          x.2
-          (Finset.mem_image.mp (Finset.mem_image_of_mem (Γ.davisQuotientProj Λ) x.2)).choose_spec.2
+          (Finset.mem_image.mp (Finset.mem_image_of_mem
+              (Γ.davisQuotientProj Λ) x.property)).choose_spec.1
+          x.property
+          (Finset.mem_image.mp (Finset.mem_image_of_mem
+              (Γ.davisQuotientProj Λ) x.property)).choose_spec.2
       right_inv := fun q ↦ by
         apply Subtype.ext
-        exact (Finset.mem_image.mp q.2).choose_spec.2 }
+        exact (Finset.mem_image.mp q.property).choose_spec.2 }
   exact e_proj.symm.trans (Γ.davisCubeBoolEquiv hS hσeq)
 
 /-- Under `Λ` normal, torsion-free, and avoiding nontrivial elements of length `≤ 2 * Nat.card V`,
@@ -452,19 +454,19 @@ def davisQuotientCubeFaceEquiv [Finite V] {Λ : Subgroup Γ.RightAngledCoxeterGr
     let σ' := σ₀.image (fun x ↦ (g : Γ.RightAngledCoxeterGroup) * x)
     exact ⟨σ', Γ.image_mul_mem_davisCubes g hσ₀, hgsub, Γ.image_proj_image_mul hg σ₀⟩
   exact
-    { toFun := fun σ' ↦ ⟨σ'.1.image (Γ.davisQuotientProj Λ),
-        ⟨σ'.1, σ'.2.1, rfl⟩, Finset.image_subset_image σ'.2.2⟩
+    { toFun := fun σ' ↦ ⟨σ'.val.image (Γ.davisQuotientProj Λ),
+        ⟨σ'.val, σ'.property.1, rfl⟩, Finset.image_subset_image σ'.property.2⟩
       invFun := fun τ' ↦
-        let h := hex_lift τ'.2.1 τ'.2.2
+        let h := hex_lift τ'.property.1 τ'.property.2
         ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1⟩
       left_inv := fun σ' ↦ Subtype.ext (by
-        let h := hex_lift ⟨σ'.1, σ'.2.1, rfl⟩ (Finset.image_subset_image σ'.2.2)
+        let h := hex_lift ⟨σ'.val, σ'.property.1, rfl⟩ (Finset.image_subset_image σ'.property.2)
         exact Finset.Subset.antisymm
-          (hinj_on _ _ h.choose_spec.2.1 σ'.2.2 h.choose_spec.2.2.subset)
-          (hinj_on _ _ σ'.2.2 h.choose_spec.2.1 h.choose_spec.2.2.symm.subset))
-      right_inv := fun τ' ↦ Subtype.ext (hex_lift τ'.2.1 τ'.2.2).choose_spec.2.2
+          (hinj_on _ _ h.choose_spec.2.1 σ'.property.2 h.choose_spec.2.2.subset)
+          (hinj_on _ _ σ'.property.2 h.choose_spec.2.1 h.choose_spec.2.2.symm.subset))
+      right_inv := fun τ' ↦ Subtype.ext (hex_lift τ'.property.1 τ'.property.2).choose_spec.2.2
       map_rel_iff' := fun {σ₁ σ₂} ↦
-        ⟨fun h ↦ hinj_on _ _ σ₁.2.2 σ₂.2.2 h, Finset.image_subset_image⟩ }
+        ⟨fun h ↦ hinj_on _ _ σ₁.property.2 σ₂.property.2 h, Finset.image_subset_image⟩ }
 
 /-- **Vertex link in `D_Γ / Λ`**: when `Λ` is normal, torsion-free, and avoids nontrivial elements
 of length `≤ 2 * Nat.card V`, the link poset `{τ ∈ Γ.davisQuotientCubes Λ | {proj w} ⊂ τ}` is
@@ -479,74 +481,74 @@ def davisQuotientVertexLinkOrderIso [Finite V] {Λ : Subgroup Γ.RightAngledCoxe
   classical
   have hlhs : ∀ τ : {τ : Finset (Γ.DavisQuotientVertex Λ) //
       τ ∈ Γ.davisQuotientCubes Λ ∧ {Γ.davisQuotientProj Λ w} ⊂ τ},
-      ∃ σ ∈ Γ.davisCubes, {w} ⊂ σ ∧ σ.image (Γ.davisQuotientProj Λ) = τ.1 := by
+      ∃ σ ∈ Γ.davisCubes, {w} ⊂ σ ∧ σ.image (Γ.davisQuotientProj Λ) = τ.val := by
     intro τ
-    obtain ⟨σ₀, hσ₀, hτeq⟩ := τ.2.1
+    obtain ⟨σ₀, hσ₀, hτeq⟩ := τ.property.1
     have hsub : ({w} : Finset _).image (Γ.davisQuotientProj Λ) ⊆ σ₀.image (Γ.davisQuotientProj Λ) :=
-      by rw [Finset.image_singleton, ← hτeq]; exact τ.2.2.subset
+      by rw [Finset.image_singleton, ← hτeq]; exact τ.property.2.subset
     obtain ⟨g, hg, hgsub⟩ := Γ.exists_smul_subset_of_image_subset hnorm hr
       (Γ.singleton_mem_davisCubes w) hσ₀ hsub
     have hgw : g * w ∈ σ₀ := hgsub (Finset.mem_image_of_mem _ (Finset.mem_singleton_self w))
     let σ := σ₀.image (fun x ↦ (g⁻¹ : Γ.RightAngledCoxeterGroup) * x)
     have hσ : σ ∈ Γ.davisCubes := Γ.image_mul_mem_davisCubes g⁻¹ hσ₀
-    have him : σ.image (Γ.davisQuotientProj Λ) = τ.1 := by
+    have him : σ.image (Γ.davisQuotientProj Λ) = τ.val := by
       rw [hτeq]
       exact Γ.image_proj_image_mul (Subgroup.inv_mem _ hg) σ₀
     have hwσ : w ∈ σ := Finset.mem_image.mpr ⟨g * w, hgw, by group⟩
     have hss : {w} ⊂ σ := Finset.ssubset_iff_subset_ne.mpr
       ⟨Finset.singleton_subset_iff.mpr hwσ, fun heq ↦ by
-        apply τ.2.2.ne
+        apply τ.property.2.ne
         rw [← him, ← heq, Finset.image_singleton]⟩
     exact ⟨σ, hσ, hss, him⟩
   have hlink : {τ : Finset (Γ.DavisQuotientVertex Λ) //
         τ ∈ Γ.davisQuotientCubes Λ ∧ {Γ.davisQuotientProj Λ w} ⊂ τ} ≃o
       {σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes ∧ {w} ⊂ σ} :=
     { toFun := fun τ ↦ let h := hlhs τ; ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1⟩
-      invFun := fun σ ↦ ⟨σ.1.image (Γ.davisQuotientProj Λ), ⟨σ.1, σ.2.1, rfl⟩, by
+      invFun := fun σ ↦ ⟨σ.val.image (Γ.davisQuotientProj Λ), ⟨σ.val, σ.property.1, rfl⟩, by
         refine Finset.ssubset_iff_subset_ne.mpr
           ⟨Finset.singleton_subset_iff.mpr (Finset.mem_image_of_mem _
-            (σ.2.2.subset (Finset.mem_singleton_self w))), fun heq ↦ ?_⟩
-        apply σ.2.2.ne
+            (σ.property.2.subset (Finset.mem_singleton_self w))), fun heq ↦ ?_⟩
+        apply σ.property.2.ne
         ext x
         rw [Finset.mem_singleton]
         refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-        · rw [hx]; exact σ.2.2.subset (Finset.mem_singleton_self w)
+        · rw [hx]; exact σ.property.2.subset (Finset.mem_singleton_self w)
         · have him : Γ.davisQuotientProj Λ x ∈ ({Γ.davisQuotientProj Λ w} : Finset _) := by
             rw [heq]; exact Finset.mem_image_of_mem _ hx
           rw [Finset.mem_singleton] at him
-          exact Γ.injOn_davisQuotientProj_davisCube htf σ.2.1 hx
-            (σ.2.2.subset (Finset.mem_singleton_self w)) him⟩
+          exact Γ.injOn_davisQuotientProj_davisCube htf σ.property.1 hx
+            (σ.property.2.subset (Finset.mem_singleton_self w)) him⟩
       left_inv := fun τ ↦ Subtype.ext (hlhs τ).choose_spec.2.2
       right_inv := fun σ ↦ Subtype.ext (by
         let τ₀ : {τ : Finset (Γ.DavisQuotientVertex Λ) //
             τ ∈ Γ.davisQuotientCubes Λ ∧ {Γ.davisQuotientProj Λ w} ⊂ τ} :=
-          ⟨σ.1.image (Γ.davisQuotientProj Λ), ⟨σ.1, σ.2.1, rfl⟩, by
+          ⟨σ.val.image (Γ.davisQuotientProj Λ), ⟨σ.val, σ.property.1, rfl⟩, by
             refine Finset.ssubset_iff_subset_ne.mpr
               ⟨Finset.singleton_subset_iff.mpr (Finset.mem_image_of_mem _
-                (σ.2.2.subset (Finset.mem_singleton_self w))), fun heq ↦ ?_⟩
-            apply σ.2.2.ne
+                (σ.property.2.subset (Finset.mem_singleton_self w))), fun heq ↦ ?_⟩
+            apply σ.property.2.ne
             ext x
             rw [Finset.mem_singleton]
             refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-            · rw [hx]; exact σ.2.2.subset (Finset.mem_singleton_self w)
+            · rw [hx]; exact σ.property.2.subset (Finset.mem_singleton_self w)
             · have him : Γ.davisQuotientProj Λ x ∈ ({Γ.davisQuotientProj Λ w} : Finset _) := by
                 rw [heq]; exact Finset.mem_image_of_mem _ hx
               rw [Finset.mem_singleton] at him
-              exact Γ.injOn_davisQuotientProj_davisCube htf σ.2.1 hx
-                (σ.2.2.subset (Finset.mem_singleton_self w)) him⟩
+              exact Γ.injOn_davisQuotientProj_davisCube htf σ.property.1 hx
+                (σ.property.2.subset (Finset.mem_singleton_self w)) him⟩
         let h := hlhs τ₀
         have hw1 : w ∈ h.choose := h.choose_spec.2.1.subset (Finset.mem_singleton_self w)
-        have hw2 : w ∈ σ.1 := σ.2.2.subset (Finset.mem_singleton_self w)
-        have heq1 : h.choose.image (Γ.davisQuotientProj Λ) ⊆ σ.1.image (Γ.davisQuotientProj Λ) :=
+        have hw2 : w ∈ σ.val := σ.property.2.subset (Finset.mem_singleton_self w)
+        have heq1 : h.choose.image (Γ.davisQuotientProj Λ) ⊆ σ.val.image (Γ.davisQuotientProj Λ) :=
           h.choose_spec.2.2.subset
-        have heq2 : σ.1.image (Γ.davisQuotientProj Λ) ⊆ h.choose.image (Γ.davisQuotientProj Λ) :=
+        have heq2 : σ.val.image (Γ.davisQuotientProj Λ) ⊆ h.choose.image (Γ.davisQuotientProj Λ) :=
           h.choose_spec.2.2.symm.subset
         obtain ⟨g₁, hg₁, hg₁sub⟩ := Γ.exists_smul_subset_of_image_subset hnorm hr
-          h.choose_spec.1 σ.2.1 heq1
+          h.choose_spec.1 σ.property.1 heq1
         obtain ⟨g₂, hg₂, hg₂sub⟩ := Γ.exists_smul_subset_of_image_subset hnorm hr
-          σ.2.1 h.choose_spec.1 heq2
+          σ.property.1 h.choose_spec.1 heq2
         have hg₁_1 : g₁ = 1 := by
-          have := Γ.injOn_davisQuotientProj_davisCube htf σ.2.1
+          have := Γ.injOn_davisQuotientProj_davisCube htf σ.property.1
             (hg₁sub (Finset.mem_image_of_mem _ hw1)) hw2 (Γ.davisQuotientProj_mul_mem Λ hg₁ w)
           exact mul_right_cancel (this.trans (one_mul w).symm)
         have hg₂_1 : g₂ = 1 := by
@@ -561,7 +563,7 @@ def davisQuotientVertexLinkOrderIso [Finite V] {Λ : Subgroup Γ.RightAngledCoxe
       map_rel_iff' := fun {τ₁ τ₂} ↦ by
         let h₁ := hlhs τ₁
         let h₂ := hlhs τ₂
-        change h₁.choose ⊆ h₂.choose ↔ τ₁.1 ⊆ τ₂.1
+        change h₁.choose ⊆ h₂.choose ↔ τ₁.val ⊆ τ₂.val
         refine ⟨fun hsub ↦ ?_, fun hsub ↦ ?_⟩
         · rw [← h₁.choose_spec.2.2, ← h₂.choose_spec.2.2]
           exact Finset.image_subset_image hsub
@@ -685,16 +687,16 @@ def davisQuotientTwoBallIso [Finite V] {Λ : Subgroup Γ.RightAngledCoxeterGroup
     exact ⟨σ, ⟨Γ.image_mul_mem_davisCubes g hσ₀, τ₁, hτ₁, τ₂, hτ₂, hw₀τ₁, ⟨v₁, hv₁, hv₁τ₂⟩, hgsub⟩,
       Γ.image_proj_image_mul hg σ₀⟩
   exact
-    { toFun := fun σ ↦ ⟨σ.1.image (Γ.davisQuotientProj Λ), hmem_img σ.2⟩
-      invFun := fun τ ↦ let h := h_lift τ.2; ⟨h.choose, h.choose_spec.1⟩
+    { toFun := fun σ ↦ ⟨σ.val.image (Γ.davisQuotientProj Λ), hmem_img σ.property⟩
+      invFun := fun τ ↦ let h := h_lift τ.property; ⟨h.choose, h.choose_spec.1⟩
       left_inv := fun σ ↦ Subtype.ext (by
-        let h := h_lift (hmem_img σ.2)
+        let h := h_lift (hmem_img σ.property)
         exact Finset.Subset.antisymm
-          (him_sub h.choose_spec.1 σ.2 h.choose_spec.2.subset)
-          (him_sub σ.2 h.choose_spec.1 h.choose_spec.2.symm.subset))
-      right_inv := fun τ ↦ Subtype.ext (h_lift τ.2).choose_spec.2
+          (him_sub h.choose_spec.1 σ.property h.choose_spec.2.subset)
+          (him_sub σ.property h.choose_spec.1 h.choose_spec.2.symm.subset))
+      right_inv := fun τ ↦ Subtype.ext (h_lift τ.property).choose_spec.2
       map_rel_iff' := fun {σ₁ σ₂} ↦
-        ⟨fun h ↦ him_sub σ₁.2 σ₂.2 h, Finset.image_subset_image⟩ }
+        ⟨fun h ↦ him_sub σ₁.property σ₂.property h, Finset.image_subset_image⟩ }
 
 end QuotientCubes
 

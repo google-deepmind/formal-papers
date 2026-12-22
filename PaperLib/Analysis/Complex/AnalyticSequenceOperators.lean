@@ -29,6 +29,11 @@ sequence space $\ell^p_A$ (`Complex.AnalyticEllpSpace p` for `p : ℝ≥0∞`), 
   `w ∈ Metric.ball (0 : ℂ) 1`, together with `(S - w I)(Q_w f) = f - f w • 1`.
 * `Complex.AnalyticEllpSpace.mulOfEllOne`, `Complex.AnalyticEllpSpace.mulOfEllOneCLM`:
   the continuous bilinear Cauchy-product multiplication by $\ell^1_A$ on $\ell^p_A$.
+
+## References
+
+* Raymond Cheng, Christopher Felder, *On the geometry of the multiplier space of $\ell_A^p$*,
+  arXiv:2111.02558 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -54,6 +54,8 @@ grid and $L$-shaped packing witnesses.
   doi:10.1017/cbo9780511546587.
 - Pertti Mattila, *Geometry of Sets and Measures in Euclidean Spaces*,
   Cambridge University Press, 1995, doi:10.1017/cbo9780511623813.
+* Mingliang Zhu, Antal Joós, *Packing 1.35·10^{11} rectangles into a unit square*,
+  arXiv:2211.10356 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -575,20 +577,20 @@ theorem tsum_mul_pos_le_volume_of_subset_measurable {ι : Type*} {w h : ι → �
           Set.Ioo (y i) (y i + if rot i then w i else h i))
         (Set.Ioo (x j) (x j + if rot j then h j else w j) ×ˢ
           Set.Ioo (y j) (y j + if rot j then w j else h j))) :
-    Summable (fun i : {i : ι // 0 < w i ∧ 0 < h i} ↦ w i.1 * h i.1) ∧
-      ∑' i : {i : ι // 0 < w i ∧ 0 < h i}, w i.1 * h i.1 ≤ (MeasureTheory.volume Ω).toReal := by
+    Summable (fun i : {i : ι // 0 < w i ∧ 0 < h i} ↦ w i.val * h i.val) ∧
+      ∑' i : {i : ι // 0 < w i ∧ 0 < h i}, w i.val * h i.val ≤ (MeasureTheory.volume Ω).toReal := by
   classical
   have hfin : ∀ F : Finset {i : ι // 0 < w i ∧ 0 < h i},
-      ∑ i ∈ F, w i.1 * h i.1 ≤ (MeasureTheory.volume Ω).toReal := fun F ↦ by
-    have hmap : ∑ i ∈ F, w i.1 * h i.1 =
+      ∑ i ∈ F, w i.val * h i.val ≤ (MeasureTheory.volume Ω).toReal := fun F ↦ by
+    have hmap : ∑ i ∈ F, w i.val * h i.val =
         ∑ j ∈ F.map (Function.Embedding.subtype fun i ↦ 0 < w i ∧ 0 < h i), w j * h j := by
       simp
     rw [hmap]
     exact sum_mul_pos_le_volume_of_subset_measurable hΩ_fin hsub hdisj _ fun j hj ↦ by
       obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hj
-      exact i.2
-  have hsum : Summable (fun i : {i : ι // 0 < w i ∧ 0 < h i} ↦ w i.1 * h i.1) :=
-    summable_of_sum_le (fun i ↦ mul_nonneg i.2.1.le i.2.2.le) hfin
+      exact i.property
+  have hsum : Summable (fun i : {i : ι // 0 < w i ∧ 0 < h i} ↦ w i.val * h i.val) :=
+    summable_of_sum_le (fun i ↦ mul_nonneg i.property.1.le i.property.2.le) hfin
   exact ⟨hsum, hsum.tsum_le_of_sum_le hfin⟩
 
 /-- Countable measurable-region area bound: if `0 ≤ w i` and `0 ≤ h i` for all `i`, and the active

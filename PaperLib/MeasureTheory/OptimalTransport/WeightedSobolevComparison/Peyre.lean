@@ -518,8 +518,9 @@ theorem homogeneousSobolevDualENorm_le_sqrt_mul_wassersteinEDist_two
       μf.map (fun x ↦ (1 - t) • x + t • G x) ≤ ENNReal.ofReal b • ρ.restrict T := by
     set Tt : E → E := fun x ↦ (1 - t) • x + t • G x
     have hTtm : Measurable Tt := (measurable_id.const_smul _).add (hGm.const_smul _)
-    have hH' : ∀ᵐ x ∂ρ, x ∈ D → ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-        ∀ y' ∈ TauCeti.subdifferential (innerₗ E) u x', ‖y' - y - H x (x' - x)‖ ≤ ε * ‖x' - x‖ :=
+    have hH' : ∀ᵐ x ∂ρ, x ∈ D → ∃ y,
+        (fun p : E × E ↦ p.2 - y - H x (p.1 - x)) =o[TauCeti.subdifferentialNhds (innerₗ E) u x]
+          fun p ↦ p.1 - x :=
       hH.mono fun _ hx hxD ↦ ⟨_, (hx (interior_subset hxD)).2⟩
     have hμt_ac := TauCeti.map_smul_add_smul_gradient_absolutelyContinuous ρ hconv hbot hμf_ac
       hμf_D ht.1.le ht.2

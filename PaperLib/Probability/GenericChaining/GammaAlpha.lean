@@ -31,6 +31,11 @@ $\gamma_\alpha(T, d)$ ($\alpha > 0$) on pseudo-$K$-quasimetric spaces.
   `ennrealGammaAlpha_le_of_near_localPolyCover`,
   `ennrealGammaAlpha_le_of_cthickening_localPolyCover`,
   `ennrealGammaAlpha_univ_fin2_discrete`, `gammaAlpha_univ_fin2_discrete`.
+
+## References
+
+* Shih-Yu Chang, *Geometric Approach For Majorizing Measures*, arXiv:2208.03398 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -567,12 +572,12 @@ end PseudoMetric
 
 /-! #### Multi-shell ultrametric counterexample to reverse Dudley -/
 
-private abbrev ShellSpace (M : ℕ) := Σ j : Fin M, Fin (2 ^ 2 ^ (j.1 + 1))
+private abbrev ShellSpace (M : ℕ) := Σ j : Fin M, Fin (2 ^ 2 ^ (j.val + 1))
 
 @[instance_reducible]
 private noncomputable def shellMetricSpace (α : ℝ) (M : ℕ) : MetricSpace (ShellSpace M) :=
   let _ : TopologicalSpace (ShellSpace M) := ⊥
-  let w : Fin M → ℝ := fun a ↦ (2 : ℝ) ^ (-(a.1 : ℝ) / α)
+  let w : Fin M → ℝ := fun a ↦ (2 : ℝ) ^ (-(a.val : ℝ) / α)
   let d : ShellSpace M → ShellSpace M → ℝ := fun x y ↦ if x = y then 0 else max (w x.1) (w y.1)
   MetricSpace.ofDistTopology d (fun _ ↦ by simp [d])
     (fun x y ↦ by by_cases h : x = y <;> simp [d, h, Ne.symm, max_comm])
@@ -594,7 +599,7 @@ private noncomputable def shellMetricSpace (α : ℝ) (M : ℕ) : MetricSpace (S
       fun _ ↦ trivial⟩)
     (fun x y h ↦ by
       by_contra hne; simp only [d, hne, ↓reduceIte] at h
-      linarith [lt_of_lt_of_le (Real.rpow_pos_of_pos zero_lt_two (-(x.1.1 : ℝ) / α))
+      linarith [lt_of_lt_of_le (Real.rpow_pos_of_pos zero_lt_two (-(x.1.val : ℝ) / α))
         (le_max_left _ (w y.1))])
 
 private lemma sum_two_pow_two_pow_le (m : ℕ) :
@@ -628,12 +633,12 @@ private lemma shellSpace_gammaAlpha_le {α : ℝ} (hα : 0 < α) {k₀ : ℕ} (h
   let shell : Fin M → Set (ShellSpace M) := fun j ↦ {x | x.1 = j}
   let A : ℕ → Finset (Set (ShellSpace M)) := fun h ↦
     if h ≤ k₀ then {Set.univ} else
-      (Finset.univ.filter fun j : Fin M ↦ j.1 + 2 < h).biUnion
-        (fun j ↦ (Finset.univ : Finset (Fin (2 ^ 2 ^ (j.1 + 1)))).image fun i ↦ {⟨j, i⟩}) ∪
-      (Finset.univ.filter fun j : Fin M ↦ h ≤ j.1 + 2).image shell
+      (Finset.univ.filter fun j : Fin M ↦ j.val + 2 < h).biUnion
+        (fun j ↦ (Finset.univ : Finset (Fin (2 ^ 2 ^ (j.val + 1)))).image fun i ↦ {⟨j, i⟩}) ∪
+      (Finset.univ.filter fun j : Fin M ↦ h ≤ j.val + 2).image shell
   have hmemA : ∀ {h} (_ : ¬ h ≤ k₀) {V}, V ∈ A h ↔
-      (∃ x : ShellSpace M, x.1.1 + 2 < h ∧ V = {x}) ∨
-      ∃ j : Fin M, h ≤ j.1 + 2 ∧ V = shell j := fun {h} hn V ↦ by
+      (∃ x : ShellSpace M, x.1.val + 2 < h ∧ V = {x}) ∨
+      ∃ j : Fin M, h ≤ j.val + 2 ∧ V = shell j := fun {h} hn V ↦ by
     simp only [A, hn, ↓reduceIte, Finset.mem_union, Finset.mem_biUnion, Finset.mem_image,
       Finset.mem_filter, Finset.mem_univ, true_and]
     exact or_congr ⟨fun ⟨j, hj, i, hi⟩ ↦ ⟨⟨j, i⟩, hj, hi.symm⟩,
@@ -642,23 +647,24 @@ private lemma shellSpace_gammaAlpha_le {α : ℝ} (hα : 0 < α) {k₀ : ℕ} (h
   have hA : IsAdmissiblePartitionSeq (Set.univ : Set (ShellSpace M)) A := by
     refine ⟨fun h ↦ ?_, fun _ _ _ ↦ subset_univ _, fun h ↦ ?_, fun h ↦ ?_, fun h S hS ↦ ?_⟩
     · dsimp only [A]; split_ifs with h1; · simpa using one_le_admissibleCard h
-      have hc1 : ((Finset.univ.filter fun j : Fin M ↦ j.1 + 2 < h).biUnion fun j ↦
-          (Finset.univ : Finset (Fin (2 ^ 2 ^ (j.1 + 1)))).image fun i ↦
+      have hc1 : ((Finset.univ.filter fun j : Fin M ↦ j.val + 2 < h).biUnion fun j ↦
+          (Finset.univ : Finset (Fin (2 ^ 2 ^ (j.val + 1)))).image fun i ↦
             ({⟨j, i⟩} : Set (ShellSpace M))).card ≤ 2 ^ (2 ^ (h - 1)) := by
-        have hstep : ((Finset.univ.filter fun j : Fin M ↦ j.1 + 2 < h).biUnion fun j ↦
-            (Finset.univ : Finset (Fin (2 ^ 2 ^ (j.1 + 1)))).image fun i ↦
+        have hstep : ((Finset.univ.filter fun j : Fin M ↦ j.val + 2 < h).biUnion fun j ↦
+            (Finset.univ : Finset (Fin (2 ^ 2 ^ (j.val + 1)))).image fun i ↦
               ({⟨j, i⟩} : Set (ShellSpace M))).card ≤
-            ∑ j ∈ Finset.univ.filter (fun j : Fin M ↦ j.1 + 2 < h), 2 ^ (2 ^ (j.1 + 1)) :=
+            ∑ j ∈ Finset.univ.filter (fun j : Fin M ↦ j.val + 2 < h), 2 ^ (2 ^ (j.val + 1)) :=
           Finset.card_biUnion_le.trans <| Finset.sum_le_sum fun j _ ↦
             Finset.card_image_le.trans_eq (by rw [Finset.card_univ, Fintype.card_fin])
-        have hsub : (Finset.univ.filter fun j : Fin M ↦ j.1 + 2 < h).map Fin.valEmbedding ⊆
+        have hsub : (Finset.univ.filter fun j : Fin M ↦ j.val + 2 < h).map Fin.valEmbedding ⊆
             Finset.range (h - 2) := fun a ha ↦ by
           obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp ha
-          exact Finset.mem_range.mpr (by have := (Finset.mem_filter.mp hj).2; change j.1 < _; omega)
+          exact Finset.mem_range.mpr (by have :=
+              (Finset.mem_filter.mp hj).2; change j.val < _; omega)
         have hle := (Finset.sum_le_sum_of_subset (f := fun j ↦ 2 ^ (2 ^ (j + 1))) hsub).trans
           ((Nat.le_succ _).trans (sum_two_pow_two_pow_le (h - 2)))
         refine hstep.trans ?_; simpa [show h - 2 + 1 = h - 1 by omega] using hle
-      have hc2 : ((Finset.univ.filter fun j : Fin M ↦ h ≤ j.1 + 2).image shell).card ≤
+      have hc2 : ((Finset.univ.filter fun j : Fin M ↦ h ≤ j.val + 2).image shell).card ≤
           2 ^ (2 ^ (h - 1)) := (Finset.card_image_le.trans (Finset.card_filter_le _ _)).trans <| by
         simpa [M] using Nat.pow_le_pow_right (by norm_num)
           (Nat.pow_le_pow_right (by norm_num) (by omega : k₀ ≤ h - 1))
@@ -671,7 +677,7 @@ private lemma shellSpace_gammaAlpha_le {α : ℝ} (hα : 0 < α) {k₀ : ℕ} (h
       exact ((Finset.card_union_le _ _).trans (Nat.add_le_add hc1 hc2)).trans hsq
     · ext x; simp only [mem_iUnion, mem_univ, iff_true, exists_prop]
       by_cases h1 : h ≤ k₀; · exact ⟨Set.univ, by simp [A, h1], mem_univ x⟩
-      by_cases hx : x.1.1 + 2 < h
+      by_cases hx : x.1.val + 2 < h
       · exact ⟨{x}, (hmemA h1).mpr (Or.inl ⟨x, hx, rfl⟩), rfl⟩
       · exact ⟨shell x.1, (hmemA h1).mpr (Or.inr ⟨x.1, Nat.le_of_not_lt hx, rfl⟩), rfl⟩
     · by_cases h1 : h ≤ k₀; · simp [A, h1]
@@ -686,13 +692,13 @@ private lemma shellSpace_gammaAlpha_le {α : ℝ} (hα : 0 < α) {k₀ : ℕ} (h
       · exact Set.disjoint_left.mpr fun y hy1 hy2 ↦ hne (by rw [← hy1, hy2])
     · by_cases h1 : h ≤ k₀; · exact ⟨Set.univ, by simp [A, h1], subset_univ _⟩
       rcases (hmemA (show ¬ h + 1 ≤ k₀ by omega)).mp hS with ⟨x, _, rfl⟩ | ⟨j, hj, rfl⟩
-      · by_cases hx : x.1.1 + 2 < h
+      · by_cases hx : x.1.val + 2 < h
         · exact ⟨{x}, (hmemA h1).mpr (Or.inl ⟨x, hx, rfl⟩), subset_rfl⟩
         · exact ⟨shell x.1, (hmemA h1).mpr (Or.inr ⟨x.1, Nat.le_of_not_lt hx, rfl⟩),
             singleton_subset_iff.mpr rfl⟩
       · exact ⟨shell j, (hmemA h1).mpr (Or.inr ⟨j, by omega, rfl⟩), subset_rfl⟩
   have hsd : ∀ j : Fin M, quasiEDiam (dist : ShellSpace M → _ → ℝ) (shell j) ≤
-      ENNReal.ofReal ((q ^ j.1)⁻¹) := fun j ↦ quasiEDiam_le_iff.mpr fun u hu v hv ↦ by
+      ENNReal.ofReal ((q ^ j.val)⁻¹) := fun j ↦ quasiEDiam_le_iff.mpr fun u hu v hv ↦ by
     change ENNReal.ofReal (if u = v then 0 else _) ≤ _; split_ifs; · simp
     change u.1 = j at hu; change v.1 = j at hv
     dsimp only; rw [hu, hv, two_rpow_neg_div_eq_inv_pow, max_self]
@@ -703,19 +709,19 @@ private lemma shellSpace_gammaAlpha_le {α : ℝ} (hα : 0 < α) {k₀ : ℕ} (h
         (by rw [two_rpow_neg_div_eq_inv_pow]; exact inv_le_one_of_one_le₀ (one_le_pow₀ hq.le))
         (by rw [two_rpow_neg_div_eq_inv_pow]; exact inv_le_one_of_one_le₀ (one_le_pow₀ hq.le)))
   refine ennrealGammaAlpha_le_of_forall hA fun x _ ↦ ?_
-  let H : ℕ := max (k₀ + 1) (x.1.1 + 3)
+  let H : ℕ := max (k₀ + 1) (x.1.val + 3)
   rw [ennrealCellCostAlpha_def, tsum_eq_sum (s := Finset.range H)]
   · have htl : ∀ h ∈ Finset.range H, powW α h * quasiEDiam dist (cellOf A h x) ≤
         ENNReal.ofReal ((if h ≤ k₀ then q ^ h else 0) +
-          (if x.1.1 + 2 ≥ h then q ^ h * (q ^ x.1.1)⁻¹ else 0)) := fun h _ ↦ by
+          (if x.1.val + 2 ≥ h then q ^ h * (q ^ x.1.val)⁻¹ else 0)) := fun h _ ↦ by
       rw [powW, two_rpow_div_eq_pow]; by_cases h1 : h ≤ k₀
       · simp only [h1, ↓reduceIte]; rw [hA.cellOf_eq_of_mem (by simp [A, h1]) (mem_univ x)]
         exact ((mul_le_mul_right hud _).trans_eq (mul_one _)).trans (ENNReal.ofReal_le_ofReal
           (le_add_of_nonneg_right (by split_ifs <;> positivity)))
-      · simp only [h1, ↓reduceIte, zero_add]; by_cases hx : x.1.1 + 2 < h
+      · simp only [h1, ↓reduceIte, zero_add]; by_cases hx : x.1.val + 2 < h
         · rw [hA.cellOf_eq_of_mem ((hmemA h1).mpr (Or.inl ⟨x, hx, rfl⟩)) rfl,
             quasiEDiam_singleton (dist_self x).le, mul_zero]; exact bot_le
-        · simp only [show x.1.1 + 2 ≥ h by omega, ↓reduceIte]
+        · simp only [show x.1.val + 2 ≥ h by omega, ↓reduceIte]
           rw [hA.cellOf_eq_of_mem ((hmemA h1).mpr (Or.inr ⟨x.1, Nat.le_of_not_lt hx, rfl⟩)) rfl,
             ENNReal.ofReal_mul (pow_nonneg hqpos.le h)]
           exact mul_le_mul_right (hsd x.1) _
@@ -727,13 +733,13 @@ private lemma shellSpace_gammaAlpha_le {α : ℝ} (hα : 0 < α) {k₀ : ℕ} (h
       (Finset.sum_le_sum_of_subset_of_nonneg (fun h hh ↦ Finset.mem_range.mpr
         (by have := (Finset.mem_filter.mp hh).2; omega)) fun _ _ _ ↦ by positivity).trans
         (geom_partial_sum_le hq k₀)
-    have h2 : (∑ h ∈ Finset.range H with x.1.1 + 2 ≥ h, q ^ h * (q ^ x.1.1)⁻¹) ≤
+    have h2 : (∑ h ∈ Finset.range H with x.1.val + 2 ≥ h, q ^ h * (q ^ x.1.val)⁻¹) ≤
         (q / (q - 1)) * q ^ 2 :=
       ((Finset.sum_le_sum_of_subset_of_nonneg (fun h hh ↦ Finset.mem_range.mpr
         (by have := (Finset.mem_filter.mp hh).2; omega)) fun _ _ _ ↦ by positivity).trans_eq
         (Finset.sum_mul _ _ _).symm).trans <|
-        (mul_le_mul_of_nonneg_right (geom_partial_sum_le hq (x.1.1 + 2)) (by positivity)).trans_eq
-          (by rw [pow_add]; field_simp [(pow_pos hqpos x.1.1).ne'])
+        (mul_le_mul_of_nonneg_right (geom_partial_sum_le hq (x.1.val + 2)) (by positivity)).trans_eq
+          (by rw [pow_add]; field_simp [(pow_pos hqpos x.1.val).ne'])
     linarith
   · exact fun h hh ↦ by
       have hge : H ≤ h := not_lt.mp (Finset.mem_range.not.mp hh)
@@ -750,50 +756,51 @@ private lemma shellSpace_lintegral_ge {α : ℝ} (hα : 0 < α) (M : ℕ) :
   set q : ℝ := (2 : ℝ) ^ (1 / α)
   have hq : 1 < q := Real.one_lt_rpow one_lt_two (one_div_pos.mpr hα)
   have hqpos : 0 < q := zero_lt_one.trans hq
-  let I : Fin M → Set ℝ := fun j ↦ Set.Ioo ((q ^ (j.1 + 1))⁻¹) ((q ^ j.1)⁻¹)
+  let I : Fin M → Set ℝ := fun j ↦ Set.Ioo ((q ^ (j.val + 1))⁻¹) ((q ^ j.val)⁻¹)
   have hdisj : ((Finset.univ : Finset (Fin M)) : Set (Fin M)).PairwiseDisjoint I :=
     fun i _ j _ hij ↦ by
-      have hlt : ∀ {a b : Fin M}, a.1 < b.1 → Disjoint (I a) (I b) := fun {a b} hab ↦
+      have hlt : ∀ {a b : Fin M}, a.val < b.val → Disjoint (I a) (I b) := fun {a b} hab ↦
         Set.disjoint_left.mpr fun x hxa hxb ↦ by
-          have h1 : (q ^ (a.1 + 1))⁻¹ < x := hxa.1; have h2 : x < (q ^ b.1)⁻¹ := hxb.2
-          have h3 : (q ^ b.1)⁻¹ ≤ (q ^ (a.1 + 1))⁻¹ :=
+          have h1 : (q ^ (a.val + 1))⁻¹ < x := hxa.1; have h2 : x < (q ^ b.val)⁻¹ := hxb.2
+          have h3 : (q ^ b.val)⁻¹ ≤ (q ^ (a.val + 1))⁻¹ :=
             inv_anti₀ (pow_pos hqpos _) (pow_le_pow_right₀ hq.le (Nat.succ_le_of_lt hab))
           linarith
       exact (lt_or_gt_of_ne (Fin.val_ne_of_ne hij)).elim hlt fun h ↦ (hlt h).symm
   have hI_lb : ∀ j : Fin M, ENNReal.ofReal ((1 - q⁻¹) * (2 * Real.log 2) ^ (1 / α)) ≤
       ∫⁻ ε in I j, metricEntropyIntegrand (Set.univ : Set (ShellSpace M)) α ε := fun j ↦ by
     have hprod : ENNReal.ofReal ((1 - q⁻¹) * (2 * Real.log 2) ^ (1 / α)) =
-        ENNReal.ofReal (q ^ j.1 * (2 * Real.log 2) ^ (1 / α)) * volume (I j) := by
+        ENNReal.ofReal (q ^ j.val * (2 * Real.log 2) ^ (1 / α)) * volume (I j) := by
       have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
       rw [Real.volume_Ioo, ← ENNReal.ofReal_mul (by positivity)]
-      congr 1; rw [pow_succ]; field_simp [(pow_pos hqpos j.1).ne', hqpos.ne']
+      congr 1; rw [pow_succ]; field_simp [(pow_pos hqpos j.val).ne', hqpos.ne']
     rw [hprod, ← setLIntegral_const]
     refine setLIntegral_mono' measurableSet_Ioo fun ε hε ↦ ?_
     have hεpos : 0 < ε := lt_trans (inv_pos.mpr (pow_pos hqpos _)) hε.1
-    have hcov : ((2 ^ (2 ^ (j.1 + 1)) : ℕ) : ℕ∞) ≤
+    have hcov : ((2 ^ (2 ^ (j.val + 1)) : ℕ) : ℕ∞) ≤
         Metric.coveringNumber (Real.toNNReal ε) (Set.univ : Set (ShellSpace M)) := by
       rw [Metric.coveringNumber]; refine le_iInf fun C ↦ le_iInf fun _ ↦ le_iInf fun hC ↦ ?_
-      have hsub : Set.range (fun i : Fin (2 ^ 2 ^ (j.1 + 1)) ↦ (⟨j, i⟩ : ShellSpace M)) ⊆ C := by
+      have hsub : Set.range (fun i : Fin (2 ^ 2 ^ (j.val + 1)) ↦ (⟨j, i⟩ : ShellSpace M)) ⊆ C := by
         rintro _ ⟨i, rfl⟩; obtain ⟨y, hyC, hxy⟩ := hC (mem_univ ⟨j, i⟩)
         by_cases heq : (⟨j, i⟩ : ShellSpace M) = y
         · exact show (⟨j, i⟩ : ShellSpace M) ∈ C by rwa [heq]
         exfalso
         have hdle : dist (⟨j, i⟩ : ShellSpace M) y ≤ ε := (ENNReal.ofReal_le_ofReal_iff hεpos.le).mp
           (by simpa [ENNReal.ofReal, edist_dist] using hxy)
-        have hge : (q ^ j.1)⁻¹ ≤ dist (⟨j, i⟩ : ShellSpace M) y := by
-          change (q ^ j.1)⁻¹ ≤ if _ = y then 0 else max ((2 : ℝ) ^ (-(j.1 : ℝ) / α)) _
+        have hge : (q ^ j.val)⁻¹ ≤ dist (⟨j, i⟩ : ShellSpace M) y := by
+          change (q ^ j.val)⁻¹ ≤ if _ = y then 0 else max ((2 : ℝ) ^ (-(j.val : ℝ) / α)) _
           simp only [heq, ↓reduceIte, two_rpow_neg_div_eq_inv_pow]; exact le_max_left _ _
         linarith [hε.2]
-      have hinj : Function.Injective (fun i : Fin (2 ^ 2 ^ (j.1 + 1)) ↦ (⟨j, i⟩ : ShellSpace M)) :=
+      have hinj : Function.Injective (fun i : Fin (2 ^ 2 ^ (j.val +
+          1)) ↦ (⟨j, i⟩ : ShellSpace M)) :=
         fun _ _ h ↦ eq_of_heq (Sigma.mk.inj_iff.mp h).2
       simpa [hinj.encard_range] using Set.encard_le_encard hsub
     have hlb := metricEntropyIntegrand_lower_of_two_pow_le hα hεpos hcov
-    rwa [show (((2 ^ (j.1 + 1) : ℕ) : ℝ) * Real.log 2) ^ (1 / α) =
-        q ^ j.1 * (2 * Real.log 2) ^ (1 / α) by
+    rwa [show (((2 ^ (j.val + 1) : ℕ) : ℝ) * Real.log 2) ^ (1 / α) =
+        q ^ j.val * (2 * Real.log 2) ^ (1 / α) by
       have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
       rw [Nat.cast_pow, Nat.cast_ofNat, pow_succ, mul_assoc,
         Real.mul_rpow (pow_nonneg zero_le_two _) (by positivity),
-        ← two_rpow_div_eq_pow, ← Real.rpow_natCast (2 : ℝ) j.1, ← Real.rpow_mul zero_le_two,
+        ← two_rpow_div_eq_pow, ← Real.rpow_natCast (2 : ℝ) j.val, ← Real.rpow_mul zero_le_two,
         mul_one_div]] at hlb
   exact (show ENNReal.ofReal ((M : ℝ) * ((1 - q⁻¹) * (2 * Real.log 2) ^ (1 / α))) =
       ∑ _j : Fin M, ENNReal.ofReal ((1 - q⁻¹) * (2 * Real.log 2) ^ (1 / α)) by

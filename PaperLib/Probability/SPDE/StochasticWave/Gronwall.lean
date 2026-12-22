@@ -4,10 +4,7 @@ public import PaperLib.Analysis.PDE.WaveKirchhoff.Kernel
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
-import TauCeti.Analysis.ODE.Gronwall
-import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Integral, Supremum, and Light-Cone Grönwall Inequalities
@@ -16,17 +13,15 @@ This module provides reusable integral, supremum, $p$-th-power, and light-cone G
 inequalities tailored to stochastic partial differential equations and hyperbolic evolution
 problems on bounded time horizons $[0, T]$.
 
-Building on `TauCeti.le_mul_exp_of_le_add_mul_integral` (the continuous-data case) and
-`TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun` (the measurable
-bounded case via the exponential integrating factor $t \mapsto H(t) e^{-B t}$), we derive:
+Building on `TauCeti.le_mul_exp_of_le_add_mul_integral` (from
+`TauCeti.Analysis.ODE.Gronwall.Integrable`), we derive:
 
 1. **Continuous and bounded-measurable integral Grönwall inequalities**:
    - `PaperLib.ProbabilityTheory.le_mul_exp_of_continuousOn_integral_gronwall`: sharp exponential
      bound $f(t) \le A e^{B t}$ for continuous $f$ on $[0, T]$ satisfying
      $f(t) \le A + B \int_0^t f(s)\,ds$ with $B \ge 0$.
    - `PaperLib.ProbabilityTheory.le_mul_exp_of_integrable_integral_gronwall`: bounded-measurable /
-     interval-integrable version assuming only `IntervalIntegrable f volume 0 T`, using absolute
-     continuity of the primitive $H(t) = A + B \int_0^t f(s)\,ds$.
+     interval-integrable version assuming only `IntervalIntegrable f volume 0 T`.
    - `PaperLib.ProbabilityTheory.le_mul_exp_of_forcing_le_integral_gronwall`,
      `PaperLib.ProbabilityTheory.le_mul_exp_of_monotoneOn_forcing_integral_gronwall`, and
      `PaperLib.ProbabilityTheory.sSup_le_exp_mul_sSup_of_integral_gronwall`: non-constant forcing
@@ -109,78 +104,21 @@ theorem le_mul_exp_of_continuousOn_integral_gronwall {f : ℝ → ℝ} {T A B : 
     (hgron : ∀ t ∈ Icc 0 T, f t ≤ A + B * ∫ s in (0 : ℝ)..t, f s) :
     ∀ t ∈ Icc 0 T, f t ≤ A * Real.exp (B * t) := by
   intro t ht
-  simpa only [sub_zero] using
-    TauCeti.le_mul_exp_of_le_add_mul_integral hf hB hgron t ht
+  simpa only [sub_zero] using TauCeti.le_mul_exp_of_le_add_mul_integral
+    hf.integrableOn_Icc hB (ae_restrict_of_forall_mem measurableSet_Icc hgron) ht (hgron t ht)
 
 /-- **Interval-integrable integral Grönwall inequality on `[0, T]`**: if `f` is interval integrable
 on `[0, T]` with `0 ≤ T`, `0 ≤ B`, and `f t ≤ A + B * ∫ s in 0..t, f s` for every `t ∈ [0, T]`,
-then `f t ≤ A * Real.exp (B * t)` for every `t ∈ [0, T]`.
-
-This removes continuity of `f` by applying the fundamental theorem of calculus for absolutely
-continuous functions (`TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun`) to
-the damped primitive `G t = (A + B * ∫ s in 0..t, f s) * exp (-B * t)`. -/
+then `f t ≤ A * Real.exp (B * t)` for every `t ∈ [0, T]`. -/
 theorem le_mul_exp_of_integrable_integral_gronwall {f : ℝ → ℝ} {T A B : ℝ}
     (hf : IntervalIntegrable f volume 0 T) (hB : 0 ≤ B)
     (hgron : ∀ t ∈ Icc 0 T, f t ≤ A + B * ∫ s in (0 : ℝ)..t, f s) :
     ∀ t ∈ Icc 0 T, f t ≤ A * Real.exp (B * t) := by
   intro t ht
-  have hT : 0 ≤ T := ht.1.trans ht.2
-  have hsub : uIcc 0 t ⊆ uIcc 0 T := by
-    rw [uIcc_of_le ht.1, uIcc_of_le hT]
-    exact Icc_subset_Icc_right ht.2
-  have hf_t : IntervalIntegrable f volume 0 t := hf.mono_set hsub
-  let H : ℝ → ℝ := fun r ↦ A + B * ∫ s in (0 : ℝ)..r, f s
-  let G : ℝ → ℝ := fun r ↦ H r * Real.exp (-(B * r))
-  let V : ℝ → ℝ := fun r ↦ B * (f r - H r) * Real.exp (-(B * r))
-  have hBf_t : IntervalIntegrable (fun s ↦ B * f s) volume 0 t := hf_t.const_mul B
-  have hH_ac : AbsolutelyContinuousOnInterval H 0 t := by
-    have hprim : AbsolutelyContinuousOnInterval (fun r ↦ ∫ s in (0 : ℝ)..r, B * f s) 0 t :=
-      hBf_t.absolutelyContinuousOnInterval_intervalIntegral' left_mem_uIcc
-    have hconst : AbsolutelyContinuousOnInterval (fun _ : ℝ ↦ A) 0 t :=
-      (contDiff_const (c := A)).contDiffOn.absolutelyContinuousOnInterval
-    have heq : H = fun r ↦ A + ∫ s in (0 : ℝ)..r, B * f s := by
-      ext r
-      simp only [H, intervalIntegral.integral_const_mul]
-    rw [heq]
-    exact hconst.add hprim
-  have hE_ac : AbsolutelyContinuousOnInterval (fun r ↦ Real.exp (-(B * r))) 0 t := by
-    have hcd : ContDiff ℝ 1 (fun r : ℝ ↦ Real.exp (-(B * r))) := by fun_prop
-    exact hcd.contDiffOn.absolutelyContinuousOnInterval
-  have hG_ac : AbsolutelyContinuousOnInterval G 0 t := by
-    have hmul_cd : ContDiff ℝ 1 (fun p : ℝ × ℝ ↦ p.1 * p.2) := contDiff_mul
-    exact (AbsolutelyContinuousOnInterval.prodMk hH_ac hE_ac).comp_of_contDiffAt
-      (fun _ _ ↦ hmul_cd.contDiffAt)
-  have hder : ∀ᵐ r, r ∈ uIoc 0 t → HasDerivAt G (V r) r := by
-    filter_upwards [hf_t.ae_hasDerivAt_integral] with r hr hmem
-    have hmem' : r ∈ uIcc 0 t := uIoc_subset_uIcc hmem
-    have hdI : HasDerivAt (fun x ↦ ∫ s in (0 : ℝ)..x, f s) (f r) r :=
-      hr hmem' 0 left_mem_uIcc
-    have hdH : HasDerivAt H (B * f r) r := (hdI.const_mul B).const_add A
-    have hdE : HasDerivAt (fun x ↦ Real.exp (-(B * x))) (Real.exp (-(B * r)) * (-B)) r := by
-      have hlin : HasDerivAt (fun x : ℝ ↦ -(B * x)) (-B) r := by
-        simpa [neg_mul] using (hasDerivAt_id r).const_mul (-B)
-      exact hlin.exp
-    convert hdH.mul hdE using 1
-    dsimp only [V]
-    ring
-  have hftc : ∫ r in (0 : ℝ)..t, V r = G t - G 0 := hG_ac.integral_eq_sub_of_ae_hasDerivAt hder
-  have hG0 : G 0 = A := by simp [G, H]
-  have hV_nonpos : ∀ r ∈ Ioc 0 t, V r ≤ 0 := fun r hr ↦ by
-    have hr_mem : r ∈ Icc 0 T := ⟨hr.1.le, hr.2.trans ht.2⟩
-    have hdiff : f r - H r ≤ 0 := sub_nonpos.mpr (hgron r hr_mem)
-    exact mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hB hdiff)
-      (Real.exp_pos _).le
-  have hint_nonpos : ∫ r in (0 : ℝ)..t, V r ≤ 0 := by
-    rw [intervalIntegral.integral_of_le ht.1]
-    exact integral_nonpos_of_ae ((ae_restrict_iff' measurableSet_Ioc).mpr
-      (Eventually.of_forall hV_nonpos))
-  have hGt_le : G t ≤ A := by linarith [hftc, hG0, hint_nonpos]
-  have hHt_le : H t ≤ A * Real.exp (B * t) := by
-    have h1 := mul_le_mul_of_nonneg_right hGt_le (Real.exp_pos (B * t)).le
-    have h2 : G t * Real.exp (B * t) = H t := by
-      simp only [G, mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
-    linarith
-  exact (hgron t ht).trans hHt_le
+  have hIcc : IntegrableOn f (Icc 0 T) volume :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le (ht.1.trans ht.2)).mp hf
+  simpa only [sub_zero] using TauCeti.le_mul_exp_of_le_add_mul_integral
+    hIcc hB (ae_restrict_of_forall_mem measurableSet_Icc hgron) ht (hgron t ht)
 
 /-- **Non-constant bounded forcing integral Grönwall inequality**: if `f` is interval integrable
 on `[0, T]`, `0 ≤ B`, `g s ≤ M` on `[0, T]`, and `f t ≤ g t + B * ∫ s in 0..t, f s` for all

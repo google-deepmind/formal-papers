@@ -28,17 +28,23 @@ Banach spaces:
    joint parametric holomorphy (`Asymptotics.differentiableOn_laplaceTransformDir_prod`),
    parametric differentiation (`Asymptotics.hasDerivAt_laplaceTransformDir_param`), and
    integration by parts (`Asymptotics.laplaceTransformDir_deriv`).
-3. **Uniform complex Gevrey-$1$ asymptotic expansions**: `Asymptotics.HasUniformGevrey1On`, its
-   monotonicity, linear closure, shift-by-$z$, continuous linear operator pushforward, rotation
-   invariance, and coefficient uniqueness on sets accumulating at $0$.
+3. **Uniform complex Gevrey-$1$ asymptotic expansions**: `Asymptotics.HasUniformGevrey1On` and
+   `Asymptotics.HasUniformGevrey1BoundOn`, with monotonicity, linear closure, shift-by-$z$,
+   continuous linear operator pushforward, rotation invariance, coefficient uniqueness on sets
+   accumulating at $0$, and sharp factorial coefficient bounds on `Asymptotics.borelDisc`.
 
 ## Main declarations
 
 - `Asymptotics.borelDisc`, `Asymptotics.borelDisc_def`, `Asymptotics.mem_borelDisc_iff`,
   `Asymptotics.isOpen_borelDisc`, `Asymptotics.isPreconnected_borelDisc`,
-  `Asymptotics.norm_lt_of_mem_borelDisc`.
+  `Asymptotics.borelDisc_zero_eq_ball`, `Asymptotics.borelDisc_eq_ball`,
+  `Asymptotics.re_mul_exp_neg_pos_of_mem_borelDisc`, `Asymptotics.re_pos_of_mem_borelDisc_zero`,
+  `Asymptotics.ofReal_mem_borelDisc_zero`, `Asymptotics.norm_lt_of_mem_borelDisc`.
 - `Asymptotics.rayTube`, `Asymptotics.rayTube_def`, `Asymptotics.mem_rayTube_iff`,
-  `Asymptotics.isOpen_rayTube`, `Asymptotics.convex_rayTube`,
+  `Asymptotics.rayTube_eq_iUnion_ball`, `Asymptotics.isOpen_rayTube`, `Asymptotics.convex_rayTube`,
+  `Asymptotics.ball_ray_subset_rayTube`, `Asymptotics.closedBall_subset_rayTube_of_mem`,
+  `Asymptotics.halfStrip_subset_rayTube_zero`, `Asymptotics.borelStrip_subset_rayTube_zero`,
+  `Asymptotics.mem_rayTube_zero_iff_norm_sub_proj_lt`,
   `Asymptotics.norm_sub_proj_lt_of_mem_rayTube_zero`.
 - `Asymptotics.laplaceTransformDir`, `Asymptotics.laplaceTransformDir_def`,
   `Asymptotics.laplaceTransformDir_apply`, `Asymptotics.integrableOn_laplaceTransformDir`,
@@ -46,7 +52,25 @@ Banach spaces:
   `Asymptotics.differentiableOn_laplaceTransformDir_prod`,
   `Asymptotics.hasDerivAt_laplaceTransformDir_param`, `Asymptotics.laplaceTransformDir_deriv`.
 - `Asymptotics.HasUniformGevrey1On`, `Asymptotics.hasUniformGevrey1On_def`,
-  `Asymptotics.hasUniformGevrey1On_iff`, `Asymptotics.HasUniformGevrey1On.unique_coeff`.
+  `Asymptotics.hasUniformGevrey1On_iff`, `Asymptotics.HasUniformGevrey1On.unique_coeff`,
+  `Asymptotics.HasUniformGevrey1On.of_ge_order`, `Asymptotics.HasUniformGevrey1BoundOn`,
+  `Asymptotics.hasUniformGevrey1BoundOn_def`, `Asymptotics.hasUniformGevrey1BoundOn_iff`,
+  `Asymptotics.hasUniformGevrey1On_iff_exists_bound`,
+  `Asymptotics.HasUniformGevrey1BoundOn.hasUniformGevrey1On`,
+  `Asymptotics.HasUniformGevrey1BoundOn.norm_coeff_le_of_borelDisc`.
+
+## References
+
+* É. Borel, *Mémoire sur les séries divergentes*, Ann. Sci. Éc. Norm. Supér. (3) **16** (1899),
+  DOI `10.24033/asens.463`.
+* G. N. Watson, *A theory of asymptotic series*, Philos. Trans. R. Soc. Lond. Ser. A **211**
+  (1912), DOI `10.1098/rsta.1912.0007`.
+* A. D. Sokal, *An improvement of Watson's theorem on Borel summability*, J. Math. Phys. **21**
+  (1980), DOI `10.1063/1.524408`.
+* W. Balser, *From Divergent Power Series to Analytic Functions*, Springer, 1994,
+  DOI `10.1007/bfb0073564`.
+* O. Costin, *Asymptotics and Borel Summability*, Chapman & Hall/CRC, 2008,
+  DOI `10.1201/9781420070323`.
 -/
 
 public section
@@ -146,6 +170,57 @@ lemma norm_lt_of_mem_borelDisc {θ R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ b
   have hinv_lt : R⁻¹ < ‖z‖⁻¹ := by simpa [one_div] using hz.2.trans_le hre_le
   exact inv_lt_inv₀ hR hz0 |>.mp hinv_lt
 
+/-- At angle $\theta = 0$ and diameter $R > 0$, `borelDisc 0 R` equals the open Euclidean disc
+$B(R / 2, R / 2)$. -/
+theorem borelDisc_zero_eq_ball {R : ℝ} (hR : 0 < R) :
+    borelDisc 0 R = Metric.ball ((R / 2 : ℝ) : ℂ) (R / 2) := by
+  ext z; rw [borelDisc_zero_eq_laplaceHalfPlane, mem_laplaceHalfPlane_iff, Metric.mem_ball,
+    Complex.dist_eq, one_div]
+  have hsq : ‖z - ((R / 2 : ℝ) : ℂ)‖ < R / 2 ↔ ‖z - ((R / 2 : ℝ) : ℂ)‖ ^ 2 < (R / 2) ^ 2 :=
+    ⟨fun h ↦ pow_lt_pow_left₀ h (norm_nonneg _) two_ne_zero,
+      fun h ↦ by nlinarith [norm_nonneg (z - ((R / 2 : ℝ) : ℂ)), half_pos hR]⟩
+  rw [hsq, Complex.sq_norm, show Complex.normSq (z - ((R / 2 : ℝ) : ℂ)) =
+      Complex.normSq z - R * z.re + (R / 2) ^ 2 by simp [Complex.normSq_apply]; ring]
+  exact ⟨fun ⟨hz0, hre⟩ ↦ by
+      rw [Complex.inv_re, lt_div_iff₀ (Complex.normSq_pos.mpr hz0), inv_mul_lt_iff₀' hR] at hre
+      linarith,
+    fun hlt ↦ let hz0 : z ≠ 0 := fun h0 ↦ by subst h0; simp at hlt
+      ⟨hz0, by rw [Complex.inv_re, lt_div_iff₀ (Complex.normSq_pos.mpr hz0),
+        inv_mul_lt_iff₀' hR]; linarith⟩⟩
+
+/-- For $R > 0$, `borelDisc θ R` coincides with $B(\frac{R}{2} e^{i\theta}, \frac{R}{2})$. -/
+theorem borelDisc_eq_ball {θ R : ℝ} (hR : 0 < R) :
+    borelDisc θ R = Metric.ball ((R / 2 : ℝ) * Complex.exp ((θ : ℂ) * Complex.I)) (R / 2) := by
+  ext z; rw [mem_borelDisc_rotate_iff, borelDisc_zero_eq_ball hR, Metric.mem_ball,
+    Metric.mem_ball, Complex.dist_eq, Complex.dist_eq]
+  have hdiff : Complex.exp (-((θ : ℂ) * Complex.I)) * z - ((R / 2 : ℝ) : ℂ) =
+      Complex.exp (-((θ : ℂ) * Complex.I)) *
+        (z - (R / 2 : ℝ) * Complex.exp ((θ : ℂ) * Complex.I)) := by
+    rw [mul_sub, mul_left_comm _ ((R / 2 : ℝ) : ℂ), ← Complex.exp_add, neg_add_cancel,
+      Complex.exp_zero, mul_one]
+  have hnorm : ‖Complex.exp (-((θ : ℂ) * Complex.I))‖ = 1 := by
+    rw [show -((θ : ℂ) * Complex.I) = ((-θ : ℝ) : ℂ) * Complex.I by push_cast; ring,
+      Complex.norm_exp_ofReal_mul_I]
+  rw [hdiff, norm_mul, hnorm, one_mul]
+
+/-- Every $z \in \mathrm{borelDisc}\,\theta\,R$ ($R > 0$) satisfies
+$\mathrm{Re}(e^{-i\theta} z) > 0$. -/
+lemma re_mul_exp_neg_pos_of_mem_borelDisc {θ R : ℝ} (hR : 0 < R) {z : ℂ}
+    (hz : z ∈ borelDisc θ R) : 0 < (Complex.exp (-((θ : ℂ) * Complex.I)) * z).re := by
+  have hw := borelDisc_zero_eq_laplaceHalfPlane R ▸ mem_borelDisc_rotate_iff.mp hz
+  have hp : 0 < ((Complex.exp (-((θ : ℂ) * Complex.I)) * z)⁻¹).re := (one_div_pos.mpr hR).trans hw.2
+  rw [Complex.inv_re] at hp; exact (div_pos_iff_of_pos_right (Complex.normSq_pos.mpr hw.1)).mp hp
+
+/-- Every point $z \in \mathrm{borelDisc}\,0\,R$ ($R > 0$) has strictly positive real part. -/
+lemma re_pos_of_mem_borelDisc_zero {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ borelDisc 0 R) :
+    0 < z.re := by
+  simpa using re_mul_exp_neg_pos_of_mem_borelDisc (θ := 0) hR hz
+
+/-- Every real $x \in (0, R)$ belongs to `borelDisc 0 R`. -/
+lemma ofReal_mem_borelDisc_zero {R x : ℝ} (hx0 : 0 < x) (hxR : x < R) :
+    (x : ℂ) ∈ borelDisc 0 R := by
+  simpa using ofReal_mul_exp_mem_borelDisc (θ := 0) hx0 hxR
+
 /-- For $R > 0$, `borelDisc θ R` is contained in `Metric.ball 0 R`. -/
 lemma borelDisc_subset_ball {θ R : ℝ} (hR : 0 < R) :
     borelDisc θ R ⊆ Metric.ball (0 : ℂ) R := fun _ hz ↦ by
@@ -181,6 +256,13 @@ lemma mem_rayTube_iff {θ ε : ℝ} {ξ : ℂ} :
       ∃ t : ℝ, 0 ≤ t ∧ ‖ξ - (t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)‖ < ε := by
   rfl
 
+/-- Representation of `rayTube θ ε` as the union of open disks $B(t e^{i\theta}, \varepsilon)$
+over $t \in [0, \infty)$. -/
+theorem rayTube_eq_iUnion_ball (θ ε : ℝ) :
+    rayTube θ ε =
+      ⋃ t ∈ Ici (0 : ℝ), Metric.ball ((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) ε := by
+  ext ξ; simp [mem_rayTube_iff, Metric.mem_ball, dist_eq_norm]
+
 /-- Rotation invariance of `rayTube`: $\xi \in \mathrm{rayTube}\,\theta\,\varepsilon$ iff
 $e^{-i\theta}\xi \in \mathrm{rayTube}\,0\,\varepsilon$. -/
 lemma mem_rayTube_rotate_iff {θ ε : ℝ} {ξ : ℂ} :
@@ -199,10 +281,7 @@ lemma mem_rayTube_rotate_iff {θ ε : ℝ} {ξ : ℂ} :
 
 /-- `rayTube θ ε` is open in $\mathbb{C}$ as a union of open balls. -/
 theorem isOpen_rayTube (θ ε : ℝ) : IsOpen (rayTube θ ε) := by
-  have hEq : rayTube θ ε =
-      ⋃ t ∈ Ici (0 : ℝ), Metric.ball ((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) ε := by
-    ext ξ; simp [mem_rayTube_iff, Metric.mem_ball, dist_eq_norm]
-  rw [hEq]
+  rw [rayTube_eq_iUnion_ball]
   exact isOpen_biUnion fun _ _ ↦ Metric.isOpen_ball
 
 /-- `rayTube θ ε` is real-convex. -/
@@ -239,6 +318,12 @@ theorem convex_rayTube (θ ε : ℝ) : Convex ℝ (rayTube θ ε) := by
 theorem isPreconnected_rayTube (θ ε : ℝ) : IsPreconnected (rayTube θ ε) :=
   (convex_rayTube θ ε).isPreconnected
 
+/-- Every disk $B(t e^{i\theta}, \varepsilon)$ centered on the ray ($t \ge 0$) lies in
+`rayTube θ ε`. -/
+lemma ball_ray_subset_rayTube {θ ε t : ℝ} (ht : 0 ≤ t) :
+    Metric.ball ((t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) ε ⊆ rayTube θ ε :=
+  fun _ hξ ↦ ⟨t, ht, by simpa [Metric.mem_ball, dist_eq_norm] using hξ⟩
+
 /-- The origin belongs to `rayTube θ ε` whenever $\varepsilon > 0$. -/
 lemma zero_mem_rayTube {θ ε : ℝ} (hε : 0 < ε) : (0 : ℂ) ∈ rayTube θ ε :=
   ⟨0, le_rfl, by simpa using hε⟩
@@ -257,6 +342,18 @@ lemma ball_subset_rayTube (θ ε : ℝ) : Metric.ball (0 : ℂ) ε ⊆ rayTube �
 /-- Monotonicity of `rayTube` in $\varepsilon$. -/
 lemma rayTube_mono {θ ε₁ ε₂ : ℝ} (h : ε₁ ≤ ε₂) : rayTube θ ε₁ ⊆ rayTube θ ε₂ :=
   fun _ ⟨t, ht, hlt⟩ ↦ ⟨t, ht, hlt.trans_le h⟩
+
+/-- If $\xi \in \mathrm{rayTube}\,\theta\,\varepsilon'$, then the closed disk
+$\overline{B}(\xi, \varepsilon - \varepsilon')$ is contained in `rayTube θ ε`. -/
+lemma closedBall_subset_rayTube_of_mem {θ ε' ε : ℝ} {ξ : ℂ} (hξ : ξ ∈ rayTube θ ε') :
+    Metric.closedBall ξ (ε - ε') ⊆ rayTube θ ε := by
+  rcases hξ with ⟨t, ht, hξt⟩; intro u hu; rw [Metric.mem_closedBall, dist_eq_norm] at hu
+  refine ⟨t, ht, ?_⟩
+  calc ‖u - (t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)‖
+      = ‖(u - ξ) + (ξ - (t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))‖ := by abel_nf
+    _ ≤ ‖u - ξ‖ + ‖ξ - (t : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)‖ := norm_add_le _ _
+    _ < (ε - ε') + ε' := add_lt_add_of_le_of_lt hu hξt
+    _ = ε := sub_add_cancel ε ε'
 
 /-- Sum of points in two ray tubes lies in the summed-radius ray tube. -/
 lemma add_mem_rayTube_of_mem_rayTube {θ r₁ r₂ : ℝ} {ξ ζ : ℂ}
@@ -304,22 +401,51 @@ lemma borelStrip_half_subset_rayTube_zero (ε : ℝ) : borelStrip (ε / 2) ⊆ r
     simpa using h1
   linarith [hξ.2]
 
-/-- Orthogonal projection $\max(\mathrm{Re}\,\xi, 0)$ realizes minimal distance from $\xi$ to
-$[0, \infty)$; in particular any $\xi \in \mathrm{rayTube}\,0\,\varepsilon$ has distance
-$< \varepsilon$ to $\max(\mathrm{Re}\,\xi, 0)$. -/
-lemma norm_sub_proj_lt_of_mem_rayTube_zero {ε : ℝ} {ξ : ℂ} (hξ : ξ ∈ rayTube 0 ε) :
-    ‖ξ - ((max ξ.re 0 : ℝ) : ℂ)‖ < ε := by
-  obtain ⟨t, ht, hlt⟩ := hξ
-  simp only [Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one] at hlt
+/-- The right half-strip $\{t \in \mathbb{C} \mid 0 \le \mathrm{Re}\, t \text{ and }
+|\mathrm{Im}\, t| < \varepsilon\}$ is contained in `rayTube 0 ε`. -/
+theorem halfStrip_subset_rayTube_zero (ε : ℝ) :
+    {t : ℂ | 0 ≤ t.re ∧ |t.im| < ε} ⊆ rayTube 0 ε := fun t ⟨hre, him⟩ ↦ ⟨t.re, hre, by
+  simpa [show t - (t.re : ℂ) = (t.im : ℂ) * Complex.I by apply Complex.ext <;> simp] using him⟩
+
+/-- For $0 < \delta$ and $\sqrt{2}\,\delta \le \varepsilon$, `borelStrip δ ⊆ rayTube 0 ε`. -/
+theorem borelStrip_subset_rayTube_zero {δ ε : ℝ} (hδ0 : 0 < δ) (h : Real.sqrt 2 * δ ≤ ε) :
+    borelStrip δ ⊆ rayTube 0 ε := by
+  intro t ht; rw [mem_borelStrip_iff] at ht
+  have hsqrt : (1 : ℝ) < Real.sqrt 2 := Real.sqrt_one ▸ Real.sqrt_lt_sqrt zero_le_one one_lt_two
+  rcases le_or_gt 0 t.re with hre | hre
+  · exact halfStrip_subset_rayTube_zero ε ⟨hre, ht.2.trans (by nlinarith)⟩
+  · refine ⟨0, le_rfl, ?_⟩
+    simp only [Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one, sub_zero]
+    have : t.re ^ 2 < δ ^ 2 := by nlinarith [ht.1]
+    have : t.im ^ 2 < δ ^ 2 := by nlinarith [abs_lt.mp ht.2]
+    have : 2 * δ ^ 2 ≤ ε ^ 2 := by
+      simpa [mul_pow, Real.sq_sqrt zero_le_two] using pow_le_pow_left₀ (by positivity) h 2
+    have : ‖t‖ ^ 2 < ε ^ 2 := by rw [Complex.sq_norm, Complex.normSq_apply]; linarith
+    nlinarith [norm_nonneg t, show 0 < ε by nlinarith]
+
+private lemma norm_sub_max_re_zero_le (ξ : ℂ) {t : ℝ} (ht : 0 ≤ t) :
+    ‖ξ - ((max ξ.re 0 : ℝ) : ℂ)‖ ≤ ‖ξ - (t : ℂ)‖ := by
   have hsq : ‖ξ - ((max ξ.re 0 : ℝ) : ℂ)‖ ^ 2 ≤ ‖ξ - (t : ℂ)‖ ^ 2 := by
     rw [Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
     simp only [Complex.sub_re, Complex.ofReal_re, Complex.sub_im, Complex.ofReal_im, sub_zero]
     rcases le_total ξ.re 0 with h | h
-    · rw [max_eq_right h, sub_zero]
-      nlinarith
-    · rw [max_eq_left h, sub_self, zero_mul, zero_add]
-      nlinarith
-  exact lt_of_le_of_lt ((sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq) hlt
+    · rw [max_eq_right h, sub_zero]; nlinarith
+    · rw [max_eq_left h, sub_self, zero_mul, zero_add]; nlinarith
+  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
+
+/-- Closest-point characterization of `rayTube 0 ε`: $\xi \in \mathrm{rayTube}\,0\,\varepsilon$
+iff $\|\xi - \max(\mathrm{Re}\,\xi, 0)\| < \varepsilon$. -/
+theorem mem_rayTube_zero_iff_norm_sub_proj_lt {ε : ℝ} {ξ : ℂ} :
+    ξ ∈ rayTube 0 ε ↔ ‖ξ - ((max ξ.re 0 : ℝ) : ℂ)‖ < ε :=
+  ⟨fun ⟨_, ht, hlt⟩ ↦ (norm_sub_max_re_zero_le ξ ht).trans_lt (by simpa using hlt),
+    fun h ↦ ⟨max ξ.re 0, le_max_right _ _, by simpa using h⟩⟩
+
+/-- Orthogonal projection $\max(\mathrm{Re}\,\xi, 0)$ realizes minimal distance from $\xi$ to
+$[0, \infty)$; in particular any $\xi \in \mathrm{rayTube}\,0\,\varepsilon$ has distance
+$< \varepsilon$ to $\max(\mathrm{Re}\,\xi, 0)$. -/
+lemma norm_sub_proj_lt_of_mem_rayTube_zero {ε : ℝ} {ξ : ℂ} (hξ : ξ ∈ rayTube 0 ε) :
+    ‖ξ - ((max ξ.re 0 : ℝ) : ℂ)‖ < ε :=
+  mem_rayTube_zero_iff_norm_sub_proj_lt.mp hξ
 
 end GeometricDomains
 
@@ -574,10 +700,10 @@ theorem differentiableOn_laplaceTransformDir_prod [CompleteSpace E]
       ((Complex.continuous_ofReal.mul continuous_const).div_const (z₀ ^ 2)).mul hcont_e
     let L₁ : E →L[ℂ] ((ℂ × ℂ) →L[ℂ] E) :=
       (ContinuousLinearMap.compL ℂ (ℂ × ℂ) ℂ E).flip (ContinuousLinearMap.fst ℂ ℂ ℂ) ∘L
-        ((ContinuousLinearMap.smulRightL ℂ ℂ E) (1 : ℂ →L[ℂ] ℂ))
+        ((ContinuousLinearMap.smulRightL ℂ ℂ ℂ ℂ E) (1 : ℂ →L[ℂ] ℂ))
     let L₂ : E →L[ℂ] ((ℂ × ℂ) →L[ℂ] E) :=
       (ContinuousLinearMap.compL ℂ (ℂ × ℂ) ℂ E).flip (ContinuousLinearMap.snd ℂ ℂ ℂ) ∘L
-        ((ContinuousLinearMap.smulRightL ℂ ℂ E) (1 : ℂ →L[ℂ] ℂ))
+        ((ContinuousLinearMap.smulRightL ℂ ℂ ℂ ℂ E) (1 : ℂ →L[ℂ] ℂ))
     have hG'_eq : G' (x₀, z₀) = fun t : ℝ ↦
         Complex.exp (-(e t / z₀)) • L₁ (dxφ x₀ t) +
           L₂ ((e t / z₀ ^ 2 * Complex.exp (-(e t / z₀))) • φ (x₀, e t)) := by
@@ -1268,6 +1394,104 @@ lemma HasUniformGevrey1On.unique_coeff {S : Set ℂ} {f : ℂ → E} {c d : ℕ 
         exact heq ▸ this
       linarith
     exact sub_eq_zero.mp (norm_eq_zero.mp hnorm0)
+
+/-- Explicit-constant, explicit-order uniform Gevrey-$1$ remainder bound on
+$S \subseteq \mathbb{C}$. -/
+def HasUniformGevrey1BoundOn (S : Set ℂ) (f : ℂ → E) (c : ℕ → E) (C M : ℝ) (n₀ : ℕ) : Prop :=
+  ∀ n ≥ n₀, ∀ z ∈ S,
+    ‖f z - ∑ k ∈ Finset.range n, z ^ k • c k‖ ≤ C * M ^ n * (n.factorial : ℝ) * ‖z‖ ^ n
+
+/-- Definitional unfolding of `HasUniformGevrey1BoundOn`. -/
+lemma hasUniformGevrey1BoundOn_def :
+    HasUniformGevrey1BoundOn (E := E) = fun S f c C M n₀ ↦ ∀ n ≥ n₀, ∀ z ∈ S,
+      ‖f z - ∑ k ∈ Finset.range n, z ^ k • c k‖ ≤
+        C * M ^ n * (n.factorial : ℝ) * ‖z‖ ^ n := by
+  rfl
+
+/-- Unfolding equivalence for `HasUniformGevrey1BoundOn`. -/
+@[simp, grind =]
+lemma hasUniformGevrey1BoundOn_iff {S : Set ℂ} {f : ℂ → E} {c : ℕ → E} {C M : ℝ} {n₀ : ℕ} :
+    HasUniformGevrey1BoundOn S f c C M n₀ ↔ ∀ n ≥ n₀, ∀ z ∈ S,
+      ‖f z - ∑ k ∈ Finset.range n, z ^ k • c k‖ ≤
+        C * M ^ n * (n.factorial : ℝ) * ‖z‖ ^ n := by
+  rfl
+
+/-- `HasUniformGevrey1On` holds iff `HasUniformGevrey1BoundOn ... 0` holds for some $C, M > 0$. -/
+lemma hasUniformGevrey1On_iff_exists_bound {S : Set ℂ} {f : ℂ → E} {c : ℕ → E} :
+    HasUniformGevrey1On S f c ↔ ∃ C > 0, ∃ M > 0, HasUniformGevrey1BoundOn S f c C M 0 := by
+  simp [hasUniformGevrey1On_iff, hasUniformGevrey1BoundOn_iff]
+
+/-- Any `HasUniformGevrey1BoundOn S f c C M 0` with $M > 0$ implies `HasUniformGevrey1On S f c`. -/
+lemma HasUniformGevrey1BoundOn.hasUniformGevrey1On {S : Set ℂ} {f : ℂ → E} {c : ℕ → E}
+    {C M : ℝ} (hM : 0 < M) (hf : HasUniformGevrey1BoundOn S f c C M 0) :
+    HasUniformGevrey1On S f c :=
+  ⟨max C 1, by positivity, M, hM, fun n z hz ↦
+    (hf n (Nat.zero_le n) z hz).trans (by gcongr; exact le_max_left _ _)⟩
+
+/-- Sharp coefficient bound $\|c_n\| \le C M^n n!$ ($n \ge n_0$) on `borelDisc θ R`. -/
+theorem HasUniformGevrey1BoundOn.norm_coeff_le_of_borelDisc {θ R C M : ℝ} {n₀ : ℕ}
+    {f : ℂ → E} {c : ℕ → E} (hR : 0 < R) (hC : 0 ≤ C) (hM : 0 < M)
+    (hf : HasUniformGevrey1BoundOn (borelDisc θ R) f c C M n₀)
+    {n : ℕ} (hn : n₀ ≤ n) : ‖c n‖ ≤ C * M ^ n * (n.factorial : ℝ) := by
+  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
+  let A : ℝ := C * M ^ (n + 1) * ((n + 1).factorial : ℝ)
+  let x : ℝ := min (R / 2) (ε / (2 * (A + 1)))
+  have hx0 : 0 < x := lt_min (half_pos hR) (by positivity)
+  let z : ℂ := (x : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)
+  have hz : z ∈ borelDisc θ R :=
+    ofReal_mul_exp_mem_borelDisc hx0 ((min_le_left _ _).trans_lt (half_lt_self hR))
+  have hnz : ‖z‖ = x := by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hx0.le,
+      Complex.norm_exp_ofReal_mul_I, mul_one]
+  have h1 := hf n hn z hz; have h2 := hf (n + 1) (hn.trans (Nat.le_succ n)) z hz; rw [hnz] at h1 h2
+  have hmul : ‖c n‖ * x ^ n ≤ (C * M ^ n * (n.factorial : ℝ) + A * x) * x ^ n := by
+    have hid : z ^ n • c n = (f z - ∑ k ∈ Finset.range n, z ^ k • c k) -
+        (f z - ∑ k ∈ Finset.range (n + 1), z ^ k • c k) := by rw [Finset.sum_range_succ]; abel
+    rw [show ‖c n‖ * x ^ n = ‖z ^ n • c n‖ by rw [norm_smul, norm_pow, hnz, mul_comm]]
+    exact (hid ▸ norm_sub_le _ _).trans ((add_le_add h1 h2).trans_eq (by
+      dsimp [A]; rw [pow_succ x n]; ring))
+  have hAx : A * x < ε := (mul_le_mul (by linarith) (min_le_right _ _) hx0.le
+    (by positivity)).trans_lt ((by field_simp [show (A + 1 : ℝ) ≠ 0 by positivity] :
+      (A + 1) * (ε / (2 * (A + 1))) = ε / 2).trans_lt (half_lt_self hε))
+  linarith [le_of_mul_le_mul_right hmul (pow_pos hx0 n)]
+
+/-- Promoting an eventual-order Gevrey-$1$ remainder bound holding for all $n \ge n_0$ on
+`borelDisc θ R` ($R > 0$) to `HasUniformGevrey1On (borelDisc θ R) f c` (starting at $n = 0$). -/
+theorem HasUniformGevrey1On.of_ge_order {θ R : ℝ} (hR : 0 < R) {f : ℂ → E} {c : ℕ → E}
+    {n₀ : ℕ} {C M : ℝ} (hC : 0 ≤ C) (hM : 0 < M)
+    (hf : ∀ n ≥ n₀, ∀ z ∈ borelDisc θ R,
+      ‖f z - ∑ k ∈ Finset.range n, z ^ k • c k‖ ≤ C * M ^ n * (n.factorial : ℝ) * ‖z‖ ^ n) :
+    HasUniformGevrey1On (borelDisc θ R) f c := by
+  induction n₀ generalizing C with
+  | zero => exact ⟨max C 1, by positivity, M, hM, fun n z hz ↦
+      (hf n (Nat.zero_le n) z hz).trans (by gcongr; exact le_max_left _ _)⟩
+  | succ n₀ ih =>
+    let C' : ℝ := max C (C * M * R * ((n₀ + 1 : ℕ) : ℝ) + ‖c n₀‖ / M ^ n₀)
+    refine ih (C := C') (le_max_of_le_left hC) fun n hn z hz ↦ ?_
+    rcases hn.lt_or_eq with hn' | rfl
+    · exact (hf n hn' z hz).trans (by gcongr; exact le_max_left _ _)
+    · have hzR : ‖z‖ < R := norm_lt_of_mem_borelDisc hR hz
+      have hfac : (1 : ℝ) ≤ (n₀.factorial : ℝ) := by exact_mod_cast n₀.factorial_pos
+      have h1 := hf (n₀ + 1) le_rfl z hz
+      have h2 : ‖z ^ n₀ • c n₀‖ ≤ (‖c n₀‖ / M ^ n₀) * M ^ n₀ * (n₀.factorial : ℝ) * ‖z‖ ^ n₀ := by
+        rw [norm_smul, norm_pow, div_mul_cancel₀ _ (pow_ne_zero n₀ hM.ne')]
+        calc ‖z‖ ^ n₀ * ‖c n₀‖ = ‖c n₀‖ * 1 * ‖z‖ ^ n₀ := by ring
+          _ ≤ ‖c n₀‖ * (n₀.factorial : ℝ) * ‖z‖ ^ n₀ := by gcongr
+      have h3 : C * M ^ (n₀ + 1) * ((n₀ + 1).factorial : ℝ) * ‖z‖ ^ (n₀ + 1) ≤
+          (C * M * R * ((n₀ + 1 : ℕ) : ℝ)) * M ^ n₀ * (n₀.factorial : ℝ) * ‖z‖ ^ n₀ := by
+        rw [pow_succ M n₀, pow_succ ‖z‖ n₀, Nat.factorial_succ, Nat.cast_mul]
+        calc C * (M ^ n₀ * M) * (((n₀ + 1 : ℕ) : ℝ) * (n₀.factorial : ℝ)) * (‖z‖ ^ n₀ * ‖z‖)
+            = (C * M * ‖z‖ * ((n₀ + 1 : ℕ) : ℝ)) * M ^ n₀ * (n₀.factorial : ℝ) * ‖z‖ ^ n₀ := by
+              ring
+          _ ≤ (C * M * R * ((n₀ + 1 : ℕ) : ℝ)) * M ^ n₀ * (n₀.factorial : ℝ) * ‖z‖ ^ n₀ := by
+              gcongr
+      have hsplit : f z - ∑ k ∈ Finset.range n₀, z ^ k • c k =
+          (f z - ∑ k ∈ Finset.range (n₀ + 1), z ^ k • c k) + z ^ n₀ • c n₀ := by
+        rw [Finset.sum_range_succ]; abel
+      rw [hsplit]
+      exact (norm_add_le _ _).trans ((add_le_add (h1.trans h3) h2).trans (by
+        rw [← add_mul, ← add_mul, ← add_mul]
+        gcongr; exact le_max_right _ _))
 
 end UniformGevrey1
 

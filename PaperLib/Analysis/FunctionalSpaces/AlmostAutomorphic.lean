@@ -45,6 +45,11 @@ automorphic vector-valued functions:
 * `AlmostAutomorphic.IsAlmostAutomorphic.toBCF`,
   `AlmostAutomorphic.IsDiscreteAlmostAutomorphic.toBCF`, and pointwise closure theorems (`add`,
   `neg`, `sub`, `smul`, `mul`) for all five continuous and discrete classes.
+
+## References
+
+* Alan Chávez, Lenin Quiñones Huatangari, *Vector valued piecewise continuous almost automorphic
+  functions and some consequences*, arXiv:2406.08088 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

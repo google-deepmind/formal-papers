@@ -51,6 +51,12 @@ mesh-independent $O((b - a) ((b - a) / n)^{p + 2})$ error bounds, and sharp witn
   `Quadrature.abs_integral_sub_splineQuasiInterpQuad_le_of_even`,
   `Quadrature.splineQuasiInterpQuad_two_two_cube`,
   `Quadrature.splineQuasiInterpQuad_two_two_fourth_pow_ne`.
+
+## References
+
+* Antonella Falini, Carlotta Giannelli, Tadej Kanduc, Maria Lucia Sampoli, Alessandra Sestini,
+  *An adaptive IGA-BEM with hierarchical B-splines based on quasi-interpolation quadrature
+  schemes*, arXiv:1807.03563 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

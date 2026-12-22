@@ -52,6 +52,8 @@ projections:
   `doi:10.1142/9789812795212`.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139020411`.
+* Jia Xu, Yong Yao, *An algorithm for determining copositive matrices*, arXiv:1011.2039 (2010)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

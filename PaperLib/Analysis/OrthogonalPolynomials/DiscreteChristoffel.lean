@@ -53,6 +53,8 @@ Gegenbauer polynomials under standard Lean axioms:
   Publications, vol. 23, Providence, RI, 1975, Sections 2.2 and 3.3.
 * H. Cohn and A. Kumar, *Universally optimal distribution of points on spheres*, J. Amer. Math.
   Soc. **20** (2007), no. 1, 99–148, Sections 4–5.
+* Sergiy Borodachov, *Min-Max Polarization for Certain Classes of Sharp Configurations on the
+  Sphere*, arXiv:2203.13756 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -705,28 +707,28 @@ theorem IsDiscreteOrthogonal.partialNodal_inCone {m : ℕ} {t : Fin m → ℝ} (
       intro hk
       obtain ⟨⟨ωk, Qk, hωk_pos, hQk_ortho, hQk_cone⟩, _⟩ := ih (by omega)
       let tCast : Fin ((m - (k + 1)) + 1) → ℝ := tSub ((m - (k + 1)) + 1) (by omega)
-      let ωCast : Fin ((m - (k + 1)) + 1) → ℝ := fun i ↦ ωk ⟨i.1, by omega⟩
+      let ωCast : Fin ((m - (k + 1)) + 1) → ℝ := fun i ↦ ωk ⟨i.val, by omega⟩
       have hQk_cast : IsDiscreteOrthogonal ((m - (k + 1)) + 1) tCast ωCast Qk := by
         refine ⟨fun j hj ↦ hQk_ortho.1 j (by omega),
           fun j hj ↦ hQk_ortho.2.1 j (by omega), fun j hj l hl hjl ↦ ?_⟩
         rw [← hQk_ortho.2.2 j (by omega) l (by omega) hjl]
-        exact Finset.sum_bij (fun i _ ↦ ⟨i.1, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
+        exact Finset.sum_bij (fun i _ ↦ ⟨i.val, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
           (fun i₁ _ i₂ _ h12 ↦ Fin.ext (Fin.mk.inj h12))
-          (fun i _ ↦ ⟨⟨i.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+          (fun i _ ↦ ⟨⟨i.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
           (fun _ _ ↦ rfl)
       obtain ⟨hω'_pos, hΦ_cone, Q', hQ'_ortho, hQ'_cone⟩ :=
         hQk_cast.christoffel_step (by omega : 1 ≤ m - (k + 1))
           (htSub_mono ((m - (k + 1)) + 1) (by omega))
-          (fun i ↦ hωk_pos ⟨i.1, by omega⟩) h0 hadd hsmul
+          (fun i ↦ hωk_pos ⟨i.val, by omega⟩) h0 hadd hsmul
           (fun j hj ↦ hQk_cone j (by omega))
       exact ⟨⟨_, Q', hω'_pos, hQ'_ortho, hQ'_cone⟩, fun _ ↦ hΦ_cone⟩
   have hinst := (hind (m - r) (by omega)).2 (by omega)
   have hprod_eq : (∏ i : Fin (m - (m - r)),
         (Polynomial.X - Polynomial.C (tSub (m - (m - r)) (Nat.sub_le m (m - r)) i))) =
       ∏ i : Fin r, (Polynomial.X - Polynomial.C (t (Fin.castLE hr2.le i))) :=
-    Finset.prod_bij (fun i _ ↦ ⟨i.1, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
+    Finset.prod_bij (fun i _ ↦ ⟨i.val, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun i₁ _ i₂ _ h12 ↦ Fin.ext (Fin.mk.inj h12))
-      (fun i _ ↦ ⟨⟨i.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      (fun i _ ↦ ⟨⟨i.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
       (fun _ _ ↦ rfl)
   rwa [hprod_eq] at hinst
 

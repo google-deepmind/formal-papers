@@ -47,6 +47,11 @@ and of the vertical tangent map along orbits of a smooth Lie group action:
   `TauCeti.tangentMap_smul_orbitInfinitesimalMap_of_comm`
 * `TauCeti.orbitInfinitesimalLinearMap_injective_smul_iff`,
   `TauCeti.orbitInfinitesimalLinearMap_injective_iff_isotropy_eq_bot`
+
+## References
+
+* Sam Nariman, *On invariants of foliated sphere bundles*, arXiv:2308.16310 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,11 +100,11 @@ theorem leftTrivializationMap_one (v : GroupLieAlgebra I G) :
 /-- The inverse trivialization map `TG → G × 𝔤` translating a tangent vector at `g` back to the
 identity via `d(L_{g⁻¹})_g`. -/
 def leftTrivializationInvMap (p : TangentBundle I G) : G × GroupLieAlgebra I G :=
-  (p.proj, mfderiv I I (p.proj⁻¹ * ·) p.proj p.2)
+  (p.proj, mfderiv I I (p.proj⁻¹ * ·) p.proj p.snd)
 
 /-- Defining formula for `leftTrivializationInvMap`. -/
 theorem leftTrivializationInvMap_def (p : TangentBundle I G) :
-    leftTrivializationInvMap I G p = (p.proj, mfderiv I I (p.proj⁻¹ * ·) p.proj p.2) :=
+    leftTrivializationInvMap I G p = (p.proj, mfderiv I I (p.proj⁻¹ * ·) p.proj p.snd) :=
   rfl
 
 /-- Evaluation of `leftTrivializationInvMap` on a bundled tangent vector `⟨g, v⟩`. -/
@@ -237,7 +242,7 @@ theorem contMDiff_leftTrivializationInvMap_modelSpace {m n : ℕ∞ω} [LieGroup
       (fun p : TangentBundle I G ↦
         tangentSpaceCastModel I (1 : G) (leftTrivializationInvMap I G p).2) := by
     let F : TangentBundle I G → TangentBundle I G := fun p ↦
-      TotalSpace.mk' E (1 : G) (mfderiv I I (p.proj⁻¹ * ·) p.proj p.2)
+      TotalSpace.mk' E (1 : G) (mfderiv I I (p.proj⁻¹ * ·) p.proj p.snd)
     have hF : ContMDiff I.tangent I.tangent m F := by
       have hinv : ContMDiff I.tangent I.tangent m
           (fun p : TangentBundle I G ↦ (TotalSpace.mk' E p.proj⁻¹ 0 : TangentBundle I G)) :=
@@ -258,7 +263,7 @@ theorem contMDiff_leftTrivializationInvMap_modelSpace {m n : ℕ∞ω} [LieGroup
     have htriv := Trivialization.continuousLinearMapAt_apply_of_mem 𝕜
       (trivializationAt E (TangentSpace I) (1 : G))
       (mem_baseSet_trivializationAt E _ (1 : G))
-      (mfderiv I I (p.proj⁻¹ * ·) p.proj p.2)
+      (mfderiv I I (p.proj⁻¹ * ·) p.proj p.snd)
     rw [TangentBundle.continuousLinearMapAt_trivializationAt_eq_core
       (mem_chart_source H (1 : G))] at htriv
     exact ((tangentBundleCore I G).coordChange_self _ _

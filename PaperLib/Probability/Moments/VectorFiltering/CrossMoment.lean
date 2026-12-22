@@ -34,6 +34,11 @@ All public declarations live in `namespace PaperLib.ProbabilityTheory`:
   equations via Albert's generalized Schur complement and square-root pseudoinverse identities.
 - `empiricalMeasure`, `sampleSignalLp`, `crossMoment_sampleSignalLp`, `norm_sq_sampleSignalLp`:
   empirical sample realization on `Fin N` (accompanied by a private non-vacuity witness).
+
+## References
+
+* Anatoli Torokhti, *Interpolation Estimator for Infinite Sets of Random Vectors*,
+  arXiv:2111.02141 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

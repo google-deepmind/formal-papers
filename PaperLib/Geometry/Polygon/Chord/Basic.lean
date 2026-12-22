@@ -21,6 +21,11 @@ and equilateral regularity characterization.
   `Polygon.isRegular_unitRegular`, `Polygon.isStrictlyPosConvex_unitRegular`,
   `Polygon.dist_unitRegular_step`, `Polygon.stepChordSqSum_unitRegular`,
   `Polygon.isRegular_and_unitEdges_iff_exists_unitRegular`.
+
+## References
+
+* Shiu-Yuen Cheng, Zhongzi Wang, *Distributions of points on non-extensible closed curves in ℝ³
+  realizing maximum energies*, arXiv:2306.10488 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

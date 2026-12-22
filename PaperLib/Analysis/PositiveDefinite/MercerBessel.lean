@@ -115,7 +115,7 @@ private lemma hilbertSchmidtIntegralCLM_toLp_of_eigenfunction_bessel (K : C(X ×
   rw [hKxy, hψy]
 
 private lemma tendsto_tsum_compl_atTop_zero_bessel {ι : Type*} {g : ι → ℝ} (hg : Summable g) :
-    Tendsto (fun f : Finset ι ↦ ∑' r : ↥(f : Set ι)ᶜ, g r.1) atTop (𝓝 0) := by
+    Tendsto (fun f : Finset ι ↦ ∑' r : ↥(f : Set ι)ᶜ, g r.val) atTop (𝓝 0) := by
   have hlim : Tendsto (fun f : Finset ι ↦ (∑' r, g r) - ∑ r ∈ f, g r) atTop
       (𝓝 ((∑' r, g r) - ∑' r, g r)) := tendsto_const_nhds.sub hg.hasSum
   rw [sub_self] at hlim
@@ -134,26 +134,26 @@ private lemma sq_tsum_compl_abs_mul_le_bessel {ι : Type*} {lam : ι → ℝ}
     (hlam_pos : ∀ r, 0 < lam r) {u v : ι → ℝ} (hu_diag : Summable (fun r ↦ lam r * u r ^ 2))
     (hv_diag : Summable (fun r ↦ lam r * v r ^ 2))
     (huv_abs : Summable (fun r ↦ |lam r * u r * v r|)) (f : Finset ι) :
-    (∑' r : ↥(f : Set ι)ᶜ, |lam r.1 * u r.1 * v r.1|) ^ 2 ≤
-      (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * u r.1 ^ 2) *
-        (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * v r.1 ^ 2) := by
+    (∑' r : ↥(f : Set ι)ᶜ, |lam r.val * u r.val * v r.val|) ^ 2 ≤
+      (∑' r : ↥(f : Set ι)ᶜ, lam r.val * u r.val ^ 2) *
+        (∑' r : ↥(f : Set ι)ᶜ, lam r.val * v r.val ^ 2) := by
   have hfin_le : ∀ g : Finset ↥(f : Set ι)ᶜ,
-      (∑ r ∈ g, |lam r.1 * u r.1 * v r.1|) ^ 2 ≤
-        (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * u r.1 ^ 2) *
-          (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * v r.1 ^ 2) := fun g ↦ by
+      (∑ r ∈ g, |lam r.val * u r.val * v r.val|) ^ 2 ≤
+        (∑' r : ↥(f : Set ι)ᶜ, lam r.val * u r.val ^ 2) *
+          (∑' r : ↥(f : Set ι)ᶜ, lam r.val * v r.val ^ 2) := fun g ↦ by
     have hcs := Finset.sum_mul_sq_le_sq_mul_sq g
-      (fun r ↦ Real.sqrt (lam r.1) * |u r.1|) (fun r ↦ Real.sqrt (lam r.1) * |v r.1|)
-    have h1 : ∑ r ∈ g, (Real.sqrt (lam r.1) * |u r.1|) * (Real.sqrt (lam r.1) * |v r.1|) =
-        ∑ r ∈ g, |lam r.1 * u r.1 * v r.1| :=
+      (fun r ↦ Real.sqrt (lam r.val) * |u r.val|) (fun r ↦ Real.sqrt (lam r.val) * |v r.val|)
+    have h1 : ∑ r ∈ g, (Real.sqrt (lam r.val) * |u r.val|) * (Real.sqrt (lam r.val) * |v r.val|) =
+        ∑ r ∈ g, |lam r.val * u r.val * v r.val| :=
       Finset.sum_congr rfl fun r _ ↦ by
-        rw [abs_mul, abs_mul, abs_of_pos (hlam_pos r.1)]
-        calc Real.sqrt (lam r.1) * |u r.1| * (Real.sqrt (lam r.1) * |v r.1|)
-            = (Real.sqrt (lam r.1) * Real.sqrt (lam r.1)) * |u r.1| * |v r.1| := by ring
-          _ = lam r.1 * |u r.1| * |v r.1| := by rw [Real.mul_self_sqrt (hlam_pos r.1).le]
-    have h2 : ∑ r ∈ g, (Real.sqrt (lam r.1) * |u r.1|) ^ 2 = ∑ r ∈ g, lam r.1 * u r.1 ^ 2 :=
-      Finset.sum_congr rfl fun r _ ↦ by rw [mul_pow, Real.sq_sqrt (hlam_pos r.1).le, sq_abs]
-    have h3 : ∑ r ∈ g, (Real.sqrt (lam r.1) * |v r.1|) ^ 2 = ∑ r ∈ g, lam r.1 * v r.1 ^ 2 :=
-      Finset.sum_congr rfl fun r _ ↦ by rw [mul_pow, Real.sq_sqrt (hlam_pos r.1).le, sq_abs]
+        rw [abs_mul, abs_mul, abs_of_pos (hlam_pos r.val)]
+        calc Real.sqrt (lam r.val) * |u r.val| * (Real.sqrt (lam r.val) * |v r.val|)
+            = (Real.sqrt (lam r.val) * Real.sqrt (lam r.val)) * |u r.val| * |v r.val| := by ring
+          _ = lam r.val * |u r.val| * |v r.val| := by rw [Real.mul_self_sqrt (hlam_pos r.val).le]
+    have h2 : ∑ r ∈ g, (Real.sqrt (lam r.val) * |u r.val|) ^ 2 = ∑ r ∈ g, lam r.val * u r.val ^ 2 :=
+      Finset.sum_congr rfl fun r _ ↦ by rw [mul_pow, Real.sq_sqrt (hlam_pos r.val).le, sq_abs]
+    have h3 : ∑ r ∈ g, (Real.sqrt (lam r.val) * |v r.val|) ^ 2 = ∑ r ∈ g, lam r.val * v r.val ^ 2 :=
+      Finset.sum_congr rfl fun r _ ↦ by rw [mul_pow, Real.sq_sqrt (hlam_pos r.val).le, sq_abs]
     rw [h1, h2, h3] at hcs
     exact hcs.trans (mul_le_mul
       ((hu_diag.subtype _).sum_le_tsum g fun _ _ ↦ mul_nonneg (hlam_pos _).le (sq_nonneg _))
@@ -195,8 +195,8 @@ theorem mercer_diag_sum_le_and_summable [μ.IsOpenPosMeasure] {K : C(X × X, ℝ
         ((φ r).continuous.comp continuous_fst).mul ((φ r).continuous.comp continuous_snd)⟩
     let R_f : C(X × X, ℝ) := K - ∑ r ∈ f, lam r • P_i r
     have hRf_symm (a b : X) : R_f (a, b) = R_f (b, a) := by
-      simp only [R_f, ContinuousMap.sub_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-        ContinuousMap.smul_apply, smul_eq_mul, P_i, ContinuousMap.coe_mk, hK_symm a b]
+      simp only [R_f, sub_apply, FunLike.coe_sum, Finset.sum_apply,
+        smul_apply, smul_eq_mul, P_i, ContinuousMap.coe_mk, hK_symm a b]
       congr 1; exact Finset.sum_congr rfl fun _ _ ↦ by ring
     have hTR_apply (u : Lp ℝ 2 μ) :
         hilbertSchmidtIntegralCLM (R_f.toLp 2 (μ.prod μ) ℝ) u =
@@ -229,8 +229,8 @@ theorem mercer_diag_sum_le_and_summable [μ.IsOpenPosMeasure] {K : C(X × X, ℝ
       exact hTK_pos.inner_nonneg_right u_rem
     have h0 := (posSemidef_of_isPositive_hilbertSchmidtIntegralCLM
       hRf_symm hTR_pos 1 ![x]).dotProduct_mulVec_nonneg ![1]
-    simp only [R_f, P_i, ContinuousMap.sub_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, ContinuousMap.coe_mk, dotProduct, Matrix.mulVec,
+    simp only [R_f, P_i, sub_apply, FunLike.coe_sum, Finset.sum_apply,
+      smul_apply, smul_eq_mul, ContinuousMap.coe_mk, dotProduct, Matrix.mulVec,
       Matrix.of_apply, Fin.sum_univ_one, Fin.isValue, Matrix.cons_val_zero, Pi.star_apply,
       RCLike.star_def, RCLike.conj_to_real, mul_one, one_mul, sub_nonneg] at h0
     exact le_trans (le_of_eq (Finset.sum_congr rfl fun r _ ↦ by ring)) h0
@@ -308,23 +308,23 @@ theorem tendstoUniformly_mercer_row {ι : Type*} (K : C(X × X, ℝ))
   filter_upwards [(tendsto_tsum_compl_atTop_zero_bessel (hdiag_summ x)).eventually
     (eventually_lt_nhds (div_pos (sq_pos_of_pos hε) hM_pos))] with f hf y
   have hdiff : (∑' r : ι, lam r * φ r x * φ r y) - (∑ r ∈ f, lam r * φ r x * φ r y) =
-      ∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 x * φ r.1 y := by
+      ∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val x * φ r.val y := by
     rw [← (hterm_summ x y).sum_add_tsum_compl (s := f), add_sub_cancel_left]
   rw [Real.dist_eq, hdiff]
-  have hy_tail : (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 y ^ 2) ≤ M := by
+  have hy_tail : (∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val y ^ 2) ≤ M := by
     have hsum := (hdiag_summ y).sum_add_tsum_compl (s := f)
     have hfin_nn : 0 ≤ ∑ r ∈ f, lam r * φ r y ^ 2 :=
       Finset.sum_nonneg fun r _ ↦ mul_nonneg (hlam_pos r).le (sq_nonneg _)
     linarith [hdiag_bd y]
-  have hsq_lt : |∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 x * φ r.1 y| ^ 2 < ε ^ 2 :=
-    calc |∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 x * φ r.1 y| ^ 2
-        ≤ (∑' r : ↥(f : Set ι)ᶜ, |lam r.1 * φ r.1 x * φ r.1 y|) ^ 2 :=
+  have hsq_lt : |∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val x * φ r.val y| ^ 2 < ε ^ 2 :=
+    calc |∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val x * φ r.val y| ^ 2
+        ≤ (∑' r : ↥(f : Set ι)ᶜ, |lam r.val * φ r.val x * φ r.val y|) ^ 2 :=
           pow_le_pow_left₀ (abs_nonneg _)
             (abs_tsum_le_tsum_abs_bessel ((habs_summ x y).subtype _)) 2
-      _ ≤ (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 x ^ 2) *
-            (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 y ^ 2) :=
+      _ ≤ (∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val x ^ 2) *
+            (∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val y ^ 2) :=
           sq_tsum_compl_abs_mul_le_bessel hlam_pos (hdiag_summ x) (hdiag_summ y) (habs_summ x y) f
-      _ ≤ (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 x ^ 2) * M :=
+      _ ≤ (∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val x ^ 2) * M :=
           mul_le_mul_of_nonneg_left hy_tail
             (tsum_nonneg fun _ ↦ mul_nonneg (hlam_pos _).le (sq_nonneg _))
       _ < (ε ^ 2 / M) * M := mul_lt_mul_of_pos_right hf hM_pos
@@ -368,7 +368,7 @@ theorem tendstoUniformly_mercer_of_hasSum {ι : Type*} (K : C(X × X, ℝ))
   filter_upwards [(Metric.tendstoUniformly_iff.1 hD_unif) (ε ^ 2 / M)
     (div_pos (sq_pos_of_pos hε) hM_pos)] with f hf ⟨x, y⟩
   dsimp only
-  have htail_x : (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 x ^ 2) < ε ^ 2 / M := by
+  have htail_x : (∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val x ^ 2) < ε ^ 2 / M := by
     have hsum := (hdiag_summ x).sum_add_tsum_compl (s := f)
     have htsum : (∑' r : ι, lam r * φ r x ^ 2) = K (x, x) := by
       rw [← (hhasSum x x).tsum_eq]; exact tsum_congr fun r ↦ by ring
@@ -377,7 +377,7 @@ theorem tendstoUniformly_mercer_of_hasSum {ι : Type*} (K : C(X × X, ℝ))
       rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (hdiag_fin_le f x))] at h1
       exact h1
     linarith
-  have htail_y : (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 y ^ 2) ≤ M := by
+  have htail_y : (∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val y ^ 2) ≤ M := by
     have hsum := (hdiag_summ y).sum_add_tsum_compl (s := f)
     have hfin_nn : 0 ≤ ∑ r ∈ f, lam r * φ r y ^ 2 :=
       Finset.sum_nonneg fun r _ ↦ mul_nonneg (hlam_pos r).le (sq_nonneg _)
@@ -385,19 +385,19 @@ theorem tendstoUniformly_mercer_of_hasSum {ι : Type*} (K : C(X × X, ℝ))
       rw [← (hhasSum y y).tsum_eq]; exact tsum_congr fun r ↦ by ring
     linarith [hK_bd y]
   have hdiff : K (x, y) - ∑ r ∈ f, lam r * φ r x * φ r y =
-      ∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 x * φ r.1 y := by
+      ∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val x * φ r.val y := by
     rw [← (hhasSum x y).tsum_eq, ← (hterm_summ x y).sum_add_tsum_compl (s := f),
       add_sub_cancel_left]
   rw [Real.dist_eq, hdiff]
-  have hsq_lt : |∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 x * φ r.1 y| ^ 2 < ε ^ 2 :=
-    calc |∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 x * φ r.1 y| ^ 2
-        ≤ (∑' r : ↥(f : Set ι)ᶜ, |lam r.1 * φ r.1 x * φ r.1 y|) ^ 2 :=
+  have hsq_lt : |∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val x * φ r.val y| ^ 2 < ε ^ 2 :=
+    calc |∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val x * φ r.val y| ^ 2
+        ≤ (∑' r : ↥(f : Set ι)ᶜ, |lam r.val * φ r.val x * φ r.val y|) ^ 2 :=
           pow_le_pow_left₀ (abs_nonneg _)
             (abs_tsum_le_tsum_abs_bessel ((habs_summ x y).subtype _)) 2
-      _ ≤ (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 x ^ 2) *
-            (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 y ^ 2) :=
+      _ ≤ (∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val x ^ 2) *
+            (∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val y ^ 2) :=
           sq_tsum_compl_abs_mul_le_bessel hlam_pos (hdiag_summ x) (hdiag_summ y) (habs_summ x y) f
-      _ ≤ (∑' r : ↥(f : Set ι)ᶜ, lam r.1 * φ r.1 x ^ 2) * M :=
+      _ ≤ (∑' r : ↥(f : Set ι)ᶜ, lam r.val * φ r.val x ^ 2) * M :=
           mul_le_mul_of_nonneg_left htail_y
             (tsum_nonneg fun _ ↦ mul_nonneg (hlam_pos _).le (sq_nonneg _))
       _ < (ε ^ 2 / M) * M := mul_lt_mul_of_pos_right htail_x hM_pos
@@ -465,7 +465,7 @@ theorem hilbertSchmidt_tsum_sq_of_mercer_tendstoUniformly {ι : Type*} [Decidabl
         (S f).coeFn_toLp (p := 2) (μ := μ.prod μ) (𝕜 := ℝ),
         K.coeFn_toLp (p := 2) (μ := μ.prod μ) (𝕜 := ℝ),
         (S f - K).coeFn_toLp (p := 2) (μ := μ.prod μ) (𝕜 := ℝ)] with p hsub hS hK hSK
-      rw [hsub, Pi.sub_apply, hS, hK, hSK, ContinuousMap.sub_apply]
+      rw [hsub, Pi.sub_apply, hS, hK, hSK, sub_apply]
     rw [hdiff_toLp]
     have hnorm_sq : ‖(S f - K).toLp 2 (μ.prod μ) ℝ‖ ^ 2 < ε ^ 2 := by
       rw [← real_inner_self_eq_norm_sq, L2.inner_def]
@@ -474,7 +474,7 @@ theorem hilbertSchmidt_tsum_sq_of_mercer_tendstoUniformly {ι : Type*} [Decidabl
           ∫ p : X × X, (S f p - K p) ^ 2 ∂(μ.prod μ) := by
         refine integral_congr_ae ?_
         filter_upwards [(S f - K).coeFn_toLp (p := 2) (μ := μ.prod μ) (𝕜 := ℝ)] with p hp
-        rw [hp, RCLike.inner_apply, RCLike.conj_to_real, ContinuousMap.sub_apply, sq]
+        rw [hp, RCLike.inner_apply, RCLike.conj_to_real, sub_apply, sq]
       rw [hint]
       calc ∫ p : X × X, (S f p - K p) ^ 2 ∂(μ.prod μ)
           ≤ ∫ _ : X × X, δ ^ 2 ∂(μ.prod μ) :=

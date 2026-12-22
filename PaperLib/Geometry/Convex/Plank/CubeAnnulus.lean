@@ -677,15 +677,15 @@ theorem not_exists_vadd_bangSet_subset_slabCell {d : ℕ}
       Plank.width_ofUnitNormal, inner_single_one, abs_lt]
     exact ⟨by linarith, by linarith⟩
   let Q : Option C → Plank (EuclideanSpace ℝ (Fin d)) := fun o ↦
-    match o with | none => P₀ | some P => P.1
+    match o with | none => P₀ | some P => P.val
   let c' : EuclideanSpace ℝ (Fin d) := c + (δ / 2) • EuclideanSpace.single j (1 : ℝ)
   have hsub : c' +ᵥ Plank.bangSetFamily Q ⊆ unitCubeIcc d := by
     rintro y ⟨z, hz, rfl⟩
     rcases (Plank.mem_bangSetFamily_iff Q z).mp hz with ⟨ε, rfl⟩
     let εC : C → Bool := fun P ↦ ε (some P)
-    let x : EuclideanSpace ℝ (Fin d) := c + Plank.bangPoint (fun P : C ↦ P.1) εC
+    let x : EuclideanSpace ℝ (Fin d) := c + Plank.bangPoint (fun P : C ↦ P.val) εC
     have hx_slab : x ∈ slabCell d j δ :=
-      hc ⟨Plank.bangPoint (fun P : C ↦ P.1) εC,
+      hc ⟨Plank.bangPoint (fun P : C ↦ P.val) εC,
         (Plank.mem_bangSet_iff C _).mpr ⟨εC, rfl⟩, rfl⟩
     rcases mem_slabCell_iff.mp hx_slab with ⟨hx01, hxj⟩
     have hy_eq : c' +ᵥ Plank.bangPoint Q ε =
@@ -693,7 +693,7 @@ theorem not_exists_vadd_bangSet_subset_slabCell {d : ℕ}
           EuclideanSpace.single j (1 : ℝ) := by
       have hsplit : Plank.bangPoint Q ε =
           (if ε none then (1 / 2 : ℝ) else -(1 / 2 : ℝ)) • P₀.crossNormal +
-            Plank.bangPoint (fun P : C ↦ P.1) εC := by
+            Plank.bangPoint (fun P : C ↦ P.val) εC := by
         rw [Plank.bangPoint_def, Plank.bangPoint_def, Fintype.sum_option]
       rw [vadd_eq_add, hsplit, Plank.crossNormal_ofUnitNormal, smul_smul]
       dsimp only [c', x]; rw [add_smul]; abel
@@ -726,34 +726,34 @@ theorem diam_coord_image_bangSet {d : ℕ}
     rcases (Plank.mem_bangSet_iff C x₂).mp hx₂ with ⟨ε₂, rfl⟩
     dsimp only; rw [Real.dist_eq, bangPoint_coord_sub]
     calc |∑ P : C, ((if ε₁ P then (1 / 2 : ℝ) else -(1 / 2 : ℝ)) -
-              (if ε₂ P then (1 / 2 : ℝ) else -(1 / 2 : ℝ))) * P.1.crossNormal j|
+              (if ε₂ P then (1 / 2 : ℝ) else -(1 / 2 : ℝ))) * P.val.crossNormal j|
         ≤ ∑ P : C, |((if ε₁ P then (1 / 2 : ℝ) else -(1 / 2 : ℝ)) -
-              (if ε₂ P then (1 / 2 : ℝ) else -(1 / 2 : ℝ))) * P.1.crossNormal j| :=
+              (if ε₂ P then (1 / 2 : ℝ) else -(1 / 2 : ℝ))) * P.val.crossNormal j| :=
           Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ P : C, |P.1.crossNormal j| := Finset.sum_le_sum fun P _ ↦ by
+      _ ≤ ∑ P : C, |P.val.crossNormal j| := Finset.sum_le_sum fun P _ ↦ by
           rw [abs_mul]
           have hc : |(if ε₁ P then (1 / 2 : ℝ) else -(1 / 2 : ℝ)) -
               (if ε₂ P then (1 / 2 : ℝ) else -(1 / 2 : ℝ))| ≤ 1 := by
             cases ε₁ P <;> cases ε₂ P <;> norm_num
-          nlinarith [abs_nonneg (P.1.crossNormal j)]
+          nlinarith [abs_nonneg (P.val.crossNormal j)]
       _ = ∑ P ∈ C, |P.crossNormal j| := Finset.sum_coe_sort C (fun P ↦ |P.crossNormal j|)
-  · let εPos : C → Bool := fun P ↦ decide (0 ≤ P.1.crossNormal j)
+  · let εPos : C → Bool := fun P ↦ decide (0 ≤ P.val.crossNormal j)
     let εNeg : C → Bool := fun P ↦ !εPos P
     have hdiff :
-        (Plank.bangPoint (fun P : C ↦ P.1) εPos) j -
-          (Plank.bangPoint (fun P : C ↦ P.1) εNeg) j = ∑ P ∈ C, |P.crossNormal j| := by
+        (Plank.bangPoint (fun P : C ↦ P.val) εPos) j -
+          (Plank.bangPoint (fun P : C ↦ P.val) εNeg) j = ∑ P ∈ C, |P.crossNormal j| := by
       rw [bangPoint_coord_sub]
       have hterm : ∀ P : C,
           ((if εPos P then (1 / 2 : ℝ) else -(1 / 2 : ℝ)) -
-            (if εNeg P then (1 / 2 : ℝ) else -(1 / 2 : ℝ))) * P.1.crossNormal j =
-            |P.1.crossNormal j| := fun P ↦ by
-        by_cases h0 : 0 ≤ P.1.crossNormal j
+            (if εNeg P then (1 / 2 : ℝ) else -(1 / 2 : ℝ))) * P.val.crossNormal j =
+            |P.val.crossNormal j| := fun P ↦ by
+        by_cases h0 : 0 ≤ P.val.crossNormal j
         · simp [εPos, εNeg, h0, abs_of_nonneg h0]; ring
         · simp [εPos, εNeg, h0, abs_of_neg (lt_of_not_ge h0)]; ring
       simp only [hterm]; exact Finset.sum_coe_sort C (fun P ↦ |P.crossNormal j|)
     rw [show ∑ P ∈ C, |P.crossNormal j| =
-        dist ((Plank.bangPoint (fun P : C ↦ P.1) εPos) j)
-          ((Plank.bangPoint (fun P : C ↦ P.1) εNeg) j) from by
+        dist ((Plank.bangPoint (fun P : C ↦ P.val) εPos) j)
+          ((Plank.bangPoint (fun P : C ↦ P.val) εNeg) j) from by
       rw [Real.dist_eq, hdiff, abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)]]
     exact Metric.dist_le_diam_of_mem ((Plank.finite_bangSet C).image _).isBounded
       ⟨_, (Plank.mem_bangSet_iff C _).mpr ⟨εPos, rfl⟩, rfl⟩
@@ -773,8 +773,8 @@ theorem one_sub_lt_sum_abs_coord_of_openCovers_cubeAnnulus {d : ℕ}
   refine not_exists_vadd_bangSet_subset_slabCell hδ₀ hC j ⟨c, fun y hy ↦ ?_⟩
   rcases hy with ⟨x, hx, rfl⟩
   rcases (Plank.mem_bangSet_iff C x).mp hx with ⟨ε, rfl⟩
-  have hcoord : ∀ i : Fin d, 0 ≤ (c +ᵥ Plank.bangPoint (fun P : C ↦ P.1) ε) i ∧
-      (c +ᵥ Plank.bangPoint (fun P : C ↦ P.1) ε) i ≤ ∑ P ∈ C, |P.crossNormal i| := by
+  have hcoord : ∀ i : Fin d, 0 ≤ (c +ᵥ Plank.bangPoint (fun P : C ↦ P.val) ε) i ∧
+      (c +ᵥ Plank.bangPoint (fun P : C ↦ P.val) ε) i ≤ ∑ P ∈ C, |P.crossNormal i| := by
     intro i
     rw [vadd_eq_add, PiLp.add_apply, Plank.bangPoint_def, sum_apply_euclidean]
     simp only [c, PiLp.smul_apply, smul_eq_mul]
@@ -782,11 +782,11 @@ theorem one_sub_lt_sum_abs_coord_of_openCovers_cubeAnnulus {d : ℕ}
       ← Finset.sum_add_distrib]
     refine ⟨Finset.sum_nonneg fun P _ ↦ ?_, Finset.sum_le_sum fun P _ ↦ ?_⟩
     · cases ε P <;> simp only [Bool.false_eq_true, ↓reduceIte]
-      · linarith [le_abs_self (P.1.crossNormal i)]
-      · linarith [neg_le_abs (P.1.crossNormal i)]
+      · linarith [le_abs_self (P.val.crossNormal i)]
+      · linarith [neg_le_abs (P.val.crossNormal i)]
     · cases ε P <;> simp only [Bool.false_eq_true, ↓reduceIte]
-      · linarith [neg_le_abs (P.1.crossNormal i)]
-      · linarith [le_abs_self (P.1.crossNormal i)]
+      · linarith [neg_le_abs (P.val.crossNormal i)]
+      · linarith [le_abs_self (P.val.crossNormal i)]
   have hsum_le_one : ∀ i : Fin d, ∑ P ∈ C, |P.crossNormal i| ≤ 1 := fun i ↦ by
     have hle_w : ∑ P ∈ C, |P.crossNormal i| ≤ Plank.totalWidth C := by
       rw [Plank.totalWidth_def]

@@ -22,12 +22,12 @@ strongly continuous one-parameter semigroups (`StronglyContinuousSemigroup`) con
 precomposition with the resolvent or through quadratic high-frequency resolvent asymptotics:
 
 1. **Resolvent-composed perturbations and Neumann series**:
-   For `A, C : X →ₗ.[𝕜] X` with `A.domain ≤ C.domain` and `μ ∈ A.resolventSet`, the linear map
-   `A.compResolventMap C μ hμ hAC : X →ₗ[𝕜] X` evaluates `C` on `A.resolvent μ x`. When continuous,
-   `A.compResolvent C μ hμ hAC hc : X →L[𝕜] X` satisfies Neumann invertibility (`‖C R(μ, A)‖ < 1`
-   implies `μ ∈ (A + C).resolventSet`), `(A + C).resolvent μ = R(μ, A) (1 - C R(μ, A))⁻¹`,
-   `‖R(μ, A + C)‖ ≤ ‖R(μ, A)‖ / (1 - r)`, and the one- and two-perturbation second resolvent
-   identities.
+   For `A, C : X →ₗ.[𝕜] X` with `A.domain ≤ C.domain` and `μ ∈ A.continuousResolventSet`,
+   `LinearPMap.compResolvent hAC hμ : X →ₗ[𝕜] X` evaluates `C` on `A.resolvent μ x`. When
+   continuous, `A.continuousCompResolvent C μ hμ hAC hc : X →L[𝕜] X` satisfies Neumann
+   invertibility (`‖C R(μ, A)‖ < 1` implies `μ ∈ (A + C).continuousResolventSet`),
+   `(A + C).resolvent μ = R(μ, A) (1 - C R(μ, A))⁻¹`, `‖R(μ, A + C)‖ ≤ ‖R(μ, A)‖ / (1 - r)`, and
+   the one- and two-perturbation second resolvent identities.
 2. **Hille–Yosida generation under resolvent-bounded unbounded perturbations**:
    Following Bui, Huy, Luong, and Minh, if `S` has generator `A` and growth bound `(ω, M)` on a
    real or complex Banach space and `‖C (R(μ, A) x)‖ ≤ (K / (μ - ω)) * ‖x‖` for all real `μ > ω`
@@ -45,12 +45,12 @@ precomposition with the resolvent or through quadratic high-frequency resolvent 
 ## Main declarations
 
 * `LinearPMap.add_domain_eq_left`, `LinearPMap.subScalar_add_left`, `LinearPMap.restrictScalars_add`
-* `LinearPMap.compResolventMap`, `LinearPMap.compResolvent`,
-  `LinearPMap.continuous_compResolventMap_of_bound`,
-  `LinearPMap.continuous_compResolventMap_iff_exists_bound`, `LinearPMap.norm_compResolvent_le`
+* `LinearPMap.continuousCompResolvent`, `LinearPMap.continuous_compResolvent_of_bound`,
+  `LinearPMap.continuous_compResolvent_iff_exists_bound`,
+  `LinearPMap.norm_continuousCompResolvent_le`
 * `LinearPMap.norm_ringInverse_one_sub_le`,
-  `LinearPMap.isResolventAt_add_of_norm_compResolvent_lt_one`,
-  `LinearPMap.mem_resolventSet_add_of_norm_compResolvent_lt_one`,
+  `LinearPMap.isResolventAt_add_of_norm_continuousCompResolvent_lt_one`,
+  `LinearPMap.mem_continuousResolventSet_add_of_norm_continuousCompResolvent_lt_one`,
   `LinearPMap.resolvent_add_eq_resolvent_mul_ringInverse`, `LinearPMap.norm_resolvent_add_le`,
   `LinearPMap.resolvent_add_sub_resolvent`, `LinearPMap.resolvent_add_sub_resolvent_add`
 * `TauCeti.Semigroups.existsUnique_generator_eq_add_and_hasGrowthBound_one`,
@@ -68,6 +68,12 @@ precomposition with the resolvent or through quadratic high-frequency resolvent 
   `TauCeti.Semigroups.yosidaDistance_ofBounded_smul_one`,
   `TauCeti.Semigroups.mem_resolventSet_id_generator_add_one`,
   `TauCeti.Semigroups.yosidaDistance_id_ofLpMultiplication_nat_eq_top`
+
+## References
+
+* Xuan-Quang Bui, Nguyen Duc Huy, Vu Trong Luong, Nguyen Van Minh, *A generation theorem for the
+  perturbation of strongly continuous semigroups by unbounded operators*, arXiv:2405.06812
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,66 +120,52 @@ section Topological
 
 variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
 
-/-- The unbundled linear map `C R(μ, A) : X →ₗ[𝕜] X` sending `x ↦ C (A.resolvent μ x)` at a
-resolvent point `μ ∈ A.resolventSet` when `A.domain ≤ C.domain`. -/
-def compResolventMap (A C : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hAC : A.domain ≤ C.domain) : X →ₗ[𝕜] X :=
-  C.toFun.comp ((A.resolvent μ).toLinearMap.codRestrict C.domain
-    fun x ↦ hAC (A.resolvent_mem_domain hμ x))
-
-/-- Unfolding equation for `LinearPMap.compResolventMap`. -/
-theorem compResolventMap_def (A C : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hAC : A.domain ≤ C.domain) :
-    A.compResolventMap C μ hμ hAC =
-      C.toFun.comp ((A.resolvent μ).toLinearMap.codRestrict C.domain
-        fun x ↦ hAC (A.resolvent_mem_domain hμ x)) :=
-  (rfl)
-
-@[simp, grind =]
-theorem compResolventMap_apply (A C : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hAC : A.domain ≤ C.domain) (x : X) :
-    A.compResolventMap C μ hμ hAC x = C ⟨A.resolvent μ x, hAC (A.resolvent_mem_domain hμ x)⟩ :=
-  (rfl)
-
 /-- The bundled continuous linear operator `C R(μ, A) : X →L[𝕜] X` formed from a continuous
-`LinearPMap.compResolventMap`. -/
-def compResolvent (A C : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hAC : A.domain ≤ C.domain) (hc : Continuous (A.compResolventMap C μ hμ hAC)) : X →L[𝕜] X :=
-  ⟨A.compResolventMap C μ hμ hAC, hc⟩
+`LinearPMap.compResolvent`. -/
+def continuousCompResolvent (A C : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.continuousResolventSet)
+    (hAC : A.domain ≤ C.domain) (hc : Continuous (LinearPMap.compResolvent hAC hμ)) :
+    X →L[𝕜] X :=
+  ⟨LinearPMap.compResolvent hAC hμ, hc⟩
 
-/-- Unfolding equation for `LinearPMap.compResolvent`. -/
-theorem compResolvent_def (A C : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hAC : A.domain ≤ C.domain) (hc : Continuous (A.compResolventMap C μ hμ hAC)) :
-    A.compResolvent C μ hμ hAC hc = ⟨A.compResolventMap C μ hμ hAC, hc⟩ :=
+/-- Unfolding equation for `LinearPMap.continuousCompResolvent`. -/
+theorem continuousCompResolvent_def (A C : X →ₗ.[𝕜] X) (μ : 𝕜)
+    (hμ : μ ∈ A.continuousResolventSet) (hAC : A.domain ≤ C.domain)
+    (hc : Continuous (LinearPMap.compResolvent hAC hμ)) :
+    A.continuousCompResolvent C μ hμ hAC hc = ⟨LinearPMap.compResolvent hAC hμ, hc⟩ :=
   (rfl)
 
 @[simp, grind =]
-theorem compResolvent_apply (A C : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hAC : A.domain ≤ C.domain) (hc : Continuous (A.compResolventMap C μ hμ hAC)) (x : X) :
-    A.compResolvent C μ hμ hAC hc x = C ⟨A.resolvent μ x, hAC (A.resolvent_mem_domain hμ x)⟩ :=
-  (rfl)
+theorem continuousCompResolvent_apply (A C : X →ₗ.[𝕜] X) (μ : 𝕜)
+    (hμ : μ ∈ A.continuousResolventSet) (hAC : A.domain ≤ C.domain)
+    (hc : Continuous (LinearPMap.compResolvent hAC hμ)) (x : X) :
+    A.continuousCompResolvent C μ hμ hAC hc x =
+      C ⟨A.resolvent μ x, hAC (A.resolvent_mem_domain hμ x)⟩ :=
+  LinearPMap.compResolvent_apply hAC hμ x
 
 /-- The resolvent-composed perturbation of `0 : X →ₗ.[𝕜] X` is `0 : X →L[𝕜] X`. -/
 @[simp]
-theorem compResolvent_zero (A : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hc : Continuous (A.compResolventMap 0 μ hμ le_top)) :
-    A.compResolvent 0 μ hμ le_top hc = 0 := by
+theorem continuousCompResolvent_zero (A : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.continuousResolventSet)
+    (hc : Continuous (LinearPMap.compResolvent (A := A) (V := (0 : X →ₗ.[𝕜] X)) le_top hμ)) :
+    A.continuousCompResolvent 0 μ hμ le_top hc = 0 := by
   ext x; simp
 
 /-- When `C` restricts a bounded operator `B : X →L[𝕜] X` to `A.domain`, `C R(μ, A) = B R(μ, A)`. -/
 @[simp]
-theorem compResolvent_toPMap (A : X →ₗ.[𝕜] X) (B : X →L[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hc : Continuous (A.compResolventMap (B.toLinearMap.toPMap A.domain) μ hμ le_rfl)) :
-    A.compResolvent (B.toLinearMap.toPMap A.domain) μ hμ le_rfl hc = B * A.resolvent μ := by
-  ext x; rfl
+theorem continuousCompResolvent_toPMap (A : X →ₗ.[𝕜] X) (B : X →L[𝕜] X) (μ : 𝕜)
+    (hμ : μ ∈ A.continuousResolventSet)
+    (hc : Continuous (LinearPMap.compResolvent (A := A) (V := B.toLinearMap.toPMap A.domain)
+      le_rfl hμ)) :
+    A.continuousCompResolvent (B.toLinearMap.toPMap A.domain) μ hμ le_rfl hc =
+      B * A.resolvent μ := by
+  ext x; rw [continuousCompResolvent_apply]; rfl
 
 /-- When `C` is `B : X →L[𝕜] X` viewed on `⊤`, `C R(μ, A) = B R(μ, A)`. -/
 @[simp]
-theorem compResolvent_toPMap_top (A : X →ₗ.[𝕜] X) (B : X →L[𝕜] X) (μ : 𝕜)
-    (hμ : μ ∈ A.resolventSet)
-    (hc : Continuous (A.compResolventMap (B.toLinearMap.toPMap ⊤) μ hμ le_top)) :
-    A.compResolvent (B.toLinearMap.toPMap ⊤) μ hμ le_top hc = B * A.resolvent μ := by
-  ext x; rfl
+theorem continuousCompResolvent_toPMap_top (A : X →ₗ.[𝕜] X) (B : X →L[𝕜] X) (μ : 𝕜)
+    (hμ : μ ∈ A.continuousResolventSet)
+    (hc : Continuous (LinearPMap.compResolvent (A := A) (V := B.toLinearMap.toPMap ⊤) le_top hμ)) :
+    A.continuousCompResolvent (B.toLinearMap.toPMap ⊤) μ hμ le_top hc = B * A.resolvent μ := by
+  ext x; rw [continuousCompResolvent_apply]; rfl
 
 end Topological
 
@@ -183,23 +175,23 @@ variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [IsT
   [Module 𝕜 X]
 
 /-- Resolvent-composed perturbations add in the perturbation argument `C`. -/
-theorem compResolvent_add (A C₁ C₂ : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hAC₁ : A.domain ≤ C₁.domain) (hAC₂ : A.domain ≤ C₂.domain)
-    (hc₁ : Continuous (A.compResolventMap C₁ μ hμ hAC₁))
-    (hc₂ : Continuous (A.compResolventMap C₂ μ hμ hAC₂))
-    (hc : Continuous (A.compResolventMap (C₁ + C₂) μ hμ (le_inf hAC₁ hAC₂))) :
-    A.compResolvent (C₁ + C₂) μ hμ (le_inf hAC₁ hAC₂) hc =
-      A.compResolvent C₁ μ hμ hAC₁ hc₁ + A.compResolvent C₂ μ hμ hAC₂ hc₂ := by
+theorem continuousCompResolvent_add (A C₁ C₂ : X →ₗ.[𝕜] X) (μ : 𝕜)
+    (hμ : μ ∈ A.continuousResolventSet) (hAC₁ : A.domain ≤ C₁.domain)
+    (hAC₂ : A.domain ≤ C₂.domain) (hc₁ : Continuous (LinearPMap.compResolvent hAC₁ hμ))
+    (hc₂ : Continuous (LinearPMap.compResolvent hAC₂ hμ))
+    (hc : Continuous (LinearPMap.compResolvent (V := C₁ + C₂) (le_inf hAC₁ hAC₂) hμ)) :
+    A.continuousCompResolvent (C₁ + C₂) μ hμ (le_inf hAC₁ hAC₂) hc =
+      A.continuousCompResolvent C₁ μ hμ hAC₁ hc₁ + A.continuousCompResolvent C₂ μ hμ hAC₂ hc₂ := by
   ext x; simp [add_apply]
 
 /-- Resolvent-composed perturbations respect subtraction in the perturbation argument `C`. -/
-theorem compResolvent_sub (A C₁ C₂ : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hAC₁ : A.domain ≤ C₁.domain) (hAC₂ : A.domain ≤ C₂.domain)
-    (hc₁ : Continuous (A.compResolventMap C₁ μ hμ hAC₁))
-    (hc₂ : Continuous (A.compResolventMap C₂ μ hμ hAC₂))
-    (hc : Continuous (A.compResolventMap (C₁ - C₂) μ hμ (le_inf hAC₁ hAC₂))) :
-    A.compResolvent (C₁ - C₂) μ hμ (le_inf hAC₁ hAC₂) hc =
-      A.compResolvent C₁ μ hμ hAC₁ hc₁ - A.compResolvent C₂ μ hμ hAC₂ hc₂ := by
+theorem continuousCompResolvent_sub (A C₁ C₂ : X →ₗ.[𝕜] X) (μ : 𝕜)
+    (hμ : μ ∈ A.continuousResolventSet) (hAC₁ : A.domain ≤ C₁.domain)
+    (hAC₂ : A.domain ≤ C₂.domain) (hc₁ : Continuous (LinearPMap.compResolvent hAC₁ hμ))
+    (hc₂ : Continuous (LinearPMap.compResolvent hAC₂ hμ))
+    (hc : Continuous (LinearPMap.compResolvent (V := C₁ - C₂) (le_inf hAC₁ hAC₂) hμ)) :
+    A.continuousCompResolvent (C₁ - C₂) μ hμ (le_inf hAC₁ hAC₂) hc =
+      A.continuousCompResolvent C₁ μ hμ hAC₁ hc₁ - A.continuousCompResolvent C₂ μ hμ hAC₂ hc₂ := by
   ext x; simp [sub_apply]
 
 end TopologicalAddGroup
@@ -210,10 +202,12 @@ variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] 
   [ContinuousConstSMul 𝕜 X]
 
 /-- Resolvent-composed perturbations commute with scalar multiplication of `C`. -/
-theorem compResolvent_smul (A C : X →ₗ.[𝕜] X) (a : 𝕜) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hAC : A.domain ≤ C.domain) (hc : Continuous (A.compResolventMap C μ hμ hAC))
-    (hca : Continuous (A.compResolventMap (a • C) μ hμ hAC)) :
-    A.compResolvent (a • C) μ hμ hAC hca = a • A.compResolvent C μ hμ hAC hc := by
+theorem continuousCompResolvent_smul (A C : X →ₗ.[𝕜] X) (a : 𝕜) (μ : 𝕜)
+    (hμ : μ ∈ A.continuousResolventSet) (hAC : A.domain ≤ C.domain)
+    (hc : Continuous (LinearPMap.compResolvent hAC hμ))
+    (hca : Continuous (LinearPMap.compResolvent (V := a • C) hAC hμ)) :
+    A.continuousCompResolvent (a • C) μ hμ hAC hca =
+      a • A.continuousCompResolvent C μ hμ hAC hc := by
   ext x; simp
 
 end ContinuousSMul
@@ -223,30 +217,31 @@ section Normed
 variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
 
 /-- A linear norm bound `‖C (R(μ, A) x)‖ ≤ c * ‖x‖` implies continuity of
-`A.compResolventMap C μ hμ hAC`. -/
-theorem continuous_compResolventMap_of_bound (A C : X →ₗ.[𝕜] X) (μ : 𝕜)
-    (hμ : μ ∈ A.resolventSet) (hAC : A.domain ≤ C.domain) {c : ℝ}
-    (hb : ∀ x : X, ‖A.compResolventMap C μ hμ hAC x‖ ≤ c * ‖x‖) :
-    Continuous (A.compResolventMap C μ hμ hAC) :=
-  (A.compResolventMap C μ hμ hAC).mkContinuous c hb |>.continuous
+`LinearPMap.compResolvent hAC hμ`. -/
+theorem continuous_compResolvent_of_bound (A C : X →ₗ.[𝕜] X) (μ : 𝕜)
+    (hμ : μ ∈ A.continuousResolventSet) (hAC : A.domain ≤ C.domain) {c : ℝ}
+    (hb : ∀ x : X, ‖LinearPMap.compResolvent hAC hμ x‖ ≤ c * ‖x‖) :
+    Continuous (LinearPMap.compResolvent hAC hμ) :=
+  (LinearPMap.compResolvent hAC hμ).mkContinuous c hb |>.continuous
 
-/-- Over a nontrivially normed field, `A.compResolventMap C μ hμ hAC` is continuous if and only if
-it admits a nonnegative linear norm bound `‖C (R(μ, A) x)‖ ≤ c * ‖x‖` on `X`. -/
-theorem continuous_compResolventMap_iff_exists_bound (A C : X →ₗ.[𝕜] X) (μ : 𝕜)
-    (hμ : μ ∈ A.resolventSet) (hAC : A.domain ≤ C.domain) :
-    Continuous (A.compResolventMap C μ hμ hAC) ↔
-      ∃ c : ℝ, 0 ≤ c ∧ ∀ x : X, ‖A.compResolventMap C μ hμ hAC x‖ ≤ c * ‖x‖ :=
+/-- Over a nontrivially normed field, `LinearPMap.compResolvent hAC hμ` is continuous if and only
+if it admits a nonnegative linear norm bound `‖C (R(μ, A) x)‖ ≤ c * ‖x‖` on `X`. -/
+theorem continuous_compResolvent_iff_exists_bound (A C : X →ₗ.[𝕜] X) (μ : 𝕜)
+    (hμ : μ ∈ A.continuousResolventSet) (hAC : A.domain ≤ C.domain) :
+    Continuous (LinearPMap.compResolvent hAC hμ) ↔
+      ∃ c : ℝ, 0 ≤ c ∧ ∀ x : X, ‖LinearPMap.compResolvent hAC hμ x‖ ≤ c * ‖x‖ :=
   ⟨fun hc ↦
-    let L : X →L[𝕜] X := A.compResolvent C μ hμ hAC hc
+    let L : X →L[𝕜] X := A.continuousCompResolvent C μ hμ hAC hc
     ⟨‖L‖, norm_nonneg L, L.le_opNorm⟩,
-    fun ⟨_, _, hb⟩ ↦ A.continuous_compResolventMap_of_bound C μ hμ hAC hb⟩
+    fun ⟨_, _, hb⟩ ↦ A.continuous_compResolvent_of_bound C μ hμ hAC hb⟩
 
-/-- Operator-norm bound `‖A.compResolvent C μ hμ hAC hc‖ ≤ c` from `‖C (R(μ, A) x)‖ ≤ c * ‖x‖`
-with `0 ≤ c`. -/
-theorem norm_compResolvent_le (A C : X →ₗ.[𝕜] X) (μ : 𝕜) (hμ : μ ∈ A.resolventSet)
-    (hAC : A.domain ≤ C.domain) (hc : Continuous (A.compResolventMap C μ hμ hAC)) {c : ℝ}
-    (hc0 : 0 ≤ c) (hb : ∀ x : X, ‖A.compResolventMap C μ hμ hAC x‖ ≤ c * ‖x‖) :
-    ‖A.compResolvent C μ hμ hAC hc‖ ≤ c :=
+/-- Operator-norm bound `‖A.continuousCompResolvent C μ hμ hAC hc‖ ≤ c` from
+`‖C (R(μ, A) x)‖ ≤ c * ‖x‖` with `0 ≤ c`. -/
+theorem norm_continuousCompResolvent_le (A C : X →ₗ.[𝕜] X) (μ : 𝕜)
+    (hμ : μ ∈ A.continuousResolventSet) (hAC : A.domain ≤ C.domain)
+    (hc : Continuous (LinearPMap.compResolvent hAC hμ)) {c : ℝ}
+    (hc0 : 0 ≤ c) (hb : ∀ x : X, ‖LinearPMap.compResolvent hAC hμ x‖ ≤ c * ‖x‖) :
+    ‖A.continuousCompResolvent C μ hμ hAC hc‖ ≤ c :=
   ContinuousLinearMap.opNorm_le_bound _ hc0 hb
 
 end Normed
@@ -275,15 +270,15 @@ theorem norm_ringInverse_one_sub_le {B : X →L[𝕜] X} {r : ℝ} (hr : ‖B‖
   linarith
 
 /-- **Neumann-series resolvent perturbation (`IsResolventAt` witness).** If `A.domain ≤ C.domain`,
-`μ ∈ A.resolventSet`, and `‖C R(μ, A)‖ < 1`, then `R(μ, A) (I - C R(μ, A))⁻¹` inverts
+`μ ∈ A.continuousResolventSet`, and `‖C R(μ, A)‖ < 1`, then `R(μ, A) (I - C R(μ, A))⁻¹` inverts
 `μ • I - (A + C)`. -/
-theorem isResolventAt_add_of_norm_compResolvent_lt_one {A C : X →ₗ.[𝕜] X} {μ : 𝕜}
-    (hμ : μ ∈ A.resolventSet) (hAC : A.domain ≤ C.domain)
-    (hc : Continuous (A.compResolventMap C μ hμ hAC))
-    (hnorm : ‖A.compResolvent C μ hμ hAC hc‖ < 1) :
+theorem isResolventAt_add_of_norm_continuousCompResolvent_lt_one {A C : X →ₗ.[𝕜] X} {μ : 𝕜}
+    (hμ : μ ∈ A.continuousResolventSet) (hAC : A.domain ≤ C.domain)
+    (hc : Continuous (LinearPMap.compResolvent hAC hμ))
+    (hnorm : ‖A.continuousCompResolvent C μ hμ hAC hc‖ < 1) :
     IsResolventAt (A + C) μ
-      (A.resolvent μ * Ring.inverse (1 - A.compResolvent C μ hμ hAC hc)) := by
-  set B : X →L[𝕜] X := A.compResolvent C μ hμ hAC hc
+      (A.resolvent μ * Ring.inverse (1 - A.continuousCompResolvent C μ hμ hAC hc)) := by
+  set B : X →L[𝕜] X := A.continuousCompResolvent C μ hμ hAC hc
   set R : X →L[𝕜] X := A.resolvent μ
   set U : X →L[𝕜] X := Ring.inverse (1 - B)
   have hunit : IsUnit (1 - B) := isUnit_one_sub_of_norm_lt_one hnorm
@@ -296,15 +291,15 @@ theorem isResolventAt_add_of_norm_compResolvent_lt_one {A C : X →ₗ.[𝕜] X}
   · have hadd : (A + C) ⟨(R * U) y,
         ⟨A.resolvent_mem_domain hμ (U y), hAC (A.resolvent_mem_domain hμ (U y))⟩⟩ =
         A ⟨R (U y), A.resolvent_mem_domain hμ (U y)⟩ + B (U y) := by
-      rw [add_apply]; rfl
+      rw [add_apply, continuousCompResolvent_apply]; rfl
     rw [hadd, mul_apply_eq_comp, sub_add_eq_sub_sub,
       A.smul_sub_apply_resolvent hμ (U y), hcancel y]
-  · let xA : A.domain := ⟨x.1, x.2.1⟩
-    let xC : C.domain := ⟨x.1, x.2.2⟩
+  · let xA : A.domain := ⟨x.val, x.property.1⟩
+    let xC : C.domain := ⟨x.val, x.property.2⟩
     set z : X := μ • (x : X) - A xA
     have hRz : R z = (x : X) := A.resolvent_smul_sub_apply hμ xA
     have hBz : B z = C xC := by
-      change C ⟨R z, hAC (A.resolvent_mem_domain hμ z)⟩ = C xC
+      rw [continuousCompResolvent_apply]
       exact congrArg C (Subtype.ext hRz)
     have hdiff : μ • (x : X) - (A + C) x = z - B z := by
       rw [add_apply]
@@ -312,29 +307,32 @@ theorem isResolventAt_add_of_norm_compResolvent_lt_one {A C : X →ₗ.[𝕜] X}
       rw [← hBz, sub_add_eq_sub_sub]
     rw [hdiff, mul_apply_eq_comp, hsolve z, hRz]
 
-/-- If `A.domain ≤ C.domain`, `μ ∈ A.resolventSet`, and `‖C R(μ, A)‖ < 1`, then
-`μ ∈ (A + C).resolventSet`. -/
-theorem mem_resolventSet_add_of_norm_compResolvent_lt_one {A C : X →ₗ.[𝕜] X} {μ : 𝕜}
-    (hμ : μ ∈ A.resolventSet) (hAC : A.domain ≤ C.domain)
-    (hc : Continuous (A.compResolventMap C μ hμ hAC))
-    (hnorm : ‖A.compResolvent C μ hμ hAC hc‖ < 1) :
-    μ ∈ (A + C).resolventSet :=
-  (isResolventAt_add_of_norm_compResolvent_lt_one hμ hAC hc hnorm).mem_resolventSet
+/-- If `A.domain ≤ C.domain`, `μ ∈ A.continuousResolventSet`, and `‖C R(μ, A)‖ < 1`, then
+`μ ∈ (A + C).continuousResolventSet`. -/
+theorem mem_continuousResolventSet_add_of_norm_continuousCompResolvent_lt_one
+    {A C : X →ₗ.[𝕜] X} {μ : 𝕜} (hμ : μ ∈ A.continuousResolventSet) (hAC : A.domain ≤ C.domain)
+    (hc : Continuous (LinearPMap.compResolvent hAC hμ))
+    (hnorm : ‖A.continuousCompResolvent C μ hμ hAC hc‖ < 1) :
+    μ ∈ (A + C).continuousResolventSet :=
+  (isResolventAt_add_of_norm_continuousCompResolvent_lt_one hμ hAC hc hnorm)
+    |>.mem_continuousResolventSet
 
 /-- Closed-form Neumann formula `(A + C).resolvent μ = R(μ, A) (I - C R(μ, A))⁻¹` when
 `‖C R(μ, A)‖ < 1`. -/
 theorem resolvent_add_eq_resolvent_mul_ringInverse {A C : X →ₗ.[𝕜] X} {μ : 𝕜}
-    (hμ : μ ∈ A.resolventSet) (hAC : A.domain ≤ C.domain)
-    (hc : Continuous (A.compResolventMap C μ hμ hAC))
-    (hnorm : ‖A.compResolvent C μ hμ hAC hc‖ < 1) :
-    (A + C).resolvent μ = A.resolvent μ * Ring.inverse (1 - A.compResolvent C μ hμ hAC hc) :=
-  resolvent_eq_of_isResolventAt (isResolventAt_add_of_norm_compResolvent_lt_one hμ hAC hc hnorm)
+    (hμ : μ ∈ A.continuousResolventSet) (hAC : A.domain ≤ C.domain)
+    (hc : Continuous (LinearPMap.compResolvent hAC hμ))
+    (hnorm : ‖A.continuousCompResolvent C μ hμ hAC hc‖ < 1) :
+    (A + C).resolvent μ =
+      A.resolvent μ * Ring.inverse (1 - A.continuousCompResolvent C μ hμ hAC hc) :=
+  resolvent_eq_of_isResolventAt
+    (isResolventAt_add_of_norm_continuousCompResolvent_lt_one hμ hAC hc hnorm)
 
 /-- Perturbed resolvent norm estimate `‖R(μ, A + C)‖ ≤ ‖R(μ, A)‖ / (1 - r)` whenever
 `‖C R(μ, A)‖ ≤ r < 1`. -/
-theorem norm_resolvent_add_le {A C : X →ₗ.[𝕜] X} {μ : 𝕜} (hμ : μ ∈ A.resolventSet)
-    (hAC : A.domain ≤ C.domain) (hc : Continuous (A.compResolventMap C μ hμ hAC)) {r : ℝ}
-    (hr : ‖A.compResolvent C μ hμ hAC hc‖ ≤ r) (hr1 : r < 1) :
+theorem norm_resolvent_add_le {A C : X →ₗ.[𝕜] X} {μ : 𝕜} (hμ : μ ∈ A.continuousResolventSet)
+    (hAC : A.domain ≤ C.domain) (hc : Continuous (LinearPMap.compResolvent hAC hμ)) {r : ℝ}
+    (hr : ‖A.continuousCompResolvent C μ hμ hAC hc‖ ≤ r) (hr1 : r < 1) :
     ‖(A + C).resolvent μ‖ ≤ ‖A.resolvent μ‖ / (1 - r) := by
   rw [resolvent_add_eq_resolvent_mul_ringInverse hμ hAC hc (hr.trans_lt hr1), div_eq_mul_inv]
   exact (norm_mul_le _ _).trans
@@ -343,39 +341,36 @@ theorem norm_resolvent_add_le {A C : X →ₗ.[𝕜] X} {μ : 𝕜} (hμ : μ �
 /-- Perturbed resolvent norm estimate `‖R(μ, A + C)‖ ≤ ‖R(μ, A)‖ / (1 - ‖C R(μ, A)‖)` when
 `‖C R(μ, A)‖ < 1`. -/
 theorem norm_resolvent_add_le_of_norm_lt_one {A C : X →ₗ.[𝕜] X} {μ : 𝕜}
-    (hμ : μ ∈ A.resolventSet) (hAC : A.domain ≤ C.domain)
-    (hc : Continuous (A.compResolventMap C μ hμ hAC))
-    (hnorm : ‖A.compResolvent C μ hμ hAC hc‖ < 1) :
-    ‖(A + C).resolvent μ‖ ≤ ‖A.resolvent μ‖ / (1 - ‖A.compResolvent C μ hμ hAC hc‖) :=
+    (hμ : μ ∈ A.continuousResolventSet) (hAC : A.domain ≤ C.domain)
+    (hc : Continuous (LinearPMap.compResolvent hAC hμ))
+    (hnorm : ‖A.continuousCompResolvent C μ hμ hAC hc‖ < 1) :
+    ‖(A + C).resolvent μ‖ ≤ ‖A.resolvent μ‖ / (1 - ‖A.continuousCompResolvent C μ hμ hAC hc‖) :=
   norm_resolvent_add_le hμ hAC hc le_rfl hnorm
 
 /-- **Second resolvent identity for a resolvent-small perturbation**:
 `R(μ, A + C) - R(μ, A) = R(μ, A + C) C R(μ, A)`. -/
-theorem resolvent_add_sub_resolvent {A C : X →ₗ.[𝕜] X} {μ : 𝕜} (hμ : μ ∈ A.resolventSet)
-    (hAC : A.domain ≤ C.domain) (hc : Continuous (A.compResolventMap C μ hμ hAC))
-    (hnorm : ‖A.compResolvent C μ hμ hAC hc‖ < 1) :
+theorem resolvent_add_sub_resolvent {A C : X →ₗ.[𝕜] X} {μ : 𝕜}
+    (hμ : μ ∈ A.continuousResolventSet) (hAC : A.domain ≤ C.domain)
+    (hc : Continuous (LinearPMap.compResolvent hAC hμ))
+    (hnorm : ‖A.continuousCompResolvent C μ hμ hAC hc‖ < 1) :
     (A + C).resolvent μ - A.resolvent μ =
-      (A + C).resolvent μ * A.compResolvent C μ hμ hAC hc := by
-  set B : X →L[𝕜] X := A.compResolvent C μ hμ hAC hc
-  have hprod : (A + C).resolvent μ * (1 - B) = A.resolvent μ := by
-    rw [resolvent_add_eq_resolvent_mul_ringInverse hμ hAC hc hnorm, mul_assoc,
-      Ring.inverse_mul_cancel (1 - B) (isUnit_one_sub_of_norm_lt_one hnorm), mul_one]
-  rw [mul_sub, mul_one] at hprod
-  rw [← hprod]
-  abel
+      (A + C).resolvent μ * A.continuousCompResolvent C μ hμ hAC hc := by
+  ext y
+  exact resolvent_add_sub_apply hAC hμ
+    (mem_continuousResolventSet_add_of_norm_continuousCompResolvent_lt_one hμ hAC hc hnorm) y
 
 /-- **Two-perturbation second resolvent identity**: if `C₁` and `C₂` both have resolvent-composed
-norm `< 1` at `μ ∈ A.resolventSet`, then
+norm `< 1` at `μ ∈ A.continuousResolventSet`, then
 `R(μ, A + C₁) - R(μ, A + C₂) = R(μ, A + C₁) C₁ R(μ, A) - R(μ, A + C₂) C₂ R(μ, A)`. -/
 theorem resolvent_add_sub_resolvent_add {A C₁ C₂ : X →ₗ.[𝕜] X} {μ : 𝕜}
-    (hμ : μ ∈ A.resolventSet) (hAC₁ : A.domain ≤ C₁.domain) (hAC₂ : A.domain ≤ C₂.domain)
-    (hc₁ : Continuous (A.compResolventMap C₁ μ hμ hAC₁))
-    (hc₂ : Continuous (A.compResolventMap C₂ μ hμ hAC₂))
-    (hnorm₁ : ‖A.compResolvent C₁ μ hμ hAC₁ hc₁‖ < 1)
-    (hnorm₂ : ‖A.compResolvent C₂ μ hμ hAC₂ hc₂‖ < 1) :
+    (hμ : μ ∈ A.continuousResolventSet) (hAC₁ : A.domain ≤ C₁.domain)
+    (hAC₂ : A.domain ≤ C₂.domain) (hc₁ : Continuous (LinearPMap.compResolvent hAC₁ hμ))
+    (hc₂ : Continuous (LinearPMap.compResolvent hAC₂ hμ))
+    (hnorm₁ : ‖A.continuousCompResolvent C₁ μ hμ hAC₁ hc₁‖ < 1)
+    (hnorm₂ : ‖A.continuousCompResolvent C₂ μ hμ hAC₂ hc₂‖ < 1) :
     (A + C₁).resolvent μ - (A + C₂).resolvent μ =
-      (A + C₁).resolvent μ * A.compResolvent C₁ μ hμ hAC₁ hc₁ -
-        (A + C₂).resolvent μ * A.compResolvent C₂ μ hμ hAC₂ hc₂ := by
+      (A + C₁).resolvent μ * A.continuousCompResolvent C₁ μ hμ hAC₁ hc₁ -
+        (A + C₂).resolvent μ * A.continuousCompResolvent C₂ μ hμ hAC₂ hc₂ := by
   rw [← sub_sub_sub_cancel_right ((A + C₁).resolvent μ) ((A + C₂).resolvent μ) (A.resolvent μ),
     resolvent_add_sub_resolvent hμ hAC₁ hc₁ hnorm₁,
     resolvent_add_sub_resolvent hμ hAC₂ hc₂ hnorm₂]
@@ -401,21 +396,26 @@ theorem existsUnique_generator_eq_add_and_hasGrowthBound_one
     (hb : S.HasGrowthBound ω 1) (hAC : S.generator.domain ≤ C.domain) (hK : 0 ≤ K)
     (hCK : ∀ (μ : ℝ) (hμ : ω < μ) (x : X),
       ‖C ⟨LinearPMap.resolvent S.generator μ x,
-        hAC (LinearPMap.resolvent_mem_domain (S.mem_resolventSet_generator hb hμ) x)⟩‖ ≤
+        hAC (LinearPMap.resolvent_mem_domain
+          (S.mem_continuousResolventSet_generator hb hμ) x)⟩‖ ≤
           K / (μ - ω) * ‖x‖) :
     ∃! T : StronglyContinuousSemigroup X,
       T.generator = S.generator + C ∧ T.HasGrowthBound (ω + K) 1 := by
   have hstep (μ : ℝ) (hμK : ω + K < μ) :
-      μ ∈ (S.generator + C).resolventSet ∧
+      μ ∈ (S.generator + C).continuousResolventSet ∧
         ‖LinearPMap.resolvent (S.generator + C) μ‖ ≤ (μ - (ω + K))⁻¹ := by
     have hμ : ω < μ := by linarith
-    have hmem := S.mem_resolventSet_generator hb hμ
+    have hmem := S.mem_continuousResolventSet_generator hb hμ
     have hr_nn : 0 ≤ K / (μ - ω) := div_nonneg hK (sub_pos.mpr hμ).le
     have hr1 : K / (μ - ω) < 1 := (div_lt_one (sub_pos.mpr hμ)).mpr (by linarith)
-    have hc := S.generator.continuous_compResolventMap_of_bound C μ hmem hAC (hCK μ hμ)
-    have hr := S.generator.norm_compResolvent_le C μ hmem hAC hc hr_nn (hCK μ hμ)
-    refine ⟨S.generator.mem_resolventSet_add_of_norm_compResolvent_lt_one hmem hAC hc
-      (hr.trans_lt hr1), ?_⟩
+    have hCK' (x : X) :
+        ‖LinearPMap.compResolvent hAC hmem x‖ ≤ K / (μ - ω) * ‖x‖ := by
+      rw [LinearPMap.compResolvent_apply]
+      exact hCK μ hμ x
+    have hc := S.generator.continuous_compResolvent_of_bound C μ hmem hAC hCK'
+    have hr := S.generator.norm_continuousCompResolvent_le C μ hmem hAC hc hr_nn hCK'
+    refine ⟨S.generator.mem_continuousResolventSet_add_of_norm_continuousCompResolvent_lt_one
+      hmem hAC hc (hr.trans_lt hr1), ?_⟩
     have hR : ‖LinearPMap.resolvent S.generator μ‖ ≤ 1 / (μ - ω) :=
       S.norm_generator_resolvent_le hb hμ
     calc ‖LinearPMap.resolvent (S.generator + C) μ‖
@@ -496,16 +496,17 @@ private instance [CompleteSpace Y] : CompleteSpace (FellerSpace hb) :=
 private def liftPMap (A : Y →ₗ.[ℝ] Y) : FellerSpace hb →ₗ.[ℝ] FellerSpace hb where
   domain := A.domain.comap (linearEquiv hb).toLinearMap
   toFun :=
-    { toFun x := ⟨A ⟨x.1.val, x.2⟩⟩
-      map_add' x y := (equiv hb).injective (A.map_add ⟨x.1.val, x.2⟩ ⟨y.1.val, y.2⟩)
-      map_smul' c x := (equiv hb).injective (A.map_smul c ⟨x.1.val, x.2⟩) }
+    { toFun x := ⟨A ⟨x.val.val, x.property⟩⟩
+      map_add' x y :=
+          (equiv hb).injective (A.map_add ⟨x.val.val, x.property⟩ ⟨y.val.val, y.property⟩)
+      map_smul' c x := (equiv hb).injective (A.map_smul c ⟨x.val.val, x.property⟩) }
 
 private def unliftPMap (A : FellerSpace hb →ₗ.[ℝ] FellerSpace hb) : Y →ₗ.[ℝ] Y where
   domain := A.domain.comap (linearEquiv hb).symm.toLinearMap
   toFun :=
-    { toFun y := (A ⟨⟨y.1⟩, y.2⟩).val
-      map_add' x y := congrArg val (A.map_add ⟨⟨x.1⟩, x.2⟩ ⟨⟨y.1⟩, y.2⟩)
-      map_smul' c x := congrArg val (A.map_smul c ⟨⟨x.1⟩, x.2⟩) }
+    { toFun y := (A ⟨⟨y.val⟩, y.property⟩).val
+      map_add' x y := congrArg val (A.map_add ⟨⟨x.val⟩, x.property⟩ ⟨⟨y.val⟩, y.property⟩)
+      map_smul' c x := congrArg val (A.map_smul c ⟨⟨x.val⟩, x.property⟩) }
 
 private lemma liftPMap_unliftPMap (A : FellerSpace hb →ₗ.[ℝ] FellerSpace hb) :
     liftPMap hb (unliftPMap hb A) = A :=
@@ -518,15 +519,16 @@ private lemma unliftPMap_add (A B : FellerSpace hb →ₗ.[ℝ] FellerSpace hb) 
     unliftPMap hb (A + B) = unliftPMap hb A + unliftPMap hb B :=
   LinearPMap.ext (by ext; rfl) fun _ _ _ ↦ rfl
 
-private lemma liftPMap_resolvent_val {A : Y →ₗ.[ℝ] Y} {μ : ℝ} (hμ : μ ∈ A.resolventSet)
-    (x : FellerSpace hb) : ((liftPMap hb A).resolvent μ x).val = A.resolvent μ x.val := by
+private lemma liftPMap_resolvent_val {A : Y →ₗ.[ℝ] Y} {μ : ℝ}
+    (hμ : μ ∈ A.continuousResolventSet) (x : FellerSpace hb) :
+    ((liftPMap hb A).resolvent μ x).val = A.resolvent μ x.val := by
   let R' : FellerSpace hb →L[ℝ] FellerSpace hb :=
     (toOriginal hb).symm.toContinuousLinearMap ∘L A.resolvent μ ∘L
       (toOriginal hb).toContinuousLinearMap
   have hR' : LinearPMap.IsResolventAt (liftPMap hb A) μ R' :=
     ⟨fun z ↦ A.resolvent_mem_domain hμ z.val,
       fun z ↦ (equiv hb).injective (A.smul_sub_apply_resolvent hμ z.val),
-      fun z ↦ (equiv hb).injective (A.resolvent_smul_sub_apply hμ ⟨z.1.val, z.2⟩)⟩
+      fun z ↦ (equiv hb).injective (A.resolvent_smul_sub_apply hμ ⟨z.val.val, z.property⟩)⟩
   rw [LinearPMap.resolvent_eq_of_isResolventAt hR']; rfl
 
 private def liftedSemigroup : StronglyContinuousSemigroup (FellerSpace hb) :=
@@ -585,7 +587,8 @@ private theorem exists_generator_eq_add_of_hasGrowthBound_zero
     (hb : S.HasGrowthBound 0 M) (hAC : S.generator.domain ≤ C.domain) (hK : 0 ≤ K)
     (hCK : ∀ (μ : ℝ) (hμ : 0 < μ) (x : X),
       ‖C ⟨LinearPMap.resolvent S.generator μ x,
-        hAC (LinearPMap.resolvent_mem_domain (S.mem_resolventSet_generator hb hμ) x)⟩‖ ≤
+        hAC (LinearPMap.resolvent_mem_domain
+          (S.mem_continuousResolventSet_generator hb hμ) x)⟩‖ ≤
           K / (μ - 0) * ‖x‖) :
     ∃ T : StronglyContinuousSemigroup X,
       T.generator = S.generator + C ∧ T.HasGrowthBound (M * K) M := by
@@ -599,15 +602,17 @@ private theorem exists_generator_eq_add_of_hasGrowthBound_zero
   have hMK : 0 ≤ M * K := mul_nonneg hM0 hK
   have hCK' : ∀ (μ : ℝ) (hμ : 0 < μ) (x : FellerSpace hb),
       ‖C' ⟨LinearPMap.resolvent S'.generator μ x,
-        hAC' (LinearPMap.resolvent_mem_domain (S'.mem_resolventSet_generator hb' hμ) x)⟩‖ ≤
+        hAC' (LinearPMap.resolvent_mem_domain
+          (S'.mem_continuousResolventSet_generator hb' hμ) x)⟩‖ ≤
           (M * K) / (μ - 0) * ‖x‖ := by
     intro μ hμ x
-    have hmemS := S.mem_resolventSet_generator hb hμ
+    have hmemS := S.mem_continuousResolventSet_generator hb hμ
     have hval : (LinearPMap.resolvent S'.generator μ x).val =
         LinearPMap.resolvent S.generator μ x.val := by
       rw [hgen']; exact FellerSpace.liftPMap_resolvent_val hb hmemS x
     have hCval : (C' ⟨LinearPMap.resolvent S'.generator μ x,
-        hAC' (LinearPMap.resolvent_mem_domain (S'.mem_resolventSet_generator hb' hμ) x)⟩).val =
+        hAC' (LinearPMap.resolvent_mem_domain
+          (S'.mem_continuousResolventSet_generator hb' hμ) x)⟩).val =
         C ⟨LinearPMap.resolvent S.generator μ x.val,
           hAC (LinearPMap.resolvent_mem_domain hmemS x.val)⟩ := by
       change C ⟨(LinearPMap.resolvent S'.generator μ x).val, _⟩ = _
@@ -640,7 +645,8 @@ theorem existsUnique_generator_eq_add_of_norm_compResolvent_le
     (hb : S.HasGrowthBound ω M) (hAC : S.generator.domain ≤ C.domain) (hK : 0 ≤ K)
     (hCK : ∀ (μ : ℝ) (hμ : ω < μ) (x : X),
       ‖C ⟨LinearPMap.resolvent S.generator μ x,
-        hAC (LinearPMap.resolvent_mem_domain (S.mem_resolventSet_generator hb hμ) x)⟩‖ ≤
+        hAC (LinearPMap.resolvent_mem_domain
+          (S.mem_continuousResolventSet_generator hb hμ) x)⟩‖ ≤
           K / (μ - ω) * ‖x‖) :
     ∃! T : StronglyContinuousSemigroup X,
       T.generator = S.generator + C ∧ T.HasGrowthBound (ω + M * K) M := by
@@ -650,15 +656,18 @@ theorem existsUnique_generator_eq_add_of_norm_compResolvent_le
     rw [S.generator_expShift, LinearPMap.subScalar_domain]; exact hAC
   have hCKω : ∀ (ν : ℝ) (hν : 0 < ν) (x : X),
       ‖C ⟨LinearPMap.resolvent Sω.generator ν x,
-        hACω (LinearPMap.resolvent_mem_domain (Sω.mem_resolventSet_generator hb0 hν) x)⟩‖ ≤
+        hACω (LinearPMap.resolvent_mem_domain
+          (Sω.mem_continuousResolventSet_generator hb0 hν) x)⟩‖ ≤
           K / (ν - 0) * ‖x‖ := by
     intro ν hν x
     have hμ : ω < ν + ω := by linarith
-    have hmem : ν + ω ∈ S.generator.resolventSet := S.mem_resolventSet_generator hb hμ
+    have hmem : ν + ω ∈ S.generator.continuousResolventSet :=
+      S.mem_continuousResolventSet_generator hb hμ
     have hres : LinearPMap.resolvent Sω.generator ν = LinearPMap.resolvent S.generator (ν + ω) := by
       rw [S.generator_expShift, TauCeti.LinearPMap.resolvent_subScalar hmem]
     have hsub : (⟨LinearPMap.resolvent Sω.generator ν x,
-        hACω (LinearPMap.resolvent_mem_domain (Sω.mem_resolventSet_generator hb0 hν) x)⟩ :
+        hACω (LinearPMap.resolvent_mem_domain
+          (Sω.mem_continuousResolventSet_generator hb0 hν) x)⟩ :
           C.domain) =
         ⟨LinearPMap.resolvent S.generator (ν + ω) x,
           hAC (LinearPMap.resolvent_mem_domain hmem x)⟩ :=
@@ -682,7 +691,8 @@ theorem exists_generator_eq_add_of_norm_compResolvent_le
     (hb : S.HasGrowthBound ω M) (hAC : S.generator.domain ≤ C.domain) (hK : 0 ≤ K)
     (hCK : ∀ (μ : ℝ) (hμ : ω < μ) (x : X),
       ‖C ⟨LinearPMap.resolvent S.generator μ x,
-        hAC (LinearPMap.resolvent_mem_domain (S.mem_resolventSet_generator hb hμ) x)⟩‖ ≤
+        hAC (LinearPMap.resolvent_mem_domain
+          (S.mem_continuousResolventSet_generator hb hμ) x)⟩‖ ≤
           K / (μ - ω) * ‖x‖) :
     ∃ T : StronglyContinuousSemigroup X,
       T.generator = S.generator + C ∧ T.HasGrowthBound (ω + M * K) M :=
@@ -707,7 +717,7 @@ theorem existsUnique_complexGenerator_eq_add_of_norm_compResolvent_le
     (hCK : ∀ (μ : ℝ) (hμ : ω < μ) (x : X),
       ‖C ⟨LinearPMap.resolvent (S.complexGenerator hS) (μ : ℂ) x,
         hAC (LinearPMap.resolvent_mem_domain
-          (S.mem_resolventSet_complexGenerator hS hb (by simpa using hμ)) x)⟩‖ ≤
+          (S.mem_continuousResolventSet_complexGenerator hS hb (by simpa using hμ)) x)⟩‖ ≤
             K / (μ - ω) * ‖x‖) :
     ∃! T : StronglyContinuousSemigroup X,
       (∃ hT : T.IsComplexLinear, T.complexGenerator hT = S.complexGenerator hS + C) ∧
@@ -720,20 +730,22 @@ theorem existsUnique_complexGenerator_eq_add_of_norm_compResolvent_le
       (C.mem_restrictScalars_domain ℝ).mpr (hAC ((A.mem_restrictScalars_domain ℝ).mp hx))
   have hCK_real : ∀ (μ : ℝ) (hμ : ω < μ) (x : X),
       ‖(C.restrictScalars ℝ) ⟨LinearPMap.resolvent S.generator μ x,
-        hAC_real (LinearPMap.resolvent_mem_domain (S.mem_resolventSet_generator hb hμ) x)⟩‖ ≤
+        hAC_real (LinearPMap.resolvent_mem_domain
+          (S.mem_continuousResolventSet_generator hb hμ) x)⟩‖ ≤
           K / (μ - ω) * ‖x‖ := by
     intro μ hμ x
-    have hmemR : μ ∈ (A.restrictScalars ℝ).resolventSet := by
-      rw [hA_rest]; exact S.mem_resolventSet_generator hb hμ
+    have hmemR : μ ∈ (A.restrictScalars ℝ).continuousResolventSet := by
+      rw [hA_rest]; exact S.mem_continuousResolventSet_generator hb hμ
     have hres_eq : LinearPMap.resolvent S.generator μ x = LinearPMap.resolvent A (μ : ℂ) x := by
       have h1 := DFunLike.congr_fun (LinearPMap.restrictScalars_resolvent hmemR) x
       rw [Complex.coe_algebraMap, hA_rest, ContinuousLinearMap.coe_restrictScalars'] at h1
       exact h1.symm
     have hval : (C.restrictScalars ℝ) ⟨LinearPMap.resolvent S.generator μ x,
-        hAC_real (LinearPMap.resolvent_mem_domain (S.mem_resolventSet_generator hb hμ) x)⟩ =
+        hAC_real (LinearPMap.resolvent_mem_domain
+          (S.mem_continuousResolventSet_generator hb hμ) x)⟩ =
         C ⟨LinearPMap.resolvent A (μ : ℂ) x,
           hAC (LinearPMap.resolvent_mem_domain
-            (S.mem_resolventSet_complexGenerator hS hb (by simpa using hμ)) x)⟩ := by
+            (S.mem_continuousResolventSet_complexGenerator hS hb (by simpa using hμ)) x)⟩ := by
       rw [LinearPMap.restrictScalars_apply]
       exact congrArg C (Subtype.ext hres_eq)
     rw [hval]
@@ -759,7 +771,7 @@ theorem exists_complexGenerator_eq_add_of_norm_compResolvent_le
     (hCK : ∀ (μ : ℝ) (hμ : ω < μ) (x : X),
       ‖C ⟨LinearPMap.resolvent (S.complexGenerator hS) (μ : ℂ) x,
         hAC (LinearPMap.resolvent_mem_domain
-          (S.mem_resolventSet_complexGenerator hS hb (by simpa using hμ)) x)⟩‖ ≤
+          (S.mem_continuousResolventSet_complexGenerator hS hb (by simpa using hμ)) x)⟩‖ ≤
             K / (μ - ω) * ‖x‖) :
     ∃ T : StronglyContinuousSemigroup X,
       (∃ hT : T.IsComplexLinear, T.complexGenerator hT = S.complexGenerator hS + C) ∧
@@ -925,16 +937,18 @@ section RestrictScalarsYosida
 contain positive real rays, restricting scalars to `ℝ` preserves the Yosida distance. -/
 theorem yosidaDistance_restrictScalars {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
     {A B : X →ₗ.[ℂ] X}
-    (hA : ∀ᶠ μ : ℝ in Filter.atTop, (μ : ℂ) ∈ A.resolventSet)
-    (hB : ∀ᶠ μ : ℝ in Filter.atTop, (μ : ℂ) ∈ B.resolventSet) :
+    (hA : ∀ᶠ μ : ℝ in Filter.atTop, (μ : ℂ) ∈ A.continuousResolventSet)
+    (hB : ∀ᶠ μ : ℝ in Filter.atTop, (μ : ℂ) ∈ B.continuousResolventSet) :
     (A.restrictScalars ℝ).yosidaDistance (B.restrictScalars ℝ) = A.yosidaDistance B := by
   rw [yosidaDistance_def, yosidaDistance_def]
   refine Filter.limsup_congr ?_
   filter_upwards [hA, hB] with μ hμA hμB
-  have hμA' : μ ∈ (A.restrictScalars ℝ).resolventSet :=
-    mem_resolventSet_restrictScalars_iff.mpr (by simpa only [Complex.coe_algebraMap] using hμA)
-  have hμB' : μ ∈ (B.restrictScalars ℝ).resolventSet :=
-    mem_resolventSet_restrictScalars_iff.mpr (by simpa only [Complex.coe_algebraMap] using hμB)
+  have hμA' : μ ∈ (A.restrictScalars ℝ).continuousResolventSet :=
+    mem_continuousResolventSet_restrictScalars_iff.mpr
+      (by simpa only [Complex.coe_algebraMap] using hμA)
+  have hμB' : μ ∈ (B.restrictScalars ℝ).continuousResolventSet :=
+    mem_continuousResolventSet_restrictScalars_iff.mpr
+      (by simpa only [Complex.coe_algebraMap] using hμB)
   have hsub : (A.restrictScalars ℝ).resolvent (algebraMap ℝ ℝ μ) -
       (B.restrictScalars ℝ).resolvent (algebraMap ℝ ℝ μ) =
       (A.resolvent (algebraMap ℝ ℂ μ) - B.resolvent (algebraMap ℝ ℂ μ)).restrictScalars ℝ := by
@@ -1129,9 +1143,9 @@ theorem norm_sub_le_of_yosidaDistance_complexGenerator_le
     rw [← S₁.complexGenerator_restrictScalars hS₁, ← S₂.complexGenerator_restrictScalars hS₂,
       LinearPMap.yosidaDistance_restrictScalars
         ((eventually_gt_atTop ω₀).mono fun μ hμ ↦
-          S₁.mem_resolventSet_complexGenerator hS₁ hb₁ (by simpa using hμ))
+          S₁.mem_continuousResolventSet_complexGenerator hS₁ hb₁ (by simpa using hμ))
         ((eventually_gt_atTop ω₀).mono fun μ hμ ↦
-          S₂.mem_resolventSet_complexGenerator hS₂ hb₂ (by simpa using hμ))]
+          S₂.mem_continuousResolventSet_complexGenerator hS₂ hb₂ (by simpa using hμ))]
     exact hdY
   exact norm_sub_le_of_yosidaDistance_le hb₁ hb₂ hdY_real t
 
@@ -1237,30 +1251,30 @@ theorem yosidaDistance_ofBounded_smul_one {X : Type*} [NormedAddCommGroup X] [No
     StronglyContinuousSemigroup.ofBounded_generator]
   exact yosidaDistance_smul_one_toPMap a b
 
-/-- Active non-vacuity witness on `ℝ` for `LinearPMap.compResolvent` and
-`LinearPMap.mem_resolventSet_add_of_norm_compResolvent_lt_one`: perturbing the generator of
-`StronglyContinuousSemigroup.id ℝ` by `1` keeps `2` in the resolvent set. -/
+/-- Active non-vacuity witness on `ℝ` for `LinearPMap.continuousCompResolvent` and
+`LinearPMap.mem_continuousResolventSet_add_of_norm_continuousCompResolvent_lt_one`: perturbing the
+generator of `StronglyContinuousSemigroup.id ℝ` by `1` keeps `2` in the continuous resolvent set. -/
 theorem mem_resolventSet_id_generator_add_one :
     (2 : ℝ) ∈
       ((StronglyContinuousSemigroup.id ℝ).generator +
-        ((1 : ℝ →L[ℝ] ℝ).toLinearMap.toPMap ⊤)).resolventSet := by
+        ((1 : ℝ →L[ℝ] ℝ).toLinearMap.toPMap ⊤)).continuousResolventSet := by
   let A := (StronglyContinuousSemigroup.id ℝ).generator
   let C := (1 : ℝ →L[ℝ] ℝ).toLinearMap.toPMap ⊤
-  have h2 : (2 : ℝ) ∈ A.resolventSet :=
-    (StronglyContinuousSemigroup.id ℝ).mem_resolventSet_generator
+  have h2 : (2 : ℝ) ∈ A.continuousResolventSet :=
+    (StronglyContinuousSemigroup.id ℝ).mem_continuousResolventSet_generator
       StronglyContinuousSemigroup.id_hasGrowthBound (by norm_num)
   have hR : A.resolvent 2 = (2⁻¹ : ℝ) • (1 : ℝ →L[ℝ] ℝ) :=
     resolvent_id_generator (by norm_num : (2 : ℝ) ≠ 0)
   have hAC : A.domain ≤ C.domain := le_top
-  have hbound (x : ℝ) : ‖A.compResolventMap C 2 h2 hAC x‖ ≤ (1 / 2) * ‖x‖ := by
-    rw [LinearPMap.compResolventMap_apply]
+  have hbound (x : ℝ) : ‖LinearPMap.compResolvent (V := C) hAC h2 x‖ ≤ (1 / 2) * ‖x‖ := by
+    rw [LinearPMap.compResolvent_apply]
     change ‖(A.resolvent 2) x‖ ≤ (1 / 2) * ‖x‖
     rw [hR, smul_apply, one_apply_eq_self, norm_smul, Real.norm_eq_abs,
       abs_of_pos (by norm_num : (0 : ℝ) < 2⁻¹), one_div]
-  have hc := A.continuous_compResolventMap_of_bound C 2 h2 hAC hbound
-  have hlt : ‖A.compResolvent C 2 h2 hAC hc‖ < 1 :=
-    (A.norm_compResolvent_le C 2 h2 hAC hc (by norm_num) hbound).trans_lt (by norm_num)
-  exact A.mem_resolventSet_add_of_norm_compResolvent_lt_one h2 hAC hc hlt
+  have hc := A.continuous_compResolvent_of_bound C 2 h2 hAC hbound
+  have hlt : ‖A.continuousCompResolvent C 2 h2 hAC hc‖ < 1 :=
+    (A.norm_continuousCompResolvent_le C 2 h2 hAC hc (by norm_num) hbound).trans_lt (by norm_num)
+  exact A.mem_continuousResolventSet_add_of_norm_continuousCompResolvent_lt_one h2 hAC hc hlt
 
 /-- Infinite-Yosida-distance witness on `lp (fun _ : ℕ ↦ ℝ) 2`: the generator `0` of the identity
 semigroup and the unbounded multiplication contraction generator `u_n ↦ -(n + 1) u_n` satisfy
@@ -1300,8 +1314,8 @@ theorem yosidaDistance_id_ofLpMultiplication_nat_eq_top :
       ContractionSemigroup.ofLpMultiplication_resolvent_apply_apply (by norm_num) _ hμ_pos e n]
     simp [e]
   have hR0_eval : (LinearPMap.resolvent S₀.generator μ e) n = μ⁻¹ := by
-    rw [resolvent_id_generator hμ_pos.ne', smul_apply, one_apply_eq_self, lp.coeFn_smul]
-    simp [e]
+    rw [resolvent_id_generator hμ_pos.ne', smul_apply, one_apply_eq_self, FunLike.coe_smul]
+    simp [e, E]
   let D_op := LinearPMap.resolvent S₀.generator μ -
     LinearPMap.resolvent Sm.toStronglyContinuousSemigroup.generator μ
   have hcoord : μ⁻¹ - (μ + ((n : ℝ) + 1))⁻¹ ≤ ‖D_op‖ := by

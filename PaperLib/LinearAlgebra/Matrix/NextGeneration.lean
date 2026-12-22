@@ -42,6 +42,12 @@ threshold equivalences under standard Lean axioms.
   `Matrix.exists_subcritical_nextGeneration_finTwo`,
   `Matrix.exists_supercritical_nextGeneration_finTwo`,
   `Matrix.exists_not_isHurwitzStable_nextGeneration_lt_one_not_isNonsingularMMatrix_finTwo`.
+
+## References
+
+* Tridip Sardar, Sourav Rana, *Effective lockdown and role of hospital-based COVID-19
+  transmission in some Indian states: An outbreak risk analysis*, arXiv:2005.01149 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

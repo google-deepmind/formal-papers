@@ -59,6 +59,8 @@ and `[Nontrivial]` positive and negative benchmark witnesses.
   2013, DOI: `10.1017/cbo9781139524438`.
 - Max Dickmann, Niels Schwartz, and Marcus Tressl, *Spectral Spaces*, Cambridge University Press,
   2019, DOI: `10.1017/9781316543870`.
+* Jean Goubault-Larrecq, *A Few Projective Classes of (Non-Hausdorff) Topological Spaces*,
+  arXiv:2404.18614 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,7 +245,7 @@ theorem noetherianSpace_seq_tfae :
         ∀ C : ℕ → Set X, (∀ n, IsClosed (C n)) → Antitone C → ∃ n, ∀ m, n ≤ m → C n = C m] := by
   tfae_have 1 ↔ 2 :=
     (noetherianSpace_iff_opens X).trans
-      ⟨fun h U hU ↦ h ⟨U, hU⟩, fun h U ↦ h U U.2⟩
+      ⟨fun h U hU ↦ h ⟨U, hU⟩, fun h U ↦ h U U.is_open'⟩
   tfae_have 1 ↔ 3 := noetherianSpace_iff_isCompact
   tfae_have 1 ↔ 4 := by
     refine (wellFoundedGT_iff_monotone_chain_condition (α := Opens X)).trans ⟨?_, ?_⟩
@@ -251,7 +253,7 @@ theorem noetherianSpace_seq_tfae :
       obtain ⟨n, hn⟩ := h ⟨fun k ↦ ⟨U k, hUo k⟩, fun _ _ hkl ↦ hUm hkl⟩
       exact ⟨n, fun m hnm ↦ congrArg SetLike.coe (hn m hnm)⟩
     · intro h a
-      obtain ⟨n, hn⟩ := h (fun k ↦ a k) (fun k ↦ (a k).2) (fun _ _ hkl ↦ a.monotone hkl)
+      obtain ⟨n, hn⟩ := h (fun k ↦ a k) (fun k ↦ (a k).is_open') (fun _ _ hkl ↦ a.monotone hkl)
       exact ⟨n, fun m hnm ↦ SetLike.ext' (hn m hnm)⟩
   tfae_have 4 ↔ 5 := by
     constructor
@@ -309,12 +311,12 @@ theorem quasiSober_of_stableUnderGeneralization {X : Type*} [TopologicalSpace X]
     {S : Set X} (hS : StableUnderGeneralization S) : QuasiSober S where
   sober {F} hF_irr hF_cl := by
     have hF'_irr : IsIrreducible ((↑) '' F : Set X) :=
-      hF_irr.image Subtype.val continuous_subtype_val.continuousOn
+      hF_irr.image Subtype.val continuous_subtypeVal.continuousOn
     obtain ⟨x, hx⟩ := QuasiSober.sober hF'_irr.closure isClosed_closure
     obtain ⟨y, hyF⟩ := hF_irr.nonempty
     have hxy : x ⤳ (y : X) :=
       specializes_iff_mem_closure.mpr (hx.def ▸ subset_closure (mem_image_of_mem _ hyF))
-    refine ⟨⟨x, hS hxy y.2⟩, ?_⟩
+    refine ⟨⟨x, hS hxy y.property⟩, ?_⟩
     rw [isGenericPoint_def, Topology.IsEmbedding.subtypeVal.closure_eq_preimage_closure_image,
       image_singleton, hx.def,
       ← Topology.IsEmbedding.subtypeVal.closure_eq_preimage_closure_image, hF_cl.closure_eq]

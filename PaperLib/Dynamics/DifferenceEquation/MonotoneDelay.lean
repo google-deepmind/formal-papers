@@ -52,6 +52,12 @@ strict diagonal negative feedback on order-connected intervals $I \subseteq \mat
   `Dynamics.flipDelayStep`, `Dynamics.not_monotoneOn_flipDelayStep`,
   `Dynamics.delayOrbit_flipDelayStep_mem_and_not_tendsto`: nontrivial two-step monotone convergence
   witness and period-$2$ non-monotone counterexample on $(0, 2)$ proving sharpness of `MonotoneOn`.
+
+## References
+
+* Samantha J. Brozak, Sophia Peralta, Tin Phan, John D. Nagy, Yang Kuang, *Dynamics of an LPAA
+  model for Tribolium Growth: Insights into Population Chaos*, arXiv:2411.14603 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -118,8 +124,8 @@ def delayOrbit (F : (Fin m → α) → α) (init : Fin m → α) (n : ℕ) : α 
     init ⟨n, h⟩
   else
     F fun i : Fin m ↦
-      have : n - m + i.1 < n := by omega
-      delayOrbit F init (n - m + i.1)
+      have : n - m + i.val < n := by omega
+      delayOrbit F init (n - m + i.val)
 termination_by n
 
 /-- Definitional unfolding of `delayOrbit` into its initial-history and recursive cases. -/
@@ -634,7 +640,7 @@ theorem tendsto_of_eventually_monotone_delay
     rcases Finset.mem_insert.mp hz with rfl | hz'
     · exact hxstar
     · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hz'
-      exact hinit i.1 i.2
+      exact hinit i.val i.isLt
   let a₀ : ℝ := S₀.min' hS₀_ne
   let b₀ : ℝ := S₀.max' hS₀_ne
   have ha₀_mem : a₀ ∈ I := hS₀_sub a₀ (Finset.min'_mem S₀ hS₀_ne)

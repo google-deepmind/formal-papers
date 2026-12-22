@@ -22,6 +22,11 @@ additive, and $\mathbb{R}_{\ge 0}$-homogeneous functionals `NormalPositiveFuncti
   into `ExtendedPositive N`.
 * `VonNeumannAlgebra.ExtendedPositive.conj`: conjugation action `ω ↦ h (ω.conj b)` of `b : N`
   on `ExtendedPositive N`.
+
+## References
+
+* David P. Blecher, Ikhan Choi, *A solution to Haagerup's problem: Normality of weights is
+  commutatively determined*, arXiv:2610.35774 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,7 +216,7 @@ noncomputable def directedSetSup {S : Set (ExtendedPositive N)} (hne : S.Nonempt
     (hdir : DirectedOn (· ≤ ·) S) : ExtendedPositive N :=
   let _ : Nonempty ↥S := hne.coe_sort
   let _ : IsDirected ↥S (· ≤ ·) := ⟨fun a b ↦ by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property b.val b.property
     exact ⟨⟨c, hcS⟩, hac, hbc⟩⟩
   directedSup (Subtype.val : ↥S → ExtendedPositive N) fun _ _ hab ↦ hab
 
@@ -219,10 +224,10 @@ noncomputable def directedSetSup {S : Set (ExtendedPositive N)} (hne : S.Nonempt
 @[simp, grind =]
 theorem directedSetSup_apply {S : Set (ExtendedPositive N)} (hne : S.Nonempty)
     (hdir : DirectedOn (· ≤ ·) S) (ω : NormalPositiveFunctional N) :
-    directedSetSup hne hdir ω = ⨆ h : ↥S, h.1 ω := by
+    directedSetSup hne hdir ω = ⨆ h : ↥S, h.val ω := by
   let _ : Nonempty ↥S := hne.coe_sort
   let _ : IsDirected ↥S (· ≤ ·) := ⟨fun a b ↦ by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property b.val b.property
     exact ⟨⟨c, hcS⟩, hac, hbc⟩⟩
   rfl
 
@@ -231,7 +236,7 @@ theorem isLUB_directedSetSup {S : Set (ExtendedPositive N)} (hne : S.Nonempty)
     (hdir : DirectedOn (· ≤ ·) S) : IsLUB S (directedSetSup hne hdir) := by
   let _ : Nonempty ↥S := hne.coe_sort
   let _ : IsDirected ↥S (· ≤ ·) := ⟨fun a b ↦ by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property b.val b.property
     exact ⟨⟨c, hcS⟩, hac, hbc⟩⟩
   simpa [directedSetSup, Subtype.range_coe] using
     isLUB_directedSup (Subtype.val : ↥S → ExtendedPositive N) fun _ _ hab ↦ hab

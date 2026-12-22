@@ -39,6 +39,12 @@ endomorphisms on topological modules and polynormable (locally convex) spaces:
   `WithSeminorms.isUniformlyExpansiveCLM_invariantSubmoduleCLE`, and restriction theorems for all
   six notions.
 - **Topological linear conjugacy**: `is*ExpansiveCLM_iff_of_conjugate` for all six notions.
+
+## References
+
+* Nilson C. Bernardes Jr., Félix Martínez-Giménez, Francisco Rodenas, *On Notions of Expansivity
+  for Operators on Locally Convex Spaces*, arXiv:2509.12410 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -680,14 +686,14 @@ variable {𝕜 X : Type*} [Semiring 𝕜] [AddCommMonoid X] [Module 𝕜 X] [Top
 /-- Restrict `T : X ≃L[𝕜] X` to a submodule `Y` invariant under both `T` and `T.symm`. -/
 def invariantSubmoduleCLE (T : X ≃L[𝕜] X) (Y : Submodule 𝕜 X)
     (hY : ∀ y ∈ Y, T y ∈ Y) (hYinv : ∀ y ∈ Y, T.symm y ∈ Y) : Y ≃L[𝕜] Y where
-  toFun y := ⟨T y, hY y.1 y.2⟩
-  invFun y := ⟨T.symm y, hYinv y.1 y.2⟩
-  left_inv y := Subtype.ext (T.symm_apply_apply y.1)
-  right_inv y := Subtype.ext (T.apply_symm_apply y.1)
-  map_add' y₁ y₂ := Subtype.ext (T.map_add y₁.1 y₂.1)
-  map_smul' c y := Subtype.ext (T.map_smul c y.1)
-  continuous_toFun := (T.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (T.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  toFun y := ⟨T y, hY y.val y.property⟩
+  invFun y := ⟨T.symm y, hYinv y.val y.property⟩
+  left_inv y := Subtype.ext (T.symm_apply_apply y.val)
+  right_inv y := Subtype.ext (T.apply_symm_apply y.val)
+  map_add' y₁ y₂ := Subtype.ext (T.map_add y₁.val y₂.val)
+  map_smul' c y := Subtype.ext (T.map_smul c y.val)
+  continuous_toFun := (T.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (T.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =] lemma coe_invariantSubmoduleCLE_apply (T : X ≃L[𝕜] X) (Y : Submodule 𝕜 X)
     (hY : ∀ y ∈ Y, T y ∈ Y) (hYinv : ∀ y ∈ Y, T.symm y ∈ Y) (y : Y) :
@@ -814,7 +820,7 @@ theorem IsUniformlyExpansiveCLM.invariantSubmoduleCLE [PolynormableSpace 𝕜 X]
   obtain ⟨q₀, hq₀, hle⟩ := Seminorm.exists_le_comp_of_isInducing hq
     (f := Y.subtype) Topology.IsInducing.subtypeVal
   obtain ⟨r₀, hr₀, Spos₀, Sneg₀, hcov₀, hpos₀, hneg₀⟩ := hT q₀ hq₀
-  refine ⟨r₀.comp Y.subtype, hr₀.comp continuous_subtype_val,
+  refine ⟨r₀.comp Y.subtype, hr₀.comp continuous_subtypeVal,
     {y : Y | y ∈ q.unitSphere ∧ ((q₀ y : 𝕜))⁻¹ • (y : X) ∈ Spos₀},
     {y : Y | y ∈ q.unitSphere ∧ ((q₀ y : 𝕜))⁻¹ • (y : X) ∈ Sneg₀}, ?_, fun M ↦ ?_, fun M ↦ ?_⟩
   · ext y; refine ⟨fun hy ↦ ?_, fun hy ↦ hy.elim And.left And.left⟩
@@ -848,7 +854,7 @@ theorem IsUniformlyPositivelyExpansiveCLM.restrict [PolynormableSpace 𝕜 X] {S
   obtain ⟨q₀, hq₀, hle⟩ := Seminorm.exists_le_comp_of_isInducing hq
     (f := Y.subtype) Topology.IsInducing.subtypeVal
   obtain ⟨r₀, hr₀, hpos₀⟩ := hS q₀ hq₀
-  refine ⟨r₀.comp Y.subtype, hr₀.comp continuous_subtype_val, fun M ↦ ?_⟩
+  refine ⟨r₀.comp Y.subtype, hr₀.comp continuous_subtypeVal, fun M ↦ ?_⟩
   filter_upwards [hpos₀ (max M 0)] with n hn y hy
   have hq₀_ge : 1 ≤ q₀ y := (Seminorm.mem_unitSphere_iff.mp hy) ▸ hle y
   have h1 := hn _ (Seminorm.inv_cast_smul_mem_unitSphere (by linarith : q₀ y ≠ 0))
@@ -980,7 +986,7 @@ theorem exists_nontrivial_invariantSubmoduleCLE_witness :
       IsUniformlyExpansiveCLM (invariantSubmoduleCLE T Y hY hYinv) := by
   let Y : Submodule ℝ (ℝ × ℝ) := LinearMap.ker (LinearMap.snd ℝ ℝ ℝ)
   have hnt : Nontrivial Y := ⟨⟨⟨(1, 0), rfl⟩, ⟨(0, 0), rfl⟩, fun h ↦ by
-    have := congrArg (fun z : Y ↦ z.1.1) h; norm_num at this⟩⟩
+    have := congrArg (fun z : Y ↦ z.val.1) h; norm_num at this⟩⟩
   have hY : ∀ y ∈ Y, hyperbolicDiagEquiv y ∈ Y := fun y (hy : y.2 = 0) ↦ by
     change (2⁻¹ : ℝ) * y.2 = 0; rw [hy, mul_zero]
   have hYinv : ∀ y ∈ Y, hyperbolicDiagEquiv.symm y ∈ Y := fun y (hy : y.2 = 0) ↦ by

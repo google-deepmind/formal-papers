@@ -91,6 +91,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - [R. P. Stanley, *Enumerative Combinatorics, Volume 1*][stanley2012], 2nd ed., Cambridge Studies
   in Advanced Mathematics **49**, Cambridge University Press (2012), Ch. 1 (§1.2),
   ISBN 978-1-107-60262-5.
+* Rebekah Herrman, *Generating Dicke State Graphs*, arXiv:2609.22564 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -160,12 +162,12 @@ of $\mathrm{Fin}\,n$. -/
 def weightBitstringEquiv (n k : ℕ) :
     {x : Fin n → Bool // bitWeight x = k} ≃ (Finset.univ : Finset (Fin n)).powersetCard k where
   toFun x :=
-    ⟨Finset.univ.filter fun i ↦ x.1 i = true,
-      Finset.mem_powersetCard.mpr ⟨Finset.filter_subset _ _, x.2⟩⟩
+    ⟨Finset.univ.filter fun i ↦ x.val i = true,
+      Finset.mem_powersetCard.mpr ⟨Finset.filter_subset _ _, x.property⟩⟩
   invFun s :=
     ⟨fun i ↦ decide (i ∈ (s : Finset (Fin n))), by
       rw [bitWeight_def]
-      simpa [Finset.filter_univ_mem] using (Finset.mem_powersetCard.mp s.2).2⟩
+      simpa [Finset.filter_univ_mem] using (Finset.mem_powersetCard.mp s.property).2⟩
   left_inv x := by
     ext i
     simp
@@ -177,7 +179,7 @@ def weightBitstringEquiv (n k : ℕ) :
 of coordinates where $x_i = \mathrm{true}$. -/
 @[simp]
 theorem weightBitstringEquiv_apply (n k : ℕ) (x : {x : Fin n → Bool // bitWeight x = k}) :
-    (weightBitstringEquiv n k x : Finset (Fin n)) = Finset.univ.filter fun i ↦ x.1 i = true :=
+    (weightBitstringEquiv n k x : Finset (Fin n)) = Finset.univ.filter fun i ↦ x.val i = true :=
   rfl
 
 /-- Inverse evaluation of `weightBitstringEquiv` maps a $k$-element subset $s \subseteq
@@ -185,7 +187,7 @@ theorem weightBitstringEquiv_apply (n k : ℕ) (x : {x : Fin n → Bool // bitWe
 @[simp]
 theorem weightBitstringEquiv_symm_apply (n k : ℕ)
     (s : (Finset.univ : Finset (Fin n)).powersetCard k) (i : Fin n) :
-    ((weightBitstringEquiv n k).symm s).1 i = decide (i ∈ (s : Finset (Fin n))) :=
+    ((weightBitstringEquiv n k).symm s).val i = decide (i ∈ (s : Finset (Fin n))) :=
   rfl
 
 /-- The number of $n$-bit strings of Hamming weight $k$ equals the binomial coefficient

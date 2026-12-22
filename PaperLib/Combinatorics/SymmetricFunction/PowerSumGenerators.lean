@@ -33,6 +33,11 @@ homogeneous generating sequences in `TauCeti.SymmetricFunction R`:
 - `SymPowerSum.triangularGenAlgEquiv`, `SymPowerSum.triangularGenAlgEquiv_apply`,
   `SymPowerSum.algebraicIndependent_of_triangularGen`, `SymPowerSum.adjoin_range_of_triangularGen`
 - `SymPowerSum.stableHsymm_two_notMem_adjoin_psum_int`
+
+## References
+
+* John M. Campbell, *A lift of chromatic symmetric functions to $\textsf{NSym}$*,
+  arXiv:2410.04669 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,36 +58,36 @@ private noncomputable def hsymmInPoly : ℕ → MvPolynomial ℕ R
 private noncomputable def psumInHPolyNat : ℕ → MvPolynomial ℕ R
   | 0 => 0
   | k + 1 => ((k + 1 : ℕ) : MvPolynomial ℕ R) * hsymmInPoly R (k + 1) -
-      ∑ i : Fin k, hsymmInPoly R (i.1 + 1) * psumInHPolyNat (k - i.1)
+      ∑ i : Fin k, hsymmInPoly R (i.val + 1) * psumInHPolyNat (k - i.val)
 
 private noncomputable def psumInHPoly (n : ℕ+) : MvPolynomial ℕ R := psumInHPolyNat R n
 
 omit [Algebra ℚ R] in
 private lemma psumInHPolyNat_succ (k : ℕ) :
     psumInHPolyNat R (k + 1) = ((k + 1 : ℕ) : MvPolynomial ℕ R) * hsymmInPoly R (k + 1) -
-      ∑ i : Fin k, hsymmInPoly R (i.1 + 1) * psumInHPolyNat R (k - i.1) := by
+      ∑ i : Fin k, hsymmInPoly R (i.val + 1) * psumInHPolyNat R (k - i.val) := by
   conv_lhs => rw [psumInHPolyNat]
 
 private noncomputable def hsymmInPPoly : ℕ → MvPolynomial ℕ+ R
   | 0 => 1
   | k + 1 =>
     algebraMap ℚ R ((k + 1 : ℕ) : ℚ)⁻¹ •
-      ∑ i : Fin (k + 1), hsymmInPPoly i.1 *
-        (X (Nat.toPNat (k + 1 - i.1) (Nat.sub_pos_of_lt i.isLt)) : MvPolynomial ℕ+ R)
+      ∑ i : Fin (k + 1), hsymmInPPoly i.val *
+        (X (Nat.toPNat (k + 1 - i.val) (Nat.sub_pos_of_lt i.isLt)) : MvPolynomial ℕ+ R)
 
 private lemma hsymmInPPoly_zero : hsymmInPPoly R 0 = 1 := by
   rw [hsymmInPPoly]
 
 private lemma hsymmInPPoly_succ (k : ℕ) :
     hsymmInPPoly R (k + 1) = algebraMap ℚ R ((k + 1 : ℕ) : ℚ)⁻¹ •
-      ∑ i : Fin (k + 1), hsymmInPPoly R i.1 *
-        (X (Nat.toPNat (k + 1 - i.1) (Nat.sub_pos_of_lt i.isLt)) : MvPolynomial ℕ+ R) := by
+      ∑ i : Fin (k + 1), hsymmInPPoly R i.val *
+        (X (Nat.toPNat (k + 1 - i.val) (Nat.sub_pos_of_lt i.isLt)) : MvPolynomial ℕ+ R) := by
   conv_lhs => rw [hsymmInPPoly]
 
 private lemma natCast_smul_hsymmInPPoly (k : ℕ) :
     ((k + 1 : ℕ) : MvPolynomial ℕ+ R) * hsymmInPPoly R (k + 1) =
-      ∑ i : Fin (k + 1), hsymmInPPoly R i.1 *
-        (X (Nat.toPNat (k + 1 - i.1) (Nat.sub_pos_of_lt i.isLt)) : MvPolynomial ℕ+ R) := by
+      ∑ i : Fin (k + 1), hsymmInPPoly R i.val *
+        (X (Nat.toPNat (k + 1 - i.val) (Nat.sub_pos_of_lt i.isLt)) : MvPolynomial ℕ+ R) := by
   rw [hsymmInPPoly_succ]
   have hcast : ((k + 1 : ℕ) : MvPolynomial ℕ+ R) =
       algebraMap R (MvPolynomial ℕ+ R) (algebraMap ℚ R ((k + 1 : ℕ) : ℚ)) := by simp
@@ -107,9 +112,9 @@ private lemma hsymmAlgEquiv_psumInHPolyNat (m : ℕ) (hm : m ≠ 0) :
       rw [psumInHPolyNat_succ]
       simp only [map_sub, map_mul, map_natCast, map_sum, hsymmAlgEquiv_hsymmInPoly]
       have hsub : ∀ i : Fin k,
-          hsymmAlgEquiv R (psumInHPolyNat R (k - i.1)) =
-            DirectSum.of _ (k - i.1) (stablePsum R (Nat.sub_ne_zero_of_lt i.isLt)) :=
-        fun i ↦ ih (k - i.1) (by omega) (Nat.sub_ne_zero_of_lt i.isLt)
+          hsymmAlgEquiv R (psumInHPolyNat R (k - i.val)) =
+            DirectSum.of _ (k - i.val) (stablePsum R (Nat.sub_ne_zero_of_lt i.isLt)) :=
+        fun i ↦ ih (k - i.val) (by omega) (Nat.sub_ne_zero_of_lt i.isLt)
       simp_rw [hsub]
       exact (of_stablePsum_eq_natCast_mul_stableHsymm_sub (R := R) k).symm
 
@@ -135,22 +140,22 @@ private lemma aeval_hsymmInPPoly_eq (m : ℕ) :
             algebraMap R (MvPolynomial ℕ R) (algebraMap ℚ R ((k + 1 : ℕ) : ℚ)) := by simp
         rw [hcast, ← Algebra.smul_def] at h1
         rw [h1, Fin.sum_univ_succ]
-        have h0 : aeval (psumInHPoly R) (hsymmInPPoly R (0 : Fin (k + 1)).1) *
+        have h0 : aeval (psumInHPoly R) (hsymmInPPoly R (0 : Fin (k + 1)).val) *
             aeval (psumInHPoly R)
-              ((X (Nat.toPNat (k + 1 - (0 : Fin (k + 1)).1)
+              ((X (Nat.toPNat (k + 1 - (0 : Fin (k + 1)).val)
                 (Nat.sub_pos_of_lt (0 : Fin (k + 1)).isLt))) : MvPolynomial ℕ+ R) =
             psumInHPolyNat R (k + 1) := by
           change aeval (psumInHPoly R) (hsymmInPPoly R 0) * _ = psumInHPolyNat R (k + 1)
           rw [hsymmInPPoly_zero, map_one, one_mul, aeval_X]
           simp [psumInHPoly, Nat.toPNat]
-        have htail : (∑ i : Fin k, aeval (psumInHPoly R) (hsymmInPPoly R i.succ.1) *
+        have htail : (∑ i : Fin k, aeval (psumInHPoly R) (hsymmInPPoly R i.succ.val) *
             aeval (psumInHPoly R)
-              ((X (Nat.toPNat (k + 1 - i.succ.1)
+              ((X (Nat.toPNat (k + 1 - i.succ.val)
                 (Nat.sub_pos_of_lt i.succ.isLt))) : MvPolynomial ℕ+ R)) =
-            ∑ i : Fin k, hsymmInPoly R (i.1 + 1) * psumInHPolyNat R (k - i.1) := by
+            ∑ i : Fin k, hsymmInPoly R (i.val + 1) * psumInHPolyNat R (k - i.val) := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [aeval_X]
-          simp only [Fin.val_succ, ih (i.1 + 1) (by omega), psumInHPoly, Nat.toPNat,
+          simp only [Fin.val_succ, ih (i.val + 1) (by omega), psumInHPoly, Nat.toPNat,
             Nat.add_sub_add_right, PNat.mk_coe]
         rw [h0, htail, psumInHPolyNat_succ, sub_add_cancel, hcast, ← Algebra.smul_def]
       have h2 := congrArg (algebraMap ℚ R ((k + 1 : ℕ) : ℚ)⁻¹ • ·) hmul
@@ -174,23 +179,23 @@ private lemma aeval_psumInHPolyNat_eq (m : ℕ) (hm : 0 < m) :
         | succ r => simp [hsymmInPoly]
       simp_rw [h1]
       have h2 : ∀ i : Fin k,
-          aeval (fun r : ℕ ↦ hsymmInPPoly R (r + 1)) (psumInHPolyNat R (k - i.1)) =
-            X (Nat.toPNat (k - i.1) (Nat.sub_pos_of_lt i.isLt)) := fun i ↦
-        ih (k - i.1) (by omega) (Nat.sub_pos_of_lt i.isLt)
+          aeval (fun r : ℕ ↦ hsymmInPPoly R (r + 1)) (psumInHPolyNat R (k - i.val)) =
+            X (Nat.toPNat (k - i.val) (Nat.sub_pos_of_lt i.isLt)) := fun i ↦
+        ih (k - i.val) (by omega) (Nat.sub_pos_of_lt i.isLt)
       simp_rw [h2, natCast_smul_hsymmInPPoly]
       rw [Fin.sum_univ_succ]
-      have h0 : hsymmInPPoly R (0 : Fin (k + 1)).1 *
-          (X (Nat.toPNat (k + 1 - (0 : Fin (k + 1)).1)
+      have h0 : hsymmInPPoly R (0 : Fin (k + 1)).val *
+          (X (Nat.toPNat (k + 1 - (0 : Fin (k + 1)).val)
             (Nat.sub_pos_of_lt (0 : Fin (k + 1)).isLt)) : MvPolynomial ℕ+ R) =
           X (Nat.toPNat (k + 1) hm) := by
         change hsymmInPPoly R 0 * _ = _
         rw [hsymmInPPoly_zero, one_mul]
         rfl
-      have htail : (∑ i : Fin k, hsymmInPPoly R i.succ.1 *
-            (X (Nat.toPNat (k + 1 - i.succ.1) (Nat.sub_pos_of_lt i.succ.isLt)) :
+      have htail : (∑ i : Fin k, hsymmInPPoly R i.succ.val *
+            (X (Nat.toPNat (k + 1 - i.succ.val) (Nat.sub_pos_of_lt i.succ.isLt)) :
               MvPolynomial ℕ+ R)) =
-          ∑ i : Fin k, hsymmInPPoly R (i.1 + 1) *
-            (X (Nat.toPNat (k - i.1) (Nat.sub_pos_of_lt i.isLt)) : MvPolynomial ℕ+ R) := by
+          ∑ i : Fin k, hsymmInPPoly R (i.val + 1) *
+            (X (Nat.toPNat (k - i.val) (Nat.sub_pos_of_lt i.isLt)) : MvPolynomial ℕ+ R) := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         simp only [Fin.val_succ, Nat.add_sub_add_right]
       rw [h0, htail, add_sub_cancel_right]
@@ -243,7 +248,7 @@ noncomputable def psumAlgEquiv : MvPolynomial ℕ+ R ≃ₐ[R] SymmetricFunction
   rw [AlgEquiv.symm_apply_eq, psumAlgEquiv_apply, psumAlgHom_X]
 
 @[simp, grind =] theorem psumAlgEquiv_symm_of_stablePsumPart {n : ℕ} (μ : n.Partition) :
-    (psumAlgEquiv R).symm (DirectSum.of _ n (stablePsumPartBases R μ)) =
+    (psumAlgEquiv R).symm (DirectSum.of _ n (stablePsumPart R μ)) =
       mvPartitionMonomial R μ := by
   rw [AlgEquiv.symm_apply_eq, psumAlgEquiv_apply, psumAlgHom_mvPartitionMonomial]
 
@@ -316,7 +321,7 @@ private lemma triangularDecomp_eq (x : ℕ+ → SymmetricFunction R)
       (triangularDecomp x n).1 • X n + (triangularDecomp x n).2 := by
   have hx_exp : x n = ∑ μ : (n : ℕ).Partition,
       ((stablePsumBasis R (n : ℕ)).repr (x n n) μ) •
-        DirectSum.of _ (n : ℕ) (stablePsumPartBases R μ) := by
+        DirectSum.of _ (n : ℕ) (stablePsumPart R μ) := by
     conv_lhs => rw [hx_hom n, ← (stablePsumBasis R (n : ℕ)).sum_repr (x n n)]
     rw [map_sum]
     refine Finset.sum_congr rfl fun μ _ ↦ ?_
@@ -325,7 +330,7 @@ private lemma triangularDecomp_eq (x : ℕ+ → SymmetricFunction R)
   rw [map_sum] at hsymm
   simp only [map_smul, psumAlgEquiv_symm_of_stablePsumPart] at hsymm
   rw [hsymm, ← Finset.add_sum_erase _ _ (Finset.mem_univ (Nat.Partition.indiscrete (n : ℕ)))]
-  simp only [mvPartitionMonomial_indiscrete, triangularDecomp]
+  simp only [triangularDecomp, mvPartitionMonomial_indiscrete]
 
 private lemma vars_triangularDecomp_lt (x : ℕ+ → SymmetricFunction R) (n : ℕ+) :
     ∀ k ∈ (triangularDecomp x n).2.vars, k < n := by

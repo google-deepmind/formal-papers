@@ -42,6 +42,11 @@ Kabluchko--Marynych--Sulzbach (2017) lattice Edgeworth expansion:
   `ProbabilityTheory.kms_inner_saddle_integral_bound`: Gaussian integral bounds, Fourier
   evaluation of the truncated saddle-point Taylor polynomial, and central saddle-point integral
   approximation.
+
+## References
+
+* Emmanuel Kammerer, *Depth profile of depth-weighted trees with bounded weights*,
+  arXiv:2607.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

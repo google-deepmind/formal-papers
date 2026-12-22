@@ -53,6 +53,12 @@ subsets `Ω ⊆ ℝ` and bounded open intervals `(a, b)` (`a < b`), built direct
 * `Sobolev.mem_wkp0Submodule_two_Ioo_iff`, `Sobolev.mem_wkp0Submodule_two_Ioo_iff_trace`,
   `Sobolev.exists_four_of_weakChain`, `Sobolev.hasWeakLineDerivOn_of_continuous_hasDerivAt`,
   `Sobolev.exists_four_mem_wkp0Submodule_and_scalarDerivL_eq`.
+
+## References
+
+* Kaïs Ammari, Vilmos Komornik, Mauricio Sepúlveda, Octavio Vera, *Stability of the Rao-Nakra
+  sandwich beam with a dissipation of fractional derivative type: theoretical and numerical
+  study*, arXiv:2405.18619 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,8 +89,8 @@ private def evalOneIterated : (k : ℕ) → IteratedGradient ℝ k →L[ℝ] ℝ
 
 private def insertOneIterated : (k : ℕ) → ℝ →L[ℝ] IteratedGradient ℝ k
   | 0 => ContinuousLinearMap.id ℝ ℝ
-  | k + 1 => (ContinuousLinearMap.smulRightL ℝ ℝ (IteratedGradient ℝ k) (1 : ℝ →L[ℝ] ℝ)).comp
-      (insertOneIterated k)
+  | k + 1 => (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ (IteratedGradient ℝ k)
+      (1 : ℝ →L[ℝ] ℝ)).comp (insertOneIterated k)
 
 private lemma evalOneIterated_insertOneIterated : ∀ (k : ℕ) (r : ℝ),
     evalOneIterated k (insertOneIterated k r) = r
@@ -211,7 +217,7 @@ def iteratedDerivToW1pL (Omega : Opens ℝ) (k : ℕ) :
         have h2 : W1p.value (iteratedDerivToW1pFun Omega k u + iteratedDerivToW1pFun Omega k v) =
             scalarDerivL Omega k (Wkp.lowerOrder (k + 1) u) +
               scalarDerivL Omega k (Wkp.lowerOrder (k + 1) v) := by
-          rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
+          rw [map_add]
           exact congrArg₂ (· + ·) (W1p.value_mk _ _ _) (W1p.value_mk _ _ _)
         rw [h1, h2, ← Wkp.lowerOrderL_apply, map_add, map_add, Wkp.lowerOrderL_apply,
           Wkp.lowerOrderL_apply]
@@ -220,7 +226,7 @@ def iteratedDerivToW1pL (Omega : Opens ℝ) (k : ℕ) :
             scalarDerivL Omega k (Wkp.lowerOrder (k + 1) (c • u)) := W1p.value_mk _ _ _
         have h2 : W1p.value (c • iteratedDerivToW1pFun Omega k u) =
             c • scalarDerivL Omega k (Wkp.lowerOrder (k + 1) u) := by
-          rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
+          rw [map_smul]
           exact congrArg (c • ·) (W1p.value_mk _ _ _)
         rw [RingHom.id_apply, h1, h2, ← Wkp.lowerOrderL_apply, map_smul, map_smul,
           Wkp.lowerOrderL_apply] }
@@ -401,15 +407,14 @@ theorem inner_value_gradient_eq_neg_of_mem_w1p0Submodule {Omega : Opens ℝ}
     (v : W1p (volume : Measure ℝ) Omega 2) :
     ⟪W1p.value u, W1p.gradient v⟫_ℝ = -⟪W1p.gradient u, W1p.value v⟫_ℝ := by
   have hclosed : IsClosed {w : W1p (volume : Measure ℝ) Omega 2 |
-      ⟪W1p.valueL w, W1p.gradient v⟫_ℝ = -⟪W1p.gradientL w, W1p.value v⟫_ℝ} :=
-    isClosed_eq ((W1p.valueL.continuous).inner continuous_const)
-      (((W1p.gradientL.continuous).inner continuous_const).neg)
+      ⟪W1p.value w, W1p.gradient v⟫_ℝ = -⟪W1p.gradient w, W1p.value v⟫_ℝ} :=
+    isClosed_eq ((W1p.value.continuous).inner continuous_const)
+      (((W1p.gradient.continuous).inner continuous_const).neg)
   have hmem : u ∈ {w : W1p (volume : Measure ℝ) Omega 2 |
-      ⟪W1p.valueL w, W1p.gradient v⟫_ℝ = -⟪W1p.gradientL w, W1p.value v⟫_ℝ} := by
+      ⟪W1p.value w, W1p.gradient v⟫_ℝ = -⟪W1p.gradient w, W1p.value v⟫_ℝ} := by
     refine w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) hu
-    simp only [Set.mem_ofPred_eq, W1p.valueL_apply, W1p.gradientL_apply,
-      W1p.value_ofTestFunctionₗ, W1p.gradient_ofTestFunctionₗ, L2.inner_def,
-      RCLike.inner_apply, conj_trivial]
+    simp only [Set.mem_ofPred_eq, W1p.value_ofTestFunctionₗ, W1p.gradient_ofTestFunctionₗ,
+      L2.inner_def, RCLike.inner_apply, conj_trivial]
     have hibp := ((W1p.hasWeakFDerivOn v).hasWeakLineDerivOn
       (1 : ℝ)).integral_lineDeriv_smul_eq_neg_integral_smul φ
     have hL : ∫ x in Omega, W1p.gradient v x * testFunctionLp (mu := volume) 2 φ x =
@@ -439,7 +444,7 @@ theorem inner_value_gradient_eq_neg_of_mem_w1p0Submodule {Omega : Opens ℝ}
     rw [hL, hR]
     simp only [innerSL_apply_apply, RCLike.inner_apply, conj_trivial, one_mul, smul_eq_mul] at hibp
     linarith
-  simpa only [Set.mem_ofPred_eq, W1p.valueL_apply, W1p.gradientL_apply] using hmem
+  simpa only [Set.mem_ofPred_eq] using hmem
 
 /-! ### Section 2: Trace characterization of `W^{2,2}_0(a, b)` and real biharmonic surjectivity -/
 
@@ -592,8 +597,7 @@ private lemma abs_integral_testFunction_le_of_mem_w1p0 {a b : ℝ} (hab : a < b)
       have hv : d_val = W1p.value (W1p.ofTestFunctionₗ volume Ω 2 φ) -
           W1p.value (iteratedDerivToW1pL Ω 0 w) := by
         rw [show d_val = W1p.value (W1p.ofTestFunctionₗ volume Ω 2 φ -
-            iteratedDerivToW1pL Ω 0 w) from rfl,
-          ← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply]
+            iteratedDerivToW1pL Ω 0 w) from rfl, map_sub]
       rw [hv]
       filter_upwards [Lp.coeFn_sub (W1p.value (W1p.ofTestFunctionₗ volume Ω 2 φ))
           (W1p.value (iteratedDerivToW1pL Ω 0 w)),

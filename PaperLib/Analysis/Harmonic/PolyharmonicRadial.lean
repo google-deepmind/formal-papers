@@ -54,6 +54,11 @@ positive, giving the lower bound $c_{N, m, 0}(b) (1 + \|x\|^2)^{-(b + m)} \le (-
   `InnerProductSpace.exists_iteratedNegLaplacian_one_add_norm_sq_rpow_lt_zero_fin3`:
   three-dimensional positive witness ($b = 1 / 4$, $x = 0$) and threshold-sharpness
   sign-changing counterexample ($b = 1$, $m = 1$).
+
+## References
+
+* Roberta Filippucci, Marius Ghergu, *Higher order evolution inequalities with nonlinear
+  convolution terms*, arXiv:2203.10911 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,7 +305,7 @@ private lemma laplacian_finset_sum {ι : Type*} (s : Finset ι) (g : ι → E �
     Δ (fun y ↦ ∑ i ∈ s, g i y) x = ∑ i ∈ s, Δ (g i) x := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [laplacian_const]
+  | empty => simp
   | insert a s ha ih =>
     have ha2 : ContDiff ℝ 2 (g a) := hg a (Finset.mem_insert_self a s)
     have hs2 : ContDiff ℝ 2 (fun y ↦ ∑ i ∈ s, g i y) :=

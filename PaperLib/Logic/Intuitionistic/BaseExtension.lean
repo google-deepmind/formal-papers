@@ -57,6 +57,11 @@ Sandqvist's inferentialist Base-Extension Semantics (B-eS) for Intuitionistic Pr
   IGPL 23(5):719–731, 2015.
 - Sandqvist, *Hypothesis-discharging Rules in Atomic Bases*, in *Dag Prawitz on Proofs and
   Meaning*, pp. 313–328, Springer, 2015.
+
+## References
+
+* Alexander V. Gheorghiu, Tao Gu, David J. Pym, *Inferentialist Resource Semantics*,
+  arXiv:2402.09217 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -622,16 +627,16 @@ private lemma subformulaFinset_subset_of_mem {α : Type u} [DecidableEq α]
 private noncomputable def freshAtomSeq {α : Type u} [Infinite α] [DecidableEq α]
     (U : Finset α) (n : ℕ) : α :=
   Classical.choose (Infinite.exists_notMem_finset
-    (U ∪ Finset.univ.image (fun i : Fin n ↦ freshAtomSeq U i.1)))
+    (U ∪ Finset.univ.image (fun i : Fin n ↦ freshAtomSeq U i.val)))
 termination_by n
 decreasing_by all_goals exact i.isLt
 
 private lemma freshAtomSeq_spec {α : Type u} [Infinite α] [DecidableEq α]
     (U : Finset α) (n : ℕ) :
-    freshAtomSeq U n ∉ U ∪ Finset.univ.image (fun i : Fin n ↦ freshAtomSeq U i.1) := by
+    freshAtomSeq U n ∉ U ∪ Finset.univ.image (fun i : Fin n ↦ freshAtomSeq U i.val) := by
   rw [freshAtomSeq]
   exact Classical.choose_spec (Infinite.exists_notMem_finset
-    (U ∪ Finset.univ.image (fun i : Fin n ↦ freshAtomSeq U i.1)))
+    (U ∪ Finset.univ.image (fun i : Fin n ↦ freshAtomSeq U i.val)))
 
 private lemma freshAtomSeq_notMem {α : Type u} [Infinite α] [DecidableEq α]
     (U : Finset α) (n : ℕ) : freshAtomSeq U n ∉ U :=
@@ -640,7 +645,7 @@ private lemma freshAtomSeq_notMem {α : Type u} [Infinite α] [DecidableEq α]
 private lemma freshAtomSeq_lt_ne {α : Type u} [Infinite α] [DecidableEq α]
     (U : Finset α) {m n : ℕ} (hmn : m < n) : freshAtomSeq U m ≠ freshAtomSeq U n := by
   have hmem : freshAtomSeq U m ∈
-      U ∪ Finset.univ.image (fun i : Fin n ↦ freshAtomSeq U i.1) :=
+      U ∪ Finset.univ.image (fun i : Fin n ↦ freshAtomSeq U i.val) :=
     Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ (⟨m, hmn⟩ : Fin n)))
   intro heq; rw [heq] at hmem; exact freshAtomSeq_spec U n hmem
 
@@ -655,7 +660,7 @@ private lemma freshAtomSeq_injective {α : Type u} [Infinite α] [DecidableEq α
 private noncomputable def atomOf {α : Type u} [Infinite α] [DecidableEq α]
     (S : Finset (IntFormula α)) (U : Finset α) : IntFormula α → α
   | var p => p
-  | ψ => if h : ψ ∈ S then freshAtomSeq U (S.equivFin ⟨ψ, h⟩).1 else freshAtomSeq U 0
+  | ψ => if h : ψ ∈ S then freshAtomSeq U (S.equivFin ⟨ψ, h⟩).val else freshAtomSeq U 0
 
 private lemma atomOf_ne_var {α : Type u} [Infinite α] [DecidableEq α]
     {S : Finset (IntFormula α)} {U : Finset α} (hU : ∀ ψ ∈ S, ψ.varFinset ⊆ U)
@@ -678,7 +683,7 @@ private lemma atomOf_injOn {α : Type u} [Infinite α] [DecidableEq α]
   · rcases hv₂ with ⟨p₂, rfl⟩
     exact absurd heq.symm (atomOf_ne_var hU h₂ h₁ fun q hq ↦ hv₁ ⟨q, hq⟩)
   · have hval : ∀ {χ : IntFormula α} (hχ : χ ∈ S), (∀ q, χ ≠ var q) →
-        ∃ n, atomOf S U χ = freshAtomSeq U n ∧ n = (S.equivFin ⟨χ, hχ⟩).1 := by
+        ∃ n, atomOf S U χ = freshAtomSeq U n ∧ n = (S.equivFin ⟨χ, hχ⟩).val := by
       intro χ hχ hnq
       cases χ with
       | var q => exact absurd rfl (hnq q)
@@ -968,14 +973,14 @@ private lemma fiveHImpAux_le {z1 z2 x1 x2 y1 y2 : ℕ}
     split_ifs <;> dsimp only <;> omega
 
 private instance : Lattice FiveHeyting where
-  sup x y := ⟨(max x.1.1 y.1.1, max x.1.2 y.1.2), by
+  sup x y := ⟨(max x.val.1 y.val.1, max x.val.2 y.val.2), by
     rcases x with ⟨⟨x1, x2⟩, hx⟩; rcases y with ⟨⟨y1, y2⟩, hy⟩
     dsimp only [IsFiveHeyting] at hx hy ⊢
     rcases hx with ⟨hx1, hx2⟩ | ⟨rfl, rfl⟩ <;> rcases hy with ⟨hy1, hy2⟩ | ⟨rfl, rfl⟩ <;> omega⟩
   le_sup_left _ _ := Subtype.coe_le_coe.mp le_sup_left
   le_sup_right _ _ := Subtype.coe_le_coe.mp le_sup_right
   sup_le _ _ _ hxz hyz := Subtype.coe_le_coe.mp (sup_le hxz hyz)
-  inf x y := ⟨(min x.1.1 y.1.1, min x.1.2 y.1.2), by
+  inf x y := ⟨(min x.val.1 y.val.1, min x.val.2 y.val.2), by
     rcases x with ⟨⟨x1, x2⟩, hx⟩; rcases y with ⟨⟨y1, y2⟩, hy⟩
     dsimp only [IsFiveHeyting] at hx hy ⊢
     rcases hx with ⟨hx1, hx2⟩ | ⟨rfl, rfl⟩ <;> rcases hy with ⟨hy1, hy2⟩ | ⟨rfl, rfl⟩ <;> omega⟩
@@ -994,9 +999,11 @@ private instance : BoundedOrder FiveHeyting where
   bot_le x := by rcases x with ⟨⟨x1, x2⟩, hx⟩; change 0 ≤ x1 ∧ 0 ≤ x2; omega
 
 private instance : HeytingAlgebra FiveHeyting where
-  himp x y := ⟨fiveHImpAux x.1.1 x.1.2 y.1.1 y.1.2, isFiveHeyting_fiveHImpAux x.2 y.2⟩
-  le_himp_iff z x y := fiveHImpAux_le z.2 x.2 y.2
-  compl x := ⟨fiveHImpAux x.1.1 x.1.2 0 0, isFiveHeyting_fiveHImpAux x.2 (by simp [IsFiveHeyting])⟩
+  himp x y := ⟨fiveHImpAux x.val.1 x.val.2 y.val.1 y.val.2, isFiveHeyting_fiveHImpAux x.property
+      y.property⟩
+  le_himp_iff z x y := fiveHImpAux_le z.property x.property y.property
+  compl x := ⟨fiveHImpAux x.val.1 x.val.2 0 0, isFiveHeyting_fiveHImpAux x.property
+      (by simp [IsFiveHeyting])⟩
   himp_bot _ := rfl
 
 /-- Jankov's weak excluded middle `¬p₀ ∨ ¬¬p₀` over `Fin 1` is not intuitionistically provable
@@ -1012,7 +1019,7 @@ theorem not_intProvable_empty_jankov_fin1 :
   have hcompl2 : (⟨(0, 1), by simp [IsFiveHeyting]⟩ : FiveHeyting)ᶜ =
       ⟨(1, 0), by simp [IsFiveHeyting]⟩ := rfl
   rw [hcompl, hcompl2] at heval
-  have h1 := congrArg (fun x : FiveHeyting ↦ x.1.1) heval
+  have h1 := congrArg (fun x : FiveHeyting ↦ x.val.1) heval
   exact absurd h1 (by decide)
 
 /-- Jankov's weak excluded middle `¬p₀ ∨ ¬¬p₀` over `Fin 1` is base-extension valid, showing that

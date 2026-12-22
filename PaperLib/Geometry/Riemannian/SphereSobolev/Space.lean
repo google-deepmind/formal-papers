@@ -10,6 +10,7 @@ public import PaperLib.Analysis.Sobolev.Stampacchia.Lattice
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 
 import PaperLib.Analysis.NonlinearPotentialPDE.ManifoldSobolevSpace
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.ChartCutoff
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
@@ -183,10 +184,10 @@ private lemma exists_w1pFrame :
     (fun x ↦ (tr x).open_baseSet) fun x _ ↦ mem_iUnion.mpr ⟨x, by
       simpa only [tr, Trivialization.orthonormal_baseSet] using
         FiberBundle.mem_baseSet_trivializationAt' (F := E) (E := TangentSpace I) x⟩
-  let pts : Fin s.card → M := fun i ↦ (s.equivFin.symm i).1
+  let pts : Fin s.card → M := fun i ↦ (s.equivFin.symm i).val
   have hcover (b : M) : ∃ i : ℕ, ∃ hi : i < s.card, b ∈ (tr (pts ⟨i, hi⟩)).baseSet := by
     rcases mem_iUnion₂.mp (hs (mem_univ b)) with ⟨x, hxs, hbx⟩
-    exact ⟨(s.equivFin ⟨x, hxs⟩).1, (s.equivFin ⟨x, hxs⟩).2, by simpa [pts] using hbx⟩
+    exact ⟨(s.equivFin ⟨x, hxs⟩).val, (s.equivFin ⟨x, hxs⟩).isLt, by simpa [pts] using hbx⟩
   let idx (b : M) : Fin s.card := ⟨Nat.find (hcover b), (Nat.find_spec (hcover b)).1⟩
   have hidx_mem (b : M) : b ∈ (tr (pts (idx b))).baseSet := (Nat.find_spec (hcover b)).2
   let Φ (b : M) : TangentSpace I b ≃ₗᵢ[ℝ] E :=
@@ -205,16 +206,16 @@ private lemma exists_w1pFrame :
   have hgrad_cont : Continuous (fun x : M ↦ (⟨x, mgradient I u x⟩ : TangentBundle I M)) :=
     (contMDiff_mgradient (I := I) (n := 0) (by simpa using hu)).continuous
   let piece (i : Fin s.card) : Set M :=
-    (tr (pts i)).baseSet \ ⋃ (j : Fin s.card) (_ : j.1 < i.1), (tr (pts j)).baseSet
+    (tr (pts i)).baseSet \ ⋃ (j : Fin s.card) (_ : j.val < i.val), (tr (pts j)).baseSet
   have hpiece_meas (i : Fin s.card) : MeasurableSet (piece i) :=
     (tr (pts i)).open_baseSet.measurableSet.diff <| MeasurableSet.iUnion fun j ↦
       MeasurableSet.iUnion fun _ ↦ (tr (pts j)).open_baseSet.measurableSet
   have hmem_piece_iff (b : M) (i : Fin s.card) : b ∈ piece i ↔ idx b = i :=
-    ⟨fun ⟨hbi, hnot⟩ ↦ Fin.ext <| (Nat.find_eq_iff (hcover b)).mpr ⟨⟨i.2, hbi⟩,
+    ⟨fun ⟨hbi, hnot⟩ ↦ Fin.ext <| (Nat.find_eq_iff (hcover b)).mpr ⟨⟨i.isLt, hbi⟩,
       fun k hki ⟨hklt, hbk⟩ ↦ hnot (mem_iUnion₂.mpr ⟨⟨k, hklt⟩, hki, hbk⟩)⟩,
       fun h ↦ h ▸ ⟨hidx_mem b, fun hm ↦ by
         rcases mem_iUnion₂.mp hm with ⟨j, hjlt, hbj⟩
-        exact Nat.find_min (hcover b) hjlt ⟨j.2, hbj⟩⟩⟩
+        exact Nat.find_min (hcover b) hjlt ⟨j.isLt, hbj⟩⟩⟩
   let locFun (i : Fin s.card) (b : M) : E := ((tr (pts i)) ⟨b, mgradient I u b⟩).2
   have hsum_eq : (fun x ↦ Φ x (mgradient I u x)) =
       fun x ↦ ∑ i : Fin s.card, (piece i).indicator (locFun i) x := funext fun x ↦ by
@@ -287,13 +288,14 @@ private lemma memLp_w1pAssemble {p : ℝ} {u : M → ℝ} {G : M → E}
   MemLp.of_fst_of_snd_prodLp ⟨by simpa using hu, by simpa using hG⟩
 
 private lemma ofC1W1pJet_memLp {p : ℝ} (u : c1Sub (I := I) (M := M)) :
-    MemLp (fun x ↦ (WithLp.toLp 2 (u.1 x, w1pFrame (I := I) (M := M) x (mgradient I u.1 x)) :
+    MemLp (fun x ↦ (WithLp.toLp 2 (u.val x, w1pFrame (I := I) (M := M) x (mgradient I u.val x)) :
         TauCeti.Sobolev1Jet E))
       (ENNReal.ofReal p) (TauCeti.riemannianVolume I M) :=
   memLp_w1pAssemble
-    (u.2.continuous.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace u.1))
-    (((continuous_norm_mgradient u.2).memLp_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)).of_le (aestronglyMeasurable_w1pFrame_mgradient u.2)
+    (u.property.continuous.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace u.val))
+    (((continuous_norm_mgradient u.property).memLp_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)).of_le
+          (aestronglyMeasurable_w1pFrame_mgradient u.property)
       (Eventually.of_forall fun _ ↦ by
         rw [LinearIsometryEquiv.norm_map, Real.norm_of_nonneg (norm_nonneg _)]))
 
@@ -308,8 +310,9 @@ def ofC1W1pJet {p : ℝ} :
         ((ofC1W1pJet_memLp (p := p) v).toLp _)] with x h1 h2 h3 hadd
     rw [hadd, Pi.add_apply, h1, h2, h3]
     refine (WithLp.ext_iff _).2 (Prod.ext (by simp) ?_)
-    change w1pFrame x (mgradient I (u.1 + v.1) x) = _
-    rw [mgradient_add (u.2.mdifferentiable one_ne_zero) (v.2.mdifferentiable one_ne_zero),
+    change w1pFrame x (mgradient I (u.val + v.val) x) = _
+    rw [mgradient_add (u.property.mdifferentiable one_ne_zero)
+        (v.property.mdifferentiable one_ne_zero),
       Pi.add_apply, map_add]; rfl
   map_smul' c u := Lp.ext <| by
     filter_upwards [(ofC1W1pJet_memLp (p := p) (c • u)).coeFn_toLp,
@@ -317,13 +320,13 @@ def ofC1W1pJet {p : ℝ} :
       Lp.coeFn_smul c ((ofC1W1pJet_memLp (p := p) u).toLp _)] with x h1 h2 hs
     rw [RingHom.id_apply, hs, Pi.smul_apply, h1, h2]
     refine (WithLp.ext_iff _).2 (Prod.ext (by simp) ?_)
-    change w1pFrame x (mgradient I (c • u.1) x) = _
+    change w1pFrame x (mgradient I (c • u.val) x) = _
     rw [mgradient_smul, Pi.smul_apply, map_smul]; rfl
 
 /-- Value projection of a `C^1` jet agrees almost everywhere with the function itself. -/
 lemma w1pValL_ofC1_ae {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)] (u : c1Sub (I := I) (M := M)) :
     w1pValL (I := I) (M := M) (ofC1W1pJet (I := I) (M := M) (p := p) u)
-      =ᵐ[TauCeti.riemannianVolume I M] u.1 := by
+      =ᵐ[TauCeti.riemannianVolume I M] u.val := by
   filter_upwards [w1pValL_ae (ofC1W1pJet (p := p) u),
     (ofC1W1pJet_memLp (I := I) (M := M) (p := p) u).coeFn_toLp] with _ h1 h2
   rw [h1]; exact congrArg WithLp.fst h2
@@ -333,7 +336,7 @@ gradient. -/
 lemma w1pGradL_ofC1_ae {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)] (u : c1Sub (I := I) (M := M)) :
     w1pGradL (I := I) (M := M) (ofC1W1pJet (I := I) (M := M) (p := p) u)
       =ᵐ[TauCeti.riemannianVolume I M]
-      fun x ↦ w1pFrame (I := I) (M := M) x (mgradient I u.1 x) := by
+      fun x ↦ w1pFrame (I := I) (M := M) x (mgradient I u.val x) := by
   filter_upwards [w1pGradL_ae (ofC1W1pJet (p := p) u),
     (ofC1W1pJet_memLp (I := I) (M := M) (p := p) u).coeFn_toLp] with _ h1 h2
   rw [h1]; exact congrArg WithLp.snd h2
@@ -418,8 +421,8 @@ lemma exists_mem_w1pSub_of_hasWeakMGradientLp {p : ℝ} (hp : 1 < p)
     [Fact (1 ≤ ENNReal.ofReal p)] {u : M → ℝ} {g : (x : M) → TangentSpace I x}
     (hg : HasWeakMGradientLp I p u g) :
     ∃ w : w1pSub (I := I) (M := M) p,
-      w1pValL (I := I) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume I M] u ∧
-      w1pGradL (I := I) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume I M]
+      w1pValL (I := I) (M := M) w.val =ᵐ[TauCeti.riemannianVolume I M] u ∧
+      w1pGradL (I := I) (M := M) w.val =ᵐ[TauCeti.riemannianVolume I M]
         fun x ↦ w1pFrame (I := I) (M := M) x (g x) := by
   set dV := TauCeti.riemannianVolume I M
   obtain ⟨hu_lp, hgnorm_lp, uSeq, huSeq, _, _, hconv_u, hconv_g⟩ :=
@@ -457,18 +460,19 @@ private lemma integrable_rpow_of_ae_eq {α F : Type*} [MeasurableSpace α] [Norm
 lemma hasWeakMGradientLp_of_mem_w1pSub {p : ℝ} (hp : 1 < p)
     [Fact (1 ≤ ENNReal.ofReal p)] (w : w1pSub (I := I) (M := M) p)
     {u : M → ℝ} {g : (x : M) → TangentSpace I x}
-    (hu : w1pValL (I := I) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume I M] u)
-    (hg : w1pGradL (I := I) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume I M]
+    (hu : w1pValL (I := I) (M := M) w.val =ᵐ[TauCeti.riemannianVolume I M] u)
+    (hg : w1pGradL (I := I) (M := M) w.val =ᵐ[TauCeti.riemannianVolume I M]
       fun x ↦ w1pFrame (I := I) (M := M) x (g x)) :
     HasWeakMGradientLp I p u g := by
   set dV := TauCeti.riemannianVolume I M
   have hp0 : 0 < p := zero_lt_one.trans hp
   have hex (k : ℕ) : ∃ v : c1Sub (I := I) (M := M),
-      dist (ofC1W1pJet (p := p) v) w.1 < 1 / ((k : ℝ) + 1) := by
-    obtain ⟨_, ⟨v, rfl⟩, hy⟩ := Metric.mem_closure_iff.mp w.2 (1 / ((k : ℝ) + 1)) (by positivity)
+      dist (ofC1W1pJet (p := p) v) w.val < 1 / ((k : ℝ) + 1) := by
+    obtain ⟨_, ⟨v, rfl⟩, hy⟩ :=
+        Metric.mem_closure_iff.mp w.property (1 / ((k : ℝ) + 1)) (by positivity)
     exact ⟨v, by rwa [dist_comm]⟩
   choose vSeq hvSeq using hex
-  have hsub0 : Tendsto (fun k ↦ ofC1W1pJet (I := I) (M := M) (p := p) (vSeq k) - w.1)
+  have hsub0 : Tendsto (fun k ↦ ofC1W1pJet (I := I) (M := M) (p := p) (vSeq k) - w.val)
       atTop (𝓝 0) := by
     refine tendsto_iff_norm_sub_tendsto_zero.mpr (Metric.tendsto_atTop.mpr fun ε hε ↦ ?_)
     obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
@@ -477,35 +481,35 @@ lemma hasWeakMGradientLp_of_mem_w1pSub {p : ℝ} (hp : 1 < p)
     exact (hvSeq k).trans_le (((one_div_le_one_div (by positivity) (by positivity)).mpr
       (by exact_mod_cast Nat.add_le_add_right hk 1)).trans hN.le)
   have hdiff_u (k : ℕ) := integrable_rpow_of_ae_eq hp0
-    (L := w1pValL (I := I) (M := M) (ofC1W1pJet (p := p) (vSeq k) - w.1))
-    (f := fun x ↦ (vSeq k).1 x - u x) <| by
+    (L := w1pValL (I := I) (M := M) (ofC1W1pJet (p := p) (vSeq k) - w.val))
+    (f := fun x ↦ (vSeq k).val x - u x) <| by
       rw [map_sub]
-      filter_upwards [Lp.coeFn_sub (w1pValL (ofC1W1pJet (p := p) (vSeq k))) (w1pValL w.1),
+      filter_upwards [Lp.coeFn_sub (w1pValL (ofC1W1pJet (p := p) (vSeq k))) (w1pValL w.val),
         w1pValL_ofC1_ae (p := p) (vSeq k), hu] with _ hs h1 h2; rw [hs, Pi.sub_apply, h1, h2]
   have hdiff_g (k : ℕ) := integrable_rpow_of_ae_eq hp0
-    (L := w1pGradL (I := I) (M := M) (ofC1W1pJet (p := p) (vSeq k) - w.1))
-    (f := fun x ↦ w1pFrame (I := I) (M := M) x (mgradient I (vSeq k).1 x - g x)) <| by
+    (L := w1pGradL (I := I) (M := M) (ofC1W1pJet (p := p) (vSeq k) - w.val))
+    (f := fun x ↦ w1pFrame (I := I) (M := M) x (mgradient I (vSeq k).val x - g x)) <| by
       rw [map_sub]
-      filter_upwards [Lp.coeFn_sub (w1pGradL (ofC1W1pJet (p := p) (vSeq k))) (w1pGradL w.1),
+      filter_upwards [Lp.coeFn_sub (w1pGradL (ofC1W1pJet (p := p) (vSeq k))) (w1pGradL w.val),
         w1pGradL_ofC1_ae (p := p) (vSeq k), hg] with _ hs h1 h2
       rw [hs, Pi.sub_apply, h1, h2, ← map_sub]
-  have hconv_u : Tendsto (fun k ↦ ∫ x, |(vSeq k).1 x - u x| ^ p ∂dV) atTop (𝓝 0) := by
+  have hconv_u : Tendsto (fun k ↦ ∫ x, |(vSeq k).val x - u x| ^ p ∂dV) atTop (𝓝 0) := by
     have h1 := ((w1pValL (I := I) (M := M)).continuous.tendsto 0).comp hsub0; rw [map_zero] at h1
     have h2 : Tendsto (fun k ↦ ‖w1pValL (I := I) (M := M)
-        (ofC1W1pJet (p := p) (vSeq k) - w.1)‖ ^ p) atTop (𝓝 0) := by
+        (ofC1W1pJet (p := p) (vSeq k) - w.val)‖ ^ p) atTop (𝓝 0) := by
       simpa [Real.zero_rpow hp0.ne'] using
         ((continuous_norm.tendsto 0).comp h1).rpow_const (Or.inr hp0.le)
     exact h2.congr fun k ↦ by simpa only [Real.norm_eq_abs] using (hdiff_u k).2.symm
-  have hconv_g : Tendsto (fun k ↦ ∫ x, ‖mgradient I (vSeq k).1 x - g x‖ ^ p ∂dV) atTop (𝓝 0) := by
+  have hconv_g : Tendsto (fun k ↦ ∫ x, ‖mgradient I (vSeq k).val x - g x‖ ^ p ∂dV) atTop (𝓝 0) := by
     have h1 := ((w1pGradL (I := I) (M := M)).continuous.tendsto 0).comp hsub0; rw [map_zero] at h1
     have h2 : Tendsto (fun k ↦ ‖w1pGradL (I := I) (M := M)
-        (ofC1W1pJet (p := p) (vSeq k) - w.1)‖ ^ p) atTop (𝓝 0) := by
+        (ofC1W1pJet (p := p) (vSeq k) - w.val)‖ ^ p) atTop (𝓝 0) := by
       simpa [Real.zero_rpow hp0.ne'] using
         ((continuous_norm.tendsto 0).comp h1).rpow_const (Or.inr hp0.le)
     exact h2.congr fun k ↦ by simpa only [LinearIsometryEquiv.norm_map] using (hdiff_g k).2.symm
   exact (hasWeakMGradientLp_iff ..).mpr ⟨(Lp.memLp _).ae_eq hu,
     (Lp.memLp _).norm.ae_eq (hg.mono fun _ hx ↦ by rw [hx, LinearIsometryEquiv.norm_map]),
-    fun k ↦ (vSeq k).1, fun k ↦ (vSeq k).2,
+    fun k ↦ (vSeq k).val, fun k ↦ (vSeq k).property,
     fun k ↦ by simpa only [Real.norm_eq_abs] using (hdiff_u k).1,
     fun k ↦ by simpa only [LinearIsometryEquiv.norm_map] using (hdiff_g k).1, hconv_u, hconv_g⟩
 
@@ -530,10 +534,10 @@ theorem hasWeakMGradientLp_add {p : ℝ} (hp : 1 < p)
   obtain ⟨w₂, hv₂, hg₂⟩ := exists_mem_w1pSub_of_hasWeakMGradientLp hp h₂
   refine hasWeakMGradientLp_of_mem_w1pSub hp (w₁ + w₂) ?_ ?_
   · rw [Submodule.coe_add, map_add]
-    filter_upwards [Lp.coeFn_add (w1pValL w₁.1) (w1pValL w₂.1), hv₁, hv₂] with _ ha h1 h2
+    filter_upwards [Lp.coeFn_add (w1pValL w₁.val) (w1pValL w₂.val), hv₁, hv₂] with _ ha h1 h2
     rw [ha, Pi.add_apply, Pi.add_apply, h1, h2]
   · rw [Submodule.coe_add, map_add]
-    filter_upwards [Lp.coeFn_add (w1pGradL w₁.1) (w1pGradL w₂.1), hg₁, hg₂] with _ ha h1 h2
+    filter_upwards [Lp.coeFn_add (w1pGradL w₁.val) (w1pGradL w₂.val), hg₁, hg₂] with _ ha h1 h2
     rw [ha, Pi.add_apply, Pi.add_apply, h1, h2, map_add]
 
 /-- Subtraction preserves `HasWeakMGradientLp` on compact Riemannian manifolds (`1 < p`). -/
@@ -617,9 +621,9 @@ theorem hasWeakMGradientLp_of_tendsto {p : ℝ} (hp : 1 < p)
     exists_mem_w1pSub_of_hasWeakMGradientLp (I := I) (M := M) hp (hW k)
   exact hasWeakMGradientLp_of_mem_w1pSub hp ⟨w0,
     (LinearMap.range (ofC1W1pJet (p := p))).isClosed_topologicalClosure.mem_of_tendsto
-      (tendsto_w1pJet_of_integral_sub hp0 (wSeq := fun k ↦ (wSeq k).1)
+      (tendsto_w1pJet_of_integral_sub hp0 (wSeq := fun k ↦ (wSeq k).val)
         hwv hwg hw0_val hw0_grad hconv_u hconv_g)
-      (Eventually.of_forall fun k ↦ (wSeq k).2)⟩ hw0_val hw0_grad
+      (Eventually.of_forall fun k ↦ (wSeq k).property)⟩ hw0_val hw0_grad
 
 /-! ### 2. Product rule with `C^1` functions, chart pullback, and a.e. uniqueness -/
 
@@ -923,14 +927,14 @@ lemma exists_chartPullback_clm [MeasurableSpace E] [BorelSpace E]
     ∃ T : w1pSub (I := I) (M := M) p →L[ℝ] TauCeti.W1p μ Ω (ENNReal.ofReal p),
       (∀ u : c1Sub (I := I) (M := M),
         TauCeti.W1p.value (T (ofC1ToW1p (I := I) (M := M) (p := p) u))
-          =ᵐ[μ.restrict (Ω : Set E)] (fun y ↦ u.1 ((extChartAt I α).symm y)) ∧
+          =ᵐ[μ.restrict (Ω : Set E)] (fun y ↦ u.val ((extChartAt I α).symm y)) ∧
         TauCeti.W1p.gradient (T (ofC1ToW1p (I := I) (M := M) (p := p) u))
           =ᵐ[μ.restrict (Ω : Set E)]
             (fun y ↦ chartGradientRep (I := I) α y
-              (mgradient I u.1 ((extChartAt I α).symm y)))) ∧
+              (mgradient I u.val ((extChartAt I α).symm y)))) ∧
       (∀ (u : M → ℝ) (g : (x : M) → TangentSpace I x) (w : w1pSub (I := I) (M := M) p),
-        w1pValL (I := I) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume I M] u →
-        w1pGradL (I := I) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume I M]
+        w1pValL (I := I) (M := M) w.val =ᵐ[TauCeti.riemannianVolume I M] u →
+        w1pGradL (I := I) (M := M) w.val =ᵐ[TauCeti.riemannianVolume I M]
           (fun x ↦ w1pFrame (I := I) (M := M) x (g x)) →
         TauCeti.W1p.value (T w) =ᵐ[μ.restrict (Ω : Set E)]
           (fun y ↦ u ((extChartAt I α).symm y)) ∧
@@ -944,34 +948,34 @@ lemma exists_chartPullback_clm [MeasurableSpace E] [BorelSpace E]
   obtain ⟨Kρ, hKρ_ne_top, hmap_le⟩ := map_restrict_openChartInv_le (I := I) (μ := μ) α Ω hΩ_t hmρ
     (fun y hy ↦ hρ_low y (subset_closure hy))
   have hf_meas := measurable_openChartInv (I := I) α Ω hΩ_t
-  have hqmp := QuasiMeasurePreserving.of_map_le_smul hf_meas hmap_le
+  have hqmp := QuasiMeasurePreserving.of_map_le_smul hf_meas.aemeasurable hmap_le
   let P : Lp ℝ pE dV →L[ℝ] Lp ℝ pE (μ.restrict (Ω : Set E)) :=
-    Lp.compOfMapLeSmul ℝ hf_meas hKρ_ne_top hmap_le
+    Lp.compOfMapLeSmul ℝ hf_meas.aemeasurable hKρ_ne_top hmap_le
   have hP_ae {f : Lp ℝ pE dV} {F : M → ℝ} (hF : f =ᵐ[dV] F) :
       P f =ᵐ[μ.restrict (Ω : Set E)] fun y ↦ F (φ.symm y) := by
-    filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hf_meas hKρ_ne_top hmap_le f,
+    filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hf_meas.aemeasurable hKρ_ne_top hmap_le f,
       hqmp.ae_eq_comp hF, ae_restrict_mem Ω.isOpen.measurableSet] with y h1 h2 hy
     simp only [Function.comp_apply, openChartInv_of_mem hy] at h1 h2; exact h1.trans h2
   have hpull_c1 (u : c1Sub (I := I) (M := M)) :
       ∃ U : TauCeti.W1p μ Ω pE,
-        TauCeti.W1p.value U =ᵐ[μ.restrict (Ω : Set E)] (fun y ↦ u.1 (φ.symm y)) ∧
+        TauCeti.W1p.value U =ᵐ[μ.restrict (Ω : Set E)] (fun y ↦ u.val (φ.symm y)) ∧
         TauCeti.W1p.gradient U =ᵐ[μ.restrict (Ω : Set E)]
-          (fun y ↦ chartGradientRep (I := I) α y (mgradient I u.1 (φ.symm y))) ∧
+          (fun y ↦ chartGradientRep (I := I) α y (mgradient I u.val (φ.symm y))) ∧
         ‖U‖ ≤ ‖P‖ * (1 + C_grad) * ‖ofC1W1pJet (I := I) (M := M) (p := p) u‖ := by
     obtain ⟨U, hUv, hUg⟩ := TauCeti.W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact
       (mu := μ) (Omega := Ω) (p := pE) (isOpen_extChartAt_target α)
-      ((u.2.comp_contMDiffOn (contMDiffOn_extChartAt_symm α)).contDiffOn)
+      ((u.property.comp_contMDiffOn (contMDiffOn_extChartAt_symm α)).contDiffOn)
       hΩ_cpt subset_closure hΩ_sub
     have hUg' : TauCeti.W1p.gradient U =ᵐ[μ.restrict (Ω : Set E)]
-        fun y ↦ chartGradientRep (I := I) α y (mgradient I u.1 (φ.symm y)) := by
+        fun y ↦ chartGradientRep (I := I) α y (mgradient I u.val (φ.symm y)) := by
       filter_upwards [hUg, ae_restrict_mem Ω.isOpen.measurableSet] with y hy hyΩ
-      rw [hy, chartGradientRep_mgradient_eq_gradient α u.2 (hΩ_t hyΩ)]
+      rw [hy, chartGradientRep_mgradient_eq_gradient α u.property (hΩ_t hyΩ)]
     refine ⟨U, hUv, hUg', ?_⟩
     let j := ofC1W1pJet (I := I) (M := M) (p := p) u
     have hval_eq : TauCeti.W1p.value U = P (w1pValL (I := I) (M := M) j) :=
       Lp.ext (hUv.trans (hP_ae (w1pValL_ofC1_ae (p := p) u)).symm)
-    have hN_mem : MemLp (fun x ↦ ‖mgradient I u.1 x‖) pE dV :=
-      (continuous_norm_mgradient u.2).memLp_of_hasCompactSupport
+    have hN_mem : MemLp (fun x ↦ ‖mgradient I u.val x‖) pE dV :=
+      (continuous_norm_mgradient u.property).memLp_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
     let N : Lp ℝ pE dV := hN_mem.toLp (p := pE) _
     have hN_norm : ‖N‖ ≤ ‖w1pGradL (I := I) (M := M) j‖ := Lp.norm_le_norm_of_ae_le <| by
@@ -1000,14 +1004,12 @@ lemma exists_chartPullback_clm [MeasurableSpace E] [BorelSpace E]
   let T₀ₗ : c1Sub (I := I) (M := M) →ₗ[ℝ] TauCeti.W1p μ Ω pE :=
     { toFun := T₀
       map_add' u v := TauCeti.W1p.ext_value <| Lp.ext <| by
-        have hadd := map_add (TauCeti.W1p.valueL (mu := μ) (Omega := Ω) (p := pE)) (T₀ u) (T₀ v)
-        simp only [TauCeti.W1p.valueL_apply] at hadd; rw [hadd]
+        rw [map_add]
         filter_upwards [hT₀v (u + v), Lp.coeFn_add (TauCeti.W1p.value (T₀ u))
           (TauCeti.W1p.value (T₀ v)), hT₀v u, hT₀v v] with _ h1 h2 h3 h4
         rw [h1, h2, Pi.add_apply, h3, h4]; rfl
       map_smul' a u := TauCeti.W1p.ext_value <| Lp.ext <| by
-        have hsm := map_smul (TauCeti.W1p.valueL (mu := μ) (Omega := Ω) (p := pE)) a (T₀ u)
-        simp only [TauCeti.W1p.valueL_apply] at hsm; rw [RingHom.id_apply, hsm]
+        rw [RingHom.id_apply, map_smul]
         filter_upwards [hT₀v (a • u), Lp.coeFn_smul a (TauCeti.W1p.value (T₀ u)), hT₀v u]
           with _ h1 h2 h3
         rw [h1, h2, Pi.smul_apply, h3, smul_eq_mul]; rfl }
@@ -1017,19 +1019,19 @@ lemma exists_chartPullback_clm [MeasurableSpace E] [BorelSpace E]
       T (ofC1ToW1p (I := I) (M := M) (p := p) u) = T₀ u :=
     LinearMap.extendOfNorm_eq (denseRange_ofC1ToW1p (I := I) (M := M) (p := p))
       ⟨‖P‖ * (1 + C_grad), hT₀norm⟩ u
-  have hT_val : (TauCeti.W1p.valueL (mu := μ) (Omega := Ω) (p := pE)).comp T =
+  have hT_val : (TauCeti.W1p.value (mu := μ) (Omega := Ω) (p := pE)).comp T =
       P.comp (w1pValL.comp (w1pSub (I := I) (M := M) p).subtypeL) :=
     ContinuousLinearMap.ext fun w ↦
       (denseRange_ofC1ToW1p (I := I) (M := M) (p := p)).induction_on w
         (isClosed_eq (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _))
         fun u ↦ Lp.ext <| by
-          simp only [ContinuousLinearMap.comp_apply, TauCeti.W1p.valueL_apply, hT_eq,
-            Submodule.coe_subtypeL, Submodule.coe_subtype]
+          simp only [ContinuousLinearMap.comp_apply,
+            Submodule.coe_subtypeL, Submodule.coe_subtype, hT_eq, coe_ofC1ToW1p]
           exact (hT₀v u).trans (hP_ae (w1pValL_ofC1_ae (p := p) u)).symm
   refine ⟨T, fun u ↦ by rw [hT_eq u]; exact ⟨hT₀v u, hT₀g u⟩, fun u g w hwv hwg ↦ ?_⟩
   refine ⟨by
     have h1 := congrArg (fun L ↦ L w) hT_val
-    simp only [ContinuousLinearMap.comp_apply, TauCeti.W1p.valueL_apply,
+    simp only [ContinuousLinearMap.comp_apply,
       Submodule.coe_subtypeL, Submodule.coe_subtype] at h1
     rw [h1]; exact hP_ae hwv, ?_⟩
   obtain ⟨_, _, uSeq, huSeq, _, hint_g, hconv_u, hconv_g⟩ :=
@@ -1042,10 +1044,9 @@ lemma exists_chartPullback_clm [MeasurableSpace E] [BorelSpace E]
       hwv hwg hconv_u hconv_g
   have hTg_conv : Tendsto (fun k ↦ TauCeti.W1p.gradient (T₀ (cSeq k)))
       atTop (𝓝 (TauCeti.W1p.gradient (T w))) := by
-    have h1 := ((TauCeti.W1p.gradientL (mu := μ) (Omega := Ω) (p := pE)).continuous.tendsto
+    have h1 := ((TauCeti.W1p.gradient (mu := μ) (Omega := Ω) (p := pE)).continuous.tendsto
       (T w)).comp ((T.continuous.tendsto w).comp hconv_w)
-    rw [TauCeti.W1p.gradientL_apply] at h1
-    exact h1.congr fun k ↦ by simp only [Function.comp_apply, TauCeti.W1p.gradientL_apply, hT_eq]
+    exact h1.congr fun k ↦ by simp only [Function.comp_apply, hT_eq]
   obtain ⟨ψ₁, hψ₁, hae_M⟩ := exists_subseq_tendsto_ae_zero_of_tendsto_integral
     (fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) p) hint_g hconv_g
   obtain ⟨ψ₂, hψ₂, hae_Ω⟩ :=
@@ -1146,8 +1147,8 @@ private lemma ae_of_chart_ball {p : ℝ} (hp : 1 < p) [Fact (1 ≤ ENNReal.ofRea
         (T : w1pSub (I := I) (M := M) p →L[ℝ] TauCeti.W1p μ Ω (ENNReal.ofReal p)),
         (Ω : Set E) ⊆ (extChartAt I c).target →
         (∀ (u : M → ℝ) (g : (x : M) → TangentSpace I x) (w : w1pSub (I := I) (M := M) p),
-          w1pValL (I := I) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume I M] u →
-          w1pGradL (I := I) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume I M]
+          w1pValL (I := I) (M := M) w.val =ᵐ[TauCeti.riemannianVolume I M] u →
+          w1pGradL (I := I) (M := M) w.val =ᵐ[TauCeti.riemannianVolume I M]
             (fun x ↦ w1pFrame (I := I) (M := M) x (g x)) →
           TauCeti.W1p.value (T w) =ᵐ[μ.restrict (Ω : Set E)]
             (fun y ↦ u ((extChartAt I c).symm y)) ∧
@@ -1175,17 +1176,18 @@ private lemma ae_of_chart_ball {p : ℝ} (hp : 1 < p) [Fact (1 ≤ ENNReal.ofRea
     obtain ⟨chartFwd, hV_open, hcV, hfwd, hmeas, hmap⟩ := exists_chartFwd_map_le (I := I) c
       (half_pos hr) hΩ_t fun y hy ↦ (hball y (ball_subset_ball (by linarith) hy)).2.2.le
     refine ⟨_, hV_open, hcV, ?_⟩
-    filter_upwards [(QuasiMeasurePreserving.of_map_le_smul hmeas hmap).ae
+    filter_upwards [(QuasiMeasurePreserving.of_map_le_smul hmeas.aemeasurable hmap).ae
         (hloc c Ω T hΩ_t hTw), ae_restrict_mem hV_open.measurableSet] with x hx hmem
     rwa [hfwd x hmem, φ.left_inv hmem.1] at hx
   choose V hV_open hcV hV_ae using hcov
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover V hV_open
     (fun c _ ↦ mem_iUnion.mpr ⟨c, hcV c⟩)
-  rw [ae_iff]
+  rw [MeasureTheory.ae_iff]
   refine measure_mono_null (fun x hx ↦ ?_)
     ((measure_biUnion_null_iff s.countable_toSet).mpr fun c _ ↦ by
       have h1 := hV_ae c
-      rwa [ae_iff, Measure.restrict_apply' (hV_open c).measurableSet, inter_comm] at h1)
+      rwa [MeasureTheory.ae_iff, Measure.restrict_apply' (hV_open c).measurableSet, inter_comm]
+        at h1)
   rcases mem_iUnion₂.mp (hs (mem_univ x)) with ⟨c, hcs, hxc⟩
   exact mem_iUnion₂.mpr ⟨c, hcs, hxc, hx⟩
 

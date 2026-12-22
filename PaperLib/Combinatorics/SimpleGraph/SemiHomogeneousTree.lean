@@ -2,7 +2,9 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.BranchingNumber.TreeStructure
 public import PaperLib.Combinatorics.SimpleGraph.HalvedGraph
-public import TauCeti.Combinatorics.SimpleGraph.Bipartite
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Components
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite.MooreBound
 
 /-!
 # Semi-Homogeneous Trees, Parity Colorings, Automorphisms, and Halved Graphs
@@ -74,6 +76,12 @@ structure on `PaperLib.Combinatorics.SimpleGraph.BranchingNumber.TreeStructure`,
   `SimpleGraph.pathGraph_three_not_isSemiHomogeneousTree`,
   `SimpleGraph.isSemiHomogeneousTree_pathGraph_three`,
   `SimpleGraph.not_exists_isSemiHomogeneousTree_pathGraph_four`.
+
+## References
+
+* Enrico Casadio Tarabusi, Massimo A. Picardello, *Spherical functions and spectrum of the
+  Laplacian on semi-homogeneous trees*, arXiv:2208.00910 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -609,14 +617,14 @@ private lemma degree_semiHomogeneousTree_ne_root (qPlus qMinus : ℕ)
     {v : SemiHomogeneousVertex qPlus qMinus}
     (hvo : v ≠ SphericallySymmetricVertex.root (semiHomogeneousDeg qPlus qMinus)) :
     (semiHomogeneousTree qPlus qMinus).degree v =
-      semiHomogeneousDeg qPlus qMinus v.1.length + 1 := by
+      semiHomogeneousDeg qPlus qMinus v.val.length + 1 := by
   classical
   let hT := isTree_semiHomogeneousTree qPlus qMinus
   let o := SphericallySymmetricVertex.root (semiHomogeneousDeg qPlus qMinus)
   obtain ⟨hneigh, hnot⟩ := isTree_neighborFinset_of_ne hT hvo
   rw [← (semiHomogeneousTree qPlus qMinus).card_neighborFinset_eq_degree, hneigh,
     Finset.card_insert_of_notMem hnot]
-  have hcard : (hT.childrenFinset o v).card = semiHomogeneousDeg qPlus qMinus v.1.length := by
+  have hcard : (hT.childrenFinset o v).card = semiHomogeneousDeg qPlus qMinus v.val.length := by
     simpa [semiHomogeneousTree_def, o] using
       card_childrenFinset_sphericallySymmetricTree (semiHomogeneousDeg qPlus qMinus) v
   rw [hcard]
@@ -635,14 +643,14 @@ theorem isSemiHomogeneousTree_semiHomogeneousTree (qPlus qMinus : ℕ) :
       simpa [semiHomogeneousTree_def, o] using
         card_childrenFinset_sphericallySymmetricTree (semiHomogeneousDeg qPlus qMinus) o
     · rw [degree_semiHomogeneousTree_ne_root qPlus qMinus hvo]
-      have hne0 : v.1.length ≠ 0 :=
+      have hne0 : v.val.length ≠ 0 :=
         fun hlen ↦ hvo (Subtype.ext (List.eq_nil_of_length_eq_zero hlen))
-      have hdist : v.1.length = (semiHomogeneousTree qPlus qMinus).dist o v :=
+      have hdist : v.val.length = (semiHomogeneousTree qPlus qMinus).dist o v :=
         (dist_root_sphericallySymmetricTree (semiHomogeneousDeg qPlus qMinus) v).symm
       rw [semiHomogeneousDeg_even qPlus qMinus hne0 (hdist ▸ hv)]
   degree_odd {v} hv := by
     let o := SphericallySymmetricVertex.root (semiHomogeneousDeg qPlus qMinus)
-    have hdist : v.1.length = (semiHomogeneousTree qPlus qMinus).dist o v :=
+    have hdist : v.val.length = (semiHomogeneousTree qPlus qMinus).dist o v :=
       (dist_root_sphericallySymmetricTree (semiHomogeneousDeg qPlus qMinus) v).symm
     have hvo : v ≠ o := fun hvo ↦ by rw [hvo, dist_self] at hv; exact Nat.not_odd_zero hv
     rw [degree_semiHomogeneousTree_ne_root qPlus qMinus hvo,
@@ -662,7 +670,7 @@ private noncomputable def isoToListAux [DecidableEq V] : ℕ → V → List ℕ
     if hv : v = o then [] else
       isoToListAux n (hG.treeParent o v) ++
         [(e (hG.treeParent o v)
-          ⟨v, hG.mem_childrenFinset_iff.mpr (hG.isChild_treeParent hv)⟩).1]
+          ⟨v, hG.mem_childrenFinset_iff.mpr (hG.isChild_treeParent hv)⟩).val]
 
 private lemma isoToListAux_length [DecidableEq V] :
     ∀ (n : ℕ) (v : V), G.dist o v = n → (isoToListAux hG o deg e n v).length = n
@@ -699,7 +707,7 @@ private lemma isoToListAux_bound [DecidableEq V] :
       simp only [hlen_par, Nat.sub_self, List.getElem_cons_zero]
       rw [← hpar]
       exact (e (hG.treeParent o v)
-        ⟨v, hG.mem_childrenFinset_iff.mpr (hG.isChild_treeParent hne)⟩).2
+        ⟨v, hG.mem_childrenFinset_iff.mpr (hG.isChild_treeParent hne)⟩).isLt
 
 include hG o in
 private noncomputable def isoToFun [DecidableEq V] (v : V) : SphericallySymmetricVertex deg :=
@@ -710,30 +718,30 @@ private lemma isoToFun_root [DecidableEq V] : isoToFun hG o deg e o = .root deg 
   rw [dist_self, isoToListAux]
 
 private lemma isoToFun_child [DecidableEq V] {w v : V} (hwv : hG.IsChild o w v) :
-    ∃ hk : (e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).1 <
-        deg (isoToFun hG o deg e w).1.length,
+    ∃ hk : (e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).val <
+        deg (isoToFun hG o deg e w).val.length,
       isoToFun hG o deg e v =
-        (isoToFun hG o deg e w).snoc (e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).1 hk := by
-  have hk : (e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).1 <
-      deg (isoToFun hG o deg e w).1.length := by
+        (isoToFun hG o deg e w).snoc (e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).val hk := by
+  have hk : (e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).val <
+      deg (isoToFun hG o deg e w).val.length := by
     change _ < deg (isoToListAux hG o deg e (G.dist o w) w).length
     rw [isoToListAux_length hG o deg e (G.dist o w) w rfl]
-    exact (e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).2
+    exact (e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).isLt
   refine ⟨hk, Subtype.ext ?_⟩
   have hdist : G.dist o v = G.dist o w + 1 := (hG.isChild_iff_adj_and_dist_eq.mp hwv).2
   change isoToListAux hG o deg e (G.dist o v) v =
-    isoToListAux hG o deg e (G.dist o w) w ++ [(e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).1]
+    isoToListAux hG o deg e (G.dist o w) w ++ [(e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).val]
   rw [hdist, isoToListAux, dite_eq_right_of_eq_false (eq_false hwv.ne_root)]
   have hpair : ∀ (p : V) (_ : p = w) (hvp : hG.IsChild o p v),
-      isoToListAux hG o deg e (G.dist o w) p ++ [(e p ⟨v, hG.mem_childrenFinset_iff.mpr hvp⟩).1] =
+      isoToListAux hG o deg e (G.dist o w) p ++ [(e p ⟨v, hG.mem_childrenFinset_iff.mpr hvp⟩).val] =
       isoToListAux hG o deg e (G.dist o w) w ++
-        [(e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).1] := by rintro p rfl _; rfl
+        [(e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).val] := by rintro p rfl _; rfl
   exact hpair (hG.treeParent o v) (hG.isAncestor_treeParent_of_isChild hwv)
     (hG.isChild_treeParent hwv.ne_root)
 
 include hG deg in
 private noncomputable def isoStepChild (w : V) (k : ℕ) : V :=
-  if hk : k < deg (G.dist o w) then ((e w).symm ⟨k, hk⟩).1 else o
+  if hk : k < deg (G.dist o w) then ((e w).symm ⟨k, hk⟩).val else o
 
 include hG deg in
 private noncomputable def isoInvList (l : List ℕ) : V :=
@@ -752,30 +760,30 @@ private lemma isoInvList_dist :
     have hk : k < deg (G.dist o (isoInvList hG o deg e l)) := by
       rw [hdl]; simpa using hbound l.length (by simp)
     have hstep : isoStepChild hG o deg e (isoInvList hG o deg e l) k =
-        ((e (isoInvList hG o deg e l)).symm ⟨k, hk⟩).1 := by
+        ((e (isoInvList hG o deg e l)).symm ⟨k, hk⟩).val := by
       rw [isoStepChild, dite_eq_left_of_eq_true (eq_true hk)]
     rw [isoInvList, List.foldl_append, List.foldl_cons, List.foldl_nil]
     change G.dist o (isoStepChild hG o deg e (isoInvList hG o deg e l) k) = (l ++ [k]).length
     rw [hstep]
-    have hch : hG.IsChild o (isoInvList hG o deg e l) ((e _).symm ⟨k, hk⟩).1 :=
-      hG.mem_childrenFinset_iff.mp ((e _).symm ⟨k, hk⟩).2
+    have hch : hG.IsChild o (isoInvList hG o deg e l) ((e _).symm ⟨k, hk⟩).val :=
+      hG.mem_childrenFinset_iff.mp ((e _).symm ⟨k, hk⟩).property
     rw [(hG.isChild_iff_adj_and_dist_eq.mp hch).2, hdl, List.length_append, List.length_singleton]
 
 private lemma isoInvFun_snoc (x : SphericallySymmetricVertex deg) (k : ℕ)
-    (hk : k < deg x.1.length) :
-    ∃ hk' : k < deg (G.dist o (isoInvList hG o deg e x.1)),
-      isoInvList hG o deg e (x.snoc k hk).1 =
-        ((e (isoInvList hG o deg e x.1)).symm ⟨k, hk'⟩).1 := by
-  have hk' : k < deg (G.dist o (isoInvList hG o deg e x.1)) := by
-    rw [isoInvList_dist hG o deg e x.1 x.2]; exact hk
+    (hk : k < deg x.val.length) :
+    ∃ hk' : k < deg (G.dist o (isoInvList hG o deg e x.val)),
+      isoInvList hG o deg e (x.snoc k hk).val =
+        ((e (isoInvList hG o deg e x.val)).symm ⟨k, hk'⟩).val := by
+  have hk' : k < deg (G.dist o (isoInvList hG o deg e x.val)) := by
+    rw [isoInvList_dist hG o deg e x.val x.property]; exact hk
   refine ⟨hk', ?_⟩
   rw [SphericallySymmetricVertex.snoc_val, isoInvList, List.foldl_append, List.foldl_cons,
     List.foldl_nil]
-  change isoStepChild hG o deg e (isoInvList hG o deg e x.1) k = _
+  change isoStepChild hG o deg e (isoInvList hG o deg e x.val) k = _
   rw [isoStepChild, dite_eq_left_of_eq_true (eq_true hk')]
 
 private lemma isoInvList_isoToFun [DecidableEq V] :
-    ∀ n (v : V), G.dist o v = n → isoInvList hG o deg e (isoToFun hG o deg e v).1 = v
+    ∀ n (v : V), G.dist o v = n → isoInvList hG o deg e (isoToFun hG o deg e v).val = v
   | 0, v, hv => by
     have hvo : v = o := (hG.connected.dist_eq_zero_iff.mp hv).symm
     subst hvo; rw [isoToFun_root]; simp [isoInvList]
@@ -791,8 +799,8 @@ private lemma isoInvList_isoToFun [DecidableEq V] :
     rw [hsnoc, hinv]
     have hp_ih := isoInvList_isoToFun n p hp_dist
     have hlast : ∀ (q : V) (_ : q = p)
-        (h' : (e p ⟨v, hG.mem_childrenFinset_iff.mpr hchild⟩).1 < deg (G.dist o q)),
-        ((e q).symm ⟨(e p ⟨v, hG.mem_childrenFinset_iff.mpr hchild⟩).1, h'⟩).1 = v := by
+        (h' : (e p ⟨v, hG.mem_childrenFinset_iff.mpr hchild⟩).val < deg (G.dist o q)),
+        ((e q).symm ⟨(e p ⟨v, hG.mem_childrenFinset_iff.mpr hchild⟩).val, h'⟩).val = v := by
       rintro q rfl h'
       exact congrArg Subtype.val ((e p).symm_apply_apply ⟨v, hG.mem_childrenFinset_iff.mpr hchild⟩)
     exact hlast _ hp_ih hk'
@@ -800,11 +808,11 @@ private lemma isoInvList_isoToFun [DecidableEq V] :
 private noncomputable def rootedIsoOfChildEquiv [DecidableEq V] :
     G ≃g sphericallySymmetricTree deg where
   toFun := isoToFun hG o deg e
-  invFun x := isoInvList hG o deg e x.1
+  invFun x := isoInvList hG o deg e x.val
   left_inv v := isoInvList_isoToFun hG o deg e (G.dist o v) v rfl
   right_inv x := by
-    suffices ∀ n (y : SphericallySymmetricVertex deg), y.1.length = n →
-        isoToFun hG o deg e (isoInvList hG o deg e y.1) = y from this x.1.length x rfl
+    suffices ∀ n (y : SphericallySymmetricVertex deg), y.val.length = n →
+        isoToFun hG o deg e (isoInvList hG o deg e y.val) = y from this x.val.length x rfl
     intro n; induction n with
     | zero =>
       intro y hy; have hyr : y = .root deg := Subtype.ext (List.eq_nil_of_length_eq_zero hy)
@@ -815,22 +823,22 @@ private noncomputable def rootedIsoOfChildEquiv [DecidableEq V] :
         rw [h, SphericallySymmetricVertex.root_val, List.length_nil] at hy; omega
       obtain ⟨k, hk, hysnoc⟩ := SphericallySymmetricVertex.eq_snoc_parent_iff.mpr ⟨hyne, rfl⟩
       obtain ⟨hk', hinv⟩ := isoInvFun_snoc hG o deg e y.parent k hk
-      let w := isoInvList hG o deg e y.parent.1
+      let w := isoInvList hG o deg e y.parent.val
       let c := (e w).symm ⟨k, hk'⟩
-      have hchild : hG.IsChild o w c.1 := hG.mem_childrenFinset_iff.mp c.2
+      have hchild : hG.IsChild o w c.val := hG.mem_childrenFinset_iff.mp c.property
       obtain ⟨hk2, hsnoc2⟩ := isoToFun_child hG o deg e hchild
       have hp_ih := ih y.parent (by simp [hy])
-      have hk_eq : (e w ⟨c.1, hG.mem_childrenFinset_iff.mpr hchild⟩).1 = k :=
+      have hk_eq : (e w ⟨c.val, hG.mem_childrenFinset_iff.mpr hchild⟩).val = k :=
         congrArg Fin.val ((e w).apply_symm_apply ⟨k, hk'⟩)
       conv_lhs => rw [hysnoc, hinv]
-      change isoToFun hG o deg e c.1 = y
+      change isoToFun hG o deg e c.val = y
       rw [hsnoc2]
       apply Subtype.ext
       rw [SphericallySymmetricVertex.snoc_val, hp_ih, hk_eq]
       exact congrArg Subtype.val hysnoc.symm
   map_rel_iff' {u v} := by
     let f := isoToFun hG o deg e
-    have hfg : ∀ w, isoInvList hG o deg e (f w).1 = w :=
+    have hfg : ∀ w, isoInvList hG o deg e (f w).val = w :=
       fun w ↦ isoInvList_isoToFun hG o deg e (G.dist o w) w rfl
     have hchild_iff : ∀ a b : V,
         (isTree_sphericallySymmetricTree deg).IsChild (.root deg) (f a) (f b) ↔
@@ -839,7 +847,7 @@ private noncomputable def rootedIsoOfChildEquiv [DecidableEq V] :
       obtain ⟨hk', hinv⟩ := isoInvFun_snoc hG o deg e (f a) k hk
       rw [← hfg b, hfb, hinv]
       simpa [hfg a] using hG.mem_childrenFinset_iff.mp
-        ((e (isoInvList hG o deg e (f a).1)).symm ⟨k, hk'⟩).2, fun hch ↦ by
+        ((e (isoInvList hG o deg e (f a).val)).symm ⟨k, hk'⟩).property, fun hch ↦ by
       obtain ⟨hk, hsnoc⟩ := isoToFun_child hG o deg e hch
       exact (isChild_sphericallySymmetricTree_iff deg).mpr ⟨_, hk, hsnoc⟩⟩
     change (sphericallySymmetricTree deg).Adj (f u) (f v) ↔ G.Adj u v
@@ -847,13 +855,13 @@ private noncomputable def rootedIsoOfChildEquiv [DecidableEq V] :
       hG.adj_iff_isChild_or_isChild (o := o), hchild_iff u v, hchild_iff v u]
 
 private lemma rootedIsoOfChildEquiv_child_zero [DecidableEq V] {w v : V} (hwv : hG.IsChild o w v)
-    (h0 : (e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).1 = 0)
-    (hw_rep : (rootedIsoOfChildEquiv hG o deg e w).1 = List.replicate (G.dist o w) 0) :
-    (rootedIsoOfChildEquiv hG o deg e v).1 = List.replicate (G.dist o v) 0 := by
+    (h0 : (e w ⟨v, hG.mem_childrenFinset_iff.mpr hwv⟩).val = 0)
+    (hw_rep : (rootedIsoOfChildEquiv hG o deg e w).val = List.replicate (G.dist o w) 0) :
+    (rootedIsoOfChildEquiv hG o deg e v).val = List.replicate (G.dist o v) 0 := by
   obtain ⟨_, hsnoc⟩ := isoToFun_child hG o deg e hwv
-  have hval : (rootedIsoOfChildEquiv hG o deg e v).1 =
-      (rootedIsoOfChildEquiv hG o deg e w).1 ++ [0] := by
-    change (isoToFun hG o deg e v).1 = (isoToFun hG o deg e w).1 ++ [0]
+  have hval : (rootedIsoOfChildEquiv hG o deg e v).val =
+      (rootedIsoOfChildEquiv hG o deg e w).val ++ [0] := by
+    change (isoToFun hG o deg e v).val = (isoToFun hG o deg e w).val ++ [0]
     rw [hsnoc, SphericallySymmetricVertex.snoc_val, h0]
   rw [hval, hw_rep, (hG.isChild_iff_adj_and_dist_eq.mp hwv).2, List.replicate_succ']
 
@@ -874,7 +882,7 @@ private noncomputable def childEquivZeroAt
 private lemma exists_rootedIso_rep_vertex
     (hcard : ∀ w : V, (hG.childrenFinset o w).card = deg (G.dist o w)) (u : V) :
     ∃ φ : G ≃g sphericallySymmetricTree deg,
-      φ o = .root deg ∧ (φ u).1 = List.replicate (G.dist o u) 0 := by
+      φ o = .root deg ∧ (φ u).val = List.replicate (G.dist o u) 0 := by
   classical
   have hplen : (hG.uniquePath o u).length = G.dist o u := hG.uniquePath_length_eq_dist o u
   let pick : ∀ w : V, Option (hG.childrenFinset o w) := fun w ↦
@@ -892,7 +900,7 @@ private lemma exists_rootedIso_rep_vertex
   let φ := rootedIsoOfChildEquiv hG o deg e'
   refine ⟨φ, isoToFun_root hG o deg e', ?_⟩
   have hrep : ∀ k : ℕ, k ≤ G.dist o u →
-      (φ ((hG.uniquePath o u).getVert k)).1 = List.replicate k 0 := fun k ↦ by
+      (φ ((hG.uniquePath o u).getVert k)).val = List.replicate k 0 := fun k ↦ by
     induction k with
     | zero => intro _; simp [φ, rootedIsoOfChildEquiv, isoToFun_root]
     | succ k ih =>
@@ -907,7 +915,7 @@ private lemma exists_rootedIso_rep_vertex
         rw [dite_eq_left_of_eq_true
           (eq_true ⟨(hG.uniquePath o u).getVert_mem_support k, by omega⟩)]
         exact congrArg some (Subtype.ext (by simp [c, hw_dist]))
-      have h0 : (e' w ⟨c, hG.mem_childrenFinset_iff.mpr hchild⟩).1 = 0 := by
+      have h0 : (e' w ⟨c, hG.mem_childrenFinset_iff.mpr hchild⟩).val = 0 := by
         dsimp only [e', childEquivZeroAt]; rw [hpick]; simp
       simpa [hc_dist] using rootedIsoOfChildEquiv_child_zero hG o deg e' hchild h0
         (by rw [hw_dist]; exact ih (by omega))
@@ -919,7 +927,7 @@ private lemma exists_rootedIso_rep_downray
     (hcard : ∀ w : V, (hG.childrenFinset o w).card = deg (G.dist o w))
     {r : ℕ → V} (hr : hG.IsDownray o r) :
     ∃ φ : G ≃g sphericallySymmetricTree deg,
-      φ o = .root deg ∧ ∀ n : ℕ, (φ (r n)).1 = List.replicate n 0 := by
+      φ o = .root deg ∧ ∀ n : ℕ, (φ (r n)).val = List.replicate n 0 := by
   classical
   let pick : ∀ w : V, Option (hG.childrenFinset o w) := fun w ↦
     if hw : r (G.dist o w) = w then
@@ -936,7 +944,7 @@ private lemma exists_rootedIso_rep_downray
     have hdn1 : G.dist o (r (n + 1)) = n + 1 := by simpa using hr.dist_root (n + 1)
     have hpick : pick (r n) = some ⟨r (n + 1), hG.mem_childrenFinset_iff.mpr (hr.2 n)⟩ := by
       simp only [pick, hdn, ↓reduceDIte]
-    have h0 : (e' (r n) ⟨r (n + 1), hG.mem_childrenFinset_iff.mpr (hr.2 n)⟩).1 = 0 := by
+    have h0 : (e' (r n) ⟨r (n + 1), hG.mem_childrenFinset_iff.mpr (hr.2 n)⟩).val = 0 := by
       dsimp only [e', childEquivZeroAt]; rw [hpick]; simp
     simpa [hdn1] using
       rootedIsoOfChildEquiv_child_zero hG o deg e' (hr.2 n) h0 (by rw [hdn]; exact ih)
@@ -982,7 +990,7 @@ at equal distance from `o` are related by a rooted automorphism in `G.RootedAut 
 theorem IsSemiHomogeneousTree.exists_rootedAut_map_eq {V : Type*} {G : SimpleGraph V}
     [G.LocallyFinite] {o u v : V} {qPlus qMinus : ℕ}
     (h : G.IsSemiHomogeneousTree o qPlus qMinus) (hdist : G.dist o u = G.dist o v) :
-    ∃ φ : G.RootedAut o, φ.1 u = v := by
+    ∃ φ : G.RootedAut o, φ.val u = v := by
   obtain ⟨φ₁, h1o, h1u⟩ := exists_rootedIso_rep_vertex h.isTree o
     (semiHomogeneousDeg qPlus qMinus) (card_childrenFinset_eq_semiHomogeneousDeg h) u
   obtain ⟨φ₂, h2o, h2v⟩ := exists_rootedIso_rep_vertex h.isTree o
@@ -997,7 +1005,7 @@ theorem IsSemiHomogeneousTree.exists_rootedAut_map_downray {V : Type*} {G : Simp
     [G.LocallyFinite] {o : V} {qPlus qMinus : ℕ}
     (h : G.IsSemiHomogeneousTree o qPlus qMinus) {r₁ r₂ : ℕ → V}
     (hr₁ : h.isTree.IsDownray o r₁) (hr₂ : h.isTree.IsDownray o r₂) :
-    ∃ φ : G.RootedAut o, ∀ n : ℕ, φ.1 (r₁ n) = r₂ n := by
+    ∃ φ : G.RootedAut o, ∀ n : ℕ, φ.val (r₁ n) = r₂ n := by
   obtain ⟨φ₁, h1o, h1r⟩ := exists_rootedIso_rep_downray h.isTree o
     (semiHomogeneousDeg qPlus qMinus) (card_childrenFinset_eq_semiHomogeneousDeg h) hr₁
   obtain ⟨φ₂, h2o, h2r⟩ := exists_rootedIso_rep_downray h.isTree o
@@ -1050,11 +1058,11 @@ variable {V : Type*} {G : SimpleGraph V}
 noncomputable instance instLocallyFiniteHalvedGraph (G : SimpleGraph V) [G.LocallyFinite]
     (S : Set V) : (G.halvedGraph S).LocallyFinite := fun u ↦ by
   have hsub : Subtype.val '' (G.halvedGraph S).neighborSet u ⊆
-      ⋃ m ∈ G.neighborFinset u.1, G.neighborSet m := by
+      ⋃ m ∈ G.neighborFinset u.val, G.neighborSet m := by
     rintro _ ⟨v, hv, rfl⟩
-    have hed : G.edist u.1 v.1 = 2 := (halvedGraph_adj G S u v).mp hv
-    have hreach : G.Reachable u.1 v.1 := edist_ne_top_iff_reachable.mp (by rw [hed]; simp)
-    have hdist : G.dist u.1 v.1 = 2 := by
+    have hed : G.edist u.val v.val = 2 := (halvedGraph_adj G S u v).mp hv
+    have hreach : G.Reachable u.val v.val := edist_ne_top_iff_reachable.mp (by rw [hed]; simp)
+    have hdist : G.dist u.val v.val = 2 := by
       have hcoe := hreach.coe_dist_eq_edist; rw [hed] at hcoe; exact_mod_cast hcoe
     obtain ⟨p, hp⟩ := hreach.exists_walk_length_eq_dist
     have hmid : ∀ a b : V, ∀ q : G.Walk a b, q.length = 2 → ∃ m, G.Adj a m ∧ G.Adj m b := by
@@ -1068,11 +1076,11 @@ noncomputable instance instLocallyFiniteHalvedGraph (G : SimpleGraph V) [G.Local
           cases q2 with
           | nil => exact ⟨m, ham, hmb⟩
           | cons _ _ => simp at hq
-    obtain ⟨m, hum, hmv⟩ := hmid u.1 v.1 p (hp.trans hdist)
+    obtain ⟨m, hum, hmv⟩ := hmid u.val v.val p (hp.trans hdist)
     simp only [Set.mem_iUnion, mem_neighborFinset, mem_neighborSet]
     exact ⟨m, hum, hmv⟩
   have hfin : (Subtype.val '' (G.halvedGraph S).neighborSet u).Finite :=
-    ((G.neighborFinset u.1).finite_toSet.biUnion fun m _ ↦ Set.toFinite (G.neighborSet m)).subset
+    ((G.neighborFinset u.val).finite_toSet.biUnion fun m _ ↦ Set.toFinite (G.neighborSet m)).subset
       hsub
   exact (hfin.of_finite_image Subtype.val_injective.injOn).fintype
 
@@ -1118,13 +1126,13 @@ theorem IsTree.connected_halvedGraph_parityColoring_false (hG : G.IsTree) (o : V
 /-- Shortest-path distance in the halved graph on a parity class of a tree equals `G.dist / 2`. -/
 theorem IsTree.dist_halvedGraph_parityColoring (hG : G.IsTree) (o : V) (b : Bool)
     (u v : {v : V | hG.parityColoring o v = b}) :
-    (G.halvedGraph {v : V | hG.parityColoring o v = b}).dist u v = G.dist u.1 v.1 / 2 := by
+    (G.halvedGraph {v : V | hG.parityColoring o v = b}).dist u v = G.dist u.val v.val / 2 := by
   let c2 := G.recolorOfEquiv boolEquivFinTwo (hG.parityColoring o)
   let e : G.halvedGraph {v : V | hG.parityColoring o v = b} ≃g
       G.halvedGraph {v : V | c2 v = boolEquivFinTwo b} :=
     { toEquiv :=
-        { toFun := fun x ↦ ⟨x.1, by change boolEquivFinTwo _ = _; rw [x.2]⟩
-          invFun := fun x ↦ ⟨x.1, boolEquivFinTwo.injective x.2⟩
+        { toFun := fun x ↦ ⟨x.val, by change boolEquivFinTwo _ = _; rw [x.property]⟩
+          invFun := fun x ↦ ⟨x.val, boolEquivFinTwo.injective x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       map_rel_iff' := fun {x y} ↦ by rw [halvedGraph_adj, halvedGraph_adj]; rfl }
@@ -1167,7 +1175,7 @@ a neighbor in `G`. -/
 theorem IsTree.halvedGraph_adj_iff_exists_midpoint (hG : G.IsTree) (o : V) (b : Bool)
     (u v : {v : V | hG.parityColoring o v = b}) :
     (G.halvedGraph {v : V | hG.parityColoring o v = b}).Adj u v ↔
-      u ≠ v ∧ ∃ m : V, G.Adj u.1 m ∧ G.Adj m v.1 := by
+      u ≠ v ∧ ∃ m : V, G.Adj u.val m ∧ G.Adj m v.val := by
   rw [halvedGraph_adj_iff_dist hG.connected]
   constructor
   · intro hd
@@ -1175,18 +1183,19 @@ theorem IsTree.halvedGraph_adj_iff_exists_midpoint (hG : G.IsTree) (o : V) (b : 
     obtain ⟨m, hm, _⟩ := hG.existsUnique_midpoint_of_dist_eq_two hd
     exact ⟨hne, m, hm⟩
   · rintro ⟨hne, m, hum, hmv⟩
-    have hle : G.dist u.1 v.1 ≤ 2 :=
+    have hle : G.dist u.val v.val ≤ 2 :=
       (G.dist_le (Walk.cons hum (Walk.cons hmv Walk.nil))).trans_eq rfl
-    have hpos : 0 < G.dist u.1 v.1 :=
+    have hpos : 0 < G.dist u.val v.val :=
       hG.connected.pos_dist_of_ne (fun huv ↦ hne (Subtype.ext huv))
-    obtain ⟨k, hk⟩ := (hG.even_dist_iff_parityColoring_eq o u.1 v.1).mpr (u.2.trans v.2.symm)
+    obtain ⟨k, hk⟩ :=
+        (hG.even_dist_iff_parityColoring_eq o u.val v.val).mpr (u.property.trans v.property.symm)
     omega
 
 /-- In the halved graph on a parity class `b` of a tree, the `G`-neighborhood of every
 opposite-color vertex `m` forms a clique (polygon). -/
 theorem IsTree.halvedGraph_isClique_neighborSet (hG : G.IsTree) (o : V) (b : Bool) (m : V) :
     (G.halvedGraph {v : V | hG.parityColoring o v = b}).IsClique
-      {u : {v : V | hG.parityColoring o v = b} | G.Adj m u.1} := fun u hu v hv hne ↦
+      {u : {v : V | hG.parityColoring o v = b} | G.Adj m u.val} := fun u hu v hv hne ↦
   (hG.halvedGraph_adj_iff_exists_midpoint o b u v).mpr ⟨hne, m, hu.symm, hv⟩
 
 /-- In a locally finite tree, the degree of `u` in `G.halvedGraph` on its parity class equals
@@ -1194,7 +1203,7 @@ theorem IsTree.halvedGraph_isClique_neighborSet (hG : G.IsTree) (o : V) (b : Boo
 theorem IsTree.degree_halvedGraph_parityColoring (hG : G.IsTree) [G.LocallyFinite]
     (o : V) (b : Bool) (u : {v : V | hG.parityColoring o v = b}) :
     (G.halvedGraph {v : V | hG.parityColoring o v = b}).degree u =
-      ∑ m ∈ G.neighborFinset u.1, (G.degree m - 1) := by
+      ∑ m ∈ G.neighborFinset u.val, (G.degree m - 1) := by
   classical
   let H := G.halvedGraph {v : V | hG.parityColoring o v = b}
   rw [← H.card_neighborFinset_eq_degree]
@@ -1203,36 +1212,36 @@ theorem IsTree.degree_halvedGraph_parityColoring (hG : G.IsTree) [G.LocallyFinit
     have hne := (hG.parityColoring o).valid hxy; rw [hx] at hne
     cases hy : hG.parityColoring o y <;> cases c <;> simp_all
   have hbij : (H.neighborFinset u).card =
-      ((G.neighborFinset u.1).sigma fun m ↦ (G.neighborFinset m).erase u.1).card := by
+      ((G.neighborFinset u.val).sigma fun m ↦ (G.neighborFinset m).erase u.val).card := by
     refine Finset.card_bij
       (fun v hv ↦ ⟨Classical.choose
           (hG.existsUnique_midpoint_of_dist_eq_two
             ((halvedGraph_adj_iff_dist hG.connected _ u v).mp
-              ((mem_neighborFinset H u v).mp hv))), v.1⟩)
+              ((mem_neighborFinset H u v).mp hv))), v.val⟩)
       (fun v hv ↦ ?_)
       (fun v₁ _ v₂ _ heq ↦ Subtype.ext (congrArg Sigma.snd heq))
       (fun p hp ↦ ?_)
     · have hadj : H.Adj u v := (mem_neighborFinset H u v).mp hv
-      have hdist : G.dist u.1 v.1 = 2 := (halvedGraph_adj_iff_dist hG.connected _ u v).mp hadj
+      have hdist : G.dist u.val v.val = 2 := (halvedGraph_adj_iff_dist hG.connected _ u v).mp hadj
       have hmid := (Classical.choose_spec (hG.existsUnique_midpoint_of_dist_eq_two hdist)).1
       simp only [Finset.mem_sigma, mem_neighborFinset, Finset.mem_erase]
       exact ⟨hmid.1, fun hvu ↦ hadj.ne (Subtype.ext hvu.symm), hmid.2⟩
     · simp only [Finset.mem_sigma, mem_neighborFinset, Finset.mem_erase] at hp
       have hvS : hG.parityColoring o p.2 = b := by
-        simpa using hcol_adj hp.2.2 (hcol_adj hp.1 u.2)
+        simpa using hcol_adj hp.2.2 (hcol_adj hp.1 u.property)
       refine ⟨⟨p.2, hvS⟩, ?_, ?_⟩
       · rw [mem_neighborFinset, hG.halvedGraph_adj_iff_exists_midpoint o b]
         exact ⟨fun hsub ↦ hp.2.1 (congrArg Subtype.val hsub).symm, p.1, hp.1, hp.2.2⟩
       · have hadj : H.Adj u ⟨p.2, hvS⟩ := by
           rw [hG.halvedGraph_adj_iff_exists_midpoint o b]
           exact ⟨fun hsub ↦ hp.2.1 (congrArg Subtype.val hsub).symm, p.1, hp.1, hp.2.2⟩
-        have hdist : G.dist u.1 p.2 = 2 := (halvedGraph_adj_iff_dist hG.connected _ u _).mp hadj
+        have hdist : G.dist u.val p.2 = 2 := (halvedGraph_adj_iff_dist hG.connected _ u _).mp hadj
         have huniq := (Classical.choose_spec (hG.existsUnique_midpoint_of_dist_eq_two hdist)).2
         exact Sigma.ext (huniq p.1 ⟨hp.1, hp.2.2⟩).symm (heq_of_eq rfl)
   rw [hbij, Finset.card_sigma]
   refine Finset.sum_congr rfl fun m hm ↦ ?_
-  have hum : u.1 ∈ G.neighborFinset m := (mem_neighborFinset G m u.1).mpr
-    ((mem_neighborFinset G u.1 m).mp hm).symm
+  have hum : u.val ∈ G.neighborFinset m := (mem_neighborFinset G m u.val).mpr
+    ((mem_neighborFinset G u.val m).mp hm).symm
   rw [Finset.card_erase_of_mem hum, G.card_neighborFinset_eq_degree]
 
 /-- Exact vertex degree `(qPlus + 1) * qMinus` in the halved graph on the `false` (`+`) parity
@@ -1243,9 +1252,9 @@ theorem IsSemiHomogeneousTree.degree_halvedGraph_false [G.LocallyFinite] {o : V}
     (G.halvedGraph {v : V | h.isTree.parityColoring o v = false}).degree u =
       (qPlus + 1) * qMinus := by
   rw [h.isTree.degree_halvedGraph_parityColoring o false u]
-  have hu_even := h.isTree.parityColoring_eq_false_iff.mp u.2
-  have hterm : ∀ m ∈ G.neighborFinset u.1, G.degree m - 1 = qMinus := fun m hm ↦ by
-    have hm_deg := h.degree_neighbor_eq_oppDegAt_add_one ((mem_neighborFinset G u.1 m).mp hm)
+  have hu_even := h.isTree.parityColoring_eq_false_iff.mp u.property
+  have hterm : ∀ m ∈ G.neighborFinset u.val, G.degree m - 1 = qMinus := fun m hm ↦ by
+    have hm_deg := h.degree_neighbor_eq_oppDegAt_add_one ((mem_neighborFinset G u.val m).mp hm)
     rw [h.oppDegAt_of_even hu_even] at hm_deg; omega
   rw [Finset.sum_congr rfl hterm, Finset.sum_const, G.card_neighborFinset_eq_degree,
     h.degree_even hu_even, smul_eq_mul]
@@ -1258,9 +1267,9 @@ theorem IsSemiHomogeneousTree.degree_halvedGraph_true [G.LocallyFinite] {o : V}
     (G.halvedGraph {v : V | h.isTree.parityColoring o v = true}).degree u =
       (qMinus + 1) * qPlus := by
   rw [h.isTree.degree_halvedGraph_parityColoring o true u]
-  have hu_odd := h.isTree.parityColoring_eq_true_iff.mp u.2
-  have hterm : ∀ m ∈ G.neighborFinset u.1, G.degree m - 1 = qPlus := fun m hm ↦ by
-    have hm_deg := h.degree_neighbor_eq_oppDegAt_add_one ((mem_neighborFinset G u.1 m).mp hm)
+  have hu_odd := h.isTree.parityColoring_eq_true_iff.mp u.property
+  have hterm : ∀ m ∈ G.neighborFinset u.val, G.degree m - 1 = qPlus := fun m hm ↦ by
+    have hm_deg := h.degree_neighbor_eq_oppDegAt_add_one ((mem_neighborFinset G u.val m).mp hm)
     rw [h.oppDegAt_of_odd hu_odd] at hm_deg; omega
   rw [Finset.sum_congr rfl hterm, Finset.sum_const, G.card_neighborFinset_eq_degree,
     h.degree_odd hu_odd, smul_eq_mul]
@@ -1335,7 +1344,7 @@ private lemma dist_pathGraph_zero_two {m : ℕ} : (pathGraph (m + 3)).dist 0 2 =
   change (pathGraph (m + 3)).dist 0 2 ≤ 2 at hle
   omega
 
-private lemma dist_pathGraph_three_zero (x : Fin 3) : (pathGraph 3).dist 0 x = x.1 := by
+private lemma dist_pathGraph_three_zero (x : Fin 3) : (pathGraph 3).dist 0 x = x.val := by
   fin_cases x
   · simp
   · exact dist_eq_one_iff_adj.mpr (by simp [pathGraph_adj])

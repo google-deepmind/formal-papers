@@ -495,7 +495,7 @@ private theorem gonality_le_one_of_adjoin_simple_eq_top (hF : IsFunctionField k 
       IntermediateField.adjoin_le_iff.mpr
         (Set.singleton_subset_iff.mpr (mem_algebraicClosure_iff.mpr halg))
     exact hz (mem_algebraicClosure_iff.mp (hle (hx ▸ IntermediateField.mem_top)))
-  have hle := gonality_le_finrank hF htr
+  have hle := gonality_le_finrank_adjoin htr
   rw [hx, IntermediateField.finrank_top] at hle
   exact hle
 
@@ -625,7 +625,7 @@ theorem gonality_le_max_one_totalDegree_sub_orderAt (hF : IsFunctionField k F)
       rw [← hprim]
       exact (Polynomial.natDegree_le_natDegree
         (minpoly.degree_le_of_ne_zero k⟮t⟯ x' hP0 hPx')).trans hPdeg
-    exact ((gonality_le_finrank hF ht).trans hrank).trans (le_max_right _ _)
+    exact ((gonality_le_finrank_adjoin ht).trans hrank).trans (le_max_right _ _)
   · -- Algebraic slope `t = y' / x'`: exactness forces `t ∈ k`, so `F = k(x')` has gonality `1`.
     have htalg : IsAlgebraic k t := not_not.mp ht
     obtain ⟨c, hc⟩ := (isIntegrallyClosedIn_iff_forall_isAlgebraic.mp hex) t htalg

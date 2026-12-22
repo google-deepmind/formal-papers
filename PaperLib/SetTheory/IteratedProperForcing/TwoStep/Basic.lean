@@ -61,18 +61,21 @@ family `y : ∀ a : A, Q a.1` with `y a ≤ F.res _ x`, some `z ≤ x` in `Q p` 
 mutual inequality on every `a ∈ A`. -/
 def HasAntichainMixing : Prop :=
   ∀ (p : P) (x : Q p) (A : Set P) (hA : ∀ a ∈ A, a ≤ p), IsAntichain Compat A →
-    ∀ y : ∀ a : A, Q a.1, (∀ a : A, y a ≤ F.res (hA a.1 a.2) x) →
-      ∃ z : Q p, z ≤ x ∧ ∀ a : A, F.res (hA a.1 a.2) z ≤ y a ∧ y a ≤ F.res (hA a.1 a.2) z
+    ∀ y : ∀ a : A, Q a.val, (∀ a : A, y a ≤ F.res (hA a.val a.property) x) →
+      ∃ z : Q p, z ≤ x ∧ ∀ a : A, F.res (hA a.val a.property) z ≤ y a ∧
+          y a ≤ F.res (hA a.val a.property) z
 
 theorem hasAntichainMixing_def : F.HasAntichainMixing =
     ∀ (p : P) (x : Q p) (A : Set P) (hA : ∀ a ∈ A, a ≤ p), IsAntichain Compat A →
-      ∀ y : ∀ a : A, Q a.1, (∀ a : A, y a ≤ F.res (hA a.1 a.2) x) →
-        ∃ z : Q p, z ≤ x ∧ ∀ a : A, F.res (hA a.1 a.2) z ≤ y a ∧ y a ≤ F.res (hA a.1 a.2) z := rfl
+      ∀ y : ∀ a : A, Q a.val, (∀ a : A, y a ≤ F.res (hA a.val a.property) x) →
+        ∃ z : Q p, z ≤ x ∧ ∀ a : A, F.res (hA a.val a.property) z ≤ y a ∧
+            y a ≤ F.res (hA a.val a.property) z := rfl
 
 @[grind =] theorem hasAntichainMixing_iff : F.HasAntichainMixing ↔
     ∀ (p : P) (x : Q p) (A : Set P) (hA : ∀ a ∈ A, a ≤ p), IsAntichain Compat A →
-      ∀ y : ∀ a : A, Q a.1, (∀ a : A, y a ≤ F.res (hA a.1 a.2) x) →
-        ∃ z : Q p, z ≤ x ∧ ∀ a : A, F.res (hA a.1 a.2) z ≤ y a ∧ y a ≤ F.res (hA a.1 a.2) z :=
+      ∀ y : ∀ a : A, Q a.val, (∀ a : A, y a ≤ F.res (hA a.val a.property) x) →
+        ∃ z : Q p, z ≤ x ∧ ∀ a : A, F.res (hA a.val a.property) z ≤ y a ∧
+            y a ≤ F.res (hA a.val a.property) z :=
   Iff.rfl
 
 /-- Fiber descending `ω`-chain lower-bound property over `P`. -/
@@ -286,10 +289,10 @@ variable {P : Type u} [Preorder P] {Q : P → Type v}
 
 /-- Eventual-agreement setoid on `(p : G) × Q p.1` along an order filter `G : Order.PFilter P`. -/
 def genericFiberSetoid (F : FiberedForcing P Q) (G : Order.PFilter P) :
-    Setoid ((p : (G : Set P)) × Q p.1) where
-  r u v := ∃ r ∈ G, ∃ (hr₁ : r ≤ u.1.1) (hr₂ : r ≤ v.1.1), F.res hr₁ u.2 = F.res hr₂ v.2
+    Setoid ((p : (G : Set P)) × Q p.val) where
+  r u v := ∃ r ∈ G, ∃ (hr₁ : r ≤ u.1.val) (hr₂ : r ≤ v.1.val), F.res hr₁ u.2 = F.res hr₂ v.2
   iseqv :=
-    { refl u := ⟨u.1.1, u.1.2, le_rfl, le_rfl, rfl⟩
+    { refl u := ⟨u.1.val, u.1.property, le_rfl, le_rfl, rfl⟩
       symm := fun ⟨r, hrG, hr₁, hr₂, heq⟩ ↦ ⟨r, hrG, hr₂, hr₁, heq.symm⟩
       trans := fun {u v w} ⟨r₁, hr₁G, hru, hrv₁, heq₁⟩ ⟨r₂, hr₂G, hrv₂, hrw, heq₂⟩ ↦ by
         obtain ⟨r, hrG, hrr₁, hrr₂⟩ := G.directed r₁ hr₁G r₂ hr₂G
@@ -326,15 +329,15 @@ theorem mkQuot_res (F : FiberedForcing P Q) (G : Order.PFilter P)
 
 /-- Eventual fiber inequality on representatives in `(p : G) × Q p.1`. -/
 def RelLe (F : FiberedForcing P Q) (G : Order.PFilter P)
-    (v u : (p : (G : Set P)) × Q p.1) : Prop :=
-  ∃ r ∈ G, ∃ (hr₂ : r ≤ v.1.1) (hr₁ : r ≤ u.1.1), F.res hr₂ v.2 ≤ F.res hr₁ u.2
+    (v u : (p : (G : Set P)) × Q p.val) : Prop :=
+  ∃ r ∈ G, ∃ (hr₂ : r ≤ v.1.val) (hr₁ : r ≤ u.1.val), F.res hr₂ v.2 ≤ F.res hr₁ u.2
 
 /-- Congruence of `RelLe` under eventual agreement on `G`. -/
 theorem relLe_congr (F : FiberedForcing P Q) (G : Order.PFilter P)
-    {v₁ v₂ u₁ u₂ : (p : (G : Set P)) × Q p.1}
+    {v₁ v₂ u₁ u₂ : (p : (G : Set P)) × Q p.val}
     (hv : (genericFiberSetoid F G).r v₁ v₂) (hu : (genericFiberSetoid F G).r u₁ u₂) :
     RelLe F G v₁ u₁ ↔ RelLe F G v₂ u₂ := by
-  have aux : ∀ {a₁ a₂ b₁ b₂ : (p : (G : Set P)) × Q p.1},
+  have aux : ∀ {a₁ a₂ b₁ b₂ : (p : (G : Set P)) × Q p.val},
       (genericFiberSetoid F G).r a₁ a₂ → (genericFiberSetoid F G).r b₁ b₂ →
       RelLe F G a₁ b₁ → RelLe F G a₂ b₂ := by
     rintro a₁ a₂ b₁ b₂ ⟨r₁, hr₁G, hra₁, hra₂, heqa⟩ ⟨r₂, hr₂G, hrb₁, hrb₂, heqb⟩
@@ -353,7 +356,7 @@ theorem relLe_congr (F : FiberedForcing P Q) (G : Order.PFilter P)
 instance instPreorder (F : FiberedForcing P Q) (G : Order.PFilter P) :
     Preorder (GenericFiber F G) where
   le := Quotient.lift₂ (RelLe F G) fun _ _ _ _ hv hu ↦ propext (relLe_congr F G hv hu)
-  le_refl := Quotient.ind fun u ↦ ⟨u.1.1, u.1.2, le_rfl, le_rfl, le_rfl⟩
+  le_refl := Quotient.ind fun u ↦ ⟨u.1.val, u.1.property, le_rfl, le_rfl, le_rfl⟩
   le_trans := Quotient.ind fun w ↦ Quotient.ind fun v ↦ Quotient.ind fun u
       ⟨r₁, hr₁G, hr₁w, hr₁v, hle₁⟩ ⟨r₂, hr₂G, hr₂v, hr₂u, hle₂⟩ ↦ by
     obtain ⟨r, hrG, hrr₁, hrr₂⟩ := G.directed r₁ hr₁G r₂ hr₂G
@@ -375,7 +378,7 @@ noncomputable instance instOrderTop (F : FiberedForcing P Q) (G : Order.PFilter 
     OrderTop (GenericFiber F G) where
   top := mkQuot F G (Classical.choose G.nonempty) (Classical.choose_spec G.nonempty) ⊤
   le_top := Quotient.ind fun u ↦
-    let ⟨r, hrG, hru, hrp₀⟩ := G.directed u.1.1 u.1.2 _ (Classical.choose_spec G.nonempty)
+    let ⟨r, hrG, hru, hrp₀⟩ := G.directed u.1.val u.1.property _ (Classical.choose_spec G.nonempty)
     ⟨r, hrG, hru, hrp₀, by simp⟩
 
 @[simp]

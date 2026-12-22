@@ -44,6 +44,11 @@ polar spectral projection splitting for invertible self-adjoint operators.
   Hilbert space and cross-form coercion bounds.
 - `Dynamics.isLinearODEEvol_expContractionEvol`, `Dynamics.not_isLinearODEEvol_zero_zero`,
   `Dynamics.hasQuadraticLyapunovOp_neg_id`: positive and `[Nontrivial]` negative witnesses.
+
+## References
+
+* Lucas Backes, Davor Dragičević, *Multiscale linearization of nonautonomous systems*,
+  arXiv:2203.03694 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -250,8 +255,8 @@ theorem IsLinearODEEvol.hasDerivAt_snd {A : ℝ → E →L[ℝ] E} (hA : Continu
 /-- Continuous linear equivalence induced by `T(t, s)` with inverse `T(s, t)`. -/
 noncomputable def IsLinearODEEvol.equiv {A : ℝ → E →L[ℝ] E} (hA : Continuous A)
     {T : ℝ → ℝ → E →L[ℝ] E} (hT : IsLinearODEEvol A T) (t s : ℝ) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse (T t s) (T s t)
-    (hT.comp_symm_apply hA s t) (hT.comp_symm_apply hA t s)
+  ContinuousLinearEquiv.ofContinuousLinearMap (T t s) (T s t)
+    (hT.comp_symm hA t s) (hT.comp_symm hA s t)
 
 @[simp, grind =]
 lemma IsLinearODEEvol.equiv_apply {A : ℝ → E →L[ℝ] E} (hA : Continuous A)
@@ -354,7 +359,7 @@ private lemma proj_conj_of_dichotomy {A : ℝ → H →L[ℝ] H} (hA : Continuou
       simp [hPP]
     have h2 : P s (T s t ((ContinuousLinearMap.id ℝ H - P t) x)) = 0 := by
       change T s t ((ContinuousLinearMap.id ℝ H - P t) x) ∈ LinearMap.ker (P s : H →ₗ[ℝ] H)
-      rw [← hk.coe_equiv_apply ⟨_, hmem⟩]; exact (hk.equiv ⟨_, hmem⟩).2
+      rw [← hk.coe_equiv_apply ⟨_, hmem⟩]; exact (hk.equiv ⟨_, hmem⟩).property
     calc P t x = T t s (T s t (P t x)) := (hT.comp_symm_apply hA t s (P t x)).symm
       _ = T t s (P s (T s t (P t x)) + P s (T s t ((ContinuousLinearMap.id ℝ H - P t) x))) := by
             rw [h1, h2, add_zero]
@@ -522,7 +527,7 @@ theorem hasQuadraticLyapunovOp_of_hasUniformContMuDichotomyOn
         _ ≤ (N * Real.exp (-ν * (τ - t))) ^ 2 :=
               pow_le_pow_left₀ (norm_nonneg _) (hfwd_bound τ t (le_of_lt hτ)) 2
         _ = N ^ 2 * Real.exp ((2 * ν) * t) * Real.exp (-(2 * ν) * τ) := by
-              rw [mul_pow, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
+              rw [mul_pow, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
               congr 2; push_cast; ring
     exact ⟨hexp_i.mono' (hgram_cont t (P t)).aestronglyMeasurable hdom,
       (MeasureTheory.norm_integral_le_of_norm_le hexp_i hdom).trans_eq hexp_v⟩
@@ -543,7 +548,7 @@ theorem hasQuadraticLyapunovOp_of_hasUniformContMuDichotomyOn
         _ ≤ (N * Real.exp (-ν * (t - τ))) ^ 2 :=
               pow_le_pow_left₀ (norm_nonneg _) (hbwd_bound τ t hτ) 2
         _ = N ^ 2 * Real.exp (-(2 * ν) * t) * Real.exp ((2 * ν) * τ) := by
-              rw [mul_pow, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
+              rw [mul_pow, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
               congr 2; push_cast; ring
     exact ⟨hexp_i.mono' (hgram_cont t (Q t)).aestronglyMeasurable hdom,
       (MeasureTheory.norm_integral_le_of_norm_le hexp_i hdom).trans_eq hexp_v⟩
@@ -647,7 +652,7 @@ theorem hasQuadraticLyapunovOp_of_hasUniformContMuDichotomyOn
         _ ≤ Real.exp (M * |t - τ|) * ‖T τ t v‖ :=
               mul_le_mul_of_nonneg_right (hT.norm_le_exp hM t τ) (norm_nonneg _)
     have hsq := pow_le_pow_left₀ (norm_nonneg v) hle 2
-    rw [mul_pow, ← Real.exp_nat_mul] at hsq
+    rw [mul_pow, ← Real.exp_natCast_mul] at hsq
     have hmul := mul_le_mul_of_nonneg_left hsq (Real.exp_nonneg (-2 * M * |t - τ|))
     have hcancel : Real.exp (-2 * M * |t - τ|) * Real.exp ((2 : ℕ) * (M * |t - τ|)) = 1 := by
       rw [← Real.exp_add]

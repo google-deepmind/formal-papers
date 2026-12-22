@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Topology.ContinuousMap.Basic
 import Mathlib.Topology.ContinuousMap.Compact
 import TauCeti.AlgebraicTopology.Singular.BrouwerFixedPoint
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Szulkin's Minimum Principle and Saddle Point Theorem
@@ -51,6 +51,11 @@ convex, and lower semicontinuous (A. Szulkin, *Ann. Inst. H. Poincaré Anal. Non
   `VariationalAnalysis.exists_szulkin_saddle_without_ps_witness`,
   `VariationalAnalysis.szulkin_saddle_real_line_witness`: domain-authentic non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Petru Jebelean, *Potential systems with singular $\Phi$-Laplacian*, arXiv:2406.09090 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,14 +168,14 @@ theorem mem_szulkinSaddleFamily_iff {P : X →L[ℝ] X} {R : ℝ}
 
 /-- The canonical inclusion `v ↦ (v : X)` belongs to `szulkinSaddleFamily P R`. -/
 theorem id_mem_szulkinSaddleFamily (P : X →L[ℝ] X) (R : ℝ) :
-    (⟨Subtype.val, continuous_subtype_val⟩ :
+    (⟨Subtype.val, continuous_subtypeVal⟩ :
       C({v : X | P v = v ∧ ‖v‖ ≤ R}, X)) ∈ szulkinSaddleFamily P R :=
   fun _ _ ↦ rfl
 
 /-- `szulkinSaddleFamily P R` is always nonempty. -/
 theorem nonempty_szulkinSaddleFamily (P : X →L[ℝ] X) (R : ℝ) :
     (szulkinSaddleFamily P R).Nonempty :=
-  ⟨⟨Subtype.val, continuous_subtype_val⟩, id_mem_szulkinSaddleFamily P R⟩
+  ⟨⟨Subtype.val, continuous_subtypeVal⟩, id_mem_szulkinSaddleFamily P R⟩
 
 /-- `szulkinSaddleFamily P R` is closed in `C({v : X | P v = v ∧ ‖v‖ ≤ R}, X)`. -/
 theorem isClosed_szulkinSaddleFamily (P : X →L[ℝ] X) (R : ℝ) :
@@ -224,7 +229,7 @@ private theorem isCompact_saddleBall {P : X →L[ℝ] X}
     ext y; simp [Metric.mem_closedBall, dist_zero_right]
   rw [hpre]
   exact (isCompact_closedBall (0 : V) R).of_isClosed_subset
-    (((isClosed_eq P.continuous continuous_id).preimage continuous_subtype_val).inter
+    (((isClosed_eq P.continuous continuous_id).preimage continuous_subtypeVal).inter
       Metric.isClosed_closedBall) Set.inter_subset_right
 
 private instance instCompactSpaceSaddleBall {P : X →L[ℝ] X}
@@ -255,16 +260,16 @@ theorem exists_mem_range_ker_of_mem_szulkinSaddleFamily {P : X →L[ℝ] X}
   let rad : B → ℝ := fun v ↦ max 1 (‖(v : X) - P (γ v)‖ / R)
   have hrad_pos (v : B) : 0 < rad v := zero_lt_one.trans_le (le_max_left 1 _)
   have hf_mem (v : B) : (rad v)⁻¹ • ((v : X) - P (γ v)) ∈ B := by
-    refine ⟨by rw [map_smul, map_sub, v.2.1, hPP], ?_⟩
+    refine ⟨by rw [map_smul, map_sub, v.property.1, hPP], ?_⟩
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 (hrad_pos v)),
       inv_mul_le_iff₀ (hrad_pos v)]
     exact (div_le_iff₀ hR).1 (le_max_right 1 _) |>.trans (by ring_nf; exact le_rfl)
   let f : C(B, B) :=
     ⟨fun v ↦ ⟨(rad v)⁻¹ • ((v : X) - P (γ v)), hf_mem v⟩, Continuous.subtype_mk
-      (((continuous_const.max (((continuous_subtype_val.sub
+      (((continuous_const.max (((continuous_subtypeVal.sub
         (P.continuous.comp γ.continuous)).norm).div_const R)).inv₀
           fun v ↦ (hrad_pos v).ne').smul
-        (continuous_subtype_val.sub (P.continuous.comp γ.continuous))) _⟩
+        (continuous_subtypeVal.sub (P.continuous.comp γ.continuous))) _⟩
   obtain ⟨v, hv_fix⟩ := brouwerFixedPoint_compactConvex_finiteSpan V hBV
     (isCompact_saddleBall R) (convex_saddleBall P R) ⟨0, map_zero P, by simpa using hR.le⟩ f
   have hv_eq : (rad v)⁻¹ • ((v : X) - P (γ v)) = (v : X) := congrArg Subtype.val hv_fix
@@ -274,7 +279,7 @@ theorem exists_mem_range_ker_of_mem_szulkinSaddleFamily {P : X →L[ℝ] X}
     have hnorm_v : ‖(v : X)‖ = R := by
       rw [← hv_eq, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 (hrad_pos v)),
         (div_eq_iff hR.ne').1 hrad_eq.symm, ← mul_assoc, inv_mul_cancel₀ (hrad_pos v).ne', one_mul]
-    have hdiff0 : (v : X) - P (γ v) = 0 := by rw [hγ v hnorm_v, v.2.1, sub_self]
+    have hdiff0 : (v : X) - P (γ v) = 0 := by rw [hγ v hnorm_v, v.property.1, sub_self]
     rw [hdiff0, norm_zero, zero_div] at hrad_eq; linarith
   rw [le_antisymm hrad_le_one (le_max_left 1 _), inv_one, one_smul, sub_eq_self] at hv_eq
   exact ⟨v, hv_eq⟩
@@ -298,7 +303,7 @@ theorem szulkinSaddleLevel_le_coe {φ : X → ℝ} {ψ : X → EReal} {P : X →
     szulkinSaddleLevel φ ψ P R ≤ (M₀ : EReal) := by
   have : Nonempty {v : X | P v = v ∧ ‖v‖ ≤ R} := ⟨⟨0, map_zero P, by simpa using hR.le⟩⟩
   exact (szulkinSaddleLevel_le_iSup (id_mem_szulkinSaddleFamily P R)).trans
-    (iSup_le fun u ↦ hv u u.2.1 u.2.2)
+    (iSup_le fun u ↦ hv u u.property.1 u.property.2)
 
 /-- **Finiteness and real bounds for `szulkinSaddleLevel`**: combining `coe_le_szulkinSaddleLevel`
 and `szulkinSaddleLevel_le_coe` shows `szulkinSaddleLevel φ ψ P R` is a finite real number in
@@ -692,10 +697,10 @@ private theorem exists_interior_action_drop
     by_cases hp : c - ε ≤ (szulkinAction φ ψ (γ p)).toReal
     · have hp_not_sphere : ‖(p : X)‖ ≠ R := fun hnorm ↦ by
         have hγp : γ p = (p : X) := hγ_mem p hnorm
-        have hle := hS (p : X) p.2.1 hnorm
+        have hle := hS (p : X) p.property.1 hnorm
         rw [← hγp, hγ_coe p, EReal.coe_le_coe_iff] at hle
         linarith
-      have hp_lt_R : ‖(p : X)‖ < R := lt_of_le_of_ne p.2.2 hp_not_sphere
+      have hp_lt_R : ‖(p : X)‖ < R := lt_of_le_of_ne p.property.2 hp_not_sphere
       obtain ⟨zp, hzp_ne, _, hzp_top, hstep⟩ :=
         exists_segment_slope_step hconv hproper (hγ_top p) hε_pos (hslope_gt p hp)
       set dp : ℝ := ‖zp - γ p‖
@@ -709,7 +714,7 @@ private theorem exists_interior_action_drop
         (isOpen_lt (hg1_cont zp) continuous_const).inter
           ((isOpen_lt continuous_const (hg2_cont zp)).inter
             ((isOpen_lt (hg2_cont zp) continuous_const).inter
-              (isOpen_lt continuous_subtype_val.norm continuous_const)))
+              (isOpen_lt continuous_subtypeVal.norm continuous_const)))
       have hp_in : p ∈ Up := ⟨by dsimp only [ηp]; linarith,
         by dsimp only [g2]; linarith, by dsimp only [g2]; linarith, hp_lt_R⟩
       exact ⟨zp, dp, ηp, Up, hdp_pos, hηp_pos, hzp_top, hUp_open, hp_in,
@@ -800,7 +805,7 @@ private theorem exists_interior_action_drop
   let F_fd : C(B × unitInterval, X →L[ℝ] ℝ) :=
     ⟨fun q ↦ fderiv ℝ φ (γ q.1 + (q.2 : ℝ) • dir q.1),
       (hφ.continuous_fderiv one_ne_zero).comp ((γ.continuous.comp continuous_fst).add
-        ((continuous_subtype_val.comp continuous_snd).smul (hdir_cont.comp continuous_fst)))⟩
+        ((continuous_subtypeVal.comp continuous_snd).smul (hdir_cont.comp continuous_fst)))⟩
   obtain ⟨δ_uc, hδ_uc, huc⟩ := F_fd.uniform_continuity ((1 / 32) * ε) (by positivity)
   have hca_pos : 0 < c - α := by linarith
   set t : ℝ := min (1 / 2) (min ((c - α) / (2 * ε * ρ₀)) (δ_uc / 2))
@@ -942,32 +947,32 @@ private theorem exists_boundary_collar_perturbation
     mul_le_of_le_one_left hR.le (by linarith only [hr_col_pos])
   let denom : B → ℝ := fun v ↦ max ((1 - r_col) * R) ‖(v : X)‖
   have hdenom_pos (v : B) : 0 < denom v := lt_max_of_lt_left hbase_pos
-  have hdenom_le_R (v : B) : denom v ≤ R := max_le hbase_le_R v.2.2
+  have hdenom_le_R (v : B) : denom v ≤ R := max_le hbase_le_R v.property.2
   let scale : B → ℝ := fun v ↦ R / denom v
   have hscale_cont : Continuous scale :=
-    continuous_const.div (continuous_const.max continuous_subtype_val.norm)
+    continuous_const.div (continuous_const.max continuous_subtypeVal.norm)
       fun v ↦ (hdenom_pos v).ne'
   have hscale_mem (v : B) : scale v • (v : X) ∈ B := by
-    refine ⟨by rw [map_smul, v.2.1], ?_⟩
+    refine ⟨by rw [map_smul, v.property.1], ?_⟩
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (div_pos hR (hdenom_pos v)),
       div_mul_eq_mul_div, div_le_iff₀ (hdenom_pos v)]
     exact mul_le_mul_of_nonneg_left (le_max_right _ _) hR.le
   let projB : B → B := fun v ↦ ⟨scale v • (v : X), hscale_mem v⟩
   have hprojB_cont : Continuous projB :=
-    Continuous.subtype_mk (hscale_cont.smul continuous_subtype_val) _
+    Continuous.subtype_mk (hscale_cont.smul continuous_subtypeVal) _
   let sCol : B → ℝ := fun v ↦ max 0 ((‖(v : X)‖ - (1 - r_col) * R) / (r_col * R))
   have hsCol_cont : Continuous sCol :=
     continuous_const.max
-      ((continuous_subtype_val.norm.sub continuous_const).div_const (r_col * R))
+      ((continuous_subtypeVal.norm.sub continuous_const).div_const (r_col * R))
   have hsCol_nonneg (v : B) : 0 ≤ sCol v := le_max_left 0 _
   have hsCol_le_one (v : B) : sCol v ≤ 1 := max_le zero_le_one <|
     (div_le_one (mul_pos hr_col_pos hR)).2 <| by
-      have hv := v.2.2
+      have hv := v.property.2
       linarith only [hv, hr_col_pos, hR, show R - (1 - r_col) * R = r_col * R by ring]
   let γ_t : C(B, X) :=
     ⟨fun v ↦ (1 - sCol v) • γ_tilde (projB v) + sCol v • (projB v : X),
       ((continuous_const.sub hsCol_cont).smul (γ_tilde.continuous.comp hprojB_cont)).add
-        (hsCol_cont.smul (continuous_subtype_val.comp hprojB_cont))⟩
+        (hsCol_cont.smul (continuous_subtypeVal.comp hprojB_cont))⟩
   have hγ_t_family : γ_t ∈ szulkinSaddleFamily P R := by
     intro v hv
     have hden : denom v = R := by dsimp only [denom]; rw [hv]; exact max_eq_right hbase_le_R
@@ -1021,7 +1026,7 @@ private theorem exists_boundary_collar_perturbation
         linarith only [h1, h2, h3]
       have h3 : (scale v - 1) * ‖(v : X)‖ ≤ 2 * r_col * R :=
         (mul_le_mul_of_nonneg_right hsc_sub (norm_nonneg (v : X))).trans
-          (mul_le_mul_of_nonneg_left v.2.2 (by positivity))
+          (mul_le_mul_of_nonneg_left v.property.2 (by positivity))
       linarith only [hnorm_diff, h3, hr_col_uc]
     have hγ_proj_v : ‖γ (projB v) - γ v‖ ≤ (1 / 8) * ρ₀ * t := by
       rw [← dist_eq_norm]; exact (hγ_uc hproj_dist).le
@@ -1053,7 +1058,7 @@ private theorem exists_boundary_collar_perturbation
       show (187 / 128) * ε * ρ₀ * t = (187 / 128) * (ε * ρ₀ * t) by ring,
       show (177 / 128) * ε * ρ₀ * t = (177 / 128) * (ε * ρ₀ * t) by ring]
   · obtain ⟨hnorm_p, hγp⟩ := hproj_sphere v hv
-    have hp_act := hS (projB v : X) (projB v).2.1 hnorm_p
+    have hp_act := hS (projB v : X) (projB v).property.1 hnorm_p
     have hp_top : ψ (projB v : X) ≠ ⊤ :=
       (szulkinAction_ne_top_iff (hproper.ne_bot _)).1 (hp_act.trans_lt (EReal.coe_lt_top _)).ne
     have hp_real : (szulkinAction φ ψ (projB v : X)).toReal ≤ α := by

@@ -98,7 +98,7 @@ theorem measurable_shiftBy (σ : Substitution) (k : ℤ) : Measurable (shiftBy �
   apply Measurable.subtype_mk
   apply measurable_pi_iff.mpr
   intro j
-  exact (measurable_pi_apply (k + j)).comp measurable_subtype_coe
+  exact (measurable_pi_apply (k + j)).comp measurable_subtypeVal
 
 /-- Length of the letter at the central position of a row. -/
 @[expose] def roof {σ : Substitution} (ℓ : Letter → ℝ) (x : Subshift σ) : ℝ := ℓ (x.val 0)

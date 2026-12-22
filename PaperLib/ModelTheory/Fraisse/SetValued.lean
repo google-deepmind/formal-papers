@@ -611,7 +611,7 @@ instance inducedSetValuedStructure {S : SVSubstructure L M} : SetValuedStructure
     change ((↑) : S → M) '' (((↑) : S → M) ⁻¹' svFunMap F (fun i ↦ (x i : M))) =
       svFunMap F (fun i ↦ (x i : M))
     rw [Set.image_preimage_eq_iff, Subtype.range_coe]
-    exact S.fun_closed F (fun i ↦ (x i : M)) (fun i ↦ (x i).2)⟩
+    exact S.fun_closed F (fun i ↦ (x i : M)) (fun i ↦ (x i).property)⟩
 
 @[simp] theorem subtype_apply (S : SVSubstructure L M) (x : S) : S.subtype x = x := rfl
 
@@ -621,7 +621,8 @@ instance inducedSetValuedStructure {S : SVSubstructure L M} : SetValuedStructure
 @[expose] def inclusion {S T : SVSubstructure L M} (h : S ≤ T) : S ↪ˢᵛ[L] T :=
   ⟨⟨Set.inclusion h, Set.inclusion_injective h⟩, fun _ _ ↦ Iff.rfl, fun F x ↦ Set.ext fun y ↦
     ⟨by rintro ⟨_, hz, rfl⟩; exact hz, fun hy ↦
-      ⟨⟨(y : M), S.fun_closed F (fun i ↦ (x i : M)) (fun i ↦ (x i).2) hy⟩, hy, Subtype.ext rfl⟩⟩⟩
+      ⟨⟨(y : M), S.fun_closed F (fun i ↦ (x i : M)) (fun i ↦ (x i).property) hy⟩, hy,
+        Subtype.ext rfl⟩⟩⟩
 
 @[simp] theorem inclusion_apply {S T : SVSubstructure L M} (h : S ≤ T) (x : S) :
     (inclusion h x : M) = x := rfl
@@ -822,9 +823,10 @@ private theorem exists_notMem_of_lt_top {S : SVSubstructure L M} (hS : S < ⊤) 
 
 private theorem map_subtype_lt_of_lt_top {S : SVSubstructure L M} {T : SVSubstructure L S}
     (hT : T < ⊤) : T.map S.subtype < S := by
-  refine lt_of_le_of_ne (by rintro _ ⟨x, _, rfl⟩; exact x.2) fun heq ↦
+  refine lt_of_le_of_ne (by rintro _ ⟨x, _, rfl⟩; exact x.property) fun heq ↦
     hT.ne (SVSubstructure.ext fun x ↦ ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩)
-  obtain ⟨y, hy, hyx⟩ : (x : M) ∈ T.map S.subtype := heq.symm ▸ x.2; exact Subtype.ext hyx ▸ hy
+  obtain ⟨y, hy, hyx⟩ : (x : M) ∈ T.map S.subtype :=
+    heq.symm ▸ x.property; exact Subtype.ext hyx ▸ hy
 
 private theorem comap_subtype_lt_top_of_lt {S S₁ : SVSubstructure L M} (hS₁ : S₁ < S) :
     S₁.comap S.subtype.toSVHom < ⊤ :=
@@ -846,7 +848,7 @@ theorem SVSubstructure.isIrreducible_iff_not_exists_isFreeAmalgamOf (S : SVSubst
       refine ⟨fun hx ↦ (show (⟨x, hx⟩ : S) ∈ (T₁ : Set S) ∪ (T₂ : Set S) by
           rw [← hunion]; trivial).elim
         (fun h ↦ Or.inl ⟨⟨x, hx⟩, h, rfl⟩) (fun h ↦ Or.inr ⟨⟨x, hx⟩, h, rfl⟩),
-        by rintro (⟨y, _, rfl⟩ | ⟨y, _, rfl⟩) <;> exact y.2⟩
+        by rintro (⟨y, _, rfl⟩ | ⟨y, _, rfl⟩) <;> exact y.property⟩
     · intro _ R x hx hr
       exact (hrel R (fun i ↦ ⟨x i, hx i⟩) (fun _ ↦ trivial) hr).elim
         (fun h ↦ Or.inl fun i ↦ ⟨⟨x i, hx i⟩, h i, rfl⟩)
@@ -861,11 +863,11 @@ theorem SVSubstructure.isIrreducible_iff_not_exists_isFreeAmalgamOf (S : SVSubst
   · rintro ⟨S₁, S₂, hS₁, hS₂, hunion, hrel, hfun⟩
     refine ⟨S₁.comap S.subtype.toSVHom, S₂.comap S.subtype.toSVHom,
       comap_subtype_lt_top_of_lt hS₁, comap_subtype_lt_top_of_lt hS₂, ?_,
-      fun R x _ hr ↦ hrel R (fun i ↦ (x i : M)) (fun i ↦ (x i).2) hr, ?_⟩
+      fun R x _ hr ↦ hrel R (fun i ↦ (x i : M)) (fun i ↦ (x i).property) hr, ?_⟩
     · ext x; simpa [SVSubstructure.mem_comap] using
-        (show (x : M) ∈ (S₁ : Set M) ∪ (S₂ : Set M) by rw [← hunion]; exact x.2)
+        (show (x : M) ∈ (S₁ : Set M) ∪ (S₂ : Set M) by rw [← hunion]; exact x.property)
     · intro _ F x _ ⟨y, hy⟩
-      exact (hfun F (fun i ↦ (x i : M)) (fun i ↦ (x i).2) ⟨(y : M), hy⟩).elim
+      exact (hfun F (fun i ↦ (x i : M)) (fun i ↦ (x i).property) ⟨(y : M), hy⟩).elim
         (fun ⟨h1, hs1⟩ ↦ Or.inl ⟨h1, fun _ hz ↦ hs1 hz⟩)
         (fun ⟨h2, hs2⟩ ↦ Or.inr ⟨h2, fun _ hz ↦ hs2 hz⟩)
 
@@ -940,7 +942,7 @@ theorem SVHom.isHomEmbedding_iff (f : M →ˢᵛ[L] N) :
         ((show e ∘ x = fun i ↦ f (x i) from funext fun i ↦ he (x i)).symm ▸ hr), fun F x ↦ ?_⟩
     rw [← show e ∘ x = fun i ↦ f (x i) from funext fun i ↦ he (x i), ← e.map_fun_image F x]
     exact Set.ext fun _ ↦
-      ⟨by rintro ⟨w, hw, rfl⟩; exact ⟨⟨w, S.fun_closed F _ (fun i ↦ (x i).2) hw⟩, hw, he _⟩,
+      ⟨by rintro ⟨w, hw, rfl⟩; exact ⟨⟨w, S.fun_closed F _ (fun i ↦ (x i).property) hw⟩, hw, he _⟩,
         fun ⟨w, hw, hwe⟩ ↦ ⟨(w : M), hw, hwe ▸ (he w).symm⟩⟩
   · obtain ⟨hinj, hrel, hfun⟩ := h S hS
     refine ⟨⟨⟨fun x : S ↦ f x, fun x y hxy ↦ hinj x y hxy⟩,
@@ -949,7 +951,8 @@ theorem SVHom.isHomEmbedding_iff (f : M →ˢᵛ[L] N) :
         change (fun y : S ↦ f y) '' svFunMap F x = svFunMap F (fun i ↦ f (x i))
         rw [← hfun F x]
         exact Set.ext fun _ ↦ ⟨by rintro ⟨w, hw, rfl⟩; exact ⟨(w : M), hw, rfl⟩,
-          by rintro ⟨w, hw, rfl⟩; exact ⟨⟨w, S.fun_closed F _ (fun i ↦ (x i).2) hw⟩, hw, rfl⟩⟩⟩,
+          by rintro ⟨w, hw, rfl⟩; exact ⟨⟨w, S.fun_closed F _ (fun i ↦ (x i).property) hw⟩, hw,
+            rfl⟩⟩⟩,
       fun _ ↦ rfl⟩
 
 /-- Every embedding of set-valued structures is a homomorphism-embedding. -/
@@ -1069,10 +1072,11 @@ private theorem completion_witness_aux :
   · have hsub : Subsingleton S := by
       let _ := inst₁; refine ⟨fun a b ↦ by_contra fun hab ↦ ?_⟩
       have hne : (a : Fin 2) ≠ (b : Fin 2) := fun h ↦ hab (Subtype.ext h)
-      have h0S : (0 : Fin 2) ∈ S := (fin2_eq_zero_or_one a).elim (· ▸ a.2) fun ha ↦
-        (fin2_eq_zero_or_one b).elim (· ▸ b.2) fun hb ↦ absurd (ha.trans hb.symm) hne
+      have h0S : (0 : Fin 2) ∈ S := (fin2_eq_zero_or_one a).elim (· ▸ a.property) fun ha ↦
+        (fin2_eq_zero_or_one b).elim (· ▸ b.property) fun hb ↦ absurd (ha.trans hb.symm) hne
       have h1S : (1 : Fin 2) ∈ S := (fin2_eq_zero_or_one a).elim (fun ha ↦
-        (fin2_eq_zero_or_one b).elim (fun hb ↦ absurd (ha.trans hb.symm) hne) (· ▸ b.2)) (· ▸ a.2)
+        (fin2_eq_zero_or_one b).elim (fun hb ↦ absurd (ha.trans hb.symm) hne) (· ▸ b.property))
+          (· ▸ a.property)
       have hStop : S = ⊤ := SVSubstructure.ext fun x ↦
         ⟨fun _ ↦ trivial, fun _ ↦ (fin2_eq_zero_or_one x).elim (· ▸ h0S) (· ▸ h1S)⟩
       exact not_isIrreducible_fin2_of_empty_rels (fun _ ↦ inferInstance) h₁

@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import Mathlib.Analysis.Calculus.FDeriv.Pow
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 
 /-!
 # Fiacco's Parametric Sensitivity Theorem and Primal Inverse-KKT Structure
@@ -66,6 +66,8 @@ programs `Optimization.ParametricNLP` under standard Lean axioms (`propext`, `Cl
   `doi:10.1007/978-1-4612-1394-9`.
 * A. L. Dontchev and R. T. Rockafellar, *Implicit Functions and Solution Mappings*, Springer, 2009,
   `doi:10.1007/978-0-387-87821-8`.
+* Lucas Fuentes Valenzuela, Robin Brown, Marco Pavone, *Decentralized Implicit Differentiation*,
+  arXiv:2403.01260 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -148,8 +150,8 @@ theorem isUnit_kktJacobianMatrix {Q : ParametricNLP (EuclideanSpace ℝ ιX) P �
     (hkkt : Q.IsKKT x₀ θ₀ ν₀ lam₀) (hlicq : Q.HasLICQ x₀ θ₀)
     (hsc : Q.HasStrictComplementarity x₀ θ₀ lam₀) (hsosc : Q.HasSOSC x₀ θ₀ ν₀ lam₀) :
     IsUnit (Q.kktJacobianMatrix x₀ θ₀ ν₀ lam₀) := by
-  rw [← Matrix.isUnit_toLin'_iff, LinearMap.isUnit_iff_ker_eq_bot, Submodule.eq_bot_iff]
-  intro z hz; rw [LinearMap.mem_ker, Matrix.toLin'_apply] at hz
+  rw [← Matrix.isUnit_mulVecLin_iff, LinearMap.isUnit_iff_ker_eq_bot, Submodule.eq_bot_iff]
+  intro z hz; rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hz
   let u : ιX → ℝ := z ∘ Sum.inl
   let v : ιEq → ℝ := z ∘ Sum.inr ∘ Sum.inl
   let w : ιIneq → ℝ := z ∘ Sum.inr ∘ Sum.inr

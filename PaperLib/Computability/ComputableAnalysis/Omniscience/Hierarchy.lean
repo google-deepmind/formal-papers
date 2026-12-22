@@ -304,7 +304,7 @@ theorem not_weihrauchLe_lpo_wkl : ¬ lpoProblem.WeihrauchLe wklProblem := by
   obtain ⟨hbin0, hinf0, -⟩ := mem_wklProblem_toMultifunction_iff.mp hX₀
   let interleaveZero (τ : List Bool) : List ℕ :=
     List.ofFn fun i : Fin (2 * τ.length) ↦
-      bif i.1.bodd then (τ[i.1.div2]'(by rw [Nat.div2_val]; omega)).toNat else 0
+      bif i.val.bodd then (τ[i.val.div2]'(by rw [Nat.div2_val]; omega)).toNat else 0
   let S : Set (List Bool) :=
     {τ ∈ treeOfCantor c0 | ∀ n ≤ τ.length,
       ¬ (1 ≤ (φK (interleaveZero (τ.take n))).length ∧

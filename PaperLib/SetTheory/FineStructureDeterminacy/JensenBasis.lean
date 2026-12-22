@@ -34,41 +34,45 @@ namespace ZFSet
 
 /-- Domain of a set of Kuratowski pairs: `{x | ∃ y, pair x y ∈ a}`. -/
 noncomputable def zfDom (a : ZFSet.{u}) : ZFSet.{u} :=
-  ⋃ p : a, ⋃ x : ⋃₀ p.1, ⋃ y : ⋃₀ p.1, rudGuard (rudEqInd p.1 (pair x.1 y.1)) x.1
+  ⋃ p : a, ⋃ x : ⋃₀ p.val, ⋃ y : ⋃₀ p.val, rudGuard (rudEqInd p.val (pair x.val y.val)) x.val
 
 /-- Range of a set of Kuratowski pairs: `{y | ∃ x, pair x y ∈ a}`. -/
 noncomputable def zfRan (a : ZFSet.{u}) : ZFSet.{u} :=
-  ⋃ p : a, ⋃ x : ⋃₀ p.1, ⋃ y : ⋃₀ p.1, rudGuard (rudEqInd p.1 (pair x.1 y.1)) y.1
+  ⋃ p : a, ⋃ x : ⋃₀ p.val, ⋃ y : ⋃₀ p.val, rudGuard (rudEqInd p.val (pair x.val y.val)) y.val
 
 /-- Converse of a set of Kuratowski pairs: `{pair y x | pair x y ∈ a}`. -/
 noncomputable def zfSwap (a : ZFSet.{u}) : ZFSet.{u} :=
-  ⋃ p : a, ⋃ x : ⋃₀ p.1, ⋃ y : ⋃₀ p.1, rudGuard (rudEqInd p.1 (pair x.1 y.1)) (pair y.1 x.1)
+  ⋃ p : a, ⋃ x : ⋃₀ p.val, ⋃ y : ⋃₀ p.val, rudGuard (rudEqInd p.val (pair x.val y.val))
+      (pair y.val x.val)
 
 /-- First-projection graph on pairs in `a`: `{pair (pair x y) x | pair x y ∈ a}`. -/
 noncomputable def zfFstRel (a : ZFSet.{u}) : ZFSet.{u} :=
-  ⋃ p : a, ⋃ x : ⋃₀ p.1, ⋃ y : ⋃₀ p.1, rudGuard (rudEqInd p.1 (pair x.1 y.1)) (pair p.1 x.1)
+  ⋃ p : a, ⋃ x : ⋃₀ p.val, ⋃ y : ⋃₀ p.val, rudGuard (rudEqInd p.val (pair x.val y.val))
+      (pair p.val x.val)
 
 /-- Second-projection graph on pairs in `a`: `{pair (pair x y) y | pair x y ∈ a}`. -/
 noncomputable def zfSndRel (a : ZFSet.{u}) : ZFSet.{u} :=
-  ⋃ p : a, ⋃ x : ⋃₀ p.1, ⋃ y : ⋃₀ p.1, rudGuard (rudEqInd p.1 (pair x.1 y.1)) (pair p.1 y.1)
+  ⋃ p : a, ⋃ x : ⋃₀ p.val, ⋃ y : ⋃₀ p.val, rudGuard (rudEqInd p.val (pair x.val y.val))
+      (pair p.val y.val)
 
 /-- Relational composition: `{pair x z | ∃ y, pair x y ∈ a ∧ pair y z ∈ b}`. -/
 noncomputable def zfRelComp (a b : ZFSet.{u}) : ZFSet.{u} :=
-  ⋃ p : a, ⋃ q : b, ⋃ x : ⋃₀ p.1, ⋃ y : ⋃₀ p.1, ⋃ z : ⋃₀ q.1,
-    rudGuard (rudEqInd p.1 (pair x.1 y.1) ∩ rudEqInd q.1 (pair y.1 z.1)) (pair x.1 z.1)
+  ⋃ p : a, ⋃ q : b, ⋃ x : ⋃₀ p.val, ⋃ y : ⋃₀ p.val, ⋃ z : ⋃₀ q.val,
+    rudGuard (rudEqInd p.val (pair x.val y.val) ∩ rudEqInd q.val (pair y.val z.val))
+        (pair x.val z.val)
 
 /-- Membership flattening: `{pair x w | ∃ y, pair x y ∈ a ∧ w ∈ y}`. -/
 noncomputable def zfFlat (a : ZFSet.{u}) : ZFSet.{u} :=
-  ⋃ p : a, ⋃ x : ⋃₀ p.1, ⋃ y : ⋃₀ p.1, ⋃ w : y.1,
-    rudGuard (rudEqInd p.1 (pair x.1 y.1)) (pair x.1 w.1)
+  ⋃ p : a, ⋃ x : ⋃₀ p.val, ⋃ y : ⋃₀ p.val, ⋃ w : y.val,
+    rudGuard (rudEqInd p.val (pair x.val y.val)) (pair x.val w.val)
 
 /-- Single-point image fiber `a '' {b}`: `{y | pair b y ∈ a}`. -/
 noncomputable def zfImg (a b : ZFSet.{u}) : ZFSet.{u} :=
-  ⋃ p : a, ⋃ y : ⋃₀ p.1, rudGuard (rudEqInd p.1 (pair b y.1)) y.1
+  ⋃ p : a, ⋃ y : ⋃₀ p.val, rudGuard (rudEqInd p.val (pair b y.val)) y.val
 
 /-- Indexed fiber graph: `{pair x (b '' {x}) | x ∈ a}`. -/
 noncomputable def zfFiberGraph (a b : ZFSet.{u}) : ZFSet.{u} :=
-  ⋃ x : a, ({pair x.1 (zfImg b x.1)} : ZFSet.{u})
+  ⋃ x : a, ({pair x.val (zfImg b x.val)} : ZFSet.{u})
 
 private lemma left_mem_sUnion_pair (x y : ZFSet.{u}) : x ∈ ⋃₀ pair x y :=
   mem_sUnion.mpr ⟨{x}, by simp [pair], mem_singleton.mpr rfl⟩
@@ -93,37 +97,38 @@ private lemma mem_rudGuard_eq_inter {a₁ b₁ a₂ b₂ c w : ZFSet.{u}} :
 @[simp, grind =] theorem mem_zfDom_iff {a x : ZFSet.{u}} :
     x ∈ zfDom a ↔ ∃ y : ZFSet.{u}, pair x y ∈ a := by
   simp only [zfDom, mem_iUnion, mem_rudGuard_eq]
-  refine ⟨fun ⟨p, x', y', hp, hxx'⟩ ↦ ⟨y'.1, hxx' ▸ hp ▸ p.2⟩, fun ⟨y, hxy⟩ ↦
+  refine ⟨fun ⟨p, x', y', hp, hxx'⟩ ↦ ⟨y'.val, hxx' ▸ hp ▸ p.property⟩, fun ⟨y, hxy⟩ ↦
     ⟨⟨pair x y, hxy⟩, ⟨x, left_mem_sUnion_pair x y⟩, ⟨y, right_mem_sUnion_pair x y⟩, rfl, rfl⟩⟩
 
 @[simp, grind =] theorem mem_zfRan_iff {a y : ZFSet.{u}} :
     y ∈ zfRan a ↔ ∃ x : ZFSet.{u}, pair x y ∈ a := by
   simp only [zfRan, mem_iUnion, mem_rudGuard_eq]
-  refine ⟨fun ⟨p, x', y', hp, hyy'⟩ ↦ ⟨x'.1, hyy' ▸ hp ▸ p.2⟩, fun ⟨x, hxy⟩ ↦
+  refine ⟨fun ⟨p, x', y', hp, hyy'⟩ ↦ ⟨x'.val, hyy' ▸ hp ▸ p.property⟩, fun ⟨x, hxy⟩ ↦
     ⟨⟨pair x y, hxy⟩, ⟨x, left_mem_sUnion_pair x y⟩, ⟨y, right_mem_sUnion_pair x y⟩, rfl, rfl⟩⟩
 
 @[simp, grind =] theorem mem_zfSwap_iff {a z : ZFSet.{u}} :
     z ∈ zfSwap a ↔ ∃ x y : ZFSet.{u}, pair x y ∈ a ∧ z = pair y x := by
   simp only [zfSwap, mem_iUnion, mem_rudGuard_eq]
-  refine ⟨fun ⟨p, x, y, hp, hz⟩ ↦ ⟨x.1, y.1, hp ▸ p.2, hz⟩, fun ⟨x, y, hxy, hz⟩ ↦
+  refine ⟨fun ⟨p, x, y, hp, hz⟩ ↦ ⟨x.val, y.val, hp ▸ p.property, hz⟩, fun ⟨x, y, hxy, hz⟩ ↦
     ⟨⟨pair x y, hxy⟩, ⟨x, left_mem_sUnion_pair x y⟩, ⟨y, right_mem_sUnion_pair x y⟩, rfl, hz⟩⟩
 
 @[simp, grind =] theorem mem_zfFstRel_iff {a z : ZFSet.{u}} :
     z ∈ zfFstRel a ↔ ∃ x y : ZFSet.{u}, pair x y ∈ a ∧ z = pair (pair x y) x := by
   simp only [zfFstRel, mem_iUnion, mem_rudGuard_eq]
-  refine ⟨fun ⟨p, x, y, hp, hz⟩ ↦ ⟨x.1, y.1, hp ▸ p.2, hp ▸ hz⟩, fun ⟨x, y, hxy, hz⟩ ↦
+  refine ⟨fun ⟨p, x, y, hp, hz⟩ ↦ ⟨x.val, y.val, hp ▸ p.property, hp ▸ hz⟩, fun ⟨x, y, hxy, hz⟩ ↦
     ⟨⟨pair x y, hxy⟩, ⟨x, left_mem_sUnion_pair x y⟩, ⟨y, right_mem_sUnion_pair x y⟩, rfl, hz⟩⟩
 
 @[simp, grind =] theorem mem_zfSndRel_iff {a z : ZFSet.{u}} :
     z ∈ zfSndRel a ↔ ∃ x y : ZFSet.{u}, pair x y ∈ a ∧ z = pair (pair x y) y := by
   simp only [zfSndRel, mem_iUnion, mem_rudGuard_eq]
-  refine ⟨fun ⟨p, x, y, hp, hz⟩ ↦ ⟨x.1, y.1, hp ▸ p.2, hp ▸ hz⟩, fun ⟨x, y, hxy, hz⟩ ↦
+  refine ⟨fun ⟨p, x, y, hp, hz⟩ ↦ ⟨x.val, y.val, hp ▸ p.property, hp ▸ hz⟩, fun ⟨x, y, hxy, hz⟩ ↦
     ⟨⟨pair x y, hxy⟩, ⟨x, left_mem_sUnion_pair x y⟩, ⟨y, right_mem_sUnion_pair x y⟩, rfl, hz⟩⟩
 
 @[simp, grind =] theorem mem_zfRelComp_iff {a b w : ZFSet.{u}} :
     w ∈ zfRelComp a b ↔ ∃ x y z : ZFSet.{u}, pair x y ∈ a ∧ pair y z ∈ b ∧ w = pair x z := by
   simp only [zfRelComp, mem_iUnion, mem_rudGuard_eq_inter]
-  refine ⟨fun ⟨p, q, x, y, z, hp, hq, hw⟩ ↦ ⟨x.1, y.1, z.1, hp ▸ p.2, hq ▸ q.2, hw⟩,
+  refine ⟨fun ⟨p, q, x, y, z, hp, hq, hw⟩ ↦ ⟨x.val, y.val, z.val, hp ▸ p.property, hq ▸
+      q.property, hw⟩,
     fun ⟨x, y, z, hxy, hyz, hw⟩ ↦
       ⟨⟨pair x y, hxy⟩, ⟨pair y z, hyz⟩, ⟨x, left_mem_sUnion_pair x y⟩,
         ⟨y, right_mem_sUnion_pair x y⟩, ⟨z, right_mem_sUnion_pair y z⟩, rfl, rfl, hw⟩⟩
@@ -131,7 +136,7 @@ private lemma mem_rudGuard_eq_inter {a₁ b₁ a₂ b₂ c w : ZFSet.{u}} :
 @[simp, grind =] theorem mem_zfFlat_iff {a z : ZFSet.{u}} :
     z ∈ zfFlat a ↔ ∃ x y w : ZFSet.{u}, pair x y ∈ a ∧ w ∈ y ∧ z = pair x w := by
   simp only [zfFlat, mem_iUnion, mem_rudGuard_eq]
-  refine ⟨fun ⟨p, x, y, w, hp, hz⟩ ↦ ⟨x.1, y.1, w.1, hp ▸ p.2, w.2, hz⟩,
+  refine ⟨fun ⟨p, x, y, w, hp, hz⟩ ↦ ⟨x.val, y.val, w.val, hp ▸ p.property, w.property, hz⟩,
     fun ⟨x, y, w, hxy, hwy, hz⟩ ↦
       ⟨⟨pair x y, hxy⟩, ⟨x, left_mem_sUnion_pair x y⟩, ⟨y, right_mem_sUnion_pair x y⟩,
         ⟨w, hwy⟩, rfl, hz⟩⟩
@@ -139,17 +144,17 @@ private lemma mem_rudGuard_eq_inter {a₁ b₁ a₂ b₂ c w : ZFSet.{u}} :
 @[simp, grind =] theorem mem_zfImg_iff {a b y : ZFSet.{u}} :
     y ∈ zfImg a b ↔ pair b y ∈ a := by
   simp only [zfImg, mem_iUnion, mem_rudGuard_eq]
-  refine ⟨fun ⟨p, y', hp, hy⟩ ↦ hy ▸ hp ▸ p.2, fun hby ↦
+  refine ⟨fun ⟨p, y', hp, hy⟩ ↦ hy ▸ hp ▸ p.property, fun hby ↦
     ⟨⟨pair b y, hby⟩, ⟨y, right_mem_sUnion_pair b y⟩, rfl, rfl⟩⟩
 
 @[simp, grind =] theorem mem_zfFiberGraph_iff {a b z : ZFSet.{u}} :
     z ∈ zfFiberGraph a b ↔ ∃ x ∈ a, z = pair x (zfImg b x) := by
   simp only [zfFiberGraph, mem_iUnion, mem_singleton]
-  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.1, x.2, hx⟩, fun ⟨x, hx, hz⟩ ↦ ⟨⟨x, hx⟩, hz⟩⟩
+  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.val, x.property, hx⟩, fun ⟨x, hx, hz⟩ ↦ ⟨⟨x, hx⟩, hz⟩⟩
 
 /-- Jensen's 17 binary rudimentary basis operations (yielding a directly transitive step). -/
 noncomputable def basisOp (i : Fin 17) (a b : ZFSet.{u}) : ZFSet.{u} :=
-  match i.1 with
+  match i.val with
   | 0 => {a, b}
   | 1 => pair a b
   | 2 => a \ b
@@ -170,7 +175,7 @@ noncomputable def basisOp (i : Fin 17) (a b : ZFSet.{u}) : ZFSet.{u} :=
 
 /-- Definitional unfolding of `ZFSet.basisOp`. -/
 theorem basisOp_def (i : Fin 17) (a b : ZFSet.{u}) :
-    basisOp i a b = match i.1 with
+    basisOp i a b = match i.val with
       | 0 => {a, b} | 1 => pair a b | 2 => a \ b | 3 => a ∪ b | 4 => ⋃₀ a
       | 5 => prod a b | 6 => zfDom a | 7 => zfRan a | 8 => zfSwap a
       | 9 => zfFstRel a | 10 => zfSndRel a | 11 => zfRelComp a b | 12 => zfFlat a
@@ -179,17 +184,17 @@ theorem basisOp_def (i : Fin 17) (a b : ZFSet.{u}) :
 
 /-- Single-step transitive rudimentary closure operator `basisStep u = u ∪ ⋃_{i<17} B_i[u × u]`. -/
 noncomputable def basisStep (u : ZFSet.{u}) : ZFSet.{u} :=
-  u ∪ ⋃ i : Fin 17, ⋃ a : u, ⋃ b : u, ({basisOp i a.1 b.1} : ZFSet.{u})
+  u ∪ ⋃ i : Fin 17, ⋃ a : u, ⋃ b : u, ({basisOp i a.val b.val} : ZFSet.{u})
 
 /-- Definitional unfolding of `ZFSet.basisStep`. -/
 theorem basisStep_def (u : ZFSet.{u}) :
-    basisStep u = u ∪ ⋃ i : Fin 17, ⋃ a : u, ⋃ b : u, ({basisOp i a.1 b.1} : ZFSet.{u}) := rfl
+    basisStep u = u ∪ ⋃ i : Fin 17, ⋃ a : u, ⋃ b : u, ({basisOp i a.val b.val} : ZFSet.{u}) := rfl
 
 @[simp, grind =] theorem mem_basisStep_iff {u x : ZFSet.{u}} :
     x ∈ basisStep u ↔ x ∈ u ∨ ∃ i : Fin 17, ∃ a ∈ u, ∃ b ∈ u, x = basisOp i a b := by
   simp only [basisStep_def, mem_union, mem_iUnion, mem_singleton]
   exact or_congr_right
-    ⟨fun ⟨i, a, b, h⟩ ↦ ⟨i, a.1, a.2, b.1, b.2, h⟩,
+    ⟨fun ⟨i, a, b, h⟩ ↦ ⟨i, a.val, a.property, b.val, b.property, h⟩,
       fun ⟨i, a, ha, b, hb, h⟩ ↦ ⟨i, ⟨a, ha⟩, ⟨b, hb⟩, h⟩⟩
 
 theorem subset_basisStep (u : ZFSet.{u}) : u ⊆ basisStep u :=
@@ -289,7 +294,7 @@ private lemma IsRudimentary.biUnion_apply {n : ℕ}
     {B : (Fin n → ZFSet.{u}) → ZFSet.{u}}
     {G : (Fin (n + 1) → ZFSet.{u}) → ZFSet.{u}}
     (hB : IsRudimentary B) (hG : IsRudimentary G) :
-    IsRudimentary (fun xs ↦ ⋃ z : B xs, G (Fin.cons z.1 xs)) := by
+    IsRudimentary (fun xs ↦ ⋃ z : B xs, G (Fin.cons z.val xs)) := by
   let Hs : Fin (n + 1) → (Fin n → ZFSet.{u}) → ZFSet.{u} :=
     Fin.cons B (fun i xs ↦ xs i)
   have h1 := hG.biUnion.comp (Hs := Hs) (Fin.cases hB fun i ↦ IsRudimentary.proj i)
@@ -313,8 +318,8 @@ private lemma IsRudimentary.rudEqInd_apply {n : ℕ}
 private lemma isRudimentary_unary_pair_scan
     (F : (Fin 4 → ZFSet.{u}) → ZFSet.{u}) (hF : IsRudimentary F) :
     IsRudimentary (fun xs : Fin 2 → ZFSet.{u} ↦
-      ⋃ p : xs 0, ⋃ x : ⋃₀ p.1, ⋃ y : ⋃₀ p.1,
-        rudGuard (rudEqInd p.1 (pair x.1 y.1)) (F ![y.1, x.1, p.1, xs 0])) := by
+      ⋃ p : xs 0, ⋃ x : ⋃₀ p.val, ⋃ y : ⋃₀ p.val,
+        rudGuard (rudEqInd p.val (pair x.val y.val)) (F ![y.val, x.val, p.val, xs 0])) := by
   have hF' : IsRudimentary (fun us : Fin 5 → ZFSet.{u} ↦ F ![us 0, us 1, us 2, us 3]) :=
     (hF.reindex ![0, 1, 2, 3]).congr fun us ↦ congrArg F <|
       funext fun ⟨j, hj⟩ ↦ by match j with | 0 | 1 | 2 | 3 => rfl | _ + 4 => omega
@@ -323,12 +328,12 @@ private lemma isRudimentary_unary_pair_scan
     ((IsRudimentary.proj 2).rudEqInd_apply
         ((IsRudimentary.proj 1).pair (IsRudimentary.proj 0))).rudGuard_apply hF'
   have hy : IsRudimentary (fun us : Fin 4 → ZFSet.{u} ↦
-      ⋃ y : ⋃₀ (us 1), rudGuard (rudEqInd (us 1) (pair (us 0) y.1))
-        (F ![y.1, us 0, us 1, us 2])) :=
+      ⋃ y : ⋃₀ (us 1), rudGuard (rudEqInd (us 1) (pair (us 0) y.val))
+        (F ![y.val, us 0, us 1, us 2])) :=
     ((IsRudimentary.proj 1).sUnion).biUnion_apply hinner
   have hx : IsRudimentary (fun us : Fin 3 → ZFSet.{u} ↦
-      ⋃ x : ⋃₀ (us 0), ⋃ y : ⋃₀ (us 0), rudGuard (rudEqInd (us 0) (pair x.1 y.1))
-        (F ![y.1, x.1, us 0, us 1])) :=
+      ⋃ x : ⋃₀ (us 0), ⋃ y : ⋃₀ (us 0), rudGuard (rudEqInd (us 0) (pair x.val y.val))
+        (F ![y.val, x.val, us 0, us 1])) :=
     ((IsRudimentary.proj 0).sUnion).biUnion_apply hy
   exact (IsRudimentary.proj 0).biUnion_apply hx
 
@@ -339,7 +344,7 @@ private lemma isRudimentary_zfImg_bin :
     ((IsRudimentary.proj 1).rudEqInd_apply
       ((IsRudimentary.proj 3).pair (IsRudimentary.proj 0))).rudGuard_apply (IsRudimentary.proj 0)
   have h2 : IsRudimentary (fun us : Fin 3 → ZFSet.{u} ↦
-      ⋃ y : ⋃₀ (us 0), rudGuard (rudEqInd (us 0) (pair (us 2) y.1)) y.1) :=
+      ⋃ y : ⋃₀ (us 0), rudGuard (rudEqInd (us 0) (pair (us 2) y.val)) y.val) :=
     ((IsRudimentary.proj 0).sUnion).biUnion_apply h1
   exact ((IsRudimentary.proj 0).biUnion_apply h2).congr fun _ ↦ rfl
 
@@ -412,14 +417,15 @@ theorem isRudimentary_basisOp (i : Fin 17) :
 theorem isRudimentary_basisStep :
     IsRudimentary (fun xs : Fin 1 → ZFSet.{u} ↦ basisStep (xs 0)) := by
   have hOp : ∀ i : Fin 17, IsRudimentary (fun xs : Fin 1 → ZFSet.{u} ↦
-      ⋃ a : xs 0, ⋃ b : xs 0, ({basisOp i a.1 b.1} : ZFSet.{u})) := fun i ↦ by
+      ⋃ a : xs 0, ⋃ b : xs 0, ({basisOp i a.val b.val} : ZFSet.{u})) := fun i ↦ by
     have h0 : IsRudimentary (fun us : Fin 3 → ZFSet.{u} ↦
         ({basisOp i (us 1) (us 0)} : ZFSet.{u})) :=
       ((isRudimentary_basisOp i).comp2 (IsRudimentary.proj 1) (IsRudimentary.proj 0)).singleton
     have h1 := (IsRudimentary.proj (n := 2) 1).biUnion_apply h0
     exact (IsRudimentary.proj (n := 1) 0).biUnion_apply h1
   have hFin : ∀ k : ℕ, (hk : k ≤ 17) → IsRudimentary (fun xs : Fin 1 → ZFSet.{u} ↦
-      ⋃ i : Fin k, ⋃ a : xs 0, ⋃ b : xs 0, ({basisOp ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩ a.1 b.1} :
+      ⋃ i : Fin k, ⋃ a : xs 0, ⋃ b : xs 0,
+          ({basisOp ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩ a.val b.val} :
         ZFSet.{u})) := fun k ↦ by
     induction k with
     | zero =>
@@ -435,12 +441,12 @@ theorem isRudimentary_basisStep :
       simp only [mem_union, mem_iUnion, mem_singleton]
       constructor
       · rintro (⟨i, a, b, h⟩ | ⟨a, b, h⟩)
-        · exact ⟨⟨i.1, Nat.lt_succ_of_lt i.2⟩, a, b, h⟩
+        · exact ⟨⟨i.val, Nat.lt_succ_of_lt i.isLt⟩, a, b, h⟩
         · exact ⟨⟨k, Nat.lt_succ_self k⟩, a, b, h⟩
       · rintro ⟨i, a, b, h⟩
-        by_cases hik : i.1 < k
-        · exact Or.inl ⟨⟨i.1, hik⟩, a, b, h⟩
-        · have heq : i.1 = k := by omega
+        by_cases hik : i.val < k
+        · exact Or.inl ⟨⟨i.val, hik⟩, a, b, h⟩
+        · have heq : i.val = k := by omega
           exact Or.inr ⟨a, b, by simpa [heq] using h⟩
   refine ((IsRudimentary.proj 0).union (hFin 17 le_rfl)).congr fun xs ↦ ?_
   ext z; simp [basisStep_def]
@@ -467,8 +473,8 @@ private def IsTupleSet (n : ℕ) (D : ZFSet.{u}) : Prop :=
 private noncomputable def rudTrace {n : ℕ} (c : RudCode n) (D : ZFSet.{u}) : ZFSet.{u} :=
   ⋃ t : D, ⋃ _ : ({∅} : ZFSet.{u}), by
     classical
-    exact if h : ∃ xs : Fin n → ZFSet.{u}, t.1 = zfTuple xs then
-      ({pair t.1 (c.eval (Classical.choose h))} : ZFSet.{u})
+    exact if h : ∃ xs : Fin n → ZFSet.{u}, t.val = zfTuple xs then
+      ({pair t.val (c.eval (Classical.choose h))} : ZFSet.{u})
     else ∅
 
 private lemma mem_rudTrace_iff {n : ℕ} {c : RudCode n} {D w : ZFSet.{u}} (hD : IsTupleSet n D) :
@@ -478,9 +484,9 @@ private lemma mem_rudTrace_iff {n : ℕ} {c : RudCode n} {D w : ZFSet.{u}} (hD :
   simp only [rudTrace, mem_iUnion]
   constructor
   · rintro ⟨t, _, hw⟩
-    have hex := hD t.1 t.2
+    have hex := hD t.val t.property
     simp only [hex, ↓reduceDIte, mem_singleton] at hw
-    exact ⟨Classical.choose hex, Classical.choose_spec hex ▸ t.2,
+    exact ⟨Classical.choose hex, Classical.choose_spec hex ▸ t.property,
       (Classical.choose_spec hex) ▸ hw⟩
   · rintro ⟨xs, hxs, rfl⟩
     refine ⟨⟨zfTuple xs, hxs⟩, ⟨∅, mem_singleton.mpr rfl⟩, ?_⟩
@@ -830,7 +836,8 @@ noncomputable def sNextOrder (u r : ZFSet.{u}) : ZFSet.{u} :=
        (x ∉ u ∧ y ∉ u ∧
          ∃ i : Fin 17, ∃ a ∈ u, ∃ b ∈ u, basisOp i a b = x ∧
            ∀ j : Fin 17, ∀ a' ∈ u, ∀ b' ∈ u, basisOp j a' b' = y →
-             i.1 < j.1 ∨ (i.1 = j.1 ∧ pair a a' ∈ r) ∨ (i.1 = j.1 ∧ a = a' ∧ pair b b' ∈ r)))
+             i.val < j.val ∨ (i.val = j.val ∧ pair a a' ∈ r) ∨ (i.val = j.val ∧ a = a' ∧
+                 pair b b' ∈ r)))
 
 /-- Definitional unfolding of `ZFSet.sNextOrder`. -/
 theorem sNextOrder_def (u r : ZFSet.{u}) :
@@ -841,7 +848,8 @@ theorem sNextOrder_def (u r : ZFSet.{u}) :
          (x ∉ u ∧ y ∉ u ∧
            ∃ i : Fin 17, ∃ a ∈ u, ∃ b ∈ u, basisOp i a b = x ∧
              ∀ j : Fin 17, ∀ a' ∈ u, ∀ b' ∈ u, basisOp j a' b' = y →
-               i.1 < j.1 ∨ (i.1 = j.1 ∧ pair a a' ∈ r) ∨ (i.1 = j.1 ∧ a = a' ∧ pair b b' ∈ r))) :=
+               i.val < j.val ∨ (i.val = j.val ∧ pair a a' ∈ r) ∨ (i.val = j.val ∧ a = a' ∧
+                   pair b b' ∈ r))) :=
   rfl
 
 @[simp, grind =] theorem pair_mem_sNextOrder_iff {u r x y : ZFSet.{u}} :
@@ -851,7 +859,8 @@ theorem sNextOrder_def (u r : ZFSet.{u}) :
        (x ∉ u ∧ y ∉ u ∧
          ∃ i : Fin 17, ∃ a ∈ u, ∃ b ∈ u, basisOp i a b = x ∧
            ∀ j : Fin 17, ∀ a' ∈ u, ∀ b' ∈ u, basisOp j a' b' = y →
-             i.1 < j.1 ∨ (i.1 = j.1 ∧ pair a a' ∈ r) ∨ (i.1 = j.1 ∧ a = a' ∧ pair b b' ∈ r))) := by
+             i.val < j.val ∨ (i.val = j.val ∧ pair a a' ∈ r) ∨ (i.val = j.val ∧ a = a' ∧
+                 pair b b' ∈ r))) := by
   simp only [sNextOrder_def, mem_sep, pair_mem_prod]
   constructor
   · rintro ⟨⟨hx, hy⟩, x', _, y', _, hp, h⟩
@@ -864,10 +873,10 @@ private lemma sNextOrder_subset_prod (u r : ZFSet.{u}) :
     sNextOrder u r ⊆ (basisStep u).prod (basisStep u) := sep_subset
 
 private lemma isWellOrder_sNextOrder {u r : ZFSet.{u}}
-    (hr : IsWellOrder u (fun a b : u ↦ pair a.1 b.1 ∈ r)) :
-    IsWellOrder (basisStep u) (fun x y : basisStep u ↦ pair x.1 y.1 ∈ sNextOrder u r) := by
+    (hr : IsWellOrder u (fun a b : u ↦ pair a.val b.val ∈ r)) :
+    IsWellOrder (basisStep u) (fun x y : basisStep u ↦ pair x.val y.val ∈ sNextOrder u r) := by
   classical
-  let R : u → u → Prop := fun a b ↦ pair a.1 b.1 ∈ r
+  let R : u → u → Prop := fun a b ↦ pair a.val b.val ∈ r
   have hR_tri : ∀ a b : u, R a b ∨ a = b ∨ R b a := fun a b ↦ by
     by_cases h1 : R a b
     · exact Or.inl h1
@@ -880,8 +889,8 @@ private lemma isWellOrder_sNextOrder {u r : ZFSet.{u}}
     · exact (hr.wf.asymmetric a b hab hbc).elim
     · exact (hr.wf.asymmetric₃ a b c hab hbc hca).elim
   let Lex : (Fin 17 × u × u) → (Fin 17 × u × u) → Prop :=
-    fun c₁ c₂ ↦ c₁.1.1 < c₂.1.1 ∨ (c₁.1.1 = c₂.1.1 ∧ R c₁.2.1 c₂.2.1) ∨
-      (c₁.1.1 = c₂.1.1 ∧ c₁.2.1 = c₂.2.1 ∧ R c₁.2.2 c₂.2.2)
+    fun c₁ c₂ ↦ c₁.1.val < c₂.1.val ∨ (c₁.1.val = c₂.1.val ∧ R c₁.2.1 c₂.2.1) ∨
+      (c₁.1.val = c₂.1.val ∧ c₁.2.1 = c₂.2.1 ∧ R c₁.2.2 c₂.2.2)
   have hLex_wf : WellFounded Lex := by
     have h1 : WellFounded (Prod.Lex R R) := (Prod.lex ⟨_, hr.wf⟩ ⟨_, hr.wf⟩).wf
     have h2 : WellFounded (Prod.Lex (InvImage (· < ·) (Fin.val : Fin 17 → ℕ)) (Prod.Lex R R)) :=
@@ -896,7 +905,7 @@ private lemma isWellOrder_sNextOrder {u r : ZFSet.{u}}
       exact Prod.Lex.right _ (Prod.Lex.right _ hb)
   have hLex_tri : ∀ c₁ c₂, Lex c₁ c₂ ∨ c₁ = c₂ ∨ Lex c₂ c₁ := by
     rintro ⟨i₁, a₁, b₁⟩ ⟨i₂, a₂, b₂⟩
-    rcases lt_trichotomy i₁.1 i₂.1 with hi | hi | hi
+    rcases lt_trichotomy i₁.val i₂.val with hi | hi | hi
     · exact Or.inl (Or.inl hi)
     · have hi' : i₁ = i₂ := Fin.ext hi; subst hi'
       rcases hR_tri a₁ a₂ with ha | rfl | ha
@@ -919,30 +928,30 @@ private lemma isWellOrder_sNextOrder {u r : ZFSet.{u}}
     · exact Or.inl (e1.symm ▸ h2)
     · exact Or.inr (Or.inl ⟨e1.trans e2, ea1.symm ▸ h2⟩)
     · exact Or.inr (Or.inr ⟨e1.trans e2, ea1.trans ea2, hR_trans h1 h2⟩)
-  let codes : ∀ x : basisStep u, x.1 ∉ u → Set (Fin 17 × u × u) := fun x _ ↦
-    {c | basisOp c.1 c.2.1.1 c.2.2.1 = x.1}
-  have hcodes_ne : ∀ (x : basisStep u) (hx : x.1 ∉ u), (codes x hx).Nonempty := fun x hx ↦ by
-    rcases mem_basisStep_iff.mp x.2 with h | ⟨i, a, ha, b, hb, heq⟩
+  let codes : ∀ x : basisStep u, x.val ∉ u → Set (Fin 17 × u × u) := fun x _ ↦
+    {c | basisOp c.1 c.2.1.val c.2.2.val = x.val}
+  have hcodes_ne : ∀ (x : basisStep u) (hx : x.val ∉ u), (codes x hx).Nonempty := fun x hx ↦ by
+    rcases mem_basisStep_iff.mp x.property with h | ⟨i, a, ha, b, hb, heq⟩
     · exact (hx h).elim
     · exact ⟨⟨i, ⟨a, ha⟩, ⟨b, hb⟩⟩, heq.symm⟩
-  let minCode : ∀ (x : basisStep u), x.1 ∉ u → Fin 17 × u × u := fun x hx ↦
+  let minCode : ∀ (x : basisStep u), x.val ∉ u → Fin 17 × u × u := fun x hx ↦
     hLex_wf.min (codes x hx) (hcodes_ne x hx)
   have hminCode_mem : ∀ x hx,
-      basisOp (minCode x hx).1 (minCode x hx).2.1.1 (minCode x hx).2.2.1 = x.1 :=
+      basisOp (minCode x hx).1 (minCode x hx).2.1.val (minCode x hx).2.2.val = x.val :=
     fun x hx ↦ hLex_wf.min_mem (codes x hx) (hcodes_ne x hx)
-  have hminCode_le : ∀ x hx c, basisOp c.1 c.2.1.1 c.2.2.1 = x.1 → ¬ Lex c (minCode x hx) :=
+  have hminCode_le : ∀ x hx c, basisOp c.1 c.2.1.val c.2.2.val = x.val → ¬ Lex c (minCode x hx) :=
     fun x hx c hc ↦ hLex_wf.not_lt_min (codes x hx) hc
-  have hNew_iff : ∀ (x y : basisStep u) (hx : x.1 ∉ u) (hy : y.1 ∉ u),
-      pair x.1 y.1 ∈ sNextOrder u r ↔ Lex (minCode x hx) (minCode y hy) := by
+  have hNew_iff : ∀ (x y : basisStep u) (hx : x.val ∉ u) (hy : y.val ∉ u),
+      pair x.val y.val ∈ sNextOrder u r ↔ Lex (minCode x hx) (minCode y hy) := by
     intro x y hx hy
     rw [pair_mem_sNextOrder_iff]
-    simp only [x.2, y.2, hx, hy, false_and, not_false_eq_true, true_and, false_or]
+    simp only [x.property, y.property, hx, hy, false_and, not_false_eq_true, true_and, false_or]
     constructor
     · rintro ⟨i, a, ha, b, hb, hEq, hall⟩
       let c : Fin 17 × u × u := ⟨i, ⟨a, ha⟩, ⟨b, hb⟩⟩
       have hcy : Lex c (minCode y hy) := by
-        have h := hall (minCode y hy).1 (minCode y hy).2.1.1 (minCode y hy).2.1.2
-          (minCode y hy).2.2.1 (minCode y hy).2.2.2 (hminCode_mem y hy)
+        have h := hall (minCode y hy).1 (minCode y hy).2.1.val (minCode y hy).2.1.property
+          (minCode y hy).2.2.val (minCode y hy).2.2.property (hminCode_mem y hy)
         rcases h with h1 | ⟨e1, h1⟩ | ⟨e1, ea1, h1⟩
         · exact Or.inl h1
         · exact Or.inr (Or.inl ⟨e1, h1⟩)
@@ -953,7 +962,7 @@ private lemma isWellOrder_sNextOrder {u r : ZFSet.{u}}
       · exact (hminCode_le x hx c hEq hgt).elim
     · intro hlt
       let cx := minCode x hx
-      refine ⟨cx.1, cx.2.1.1, cx.2.1.2, cx.2.2.1, cx.2.2.2, hminCode_mem x hx,
+      refine ⟨cx.1, cx.2.1.val, cx.2.1.property, cx.2.2.val, cx.2.2.property, hminCode_mem x hx,
         fun j a' ha' b' hb' hEq' ↦ ?_⟩
       let c' : Fin 17 × u × u := ⟨j, ⟨a', ha'⟩, ⟨b', hb'⟩⟩
       have hle : ¬ Lex c' (minCode y hy) := hminCode_le y hy c' hEq'
@@ -967,41 +976,43 @@ private lemma isWellOrder_sNextOrder {u r : ZFSet.{u}}
       · exact Or.inr (Or.inl ⟨e1, h1⟩)
       · exact Or.inr (Or.inr ⟨e1, congrArg Subtype.val ea1, h1⟩)
   refine @IsWellOrder.mk _ _ ⟨fun x y hxy hyx ↦ ?_⟩ ?_
-  · by_cases hx : x.1 ∈ u <;> by_cases hy : y.1 ∈ u
-    · have heq : (⟨x.1, hx⟩ : u) = ⟨y.1, hy⟩ :=
-        hr.trichotomous ⟨x.1, hx⟩ ⟨y.1, hy⟩
-          (fun h ↦ hxy (pair_mem_sNextOrder_iff.mpr ⟨x.2, y.2, Or.inl ⟨hx, hy, h⟩⟩))
-          (fun h ↦ hyx (pair_mem_sNextOrder_iff.mpr ⟨y.2, x.2, Or.inl ⟨hy, hx, h⟩⟩))
+  · by_cases hx : x.val ∈ u <;> by_cases hy : y.val ∈ u
+    · have heq : (⟨x.val, hx⟩ : u) = ⟨y.val, hy⟩ :=
+        hr.trichotomous ⟨x.val, hx⟩ ⟨y.val, hy⟩
+          (fun h ↦ hxy (pair_mem_sNextOrder_iff.mpr ⟨x.property, y.property, Or.inl ⟨hx, hy, h⟩⟩))
+          (fun h ↦ hyx (pair_mem_sNextOrder_iff.mpr ⟨y.property, x.property, Or.inl ⟨hy, hx, h⟩⟩))
       exact Subtype.ext (Subtype.mk.inj heq)
-    · exact (hxy (pair_mem_sNextOrder_iff.mpr ⟨x.2, y.2, Or.inr (Or.inl ⟨hx, hy⟩)⟩)).elim
-    · exact (hyx (pair_mem_sNextOrder_iff.mpr ⟨y.2, x.2, Or.inr (Or.inl ⟨hy, hx⟩)⟩)).elim
+    · exact (hxy (pair_mem_sNextOrder_iff.mpr ⟨x.property, y.property, Or.inr
+        (Or.inl ⟨hx, hy⟩)⟩)).elim
+    · exact (hyx (pair_mem_sNextOrder_iff.mpr ⟨y.property, x.property, Or.inr
+        (Or.inl ⟨hy, hx⟩)⟩)).elim
     · rcases hLex_tri (minCode x hx) (minCode y hy) with h | h | h
       · exact (hxy ((hNew_iff x y hx hy).mpr h)).elim
       · refine Subtype.ext ?_
         rw [← hminCode_mem x hx, ← hminCode_mem y hy, h]
       · exact (hyx ((hNew_iff y x hy hx).mpr h)).elim
   · refine WellFounded.intro fun x ↦ ?_
-    have hAccOld : ∀ a : u, Acc (fun z w : basisStep u ↦ pair z.1 w.1 ∈ sNextOrder u r)
-        ⟨a.1, subset_basisStep u a.2⟩ := fun a ↦ by
+    have hAccOld : ∀ a : u, Acc (fun z w : basisStep u ↦ pair z.val w.val ∈ sNextOrder u r)
+        ⟨a.val, subset_basisStep u a.property⟩ := fun a ↦ by
       induction a using hr.wf.induction with
       | h a ih =>
         refine Acc.intro _ fun y hy ↦ ?_
         obtain ⟨_, _, hcase⟩ := pair_mem_sNextOrder_iff.mp hy
         rcases hcase with ⟨hyu, _, hya⟩ | ⟨_, hna⟩ | ⟨_, hna, _⟩
-        · exact ih ⟨y.1, hyu⟩ hya
-        · exact (hna a.2).elim
-        · exact (hna a.2).elim
-    by_cases hx : x.1 ∈ u
-    · exact hAccOld ⟨x.1, hx⟩
-    · have hAccNew : ∀ c : Fin 17 × u × u, ∀ y : basisStep u, ∀ hy : y.1 ∉ u,
-          minCode y hy = c → Acc (fun z w : basisStep u ↦ pair z.1 w.1 ∈ sNextOrder u r) y := by
+        · exact ih ⟨y.val, hyu⟩ hya
+        · exact (hna a.property).elim
+        · exact (hna a.property).elim
+    by_cases hx : x.val ∈ u
+    · exact hAccOld ⟨x.val, hx⟩
+    · have hAccNew : ∀ c : Fin 17 × u × u, ∀ y : basisStep u, ∀ hy : y.val ∉ u,
+          minCode y hy = c → Acc (fun z w : basisStep u ↦ pair z.val w.val ∈ sNextOrder u r) y := by
         intro c
         induction c using hLex_wf.induction with
         | h c ih =>
           intro y hy hcy
           refine Acc.intro _ fun z hz ↦ ?_
-          by_cases hzu : z.1 ∈ u
-          · exact hAccOld ⟨z.1, hzu⟩
+          by_cases hzu : z.val ∈ u
+          · exact hAccOld ⟨z.val, hzu⟩
           · exact ih (minCode z hzu) (hcy ▸ (hNew_iff z y hzu hy).mp hz) z hzu rfl
       exact hAccNew (minCode x hx) x hx rfl
 
@@ -1012,7 +1023,8 @@ noncomputable def sPair (ν : Ordinal.{u}) : ZFSet.{u} × ZFSet.{u} :=
       let u := insert p.1 p.1
       let ru := p.2 ∪ prod p.1 {p.1}
       (basisStep u, sNextOrder u ru))
-    (fun o _ IH ↦ (⋃ ξ : Set.Iio o, (IH ξ.1 ξ.2).1, ⋃ ξ : Set.Iio o, (IH ξ.1 ξ.2).2))
+    (fun o _ IH ↦ (⋃ ξ : Set.Iio o, (IH ξ.val ξ.property).1, ⋃ ξ : Set.Iio o,
+        (IH ξ.val ξ.property).2))
 
 /-- Stage `S_ν` of the Jensen $S$-hierarchy. -/
 noncomputable def sStage (ν : Ordinal.{u}) : ZFSet.{u} := (sPair ν).1
@@ -1036,11 +1048,11 @@ noncomputable def sOrder (ν : Ordinal.{u}) : ZFSet.{u} := (sPair ν).2
   simp [sOrder, sStage, sPair]
 
 theorem sStage_of_isSuccLimit {o : Ordinal.{u}} (ho : IsSuccLimit o) :
-    sStage o = ⋃ ξ : Set.Iio o, sStage ξ.1 := by
+    sStage o = ⋃ ξ : Set.Iio o, sStage ξ.val := by
   simp [sStage, sPair, Ordinal.limitRecOn_limit _ _ _ _ ho]
 
 theorem sOrder_of_isSuccLimit {o : Ordinal.{u}} (ho : IsSuccLimit o) :
-    sOrder o = ⋃ ξ : Set.Iio o, sOrder ξ.1 := by
+    sOrder o = ⋃ ξ : Set.Iio o, sOrder ξ.val := by
   simp [sOrder, sPair, Ordinal.limitRecOn_limit _ _ _ _ ho]
 
 /-- Every stage `sStage ν` is transitive. -/
@@ -1057,7 +1069,7 @@ theorem isTransitive_sStage (ν : Ordinal.{u}) : (sStage ν).IsTransitive := by
     rw [sStage_of_isSuccLimit ho]
     intro x hx y hy
     obtain ⟨ξ, hxξ⟩ := mem_iUnion.mp hx
-    exact mem_iUnion.mpr ⟨ξ, (ih ξ.1 ξ.2).mem_trans hy hxξ⟩
+    exact mem_iUnion.mpr ⟨ξ, (ih ξ.val ξ.property).mem_trans hy hxξ⟩
 
 /-- Cumulative monotonicity of `sStage`: `ξ ≤ ν → sStage ξ ⊆ sStage ν`. -/
 theorem sStage_subset_of_le {ξ ν : Ordinal.{u}} (h : ξ ≤ ν) : sStage ξ ⊆ sStage ν := by
@@ -1091,9 +1103,9 @@ theorem sOrder_subset_prod (ν : Ordinal.{u}) : sOrder ν ⊆ (sStage ν).prod (
     intro p hp
     rw [sOrder_of_isSuccLimit ho] at hp
     obtain ⟨ξ, hpξ⟩ := mem_iUnion.mp hp
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_prod.mp (ih ξ.1 ξ.2 hpξ)
+    obtain ⟨x, hx, y, hy, rfl⟩ := mem_prod.mp (ih ξ.val ξ.property hpξ)
     exact pair_mem_prod.mpr
-      ⟨sStage_subset_of_le ξ.2.le hx, sStage_subset_of_le ξ.2.le hy⟩
+      ⟨sStage_subset_of_le ξ.property.le hx, sStage_subset_of_le ξ.property.le hy⟩
 
 /-- Monotonicity of `sOrder`: `ξ ≤ ν → sOrder ξ ⊆ sOrder ν`. -/
 theorem sOrder_subset_of_le {ξ ν : Ordinal.{u}} (h : ξ ≤ ν) : sOrder ξ ⊆ sOrder ν := by
@@ -1144,8 +1156,8 @@ theorem sStage_initSeg_sOrder {ξ ν : Ordinal.{u}} (hξν : ξ ≤ ν) {x y : Z
     · exact ⟨(pair_mem_prod.mp (sOrder_subset_prod _ hxy)).1, hxy⟩
     · rw [sOrder_of_isSuccLimit ho] at hxy
       obtain ⟨ζ, hζ⟩ := mem_iUnion.mp hxy
-      rcases le_total ξ ζ.1 with hξζ | hζξ
-      · exact ih ζ.1 ζ.2 hξζ hζ
+      rcases le_total ξ ζ.val with hξζ | hζξ
+      · exact ih ζ.val ζ.property hξζ hζ
       · exact ⟨(pair_mem_prod.mp (sOrder_subset_prod _ (sOrder_subset_of_le hζξ hζ))).1,
           sOrder_subset_of_le hζξ hζ⟩
 
@@ -1156,76 +1168,77 @@ theorem pair_mem_sOrder_iff_of_le {ξ ν : Ordinal.{u}} (hξν : ξ ≤ ν) {x y
 
 /-- Every canonical stage order `sOrder ν` is a strict well-order on `sStage ν`. -/
 theorem isWellOrder_sOrder (ν : Ordinal.{u}) :
-    IsWellOrder (sStage ν) (fun x y : sStage ν ↦ pair x.1 y.1 ∈ sOrder ν) := by
+    IsWellOrder (sStage ν) (fun x y : sStage ν ↦ pair x.val y.val ∈ sOrder ν) := by
   induction ν using Ordinal.limitRecOn with
   | zero =>
     exact @IsWellOrder.mk _ _
-      ⟨fun x _ _ _ ↦ (notMem_empty x.1 (sStage_zero ▸ x.2)).elim⟩
-      (WellFounded.intro fun x ↦ (notMem_empty x.1 (sStage_zero ▸ x.2)).elim)
+      ⟨fun x _ _ _ ↦ (notMem_empty x.val (sStage_zero ▸ x.property)).elim⟩
+      (WellFounded.intro fun x ↦ (notMem_empty x.val (sStage_zero ▸ x.property)).elim)
   | add_one ν ih =>
     let u := insert (sStage ν) (sStage ν)
     let ru := sOrder ν ∪ prod (sStage ν) {sStage ν}
-    have hru : IsWellOrder u (fun a b : u ↦ pair a.1 b.1 ∈ ru) := by
+    have hru : IsWellOrder u (fun a b : u ↦ pair a.val b.val ∈ ru) := by
       have hself : sStage ν ∉ sStage ν := mem_irrefl _
       refine @IsWellOrder.mk _ _ ⟨fun a b hab hba ↦ ?_⟩ ?_
-      · rcases mem_insert_iff.mp a.2 with ha | ha <;> rcases mem_insert_iff.mp b.2 with hb | hb
+      · rcases mem_insert_iff.mp a.property with ha | ha <;>
+          rcases mem_insert_iff.mp b.property with hb | hb
         · exact Subtype.ext (ha.trans hb.symm)
         · exact (hba (mem_union.mpr (Or.inr (pair_mem_prod.mpr ⟨hb, mem_singleton.mpr ha⟩)))).elim
         · exact (hab (mem_union.mpr (Or.inr (pair_mem_prod.mpr ⟨ha, mem_singleton.mpr hb⟩)))).elim
-        · have heq : (⟨a.1, ha⟩ : sStage ν) = ⟨b.1, hb⟩ :=
-            ih.trichotomous ⟨a.1, ha⟩ ⟨b.1, hb⟩
+        · have heq : (⟨a.val, ha⟩ : sStage ν) = ⟨b.val, hb⟩ :=
+            ih.trichotomous ⟨a.val, ha⟩ ⟨b.val, hb⟩
               (fun h ↦ hab (mem_union.mpr (Or.inl h)))
               (fun h ↦ hba (mem_union.mpr (Or.inl h)))
           exact Subtype.ext (Subtype.mk.inj heq)
-      · have hAccOld : ∀ a : sStage ν, Acc (fun z w : u ↦ pair z.1 w.1 ∈ ru)
-            ⟨a.1, mem_insert_of_mem _ a.2⟩ := fun a ↦ by
+      · have hAccOld : ∀ a : sStage ν, Acc (fun z w : u ↦ pair z.val w.val ∈ ru)
+            ⟨a.val, mem_insert_of_mem _ a.property⟩ := fun a ↦ by
           induction a using ih.wf.induction with
           | h a iha =>
             refine Acc.intro _ fun y hy ↦ ?_
             rcases mem_union.mp hy with hyν | htop
-            · exact iha ⟨y.1, (pair_mem_prod.mp (sOrder_subset_prod ν hyν)).1⟩ hyν
-            · have haEq : a.1 = sStage ν := mem_singleton.mp (pair_mem_prod.mp htop).2
-              have ha2 : a.1 ∈ sStage ν := a.2
+            · exact iha ⟨y.val, (pair_mem_prod.mp (sOrder_subset_prod ν hyν)).1⟩ hyν
+            · have haEq : a.val = sStage ν := mem_singleton.mp (pair_mem_prod.mp htop).2
+              have ha2 : a.val ∈ sStage ν := a.property
               rw [haEq] at ha2
               exact (hself ha2).elim
         refine WellFounded.intro fun x ↦ ?_
-        rcases mem_insert_iff.mp x.2 with hx | hx
+        rcases mem_insert_iff.mp x.property with hx | hx
         · refine Acc.intro _ fun y hy ↦ ?_
           rcases mem_union.mp hy with hyν | htop
-          · exact hAccOld ⟨y.1, (pair_mem_prod.mp (sOrder_subset_prod ν hyν)).1⟩
-          · exact hAccOld ⟨y.1, (pair_mem_prod.mp htop).1⟩
-        · exact hAccOld ⟨x.1, hx⟩
+          · exact hAccOld ⟨y.val, (pair_mem_prod.mp (sOrder_subset_prod ν hyν)).1⟩
+          · exact hAccOld ⟨y.val, (pair_mem_prod.mp htop).1⟩
+        · exact hAccOld ⟨x.val, hx⟩
     rw [sStage_add_one, sOrder_add_one]
     exact isWellOrder_sNextOrder hru
   | limit o ho ih =>
     refine @IsWellOrder.mk _ _ ⟨fun x y hxy hyx ↦ ?_⟩ ?_
-    · have hx2 : x.1 ∈ ⋃ ξ : Set.Iio o, sStage ξ.1 :=
-        Eq.mp (congrArg (x.1 ∈ ·) (sStage_of_isSuccLimit ho)) x.2
-      have hy2 : y.1 ∈ ⋃ ξ : Set.Iio o, sStage ξ.1 :=
-        Eq.mp (congrArg (y.1 ∈ ·) (sStage_of_isSuccLimit ho)) y.2
+    · have hx2 : x.val ∈ ⋃ ξ : Set.Iio o, sStage ξ.val :=
+        Eq.mp (congrArg (x.val ∈ ·) (sStage_of_isSuccLimit ho)) x.property
+      have hy2 : y.val ∈ ⋃ ξ : Set.Iio o, sStage ξ.val :=
+        Eq.mp (congrArg (y.val ∈ ·) (sStage_of_isSuccLimit ho)) y.property
       obtain ⟨ξ₁, hx₁⟩ := mem_iUnion.mp hx2
       obtain ⟨ξ₂, hy₂⟩ := mem_iUnion.mp hy2
-      let ζ := max ξ₁.1 ξ₂.1
-      have hζo : ζ < o := max_lt ξ₁.2 ξ₂.2
-      have hxζ : x.1 ∈ sStage ζ := sStage_subset_of_le (le_max_left _ _) hx₁
-      have hyζ : y.1 ∈ sStage ζ := sStage_subset_of_le (le_max_right _ _) hy₂
-      have heq : (⟨x.1, hxζ⟩ : sStage ζ) = ⟨y.1, hyζ⟩ :=
-        (ih ζ hζo).trichotomous ⟨x.1, hxζ⟩ ⟨y.1, hyζ⟩
+      let ζ := max ξ₁.val ξ₂.val
+      have hζo : ζ < o := max_lt ξ₁.property ξ₂.property
+      have hxζ : x.val ∈ sStage ζ := sStage_subset_of_le (le_max_left _ _) hx₁
+      have hyζ : y.val ∈ sStage ζ := sStage_subset_of_le (le_max_right _ _) hy₂
+      have heq : (⟨x.val, hxζ⟩ : sStage ζ) = ⟨y.val, hyζ⟩ :=
+        (ih ζ hζo).trichotomous ⟨x.val, hxζ⟩ ⟨y.val, hyζ⟩
           (fun h ↦ hxy (sOrder_subset_of_le hζo.le h))
           (fun h ↦ hyx (sOrder_subset_of_le hζo.le h))
       exact Subtype.ext (Subtype.mk.inj heq)
     · refine WellFounded.intro fun x ↦ ?_
-      have hx_mem : x.1 ∈ ⋃ ξ : Set.Iio o, sStage ξ.1 :=
-        Eq.mp (congrArg (x.1 ∈ ·) (sStage_of_isSuccLimit ho)) x.2
+      have hx_mem : x.val ∈ ⋃ ξ : Set.Iio o, sStage ξ.val :=
+        Eq.mp (congrArg (x.val ∈ ·) (sStage_of_isSuccLimit ho)) x.property
       obtain ⟨ξ, hxξ⟩ := mem_iUnion.mp hx_mem
-      have hAcc : ∀ a : sStage ξ.1, Acc (fun z w : sStage o ↦ pair z.1 w.1 ∈ sOrder o)
-          ⟨a.1, sStage_subset_of_le ξ.2.le a.2⟩ := fun a ↦ by
-        induction a using (ih ξ.1 ξ.2).wf.induction with
+      have hAcc : ∀ a : sStage ξ.val, Acc (fun z w : sStage o ↦ pair z.val w.val ∈ sOrder o)
+          ⟨a.val, sStage_subset_of_le ξ.property.le a.property⟩ := fun a ↦ by
+        induction a using (ih ξ.val ξ.property).wf.induction with
         | h a iha =>
           refine Acc.intro _ fun y hy ↦ ?_
-          obtain ⟨hyξ, hya⟩ := sStage_initSeg_sOrder ξ.2.le a.2 hy
-          exact iha ⟨y.1, hyξ⟩ hya
-      exact hAcc ⟨x.1, hxξ⟩
+          obtain ⟨hyξ, hya⟩ := sStage_initSeg_sOrder ξ.property.le a.property hy
+          exact iha ⟨y.val, hyξ⟩ hya
+      exact hAcc ⟨x.val, hxξ⟩
 
 /-- **Fundamental Identity of Jensen's $S$-Hierarchy**: `sStage (ω * α) = jensen α` for every
 ordinal `α`. -/
@@ -1255,17 +1268,17 @@ theorem sStage_omega0_mul (α : Ordinal.{u}) : sStage (Ordinal.omega0 * α) = je
       intro x hx
       rw [sStage_of_isSuccLimit hlim] at hx
       obtain ⟨ξ, hxξ⟩ := mem_iUnion.mp hx
-      have hlt : ξ.1 < Ordinal.omega0 * α + Ordinal.omega0 := by
-        simpa [mul_add, mul_one] using ξ.2
-      by_cases hle : ξ.1 ≤ Ordinal.omega0 * α
+      have hlt : ξ.val < Ordinal.omega0 * α + Ordinal.omega0 := by
+        simpa [mul_add, mul_one] using ξ.property
+      by_cases hle : ξ.val ≤ Ordinal.omega0 * α
       · exact (isTransitive_jensen (α + 1)).mem_trans (sStage_subset_of_le hle hxξ)
           (by simpa using hstep 0)
-      · have hgt : Ordinal.omega0 * α < ξ.1 := lt_of_not_ge hle
-        have hdiff : ξ.1 - Ordinal.omega0 * α < Ordinal.omega0 := by
+      · have hgt : Ordinal.omega0 * α < ξ.val := lt_of_not_ge hle
+        have hdiff : ξ.val - Ordinal.omega0 * α < Ordinal.omega0 := by
           rw [← add_lt_add_iff_left (Ordinal.omega0 * α), Ordinal.add_sub_cancel_of_le hgt.le]
           exact hlt
         obtain ⟨n, hn⟩ := Ordinal.lt_omega0.mp hdiff
-        have hξEq : ξ.1 = Ordinal.omega0 * α + (n : Ordinal.{u}) := by
+        have hξEq : ξ.val = Ordinal.omega0 * α + (n : Ordinal.{u}) := by
           rw [← hn, Ordinal.add_sub_cancel_of_le hgt.le]
         exact (isTransitive_jensen (α + 1)).mem_trans (hξEq ▸ hxξ) (hstep n)
     have hsub2 : jensen (α + 1) ⊆ sStage (Ordinal.omega0 * (α + 1)) := by
@@ -1278,8 +1291,9 @@ theorem sStage_omega0_mul (α : Ordinal.{u}) : sStage (Ordinal.omega0 * α) = je
           rw [sStage_of_isSuccLimit hlim] at ha hb ⊢
           obtain ⟨ξ₁, ha₁⟩ := mem_iUnion.mp ha
           obtain ⟨ξ₂, hb₂⟩ := mem_iUnion.mp hb
-          let ζ := max ξ₁.1 ξ₂.1
-          have hζ : ζ + 1 < Ordinal.omega0 * (α + 1) := hlim.add_one_lt (max_lt ξ₁.2 ξ₂.2)
+          let ζ := max ξ₁.val ξ₂.val
+          have hζ : ζ + 1 < Ordinal.omega0 * (α + 1) :=
+              hlim.add_one_lt (max_lt ξ₁.property ξ₂.property)
           refine mem_iUnion.mpr ⟨⟨ζ + 1, hζ⟩, ?_⟩
           rw [sStage_add_one]
           exact basisOp_mem_basisStep i
@@ -1331,17 +1345,18 @@ theorem card_sStage_nat_lt_aleph0 (n : ℕ) : (sStage (n : Ordinal.{u})).card < 
 
 /-- The cumulative sequence `sOrdSeq ν = {pair ξ.toZFSet (pair (sStage ξ) (sOrder ξ)) | ξ ≤ ν}`. -/
 noncomputable def sOrdSeq (ν : Ordinal.{u}) : ZFSet.{u} :=
-  ⋃ ξ : Set.Iic ν, ({pair ξ.1.toZFSet (pair (sStage ξ.1) (sOrder ξ.1))} : ZFSet.{u})
+  ⋃ ξ : Set.Iic ν, ({pair ξ.val.toZFSet (pair (sStage ξ.val) (sOrder ξ.val))} : ZFSet.{u})
 
 /-- Definitional unfolding of `ZFSet.sOrdSeq`. -/
 theorem sOrdSeq_def (ν : Ordinal.{u}) :
     sOrdSeq ν =
-      ⋃ ξ : Set.Iic ν, ({pair ξ.1.toZFSet (pair (sStage ξ.1) (sOrder ξ.1))} : ZFSet.{u}) := rfl
+      ⋃ ξ : Set.Iic ν, ({pair ξ.val.toZFSet (pair (sStage ξ.val)
+          (sOrder ξ.val))} : ZFSet.{u}) := rfl
 
 @[simp, grind =] theorem mem_sOrdSeq_iff {ν : Ordinal.{u}} {p : ZFSet.{u}} :
     p ∈ sOrdSeq ν ↔ ∃ ξ ≤ ν, p = pair ξ.toZFSet (pair (sStage ξ) (sOrder ξ)) := by
   simp only [sOrdSeq_def, mem_iUnion, mem_singleton]
-  exact ⟨fun ⟨ξ, h⟩ ↦ ⟨ξ.1, ξ.2, h⟩, fun ⟨ξ, hξ, h⟩ ↦ ⟨⟨ξ, hξ⟩, h⟩⟩
+  exact ⟨fun ⟨ξ, h⟩ ↦ ⟨ξ.val, ξ.property, h⟩, fun ⟨ξ, hξ, h⟩ ↦ ⟨⟨ξ, hξ⟩, h⟩⟩
 
 theorem pair_mem_sOrdSeq_iff {ν ξ : Ordinal.{u}} {q : ZFSet.{u}} :
     pair ξ.toZFSet q ∈ sOrdSeq ν ↔ ξ ≤ ν ∧ q = pair (sStage ξ) (sOrder ξ) := by
@@ -1380,7 +1395,7 @@ theorem sOrdSeq_add_one (ν : Ordinal.{u}) :
 /-- Limit formula for `sOrdSeq`. -/
 theorem sOrdSeq_of_isSuccLimit {o : Ordinal.{u}} (ho : IsSuccLimit o) :
     sOrdSeq o = insert (pair o.toZFSet (pair (sStage o) (sOrder o)))
-      (⋃ ξ : Set.Iio o, sOrdSeq ξ.1) := by
+      (⋃ ξ : Set.Iio o, sOrdSeq ξ.val) := by
   ext p; simp only [mem_sOrdSeq_iff, mem_insert_iff, mem_iUnion]
   constructor
   · rintro ⟨ξ, hξ, rfl⟩

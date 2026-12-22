@@ -61,6 +61,11 @@ impartial games on directed graphs (`Digraph V`) under standard Lean axioms, bui
   `Digraph.finite_misereQuotient_of_isMisereTame`, `Digraph.card_misereQuotient_le_of_isMisereTame`,
   `Digraph.tameZeroOneDigraph`, `Digraph.fickleZeroTwoDigraph`,
   `Digraph.grundy_fickleZeroTwoDigraph`, `Digraph.fickleZeroTwoDigraph_refutes_tame_bouton`
+
+## References
+
+* Arnav Garg, *Impartial Combinatorial Games and the Nuclear Escalation Ladder*,
+  arXiv:2606.29015 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,9 +97,9 @@ theorem Induce.isOutLocallyFinite {G : Digraph V} (hfin : G.IsOutLocallyFinite) 
 is a sink in `G`. -/
 theorem Induce.isSink_iff {G : Digraph V} {S : Set V}
     (hS : ∀ ⦃s t : V⦄, s ∈ S → G.Adj s t → t ∈ S) (x : S) :
-    (G.induce S).IsSink x ↔ G.IsSink x.1 :=
-  ⟨fun hx t hxt ↦ hx ⟨t, hS x.2 hxt⟩ (induce_adj.mpr hxt),
-    fun hx y hxy ↦ hx y.1 (induce_adj.mp hxy)⟩
+    (G.induce S).IsSink x ↔ G.IsSink x.val :=
+  ⟨fun hx t hxt ↦ hx ⟨t, hS x.property hxt⟩ (induce_adj.mpr hxt),
+    fun hx y hxy ↦ hx y.val (induce_adj.mp hxy)⟩
 
 end InduceHelpers
 
@@ -720,8 +725,8 @@ theorem Induce.isMisereTame {G : Digraph V} {hwf : WellFounded (flip G.Adj)}
   rw [Induce.isSink_iff hS x] at hns
   rw [Induce.grundy_eq hwf hfin hS hwfS hfinS x] at hg0
   obtain ⟨t, hxt, hgt⟩ := htame hns hg0
-  exact ⟨⟨t, hS x.2 hxt⟩, induce_adj.mpr hxt,
-    (Induce.grundy_eq hwf hfin hS hwfS hfinS ⟨t, hS x.2 hxt⟩).trans hgt⟩
+  exact ⟨⟨t, hS x.property hxt⟩, induce_adj.mpr hxt,
+    (Induce.grundy_eq hwf hfin hS hwfS hfinS ⟨t, hS x.property hxt⟩).trans hgt⟩
 
 /-- The bitwise exclusive-or (Nim-sum) of the component Grundy values of `M : Multiset V`, defined
 via `Multiset.fold` on `M.map (G.grundy hwf hfin)`. -/

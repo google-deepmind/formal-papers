@@ -887,8 +887,8 @@ theorem exists_pos_mul_norm_sq_le_of_isCompact {X : Type*} [TopologicalSpace X]
   classical
   let : CompactSpace s := isCompact_iff_compactSpace.mp hs
   obtain ⟨a, b, ha, hb, hbound⟩ :=
-    TauCeti.exists_uniform_quadratic_bounds (fun x : s ↦ A x.1) hA.domRestrict
-      fun x ↦ hpos x.1 x.2
+    TauCeti.exists_uniform_quadratic_bounds (fun x : s ↦ A x.val) hA.domRestrict
+      fun x ↦ hpos x.val x.property
   refine ⟨a, b, ha, hb, fun x hx ξ ↦ ?_⟩
   simpa only [Matrix.toQuadraticForm'_apply] using hbound ⟨x, hx⟩ ξ
 

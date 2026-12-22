@@ -40,6 +40,11 @@ $\theta = 0$ (matching Lean's convention `0 ^ 2 * Real.log 0 = 0`).
   $H_{2n-1}$ inverse central binomial identity.
 - `Real.tsum_harmonic_two_mul_sub_pred_mul_pow_div_sq_mul_centralBinom_eq`: combined
   $H_{2n} - H_{n-1}$ harmonic inverse central binomial identity on $[0, \pi]$.
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *A Note on Sun's Conjectures on Ap\'ery-like Sums Involving Lucas
+  Sequences and Harmonic Numbers*, arXiv:2204.08277 (2022) (source licensed under CC BY 4.0).
 -/
 
 namespace Real

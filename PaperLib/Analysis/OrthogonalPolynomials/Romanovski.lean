@@ -38,6 +38,11 @@ Koekoek–Lesky–Swarttouw §9.9) and their skewed Cauchy–Pearson weight
   `Polynomial.not_integrable_romanovskiWeight_mul_romanovskiPoly_sq`,
   `Polynomial.integral_romanovskiWeight_zero_zero`,
   `Polynomial.integral_romanovskiWeight_zero_beta`.
+
+## References
+
+* C. Quesne, *Quasi-exactly solvable extensions of the Kepler-Coulomb potential on the sphere*,
+  arXiv:2206.01033 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

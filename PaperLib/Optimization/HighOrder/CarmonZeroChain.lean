@@ -45,6 +45,12 @@ on `EuclideanSpace ℝ (Fin T)`.
   `Optimization.carmonLipschitz_le_exp`: dimension-free Lipschitz smoothness of all orders and
   `exp ((5 / 2) * q * log q + c * q)` growth of `carmonLipschitz q`.
 - `Optimization.carmonZeroChain_witness`: nontrivial positive, negative, and sharpness witnesses.
+
+## References
+
+* Abdurakhmon Sadiev, Peter Richtárik, Ilyas Fatkhullin, *Second-order Optimization under
+  Heavy-Tailed Noise: Hessian Clipping and Sample Complexity Limits*, arXiv:2510.10690 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1178,13 +1184,13 @@ theorem carmonLipschitz_le_exp :
       calc (144 * 192 ^ 2 : ℝ) = 5308416 := by norm_num
         _ ≤ (2.71 : ℝ) ^ 16 := by norm_num
         _ ≤ Real.exp 1 ^ 16 := pow_le_pow_left₀ (by norm_num) he2 16
-        _ = Real.exp 16 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 16 := by rw [← Real.exp_natCast_mul]; norm_num
     calc (1 + 2 * ((r : ℝ) + 1)) * (24 * Real.exp 1 * Real.sqrt (Real.exp 1) * 12 ^ r) *
           (2 : ℝ) ^ K
         ≤ 144 * 192 ^ r := hprod_le
       _ ≤ (144 * 192 ^ 2 : ℝ) ^ q := h144
       _ ≤ (Real.exp 16) ^ q := pow_le_pow_left₀ (by norm_num) hbase q
-      _ = Real.exp (16 * (q : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (16 * (q : ℝ)) := by rw [← Real.exp_natCast_mul]; ring_nf
   have hr_pos : (0 : ℝ) < (r : ℝ) := by exact_mod_cast hr1
   have hr_pow :
       (r.factorial : ℝ) * (r : ℝ) ^ K ≤ Real.exp (((r : ℝ) + (K : ℝ)) * Real.log (r : ℝ)) := by
@@ -1263,7 +1269,7 @@ theorem carmonZeroChain_witness :
       have hsq1 : Real.sqrt (Real.exp 1) * Real.exp (-1 / 2) = 1 := by
         have hs : Real.sqrt (Real.exp 1) = Real.exp (1 / 2) := by
           rw [Real.sqrt_eq_iff_eq_sq (Real.exp_pos _).le (Real.exp_pos _).le,
-            ← Real.exp_nat_mul]
+            ← Real.exp_natCast_mul]
           norm_num
         rw [hs, ← Real.exp_add]; norm_num
       linarith

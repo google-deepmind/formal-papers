@@ -59,6 +59,12 @@ probability simplex `Optimization.simplexBudgetSet s P`, proved under standard L
 - `Optimization.existsUnique_rationalLogMultiplier`,
   `Optimization.isMaxOn_rationalLogSimplex_of_multiplier`,
   `Optimization.existsUnique_rationalLogSimplexMax`.
+
+## References
+
+* Mingyao Cui, Qunsong Zeng, Minze Chen, Zhanwei Wang, Tianqi Mao, et al., *Rydberg Atomic
+  Receivers for Multi-Band Communications and Sensing*, arXiv:2505.24168 (2025) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -398,8 +404,8 @@ theorem existsUnique_rationalLogMultiplier {s : Finset ι} {P : ℝ} {w β ε : 
     ∃! nu : ℝ, 0 < nu ∧ ∑ i ∈ s, rationalLogAlloc (w i) (β i) (ε i) nu = P := by
   let G : ℝ → ℝ := fun nu ↦ ∑ i ∈ s, rationalLogAlloc (w i) (β i) (ε i) nu
   have hG_cont : Continuous G := by
-    change Continuous fun nu ↦ (s.1.map fun i ↦ rationalLogAlloc (w i) (β i) (ε i) nu).sum
-    induction s.1 using Multiset.induction with
+    change Continuous fun nu ↦ (s.val.map fun i ↦ rationalLogAlloc (w i) (β i) (ε i) nu).sum
+    induction s.val using Multiset.induction with
     | empty => simp [continuous_const]
     | @cons i m ih =>
       simp_rw [Multiset.map_cons, Multiset.sum_cons]

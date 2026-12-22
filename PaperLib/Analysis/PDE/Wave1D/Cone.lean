@@ -47,6 +47,11 @@ characteristic cones, and full bounded or semi-infinite initial-boundary value r
   of Dirichlet and Neumann boundary conditions.
 * `Wave1D.isWave1DSolOn_cos_sin_witness`, `Wave1D.not_isWave1DSolOn_sq_time_witness`:
   sharpness and non-vacuity witnesses under standard Lean axioms.
+
+## References
+
+* Fei Wei, Anna Zhao, *A Non-iterative Overlapping Schwarz Waveform Relaxation Algorithm for
+  Wave Equation*, arXiv:2203.10477 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -4,6 +4,7 @@ public import PaperLib.FieldTheory.Minpoly.Charpoly
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.RingTheory.Polynomial.Tschirnhaus
 
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.NumberTheory.Multiquadratic.Prime.Radicands
 
@@ -29,10 +30,10 @@ a root-collapsing square `X ^ 2`.
 
 ## Main declarations
 
-* `Polynomial.aeval_tschirnhausPolynomial_eq_zero`, `minpoly.dvd_tschirnhausPolynomial`: universal
-  annihilation of `aeval x P` by `f.tschirnhausPolynomial P` for monic `f` over any commutative ring
-  and divisibility `minpoly K (aeval x P) ∣ (minpoly K x).tschirnhausPolynomial P` over commutative
-  `K`-algebras.
+* `Polynomial.Monic.aeval_tschirnhausPolynomial_eq_zero`, `minpoly.dvd_tschirnhausPolynomial`:
+  universal annihilation of `aeval x P` by `f.tschirnhausPolynomial P` for monic `f` over any
+  commutative ring and divisibility `minpoly K (aeval x P) ∣ (minpoly K x).tschirnhausPolynomial P`
+  over commutative `K`-algebras (generalizing the upstream domain-only versions).
 * `IntermediateField.charpoly_lmul_aeval_gen_eq_tschirnhausPolynomial`,
   `minpoly.tschirnhausPolynomial_eq_pow`, `minpoly.tschirnhausPolynomial_eq_pow_of_adjoin_eq_top`:
   identifies the characteristic polynomial of `P(α)` on `K⟮α⟯` with
@@ -42,7 +43,6 @@ a root-collapsing square `X ^ 2`.
   `(minpoly K α).tschirnhausPolynomial P` and (when `minpoly K α` splits) with
   `(fun r ↦ aeval r P) '' (minpoly K α).rootSet E`.
 * `minpoly.tschirnhausPolynomial_eq_minpoly_iff_adjoin_eq`,
-  `minpoly.tschirnhausPolynomial_eq_minpoly_iff_natDegree_eq`,
   `minpoly.irreducible_tschirnhausPolynomial_iff_adjoin_eq`,
   `minpoly.tschirnhausPolynomial_eq_minpoly_tfae`,
   `IsSeparable.tschirnhausPolynomial_eq_minpoly_tfae`,
@@ -66,8 +66,8 @@ section TschirnhausUniversal
 /-- Over any commutative ring `R` and commutative `R`-algebra `A`, if a monic polynomial `f : R[X]`
 vanishes at `x : A`, then the Tschirnhaus transform `f.tschirnhausPolynomial P` vanishes at
 `Polynomial.aeval x P` for every `P : R[X]`. -/
-theorem Polynomial.aeval_tschirnhausPolynomial_eq_zero {R A : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] {f : R[X]} (hf : f.Monic) (P : R[X]) {x : A}
+theorem Polynomial.Monic.aeval_tschirnhausPolynomial_eq_zero {R A : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] {f : R[X]} (hf : f.Monic) (P : R[X]) {x : A}
     (hx : Polynomial.aeval x f = 0) :
     Polynomial.aeval (Polynomial.aeval x P) (f.tschirnhausPolynomial P) = 0 := by
   by_cases hd : f.natDegree = 0
@@ -106,7 +106,7 @@ theorem minpoly.dvd_tschirnhausPolynomial {K A : Type*} [Field K] [CommRing A] [
     {x : A} (hx : IsIntegral K x) (P : K[X]) :
     minpoly K (Polynomial.aeval x P) ∣ (minpoly K x).tschirnhausPolynomial P :=
   minpoly.dvd K (Polynomial.aeval x P)
-    (Polynomial.aeval_tschirnhausPolynomial_eq_zero (minpoly.monic hx) P (minpoly.aeval K x))
+    ((minpoly.monic hx).aeval_tschirnhausPolynomial_eq_zero P (minpoly.aeval K x))
 
 end TschirnhausUniversal
 
@@ -216,7 +216,7 @@ theorem tschirnhausPolynomial_eq_minpoly_tfae {α : L} (hα : IsIntegral K α) (
       (minpoly.algebraMap_eq (algebraMap K⟮α⟯ L).injective γ).symm
   have hchar : (Algebra.lmul K K⟮α⟯ γ).charpoly = (minpoly K α).tschirnhausPolynomial P :=
     IntermediateField.charpoly_lmul_aeval_gen_eq_tschirnhausPolynomial α P
-  have hle : K⟮Polynomial.aeval α P⟯ ≤ K⟮α⟯ := adjoin_simple_le_iff.mpr (hγL ▸ γ.2)
+  have hle : K⟮Polynomial.aeval α P⟯ ≤ K⟮α⟯ := adjoin_simple_le_iff.mpr (hγL ▸ γ.property)
   have htop : K⟮γ⟯ = ⊤ ↔ K⟮Polynomial.aeval α P⟯ = K⟮α⟯ := by
     rw [← IntermediateField.finrank_eq_one_iff_eq_top,
       IntermediateField.finrank_adjoin_simple_coe K⟮α⟯ γ, hγL]
@@ -242,15 +242,6 @@ theorem tschirnhausPolynomial_eq_minpoly_iff_adjoin_eq {α : L} (hα : IsIntegra
     (minpoly K α).tschirnhausPolynomial P = minpoly K (Polynomial.aeval α P) ↔
       K⟮Polynomial.aeval α P⟯ = K⟮α⟯ :=
   (tschirnhausPolynomial_eq_minpoly_tfae hα P).out 1 4
-
-/-- For `α : L` integral over `K`, `(minpoly K α).tschirnhausPolynomial P` equals
-`minpoly K (Polynomial.aeval α P)` if and only if
-`(minpoly K (Polynomial.aeval α P)).natDegree = (minpoly K α).natDegree`. -/
-theorem tschirnhausPolynomial_eq_minpoly_iff_natDegree_eq {α : L} (hα : IsIntegral K α)
-    (P : K[X]) :
-    (minpoly K α).tschirnhausPolynomial P = minpoly K (Polynomial.aeval α P) ↔
-      (minpoly K (Polynomial.aeval α P)).natDegree = (minpoly K α).natDegree :=
-  (tschirnhausPolynomial_eq_minpoly_tfae hα P).out 1 3
 
 /-- For `α : L` integral over `K`, `(minpoly K α).tschirnhausPolynomial P` is irreducible in `K[X]`
 if and only if `K⟮Polynomial.aeval α P⟯ = K⟮α⟯`. -/
@@ -287,7 +278,7 @@ theorem IsSeparable.tschirnhausPolynomial_eq_minpoly_tfae {α : L} (hsep : IsSep
     have hγL : (γ : L) = Polynomial.aeval α P := by
       change K⟮α⟯.val (Polynomial.aeval (AdjoinSimple.gen K α) P) = Polynomial.aeval α P
       rw [← aeval_algHom_apply, coe_val, AdjoinSimple.coe_gen]
-    have hle : K⟮Polynomial.aeval α P⟯ ≤ K⟮α⟯ := adjoin_simple_le_iff.mpr (hγL ▸ γ.2)
+    have hle : K⟮Polynomial.aeval α P⟯ ≤ K⟮α⟯ := adjoin_simple_le_iff.mpr (hγL ▸ γ.property)
     have : Algebra.IsSeparable K K⟮α⟯ :=
       (isSeparable_adjoin_simple_iff_isSeparable K L).mpr hsep
     rw [← IntermediateField.charpoly_lmul_aeval_gen_eq_tschirnhausPolynomial α P,

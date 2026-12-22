@@ -68,6 +68,9 @@ uncertainty sets, proved under standard Lean axioms (`propext`, `Classical.choic
   doi:10.1017/cbo9780511804441, ISBN 978-0-521-83378-3.
 - R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series, no. 28, Princeton University
   Press, 1970, doi:10.1515/9781400873173, ISBN 0-691-08069-0.
+* Baichuan Mo, Haris N. Koutsopoulos, Max Zuo-Jun Shen, Jinhua Zhao, *Robust Path
+  Recommendations During Public Transit Disruptions Under Demand Uncertainty*, arXiv:2201.01437
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,19 +234,20 @@ theorem exists_dual_eq_supportFun_euclideanPolyhedron {l : Type*} [Fintype l]
 
 /-- **Dual infimum representation of the polyhedral support function.** Whenever
 `euclideanPolyhedron H c` is nonempty, its support function at every `y : EuclideanSpace ℝ ι`
-equals `⨅ u : {u : l → ℝ // 0 ≤ u ∧ Hᵀ *ᵥ u = WithLp.ofLp y}, ((c ⬝ᵥ u.1 : ℝ) : EReal)`. -/
+equals `⨅ u : {u : l → ℝ // 0 ≤ u ∧ Hᵀ *ᵥ u = WithLp.ofLp y}, ((c ⬝ᵥ u.val : ℝ) : EReal)`. -/
 theorem supportFun_euclideanPolyhedron_eq_iInf {l : Type*} [Fintype l]
     {H : Matrix l ι ℝ} {c : l → ℝ} (hne : (euclideanPolyhedron H c).Nonempty)
     (y : EuclideanSpace ℝ ι) :
     supportFun (innerₗ _) (euclideanPolyhedron H c) y =
-      ⨅ u : {u : l → ℝ // 0 ≤ u ∧ Hᵀ *ᵥ u = WithLp.ofLp y}, ((c ⬝ᵥ u.1 : ℝ) : EReal) := by
-  refine le_antisymm (le_iInf fun u ↦ supportFun_euclideanPolyhedron_le_of_dual u.2.1 u.2.2) ?_
+      ⨅ u : {u : l → ℝ // 0 ≤ u ∧ Hᵀ *ᵥ u = WithLp.ofLp y}, ((c ⬝ᵥ u.val : ℝ) : EReal) := by
+  refine le_antisymm
+    (le_iInf fun u ↦ supportFun_euclideanPolyhedron_le_of_dual u.property.1 u.property.2) ?_
   rcases eq_or_ne (supportFun (innerₗ _) (euclideanPolyhedron H c) y) ⊤ with htop | hfin
   · rw [htop]
     exact le_top
   · obtain ⟨u, hu, hy, heq⟩ := exists_dual_eq_supportFun_euclideanPolyhedron hne hfin
     exact heq ▸ iInf_le
-      (fun v : {u : l → ℝ // 0 ≤ u ∧ Hᵀ *ᵥ u = WithLp.ofLp y} ↦ ((c ⬝ᵥ v.1 : ℝ) : EReal))
+      (fun v : {u : l → ℝ // 0 ≤ u ∧ Hᵀ *ᵥ u = WithLp.ofLp y} ↦ ((c ⬝ᵥ v.val : ℝ) : EReal))
       ⟨u, hu, hy⟩
 
 /-- If `0 < ρ` and some point of `euclideanPolyhedron H c` has Euclidean norm strictly less than

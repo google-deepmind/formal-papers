@@ -87,6 +87,8 @@ This module builds on `PaperLib.Probability.ExtremeValue.Subexponential.Defs` (i
   Probab. Theory Related Fields 82 (1989), 259-269 (`doi:10.1007/bf00354763`).
 * M. Matsui, *Subexponentiality of densities of infinitely divisible distributions*,
   Electron. J. Probab. 28 (2023), 1-29.
+* Muneya Matsui, Toshiro Watanabe, *On convolution closure properties of subexponentiality
+  approaching from densities*, arXiv:2308.16727 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

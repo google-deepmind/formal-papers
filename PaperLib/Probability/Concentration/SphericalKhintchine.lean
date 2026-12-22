@@ -56,6 +56,8 @@ independent random vectors distributed uniformly on the Euclidean unit sphere:
 
 * H. König and S. Kwapień, *Best Khintchine type inequalities for sums of independent,
   rotationally invariant random vectors*, Positivity **5** (2001), 115–152.
+* Yihan Zhang, Shashank Vatedka, *Multiple Packing: Lower and Upper Bounds*, arXiv:2211.04406
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -981,7 +983,7 @@ theorem integral_rpow_norm_sum_smul_uniformSphere_le {Ω : Type*} [MeasurableSpa
   have hf_meas : Measurable (fun x : Fin k → sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       ‖∑ i : Fin k, α i • (x i : EuclideanSpace ℝ (Fin n))‖ ^ p) :=
     ((Finset.measurable_sum _ fun i _ ↦
-      (measurable_subtype_coe.comp (measurable_pi_apply i)).const_smul (α i)).norm).pow_const p
+      (measurable_subtypeVal.comp (measurable_pi_apply i)).const_smul (α i)).norm).pow_const p
   have hEq : ∫ ω, ‖∑ i : Fin k, α i • (X i ω : EuclideanSpace ℝ (Fin n))‖ ^ p ∂P =
       ∫ x : Fin k → sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
         ‖(0 : EuclideanSpace ℝ (Fin n)) +

@@ -35,6 +35,11 @@ generalized von Neumann inequality (`Finset.norm_avg_prod_le_boxNorm`):
   `Finset.norm_sum_prod_le_card_mul_boxNorm`
 * `Finset.boxNorm_fin_one_bool_witness`, `Finset.boxNorm_fin_two_bool_witness`,
   `Finset.boxNorm_fin_two_bool_complex_witness`, `Finset.norm_avg_prod_le_boxNorm_fin_two_witness`
+
+## References
+
+* Ben Green, *Waring's problem with restricted digits*, arXiv:2309.09383 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,10 +129,10 @@ private lemma card_filter_true_splitAt {ι : Type*} [Fintype ι] [DecidableEq ι
   simp only [Equiv.optionSubtypeNe_none, Equiv.optionSubtypeNe_some]
   congr 1
   · simp [Equiv.funSplitAt]
-  · exact Finset.sum_congr rfl fun j _ ↦ by simp [Equiv.funSplitAt, j.2]
+  · exact Finset.sum_congr rfl fun j _ ↦ by simp [Equiv.funSplitAt, j.property]
 
 private lemma piSplitAt_choose {ι : Type*} [DecidableEq ι] {X : ι → Type*} (α : ι)
-    (a₀ a₁ : X α) (y₀ y₁ : ∀ j : {j : ι // j ≠ α}, X j.1)
+    (a₀ a₁ : X α) (y₀ y₁ : ∀ j : {j : ι // j ≠ α}, X j.val)
     (b : Bool) (ω' : {j : ι // j ≠ α} → Bool) :
     (fun i ↦
       if (Equiv.funSplitAt α Bool).symm (b, ω') i
@@ -223,11 +228,11 @@ theorem boxNormAvg_splitAt {ι : Type*} [Fintype ι] [DecidableEq ι]
     boxNormAvg f =
       ((Fintype.card (X α) : ℂ) ^ 2)⁻¹ *
         ∑ a₀ : X α, ∑ a₁ : X α,
-          boxNormAvg (fun y : ∀ j : {j : ι // j ≠ α}, X j.1 ↦
+          boxNormAvg (fun y : ∀ j : {j : ι // j ≠ α}, X j.val ↦
             f ((Equiv.piSplitAt α X).symm (a₀, y)) *
               starRingEnd ℂ (f ((Equiv.piSplitAt α X).symm (a₁, y)))) := by
   let ι' := {j : ι // j ≠ α}
-  let X' : ι' → Type _ := fun j ↦ X j.1
+  let X' : ι' → Type _ := fun j ↦ X j.val
   let eX : (∀ i, X i) ≃ X α × (∀ j : ι', X' j) := Equiv.piSplitAt α X
   let eω : (ι → Bool) ≃ Bool × (ι' → Bool) := Equiv.funSplitAt α Bool
   have hcard : (Fintype.card (∀ i, X i) : ℂ) =
@@ -345,10 +350,10 @@ private theorem boxNormAvg_im_eq_zero_and_re_nonneg_aux :
         rw [Fintype.card_option, hcard] at hopt; omega
       rw [boxNormAvg_splitAt α]
       have hih : ∀ a₀ a₁ : X α,
-          (boxNormAvg (fun y : ∀ j : {j : ι // j ≠ α}, X j.1 ↦
+          (boxNormAvg (fun y : ∀ j : {j : ι // j ≠ α}, X j.val ↦
             f ((Equiv.piSplitAt α X).symm (a₀, y)) *
               starRingEnd ℂ (f ((Equiv.piSplitAt α X).symm (a₁, y))))).im = 0 ∧
-          0 ≤ (boxNormAvg (fun y : ∀ j : {j : ι // j ≠ α}, X j.1 ↦
+          0 ≤ (boxNormAvg (fun y : ∀ j : {j : ι // j ≠ α}, X j.val ↦
             f ((Equiv.piSplitAt α X).symm (a₀, y)) *
               starRingEnd ℂ (f ((Equiv.piSplitAt α X).symm (a₁, y))))).re :=
         fun a₀ a₁ ↦ ih (by omega) hcard' _
@@ -604,15 +609,15 @@ private lemma norm_avg_prod_sq_le_sum_norm {ι : Type*} [Fintype ι] [DecidableE
     (f : (∀ i, X i) → ℂ) :
     ‖(Fintype.card (∀ i, X i) : ℂ)⁻¹ * ∑ x : ∀ i, X i, (∏ i, Ψ i x) * f x‖ ^ 2 ≤
       ((Fintype.card (X α) : ℝ) ^ 2)⁻¹ * ∑ a₀ : X α, ∑ a₁ : X α,
-        ‖(Fintype.card (∀ j : {j : ι // j ≠ α}, X j.1) : ℂ)⁻¹ *
-          ∑ y : ∀ j : {j : ι // j ≠ α}, X j.1,
+        ‖(Fintype.card (∀ j : {j : ι // j ≠ α}, X j.val) : ℂ)⁻¹ *
+          ∑ y : ∀ j : {j : ι // j ≠ α}, X j.val,
             (∏ j : {j : ι // j ≠ α},
-              Ψ j.1 ((Equiv.piSplitAt α X).symm (a₀, y)) *
-                starRingEnd ℂ (Ψ j.1 ((Equiv.piSplitAt α X).symm (a₁, y)))) *
+              Ψ j.val ((Equiv.piSplitAt α X).symm (a₀, y)) *
+                starRingEnd ℂ (Ψ j.val ((Equiv.piSplitAt α X).symm (a₁, y)))) *
               (f ((Equiv.piSplitAt α X).symm (a₀, y)) *
                 starRingEnd ℂ (f ((Equiv.piSplitAt α X).symm (a₁, y))))‖ := by
   let ι' := {j : ι // j ≠ α}
-  let X' : ι' → Type _ := fun j ↦ X j.1
+  let X' : ι' → Type _ := fun j ↦ X j.val
   let eX : (∀ i, X i) ≃ X α × (∀ j : ι', X' j) := Equiv.piSplitAt α X
   obtain ⟨x₀⟩ := ‹Nonempty (∀ i, X i)›
   let a_ref : X α := x₀ α
@@ -626,10 +631,10 @@ private lemma norm_avg_prod_sq_le_sum_norm {ι : Type*} [Fintype ι] [DecidableE
       rw [Fintype.card_congr eX, Fintype.card_prod]
     dsimp only [Nα, N']; exact_mod_cast hc
   let G : (∀ j : ι', X' j) → ℂ := fun y ↦
-    (Nα : ℂ)⁻¹ * ∑ a : X α, (∏ j : ι', Ψ j.1 (eX.symm (a, y))) * f (eX.symm (a, y))
+    (Nα : ℂ)⁻¹ * ∑ a : X α, (∏ j : ι', Ψ j.val (eX.symm (a, y))) * f (eX.symm (a, y))
   have hprod_split : ∀ (a : X α) (y : ∀ j : ι', X' j),
       (∏ i : ι, Ψ i (eX.symm (a, y))) =
-        Ψ α (eX.symm (a_ref, y)) * ∏ j : ι', Ψ j.1 (eX.symm (a, y)) := fun a y ↦ by
+        Ψ α (eX.symm (a_ref, y)) * ∏ j : ι', Ψ j.val (eX.symm (a, y)) := fun a y ↦ by
     have he := Fintype.prod_equiv (Equiv.optionSubtypeNe α)
       (fun o : Option ι' ↦ Ψ (Equiv.optionSubtypeNe α o) (eX.symm (a, y)))
       (fun i : ι ↦ Ψ i (eX.symm (a, y))) (fun _ ↦ rfl)
@@ -669,11 +674,11 @@ private lemma norm_avg_prod_sq_le_sum_norm {ι : Type*} [Fintype ι] [DecidableE
       _ = N'⁻¹ * ∑ y : ∀ j : ι', X' j, ‖G y‖ ^ 2 := by field_simp
   let A : X α → X α → ℂ := fun a₀ a₁ ↦
     (N' : ℂ)⁻¹ * ∑ y : ∀ j : ι', X' j,
-      (∏ j : ι', (Ψ j.1 (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.1 (eX.symm (a₁, y))))) *
+      (∏ j : ι', (Ψ j.val (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.val (eX.symm (a₁, y))))) *
         (f (eX.symm (a₀, y)) * starRingEnd ℂ (f (eX.symm (a₁, y))))
   have hexpand : ∀ y : ∀ j : ι', X' j, ((‖G y‖ ^ 2 : ℝ) : ℂ) =
       ((Nα : ℂ) ^ 2)⁻¹ * ∑ a₀ : X α, ∑ a₁ : X α,
-        (∏ j : ι', (Ψ j.1 (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.1 (eX.symm (a₁, y))))) *
+        (∏ j : ι', (Ψ j.val (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.val (eX.symm (a₁, y))))) *
           (f (eX.symm (a₀, y)) * starRingEnd ℂ (f (eX.symm (a₁, y)))) := fun y ↦ by
     rw [← Complex.normSq_eq_norm_sq, ← Complex.mul_conj]; dsimp only [G]
     simp only [map_mul, map_inv₀, Complex.conj_ofReal, map_sum, map_prod]
@@ -685,10 +690,10 @@ private lemma norm_avg_prod_sq_le_sum_norm {ι : Type*} [Fintype ι] [DecidableE
         (N' : ℂ)⁻¹ * ∑ y : ∀ j : ι', X' j, ((‖G y‖ ^ 2 : ℝ) : ℂ) := by push_cast; rfl
     have hswap :
         (∑ y : ∀ j : ι', X' j, ∑ a₀ : X α, ∑ a₁ : X α,
-          (∏ j : ι', (Ψ j.1 (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.1 (eX.symm (a₁, y))))) *
+          (∏ j : ι', (Ψ j.val (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.val (eX.symm (a₁, y))))) *
             (f (eX.symm (a₀, y)) * starRingEnd ℂ (f (eX.symm (a₁, y))))) =
           ∑ a₀ : X α, ∑ a₁ : X α, ∑ y : ∀ j : ι', X' j,
-            (∏ j : ι', (Ψ j.1 (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.1 (eX.symm (a₁, y))))) *
+            (∏ j : ι', (Ψ j.val (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.val (eX.symm (a₁, y))))) *
               (f (eX.symm (a₀, y)) * starRingEnd ℂ (f (eX.symm (a₁, y)))) := by
       rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
     rw [hcast]; simp_rw [hexpand, ← Finset.mul_sum]; rw [hswap]
@@ -744,7 +749,7 @@ private lemma norm_avg_prod_pow_le_boxNormAvg_re_aux :
       exact pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) (norm_nonneg _)) hbd 2
     | succ m =>
       obtain ⟨α⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card ι)
-      let ι' := {j : ι // j ≠ α}; let X' : ι' → Type _ := fun j ↦ X j.1
+      let ι' := {j : ι // j ≠ α}; let X' : ι' → Type _ := fun j ↦ X j.val
       let eX : (∀ i, X i) ≃ X α × (∀ j : ι', X' j) := Equiv.piSplitAt α X
       have hcard' : Fintype.card ι' = m + 1 := by
         have hopt := Fintype.card_congr (Equiv.optionSubtypeNe α)
@@ -752,7 +757,7 @@ private lemma norm_avg_prod_pow_le_boxNormAvg_re_aux :
       let Nα : ℝ := Fintype.card (X α)
       let A : X α → X α → ℂ := fun a₀ a₁ ↦
         (Fintype.card (∀ j : ι', X' j) : ℂ)⁻¹ * ∑ y : ∀ j : ι', X' j,
-          (∏ j : ι', Ψ j.1 (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.1 (eX.symm (a₁, y)))) *
+          (∏ j : ι', Ψ j.val (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.val (eX.symm (a₁, y)))) *
             (f (eX.symm (a₀, y)) * starRingEnd ℂ (f (eX.symm (a₁, y))))
       have hstep := norm_avg_prod_sq_le_sum_norm α hΨ_norm hΨ_indep f
       have hjensen :
@@ -765,17 +770,18 @@ private lemma norm_avg_prod_pow_le_boxNormAvg_re_aux :
           (boxNormAvg (fun y : ∀ j : ι', X' j ↦
             f (eX.symm (a₀, y)) * starRingEnd ℂ (f (eX.symm (a₁, y))))).re := fun a₀ a₁ ↦ by
         refine ih (by omega) hcard'
-          (Ψ := fun j y ↦ Ψ j.1 (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.1 (eX.symm (a₁, y))))
+          (Ψ := fun j y ↦ Ψ j.val (eX.symm (a₀, y)) * starRingEnd ℂ (Ψ j.val (eX.symm (a₁, y))))
           (fun j y ↦ ?_) (fun j y y' hy ↦ ?_) _
         · rw [norm_mul, Complex.norm_conj]
           exact (mul_le_mul (hΨ_norm _ _) (hΨ_norm _ _) (norm_nonneg _) zero_le_one).trans_eq
             (one_mul 1)
-        · have hind : ∀ a : X α, ∀ i ≠ j.1, eX.symm (a, y) i = eX.symm (a, y') i := fun a i hi ↦ by
+        · have hind : ∀ a : X α, ∀ i ≠ j.val, eX.symm (a, y) i = eX.symm (a, y') i :=
+          fun a i hi ↦ by
             by_cases hiα : i = α
             · subst hiα; simp [eX, Equiv.piSplitAt]
             · have hne : (⟨i, hiα⟩ : ι') ≠ j := fun h ↦ hi (congrArg Subtype.val h)
               simpa [eX, Equiv.piSplitAt, hiα] using hy ⟨i, hiα⟩ hne
-          rw [hΨ_indep j.1 _ _ (hind a₀), hΨ_indep j.1 _ _ (hind a₁)]
+          rw [hΨ_indep j.val _ _ (hind a₀), hΨ_indep j.val _ _ (hind a₁)]
       have hbox_split : (boxNormAvg f).re = (Nα ^ 2)⁻¹ * ∑ a₀ : X α, ∑ a₁ : X α,
           (boxNormAvg (fun y : ∀ j : ι', X' j ↦
             f (eX.symm (a₀, y)) * starRingEnd ℂ (f (eX.symm (a₁, y))))).re := by

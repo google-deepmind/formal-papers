@@ -561,11 +561,11 @@ theorem exists_monotone_rangeProj_factor (u : ℕ → FactorCompress A z hz)
       have hadd := isPos_add ih (hmono k)
       have heq : u k - u m + (u (k + 1) - u k) = u (k + 1) - u m := by abel
       rwa [heq] at hadd
-  let S : Set (Bidual A) := Set.range fun k : ℕ ↦ (u k).1
-  have hne : S.Nonempty := ⟨(u 0).1, 0, rfl⟩
+  let S : Set (Bidual A) := Set.range fun k : ℕ ↦ (u k).val
+  have hne : S.Nonempty := ⟨(u 0).val, 0, rfl⟩
   have hdir : DirectedOn (fun x y : Bidual A ↦ IsPos (y - x)) S := by
     rintro _ ⟨m, rfl⟩ _ ⟨n, rfl⟩
-    refine ⟨(u (max m n)).1, ⟨max m n, rfl⟩,
+    refine ⟨(u (max m n)).val, ⟨max m n, rfl⟩,
       (FactorCompress.isPos_iff _).mp (hle m (max m n) (le_max_left m n)),
       (FactorCompress.isPos_iff _).mp (hle n (max m n) (le_max_right m n))⟩
   have hbdd : ∀ x ∈ S, ‖x‖ ≤ 1 := by
@@ -577,7 +577,7 @@ theorem exists_monotone_rangeProj_factor (u : ℕ → FactorCompress A z hz)
         have h1mz : IsPos (1 - z) := ⟨1 - z, by
           rw [sub_mul, mul_sub, mul_sub, one_mul, one_mul, mul_one, hz.1]; abel⟩
         have hsum := isPos_add hpos_z h1mz
-        have heq : (1 - u k).1 + (1 - z) = (1 : ℝ) • (1 : Bidual A) - (u k).1 := by
+        have heq : (1 - u k).val + (1 - z) = (1 : ℝ) • (1 : Bidual A) - (u k).val := by
           rw [FactorCompress.val_sub, FactorCompress.val_one, one_smul]; abel
         rwa [heq] at hsum)
   obtain ⟨r₀, hub, hlub, hr_norm, hr_sup, hstr⟩ := exists_monotone_sup hne hdir hbdd
@@ -585,7 +585,7 @@ theorem exists_monotone_rangeProj_factor (u : ℕ → FactorCompress A z hz)
     have h0' : r₀ * (z - 1) = 0 := by
       refine mul_eq_zero_of_strong_approx hstr ?_
       rintro _ ⟨k, rfl⟩
-      rw [mul_sub, mul_one, mul_comm (u k).1 z, (u k).2, sub_self]
+      rw [mul_sub, mul_one, mul_comm (u k).val z, (u k).mul_val, sub_self]
     rw [mul_sub, mul_one, mul_comm r₀ z, sub_eq_zero] at h0'
     exact h0'
   have hr1 : IsPos (1 - r₀) := by
@@ -595,7 +595,7 @@ theorem exists_monotone_rangeProj_factor (u : ℕ → FactorCompress A z hz)
     have h1mz : IsPos (1 - z) := ⟨1 - z, by
       rw [sub_mul, mul_sub, mul_sub, one_mul, one_mul, mul_one, hz.1]; abel⟩
     have hsum := isPos_add hpos_z h1mz
-    have heq : (1 - u k).1 + (1 - z) = 1 - (u k).1 := by
+    have heq : (1 - u k).val + (1 - z) = 1 - (u k).val := by
       rw [FactorCompress.val_sub, FactorCompress.val_one]; abel
     rwa [heq] at hsum
   have hr_idem : r₀ * r₀ = r₀ := by
@@ -609,17 +609,17 @@ theorem exists_monotone_rangeProj_factor (u : ℕ → FactorCompress A z hz)
       rw [← hr_sup ρ hρ]; linarith
     obtain ⟨_, ⟨_, ⟨k, rfl⟩, rfl⟩, hk_gt⟩ := exists_lt_of_lt_csSup (hne.image _) hlt
     dsimp only at hk_gt
-    have hk_le : r₀.toDual ρ - (u k).1.toDual ρ ≤ η := by linarith
-    have hk_nonneg : 0 ≤ r₀.toDual ρ - (u k).1.toDual ρ := by
+    have hk_le : r₀.toDual ρ - (u k).val.toDual ρ ≤ η := by linarith
+    have hk_nonneg : 0 ≤ r₀.toDual ρ - (u k).val.toDual ρ := by
       have := (isPos_bidual_iff _).mp (hub _ ⟨k, rfl⟩) ρ hρ
       rw [Bidual.toDual_sub, sub_apply] at this; linarith
-    have hk1_le : (r₀ - (u (k + 1)).1).toDual ρ ≤ η := by
+    have hk1_le : (r₀ - (u (k + 1)).val).toDual ρ ≤ η := by
       have hstep_pos := (isPos_bidual_iff _).mp ((FactorCompress.isPos_iff _).mp (hmono k)) ρ hρ
       rw [FactorCompress.val_sub, Bidual.toDual_sub, sub_apply] at hstep_pos
       rw [Bidual.toDual_sub, sub_apply]; linarith
-    have hnorm_diff : ‖bidualEta hρ (r₀ - (u (k + 1)).1)‖ ≤ Real.sqrt (2 * η) := by
-      have hpos_d : IsPos (r₀ - (u (k + 1)).1) := hub _ ⟨k + 1, rfl⟩
-      have hle2 : IsPos ((2 : ℝ) • (1 : Bidual A) - (r₀ - (u (k + 1)).1)) := by
+    have hnorm_diff : ‖bidualEta hρ (r₀ - (u (k + 1)).val)‖ ≤ Real.sqrt (2 * η) := by
+      have hpos_d : IsPos (r₀ - (u (k + 1)).val) := hub _ ⟨k + 1, rfl⟩
+      have hle2 : IsPos ((2 : ℝ) • (1 : Bidual A) - (r₀ - (u (k + 1)).val)) := by
         rw [isPos_bidual_iff]
         intro σ hσ
         rw [Bidual.toDual_sub, Bidual.toDual_smul, Bidual.toDual_sub, sub_apply, smul_apply,
@@ -627,7 +627,7 @@ theorem exists_monotone_rangeProj_factor (u : ℕ → FactorCompress A z hz)
         have hr_le : r₀.toDual σ ≤ 1 := by
           have := (isPos_bidual_iff (1 - r₀)).mp hr1 σ hσ
           rw [Bidual.toDual_sub, sub_apply, bidual_one_apply_state hσ] at this; linarith
-        have hu_nn : 0 ≤ (u (k + 1)).1.toDual σ :=
+        have hu_nn : 0 ≤ (u (k + 1)).val.toDual σ :=
           (isPos_bidual_iff _).mp ((FactorCompress.isPos_iff _).mp (h0 (k + 1))) σ hσ
         linarith
       have hq := isPos_smul_sub_mul_self_of_le (by norm_num : (0 : ℝ) < 2) hpos_d hle2
@@ -642,38 +642,40 @@ theorem exists_monotone_rangeProj_factor (u : ℕ → FactorCompress A z hz)
       calc
         Real.sqrt (2 * η) ≤ Real.sqrt ((ε / (2 * (‖r₀‖ + 2))) ^ 2) := Real.sqrt_le_sqrt h2η
         _ = ε / (2 * (‖r₀‖ + 2)) := Real.sqrt_sq (by positivity)
-    have hsq_k : (u k).1.toDual ρ = ‖bidualEta hρ (u (k + 1)).1‖ ^ 2 := by
-      have hsq' : (u (k + 1)).1 * (u (k + 1)).1 = (u k).1 := congrArg FactorCompress.val (hsq k)
+    have hsq_k : (u k).val.toDual ρ = ‖bidualEta hρ (u (k + 1)).val‖ ^ 2 := by
+      have hsq' : (u (k + 1)).val * (u (k + 1)).val = (u k).val :=
+          congrArg FactorCompress.val (hsq k)
       rw [← hsq', bidual_mul_self_eq_sq, bidualSq_apply_state _ hρ]
-    have hpart1 : |(r₀ * r₀).toDual ρ - (u k).1.toDual ρ| ≤ ε / 2 := by
+    have hpart1 : |(r₀ * r₀).toDual ρ - (u k).val.toDual ρ| ≤ ε / 2 := by
       rw [bidual_mul_self_eq_sq, bidualSq_apply_state r₀ hρ, hsq_k]
-      have hfac : ‖bidualEta hρ r₀‖ ^ 2 - ‖bidualEta hρ (u (k + 1)).1‖ ^ 2 =
-          (‖bidualEta hρ r₀‖ - ‖bidualEta hρ (u (k + 1)).1‖) *
-            (‖bidualEta hρ r₀‖ + ‖bidualEta hρ (u (k + 1)).1‖) := by ring
+      have hfac : ‖bidualEta hρ r₀‖ ^ 2 - ‖bidualEta hρ (u (k + 1)).val‖ ^ 2 =
+          (‖bidualEta hρ r₀‖ - ‖bidualEta hρ (u (k + 1)).val‖) *
+            (‖bidualEta hρ r₀‖ + ‖bidualEta hρ (u (k + 1)).val‖) := by ring
       rw [hfac, abs_mul, abs_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _)), mul_comm]
-      have hdiff_abs : |‖bidualEta hρ r₀‖ - ‖bidualEta hρ (u (k + 1)).1‖| ≤
-          ‖bidualEta hρ (r₀ - (u (k + 1)).1)‖ := by
+      have hdiff_abs : |‖bidualEta hρ r₀‖ - ‖bidualEta hρ (u (k + 1)).val‖| ≤
+          ‖bidualEta hρ (r₀ - (u (k + 1)).val)‖ := by
         rw [map_sub]; exact abs_norm_sub_norm_le _ _
-      have hsum_le : ‖bidualEta hρ r₀‖ + ‖bidualEta hρ (u (k + 1)).1‖ ≤ ‖r₀‖ + 2 := by
+      have hsum_le : ‖bidualEta hρ r₀‖ + ‖bidualEta hρ (u (k + 1)).val‖ ≤ ‖r₀‖ + 2 := by
         have h1' : ‖bidualEta hρ r₀‖ ≤ ‖r₀‖ := norm_bidualEta_le hρ r₀
-        have h2' : ‖bidualEta hρ (u (k + 1)).1‖ ≤ ‖(u (k + 1)).1‖ := norm_bidualEta_le hρ _
-        have h3' : ‖(u (k + 1)).1‖ ≤ 1 := hbdd _ ⟨k + 1, rfl⟩
+        have h2' : ‖bidualEta hρ (u (k + 1)).val‖ ≤ ‖(u (k + 1)).val‖ := norm_bidualEta_le hρ _
+        have h3' : ‖(u (k + 1)).val‖ ≤ 1 := hbdd _ ⟨k + 1, rfl⟩
         linarith
       calc
-        (‖bidualEta hρ r₀‖ + ‖bidualEta hρ (u (k + 1)).1‖) *
-            |‖bidualEta hρ r₀‖ - ‖bidualEta hρ (u (k + 1)).1‖|
+        (‖bidualEta hρ r₀‖ + ‖bidualEta hρ (u (k + 1)).val‖) *
+            |‖bidualEta hρ r₀‖ - ‖bidualEta hρ (u (k + 1)).val‖|
           ≤ (‖r₀‖ + 2) * Real.sqrt (2 * η) :=
               mul_le_mul hsum_le (hdiff_abs.trans hnorm_diff) (abs_nonneg _) (by positivity)
         _ ≤ (‖r₀‖ + 2) * (ε / (2 * (‖r₀‖ + 2))) :=
               mul_le_mul_of_nonneg_left hsqrt_le (by positivity)
         _ = ε / 2 := by field_simp [show (‖r₀‖ + 2 : ℝ) ≠ 0 by positivity]
-    have hpart2 : |r₀.toDual ρ - (u k).1.toDual ρ| ≤ ε / 2 := by
+    have hpart2 : |r₀.toDual ρ - (u k).val.toDual ρ| ≤ ε / 2 := by
       rw [abs_of_nonneg hk_nonneg]
       exact hk_le.trans (min_le_left _ _)
     have htri : |(r₀ * r₀).toDual ρ - r₀.toDual ρ| ≤
-        |(r₀ * r₀).toDual ρ - (u k).1.toDual ρ| + |r₀.toDual ρ - (u k).1.toDual ρ| := by
+        |(r₀ * r₀).toDual ρ - (u k).val.toDual ρ| + |r₀.toDual ρ - (u k).val.toDual ρ| := by
       have heq : (r₀ * r₀).toDual ρ - r₀.toDual ρ =
-          ((r₀ * r₀).toDual ρ - (u k).1.toDual ρ) + (-(r₀.toDual ρ - (u k).1.toDual ρ)) := by ring
+          ((r₀ * r₀).toDual ρ - (u k).val.toDual ρ) + (-(r₀.toDual ρ - (u k).val.toDual ρ)) := by
+              ring
       rw [heq]; exact (abs_add_le _ _).trans_eq (by rw [abs_neg])
     linarith
   let r : FactorCompress A z hz := ⟨r₀, hzr⟩
@@ -859,7 +861,7 @@ theorem exists_spectral_decomp_rank_three {e₀ e₁ e₂ : FactorCompress A z h
       simpa using hm
     have hu0_ne : ∀ k : Fin 4, u k 0 ≠ 0 := fun k h0 ↦ by
       let fc : C(CommJordan.jbSpectrum x, ℝ) :=
-        ⟨fun s ↦ g k s.1, (hg_cont k).comp continuous_subtype_val⟩
+        ⟨fun s ↦ g k s.val, (hg_cont k).comp continuous_subtypeVal⟩
       have hnorm : ‖fc‖ = ‖u k 0‖ := by
         calc
           ‖fc‖ = ‖CommJordan.jbCfcHom x fc‖ := (LinearIsometry.norm_map _ fc).symm
@@ -1017,14 +1019,14 @@ theorem exists_spectral_decomp_rank_three {e₀ e₁ e₂ : FactorCompress A z h
   have hex_L : ∀ lam : S, ∃ L : List (FactorCompress A z hz),
       (∀ f ∈ L, IsMinimalProj f) ∧
       L.Pairwise (fun f₁ f₂ ↦ f₁ * f₂ = 0) ∧
-      L.sum = q lam.1 ∧
-      (∀ f ∈ L, q lam.1 * f = f) :=
-    fun lam ↦ exists_minimal_proj_decomp_of_proj he₀ he₁ he₂ h01 h02 h12 hsum 3 (q lam.1)
-      (hq_idem lam.1 lam.2) (htr_le3 lam.1 lam.2)
+      L.sum = q lam.val ∧
+      (∀ f ∈ L, q lam.val * f = f) :=
+    fun lam ↦ exists_minimal_proj_decomp_of_proj he₀ he₁ he₂ h01 h02 h12 hsum 3 (q lam.val)
+      (hq_idem lam.val lam.property) (htr_le3 lam.val lam.property)
   choose Lf hLf_min hLf_pw hLf_sum hLf_le using hex_L
   -- Flatten all pairs `(lam, f)` across `S.attach.toList` into one list `P : List (ℝ × M)`.
   let P : List (ℝ × FactorCompress A z hz) :=
-    S.attach.toList.flatMap fun lam ↦ (Lf lam).map fun f ↦ (lam.1, f)
+    S.attach.toList.flatMap fun lam ↦ (Lf lam).map fun f ↦ (lam.val, f)
   have hP_min : ∀ p ∈ P, IsMinimalProj p.2 := by
     intro p hp
     simp only [P, List.mem_flatMap, List.mem_map] at hp
@@ -1041,13 +1043,15 @@ theorem exists_spectral_decomp_rank_three {e₀ e₁ e₂ : FactorCompress A z h
       simp only [List.mem_map] at hp₁ hp₂
       obtain ⟨f₁, hf₁, rfl⟩ := hp₁
       obtain ⟨f₂, hf₂, rfl⟩ := hp₂
-      have hne_val : lam₁.1 ≠ lam₂.1 := fun h ↦ hne (Subtype.ext h)
-      have hq12 : q lam₁.1 * q lam₂.1 = 0 := hq_orth lam₁.1 lam₁.2 lam₂.1 lam₂.2 hne_val
-      have hq1f2 : q lam₁.1 * f₂ = 0 :=
-        mul_eq_zero_of_orthog_proj_mem (hq_idem lam₂.1 lam₂.2) hq12 (hLf_le lam₂ f₂ hf₂)
+      have hne_val : lam₁.val ≠ lam₂.val := fun h ↦ hne (Subtype.ext h)
+      have hq12 : q lam₁.val * q lam₂.val = 0 :=
+          hq_orth lam₁.val lam₁.property lam₂.val lam₂.property hne_val
+      have hq1f2 : q lam₁.val * f₂ = 0 :=
+        mul_eq_zero_of_orthog_proj_mem (hq_idem lam₂.val lam₂.property) hq12 (hLf_le lam₂ f₂ hf₂)
       change f₁ * f₂ = 0
       rw [mul_comm f₁ f₂]
-      exact mul_eq_zero_of_orthog_proj_mem (hq_idem lam₁.1 lam₁.2) (by rw [mul_comm, hq1f2])
+      exact mul_eq_zero_of_orthog_proj_mem (hq_idem lam₁.val lam₁.property)
+          (by rw [mul_comm, hq1f2])
         (hLf_le lam₁ f₁ hf₁)
   have hsum_flatMap : ∀ (L : List ↥S) (F : ↥S → List (FactorCompress A z hz)),
       (L.flatMap F).sum = (L.map fun a ↦ (F a).sum).sum := by
@@ -1068,7 +1072,7 @@ theorem exists_spectral_decomp_rank_three {e₀ e₁ e₂ : FactorCompress A z h
       exact Finset.sum_attach S q
     rw [h2, hq_sum_one]
   have hP_sum_x : (P.map fun p ↦ p.1 • p.2).sum = x := by
-    have h1 : (P.map fun p ↦ p.1 • p.2).sum = ∑ lam ∈ S.attach, lam.1 • (Lf lam).sum := by
+    have h1 : (P.map fun p ↦ p.1 • p.2).sum = ∑ lam ∈ S.attach, lam.val • (Lf lam).sum := by
       dsimp only [P]
       rw [List.map_flatMap, hsum_flatMap, ← Multiset.sum_coe, ← Multiset.map_coe,
         Finset.coe_toList]
@@ -1080,7 +1084,7 @@ theorem exists_spectral_decomp_rank_three {e₀ e₁ e₂ : FactorCompress A z h
       | nil => simp
       | cons a l ih => simp [smul_add, ih]
     rw [h1]
-    have h2 : ∑ lam ∈ S.attach, lam.1 • (Lf lam).sum = ∑ lam ∈ S, lam • q lam := by
+    have h2 : ∑ lam ∈ S.attach, lam.val • (Lf lam).sum = ∑ lam ∈ S, lam • q lam := by
       conv_lhs => arg 2; ext lam; rw [hLf_sum lam]
       exact Finset.sum_attach S (fun lam ↦ lam • q lam)
     rw [h2, hq_sum_x]

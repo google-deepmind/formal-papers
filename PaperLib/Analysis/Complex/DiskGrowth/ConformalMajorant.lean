@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Convex.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
@@ -38,6 +39,11 @@ integral bounds (`Complex.tent_poisson_lower_bound`).
   `Complex.norm_slitHalfDiskMap_le_of_near_neg_one`, `Complex.exists_slitHalfDiskMap_eq_sqrt`
 * `Complex.exists_zero_free_radius`, `Complex.poisson_jensen_le_planarPoissonIntegral`,
   `Complex.exists_shifted_disk_poisson_majorant`, `Complex.tent_poisson_lower_bound`
+
+## References
+
+* Tamás Erdélyi, *The number of real zeros of polynomials with constrained coefficients*,
+  arXiv:2409.09553 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

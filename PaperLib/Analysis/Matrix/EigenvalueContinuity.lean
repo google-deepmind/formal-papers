@@ -48,6 +48,11 @@ with simple complex spectrum, and stability balls in the `ℓ²` operator norm `
 - `Matrix.exists_simple_spectrum_persistence_witness_fin_two`,
   `Matrix.exists_root_collision_witness_fin_two`:
   `2 × 2` witnesses for simple-spectrum persistence and eigenvalue-collision discontinuity.
+
+## References
+
+* Fernando De Terán, Froilán M. Dopico, *Generic real Jordan canonical forms*, arXiv:2601.15033
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -13,7 +13,13 @@ import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.W1p.Zero
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -708,7 +714,7 @@ private lemma dirichlet_chart_f_integral
       W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := 2) (φ a)] with z h1 h2
     rw [← h1, ← pullVecShearW1p_apply, hcomp]
     exact h2
-  filter_upwards [ae_all_iff.mpr fun a ↦ Wkp.value_compL_ae hcov_f (by simp) (f_mid_wkp a),
+  filter_upwards [ae_all_iff.mpr fun a ↦ Wkp.value_compL_ae hcov_f (f_mid_wkp a),
     ae_all_iff.mpr fun a ↦ hmp_s.quasiMeasurePreserving.ae (hf_mid_ae a),
     ae_all_iff.mpr hv_flat_ae] with z h1 h2 h3
   refine Finset.sum_congr rfl fun a _ ↦ ?_

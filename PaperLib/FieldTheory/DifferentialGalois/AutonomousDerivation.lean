@@ -7,6 +7,7 @@ public import Mathlib.FieldTheory.RatFunc.IntermediateField
 
 import PaperLib.FieldTheory.FunctionField.GenusZeroDescent
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.FieldTheory.RatFunc.NumDenom
@@ -66,6 +67,11 @@ constant-subfield rationality:
 * `Derivation.constantSubfieldRingHom`, `Derivation.constantSubfieldAlgebra`,
   `Derivation.isDifferentialIntermediateField_adjoin`,
   `Derivation.constantSubfield_algEquiv_ratFunc_of_adjoin_eq_top`
+
+## References
+
+* Partha Kumbhakar, Varadharaj Ravi Srinivasan, *A note on internality of certain differential
+  systems*, arXiv:2509.02439 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -497,8 +503,8 @@ def constantSubfieldRingHom {C M F : Type*} [CommSemiring C] [Field M] [Field F]
     [Algebra C M] [Algebra C F] [Algebra M F] {D_M : Derivation C M M} {D_F : Derivation C F F}
     (hMF : ∀ a : M, D_F (algebraMap M F a) = algebraMap M F (D_M a)) :
     D_M.constantSubfield →+* D_F.constantSubfield where
-  toFun c := ⟨algebraMap M F c.1, mem_constantSubfield_iff.mpr <| by
-    rw [hMF, mem_constantSubfield_iff.mp c.2, map_zero]⟩
+  toFun c := ⟨algebraMap M F c.val, mem_constantSubfield_iff.mpr <| by
+    rw [hMF, mem_constantSubfield_iff.mp c.property, map_zero]⟩
   map_one' := Subtype.ext (map_one _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
   map_zero' := Subtype.ext (map_zero _)
@@ -550,15 +556,15 @@ theorem constantSubfield_algEquiv_ratFunc_of_adjoin_eq_top
   let KF := D_F.constantSubfield
   let _ : Algebra CM KF := constantSubfieldAlgebra hMF
   have _ : IsScalarTower CM KF F := ⟨fun c k x ↦ by
-    change (constantSubfieldRingHom hMF c * k).1 * x = c.1 • (k.1 * x)
+    change (constantSubfieldRingHom hMF c * k).val * x = c.val • (k.val * x)
     rw [Subfield.coe_mul, Algebra.smul_def, ← mul_assoc]; rfl⟩
   have _ : CharZero F := charZero_of_injective_algebraMap (algebraMap M F).injective
   have _ : IsAlgClosed CM := isAlgClosed_constantSubfield D_M
   let bKF := Module.Basis.ofVectorSpace CM KF
   have hli_KF : LinearIndependent M (algebraMap KF F ∘ bKF) := by
     refine linearIndependent_constants_of_extends hMF
-      (c := fun i ↦ ⟨(bKF i).1,
-        mem_constantSubring_iff.mpr (mem_constantSubfield_iff.mp (bKF i).2)⟩) ?_
+      (c := fun i ↦ ⟨(bKF i).val,
+        mem_constantSubring_iff.mpr (mem_constantSubfield_iff.mp (bKF i).property)⟩) ?_
     let _ : Algebra CM D_F.constantSubring := constantAlgebra hMF
     refine linearIndependent_iff'.mpr fun s g hg i hi ↦
       linearIndependent_iff'.mp bKF.linearIndependent s g (Subtype.ext ?_) i hi
@@ -606,7 +612,7 @@ theorem constantSubfield_algEquiv_ratFunc_of_adjoin_eq_top
       exact (Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom CM KF F) w₀ p).trans
         (by rw [hp, map_zero])⟩
   have hF_ff : IsFunctionField M F :=
-    one_le_gonality_iff.mp (by rw [gonality_eq_of_algEquiv eF.symm, gonality_ratFunc])
+    gonality_pos_iff.mp (by rw [eF.gonality_eq, gonality_ratFunc]; exact Nat.one_pos)
   have _ : FiniteDimensional M⟮algebraMap KF F w₀⟯ F := hF_ff.finiteDimensional_adjoin hw₀_tr_M
   have _ : FiniteDimensional CM⟮w₀⟯ KF := by
     let b := Module.Basis.ofVectorSpace CM⟮w₀⟯ KF
@@ -619,20 +625,19 @@ theorem constantSubfield_algEquiv_ratFunc_of_adjoin_eq_top
     exact Module.Finite.of_basis b
   have hKF_ff : IsFunctionField CM KF := .of_finiteDimensional_adjoin hw₀_tr
   have hcomp_top : constantCompositum KF M F = ⊤ :=
-    constantCompositum_eq_top_of_adjoin_eq_top KF M F <| by
+    (constantCompositum_eq_top_iff_adjoin_range_eq_top KF M F).mpr <| by
       rwa [show Set.range (algebraMap KF F) = (KF : Set F) from
-        Set.ext fun z ↦ ⟨fun ⟨c, hc⟩ ↦ hc ▸ c.2, fun hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩]
+        Set.ext fun z ↦ ⟨fun ⟨c, hc⟩ ↦ hc ▸ c.property, fun hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩]
   let _ : Algebra M (constantCompositum KF M F) := constantCompositumAlgebra KF M F
   let e_comp_F : constantCompositum KF M F ≃ₐ[M] F :=
-    AlgEquiv.ofRingEquiv
-      (f := ((IntermediateField.equivOfEq hcomp_top).trans IntermediateField.topEquiv).toRingEquiv)
+    AlgEquiv.ofCommutes
+      ((IntermediateField.equivOfEq hcomp_top).trans IntermediateField.topEquiv).toRingEquiv
       (fun _ ↦ rfl)
   obtain ⟨P₀⟩ := Place.nonempty hKF_ff
-  exact (gonality_eq_one_iff_nonempty_algEquiv_ratFunc hKF_ff).mp
-    ((gonality_eq_one_iff_genus_eq_zero_and_exists_divisor_degree_eq_one hKF_ff).mpr
-      ⟨hKF_ff.genus_eq_zero_of_constantCompositum_algEquiv_ratFunc hdisj (e_comp_F.trans eF),
-        AlgebraicGeometry.WeilDivisor.ofPoint P₀, by
-        simp [Divisor.degree_ofPoint, P₀.degree_eq_one_of_isAlgClosed_of_isFunctionField hKF_ff]⟩)
+  exact nonempty_algEquiv_ratFunc_of_genus_eq_zero_of_divisor_degree_eq_one hKF_ff
+    (hKF_ff.genus_eq_zero_of_constantCompositum_algEquiv_ratFunc hdisj (e_comp_F.trans eF))
+    ⟨AlgebraicGeometry.WeilDivisor.ofPoint P₀, by
+      simp [Divisor.degree_ofPoint, P₀.degree_eq_one_of_isAlgClosed_of_isFunctionField hKF_ff]⟩
 
 end GenusZeroConstantSubfield
 

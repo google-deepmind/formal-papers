@@ -11,9 +11,6 @@ public import PaperLib.Computability.Complexity.IntPolyIrreducibility.Soundness
 public import PaperLib.Computability.Complexity.IntPolyIrreducibility.HenselRabin
 public import Mathlib.Algebra.Polynomial.CoeffList
 
-import CslibFrontier.Algorithms.LatticeReduction.LLL
-import CslibFrontier.Algorithms.LatticeReduction.Reduced
-import CslibFrontier.Foundations.Analysis.InnerProductSpace.GramSchmidtOrtho
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Block
@@ -21,6 +18,8 @@ import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.RingTheory.Polynomial.Resultant.Basic
+import PaperLib.NumberTheory.GeometryOfNumbers.LLLApprox
+import PaperLib.NumberTheory.GeometryOfNumbers.LLLReduction
 
 /-!
 # Completeness and Polynomial Size Bounds for Integer Polynomial Irreducibility Certificates
@@ -31,7 +30,7 @@ Completes the NP witness construction for `PaperLib.Computability.cantor_irreduc
    `k = 6 * B^3 + 2 * B^2 + 2` forces `2^d * Msq < ‖G‖_2^2` for every nonzero vector in the
    Hensel lattice `L(h_k, p^k)`.
 2. **LLL Gram–Schmidt lattice witness `(B, V, Q)`**: Applying
-   `Cslib.Algorithms.LatticeReduction.lll` to the lower-triangular Hensel lattice basis `B_0`
+   `Matrix.exists_gl_isLovaszReduced` to the lower-triangular Hensel lattice basis `B_0`
    yields a `3/4`-reduced basis `B` whose Gram–Schmidt norms all exceed `Msq`, integer
    change-of-basis matrix `V` with `V * B = B_0`, and exact integer multiples `Q_i = Δ_i · b_i*`
    of the Gram–Schmidt vectors with polynomially bounded bit-lengths.
@@ -52,11 +51,9 @@ public section
 
 namespace PaperLib.Computability.IntPolyIrred
 
-open Polynomial
-open Cslib.Algorithms.LatticeReduction
+open Polynomial PaperLib.Computability
 open InnerProductSpace
-open Turing.MultiTapeTM
-open scoped Matrix
+open scoped Matrix RealInnerProductSpace
 
 /-! ### Helper Bounds on Matrix Determinants and Bit-Sizes -/
 
@@ -178,7 +175,7 @@ private lemma resultant_lower_bound {cs hk : List ℤ} {p l k : ℕ}
       2 * (_root_.Computability.encodeBinaryIntList cs).length ^ 2 + 2 ≤ k)
     {v : Fin (cs.length - 1) → ℤ} (hv_ne : ∃ j, v j ≠ 0)
     (hv_span : ∃ c : Fin (cs.length - 1) → ℤ, ∀ j,
-      v j = ∑ i : Fin (cs.length - 1), c i * b0Entry l ((p : ℤ) ^ k) hk i.1 j.1) :
+      v j = ∑ i : Fin (cs.length - 1), c i * b0Entry l ((p : ℤ) ^ k) hk i.val j.val) :
     (2 : ℤ) ^ (cs.length - 1) * (heightBound cs + 1) ^ (2 * (cs.length - 1)) <
       ∑ j : Fin (cs.length - 1), (v j) ^ 2 := by
   set B := (_root_.Computability.encodeBinaryIntList cs).length
@@ -202,7 +199,7 @@ private lemma resultant_lower_bound {cs hk : List ℤ} {p l k : ℕ}
         rw [hQ]; exact Polynomial.natDegree_mul_le
       rw [Polynomial.natDegree_C, hq0, hP_deg] at hle
       omega
-  set G : ℤ[X] := ∑ j : Fin d, monomial j.1 (v j)
+  set G : ℤ[X] := ∑ j : Fin d, monomial j.val (v j)
   have hG_coeff : ∀ j : ℕ, G.coeff j = if h : j < d then v ⟨j, h⟩ else 0 := fun j ↦ by
     rw [show G.coeff j = (lcoeff ℤ j) G from rfl, map_sum]
     simp only [lcoeff_apply, coeff_monomial, Finsupp.single_apply]
@@ -210,19 +207,19 @@ private lemma resultant_lower_bound {cs hk : List ℤ} {p l k : ℕ}
     · rw [Finset.sum_eq_single ⟨j, hj⟩]
       · simp [hj]
       · intro b _ hb
-        have hne : b.1 ≠ j := fun h ↦ hb (Fin.ext h)
-        simp [hne]
+        have hne : b.val ≠ j := fun h ↦ hb (Fin.ext h)
+        simp [hne.symm]
       · intro h; exact absurd (Finset.mem_univ _) h
     · rw [Finset.sum_eq_zero]
       · simp [hj]
       · intro b _
-        have hne : b.1 ≠ j := by omega
-        simp [hne]
+        have hne : b.val ≠ j := by omega
+        simp [hne.symm]
   have hG_ne : G ≠ 0 := by
     rcases hv_ne with ⟨j, hj⟩
     intro h0
-    have := congrArg (fun F : ℤ[X] ↦ F.coeff j.1) h0
-    have hj2 : j.1 < d := j.2
+    have := congrArg (fun F : ℤ[X] ↦ F.coeff j.val) h0
+    have hj2 : j.val < d := j.isLt
     rw [hG_coeff, coeff_zero] at this
     simp only [hj2, ↓reduceDIte] at this
     exact hj this
@@ -265,12 +262,12 @@ private lemma resultant_lower_bound {cs hk : List ℤ} {p l k : ℕ}
   have hdvdG : h.map φ ∣ G.map φ := by
     rcases hv_span with ⟨c, hc⟩
     have hG_eq : G = ∑ i : Fin d, C (c i) *
-        (if i.1 < l then C ((p : ℤ) ^ k) * X ^ i.1 else X ^ (i.1 - l) * h) := by
+        (if i.val < l then C ((p : ℤ) ^ k) * X ^ i.val else X ^ (i.val - l) * h) := by
       ext j
       rw [hG_coeff, show (∑ i : Fin d, C (c i) *
-          (if i.1 < l then C ((p : ℤ) ^ k) * X ^ i.1 else X ^ (i.1 - l) * h)).coeff j =
+          (if i.val < l then C ((p : ℤ) ^ k) * X ^ i.val else X ^ (i.val - l) * h)).coeff j =
           ∑ i : Fin d, (C (c i) *
-            (if i.1 < l then C ((p : ℤ) ^ k) * X ^ i.1 else X ^ (i.1 - l) * h)).coeff j from
+            (if i.val < l then C ((p : ℤ) ^ k) * X ^ i.val else X ^ (i.val - l) * h)).coeff j from
         map_sum (Polynomial.lcoeff ℤ j) _ _]
       by_cases hj : j < d
       · simp only [hj, ↓reduceDIte]
@@ -278,25 +275,27 @@ private lemma resultant_lower_bound {cs hk : List ℤ} {p l k : ℕ}
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [coeff_C_mul]
         congr 1
-        by_cases hil : i.1 < l
+        by_cases hil : i.val < l
         · simp only [hil, ↓reduceIte, b0Entry_of_lt hil, coeff_C_mul, coeff_X_pow]
-          by_cases hij : i.1 = j
+          by_cases hij : i.val = j
           · subst hij; simp
-          · have hji : j ≠ i.1 := fun h ↦ hij h.symm
+          · have hji : j ≠ i.val := fun h ↦ hij h.symm
             simp [hij, hji]
         · simp only [hil, ↓reduceIte, b0Entry_of_ge (Nat.le_of_not_lt hil), coeff_X_pow_mul']
-          by_cases hle : i.1 - l ≤ j
+          by_cases hle : i.val - l ≤ j
           · simp only [hle, ↓reduceIte, h, coeff_ofCoeffList]
           · simp only [hle, ↓reduceIte]
       · simp only [hj, ↓reduceDIte]
         symm
         refine Finset.sum_eq_zero fun i _ ↦ ?_
         rw [coeff_C_mul]
-        suffices (if i.1 < l then C ((p : ℤ) ^ k) * X ^ i.1 else X ^ (i.1 - l) * h).coeff j = 0 by
+        suffices
+            (if i.val < l then C ((p : ℤ) ^ k) * X ^ i.val else X ^ (i.val - l) * h).coeff j =
+              0 by
           rw [this, mul_zero]
-        by_cases hil : i.1 < l
+        by_cases hil : i.val < l
         · simp only [hil, ↓reduceIte, coeff_C_mul, coeff_X_pow]
-          have hne : j ≠ i.1 := by omega
+          have hne : j ≠ i.val := by omega
           simp [hne]
         · simp only [hil, ↓reduceIte, coeff_X_pow_mul']
           split_ifs with hle
@@ -306,7 +305,7 @@ private lemma resultant_lower_bound {cs hk : List ℤ} {p l k : ℕ}
     refine Finset.dvd_sum fun i _ ↦ ?_
     rw [Polynomial.map_mul]
     refine dvd_mul_of_dvd_right ?_ _
-    by_cases hil : i.1 < l
+    by_cases hil : i.val < l
     · simp only [hil, ↓reduceIte, Polynomial.map_mul, Polynomial.map_C]
       have h0 : φ ((p : ℤ) ^ k) = 0 := by
         rw [show ((p : ℤ) ^ k) = ((p ^ k : ℕ) : ℤ) by push_cast; rfl, map_natCast,
@@ -440,7 +439,7 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
     (hhkLen : hk.length = l + 1) (hmon : hk.getD l 0 = 1)
     (hhkB : ∀ i < l, 0 ≤ hk.getD i 0 ∧ hk.getD i 0 < pk)
     (hshort : ∀ v : Fin d → ℤ, (∃ j, v j ≠ 0) →
-      (∃ c : Fin d → ℤ, ∀ j, v j = ∑ i : Fin d, c i * b0Entry l pk hk i.1 j.1) →
+      (∃ c : Fin d → ℤ, ∀ j, v j = ∑ i : Fin d, c i * b0Entry l pk hk i.val j.val) →
       (2 : ℤ) ^ d * Msq < ∑ j : Fin d, (v j) ^ 2) :
     let PK := pk.natAbs
     ∃ lat : LatticePart,
@@ -456,11 +455,11 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
   have hPK_eq : (PK : ℤ) = pk := Int.natAbs_of_nonneg (by omega)
   have hPK_ge2 : 2 ≤ PK := by omega
   have hd_pos : 1 ≤ d := by omega
-  set B0mat : Matrix (Fin d) (Fin d) ℤ := Matrix.of fun i j ↦ b0Entry l pk hk i.1 j.1
+  set B0mat : Matrix (Fin d) (Fin d) ℤ := Matrix.of fun i j ↦ b0Entry l pk hk i.val j.val
   have hB0_lower : B0mat.IsLowerTriangular := fun i j (hij : i < j) ↦ by
     simp only [B0mat, Matrix.of_apply, b0Entry_def]
-    by_cases hil : i.1 < l
-    · have hne : i.1 ≠ j.1 := ne_of_lt hij
+    by_cases hil : i.val < l
+    · have hne : i.val ≠ j.val := ne_of_lt hij
       simp [hil, hne]
     · simp only [hil, ↓reduceIte]
       split_ifs with hle
@@ -468,25 +467,25 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
       · rfl
   have hB0_det : B0mat.det = pk ^ l := by
     rw [Matrix.det_of_isLowerTriangular _ hB0_lower]
-    have hdiag : ∀ i : Fin d, B0mat i i = if i.1 < l then pk else 1 := fun i ↦ by
+    have hdiag : ∀ i : Fin d, B0mat i i = if i.val < l then pk else 1 := fun i ↦ by
       simp only [B0mat, Matrix.of_apply, b0Entry_def]
-      by_cases hil : i.1 < l
+      by_cases hil : i.val < l
       · simp [hil]
-      · have hle : i.1 - l ≤ i.1 := by omega
-        have hsub : i.1 - (i.1 - l) = l := by omega
+      · have hle : i.val - l ≤ i.val := by omega
+        have hsub : i.val - (i.val - l) = l := by omega
         simp only [hil, ↓reduceIte, hle, hsub]
         exact hmon
     simp_rw [hdiag]
     rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]
     congr 1
-    have hcard : (Finset.univ.filter fun x : Fin d ↦ x.1 < l).card = l := by
-      have heq : (Finset.univ.filter fun x : Fin d ↦ x.1 < l) =
+    have hcard : (Finset.univ.filter fun x : Fin d ↦ x.val < l).card = l := by
+      have heq : (Finset.univ.filter fun x : Fin d ↦ x.val < l) =
           (Finset.range l).attach.image fun x ↦
-            ⟨x.1, by have := Finset.mem_range.mp x.2; omega⟩ := by
+            ⟨x.val, by have := Finset.mem_range.mp x.property; omega⟩ := by
         ext x
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, Subtype.exists, Finset.mem_range]
-        exact ⟨fun h ↦ ⟨x.1, h, Fin.ext rfl⟩,
+        exact ⟨fun h ↦ ⟨x.val, h, Fin.ext rfl⟩,
           fun ⟨a, ha, hax⟩ ↦ by cases hax; exact ha⟩
       rw [heq, Finset.card_image_of_injective]
       · simp
@@ -495,147 +494,108 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
     exact hcard
   have hB0_det_ne : B0mat.det ≠ 0 := by
     rw [hB0_det]; exact pow_ne_zero l (by omega)
-  let B0vec : Vector (Vector ℤ d) d :=
-    Vector.ofFn fun i ↦ Vector.ofFn fun j ↦ B0mat i j
-  have hrows_B0 : rows B0vec = fun i j ↦ B0mat i j := by
-    funext i j; simp [rows_apply, B0vec]
-  have hB0_LI : LinearIndependent ℝ (realRows B0vec) := by
-    rw [linearIndependent_realRows_iff]
-    have hgram : (Matrix.of fun i j ↦ dotProduct (rows B0vec i) (rows B0vec j)) =
-        B0mat * B0matᵀ := by
-      ext i j
-      simp only [Matrix.of_apply, Matrix.mul_apply, Matrix.transpose_apply, dotProduct]
-      rw [hrows_B0]
-    rw [hgram, Matrix.det_mul, Matrix.det_transpose]
-    exact mul_ne_zero hB0_det_ne hB0_det_ne
-  set Bvec := lll B0vec
-  obtain ⟨hred, hLI⟩ := isReduced_lll B0vec hB0_LI
-  have hspan : Submodule.span ℤ (Set.range (rows Bvec)) =
-      Submodule.span ℤ (Set.range (rows B0vec)) := span_lll B0vec
-  set Bmat : Matrix (Fin d) (Fin d) ℤ := Matrix.of fun i j ↦ rows Bvec i j
-  have hex_comb : ∀ (f : Fin d → ℤ), f ∈ Submodule.span ℤ (Set.range (rows Bvec)) →
-      ∃ c : Fin d → ℤ, ∀ j, f j = ∑ i : Fin d, c i * rows Bvec i j := fun f hf ↦ by
-    rw [Submodule.mem_span_range_iff_exists_fun] at hf
-    rcases hf with ⟨c, hc⟩
-    refine ⟨c, fun j ↦ ?_⟩
-    have := congrFun hc.symm j
-    simpa [Finset.sum_apply, smul_eq_mul] using this
-  have hex_comb0 : ∀ (f : Fin d → ℤ), f ∈ Submodule.span ℤ (Set.range (rows B0vec)) →
-      ∃ c : Fin d → ℤ,
-        ∀ j, f j = ∑ i : Fin d, c i * b0Entry l pk hk i.1 j.1 := fun f hf ↦ by
-    rw [Submodule.mem_span_range_iff_exists_fun] at hf
-    rcases hf with ⟨c, hc⟩
-    refine ⟨c, fun j ↦ ?_⟩
-    have := congrFun hc.symm j
-    simpa [hrows_B0, B0mat, Finset.sum_apply, smul_eq_mul] using this
-  have hV_ex : ∀ i : Fin d, ∃ c : Fin d → ℤ, ∀ j : Fin d,
-      B0mat i j = ∑ r : Fin d, c r * Bmat r j := fun i ↦ by
-    have hmem : rows B0vec i ∈ Submodule.span ℤ (Set.range (rows Bvec)) := by
-      rw [hspan]; exact Submodule.subset_span ⟨i, rfl⟩
-    obtain ⟨c, hc⟩ := hex_comb (rows B0vec i) hmem
-    refine ⟨c, fun j ↦ ?_⟩
-    have h := hc j
-    rw [hrows_B0] at h
-    simpa [Bmat] using h
-  choose Vfun hVfun using hV_ex
-  set Vmat : Matrix (Fin d) (Fin d) ℤ := Matrix.of Vfun
+  set B0col : Matrix (Fin d) (Fin d) ℤ := B0matᵀ
+  have hB0_LI : LinearIndependent ℝ B0col.colVec := by
+    rw [Fintype.linearIndependent_iff]
+    intro c hc
+    have hmul : ((Int.castRingHom ℝ).mapMatrix B0col) *ᵥ c = 0 := by
+      ext i
+      have hi := congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v.ofLp i) hc
+      simpa [Matrix.mulVec, dotProduct, Matrix.colVec, mul_comm] using hi
+    have hdet_ne : ((Int.castRingHom ℝ).mapMatrix B0col).det ≠ 0 := by
+      rw [← RingHom.map_det, Matrix.det_transpose, eq_intCast]
+      exact_mod_cast hB0_det_ne
+    have hzero := congrArg (((Int.castRingHom ℝ).mapMatrix B0col).adjugate *ᵥ ·) hmul
+    rw [Matrix.mulVec_mulVec, Matrix.adjugate_mul, Matrix.smul_mulVec, Matrix.one_mulVec,
+      Matrix.mulVec_zero] at hzero
+    intro j
+    have hj := congrFun hzero j
+    simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hj
+    exact (mul_eq_zero.mp hj).resolve_left hdet_ne
+  obtain ⟨U, hred⟩ := Matrix.exists_gl_isLovaszReduced B0col hB0_LI (by norm_num : (3 / 4 : ℝ) < 1)
+  set Bcol : Matrix (Fin d) (Fin d) ℤ := B0col * (U : Matrix (Fin d) (Fin d) ℤ)
+  have hLI : LinearIndependent ℝ Bcol.colVec := Matrix.linearIndependent_colVec_mul_gl hB0_LI U
+  set Bmat : Matrix (Fin d) (Fin d) ℤ := Bcolᵀ
+  set Vmat : Matrix (Fin d) (Fin d) ℤ := ((U⁻¹ : GL (Fin d) ℤ) : Matrix (Fin d) (Fin d) ℤ)ᵀ
   have hVB : Vmat * Bmat = B0mat := by
-    ext i j; simp [Vmat, Matrix.mul_apply, hVfun i j]
-  have hU_ex : ∀ i : Fin d, ∃ c : Fin d → ℤ, ∀ j : Fin d,
-      Bmat i j = ∑ r : Fin d, c r * B0mat r j := fun i ↦ by
-    have hmem : rows Bvec i ∈ Submodule.span ℤ (Set.range (rows B0vec)) := by
-      rw [← hspan]; exact Submodule.subset_span ⟨i, rfl⟩
-    obtain ⟨c, hc⟩ := hex_comb0 (rows Bvec i) hmem
-    exact ⟨c, fun j ↦ by simpa [Bmat, B0mat] using hc j⟩
-  choose Ufun hUfun using hU_ex
-  set Umat : Matrix (Fin d) (Fin d) ℤ := Matrix.of Ufun
-  have hUB0 : Umat * B0mat = Bmat := by
-    ext i j; simp [Umat, Matrix.mul_apply, hUfun i j]
+    simp only [Vmat, Bmat, Bcol, B0col, ← Matrix.transpose_mul, Matrix.mul_assoc,
+      ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.mul_one, Matrix.transpose_transpose]
+  have hU_det_sq : (U : Matrix (Fin d) (Fin d) ℤ).det ^ 2 = 1 := by
+    have h1 : (U : Matrix (Fin d) (Fin d) ℤ).det *
+        ((U⁻¹ : GL (Fin d) ℤ) : Matrix (Fin d) (Fin d) ℤ).det = 1 := by
+      rw [← Matrix.det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.det_one]
+    rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp h1 with ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h]
   have hBdet_sq : Bmat.det ^ 2 = pk ^ (2 * l) := by
-    have h1 : Vmat.det * Bmat.det = pk ^ l := by
-      rw [← Matrix.det_mul, hVB, hB0_det]
-    have h2 : Umat.det * pk ^ l = Bmat.det := by
-      rw [← hB0_det, ← Matrix.det_mul, hUB0]
-    have h3 : (Vmat.det * Umat.det) * pk ^ l = 1 * pk ^ l := by
-      calc (Vmat.det * Umat.det) * pk ^ l = Vmat.det * (Umat.det * pk ^ l) := by ring
-        _ = Vmat.det * Bmat.det := by rw [h2]
-        _ = 1 * pk ^ l := by rw [one_mul, h1]
-    have hvu : Vmat.det * Umat.det = 1 := mul_right_cancel₀ (pow_ne_zero l (by omega)) h3
-    have hu_sq : Umat.det ^ 2 = 1 := by
-      rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp hvu with ⟨_, h⟩ | ⟨_, h⟩ <;> simp [h]
-    calc Bmat.det ^ 2 = (Umat.det * pk ^ l) ^ 2 := by rw [h2]
-      _ = Umat.det ^ 2 * (pk ^ l) ^ 2 := by ring
-      _ = pk ^ (2 * l) := by rw [hu_sq, one_mul, ← pow_mul, mul_comm l 2]
+    rw [show Bmat.det = B0mat.det * (U : Matrix (Fin d) (Fin d) ℤ).det by
+      simp [Bmat, Bcol, B0col, Matrix.det_transpose, Matrix.det_mul, mul_comm],
+      mul_pow, hU_det_sq, mul_one, hB0_det, ← pow_mul, mul_comm l 2]
   have hBdet_ne : Bmat.det ≠ 0 := fun h0 ↦ by
     rw [h0, zero_pow (by decide)] at hBdet_sq
     exact pow_ne_zero (2 * l) (by omega) hBdet_sq.symm
-  -- First vector `rows Bvec 0` is nonzero and in `span B0vec`, hence `2^d * Msq < ‖b_0‖^2`
+  let toEuc (v : Fin d → ℤ) : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 fun j ↦ (v j : ℝ)
+  have htoEuc_row (i : Fin d) : toEuc (Bmat i) = Bcol.colVec i := rfl
+  have hinner_toEuc (u v : Fin d → ℤ) :
+      ⟪toEuc u, toEuc v⟫_ℝ = ((dotProduct u v : ℤ) : ℝ) := by
+    simp [toEuc, EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm]
+  have hnorm_sq_toEuc (u : Fin d → ℤ) :
+      ‖toEuc u‖ ^ 2 = ((dotProduct u u : ℤ) : ℝ) := by
+    rw [← real_inner_self_eq_norm_sq, hinner_toEuc]
+  -- First vector `Bmat 0` is nonzero and in the Hensel lattice, hence `2^d * Msq < ‖b_0‖^2`
   let i0 : Fin d := ⟨0, hd_pos⟩
-  have hb0_ne : ∃ j : Fin d, rows Bvec i0 j ≠ 0 := by
+  have hb0_ne : ∃ j : Fin d, Bmat i0 j ≠ 0 := by
     by_contra h0
     push Not at h0
-    have hreal0 : realRows Bvec i0 = 0 := by
-      have hdot0 : dotProduct (rows Bvec i0) (rows Bvec i0) = 0 :=
-        Finset.sum_eq_zero fun j _ ↦ by rw [h0 j, mul_zero]
-      have hsq : ‖realRows Bvec i0‖ ^ 2 = 0 := by
-        rw [norm_sq_realRows, hdot0, Int.cast_zero]
-      exact norm_eq_zero.mp (sq_eq_zero_iff.mp hsq)
+    have hreal0 : Bcol.colVec i0 = 0 := by
+      ext j; simp [show Bcol j i0 = Bmat i0 j from rfl, h0 j]
     exact hLI.ne_zero i0 hreal0
   have hb0_span : ∃ c : Fin d → ℤ, ∀ j,
-      rows Bvec i0 j = ∑ i : Fin d, c i * b0Entry l pk hk i.1 j.1 :=
-    hex_comb0 (rows Bvec i0) (by rw [← hspan]; exact Submodule.subset_span ⟨i0, rfl⟩)
-  have hb0_norm : (2 : ℤ) ^ d * Msq < ∑ j : Fin d, (rows Bvec i0 j) ^ 2 :=
-    hshort (rows Bvec i0) hb0_ne hb0_span
+      Bmat i0 j = ∑ r : Fin d, c r * b0Entry l pk hk r.val j.val := by
+    refine ⟨fun r ↦ (U : Matrix (Fin d) (Fin d) ℤ) r i0, fun j ↦ ?_⟩
+    simp only [Bmat, Bcol, B0col, Matrix.transpose_apply, Matrix.mul_apply, B0mat, Matrix.of_apply]
+    exact Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
+  have hb0_norm : (2 : ℤ) ^ d * Msq < ∑ j : Fin d, (Bmat i0 j) ^ 2 :=
+    hshort (Bmat i0) hb0_ne hb0_span
   have hgs_gt_Msq :
-      ∀ i : Fin d, (Msq : ℝ) < ‖gramSchmidt ℝ (realRows Bvec) i‖ ^ 2 := fun i ↦ by
-    have hchain := hred.norm_sq_gramSchmidt_chain (by norm_num : (1 : ℝ) / 4 < 3 / 4) i0 i.1
-      (by simp [i0])
-    have hidx : (⟨(i0 : ℕ) + (i : ℕ), by simp [i0]⟩ : Fin d) = i := by ext; simp [i0]
-    have hgs_i0 : gramSchmidt ℝ (realRows Bvec) i0 = realRows Bvec i0 := by
-      rw [gramSchmidt_def]
-      have hIio : Finset.Iio i0 = ∅ := by ext x; simp [Finset.mem_Iio, Fin.lt_def, i0]
-      simp [hIio]
-    change ‖gramSchmidt ℝ (realRows Bvec) i0‖ ^ 2 ≤
-        (4 / (4 * (3 / 4) - 1)) ^ (i : ℕ) *
-          ‖gramSchmidt ℝ (realRows Bvec) ⟨(i0 : ℕ) + (i : ℕ), _⟩‖ ^ 2 at hchain
-    rw [hidx, hgs_i0, show (4 : ℝ) / (4 * (3 / 4) - 1) = 2 by norm_num] at hchain
+      ∀ i : Fin d, (Msq : ℝ) < ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 := fun i ↦ by
+    have hchain := hred.gsoVec_norm_sq_le_pow (by norm_num : (1 : ℝ) / 4 < 3 / 4)
+      (show i0 ≤ i from Nat.zero_le i.val)
+    rw [ZLattice.lovaszApproxBase_three_fourths,
+      show i.val - i0.val = i.val by simp [i0],
+      show ZLattice.gsoVec Bcol.colVec i0 = Bcol.colVec i0 from
+        ZLattice.gsoVec_zero hd_pos] at hchain
     have hb0_eq :
-        ‖realRows Bvec i0‖ ^ 2 = ((∑ j : Fin d, (rows Bvec i0 j) ^ 2 : ℤ) : ℝ) := by
-      rw [norm_sq_realRows]
-      simp [dotProduct, sq]
+        ‖Bcol.colVec i0‖ ^ 2 = ((∑ j : Fin d, (Bmat i0 j) ^ 2 : ℤ) : ℝ) := by
+      rw [← htoEuc_row i0, hnorm_sq_toEuc]; simp [dotProduct, sq]
     rw [hb0_eq] at hchain
     have hb0_real :
-        (2 : ℝ) ^ d * (Msq : ℝ) < ((∑ j : Fin d, (rows Bvec i0 j) ^ 2 : ℤ) : ℝ) := by
+        (2 : ℝ) ^ d * (Msq : ℝ) < ((∑ j : Fin d, (Bmat i0 j) ^ 2 : ℤ) : ℝ) := by
       exact_mod_cast hb0_norm
-    have h2i_le : (2 : ℝ) ^ (i : ℕ) ≤ (2 : ℝ) ^ d :=
-      pow_le_pow_right₀ (by norm_num) (le_of_lt i.2)
-    have hgs_nn : 0 ≤ ‖gramSchmidt ℝ (realRows Bvec) i‖ ^ 2 := sq_nonneg _
+    have h2i_le : (2 : ℝ) ^ i.val ≤ (2 : ℝ) ^ d :=
+      pow_le_pow_right₀ (by norm_num) (le_of_lt i.isLt)
+    have hgs_nn : 0 ≤ ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 := sq_nonneg _
     have hmul :
-        (2 : ℝ) ^ d * (Msq : ℝ) < (2 : ℝ) ^ d * ‖gramSchmidt ℝ (realRows Bvec) i‖ ^ 2 :=
+        (2 : ℝ) ^ d * (Msq : ℝ) < (2 : ℝ) ^ d * ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 :=
       hb0_real.trans_le (hchain.trans (mul_le_mul_of_nonneg_right h2i_le hgs_nn))
     exact lt_of_mul_lt_mul_left hmul (by positivity)
   have hgs_ge1 :
-      ∀ i : Fin d, (1 : ℝ) ≤ ‖gramSchmidt ℝ (realRows Bvec) i‖ ^ 2 := fun i ↦ by
+      ∀ i : Fin d, (1 : ℝ) ≤ ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 := fun i ↦ by
     have : (1 : ℝ) ≤ (Msq : ℝ) := by exact_mod_cast hMsq1
     exact this.trans (hgs_gt_Msq i).le
   have hprod_gs :
-      ∏ i : Fin d, ‖gramSchmidt ℝ (realRows Bvec) i‖ ^ 2 = (pk : ℝ) ^ (2 * l) := by
-    have hgram_eq : Matrix.gram ℝ (realRows Bvec) =
-        (Int.castRingHom ℝ).mapMatrix (Bmat * Bmatᵀ) := by
-      ext i j
-      rw [Matrix.gram_apply, inner_realRows]
-      simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.mul_apply,
-        Matrix.transpose_apply, dotProduct, Bmat, Matrix.of_apply, map_mul]
-      push_cast; rfl
-    have hdet := det_gram_eq_prod_norm_gramSchmidt_sq (𝕜 := ℝ) (realRows Bvec)
-    rw [hgram_eq, ← RingHom.map_det, Matrix.det_mul, Matrix.det_transpose, ← sq,
-      hBdet_sq] at hdet
-    simpa using hdet.symm
+      ∏ i : Fin d, ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 = (pk : ℝ) ^ (2 * l) := by
+    have hdet := Matrix.det_gramPrefix_eq_prod_gsoVec_norm_sq Bcol d le_rfl
+    have hgp : Matrix.gramPrefix Bcol d le_rfl = Bcolᵀ * Bcol := by
+      ext r s; simp [Matrix.gramPrefix, Matrix.mul_apply]
+    rw [hgp, Matrix.det_mul, Matrix.det_transpose, ← sq] at hdet
+    have hdet' : ((Bmat.det ^ 2 : ℤ) : ℝ) = ∏ j : Fin d, ‖ZLattice.gsoVec Bcol.colVec j‖ ^ 2 := by
+      simpa [Bmat] using hdet
+    rw [hBdet_sq] at hdet'
+    simpa using hdet'.symm
   have hgs_ub :
-      ∀ i : Fin d, ‖gramSchmidt ℝ (realRows Bvec) i‖ ^ 2 ≤ (pk : ℝ) ^ (2 * l) := fun i ↦ by
+      ∀ i : Fin d, ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 ≤ (pk : ℝ) ^ (2 * l) := fun i ↦ by
     rw [← hprod_gs, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
     have hprod_ge1 :
-        (1 : ℝ) ≤ ∏ j ∈ Finset.univ.erase i, ‖gramSchmidt ℝ (realRows Bvec) j‖ ^ 2 := by
+        (1 : ℝ) ≤ ∏ j ∈ Finset.univ.erase i, ‖ZLattice.gsoVec Bcol.colVec j‖ ^ 2 := by
       induction (Finset.univ.erase i) using Finset.induction_on with
       | empty => simp
       | insert a s ha ih =>
@@ -643,70 +603,70 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
         exact one_le_mul_of_one_le_of_one_le (hgs_ge1 a) ih
     exact le_mul_of_one_le_right (sq_nonneg _) hprod_ge1
   -- Norm bound on each row of `Bmat`
-  have hB_row_sq : ∀ i : Fin d, ((dotProduct (rows Bvec i) (rows Bvec i) : ℤ) : ℝ) ≤
+  have hB_row_sq : ∀ i : Fin d, ((dotProduct (Bmat i) (Bmat i) : ℤ) : ℝ) ≤
       (d : ℝ) * (pk : ℝ) ^ (2 * l) := fun i ↦ by
-    rw [← norm_sq_realRows]
-    have hdecomp := gramSchmidt_add_sum_coeff (𝕜 := ℝ) (realRows Bvec) i
-    have hnorm_eq : ‖realRows Bvec i‖ ^ 2 =
-        ‖gramSchmidt ℝ (realRows Bvec) i‖ ^ 2 +
+    rw [← hnorm_sq_toEuc, htoEuc_row i]
+    have hdecomp := ZLattice.eq_gsoVec_add_sum Bcol.colVec i
+    have hnorm_eq : ‖Bcol.colVec i‖ ^ 2 =
+        ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 +
           ∑ j ∈ Finset.Iio i,
-            gramSchmidtCoeff ℝ (realRows Bvec) i j ^ 2 *
-              ‖gramSchmidt ℝ (realRows Bvec) j‖ ^ 2 := by
-      have horth : ⟪gramSchmidt ℝ (realRows Bvec) i,
+            ZLattice.gsoMu Bcol.colVec i j ^ 2 *
+              ‖ZLattice.gsoVec Bcol.colVec j‖ ^ 2 := by
+      have horth : ⟪ZLattice.gsoVec Bcol.colVec i,
           ∑ j ∈ Finset.Iio i,
-            gramSchmidtCoeff ℝ (realRows Bvec) i j • gramSchmidt ℝ (realRows Bvec) j⟫_ℝ = 0 := by
+            ZLattice.gsoMu Bcol.colVec i j • ZLattice.gsoVec Bcol.colVec j⟫_ℝ = 0 := by
         rw [inner_sum]
         refine Finset.sum_eq_zero fun j hj ↦ ?_
-        rw [inner_smul_right, gramSchmidt_orthogonal ℝ (realRows Bvec)
+        rw [inner_smul_right, ZLattice.gsoVec_orthogonal Bcol.colVec
           (ne_of_gt (Finset.mem_Iio.mp hj)), mul_zero]
       rw [hdecomp, norm_add_sq_real, horth, mul_zero, add_zero]
       congr 1
       have hsum_sq : ∀ s : Finset (Fin d),
           (∀ a ∈ s, ∀ b ∈ s, a ≠ b →
-            ⟪gramSchmidtCoeff ℝ (realRows Bvec) i a • gramSchmidt ℝ (realRows Bvec) a,
-              gramSchmidtCoeff ℝ (realRows Bvec) i b • gramSchmidt ℝ (realRows Bvec) b⟫_ℝ = 0) →
-          ‖∑ j ∈ s, gramSchmidtCoeff ℝ (realRows Bvec) i j • gramSchmidt ℝ (realRows Bvec) j‖ ^ 2 =
-            ∑ j ∈ s, ‖gramSchmidtCoeff ℝ (realRows Bvec) i j •
-              gramSchmidt ℝ (realRows Bvec) j‖ ^ 2 := by
+            ⟪ZLattice.gsoMu Bcol.colVec i a • ZLattice.gsoVec Bcol.colVec a,
+              ZLattice.gsoMu Bcol.colVec i b • ZLattice.gsoVec Bcol.colVec b⟫_ℝ = 0) →
+          ‖∑ j ∈ s, ZLattice.gsoMu Bcol.colVec i j • ZLattice.gsoVec Bcol.colVec j‖ ^ 2 =
+            ∑ j ∈ s, ‖ZLattice.gsoMu Bcol.colVec i j •
+              ZLattice.gsoVec Bcol.colVec j‖ ^ 2 := by
         intro s hs
         induction s using Finset.induction_on with
         | empty => simp
         | insert a s ha ih =>
           rw [Finset.sum_insert ha, Finset.sum_insert ha, norm_add_sq_real]
-          have hia : ⟪gramSchmidtCoeff ℝ (realRows Bvec) i a • gramSchmidt ℝ (realRows Bvec) a,
-              ∑ j ∈ s, gramSchmidtCoeff ℝ (realRows Bvec) i j •
-                gramSchmidt ℝ (realRows Bvec) j⟫_ℝ = 0 := by
+          have hia : ⟪ZLattice.gsoMu Bcol.colVec i a • ZLattice.gsoVec Bcol.colVec a,
+              ∑ j ∈ s, ZLattice.gsoMu Bcol.colVec i j •
+                ZLattice.gsoVec Bcol.colVec j⟫_ℝ = 0 := by
             rw [inner_sum]
             refine Finset.sum_eq_zero fun b hb ↦ hs a (Finset.mem_insert_self a s) b
               (Finset.mem_insert_of_mem hb) (fun h ↦ ha (h ▸ hb))
           rw [hia, mul_zero, add_zero, ih fun x hx y hy hxy ↦
             hs x (Finset.mem_insert_of_mem hx) y (Finset.mem_insert_of_mem hy) hxy]
       rw [hsum_sq (Finset.Iio i) fun a _ b _ hab ↦ by
-        rw [inner_smul_left, inner_smul_right, gramSchmidt_orthogonal ℝ (realRows Bvec) hab,
+        rw [inner_smul_left, inner_smul_right, ZLattice.gsoVec_orthogonal Bcol.colVec hab,
           mul_zero, mul_zero]]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
     rw [hnorm_eq]
     have hsum_le : ∑ j ∈ Finset.Iio i,
-          gramSchmidtCoeff ℝ (realRows Bvec) i j ^ 2 *
-            ‖gramSchmidt ℝ (realRows Bvec) j‖ ^ 2 ≤
+          ZLattice.gsoMu Bcol.colVec i j ^ 2 *
+            ‖ZLattice.gsoVec Bcol.colVec j‖ ^ 2 ≤
         ∑ _j ∈ Finset.Iio i, (pk : ℝ) ^ (2 * l) := by
       refine Finset.sum_le_sum fun j hj ↦ ?_
-      have hμ := hred.sizeReduced i j (Finset.mem_Iio.mp hj)
-      have hμ2 : gramSchmidtCoeff ℝ (realRows Bvec) i j ^ 2 ≤ 1 := by
-        nlinarith [sq_abs (gramSchmidtCoeff ℝ (realRows Bvec) i j),
-          abs_nonneg (gramSchmidtCoeff ℝ (realRows Bvec) i j)]
-      calc gramSchmidtCoeff ℝ (realRows Bvec) i j ^ 2 *
-              ‖gramSchmidt ℝ (realRows Bvec) j‖ ^ 2
+      have hμ := hred.1 i j (Finset.mem_Iio.mp hj)
+      have hμ2 : ZLattice.gsoMu Bcol.colVec i j ^ 2 ≤ 1 := by
+        nlinarith [sq_abs (ZLattice.gsoMu Bcol.colVec i j),
+          abs_nonneg (ZLattice.gsoMu Bcol.colVec i j)]
+      calc ZLattice.gsoMu Bcol.colVec i j ^ 2 *
+              ‖ZLattice.gsoVec Bcol.colVec j‖ ^ 2
           ≤ 1 * (pk : ℝ) ^ (2 * l) := mul_le_mul hμ2 (hgs_ub j) (sq_nonneg _) zero_le_one
         _ = (pk : ℝ) ^ (2 * l) := one_mul _
     have hcard_le : ((Finset.Iio i).card : ℝ) + 1 ≤ (d : ℝ) := by
-      have h1 : (Finset.Iio i).card < d := by rw [Fin.card_Iio]; exact i.2
+      have h1 : (Finset.Iio i).card < d := by rw [Fin.card_Iio]; exact i.isLt
       exact_mod_cast h1
-    calc ‖gramSchmidt ℝ (realRows Bvec) i‖ ^ 2 +
+    calc ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 +
             ∑ j ∈ Finset.Iio i,
-              gramSchmidtCoeff ℝ (realRows Bvec) i j ^ 2 *
-                ‖gramSchmidt ℝ (realRows Bvec) j‖ ^ 2
+              ZLattice.gsoMu Bcol.colVec i j ^ 2 *
+                ‖ZLattice.gsoVec Bcol.colVec j‖ ^ 2
         ≤ (pk : ℝ) ^ (2 * l) + ∑ _j ∈ Finset.Iio i, (pk : ℝ) ^ (2 * l) :=
           add_le_add (hgs_ub i) hsum_le
       _ = ((Finset.Iio i).card + 1 : ℝ) * (pk : ℝ) ^ (2 * l) := by
@@ -714,16 +674,16 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
       _ ≤ (d : ℝ) * (pk : ℝ) ^ (2 * l) :=
           mul_le_mul_of_nonneg_right hcard_le (by positivity)
   have hB_entry : ∀ i j : Fin d, (Bmat i j).natAbs ≤ d * PK ^ l := fun i j ↦ by
-    have hsq_le : (Bmat i j) ^ 2 ≤ dotProduct (rows Bvec i) (rows Bvec i) := by
-      simpa [Bmat, dotProduct, sq] using
-        Finset.single_le_sum (fun k _ ↦ sq_nonneg (rows Bvec i k)) (Finset.mem_univ j)
+    have hsq_le : (Bmat i j) ^ 2 ≤ dotProduct (Bmat i) (Bmat i) := by
+      simpa [dotProduct, sq] using
+        Finset.single_le_sum (fun k _ ↦ sq_nonneg (Bmat i k)) (Finset.mem_univ j)
     have hsq_real : ((Bmat i j).natAbs ^ 2 : ℝ) ≤ (d : ℝ) * (PK : ℝ) ^ (2 * l) := by
       have h1 :
-          ((Bmat i j).natAbs ^ 2 : ℝ) ≤ ((dotProduct (rows Bvec i) (rows Bvec i) : ℤ) : ℝ) := by
-        have hz : (((Bmat i j).natAbs ^ 2 : ℕ) : ℤ) ≤ dotProduct (rows Bvec i) (rows Bvec i) := by
+          ((Bmat i j).natAbs ^ 2 : ℝ) ≤ ((dotProduct (Bmat i) (Bmat i) : ℤ) : ℝ) := by
+        have hz : (((Bmat i j).natAbs ^ 2 : ℕ) : ℤ) ≤ dotProduct (Bmat i) (Bmat i) := by
           simpa only [Nat.cast_pow, Int.natAbs_sq] using hsq_le
         have hr : ((((Bmat i j).natAbs ^ 2 : ℕ) : ℤ) : ℝ) ≤
-            ((dotProduct (rows Bvec i) (rows Bvec i) : ℤ) : ℝ) := Int.cast_le.mpr hz
+            ((dotProduct (Bmat i) (Bmat i) : ℤ) : ℝ) := Int.cast_le.mpr hz
         simpa using hr
       have hPK_r : (PK : ℝ) = (pk : ℝ) := by exact_mod_cast hPK_eq
       exact h1.trans (by rw [hPK_r]; exact hB_row_sq i)
@@ -739,15 +699,15 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
   -- Entry bound on `Vmat`
   have hB0_entry : ∀ i j : Fin d, (B0mat i j).natAbs ≤ PK := fun i j ↦ by
     simp only [B0mat, Matrix.of_apply, b0Entry_def]
-    by_cases hil : i.1 < l
+    by_cases hil : i.val < l
     · simp only [hil, ↓reduceIte]
       split_ifs <;> simp [PK]
     · simp only [hil, ↓reduceIte]
       split_ifs with hle
-      · by_cases hlt : j.1 - (i.1 - l) < l
+      · by_cases hlt : j.val - (i.val - l) < l
         · obtain ⟨h0, hup⟩ := hhkB _ hlt
           omega
-        · by_cases heq : j.1 - (i.1 - l) = l
+        · by_cases heq : j.val - (i.val - l) = l
           · rw [heq, hmon]; omega
           · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega), Option.getD_none]
             simp
@@ -773,31 +733,28 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
           exact Nat.mul_le_mul (hB0_entry i k) (natAbs_adjugate_le Bmat _ hK_ge1 hB_entry k j)
       _ = d * PK * d.factorial * (d * PK ^ l) ^ d := by simp [mul_assoc]
   -- Construct exact integer Gram–Schmidt multiples `Qfun i`
-  let Gmat (i : Fin d) : Matrix (Fin i.1) (Fin i.1) ℤ :=
-    Matrix.of fun r s ↦ dotProduct (rows Bvec ⟨r.1, by omega⟩) (rows Bvec ⟨s.1, by omega⟩)
+  let Gmat (i : Fin d) : Matrix (Fin i.val) (Fin i.val) ℤ :=
+    Matrix.of fun r s ↦ dotProduct (Bmat ⟨r.val, by omega⟩) (Bmat ⟨s.val, by omega⟩)
   let Δ (i : Fin d) : ℤ := (Gmat i).det
-  let wvec (i : Fin d) : Fin i.1 → ℤ :=
-    (Gmat i).adjugate *ᵥ fun r ↦ dotProduct (rows Bvec i) (rows Bvec ⟨r.1, by omega⟩)
+  let wvec (i : Fin d) : Fin i.val → ℤ :=
+    (Gmat i).adjugate *ᵥ fun r ↦ dotProduct (Bmat i) (Bmat ⟨r.val, by omega⟩)
   let Qfun (i : Fin d) (j : Fin d) : ℤ :=
-    Δ i * rows Bvec i j - ∑ r : Fin i.1, wvec i r * rows Bvec ⟨r.1, by omega⟩ j
+    Δ i * Bmat i j - ∑ r : Fin i.val, wvec i r * Bmat ⟨r.val, by omega⟩ j
   have hΔ_ne : ∀ i : Fin d, Δ i ≠ 0 := fun i ↦ by
-    let subRows : Fin i.1 → EuclideanSpace ℝ (Fin d) :=
-      fun r ↦ realRows Bvec ⟨r.1, by omega⟩
-    have hsub_LI : LinearIndependent ℝ subRows :=
-      hLI.comp (fun r : Fin i.1 ↦ (⟨r.1, by omega⟩ : Fin d))
-        (fun a b h ↦ Fin.ext (by simpa using h))
-    have hdet_ne := (Matrix.det_gram_ne_zero_iff_linearIndependent (𝕜 := ℝ)).mpr hsub_LI
-    have hG_map : Matrix.gram ℝ subRows = (Int.castRingHom ℝ).mapMatrix (Gmat i) := by
-      ext r s
-      simp [subRows, Matrix.gram_apply, inner_realRows, Gmat]
-    rw [hG_map, ← RingHom.map_det, eq_intCast, Int.cast_ne_zero] at hdet_ne
-    exact hdet_ne
-  have hQ_orth : ∀ (i : Fin d) (s : Fin d), s < i → dotProduct (rows Bvec s) (Qfun i) = 0 := by
+    have hgp : Gmat i = Matrix.gramPrefix Bcol i.val i.isLt.le := by
+      ext r s; simp [Gmat, Matrix.gramPrefix, Matrix.mul_apply, dotProduct, Bmat]; rfl
+    have hdet := Matrix.det_gramPrefix_eq_prod_gsoVec_norm_sq Bcol i.val i.isLt.le
+    rw [← hgp] at hdet
+    have hpos : (0 : ℝ) < (Δ i : ℝ) := by
+      rw [show (Δ i : ℝ) = ((Gmat i).det : ℝ) from rfl, hdet]
+      exact Finset.prod_pos fun j _ ↦ ZLattice.gsoVec_norm_sq_pos hLI _
+    exact_mod_cast hpos.ne'
+  have hQ_orth : ∀ (i : Fin d) (s : Fin d), s < i → dotProduct (Bmat s) (Qfun i) = 0 := by
     intro i s hsi
-    let s' : Fin i.1 := ⟨s.1, hsi⟩
-    have hsum_eq : dotProduct (rows Bvec s) (Qfun i) =
-        Δ i * dotProduct (rows Bvec s) (rows Bvec i) -
-          ∑ r : Fin i.1, wvec i r * Gmat i s' r := by
+    let s' : Fin i.val := ⟨s.val, hsi⟩
+    have hsum_eq : dotProduct (Bmat s) (Qfun i) =
+        Δ i * dotProduct (Bmat s) (Bmat i) -
+          ∑ r : Fin i.val, wvec i r * Gmat i s' r := by
       simp only [dotProduct, Qfun, mul_sub, Finset.sum_sub_distrib, Finset.mul_sum]
       congr 1
       · refine Finset.sum_congr rfl fun j _ ↦ by ring
@@ -806,9 +763,9 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
         simp only [Gmat, Matrix.of_apply, dotProduct, Finset.mul_sum, s']
         refine Finset.sum_congr rfl fun j _ ↦ by ring
     rw [hsum_eq]
-    have hGw : ∑ r : Fin i.1, wvec i r * Gmat i s' r =
-        Δ i * dotProduct (rows Bvec i) (rows Bvec s) := by
-      have h1 : ∑ r : Fin i.1, wvec i r * Gmat i s' r = (Gmat i *ᵥ wvec i) s' := by
+    have hGw : ∑ r : Fin i.val, wvec i r * Gmat i s' r =
+        Δ i * dotProduct (Bmat i) (Bmat s) := by
+      have h1 : ∑ r : Fin i.val, wvec i r * Gmat i s' r = (Gmat i *ᵥ wvec i) s' := by
         simp only [Matrix.mulVec, dotProduct]
         refine Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
       rw [h1]
@@ -816,87 +773,106 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
         Matrix.one_mulVec, Pi.smul_apply, smul_eq_mul, Δ, s']
     rw [hGw, dotProduct_comm, sub_self]
   have hQ_eq_gs : ∀ i : Fin d,
-      intToEuclidean (Qfun i) = (Δ i : ℝ) • gramSchmidt ℝ (realRows Bvec) i := fun i ↦ by
+      toEuc (Qfun i) = (Δ i : ℝ) • ZLattice.gsoVec Bcol.colVec i := fun i ↦ by
     have hΔr : (Δ i : ℝ) ≠ 0 := Int.cast_ne_zero.mpr (hΔ_ne i)
-    set v : EuclideanSpace ℝ (Fin d) := (Δ i : ℝ)⁻¹ • intToEuclidean (Qfun i)
-    have hv_eq : v = gramSchmidt ℝ (realRows Bvec) i := by
-      refine eq_gramSchmidt_of_sub_mem_of_mem_orthogonal ?_ ?_
-      · have hQ_lin : intToEuclidean (Qfun i) =
-            (Δ i : ℝ) • realRows Bvec i -
-              ∑ r : Fin i.1, (wvec i r : ℝ) • realRows Bvec ⟨r.1, by omega⟩ := by
-          have h1 : Qfun i =
-              Δ i • rows Bvec i - ∑ r : Fin i.1, wvec i r • rows Bvec ⟨r.1, by omega⟩ := by
-            ext j; simp [Qfun, Finset.sum_apply]
-          rw [h1, map_sub, map_zsmul, map_sum]
-          simp only [map_zsmul, ← realRows_eq_intToEuclidean, ← Int.cast_smul_eq_zsmul ℝ]
-        have hsub : v - realRows Bvec i =
-            - ∑ r : Fin i.1,
-              ((wvec i r : ℝ) / (Δ i : ℝ)) • realRows Bvec ⟨r.1, by omega⟩ := by
-          simp only [v, hQ_lin, smul_sub, smul_smul, inv_mul_cancel₀ hΔr, one_smul,
-            sub_sub_cancel_left, Finset.smul_sum, div_eq_inv_mul]
+    set v : EuclideanSpace ℝ (Fin d) := (Δ i : ℝ)⁻¹ • toEuc (Qfun i)
+    have hv_eq : v = ZLattice.gsoVec Bcol.colVec i := by
+      have hQ_lin : toEuc (Qfun i) =
+          (Δ i : ℝ) • Bcol.colVec i -
+            ∑ r : Fin i.val, (wvec i r : ℝ) • Bcol.colVec ⟨r.val, by omega⟩ := by
+        ext j
+        simp [toEuc, Qfun, Matrix.colVec, Finset.sum_apply, Bmat]
+      have hsub : v - Bcol.colVec i =
+          - ∑ r : Fin i.val,
+            ((wvec i r : ℝ) / (Δ i : ℝ)) • Bcol.colVec ⟨r.val, by omega⟩ := by
+        simp only [v, hQ_lin, smul_sub, smul_smul, inv_mul_cancel₀ hΔr, one_smul,
+          sub_sub_cancel_left, Finset.smul_sum, div_eq_inv_mul]
+      have hmem_v : v - Bcol.colVec i ∈ Submodule.span ℝ (Bcol.colVec '' Set.Iio i) := by
         rw [hsub]
         refine Submodule.neg_mem _ (Submodule.sum_mem _ fun r _ ↦ Submodule.smul_mem _ _ ?_)
-        exact Submodule.subset_span ⟨⟨r.1, by omega⟩, Fin.mk_lt_mk.mpr r.2, rfl⟩
-      · rw [Submodule.mem_orthogonal']
-        intro u hu
+        exact Submodule.subset_span ⟨⟨r.val, by omega⟩, Fin.mk_lt_mk.mpr r.isLt, rfl⟩
+      have hmem_gs : Bcol.colVec i - ZLattice.gsoVec Bcol.colVec i ∈
+          Submodule.span ℝ (Bcol.colVec '' Set.Iio i) := by
+        rw [← InnerProductSpace.span_gramSchmidt_Iio ℝ Bcol.colVec i,
+          ZLattice.eq_gsoVec_add_sum Bcol.colVec i, add_sub_cancel_left]
+        refine Submodule.sum_mem _ fun j hj ↦ Submodule.smul_mem _ _ ?_
+        exact Submodule.subset_span ⟨j, Finset.mem_Iio.mp hj, rfl⟩
+      have hdiff_mem : v - ZLattice.gsoVec Bcol.colVec i ∈
+          Submodule.span ℝ (Bcol.colVec '' Set.Iio i) := by
+        rw [show v - ZLattice.gsoVec Bcol.colVec i =
+            (v - Bcol.colVec i) + (Bcol.colVec i - ZLattice.gsoVec Bcol.colVec i) by abel]
+        exact Submodule.add_mem _ hmem_v hmem_gs
+      have horth_diff : ∀ w ∈ Submodule.span ℝ (Bcol.colVec '' Set.Iio i),
+          ⟪w, v - ZLattice.gsoVec Bcol.colVec i⟫_ℝ = 0 := fun w hw ↦ by
         refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ hx hy ↦ by
-            rw [inner_add_right, hx, hy, add_zero])
-          (fun _ _ _ hx ↦ by rw [inner_smul_right, hx, mul_zero]) hu
+            rw [inner_add_left, hx, hy, add_zero])
+          (fun _ _ _ hx ↦ by rw [inner_smul_left, hx, mul_zero]) hw
         rintro _ ⟨s, hsi, rfl⟩
-        dsimp only [v]
-        rw [inner_smul_left, real_inner_comm]
-        have hdot : ⟪realRows Bvec s, intToEuclidean (Qfun i)⟫_ℝ = 0 := by
-          rw [realRows_eq_intToEuclidean]
-          have : ⟪intToEuclidean (rows Bvec s), intToEuclidean (Qfun i)⟫_ℝ =
-              ((dotProduct (rows Bvec s) (Qfun i) : ℤ) : ℝ) := by
-            simp [intToEuclidean_eq_ratToEuclidean, inner_ratToEuclidean, dotProduct]
-          rw [this, hQ_orth i s hsi, Int.cast_zero]
-        rw [hdot, mul_zero]
+        rw [inner_sub_right]
+        have h1 : ⟪Bcol.colVec s, v⟫_ℝ = 0 := by
+          dsimp only [v]
+          rw [inner_smul_right, ← htoEuc_row s, hinner_toEuc, hQ_orth i s hsi, Int.cast_zero,
+            mul_zero]
+        have h2 : ⟪Bcol.colVec s, ZLattice.gsoVec Bcol.colVec i⟫_ℝ = 0 := by
+          rw [ZLattice.eq_gsoVec_add_sum Bcol.colVec s, inner_add_left,
+            ZLattice.gsoVec_orthogonal Bcol.colVec hsi.ne, zero_add, sum_inner]
+          refine Finset.sum_eq_zero fun j hj ↦ ?_
+          rw [inner_smul_left, ZLattice.gsoVec_orthogonal Bcol.colVec
+            ((Finset.mem_Iio.mp hj).trans hsi).ne, mul_zero]
+        rw [h1, h2, sub_self]
+      exact sub_eq_zero.mp (inner_self_eq_zero.mp (horth_diff _ hdiff_mem))
     rw [← hv_eq, smul_smul, mul_inv_cancel₀ hΔr, one_smul]
   have hQ_ineq : ∀ i : Fin d,
       Msq * dotProduct (Qfun i) (Qfun i) <
-        dotProduct (rows Bvec i) (Qfun i) * dotProduct (rows Bvec i) (Qfun i) := fun i ↦ by
+        dotProduct (Bmat i) (Qfun i) * dotProduct (Bmat i) (Qfun i) := fun i ↦ by
     have hΔr : (Δ i : ℝ) ≠ 0 := Int.cast_ne_zero.mpr (hΔ_ne i)
     have hQQ : ((dotProduct (Qfun i) (Qfun i) : ℤ) : ℝ) =
-        (Δ i : ℝ) ^ 2 * ‖gramSchmidt ℝ (realRows Bvec) i‖ ^ 2 := by
-      rw [← norm_sq_intToEuclidean, hQ_eq_gs i, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-    have hBQ : ((dotProduct (rows Bvec i) (Qfun i) : ℤ) : ℝ) =
-        (Δ i : ℝ) * ‖gramSchmidt ℝ (realRows Bvec) i‖ ^ 2 := by
-      have : ((dotProduct (rows Bvec i) (Qfun i) : ℤ) : ℝ) =
-          ⟪intToEuclidean (rows Bvec i), intToEuclidean (Qfun i)⟫_ℝ := by
-        simp [intToEuclidean_eq_ratToEuclidean, inner_ratToEuclidean, dotProduct]
-      rw [this, hQ_eq_gs i, inner_smul_right, real_inner_comm, ← realRows_eq_intToEuclidean,
-        inner_gramSchmidt_self_right]
-      simp only [RCLike.ofReal_real_eq_id, id_eq]
+        (Δ i : ℝ) ^ 2 * ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 := by
+      rw [← hnorm_sq_toEuc, hQ_eq_gs i, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+    have hBQ : ((dotProduct (Bmat i) (Qfun i) : ℤ) : ℝ) =
+        (Δ i : ℝ) * ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 := by
+      rw [← hinner_toEuc, htoEuc_row i, hQ_eq_gs i, inner_smul_right]
+      have hbi : ⟪Bcol.colVec i, ZLattice.gsoVec Bcol.colVec i⟫_ℝ =
+          ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 := by
+        rw [ZLattice.eq_gsoVec_add_sum Bcol.colVec i, inner_add_left, real_inner_self_eq_norm_sq,
+          sum_inner]
+        have hz : ∑ j ∈ Finset.Iio i,
+            ⟪ZLattice.gsoMu Bcol.colVec i j • ZLattice.gsoVec Bcol.colVec j,
+              ZLattice.gsoVec Bcol.colVec i⟫_ℝ = 0 :=
+          Finset.sum_eq_zero fun j hj ↦ by
+            rw [inner_smul_left, ZLattice.gsoVec_orthogonal Bcol.colVec
+              (Finset.mem_Iio.mp hj).ne, mul_zero]
+        rw [hz, add_zero]
+      rw [hbi]
     have hlt_real : (Msq : ℝ) * ((dotProduct (Qfun i) (Qfun i) : ℤ) : ℝ) <
-        ((dotProduct (rows Bvec i) (Qfun i) : ℤ) : ℝ) *
-          ((dotProduct (rows Bvec i) (Qfun i) : ℤ) : ℝ) := by
+        ((dotProduct (Bmat i) (Qfun i) : ℤ) : ℝ) *
+          ((dotProduct (Bmat i) (Qfun i) : ℤ) : ℝ) := by
       rw [hQQ, hBQ]
-      have hpos : 0 < (Δ i : ℝ) ^ 2 * ‖gramSchmidt ℝ (realRows Bvec) i‖ ^ 2 :=
+      have hpos : 0 < (Δ i : ℝ) ^ 2 * ‖ZLattice.gsoVec Bcol.colVec i‖ ^ 2 :=
         mul_pos (sq_pos_of_ne_zero hΔr) (lt_of_lt_of_le (by norm_num) (hgs_ge1 i))
       have hlt := mul_lt_mul_of_pos_right (hgs_gt_Msq i) hpos
       linarith
     exact_mod_cast hlt_real
   -- Entry bound on `Qfun`
-  have hG_entry : ∀ (i : Fin d) (r s : Fin i.1),
+  have hG_entry : ∀ (i : Fin d) (r s : Fin i.val),
       (Gmat i r s).natAbs ≤ d ^ 3 * PK ^ (2 * l) := fun i r s ↦ by
     simp only [Gmat, Matrix.of_apply, dotProduct]
-    calc (∑ j : Fin d, rows Bvec ⟨r.1, by omega⟩ j * rows Bvec ⟨s.1, by omega⟩ j).natAbs
+    calc (∑ j : Fin d, Bmat ⟨r.val, by omega⟩ j * Bmat ⟨s.val, by omega⟩ j).natAbs
         ≤ ∑ j : Fin d,
-            (rows Bvec ⟨r.1, by omega⟩ j * rows Bvec ⟨s.1, by omega⟩ j).natAbs :=
+            (Bmat ⟨r.val, by omega⟩ j * Bmat ⟨s.val, by omega⟩ j).natAbs :=
           natAbs_sum_le _ _
       _ ≤ ∑ _j : Fin d, (d * PK ^ l) * (d * PK ^ l) := by
           refine Finset.sum_le_sum fun j _ ↦ ?_
           rw [Int.natAbs_mul]
-          exact Nat.mul_le_mul (hB_entry ⟨r.1, by omega⟩ j) (hB_entry ⟨s.1, by omega⟩ j)
+          exact Nat.mul_le_mul (hB_entry ⟨r.val, by omega⟩ j) (hB_entry ⟨s.val, by omega⟩ j)
       _ = d ^ 3 * PK ^ (2 * l) := by
           simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
           rw [two_mul, pow_add]; ring
   have hdot_le : ∀ (a b : Fin d),
-      (dotProduct (rows Bvec a) (rows Bvec b)).natAbs ≤ d ^ 3 * PK ^ (2 * l) := fun a b ↦ by
+      (dotProduct (Bmat a) (Bmat b)).natAbs ≤ d ^ 3 * PK ^ (2 * l) := fun a b ↦ by
     simp only [dotProduct]
-    calc (∑ j : Fin d, rows Bvec a j * rows Bvec b j).natAbs
-        ≤ ∑ j : Fin d, (rows Bvec a j * rows Bvec b j).natAbs := natAbs_sum_le _ _
+    calc (∑ j : Fin d, Bmat a j * Bmat b j).natAbs
+        ≤ ∑ j : Fin d, (Bmat a j * Bmat b j).natAbs := natAbs_sum_le _ _
       _ ≤ ∑ _j : Fin d, (d * PK ^ l) * (d * PK ^ l) := by
           refine Finset.sum_le_sum fun j _ ↦ ?_
           rw [Int.natAbs_mul]
@@ -908,30 +884,30 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
   have hGbd_ge1 : 1 ≤ Gbd := Nat.mul_pos (pow_pos hd_pos 3) (pow_pos (by omega) _)
   have hΔ_ub : ∀ i : Fin d, (Δ i).natAbs ≤ d.factorial * Gbd ^ d := fun i ↦ by
     have h1 := natAbs_det_le_fin (Gmat i) Gbd (hG_entry i)
-    exact h1.trans (Nat.mul_le_mul (Nat.factorial_le (le_of_lt i.2))
-      (Nat.pow_le_pow_right hGbd_ge1 (le_of_lt i.2)))
-  have hw_ub : ∀ (i : Fin d) (r : Fin i.1),
+    exact h1.trans (Nat.mul_le_mul (Nat.factorial_le (le_of_lt i.isLt))
+      (Nat.pow_le_pow_right hGbd_ge1 (le_of_lt i.isLt)))
+  have hw_ub : ∀ (i : Fin d) (r : Fin i.val),
       (wvec i r).natAbs ≤ d * d.factorial * Gbd ^ (d + 1) := fun i r ↦ by
     simp only [wvec, Matrix.mulVec, dotProduct]
-    calc (∑ s : Fin i.1, (Gmat i).adjugate r s *
-            dotProduct (rows Bvec i) (rows Bvec ⟨s.1, by omega⟩)).natAbs
-        ≤ ∑ s : Fin i.1, ((Gmat i).adjugate r s *
-            dotProduct (rows Bvec i) (rows Bvec ⟨s.1, by omega⟩)).natAbs :=
+    calc (∑ s : Fin i.val, (Gmat i).adjugate r s *
+            dotProduct (Bmat i) (Bmat ⟨s.val, by omega⟩)).natAbs
+        ≤ ∑ s : Fin i.val, ((Gmat i).adjugate r s *
+            dotProduct (Bmat i) (Bmat ⟨s.val, by omega⟩)).natAbs :=
           natAbs_sum_le _ _
-      _ ≤ ∑ _s : Fin i.1, (d.factorial * Gbd ^ d) * Gbd := by
+      _ ≤ ∑ _s : Fin i.val, (d.factorial * Gbd ^ d) * Gbd := by
           refine Finset.sum_le_sum fun s _ ↦ ?_
           rw [Int.natAbs_mul]
           have hadj := (natAbs_adjugate_le (Gmat i) Gbd hGbd_ge1 (hG_entry i) r s).trans
-            (Nat.mul_le_mul (Nat.factorial_le (le_of_lt i.2))
-              (Nat.pow_le_pow_right hGbd_ge1 (le_of_lt i.2)))
-          exact Nat.mul_le_mul hadj (hdot_le i ⟨s.1, by omega⟩)
-      _ = i.1 * (d.factorial * Gbd ^ d * Gbd) := by simp
-      _ ≤ d * (d.factorial * Gbd ^ d * Gbd) := Nat.mul_le_mul_right _ (le_of_lt i.2)
+            (Nat.mul_le_mul (Nat.factorial_le (le_of_lt i.isLt))
+              (Nat.pow_le_pow_right hGbd_ge1 (le_of_lt i.isLt)))
+          exact Nat.mul_le_mul hadj (hdot_le i ⟨s.val, by omega⟩)
+      _ = i.val * (d.factorial * Gbd ^ d * Gbd) := by simp
+      _ ≤ d * (d.factorial * Gbd ^ d * Gbd) := Nat.mul_le_mul_right _ (le_of_lt i.isLt)
       _ = d * d.factorial * Gbd ^ (d + 1) := by rw [pow_succ]; ring
   have hQ_entry : ∀ i j : Fin d,
       (Qfun i j).natAbs ≤
         (d + 1) * d * d.factorial * Gbd ^ (d + 1) * (d * PK ^ l) := fun i j ↦ by
-    have h1 : (Δ i * rows Bvec i j).natAbs ≤
+    have h1 : (Δ i * Bmat i j).natAbs ≤
         d * d.factorial * Gbd ^ (d + 1) * (d * PK ^ l) := by
       rw [Int.natAbs_mul]
       have hΔ1 : (Δ i).natAbs ≤ d * d.factorial * Gbd ^ (d + 1) := by
@@ -941,21 +917,21 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
           _ ≤ d * d.factorial * Gbd ^ d * Gbd := Nat.le_mul_of_pos_right _ hGbd_ge1
           _ = d * d.factorial * Gbd ^ (d + 1) := by rw [pow_succ]; ring
       exact Nat.mul_le_mul hΔ1 (hB_entry i j)
-    have h2 : (∑ r : Fin i.1, wvec i r * rows Bvec ⟨r.1, by omega⟩ j).natAbs ≤
+    have h2 : (∑ r : Fin i.val, wvec i r * Bmat ⟨r.val, by omega⟩ j).natAbs ≤
         d * (d * d.factorial * Gbd ^ (d + 1) * (d * PK ^ l)) := by
-      calc (∑ r : Fin i.1, wvec i r * rows Bvec ⟨r.1, by omega⟩ j).natAbs
-          ≤ ∑ r : Fin i.1, (wvec i r * rows Bvec ⟨r.1, by omega⟩ j).natAbs :=
+      calc (∑ r : Fin i.val, wvec i r * Bmat ⟨r.val, by omega⟩ j).natAbs
+          ≤ ∑ r : Fin i.val, (wvec i r * Bmat ⟨r.val, by omega⟩ j).natAbs :=
             natAbs_sum_le _ _
-        _ ≤ ∑ _r : Fin i.1, (d * d.factorial * Gbd ^ (d + 1)) * (d * PK ^ l) := by
+        _ ≤ ∑ _r : Fin i.val, (d * d.factorial * Gbd ^ (d + 1)) * (d * PK ^ l) := by
             refine Finset.sum_le_sum fun r _ ↦ ?_
             rw [Int.natAbs_mul]
-            exact Nat.mul_le_mul (hw_ub i r) (hB_entry ⟨r.1, by omega⟩ j)
-        _ = i.1 * (d * d.factorial * Gbd ^ (d + 1) * (d * PK ^ l)) := by simp
+            exact Nat.mul_le_mul (hw_ub i r) (hB_entry ⟨r.val, by omega⟩ j)
+        _ = i.val * (d * d.factorial * Gbd ^ (d + 1) * (d * PK ^ l)) := by simp
         _ ≤ d * (d * d.factorial * Gbd ^ (d + 1) * (d * PK ^ l)) :=
-            Nat.mul_le_mul_right _ (le_of_lt i.2)
+            Nat.mul_le_mul_right _ (le_of_lt i.isLt)
     calc (Qfun i j).natAbs
-        ≤ (Δ i * rows Bvec i j).natAbs +
-            (∑ r : Fin i.1, wvec i r * rows Bvec ⟨r.1, by omega⟩ j).natAbs :=
+        ≤ (Δ i * Bmat i j).natAbs +
+            (∑ r : Fin i.val, wvec i r * Bmat ⟨r.val, by omega⟩ j).natAbs :=
           Int.natAbs_sub_le _ _
       _ ≤ d * d.factorial * Gbd ^ (d + 1) * (d * PK ^ l) +
             d * (d * d.factorial * Gbd ^ (d + 1) * (d * PK ^ l)) := Nat.add_le_add h1 h2
@@ -995,31 +971,32 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
     · intro row hrow; rcases List.mem_map.mp hrow with ⟨_, _, rfl⟩; simp
     · intro i hi j hj
       rw [dotProd_eq_sum, hV_rowlen i hi, ← Fin.sum_univ_eq_sum_range]
-      have hsum : ∑ r : Fin d, (Vlist.getD i []).getD r.1 0 *
-            (Blist.map fun row ↦ row.getD j 0).getD r.1 0 =
+      have hsum : ∑ r : Fin d, (Vlist.getD i []).getD r.val 0 *
+            (Blist.map fun row ↦ row.getD j 0).getD r.val 0 =
           ∑ r : Fin d, Vmat ⟨i, hi⟩ r * Bmat r ⟨j, hj⟩ := by
         refine Finset.sum_congr rfl fun r _ ↦ ?_
-        rw [hV_get i r.1 hi r.2]
+        rw [hV_get i r.val hi r.isLt]
         congr 1
-        have hcol : (Blist.map fun row ↦ row.getD j 0).getD r.1 0 =
-            (Blist.getD r.1 []).getD j 0 := by
-          have hlen : r.1 < Blist.length := by simp [Blist]
-          have h1 : (Blist.map fun row ↦ row.getD j 0).getD r.1 0 = Blist[r.1].getD j 0 := by
+        have hcol : (Blist.map fun row ↦ row.getD j 0).getD r.val 0 =
+            (Blist.getD r.val []).getD j 0 := by
+          have hlen : r.val < Blist.length := by simp [Blist]
+          have h1 : (Blist.map fun row ↦ row.getD j 0).getD r.val 0 =
+              Blist[r.val].getD j 0 := by
             rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hlen,
               Option.map_some, Option.getD_some]
-          have h2 : Blist.getD r.1 [] = Blist[r.1] := by
+          have h2 : Blist.getD r.val [] = Blist[r.val] := by
             rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlen, Option.getD_some]
           rw [h1, h2]
-        rw [hcol, hB_get r.1 j r.2 hj]
+        rw [hcol, hB_get r.val j r.isLt hj]
       rw [hsum]
       have := congrArg (fun M : Matrix (Fin d) (Fin d) ℤ ↦ M ⟨i, hi⟩ ⟨j, hj⟩) hVB
       simpa [Matrix.mul_apply, B0mat] using this
     · intro i hi j hj
       rw [dotProd_eq_sum, hB_rowlen j (by omega), ← Fin.sum_univ_eq_sum_range]
-      have hsum : ∑ c : Fin d, (Blist.getD j []).getD c.1 0 * (Qlist.getD i []).getD c.1 0 =
-          dotProduct (rows Bvec ⟨j, by omega⟩) (Qfun ⟨i, hi⟩) := by
+      have hsum : ∑ c : Fin d, (Blist.getD j []).getD c.val 0 * (Qlist.getD i []).getD c.val 0 =
+          dotProduct (Bmat ⟨j, by omega⟩) (Qfun ⟨i, hi⟩) := by
         refine Finset.sum_congr rfl fun c _ ↦ ?_
-        rw [hB_get j c.1 (by omega) c.2, hQ_get i c.1 hi c.2]; rfl
+        rw [hB_get j c.val (by omega) c.isLt, hQ_get i c.val hi c.isLt]
       rw [hsum]
       exact hQ_orth ⟨i, hi⟩ ⟨j, by omega⟩ (Fin.mk_lt_mk.mpr hj)
     · intro i hi
@@ -1027,12 +1004,12 @@ private lemma exists_lattice_witness {d l : ℕ} {pk Msq : ℤ} {hk : List ℤ}
           dotProduct (Qfun ⟨i, hi⟩) (Qfun ⟨i, hi⟩) := by
         rw [dotProd_eq_sum, hQ_rowlen i hi, ← Fin.sum_univ_eq_sum_range]
         refine Finset.sum_congr rfl fun c _ ↦ ?_
-        rw [hQ_get i c.1 hi c.2]
+        rw [hQ_get i c.val hi c.isLt]
       have hdbq : dotProd (Blist.getD i []) (Qlist.getD i []) =
-          dotProduct (rows Bvec ⟨i, hi⟩) (Qfun ⟨i, hi⟩) := by
+          dotProduct (Bmat ⟨i, hi⟩) (Qfun ⟨i, hi⟩) := by
         rw [dotProd_eq_sum, hB_rowlen i hi, ← Fin.sum_univ_eq_sum_range]
         refine Finset.sum_congr rfl fun c _ ↦ ?_
-        rw [hB_get i c.1 hi c.2, hQ_get i c.1 hi c.2]; rfl
+        rw [hB_get i c.val hi c.isLt, hQ_get i c.val hi c.isLt]
       rw [hdq, hdbq]
       exact hQ_ineq ⟨i, hi⟩
   refine ⟨(Blist, Vlist, Qlist), hchk, by simp [Blist], by simp [Vlist], by simp [Qlist],
@@ -1154,7 +1131,7 @@ theorem exists_checkIrredCert (cs : List ℤ)
         rw [h0, C_0, zero_mul, add_zero] at hmap
         exact ⟨_, hmap⟩
       have hshort : ∀ v : Fin d → ℤ, (∃ j, v j ≠ 0) →
-          (∃ c : Fin d → ℤ, ∀ j, v j = ∑ i : Fin d, c i * b0Entry l pk hk i.1 j.1) →
+          (∃ c : Fin d → ℤ, ∀ j, v j = ∑ i : Fin d, c i * b0Entry l pk hk i.val j.val) →
           (2 : ℤ) ^ d * Msq < ∑ j : Fin d, (v j) ^ 2 := fun v hv1 hv2 ↦
         resultant_lower_bound h2 hlast hIrr hp hl1 hld_lt hk1 hhkLen hhkMon hdvdP hk_ge hv1 hv2
       obtain ⟨lat, hchk, h1, h2', h3, hB, hV, hQ⟩ :=

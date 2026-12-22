@@ -45,6 +45,11 @@ $[0, 1]$, and $(0, \infty)$.
   `Metric.exists_nontrivial_caristi_no_fixedPt_without_lsc`,
   `Metric.exists_nontrivial_caristi_no_fixedPt_without_completeSpace`: `[Nontrivial]` positive and
   hypothesis-sharpness witnesses on $\mathbb{R}$, $[0, 1]$, and $(0, \infty)$.
+
+## References
+
+* Lech Pasicki, *Contractions, inwardness, tool theorems*, arXiv:2104.12393 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -447,13 +452,13 @@ theorem exists_nontrivial_caristi_no_fixedPt_without_bddBelow :
 /-- Fixed-point-free self-map on the compact complete interval $[0, 1]$ sending $x > 0$ to $x / 2$
 and $0$ to $1$, witnessing the necessity of lower semicontinuity in Caristi's theorem. -/
 noncomputable def caristiDiscontinuousMap (x : Set.Icc (0 : ℝ) 1) : Set.Icc (0 : ℝ) 1 :=
-  if (0 : ℝ) < x then ⟨(x : ℝ) / 2, ⟨by linarith [x.2.1], by linarith [x.2.2]⟩⟩
+  if (0 : ℝ) < x then ⟨(x : ℝ) / 2, ⟨by linarith [x.property.1], by linarith [x.property.2]⟩⟩
   else ⟨1, right_mem_Icc.mpr zero_le_one⟩
 
 /-- Definitional unfolding of `Metric.caristiDiscontinuousMap`. -/
 lemma caristiDiscontinuousMap_def (x : Set.Icc (0 : ℝ) 1) :
     caristiDiscontinuousMap x =
-      if (0 : ℝ) < x then ⟨(x : ℝ) / 2, ⟨by linarith [x.2.1], by linarith [x.2.2]⟩⟩
+      if (0 : ℝ) < x then ⟨(x : ℝ) / 2, ⟨by linarith [x.property.1], by linarith [x.property.2]⟩⟩
       else ⟨1, right_mem_Icc.mpr zero_le_one⟩ := rfl
 
 /-- Evaluation of `Metric.caristiDiscontinuousMap` at the left endpoint $0 \in [0, 1]$. -/
@@ -518,7 +523,7 @@ theorem dist_caristiDiscontinuousMap_le_sub (x : Set.Icc (0 : ℝ) 1) :
     have hsub : (x : ℝ) - (x : ℝ) / 2 = (x : ℝ) / 2 := by ring
     rw [hsub, abs_of_pos (half_pos hx)]
     linarith
-  · have hx0 : (x : ℝ) = 0 := le_antisymm (not_lt.mp hx) x.2.1
+  · have hx0 : (x : ℝ) = 0 := le_antisymm (not_lt.mp hx) x.property.1
     have hx_eq : x = 0 := Subtype.ext hx0
     subst hx_eq
     have h1_pos : (0 : ℝ) < (1 : Set.Icc (0 : ℝ) 1) := zero_lt_one
@@ -534,7 +539,7 @@ theorem not_isFixedPt_caristiDiscontinuousMap (x : Set.Icc (0 : ℝ) 1) :
   by_cases hx : (0 : ℝ) < x
   · rw [coe_caristiDiscontinuousMap_of_pos hx] at hval
     linarith
-  · have hx0 : (x : ℝ) = 0 := le_antisymm (not_lt.mp hx) x.2.1
+  · have hx0 : (x : ℝ) = 0 := le_antisymm (not_lt.mp hx) x.property.1
     have hx_eq : x = 0 := Subtype.ext hx0
     subst hx_eq
     rw [caristiDiscontinuousMap_zero] at hval
@@ -590,11 +595,11 @@ theorem exists_nontrivial_caristi_no_fixedPt_without_lsc :
 /-- Fixed-point-free halving self-map $g(x) = x / 2$ on the incomplete metric space $(0, \infty)$,
 witnessing the necessity of completeness in Caristi's theorem. -/
 noncomputable def caristiIncompleteMap (x : Set.Ioi (0 : ℝ)) : Set.Ioi (0 : ℝ) :=
-  ⟨(x : ℝ) / 2, half_pos x.2⟩
+  ⟨(x : ℝ) / 2, half_pos x.property⟩
 
 /-- Definitional unfolding of `Metric.caristiIncompleteMap`. -/
 lemma caristiIncompleteMap_def (x : Set.Ioi (0 : ℝ)) :
-    caristiIncompleteMap x = ⟨(x : ℝ) / 2, half_pos x.2⟩ := rfl
+    caristiIncompleteMap x = ⟨(x : ℝ) / 2, half_pos x.property⟩ := rfl
 
 /-- Coercion of `Metric.caristiIncompleteMap` to $\mathbb{R}$. -/
 @[simp, grind =]
@@ -616,7 +621,7 @@ lemma caristiIncompletePotential_apply (x : Set.Ioi (0 : ℝ)) :
 
 /-- `Metric.caristiIncompletePotential` is continuous on $(0, \infty)$. -/
 theorem continuous_caristiIncompletePotential : Continuous caristiIncompletePotential :=
-  continuous_const.mul continuous_subtype_val
+  continuous_const.mul continuous_subtypeVal
 
 /-- `Metric.caristiIncompletePotential` is lower semicontinuous on $(0, \infty)$. -/
 theorem lowerSemicontinuous_caristiIncompletePotential :
@@ -627,7 +632,7 @@ theorem lowerSemicontinuous_caristiIncompletePotential :
 theorem caristiIncompletePotential_nonneg (x : Set.Ioi (0 : ℝ)) :
     0 ≤ caristiIncompletePotential x := by
   rw [caristiIncompletePotential_apply]
-  exact mul_nonneg zero_le_two x.2.le
+  exact mul_nonneg zero_le_two x.property.le
 
 /-- `Metric.caristiIncompletePotential` is bounded below on $(0, \infty)$. -/
 theorem bddBelow_caristiIncompletePotential : BddBelow (Set.range caristiIncompletePotential) :=
@@ -640,7 +645,7 @@ theorem dist_caristiIncompleteMap_le_sub (x : Set.Ioi (0 : ℝ)) :
       caristiIncompletePotential x - caristiIncompletePotential (caristiIncompleteMap x) := by
   rw [Subtype.dist_eq, Real.dist_eq, coe_caristiIncompleteMap, caristiIncompletePotential_apply,
     caristiIncompletePotential_apply, coe_caristiIncompleteMap]
-  have hx_pos : (0 : ℝ) < x := x.2
+  have hx_pos : (0 : ℝ) < x := x.property
   have hsub : (x : ℝ) - (x : ℝ) / 2 = (x : ℝ) / 2 := by ring
   rw [hsub, abs_of_pos (half_pos hx_pos)]
   linarith [hx_pos]
@@ -649,7 +654,7 @@ theorem dist_caristiIncompleteMap_le_sub (x : Set.Ioi (0 : ℝ)) :
 theorem not_isFixedPt_caristiIncompleteMap (x : Set.Ioi (0 : ℝ)) :
     ¬ Function.IsFixedPt caristiIncompleteMap x := by
   intro hfix
-  have hx_pos : (0 : ℝ) < x := x.2
+  have hx_pos : (0 : ℝ) < x := x.property
   have hval : (caristiIncompleteMap x : ℝ) = (x : ℝ) := congrArg Subtype.val hfix.eq
   rw [coe_caristiIncompleteMap] at hval
   linarith [hx_pos]

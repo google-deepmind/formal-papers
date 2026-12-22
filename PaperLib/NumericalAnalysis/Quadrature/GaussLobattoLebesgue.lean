@@ -37,6 +37,12 @@ Sturm–Picone angular separation and weight bounds.
   `Quadrature.sin_mul_sqrt_sin_mul_abs_deriv_legendre_le`,
   `Quadrature.arccos_neg_gaussLobattoNodes_gap`,
   `Quadrature.gaussLobattoWeights_interior_le`, and `Quadrature.gaussLobattoWeights_le`.
+
+## References
+
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

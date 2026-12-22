@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 
 /-!
 # Bellec–Zhang Second-Order Stein Identity for Product Log-Densities
@@ -54,6 +55,11 @@ coordinate log-potential $\varphi$ satisfying $|\varphi''(x)| \le B$:
   moment bound for coordinatewise bounded and Euclidean-Lipschitz vector fields.
 - `ProbabilityTheory.secondOrderStein_stdGaussian_huber_score_witness`: concrete non-degenerate
   Huber-score witness on `Fin n → ℝ` under `stdGaussianRealPotential`.
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -714,7 +720,7 @@ private lemma integral_deriv_mul_deriv_mul_mul_eq {n : ℕ} {φ : ℝ → ℝ}
   rw [hstep1, hdiag, hstep1_split, hrhs_split, hG₂_int_eq, hG₃_int_eq]
   ring
 
-/-- **Bellec–Zhang second-order Stein identity** (`\label{th:second}`) for smooth bounded vector
+/-- **Bellec–Zhang second-order Stein identity** for smooth bounded vector
 fields with bounded first and second derivatives under `prodLogDensityMeasure n φ`. -/
 theorem secondOrderStein_eq_of_contDiff {n : ℕ} {φ : ℝ → ℝ}
     {f : (Fin n → ℝ) → Fin n → ℝ} {B M L H : ℝ}
@@ -940,7 +946,8 @@ theorem secondOrderStein_eq_of_lipschitzWith {n : ℕ} {φ : ℝ → ℝ}
     refine (pi_norm_le_iff_of_nonneg hM0).2 fun i ↦ ?_
     rw [Real.norm_eq_abs]
     exact abs_le.2 ((ρ k).normed_convolution_mem_Icc (μ := volume)
-      (hf_coord_lip i).continuous.locallyIntegrable (fun w ↦ abs_le.1 (hf_coord_M i w)) z)
+      (hf_coord_lip i).continuous.locallyIntegrable
+      (Eventually.of_forall fun w ↦ abs_le.1 (hf_coord_M i w)) z)
   have hf_seq_lip : ∀ k, LipschitzWith L (f_seq k) := fun k ↦ by
     refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
     rw [dist_pi_le_iff (mul_nonneg L.coe_nonneg dist_nonneg)]
@@ -1369,7 +1376,7 @@ theorem secondOrderStein_sq_le_of_lipschitzWith {n : ℕ} {φ : ℝ → ℝ}
   exact add_le_add (integral_mono hint_hess_lhs (hint_f_sq.const_mul B) h_hess_le)
     (integral_mono hint_Vsq (hint_fE_op.const_mul n) h_jac_le)
 
-/-- Explicit $O(n)$ moment bound (`\label{appli_Theorem6}`): if $f$ has coordinatewise sup-norm at
+/-- Explicit $O(n)$ moment bound: if $f$ has coordinatewise sup-norm at
 most $M$ and its Euclidean conjugate $f_{\mathrm{Eucl}}$ is $L_E$-Lipschitz on
 `EuclideanSpace ℝ (Fin n)`, then
 $$\mathbb{E}\Bigl[\Bigl(\sum_{i=1}^n \varphi'(z_i) f_i(z)

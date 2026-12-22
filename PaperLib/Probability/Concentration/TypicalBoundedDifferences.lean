@@ -61,6 +61,11 @@ random variables `iIndepFun W P`.
   Computing 25 (2016), 269–299, Theorem 2.
 * C. McDiarmid, *On the method of bounded differences*, Surveys in Combinatorics, London Math.
   Soc. Lecture Note Ser. 141, Cambridge Univ. Press (1989), 148–188.
+
+## References
+
+* Andrzej Dudek, Alan Frieze, Wesley Pegden, *Loose paths in random ordered hypergraphs*,
+  arXiv:2504.12196 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

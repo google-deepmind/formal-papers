@@ -53,6 +53,11 @@ groups, and minimum degree characterizations for finite `p`-groups:
 - `Group.degree_powerGraph_pow_two_lt_zmod_six`,
   `Group.not_isCyclic_zmod_two_prod_four`,
   `Group.minDegree_powerGraph_zmod_two_prod_four`.
+
+## References
+
+* Ramesh Prasad Panda, Kamal Lochan Patra, Binod Kumar Sahoo, *On the minimum degree of power
+  graphs of finite nilpotent groups*, arXiv:2108.06088 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

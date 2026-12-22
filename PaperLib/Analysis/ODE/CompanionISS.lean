@@ -63,6 +63,11 @@ for differential filters and tracking-error chains
   `ODE.exists_companionISS_uniform_bound`, `ODE.companion_bounded_of_y_bounded`,
   `ODE.tendsto_zero_of_companion_hurwitz_tendsto_zero`.
 * `ODE.exists_companionISS_hurwitz_witness_and_counterexample`.
+
+## References
+
+* Hamed Rezaee, Ludovic Renson, *Noninvasive Adaptive Control of a Class of Nonlinear Systems
+  With Unknown Parameters*, arXiv:2307.09806 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +106,7 @@ private lemma coeff_fin_sum_C_mul_X_pow {d : ℕ} (lam : Fin d → R) (k : ℕ) 
       exact ite_eq_right fun h ↦ absurd (Fin.ext h.symm) hj
     · intro hmem
       exact absurd (Finset.mem_univ (⟨k, hk⟩ : Fin d)) hmem
-  · exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun h ↦ absurd (h ▸ j.2) hk
+  · exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun h ↦ absurd (h ▸ j.isLt) hk
 
 /-- Coefficient formula for `Polynomial.monicFromCoeffs`. -/
 @[simp, grind =]
@@ -118,7 +123,7 @@ theorem coeff_monicFromCoeffs {d : ℕ} (lam : Fin d → R) (k : ℕ) :
 /-- Entrywise coefficient formula for `Polynomial.monicFromCoeffs` at `j : Fin d`. -/
 theorem coeff_monicFromCoeffs_fin {d : ℕ} (lam : Fin d → R) (j : Fin d) :
     (monicFromCoeffs lam).coeff (j : ℕ) = lam j := by
-  rw [coeff_monicFromCoeffs, ite_eq_right j.2.ne, dite_eq_left j.2]
+  rw [coeff_monicFromCoeffs, ite_eq_right j.isLt.ne, dite_eq_left j.isLt]
 
 /-- `Polynomial.monicFromCoeffs lam` is always monic over any semiring `R`. -/
 theorem monic_monicFromCoeffs {d : ℕ} (lam : Fin d → R) : (monicFromCoeffs lam).Monic := by
@@ -262,8 +267,8 @@ theorem pos_of_hurwitz_monicFromCoeffs {d : ℕ} {lam : Fin d → ℝ}
     (hroots : ∀ z : ℂ, aeval z (monicFromCoeffs lam) = 0 → z.re < 0) :
     ∀ j : Fin d, 0 < lam j := by
   intro j
-  have hpos := coeff_pos_of_forall_re_neg (monic_monicFromCoeffs lam) hroots j.1
-    (by rw [natDegree_monicFromCoeffs]; exact j.2.le)
+  have hpos := coeff_pos_of_forall_re_neg (monic_monicFromCoeffs lam) hroots j.val
+    (by rw [natDegree_monicFromCoeffs]; exact j.isLt.le)
   rwa [coeff_monicFromCoeffs_fin] at hpos
 
 end HurwitzCoeffPos
@@ -385,24 +390,24 @@ of `EuclideanSpace ℝ (Fin d × ι)`. -/
 noncomputable def companionInputMap (ι : Type*) [Fintype ι] (d : ℕ) :
     EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ (Fin d × ι) :=
   LinearMap.toContinuousLinearMap
-    { toFun := fun w ↦ WithLp.toLp 2 fun p : Fin d × ι ↦ if p.1.1 + 1 = d then w p.2 else 0
+    { toFun := fun w ↦ WithLp.toLp 2 fun p : Fin d × ι ↦ if p.1.val + 1 = d then w p.2 else 0
       map_add' := fun x y ↦ by
         ext ⟨k, i⟩
-        by_cases hk : k.1 + 1 = d <;> simp [hk]
+        by_cases hk : k.val + 1 = d <;> simp [hk]
       map_smul' := fun r x ↦ by
         ext ⟨k, i⟩
-        by_cases hk : k.1 + 1 = d <;> simp [hk] }
+        by_cases hk : k.val + 1 = d <;> simp [hk] }
 
 /-- Definitional unfolding of `ODE.companionInputMap`. -/
 theorem companionInputMap_def (ι : Type*) [Fintype ι] (d : ℕ) (w : EuclideanSpace ℝ ι) :
     companionInputMap ι d w =
-      WithLp.toLp 2 fun p : Fin d × ι ↦ if p.1.1 + 1 = d then w p.2 else 0 := rfl
+      WithLp.toLp 2 fun p : Fin d × ι ↦ if p.1.val + 1 = d then w p.2 else 0 := rfl
 
 /-- Coordinate evaluation of `ODE.companionInputMap`. -/
 @[simp, grind =]
 theorem companionInputMap_apply {ι : Type*} [Fintype ι] {d : ℕ} (w : EuclideanSpace ℝ ι)
     (k : Fin d) (i : ι) :
-    companionInputMap ι d w (k, i) = if k.1 + 1 = d then w i else 0 := rfl
+    companionInputMap ι d w (k, i) = if k.val + 1 = d then w i else 0 := rfl
 
 private lemma norm_companionInputMap_le {ι : Type*} [Fintype ι] {d : ℕ}
     (w : EuclideanSpace ℝ ι) :
@@ -422,7 +427,7 @@ private lemma norm_companionInputMap_le {ι : Type*} [Fintype ι] {d : ℕ}
     rw [Finset.sum_eq_single (Fin.last m)]
     · simp only [companionInputMap_apply, Fin.val_last, ↓reduceIte, le_rfl]
     · intro k _ hk
-      have hne : k.1 ≠ m := fun h ↦ hk (Fin.ext h)
+      have hne : k.val ≠ m := fun h ↦ hk (Fin.ext h)
       simp [companionInputMap_apply, hne]
     · intro hmem
       exact absurd (Finset.mem_univ (Fin.last m)) hmem
@@ -482,7 +487,7 @@ theorem hasDerivAt_companionErrorVec {ι : Type*} [Fintype ι] [DecidableEq ι]
         (∑ p : Fin d × ι,
           ((Matrix.companion d (Polynomial.monicFromCoeffs lam))ᵀ k p.1 *
             (1 : Matrix ι ι ℝ) i p.2) * e p.1.castSucc t p.2) +
-        (if k.1 + 1 = d then companionOutput lam e t i else 0) := by
+        (if k.val + 1 = d then companionOutput lam e t i else 0) := by
       rw [PiLp.add_apply, companionInputMap_apply, Matrix.toEuclideanCLM_apply_apply]
       congr 1
     rw [hcoord, Fintype.sum_prod_type]
@@ -498,22 +503,22 @@ theorem hasDerivAt_companionErrorVec {ι : Type*} [Fintype ι] [DecidableEq ι]
       · intro hi
         exact absurd (Finset.mem_univ i) hi
     simp_rw [hinner]
-    by_cases hk : k.1 + 1 < d
-    · have hne : k.1 + 1 ≠ d := hk.ne
+    by_cases hk : k.val + 1 < d
+    · have hne : k.val + 1 ≠ d := hk.ne
       rw [ite_eq_right hne, add_zero]
-      rw [Finset.sum_eq_single ⟨k.1 + 1, hk⟩]
-      · have hkj : Matrix.companion d (Polynomial.monicFromCoeffs lam) ⟨k.1 + 1, hk⟩ k = 1 := by
+      rw [Finset.sum_eq_single ⟨k.val + 1, hk⟩]
+      · have hkj : Matrix.companion d (Polynomial.monicFromCoeffs lam) ⟨k.val + 1, hk⟩ k = 1 := by
           rw [Matrix.companion_apply, ite_eq_left hk, ite_eq_left rfl]
-        have hsucc : e k.succ t i = e (⟨k.1 + 1, hk⟩ : Fin d).castSucc t i := rfl
+        have hsucc : e k.succ t i = e (⟨k.val + 1, hk⟩ : Fin d).castSucc t i := rfl
         rw [hkj, one_mul, hsucc]
       · intro j _ hj
-        have hne' : j.1 ≠ k.1 + 1 := fun h ↦ hj (Fin.ext h)
+        have hne' : j.val ≠ k.val + 1 := fun h ↦ hj (Fin.ext h)
         have hkj : Matrix.companion d (Polynomial.monicFromCoeffs lam) j k = 0 := by
           rw [Matrix.companion_apply, ite_eq_left hk, ite_eq_right hne']
         rw [hkj, zero_mul]
       · intro hm
-        exact absurd (Finset.mem_univ (⟨k.1 + 1, hk⟩ : Fin d)) hm
-    · have hkd : k.1 + 1 = d := Nat.le_antisymm k.2 (Nat.not_lt.mp hk)
+        exact absurd (Finset.mem_univ (⟨k.val + 1, hk⟩ : Fin d)) hm
+    · have hkd : k.val + 1 = d := Nat.le_antisymm k.isLt (Nat.not_lt.mp hk)
       rw [ite_eq_left hkd]
       have hsum : (∑ j : Fin d,
           Matrix.companion d (Polynomial.monicFromCoeffs lam) j k * e j.castSucc t i) =
@@ -688,7 +693,7 @@ theorem exists_companionISS_filter_bound {ι : Type*} [Fintype ι] {d : ℕ} {la
   cases d with
   | zero =>
     refine ⟨1, 1, 1, one_pos, one_pos, one_pos, fun e t₀ _ _ k t ht ↦ ?_⟩
-    have hk0 : k = 0 := Fin.ext (Nat.lt_one_iff.mp k.2)
+    have hk0 : k = 0 := Fin.ext (Nat.lt_one_iff.mp k.isLt)
     subst hk0
     have hy0 : companionOutput lam e t = e 0 t := by
       simp [companionOutput_def]
@@ -861,7 +866,7 @@ theorem tendsto_zero_of_companion_hurwitz_tendsto_zero {ι : Type*} [Fintype ι]
   cases d with
   | zero =>
     intro k
-    have hk0 : k = 0 := Fin.ext (Nat.lt_one_iff.mp k.2)
+    have hk0 : k = 0 := Fin.ext (Nat.lt_one_iff.mp k.isLt)
     subst hk0
     have hy0 : companionOutput lam e = e 0 := by
       ext t i; simp [companionOutput_def]

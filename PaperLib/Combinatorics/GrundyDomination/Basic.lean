@@ -25,13 +25,18 @@ conjectures on Mathlib `SimpleGraph` carriers.
   `grundyDominationNumber_strongProd_top`, `grundyDominationNumber_bot_strongProd`,
   `grundyDominationNumber_strongProd_bot`, `grundyDominationNumber_sum_strongProd`.
 - **Total Grundy domination**: `SimpleGraph.totalGrundyFootprint`, `IsTotalGrundySeq`,
-  `totalGrundyDominationNumber`, `totalGrundyDominationNumber_bot`/`top`/`sum`, `nonIsolatedSet`,
-  `totalGrundyDominationNumber_induce_nonIsolatedSet`, `nonIsolatedSet_tensorProd`,
-  `Iso.induceNonIsolatedSetTensorProdIso`, `neighborSet_tensorProd`,
+  `totalGrundyDominationNumber`, `totalGrundyDominationNumber_bot`/`top`/`sum`,
+  `totalGrundyDominationNumber_induce_support`, `support_tensorProd`,
+  `Iso.induceSupportTensorProdIso`, `neighborSet_tensorProd`,
   `totalGrundyDominationNumber_mul_le_tensorProd`.
 - **Open conjectures**: `SimpleGraph.GrundyStrongProductConjecture`,
   `grundyStrongProductConjecture_iff_le_mul`, `SimpleGraph.TotalGrundyDirectProductConjecture`,
   `totalGrundyDirectProductConjecture_iff_noIsolated`.
+
+## References
+
+* Nancy E. Clarke, Stephen Finbow, Margaret-Ellen Messinger, Amanda Porter, *A note on hyperopic
+  cops and robber*, arXiv:2107.07368 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -195,9 +200,10 @@ private lemma seqFootprint_eq_sdiff_biUnion_take (N : V → Set V) (S : List V) 
     seqFootprint N S i = N S[i] \ ⋃ v ∈ {v | v ∈ S.take i}, N v := by
   ext v; simp only [mem_seqFootprint_iff, Set.mem_sdiff, mem_biUnion_list_iff, not_exists]
   refine and_congr_right fun _ ↦ ⟨fun h k hk ↦ ?_, fun h j hj hm ↦
-    h ⟨j.1, by rw [List.length_take]; exact lt_min hj j.2⟩ (by simpa [List.getElem_take] using hm)⟩
-  have hlt : k.1 < i.1 := lt_of_lt_of_le k.2 (List.length_take_le _ _)
-  exact h ⟨k.1, lt_trans hlt i.2⟩ hlt (by simpa [List.getElem_take] using hk)
+    h ⟨j.val, by rw [List.length_take]; exact lt_min hj j.isLt⟩
+        (by simpa [List.getElem_take] using hm)⟩
+  have hlt : k.val < i.val := lt_of_lt_of_le k.isLt (List.length_take_le _ _)
+  exact h ⟨k.val, lt_trans hlt i.isLt⟩ hlt (by simpa [List.getElem_take] using hk)
 
 private lemma pairwiseDisjoint_seqFootprint (N : V → Set V) (S : List V) :
     Pairwise fun i j : Fin S.length ↦ Disjoint (seqFootprint N S i) (seqFootprint N S j) := by
@@ -233,10 +239,10 @@ private lemma ncard_biUnion_eq_sum_ncard_seqFootprint [Finite V] (N : V → Set 
 
 private lemma isSeqGrundy_take {N : V → Set V} {S : List V} (hS : IsSeqGrundy N S) (n : ℕ) :
     IsSeqGrundy N (S.take n) := fun i ↦ by
-  have hi : i.1 < S.length := by have := i.2; simp at this; omega
-  obtain ⟨w, hw⟩ := hS ⟨i.1, hi⟩; rw [mem_seqFootprint_iff] at hw
+  have hi : i.val < S.length := by have := i.isLt; simp at this; omega
+  obtain ⟨w, hw⟩ := hS ⟨i.val, hi⟩; rw [mem_seqFootprint_iff] at hw
   exact ⟨w, (mem_seqFootprint_iff N (S.take n) i w).mpr ⟨by simpa [List.getElem_take] using hw.1,
-    fun j hj ↦ by simpa [List.getElem_take] using hw.2 ⟨j.1, lt_trans hj hi⟩ hj⟩⟩
+    fun j hj ↦ by simpa [List.getElem_take] using hw.2 ⟨j.val, lt_trans hj hi⟩ hj⟩⟩
 
 private lemma isSeqGrundy_concat_iff (N : V → Set V) (S : List V) (v : V) :
     IsSeqGrundy N (S ++ [v]) ↔ IsSeqGrundy N S ∧ (N v \ ⋃ u ∈ {u | u ∈ S}, N u).Nonempty := by
@@ -245,15 +251,15 @@ private lemma isSeqGrundy_concat_iff (N : V → Set V) (S : List V) (v : V) :
   · obtain ⟨w, hw⟩ := h ⟨S.length, by simp⟩; rw [seqFootprint_eq_sdiff_biUnion_take] at hw
     exact ⟨w, by simpa only [Fin.getElem_fin, List.getElem_append_right le_rfl, Nat.sub_self,
       List.getElem_singleton, List.take_left] using hw⟩
-  · by_cases hi : i.1 < S.length
-    · obtain ⟨w, hw⟩ := hS ⟨i.1, hi⟩; rw [mem_seqFootprint_iff] at hw
+  · by_cases hi : i.val < S.length
+    · obtain ⟨w, hw⟩ := hS ⟨i.val, hi⟩; rw [mem_seqFootprint_iff] at hw
       exact ⟨w, (mem_seqFootprint_iff N (S ++ [v]) i w).mpr
         ⟨by simpa [List.getElem_append_left hi] using hw.1, fun j hj ↦ by
-          simpa [List.getElem_append_left (lt_trans hj hi)] using hw.2 ⟨j.1, lt_trans hj hi⟩ hj⟩⟩
-    · have hieq : i.1 = S.length := by have := i.2; simp at this; omega
+          simpa [List.getElem_append_left (lt_trans hj hi)] using hw.2 ⟨j.val, lt_trans hj hi⟩ hj⟩⟩
+    · have hieq : i.val = S.length := by have := i.isLt; simp at this; omega
       rw [seqFootprint_eq_sdiff_biUnion_take]
-      simpa only [Fin.getElem_fin, show (S ++ [v])[i.1]'i.2 = v by simp [hieq],
-        show (S ++ [v]).take i.1 = S by rw [hieq]; exact List.take_left] using hv
+      simpa only [Fin.getElem_fin, show (S ++ [v])[i.val]'i.isLt = v by simp [hieq],
+        show (S ++ [v]).take i.val = S by rw [hieq]; exact List.take_left] using hv
 
 private lemma isSeqGrundy_nodup {N : V → Set V} {S : List V} (hS : IsSeqGrundy N S) : S.Nodup := by
   rw [List.nodup_iff_injective_getElem]; intro i j hij; dsimp only at hij; by_contra hne
@@ -284,12 +290,12 @@ private lemma exists_isSeqGrundy_length_eq [Finite V] (N : V → Set V) :
 private lemma isSeqGrundy_map_of_inj {N₁ : V → Set V} {N₂ : W → Set W} (ι : V → W)
     (hinj : Function.Injective ι) (hι : ∀ v, N₂ (ι v) = ι '' N₁ v) {S : List V}
     (hS : IsSeqGrundy N₁ S) : IsSeqGrundy N₂ (S.map ι) := fun i ↦ by
-  have hi : i.1 < S.length := by simpa using i.2
-  obtain ⟨w, hw⟩ := hS ⟨i.1, hi⟩; rw [mem_seqFootprint_iff] at hw
+  have hi : i.val < S.length := by simpa using i.isLt
+  obtain ⟨w, hw⟩ := hS ⟨i.val, hi⟩; rw [mem_seqFootprint_iff] at hw
   refine ⟨ι w, (mem_seqFootprint_iff N₂ (S.map ι) i (ι w)).mpr ⟨?_, fun j hj hmem ↦ ?_⟩⟩
   · simpa only [Fin.getElem_fin, List.getElem_map, hι] using Set.mem_image_of_mem ι hw.1
   · simp only [Fin.getElem_fin, List.getElem_map, hι] at hmem
-    obtain ⟨u, hu, heu⟩ := hmem; exact hw.2 ⟨j.1, lt_trans hj hi⟩ hj (hinj heu ▸ hu)
+    obtain ⟨u, hu, heu⟩ := hmem; exact hw.2 ⟨j.val, lt_trans hj hi⟩ hj (hinj heu ▸ hu)
 
 private lemma equiv_symm_image {N₁ : V → Set V} {N₂ : W → Set W} (e : V ≃ W)
     (he : ∀ v, e '' N₁ v = N₂ (e v)) (w : W) : e.symm '' N₂ w = N₁ (e.symm w) := by
@@ -458,7 +464,8 @@ lemma isGrundySeq_nil (G : SimpleGraph V) : G.IsGrundySeq [] := fun i ↦ Fin.el
 
 lemma isGrundySeq_singleton (G : SimpleGraph V) (v : V) : G.IsGrundySeq [v] := fun i ↦
   ⟨v, (mem_grundyFootprint_iff G [v] i v).mpr
-    ⟨by simp [Fin.eq_zero i], fun j hj ↦ by have : j.1 < i.1 := hj; have : i.1 < 1 := i.2; omega⟩⟩
+    ⟨by simp [Fin.eq_zero i], fun j hj ↦ by
+      have : j.val < i.val := hj; have : i.val < 1 := i.isLt; omega⟩⟩
 
 lemma isGrundySeq_concat_iff (G : SimpleGraph V) (S : List V) (v : V) :
     G.IsGrundySeq (S ++ [v]) ↔
@@ -645,12 +652,12 @@ theorem grundyDominationNumber_pathGraph {n : ℕ} (hn : 2 ≤ n) :
     have hle := grundyDominationNumber_le_natCard (pathGraph n)
     have hneq := mt (grundyDominationNumber_eq_natCard_iff_eq_bot (pathGraph n)).mp hne
     simp only [Nat.card_fin] at hle hneq; omega
-  · let S : List (Fin n) := List.ofFn fun i : Fin (n - 1) ↦ ⟨i.1, by omega⟩
+  · let S : List (Fin n) := List.ofFn fun i : Fin (n - 1) ↦ ⟨i.val, by omega⟩
     have hS : (pathGraph n).IsGrundySeq S := fun i ↦ by
-      have hi : i.1 < n - 1 := by simpa [S] using i.2
-      refine ⟨⟨i.1 + 1, by omega⟩, (mem_grundyFootprint_iff (pathGraph n) S i _).mpr
+      have hi : i.val < n - 1 := by simpa [S] using i.isLt
+      refine ⟨⟨i.val + 1, by omega⟩, (mem_grundyFootprint_iff (pathGraph n) S i _).mpr
         ⟨Or.inr (pathGraph_adj.mpr (Or.inl (by simp [S]))), fun j hj hmem ↦ ?_⟩⟩
-      have hval : S[j].1 = j.1 := by simp [S]
+      have hval : S[j].val = j.val := by simp [S]
       rcases hmem with heq | hadj
       · have := congrArg Fin.val heq; simp only [hval] at this; omega
       · rw [mem_neighborSet, pathGraph_adj] at hadj; simp only [hval] at hadj; omega
@@ -682,12 +689,12 @@ theorem grundyDominationNumber_top_strongProd [Finite V] [Finite W] (H : SimpleG
       (by simpa [grundyDominationNumber_top] using
         grundyDominationNumber_mul_le_strongProd (⊤ : SimpleGraph V) H)
     have hmap : H.IsGrundySeq (U.map Prod.snd) := fun i ↦ by
-      have hi : i.1 < U.length := by simpa using i.2
-      obtain ⟨⟨_, b⟩, hab⟩ := hU ⟨i.1, hi⟩
+      have hi : i.val < U.length := by simpa using i.isLt
+      obtain ⟨⟨_, b⟩, hab⟩ := hU ⟨i.val, hi⟩
       rw [mem_grundyFootprint_iff, closedNeighborSet_strongProd, closedNeighborSet_top] at hab
       exact ⟨b, (mem_grundyFootprint_iff H (U.map Prod.snd) i b).mpr
         ⟨by simpa using hab.1.2, fun j hj hmem ↦ by
-          have hnot := hab.2 ⟨j.1, lt_trans hj hi⟩ hj
+          have hnot := hab.2 ⟨j.val, lt_trans hj hi⟩ hj
           rw [closedNeighborSet_strongProd, closedNeighborSet_top] at hnot
           exact hnot ⟨trivial, by simpa using hmem⟩⟩⟩
     simpa using hmap.length_le_grundyDominationNumber
@@ -783,7 +790,7 @@ lemma isTotalGrundySeq_singleton_iff (G : SimpleGraph V) (v : V) :
       ⟨w, (mem_totalGrundyFootprint_iff ..).mp hw |>.1⟩,
     fun ⟨w, hw⟩ i ↦ ⟨w, (mem_totalGrundyFootprint_iff G [v] i w).mpr
       ⟨by simpa [Fin.eq_zero i] using hw,
-       fun j hj ↦ by have : j.1 < i.1 := hj; have : i.1 < 1 := i.2; omega⟩⟩⟩
+       fun j hj ↦ by have : j.val < i.val := hj; have : i.val < 1 := i.isLt; omega⟩⟩⟩
 
 lemma isTotalGrundySeq_concat_iff (G : SimpleGraph V) (S : List V) (v : V) :
     G.IsTotalGrundySeq (S ++ [v]) ↔
@@ -904,47 +911,39 @@ theorem totalGrundyDominationNumber_sum [Finite V] [Finite W]
       G.totalGrundyDominationNumber + H.totalGrundyDominationNumber :=
   seqGrundyNum_sum neighborSet_sum_inl neighborSet_sum_inr
 
-/-- The set of non-isolated vertices of `G`, i.e. vertices incident to at least one edge. -/
-def nonIsolatedSet (G : SimpleGraph V) : Set V := {v : V | ∃ w : V, G.Adj v w}
-
-lemma nonIsolatedSet_def (G : SimpleGraph V) : G.nonIsolatedSet = {v : V | ∃ w : V, G.Adj v w} :=
-  rfl
-
-@[simp, grind =] lemma mem_nonIsolatedSet (G : SimpleGraph V) (v : V) :
-    v ∈ G.nonIsolatedSet ↔ ∃ w : V, G.Adj v w := Iff.rfl
-
 /-- Removing isolated vertices preserves $\gamma_{\mathrm{gr}}^t(G)$ for finite graphs. -/
-theorem totalGrundyDominationNumber_induce_nonIsolatedSet [Finite V] (G : SimpleGraph V) :
-    (G.induce G.nonIsolatedSet).totalGrundyDominationNumber = G.totalGrundyDominationNumber := by
+theorem totalGrundyDominationNumber_induce_support [Finite V] (G : SimpleGraph V) :
+    (G.induce G.support).totalGrundyDominationNumber = G.totalGrundyDominationNumber := by
   refine le_antisymm ((totalGrundyDominationNumber_le_iff _ _).mpr fun S hS ↦ ?_)
     ((totalGrundyDominationNumber_le_iff _ _).mpr fun S hS ↦ ?_)
   · have hmap : G.IsTotalGrundySeq (S.map Subtype.val) :=
       isSeqGrundy_map_of_inj Subtype.val Subtype.val_injective (fun v ↦ by
-        ext w; exact ⟨fun hw ↦ ⟨⟨w, v.1, hw.symm⟩, hw, rfl⟩, fun ⟨_, hu, hwu⟩ ↦ hwu ▸ hu⟩) hS
+        ext w; exact ⟨fun hw ↦ ⟨⟨w, v.val, hw.symm⟩, hw, rfl⟩, fun ⟨_, hu, hwu⟩ ↦ hwu ▸ hu⟩) hS
     simpa using hmap.length_le_totalGrundyDominationNumber
-  · let S' : List G.nonIsolatedSet := List.ofFn fun i : Fin S.length ↦
+  · let S' : List G.support := List.ofFn fun i : Fin S.length ↦
       ⟨S[i], let ⟨w, hw⟩ := hS i; ⟨w, (mem_totalGrundyFootprint_iff ..).mp hw |>.1⟩⟩
-    have hS' : (G.induce G.nonIsolatedSet).IsTotalGrundySeq S' := fun i ↦ by
-      have hi : i.1 < S.length := by simpa [S'] using i.2
-      obtain ⟨w, hw⟩ := hS ⟨i.1, hi⟩; rw [mem_totalGrundyFootprint_iff] at hw
-      exact ⟨⟨w, S[i.1], hw.1.symm⟩, (mem_totalGrundyFootprint_iff _ S' i _).mpr
+    have hS' : (G.induce G.support).IsTotalGrundySeq S' := fun i ↦ by
+      have hi : i.val < S.length := by simpa [S'] using i.isLt
+      obtain ⟨w, hw⟩ := hS ⟨i.val, hi⟩; rw [mem_totalGrundyFootprint_iff] at hw
+      exact ⟨⟨w, S[i.val], hw.1.symm⟩, (mem_totalGrundyFootprint_iff _ S' i _).mpr
         ⟨by simpa [S', mem_neighborSet] using hw.1, fun j hj hmemj ↦
-          hw.2 ⟨j.1, lt_trans hj hi⟩ hj (by simpa [S', mem_neighborSet] using hmemj)⟩⟩
+          hw.2 ⟨j.val, lt_trans hj hi⟩ hj (by simpa [S', mem_neighborSet] using hmemj)⟩⟩
     simpa [S'] using hS'.length_le_totalGrundyDominationNumber
 
-/-- The non-isolated vertices of a tensor product factor as a Cartesian product. -/
-theorem nonIsolatedSet_tensorProd (G : SimpleGraph V) (H : SimpleGraph W) :
-    (G.tensorProd H).nonIsolatedSet = G.nonIsolatedSet ×ˢ H.nonIsolatedSet := by
-  ext ⟨u, v⟩; simp only [mem_nonIsolatedSet, tensorProd_adj, Set.mem_prod, Prod.exists]
+/-- The non-isolated vertices (support) of a tensor product factor as a Cartesian product. -/
+theorem support_tensorProd (G : SimpleGraph V) (H : SimpleGraph W) :
+    (G.tensorProd H).support = G.support ×ˢ H.support := by
+  ext ⟨u, v⟩; simp only [mem_support, tensorProd_adj, Set.mem_prod, Prod.exists]
   exact ⟨fun ⟨a, b, ha, hb⟩ ↦ ⟨⟨a, ha⟩, ⟨b, hb⟩⟩, fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ ⟨a, b, ha, hb⟩⟩
 
-/-- Induced subgraph on the non-isolated vertices commutes with the tensor product. -/
-@[simps!] def Iso.induceNonIsolatedSetTensorProdIso (G : SimpleGraph V) (H : SimpleGraph W) :
-    (G.tensorProd H).induce (G.tensorProd H).nonIsolatedSet ≃g
-      (G.induce G.nonIsolatedSet).tensorProd (H.induce H.nonIsolatedSet) where
-  toFun p := (⟨p.1.1, ((nonIsolatedSet_tensorProd G H).subset p.2).1⟩,
-    ⟨p.1.2, ((nonIsolatedSet_tensorProd G H).subset p.2).2⟩)
-  invFun q := ⟨(q.1.1, q.2.1), (nonIsolatedSet_tensorProd G H).symm.subset ⟨q.1.2, q.2.2⟩⟩
+/-- Induced subgraph on the support (non-isolated vertices) commutes with the tensor product. -/
+@[simps!] def Iso.induceSupportTensorProdIso (G : SimpleGraph V) (H : SimpleGraph W) :
+    (G.tensorProd H).induce (G.tensorProd H).support ≃g
+      (G.induce G.support).tensorProd (H.induce H.support) where
+  toFun p := (⟨p.val.1, ((support_tensorProd G H).subset p.property).1⟩,
+    ⟨p.val.2, ((support_tensorProd G H).subset p.property).2⟩)
+  invFun q := ⟨(q.1.val, q.2.val),
+      (support_tensorProd G H).symm.subset ⟨q.1.property, q.2.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -1054,13 +1053,13 @@ theorem totalGrundyDirectProductConjecture_iff_noIsolated :
           (G₁.tensorProd G₂).totalGrundyDominationNumber =
             G₁.totalGrundyDominationNumber * G₂.totalGrundyDominationNumber := by
   refine ⟨fun h U₁ U₂ _ _ G₁ G₂ _ _ ↦ h U₁ U₂ G₁ G₂, fun h U₁ U₂ _ _ G₁ G₂ ↦ ?_⟩
-  rw [← totalGrundyDominationNumber_induce_nonIsolatedSet (G₁.tensorProd G₂),
-    (Iso.induceNonIsolatedSetTensorProdIso G₁ G₂).totalGrundyDominationNumber_eq,
-    h G₁.nonIsolatedSet G₂.nonIsolatedSet (G₁.induce G₁.nonIsolatedSet)
-      (G₂.induce G₂.nonIsolatedSet) (fun ⟨v, w, h⟩ ↦ ⟨⟨w, v, h.symm⟩, h⟩)
+  rw [← totalGrundyDominationNumber_induce_support (G₁.tensorProd G₂),
+    (Iso.induceSupportTensorProdIso G₁ G₂).totalGrundyDominationNumber_eq,
+    h G₁.support G₂.support (G₁.induce G₁.support)
+      (G₂.induce G₂.support) (fun ⟨v, w, h⟩ ↦ ⟨⟨w, v, h.symm⟩, h⟩)
       (fun ⟨w, z, h⟩ ↦ ⟨⟨z, w, h.symm⟩, h⟩),
-    totalGrundyDominationNumber_induce_nonIsolatedSet G₁,
-    totalGrundyDominationNumber_induce_nonIsolatedSet G₂]
+    totalGrundyDominationNumber_induce_support G₁,
+    totalGrundyDominationNumber_induce_support G₂]
 
 end OpenConjectures
 

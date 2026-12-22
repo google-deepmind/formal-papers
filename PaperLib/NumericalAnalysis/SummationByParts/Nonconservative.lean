@@ -8,12 +8,12 @@ public import PaperLib.NumericalAnalysis.SummationByParts.FluxDifferencing
 
 Reusable mathematical infrastructure for one-dimensional non-conservative flux-differencing
 summation-by-parts (FSBP) semi-discretizations combining conservative fluxes and non-conservative
-fluctuations: volume and boundary penalty operators (`\label{def:sbp-noncons-rhs}`), skew-symmetric
-and product-form two-point fluctuations (`\label{def:sbp-noncons-product-flux}`), staggered
+fluctuations: volume and boundary penalty operators, skew-symmetric
+and product-form two-point fluctuations, staggered
 subcell telescoping across all boundary and interior nodes
-(`\label{thm:sbp-noncons-staggered-telescoping}`), SBP entropy contraction and semi-discrete balance
-(`\label{thm:sbp-noncons-contraction}`), and positive and hypothesis-sharpness witnesses on
-`gllDiffMatrix 2` (`\label{prop:sbp-noncons-witnesses}`).
+, SBP entropy contraction and semi-discrete balance
+, and positive and hypothesis-sharpness witnesses on
+`gllDiffMatrix 2`.
 
 ## Main declarations
 
@@ -36,6 +36,12 @@ subcell telescoping across all boundary and interior nodes
   `not_staggered_telescoping_of_nonsym_gll_two`,
   `not_staggered_telescoping_of_inconsistent_fVol_gll_two`,
   `not_noncons_contraction_of_nonskew_gll_two`.
+
+## References
+
+* Marco Artiano, Oswald Knoth, Peter Spichtinger, Hendrik Ranocha, *Structure-Preserving
+  High-Order Methods for the Compressible Euler Equations in Potential Temperature Formulation
+  for Atmospheric Flows*, arXiv:2509.10311 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,20 +95,20 @@ variable {N m : ℕ} (p : Fin N → ℝ) (gSurfL gSurfR : Fin m → ℝ)
   (if i.1 = N - 1 then (2⁻¹ : ℝ) • gSurfR else 0))` at node `i`. -/
 @[expose]
 noncomputable def nonconsBoundaryPenalty (i : Fin N) : Fin m → ℝ :=
-  (p i)⁻¹ • ((if i.1 = 0 then (2⁻¹ : ℝ) • gSurfL else 0) -
-    (if i.1 = N - 1 then (2⁻¹ : ℝ) • gSurfR else 0))
+  (p i)⁻¹ • ((if i.val = 0 then (2⁻¹ : ℝ) • gSurfL else 0) -
+    (if i.val = N - 1 then (2⁻¹ : ℝ) • gSurfR else 0))
 
 theorem nonconsBoundaryPenalty_def :
-    nonconsBoundaryPenalty p gSurfL gSurfR = fun i ↦ (p i)⁻¹ • ((if i.1 = 0 then (2⁻¹ : ℝ) •
-      gSurfL else 0) - (if i.1 = N - 1 then (2⁻¹ : ℝ) • gSurfR else 0)) := rfl
+    nonconsBoundaryPenalty p gSurfL gSurfR = fun i ↦ (p i)⁻¹ • ((if i.val = 0 then (2⁻¹ : ℝ) •
+      gSurfL else 0) - (if i.val = N - 1 then (2⁻¹ : ℝ) • gSurfR else 0)) := rfl
 
 @[simp, grind =]
 theorem nonconsBoundaryPenalty_apply (i : Fin N) :
-    nonconsBoundaryPenalty p gSurfL gSurfR i = (p i)⁻¹ • ((if i.1 = 0 then (2⁻¹ : ℝ) •
-      gSurfL else 0) - (if i.1 = N - 1 then (2⁻¹ : ℝ) • gSurfR else 0)) := rfl
+    nonconsBoundaryPenalty p gSurfL gSurfR i = (p i)⁻¹ • ((if i.val = 0 then (2⁻¹ : ℝ) •
+      gSurfL else 0) - (if i.val = N - 1 then (2⁻¹ : ℝ) • gSurfR else 0)) := rfl
 
 /-- `nonconsBoundaryPenalty` vanishes at every interior node `0 < i < N - 1`. -/
-theorem nonconsBoundaryPenalty_interior {i : Fin N} (hi0 : 0 < i.1) (hiN : i.1 < N - 1) :
+theorem nonconsBoundaryPenalty_interior {i : Fin N} (hi0 : 0 < i.val) (hiN : i.val < N - 1) :
     nonconsBoundaryPenalty p gSurfL gSurfR i = 0 := by
   simp [nonconsBoundaryPenalty_apply, hi0.ne', hiN.ne]
 
@@ -137,8 +143,8 @@ theorem sum_weight_mul_dotProduct_nonconsBoundaryPenalty {N m : ℕ} {p : Fin N 
     linear_combination 2⁻¹ * (w ⟨0, by omega⟩ ⬝ᵥ gSurfL) * mul_inv_cancel₀ (hp ⟨0, by omega⟩) -
       2⁻¹ * (w ⟨N - 1, by omega⟩ ⬝ᵥ gSurfR) * mul_inv_cancel₀ (hp ⟨N - 1, by omega⟩)
   · intro i _ hnot
-    have hi0 : 0 < i.1 := by have : i.1 ≠ 0 := fun h ↦ hnot.1 (Fin.ext h); omega
-    have hiN : i.1 < N - 1 := by have : i.1 ≠ N - 1 := fun h ↦ hnot.2 (Fin.ext h); omega
+    have hi0 : 0 < i.val := by have : i.val ≠ 0 := fun h ↦ hnot.1 (Fin.ext h); omega
+    have hiN : i.val < N - 1 := by have : i.val ≠ N - 1 := fun h ↦ hnot.2 (Fin.ext h); omega
     rw [nonconsBoundaryPenalty_interior p gSurfL gSurfR hi0 hiN, dotProduct_zero, mul_zero]
 
 section CombinedRHS
@@ -169,8 +175,8 @@ fluctuation semi-discretization. -/
 theorem nonconsFluxDiffRHS_eq (i : Fin N) :
     nonconsFluxDiffRHS p D f fVol gVol fSurfL fSurfR gSurfL gSurfR u i =
       -fluxDiffVolume D fVol u i - nonconsFluxDiffVolume D gVol u i +
-        boundaryPenalty p f fSurfL fSurfR u i + (p i)⁻¹ • ((if i.1 = 0 then (2⁻¹ : ℝ) • gSurfL
-          else 0) - (if i.1 = N - 1 then (2⁻¹ : ℝ) • gSurfR else 0)) := rfl
+        boundaryPenalty p f fSurfL fSurfR u i + (p i)⁻¹ • ((if i.val = 0 then (2⁻¹ : ℝ) • gSurfL
+          else 0) - (if i.val = N - 1 then (2⁻¹ : ℝ) • gSurfR else 0)) := rfl
 
 /-- Decomposition of `nonconsFluxDiffRHS` into `fluxDiffRHS` plus the non-conservative volume and
 boundary terms. -/
@@ -316,17 +322,17 @@ combines `subcellFlux p D fVol u j c` with
 at `j = N - 1`, returns `fSurfR c + (2⁻¹ : ℝ) * gSurfR c`. -/
 @[expose]
 noncomputable def staggeredRightFlux (j : Fin N) (c : Fin m) : ℝ :=
-  if j.1 + 1 < N then subcellFlux p D fVol u j c +
+  if j.val + 1 < N then subcellFlux p D fVol u j c +
     (subcellFlux p D (symmAvgProdFlux gSym g) u j c - g (u j) c * subcellFlux p D gSym u j c)
   else fSurfR c + (2⁻¹ : ℝ) * gSurfR c
 
 theorem staggeredRightFlux_def (j : Fin N) (c : Fin m) :
-    staggeredRightFlux p D fVol gSym g fSurfR gSurfR u j c = if j.1 + 1 < N then
+    staggeredRightFlux p D fVol gSym g fSurfR gSurfR u j c = if j.val + 1 < N then
       subcellFlux p D fVol u j c + (subcellFlux p D (symmAvgProdFlux gSym g) u j c -
         g (u j) c * subcellFlux p D gSym u j c) else fSurfR c + (2⁻¹ : ℝ) * gSurfR c := rfl
 
 /-- Explicit evaluation of `staggeredRightFlux` when `j.1 + 1 < N`. -/
-theorem staggeredRightFlux_of_lt {j : Fin N} (hj : j.1 + 1 < N) (c : Fin m) :
+theorem staggeredRightFlux_of_lt {j : Fin N} (hj : j.val + 1 < N) (c : Fin m) :
     staggeredRightFlux p D fVol gSym g fSurfR gSurfR u j c =
       subcellFlux p D fVol u j c + (subcellFlux p D (symmAvgProdFlux gSym g) u j c -
         g (u j) c * subcellFlux p D gSym u j c) := by simp [staggeredRightFlux_def, hj]
@@ -352,24 +358,24 @@ variable {N m : ℕ} (p : Fin N → ℝ) (D : Matrix (Fin N) (Fin N) ℝ)
 `g (u j)`; at `j = 0`, returns `fSurfL c + (2⁻¹ : ℝ) * gSurfL c`. -/
 @[expose]
 noncomputable def staggeredLeftFlux (j : Fin N) (c : Fin m) : ℝ :=
-  if h : 0 < j.1 then subcellFlux p D fVol u ⟨j.1 - 1, by omega⟩ c +
-    (subcellFlux p D (symmAvgProdFlux gSym g) u ⟨j.1 - 1, by omega⟩ c -
-      g (u j) c * subcellFlux p D gSym u ⟨j.1 - 1, by omega⟩ c)
+  if h : 0 < j.val then subcellFlux p D fVol u ⟨j.val - 1, by omega⟩ c +
+    (subcellFlux p D (symmAvgProdFlux gSym g) u ⟨j.val - 1, by omega⟩ c -
+      g (u j) c * subcellFlux p D gSym u ⟨j.val - 1, by omega⟩ c)
   else fSurfL c + (2⁻¹ : ℝ) * gSurfL c
 
 theorem staggeredLeftFlux_def (j : Fin N) (c : Fin m) :
-    staggeredLeftFlux p D fVol gSym g fSurfL gSurfL u j c = if h : 0 < j.1 then
-      subcellFlux p D fVol u ⟨j.1 - 1, by omega⟩ c +
-        (subcellFlux p D (symmAvgProdFlux gSym g) u ⟨j.1 - 1, by omega⟩ c -
-          g (u j) c * subcellFlux p D gSym u ⟨j.1 - 1, by omega⟩ c)
+    staggeredLeftFlux p D fVol gSym g fSurfL gSurfL u j c = if h : 0 < j.val then
+      subcellFlux p D fVol u ⟨j.val - 1, by omega⟩ c +
+        (subcellFlux p D (symmAvgProdFlux gSym g) u ⟨j.val - 1, by omega⟩ c -
+          g (u j) c * subcellFlux p D gSym u ⟨j.val - 1, by omega⟩ c)
     else fSurfL c + (2⁻¹ : ℝ) * gSurfL c := rfl
 
 /-- Explicit evaluation of `staggeredLeftFlux` when `0 < j.1`. -/
-theorem staggeredLeftFlux_of_pos {j : Fin N} (hj : 0 < j.1) (c : Fin m) :
+theorem staggeredLeftFlux_of_pos {j : Fin N} (hj : 0 < j.val) (c : Fin m) :
     staggeredLeftFlux p D fVol gSym g fSurfL gSurfL u j c =
-      subcellFlux p D fVol u ⟨j.1 - 1, by omega⟩ c +
-        (subcellFlux p D (symmAvgProdFlux gSym g) u ⟨j.1 - 1, by omega⟩ c -
-          g (u j) c * subcellFlux p D gSym u ⟨j.1 - 1, by omega⟩ c) := by
+      subcellFlux p D fVol u ⟨j.val - 1, by omega⟩ c +
+        (subcellFlux p D (symmAvgProdFlux gSym g) u ⟨j.val - 1, by omega⟩ c -
+          g (u j) c * subcellFlux p D gSym u ⟨j.val - 1, by omega⟩ c) := by
   simp [staggeredLeftFlux_def, hj]
 
 end StaggeredLeft
@@ -401,7 +407,7 @@ subcell interface `j + 1 < N`. -/
 theorem staggeredRightFlux_const (fSurfR gSurfR : Fin m → ℝ) (hN : 2 ≤ N)
     (hFSBP : IsFSBPOperator F x p D) (h1 : (fun _ : ℝ ↦ (1 : ℝ)) ∈ F)
     (hcons : IsConsistentFlux Ω f fVol) {u₀ : Fin m → ℝ} (hu : u₀ ∈ Ω)
-    {j : Fin N} (hj : j.1 + 1 < N) :
+    {j : Fin N} (hj : j.val + 1 < N) :
     staggeredRightFlux p D fVol gSym g fSurfR gSurfR (fun _ ↦ u₀) j = f u₀ := by
   ext c; rw [staggeredRightFlux_of_lt _ _ _ _ _ _ _ _ hj,
     subcellFlux_const hN hFSBP h1 hcons hu (by omega), subcellFlux_nc_const, sub_self, add_zero]
@@ -411,9 +417,9 @@ interface `0 < j`. -/
 theorem staggeredLeftFlux_const (fSurfL gSurfL : Fin m → ℝ) (hN : 2 ≤ N)
     (hFSBP : IsFSBPOperator F x p D) (h1 : (fun _ : ℝ ↦ (1 : ℝ)) ∈ F)
     (hcons : IsConsistentFlux Ω f fVol) {u₀ : Fin m → ℝ} (hu : u₀ ∈ Ω)
-    {j : Fin N} (hj : 0 < j.1) :
+    {j : Fin N} (hj : 0 < j.val) :
     staggeredLeftFlux p D fVol gSym g fSurfL gSurfL (fun _ ↦ u₀) j = f u₀ := by
-  ext c; have := j.2; rw [staggeredLeftFlux_of_pos _ _ _ _ _ _ _ _ hj,
+  ext c; have := j.isLt; rw [staggeredLeftFlux_of_pos _ _ _ _ _ _ _ _ hj,
     subcellFlux_const hN hFSBP h1 hcons hu (by dsimp; omega), subcellFlux_nc_const, sub_self,
     add_zero]
 
@@ -423,8 +429,8 @@ private lemma subcellFlux_symmAvg_sub {N m : ℕ} (p : Fin N → ℝ) (D : Matri
     (gSym : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)) (g : (Fin m → ℝ) → (Fin m → ℝ))
     (u : Fin N → Fin m → ℝ) (i j : Fin N) (c : Fin m) :
     subcellFlux p D (symmAvgProdFlux gSym g) u i c - g (u j) c * subcellFlux p D gSym u i c =
-      ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ i.1),
-        ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ i.1 < l.1),
+      ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val ≤ i.val),
+        ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ i.val < l.val),
           stiffnessMatrix p D k l * gSym (u k) (u l) c *
             (g (u k) c + g (u l) c - 2 * g (u j) c) := by
   simp only [subcellFlux_def, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum,
@@ -436,42 +442,47 @@ section StaggeredHelpers
 
 variable {N m : ℕ} {F : Submodule ℝ (ℝ → ℝ)} {x p : Fin N → ℝ} {D : Matrix (Fin N) (Fin N) ℝ}
 
-private lemma sum_subcell_diff (A : Fin N → Fin N → ℝ) {j : Fin N} (hj0 : 0 < j.1) :
-    (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ (⟨j.1 - 1, by omega⟩ : Fin N).1),
-        ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ (⟨j.1 - 1, by omega⟩ : Fin N).1 < l.1), A k l) -
-      (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ j.1),
-        ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ j.1 < l.1), A k l) =
-      (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 < j.1), A k j) -
-        ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ j.1 < l.1), A j l := by
-  let sLt := Finset.univ.filter fun k : Fin N ↦ k.1 < j.1
-  let sGt := Finset.univ.filter fun l : Fin N ↦ j.1 < l.1
-  have hLe : Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ j.1) = insert j sLt := by
+private lemma sum_subcell_diff (A : Fin N → Fin N → ℝ) {j : Fin N} (hj0 : 0 < j.val) :
+    (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val ≤ (⟨j.val - 1, by omega⟩ : Fin N).val),
+        ∑ l ∈ Finset.univ.filter
+          (fun l : Fin N ↦ (⟨j.val - 1, by omega⟩ : Fin N).val < l.val), A k l) -
+      (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val ≤ j.val),
+        ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ j.val < l.val), A k l) =
+      (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val < j.val), A k j) -
+        ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ j.val < l.val), A j l := by
+  let sLt := Finset.univ.filter fun k : Fin N ↦ k.val < j.val
+  let sGt := Finset.univ.filter fun l : Fin N ↦ j.val < l.val
+  have hLe : Finset.univ.filter (fun k : Fin N ↦ k.val ≤ j.val) = insert j sLt := by
     ext k; simp [sLt, Fin.ext_iff]; omega
-  have hLeP : Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ j.1 - 1) = sLt := by
+  have hLeP : Finset.univ.filter (fun k : Fin N ↦ k.val ≤ j.val - 1) = sLt := by
     ext k; simp [sLt]; omega
-  have hGtP : Finset.univ.filter (fun l : Fin N ↦ j.1 - 1 < l.1) = insert j sGt := by
+  have hGtP : Finset.univ.filter (fun l : Fin N ↦ j.val - 1 < l.val) = insert j sGt := by
     ext l; simp [sGt, Fin.ext_iff]; omega
   dsimp only; rw [hLeP, hLe, Finset.sum_insert (by simp [sLt] : j ∉ sLt)]
   simp_rw [hGtP, Finset.sum_insert (by simp [sGt] : j ∉ sGt), Finset.sum_add_distrib]; ring
 
 private lemma univ_eq_insert_zero (hN : 2 ≤ N) : (Finset.univ : Finset (Fin N)) =
-    insert ⟨0, by omega⟩ (Finset.univ.filter fun l : Fin N ↦ 0 < l.1) := by
+    insert ⟨0, by omega⟩ (Finset.univ.filter fun l : Fin N ↦ 0 < l.val) := by
   ext l; simp [Fin.ext_iff]; omega
 
 private lemma filter_le_zero (hN : 2 ≤ N) :
-    Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ 0) = {⟨0, by omega⟩} := by ext k; simp [Fin.ext_iff]
+    Finset.univ.filter (fun k : Fin N ↦ k.val ≤ 0) = {⟨0, by omega⟩} := by
+  ext k; simp [Fin.ext_iff]
 
 private lemma univ_eq_insert_last (hN : 2 ≤ N) : (Finset.univ : Finset (Fin N)) =
-    insert ⟨N - 1, by omega⟩ (Finset.univ.filter fun k : Fin N ↦ k.1 ≤ N - 1 - 1) := by
+    insert ⟨N - 1, by omega⟩ (Finset.univ.filter fun k : Fin N ↦ k.val ≤ N - 1 - 1) := by
   ext k; simp [Fin.ext_iff]; omega
 
 private lemma filter_gt_pred_last (hN : 2 ≤ N) :
-    Finset.univ.filter (fun l : Fin N ↦ N - 1 - 1 < l.1) = {⟨N - 1, by omega⟩} := by
+    Finset.univ.filter (fun l : Fin N ↦ N - 1 - 1 < l.val) = {⟨N - 1, by omega⟩} := by
   ext l; simp [Fin.ext_iff]; omega
 
 private lemma ne_last_of_mem_le_pred (hN : 2 ≤ N) {k : Fin N}
-    (hk : k ∈ Finset.univ.filter fun k : Fin N ↦ k.1 ≤ N - 1 - 1) : k ≠ ⟨N - 1, by omega⟩ :=
-  fun h ↦ by have := (Finset.mem_filter.mp hk).2; have : k.1 = N - 1 := congrArg Fin.val h; omega
+    (hk : k ∈ Finset.univ.filter fun k : Fin N ↦ k.val ≤ N - 1 - 1) : k ≠ ⟨N - 1, by omega⟩ :=
+  fun h ↦ by
+    have := (Finset.mem_filter.mp hk).2
+    have : k.val = N - 1 := congrArg Fin.val h
+    omega
 
 private lemma conservative_rhs_zero (Ω : Set (Fin m → ℝ)) {f : (Fin m → ℝ) → (Fin m → ℝ)}
     {fVol : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)} (fSurfL fSurfR : Fin m → ℝ)
@@ -509,10 +520,10 @@ private lemma conservative_rhs_last (Ω : Set (Fin m → ℝ)) {f : (Fin m → �
       2 * stiffnessMatrix p D ⟨N - 1, by omega⟩ ⟨N - 1, by omega⟩ *
         fVol (u ⟨N - 1, by omega⟩) (u ⟨N - 1, by omega⟩) c by rw [stiffnessMatrix_apply]; ring,
     hFSBP.stiffness_diag_last hN, hcons.apply (hu ⟨N - 1, by omega⟩), subcellFlux_def,
-    Finset.sum_apply, show ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ N - 1 - 1),
+    Finset.sum_apply, show ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val ≤ N - 1 - 1),
       p ⟨N - 1, by omega⟩ * (2 * D ⟨N - 1, by omega⟩ k * fVol (u ⟨N - 1, by omega⟩) (u k) c) =
-      -∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ N - 1 - 1),
-        (∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ N - 1 - 1 < l.1),
+      -∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val ≤ N - 1 - 1),
+        (∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ N - 1 - 1 < l.val),
           (2 * stiffnessMatrix p D k l) • fVol (u k) (u l)) c from by
       rw [← Finset.sum_neg_distrib]; exact Finset.sum_congr rfl fun k hk ↦ by
         rw [Finset.sum_apply, filter_gt_pred_last hN, Finset.sum_singleton, Pi.smul_apply,
@@ -559,9 +570,9 @@ private lemma noncons_rhs_last (Ω : Set (Fin m → ℝ))
   conv_lhs => rw [univ_eq_insert_last hN,
     Finset.sum_insert (by simp; omega : (⟨N - 1, by omega⟩ : Fin N) ∉ _),
     antiSymmProdFlux_self, Pi.zero_apply, mul_zero, mul_zero, zero_add]
-  rw [show ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ N - 1 - 1), p ⟨N - 1, by omega⟩ *
+  rw [show ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val ≤ N - 1 - 1), p ⟨N - 1, by omega⟩ *
         (D ⟨N - 1, by omega⟩ k * antiSymmProdFlux gSym g (u ⟨N - 1, by omega⟩) (u k) c) =
-      -∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ N - 1 - 1),
+      -∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val ≤ N - 1 - 1),
         stiffnessMatrix p D k ⟨N - 1, by omega⟩ * gSym (u k) (u ⟨N - 1, by omega⟩) c *
           (g (u k) c + g (u ⟨N - 1, by omega⟩) c - 2 * g (u ⟨N - 1, by omega⟩) c) by
     rw [← Finset.sum_neg_distrib]; exact Finset.sum_congr rfl fun k hk ↦ by
@@ -577,17 +588,17 @@ private lemma noncons_rhs_interior (Ω : Set (Fin m → ℝ))
     {gSym : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)} (g : (Fin m → ℝ) → (Fin m → ℝ))
     (gSurfL gSurfR : Fin m → ℝ) {u : Fin N → Fin m → ℝ}
     (hN : 2 ≤ N) (hFSBP : IsFSBPOperator F x p D) (hsymG : IsSymmetricFlux Ω gSym)
-    (hu : ∀ k, u k ∈ Ω) {j : Fin N} (hj0 : 0 < j.1) (hjN : j.1 < N - 1) (c : Fin m) :
+    (hu : ∀ k, u k ∈ Ω) {j : Fin N} (hj0 : 0 < j.val) (hjN : j.val < N - 1) (c : Fin m) :
     p j * (-nonconsFluxDiffVolume D (antiSymmProdFlux gSym g) u j c +
         nonconsBoundaryPenalty p gSurfL gSurfR j c) =
-      (subcellFlux p D (symmAvgProdFlux gSym g) u ⟨j.1 - 1, by omega⟩ c -
-          g (u j) c * subcellFlux p D gSym u ⟨j.1 - 1, by omega⟩ c) -
+      (subcellFlux p D (symmAvgProdFlux gSym g) u ⟨j.val - 1, by omega⟩ c -
+          g (u j) c * subcellFlux p D gSym u ⟨j.val - 1, by omega⟩ c) -
         (subcellFlux p D (symmAvgProdFlux gSym g) u j c -
           g (u j) c * subcellFlux p D gSym u j c) := by
   let A : Fin N → Fin N → ℝ := fun k l ↦
     stiffnessMatrix p D k l * gSym (u k) (u l) c * (g (u k) c + g (u l) c - 2 * g (u j) c)
-  let sLt := Finset.univ.filter fun k : Fin N ↦ k.1 < j.1
-  let sGt := Finset.univ.filter fun l : Fin N ↦ j.1 < l.1
+  let sLt := Finset.univ.filter fun k : Fin N ↦ k.val < j.val
+  let sGt := Finset.univ.filter fun l : Fin N ↦ j.val < l.val
   have huniv : (Finset.univ : Finset (Fin N)) = insert j (sLt ∪ sGt) := by
     ext n; simp [sLt, sGt, Fin.ext_iff]; omega
   have hdisj : Disjoint sLt sGt := Finset.disjoint_left.mpr fun n h1 h2 ↦ by
@@ -636,22 +647,22 @@ theorem staggered_telescoping {N m : ℕ} {F : Submodule ℝ (ℝ → ℝ)} {x p
         p j * (-nonconsFluxDiffVolume D (antiSymmProdFlux gSym g) u j c +
           nonconsBoundaryPenalty p gSurfL gSurfR j c) by
     rw [nonconsFluxDiffRHS_apply, Pi.add_apply, Pi.add_apply, Pi.sub_apply, Pi.neg_apply]; ring]
-  by_cases hj0 : j.1 = 0
+  by_cases hj0 : j.val = 0
   · rw [show j = ⟨0, by omega⟩ from Fin.ext hj0, conservative_rhs_zero Ω fSurfL fSurfR hN hFSBP
         hcons hu c, noncons_rhs_zero g gSurfL gSurfR hN hFSBP c, show staggeredLeftFlux p D fVol
         gSym g fSurfL gSurfL u ⟨0, by omega⟩ c = fSurfL c + (2⁻¹ : ℝ) * gSurfL c by
         simp [staggeredLeftFlux_def], staggeredRightFlux_of_lt _ _ _ _ _ _ _ _ (by dsimp; omega)]
     ring
-  · have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero hj0
-    by_cases hjN : j.1 = N - 1
+  · have hj_pos : 0 < j.val := Nat.pos_of_ne_zero hj0
+    by_cases hjN : j.val = N - 1
     · rw [show j = ⟨N - 1, by omega⟩ from Fin.ext hjN, conservative_rhs_last Ω fSurfL fSurfR hN
           hFSBP hcons hsymF hu c, noncons_rhs_last Ω g gSurfL gSurfR hN hFSBP hsymG hu c,
         staggeredLeftFlux_of_pos _ _ _ _ _ _ _ _ (by dsimp; omega), show staggeredRightFlux p D
           fVol gSym g fSurfR gSurfR u ⟨N - 1, by omega⟩ c = fSurfR c + (2⁻¹ : ℝ) * gSurfR c by
           simp [staggeredRightFlux_def, show ¬ (N - 1 + 1 < N) by omega]]; ring
-    · have hj_ltN : j.1 < N - 1 := lt_of_le_of_ne (Nat.le_pred_of_lt j.2) hjN
+    · have hj_ltN : j.val < N - 1 := lt_of_le_of_ne (Nat.le_pred_of_lt j.isLt) hjN
       rw [show p j * (-fluxDiffVolume D fVol u j c + boundaryPenalty p f fSurfL fSurfR u j c) =
-            subcellFlux p D fVol u ⟨j.1 - 1, by omega⟩ c - subcellFlux p D fVol u j c by
+            subcellFlux p D fVol u ⟨j.val - 1, by omega⟩ c - subcellFlux p D fVol u j c by
           rw [boundaryPenalty_interior p f fSurfL fSurfR u hj_pos hj_ltN, Pi.zero_apply, add_zero,
             mul_neg, ← smul_eq_mul, ← Pi.smul_apply, telescoping_interior hN hFSBP hsymF hu hj_pos
             hj_ltN, Pi.sub_apply]; ring, noncons_rhs_interior Ω g gSurfL gSurfR hN hFSBP hsymG hu
@@ -783,8 +794,8 @@ theorem sum_weight_mul_dotProduct_nonconsFluxDiffRHS_of_potential {φ : (Fin m �
   rw [Finset.sum_eq_add _ _ hne _ (by simp) (by simp)]
   · rw [sbpBoundaryOp_apply_zero_zero hN, sbpBoundaryOp_apply_last_last hN]; ring
   · intro j _ hnot
-    have hj0 : 0 < j.1 := by have : j.1 ≠ 0 := fun h ↦ hnot.1 (Fin.ext h); omega
-    have hjN : j.1 < N - 1 := by have : j.1 ≠ N - 1 := fun h ↦ hnot.2 (Fin.ext h); omega
+    have hj0 : 0 < j.val := by have : j.val ≠ 0 := fun h ↦ hnot.1 (Fin.ext h); omega
+    have hjN : j.val < N - 1 := by have : j.val ≠ N - 1 := fun h ↦ hnot.2 (Fin.ext h); omega
     rw [sbpBoundaryOp_apply_interior hN hj0 hjN, zero_mul]
 
 /-- Single-element semi-discrete entropy balance for `nonconsFluxDiffRHS` along a differentiable
@@ -910,11 +921,11 @@ theorem not_staggered_telescoping_of_nonsym_gll_two :
     have h1 := (stiffnessMatrix_apply p D 2 1).symm; linarith
   have hRHS : (staggeredLeftFlux p D 0 gSym id 0 0 u 2 -
       staggeredRightFlux p D 0 gSym id 0 0 u 2) 0 = 0 := by
-    rw [Pi.sub_apply, staggeredLeftFlux_of_pos _ _ _ _ _ _ _ _ (by decide : 0 < (2 : Fin 3).1),
+    rw [Pi.sub_apply, staggeredLeftFlux_of_pos _ _ _ _ _ _ _ _ (by decide : 0 < (2 : Fin 3).val),
       show staggeredRightFlux p D 0 gSym id 0 0 u 2 (0 : Fin 1) = 0 by
         simp [staggeredRightFlux_def], sub_zero, subcellFlux_symmAvg_sub]
-    have hle : (Finset.univ.filter fun k : Fin 3 ↦ k.1 ≤ 1) = {0, 1} := by decide
-    have hgt : (Finset.univ.filter fun l : Fin 3 ↦ 1 < l.1) = {2} := by decide
+    have hle : (Finset.univ.filter fun k : Fin 3 ↦ k.val ≤ 1) = {0, 1} := by decide
+    have hgt : (Finset.univ.filter fun l : Fin 3 ↦ 1 < l.val) = {2} := by decide
     simp [subcellFlux_def, hle, hgt, gSym, u]
   rw [hLHS, hRHS] at hc; norm_num at hc
 

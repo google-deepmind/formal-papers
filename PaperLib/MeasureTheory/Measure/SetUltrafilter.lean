@@ -114,7 +114,7 @@ theorem isFixedSetFilter_def (ℱ : Set (Set X)) : IsFixedSetFilter ℱ = (⋂�
 theorem isFixedSetFilter_iff {ℱ : Set (Set X)} : IsFixedSetFilter ℱ ↔ (⋂₀ ℱ).Nonempty := Iff.rfl
 
 theorem not_isFreeSetFilter_iff_isFixedSetFilter {ℱ : Set (Set X)} :
-    ¬ IsFreeSetFilter ℱ ↔ IsFixedSetFilter ℱ := Set.nonempty_iff_ne_empty.symm
+    ¬ IsFreeSetFilter ℱ ↔ IsFixedSetFilter ℱ := Set.ne_empty_iff_nonempty
 
 theorem not_isFixedSetFilter_iff_isFreeSetFilter {ℱ : Set (Set X)} :
     ¬ IsFixedSetFilter ℱ ↔ IsFreeSetFilter ℱ := Set.not_nonempty_iff_eq_empty
@@ -521,7 +521,7 @@ theorem isSetUltrafilter_ultrafilterOfMeasure (μ : Measure X)
     rintro A ⟨hAm, hA1⟩ B ⟨hBm, hB1⟩
     have hAB1 : μ (A ∩ B) = 1 := IsZeroOneMeasure.measure_inter_eq_one hAm hBm hA1 hB1
     refine ⟨A ∩ B, ⟨hAm.inter hBm, hAB1⟩,
-      Set.nonempty_iff_ne_empty.mpr fun h ↦ zero_ne_one (by rwa [h, measure_empty] at hAB1),
+      Set.ne_empty_iff_nonempty.mp fun h ↦ zero_ne_one (by rwa [h, measure_empty] at hAB1),
       Subset.rfl⟩
   rw [isSetUltrafilter_measurableSetFamily_iff hbase]
   intro B hBm hmeet
@@ -683,28 +683,29 @@ noncomputable def measurableCIPUltrafilterEquivZeroOneProb (X : Type*) [Measurab
     {𝒰 : Set (Set X) // IsSetUltrafilter (measurableSetFamily X) 𝒰 ∧
         HasCountableIntersectionProperty 𝒰} ≃
       {μ : Measure X // IsZeroOneMeasure μ ∧ IsProbabilityMeasure μ} where
-  toFun u := ⟨measureOfUltrafilter u.2.1 u.2.2,
-    isZeroOneMeasure_measureOfUltrafilter u.2.1 u.2.2,
-    isProbabilityMeasure_measureOfUltrafilter u.2.1 u.2.2⟩
+  toFun u := ⟨measureOfUltrafilter u.property.1 u.property.2,
+    isZeroOneMeasure_measureOfUltrafilter u.property.1 u.property.2,
+    isProbabilityMeasure_measureOfUltrafilter u.property.1 u.property.2⟩
   invFun m :=
-    let : IsZeroOneMeasure m.1 := m.2.1; let : IsProbabilityMeasure m.1 := m.2.2
-    ⟨ultrafilterOfMeasure m.1, isSetUltrafilter_ultrafilterOfMeasure m.1,
-      hasCountableIntersectionProperty_ultrafilterOfMeasure m.1⟩
-  left_inv u := Subtype.ext (ultrafilterOfMeasure_measureOfUltrafilter u.2.1 u.2.2)
+    let : IsZeroOneMeasure m.val := m.property.1; let : IsProbabilityMeasure m.val := m.property.2
+    ⟨ultrafilterOfMeasure m.val, isSetUltrafilter_ultrafilterOfMeasure m.val,
+      hasCountableIntersectionProperty_ultrafilterOfMeasure m.val⟩
+  left_inv u := Subtype.ext (ultrafilterOfMeasure_measureOfUltrafilter u.property.1 u.property.2)
   right_inv m :=
-    let : IsZeroOneMeasure m.1 := m.2.1; let : IsProbabilityMeasure m.1 := m.2.2
-    Subtype.ext (measureOfUltrafilter_ultrafilterOfMeasure m.1)
+    let : IsZeroOneMeasure m.val := m.property.1; let : IsProbabilityMeasure m.val := m.property.2
+    Subtype.ext (measureOfUltrafilter_ultrafilterOfMeasure m.val)
 
 @[simp, grind =]
 theorem measurableCIPUltrafilterEquivZeroOneProb_apply {X : Type*} [MeasurableSpace X]
     (u : {𝒰 : Set (Set X) // IsSetUltrafilter (measurableSetFamily X) 𝒰 ∧
         HasCountableIntersectionProperty 𝒰}) :
-    (measurableCIPUltrafilterEquivZeroOneProb X u).1 = measureOfUltrafilter u.2.1 u.2.2 := rfl
+    (measurableCIPUltrafilterEquivZeroOneProb X u).val =
+        measureOfUltrafilter u.property.1 u.property.2 := rfl
 
 @[simp, grind =]
 theorem measurableCIPUltrafilterEquivZeroOneProb_symm_apply {X : Type*} [MeasurableSpace X]
     (m : {μ : Measure X // IsZeroOneMeasure μ ∧ IsProbabilityMeasure μ}) :
-    ((measurableCIPUltrafilterEquivZeroOneProb X).symm m).1 = ultrafilterOfMeasure m.1 := rfl
+    ((measurableCIPUltrafilterEquivZeroOneProb X).symm m).val = ultrafilterOfMeasure m.val := rfl
 
 end EquivBijection
 

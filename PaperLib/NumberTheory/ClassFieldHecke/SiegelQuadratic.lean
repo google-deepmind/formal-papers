@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 public import PaperLib.NumberTheory.ClassFieldHecke.DedekindZeta
 public import PaperLib.NumberTheory.ClassFieldHecke.SiegelLowerBound
 public import PaperLib.NumberTheory.ClassFieldHecke.StarkZeroBound
@@ -16,6 +17,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import Mathlib.RingTheory.Discriminant
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
@@ -31,7 +33,7 @@ there exists a constant `C > 0` such that every quadratic number field `F` and e
 ## Proof architecture
 
 1. **Tower discriminant divisibility**: `natAbs_discr_le_of_algebra` deduces `|d_E| ≤ |d_L|` for
-   any tower `E ⊆ L` of number fields from `TauCeti.relDiscr_tower`.
+   any tower `E ⊆ L` of number fields from `NumberField.discr_dvd_discr`.
 2. **Derivative bound for Dirichlet `L`-functions**: splitting the partial-summation integral
    `DirichletCharacter.LFunction_eq_mul_integral` at the level `N` yields `‖L(z, χ)‖ ≤ 8 * (1 +
    log N)` on a disk of radius `1 / (4 * (1 + log N))` around any `σ ∈ [1 - 1 / (4 * (1 + log N)),
@@ -61,40 +63,15 @@ namespace NumberField.BrauerSiegel
 /-- In any extension `E ⊆ L` of number fields, `|d_E| ≤ |d_L|`. -/
 theorem natAbs_discr_le_of_algebra (E L : Type*) [Field E] [NumberField E] [Field L]
     [NumberField L] [Algebra E L] :
-    (NumberField.discr E).natAbs ≤ (NumberField.discr L).natAbs := by
-  have htower := TauCeti.relDiscr_tower (A := ℤ) (B := 𝓞 E) (C := 𝓞 L)
-  rw [TauCeti.NumberField.relDiscr_int_ringOfIntegers E,
-    TauCeti.NumberField.relDiscr_int_ringOfIntegers L] at htower
-  have hle : Ideal.span {NumberField.discr L} ≤
-      Ideal.span {NumberField.discr E} ^ Module.finrank (𝓞 E) (𝓞 L) := by
-    rw [htower]
-    exact Ideal.mul_le_left
-  have hpos : 0 < Module.finrank (𝓞 E) (𝓞 L) := by
-    rw [← IsFractionRing.finrank_eq (𝓞 E) E (𝓞 L) L]
-    exact Module.finrank_pos
-  have hle1 : Ideal.span {NumberField.discr L} ≤ Ideal.span {NumberField.discr E} :=
-    hle.trans (Ideal.pow_le_self hpos.ne')
-  have hdvd : NumberField.discr E ∣ NumberField.discr L :=
-    Ideal.span_singleton_le_span_singleton.mp hle1
-  exact Nat.le_of_dvd (Int.natAbs_pos.mpr (NumberField.discr_ne_zero L))
-    (Int.natAbs_dvd_natAbs.mpr hdvd)
-
-/-- Elementary logarithmic bound: for `0 < a` and `1 ≤ x`, `Real.log x ≤ x ^ a / a`. -/
-theorem log_le_rpow_div {a x : ℝ} (ha : 0 < a) (hx : 1 ≤ x) :
-    Real.log x ≤ x ^ a / a := by
-  have hx_pos : 0 < x := by linarith
-  have h1 : a * Real.log x ≤ Real.exp (a * Real.log x) :=
-    (Real.add_one_le_exp _).trans' (by linarith)
-  have h2 : Real.exp (a * Real.log x) = x ^ a := by
-    rw [Real.rpow_def_of_pos hx_pos, mul_comm]
-  rw [le_div_iff₀ ha, mul_comm]
-  linarith
+    (NumberField.discr E).natAbs ≤ (NumberField.discr L).natAbs :=
+  Nat.le_of_dvd (Int.natAbs_pos.mpr (NumberField.discr_ne_zero L))
+    (Int.natAbs_dvd_natAbs.mpr (NumberField.discr_dvd_discr E L))
 
 /-- Elementary bound `1 + Real.log x ≤ (1 + 1 / a) * x ^ a` for `0 < a` and `1 ≤ x`. -/
 theorem one_add_log_le_mul_rpow {a x : ℝ} (ha : 0 < a) (hx : 1 ≤ x) :
     1 + Real.log x ≤ (1 + 1 / a) * x ^ a := by
   have h1 : (1 : ℝ) ≤ x ^ a := Real.one_le_rpow hx ha.le
-  have h2 : Real.log x ≤ x ^ a / a := log_le_rpow_div ha hx
+  have h2 : Real.log x ≤ x ^ a / a := Real.log_le_rpow_div (by linarith) ha
   have h3 : (1 + 1 / a) * x ^ a = x ^ a + x ^ a / a := by ring
   linarith
 
@@ -145,7 +122,7 @@ private theorem norm_LFunction_le_of_re_ge {N : ℕ} [NeZero N] (hN : 2 ≤ N)
       _ ≤ Real.exp (1 / 2) := Real.exp_le_exp.mpr hexp_le
       _ ≤ 2 := by
           have hsq : Real.exp (1 / 2) ^ 2 ≤ 2 ^ 2 := by
-            rw [← Real.exp_nat_mul]
+            rw [← Real.exp_natCast_mul]
             norm_num
             have := Real.exp_one_lt_d9
             linarith
@@ -294,7 +271,8 @@ private theorem fundamentalDiscriminantCharCast_eq_ringHomComp
 
 private theorem fundamentalDiscriminantCharCast_discr_ne_one
     {F : Type*} [Field F] [NumberField F] (hF : Module.finrank ℚ F = 2) :
-    fundamentalDiscriminantCharCast ℂ (discr F) (isFundamentalDiscr_discr hF) ≠ 1 := by
+    fundamentalDiscriminantCharCast ℂ (discr F)
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF⟩) ≠ 1 := by
   rw [fundamentalDiscriminantCharCast_eq_ringHomComp]
   exact TauCeti.Multiquadratic.ringHomComp_fundamentalDiscriminantChar_discr_ne_one hF
 
@@ -315,9 +293,10 @@ theorem dedekindZetaMulSubOne_eq_mul_LFunction_of_finrank_eq_two
     dedekindZetaMulSubOne F s =
       dedekindZetaMulSubOne ℚ s *
         (fundamentalDiscriminantCharCast ℂ (discr F)
-          (isFundamentalDiscr_discr hF)).LFunction s := by
+          (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF⟩)).LFunction s := by
   let χ : DirichletCharacter ℂ (discr F).natAbs :=
-    fundamentalDiscriminantCharCast ℂ (discr F) (isFundamentalDiscr_discr hF)
+    fundamentalDiscriminantCharCast ℂ (discr F)
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF⟩)
   have hχ_ne : χ ≠ 1 := fundamentalDiscriminantCharCast_discr_ne_one hF
   have hopen : IsOpen {z : ℂ | 0 < z.re} := isOpen_lt continuous_const Complex.continuous_re
   have hLHS : AnalyticOnNhd ℂ (dedekindZetaMulSubOne F) {z : ℂ | 0 < z.re} :=
@@ -339,7 +318,8 @@ theorem dedekindZetaMulSubOne_eq_mul_LFunction_of_finrank_eq_two
       dedekindZetaCont_eq_dedekindZeta_of_one_lt_re hz,
       dedekindZetaCont_eq_dedekindZeta_of_one_lt_re hz, hrat,
       TauCeti.NumberField.dedekindZeta_eq_riemannZeta_mul_LFunction hF hz, mul_assoc,
-      ← fundamentalDiscriminantCharCast_eq_ringHomComp (isFundamentalDiscr_discr hF)]
+      ← fundamentalDiscriminantCharCast_eq_ringHomComp
+        (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF⟩)]
   exact hLHS.eqOn_of_preconnected_of_eventuallyEq hRHS (convex_halfSpace_re_gt 0).isPreconnected
     (by norm_num : (2 : ℂ) ∈ {z : ℂ | 0 < z.re}) hagree hs
 
@@ -348,7 +328,8 @@ theorem dedekindZetaMulSubOne_eq_mul_LFunction_of_finrank_eq_two
 theorem LFunction_eq_zero_of_dedekindZetaCont_eq_zero
     {F : Type*} [Field F] [NumberField F] (hF : Module.finrank ℚ F = 2)
     {β : ℝ} (hβ₀ : 0 < β) (hβ₁ : β < 1) (hζ : dedekindZetaCont F (β : ℂ) = 0) :
-    (fundamentalDiscriminantCharCast ℂ (discr F) (isFundamentalDiscr_discr hF)).LFunction
+    (fundamentalDiscriminantCharCast ℂ (discr F)
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF⟩)).LFunction
       (β : ℂ) = 0 := by
   have hβ_re : 0 < (β : ℂ).re := by simpa using hβ₀
   have hβ0 : (β : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hβ₀.ne'
@@ -368,7 +349,7 @@ theorem dedekindZeta_residue_le_of_zero_of_finrank_eq_two
     (hζ : dedekindZetaCont F (β : ℂ) = 0) :
     dedekindZeta_residue F ≤
       32 * (1 + Real.log ((discr F).natAbs : ℝ)) ^ 2 * (1 - β) := by
-  let hfund := isFundamentalDiscr_discr hF
+  let hfund := @QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF⟩
   let _ : NeZero (discr F).natAbs := hfund.neZero_natAbs
   let χ : DirichletCharacter ℂ (discr F).natAbs :=
     fundamentalDiscriminantCharCast ℂ (discr F) hfund
@@ -548,7 +529,7 @@ private theorem continuedLFunction_primitiveArtinChar_eq_LFunction_fixedField
     continuedLFunctionOfWeight
       (primitiveArtinCharacter ℚ L χ).character.toUnitaryIdealWeight s =
       (fundamentalDiscriminantCharCast ℂ (discr (IntermediateField.fixedField χ.ker))
-        (isFundamentalDiscr_discr hE2)).LFunction s := by
+        (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hE2⟩)).LFunction s := by
   classical
   open scoped IsMulCommutative in
   let E := IntermediateField.fixedField χ.ker
@@ -586,7 +567,8 @@ private theorem continuedLFunction_primitiveArtinChar_eq_LFunction_fixedField
       rw [Finset.card_pair hne] at hle
       omega⟩
   let χE : DirichletCharacter ℂ (discr E).natAbs :=
-    fundamentalDiscriminantCharCast ℂ (discr E) (isFundamentalDiscr_discr hE2)
+    fundamentalDiscriminantCharCast ℂ (discr E)
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hE2⟩)
   have hχE_ne : χE ≠ 1 := fundamentalDiscriminantCharCast_discr_ne_one hE2
   have hopen : IsOpen {z : ℂ | 0 < z.re} := isOpen_lt continuous_const Complex.continuous_re
   have hUeq : {z : ℂ | 1 - 1 / (Module.finrank ℚ ℚ : ℝ) < z.re} = {z : ℂ | 0 < z.re} := by
@@ -612,8 +594,8 @@ private theorem continuedLFunction_primitiveArtinChar_eq_LFunction_fixedField
     rw [herase, Finset.prod_singleton,
       primitiveArtinCharacter_descendToFixedFieldKer χ] at h1
     have h2 := TauCeti.NumberField.dedekindZeta_eq_riemannZeta_mul_LFunction hE2 hz
-    rw [← hrat, ← fundamentalDiscriminantCharCast_eq_ringHomComp (isFundamentalDiscr_discr hE2)]
-      at h2
+    rw [← hrat, ← fundamentalDiscriminantCharCast_eq_ringHomComp
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hE2⟩)] at h2
     exact mul_left_cancel₀ (dedekindZeta_ne_zero_of_one_lt_re hz) (h1.symm.trans h2)
   exact hLHS.eqOn_of_preconnected_of_eventuallyEq hRHS (convex_halfSpace_re_gt 0).isPreconnected
     (by norm_num : (2 : ℂ) ∈ {z : ℂ | 0 < z.re}) hagree hs
@@ -701,12 +683,14 @@ theorem exists_biquadratic_field_of_discr_ne
     intro h1
     have hD₀1 : discr F₀ = 1 := by rw [hD₀, h1, fundamentalDiscriminant_def]; decide
     exact (fundamentalDiscriminantCharCast_discr_ne_one hF₀)
-      ((fundamentalDiscriminantCharCast_eq_one_iff (isFundamentalDiscr_discr hF₀)).mpr hD₀1)
+      ((fundamentalDiscriminantCharCast_eq_one_iff
+        (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF₀⟩)).mpr hD₀1)
   have hd_ne1 : d ≠ 1 := by
     intro h1
     have hD1 : discr F = 1 := by rw [hD, h1, fundamentalDiscriminant_def]; decide
     exact (fundamentalDiscriminantCharCast_discr_ne_one hF)
-      ((fundamentalDiscriminantCharCast_eq_one_iff (isFundamentalDiscr_discr hF)).mpr hD1)
+      ((fundamentalDiscriminantCharCast_eq_one_iff
+        (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF⟩)).mpr hD1)
   have hd_ne : d₀ ≠ d := fun h ↦ hne (by rw [hD₀, hD, h])
   have hd₀_le : d₀.natAbs ≤ (discr F₀).natAbs := by
     rw [hD₀, fundamentalDiscriminant_def]
@@ -1015,21 +999,26 @@ theorem exists_biquadratic_field_of_discr_ne
     rw [discr_eq_fundamentalDiscriminant_of_sq hE₁_fin hsf hd_ne1 hy₁_sq, ← hD]
   -- Step 5: Global factorization on `Re(s) > 0`, residue product, and zero inheritance.
   let L_F₀ : ℂ → ℂ :=
-    (fundamentalDiscriminantCharCast ℂ (discr F₀) (isFundamentalDiscr_discr hF₀)).LFunction
+    (fundamentalDiscriminantCharCast ℂ (discr F₀)
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF₀⟩)).LFunction
   let L_F : ℂ → ℂ :=
-    (fundamentalDiscriminantCharCast ℂ (discr F) (isFundamentalDiscr_discr hF)).LFunction
+    (fundamentalDiscriminantCharCast ℂ (discr F)
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF⟩)).LFunction
   let L_E₂ : ℂ → ℂ :=
-    (fundamentalDiscriminantCharCast ℂ (discr E₂) (isFundamentalDiscr_discr hE₂_fin)).LFunction
+    (fundamentalDiscriminantCharCast ℂ (discr E₂)
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hE₂_fin⟩)).LFunction
   have hLF₀_eq : ∀ s : ℂ,
       (fundamentalDiscriminantCharCast ℂ (discr E₀)
-        (isFundamentalDiscr_discr hE₀_fin)).LFunction s = L_F₀ s :=
+        (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hE₀_fin⟩)).LFunction s = L_F₀ s :=
     fun s ↦ fundamentalDiscriminantCharCast_LFunction_congr
-      (isFundamentalDiscr_discr hE₀_fin) (isFundamentalDiscr_discr hF₀) hdiscr_E₀ s
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hE₀_fin⟩)
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF₀⟩) hdiscr_E₀ s
   have hLF_eq : ∀ s : ℂ,
       (fundamentalDiscriminantCharCast ℂ (discr E₁)
-        (isFundamentalDiscr_discr hE₁_fin)).LFunction s = L_F s :=
+        (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hE₁_fin⟩)).LFunction s = L_F s :=
     fun s ↦ fundamentalDiscriminantCharCast_LFunction_congr
-      (isFundamentalDiscr_discr hE₁_fin) (isFundamentalDiscr_discr hF) hdiscr_E₁ s
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hE₁_fin⟩)
+      (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF⟩) hdiscr_E₁ s
   have hfac_pos : ∀ {s : ℂ}, 0 < s.re →
       dedekindZetaMulSubOne L s = dedekindZetaMulSubOne ℚ s * L_F₀ s * L_F s * L_E₂ s := by
     intro s hs
@@ -1092,15 +1081,18 @@ theorem exists_biquadratic_field_of_discr_ne
       Complex.ofReal_one, one_mul] at h1
     have hLF₀_1 : L_F₀ 1 = (dedekindZeta_residue F₀ : ℂ) := by
       dsimp [L_F₀]
-      rw [fundamentalDiscriminantCharCast_eq_ringHomComp (isFundamentalDiscr_discr hF₀)]
+      rw [fundamentalDiscriminantCharCast_eq_ringHomComp
+        (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF₀⟩)]
       exact (TauCeti.NumberField.dedekindZeta_residue_eq_LFunction_one hF₀).symm
     have hLF_1 : L_F 1 = (dedekindZeta_residue F : ℂ) := by
       dsimp [L_F]
-      rw [fundamentalDiscriminantCharCast_eq_ringHomComp (isFundamentalDiscr_discr hF)]
+      rw [fundamentalDiscriminantCharCast_eq_ringHomComp
+        (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF⟩)]
       exact (TauCeti.NumberField.dedekindZeta_residue_eq_LFunction_one hF).symm
     have hLE₂_1 : L_E₂ 1 = (dedekindZeta_residue E₂ : ℂ) := by
       dsimp [L_E₂]
-      rw [fundamentalDiscriminantCharCast_eq_ringHomComp (isFundamentalDiscr_discr hE₂_fin)]
+      rw [fundamentalDiscriminantCharCast_eq_ringHomComp
+        (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hE₂_fin⟩)]
       exact (TauCeti.NumberField.dedekindZeta_residue_eq_LFunction_one hE₂_fin).symm
     rw [hLF₀_1, hLF_1, hLE₂_1] at h1
     exact_mod_cast h1
@@ -1171,9 +1163,10 @@ theorem siegel_quadratic_zero_lower_bound {η : ℝ} (hη : 0 < η) :
         have heq := dedekindZetaMulSubOne_eq_mul_LFunction_of_finrank_eq_two hF₀
           (s := (β : ℂ)) (by simpa using hβ₀')
         have hL0 : (fundamentalDiscriminantCharCast ℂ (discr F₀)
-            (isFundamentalDiscr_discr hF₀)).LFunction (β : ℂ) = 0 := by
+            (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF₀⟩)).LFunction (β : ℂ) = 0 := by
           rw [← fundamentalDiscriminantCharCast_LFunction_congr
-            (isFundamentalDiscr_discr hF) (isFundamentalDiscr_discr hF₀) hDeq (β : ℂ)]
+            (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF⟩)
+            (@QuadraticField.isFundamentalDiscr_discr _ _ _ ⟨hF₀⟩) hDeq (β : ℂ)]
           exact hL
         rw [dedekindZetaMulSubOne_eq_mul hβ0 hβ1, hL0, mul_zero] at heq
         exact (mul_eq_zero.mp heq).resolve_left (sub_ne_zero.mpr hβ1)

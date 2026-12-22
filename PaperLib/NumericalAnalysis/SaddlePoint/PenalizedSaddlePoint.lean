@@ -51,6 +51,12 @@ following Braess's stability framework for saddle-point problems with penalty te
 - `ContinuousLinearMap.semidefSaddlePrimalWitness`,
   `ContinuousLinearMap.penalizedSaddleWitness_hypotheses`,
   `ContinuousLinearMap.penalizedSaddleWitness_existsUnique`.
+
+## References
+
+* Kent-Andre Mardal, Jarle Sogn, Marius Zeinhofer, *Variational Formulations of the Strong
+  Formulation - Forward and Inverse Modeling using Isogeometric Analysis and Physics-Informed
+  Networks*, arXiv:2312.03496 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

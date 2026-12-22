@@ -46,6 +46,12 @@ past-history Hilbert space $L^2_g(\mathbb{R}^+; H)$ over an arbitrary complex Hi
   `MeasureTheory.pastHistoryConstCLM_expMemoryKernel_ne_zero`,
   `MeasureTheory.zero_isExponentialMemoryKernel`,
   `MeasureTheory.subsingleton_pastHistorySpace_zero`
+
+## References
+
+* Jun Zhou, Jiamin He, *Well-posedness and Stability of Thermoelastic Suspension Bridges with
+  Cattaneo Heat Conduction: The Role of Viscoelastic Memory*, arXiv:2606.12786 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

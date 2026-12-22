@@ -461,18 +461,18 @@ theorem exists_spatial_pou_of_compact {K U_init : Set (EuclideanSpace ℝ (Fin n
       (∀ x ∈ U_star, ∑ i : Fin N, α i x = 1) ∧
       (∀ i x, 0 ≤ α i x) := by
   classical
-  have hball_ex : ∀ p : K, ∃ i : Fin N, ∃ r > 0, closedBall p.1 r ⊆ W i := fun p ↦ by
-    have hp := hW_cov p.2
+  have hball_ex : ∀ p : K, ∃ i : Fin N, ∃ r > 0, closedBall p.val r ⊆ W i := fun p ↦ by
+    have hp := hW_cov p.property
     rw [mem_iUnion] at hp
     rcases hp with ⟨i, hi⟩
-    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp (hW_open i) p.1 hi
+    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp (hW_open i) p.val hi
     exact ⟨i, δ / 2, by positivity, (closedBall_subset_ball (by linarith)).trans hball⟩
   choose i_p r_p hr_pos hcl_sub using hball_ex
-  let b_p : ∀ p : K, ContDiffBump p.1 :=
+  let b_p : ∀ p : K, ContDiffBump p.val :=
     fun p ↦ ⟨r_p p / 2, r_p p, half_pos (hr_pos p), by linarith [hr_pos p]⟩
-  have hcov_ball : K ⊆ ⋃ p : K, ball p.1 (r_p p / 2) := fun p hp ↦
+  have hcov_ball : K ⊆ ⋃ p : K, ball p.val (r_p p / 2) := fun p hp ↦
     mem_iUnion.mpr ⟨⟨p, hp⟩, mem_ball_self (half_pos (hr_pos ⟨p, hp⟩))⟩
-  obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun p : K ↦ ball p.1 (r_p p / 2))
+  obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun p : K ↦ ball p.val (r_p p / 2))
     (fun _ ↦ isOpen_ball) hcov_ball
   let g : Fin N → Euc n → ℝ := fun i x ↦
     ∑ p ∈ s.filter (fun p ↦ i_p p = i), (b_p p : Euc n → ℝ) x
@@ -501,14 +501,14 @@ theorem exists_spatial_pou_of_compact {K U_init : Set (EuclideanSpace ℝ (Fin n
     exact (hg_cd i).contDiffOn.div hS_cd.contDiffOn fun x hx ↦ ne_of_gt hx.1
   · intro i
     have hsupp : Function.support (α i) ⊆ ⋃ p ∈ s.filter (fun p ↦ i_p p = i),
-        closedBall p.1 (r_p p) := fun x hx ↦ by
+        closedBall p.val (r_p p) := fun x hx ↦ by
       have hg_ne : g i x ≠ 0 := fun h0 ↦ hx (by simp [α, h0])
       obtain ⟨p, hp, hbp⟩ := Finset.exists_ne_zero_of_sum_ne_zero hg_ne
       refine mem_biUnion hp ?_
       have hmem : x ∈ Function.support (b_p p : Euc n → ℝ) := hbp
       rw [(b_p p).support_eq] at hmem
       exact ball_subset_closedBall hmem
-    have hclosed : IsClosed (⋃ p ∈ s.filter (fun p ↦ i_p p = i), closedBall p.1 (r_p p)) :=
+    have hclosed : IsClosed (⋃ p ∈ s.filter (fun p ↦ i_p p = i), closedBall p.val (r_p p)) :=
       (s.filter (fun p ↦ i_p p = i)).finite_toSet.isClosed_biUnion fun p _ ↦ isClosed_closedBall
     refine (closure_minimal hsupp hclosed).trans (iUnion₂_subset fun p hp ↦ ?_)
     have hi : i_p p = i := (Finset.mem_filter.mp hp).2
@@ -872,7 +872,7 @@ theorem exists_spatial_extension_from_closure {Q : Set (EuclideanSpace ℝ (Fin 
   let i_last : Fin n := ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩
   have hQ_open : IsOpen Q := hQ.isOpen
   have hloc : ∀ x₀ : closure Q, ∃ (W : Set (Euc n)) (w : Euc n → ℝ → ℝ),
-      IsOpen W ∧ x₀.1 ∈ W ∧ ContDiffOn ℝ ∞ (uncurry w) (W ×ˢ Ioo a' b') ∧
+      IsOpen W ∧ x₀.val ∈ W ∧ ContDiffOn ℝ ∞ (uncurry w) (W ×ˢ Ioo a' b') ∧
       ∀ x ∈ W ∩ closure Q, ∀ t ∈ Ioo a' b', w x t = h x t := fun ⟨x₀, hx₀⟩ ↦ by
     by_cases hx₀Q : x₀ ∈ Q
     · obtain ⟨r, hr, hrQ⟩ := Metric.isOpen_iff.mp hQ_open x₀ hx₀Q
@@ -951,22 +951,23 @@ theorem exists_spatial_extension_from_closure {Q : Set (EuclideanSpace ℝ (Fin 
   obtain ⟨s, hs⟩ := hQ.isCompact_closure.elim_finite_subcover W_pt hW_open fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, hx⟩, hx_mem ⟨x, hx⟩⟩
   let idx := (s.equivFin).symm
-  let W_fin : Fin s.card → Set (Euc n) := fun i ↦ W_pt (idx i).1
-  let w_fin : Fin s.card → Euc n → ℝ → ℝ := fun i ↦ w_pt (idx i).1
+  let W_fin : Fin s.card → Set (Euc n) := fun i ↦ W_pt (idx i).val
+  let w_fin : Fin s.card → Euc n → ℝ → ℝ := fun i ↦ w_pt (idx i).val
   have hcov_fin : closure Q ⊆ ⋃ i : Fin s.card, W_fin i := fun x hx ↦ by
     obtain ⟨p, hps, hxp⟩ := mem_iUnion₂.mp (hs hx)
     refine mem_iUnion.mpr ⟨s.equivFin ⟨p, hps⟩, ?_⟩
     simpa [W_fin, idx] using hxp
   obtain ⟨U, α, hU_open, hclU, _, hα_cd, hα_supp, hα_sum, _⟩ :=
     exists_spatial_pou_of_compact hQ.isCompact_closure isOpen_univ (subset_univ _)
-      (fun i ↦ hW_open (idx i).1) hcov_fin
+      (fun i ↦ hW_open (idx i).val) hcov_fin
   let H : Euc n → ℝ → ℝ := fun x t ↦ ∑ i : Fin s.card, α i x * w_fin i x t
   refine ⟨U, H, hU_open, hclU, ?_, ?_⟩
   · intro ⟨x, t⟩ ⟨hxU, ht⟩
     refine (ContDiffAt.sum fun i _ ↦ ?_).contDiffWithinAt
     by_cases hxW : x ∈ W_fin i
     · exact (((hα_cd i).contDiffAt (hU_open.mem_nhds hxU)).comp (x, t) contDiffAt_fst).mul
-        ((hw_cd (idx i).1).contDiffAt (((hW_open (idx i).1).prod isOpen_Ioo).mem_nhds ⟨hxW, ht⟩))
+        ((hw_cd (idx i).val).contDiffAt (((hW_open
+            (idx i).val).prod isOpen_Ioo).mem_nhds ⟨hxW, ht⟩))
     · have hnot : x ∉ tsupport (α i) := fun h ↦ hxW (hα_supp i h)
       rw [notMem_tsupport_iff_eventuallyEq] at hnot
       have hev : (fun z : Euc n × ℝ ↦ α i z.1 * w_fin i z.1 z.2) =ᶠ[𝓝 (x, t)] 0 := by
@@ -978,7 +979,7 @@ theorem exists_spatial_extension_from_closure {Q : Set (EuclideanSpace ℝ (Fin 
       by_cases hα0 : α i x = 0
       · simp [hα0]
       · have hxW : x ∈ W_fin i := hα_supp i (subset_tsupport (α i) hα0)
-        exact congrArg (α i x * ·) (hw_eq (idx i).1 x ⟨hxW, hx⟩ t ht)
+        exact congrArg (α i x * ·) (hw_eq (idx i).val x ⟨hxW, hx⟩ t ht)
     dsimp only [H]
     rw [Finset.sum_congr rfl (fun i _ ↦ hterm i), ← Finset.sum_mul, hα_sum x (hclU hx), one_mul]
 
@@ -1373,7 +1374,7 @@ theorem exists_backward_boundary_extension {Q U_init : Set (EuclideanSpace ℝ (
       fun _ x hx ↦ (hQ_ne ⟨x, hx⟩).elim⟩
   have hQ_open : IsOpen Q := hQ.isOpen
   have hloc : ∀ x₀ : closure Q, ∃ (W : Set (Euc n)) (δ : ℝ) (w : Euc n → ℝ → ℝ),
-      IsOpen W ∧ x₀.1 ∈ W ∧ W ⊆ U_init ∧ 0 < δ ∧ δ < T_star ∧
+      IsOpen W ∧ x₀.val ∈ W ∧ W ⊆ U_init ∧ 0 < δ ∧ δ < T_star ∧
       ContDiffOn ℝ ∞ (uncurry w) (W ×ˢ Ioo (T_star - δ) (T_star + δ)) ∧
       (∀ x ∈ W ∩ closure Q, ∀ t ∈ Ico (T_star - δ) T_star, w x t = u x t) ∧
       (∀ x ∈ W ∩ closure Q, w x T_star = D 0 (x, T_star) ![]) ∧
@@ -1396,25 +1397,27 @@ theorem exists_backward_boundary_extension {Q U_init : Set (EuclideanSpace ℝ (
     obtain ⟨p₀, hp₀⟩ := hs_ne
     exact (Finset.inf'_le δ_pt hp₀).trans_lt (hδ_lt p₀)
   let idx := (s.equivFin).symm
-  let W_fin : Fin s.card → Set (Euc n) := fun i ↦ W_pt (idx i).1
-  let w_fin : Fin s.card → Euc n → ℝ → ℝ := fun i ↦ w_pt (idx i).1
-  have hδ_le_fin : ∀ i : Fin s.card, δ ≤ δ_pt (idx i).1 := fun i ↦ Finset.inf'_le δ_pt (idx i).2
+  let W_fin : Fin s.card → Set (Euc n) := fun i ↦ W_pt (idx i).val
+  let w_fin : Fin s.card → Euc n → ℝ → ℝ := fun i ↦ w_pt (idx i).val
+  have hδ_le_fin : ∀ i : Fin s.card, δ ≤ δ_pt (idx i).val :=
+      fun i ↦ Finset.inf'_le δ_pt (idx i).property
   have hcov_fin : closure Q ⊆ ⋃ i : Fin s.card, W_fin i := fun x hx ↦ by
     obtain ⟨p, hps, hxp⟩ := mem_iUnion₂.mp (hs hx)
     refine mem_iUnion.mpr ⟨s.equivFin ⟨p, hps⟩, ?_⟩
     simpa [W_fin, idx] using hxp
   obtain ⟨U_star, α, hU_open, hclU, hU_sub, hα_cd, hα_supp, hα_sum, _⟩ :=
     exists_spatial_pou_of_compact hQ.isCompact_closure hU_init hcl_init
-      (fun i ↦ hW_open (idx i).1) hcov_fin
+      (fun i ↦ hW_open (idx i).val) hcov_fin
   let u_bar : Euc n → ℝ → ℝ := fun x t ↦ ∑ i : Fin s.card, α i x * w_fin i x t
   have hu_bar_cd : ContDiffOn ℝ ∞ (uncurry u_bar) (U_star ×ˢ Ioo (T_star - δ) (T_star + δ)) := by
     intro ⟨x, t⟩ ⟨hxU, ht⟩
     refine (ContDiffAt.sum fun i _ ↦ ?_).contDiffWithinAt
     by_cases hxW : x ∈ W_fin i
-    · have ht_i : t ∈ Ioo (T_star - δ_pt (idx i).1) (T_star + δ_pt (idx i).1) :=
+    · have ht_i : t ∈ Ioo (T_star - δ_pt (idx i).val) (T_star + δ_pt (idx i).val) :=
         ⟨by linarith [ht.1, hδ_le_fin i], by linarith [ht.2, hδ_le_fin i]⟩
       exact (((hα_cd i).contDiffAt (hU_open.mem_nhds hxU)).comp (x, t) contDiffAt_fst).mul
-        ((hw_cd (idx i).1).contDiffAt (((hW_open (idx i).1).prod isOpen_Ioo).mem_nhds ⟨hxW, ht_i⟩))
+        ((hw_cd (idx i).val).contDiffAt (((hW_open
+            (idx i).val).prod isOpen_Ioo).mem_nhds ⟨hxW, ht_i⟩))
     · have hnot : x ∉ tsupport (α i) := fun h ↦ hxW (hα_supp i h)
       rw [notMem_tsupport_iff_eventuallyEq] at hnot
       have hev : (fun z : Euc n × ℝ ↦ α i z.1 * w_fin i z.1 z.2) =ᶠ[𝓝 (x, t)] 0 := by
@@ -1426,7 +1429,7 @@ theorem exists_backward_boundary_extension {Q U_init : Set (EuclideanSpace ℝ (
     have hterm : ∀ i : Fin s.card, α i x * w_fin i x t = α i x * u x t := fun i ↦ by
       by_cases hα0 : α i x = 0
       · simp [hα0]
-      · exact congrArg (α i x * ·) (hw_eq (idx i).1 x
+      · exact congrArg (α i x * ·) (hw_eq (idx i).val x
           ⟨hα_supp i (subset_tsupport (α i) hα0), hx⟩ t ⟨by linarith [ht.1, hδ_le_fin i], ht.2⟩)
     dsimp only [u_bar]
     rw [Finset.sum_congr rfl (fun i _ ↦ hterm i), ← Finset.sum_mul, hα_sum x (hclU hx), one_mul]
@@ -1437,7 +1440,7 @@ theorem exists_backward_boundary_extension {Q U_init : Set (EuclideanSpace ℝ (
         by_cases hα0 : α i x = 0
         · simp [hα0]
         have hxW : x ∈ W_fin i := hα_supp i (subset_tsupport (α i) hα0)
-        exact congrArg (α i x * ·) (hw_top (idx i).1 x ⟨hxW, hx⟩)
+        exact congrArg (α i x * ·) (hw_top (idx i).val x ⟨hxW, hx⟩)
     dsimp only [u_bar]
     rw [Finset.sum_congr rfl (fun i _ ↦ hterm i), ← Finset.sum_mul, hα_sum x (hclU hx), one_mul]
   have hu_bar_bc : ∀ x ∈ frontier Q, ∀ t ∈ Ioo (T_star - δ) (T_star + δ), u_bar x t = g x := by
@@ -1445,7 +1448,8 @@ theorem exists_backward_boundary_extension {Q U_init : Set (EuclideanSpace ℝ (
     have hterm : ∀ i : Fin s.card, α i x * w_fin i x t = α i x * g x := fun i ↦ by
       by_cases hα0 : α i x = 0
       · simp [hα0]
-      · exact congrArg (α i x * ·) (hw_bc (idx i).1 x ⟨hα_supp i (subset_tsupport (α i) hα0), hx⟩ t
+      · exact congrArg (α i x * ·) (hw_bc (idx i).val x ⟨hα_supp i (subset_tsupport
+          (α i) hα0), hx⟩ t
           ⟨by linarith [ht.1, hδ_le_fin i], by linarith [ht.2, hδ_le_fin i]⟩)
     dsimp only [u_bar]
     rw [Finset.sum_congr rfl (fun i _ ↦ hterm i), ← Finset.sum_mul,

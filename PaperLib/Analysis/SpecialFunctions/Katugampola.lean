@@ -31,6 +31,11 @@ on compact intervals $[a, b]$, and Lipschitz regularity for $\nu > 1$ and $\rho 
   `MeasureTheory.continuousOn_katugampolaIntegral`: $L^\infty$ bound, difference bound,
   Lipschitz continuity on $[a, b]$ for $\nu > 1, \rho \ge 0$, and continuity on $[a, b]$ for
   $\nu > 0, \rho > -1$.
+
+## References
+
+* Parneet Kaur, Rattan Lal, Ankit Kumar, *On the Set-Valued Katugampola Fractional Integral:
+  Properties and Regular Selections*, arXiv:2609.00702 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

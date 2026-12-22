@@ -54,6 +54,11 @@ threshold counting bounds:
 - `BooleanFunction.boolDictator`, `BooleanFunction.oddMajority`, `BooleanFunction.xorTwo`,
   `BooleanFunction.one_le_selfDualThresholdClassCount`,
   `BooleanFunction.not_isLinearThreshold_xorTwo`.
+
+## References
+
+* Anna A. Taranenko, *Multidimensional threshold matrices and extremal matrices of order $2$*,
+  arXiv:2210.12405 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

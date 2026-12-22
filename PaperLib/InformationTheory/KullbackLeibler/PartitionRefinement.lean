@@ -1,17 +1,16 @@
 module
 
 public import PaperLib.InformationTheory.KullbackLeibler.SubSigma
-public import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
-public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.MeasureTheory.Measure.Tight
 public import Mathlib.Topology.MetricSpace.Bounded
-public import TauCeti.InformationTheory.KullbackLeibler.Variational
-public import TauCeti.MeasureTheory.Measure.Portmanteau
 
-import Mathlib.Analysis.Real.Cardinality
 import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.MeasureTheory.Measure.Regular
+import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
+import Mathlib.MeasureTheory.Measure.Portmanteau
 import Mathlib.Topology.UniformSpace.Compact
+import TauCeti.InformationTheory.KullbackLeibler.Variational
+import TauCeti.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Null-Boundary Partitions, Monotone Refinements, and Partition Recovery Measures
@@ -26,7 +25,6 @@ reference laws `μ_n → μ`.
 * Null-boundary radii & partitions: `MeasureTheory.countable_ball_frontier_ne_zero`,
   `MeasureTheory.exists_mem_Ioo_null_frontier_ball`,
   `MeasureTheory.exists_null_frontier_partition_of_isCompact`,
-  `MeasureTheory.exists_minimal_ball_cover_disjointed_empty_interior`,
   `MeasureTheory.exists_monotone_null_frontier_partition_seq`.
 * Monotone refinement convergence: `InformationTheory.tendsto_klDiv_trim_of_isCompact_cover`.
 * Partition recovery measures: `InformationTheory.partitionRecoveryMeasure`,
@@ -42,6 +40,16 @@ reference laws `μ_n → μ`.
   `InformationTheory.tendsto_klDiv_partitionRecoveryMeasure_of_tendsto`,
   `InformationTheory.tendsto_partitionRecoveryMeasure_of_compact_exhaustion`,
   `InformationTheory.exists_diagonal_partitionRecoveryMeasure_tendsto`.
+
+## References
+
+* R. L. Dobrushin, "General formulation of Shannon's main theorem in information theory",
+  *American Mathematical Society Translations: Series 2* (1963), DOI: `10.1090/trans2/033/11`.
+* T. van Erven and P. Harremoës, "Rényi Divergence and Kullback-Leibler Divergence",
+  *IEEE Transactions on Information Theory* (2014), DOI: `10.1109/tit.2014.2320500`.
+* V. I. Bogachev, *Measure Theory*, Springer (2007), DOI: `10.1007/978-3-540-34514-5`.
+* P. Dupuis and R. S. Ellis, *A Weak Convergence Approach to the Theory of Large Deviations*,
+  Wiley (1997), DOI: `10.1002/9781118165904`.
 -/
 
 public section
@@ -116,13 +124,13 @@ theorem exists_null_frontier_partition_of_isCompact (μ ν : Measure X) [IsFinit
   let N : ℕ := t.card
   let e : Fin N ≃ {x // x ∈ t} := (t.equivFin).symm
   let f : Fin (N + 1) → Set X :=
-    Fin.lastCases Set.univ (fun i : Fin N ↦ Metric.ball (e i).1 (r (e i).1))
+    Fin.lastCases Set.univ (fun i : Fin N ↦ Metric.ball (e i).val (r (e i).val))
   have hf_meas : ∀ i, MeasurableSet (f i) :=
     Fin.lastCases (by simp [f]) fun i ↦ by simpa [f] using measurableSet_ball
   have hf_null_μ : ∀ i, μ (frontier (f i)) = 0 :=
-    Fin.lastCases (by simp [f]) fun i ↦ by simpa [f] using (hr_null (e i).1).1
+    Fin.lastCases (by simp [f]) fun i ↦ by simpa [f] using (hr_null (e i).val).1
   have hf_null_ν : ∀ i, ν (frontier (f i)) = 0 :=
-    Fin.lastCases (by simp [f]) fun i ↦ by simpa [f] using (hr_null (e i).1).2
+    Fin.lastCases (by simp [f]) fun i ↦ by simpa [f] using (hr_null (e i).val).2
   refine ⟨N, disjointed f,
     fun i ↦ disjointedRec (p := MeasurableSet) (fun _ j ht' ↦ ht'.diff (hf_meas j)) (hf_meas i),
     disjoint_disjointed f, ?_, ?_, ?_, ?_,
@@ -136,85 +144,23 @@ theorem exists_null_frontier_partition_of_isCompact (μ ν : Measure X) [IsFinit
     classical
     let p : ℕ → Prop := fun m ↦ ∃ hm : m < N, x ∈ f ⟨m, Nat.lt_succ_of_lt hm⟩
     obtain ⟨i0, hi0⟩ := hx_ball
-    have hex : ∃ m, p m := ⟨i0.1, i0.2, hi0⟩
+    have hex : ∃ m, p m := ⟨i0.val, i0.isLt, hi0⟩
     let m0 := Nat.find hex
     have hm0 : p m0 := Nat.find_spec hex
     obtain ⟨hm0_lt, hxm0⟩ := hm0
     refine mem_iUnion.mpr ⟨⟨m0, hm0_lt⟩, ?_⟩
     rw [disjointed_eq_inter_compl]
     refine ⟨hxm0, mem_iInter.mpr fun j ↦ mem_iInter.mpr fun hj hxj ↦ ?_⟩
-    have hjN : j.1 < N := lt_trans (Fin.lt_def.mp hj) hm0_lt
+    have hjN : j.val < N := lt_trans (Fin.lt_def.mp hj) hm0_lt
     exact Nat.find_min hex (Fin.lt_def.mp hj) ⟨hjN, hxj⟩
   · intro i
     have hbdd_i : Bornology.IsBounded (f i.castSucc) := by
       simp only [f, Fin.lastCases_castSucc]; exact Metric.isBounded_ball
     refine (Metric.diam_mono (disjointed_subset f i.castSucc) hbdd_i).trans ?_
     simp only [f, Fin.lastCases_castSucc]
-    exact (Metric.diam_ball (hr_mem (e i).1).1.le).trans (by linarith [(hr_mem (e i).1).2])
+    exact (Metric.diam_ball (hr_mem (e i).val).1.le).trans (by linarith [(hr_mem (e i).val).2])
   · intro i
     exact Metric.isBounded_ball.subset (by simpa [f] using disjointed_subset f i.castSucc)
-
-/-- **Source erratum witness for Remark `\label{r:E}` `(iv)`**: on the compact interval `[0, 2] ⊆ ℝ`
-covered minimally by `ball 0 1 ∪ ball 2 1 ∪ ball 1 1`, the third disjointed cell is `{1}`, which
-has empty interior. -/
-theorem exists_minimal_ball_cover_disjointed_empty_interior :
-    ∃ (K : Set ℝ) (c : Fin 3 → ℝ) (r : ℝ),
-      IsCompact K ∧ 0 < r ∧ K ⊆ ⋃ i : Fin 3, Metric.ball (c i) r ∧
-      (∀ i : Fin 3, ¬ (K ⊆ ⋃ (j : Fin 3) (_ : j ≠ i), Metric.ball (c j) r)) ∧
-      interior (disjointed (fun i : Fin 3 ↦ Metric.ball (c i) r) 2) = ∅ := by
-  let K : Set ℝ := Set.Icc (0 : ℝ) 2
-  let c : Fin 3 → ℝ := ![0, 2, 1]
-  refine ⟨K, c, 1, isCompact_Icc, zero_lt_one, ?_, ?_, ?_⟩
-  · intro x ⟨hx0, hx2⟩
-    rcases lt_or_ge x 1 with h1 | h1
-    · exact mem_iUnion.mpr ⟨0, by simp [c, abs_lt]; constructor <;> linarith⟩
-    · rcases eq_or_lt_of_le h1 with rfl | h1'
-      · exact mem_iUnion.mpr ⟨2, by simp [c]⟩
-      · exact mem_iUnion.mpr ⟨1, by simp [c, Real.dist_eq, abs_lt]; constructor <;> linarith⟩
-  · intro i hsub
-    fin_cases i
-    · have h0 := hsub (show (0 : ℝ) ∈ K by simp [K])
-      simp only [mem_iUnion, exists_prop] at h0
-      obtain ⟨j, hjne, hj⟩ := h0
-      fin_cases j
-      · exact hjne rfl
-      · simp [c] at hj
-      · simp [c] at hj
-    · have h2 := hsub (show (2 : ℝ) ∈ K by simp [K])
-      simp only [mem_iUnion, exists_prop] at h2
-      obtain ⟨j, hjne, hj⟩ := h2
-      fin_cases j
-      · simp [c] at hj
-      · exact hjne rfl
-      · simp only [c, Metric.mem_ball, Real.dist_eq] at hj; norm_num at hj
-    · have h1 := hsub (show (1 : ℝ) ∈ K by simp [K])
-      simp only [mem_iUnion, exists_prop] at h1
-      obtain ⟨j, hjne, hj⟩ := h1
-      fin_cases j
-      · simp [c] at hj
-      · simp only [c, Metric.mem_ball, Real.dist_eq] at hj; norm_num at hj
-      · exact hjne rfl
-  · have hcell : disjointed (fun i : Fin 3 ↦ Metric.ball (c i) 1) 2 = {1} := by
-      ext x
-      rw [disjointed_eq_inter_compl, mem_inter_iff, mem_iInter, mem_singleton_iff]
-      simp only [c, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Metric.mem_ball,
-        Real.dist_eq, mem_iInter, mem_compl_iff]
-      constructor
-      · rintro ⟨hx2, hprev⟩
-        have h0 : ¬ |x - 0| < 1 := hprev 0 (by decide)
-        have h1 : ¬ |x - 2| < 1 := hprev 1 (by decide)
-        rw [abs_lt] at hx2 h0 h1
-        push Not at h0 h1
-        have h0' : 1 ≤ x := by linarith [h0 (by linarith)]
-        have h1' : x ≤ 1 := by by_contra hx; linarith [h1 (by linarith)]
-        linarith
-      · rintro rfl
-        refine ⟨by norm_num, fun j hj ↦ ?_⟩
-        fin_cases j
-        · simp
-        · norm_num
-        · exact (lt_irrefl _ hj).elim
-    rw [hcell, interior_singleton]
 
 /-- **Monotone refining sequence of simultaneous null-boundary finite measurable partitions**:
 given compact sets `K k` and radii `δ k > 0`, there exists a sequence of finite measurable
@@ -586,7 +532,7 @@ section PartitionRecovery
 
 variable {X : Type*} [MeasurableSpace X]
 
-/-- **Partition recovery measure** `(e:nundl)`: reweights a reference measure `μ` inside each cell
+/-- **Partition recovery measure**: reweights a reference measure `μ` inside each cell
 `E i` of a finite measurable partition by the cell mass ratio `ν (E i) / μ (E i)`. On cells with
 `μ (E i) = 0`, the ratio defaults cleanly to `0`. -/
 noncomputable def partitionRecoveryMeasure {ι : Type*} [Fintype ι] (E : ι → Set X)

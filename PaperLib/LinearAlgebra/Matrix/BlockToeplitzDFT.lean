@@ -33,6 +33,12 @@ sharpness witnesses. Builds on `PaperLib.LinearAlgebra.Matrix.BlockToeplitzDFT.B
    and `Matrix.transpose_mulVec_blockToeplitz_real_eq_fft`.
 4. **Witnesses**: `Matrix.exists_blockToeplitz_not_mul_witness_fin2`,
    `Matrix.blockToeplitz_fin2_fin2_fft_witness`.
+
+## References
+
+* Stefan Henneking, Sreeram Venkat, Omar Ghattas, *Goal-Oriented Real-Time Bayesian Inference
+  for Linear Autonomous Dynamical Systems With Application to Digital Twins for Tsunami Early
+  Warning*, arXiv:2501.14911 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

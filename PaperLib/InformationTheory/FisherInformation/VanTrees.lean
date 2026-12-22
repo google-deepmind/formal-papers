@@ -54,6 +54,12 @@ concrete non-vacuity and endpoint-sharpness witnesses.
 - `InformationTheory.one_div_pi_sq_le_bayesMSE_cosineSqPrior`,
   `InformationTheory.exists_vanTrees_counterexample_without_boundary_zero`: concrete non-vacuity
   witness on $[0, 1] \times [-1, 1]$ and sharpness witness when endpoint vanishing is dropped.
+
+## References
+
+* Xin Chen, Jiameng Lyu, Shilin Yuan, Yuan Zhou, *Learning When to Restart: Nonstationary
+  Newsvendor from Uncensored to Censored Demand*, arXiv:2509.18709 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

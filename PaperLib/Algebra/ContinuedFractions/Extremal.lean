@@ -27,6 +27,11 @@ monotonicity, and concrete positive and sharpness witnesses for `continuant`.
   `continuant_le_ramharterMaxWord_of_count_le`, `continuant_ramharterMaxWord_le_two_pow`,
   `ramharterMaxWord_witness_three`, `ramharterMaxWord_witness_four`,
   `exists_ramharterMaxWord_perm_fail`, `exists_continuant_append_fail_of_zero`.
+
+## References
+
+* Gerhard Ramharter, Luca Q. Zamboni, *Continuants with equal values, a combinatorial approach*,
+  arXiv:2105.09000 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

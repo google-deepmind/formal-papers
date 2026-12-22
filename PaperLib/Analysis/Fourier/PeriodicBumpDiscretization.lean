@@ -35,6 +35,11 @@ quadratic high-frequency Fourier coefficient decay:
    Hölder's inequality gives the corresponding `ℓ_p^M` synthesis bound.
 
 All proofs use standard Lean axioms.
+
+## References
+
+* Alexander Kushpel, *Optimal linear approximation and isometric extensions*, arXiv:2402.05475
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -492,7 +497,7 @@ theorem periodicBump_coe_of_mem_Icc {M : ℕ} (hM : 1 ≤ M) (j : Fin M) {θ : �
       ← QuotientAddGroup.mk_zero, periodicBump_coe_of_mem_Ico M j ⟨le_rfl, by positivity⟩,
       unitBump_of_le_quarter (by have := (Nat.cast_nonneg j : (0 : ℝ) ≤ j); simp; linarith),
       unitBump_of_three_quarters_le (by
-        have hj : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.2
+        have hj : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.isLt
         rw [show (M : ℝ) * (2 * Real.pi) / (2 * Real.pi) = M by field_simp [Real.pi_ne_zero]]
         linarith)]
   · exact periodicBump_coe_of_mem_Ico M j ⟨hθ.1, hlt⟩
@@ -536,7 +541,7 @@ theorem periodicBump_center {M : ℕ} (hM : 1 ≤ M) (j : Fin M) :
     periodicBump M j (((2 * Real.pi * (j : ℝ) + Real.pi) / (M : ℝ) : ℝ) :
       AddCircle (2 * Real.pi)) = 1 := by
   have hMp : (0 : ℝ) < M := Nat.cast_pos.mpr hM
-  have hj_lt : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.2
+  have hj_lt : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.isLt
   rw [periodicBump_coe_of_mem_Icc hM j ⟨by positivity,
     (div_le_iff₀ hMp).mpr (by nlinarith [Real.pi_pos, (Nat.cast_nonneg j : (0 : ℝ) ≤ j)])⟩,
     show (M : ℝ) * ((2 * Real.pi * (j : ℝ) + Real.pi) / (M : ℝ)) / (2 * Real.pi) - (j : ℝ) =
@@ -573,7 +578,7 @@ theorem periodicBump_disjoint (M : ℕ) {j₁ j₂ : Fin M} (hj : j₁ ≠ j₂)
   refine liftIco_zero_continuous ?_ (continuous_unitBump.comp (by fun_prop)).continuousOn
   rw [unitBump_of_le_quarter (by have := (Nat.cast_nonneg j : (0 : ℝ) ≤ j); simp; linarith),
     unitBump_of_three_quarters_le (by
-      have hj : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.2
+      have hj : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.isLt
       rw [show (M : ℝ) * (2 * Real.pi) / (2 * Real.pi) = M by field_simp [Real.pi_ne_zero]]
       linarith)]
 
@@ -609,7 +614,7 @@ private lemma intervalIntegral_periodicBump_rpow {M : ℕ} (hM : 1 ≤ M) (j : F
       2 * Real.pi / (M : ℝ) * unitBumpMoment p := by
   have hMp : (0 : ℝ) < M := Nat.cast_pos.mpr hM
   have hp_pos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast zero_lt_one.trans_le hp
-  have hj1_le : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.2
+  have hj1_le : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.isLt
   have ha : 0 ≤ 2 * Real.pi * (j : ℝ) / (M : ℝ) := by positivity
   have hb : 2 * Real.pi * ((j : ℝ) + 1) / (M : ℝ) ≤ 2 * Real.pi := by
     rw [div_le_iff₀ hMp]; nlinarith [Real.pi_pos]
@@ -803,7 +808,7 @@ private lemma norm_fourierCoeff_periodicBump_le_rpow_two {M : ℕ} (hM : 1 ≤ M
       simpa [Function.comp_def] using (hasDerivAt_unitBumpDeriv (c * θ - (j : ℝ))).comp θ (hlin θ)
     convert (hc.const_mul c).ofReal_comp using 1; dsimp [ψ₂]; push_cast; ring
   have harg2pi : 3 / 4 ≤ c * (2 * Real.pi) - (j : ℝ) := by
-    have hj : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.2
+    have hj : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.isLt
     rw [show c * (2 * Real.pi) = (M : ℝ) by dsimp [c]; field_simp [Real.pi_ne_zero]]; linarith
   have hψ₀_0 : ψ₀ 0 = 0 := by
     dsimp [ψ₀]; rw [unitBump_of_le_quarter (by linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]),
@@ -865,7 +870,7 @@ private lemma norm_fourierCoeff_periodicBump_le_rpow_two {M : ℕ} (hM : 1 ≤ M
   have ha0 : 0 ≤ a := by dsimp [a]; positivity
   have hab : a ≤ b := by dsimp [a, b]; gcongr; linarith [Real.pi_pos]
   have hb2pi : b ≤ 2 * Real.pi := by
-    dsimp [b]; have hj : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.2
+    dsimp [b]; have hj : (j : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast j.isLt
     rw [div_add_div _ _ hMp.ne' (by positivity), div_le_iff₀ (by positivity)]
     have h1 : 2 * Real.pi * (j : ℝ) * (2 * (M : ℝ)) + (M : ℝ) * (3 * Real.pi) =
         Real.pi * (4 * (j : ℝ) * (M : ℝ) + 3 * (M : ℝ)) := by ring
@@ -948,8 +953,8 @@ theorem fourierCoeff_periodicBumpSynthesis_bound {M : ℕ} (hM : 1 ≤ M) {p : �
       ext x; simp [F, periodicBumpSynthesis_apply, Complex.ofReal_sum]
     have hF_int (j : Fin M) : Integrable (F j) haarAddCircle :=
       (by fun_prop : Continuous (F j)).integrable_of_hasCompactSupport (.of_compactSpace _)
-    rw [hF_eq, congr_fun (fourierCoeff.sum Finset.univ F fun j _ ↦ hF_int j) k]
-    simp only [F, Finset.sum_apply, fourierCoeff.const_mul]
+    rw [hF_eq, congr_fun (fourierCoeff_sum Finset.univ F fun j _ ↦ hF_int j) k]
+    simp only [F, Finset.sum_apply, fourierCoeff_const_mul]
   have hholder : ∑ j : Fin M, |c j| ≤ (M : ℝ) ^ (1 - 1 / (p : ℝ)) * ‖WithLp.toLp (p : ℝ≥0∞) c‖ := by
     rcases eq_or_lt_of_le hp with rfl | hp_gt
     · rw [PiLp.norm_eq_sum (by simp)]; simp

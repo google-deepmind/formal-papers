@@ -662,7 +662,7 @@ theorem piList_eq_empty_iff (F : ι → Finset α) (K : List ι) :
 /-- List-indexed Cartesian product is nonempty iff every fiber `F k` for `k ∈ K` is nonempty. -/
 theorem piList_nonempty_iff (F : ι → Finset α) (K : List ι) :
     (Finset.piList F K).Nonempty ↔ ∀ k ∈ K, (F k).Nonempty := by
-  simp only [nonempty_iff_ne_empty, ne_eq, piList_eq_empty_iff, not_exists, not_and]
+  simp only [← ne_empty_iff_nonempty, ne_eq, piList_eq_empty_iff, not_exists, not_and]
 
 /-- Distributive sum-product factorization over `Finset.piList`: in any commutative semiring `R`,
 the sum of `(cs.map g).prod` over all `cs ∈ Finset.piList F K` equals the product of the fiber sums

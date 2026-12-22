@@ -244,7 +244,7 @@ theorem IsPerimeterMinimizerOn.perimeter_le_add_lintegral_fderiv {Ω V W : Opens
         (∫⁻ x : V, ENNReal.ofReal (1 - ψ x) ∂lam_s) := by
     rw [← lintegral_add_left (f := fun x : V ↦ ENNReal.ofReal (ψ x))
       (ENNReal.measurable_ofReal.comp
-        (hψ.continuous.measurable.comp continuous_subtype_val.measurable))]
+        (hψ.continuous.measurable.comp continuous_subtypeVal.measurable))]
     have h1eq : (fun x : V ↦ ENNReal.ofReal (ψ x) + ENNReal.ofReal (1 - ψ x)) = fun _ ↦ 1 := by
       ext x
       rw [← ENNReal.ofReal_add (hψ0 x) (sub_nonneg.mpr (hψle x)), add_sub_cancel,
@@ -276,7 +276,7 @@ theorem IsPerimeterMinimizerOn.perimeter_le_add_lintegral_fderiv {Ω V W : Opens
     calc lam_s (((↑) : V → E) ⁻¹' (W : Set E))
         = ∫⁻ x : V, (((↑) : V → E) ⁻¹' (W : Set E)).indicator 1 x ∂lam_s :=
           (lintegral_indicator_one (W.isOpen.measurableSet.preimage
-            continuous_subtype_val.measurable)).symm
+            continuous_subtypeVal.measurable)).symm
       _ ≤ ∫⁻ x : V, ENNReal.ofReal (ψ x) ∂lam_s := by
           refine lintegral_mono fun x ↦ ?_
           by_cases hxW : (x : E) ∈ (W : Set E)
@@ -307,19 +307,19 @@ theorem exists_uniform_perimeter_bound_of_isPerimeterMinimizerOn {Ω : Opens E}
     {Eseq : ℕ → Set E} (hmin : ∀ k, IsPerimeterMinimizerOn Ω (Eseq k))
     {K : Set E} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
     ∃ U : Opens E, K ⊆ (U : Set E) ∧ U ≤ Ω ∧ ∃ M : ℝ≥0, ∀ k, perimeter volume U (Eseq k) ≤ M := by
-  have hcov : ∀ x : K, ∃ r > 0, closedBall x.1 (2 * r) ⊆ Ω := fun x ↦ by
-    obtain ⟨R, hR, hRΩ⟩ := nhds_basis_closedBall.mem_iff.mp (Ω.isOpen.mem_nhds (hKΩ x.2))
+  have hcov : ∀ x : K, ∃ r > 0, closedBall x.val (2 * r) ⊆ Ω := fun x ↦ by
+    obtain ⟨R, hR, hRΩ⟩ := nhds_basis_closedBall.mem_iff.mp (Ω.isOpen.mem_nhds (hKΩ x.property))
     exact ⟨R / 2, half_pos hR, by rwa [mul_div_cancel₀ R two_ne_zero]⟩
   choose r hr hcb using hcov
-  obtain ⟨F, hFK⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (r x))
+  obtain ⟨F, hFK⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (r x))
     (fun _ ↦ isOpen_ball) (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr ⟨x, hx⟩)⟩)
-  let U : Opens E := ⟨⋃ x ∈ F, ball x.1 (r x), isOpen_biUnion fun _ _ ↦ isOpen_ball⟩
+  let U : Opens E := ⟨⋃ x ∈ F, ball x.val (r x), isOpen_biUnion fun _ _ ↦ isOpen_ball⟩
   have hKU : K ⊆ (U : Set E) := hFK
   have hUΩ : U ≤ Ω := by
     intro x hx
     obtain ⟨y, _, hxy⟩ := mem_iUnion₂.mp hx
     exact hcb y (ball_subset_closedBall (ball_subset_ball (by linarith [hr y]) hxy))
-  let M_enn : ℝ≥0∞ := ∑ x ∈ F, perimeter volume ⊤ (ball x.1 (r x))
+  let M_enn : ℝ≥0∞ := ∑ x ∈ F, perimeter volume ⊤ (ball x.val (r x))
   have hM_lt : M_enn < ⊤ := ENNReal.sum_lt_top.mpr fun x _ ↦ by
     rw [perimeter_ball (hr x)]
     exact ENNReal.mul_lt_top
@@ -332,14 +332,14 @@ theorem exists_uniform_perimeter_bound_of_isPerimeterMinimizerOn {Ω : Opens E}
     fun _ hL hLΩ ↦ (hmin k).1.exists_opens_totalVariationOn_ne_top hL hLΩ
   rw [perimeter_def, ← variationMeasure_preimage_coe (hmin k).1.locallyIntegrableOn hfin_k hUΩ]
   calc lam (((↑) : Ω → E) ⁻¹' (U : Set E))
-      ≤ ∑ x ∈ F, lam (((↑) : Ω → E) ⁻¹' ball x.1 (r x)) := by
+      ≤ ∑ x ∈ F, lam (((↑) : Ω → E) ⁻¹' ball x.val (r x)) := by
         rw [show (((↑) : Ω → E) ⁻¹' (U : Set E)) =
-            ⋃ x ∈ F, ((↑) : Ω → E) ⁻¹' ball x.1 (r x) by
+            ⋃ x ∈ F, ((↑) : Ω → E) ⁻¹' ball x.val (r x) by
           simp [U, preimage_iUnion]]
         exact measure_biUnion_finset_le _ _
     _ ≤ M_enn := by
         refine Finset.sum_le_sum fun x _ ↦ ?_
-        let Bx : Opens E := ⟨ball x.1 (r x), isOpen_ball⟩
+        let Bx : Opens E := ⟨ball x.val (r x), isOpen_ball⟩
         have hBxΩ : Bx ≤ Ω :=
           ball_subset_closedBall.trans
             ((closedBall_subset_closedBall (by linarith [hr x])).trans (hcb x))
@@ -348,11 +348,11 @@ theorem exists_uniform_perimeter_bound_of_isPerimeterMinimizerOn {Ω : Opens E}
           ← perimeter_def]
         have h2 := (hmin k).two_mul_perimeter_ball_le (hr x)
           ((closedBall_subset_closedBall (by linarith [hr x])).trans (hcb x))
-        calc perimeter volume ⟨ball x.1 (r x), isOpen_ball⟩ (Eseq k)
-            ≤ 2 * perimeter volume ⟨ball x.1 (r x), isOpen_ball⟩ (Eseq k) := by
+        calc perimeter volume ⟨ball x.val (r x), isOpen_ball⟩ (Eseq k)
+            ≤ 2 * perimeter volume ⟨ball x.val (r x), isOpen_ball⟩ (Eseq k) := by
               nth_rw 1 [← one_mul (perimeter volume _ _)]
               exact mul_le_mul_of_nonneg_right one_le_two zero_le
-          _ ≤ perimeter volume ⊤ (ball x.1 (r x)) := h2
+          _ ≤ perimeter volume ⊤ (ball x.val (r x)) := h2
 
 /-- **Stability of perimeter minimality under `L¹_loc` convergence.** -/
 theorem isPerimeterMinimizerOn_of_tendsto_measure_symmDiff {Ω : Opens E} {Eseq : ℕ → Set E}
@@ -471,16 +471,16 @@ theorem isPerimeterMinimizerOn_of_tendsto_measure_symmDiff {Ω : Opens E} {Eseq 
       exact ge_of_tendsto hlim_rhs hle))
   let ι :=
     {W : Opens E // K ⊆ (W : Set E) ∧ IsCompact (closure (W : Set E)) ∧ closure (W : Set E) ⊆ V}
-  have hdir : Directed (· ≤ ·) (fun W : ι ↦ W.1) := by
+  have hdir : Directed (· ≤ ·) (fun W : ι ↦ W.val) := by
     rintro ⟨W₁, hK1, hc1, hs1⟩ ⟨W₂, hK2, hc2, hs2⟩
     refine ⟨⟨W₁ ⊔ W₂, hK1.trans le_sup_left, ?_, ?_⟩, le_sup_left, le_sup_right⟩
     · change IsCompact (closure ((W₁ : Set E) ∪ (W₂ : Set E)))
       rw [closure_union]; exact hc1.union hc2
     · change closure ((W₁ : Set E) ∪ (W₂ : Set E)) ⊆ V
       rw [closure_union]; exact union_subset hs1 hs2
-  have hsup : (⨆ W : ι, W.1) = V := by
+  have hsup : (⨆ W : ι, W.val) = V := by
     apply le_antisymm
-    · exact iSup_le fun W ↦ subset_closure.trans W.2.2.2
+    · exact iSup_le fun W ↦ subset_closure.trans W.property.2.2
     · intro x hxV
       have hKx : IsCompact (K ∪ {x}) := hK.union isCompact_singleton
       have hKxV : K ∪ {x} ⊆ (V : Set E) := union_subset hKV (singleton_subset_iff.mpr hxV)
@@ -490,7 +490,7 @@ theorem isPerimeterMinimizerOn_of_tendsto_measure_symmDiff {Ω : Opens E} {Eseq 
       exact Opens.mem_iSup.mpr ⟨W, hKxW (Or.inr rfl)⟩
   nth_rw 1 [← hsup]
   rw [perimeter_iSup hdir]
-  exact iSup_le fun W ↦ hbound_W W.1 W.2.1 W.2.2.1 W.2.2.2
+  exact iSup_le fun W ↦ hbound_W W.val W.property.1 W.property.2.1 W.property.2.2
 
 /-- **Upper semicontinuity of perimeter for `L¹_loc`-convergent perimeter minimizers**:
 if `W ⊂⊂ V ⊂⊂ Ω`, then `limsup P(E_k; W) ≤ P(E₀; V)`. -/

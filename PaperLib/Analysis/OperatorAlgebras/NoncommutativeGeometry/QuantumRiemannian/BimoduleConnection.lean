@@ -207,7 +207,7 @@ def BimoduleLinearMap.centralEquiv
                        map_smul' := fun r a ↦ by simp [smul_assoc] }
       map_smul_left' := fun a b ↦ by simp [mul_smul]
       map_smul_right' := fun a b ↦ by
-        change (b * a) • (m : M) = op a • (b • (m : M)); rw [mul_smul, m.2 a, smul_comm] }
+        change (b * a) • (m : M) = op a • (b • (m : M)); rw [mul_smul, m.property a, smul_comm] }
   left_inv f := by ext a; change a • f 1 = f a; simpa using (f.map_smul_left a 1).symm
   right_inv m := by ext; change (1 : A) • (m : M) = m; simp
 

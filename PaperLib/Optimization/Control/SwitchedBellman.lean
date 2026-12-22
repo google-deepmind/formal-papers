@@ -70,6 +70,12 @@ systems $x_{k+1} = f(\sigma_k, x_k, u_k)$ over arbitrary mode, state, and input 
   `_next_le_of_shift`, `_recursive_decrease`, `_bellman_ineq_inf`), `Dynamics.rmpcExtendPolicy`,
   `Dynamics.rmpcShiftPolicy`, `Dynamics.switchedLqr_fin_two_bellman_witness`,
   `Dynamics.rmpc_scalar_witness`.
+
+## References
+
+* Léa Ninite, Adrien Banse, Guillaume O. Berger, Raphaël M. Jungers, *Robust Optimal Control of
+  Arbitrarily Switched Systems: A Path-Complete Framework*, arXiv:2607.15055 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -409,20 +415,20 @@ section PathCompleteBellman
 noncomputable def graphBellmanValue {S State : Type*}
     (nodes : Finset (Finset S)) (hne : nodes.Nonempty)
     (hnodes : ∀ A ∈ nodes, A.Nonempty) (V : S → State → ℝ≥0∞) (x : State) : ℝ≥0∞ :=
-  nodes.attach.inf' hne.attach fun A ↦ A.1.sup' (hnodes A.1 A.2) fun α ↦ V α x
+  nodes.attach.inf' hne.attach fun A ↦ A.val.sup' (hnodes A.val A.property) fun α ↦ V α x
 
 theorem graphBellmanValue_def {S State : Type*}
     (nodes : Finset (Finset S)) (hne : nodes.Nonempty)
     (hnodes : ∀ A ∈ nodes, A.Nonempty) (V : S → State → ℝ≥0∞) (x : State) :
     graphBellmanValue nodes hne hnodes V x =
-      nodes.attach.inf' hne.attach fun A ↦ A.1.sup' (hnodes A.1 A.2) fun α ↦ V α x := rfl
+      nodes.attach.inf' hne.attach fun A ↦ A.val.sup' (hnodes A.val A.property) fun α ↦ V α x := rfl
 
 /-- `Dynamics.graphBellmanValue` is bounded above by the node supremum at every `A : ↥nodes`. -/
 theorem graphBellmanValue_le_sup' {S State : Type*}
     (nodes : Finset (Finset S)) (hne : nodes.Nonempty)
     (hnodes : ∀ A ∈ nodes, A.Nonempty) (V : S → State → ℝ≥0∞) (x : State) (A : ↥nodes) :
-    graphBellmanValue nodes hne hnodes V x ≤ A.1.sup' (hnodes A.1 A.2) fun α ↦ V α x :=
-  Finset.inf'_le (fun B : ↥nodes ↦ B.1.sup' (hnodes B.1 B.2) fun α ↦ V α x)
+    graphBellmanValue nodes hne hnodes V x ≤ A.val.sup' (hnodes A.val A.property) fun α ↦ V α x :=
+  Finset.inf'_le (fun B : ↥nodes ↦ B.val.sup' (hnodes B.val B.property) fun α ↦ V α x)
     (Finset.mem_attach nodes A)
 
 /-- Characterization of lower bounds on `Dynamics.graphBellmanValue`. -/
@@ -430,7 +436,7 @@ theorem le_graphBellmanValue_iff {S State : Type*}
     (nodes : Finset (Finset S)) (hne : nodes.Nonempty)
     (hnodes : ∀ A ∈ nodes, A.Nonempty) (V : S → State → ℝ≥0∞) (x : State) (r : ℝ≥0∞) :
     r ≤ graphBellmanValue nodes hne hnodes V x ↔
-      ∀ A : ↥nodes, r ≤ A.1.sup' (hnodes A.1 A.2) fun α ↦ V α x := by
+      ∀ A : ↥nodes, r ≤ A.val.sup' (hnodes A.val A.property) fun α ↦ V α x := by
   rw [graphBellmanValue_def, Finset.le_inf'_iff]
   exact ⟨fun h A ↦ h A (Finset.mem_attach nodes A), fun h A _ ↦ h A⟩
 
@@ -453,17 +459,17 @@ noncomputable def graphPolicyMinimizer {S State : Type*}
     (nodes : Finset (Finset S)) (hne : nodes.Nonempty)
     (hnodes : ∀ A ∈ nodes, A.Nonempty) (V : S → State → ℝ≥0∞) (x : State) : ↥nodes :=
   (nodes.attach.exists_min_image
-    (fun A : ↥nodes ↦ A.1.sup' (hnodes A.1 A.2) fun α ↦ V α x) hne.attach).choose
+    (fun A : ↥nodes ↦ A.val.sup' (hnodes A.val A.property) fun α ↦ V α x) hne.attach).choose
 
 /-- Attainment specification for `Dynamics.graphPolicyMinimizer`. -/
 theorem graphPolicyMinimizer_spec {S State : Type*}
     (nodes : Finset (Finset S)) (hne : nodes.Nonempty)
     (hnodes : ∀ A ∈ nodes, A.Nonempty) (V : S → State → ℝ≥0∞) (x : State) :
-    ((graphPolicyMinimizer nodes hne hnodes V x).1.sup'
-      (hnodes _ (graphPolicyMinimizer nodes hne hnodes V x).2) fun α ↦ V α x) =
+    ((graphPolicyMinimizer nodes hne hnodes V x).val.sup'
+      (hnodes _ (graphPolicyMinimizer nodes hne hnodes V x).property) fun α ↦ V α x) =
       graphBellmanValue nodes hne hnodes V x := by
   have hspec := (nodes.attach.exists_min_image
-    (fun A : ↥nodes ↦ A.1.sup' (hnodes A.1 A.2) fun α ↦ V α x) hne.attach).choose_spec
+    (fun A : ↥nodes ↦ A.val.sup' (hnodes A.val A.property) fun α ↦ V α x) hne.attach).choose_spec
   refine le_antisymm ?_ (graphBellmanValue_le_sup' nodes hne hnodes V x _)
   rw [le_graphBellmanValue_iff]; exact fun B ↦ hspec.2 B (Finset.mem_attach nodes B)
 
@@ -476,10 +482,10 @@ theorem bellmanIneq_of_reachabilityGraph {Mode S State Input : Type*} [Nonempty 
     {hnodes : ∀ A ∈ nodes, A.Nonempty} (f : Mode → State → Input → State)
     (c : State → Input → ℝ≥0∞) (V : S → State → ℝ≥0∞) (π : ↥nodes → State → Input)
     (Astar : State → ↥nodes)
-    (hAstar : ∀ x : State, ((Astar x).1.sup' (hnodes _ (Astar x).2) fun α ↦ V α x) =
+    (hAstar : ∀ x : State, ((Astar x).val.sup' (hnodes _ (Astar x).property) fun α ↦ V α x) =
       graphBellmanValue nodes hne hnodes V x)
     (hedge : ∀ (x : State) (A : ↥nodes) (α β : S) (i : Mode),
-      α ∈ A.1 → (G i).Adj α β → c x (π A x) + V β (f i x (π A x)) ≤ V α x) :
+      α ∈ A.val → (G i).Adj α β → c x (π A x) + V β (f i x (π A x)) ≤ V α x) :
     ∀ x : State, c x (graphPolicy π Astar x) +
         ⨆ i : Mode, graphBellmanValue nodes hne hnodes V (f i x (graphPolicy π Astar x)) ≤
         graphBellmanValue nodes hne hnodes V x := by
@@ -487,12 +493,14 @@ theorem bellmanIneq_of_reachabilityGraph {Mode S State Input : Type*} [Nonempty 
   intro x; rw [graphPolicy_apply]; refine add_iSup_le_of_forall fun i ↦ ?_
   obtain ⟨B, hAB⟩ := hH_comp (Astar x) i
   calc c x (π (Astar x) x) + graphBellmanValue nodes hne hnodes V (f i x (π (Astar x) x))
-      ≤ c x (π (Astar x) x) + B.1.sup' (hnodes B.1 B.2) fun β ↦ V β (f i x (π (Astar x) x)) :=
+      ≤ c x (π (Astar x) x) +
+          B.val.sup' (hnodes B.val B.property) fun β ↦ V β (f i x (π (Astar x) x)) :=
         add_le_add le_rfl (graphBellmanValue_le_sup' nodes hne hnodes V _ B)
-    _ = B.1.sup' (hnodes B.1 B.2) fun β ↦ c x (π (Astar x) x) + V β (f i x (π (Astar x) x)) :=
-        add_sup'_eq_sup'_add B.1 (hnodes B.1 B.2) _ _
-    _ ≤ (Astar x).1.sup' (hnodes _ (Astar x).2) fun α ↦ V α x := by
-        refine Finset.sup'_le (hnodes B.1 B.2) _ fun β hβ ↦ ?_
+    _ = B.val.sup' (hnodes B.val B.property) fun β ↦ c x (π (Astar x) x) +
+        V β (f i x (π (Astar x) x)) :=
+        add_sup'_eq_sup'_add B.val (hnodes B.val B.property) _ _
+    _ ≤ (Astar x).val.sup' (hnodes _ (Astar x).property) fun α ↦ V α x := by
+        refine Finset.sup'_le (hnodes B.val B.property) _ fun β hβ ↦ ?_
         obtain ⟨α, hα, hαβ⟩ := hH_back (Astar x) B i hAB β hβ
         exact le_trans (hedge x (Astar x) α β i hα hαβ) (Finset.le_sup' (fun α' ↦ V α' x) hα)
     _ = graphBellmanValue nodes hne hnodes V x := hAstar x
@@ -505,10 +513,10 @@ theorem closedLoopValue_le_graphBellmanValue {Mode S State Input : Type*}
     {hnodes : ∀ A ∈ nodes, A.Nonempty} (f : Mode → State → Input → State)
     (c : State → Input → ℝ≥0∞) (V : S → State → ℝ≥0∞) (π : ↥nodes → State → Input)
     (Astar : State → ↥nodes)
-    (hAstar : ∀ x : State, ((Astar x).1.sup' (hnodes _ (Astar x).2) fun α ↦ V α x) =
+    (hAstar : ∀ x : State, ((Astar x).val.sup' (hnodes _ (Astar x).property) fun α ↦ V α x) =
       graphBellmanValue nodes hne hnodes V x)
     (hedge : ∀ (x : State) (A : ↥nodes) (α β : S) (i : Mode),
-      α ∈ A.1 → (G i).Adj α β → c x (π A x) + V β (f i x (π A x)) ≤ V α x) (x : State) :
+      α ∈ A.val → (G i).Adj α β → c x (π A x) + V β (f i x (π A x)) ≤ V α x) (x : State) :
     closedLoopValue f c (graphPolicy π Astar) x ≤ graphBellmanValue nodes hne hnodes V x := by
   by_cases hMode : Nonempty Mode
   · exact closedLoopValue_le_of_bellmanIneq f c (graphPolicy π Astar)
@@ -521,9 +529,11 @@ private lemma graphBellmanValue_ofReal_eq {S State : Type*}
     (V : S → State → ℝ) (y : State) :
     graphBellmanValue nodes hne hnodes (fun α z ↦ ENNReal.ofReal (V α z)) y =
       ENNReal.ofReal
-        (nodes.attach.inf' hne.attach fun A ↦ A.1.sup' (hnodes A.1 A.2) fun α ↦ V α y) := by
+        (nodes.attach.inf' hne.attach fun A ↦ A.val.sup'
+            (hnodes A.val A.property) fun α ↦ V α y) := by
   rw [ofReal_inf'_eq_inf'_ofReal, graphBellmanValue_def]
-  congr 1; funext A; exact (ofReal_sup'_eq_sup'_ofReal A.1 (hnodes A.1 A.2) (fun α ↦ V α y)).symm
+  congr 1; funext A; exact (ofReal_sup'_eq_sup'_ofReal A.val (hnodes A.val A.property)
+      (fun α ↦ V α y)).symm
 
 /-- Real-valued reachability-graph upper bound `(closedLoopValue ...).toReal` by
 `min_{A ∈ nodes} max_{α ∈ A} V α x`. -/
@@ -534,29 +544,29 @@ theorem toReal_closedLoopValue_le_graphBellmanValue {Mode S State Input : Type*}
     (c : State → Input → ℝ) (V : S → State → ℝ) (π : ↥nodes → State → Input)
     (Astar : State → ↥nodes) (hc : ∀ (y : State) (A : ↥nodes), 0 ≤ c y (π A y))
     (hV_nonneg : ∀ (α : S) (y : State), 0 ≤ V α y)
-    (hAstar : ∀ y : State, ((Astar y).1.sup' (hnodes _ (Astar y).2) fun α ↦ V α y) =
-      nodes.attach.inf' hne.attach fun A ↦ A.1.sup' (hnodes A.1 A.2) fun α ↦ V α y)
+    (hAstar : ∀ y : State, ((Astar y).val.sup' (hnodes _ (Astar y).property) fun α ↦ V α y) =
+      nodes.attach.inf' hne.attach fun A ↦ A.val.sup' (hnodes A.val A.property) fun α ↦ V α y)
     (hedge : ∀ (y : State) (A : ↥nodes) (α β : S) (i : Mode),
-      α ∈ A.1 → (G i).Adj α β → c y (π A y) + V β (f i y (π A y)) ≤ V α y) (x : State) :
+      α ∈ A.val → (G i).Adj α β → c y (π A y) + V β (f i y (π A y)) ≤ V α y) (x : State) :
     (closedLoopValue f (fun y u ↦ ENNReal.ofReal (c y u)) (graphPolicy π Astar) x).toReal ≤
-      nodes.attach.inf' hne.attach fun A ↦ A.1.sup' (hnodes A.1 A.2) fun α ↦ V α x := by
+      nodes.attach.inf' hne.attach fun A ↦ A.val.sup' (hnodes A.val A.property) fun α ↦ V α x := by
   have hAstar_enn : ∀ y : State,
-      ((Astar y).1.sup' (hnodes _ (Astar y).2) fun α ↦ ENNReal.ofReal (V α y)) =
+      ((Astar y).val.sup' (hnodes _ (Astar y).property) fun α ↦ ENNReal.ofReal (V α y)) =
         graphBellmanValue nodes hne hnodes (fun α z ↦ ENNReal.ofReal (V α z)) y := fun y ↦ by
     rw [graphBellmanValue_ofReal_eq, ← ofReal_sup'_eq_sup'_ofReal, hAstar y]
-  have hedge_enn : ∀ (y : State) (A : ↥nodes) (α β : S) (i : Mode), α ∈ A.1 → (G i).Adj α β →
+  have hedge_enn : ∀ (y : State) (A : ↥nodes) (α β : S) (i : Mode), α ∈ A.val → (G i).Adj α β →
       ENNReal.ofReal (c y (π A y)) + ENNReal.ofReal (V β (f i y (π A y))) ≤
         ENNReal.ofReal (V α y) := fun y A α β i hα hαβ ↦ by
     rw [← ENNReal.ofReal_add (hc y A) (hV_nonneg β (f i y (π A y)))]
     exact ENNReal.ofReal_le_ofReal (hedge y A α β i hα hαβ)
   have hbound : closedLoopValue f (fun y u ↦ ENNReal.ofReal (c y u)) (graphPolicy π Astar) x ≤
       ENNReal.ofReal (nodes.attach.inf' hne.attach
-        fun A ↦ A.1.sup' (hnodes A.1 A.2) fun α ↦ V α x) := by
+        fun A ↦ A.val.sup' (hnodes A.val A.property) fun α ↦ V α x) := by
     rw [← graphBellmanValue_ofReal_eq]
     exact closedLoopValue_le_graphBellmanValue hH f (fun y u ↦ ENNReal.ofReal (c y u))
       (fun α z ↦ ENNReal.ofReal (V α z)) π Astar hAstar_enn hedge_enn x
   refine ENNReal.toReal_le_of_le_ofReal (Finset.le_inf' _ _ fun A _ ↦ ?_) hbound
-  obtain ⟨α, hα⟩ := hnodes A.1 A.2
+  obtain ⟨α, hα⟩ := hnodes A.val A.property
   exact le_trans (hV_nonneg α x) (Finset.le_sup' (fun β ↦ V β x) hα)
 
 /-- Complete-graph specialization of the Bellman value function: `min_{α ∈ S} V α x`. -/
@@ -580,8 +590,9 @@ theorem completeBellmanValue_eq_graphBellmanValue {S State : Type*} [Fintype S] 
       Digraph.singletonNodes_nonempty singletonNodes_nonempty_mem V x := by
   refine le_antisymm ?_ ?_
   · rw [le_graphBellmanValue_iff]; intro A
-    obtain ⟨α, hα⟩ := Digraph.mem_singletonNodes_iff.mp A.2
-    have hsup : A.1.sup' (singletonNodes_nonempty_mem A.1 A.2) (fun β ↦ V β x) = V α x := by
+    obtain ⟨α, hα⟩ := Digraph.mem_singletonNodes_iff.mp A.property
+    have hsup : A.val.sup' (singletonNodes_nonempty_mem A.val A.property) (fun β ↦ V β x) =
+        V α x := by
       simp only [← hα, Finset.sup'_singleton]
     rw [hsup, completeBellmanValue_def]; exact Finset.inf'_le (fun β ↦ V β x) (Finset.mem_univ α)
   · rw [completeBellmanValue_def]; refine Finset.le_inf' _ _ fun α _ ↦ ?_
@@ -627,24 +638,25 @@ theorem closedLoopValue_le_completeBellmanValue {Mode S State Input : Type*} [Fi
     closedLoopValue f c (completePolicy π αstar) x ≤ completeBellmanValue V x := by
   classical
   let πSing : ↥(Digraph.singletonNodes S) → State → Input :=
-    fun A y ↦ π (Digraph.mem_singletonNodes_iff.mp A.2).choose y
+    fun A y ↦ π (Digraph.mem_singletonNodes_iff.mp A.property).choose y
   let Astar : State → ↥(Digraph.singletonNodes S) :=
     fun y ↦ ⟨{αstar y}, Digraph.mem_singletonNodes_iff.mpr ⟨αstar y, rfl⟩⟩
   have hpol : graphPolicy πSing Astar = completePolicy π αstar := by
     funext y; rw [graphPolicy_apply, completePolicy_apply]; dsimp [πSing]
     exact congrArg (fun α ↦ π α y)
-      (Finset.singleton_injective (Digraph.mem_singletonNodes_iff.mp (Astar y).2).choose_spec)
+      (Finset.singleton_injective (Digraph.mem_singletonNodes_iff.mp
+          (Astar y).property).choose_spec)
   have hAstar_spec : ∀ y : State,
-      ((Astar y).1.sup' (singletonNodes_nonempty_mem _ (Astar y).2) fun α ↦ V α y) =
+      ((Astar y).val.sup' (singletonNodes_nonempty_mem _ (Astar y).property) fun α ↦ V α y) =
         graphBellmanValue (Digraph.singletonNodes S) Digraph.singletonNodes_nonempty
           singletonNodes_nonempty_mem V y := fun y ↦ by
     rw [← completeBellmanValue_eq_graphBellmanValue V y, ← hαstar y]
     exact Finset.sup'_singleton (fun α ↦ V α y)
   have hedge_sing : ∀ (y : State) (A : ↥(Digraph.singletonNodes S)) (α β : S) (i : Mode),
-      α ∈ A.1 → (G i).Adj α β → c y (πSing A y) + V β (f i y (πSing A y)) ≤ V α y := by
+      α ∈ A.val → (G i).Adj α β → c y (πSing A y) + V β (f i y (πSing A y)) ≤ V α y := by
     intro y A α β i hα hαβ
-    have hch : (Digraph.mem_singletonNodes_iff.mp A.2).choose = α := by
-      have heq := (Digraph.mem_singletonNodes_iff.mp A.2).choose_spec
+    have hch : (Digraph.mem_singletonNodes_iff.mp A.property).choose = α := by
+      have heq := (Digraph.mem_singletonNodes_iff.mp A.property).choose_spec
       rw [← heq, Finset.mem_singleton] at hα; exact hα.symm
     dsimp [πSing]; rw [hch]; exact hedge y α β i hαβ
   rw [← hpol, completeBellmanValue_eq_graphBellmanValue]
@@ -695,7 +707,7 @@ theorem cocompleteBellmanValue_eq_graphBellmanValue {S State : Type*} [Fintype S
       Digraph.univNodes_nonempty univNodes_nonempty_mem V x := by
   refine le_antisymm ?_ ?_
   · rw [le_graphBellmanValue_iff]; intro A
-    have hAu : A.1 = Finset.univ := Digraph.mem_univNodes_iff.mp A.2
+    have hAu : A.val = Finset.univ := Digraph.mem_univNodes_iff.mp A.property
     rw [cocompleteBellmanValue_def]
     exact Finset.sup'_le Finset.univ_nonempty _ fun α _ ↦
       Finset.le_sup' (fun β ↦ V β x) (by rw [hAu]; exact Finset.mem_univ α)
@@ -713,7 +725,7 @@ theorem closedLoopValue_le_cocompleteBellmanValue {Mode S State Input : Type*} [
   let Astar : State → ↥(Digraph.univNodes S) :=
     fun _ ↦ ⟨Finset.univ, Digraph.mem_univNodes_iff.mpr rfl⟩
   have hAstar : ∀ y : State,
-      ((Astar y).1.sup' (univNodes_nonempty_mem _ (Astar y).2) fun α ↦ V α y) =
+      ((Astar y).val.sup' (univNodes_nonempty_mem _ (Astar y).property) fun α ↦ V α y) =
         graphBellmanValue (Digraph.univNodes S) Digraph.univNodes_nonempty
           univNodes_nonempty_mem V y := fun y ↦ by
     rw [← cocompleteBellmanValue_eq_graphBellmanValue V y, cocompleteBellmanValue_def]
@@ -759,24 +771,26 @@ theorem ofReal_quadMinMax_eq_graphBellmanValue {n S : Type*} [Fintype n]
       graphBellmanValue nodes hne hnodes (fun α y ↦ ENNReal.ofReal (y ⬝ᵥ (P α *ᵥ y))) x := by
   rw [Matrix.quadMinMax_def, ofReal_inf'_eq_inf'_ofReal, graphBellmanValue_def]
   congr 1; funext A
-  exact ofReal_sup'_eq_sup'_ofReal A.1 (hnodes A.1 A.2) (fun α ↦ x ⬝ᵥ (P α *ᵥ x))
+  exact ofReal_sup'_eq_sup'_ofReal A.val (hnodes A.val A.property) (fun α ↦ x ⬝ᵥ (P α *ᵥ x))
 
 /-- Canonical node minimizer attaining `Matrix.quadMinMax nodes hne id hnodes P x`. -/
 noncomputable def quadMinMaxMinimizer {n S : Type*} [Fintype n]
     (nodes : Finset (Finset S)) (hne : nodes.Nonempty) (hnodes : ∀ A ∈ nodes, A.Nonempty)
     (P : S → Matrix n n ℝ) (x : n → ℝ) : ↥nodes :=
   (nodes.attach.exists_min_image
-    (fun A : ↥nodes ↦ A.1.sup' (hnodes A.1 A.2) fun α ↦ x ⬝ᵥ (P α *ᵥ x)) hne.attach).choose
+    (fun A : ↥nodes ↦ A.val.sup' (hnodes A.val A.property) fun α ↦ x ⬝ᵥ
+        (P α *ᵥ x)) hne.attach).choose
 
 /-- Attainment specification for `Dynamics.quadMinMaxMinimizer`. -/
 theorem quadMinMaxMinimizer_spec {n S : Type*} [Fintype n]
     (nodes : Finset (Finset S)) (hne : nodes.Nonempty) (hnodes : ∀ A ∈ nodes, A.Nonempty)
     (P : S → Matrix n n ℝ) (x : n → ℝ) :
-    ((quadMinMaxMinimizer nodes hne hnodes P x).1.sup'
-      (hnodes _ (quadMinMaxMinimizer nodes hne hnodes P x).2) fun α ↦ x ⬝ᵥ (P α *ᵥ x)) =
+    ((quadMinMaxMinimizer nodes hne hnodes P x).val.sup'
+      (hnodes _ (quadMinMaxMinimizer nodes hne hnodes P x).property) fun α ↦ x ⬝ᵥ (P α *ᵥ x)) =
       Matrix.quadMinMax nodes hne id hnodes P x := by
   have hspec := (nodes.attach.exists_min_image
-    (fun A : ↥nodes ↦ A.1.sup' (hnodes A.1 A.2) fun α ↦ x ⬝ᵥ (P α *ᵥ x)) hne.attach).choose_spec
+    (fun A : ↥nodes ↦ A.val.sup' (hnodes A.val A.property) fun α ↦ x ⬝ᵥ
+        (P α *ᵥ x)) hne.attach).choose_spec
   rw [Matrix.quadMinMax_def]
   refine le_antisymm ?_ (Finset.inf'_le _ (Finset.mem_attach nodes _))
   exact Finset.le_inf' _ _ fun B _ ↦ hspec.2 B (Finset.mem_attach nodes B)
@@ -794,9 +808,10 @@ theorem closedLoopValue_le_quadMinMax (hH : Digraph.IsReachabilityGraph G nodes 
     {Q : Matrix n n ℝ} {R : Matrix m m ℝ} {P : S → Matrix n n ℝ}
     (hQ : Q.PosSemidef) (hR : R.PosSemidef) (hP : ∀ α, (P α).PosSemidef)
     (K : ↥nodes → Matrix m n ℝ) (Astar : (n → ℝ) → ↥nodes)
-    (hAstar : ∀ y : n → ℝ, ((Astar y).1.sup' (hnodes _ (Astar y).2) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
+    (hAstar : ∀ y : n →
+        ℝ, ((Astar y).val.sup' (hnodes _ (Astar y).property) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
       Matrix.quadMinMax nodes hne id hnodes P y)
-    (hRes : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.1 → (G i).Adj α β →
+    (hRes : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.val → (G i).Adj α β →
       (Matrix.lqrBellmanResidual (A i) (B i) Q R (P α) (P β) (K a)).PosSemidef) (x₀ : n → ℝ) :
     closedLoopValue (fun i y u ↦ A i *ᵥ y + B i *ᵥ u)
         (fun y u ↦ ENNReal.ofReal (y ⬝ᵥ (Q *ᵥ y) + u ⬝ᵥ (R *ᵥ u)))
@@ -809,12 +824,12 @@ theorem closedLoopValue_le_quadMinMax (hH : Digraph.IsReachabilityGraph G nodes 
   have hP_nn : ∀ (α : S) (y : n → ℝ), 0 ≤ y ⬝ᵥ (P α *ᵥ y) := fun α y ↦ by
     simpa only [star_trivial] using (hP α).dotProduct_mulVec_nonneg y
   have hAstar_enn : ∀ y : n → ℝ,
-      ((Astar y).1.sup' (hnodes _ (Astar y).2) fun α ↦ V_enn α y) =
+      ((Astar y).val.sup' (hnodes _ (Astar y).property) fun α ↦ V_enn α y) =
         graphBellmanValue nodes hne hnodes V_enn y := fun y ↦ by
     dsimp [V_enn]
     rw [← ofReal_sup'_eq_sup'_ofReal, hAstar y, ofReal_quadMinMax_eq_graphBellmanValue]
   have hedge_enn : ∀ (y : n → ℝ) (a : ↥nodes) (α β : S) (i : Mode),
-      α ∈ a.1 → (G i).Adj α β →
+      α ∈ a.val → (G i).Adj α β →
         ENNReal.ofReal (y ⬝ᵥ (Q *ᵥ y) + (K a *ᵥ y) ⬝ᵥ (R *ᵥ (K a *ᵥ y))) +
           V_enn β (A i *ᵥ y + B i *ᵥ (K a *ᵥ y)) ≤ V_enn α y := by
     intro y a α β i hα hαβ; dsimp [V_enn]
@@ -834,9 +849,10 @@ theorem toReal_closedLoopValue_le_quadMinMax (hH : Digraph.IsReachabilityGraph G
     {Q : Matrix n n ℝ} {R : Matrix m m ℝ} {P : S → Matrix n n ℝ}
     (hQ : Q.PosSemidef) (hR : R.PosSemidef) (hP : ∀ α, (P α).PosSemidef)
     (K : ↥nodes → Matrix m n ℝ) (Astar : (n → ℝ) → ↥nodes)
-    (hAstar : ∀ y : n → ℝ, ((Astar y).1.sup' (hnodes _ (Astar y).2) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
+    (hAstar : ∀ y : n →
+        ℝ, ((Astar y).val.sup' (hnodes _ (Astar y).property) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
       Matrix.quadMinMax nodes hne id hnodes P y)
-    (hRes : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.1 → (G i).Adj α β →
+    (hRes : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.val → (G i).Adj α β →
       (Matrix.lqrBellmanResidual (A i) (B i) Q R (P α) (P β) (K a)).PosSemidef) (x₀ : n → ℝ) :
     (closedLoopValue (fun i y u ↦ A i *ᵥ y + B i *ᵥ u)
         (fun y u ↦ ENNReal.ofReal (y ⬝ᵥ (Q *ᵥ y) + u ⬝ᵥ (R *ᵥ u)))
@@ -852,9 +868,10 @@ theorem optimalValue_le_quadMinMax (hH : Digraph.IsReachabilityGraph G nodes H)
     {Q : Matrix n n ℝ} {R : Matrix m m ℝ} {P : S → Matrix n n ℝ}
     (hQ : Q.PosSemidef) (hR : R.PosSemidef) (hP : ∀ α, (P α).PosSemidef)
     (K : ↥nodes → Matrix m n ℝ) (Astar : (n → ℝ) → ↥nodes)
-    (hAstar : ∀ y : n → ℝ, ((Astar y).1.sup' (hnodes _ (Astar y).2) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
+    (hAstar : ∀ y : n →
+        ℝ, ((Astar y).val.sup' (hnodes _ (Astar y).property) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
       Matrix.quadMinMax nodes hne id hnodes P y)
-    (hRes : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.1 → (G i).Adj α β →
+    (hRes : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.val → (G i).Adj α β →
       (Matrix.lqrBellmanResidual (A i) (B i) Q R (P α) (P β) (K a)).PosSemidef) (x₀ : n → ℝ) :
     optimalValue (fun i y u ↦ A i *ᵥ y + B i *ᵥ u)
         (fun y u ↦ ENNReal.ofReal (y ⬝ᵥ (Q *ᵥ y) + u ⬝ᵥ (R *ᵥ u))) x₀ ≤
@@ -869,9 +886,10 @@ theorem quadMinMax_closedLoopTrajectory_le_pow (hH : Digraph.IsReachabilityGraph
     (A : Mode → Matrix n n ℝ) (B : Mode → Matrix n m ℝ)
     {P : S → Matrix n n ℝ} {γ : ℝ} (hγ0 : 0 ≤ γ)
     (K : ↥nodes → Matrix m n ℝ) (Astar : (n → ℝ) → ↥nodes)
-    (hAstar : ∀ y : n → ℝ, ((Astar y).1.sup' (hnodes _ (Astar y).2) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
+    (hAstar : ∀ y : n →
+        ℝ, ((Astar y).val.sup' (hnodes _ (Astar y).property) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
       Matrix.quadMinMax nodes hne id hnodes P y)
-    (hStab : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.1 → (G i).Adj α β →
+    (hStab : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.val → (G i).Adj α β →
       (γ • P α - (A i + B i * K a)ᵀ * P β * (A i + B i * K a)).PosSemidef)
     (x₀ : n → ℝ) (σ : ℕ → Mode) (k : ℕ) :
     Matrix.quadMinMax nodes hne id hnodes P (closedLoopTrajectory (fun i y u ↦ A i *ᵥ y + B i *ᵥ u)
@@ -883,7 +901,7 @@ theorem quadMinMax_closedLoopTrajectory_le_pow (hH : Digraph.IsReachabilityGraph
         γ * Matrix.quadMinMax nodes hne id hnodes P y := by
     intro y i; obtain ⟨b, hab⟩ := hH_comp (Astar y) i; rw [Matrix.quadMinMax_def]
     refine le_trans (Finset.inf'_le _ (Finset.mem_attach nodes b))
-      (Finset.sup'_le (hnodes b.1 b.2) _ fun β hβ ↦ ?_)
+      (Finset.sup'_le (hnodes b.val b.property) _ fun β hβ ↦ ?_)
     obtain ⟨α, hα, hαβ⟩ := hH_back (Astar y) b i hab β hβ
     have hle : y ⬝ᵥ (P α *ᵥ y) ≤ Matrix.quadMinMax nodes hne id hnodes P y := by
       rw [← hAstar y]; exact Finset.le_sup' (fun α' ↦ y ⬝ᵥ (P α' *ᵥ y)) hα
@@ -902,23 +920,24 @@ theorem tendsto_zero_closedLoopTrajectory_of_stabilization
     (hH : Digraph.IsReachabilityGraph G nodes H) (A : Mode → Matrix n n ℝ)
     (B : Mode → Matrix n m ℝ) {P : S → Matrix n n ℝ} {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
     (hP : ∀ α, (P α).PosDef) (K : ↥nodes → Matrix m n ℝ) (Astar : (n → ℝ) → ↥nodes)
-    (hAstar : ∀ y : n → ℝ, ((Astar y).1.sup' (hnodes _ (Astar y).2) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
+    (hAstar : ∀ y : n →
+        ℝ, ((Astar y).val.sup' (hnodes _ (Astar y).property) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
       Matrix.quadMinMax nodes hne id hnodes P y)
-    (hStab : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.1 → (G i).Adj α β →
+    (hStab : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.val → (G i).Adj α β →
       (γ • P α - (A i + B i * K a)ᵀ * P β * (A i + B i * K a)).PosSemidef)
     (x₀ : n → ℝ) (σ : ℕ → Mode) :
     Filter.Tendsto (closedLoopTrajectory (fun i y u ↦ A i *ᵥ y + B i *ᵥ u)
       (graphPolicy (fun a y ↦ K a *ᵥ y) Astar) x₀ σ) Filter.atTop (nhds 0) := by
   classical
-  let U := Σ a : ↥nodes, ↥a.1
+  let U := Σ a : ↥nodes, ↥a.val
   let _ : TopologicalSpace U := ⊥; have _ : DiscreteTopology U := ⟨rfl⟩
   have _ : CompactSpace U := Finite.compactSpace
   obtain ⟨a_lo, _, ha_pos, _, ha_bound⟩ := TauCeti.exists_uniform_quadratic_bounds
-    (fun u : U ↦ P u.2.1) continuous_of_discreteTopology (fun u ↦ hP u.2.1)
+    (fun u : U ↦ P u.2.val) continuous_of_discreteTopology (fun u ↦ hP u.2.val)
   have hlower : ∀ y : n → ℝ,
       a_lo * ‖WithLp.toLp 2 y‖ ^ 2 ≤ Matrix.quadMinMax nodes hne id hnodes P y := by
     intro y; rw [Matrix.quadMinMax_def]; refine Finset.le_inf' _ _ fun a _ ↦ ?_
-    obtain ⟨α, hα⟩ := hnodes a.1 a.2
+    obtain ⟨α, hα⟩ := hnodes a.val a.property
     refine le_trans ?_ (Finset.le_sup' (fun β ↦ y ⬝ᵥ (P β *ᵥ y)) hα)
     have hq := (ha_bound ⟨a, ⟨α, hα⟩⟩ (WithLp.toLp 2 y)).1
     rwa [Matrix.toQuadraticForm'_apply] at hq
@@ -953,9 +972,10 @@ theorem exists_pos_toReal_closedLoopValue_le_mul_quadMinMax_of_stabilization [Fi
     (B : Mode → Matrix n m ℝ) {Q : Matrix n n ℝ} {R : Matrix m m ℝ} {P : S → Matrix n n ℝ}
     {γ : ℝ} (hP : ∀ α, (P α).PosDef) (hQ : Q.PosSemidef) (hR : R.PosSemidef) (hγ1 : γ < 1)
     (K : ↥nodes → Matrix m n ℝ) (Astar : (n → ℝ) → ↥nodes)
-    (hAstar : ∀ y : n → ℝ, ((Astar y).1.sup' (hnodes _ (Astar y).2) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
+    (hAstar : ∀ y : n →
+        ℝ, ((Astar y).val.sup' (hnodes _ (Astar y).property) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
       Matrix.quadMinMax nodes hne id hnodes P y)
-    (hStab : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.1 → (G i).Adj α β →
+    (hStab : ∀ (a : ↥nodes) (α β : S) (i : Mode), α ∈ a.val → (G i).Adj α β →
       (γ • P α - (A i + B i * K a)ᵀ * P β * (A i + B i * K a)).PosSemidef) :
     ∃ c : ℝ, 0 < c ∧ ∀ x₀ : n → ℝ,
       (closedLoopValue (fun i y u ↦ A i *ᵥ y + B i *ᵥ u)
@@ -978,7 +998,8 @@ theorem exists_pos_toReal_closedLoopValue_le_mul_quadMinMax_of_stabilization [Fi
     rw [Matrix.quadMinMax_def, Matrix.quadMinMax_def]; simp_rw [hsup_smul]
     simpa only [Function.comp_def] using (Finset.apply_inf'_eq_inf'_comp hne.attach
       (fun r : ℝ ↦ c * r) hm.map_inf
-      (f := fun a : ↥nodes ↦ (id a.1).sup' (hnodes a.1 a.2) fun α ↦ y ⬝ᵥ (P α *ᵥ y))).symm
+      (f := fun a : ↥nodes ↦ (id a.val).sup' (hnodes a.val a.property) fun α ↦ y ⬝ᵥ
+          (P α *ᵥ y))).symm
   refine ⟨c, hc_pos, fun x₀ ↦ ?_⟩
   rw [← hquad_smul x₀]
   exact toReal_closedLoopValue_le_quadMinMax hH A B hQ hR (fun α ↦ (hP α).posSemidef.smul hc_nn)
@@ -1001,14 +1022,14 @@ abbrev CausalTreePolicy (Mode Input : Type*) (N : ℕ) : Type _ :=
 
 /-- Prefix truncation of an `N`-step mode sequence `w : Fin N → Mode` to length `k ≤ N`. -/
 def causalTreePrefix {k N : ℕ} (hk : k ≤ N) (w : Fin N → Mode) : Fin k → Mode :=
-  fun j ↦ w ⟨j.1, lt_of_lt_of_le j.isLt hk⟩
+  fun j ↦ w ⟨j.val, lt_of_lt_of_le j.isLt hk⟩
 
 theorem causalTreePrefix_def {k N : ℕ} (hk : k ≤ N) (w : Fin N → Mode) :
-    causalTreePrefix hk w = fun j ↦ w ⟨j.1, lt_of_lt_of_le j.isLt hk⟩ := rfl
+    causalTreePrefix hk w = fun j ↦ w ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ := rfl
 
 @[simp, grind =]
 lemma causalTreePrefix_apply {k N : ℕ} (hk : k ≤ N) (w : Fin N → Mode) (j : Fin k) :
-    causalTreePrefix hk w j = w ⟨j.1, lt_of_lt_of_le j.isLt hk⟩ := rfl
+    causalTreePrefix hk w j = w ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ := rfl
 
 private lemma causalTreePrefix_cons {k N : ℕ} (hk : k ≤ N) (i : Mode) (w : Fin N → Mode) :
     causalTreePrefix (Nat.succ_le_succ hk) (Fin.cons i w) = Fin.cons i (causalTreePrefix hk w) := by
@@ -1018,8 +1039,8 @@ private lemma causalTreePrefix_le_succ {k N : ℕ} (hk : k ≤ N) (w : Fin (N + 
     causalTreePrefix (Nat.le_trans hk (Nat.le_succ N)) w = causalTreePrefix hk (Fin.init w) := rfl
 
 private lemma causalTreePolicy_zero_apply {N : ℕ} (π : CausalTreePolicy Mode Input (N + 1))
-    (h : Fin (0 : Fin (N + 1)).1 → Mode) : π 0 h = π ⟨0, Nat.zero_lt_succ N⟩ Fin.elim0 := by
-  have h1 : ∀ (k : Fin (N + 1)) (_ : k.1 = 0) (g : Fin k.1 → Mode),
+    (h : Fin (0 : Fin (N + 1)).val → Mode) : π 0 h = π ⟨0, Nat.zero_lt_succ N⟩ Fin.elim0 := by
+  have h1 : ∀ (k : Fin (N + 1)) (_ : k.val = 0) (g : Fin k.val → Mode),
       π k g = π ⟨0, Nat.zero_lt_succ N⟩ Fin.elim0 := by
     rintro ⟨k, hk⟩ rfl g; exact congrArg (π ⟨0, Nat.zero_lt_succ N⟩) (Subsingleton.elim g Fin.elim0)
   exact h1 0 (Fin.val_zero _) h
@@ -1053,7 +1074,7 @@ lemma causalTreeState_succ_of_le (f : Mode → State → Input → State) (x₀ 
 entries `w j` with `j.1 < k`. -/
 theorem causalTreeState_congr (f : Mode → State → Input → State) (x₀ : State) {N : ℕ}
     (π : CausalTreePolicy Mode Input N) {w₁ w₂ : Fin N → Mode} {k : ℕ}
-    (hw : ∀ j : Fin N, j.1 < k → w₁ j = w₂ j) :
+    (hw : ∀ j : Fin N, j.val < k → w₁ j = w₂ j) :
     causalTreeState f x₀ π w₁ k = causalTreeState f x₀ π w₂ k := by
   induction k with
   | zero => rfl
@@ -1062,7 +1083,7 @@ theorem causalTreeState_congr (f : Mode → State → Input → State) (x₀ : S
     · rw [causalTreeState_succ_of_lt _ _ _ _ hk, causalTreeState_succ_of_lt _ _ _ _ hk,
         ih fun j hj ↦ hw j (Nat.lt_succ_of_lt hj), hw ⟨k, hk⟩ (Nat.lt_succ_self k)]
       have hpre : causalTreePrefix hk.le w₁ = causalTreePrefix hk.le w₂ := by
-        ext j; exact hw ⟨j.1, lt_of_lt_of_le j.isLt hk.le⟩ (Nat.lt_succ_of_lt j.isLt)
+        ext j; exact hw ⟨j.val, lt_of_lt_of_le j.isLt hk.le⟩ (Nat.lt_succ_of_lt j.isLt)
       rw [hpre]
     · have hk' : N ≤ k := Nat.le_of_not_lt hk
       rw [causalTreeState_succ_of_le _ _ _ _ hk', causalTreeState_succ_of_le _ _ _ _ hk']
@@ -1073,13 +1094,13 @@ stage cost `c` and terminal cost `Vf`. -/
 noncomputable def rmpcHorizonCost (f : Mode → State → Input → State)
     (c : State → Input → ℝ≥0∞) (Vf : State → ℝ≥0∞) (N : ℕ) (x : State)
     (π : CausalTreePolicy Mode Input N) (w : Fin N → Mode) : ℝ≥0∞ :=
-  (∑ k : Fin N, c (causalTreeState f x π w k.1) (π k (causalTreePrefix k.isLt.le w))) +
+  (∑ k : Fin N, c (causalTreeState f x π w k.val) (π k (causalTreePrefix k.isLt.le w))) +
     Vf (causalTreeState f x π w N)
 
 theorem rmpcHorizonCost_def (f : Mode → State → Input → State) (c : State → Input → ℝ≥0∞)
     (Vf : State → ℝ≥0∞) (N : ℕ) (x : State) (π : CausalTreePolicy Mode Input N)
     (w : Fin N → Mode) : rmpcHorizonCost f c Vf N x π w =
-      (∑ k : Fin N, c (causalTreeState f x π w k.1) (π k (causalTreePrefix k.isLt.le w))) +
+      (∑ k : Fin N, c (causalTreeState f x π w k.val) (π k (causalTreePrefix k.isLt.le w))) +
         Vf (causalTreeState f x π w N) := rfl
 
 /-- Worst-case `N`-step robust MPC cost of policy `π` at state `x` over all scenarios
@@ -1108,16 +1129,16 @@ def rmpcExtendPolicy (f : Mode → State → Input → State) (x : State) {N : �
     (π : CausalTreePolicy Mode Input N) (φ : State → Input) :
     CausalTreePolicy Mode Input (N + 1) :=
   Fin.lastCases (fun w : Fin N → Mode ↦ φ (causalTreeState f x π w N))
-    (fun k : Fin N ↦ fun h : Fin k.1 → Mode ↦ π k h)
+    (fun k : Fin N ↦ fun h : Fin k.val → Mode ↦ π k h)
 
 theorem rmpcExtendPolicy_def (f : Mode → State → Input → State) (x : State) {N : ℕ}
     (π : CausalTreePolicy Mode Input N) (φ : State → Input) : rmpcExtendPolicy f x π φ =
       Fin.lastCases (fun w : Fin N → Mode ↦ φ (causalTreeState f x π w N))
-        (fun k : Fin N ↦ fun h : Fin k.1 → Mode ↦ π k h) := rfl
+        (fun k : Fin N ↦ fun h : Fin k.val → Mode ↦ π k h) := rfl
 
 @[simp, grind =]
 lemma rmpcExtendPolicy_castSucc (f : Mode → State → Input → State) (x : State) {N : ℕ}
-    (π : CausalTreePolicy Mode Input N) (φ : State → Input) (k : Fin N) (h : Fin k.1 → Mode) :
+    (π : CausalTreePolicy Mode Input N) (φ : State → Input) (k : Fin N) (h : Fin k.val → Mode) :
     rmpcExtendPolicy f x π φ k.castSucc h = π k h := by
   dsimp only [rmpcExtendPolicy]; rw [Fin.lastCases_castSucc]
 
@@ -1136,7 +1157,7 @@ theorem rmpcShiftPolicy_def {N : ℕ} (π : CausalTreePolicy Mode Input (N + 1))
 
 @[simp, grind =]
 lemma rmpcShiftPolicy_apply {N : ℕ} (π : CausalTreePolicy Mode Input (N + 1)) (i : Mode)
-    (k : Fin N) (h : Fin k.1 → Mode) : rmpcShiftPolicy π i k h = π k.succ (Fin.cons i h) := rfl
+    (k : Fin N) (h : Fin k.val → Mode) : rmpcShiftPolicy π i k h = π k.succ (Fin.cons i h) := rfl
 
 private lemma causalTreeState_extend_le (f : Mode → State → Input → State) (x : State)
     {N : ℕ} (π : CausalTreePolicy Mode Input N) (φ : State → Input) (w : Fin (N + 1) → Mode) :
@@ -1147,8 +1168,8 @@ private lemma causalTreeState_extend_le (f : Mode → State → Input → State)
   | succ k ih =>
     have hkN : k < N := hk; have hkN1 : k < N + 1 := Nat.lt_succ_of_lt hkN
     rw [causalTreeState_succ_of_lt _ _ _ _ hkN1, causalTreeState_succ_of_lt _ _ _ _ hkN, ih hkN.le]
-    have hstep : ∀ (j : Fin (N + 1)) (k' : Fin N) (_ : j = k'.castSucc) (hj' : j.1 < N + 1)
-        (hk'lt : k'.1 < N), f (w j) (causalTreeState f x π (Fin.init w) k)
+    have hstep : ∀ (j : Fin (N + 1)) (k' : Fin N) (_ : j = k'.castSucc) (hj' : j.val < N + 1)
+        (hk'lt : k'.val < N), f (w j) (causalTreeState f x π (Fin.init w) k)
           (rmpcExtendPolicy f x π φ j (causalTreePrefix hj'.le w)) = f (Fin.init w k')
           (causalTreeState f x π (Fin.init w) k)
           (π k' (causalTreePrefix hk'lt.le (Fin.init w))) := by
@@ -1181,8 +1202,8 @@ private lemma causalTreeState_cons_succ (f : Mode → State → Input → State)
       rw [causalTreeState_succ_of_lt _ _ _ _ hk1, causalTreeState_succ_of_lt _ _ _ _ hk, ih]
       let xk := causalTreeState f (f i x (π ⟨0, Nat.zero_lt_succ N⟩ Fin.elim0))
         (rmpcShiftPolicy π i) w k
-      have hstep : ∀ (j : Fin (N + 1)) (k' : Fin N) (_ : j = k'.succ) (hj' : j.1 < N + 1)
-          (hk'lt : k'.1 < N), f ((Fin.cons (α := fun _ ↦ Mode) i w) j) xk
+      have hstep : ∀ (j : Fin (N + 1)) (k' : Fin N) (_ : j = k'.succ) (hj' : j.val < N + 1)
+          (hk'lt : k'.val < N), f ((Fin.cons (α := fun _ ↦ Mode) i w) j) xk
             (π j (causalTreePrefix hj'.le (Fin.cons i w))) =
           f (w k') xk (rmpcShiftPolicy π i k' (causalTreePrefix hk'lt.le w)) := by
         rintro j k' rfl hj' hk'lt
@@ -1200,17 +1221,18 @@ private lemma rmpcHorizonCost_cons (f : Mode → State → Input → State) (c :
       c x (π ⟨0, Nat.zero_lt_succ N⟩ Fin.elim0) + rmpcHorizonCost f c Vf N
         (f i x (π ⟨0, Nat.zero_lt_succ N⟩ Fin.elim0)) (rmpcShiftPolicy π i) w := by
   rw [rmpcHorizonCost_def, Fin.sum_univ_succ, rmpcHorizonCost_def, add_assoc]
-  have hhead : c (causalTreeState f x π (Fin.cons i w) (0 : Fin (N + 1)).1)
+  have hhead : c (causalTreeState f x π (Fin.cons i w) (0 : Fin (N + 1)).val)
       (π 0 (causalTreePrefix (0 : Fin (N + 1)).isLt.le (Fin.cons i w))) =
       c x (π ⟨0, Nat.zero_lt_succ N⟩ Fin.elim0) := by
-    rw [show causalTreeState f x π (Fin.cons i w) (0 : Fin (N + 1)).1 = x by
+    rw [show causalTreeState f x π (Fin.cons i w) (0 : Fin (N + 1)).val = x by
       rw [Fin.val_zero, causalTreeState_zero], causalTreePolicy_zero_apply π _]
-  have hsum : (∑ k : Fin N, c (causalTreeState f x π (Fin.cons i w) k.succ.1)
+  have hsum : (∑ k : Fin N, c (causalTreeState f x π (Fin.cons i w) k.succ.val)
       (π k.succ (causalTreePrefix k.succ.isLt.le (Fin.cons i w)))) =
       ∑ k : Fin N, c (causalTreeState f (f i x (π ⟨0, Nat.zero_lt_succ N⟩ Fin.elim0))
-          (rmpcShiftPolicy π i) w k.1) (rmpcShiftPolicy π i k (causalTreePrefix k.isLt.le w)) := by
+          (rmpcShiftPolicy π i) w k.val) (rmpcShiftPolicy π i k
+              (causalTreePrefix k.isLt.le w)) := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    change c (causalTreeState f x π (Fin.cons i w) (k.1 + 1)) _ = _
+    change c (causalTreeState f x π (Fin.cons i w) (k.val + 1)) _ = _
     rw [causalTreeState_cons_succ, rmpcShiftPolicy_apply, causalTreePrefix_cons k.isLt.le i w]
   rw [hhead, hsum, causalTreeState_cons_succ f x π i w N]
 
@@ -1233,14 +1255,14 @@ theorem rmpcOptValue_succ_le_of_bellmanIneq (f : Mode → State → Input → St
   refine iSup_le fun w ↦ le_trans ?_
     (le_iSup (fun v ↦ rmpcHorizonCost f c Vf N x π v) (Fin.init w))
   rw [rmpcHorizonCost_def, Fin.sum_univ_castSucc, rmpcHorizonCost_def, add_assoc]
-  have hsum_eq : ∑ k : Fin N, c (causalTreeState f x (rmpcExtendPolicy f x π φ) w k.castSucc.1)
+  have hsum_eq : ∑ k : Fin N, c (causalTreeState f x (rmpcExtendPolicy f x π φ) w k.castSucc.val)
       (rmpcExtendPolicy f x π φ k.castSucc (causalTreePrefix k.castSucc.isLt.le w)) =
-      ∑ k : Fin N, c (causalTreeState f x π (Fin.init w) k.1)
+      ∑ k : Fin N, c (causalTreeState f x π (Fin.init w) k.val)
         (π k (causalTreePrefix k.isLt.le (Fin.init w))) := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    change c (causalTreeState f x (rmpcExtendPolicy f x π φ) w k.1) _ = _
-    rw [causalTreeState_extend_le f x π φ w k.1 k.isLt.le, rmpcExtendPolicy_castSucc]; rfl
-  have hlast_val : c (causalTreeState f x (rmpcExtendPolicy f x π φ) w (Fin.last N).1)
+    change c (causalTreeState f x (rmpcExtendPolicy f x π φ) w k.val) _ = _
+    rw [causalTreeState_extend_le f x π φ w k.val k.isLt.le, rmpcExtendPolicy_castSucc]; rfl
+  have hlast_val : c (causalTreeState f x (rmpcExtendPolicy f x π φ) w (Fin.last N).val)
         (rmpcExtendPolicy f x π φ (Fin.last N) (causalTreePrefix (Fin.last N).isLt.le w)) +
         Vf (causalTreeState f x (rmpcExtendPolicy f x π φ) w (N + 1)) =
       c (causalTreeState f x π (Fin.init w) N) (φ (causalTreeState f x π (Fin.init w) N)) +
@@ -1379,11 +1401,11 @@ theorem switchedLqr_fin_two_bellman_witness (x₀ : Fin 2 → ℝ) (σ : ℕ →
     rw [Matrix.quadMinMax_def]
     refine le_antisymm (le_trans (Finset.inf'_le _ (Finset.mem_attach nodes (Astar y)))
         (le_of_eq (Finset.sup'_singleton _))) (Finset.le_inf' _ _ fun a _ ↦ ?_)
-    obtain ⟨α, hα⟩ := Digraph.mem_singletonNodes_iff.mp a.2
+    obtain ⟨α, hα⟩ := Digraph.mem_singletonNodes_iff.mp a.property
     obtain rfl : α = 0 := Subsingleton.elim α 0
     exact le_of_eq (by simp only [id_eq, ← hα, Finset.sup'_singleton])
   have hAstar : ∀ y : Fin 2 → ℝ,
-      ((Astar y).1.sup' (hnodes _ (Astar y).2) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
+      ((Astar y).val.sup' (hnodes _ (Astar y).property) fun α ↦ y ⬝ᵥ (P α *ᵥ y)) =
         Matrix.quadMinMax nodes hne id hnodes P y := fun y ↦ by
     rw [hquad y]; exact Finset.sup'_singleton _
   have hcost := toReal_closedLoopValue_le_quadMinMax hH A B
@@ -1438,7 +1460,7 @@ theorem rmpc_scalar_witness (x : ℝ) :
       change c (causalTreeState f z π w 0) (π 0 _) + Vf (causalTreeState f z π w 1) = _
       rw [causalTreeState_zero, causalTreeState_succ_of_lt _ _ _ _ zero_lt_one,
         causalTreeState_zero]
-      have hpi : ∀ k (h : Fin k.1 → Bool), π k h = u₀ := fun k h ↦ by
+      have hpi : ∀ k (h : Fin k.val → Bool), π k h = u₀ := fun k h ↦ by
         obtain rfl : k = ⟨0, zero_lt_one⟩ := Subsingleton.elim _ _
         exact congrArg (π _) (Subsingleton.elim _ _)
       simp_rw [hpi]; have hw0 : w ⟨0, zero_lt_one⟩ = b := hwb

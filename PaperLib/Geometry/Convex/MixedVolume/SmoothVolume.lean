@@ -14,25 +14,25 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 /-!
 # Mixed Volumes and Translation-Free Radial Volume Integral
 
-This module defines the Euclidean unit ball `ConvexBody.unitBall` and the **mixed volume**
-`ConvexBody.mixedVolume` of an $n$-tuple of nonempty compact convex bodies on
-`EuclideanSpace ℝ (Fin n)` via polarization of $n$-dimensional Lebesgue volume, establishes
-Hausdorff-metric continuity of volume and mixed volume, and proves the translation-free radial
-volume integral formula on `IsC2Plus` convex bodies together with the continuity of tangential
-Hessian mixed discriminants on the unit sphere.
+This module defines the **mixed volume** `ConvexBody.mixedVolume` of an $n$-tuple of nonempty
+compact convex bodies on `EuclideanSpace ℝ (Fin n)` via polarization of $n$-dimensional Lebesgue
+volume, establishes Hausdorff-metric continuity of volume and mixed volume, and proves
+support-function, smoothness, tangential-Hessian, and volume properties of
+`ConvexBody.closedUnitBall` together with the translation-free radial volume integral formula on
+`IsC2Plus` convex bodies and the continuity of tangential Hessian mixed discriminants on the unit
+sphere.
 
 ## Main declarations
 
-- `ConvexBody.unitBall`: the closed Euclidean unit ball `closedBall 0 1` in
-  `EuclideanSpace ℝ (Fin n)`.
 - `ConvexBody.mixedVolume`: mixed volume $V(K_1, \dots, K_n)$ defined by polarization of
   $n$-dimensional Lebesgue volume.
 - `ConvexBody.continuous_volume_real`, `ConvexBody.continuous_mixedVolume`: Hausdorff-metric
   continuity of `volume.real` and joint Hausdorff-metric continuity of `mixedVolume`.
 - `ConvexBody.IsC2Plus.volume_real_eq_integral`: translation-free $n$-dimensional radial volume
   integral formula on `IsC2Plus` convex bodies (without requiring `0 ∈ interior K`).
-- `ConvexBody.mixedVolume_unitBall_fin_two`: concrete planar witness evaluating the mixed volume
-  of `(unitBall 2, unitBall 2)` to `Real.pi`.
+- `ConvexBody.mixedVolume_closedUnitBall_fin_two`: concrete planar witness evaluating the mixed
+  volume of `(closedUnitBall (EuclideanSpace ℝ (Fin 2)), closedUnitBall (EuclideanSpace ℝ (Fin 2)))`
+  to `Real.pi`.
 -/
 
 public section
@@ -44,66 +44,57 @@ open scoped BigOperators ContDiff ENNReal Gradient Matrix Pointwise RealInnerPro
 
 namespace ConvexBody
 
-section UnitBall
-
-/-- The closed Euclidean unit ball $\overline{B}(0, 1)$ in `EuclideanSpace ℝ (Fin n)`, bundled as a
-convex body. -/
-def unitBall (n : ℕ) : ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-  closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 zero_le_one
-
-/-- Definitional unfolding of `ConvexBody.unitBall`. -/
-theorem unitBall_def (n : ℕ) :
-    unitBall n = closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 zero_le_one := (rfl)
+section ClosedUnitBall
 
 @[simp, grind =]
-theorem coe_unitBall (n : ℕ) :
-    (unitBall n : Set (EuclideanSpace ℝ (Fin n))) =
-      Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 := by
-  rw [unitBall_def, coe_closedBall]
+theorem mem_closedUnitBall {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [ProperSpace E] {x : E} :
+    x ∈ closedUnitBall E ↔ ‖x‖ ≤ 1 := by
+  rw [← SetLike.mem_coe, coe_closedUnitBall, mem_closedBall_zero_iff]
 
 @[simp, grind =]
-theorem mem_unitBall {n : ℕ} {x : EuclideanSpace ℝ (Fin n)} :
-    x ∈ unitBall n ↔ ‖x‖ ≤ 1 := by
-  rw [unitBall_def, mem_closedBall, dist_zero_right]
-
-@[simp, grind =]
-theorem innerSupportFun_unitBall (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
-    (unitBall n).innerSupportFun x = ‖x‖ := by
-  rw [unitBall_def, innerSupportFun_eq_supportFun_toDual, supportFun_closedBall]
+theorem innerSupportFun_closedUnitBall {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] (x : E) :
+    (closedUnitBall E).innerSupportFun x = ‖x‖ := by
+  rw [SetLike.ext' (coe_closedUnitBall.trans (coe_closedBall 0 1 zero_le_one).symm),
+    innerSupportFun_eq_supportFun_toDual, supportFun_closedBall]
   simp [InnerProductSpace.toDual_apply_apply]
 
-/-- The Euclidean unit ball `unitBall n` is `C²_+` in every dimension `n`. -/
-theorem isC2Plus_unitBall (n : ℕ) : (unitBall n).IsC2Plus :=
-  IsC2Plus.closedBall (0 : EuclideanSpace ℝ (Fin n)) zero_lt_one
+/-- The closed Euclidean unit ball `closedUnitBall (EuclideanSpace ℝ (Fin n))` is `C²_+` in every
+dimension `n`. -/
+theorem isC2Plus_closedUnitBall (n : ℕ) :
+    (closedUnitBall (EuclideanSpace ℝ (Fin n))).IsC2Plus := by
+  rw [SetLike.ext' (coe_closedUnitBall.trans (coe_closedBall 0 1 zero_le_one).symm)]
+  exact IsC2Plus.closedBall (0 : EuclideanSpace ℝ (Fin n)) zero_lt_one
 
-/-- The origin lies in the interior of `unitBall n`. -/
-theorem zero_mem_interior_unitBall (n : ℕ) :
-    (0 : EuclideanSpace ℝ (Fin n)) ∈ interior (unitBall n : Set (EuclideanSpace ℝ (Fin n))) := by
-  rw [coe_unitBall, mem_interior_iff_mem_nhds]
-  exact Metric.closedBall_mem_nhds 0 zero_lt_one
+/-- The interior of `closedUnitBall E` is nonempty. -/
+theorem interior_closedUnitBall_nonempty {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [ProperSpace E] :
+    (interior (closedUnitBall E : Set E)).Nonempty :=
+  ⟨0, zero_mem_interior_of_coe_eq_closedBall coe_closedUnitBall⟩
 
-/-- The interior of `unitBall n` is nonempty. -/
-theorem interior_unitBall_nonempty (n : ℕ) :
-    (interior (unitBall n : Set (EuclideanSpace ℝ (Fin n)))).Nonempty :=
-  ⟨0, zero_mem_interior_unitBall n⟩
-
-/-- The $n$-dimensional real volume of `unitBall n` equals `unitBallVol n`. -/
-@[grind =]
-theorem volume_real_unitBall_eq (n : ℕ) :
+/-- The $n$-dimensional real volume of `closedUnitBall (EuclideanSpace ℝ (Fin n))` equals
+`unitBallVol n`. -/
+theorem volume_real_closedUnitBall_eq (n : ℕ) :
     (volume : Measure (EuclideanSpace ℝ (Fin n))).real
-      (unitBall n : Set (EuclideanSpace ℝ (Fin n))) = unitBallVol n := by
-  rw [coe_unitBall, unitBallVol_eq_closedBall]
+      (closedUnitBall (EuclideanSpace ℝ (Fin n)) : Set (EuclideanSpace ℝ (Fin n))) =
+      unitBallVol n := by
+  rw [coe_closedUnitBall, unitBallVol_eq_closedBall]
 
-/-- At every unit direction `u`, the tangential Hessian of `(unitBall n).innerSupportFun` is the
-identity endomorphism on `(ℝ ∙ u)ᗮ`. -/
+/-- At every unit direction `u`, the tangential Hessian of
+`(closedUnitBall (EuclideanSpace ℝ (Fin n))).innerSupportFun` is the identity endomorphism on
+`(ℝ ∙ u)ᗮ`. -/
 @[simp]
-theorem tangentialHessian_unitBall {n : ℕ} (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    tangentialHessian (unitBall n).innerSupportFun (u : EuclideanSpace ℝ (Fin n)) =
+theorem tangentialHessian_closedUnitBall {n : ℕ}
+    (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
+    tangentialHessian (closedUnitBall (EuclideanSpace ℝ (Fin n))).innerSupportFun
+        (u : EuclideanSpace ℝ (Fin n)) =
       LinearMap.id := by
-  rw [show (unitBall n).innerSupportFun = fun x ↦ ‖x‖ from funext (innerSupportFun_unitBall n)]
+  rw [show (closedUnitBall (EuclideanSpace ℝ (Fin n))).innerSupportFun = fun x ↦ ‖x‖ from
+    funext innerSupportFun_closedUnitBall]
   exact tangentialHessian_norm_eq_id (norm_eq_of_mem_sphere u)
 
-end UnitBall
+end ClosedUnitBall
 
 /-! ### Polarization definition of mixed volume and Hausdorff continuity -/
 
@@ -423,7 +414,7 @@ theorem det_smulRight_add_eq_inner_mul_det_orth
   have hrest : L.restrict hW_inv =
       (((W.orthogonalProjectionOnto.comp T).comp W.subtypeL).toLinearMap) := by
     ext w; change ⟪u, (w : E)⟫ • g + T (w : E) = W.starProjection (T (w : E))
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, zero_smul, zero_add,
+    rw [Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property, zero_smul, zero_add,
       W.starProjection_eq_self_iff.mpr (hTw_mem w)]
   have hquot : W.mapQ W L hW_inv = ⟪u, g⟫ • LinearMap.id := by
     refine Submodule.linearMap_qext W ?_; ext x; change W.mkQ (L x) = ⟪u, g⟫ • W.mkQ x
@@ -517,9 +508,9 @@ private lemma continuous_det_tangentialHessian_sum {n : ℕ} {ι : Type*} (I : F
         rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere u, one_pow, one_mul,
           ← tangentialHessian_def] at hdet
         exact hdet.symm]
-  exact hdet_clm.comp (((((ContinuousLinearMap.smulRightL ℝ E E).continuous₂).comp
-      (((innerSL ℝ (E := E)).continuous).prodMk continuous_id)).comp continuous_subtype_val).add
-    (hfderiv_cont.comp_continuous continuous_subtype_val sphere_val_ne_zero))
+  exact hdet_clm.comp (((((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous₂).comp
+      (((innerSL ℝ (E := E)).continuous).prodMk continuous_id)).comp continuous_subtypeVal).add
+    (hfderiv_cont.comp_continuous continuous_subtypeVal sphere_val_ne_zero))
 
 private lemma linearMap_mixedDiscriminant_reindex {W : Type*} [AddCommGroup W] [Module ℝ W]
     {m : ℕ} (hm : Module.finrank ℝ W = m)
@@ -573,10 +564,10 @@ theorem continuous_mixedDiscriminant_tangentialHessian {n : ℕ} (hn : 1 ≤ n)
     continuous_det_tangentialHessian_sum I (fun j _ ↦ hF_diff j) (fun j _ ↦ hF_hom j)
   fun_prop
 
-private lemma smul_unitBall_eq_closedBall {n : ℕ} {ε : ℝ} (hε : 0 < ε) :
-    (ε • (unitBall n : Set (EuclideanSpace ℝ (Fin n)))) =
+private lemma smul_closedUnitBall_eq_closedBall {n : ℕ} {ε : ℝ} (hε : 0 < ε) :
+    (ε • (closedUnitBall (EuclideanSpace ℝ (Fin n)) : Set (EuclideanSpace ℝ (Fin n)))) =
       Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) ε := by
-  rw [coe_unitBall]
+  rw [coe_closedUnitBall]
   ext y; simp only [Set.mem_smul_set, Metric.mem_closedBall, dist_zero_right]
   refine ⟨fun ⟨z, hz, hy⟩ ↦ by
       rw [← hy, norm_smul, Real.norm_of_nonneg hε.le]; exact mul_le_of_le_one_right hε.le hz,
@@ -584,23 +575,25 @@ private lemma smul_unitBall_eq_closedBall {n : ℕ} {ε : ℝ} (hε : 0 < ε) :
   rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hε.le), inv_mul_le_iff₀ hε, mul_one]
   exact hy
 
-private lemma dist_smul_unitBall_zero_le {n : ℕ} {ε : ℝ} (hε : 0 ≤ ε) :
-    dist (ε • unitBall n) 0 ≤ ε := by
+private lemma dist_smul_closedUnitBall_zero_le {n : ℕ} {ε : ℝ} (hε : 0 ≤ ε) :
+    dist (ε • closedUnitBall (EuclideanSpace ℝ (Fin n))) 0 ≤ ε := by
   refine hausdorffDist_le_of_mem_dist hε ?_ ?_
   · rintro _ ⟨y, hy, rfl⟩
     refine ⟨0, by simp, ?_⟩
     rw [dist_zero_right, norm_smul, Real.norm_of_nonneg hε]
-    exact mul_le_of_le_one_right hε (mem_unitBall.mp hy)
+    exact mul_le_of_le_one_right hε (mem_closedUnitBall.mp hy)
   · rintro y hy
     have hy0 : y = 0 := by simpa using hy
     subst hy0
-    have h0 : (0 : EuclideanSpace ℝ (Fin n)) ∈ (unitBall n : Set (EuclideanSpace ℝ (Fin n))) := by
-      rw [coe_unitBall, Metric.mem_closedBall, dist_self]; exact zero_le_one
+    have h0 : (0 : EuclideanSpace ℝ (Fin n)) ∈
+        (closedUnitBall (EuclideanSpace ℝ (Fin n)) : Set (EuclideanSpace ℝ (Fin n))) := by
+      rw [coe_closedUnitBall, Metric.mem_closedBall, dist_self]; exact zero_le_one
     exact ⟨0, ⟨0, h0, smul_zero _⟩, by rw [dist_self]; exact hε⟩
 
-private lemma tendsto_add_inv_smul_unitBall {n : ℕ}
+private lemma tendsto_add_inv_smul_closedUnitBall {n : ℕ}
     (K : ConvexBody (EuclideanSpace ℝ (Fin n))) :
-    Tendsto (fun k : ℕ ↦ K + ((k : ℝ) + 1)⁻¹ • unitBall n) atTop (𝓝 K) := by
+    Tendsto (fun k : ℕ ↦ K + ((k : ℝ) + 1)⁻¹ • closedUnitBall (EuclideanSpace ℝ (Fin n)))
+      atTop (𝓝 K) := by
   have hinv : Tendsto (fun k : ℕ ↦ ((k : ℝ) + 1)⁻¹) atTop (𝓝 (0 : ℝ)) :=
     tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
   rw [Metric.tendsto_atTop]; intro δ hδ
@@ -609,9 +602,10 @@ private lemma tendsto_add_inv_smul_unitBall {n : ℕ}
   have hnn : 0 ≤ ((k : ℝ) + 1)⁻¹ := by positivity
   have hlt : ((k : ℝ) + 1)⁻¹ < δ := by
     have := hN k hk; rwa [Real.dist_eq, sub_zero, abs_of_nonneg hnn] at this
-  have hd := ConvexBody.dist_add_add_le K (((k : ℝ) + 1)⁻¹ • unitBall n) K 0
+  have hd := ConvexBody.dist_add_add_le K
+    (((k : ℝ) + 1)⁻¹ • closedUnitBall (EuclideanSpace ℝ (Fin n))) K 0
   rw [add_zero, dist_self, zero_add] at hd
-  exact (hd.trans (dist_smul_unitBall_zero_le hnn)).trans_lt hlt
+  exact (hd.trans (dist_smul_closedUnitBall_zero_le hnn)).trans_lt hlt
 
 private lemma continuous_det_tangentialHessian_add_smul {n : ℕ} (hn : 1 ≤ n)
     {h₁ h₂ : EuclideanSpace ℝ (Fin n) → ℝ}
@@ -650,12 +644,13 @@ private lemma continuous_det_tangentialHessian_add_smul {n : ℕ} (hn : 1 ≤ n)
       (fun i x c hc ↦ by by_cases h : j i = 0 <;> simp [F, h, h₁_hom x c hc, h₂_hom x c hc])
   fun_prop
 
-private lemma volume_real_add_smul_unitBall_and_inner_zero {n : ℕ} (hn : 1 ≤ n)
+private lemma volume_real_add_smul_closedUnitBall_and_inner_zero {n : ℕ} (hn : 1 ≤ n)
     {K : ConvexBody (EuclideanSpace ℝ (Fin n))} (hK : K.IsC2Plus)
     {x₀ : EuclideanSpace ℝ (Fin n)} (hx₀ : x₀ ∈ (K : Set (EuclideanSpace ℝ (Fin n))))
     {ε : ℝ} (hε : 0 < ε) :
     (volume : Measure (EuclideanSpace ℝ (Fin n))).real
-        ((((-x₀) +ᵥ K) + ε • unitBall n : ConvexBody (EuclideanSpace ℝ (Fin n))) :
+        ((((-x₀) +ᵥ K) + ε • closedUnitBall (EuclideanSpace ℝ (Fin n)) :
+            ConvexBody (EuclideanSpace ℝ (Fin n))) :
           Set (EuclideanSpace ℝ (Fin n))) =
       (1 / (n : ℝ)) *
         ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
@@ -669,44 +664,45 @@ private lemma volume_real_add_smul_unitBall_and_inner_zero {n : ℕ} (hn : 1 ≤
   let D (u : S) := LinearMap.det (tangentialHessian K.innerSupportFun (u : E) + ε • LinearMap.id)
   have : CompactSpace S := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   have hK_diff : ContDiffOn ℝ 2 K.innerSupportFun ({0}ᶜ : Set E) := (isC2Plus_iff.mp hK).1
-  have hB_diff : ContDiffOn ℝ 2 (unitBall n).innerSupportFun ({0}ᶜ : Set E) :=
-    (isC2Plus_iff.mp (isC2Plus_unitBall n)).1
+  have hB_diff : ContDiffOn ℝ 2 (closedUnitBall E).innerSupportFun ({0}ᶜ : Set E) :=
+    (isC2Plus_iff.mp (isC2Plus_closedUnitBall n)).1
   let K₀ : ConvexBody E := (-x₀) +ᵥ K
   have hK₀ : K₀.IsC2Plus := hK.vadd (-x₀)
   have hK₀_diff : ContDiffOn ℝ 2 K₀.innerSupportFun ({0}ᶜ : Set E) := (isC2Plus_iff.mp hK₀).1
   have h0_mem : (0 : E) ∈ (K₀ : Set E) := by
     rw [coe_vadd, Set.mem_vadd_set]; exact ⟨x₀, hx₀, neg_add_cancel x₀⟩
   have hcont_D : Continuous D := by
-    simpa [D, tangentialHessian_unitBall] using
+    simpa [D, E, tangentialHessian_closedUnitBall] using
       continuous_det_tangentialHessian_add_smul hn hK_diff hB_diff
         (fun x c hc ↦ K.innerSupportFun_smul_of_nonneg x hc)
-        (fun x c hc ↦ (unitBall n).innerSupportFun_smul_of_nonneg x hc) ε
-  let M₁ : ConvexBody E := K₀ + ε • unitBall n
-  have hM₁_c2 : M₁.IsC2Plus := hK₀.add ((isC2Plus_unitBall n).smul hε)
+        (fun x c hc ↦ (closedUnitBall E).innerSupportFun_smul_of_nonneg x hc) ε
+  let M₁ : ConvexBody E := K₀ + ε • closedUnitBall E
+  have hM₁_c2 : M₁.IsC2Plus := hK₀.add ((isC2Plus_closedUnitBall n).smul hε)
   have hM₁_diff : ContDiffOn ℝ 2 M₁.innerSupportFun ({0}ᶜ : Set E) := (isC2Plus_iff.mp hM₁_c2).1
   have h0_int₁ : (0 : E) ∈ interior (M₁ : Set E) := by
     rw [mem_interior_iff_mem_nhds]
     refine Filter.mem_of_superset (Metric.closedBall_mem_nhds 0 hε) fun y hy ↦ ?_
-    change y ∈ (K₀ : Set E) + ε • (unitBall n : Set E)
-    rw [smul_unitBall_eq_closedBall hε]; exact ⟨0, h0_mem, y, hy, zero_add y⟩
+    change y ∈ (K₀ : Set E) + ε • (closedUnitBall E : Set E)
+    rw [smul_closedUnitBall_eq_closedBall hε]; exact ⟨0, h0_mem, y, hy, zero_add y⟩
   have hM₁_hess (u : S) :
       tangentialHessian M₁.innerSupportFun (u : E) =
         tangentialHessian K.innerSupportFun (u : E) + ε • LinearMap.id := by
-    have hsm_diff : ContDiffOn ℝ 2 (ε • unitBall n).innerSupportFun ({0}ᶜ : Set E) :=
-      (isC2Plus_iff.mp ((isC2Plus_unitBall n).smul hε)).1
+    have hsm_diff : ContDiffOn ℝ 2 (ε • closedUnitBall E).innerSupportFun ({0}ᶜ : Set E) :=
+      (isC2Plus_iff.mp ((isC2Plus_closedUnitBall n).smul hε)).1
     rw [show M₁.innerSupportFun =
-        fun x ↦ K₀.innerSupportFun x + (ε • unitBall n).innerSupportFun x from
+        fun x ↦ K₀.innerSupportFun x + (ε • closedUnitBall E).innerSupportFun x from
         funext (innerSupportFun_add _ _),
       tangentialHessian_add_of_contDiffOn hK₀_diff hsm_diff (sphere_val_ne_zero u),
       tangentialHessian_vadd hK_diff (-x₀) (sphere_val_ne_zero u),
-      show (ε • unitBall n).innerSupportFun = fun x ↦ ε * (unitBall n).innerSupportFun x from
+      show (ε • closedUnitBall E).innerSupportFun =
+          fun x ↦ ε * (closedUnitBall E).innerSupportFun x from
         funext (innerSupportFun_smul hε.le _),
       tangentialHessian_const_mul_of_contDiffOn hB_diff ε (sphere_val_ne_zero u),
-      tangentialHessian_unitBall u]
+      tangentialHessian_closedUnitBall u]
   have hM₁_supp (u : S) : M₁.innerSupportFun (u : E) = K₀.innerSupportFun (u : E) + ε := by
-    rw [innerSupportFun_add K₀ (ε • unitBall n) (u : E),
-      innerSupportFun_smul hε.le (unitBall n) (u : E),
-      innerSupportFun_unitBall, norm_eq_of_mem_sphere u, mul_one]
+    rw [innerSupportFun_add K₀ (ε • closedUnitBall E) (u : E),
+      innerSupportFun_smul hε.le (closedUnitBall E) (u : E),
+      innerSupportFun_closedUnitBall, norm_eq_of_mem_sphere u, mul_one]
   have hvol₁ := hM₁_c2.volume_real_eq_integral_det_tangentialHessian hn h0_int₁
   simp_rw [hM₁_supp, hM₁_hess] at hvol₁
   set δ : ℝ := ε / (2 * (‖x₀‖ + 1))
@@ -717,8 +713,8 @@ private lemma volume_real_add_smul_unitBall_and_inner_zero {n : ℕ} (hn : 1 ≤
     refine Filter.mem_of_superset (Metric.closedBall_mem_nhds 0 (half_pos hε)) fun y hy ↦ ?_
     rw [coe_vadd, Set.mem_vadd_set]
     refine ⟨-(δ • x₀) + y, ?_, by rw [vadd_eq_add]; abel⟩
-    change -(δ • x₀) + y ∈ (K₀ : Set E) + ε • (unitBall n : Set E)
-    rw [smul_unitBall_eq_closedBall hε]; refine ⟨0, h0_mem, -(δ • x₀) + y, ?_, zero_add _⟩
+    change -(δ • x₀) + y ∈ (K₀ : Set E) + ε • (closedUnitBall E : Set E)
+    rw [smul_closedUnitBall_eq_closedBall hε]; refine ⟨0, h0_mem, -(δ • x₀) + y, ?_, zero_add _⟩
     rw [mem_closedBall_zero_iff] at hy ⊢
     have hδx : ‖δ • x₀‖ ≤ ε / 2 := by
       rw [norm_smul, Real.norm_of_nonneg hδ_pos.le]
@@ -742,14 +738,14 @@ private lemma volume_real_add_smul_unitBall_and_inner_zero {n : ℕ} (hn : 1 ≤
       ∫ u : S, (δ * ⟪x₀, (u : E)⟫ + (K₀.innerSupportFun (u : E) + ε)) * D u ∂σ from
       integral_congr_ae (ae_of_all _ fun u ↦ by dsimp only; rw [hM₃_supp u, hM₃_hess u])] at hvol₃
   have hint_x : Integrable (fun u : S ↦ ⟪x₀, (u : E)⟫ * D u) σ :=
-    ((continuous_const.inner continuous_subtype_val).mul hcont_D).integrable_of_hasCompactSupport
+    ((continuous_const.inner continuous_subtypeVal).mul hcont_D).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hint_K0 : Integrable (fun u : S ↦ (K₀.innerSupportFun (u : E) + ε) * D u) σ :=
-    (((hK₀_diff.continuousOn.comp_continuous continuous_subtype_val sphere_val_ne_zero).add
+    (((hK₀_diff.continuousOn.comp_continuous continuous_subtypeVal sphere_val_ne_zero).add
       continuous_const).mul hcont_D).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hint_K : Integrable (fun u : S ↦ (K.innerSupportFun (u : E) + ε) * D u) σ :=
-    (((hK_diff.continuousOn.comp_continuous continuous_subtype_val sphere_val_ne_zero).add
+    (((hK_diff.continuousOn.comp_continuous continuous_subtypeVal sphere_val_ne_zero).add
       continuous_const).mul hcont_D).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hsplit :
@@ -794,32 +790,33 @@ theorem IsC2Plus.volume_real_eq_integral {n : ℕ} (hn : 1 ≤ n)
   let σ : Measure S := (volume : Measure E).toSphere
   have : CompactSpace S := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   have hK_diff : ContDiffOn ℝ 2 K.innerSupportFun ({0}ᶜ : Set E) := (isC2Plus_iff.mp hK).1
-  have hB_diff : ContDiffOn ℝ 2 (unitBall n).innerSupportFun ({0}ᶜ : Set E) :=
-    (isC2Plus_iff.mp (isC2Plus_unitBall n)).1
+  have hB_diff : ContDiffOn ℝ 2 (closedUnitBall E).innerSupportFun ({0}ᶜ : Set E) :=
+    (isC2Plus_iff.mp (isC2Plus_closedUnitBall n)).1
   obtain ⟨x₀, hx₀⟩ := K.nonempty
   have hinv : Tendsto (fun k : ℕ ↦ ((k : ℝ) + 1)⁻¹) atTop (𝓝 (0 : ℝ)) :=
     tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
   have hLHS : Tendsto (fun k : ℕ ↦ (volume : Measure E).real
-      ((((-x₀) +ᵥ K) + ((k : ℝ) + 1)⁻¹ • unitBall n : ConvexBody E) : Set E))
+      ((((-x₀) +ᵥ K) + ((k : ℝ) + 1)⁻¹ • closedUnitBall E : ConvexBody E) : Set E))
       atTop (𝓝 ((volume : Measure E).real (K : Set E))) := by
     rw [show (volume : Measure E).real (K : Set E) =
         (volume : Measure E).real (((-x₀) +ᵥ K : ConvexBody E) : Set E) by
       rw [coe_vadd, Measure.real, Measure.real, measure_vadd]]
     exact continuous_volume_real.continuousAt.tendsto.comp
-      (tendsto_add_inv_smul_unitBall ((-x₀) +ᵥ K))
-  let F : Fin 2 → E → ℝ := fun r ↦ if r = 0 then K.innerSupportFun else (unitBall n).innerSupportFun
+      (tendsto_add_inv_smul_closedUnitBall ((-x₀) +ᵥ K))
+  let F : Fin 2 → E → ℝ :=
+    fun r ↦ if r = 0 then K.innerSupportFun else (closedUnitBall E).innerSupportFun
   let D_md (j : Fin (n - 1) → Fin 2) (u : S) : ℝ :=
     LinearMap.mixedDiscriminant
       (fun i ↦ tangentialHessian (F (j (finCongr (finrank_orth_span_sphere hn u) i))) (u : E))
   have hcont_hK : Continuous fun u : S ↦ K.innerSupportFun (u : E) :=
-    hK_diff.continuousOn.comp_continuous continuous_subtype_val sphere_val_ne_zero
+    hK_diff.continuousOn.comp_continuous continuous_subtypeVal sphere_val_ne_zero
   have hcont_md (j : Fin (n - 1) → Fin 2) : Continuous (D_md j) :=
     continuous_mixedDiscriminant_tangentialHessian hn (F := fun i ↦ F (j i))
       (fun i ↦ by by_cases h : j i = 0 <;> simp [F, h, hK_diff, hB_diff])
       (fun i x c hc ↦ by
         by_cases h : j i = 0 <;>
           simp [F, h, K.innerSupportFun_smul_of_nonneg x hc,
-            (unitBall n).innerSupportFun_smul_of_nonneg x hc])
+            (closedUnitBall E).innerSupportFun_smul_of_nonneg x hc])
   let G (ε : ℝ) (u : S) : ℝ :=
     (K.innerSupportFun (u : E) + ε) *
       ∑ j : Fin (n - 1) → Fin 2, D_md j u * ∏ i : Fin (n - 1), (if j i = 0 then (1 : ℝ) else ε)
@@ -833,7 +830,7 @@ theorem IsC2Plus.volume_real_eq_integral {n : ℕ} (hn : 1 ≤ n)
           ∑ r : Fin 2, (if r = 0 then (1 : ℝ) else ε) • tangentialHessian (F r) (u : E) := by
       rw [Fin.sum_univ_two]
       simp only [Fin.isValue, ↓reduceIte, one_smul, one_ne_zero, F]
-      rw [tangentialHessian_unitBall u]
+      rw [tangentialHessian_closedUnitBall u]
     rw [hsum, det_sum_smul_eq_sum_linearMap_mixedDiscriminant (finrank_orth_span_sphere hn u)]
   have hRHS : Tendsto (fun k : ℕ ↦ (1 / (n : ℝ)) * ∫ u : S, G ((k : ℝ) + 1)⁻¹ u ∂σ)
       atTop (𝓝 ((1 / (n : ℝ)) * ∫ u : S, G 0 u ∂σ)) := by
@@ -879,7 +876,7 @@ theorem IsC2Plus.volume_real_eq_integral {n : ℕ} (hn : 1 ≤ n)
       exact (show Continuous fun ε : ℝ ↦ G ε u by
         dsimp only [G]; fun_prop).continuousAt.tendsto.comp hinv
   have hRHS' : Tendsto (fun k : ℕ ↦ (volume : Measure E).real
-      ((((-x₀) +ᵥ K) + ((k : ℝ) + 1)⁻¹ • unitBall n : ConvexBody E) : Set E))
+      ((((-x₀) +ᵥ K) + ((k : ℝ) + 1)⁻¹ • closedUnitBall E : ConvexBody E) : Set E))
       atTop (𝓝 ((1 / (n : ℝ)) * ∫ u : S, K.innerSupportFun (u : E) *
         LinearMap.det (tangentialHessian K.innerSupportFun (u : E)) ∂σ)) := by
     have hG0 (u : S) : G 0 u = K.innerSupportFun (u : E) *
@@ -887,7 +884,7 @@ theorem IsC2Plus.volume_real_eq_integral {n : ℕ} (hn : 1 ≤ n)
       simpa using (hG_eq 0 u).symm
     simp_rw [hG0] at hRHS
     exact hRHS.congr fun k ↦ by
-      rw [volume_real_add_smul_unitBall_and_inner_zero hn hK hx₀ (by positivity)]
+      rw [volume_real_add_smul_closedUnitBall_and_inner_zero hn hK hx₀ (by positivity)]
       simp_rw [hG_eq]; rfl
   exact tendsto_nhds_unique hLHS hRHS'
 
@@ -904,17 +901,19 @@ theorem unitBallVol_two : unitBallVol 2 = Real.pi := by
   rw [unitBallVol_def, TauCeti.volume_real_unitBall, finrank_euclideanSpace_fin]
   norm_num
 
-/-- Concrete planar witness: the mixed volume of two copies of the Euclidean unit disk `unitBall 2`
-in `EuclideanSpace ℝ (Fin 2)` equals `Real.pi`. -/
-theorem mixedVolume_unitBall_fin_two :
-    mixedVolume (fun _ : Fin 2 ↦ unitBall 2) = Real.pi := by
+/-- Concrete planar witness: the mixed volume of two copies of the closed Euclidean unit disk
+`closedUnitBall (EuclideanSpace ℝ (Fin 2))` equals `Real.pi`. -/
+theorem mixedVolume_closedUnitBall_fin_two :
+    mixedVolume (fun _ : Fin 2 ↦ closedUnitBall (EuclideanSpace ℝ (Fin 2))) = Real.pi := by
   rw [mixedVolume_def]
   have hsets : (Finset.univ : Finset (Finset (Fin 2))) = {∅, {0}, {1}, {0, 1}} := by decide
   have hpair : ({(0 : Fin 2), 1} : Finset (Fin 2)).card = 2 := by decide
   have h01 : (0 : Fin 2) ≠ 1 := by decide
-  have htwo : unitBall 2 + unitBall 2 = (2 : ℝ) • unitBall 2 := by
+  have htwo :
+      closedUnitBall (EuclideanSpace ℝ (Fin 2)) + closedUnitBall (EuclideanSpace ℝ (Fin 2)) =
+        (2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 2)) := by
     ext x
-    rw [coe_add, coe_smul, smul_unitBall_eq_closedBall two_pos, coe_unitBall]
+    rw [coe_add, coe_smul, smul_closedUnitBall_eq_closedBall two_pos, coe_closedUnitBall]
     simp only [Set.mem_add, Metric.mem_closedBall, dist_zero_right]
     refine ⟨fun ⟨a, ha, b, hb, h⟩ ↦ by
         rw [← h]; exact (norm_add_le a b).trans (by linarith),
@@ -928,8 +927,9 @@ theorem mixedVolume_unitBall_fin_two :
     rw [Measure.real, measure_singleton, ENNReal.toReal_zero]
   have hvol2 :
       (volume : Measure (EuclideanSpace ℝ (Fin 2))).real
-        (((2 : ℝ) • unitBall 2 : ConvexBody _) : Set _) = 4 * Real.pi := by
-    rw [coe_smul, smul_unitBall_eq_closedBall two_pos, Measure.real,
+        (((2 : ℝ) • closedUnitBall (EuclideanSpace ℝ (Fin 2)) : ConvexBody _) : Set _) =
+        4 * Real.pi := by
+    rw [coe_smul, smul_closedUnitBall_eq_closedBall two_pos, Measure.real,
       Measure.addHaar_closedBall volume (0 : EuclideanSpace ℝ (Fin 2)) (by norm_num),
       finrank_euclideanSpace_fin, ENNReal.toReal_mul,
       ENNReal.toReal_ofReal (by norm_num), ← Measure.real, ← unitBallVol_def, unitBallVol_two]
@@ -938,7 +938,7 @@ theorem mixedVolume_unitBall_fin_two :
     Finset.sum_insert (by decide), Finset.sum_singleton]
   simp only [Nat.factorial, Nat.succ_eq_add_one, Nat.reduceAdd, Nat.reduceMul, Nat.cast_ofNat,
     Finset.card_empty, Finset.card_singleton, hpair, Finset.sum_empty, Finset.sum_singleton,
-    Finset.sum_pair h01, htwo, hvol0, volume_real_unitBall_eq, unitBallVol_two, hvol2]
+    Finset.sum_pair h01, htwo, hvol0, volume_real_closedUnitBall_eq, unitBallVol_two, hvol2]
   norm_num; ring
 
 end Witnesses

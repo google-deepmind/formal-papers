@@ -52,6 +52,11 @@ finite-dimensional real inner product spaces:
 * `FormSobolev.FormLp.HasDistExtDeriv`, `FormSobolev.FormLp.distExtDeriv`,
   `FormSobolev.FormWppNorm`, `FormSobolev.ClosedFormLp`, `FormSobolev.ExactFormLp`,
   `FormSobolev.exactFormLp_le_closedFormLp`
+
+## References
+
+* Vladimir Gol'dshtein, Yaroslav Kopylov, Roman Panenko, *Some Poincaré--Sobolev inequalities
+  for differential forms*, arXiv:2507.05851 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ theorem norm_exteriorPower_zero_eq_abs (x : ⋀[ℝ]^0 E) :
     alternatingFormNorm_eq_sqrt_sum (stdOrthonormalBasis ℝ E)]
   let s₀ : Set.powersetCard (Fin (Module.finrank ℝ E)) 0 := ⟨∅, Finset.card_empty⟩
   rw [Fintype.sum_eq_single s₀ fun s hs ↦
-    absurd (Subtype.ext (Finset.card_eq_zero.mp s.2)) hs]
+    absurd (Subtype.ext (Finset.card_eq_zero.mp s.property)) hs]
   have hfun : (stdOrthonormalBasis ℝ E ∘ Set.powersetCard.ofFinEmbEquiv.symm s₀) =
       (0 : Fin 0 → E) :=
     Subsingleton.elim _ _
@@ -530,7 +535,7 @@ theorem HasDistributionalExtDerivOn.ae_eq {n : ℕ} (hdim_n : Module.finrank ℝ
         funext x
         have hζx : ζ x = g x • α := by
           simp [ζ, TestFunction.postcompCLM_apply, Lα, φ]
-        rw [hζx, ContinuousAlternatingMap.wedge_smul_right, ContinuousAlternatingMap.smul_apply,
+        rw [hζx, ContinuousAlternatingMap.wedge_smul_right, smul_apply,
           Orientation.wedge_formHodgeStar_apply]
         simp only [β, alternatingFormInner_alternatingFormEquiv, smul_eq_mul]
         ring

@@ -42,6 +42,11 @@ Numerical linear algebra infrastructure for diagonal sparsity structures on squa
 - `Matrix.clippedSumsetIter`, `Matrix.finsetIndicator`, `Matrix.bitShiftOrMask`,
   `Matrix.bitPropagate`, `Matrix.bitPropagate_eq_true_iff`,
   `Matrix.bitPropagate_eq_finsetIndicator`.
+
+## References
+
+* Misha E. Kilmer, Arvind K. Saibaba, *Structured Matrix Approximations via Tensor
+  Decompositions*, arXiv:2105.01170 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -548,12 +553,12 @@ theorem intConv_apply [NonUnitalNonAssocSemiring R] (u v : ℤ →₀ R) (k : �
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   dsimp only [Finsupp.sum]
   by_cases hmem : k - j ∈ v.support
-  · rw [Finset.sum_eq_single (k - j) (fun b _ _ ↦ by simp [show j + b ≠ k by omega])
+  · rw [Finset.sum_eq_single (k - j) (fun b _ _ ↦ by simp [show k ≠ j + b by omega])
       (fun hnot ↦ (hnot hmem).elim)]
     simp [add_sub_cancel]
   · rw [Finsupp.notMem_support_iff.mp hmem, mul_zero]
     refine Finset.sum_eq_zero fun b _ ↦ ?_
-    have hne : j + b ≠ k := fun heq ↦ hmem (by rwa [show k - j = b by omega])
+    have hne : k ≠ j + b := fun heq ↦ hmem (by rwa [show k - j = b by omega])
     simp [hne]
 
 @[simp]

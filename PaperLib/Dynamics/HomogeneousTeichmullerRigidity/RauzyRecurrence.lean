@@ -839,7 +839,7 @@ private lemma exists_balanced_family {π : PermPair 𝒜}
       exact ⟨F, hpf, le_trans (mul_le_mul_of_nonneg_right (min_le_left _ _)
         (rvCylWeight_pos hπ hm _).le) hwt, hbal, hup⟩
     · have hBc : Bᶜ.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]; intro h; apply hBuniv
+        rw [← Finset.ne_empty_iff_nonempty]; intro h; apply hBuniv
         ext x; simp only [Finset.mem_univ, iff_true]
         by_contra hx; have : x ∈ Bᶜ := Finset.mem_compl.mpr hx; rw [h] at this; simp at this
       by_cases hex_big : ∃ α ∉ B, M / 2 ≤ (fvColSum π γ α : ℝ)

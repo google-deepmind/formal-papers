@@ -6,6 +6,7 @@ import PaperLib.Analysis.Complex.NevanlinnaLogDeriv
 import PaperLib.Analysis.Nevanlinna.DyadicMarkov
 import PaperLib.Analysis.Nevanlinna.PoissonJensen
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.PSeries
 
 /-!
@@ -24,6 +25,12 @@ away from a measurable exceptional radial set `E ⊆ Set.Ioi 1` of finite logari
   for the first logarithmic derivative `deriv f z / f z`.
 * `ValueDistribution.exists_hasFiniteLogMeasure_norm_iteratedDeriv_div_le`: Gundersen's pointwise
   estimate for higher logarithmic-derivative quotients `iteratedDeriv k f z / iteratedDeriv j f z`.
+
+## References
+
+* Rachid Bellaama, Benharrat Belaïdi, *Lower Bound Estimates of the Order of Meromorphic
+  Solutions to Non-Homogeneous Linear Differential-Difference Equations*, arXiv:2106.00101
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

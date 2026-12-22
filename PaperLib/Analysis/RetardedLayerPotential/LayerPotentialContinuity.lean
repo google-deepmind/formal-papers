@@ -9,7 +9,7 @@ import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure
+import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 
 /-!
 # Global Continuity and Uniqueness-to-Representation Reduction for Helmholtz Potentials
@@ -338,7 +338,7 @@ theorem continuous_helmholtzSingleLayerPotential
       Set.isLipschitzDomain_iff_forall_exists_isLipschitzDomainAtWith.mp hD_lip x₀ hx₀
     obtain ⟨e, ψ, a, b, hex, hchart⟩ := (Set.isLipschitzDomainAtWith_iff D L x₀).mp hAt
     obtain ⟨ρ₀, hρ₀_pos, hρ₀_sub⟩ :=
-      Metric.mem_nhds_iff.mp (hchart.preimage_normalCylinder_mem_nhds hex)
+      Metric.mem_nhds_iff.mp (hchart.toIsLipschitzChart.preimage_normalCylinder_mem_nhds hex)
     have hdenom_pos : 0 < 4 * (((L + 1 : ℝ) ^ 2) * M) := by positivity
     let ρ : ℝ := min ρ₀ (ε / (4 * (((L + 1 : ℝ) ^ 2) * M)))
     have hρ_pos : 0 < ρ := lt_min hρ₀_pos (div_pos hε hdenom_pos)

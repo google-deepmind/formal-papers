@@ -15,18 +15,18 @@ partial normalization, marked-point forgetting, and map-aware stabilization, Cal
 rigidity, and Witten's genus-zero string, dilaton, and multinomial theorems for gravitational
 $\psi$-class descendant correlators on $\overline{\mathcal{M}}_{0,n}$, following:
 
-1. **Expected and graph virtual dimensions (`\label{def:ag-gw-virtual-dim}`)**:
+1. **Expected and graph virtual dimensions**:
    `PaperLib.AlgebraicGeometry.expectedVirtualDim`,
    `PaperLib.DualGraph.DegreeDecoration.virtualDim`,
    `PaperLib.DualGraph.DegreeDecoration.reindex`, and
    `PaperLib.AlgebraicGeometry.IsCalabiYauThreeIndex`.
 2. **Boundary defect laws, stabilization invariance, and Calabi--Yau rigidity
-   (`\label{thm:ag-gw-graph-boundary-vdim}`)**:
+**:
    point target and two-way Calabi--Yau characterizations, external clutching and self-clutching
    diagonal defects, partial normalization Euler-characteristic and cutting identities, forgetful
    shift, map-aware stabilization invariance, and `[Nontrivial]` two-vertex witnesses.
-3. **Genus-zero gravitational descendant correlators (`\label{def:ag-gw-psi-correlator}`,
-   `\label{thm:ag-gw-string-dilaton}`)**:
+3. **Genus-zero gravitational descendant correlators (
+ )**:
    `PaperLib.AlgebraicGeometry.genusZeroPsiCorrelator`, selection rule, bijection invariance,
    three-point normalization, Witten's string and dilaton equations, polymorphic and `Fin n`
    uniqueness from the string equation, and concrete evaluations on `Fin 3`, `Fin 4`, `Fin 5`, and
@@ -896,11 +896,11 @@ theorem eq_cast_genusZeroPsiCorrelator_of_string {R : Type*} [CommSemiring R]
       let e : Option J ≃ I :=
         { toFun := fun x ↦ Option.elim x i₀ Subtype.val
           invFun := fun i ↦ if h : i = i₀ then none else some ⟨i, h⟩
-          left_inv := fun x ↦ by cases x with | none => simp | some j => simp [j.2]
+          left_inv := fun x ↦ by cases x with | none => simp | some j => simp [j.property]
           right_inv := fun i ↦ by by_cases h : i = i₀ <;> simp [h] }
       have hcardJ : Fintype.card J = m := by
         have hce := Fintype.card_congr e; rw [Fintype.card_option, hcard] at hce; omega
-      let kJ : J → ℕ := fun j ↦ k j.1
+      let kJ : J → ℕ := fun j ↦ k j.val
       have hke : k ∘ e = fun x : Option J ↦ Option.elim x 0 kJ := by
         ext x; cases x with | none => simp [e, hi₀] | some j => rfl
       rw [← hperm e k (by omega), ← genusZeroPsiCorrelator_comp_equiv e k, hke,

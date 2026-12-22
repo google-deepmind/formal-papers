@@ -679,10 +679,10 @@ def zeroSumEquivErase : (S.erase u₀ → ℝ) ≃ₗ[ℝ] zeroSumSubspace S whe
         have hrest : ∑ v ∈ S.erase u₀, (if hv : v ∈ S.erase u₀ then f ⟨v, hv⟩
             else if v = u₀ then -(∑ w : S.erase u₀, f w) else 0) = ∑ w : S.erase u₀, f w := by
           rw [← Finset.sum_attach (S.erase u₀)]
-          exact Finset.sum_congr rfl fun w _ ↦ by simp only [w.2, ↓reduceDIte]
+          exact Finset.sum_congr rfl fun w _ ↦ by simp only [w.property, ↓reduceDIte]
         rw [hrest, dite_eq_right_iff.mpr fun h ↦ absurd h (Finset.notMem_erase _ _)]
         simp only [↓reduceIte, neg_add_cancel]⟩
-  invFun x w := (x : V → ℝ) w.1
+  invFun x w := (x : V → ℝ) w.val
   map_add' f g := by
     apply Subtype.ext; funext v; dsimp only [Submodule.coe_add, Pi.add_apply]
     by_cases hv : v ∈ S.erase u₀
@@ -700,7 +700,7 @@ def zeroSumEquivErase : (S.erase u₀ → ℝ) ≃ₗ[ℝ] zeroSumSubspace S whe
       · rw [hvu]; simp only [Finset.notMem_erase, ↓reduceDIte, ↓reduceIte, ← Finset.mul_sum,
           mul_neg]
       · simp only [hv, hvu, ↓reduceDIte, ↓reduceIte, mul_zero]
-  left_inv f := funext fun w ↦ by dsimp only; simp only [w.2, ↓reduceDIte]
+  left_inv f := funext fun w ↦ by dsimp only; simp only [w.property, ↓reduceDIte]
   right_inv x := by
     apply Subtype.ext; funext v; dsimp only
     by_cases hv : v ∈ S.erase u₀
@@ -708,12 +708,12 @@ def zeroSumEquivErase : (S.erase u₀ → ℝ) ≃ₗ[ℝ] zeroSumSubspace S whe
     · by_cases hvu : v = u₀
       · rw [hvu]; simp only [Finset.notMem_erase, ↓reduceDIte, ↓reduceIte]
         have hsum : (x : V → ℝ) u₀ + ∑ w ∈ S.erase u₀, (x : V → ℝ) w = 0 := by
-          rw [Finset.add_sum_erase _ _ hu₀]; exact x.2.2
-        have hcoe : ∑ w : S.erase u₀, (x : V → ℝ) w.1 = ∑ w ∈ S.erase u₀, (x : V → ℝ) w :=
+          rw [Finset.add_sum_erase _ _ hu₀]; exact x.property.2
+        have hcoe : ∑ w : S.erase u₀, (x : V → ℝ) w.val = ∑ w ∈ S.erase u₀, (x : V → ℝ) w :=
           Finset.sum_coe_sort (S.erase u₀) (fun w ↦ (x : V → ℝ) w)
         linarith
       · have hvS : v ∉ S := fun h ↦ hv (Finset.mem_erase.mpr ⟨hvu, h⟩)
-        simp only [hv, hvu, ↓reduceDIte, ↓reduceIte, x.2.1 v hvS]
+        simp only [hv, hvu, ↓reduceDIte, ↓reduceIte, x.property.1 v hvS]
 
 @[simp]
 theorem zeroSumEquivErase_apply_mem_erase (f : S.erase u₀ → ℝ) {v : V} (hv : v ∈ S.erase u₀) :
@@ -730,11 +730,11 @@ theorem zeroSumEquivErase_apply_self (f : S.erase u₀ → ℝ) :
 @[simp]
 theorem zeroSumEquivErase_apply_not_mem (f : S.erase u₀ → ℝ) {v : V} (hv : v ∉ S) :
     (zeroSumEquivErase S hu₀ f : V → ℝ) v = 0 :=
-  (zeroSumEquivErase S hu₀ f).2.1 v hv
+  (zeroSumEquivErase S hu₀ f).property.1 v hv
 
 @[simp]
 theorem zeroSumEquivErase_symm_apply (x : zeroSumSubspace S) (w : S.erase u₀) :
-    (zeroSumEquivErase S hu₀).symm x w = (x : V → ℝ) w.1 := rfl
+    (zeroSumEquivErase S hu₀).symm x w = (x : V → ℝ) w.val := rfl
 
 end ZeroSumEquiv
 
@@ -809,7 +809,7 @@ theorem zeroSumSubspace_le_ker_weightedAdjMatrix_of_falseTwins
     (hS : ∀ u ∈ S, ∀ v ∈ S, G.neighborFinset u = G.neighborFinset v) :
     zeroSumSubspace S ≤ LinearMap.ker (Matrix.toLin' (G.degreeWeightedAdjMatrix φ)) := by
   intro x hx
-  rw [LinearMap.mem_ker, Matrix.toLin'_apply]
+  rw [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   exact G.weightedAdjMatrix_mulVec_eq_zero_of_falseTwins φ hS hx
 
 /-- **False-twin nullity lower bound**: if all vertices in `S : Finset V` are pairwise false twins,
@@ -827,8 +827,8 @@ multiplicity at least `S.card - 1`. -/
 theorem le_rootMultiplicity_zero_charpoly_weightedAdjMatrix_of_falseTwins
     (hS : ∀ u ∈ S, ∀ v ∈ S, G.neighborFinset u = G.neighborFinset v) :
     S.card - 1 ≤ (G.degreeWeightedAdjMatrix φ).charpoly.rootMultiplicity 0 := by
-  have hle := LinearMap.finrank_eigenspace_le (Matrix.toLin' (G.degreeWeightedAdjMatrix φ)) 0
-  rw [Module.End.eigenspace_zero, Matrix.charpoly_toLin'] at hle
+  have hle := LinearMap.finrank_eigenspace_le (G.degreeWeightedAdjMatrix φ).mulVecLin 0
+  rw [Module.End.eigenspace_zero, Matrix.charpoly_mulVecLin] at hle
   exact (G.card_sub_one_le_finrank_ker_weightedAdjMatrix_of_falseTwins φ hS).trans hle
 
 /-- **False-twin characteristic polynomial divisibility**: if all vertices in `S : Finset V` are
@@ -935,7 +935,7 @@ theorem zeroSumSubspace_le_eigenspace_weightedAdjMatrix_of_trueTwins :
     zeroSumSubspace S ≤
       Module.End.eigenspace (Matrix.toLin' (G.degreeWeightedAdjMatrix φ))
         (-φ (G.degree u₀) (G.degree u₀)) := fun _ hx ↦ by
-  rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply]
+  rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   exact G.weightedAdjMatrix_mulVec_eq_neg_smul_of_trueTwins φ hu₀ hclique htwin hx
 
 /-- **True-twin geometric multiplicity lower bound**: if `S : Finset V` is a clique of pairwise
@@ -956,9 +956,9 @@ true twins with `u₀ ∈ S`, then `-φ (G.degree u₀) (G.degree u₀)` is a ro
 theorem le_rootMultiplicity_neg_charpoly_weightedAdjMatrix_of_trueTwins :
     S.card - 1 ≤
       (G.degreeWeightedAdjMatrix φ).charpoly.rootMultiplicity (-φ (G.degree u₀) (G.degree u₀)) := by
-  have hle := LinearMap.finrank_eigenspace_le (Matrix.toLin' (G.degreeWeightedAdjMatrix φ))
+  have hle := LinearMap.finrank_eigenspace_le (G.degreeWeightedAdjMatrix φ).mulVecLin
     (-φ (G.degree u₀) (G.degree u₀))
-  rw [Matrix.charpoly_toLin'] at hle
+  rw [Matrix.charpoly_mulVecLin] at hle
   exact (G.card_sub_one_le_finrank_eigenspace_weightedAdjMatrix_of_trueTwins φ hu₀ hclique
     htwin).trans hle
 

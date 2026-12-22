@@ -44,6 +44,11 @@ positive rational boxes, all under standard Lean axioms.
 - `FirstOrder.OrderedRing.existPosBoxReal_witness_pos`,
   `FirstOrder.OrderedRing.existPosBoxReal_witness_neg`: non-degenerate positive (`k = 2, n = 2` on
   `[1/2, 2]²`) and negative (`k = 1, n = 2` on `[-1, 1]`) witnesses under standard Lean axioms.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1052,7 +1057,7 @@ private lemma exists_mem_laurentSpanRealOfLists_pos_iff (k n : ℕ)
         refine Fintype.sum_equiv (finCongr hlen) _ _ fun j ↦ ?_
         simp only [finCongr_apply, Pi.smul_apply, smul_eq_mul,
           AddMonoidAlgebra.evalLaurent_mul ha, AddMonoidAlgebra.evalLaurent_single,
-          Finsupp.zero_apply, zpow_zero, Finset.prod_const_one, mul_one,
+          zero_apply, zpow_zero, Finset.prod_const_one, mul_one,
           AddMonoidAlgebra.evalLaurent_toLaurentHom_eq_eval]
         rw [hget j i]
       rw [hsum]

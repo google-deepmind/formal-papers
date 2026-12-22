@@ -4,32 +4,32 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.Convex.FenchelRockafellar
 public import PaperLib.Analysis.Convex.PositivelyHomogeneousGauge
-public import PaperLib.Geometry.Convex.LpMinkowski.Basic
+public import PaperLib.Analysis.Variational.InfimalConvolution
 
 import Mathlib.Analysis.Convex.Caratheodory
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Analysis.Convex.Caratheodory
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
 # Extended-Real Support Functions, Real Polar Sets, Exposed Atoms, and Atomic Gauges
 
-Extended-real support functions (bridged to canonical `Convex.supportFun`), one-sided real polar
-sets, exposed and approximately exposed atoms, extended-real Minkowski gauges, atomic gauges, atomic
-cardinality, atomic supports, and conjugate-gauge duality on real inner product spaces.
+Extended-real support functions (and their real-valued `sSup`/Lipschitz properties), one-sided real
+polar sets, exposed and approximately exposed atoms, extended-real Minkowski gauges, atomic gauges,
+atomic cardinality, atomic supports, and conjugate-gauge duality on real inner product spaces.
 
 ## Main declarations
 
 * `Convex.erealSupportFun`: extended-real support function
   `TauCeti.fenchelConjugate (innerₗ E) (TauCeti.erealIndicator A)`, with hull/closure invariance,
-  scaling, convexity, lower semicontinuity, and bridges (`Convex.coe_supportFun_eq_erealSupportFun`,
-  `Convex.toReal_erealSupportFun_eq_supportFun`, `Convex.supportFun_sub_le`,
-  `Convex.lipschitzWith_supportFun`) to canonical `Convex.supportFun`.
+  scaling, convexity, lower semicontinuity, real-valued `sSup` bridges
+  (`Convex.coe_sSup_inner_eq_erealSupportFun`, `Convex.toReal_erealSupportFun_eq_sSup_inner`), and
+  Lipschitz regularity (`Convex.toReal_erealSupportFun_sub_le`,
+  `Convex.lipschitzWith_toReal_erealSupportFun`).
 * `Convex.realPolar`: one-sided real polar `{z | ∀ x ∈ C, ⟪x, z⟫_ℝ ≤ 1}`, convexity, closedness,
   scaling, and the bipolar theorem `Convex.realPolar_realPolar_eq_of_isClosed_convex_zero_mem`.
 * `Convex.exposedAtoms`, `Convex.approxExposedAtoms`: exposed and `ε`-exposed atoms with
@@ -40,6 +40,11 @@ cardinality, atomic supports, and conjugate-gauge duality on real inner product 
   (`Convex.IsAtomicSupport.subset_exposedAtoms_of_erealSupportFun_eq`,
   `Convex.IsAtomicSupport.subset_exposedAtoms_of_inner_eq`).
 * `Convex.exists_atomicGauge_polar_fin_two_witness`: `EuclideanSpace ℝ (Fin 2)` witness.
+
+## References
+
+* Zhenan Fan, Huang Fang, Michael P. Friedlander, *Cardinality-constrained structured
+  data-fitting problems*, arXiv:2107.11373 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,7 +110,7 @@ private lemma atomicWeight_apply {E : Type*} (A : Set E) (c : A →₀ ℝ) :
 
 private lemma finsupp_finset_sum_apply {α β ι : Type*} [AddCommMonoid β] (s : Finset ι)
     (f : ι → α →₀ β) (a : α) : (∑ i ∈ s, f i) a = ∑ i ∈ s, f i a :=
-  map_sum (Finsupp.applyAddHom a) f s
+  map_sum (FunLike.evalAddMonoidHom (α →₀ β) a) f s
 
 private lemma sInf_ereal_add_le {E : Type*} [Add E] {f : E → EReal} (hf_bot : ∀ w, f w ≠ ⊥)
     (hf_approx : ∀ u (ε : ℝ), 0 < ε → f u ≠ ⊤ →
@@ -263,48 +268,70 @@ theorem convex_epigraph_erealSupportFun (A : Set E) :
 theorem lowerSemicontinuous_erealSupportFun (A : Set E) : LowerSemicontinuous (erealSupportFun A) :=
   TauCeti.lowerSemicontinuous_fenchelConjugate_innerₗ (TauCeti.erealIndicator A)
 
-/-- For nonempty bounded `A`, `(supportFun A z : EReal) = erealSupportFun A z`. -/
-theorem coe_supportFun_eq_erealSupportFun {A : Set E} (hAne : A.Nonempty) (hAbd : IsBounded A)
-    (z : E) : (supportFun A z : EReal) = erealSupportFun A z := by
+/-- For nonempty bounded `A`,
+`((sSup ((fun a : E ↦ ⟪a, z⟫_ℝ) '' A) : ℝ) : EReal) = erealSupportFun A z`. -/
+theorem coe_sSup_inner_eq_erealSupportFun {A : Set E} (hAne : A.Nonempty) (hAbd : IsBounded A)
+    (z : E) : ((sSup ((fun a : E ↦ ⟪a, z⟫_ℝ) '' A) : ℝ) : EReal) = erealSupportFun A z := by
   have htop := erealSupportFun_ne_top_of_isBounded hAbd z
   have hbot := erealSupportFun_ne_bot_of_nonempty hAne z
+  have hbdd : BddAbove ((fun a : E ↦ ⟪a, z⟫_ℝ) '' A) := by
+    obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hAbd
+    refine ⟨max R 0 * ‖z‖, fun _ ⟨a, ha, h⟩ ↦ h ▸ (real_inner_le_norm a z).trans ?_⟩
+    exact mul_le_mul_of_nonneg_right ((hR a ha).trans (le_max_left R 0)) (norm_nonneg z)
   refine le_antisymm ?_ (erealSupportFun_le_iff.2 fun a ha ↦
-    EReal.coe_le_coe_iff.2 (inner_le_supportFun hAbd ha z))
+    EReal.coe_le_coe_iff.2 (le_csSup hbdd ⟨a, ha, rfl⟩))
   rw [← EReal.coe_toReal htop hbot, EReal.coe_le_coe_iff]
-  refine (supportFun_le_iff hAne hAbd).2 fun a ha ↦ ?_
+  refine csSup_le (hAne.image _) fun _ ⟨a, ha, h⟩ ↦ h ▸ ?_
   have hle := le_erealSupportFun ha z
   rwa [← EReal.coe_toReal htop hbot, EReal.coe_le_coe_iff] at hle
 
-/-- For nonempty bounded `A`, `(erealSupportFun A z).toReal = supportFun A z`. -/
-theorem toReal_erealSupportFun_eq_supportFun {A : Set E} (hAne : A.Nonempty)
-    (hAbd : IsBounded A) (z : E) : (erealSupportFun A z).toReal = supportFun A z := by
-  rw [← coe_supportFun_eq_erealSupportFun hAne hAbd z, EReal.toReal_coe]
+/-- For nonempty bounded `A`,
+`(erealSupportFun A z).toReal = sSup ((fun a : E ↦ ⟪a, z⟫_ℝ) '' A)`. -/
+theorem toReal_erealSupportFun_eq_sSup_inner {A : Set E} (hAne : A.Nonempty)
+    (hAbd : IsBounded A) (z : E) :
+    (erealSupportFun A z).toReal = sSup ((fun a : E ↦ ⟪a, z⟫_ℝ) '' A) := by
+  rw [← coe_sSup_inner_eq_erealSupportFun hAne hAbd z, EReal.toReal_coe]
 
-/-- Lipschitz difference bound for `supportFun A` when `0 ≤ R` and `∀ a ∈ A, ‖a‖ ≤ R`. -/
-theorem supportFun_sub_le {A : Set E} {R : ℝ} (hR0 : 0 ≤ R) (hR : ∀ a ∈ A, ‖a‖ ≤ R)
-    (z₁ z₂ : E) : |supportFun A z₁ - supportFun A z₂| ≤ R * ‖z₁ - z₂‖ := by
+/-- Lipschitz difference bound for `(erealSupportFun A ·).toReal` when `0 ≤ R` and
+`∀ a ∈ A, ‖a‖ ≤ R`. -/
+theorem toReal_erealSupportFun_sub_le {A : Set E} {R : ℝ} (hR0 : 0 ≤ R) (hR : ∀ a ∈ A, ‖a‖ ≤ R)
+    (z₁ z₂ : E) :
+    |(erealSupportFun A z₁).toReal - (erealSupportFun A z₂).toReal| ≤ R * ‖z₁ - z₂‖ := by
   rcases A.eq_empty_or_nonempty with rfl | hAne
-  · simp [supportFun_def, mul_nonneg hR0 (norm_nonneg _)]
+  · simp [mul_nonneg hR0 (norm_nonneg _)]
   have hAbd : IsBounded A := isBounded_iff_forall_norm_le.2 ⟨R, hR⟩
-  have hside (u v : E) : supportFun A u - supportFun A v ≤ R * ‖u - v‖ := by
-    rw [sub_le_iff_le_add, supportFun_le_iff hAne hAbd]; intro a ha
+  have hside (u v : E) :
+      (erealSupportFun A u).toReal - (erealSupportFun A v).toReal ≤ R * ‖u - v‖ := by
+    have htu := erealSupportFun_ne_top_of_isBounded hAbd u
+    have hbu := erealSupportFun_ne_bot_of_nonempty hAne u
+    have htv := erealSupportFun_ne_top_of_isBounded hAbd v
+    have hbv := erealSupportFun_ne_bot_of_nonempty hAne v
+    rw [sub_le_iff_le_add, ← EReal.coe_le_coe_iff, EReal.coe_toReal htu hbu,
+      erealSupportFun_le_iff]
+    intro a ha
+    rw [EReal.coe_le_coe_iff]
     have hinner : ⟪a, u⟫_ℝ = ⟪a, v⟫_ℝ + ⟪a, u - v⟫_ℝ := by rw [inner_sub_right]; ring
     have hbd : ⟪a, u - v⟫_ℝ ≤ R * ‖u - v‖ :=
       (real_inner_le_norm a (u - v)).trans (mul_le_mul_of_nonneg_right (hR a ha) (norm_nonneg _))
-    linarith [inner_le_supportFun hAbd ha v]
+    have hav : ⟪a, v⟫_ℝ ≤ (erealSupportFun A v).toReal := by
+      have hle := le_erealSupportFun ha v
+      rwa [← EReal.coe_toReal htv hbv, EReal.coe_le_coe_iff] at hle
+    linarith
   have h2 := hside z₂ z₁; rw [norm_sub_rev] at h2; exact abs_le.2 ⟨by linarith, hside z₁ z₂⟩
 
-/-- If every `a ∈ A` has norm at most `R : ℝ≥0`, then `supportFun A` is `R`-Lipschitz. -/
-theorem lipschitzWith_supportFun {A : Set E} {R : ℝ≥0} (hR : ∀ a ∈ A, ‖a‖ ≤ (R : ℝ)) :
-    LipschitzWith R (supportFun A) :=
+/-- If every `a ∈ A` has norm at most `R : ℝ≥0`, then `(erealSupportFun A ·).toReal` is
+`R`-Lipschitz. -/
+theorem lipschitzWith_toReal_erealSupportFun {A : Set E} {R : ℝ≥0}
+    (hR : ∀ a ∈ A, ‖a‖ ≤ (R : ℝ)) : LipschitzWith R (fun z ↦ (erealSupportFun A z).toReal) :=
   LipschitzWith.of_dist_le_mul fun z₁ z₂ ↦ by
-    rw [Real.dist_eq, dist_eq_norm]; exact supportFun_sub_le R.2 hR z₁ z₂
+    rw [Real.dist_eq, dist_eq_norm]; exact toReal_erealSupportFun_sub_le R.val_nonneg hR z₁ z₂
 
-/-- On any bounded nonempty set `A`, `supportFun A` is globally Lipschitz continuous. -/
-theorem exists_lipschitzWith_supportFun {A : Set E} (hAne : A.Nonempty) (hAbd : IsBounded A) :
-    ∃ K : ℝ≥0, LipschitzWith K (supportFun A) := by
+/-- On any bounded nonempty set `A`, `(erealSupportFun A ·).toReal` is globally Lipschitz
+continuous. -/
+theorem exists_lipschitzWith_toReal_erealSupportFun {A : Set E} (hAne : A.Nonempty)
+    (hAbd : IsBounded A) : ∃ K : ℝ≥0, LipschitzWith K (fun z ↦ (erealSupportFun A z).toReal) := by
   obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hAbd; obtain ⟨a, ha⟩ := hAne
-  exact ⟨⟨R, (norm_nonneg a).trans (hR a ha)⟩, lipschitzWith_supportFun hR⟩
+  exact ⟨⟨R, (norm_nonneg a).trans (hR a ha)⟩, lipschitzWith_toReal_erealSupportFun hR⟩
 
 end SupportFunction
 
@@ -689,7 +716,7 @@ theorem atomicGauge_eq_minkowskiGaugeEReal_convexHull {A : Set E} (hA : A.Nonemp
           exact Finset.sum_congr rfl fun a _ ↦ by rw [smul_smul, div_eq_inv_mul]
         rw [hx']
         exact c.support.centerMass_mem_convexHull (fun a _ ↦ div_nonneg (hc a) hR_pos.le)
-          (hdiv.symm ▸ zero_lt_one) (fun a _ ↦ a.2)
+          (hdiv.symm ▸ zero_lt_one) (fun a _ ↦ a.property)
       exact minkowskiGaugeEReal_le_of_mem_smul hR0 ⟨R⁻¹ • x, hmem, smul_inv_smul₀ hR_pos.ne' x⟩
 
 /-- The atomic cardinality `atomicCard A x : ℕ∞`, the minimum support size over nonnegative
@@ -725,7 +752,7 @@ private lemma mem_cone_of_finsupp {A : Set E} (hA : A.Nonempty) {c : A →₀ �
         rw [smul_smul, div_mul_cancel₀ _ hR_pos.ne']
     rw [cone_def, hcomb]; exact c.support.centerMass_mem_convexHull
       (fun a _ ↦ div_nonneg (hc a) hR_pos.le) (hsum1.symm ▸ zero_lt_one)
-      (fun a _ ↦ ⟨R, hR0, a.1, a.2, rfl⟩)
+      (fun a _ ↦ ⟨R, hR0, a.val, a.property, rfl⟩)
 
 private lemma exists_finsupp_of_mem_cone {A : Set E} {x : E} (hx : x ∈ cone A) :
     ∃ c : A →₀ ℝ, (∀ a, 0 ≤ c a) ∧ c.sum (fun a r ↦ r • (a : E)) = x := by
@@ -803,7 +830,7 @@ theorem norm_le_mul_toReal_atomicGauge {A : Set E} {R : ℝ} (hR : ∀ a ∈ A, 
   rcases A.eq_empty_or_nonempty with rfl | ⟨a₀, ha₀⟩
   · have hx0 : x = 0 := by
       by_contra hne; refine hx (top_le_iff.1 (le_sInf fun _ ⟨_, _, hsum, _⟩ ↦ ?_))
-      exfalso; apply hne; rw [← hsum]; exact Finset.sum_eq_zero fun a _ ↦ False.elim a.2
+      exfalso; apply hne; rw [← hsum]; exact Finset.sum_eq_zero fun a _ ↦ False.elim a.property
     simp [hx0]
   have hR0 : 0 ≤ R := (norm_nonneg a₀).trans (hR a₀ ha₀)
   rcases hR0.eq_or_lt with rfl | hR_pos
@@ -811,7 +838,7 @@ theorem norm_le_mul_toReal_atomicGauge {A : Set E} {R : ℝ} (hR : ∀ a ∈ A, 
     have hx0 : x = 0 := by
       obtain ⟨_, ⟨c, _, hsum, rfl⟩, -⟩ := sInf_lt_iff.1 (lt_top_iff_ne_top.2 hx)
       rw [← hsum]; exact Finset.sum_eq_zero fun a _ ↦
-        show c a • (a : E) = 0 by rw [hA0 a.1 a.2, smul_zero]
+        show c a • (a : E) = 0 by rw [hA0 a.val a.property, smul_zero]
     simp [hx0]
   rw [atomicGauge_def, coe_mul_sInf_of_pos hR_pos]
   refine le_iInf₂ fun _ ⟨c, hc, hsum, hu⟩ ↦ hu ▸ (EReal.coe_mul R _).symm ▸ ?_
@@ -821,7 +848,7 @@ theorem norm_le_mul_toReal_atomicGauge {A : Set E} {R : ℝ} (hR : ∀ a ∈ A, 
     _ = ∑ a ∈ c.support, c a * ‖(a : E)‖ := Finset.sum_congr rfl fun a _ ↦ by
         rw [norm_smul, Real.norm_of_nonneg (hc a)]
     _ ≤ ∑ a ∈ c.support, c a * R := Finset.sum_le_sum fun a _ ↦
-        mul_le_mul_of_nonneg_left (hR a.1 a.2) (hc a)
+        mul_le_mul_of_nonneg_left (hR a.val a.property) (hc a)
     _ = R * c.sum fun _ r ↦ r := by rw [← Finset.sum_mul, mul_comm]; rfl
 
 /-- When `0 < R` and `∀ a ∈ A, ‖a‖ ≤ R`, `(‖x‖ : EReal) ≤ (R : EReal) * atomicGauge A x`. -/
@@ -890,10 +917,6 @@ theorem lowerSemicontinuous_minkowskiGaugeEReal {C : Set E} (hC_closed : IsClose
 section FiniteDimCompactness
 
 variable [FiniteDimensional ℝ E]
-
-/-- In finite dimension, the convex hull of a compact set is compact. -/
-theorem isCompact_convexHull_of_isCompact {A : Set E} (hAc : IsCompact A) :
-    IsCompact (convexHull ℝ A) := hAc.convexHull
 
 /-- For compact `A` with `0 ∈ convexHull ℝ A` in finite dimension and `0 ≤ τ`, the sublevel set
 `{x | atomicGauge A x ≤ (τ : EReal)}` equals `τ • convexHull ℝ A`. -/
@@ -987,7 +1010,7 @@ theorem exists_isAtomicSupport_card_le_of_mem_cone {A : Set E} (hAc : IsCompact 
     rw [finsupp_finset_sum_apply, Finset.sum_eq_single i]
     · simp
     · intro j _ hji; rw [Finsupp.single_apply, ite_eq_right]
-      exact fun heq ↦ absurd (hz_ind.injective (congrArg Subtype.val heq)) hji
+      exact fun heq ↦ absurd (hz_ind.injective (congrArg Subtype.val heq)) hji.symm
     · intro hi; exact absurd (Finset.mem_univ i) hi
   have hsupp : ∀ a : A, (a : E) ∈ Set.range z ↔ 0 < c a := fun a ↦ by
     refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun hpos ↦ ?_⟩
@@ -997,7 +1020,7 @@ theorem exists_isAtomicSupport_card_le_of_mem_cone {A : Set E} (hAc : IsCompact 
       have hc0 : c a = 0 := by
         rw [finsupp_finset_sum_apply]; exact Finset.sum_eq_zero fun i _ ↦ by
           rw [Finsupp.single_apply, ite_eq_right]
-          exact fun heq ↦ absurd ⟨i, congrArg Subtype.val heq⟩ hnot
+          exact fun heq ↦ absurd ⟨i, (congrArg Subtype.val heq).symm⟩ hnot
       exact hpos.ne' hc0
   have hsum_x : c.sum (fun a t ↦ t • (a : E)) = x := by
     rw [← atomicEval_apply]
@@ -1096,7 +1119,7 @@ theorem fenchelConjugate_atomicGauge_eq_erealIndicator (A : Set E) :
     rcases eq_or_ne x 0 with rfl | hx; · simp
     have htop : atomicGauge (∅ : Set E) x = ⊤ :=
       top_le_iff.1 <| le_sInf fun _ ⟨_, _, hsum, _⟩ ↦ by
-        exfalso; apply hx; rw [← hsum]; exact Finset.sum_eq_zero fun a _ ↦ False.elim a.2
+        exfalso; apply hx; rw [← hsum]; exact Finset.sum_eq_zero fun a _ ↦ False.elim a.property
     rw [htop, EReal.sub_top]; exact bot_le
   · rw [funext (atomicGauge_eq_minkowskiGaugeEReal_convexHull hA),
       fenchelConjugate_minkowskiGaugeEReal_of_nonempty hA.convexHull, realPolar_convexHull]
@@ -1175,7 +1198,8 @@ theorem fenchelConjugate_erealIndicator_sublevel_atomicGauge {A : Set E} (hAbd :
             = ∑ a ∈ c.support, c a * ⟪(a : E), z⟫_ℝ :=
                 Finset.sum_congr rfl fun _ _ ↦ real_inner_smul_left _ _ _
           _ ≤ ∑ a ∈ c.support, c a * s := Finset.sum_le_sum fun a _ ↦
-                mul_le_mul_of_nonneg_left (by simpa [hs_eq] using le_erealSupportFun a.2 z) (hc a)
+                mul_le_mul_of_nonneg_left
+                    (by simpa [hs_eq] using le_erealSupportFun a.property z) (hc a)
           _ = (c.sum fun _ r ↦ r) * s := (Finset.sum_mul _ _ _).symm
       have hδs : δ * s ≤ ε := by
         dsimp only [δ]; rw [div_mul_eq_mul_div, div_le_iff₀ (by linarith)]; nlinarith [hε.le]
@@ -1207,7 +1231,7 @@ theorem IsAtomicSupport.subset_exposedAtoms_of_erealSupportFun_eq {A : Set E} {x
       exact sub_eq_zero.2 hreal_eq.symm
     simpa [mul_sub] using hsub
   have hb_le (b : A) : ⟪(b : E), z⟫_ℝ ≤ r := by
-    have hle := le_erealSupportFun b.2 z
+    have hle := le_erealSupportFun b.property z
     rwa [hsup, EReal.coe_le_coe_iff] at hle
   have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg fun b _ ↦
     mul_nonneg (hc b) (sub_nonneg.2 (hb_le b))).1 hdiff0
@@ -1235,7 +1259,7 @@ theorem IsAtomicSupport.subset_exposedAtoms_of_inner_eq {A : Set E} {x : E} {S :
       rw [Finset.sum_sub_distrib]; exact sub_eq_zero.2 hreal_eq.symm
     simpa [mul_sub, mul_one] using hsub
   have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg fun b _ ↦
-    mul_nonneg (hc b) (sub_nonneg.2 (hz b.1 b.2))).1 hdiff0
+    mul_nonneg (hc b) (sub_nonneg.2 (hz b.val b.property))).1 hdiff0
     ⟨a, haA⟩ (Finsupp.mem_support_iff.2 hca_pos.ne')
   have haz : ⟪a, z⟫_ℝ = 1 := by
     rcases mul_eq_zero.1 hterm0 with h0 | h0; · exact absurd h0 hca_pos.ne'
@@ -1250,7 +1274,7 @@ end ConjugateGaugeDuality
 section Witnesses
 
 /-- Concrete `EuclideanSpace ℝ (Fin 2)` witness for `A = {e₀, -e₀, e₁, -e₁}` (`ℓ¹` vs `ℓ^∞`):
-verifies `supportFun`, `realPolar`, bipolar equality, `atomicGauge`, `atomicCard`,
+verifies `erealSupportFun`, `realPolar`, bipolar equality, `atomicGauge`, `atomicCard`,
 `IsAtomicSupport`, `exposedAtoms`, and strict inclusion into `approxExposedAtoms`. -/
 theorem exists_atomicGauge_polar_fin_two_witness :
     let e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
@@ -1259,7 +1283,7 @@ theorem exists_atomicGauge_polar_fin_two_witness :
     let x : EuclideanSpace ℝ (Fin 2) := e₀ + (2 : ℝ) • e₁
     let z : EuclideanSpace ℝ (Fin 2) := e₀ + e₁
     IsCompact A ∧ (0 : EuclideanSpace ℝ (Fin 2)) ∈ convexHull ℝ A ∧
-      (∀ w, supportFun A w = max |w 0| |w 1|) ∧
+      (∀ w, erealSupportFun A w = ((max |w 0| |w 1| : ℝ) : EReal)) ∧
       realPolar (realPolar (convexHull ℝ A)) = convexHull ℝ A ∧
       (∀ v, atomicGauge A v = ((|v 0| + |v 1| : ℝ) : EReal)) ∧
       atomicGauge A x = 3 ∧ atomicCard A x = 2 ∧
@@ -1285,22 +1309,27 @@ theorem exists_atomicGauge_polar_fin_two_witness :
     simp [e₀, e₁, EuclideanSpace.inner_single_left]
   have he0_c : e₀ 0 = 1 ∧ e₀ 1 = 0 := by simp [e₀]
   have he1_c : e₁ 0 = 0 ∧ e₁ 1 = 1 := by simp [e₁]
-  have hrealSup (w : EuclideanSpace ℝ (Fin 2)) : supportFun A w = max |w 0| |w 1| := by
-    refine le_antisymm ((supportFun_le_iff hAne hAc.isBounded).2 ?_) ?_
+  have hsup (w : EuclideanSpace ℝ (Fin 2)) :
+      erealSupportFun A w = ((max |w 0| |w 1| : ℝ) : EReal) := by
+    refine le_antisymm (erealSupportFun_le_iff.2 ?_) ?_
     · rintro a ha
+      rw [EReal.coe_le_coe_iff]
       rcases ha with rfl | rfl | rfl | rfl
       · rw [(hin w).1]; exact (le_abs_self _).trans (le_max_left _ _)
       · rw [(hin w).2.1]; exact (neg_le_abs _).trans (le_max_left _ _)
       · rw [(hin w).2.2.1]; exact (le_abs_self _).trans (le_max_right _ _)
       · rw [(hin w).2.2.2]; exact (neg_le_abs _).trans (le_max_right _ _)
-    · have hl0 : w 0 ≤ supportFun A w :=
-        (hin w).1 ▸ inner_le_supportFun hAc.isBounded (by simp [A]) w
-      have hl0' : -w 0 ≤ supportFun A w :=
-        (hin w).2.1 ▸ inner_le_supportFun hAc.isBounded (by simp [A]) w
-      have hl1 : w 1 ≤ supportFun A w :=
-        (hin w).2.2.1 ▸ inner_le_supportFun hAc.isBounded (by simp [A]) w
-      have hl1' : -w 1 ≤ supportFun A w :=
-        (hin w).2.2.2 ▸ inner_le_supportFun hAc.isBounded (by simp [A]) w
+    · have htop := erealSupportFun_ne_top_of_isBounded hAc.isBounded w
+      have hbot := erealSupportFun_ne_bot_of_nonempty hAne w
+      rw [← EReal.coe_toReal htop hbot, EReal.coe_le_coe_iff]
+      have hle_of_mem {a : EuclideanSpace ℝ (Fin 2)} (ha : a ∈ A) :
+          ⟪a, w⟫_ℝ ≤ (erealSupportFun A w).toReal := by
+        have h := le_erealSupportFun ha w
+        rwa [← EReal.coe_toReal htop hbot, EReal.coe_le_coe_iff] at h
+      have hl0 : w 0 ≤ (erealSupportFun A w).toReal := (hin w).1 ▸ hle_of_mem (by simp [A])
+      have hl0' : -w 0 ≤ (erealSupportFun A w).toReal := (hin w).2.1 ▸ hle_of_mem (by simp [A])
+      have hl1 : w 1 ≤ (erealSupportFun A w).toReal := (hin w).2.2.1 ▸ hle_of_mem (by simp [A])
+      have hl1' : -w 1 ≤ (erealSupportFun A w).toReal := (hin w).2.2.2 ▸ hle_of_mem (by simp [A])
       exact max_le (abs_le.2 ⟨by linarith, hl0⟩) (abs_le.2 ⟨by linarith, hl1⟩)
   have hbi : realPolar (realPolar (convexHull ℝ A)) = convexHull ℝ A :=
     realPolar_realPolar_eq_of_isClosed_convex_zero_mem hAc.convexHull.isClosed
@@ -1339,9 +1368,7 @@ theorem exists_atomicGauge_polar_fin_two_witness :
         constructor <;> (by_cases h0' : 0 ≤ v 0 <;> by_cases h1' : 0 ≤ v 1 <;>
           simp [w, PiLp.add_apply, he0_c, he1_c, h0', h1'])
       have hw_polar : w ∈ realPolar A := by
-        rw [mem_realPolar_iff_erealSupportFun_le_one,
-          ← coe_supportFun_eq_erealSupportFun hAne hAc.isBounded, hrealSup,
-          ← EReal.coe_one, EReal.coe_le_coe_iff]
+        rw [mem_realPolar_iff_erealSupportFun_le_one, hsup, ← EReal.coe_one, EReal.coe_le_coe_iff]
         have ha0 : |w 0| = 1 := by rw [hw_c.1]; split_ifs <;> norm_num
         have ha1 : |w 1| = 1 := by rw [hw_c.2]; split_ifs <;> norm_num
         rw [ha0, ha1, max_self]
@@ -1370,15 +1397,15 @@ theorem exists_atomicGauge_polar_fin_two_witness :
     let c : A →₀ ℝ := Finsupp.single ⟨e₀, he₀A⟩ 1 + Finsupp.single ⟨e₁, he₁A⟩ 2
     refine ⟨fun u hu ↦ by rcases hu with rfl | rfl <;> simp [A],
       (finite_singleton e₁).insert e₀, c, fun a ↦ ?_, fun a ↦ ?_, ?_, ?_⟩
-    · simp only [c, Finsupp.add_apply, Finsupp.single_apply]; split_ifs <;> linarith
-    · simp only [c, Finsupp.add_apply, Finsupp.single_apply, mem_insert_iff, mem_singleton_iff]
+    · simp only [c, add_apply, Finsupp.single_apply]; split_ifs <;> linarith
+    · simp only [c, add_apply, Finsupp.single_apply, mem_insert_iff, mem_singleton_iff]
       refine ⟨fun h ↦ ?_, fun hpos ↦ ?_⟩
       · rcases h with h | h
-        · rw [ite_eq_left (Subtype.ext h.symm : (⟨e₀, he₀A⟩ : A) = a)]; split_ifs <;> linarith
-        · rw [ite_eq_left (Subtype.ext h.symm : (⟨e₁, he₁A⟩ : A) = a)]; split_ifs <;> linarith
+        · rw [ite_eq_left (Subtype.ext h : a = (⟨e₀, he₀A⟩ : A))]; split_ifs <;> linarith
+        · rw [ite_eq_left (Subtype.ext h : a = (⟨e₁, he₁A⟩ : A))]; split_ifs <;> linarith
       · by_contra hnot
-        have h0' : (⟨e₀, he₀A⟩ : A) ≠ a := fun h ↦ hnot (Or.inl (congrArg Subtype.val h).symm)
-        have h1' : (⟨e₁, he₁A⟩ : A) ≠ a := fun h ↦ hnot (Or.inr (congrArg Subtype.val h).symm)
+        have h0' : a ≠ (⟨e₀, he₀A⟩ : A) := fun h ↦ hnot (Or.inl (congrArg Subtype.val h))
+        have h1' : a ≠ (⟨e₁, he₁A⟩ : A) := fun h ↦ hnot (Or.inr (congrArg Subtype.val h))
         simp [h0', h1'] at hpos
     · rw [← atomicEval_apply]; simp [c, map_add, atomicEval, Finsupp.linearCombination_single, x]
     · have hsum_w : atomicWeight A c = 3 := by
@@ -1400,7 +1427,7 @@ theorem exists_atomicGauge_polar_fin_two_witness :
           rw [← hsum, Finsupp.sum, ha, Finset.sum_singleton]
         have ha_mem : (a : EuclideanSpace ℝ (Fin 2)) = e₀ ∨ (a : EuclideanSpace ℝ (Fin 2)) = -e₀ ∨
             (a : EuclideanSpace ℝ (Fin 2)) = e₁ ∨ (a : EuclideanSpace ℝ (Fin 2)) = -e₁ := by
-          have := a.2; simp only [A, mem_insert_iff, mem_singleton_iff] at this; exact this
+          have := a.property; simp only [A, mem_insert_iff, mem_singleton_iff] at this; exact this
         rcases ha_mem with ha' | ha' | ha' | ha'
         · have hx1 := congrArg (fun u : EuclideanSpace ℝ (Fin 2) ↦ u 1) hxa
           simp [PiLp.smul_apply, ha', he0_c.2, hx_coord.2] at hx1
@@ -1412,8 +1439,7 @@ theorem exists_atomicGauge_polar_fin_two_witness :
           simp [PiLp.smul_apply, ha', he1_c.1, hx_coord.1] at hx0
   have hz_coord : z 0 = 1 ∧ z 1 = 1 := by simp [z, PiLp.add_apply, he0_c, he1_c]
   have hz_polar : z ∈ realPolar A := by
-    rw [mem_realPolar_iff_erealSupportFun_le_one,
-      ← coe_supportFun_eq_erealSupportFun hAne hAc.isBounded, hrealSup, hz_coord.1, hz_coord.2]
+    rw [mem_realPolar_iff_erealSupportFun_le_one, hsup, hz_coord.1, hz_coord.2]
     norm_num
   have hxz : (⟪x, z⟫_ℝ : EReal) = atomicGauge A x := by
     have hr : ⟪x, z⟫_ℝ = 3 := by
@@ -1421,8 +1447,7 @@ theorem exists_atomicGauge_polar_fin_two_witness :
         (hin z).1, (hin z).2.2.1, hz_coord.1, hz_coord.2]; norm_num
     rw [hr, hgx]; rfl
   have hsup_z : erealSupportFun A z = 1 := by
-    rw [← coe_supportFun_eq_erealSupportFun hAne hAc.isBounded, hrealSup, hz_coord.1,
-      hz_coord.2]
+    rw [hsup, hz_coord.1, hz_coord.2]
     norm_num
   have hexp : exposedAtoms A z = {e₀, e₁} := by
     ext a; simp only [mem_exposedAtoms_iff, hsup_z, mem_insert_iff, mem_singleton_iff]
@@ -1453,7 +1478,7 @@ theorem exists_atomicGauge_polar_fin_two_witness :
       simp [PiLp.neg_apply, he0_c.1] at h0'; norm_num at h0'
     · have h0' := congrArg (fun u : EuclideanSpace ℝ (Fin 2) ↦ u 0) h
       simp [PiLp.neg_apply, he0_c.1, he1_c.1] at h0'
-  exact ⟨hAc, h0, hrealSup, hbi, hgauge, hgx, hcard, hS, hz_polar, hxz, hexp, happ, hssub⟩
+  exact ⟨hAc, h0, hsup, hbi, hgauge, hgx, hcard, hS, hz_polar, hxz, hexp, happ, hssub⟩
 
 end Witnesses
 

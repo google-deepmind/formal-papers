@@ -123,10 +123,10 @@ private lemma mfderiv_iterate_mul (φ : M ≃ₘ^∞⟮I, I⟯ M) {x : M} {p : �
 private lemma mfderiv_delayTupleMap_coord (φ : M ≃ₘ^∞⟮I, I⟯ M) (h : C^∞⟮I, M; ℝ⟯)
     (m : ℕ) (x : M) (k : Fin m) (v : TangentSpace I x) :
     (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) (delayTupleMap φ h m) x v).ofLp k =
-      mvfderiv I (fun z ↦ h (φ^[k.1] z)) x v := by
+      mvfderiv I (fun z ↦ h (φ^[k.val] z)) x v := by
   set P : EuclideanSpace ℝ (Fin m) →L[ℝ] ℝ := EuclideanSpace.proj k
   have hcomp_fn : (P : EuclideanSpace ℝ (Fin m) → ℝ) ∘ (delayTupleMap φ h m) =
-      fun z ↦ h (φ^[k.1] z) := funext fun z ↦ by simp [P, delayTupleMap_apply]
+      fun z ↦ h (φ^[k.val] z) := funext fun z ↦ by simp [P, delayTupleMap_apply]
   have hchain := mvfderiv_comp_apply (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin m))) (I' := I) x
     P.differentiableAt.mdifferentiableAt
     ((delayTupleMap φ h m).contMDiff.mdifferentiable (by simp) x) v
@@ -143,39 +143,39 @@ theorem injective_mfderiv_delayTuple_of_orbit_covectors
     (hinj :
       let A : TangentSpace I x →L[ℝ] TangentSpace I x := mfderiv I I (φ^[p]) x
       let β : Fin p → (TangentSpace I x →L[ℝ] ℝ) := fun r ↦
-        (mvfderiv I (h : M → ℝ) (φ^[r.1] x)).comp (mfderiv I I (φ^[r.1]) x)
+        (mvfderiv I (h : M → ℝ) (φ^[r.val] x)).comp (mfderiv I I (φ^[r.val]) x)
       Function.Injective (fun v : TangentSpace I x ↦ fun k : Fin m ↦
-        β ⟨(j.1 + k.1) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.1 + k.1) / p)) v))) :
+        β ⟨(j.val + k.val) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.val + k.val) / p)) v))) :
     Function.Injective
-      (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) (delayTupleMap φ h m) (φ^[j.1] x)) := by
+      (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) (delayTupleMap φ h m) (φ^[j.val] x)) := by
   set A : TangentSpace I x →L[ℝ] TangentSpace I x := mfderiv I I (φ^[p]) x
   set β : Fin p → (TangentSpace I x →L[ℝ] ℝ) := fun r ↦
-    (mvfderiv I (h : M → ℝ) (φ^[r.1] x)).comp (mfderiv I I (φ^[r.1]) x)
-  set Tj : TangentSpace I x →L[ℝ] TangentSpace I (φ^[j.1] x) := mfderiv I I (φ^[j.1]) x
-  set TjInv : TangentSpace I (φ^[j.1] x) →L[ℝ] TangentSpace I x :=
-    mfderiv I I ((φ ^ j.1).symm) (φ^[j.1] x)
-  have hTj_right : Tj.comp TjInv = ContinuousLinearMap.id ℝ (TangentSpace I (φ^[j.1] x)) :=
-    mfderiv_diffeo_symm_comp_iterate φ j.1 x
+    (mvfderiv I (h : M → ℝ) (φ^[r.val] x)).comp (mfderiv I I (φ^[r.val]) x)
+  set Tj : TangentSpace I x →L[ℝ] TangentSpace I (φ^[j.val] x) := mfderiv I I (φ^[j.val]) x
+  set TjInv : TangentSpace I (φ^[j.val] x) →L[ℝ] TangentSpace I x :=
+    mfderiv I I ((φ ^ j.val).symm) (φ^[j.val] x)
+  have hTj_right : Tj.comp TjInv = ContinuousLinearMap.id ℝ (TangentSpace I (φ^[j.val] x)) :=
+    mfderiv_diffeo_symm_comp_iterate φ j.val x
   have hcoord : ∀ (k : Fin m) (v : TangentSpace I x),
-      (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) (delayTupleMap φ h m) (φ^[j.1] x) (Tj v)).ofLp k =
-        β ⟨(j.1 + k.1) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.1 + k.1) / p)) v) := by
+      (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) (delayTupleMap φ h m) (φ^[j.val] x) (Tj v)).ofLp k =
+        β ⟨(j.val + k.val) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.val + k.val) / p)) v) := by
     intro k v
     rw [mfderiv_delayTupleMap_coord]
-    set q : ℕ := (j.1 + k.1) / p
-    set r : ℕ := (j.1 + k.1) % p
-    have hdiv : r + q * p = k.1 + j.1 := by
-      have hdm : q * p + r = j.1 + k.1 := Nat.div_add_mod' (j.1 + k.1) p
+    set q : ℕ := (j.val + k.val) / p
+    set r : ℕ := (j.val + k.val) % p
+    have hdiv : r + q * p = k.val + j.val := by
+      have hdm : q * p + r = j.val + k.val := Nat.div_add_mod' (j.val + k.val) p
       omega
     have hmul := mfderiv_iterate_mul φ hfp q
-    have hcomp_iter : (φ^[k.1] : M → M) ∘ (φ^[j.1] : M → M) =
+    have hcomp_iter : (φ^[k.val] : M → M) ∘ (φ^[j.val] : M → M) =
         (φ^[r] : M → M) ∘ (φ^[q * p] : M → M) := by
       rw [← Function.iterate_add, ← Function.iterate_add, hdiv]
-    have hmd_hk : MDifferentiableAt I 𝓘(ℝ, ℝ) (fun z ↦ h (φ^[k.1] z)) (φ^[j.1] x) :=
-      ((h.contMDiff.mdifferentiable (by simp)) _).comp (φ^[j.1] x)
-        ((mdifferentiable_diffeo_iterate φ k.1) (φ^[j.1] x))
+    have hmd_hk : MDifferentiableAt I 𝓘(ℝ, ℝ) (fun z ↦ h (φ^[k.val] z)) (φ^[j.val] x) :=
+      ((h.contMDiff.mdifferentiable (by simp)) _).comp (φ^[j.val] x)
+        ((mdifferentiable_diffeo_iterate φ k.val) (φ^[j.val] x))
     have h1 := mvfderiv_comp_apply (I := I) (I' := I) x hmd_hk
-      ((mdifferentiable_diffeo_iterate φ j.1) x) v
-    have hfn_eq : (fun z ↦ h (φ^[k.1] z)) ∘ (φ^[j.1] : M → M) =
+      ((mdifferentiable_diffeo_iterate φ j.val) x) v
+    have hfn_eq : (fun z ↦ h (φ^[k.val] z)) ∘ (φ^[j.val] : M → M) =
         (h : M → ℝ) ∘ ((φ^[r] : M → M) ∘ (φ^[q * p] : M → M)) :=
       funext fun z ↦ congrArg (h : M → ℝ) (congrFun hcomp_iter z)
     rw [hfn_eq] at h1
@@ -197,8 +197,10 @@ theorem injective_mfderiv_delayTuple_of_orbit_covectors
   have hw2 : Tj (TjInv w₂) = w₂ := DFunLike.congr_fun hTj_right w₂
   have hv : TjInv w₁ = TjInv w₂ := by
     apply hinj; funext k
-    change β ⟨(j.1 + k.1) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.1 + k.1) / p)) (TjInv w₁)) =
-      β ⟨(j.1 + k.1) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.1 + k.1) / p)) (TjInv w₂))
+    change β ⟨(j.val + k.val) % p, Nat.mod_lt _ (by omega)⟩
+        ((A ^ ((j.val + k.val) / p)) (TjInv w₁)) =
+      β ⟨(j.val + k.val) % p, Nat.mod_lt _ (by omega)⟩
+        ((A ^ ((j.val + k.val) / p)) (TjInv w₂))
     rw [← hcoord k (TjInv w₁), ← hcoord k (TjInv w₂), hw1, hw2, hw]
   rw [← hw1, ← hw2, hv]
 
@@ -310,22 +312,22 @@ termination_by m + s - i
 decreasing_by omega
 
 private lemma solveShift_sub (m s : ℕ) (hs : 1 ≤ s) (b : Fin m → ℝ) (j : Fin m) :
-    solveShift m s hs b j.1 - solveShift m s hs b (j.1 + s) = b j := by
-  rw [solveShift]; simp [j.2]
+    solveShift m s hs b j.val - solveShift m s hs b (j.val + s) = b j := by
+  rw [solveShift]; simp [j.isLt]
 
 private noncomputable def shiftDiffCLM (m s : ℕ) :
     (Fin (m + s) → ℝ) →L[ℝ] (Fin m → ℝ) :=
   LinearMap.toContinuousLinearMap
-    { toFun := fun a j ↦ a ⟨j.1, by omega⟩ - a ⟨j.1 + s, by omega⟩
+    { toFun := fun a j ↦ a ⟨j.val, by omega⟩ - a ⟨j.val + s, by omega⟩
       map_add' := fun a b ↦ funext fun j ↦ by simp; ring
       map_smul' := fun r a ↦ funext fun j ↦ by simp; ring }
 
 private lemma shiftDiffCLM_apply (m s : ℕ) (a : Fin (m + s) → ℝ) (j : Fin m) :
-    shiftDiffCLM m s a j = a ⟨j.1, by omega⟩ - a ⟨j.1 + s, by omega⟩ := rfl
+    shiftDiffCLM m s a j = a ⟨j.val, by omega⟩ - a ⟨j.val + s, by omega⟩ := rfl
 
 private lemma surjective_shiftDiffCLM (m s : ℕ) (hs : 1 ≤ s) :
     Function.Surjective (shiftDiffCLM m s) := fun b ↦
-  ⟨fun r ↦ solveShift m s hs b r.1, funext fun j ↦ solveShift_sub m s hs b j⟩
+  ⟨fun r ↦ solveShift m s hs b r.val, funext fun j ↦ solveShift_sub m s hs b j⟩
 
 end AuxHelpers
 
@@ -401,13 +403,13 @@ private lemma periodicPts_invariant (φ : M ≃ₘ^∞⟮I, I⟯ M) (N : ℕ) {x
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] [T2Space M] in
 private lemma iterate_pairwise_ne_of_not_periodic (φ : M ≃ₘ^∞⟮I, I⟯ M) {N L : ℕ} {x : M}
     (hx : ¬ ∃ k : ℕ, 1 ≤ k ∧ k ≤ N ∧ φ^[k] x = x) (hLN : L ≤ N + 1) :
-    Function.Injective (fun r : Fin L ↦ φ^[r.1] x) := by
+    Function.Injective (fun r : Fin L ↦ φ^[r.val] x) := by
   have hφ_inj : Function.Injective (φ : M → M) := φ.injective
   intro r₁ r₂ heq; dsimp only at heq; by_contra hne
   rcases Nat.lt_or_gt.mp (fun h ↦ hne (Fin.ext h)) with h | h
-  · exact hx ⟨r₂.1 - r₁.1, by omega, by omega, hφ_inj.iterate r₁.1
+  · exact hx ⟨r₂.val - r₁.val, by omega, by omega, hφ_inj.iterate r₁.val
       (by rw [← Function.iterate_add_apply, Nat.add_sub_of_le h.le, heq])⟩
-  · exact hx ⟨r₁.1 - r₂.1, by omega, by omega, hφ_inj.iterate r₂.1
+  · exact hx ⟨r₁.val - r₂.val, by omega, by omega, hφ_inj.iterate r₂.val
       (by rw [← Function.iterate_add_apply, Nat.add_sub_of_le h.le, ← heq])⟩
 
 omit [I.Boundaryless] [CompactSpace M] in
@@ -418,19 +420,19 @@ private lemma step1a_separate_values (Z : Finset M)
   classical
   obtain ⟨U_nb, hU_open, hU_disj⟩ := exists_pairwiseDisjoint_open_nhds Z
   choose ψ hψ_supp hψ_val _ using fun z : Z ↦
-    exists_contMDiffMap_tsupport_subset_eq_val_mvfderiv (I := I) z.1
-      (hU_open z.1 z.2).1 (hU_open z.1 z.2).2 1 0
+    exists_contMDiffMap_tsupport_subset_eq_val_mvfderiv (I := I) z.val
+      (hU_open z.val z.property).1 (hU_open z.val z.property).2 1 0
   let eZ : Z ≃ Fin (Fintype.card Z) := Fintype.equivFin Z
-  let u : C^∞⟮I, M; ℝ⟯ := ∑ z : Z, ((eZ z).1 : ℝ) • ψ z
-  have hu_val : ∀ z : Z, u z.1 = ((eZ z).1 : ℝ) := fun z ↦ by
+  let u : C^∞⟮I, M; ℝ⟯ := ∑ z : Z, ((eZ z).val : ℝ) • ψ z
+  have hu_val : ∀ z : Z, u z.val = ((eZ z).val : ℝ) := fun z ↦ by
     simp only [u, ContMDiffMap.coe_sum, ContMDiffMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul]
     rw [Finset.sum_eq_single z]
     · simp [hψ_val z]
     · intro w _ hwz
-      have hnot : z.1 ∉ tsupport (ψ w : M → ℝ) := fun hs ↦
-        Set.disjoint_left.mp (hU_disj w.1 w.2 z.1 z.2 fun h ↦ hwz (Subtype.ext h))
-          (hψ_supp w hs) (hU_open z.1 z.2).2
+      have hnot : z.val ∉ tsupport (ψ w : M → ℝ) := fun hs ↦
+        Set.disjoint_left.mp (hU_disj w.val w.property z.val z.property fun h ↦ hwz (Subtype.ext h))
+          (hψ_supp w hs) (hU_open z.val z.property).2
       simp [image_eq_zero_of_notMem_tsupport hnot]
     · intro hz; exact (hz (Finset.mem_univ z)).elim
   have hcont : Continuous (fun t : ℝ ↦ h₀ + t • u) :=
@@ -441,7 +443,7 @@ private lemma step1a_separate_values (Z : Finset M)
   obtain ⟨δ, hδ_pos, hδ_ball⟩ := Metric.mem_nhds_iff.mp
     ((hcont.continuousAt (x := (0 : ℝ))).preimage_mem_nhds (by simpa using hUh_open.mem_nhds hh₀))
   let badT : Set ℝ :=
-    (fun q : Z × Z ↦ (h₀ q.2.1 - h₀ q.1.1) / (u q.1.1 - u q.2.1)) '' Set.univ
+    (fun q : Z × Z ↦ (h₀ q.2.val - h₀ q.1.val) / (u q.1.val - u q.2.val)) '' Set.univ
   obtain ⟨t, ht_Ioo, ht_notBad⟩ :=
     ((Set.Ioo_infinite hδ_pos).sdiff (Set.finite_univ.image _ : badT.Finite)).nonempty
   have ht_ball : t ∈ Metric.ball (0 : ℝ) δ := by
@@ -476,17 +478,17 @@ private lemma step1b_orbit_immersion_step
             (delayTupleMap φ h' (2 * Module.finrank ℝ E + 1)) z)) ∧
       (∀ j : Fin p, Function.Injective
         (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin (2 * Module.finrank ℝ E + 1)))
-          (delayTupleMap φ h' (2 * Module.finrank ℝ E + 1)) (φ^[j.1] x))) := by
+          (delayTupleMap φ h' (2 * Module.finrank ℝ E + 1)) (φ^[j.val] x))) := by
   classical
   have hφ_inj : Function.Injective (φ : M → M) := φ.injective
   let m := 2 * Module.finrank ℝ E + 1
-  have horb_mem : ∀ r : Fin p, φ^[r.1] x ∈ Z := fun r ↦ hZ_inv x hxZ r.1
-  have horb_inj : Function.Injective (fun r : Fin p ↦ φ^[r.1] x) := by
+  have horb_mem : ∀ r : Fin p, φ^[r.val] x ∈ Z := fun r ↦ hZ_inv x hxZ r.val
+  have horb_inj : Function.Injective (fun r : Fin p ↦ φ^[r.val] x) := by
     intro r₁ r₂ heq; dsimp only at heq; by_contra hne
     rcases Nat.lt_or_gt.mp (fun h0 ↦ hne (Fin.ext h0)) with hlt | hlt
-    · exact hmin (r₂.1 - r₁.1) (by omega) (by omega) (hφ_inj.iterate r₁.1
+    · exact hmin (r₂.val - r₁.val) (by omega) (by omega) (hφ_inj.iterate r₁.val
         (by rw [← Function.iterate_add_apply, Nat.add_sub_of_le hlt.le, heq]))
-    · exact hmin (r₁.1 - r₂.1) (by omega) (by omega) (hφ_inj.iterate r₂.1
+    · exact hmin (r₁.val - r₂.val) (by omega) (by omega) (hφ_inj.iterate r₂.val
         (by rw [← Function.iterate_add_apply, Nat.add_sub_of_le hlt.le, ← heq]))
   let A : E →L[ℝ] E := mfderiv I I (φ^[p]) x
   have hA_bij : Function.Bijective A := by
@@ -496,15 +498,15 @@ private lemma step1b_orbit_immersion_step
       have h1 := mfderiv_diffeo_iterate_comp_symm φ p x; rwa [hfp] at h1
     exact ⟨Function.LeftInverse.injective fun v ↦ DFunLike.congr_fun hRL v,
       Function.RightInverse.surjective fun v ↦ DFunLike.congr_fun hLR v⟩
-  let Tr : ∀ r : Fin p, E →L[ℝ] TangentSpace I (φ^[r.1] x) := fun r ↦ mfderiv I I (φ^[r.1]) x
-  let TrInv : ∀ r : Fin p, TangentSpace I (φ^[r.1] x) →L[ℝ] E :=
-    fun r ↦ mfderiv I I ((φ ^ r.1).symm) (φ^[r.1] x)
+  let Tr : ∀ r : Fin p, E →L[ℝ] TangentSpace I (φ^[r.val] x) := fun r ↦ mfderiv I I (φ^[r.val]) x
+  let TrInv : ∀ r : Fin p, TangentSpace I (φ^[r.val] x) →L[ℝ] E :=
+    fun r ↦ mfderiv I I ((φ ^ r.val).symm) (φ^[r.val] x)
   have hTr_RL : ∀ r : Fin p, (TrInv r).comp (Tr r) = ContinuousLinearMap.id ℝ E := fun r ↦
-    mfderiv_diffeo_iterate_comp_symm φ r.1 x
+    mfderiv_diffeo_iterate_comp_symm φ r.val x
   let b := Module.finBasis ℝ (E →L[ℝ] ℝ)
   set ι := Fin (Module.finrank ℝ (E →L[ℝ] ℝ))
   choose ψ hψ_supp hψ_val hψ_deriv using fun q : Fin p × ι ↦
-    exists_contMDiffMap_tsupport_subset_eq_val_mvfderiv (I := I) (φ^[q.1.1] x)
+    exists_contMDiffMap_tsupport_subset_eq_val_mvfderiv (I := I) (φ^[q.1.val] x)
       (hU_open _ (horb_mem q.1)).1 (hU_open _ (horb_mem q.1)).2 0 ((b q.2).comp (TrInv q.1))
   let pert : (Fin p × ι → ℝ) → C^∞⟮I, M; ℝ⟯ := fun a ↦ h + ∑ q : Fin p × ι, a q • ψ q
   have hpert0 : pert 0 = h := by simp [pert]
@@ -515,10 +517,10 @@ private lemma step1b_orbit_immersion_step
     b.equivFun.toContinuousLinearEquiv.toContinuousLinearMap
   set C : ℝ := ‖reprCLM‖ + 1
   have hC_pos : 0 < C := by positivity
-  let β₀ : Fin p → (E →L[ℝ] ℝ) := fun r ↦ (mvfderiv I (h : M → ℝ) (φ^[r.1] x)).comp (Tr r)
+  let β₀ : Fin p → (E →L[ℝ] ℝ) := fun r ↦ (mvfderiv I (h : M → ℝ) (φ^[r.val] x)).comp (Tr r)
   have hcyc : p < Module.finrank ℝ E →
       ∃ α : E →L[ℝ] ℝ, Function.Injective (fun v : E ↦ fun k : Fin (Module.finrank ℝ E) ↦
-        α ((A ^ k.1) v)) :=
+        α ((A ^ k.val) v)) :=
     fun _ ↦ ((hasGenericPeriodicPoints_def I φ (4 * Module.finrank ℝ E)).mp hφ).2
       x p hp1 hpN hfp hmin
   obtain ⟨β, hβ_close, hβ_inj⟩ :=
@@ -533,9 +535,9 @@ private lemma step1b_orbit_immersion_step
       _ < C * (δ / C) := mul_lt_mul_of_pos_left (hβ_close r) hC_pos
       _ = δ := mul_div_cancel₀ δ hC_pos.ne'
   let h' : C^∞⟮I, M; ℝ⟯ := pert a
-  have hψ_zero_off : ∀ (q : Fin p × ι) (z : M), z ∈ Z → z ≠ φ^[q.1.1] x →
+  have hψ_zero_off : ∀ (q : Fin p × ι) (z : M), z ∈ Z → z ≠ φ^[q.1.val] x →
       (ψ q : M → ℝ) =ᶠ[𝓝 z] fun _ ↦ (0 : ℝ) := fun q z hzZ hne ↦ by
-    have hnot : z ∉ U_nb (φ^[q.1.1] x) := fun hm ↦
+    have hnot : z ∉ U_nb (φ^[q.1.val] x) := fun hm ↦
       Set.disjoint_left.mp (hU_disj _ (horb_mem q.1) z hzZ hne.symm) hm (hU_open z hzZ).2
     exact Filter.eventually_of_mem
       ((isClosed_tsupport (ψ q : M → ℝ)).isOpen_compl.mem_nhds fun hs ↦ hnot (hψ_supp q hs))
@@ -544,22 +546,22 @@ private lemma step1b_orbit_immersion_step
     simp only [h', pert, ContMDiffMap.coe_add, ContMDiffMap.coe_sum, ContMDiffMap.coe_smul,
       Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     rw [Finset.sum_eq_zero fun q _ ↦ by
-      by_cases hzx : z = φ^[q.1.1] x
+      by_cases hzx : z = φ^[q.1.val] x
       · rw [hzx, hψ_val q, mul_zero]
       · rw [(hψ_zero_off q z hzZ hzx).eq_of_nhds, mul_zero], add_zero]
   have hh'_orb_imm : ∀ j : Fin p, Function.Injective
-      (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) (delayTupleMap φ h' m) (φ^[j.1] x)) := fun j ↦ by
+      (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) (delayTupleMap φ h' m) (φ^[j.val] x)) := fun j ↦ by
     refine injective_mfderiv_delayTuple_of_orbit_covectors φ h' hp1 hfp j ?_
     have hβ_eq : ∀ r : Fin p,
-        ((mvfderiv I (h' : M → ℝ) (φ^[r.1] x)).comp (Tr r) : E →L[ℝ] ℝ) = β r := by
+        ((mvfderiv I (h' : M → ℝ) (φ^[r.val] x)).comp (Tr r) : E →L[ℝ] ℝ) = β r := by
       intro r
-      have hev : (h' : M → ℝ) =ᶠ[𝓝 (φ^[r.1] x)]
+      have hev : (h' : M → ℝ) =ᶠ[𝓝 (φ^[r.val] x)]
           fun y ↦ h y + ∑ l : ι, a (r, l) * ψ (r, l) y := by
-        have hfin : ∀ᶠ y in 𝓝 (φ^[r.1] x), ∀ q : Fin p × ι, q.1 ≠ r → ψ q y = 0 := by
+        have hfin : ∀ᶠ y in 𝓝 (φ^[r.val] x), ∀ q : Fin p × ι, q.1 ≠ r → ψ q y = 0 := by
           rw [Filter.eventually_all]; intro q
           by_cases hqr : q.1 = r
           · exact Filter.Eventually.of_forall fun _ hne ↦ (hne hqr).elim
-          · filter_upwards [hψ_zero_off q (φ^[r.1] x) (horb_mem r)
+          · filter_upwards [hψ_zero_off q (φ^[r.val] x) (horb_mem r)
               (fun h0 ↦ hqr (horb_inj h0.symm))] with y hy _; exact hy
         filter_upwards [hfin] with y hy
         simp only [h', pert, ContMDiffMap.coe_add, ContMDiffMap.coe_sum, ContMDiffMap.coe_smul,
@@ -569,31 +571,31 @@ private lemma step1b_orbit_immersion_step
           exact Finset.sum_eq_zero fun l _ ↦ by rw [hy (r', l) hr', mul_zero]
         · intro hr; exact (hr (Finset.mem_univ r)).elim
       have hmd_finset : ∀ s : Finset ι, MDifferentiableAt I 𝓘(ℝ, ℝ)
-          (fun y ↦ ∑ l' ∈ s, a (r, l') * ψ (r, l') y) (φ^[r.1] x) := fun s ↦ by
+          (fun y ↦ ∑ l' ∈ s, a (r, l') * ψ (r, l') y) (φ^[r.val] x) := fun s ↦ by
         have heq : (fun y ↦ ∑ l' ∈ s, a (r, l') * ψ (r, l') y) =
             (∑ l' ∈ s, a (r, l') • ψ (r, l') : C^∞⟮I, M; ℝ⟯) :=
           funext fun y ↦ by simp [ContMDiffMap.coe_sum, ContMDiffMap.coe_smul]
         rw [heq]; exact ((∑ l' ∈ s, a (r, l') • ψ (r, l')).contMDiff.mdifferentiable (by simp)) _
       have hmv_sum : ∀ (s : Finset ι),
-          mvfderiv I (fun y ↦ ∑ l ∈ s, a (r, l) * ψ (r, l) y) (φ^[r.1] x) =
-            ∑ l ∈ s, a (r, l) • mvfderiv I (ψ (r, l) : M → ℝ) (φ^[r.1] x) := fun s ↦ by
+          mvfderiv I (fun y ↦ ∑ l ∈ s, a (r, l) * ψ (r, l) y) (φ^[r.val] x) =
+            ∑ l ∈ s, a (r, l) • mvfderiv I (ψ (r, l) : M → ℝ) (φ^[r.val] x) := fun s ↦ by
         induction s using Finset.induction_on with
         | empty => simp [mvfderiv_const]
         | @insert l t hlt ih =>
-          have h1 : MDifferentiableAt I 𝓘(ℝ, ℝ) (fun y ↦ a (r, l) * ψ (r, l) y) (φ^[r.1] x) :=
+          have h1 : MDifferentiableAt I 𝓘(ℝ, ℝ) (fun y ↦ a (r, l) * ψ (r, l) y) (φ^[r.val] x) :=
             ((a (r, l) • ψ (r, l)).contMDiff.mdifferentiable (by simp)) _
           have hfn : (fun y ↦ ∑ l' ∈ insert l t, a (r, l') * ψ (r, l') y) =
               (fun y ↦ a (r, l) * ψ (r, l) y) + fun y ↦ ∑ l' ∈ t, a (r, l') * ψ (r, l') y :=
             funext fun y ↦ by simp [Finset.sum_insert hlt]
           rw [hfn, mvfderiv_add h1 (hmd_finset t), Finset.sum_insert hlt, ih]
           congr 1
-          change mvfderiv I (a (r, l) • (ψ (r, l) : M → ℝ)) (φ^[r.1] x) = _
+          change mvfderiv I (a (r, l) • (ψ (r, l) : M → ℝ)) (φ^[r.val] x) = _
           rw [TauCeti.mvfderiv_const_smul_field]
-      have hmv_h' : mvfderiv I (h' : M → ℝ) (φ^[r.1] x) =
-          mvfderiv I (h : M → ℝ) (φ^[r.1] x) +
+      have hmv_h' : mvfderiv I (h' : M → ℝ) (φ^[r.val] x) =
+          mvfderiv I (h : M → ℝ) (φ^[r.val] x) +
             ∑ l : ι, a (r, l) • ((b l).comp (TrInv r)) := by
         rw [hev.mvfderiv_eq]
-        change mvfderiv I ((h : M → ℝ) + fun y ↦ ∑ l : ι, a (r, l) * ψ (r, l) y) (φ^[r.1] x) = _
+        change mvfderiv I ((h : M → ℝ) + fun y ↦ ∑ l : ι, a (r, l) * ψ (r, l) y) (φ^[r.val] x) = _
         rw [mvfderiv_add ((h.contMDiff.mdifferentiable (by simp)) _) (hmd_finset Finset.univ),
           hmv_sum Finset.univ]
         congr 1; exact Finset.sum_congr rfl fun l _ ↦ by rw [hψ_deriv (r, l)]
@@ -610,44 +612,44 @@ private lemma step1b_orbit_immersion_step
       change β₀ r v + ∑ l : ι, (a (r, l) • ((b l).comp (TrInv r))) (Tr r v) = β r v
       rw [hterm, sub_apply]; ring
     change Function.Injective (fun v : E ↦ fun k : Fin m ↦
-      ((mvfderiv I (h' : M → ℝ) (φ^[(j.1 + k.1) % p] x)).comp
-        (mfderiv I I (φ^[(j.1 + k.1) % p]) x) : E →L[ℝ] ℝ) ((A ^ ((j.1 + k.1) / p)) v))
+      ((mvfderiv I (h' : M → ℝ) (φ^[(j.val + k.val) % p] x)).comp
+        (mfderiv I I (φ^[(j.val + k.val) % p]) x) : E →L[ℝ] ℝ) ((A ^ ((j.val + k.val) / p)) v))
     have hfun : (fun v : E ↦ fun k : Fin m ↦
-        ((mvfderiv I (h' : M → ℝ) (φ^[(j.1 + k.1) % p] x)).comp
-          (mfderiv I I (φ^[(j.1 + k.1) % p]) x) : E →L[ℝ] ℝ) ((A ^ ((j.1 + k.1) / p)) v)) =
+        ((mvfderiv I (h' : M → ℝ) (φ^[(j.val + k.val) % p] x)).comp
+          (mfderiv I I (φ^[(j.val + k.val) % p]) x) : E →L[ℝ] ℝ) ((A ^ ((j.val + k.val) / p)) v)) =
         (fun v : E ↦ fun k : Fin m ↦
-          β ⟨(j.1 + k.1) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.1 + k.1) / p)) v)) :=
+          β ⟨(j.val + k.val) % p, Nat.mod_lt _ (by omega)⟩ ((A ^ ((j.val + k.val) / p)) v)) :=
       funext fun v ↦ funext fun k ↦
-        congrArg (fun L : E →L[ℝ] ℝ ↦ L ((A ^ ((j.1 + k.1) / p)) v))
-          (hβ_eq ⟨(j.1 + k.1) % p, Nat.mod_lt _ (by omega)⟩)
+        congrArg (fun L : E →L[ℝ] ℝ ↦ L ((A ^ ((j.val + k.val) / p)) v))
+          (hβ_eq ⟨(j.val + k.val) % p, Nat.mod_lt _ (by omega)⟩)
     rw [hfun]; exact hβ_inj j
   refine ⟨h', hδ_ball ha_ball, hh'_val, fun z hzZ hz_imm ↦ ?_, hh'_orb_imm⟩
-  by_cases hzor : ∃ j : Fin p, z = φ^[j.1] x
+  by_cases hzor : ∃ j : Fin p, z = φ^[j.val] x
   · obtain ⟨j, rfl⟩ := hzor; exact hh'_orb_imm j
   · push Not at hzor
-    have hzk_not_orb : ∀ (k : ℕ) (r : Fin p), φ^[k] z ≠ φ^[r.1] x := fun k r heq ↦ by
-      set r' : ℕ := (r.1 + p * (k + 1) - k) % p
-      have hrel : φ^[k] (φ^[r'] x) = φ^[r.1] x := by
-        have hdiv : k + r' = r.1 + ((k + r') / p) * p := by
-          have h1 : (k + r') % p = r.1 % p := by
+    have hzk_not_orb : ∀ (k : ℕ) (r : Fin p), φ^[k] z ≠ φ^[r.val] x := fun k r heq ↦ by
+      set r' : ℕ := (r.val + p * (k + 1) - k) % p
+      have hrel : φ^[k] (φ^[r'] x) = φ^[r.val] x := by
+        have hdiv : k + r' = r.val + ((k + r') / p) * p := by
+          have h1 : (k + r') % p = r.val % p := by
             dsimp only [r']; rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-            have hge : k ≤ r.1 + p * (k + 1) := by nlinarith
+            have hge : k ≤ r.val + p * (k + 1) := by nlinarith
             rw [Nat.add_sub_of_le hge, Nat.add_mul_mod_self_left]
-          have h2 : r.1 % p = r.1 := Nat.mod_eq_of_lt r.2
+          have h2 : r.val % p = r.val := Nat.mod_eq_of_lt r.isLt
           have h3 := Nat.div_add_mod' (k + r') p; omega
         rw [← Function.iterate_add_apply, hdiv, Function.iterate_add_apply,
           (mfderiv_iterate_mul φ hfp _).1]
       exact hzor ⟨r', Nat.mod_lt _ (by omega)⟩ ((hφ_inj.iterate k) (heq.trans hrel.symm))
     have hev_delay : (delayTupleMap φ h' m : M → EuclideanSpace ℝ (Fin m)) =ᶠ[𝓝 z]
         (delayTupleMap φ h m : M → EuclideanSpace ℝ (Fin m)) := by
-      have hev_all : ∀ᶠ y in 𝓝 z, ∀ k : Fin m, h' (φ^[k.1] y) = h (φ^[k.1] y) := by
+      have hev_all : ∀ᶠ y in 𝓝 z, ∀ k : Fin m, h' (φ^[k.val] y) = h (φ^[k.val] y) := by
         rw [Filter.eventually_all]; intro k
-        have hfk_cont : ContinuousAt (fun y : M ↦ φ^[k.1] y) z :=
-          ((φ ^ k.1).continuous.continuousAt).congr
-            (Filter.Eventually.of_forall fun y ↦ Diffeomorph.coe_pow φ k.1 ▸ rfl)
-        have hfk_ev : ∀ᶠ w in 𝓝 (φ^[k.1] z), ∀ q : Fin p × ι, ψ q w = 0 :=
+        have hfk_cont : ContinuousAt (fun y : M ↦ φ^[k.val] y) z :=
+          ((φ ^ k.val).continuous.continuousAt).congr
+            (Filter.Eventually.of_forall fun y ↦ Diffeomorph.coe_pow φ k.val ▸ rfl)
+        have hfk_ev : ∀ᶠ w in 𝓝 (φ^[k.val] z), ∀ q : Fin p × ι, ψ q w = 0 :=
           Filter.eventually_all.mpr fun q ↦
-            hψ_zero_off q (φ^[k.1] z) (hZ_inv z hzZ k.1) (hzk_not_orb k.1 q.1)
+            hψ_zero_off q (φ^[k.val] z) (hZ_inv z hzZ k.val) (hzk_not_orb k.val q.1)
         filter_upwards [hfk_cont.eventually hfk_ev] with y hy
         simp only [h', pert, ContMDiffMap.coe_add, ContMDiffMap.coe_sum, ContMDiffMap.coe_smul,
           Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
@@ -703,7 +705,7 @@ private lemma step1_perturb_periodic
         have : z ∈ Z \ GoodImm h :=
           Finset.mem_sdiff.mpr ⟨hzZ, fun hg ↦ hnot (Finset.mem_filter.mp hg).2⟩
         rw [hemp] at this; exact Finset.notMem_empty z this
-      · obtain ⟨x, hx_sdiff⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+      · obtain ⟨x, hx_sdiff⟩ := Finset.ne_empty_iff_nonempty.mp hemp
         obtain ⟨hxZ, _⟩ := Finset.mem_sdiff.mp hx_sdiff
         have hx_per : ∃ k : ℕ, 1 ≤ k ∧ φ^[k] x = x := by
           obtain ⟨k, hk1, -, hfk⟩ := hPer_fin.mem_toFinset.mp hxZ; exact ⟨k, hk1, hfk⟩
@@ -731,12 +733,12 @@ private lemma step1_perturb_periodic
   have hdelay_cont : Continuous (fun h : C^∞⟮I, M; ℝ⟯ ↦ delayTupleMap φ h m) :=
     (continuous_delayTupleMap (I := I) (M := M) m).comp (continuous_const.prodMk continuous_id)
   have hloc_imm : ∀ z : Z, ∃ (O : Set M) (V : Set C^∞⟮I, M; ℝ⟯),
-      IsOpen O ∧ z.1 ∈ O ∧ IsOpen V ∧ h₁ ∈ V ∧
+      IsOpen O ∧ z.val ∈ O ∧ IsOpen V ∧ h₁ ∈ V ∧
       ∀ h ∈ V, ∀ y ∈ O,
         Function.Injective (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) (delayTupleMap φ h m) y) := by
     intro z
     obtain ⟨O₀, hO₀_open, hzO₀, hO₀_imm⟩ :=
-      exists_open_nhds_injective_mfderiv_of_point (delayTupleMap φ h₁ m) (hh₁_imm z.1 z.2)
+      exists_open_nhds_injective_mfderiv_of_point (delayTupleMap φ h₁ m) (hh₁_imm z.val z.property)
     obtain ⟨K, hK_nhds, hK_closed, hK_sub⟩ :=
       exists_mem_nhds_isClosed_subset (hO₀_open.mem_nhds hzO₀)
     obtain ⟨O, hO_sub, hO_open, hzO⟩ := _root_.mem_nhds_iff.mp hK_nhds
@@ -752,14 +754,14 @@ private lemma step1_perturb_periodic
     (heval.comp (continuous_fst.prodMk (continuous_fst.comp continuous_snd)))
     (heval.comp (continuous_fst.prodMk (continuous_snd.comp continuous_snd)))
   have hloc_sep : ∀ z₁ z₂ : Z, ∃ (A B : Set M) (V : Set C^∞⟮I, M; ℝ⟯),
-      IsOpen A ∧ z₁.1 ∈ A ∧ IsOpen B ∧ z₂.1 ∈ B ∧ IsOpen V ∧ h₁ ∈ V ∧
+      IsOpen A ∧ z₁.val ∈ A ∧ IsOpen B ∧ z₂.val ∈ B ∧ IsOpen V ∧ h₁ ∈ V ∧
       (z₁ ≠ z₂ → ∀ h ∈ V, ∀ x ∈ A, ∀ y ∈ B, h x ≠ h y) := fun z₁ z₂ ↦ by
     by_cases heq : z₁ = z₂
     · exact ⟨Set.univ, Set.univ, Set.univ, isOpen_univ, mem_univ _, isOpen_univ, mem_univ _,
         isOpen_univ, mem_univ _, fun h ↦ (h heq).elim⟩
     · obtain ⟨V', hV', W', hW', hVW'⟩ := mem_nhds_prod_iff.mp
-        (hopen_pair.mem_nhds (x := (h₁, (z₁.1, z₂.1)))
-          (hh₁_sep z₁.1 z₁.2 z₂.1 z₂.2 (fun h ↦ heq (Subtype.ext h))))
+        (hopen_pair.mem_nhds (x := (h₁, (z₁.val, z₂.val)))
+          (hh₁_sep z₁.val z₁.property z₂.val z₂.property (fun h ↦ heq (Subtype.ext h))))
       obtain ⟨V, hV_sub, hV_open, hh₁V⟩ := _root_.mem_nhds_iff.mp hV'
       obtain ⟨A', hA', B', hB', hAB'⟩ := mem_nhds_prod_iff.mp hW'
       obtain ⟨A, hA_sub, hA_open, hz₁A⟩ := _root_.mem_nhds_iff.mp hA'
@@ -800,11 +802,12 @@ private lemma step2_clean_compact_nonperiodic
   classical
   intro m
   have hm_eq : m = 2 * (d' + 1) + 1 := by simp [m, hd]
-  have horb_inj : Function.Injective (fun k : Fin m ↦ φ^[k.1] x₀) :=
+  have horb_inj : Function.Injective (fun k : Fin m ↦ φ^[k.val] x₀) :=
     iterate_pairwise_ne_of_not_periodic φ hx₀ (by omega)
-  let S : Finset M := Finset.univ.image fun k : Fin m ↦ φ^[k.1] x₀
+  let S : Finset M := Finset.univ.image fun k : Fin m ↦ φ^[k.val] x₀
   obtain ⟨U_nb, hU_open, hU_disj⟩ := exists_pairwiseDisjoint_open_nhds S
-  have hxk_S : ∀ k : Fin m, φ^[k.1] x₀ ∈ S := fun k ↦ Finset.mem_image_of_mem _ (Finset.mem_univ k)
+  have hxk_S : ∀ k : Fin m, φ^[k.val] x₀ ∈ S := fun k ↦
+    Finset.mem_image_of_mem _ (Finset.mem_univ k)
   let b : Module.Basis (Fin (d' + 1)) ℝ E := (Module.finBasis ℝ E).reindex (finCongr hd)
   let coord : Fin (d' + 1) → (E →L[ℝ] ℝ) := fun l ↦
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (d' + 1) ↦ ℝ) l).comp
@@ -814,27 +817,28 @@ private lemma step2_clean_compact_nonperiodic
     change b.equivFun (∑ l' : Fin (d' + 1), v l' • b l') l = v l
     rw [← b.equivFun_symm_apply v, b.equivFun.apply_symm_apply]
   let χ : Fin m → OpenPartialHomeomorph M E := fun k ↦
-    ((φ ^ k.1).symm.toHomeomorph.toOpenPartialHomeomorph).trans
+    ((φ ^ k.val).symm.toHomeomorph.toOpenPartialHomeomorph).trans
       (extChartOpenPartialHomeomorph (I := I) x₀)
   have hχ_src : ∀ (k : Fin m) (y : M),
-      y ∈ (χ k).source ↔ (φ ^ k.1).symm y ∈ (extChartAt I x₀).source :=
+      y ∈ (χ k).source ↔ (φ ^ k.val).symm y ∈ (extChartAt I x₀).source :=
     fun k y ↦ by simp [χ, extChartOpenPartialHomeomorph]
-  have hχ_apply : ∀ (k : Fin m) (y : M), χ k y = extChartAt I x₀ ((φ ^ k.1).symm y) := fun _ _ ↦ rfl
-  have hχ_xk : ∀ k : Fin m, φ^[k.1] x₀ ∈ (χ k).source := fun k ↦ by
-    rw [hχ_src, ← Diffeomorph.coe_pow φ k.1, Diffeomorph.symm_apply_apply]
+  have hχ_apply : ∀ (k : Fin m) (y : M), χ k y = extChartAt I x₀ ((φ ^ k.val).symm y) :=
+    fun _ _ ↦ rfl
+  have hχ_xk : ∀ k : Fin m, φ^[k.val] x₀ ∈ (χ k).source := fun k ↦ by
+    rw [hχ_src, ← Diffeomorph.coe_pow φ k.val, Diffeomorph.symm_apply_apply]
     exact mem_extChartAt_source x₀
   have hχ_smooth : ∀ k : Fin m, ContMDiffOn I 𝓘(ℝ, E) ∞ (χ k) (χ k).source := fun k ↦ by
-    change ContMDiffOn I 𝓘(ℝ, E) ∞ (extChartAt I x₀ ∘ (φ ^ k.1).symm) (χ k).source
-    exact (contMDiffOn_extChartAt (x := x₀)).comp (φ ^ k.1).symm.contMDiff.contMDiffOn
+    change ContMDiffOn I 𝓘(ℝ, E) ∞ (extChartAt I x₀ ∘ (φ ^ k.val).symm) (χ k).source
+    exact (contMDiffOn_extChartAt (x := x₀)).comp (φ ^ k.val).symm.contMDiff.contMDiffOn
       fun y hy ↦ by simpa only [Set.mem_preimage, ← extChartAt_source I] using (hχ_src k y).mp hy
   choose ψ V_ψ hV_open hV_mem _ hψ_supp hψ_eq using fun q : Fin m × Fin (d' + 1) ↦
     exists_contMDiffMap_eqOn_of_openPartialHomeomorph (I := I) (χ q.1) (hχ_smooth q.1)
       (hχ_xk q.1) (hU_open _ (hxk_S q.1)).1 (hU_open _ (hxk_S q.1)).2 (coord q.2).contDiff
-  have hfk_cont : ∀ k : Fin m, Continuous (fun y : M ↦ φ^[k.1] y) := fun k ↦ by
-    rw [← Diffeomorph.coe_pow φ k.1]; exact (φ ^ k.1).continuous
+  have hfk_cont : ∀ k : Fin m, Continuous (fun y : M ↦ φ^[k.val] y) := fun k ↦ by
+    rw [← Diffeomorph.coe_pow φ k.val]; exact (φ ^ k.val).continuous
   let Vx : Set M := (extChartAt I x₀).source ∩
-    (⋂ k : Fin m, (fun y : M ↦ φ^[k.1] y) ⁻¹' U_nb (φ^[k.1] x₀)) ∩
-    (⋂ q : Fin m × Fin (d' + 1), (fun y : M ↦ φ^[q.1.1] y) ⁻¹' V_ψ q)
+    (⋂ k : Fin m, (fun y : M ↦ φ^[k.val] y) ⁻¹' U_nb (φ^[k.val] x₀)) ∩
+    (⋂ q : Fin m × Fin (d' + 1), (fun y : M ↦ φ^[q.1.val] y) ⁻¹' V_ψ q)
   have hVx_open : IsOpen Vx :=
     ((isOpen_extChartAt_source x₀).inter
       (isOpen_iInter_of_finite fun k ↦ (hU_open _ (hxk_S k)).1.preimage (hfk_cont k))).inter
@@ -860,10 +864,10 @@ private lemma step2_clean_compact_nonperiodic
   have hvDir_diff : ∀ r : Fin (d' + 1), Differentiable ℝ (vDir r) := fun r ↦
     Differentiable.fun_sum fun l _ ↦
       ((differentiable_apply l).comp (differentiable_insertNth_one r)).smul_const (b l)
-  let hk_chart : Fin m → E → ℝ := fun k u ↦ h (φ^[k.1] ((extChartAt I x₀).symm u))
+  let hk_chart : Fin m → E → ℝ := fun k u ↦ h (φ^[k.val] ((extChartAt I x₀).symm u))
   have hhk_cd : ∀ k : Fin m, ContDiffOn ℝ ∞ (hk_chart k) (extChartAt I x₀).target := fun k ↦
     ((h.contMDiff.comp
-      (by rw [← Diffeomorph.coe_pow φ k.1]; exact (φ ^ k.1).contMDiff)).comp_contMDiffOn
+      (by rw [← Diffeomorph.coe_pow φ k.val]; exact (φ ^ k.val).contMDiff)).comp_contMDiffOn
       (contMDiffOn_extChartAt_symm x₀)).contDiffOn
   let g : Fin (d' + 1) → E × (Fin d' → ℝ) → (Fin m → ℝ) :=
     fun r q k ↦ fderiv ℝ (hk_chart k) q.1 (vDir r q.2)
@@ -929,28 +933,28 @@ private lemma step2_clean_compact_nonperiodic
       exact mem_extChartAt_source _)).contDiffAt
       ((isOpen_extChartAt_target x₀).mem_nhds hu_Uz.1)).differentiableAt (by simp)
   have hψ_chart : ∀ (k : Fin m) (q : Fin m × Fin (d' + 1)),
-      ∀ᶠ u' in 𝓝 u, ψ q (φ^[k.1] ((extChartAt I x₀).symm u')) =
+      ∀ᶠ u' in 𝓝 u, ψ q (φ^[k.val] ((extChartAt I x₀).symm u')) =
         if q.1 = k then coord q.2 u' else 0 := fun k q ↦ by
     filter_upwards [hUz_open.mem_nhds hu_Uz] with u' hu'
     have hy'Vx : (extChartAt I x₀).symm u' ∈ Vx := hu'.2
     by_cases hqk : q.1 = k
     · subst hqk; simp only [ite_true]
-      rw [hψ_eq q _ (mem_iInter.mp hy'Vx.2 q), hχ_apply, ← Diffeomorph.coe_pow φ q.1.1,
+      rw [hψ_eq q _ (mem_iInter.mp hy'Vx.2 q), hχ_apply, ← Diffeomorph.coe_pow φ q.1.val,
         Diffeomorph.symm_apply_apply, (extChartAt I x₀).right_inv hu'.1]
     · simp only [hqk, ite_false]
-      have hnot : φ^[k.1] ((extChartAt I x₀).symm u') ∉ tsupport (ψ q : M → ℝ) := fun hs ↦
+      have hnot : φ^[k.val] ((extChartAt I x₀).symm u') ∉ tsupport (ψ q : M → ℝ) := fun hs ↦
         Set.disjoint_left.mp (hU_disj _ (hxk_S q.1) _ (hxk_S k) (fun h0 ↦ hqk (horb_inj h0)))
           (hψ_supp q hs).1 (mem_iInter.mp hy'Vx.1.2 k)
       exact image_eq_zero_of_notMem_tsupport hnot
   have hcoord_F : ∀ (k : Fin m) (r : Fin (d' + 1)) (w : Fin d' → ℝ),
       (fderiv ℝ F u (vDir r w)).ofLp k = g r (u, w) k + L r (u, w) a k := fun k r w ↦ by
     have hcomp_k : (EuclideanSpace.proj k : EuclideanSpace ℝ (Fin m) →L[ℝ] ℝ) ∘ F =
-        fun u' ↦ (pert a) (φ^[k.1] ((extChartAt I x₀).symm u')) :=
+        fun u' ↦ (pert a) (φ^[k.val] ((extChartAt I x₀).symm u')) :=
       funext fun u' ↦ by simp [F, delayTupleMap_apply]
     have hfd_k := (EuclideanSpace.proj k : EuclideanSpace ℝ (Fin m) →L[ℝ] ℝ).hasFDerivAt.comp u
       hF_diff.hasFDerivAt
     rw [hcomp_k] at hfd_k
-    have hev_k : (fun u' ↦ (pert a) (φ^[k.1] ((extChartAt I x₀).symm u'))) =ᶠ[𝓝 u]
+    have hev_k : (fun u' ↦ (pert a) (φ^[k.val] ((extChartAt I x₀).symm u'))) =ᶠ[𝓝 u]
         fun u' ↦ hk_chart k u' +
           ∑ q : Fin m × Fin (d' + 1), a q * (if q.1 = k then coord q.2 u' else 0) := by
       filter_upwards [Filter.eventually_all.mpr fun q ↦ hψ_chart k q] with u' hu'
@@ -1021,7 +1025,7 @@ private lemma step3_clean_pair_of_surj
     (hVy_open : IsOpen Vy) (hy₀Vy : y₀ ∈ Vy) (hVy_src : Vy ⊆ (extChartAt I y₀).source)
     (L₀ : (ι → ℝ) →L[ℝ] (Fin (2 * Module.finrank ℝ E + 1) → ℝ)) (hL₀_surj : Function.Surjective L₀)
     (hlin : ∀ x ∈ Vx, ∀ y ∈ Vy, ∀ a : ι → ℝ, ∀ j : Fin (2 * Module.finrank ℝ E + 1),
-      ∑ i : ι, a i * (ψ i (φ^[j.1] x) - ψ i (φ^[j.1] y)) = L₀ a j) :
+      ∑ i : ι, a i * (ψ i (φ^[j.val] x) - ψ i (φ^[j.val] y)) = L₀ a j) :
     CleanDelayPair (I := I) φ x₀ y₀ := by
   classical
   let m := 2 * Module.finrank ℝ E + 1
@@ -1048,15 +1052,15 @@ private lemma step3_clean_pair_of_surj
   have hdim_lt : Module.finrank ℝ (E × E) < Module.finrank ℝ (Fin m → ℝ) := by
     simp only [Module.finrank_prod, Module.finrank_fin_fun, m]; omega
   let g : E × E → (Fin m → ℝ) := fun q j ↦
-    h (φ^[j.1] ((extChartAt I x₀).symm q.1)) - h (φ^[j.1] ((extChartAt I y₀).symm q.2))
+    h (φ^[j.val] ((extChartAt I x₀).symm q.1)) - h (φ^[j.val] ((extChartAt I y₀).symm q.2))
   have hg_diff : DifferentiableOn ℝ g (Uz ×ˢ Uw) := differentiableOn_pi.mpr fun j q hq ↦ by
-    have hfk : ContMDiff I I ∞ (fun z : M ↦ φ^[j.1] z) := by
-      rw [← Diffeomorph.coe_pow φ j.1]; exact (φ ^ j.1).contMDiff
-    have h1 : DifferentiableAt ℝ (fun u ↦ h (φ^[j.1] ((extChartAt I x₀).symm u))) q.1 :=
+    have hfk : ContMDiff I I ∞ (fun z : M ↦ φ^[j.val] z) := by
+      rw [← Diffeomorph.coe_pow φ j.val]; exact (φ ^ j.val).contMDiff
+    have h1 : DifferentiableAt ℝ (fun u ↦ h (φ^[j.val] ((extChartAt I x₀).symm u))) q.1 :=
       (((h.contMDiff.comp hfk).comp_contMDiffOn
         (contMDiffOn_extChartAt_symm x₀)).contDiffOn.contDiffAt
         ((isOpen_extChartAt_target x₀).mem_nhds hq.1.1)).differentiableAt (by simp)
-    have h2 : DifferentiableAt ℝ (fun v ↦ h (φ^[j.1] ((extChartAt I y₀).symm v))) q.2 :=
+    have h2 : DifferentiableAt ℝ (fun v ↦ h (φ^[j.val] ((extChartAt I y₀).symm v))) q.2 :=
       (((h.contMDiff.comp hfk).comp_contMDiffOn
         (contMDiffOn_extChartAt_symm y₀)).contDiffOn.contDiffAt
         ((isOpen_extChartAt_target y₀).mem_nhds hq.2.1)).differentiableAt (by simp)
@@ -1090,8 +1094,8 @@ private lemma step3_clean_pair_of_surj
   rw [← hlin x hxVx y hyVy a j]
   simp only [g, (extChartAt I x₀).left_inv (hVx_src hxVx),
     (extChartAt I y₀).left_inv (hVy_src hyVy)]
-  have hdiff : ∑ i : ι, a i * (ψ i (φ^[j.1] x) - ψ i (φ^[j.1] y)) =
-      (∑ i : ι, a i * ψ i (φ^[j.1] x)) - ∑ i : ι, a i * ψ i (φ^[j.1] y) := by
+  have hdiff : ∑ i : ι, a i * (ψ i (φ^[j.val] x) - ψ i (φ^[j.val] y)) =
+      (∑ i : ι, a i * ψ i (φ^[j.val] x)) - ∑ i : ι, a i * ψ i (φ^[j.val] y) := by
     rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun i _ ↦ by ring
   rw [hdiff]; linarith
 
@@ -1103,53 +1107,54 @@ private lemma step3_clean_shifted_pair
     CleanDelayPair (I := I) φ x₀ y₀ := by
   classical
   let m := 2 * Module.finrank ℝ E + 1
-  have horb_inj : Function.Injective (fun r : Fin (m + s) ↦ φ^[r.1] x₀) :=
+  have horb_inj : Function.Injective (fun r : Fin (m + s) ↦ φ^[r.val] x₀) :=
     iterate_pairwise_ne_of_not_periodic φ hx₀ (by omega)
-  let S : Finset M := Finset.univ.image fun r : Fin (m + s) ↦ φ^[r.1] x₀
+  let S : Finset M := Finset.univ.image fun r : Fin (m + s) ↦ φ^[r.val] x₀
   obtain ⟨U_nb, hU_open, hU_disj⟩ := exists_pairwiseDisjoint_open_nhds S
-  have hzr_S : ∀ r : Fin (m + s), φ^[r.1] x₀ ∈ S := fun r ↦
+  have hzr_S : ∀ r : Fin (m + s), φ^[r.val] x₀ ∈ S := fun r ↦
     Finset.mem_image_of_mem _ (Finset.mem_univ r)
   choose ψ W_ψ hW_open hW_mem hW_sub hψ_supp hψ_eq using fun r : Fin (m + s) ↦
-    exists_smooth_bump_eq_one_near (I := I) (φ^[r.1] x₀)
+    exists_smooth_bump_eq_one_near (I := I) (φ^[r.val] x₀)
       (hU_open _ (hzr_S r)).1 (hU_open _ (hzr_S r)).2
   have hfk_cont : ∀ k : ℕ, Continuous (fun z : M ↦ φ^[k] z) := fun k ↦ by
     rw [← Diffeomorph.coe_pow φ k]; exact (φ ^ k).continuous
   let Vx : Set M := (extChartAt I x₀).source ∩
-    ⋂ j : Fin m, (fun z : M ↦ φ^[j.1] z) ⁻¹' W_ψ ⟨j.1, by omega⟩
+    ⋂ j : Fin m, (fun z : M ↦ φ^[j.val] z) ⁻¹' W_ψ ⟨j.val, by omega⟩
   let Vy : Set M := (extChartAt I y₀).source ∩
-    ⋂ j : Fin m, (fun z : M ↦ φ^[j.1] z) ⁻¹' W_ψ ⟨j.1 + s, by omega⟩
+    ⋂ j : Fin m, (fun z : M ↦ φ^[j.val] z) ⁻¹' W_ψ ⟨j.val + s, by omega⟩
   refine step3_clean_pair_of_surj φ ψ
     ((isOpen_extChartAt_source x₀).inter
-      (isOpen_iInter_of_finite fun j : Fin m ↦ (hW_open ⟨j.1, by omega⟩).preimage (hfk_cont j.1)))
-    ⟨mem_extChartAt_source x₀, mem_iInter.mpr fun j : Fin m ↦ hW_mem ⟨j.1, by omega⟩⟩
+      (isOpen_iInter_of_finite fun j : Fin m ↦
+        (hW_open ⟨j.val, by omega⟩).preimage (hfk_cont j.val)))
+    ⟨mem_extChartAt_source x₀, mem_iInter.mpr fun j : Fin m ↦ hW_mem ⟨j.val, by omega⟩⟩
     inter_subset_left
     ((isOpen_extChartAt_source y₀).inter
       (isOpen_iInter_of_finite fun j : Fin m ↦
-        (hW_open ⟨j.1 + s, by omega⟩).preimage (hfk_cont j.1)))
+        (hW_open ⟨j.val + s, by omega⟩).preimage (hfk_cont j.val)))
     ⟨mem_extChartAt_source y₀, mem_iInter.mpr fun j : Fin m ↦ by
-      change φ^[j.1] y₀ ∈ W_ψ ⟨j.1 + s, by omega⟩
-      rw [hy₀_eq, ← Function.iterate_add_apply]; exact hW_mem ⟨j.1 + s, by omega⟩⟩
+      change φ^[j.val] y₀ ∈ W_ψ ⟨j.val + s, by omega⟩
+      rw [hy₀_eq, ← Function.iterate_add_apply]; exact hW_mem ⟨j.val + s, by omega⟩⟩
     inter_subset_left (shiftDiffCLM m s) (surjective_shiftDiffCLM m s hs1) ?_
   intro x hxVx y hyVy a j
-  have hψ_x : ∀ r : Fin (m + s), ψ r (φ^[j.1] x) = if r = ⟨j.1, by omega⟩ then 1 else 0 :=
+  have hψ_x : ∀ r : Fin (m + s), ψ r (φ^[j.val] x) = if r = ⟨j.val, by omega⟩ then 1 else 0 :=
     fun r ↦ by
-    by_cases hrj : r = ⟨j.1, by omega⟩
+    by_cases hrj : r = ⟨j.val, by omega⟩
     · subst hrj; simp [hψ_eq _ _ (mem_iInter.mp hxVx.2 j)]
     · simp only [hrj, ite_false]
-      have hnot : φ^[j.1] x ∉ tsupport (ψ r : M → ℝ) := fun hs ↦
-        Set.disjoint_left.mp (hU_disj _ (hzr_S r) _ (hzr_S ⟨j.1, by omega⟩)
+      have hnot : φ^[j.val] x ∉ tsupport (ψ r : M → ℝ) := fun hs ↦
+        Set.disjoint_left.mp (hU_disj _ (hzr_S r) _ (hzr_S ⟨j.val, by omega⟩)
             (fun h0 ↦ hrj (horb_inj h0)))
-          (hψ_supp r hs) (hW_sub ⟨j.1, by omega⟩ (mem_iInter.mp hxVx.2 j))
+          (hψ_supp r hs) (hW_sub ⟨j.val, by omega⟩ (mem_iInter.mp hxVx.2 j))
       exact image_eq_zero_of_notMem_tsupport hnot
   have hψ_y : ∀ r : Fin (m + s),
-      ψ r (φ^[j.1] y) = if r = ⟨j.1 + s, by omega⟩ then 1 else 0 := fun r ↦ by
-    by_cases hrj : r = ⟨j.1 + s, by omega⟩
+      ψ r (φ^[j.val] y) = if r = ⟨j.val + s, by omega⟩ then 1 else 0 := fun r ↦ by
+    by_cases hrj : r = ⟨j.val + s, by omega⟩
     · subst hrj; simp [hψ_eq _ _ (mem_iInter.mp hyVy.2 j)]
     · simp only [hrj, ite_false]
-      have hnot : φ^[j.1] y ∉ tsupport (ψ r : M → ℝ) := fun hs ↦
-        Set.disjoint_left.mp (hU_disj _ (hzr_S r) _ (hzr_S ⟨j.1 + s, by omega⟩)
+      have hnot : φ^[j.val] y ∉ tsupport (ψ r : M → ℝ) := fun hs ↦
+        Set.disjoint_left.mp (hU_disj _ (hzr_S r) _ (hzr_S ⟨j.val + s, by omega⟩)
             (fun h0 ↦ hrj (horb_inj h0)))
-          (hψ_supp r hs) (hW_sub ⟨j.1 + s, by omega⟩ (mem_iInter.mp hyVy.2 j))
+          (hψ_supp r hs) (hW_sub ⟨j.val + s, by omega⟩ (mem_iInter.mp hyVy.2 j))
       exact image_eq_zero_of_notMem_tsupport hnot
   simp only [hψ_x, hψ_y, mul_sub, Finset.sum_sub_distrib, shiftDiffCLM_apply]
   congr 1 <;> simp
@@ -1162,39 +1167,39 @@ private lemma step3_clean_pair_left
   classical
   let m := 2 * Module.finrank ℝ E + 1
   have hφ_inj : Function.Injective (φ : M → M) := φ.injective
-  by_cases hcoll : ∃ a b : Fin m, φ^[a.1] x₀ = φ^[b.1] y₀
+  by_cases hcoll : ∃ a b : Fin m, φ^[a.val] x₀ = φ^[b.val] y₀
   · obtain ⟨a, b, hab⟩ := hcoll
-    have hab_ne : a.1 ≠ b.1 := fun h0 ↦ hne ((hφ_inj.iterate a.1) (h0 ▸ hab))
+    have hab_ne : a.val ≠ b.val := fun h0 ↦ hne ((hφ_inj.iterate a.val) (h0 ▸ hab))
     rcases Nat.lt_or_gt.mp hab_ne with hlt | hlt
-    · set s := b.1 - a.1
-      have hx₀_eq : x₀ = φ^[s] y₀ := hφ_inj.iterate a.1
+    · set s := b.val - a.val
+      have hx₀_eq : x₀ = φ^[s] y₀ := hφ_inj.iterate a.val
         (by rw [← Function.iterate_add_apply, Nat.add_sub_of_le hlt.le, hab])
       have hy₀_not : ¬ ∃ k : ℕ, 1 ≤ k ∧ k ≤ 4 * Module.finrank ℝ E ∧ φ^[k] y₀ = y₀ := fun hper ↦
         hx₀ (hx₀_eq.symm ▸ (periodicPts_invariant φ (4 * Module.finrank ℝ E) s).mp hper)
       exact (step3_clean_shifted_pair φ (s := s) (by omega) (by omega) hx₀_eq hy₀_not).symm
-    · set s := a.1 - b.1
-      have hy₀_eq : y₀ = φ^[s] x₀ := hφ_inj.iterate b.1
+    · set s := a.val - b.val
+      have hy₀_eq : y₀ = φ^[s] x₀ := hφ_inj.iterate b.val
         (by rw [← Function.iterate_add_apply, Nat.add_sub_of_le hlt.le, ← hab])
       exact step3_clean_shifted_pair φ (s := s) (by omega) (by omega) hy₀_eq hx₀
   · push Not at hcoll
-    have horb_inj : Function.Injective (fun k : Fin m ↦ φ^[k.1] x₀) :=
+    have horb_inj : Function.Injective (fun k : Fin m ↦ φ^[k.val] x₀) :=
       iterate_pairwise_ne_of_not_periodic φ hx₀ (by omega)
-    let S : Finset M := (Finset.univ.image fun k : Fin m ↦ φ^[k.1] x₀) ∪
-      (Finset.univ.image fun j : Fin m ↦ φ^[j.1] y₀)
+    let S : Finset M := (Finset.univ.image fun k : Fin m ↦ φ^[k.val] x₀) ∪
+      (Finset.univ.image fun j : Fin m ↦ φ^[j.val] y₀)
     obtain ⟨U_nb, hU_open, hU_disj⟩ := exists_pairwiseDisjoint_open_nhds S
-    have hxk_S : ∀ k : Fin m, φ^[k.1] x₀ ∈ S := fun k ↦
+    have hxk_S : ∀ k : Fin m, φ^[k.val] x₀ ∈ S := fun k ↦
       Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ k))
-    have hyj_S : ∀ j : Fin m, φ^[j.1] y₀ ∈ S := fun j ↦
+    have hyj_S : ∀ j : Fin m, φ^[j.val] y₀ ∈ S := fun j ↦
       Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ j))
     choose ψ W_ψ hW_open hW_mem hW_sub hψ_supp hψ_eq using fun k : Fin m ↦
-      exists_smooth_bump_eq_one_near (I := I) (φ^[k.1] x₀)
+      exists_smooth_bump_eq_one_near (I := I) (φ^[k.val] x₀)
         (hU_open _ (hxk_S k)).1 (hU_open _ (hxk_S k)).2
-    have hfk_cont : ∀ k : Fin m, Continuous (fun z : M ↦ φ^[k.1] z) := fun k ↦ by
-      rw [← Diffeomorph.coe_pow φ k.1]; exact (φ ^ k.1).continuous
+    have hfk_cont : ∀ k : Fin m, Continuous (fun z : M ↦ φ^[k.val] z) := fun k ↦ by
+      rw [← Diffeomorph.coe_pow φ k.val]; exact (φ ^ k.val).continuous
     let Vx : Set M := (extChartAt I x₀).source ∩
-      ⋂ k : Fin m, (fun z : M ↦ φ^[k.1] z) ⁻¹' W_ψ k
+      ⋂ k : Fin m, (fun z : M ↦ φ^[k.val] z) ⁻¹' W_ψ k
     let Vy : Set M := (extChartAt I y₀).source ∩
-      ⋂ j : Fin m, (fun z : M ↦ φ^[j.1] z) ⁻¹' U_nb (φ^[j.1] y₀)
+      ⋂ j : Fin m, (fun z : M ↦ φ^[j.val] z) ⁻¹' U_nb (φ^[j.val] y₀)
     refine step3_clean_pair_of_surj φ ψ
       ((isOpen_extChartAt_source x₀).inter
         (isOpen_iInter_of_finite fun k : Fin m ↦ (hW_open k).preimage (hfk_cont k)))
@@ -1204,16 +1209,16 @@ private lemma step3_clean_pair_left
       ⟨mem_extChartAt_source y₀, mem_iInter.mpr fun j ↦ (hU_open _ (hyj_S j)).2⟩ inter_subset_left
       (ContinuousLinearMap.id ℝ (Fin m → ℝ)) Function.surjective_id ?_
     intro x hxVx y hyVy a j
-    have hψ_x : ∀ k : Fin m, ψ k (φ^[j.1] x) = if k = j then 1 else 0 := fun k ↦ by
+    have hψ_x : ∀ k : Fin m, ψ k (φ^[j.val] x) = if k = j then 1 else 0 := fun k ↦ by
       by_cases hkj : k = j
       · subst hkj; simp [hψ_eq k _ (mem_iInter.mp hxVx.2 k)]
       · simp only [hkj, ite_false]
-        have hnot : φ^[j.1] x ∉ tsupport (ψ k : M → ℝ) := fun hs ↦
+        have hnot : φ^[j.val] x ∉ tsupport (ψ k : M → ℝ) := fun hs ↦
           Set.disjoint_left.mp (hU_disj _ (hxk_S k) _ (hxk_S j) (fun h0 ↦ hkj (horb_inj h0)))
             (hψ_supp k hs) (hW_sub j (mem_iInter.mp hxVx.2 j))
         exact image_eq_zero_of_notMem_tsupport hnot
-    have hψ_y : ∀ k : Fin m, ψ k (φ^[j.1] y) = 0 := fun k ↦ by
-      have hnot : φ^[j.1] y ∉ tsupport (ψ k : M → ℝ) := fun hs ↦
+    have hψ_y : ∀ k : Fin m, ψ k (φ^[j.val] y) = 0 := fun k ↦ by
+      have hnot : φ^[j.val] y ∉ tsupport (ψ k : M → ℝ) := fun hs ↦
         Set.disjoint_left.mp (hU_disj _ (hxk_S k) _ (hyj_S j) (hcoll k j))
           (hψ_supp k hs) (mem_iInter.mp hyVy.2 j)
       exact image_eq_zero_of_notMem_tsupport hnot
@@ -1240,11 +1245,11 @@ private lemma dense_observable_delayTuple_isSmoothEmbedding_zeroDim
   have hfinM : Finite M := Set.finite_univ_iff.mp isCompact_univ.finite_of_discrete
   have _ : Fintype M := Fintype.ofFinite M
   let eM : M ≃ Fin (Fintype.card M) := Fintype.equivFin M
-  have hu_smooth : ContMDiff I 𝓘(ℝ, ℝ) ∞ (fun x : M ↦ ((eM x).1 : ℝ)) := fun x ↦
+  have hu_smooth : ContMDiff I 𝓘(ℝ, ℝ) ∞ (fun x : M ↦ ((eM x).val : ℝ)) := fun x ↦
     contMDiffAt_const.congr_of_eventuallyEq
       (Filter.eventually_of_mem ((isOpen_discrete {x}).mem_nhds (mem_singleton x))
         fun y hy ↦ by rw [mem_singleton_iff.mp hy])
-  let u : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ ((eM x).1 : ℝ), hu_smooth⟩
+  let u : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ ((eM x).val : ℝ), hu_smooth⟩
   rw [dense_iff_inter_open]; intro U hU ⟨h₀, hh₀⟩
   have hcont : Continuous (fun t : ℝ ↦ h₀ + t • u) :=
     (continuous_add_manifoldWeakWhitney (I := I) (M := M) (F := ℝ) (n := ∞)).comp
@@ -1317,8 +1322,8 @@ theorem dense_observable_delayTuple_isSmoothEmbedding
       (isOpen_biUnion fun z hz ↦ (hW_open z hz).1).isClosed_compl.isCompact
     choose O_f K_f hOf_open hOf_mem hKf_compact hOf_sub hKf_clean using fun x : K_out ↦
       step2_clean_compact_nonperiodic hd φ (fun hx_per ↦ by
-        have hxZ : x.1 ∈ Z := hPer_fin.mem_toFinset.mpr hx_per
-        exact x.2 (mem_biUnion hxZ (hW_open x.1 hxZ).2))
+        have hxZ : x.val ∈ Z := hPer_fin.mem_toFinset.mpr hx_per
+        exact x.property (mem_biUnion hxZ (hW_open x.val hxZ).2))
     obtain ⟨s_f, hs_f⟩ := hK_out_compact.elim_finite_subcover O_f hOf_open fun x hx ↦
       mem_iUnion.mpr ⟨⟨x, hx⟩, hOf_mem ⟨x, hx⟩⟩
     obtain ⟨h₂, hh₂U₁, hh₂_out⟩ := exists_mem_open_forall_finset
@@ -1351,18 +1356,19 @@ theorem dense_observable_delayTuple_isSmoothEmbedding
         (isOpen_biUnion fun p hp ↦ isOpen_biUnion fun q hq ↦
           (hW_open p hp).1.prod (hW_open q (Finset.mem_of_mem_erase hq)).1)
     let Δ_rem : Set (M × M) := W_diagᶜ
-    have hpair : ∀ q : Δ_rem, CleanDelayPair (I := I) φ q.1.1 q.1.2 := by
+    have hpair : ∀ q : Δ_rem, CleanDelayPair (I := I) φ q.val.1 q.val.2 := by
       intro q
-      have hne : q.1.1 ≠ q.1.2 := fun heq ↦ by
-        obtain ⟨V, hVC, hxV⟩ := mem_iUnion₂.mp (hC_cov.symm.subset (mem_univ q.1.1))
-        exact q.2 (Or.inl (mem_biUnion hVC ⟨hxV, heq ▸ hxV⟩))
-      have hnon : (¬ ∃ k : ℕ, 1 ≤ k ∧ k ≤ 4 * Module.finrank ℝ E ∧ φ^[k] q.1.1 = q.1.1) ∨
-          (¬ ∃ k : ℕ, 1 ≤ k ∧ k ≤ 4 * Module.finrank ℝ E ∧ φ^[k] q.1.2 = q.1.2) := by
+      have hne : q.val.1 ≠ q.val.2 := fun heq ↦ by
+        obtain ⟨V, hVC, hxV⟩ := mem_iUnion₂.mp (hC_cov.symm.subset (mem_univ q.val.1))
+        exact q.property (Or.inl (mem_biUnion hVC ⟨hxV, heq ▸ hxV⟩))
+      have hnon : (¬ ∃ k : ℕ, 1 ≤ k ∧ k ≤ 4 * Module.finrank ℝ E ∧ φ^[k] q.val.1 = q.val.1) ∨
+          (¬ ∃ k : ℕ, 1 ≤ k ∧ k ≤ 4 * Module.finrank ℝ E ∧ φ^[k] q.val.2 = q.val.2) := by
         by_contra hall; push Not at hall
-        have hxZ : q.1.1 ∈ Z := hPer_fin.mem_toFinset.mpr hall.1
-        have hyZ : q.1.2 ∈ Z := hPer_fin.mem_toFinset.mpr hall.2
-        exact q.2 (Or.inr (mem_biUnion hxZ (mem_biUnion (Finset.mem_erase.mpr ⟨hne.symm, hyZ⟩)
-          ⟨(hW_open q.1.1 hxZ).2, (hW_open q.1.2 hyZ).2⟩)))
+        have hxZ : q.val.1 ∈ Z := hPer_fin.mem_toFinset.mpr hall.1
+        have hyZ : q.val.2 ∈ Z := hPer_fin.mem_toFinset.mpr hall.2
+        exact q.property (Or.inr (mem_biUnion hxZ
+          (mem_biUnion (Finset.mem_erase.mpr ⟨hne.symm, hyZ⟩)
+          ⟨(hW_open q.val.1 hxZ).2, (hW_open q.val.2 hyZ).2⟩)))
       rcases hnon with hx₀ | hy₀
       · exact step3_clean_pair_left φ hne hx₀
       · exact (step3_clean_pair_left φ hne.symm hy₀).symm

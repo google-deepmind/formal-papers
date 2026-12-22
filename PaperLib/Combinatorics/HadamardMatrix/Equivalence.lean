@@ -46,6 +46,11 @@ recovering classical signed permutation equivalence of matrices.
   `Matrix.isHadamardEquiv_ite_one_zero_sylvesterTwoInt`, `Matrix.not_isHadamard_ones_fin_two`,
   `Matrix.not_isHadamardEquiv_ones_sylvesterTwoInt`: order-`2` integer Sylvester Hadamard matrix
   and positive and negative Hadamard/equivalence witnesses.
+
+## References
+
+* Vedran Krčadinac, Mario Osvin Pavčević, Kristijan Tabak, *Three-dimensional Hadamard matrices
+  of Paley type*, arXiv:2305.12415 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -53,6 +53,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Springer, 1996, doi:10.1007/978-1-4757-3845-2.
 * D. J. Grynkiewicz, *Structural Additive Theory*, Springer, 2013,
   doi:10.1007/978-3-319-00416-7.
+* Min Tang, Wenjing He, *On a problem of minimal additive complements for not eventually
+  periodic $S$-difference sets*, arXiv:2607.27059 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

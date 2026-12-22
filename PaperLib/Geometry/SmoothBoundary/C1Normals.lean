@@ -17,7 +17,8 @@ and boundary continuity of `boundaryInwardUnitNormal` and `boundaryOutwardUnitNo
 
 ## Main declarations
 
-* `EuclideanDomain.hasInwardUnitNormalAt_iff_of_c1DefiningFunction`
+* `EuclideanDomain.hasInwardUnitNormalAt_iff_of_c1DefiningFunction`,
+  `EuclideanDomain.boundaryOutwardUnitNormal_eq_of_c1DefiningFunction`
 * `EuclideanDomain.IsC1BoundedDomain.hasInwardUnitNormalAt_unique`,
   `EuclideanDomain.IsC1BoundedDomain.hasInwardUnitNormalAt_boundaryInwardUnitNormal`,
   `EuclideanDomain.IsC1BoundedDomain.hasInwardUnitNormalAt_iff_eq_boundaryInwardUnitNormal`,
@@ -25,13 +26,20 @@ and boundary continuity of `boundaryInwardUnitNormal` and `boundaryOutwardUnitNo
   `EuclideanDomain.IsC1BoundedDomain.norm_boundaryOutwardUnitNormal`,
   `EuclideanDomain.IsC1BoundedDomain.boundaryOutwardUnitNormal_eq_of_definingFunction`,
   `EuclideanDomain.IsC1BoundedDomain.continuousOn_boundaryOutwardUnitNormal`,
-  `EuclideanDomain.IsC1BoundedDomain.continuousOn_boundaryInwardUnitNormal`
+  `EuclideanDomain.IsC1BoundedDomain.continuousOn_boundaryInwardUnitNormal`,
+  `EuclideanDomain.IsC1BoundedDomain.exists_c1_frontier_curve`
 * `EuclideanDomain.boundaryOutwardUnitNormal_ball_of_pos`,
   `EuclideanDomain.boundaryOutwardUnitNormal_closedBall_of_pos`,
   `EuclideanDomain.frontier_Ioo_oneDim`,
   `EuclideanDomain.boundaryOutwardUnitNormal_Ioo_oneDim_left`,
   `EuclideanDomain.boundaryOutwardUnitNormal_Ioo_oneDim_right`
 * `EuclideanDomain.not_isSmoothBoundedDomain_c1NonSmoothDomain`
+
+## References
+
+* Mohamed Camil Belhadjoudja, *Backstepping Control of First-Order Hyperbolic Equations in
+  Arbitrary Dimensions with Non-Trapping Characteristics*, arXiv:2605.25217 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -393,6 +401,33 @@ theorem IsC1BoundedDomain.norm_boundaryOutwardUnitNormal
     ‖boundaryOutwardUnitNormal Ω x‖ = 1 := by
   rw [boundaryOutwardUnitNormal_def, norm_neg, hΩ.norm_boundaryInwardUnitNormal hx]
 
+/-- Characterization of `boundaryOutwardUnitNormal` via any local `C¹` defining function
+`(V, φ)` (`V ∩ Ω = V ∩ {y | φ y < 0}`) on an open set `Ω ⊆ ℝⁿ` in **any** dimension `n : ℕ`:
+on `frontier Ω`, the outward unit normal equals `‖gradient φ x‖⁻¹ • gradient φ x`. -/
+theorem boundaryOutwardUnitNormal_eq_of_c1DefiningFunction
+    {Ω V : Set (EuclideanSpace ℝ (Fin n))} {φ : EuclideanSpace ℝ (Fin n) → ℝ}
+    {x : EuclideanSpace ℝ (Fin n)} (hΩopen : IsOpen Ω) (hx : x ∈ frontier Ω)
+    (hV : IsOpen V) (hxV : x ∈ V) (hφ : ContDiff ℝ 1 φ)
+    (hgrad : gradient φ x ≠ 0) (hchart : V ∩ Ω = V ∩ {y | φ y < 0}) :
+    boundaryOutwardUnitNormal Ω x = ‖gradient φ x‖⁻¹ • gradient φ x := by
+  classical
+  have hφ0 : φ x = 0 :=
+    eq_zero_of_mem_frontier_of_definingFunction hΩopen hV hxV hx hφ.continuous hchart
+  have hex₀ : HasInwardUnitNormalAt Ω (-(‖gradient φ x‖⁻¹ • gradient φ x)) x :=
+    (hasInwardUnitNormalAt_iff_of_c1DefiningFunction hΩopen hV hxV hx hφ hφ0 hgrad
+      hchart _).mpr rfl
+  have hex : ∃ ν, HasInwardUnitNormalAt (interior Ω) ν x := by
+    rw [hΩopen.interior_eq]
+    exact ⟨_, hex₀⟩
+  have hspec : HasInwardUnitNormalAt Ω (Classical.choose hex) x := by
+    convert Classical.choose_spec hex
+    exact hΩopen.interior_eq.symm
+  have hin : Classical.choose hex = -(‖gradient φ x‖⁻¹ • gradient φ x) :=
+    (hasInwardUnitNormalAt_iff_of_c1DefiningFunction hΩopen hV hxV hx hφ hφ0 hgrad
+      hchart _).mp hspec
+  rw [boundaryOutwardUnitNormal_def, boundaryInwardUnitNormal_def]
+  simp only [hex, ↓reduceDIte, hin, neg_neg]
+
 /-- Characterization of `boundaryOutwardUnitNormal` on a `C¹`-bounded domain via any local `C¹`
 defining function `(V, φ)` (`V ∩ Ω = V ∩ {y | φ y < 0}`): on `frontier Ω`, the outward unit normal
 equals `‖gradient φ x‖⁻¹ • gradient φ x`, in **any** dimension `n : ℕ`. -/
@@ -402,13 +437,8 @@ theorem IsC1BoundedDomain.boundaryOutwardUnitNormal_eq_of_definingFunction
     {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ frontier Ω)
     (hV : IsOpen V) (hxV : x ∈ V) (hφ : ContDiff ℝ 1 φ)
     (hgrad : gradient φ x ≠ 0) (hchart : V ∩ Ω = V ∩ {y | φ y < 0}) :
-    boundaryOutwardUnitNormal Ω x = ‖gradient φ x‖⁻¹ • gradient φ x := by
-  have hφ0 : φ x = 0 :=
-    eq_zero_of_mem_frontier_of_definingFunction hΩ.isOpen hV hxV hx hφ.continuous hchart
-  have hin := (hasInwardUnitNormalAt_iff_of_c1DefiningFunction hΩ.isOpen hV hxV hx hφ hφ0
-    hgrad hchart (boundaryInwardUnitNormal Ω x)).mp
-    (hΩ.hasInwardUnitNormalAt_boundaryInwardUnitNormal hx)
-  rw [boundaryOutwardUnitNormal_def, hin, neg_neg]
+    boundaryOutwardUnitNormal Ω x = ‖gradient φ x‖⁻¹ • gradient φ x :=
+  boundaryOutwardUnitNormal_eq_of_c1DefiningFunction hΩ.isOpen hx hV hxV hφ hgrad hchart
 
 /-- On any `C¹`-bounded domain `Ω ⊆ ℝⁿ` (for **any** `n : ℕ`), the outward unit normal
 `boundaryOutwardUnitNormal Ω` is continuous along `frontier Ω`. -/
@@ -443,6 +473,17 @@ theorem IsC1BoundedDomain.continuousOn_boundaryInwardUnitNormal
     ext x i; simp
   rw [heq]
   exact hΩ.continuousOn_boundaryOutwardUnitNormal.neg
+
+/-- Local `C¹` curve inside `frontier Ω` with prescribed tangent velocity orthogonal to the
+outward unit normal at `x₀ ∈ frontier Ω`, in **any** dimension `n : ℕ`. -/
+theorem IsC1BoundedDomain.exists_c1_frontier_curve
+    (hΩ : IsC1BoundedDomain Ω) {x₀ : EuclideanSpace ℝ (Fin n)} (hx₀ : x₀ ∈ frontier Ω)
+    {τ : EuclideanSpace ℝ (Fin n)} (hτ : ⟪τ, boundaryOutwardUnitNormal Ω x₀⟫_ℝ = 0) :
+    ∃ γ : ℝ → EuclideanSpace ℝ (Fin n),
+      γ 0 = x₀ ∧ HasDerivAt γ τ 0 ∧ (∀ᶠ t in 𝓝 (0 : ℝ), γ t ∈ frontier Ω) := by
+  have hin := hasInwardUnitNormalAt_iff.mp (hΩ.hasInwardUnitNormalAt_boundaryInwardUnitNormal hx₀)
+  refine hin.2.2.2 τ ?_
+  rw [← neg_boundaryOutwardUnitNormal, inner_neg_right, hτ, neg_zero]
 
 private theorem nontrivial_euclideanSpace_of_pos_dim (hn : 0 < n) :
     Nontrivial (EuclideanSpace ℝ (Fin n)) := by

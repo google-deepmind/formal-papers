@@ -473,10 +473,10 @@ integer pairs `(p, q)` with `Int.gcd p q = 1` and either `0 < q` or `(p, q) = (1
 
 namespace ProjectiveSlope
 /-- Numerator coordinate `p` of a projective slope `(p, q)`. -/
-@[expose] def p (v : ProjectiveSlope) : ℤ := v.1.1
+@[expose] def p (v : ProjectiveSlope) : ℤ := v.val.1
 
 /-- Denominator coordinate `q` of a projective slope `(p, q)`. -/
-@[expose] def q (v : ProjectiveSlope) : ℤ := v.1.2
+@[expose] def q (v : ProjectiveSlope) : ℤ := v.val.2
 
 /-- Extensionality for `ProjectiveSlope`: two slopes agree iff their `p` and `q` coordinates agree.
 -/
@@ -484,53 +484,56 @@ namespace ProjectiveSlope
   Subtype.ext (Prod.ext hp hq)
 
 /-- Coprimality of coordinates of a `ProjectiveSlope`. -/
-theorem gcd_eq_one (v : ProjectiveSlope) : Int.gcd v.p v.q = 1 := v.2.1
+theorem gcd_eq_one (v : ProjectiveSlope) : Int.gcd v.p v.q = 1 := v.property.1
 
 /-- Non-negativity of the denominator coordinate `q`. -/
 theorem q_nonneg (v : ProjectiveSlope) : 0 ≤ v.q := by
-  change 0 ≤ v.1.2; rcases v.2.2 with h | ⟨h, _⟩ <;> omega
+  change 0 ≤ v.val.2; rcases v.property.2 with h | ⟨h, _⟩ <;> omega
 
 /-- If `v.q = 0`, then `v.p = 1`. -/
 theorem p_eq_one_of_q_eq_zero (v : ProjectiveSlope) (hq : v.q = 0) : v.p = 1 := by
-  change v.1.2 = 0 at hq; change v.1.1 = 1; rcases v.2.2 with h | ⟨_, hp⟩; · omega
+  change v.val.2 = 0 at hq; change v.val.1 = 1; rcases v.property.2 with h | ⟨_, hp⟩; · omega
   exact hp
 
 /-- Canonical normalization of a signed `PrimitiveSlope` to `ProjectiveSlope`. -/
 def ofPrimitive (v : PrimitiveSlope) : ProjectiveSlope :=
-  if hpos : 0 < v.1.2 then ⟨v.1, v.2, Or.inl hpos⟩
-  else if hneg : v.1.2 < 0 then ⟨(-v.1.1, -v.1.2), by simpa using v.2, Or.inl (by omega)⟩
+  if hpos : 0 < v.val.2 then ⟨v.val, v.property, Or.inl hpos⟩
+  else if hneg : v.val.2 < 0 then ⟨(-v.val.1, -v.val.2), by simpa using v.property, Or.inl
+      (by omega)⟩
   else ⟨(1, 0), by decide, Or.inr ⟨rfl, rfl⟩⟩
 
 /-- Definitional unfolding of `ProjectiveSlope.ofPrimitive`. -/
 theorem ofPrimitive_def (v : PrimitiveSlope) :
     ofPrimitive v =
-      if hpos : 0 < v.1.2 then ⟨v.1, v.2, Or.inl hpos⟩
-      else if hneg : v.1.2 < 0 then ⟨(-v.1.1, -v.1.2), by simpa using v.2, Or.inl (by omega)⟩
+      if hpos : 0 < v.val.2 then ⟨v.val, v.property, Or.inl hpos⟩
+      else if hneg : v.val.2 < 0 then ⟨(-v.val.1, -v.val.2), by simpa using v.property, Or.inl
+          (by omega)⟩
       else ⟨(1, 0), by decide, Or.inr ⟨rfl, rfl⟩⟩ := by rfl
 
 /-- Every normalized primitive slope differs from the input pair by a global sign `±1`. -/
 theorem exists_sign_ofPrimitive (v : PrimitiveSlope) :
     ∃ s : ℤ, (s = 1 ∨ s = -1) ∧
-      (ofPrimitive v).p = s * v.1.1 ∧ (ofPrimitive v).q = s * v.1.2 := by
-  by_cases hpos : 0 < v.1.2
+      (ofPrimitive v).p = s * v.val.1 ∧ (ofPrimitive v).q = s * v.val.2 := by
+  by_cases hpos : 0 < v.val.2
   · exact ⟨1, Or.inl rfl, by simp [ofPrimitive, p, q, hpos]⟩
-  · by_cases hneg : v.1.2 < 0
+  · by_cases hneg : v.val.2 < 0
     · exact ⟨-1, Or.inr rfl, by simp [ofPrimitive, p, q, hpos, hneg]⟩
-    · have hq0 : v.1.2 = 0 := by omega
-      rcases Int.natAbs_eq_iff.mp (by simpa [hq0] using v.2 : v.1.1.natAbs = 1) with hp | hp
+    · have hq0 : v.val.2 = 0 := by omega
+      rcases Int.natAbs_eq_iff.mp (by simpa [hq0] using v.property : v.val.1.natAbs =
+          1) with hp | hp
       · exact ⟨1, Or.inl rfl, by simp [ofPrimitive, p, q, hq0, hp]⟩
       · exact ⟨-1, Or.inr rfl, by simp [ofPrimitive, p, q, hq0, hp]⟩
 
 /-- Normalizing the underlying primitive pair of a `ProjectiveSlope` returns the same slope. -/
 @[simp, grind =] theorem ofPrimitive_self (v : ProjectiveSlope) :
-    ofPrimitive ⟨v.1, v.2.1⟩ = v := by
-  rcases v.2.2 with h | ⟨hq, hp⟩
+    ofPrimitive ⟨v.val, v.property.1⟩ = v := by
+  rcases v.property.2 with h | ⟨hq, hp⟩
   · ext <;> simp [ofPrimitive, p, q, h]
   · ext <;> simp [ofPrimitive, p, q, hq, hp]
 
 /-- Two primitive slopes differing by a sign `±1` normalize to the same `ProjectiveSlope`. -/
 theorem ofPrimitive_eq_of_sign {u w : PrimitiveSlope} {s : ℤ} (hs : s = 1 ∨ s = -1)
-    (h1 : u.1.1 = s * w.1.1) (h2 : u.1.2 = s * w.1.2) : ofPrimitive u = ofPrimitive w := by
+    (h1 : u.val.1 = s * w.val.1) (h2 : u.val.2 = s * w.val.2) : ofPrimitive u = ofPrimitive w := by
   obtain ⟨s₁, hs₁, hp₁, hq₁⟩ := exists_sign_ofPrimitive u
   obtain ⟨s₂, hs₂, hp₂, hq₂⟩ := exists_sign_ofPrimitive w
   have huq := (ofPrimitive u).q_nonneg; have hwq := (ofPrimitive w).q_nonneg
@@ -575,17 +578,17 @@ theorem ProjectiveSlope.eq_slopeInf_iff (v : ProjectiveSlope) : v = slopeInf ↔
 
 /-- Geometric intersection number `|p₁ q₂ - q₁ p₂|` of two projective slopes. -/
 def projectiveSlopeIntersection (u v : ProjectiveSlope) : ℕ :=
-  (u.1.1 * v.1.2 - u.1.2 * v.1.1).natAbs
+  (u.val.1 * v.val.2 - u.val.2 * v.val.1).natAbs
 
 /-- Definitional unfolding of `projectiveSlopeIntersection`. -/
 theorem projectiveSlopeIntersection_def (u v : ProjectiveSlope) :
-    projectiveSlopeIntersection u v = (u.1.1 * v.1.2 - u.1.2 * v.1.1).natAbs := by rfl
+    projectiveSlopeIntersection u v = (u.val.1 * v.val.2 - u.val.2 * v.val.1).natAbs := by rfl
 
 /-- Symmetry of `projectiveSlopeIntersection`. -/
 theorem projectiveSlopeIntersection_symm (u v : ProjectiveSlope) :
     projectiveSlopeIntersection u v = projectiveSlopeIntersection v u := by
   simp only [projectiveSlopeIntersection]
-  rw [show u.1.1 * v.1.2 - u.1.2 * v.1.1 = -(v.1.1 * u.1.2 - v.1.2 * u.1.1) by ring,
+  rw [show u.val.1 * v.val.2 - u.val.2 * v.val.1 = -(v.val.1 * u.val.2 - v.val.2 * u.val.1) by ring,
     Int.natAbs_neg]
 
 /-- Self-intersection of any projective slope vanishes. -/
@@ -595,13 +598,13 @@ theorem projectiveSlopeIntersection_symm (u v : ProjectiveSlope) :
 /-- Intersection number of normalized primitive slopes equals `|p₁ q₂ - q₁ p₂|`. -/
 theorem projectiveSlopeIntersection_ofPrimitive (u v : PrimitiveSlope) :
     projectiveSlopeIntersection (ProjectiveSlope.ofPrimitive u) (ProjectiveSlope.ofPrimitive v) =
-      (u.1.1 * v.1.2 - u.1.2 * v.1.1).natAbs := by
+      (u.val.1 * v.val.2 - u.val.2 * v.val.1).natAbs := by
   obtain ⟨s₁, hs₁, hp₁, hq₁⟩ := ProjectiveSlope.exists_sign_ofPrimitive u
   obtain ⟨s₂, hs₂, hp₂, hq₂⟩ := ProjectiveSlope.exists_sign_ofPrimitive v
   rw [projectiveSlopeIntersection_def,
-    show (ProjectiveSlope.ofPrimitive u).1.1 * (ProjectiveSlope.ofPrimitive v).1.2 -
-        (ProjectiveSlope.ofPrimitive u).1.2 * (ProjectiveSlope.ofPrimitive v).1.1 =
-        (s₁ * s₂) * (u.1.1 * v.1.2 - u.1.2 * v.1.1) by
+    show (ProjectiveSlope.ofPrimitive u).val.1 * (ProjectiveSlope.ofPrimitive v).val.2 -
+        (ProjectiveSlope.ofPrimitive u).val.2 * (ProjectiveSlope.ofPrimitive v).val.1 =
+        (s₁ * s₂) * (u.val.1 * v.val.2 - u.val.2 * v.val.1) by
       change (ProjectiveSlope.ofPrimitive u).p * (ProjectiveSlope.ofPrimitive v).q -
         (ProjectiveSlope.ofPrimitive u).q * (ProjectiveSlope.ofPrimitive v).p = _
       rw [hp₁, hq₁, hp₂, hq₂]; ring, Int.natAbs_mul,
@@ -634,7 +637,7 @@ private lemma projectiveFareyGraph_adj_slopeInf_of_q_eq_one {v : ProjectiveSlope
 private lemma q_ne_of_projectiveFareyGraph_adj {u v : ProjectiveSlope}
     (hadj : projectiveFareyGraph.Adj u v) (hv : 2 ≤ v.q) : u.q ≠ v.q := by
   intro heq; rw [projectiveFareyGraph_adj, projectiveSlopeIntersection_def] at hadj
-  rw [show u.1.1 * v.1.2 - u.1.2 * v.1.1 = v.q * (u.p - v.p) by
+  rw [show u.val.1 * v.val.2 - u.val.2 * v.val.1 = v.q * (u.p - v.p) by
     change u.p * v.q - u.q * v.p = _; rw [heq]; ring, Int.natAbs_mul] at hadj
   have hq1 : v.q.natAbs = 1 := Nat.eq_one_of_mul_eq_one_right hadj; omega
 
@@ -810,7 +813,7 @@ theorem isRelSimplyConnected_projectiveFareyGraph :
 connected (witnessed by the triangle `∞ → 0 → 1 → ∞`). -/
 theorem not_isRelSimplyConnected_projectiveFareyGraph_false :
     ¬ projectiveFareyGraph.IsRelSimplyConnected (fun _ ↦ False) := by
-  have hadj : ∀ u v : ProjectiveSlope, (u.1.1 * v.1.2 - u.1.2 * v.1.1).natAbs = 1 →
+  have hadj : ∀ u v : ProjectiveSlope, (u.val.1 * v.val.2 - u.val.2 * v.val.1).natAbs = 1 →
       projectiveFareyGraph.Adj u v := fun _ _ h ↦ h
   exact SimpleGraph.not_isRelSimplyConnected_false_of_exists_odd_cycle
     ⟨slopeInf, .cons (hadj slopeInf slopeZero (by decide))
@@ -831,15 +834,16 @@ section FareyTwists
 open Matrix
 open scoped MatrixGroups
 
-private lemma sl2_det_expand (A : SL(2, ℤ)) : A.1 0 0 * A.1 1 1 - A.1 0 1 * A.1 1 0 = 1 := by
-  rw [← Matrix.det_fin_two, A.2]
+private lemma sl2_det_expand (A : SL(2, ℤ)) : A.val 0 0 * A.val 1 1 - A.val 0 1 * A.val 1 0 =
+    1 := by
+  rw [← Matrix.det_fin_two, A.property]
 
 private lemma sl2_mul_gcd_eq_one (A : SL(2, ℤ)) (v : ProjectiveSlope) :
-    Int.gcd (A.1 0 0 * v.p + A.1 0 1 * v.q) (A.1 1 0 * v.p + A.1 1 1 * v.q) = 1 := by
-  let x := A.1 0 0 * v.p + A.1 0 1 * v.q; let y := A.1 1 0 * v.p + A.1 1 1 * v.q
+    Int.gcd (A.val 0 0 * v.p + A.val 0 1 * v.q) (A.val 1 0 * v.p + A.val 1 1 * v.q) = 1 := by
+  let x := A.val 0 0 * v.p + A.val 0 1 * v.q; let y := A.val 1 0 * v.p + A.val 1 1 * v.q
   have hdet := sl2_det_expand A
-  have hp : v.p = A.1 1 1 * x - A.1 0 1 * y := by dsimp [x, y]; linear_combination -v.p * hdet
-  have hq : v.q = -A.1 1 0 * x + A.1 0 0 * y := by dsimp [x, y]; linear_combination -v.q * hdet
+  have hp : v.p = A.val 1 1 * x - A.val 0 1 * y := by dsimp [x, y]; linear_combination -v.p * hdet
+  have hq : v.q = -A.val 1 0 * x + A.val 0 0 * y := by dsimp [x, y]; linear_combination -v.q * hdet
   have hd : Int.gcd x y ∣ Int.gcd v.p v.q := Int.dvd_gcd
     (hp ▸ dvd_sub (dvd_mul_of_dvd_right (Int.gcd_dvd_left x y) _)
       (dvd_mul_of_dvd_right (Int.gcd_dvd_right x y) _))
@@ -850,7 +854,7 @@ private lemma sl2_mul_gcd_eq_one (A : SL(2, ℤ)) (v : ProjectiveSlope) :
 /-- Left projective action of `SL(2, ℤ)` on `ProjectiveSlope`. -/
 def sl2ActProjectiveSlope (A : SL(2, ℤ)) (v : ProjectiveSlope) : ProjectiveSlope :=
   ProjectiveSlope.ofPrimitive
-    ⟨(A.1 0 0 * v.p + A.1 0 1 * v.q, A.1 1 0 * v.p + A.1 1 1 * v.q), sl2_mul_gcd_eq_one A v⟩
+    ⟨(A.val 0 0 * v.p + A.val 0 1 * v.q, A.val 1 0 * v.p + A.val 1 1 * v.q), sl2_mul_gcd_eq_one A v⟩
 
 /-- Canonical `MulAction (Matrix.SpecialLinearGroup (Fin 2) ℤ) ProjectiveSlope`. -/
 instance instMulActionSL2ProjectiveSlope :
@@ -859,14 +863,15 @@ instance instMulActionSL2ProjectiveSlope :
   one_smul v := by
     change sl2ActProjectiveSlope 1 v = v
     rw [sl2ActProjectiveSlope,
-      show (⟨((1 : SL(2, ℤ)).1 0 0 * v.p + (1 : SL(2, ℤ)).1 0 1 * v.q,
-        (1 : SL(2, ℤ)).1 1 0 * v.p + (1 : SL(2, ℤ)).1 1 1 * v.q),
-        sl2_mul_gcd_eq_one 1 v⟩ : PrimitiveSlope) = ⟨v.1, v.2.1⟩ by
+      show (⟨((1 : SL(2, ℤ)).val 0 0 * v.p + (1 : SL(2, ℤ)).val 0 1 * v.q,
+        (1 : SL(2, ℤ)).val 1 0 * v.p + (1 : SL(2, ℤ)).val 1 1 * v.q),
+        sl2_mul_gcd_eq_one 1 v⟩ : PrimitiveSlope) = ⟨v.val, v.property.1⟩ by
         ext <;> simp [ProjectiveSlope.p, ProjectiveSlope.q], ProjectiveSlope.ofPrimitive_self]
   mul_smul A B v := by
     change sl2ActProjectiveSlope (A * B) v = sl2ActProjectiveSlope A (sl2ActProjectiveSlope B v)
     obtain ⟨s, hs, hsp, hsq⟩ := ProjectiveSlope.exists_sign_ofPrimitive
-      ⟨(B.1 0 0 * v.p + B.1 0 1 * v.q, B.1 1 0 * v.p + B.1 1 1 * v.q), sl2_mul_gcd_eq_one B v⟩
+      ⟨(B.val 0 0 * v.p + B.val 0 1 * v.q, B.val 1 0 * v.p +
+          B.val 1 1 * v.q), sl2_mul_gcd_eq_one B v⟩
     refine ProjectiveSlope.ofPrimitive_eq_of_sign hs ?_ ?_ <;>
       simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two,
         sl2ActProjectiveSlope, hsp, hsq] <;> rcases hs with rfl | rfl <;> ring
@@ -881,9 +886,9 @@ theorem sl2_smul_def (A : SL(2, ℤ)) (v : ProjectiveSlope) :
   rw [sl2_smul_def, sl2_smul_def, sl2ActProjectiveSlope, sl2ActProjectiveSlope,
     projectiveSlopeIntersection_ofPrimitive, projectiveSlopeIntersection_def]
   have hdet := sl2_det_expand A
-  rw [show (A.1 0 0 * u.p + A.1 0 1 * u.q) * (A.1 1 0 * v.p + A.1 1 1 * v.q) -
-      (A.1 1 0 * u.p + A.1 1 1 * u.q) * (A.1 0 0 * v.p + A.1 0 1 * v.q) =
-      u.1.1 * v.1.2 - u.1.2 * v.1.1 by
+  rw [show (A.val 0 0 * u.p + A.val 0 1 * u.q) * (A.val 1 0 * v.p + A.val 1 1 * v.q) -
+      (A.val 1 0 * u.p + A.val 1 1 * u.q) * (A.val 0 0 * v.p + A.val 0 1 * v.q) =
+      u.val.1 * v.val.2 - u.val.2 * v.val.1 by
     change _ = u.p * v.q - u.q * v.p; linear_combination (u.p * v.q - u.q * v.p) * hdet]
 
 /-- Adjacency in `projectiveFareyGraph` is invariant under the action of `SL(2, ℤ)`. -/
@@ -914,27 +919,27 @@ def projectiveFareyDehnTwist (α : ProjectiveSlope) (k : ℤ) :
 
 /-- `(0, 0)`-entry of `projectiveFareyDehnTwist α k`. -/
 @[simp, grind =] theorem projectiveFareyDehnTwist_coe_00 (α : ProjectiveSlope) (k : ℤ) :
-    (projectiveFareyDehnTwist α k).1 0 0 = 1 - k * α.p * α.q := by rfl
+    (projectiveFareyDehnTwist α k).val 0 0 = 1 - k * α.p * α.q := by rfl
 
 /-- `(0, 1)`-entry of `projectiveFareyDehnTwist α k`. -/
 @[simp, grind =] theorem projectiveFareyDehnTwist_coe_01 (α : ProjectiveSlope) (k : ℤ) :
-    (projectiveFareyDehnTwist α k).1 0 1 = k * α.p * α.p := by rfl
+    (projectiveFareyDehnTwist α k).val 0 1 = k * α.p * α.p := by rfl
 
 /-- `(1, 0)`-entry of `projectiveFareyDehnTwist α k`. -/
 @[simp, grind =] theorem projectiveFareyDehnTwist_coe_10 (α : ProjectiveSlope) (k : ℤ) :
-    (projectiveFareyDehnTwist α k).1 1 0 = -(k * α.q * α.q) := by rfl
+    (projectiveFareyDehnTwist α k).val 1 0 = -(k * α.q * α.q) := by rfl
 
 /-- `(1, 1)`-entry of `projectiveFareyDehnTwist α k`. -/
 @[simp, grind =] theorem projectiveFareyDehnTwist_coe_11 (α : ProjectiveSlope) (k : ℤ) :
-    (projectiveFareyDehnTwist α k).1 1 1 = 1 + k * α.p * α.q := by rfl
+    (projectiveFareyDehnTwist α k).val 1 1 = 1 + k * α.p * α.q := by rfl
 
 /-- The Dehn twist along `α` fixes `α`. -/
 @[simp, grind =] theorem projectiveFareyDehnTwist_smul_self (α : ProjectiveSlope) (k : ℤ) :
     projectiveFareyDehnTwist α k • α = α := by
   let T := projectiveFareyDehnTwist α k
   rw [sl2_smul_def, sl2ActProjectiveSlope,
-    show (⟨(T.1 0 0 * α.p + T.1 0 1 * α.q, T.1 1 0 * α.p + T.1 1 1 * α.q),
-        sl2_mul_gcd_eq_one T α⟩ : PrimitiveSlope) = ⟨α.1, α.2.1⟩ by
+    show (⟨(T.val 0 0 * α.p + T.val 0 1 * α.q, T.val 1 0 * α.p + T.val 1 1 * α.q),
+        sl2_mul_gcd_eq_one T α⟩ : PrimitiveSlope) = ⟨α.val, α.property.1⟩ by
       ext <;> simp only [T, projectiveFareyDehnTwist_coe_00, projectiveFareyDehnTwist_coe_01,
         projectiveFareyDehnTwist_coe_10, projectiveFareyDehnTwist_coe_11,
         ProjectiveSlope.p, ProjectiveSlope.q] <;> ring, ProjectiveSlope.ofPrimitive_self]
@@ -948,8 +953,8 @@ theorem projectiveFareyDehnTwist_add (α : ProjectiveSlope) (k l : ℤ) :
     projectiveFareyDehnTwist α (k + l) =
       projectiveFareyDehnTwist α k * projectiveFareyDehnTwist α l := by
   ext i j
-  change (projectiveFareyDehnTwist α (k + l)).1 i j =
-    ((projectiveFareyDehnTwist α k).1 * (projectiveFareyDehnTwist α l).1) i j
+  change (projectiveFareyDehnTwist α (k + l)).val i j =
+    ((projectiveFareyDehnTwist α k).val * (projectiveFareyDehnTwist α l).val) i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 /-- Negating the Dehn-twist exponent gives the matrix inverse. -/
@@ -962,7 +967,7 @@ theorem projectiveFareyDehnTwist_neg (α : ProjectiveSlope) (k : ℤ) :
 theorem projectiveSlopeIntersection_dehnTwist_self (α β : ProjectiveSlope) (k : ℤ) :
     projectiveSlopeIntersection (projectiveFareyDehnTwist α k • β) β =
       k.natAbs * (projectiveSlopeIntersection α β) ^ 2 := by
-  have hβ : β = ProjectiveSlope.ofPrimitive ⟨β.1, β.2.1⟩ :=
+  have hβ : β = ProjectiveSlope.ofPrimitive ⟨β.val, β.property.1⟩ :=
     (ProjectiveSlope.ofPrimitive_self β).symm
   conv_lhs => rw [sl2_smul_def, sl2ActProjectiveSlope]; arg 2; rw [hβ]
   rw [projectiveSlopeIntersection_ofPrimitive, projectiveSlopeIntersection_def]
@@ -984,10 +989,10 @@ theorem projectiveFareyDehnTwist_braid {α β : ProjectiveSlope}
     rcases Int.natAbs_eq_iff.mp hadj with h | h <;>
       change α.p * β.q - α.q * β.p = _ at h <;> rw [h] <;> norm_num
   ext i j
-  change ((projectiveFareyDehnTwist α 1).1 * (projectiveFareyDehnTwist β 1).1 *
-      (projectiveFareyDehnTwist α 1).1) i j =
-    ((projectiveFareyDehnTwist β 1).1 * (projectiveFareyDehnTwist α 1).1 *
-      (projectiveFareyDehnTwist β 1).1) i j
+  change ((projectiveFareyDehnTwist α 1).val * (projectiveFareyDehnTwist β 1).val *
+      (projectiveFareyDehnTwist α 1).val) i j =
+    ((projectiveFareyDehnTwist β 1).val * (projectiveFareyDehnTwist α 1).val *
+      (projectiveFareyDehnTwist β 1).val) i j
   fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.mul_apply,
     Fin.sum_univ_two, projectiveFareyDehnTwist_coe_00, projectiveFareyDehnTwist_coe_01,
     projectiveFareyDehnTwist_coe_10, projectiveFareyDehnTwist_coe_11]

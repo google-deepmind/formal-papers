@@ -53,6 +53,12 @@ dependence (`PQD`), and concrete continuous bivariate FGM exponential witnesses:
   `ProbabilityTheory.isPosQuadrantDep_of_isPosRegressionDepKernel`: PRD-to-LTD-to-PQD bridges.
 * `ProbabilityTheory.fgmExpDensity`, `ProbabilityTheory.fgmExpMeasure`,
   `ProbabilityTheory.fgmExpMeasure_hierarchy`: concrete `TP₂ → LCSD → LTD → PQD` witnesses.
+
+## References
+
+* Ashok Kumar Pathak, Mohd. Arshad, Qazi J. Azhad, Mukti Khetan, Arvind Pandey, *A Novel
+  Bivariate Generalized Weibull Distribution with Properties and Applications*, arXiv:2107.11998
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -231,7 +237,7 @@ private lemma jointCdf_eq_zero_of_cdf_fst_eq_zero (π : Measure (ℝ × ℝ)) [I
         ≤ π (Set.Iic x ×ˢ Set.univ) := measure_mono (Set.prod_mono_right (Set.subset_univ _))
       _ = π.fst (Set.Iic x) := by rw [Measure.fst_apply measurableSet_Iic, Set.prod_univ]
       _ = 0 := h.symm
-  rw [le_zero_iff.mp hle, ENNReal.toReal_zero]
+  rw [nonpos_iff_eq_zero.mp hle, ENNReal.toReal_zero]
 
 /-- Equivalence between `ProbabilityTheory.IsLeftTailDecreasing` and conditional probability
 antitonicity `jointCdf π x₂ y / cdf π.fst x₂ ≤ jointCdf π x₁ y / cdf π.fst x₁` wherever

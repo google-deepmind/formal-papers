@@ -256,13 +256,13 @@ private lemma measurable_boxGridLIS_nat_sub (N i₀ i₁ j₀ j₁ : ℕ) :
       (boxGridLIS (fun i j ↦ if 1 ≤ μ (planarGridCell 0 1 0 1 N N i j) then 1 else 0)
         i₀ i₁ j₀ j₁ : ℝ)) := by
   let Φ : Measure (ℝ × ℝ) → (Fin (i₁ - i₀) × Fin (j₁ - j₀) → Bool) := fun μ p ↦
-    if 1 ≤ μ (planarGridCell 0 1 0 1 N N (i₀ + p.1.1) (j₀ + p.2.1)) then true else false
+    if 1 ≤ μ (planarGridCell 0 1 0 1 N N (i₀ + p.1.val) (j₀ + p.2.val)) then true else false
   have hΦ : Measurable Φ := by
     rw [measurable_pi_iff]
     intro p
     exact Measurable.ite
       (measurableSet_Ici.preimage (Measure.measurable_coe
-        (measurableSet_planarGridCell 0 1 0 1 N N (i₀ + p.1.1) (j₀ + p.2.1))))
+        (measurableSet_planarGridCell 0 1 0 1 N N (i₀ + p.1.val) (j₀ + p.2.val))))
       measurable_const measurable_const
   have heq : (fun μ : Measure (ℝ × ℝ) ↦
       (boxGridLIS (fun i j ↦ if 1 ≤ μ (planarGridCell 0 1 0 1 N N i j) then 1 else 0)
@@ -462,11 +462,11 @@ private lemma poisson_subgrid_mean_var_le {Ω : Type*} [MeasurableSpace Ω] {P' 
   intro W' L
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN1
   let Wsub : Fin (N - i₀) → Fin (N - j₀) → Ω → Bool := fun i j ω ↦
-    W ⟨i₀ + i.1, by omega⟩ ⟨j₀ + j.1, by omega⟩ ω
+    W ⟨i₀ + i.val, by omega⟩ ⟨j₀ + j.val, by omega⟩ ω
   have hWsub_meas : ∀ i j, Measurable (Wsub i j) := fun i j ↦ hW_meas _ _
   have hWsub_ind : iIndepFun (fun p : Fin (N - i₀) × Fin (N - j₀) ↦ Wsub p.1 p.2) P' := by
     let e : Fin (N - i₀) × Fin (N - j₀) → Fin N × Fin N := fun p ↦
-      (⟨i₀ + p.1.1, by omega⟩, ⟨j₀ + p.2.1, by omega⟩)
+      (⟨i₀ + p.1.val, by omega⟩, ⟨j₀ + p.2.val, by omega⟩)
     have hinj : Function.Injective e := by
       rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h
       simp only [e, Prod.mk.injEq, Fin.ext_iff] at h
@@ -496,27 +496,28 @@ private lemma poisson_subgrid_mean_var_le {Ω : Type*} [MeasurableSpace Ω] {P' 
   let B₀ : Set (ℝ × ℝ) := Ico (0 : ℝ) 1 ×ˢ Ico (0 : ℝ) 1
   have hN_prm := isPoissonRandomMeasure_unitSquarePoissonLaw r
   let Z : Fin N → Fin N → Measure (ℝ × ℝ) → Bool := fun i j μ ↦
-    if 1 ≤ μ (planarGridCell 0 1 0 1 N N i.1 j.1) then true else false
+    if 1 ≤ μ (planarGridCell 0 1 0 1 N N i.val j.val) then true else false
   have hZ_meas : ∀ i j, Measurable (Z i j) := fun i j ↦
     Measurable.ite (measurableSet_Ici.preimage (Measure.measurable_coe
-      (measurableSet_planarGridCell 0 1 0 1 N N i.1 j.1))) measurable_const measurable_const
+      (measurableSet_planarGridCell 0 1 0 1 N N i.val j.val))) measurable_const measurable_const
   have hZ_law : ∀ i j, HasLaw (Z i j) (bernoulliMeasure true false pw) P := fun i j ↦ by
     refine hasLaw_bool_of_measureReal_true (hZ_meas i j) ?_
     have heq_set : {μ : Measure (ℝ × ℝ) | Z i j μ = true} =
-        {μ : Measure (ℝ × ℝ) | 1 ≤ μ (planarGridCell 0 1 0 1 N N i.1 j.1)} := by
+        {μ : Measure (ℝ × ℝ) | 1 ≤ μ (planarGridCell 0 1 0 1 N N i.val j.val)} := by
       ext μ; simp [Z]
     have hcell := unitSquare_cell_measure_subgrid r N hN1 i.isLt j.isLt
     have hΛ_lt : ((r : ℝ≥0∞) • (volume : Measure (ℝ × ℝ)).restrict B₀)
-        (planarGridCell 0 1 0 1 N N i.1 j.1) < ∞ := by
+        (planarGridCell 0 1 0 1 N N i.val j.val) < ∞ := by
       rw [hcell]; exact ENNReal.ofReal_lt_top
     rw [heq_set]
-    change P.real {μ : Measure (ℝ × ℝ) | 1 ≤ id μ (planarGridCell 0 1 0 1 N N i.1 j.1)} = (pw : ℝ)
+    change P.real {μ : Measure (ℝ × ℝ) | 1 ≤ id μ (planarGridCell 0 1 0 1 N N i.val j.val)} =
+        (pw : ℝ)
     rw [measureReal_ge_one_of_isPoisson hN_prm
-      (measurableSet_planarGridCell 0 1 0 1 N N i.1 j.1) hΛ_lt, hcell,
+      (measurableSet_planarGridCell 0 1 0 1 N N i.val j.val) hΛ_lt, hcell,
       ENNReal.toReal_ofReal (by positivity), hr, hpw, div_pow]
   have hZ_ind : iIndepFun (fun p : Fin N × Fin N ↦ Z p.1 p.2) P := by
     have hEv := hN_prm.iIndepFun_eval
-      (fun p : Fin N × Fin N ↦ measurableSet_planarGridCell 0 1 0 1 N N p.1.1 p.2.1)
+      (fun p : Fin N × Fin N ↦ measurableSet_planarGridCell 0 1 0 1 N N p.1.val p.2.val)
       (pairwise_disjoint_planarGridCell 0 1 0 1 N N)
     exact hEv.comp (fun _ ↦ fun t : ℝ≥0∞ ↦ if 1 ≤ t then true else false)
       (fun _ ↦ measurable_const.ite measurableSet_Ici measurable_const)
@@ -622,10 +623,10 @@ private lemma aldousDiaconis_arm_mv {ι : Type*}
     (hW_law : ∀ i j, HasLaw (W i j) (bernoulliMeasure true false pw) P')
     (hW_ind : iIndepFun (fun p : Fin N × Fin N ↦ W p.1 p.2) P')
     (q : Fin K) {i₀ j₀ : ℕ} (hi₀ : i₀ < N) (hj₀ : j₀ < N)
-    (hfrac : (1 - (i₀ : ℝ) / N) * (1 - (j₀ : ℝ) / N) = 1 - (q.1 : ℝ) / K)
+    (hfrac : (1 - (i₀ : ℝ) / N) * (1 - (j₀ : ℝ) / N) = 1 - (q.val : ℝ) / K)
     (hS_ind_L :
       (fun ω : ι → Bool ↦
-        ((∑ k ∈ Finset.range ((q.1 + 1) * M),
+        ((∑ k ∈ Finset.range ((q.val + 1) * M),
           ((if h : k < N then E ⟨k, h⟩ ω else false).toNat) : ℕ) : ℝ)) ⟂ᵢ[P']
       (fun ω : ι → Bool ↦
         (boxGridLIS (fun i j ↦
@@ -635,7 +636,7 @@ private lemma aldousDiaconis_arm_mv {ι : Type*}
     let W' : (ι → Bool) → ℕ → ℕ → Bool := fun ω i j ↦
       if h : i < N ∧ j < N then W ⟨i, h.1⟩ ⟨j, h.2⟩ ω else false
     let X_arm : (ι → Bool) → ℝ := fun ω ↦
-      ((∑ k ∈ Finset.range ((q.1 + 1) * M), (E' ω k).toNat : ℕ) : ℝ) +
+      ((∑ k ∈ Finset.range ((q.val + 1) * M), (E' ω k).toNat : ℕ) : ℝ) +
         (boxGridLIS (fun i j ↦ (W' ω i j).toNat) i₀ N j₀ N : ℝ)
     ∫ ω, X_arm ω ∂P' ≤ (1 / (K : ℝ) + 1 + c ^ 2 / 4) * T ∧ variance X_arm P' ≤ 3 * T := by
   intro E' W' X_arm
@@ -643,7 +644,7 @@ private lemma aldousDiaconis_arm_mv {ι : Type*}
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN1
   have hKpos : (0 : ℝ) < K := Nat.cast_pos.mpr hK
   have hMpos : (0 : ℝ) < M := Nat.cast_pos.mpr hM
-  let rE : ℕ := (q.1 + 1) * M
+  let rE : ℕ := (q.val + 1) * M
   have hrE : rE ≤ N := hN_eq ▸ Nat.mul_le_mul_right M q.isLt
   have hE_mv := bernoulliSum_mean_var_le hE_meas hE_law hE_ind rE hrE
   have hW_mv := poisson_subgrid_mean_var_le hT hN1 hpw hW_meas hW_law hW_ind hi₀ hj₀
@@ -667,7 +668,7 @@ private lemma aldousDiaconis_arm_mv {ι : Type*}
       rw [Real.norm_of_nonneg (Nat.cast_nonneg _)]
       exact_mod_cast hS_bd ω)
   have hL_mem : MemLp L_E 2 P' := hW_mv.1
-  let θ : ℝ := (q.1 : ℝ) / K
+  let θ : ℝ := (q.val : ℝ) / K
   have hθ0 : 0 ≤ θ := by positivity
   have hθ1 : θ ≤ 1 := (div_le_one hKpos).mpr (Nat.cast_le.mpr q.isLt.le)
   have hS_mean : ∫ ω, S_E ω ∂P' ≤ (θ + 1 / (K : ℝ)) * T := by
@@ -766,11 +767,11 @@ private lemma aldousDiaconis_block_bound {c : ℝ} (hc2 : c ≤ 2)
   let W' : (ι → Bool) → ℕ → ℕ → Bool := fun ω i j ↦
     if h : i < N ∧ j < N then W ⟨i, h.1⟩ ⟨j, h.2⟩ ω else false
   let XA : Fin K → (ι → Bool) → ℝ := fun q ω ↦
-    ((∑ k ∈ Finset.range ((q.1 + 1) * M), (A0' ω k).toNat : ℕ) : ℝ) +
-      (boxGridLIS (fun i j ↦ (W' ω i j).toNat) (q.1 * M) N 0 N : ℝ)
+    ((∑ k ∈ Finset.range ((q.val + 1) * M), (A0' ω k).toNat : ℕ) : ℝ) +
+      (boxGridLIS (fun i j ↦ (W' ω i j).toNat) (q.val * M) N 0 N : ℝ)
   let XB : Fin K → (ι → Bool) → ℝ := fun q ω ↦
-    ((∑ l ∈ Finset.range ((q.1 + 1) * M), (B0' ω l).toNat : ℕ) : ℝ) +
-      (boxGridLIS (fun i j ↦ (W' ω i j).toNat) 0 N (q.1 * M) N : ℝ)
+    ((∑ l ∈ Finset.range ((q.val + 1) * M), (B0' ω l).toNat : ℕ) : ℝ) +
+      (boxGridLIS (fun i j ↦ (W' ω i j).toNat) 0 N (q.val * M) N : ℝ)
   let X : Fin K ⊕ Fin K → (ι → Bool) → ℝ := Sum.elim XA XB
   have hne : (Finset.univ : Finset (Fin K ⊕ Fin K)).Nonempty :=
     ⟨.inl ⟨0, hK⟩, Finset.mem_univ _⟩
@@ -785,24 +786,24 @@ private lemma aldousDiaconis_block_bound {c : ℝ} (hc2 : c ≤ 2)
     rcases le_max_iff.mp hce with h1 | h2
     · rw [heq_sup] at h1
       obtain ⟨q, _, hle⟩ := Finset.exists_mem_eq_sup' hK_ne (fun q : Fin K ↦
-        (∑ k ∈ Finset.range ((q.1 + 1) * M), (A0' ω k).toNat) +
-          boxGridLIS (fun i j ↦ (W' ω i j).toNat) (q.1 * M) N 0 N)
+        (∑ k ∈ Finset.range ((q.val + 1) * M), (A0' ω k).toNat) +
+          boxGridLIS (fun i j ↦ (W' ω i j).toNat) (q.val * M) N 0 N)
       rw [hle] at h1
       calc (statGridAux (A0' ω) (B0' ω) (W' ω) N N : ℝ)
-          ≤ ((∑ k ∈ Finset.range ((q.1 + 1) * M), (A0' ω k).toNat : ℕ) : ℝ) +
-              (boxGridLIS (fun i j ↦ (W' ω i j).toNat) (q.1 * M) N 0 N : ℝ) := by
+          ≤ ((∑ k ∈ Finset.range ((q.val + 1) * M), (A0' ω k).toNat : ℕ) : ℝ) +
+              (boxGridLIS (fun i j ↦ (W' ω i j).toNat) (q.val * M) N 0 N : ℝ) := by
             exact_mod_cast h1
         _ = X (.inl q) ω := by simp [X, XA]
         _ ≤ Finset.univ.sup' hne (fun s ↦ X s ω) :=
             Finset.le_sup' (fun s ↦ X s ω) (Finset.mem_univ (Sum.inl q : Fin K ⊕ Fin K))
     · rw [heq_sup] at h2
       obtain ⟨q, _, hle⟩ := Finset.exists_mem_eq_sup' hK_ne (fun q : Fin K ↦
-        (∑ l ∈ Finset.range ((q.1 + 1) * M), (B0' ω l).toNat) +
-          boxGridLIS (fun i j ↦ (W' ω i j).toNat) 0 N (q.1 * M) N)
+        (∑ l ∈ Finset.range ((q.val + 1) * M), (B0' ω l).toNat) +
+          boxGridLIS (fun i j ↦ (W' ω i j).toNat) 0 N (q.val * M) N)
       rw [hle] at h2
       calc (statGridAux (A0' ω) (B0' ω) (W' ω) N N : ℝ)
-          ≤ ((∑ l ∈ Finset.range ((q.1 + 1) * M), (B0' ω l).toNat : ℕ) : ℝ) +
-              (boxGridLIS (fun i j ↦ (W' ω i j).toNat) 0 N (q.1 * M) N : ℝ) := by
+          ≤ ((∑ l ∈ Finset.range ((q.val + 1) * M), (B0' ω l).toNat : ℕ) : ℝ) +
+              (boxGridLIS (fun i j ↦ (W' ω i j).toNat) 0 N (q.val * M) N : ℝ) := by
             exact_mod_cast h2
         _ = X (.inr q) ω := by simp [X, XB]
         _ ≤ Finset.univ.sup' hne (fun s ↦ X s ω) :=
@@ -817,10 +818,10 @@ private lemma aldousDiaconis_block_bound {c : ℝ} (hc2 : c ≤ 2)
   let SA : Finset ι := Finset.univ.image Sum.inl
   let SB : Finset ι := Finset.univ.image (Sum.inr ∘ Sum.inl)
   let TW : Finset ι := Finset.univ.image (Sum.inr ∘ Sum.inr)
-  have hIndA : (fun ω (s : SA) ↦ ω s.1) ⟂ᵢ[P'] (fun ω (t : TW) ↦ ω t.1) :=
+  have hIndA : (fun ω (s : SA) ↦ ω s.val) ⟂ᵢ[P'] (fun ω (t : TW) ↦ ω t.val) :=
     hInd_pi.indepFun_finset SA TW (by simp [SA, TW, Finset.disjoint_left])
       (fun s ↦ measurable_pi_apply s)
-  have hIndB : (fun ω (s : SB) ↦ ω s.1) ⟂ᵢ[P'] (fun ω (t : TW) ↦ ω t.1) :=
+  have hIndB : (fun ω (s : SB) ↦ ω s.val) ⟂ᵢ[P'] (fun ω (t : TW) ↦ ω t.val) :=
     hInd_pi.indepFun_finset SB TW
       (by
         rw [Finset.disjoint_left]
@@ -852,79 +853,79 @@ private lemma aldousDiaconis_block_bound {c : ℝ} (hc2 : c ≤ 2)
         rcases s with q | q
         · dsimp [X, XA]
           exact_mod_cast Nat.add_le_add
-            (hsum_bd ((q.1 + 1) * M) (Nat.mul_le_mul_right M q.isLt) (A0' ω))
-            (hbox_bd (q.1 * M) 0 (W' ω))
+            (hsum_bd ((q.val + 1) * M) (Nat.mul_le_mul_right M q.isLt) (A0' ω))
+            (hbox_bd (q.val * M) 0 (W' ω))
         · dsimp [X, XB]
           exact_mod_cast Nat.add_le_add
-            (hsum_bd ((q.1 + 1) * M) (Nat.mul_le_mul_right M q.isLt) (B0' ω))
-            (hbox_bd 0 (q.1 * M) (W' ω)))
+            (hsum_bd ((q.val + 1) * M) (Nat.mul_le_mul_right M q.isLt) (B0' ω))
+            (hbox_bd 0 (q.val * M) (W' ω)))
   let gA_bd : Fin K → (SA → Bool) → ℝ := fun q v ↦
-    ((∑ k ∈ Finset.range ((q.1 + 1) * M), if h : k < N then
+    ((∑ k ∈ Finset.range ((q.val + 1) * M), if h : k < N then
       (v ⟨.inl ⟨k, h⟩, Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩).toNat else 0 : ℕ) : ℝ)
   let gB_bd : Fin K → (SB → Bool) → ℝ := fun q v ↦
-    ((∑ l ∈ Finset.range ((q.1 + 1) * M), if h : l < N then
+    ((∑ l ∈ Finset.range ((q.val + 1) * M), if h : l < N then
       (v ⟨.inr (.inl ⟨l, h⟩), Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩).toNat
       else 0 : ℕ) : ℝ)
   let gW_A : Fin K → (TW → Bool) → ℝ := fun q v ↦
     (boxGridLIS (fun i j ↦ if h : i < N ∧ j < N then
       (v ⟨.inr (.inr (⟨i, h.1⟩, ⟨j, h.2⟩)), Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩).toNat
-      else 0) (q.1 * M) N 0 N : ℝ)
+      else 0) (q.val * M) N 0 N : ℝ)
   let gW_B : Fin K → (TW → Bool) → ℝ := fun q v ↦
     (boxGridLIS (fun i j ↦ if h : i < N ∧ j < N then
       (v ⟨.inr (.inr (⟨i, h.1⟩, ⟨j, h.2⟩)), Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩).toNat
-      else 0) 0 N (q.1 * M) N : ℝ)
+      else 0) 0 N (q.val * M) N : ℝ)
   have hX_mv : ∀ s : Fin K ⊕ Fin K,
       ∫ ω, X s ω ∂P' ≤ (1 / (K : ℝ) + 1 + c ^ 2 / 4) * T ∧ variance (X s) P' ≤ 3 * T := by
     intro s
     rcases s with q | q
-    · have hi0 : q.1 * M < N := by
+    · have hi0 : q.val * M < N := by
         dsimp [N]
         exact Nat.mul_lt_mul_of_pos_right q.isLt hM
-      have hqN : ((q.1 * M : ℕ) : ℝ) / N = (q.1 : ℝ) / K := by
+      have hqN : ((q.val * M : ℕ) : ℝ) / N = (q.val : ℝ) / K := by
         dsimp [N]; push_cast; field_simp [hKpos.ne', hMpos.ne']
-      have hfrac : (1 - ((q.1 * M : ℕ) : ℝ) / ((K * M : ℕ) : ℝ)) *
-          (1 - ((0 : ℕ) : ℝ) / ((K * M : ℕ) : ℝ)) = 1 - (q.1 : ℝ) / K := by
-        change (1 - ((q.1 * M : ℕ) : ℝ) / N) * (1 - ((0 : ℕ) : ℝ) / N) = 1 - (q.1 : ℝ) / K
+      have hfrac : (1 - ((q.val * M : ℕ) : ℝ) / ((K * M : ℕ) : ℝ)) *
+          (1 - ((0 : ℕ) : ℝ) / ((K * M : ℕ) : ℝ)) = 1 - (q.val : ℝ) / K := by
+        change (1 - ((q.val * M : ℕ) : ℝ) / N) * (1 - ((0 : ℕ) : ℝ) / N) = 1 - (q.val : ℝ) / K
         rw [hqN]; simp
       have hInd_SL :
           (fun ω : ι → Bool ↦
-            ((∑ k ∈ Finset.range ((q.1 + 1) * M), (A0' ω k).toNat : ℕ) : ℝ)) ⟂ᵢ[P']
+            ((∑ k ∈ Finset.range ((q.val + 1) * M), (A0' ω k).toNat : ℕ) : ℝ)) ⟂ᵢ[P']
           (fun ω : ι → Bool ↦
-            (boxGridLIS (fun i j ↦ (W' ω i j).toNat) (q.1 * M) N 0 N : ℝ)) := by
+            (boxGridLIS (fun i j ↦ (W' ω i j).toNat) (q.val * M) N 0 N : ℝ)) := by
         rw [show (fun ω : ι → Bool ↦
-              ((∑ k ∈ Finset.range ((q.1 + 1) * M), (A0' ω k).toNat : ℕ) : ℝ)) =
-            gA_bd q ∘ fun ω (s : SA) ↦ ω s.1 from by
+              ((∑ k ∈ Finset.range ((q.val + 1) * M), (A0' ω k).toNat : ℕ) : ℝ)) =
+            gA_bd q ∘ fun ω (s : SA) ↦ ω s.val from by
               funext ω; dsimp [gA_bd, A0', A0]; congr 2; funext k; split_ifs <;> rfl,
           show (fun ω : ι → Bool ↦
-              (boxGridLIS (fun i j ↦ (W' ω i j).toNat) (q.1 * M) N 0 N : ℝ)) =
-            gW_A q ∘ fun ω (t : TW) ↦ ω t.1 from by
+              (boxGridLIS (fun i j ↦ (W' ω i j).toNat) (q.val * M) N 0 N : ℝ)) =
+            gW_A q ∘ fun ω (t : TW) ↦ ω t.val from by
               funext ω; dsimp [gW_A, W', W]
               exact congrArg Nat.cast
                 (boxGridLIS_congr_weights fun _ _ _ _ ↦ by split_ifs <;> rfl)]
         exact hIndA.comp (measurable_of_finite _) (measurable_of_finite _)
       exact aldousDiaconis_arm_mv hc2 hT hmean_le hK hM rfl hα_le hpw_eq
         hA0_meas hA0_law hA0_ind hW_meas hW_law hW_ind q hi0 hN1 hfrac hInd_SL
-    · have hj0 : q.1 * M < N := by
+    · have hj0 : q.val * M < N := by
         dsimp [N]
         exact Nat.mul_lt_mul_of_pos_right q.isLt hM
-      have hqN : ((q.1 * M : ℕ) : ℝ) / N = (q.1 : ℝ) / K := by
+      have hqN : ((q.val * M : ℕ) : ℝ) / N = (q.val : ℝ) / K := by
         dsimp [N]; push_cast; field_simp [hKpos.ne', hMpos.ne']
       have hfrac : (1 - ((0 : ℕ) : ℝ) / ((K * M : ℕ) : ℝ)) *
-          (1 - ((q.1 * M : ℕ) : ℝ) / ((K * M : ℕ) : ℝ)) = 1 - (q.1 : ℝ) / K := by
-        change (1 - ((0 : ℕ) : ℝ) / N) * (1 - ((q.1 * M : ℕ) : ℝ) / N) = 1 - (q.1 : ℝ) / K
+          (1 - ((q.val * M : ℕ) : ℝ) / ((K * M : ℕ) : ℝ)) = 1 - (q.val : ℝ) / K := by
+        change (1 - ((0 : ℕ) : ℝ) / N) * (1 - ((q.val * M : ℕ) : ℝ) / N) = 1 - (q.val : ℝ) / K
         rw [hqN]; simp
       have hInd_SL :
           (fun ω : ι → Bool ↦
-            ((∑ l ∈ Finset.range ((q.1 + 1) * M), (B0' ω l).toNat : ℕ) : ℝ)) ⟂ᵢ[P']
+            ((∑ l ∈ Finset.range ((q.val + 1) * M), (B0' ω l).toNat : ℕ) : ℝ)) ⟂ᵢ[P']
           (fun ω : ι → Bool ↦
-            (boxGridLIS (fun i j ↦ (W' ω i j).toNat) 0 N (q.1 * M) N : ℝ)) := by
+            (boxGridLIS (fun i j ↦ (W' ω i j).toNat) 0 N (q.val * M) N : ℝ)) := by
         rw [show (fun ω : ι → Bool ↦
-              ((∑ l ∈ Finset.range ((q.1 + 1) * M), (B0' ω l).toNat : ℕ) : ℝ)) =
-            gB_bd q ∘ fun ω (s : SB) ↦ ω s.1 from by
+              ((∑ l ∈ Finset.range ((q.val + 1) * M), (B0' ω l).toNat : ℕ) : ℝ)) =
+            gB_bd q ∘ fun ω (s : SB) ↦ ω s.val from by
               funext ω; dsimp [gB_bd, B0', B0]; congr 2; funext l; split_ifs <;> rfl,
           show (fun ω : ι → Bool ↦
-              (boxGridLIS (fun i j ↦ (W' ω i j).toNat) 0 N (q.1 * M) N : ℝ)) =
-            gW_B q ∘ fun ω (t : TW) ↦ ω t.1 from by
+              (boxGridLIS (fun i j ↦ (W' ω i j).toNat) 0 N (q.val * M) N : ℝ)) =
+            gW_B q ∘ fun ω (t : TW) ↦ ω t.val from by
               funext ω; dsimp [gW_B, W', W]
               exact congrArg Nat.cast
                 (boxGridLIS_congr_weights fun _ _ _ _ ↦ by split_ifs <;> rfl)]

@@ -59,6 +59,11 @@ sequences and canonical isomorphisms linking the sandpile group `G(Γ)`, extende
   `Sandpile.connectedExtendedSubgroup_eq_connectedComponent_zero`,
   `Sandpile.discreteTopology_quot_connectedExtendedSubgroup`: finiteness of `Coker(Δ°)` and the
   clopen identity-component characterization of `G̃₀(Γ)` in `ℋ_{ℝ/ℤ}(Γ)`.
+
+## References
+
+* Mikhail Shkolnikov, *Algebraic Limits of Sandpiles*, arXiv:2506.09912 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,18 +90,18 @@ variable {α : Type u} {β : Type v}
 abbrev NonSink (G : Graph α β) (s : V(G)) : Type u := {x : V(G) // x ≠ s}
 
 /-- A non-sink vertex `v` is a boundary vertex if it is adjacent to the sink `s` in `G`. -/
-def IsBoundary (G : Graph α β) (s : V(G)) (v : NonSink G s) : Prop := G.Adj v.1.1 s.1
+def IsBoundary (G : Graph α β) (s : V(G)) (v : NonSink G s) : Prop := G.Adj v.val.val s.val
 
 /-- A non-sink vertex `v` is an interior vertex if it is not adjacent to the sink `s` in `G`. -/
-def IsInterior (G : Graph α β) (s : V(G)) (v : NonSink G s) : Prop := ¬ G.Adj v.1.1 s.1
+def IsInterior (G : Graph α β) (s : V(G)) (v : NonSink G s) : Prop := ¬ G.Adj v.val.val s.val
 
 @[simp, grind =]
 theorem isBoundary_iff (G : Graph α β) (s : V(G)) (v : NonSink G s) :
-    IsBoundary G s v ↔ G.Adj v.1.1 s.1 := Iff.rfl
+    IsBoundary G s v ↔ G.Adj v.val.val s.val := Iff.rfl
 
 @[simp, grind =]
 theorem isInterior_iff (G : Graph α β) (s : V(G)) (v : NonSink G s) :
-    IsInterior G s v ↔ ¬ G.Adj v.1.1 s.1 := Iff.rfl
+    IsInterior G s v ↔ ¬ G.Adj v.val.val s.val := Iff.rfl
 
 theorem isInterior_iff_not_isBoundary (G : Graph α β) (s : V(G)) (v : NonSink G s) :
     IsInterior G s v ↔ ¬ IsBoundary G s v := Iff.rfl
@@ -114,42 +119,42 @@ abbrev Interior (G : Graph α β) (s : V(G)) : Type u := {v : NonSink G s // IsI
 noncomputable def splitLinearEquiv (G : Graph α β) (s : V(G)) (R : Type*) [Semiring R]
     (M : Type*) [AddCommMonoid M] [Module R M] :
     (NonSink G s → M) ≃ₗ[R] (Interior G s → M) × (Boundary G s → M) where
-  toFun f := (fun v ↦ f v.1, fun v ↦ f v.1)
+  toFun f := (fun v ↦ f v.val, fun v ↦ f v.val)
   invFun p v :=
     @dite M (IsBoundary G s v) (Classical.propDecidable _)
       (fun hv ↦ p.2 ⟨v, hv⟩) (fun hv ↦ p.1 ⟨v, hv⟩)
   left_inv f := funext fun v ↦ by
     by_cases hv : IsBoundary G s v <;> simp only [hv, ↓reduceDIte]
   right_inv p := Prod.ext
-    (funext fun v ↦ by have hv : ¬ IsBoundary G s v.1 := v.2; simp only [hv, ↓reduceDIte])
-    (funext fun v ↦ by simp only [v.2, ↓reduceDIte])
+    (funext fun v ↦ by have hv : ¬ IsBoundary G s v.val := v.property; simp only [hv, ↓reduceDIte])
+    (funext fun v ↦ by simp only [v.property, ↓reduceDIte])
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 @[simp, grind =]
 theorem splitLinearEquiv_apply_fst (G : Graph α β) (s : V(G)) (R : Type*) [Semiring R]
     (M : Type*) [AddCommMonoid M] [Module R M] (f : NonSink G s → M) (v : Interior G s) :
-    (splitLinearEquiv G s R M f).1 v = f v.1 := rfl
+    (splitLinearEquiv G s R M f).1 v = f v.val := rfl
 
 @[simp, grind =]
 theorem splitLinearEquiv_apply_snd (G : Graph α β) (s : V(G)) (R : Type*) [Semiring R]
     (M : Type*) [AddCommMonoid M] [Module R M] (f : NonSink G s → M) (v : Boundary G s) :
-    (splitLinearEquiv G s R M f).2 v = f v.1 := rfl
+    (splitLinearEquiv G s R M f).2 v = f v.val := rfl
 
 @[simp, grind =]
 theorem splitLinearEquiv_symm_apply_interior (G : Graph α β) (s : V(G)) (R : Type*) [Semiring R]
     (M : Type*) [AddCommMonoid M] [Module R M] (p : (Interior G s → M) × (Boundary G s → M))
     (v : Interior G s) :
-    (splitLinearEquiv G s R M).symm p v.1 = p.1 v := by
-  have hv : ¬ IsBoundary G s v.1 := v.2
+    (splitLinearEquiv G s R M).symm p v.val = p.1 v := by
+  have hv : ¬ IsBoundary G s v.val := v.property
   simp only [splitLinearEquiv, LinearEquiv.coe_symm_mk, hv, ↓reduceDIte]
 
 @[simp, grind =]
 theorem splitLinearEquiv_symm_apply_boundary (G : Graph α β) (s : V(G)) (R : Type*) [Semiring R]
     (M : Type*) [AddCommMonoid M] [Module R M] (p : (Interior G s → M) × (Boundary G s → M))
     (v : Boundary G s) :
-    (splitLinearEquiv G s R M).symm p v.1 = p.2 v := by
-  simp only [splitLinearEquiv, LinearEquiv.coe_symm_mk, v.2, ↓reduceDIte]
+    (splitLinearEquiv G s R M).symm p v.val = p.2 v := by
+  simp only [splitLinearEquiv, LinearEquiv.coe_symm_mk, v.property, ↓reduceDIte]
 
 /-- Zero-extension of boundary integer configurations `ℤ^{∂Γ} →ₗ[ℤ] ℤ^Γ`. -/
 noncomputable def extendBoundaryByZero (G : Graph α β) (s : V(G)) :
@@ -159,12 +164,12 @@ noncomputable def extendBoundaryByZero (G : Graph α β) (s : V(G)) :
 
 @[simp, grind =]
 theorem extendBoundaryByZero_apply_boundary (G : Graph α β) (s : V(G)) (b : Boundary G s → ℤ)
-    (v : Boundary G s) : extendBoundaryByZero G s b v.1 = b v :=
+    (v : Boundary G s) : extendBoundaryByZero G s b v.val = b v :=
   splitLinearEquiv_symm_apply_boundary G s ℤ ℤ (0, b) v
 
 @[simp, grind =]
 theorem extendBoundaryByZero_apply_interior (G : Graph α β) (s : V(G)) (b : Boundary G s → ℤ)
-    (v : Interior G s) : extendBoundaryByZero G s b v.1 = 0 :=
+    (v : Interior G s) : extendBoundaryByZero G s b v.val = 0 :=
   splitLinearEquiv_symm_apply_interior G s ℤ ℤ (0, b) v
 
 end Partition
@@ -186,18 +191,18 @@ theorem reducedLaplacianMatrix_def (G : Graph α β) (s : V(G)) :
 
 @[simp, grind =]
 theorem reducedLaplacianMatrix_apply (G : Graph α β) (s : V(G)) (v w : NonSink G s) :
-    reducedLaplacianMatrix G s v w = - G.weightedLaplacian (fun _ ↦ (1 : ℤ)) v.1 w.1 := rfl
+    reducedLaplacianMatrix G s v w = - G.weightedLaplacian (fun _ ↦ (1 : ℤ)) v.val w.val := rfl
 
 /-- The reduced Laplacian matrix `Δ = A - D` is symmetric. -/
 theorem reducedLaplacianMatrix_isSymm (G : Graph α β) (s : V(G)) :
     (reducedLaplacianMatrix G s).IsSymm := by
   ext v w
-  exact congrArg Neg.neg (G.weightedLaplacian_symm (fun _ ↦ (1 : ℤ)) w.1 v.1)
+  exact congrArg Neg.neg (G.weightedLaplacian_symm (fun _ ↦ (1 : ℤ)) w.val v.val)
 
 /-- Diagonal entries of `reducedLaplacianMatrix` equal the negated non-loop degree. -/
 theorem reducedLaplacianMatrix_apply_self (G : Graph α β) (s : V(G)) (v : NonSink G s) :
     reducedLaplacianMatrix G s v v =
-      -(∑ᶠ e ∈ E(G), @ite ℤ (G.IsNonloopAt e v.1.1) (Classical.propDecidable _) 1 0) := by
+      -(∑ᶠ e ∈ E(G), @ite ℤ (G.IsNonloopAt e v.val.val) (Classical.propDecidable _) 1 0) := by
   simp [reducedLaplacianMatrix_apply, Graph.weightedLaplacian_apply_self]
 
 /-- On a loopless multigraph, diagonal entries of `reducedLaplacianMatrix` equal the negated
@@ -205,7 +210,7 @@ incident-edge count. -/
 theorem reducedLaplacianMatrix_apply_self_of_loopless (G : Graph α β) [G.Loopless] (s : V(G))
     (v : NonSink G s) :
     reducedLaplacianMatrix G s v v =
-      -(∑ᶠ e ∈ E(G), @ite ℤ (G.Inc e v.1.1) (Classical.propDecidable _) 1 0) := by
+      -(∑ᶠ e ∈ E(G), @ite ℤ (G.Inc e v.val.val) (Classical.propDecidable _) 1 0) := by
   classical
   rw [reducedLaplacianMatrix_apply_self]
   refine congrArg Neg.neg (finsum_congr fun e ↦ finsum_congr fun _ ↦ ?_)
@@ -216,8 +221,8 @@ theorem reducedLaplacianMatrix_apply_self_of_loopless (G : Graph α β) [G.Loopl
 theorem reducedLaplacianMatrix_apply_of_ne (G : Graph α β) (s : V(G)) {v w : NonSink G s}
     (hvw : v ≠ w) :
     reducedLaplacianMatrix G s v w =
-      ∑ᶠ e ∈ E(G), @ite ℤ (G.IsLink e v.1.1 w.1.1) (Classical.propDecidable _) 1 0 := by
-  have hne : v.1 ≠ w.1 := fun h ↦ hvw (Subtype.ext h)
+      ∑ᶠ e ∈ E(G), @ite ℤ (G.IsLink e v.val.val w.val.val) (Classical.propDecidable _) 1 0 := by
+  have hne : v.val ≠ w.val := fun h ↦ hvw (Subtype.ext h)
   simp [reducedLaplacianMatrix_apply, Graph.weightedLaplacian_apply_of_ne G _ hne]
 
 /-- By Kirchhoff's matrix--tree theorem, `|det Δ|` equals the number of spanning trees of `G`. -/
@@ -335,33 +340,33 @@ theorem reducedLaplacianR_bijective [Finite E(G)] (hG : G.Connected) :
 /-- The interior Laplacian operator `Δ° ⊗ A : A^Γ →ₗ[ℤ] A^{Γ°}`. -/
 noncomputable def interiorLaplacianHom (A : Type*) [AddCommGroup A] :
     (NonSink G s → A) →ₗ[ℤ] (Interior G s → A) where
-  toFun f v := reducedLaplacianHom G s A f v.1
-  map_add' f g := funext fun v ↦ congrFun (map_add (reducedLaplacianHom G s A) f g) v.1
-  map_smul' c f := funext fun v ↦ congrFun (map_smul (reducedLaplacianHom G s A) c f) v.1
+  toFun f v := reducedLaplacianHom G s A f v.val
+  map_add' f g := funext fun v ↦ congrFun (map_add (reducedLaplacianHom G s A) f g) v.val
+  map_smul' c f := funext fun v ↦ congrFun (map_smul (reducedLaplacianHom G s A) c f) v.val
 
 @[simp, grind =]
 theorem interiorLaplacianHom_apply (A : Type*) [AddCommGroup A] (f : NonSink G s → A)
-    (v : Interior G s) : interiorLaplacianHom G s A f v = reducedLaplacianHom G s A f v.1 := rfl
+    (v : Interior G s) : interiorLaplacianHom G s A f v = reducedLaplacianHom G s A f v.val := rfl
 
 /-- Naturality of `interiorLaplacianHom` with respect to additive group homomorphisms. -/
 theorem map_interiorLaplacianHom {A B : Type*} [AddCommGroup A] [AddCommGroup B]
     (φ : A →+ B) (f : NonSink G s → A) (v : Interior G s) :
     φ (interiorLaplacianHom G s A f v) = interiorLaplacianHom G s B (φ ∘ f) v :=
-  map_reducedLaplacianHom G s φ f v.1
+  map_reducedLaplacianHom G s φ f v.val
 
 /-- The real interior Laplacian operator `Δ° ⊗ ℝ : ℝ^Γ →ₗ[ℝ] ℝ^{Γ°}`. -/
 noncomputable def interiorLaplacianR : (NonSink G s → ℝ) →ₗ[ℝ] (Interior G s → ℝ) where
-  toFun f v := reducedLaplacianR G s f v.1
-  map_add' f g := funext fun v ↦ congrFun (map_add (reducedLaplacianR G s) f g) v.1
-  map_smul' c f := funext fun v ↦ congrFun (map_smul (reducedLaplacianR G s) c f) v.1
+  toFun f v := reducedLaplacianR G s f v.val
+  map_add' f g := funext fun v ↦ congrFun (map_add (reducedLaplacianR G s) f g) v.val
+  map_smul' c f := funext fun v ↦ congrFun (map_smul (reducedLaplacianR G s) c f) v.val
 
 @[simp, grind =]
 theorem interiorLaplacianR_apply (f : NonSink G s → ℝ) (v : Interior G s) :
-    interiorLaplacianR G s f v = reducedLaplacianR G s f v.1 := rfl
+    interiorLaplacianR G s f v = reducedLaplacianR G s f v.val := rfl
 
 theorem interiorLaplacianR_eq_hom (f : NonSink G s → ℝ) :
     interiorLaplacianR G s f = interiorLaplacianHom G s ℝ f :=
-  funext fun v ↦ congrFun (reducedLaplacianR_eq_hom G s f) v.1
+  funext fun v ↦ congrFun (reducedLaplacianR_eq_hom G s f) v.val
 
 /-- The `ℤ`-submodule `ℋ_A(Γ) = ker(Δ° ⊗ A)` of `A`-valued discrete harmonic functions. -/
 noncomputable def Harmonic (A : Type*) [AddCommGroup A] : Submodule ℤ (NonSink G s → A) :=
@@ -372,7 +377,7 @@ theorem harmonic_def (A : Type*) [AddCommGroup A] :
 
 @[simp, grind =]
 theorem mem_harmonic_iff {A : Type*} [AddCommGroup A] {f : NonSink G s → A} :
-    f ∈ Harmonic G s A ↔ ∀ v : Interior G s, reducedLaplacianHom G s A f v.1 = 0 := by
+    f ∈ Harmonic G s A ↔ ∀ v : Interior G s, reducedLaplacianHom G s A f v.val = 0 := by
   simp [Harmonic, funext_iff]
 
 /-- The `ℝ`-subspace `ℋ_ℝ(Γ) = ker(Δ° ⊗ ℝ)` of real-valued discrete harmonic functions. -/
@@ -383,7 +388,7 @@ theorem harmonicR_def : HarmonicR G s = LinearMap.ker (interiorLaplacianR G s) :
 
 @[simp, grind =]
 theorem mem_harmonicR_iff {f : NonSink G s → ℝ} :
-    f ∈ HarmonicR G s ↔ ∀ v : Interior G s, reducedLaplacianR G s f v.1 = 0 := by
+    f ∈ HarmonicR G s ↔ ∀ v : Interior G s, reducedLaplacianR G s f v.val = 0 := by
   simp [HarmonicR, funext_iff]
 
 theorem mem_harmonicR_iff_mem_harmonic {f : NonSink G s → ℝ} :
@@ -393,7 +398,7 @@ theorem mem_harmonicR_iff_mem_harmonic {f : NonSink G s → ℝ} :
 /-- On a finite connected multigraph, boundary Laplacian values give `ℋ_ℝ(Γ) ≃ₗ[ℝ] ℝ^{∂Γ}`. -/
 noncomputable def harmonicREquivBoundary [Finite E(G)] (hG : G.Connected) :
     HarmonicR G s ≃ₗ[ℝ] (Boundary G s → ℝ) where
-  toFun h v := reducedLaplacianR G s h.1 v.1
+  toFun h v := reducedLaplacianR G s h.val v.val
   invFun b :=
     ⟨(reducedLaplacianREquiv G s hG).symm ((splitLinearEquiv G s ℝ ℝ).symm (0, b)),
       (mem_harmonicR_iff G s).mpr fun v ↦ by
@@ -404,27 +409,28 @@ noncomputable def harmonicREquivBoundary [Finite E(G)] (hG : G.Connected) :
         rw [happly, splitLinearEquiv_symm_apply_interior]; rfl⟩
   left_inv h := Subtype.ext <| by
     have hsplit : (splitLinearEquiv G s ℝ ℝ).symm (0, fun v : Boundary G s ↦
-        reducedLaplacianR G s h.1 v.1) = reducedLaplacianR G s h.1 := funext fun v ↦ by
+        reducedLaplacianR G s h.val v.val) = reducedLaplacianR G s h.val := funext fun v ↦ by
       rcases isBoundary_or_isInterior G s v with hv | hv
       · exact splitLinearEquiv_symm_apply_boundary G s ℝ ℝ _ ⟨v, hv⟩
       · rw [splitLinearEquiv_symm_apply_interior G s ℝ ℝ _ ⟨v, hv⟩]
-        exact ((mem_harmonicR_iff G s).mp h.2 ⟨v, hv⟩).symm
-    change (reducedLaplacianREquiv G s hG).symm _ = h.1
+        exact ((mem_harmonicR_iff G s).mp h.property ⟨v, hv⟩).symm
+    change (reducedLaplacianREquiv G s hG).symm _ = h.val
     rw [hsplit]
-    exact (reducedLaplacianREquiv G s hG).symm_apply_apply h.1
+    exact (reducedLaplacianREquiv G s hG).symm_apply_apply h.val
   right_inv b := funext fun v ↦ by
     have happly : reducedLaplacianR G s
         ((reducedLaplacianREquiv G s hG).symm ((splitLinearEquiv G s ℝ ℝ).symm (0, b))) =
         (splitLinearEquiv G s ℝ ℝ).symm (0, b) :=
       (reducedLaplacianREquiv G s hG).apply_symm_apply _
-    change reducedLaplacianR G s _ v.1 = b v
+    change reducedLaplacianR G s _ v.val = b v
     rw [happly, splitLinearEquiv_symm_apply_boundary]
-  map_add' h₁ h₂ := funext fun v ↦ congrFun (map_add (reducedLaplacianR G s) h₁.1 h₂.1) v.1
-  map_smul' c h := funext fun v ↦ congrFun (map_smul (reducedLaplacianR G s) c h.1) v.1
+  map_add' h₁ h₂ := funext fun v ↦ congrFun (map_add (reducedLaplacianR G s) h₁.val h₂.val) v.val
+  map_smul' c h := funext fun v ↦ congrFun (map_smul (reducedLaplacianR G s) c h.val) v.val
 
 @[simp, grind =]
 theorem harmonicREquivBoundary_apply [Finite E(G)] (hG : G.Connected) (h : HarmonicR G s)
-    (v : Boundary G s) : harmonicREquivBoundary G s hG h v = reducedLaplacianR G s h.1 v.1 := rfl
+    (v : Boundary G s) : harmonicREquivBoundary G s hG h v =
+        reducedLaplacianR G s h.val v.val := rfl
 
 /-- On a finite connected multigraph, `dim_ℝ ℋ_ℝ(Γ) = |∂Γ|`. -/
 theorem finrank_harmonicR [Finite E(G)] (hG : G.Connected) [Fintype (Boundary G s)] :
@@ -453,7 +459,7 @@ theorem mem_strictlyHarmonic_iff {A : Type*} [AddCommGroup A] {f : NonSink G s �
 /-- Every strictly harmonic function is harmonic. -/
 theorem strictlyHarmonic_le_harmonic (A : Type*) [AddCommGroup A] :
     StrictlyHarmonic G s A ≤ Harmonic G s A := fun _ hf ↦
-  (mem_harmonic_iff G s).mpr fun v ↦ (mem_strictlyHarmonic_iff G s).mp hf v.1
+  (mem_harmonic_iff G s).mpr fun v ↦ (mem_strictlyHarmonic_iff G s).mp hf v.val
 
 /-- Canonical inclusion of strictly harmonic functions into harmonic functions. -/
 noncomputable def strictlyHarmonicIncl (A : Type*) [AddCommGroup A] :
@@ -462,7 +468,7 @@ noncomputable def strictlyHarmonicIncl (A : Type*) [AddCommGroup A] :
 
 @[simp, grind =]
 theorem strictlyHarmonicIncl_apply (A : Type*) [AddCommGroup A] (h : StrictlyHarmonic G s A) :
-    (strictlyHarmonicIncl G s A h).1 = h.1 := rfl
+    (strictlyHarmonicIncl G s A h).val = h.val := rfl
 
 theorem strictlyHarmonicIncl_injective (A : Type*) [AddCommGroup A] :
     Function.Injective (strictlyHarmonicIncl G s A) := Submodule.inclusion_injective _
@@ -508,17 +514,17 @@ abbrev ExtendedDomain (G : Graph α β) (s : V(G)) : Type u :=
 /-- The canonical embedding `ℤ^Γ →ₗ[ℤ] ℤ^{Γ°} ⊕ ℝ^{∂Γ}`. -/
 def intToExtendedDomain (G : Graph α β) (s : V(G)) :
     (NonSink G s → ℤ) →ₗ[ℤ] ExtendedDomain G s where
-  toFun f := (fun v ↦ f v.1, fun v ↦ (f v.1 : ℝ))
+  toFun f := (fun v ↦ f v.val, fun v ↦ (f v.val : ℝ))
   map_add' _ _ := Prod.ext rfl (funext fun _ ↦ by simp)
   map_smul' _ _ := Prod.ext rfl (funext fun _ ↦ by simp [zsmul_eq_mul])
 
 @[simp, grind =]
 theorem intToExtendedDomain_apply_fst (G : Graph α β) (s : V(G)) (f : NonSink G s → ℤ)
-    (v : Interior G s) : (intToExtendedDomain G s f).1 v = f v.1 := rfl
+    (v : Interior G s) : (intToExtendedDomain G s f).1 v = f v.val := rfl
 
 @[simp, grind =]
 theorem intToExtendedDomain_apply_snd (G : Graph α β) (s : V(G)) (f : NonSink G s → ℤ)
-    (v : Boundary G s) : (intToExtendedDomain G s f).2 v = (f v.1 : ℝ) := rfl
+    (v : Boundary G s) : (intToExtendedDomain G s f).2 v = (f v.val : ℝ) := rfl
 
 theorem intToExtendedDomain_injective (G : Graph α β) (s : V(G)) :
     Function.Injective (intToExtendedDomain G s) := fun _ _ hfg ↦ funext fun v ↦ by
@@ -533,36 +539,36 @@ noncomputable def extendedDomainToReal (G : Graph α β) (s : V(G)) :
   map_add' p q := funext fun v ↦ by
     rcases isBoundary_or_isInterior G s v with hv | hv
     · let vb : Boundary G s := ⟨v, hv⟩
-      change (splitLinearEquiv G s ℤ ℝ).symm _ vb.1 =
-        (splitLinearEquiv G s ℤ ℝ).symm _ vb.1 + (splitLinearEquiv G s ℤ ℝ).symm _ vb.1
+      change (splitLinearEquiv G s ℤ ℝ).symm _ vb.val =
+        (splitLinearEquiv G s ℤ ℝ).symm _ vb.val + (splitLinearEquiv G s ℤ ℝ).symm _ vb.val
       rw [splitLinearEquiv_symm_apply_boundary, splitLinearEquiv_symm_apply_boundary,
         splitLinearEquiv_symm_apply_boundary]; rfl
     · let vi : Interior G s := ⟨v, hv⟩
-      change (splitLinearEquiv G s ℤ ℝ).symm _ vi.1 =
-        (splitLinearEquiv G s ℤ ℝ).symm _ vi.1 + (splitLinearEquiv G s ℤ ℝ).symm _ vi.1
+      change (splitLinearEquiv G s ℤ ℝ).symm _ vi.val =
+        (splitLinearEquiv G s ℤ ℝ).symm _ vi.val + (splitLinearEquiv G s ℤ ℝ).symm _ vi.val
       rw [splitLinearEquiv_symm_apply_interior, splitLinearEquiv_symm_apply_interior,
         splitLinearEquiv_symm_apply_interior]
       exact Int.cast_add (p.1 vi) (q.1 vi)
   map_smul' c p := funext fun v ↦ by
     rcases isBoundary_or_isInterior G s v with hv | hv
     · let vb : Boundary G s := ⟨v, hv⟩
-      change (splitLinearEquiv G s ℤ ℝ).symm _ vb.1 =
-        c • (splitLinearEquiv G s ℤ ℝ).symm _ vb.1
+      change (splitLinearEquiv G s ℤ ℝ).symm _ vb.val =
+        c • (splitLinearEquiv G s ℤ ℝ).symm _ vb.val
       rw [splitLinearEquiv_symm_apply_boundary, splitLinearEquiv_symm_apply_boundary]; rfl
     · let vi : Interior G s := ⟨v, hv⟩
-      change (splitLinearEquiv G s ℤ ℝ).symm _ vi.1 =
-        c • (splitLinearEquiv G s ℤ ℝ).symm _ vi.1
+      change (splitLinearEquiv G s ℤ ℝ).symm _ vi.val =
+        c • (splitLinearEquiv G s ℤ ℝ).symm _ vi.val
       rw [splitLinearEquiv_symm_apply_interior, splitLinearEquiv_symm_apply_interior]
       simp [zsmul_eq_mul]
 
 @[simp, grind =]
 theorem extendedDomainToReal_apply_interior (G : Graph α β) (s : V(G)) (p : ExtendedDomain G s)
-    (v : Interior G s) : extendedDomainToReal G s p v.1 = (p.1 v : ℝ) :=
+    (v : Interior G s) : extendedDomainToReal G s p v.val = (p.1 v : ℝ) :=
   splitLinearEquiv_symm_apply_interior G s ℤ ℝ _ v
 
 @[simp, grind =]
 theorem extendedDomainToReal_apply_boundary (G : Graph α β) (s : V(G)) (p : ExtendedDomain G s)
-    (v : Boundary G s) : extendedDomainToReal G s p v.1 = p.2 v :=
+    (v : Boundary G s) : extendedDomainToReal G s p v.val = p.2 v :=
   splitLinearEquiv_symm_apply_boundary G s ℤ ℝ _ v
 
 theorem extendedDomainToReal_intToExtendedDomain (G : Graph α β) (s : V(G))
@@ -576,10 +582,10 @@ theorem extendedDomainToReal_injective (G : Graph α β) (s : V(G)) :
     Function.Injective (extendedDomainToReal G s) := fun p q hpq ↦
   Prod.ext
     (funext fun v ↦ Int.cast_injective <| by
-      have hv := congrFun hpq v.1
+      have hv := congrFun hpq v.val
       rwa [extendedDomainToReal_apply_interior, extendedDomainToReal_apply_interior] at hv)
     (funext fun v ↦ by
-      have hv := congrFun hpq v.1
+      have hv := congrFun hpq v.val
       rwa [extendedDomainToReal_apply_boundary, extendedDomainToReal_apply_boundary] at hv)
 
 variable [DecidableEq α] (G : Graph α β) [Fintype V(G)] (s : V(G))
@@ -628,7 +634,7 @@ noncomputable def extendedFracPart :
       map_smul' := fun _ _ ↦ funext fun _ ↦ rfl }
   Submodule.liftQ _ φ fun _ ⟨u, hu⟩ ↦ by
     rw [LinearMap.mem_ker]; ext v; rw [← hu]
-    exact (AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr ⟨reducedLaplacianHom G s ℤ u v.1, by simp⟩
+    exact (AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr ⟨reducedLaplacianHom G s ℤ u v.val, by simp⟩
 
 @[simp, grind =]
 theorem extendedFracPart_mk (p : ExtendedDomain G s) (v : Boundary G s) :
@@ -651,14 +657,14 @@ theorem exact_sandpileToExtended_extendedFracPart :
       congr 1
       refine Prod.ext (funext fun v ↦ splitLinearEquiv_symm_apply_interior G s ℤ ℤ (p.1, c) v)
         (funext fun v ↦ ?_)
-      change ((splitLinearEquiv G s ℤ ℤ).symm (p.1, c) v.1 : ℝ) = p.2 v
+      change ((splitLinearEquiv G s ℤ ℤ).symm (p.1, c) v.val : ℝ) = p.2 v
       rw [splitLinearEquiv_symm_apply_boundary, hc v]
     · rintro ⟨y, hy⟩; rw [← hy]
       induction y using Submodule.Quotient.induction_on with
       | H f =>
         ext v
         rw [sandpileToExtended_mk, extendedFracPart_mk, intToExtendedDomain_apply_snd]
-        exact (AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr ⟨f v.1, by simp⟩
+        exact (AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr ⟨f v.val, by simp⟩
 
 end SandpileGroups
 
@@ -716,7 +722,7 @@ noncomputable def extendedSandpileToHarmonicCircle [Finite E(G)] (hG : G.Connect
 @[simp, grind =]
 theorem extendedSandpileToHarmonicCircle_mk [Finite E(G)] (hG : G.Connected)
     (p : ExtendedDomain G s) (v : NonSink G s) :
-    (extendedSandpileToHarmonicCircle G s hG (Submodule.Quotient.mk p)).1 v =
+    (extendedSandpileToHarmonicCircle G s hG (Submodule.Quotient.mk p)).val v =
       ((reducedLaplacianREquiv G s hG).symm (extendedDomainToReal G s p) v : AddCircle (1 : ℝ)) :=
   rfl
 
@@ -741,14 +747,14 @@ theorem extendedSandpileToHarmonicCircle_bijective [Finite E(G)] (hG : G.Connect
       rw [Submodule.Quotient.mk_eq_zero]
       exact ⟨f, (extendedDomainToReal_injective G s hp).symm⟩
   · intro h
-    choose y hy using fun v : NonSink G s ↦ QuotientAddGroup.mk_surjective (h.1 v)
-    have hint : ∀ v : Interior G s, ∃ n : ℤ, (n : ℝ) = reducedLaplacianR G s y v.1 := fun v ↦
-      exists_int_of_coe_addCircle_eq_zero (r := reducedLaplacianR G s y v.1) (by
-        rw [coe_addCircle_reducedLaplacianR, show (fun w ↦ (y w : AddCircle (1 : ℝ))) = h.1 from
+    choose y hy using fun v : NonSink G s ↦ QuotientAddGroup.mk_surjective (h.val v)
+    have hint : ∀ v : Interior G s, ∃ n : ℤ, (n : ℝ) = reducedLaplacianR G s y v.val := fun v ↦
+      exists_int_of_coe_addCircle_eq_zero (r := reducedLaplacianR G s y v.val) (by
+        rw [coe_addCircle_reducedLaplacianR, show (fun w ↦ (y w : AddCircle (1 : ℝ))) = h.val from
           funext hy]
-        exact (mem_harmonic_iff G s).mp h.2 v)
+        exact (mem_harmonic_iff G s).mp h.property v)
     choose a ha using hint
-    let p : ExtendedDomain G s := (a, fun v : Boundary G s ↦ reducedLaplacianR G s y v.1)
+    let p : ExtendedDomain G s := (a, fun v : Boundary G s ↦ reducedLaplacianR G s y v.val)
     have hreal : extendedDomainToReal G s p = reducedLaplacianR G s y := funext fun v ↦ by
       rcases isBoundary_or_isInterior G s v with hv | hv
       · exact extendedDomainToReal_apply_boundary G s p ⟨v, hv⟩
@@ -756,7 +762,7 @@ theorem extendedSandpileToHarmonicCircle_bijective [Finite E(G)] (hG : G.Connect
     refine ⟨Submodule.Quotient.mk p, Subtype.ext <| funext fun v ↦ ?_⟩
     rw [extendedSandpileToHarmonicCircle_mk, hreal]
     change (((reducedLaplacianREquiv G s hG).symm (reducedLaplacianREquiv G s hG y) v : ℝ) :
-      AddCircle (1 : ℝ)) = h.1 v
+      AddCircle (1 : ℝ)) = h.val v
     rw [(reducedLaplacianREquiv G s hG).symm_apply_apply, hy v]
 
 /-- Canonical `ℤ`-linear equivalence `G̃(Γ) ≃ₗ[ℤ] ℋ_{ℝ/ℤ}(Γ)`. -/
@@ -773,28 +779,28 @@ noncomputable def harmonicCircleEquivExtendedSandpile [Finite E(G)] (hG : G.Conn
 @[simp, grind =]
 theorem harmonicCircleEquivExtendedSandpile_symm_apply_mk [Finite E(G)] (hG : G.Connected)
     (p : ExtendedDomain G s) (v : NonSink G s) :
-    ((harmonicCircleEquivExtendedSandpile G s hG).symm (Submodule.Quotient.mk p)).1 v =
+    ((harmonicCircleEquivExtendedSandpile G s hG).symm (Submodule.Quotient.mk p)).val v =
       ((reducedLaplacianREquiv G s hG).symm (extendedDomainToReal G s p) v : AddCircle (1 : ℝ)) :=
   rfl
 
 /-- Forward evaluation of `harmonicCircleEquivExtendedSandpile` from any real lift `y` of `h`. -/
 theorem harmonicCircleEquivExtendedSandpile_apply_of_lift [Finite E(G)] (hG : G.Connected)
     (h : Harmonic G s (AddCircle (1 : ℝ))) (y : NonSink G s → ℝ)
-    (hy : ∀ v, (y v : AddCircle (1 : ℝ)) = h.1 v) (a : Interior G s → ℤ)
-    (ha : ∀ v, (a v : ℝ) = reducedLaplacianR G s y v.1) :
+    (hy : ∀ v, (y v : AddCircle (1 : ℝ)) = h.val v) (a : Interior G s → ℤ)
+    (ha : ∀ v, (a v : ℝ) = reducedLaplacianR G s y v.val) :
     harmonicCircleEquivExtendedSandpile G s hG h =
-      Submodule.Quotient.mk (a, fun v : Boundary G s ↦ reducedLaplacianR G s y v.1) := by
+      Submodule.Quotient.mk (a, fun v : Boundary G s ↦ reducedLaplacianR G s y v.val) := by
   apply (harmonicCircleEquivExtendedSandpile G s hG).symm.injective
   rw [(harmonicCircleEquivExtendedSandpile G s hG).symm_apply_apply]
   apply Subtype.ext; ext v
   rw [harmonicCircleEquivExtendedSandpile_symm_apply_mk]
-  have hreal : extendedDomainToReal G s (a, fun w : Boundary G s ↦ reducedLaplacianR G s y w.1) =
+  have hreal : extendedDomainToReal G s (a, fun w : Boundary G s ↦ reducedLaplacianR G s y w.val) =
       reducedLaplacianR G s y := funext fun w ↦ by
     rcases isBoundary_or_isInterior G s w with hw | hw
     · exact extendedDomainToReal_apply_boundary G s _ ⟨w, hw⟩
     · rw [extendedDomainToReal_apply_interior G s _ ⟨w, hw⟩, ha ⟨w, hw⟩]
   rw [hreal]
-  change h.1 v = (((reducedLaplacianREquiv G s hG).symm (reducedLaplacianREquiv G s hG y) v : ℝ) :
+  change h.val v = (((reducedLaplacianREquiv G s hG).symm (reducedLaplacianREquiv G s hG y) v : ℝ) :
     AddCircle (1 : ℝ))
   rw [(reducedLaplacianREquiv G s hG).symm_apply_apply, hy v]
 
@@ -836,7 +842,7 @@ noncomputable def sandpileToStrictlyHarmonicCircle [Finite E(G)] (hG : G.Connect
 @[simp, grind =]
 theorem sandpileToStrictlyHarmonicCircle_mk [Finite E(G)] (hG : G.Connected)
     (f : NonSink G s → ℤ) (v : NonSink G s) :
-    (sandpileToStrictlyHarmonicCircle G s hG (Submodule.Quotient.mk f)).1 v =
+    (sandpileToStrictlyHarmonicCircle G s hG (Submodule.Quotient.mk f)).val v =
       ((reducedLaplacianREquiv G s hG).symm (fun w ↦ (f w : ℝ)) v : AddCircle (1 : ℝ)) := rfl
 
 theorem sandpileToStrictlyHarmonicCircle_bijective [Finite E(G)] (hG : G.Connected) :
@@ -860,18 +866,18 @@ theorem sandpileToStrictlyHarmonicCircle_bijective [Finite E(G)] (hG : G.Connect
       rw [Submodule.Quotient.mk_eq_zero]
       exact ⟨u, hf.symm⟩
   · intro h
-    choose y hy using fun v : NonSink G s ↦ QuotientAddGroup.mk_surjective (h.1 v)
+    choose y hy using fun v : NonSink G s ↦ QuotientAddGroup.mk_surjective (h.val v)
     have hint : ∀ v : NonSink G s, ∃ n : ℤ, (n : ℝ) = reducedLaplacianR G s y v := fun v ↦
       exists_int_of_coe_addCircle_eq_zero (r := reducedLaplacianR G s y v) (by
-        rw [coe_addCircle_reducedLaplacianR, show (fun w ↦ (y w : AddCircle (1 : ℝ))) = h.1 from
+        rw [coe_addCircle_reducedLaplacianR, show (fun w ↦ (y w : AddCircle (1 : ℝ))) = h.val from
           funext hy]
-        exact (mem_strictlyHarmonic_iff G s).mp h.2 v)
+        exact (mem_strictlyHarmonic_iff G s).mp h.property v)
     choose f hf using hint
     refine ⟨Submodule.Quotient.mk f, Subtype.ext <| funext fun v ↦ ?_⟩
     rw [sandpileToStrictlyHarmonicCircle_mk, show (fun w ↦ (f w : ℝ)) = reducedLaplacianR G s y from
       funext hf]
     change (((reducedLaplacianREquiv G s hG).symm (reducedLaplacianREquiv G s hG y) v : ℝ) :
-      AddCircle (1 : ℝ)) = h.1 v
+      AddCircle (1 : ℝ)) = h.val v
     rw [(reducedLaplacianREquiv G s hG).symm_apply_apply, hy v]
 
 /-- Canonical `ℤ`-linear equivalence `G(Γ) ≃ₗ[ℤ] ker(Δ ⊗ ℝ/ℤ)`. -/
@@ -883,7 +889,7 @@ noncomputable def sandpileGroupEquivStrictlyHarmonicCircle [Finite E(G)] (hG : G
 @[simp, grind =]
 theorem sandpileGroupEquivStrictlyHarmonicCircle_apply_mk [Finite E(G)] (hG : G.Connected)
     (f : NonSink G s → ℤ) (v : NonSink G s) :
-    (sandpileGroupEquivStrictlyHarmonicCircle G s hG (Submodule.Quotient.mk f)).1 v =
+    (sandpileGroupEquivStrictlyHarmonicCircle G s hG (Submodule.Quotient.mk f)).val v =
       ((reducedLaplacianREquiv G s hG).symm (fun w ↦ (f w : ℝ)) v : AddCircle (1 : ℝ)) := rfl
 
 /-- Compatibility square between `G(Γ) ≃ₗ[ℤ] ker(Δ ⊗ ℝ/ℤ)` and `G̃(Γ) ≃ₗ[ℤ] ℋ_{ℝ/ℤ}(Γ)`. -/
@@ -914,18 +920,18 @@ abbrev CokerInterior : Type u :=
 /-- Canonical inclusion `ℋ_ℤ(Γ) →ₗ[ℤ] ℋ_ℝ(Γ)` induced by `ℤ → ℝ`. -/
 noncomputable def harmonicZToR : Harmonic G s ℤ →ₗ[ℤ] Harmonic G s ℝ where
   toFun h :=
-    ⟨fun v ↦ (h.1 v : ℝ), (mem_harmonic_iff G s).mpr fun v ↦ by
+    ⟨fun v ↦ (h.val v : ℝ), (mem_harmonic_iff G s).mpr fun v ↦ by
       rw [← reducedLaplacianR_eq_hom, reducedLaplacianR_intCast]
       dsimp only
-      rw [(mem_harmonic_iff G s).mp h.2 v, Int.cast_zero]⟩
+      rw [(mem_harmonic_iff G s).mp h.property v, Int.cast_zero]⟩
   map_add' _ _ := Subtype.ext <| funext fun _ ↦ by simp
   map_smul' c h := Subtype.ext <| funext fun v ↦ by
-    change (((c • h.1) v : ℤ) : ℝ) = c • (h.1 v : ℝ)
+    change (((c • h.val) v : ℤ) : ℝ) = c • (h.val v : ℝ)
     simp [zsmul_eq_mul]
 
 @[simp, grind =]
 theorem harmonicZToR_apply (h : Harmonic G s ℤ) (v : NonSink G s) :
-    (harmonicZToR G s h).1 v = (h.1 v : ℝ) := rfl
+    (harmonicZToR G s h).val v = (h.val v : ℝ) := rfl
 
 theorem harmonicZToR_injective : Function.Injective (harmonicZToR G s) := fun _ _ hh ↦
   Subtype.ext <| funext fun v ↦ Int.cast_injective (congrFun (congrArg Subtype.val hh) v)
@@ -933,15 +939,15 @@ theorem harmonicZToR_injective : Function.Injective (harmonicZToR G s) := fun _ 
 /-- Canonical reduction `ℋ_ℝ(Γ) →ₗ[ℤ] ℋ_{ℝ/ℤ}(Γ)` induced by `ℝ → ℝ/ℤ`. -/
 noncomputable def harmonicRToCircle : Harmonic G s ℝ →ₗ[ℤ] Harmonic G s (AddCircle (1 : ℝ)) where
   toFun h :=
-    ⟨fun v ↦ (h.1 v : AddCircle (1 : ℝ)), (mem_harmonic_iff G s).mpr fun v ↦ by
+    ⟨fun v ↦ (h.val v : AddCircle (1 : ℝ)), (mem_harmonic_iff G s).mpr fun v ↦ by
       rw [← coe_addCircle_reducedLaplacianR, reducedLaplacianR_eq_hom,
-        (mem_harmonic_iff G s).mp h.2 v, AddCircle.coe_zero]⟩
+        (mem_harmonic_iff G s).mp h.property v, AddCircle.coe_zero]⟩
   map_add' _ _ := Subtype.ext <| funext fun _ ↦ rfl
   map_smul' _ _ := Subtype.ext <| funext fun _ ↦ rfl
 
 @[simp, grind =]
 theorem harmonicRToCircle_apply (h : Harmonic G s ℝ) (v : NonSink G s) :
-    (harmonicRToCircle G s h).1 v = (h.1 v : AddCircle (1 : ℝ)) := rfl
+    (harmonicRToCircle G s h).val v = (h.val v : AddCircle (1 : ℝ)) := rfl
 
 /-- Exactness of `0 → ℋ_ℤ(Γ) → ℋ_ℝ(Γ) → ℋ_{ℝ/ℤ}(Γ)` at `ℋ_ℝ(Γ)`. -/
 theorem exact_harmonicZToR_harmonicRToCircle :
@@ -951,24 +957,24 @@ theorem exact_harmonicZToR_harmonicRToCircle :
       exists_int_of_coe_addCircle_eq_zero (congrFun (congrArg Subtype.val hh) v)
     have hfH : f ∈ Harmonic G s ℤ := (mem_harmonic_iff G s).mpr fun v ↦
       Int.cast_injective (α := ℝ) <| by
-        rw [Int.cast_zero, ← congrFun (reducedLaplacianR_intCast G s f) v.1,
-          show (fun w ↦ (f w : ℝ)) = h.1 from funext hf, reducedLaplacianR_eq_hom]
-        exact (mem_harmonic_iff G s).mp h.2 v
+        rw [Int.cast_zero, ← congrFun (reducedLaplacianR_intCast G s f) v.val,
+          show (fun w ↦ (f w : ℝ)) = h.val from funext hf, reducedLaplacianR_eq_hom]
+        exact (mem_harmonic_iff G s).mp h.property v
     exact ⟨⟨f, hfH⟩, Subtype.ext <| funext hf⟩
   · rintro ⟨f, rfl⟩
     apply Subtype.ext; ext v
-    exact (AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr ⟨f.1 v, by simp⟩
+    exact (AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr ⟨f.val v, by simp⟩
 
 /-- Every circle-valued harmonic function admits a real lift whose interior Laplacian is integral.
 -/
 theorem exists_lift_interiorLaplacian (h : Harmonic G s (AddCircle (1 : ℝ))) :
-    ∃ y : NonSink G s → ℝ, (∀ v, (y v : AddCircle (1 : ℝ)) = h.1 v) ∧
+    ∃ y : NonSink G s → ℝ, (∀ v, (y v : AddCircle (1 : ℝ)) = h.val v) ∧
       ∀ v : Interior G s, ∃ n : ℤ, (n : ℝ) = interiorLaplacianHom G s ℝ y v := by
-  choose y hy using fun v : NonSink G s ↦ QuotientAddGroup.mk_surjective (h.1 v)
+  choose y hy using fun v : NonSink G s ↦ QuotientAddGroup.mk_surjective (h.val v)
   refine ⟨y, hy, fun v ↦ exists_int_of_coe_addCircle_eq_zero ?_⟩
   rw [interiorLaplacianHom_apply, ← reducedLaplacianR_eq_hom, coe_addCircle_reducedLaplacianR,
-    show (fun w ↦ (y w : AddCircle (1 : ℝ))) = h.1 from funext hy]
-  exact (mem_harmonic_iff G s).mp h.2 v
+    show (fun w ↦ (y w : AddCircle (1 : ℝ))) = h.val from funext hy]
+  exact (mem_harmonic_iff G s).mp h.property v
 
 private lemma cokerInterior_mk_eq_of_lift {y₁ y₂ : NonSink G s → ℝ} {a₁ a₂ : Interior G s → ℤ}
     (hdiff : ∀ v, (y₁ v : AddCircle (1 : ℝ)) = (y₂ v : AddCircle (1 : ℝ)))
@@ -981,7 +987,7 @@ private lemma cokerInterior_mk_eq_of_lift {y₁ y₂ : NonSink G s → ℝ} {a�
   choose f hf using hint
   rw [Submodule.Quotient.eq]
   refine ⟨f, funext fun v ↦ Int.cast_injective (α := ℝ) ?_⟩
-  rw [interiorLaplacianHom_apply, ← congrFun (reducedLaplacianR_intCast G s f) v.1,
+  rw [interiorLaplacianHom_apply, ← congrFun (reducedLaplacianR_intCast G s f) v.val,
     show (fun w ↦ (f w : ℝ)) = y₁ - y₂ from funext hf, reducedLaplacianR_eq_hom,
     map_sub, Pi.sub_apply, ← interiorLaplacianHom_apply G s ℝ y₁ v,
     ← interiorLaplacianHom_apply G s ℝ y₂ v, ← ha₁ v, ← ha₂ v, Pi.sub_apply, Int.cast_sub]
@@ -1023,7 +1029,7 @@ noncomputable def harmonicCircleToCokerInterior :
 
 /-- Explicit evaluation of `harmonicCircleToCokerInterior` from any real lift `y` of `h`. -/
 theorem harmonicCircleToCokerInterior_apply_of_lift (h : Harmonic G s (AddCircle (1 : ℝ)))
-    (y : NonSink G s → ℝ) (hy : ∀ v, (y v : AddCircle (1 : ℝ)) = h.1 v) (a : Interior G s → ℤ)
+    (y : NonSink G s → ℝ) (hy : ∀ v, (y v : AddCircle (1 : ℝ)) = h.val v) (a : Interior G s → ℤ)
     (ha : ∀ v, (a v : ℝ) = interiorLaplacianHom G s ℝ y v) :
     harmonicCircleToCokerInterior G s h = Submodule.Quotient.mk a := by
   let h0 := exists_lift_interiorLaplacian G s h
@@ -1043,7 +1049,7 @@ theorem exact_harmonicRToCircle_harmonicCircleToCokerInterior :
     let y' : NonSink G s → ℝ := y - fun v ↦ (f v : ℝ)
     have hy'H : y' ∈ Harmonic G s ℝ := (mem_harmonic_iff G s).mpr fun v ↦ by
       simp only [y', map_sub, Pi.sub_apply]
-      rw [← congrFun (reducedLaplacianR_eq_hom G s (fun w ↦ (f w : ℝ))) v.1,
+      rw [← congrFun (reducedLaplacianR_eq_hom G s (fun w ↦ (f w : ℝ))) v.val,
         reducedLaplacianR_intCast]
       dsimp only
       rw [← interiorLaplacianHom_apply G s ℤ f v, hf,
@@ -1053,8 +1059,8 @@ theorem exact_harmonicRToCircle_harmonicCircleToCokerInterior :
     simp only [y', Pi.sub_apply, AddCircle.coe_sub, hy v]
     rw [(AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr ⟨f v, by simp⟩, sub_zero]
   · rintro ⟨f, rfl⟩
-    rw [harmonicCircleToCokerInterior_apply_of_lift G s _ f.1 (fun _ ↦ rfl) 0 fun v ↦ by
-      simp [(mem_harmonic_iff G s).mp f.2 v]]
+    rw [harmonicCircleToCokerInterior_apply_of_lift G s _ f.val (fun _ ↦ rfl) 0 fun v ↦ by
+      simp [(mem_harmonic_iff G s).mp f.property v]]
     exact Submodule.Quotient.mk_zero _
 
 /-- On a finite connected multigraph, `ℋ_{ℝ/ℤ}(Γ) →ₗ[ℤ] Coker(Δ°)` is surjective. -/
@@ -1099,20 +1105,22 @@ noncomputable def harmonicCircleQuotConnectedEquivCokerInterior [Finite E(G)] (h
 
 /-- Boundary Laplacian restriction `ℋ_ℤ(Γ) →ₗ[ℤ] ℤ^{∂Γ}` sending `h` to `(Δ h)|_{∂Γ}`. -/
 noncomputable def harmonicZToBoundary : Harmonic G s ℤ →ₗ[ℤ] (Boundary G s → ℤ) where
-  toFun h v := reducedLaplacianHom G s ℤ h.1 v.1
-  map_add' h₁ h₂ := funext fun v ↦ congrFun (map_add (reducedLaplacianHom G s ℤ) h₁.1 h₂.1) v.1
-  map_smul' c h := funext fun v ↦ congrFun (map_smul (reducedLaplacianHom G s ℤ) c h.1) v.1
+  toFun h v := reducedLaplacianHom G s ℤ h.val v.val
+  map_add' h₁ h₂ :=
+      funext fun v ↦ congrFun (map_add (reducedLaplacianHom G s ℤ) h₁.val h₂.val) v.val
+  map_smul' c h := funext fun v ↦ congrFun (map_smul (reducedLaplacianHom G s ℤ) c h.val) v.val
 
 @[simp, grind =]
 theorem harmonicZToBoundary_apply (h : Harmonic G s ℤ) (v : Boundary G s) :
-    harmonicZToBoundary G s h v = reducedLaplacianHom G s ℤ h.1 v.1 := rfl
+    harmonicZToBoundary G s h v = reducedLaplacianHom G s ℤ h.val v.val := rfl
 
 theorem harmonicZToBoundary_injective [Finite E(G)] (hG : G.Connected) :
     Function.Injective (harmonicZToBoundary G s) := fun h₁ h₂ hh ↦ Subtype.ext <|
   reducedLaplacianHom_int_injective G s hG <| funext fun v ↦ by
     rcases isBoundary_or_isInterior G s v with hv | hv
     · exact congrFun hh ⟨v, hv⟩
-    · rw [(mem_harmonic_iff G s).mp h₁.2 ⟨v, hv⟩, (mem_harmonic_iff G s).mp h₂.2 ⟨v, hv⟩]
+    · rw [(mem_harmonic_iff G s).mp h₁.property ⟨v, hv⟩,
+        (mem_harmonic_iff G s).mp h₂.property ⟨v, hv⟩]
 
 /-- The boundary sand-addition homomorphism `ℤ^{∂Γ} →ₗ[ℤ] G(Γ)`. -/
 noncomputable def boundaryToSandpile : (Boundary G s → ℤ) →ₗ[ℤ] SandpileGroup G s :=
@@ -1133,27 +1141,28 @@ theorem exact_harmonicZToBoundary_boundaryToSandpile :
     exact ⟨⟨h, hH⟩, funext fun v ↦ by
       rw [harmonicZToBoundary_apply, hh, extendBoundaryByZero_apply_boundary]⟩
   · rintro ⟨h, rfl⟩
-    refine ⟨h.1, funext fun v ↦ ?_⟩
+    refine ⟨h.val, funext fun v ↦ ?_⟩
     rcases isBoundary_or_isInterior G s v with hv | hv
     · rw [extendBoundaryByZero_apply_boundary G s _ ⟨v, hv⟩, harmonicZToBoundary_apply]
-    · rw [extendBoundaryByZero_apply_interior G s _ ⟨v, hv⟩, (mem_harmonic_iff G s).mp h.2 ⟨v, hv⟩]
+    · rw [extendBoundaryByZero_apply_interior G s _ ⟨v, hv⟩,
+        (mem_harmonic_iff G s).mp h.property ⟨v, hv⟩]
 
 /-- The interior restriction homomorphism `G(Γ) →ₗ[ℤ] Coker(Δ°)` sending `[f]` to `[f|_{Γ°}]`. -/
 noncomputable def sandpileToCokerInterior : SandpileGroup G s →ₗ[ℤ] CokerInterior G s :=
   let res : (NonSink G s → ℤ) →ₗ[ℤ] (Interior G s → ℤ) :=
-    { toFun := fun f v ↦ f v.1
+    { toFun := fun f v ↦ f v.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   Submodule.liftQ _ ((Submodule.mkQ _).comp res) fun g ⟨u, hu⟩ ↦ by
     rw [LinearMap.mem_ker]
-    change (Submodule.Quotient.mk (fun v : Interior G s ↦ g v.1) : CokerInterior G s) = 0
+    change (Submodule.Quotient.mk (fun v : Interior G s ↦ g v.val) : CokerInterior G s) = 0
     rw [Submodule.Quotient.mk_eq_zero]
-    exact ⟨u, funext fun v ↦ congrFun hu v.1⟩
+    exact ⟨u, funext fun v ↦ congrFun hu v.val⟩
 
 @[simp, grind =]
 theorem sandpileToCokerInterior_mk (f : NonSink G s → ℤ) :
     sandpileToCokerInterior G s (Submodule.Quotient.mk f) =
-      Submodule.Quotient.mk (fun v : Interior G s ↦ f v.1) := rfl
+      Submodule.Quotient.mk (fun v : Interior G s ↦ f v.val) := rfl
 
 theorem sandpileToCokerInterior_surjective : Function.Surjective (sandpileToCokerInterior G s) :=
     fun q ↦ by
@@ -1178,7 +1187,7 @@ theorem exact_boundaryToSandpile_sandpileToCokerInterior :
     · rw [sandpileToCokerInterior_mk, Submodule.Quotient.mk_eq_zero] at hx
       rcases hx with ⟨u, hu⟩
       let g : NonSink G s → ℤ := f - reducedLaplacianHom G s ℤ u
-      let b : Boundary G s → ℤ := fun v ↦ g v.1
+      let b : Boundary G s → ℤ := fun v ↦ g v.val
       refine ⟨b, ?_⟩
       rw [boundaryToSandpile_apply, Submodule.Quotient.eq]
       have hgb : extendBoundaryByZero G s b = g := funext fun v ↦ by
@@ -1222,7 +1231,7 @@ theorem harmonicCircleToCokerInterior_strictlyHarmonic [Finite E(G)] (hG : G.Con
     have hy : reducedLaplacianR G s y = fun w ↦ (f w : ℝ) :=
       (reducedLaplacianREquiv G s hG).apply_symm_apply _
     rw [sandpileToCokerInterior_mk]
-    exact harmonicCircleToCokerInterior_apply_of_lift G s _ y (fun _ ↦ rfl) (fun v ↦ f v.1)
+    exact harmonicCircleToCokerInterior_apply_of_lift G s _ y (fun _ ↦ rfl) (fun v ↦ f v.val)
       fun v ↦ by rw [interiorLaplacianHom_apply, ← reducedLaplacianR_eq_hom, hy]
 
 /-- Under `G(Γ) ↪ ℋ_{ℝ/ℤ}(Γ)`, the boundary-generated subgroup satisfies
@@ -1281,7 +1290,7 @@ variable {α : Type u} {β : Type v} [DecidableEq α] (G : Graph α β) [Fintype
 theorem continuous_harmonicRToCircle : Continuous (harmonicRToCircle G s) :=
   continuous_induced_rng.mpr <|
     continuous_pi fun v ↦
-      QuotientAddGroup.continuous_mk.comp ((continuous_apply v).comp continuous_subtype_val)
+      QuotientAddGroup.continuous_mk.comp ((continuous_apply v).comp continuous_subtypeVal)
 
 /-- The subgroup `G̃₀(Γ) = im(ℋ_ℝ(Γ) → ℋ_{ℝ/ℤ}(Γ))` is connected. -/
 theorem isConnected_connectedExtendedSubgroup :
@@ -1290,8 +1299,8 @@ theorem isConnected_connectedExtendedSubgroup :
   rcases hy with ⟨h, rfl⟩
   let γ : ℝ → Harmonic G s (AddCircle (1 : ℝ)) := fun t ↦
     harmonicRToCircle G s
-      ⟨t • h.1, (mem_harmonicR_iff_mem_harmonic G s).mp
-        ((HarmonicR G s).smul_mem t ((mem_harmonicR_iff_mem_harmonic G s).mpr h.2))⟩
+      ⟨t • h.val, (mem_harmonicR_iff_mem_harmonic G s).mp
+        ((HarmonicR G s).smul_mem t ((mem_harmonicR_iff_mem_harmonic G s).mpr h.property))⟩
   have hγ : Continuous γ :=
     (continuous_harmonicRToCircle G s).comp <|
       Continuous.subtype_mk (continuous_pi fun v ↦ continuous_id.mul continuous_const) _
@@ -1324,7 +1333,7 @@ theorem isOpen_connectedExtendedSubgroup :
   let U : Set (Harmonic G s (AddCircle (1 : ℝ))) :=
     Subtype.val ⁻¹' Set.pi Set.univ fun _ : NonSink G s ↦ V
   have hU_open : IsOpen U :=
-    (isOpen_set_pi Set.finite_univ fun _ _ ↦ hV).preimage continuous_subtype_val
+    (isOpen_set_pi Set.finite_univ fun _ _ ↦ hV).preimage continuous_subtypeVal
   have h0U : (0 : Harmonic G s (AddCircle (1 : ℝ))) ∈ U :=
     fun _ _ ↦ ⟨0, ⟨neg_lt_zero.mpr hε, hε⟩, rfl⟩
   have hU_sub : U ⊆ (connectedExtendedSubgroup G s : Set (Harmonic G s (AddCircle (1 : ℝ)))) := by
@@ -1332,30 +1341,30 @@ theorem isOpen_connectedExtendedSubgroup :
     choose y hy_mem hy_coe using fun v : NonSink G s ↦ hh v (Set.mem_univ v)
     have hyH : y ∈ Harmonic G s ℝ := (mem_harmonic_iff G s).mpr fun v ↦ by
       rw [← reducedLaplacianR_eq_hom]
-      have hcoe0 : (reducedLaplacianR G s y v.1 : AddCircle (1 : ℝ)) = 0 := by
+      have hcoe0 : (reducedLaplacianR G s y v.val : AddCircle (1 : ℝ)) = 0 := by
         rw [coe_addCircle_reducedLaplacianR,
-          show (fun w ↦ (y w : AddCircle (1 : ℝ))) = h.1 from funext hy_coe]
-        exact (mem_harmonic_iff G s).mp h.2 v
+          show (fun w ↦ (y w : AddCircle (1 : ℝ))) = h.val from funext hy_coe]
+        exact (mem_harmonic_iff G s).mp h.property v
       obtain ⟨k, hk⟩ := exists_int_of_coe_addCircle_eq_zero hcoe0
-      have hrow_lt : ∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.1 w : ℝ)| < M := by
-        have hle : ∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.1 w : ℝ)| ≤
+      have hrow_lt : ∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.val w : ℝ)| < M := by
+        have hle : ∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.val w : ℝ)| ≤
             ∑ u : NonSink G s, ∑ w : NonSink G s, |(reducedLaplacianMatrix G s u w : ℝ)| :=
           Finset.single_le_sum
             (f := fun u : NonSink G s ↦ ∑ w : NonSink G s, |(reducedLaplacianMatrix G s u w : ℝ)|)
-            (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ v.1)
+            (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ v.val)
         dsimp only [M]
         linarith
-      have habs : |reducedLaplacianR G s y v.1| < 1 := by
+      have habs : |reducedLaplacianR G s y v.val| < 1 := by
         rw [reducedLaplacianR_apply]
-        calc |∑ w : NonSink G s, (reducedLaplacianMatrix G s v.1 w : ℝ) * y w|
-            ≤ ∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.1 w : ℝ) * y w| :=
+        calc |∑ w : NonSink G s, (reducedLaplacianMatrix G s v.val w : ℝ) * y w|
+            ≤ ∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.val w : ℝ) * y w| :=
               Finset.abs_sum_le_sum_abs _ _
-          _ = ∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.1 w : ℝ)| * |y w| := by
+          _ = ∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.val w : ℝ)| * |y w| := by
               simp only [abs_mul]
-          _ ≤ ∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.1 w : ℝ)| * ε :=
+          _ ≤ ∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.val w : ℝ)| * ε :=
               Finset.sum_le_sum fun w _ ↦
                 mul_le_mul_of_nonneg_left (le_of_lt (abs_lt.mpr (hy_mem w))) (abs_nonneg _)
-          _ = (∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.1 w : ℝ)|) * ε :=
+          _ = (∑ w : NonSink G s, |(reducedLaplacianMatrix G s v.val w : ℝ)|) * ε :=
               (Finset.sum_mul _ _ _).symm
           _ < M * ε := mul_lt_mul_of_pos_right hrow_lt hε
           _ = 1 / 2 := hMε

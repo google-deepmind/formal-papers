@@ -6,9 +6,9 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.Distributions.Poisson.Mixed.Basic
 
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
+import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
 /-!
 # Shifted Count Size Biasing, Discrete Weak Convergence, and Truncation Limits
@@ -23,9 +23,9 @@ Asymptotic, generating-function, and weak-convergence theory for discrete count 
   singleton mass convergence, upper-tail convergence on `Set.Ici k`, and PGF convergence on `(0, 1)`
   over **any** filter `l`, plus `MeasureTheory.TendstoInDistribution` bridges.
 - **Compound count, mixed-Poisson, and compound-Poisson PGFs & continuity**:
-  `MeasureTheory.Measure.pgf_convolutionPower_of_abs_le_one` generalizes
-  `ProbabilityTheory.pgf_convolutionPower_of_abs_le_one` (`BranchingProcess.Semigroup`) to
-  `[IsFiniteMeasure μ]` without name collision, yielding PGF composition and joint continuity.
+  PGF composition and joint continuity over upstream
+  `MeasureTheory.Measure.pgf_convolutionPower_of_abs_le_one`
+  (`TauCeti.Probability.GeneratingFunction`).
 - **First-moment tightness, two-stage `EReal` truncation squeeze, and witnesses**: uniform
   first-moment bounds prevent mass loss, and general `EReal` squeezes control truncated tails.
 
@@ -42,8 +42,7 @@ Asymptotic, generating-function, and weak-convergence theory for discrete count 
   `ProbabilityTheory.tendstoInDistribution_nat_iff_forall_tendsto_probReal_singleton`,
   `ProbabilityTheory.tendstoInDistribution_nat_iff_forall_tendsto_probReal_Ici`,
   `ProbabilityTheory.tendstoInDistribution_nat_of_tendsto_pgf_Ioo`.
-- `MeasureTheory.Measure.pgf_convolutionPower_of_abs_le_one`,
-  `ProbabilityTheory.pgf_compoundCountMeasure_of_abs_le_one`,
+- `ProbabilityTheory.pgf_compoundCountMeasure_of_abs_le_one`,
   `ProbabilityTheory.pgf_compoundPoissonMeasure_of_abs_le_one`,
   `ProbabilityTheory.tendsto_poissonMeasure`,
   `ProbabilityTheory.tendsto_mixedPoissonMeasure_of_tendsto_laplace`,
@@ -78,11 +77,6 @@ private noncomputable def bcfPow {t : ℝ} (ht : |t| ≤ 1) : ℕ →ᵇ ℝ :=
   BoundedContinuousFunction.mkOfDiscrete (fun k : ℕ ↦ t ^ k) 2 fun j k ↦ by
     have hle (n : ℕ) : |t ^ n| ≤ 1 := by simpa only [abs_pow] using pow_le_one₀ (abs_nonneg t) ht
     rw [Real.dist_eq]; linarith [abs_sub (t ^ j) (t ^ k), hle j, hle k]
-
-private lemma norm_bcfPow_le_one {t : ℝ} (ht : |t| ≤ 1) : ‖bcfPow ht‖ ≤ 1 :=
-  (BoundedContinuousFunction.norm_le zero_le_one).mpr fun k ↦ by
-    simpa only [bcfPow, BoundedContinuousFunction.mkOfDiscrete_apply, Real.norm_eq_abs,
-      abs_pow] using pow_le_one₀ (abs_nonneg t) ht
 
 private lemma integral_bcfPow {t : ℝ} (ht : |t| ≤ 1) (μ : Measure ℕ) :
     ∫ k : ℕ, bcfPow ht k ∂μ = TauCeti.Probability.pgf id μ t := by
@@ -406,60 +400,16 @@ theorem tendsto_tvDist_zero_of_forall_tendsto_singleton {ι : Type*} {l : Filter
   rw [Real.dist_eq, sub_zero, abs_of_nonneg tvDist_nonneg]
   linarith [tvDist_le_two_mul_finset_sum_abs_add (μ i) ν N]
 
-/-- Total-variation control of bounded-continuous expectations on `ℕ`: for finite measures `μ, ν`
-and `f : ℕ →ᵇ ℝ`, `|∫ k, f k ∂μ - ∫ k, f k ∂ν| ≤ ‖f‖ * tvDist μ ν`. -/
-theorem abs_integral_sub_le_norm_mul_tvDist (μ ν : Measure ℕ)
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (f : ℕ →ᵇ ℝ) :
-    |∫ k, f k ∂μ - ∫ k, f k ∂ν| ≤ ‖f‖ * tvDist μ ν := by
-  have hintμ : Integrable (fun k : ℕ ↦ f k) μ := (integrable_const ‖f‖).mono'
-    AEStronglyMeasurable.of_discrete (ae_of_all _ fun k ↦ f.norm_coe_le_norm k)
-  have hintν : Integrable (fun k : ℕ ↦ f k) ν := (integrable_const ‖f‖).mono'
-    AEStronglyMeasurable.of_discrete (ae_of_all _ fun k ↦ f.norm_coe_le_norm k)
-  have hsumμ : Summable (fun k : ℕ ↦ μ.real {k} * f k) := Summable.of_norm (by
-    simpa only [norm_mul, Real.norm_of_nonneg measureReal_nonneg] using
-      summable_measureReal_mul_norm_of_integrable hintμ)
-  have hsumν : Summable (fun k : ℕ ↦ ν.real {k} * f k) := Summable.of_norm (by
-    simpa only [norm_mul, Real.norm_of_nonneg measureReal_nonneg] using
-      summable_measureReal_mul_norm_of_integrable hintν)
-  have hdiff_sum : Summable (fun k : ℕ ↦ |μ.real {k} - ν.real {k}| * ‖f‖) :=
-    (summable_abs_measureReal_singleton_sub (μ := μ) (ν := ν)).mul_right ‖f‖
-  have hpt (k : ℕ) : ‖(μ.real {k} - ν.real {k}) * f k‖ ≤ |μ.real {k} - ν.real {k}| * ‖f‖ := by
-    rw [norm_mul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (f.norm_coe_le_norm k) (abs_nonneg _)
-  have hnorm_sum : Summable (fun k : ℕ ↦ ‖(μ.real {k} - ν.real {k}) * f k‖) :=
-    hdiff_sum.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hpt
-  rw [integral_countable hintμ, integral_countable hintν]
-  simp_rw [smul_eq_mul]; rw [← hsumμ.tsum_sub hsumν]; simp_rw [← sub_mul]
-  calc |∑' k : ℕ, (μ.real {k} - ν.real {k}) * f k|
-      ≤ ∑' k : ℕ, ‖(μ.real {k} - ν.real {k}) * f k‖ := by
-        simpa only [Real.norm_eq_abs] using norm_tsum_le_tsum_norm hnorm_sum
-    _ ≤ ∑' k : ℕ, |μ.real {k} - ν.real {k}| * ‖f‖ := hnorm_sum.tsum_le_tsum hpt hdiff_sum
-    _ = ‖f‖ * tvDist μ ν := by rw [tsum_mul_right, tvDist_eq_tsum_abs_singleton, mul_comm]
-
 /-- For finite measures `μ, ν` on `ℕ` and `|t| ≤ 1`, `|pgf id μ t - pgf id ν t| ≤ tvDist μ ν`. -/
 theorem abs_pgf_sub_pgf_le_tvDist (μ ν : Measure ℕ) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     {t : ℝ} (ht : |t| ≤ 1) :
     |TauCeti.Probability.pgf id μ t - TauCeti.Probability.pgf id ν t| ≤ tvDist μ ν := by
-  rw [← integral_bcfPow ht μ, ← integral_bcfPow ht ν]
-  exact (abs_integral_sub_le_norm_mul_tvDist μ ν (bcfPow ht)).trans
-    (mul_le_of_le_one_left tvDist_nonneg (norm_bcfPow_le_one ht))
-
-/-- The PGF `t ↦ pgf id μ t` of any finite measure `μ` on `ℕ` is continuous on `[-1, 1]`. -/
-theorem continuousOn_pgf_Icc (μ : Measure ℕ) [IsFiniteMeasure μ] :
-    ContinuousOn (TauCeti.Probability.pgf id μ) (Set.Icc (-1) 1) := by
-  intro s₀ _
-  have htend : Tendsto (fun s : ℝ ↦ ∫ k : ℕ, s ^ k ∂μ) (𝓝[Set.Icc (-1) 1] s₀)
-      (𝓝 (∫ k : ℕ, s₀ ^ k ∂μ)) := by
-    refine tendsto_integral_filter_of_dominated_convergence (F := fun s k ↦ s ^ k)
-      (fun _ : ℕ ↦ (1 : ℝ)) (Eventually.of_forall fun _ ↦ AEStronglyMeasurable.of_discrete)
-      ?_ (integrable_const (1 : ℝ))
-      (ae_of_all μ fun k ↦ (continuous_pow k).continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
-    filter_upwards [(self_mem_nhdsWithin : Set.Icc (-1 : ℝ) 1 ∈ 𝓝[Set.Icc (-1) 1] s₀)] with s hs
-    exact ae_of_all μ fun k ↦ by
-      simpa only [Real.norm_eq_abs, abs_pow] using pow_le_one₀ (abs_nonneg s) (abs_le.mpr hs)
-  have hpgf_eq : TauCeti.Probability.pgf id μ = fun s : ℝ ↦ ∫ k : ℕ, s ^ k ∂μ := by
-    funext s; rw [TauCeti.Probability.pgf_def]; rfl
-  rw [ContinuousWithinAt, hpgf_eq]; exact htend
+  rw [TauCeti.Probability.pgf_def, TauCeti.Probability.pgf_def]
+  have hbd (m : Measure ℕ) : ∀ᵐ k : ℕ ∂m, ‖t ^ k‖ ≤ 1 :=
+    ae_of_all _ fun k ↦ by simpa [Real.norm_eq_abs, abs_pow] using pow_le_one₀ (abs_nonneg t) ht
+  simpa only [id_eq, Real.norm_eq_abs, one_mul] using
+    norm_integral_sub_integral_le_mul_tvDist (μ := μ) (ν := ν) (f := fun k : ℕ ↦ t ^ k) (C := 1)
+      AEStronglyMeasurable.of_discrete AEStronglyMeasurable.of_discrete (hbd μ) (hbd ν)
 
 /-- Five-way equivalence for weak convergence in `ProbabilityMeasure ℕ` over **any** filter `l`
 (without `[l.IsCountablyGenerated]`): weak convergence, `tvDist → 0`, singleton mass convergence,
@@ -513,7 +463,14 @@ theorem tfae_tendsto_probabilityMeasure_nat {ι : Type*} (μ : ι → Probabilit
       filter_upwards [hzero ε hε] with i hi
       rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (norm_nonneg f) tvDist_nonneg)] at hi
       rw [Real.dist_eq]
-      exact (abs_integral_sub_le_norm_mul_tvDist (μ i : Measure ℕ) (ν : Measure ℕ) f).trans_lt hi
+      have hbd : |∫ k : ℕ, f k ∂(μ i : Measure ℕ) - ∫ k : ℕ, f k ∂(ν : Measure ℕ)| ≤
+          ‖f‖ * tvDist (μ i : Measure ℕ) (ν : Measure ℕ) := by
+        simpa only [Real.norm_eq_abs] using
+          norm_integral_sub_integral_le_mul_tvDist (μ := (μ i : Measure ℕ)) (ν := (ν : Measure ℕ))
+            (f := fun k : ℕ ↦ f k) (C := ‖f‖)
+            AEStronglyMeasurable.of_discrete AEStronglyMeasurable.of_discrete
+            (ae_of_all _ fun k ↦ f.norm_coe_le_norm k) (ae_of_all _ fun k ↦ f.norm_coe_le_norm k)
+      exact hbd.trans_lt hi
   tfae_have 1 → 5 := h15; tfae_have 5 → 3 := h53; tfae_have 3 → 4 := h34
   tfae_have 4 → 3 := h43; tfae_have 3 → 2 := tendsto_tvDist_zero_of_forall_tendsto_singleton
   tfae_have 2 → 1 := h21; tfae_finish
@@ -594,22 +551,12 @@ theorem tendstoInDistribution_nat_of_tendsto_pgf_Ioo
   refine ⟨hX, hZ, tendsto_probabilityMeasure_nat_of_tendsto_pgf_Ioo ?_⟩
   obtain ⟨δ, hδ, hpgf⟩ := hpgf
   exact ⟨δ, hδ, fun t ht ↦ by
-    simpa only [ProbabilityMeasure.coe_mk, TauCeti.Probability.pgf_map (hX _),
+    simpa only [Measure.coe_toProbabilityMeasure, TauCeti.Probability.pgf_map (hX _),
       TauCeti.Probability.pgf_map hZ] using hpgf t ht⟩
 
 end TendstoInDistributionNat
 
 /-! ### PGFs and continuity of compound count, mixed Poisson, and compound Poisson laws -/
-
-/-- On `[-1, 1]`, `pgf id (μ.convolutionPower n) t = (pgf id μ t) ^ n` for any finite measure `μ`
-on `ℕ` (generalizing `ProbabilityTheory.pgf_convolutionPower_of_abs_le_one`). -/
-theorem _root_.MeasureTheory.Measure.pgf_convolutionPower_of_abs_le_one (μ : Measure ℕ)
-    [IsFiniteMeasure μ] (n : ℕ) {t : ℝ} (ht : |t| ≤ 1) :
-    TauCeti.Probability.pgf id (μ.convolutionPower n) t = (TauCeti.Probability.pgf id μ t) ^ n := by
-  induction n with
-  | zero => simp [TauCeti.Probability.pgf_def]
-  | succ n ih =>
-    rw [Measure.convolutionPower_succ, Measure.pgf_conv_of_abs_le_one _ _ ht, ih, pow_succ]
 
 /-- Mixing convolution powers of a probability jump measure against a finite primary count measure
 yields a finite measure on `ℕ`. -/
@@ -672,13 +619,6 @@ theorem tendsto_mixedPoissonMeasure_of_tendsto_laplace {ι : Type*} {l : Filter 
     TauCeti.Probability.pgf_mixedPoissonMeasure _ ht.1.le]
   exact hlap (t - 1) ⟨by linarith [ht.1], by linarith [ht.2]⟩
 
-private lemma abs_pgf_le_one_prob (ξ : Measure ℕ) [IsProbabilityMeasure ξ] {t : ℝ}
-    (ht : |t| ≤ 1) : |TauCeti.Probability.pgf id ξ t| ≤ 1 := by
-  have h := abs_pgf_sub_pgf_le_tvDist ξ 0 ht
-  rw [TauCeti.Probability.pgf_zero_measure, Pi.zero_apply, sub_zero, tvDist_zero_right,
-    probReal_univ] at h
-  exact h
-
 /-- Joint continuity of `compoundCountMeasure` in both primary count law `ν` and jump law `ξ` in
 `ProbabilityMeasure ℕ`, with no moment assumptions. -/
 theorem tendsto_compoundCountMeasure {ι : Type*} {l : Filter ι}
@@ -698,11 +638,13 @@ theorem tendsto_compoundCountMeasure {ι : Type*} {l : Filter ι}
   have ht_abs : |t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.1], ht.2.le⟩
   let u : ι → ℝ := fun i ↦ TauCeti.Probability.pgf id (ξ i : Measure ℕ) t
   let u₀ : ℝ := TauCeti.Probability.pgf id (ξ₀ : Measure ℕ) t
-  have hu_le (i : ι) : |u i| ≤ 1 := abs_pgf_le_one_prob (ξ i : Measure ℕ) ht_abs
-  have hu₀_mem : u₀ ∈ Set.Icc (-1 : ℝ) 1 := abs_le.mp (abs_pgf_le_one_prob (ξ₀ : Measure ℕ) ht_abs)
+  have hu_le (i : ι) : |u i| ≤ 1 :=
+    (TauCeti.Probability.abs_pgf_le id ht_abs).trans_eq probReal_univ
+  have hu₀_mem : u₀ ∈ Set.Icc (-1 : ℝ) 1 :=
+    abs_le.mp ((TauCeti.Probability.abs_pgf_le id ht_abs).trans_eq probReal_univ)
   have hcomp_nu0 : Tendsto (fun i ↦ TauCeti.Probability.pgf id (ν₀ : Measure ℕ) (u i)) l
       (𝓝 (TauCeti.Probability.pgf id (ν₀ : Measure ℕ) u₀)) :=
-    (continuousOn_pgf_Icc (ν₀ : Measure ℕ) u₀ hu₀_mem).tendsto.comp
+    (TauCeti.Probability.continuousOn_pgf (ν₀ : Measure ℕ) u₀ hu₀_mem).tendsto.comp
       (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (hξ_pgf t ht)
         (Eventually.of_forall fun i ↦ abs_le.mp (hu_le i)))
   have herr_zero : Tendsto (fun i ↦ TauCeti.Probability.pgf id (ν i : Measure ℕ) (u i) -

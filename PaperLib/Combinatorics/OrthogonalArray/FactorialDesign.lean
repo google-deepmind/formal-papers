@@ -40,6 +40,11 @@ standard Lean axioms.
   `OrthogonalArray.existsRCFD_two_four_four_two_two`,
   `OrthogonalArray.not_existsRCFD_of_lt`,
   `OrthogonalArray.not_existsRCFD_one_eight_eight_two_two`.
+
+## References
+
+* Fahim Rahim, Nicholas J. Cavenagh, *Row-column factorial designs with strength at least 2*,
+  arXiv:2207.02397 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ theorem cellFiberCount_map_equiv {α' : Type*}
     ∑ v : Fin k → α, cellFiberCount D v = Fintype.card R * Fintype.card C := by
   classical
   let equiv : ((v : Fin k → α) × {p : R × C // D p.1 p.2 = v}) ≃ R × C :=
-    { toFun := fun x ↦ x.2.1, invFun := fun p ↦ ⟨D p.1 p.2, ⟨p, rfl⟩⟩
+    { toFun := fun x ↦ x.2.val, invFun := fun p ↦ ⟨D p.1 p.2, ⟨p, rfl⟩⟩
       left_inv := fun ⟨_, ⟨_, hp⟩⟩ ↦ by subst hp; rfl, right_inv := fun _ ↦ rfl }
   have hcard : Fintype.card ((v : Fin k → α) × {p : R × C // D p.1 p.2 = v}) =
       Fintype.card R * Fintype.card C := by rw [Fintype.card_congr equiv, Fintype.card_prod]

@@ -72,6 +72,12 @@ and $\gamma(t - \theta) / \gamma(t) \to 1$ as $t \to +\infty$ for every lag $\th
   `Asymptotics.IsFiniteLagSubexponential.isFiniteLagSubexponential_const_add_integral`,
   `Asymptotics.IsFiniteLagSubexponential.tailIntegral`,
   `Asymptotics.not_isFiniteLagSubexponential_exp`.
+
+## References
+
+* John A. D. Appleby, Emmet Lawless, *Weighted $L_\infty$ Asymptotic Characterisation of
+  Perturbed Autonomous Linear Ordinary and Stochastic Differential Equations: Part I -- ODEs*,
+  arXiv:2410.16421 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

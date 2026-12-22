@@ -43,6 +43,11 @@ hypotheses), building on the continuous-time Doob `L^p` maximal inequality in
   `TauCeti.Probability.IsFilteredPreBrownianReal`
     `.integral_rpow_sSup_abs_itoIntegral_le_integral_time`
 * `ProbabilityTheory.exists_isBrownianItoIntegral_rpow_sSup_le`
+
+## References
+
+* Michael B. Giles, *Strong convergence of path sensitivities*, arXiv:2411.15930 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,8 +83,8 @@ private lemma sSup_image_Icc_eq_iSup_dyadic {f : ℝ≥0 → ℝ} (hf : Continuo
   · refine csSup_le ⟨f 0, 0, ⟨le_rfl, zero_le⟩, rfl⟩ ?_
     rintro _ ⟨t, ht, rfl⟩
     refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-    let toNN : Set.Icc (0 : ℝ) T → ℝ≥0 := fun x ↦ ⟨x.1, x.2.1⟩
-    have htoNN_cont : Continuous toNN := Continuous.subtype_mk continuous_subtype_val _
+    let toNN : Set.Icc (0 : ℝ) T → ℝ≥0 := fun x ↦ ⟨x.val, x.property.1⟩
+    have htoNN_cont : Continuous toNN := Continuous.nnRealMk continuous_subtypeVal _
     let t_real : Set.Icc (0 : ℝ) T := ⟨(t : ℝ), ⟨t.coe_nonneg, NNReal.coe_le_coe.mpr ht.2⟩⟩
     obtain ⟨δ, hδ, hclose⟩ := Metric.continuousAt_iff.mp
       ((hf.comp htoNN_cont).continuousAt (x := t_real)) ε hε
@@ -88,7 +93,7 @@ private lemma sSup_image_Icc_eq_iSup_dyadic {f : ℝ≥0 → ℝ} (hf : Continuo
     obtain ⟨k, j, rfl⟩ := Set.mem_iUnion.mp hx_mem
     have hx_eq : toNN (dyadicPoint T.coe_nonneg k j) = dyadicTimeLp T k j := by
       ext; dsimp [toNN, dyadicTimeLp]; rw [min_eq_left (Nat.le_of_lt_succ j.isLt)]; push_cast
-      simp [coe_dyadicPoint, mul_div_assoc]; rfl
+      simp [coe_dyadicPoint, dyadicNode_def, mul_div_assoc]; rfl
     have hlt : |f (dyadicTimeLp T k j) - f t| < ε := by
       have h1 := hclose (Metric.mem_ball.mp hdist)
       rw [Real.dist_eq, Function.comp_apply, Function.comp_apply, hx_eq] at h1
@@ -111,10 +116,9 @@ private lemma partialSups_meas_of_meas {Ω : Type*} [MeasurableSpace Ω]
 private lemma memLp_mk_of_lintegral {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {f : Ω → ℝ} {p : ℝ} (hp : 0 < p) (hf_meas : AEStronglyMeasurable f μ)
     (hf_lt : ∫⁻ ω, ‖f ω‖ₑ ^ p ∂μ < ⊤) : MemLp f (ENNReal.ofReal p) μ := by
-  rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp).ne'
-    ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hp.le]
-  · exact hf_lt
-  · exact hf_meas
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hp).ne'
+    ENNReal.ofReal_ne_top hf_meas, ENNReal.toReal_ofReal hp.le]
+  exact hf_lt
 
 private lemma eLpNorm_ofReal_rpow_integral_eq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {f : Ω → ℝ} {p : ℝ} (hp : 0 < p) (hf_nn : 0 ≤ᵐ[μ] f) (hf : MemLp f (ENNReal.ofReal p) μ) :
@@ -1025,7 +1029,7 @@ private lemma exists_stopped_bdg_localizer
     have hp : ((2 : ℝ)⁻¹ : ℝ) ^ (j + 1) ≤ ((2 : ℝ)⁻¹ : ℝ) ^ 1 :=
       pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
     push_cast; linarith
-  let b (j : ℕ) : Ω → WithTop ℝ≥0 := hittingAfter X (Set.Ici (a j)) 0
+  let b (j : ℕ) : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (X · ω) (Set.Ici (a j)) 0
   let c : Ω → WithTop ℝ≥0 := fun ω ↦ ⨆ n : ℕ, ⨅ m : ℕ, TauCeti.gridLevelHit X (a n) m ω
   have hc_meas : Measurable c :=
     Measurable.iSup fun n ↦ Measurable.iInf fun m ↦
@@ -1038,15 +1042,16 @@ private lemma exists_stopped_bdg_localizer
         (by rintro _ ⟨r, hr, rfl⟩; exact hsM hr))
         (le_csSup (isCompact_Icc.image hcω).bddAbove ⟨s, hs, rfl⟩)
     rw [hM_eq]; exact h s hs
-  have hc_eq_hit : ∀ᵐ ω ∂P, c ω = hittingAfter X (Set.Ici R) 0 ω := by
+  have hc_eq_hit : ∀ᵐ ω ∂P, c ω = Function.hittingAfter (X · ω) (Set.Ici R) 0 := by
     filter_upwards [hX_cont] with ω hcω
     apply le_antisymm
     · refine iSup_le fun n ↦ ?_
-      cases hhit : hittingAfter X (Set.Ici R) 0 ω with
+      cases hhit : Function.hittingAfter (X · ω) (Set.Ici R) 0 with
       | top => exact le_top
       | coe t =>
-        obtain ⟨u, hu_eq, _, huR⟩ := isClosed_Ici.exists_hittingAfter_eq hcω
-          (by rw [hhit]; exact WithTop.coe_ne_top)
+        obtain ⟨u, hu_eq, _, huR⟩ :=
+          isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous hcω.isRightContinuous
+            (by rw [hhit]; exact WithTop.coe_ne_top)
         have hut : u = t := WithTop.coe_injective (hu_eq.symm.trans hhit)
         subst hut
         obtain ⟨m, hm⟩ := (TauCeti.eventually_gridLevelHit_le hcω.continuousAt
@@ -1056,8 +1061,8 @@ private lemma exists_stopped_bdg_localizer
       induction z using WithTop.recTopCoe with
       | top => exact absurd hz (not_lt_of_ge le_top)
       | coe t =>
-        have hnot_le : ¬ (hittingAfter X (Set.Ici R) 0 ω ≤ t) := not_le_of_gt hz
-        rw [isClosed_Ici.hittingAfter_le_iff hcω] at hnot_le
+        have hnot_le : ¬ (Function.hittingAfter (X · ω) (Set.Ici R) 0 ≤ t) := not_le_of_gt hz
+        rw [isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous hcω.isRightContinuous] at hnot_le
         push Not at hnot_le
         let M : ℝ := sSup ((fun s ↦ X s ω) '' Set.Icc 0 t)
         have hM_lt : M < R := hsup_lt_of_forall hcω fun s hs ↦ lt_of_not_ge (hnot_le s hs)
@@ -1074,10 +1079,10 @@ private lemma exists_stopped_bdg_localizer
               (isCompact_Icc.uniformContinuousOn_of_continuous hcω.continuousOn)
               ((a (n + 1) - M) / 2) (half_pos (sub_pos.mpr hlt_an))
             have hδ_pos : (0 : ℝ≥0) < ⟨min (η / 2) 1, le_min (half_pos hη_pos).le zero_le_one⟩ :=
-              Subtype.mk_lt_mk.mpr (lt_min (half_pos hη_pos) zero_lt_one)
+              NNReal.coe_lt_coe.mp (lt_min (half_pos hη_pos) zero_lt_one)
             refine ⟨⟨min (η / 2) 1, le_min (half_pos hη_pos).le zero_le_one⟩, hδ_pos, fun s hs ↦ ?_⟩
             have hs_mem : s ∈ Set.Icc 0 (t + 1) :=
-              ⟨hs.1, hs.2.trans (add_le_add_right (Subtype.coe_le_coe.mp (min_le_right _ _)) t)⟩
+              ⟨hs.1, hs.2.trans (add_le_add_right (NNReal.coe_le_coe.mp (min_le_right _ _)) t)⟩
             have hmin_mem : min s t ∈ Set.Icc 0 (t + 1) :=
               ⟨le_min hs.1 bot_le, (min_le_right s t).trans (le_add_right le_rfl)⟩
             have hdist : dist s (min s t) < η := by
@@ -1105,8 +1110,9 @@ private lemma exists_stopped_bdg_localizer
   have hc_level (j : ℕ) : ∀ᵐ ω ∂P, ∀ t : ℝ≥0, c ω = t → a j < X t ω := by
     filter_upwards [hX_cont, hc_eq_hit] with ω hcω hceq t hct
     rw [hceq] at hct
-    obtain ⟨u, hu_eq, _, huR⟩ := isClosed_Ici.exists_hittingAfter_eq hcω
-      (by rw [hct]; exact WithTop.coe_ne_top)
+    obtain ⟨u, hu_eq, _, huR⟩ :=
+      isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous hcω.isRightContinuous
+        (by rw [hct]; exact WithTop.coe_ne_top)
     have hut : u = t := WithTop.coe_injective (hu_eq.symm.trans hct)
     subst hut
     exact (ha_lt j).trans_le huR
@@ -1118,24 +1124,26 @@ private lemma exists_stopped_bdg_localizer
     | top => exact le_top
     | coe u =>
       obtain ⟨k, hku, hka⟩ := TauCeti.gridLevelHit_le_iff.mp hτw.le
-      exact (hittingAfter_le_of_mem bot_le (le_of_lt hka)).trans (WithTop.coe_le_coe.mpr hku)
+      exact (Function.hittingAfter_le_of_mem bot_le (le_of_lt hka)).trans
+        (WithTop.coe_le_coe.mpr hku)
   have hlim : ∀ᵐ ω ∂P, Tendsto (fun j : ℕ ↦ b j ω) atTop (𝓝 (c ω)) := by
     filter_upwards [hX_cont, hc_eq_hit] with ω hcω hceq
     rw [hceq]
-    have hb_le (j : ℕ) : b j ω ≤ hittingAfter X (Set.Ici R) 0 ω := by
-      cases hhit : hittingAfter X (Set.Ici R) 0 ω with
+    have hb_le (j : ℕ) : b j ω ≤ Function.hittingAfter (X · ω) (Set.Ici R) 0 := by
+      cases hhit : Function.hittingAfter (X · ω) (Set.Ici R) 0 with
       | top => exact le_top
       | coe t =>
-        obtain ⟨u, hu_eq, _, huR⟩ := isClosed_Ici.exists_hittingAfter_eq hcω
-          (by rw [hhit]; exact WithTop.coe_ne_top)
-        exact (hittingAfter_le_of_mem bot_le ((ha_lt j).le.trans huR)).trans
+        obtain ⟨u, hu_eq, _, huR⟩ :=
+          isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous hcω.isRightContinuous
+            (by rw [hhit]; exact WithTop.coe_ne_top)
+        exact (Function.hittingAfter_le_of_mem bot_le ((ha_lt j).le.trans huR)).trans
           (WithTop.coe_le_coe.mpr (WithTop.coe_injective (hu_eq.symm.trans hhit)).le)
     refine tendsto_order.mpr ⟨fun z hz ↦ ?_, fun z hz ↦ .of_forall fun j ↦ (hb_le j).trans_lt hz⟩
     induction z using WithTop.recTopCoe with
     | top => exact absurd hz (not_lt_of_ge le_top)
     | coe t =>
-      have hnot_le : ¬ (hittingAfter X (Set.Ici R) 0 ω ≤ t) := not_le_of_gt hz
-      rw [isClosed_Ici.hittingAfter_le_iff hcω] at hnot_le
+      have hnot_le : ¬ (Function.hittingAfter (X · ω) (Set.Ici R) 0 ≤ t) := not_le_of_gt hz
+      rw [isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous hcω.isRightContinuous] at hnot_le
       push Not at hnot_le
       let M : ℝ := sSup ((fun s ↦ X s ω) '' Set.Icc 0 t)
       have hM_lt : M < R := hsup_lt_of_forall hcω fun s hs ↦ lt_of_not_ge (hnot_le s hs)
@@ -1149,7 +1157,8 @@ private lemma exists_stopped_bdg_localizer
         linarith
       by_contra hnot
       push Not at hnot
-      obtain ⟨s, hs, hsa⟩ := (isClosed_Ici.hittingAfter_le_iff hcω).mp hnot
+      obtain ⟨s, hs, hsa⟩ :=
+        (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous hcω.isRightContinuous).mp hnot
       have hsM : X s ω ≤ M := le_csSup (isCompact_Icc.image hcω).bddAbove ⟨s, hs, rfl⟩
       linarith [Set.mem_Ici.mp hsa]
   obtain ⟨ρ, hρ_st, -, hρ_ae⟩ :=
@@ -1167,7 +1176,8 @@ private lemma exists_stopped_bdg_localizer
         ⟨(by simpa [h0ω] using hR_pos : X 0 ω < R).le, hgt.le⟩
       have hu_lt_s : u < s := lt_of_le_of_ne hu_mem.2 fun h_eq ↦ by rw [h_eq] at hu_eq; linarith
       exact not_lt_of_ge ((hs_le.trans hρ_le_c).trans
-        (hittingAfter_le_of_mem bot_le (by simp [hu_eq]))) (WithTop.coe_lt_coe.mpr hu_lt_s)
+        (Function.hittingAfter_le_of_mem bot_le (by simp [hu_eq])))
+        (WithTop.coe_lt_coe.mpr hu_lt_s)
     by_cases ht_le : (t : WithTop ℝ≥0) ≤ ρ ω
     · rw [MeasureTheory.stoppedProcess_eq_of_le ht_le]; exact hX_le_R t ht_le
     · push Not at ht_le

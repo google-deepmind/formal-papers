@@ -41,6 +41,11 @@ establishes:
   `MeasureTheory.exists_isReverseHolder_real`,
   `MeasureTheory.exists_not_isReverseHolder_real`: nontrivial positive and negative witnesses on
   $\mathbb{R}$.
+
+## References
+
+* Xinyu Ren, Chao Zhang, *Boundedness of differential transforms for heat semigroups generated
+  by fractional Laplacian*, arXiv:2111.00725 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,8 +208,9 @@ theorem exists_reverseHolder_of_isMuckenhouptWeight {p : ℝ} (hp : 1 < p) {w : 
   have hw' := isMuckenhouptWeight_iff.mp hw
   let d := finrank ℝ E
   let b : ℝ≥0 := (muckenhouptConst μ p w).toNNReal * (4 : ℝ≥0) ^ d
-  obtain ⟨δ₀, hδ₀, hG⟩ := TauCeti.exists_setLAverage_rpow_add_le (μ := μ) one_lt_two b
-  obtain ⟨C₀, hC₀⟩ := hG δ₀ hδ₀ le_rfl
+  let δ₀ : ℝ := TauCeti.gehringGain d 2 (b : ℝ)
+  have hδ₀ : 0 < δ₀ := TauCeti.gehringGain_pos d one_lt_two (by linarith [b.coe_nonneg])
+  obtain ⟨C₀, hC₀⟩ := TauCeti.exists_setLAverage_rpow_add_le (μ := μ) one_lt_two b hδ₀ le_rfl
   let s : ℝ := 1 + δ₀ / 2
   have hs : 1 < s := by dsimp [s]; linarith
   have hs_pos : 0 < s := zero_lt_one.trans hs

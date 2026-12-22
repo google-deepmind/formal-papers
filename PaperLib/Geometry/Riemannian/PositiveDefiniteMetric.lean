@@ -57,6 +57,12 @@ Euclidean triangle inequality (Minkowski).
   `Matrix.PosDefMatrix.geodesic_speed`: the trace Riemannian inner product
   `⟨X, Y⟩_Q = (Q⁻¹ * X * Q⁻¹ * Y).trace` and constant-speed geodesics.
 * Nontrivial witnesses on `PosDefMatrix (Fin 2)`.
+
+## References
+
+* Armine Bagyan, Donald Richards, *Hoffmann-J{\o}rgensen Inequalities for Random Walks on the
+  Cone of Positive Definite Matrices*, arXiv:2206.10138 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -386,7 +392,7 @@ private lemma exteriorPower_map_toLin_diagonal_basis {E : Type*} [NormedAddCommG
     (b : OrthonormalBasis (Fin m) ℝ E) (d : Fin m → ℝ) (k : ℕ)
     (s : Set.powersetCard (Fin m) k) :
     exteriorPower.map k (Matrix.toLin b.toBasis b.toBasis (Matrix.diagonal d))
-      (b.exteriorPower k s) = (∏ i ∈ s.1, d i) • b.exteriorPower k s := by
+      (b.exteriorPower k s) = (∏ i ∈ s.val, d i) • b.exteriorPower k s := by
   let D := Matrix.toLin b.toBasis b.toBasis (Matrix.diagonal d)
   have hb : (b.exteriorPower k s : ⋀[ℝ]^k E) = exteriorPower.ιMulti_family ℝ k b s := by
     change ((b.exteriorPower k).toBasis s : ⋀[ℝ]^k E) = _
@@ -402,7 +408,8 @@ private lemma exteriorPower_map_toLin_diagonal_basis {E : Type*} [NormedAddCommG
   congr 1
   refine Finset.prod_bij (fun j _ ↦ Set.powersetCard.ofFinEmbEquiv.symm s j)
     (fun j _ ↦ by
-      rw [Set.powersetCard.ofFinEmbEquiv_symm_apply]; exact Finset.orderEmbOfFin_mem s.1 s.2 j)
+      rw [Set.powersetCard.ofFinEmbEquiv_symm_apply]; exact Finset.orderEmbOfFin_mem s.val
+        s.property j)
     (fun _ _ _ _ h ↦ by simpa using h) (fun i hi ↦ ?_) (fun _ _ ↦ rfl)
   obtain ⟨j, hj⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).mpr hi
   exact ⟨j, Finset.mem_univ j, hj⟩
@@ -418,10 +425,10 @@ private lemma norm_exteriorPower_map_toLin_diagonal {E : Type*} [NormedAddCommGr
   let e := b.exteriorPower k
   let M : ℝ := ∏ i : Fin k, d (Fin.castLE hk i)
   have hM : 0 ≤ M := Finset.prod_nonneg fun _ _ ↦ hd _
-  have hprod (s : Set.powersetCard (Fin m) k) : ∏ i ∈ s.1, d i ≤ M := by
-    let φ : Fin k ↪o Fin m := s.1.orderEmbOfFin s.2
-    have hbij : ∏ i ∈ s.1, d i = ∏ j : Fin k, d (φ j) :=
-      (Finset.prod_bij (fun j _ ↦ φ j) (fun j _ ↦ Finset.orderEmbOfFin_mem s.1 s.2 j)
+  have hprod (s : Set.powersetCard (Fin m) k) : ∏ i ∈ s.val, d i ≤ M := by
+    let φ : Fin k ↪o Fin m := s.val.orderEmbOfFin s.property
+    have hbij : ∏ i ∈ s.val, d i = ∏ j : Fin k, d (φ j) :=
+      (Finset.prod_bij (fun j _ ↦ φ j) (fun j _ ↦ Finset.orderEmbOfFin_mem s.val s.property j)
         (fun _ _ _ _ h ↦ φ.injective h) (fun i hi ↦ by
           obtain ⟨j, hj⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).mpr hi
           exact ⟨j, Finset.mem_univ j, by
@@ -439,7 +446,7 @@ private lemma norm_exteriorPower_map_toLin_diagonal {E : Type*} [NormedAddCommGr
         · simp only [ha, hb, dite_true, dite_false]
           exact lt_of_lt_of_le (φ ⟨a, ha⟩).isLt (Nat.le_add_right m b)
         · simp only [ha, hb, dite_false]; omega
-    simpa [j.isLt] using hmono.id_le j.1
+    simpa [j.isLt] using hmono.id_le j.val
   refine le_antisymm ?_ ?_
   · refine ContinuousLinearMap.opNorm_le_bound _ hM fun x ↦ ?_
     rw [← sq_le_sq₀ (norm_nonneg _) (mul_nonneg hM (norm_nonneg x)), mul_pow]
@@ -455,12 +462,12 @@ private lemma norm_exteriorPower_map_toLin_diagonal {E : Type*} [NormedAddCommGr
         real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq, e.norm_eq_one s,
         one_pow, mul_one, sq]
     have hDx : exteriorPower.map k D x =
-        ∑ s, ((∏ i ∈ s.1, d i) * (e.repr x).ofLp s) • e s := by
+        ∑ s, ((∏ i ∈ s.val, d i) * (e.repr x).ofLp s) • e s := by
       conv_lhs => rw [hx, map_sum]
       exact Finset.sum_congr rfl fun s _ ↦ by
         rw [map_smul, exteriorPower_map_toLin_diagonal_basis b d k s, smul_smul, mul_comm]
     have hDx_norm : ‖(exteriorPower.map k D).toContinuousLinearMap x‖ ^ 2 =
-        ∑ s, ((∏ i ∈ s.1, d i) * (e.repr x).ofLp s) ^ 2 := by
+        ∑ s, ((∏ i ∈ s.val, d i) * (e.repr x).ofLp s) ^ 2 := by
       change ‖exteriorPower.map k D x‖ ^ 2 = _; rw [hDx, hnorm_sq]
     have hx_norm : ‖x‖ ^ 2 = ∑ s, (e.repr x).ofLp s ^ 2 := by conv_lhs => rw [hx, hnorm_sq]
     rw [hDx_norm, hx_norm, Finset.mul_sum]

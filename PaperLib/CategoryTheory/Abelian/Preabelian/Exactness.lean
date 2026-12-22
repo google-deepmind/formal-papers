@@ -73,6 +73,8 @@ All public declarations below live in `namespace PaperLib.CategoryTheory.Preabel
   doi:10.1007/s10485-011-9249-0.
 * J.-P. Schneiders, *Quasi-abelian categories and sheaves*, Mémoires de la Société Mathématique de
   France **76** (1999), doi:10.24033/msmf.389.
+* Yaroslav Kopylov, Max Zinchenko, *Some remarks about integral categories*, arXiv:2606.21248
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,12 +139,12 @@ theorem kernelMapOfCommSq_comp {A B A' B' A'' B'' : C} {g : A ⟶ B} {f : A' ⟶
 /-- The morphism `cokernel g ⟶ cokernel f` induced by a commutative square `g ≫ β = α ≫ f`. -/
 def cokernelMapOfCommSq {A B A' B' : C} {g : A ⟶ B} {f : A' ⟶ B'} {α : A ⟶ A'} {β : B ⟶ B'}
     (h : g ≫ β = α ≫ f) : cokernel g ⟶ cokernel f :=
-  cokernel.map g f α β h
+  cokernel.map g f α β h.symm
 
 /-- Definitional characterization of `cokernelMapOfCommSq`. -/
 theorem cokernelMapOfCommSq_def {A B A' B' : C} {g : A ⟶ B} {f : A' ⟶ B'} {α : A ⟶ A'}
     {β : B ⟶ B'} (h : g ≫ β = α ≫ f) :
-    cokernelMapOfCommSq h = cokernel.map g f α β h := by
+    cokernelMapOfCommSq h = cokernel.map g f α β h.symm := by
   rw [← cancel_epi (cokernel.π g), cokernel.π_desc]
   exact cokernel.π_desc _ _ _
 
@@ -590,13 +592,15 @@ theorem isPreabelianExact_of_isPreabelianCoexact_comp_normalMono [IsRightSemiAbe
     IsLimit.ofIsoLimit hl₁ (Fork.ext e.symm (by simp [← he]))
   have w₃ : Abelian.image.ι β ≫ (ρ ≫ α) = 0 := by simpa [Category.assoc] using w₂
   refine ⟨w₃, ⟨KernelFork.IsLimit.ofι _ _ (fun {T} s hs ↦
-      (KernelFork.IsLimit.lift' hl₂ (s ≫ ρ) (by simpa [Category.assoc] using hs)).1)
+      (KernelFork.IsLimit.lift' hl₂ (s ≫ ρ) (by simpa [Category.assoc] using hs)).val)
     (fun {T} s hs ↦ by
       rw [← cancel_mono ρ, Category.assoc]
-      exact (KernelFork.IsLimit.lift' hl₂ (s ≫ ρ) (by simpa [Category.assoc] using hs)).2)
+      exact (KernelFork.IsLimit.lift' hl₂ (s ≫ ρ)
+        (by simpa [Category.assoc] using hs)).property)
     (fun {T} s hs m hm ↦ by
       rw [← cancel_mono (Abelian.image.ι β), hm, ← cancel_mono ρ, Category.assoc]
-      exact ((KernelFork.IsLimit.lift' hl₂ (s ≫ ρ) (by simpa [Category.assoc] using hs)).2).symm)⟩⟩
+      exact ((KernelFork.IsLimit.lift' hl₂ (s ≫ ρ)
+        (by simpa [Category.assoc] using hs)).property).symm)⟩⟩
 
 /-- Dual to `isPreabelianExact_of_isPreabelianCoexact_comp_normalMono`: in a left semi-abelian
 category, if `σ` is a normal epimorphism and `(α, σ ≫ γ)` is exact, then `(α ≫ σ, γ)` is

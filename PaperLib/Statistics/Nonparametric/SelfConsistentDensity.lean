@@ -33,6 +33,12 @@ characteristic functions of Lebesgue probability densities.
 * `ProbabilityTheory.sceFourierInv_eq_of_continuousAt` and `ProbabilityTheory.ae_eq_sceFourierInv`:
   pointwise and almost-everywhere Fourier inversion for Lebesgue integrable densities with
   integrable characteristic functions.
+
+## References
+
+* Soumik Purkayastha, Peter X. -K. Song, *Quantification and cross-fitting inference of
+  asymmetric relations under generative exposure mapping models*, arXiv:2311.04696 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

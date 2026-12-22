@@ -758,7 +758,8 @@ theorem kwong_memLp_of_le_sobolevCritical {N : ℕ} (hN : 1 ≤ N) {q : ℝ}
   have hval_aesm : AEStronglyMeasurable f volume :=
     (Lp.aestronglyMeasurable (W1p.value uH)).mono_measure (by simp)
   have hCu' : eLpNorm f (ENNReal.ofReal q) volume ≤ ENNReal.ofReal (C * ‖u‖) := hCu u
-  have hmem : MemLp f (ENNReal.ofReal q) volume := hCu'.trans_lt ENNReal.ofReal_lt_top
+  have hmem : MemLp f (ENNReal.ofReal q) volume :=
+    (memLp_iff_eLpNorm_of_ne_zero hqne0).mpr (hCu'.trans_lt ENNReal.ofReal_lt_top)
   have hint_lint : (∫⁻ x : ℝ^[N], ‖f x‖ₑ ^ q) ≤ ENNReal.ofReal ((C * ‖u‖) ^ q) := by
     have hpow := ENNReal.rpow_le_rpow hCu' hqpos.le
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hqne0 ENNReal.ofReal_ne_top hval_aesm,
@@ -811,13 +812,13 @@ private lemma eLpNorm_restrict_unitCube_le_any {N : ℕ} (hN : 1 ≤ N) {q : ℝ
   let fu : ℝ^[N] → ℝ := W1p.value (u : H¹(⊤Ω[N]))
   let fv : ℝ^[N] → ℝ := W1p.value (v : H¹(⊤Ω[N]))
   let fvB : ℝ^[N] → ℝ := W1p.value vB0
-  let fT : ℝ^[N] → ℝ := W1p.value (T vB0).1
+  let fT : ℝ^[N] → ℝ := W1p.value (T vB0).val
   let fw : ℝ^[N] → ℝ := W1p.value (w : H¹(⊤Ω[N]))
   have hval_tr : fv =ᵐ[volume] fun x ↦ fu (x + kwongLatticePt k) := by
     simpa only [sub_neg_eq_add] using W1p0.value_translateUniv_ae (-kwongLatticePt k) u
   have h1 : fw =ᵐ[volume.restrict (kwongUnitCube (0 : Fin N → ℤ))] fT := by
     have hres := coeFn_extendByZeroLpₗᵢ_restrict (μ := volume) ℝ U.isOpen.nullMeasurableSet
-      (SetLike.coe_subset_coe.mpr (le_top : U ≤ ⊤Ω[N])) (W1p.value (T vB0).1)
+      (SetLike.coe_subset_coe.mpr (le_top : U ≤ ⊤Ω[N])) (W1p.value (T vB0).val)
     change (W1p.value (W1p0.extendByZeroL (le_top : U ≤ ⊤Ω[N]) (T vB0) : H¹(⊤Ω[N])) : ℝ^[N] → ℝ)
       =ᵐ[_] _
     rw [W1p0.value_extendByZeroL (le_top : U ≤ ⊤Ω[N]) (T vB0)]
@@ -1097,186 +1098,6 @@ theorem kwong_lions_vanishing_exists_cube {N : ℕ} {p : ℝ} (hp : IsEnergySubc
   linarith
 
 end LionsVanishing
-
-/-! ### Brezis--Lieb splitting lemma -/
-
-section BrezisLieb
-
-private lemma brezisLieb_pointwise {p ε : ℝ} (hp : 1 ≤ p) (hε : 0 < ε) :
-    ∃ C : ℝ, 0 < C ∧ ∀ a b : ℝ,
-      |(|a + b| ^ p - |a| ^ p - |b| ^ p)| ≤ ε * |a| ^ p + C * |b| ^ p := by
-  have hcont : ContinuousAt (fun t : ℝ ↦ t ^ p) 1 :=
-    Real.continuousAt_rpow_const 1 p (Or.inl one_ne_zero)
-  obtain ⟨δ, hδpos, hδ⟩ := Metric.continuousAt_iff.mp hcont ε hε
-  let d : ℝ := min (δ / 2) (1 / 2)
-  have hdpos : 0 < d := lt_min (half_pos hδpos) (by norm_num)
-  have hdltδ : d < δ := (min_le_left _ _).trans_lt (half_lt_self hδpos)
-  let C : ℝ := (1 + 1 / d) ^ p + (1 / d) ^ p + 1
-  have hCpos : 0 < C := by positivity
-  refine ⟨C, hCpos, fun a b ↦ ?_⟩
-  by_cases hba : |b| ≤ d * |a|
-  · by_cases ha0 : a = 0
-    · simp only [ha0, abs_zero, mul_zero] at hba
-      have hb0 : b = 0 := abs_eq_zero.mp (le_antisymm hba (abs_nonneg b))
-      simp [ha0, hb0, Real.zero_rpow (by linarith : p ≠ 0)]
-    have ha_pos : 0 < |a| := abs_pos.mpr ha0
-    let t : ℝ := |a + b| / |a|
-    have ht_lo : 1 - d ≤ t := by
-      dsimp only [t]
-      rw [le_div_iff₀ ha_pos]
-      have h1 : |a| - |b| ≤ |a + b| := by
-        simpa [abs_neg, sub_neg_eq_add] using abs_sub_abs_le_abs_sub a (-b)
-      linarith
-    have ht_hi : t ≤ 1 + d := by
-      dsimp only [t]; rw [div_le_iff₀ ha_pos]; linarith [abs_add_le a b]
-    have htp : |t ^ p - 1| < ε := by
-      have htdist : dist t 1 < δ := by rw [Real.dist_eq, abs_lt]; constructor <;> linarith
-      simpa [Real.dist_eq, Real.one_rpow] using hδ htdist
-    have hab_eq : |a + b| ^ p - |a| ^ p = (t ^ p - 1) * |a| ^ p := by
-      dsimp only [t]; rw [Real.div_rpow (abs_nonneg _) ha_pos.le]
-      field_simp [(Real.rpow_pos_of_pos ha_pos p).ne']
-    have hC1 : 1 ≤ C := by
-      dsimp only [C]
-      linarith [Real.rpow_nonneg (by positivity : (0 : ℝ) ≤ 1 + 1 / d) p,
-        Real.rpow_nonneg (by positivity : (0 : ℝ) ≤ 1 / d) p]
-    calc |(|a + b| ^ p - |a| ^ p - |b| ^ p)|
-        ≤ |(|a + b| ^ p - |a| ^ p)| + |(|b| ^ p)| := abs_sub _ _
-      _ = |t ^ p - 1| * |a| ^ p + |b| ^ p := by
-          rw [hab_eq, abs_mul, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg a) p),
-            abs_of_nonneg (Real.rpow_nonneg (abs_nonneg b) p)]
-      _ ≤ ε * |a| ^ p + C * |b| ^ p := by
-          gcongr; exact le_mul_of_one_le_left (by positivity) hC1
-  · push Not at hba
-    have ha_le : |a| ≤ (1 / d) * |b| := by
-      rw [one_div, inv_mul_eq_div, le_div_iff₀ hdpos]; linarith
-    have hab_le : |a + b| ≤ (1 + 1 / d) * |b| := by
-      calc |a + b| ≤ |a| + |b| := abs_add_le a b
-        _ ≤ (1 / d) * |b| + |b| := by linarith
-        _ = (1 + 1 / d) * |b| := by ring
-    calc |(|a + b| ^ p - |a| ^ p - |b| ^ p)|
-        ≤ |(|a + b| ^ p - |a| ^ p)| + |(|b| ^ p)| := abs_sub _ _
-      _ ≤ (|(|a + b| ^ p)| + |(|a| ^ p)|) + |(|b| ^ p)| := by gcongr; exact abs_sub _ _
-      _ = |a + b| ^ p + |a| ^ p + |b| ^ p := by
-          simp only [abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) p)]
-      _ ≤ ((1 + 1 / d) * |b|) ^ p + ((1 / d) * |b|) ^ p + |b| ^ p := by gcongr
-      _ = C * |b| ^ p := by
-          rw [Real.mul_rpow (by positivity) (abs_nonneg b),
-            Real.mul_rpow (by positivity) (abs_nonneg b)]
-          dsimp only [C]; ring
-      _ ≤ ε * |a| ^ p + C * |b| ^ p := le_add_of_nonneg_left (by positivity)
-
-private lemma abs_sub_rpow_le {p : ℝ} (hp : 0 ≤ p) (a b : ℝ) :
-    |a - b| ^ p ≤ 2 ^ p * (|a| ^ p + |b| ^ p) := by
-  have h1 : |a - b| ≤ 2 * max |a| |b| := by
-    linarith [abs_sub a b, le_max_left |a| |b|, le_max_right |a| |b|]
-  calc |a - b| ^ p ≤ (2 * max |a| |b|) ^ p := Real.rpow_le_rpow (abs_nonneg _) h1 hp
-    _ = 2 ^ p * (max |a| |b|) ^ p := Real.mul_rpow zero_le_two (by positivity)
-    _ ≤ 2 ^ p * (|a| ^ p + |b| ^ p) := by
-        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        rcases le_total |a| |b| with h | h
-        · rw [max_eq_right h]; exact le_add_of_nonneg_left (by positivity)
-        · rw [max_eq_left h]; exact le_add_of_nonneg_right (by positivity)
-
-/-- **Brezis--Lieb lemma** on $(\mathbb{R}^N, \mathrm{vol})$ for $p \ge 1$. -/
-theorem kwong_brezisLieb_integral {N : ℕ} {p : ℝ} (hp : 1 ≤ p)
-    {f : ℕ → ℝ^[N] → ℝ} {g : ℝ^[N] → ℝ} {M : ℝ}
-    (hf_meas : ∀ n, AEStronglyMeasurable (f n) volume)
-    (hf_int : ∀ n, Integrable (fun x ↦ |f n x| ^ p) volume)
-    (hf_bdd : ∀ n, (∫ x, |f n x| ^ p) ≤ M)
-    (hg_int : Integrable (fun x ↦ |g x| ^ p) volume)
-    (hg_meas : AEStronglyMeasurable g volume)
-    (hae : ∀ᵐ x ∂volume, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) :
-    Tendsto (fun n ↦ (∫ x, |f n x| ^ p) - ∫ x, |f n x - g x| ^ p) atTop
-      (𝓝 (∫ x, |g x| ^ p)) := by
-  have hp0 : 0 < p := by linarith
-  have hM0 : 0 ≤ M := (integral_nonneg fun _ ↦ by positivity).trans (hf_bdd 0)
-  have hdiff_int : ∀ n, Integrable (fun x ↦ |f n x - g x| ^ p) volume := fun n ↦
-    ((hf_int n).add hg_int |>.const_mul ((2 : ℝ) ^ p)).mono'
-      (((hf_meas n).sub hg_meas).norm.aemeasurable.pow_const p).aestronglyMeasurable
-      (Eventually.of_forall fun x ↦ by
-        rw [Real.norm_of_nonneg (by positivity)]; exact abs_sub_rpow_le hp0.le _ _)
-  have hdiff_bdd : ∀ n, (∫ x, |f n x - g x| ^ p) ≤ 2 ^ p * (M + ∫ x, |g x| ^ p) := fun n ↦ by
-    calc (∫ x, |f n x - g x| ^ p)
-        ≤ ∫ x, 2 ^ p * (|f n x| ^ p + |g x| ^ p) :=
-          integral_mono (hdiff_int n) (((hf_int n).add hg_int).const_mul _)
-            fun x ↦ abs_sub_rpow_le hp0.le _ _
-      _ = 2 ^ p * ((∫ x, |f n x| ^ p) + ∫ x, |g x| ^ p) := by
-          rw [integral_const_mul, integral_add (hf_int n) hg_int]
-      _ ≤ 2 ^ p * (M + ∫ x, |g x| ^ p) := by gcongr; exact hf_bdd n
-  rw [Metric.tendsto_atTop]
-  intro η hη
-  set B : ℝ := 2 ^ p * (M + ∫ x, |g x| ^ p) + 1
-  have hBpos : 0 < B := by
-    have : 0 ≤ ∫ x, |g x| ^ p := integral_nonneg fun _ ↦ by positivity
-    positivity
-  set ε : ℝ := η / (2 * B)
-  have hεpos : 0 < ε := by positivity
-  obtain ⟨C, hCpos, hC⟩ := brezisLieb_pointwise hp hεpos
-  let W : ℕ → ℝ^[N] → ℝ := fun n x ↦
-    max (|(|f n x| ^ p - |f n x - g x| ^ p - |g x| ^ p)| - ε * |f n x - g x| ^ p) 0
-  have hW_meas : ∀ n, AEStronglyMeasurable (W n) volume := fun n ↦
-    (((((hf_meas n).norm.aemeasurable.pow_const p).sub
-      (((hf_meas n).sub hg_meas).norm.aemeasurable.pow_const p) |>.sub
-      (hg_meas.norm.aemeasurable.pow_const p)).norm.sub
-      ((((hf_meas n).sub hg_meas).norm.aemeasurable.pow_const p).const_mul ε)).sup
-      aemeasurable_const).aestronglyMeasurable
-  have hW_bound : ∀ n, ∀ᵐ x ∂volume, ‖W n x‖ ≤ C * |g x| ^ p := fun n ↦
-    Eventually.of_forall fun x ↦ by
-      rw [Real.norm_of_nonneg (le_max_right _ _)]
-      refine max_le ?_ (by positivity)
-      have hpt := hC (f n x - g x) (g x)
-      rw [sub_add_cancel] at hpt
-      linarith
-  have hW_lim : ∀ᵐ x ∂volume, Tendsto (fun n ↦ W n x) atTop (𝓝 0) := by
-    filter_upwards [hae] with x hx
-    have hcont : Continuous fun t : ℝ ↦ |t| ^ p := continuous_abs.rpow_const fun _ ↦ Or.inr hp0.le
-    have h1 : Tendsto (fun n ↦ |f n x| ^ p) atTop (𝓝 (|g x| ^ p)) := (hcont.tendsto _).comp hx
-    have h2 : Tendsto (fun n ↦ |f n x - g x| ^ p) atTop (𝓝 0) := by
-      have hsub : Tendsto (fun n ↦ f n x - g x) atTop (𝓝 0) := by
-        simpa using hx.sub_const (g x)
-      have hcomp : Tendsto (fun n ↦ |f n x - g x| ^ p) atTop (𝓝 (|(0 : ℝ)| ^ p)) :=
-        (hcont.tendsto 0).comp hsub
-      simpa [abs_zero, Real.zero_rpow hp0.ne'] using hcomp
-    have h3 : Tendsto (fun n ↦ |(|f n x| ^ p - |f n x - g x| ^ p - |g x| ^ p)| -
-        ε * |f n x - g x| ^ p) atTop (𝓝 0) := by
-      simpa using ((h1.sub h2).sub_const (|g x| ^ p)).abs.sub (h2.const_mul ε)
-    simpa [W, max_self] using h3.max (tendsto_const_nhds (x := (0 : ℝ)))
-  have hW_tendsto : Tendsto (fun n ↦ ∫ x, W n x) atTop (𝓝 0) := by
-    simpa only [integral_zero] using
-      tendsto_integral_of_dominated_convergence (fun x ↦ C * |g x| ^ p) hW_meas
-        (hg_int.const_mul C) hW_bound hW_lim
-  obtain ⟨N₀, hN₀⟩ := Metric.tendsto_atTop.mp hW_tendsto (η / 2) (half_pos hη)
-  refine ⟨N₀, fun n hn ↦ ?_⟩
-  rw [Real.dist_eq]
-  have hW_int : Integrable (W n) volume :=
-    (hg_int.const_mul C).mono' (hW_meas n) (hW_bound n)
-  have hW_lt : ∫ x, W n x < η / 2 := by
-    have := hN₀ n hn
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (integral_nonneg fun _ ↦ le_max_right _ _)] at this
-    exact this
-  have hdiff_eq : (∫ x, |f n x| ^ p) - (∫ x, |f n x - g x| ^ p) - (∫ x, |g x| ^ p) =
-      ∫ x, (|f n x| ^ p - |f n x - g x| ^ p - |g x| ^ p) := by
-    have h12 : Integrable (fun x ↦ |f n x| ^ p - |f n x - g x| ^ p) volume :=
-      (hf_int n).sub (hdiff_int n)
-    rw [← integral_sub (hf_int n) (hdiff_int n), ← integral_sub h12 hg_int]
-  rw [hdiff_eq]
-  calc |∫ x, (|f n x| ^ p - |f n x - g x| ^ p - |g x| ^ p)|
-      ≤ ∫ x, |(|f n x| ^ p - |f n x - g x| ^ p - |g x| ^ p)| := abs_integral_le_integral_abs
-    _ ≤ ∫ x, (W n x + ε * |f n x - g x| ^ p) := by
-        refine integral_mono (((hf_int n).sub (hdiff_int n) |>.sub hg_int).abs)
-          (hW_int.add ((hdiff_int n).const_mul ε)) fun x ↦ ?_
-        have := le_max_left
-          (|(|f n x| ^ p - |f n x - g x| ^ p - |g x| ^ p)| - ε * |f n x - g x| ^ p) 0
-        dsimp only [W]; linarith
-    _ = (∫ x, W n x) + ε * (∫ x, |f n x - g x| ^ p) := by
-        rw [integral_add hW_int ((hdiff_int n).const_mul ε), integral_const_mul]
-    _ < η / 2 + ε * B := by
-        have h1 : ε * (∫ x, |f n x - g x| ^ p) ≤ ε * B :=
-          mul_le_mul_of_nonneg_left ((hdiff_bdd n).trans (by dsimp only [B]; linarith)) hεpos.le
-        linarith
-    _ = η := by dsimp only [ε]; field_simp [hBpos.ne']; ring
-
-end BrezisLieb
 
 end TauCeti
 

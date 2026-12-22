@@ -57,13 +57,13 @@ open scoped Cardinal Ordinal
 universe u
 
 private noncomputable def toOrd {o : Ordinal.{u}} (x : o.ToType) : Ordinal.{u} :=
-  ((Ordinal.ToType.mk (o := o)).symm x).1
+  ((Ordinal.ToType.mk (o := o)).symm x).val
 
 private noncomputable abbrev mkOrd {o : Ordinal.{u}} (a : Ordinal.{u}) (ha : a < o) : o.ToType :=
   Ordinal.ToType.mk ⟨a, ha⟩
 
 private lemma toOrd_lt {o : Ordinal.{u}} (x : o.ToType) : toOrd x < o :=
-  ((Ordinal.ToType.mk (o := o)).symm x).2
+  ((Ordinal.ToType.mk (o := o)).symm x).property
 
 @[simp] private lemma toOrd_mk {o a : Ordinal.{u}} (ha : a < o) :
     toOrd (mkOrd a ha) = a := by simp [toOrd]
@@ -133,10 +133,10 @@ theorem IsNonprincipal.map_of_injective {α β : Type*} {F : Filter α}
 /-- In a $\kappa$-complete nonprincipal filter, every `< κ` subset has its complement in `F`. -/
 theorem IsKappaComplete.compl_mem_of_card_lt (hcomp : F.IsKappaComplete κ) (hnp : F.IsNonprincipal)
     {S : Set α} (hS : #S < κ) : Sᶜ ∈ F := by
-  rw [show Sᶜ = ⋂ x : S, ({x.1} : Set α)ᶜ by
+  rw [show Sᶜ = ⋂ x : S, ({x.val} : Set α)ᶜ by
     ext z; simp only [Set.mem_compl_iff, Set.iInter_coe_set, Set.mem_iInter, Set.mem_singleton_iff]
     exact ⟨fun hz y hy hzy ↦ hz (hzy ▸ hy), fun h hz ↦ h z hz rfl⟩]
-  exact hcomp hS (fun x : S ↦ {x.1}ᶜ) fun x ↦ hnp x.1
+  exact hcomp hS (fun x : S ↦ {x.val}ᶜ) fun x ↦ hnp x.val
 
 /-- Positive witness: `Filter.cofinite` is nonprincipal on any type. -/
 theorem isNonprincipal_cofinite {α : Type*} : (Filter.cofinite : Filter α).IsNonprincipal :=
@@ -197,11 +197,11 @@ theorem IsMeasurable.isRegular {κ : Cardinal.{u}} (hκ : κ.IsMeasurable) : κ.
     exact mk_insert_le.trans_lt (add_lt_of_lt hω.le
       ((mk_Iio_lt a (by rw [mk_ord_toType, Ordinal.type_toType])).trans_eq (mk_ord_toType κ))
       (one_lt_aleph0.trans hω))
-  have hcov : (⋃ c : C, Set.Iic c.1) = Set.univ := Set.ext fun x ↦ by
+  have hcov : (⋃ c : C, Set.Iic c.val) = Set.univ := Set.ext fun x ↦ by
     simpa [Subtype.exists] using hC_cof x
   obtain ⟨c, hcU⟩ := hcomp.exists_mem_of_iUnion_eq_univ hC_lt hcov
-  exact U.empty_notMem ((Set.inter_compl_self (Set.Iic c.1)) ▸
-    Filter.inter_mem hcU (hcomp.compl_mem_of_card_lt hnp (hIic_lt c.1)))
+  exact U.empty_notMem ((Set.inter_compl_self (Set.Iic c.val)) ▸
+    Filter.inter_mem hcU (hcomp.compl_mem_of_card_lt hnp (hIic_lt c.val)))
 
 /-- Every measurable cardinal is a strong limit cardinal ($2^\mu < \kappa$ for $\mu < \kappa$). -/
 theorem IsMeasurable.isStrongLimit {κ : Cardinal.{u}} (hκ : κ.IsMeasurable) :
@@ -298,15 +298,15 @@ namespace ZFSet
 /-- Canonical set-theoretic encoding $\{\xi \in \kappa \mid \xi \in X\} \subseteq
 \kappa.\mathrm{toZFSet}$ of a subset `X : Set κ.ToType`. -/
 noncomputable def ofOrdinalSub (κ : Ordinal.{u}) (X : Set κ.ToType) : ZFSet.{u} :=
-  iUnion fun ξ : X ↦ {((Ordinal.ToType.mk (o := κ)).symm ξ.1).1.toZFSet}
+  iUnion fun ξ : X ↦ {((Ordinal.ToType.mk (o := κ)).symm ξ.val).val.toZFSet}
 
 theorem ofOrdinalSub_def (κ : Ordinal.{u}) (X : Set κ.ToType) :
     ofOrdinalSub κ X =
-      iUnion fun ξ : X ↦ {((Ordinal.ToType.mk (o := κ)).symm ξ.1).1.toZFSet} := rfl
+      iUnion fun ξ : X ↦ {((Ordinal.ToType.mk (o := κ)).symm ξ.val).val.toZFSet} := rfl
 
 @[simp, grind =] theorem mem_ofOrdinalSub_iff {κ : Ordinal.{u}} {X : Set κ.ToType}
     {z : ZFSet.{u}} : z ∈ ofOrdinalSub κ X ↔
-      ∃ ξ ∈ X, z = ((Ordinal.ToType.mk (o := κ)).symm ξ).1.toZFSet := by simp [ofOrdinalSub]
+      ∃ ξ ∈ X, z = ((Ordinal.ToType.mk (o := κ)).symm ξ).val.toZFSet := by simp [ofOrdinalSub]
 
 @[simp] theorem ofOrdinalSub_univ (κ : Ordinal.{u}) : ofOrdinalSub κ Set.univ = κ.toZFSet := by
   ext z; rw [mem_ofOrdinalSub_iff, Ordinal.mem_toZFSet_iff]
@@ -316,7 +316,7 @@ theorem ofOrdinalSub_def (κ : Ordinal.{u}) (X : Set κ.ToType) :
 @[simp] theorem ofOrdinalSub_empty (κ : Ordinal.{u}) : ofOrdinalSub κ ∅ = ∅ := by ext z; simp
 
 @[simp] theorem ofOrdinalSub_singleton (κ : Ordinal.{u}) (x : κ.ToType) :
-    ofOrdinalSub κ {x} = {((Ordinal.ToType.mk (o := κ)).symm x).1.toZFSet} := by ext z; simp
+    ofOrdinalSub κ {x} = {((Ordinal.ToType.mk (o := κ)).symm x).val.toZFSet} := by ext z; simp
 
 /-- `ZFSet.ofOrdinalSub κ` is monotone with respect to subset inclusion. -/
 theorem ofOrdinalSub_mono {κ : Ordinal.{u}} {X Y : Set κ.ToType} (hXY : X ⊆ Y) :
@@ -423,14 +423,14 @@ def IsElementaryEmbedding (M N : ZFClass.{u}) (j : ZFSet.{u} → ZFSet.{u}) : Pr
   ∃ hj : ∀ x ∈ M, j x ∈ N,
     ∀ ⦃n : ℕ⦄ (φ : Language.set.BoundedFormula Empty n) (xs : Fin n → M),
       φ.Realize Empty.elim xs ↔
-        φ.Realize Empty.elim (fun i ↦ (⟨j (xs i).1, hj (xs i).1 (xs i).2⟩ : N))
+        φ.Realize Empty.elim (fun i ↦ (⟨j (xs i).val, hj (xs i).val (xs i).property⟩ : N))
 
 @[grind =] theorem isElementaryEmbedding_iff :
     IsElementaryEmbedding M N j ↔
       ∃ hj : ∀ x ∈ M, j x ∈ N,
         ∀ ⦃n : ℕ⦄ (φ : Language.set.BoundedFormula Empty n) (xs : Fin n → M),
           φ.Realize Empty.elim xs ↔
-            φ.Realize Empty.elim (fun i ↦ (⟨j (xs i).1, hj (xs i).1 (xs i).2⟩ : N)) :=
+            φ.Realize Empty.elim (fun i ↦ (⟨j (xs i).val, hj (xs i).val (xs i).property⟩ : N)) :=
   Iff.rfl
 
 /-- Positive witness: the identity map is an elementary embedding on every class `M`. -/
@@ -642,7 +642,7 @@ private lemma HasCriticalPoint.iInter_ofOrdinalSub_mem (hc : HasCriticalPoint M 
     (hg : ∀ i, κ.toZFSet ∈ j (ofOrdinalSub κ (g i))) :
     κ.toZFSet ∈ j (ofOrdinalSub κ (⋂ i, g i)) := by
   let R : ZFSet.{u} := ZFSet.iUnion fun i : γ.ToType ↦ ZFSet.iUnion fun x : g i ↦
-    {ZFSet.pair (toOrd i).toZFSet (toOrd x.1).toZFSet}
+    {ZFSet.pair (toOrd i).toZFSet (toOrd x.val).toZFSet}
   have h := (hc.2.1.realize_zfSet_iff_of_isDelta0 hc.1
     (bdAll (bv (0 : Fin 4))
       ((bdAll (bv (1 : Fin 4).castSucc) (bdEx (bv (2 : Fin 4).castSucc.castSucc)
@@ -663,9 +663,9 @@ private lemma HasCriticalPoint.iInter_ofOrdinalSub_mem (hc : HasCriticalPoint M 
     obtain ⟨x', hp''⟩ := ZFSet.mem_iUnion.mp hp'
     have hinj := ZFSet.pair_injective (hpEq.symm.trans (ZFSet.mem_singleton.mp hp''))
     have hi' : i = i' := toOrd_injective (Ordinal.toZFSet_injective hinj.1)
-    have hx' : mkOrd b hb = x'.1 :=
+    have hx' : mkOrd b hb = x'.val :=
       toOrd_injective (by simpa [toOrd] using Ordinal.toZFSet_injective hinj.2)
-    exact hi' ▸ hx' ▸ x'.2
+    exact hi' ▸ hx' ▸ x'.property
   · rw [hc.2.2.1 γ hγ] at hy; obtain ⟨a, ha, rfl⟩ := Ordinal.mem_toZFSet_iff.mp hy
     let i : γ.ToType := mkOrd a ha
     refine hc.map_pair_mem_of_mem (ha.trans hγ) (fun z hz ↦ ?_) (hg i)
@@ -703,7 +703,7 @@ noncomputable def HasCriticalPoint.ultrafilter (hc : HasCriticalPoint M j κ) :
 /-- The ultrafilter induced by a critical point is nonprincipal. -/
 theorem HasCriticalPoint.isNonprincipal_ultrafilter (hc : HasCriticalPoint M j κ) :
     (hc.ultrafilter : Filter κ.ToType).IsNonprincipal := fun x ↦ by
-  have hlt := ((Ordinal.ToType.mk (o := κ)).symm x).2
+  have hlt := ((Ordinal.ToType.mk (o := κ)).symm x).property
   rw [Ultrafilter.mem_coe, Ultrafilter.compl_mem_iff_notMem, hc.mem_ultrafilter_iff,
     ZFSet.ofOrdinalSub_singleton, hc.2.1.map_singleton hc.1, hc.2.2.1 _ hlt, ZFSet.mem_singleton]
   exact fun hEq ↦ hlt.ne' (Ordinal.toZFSet_injective hEq)
@@ -760,15 +760,16 @@ variable {κ : Cardinal.{u}} {lam : Ordinal.{u}}
 tuples into `κ.ord.ToType`. -/
 def extenderProj {a b : Finset lam.ToType} (hab : a ⊆ b)
     (u : {v : b → κ.ord.ToType // StrictMono v}) : {v : a → κ.ord.ToType // StrictMono v} :=
-  ⟨fun x ↦ u.1 ⟨x.1, hab x.2⟩, fun _ _ hxy ↦ u.2 hxy⟩
+  ⟨fun x ↦ u.val ⟨x.val, hab x.property⟩, fun _ _ hxy ↦ u.property hxy⟩
 
 theorem extenderProj_def {a b : Finset lam.ToType} (hab : a ⊆ b)
     (u : {v : b → κ.ord.ToType // StrictMono v}) :
-    extenderProj hab u = ⟨fun x ↦ u.1 ⟨x.1, hab x.2⟩, fun _ _ hxy ↦ u.2 hxy⟩ := rfl
+    extenderProj hab u =
+        ⟨fun x ↦ u.val ⟨x.val, hab x.property⟩, fun _ _ hxy ↦ u.property hxy⟩ := rfl
 
 @[simp] theorem extenderProj_val_apply {a b : Finset lam.ToType} (hab : a ⊆ b)
     (u : {v : b → κ.ord.ToType // StrictMono v}) (x : a) :
-    (extenderProj hab u).1 x = u.1 ⟨x.1, hab x.2⟩ := rfl
+    (extenderProj hab u).val x = u.val ⟨x.val, hab x.property⟩ := rfl
 
 @[simp] theorem extenderProj_extenderProj {a b c : Finset lam.ToType} (hab : a ⊆ b)
     (hbc : b ⊆ c) (u : {v : c → κ.ord.ToType // StrictMono v}) :
@@ -801,14 +802,14 @@ def ExtenderPressesDownAt
     (γ : lam.ToType) : Prop :=
   {u : {v : (a ∪ {γ} : Finset lam.ToType) → κ.ord.ToType // StrictMono v} |
     f (extenderProj Finset.subset_union_left u) =
-      u.1 ⟨γ, Finset.subset_union_right (Finset.mem_singleton_self γ)⟩} ∈ E (a ∪ {γ})
+      u.val ⟨γ, Finset.subset_union_right (Finset.mem_singleton_self γ)⟩} ∈ E (a ∪ {γ})
 
 @[simp, grind =] theorem extenderPressesDownAt_iff {a : Finset lam.ToType}
     {f : {v : a → κ.ord.ToType // StrictMono v} → κ.ord.ToType} {γ : lam.ToType} :
     ExtenderPressesDownAt E a f γ ↔
       {u : {v : (a ∪ {γ} : Finset lam.ToType) → κ.ord.ToType // StrictMono v} |
         f (extenderProj Finset.subset_union_left u) =
-          u.1 ⟨γ, Finset.subset_union_right (Finset.mem_singleton_self γ)⟩}
+          u.val ⟨γ, Finset.subset_union_right (Finset.mem_singleton_self γ)⟩}
         ∈ E (a ∪ {γ}) := Iff.rfl
 
 /-- Positive witness: evaluation at $\gamma_0$ presses down at $\gamma_0$ on `⊤` ($\kappa = 2$,
@@ -817,7 +818,7 @@ theorem extenderPressesDownAt_top_eval :
     let γ₀ : (1 : Ordinal.{u}).ToType := ToType.mk ⟨0, Set.mem_Iio.mpr zero_lt_one⟩
     ExtenderPressesDownAt (κ := (2 : Cardinal.{u})) (lam := (1 : Ordinal.{u}))
       (fun _ ↦ ⊤) {γ₀}
-      (fun u ↦ u.1 ⟨γ₀, Finset.mem_singleton_self γ₀⟩) γ₀ := by
+      (fun u ↦ u.val ⟨γ₀, Finset.mem_singleton_self γ₀⟩) γ₀ := by
   intro γ₀; rw [extenderPressesDownAt_iff, Filter.mem_top, Set.eq_univ_iff_forall]
   exact fun _ ↦ Set.mem_ofPred_eq.mpr rfl
 
@@ -852,13 +853,13 @@ def IsExtender (κ : Cardinal.{u}) (lam : Ordinal.{u})
       X ∈ E a ↔ extenderProj hab ⁻¹' X ∈ E b) ∧
     (∀ (a : Finset lam.ToType) (β₀ : a)
       (f : {v : a → κ.ord.ToType // StrictMono v} → κ.ord.ToType),
-      {u | f u < u.1 β₀} ∈ E a → ∃ γ < β₀.1, ExtenderPressesDownAt E a f γ) ∧
+      {u | f u < u.val β₀} ∈ E a → ∃ γ < β₀.val, ExtenderPressesDownAt E a f γ) ∧
     WellFounded (ExtenderUltMem E) ∧
     ∃ (M : ZFClass.{u}) (j : ZFSet.{u} → ZFSet.{u}),
       ZFClass.HasCriticalPoint M j κ.ord ∧ lam.toZFSet ⊆ j κ.ord.toZFSet ∧
       ∀ X : Set κ.ord.ToType,
         (fun u : {v : ({kPt} : Finset lam.ToType) → κ.ord.ToType // StrictMono v} ↦
-          u.1 ⟨kPt, Finset.mem_singleton_self _⟩) ⁻¹' X ∈ E {kPt} ↔
+          u.val ⟨kPt, Finset.mem_singleton_self _⟩) ⁻¹' X ∈ E {kPt} ↔
         κ.ord.toZFSet ∈ j (ZFSet.ofOrdinalSub κ.ord X)
 
 @[grind =] theorem isExtender_iff {κ : Cardinal.{u}} {lam : Ordinal.{u}}
@@ -875,19 +876,19 @@ def IsExtender (κ : Cardinal.{u}) (lam : Ordinal.{u})
           X ∈ E a ↔ extenderProj hab ⁻¹' X ∈ E b) ∧
         (∀ (a : Finset lam.ToType) (β₀ : a)
           (f : {v : a → κ.ord.ToType // StrictMono v} → κ.ord.ToType),
-          {u | f u < u.1 β₀} ∈ E a → ∃ γ < β₀.1, ExtenderPressesDownAt E a f γ) ∧
+          {u | f u < u.val β₀} ∈ E a → ∃ γ < β₀.val, ExtenderPressesDownAt E a f γ) ∧
         WellFounded (ExtenderUltMem E) ∧
         ∃ (M : ZFClass.{u}) (j : ZFSet.{u} → ZFSet.{u}),
           ZFClass.HasCriticalPoint M j κ.ord ∧ lam.toZFSet ⊆ j κ.ord.toZFSet ∧
           ∀ X : Set κ.ord.ToType,
             (fun u : {v : ({kPt} : Finset lam.ToType) → κ.ord.ToType // StrictMono v} ↦
-              u.1 ⟨kPt, Finset.mem_singleton_self _⟩) ⁻¹' X ∈ E {kPt} ↔
+              u.val ⟨kPt, Finset.mem_singleton_self _⟩) ⁻¹' X ∈ E {kPt} ↔
             κ.ord.toZFSet ∈ j (ZFSet.ofOrdinalSub κ.ord X) := Iff.rfl
 
 /-- Negative witness: the constant bottom filter family is never an extender. -/
 theorem not_isExtender_bot {κ : Cardinal.{u}} {lam : Ordinal.{u}} :
     ¬ IsExtender κ lam (fun _ ↦ ⊥) := by
-  rintro ⟨-, -, _, hU, -⟩; obtain ⟨U, hEq⟩ := (hU ∅).1; exact U.neBot.1 hEq
+  rintro ⟨-, -, _, hU, -⟩; obtain ⟨U, hEq⟩ := (hU ∅).1; exact U.neBot.ne' hEq
 end Cardinal
 
 /-! ### Woodin cardinals and strong inaccessibility -/
@@ -897,11 +898,11 @@ namespace ZFSet
 ordinal function $f$ on $\delta$. -/
 noncomputable def ordinalFuncGraph (δ : Ordinal.{u}) (f : Ordinal.{u} → Ordinal.{u}) :
     ZFSet.{u} :=
-  iUnion fun ξ : Set.Iio δ ↦ {pair ξ.1.toZFSet (f ξ.1).toZFSet}
+  iUnion fun ξ : Set.Iio δ ↦ {pair ξ.val.toZFSet (f ξ.val).toZFSet}
 
 theorem ordinalFuncGraph_def (δ : Ordinal.{u}) (f : Ordinal.{u} → Ordinal.{u}) :
     ordinalFuncGraph δ f =
-      iUnion fun ξ : Set.Iio δ ↦ {pair ξ.1.toZFSet (f ξ.1).toZFSet} := rfl
+      iUnion fun ξ : Set.Iio δ ↦ {pair ξ.val.toZFSet (f ξ.val).toZFSet} := rfl
 
 @[simp, grind =] theorem mem_ordinalFuncGraph_iff {δ : Ordinal.{u}}
     {f : Ordinal.{u} → Ordinal.{u}} {z : ZFSet.{u}} :
@@ -1000,7 +1001,7 @@ theorem IsWoodin.cof_eq_card {δ : Ordinal.{u}} (hδ : δ.IsWoodin) : δ.cof = �
   obtain ⟨eqv⟩ : Nonempty (γ.ToType ≃ s) := Cardinal.eq.mp (by
     rw [Cardinal.mk_toType, Cardinal.card_ord, hs_card, ← cof_type, type_toType])
   let g (ξ : Ordinal.{u}) : Ordinal.{u} :=
-    if hξ : ξ < γ then toOrd (eqv (mkOrd ξ hξ)).1 else 0
+    if hξ : ξ < γ then toOrd (eqv (mkOrd ξ hξ)).val else 0
   let h (η : Ordinal.{u}) : Ordinal.{u} :=
     if η = 0 then γ + 1 else if hex : ∃ ξ < γ, η = 1 + ξ then g hex.choose + 1 else 0
   obtain ⟨κ, hκ, hcl, _, _, _, hc, -⟩ := hδ h fun _ _ ↦ by

@@ -6,7 +6,6 @@ public import TauCeti.Topology.CWComplex.Classical.Covering
 public import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Neighborhood
 
-import PaperLib.AlgebraicTopology.SemilocallySimplyConnected.Permanence
 import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.HomotopyEquiv
 
 /-!
@@ -102,6 +101,11 @@ and presentation complexes of group presentations:
   `TauCeti.cwComplexPreimage_universalCover_finiteDimensional`: universal-cover bridge for
   path-connected finite-dimensional CW complexes.
 * `TauCeti.PresentationComplex.nontrivial_zmod2_witness`: concrete `[Nontrivial]` witness.
+
+## References
+
+* Laurent Bartholdi, Martin R. Bridson, Roman Mikhailov, John Nicholson, *Two-generator
+  presentations with a relation gap*, arXiv:2610.23637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,13 +148,14 @@ theorem mem_skeletonOpenCollar_iff {n : ℕ} {x : (skeletonLT C ((n + 1 : ℕ) :
 /-- `skeletonOpenCollar C n` is an open subset of `skeletonLT C (n + 1)`. -/
 theorem isOpen_skeletonOpenCollar (n : ℕ) : IsOpen (skeletonOpenCollar C n) :=
   ((isClosed_iUnion_map_closedBall (C := C) n (r := 2⁻¹) (by norm_num)).preimage
-    continuous_subtype_val).isOpen_compl
+    continuous_subtypeVal).isOpen_compl
 
 /-- Every point of `skeletonOpenCollar C n` belongs to `TauCeti.skeletonNeighborhood C n`. -/
 theorem skeletonOpenCollar_subset_skeletonNeighborhood {n : ℕ}
     {x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)} (hx : x ∈ skeletonOpenCollar C n) :
     (x : X) ∈ skeletonNeighborhood C n :=
-  mem_skeletonNeighborhood.mpr ⟨x.2, fun j y hy ↦ (mem_skeletonOpenCollar_iff C).mp hx j y hy.le⟩
+  mem_skeletonNeighborhood.mpr ⟨x.property,
+    fun j y hy ↦ (mem_skeletonOpenCollar_iff C).mp hx j y hy.le⟩
 
 /-- Every point of `skeletonLT C n` lies in `skeletonOpenCollar C n`. -/
 theorem mem_skeletonOpenCollar_of_mem_skeletonLT {n : ℕ}
@@ -164,7 +169,7 @@ at every time `t : I`, because the radial push `TauCeti.radialPush 2⁻¹` never
 theorem skeletonNeighborhoodHomotopy_mem_skeletonOpenCollar {n : ℕ} (t : I)
     {x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)} (hx : x ∈ skeletonOpenCollar C n) :
     skeletonNeighborhoodHomotopy C n (t, x) ∈ skeletonOpenCollar C n := by
-  obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_or_exists_map x.2
+  obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.mp x.property
   · rw [skeletonNeighborhoodHomotopy_apply_of_mem t x hx']
     exact hx
   have hy_gt : (2 : ℝ)⁻¹ < ‖y‖ := by
@@ -177,7 +182,7 @@ theorem skeletonNeighborhoodHomotopy_mem_skeletonOpenCollar {n : ℕ} (t : I)
   rcases (norm_radialPush_le_one (r := 2⁻¹) t hy.le).lt_or_eq with hz1 | hz1
   · refine (mem_skeletonOpenCollar_iff C).mpr fun i w hw h ↦ ?_
     rw [hmap] at h
-    obtain ⟨-, rfl⟩ := (map_eq_map_iff (hw.trans_lt (by norm_num)) hz1).mp h
+    obtain ⟨-, rfl⟩ := (map_eq_map_iff (hw.trans (by norm_num)) hz1).mp h
     linarith
   · refine mem_skeletonOpenCollar_of_mem_skeletonLT C ?_
     rw [hmap]
@@ -189,52 +194,52 @@ the inclusion and the endpoint of `TauCeti.skeletonNeighborhoodHomotopy C n`. -/
 def skeletonOpenCollarHomotopyEquiv (n : ℕ) :
     (skeletonOpenCollar C n) ≃ₕ (skeletonLT C (n : ℕ∞) : Set X) where
   toFun :=
-    ⟨fun x ↦ ⟨(skeletonNeighborhoodEndpoint C n x.1 : X),
-        skeletonNeighborhoodEndpoint_mem x.1
-          (skeletonOpenCollar_subset_skeletonNeighborhood C x.2)⟩,
-      (continuous_subtype_val.comp
-        ((skeletonNeighborhoodEndpoint C n).continuous.comp continuous_subtype_val)).subtype_mk _⟩
+    ⟨fun x ↦ ⟨(skeletonNeighborhoodEndpoint C n x.val : X),
+        skeletonNeighborhoodEndpoint_mem x.val
+          (skeletonOpenCollar_subset_skeletonNeighborhood C x.property)⟩,
+      (continuous_subtypeVal.comp
+        ((skeletonNeighborhoodEndpoint C n).continuous.comp continuous_subtypeVal)).subtype_mk _⟩
   invFun :=
-    ⟨fun x ↦ ⟨⟨x.1, skeletonLT_mono (by exact_mod_cast n.le_succ) x.2⟩,
-        mem_skeletonOpenCollar_of_mem_skeletonLT C x.2⟩,
-      ((continuous_subtype_val.subtype_mk _).subtype_mk _)⟩
+    ⟨fun x ↦ ⟨⟨x.val, skeletonLT_mono (by exact_mod_cast n.le_succ) x.property⟩,
+        mem_skeletonOpenCollar_of_mem_skeletonLT C x.property⟩,
+      ((continuous_subtypeVal.subtype_mk _).subtype_mk _)⟩
   left_inv :=
     ⟨(ContinuousMap.Homotopy.symm
-      { toFun p := ⟨skeletonNeighborhoodHomotopy C n (p.1, p.2.1),
-          skeletonNeighborhoodHomotopy_mem_skeletonOpenCollar C p.1 p.2.2⟩
+      { toFun p := ⟨skeletonNeighborhoodHomotopy C n (p.1, p.2.val),
+          skeletonNeighborhoodHomotopy_mem_skeletonOpenCollar C p.1 p.2.property⟩
         continuous_toFun :=
           ((skeletonNeighborhoodHomotopy C n).continuous.comp
-            (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _
-        map_zero_left x := Subtype.ext ((skeletonNeighborhoodHomotopy C n).apply_zero x.1)
+            (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
+        map_zero_left x := Subtype.ext ((skeletonNeighborhoodHomotopy C n).apply_zero x.val)
         map_one_left x := Subtype.ext (Subtype.ext <| by
-          change (skeletonNeighborhoodHomotopy C n (1, x.1) : X) =
-            (skeletonNeighborhoodEndpoint C n x.1 : X)
+          change (skeletonNeighborhoodHomotopy C n (1, x.val) : X) =
+            (skeletonNeighborhoodEndpoint C n x.val : X)
           rw [(skeletonNeighborhoodHomotopy C n).apply_one]) })⟩
   right_inv := by
     have hcomp :
         (⟨fun x : skeletonOpenCollar C n ↦
-          ⟨(skeletonNeighborhoodEndpoint C n x.1 : X),
-            skeletonNeighborhoodEndpoint_mem x.1
-              (skeletonOpenCollar_subset_skeletonNeighborhood C x.2)⟩,
-          (continuous_subtype_val.comp
-            ((skeletonNeighborhoodEndpoint C n).continuous.comp continuous_subtype_val)).subtype_mk
+          ⟨(skeletonNeighborhoodEndpoint C n x.val : X),
+            skeletonNeighborhoodEndpoint_mem x.val
+              (skeletonOpenCollar_subset_skeletonNeighborhood C x.property)⟩,
+          (continuous_subtypeVal.comp
+            ((skeletonNeighborhoodEndpoint C n).continuous.comp continuous_subtypeVal)).subtype_mk
             _⟩ : C(skeletonOpenCollar C n, (skeletonLT C (n : ℕ∞) : Set X))).comp
         ⟨fun x : (skeletonLT C (n : ℕ∞) : Set X) ↦
-          ⟨⟨x.1, skeletonLT_mono (by exact_mod_cast n.le_succ) x.2⟩,
-            mem_skeletonOpenCollar_of_mem_skeletonLT C x.2⟩,
-          ((continuous_subtype_val.subtype_mk _).subtype_mk _)⟩ =
+          ⟨⟨x.val, skeletonLT_mono (by exact_mod_cast n.le_succ) x.property⟩,
+            mem_skeletonOpenCollar_of_mem_skeletonLT C x.property⟩,
+          ((continuous_subtypeVal.subtype_mk _).subtype_mk _)⟩ =
         ContinuousMap.id _ := by
       refine ContinuousMap.ext fun x ↦ Subtype.ext ?_
       change (skeletonNeighborhoodEndpoint C n
-        ⟨x.1, skeletonLT_mono (by exact_mod_cast n.le_succ) x.2⟩ : X) = x.1
-      rw [skeletonNeighborhoodEndpoint_apply_of_mem _ x.2]
+        ⟨x.val, skeletonLT_mono (by exact_mod_cast n.le_succ) x.property⟩ : X) = x.val
+      rw [skeletonNeighborhoodEndpoint_apply_of_mem _ x.property]
     rw [hcomp]
 
 /-- The forward map of `skeletonOpenCollarHomotopyEquiv` evaluates the radial endpoint map. -/
 @[grind =]
 theorem coe_skeletonOpenCollarHomotopyEquiv_apply (n : ℕ) (x : skeletonOpenCollar C n) :
     ((skeletonOpenCollarHomotopyEquiv C n x : skeletonLT C (n : ℕ∞)) : X) =
-      (skeletonNeighborhoodEndpoint C n x.1 : X) := by
+      (skeletonNeighborhoodEndpoint C n x.val : X) := by
   rfl
 
 /-- The homotopy inverse of `skeletonOpenCollarHomotopyEquiv` is the inclusion of `skeletonLT C n`
@@ -242,8 +247,8 @@ into the open collar. -/
 @[grind =]
 theorem coe_skeletonOpenCollarHomotopyEquiv_symm_apply (n : ℕ)
     (x : skeletonLT C (n : ℕ∞)) :
-    ((((skeletonOpenCollarHomotopyEquiv C n).symm x).1 : skeletonLT C ((n + 1 : ℕ) : ℕ∞)) :
-      X) = x.1 := by
+    ((((skeletonOpenCollarHomotopyEquiv C n).symm x).val : skeletonLT C ((n + 1 : ℕ) : ℕ∞)) :
+      X) = x.val := by
   rfl
 
 /-- Every open `n`-cell of a relative CW complex is semilocally simply connected as a subspace of
@@ -258,13 +263,40 @@ private lemma semilocallySimplyConnectedSpace_preimage_openCell (n : ℕ) (j : c
     inferInstance
   let e : (Subtype.val ⁻¹' openCell (C := C) n j :
       Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) ≃ₜ openCell (C := C) n j :=
-    { toFun x := ⟨x.1.1, x.2⟩
-      invFun y := ⟨⟨y.1, openCell_subset_skeletonLT n j y.2⟩, y.2⟩
+    { toFun x := ⟨x.val.val, x.property⟩
+      invFun y := ⟨⟨y.val, openCell_subset_skeletonLT n j y.property⟩, y.property⟩
       left_inv _ := rfl
       right_inv _ := rfl
-      continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
-  exact (e.trans (openCellHomeomorph n j).symm).semilocallySimplyConnectedSpace
+      continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
+  exact (e.trans (openCellHomeomorph n j).symm).toHomotopyEquiv.semilocallySimplyConnectedSpace
+
+private lemma semilocallySimplyConnectedSpace_of_isOpen_cover {Y : Type*} [TopologicalSpace Y]
+    {α : Sort*} {U : α → Set Y} (hUo : ∀ a, IsOpen (U a)) (hcover : ∀ y : Y, ∃ a, y ∈ U a)
+    (hU : ∀ a, SemilocallySimplyConnectedSpace (U a)) : SemilocallySimplyConnectedSpace Y :=
+  ⟨fun y ↦ by
+    obtain ⟨a, hya⟩ := hcover y
+    obtain ⟨V, hVo, hyV, -, hVloop⟩ :=
+      ((hU a).semilocallySimplyConnectedAt ⟨y, hya⟩)
+        |>.exists_isOpen_mem_nhds_subset_loops_nullhomotopic Filter.univ_mem
+    refine semilocallySimplyConnectedAt_def.mpr
+      ⟨Subtype.val '' V, ((hUo a).isOpenMap_subtypeVal V hVo).mem_nhds ⟨⟨y, hya⟩, hyV, rfl⟩,
+        fun δ hδ ↦ ?_⟩
+    have hmem : ∀ t, δ t ∈ U a := fun t ↦ by
+      obtain ⟨w, -, hw⟩ := hδ ⟨t, rfl⟩
+      exact hw ▸ w.property
+    let γ : Path (⟨y, hya⟩ : U a) ⟨y, hya⟩ :=
+      { toFun := fun t ↦ ⟨δ t, hmem t⟩
+        continuous_toFun := δ.continuous.subtype_mk hmem
+        source' := Subtype.ext δ.source
+        target' := Subtype.ext δ.target }
+    have hγV : range γ ⊆ V := by
+      rintro _ ⟨t, rfl⟩
+      obtain ⟨w, hwV, hw⟩ := hδ ⟨t, rfl⟩
+      exact (Subtype.ext hw.symm : γ t = w) ▸ hwV
+    have hmap : γ.map continuous_subtypeVal = δ := by ext t; rfl
+    rw [← hmap]
+    exact (hVloop γ hγV).map ⟨Subtype.val, continuous_subtypeVal⟩⟩
 
 /-- **Skeletal induction step for semilocal simple connectivity.** If the `(n - 1)`-skeleton
 `skeletonLT C n` of a Hausdorff relative CW complex is semilocally simply connected, then so is the
@@ -275,12 +307,12 @@ theorem SemilocallySimplyConnectedSpace.skeletonLT_succ {n : ℕ}
   let U : Option (cell C n) → Set (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)
     | none => skeletonOpenCollar C n
     | some j => Subtype.val ⁻¹' openCell (C := C) n j
-  refine SemilocallySimplyConnectedSpace.of_isOpen_cover (U := U) ?_ ?_ ?_
+  refine semilocallySimplyConnectedSpace_of_isOpen_cover (U := U) ?_ ?_ ?_
   · rintro (_ | j)
     · exact isOpen_skeletonOpenCollar C n
     · exact isOpen_preimage_val_openCell n Subset.rfl j
   · intro x
-    obtain hx | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_or_exists_map x.2
+    obtain hx | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.mp x.property
     · exact ⟨none, mem_skeletonOpenCollar_of_mem_skeletonLT C hx⟩
     · exact ⟨some j, ⟨y, mem_ball_zero_iff.mpr hy, hxy⟩⟩
   · rintro (_ | j)
@@ -296,7 +328,7 @@ theorem SemilocallySimplyConnectedSpace.skeletonLT_of_base
   | zero =>
     have h0 : (skeletonLT C ((0 : ℕ) : ℕ∞) : Set X) = D := by
       simp only [Nat.cast_zero, skeletonLT_zero_eq_base]
-    exact (Homeomorph.setCongr h0).semilocallySimplyConnectedSpace
+    exact (Homeomorph.setCongr h0).toHomotopyEquiv.semilocallySimplyConnectedSpace
   | succ k ih =>
     exact SemilocallySimplyConnectedSpace.skeletonLT_succ C
 
@@ -310,7 +342,7 @@ theorem SemilocallySimplyConnectedSpace.of_relCWComplex_finiteDimensional
   have hEq : (skeletonLT C (N : ℕ∞) : Set X) = C :=
     skeletonLT_eq_complex_of_isEmpty_cell C N hN
   have := SemilocallySimplyConnectedSpace.skeletonLT_of_base C N
-  exact (Homeomorph.setCongr hEq.symm).semilocallySimplyConnectedSpace
+  exact (Homeomorph.setCongr hEq.symm).toHomotopyEquiv.semilocallySimplyConnectedSpace
 
 end SkeletalStep
 
@@ -330,7 +362,7 @@ instance instSemilocallySimplyConnectedSpaceCWComplex (C : Set X) [CWComplex C]
 simply connected.** -/
 instance instSemilocallySimplyConnectedSpaceOfCWComplexUniv [CWComplex (@univ X)]
     [RelCWComplex.FiniteDimensional (@univ X)] : SemilocallySimplyConnectedSpace X :=
-  (Homeomorph.Set.univ X).symm.semilocallySimplyConnectedSpace
+  (Homeomorph.Set.univ X).symm.toHomotopyEquiv.semilocallySimplyConnectedSpace
 
 /-- **Every space of finite CW type is semilocally simply connected.** Since a space of finite CW
 type is homotopy equivalent to a finite (hence finite-dimensional) CW complex, semilocal simple
@@ -360,12 +392,13 @@ instance instSemilocallySimplyConnectedSpaceCellAttachment [T2Space X]
   have hfin : RelCWComplex.FiniteDimensional (univ : Set (cellAttachment φ)) :=
     ⟨Filter.eventually_atTop.mpr ⟨n + 1, fun m hm ↦ c.isEmpty_cell_toRelCWComplex (by omega)⟩⟩
   have hbase : SemilocallySimplyConnectedSpace (range (cellAttachmentIncl φ)) :=
-    (isClosedEmbedding_cellAttachmentIncl φ).isEmbedding.toHomeomorph.symm
+    (isClosedEmbedding_cellAttachmentIncl φ).isEmbedding.toHomeomorph.symm.toHomotopyEquiv
       |>.semilocallySimplyConnectedSpace
   have huniv : SemilocallySimplyConnectedSpace (univ : Set (cellAttachment φ)) :=
     SemilocallySimplyConnectedSpace.of_relCWComplex_finiteDimensional
       (univ : Set (cellAttachment φ))
-  exact (Homeomorph.Set.univ (cellAttachment φ)).symm.semilocallySimplyConnectedSpace
+  exact (Homeomorph.Set.univ (cellAttachment φ)).symm.toHomotopyEquiv
+    |>.semilocallySimplyConnectedSpace
 
 /-- **Attaching a family of `n`-cells preserves local path-connectedness.** If `X` is a Hausdorff
 locally path-connected space, then `TauCeti.cellAttachment φ` is locally path-connected, as a
@@ -397,16 +430,17 @@ semilocally simply connected base space `X`. -/
 instance TwoCellAttachment.instSemilocallySimplyConnectedSpace [T2Space X]
     [SemilocallySimplyConnectedSpace X] :
     SemilocallySimplyConnectedSpace (TwoCellAttachment γ) :=
-  (TopCat.homeoOfIso (TwoCellAttachment.isoCellAttachment γ)).symm.semilocallySimplyConnectedSpace
+  (TopCat.homeoOfIso (TwoCellAttachment.isoCellAttachment γ)).symm.toHomotopyEquiv
+    |>.semilocallySimplyConnectedSpace
 
 /-- **Attaching 2-cells along loops preserves local path-connectedness** (without even needing
 `T2Space X`), since `TwoCellAttachment γ` is a quotient of `X ⊕ Σ _ : ι, I × I`. -/
 instance TwoCellAttachment.instLocallyPathConnectedSpace [LocallyPathConnectedSpace X] :
     LocallyPathConnectedSpace (TwoCellAttachment γ) := by
   have hI : LocallyPathConnectedSpace I :=
-    (IsQuotientMap.of_inverse continuous_subtype_val
+    (IsQuotientMap.of_inverse continuous_subtypeVal
       (continuous_projIcc (a := (0 : ℝ)) (b := 1)) fun t ↦
-        projIcc_of_mem zero_le_one t.2).locallyPathConnectedSpace
+        projIcc_of_mem zero_le_one t.property).locallyPathConnectedSpace
   exact (TwoCellAttachment.isQuotientMap_sumElim (γ := γ)).locallyPathConnectedSpace
 
 end TwoCellAttachmentPermanence

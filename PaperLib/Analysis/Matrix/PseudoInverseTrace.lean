@@ -4,13 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.Matrix.SpectralPseudoinverse
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
+public import TauCeti.Analysis.Matrix.MoorePenrose
 
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Characteristic-Polynomial Eigenvalue Identification and Pseudoinverse Trace
@@ -19,11 +20,10 @@ For Hermitian matrices over any `RCLike` scalar field `𝕜`, this module develo
 
 1. Characteristic-polynomial root-multiset identification for `IsHermitian.eigenvalues` and
    `IsHermitian.eigenvalues₀`, antitone spectrum recovery, and `eigenvalues₀` det/trace identities.
-2. Functional-calculus spectral mapping (`IsHermitian.eigenvalues₀_cfc_multiset`), trace formulas
-   (`IsHermitian.trace_cfc_eigenvalues₀`), and pseudoinverse trace formulas for
-   `Matrix.hermitianPseudoInverse`.
+2. Functional-calculus spectral mapping (`IsHermitian.eigenvalues₀_cfc_multiset`), trace formulas,
+   and pseudoinverse trace formulas for `Matrix.moorePenroseInverse`.
 3. Positive-semidefinite rank-cutoff characterizations, rank-truncated sums and products, and
-   `IsHermitian.trace_hermitianPseudoInverse_eq_sum_inv_of_rank`.
+   `IsHermitian.trace_moorePenroseInverse_eq_sum_inv_of_rank`.
 4. Explicit singular and non-singular real symmetric witnesses on `Fin 2` and `Fin 3`.
 
 ## Main declarations
@@ -32,29 +32,31 @@ For Hermitian matrices over any `RCLike` scalar field `𝕜`, this module develo
   `IsHermitian.multiset_map_eigenvalues_eq_of_charpoly`,
   `IsHermitian.multiset_map_eigenvalues₀_eq_of_charpoly`,
   `IsHermitian.card_eigenvalues₀_eq_of_charpoly`,
-  `IsHermitian.eigenvalues₀_eq_of_charpoly_prod_antitone`, `IsHermitian.det_eq_prod_eigenvalues₀`,
-  `IsHermitian.re_det_eq_prod_eigenvalues₀`, `IsHermitian.trace_eq_sum_eigenvalues₀`,
-  `IsHermitian.sum_eigenvalues₀_eq_trace`.
+  `IsHermitian.eigenvalues₀_eq_of_charpoly_prod_antitone`,
+  `IsHermitian.re_det_eq_prod_eigenvalues₀`, `IsHermitian.trace_eq_sum_eigenvalues₀`.
 * Functional calculus and pseudoinverse trace: `IsHermitian.eigenvalues₀_cfc_multiset`,
-  `IsHermitian.card_eigenvalues₀_cfc`, `IsHermitian.trace_cfc_eigenvalues₀`,
-  `IsHermitian.re_trace_cfc_eigenvalues₀`,
-  `IsHermitian.eigenvalues₀_hermitianPseudoInverse_multiset`,
-  `IsHermitian.trace_hermitianPseudoInverse`, `IsHermitian.trace_hermitianPseudoInverse_eq_sum_inv`,
-  `IsHermitian.re_trace_hermitianPseudoInverse`.
-* PSD rank cutoffs: `IsHermitian.posSemidef_iff_eigenvalues₀_nonneg`,
-  `IsHermitian.posDef_iff_eigenvalues₀_pos`, `PosSemidef.eigenvalues₀_pos_iff_lt_rank`,
-  `PosSemidef.eigenvalues₀_ne_zero_iff_lt_rank`, `PosSemidef.eigenvalues₀_eq_zero_iff_rank_le`,
+  `IsHermitian.card_eigenvalues₀_cfc`, `IsHermitian.re_trace_cfc_eigenvalues₀`,
+  `IsHermitian.moorePenroseInverse_eq_cfc_inv`, `IsHermitian.moorePenroseInverse`,
+  `IsHermitian.eigenvalues₀_moorePenroseInverse_multiset`,
+  `IsHermitian.trace_moorePenroseInverse`, `IsHermitian.trace_moorePenroseInverse_eq_sum_inv`,
+  `IsHermitian.re_trace_moorePenroseInverse`.
+* PSD rank cutoffs: `PosSemidef.eigenvalues₀_ne_zero_iff_lt_rank`,
   `IsHermitian.card_eigenvalues₀_ne_zero_eq_rank`,
   `IsHermitian.card_eigenvalues₀_pos_eq_rank_of_posSemidef`,
   `IsHermitian.sum_eigenvalues₀_eq_sum_fin_rank_of_posSemidef`,
   `IsHermitian.prod_eigenvalues₀_eq_prod_fin_rank_of_posSemidef`,
-  `IsHermitian.trace_hermitianPseudoInverse_eq_sum_inv_of_rank`,
-  `IsHermitian.re_trace_hermitianPseudoInverse_eq_sum_inv_of_rank`,
-  `IsHermitian.trace_hermitianPseudoInverse_real_eq_sum_inv_of_rank`,
+  `IsHermitian.trace_moorePenroseInverse_eq_sum_inv_of_rank`,
+  `IsHermitian.re_trace_moorePenroseInverse_eq_sum_inv_of_rank`,
+  `IsHermitian.trace_moorePenroseInverse_real_eq_sum_inv_of_rank`,
   `IsHermitian.prod_nonzero_eigenvalues₀_eq_of_posSemidef_rank`,
-  `PosSemidef.prod_fin_rank_eigenvalues₀_pos`, `PosSemidef.re_trace_hermitianPseudoInverse_nonneg`.
+  `PosSemidef.prod_fin_rank_eigenvalues₀_pos`, `PosSemidef.re_trace_moorePenroseInverse_nonneg`.
 * Witnesses: `exists_pseudoInverseTrace_witness_fin_two`,
   `exists_pseudoInverseTrace_witness_fin_three`.
+
+## References
+
+* Hao Li, Xinyi Chen, Hao Liu, *Hexagonal and k-hexagonal graph's normalized Laplacian spectrum
+  and applications*, arXiv:2504.12781 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -132,15 +134,6 @@ theorem IsHermitian.eigenvalues₀_eq_of_charpoly_prod_antitone {A : Matrix n n 
   simp_rw [decide_eq_true_eq, ← List.sortedGE_iff_pairwise]
   exact hd.sortedGE_ofFn
 
-/-- The determinant of a Hermitian matrix equals the product of its sorted eigenvalues
-`eigenvalues₀` cast into `𝕜`. -/
-theorem IsHermitian.det_eq_prod_eigenvalues₀ {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    A.det = ∏ i : Fin (Fintype.card n), (hA.eigenvalues₀ i : 𝕜) := by
-  rw [hA.det_eq_prod_eigenvalues]
-  refine (Fintype.prod_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n)))
-    (fun i ↦ (hA.eigenvalues₀ i : 𝕜)) (fun j ↦ (hA.eigenvalues j : 𝕜)) fun i ↦ ?_).symm
-  rw [hA.eigenvalues_apply_equivOfCardEq]
-
 /-- The real part of the determinant of a Hermitian matrix equals the product of its sorted
 eigenvalues `eigenvalues₀`. -/
 theorem IsHermitian.re_det_eq_prod_eigenvalues₀ {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
@@ -157,21 +150,11 @@ theorem IsHermitian.trace_eq_sum_eigenvalues₀ {A : Matrix n n 𝕜} (hA : A.Is
     (fun i ↦ (hA.eigenvalues₀ i : 𝕜)) (fun j ↦ (hA.eigenvalues j : 𝕜)) fun i ↦ ?_).symm
   rw [hA.eigenvalues_apply_equivOfCardEq]
 
-/-- Sum of sorted eigenvalues `eigenvalues₀` of a Hermitian matrix equals `RCLike.re A.trace`. -/
-theorem IsHermitian.sum_eigenvalues₀_eq_trace {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    ∑ i : Fin (Fintype.card n), hA.eigenvalues₀ i = RCLike.re A.trace := by
-  rw [hA.trace_eq_sum_eigenvalues₀, map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ (RCLike.ofReal_re (hA.eigenvalues₀ i)).symm
-
 end CharpolyIdentification
 
 section FunctionalCalculusAndPseudoinverse
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
-
-private lemma eigenvalues₀_congr {A B : Matrix n n 𝕜} (hAB : A = B) (hA : A.IsHermitian)
-    (hB : B.IsHermitian) : hA.eigenvalues₀ = hB.eigenvalues₀ := by
-  subst hAB; rfl
 
 /-- Spectral mapping on sorted eigenvalue multisets: for any Hermitian matrix `A` and `f : ℝ → ℝ`,
 the multiset of sorted eigenvalues of `cfc f A` equals the multiset of `f` applied to
@@ -205,59 +188,70 @@ theorem IsHermitian.card_eigenvalues₀_cfc {A : Matrix n n 𝕜} (hA : A.IsHerm
   simpa only [Multiset.filter_map, Multiset.card_map, Finset.card_def, Finset.filter_val,
     Function.comp_def] using h
 
-/-- Trace of the functional calculus `cfc f A` expressed via the sorted eigenvalues `eigenvalues₀`.
--/
-theorem IsHermitian.trace_cfc_eigenvalues₀ {A : Matrix n n 𝕜} (hA : A.IsHermitian) (f : ℝ → ℝ) :
-    (cfc f A).trace = ∑ i : Fin (Fintype.card n), (f (hA.eigenvalues₀ i) : 𝕜) := by
-  rw [hA.trace_cfc f]
-  refine (Fintype.sum_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n)))
-    (fun i ↦ (f (hA.eigenvalues₀ i) : 𝕜)) (fun j ↦ (f (hA.eigenvalues j) : 𝕜)) fun i ↦ ?_).symm
-  rw [hA.eigenvalues_apply_equivOfCardEq]
-
 /-- Real part of `(cfc f A).trace` expressed via the sorted eigenvalues `eigenvalues₀`. -/
 theorem IsHermitian.re_trace_cfc_eigenvalues₀ {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     (f : ℝ → ℝ) :
     RCLike.re (cfc f A).trace = ∑ i : Fin (Fintype.card n), f (hA.eigenvalues₀ i) := by
-  rw [hA.trace_cfc_eigenvalues₀ f, map_sum]
+  rw [hA.trace_cfc_eq_sum_eigenvalues₀ f, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ RCLike.ofReal_re (f (hA.eigenvalues₀ i))
 
-/-- Multiset of sorted eigenvalues of `A.hermitianPseudoInverse` for Hermitian `A`. -/
-theorem IsHermitian.eigenvalues₀_hermitianPseudoInverse_multiset {A : Matrix n n 𝕜}
+/-- For a Hermitian matrix `A`, its Moore–Penrose inverse coincides with `cfc (fun x : ℝ ↦ x⁻¹) A`.
+-/
+theorem IsHermitian.moorePenroseInverse_eq_cfc_inv {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
+    A.moorePenroseInverse = cfc (fun x : ℝ ↦ x⁻¹) A := by
+  symm
+  refine Matrix.eq_moorePenroseInverse_of_penrose ?_ ?_ ?_ ?_
+  · rw [hA.mul_cfc, hA.cfc_mul]
+    calc cfc (fun x : ℝ ↦ x * x⁻¹ * x) A = cfc (fun x : ℝ ↦ x) A :=
+          cfc_congr fun x _ ↦ mul_inv_mul_cancel x
+      _ = A := cfc_id' ℝ A hA.isSelfAdjoint
+  · rw [hA.cfc_mul, ← _root_.cfc_mul _ _ _ (A.finite_real_spectrum.continuousOn _)
+      (A.finite_real_spectrum.continuousOn _)]
+    exact cfc_congr fun x _ ↦ by simpa only [inv_inv] using mul_inv_mul_cancel x⁻¹
+  · rw [hA.mul_cfc]; exact IsSelfAdjoint.isHermitian IsSelfAdjoint.cfc
+  · rw [hA.cfc_mul]; exact IsSelfAdjoint.isHermitian IsSelfAdjoint.cfc
+
+/-- The Moore–Penrose inverse of a Hermitian matrix is Hermitian. -/
+theorem IsHermitian.moorePenroseInverse {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
+    A.moorePenroseInverse.IsHermitian := by
+  rw [IsHermitian, ← moorePenroseInverse_conjTranspose, hA.eq]
+
+/-- Multiset of sorted eigenvalues of `A.moorePenroseInverse` for Hermitian `A`. -/
+theorem IsHermitian.eigenvalues₀_moorePenroseInverse_multiset {A : Matrix n n 𝕜}
     (hA : A.IsHermitian) :
-    Multiset.map (isHermitian_hermitianPseudoInverse A).eigenvalues₀ Finset.univ.val =
+    Multiset.map hA.moorePenroseInverse.eigenvalues₀ Finset.univ.val =
       Multiset.map (fun i ↦ if hA.eigenvalues₀ i = 0 then 0 else (hA.eigenvalues₀ i)⁻¹)
         Finset.univ.val := by
-  rw [eigenvalues₀_congr (hermitianPseudoInverse_def A) (isHermitian_hermitianPseudoInverse A)
-    (IsSelfAdjoint.isHermitian IsSelfAdjoint.cfc)]
+  rw [IsHermitian.eigenvalues₀_congr hA.moorePenroseInverse_eq_cfc_inv
+    hA.moorePenroseInverse (IsSelfAdjoint.isHermitian IsSelfAdjoint.cfc)]
   refine (hA.eigenvalues₀_cfc_multiset (fun x : ℝ ↦ x⁻¹)).trans
     (congrArg (fun g ↦ Multiset.map g Finset.univ.val) ?_)
   funext i
   by_cases hi : hA.eigenvalues₀ i = 0 <;> simp [hi]
 
-/-- Trace of the Hermitian Moore–Penrose pseudoinverse `A.hermitianPseudoInverse` as the sum of
+/-- Trace of the Moore–Penrose pseudoinverse `A.moorePenroseInverse` as the sum of
 reciprocals of nonzero sorted eigenvalues (with `0` for zero eigenvalues). -/
-theorem IsHermitian.trace_hermitianPseudoInverse {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    A.hermitianPseudoInverse.trace =
+theorem IsHermitian.trace_moorePenroseInverse {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
+    A.moorePenroseInverse.trace =
       ∑ i : Fin (Fintype.card n),
         if hA.eigenvalues₀ i = 0 then 0 else ((hA.eigenvalues₀ i)⁻¹ : 𝕜) := by
-  rw [hermitianPseudoInverse_def, hA.trace_cfc_eigenvalues₀ (fun x : ℝ ↦ x⁻¹)]
+  rw [hA.moorePenroseInverse_eq_cfc_inv, hA.trace_cfc_eq_sum_eigenvalues₀ (fun x : ℝ ↦ x⁻¹)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   by_cases hi : hA.eigenvalues₀ i = 0 <;> simp [hi, RCLike.algebraMap_eq_ofReal]
 
-/-- Trace of `A.hermitianPseudoInverse` expressed using Mathlib's totalized inverse (`0⁻¹ = 0`).
--/
-theorem IsHermitian.trace_hermitianPseudoInverse_eq_sum_inv {A : Matrix n n 𝕜}
+/-- Trace of `A.moorePenroseInverse` expressed using Mathlib's totalized inverse (`0⁻¹ = 0`). -/
+theorem IsHermitian.trace_moorePenroseInverse_eq_sum_inv {A : Matrix n n 𝕜}
     (hA : A.IsHermitian) :
-    A.hermitianPseudoInverse.trace =
+    A.moorePenroseInverse.trace =
       ∑ i : Fin (Fintype.card n), ((hA.eigenvalues₀ i)⁻¹ : 𝕜) := by
-  rw [hermitianPseudoInverse_def, hA.trace_cfc_eigenvalues₀ (fun x : ℝ ↦ x⁻¹)]
+  rw [hA.moorePenroseInverse_eq_cfc_inv, hA.trace_cfc_eq_sum_eigenvalues₀ (fun x : ℝ ↦ x⁻¹)]
   exact Finset.sum_congr rfl fun i _ ↦ by simp [RCLike.algebraMap_eq_ofReal]
 
-/-- Real scalar identity for the trace of `A.hermitianPseudoInverse`. -/
-theorem IsHermitian.re_trace_hermitianPseudoInverse {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    RCLike.re A.hermitianPseudoInverse.trace =
+/-- Real scalar identity for the trace of `A.moorePenroseInverse`. -/
+theorem IsHermitian.re_trace_moorePenroseInverse {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
+    RCLike.re A.moorePenroseInverse.trace =
       ∑ i : Fin (Fintype.card n), (hA.eigenvalues₀ i)⁻¹ := by
-  rw [hermitianPseudoInverse_def, hA.re_trace_cfc_eigenvalues₀ (fun x : ℝ ↦ x⁻¹)]
+  rw [hA.moorePenroseInverse_eq_cfc_inv, hA.re_trace_cfc_eigenvalues₀ (fun x : ℝ ↦ x⁻¹)]
 
 end FunctionalCalculusAndPseudoinverse
 
@@ -265,50 +259,12 @@ section PosSemidefRankCutoff
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- A Hermitian matrix is positive semidefinite iff all of its sorted eigenvalues are nonnegative.
--/
-theorem IsHermitian.posSemidef_iff_eigenvalues₀_nonneg {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    A.PosSemidef ↔ ∀ i : Fin (Fintype.card n), 0 ≤ hA.eigenvalues₀ i := by
-  rw [hA.posSemidef_iff_eigenvalues_nonneg]
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
-  exact ⟨fun h i ↦ by rw [← hA.eigenvalues_apply_equivOfCardEq]; exact h (e i),
-    fun h i ↦ by change 0 ≤ hA.eigenvalues₀ (e.symm i); exact h (e.symm i)⟩
-
-/-- A Hermitian matrix is positive definite iff all of its sorted eigenvalues are positive. -/
-theorem IsHermitian.posDef_iff_eigenvalues₀_pos {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
-    A.PosDef ↔ ∀ i : Fin (Fintype.card n), 0 < hA.eigenvalues₀ i := by
-  rw [hA.posDef_iff_eigenvalues_pos]
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
-  exact ⟨fun h i ↦ by rw [← hA.eigenvalues_apply_equivOfCardEq]; exact h (e i),
-    fun h i ↦ by change 0 < hA.eigenvalues₀ (e.symm i); exact h (e.symm i)⟩
-
-/-- For a positive-semidefinite matrix `A`, `eigenvalues₀ i` is positive iff `i < A.rank`. -/
-theorem PosSemidef.eigenvalues₀_pos_iff_lt_rank {A : Matrix n n 𝕜} (hA : A.PosSemidef)
-    (i : Fin (Fintype.card n)) :
-    0 < hA.isHermitian.eigenvalues₀ i ↔ (i : ℕ) < A.rank := by
-  classical
-  have hrank : A.rank = #{j : Fin (Fintype.card n) | 0 < hA.isHermitian.eigenvalues₀ j} := by
-    rw [hA.isHermitian.rank_eq_card_non_zero_eigenvalues₀, Fintype.card_subtype]
-    refine Finset.card_bij (fun j _ ↦ j) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ h)
-      (fun j hj ↦ ⟨j, ?_, rfl⟩)
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
-      exact lt_of_le_of_ne (hA.eigenvalues₀_nonneg j) (Ne.symm hj)
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢; exact hj.ne'
-  rw [hrank]
-  exact (Tuple.lt_card_gt_iff_apply_gt_of_antitone hA.isHermitian.eigenvalues₀_antitone).symm
-
 /-- For a positive-semidefinite matrix `A`, `eigenvalues₀ i` is nonzero iff `i < A.rank`. -/
 theorem PosSemidef.eigenvalues₀_ne_zero_iff_lt_rank {A : Matrix n n 𝕜} (hA : A.PosSemidef)
     (i : Fin (Fintype.card n)) :
     hA.isHermitian.eigenvalues₀ i ≠ 0 ↔ (i : ℕ) < A.rank := by
-  rw [← hA.eigenvalues₀_pos_iff_lt_rank i]
+  rw [← hA.eigenvalues₀_pos_iff i]
   exact ⟨fun hne ↦ lt_of_le_of_ne (hA.eigenvalues₀_nonneg i) hne.symm, fun hpos ↦ hpos.ne'⟩
-
-/-- For a positive-semidefinite matrix `A`, `eigenvalues₀ i` vanishes iff `A.rank ≤ i`. -/
-theorem PosSemidef.eigenvalues₀_eq_zero_iff_rank_le {A : Matrix n n 𝕜} (hA : A.PosSemidef)
-    (i : Fin (Fintype.card n)) :
-    hA.isHermitian.eigenvalues₀ i = 0 ↔ A.rank ≤ (i : ℕ) := by
-  simpa only [not_not, not_lt] using (hA.eigenvalues₀_ne_zero_iff_lt_rank i).not
 
 /-- For any Hermitian matrix `A`, the number of nonzero sorted eigenvalues equals `A.rank`. -/
 theorem IsHermitian.card_eigenvalues₀_ne_zero_eq_rank {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
@@ -333,7 +289,7 @@ theorem IsHermitian.sum_eigenvalues₀_eq_sum_fin_rank_of_posSemidef {M : Type*}
     {A : Matrix n n 𝕜} (hA : A.PosSemidef) {f : ℝ → M} (hf0 : f 0 = 0) :
     ∑ i : Fin (Fintype.card n), f (hA.isHermitian.eigenvalues₀ i) =
       ∑ i : Fin A.rank,
-        f (hA.isHermitian.eigenvalues₀ ⟨i.1, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩) := by
+        f (hA.isHermitian.eigenvalues₀ ⟨i.val, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩) := by
   let e := finCongr (Nat.add_sub_of_le A.rank_le_card_height)
   rw [← Fintype.sum_equiv e (fun j ↦ f (hA.isHermitian.eigenvalues₀ (e j)))
     (fun i ↦ f (hA.isHermitian.eigenvalues₀ i)) fun _ ↦ rfl, Fin.sum_univ_add]
@@ -351,7 +307,7 @@ theorem IsHermitian.prod_eigenvalues₀_eq_prod_fin_rank_of_posSemidef {M : Type
     {A : Matrix n n 𝕜} (hA : A.PosSemidef) {f : ℝ → M} (hf0 : f 0 = 1) :
     ∏ i : Fin (Fintype.card n), f (hA.isHermitian.eigenvalues₀ i) =
       ∏ i : Fin A.rank,
-        f (hA.isHermitian.eigenvalues₀ ⟨i.1, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩) := by
+        f (hA.isHermitian.eigenvalues₀ ⟨i.val, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩) := by
   let e := finCongr (Nat.add_sub_of_le A.rank_le_card_height)
   rw [← Fintype.prod_equiv e (fun j ↦ f (hA.isHermitian.eigenvalues₀ (e j)))
     (fun i ↦ f (hA.isHermitian.eigenvalues₀ i)) fun _ ↦ rfl, Fin.prod_univ_add]
@@ -363,37 +319,37 @@ theorem IsHermitian.prod_eigenvalues₀_eq_prod_fin_rank_of_posSemidef {M : Type
   exact Finset.prod_congr rfl fun i _ ↦
     congrArg (fun j ↦ f (hA.isHermitian.eigenvalues₀ j)) (Fin.ext (by simp [e]))
 
-/-- For a positive-semidefinite matrix `A`, `A.hermitianPseudoInverse.trace` equals the sum of
+/-- For a positive-semidefinite matrix `A`, `A.moorePenroseInverse.trace` equals the sum of
 reciprocals of its first `A.rank` sorted eigenvalues, cast into `𝕜`. -/
-theorem IsHermitian.trace_hermitianPseudoInverse_eq_sum_inv_of_rank {A : Matrix n n 𝕜}
+theorem IsHermitian.trace_moorePenroseInverse_eq_sum_inv_of_rank {A : Matrix n n 𝕜}
     (hA : A.PosSemidef) :
-    A.hermitianPseudoInverse.trace =
+    A.moorePenroseInverse.trace =
       ∑ i : Fin A.rank,
         ((hA.isHermitian.eigenvalues₀
-          ⟨i.1, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩)⁻¹ : 𝕜) := by
-  rw [hA.isHermitian.trace_hermitianPseudoInverse_eq_sum_inv]
+          ⟨i.val, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩)⁻¹ : 𝕜) := by
+  rw [hA.isHermitian.trace_moorePenroseInverse_eq_sum_inv]
   exact IsHermitian.sum_eigenvalues₀_eq_sum_fin_rank_of_posSemidef hA
     (f := fun x : ℝ ↦ (x : 𝕜)⁻¹) (by simp)
 
 /-- Real-part rank-truncated trace formula for the pseudoinverse of a positive-semidefinite matrix.
 -/
-theorem IsHermitian.re_trace_hermitianPseudoInverse_eq_sum_inv_of_rank {A : Matrix n n 𝕜}
+theorem IsHermitian.re_trace_moorePenroseInverse_eq_sum_inv_of_rank {A : Matrix n n 𝕜}
     (hA : A.PosSemidef) :
-    RCLike.re A.hermitianPseudoInverse.trace =
+    RCLike.re A.moorePenroseInverse.trace =
       ∑ i : Fin A.rank,
-        (hA.isHermitian.eigenvalues₀ ⟨i.1, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩)⁻¹ := by
-  rw [hA.isHermitian.re_trace_hermitianPseudoInverse]
+        (hA.isHermitian.eigenvalues₀ ⟨i.val, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩)⁻¹ := by
+  rw [hA.isHermitian.re_trace_moorePenroseInverse]
   exact IsHermitian.sum_eigenvalues₀_eq_sum_fin_rank_of_posSemidef hA
     (f := fun x : ℝ ↦ x⁻¹) _root_.inv_zero
 
-/-- For a real symmetric positive-semidefinite matrix `A`, `A.hermitianPseudoInverse.trace` equals
+/-- For a real symmetric positive-semidefinite matrix `A`, `A.moorePenroseInverse.trace` equals
 the sum of reciprocals of its first `A.rank` sorted eigenvalues. -/
-theorem IsHermitian.trace_hermitianPseudoInverse_real_eq_sum_inv_of_rank {A : Matrix n n ℝ}
+theorem IsHermitian.trace_moorePenroseInverse_real_eq_sum_inv_of_rank {A : Matrix n n ℝ}
     (hA : A.PosSemidef) :
-    A.hermitianPseudoInverse.trace =
+    A.moorePenroseInverse.trace =
       ∑ i : Fin A.rank,
-        (hA.isHermitian.eigenvalues₀ ⟨i.1, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩)⁻¹ :=
-  IsHermitian.re_trace_hermitianPseudoInverse_eq_sum_inv_of_rank hA
+        (hA.isHermitian.eigenvalues₀ ⟨i.val, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩)⁻¹ :=
+  IsHermitian.re_trace_moorePenroseInverse_eq_sum_inv_of_rank hA
 
 /-- For a positive-semidefinite matrix `A`, the product of its nonzero sorted eigenvalues equals the
 product of its first `A.rank` sorted eigenvalues. -/
@@ -402,13 +358,13 @@ theorem IsHermitian.prod_nonzero_eigenvalues₀_eq_of_posSemidef_rank {A : Matri
     ∏ i ∈ Finset.univ.filter (fun i ↦ hA.isHermitian.eigenvalues₀ i ≠ 0),
         hA.isHermitian.eigenvalues₀ i =
       ∏ i : Fin A.rank,
-        hA.isHermitian.eigenvalues₀ ⟨i.1, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩ := by
+        hA.isHermitian.eigenvalues₀ ⟨i.val, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩ := by
   refine Finset.prod_bij
     (fun (i : Fin (Fintype.card n)) hi ↦
-      ⟨i.1, (hA.eigenvalues₀_ne_zero_iff_lt_rank i).mp (Finset.mem_filter.mp hi).2⟩)
+      ⟨i.val, (hA.eigenvalues₀_ne_zero_iff_lt_rank i).mp (Finset.mem_filter.mp hi).2⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ hij ↦ Fin.ext (congrArg (Fin.val (n := A.rank)) hij))
-    (fun j _ ↦ ⟨⟨j.1, lt_of_lt_of_le j.isLt A.rank_le_card_height⟩,
+    (fun j _ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt A.rank_le_card_height⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hA.eigenvalues₀_ne_zero_iff_lt_rank _).mpr j.isLt⟩,
       Fin.ext rfl⟩)
     (fun _ _ ↦ rfl)
@@ -417,17 +373,17 @@ theorem IsHermitian.prod_nonzero_eigenvalues₀_eq_of_posSemidef_rank {A : Matri
 strictly positive. -/
 theorem PosSemidef.prod_fin_rank_eigenvalues₀_pos {A : Matrix n n 𝕜} (hA : A.PosSemidef) :
     0 < ∏ i : Fin A.rank,
-      hA.isHermitian.eigenvalues₀ ⟨i.1, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩ :=
-  Finset.prod_pos fun i _ ↦ (hA.eigenvalues₀_pos_iff_lt_rank _).mpr i.isLt
+      hA.isHermitian.eigenvalues₀ ⟨i.val, lt_of_lt_of_le i.isLt A.rank_le_card_height⟩ :=
+  Finset.prod_pos fun i _ ↦ (hA.eigenvalues₀_pos_iff _).mpr i.isLt
 
 /-- The real part of the trace of the pseudoinverse of a positive-semidefinite matrix is
 nonnegative. -/
-theorem PosSemidef.re_trace_hermitianPseudoInverse_nonneg {A : Matrix n n 𝕜}
+theorem PosSemidef.re_trace_moorePenroseInverse_nonneg {A : Matrix n n 𝕜}
     (hA : A.PosSemidef) :
-    0 ≤ RCLike.re A.hermitianPseudoInverse.trace := by
-  rw [IsHermitian.re_trace_hermitianPseudoInverse_eq_sum_inv_of_rank hA]
+    0 ≤ RCLike.re A.moorePenroseInverse.trace := by
+  rw [IsHermitian.re_trace_moorePenroseInverse_eq_sum_inv_of_rank hA]
   exact Finset.sum_nonneg fun i _ ↦
-    inv_nonneg.mpr (le_of_lt ((hA.eigenvalues₀_pos_iff_lt_rank _).mpr i.isLt))
+    inv_nonneg.mpr (le_of_lt ((hA.eigenvalues₀_pos_iff _).mpr i.isLt))
 
 end PosSemidefRankCutoff
 
@@ -443,12 +399,12 @@ private lemma fin_three_antitone {a b c : ℝ} (hab : b ≤ a) (hbc : c ≤ b) :
 
 private lemma sum_fin_rank_two {g : Fin (Fintype.card (Fin 3)) → ℝ} {r : ℕ} (hr : r = 2)
     (h : r ≤ Fintype.card (Fin 3)) :
-    (∑ i : Fin r, g ⟨i.1, lt_of_lt_of_le i.isLt h⟩) = g 0 + g 1 := by
+    (∑ i : Fin r, g ⟨i.val, lt_of_lt_of_le i.isLt h⟩) = g 0 + g 1 := by
   subst hr; rw [Fin.sum_univ_two]; rfl
 
 private lemma prod_fin_rank_two {g : Fin (Fintype.card (Fin 3)) → ℝ} {r : ℕ} (hr : r = 2)
     (h : r ≤ Fintype.card (Fin 3)) :
-    (∏ i : Fin r, g ⟨i.1, lt_of_lt_of_le i.isLt h⟩) = g 0 * g 1 := by
+    (∏ i : Fin r, g ⟨i.val, lt_of_lt_of_le i.isLt h⟩) = g 0 * g 1 := by
   subst hr; rw [Fin.prod_univ_two]; rfl
 
 /-- Explicit `Fin 2` witnesses over `ℝ`: non-singular symmetric positive-definite `A` with
@@ -459,10 +415,10 @@ theorem exists_pseudoInverseTrace_witness_fin_two :
     ∃ (A B : Matrix (Fin 2) (Fin 2) ℝ) (hA : A.IsHermitian) (hB : B.IsHermitian),
       A.PosDef ∧ A.det = 3 ∧ A.trace = 4 ∧ A.rank = 2 ∧
       hA.eigenvalues₀ = (fun i : Fin 2 ↦ if i = 0 then 3 else 1) ∧
-      A.hermitianPseudoInverse.trace = (4 : ℝ) / 3 ∧
+      A.moorePenroseInverse.trace = (4 : ℝ) / 3 ∧
       B.PosSemidef ∧ B.det = 0 ∧ B.trace = 2 ∧ B.rank = 1 ∧
       hB.eigenvalues₀ = (fun i : Fin 2 ↦ if i = 0 then 2 else 0) ∧
-      B.hermitianPseudoInverse.trace = (2 : ℝ)⁻¹ := by
+      B.moorePenroseInverse.trace = (2 : ℝ)⁻¹ := by
   let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ if i = j then 2 else 1
   let B : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun _ _ ↦ 1
   have hA : A.IsHermitian := by ext i j; fin_cases i <;> fin_cases j <;> simp [A]
@@ -484,24 +440,24 @@ theorem exists_pseudoInverseTrace_witness_fin_two :
       rw [heigA]; fin_cases i <;> norm_num [dA]
   · rw [show A.det = ∏ i : Fin 2, hA.eigenvalues₀ i from hA.re_det_eq_prod_eigenvalues₀, heigA,
       Fin.prod_univ_two]; norm_num [dA]
-  · rw [← show (∑ i : Fin 2, hA.eigenvalues₀ i) = A.trace from hA.sum_eigenvalues₀_eq_trace,
+  · rw [← show (∑ i : Fin 2, hA.eigenvalues₀ i) = A.trace from hA.sum_eigenvalues₀_eq_re_trace,
       heigA, Fin.sum_univ_two]; norm_num [dA]
   · classical
     rw [← hA.card_eigenvalues₀_ne_zero_eq_rank, heigA]
     change #{i : Fin 2 | dA i ≠ 0} = 2; rw [Finset.card_filter, Fin.sum_univ_two]; norm_num [dA]
-  · rw [show A.hermitianPseudoInverse.trace = ∑ i : Fin 2, (hA.eigenvalues₀ i)⁻¹ from
-      hA.re_trace_hermitianPseudoInverse, heigA, Fin.sum_univ_two]; norm_num [dA]
+  · rw [show A.moorePenroseInverse.trace = ∑ i : Fin 2, (hA.eigenvalues₀ i)⁻¹ from
+      hA.re_trace_moorePenroseInverse, heigA, Fin.sum_univ_two]; norm_num [dA]
   · exact hB.posSemidef_iff_eigenvalues₀_nonneg.mpr fun (i : Fin 2) ↦ by
       rw [heigB]; fin_cases i <;> norm_num [dB]
   · rw [show B.det = ∏ i : Fin 2, hB.eigenvalues₀ i from hB.re_det_eq_prod_eigenvalues₀, heigB,
       Fin.prod_univ_two]; norm_num [dB]
-  · rw [← show (∑ i : Fin 2, hB.eigenvalues₀ i) = B.trace from hB.sum_eigenvalues₀_eq_trace,
+  · rw [← show (∑ i : Fin 2, hB.eigenvalues₀ i) = B.trace from hB.sum_eigenvalues₀_eq_re_trace,
       heigB, Fin.sum_univ_two]; norm_num [dB]
   · classical
     rw [← hB.card_eigenvalues₀_ne_zero_eq_rank, heigB]
     change #{i : Fin 2 | dB i ≠ 0} = 1; rw [Finset.card_filter, Fin.sum_univ_two]; norm_num [dB]
-  · rw [show B.hermitianPseudoInverse.trace = ∑ i : Fin 2, (hB.eigenvalues₀ i)⁻¹ from
-      hB.re_trace_hermitianPseudoInverse, heigB, Fin.sum_univ_two]; norm_num [dB]
+  · rw [show B.moorePenroseInverse.trace = ∑ i : Fin 2, (hB.eigenvalues₀ i)⁻¹ from
+      hB.re_trace_moorePenroseInverse, heigB, Fin.sum_univ_two]; norm_num [dB]
 
 /-- Explicit `Fin 3` witnesses over `ℝ`: singular path-graph Laplacian `L` with eigenvalues
 `3, 1, 0` (`det = 0`, `trace = 4`, `rank = 2`, `L⁺.trace = 4 / 3`, nonzero-eigenvalue product `3`),
@@ -511,15 +467,15 @@ theorem exists_pseudoInverseTrace_witness_fin_three :
     ∃ (L A : Matrix (Fin 3) (Fin 3) ℝ) (hL : L.IsHermitian) (hA : A.IsHermitian),
       L.PosSemidef ∧ L.det = 0 ∧ L.trace = 4 ∧ L.rank = 2 ∧
       hL.eigenvalues₀ = (fun i : Fin 3 ↦ if i = 0 then 3 else if i = 1 then 1 else 0) ∧
-      L.hermitianPseudoInverse.trace = (4 : ℝ) / 3 ∧
+      L.moorePenroseInverse.trace = (4 : ℝ) / 3 ∧
       (∏ i : Fin L.rank,
-        hL.eigenvalues₀ ⟨i.1, lt_of_lt_of_le i.isLt L.rank_le_card_height⟩) = 3 ∧
+        hL.eigenvalues₀ ⟨i.val, lt_of_lt_of_le i.isLt L.rank_le_card_height⟩) = 3 ∧
       A.PosDef ∧ A.det = 8 ∧ A.trace = 7 ∧ A.rank = 3 ∧
       hA.eigenvalues₀ = (fun i : Fin 3 ↦ if i = 0 then 4 else if i = 1 then 2 else 1) ∧
-      A.hermitianPseudoInverse.trace = (7 : ℝ) / 4 := by
+      A.moorePenroseInverse.trace = (7 : ℝ) / 4 := by
   let L : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j ↦
     if i = j then (if i = 1 then 2 else 1)
-    else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then -1 else 0
+    else if i.val + 1 = j.val ∨ j.val + 1 = i.val then -1 else 0
   let A : Matrix (Fin 3) (Fin 3) ℝ := L + 1
   have hL : L.IsHermitian := by ext i j; fin_cases i <;> fin_cases j <;> simp [L]
   have hA : A.IsHermitian := hL.add isHermitian_one
@@ -546,9 +502,9 @@ theorem exists_pseudoInverseTrace_witness_fin_three :
   refine ⟨L, A, hL, hA, hL_psd, ?_, ?_, hL_rk, heigL, ?_, ?_, ?_, ?_, ?_, ?_, heigA, ?_⟩
   · rw [show L.det = ∏ i : Fin 3, hL.eigenvalues₀ i from hL.re_det_eq_prod_eigenvalues₀, heigL,
       Fin.prod_univ_three]; norm_num [dL]
-  · rw [← show (∑ i : Fin 3, hL.eigenvalues₀ i) = L.trace from hL.sum_eigenvalues₀_eq_trace,
+  · rw [← show (∑ i : Fin 3, hL.eigenvalues₀ i) = L.trace from hL.sum_eigenvalues₀_eq_re_trace,
       heigL, Fin.sum_univ_three]; norm_num [dL]
-  · rw [IsHermitian.trace_hermitianPseudoInverse_real_eq_sum_inv_of_rank hL_psd, heigL,
+  · rw [IsHermitian.trace_moorePenroseInverse_real_eq_sum_inv_of_rank hL_psd, heigL,
       sum_fin_rank_two (g := fun i ↦ (dL i)⁻¹) hL_rk L.rank_le_card_height]
     change (dL 0)⁻¹ + (dL 1)⁻¹ = 4 / 3; norm_num [dL]
   · rw [heigL, prod_fin_rank_two (g := dL) hL_rk L.rank_le_card_height]
@@ -557,13 +513,13 @@ theorem exists_pseudoInverseTrace_witness_fin_three :
       rw [heigA]; fin_cases i <;> norm_num [dA]
   · rw [show A.det = ∏ i : Fin 3, hA.eigenvalues₀ i from hA.re_det_eq_prod_eigenvalues₀, heigA,
       Fin.prod_univ_three]; norm_num [dA]
-  · rw [← show (∑ i : Fin 3, hA.eigenvalues₀ i) = A.trace from hA.sum_eigenvalues₀_eq_trace,
+  · rw [← show (∑ i : Fin 3, hA.eigenvalues₀ i) = A.trace from hA.sum_eigenvalues₀_eq_re_trace,
       heigA, Fin.sum_univ_three]; norm_num [dA]
   · classical
     rw [← hA.card_eigenvalues₀_ne_zero_eq_rank, heigA]
     change #{i : Fin 3 | dA i ≠ 0} = 3; rw [Finset.card_filter, Fin.sum_univ_three]; norm_num [dA]
-  · rw [show A.hermitianPseudoInverse.trace = ∑ i : Fin 3, (hA.eigenvalues₀ i)⁻¹ from
-      hA.re_trace_hermitianPseudoInverse, heigA, Fin.sum_univ_three]; norm_num [dA]
+  · rw [show A.moorePenroseInverse.trace = ∑ i : Fin 3, (hA.eigenvalues₀ i)⁻¹ from
+      hA.re_trace_moorePenroseInverse, heigA, Fin.sum_univ_three]; norm_num [dA]
 
 end Witnesses
 

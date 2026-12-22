@@ -79,8 +79,8 @@ public def sliceCondExp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (ν : (p : ι) → Measure (α p)) (S : Finset ι)
     (f : ((p : ι) → α p) → E) (g : (p : ι) → α p) : E :=
   let e := MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ S)
-  ∫ g₁ : (p : {p // p ∈ S}) → α p.1, f (e.symm (g₁, (e g).2))
-    ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.1)
+  ∫ g₁ : (p : {p // p ∈ S}) → α p.val, f (e.symm (g₁, (e g).2))
+    ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.val)
 
 /-- Definitional expansion of `sliceCondExp`. -/
 public theorem sliceCondExp_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -88,8 +88,8 @@ public theorem sliceCondExp_def {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     (f : ((p : ι) → α p) → E) (g : (p : ι) → α p) :
     sliceCondExp ν S f g =
       let e := MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ S)
-      ∫ g₁ : (p : {p // p ∈ S}) → α p.1, f (e.symm (g₁, (e g).2))
-        ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.1) := by
+      ∫ g₁ : (p : {p // p ∈ S}) → α p.val, f (e.symm (g₁, (e g).2))
+        ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.val) := by
   unfold sliceCondExp
   rfl
 
@@ -100,13 +100,13 @@ public theorem stronglyMeasurable_sliceCondExp {E : Type*} [NormedAddCommGroup E
     (S : Finset ι) {f : ((p : ι) → α p) → E} (hf : StronglyMeasurable f) :
     StronglyMeasurable (sliceCondExp ν S f) := by
   let e := MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ S)
-  have hcomp : StronglyMeasurable (fun q : ((p : {p // p ∈ S}) → α p.1) ×
-      ((p : {p // p ∉ S}) → α p.1) ↦ f (e.symm q)) := hf.comp_measurable e.symm.measurable
+  have hcomp : StronglyMeasurable (fun q : ((p : {p // p ∈ S}) → α p.val) ×
+      ((p : {p // p ∉ S}) → α p.val) ↦ f (e.symm q)) := hf.comp_measurable e.symm.measurable
   have hint := hcomp.integral_prod_left'
-    (μ := Measure.pi fun p : {p // p ∈ S} ↦ ν p.1)
+    (μ := Measure.pi fun p : {p // p ∈ S} ↦ ν p.val)
   have heq : sliceCondExp ν S f = fun g ↦
       (fun g₂ ↦ ∫ g₁, f (e.symm (g₁, g₂))
-        ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.1)) (e g).2 :=
+        ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.val)) (e g).2 :=
     funext fun g ↦ sliceCondExp_def ν S f g
   rw [heq]
   exact hint.comp_measurable (measurable_snd.comp e.measurable)
@@ -124,25 +124,25 @@ public theorem integral_sliceCondExp_eq [Fintype ι] {E : Type*} [NormedAddCommG
   rw [← hmp.integral_comp' (g := sliceCondExp ν S f), ← hmp.integral_comp' (g := f),
     integral_prod_symm (fun q ↦ f (e.symm q)) hint_prod]
   have hint_inner := hint_prod.integral_prod_right
-  have hfun_eq : (fun q : ((p : {p // p ∈ S}) → α p.1) ×
-      ((p : {p // p ∉ S}) → α p.1) ↦ sliceCondExp ν S f (e.symm q)) =
-      fun q ↦ ∫ g₁ : (p : {p // p ∈ S}) → α p.1, f (e.symm (g₁, q.2))
-        ∂(@Measure.pi _ _ (Subtype.fintype _) _ fun p ↦ ν p.1) := by
+  have hfun_eq : (fun q : ((p : {p // p ∈ S}) → α p.val) ×
+      ((p : {p // p ∉ S}) → α p.val) ↦ sliceCondExp ν S f (e.symm q)) =
+      fun q ↦ ∫ g₁ : (p : {p // p ∈ S}) → α p.val, f (e.symm (g₁, q.2))
+        ∂(@Measure.pi _ _ (Subtype.fintype _) _ fun p ↦ ν p.val) := by
     funext ⟨g₁, g₂⟩
     simp only [sliceCondExp_def, e, MeasurableEquiv.apply_symm_apply]
-    exact congrArg (fun inst ↦ ∫ a, f (e.symm (a, g₂)) ∂(@Measure.pi _ _ inst _ fun p ↦ ν p.1))
+    exact congrArg (fun inst ↦ ∫ a, f (e.symm (a, g₂)) ∂(@Measure.pi _ _ inst _ fun p ↦ ν p.val))
       (Subsingleton.elim _ _)
   change ∫ q, sliceCondExp ν S f (e.symm q)
-      ∂((@Measure.pi _ _ (Subtype.fintype _) _ fun p ↦ ν p.1).prod
-        (Measure.pi fun p : {p // p ∉ S} ↦ ν p.1)) = _
+      ∂((@Measure.pi _ _ (Subtype.fintype _) _ fun p ↦ ν p.val).prod
+        (Measure.pi fun p : {p // p ∉ S} ↦ ν p.val)) = _
   rw [hfun_eq]
   have hint_const := hint_inner.comp_snd
-    (@Measure.pi _ _ (Subtype.fintype _) _ fun p : {p // p ∈ S} ↦ ν p.1)
+    (@Measure.pi _ _ (Subtype.fintype _) _ fun p : {p // p ∈ S} ↦ ν p.val)
   have hprod_eq := integral_prod_symm _ hint_const
   change ∫ q, ∫ g₁, f (e.symm (g₁, q.2))
-      ∂(@Measure.pi _ _ (Subtype.fintype _) _ fun p ↦ ν p.1)
-      ∂((@Measure.pi _ _ (Subtype.fintype _) _ fun p ↦ ν p.1).prod
-        (Measure.pi fun p : {p // p ∉ S} ↦ ν p.1)) = _ at hprod_eq
+      ∂(@Measure.pi _ _ (Subtype.fintype _) _ fun p ↦ ν p.val)
+      ∂((@Measure.pi _ _ (Subtype.fintype _) _ fun p ↦ ν p.val).prod
+        (Measure.pi fun p : {p // p ∉ S} ↦ ν p.val)) = _ at hprod_eq
   rw [hprod_eq]
   refine integral_congr_ae (.of_forall fun g₂ ↦ ?_)
   dsimp only
@@ -155,12 +155,12 @@ public theorem ae_pi_slice_of_ae_coord (ν : (p : ι) → Measure (α p))
     [∀ p, IsProbabilityMeasure (ν p)] (S : Finset ι) (P : (p : ι) → α p → Prop)
     (hS : ∀ p ∈ S, ∀ᵐ x ∂(ν p), P p x) {g : (p : ι) → α p} (hSc : ∀ p ∉ S, P p (g p)) :
     let e := MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ S)
-    ∀ᵐ g₁ ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.1), ∀ p, P p (e.symm (g₁, (e g).2) p) := by
+    ∀ᵐ g₁ ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.val), ∀ p, P p (e.symm (g₁, (e g).2) p) := by
   let e := MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ S)
-  let P₁ := Measure.pi fun p : {p // p ∈ S} ↦ ν p.1
-  have hcoord : ∀ p : {p // p ∈ S}, ∀ᵐ g₁ ∂P₁, P p.1 (g₁ p) := fun p ↦
-    (measurePreserving_eval (fun q : {q // q ∈ S} ↦ ν q.1) p).quasiMeasurePreserving.ae
-      (hS p.1 p.2)
+  let P₁ := Measure.pi fun p : {p // p ∈ S} ↦ ν p.val
+  have hcoord : ∀ p : {p // p ∈ S}, ∀ᵐ g₁ ∂P₁, P p.val (g₁ p) := fun p ↦
+    (measurePreserving_eval (fun q : {q // q ∈ S} ↦ ν q.val) p).quasiMeasurePreserving.ae
+      (hS p.val p.property)
   filter_upwards [ae_all_iff.mpr hcoord] with g₁ hg₁ p
   by_cases hpS : p ∈ S
   · simpa [e, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hpS] using hg₁ ⟨p, hpS⟩
@@ -193,10 +193,10 @@ public theorem sliceCondExp_mono_of_ae_slice (ν : (p : ι) → Measure (α p))
     (hφ_bd : ∀ g' ∈ Ω, |φ g'| ≤ B) (hψ_bd : ∀ g' ∈ Ω, |ψ g'| ≤ B)
     (hle : ∀ g' ∈ Ω, φ g' ≤ ψ g') {g : (p : ι) → α p}
     (hslice : let e := MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ S)
-      ∀ᵐ g₁ ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.1), e.symm (g₁, (e g).2) ∈ Ω) :
+      ∀ᵐ g₁ ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.val), e.symm (g₁, (e g).2) ∈ Ω) :
     sliceCondExp ν S φ g ≤ sliceCondExp ν S ψ g := by
   let e := MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ S)
-  let P₁ := Measure.pi fun p : {p // p ∈ S} ↦ ν p.1
+  let P₁ := Measure.pi fun p : {p // p ∈ S} ↦ ν p.val
   have hφ_int : Integrable (fun g₁ ↦ φ (e.symm (g₁, (e g).2))) P₁ :=
     Integrable.of_bound
       (hφ_m.comp_measurable
@@ -216,7 +216,7 @@ public theorem sliceCondExp_le_const_of_ae_slice (ν : (p : ι) → Measure (α 
     {Ω : Set ((p : ι) → α p)} {φ : ((p : ι) → α p) → ℝ} {B : ℝ} (hB : 0 ≤ B)
     (hφ_m : StronglyMeasurable φ) (hφ_bd : ∀ g' ∈ Ω, |φ g'| ≤ B) {g : (p : ι) → α p}
     (hslice : let e := MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ S)
-      ∀ᵐ g₁ ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.1), e.symm (g₁, (e g).2) ∈ Ω) :
+      ∀ᵐ g₁ ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.val), e.symm (g₁, (e g).2) ∈ Ω) :
     sliceCondExp ν S φ g ≤ B := by
   have hconst : sliceCondExp ν S (fun _ ↦ B) g = B := by
     rw [sliceCondExp_def, integral_const, probReal_univ, one_smul]
@@ -234,12 +234,12 @@ public theorem sliceCondExp_finset_sum_of_ae_slice {E : Type*} [NormedAddCommGro
     (hφ_m : ∀ k ∈ s, StronglyMeasurable (φ k))
     (hφ_bd : ∀ k ∈ s, ∀ g' ∈ Ω, ‖φ k g'‖ ≤ B) {g : (p : ι) → α p}
     (hslice : let e := MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ S)
-      ∀ᵐ g₁ ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.1), e.symm (g₁, (e g).2) ∈ Ω) :
+      ∀ᵐ g₁ ∂(Measure.pi fun p : {p // p ∈ S} ↦ ν p.val), e.symm (g₁, (e g).2) ∈ Ω) :
     sliceCondExp ν S (fun g' ↦ ∑ k ∈ s, φ k g') g =
       ∑ k ∈ s, sliceCondExp ν S (φ k) g := by
   classical
   let e := MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ S)
-  let P₁ := Measure.pi fun p : {p // p ∈ S} ↦ ν p.1
+  let P₁ := Measure.pi fun p : {p // p ∈ S} ↦ ν p.val
   have hint (k : κ) (hk : k ∈ s) : Integrable (fun g₁ ↦ φ k (e.symm (g₁, (e g).2))) P₁ :=
     Integrable.of_bound
       ((hφ_m k hk).comp_measurable
@@ -281,7 +281,7 @@ public theorem sliceCondExp_prod_eq_mul_integral [Fintype ι] {β : Type*}
       ((L.filter fun b ↦ !inc b).map fun b ↦ F b g).prod *
       ∫ g', ((L.filter inc).map fun b ↦ F b g').prod ∂(Measure.pi ν) := by
   let e := MeasurableEquiv.piEquivPiSubtypeProd α (· ∈ S)
-  let P₁ := Measure.pi fun p : {p // p ∈ S} ↦ ν p.1
+  let P₁ := Measure.pi fun p : {p // p ∈ S} ↦ ν p.val
   have hprod_split (L' : List β) (g' : (p : ι) → α p) :
       (L'.map fun b ↦ F b g').prod =
         ((L'.filter fun b ↦ !inc b).map fun b ↦ F b g').prod *
@@ -297,7 +297,7 @@ public theorem sliceCondExp_prod_eq_mul_integral [Fintype ι] {β : Type*}
       · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.map_cons,
           List.prod_cons, ih]
         ring
-  have hext_const (g₁ : (p : {p // p ∈ S}) → α p.1) :
+  have hext_const (g₁ : (p : {p // p ∈ S}) → α p.val) :
       ((L.filter fun b ↦ !inc b).map fun b ↦ F b (e.symm (g₁, (e g).2))).prod =
         ((L.filter fun b ↦ !inc b).map fun b ↦ F b g).prod := by
     congr 1
@@ -308,7 +308,7 @@ public theorem sliceCondExp_prod_eq_mul_integral [Fintype ι] {β : Type*}
     have hpS : p ∉ S := Finset.disjoint_left.mp (hdisj b hbL hfalse) hp
     simp [e, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply,
       MeasurableEquiv.piEquivPiSubtypeProd_apply, hpS]
-  have hinc_indep (g₁ : (p : {p // p ∈ S}) → α p.1) (g₂ : (p : {p // p ∉ S}) → α p.1) :
+  have hinc_indep (g₁ : (p : {p // p ∈ S}) → α p.val) (g₂ : (p : {p // p ∉ S}) → α p.val) :
       ((L.filter inc).map fun b ↦ F b (e.symm (g₁, g₂))).prod =
         ((L.filter inc).map fun b ↦ F b (e.symm (g₁, (e g).2))).prod := by
     congr 1
@@ -319,14 +319,14 @@ public theorem sliceCondExp_prod_eq_mul_integral [Fintype ι] {β : Type*}
     simp [e, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hpS]
   rw [sliceCondExp_def]
   dsimp only
-  have hrew_int : (fun g₁ : (p : {p // p ∈ S}) → α p.1 ↦
+  have hrew_int : (fun g₁ : (p : {p // p ∈ S}) → α p.val ↦
       (L.map fun b ↦ F b (e.symm (g₁, (e g).2))).prod) =
       fun g₁ ↦ ((L.filter fun b ↦ !inc b).map fun b ↦ F b g).prod *
         ((L.filter inc).map fun b ↦ F b (e.symm (g₁, (e g).2))).prod :=
     funext fun g₁ ↦ by rw [hprod_split L, hext_const]
-  rw [show (∫ g₁ : (p : {p // p ∈ S}) → α p.1,
+  rw [show (∫ g₁ : (p : {p // p ∈ S}) → α p.val,
       (L.map fun b ↦ F b (e.symm (g₁, (e g).2))).prod ∂P₁) =
-      ∫ g₁ : (p : {p // p ∈ S}) → α p.1,
+      ∫ g₁ : (p : {p // p ∈ S}) → α p.val,
         ((L.filter fun b ↦ !inc b).map fun b ↦ F b g).prod *
         ((L.filter inc).map fun b ↦ F b (e.symm (g₁, (e g).2))).prod ∂P₁ from
       congrArg (fun h ↦ ∫ g₁, h g₁ ∂P₁) hrew_int, integral_const_mul]
@@ -336,15 +336,15 @@ public theorem sliceCondExp_prod_eq_mul_integral [Fintype ι] {β : Type*}
   have hprod_int := (hmp.integrable_comp_emb e.symm.measurableEmbedding).mpr hint
   have hfull : ∫ g', ψ g' ∂(Measure.pi ν) =
       ∫ g₂, ∫ g₁, ψ (e.symm (g₁, g₂))
-        ∂(@Measure.pi _ _ (Subtype.fintype _) _ fun p ↦ ν p.1)
-        ∂(Measure.pi fun p : {p // p ∉ S} ↦ ν p.1) := by
+        ∂(@Measure.pi _ _ (Subtype.fintype _) _ fun p ↦ ν p.val)
+        ∂(Measure.pi fun p : {p // p ∉ S} ↦ ν p.val) := by
     rw [← hmp.integral_comp' (g := ψ), integral_prod_symm (fun q ↦ ψ (e.symm q)) hprod_int]
   rw [show (∫ g', ((L.filter inc).map fun b ↦ F b g').prod ∂(Measure.pi ν)) =
       ∫ g', ψ g' ∂(Measure.pi ν) from rfl, hfull]
   simp_rw [show ∀ g₁ g₂, ψ (e.symm (g₁, g₂)) = ψ (e.symm (g₁, (e g).2)) from hinc_indep,
     integral_const, probReal_univ, one_smul]
   exact congrArg (fun inst ↦ ∫ g₁, ψ (e.symm (g₁, (e g).2))
-    ∂(@Measure.pi _ _ inst _ fun p ↦ ν p.1)) (Subsingleton.elim _ _)
+    ∂(@Measure.pi _ _ inst _ fun p ↦ ν p.val)) (Subsingleton.elim _ _)
 
 end SliceCondExp
 
@@ -567,7 +567,7 @@ public theorem integral_finset_prod_pi_of_disjoint_support {κ : Type*}
     rw [huniv, measure_empty] at h1
     exact zero_ne_one h1
   let g₀ : (p : ι) → α p := fun p ↦ Classical.arbitrary (α p)
-  let extend (T : Finset ι) (v : (q : T) → α q.1) : (p : ι) → α p :=
+  let extend (T : Finset ι) (v : (q : T) → α q.val) : (p : ι) → α p :=
     fun p ↦ if hp : p ∈ T then v ⟨p, hp⟩ else g₀ p
   have hextend_m (T : Finset ι) : Measurable (extend T) := by
     refine measurable_pi_iff.mpr fun p ↦ ?_
@@ -597,8 +597,8 @@ public theorem integral_finset_prod_pi_of_disjoint_support {κ : Type*}
       exact hsupp (Finset.mem_insert_self a T) (Finset.mem_insert_of_mem huT)
         (fun h ↦ haT (h ▸ huT))
     have hind_fin := hpi.indepFun_finset Sa ST hdisj (fun p ↦ measurable_pi_apply p)
-    let φa : ((q : Sa) → α q.1) → ℝ := fun v ↦ F a (extend Sa v)
-    let φT : ((q : ST) → α q.1) → ℝ := fun v ↦ ∏ u ∈ T, F u (extend ST v)
+    let φa : ((q : Sa) → α q.val) → ℝ := fun v ↦ F a (extend Sa v)
+    let φT : ((q : ST) → α q.val) → ℝ := fun v ↦ ∏ u ∈ T, F u (extend ST v)
     have hφa_m : Measurable φa := (hF_m a (Finset.mem_insert_self a T)).comp (hextend_m Sa)
     have hφT_m : Measurable φT :=
       Finset.measurable_prod T fun u hu ↦ (hT_m u hu).comp (hextend_m ST)

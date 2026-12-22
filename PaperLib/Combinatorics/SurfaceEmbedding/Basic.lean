@@ -60,6 +60,11 @@ Concrete `[Nontrivial]` witnesses (such as the tetrahedral genus-0 embedding of 
   `SimpleGraph.SurfaceEmbedding.egirth_le_sides_of_two_le_degree`.
 * `SimpleGraph.toSerreGraph_connected_of_connected`,
   `SimpleGraph.SurfaceEmbedding.support_dropLast_eq_map_fst`.
+
+## References
+
+* Julien Duron, Hugo Jacob, *Planar induced paths via a decomposition into non-crossing ordered
+  graphs*, arXiv:2509.17835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,16 +245,16 @@ private lemma reindexComplex_hasSurfaceLink {F' : Type w'} (e : F' ≃ Φ.Face) 
         map_src := fun ⟨⟨⟨f, i⟩, hc⟩, b⟩ ↦ by
           apply Subtype.ext
           cases b
-          · have h1 : ((C'.vertexLink v).src (⟨cInv ⟨f, i⟩, (hcv _).trans hc⟩, false)).1 =
+          · have h1 : ((C'.vertexLink v).src (⟨cInv ⟨f, i⟩, (hcv _).trans hc⟩, false)).val =
                 (C'.incoming (cInv ⟨f, i⟩)).symm := C'.vertexLink_src_false _
-            have h2 : ((S.vertexLink v).src (⟨⟨f, i⟩, hc⟩, false)).1 =
+            have h2 : ((S.vertexLink v).src (⟨⟨f, i⟩, hc⟩, false)).val =
                 (S.incoming ⟨f, i⟩).symm := S.vertexLink_src_false _
             refine h1.trans (Eq.trans ?_ h2.symm)
             exact congrArg Dart.symm ((C'.incoming_def _).trans
               ((hcastPrev (e.apply_symm_apply f) i).trans (S.incoming_def ⟨f, i⟩).symm))
-          · have h1 : ((C'.vertexLink v).src (⟨cInv ⟨f, i⟩, (hcv _).trans hc⟩, true)).1 =
+          · have h1 : ((C'.vertexLink v).src (⟨cInv ⟨f, i⟩, (hcv _).trans hc⟩, true)).val =
                 C'.outgoing (cInv ⟨f, i⟩) := C'.vertexLink_src_true _
-            have h2 : ((S.vertexLink v).src (⟨⟨f, i⟩, hc⟩, true)).1 =
+            have h2 : ((S.vertexLink v).src (⟨⟨f, i⟩, hc⟩, true)).val =
                 S.outgoing ⟨f, i⟩ := S.vertexLink_src_true _
             refine h1.trans (Eq.trans ?_ h2.symm)
             exact (C'.outgoing_def _).trans
@@ -747,18 +752,18 @@ theorem egirth_le_sides_of_two_le_degree [Fintype V] [DecidableRel G.Adj]
       isClosed_iff_forall_linkDegree_eq_two.mp Φ.toSurfaceModel_isClosed e
     let d1 : (Φ.toSurfaceModel.vertexLink v).E := (⟨c, hcv⟩, true)
     let d2 : (Φ.toSurfaceModel.vertexLink v).E := (⟨c, hcv⟩, false)
-    have hd1_src : ((Φ.toSurfaceModel.vertexLink v).src d1).1 = e :=
+    have hd1_src : ((Φ.toSurfaceModel.vertexLink v).src d1).val = e :=
       Φ.toSurfaceModel.vertexLink_src_true ⟨c, hcv⟩
-    have hd2_src : ((Φ.toSurfaceModel.vertexLink v).src d2).1 = e :=
+    have hd2_src : ((Φ.toSurfaceModel.vertexLink v).src d2).val = e :=
       (Φ.toSurfaceModel.vertexLink_src_false ⟨c, hcv⟩).trans hloop.symm
     have hd1_ne_d2 : d1 ≠ d2 := fun h ↦ Bool.noConfusion (congrArg Prod.snd h)
     let Q := {d : (Φ.toSurfaceModel.vertexLink v).E //
-      ((Φ.toSurfaceModel.vertexLink v).src d).1 = e}
+      ((Φ.toSurfaceModel.vertexLink v).src d).val = e}
     have _ : Fintype Q := Fintype.ofFinite Q
     have hQcard : Fintype.card Q = 2 :=
       (Nat.card_eq_fintype_card (α := Q)).symm.trans
         ((Φ.toSurfaceModel.linkDegree_def e).symm.trans hlink2)
-    have hQall : ∀ q : Q, q.1 = d1 ∨ q.1 = d2 := by
+    have hQall : ∀ q : Q, q.val = d1 ∨ q.val = d2 := by
       intro q
       let q1 : Q := ⟨d1, hd1_src⟩
       let q2 : Q := ⟨d2, hd2_src⟩
@@ -781,7 +786,7 @@ theorem egirth_le_sides_of_two_le_degree [Fintype V] [DecidableRel G.Adj]
       intro x p
       induction p with
       | nil => rfl
-      | @cons a b p d ih => subst ih; exact d.2.2.symm.trans (hclosed_v d.1 d.2.1)
+      | @cons a b p d ih => subst ih; exact d.property.2.symm.trans (hclosed_v d.val d.property.1)
     let ed : G.Dart := e
     have hdeg_v : 2 ≤ (G.neighborFinset ed.fst).card := hdeg ed.fst
     have he_mem : ed.snd ∈ G.neighborFinset ed.fst :=
@@ -794,7 +799,7 @@ theorem egirth_le_sides_of_two_le_degree [Fintype V] [DecidableRel G.Adj]
     obtain ⟨-, hconn, -⟩ := (Φ.toSurfaceModel.hasSurfaceLink_iff v).mp (Φ.hasSurfaceLink v)
     obtain ⟨-, hpre⟩ := (Φ.toSurfaceModel.vertexLink v).connected_iff.mp hconn
     obtain ⟨p⟩ := (Φ.toSurfaceModel.vertexLink v).preconnected_iff.mp hpre ⟨e, rfl⟩ ⟨e', rfl⟩
-    exact hw_ne (congrArg (fun x : (Φ.toSurfaceModel.vertexLink v).V ↦ (x.1 : G.Dart).snd)
+    exact hw_ne (congrArg (fun x : (Φ.toSurfaceModel.vertexLink v).V ↦ (x.val : G.Dart).snd)
       (hstay ⟨e', rfl⟩ p))
   have hlen : (Φ.faceWalk f).length = Φ.sides f := Φ.length_faceWalk f
   rw [← hlen]

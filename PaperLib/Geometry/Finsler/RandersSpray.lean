@@ -29,6 +29,11 @@ exact spray decomposition `G_F = G_α + (e_{00}/(2F) - s_0) y + α s^♯(y)`
   `velDerivHalfSq_randersNorm`, `fundamentalTensor_randersNorm`.
 - **Spray & $S$-curvature**: `sprayCoeff_randersMetric`, `sCurvature_randersMetric`,
   `sCurvature_randersMetric_zero_covector`.
+
+## References
+
+* Ashok Kumar, Hemangi Madhusudan Shah, Bankteshwar Tiwari, *The Funk-Finsler Structure in the
+  Constant Curvature Spaces*, arXiv:2502.16149 (2025) (source licensed under CC0 1.0).
 -/
 
 open Filter Set Matrix

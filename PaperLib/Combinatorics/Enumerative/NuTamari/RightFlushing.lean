@@ -70,6 +70,8 @@ lattice structure and decidable order instances to `NuTamari ν`:
   Trans. Amer. Math. Soc. **369** (2017), no. 7, 5219–5239, doi:10.1090/tran/7004.
 - W. Fang and L.-F. Préville-Ratelle, *The enumeration of generalized Tamari intervals*,
   European J. Combin. **61** (2017), 69–84, doi:10.1016/j.ejc.2016.10.003.
+* Cesar Ceballos, Clément Chenevière, *On linear intervals in the alt $ν$-Tamari lattices*,
+  arXiv:2305.02250 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +189,7 @@ non-leftmost nodes placed at heights strictly below `y`). -/
 /-- Columns of the nodes placed at row `y : Fin (n + 1)` by right flushing `μ : NuPath ν`. -/
 @[expose] def rightFlushRow {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (y : Fin (n + 1)) :
     Finset ℕ :=
-  topK (Finset.Icc 0 (TauCeti.prefixSum (y.1 + 1) ν) \ rightFlushForbidden μ y.1)
+  topK (Finset.Icc 0 (TauCeti.prefixSum (y.val + 1) ν) \ rightFlushForbidden μ y.val)
     (μ.rowSteps y + 1)
 
 /-- At height `0`, no columns are forbidden. -/
@@ -197,7 +199,7 @@ non-leftmost nodes placed at heights strictly below `y`). -/
 /-- Definitional expansion of `rightFlushRow`. -/
 theorem rightFlushRow_def {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (y : Fin (n + 1)) :
     rightFlushRow μ y =
-      topK (Finset.Icc 0 (TauCeti.prefixSum (y.1 + 1) ν) \ rightFlushForbidden μ y.1)
+      topK (Finset.Icc 0 (TauCeti.prefixSum (y.val + 1) ν) \ rightFlushForbidden μ y.val)
         (μ.rowSteps y + 1) := rfl
 
 private lemma rightFlushForbidden_spec {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν)
@@ -277,18 +279,19 @@ theorem rightFlushForbidden_mono {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPa
 /-- Every row `rightFlushRow μ y` lies in the available interval at height `y`. -/
 theorem rightFlushRow_subset {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (y : Fin (n + 1)) :
     rightFlushRow μ y ⊆
-      Finset.Icc 0 (TauCeti.prefixSum (y.1 + 1) ν) \ rightFlushForbidden μ y.1 := topK_subset _ _
+      Finset.Icc 0 (TauCeti.prefixSum (y.val + 1) ν) \ rightFlushForbidden μ y.val :=
+          topK_subset _ _
 
 /-- Cardinality of `rightFlushRow μ y` equals `μ.rowSteps y + 1`. -/
 theorem card_rightFlushRow {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (y : Fin (n + 1)) :
     (rightFlushRow μ y).card = μ.rowSteps y + 1 := by
-  have hforb_sub : rightFlushForbidden μ y.1 ⊆ Finset.Icc 0 (TauCeti.prefixSum (y.1 + 1) ν) :=
+  have hforb_sub : rightFlushForbidden μ y.val ⊆ Finset.Icc 0 (TauCeti.prefixSum (y.val + 1) ν) :=
     (rightFlushForbidden_subset μ (Nat.le_of_lt y.isLt)).trans fun _ hx ↦ mem_Icc.mpr
       ⟨(mem_Icc.mp hx).1, (mem_Icc.mp hx).2.trans
-        (TauCeti.monotone_prefixSum (fun _ ↦ Nat.zero_le _) (Nat.le_succ y.1))⟩
+        (TauCeti.monotone_prefixSum (fun _ ↦ Nat.zero_le _) (Nat.le_succ y.val))⟩
   have havail_card :
-      (Finset.Icc 0 (TauCeti.prefixSum (y.1 + 1) ν) \ rightFlushForbidden μ y.1).card =
-        TauCeti.prefixSum (y.1 + 1) ν + 1 - TauCeti.prefixSum y.1 μ.rowSteps := by
+      (Finset.Icc 0 (TauCeti.prefixSum (y.val + 1) ν) \ rightFlushForbidden μ y.val).card =
+        TauCeti.prefixSum (y.val + 1) ν + 1 - TauCeti.prefixSum y.val μ.rowSteps := by
     rw [card_sdiff_of_subset hforb_sub, Nat.card_Icc, tsub_zero,
       card_rightFlushForbidden μ (Nat.le_of_lt y.isLt)]
   have hps := TauCeti.prefixSum_succ y.isLt μ.rowSteps; rw [Fin.eta] at hps
@@ -302,18 +305,18 @@ theorem rightFlushRow_nonempty {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath
 
 /-- Recursive step equation for `rightFlushForbidden` at `y.1 + 1`. -/
 theorem rightFlushForbidden_succ {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (y : Fin (n + 1)) :
-    rightFlushForbidden μ (y.1 + 1) =
-      rightFlushForbidden μ y.1 ∪
+    rightFlushForbidden μ (y.val + 1) =
+      rightFlushForbidden μ y.val ∪
         (rightFlushRow μ y).erase ((rightFlushRow μ y).min' (rightFlushRow_nonempty μ y)) := by
   rw [rightFlushForbidden, dite_eq_left y.isLt]
-  exact congrArg (rightFlushForbidden μ y.1 ∪ ·) (dite_eq_left (rightFlushRow_nonempty μ y))
+  exact congrArg (rightFlushForbidden μ y.val ∪ ·) (dite_eq_left (rightFlushRow_nonempty μ y))
 
 /-- The node set produced by right flushing `μ` is maximal pairwise $\nu$-compatible inside
 `ferrersFinset ν`. -/
 theorem isMaximalCompatible_rightFlush {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) :
     IsMaximalCompatible ν (ferrersFinset ν)
-      (Finset.univ.biUnion fun y : Fin (n + 1) ↦ (rightFlushRow μ y).image (·, y.1)) := by
-  let S := Finset.univ.biUnion fun y : Fin (n + 1) ↦ (rightFlushRow μ y).image (·, y.1)
+      (Finset.univ.biUnion fun y : Fin (n + 1) ↦ (rightFlushRow μ y).image (·, y.val)) := by
+  let S := Finset.univ.biUnion fun y : Fin (n + 1) ↦ (rightFlushRow μ y).image (·, y.val)
   have hsub : S ⊆ ferrersFinset ν := fun p hp ↦ by
     rcases mem_biUnion.mp hp with ⟨y, _, hp_img⟩
     rcases mem_image.mp hp_img with ⟨x, hx, rfl⟩
@@ -321,14 +324,14 @@ theorem isMaximalCompatible_rightFlush {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ 
       (mem_Icc.mp (mem_sdiff.mp (rightFlushRow_subset μ y hx)).1).2⟩
   have hdisj :
       ((Finset.univ : Finset (Fin (n + 1))) : Set (Fin (n + 1))).PairwiseDisjoint
-        (fun y ↦ (rightFlushRow μ y).image (·, y.1)) := fun a _ b _ hab ↦
+        (fun y ↦ (rightFlushRow μ y).image (·, y.val)) := fun a _ b _ hab ↦
     Finset.disjoint_left.mpr fun p ha hb ↦ by
       rcases mem_image.mp ha with ⟨_, _, rfl⟩; rcases mem_image.mp hb with ⟨_, _, h2⟩
       exact hab (Fin.ext (congrArg Prod.snd h2).symm)
   have hcard : S.card = NuPath.eastCount ν + n + 1 := by
     dsimp only [S]; rw [card_biUnion hdisj]
     have hrow : ∀ y : Fin (n + 1),
-        ((rightFlushRow μ y).image (·, y.1)).card = μ.rowSteps y + 1 := fun y ↦ by
+        ((rightFlushRow μ y).image (·, y.val)).card = μ.rowSteps y + 1 := fun y ↦ by
       rw [card_image_of_injOn (fun _ _ _ _ h ↦ congrArg Prod.fst h), card_rightFlushRow]
     simp_rw [hrow, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       smul_eq_mul, mul_one, μ.sum_rowSteps]; omega
@@ -338,15 +341,15 @@ theorem isMaximalCompatible_rightFlush {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ 
       intro p q hp hq hx hy hbr
       rcases mem_biUnion.mp hp with ⟨y₁, _, hp_img⟩; rcases mem_image.mp hp_img with ⟨x₁, hx₁, rfl⟩
       rcases mem_biUnion.mp hq with ⟨y₂, _, hq_img⟩; rcases mem_image.mp hq_img with ⟨x₂, hx₂, rfl⟩
-      have hx₂_nforb : x₂ ∉ rightFlushForbidden μ y₂.1 :=
+      have hx₂_nforb : x₂ ∉ rightFlushForbidden μ y₂.val :=
         (mem_sdiff.mp (rightFlushRow_subset μ y₂ hx₂)).2
       by_cases hx₂_row₁ : x₂ ∈ rightFlushRow μ y₁
       · have hne_min : x₂ ≠ (rightFlushRow μ y₁).min' (rightFlushRow_nonempty μ y₁) := by
           have := (rightFlushRow μ y₁).min'_le x₁ hx₁; dsimp only at hx; omega
-        have hx₂_forb₁ : x₂ ∈ rightFlushForbidden μ (y₁.1 + 1) := by
+        have hx₂_forb₁ : x₂ ∈ rightFlushForbidden μ (y₁.val + 1) := by
           rw [rightFlushForbidden_succ]; exact mem_union_right _ (mem_erase.mpr ⟨hne_min, hx₂_row₁⟩)
         exact hx₂_nforb (rightFlushForbidden_mono μ (Nat.succ_le_of_lt hy) hx₂_forb₁)
-      · by_cases hx₂_forb₀ : x₂ ∈ rightFlushForbidden μ y₁.1
+      · by_cases hx₂_forb₀ : x₂ ∈ rightFlushForbidden μ y₁.val
         · exact hx₂_nforb (rightFlushForbidden_mono μ hy.le hx₂_forb₀)
         · have hlt := lt_of_mem_topK_of_mem_sdiff hx₁ (mem_sdiff.mpr
             ⟨mem_sdiff.mpr ⟨mem_Icc.mpr ⟨Nat.zero_le _, hbr.2⟩, hx₂_forb₀⟩, hx₂_row₁⟩)
@@ -362,13 +365,13 @@ namespace NuPath
 /-- The right-flushed $\nu$-tree `μ.rightFlush` associated with `μ : NuPath ν`, built row-by-row
 from `y = 0` to `n` using `rightFlushRow`. -/
 @[expose] def rightFlush {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) : NuTree ν where
-  nodes := Finset.univ.biUnion fun y : Fin (n + 1) ↦ (rightFlushRow μ y).image (·, y.1)
+  nodes := Finset.univ.biUnion fun y : Fin (n + 1) ↦ (rightFlushRow μ y).image (·, y.val)
   isMaximal := isMaximalCompatible_rightFlush μ
 
 /-- Node set of `μ.rightFlush`. -/
 theorem nodes_rightFlush {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) :
     μ.rightFlush.nodes =
-      Finset.univ.biUnion fun y : Fin (n + 1) ↦ (rightFlushRow μ y).image (·, y.1) := rfl
+      Finset.univ.biUnion fun y : Fin (n + 1) ↦ (rightFlushRow μ y).image (·, y.val) := rfl
 
 /-- Membership characterization for `μ.rightFlush`. -/
 @[grind =] theorem mem_rightFlush_iff {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν)
@@ -386,7 +389,7 @@ namespace NuTree
 
 /-- Row `i` of `μ.rightFlush` is the image of `rightFlushRow μ i`. -/
 theorem rowFinset_rightFlush {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (i : Fin (n + 1)) :
-    (μ.rightFlush).rowFinset i = (rightFlushRow μ i).image (·, i.1) := by
+    (μ.rightFlush).rowFinset i = (rightFlushRow μ i).image (·, i.val) := by
   ext ⟨x, y⟩; rw [rowFinset_def, mem_filter, NuPath.mem_rightFlush_iff, mem_image]
   constructor
   · rintro ⟨⟨_, hx⟩, rfl⟩; dsimp only at hx; exact ⟨x, hx, rfl⟩
@@ -409,7 +412,7 @@ theorem leftmostCol_rightFlush {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath
   rw [rowFinset_rightFlush, mem_image]; simp only [mem_image, Prod.exists]
   exact ⟨fun ⟨a, _, ⟨u, hu, hab⟩, hax⟩ ↦ by
       have h1 : u = a := congrArg Prod.fst hab; rwa [← hax, ← h1],
-    fun hx ↦ ⟨x, y.1, ⟨x, hx, rfl⟩, rfl⟩⟩
+    fun hx ↦ ⟨x, y.val, ⟨x, hx, rfl⟩, rfl⟩⟩
 
 end NuTree
 
@@ -424,29 +427,29 @@ namespace NuTree
 /-- Prefix sum bound for `T.rowCount` from `card_filter_height_le_of_pairwise_nuCompatible`. -/
 theorem prefixSum_rowCount_le {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν)
     (j : Fin (n + 1)) :
-    TauCeti.prefixSum (j.1 + 1) T.rowCount ≤ TauCeti.prefixSum (j.1 + 1) ν := by
+    TauCeti.prefixSum (j.val + 1) T.rowCount ≤ TauCeti.prefixSum (j.val + 1) ν := by
   have hbd := card_filter_height_le_of_pairwise_nuCompatible
-    T.isMaximal.subset T.isMaximal.pairwise j.1
-  have hpart : T.nodes.filter (fun p ↦ p.2 ≤ j.1) =
-      (Finset.univ.filter fun i : Fin (n + 1) ↦ i.1 < j.1 + 1).biUnion T.rowFinset := by
+    T.isMaximal.subset T.isMaximal.pairwise j.val
+  have hpart : T.nodes.filter (fun p ↦ p.2 ≤ j.val) =
+      (Finset.univ.filter fun i : Fin (n + 1) ↦ i.val < j.val + 1).biUnion T.rowFinset := by
     ext p; simp only [mem_filter, mem_biUnion, mem_univ, true_and, rowFinset_def]
     exact ⟨fun ⟨hp, hpj⟩ ↦ ⟨⟨p.2, Nat.lt_succ_of_le (T.snd_le hp)⟩, Nat.lt_succ_of_le hpj, hp, rfl⟩,
       fun ⟨i, hij, hp, hp2⟩ ↦ ⟨hp, by omega⟩⟩
   have hdisj :
-      ((Finset.univ.filter fun i : Fin (n + 1) ↦ i.1 < j.1 + 1) :
+      ((Finset.univ.filter fun i : Fin (n + 1) ↦ i.val < j.val + 1) :
         Set (Fin (n + 1))).PairwiseDisjoint T.rowFinset := fun a _ b _ hab ↦
     Finset.disjoint_left.mpr fun p ha hb ↦ by
       rw [rowFinset_def, mem_filter] at ha hb; exact hab (Fin.ext (ha.2.symm.trans hb.2))
-  have hcard_part : (T.nodes.filter fun p ↦ p.2 ≤ j.1).card =
-      TauCeti.prefixSum (j.1 + 1) T.rowCount + (j.1 + 1) := by
+  have hcard_part : (T.nodes.filter fun p ↦ p.2 ≤ j.val).card =
+      TauCeti.prefixSum (j.val + 1) T.rowCount + (j.val + 1) := by
     rw [hpart, card_biUnion hdisj]
-    have hsum : ∑ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ i.1 < j.1 + 1),
+    have hsum : ∑ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ i.val < j.val + 1),
         (T.rowFinset i).card =
-        (∑ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ i.1 < j.1 + 1), T.rowCount i) +
-        (Finset.univ.filter (fun i : Fin (n + 1) ↦ i.1 < j.1 + 1)).card := by
+        (∑ i ∈ Finset.univ.filter (fun i : Fin (n + 1) ↦ i.val < j.val + 1), T.rowCount i) +
+        (Finset.univ.filter (fun i : Fin (n + 1) ↦ i.val < j.val + 1)).card := by
       simp_rw [T.card_rowFinset, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, mul_one]
-    have hfilt : (Finset.univ.filter fun i : Fin (n + 1) ↦ i.1 < j.1 + 1) =
-        (Finset.range (j.1 + 1)).attachFin (fun _ ha ↦
+    have hfilt : (Finset.univ.filter fun i : Fin (n + 1) ↦ i.val < j.val + 1) =
+        (Finset.range (j.val + 1)).attachFin (fun _ ha ↦
           lt_of_lt_of_le (Finset.mem_range.mp ha) j.isLt) := by ext i; simp
     rw [hsum, ← TauCeti.prefixSum_def, hfilt, Finset.card_attachFin, Finset.card_range]
   omega
@@ -480,11 +483,11 @@ private lemma rowFinset_image_fst_card {n : ℕ} {ν : Fin (n + 1) → ℕ} (T :
 
 private lemma rightFlushRow_leftFlush_of_eq {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν)
     (y : Fin (n + 1))
-    (hforb : rightFlushForbidden T.leftFlush y.1 =
-      (Finset.univ.filter fun y' : Fin (n + 1) ↦ y'.1 < y.1).biUnion fun y' ↦
+    (hforb : rightFlushForbidden T.leftFlush y.val =
+      (Finset.univ.filter fun y' : Fin (n + 1) ↦ y'.val < y.val).biUnion fun y' ↦
         ((T.rowFinset y').image Prod.fst).erase (T.leftmostCol y')) :
     rightFlushRow T.leftFlush y = (T.rowFinset y).image Prod.fst := by
-  let forb := rightFlushForbidden T.leftFlush y.1
+  let forb := rightFlushForbidden T.leftFlush y.val
   rw [rightFlushRow_def, rowSteps_leftFlush]
   refine (eq_topK_of_subset_of_card_of_lt ?_ (rowFinset_image_fst_card T y) ?_).symm
   · intro x hx; rcases mem_image.mp hx with ⟨p, hp, rfl⟩
@@ -498,10 +501,10 @@ private lemma rightFlushRow_leftFlush_of_eq {n : ℕ} {ν : Fin (n + 1) → ℕ}
     have hq_left : T.leftmostCol y' < p.1 := by
       have := T.leftmostCol_le y' hq.1 hq.2; omega
     let xFin : Fin (NuPath.eastCount ν) := ⟨p.1 - 1, by have := T.fst_le hp.1; omega⟩
-    have hxFin : xFin.1 + 1 = p.1 := by dsimp [xFin]; omega
-    have hq_eq : q = (xFin.1 + 1, y'.1) := Prod.ext (by omega) hq.2
-    have hhv : T.heightVec xFin = y'.1 := (T.heightVec_eq_iff xFin y'.1).mpr
-      ⟨hq_eq ▸ hq.1, (T.leftmostCol y', y'.1), T.leftmostCol_mem y', rfl, by omega⟩
+    have hxFin : xFin.val + 1 = p.1 := by dsimp [xFin]; omega
+    have hq_eq : q = (xFin.val + 1, y'.val) := Prod.ext (by omega) hq.2
+    have hhv : T.heightVec xFin = y'.val := (T.heightVec_eq_iff xFin y'.val).mpr
+      ⟨hq_eq ▸ hq.1, (T.leftmostCol y', y'.val), T.leftmostCol_mem y', rfl, by omega⟩
     have hle := T.snd_le_heightVec hp.1 (by omega)
     change p.2 ≤ T.heightVec xFin at hle; omega
   · intro x hx x' hx'
@@ -510,10 +513,10 @@ private lemma rightFlushRow_leftFlush_of_eq {n : ℕ} {ν : Fin (n + 1) → ℕ}
     rw [mem_sdiff, mem_sdiff, mem_Icc, mem_image] at hx'
     rcases hx' with ⟨⟨⟨_, hx'_bd⟩, hx'_nforb⟩, hx'_nrows⟩
     by_contra hle; push Not at hle
-    have hx'_notT : (x', y.1) ∉ T.nodes := fun hmem ↦
-      hx'_nrows ⟨(x', y.1), by rw [rowFinset_def, mem_filter]; exact ⟨hmem, rfl⟩, rfl⟩
+    have hx'_notT : (x', y.val) ∉ T.nodes := fun hmem ↦
+      hx'_nrows ⟨(x', y.val), by rw [rowFinset_def, mem_filter]; exact ⟨hmem, rfl⟩, rfl⟩
     have hlt : p.1 < x' := lt_of_le_of_ne hle fun heq ↦ hx'_notT (heq ▸ hp.2 ▸ hp.1)
-    have hx'_fer : (x', y.1) ∈ ferrersFinset ν :=
+    have hx'_fer : (x', y.val) ∈ ferrersFinset ν :=
       PaperLib.Combinatorics.mem_ferrersFinset.mpr ⟨Nat.lt_succ_iff.mp y.isLt, hx'_bd⟩
     obtain ⟨s, hsT, hincomp⟩ := T.isMaximal.exists_incompatible_of_notMem hx'_fer hx'_notT
     rw [nuIncompatible_iff_corners hx'_fer (T.mem_ferrersFinset hsT)] at hincomp
@@ -528,10 +531,10 @@ private lemma rightFlushRow_leftFlush_of_eq {n : ℕ} {ν : Fin (n + 1) → ℕ}
     · have hx'_ec : x' ≤ NuPath.eastCount ν :=
         isFerrersPoint_fst_le_eastCount (PaperLib.Combinatorics.mem_ferrersFinset.mp hx'_fer)
       let xFin : Fin (NuPath.eastCount ν) := ⟨x' - 1, by omega⟩
-      have hx1 : xFin.1 + 1 = x' := by dsimp [xFin]; omega
+      have hx1 : xFin.val + 1 = x' := by dsimp [xFin]; omega
       let y' := T.heightVec xFin
       have hy'_mem : (x', y') ∈ T.nodes := hx1 ▸ T.heightVec_mem xFin
-      rcases lt_trichotomy y' y.1 with hy_lt | hy_eq | hy_gt
+      rcases lt_trichotomy y' y.val with hy_lt | hy_eq | hy_gt
       · let yf : Fin (n + 1) := ⟨y', Nat.lt_succ_of_le (T.heightVec_le xFin)⟩
         have hx'_forb : x' ∈ forb := by
           dsimp only [forb]; rw [hforb, mem_biUnion]
@@ -551,7 +554,7 @@ private lemma rightFlushRow_leftFlush_of_eq {n : ℕ} {ν : Fin (n + 1) → ℕ}
 private lemma rightFlushForbidden_leftFlush_eq {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν)
     (k : ℕ) :
     rightFlushForbidden T.leftFlush k =
-      (Finset.univ.filter fun y : Fin (n + 1) ↦ y.1 < k).biUnion fun y ↦
+      (Finset.univ.filter fun y : Fin (n + 1) ↦ y.val < k).biUnion fun y ↦
         ((T.rowFinset y).image Prod.fst).erase (T.leftmostCol y) := by
   induction k with
   | zero => simp
@@ -561,7 +564,7 @@ private lemma rightFlushForbidden_leftFlush_eq {n : ℕ} {ν : Fin (n + 1) → �
       have hrow := rightFlushRow_leftFlush_of_eq T y ih
       have hm : (rightFlushRow T.leftFlush y).min' (rightFlushRow_nonempty T.leftFlush y) =
           T.leftmostCol y := by rw [T.leftmostCol_def]; congr 1
-      change rightFlushForbidden T.leftFlush (y.1 + 1) = _
+      change rightFlushForbidden T.leftFlush (y.val + 1) = _
       rw [rightFlushForbidden_succ, ih, hm]; ext z
       simp only [mem_union, mem_erase, hrow, mem_biUnion, mem_filter, mem_univ, true_and]
       exact ⟨fun h ↦ h.elim (fun ⟨y', hy', hyz⟩ ↦ ⟨y', Nat.lt_succ_of_lt hy', hyz⟩)
@@ -579,19 +582,20 @@ private lemma rightFlushForbidden_leftFlush_eq {n : ℕ} {ν : Fin (n + 1) → �
   constructor
   · rintro ⟨hp, hx⟩
     let y : Fin (n + 1) := ⟨p.2, Nat.lt_succ_of_le hp⟩
-    rw [rightFlushRow_leftFlush_of_eq T y (rightFlushForbidden_leftFlush_eq T y.1), mem_image] at hx
+    rw [rightFlushRow_leftFlush_of_eq T y
+        (rightFlushForbidden_leftFlush_eq T y.val), mem_image] at hx
     rcases hx with ⟨q, hq, hqx⟩; rw [rowFinset_def, mem_filter] at hq
     exact (Prod.ext hqx.symm hq.2.symm) ▸ hq.1
   · intro hp; let y : Fin (n + 1) := ⟨p.2, Nat.lt_succ_of_le (T.snd_le hp)⟩
     refine ⟨T.snd_le hp, ?_⟩
-    rw [rightFlushRow_leftFlush_of_eq T y (rightFlushForbidden_leftFlush_eq T y.1), mem_image]
+    rw [rightFlushRow_leftFlush_of_eq T y (rightFlushForbidden_leftFlush_eq T y.val), mem_image]
     exact ⟨p, by rw [rowFinset_def, mem_filter]; exact ⟨hp, rfl⟩, rfl⟩
 
 /-- Characterization of membership in `rightFlushForbidden T.leftFlush k` via `T.heightVec`. -/
 theorem mem_rightFlushForbidden_leftFlush {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν)
     (k x : ℕ) :
     x ∈ rightFlushForbidden T.leftFlush k ↔
-      ∃ x' : Fin (NuPath.eastCount ν), x = x'.1 + 1 ∧ T.heightVec x' < k := by
+      ∃ x' : Fin (NuPath.eastCount ν), x = x'.val + 1 ∧ T.heightVec x' < k := by
   rw [rightFlushForbidden_leftFlush_eq, mem_biUnion]
   constructor
   · rintro ⟨y, hy, hx⟩; simp only [mem_filter, mem_univ, true_and] at hy
@@ -599,10 +603,10 @@ theorem mem_rightFlushForbidden_leftFlush {n : ℕ} {ν : Fin (n + 1) → ℕ} (
     rw [rowFinset_def, mem_filter] at hp
     have hlt := lt_of_le_of_ne (T.leftmostCol_le y hp.1 hp.2) hne.symm
     let x' : Fin (NuPath.eastCount ν) := ⟨p.1 - 1, by have := T.fst_le hp.1; omega⟩
-    have hx'1 : x'.1 + 1 = p.1 := by dsimp [x']; omega
-    have hp_eq : p = (x'.1 + 1, y.1) := Prod.ext hx'1.symm hp.2
-    have hhv : T.heightVec x' = y.1 := (T.heightVec_eq_iff x' y.1).mpr
-      ⟨hp_eq ▸ hp.1, (T.leftmostCol y, y.1), T.leftmostCol_mem y, rfl, by omega⟩
+    have hx'1 : x'.val + 1 = p.1 := by dsimp [x']; omega
+    have hp_eq : p = (x'.val + 1, y.val) := Prod.ext hx'1.symm hp.2
+    have hhv : T.heightVec x' = y.val := (T.heightVec_eq_iff x' y.val).mpr
+      ⟨hp_eq ▸ hp.1, (T.leftmostCol y, y.val), T.leftmostCol_mem y, rfl, by omega⟩
     exact ⟨x', hx'1.symm, hhv ▸ hy⟩
   · rintro ⟨x', rfl, hx'⟩
     exact ⟨⟨T.heightVec x', Nat.lt_succ_of_le (T.heightVec_le x')⟩,
@@ -651,16 +655,16 @@ namespace NuTree
 /-- Open columns `x ∈ [1, TauCeti.prefixSum (y.1 + 1) ν]` of `T : NuTree ν` at height
 `y : Fin (n + 1)`: those columns whose unique non-leftmost node lies strictly above `y.1`. -/
 @[expose] def openCols {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν) (y : Fin (n + 1)) : Finset ℕ :=
-  (Finset.Icc 1 (TauCeti.prefixSum (y.1 + 1) ν)).filter fun x ↦
-    if h : x - 1 < NuPath.eastCount ν then y.1 < T.heightVec ⟨x - 1, h⟩ else False
+  (Finset.Icc 1 (TauCeti.prefixSum (y.val + 1) ν)).filter fun x ↦
+    if h : x - 1 < NuPath.eastCount ν then y.val < T.heightVec ⟨x - 1, h⟩ else False
 
 /-- Definitional expansion of `NuTree.openCols`. -/
 theorem openCols_def {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν) (y : Fin (n + 1)) :
-    T.openCols y = (Finset.Icc 1 (TauCeti.prefixSum (y.1 + 1) ν)).filter fun x ↦
-      if h : x - 1 < NuPath.eastCount ν then y.1 < T.heightVec ⟨x - 1, h⟩ else False := rfl
+    T.openCols y = (Finset.Icc 1 (TauCeti.prefixSum (y.val + 1) ν)).filter fun x ↦
+      if h : x - 1 < NuPath.eastCount ν then y.val < T.heightVec ⟨x - 1, h⟩ else False := rfl
 
 private lemma prefixSum_le_eastCount_fin {n : ℕ} (ν : Fin (n + 1) → ℕ) (y : Fin (n + 1)) :
-    TauCeti.prefixSum (y.1 + 1) ν ≤ NuPath.eastCount ν := by
+    TauCeti.prefixSum (y.val + 1) ν ≤ NuPath.eastCount ν := by
   rw [NuPath.eastCount_def, ← TauCeti.prefixSum_of_le (k := n + 1) le_rfl ν]
   exact TauCeti.monotone_prefixSum (fun _ ↦ Nat.zero_le _) y.isLt
 
@@ -668,8 +672,8 @@ private lemma prefixSum_le_eastCount_fin {n : ℕ} (ν : Fin (n + 1) → ℕ) (y
 @[simp, grind =] theorem mem_openCols {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν)
     (y : Fin (n + 1)) (x : ℕ) :
     x ∈ T.openCols y ↔
-      1 ≤ x ∧ x ≤ TauCeti.prefixSum (y.1 + 1) ν ∧
-        ∃ hx : x - 1 < NuPath.eastCount ν, y.1 < T.heightVec ⟨x - 1, hx⟩ := by
+      1 ≤ x ∧ x ≤ TauCeti.prefixSum (y.val + 1) ν ∧
+        ∃ hx : x - 1 < NuPath.eastCount ν, y.val < T.heightVec ⟨x - 1, hx⟩ := by
   rw [openCols_def, mem_filter, mem_Icc]
   have hps_le := prefixSum_le_eastCount_fin ν y
   constructor
@@ -683,7 +687,8 @@ private lemma prefixSum_le_eastCount_fin {n : ℕ} (ν : Fin (n + 1) → ℕ) (y
 `Finset.Icc 1 (TauCeti.prefixSum (y.1 + 1) ν)`. -/
 theorem openCols_eq_sdiff {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν) (y : Fin (n + 1)) :
     T.openCols y =
-      Finset.Icc 1 (TauCeti.prefixSum (y.1 + 1) ν) \ rightFlushForbidden T.leftFlush (y.1 + 1) := by
+      Finset.Icc 1 (TauCeti.prefixSum (y.val + 1) ν) \ rightFlushForbidden T.leftFlush (y.val +
+          1) := by
   ext x; rw [mem_openCols, mem_sdiff, mem_Icc, mem_rightFlushForbidden_leftFlush]
   have hps_le := prefixSum_le_eastCount_fin ν y
   constructor
@@ -700,16 +705,16 @@ theorem openCols_eq_sdiff {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν) (
 `TauCeti.prefixSum (y.1 + 1) ν - TauCeti.prefixSum (y.1 + 1) T.rowCount`. -/
 theorem card_openCols {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν) (y : Fin (n + 1)) :
     (T.openCols y).card =
-      TauCeti.prefixSum (y.1 + 1) ν - TauCeti.prefixSum (y.1 + 1) T.rowCount := by
+      TauCeti.prefixSum (y.val + 1) ν - TauCeti.prefixSum (y.val + 1) T.rowCount := by
   rw [openCols_eq_sdiff, card_sdiff_of_subset
-    (rightFlushForbidden_spec T.leftFlush (y.1 + 1) y.isLt).2,
+    (rightFlushForbidden_spec T.leftFlush (y.val + 1) y.isLt).2,
     Nat.card_Icc, add_tsub_cancel_right,
     card_rightFlushForbidden T.leftFlush y.isLt, rowSteps_leftFlush]
 
 /-- Cardinality of `(μ.rightFlush).openCols y` equals the $\nu$-altitude of `μ` at row-end `y`. -/
 theorem openCols_card {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν) (y : Fin (n + 1)) :
     ((μ.rightFlush).openCols y).card =
-      (nuAltitude ν ((TauCeti.prefixSum (y.1 + 1) μ.rowSteps : ℕ) : ℤ) y.1).toNat := by
+      (nuAltitude ν ((TauCeti.prefixSum (y.val + 1) μ.rowSteps : ℕ) : ℤ) y.val).toNat := by
   have hrc : μ.rightFlush.rowCount = μ.rowSteps := funext (rowCount_rightFlush μ)
   rw [card_openCols, hrc, nuAltitude_def]
   have hle := μ.prefixSum_le y; omega
@@ -752,8 +757,8 @@ private lemma openCols_sub_of_nw {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTre
       exact T.compatible hp huT hincomp
     exact ⟨hx1, hx_le_p.trans (hpx ▸ hqf.2), hx_lt, hpy.trans hlt'⟩
   · intro t hyt hts
-    have hyt' : q.2 < t.1 := hyt
-    have hts' : t.1 < p.2 := hts
+    have hyt' : q.2 < t.val := hyt
+    have hts' : t.val < p.2 := hts
     have hsub : T.openCols y₀ ⊆ T.openCols t := by
       intro x hx; rw [NuTree.mem_openCols] at hx ⊢
       rcases hx with ⟨hx1, hx_bd, hx_lt, hlt⟩
@@ -795,17 +800,17 @@ private lemma openCols_sub_of_nw {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTre
           exact T.compatible hr huT hincomp
     refine Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq ↦ ?_⟩
     let xt := T.leftmostCol t
-    have hutT : (xt, t.1) ∈ T.nodes := T.leftmostCol_mem t
+    have hutT : (xt, t.val) ∈ T.nodes := T.leftmostCol_mem t
     have hq_lt_xt : q.1 < xt := by
       by_contra hle; push Not at hle
       rcases lt_or_eq_of_le hle with hlt | hheq
-      · have hincomp : NuIncompatible ν (xt, t.1) p := by
+      · have hincomp : NuIncompatible ν (xt, t.val) p := by
           rw [nuIncompatible_iff_corners (T.mem_ferrersFinset hutT) (T.mem_ferrersFinset hp)]
           refine ⟨Or.inl ⟨by dsimp; omega, hts'⟩, ?_⟩
           rw [max_eq_right (by dsimp; omega), min_eq_left hts'.le]
           exact (hqf.mono_up hyt'.le (Nat.lt_succ_iff.mp t.isLt)).mono_left (by rw [hpx])
         exact T.compatible hutT hp hincomp
-      · have hrect_mem : (xt, t.1) ∈ T.nodes ∩ rectFinset p r := by
+      · have hrect_mem : (xt, t.val) ∈ T.nodes ∩ rectFinset p r := by
           refine mem_inter.mpr ⟨hutT, mem_rectFinset.mpr ?_⟩
           rw [min_eq_left (by omega), max_eq_right (by omega),
             min_eq_right (by omega), max_eq_left (by omega)]
@@ -822,7 +827,7 @@ private lemma openCols_sub_of_nw {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTre
       exact ⟨by omega, T.leftmostCol_le_prefixSum t, hx_lt,
         T.snd_lt_heightVec_of_eq_leftmostCol hutT (by omega) rfl⟩
     rw [← heq, NuTree.mem_openCols] at hxt_open
-    have hincomp : NuIncompatible ν q (xt, t.1) := by
+    have hincomp : NuIncompatible ν q (xt, t.val) := by
       rw [nuIncompatible_iff_corners (T.mem_ferrersFinset hq) (T.mem_ferrersFinset hutT)]
       refine ⟨Or.inl ⟨hq_lt_xt, hyt'⟩, ?_⟩
       rw [max_eq_right hq_lt_xt.le, min_eq_left hyt'.le]
@@ -958,7 +963,7 @@ private lemma empty_rect_of_min_nw {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuT
 private lemma exists_rotateNW_at_row {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν)
     (r₀ : Fin n) (hk : 1 ≤ T.leftFlush.rowSteps r₀.castSucc) :
     ∃ T' : NuTree ν, NuTree.RotationStep T T' ∧ T'.leftFlush = T.leftFlush.nuRotate r₀ hk := by
-  let q : ℕ × ℕ := (T.leftmostCol r₀.castSucc, r₀.1)
+  let q : ℕ × ℕ := (T.leftmostCol r₀.castSucc, r₀.val)
   have hq : q ∈ T.nodes := T.leftmostCol_mem r₀.castSucc
   let rset := (T.rowFinset r₀.castSucc).erase q
   have hrset_ne : rset.Nonempty := by
@@ -1201,14 +1206,14 @@ end NuTamariLattice
 section Benchmarks
 
 private lemma prefixSum_eneen_fin (y : Fin 3) :
-    TauCeti.prefixSum (y.1 + 1) ![1, 2, 0] = ![1, 3, 3] y := by
+    TauCeti.prefixSum (y.val + 1) ![1, 2, 0] = ![1, 3, 3] y := by
   fin_cases y <;> (rw [TauCeti.prefixSum_def]; decide)
 
 private lemma rightFlushForbidden_succ_eq {n : ℕ} {ν : Fin (n + 1) → ℕ} (μ : NuPath ν)
     (k : ℕ) (hk : k < n + 1) (r : Finset ℕ) (hne : r.Nonempty)
     (hr : rightFlushRow μ ⟨k, hk⟩ = r) :
     rightFlushForbidden μ (k + 1) = rightFlushForbidden μ k ∪ r.erase (r.min' hne) := by
-  change rightFlushForbidden μ ((⟨k, hk⟩ : Fin (n + 1)).1 + 1) = _
+  change rightFlushForbidden μ ((⟨k, hk⟩ : Fin (n + 1)).val + 1) = _
   rw [rightFlushForbidden_succ]; subst hr; rfl
 
 private lemma mem_rightFlush_eneen_iff (μ : NuPath ![1, 2, 0])
@@ -1307,7 +1312,7 @@ private lemma nuTamari_eneen_cover_aux :
         refine (nuExcursionEndRow_eq_iff _ 0).mpr ⟨by decide, ?_, ?_⟩
         · simp only [nuEndAlt_def, nuAltitude_def, TauCeti.prefixSum_def,
             NuPath.rowSteps_bottom]; decide
-        · intro t ht1 ht2; have ht1' : 0 < t.1 := ht1; have ht2' : t.1 < 1 := ht2; omega
+        · intro t ht1 ht2; have ht1' : 0 < t.val := ht1; have ht2' : t.val < 1 := ht2; omega
       have heq := congrArg (fun p : NuPath ![1, 2, 0] ↦ p.rowSteps 1) hrot
       rw [NuPath.rowSteps_nuRotate, hex0, NuPath.rowSteps_bottom, h5] at heq
       revert heq; decide

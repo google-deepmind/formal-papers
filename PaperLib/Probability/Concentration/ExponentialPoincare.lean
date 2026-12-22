@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Exponential
 
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.Probability.Distributions.Exponential.Basic
 
 /-!
@@ -40,6 +41,9 @@ Efron–Stein inequality (`TauCeti.Probability.efronStein`).
   the exponential distribution*, Probab. Theory Related Fields 107 (1997), 383–400.
 - S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities*, Oxford University Press
   (2013), Theorem 3.1 and §3.5.
+* Rafael Flock, Yiqiu Dong, Felipe Uribe, Olivier Zahm, *Continuous Gaussian mixture solution
+  for linear Bayesian inversion with application to Laplace priors*, arXiv:2408.16594 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,7 +192,7 @@ private lemma pointwise_sq_bound_of_hasDerivAt {r x : ℝ} (hr : 0 < r) (hx : 0 
       (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ ?_)
     dsimp only [u]
     have hsq : (G t * Real.exp (-(r * t / 4))) ^ 2 = G t ^ 2 * Real.exp (-(r * t / 2)) := by
-      rw [mul_pow, ← Real.exp_nat_mul]
+      rw [mul_pow, ← Real.exp_natCast_mul]
       congr 2; ring
     have hexp1 : Real.exp (-(r * t / 2)) ≤ 1 := by
       rw [Real.exp_le_one_iff, neg_nonpos]
@@ -216,7 +220,7 @@ private lemma pointwise_sq_bound_of_hasDerivAt {r x : ℝ} (hr : 0 < r) (hx : 0 
   rw [huv_eq, ← hftc] at hcs
   have hv_int : (∫ t in Ioc 0 x, v t ^ 2) ≤ (2 / r) * Real.exp (r * x / 2) := by
     have hv2 : (fun t ↦ v t ^ 2) = fun t ↦ Real.exp (r * t / 2) := by
-      ext t; dsimp only [v]; rw [← Real.exp_nat_mul]; congr 1; ring
+      ext t; dsimp only [v]; rw [← Real.exp_natCast_mul]; congr 1; ring
     rw [hv2, ← intervalIntegral.integral_of_le hx.le]
     have hderiv : ∀ t ∈ uIcc (0 : ℝ) x,
         HasDerivAt (fun s ↦ (2 / r) * Real.exp (r * s / 2)) (Real.exp (r * t / 2)) t := by
@@ -235,7 +239,7 @@ private lemma pointwise_sq_bound_of_hasDerivAt {r x : ℝ} (hr : 0 < r) (hx : 0 
   have hu2_simp : (∫ t in Ioc 0 x, u t ^ 2) =
       ∫ t in Ioc 0 x, G t ^ 2 * Real.exp (-(r * t / 2)) := by
     refine setIntegral_congr_fun measurableSet_Ioc fun t _ ↦ ?_
-    dsimp only [u]; rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+    dsimp only [u]; rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
   calc (g x - g 0) ^ 2
       ≤ (∫ t in Ioc 0 x, u t ^ 2) * (∫ t in Ioc 0 x, v t ^ 2) := hcs
     _ ≤ (∫ t in Ioc 0 x, u t ^ 2) * ((2 / r) * Real.exp (r * x / 2)) :=
@@ -494,7 +498,7 @@ theorem not_poincareInequality_expMeasure_of_lt {r C : ℝ} (hr : 0 < r) (hC : C
   let f : ℝ → ℝ := fun x ↦ Real.exp (α * x)
   have hf_smooth : ContDiff ℝ ∞ f := Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)
   have hf2_eq : (fun x ↦ f x ^ 2) = fun x ↦ Real.exp ((2 * α) * x) := by
-    ext x; dsimp only [f]; rw [← Real.exp_nat_mul]; congr 1; ring
+    ext x; dsimp only [f]; rw [← Real.exp_natCast_mul]; congr 1; ring
   have hf2_int : Integrable (fun x ↦ f x ^ 2) (expMeasure r) := by
     rw [hf2_eq]
     exact (TauCeti.Probability.integrable_exp_mul_expMeasure_iff hr).mpr h2α_lt

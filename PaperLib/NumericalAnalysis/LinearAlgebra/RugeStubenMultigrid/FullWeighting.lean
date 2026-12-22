@@ -46,6 +46,8 @@ and `PaperLib.Analysis.Matrix.ToeplitzSymbol`.
   ISBN 978-0-89871-534-7, doi:10.1137/1.9780898718003.
 * A. Greenbaum, *Iterative Methods for Solving Linear Systems*, SIAM (1997),
   ISBN 978-0-89871-393-0, doi:10.1137/1.9781611970937.
+* Yang Hu, Juan Zhang, *Data-driven accelerated multigrid method for Riesz space fractional
+  diffusion equations*, arXiv:2610.27017 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,21 +66,21 @@ with `(r, c)` entry `1` at `c = 2r`, `2` at `c = 2r + 1`, `1` at `c = 2r + 2`, a
 @[expose]
 def fullWeighting1D (N : ℕ) : Matrix (Fin (N / 2)) (Fin N) ℝ :=
   Matrix.of fun r c ↦
-    if c.1 = 2 * r.1 then 1 else if c.1 = 2 * r.1 + 1 then 2
-    else if c.1 = 2 * r.1 + 2 then 1 else 0
+    if c.val = 2 * r.val then 1 else if c.val = 2 * r.val + 1 then 2
+    else if c.val = 2 * r.val + 2 then 1 else 0
 
 /-- Definitional expansion of `fullWeighting1D`. -/
 theorem fullWeighting1D_def (N : ℕ) :
     fullWeighting1D N = Matrix.of fun r c ↦
-      if c.1 = 2 * r.1 then 1 else if c.1 = 2 * r.1 + 1 then 2
-      else if c.1 = 2 * r.1 + 2 then 1 else 0 := rfl
+      if c.val = 2 * r.val then 1 else if c.val = 2 * r.val + 1 then 2
+      else if c.val = 2 * r.val + 2 then 1 else 0 := rfl
 
 /-- Entrywise formula for `fullWeighting1D`. -/
 @[grind =]
 theorem fullWeighting1D_apply (N : ℕ) (r : Fin (N / 2)) (c : Fin N) :
     fullWeighting1D N r c =
-      if c.1 = 2 * r.1 then 1 else if c.1 = 2 * r.1 + 1 then 2
-      else if c.1 = 2 * r.1 + 2 then 1 else 0 := rfl
+      if c.val = 2 * r.val then 1 else if c.val = 2 * r.val + 1 then 2
+      else if c.val = 2 * r.val + 2 then 1 else 0 := rfl
 
 /-- The 2D full-weighting restriction matrix
 `fullWeighting2D N = fullWeighting1D N ⊗ₖ fullWeighting1D N`. -/
@@ -97,47 +99,48 @@ theorem fullWeighting2D_apply (N : ℕ) (r₁ r₂ : Fin (N / 2)) (c₁ c₂ : F
       fullWeighting1D N r₁ c₁ * fullWeighting1D N r₂ c₂ := rfl
 
 private lemma transpose_fullWeighting1D_mulVec_odd (N : ℕ) (e_H : Fin (N / 2) → ℝ) (c : Fin N)
-    (hc : ¬ Even c.1) :
+    (hc : ¬ Even c.val) :
     ((fullWeighting1D N)ᵀ *ᵥ e_H) c =
-      2 * e_H ⟨c.1 / 2, by have := c.isLt; have := Nat.not_even_iff.mp hc; omega⟩ := by
-  have hc_lt := c.isLt; have hc_mod : c.1 % 2 = 1 := Nat.not_even_iff.mp hc
-  let r₀ : Fin (N / 2) := ⟨c.1 / 2, by omega⟩
+      2 * e_H ⟨c.val / 2, by have := c.isLt; have := Nat.not_even_iff.mp hc; omega⟩ := by
+  have hc_lt := c.isLt; have hc_mod : c.val % 2 = 1 := Nat.not_even_iff.mp hc
+  let r₀ : Fin (N / 2) := ⟨c.val / 2, by omega⟩
   rw [mulVec, dotProduct, Finset.sum_eq_single r₀]
   · simp only [Matrix.transpose_apply, fullWeighting1D_apply, r₀]; split_ifs <;> first | omega | rfl
-  · intro r _ hr; have hr_val : r.1 ≠ c.1 / 2 := fun h ↦ hr (Fin.ext h)
+  · intro r _ hr; have hr_val : r.val ≠ c.val / 2 := fun h ↦ hr (Fin.ext h)
     simp only [Matrix.transpose_apply, fullWeighting1D_apply]
     split_ifs <;> first | omega | rw [zero_mul]
   · intro hm; exact (hm (Finset.mem_univ r₀)).elim
 
 private lemma transpose_fullWeighting1D_mulVec_even (N : ℕ) (e_H : Fin (N / 2) → ℝ) (c : Fin N)
-    (hc : Even c.1) :
+    (hc : Even c.val) :
     ((fullWeighting1D N)ᵀ *ᵥ e_H) c =
-      (if h : c.1 + 1 < N then
-        e_H ⟨c.1 / 2, by have := Nat.even_iff.mp hc; omega⟩ else 0) +
-      (if h : 0 < c.1 then
-        e_H ⟨c.1 / 2 - 1, by have := c.isLt; omega⟩ else 0) := by
+      (if h : c.val + 1 < N then
+        e_H ⟨c.val / 2, by have := Nat.even_iff.mp hc; omega⟩ else 0) +
+      (if h : 0 < c.val then
+        e_H ⟨c.val / 2 - 1, by have := c.isLt; omega⟩ else 0) := by
   have hc_lt := c.isLt; rcases hc with ⟨k, hk⟩
-  have hc2 : 2 * (c.1 / 2) = c.1 := by rw [hk]; omega
+  have hc2 : 2 * (c.val / 2) = c.val := by rw [hk]; omega
   rw [mulVec, dotProduct]
   have hterm : ∀ r : Fin (N / 2), (fullWeighting1D N)ᵀ c r * e_H r =
-      (if c.1 = 2 * r.1 then e_H r else 0) + (if c.1 = 2 * r.1 + 2 then e_H r else 0) := fun r ↦ by
+      (if c.val = 2 * r.val then e_H r else 0) +
+        (if c.val = 2 * r.val + 2 then e_H r else 0) := fun r ↦ by
     simp only [Matrix.transpose_apply, fullWeighting1D_apply]; split_ifs <;> first | omega | simp
   simp_rw [hterm, Finset.sum_add_distrib]; congr 1
   · split_ifs with hlt
-    · have hk1 : c.1 / 2 < N / 2 := by rw [hk]; omega
-      let r₁ : Fin (N / 2) := ⟨c.1 / 2, hk1⟩
+    · have hk1 : c.val / 2 < N / 2 := by rw [hk]; omega
+      let r₁ : Fin (N / 2) := ⟨c.val / 2, hk1⟩
       rw [Finset.sum_eq_single r₁]
       · exact ite_eq_left hc2.symm
       · intro r _ hr
-        have hr_val : r.1 ≠ c.1 / 2 := fun h ↦ hr (Fin.ext h); exact ite_eq_right (by omega)
+        have hr_val : r.val ≠ c.val / 2 := fun h ↦ hr (Fin.ext h); exact ite_eq_right (by omega)
       · intro hm; exact (hm (Finset.mem_univ r₁)).elim
     · exact Finset.sum_eq_zero fun r _ ↦ ite_eq_right (by have := r.isLt; omega)
   · split_ifs with hpos
-    · let r₂ : Fin (N / 2) := ⟨c.1 / 2 - 1, by omega⟩
+    · let r₂ : Fin (N / 2) := ⟨c.val / 2 - 1, by omega⟩
       rw [Finset.sum_eq_single r₂]
       · exact ite_eq_left (by dsimp [r₂]; omega)
       · intro r _ hr
-        have hr_val : r.1 ≠ c.1 / 2 - 1 := fun h ↦ hr (Fin.ext h); exact ite_eq_right (by omega)
+        have hr_val : r.val ≠ c.val / 2 - 1 := fun h ↦ hr (Fin.ext h); exact ite_eq_right (by omega)
       · intro hm; exact (hm (Finset.mem_univ r₂)).elim
     · exact Finset.sum_eq_zero fun r _ ↦ ite_eq_right (by omega)
 
@@ -146,16 +149,16 @@ private lemma transpose_fullWeighting1D_mulVec_even (N : ℕ) (e_H : Fin (N / 2)
 theorem injective_mulVec_transpose_fullWeighting1D (N : ℕ) :
     Function.Injective (fullWeighting1D N)ᵀ.mulVec := by
   intro u v huv; ext r; have hr_lt := r.isLt
-  let c : Fin N := ⟨2 * r.1 + 1, by omega⟩
-  have hc_val : c.1 = 2 * r.1 + 1 := rfl
-  have hc_odd : ¬ Even c.1 := by rw [Nat.not_even_iff, hc_val]; omega
+  let c : Fin N := ⟨2 * r.val + 1, by omega⟩
+  have hc_val : c.val = 2 * r.val + 1 := rfl
+  have hc_odd : ¬ Even c.val := by rw [Nat.not_even_iff, hc_val]; omega
   have hc_eq := congr_fun huv c
   rw [transpose_fullWeighting1D_mulVec_odd N u c hc_odd,
     transpose_fullWeighting1D_mulVec_odd N v c hc_odd] at hc_eq
-  have hr_eq : ∀ h, (⟨c.1 / 2, h⟩ : Fin (N / 2)) = r := fun h ↦ by
-    apply Fin.ext; change c.1 / 2 = r.1; rw [hc_val]; omega
-  have hu_eq : ∀ h, u ⟨c.1 / 2, h⟩ = u r := fun h ↦ congrArg u (hr_eq h)
-  have hv_eq : ∀ h, v ⟨c.1 / 2, h⟩ = v r := fun h ↦ congrArg v (hr_eq h)
+  have hr_eq : ∀ h, (⟨c.val / 2, h⟩ : Fin (N / 2)) = r := fun h ↦ by
+    apply Fin.ext; change c.val / 2 = r.val; rw [hc_val]; omega
+  have hu_eq : ∀ h, u ⟨c.val / 2, h⟩ = u r := fun h ↦ congrArg u (hr_eq h)
+  have hv_eq : ∀ h, v ⟨c.val / 2, h⟩ = v r := fun h ↦ congrArg v (hr_eq h)
   rw [hu_eq _, hv_eq _] at hc_eq; linarith
 
 /-- **Full column rank / transpose injectivity of 2D full-weighting prolongation**:
@@ -163,38 +166,38 @@ theorem injective_mulVec_transpose_fullWeighting1D (N : ℕ) :
 theorem injective_mulVec_transpose_fullWeighting2D (N : ℕ) :
     Function.Injective (fullWeighting2D N)ᵀ.mulVec := by
   intro u v huv; ext ⟨r₁, r₂⟩; have hr₁_lt := r₁.isLt; have hr₂_lt := r₂.isLt
-  let c₁ : Fin N := ⟨2 * r₁.1 + 1, by omega⟩; let c₂ : Fin N := ⟨2 * r₂.1 + 1, by omega⟩
+  let c₁ : Fin N := ⟨2 * r₁.val + 1, by omega⟩; let c₂ : Fin N := ⟨2 * r₂.val + 1, by omega⟩
   have heval : ∀ w : Fin (N / 2) × Fin (N / 2) → ℝ,
       ((fullWeighting2D N)ᵀ *ᵥ w) (c₁, c₂) = 4 * w (r₁, r₂) := fun w ↦ by
     rw [mulVec, dotProduct, Fintype.sum_prod_type, Finset.sum_eq_single r₁]
     · rw [Finset.sum_eq_single r₂]
       · simp only [Matrix.transpose_apply, fullWeighting2D_apply, fullWeighting1D_apply, c₁, c₂]
         split_ifs <;> first | omega | ring
-      · intro s₂ _ hs₂; have hs₂_val : s₂.1 ≠ r₂.1 := fun h ↦ hs₂ (Fin.ext h)
+      · intro s₂ _ hs₂; have hs₂_val : s₂.val ≠ r₂.val := fun h ↦ hs₂ (Fin.ext h)
         simp only [Matrix.transpose_apply, fullWeighting2D_apply, fullWeighting1D_apply, c₁, c₂]
         split_ifs <;> first | omega | ring
       · intro hm; exact (hm (Finset.mem_univ r₂)).elim
     · intro s₁ _ hs₁; refine Finset.sum_eq_zero fun s₂ _ ↦ ?_
-      have hs₁_val : s₁.1 ≠ r₁.1 := fun h ↦ hs₁ (Fin.ext h)
+      have hs₁_val : s₁.val ≠ r₁.val := fun h ↦ hs₁ (Fin.ext h)
       simp only [Matrix.transpose_apply, fullWeighting2D_apply, fullWeighting1D_apply, c₁, c₂]
       split_ifs <;> first | omega | ring
     · intro hm; exact (hm (Finset.mem_univ r₁)).elim
   have hc_eq := congr_fun huv (c₁, c₂); rw [heval u, heval v] at hc_eq; linarith
 
 private noncomputable def fullWeighting1DInterp (N : ℕ) (v : Fin N → ℝ) : Fin (N / 2) → ℝ :=
-  fun r ↦ (1 / 2 : ℝ) * v ⟨2 * r.1 + 1, by omega⟩
+  fun r ↦ (1 / 2 : ℝ) * v ⟨2 * r.val + 1, by omega⟩
 
 private lemma sum_adj_eq (M : ℕ) (f : Fin (M + 1) → Fin (M + 1) → ℝ) :
-    (∑ i : Fin (M + 1), ∑ j : Fin (M + 1), if i.1 + 1 = j.1 then f i j else 0) =
+    (∑ i : Fin (M + 1), ∑ j : Fin (M + 1), if i.val + 1 = j.val then f i j else 0) =
       ∑ k : Fin M, f k.castSucc k.succ := by
   rw [Fin.sum_univ_castSucc]
   have hlast : (∑ j : Fin (M + 1),
-      if (Fin.last M).1 + 1 = j.1 then f (Fin.last M) j else 0) = 0 :=
+      if (Fin.last M).val + 1 = j.val then f (Fin.last M) j else 0) = 0 :=
     Finset.sum_eq_zero fun j _ ↦ ite_eq_right (by have := j.isLt; simp; omega)
   rw [hlast, add_zero]; refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Finset.sum_eq_single k.succ]
   · simp
-  · intro j _ hj; have hj_val : j.1 ≠ k.1 + 1 := fun h ↦ hj (Fin.ext (by simp [h]))
+  · intro j _ hj; have hj_val : j.val ≠ k.val + 1 := fun h ↦ hj (Fin.ext (by simp [h]))
     exact ite_eq_right (by simp; omega)
   · intro hm; exact (hm (Finset.mem_univ k.succ)).elim
 
@@ -205,22 +208,22 @@ private lemma dotProduct_mulVec_laplacian1D (M : ℕ) (v : Fin (M + 1) → ℝ) 
         v ⟨M, Nat.lt_succ_self M⟩ ^ 2 := by
   let L := realToeplitzSymbol (M + 1) (fun θ ↦ 4 * Real.sin (θ / 2) ^ 2)
   have hL_entry : ∀ i j : Fin (M + 1), L i j =
-      (if i = j then 2 else 0) + (if i.1 + 1 = j.1 then -1 else 0) +
-        (if j.1 + 1 = i.1 then -1 else 0) := fun i j ↦ by
+      (if i = j then 2 else 0) + (if i.val + 1 = j.val then -1 else 0) +
+        (if j.val + 1 = i.val then -1 else 0) := fun i j ↦ by
     dsimp [L]; rw [realToeplitzSymbol_four_mul_sin_sq_half]
     by_cases hij : i = j
-    · subst hij; have h1 : ¬ (i.1 + 1 = i.1) := by omega
+    · subst hij; have h1 : ¬ (i.val + 1 = i.val) := by omega
       rw [ite_eq_left rfl, ite_eq_left rfl, ite_eq_right h1]; ring
     · split_ifs <;> first | omega | ring
   have hL_quad : dotProduct v (L *ᵥ v) =
       2 * (∑ i : Fin (M + 1), v i ^ 2) - 2 * (∑ k : Fin M, v k.castSucc * v k.succ) := by
     simp only [dotProduct, mulVec, Finset.mul_sum]
     have hterm : ∀ i j : Fin (M + 1), v i * (L i j * v j) =
-        (if i = j then 2 * v i ^ 2 else 0) + (if i.1 + 1 = j.1 then -(v i * v j) else 0) +
-          (if j.1 + 1 = i.1 then -(v i * v j) else 0) := fun i j ↦ by
+        (if i = j then 2 * v i ^ 2 else 0) + (if i.val + 1 = j.val then -(v i * v j) else 0) +
+          (if j.val + 1 = i.val then -(v i * v j) else 0) := fun i j ↦ by
       rw [hL_entry i j]
       by_cases hij : i = j
-      · subst hij; have h1 : ¬ (i.1 + 1 = i.1) := by omega
+      · subst hij; have h1 : ¬ (i.val + 1 = i.val) := by omega
         simp only [↓reduceIte, h1]; ring
       · split_ifs <;> first | omega | ring
     simp_rw [hterm, Finset.sum_add_distrib]
@@ -229,7 +232,8 @@ private lemma dotProduct_mulVec_laplacian1D (M : ℕ) (v : Fin (M + 1) → ℝ) 
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by simp
     have hsup := sum_adj_eq M (fun i j ↦ -(v i * v j))
     have hsub : (∑ i : Fin (M + 1), ∑ j : Fin (M + 1),
-        if j.1 + 1 = i.1 then -(v i * v j) else 0) = ∑ k : Fin M, -(v k.succ * v k.castSucc) := by
+        if j.val + 1 = i.val then -(v i * v j) else 0) =
+        ∑ k : Fin M, -(v k.succ * v k.castSucc) := by
       rw [Finset.sum_comm]; exact sum_adj_eq M (fun j i ↦ -(v i * v j))
     have hcomm : ∑ k : Fin M, v k.succ * v k.castSucc =
         ∑ k : Fin M, v k.castSucc * v k.succ := Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
@@ -259,57 +263,57 @@ private lemma dotProduct_sub_fullWeighting1DInterp_le (N : ℕ) (v : Fin N → �
   obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN.ne'
   set e_H := fullWeighting1DInterp (M + 1) v
   set w : Fin (M + 1) → ℝ := v - (fullWeighting1D (M + 1))ᵀ *ᵥ e_H
-  let leftBdry : Fin (M + 1) → ℝ := fun c ↦ if c.1 = 0 then v 0 ^ 2 else 0
+  let leftBdry : Fin (M + 1) → ℝ := fun c ↦ if c.val = 0 then v 0 ^ 2 else 0
   let rightBdry : Fin (M + 1) → ℝ :=
-    fun c ↦ if Even c.1 ∧ c.1 = M then v ⟨M, Nat.lt_succ_self M⟩ ^ 2 else 0
+    fun c ↦ if Even c.val ∧ c.val = M then v ⟨M, Nat.lt_succ_self M⟩ ^ 2 else 0
   let leftEdge : Fin (M + 1) → ℝ :=
-    fun c ↦ if h : Even c.1 ∧ 0 < c.1 then (v c - v ⟨c.1 - 1, by omega⟩) ^ 2 else 0
+    fun c ↦ if h : Even c.val ∧ 0 < c.val then (v c - v ⟨c.val - 1, by omega⟩) ^ 2 else 0
   let rightEdge : Fin (M + 1) → ℝ :=
-    fun c ↦ if h : Even c.1 ∧ c.1 + 1 < M + 1 then (v ⟨c.1 + 1, h.2⟩ - v c) ^ 2 else 0
+    fun c ↦ if h : Even c.val ∧ c.val + 1 < M + 1 then (v ⟨c.val + 1, h.2⟩ - v c) ^ 2 else 0
   have hpoint : ∀ c : Fin (M + 1),
       w c ^ 2 ≤ (1 / 2 : ℝ) * (leftBdry c + leftEdge c + rightEdge c + rightBdry c) := by
     intro c; have hc_lt := c.isLt
-    by_cases hc : Even c.1
+    by_cases hc : Even c.val
     · have hmod := Nat.even_iff.mp hc
-      let vr : ℝ := if h : c.1 + 1 < M + 1 then v ⟨c.1 + 1, h⟩ else 0
-      let vl : ℝ := if h : 0 < c.1 then v ⟨c.1 - 1, by omega⟩ else 0
+      let vr : ℝ := if h : c.val + 1 < M + 1 then v ⟨c.val + 1, h⟩ else 0
+      let vl : ℝ := if h : 0 < c.val then v ⟨c.val - 1, by omega⟩ else 0
       have hPc : ((fullWeighting1D (M + 1))ᵀ *ᵥ e_H) c = (1 / 2 : ℝ) * vr + (1 / 2 : ℝ) * vl := by
         rw [transpose_fullWeighting1D_mulVec_even (M + 1) e_H c hc]; congr 1
-        · by_cases h1 : c.1 + 1 < M + 1
+        · by_cases h1 : c.val + 1 < M + 1
           · rw [dite_eq_left h1]; dsimp [vr]; rw [dite_eq_left h1]
             simp only [e_H, fullWeighting1DInterp]; congr 2; exact Fin.ext (by simp; omega)
           · rw [dite_eq_right h1]; dsimp [vr]; rw [dite_eq_right h1]; ring
-        · by_cases h2 : 0 < c.1
+        · by_cases h2 : 0 < c.val
           · rw [dite_eq_left h2]; dsimp [vl]; rw [dite_eq_left h2]
             simp only [e_H, fullWeighting1DInterp]; congr 2; exact Fin.ext (by simp; omega)
           · rw [dite_eq_right h2]; dsimp [vl]; rw [dite_eq_right h2]; ring
-      have hle_eq : leftEdge c = if Even c.1 ∧ 0 < c.1 then (v c - vl) ^ 2 else 0 := by
-        dsimp [leftEdge, vl]; by_cases h2 : 0 < c.1
+      have hle_eq : leftEdge c = if Even c.val ∧ 0 < c.val then (v c - vl) ^ 2 else 0 := by
+        dsimp [leftEdge, vl]; by_cases h2 : 0 < c.val
         · rw [dite_eq_left ⟨hc, h2⟩, dite_eq_left h2, ite_eq_left ⟨hc, h2⟩]
-        · have hnot : ¬ (Even c.1 ∧ 0 < c.1) := fun h ↦ h2 h.2
+        · have hnot : ¬ (Even c.val ∧ 0 < c.val) := fun h ↦ h2 h.2
           rw [dite_eq_right hnot, ite_eq_right hnot]
-      have hre_eq : rightEdge c = if Even c.1 ∧ c.1 + 1 < M + 1 then (vr - v c) ^ 2 else 0 := by
-        dsimp [rightEdge, vr]; by_cases h1 : c.1 + 1 < M + 1
+      have hre_eq : rightEdge c = if Even c.val ∧ c.val + 1 < M + 1 then (vr - v c) ^ 2 else 0 := by
+        dsimp [rightEdge, vr]; by_cases h1 : c.val + 1 < M + 1
         · rw [dite_eq_left ⟨hc, h1⟩, dite_eq_left h1, ite_eq_left ⟨hc, h1⟩]
-        · have hnot : ¬ (Even c.1 ∧ c.1 + 1 < M + 1) := fun h ↦ h1 h.2
+        · have hnot : ¬ (Even c.val ∧ c.val + 1 < M + 1) := fun h ↦ h1 h.2
           rw [dite_eq_right hnot, ite_eq_right hnot]
       have hw_c : w c = v c - ((fullWeighting1D (M + 1))ᵀ *ᵥ e_H) c := rfl
       rw [hw_c, hPc, hle_eq, hre_eq]; dsimp only [leftBdry, rightBdry]
-      by_cases hc0 : c.1 = 0
+      by_cases hc0 : c.val = 0
       · have h0_eq : (0 : Fin (M + 1)) = c := Fin.ext hc0.symm
-        by_cases hlt : c.1 + 1 < M + 1
+        by_cases hlt : c.val + 1 < M + 1
         · have hvl0 : vl = 0 := dite_eq_right (by omega)
           rw [hvl0, ite_eq_left hc0, ite_eq_right (by omega), ite_eq_left ⟨hc, hlt⟩,
             ite_eq_right (by omega), h0_eq]; nlinarith [sq_nonneg vr]
-        · have hcM : c.1 = M := by omega
+        · have hcM : c.val = M := by omega
           have hM_eq : (⟨M, Nat.lt_succ_self M⟩ : Fin (M + 1)) = c := Fin.ext hcM.symm
           have hvr0 : vr = 0 := dite_eq_right hlt; have hvl0 : vl = 0 := dite_eq_right (by omega)
           rw [hvr0, hvl0, ite_eq_left hc0, ite_eq_right (by omega), ite_eq_right (by omega),
             ite_eq_left ⟨hc, hcM⟩, h0_eq, hM_eq]; nlinarith
-      · by_cases hlt : c.1 + 1 < M + 1
+      · by_cases hlt : c.val + 1 < M + 1
         · rw [ite_eq_right hc0, ite_eq_left ⟨hc, by omega⟩, ite_eq_left ⟨hc, hlt⟩,
             ite_eq_right (by omega)]; nlinarith [sq_nonneg (vr - vl)]
-        · have hcM : c.1 = M := by omega
+        · have hcM : c.val = M := by omega
           have hM_eq : (⟨M, Nat.lt_succ_self M⟩ : Fin (M + 1)) = c := Fin.ext hcM.symm
           have hvr0 : vr = 0 := dite_eq_right hlt
           rw [hvr0, ite_eq_right hc0, ite_eq_left ⟨hc, by omega⟩, ite_eq_right (by omega),
@@ -317,7 +321,7 @@ private lemma dotProduct_sub_fullWeighting1DInterp_le (N : ℕ) (v : Fin N → �
     · have hmod := Nat.not_even_iff.mp hc
       have hPc : ((fullWeighting1D (M + 1))ᵀ *ᵥ e_H) c = v c := by
         rw [transpose_fullWeighting1D_mulVec_odd (M + 1) e_H c hc]
-        have hc_eq : (⟨2 * (c.1 / 2) + 1, by omega⟩ : Fin (M + 1)) = c := Fin.ext (by simp; omega)
+        have hc_eq : (⟨2 * (c.val / 2) + 1, by omega⟩ : Fin (M + 1)) = c := Fin.ext (by simp; omega)
         simp only [e_H, fullWeighting1DInterp, hc_eq]; ring
       have hw0 : w c = 0 := by
         change v c - ((fullWeighting1D (M + 1))ᵀ *ᵥ e_H) c = 0; rw [hPc, sub_self]
@@ -331,37 +335,37 @@ private lemma dotProduct_sub_fullWeighting1DInterp_le (N : ℕ) (v : Fin N → �
   have hsum_leftBdry : ∑ c : Fin (M + 1), leftBdry c = v 0 ^ 2 := by
     rw [Finset.sum_eq_single 0]
     · simp [leftBdry]
-    · intro c _ hc0; have hc_val : c.1 ≠ 0 := fun h ↦ hc0 (Fin.ext h)
+    · intro c _ hc0; have hc_val : c.val ≠ 0 := fun h ↦ hc0 (Fin.ext h)
       simp only [leftBdry, hc_val, ↓reduceIte]
     · intro hm; exact (hm (Finset.mem_univ 0)).elim
   have hsum_rightBdry : ∑ c : Fin (M + 1), rightBdry c ≤ v ⟨M, Nat.lt_succ_self M⟩ ^ 2 := by
     rw [Finset.sum_eq_single ⟨M, Nat.lt_succ_self M⟩]
     · dsimp [rightBdry]; split_ifs <;> [exact le_rfl; exact sq_nonneg _]
-    · intro c _ hcM; have hc_val : c.1 ≠ M := fun h ↦ hcM (Fin.ext h)
+    · intro c _ hcM; have hc_val : c.val ≠ M := fun h ↦ hcM (Fin.ext h)
       simp only [rightBdry, hc_val, and_false, ↓reduceIte]
     · intro hm; exact (hm (Finset.mem_univ _)).elim
   have hsum_rightEdge : ∑ c : Fin (M + 1), rightEdge c =
-      ∑ k : Fin M, if Even k.1 then (v k.succ - v k.castSucc) ^ 2 else 0 := by
+      ∑ k : Fin M, if Even k.val then (v k.succ - v k.castSucc) ^ 2 else 0 := by
     rw [Fin.sum_univ_castSucc]
     have hlast : rightEdge (Fin.last M) = 0 := by
       dsimp [rightEdge]; split_ifs with h <;> [omega; rfl]
     rw [hlast, add_zero]; refine Finset.sum_congr rfl fun k _ ↦ ?_; dsimp [rightEdge]
-    by_cases hk : Even k.1
+    by_cases hk : Even k.val
     · rw [ite_eq_left hk, dite_eq_left ⟨hk, Nat.succ_lt_succ k.isLt⟩]; rfl
     · rw [ite_eq_right hk, dite_eq_right (fun h ↦ hk h.1)]
   have hsum_leftEdge : ∑ c : Fin (M + 1), leftEdge c =
-      ∑ k : Fin M, if ¬ Even k.1 then (v k.succ - v k.castSucc) ^ 2 else 0 := by
+      ∑ k : Fin M, if ¬ Even k.val then (v k.succ - v k.castSucc) ^ 2 else 0 := by
     rw [Fin.sum_univ_succ]
     have hfirst : leftEdge 0 = 0 := rfl
     rw [hfirst, zero_add]; refine Finset.sum_congr rfl fun k _ ↦ ?_; dsimp [leftEdge]
-    have hev : Even k.succ.1 ↔ ¬ Even k.1 := by rw [Fin.val_succ]; exact Nat.even_add_one
-    by_cases hk : Even k.1
+    have hev : Even k.succ.val ↔ ¬ Even k.val := by rw [Fin.val_succ]; exact Nat.even_add_one
+    by_cases hk : Even k.val
     · rw [ite_eq_right (not_not.mpr hk), dite_eq_right (fun h ↦ (hev.mp h.1) hk)]
     · rw [ite_eq_left hk, dite_eq_left ⟨hev.mpr hk, Fin.succ_pos k⟩]; rfl
   have hsum_edges : ∑ c : Fin (M + 1), (rightEdge c + leftEdge c) =
       ∑ k : Fin M, (v k.succ - v k.castSucc) ^ 2 := by
     rw [Finset.sum_add_distrib, hsum_rightEdge, hsum_leftEdge, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun k _ ↦ by by_cases hev : Even k.1 <;> simp [hev]
+    exact Finset.sum_congr rfl fun k _ ↦ by by_cases hev : Even k.val <;> simp [hev]
   have hdot_w : dotProduct w w = ∑ c : Fin (M + 1), w c ^ 2 := by
     simp only [dotProduct]; exact Finset.sum_congr rfl fun c _ ↦ (sq (w c)).symm
   rw [hdot_w, dotProduct_mulVec_laplacian1D M v]
@@ -400,32 +404,32 @@ private lemma dotProduct_transpose_fullWeighting1D_mulVec_le (N : ℕ) (x : Fin 
   have hrow_sum : ∀ c : Fin N, ∑ r : Fin (N / 2), P1T c r ≤ 2 := fun c ↦ by
     have hone : ∑ r : Fin (N / 2), P1T c r = (P1T *ᵥ fun _ : Fin (N / 2) ↦ (1 : ℝ)) c := by
       simp [mulVec, dotProduct]
-    rw [hone]; by_cases hc : Even c.1
+    rw [hone]; by_cases hc : Even c.val
     · rw [transpose_fullWeighting1D_mulVec_even N _ c hc]; split_ifs <;> norm_num
     · rw [transpose_fullWeighting1D_mulVec_odd N _ c hc]; norm_num
   have hcol_sum : ∀ r : Fin (N / 2), ∑ c : Fin N, P1T c r ≤ 4 := fun r ↦ by
     have hpt : ∀ c : Fin N, P1T c r ≤
-        (if c.1 = 2 * r.1 then 1 else 0) + (if c.1 = 2 * r.1 + 1 then 2 else 0) +
-          (if c.1 = 2 * r.1 + 2 then 1 else 0) := fun c ↦ by
+        (if c.val = 2 * r.val then 1 else 0) + (if c.val = 2 * r.val + 1 then 2 else 0) +
+          (if c.val = 2 * r.val + 2 then 1 else 0) := fun c ↦ by
       simp only [P1T, Matrix.transpose_apply, fullWeighting1D_apply]
       split_ifs <;> first | omega | norm_num
     have hsum_ind : ∀ (k : ℕ) (w : ℝ), 0 ≤ w →
-        ∑ c : Fin N, (if c.1 = k then w else 0) ≤ w := fun k w hw ↦ by
+        ∑ c : Fin N, (if c.val = k then w else 0) ≤ w := fun k w hw ↦ by
       by_cases hk : k < N
       · rw [Finset.sum_eq_single (⟨k, hk⟩ : Fin N)]
         · simp
         · intro c _ hc; simp [Fin.val_ne_of_ne hc]
         · intro hm; exact (hm (Finset.mem_univ (⟨k, hk⟩ : Fin N))).elim
-      · have hzero : ∑ c : Fin N, (if c.1 = k then w else 0) = 0 :=
+      · have hzero : ∑ c : Fin N, (if c.val = k then w else 0) = 0 :=
           Finset.sum_eq_zero fun c _ ↦ ite_eq_right (by have := c.isLt; omega)
         linarith
     calc ∑ c : Fin N, P1T c r
-      _ ≤ ∑ c : Fin N, ((if c.1 = 2 * r.1 then 1 else 0) +
-            (if c.1 = 2 * r.1 + 1 then 2 else 0) + (if c.1 = 2 * r.1 + 2 then 1 else 0)) :=
+      _ ≤ ∑ c : Fin N, ((if c.val = 2 * r.val then 1 else 0) +
+            (if c.val = 2 * r.val + 1 then 2 else 0) + (if c.val = 2 * r.val + 2 then 1 else 0)) :=
           Finset.sum_le_sum fun c _ ↦ hpt c
-      _ = (∑ c : Fin N, if c.1 = 2 * r.1 then (1 : ℝ) else 0) +
-            (∑ c : Fin N, if c.1 = 2 * r.1 + 1 then (2 : ℝ) else 0) +
-            (∑ c : Fin N, if c.1 = 2 * r.1 + 2 then (1 : ℝ) else 0) := by
+      _ = (∑ c : Fin N, if c.val = 2 * r.val then (1 : ℝ) else 0) +
+            (∑ c : Fin N, if c.val = 2 * r.val + 1 then (2 : ℝ) else 0) +
+            (∑ c : Fin N, if c.val = 2 * r.val + 2 then (1 : ℝ) else 0) := by
           simp only [Finset.sum_add_distrib]
       _ ≤ 1 + 2 + 1 := add_le_add (add_le_add (hsum_ind _ 1 zero_le_one)
           (hsum_ind _ 2 (by norm_num))) (hsum_ind _ 1 zero_le_one)
@@ -502,10 +506,10 @@ theorem exists_dotProduct_sub_fullWeighting2D_le (N : ℕ) (w : Fin N × Fin N �
   intro L_N
   let P1T : Matrix (Fin N) (Fin (N / 2)) ℝ := (fullWeighting1D N)ᵀ
   let e_H : Fin (N / 2) × Fin (N / 2) → ℝ :=
-    fun p ↦ (1 / 4 : ℝ) * w (⟨2 * p.1.1 + 1, by omega⟩, ⟨2 * p.2.1 + 1, by omega⟩)
+    fun p ↦ (1 / 4 : ℝ) * w (⟨2 * p.1.val + 1, by omega⟩, ⟨2 * p.2.val + 1, by omega⟩)
   refine ⟨e_H, ?_⟩
   let u_row : Fin N → Fin (N / 2) → ℝ := fun i ↦ fullWeighting1DInterp N (fun j ↦ w (i, j))
-  let col_s : Fin (N / 2) → Fin N → ℝ := fun s i ↦ w (i, ⟨2 * s.1 + 1, by omega⟩)
+  let col_s : Fin (N / 2) → Fin N → ℝ := fun s i ↦ w (i, ⟨2 * s.val + 1, by omega⟩)
   let z : Fin N → Fin (N / 2) → ℝ :=
     fun i s ↦ col_s s i - (P1T *ᵥ fullWeighting1DInterp N (col_s s)) i
   have hP2T : (fullWeighting2D N)ᵀ = P1T ⊗ₖ P1T :=
@@ -516,10 +520,10 @@ theorem exists_dotProduct_sub_fullWeighting2D_le (N : ℕ) (w : Fin N × Fin N �
           (P1T *ᵥ (fun s ↦ (1 / 2 : ℝ) * z i s)) j := by
     intro i j; rw [Pi.sub_apply, hP2T, mulVec, dotProduct, Fintype.sum_prod_type]
     have h1 : ((P1T *ᵥ u_row i) j) =
-        ∑ s : Fin (N / 2), P1T j s * ((1 / 2 : ℝ) * w (i, ⟨2 * s.1 + 1, by omega⟩)) := by
+        ∑ s : Fin (N / 2), P1T j s * ((1 / 2 : ℝ) * w (i, ⟨2 * s.val + 1, by omega⟩)) := by
       simp [mulVec, dotProduct, u_row, fullWeighting1DInterp]
     have h2 : (P1T *ᵥ (fun s ↦ (1 / 2 : ℝ) * z i s)) j =
-        ∑ s : Fin (N / 2), P1T j s * ((1 / 2 : ℝ) * w (i, ⟨2 * s.1 + 1, by omega⟩)) -
+        ∑ s : Fin (N / 2), P1T j s * ((1 / 2 : ℝ) * w (i, ⟨2 * s.val + 1, by omega⟩)) -
           ∑ r : Fin (N / 2), ∑ s : Fin (N / 2), (P1T ⊗ₖ P1T) (i, j) (r, s) * e_H (r, s) := by
       simp only [mulVec, dotProduct, z, col_s, fullWeighting1DInterp, kronecker_apply, e_H]
       rw [Finset.sum_comm]; simp_rw [mul_sub, Finset.sum_sub_distrib, Finset.mul_sum]; congr 1
@@ -562,7 +566,7 @@ theorem exists_dotProduct_sub_fullWeighting2D_le (N : ℕ) (w : Fin N × Fin N �
     have hstep4 : ∑ s : Fin (N / 2), dotProduct (col_s s) (L_N *ᵥ col_s s) ≤
         dotProduct w ((L_N ⊗ₖ (1 : Matrix (Fin N) (Fin N) ℝ)) *ᵥ w) := by
       rw [dotProduct_kronecker_one_mulVec L_N w]
-      let f_odd : Fin (N / 2) → Fin N := fun s ↦ ⟨2 * s.1 + 1, by have := s.isLt; omega⟩
+      let f_odd : Fin (N / 2) → Fin N := fun s ↦ ⟨2 * s.val + 1, by have := s.isLt; omega⟩
       have hf_inj : Function.Injective f_odd := fun s₁ s₂ h ↦
         Fin.ext (by have := congrArg Fin.val h; simp [f_odd] at this; omega)
       have hsum_img : ∑ j ∈ Finset.univ.image f_odd,

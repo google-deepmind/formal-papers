@@ -54,6 +54,8 @@ under standard Lean axioms:
   (2) **104**(1) (1976), 1--29, DOI `10.2307/1971054`.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, 2nd ed., Graduate Texts in
   Mathematics **233**, Springer, 2016, DOI `10.1007/978-3-319-31557-7`.
+* Yoël Perreau, *On the embeddability of countably branching bundle graphs into dual spaces*,
+  arXiv:2104.10494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,14 +132,14 @@ lemma finVec_support_subset {M : ℕ} (x : Fin M → ℝ) :
 lemma finVec_add {M : ℕ} (x y : Fin M → ℝ) :
     finVec (x + y) = finVec x + finVec y := by
   ext k
-  simp only [Finsupp.add_apply, finVec_apply, Pi.add_apply]
+  simp only [add_apply, finVec_apply, Pi.add_apply]
   split_ifs <;> simp
 
 /-- Scalar linearity of `finVec`. -/
 lemma finVec_smul {M : ℕ} (c : ℝ) (x : Fin M → ℝ) :
     finVec (c • x) = c • finVec x := by
   ext k
-  simp only [Finsupp.smul_apply, smul_eq_mul, finVec_apply, Pi.smul_apply]
+  simp only [smul_apply, smul_eq_mul, finVec_apply, Pi.smul_apply]
   split_ifs <;> simp
 
 /-- Exact formula for `lpNorm p (finVec x)` (`p > 0`). -/
@@ -289,15 +291,15 @@ private lemma mu_finVec_abs {M : ℕ} {p K : ℝ} (μ : LpSpreadingNorm p K) (x 
 private lemma finVec_sub_update_zero {M : ℕ} (x : Fin M → ℝ) (t : Fin M) :
     finVec x - finVec (Function.update x t 0) = Finsupp.single t.val (x t) := by
   ext k
-  simp only [Finsupp.sub_apply, finVec_apply, Finsupp.single_apply]
+  simp only [sub_apply, finVec_apply, Finsupp.single_apply]
   by_cases hk : k < M
   · simp only [hk, ↓reduceDIte]
     by_cases hkt : (⟨k, hk⟩ : Fin M) = t
     · subst hkt
       simp
-    · have hkne : t.val ≠ k := fun heq ↦ hkt (Fin.ext heq.symm)
+    · have hkne : k ≠ t.val := fun heq ↦ hkt (Fin.ext heq)
       simp [Function.update_of_ne hkt, hkne]
-  · have hkne : t.val ≠ k := fun heq ↦ hk (heq ▸ t.isLt)
+  · have hkne : k ≠ t.val := fun heq ↦ hk (heq.symm ▸ t.isLt)
     simp [hk, hkne]
 
 private lemma dual_lpp_le_of_le_lp {M : ℕ} {p K : ℝ} (hp2 : 2 ≤ p)
@@ -1000,7 +1002,7 @@ private lemma finVec_append_eq_add_mapDomain {a b : ℕ} (x : Fin a → ℝ) (y 
     finVec (Fin.append x y) = finVec x + (finVec y).mapDomain (fun n ↦ a + n) := by
   have hadd : StrictMono (fun n : ℕ ↦ a + n) := fun m n hmn ↦ Nat.add_lt_add_left hmn a
   ext k
-  rw [Finsupp.add_apply, finVec_apply, finVec_apply]
+  rw [add_apply, finVec_apply, finVec_apply]
   by_cases hka : k < a
   · have hkab : k < a + b := lt_of_lt_of_le hka (Nat.le_add_right a b)
     have hnot : k ∉ Set.range (fun n : ℕ ↦ a + n) := by
@@ -1282,7 +1284,7 @@ private def lpSpreadingNormOfLp {p : ℝ} (hp : 1 ≤ p) : LpSpreadingNorm p 1 :
           ∑ k ∈ a.support, |(c • a) k| ^ p = |c| ^ p * ∑ k ∈ a.support, |a k| ^ p := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
-        simp only [Finsupp.smul_apply, smul_eq_mul, abs_mul]
+        simp only [smul_apply, smul_eq_mul, abs_mul]
         rw [Real.mul_rpow (abs_nonneg c) (abs_nonneg (a k))]
       rw [hsum, Real.mul_rpow (Real.rpow_nonneg (abs_nonneg c) p)
         (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) p)]

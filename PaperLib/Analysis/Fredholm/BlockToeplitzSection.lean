@@ -54,6 +54,11 @@ continuous-symbol block Toeplitz operators on
   `PaperLib.BlockToeplitz.blockFiniteProjection`, `PaperLib.BlockToeplitz.blockFiniteReflection`,
   `PaperLib.BlockToeplitz.blockFiniteSection`,
   `PaperLib.BlockToeplitz.widom_silbermann_blockFiniteProjection`.
+
+## References
+
+* K. Monkman, J. Sirker, *Hidden zero modes and topology of multiband non-Hermitian systems*,
+  arXiv:2405.09728 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,12 +176,12 @@ theorem circleWindingNumber_det_reflectedSymbol {n : ℕ}
   refine ⟨fun t ↦ L (-t), (L.continuous.comp continuous_neg).continuousOn, fun t _ ↦ ?_⟩
   have ht := hL (-t)
   have heq : detContinuousMap (reflectedSymbol A) t = detContinuousMap A (-t) := rfl
-  have hf_eq : fourier (T := 1) (-circleWindingNumber (detContinuousMap A)) t =
-      fourier (T := 1) (circleWindingNumber (detContinuousMap A)) (-t) := by
-    rw [fourier_apply, fourier_apply, neg_smul, ← smul_neg]
+  have hf_eq : AddCircle.fourier (T := 1) (-circleWindingNumber (detContinuousMap A)) t =
+      AddCircle.fourier (T := 1) (circleWindingNumber (detContinuousMap A)) (-t) := by
+    rw [AddCircle.fourier_apply, AddCircle.fourier_apply, neg_smul, ← smul_neg]
   change Complex.exp (L (-t)) =
     detContinuousMap (reflectedSymbol A) t /
-      fourier (T := 1) (-circleWindingNumber (detContinuousMap A)) t
+      AddCircle.fourier (T := 1) (-circleWindingNumber (detContinuousMap A)) t
   rw [heq, ht, hf_eq, mul_div_cancel_left₀ _ (fourier_apply_ne_zero _ _)]
 
 /-- Reflecting the continuous matrix symbol negates the Fredholm index of its block Toeplitz
@@ -206,8 +211,8 @@ end ReflectedAndTranspose
 section ConjugationDuality
 
 private def hardyConjLp : lp (fun _ : ℕ ↦ ℂ) 2 ≃ₗᵢ⋆[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 where
-  toFun x := ⟨fun k ↦ star (x k), x.2.mono' fun k ↦ (norm_star (x k)).le⟩
-  invFun x := ⟨fun k ↦ star (x k), x.2.mono' fun k ↦ (norm_star (x k)).le⟩
+  toFun x := ⟨fun k ↦ star (x k), x.memℓp.mono' fun k ↦ (norm_star (x k)).le⟩
+  invFun x := ⟨fun k ↦ star (x k), x.memℓp.mono' fun k ↦ (norm_star (x k)).le⟩
   map_add' x y := lp.ext <| funext fun k ↦ star_add (x k) (y k)
   map_smul' c x := lp.ext <| funext fun k ↦ by
     change starRingEnd ℂ (c * x k) = starRingEnd ℂ c * starRingEnd ℂ (x k); rw [map_mul]
@@ -216,7 +221,7 @@ private def hardyConjLp : lp (fun _ : ℕ ↦ ℂ) 2 ≃ₗᵢ⋆[ℂ] lp (fun _
   norm_map' x := by
     have hp : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
     have h2eq : (2 : ℝ≥0∞).toReal = (2 : ℝ) := by norm_num
-    let y : lp (fun _ : ℕ ↦ ℂ) 2 := ⟨fun k ↦ star (x k), x.2.mono' fun k ↦ (norm_star (x k)).le⟩
+    let y : lp (fun _ : ℕ ↦ ℂ) 2 := ⟨fun k ↦ star (x k), x.memℓp.mono' fun _ ↦ (norm_star _).le⟩
     have h1 := lp.norm_rpow_eq_tsum hp y
     have h2 := lp.norm_rpow_eq_tsum hp x
     simp only [h2eq, Real.rpow_two] at h1 h2
@@ -289,17 +294,17 @@ private lemma vecHardyFinEquiv_symm_mk_apply {n : ℕ} (g : Fin n → HardySpace
 private lemma vecHardyConj_norm_map {n : ℕ} (f : VecHardySpace (EuclideanSpace ℂ (Fin n))) :
     ‖(vecHardyFinEquiv n).symm ⟨fun c ↦ hardyBasis.repr.symm ⟨fun k ↦
         star (hardyBasis.repr (vecHardyFinEquiv n f c) k),
-        (hardyBasis.repr (vecHardyFinEquiv n f c)).2.mono' fun _ ↦ (norm_star _).le⟩,
+        (hardyBasis.repr (vecHardyFinEquiv n f c)).memℓp.mono' fun _ ↦ (norm_star _).le⟩,
       Memℓp.all _⟩‖ = ‖f‖ := by
   have hp : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
   have h2eq : (2 : ℝ≥0∞).toReal = (2 : ℝ) := by norm_num
   have h1 := lp.norm_rpow_eq_tsum hp (⟨fun c ↦ hardyConj (vecHardyFinEquiv n f c),
     Memℓp.all _⟩ : lp (fun _ : Fin n ↦ HardySpace) 2)
   have h2 := lp.norm_rpow_eq_tsum hp (vecHardyFinEquiv n f)
-  simp only [tsum_fintype, h2eq, Real.rpow_two, hardyConj.norm_map, (vecHardyFinEquiv n).norm_map]
-    at h1 h2
+  simp only [tsum_fintype, h2eq, Real.rpow_two, lp.coe_mk, hardyConj.norm_map,
+    (vecHardyFinEquiv n).norm_map] at h1 h2
   have hconj (x : HardySpace) : hardyBasis.repr.symm ⟨fun k ↦ star (hardyBasis.repr x k),
-      (hardyBasis.repr x).2.mono' fun _ ↦ (norm_star _).le⟩ = hardyConj x := rfl
+      (hardyBasis.repr x).memℓp.mono' fun _ ↦ (norm_star _).le⟩ = hardyConj x := rfl
   simp_rw [hconj, (vecHardyFinEquiv n).symm.norm_map]
   exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg f) two_ne_zero).mp (h1.trans h2.symm)
 
@@ -310,16 +315,18 @@ an antilinear isometric involution fixing all standard Hardy--Euclidean basis ve
       VecHardySpace (EuclideanSpace ℂ (Fin n)) where
   toFun f := (vecHardyFinEquiv n).symm ⟨fun c ↦ hardyBasis.repr.symm ⟨fun k ↦
       star (hardyBasis.repr (vecHardyFinEquiv n f c) k),
-      (hardyBasis.repr (vecHardyFinEquiv n f c)).2.mono' fun _ ↦ (norm_star _).le⟩, Memℓp.all _⟩
+      (hardyBasis.repr (vecHardyFinEquiv n f c)).memℓp.mono' fun _ ↦ (norm_star _).le⟩,
+    Memℓp.all _⟩
   invFun f := (vecHardyFinEquiv n).symm ⟨fun c ↦ hardyBasis.repr.symm ⟨fun k ↦
       star (hardyBasis.repr (vecHardyFinEquiv n f c) k),
-      (hardyBasis.repr (vecHardyFinEquiv n f c)).2.mono' fun _ ↦ (norm_star _).le⟩, Memℓp.all _⟩
+      (hardyBasis.repr (vecHardyFinEquiv n f c)).memℓp.mono' fun _ ↦ (norm_star _).le⟩,
+    Memℓp.all _⟩
   map_add' f g := (vecHardyFinEquiv n).injective <| lp.ext <| funext fun c ↦ by
-    dsimp only; rw [vecHardyFinEquiv_symm_mk_apply, map_add (vecHardyFinEquiv n), lp_eval_add,
+    rw [vecHardyFinEquiv_symm_mk_apply, map_add (vecHardyFinEquiv n), lp_eval_add,
       map_add (vecHardyFinEquiv n), lp_eval_add, vecHardyFinEquiv_symm_mk_apply,
       vecHardyFinEquiv_symm_mk_apply]; exact map_add hardyConj _ _
   map_smul' z f := (vecHardyFinEquiv n).injective <| lp.ext <| funext fun c ↦ by
-    dsimp only; rw [vecHardyFinEquiv_symm_mk_apply, map_smul (vecHardyFinEquiv n), lp_eval_smul,
+    rw [vecHardyFinEquiv_symm_mk_apply, map_smul (vecHardyFinEquiv n), lp_eval_smul,
       map_smul (vecHardyFinEquiv n), lp_eval_smul, vecHardyFinEquiv_symm_mk_apply]
     exact hardyConj.map_smulₛₗ z _
   left_inv f := (vecHardyFinEquiv n).injective <| lp.ext <| funext fun c ↦ by
@@ -358,8 +365,8 @@ theorem vecHardyConj_inner {n : ℕ} (f g : VecHardySpace (EuclideanSpace ℂ (F
 
 private lemma fourierCoeff_continuousMatrixEntry_reflected {n : ℕ}
     (A : C(UnitAddCircle, Matrix (Fin n) (Fin n) ℂ)) (a b : Fin n) (k : ℤ) :
-    fourierCoeff (continuousMatrixEntry (reflectedSymbol A) a b : UnitAddCircle → ℂ) k =
-      fourierCoeff (continuousMatrixEntry A a b : UnitAddCircle → ℂ) (-k) :=
+    AddCircle.fourierCoeff (continuousMatrixEntry (reflectedSymbol A) a b : UnitAddCircle → ℂ) k =
+      AddCircle.fourierCoeff (continuousMatrixEntry A a b : UnitAddCircle → ℂ) (-k) :=
   TauCeti.fourierCoeff_comp_neg (fun t ↦ A t a b) k
 
 private lemma vecHardyBasisVec_inner {n : ℕ} (i j : ℕ) (a b : Fin n) :
@@ -417,8 +424,10 @@ private lemma continuousToeplitz_hardyConj_comm {a : C(UnitAddCircle, ℂ)} (f :
         ⟪hardyBasis i, continuousToeplitz aTil (hardyBasis j)⟫_ℂ := by
       rw [hardyConj_hardyBasis, continuousToeplitz_apply, continuousToeplitz_apply,
         inner_hardyBasis_toeplitz_hardyBasis, inner_hardyBasis_toeplitz_hardyBasis,
-        congrFun (fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) _ a)) _,
-        congrFun (fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) _ aTil)) _,
+        congrFun (AddCircle.fourierCoeff_congr_ae
+          (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) _ a)) _,
+        congrFun (AddCircle.fourierCoeff_congr_ae
+          (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) _ aTil)) _,
         show (aTil : UnitAddCircle → ℂ) = fun t ↦ a (-t) from rfl]
       simpa [sub_eq_add_neg, neg_add, add_comm] using
         (TauCeti.fourierCoeff_comp_neg (a : UnitAddCircle → ℂ) ((i : ℤ) - j)).symm
@@ -470,14 +479,14 @@ theorem finrank_ker_adjoint_continuousBlockToeplitz {n : ℕ}
     rw [hy] at heq
     exact (vecHardyConj n).injective (heq.trans (map_zero (vecHardyConj n)).symm)
   let hr : K₁ ≃ₗ[ℝ] K₂ :=
-    { toFun := fun x ↦ ⟨vecHardyConj n x.1, hmem₁ x.2⟩
-      invFun := fun y ↦ ⟨vecHardyConj n y.1, hmem₂ y.2⟩
+    { toFun := fun x ↦ ⟨vecHardyConj n x.val, hmem₁ x.property⟩
+      invFun := fun y ↦ ⟨vecHardyConj n y.val, hmem₂ y.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add (vecHardyConj n) _ _)
       map_smul' := fun r x ↦ Subtype.ext <| by
-        change vecHardyConj n ((r : ℂ) • x.1) = (r : ℂ) • vecHardyConj n x.1
+        change vecHardyConj n ((r : ℂ) • x.val) = (r : ℂ) • vecHardyConj n x.val
         rw [(vecHardyConj n).map_smulₛₗ, Complex.conj_ofReal]
-      left_inv := fun x ↦ Subtype.ext ((vecHardyConj n).left_inv x.1)
-      right_inv := fun y ↦ Subtype.ext ((vecHardyConj n).right_inv y.1) }
+      left_inv := fun x ↦ Subtype.ext ((vecHardyConj n).left_inv x.val)
+      right_inv := fun y ↦ Subtype.ext ((vecHardyConj n).right_inv y.val) }
   have : Module.Free ℂ K₁ := Module.Free.of_divisionRing ℂ K₁
   have : Module.Free ℂ K₂ := Module.Free.of_divisionRing ℂ K₂
   by_cases hfin : FiniteDimensional ℂ K₁
@@ -840,7 +849,7 @@ theorem tendsto_blockFiniteProjection (n : ℕ)
     have h2eq : (2 : ℝ≥0∞).toReal = (2 : ℝ) := by norm_num
     have hl := lp.norm_rpow_eq_tsum hp (vecHardyFinEquiv n (blockFiniteProjection n m f - f))
     rw [(vecHardyFinEquiv n).norm_map] at hl
-    simpa only [map_sub, lp.coeFn_sub, Pi.sub_apply,
+    simpa only [map_sub, FunLike.coe_sub, Pi.sub_apply,
       vecHardyFinEquiv_blockFiniteProjection, h2eq, Real.rpow_two, tsum_fintype] using hl
   have hsum : Tendsto (fun m ↦ ‖blockFiniteProjection n m f - f‖ ^ 2) atTop (𝓝 0) := by
     simp_rw [hsq]
@@ -1023,7 +1032,7 @@ theorem blockFiniteSection_single_inner {n : ℕ}
     (r c : Fin (m + 1)) (a b : Fin n) :
     ⟪PiLp.single 2 (r, a) (1 : ℂ),
         blockFiniteSection A m (PiLp.single 2 (c, b) (1 : ℂ))⟫_ℂ =
-      fourierCoeff (continuousMatrixEntry A a b : UnitAddCircle → ℂ) ((r : ℤ) - c) := by
+      AddCircle.fourierCoeff (continuousMatrixEntry A a b : UnitAddCircle → ℂ) ((r : ℤ) - c) := by
   rw [blockFiniteSection_apply, blockFiniteInclusion_single,
     ← adjoint_blockFiniteInclusion, ContinuousLinearMap.adjoint_inner_right,
     LinearIsometry.coe_toContinuousLinearMap, blockFiniteInclusion_single,
@@ -1034,7 +1043,7 @@ theorem blockFiniteSection_single_inner {n : ℕ}
     rw [Finset.sum_eq_single b]
     · simp only [Pi.single_eq_same, continuousToeplitz_apply,
         inner_hardyBasis_toeplitz_hardyBasis]
-      exact congrFun (fourierCoeff_congr_ae
+      exact congrFun (AddCircle.fourierCoeff_congr_ae
         (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) (AddCircle.haarAddCircle (T := 1))
           (continuousMatrixEntry A a b))) _
     · intro k _ hkb; simp [hkb]
@@ -1078,11 +1087,12 @@ private lemma tsum_int_eq_add_negSucc {g : ℤ → ℂ} (hg : Summable g) :
   let s : Set ℤ := {z : ℤ | (0 : ℤ) ≤ z}
   have hsplit := ((hg.subtype (· ∈ s)).tsum_add_tsum_compl (hg.subtype (· ∈ sᶜ))).symm
   let e₁ : ℕ ≃ ↥s :=
-    { toFun := fun r ↦ ⟨(r : ℤ), Int.natCast_nonneg r⟩, invFun := fun x ↦ x.1.toNat,
-      left_inv := fun r ↦ by simp, right_inv := fun x ↦ Subtype.ext (Int.toNat_of_nonneg x.2) }
+    { toFun := fun r ↦ ⟨(r : ℤ), Int.natCast_nonneg r⟩, invFun := fun x ↦ x.val.toNat,
+      left_inv := fun r ↦ by simp,
+      right_inv := fun x ↦ Subtype.ext (Int.toNat_of_nonneg x.property) }
   let e₂ : ℕ ≃ ↥sᶜ :=
     { toFun := fun k ↦ ⟨Int.negSucc k, by simp [s]⟩,
-      invFun := fun x ↦ match x.1 with | Int.ofNat _ => 0 | Int.negSucc k => k,
+      invFun := fun x ↦ match x.val with | Int.ofNat _ => 0 | Int.negSucc k => k,
       left_inv := fun _ ↦ rfl,
       right_inv := fun ⟨z, hz⟩ ↦ Subtype.ext <| by
         cases z with | ofNat a => exact False.elim (hz (Int.natCast_nonneg a)) | negSucc _ => rfl }
@@ -1096,8 +1106,8 @@ private lemma scalar_widom_LHS (a b : C(UnitAddCircle, ℂ)) (m : ℕ) {i j : �
     ⟪hardyBasis i, (hardyBasis.finiteProjection m ∘L continuousToeplitz a ∘L
         (ContinuousLinearMap.id ℂ HardySpace - hardyBasis.finiteProjection m) ∘L
         continuousToeplitz b ∘L hardyBasis.finiteProjection m) (hardyBasis j)⟫_ℂ =
-      ∑' k : ℕ, fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - ((m + 1 + k : ℕ) : ℤ)) *
-        fourierCoeff (b : UnitAddCircle → ℂ) (((m + 1 + k : ℕ) : ℤ) - j) := by
+      ∑' k : ℕ, AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - ((m + 1 + k : ℕ) : ℤ)) *
+        AddCircle.fourierCoeff (b : UnitAddCircle → ℂ) (((m + 1 + k : ℕ) : ℤ) - j) := by
   let Qm := ContinuousLinearMap.id ℂ HardySpace - hardyBasis.finiteProjection m
   have hPi : hardyBasis.finiteProjection m (hardyBasis i) = hardyBasis i := by simp [hi]
   have hPj : hardyBasis.finiteProjection m (hardyBasis j) = hardyBasis j := by simp [hj]
@@ -1110,15 +1120,16 @@ private lemma scalar_widom_LHS (a b : C(UnitAddCircle, ℂ)) (m : ℕ) {i j : �
   have hterm (r : ℕ) :
       ⟪(continuousToeplitz a).adjoint (hardyBasis i), hardyBasis r⟫_ℂ *
         ⟪hardyBasis r, Qm (continuousToeplitz b (hardyBasis j))⟫_ℂ =
-      if m + 1 ≤ r then fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - r) *
-        fourierCoeff (b : UnitAddCircle → ℂ) ((r : ℤ) - j) else 0 := by
+      if m + 1 ≤ r then AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - r) *
+        AddCircle.fourierCoeff (b : UnitAddCircle → ℂ) ((r : ℤ) - j) else 0 := by
     rw [ContinuousLinearMap.adjoint_inner_left]
     have h1 : ⟪hardyBasis i, continuousToeplitz a (hardyBasis r)⟫_ℂ =
-        fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - r) := by
+        AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - r) := by
       rw [continuousToeplitz_apply, inner_hardyBasis_toeplitz_hardyBasis]
-      exact congrFun (fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) _ a)) _
+      exact congrFun (AddCircle.fourierCoeff_congr_ae
+        (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) _ a)) _
     have h2 : ⟪hardyBasis r, Qm (continuousToeplitz b (hardyBasis j))⟫_ℂ =
-        if m + 1 ≤ r then fourierCoeff (b : UnitAddCircle → ℂ) ((r : ℤ) - j) else 0 := by
+        if m + 1 ≤ r then AddCircle.fourierCoeff (b : UnitAddCircle → ℂ) ((r : ℤ) - j) else 0 := by
       simp only [Qm, sub_apply, ContinuousLinearMap.id_apply, inner_sub_right,
         ← ContinuousLinearMap.adjoint_inner_left (hardyBasis.finiteProjection m),
         hardyBasis.adjoint_finiteProjection, hardyBasis.finiteProjection_basis]
@@ -1126,20 +1137,21 @@ private lemma scalar_widom_LHS (a b : C(UnitAddCircle, ℂ)) (m : ℕ) {i j : �
       · simp [hr, not_le.mpr hr]
       · simp only [hr, ite_false, inner_zero_left, sub_zero, show m + 1 ≤ r by omega, ite_true]
         rw [continuousToeplitz_apply, inner_hardyBasis_toeplitz_hardyBasis]
-        exact congrFun (fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) _ b)) _
+        exact congrFun (AddCircle.fourierCoeff_congr_ae
+          (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) _ b)) _
     rw [h1, h2]; split_ifs <;> simp
   simp_rw [hterm]
   have hs : Summable fun r : ℕ ↦ if m + 1 ≤ r then
-      fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - r) *
-        fourierCoeff (b : UnitAddCircle → ℂ) ((r : ℤ) - j) else 0 := by
+      AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - r) *
+        AddCircle.fourierCoeff (b : UnitAddCircle → ℂ) ((r : ℤ) - j) else 0 := by
     simpa only [hterm] using hardyBasis.summable_inner_mul_inner
       ((continuousToeplitz a).adjoint (hardyBasis i)) (Qm (continuousToeplitz b (hardyBasis j)))
   have hsh := (hasSum_nat_add_iff' (m + 1) (f := fun r : ℕ ↦ if m + 1 ≤ r then
-      fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - r) *
-        fourierCoeff (b : UnitAddCircle → ℂ) ((r : ℤ) - j) else 0)).mpr hs.hasSum
+      AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - r) *
+        AddCircle.fourierCoeff (b : UnitAddCircle → ℂ) ((r : ℤ) - j) else 0)).mpr hs.hasSum
   have hpre : ∑ r ∈ Finset.range (m + 1), (if m + 1 ≤ r then
-      fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - r) *
-        fourierCoeff (b : UnitAddCircle → ℂ) ((r : ℤ) - j) else 0) = 0 :=
+      AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - r) *
+        AddCircle.fourierCoeff (b : UnitAddCircle → ℂ) ((r : ℤ) - j) else 0) = 0 :=
     Finset.sum_eq_zero fun r hr ↦ by simp [not_le.mpr (Finset.mem_range.mp hr)]
   rw [hpre, sub_zero] at hsh
   exact (hsh.congr_fun fun k ↦ by simp [Nat.add_comm k (m + 1)]).tsum_eq.symm
@@ -1150,8 +1162,8 @@ private lemma scalar_widom_RHS (a b : C(UnitAddCircle, ℂ)) (m : ℕ) {i j : �
         (continuousToeplitz (scalarReflect a * scalarReflect b) -
           continuousToeplitz (scalarReflect a) ∘L continuousToeplitz (scalarReflect b)) ∘L
         hardyBasis.finiteReflection m) (hardyBasis j)⟫_ℂ =
-      ∑' k : ℕ, fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - ((m + 1 + k : ℕ) : ℤ)) *
-        fourierCoeff (b : UnitAddCircle → ℂ) (((m + 1 + k : ℕ) : ℤ) - j) := by
+      ∑' k : ℕ, AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) ((i : ℤ) - ((m + 1 + k : ℕ) : ℤ)) *
+        AddCircle.fourierCoeff (b : UnitAddCircle → ℂ) (((m + 1 + k : ℕ) : ℤ) - j) := by
   have hWi : hardyBasis.finiteReflection m (hardyBasis i) = hardyBasis (m - i) := by
     simpa [Fin.rev] using hardyBasis.finiteReflection_basis m ⟨i, hi⟩
   have hWj : hardyBasis.finiteReflection m (hardyBasis j) = hardyBasis (m - j) := by
@@ -1163,35 +1175,38 @@ private lemma scalar_widom_RHS (a b : C(UnitAddCircle, ℂ)) (m : ℕ) {i j : �
   let μ := AddCircle.haarAddCircle (T := 1)
   let aTilLp := ContinuousMap.toLp (E := ℂ) ∞ μ ℂ (scalarReflect a)
   let bTilLp := ContinuousMap.toLp (E := ℂ) ∞ μ ℂ (scalarReflect b)
-  let u : Lp ℂ 2 μ := (star aTilLp) • fourierBasis (T := 1) ((m - i : ℕ) : ℤ)
-  let v : Lp ℂ 2 μ := bTilLp • fourierBasis (T := 1) ((m - j : ℕ) : ℤ)
-  let g : ℤ → ℂ := fun s ↦ fourierCoeff (a : UnitAddCircle → ℂ) (s - ((m - i : ℕ) : ℤ)) *
-    fourierCoeff (b : UnitAddCircle → ℂ) (((m - j : ℕ) : ℤ) - s)
-  have ha_til (k : ℤ) : fourierCoeff (scalarReflect a : UnitAddCircle → ℂ) k =
-      fourierCoeff (a : UnitAddCircle → ℂ) (-k) := TauCeti.fourierCoeff_comp_neg _ k
-  have hb_til (k : ℤ) : fourierCoeff (scalarReflect b : UnitAddCircle → ℂ) k =
-      fourierCoeff (b : UnitAddCircle → ℂ) (-k) := TauCeti.fourierCoeff_comp_neg _ k
-  have hterm_s (s : ℤ) : ⟪u, fourierBasis (T := 1) s⟫_ℂ * ⟪fourierBasis (T := 1) s, v⟫_ℂ = g s := by
-    have hu_s : ⟪u, fourierBasis (T := 1) s⟫_ℂ =
-        fourierCoeff (a : UnitAddCircle → ℂ) (s - ((m - i : ℕ) : ℤ)) := by
-      rw [← inner_conj_symm, ← (fourierBasis (T := 1)).repr_apply_apply, fourierBasis_repr]
-      change star (fourierCoeff ((star aTilLp) • fourierBasis (T := 1) ((m - i : ℕ) : ℤ) :
-        Lp ℂ 2 μ) s) = _
+  let u : Lp ℂ 2 μ := (star aTilLp) • AddCircle.fourierBasis (T := 1) ((m - i : ℕ) : ℤ)
+  let v : Lp ℂ 2 μ := bTilLp • AddCircle.fourierBasis (T := 1) ((m - j : ℕ) : ℤ)
+  let g : ℤ → ℂ := fun s ↦ AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) (s - ((m - i : ℕ) : ℤ)) *
+    AddCircle.fourierCoeff (b : UnitAddCircle → ℂ) (((m - j : ℕ) : ℤ) - s)
+  have ha_til (k : ℤ) : AddCircle.fourierCoeff (scalarReflect a : UnitAddCircle → ℂ) k =
+      AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) (-k) := TauCeti.fourierCoeff_comp_neg _ k
+  have hb_til (k : ℤ) : AddCircle.fourierCoeff (scalarReflect b : UnitAddCircle → ℂ) k =
+      AddCircle.fourierCoeff (b : UnitAddCircle → ℂ) (-k) := TauCeti.fourierCoeff_comp_neg _ k
+  have hterm_s (s : ℤ) : ⟪u, AddCircle.fourierBasis (T := 1) s⟫_ℂ *
+      ⟪AddCircle.fourierBasis (T := 1) s, v⟫_ℂ = g s := by
+    have hu_s : ⟪u, AddCircle.fourierBasis (T := 1) s⟫_ℂ =
+        AddCircle.fourierCoeff (a : UnitAddCircle → ℂ) (s - ((m - i : ℕ) : ℤ)) := by
+      rw [← inner_conj_symm, ← (AddCircle.fourierBasis (T := 1)).repr_apply_apply,
+        AddCircle.fourierBasis_repr]
+      change star (AddCircle.fourierCoeff ((star aTilLp) •
+        AddCircle.fourierBasis (T := 1) ((m - i : ℕ) : ℤ) : Lp ℂ 2 μ) s) = _
       rw [TauCeti.fourierCoeff_smul_fourierBasis, Lp.fourierCoeff_star]
-      change starRingEnd ℂ (starRingEnd ℂ (fourierCoeff (aTilLp : UnitAddCircle → ℂ)
+      change starRingEnd ℂ (starRingEnd ℂ (AddCircle.fourierCoeff (aTilLp : UnitAddCircle → ℂ)
         (-(s - ((m - i : ℕ) : ℤ))))) = _
-      rw [starRingEnd_self_apply, congrFun (fourierCoeff_congr_ae
+      rw [starRingEnd_self_apply, congrFun (AddCircle.fourierCoeff_congr_ae
         (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μ (scalarReflect a))) _, ha_til, neg_neg]
-    have hv_s : ⟪fourierBasis (T := 1) s, v⟫_ℂ =
-        fourierCoeff (b : UnitAddCircle → ℂ) (((m - j : ℕ) : ℤ) - s) := by
-      rw [← (fourierBasis (T := 1)).repr_apply_apply, fourierBasis_repr]
-      change fourierCoeff (bTilLp • fourierBasis (T := 1) ((m - j : ℕ) : ℤ) : Lp ℂ 2 μ) s = _
-      rw [TauCeti.fourierCoeff_smul_fourierBasis, congrFun (fourierCoeff_congr_ae
+    have hv_s : ⟪AddCircle.fourierBasis (T := 1) s, v⟫_ℂ =
+        AddCircle.fourierCoeff (b : UnitAddCircle → ℂ) (((m - j : ℕ) : ℤ) - s) := by
+      rw [← (AddCircle.fourierBasis (T := 1)).repr_apply_apply, AddCircle.fourierBasis_repr]
+      change AddCircle.fourierCoeff
+        (bTilLp • AddCircle.fourierBasis (T := 1) ((m - j : ℕ) : ℤ) : Lp ℂ 2 μ) s = _
+      rw [TauCeti.fourierCoeff_smul_fourierBasis, congrFun (AddCircle.fourierCoeff_congr_ae
         (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μ (scalarReflect b))) _, hb_til]
       ring_nf
     rw [hu_s, hv_s]
   have hg_sum : Summable g := by
-    simpa only [hterm_s] using (fourierBasis (T := 1)).summable_inner_mul_inner u v
+    simpa only [hterm_s] using (AddCircle.fourierBasis (T := 1)).summable_inner_mul_inner u v
   have htot : ⟪hardyBasis (m - i), continuousToeplitz (scalarReflect a * scalarReflect b)
       (hardyBasis (m - j))⟫_ℂ = ∑' s : ℤ, g s := by
     have huv : ⟪hardyBasis (m - i), continuousToeplitz (scalarReflect a * scalarReflect b)
@@ -1201,28 +1216,28 @@ private lemma scalar_widom_RHS (a b : C(UnitAddCircle, ℂ)) (m : ℕ) {i j : �
       refine integral_congr_ae ?_
       filter_upwards [
         Lp.coeFn_lpSMul (r := 2) (ContinuousMap.toLp (E := ℂ) ∞ μ ℂ
-          (scalarReflect a * scalarReflect b)) (fourierBasis (T := 1) ((m - j : ℕ) : ℤ)),
+          (scalarReflect a * scalarReflect b))
+          (AddCircle.fourierBasis (T := 1) ((m - j : ℕ) : ℤ)),
         ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μ (scalarReflect a * scalarReflect b),
-        Lp.coeFn_lpSMul (r := 2) (star aTilLp) (fourierBasis (T := 1) ((m - i : ℕ) : ℤ)),
+        Lp.coeFn_lpSMul (r := 2) (star aTilLp)
+          (AddCircle.fourierBasis (T := 1) ((m - i : ℕ) : ℤ)),
         Lp.coeFn_star aTilLp, ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μ (scalarReflect a),
-        Lp.coeFn_lpSMul (r := 2) bTilLp (fourierBasis (T := 1) ((m - j : ℕ) : ℤ)),
+        Lp.coeFn_lpSMul (r := 2) bTilLp (AddCircle.fourierBasis (T := 1) ((m - j : ℕ) : ℤ)),
         ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μ (scalarReflect b)] with t h1 h2 h3 h4 h5 h6 h7
       rw [h1, h3, h6, Pi.smul_apply', Pi.smul_apply', Pi.smul_apply', smul_eq_mul, smul_eq_mul,
-        smul_eq_mul, h2, h4, Pi.star_apply, h5, h7, ContinuousMap.mul_apply, RCLike.inner_apply,
-        RCLike.inner_apply, RCLike.star_def, map_mul, starRingEnd_self_apply]
-      ring
-    rw [huv, ← (fourierBasis (T := 1)).tsum_inner_mul_inner u v]
+        smul_eq_mul, h2, h4, Pi.star_apply, h5, h7, mul_apply, RCLike.inner_apply,
+        RCLike.inner_apply, RCLike.star_def, map_mul, starRingEnd_self_apply]; ring
+    rw [huv, ← (AddCircle.fourierBasis (T := 1)).tsum_inner_mul_inner u v]
     exact tsum_congr hterm_s
   have hcomp : ⟪hardyBasis (m - i), continuousToeplitz (scalarReflect a)
       (continuousToeplitz (scalarReflect b) (hardyBasis (m - j)))⟫_ℂ = ∑' r : ℕ, g (r : ℤ) := by
     rw [← ContinuousLinearMap.adjoint_inner_left (continuousToeplitz (scalarReflect a)),
-      ← hardyBasis.tsum_inner_mul_inner]
-    refine tsum_congr fun r ↦ ?_
+      ← hardyBasis.tsum_inner_mul_inner]; refine tsum_congr fun r ↦ ?_
     rw [ContinuousLinearMap.adjoint_inner_left, continuousToeplitz_apply, continuousToeplitz_apply,
       inner_hardyBasis_toeplitz_hardyBasis, inner_hardyBasis_toeplitz_hardyBasis,
-      congrFun (fourierCoeff_congr_ae
+      congrFun (AddCircle.fourierCoeff_congr_ae
         (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μ (scalarReflect a))) _,
-      congrFun (fourierCoeff_congr_ae
+      congrFun (AddCircle.fourierCoeff_congr_ae
         (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μ (scalarReflect b))) _, ha_til, hb_til]
     simp [g, neg_sub]
   rw [htot, hcomp, tsum_int_eq_add_negSucc hg_sum, add_sub_cancel_left]

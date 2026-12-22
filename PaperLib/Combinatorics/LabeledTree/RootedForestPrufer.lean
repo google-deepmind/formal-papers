@@ -24,6 +24,12 @@ for labeled trees, and supplies concrete sharpness and separation witnesses.
   `SimpleGraph.card_decoratedRootedForest_fin_three`,
   `SimpleGraph.exists_isRootedForest_fin_three`,
   `SimpleGraph.exists_isAcyclic_not_isRootedForest_fin_three`
+
+## References
+
+* Laurent Bartholdi, Persi Diaconis, *An algorithm for uniform generation of unlabeled trees
+  (P\'olya trees), with an extension of Cayley's formula*, arXiv:2411.17613 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -35,11 +41,11 @@ namespace SimpleGraph
 section GeneralizedPrufer
 
 private lemma heq_edge_val {V : Type*} {G₁ G₂ : SimpleGraph V} (h : G₁ = G₂)
-    {a : G₁.edgeSet} {b : G₂.edgeSet} (hab : HEq a b) : a.1 = b.1 := by
+    {a : G₁.edgeSet} {b : G₂.edgeSet} (hab : HEq a b) : a.val = b.val := by
   subst h; exact congrArg Subtype.val (eq_of_heq hab)
 
 private lemma heq_mem_val {V : Type*} {S₁ S₂ : Set V} (h : S₁ = S₂)
-    {a : S₁} {b : S₂} (hab : HEq a b) : a.1 = b.1 := by
+    {a : S₁} {b : S₂} (hab : HEq a b) : a.val = b.val := by
   subst h; exact congrArg Subtype.val (eq_of_heq hab)
 
 /-- A rooted forest on `V` equipped with edge labels in `X` and root labels in `Y`. -/
@@ -116,9 +122,9 @@ lemma isLeafOpt_iff_degree_induce_eq_one {V : Type*} [DecidableEq V]
       ⟨some v, (some_mem_sOpt S v).mpr hv⟩ = 1 := by
   rw [degree_eq_one_iff_existsUnique_adj]
   exact ⟨fun ⟨_, w, ⟨hwS, hvw⟩, hu⟩ ↦
-      ⟨⟨w, hwS⟩, hvw, fun u h ↦ Subtype.ext (hu u.1 ⟨u.2, h⟩)⟩,
+      ⟨⟨w, hwS⟩, hvw, fun u h ↦ Subtype.ext (hu u.val ⟨u.property, h⟩)⟩,
     fun ⟨w, hvw, hu⟩ ↦
-      ⟨hv, w.1, ⟨w.2, hvw⟩, fun u h ↦ congrArg Subtype.val (hu ⟨u, h.1⟩ h.2)⟩⟩
+      ⟨hv, w.val, ⟨w.property, hvw⟩, fun u h ↦ congrArg Subtype.val (hu ⟨u, h.1⟩ h.2)⟩⟩
 
 private lemma isLeafOpt_iff_card_filter_eq_one {V : Type*} [DecidableEq V]
     {T : SimpleGraph (Option V)} {S : Finset V} {v : V} (hv : v ∈ S)
@@ -139,12 +145,12 @@ lemma exists_leafOpt_of_isTree {V : Type*} [DecidableEq V] {T : SimpleGraph (Opt
     ⟨⟨⟨none, none_mem_sOpt S⟩, ⟨some w₀, (some_mem_sOpt S _).mpr hw₀⟩,
       fun h ↦ Option.some_ne_none _ (congrArg Subtype.val h).symm⟩⟩
   obtain ⟨u, v, huv, hu, hv⟩ := hT.exists_ne_and_degree_eq_one
-  have of_ne : ∀ z : (sOpt S : Set (Option V)), z.1 ≠ none →
+  have of_ne : ∀ z : (sOpt S : Set (Option V)), z.val ≠ none →
       (T.induce (sOpt S : Set (Option V))).degree z = 1 → ∃ w, IsLeafOpt T S w := by
     rintro ⟨_ | w, hw⟩ hne1 hdeg
     · exact absurd rfl hne1
     · exact ⟨w, (isLeafOpt_iff_degree_induce_eq_one ((some_mem_sOpt S w).mp hw)).mpr hdeg⟩
-  rcases eq_or_ne u.1 none with hu0 | hu0
+  rcases eq_or_ne u.val none with hu0 | hu0
   · exact of_ne v (fun hv0 ↦ huv (Subtype.ext (hu0.trans hv0.symm))) hv
   · exact of_ne u hu0 hu
 
@@ -155,11 +161,12 @@ def sOptEraseIso {V : Type*} [DecidableEq V] (T : SimpleGraph (Option V))
       (T.induce (sOpt S : Set (Option V))).induce
         ({⟨some ℓ, (some_mem_sOpt S ℓ).mpr hℓ⟩}ᶜ : Set (sOpt S : Set (Option V))) where
   toFun x :=
-    have hx : x.1 ∈ (sOpt S).erase (some ℓ) := by rw [← sOpt_erase]; exact x.2
-    ⟨⟨x.1, Finset.mem_of_mem_erase hx⟩,
+    have hx : x.val ∈ (sOpt S).erase (some ℓ) := by rw [← sOpt_erase]; exact x.property
+    ⟨⟨x.val, Finset.mem_of_mem_erase hx⟩,
       fun h ↦ Finset.ne_of_mem_erase hx (congrArg Subtype.val h)⟩
-  invFun y := ⟨y.1.1, by
-    rw [sOpt_erase]; exact Finset.mem_erase.mpr ⟨fun h ↦ y.2 (Subtype.ext h), y.1.2⟩⟩
+  invFun y := ⟨y.val.val, by
+    rw [sOpt_erase]; exact Finset.mem_erase.mpr ⟨fun h ↦ y.property
+        (Subtype.ext h), y.val.property⟩⟩
   left_inv _ := rfl; right_inv _ := rfl; map_rel_iff' := Iff.rfl
 
 lemma isTree_induce_sOpt_erase {V : Type*} [DecidableEq V] {T : SimpleGraph (Option V)}
@@ -180,21 +187,21 @@ private lemma isTree_induce_sOpt_of_erase {V : Type*} [DecidableEq V]
   have _ : Nonempty (sOpt S : Set (Option V)) := ⟨⟨none, none_mem_sOpt S⟩⟩
   let inc : T.induce (sOpt (S.erase ℓ) : Set (Option V)) →g
       T.induce (sOpt S : Set (Option V)) :=
-    ⟨fun z ↦ ⟨z.1, (Finset.mem_erase.mp (by rw [← sOpt_erase]; exact z.2)).2⟩, fun h ↦ h⟩
+    ⟨fun z ↦ ⟨z.val, (Finset.mem_erase.mp (by rw [← sOpt_erase]; exact z.property)).2⟩, fun h ↦ h⟩
   have hreach : ∀ x : (sOpt S : Set (Option V)),
       (T.induce (sOpt S : Set (Option V))).Reachable x ⟨p, hpS⟩ := fun x ↦ by
-    by_cases hx : x.1 = some ℓ
+    by_cases hx : x.val = some ℓ
     · rw [show x = ⟨some ℓ, (some_mem_sOpt S ℓ).mpr hℓ.1⟩ from Subtype.ext hx]
       exact Adj.reachable hℓp
-    · exact (hT.connected ⟨x.1, by rw [sOpt_erase]; exact Finset.mem_erase.mpr ⟨hx, x.2⟩⟩
+    · exact (hT.connected ⟨x.val, by rw [sOpt_erase]; exact Finset.mem_erase.mpr ⟨hx, x.property⟩⟩
         ⟨p, hp_er⟩).map inc
   refine ⟨⟨fun x y ↦ (hreach x).trans (hreach y).symm⟩, fun v c hc ↦ ?_⟩
   have hnot : (⟨some ℓ, (some_mem_sOpt S ℓ).mpr hℓ.1⟩ : (sOpt S : Set (Option V))) ∉
       c.support := fun hm ↦ by
     let c' := c.rotate ⟨some ℓ, (some_mem_sOpt S ℓ).mpr hℓ.1⟩ hm; have hc' := hc.rotate hm
     exact hc'.snd_ne_penultimate <| Subtype.ext <|
-      (hp_uniq _ ⟨c'.snd.2, c'.adj_snd hc'.not_nil⟩).trans
-        (hp_uniq _ ⟨c'.penultimate.2, (c'.adj_penultimate hc'.not_nil).symm⟩).symm
+      (hp_uniq _ ⟨c'.snd.property, c'.adj_snd hc'.not_nil⟩).trans
+        (hp_uniq _ ⟨c'.penultimate.property, (c'.adj_penultimate hc'.not_nil).symm⟩).symm
   exact ((sOptEraseIso T S hℓ.1).isTree_iff.mp hT).isAcyclic _
     (Walk.IsCycle.of_map (f := (Embedding.induce _).toHom) (by rw [Walk.map_induce]; exact hc) :
       (c.induce ({⟨some ℓ, (some_mem_sOpt S ℓ).mpr hℓ.1⟩}ᶜ : Set _)
@@ -205,11 +212,11 @@ def IsRootedPeeling {V : Type*} [Fintype V] [DecidableEq V]
     (T : SimpleGraph (Option V)) (S : ℕ → Finset V)
     (ℓ : Fin (Fintype.card V) → V) (p : Fin (Fintype.card V) → Option V) : Prop :=
   S 0 = Finset.univ ∧ S (Fintype.card V) = ∅ ∧
-  (∀ i : Fin (Fintype.card V), S (i.1 + 1) = (S i.1).erase (ℓ i)) ∧
+  (∀ i : Fin (Fintype.card V), S (i.val + 1) = (S i.val).erase (ℓ i)) ∧
   (∀ i : Fin (Fintype.card V),
-    ℓ i ∈ S i.1 ∧ p i ∈ sOpt (S (i.1 + 1)) ∧ T.Adj (some (ℓ i)) (p i) ∧
-    ∀ w ∈ sOpt (S i.1), T.Adj (some (ℓ i)) w → w = p i) ∧
-  (∀ i m : Fin (Fintype.card V), i.1 ≤ m.1 → p m ≠ some (ℓ i))
+    ℓ i ∈ S i.val ∧ p i ∈ sOpt (S (i.val + 1)) ∧ T.Adj (some (ℓ i)) (p i) ∧
+    ∀ w ∈ sOpt (S i.val), T.Adj (some (ℓ i)) w → w = p i) ∧
+  (∀ i m : Fin (Fintype.card V), i.val ≤ m.val → p m ≠ some (ℓ i))
 
 private lemma nat_down_ind {n : ℕ} {P : ℕ → Prop} (h0 : P n)
     (hstep : ∀ k < n, P (k + 1) → P k) : ∀ k ≤ n, P k := by
@@ -223,7 +230,7 @@ private lemma nat_down_ind {n : ℕ} {P : ℕ → Prop} (h0 : P n)
 
 private lemma rootedPeeling_subset {V : Type*} [Fintype V] [DecidableEq V]
     {S : ℕ → Finset V} {ℓ : Fin (Fintype.card V) → V}
-    (hstep : ∀ i : Fin (Fintype.card V), S (i.1 + 1) = (S i.1).erase (ℓ i))
+    (hstep : ∀ i : Fin (Fintype.card V), S (i.val + 1) = (S i.val).erase (ℓ i))
     {j k : ℕ} (hjk : j ≤ k) (hk : k ≤ Fintype.card V) : S k ⊆ S j := by
   induction k with
   | zero => obtain rfl : j = 0 := Nat.eq_zero_of_le_zero hjk; exact Finset.Subset.rfl
@@ -235,8 +242,8 @@ private lemma rootedPeeling_subset {V : Type*} [Fintype V] [DecidableEq V]
 
 private lemma rootedPeeling_notMem_pair {V : Type*} [Fintype V] [DecidableEq V]
     {S : ℕ → Finset V} {ℓ : Fin (Fintype.card V) → V}
-    (hstep : ∀ i : Fin (Fintype.card V), S (i.1 + 1) = (S i.1).erase (ℓ i))
-    {i : Fin (Fintype.card V)} {k : ℕ} (hik : i.1 < k) (hk : k ≤ Fintype.card V)
+    (hstep : ∀ i : Fin (Fintype.card V), S (i.val + 1) = (S i.val).erase (ℓ i))
+    {i : Fin (Fintype.card V)} {k : ℕ} (hik : i.val < k) (hk : k ≤ Fintype.card V)
     {a b : Option V} (ha : a ∈ sOpt (S k)) (hb : b ∈ sOpt (S k)) :
     some (ℓ i) ∉ s(a, b) := fun hmem ↦ (Sym2.mem_iff.mp hmem).elim
   (fun h ↦ Finset.notMem_erase _ _
@@ -250,7 +257,7 @@ private lemma rootedPeeling_degree {V : Type*} [Fintype V] [DecidableEq V]
     (hP : IsRootedPeeling T S ℓ p) [DecidableRel T.Adj] :
     ∀ k ≤ Fintype.card V, ∀ v ∈ S k, ((sOpt (S k)).filter (T.Adj (some v))).card =
       (Finset.univ.filter
-        (fun m : Fin (Fintype.card V) ↦ k ≤ m.1 ∧ p m = some v)).card + 1 := by
+        (fun m : Fin (Fintype.card V) ↦ k ≤ m.val ∧ p m = some v)).card + 1 := by
   obtain ⟨_, hlast, hstep, hleaf, hnotmem⟩ := hP
   refine nat_down_ind (fun v hv ↦ (Finset.notMem_empty v (hlast ▸ hv)).elim) ?_
   intro k hk ih v hv; let idx : Fin (Fintype.card V) := ⟨k, hk⟩
@@ -268,8 +275,8 @@ private lemma rootedPeeling_degree {V : Type*} [Fintype V] [DecidableEq V]
         (sOpt (S (k + 1))).filter (T.Adj (some v)) := by
       rw [hstep idx, sOpt_erase, Finset.filter_erase]
     have hR_er : (Finset.univ.filter (fun m : Fin (Fintype.card V) ↦
-          k ≤ m.1 ∧ p m = some v)).erase idx =
-        Finset.univ.filter (fun m : Fin (Fintype.card V) ↦ k + 1 ≤ m.1 ∧ p m = some v) :=
+          k ≤ m.val ∧ p m = some v)).erase idx =
+        Finset.univ.filter (fun m : Fin (Fintype.card V) ↦ k + 1 ≤ m.val ∧ p m = some v) :=
       Finset.ext fun m ↦ by
         simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and]
         exact ⟨fun ⟨hne, hle, hm⟩ ↦ ⟨lt_of_le_of_ne hle (fun h ↦ hne (Fin.ext h.symm)), hm⟩,
@@ -280,7 +287,7 @@ private lemma rootedPeeling_degree {V : Type*} [Fintype V] [DecidableEq V]
       exact ⟨fun ⟨_, h⟩ ↦ (huniq (some v) ((some_mem_sOpt _ _).mpr hv) h.symm).symm,
         fun h ↦ ⟨(some_mem_sOpt _ _).mpr hℓS, h ▸ hℓp.symm⟩⟩
     have hR_mem : idx ∈ Finset.univ.filter (fun m : Fin (Fintype.card V) ↦
-          k ≤ m.1 ∧ p m = some v) ↔ p idx = some v := by simp [idx]
+          k ≤ m.val ∧ p m = some v) ↔ p idx = some v := by simp [idx]
     by_cases hpi : p idx = some v
     · rw [← Finset.card_erase_add_one (hL_mem.mpr hpi),
         ← Finset.card_erase_add_one (hR_mem.mpr hpi), hL_er, hR_er, hih]
@@ -292,7 +299,7 @@ private lemma rootedPeeling_isLeafOpt_iff {V : Type*} [Fintype V] [DecidableEq V
     {ℓ : Fin (Fintype.card V) → V} {p : Fin (Fintype.card V) → Option V}
     (hP : IsRootedPeeling T S ℓ p) {k : ℕ} (hk : k ≤ Fintype.card V)
     {v : V} (hv : v ∈ S k) :
-    IsLeafOpt T (S k) v ↔ ∀ m : Fin (Fintype.card V), k ≤ m.1 → p m ≠ some v := by
+    IsLeafOpt T (S k) v ↔ ∀ m : Fin (Fintype.card V), k ≤ m.val → p m ≠ some v := by
   classical
   rw [isLeafOpt_iff_card_filter_eq_one hv, rootedPeeling_degree hP k hk v hv]
   simp only [Nat.add_eq_right, Finset.card_eq_zero, Finset.filter_eq_empty_iff, Finset.mem_univ,
@@ -303,7 +310,7 @@ lemma rootedPeeling_mem_edgeSet_iff {V : Type*} [Fintype V] [DecidableEq V]
     {ℓ : Fin (Fintype.card V) → V} {p : Fin (Fintype.card V) → Option V}
     (hP : IsRootedPeeling T S ℓ p) : ∀ k ≤ Fintype.card V, ∀ e : Sym2 (Option V),
       (∀ u ∈ e, u ∈ sOpt (S k)) →
-      (e ∈ T.edgeSet ↔ ∃ m : Fin (Fintype.card V), k ≤ m.1 ∧ e = s(some (ℓ m), p m)) := by
+      (e ∈ T.edgeSet ↔ ∃ m : Fin (Fintype.card V), k ≤ m.val ∧ e = s(some (ℓ m), p m)) := by
   obtain ⟨_, hlast, hstep, hleaf, _⟩ := hP
   refine nat_down_ind ?_ ?_
   · intro e he; rw [hlast, sOpt_empty] at he
@@ -311,7 +318,7 @@ lemma rootedPeeling_mem_edgeSet_iff {V : Type*} [Fintype V] [DecidableEq V]
       have ha : a = none := Finset.mem_singleton.mp (he a (Sym2.mem_mk_left a b))
       have hb : b = none := Finset.mem_singleton.mp (he b (Sym2.mem_mk_right a b))
       subst ha hb; exact ⟨fun h ↦ absurd h (T.loopless.irrefl none),
-        fun ⟨m, hm, _⟩ ↦ (Nat.not_le.mpr m.2 hm).elim⟩
+        fun ⟨m, hm, _⟩ ↦ (Nat.not_le.mpr m.isLt hm).elim⟩
   · intro k hk ih e he; let idx : Fin (Fintype.card V) := ⟨k, hk⟩
     obtain ⟨hℓS, hpS, hℓp, huniq⟩ := hleaf idx
     by_cases hmem : some (ℓ idx) ∈ e
@@ -322,7 +329,7 @@ lemma rootedPeeling_mem_edgeSet_iff {V : Type*} [Fintype V] [DecidableEq V]
         exact (Sym2.eq_iff.mp heq).elim
           (fun ⟨_, h⟩ ↦ h ▸ hℓp) (fun ⟨h, _⟩ ↦ absurd h hℓp.ne)
       · exact absurd (heq ▸ Sym2.mem_mk_left (some (ℓ idx)) w)
-          (rootedPeeling_notMem_pair hstep hkm m.2.le ((some_mem_sOpt _ _).mpr (hleaf m).1)
+          (rootedPeeling_notMem_pair hstep hkm m.isLt.le ((some_mem_sOpt _ _).mpr (hleaf m).1)
             (Finset.mem_of_mem_erase (by rw [← sOpt_erase, ← hstep m]; exact (hleaf m).2.1)))
     · rw [ih e (fun u hu ↦ by
         rw [hstep idx, sOpt_erase]; exact Finset.mem_erase.mpr ⟨fun h ↦ hmem (h ▸ hu), he u hu⟩)]
@@ -337,12 +344,12 @@ lemma rootedPeeling_edges_distinct {V : Type*} [Fintype V] [DecidableEq V]
     (hP : IsRootedPeeling T S ℓ p) :
     Function.Injective (fun i : Fin (Fintype.card V) ↦ s(some (ℓ i), p i)) := by
   obtain ⟨_, _, hstep, hleaf, _⟩ := hP
-  have hne : ∀ a b : Fin (Fintype.card V), a.1 < b.1 →
+  have hne : ∀ a b : Fin (Fintype.card V), a.val < b.val →
       s(some (ℓ a), p a) ≠ s(some (ℓ b), p b) := fun a b h heq ↦
-    rootedPeeling_notMem_pair hstep h b.2.le ((some_mem_sOpt _ _).mpr (hleaf b).1)
+    rootedPeeling_notMem_pair hstep h b.isLt.le ((some_mem_sOpt _ _).mpr (hleaf b).1)
       (Finset.mem_of_mem_erase (by rw [← sOpt_erase, ← hstep b]; exact (hleaf b).2.1))
       (heq ▸ Sym2.mem_mk_left _ _)
-  intro i j hij; rcases lt_trichotomy i.1 j.1 with hlt | heq | hlt
+  intro i j hij; rcases lt_trichotomy i.val j.val with hlt | heq | hlt
   · exact absurd hij (hne i j hlt)
   · exact Fin.ext heq
   · exact absurd hij.symm (hne j i hlt)
@@ -452,13 +459,13 @@ lemma encodeRemSet_spec {T : SimpleGraph (Option V)} (hT : T.IsTree) :
 /-- The `i`-th minimum-label non-virtual leaf deleted while encoding `T`. -/
 noncomputable def encodeLeaf (T : SimpleGraph (Option V)) (hT : T.IsTree)
     (i : Fin (Fintype.card V)) : V :=
-  have hs := encodeRemSet_spec hT i.1 i.2.le
-  minLeafOpt T (encodeRemSet T i.1) hs.1 (Finset.card_pos.mp (by have := hs.2; omega))
+  have hs := encodeRemSet_spec hT i.val i.isLt.le
+  minLeafOpt T (encodeRemSet T i.val) hs.1 (Finset.card_pos.mp (by have := hs.2; omega))
 
 lemma encodeLeaf_isLeafOpt (T : SimpleGraph (Option V)) (hT : T.IsTree)
-    (i : Fin (Fintype.card V)) : IsLeafOpt T (encodeRemSet T i.1) (encodeLeaf T hT i) := by
-  have hs := encodeRemSet_spec hT i.1 i.2.le; dsimp only [encodeLeaf]
-  exact (minLeafOpt_spec T (encodeRemSet T i.1) hs.1
+    (i : Fin (Fintype.card V)) : IsLeafOpt T (encodeRemSet T i.val) (encodeLeaf T hT i) := by
+  have hs := encodeRemSet_spec hT i.val i.isLt.le; dsimp only [encodeLeaf]
+  exact (minLeafOpt_spec T (encodeRemSet T i.val) hs.1
     (Finset.card_pos.mp (by have := hs.2; omega))).1
 
 /-- The unique remaining neighbor in `Option V` of the `i`-th deleted leaf. -/
@@ -471,23 +478,23 @@ lemma encode_isRootedPeeling (T : SimpleGraph (Option V)) (hT : T.IsTree) :
   have hlast : encodeRemSet T (Fintype.card V) = ∅ :=
     Finset.card_eq_zero.mp (by have := (encodeRemSet_spec hT (Fintype.card V) le_rfl).2; omega)
   have hstep : ∀ i : Fin (Fintype.card V),
-      encodeRemSet T (i.1 + 1) = (encodeRemSet T i.1).erase (encodeLeaf T hT i) := fun i ↦ by
-    have hs := encodeRemSet_spec hT i.1 i.2.le
-    have hne : (encodeRemSet T i.1).Nonempty := Finset.card_pos.mp (by have := hs.2; omega)
+      encodeRemSet T (i.val + 1) = (encodeRemSet T i.val).erase (encodeLeaf T hT i) := fun i ↦ by
+    have hs := encodeRemSet_spec hT i.val i.isLt.le
+    have hne : (encodeRemSet T i.val).Nonempty := Finset.card_pos.mp (by have := hs.2; omega)
     simp only [encodeRemSet, hs.1, hne, and_self, ↓reduceDIte]; rfl
   have hleaf := encodeLeaf_isLeafOpt T hT
   have hp_mem : ∀ i : Fin (Fintype.card V),
-      encodeParentOpt T hT i ∈ sOpt (encodeRemSet T (i.1 + 1)) := fun i ↦ by
+      encodeParentOpt T hT i ∈ sOpt (encodeRemSet T (i.val + 1)) := fun i ↦ by
     have hsp := (hleaf i).2.choose_spec.1
-    change encodeParentOpt T hT i ∈ sOpt (encodeRemSet T (i.1 + 1))
+    change encodeParentOpt T hT i ∈ sOpt (encodeRemSet T (i.val + 1))
     rw [hstep i, sOpt_erase]; exact Finset.mem_erase.mpr ⟨hsp.2.ne', hsp.1⟩
   refine ⟨rfl, hlast, hstep, fun i ↦ ⟨(hleaf i).1, hp_mem i, (hleaf i).2.choose_spec.1.2,
     fun w hw h ↦ (hleaf i).2.choose_spec.2 w ⟨hw, h⟩⟩, fun i m him heq ↦ ?_⟩
   rcases eq_or_lt_of_le him with him_eq | him_lt
   · obtain rfl : i = m := Fin.ext him_eq; exact (hleaf i).2.choose_spec.1.2.ne' heq
-  · have hp_m : encodeParentOpt T hT m ∈ sOpt (encodeRemSet T m.1) := by
+  · have hp_m : encodeParentOpt T hT m ∈ sOpt (encodeRemSet T m.val) := by
       have hm := hp_mem m; rw [hstep m, sOpt_erase] at hm; exact Finset.mem_of_mem_erase hm
-    exact rootedPeeling_notMem_pair hstep him_lt m.2.le ((some_mem_sOpt _ _).mpr (hleaf m).1)
+    exact rootedPeeling_notMem_pair hstep him_lt m.isLt.le ((some_mem_sOpt _ _).mpr (hleaf m).1)
       hp_m (by rw [heq]; exact Sym2.mem_mk_right _ _)
 
 end EncodeSteps
@@ -498,12 +505,12 @@ variable {V X Y : Type*} [Fintype V] [Nonempty V]
 
 /-- Target vertex in `Option V` extracted from the `i`-th entry of `s : GenPruferSeq V X Y`. -/
 def optTargetOfSeq (s : GenPruferSeq V X Y) (i : Fin (Fintype.card V)) : Option V :=
-  match s.1 i with | Sum.inl (j, _) => some j | Sum.inr _ => none
+  match s.val i with | Sum.inl (j, _) => some j | Sum.inr _ => none
 
 lemma optTargetOfSeq_last (s : GenPruferSeq V X Y) :
     optTargetOfSeq s ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ = none := by
-  have h := s.2; dsimp only [optTargetOfSeq]
-  cases hlast : s.1 ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ with
+  have h := s.property; dsimp only [optTargetOfSeq]
+  cases hlast : s.val ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ with
   | inl _ => simp [hlast] at h
   | inr _ => rfl
 
@@ -534,10 +541,10 @@ noncomputable def pruferEncode (D : DecoratedRootedForest V X Y) : GenPruferSeq 
 lemma decodeAvailOpt_nonempty (p : Fin (Fintype.card V) → Option V)
     (hp_last : p ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ = none)
     {S : Finset V} {k : ℕ} (hk : k < Fintype.card V) (hcard : S.card + k = Fintype.card V) :
-    (S.filter (fun v ↦ ∀ m : Fin (Fintype.card V), k ≤ m.1 → p m ≠ some v)).Nonempty := by
+    (S.filter (fun v ↦ ∀ m : Fin (Fintype.card V), k ≤ m.val → p m ≠ some v)).Nonempty := by
   let tail : Finset (Fin (Fintype.card V)) :=
-    Finset.univ.filter (fun m : Fin (Fintype.card V) ↦ k ≤ m.1 ∧ m.1 < Fintype.card V - 1)
-  have hsub : S.filter (fun v ↦ ∀ m : Fin (Fintype.card V), k ≤ m.1 → p m ≠ some v) =
+    Finset.univ.filter (fun m : Fin (Fintype.card V) ↦ k ≤ m.val ∧ m.val < Fintype.card V - 1)
+  have hsub : S.filter (fun v ↦ ∀ m : Fin (Fintype.card V), k ≤ m.val → p m ≠ some v) =
       S \ (tail.biUnion fun m ↦ match p m with | some v => {v} | none => ∅) := by
     ext v; simp only [Finset.mem_filter, Finset.mem_sdiff, Finset.mem_biUnion, Finset.mem_univ,
       true_and, tail]
@@ -546,7 +553,7 @@ lemma decodeAvailOpt_nonempty (p : Fin (Fintype.card V) → Option V)
     · cases hpm : p m with
       | none => simp [hpm] at hm
       | some w => simp only [hpm, Finset.mem_singleton] at hm; exact hall m hkm (hm ▸ hpm)
-    · rcases eq_or_lt_of_le (Nat.le_pred_of_lt m.2) with hmlast | hmlt
+    · rcases eq_or_lt_of_le (Nat.le_pred_of_lt m.isLt) with hmlast | hmlt
       · rw [show m = ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ from
           Fin.ext hmlast, hp_last] at heq; exact Option.some_ne_none _ heq.symm
       · exact hnot ⟨m, ⟨hkm, hmlt⟩, by simp [heq]⟩
@@ -569,7 +576,7 @@ def decodeRemSet (p : Fin (Fintype.card V) → Option V) : ℕ → Finset V
   | 0 => Finset.univ
   | k + 1 =>
     let S := decodeRemSet p k
-    let avail := S.filter (fun v ↦ ∀ m : Fin (Fintype.card V), k ≤ m.1 → p m ≠ some v)
+    let avail := S.filter (fun v ↦ ∀ m : Fin (Fintype.card V), k ≤ m.val → p m ≠ some v)
     if h : avail.Nonempty then S.erase (avail.min' h) else ∅
 
 lemma decodeRemSet_card (p : Fin (Fintype.card V) → Option V)
@@ -589,21 +596,21 @@ lemma decodeRemSet_card (p : Fin (Fintype.card V) → Option V)
 def decodeLeafOpt (p : Fin (Fintype.card V) → Option V)
     (hp_last : p ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ = none)
     (i : Fin (Fintype.card V)) : V :=
-  ((decodeRemSet p i.1).filter
-      (fun v ↦ ∀ m : Fin (Fintype.card V), i.1 ≤ m.1 → p m ≠ some v)).min'
-    (decodeAvailOpt_nonempty p hp_last i.2 (decodeRemSet_card p hp_last i.1 i.2.le))
+  ((decodeRemSet p i.val).filter
+      (fun v ↦ ∀ m : Fin (Fintype.card V), i.val ≤ m.val → p m ≠ some v)).min'
+    (decodeAvailOpt_nonempty p hp_last i.isLt (decodeRemSet_card p hp_last i.val i.isLt.le))
 
 private lemma decodeLeafOpt_spec (p : Fin (Fintype.card V) → Option V)
     (hp_last : p ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ = none)
     (i : Fin (Fintype.card V)) :
-    decodeLeafOpt p hp_last i ∈ decodeRemSet p i.1 ∧
-      ∀ m : Fin (Fintype.card V), i.1 ≤ m.1 → p m ≠ some (decodeLeafOpt p hp_last i) :=
+    decodeLeafOpt p hp_last i ∈ decodeRemSet p i.val ∧
+      ∀ m : Fin (Fintype.card V), i.val ≤ m.val → p m ≠ some (decodeLeafOpt p hp_last i) :=
   Finset.mem_filter.mp (Finset.min'_mem _ _)
 
 private lemma decodeCodeOpt_mem_sOpt (p : Fin (Fintype.card V) → Option V)
     (hp_last : p ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ = none) :
     ∀ k ≤ Fintype.card V, ∀ m : Fin (Fintype.card V),
-      k ≤ m.1 → p m ∈ sOpt (decodeRemSet p k) := by
+      k ≤ m.val → p m ∈ sOpt (decodeRemSet p k) := by
   intro k hk; induction k with
   | zero => intro m _; rw [decodeRemSet, sOpt_univ]; exact Finset.mem_univ _
   | succ k ih =>
@@ -629,30 +636,32 @@ lemma decode_isRootedPeeling (p : Fin (Fintype.card V) → Option V)
     IsRootedPeeling (ofDecodedOpt p hp_last) (decodeRemSet p) (decodeLeafOpt p hp_last) p := by
   have hlast : decodeRemSet p (Fintype.card V) = ∅ := Finset.card_eq_zero.mp
     (by have := decodeRemSet_card p hp_last (Fintype.card V) le_rfl; omega)
-  have hstep : ∀ i : Fin (Fintype.card V), decodeRemSet p (i.1 + 1) =
-      (decodeRemSet p i.1).erase (decodeLeafOpt p hp_last i) := fun i ↦ by
-    have hne := decodeAvailOpt_nonempty p hp_last i.2 (decodeRemSet_card p hp_last i.1 i.2.le)
+  have hstep : ∀ i : Fin (Fintype.card V), decodeRemSet p (i.val + 1) =
+      (decodeRemSet p i.val).erase (decodeLeafOpt p hp_last i) := fun i ↦ by
+    have hne := decodeAvailOpt_nonempty p hp_last i.isLt
+        (decodeRemSet_card p hp_last i.val i.isLt.le)
     simp only [decodeRemSet, hne, ↓reduceDIte]; rfl
   refine ⟨rfl, hlast, hstep, fun i ↦ ?_, fun i m him ↦ (decodeLeafOpt_spec p hp_last i).2 m him⟩
   have hℓ := decodeLeafOpt_spec p hp_last i
   have hℓ_ne : some (decodeLeafOpt p hp_last i) ≠ p i := (hℓ.2 i le_rfl).symm
-  have hp_mem : p i ∈ sOpt (decodeRemSet p (i.1 + 1)) := by
+  have hp_mem : p i ∈ sOpt (decodeRemSet p (i.val + 1)) := by
     rw [hstep i, sOpt_erase]
-    exact Finset.mem_erase.mpr ⟨hℓ_ne.symm, decodeCodeOpt_mem_sOpt p hp_last i.1 i.2.le i le_rfl⟩
+    exact Finset.mem_erase.mpr ⟨hℓ_ne.symm, decodeCodeOpt_mem_sOpt p hp_last i.val i.isLt.le i
+        le_rfl⟩
   refine ⟨hℓ.1, hp_mem, ⟨⟨i, rfl⟩, hℓ_ne⟩, fun w hwS hlw ↦ ?_⟩
   rcases hlw.1 with ⟨m, hm⟩
   have hm' : s(some (decodeLeafOpt p hp_last m), p m) =
       s(some (decodeLeafOpt p hp_last i), w) := hm
-  rcases lt_trichotomy m.1 i.1 with hlt | heq | hgt
+  rcases lt_trichotomy m.val i.val with hlt | heq | hgt
   · exact absurd (hm' ▸ Sym2.mem_mk_left _ _)
-      (rootedPeeling_notMem_pair hstep hlt i.2.le ((some_mem_sOpt _ _).mpr hℓ.1) hwS)
+      (rootedPeeling_notMem_pair hstep hlt i.isLt.le ((some_mem_sOpt _ _).mpr hℓ.1) hwS)
   · obtain rfl : m = i := Fin.ext heq
     exact (Sym2.eq_iff.mp hm').elim (·.2.symm) (fun h ↦ absurd h.2 hℓ_ne.symm)
   · exact absurd (hm'.symm ▸ Sym2.mem_mk_left _ _)
-      (rootedPeeling_notMem_pair hstep (Nat.lt_succ_self i.1) i.2
+      (rootedPeeling_notMem_pair hstep (Nat.lt_succ_self i.val) i.isLt
         ((some_mem_sOpt _ _).mpr
-          (rootedPeeling_subset hstep hgt m.2.le (decodeLeafOpt_spec p hp_last m).1))
-        (decodeCodeOpt_mem_sOpt p hp_last (i.1 + 1) i.2 m hgt))
+          (rootedPeeling_subset hstep hgt m.isLt.le (decodeLeafOpt_spec p hp_last m).1))
+        (decodeCodeOpt_mem_sOpt p hp_last (i.val + 1) i.isLt m hgt))
 
 /-- Every target sequence `p : Fin |V| → Option V` with `p (last) = none` decodes to a tree. -/
 theorem isTree_ofDecodedOpt (p : Fin (Fintype.card V) → Option V)
@@ -698,16 +707,16 @@ noncomputable def pruferDecode (s : GenPruferSeq V X Y) : DecoratedRootedForest 
   let p := optTargetOfSeq s; let hp_last := optTargetOfSeq_last s
   let base :=
     rootedForestEquivTreeOption.symm ⟨ofDecodedOpt p hp_last, isTree_ofDecodedOpt p hp_last⟩
-  { graph := base.1.1, roots := base.1.2, isRootedForest := base.2
+  { graph := base.val.1, roots := base.val.2, isRootedForest := base.property
     edgeLabel := fun ⟨e, he⟩ ↦
       let i := (decodedEdgeEquiv p hp_last).symm ⟨e.map Option.some, by
         induction e using Sym2.inductionOn with | _ u v =>
           exact (rootedForestEquivTreeOption_symm_apply_adj _ u v).mp
-            (base.1.1.mem_edgeSet.mp he)⟩
-      decodeEdgeLabel (s.1 i) <| by
+            (base.val.1.mem_edgeSet.mp he)⟩
+      decodeEdgeLabel (s.val i) <| by
         have hi : s(some (decodeLeafOpt p hp_last i), p i) = e.map Option.some :=
           congrArg Subtype.val ((decodedEdgeEquiv p hp_last).apply_symm_apply _)
-        cases hs : s.1 i with
+        cases hs : s.val i with
         | inl _ => rfl
         | inr _ =>
           rw [show p i = none by simp [p, optTargetOfSeq, hs]] at hi
@@ -716,10 +725,10 @@ noncomputable def pruferDecode (s : GenPruferSeq V X Y) : DecoratedRootedForest 
     rootLabel := fun ⟨r, hr⟩ ↦
       let i := (decodedEdgeEquiv p hp_last).symm
         ⟨s(none, some r), (rootedForestEquivTreeOption_symm_apply_mem_roots _ r).mp hr⟩
-      decodeRootLabel (s.1 i) <| by
+      decodeRootLabel (s.val i) <| by
         have hi : s(some (decodeLeafOpt p hp_last i), p i) = s(none, some r) :=
           congrArg Subtype.val ((decodedEdgeEquiv p hp_last).apply_symm_apply _)
-        cases hs : s.1 i with
+        cases hs : s.val i with
         | inr _ => rfl
         | inl pjx =>
           rw [show p i = some pjx.1 by simp [p, optTargetOfSeq, hs]] at hi
@@ -734,16 +743,16 @@ private lemma rem_and_leaf_eq_of_rootedPeeling {T : SimpleGraph (Option V)} (hT 
       IsRootedPeeling T (decodeRemSet p) (decodeLeafOpt p hp_last) p) :
     (∀ k ≤ Fintype.card V, decodeRemSet p k = encodeRemSet T k) ∧
       ∀ i : Fin (Fintype.card V), decodeLeafOpt p hp_last i = encodeLeaf T hT i := by
-  have hstep : ∀ i : Fin (Fintype.card V), decodeRemSet p i.1 = encodeRemSet T i.1 →
+  have hstep : ∀ i : Fin (Fintype.card V), decodeRemSet p i.val = encodeRemSet T i.val →
       decodeLeafOpt p hp_last i = encodeLeaf T hT i := fun i hprev ↦ by
     classical
-    have hfilt : (decodeRemSet p i.1).filter
-          (fun v ↦ ∀ m : Fin (Fintype.card V), i.1 ≤ m.1 → p m ≠ some v) =
-        (encodeRemSet T i.1).filter (IsLeafOpt T (encodeRemSet T i.1)) :=
+    have hfilt : (decodeRemSet p i.val).filter
+          (fun v ↦ ∀ m : Fin (Fintype.card V), i.val ≤ m.val → p m ≠ some v) =
+        (encodeRemSet T i.val).filter (IsLeafOpt T (encodeRemSet T i.val)) :=
       Finset.ext fun v ↦ by
         rcases hP with h | h <;> [rw [hprev]; rw [← hprev]] <;>
           simp only [Finset.mem_filter, and_congr_right_iff] <;>
-          exact fun hv ↦ (rootedPeeling_isLeafOpt_iff h i.2.le hv).symm
+          exact fun hv ↦ (rootedPeeling_isLeafOpt_iff h i.isLt.le hv).symm
     have hmin : ∀ {s t : Finset V} (hst : s = t) (hs : s.Nonempty) (ht : t.Nonempty),
         s.min' hs = t.min' ht := fun hst _ _ ↦ by subst hst; rfl
     dsimp only [decodeLeafOpt, encodeLeaf, minLeafOpt]; exact hmin hfilt _ _
@@ -763,7 +772,7 @@ private lemma rem_and_leaf_eq_of_rootedPeeling {T : SimpleGraph (Option V)} (hT 
           (encodeRemSet T k).erase (encodeLeaf T hT ⟨k, hk⟩) := by
         simp only [encodeRemSet, hs_e.1, hne_e, and_self, ↓reduceDIte]; rfl
       rw [h1, h2, hp, hstep ⟨k, hk⟩ hp]
-  exact ⟨hrem, fun i ↦ hstep i (hrem i.1 i.2.le)⟩
+  exact ⟨hrem, fun i ↦ hstep i (hrem i.val i.isLt.le)⟩
 
 /-- Decoding `pruferEncode D` recovers `D`. -/
 @[simp, grind =]
@@ -787,7 +796,7 @@ theorem pruferDecode_pruferEncode (D : DecoratedRootedForest V X Y) :
       exact ⟨⟨m, by dsimp only; rw [hleaf_eq, hp_eq, ← hm]⟩, T.not_isDiag_of_mem_edgeSet he⟩
   have hbase : (rootedForestEquivTreeOption.symm
       ⟨ofDecodedOpt (optTargetOfSeq s) (optTargetOfSeq_last s),
-        isTree_ofDecodedOpt (optTargetOfSeq s) (optTargetOfSeq_last s)⟩).1 =
+        isTree_ofDecodedOpt (optTargetOfSeq s) (optTargetOfSeq_last s)⟩).val =
       (D.graph, D.roots) := by
     rw [show (⟨ofDecodedOpt (optTargetOfSeq s) (optTargetOfSeq_last s),
         isTree_ofDecodedOpt (optTargetOfSeq s) (optTargetOfSeq_last s)⟩ :
@@ -813,7 +822,7 @@ theorem pruferDecode_pruferEncode (D : DecoratedRootedForest V X Y) :
       have hm : (none : Option V) ∈ s(some u, some v) := by
         rw [← hi]; exact Sym2.mem_mk_right _ _
       rcases Sym2.mem_iff.mp hm with h1 | h1 <;> exact absurd h1.symm (Option.some_ne_none _)
-    · have hs_i : s.1 i = Sum.inl (j, D.edgeLabel ⟨s(encodeLeaf T hT i, j),
+    · have hs_i : s.val i = Sum.inl (j, D.edgeLabel ⟨s(encodeLeaf T hT i, j),
           (optionTreeOfForest_adj_some _ _ _ _).mp
             (by have h := (hP.2.2.2.1 i).2.2.1; rwa [hp] at h)⟩) :=
         pruferEncodeStep_some D _ hp _
@@ -832,7 +841,7 @@ theorem pruferDecode_pruferEncode (D : DecoratedRootedForest V X Y) :
       rw [← hleaf_eq, ← hp_eq]
       exact congrArg Subtype.val ((decodedEdgeEquiv _ _).apply_symm_apply _)
     rcases hp : encodeParentOpt T hT i with _ | j
-    · have hs_i : s.1 i = Sum.inr (D.rootLabel ⟨encodeLeaf T hT i,
+    · have hs_i : s.val i = Sum.inr (D.rootLabel ⟨encodeLeaf T hT i,
           (optionTreeOfForest_adj_some_none _ _ _).mp
             (by have h := (hP.2.2.2.1 i).2.2.1; rwa [hp] at h)⟩) :=
         pruferEncodeStep_none D _ hp _
@@ -860,9 +869,9 @@ theorem pruferEncode_pruferDecode (s : GenPruferSeq V X Y) :
   have hP_dec := decode_isRootedPeeling p hp_last
   have hP_enc := encode_isRootedPeeling T hT
   have hp_enc_eq : encodeParentOpt T hT = p := funext fun i ↦ by
-    have hp_d : p i ∈ sOpt (decodeRemSet p i.1) := Finset.mem_of_mem_erase
+    have hp_d : p i ∈ sOpt (decodeRemSet p i.val) := Finset.mem_of_mem_erase
       (by rw [← sOpt_erase, ← hP_dec.2.2.1 i]; exact (hP_dec.2.2.2.1 i).2.1)
-    exact ((hP_enc.2.2.2.1 i).2.2.2 (p i) (hrem i.1 i.2.le ▸ hp_d)
+    exact ((hP_enc.2.2.2.1 i).2.2.2 (p i) (hrem i.val i.isLt.le ▸ hp_d)
       ((hleaf_eq i) ▸ (hP_dec.2.2.2.1 i).2.2.1)).symm
   apply Subtype.ext; funext i
   have hleaf_cast : encodeLeaf (optionTreeOfForest (pruferDecode s).graph (pruferDecode s).roots)
@@ -883,7 +892,7 @@ theorem pruferEncode_pruferDecode (s : GenPruferSeq V X Y) :
     rw [hT_eq]; exact (hP_dec.2.2.2.1 i).2.2.1
   dsimp only [pruferEncode]
   refine (pruferEncodeStep_congr _ hleaf_cast hp_cast _ hadj_dec).trans ?_
-  cases hs_i : s.1 i with
+  cases hs_i : s.val i with
   | inl pjx =>
     rcases pjx with ⟨j, x⟩
     have hpi : p i = some j := by dsimp [p, optTargetOfSeq]; rw [hs_i]
@@ -895,7 +904,7 @@ theorem pruferEncode_pruferDecode (s : GenPruferSeq V X Y) :
         ⟨s(decodeLeafOpt p hp_last i, j).map Option.some, hmem_e⟩ = i :=
       (decodedEdgeEquiv p hp_last).symm_apply_eq.mpr <| Subtype.ext <|
         congrArg (s(some (decodeLeafOpt p hp_last i), ·)) hpi.symm
-    congr 1; exact Prod.ext rfl (decodeEdgeLabel_eq ((congrArg s.1 hidx).trans hs_i) _)
+    congr 1; exact Prod.ext rfl (decodeEdgeLabel_eq ((congrArg s.val hidx).trans hs_i) _)
   | inr y =>
     have hpi : p i = none := by dsimp [p, optTargetOfSeq]; rw [hs_i]
     rw [pruferEncodeStep_none _ _ hpi hadj_dec]; dsimp only [pruferDecode]
@@ -905,7 +914,7 @@ theorem pruferEncode_pruferDecode (s : GenPruferSeq V X Y) :
         ⟨s(none, some (decodeLeafOpt p hp_last i)), hmem_r⟩ = i :=
       (decodedEdgeEquiv p hp_last).symm_apply_eq.mpr <| Subtype.ext <|
         Sym2.eq_swap.trans (congrArg (s(some (decodeLeafOpt p hp_last i), ·)) hpi.symm)
-    congr 1; exact decodeRootLabel_eq ((congrArg s.1 hidx).trans hs_i) _
+    congr 1; exact decodeRootLabel_eq ((congrArg s.val hidx).trans hs_i) _
 
 /-- **Generalized Prüfer bijection**: explicit equivalence between edge/root-decorated rooted
 forests on `V` and generalized Prüfer sequences in `GenPruferSeq V X Y`. -/
@@ -936,11 +945,11 @@ section Corollaries
 def genPruferSeqEquivProd (V X Y : Type*) [Fintype V] [Nonempty V] :
     GenPruferSeq V X Y ≃ (Fin (Fintype.card V - 1) → (V × X) ⊕ Y) × Y where
   toFun s :=
-    (fun i ↦ s.1 ⟨i.1, lt_of_lt_of_le i.2 (Nat.sub_le _ 1)⟩,
-     match h : s.1 ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ with
-     | Sum.inr y => y | Sum.inl _ => False.elim <| by have h2 := s.2; simp [h] at h2)
+    (fun i ↦ s.val ⟨i.val, lt_of_lt_of_le i.isLt (Nat.sub_le _ 1)⟩,
+     match h : s.val ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ with
+     | Sum.inr y => y | Sum.inl _ => False.elim <| by have h2 := s.property; simp [h] at h2)
   invFun p :=
-    ⟨fun i ↦ if hi : i.1 < Fintype.card V - 1 then p.1 ⟨i.1, hi⟩ else Sum.inr p.2, by simp⟩
+    ⟨fun i ↦ if hi : i.val < Fintype.card V - 1 then p.1 ⟨i.val, hi⟩ else Sum.inr p.2, by simp⟩
   left_inv s := Subtype.ext <| funext fun i ↦ by
     dsimp only; split_ifs with hi
     · rfl
@@ -949,8 +958,8 @@ def genPruferSeqEquivProd (V X Y : Type*) [Fintype V] [Nonempty V] :
         Fin.ext (by dsimp; omega)]
       split
       · next y hy => exact hy.symm
-      · next h => exact False.elim (by have h2 := s.2; simp [h] at h2)
-  right_inv p := Prod.ext (funext fun i ↦ by simp [i.2]) (by
+      · next h => exact False.elim (by have h2 := s.property; simp [h] at h2)
+  right_inv p := Prod.ext (funext fun i ↦ by simp [i.isLt]) (by
     dsimp only; have hlt : ¬ (Fintype.card V - 1 < Fintype.card V - 1) := lt_irrefl _
     split
     · next y hy => simp only [hlt, ↓reduceDIte] at hy; exact Sum.inr.inj hy.symm
@@ -989,8 +998,8 @@ lemma encode_tree_max_root (V : Type*) [Fintype V] [LinearOrder V]
     let D : DecoratedRootedForest V Unit Unit :=
       ⟨T, {r}, hT.isRootedForest_singleton r, fun _ ↦ (), fun _ ↦ ()⟩
     let s := pruferEncode D
-    (∀ i : Fin (Fintype.card V - 2), (s.1 ⟨i.1, by omega⟩).isLeft) ∧
-      s.1 ⟨Fintype.card V - 2, by omega⟩ = Sum.inl (r, ()) := by
+    (∀ i : Fin (Fintype.card V - 2), (s.val ⟨i.val, by omega⟩).isLeft) ∧
+      s.val ⟨Fintype.card V - 2, by omega⟩ = Sum.inl (r, ()) := by
   classical
   have _ : Nonempty V := Fintype.card_pos_iff.mp (by omega)
   let r : V := Finset.univ.max' Finset.univ_nonempty
@@ -1008,29 +1017,29 @@ lemma encode_tree_max_root (V : Type*) [Fintype V] [LinearOrder V]
     | succ k ih =>
       obtain ⟨hr_prev, hT_prev⟩ := ih (Nat.le_of_succ_le hk)
       let idx : Fin (Fintype.card V) := ⟨k, by omega⟩
-      have hcard_k := (encodeRemSet_spec hTopt k idx.2.le).2
+      have hcard_k := (encodeRemSet_spec hTopt k idx.isLt.le).2
       obtain ⟨a, ha, b, hb, hab⟩ :=
         Finset.one_lt_card.mp (by omega : 1 < (encodeRemSet Topt k).card)
       have _ : Nontrivial (encodeRemSet Topt k : Set V) :=
         ⟨⟨⟨a, ha⟩, ⟨b, hb⟩, fun h ↦ hab (congrArg Subtype.val h)⟩⟩
       obtain ⟨u, v, huv, hu_deg, hv_deg⟩ := hT_prev.exists_ne_and_degree_eq_one
-      obtain ⟨z, hzr, hzdeg⟩ : ∃ z : encodeRemSet Topt k, z.1 ≠ r ∧
+      obtain ⟨z, hzr, hzdeg⟩ : ∃ z : encodeRemSet Topt k, z.val ≠ r ∧
           (T.induce (encodeRemSet Topt k : Set V)).degree z = 1 :=
         by_cases
-          (fun (h : u.1 = r) ↦ ⟨v, fun hvr ↦ huv (Subtype.ext (h.trans hvr.symm)), hv_deg⟩)
+          (fun (h : u.val = r) ↦ ⟨v, fun hvr ↦ huv (Subtype.ext (h.trans hvr.symm)), hv_deg⟩)
           (fun h ↦ ⟨u, h, hu_deg⟩)
       obtain ⟨y, hy_adj, hy_uniq⟩ := (degree_eq_one_iff_existsUnique_adj).mp hzdeg
-      have hw_leaf : IsLeafOpt Topt (encodeRemSet Topt k) z.1 := by
-        refine ⟨z.2, some y.1, ⟨(some_mem_sOpt _ _).mpr y.2, hy_adj⟩, ?_⟩
+      have hw_leaf : IsLeafOpt Topt (encodeRemSet Topt k) z.val := by
+        refine ⟨z.property, some y.val, ⟨(some_mem_sOpt _ _).mpr y.property, hy_adj⟩, ?_⟩
         rintro (_ | w) ⟨hwS, hzw⟩
         · exact absurd (by simpa [Topt, D] using hzw) hzr
         · exact congrArg (some ∘ Subtype.val) (hy_uniq ⟨w, (some_mem_sOpt _ _).mp hwS⟩ hzw)
       have hℓ_ne_r : encodeLeaf Topt hTopt idx ≠ r := fun h ↦ by
-        have hs := encodeRemSet_spec hTopt k idx.2.le
-        have hle : encodeLeaf Topt hTopt idx ≤ z.1 :=
+        have hs := encodeRemSet_spec hTopt k idx.isLt.le
+        have hle : encodeLeaf Topt hTopt idx ≤ z.val :=
           (minLeafOpt_spec Topt (encodeRemSet Topt k) hs.1
-            (Finset.card_pos.mp (by have := hs.2; omega))).2 z.1 hw_leaf
-        rw [h] at hle; exact hzr (le_antisymm (Finset.le_max' _ z.1 (Finset.mem_univ z.1)) hle)
+            (Finset.card_pos.mp (by have := hs.2; omega))).2 z.val hw_leaf
+        rw [h] at hle; exact hzr (le_antisymm (Finset.le_max' _ z.val (Finset.mem_univ z.val)) hle)
       have hr_er : r ∈ encodeRemSet Topt (k + 1) := by
         rw [hP.2.2.1 idx]; exact Finset.mem_erase.mpr ⟨hℓ_ne_r.symm, hr_prev⟩
       refine ⟨hr_er, ?_⟩
@@ -1063,22 +1072,23 @@ lemma encode_tree_max_root (V : Type*) [Fintype V] [LinearOrder V]
       have hT_k1 := (encodeRemSet_spec hTopt (k + 1) (by omega)).1
       exact iso.isTree_iff.mpr ⟨hT_k1.connected.induce_compl_singleton_of_degree_eq_one hdeg1,
         hT_k1.isAcyclic.induce _⟩
-  have hℓ_ne_r : ∀ i : Fin (Fintype.card V), i.1 < Fintype.card V - 1 →
+  have hℓ_ne_r : ∀ i : Fin (Fintype.card V), i.val < Fintype.card V - 1 →
       encodeLeaf Topt hTopt i ≠ r := fun i hi heq ↦
-    (Finset.notMem_erase r _) (heq ▸ (hP.2.2.1 i ▸ (hnot_r (i.1 + 1) (by omega)).1))
+    (Finset.notMem_erase r _) (heq ▸ (hP.2.2.1 i ▸ (hnot_r (i.val + 1) (by omega)).1))
   refine ⟨fun i ↦ ?_, ?_⟩
-  · have hi : i.1 < Fintype.card V - 1 := Nat.lt_of_lt_of_le i.2 (Nat.sub_le_sub_left (by omega) _)
-    have hmem := (hP.2.2.2.1 ⟨i.1, by omega⟩).2.2.1; dsimp only [pruferEncode]
+  · have hi : i.val < Fintype.card V - 1 :=
+      Nat.lt_of_lt_of_le i.isLt (Nat.sub_le_sub_left (by omega) _)
+    have hmem := (hP.2.2.2.1 ⟨i.val, by omega⟩).2.2.1; dsimp only [pruferEncode]
     exact isLeft_pruferEncodeStep D _ _ hmem fun hp ↦
-      hℓ_ne_r ⟨i.1, by omega⟩ hi
+      hℓ_ne_r ⟨i.val, by omega⟩ hi
         ((optionTreeOfForest_adj_some_none D.graph D.roots _).mp (by rwa [hp] at hmem))
   · let idx : Fin (Fintype.card V) := ⟨Fintype.card V - 2, by omega⟩
-    have hidx1 : idx.1 + 1 ≤ Fintype.card V - 1 := by dsimp [idx]; omega
-    have hr_in := (hnot_r (idx.1 + 1) hidx1).1
-    have hcard_one : (encodeRemSet Topt (idx.1 + 1)).card = 1 := by
-      have := (encodeRemSet_spec hTopt (idx.1 + 1) (by dsimp [idx]; omega)).2
+    have hidx1 : idx.val + 1 ≤ Fintype.card V - 1 := by dsimp [idx]; omega
+    have hr_in := (hnot_r (idx.val + 1) hidx1).1
+    have hcard_one : (encodeRemSet Topt (idx.val + 1)).card = 1 := by
+      have := (encodeRemSet_spec hTopt (idx.val + 1) (by dsimp [idx]; omega)).2
       dsimp [idx] at this ⊢; omega
-    have hrem_eq : encodeRemSet Topt (idx.1 + 1) = {r} :=
+    have hrem_eq : encodeRemSet Topt (idx.val + 1) = {r} :=
       Finset.eq_singleton_iff_unique_mem.mpr ⟨hr_in, fun y hy ↦ by
         obtain ⟨z, hz⟩ := Finset.card_eq_one.mp hcard_one
         rw [hz, Finset.mem_singleton] at hr_in hy; exact hy.trans hr_in.symm⟩
@@ -1096,8 +1106,8 @@ lemma encode_tree_max_root (V : Type*) [Fintype V] [LinearOrder V]
 `|V|-2` equal to `r` yields a singleton root set `{r}`. -/
 lemma decoded_roots_singleton {V : Type*} [Fintype V] [LinearOrder V] [Nonempty V]
     (hV : 2 ≤ Fintype.card V) (r : V) (s : GenPruferSeq V Unit Unit)
-    (hs_left : ∀ i : Fin (Fintype.card V), i.1 < Fintype.card V - 1 → (s.1 i).isLeft)
-    (hs_pen : s.1 ⟨Fintype.card V - 2, by omega⟩ = Sum.inl (r, ())) :
+    (hs_left : ∀ i : Fin (Fintype.card V), i.val < Fintype.card V - 1 → (s.val i).isLeft)
+    (hs_pen : s.val ⟨Fintype.card V - 2, by omega⟩ = Sum.inl (r, ())) :
     (pruferDecode s).roots = {r} := by
   have hP := decode_isRootedPeeling (optTargetOfSeq s) (optTargetOfSeq_last s)
   have hr_leaf : decodeLeafOpt (optTargetOfSeq s) (optTargetOfSeq_last s)
@@ -1122,7 +1132,7 @@ lemma decoded_roots_singleton {V : Type*} [Fintype V] [LinearOrder V] [Nonempty 
         (Fintype.card V - 1) (Nat.sub_le _ 1); omega
     obtain ⟨z, hz⟩ := Finset.card_eq_one.mp hcard_one
     rw [hz, Finset.mem_singleton] at hmem_last hr_last; exact hmem_last.trans hr_last.symm
-  ext v; change v ∈ (rootedForestEquivTreeOption.symm _).1.2 ↔ v = r
+  ext v; change v ∈ (rootedForestEquivTreeOption.symm _).val.2 ↔ v = r
   rw [rootedForestEquivTreeOption_symm_apply_mem_roots]
   change (ofDecodedOpt (optTargetOfSeq s) (optTargetOfSeq_last s)).Adj none (some v) ↔ v = r
   have hs0 : ∀ x : Option V, x ∈ sOpt (decodeRemSet (optTargetOfSeq s) 0) := fun x ↦ by
@@ -1133,7 +1143,7 @@ lemma decoded_roots_singleton {V : Type*} [Fintype V] [LinearOrder V] [Nonempty 
   rintro ⟨m, _, hm⟩
   have hm_none : optTargetOfSeq s m = none := by
     by_contra hne
-    cases hm_s : s.1 m with
+    cases hm_s : s.val m with
     | inl pjx =>
       rw [show optTargetOfSeq s m = some pjx.1 by simp [optTargetOfSeq, hm_s]] at hm
       have hmem : (none : Option V) ∈ s(some (decodeLeafOpt (optTargetOfSeq s)
@@ -1143,8 +1153,8 @@ lemma decoded_roots_singleton {V : Type*} [Fintype V] [LinearOrder V] [Nonempty 
   have hm_last : m = ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ := by
     by_contra hm_ne
     have hleft :=
-      hs_left m (lt_of_le_of_ne (Nat.le_pred_of_lt m.2) (fun h ↦ hm_ne (Fin.ext h)))
-    cases hm_s : s.1 m with
+      hs_left m (lt_of_le_of_ne (Nat.le_pred_of_lt m.isLt) (fun h ↦ hm_ne (Fin.ext h)))
+    cases hm_s : s.val m with
     | inl _ => simp [optTargetOfSeq, hm_s] at hm_none
     | inr _ => simp [hm_s] at hleft
   subst hm_last; rw [optTargetOfSeq_last, hr_leaf] at hm
@@ -1163,8 +1173,8 @@ noncomputable def treeEquivPruferCode (V : Type*) [Fintype V] [LinearOrder V]
   let r : V := Finset.univ.max' Finset.univ_nonempty
   let mkSeq : (Fin (Fintype.card V - 2) → V) → GenPruferSeq V Unit Unit := fun f ↦
     ⟨fun i ↦
-      if hi : i.1 < Fintype.card V - 2 then Sum.inl (f ⟨i.1, hi⟩, ())
-      else if i.1 = Fintype.card V - 2 then Sum.inl (r, ())
+      if hi : i.val < Fintype.card V - 2 then Sum.inl (f ⟨i.val, hi⟩, ())
+      else if i.val = Fintype.card V - 2 then Sum.inl (r, ())
       else Sum.inr (),
      by have h1 : ¬ (Fintype.card V - 1 < Fintype.card V - 2) := by omega
         have h2 : ¬ (Fintype.card V - 1 = Fintype.card V - 2) := by omega
@@ -1175,8 +1185,8 @@ noncomputable def treeEquivPruferCode (V : Type*) [Fintype V] [LinearOrder V]
       (by simp [mkSeq])
   let toFun : {T : SimpleGraph V // T.IsTree} → (Fin (Fintype.card V - 2) → V) := fun T i ↦
     let D : DecoratedRootedForest V Unit Unit :=
-      ⟨T.1, {r}, T.2.isRootedForest_singleton r, fun _ ↦ (), fun _ ↦ ()⟩
-    match (pruferEncode D).1 ⟨i.1, by omega⟩ with | Sum.inl (v, _) => v | Sum.inr _ => r
+      ⟨T.val, {r}, T.property.isRootedForest_singleton r, fun _ ↦ (), fun _ ↦ ()⟩
+    match (pruferEncode D).val ⟨i.val, by omega⟩ with | Sum.inl (v, _) => v | Sum.inr _ => r
   let invFun : (Fin (Fintype.card V - 2) → V) → {T : SimpleGraph V // T.IsTree} := fun f ↦
     let D := pruferDecode (mkSeq f)
     ⟨D.graph, ⟨Connected.mk (fun u v ↦ by
@@ -1192,17 +1202,17 @@ noncomputable def treeEquivPruferCode (V : Type*) [Fintype V] [LinearOrder V]
       ⟨T, {r}, hT.isRootedForest_singleton r, fun _ ↦ (), fun _ ↦ ()⟩
     have hprop := encode_tree_max_root V hV T hT
     have hs_eq : mkSeq (toFun ⟨T, hT⟩) = pruferEncode D := by
-      apply Subtype.ext; funext i; have hi := i.2; dsimp only [mkSeq]
+      apply Subtype.ext; funext i; have hi := i.isLt; dsimp only [mkSeq]
       split_ifs with hi1 hi2
-      · dsimp only [toFun]; have hleft := hprop.1 ⟨i.1, hi1⟩
-        cases h : (pruferEncode D).1 ⟨i.1, by omega⟩ with
+      · dsimp only [toFun]; have hleft := hprop.1 ⟨i.val, hi1⟩
+        cases h : (pruferEncode D).val ⟨i.val, by omega⟩ with
         | inl pjx => rcases pjx with ⟨v, ⟨⟩⟩; rfl
         | inr y => rw [h] at hleft; simp at hleft
       · rw [show i = ⟨Fintype.card V - 2, by omega⟩ from Fin.ext hi2]; exact hprop.2.symm
       · rw [show i = ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ from
           Fin.ext (by dsimp; omega)]
-        have hright := (pruferEncode D).2
-        cases h : (pruferEncode D).1
+        have hright := (pruferEncode D).property
+        cases h : (pruferEncode D).val
             ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ with
         | inl _ => simp [h] at hright
         | inr y => cases y; rfl
@@ -1211,15 +1221,15 @@ noncomputable def treeEquivPruferCode (V : Type*) [Fintype V] [LinearOrder V]
   · intro f; funext i
     have hroots_s := hroots_mkSeq f
     let D : DecoratedRootedForest V Unit Unit :=
-      ⟨(invFun f).1, {r}, (invFun f).2.isRootedForest_singleton r, fun _ ↦ (), fun _ ↦ ()⟩
+      ⟨(invFun f).val, {r}, (invFun f).property.isRootedForest_singleton r, fun _ ↦ (), fun _ ↦ ()⟩
     have hD_eq : D = pruferDecode (mkSeq f) := by
       refine DecoratedRootedForest.ext rfl hroots_s.symm
         (Function.hfunext rfl fun _ _ _ ↦ heq_of_eq (Subsingleton.elim _ _))
         (Function.hfunext (congrArg (fun S : Set V ↦ (↥S : Type _)) hroots_s.symm)
           fun _ _ _ ↦ heq_of_eq (Subsingleton.elim _ _))
-    change (match (pruferEncode D).1 ⟨i.1, by have := i.2; omega⟩ with
+    change (match (pruferEncode D).val ⟨i.val, by have := i.isLt; omega⟩ with
       | Sum.inl (v, _) => v | Sum.inr _ => r) = f i
-    rw [hD_eq, pruferEncode_pruferDecode]; simp [mkSeq, i.2]
+    rw [hD_eq, pruferEncode_pruferDecode]; simp [mkSeq, i.isLt]
 
 end Corollaries
 
@@ -1240,8 +1250,8 @@ theorem card_decoratedRootedForest_empty :
         fun ⟨a, _⟩ ↦ isEmptyElim a⟩
       uniq := fun D ↦ by
         apply DecoratedRootedForest.ext (hG D.graph) (hS D.roots)
-        · refine Function.hfunext (by rw [hG D.graph]) fun e _ _ ↦ (he_false e.1).elim
-        · refine Function.hfunext (by rw [hS D.roots]) fun a _ _ ↦ isEmptyElim a.1 }
+        · refine Function.hfunext (by rw [hG D.graph]) fun e _ _ ↦ (he_false e.val).elim
+        · refine Function.hfunext (by rw [hS D.roots]) fun a _ _ ↦ isEmptyElim a.val }
   exact Fintype.card_unique
 
 /-- On `Fin 2` with `2`-element edge and root alphabets, there are `12` decorated rooted forests. -/

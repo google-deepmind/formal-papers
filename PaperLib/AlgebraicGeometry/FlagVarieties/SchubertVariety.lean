@@ -343,17 +343,18 @@ theorem coordSubspace_top : coordSubspace K (Finset.univ : Finset (Fin n)) = ⊤
 
 theorem coordSubspace_eq_span (S : Finset (Fin n)) :
     coordSubspace K S =
-      Submodule.span K (Set.range fun q : S ↦ (Pi.single q.1 (1 : K) : Fin n → K)) := by
+      Submodule.span K (Set.range fun q : S ↦ (Pi.single q.val (1 : K) : Fin n → K)) := by
   ext v; refine ⟨fun hv ↦ ?_, fun hv q hq ↦ (Submodule.span_le.mpr (by
-    rintro _ ⟨r, rfl⟩; exact Pi.single_eq_of_ne (show q ≠ r.1 from fun h ↦ hq (h ▸ r.2)) 1) :
+    rintro _ ⟨r, rfl⟩
+    exact Pi.single_eq_of_ne (show q ≠ r.val from fun h ↦ hq (h ▸ r.property)) 1) :
     Submodule.span K _ ≤ LinearMap.ker (LinearMap.proj (R := K) q)) hv⟩
-  rw [show v = ∑ q : S, v q.1 • (Pi.single q.1 (1 : K) : Fin n → K) from by
+  rw [show v = ∑ q : S, v q.val • (Pi.single q.val (1 : K) : Fin n → K) from by
     ext r; rw [Finset.sum_apply]; by_cases hr : r ∈ S
     · rw [Finset.sum_eq_single ⟨r, hr⟩ (fun b _ hb ↦ by
-        simp [Pi.single_eq_of_ne (fun h : r = b.1 ↦ hb (Subtype.ext h.symm))])
+        simp [Pi.single_eq_of_ne (fun h : r = b.val ↦ hb (Subtype.ext h.symm))])
         (fun h ↦ absurd (Finset.mem_univ _) h)]; simp
     · rw [hv r hr]; symm; exact Finset.sum_eq_zero fun b _ ↦ by
-        simp [Pi.single_eq_of_ne (show r ≠ b.1 from fun h ↦ hr (h ▸ b.2))]]
+        simp [Pi.single_eq_of_ne (show r ≠ b.val from fun h ↦ hr (h ▸ b.property))]]
   exact Submodule.sum_mem _ fun q _ ↦
     Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self q))
 
@@ -361,7 +362,7 @@ theorem coordSubspace_eq_span (S : Finset (Fin n)) :
 theorem finrank_coordSubspace (S : Finset (Fin n)) :
     Module.finrank K (coordSubspace K S) = S.card := by
   rw [coordSubspace_eq_span]
-  have hli : LinearIndependent K (fun q : S ↦ (Pi.single q.1 (1 : K) : Fin n → K)) := by
+  have hli : LinearIndependent K (fun q : S ↦ (Pi.single q.val (1 : K) : Fin n → K)) := by
     convert (Pi.basisFun K (Fin n)).linearIndependent.comp (Subtype.val : S → Fin n)
       Subtype.val_injective using 1
     ext q r; simp [Pi.basisFun_apply]

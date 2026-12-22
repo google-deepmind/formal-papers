@@ -288,9 +288,9 @@ and $(\theta_i)_{i \in \iota}$ satisfy no nontrivial integer linear relation. -/
 theorem ae_eq_zero_of_int_linearForm_eq_zero :
     ∀ᵐ θ : ι → ℝ, ∀ x : ℤ × (ι → ℤ), (x.1 : ℝ) + ∑ i, (x.2 i : ℝ) * θ i = 0 → x = 0 := by
   have hnull : volume (⋃ x : {x : ℤ × (ι → ℤ) // x ≠ 0},
-      {θ : ι → ℝ | (x.1.1 : ℝ) + ∑ i, (x.1.2 i : ℝ) * θ i = 0}) = 0 := by
+      {θ : ι → ℝ | (x.val.1 : ℝ) + ∑ i, (x.val.2 i : ℝ) * θ i = 0}) = 0 := by
     rw [measure_iUnion_null_iff]
-    exact fun x ↦ volume_resonant_hyperplane_eq_zero x.1 x.2
+    exact fun x ↦ volume_resonant_hyperplane_eq_zero x.val x.property
   rw [ae_iff]
   refine measure_mono_null (fun θ hθ ↦ ?_) hnull
   rw [mem_ofPred_eq, not_forall] at hθ

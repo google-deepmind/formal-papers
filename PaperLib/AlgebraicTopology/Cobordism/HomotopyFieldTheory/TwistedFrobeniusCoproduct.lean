@@ -70,6 +70,8 @@ projective matrix-coefficient intertwiners on `TauCeti.twistedMonoidAlgebra k G 
   Comm. Math. Phys. 129 (1990), no. 2, 393–429, DOI `10.1007/BF02096988`.
 * T. Y. Lam, *Lectures on Modules and Rings*, Graduate Texts in Mathematics, Vol. 189,
   Springer-Verlag, New York, 1999, DOI `10.1007/978-1-4612-0525-8`.
+* Gabriel Wong, *Edge modes, extended TQFT, and measurement based quantum computation*,
+  arXiv:2312.00605 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -380,7 +382,7 @@ theorem lTensor_mul'_comp_assoc_comp_rTensor_rawCoproduct :
         (rawCoproduct k G α).rTensor (twistedMonoidAlgebra k G α) =
       rawCoproduct k G α ∘ₗ LinearMap.mul' k (twistedMonoidAlgebra k G α) :=
   TensorProduct.ext' fun x y ↦ by
-    simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
       LinearMap.mul'_apply]
     rw [lTensor_mul'_assoc_tmul, rawCoproduct_mul_right]
 /-- Right Frobenius diagram identity for `rawCoproduct`. -/
@@ -390,7 +392,7 @@ theorem rTensor_mul'_comp_assoc_symm_comp_lTensor_rawCoproduct :
         (rawCoproduct k G α).lTensor (twistedMonoidAlgebra k G α) =
       rawCoproduct k G α ∘ₗ LinearMap.mul' k (twistedMonoidAlgebra k G α) :=
   TensorProduct.ext' fun x y ↦ by
-    simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
       LinearMap.mul'_apply]
     rw [rTensor_mul'_assoc_symm_tmul, rawCoproduct_mul_left]
 /-- Coassociativity of `rawCoproduct`. -/
@@ -398,7 +400,7 @@ theorem coassoc_rawCoproduct : (TensorProduct.assoc k _ _ _).toLinearMap ∘ₗ
       (rawCoproduct k G α).rTensor (twistedMonoidAlgebra k G α) ∘ₗ rawCoproduct k G α =
     (rawCoproduct k G α).lTensor (twistedMonoidAlgebra k G α) ∘ₗ rawCoproduct k G α := by
   refine (basis k G α).ext fun g ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, basis_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, basis_apply]
   rw [rawCoproduct_apply, map_sum, map_sum, map_sum]
   simp_rw [LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, rawCoproduct_apply,
     TensorProduct.sum_tmul, TensorProduct.tmul_sum, map_sum]
@@ -441,7 +443,7 @@ theorem lid_comp_rTensor_crossedTrace_comp_rawCoproduct :
         (CrossedGroupAlgebra.crossedTrace (crossedEta k G α)).rTensor _ ∘ₗ
         rawCoproduct k G α = LinearMap.id := LinearMap.ext fun x ↦ by
   have h := LinearMap.congr_fun (rTensor_crossedTrace_comp_rawCoproduct k G α) x
-  simp only [LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe] at h ⊢
+  simp only [LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap] at h ⊢
   rw [h, TensorProduct.lid_tmul, one_smul, LinearMap.id_apply]
 /-- Scalar-eliminated right counit law for `rawCoproduct`. -/
 theorem rid_comp_lTensor_crossedTrace_comp_rawCoproduct :
@@ -450,7 +452,7 @@ theorem rid_comp_lTensor_crossedTrace_comp_rawCoproduct :
         rawCoproduct k G α = LinearMap.id := LinearMap.ext fun x ↦ by
   have h := LinearMap.congr_fun (lTensor_crossedTrace_comp_rawCoproduct k G α) x
   simp only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply,
-    LinearEquiv.coe_coe] at h ⊢
+    LinearEquiv.coe_toLinearMap] at h ⊢
   rw [h, TensorProduct.rid_tmul, one_smul, LinearMap.id_apply]
 /-- Handle-loop multiplication identity: $\mu(\Delta_{\mathrm{raw}}(x)) = |G| \cdot x$. -/
 theorem mul'_comp_rawCoproduct_apply (x : twistedMonoidAlgebra k G α) :
@@ -562,7 +564,7 @@ theorem coassoc_coproduct : (TensorProduct.assoc k _ _ _).toLinearMap ∘ₗ
     (coproduct k G α).lTensor (twistedMonoidAlgebra k G α) ∘ₗ coproduct k G α := by
   refine LinearMap.ext fun x ↦ ?_
   have hc := LinearMap.congr_fun (coassoc_rawCoproduct k G α) x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc ⊢
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc ⊢
   rw [coproduct_def, LinearMap.rTensor_smul, LinearMap.lTensor_smul]
   simp only [LinearMap.smul_apply, map_smul, hc]
 /-- Left counit law for `coproduct` with `normTrace`. -/
@@ -596,7 +598,7 @@ theorem isFrobenius_normalizedCoalgebra : let := normalizedCoalgebra k G α
   rw [Coalgebra.IsFrobenius.left_def, Coalgebra.IsFrobenius.right_def, normalizedCoalgebra_comul]
   exact TensorProduct.ext' fun x y ↦ by
     simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     rw [lTensor_mul'_assoc_tmul, rTensor_mul'_assoc_symm_tmul, ← coproduct_mul_right,
       coproduct_mul_left]
 /-- Gauge invariance of `coproduct`: $(r(h) \otimes \ell(h)) \circ \Delta = \Delta$. -/
@@ -1131,7 +1133,7 @@ private lemma trace_dualTensorHom_of_basis {ι : Type*} [Finite ι]
   let : Fintype ι := Fintype.ofFinite ι
   rw [LinearMap.trace_eq_matrix_trace k b, Matrix.trace]
   simp only [Matrix.diag_apply, LinearMap.toMatrix_apply, dualTensorHom_apply, map_smul,
-    Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   conv_rhs => rw [← b.sum_repr v]
   simp only [map_sum, map_smul, smul_eq_mul]
   exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
@@ -1159,7 +1161,7 @@ theorem matrixCoeffMap_mul_left (hρ : IsProjectiveRep ρ α) (h : G) (f : Modul
   rw [map_smul, leftMul_of, smul_smul]
   have hcomp : ((ρ (h * u)).symm : V →ₗ[k] V) ∘ₗ (ρ h : V →ₗ[k] V) =
       (α h u : k) • ((ρ u).symm : V →ₗ[k] V) := LinearMap.ext fun v ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.smul_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.smul_apply]
     rw [symm_apply_apply_mul_right hρ, inv_mul_cancel_left]
   have htr : LinearMap.trace k V (((ρ h : V →ₗ[k] V) ∘ₗ f) ∘ₗ ((ρ (h * u)).symm : V →ₗ[k] V)) =
       (α h u : k) * LinearMap.trace k V (f ∘ₗ ((ρ u).symm : V →ₗ[k] V)) := by
@@ -1182,7 +1184,7 @@ theorem matrixCoeffMap_mul_right_symm (hρ : IsProjectiveRep ρ α) (h : G) (f :
   rw [map_smul, rightInvMul_of, smul_smul]
   have hcomp : ((ρ h).symm : V →ₗ[k] V) ∘ₗ ((ρ (u * h⁻¹)).symm : V →ₗ[k] V) =
       (((α (u * h⁻¹) h)⁻¹ : kˣ) : k) • ((ρ u).symm : V →ₗ[k] V) := LinearMap.ext fun v ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.smul_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.smul_apply]
     rw [symm_symm_apply hρ, inv_mul_cancel_right]
   rw [LinearMap.comp_assoc, hcomp, LinearMap.comp_smul, map_smul, smul_eq_mul, mul_comm]
 /-- Conjugation equivariance:
@@ -1268,7 +1270,7 @@ private lemma kleinPauliRep_matrixCoeffMap_apply (k : Type*) [CommRing k]
     Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
   have h10 := kleinPauliRep_symm_one_zero k; have h01 := kleinPauliRep_symm_zero_one k
   have hf0m1 : f (0, -1) = -f (0, 1) := by rw [← map_neg]; congr 1; ext <;> simp
-  simp only [trace_end_finTwoProd, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [trace_end_finTwoProd, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     h10.1, h10.2.1, h10.2.2.1, h10.2.2.2, h01.1, h01.2.1, h01.2.2.1, h01.2.2.2,
     hf0m1, Prod.fst_neg, Prod.snd_neg, ← sub_eq_add_neg, add_assoc]
   rw [add_comm (-(f (0, 1)).1) (f (1, 0)).2, ← sub_eq_add_neg]
@@ -1294,7 +1296,8 @@ private lemma toAlgHom_comp_matrixCoeffMap_klein (k : Type*) [CommRing k] [Inver
   have heval : T (1, 0) = f (1, 0) ∧ T (0, 1) = f (0, 1) := by
     dsimp only [T]; rw [kleinPauliRep_matrixCoeffMap_apply]
     simp only [map_smul, map_add, TauCeti.IsProjectiveRep.toAlgHom_of, LinearMap.smul_apply,
-      LinearMap.add_apply, LinearEquiv.coe_coe, kleinPauliRep_one, kleinPauliRep_ofAdd_one_zero,
+      LinearMap.add_apply, LinearEquiv.coe_toLinearMap, kleinPauliRep_one,
+          kleinPauliRep_ofAdd_one_zero,
       kleinPauliRep_ofAdd_zero_one, kleinPauliRep_ofAdd_one_one, FunLike.coe_one_eq_id, id_eq,
       pauliX_apply, pauliZ_apply, mul_apply_eq_comp]
     constructor <;> ext <;>
@@ -1327,7 +1330,7 @@ noncomputable def kleinEndAlgEquivTwisted (k : Type*) [CommRing k] [Invertible (
       ((⅟(2 : k)) • PaperLib.IsProjectiveRep.matrixCoeffMap (isProjectiveRep_kleinPauliRep k))
       (LinearMap.ext (toAlgHom_comp_matrixCoeffMap_klein k))
       (LinearMap.ext (matrixCoeffMap_comp_toAlgHom_klein k))
-  (AlgEquiv.ofLinearEquiv lin φ.map_one φ.map_mul).symm
+  (AlgEquiv.ofLinearEquiv lin φ.map_mul).symm
 /-- Forward evaluation of `kleinEndAlgEquivTwisted` via scaled `matrixCoeffMap`. -/
 @[simp, grind =] theorem kleinEndAlgEquivTwisted_apply (k : Type*) [CommRing k]
     [Invertible (2 : k)] (f : Module.End k (k × k)) : kleinEndAlgEquivTwisted k f =

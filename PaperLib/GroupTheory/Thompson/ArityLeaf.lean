@@ -26,6 +26,11 @@ This module develops the ordered leaf-address theory and Cantor-space dictionary
    partition of `ℕ → ι` indexed by `Fin t.numLeaves`, reassembly, and continuity.
 5. **Right-vine trees and `BinaryTree Unit` bridges** (`ArityTree.allRightTree`,
    `ArityTree.leaves_boolEquivBinaryTree`, `ArityTree.leafAddr_boolEquivBinaryTree`).
+
+## References
+
+* Xiaobing Sheng, *Quasi-isometric embeddings from the generalised Thompson's group $T_n$ to
+  $T$*, arXiv:1803.00866 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -426,9 +431,9 @@ private lemma sum_map_finRange : ∀ {m : ℕ} (g : Fin m → ℕ),
 private lemma getElem_flatMap_finRange {β : Type*} :
     ∀ (m : ℕ) (sz : Fin m → ℕ) (f : Fin m → List β) (_ : ∀ i, (f i).length = sz i)
       (i : Fin m) (j : Fin (sz i)) {N : ℕ},
-      N = (∑ k : Fin i.1, sz (Fin.castLE i.2.le k)) + j.1 →
+      N = (∑ k : Fin i.val, sz (Fin.castLE i.isLt.le k)) + j.val →
       ∀ (hb : N < ((List.finRange m).flatMap f).length),
-      ((List.finRange m).flatMap f)[N]'hb = (f i)[j.1]'(by grind)
+      ((List.finRange m).flatMap f)[N]'hb = (f i)[j.val]'(by grind)
   | 0, _, _, _, i, _, _, _, _ => i.elim0
   | m + 1, sz, f, hf, i, j, N, hN, hb => by
     have hflat : (List.finRange (m + 1)).flatMap f =
@@ -438,10 +443,10 @@ private lemma getElem_flatMap_finRange {β : Type*} :
     have hlen : ((List.finRange m).flatMap (f ∘ Fin.castSucc)).length =
         ∑ k : Fin m, sz k.castSucc := by rw [List.length_flatMap]; simp [hf, sum_map_finRange]
     refine i.lastCases (motive := fun i ↦ ∀ (j : Fin (sz i))
-      (hN : N = (∑ k : Fin i.1, sz (Fin.castLE i.2.le k)) + j.1),
-      ((List.finRange (m + 1)).flatMap f)[N]'hb = (f i)[j.1]'(by grind)) (fun j hN ↦ ?_)
+      (hN : N = (∑ k : Fin i.val, sz (Fin.castLE i.isLt.le k)) + j.val),
+      ((List.finRange (m + 1)).flatMap f)[N]'hb = (f i)[j.val]'(by grind)) (fun j hN ↦ ?_)
       (fun i' j hN ↦ ?_) j hN
-    · have hsum : (∑ k : Fin (Fin.last m).1, sz (Fin.castLE (Fin.last m).2.le k)) =
+    · have hsum : (∑ k : Fin (Fin.last m).val, sz (Fin.castLE (Fin.last m).isLt.le k)) =
           ∑ k : Fin m, sz k.castSucc :=
         Finset.sum_congr rfl fun k _ ↦ congrArg sz (Fin.ext rfl)
       have hle : ((List.finRange m).flatMap (f ∘ Fin.castSucc)).length ≤ N := by
@@ -468,31 +473,31 @@ def nodeLeafEquiv (c : ι → ArityTree ι) :
 /-- Index formula for the inverse of `ArityTree.nodeLeafEquiv`. -/
 theorem coe_nodeLeafEquiv_symm (c : ι → ArityTree ι) (a : ι) (j : Fin (c a).numLeaves) :
     ((nodeLeafEquiv c).symm ⟨a, j⟩ : ℕ) =
-      (∑ b ∈ Finset.univ.filter (· < a), (c b).numLeaves) + j.1 := by
+      (∑ b ∈ Finset.univ.filter (· < a), (c b).numLeaves) + j.val := by
   let e := Fintype.orderIsoFinOfCardEq ι rfl
   simp only [nodeLeafEquiv, orderIsoSigmaEquiv, Equiv.symm_trans_apply, Equiv.coe_fn_symm_mk,
     finCongr_symm, finCongr_apply, Fin.val_cast, Equiv.symm_symm, finSigmaFinEquiv_apply]
   congr 1
-  refine Finset.sum_bij (fun k _ ↦ e (Fin.castLE (e.symm a).2.le k))
+  refine Finset.sum_bij (fun k _ ↦ e (Fin.castLE (e.symm a).isLt.le k))
     (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-      rw [← e.symm.lt_iff_lt, e.symm_apply_apply]; exact k.2⟩)
+      rw [← e.symm.lt_iff_lt, e.symm_apply_apply]; exact k.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.castLE_injective _ (e.injective h))
     (fun b hb ↦ ?_) (fun _ _ ↦ rfl)
-  have hlt : (e.symm b).1 < (e.symm a).1 := e.symm.lt_iff_lt.mpr (Finset.mem_filter.mp hb).2
-  exact ⟨⟨(e.symm b).1, hlt⟩, Finset.mem_univ _, by simp [Fin.castLE, e.apply_symm_apply]⟩
+  have hlt : (e.symm b).val < (e.symm a).val := e.symm.lt_iff_lt.mpr (Finset.mem_filter.mp hb).2
+  exact ⟨⟨(e.symm b).val, hlt⟩, Finset.mem_univ _, by simp [Fin.castLE, e.apply_symm_apply]⟩
 
 /-- Definitional characterization of `ArityTree.nodeLeafEquiv`. -/
 theorem nodeLeafEquiv_def (c : ι → ArityTree ι) (i : Fin (node c).numLeaves)
     (a : ι) (j : Fin (c a).numLeaves) :
     nodeLeafEquiv c i = ⟨a, j⟩ ↔
-      i.1 = (∑ b ∈ Finset.univ.filter (· < a), (c b).numLeaves) + j.1 := by
+      i.val = (∑ b ∈ Finset.univ.filter (· < a), (c b).numLeaves) + j.val := by
   rw [← Equiv.eq_symm_apply, Fin.ext_iff, coe_nodeLeafEquiv_symm]
 
 /-- `(nodeLeafEquiv c).symm` strictly preserves the lexicographic order on `(a, j)`. -/
 theorem nodeLeafEquiv_symm_lt_iff (c : ι → ArityTree ι)
     (a₁ : ι) (j₁ : Fin (c a₁).numLeaves) (a₂ : ι) (j₂ : Fin (c a₂).numLeaves) :
     (nodeLeafEquiv c).symm ⟨a₁, j₁⟩ < (nodeLeafEquiv c).symm ⟨a₂, j₂⟩ ↔
-      a₁ < a₂ ∨ (a₁ = a₂ ∧ j₁.1 < j₂.1) := by
+      a₁ < a₂ ∨ (a₁ = a₂ ∧ j₁.val < j₂.val) := by
   rw [Fin.lt_def, coe_nodeLeafEquiv_symm, coe_nodeLeafEquiv_symm]
   have hle : ∀ {x y : ι}, x < y →
       (∑ b ∈ Finset.univ.filter (· < x), (c b).numLeaves) + (c x).numLeaves ≤
@@ -505,9 +510,9 @@ theorem nodeLeafEquiv_symm_lt_iff (c : ι → ArityTree ι)
     simpa [Finset.sum_insert hns, Nat.add_comm] using
       Finset.sum_le_sum_of_subset (f := fun b ↦ (c b).numLeaves) hsub
   rcases lt_trichotomy a₁ a₂ with h12 | rfl | h21
-  · have := hle h12; have := j₁.2; exact ⟨fun _ ↦ Or.inl h12, fun _ ↦ by omega⟩
+  · have := hle h12; have := j₁.isLt; exact ⟨fun _ ↦ Or.inl h12, fun _ ↦ by omega⟩
   · simp
-  · have := hle h21; have := j₂.2
+  · have := hle h21; have := j₂.isLt
     refine ⟨fun hlt ↦ by omega, ?_⟩; rintro (h | ⟨rfl, _⟩); exacts [False.elim (lt_asymm h h21),
       False.elim (lt_irrefl _ h21)]
 
@@ -516,18 +521,18 @@ order on `(a, j)`. -/
 theorem lt_iff_of_nodeLeafEquiv (c : ι → ArityTree ι) (i₁ i₂ : Fin (node c).numLeaves) :
     i₁ < i₂ ↔ (nodeLeafEquiv c i₁).1 < (nodeLeafEquiv c i₂).1 ∨
       ((nodeLeafEquiv c i₁).1 = (nodeLeafEquiv c i₂).1 ∧
-        (nodeLeafEquiv c i₁).2.1 < (nodeLeafEquiv c i₂).2.1) := by
+        (nodeLeafEquiv c i₁).2.val < (nodeLeafEquiv c i₂).2.val) := by
   have h := nodeLeafEquiv_symm_lt_iff c (nodeLeafEquiv c i₁).1 (nodeLeafEquiv c i₁).2
     (nodeLeafEquiv c i₂).1 (nodeLeafEquiv c i₂).2
   rwa [Equiv.symm_apply_apply, Equiv.symm_apply_apply] at h
 
 /-- The `i`-th leaf address of `t : ArityTree ι` in left-to-right order. -/
 def leafAddr (t : ArityTree ι) (i : Fin t.numLeaves) : List ι :=
-  t.leaves[i.1]'(by rw [t.length_leaves]; exact i.2)
+  t.leaves[i.val]'(by rw [t.length_leaves]; exact i.isLt)
 
 /-- Definitional expansion of `ArityTree.leafAddr`. -/
 theorem leafAddr_def (t : ArityTree ι) (i : Fin t.numLeaves) :
-    t.leafAddr i = t.leaves[i.1]'(by rw [t.length_leaves]; exact i.2) := by rfl
+    t.leafAddr i = t.leaves[i.val]'(by rw [t.length_leaves]; exact i.isLt) := by rfl
 
 /-- The unique leaf of `.leaf` has empty address `[]`. -/
 @[simp, grind =] theorem leafAddr_leaf (i : Fin (.leaf : ArityTree ι).numLeaves) :
@@ -548,10 +553,10 @@ theorem leafAddr_node_symm (c : ι → ArityTree ι) (a : ι) (j : Fin (c a).num
     rw [leaves_node, ← hord, List.flatMap_map]
   have hget := getElem_flatMap_finRange (Fintype.card ι) (fun k ↦ (c (e k)).numLeaves)
     (fun k ↦ (c (e k)).leaves.map (e k :: ·)) (fun k ↦ by simp) (e.symm a)
-    (j.cast (by rw [e.apply_symm_apply])) (N := ((nodeLeafEquiv c).symm ⟨a, j⟩).1) (by
+    (j.cast (by rw [e.apply_symm_apply])) (N := ((nodeLeafEquiv c).symm ⟨a, j⟩).val) (by
       simp only [nodeLeafEquiv, orderIsoSigmaEquiv, Equiv.symm_trans_apply, Equiv.coe_fn_symm_mk,
         finCongr_symm, finCongr_apply, Fin.val_cast, Equiv.symm_symm, finSigmaFinEquiv_apply]
-      rfl) (by rw [← hflat, length_leaves]; exact ((nodeLeafEquiv c).symm ⟨a, j⟩).2)
+      rfl) (by rw [← hflat, length_leaves]; exact ((nodeLeafEquiv c).symm ⟨a, j⟩).isLt)
   have hcongr : ∀ {x y : ι} (_ : x = y) {k : ℕ} {hk₁ : k < (c x).leaves.length}
       {hk₂ : k < (c y).leaves.length}, x :: (c x).leaves[k]'hk₁ = y :: (c y).leaves[k]'hk₂ := by
     rintro x _ rfl _ _ _; rfl
@@ -589,8 +594,8 @@ to `ArityTree.AddrLt`. -/
 @[simp] theorem addrLt_leafAddr_iff {t : ArityTree ι} {i j : Fin t.numLeaves} :
     AddrLt (t.leafAddr i) (t.leafAddr j) ↔ i < j := by
   have hlt : ∀ {a b : Fin t.numLeaves}, a < b → AddrLt (t.leafAddr a) (t.leafAddr b) :=
-    fun {a b} hab ↦ List.pairwise_iff_getElem.mp t.pairwise_addrLt_leaves a.1 b.1
-      (by simp [a.2]) (by simp [b.2]) hab
+    fun {a b} hab ↦ List.pairwise_iff_getElem.mp t.pairwise_addrLt_leaves a.val b.val
+      (by simp [a.isLt]) (by simp [b.isLt]) hab
   refine ⟨fun h ↦ ?_, hlt⟩
   rcases lt_trichotomy i j with hij | rfl | hji
   · exact hij

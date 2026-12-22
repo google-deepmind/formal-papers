@@ -31,6 +31,12 @@ smooth/rough prime factorization split of `SteinhausMultiplicative.omegaShell`:
 - `SteinhausMultiplicative.integral_norm_sq_mul_omegaShell_pi`
 - `SteinhausMultiplicative.sum_gcd_quad_omegaShell_energy_le`
 - `SteinhausMultiplicative.smoothRough_weissler_lower_bound`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,15 +111,15 @@ private lemma continuous_coe_zpow (k : ℤ) : Continuous fun z : Circle ↦ (z :
       (fun z : Circle ↦ (z : ℂ)) ∘ fun z : Circle ↦ z ^ k :=
     funext fun z ↦ (Circle.coe_zpow z k).symm
   rw [h]
-  exact continuous_subtype_val.comp (continuous_zpow k)
+  exact continuous_subtypeVal.comp (continuous_zpow k)
 
 private lemma continuous_pi_zpow {n : ℕ} (α : Fin n → ℤ) :
     Continuous fun z : Fin n → Circle ↦ ∏ j : Fin n, (z j : ℂ) ^ (α j) :=
   continuous_finsetProd _ fun j _ ↦ (continuous_coe_zpow (α j)).comp (continuous_apply j)
 
 private lemma continuous_pi_primeExp {r : ℕ} (n : ℕ) :
-    Continuous fun z : Fin r → Circle ↦ ∏ i : Fin r, (z i : ℂ) ^ (primeExpFinsupp n i.1) :=
-  continuous_pi_zpow (fun i ↦ primeExpFinsupp n i.1)
+    Continuous fun z : Fin r → Circle ↦ ∏ i : Fin r, (z i : ℂ) ^ (primeExpFinsupp n i.val) :=
+  continuous_pi_zpow (fun i ↦ primeExpFinsupp n i.val)
 
 private lemma continuous_fin_append {r₀ r₁ : ℕ} {X : Type*} [TopologicalSpace X] :
     Continuous (fun p : (Fin r₀ → X) × (Fin r₁ → X) ↦ Fin.append p.1 p.2) := by
@@ -125,19 +131,19 @@ private lemma continuous_fin_append {r₀ r₁ : ℕ} {X : Type*} [TopologicalSp
 private lemma sqrt_lt_nthPrime_add {x : ℝ} {r₀ r₁ : ℕ}
     (hr₀ : r₀ = Nat.primeCounting ⌊√x⌋₊) (hr : r₀ + r₁ = Nat.primeCounting ⌊x⌋₊)
     (l : Fin r₁) :
-    √x < (nthPrime (r₀ + l.1) : ℝ) ∧ nthPrime (r₀ + l.1) ≤ ⌊x⌋₊ := by
-  have hlt_floor : ⌊√x⌋₊ < nthPrime (r₀ + l.1) := by
+    √x < (nthPrime (r₀ + l.val) : ℝ) ∧ nthPrime (r₀ + l.val) ≤ ⌊x⌋₊ := by
+  have hlt_floor : ⌊√x⌋₊ < nthPrime (r₀ + l.val) := by
     by_contra hle
     have hk := nthPrime_le_iff_lt_primeCounting.mp (not_lt.mp hle)
     rw [← hr₀] at hk
     omega
-  have hsqrt_lt : √x < (nthPrime (r₀ + l.1) : ℝ) := by
+  have hsqrt_lt : √x < (nthPrime (r₀ + l.val) : ℝ) := by
     have h1 : √x < ((⌊√x⌋₊ : ℝ) + 1) := Nat.lt_floor_add_one √x
-    have h2 : ((⌊√x⌋₊ + 1 : ℕ) : ℝ) ≤ (nthPrime (r₀ + l.1) : ℝ) := by exact_mod_cast hlt_floor
+    have h2 : ((⌊√x⌋₊ + 1 : ℕ) : ℝ) ≤ (nthPrime (r₀ + l.val) : ℝ) := by exact_mod_cast hlt_floor
     push_cast at h2
     linarith only [h1, h2]
-  have hle_x : nthPrime (r₀ + l.1) ≤ ⌊x⌋₊ :=
-    nthPrime_le_iff_lt_primeCounting.mpr (by rw [← hr]; exact Nat.add_lt_add_left l.2 r₀)
+  have hle_x : nthPrime (r₀ + l.val) ≤ ⌊x⌋₊ :=
+    nthPrime_le_iff_lt_primeCounting.mpr (by rw [← hr]; exact Nat.add_lt_add_left l.isLt r₀)
   exact ⟨hsqrt_lt, hle_x⟩
 
 private lemma primeExpFinsupp_eq_zero_of_le_sqrt {b : ℕ} {x : ℝ}
@@ -149,13 +155,13 @@ private lemma sum_filter_tailVec_eq_omegaShell {x : ℝ} (hx : 1 ≤ x) {j r₀ 
     (hr₀ : r₀ = Nat.primeCounting ⌊√x⌋₊) (hr : r₀ + r₁ = Nat.primeCounting ⌊x⌋₊)
     (l : Fin r₁) (z₁ : Fin r₀ → Circle) :
     ∑ n ∈ (omegaShell (j + 1) x).filter
-        (fun n ↦ (fun l' : Fin r₁ ↦ primeExpFinsupp n (r₀ + l'.1)) =
+        (fun n ↦ (fun l' : Fin r₁ ↦ primeExpFinsupp n (r₀ + l'.val)) =
           fun l' : Fin r₁ ↦ if l' = l then 1 else 0),
-        ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp n i.1) =
-      ∑ b ∈ omegaShell j (x / (nthPrime (r₀ + l.1) : ℝ)),
-        ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.1) := by
-  set p := nthPrime (r₀ + l.1)
-  have hp_pr : p.Prime := prime_nthPrime (r₀ + l.1)
+        ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp n i.val) =
+      ∑ b ∈ omegaShell j (x / (nthPrime (r₀ + l.val) : ℝ)),
+        ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.val) := by
+  set p := nthPrime (r₀ + l.val)
+  have hp_pr : p.Prime := prime_nthPrime (r₀ + l.val)
   obtain ⟨hsqrt_lt_p, _⟩ := sqrt_lt_nthPrime_add hr₀ hr l
   have hp_pos_R : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hp_pr.pos
   have hsqrt_pos : 0 < √x := Real.sqrt_pos.mpr (by linarith only [hx])
@@ -178,20 +184,20 @@ private lemma sum_filter_tailVec_eq_omegaShell {x : ℝ} (hx : 1 ≤ x) {j r₀ 
       · rw [ArithmeticFunction.cardFactors_mul (Nat.pos_iff_ne_zero.mp hb1) hp_pr.ne_zero,
           ArithmeticFunction.cardFactors_apply_prime hp_pr, hΩb]
     refine Finset.mem_filter.mpr ⟨hbp_mem, funext fun l' ↦ ?_⟩
-    rw [primeExpFinsupp_mul (Nat.pos_iff_ne_zero.mp hb1) hp_pr.ne_zero, Finsupp.add_apply]
-    have hb0 : primeExpFinsupp b (r₀ + l'.1) = 0 :=
+    rw [primeExpFinsupp_mul (Nat.pos_iff_ne_zero.mp hb1) hp_pr.ne_zero, add_apply]
+    have hb0 : primeExpFinsupp b (r₀ + l'.val) = 0 :=
       primeExpFinsupp_eq_zero_of_le_sqrt hb_le_sqrt (by rw [hr₀]; omega)
     rw [hb0, zero_add, primeExpFinsupp_prime, Finsupp.single_apply]
     by_cases hl' : l' = l
     · subst hl'; simp
-    · have hne_val : l.1 ≠ l'.1 := Fin.val_ne_of_ne (Ne.symm hl')
+    · have hne_val : l'.val ≠ l.val := Fin.val_ne_of_ne hl'
       simp [hl', hne_val]
   · intro b₁ _ b₂ _ heq
     exact Nat.mul_right_cancel hp_pr.pos heq
   · intro n hn
     obtain ⟨hn_om, htail⟩ := Finset.mem_filter.mp hn
     obtain ⟨hn1, hnx, hΩn⟩ := mem_omegaShell.mp hn_om
-    have hfac1 : primeExpFinsupp n (r₀ + l.1) = 1 := by
+    have hfac1 : primeExpFinsupp n (r₀ + l.val) = 1 := by
       have := congrFun htail l
       simpa using this
     have hn_fac_pos : 1 ≤ n.factorization p := by
@@ -217,26 +223,26 @@ private lemma sum_filter_tailVec_eq_omegaShell {x : ℝ} (hx : 1 ≤ x) {j r₀ 
   · intro b hb
     obtain ⟨hb1, _, _⟩ := mem_omegaShell.mp hb
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [primeExpFinsupp_mul (Nat.pos_iff_ne_zero.mp hb1) hp_pr.ne_zero, Finsupp.add_apply,
+    rw [primeExpFinsupp_mul (Nat.pos_iff_ne_zero.mp hb1) hp_pr.ne_zero, add_apply,
       primeExpFinsupp_prime, Finsupp.single_apply]
-    have hne : r₀ + l.1 ≠ i.1 := by omega
+    have hne : i.val ≠ r₀ + l.val := by omega
     simp [hne]
 
 private lemma prod_circle_primeExp_mul {r : ℕ} (z : Fin r → Circle) {a b : ℕ}
     (ha : a ≠ 0) (hb : b ≠ 0) :
-    (∏ i : Fin r, (z i : ℂ) ^ (primeExpFinsupp a i.1)) *
-        (∏ i : Fin r, (z i : ℂ) ^ (primeExpFinsupp b i.1)) =
-      ∏ i : Fin r, (z i : ℂ) ^ (primeExpFinsupp (a * b) i.1) := by
+    (∏ i : Fin r, (z i : ℂ) ^ (primeExpFinsupp a i.val)) *
+        (∏ i : Fin r, (z i : ℂ) ^ (primeExpFinsupp b i.val)) =
+      ∏ i : Fin r, (z i : ℂ) ^ (primeExpFinsupp (a * b) i.val) := by
   rw [← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [primeExpFinsupp_mul ha hb, Finsupp.add_apply, ← zpow_add₀ (Circle.coe_ne_zero (z i))]
+  rw [primeExpFinsupp_mul ha hb, add_apply, ← zpow_add₀ (Circle.coe_ne_zero (z i))]
 
 /-- Parseval $L^2$ orthogonality on `Fin r₀ → Circle` for a smooth-prime Dirichlet polynomial
 supported on `omegaShell j y` with `y ≤ √x`. -/
 theorem integral_norm_sq_omegaShell_pi {x : ℝ} {j r₀ : ℕ}
     (hr₀ : r₀ = Nat.primeCounting ⌊√x⌋₊) (y : ℝ) (hy : y ≤ √x) :
     ∫ z₁ : Fin r₀ → Circle,
-        ‖∑ b ∈ omegaShell j y, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.1)‖ ^ 2
+        ‖∑ b ∈ omegaShell j y, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.val)‖ ^ 2
           ∂TauCeti.haarProb (Fin r₀ → Circle) =
       ((omegaShell j y).card : ℝ) := by
   have hb1 : ∀ b ∈ omegaShell j y, 1 ≤ b := fun _ hb ↦ (mem_omegaShell.mp hb).1
@@ -252,14 +258,14 @@ theorem integral_norm_sq_omegaShell_pi {x : ℝ} {j r₀ : ℕ}
     · rw [hbr a ha k (not_lt.mp hk), hbr b hb k (not_lt.mp hk)]
   set S := (omegaShell j y).image (truncExpVec r₀)
   have hpoly : ∀ z₁ : Fin r₀ → Circle,
-      ∑ b ∈ omegaShell j y, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.1) =
+      ∑ b ∈ omegaShell j y, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.val) =
         ∑ α ∈ S, (1 : ℂ) * ∏ i : Fin r₀, (z₁ i : ℂ) ^ (α i) := fun z₁ ↦ by
     symm
     rw [Finset.sum_image hinj]
     exact Finset.sum_congr rfl fun b _ ↦ by simp [truncExpVec_apply]
   have hint_eq :
       (∫ z₁ : Fin r₀ → Circle,
-          ‖∑ b ∈ omegaShell j y, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.1)‖ ^ 2
+          ‖∑ b ∈ omegaShell j y, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.val)‖ ^ 2
             ∂TauCeti.haarProb (Fin r₀ → Circle)) =
         ∫ z₁ : Fin r₀ → Circle,
           ‖∑ α ∈ S, (1 : ℂ) * ∏ i : Fin r₀, (z₁ i : ℂ) ^ (α i)‖ ^ 2
@@ -274,8 +280,8 @@ Dirichlet polynomials supported on `omegaShell j y₁` and `omegaShell j y₂` (
 theorem integral_norm_sq_mul_omegaShell_pi {x : ℝ} {j r₀ : ℕ}
     (hr₀ : r₀ = Nat.primeCounting ⌊√x⌋₊) {y₁ y₂ : ℝ} (hy₁ : y₁ ≤ √x) (hy₂ : y₂ ≤ √x) :
     ∫ z₁ : Fin r₀ → Circle,
-        ‖∑ b ∈ omegaShell j y₁, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.1)‖ ^ 2 *
-          ‖∑ b ∈ omegaShell j y₂, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.1)‖ ^ 2
+        ‖∑ b ∈ omegaShell j y₁, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.val)‖ ^ 2 *
+          ‖∑ b ∈ omegaShell j y₂, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.val)‖ ^ 2
           ∂TauCeti.haarProb (Fin r₀ → Circle) =
       (((omegaShell j y₁ ×ˢ omegaShell j y₂ ×ˢ omegaShell j y₁ ×ˢ omegaShell j y₂).filter
         fun q ↦ q.1 * q.2.1 = q.2.2.1 * q.2.2.2).card : ℝ) := by
@@ -284,8 +290,8 @@ theorem integral_norm_sq_mul_omegaShell_pi {x : ℝ} {j r₀ : ℕ}
   let P := B₁ ×ˢ B₂
   let f : ℕ × ℕ → Fin r₀ → ℤ := fun bp ↦ truncExpVec r₀ (bp.1 * bp.2)
   have hf_eq : ∀ z₁ : Fin r₀ → Circle,
-      (∑ b₁ ∈ B₁, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b₁ i.1)) *
-          (∑ b₂ ∈ B₂, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b₂ i.1)) =
+      (∑ b₁ ∈ B₁, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b₁ i.val)) *
+          (∑ b₂ ∈ B₂, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b₂ i.val)) =
         ∑ bp ∈ P, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (f bp i) := fun z₁ ↦ by
     rw [Finset.sum_mul_sum, ← Finset.sum_product']
     refine Finset.sum_congr rfl fun bp hbp ↦ ?_
@@ -308,14 +314,14 @@ theorem integral_norm_sq_mul_omegaShell_pi {x : ℝ} {j r₀ : ℕ}
       rw [(Finset.mem_filter.mp hbp).2]
     rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul]
   have hint_sq : ∀ z₁ : Fin r₀ → Circle,
-      ‖∑ b₁ ∈ B₁, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b₁ i.1)‖ ^ 2 *
-          ‖∑ b₂ ∈ B₂, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b₂ i.1)‖ ^ 2 =
+      ‖∑ b₁ ∈ B₁, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b₁ i.val)‖ ^ 2 *
+          ‖∑ b₂ ∈ B₂, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b₂ i.val)‖ ^ 2 =
         ‖∑ α ∈ S, c α * ∏ i : Fin r₀, (z₁ i : ℂ) ^ (α i)‖ ^ 2 := fun z₁ ↦ by
     rw [← mul_pow, ← norm_mul, hf_eq z₁, hpoly z₁]
   have hint_eq :
       (∫ z₁ : Fin r₀ → Circle,
-          ‖∑ b ∈ omegaShell j y₁, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.1)‖ ^ 2 *
-            ‖∑ b ∈ omegaShell j y₂, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.1)‖ ^ 2
+          ‖∑ b ∈ omegaShell j y₁, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.val)‖ ^ 2 *
+            ‖∑ b ∈ omegaShell j y₂, ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.val)‖ ^ 2
             ∂TauCeti.haarProb (Fin r₀ → Circle)) =
         ∫ z₁ : Fin r₀ → Circle,
           ‖∑ α ∈ S, c α * ∏ i : Fin r₀, (z₁ i : ℂ) ^ (α i)‖ ^ 2
@@ -368,12 +374,12 @@ theorem integral_norm_sq_mul_omegaShell_pi {x : ℝ} {j r₀ : ℕ}
         fun b hb k hk ↦ primeExpFinsupp_eq_zero_of_le_sqrt hb (hr₀ ▸ hk)
       have h12_k : ∀ k ≥ r₀, primeExpFinsupp (b₁ * b₂) k = 0 := fun k hk ↦ by
         rw [primeExpFinsupp_mul (Nat.pos_iff_ne_zero.mp hb₁_pos)
-            (Nat.pos_iff_ne_zero.mp hb₂_pos), Finsupp.add_apply,
+            (Nat.pos_iff_ne_zero.mp hb₂_pos), add_apply,
           hzero b₁ ((mem_omegaShell.mp hb₁).2.1.trans hy₁) k hk,
           hzero b₂ ((mem_omegaShell.mp hb₂).2.1.trans hy₂) k hk, add_zero]
       have h34_k : ∀ k ≥ r₀, primeExpFinsupp (b₃ * b₄) k = 0 := fun k hk ↦ by
         rw [primeExpFinsupp_mul (Nat.pos_iff_ne_zero.mp hb₃_pos)
-            (Nat.pos_iff_ne_zero.mp hb₄_pos), Finsupp.add_apply,
+            (Nat.pos_iff_ne_zero.mp hb₄_pos), add_apply,
           hzero b₃ ((mem_omegaShell.mp hb₃).2.1.trans hy₁) k hk,
           hzero b₄ ((mem_omegaShell.mp hb₄).2.1.trans hy₂) k hk, add_zero]
       have heqf' : truncExpVec r₀ (b₁ * b₂) = truncExpVec r₀ (b₃ * b₄) := heqf
@@ -618,8 +624,8 @@ theorem smoothRough_weissler_lower_bound {x : ℝ} (hx : 1 ≤ x) (j : ℕ) {r�
     (hr₀ : r₀ = Nat.primeCounting ⌊√x⌋₊) (hr : r₀ + r₁ = Nat.primeCounting ⌊x⌋₊) :
     ∫ z₁ : Fin r₀ → Circle,
         Real.sqrt ((2 : ℝ)⁻¹ * ∑ l : Fin r₁,
-          ‖∑ b ∈ omegaShell j (x / (nthPrime (r₀ + l.1) : ℝ)),
-            ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.1)‖ ^ 2)
+          ‖∑ b ∈ omegaShell j (x / (nthPrime (r₀ + l.val) : ℝ)),
+            ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.val)‖ ^ 2)
         ∂TauCeti.haarProb (Fin r₀ → Circle) ≤
       steinhausFirstMoment (omegaShell (j + 1) x) := by
   have hJ_pos : ∀ n ∈ omegaShell (j + 1) x, 1 ≤ n := fun _ hn ↦ (mem_omegaShell.mp hn).1
@@ -629,7 +635,7 @@ theorem smoothRough_weissler_lower_bound {x : ℝ} (hx : 1 ≤ x) (j : ℕ) {r�
   have hM1_eq : steinhausFirstMoment (omegaShell (j + 1) x) =
       ∫ z : Fin (r₀ + r₁) → Circle,
         ‖∑ n ∈ omegaShell (j + 1) x, ∏ i : Fin (r₀ + r₁),
-          (z i : ℂ) ^ (primeExpFinsupp n i.1)‖
+          (z i : ℂ) ^ (primeExpFinsupp n i.val)‖
         ∂TauCeti.haarProb (Fin (r₀ + r₁) → Circle) := by
     rw [steinhausFirstMoment_eq_torus_integral hJ_pos hJ_r]
     have hinj : Set.InjOn (truncExpVec (r₀ + r₁)) (omegaShell (j + 1) x : Set ℕ) := by
@@ -647,7 +653,7 @@ theorem smoothRough_weissler_lower_bound {x : ℝ} (hx : 1 ≤ x) (j : ℕ) {r�
     exact Finset.prod_congr rfl fun i _ ↦ by simp [truncExpVec_apply]
   let F : (Fin (r₀ + r₁) → Circle) → ℝ := fun z ↦
     ‖∑ n ∈ omegaShell (j + 1) x, ∏ i : Fin (r₀ + r₁),
-      (z i : ℂ) ^ (primeExpFinsupp n i.1)‖
+      (z i : ℂ) ^ (primeExpFinsupp n i.val)‖
   have hF_cont : Continuous F :=
     (continuous_finsetSum _ fun n _ ↦ continuous_pi_primeExp n).norm
   have hF_cont_prod : Continuous (fun p : (Fin r₀ → Circle) × (Fin r₁ → Circle) ↦
@@ -662,14 +668,14 @@ theorem smoothRough_weissler_lower_bound {x : ℝ} (hx : 1 ≤ x) (j : ℕ) {r�
       ((TauCeti.haarProb (Fin r₀ → Circle)).prod (TauCeti.haarProb (Fin r₁ → Circle)))
       hF_cont_prod).integral_prod_left
   · refine Eventually.of_forall fun z₁ ↦ ?_
-    let A : ℕ → ℂ := fun n ↦ ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp n i.1)
-    let tailVec : ℕ → Fin r₁ → ℤ := fun n l ↦ primeExpFinsupp n (r₀ + l.1)
+    let A : ℕ → ℂ := fun n ↦ ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp n i.val)
+    let tailVec : ℕ → Fin r₁ → ℤ := fun n l ↦ primeExpFinsupp n (r₀ + l.val)
     let Γ : Finset (Fin r₁ → ℤ) := (omegaShell (j + 1) x).image tailVec
     let coeff : (Fin r₁ → ℤ) → ℂ := fun γ ↦
       ∑ n ∈ (omegaShell (j + 1) x).filter (fun n ↦ tailVec n = γ), A n
     let S_poly : Fin r₁ → ℂ := fun l ↦
-      ∑ b ∈ omegaShell j (x / (nthPrime (r₀ + l.1) : ℝ)),
-        ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.1)
+      ∑ b ∈ omegaShell j (x / (nthPrime (r₀ + l.val) : ℝ)),
+        ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.val)
     have hslice_eq : ∀ z₂ : Fin r₁ → Circle,
         F (Fin.append z₁ z₂) = ‖∑ γ ∈ Γ, coeff γ * ∏ l : Fin r₁, (z₂ l : ℂ) ^ (γ l)‖ :=
       fun z₂ ↦ by
@@ -677,7 +683,7 @@ theorem smoothRough_weissler_lower_bound {x : ℝ} (hx : 1 ≤ x) (j : ℕ) {r�
         congr 1
         have h1 : ∀ n ∈ omegaShell (j + 1) x,
             ∏ i : Fin (r₀ + r₁),
-                ((Fin.append z₁ z₂ i : Circle) : ℂ) ^ (primeExpFinsupp n i.1) =
+                ((Fin.append z₁ z₂ i : Circle) : ℂ) ^ (primeExpFinsupp n i.val) =
               A n * ∏ l : Fin r₁, (z₂ l : ℂ) ^ (tailVec n l) := fun n _ ↦ by
           rw [Fin.prod_univ_add]
           congr 1
@@ -701,7 +707,7 @@ theorem smoothRough_weissler_lower_bound {x : ℝ} (hx : 1 ≤ x) (j : ℕ) {r�
     have hΓ_nn : ∀ γ ∈ Γ, ∀ l : Fin r₁, 0 ≤ γ l := by
       intro γ hγ l
       obtain ⟨n, _, rfl⟩ := Finset.mem_image.mp hγ
-      exact primeExpFinsupp_nonneg n (r₀ + l.1)
+      exact primeExpFinsupp_nonneg n (r₀ + l.val)
     have hweis := Circle.weissler_pi Γ hΓ_nn coeff
     let basisVec : Fin r₁ → Fin r₁ → ℤ := fun l l' ↦ if l' = l then 1 else 0
     let L_act : Finset (Fin r₁) := Finset.univ.filter fun l ↦ basisVec l ∈ Γ

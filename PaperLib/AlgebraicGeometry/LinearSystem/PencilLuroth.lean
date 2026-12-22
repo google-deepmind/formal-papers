@@ -5,6 +5,7 @@ public import PaperLib.AlgebraicGeometry.LinearSystem.SubfieldLuroth
 public import PaperLib.FieldTheory.Separable.Regular
 public import Mathlib.Algebra.Polynomial.Homogenize
 
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.RatFunc.Degree
 import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.FieldTheory.RatFunc.Transcendental
@@ -25,6 +26,11 @@ factorization `MvPolynomial.pencil_luroth_factorization`.
 * `MvPolynomial.pencil_luroth_factorization`: over an algebraically closed field, a coprime
   degree-`d ≥ 2` pencil whose members are all reducible factors as a binary pencil over a
   smaller-degree pencil `u, v` with only finitely many reducible members.
+
+## References
+
+* Shamil Asgarli, Dragos Ghioca, Zinovy Reichstein, *Linear system of hypersurfaces passing
+  through a Galois orbit*, arXiv:2310.10361 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,7 +139,7 @@ private lemma isHomogeneous_relPrime_of_div_isAlgebraic_over_homog_ratio {K σ :
     rw [hw_eq, map_neg, map_div₀, scaleFractionEquiv_algebraMap, scaleFractionEquiv_algebraMap,
       rescale_const_eq_of_isHomogeneous hf, rescale_const_eq_of_isHomogeneous hg,
       map_mul, map_mul, mul_div_mul_left _ _ htd0]
-  have hfix_Kw (t : Kˣ) (x : K⟮w⟯) : scaleFractionEquiv σ t x.1 = x.1 := by
+  have hfix_Kw (t : Kˣ) (x : K⟮w⟯) : scaleFractionEquiv σ t x.val = x.val := by
     let Ffix : IntermediateField K L :=
       { (scaleFractionEquiv σ t).toAlgHom.toRingHom.eqLocus (AlgHom.id K L).toRingHom with
         algebraMap_mem' := fun c ↦ (scaleFractionEquiv σ t).commutes c
@@ -141,7 +147,7 @@ private lemma isHomogeneous_relPrime_of_div_isAlgebraic_over_homog_ratio {K σ :
           change scaleFractionEquiv σ t y⁻¹ = y⁻¹
           rw [map_inv₀, hy] }
     have hle : K⟮w⟯ ≤ Ffix := IntermediateField.adjoin_simple_le_iff.mpr (hscale_w t)
-    exact hle x.2
+    exact hle x.property
   let P : K⟮w⟯[X] := minpoly K⟮w⟯ z
   have hP0 : P ≠ 0 := minpoly.ne_zero hz_alg.isIntegral
   let P_L : L[X] := P.map (algebraMap K⟮w⟯ L)
@@ -159,7 +165,7 @@ private lemma isHomogeneous_relPrime_of_div_isAlgebraic_over_homog_ratio {K σ :
     have hne0_inf : ({a : K | a ≠ 0}).Infinite :=
       (Set.finite_singleton (0 : K)).infinite_compl
     have : Infinite {a : K | a ≠ 0} := hne0_inf.to_subtype
-    exact Infinite.of_injective (fun x : {a : K | a ≠ 0} ↦ Units.mk0 x.1 x.2) fun x y h ↦
+    exact Infinite.of_injective (fun x : {a : K | a ≠ 0} ↦ Units.mk0 x.val x.property) fun x y h ↦
       Subtype.ext (congrArg Units.val h)
   let rootMap : Kˣ → P_L.roots.toFinset :=
     fun t ↦ ⟨scaleFractionEquiv σ t z, Multiset.mem_toFinset.mpr (hroot_scale t)⟩
@@ -171,8 +177,8 @@ private lemma isHomogeneous_relPrime_of_div_isAlgebraic_over_homog_ratio {K σ :
     refine (hr₀.image hinj.injOn).mono ?_
     rintro _ ⟨t, ht, rfl⟩
     have ht_eq : scaleFractionEquiv σ t z = scaleFractionEquiv σ t₀ z := by
-      have h1 : (rootMap t : L) = r₀.1 := congrArg Subtype.val (Set.mem_preimage.mp ht)
-      have h2 : (rootMap t₀ : L) = r₀.1 := congrArg Subtype.val (Set.mem_preimage.mp ht₀)
+      have h1 : (rootMap t : L) = r₀.val := congrArg Subtype.val (Set.mem_preimage.mp ht)
+      have h2 : (rootMap t₀ : L) = r₀.val := congrArg Subtype.val (Set.mem_preimage.mp ht₀)
       exact h1.trans h2.symm
     change scaleFractionEquiv σ (t₀⁻¹ * t) z = z
     have hcomp_s : ∀ (a b : Kˣ) (y : L),
@@ -411,9 +417,9 @@ private lemma isPurelyTranscendental_ratFunc_adjoin {K : Type*} [Field K] {n : �
   have hmap : (IntermediateField.adjoin (RatFunc K) (Set.range xF)).map F.val = F := by
     rw [IntermediateField.adjoin_map, ← Set.range_comp]
     rfl
-  have hy_map : y.1 ∈ (IntermediateField.adjoin (RatFunc K) (Set.range xF)).map F.val := by
+  have hy_map : y.val ∈ (IntermediateField.adjoin (RatFunc K) (Set.range xF)).map F.val := by
     rw [hmap]
-    exact y.2
+    exact y.property
   rw [IntermediateField.mem_map] at hy_map
   obtain ⟨y', hy', hy'_eq⟩ := hy_map
   have hy_eq : y' = y := Subtype.ext hy'_eq
@@ -543,8 +549,8 @@ private lemma isSeparable_fractionRing_over_ratFunc_adjoin {K : Type*} [Field K]
         · exact IntermediateField.mem_adjoin_simple_self F (x i₀)
         · exact F⟮x i₀⟯.algebraMap_mem (xF j)
     exact hle_sub hy_top
-  obtain ⟨_, hsep_FL⟩ :=
-    TauCeti.finiteDimensional_and_isSeparable_of_aeval_derivative_ne_zero hgen_F hq_eval hq_deriv
+  have hsep_FL :=
+    TauCeti.algebra_isSeparable_of_aeval_derivative_ne_zero hgen_F hq_eval hq_deriv
   exact ⟨hsep_FL, q, fun h0 ↦ hq_deriv (by rw [h0, Polynomial.derivative_zero, map_zero]),
     hq_eval⟩
 
@@ -663,7 +669,7 @@ private lemma transcendental_of_ratFunc_adjoin_base {K : Type*} [Field K] {n : �
   have hle := subfield_le_of_ratFunc_adjoin i₀ hw_algMap
   have hxi₀_alg_E₀w : IsAlgebraic E₀⟮w⟯ (x i₀) :=
     isAlgebraic_of_mem_subfield_eq (E₁ := F) (E₂ := E₀⟮w⟯) hxi₀_alg_F fun a ↦
-      ⟨⟨a.1, hle a.2⟩, rfl⟩
+      ⟨⟨a.val, hle a.property⟩, rfl⟩
   exact hxi₀_tr_E₀ (isAlgebraic_of_adjoin_tower hw_alg_E₀ hxi₀_alg_E₀w)
 
 private lemma isTranscendentalSeparable_ratFunc_of_relPrime_pderiv_ne_zero {K : Type*} [Field K]
@@ -738,7 +744,7 @@ private lemma ker_aeval_pencil_ratFunc {K : Type*} [Field K] {n : ℕ}
   obtain ⟨⟨Q_poly, D_sub⟩, hQ_sec⟩ :=
     IsLocalization.surj
       ((nonZeroDivisors K[X]).map (C : K[X] →+* MvPolynomial (Fin (n + 1)) K[X])) Q_rf
-  obtain ⟨D, hD_mem, hD_eq⟩ := Submonoid.mem_map.mp D_sub.2
+  obtain ⟨D, hD_mem, hD_eq⟩ := Submonoid.mem_map.mp D_sub.property
   have hD0 : D ≠ 0 := nonZeroDivisors.ne_zero hD_mem
   have hQ_rf_eq : Q_rf * (C D : MvPolynomial (Fin (n + 1)) K[X]).map (algebraMap K[X] (RatFunc K)) =
       Q_poly.map (algebraMap K[X] (RatFunc K)) := by
@@ -923,17 +929,19 @@ private lemma isAbsolutelyIrreducible_pencil_of_isIntegrallyClosedIn_and_pderiv_
       Subtype.val_injective
   have : IsDomain (Ω ⊗[RatFunc K] ev_rf.range) := hj_inj.isDomain j_sub.toRingHom
   let g_surj := Algebra.TensorProduct.map (AlgHom.id (RatFunc K) Ω) ev_rf.rangeRestrict
-  have hker_g : RingHom.ker g_surj = Ideal.span {(1 : Ω) ⊗ₜ[RatFunc K] P_rf} := by
-    rw [Algebra.TensorProduct.lTensor_ker _ ev_rf.rangeRestrict_surjective,
+  have hker_g : RingHom.ker g_surj.toRingHom = Ideal.span {(1 : Ω) ⊗ₜ[RatFunc K] P_rf} := by
+    rw [AlgHom.toRingHom_eq_coe,
+      Algebra.TensorProduct.lTensor_ker _ ev_rf.rangeRestrict_surjective,
       AlgHom.ker_rangeRestrict]
-    change Ideal.map Algebra.TensorProduct.includeRight (RingHom.ker ev_rf.toRingHom) = _
-    rw [hker_ev, Ideal.map_span, Set.image_singleton, Algebra.TensorProduct.includeRight_apply]
+    change Ideal.map Algebra.TensorProduct.includeRightRingHom (RingHom.ker ev_rf.toRingHom) = _
+    rw [hker_ev, Ideal.map_span, Set.image_singleton,
+      Algebra.TensorProduct.includeRightRingHom_apply]
   have hPrf_ne : P_rf ≠ 0 := by
     intro h0
     obtain ⟨s₀, hs₀⟩ := exists_coeff_ne_zero hg0
     have hc := congrArg (fun r : MvPolynomial (Fin (n + 1)) (RatFunc K) ↦ r.coeff s₀) h0
-    simp only [P_rf, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_map, coeff_C_mul,
-      AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hc
+    simp only [P_rf, AddMonoidAlgebra.coeff_add, add_apply, coeff_map, coeff_C_mul,
+      AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hc
     have hgs₀ : algebraMap K (RatFunc K) (g.coeff s₀) ≠ 0 :=
       (map_ne_zero_iff _ (algebraMap K (RatFunc K)).injective).mpr hs₀
     have hX_c : (RatFunc.X : RatFunc K) =
@@ -945,7 +953,7 @@ private lemma isAbsolutelyIrreducible_pencil_of_isIntegrallyClosedIn_and_pderiv_
       (algebraTensorAlgEquiv (RatFunc K) Ω).injective, algebraTensorAlgEquiv_tmul, one_smul]
     exact (map_ne_zero_iff _ (MvPolynomial.map_injective _
       (algebraMap (RatFunc K) Ω).injective)).mpr hPrf_ne
-  have hker_prime : (RingHom.ker g_surj).IsPrime := RingHom.ker_isPrime g_surj
+  have hker_prime : (RingHom.ker g_surj.toRingHom).IsPrime := RingHom.ker_isPrime g_surj.toRingHom
   rw [hker_g] at hker_prime
   have hprime_tmul : Prime ((1 : Ω) ⊗ₜ[RatFunc K] P_rf) :=
     (Ideal.span_singleton_prime htmul_ne).mp hker_prime
@@ -1042,7 +1050,7 @@ private lemma isRelPrime_evalBinHomog_of_isCoprime {K σ : Type*} [Field K]
       ext j; fin_cases j <;> simp
     rw [hku, evalBinHomog, aeval_monomial, algebraMap_eq,
       Finsupp.prod_fintype _ _ (by simp), Fin.prod_univ_two]
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same, Fin.isValue, ne_eq, zero_ne_one,
+    simp only [add_apply, Finsupp.single_eq_same, Fin.isValue, ne_eq, zero_ne_one,
       not_false_eq_true, Finsupp.single_eq_of_ne, add_zero, one_ne_zero, zero_add,
       Matrix.cons_val_zero, Matrix.cons_val_one]
     obtain ⟨s, hs⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m - k ≠ 0)
@@ -1222,8 +1230,8 @@ theorem pencil_luroth_factorization {K : Type*} [Field K] [IsAlgClosed K] {n d :
       change a ∈ K⟮z⟯.toSubfield ↔ a ∈ (K⟮w⟯⟮z⟯).toSubfield
       rw [hKz_eq_Kwz]
     let eqv : K⟮z⟯ ≃+* K⟮w⟯⟮z⟯ :=
-      { toFun := fun a ↦ ⟨a.1, (hmem_Kz a.1).mp a.2⟩
-        invFun := fun b ↦ ⟨b.1, (hmem_Kz b.1).mpr b.2⟩
+      { toFun := fun a ↦ ⟨a.val, (hmem_Kz a.val).mp a.property⟩
+        invFun := fun b ↦ ⟨b.val, (hmem_Kz b.val).mpr b.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl
@@ -1288,7 +1296,7 @@ theorem pencil_luroth_factorization {K : Type*} [Field K] [IsAlgClosed K] {n d :
         rw [htop_map]
         ext y
         simp only [IntermediateField.mem_map, IntermediateField.mem_top, true_and]
-        exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2, fun hy ↦ ⟨⟨y, hy⟩, rfl⟩⟩
+        exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hy ↦ ⟨⟨y, hy⟩, rfl⟩⟩
       have himg_w : (K⟮r⟯.map e_z.toAlgHom).map K⟮z⟯.val = K⟮w⟯ := by
         rw [IntermediateField.adjoin_map, Set.image_singleton,
           IntermediateField.adjoin_map, Set.image_singleton]

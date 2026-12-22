@@ -34,6 +34,11 @@ $|V(G)|(k + 1) \le (\Delta(G) + 1)\gamma_{[kR]}(G)$, and exact witnesses on `⊥
   `SimpleGraph.card_mul_le_maxDegree_add_one_mul_kRomanDomNum`, `SimpleGraph.div_le_kRomanDomNum`.
 - **Exact witnesses and sharpness**: `SimpleGraph.kRomanDomNum_bot`,
   `SimpleGraph.kRomanDomNum_bot_fin`, `SimpleGraph.kRomanDomNum_pathGraph_two`.
+
+## References
+
+* Atílio Gomes Luiz, Francisco Anderson Silva Vieira, *Independent [k]-Roman Domination on
+  Graphs*, arXiv:2406.11688 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

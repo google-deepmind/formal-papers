@@ -65,6 +65,11 @@ spectral decomposition of `A * Aᴴ`, and positive-semidefinite cube idempotency
   `Matrix.pow_three_eq_self_iff_commute_of_isHermitian_of_isIdempotentElem`.
 - `Matrix.projectors_complex_two_three_witness`,
   `Matrix.exists_noncommuting_orthogonal_projectors_fin_two`.
+
+## References
+
+* Oskar Kędzierski, *The Reverse Order Law and the Riccati Equation*, arXiv:2409.09035 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,8 +391,8 @@ theorem range_mulVecLin_one_sub_pinv_mul (A : Matrix m n 𝕜) :
 theorem rank_one_sub_pinv_mul (A : Matrix m n 𝕜) :
     (1 - A.pinv * A).rank = Fintype.card n - A.rank := by
   have hsum := A.mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, ← range_mulVecLin_one_sub_pinv_mul, ← Matrix.rank,
-    Module.finrank_fintype_fun_eq_card] at hsum
+  rw [Matrix.finrank_range_mulVecLin, ← range_mulVecLin_one_sub_pinv_mul,
+    Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at hsum
   omega
 
 end ProjectorsRight
@@ -443,46 +448,46 @@ variable {𝕜 : Type*} [RCLike 𝕜] {m n : ℕ}
 theorem UnitarySVD.IsUnitarySVD.sigmaMatrix_mul_pinvSigmaMatrix_eq {D : UnitarySVD 𝕜 m n}
     {W : Matrix (Fin m) (Fin n) 𝕜} (h : D.IsUnitarySVD W) :
     D.sigmaMatrix * D.pinvSigmaMatrix =
-      diagonal fun i : Fin m ↦ if i.1 < W.rank then (1 : 𝕜) else 0 := by
+      diagonal fun i : Fin m ↦ if i.val < W.rank then (1 : 𝕜) else 0 := by
   rw [D.sigmaMatrix_mul_pinvSigmaMatrix]
   congr 1
   funext i
-  by_cases hi : i.1 < min m n
+  by_cases hi : i.val < min m n
   · rw [dite_eq_left hi]
-    have hpos : D.σ ⟨i.1, hi⟩ ≠ 0 ↔ i.1 < W.rank := by
-      have hp := h.sigma_pos_iff_lt_rank ⟨i.1, hi⟩
+    have hpos : D.σ ⟨i.val, hi⟩ ≠ 0 ↔ i.val < W.rank := by
+      have hp := h.sigma_pos_iff_lt_rank ⟨i.val, hi⟩
       exact ⟨fun hne ↦ hp.mp (lt_of_le_of_ne (h.nonneg _) hne.symm), fun hr ↦ (hp.mpr hr).ne'⟩
-    by_cases hlt : i.1 < W.rank
+    by_cases hlt : i.val < W.rank
     · rw [ite_eq_left (hpos.mpr hlt), ite_eq_left hlt]
     · rw [ite_eq_right (mt hpos.mp hlt), ite_eq_right hlt]
   · rw [dite_eq_right hi]
     have hr : W.rank ≤ min m n :=
       le_min (by simpa only [Fintype.card_fin] using W.rank_le_card_height)
         (by simpa only [Fintype.card_fin] using W.rank_le_card_width)
-    have hge : ¬ i.1 < W.rank := fun hlt ↦ hi (lt_of_lt_of_le hlt hr)
+    have hge : ¬ i.val < W.rank := fun hlt ↦ hi (lt_of_lt_of_le hlt hr)
     rw [ite_eq_right hge]
 
 /-- Rank-truncated diagonal formula `D.pinvSigmaMatrix * D.sigmaMatrix = diag(j < W.rank)`. -/
 theorem UnitarySVD.IsUnitarySVD.pinvSigmaMatrix_mul_sigmaMatrix_eq {D : UnitarySVD 𝕜 m n}
     {W : Matrix (Fin m) (Fin n) 𝕜} (h : D.IsUnitarySVD W) :
     D.pinvSigmaMatrix * D.sigmaMatrix =
-      diagonal fun j : Fin n ↦ if j.1 < W.rank then (1 : 𝕜) else 0 := by
+      diagonal fun j : Fin n ↦ if j.val < W.rank then (1 : 𝕜) else 0 := by
   rw [D.pinvSigmaMatrix_mul_sigmaMatrix]
   congr 1
   funext j
-  by_cases hj : j.1 < min m n
+  by_cases hj : j.val < min m n
   · rw [dite_eq_left hj]
-    have hpos : D.σ ⟨j.1, hj⟩ ≠ 0 ↔ j.1 < W.rank := by
-      have hp := h.sigma_pos_iff_lt_rank ⟨j.1, hj⟩
+    have hpos : D.σ ⟨j.val, hj⟩ ≠ 0 ↔ j.val < W.rank := by
+      have hp := h.sigma_pos_iff_lt_rank ⟨j.val, hj⟩
       exact ⟨fun hne ↦ hp.mp (lt_of_le_of_ne (h.nonneg _) hne.symm), fun hr ↦ (hp.mpr hr).ne'⟩
-    by_cases hlt : j.1 < W.rank
+    by_cases hlt : j.val < W.rank
     · rw [ite_eq_left (hpos.mpr hlt), ite_eq_left hlt]
     · rw [ite_eq_right (mt hpos.mp hlt), ite_eq_right hlt]
   · rw [dite_eq_right hj]
     have hr : W.rank ≤ min m n :=
       le_min (by simpa only [Fintype.card_fin] using W.rank_le_card_height)
         (by simpa only [Fintype.card_fin] using W.rank_le_card_width)
-    have hge : ¬ j.1 < W.rank := fun hlt ↦ hj (lt_of_lt_of_le hlt hr)
+    have hge : ¬ j.val < W.rank := fun hlt ↦ hj (lt_of_lt_of_le hlt hr)
     rw [ite_eq_right hge]
 
 /-- SVD factorization of `1 - W * W.pinv`:
@@ -549,7 +554,7 @@ theorem UnitarySVD.IsUnitarySVD.range_mulVecLin_svd_term_le {D : UnitarySVD 𝕜
 has zero top-right `(W.rank × (m - W.rank))` block. -/
 theorem UnitarySVD.IsUnitarySVD.svd_term_mul_one_sub_mul_pinv {D : UnitarySVD 𝕜 m n}
     {W : Matrix (Fin m) (Fin n) 𝕜} (h : D.IsUnitarySVD W) {M : Matrix (Fin m) (Fin m) 𝕜}
-    (hM : ∀ i j : Fin m, i.1 < W.rank → W.rank ≤ j.1 → M i j = 0) :
+    (hM : ∀ i j : Fin m, i.val < W.rank → W.rank ≤ j.val → M i j = 0) :
     (D.V * D.pinvSigmaMatrix * M * D.Uᴴ) * (1 - W * W.pinv) = 0 := by
   have hP : D.Uᴴ * (1 - W * W.pinv) = (1 - D.sigmaMatrix * D.pinvSigmaMatrix) * D.Uᴴ := by
     rw [h.one_sub_mul_pinv_eq]
@@ -562,20 +567,20 @@ theorem UnitarySVD.IsUnitarySVD.svd_term_mul_one_sub_mul_pinv {D : UnitarySVD �
     rw [h.sigmaMatrix_mul_pinvSigmaMatrix_eq]
     ext j k
     rw [Matrix.mul_sub, Matrix.mul_one, Matrix.sub_apply, Matrix.mul_diagonal, Matrix.zero_apply]
-    by_cases hk : k.1 < W.rank
+    by_cases hk : k.val < W.rank
     · simp [hk]
-    · have hkge : W.rank ≤ k.1 := not_lt.mp hk
+    · have hkge : W.rank ≤ k.val := not_lt.mp hk
       rw [ite_eq_right hk, mul_zero, sub_zero, Matrix.mul_apply]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      by_cases hi : i.1 < W.rank
+      by_cases hi : i.val < W.rank
       · rw [hM i k hi hkge, mul_zero]
-      · have hige : W.rank ≤ i.1 := not_lt.mp hi
-        by_cases hij : j.1 = i.1
-        · have hjmin : j.1 < min m n := Nat.lt_min.2 ⟨hij ▸ i.2, j.2⟩
-          have himin : i.1 < min m n := Nat.lt_min.2 ⟨i.2, hij ▸ j.2⟩
-          have hσ0 : D.σ ⟨j.1, hjmin⟩ = 0 := (h.sigma_eq_zero_iff ⟨j.1, hjmin⟩).mpr (hij ▸ hige)
-          have hσeq : D.σ ⟨j.1, Nat.lt_min.2 ⟨hij ▸ i.2, j.2⟩⟩ = D.σ ⟨j.1, hjmin⟩ := rfl
-          have hσeq2 : D.σ ⟨i.1, himin⟩ = D.σ ⟨j.1, hjmin⟩ := congrArg D.σ (Fin.ext hij.symm)
+      · have hige : W.rank ≤ i.val := not_lt.mp hi
+        by_cases hij : j.val = i.val
+        · have hjmin : j.val < min m n := Nat.lt_min.2 ⟨hij ▸ i.isLt, j.isLt⟩
+          have himin : i.val < min m n := Nat.lt_min.2 ⟨i.isLt, hij ▸ j.isLt⟩
+          have hσ0 : D.σ ⟨j.val, hjmin⟩ = 0 := (h.sigma_eq_zero_iff ⟨j.val, hjmin⟩).mpr (hij ▸ hige)
+          have hσeq : D.σ ⟨j.val, Nat.lt_min.2 ⟨hij ▸ i.isLt, j.isLt⟩⟩ = D.σ ⟨j.val, hjmin⟩ := rfl
+          have hσeq2 : D.σ ⟨i.val, himin⟩ = D.σ ⟨j.val, hjmin⟩ := congrArg D.σ (Fin.ext hij.symm)
           rw [UnitarySVD.pinvSigmaMatrix_apply, dite_eq_left hij, hσeq, hσ0]
           simp
         · simp [UnitarySVD.pinvSigmaMatrix_apply, hij]
@@ -640,7 +645,7 @@ theorem UnitarySVD.IsUnitarySVD.finrank_eigenspace_mul_conjTranspose_eq_card
     Module.finrank 𝕜 (Module.End.eigenspace (W * Wᴴ).mulVecLin ((s ^ 2 : ℝ) : 𝕜)) =
       (Finset.univ.filter fun i : Fin (min m n) ↦ D.σ i = s).card := by
   let d : Fin m → 𝕜 := fun i ↦
-    if hi : i.1 < min m n then ((D.σ ⟨i.1, hi⟩ ^ 2 : ℝ) : 𝕜) else 0
+    if hi : i.val < min m n then ((D.σ ⟨i.val, hi⟩ ^ 2 : ℝ) : 𝕜) else 0
   have hWW : W * Wᴴ = D.U * diagonal d * D.Uᴴ := by
     rw [h.mul_conjTranspose_eq, D.sigmaMatrix_mul_conjTranspose_self]
   let eU : (Fin m → 𝕜) ≃ₗ[𝕜] (Fin m → 𝕜) :=
@@ -682,7 +687,7 @@ theorem UnitarySVD.IsUnitarySVD.finrank_eigenspace_mul_conjTranspose_eq_card
   rw [← hmap, LinearEquiv.finrank_map_eq]
   let S : Set (Fin m) := {i | d i = μ}
   let eDiag : Module.End.eigenspace (diagonal d).mulVecLin μ ≃ₗ[𝕜] (S → 𝕜) :=
-    { toFun := fun v i ↦ v.1 i.1
+    { toFun := fun v i ↦ v.val i.val
       invFun := fun g ↦
         ⟨fun j ↦ if hj : d j = μ then g ⟨j, hj⟩ else 0, by
           rw [Module.End.mem_eigenspace_iff, mulVecLin_apply]
@@ -695,12 +700,12 @@ theorem UnitarySVD.IsUnitarySVD.finrank_eigenspace_mul_conjTranspose_eq_card
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun v ↦ by
         ext j
-        have hv := congrFun (Module.End.mem_eigenspace_iff.mp v.2) j
+        have hv := congrFun (Module.End.mem_eigenspace_iff.mp v.property) j
         rw [mulVecLin_apply, Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul] at hv
         by_cases hj : d j = μ
         · dsimp only; rw [dite_eq_left hj]
-        · have hsub : (d j - μ) * v.1 j = 0 := by linear_combination hv
-          have hvj : v.1 j = 0 := (mul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr hj)
+        · have hsub : (d j - μ) * v.val j = 0 := by linear_combination hv
+          have hvj : v.val j = 0 := (mul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr hj)
           dsimp only; rw [dite_eq_right hj, hvj]
       right_inv := fun g ↦ by
         ext ⟨j, hj⟩
@@ -710,7 +715,7 @@ theorem UnitarySVD.IsUnitarySVD.finrank_eigenspace_mul_conjTranspose_eq_card
   rw [LinearEquiv.finrank_eq eDiag, Module.finrank_fintype_fun_eq_card,
     Fintype.card_of_subtype (Finset.univ.filter fun i : Fin m ↦ d i = μ) (by simp [S])]
   refine Finset.card_bij
-    (fun i hi ↦ ⟨i.1, ?_⟩)
+    (fun i hi ↦ ⟨i.val, ?_⟩)
     (fun i hi ↦ ?_)
     (fun _ _ _ _ h ↦ Fin.ext (congrArg (Fin.val : Fin (min m n) → ℕ) h))
     (fun k hk ↦ ?_)
@@ -721,12 +726,12 @@ theorem UnitarySVD.IsUnitarySVD.finrank_eigenspace_mul_conjTranspose_eq_card
     have hs0 : s ^ 2 = 0 := RCLike.ofReal_eq_zero.mp hsq0
     exact (pow_pos hs 2).ne' hs0
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-    have hi_min : i.1 < min m n := by
+    have hi_min : i.val < min m n := by
       by_contra hge
       have hdi0 : d i = 0 := dite_eq_right hge
       exact (pow_pos hs 2).ne' (RCLike.ofReal_eq_zero.mp (hdi0 ▸ hi.symm))
-    have hd_sq : D.σ ⟨i.1, hi_min⟩ ^ 2 = s ^ 2 := by
-      have hdeq : ((D.σ ⟨i.1, hi_min⟩ ^ 2 : ℝ) : 𝕜) = ((s ^ 2 : ℝ) : 𝕜) := by
+    have hd_sq : D.σ ⟨i.val, hi_min⟩ ^ 2 = s ^ 2 := by
+      have hdeq : ((D.σ ⟨i.val, hi_min⟩ ^ 2 : ℝ) : 𝕜) = ((s ^ 2 : ℝ) : 𝕜) := by
         dsimp only [d] at hi
         rwa [dite_eq_left hi_min] at hi
       exact RCLike.ofReal_injective hdeq
@@ -734,7 +739,7 @@ theorem UnitarySVD.IsUnitarySVD.finrank_eigenspace_mul_conjTranspose_eq_card
   · refine ⟨Fin.castLE (min_le_left m n) k, ?_, Fin.ext rfl⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
     have hks : D.σ k = s := hk
-    have hk_min : (Fin.castLE (min_le_left m n) k).1 < min m n := k.2
+    have hk_min : (Fin.castLE (min_le_left m n) k).val < min m n := k.isLt
     have hdeq : d (Fin.castLE (min_le_left m n) k) = ((D.σ k ^ 2 : ℝ) : 𝕜) := by
       dsimp only [d]
       rw [dite_eq_left hk_min]
@@ -780,10 +785,10 @@ theorem PosSemidef.pow_two_eq_self_of_pow_three_eq_self {H : Matrix m m 𝕜}
   let d : m → ℝ := hH.isHermitian.eigenvalues
   have hU1 : U * Uᴴ = 1 := by
     simpa [U, star_eq_conjTranspose] using
-      mem_unitaryGroup_iff.mp hH.isHermitian.eigenvectorUnitary.2
+      mem_unitaryGroup_iff.mp hH.isHermitian.eigenvectorUnitary.property
   have hU2 : Uᴴ * U = 1 := by
     simpa [U, star_eq_conjTranspose] using
-      mem_unitaryGroup_iff'.mp hH.isHermitian.eigenvectorUnitary.2
+      mem_unitaryGroup_iff'.mp hH.isHermitian.eigenvectorUnitary.property
   have hspec : H = U * diagonal (fun i ↦ (d i : 𝕜)) * Uᴴ := by
     simpa only [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def, U, d] using
       hH.isHermitian.spectral_theorem

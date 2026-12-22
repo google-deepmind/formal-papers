@@ -330,7 +330,7 @@ theorem isPartite_iff_exists_coloring {H : Hypergraph V} {r : ℕ} :
         ∀ e ∈ E(H), ∀ i : Fin r, ∃! v : V(H), (v : V) ∈ e ∧ c v = i := by
   constructor
   · rintro ⟨P, hdisj, hunion, hedges⟩
-    choose c hc using fun v : V(H) ↦ Set.mem_iUnion.mp (by rw [hunion]; exact v.2)
+    choose c hc using fun v : V(H) ↦ Set.mem_iUnion.mp (by rw [hunion]; exact v.property)
     refine ⟨c, fun e he i ↦ ?_⟩
     obtain ⟨v, ⟨hve, hvP⟩, hvuniq⟩ := hedges e he i
     have hvV : v ∈ V(H) := H.mem_vertexSet_of_mem_edgeSet he hve
@@ -350,7 +350,7 @@ theorem isPartite_iff_exists_coloring {H : Hypergraph V} {r : ℕ} :
       exact ⟨fun ⟨_, hx, _⟩ ↦ hx, fun hx ↦ ⟨c ⟨x, hx⟩, hx, rfl⟩⟩
     · intro e he i
       obtain ⟨v, ⟨hve, hcv⟩, hvuniq⟩ := hc e he i
-      exact ⟨v.1, ⟨hve, v.2, hcv⟩, fun w ⟨hwe, hwV, hcw⟩ ↦
+      exact ⟨v.val, ⟨hve, v.property, hcv⟩, fun w ⟨hwe, hwV, hcw⟩ ↦
         congrArg Subtype.val (hvuniq ⟨w, hwV⟩ ⟨hwe, hcw⟩)⟩
 
 /-- Every `r`-partite hypergraph is `r`-uniform. -/
@@ -435,7 +435,7 @@ theorem trivialOn_isPartite_iff {s : Set V} {r : ℕ} :
     · exact Or.inr (by simpa using hunion.symm)
     · exact Or.inl hrpos
   · rintro (hrpos | rfl)
-    · refine ⟨fun i ↦ if i.1 = 0 then s else ∅, ?_, ?_, fun _ he ↦ absurd he (by simp)⟩
+    · refine ⟨fun i ↦ if i.val = 0 then s else ∅, ?_, ?_, fun _ he ↦ absurd he (by simp)⟩
       · intro i j hij
         rw [Function.onFun]
         split_ifs with hi hj
@@ -480,14 +480,14 @@ theorem IsPartite.mul_matchingNum_le_encard_vertexSet {H : Hypergraph V} {r : �
   have hMpart : ∀ M : Set (Set V), H.IsMatching M →
       ∀ i : Fin r, M.encard ≤ (P i).encard := by
     intro M hM i
-    have hex : ∀ e : M, ∃! v : V, v ∈ e.1 ∧ v ∈ P i := fun e ↦ hedges e.1 (hM.1 e.2) i
+    have hex : ∀ e : M, ∃! v : V, v ∈ e.val ∧ v ∈ P i := fun e ↦ hedges e.val (hM.1 e.property) i
     let f : M → P i := fun e ↦ ⟨(hex e).choose, ((hex e).choose_spec.1).2⟩
     have hfinj : Function.Injective f := fun e₁ e₂ heq ↦ by
-      have hv₁ : (f e₁ : V) ∈ e₁.1 := ((hex e₁).choose_spec.1).1
-      have hv₂ : (f e₂ : V) ∈ e₂.1 := ((hex e₂).choose_spec.1).1
+      have hv₁ : (f e₁ : V) ∈ e₁.val := ((hex e₁).choose_spec.1).1
+      have hv₂ : (f e₂ : V) ∈ e₂.val := ((hex e₂).choose_spec.1).1
       rw [← Subtype.ext_iff.mp heq] at hv₂
       by_contra hne
-      exact Set.disjoint_left.mp (hM.2 e₁.2 e₂.2 (Subtype.coe_ne_coe.mpr hne)) hv₁ hv₂
+      exact Set.disjoint_left.mp (hM.2 e₁.property e₂.property (Subtype.coe_ne_coe.mpr hne)) hv₁ hv₂
     exact ENat.card_le_card_of_injective hfinj
   have hpart : ∀ i : Fin r, H.matchingNum ≤ (P i).encard := fun i ↦
     sSup_le fun _ ⟨M, hM, hm⟩ ↦ hm ▸ hMpart M hM i
@@ -555,18 +555,18 @@ private noncomputable def isoTransportFin {V : Type*} {H : Hypergraph V} (hV : V
 private def isoULift.{u} {n : ℕ} (H : Hypergraph (Fin n)) :
     H.Iso (H.image ULift.up.{u}) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨ULift.up x.1, Set.mem_image_of_mem ULift.up x.2⟩
-      invFun := fun y ↦ ⟨y.1.down, by
-        obtain ⟨x, hx, hxy⟩ := y.2; exact (congrArg ULift.down hxy) ▸ hx⟩
+    { toFun := fun x ↦ ⟨ULift.up x.val, Set.mem_image_of_mem ULift.up x.property⟩
+      invFun := fun y ↦ ⟨y.val.down, by
+        obtain ⟨x, hx, hxy⟩ := y.property; exact (congrArg ULift.down hxy) ▸ hx⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   map_edgeSet' := by
     ext f
     simp only [Set.mem_image, image_edgeSet]
     have himg : ∀ e ∈ E(H), Hypergraph.mapSet
-        ({ toFun := fun x : V(H) ↦ ⟨ULift.up x.1, Set.mem_image_of_mem ULift.up x.2⟩
-           invFun := fun y ↦ ⟨y.1.down, by
-             obtain ⟨x, hx, hxy⟩ := y.2; exact (congrArg ULift.down hxy) ▸ hx⟩
+        ({ toFun := fun x : V(H) ↦ ⟨ULift.up x.val, Set.mem_image_of_mem ULift.up x.property⟩
+           invFun := fun y ↦ ⟨y.val.down, by
+             obtain ⟨x, hx, hxy⟩ := y.property; exact (congrArg ULift.down hxy) ▸ hx⟩
            left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } :
           V(H) ≃ V(H.image ULift.up.{u})) e = ULift.up '' e := fun e he ↦ by
       ext y
@@ -681,12 +681,15 @@ private def isoDeleteVertices {A B : Type*} {X : Hypergraph A} {Y : Hypergraph B
     (X.deleteVertices S).Iso (Y.deleteVertices (Hypergraph.mapSet φ.toEquiv S)) :=
   let T := Hypergraph.mapSet φ.toEquiv S
   let ψ_eq : V(X.deleteVertices S) ≃ V(Y.deleteVertices T) :=
-    { toFun := fun x ↦ ⟨(φ.toEquiv ⟨x.1, x.2.1⟩ : B), (φ.toEquiv ⟨x.1, x.2.1⟩).2,
-        fun hxT ↦ x.2.2 ((val_mem_mapSet_iff φ.toEquiv _).mp hxT)⟩
+    { toFun := fun x ↦ ⟨(φ.toEquiv ⟨x.val, x.property.1⟩ : B),
+        (φ.toEquiv ⟨x.val, x.property.1⟩).property,
+        fun hxT ↦ x.property.2 ((val_mem_mapSet_iff φ.toEquiv _).mp hxT)⟩
       invFun := fun y ↦
-        ⟨(φ.toEquiv.symm ⟨y.1, y.2.1⟩ : A), (φ.toEquiv.symm ⟨y.1, y.2.1⟩).2,
-          fun hxS ↦ y.2.2 (by
-            have hmem := (val_mem_mapSet_iff φ.toEquiv (φ.toEquiv.symm ⟨y.1, y.2.1⟩)).mpr hxS
+        ⟨(φ.toEquiv.symm ⟨y.val, y.property.1⟩ : A),
+            (φ.toEquiv.symm ⟨y.val, y.property.1⟩).property,
+          fun hxS ↦ y.property.2 (by
+            have hmem := (val_mem_mapSet_iff φ.toEquiv
+                (φ.toEquiv.symm ⟨y.val, y.property.1⟩)).mpr hxS
             simpa using hmem)⟩
       left_inv := fun x ↦ Subtype.ext (by simp)
       right_inv := fun y ↦ Subtype.ext (by simp) }
@@ -695,8 +698,8 @@ private def isoDeleteVertices {A B : Type*} {X : Hypergraph A} {Y : Hypergraph B
       have hmap : ∀ e : Set A, e ⊆ V(X.deleteVertices S) →
           Hypergraph.mapSet ψ_eq e = Hypergraph.mapSet φ.toEquiv e := fun e he ↦ by
         ext y; simp only [mem_mapSet_iff]
-        exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x.1, x.2.1⟩, hx, hxy⟩,
-          fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x.1, he hx⟩, hx, hxy⟩⟩
+        exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x.val, x.property.1⟩, hx, hxy⟩,
+          fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x.val, he hx⟩, hx, hxy⟩⟩
       ext f
       simp only [Set.mem_image, mem_deleteVertices_edgeSet_iff]
       constructor
@@ -944,7 +947,7 @@ theorem WeakLovaszMatchingConjectureFor.ryserConjectureFor {r : ℕ}
       · have hE0 : E(G) = ∅ := by
           by_contra hne
           have hpos := (G.matchingNum_pos_iff_edgeSet_nonempty).mpr
-            (Set.nonempty_iff_ne_empty.mpr hne)
+            (Set.ne_empty_iff_nonempty.mp hne)
           rw [hGm] at hpos; simp at hpos
         have hcov0 : G.IsVertexCover ∅ := by simp [isVertexCover_iff, hE0]
         exact (by simpa using hcov0.vertexCoverNum_le_encard : G.vertexCoverNum ≤ 0).trans bot_le
@@ -1000,35 +1003,35 @@ theorem IsPartite.vertexCoverNum_eq_matchingNum_of_two {V : Type*} {H : Hypergra
   let MG := Graph.ofSimpleGraph G
   let _ : Fintype (Graph.vertexSet MG) := Fintype.ofFinite _
   let _ : Fintype (Graph.edgeSet MG) := Fintype.ofFinite _
-  let L : Finset (Graph.vertexSet MG) := Finset.univ.filter fun x ↦ (x.1 : V) ∈ P 0
-  let R : Finset (Graph.vertexSet MG) := Finset.univ.filter fun x ↦ (x.1 : V) ∈ P 1
+  let L : Finset (Graph.vertexSet MG) := Finset.univ.filter fun x ↦ (x.val : V) ∈ P 0
+  let R : Finset (Graph.vertexSet MG) := Finset.univ.filter fun x ↦ (x.val : V) ∈ P 1
   have hLR : MG.IsBipartition L R := by
     refine ⟨Finset.disjoint_left.mpr fun x hxL hxR ↦ ?_, fun x ↦ ?_, fun {e x y} he ↦ ?_⟩
     · exact Set.disjoint_left.mp (hdisj (by decide : (0 : Fin 2) ≠ 1))
         (Finset.mem_filter.mp hxL).2 (Finset.mem_filter.mp hxR).2
-    · have hxV : (x.1 : V) ∈ ⋃ i : Fin 2, P i := by rw [hunion]; exact x.1.2
+    · have hxV : (x.val : V) ∈ ⋃ i : Fin 2, P i := by rw [hunion]; exact x.val.property
       rw [Set.mem_iUnion, Fin.exists_fin_two] at hxV
       exact hxV.elim (fun hx0 ↦ Or.inl (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx0⟩))
         (fun hx1 ↦ Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx1⟩))
-    · have heH : ({(x.1 : V), (y.1 : V)} : Set V) ∈ E(H) :=
-        (Graph.ofSimpleGraph_adj_iff x.1 y.1).mp ⟨e, he⟩
+    · have heH : ({(x.val : V), (y.val : V)} : Set V) ∈ E(H) :=
+        (Graph.ofSimpleGraph_adj_iff x.val y.val).mp ⟨e, he⟩
       obtain ⟨u, ⟨hue, hu0⟩, -⟩ := hedges _ heH 0
       obtain ⟨v, ⟨hve, hv1⟩, -⟩ := hedges _ heH 1
-      have hxV : (x.1 : V) ∈ ⋃ i : Fin 2, P i := by rw [hunion]; exact x.1.2
+      have hxV : (x.val : V) ∈ ⋃ i : Fin 2, P i := by rw [hunion]; exact x.val.property
       rw [Set.mem_iUnion, Fin.exists_fin_two] at hxV
       rcases hxV with hx0 | hx1
-      · have hvy : v = (y.1 : V) := hve.elim (fun h ↦ by
+      · have hvy : v = (y.val : V) := hve.elim (fun h ↦ by
           rw [h] at hv1
           exact absurd hv1 (Set.disjoint_left.mp (hdisj (by decide : (0 : Fin 2) ≠ 1)) hx0)) id
         exact Or.inl ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx0⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvy ▸ hv1⟩⟩
-      · have huy : u = (y.1 : V) := hue.elim (fun h ↦ by
+      · have huy : u = (y.val : V) := hue.elim (fun h ↦ by
           rw [h] at hu0
           exact absurd hu0 (fun h0 ↦
             Set.disjoint_left.mp (hdisj (by decide : (0 : Fin 2) ≠ 1)) h0 hx1)) id
         exact Or.inr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx1⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, huy ▸ hu0⟩⟩
-  obtain ⟨x, hx, hxsum⟩ := hLR.exists_isCapacitatedMatching_sum_eq_vertexCoverNum
+  obtain ⟨M_fin, hM_MG, hMcard⟩ := hLR.exists_isMatching_card_eq_vertexCoverNum
   have hGvc : H.vertexCoverNum = G.vertexCoverNum := by
     refine le_antisymm ?_ ?_
     · obtain ⟨T', hT'card, hT'⟩ := G.vertexCoverNum_exists
@@ -1057,19 +1060,16 @@ theorem IsPartite.vertexCoverNum_eq_matchingNum_of_two {V : Type*} {H : Hypergra
     · refine le_sInf fun _ ⟨T, hT, hm⟩ ↦ hm ▸ ?_
       have hT' : G.IsVertexCover (Subtype.val ⁻¹' T) := fun u v huv ↦ by
         obtain ⟨w, hwu, hwT⟩ := hT _ huv
-        exact hwu.elim (fun h ↦ Or.inl (show u.1 ∈ T from h ▸ hwT))
-          (fun h ↦ Or.inr (show v.1 ∈ T from h ▸ hwT))
+        exact hwu.elim (fun h ↦ Or.inl (show u.val ∈ T from h ▸ hwT))
+          (fun h ↦ Or.inr (show v.val ∈ T from h ▸ hwT))
       calc G.vertexCoverNum ≤ (Subtype.val ⁻¹' T : Set V(H)).encard := hT'.vertexCoverNum_le
         _ = (Subtype.val '' (Subtype.val ⁻¹' T : Set V(H))).encard :=
           (Subtype.val_injective.encard_image _).symm
         _ ≤ T.encard := Set.encard_le_encard (Set.image_preimage_subset _ _)
-  let M_fin : Finset (Graph.edgeSet MG) := Finset.univ.filter fun e ↦ x e ≠ 0
-  have hM_MG : MG.IsMatching (M_fin : Set (Graph.edgeSet MG)) :=
-    hx.supportFinset_isMatching hLR.loopless
   let edgeToSet : Graph.edgeSet MG → Set V :=
-    fun e ↦ {z : V | ∃ u : V(H), z = u.1 ∧ u ∈ e.1}
+    fun e ↦ {z : V | ∃ u : V(H), z = u.val ∧ u ∈ e.val}
   have edgeToSet_pair : ∀ (e : Graph.edgeSet MG) (u v : V(H)),
-      e.1 = s(u, v) → edgeToSet e = {(u : V), (v : V)} := fun e u v he ↦ by
+      e.val = s(u, v) → edgeToSet e = {(u : V), (v : V)} := fun e u v he ↦ by
     ext z
     simp only [edgeToSet, Set.mem_ofPred_eq, he, Sym2.mem_iff, Set.mem_insert_iff,
       Set.mem_singleton_iff]
@@ -1077,9 +1077,9 @@ theorem IsPartite.vertexCoverNum_eq_matchingNum_of_two {V : Type*} {H : Hypergra
         (fun h ↦ hzw.trans (congrArg Subtype.val h)),
       fun hz ↦ hz.elim (fun h ↦ ⟨u, h, Or.inl rfl⟩) (fun h ↦ ⟨v, h, Or.inr rfl⟩)⟩
   have hinj : Function.Injective edgeToSet := fun e₁ e₂ heq ↦ by
-    have he₁G : e₁.1 ∈ G.edgeSet := e₁.2
-    induction h1 : e₁.1 using Sym2.ind with | _ u₁ v₁ =>
-    induction h2 : e₂.1 using Sym2.ind with | _ u₂ v₂ =>
+    have he₁G : e₁.val ∈ G.edgeSet := e₁.property
+    induction h1 : e₁.val using Sym2.ind with | _ u₁ v₁ =>
+    induction h2 : e₂.val using Sym2.ind with | _ u₂ v₂ =>
       have hpair : ({(u₁ : V), (v₁ : V)} : Set V) = {(u₂ : V), (v₂ : V)} := by
         rw [← edgeToSet_pair e₁ u₁ v₁ h1, ← edgeToSet_pair e₂ u₂ v₂ h2, heq]
       have hu1 : u₁ = u₂ ∨ u₁ = v₂ :=
@@ -1095,9 +1095,9 @@ theorem IsPartite.vertexCoverNum_eq_matchingNum_of_two {V : Type*} {H : Hypergra
         · exact hv1.elim (fun h ↦ (hne1 h.symm).elim) (fun h ↦ Or.inl ⟨rfl, h⟩)
         · exact hv1.elim (fun h ↦ Or.inr ⟨rfl, h⟩) (fun h ↦ (hne1 h.symm).elim)
       exact Subtype.ext (h1.trans (hsym.trans h2.symm))
-  have hinc : ∀ (e : Graph.edgeSet MG) (w : V(H)), w ∈ e.1 → MG.Inc e.1 w := fun e w hw ↦ by
-    have heG : e.1 ∈ G.edgeSet := e.2
-    induction he : e.1 using Sym2.ind with | _ a b =>
+  have hinc : ∀ (e : Graph.edgeSet MG) (w : V(H)), w ∈ e.val → MG.Inc e.val w := fun e w hw ↦ by
+    have heG : e.val ∈ G.edgeSet := e.property
+    induction he : e.val using Sym2.ind with | _ a b =>
       rw [he, Sym2.mem_iff] at hw
       rcases hw with rfl | rfl
       · exact ⟨b, rfl, he ▸ heG⟩
@@ -1105,8 +1105,8 @@ theorem IsPartite.vertexCoverNum_eq_matchingNum_of_two {V : Type*} {H : Hypergra
   let M_H : Set (Set V) := edgeToSet '' (M_fin : Set (Graph.edgeSet MG))
   have hM_H : H.IsMatching M_H := by
     refine ⟨fun _ ⟨e, _, he⟩ ↦ he ▸ ?_, ?_⟩
-    · have heG : e.1 ∈ G.edgeSet := e.2
-      induction he' : e.1 using Sym2.ind with | _ u v =>
+    · have heG : e.val ∈ G.edgeSet := e.property
+      induction he' : e.val using Sym2.ind with | _ u v =>
         rw [edgeToSet_pair e u v he']; simpa [he'] using heG
     · rintro _ ⟨e₁, he₁, rfl⟩ _ ⟨e₂, he₂, rfl⟩ hne
       rw [Set.disjoint_left]
@@ -1119,8 +1119,7 @@ theorem IsPartite.vertexCoverNum_eq_matchingNum_of_two {V : Type*} {H : Hypergra
   calc H.vertexCoverNum = G.vertexCoverNum := hGvc
     _ = MG.toSimpleGraph.vertexCoverNum :=
       (SimpleGraph.vertexCoverNum_congr (Graph.toSimpleGraphOfSimpleGraphIso G)).symm
-    _ = ((∑ e, x e : ℕ) : ℕ∞) := hxsum.symm
-    _ = (M_fin.card : ℕ∞) := by rw [hx.sum_eq_card_support]
+    _ = (M_fin.card : ℕ∞) := hMcard.symm
     _ = M_H.encard := by rw [hinj.encard_image, Set.encard_coe_eq_coe_finsetCard]
     _ ≤ H.matchingNum := hM_H.encard_le_matchingNum
 
@@ -1329,7 +1328,7 @@ theorem deleteVertices_matchingNum_triangleHypergraphFinThree {S : Set (Fin 3)}
 `Fin 3` is `2`-partite (and attains `τ = ν = 1`). -/
 theorem isPartite_starHypergraphFinThree_two : starHypergraphFinThree.IsPartite 2 := by
   rw [isPartite_iff_exists_coloring]
-  refine ⟨fun v ↦ if v.1 = 0 then 0 else 1, ?_⟩
+  refine ⟨fun v ↦ if v.val = 0 then 0 else 1, ?_⟩
   rintro e (rfl | rfl) i <;> fin_cases i
   · exact ⟨⟨0, Set.mem_univ _⟩, ⟨by simp, by simp⟩,
       fun ⟨w, _⟩ ⟨hw, hcw⟩ ↦ by fin_cases w <;> simp_all⟩

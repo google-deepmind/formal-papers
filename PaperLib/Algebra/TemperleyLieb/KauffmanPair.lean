@@ -35,6 +35,11 @@ braid group representations factoring through the universal Jones representation
   `TauCeti.IsTemperleyLiebPair.kauffmanBraidRep_eq_comp_jones`: symmetric triple-product formulas,
   induced three-strand Artin braid group representations `BraidGroup 3 →* Aˣ` and
   `BraidGroup 3 →* A`, and universal factorization through `TauCeti.TemperleyLieb.jones 3`.
+
+## References
+
+* Cansu Özdemir, Ilmar Gahramanov, *Algebraic Structures Behind the Yang-Baxterization Process*,
+  arXiv:2305.03011 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -351,9 +356,9 @@ section LiftThreeEquiv
 def liftThreeEquiv (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A] (δ : R) :
     (TemperleyLieb R δ 3 →ₐ[R] A) ≃ {p : A × A // IsTemperleyLiebPair δ p.1 p.2} where
   toFun F := ⟨(F (e δ 0), F (e δ 1)), (isTemperleyLiebPair_e_three δ).map F⟩
-  invFun p := liftThree p.2
+  invFun p := liftThree p.property
   left_inv F := (liftThree_unique ((isTemperleyLiebPair_e_three δ).map F) rfl rfl).symm
-  right_inv p := Subtype.ext <| Prod.ext (liftThree_e_zero p.2) (liftThree_e_one p.2)
+  right_inv p := Subtype.ext <| Prod.ext (liftThree_e_zero p.property) (liftThree_e_one p.property)
 
 /-- Forward evaluation of `TauCeti.TemperleyLieb.liftThreeEquiv` on `(e δ 0, e δ 1)`. -/
 @[simp, grind =]
@@ -367,15 +372,15 @@ theorem liftThreeEquiv_apply_coe {R A : Type*} [CommSemiring R] [Semiring A] [Al
 @[simp, grind =]
 theorem liftThreeEquiv_symm_apply_e_zero {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (δ : R) (p : {p : A × A // IsTemperleyLiebPair δ p.1 p.2}) :
-    (liftThreeEquiv R A δ).symm p (e δ 0) = p.1.1 :=
-  liftThree_e_zero p.2
+    (liftThreeEquiv R A δ).symm p (e δ 0) = p.val.1 :=
+  liftThree_e_zero p.property
 
 /-- Inverse of `TauCeti.TemperleyLieb.liftThreeEquiv` evaluated at `e δ 1`. -/
 @[simp, grind =]
 theorem liftThreeEquiv_symm_apply_e_one {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (δ : R) (p : {p : A × A // IsTemperleyLiebPair δ p.1 p.2}) :
-    (liftThreeEquiv R A δ).symm p (e δ 1) = p.1.2 :=
-  liftThree_e_one p.2
+    (liftThreeEquiv R A δ).symm p (e δ 1) = p.val.2 :=
+  liftThree_e_one p.property
 
 end LiftThreeEquiv
 

@@ -37,6 +37,11 @@ log-likelihood-ratio forms), together with a non-vacuous witness on `Bool`.
   ensemble and Feinstein / ML random-coding upper bounds.
 * `InformationTheory.exists_randomCodebook_bool_witness`: nontrivial binary symmetric channel
   witness on `Bool` achieving `0 < avgErrorProb < 1` and verifying the Feinstein upper bound.
+
+## References
+
+* Adeel Mahmood, Aaron B. Wagner, *Channel Coding for Gaussian Channels With Mean and Variance
+  Constraints*, arXiv:2501.10953 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

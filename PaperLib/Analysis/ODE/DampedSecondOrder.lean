@@ -28,6 +28,12 @@ unbounded-below sharpness witnesses.
 * `ODE.integrableOn_posPart_deriv_and_exists_tendsto_of_contDiffOn_two`
 * `ODE.damped_second_order_exp_neg_witness`
 * `ODE.damped_second_order_unbounded_below_counterexample`
+
+## References
+
+* Szilárd Csaba László, *On the strong convergence of the trajectories of a Tikhonov regularized
+  second order dynamical system with asymptotically vanishing damping*, arXiv:2202.08980 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

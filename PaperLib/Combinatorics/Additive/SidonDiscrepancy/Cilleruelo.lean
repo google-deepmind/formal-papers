@@ -53,6 +53,8 @@ $|I| \le N^{3/4}$, and the prefix non-Sidon sharpness witness $\{1, \dots, \lflo
   Problems*, J. London Math. Soc. s1-16(4) (1941), 212–215. DOI: 10.1112/jlms/s1-16.4.212.
 * Kevin O'Bryant, *A Complete Annotated Bibliography of Work Related to Sidon Sequences*,
   Electron. J. Combin. DS11 (2004). DOI: 10.37236/32.
+* Miquel Ortega, Sean Prendiville, *Extremal Sidon sets are Fourier uniform, with applications
+  to partition regularity*, arXiv:2110.13447 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

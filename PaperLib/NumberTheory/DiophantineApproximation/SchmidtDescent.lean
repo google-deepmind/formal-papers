@@ -14,11 +14,13 @@ public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.SuccessiveMini
 
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Analysis.ExteriorPower.WedgeForms
+import TauCeti.Data.Set.PowersetCard
 import TauCeti.LinearAlgebra.ExteriorPower.LinearForms
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Properness
 import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Rank
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Evertse
+import TauCeti.Order.Hom.PowersetCard
 import PaperLib.NumberTheory.DiophantineApproximation.SchmidtGap
 import PaperLib.NumberTheory.DiophantineApproximation.SchmidtMinima
 
@@ -43,114 +45,6 @@ namespace NumberField.SchmidtDescent
 
 variable {K : Type*} [Field K] [NumberField K]
 
-section ExteriorHelpers
-
-/-- Double-counting `∑_{T : powersetCard (Fin n) p} ∑_{i ∈ T} f i = C(n-1, p-1) * ∑ i, f i`. -/
-private lemma sum_powersetCard_sum {n p : ℕ} (hp1 : 1 ≤ p) (f : Fin n → ℝ) :
-    ∑ T : powersetCard (Fin n) p, ∑ i ∈ (T : Finset (Fin n)), f i =
-      (((n - 1).choose (p - 1) : ℕ) : ℝ) * ∑ i : Fin n, f i := by
-  classical
-  calc ∑ T : powersetCard (Fin n) p, ∑ i ∈ (T : Finset (Fin n)), f i
-      = ∑ T : powersetCard (Fin n) p,
-          ∑ i : Fin n, if i ∈ (T : Finset (Fin n)) then f i else 0 :=
-        sum_congr rfl fun T _ ↦ by
-          rw [← sum_filter]
-          refine sum_congr (by ext i; simp) fun _ _ ↦ rfl
-    _ = ∑ i : Fin n, ∑ T : powersetCard (Fin n) p,
-          if i ∈ (T : Finset (Fin n)) then f i else 0 := sum_comm
-    _ = ∑ i : Fin n, (((n - 1).choose (p - 1) : ℕ) : ℝ) * f i := by
-        refine sum_congr rfl fun i _ ↦ ?_
-        rw [← sum_filter, sum_const, nsmul_eq_mul]
-        congr 1
-        -- Biject `{T : powersetCard (Fin n) p | i ∈ T}` with `(univ.erase i).powersetCard (p - 1)`.
-        have hcard : #(univ.filter fun T : powersetCard (Fin n) p ↦
-            i ∈ (T : Finset (Fin n))) = (n - 1).choose (p - 1) := by
-          have hbij : #(univ.filter fun T : powersetCard (Fin n) p ↦
-              i ∈ (T : Finset (Fin n))) = #((univ.erase i).powersetCard (p - 1)) := by
-            refine Finset.card_bij
-              (fun T _ ↦ (T : Finset (Fin n)).erase i)
-              (fun T hT ↦ ?_) (fun T₁ hT₁ T₂ hT₂ heq ↦ ?_) (fun S hS ↦ ?_)
-            · have hi : i ∈ (T : Finset (Fin n)) := (mem_filter.mp hT).2
-              rw [Finset.mem_powersetCard]
-              refine ⟨Finset.erase_subset_erase i (subset_univ _), ?_⟩
-              rw [card_erase_of_mem hi, powersetCard.card_eq T]
-            · have hi₁ : i ∈ (T₁ : Finset (Fin n)) := (mem_filter.mp hT₁).2
-              have hi₂ : i ∈ (T₂ : Finset (Fin n)) := (mem_filter.mp hT₂).2
-              apply Subtype.ext
-              rw [← Finset.insert_erase hi₁, ← Finset.insert_erase hi₂, heq]
-            · rw [Finset.mem_powersetCard] at hS
-              have hiS : i ∉ S := fun hi ↦ (mem_erase.mp (hS.1 hi)).1 rfl
-              let T : powersetCard (Fin n) p :=
-                ⟨insert i S,
-                  show (insert i S).card = p by rw [card_insert_of_notMem hiS, hS.2]; omega⟩
-              refine ⟨T, mem_filter.mpr ⟨mem_univ _, mem_insert_self i S⟩, ?_⟩
-              exact Finset.erase_insert hiS
-          rw [hbij, Finset.card_powersetCard, card_erase_of_mem (mem_univ i), card_fin]
-        exact_mod_cast hcard
-    _ = (((n - 1).choose (p - 1) : ℕ) : ℝ) * ∑ i : Fin n, f i := (mul_sum _ _ _).symm
-
-/-- For `k + p = n` and a permutation `π` of `Fin n`, there is a unique `p`-subset `T` whose
-preimage under `π` lies in `{j | k ≤ j.1}`, namely the image of `topBlock`. -/
-private lemma sum_ite_topBlock_perm {n k p : ℕ} (hkp : k + p = n) (π : Equiv.Perm (Fin n))
-    (a : ℝ) :
-    (∑ T : powersetCard (Fin n) p,
-      if ∀ t ∈ (T : Finset (Fin n)), k ≤ (π.symm t : ℕ) then a else 0) = a := by
-  classical
-  let T₀ : powersetCard (Fin n) p :=
-    ⟨((topBlock hkp : Finset (Fin n)).map π.toEmbedding),
-      show ((topBlock hkp : Finset (Fin n)).map π.toEmbedding).card = p by
-        rw [card_map, powersetCard.card_eq]⟩
-  rw [sum_eq_single T₀]
-  · have hcond : ∀ t ∈ (T₀ : Finset (Fin n)), k ≤ (π.symm t : ℕ) := by
-      intro t ht
-      change t ∈ (topBlock hkp : Finset (Fin n)).map π.toEmbedding at ht
-      obtain ⟨j, hj, rfl⟩ := mem_map.mp ht
-      simpa using (mem_topBlock hkp).mp hj
-    exact ite_eq_left hcond
-  · intro T _ hne
-    have hnot : ¬∀ t ∈ (T : Finset (Fin n)), k ≤ (π.symm t : ℕ) := by
-      intro hall
-      apply hne
-      apply Subtype.ext
-      have hsub : (T : Finset (Fin n)) ⊆ (T₀ : Finset (Fin n)) := by
-        intro t ht
-        change t ∈ (topBlock hkp : Finset (Fin n)).map π.toEmbedding
-        refine mem_map.mpr ⟨π.symm t, ?_, π.apply_symm_apply t⟩
-        exact (mem_topBlock hkp).mpr (hall t ht)
-      exact Finset.eq_of_subset_of_card_le hsub
-        (by rw [powersetCard.card_eq T, powersetCard.card_eq T₀])
-    simp only [hnot, ↓reduceIte]
-  · intro hnot; exact (hnot (mem_univ T₀)).elim
-
-/-- Mapping a `p`-subset along an order isomorphism composes its increasing enumeration with the
-isomorphism. -/
-private lemma ofFinEmbEquiv_symm_map_orderIso {α β : Type*} [LinearOrder α] [LinearOrder β]
-    {p : ℕ} (e : α ≃o β) (J : powersetCard α p) :
-    ofFinEmbEquiv.symm
-        (⟨(J : Finset α).map e.toEmbedding,
-          show ((J : Finset α).map e.toEmbedding).card = p by
-            rw [card_map, powersetCard.card_eq]⟩ : powersetCard β p) =
-      (ofFinEmbEquiv.symm J).trans e.toOrderEmbedding := by
-  apply ofFinEmbEquiv.injective
-  rw [Equiv.apply_symm_apply]
-  apply Subtype.ext
-  ext r
-  have hmem := Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem
-    (ofFinEmbEquiv ((ofFinEmbEquiv.symm J).trans e.toOrderEmbedding)) r
-  rw [Equiv.symm_apply_apply] at hmem
-  change r ∈ (J : Finset α).map e.toEmbedding ↔ r ∈ ofFinEmbEquiv _
-  rw [mem_map, ← hmem]
-  constructor
-  · rintro ⟨a, ha, rfl⟩
-    obtain ⟨b, hb⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem J a).2 ha
-    exact ⟨b, by simp [hb]⟩
-  · rintro ⟨b, rfl⟩
-    exact ⟨ofFinEmbEquiv.symm J b,
-      (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem J _).1 ⟨b, rfl⟩, rfl⟩
-
-
-end ExteriorHelpers
-
 /-! ### Section 2: (P2) ⟹ Parametric Subspace Theorem via exterior powers -/
 
 section Parametric
@@ -161,8 +55,8 @@ basis `x` lies in a fixed finite set `T_k` of proper subspaces. -/
 private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk1 : 1 ≤ k) (hkn : k < n)
     (S₀ : Finset (FinitePlace K))
     {L : AbsoluteValue K ℝ → Fin n → Dual K (Fin n → K)}
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.1))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.1))
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val))
     (c : AbsoluteValue K ℝ → Fin n → ℝ)
     {δ₁ : ℝ} (hδ₁ : 0 < δ₁) :
     ∃ (Q_k : ℝ) (T_k : Finset (Submodule K (Fin n → K))),
@@ -176,7 +70,7 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
           (∀ l, x l ∈ approxModule S₀ L c Q) →
           (∀ l : Fin n, (fun j ↦ mixedEmbedding K (x l j)) ∈
             (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l • approxBody L c Q) →
-          Submodule.span K (x '' {l : Fin n | l.1 < k}) ∈ T_k := by
+          Submodule.span K (x '' {l : Fin n | l.val < k}) ∈ T_k := by
   classical
   let D : ℕ := finrank ℚ K
   have hD_pos : (0 : ℝ) < D := Nat.cast_pos.mpr Module.finrank_pos
@@ -227,14 +121,14 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
       refine LinearMap.ext fun z ↦ ?_
       have h := LinearMap.congr_fun ha (eLin z)
       simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply,
-        Lw, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] at h ⊢
+        Lw, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at h ⊢
       have hsum := (Equiv.sum_comp eP (fun J : Fin N ↦
         a J * TauCeti.wedgeForms (L abv) p (eP.symm J) z)).trans h
       simpa only [Equiv.symm_apply_apply] using hsum
     simpa only [Equiv.apply_symm_apply] using hw (fun T ↦ a (eP T)) ha' (eP.symm I)
-  have hLw_inf (v : InfinitePlace K) : LinearIndependent K (Lw v.1) := hLw_li v.1 (hLinf v)
-  have hLw_fin (v : FinitePlace K) (hv : v ∈ S₀) : LinearIndependent K (Lw v.1) :=
-    hLw_li v.1 (hLfin v hv)
+  have hLw_inf (v : InfinitePlace K) : LinearIndependent K (Lw v.val) := hLw_li v.val (hLinf v)
+  have hLw_fin (v : FinitePlace K) (hv : v ∈ S₀) : LinearIndependent K (Lw v.val) :=
+    hLw_li v.val (hLfin v hv)
   -- Constants from Evertse, Minkowski, and polynomial bounds.
   obtain ⟨C_ev, hEv⟩ := NumberField.exists_evertse (K := K) n
   let C : ℝ := max 1 C_ev
@@ -278,20 +172,20 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
     (Fin n → {z : ℤ // z ∈ Finset.Icc (-(N_g : ℤ)) (N_g : ℤ)})
   let cw : Idx → AbsoluteValue K ℝ → Fin N → ℝ := fun q abv I ↦
     let T := eP.symm I
-    if h : ∃ v : InfinitePlace K, v.1 = abv then
+    if h : ∃ v : InfinitePlace K, v.val = abv then
       (∑ i ∈ (T : Finset (Fin n)), (c abv i + (q.2 ((q.1 h.choose).symm i) : ℝ) * ε)) -
         if ∀ t ∈ (T : Finset (Fin n)), k ≤ ((q.1 h.choose).symm t : ℕ) then δ₁ / 2 else 0
     else ∑ i ∈ (T : Finset (Fin n)), c abv i
   have hcw_inf (q : Idx) (v : InfinitePlace K) (I : Fin N) :
-      cw q v.1 I =
-        (∑ i ∈ (eP.symm I : Finset (Fin n)), (c v.1 i + (q.2 ((q.1 v).symm i) : ℝ) * ε)) -
+      cw q v.val I =
+        (∑ i ∈ (eP.symm I : Finset (Fin n)), (c v.val i + (q.2 ((q.1 v).symm i) : ℝ) * ε)) -
           if ∀ t ∈ (eP.symm I : Finset (Fin n)), k ≤ ((q.1 v).symm t : ℕ) then δ₁ / 2 else 0 := by
-    have h : ∃ w : InfinitePlace K, w.1 = v.1 := ⟨v, rfl⟩
+    have h : ∃ w : InfinitePlace K, w.val = v.val := ⟨v, rfl⟩
     have hch : h.choose = v := Subtype.ext h.choose_spec
     simp only [cw, h, ↓reduceDIte, hch]
   have hcw_fin (q : Idx) (v : FinitePlace K) (I : Fin N) :
-      cw q v.1 I = ∑ i ∈ (eP.symm I : Finset (Fin n)), c v.1 i := by
-    have h : ¬∃ w : InfinitePlace K, w.1 = v.1 := by
+      cw q v.val I = ∑ i ∈ (eP.symm I : Finset (Fin n)), c v.val i := by
+    have h : ¬∃ w : InfinitePlace K, w.val = v.val := by
       rintro ⟨w, hw⟩
       exact infinitePlace_not_isNonarchimedean w (hw ▸ finitePlace_isNonarchimedean v)
     simp only [cw, h, ↓reduceDIte]
@@ -301,25 +195,28 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
           (D : ℝ) * (δ₁ / 2) := by
     rw [approxWeight_def]
     have hinf_v (v : InfinitePlace K) :
-        ∑ I : Fin N, cw q v.1 I =
-          (M_ch : ℝ) * ((∑ i : Fin n, c v.1 i) + ∑ j : Fin n, (q.2 j : ℝ) * ε) - δ₁ / 2 := by
+        ∑ I : Fin N, cw q v.val I =
+          (M_ch : ℝ) * ((∑ i : Fin n, c v.val i) + ∑ j : Fin n, (q.2 j : ℝ) * ε) - δ₁ / 2 := by
       simp_rw [hcw_inf q v]
       rw [Equiv.sum_comp eP.symm (fun T : powersetCard (Fin n) p ↦
-        (∑ i ∈ (T : Finset (Fin n)), (c v.1 i + (q.2 ((q.1 v).symm i) : ℝ) * ε)) -
+        (∑ i ∈ (T : Finset (Fin n)), (c v.val i + (q.2 ((q.1 v).symm i) : ℝ) * ε)) -
           if ∀ t ∈ (T : Finset (Fin n)), k ≤ ((q.1 v).symm t : ℕ) then δ₁ / 2 else 0)]
-      rw [sum_sub_distrib, sum_powersetCard_sum hp1, sum_ite_topBlock_perm hkp (q.1 v) (δ₁ / 2),
+      rw [sum_sub_distrib, Set.powersetCard.sum_sum hp1, Fintype.card_fin, nsmul_eq_mul,
         sum_add_distrib, Equiv.sum_comp (q.1 v).symm (fun j : Fin n ↦ (q.2 j : ℝ) * ε)]
+      simp_rw [forall_le_symm_iff_eq_map_topBlock (q.1 v) hkp]
+      simp [M_ch]
     have hfin_v (v : FinitePlace K) :
-        ∑ I : Fin N, cw q v.1 I = (M_ch : ℝ) * ∑ i : Fin n, c v.1 i := by
+        ∑ I : Fin N, cw q v.val I = (M_ch : ℝ) * ∑ i : Fin n, c v.val i := by
       simp_rw [hcw_fin q v]
       rw [Equiv.sum_comp eP.symm (fun T : powersetCard (Fin n) p ↦
-        ∑ i ∈ (T : Finset (Fin n)), c v.1 i), sum_powersetCard_sum hp1]
+        ∑ i ∈ (T : Finset (Fin n)), c v.val i), Set.powersetCard.sum_sum hp1, Fintype.card_fin,
+        nsmul_eq_mul]
     simp_rw [hinf_v, hfin_v, mul_sub, sum_sub_distrib, mul_add, sum_add_distrib, ← sum_mul,
       ← mul_sum]
     have hDsum : (∑ v : InfinitePlace K, (v.mult : ℝ)) = (D : ℝ) := by
       rw [← Nat.cast_sum, InfinitePlace.sum_mult_eq]
-    have hpull : ∑ v : InfinitePlace K, (v.mult : ℝ) * ((M_ch : ℝ) * ∑ i : Fin n, c v.1 i) =
-        (M_ch : ℝ) * ∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.1 i := by
+    have hpull : ∑ v : InfinitePlace K, (v.mult : ℝ) * ((M_ch : ℝ) * ∑ i : Fin n, c v.val i) =
+        (M_ch : ℝ) * ∑ v : InfinitePlace K, (v.mult : ℝ) * ∑ i : Fin n, c v.val i := by
       rw [mul_sum]; refine sum_congr rfl fun v _ ↦ by ring
     rw [hpull, hDsum, approxWeight_def]
     ring
@@ -333,7 +230,7 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
   let recover (U : Submodule K (powersetCard (Fin n) p → K)) : Submodule K (Fin n → K) :=
     if h : ∃ y : Fin (Fintype.card (Fin n)) → Fin n → K,
         LinearIndependent K y ∧ wedgeSpan k p y = U then
-      Submodule.span K (h.choose '' {l : Fin (Fintype.card (Fin n)) | l.1 < k})
+      Submodule.span K (h.choose '' {l : Fin (Fintype.card (Fin n)) | l.val < k})
     else ⊥
   let T_k : Finset (Submodule K (Fin n → K)) := T_w.image recover
   have hTk_prop : ∀ W ∈ T_k, W ≠ ⊤ := by
@@ -343,7 +240,7 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
     split_ifs with h
     · intro htop
       have hdim : finrank K (Submodule.span K
-          (h.choose '' {l : Fin (Fintype.card (Fin n)) | l.1 < k})) = k := by
+          (h.choose '' {l : Fin (Fintype.card (Fin n)) | l.val < k})) = k := by
         rw [Set.image_eq_range]
         refine (finrank_span_eq_card (h.choose_spec.1.comp _ Subtype.val_injective)).trans ?_
         simpa [Fintype.card_fin] using
@@ -399,8 +296,8 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
       rwa [abs_of_pos hQ_pos] at h)
   let y : Fin n → Fin n → K := fun j ↦ x j + ∑ l ∈ univ.filter (· < j), ξ j l • x l
   have hy_li : LinearIndependent K y := linearIndependent_unitriangular hx_li ξ
-  have hy_span : Submodule.span K (y '' {l : Fin n | l.1 < k}) =
-      Submodule.span K (x '' {l : Fin n | l.1 < k}) :=
+  have hy_span : Submodule.span K (y '' {l : Fin n | l.val < k}) =
+      Submodule.span K (x '' {l : Fin n | l.val < k}) :=
     span_init_unitriangular_eq hx_li ξ hkn.le
   -- Step 2: Approximate `t j = log (μ j) / log Q` on the grid and form `q : Idx`.
   let t : Fin n → ℝ := fun j ↦ Real.log (μ j) / Real.log Q
@@ -412,7 +309,7 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
     simpa only [t, M₀, mul_div_assoc] using hres
   choose g hg_mem hg_lo hg_hi using fun j : Fin n ↦
     exists_grid_approx hM₀_nn hε_pos (t j) (ht_abs j)
-  let q : Idx := (fun v ↦ π_all v.1, fun j ↦ ⟨g j, hg_mem j⟩)
+  let q : Idx := (fun v ↦ π_all v.val, fun j ↦ ⟨g j, hg_mem j⟩)
   -- Step 3: Place the `N - 1` Plücker vectors `w_J` (`J ≠ topBlock`) in `Λ* ∩ (t* • B*)`.
   let wVec : powersetCard (Fin n) p → Fin N → K := fun J ↦
     eLin (plucker (y ∘ ofFinEmbEquiv.symm J))
@@ -420,17 +317,18 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
     rw [mem_approxModule]
     refine ⟨fun v hv I ↦ ?_, fun v hv I ↦ ?_⟩
     · rw [hcw_fin q v I, abs_of_pos hQ_pos]
-      simp only [wVec, Lw, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+      simp only [wVec, Lw, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          LinearEquiv.symm_apply_apply]
       have hrow (i : Fin n) (a : Fin p) :
-          v (L v.1 i ((y ∘ ofFinEmbEquiv.symm J) a)) ≤ Q ^ c v.1 i := by
+          v (L v.val i ((y ∘ ofFinEmbEquiv.symm J) a)) ≤ Q ^ c v.val i := by
         let j := ofFinEmbEquiv.symm J a
-        let r := (π_all v.1).symm i
+        let r := (π_all v.val).symm i
         have h1 := hEv_fin v hv r j
         have heq_y : B_x j + ∑ l ∈ univ.filter (· < j), ξ j l • B_x l = y j := by simp only [y, hBx]
         rw [heq_y, Equiv.apply_symm_apply] at h1
-        change v (L v.1 i (y j)) ≤ Q ^ c v.1 i
+        change v (L v.val i (y j)) ≤ Q ^ c v.val i
         simpa only [ν, μ_ev, finitePlace_isNonarchimedean v, ↓reduceIte, min_self, mul_one] using h1
-      have hdet := AbsoluteValue.apply_wedgeForms_plucker_le_prod v.1 v.add_le (L v.1)
+      have hdet := AbsoluteValue.apply_wedgeForms_plucker_le_prod v.val v.add_le (L v.val)
         (y ∘ ofFinEmbEquiv.symm J) hrow (eP.symm I)
       refine hdet.trans_eq ?_
       exact (Real.rpow_sum_of_pos hQ_pos _ _).symm
@@ -456,7 +354,8 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
       (fun I ↦ mixedEmbedding K (wVec J I)) ∈ tw • approxBody Lw (cw q) Q := by
     rw [SchmidtMinima.mixedEmbedding_mem_smul_approxBody_iff htw_pos]
     intro v I
-    simp only [wVec, Lw, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    simp only [wVec, Lw, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.symm_apply_apply]
     let μNat : ℕ → ℝ := fun m ↦ if hm : m < n then μ ⟨m, hm⟩ else 1
     have hμNat_mono : MonotoneOn μNat (Set.Iio (Fintype.card (Fin n))) := by
       intro a ha b hb hab
@@ -471,7 +370,7 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
       (Fin.castOrderIso (Fintype.card_fin n)).toEquiv.trans (q.1 v)
     let y' : Fin (Fintype.card (Fin n)) → Fin n → K := y ∘ Fin.cast (Fintype.card_fin n)
     have hy'_bd (i j : Fin (Fintype.card (Fin n))) :
-        v (L v.1 (σv i) (y' j)) ≤ C * (Q ^ c v.1 (σv i)) * min (μNat i) (μNat j) := by
+        v (L v.val (σv i) (y' j)) ≤ C * (Q ^ c v.val (σv i)) * min (μNat i) (μNat j) := by
       let i0 : Fin n := Fin.cast (Fintype.card_fin n) i
       let j0 : Fin n := Fin.cast (Fintype.card_fin n) j
       have h1 := hEv_inf v i0 j0
@@ -483,7 +382,7 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
       have hj : (j : ℕ) < n := by simpa [Fintype.card_fin] using j.isLt
       have hμi : μNat i = μ i0 := by simp only [μNat, hi, ↓reduceDIte]; rfl
       have hμj : μNat j = μ j0 := by simp only [μNat, hj, ↓reduceDIte]; rfl
-      have hσi : σv i = π_all v.1 i0 := rfl
+      have hσi : σv i = π_all v.val i0 := rfl
       rw [hμi, hμj, hσi]
       refine h1.trans ?_
       rw [mul_assoc]
@@ -491,20 +390,18 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
         (mul_nonneg (Real.rpow_pos_of_pos hQ_pos _).le (le_min (hμ_pos _).le (hμ_pos _).le))
     let eCard : Fin (Fintype.card (Fin n)) ≃o Fin n := Fin.castOrderIso (Fintype.card_fin n)
     let J' : powersetCard (Fin (Fintype.card (Fin n))) p :=
-      ⟨(J : Finset (Fin n)).map eCard.symm.toEmbedding,
-        show ((J : Finset (Fin n)).map eCard.symm.toEmbedding).card = p by
-          rw [card_map, powersetCard.card_eq]⟩
+      Set.powersetCard.map p eCard.symm.toEmbedding J
     have hJ'_eq : y' ∘ ofFinEmbEquiv.symm J' = y ∘ ofFinEmbEquiv.symm J := by
       ext a l
       have hord : ofFinEmbEquiv.symm J' =
           (ofFinEmbEquiv.symm J).trans eCard.symm.toOrderEmbedding :=
-        ofFinEmbEquiv_symm_map_orderIso eCard.symm J
+        Set.powersetCard.ofFinEmbEquiv_symm_map_orderIso eCard.symm J
       simp [y', hord, eCard]
     have hJ' : ∃ j ∈ J', (j : ℕ) < k := by
       obtain ⟨j, hjJ, hjk⟩ := hJ
       exact ⟨eCard.symm j, mem_map.mpr ⟨j, hjJ, rfl⟩, by simpa [eCard] using hjk⟩
-    have hbd := AbsoluteValue.apply_wedgeForms_plucker_le v.1 (L v.1) σv hμNat_mono hμNat_pos
-      (fun i ↦ (Real.rpow_pos_of_pos hQ_pos (c v.1 i)).le) hC_pos.le hy'_bd J' hJ' (eP.symm I)
+    have hbd := AbsoluteValue.apply_wedgeForms_plucker_le v.val (L v.val) σv hμNat_mono hμNat_pos
+      (fun i ↦ (Real.rpow_pos_of_pos hQ_pos (c v.val i)).le) hC_pos.le hy'_bd J' hJ' (eP.symm I)
     have hCw_eq :
         ((Fintype.card (Fin n)).factorial : ℝ) * max 1 C ^ Fintype.card (Fin n) = C_w := by
       rw [Fintype.card_fin, max_eq_right hC1]
@@ -512,10 +409,11 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
     refine hbd.trans ?_
     have hμ_rpow (l : Fin n) : μ l = Q ^ t l := by
       rw [Real.rpow_def_of_pos hQ_pos, mul_div_cancel₀ _ hlogQ_pos.ne', Real.exp_log (hμ_pos l)]
-    have hprod_bound : (∏ i ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.1 i) *
+    have hprod_bound : (∏ i ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.val i) *
         (∏ i ∈ (eP.symm I : Finset (Fin n)), μNat (σv.symm i)) ≤
         Q ^ ((p : ℝ) * ε) *
-          Q ^ (∑ i ∈ (eP.symm I : Finset (Fin n)), (c v.1 i + (q.2 ((q.1 v).symm i) : ℝ) * ε)) := by
+          Q ^ (∑ i ∈ (eP.symm I : Finset (Fin n)), (c v.val i +
+              (q.2 ((q.1 v).symm i) : ℝ) * ε)) := by
       have h1 : ∏ i ∈ (eP.symm I : Finset (Fin n)), μNat (σv.symm i) ≤
           ∏ i ∈ (eP.symm I : Finset (Fin n)), Q ^ ((q.2 ((q.1 v).symm i) : ℝ) * ε + ε) := by
         refine prod_le_prod₀ (fun i _ ↦ (hμNat_pos _ (Fin.isLt _)).le) fun i _ ↦ ?_
@@ -526,18 +424,18 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
           congr 1
         rw [hμ_eq, hμ_rpow]
         exact Real.rpow_le_rpow_of_exponent_le hQ_gt1.le (hg_hi _)
-      calc (∏ i ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.1 i) *
+      calc (∏ i ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.val i) *
               (∏ i ∈ (eP.symm I : Finset (Fin n)), μNat (σv.symm i))
-          ≤ (∏ i ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.1 i) *
+          ≤ (∏ i ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.val i) *
               (∏ i ∈ (eP.symm I : Finset (Fin n)), Q ^ ((q.2 ((q.1 v).symm i) : ℝ) * ε + ε)) :=
             mul_le_mul_of_nonneg_left h1 (prod_nonneg fun _ _ ↦ (Real.rpow_pos_of_pos hQ_pos _).le)
         _ = ∏ i ∈ (eP.symm I : Finset (Fin n)),
-              Q ^ (c v.1 i + (q.2 ((q.1 v).symm i) : ℝ) * ε + ε) := by
+              Q ^ (c v.val i + (q.2 ((q.1 v).symm i) : ℝ) * ε + ε) := by
             rw [← prod_mul_distrib]
             refine prod_congr rfl fun i _ ↦ by rw [← Real.rpow_add hQ_pos, add_assoc]
         _ = Q ^ ((p : ℝ) * ε) *
               Q ^ (∑ i ∈ (eP.symm I : Finset (Fin n)),
-                (c v.1 i + (q.2 ((q.1 v).symm i) : ℝ) * ε)) := by
+                (c v.val i + (q.2 ((q.1 v).symm i) : ℝ) * ε)) := by
             rw [← Real.rpow_sum_of_pos hQ_pos, ← Real.rpow_add hQ_pos]
             congr 1
             rw [sum_add_distrib, sum_const, powersetCard.card_eq, nsmul_eq_mul, add_comm]
@@ -551,37 +449,37 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
     rw [hcw_inf q v I]
     by_cases htop : ∀ t ∈ (eP.symm I : Finset (Fin n)), k ≤ ((q.1 v).symm t : ℕ)
     · have htop' := hcond_iff.mpr htop
-      rw [ite_eq_left htop', ite_eq_left htop]
+      rw [wedgeGain_of_forall_le htop', ite_eq_left htop]
       have hle_half : μNat (k - 1) / μNat k ≤ Q ^ (-(δ₁ / 2)) :=
         hgap_nat.trans (Real.rpow_le_rpow_of_exponent_le hQ_gt1.le (by linarith))
-      calc C_w * ((∏ t ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.1 t) *
+      calc C_w * ((∏ t ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.val t) *
               (μNat (k - 1) / μNat k * ∏ t ∈ (eP.symm I : Finset (Fin n)), μNat (σv.symm t)))
           = C_w * (μNat (k - 1) / μNat k) *
-              ((∏ t ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.1 t) *
+              ((∏ t ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.val t) *
                 ∏ t ∈ (eP.symm I : Finset (Fin n)), μNat (σv.symm t)) := by ring
         _ ≤ C_w * Q ^ (-(δ₁ / 2)) *
               (Q ^ ((p : ℝ) * ε) *
                 Q ^ (∑ i ∈ (eP.symm I : Finset (Fin n)),
-                  (c v.1 i + (q.2 ((q.1 v).symm i) : ℝ) * ε))) := by
+                  (c v.val i + (q.2 ((q.1 v).symm i) : ℝ) * ε))) := by
             refine mul_le_mul (mul_le_mul_of_nonneg_left hle_half hCw_pos.le) hprod_bound
               (mul_nonneg (prod_nonneg fun _ _ ↦ (Real.rpow_pos_of_pos hQ_pos _).le)
                 (prod_nonneg fun _ _ ↦ (hμNat_pos _ (Fin.isLt _)).le)) (by positivity)
         _ = tw * Q ^ ((∑ i ∈ (eP.symm I : Finset (Fin n)),
-              (c v.1 i + (q.2 ((q.1 v).symm i) : ℝ) * ε)) - δ₁ / 2) := by
+              (c v.val i + (q.2 ((q.1 v).symm i) : ℝ) * ε)) - δ₁ / 2) := by
             dsimp only [tw]
             rw [sub_eq_add_neg, Real.rpow_add hQ_pos]
             ring
     · have hntop' : ¬∀ t ∈ (eP.symm I : Finset (Fin n)), k ≤ (σv.symm t : ℕ) :=
         mt hcond_iff.mp htop
-      rw [ite_eq_right hntop', ite_eq_right htop, one_mul, sub_zero]
-      calc C_w * ((∏ t ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.1 t) *
+      rw [wedgeGain_of_not_forall_le hntop', ite_eq_right htop, sub_zero]
+      calc C_w * ((∏ t ∈ (eP.symm I : Finset (Fin n)), Q ^ c v.val t) *
               ∏ t ∈ (eP.symm I : Finset (Fin n)), μNat (σv.symm t))
           ≤ C_w * (Q ^ ((p : ℝ) * ε) *
               Q ^ (∑ i ∈ (eP.symm I : Finset (Fin n)),
-                (c v.1 i + (q.2 ((q.1 v).symm i) : ℝ) * ε))) :=
+                (c v.val i + (q.2 ((q.1 v).symm i) : ℝ) * ε))) :=
             mul_le_mul_of_nonneg_left hprod_bound hCw_pos.le
         _ = tw * Q ^ (∑ i ∈ (eP.symm I : Finset (Fin n)),
-              (c v.1 i + (q.2 ((q.1 v).symm i) : ℝ) * ε)) := by dsimp only [tw]; ring
+              (c v.val i + (q.2 ((q.1 v).symm i) : ℝ) * ε)) := by dsimp only [tw]; ring
   -- Step 4: Bound `approxWeight S₀ (cw q) ≤ -D * (3/8) * δ₁`, deduce gap `≤ Q^(-δ₁/4)`,
   -- and apply (P2).
   have hwt_le : approxWeight S₀ (cw q) ≤ -(D : ℝ) * (3 / 8 : ℝ) * δ₁ := by
@@ -641,16 +539,16 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
     rw [Fintype.card_subtype_compl, hcardP, Fintype.card_unique]
   let eSub : Fin (N - 1) ≃ {J : powersetCard (Fin n) p // J ≠ topJ} :=
     (Fintype.equivFinOfCardEq hcard_ne).symm
-  let wInit : Fin (N - 1) → Fin N → K := fun a ↦ wVec (eSub a).1
+  let wInit : Fin (N - 1) → Fin N → K := fun a ↦ wVec (eSub a).val
   have hwInit_li : LinearIndependent K wInit := by
     have hliP := (TauCeti.linearIndependent_plucker_comp hy_li p).map' eLin.toLinearMap
       eLin.ker
-    exact hliP.comp (fun a : Fin (N - 1) ↦ (eSub a).1)
+    exact hliP.comp (fun a : Fin (N - 1) ↦ (eSub a).val)
       (Subtype.val_injective.comp eSub.injective)
   have hwInit_mod (a : Fin (N - 1)) : wInit a ∈ approxModule S₀ Lw (cw q) Q := hw_mod _
   have hwInit_body (a : Fin (N - 1)) :
       (fun I ↦ mixedEmbedding K (wInit a I)) ∈ tw • approxBody Lw (cw q) Q :=
-    hw_body _ (exists_lt_of_ne_topBlock hkp (eSub a).2)
+    hw_body _ ((exists_lt_iff_ne_topBlock hkp).mpr (eSub a).property)
   set μw : Fin N → ℝ := fun l ↦
     (approxModule S₀ Lw (cw q) Q).successiveMinimum (approxBody Lw (cw q) Q) l
   have hμw_pos (l : Fin N) : 0 < μw l :=
@@ -670,7 +568,7 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
       calc ∏ l ∈ univ.erase ilast, μw l
           ≤ ∏ _ ∈ univ.erase ilast, tw :=
             prod_le_prod₀ (fun l _ ↦ (hμw_pos l).le) fun l hl ↦ by
-              have hne : l.1 ≠ N - 1 := fun h ↦ (mem_erase.mp hl).1 (Fin.ext h)
+              have hne : l.val ≠ N - 1 := fun h ↦ (mem_erase.mp hl).1 (Fin.ext h)
               have hle_idx : l ≤ ⟨N - 2, by omega⟩ := by simp [Fin.le_def]; omega
               exact (hμw_mono hle_idx).trans hμw_le
         _ = tw ^ (N - 1) := by rw [prod_const, card_erase_of_mem (mem_univ ilast), card_fin]
@@ -743,7 +641,7 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
   -- `eLin '' wedgeSpan k p y`.
   obtain ⟨zw, hzw_li, hzw_mod, hzw_body⟩ := exists_realizing_basis hLw_inf hLw_fin (cw q) hQ_pos
   have hspan_w : Submodule.span K (Set.range wInit) =
-      Submodule.span K (zw '' {l : Fin N | l.1 < N - 1}) :=
+      Submodule.span K (zw '' {l : Fin N | l.val < N - 1}) :=
     span_range_eq_span_init_of_lt_last hN2 hLw_inf hLw_fin hQ_pos htw_pos hwInit_li hwInit_mod
       hwInit_body htw_lt hzw_li hzw_mod hzw_body
   have hQq_le : Q_q q ≤ Q :=
@@ -755,18 +653,16 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
     apply le_antisymm
     · rw [Submodule.map_le_iff_le_comap, TauCeti.wedgeSpan_le_iff]
       intro J hJ
-      have hne : J ≠ topJ := by
-        rintro rfl
-        obtain ⟨j, hj, hjk⟩ := hJ
-        exact (not_le_of_gt hjk) ((mem_topBlock hkp).mp hj)
+      have hne : J ≠ topJ := (exists_lt_iff_ne_topBlock hkp).mp hJ
       rw [Submodule.mem_comap]
       exact Submodule.subset_span ⟨eSub.symm ⟨J, hne⟩, by simp [wInit, wVec]⟩
     · rw [Submodule.span_le]
       rintro _ ⟨a, rfl⟩
-      exact ⟨plucker (y ∘ ofFinEmbEquiv.symm (eSub a).1),
-        TauCeti.plucker_comp_mem_wedgeSpan y (exists_lt_of_ne_topBlock hkp (eSub a).2), rfl⟩
+      exact ⟨plucker (y ∘ ofFinEmbEquiv.symm (eSub a).val),
+        TauCeti.plucker_comp_mem_wedgeSpan y
+          ((exists_lt_iff_ne_topBlock hkp).mpr (eSub a).property), rfl⟩
   have hwedge_mem_Tw : wedgeSpan k p y ∈ T_w := by
-    refine mem_image.mpr ⟨Submodule.span K (zw '' {l : Fin N | l.1 < N - 1}),
+    refine mem_image.mpr ⟨Submodule.span K (zw '' {l : Fin N | l.val < N - 1}),
       mem_biUnion.mpr ⟨q, mem_univ q, hmem_Tq⟩, ?_⟩
     rw [← hspan_w, ← hwedge_eq]
     ext u
@@ -778,12 +674,9 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
     apply le_antisymm
     · rw [TauCeti.wedgeSpan_le_iff]
       intro Jc hJc
-      let J : powersetCard (Fin n) p :=
-        ⟨(Jc : Finset (Fin (Fintype.card (Fin n)))).map eC.toEmbedding,
-          show ((Jc : Finset (Fin (Fintype.card (Fin n)))).map eC.toEmbedding).card = p by
-            rw [card_map, powersetCard.card_eq]⟩
+      let J : powersetCard (Fin n) p := Set.powersetCard.map p eC.toEmbedding Jc
       have hord : ofFinEmbEquiv.symm J = (ofFinEmbEquiv.symm Jc).trans eC.toOrderEmbedding :=
-        ofFinEmbEquiv_symm_map_orderIso eC Jc
+        Set.powersetCard.ofFinEmbEquiv_symm_map_orderIso eC Jc
       have hcomp : yc ∘ ofFinEmbEquiv.symm Jc = y ∘ ofFinEmbEquiv.symm J := by
         ext a l; simp [yc, hord]
       rw [hcomp]
@@ -793,19 +686,17 @@ private theorem exists_finset_subspaces_of_gap_at {n k : ℕ} (hn : 2 ≤ n) (hk
     · rw [TauCeti.wedgeSpan_le_iff]
       intro J hJ
       let Jc : powersetCard (Fin (Fintype.card (Fin n))) p :=
-        ⟨(J : Finset (Fin n)).map eC.symm.toEmbedding,
-          show ((J : Finset (Fin n)).map eC.symm.toEmbedding).card = p by
-            rw [card_map, powersetCard.card_eq]⟩
+        Set.powersetCard.map p eC.symm.toEmbedding J
       have hord :
           ofFinEmbEquiv.symm Jc = (ofFinEmbEquiv.symm J).trans eC.symm.toOrderEmbedding :=
-        ofFinEmbEquiv_symm_map_orderIso eC.symm J
+        Set.powersetCard.ofFinEmbEquiv_symm_map_orderIso eC.symm J
       have hcomp : y ∘ ofFinEmbEquiv.symm J = yc ∘ ofFinEmbEquiv.symm Jc := by
         ext a l; simp [yc, hord]
       rw [hcomp]
       obtain ⟨j, hj, hjk⟩ := hJ
       exact TauCeti.plucker_comp_mem_wedgeSpan yc
         ⟨eC.symm j, mem_map.mpr ⟨j, hj, rfl⟩, by simpa [eC] using hjk⟩
-  have hrec : recover (wedgeSpan k p y) = Submodule.span K (y '' {l : Fin n | l.1 < k}) := by
+  have hrec : recover (wedgeSpan k p y) = Submodule.span K (y '' {l : Fin n | l.val < k}) := by
     have hex : ∃ y' : Fin (Fintype.card (Fin n)) → Fin n → K, LinearIndependent K y' ∧
         wedgeSpan k p y' = wedgeSpan k p y := ⟨yc, hyc_li, hwedge_yc⟩
     simp only [recover, hex, ↓reduceDIte]
@@ -830,8 +721,8 @@ whenever `Q ≥ Q₁`. -/
 theorem parametric_subspace_theorem {n : ℕ} (hn : 2 ≤ n)
     (S₀ : Finset (FinitePlace K))
     (L : AbsoluteValue K ℝ → Fin n → Dual K (Fin n → K))
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.1))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.1))
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val))
     (c : AbsoluteValue K ℝ → Fin n → ℝ)
     (hc : approxWeight S₀ c < 0) :
     ∃ (Q₁ : ℝ) (T : Finset (Submodule K (Fin n → K))),
@@ -851,9 +742,9 @@ theorem parametric_subspace_theorem {n : ℕ} (hn : 2 ≤ n)
   -- Minkowski lower bound for `μ_{n-1}(Q)`.
   obtain ⟨A₁, _, hA₁_pos, _, hMink⟩ := minkowski_prod_successiveMinimum_bounds S₀ hLinf hLfin
   -- For every `k : Fin n` with `1 ≤ k.1`, obtain `(Q_k, T_k)` from exterior-power descent.
-  let KIdx := {k : Fin n // 1 ≤ k.1}
+  let KIdx := {k : Fin n // 1 ≤ k.val}
   have hdesc (k : KIdx) :=
-    exists_finset_subspaces_of_gap_at hn k.2 k.1.isLt S₀ hLinf hLfin c hδ₁_pos
+    exists_finset_subspaces_of_gap_at hn k.property k.val.isLt S₀ hLinf hLfin c hδ₁_pos
   choose Q_k T_k hQk1 hTk_prop hTk_cov using hdesc
   let T : Finset (Submodule K (Fin n → K)) := insert ⊥ (Finset.univ.biUnion T_k)
   have hT_prop : ∀ W ∈ T, W ≠ ⊤ := by
@@ -899,7 +790,7 @@ theorem parametric_subspace_theorem {n : ℕ} (hn : 2 ≤ n)
       by_contra hgt1
       push Not at hgt1
       have hsub : (univ.filter fun l : Fin n ↦ μ l ≤ 1) ⊆
-          (univ.filter fun l : Fin n ↦ l.1 < r - 1) := by
+          (univ.filter fun l : Fin n ↦ l.val < r - 1) := by
         intro l hl
         refine mem_filter.mpr ⟨mem_univ l, ?_⟩
         by_contra hge
@@ -907,7 +798,7 @@ theorem parametric_subspace_theorem {n : ℕ} (hn : 2 ≤ n)
         have := (hμ_mono (show ⟨r - 1, by omega⟩ ≤ l from hge)).trans (mem_filter.mp hl).2
         linarith
       have hle_card := Finset.card_le_card hsub
-      have hlt_card : (univ.filter fun l : Fin n ↦ l.1 < r - 1).card = r - 1 :=
+      have hlt_card : (univ.filter fun l : Fin n ↦ l.val < r - 1).card = r - 1 :=
         (Fin.card_filter_val_lt).trans (min_eq_right (by omega))
       omega
     -- Minkowski gives `μ (n - 1) ≥ Q ^ (η / (2 * D * n))`.
@@ -941,8 +832,8 @@ theorem parametric_subspace_theorem {n : ℕ} (hn : 2 ≤ n)
             div_le_div_of_nonneg_right hhalf hDn_pos.le
         _ = Real.log (μ ⟨n - 1, by omega⟩) := mul_div_cancel_left₀ _ hDn_pos.ne'
     -- Find `k ∈ {r, …, n - 1}` with `μ (k - 1) / μ k ≤ Q ^ (-δ₁)` by telescoping.
-    have hex_k : ∃ k : KIdx, r ≤ k.1.1 ∧
-        μ ⟨k.1.1 - 1, by omega⟩ / μ k.1 ≤ Q ^ (-δ₁) := by
+    have hex_k : ∃ k : KIdx, r ≤ k.val.val ∧
+        μ ⟨k.val.val - 1, by omega⟩ / μ k.val ≤ Q ^ (-δ₁) := by
       by_contra hno
       push Not at hno
       have htel : ∏ j ∈ Finset.Ico r n,
@@ -1020,7 +911,7 @@ theorem parametric_subspace_theorem {n : ℕ} (hn : 2 ≤ n)
       ((single_le_sum (f := Q_k) (fun k' _ ↦ zero_le_one.trans (hQk1 k')) (mem_univ k)).trans
         (le_max_right _ _)).trans hQ_ge
     have hmem_Tk := hTk_cov k hQk_le hgap_k hx_li hx_mod hx_body
-    refine ⟨Submodule.span K (x '' {l : Fin n | l.1 < k.1.1}),
+    refine ⟨Submodule.span K (x '' {l : Fin n | l.val < k.val.val}),
       mem_insert_of_mem (mem_biUnion.mpr ⟨k, mem_univ k, hmem_Tk⟩), ?_⟩
     have hspan_r := approxSpan_eq_span_image hLinf hLfin c hQ_pos
       (x := x ∘ Fin.cast (Fintype.card_fin n))

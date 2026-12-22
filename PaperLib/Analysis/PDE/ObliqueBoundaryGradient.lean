@@ -37,6 +37,7 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import PaperLib.Analysis.PDE.BersVekuaSimilarity
 import PaperLib.Analysis.PDE.PlanarWirtinger
+import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 
 /-!
 # A Priori Gradient Bounds for Planar Drift-Diffusion Equations with Oblique Boundary Conditions
@@ -79,7 +80,8 @@ arbitrary radius `R > 0`, center, and drift bound `M : ℝ`.
   Chapter III, § 4.
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer, 2001, Chapter 6.
--/
+* Jules Flin, *Stationary Distribution of Brownian Motion in the Half-Plane with Two-sided
+  Reflections*, arXiv:2604.27951 (2026) (CC BY 4.0). -/
 
 open scoped Topology
 open MeasureTheory Metric Filter Set
@@ -400,22 +402,19 @@ private lemma measurable_indicator_of_continuousOn_open {U : Set ℂ} (hU : IsOp
   exact (hf.isOpen_inter_preimage hU hs).measurableSet.union
     (hU.measurableSet.compl.inter (by split_ifs <;> simp))
 
-private noncomputable def vekuaCoeff (lam u : ℂ) (H : ℂ → ℂ) (z : ℂ) : ℂ :=
-  by classical exact if H z = 0 then (1 / 2 : ℂ) * lam
-    else (1 / 2 : ℂ) * lam +
-      (1 / 2 : ℂ) * (starRingEnd ℂ lam * u ^ 2) * (starRingEnd ℂ (H z) / H z)
+private noncomputable def vekuaCoeff (lam u : ℂ) (H : ℂ → ℂ) (z : ℂ) : ℂ := by
+  classical exact if H z = 0 then (1 / 2 : ℂ) * lam else (1 / 2 : ℂ) * lam +
+    (1 / 2 : ℂ) * (starRingEnd ℂ lam * u ^ 2) * (starRingEnd ℂ (H z) / H z)
 
 private lemma measurable_vekuaCoeff (lam u : ℂ) {H : ℂ → ℂ} (hH : Measurable H) :
     Measurable (vekuaCoeff lam u H) := by
-  classical
-  exact Measurable.ite (measurableSet_eq_fun hH measurable_const) measurable_const
-    (measurable_const.add
-      (measurable_const.mul ((Complex.conjCLE.continuous.measurable.comp hH).div hH)))
+  classical exact Measurable.ite (measurableSet_eq_fun hH measurable_const) measurable_const
+              (measurable_const.add
+                (measurable_const.mul ((Complex.conjCLE.continuous.measurable.comp hH).div hH)))
 
 private lemma norm_vekuaCoeff_le {lam u : ℂ} (hu : ‖u‖ = 1) (H : ℂ → ℂ) (z : ℂ) :
     ‖vekuaCoeff lam u H z‖ ≤ ‖lam‖ := by
-  classical
-  unfold vekuaCoeff; by_cases h0 : H z = 0
+  classical unfold vekuaCoeff; by_cases h0 : H z = 0
   · simp only [h0, ↓reduceIte, norm_mul, Complex.norm_div, norm_one, Complex.norm_ofNat]
     linarith [norm_nonneg lam]
   · simp only [h0, ↓reduceIte]

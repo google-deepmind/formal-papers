@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Algebra.Module.ProjectiveCover.Semiperfect
 public import PaperLib.AlgebraicTopology.PoincareDuality.ProjectiveHomotopy
 public import PaperLib.LinearAlgebra.Projective.TraceIdeal
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
@@ -10,10 +11,9 @@ public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.Algebra.Module.ProjectiveCover.Existence
-import TauCeti.Algebra.Module.ProjectiveCover.Simple
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 import TauCeti.RingTheory.Idempotents.Semiperfect
-import TauCeti.RingTheory.Semisimple.Multiplicity
+import TauCeti.RingTheory.Jacobson.TNilpotent
 
 /-!
 # Semiperfect and Left Perfect Rings, Trace Ideals, Heller Stabilization, and Connected Spectra
@@ -23,10 +23,10 @@ This module develops four pillars of projective module theory on top of `TauCeti
 
 1. **Bass's semiperfect characterization and left perfect rings**: permanence of
    `TauCeti.IsProjectiveCover` under finite products, superfluous lifts, and semilinear
-   equivalences; Bass's Characterization Theorem identifying `TauCeti.IsSemiperfectRing R` with
-   projective-cover existence for finitely generated modules (in any universe) and for cyclic
-   quotients `R ⧸ I`; and `Ring.IsLeftPerfect`, its semiprimary sufficiency, `RingEquiv`
-   invariance, and implication of `TauCeti.IsSemiperfectRing`.
+   equivalences; cyclic-quotient and finitely-generated `↔` characterizations of
+   `TauCeti.IsSemiperfectRing R` built on upstream `TauCeti.isSemiperfectRing_tfae` and
+   `TauCeti.exists_isProjectiveCover_of_isSemiperfectRing`; and `Ring.IsLeftPerfect`, its
+   semiprimary sufficiency, `RingEquiv` invariance, and implication of `TauCeti.IsSemiperfectRing`.
 2. **Trace ideal of a module and projective idempotence**: `Module.traceIdeal R M` over any
    semiring `R`, its two-sided ideal instance, finite dual-evaluation membership criterion,
    `LinearEquiv` invariance, binary product additivity, bridge to `TauCeti.Module.IsGenerator`,
@@ -44,9 +44,8 @@ This module develops four pillars of projective module theory on top of `TauCeti
 
 - `Ring.IsLeftPerfect`, `Ring.IsLeftPerfect.of_isSemiprimaryRing`,
   `Ring.IsLeftPerfect.isSemiperfectRing`, `RingEquiv.isLeftPerfect_iff`
-- `TauCeti.IsSemiperfectRing.exists_isProjectiveCover_of_finite`,
-  `TauCeti.isSemiperfectRing_iff_forall_quotient_ideal`,
-  `TauCeti.isSemiperfectRing_iff_forall_finite`, `TauCeti.isSemiperfectRing_tfae`,
+- `TauCeti.isSemiperfectRing_iff_forall_quotient_ideal`,
+  `TauCeti.isSemiperfectRing_iff_forall_finite`,
   `RingEquiv.isSemiperfectRing_iff`
 - `Module.traceIdeal`, `Module.apply_mem_traceIdeal`, `Module.mem_traceIdeal_iff`,
   `Module.traceIdeal_prod`, `Module.isGenerator_iff_traceIdeal_eq_top`,
@@ -60,7 +59,7 @@ This module develops four pillars of projective module theory on top of `TauCeti
   `Module.isProjectiveHomotopyEquiv_ker_of_surjective`,
   `TauCeti.StableEquivalent.isProjectiveHomotopyEquiv`
 - `PrimeSpectrum.connectedSpace_iff_isIndecomposableModule_self`,
-  `TauCeti.isIndecomposableModule_self_of_noZeroDivisors`, `TauCeti.not_isSemiperfectRing_int`,
+  `TauCeti.not_isSemiperfectRing_int`,
   `Ring.zmod_four_isLeftPerfect_and_isIndecomposableModule`,
   `Ring.zmod_six_isLeftPerfect_and_not_isIndecomposableModule`
 -/
@@ -144,42 +143,6 @@ section BassSemiperfect
 universe u v
 variable {R : Type u} [Ring R]
 
-/-- **Existence of projective covers over a semiperfect ring (Bass).** Every finitely generated
-left `R`-module `M : Type v` (in any universe `v`) over a semiperfect ring `R : Type u` admits a
-projective cover `P : Type u` in the universe of `R`. -/
-theorem IsSemiperfectRing.exists_isProjectiveCover_of_finite [IsSemiperfectRing R]
-    (M : Type v) [AddCommGroup M] [Module R M] [Module.Finite R M] :
-    ∃ (P : Type u) (_ : AddCommGroup P) (_ : Module R P) (f : P →ₗ[R] M),
-      IsProjectiveCover f := by
-  set J := Ring.jacobson R
-  have : IsSemisimpleModule R (M ⧸ J • (⊤ : Submodule R M)) :=
-    isSemisimpleModule_quotient_smul_top R J M
-  obtain ⟨n, m, hm, ⟨e⟩⟩ :=
-    IsSemisimpleModule.exists_linearEquiv_pi_quotient (R := R) (M ⧸ J • (⊤ : Submodule R M))
-  obtain ⟨k, c, hc, hloc⟩ :=
-    IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := R)
-  have hcov_simple (i : Fin n) :
-      ∃ (j : Fin k) (g : (Ideal.span {c j} : Ideal R) →ₗ[R] R ⧸ m i), IsProjectiveCover g := by
-    have : IsSimpleModule R (R ⧸ m i) := isSimpleModule_iff_isCoatom.mpr (hm i).out
-    have := IsSimpleModule.nontrivial R (R ⧸ m i)
-    obtain ⟨j, g, hg⟩ := hc.exists_surjective_of_isSimpleModule (R ⧸ m i)
-    have := hloc j; have := (hc.idem j).isLocalRing_end_of_isLocalRing_corner
-    have := (hc.idem j).projective_span_singleton
-    have : Module.Finite R (Ideal.span {c j} : Ideal R) :=
-      Module.Finite.iff_fg.mpr (Submodule.fg_span_singleton (c j))
-    have : IsSimpleModule R ((Ideal.span {c j} : Ideal R) ⧸
-        Ring.jacobson R • (⊤ : Submodule R (Ideal.span {c j} : Ideal R))) :=
-      isSimpleModule_quotient_jacobson_smul_top_of_isLocalRing_end
-    exact ⟨j, g, isProjectiveCover_of_isSimpleModule_quotient_jacobson_smul_top hg⟩
-  choose idx g hg using hcov_simple
-  have hf₀ : IsProjectiveCover
-      (e.symm.toLinearMap ∘ₗ LinearMap.pi fun i ↦ g i ∘ₗ LinearMap.proj i) :=
-    (IsProjectiveCover.pi hg).comp e.symm.surjective (by rw [e.symm.ker]; exact isSuperfluous_bot)
-  have hJsuper : IsSuperfluous (LinearMap.ker (J • (⊤ : Submodule R M)).mkQ) := by
-    rw [Submodule.ker_mkQ]; exact isSuperfluous_of_le_jacobson (Ring.jacobson_smul_top_le R M)
-  obtain ⟨f, -, hf⟩ := hf₀.exists_lift_of_surjective (Submodule.mkQ_surjective _) hJsuper
-  exact ⟨∀ i : Fin n, (Ideal.span {c (idx i)} : Ideal R), inferInstance, inferInstance, f, hf⟩
-
 /-- **Bass's Supplement Lemma**: if a cyclic quotient `R ⧸ K` admits a projective cover, then `R`
 splits into complementary left ideals `A` and `B` with `B ≤ K` and `A ⊓ K` superfluous in `R`
 (hence `A ⊓ K ≤ Ring.jacobson R`). -/
@@ -207,90 +170,25 @@ theorem exists_isCompl_le_and_inf_isSuperfluous_of_isProjectiveCover {K : Ideal 
   have hmk : (f ∘ₗ h) (s x) = 0 := hfh ▸ (Submodule.Quotient.mk_eq_zero K).mpr hxK
   rwa [LinearMap.comp_apply, show h (s x) = x from LinearMap.congr_fun hs x] at hmk
 
-private lemma mul_inv_of_idem {S : Type*} [Ring S] {a b : S}
-    (ha : IsIdempotentElem a) (hb : IsIdempotentElem b) (hab : a * b = b) (hba : b * a = a) :
-    (1 - b + a) * (1 - a + b) = 1 := by
-  have h₁ : (1 - b + a) * (1 - a) = 1 - b := by
-    rw [add_mul, sub_mul, one_mul, mul_sub, mul_one, mul_sub, mul_one, hba, ha.eq]; abel
-  have h₂ : (1 - b + a) * b = b := by
-    rw [add_mul, sub_mul, one_mul, hb.eq, hab, sub_self, zero_add]
-  rw [show (1 - a + b : S) = (1 - a) + b by abel, mul_add, h₁, h₂, sub_add_cancel]
-
 /-- **Bass's Cyclic-Quotient Characterization**: a ring `R : Type u` is semiperfect if and only if
 every cyclic left `R`-module `R ⧸ I` (`I : Ideal R`) admits a projective cover in `Type u`. -/
 theorem isSemiperfectRing_iff_forall_quotient_ideal :
     IsSemiperfectRing R ↔ ∀ I : Ideal R, ∃ (P : Type u) (_ : AddCommGroup P) (_ : Module R P)
       (f : P →ₗ[R] R ⧸ I), IsProjectiveCover f where
-  mp _ I := IsSemiperfectRing.exists_isProjectiveCover_of_finite (R ⧸ I)
-  mpr hcov := by
-    set J := Ring.jacobson R
-    let π : R →+* R ⧸ J := Ideal.Quotient.mk J
-    have hss : IsSemisimpleRing (R ⧸ J) := by
-      refine { exists_isCompl := fun L ↦ ?_ }
-      obtain ⟨P, _, _, f, hf⟩ := hcov (Ideal.comap π L)
-      obtain ⟨A, B, hAB, hBK, hAK⟩ :=
-        exists_isCompl_le_and_inf_isSuperfluous_of_isProjectiveCover hf
-      refine ⟨Ideal.map π A, disjoint_iff.mpr (eq_bot_iff.mpr fun z ⟨hzL, hzA⟩ ↦ ?_),
-        codisjoint_iff.mpr (eq_top_iff.mpr fun z _ ↦ ?_)⟩
-      · obtain ⟨a, haA, rfl⟩ :=
-          (Ideal.mem_map_iff_of_surjective π Ideal.Quotient.mk_surjective).mp hzA
-        exact (Submodule.mem_bot _).mpr
-          (Ideal.Quotient.eq_zero_iff_mem.mpr (hAK.le_jacobson ⟨haA, hzL⟩))
-      · obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective z
-        obtain ⟨a, ha, b, hb, rfl⟩ :=
-          Submodule.mem_sup.mp (hAB.sup_eq_top ▸ Submodule.mem_top : r ∈ A ⊔ B)
-        rw [map_add, add_comm]
-        exact Submodule.add_mem_sup (hBK hb) (Ideal.mem_map_of_mem π ha)
-    refine { isSemisimpleRing := hss, exists_isIdempotentElem_eq := fun ē hē ↦ ?_ }
-    let L : Ideal (R ⧸ J) := Ideal.span {1 - ē}
-    have hmemL (z : R ⧸ J) : z ∈ L ↔ z * ē = 0 := by
-      rw [Ideal.mem_span_singleton']
-      refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun hz ↦ ⟨z, by rw [mul_sub, mul_one, hz, sub_zero]⟩⟩
-      rw [← hy, mul_assoc, sub_mul, one_mul, hē.eq, sub_self, mul_zero]
-    obtain ⟨P, _, _, f, hf⟩ := hcov (Ideal.comap π L)
-    obtain ⟨A, B, hAB, hBK, hAK⟩ :=
-      exists_isCompl_le_and_inf_isSuperfluous_of_isProjectiveCover hf
-    obtain ⟨e₁, he₁A, g₁, hg₁B, he₁g₁⟩ :=
-      Submodule.mem_sup.mp (hAB.sup_eq_top ▸ Submodule.mem_top : (1 : R) ∈ A ⊔ B)
-    have hg₁_eq : g₁ = 1 - e₁ := eq_sub_of_add_eq' he₁g₁
-    have he₁_idem : IsIdempotentElem e₁ := by
-      have hsub : e₁ - e₁ * e₁ ∈ A ⊓ B := ⟨sub_mem he₁A (A.mul_mem_left e₁ he₁A), by
-        rw [show e₁ - e₁ * e₁ = e₁ * g₁ by rw [hg₁_eq, mul_sub, mul_one]]
-        exact B.mul_mem_left e₁ hg₁B⟩
-      rw [hAB.inf_eq_bot, Submodule.mem_bot, sub_eq_zero] at hsub; exact hsub.symm
-    let x : R ⧸ J := π e₁; have hx_idem : IsIdempotentElem x := he₁_idem.map π
-    have hxē : x * ē = ē := by
-      have h0 : (1 - x) * ē = 0 := by
-        simpa [π, x] using (hmemL (π (1 - e₁))).mp (hg₁_eq ▸ hBK hg₁B)
-      rw [sub_mul, one_mul, sub_eq_zero] at h0; exact h0.symm
-    obtain ⟨e₀, hπe₀ : π e₀ = ē⟩ := Ideal.Quotient.mk_surjective ē
-    have hēx : ē * x = x := by
-      have haA : (1 - e₀) * e₁ ∈ A := A.mul_mem_left (1 - e₀) he₁A
-      have haK : (1 - e₀) * e₁ ∈ Ideal.comap π L := (hmemL _).mpr <| by
-        rw [map_mul, map_sub, map_one, hπe₀, mul_assoc, hxē, sub_mul, one_mul, hē.eq, sub_self]
-      have haJ : π ((1 - e₀) * e₁) = 0 :=
-        Ideal.Quotient.eq_zero_iff_mem.mpr (hAK.le_jacobson ⟨haA, haK⟩)
-      rw [map_mul, map_sub, map_one, hπe₀, sub_mul, one_mul, sub_eq_zero] at haJ; exact haJ.symm
-    let u0 : R ⧸ J := 1 - ē + x; let v0 : R ⧸ J := 1 - x + ē
-    have hu0v0 : u0 * v0 = 1 := mul_inv_of_idem hx_idem hē hxē hēx
-    have hv0u0 : v0 * u0 = 1 := mul_inv_of_idem hē hx_idem hēx hxē
-    have hconj : u0 * x * v0 = ē := by
-      have hu0x : u0 * x = x := by
-        rw [add_mul, sub_mul, one_mul, hēx, hx_idem.eq, sub_self, zero_add]
-      rw [hu0x, mul_add, mul_sub, mul_one, hx_idem.eq, hxē, sub_self, zero_add]
-    have hmapu : π (1 - e₀ + e₁) = u0 := by rw [map_add, map_sub, map_one, hπe₀]
-    obtain ⟨w, hw⟩ := isUnit_of_map_unit π (1 - e₀ + e₁) (hmapu ▸ ⟨⟨u0, v0, hu0v0, hv0u0⟩, rfl⟩)
-    have hπw : π w = u0 := by rw [hw, hmapu]
-    have hπwinv : π (↑w⁻¹ : R) = v0 := by
-      have h1 : u0 * π (↑w⁻¹ : R) = 1 := by rw [← hπw, ← map_mul, w.mul_inv, map_one]
-      calc π (↑w⁻¹ : R) = (v0 * u0) * π (↑w⁻¹ : R) := by rw [hv0u0, one_mul]
-        _ = v0 * (u0 * π (↑w⁻¹ : R)) := mul_assoc _ _ _
-        _ = v0 := by rw [h1, mul_one]
-    refine ⟨(w : R) * e₁ * (↑w⁻¹ : R), ?_, ?_⟩
-    · calc ((w : R) * e₁ * (↑w⁻¹ : R)) * ((w : R) * e₁ * (↑w⁻¹ : R))
-          = (w : R) * (e₁ * ((↑w⁻¹ : R) * (w : R)) * e₁) * (↑w⁻¹ : R) := by simp [mul_assoc]
-        _ = (w : R) * e₁ * (↑w⁻¹ : R) := by rw [w.inv_mul, mul_one, he₁_idem.eq]
-    · change π ((w : R) * e₁ * (↑w⁻¹ : R)) = ē; rw [map_mul, map_mul, hπw, hπwinv]; exact hconj
+  mp _ I := exists_isProjectiveCover_of_isSemiperfectRing (R ⧸ I)
+  mpr hcov := (isSemiperfectRing_tfae.out 1 4).mpr <| by
+    intro S _ _ _
+    have := IsSimpleModule.nontrivial R S
+    obtain ⟨s, hs⟩ := exists_ne (0 : S)
+    let φ : R →ₗ[R] S := LinearMap.toSpanSingleton R S s
+    have hsurj : Function.Surjective φ := by
+      rw [← LinearMap.range_eq_top]
+      exact (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun hbot ↦
+        hs ((Submodule.mem_bot R).mp (hbot ▸ ⟨1, one_smul R s⟩))
+    let e : (R ⧸ LinearMap.ker φ) ≃ₗ[R] S := φ.quotKerEquivOfSurjective hsurj
+    obtain ⟨P, _, _, f, hf⟩ := hcov (LinearMap.ker φ)
+    exact ⟨P, inferInstance, inferInstance, e.toLinearMap ∘ₗ f,
+      hf.comp e.surjective (by rw [e.ker]; exact isSuperfluous_bot)⟩
 
 /-- **Bass's Finitely-Generated Characterization**: a ring `R : Type u` is semiperfect if and only
 if every finitely generated left `R`-module in `Type u` admits a projective cover in `Type u`. -/
@@ -298,64 +196,12 @@ theorem isSemiperfectRing_iff_forall_finite :
     IsSemiperfectRing R ↔ ∀ (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M],
       ∃ (P : Type u) (_ : AddCommGroup P) (_ : Module R P) (f : P →ₗ[R] M),
         IsProjectiveCover f :=
-  ⟨fun _ M _ _ _ ↦ IsSemiperfectRing.exists_isProjectiveCover_of_finite M,
-    fun h ↦ isSemiperfectRing_iff_forall_quotient_ideal.mpr fun I ↦ h (R ⧸ I)⟩
-
-variable (R) in
-/-- **Bass's Semiperfect Characterization Theorem (`TFAE`)**: for any ring `R : Type u`, the
-following are equivalent:
-1. `R` is semiperfect (`TauCeti.IsSemiperfectRing R`);
-2. every finitely generated left `R`-module admits a projective cover;
-3. every cyclic quotient `R ⧸ I` (`I : Ideal R`) admits a projective cover. -/
-theorem isSemiperfectRing_tfae :
-    List.TFAE [IsSemiperfectRing R,
-      ∀ (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M],
-        ∃ (P : Type u) (_ : AddCommGroup P) (_ : Module R P) (f : P →ₗ[R] M), IsProjectiveCover f,
-      ∀ I : Ideal R, ∃ (P : Type u) (_ : AddCommGroup P) (_ : Module R P)
-        (f : P →ₗ[R] R ⧸ I), IsProjectiveCover f] := by
-  tfae_have 1 → 2 := fun h ↦ isSemiperfectRing_iff_forall_finite.mp h
-  tfae_have 2 → 3 := fun h I ↦ h (R ⧸ I)
-  tfae_have 3 → 1 := fun h ↦ isSemiperfectRing_iff_forall_quotient_ideal.mpr h
-  tfae_finish
-
-private lemma isSemiperfectRing_of_ringEquiv {A : Type u} {B : Type v} [Ring A] [Ring B]
-    (φ : A ≃+* B) (hA : IsSemiperfectRing A) : IsSemiperfectRing B := by
-  have : RingHomSurjective φ.toRingHom := ⟨φ.surjective⟩
-  have : RingHomSurjective φ.symm.toRingHom := ⟨φ.symm.surjective⟩
-  let toB : (A ⧸ Ring.jacobson A) →+* (B ⧸ Ring.jacobson B) :=
-    Ideal.Quotient.lift (Ring.jacobson A) ((Ideal.Quotient.mk (Ring.jacobson B)).comp φ.toRingHom)
-      fun a ha ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (Ring.le_comap_jacobson φ.toRingHom ha)
-  let toA : (B ⧸ Ring.jacobson B) →+* (A ⧸ Ring.jacobson A) :=
-    Ideal.Quotient.lift (Ring.jacobson B)
-      ((Ideal.Quotient.mk (Ring.jacobson A)).comp φ.symm.toRingHom) fun b hb ↦
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ring.le_comap_jacobson φ.symm.toRingHom hb)
-  let qEquiv : (A ⧸ Ring.jacobson A) ≃+* (B ⧸ Ring.jacobson B) :=
-    RingEquiv.ofRingHom toB toA
-      (RingHom.ext fun z ↦ by obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z; simp [toA, toB])
-      (RingHom.ext fun z ↦ by obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective z; simp [toA, toB])
-  have : RingHomInvPair qEquiv.toRingHom qEquiv.symm.toRingHom :=
-    ⟨RingHom.ext qEquiv.symm_apply_apply, RingHom.ext qEquiv.apply_symm_apply⟩
-  have : RingHomInvPair qEquiv.symm.toRingHom qEquiv.toRingHom :=
-    ⟨RingHom.ext qEquiv.apply_symm_apply, RingHom.ext qEquiv.symm_apply_apply⟩
-  let eQ : (A ⧸ Ring.jacobson A) ≃ₛₗ[qEquiv.toRingHom] (B ⧸ Ring.jacobson B) :=
-    { qEquiv with map_smul' := map_mul qEquiv }
-  let o := Submodule.orderIsoMapComap eQ
-  have hssA : IsSemisimpleRing (A ⧸ Ring.jacobson A) := hA.isSemisimpleRing
-  have hssB : IsSemisimpleRing (B ⧸ Ring.jacobson B) := by
-    refine { exists_isCompl := fun L ↦ ?_ }
-    obtain ⟨L', hL'⟩ := exists_isCompl (o.symm L)
-    exact ⟨o L', by simpa using o.isCompl hL'⟩
-  refine { isSemisimpleRing := hssB, exists_isIdempotentElem_eq := fun ē hē ↦ ?_ }
-  obtain ⟨f, hf, hfeq⟩ :=
-    hA.exists_isIdempotentElem_eq (qEquiv.symm ē) (hē.map qEquiv.symm.toRingHom)
-  exact ⟨φ f, hf.map φ.toRingHom, by
-    change qEquiv (Ideal.Quotient.mk (Ring.jacobson A) f) = ē
-    rw [hfeq, qEquiv.apply_symm_apply]⟩
+  isSemiperfectRing_tfae.out 1 3
 
 /-- Semiperfectness is invariant under ring equivalences across arbitrary universes. -/
 theorem _root_.RingEquiv.isSemiperfectRing_iff {S : Type v} [Ring S] (e : R ≃+* S) :
     IsSemiperfectRing R ↔ IsSemiperfectRing S :=
-  ⟨isSemiperfectRing_of_ringEquiv e, isSemiperfectRing_of_ringEquiv e.symm⟩
+  ⟨fun _ ↦ e.isSemiperfectRing, fun _ ↦ e.symm.isSemiperfectRing⟩
 
 end BassSemiperfect
 
@@ -445,27 +291,11 @@ namespace Module
 section ProjectiveTraceIdeal
 variable {R P : Type*} [Semiring R] [AddCommMonoid P] [Module R P] [Projective R P]
 
-/-- **Dual-basis expansion of elements in a projective module**: for any projective `R`-module `P`
-and `x : P`, there exist finitely many linear forms `φ i : Module.Dual R P` and vectors `y i : P`
-such that `∑ i, φ i x • y i = x`. -/
-theorem exists_fin_dual_sum_eq (x : P) :
-    ∃ (n : ℕ) (φ : Fin n → Dual R P) (y : Fin n → P), ∑ i, φ i x • y i = x := by
-  classical
-  obtain ⟨s, hs⟩ := projective_def.mp ‹Projective R P›
-  let e := (s x).support.equivFin
-  refine ⟨(s x).support.card, fun i ↦ (Finsupp.lapply (e.symm i).1).comp s,
-    fun i ↦ (e.symm i).1, ?_⟩
-  have hsum : ∑ i, s x (e.symm i).1 • (e.symm i).1 = ∑ p ∈ (s x).support, s x p • p := by
-    rw [← Finset.sum_attach (s := (s x).support)]
-    exact e.symm.sum_comp (fun q : {p // p ∈ (s x).support} ↦ s x q.1 • q.1)
-  simpa [Finsupp.linearCombination_apply, Finsupp.sum] using hsum.trans (hs x)
-
 /-- **Dual-basis trace membership**: every element `x` of a projective `R`-module `P` lies in
 `Module.traceIdeal R P • ⊤`. -/
 theorem mem_traceIdeal_smul_top (x : P) : x ∈ traceIdeal R P • (⊤ : Submodule R P) := by
-  obtain ⟨n, φ, y, hx⟩ := exists_fin_dual_sum_eq (R := R) x
-  exact hx ▸ Submodule.sum_mem _ fun i _ ↦
-    Submodule.smul_mem_smul (apply_mem_traceIdeal (φ i) x) Submodule.mem_top
+  rw [traceIdeal_smul_top]
+  exact Submodule.mem_top
 
 /-- **Idempotence of the trace ideal of a projective module**: for any projective left `R`-module
 `P` over any semiring `R`, `(Module.traceIdeal R P) ^ 2 = Module.traceIdeal R P`. -/
@@ -527,9 +357,9 @@ private def hellerSplitEquiv {M N : Type*} [AddCommGroup M] [Module R M]
     ext; · exact map_add p z₁ z₂
     simp only [Prod.mk_add_mk, Submodule.coe_add, map_add]; abel
   map_smul' r z := by ext <;> simp [smul_sub]
-  invFun x := σ x.1 + x.2.1
+  invFun x := σ x.1 + x.2.val
   left_inv _ := by simp
-  right_inv := fun ⟨_, k⟩ ↦ by ext <;> simp [← comp_apply, h, mem_ker.mp k.2]
+  right_inv := fun ⟨_, k⟩ ↦ by ext <;> simp [← comp_apply, h, mem_ker.mp k.property]
 
 private lemma hellerCoprod_comp_prod {Q : Type*} [AddCommGroup Q] [Module R Q]
     {f : A →ₗ[R] B} {g : B →ₗ[R] A} {v₁ : B →ₗ[R] Q} {v₂ : Q →ₗ[R] B}
@@ -703,10 +533,12 @@ theorem isProjectiveHomotopyEquiv_ker_of_surjective {P₁ P₂ M : Type*}
     simp only [K₁, K₂, Submodule.mem_prod, Submodule.mem_top, true_and, and_true,
       LinearMap.mem_ker, he' (e.symm y), e.apply_symm_apply]
   let i₁ : (LinearMap.ker π₁ × P₂) ≃ₗ[R] K₁ :=
-    { toFun x := ⟨(x.1.1, x.2), x.1.2, Submodule.mem_top⟩, invFun z := (⟨z.1.1, z.2.1⟩, z.1.2)
+    { toFun x := ⟨(x.1.val, x.2), x.1.property, Submodule.mem_top⟩, invFun z :=
+        (⟨z.val.1, z.property.1⟩, z.val.2)
       left_inv _ := rfl, right_inv _ := rfl, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   let i₂ : K₂ ≃ₗ[R] (LinearMap.ker π₂ × P₁) :=
-    { toFun z := (⟨z.1.2, z.2.2⟩, z.1.1), invFun x := ⟨(x.2, x.1.1), Submodule.mem_top, x.1.2⟩
+    { toFun z := (⟨z.val.2, z.property.2⟩, z.val.1), invFun x :=
+        ⟨(x.2, x.1.val), Submodule.mem_top, x.1.property⟩
       left_inv _ := rfl, right_inv _ := rfl, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   let eStab := i₁.trans ((e.ofSubmodules K₁ K₂ hmap).trans i₂)
   exact (PaperLib.Module.isProjectiveHomotopyEquiv_def R _ _).mpr
@@ -750,13 +582,6 @@ section SpectrumAndWitnesses
     exact ⟨fun hconn ↦ False.elim <| let ⟨p⟩ := hconn.toNonempty
       p.isPrime.ne_top (Subsingleton.elim _ _), fun hind ↦ False.elim (hR hind.nontrivial)⟩
 
-/-- Every nontrivial ring without zero divisors is indecomposable as a left module over itself. -/
-theorem TauCeti.isIndecomposableModule_self_of_noZeroDivisors {R : Type*} [Ring R]
-    [Nontrivial R] [NoZeroDivisors R] : TauCeti.IsIndecomposableModule R R := by
-  refine (TauCeti.isIndecomposableModule_self_iff R).mpr ⟨‹_›, fun e he ↦ ?_⟩
-  have hmul : e * (e - 1) = 0 := by rw [mul_sub, mul_one, he.eq, sub_self]
-  exact (mul_eq_zero.mp hmul).imp id sub_eq_zero.mp
-
 /-- No `ℤ`-module `P` admits a projective cover `P →ₗ[ℤ] ℤ ⧸ Ideal.span {(2 : ℤ)}`. -/
 theorem TauCeti.not_exists_isProjectiveCover_int_quotient_two :
     ¬ ∃ (P : Type) (_ : AddCommGroup P) (_ : Module ℤ P)
@@ -764,8 +589,7 @@ theorem TauCeti.not_exists_isProjectiveCover_int_quotient_two :
   rintro ⟨P, _, _, f, hf⟩
   obtain ⟨A, B, hAB, hB, hA⟩ :=
     TauCeti.exists_isCompl_le_and_inf_isSuperfluous_of_isProjectiveCover hf
-  rcases (TauCeti.isIndecomposableModule_self_of_noZeroDivisors (R := ℤ)).eq_bot_or_eq_bot hAB
-    with rfl | rfl
+  rcases (TauCeti.isIndecomposableModule_self_of_isDomain ℤ).eq_bot_or_eq_bot hAB with rfl | rfl
   · have hBtop : B = ⊤ := by simpa using hAB.sup_eq_top
     obtain ⟨k, hk⟩ := Ideal.mem_span_singleton.mp (hB (hBtop ▸ Submodule.mem_top : (1 : ℤ) ∈ B))
     omega

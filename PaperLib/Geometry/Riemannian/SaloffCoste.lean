@@ -45,6 +45,12 @@ Re-exports all four `PaperLib.Geometry.Riemannian.SaloffCoste.*` submodules (`Di
 * `saloffCoste_sobolev_ball_euclideanSpace_fin2_witness`,
   `saloffCoste_sobolev_ball_euclideanSpace_fin3_witness`: concrete `[Nontrivial]` non-vacuity
   witnesses on `EuclideanSpace ℝ (Fin 2)` and `EuclideanSpace ℝ (Fin 3)`.
+
+## References
+
+* Jie He, Youde Wang, Guodong Wei, *Gradient estimate for solutions of the equation $\Delta_p
+  v+av^{q}=0$ on a complete Riemannian manifold*, arXiv:2304.08238 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,7 +99,7 @@ theorem saloffCosteExpConst_pos {n : ℕ} (hn : 2 ≤ n) : 0 < saloffCosteExpCon
 private theorem two_pow_le_exp_nat (k : ℕ) : (2 : ℝ) ^ k ≤ Real.exp (k : ℝ) := by
   have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   calc (2 : ℝ) ^ k ≤ (Real.exp 1) ^ k := pow_le_pow_left₀ zero_le_two h2e k
-    _ = Real.exp (k : ℝ) := by rw [← Real.exp_nat_mul, mul_one]
+    _ = Real.exp (k : ℝ) := by rw [← Real.exp_natCast_mul, mul_one]
 
 private theorem one_le_doubling_const {n : ℕ} (hn : 2 ≤ n) (κ : ℝ) {R : ℝ} (hR : 0 ≤ R) :
     1 ≤ (2 : ℝ) ^ n * Real.exp (((n : ℝ) - 1) * Real.sqrt κ * (2 * R)) :=
@@ -119,7 +125,7 @@ private theorem strongSobolevOneConst_le_pow_exp {n : ℕ} (hn : 2 ≤ n) {κ R 
   have hE1 : 1 ≤ E := Real.one_le_exp harg_nn
   have hE_sq : Real.exp (((n : ℝ) - 1) * Real.sqrt κ * (2 * R)) = E ^ 2 := by
     dsimp only [E]
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have h2ν : (2 : ℝ) ^ ν = (2 : ℝ) ^ d := Real.rpow_natCast 2 d
   have h2d_ge1 : (1 : ℝ) ≤ (2 : ℝ) ^ d := one_le_pow₀ one_le_two
   have hCD_ge1 : 1 ≤ C_D := one_le_doubling_const hn κ hR
@@ -183,7 +189,7 @@ theorem strongSobolevOneConst_le_exp_saloffCosteExpConst {n : ℕ} (hn : 2 ≤ n
     _ ≤ Real.exp ((9 * d + 11 : ℕ) : ℝ) *
           Real.exp (13 * (((n : ℝ) - 1) * Real.sqrt κ * R)) := by
         rw [show E ^ 13 = Real.exp (13 * (((n : ℝ) - 1) * Real.sqrt κ * R)) by
-          dsimp only [E]; rw [← Real.exp_nat_mul]; push_cast; rfl]
+          dsimp only [E]; rw [← Real.exp_natCast_mul]; push_cast; rfl]
         exact mul_le_mul_of_nonneg_right (two_pow_le_exp_nat (9 * d + 11)) (Real.exp_pos _).le
     _ = Real.exp (((9 * d + 11 : ℕ) : ℝ) + 13 * (((n : ℝ) - 1) * Real.sqrt κ * R)) :=
         (Real.exp_add _ _).symm
@@ -227,7 +233,7 @@ theorem saloffCosteConst_le_exp_saloffCosteExpConst {n : ℕ} (hn : 2 ≤ n) {κ
     _ ≤ Real.exp ((18 * d + 27 : ℕ) : ℝ) *
           Real.exp (26 * (((n : ℝ) - 1) * Real.sqrt κ * R)) := by
         rw [show E ^ 26 = Real.exp (26 * (((n : ℝ) - 1) * Real.sqrt κ * R)) by
-          dsimp only [E]; rw [← Real.exp_nat_mul]; push_cast; rfl]
+          dsimp only [E]; rw [← Real.exp_natCast_mul]; push_cast; rfl]
         exact mul_le_mul_of_nonneg_right (two_pow_le_exp_nat (18 * d + 27)) (Real.exp_pos _).le
     _ = Real.exp (((18 * d + 27 : ℕ) : ℝ) + 26 * (((n : ℝ) - 1) * Real.sqrt κ * R)) :=
         (Real.exp_add _ _).symm
@@ -252,16 +258,6 @@ variable
   [IsRiemannianManifold I M] [CompleteSpace M]
   [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-
-omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M] [CompleteSpace M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-private theorem mgradient_eq_zero_of_notMem_tsupport {f : M → ℝ} {x : M}
-    (hx : x ∉ tsupport f) : mgradient I f x = 0 := by
-  have hzero : f =ᶠ[𝓝 x] (0 : M → ℝ) := notMem_tsupport_iff_eventuallyEq.mp hx
-  rw [mgradient_def, hzero.mvfderiv_eq, ← mgradient_def]
-  change mgradient I (fun _ : M ↦ (0 : ℝ)) x = 0
-  rw [mgradient_const]; rfl
 
 private theorem riemannianVolume_doubling_ball (hdim : 2 ≤ Module.finrank ℝ E) {κ : ℝ}
     (hκ : 0 ≤ κ)

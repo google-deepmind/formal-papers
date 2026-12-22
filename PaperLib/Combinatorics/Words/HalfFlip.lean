@@ -38,6 +38,11 @@ used when transferring factor avoidance across uniform morphisms.
   `InfiniteWord.not_isHalfFlipAvoidable_one_one`,
   `InfiniteWord.not_isHalfFlipAvoidable_one_two`:
   base-case unavoidability witnesses over empty, $1$-letter, and $2$-letter alphabets.
+
+## References
+
+* Pascal Ochem, *Half-flips are 5-avoidable*, arXiv:2605.18811 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -551,10 +556,10 @@ lemma applyUniform_def (hq : 0 < q) (f : α → Fin q → β) (w : ℕ → α) (
 /-- Evaluation of `applyUniform hq f w` at `q * m + r` equals `f (w m) r`. -/
 @[simp, grind =] lemma applyUniform_mul_add (hq : 0 < q) (f : α → Fin q → β) (w : ℕ → α)
     (m : ℕ) (r : Fin q) :
-    applyUniform hq f w (q * m + r.1) = f (w m) r := by
-  have hdiv : (q * m + r.1) / q = m := by
+    applyUniform hq f w (q * m + r.val) = f (w m) r := by
+  have hdiv : (q * m + r.val) / q = m := by
     rw [Nat.mul_add_div hq, Nat.div_eq_of_lt r.isLt, Nat.add_zero]
-  have hmod : (q * m + r.1) % q = r.1 := by
+  have hmod : (q * m + r.val) % q = r.val := by
     rw [Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
   simp only [applyUniform_def, hdiv]
   congr 1
@@ -574,7 +579,7 @@ lemma infSlice_applyUniform_mul (hq : 0 < q) (f : α → Fin q → β) (w : ℕ 
     exact (Nat.div_lt_iff_lt_mul hq).2 (Nat.mul_comm q m ▸ hj_lt)
   rw [List.getElem_infSlice w i m (j / q) hdiv_lt]
   let r : Fin q := ⟨j % q, Nat.mod_lt j hq⟩
-  have hidx : q * i + j = q * (i + j / q) + r.1 := by
+  have hidx : q * i + j = q * (i + j / q) + r.val := by
     dsimp [r]
     rw [Nat.mul_add, Nat.add_assoc, Nat.div_add_mod]
   rw [hidx, applyUniform_mul_add]

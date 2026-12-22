@@ -41,6 +41,11 @@ slot insertion under standard Lean axioms:
   `Equiv.Perm.rMajorIndex_insertMaxPerm_of_not_isActiveInsertPos`,
   `Equiv.Perm.activeInsertion_witness`: exact effect of maximum-value insertion on
   `(rDescentCount r, rMajorIndex r)` and concrete witness.
+
+## References
+
+* Shao-Hua Liu, *New $r$-Euler--Mahonian statistics involving Denert's statistic*,
+  arXiv:2508.12717 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

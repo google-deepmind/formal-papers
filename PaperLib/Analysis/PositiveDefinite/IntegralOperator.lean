@@ -5,6 +5,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
@@ -56,6 +57,11 @@ perturbation bound in terms of the `ℓ²(ι, H)` sample average.
   empirical-vs-population norm domination.
 * `RKHS.exists_nontrivial_integralOp_finTwo`:
   concrete nontrivial witness on `Fin 2` via `RKHS.OfKernel` with uniform probability measure.
+
+## References
+
+* Gilles Germain, *The general regularisation scheme applied to conditional density estimation*,
+  arXiv:2605.09717 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -553,36 +559,12 @@ theorem continuous_rankOneCols (b : HilbertBasis ι ℝ H) : Continuous (rankOne
     _ < (2 * ‖v‖ + 2) * (ε / (2 * ‖v‖ + 2)) := mul_lt_mul_of_pos_left h2 hdenom
     _ = ε := mul_div_cancel₀ ε hdenom.ne'
 
-private lemma countable_of_orthonormal [TopologicalSpace.SeparableSpace H] {κ : Type*}
-    {v : κ → H} (hv : Orthonormal ℝ v) : Countable κ := by
-  obtain ⟨s, hs_cnt, hs_dense⟩ := TopologicalSpace.exists_countable_dense H
-  have hdist : ∀ i j : κ, i ≠ j → (1 : ℝ) ≤ dist (v i) (v j) := fun i j hij ↦ by
-    rw [dist_eq_norm]
-    have hsq : ‖v i - v j‖ ^ 2 = 2 := by
-      rw [norm_sub_sq_real, hv.1 i, hv.1 j, hv.2 hij]
-      norm_num
-    nlinarith [norm_nonneg (v i - v j)]
-  have hex : ∀ i : κ, ∃ x : s, dist (x : H) (v i) < 1 / 2 := fun i ↦ by
-    obtain ⟨x, hxb, hxs⟩ := hs_dense.inter_open_nonempty (Metric.ball (v i) (1 / 2))
-      Metric.isOpen_ball ⟨v i, Metric.mem_ball_self (by norm_num)⟩
-    exact ⟨⟨x, hxs⟩, Metric.mem_ball.mp hxb⟩
-  choose φ hφ using hex
-  have hφ_inj : Function.Injective φ := fun i j hij ↦ by
-    by_contra hne
-    have h1 := hdist i j hne
-    have htri : dist (v i) (v j) ≤ dist (φ i : H) (v i) + dist (φ j : H) (v j) := by
-      rw [← hij, dist_comm (φ i : H)]
-      exact dist_triangle _ _ _
-    linarith [hφ i, hφ j]
-  have : Countable s := hs_cnt.to_subtype
-  exact hφ_inj.countable
-
 /-- Every separable real Hilbert space admits a Hilbert basis indexed by a countable type. -/
 theorem exists_countable_hilbertBasis_real (E : Type*) [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] [TopologicalSpace.SeparableSpace E] :
     ∃ (ι : Type) (_ : Countable ι), Nonempty (HilbertBasis ι ℝ E) := by
   obtain ⟨w, b, -⟩ := exists_hilbertBasis ℝ E
-  have hcnt : Countable w := countable_of_orthonormal b.orthonormal
+  have hcnt : Countable w := b.orthonormal.countable_of_separableSpace
   obtain ⟨f, hf⟩ := Countable.exists_injective_nat w
   let e : w ≃ Set.range f := Equiv.ofInjective f hf
   refine ⟨Set.range f, inferInstance, ⟨HilbertBasis.mk (b.orthonormal.comp _ e.symm.injective) ?_⟩⟩
@@ -786,7 +768,7 @@ private lemma hilbertSchmidtEnergy_inclusionL2_le
   calc ∫⁻ z, ∑' i : τ, ‖b i z‖ₑ ^ 2 ∂μ
       = ∫⁻ z, ‖scalarKerVec H z‖ₑ ^ 2 ∂μ := by
         refine lintegral_congr fun z ↦ ?_
-        have hparseval := b.tsum_enorm_sq_inner (scalarKerVec H z)
+        have hparseval := b.tsum_eNorm_inner_sq (scalarKerVec H z)
         simpa only [inner_scalarKerVec_right] using hparseval
     _ ≤ ∫⁻ _z : Z, ENNReal.ofReal (κ ^ 2) ∂μ := by
         refine lintegral_mono fun z ↦ ?_

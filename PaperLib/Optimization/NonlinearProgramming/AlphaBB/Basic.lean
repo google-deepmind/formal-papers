@@ -49,6 +49,12 @@ and `TauCeti.hessianOperator`.
   `Optimization.inner_hessianOperator_alphaBBUnderestimator`,
   `Optimization.inner_hessianOperator_alphaBBUniform`,
   `Optimization.hessianMatrix_alphaBBUnderestimator`, `Optimization.hessianMatrix_alphaBBUniform`.
+
+## References
+
+* Krishan Kumar, Ashutosh Sharma, Gauransh Dingwani, Nikhil Gupta, Vaishnavi Gupta, et al.,
+  *INTHOP: A Second-Order Globally Convergent Method for Nonconvex Optimization*,
+  arXiv:2510.22342 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

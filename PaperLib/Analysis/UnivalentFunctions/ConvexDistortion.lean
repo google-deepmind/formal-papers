@@ -8,6 +8,7 @@ import PaperLib.Analysis.HarmonicMapping.BoundaryDisc
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
@@ -42,6 +43,12 @@ $\mathcal{C}$ (`Complex.IsConvexAnalytic`) on `Metric.ball (0 : ℂ) 1`:
   `Complex.hasSum_convexHalfPlaneFun`,
   `Complex.iteratedDeriv_convexHalfPlaneFun_zero_div_factorial`,
   `Complex.koebeRadius_image_convexHalfPlaneFun`, `Complex.not_isConvexAnalytic_koebeFun`
+
+## References
+
+* Sujoy Majumder, Nabadwip Sarkar, Molla Basir Ahamed, *Differential Operators, Multiple Schwarz
+  Functions, and the Bohr Radius of Stable Harmonic Maps*, arXiv:2511.11064 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

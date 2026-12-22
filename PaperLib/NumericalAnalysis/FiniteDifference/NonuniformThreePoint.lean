@@ -70,6 +70,9 @@ $(x_0 - h_-, x_0, x_0 + h_+)$, proved unconditionally under standard Lean axioms
   Mathematics of Computation 51 (1988), no. 184, 699–706.
 * E. Isaacson and H. B. Keller, *Analysis of Numerical Methods* (1994), Dover Publications,
   New York, Ch. 6 (§6.1), ISBN 978-0-486-66029-5.
+* Abhisek Ganguly, Santosh Ansumali, Sauro Succi, *Kinetic-based regularization: Learning
+  spatial derivatives and PDE applications*, arXiv:2603.06380 (2026) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

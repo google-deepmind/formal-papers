@@ -28,6 +28,11 @@ All proofs use standard Lean axioms.
   for every `1 < p < ∞`, there exists `C > 0` independent of `μ > 0`, `|α| ≤ 2m`, and
   `v ∈ 𝓢(ℝ^{d+1}, ℂ)` such that `μ^{2m - |α|} ‖∂^α (K_μ v)‖_{L^p(ℝ^{d+1}_+)}` is bounded by
   `C ∑_{|γ| ≤ 2m} μ^{2m - |γ|} ‖∂^γ v‖_{L^p(ℝ^{d+1}_+)}`.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,8 +94,8 @@ private lemma exists_dom_poissonTrace_integrand {d m : ℕ} (hm : 1 ≤ m)
         (poissonTraceMultiplier hm c hc μ α j t s ξ' *
           𝓕 (traceSourceSchwartz d m μ j v s) ξ')‖ ≤
         (C_dom * (1 + ‖ξ'‖) ^ (-(d + 1 : ℤ))) * Real.exp (-μ * s) := by
-  let vj := coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v
-  let vj1 := coordMultiDerivSchwartz (Pi.single (Fin.last d) (j.1 + 1)) v
+  let vj := coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v
+  let vj1 := coordMultiDerivSchwartz (Pi.single (Fin.last d) (j.val + 1)) v
   obtain ⟨C₀, c₁, hC₀, hc₁, hker⟩ :=
     norm_iteratedDeriv_poissonKernelSymbol_le hm hc (α (Fin.last d))
   obtain ⟨M₁, hM₁, hB₁⟩ := norm_fourier_sliceSchwartz_le vj
@@ -101,7 +106,7 @@ private lemma exists_dom_poissonTrace_integrand {d m : ℕ} (hm : 1 ≤ m)
   let D_exp : ℝ := (N.factorial : ℝ) / c₂ ^ N
   let K_μ : ℝ := (1 + 1 / μ) ^ N
   let C_dom : ℝ :=
-    μ ^ (2 * m - MultiIndex.degree α) * C₀ * ((M₁ + M₂ / μ) * μ⁻¹ ^ j.1) * D_exp * K_μ
+    μ ^ (2 * m - MultiIndex.degree α) * C₀ * ((M₁ + M₂ / μ) * μ⁻¹ ^ j.val) * D_exp * K_μ
   refine ⟨C_dom, by positivity, fun y' ξ' {s} hs ↦ ?_⟩
   have hρ_pos : 0 < freqScale ξ' μ := freqScale_pos_of_pos ξ' hμ
   have hρ_ge_μ : μ ≤ freqScale ξ' μ := le_freqScale_of_nonneg ξ' hμ.le
@@ -111,10 +116,11 @@ private lemma exists_dom_poissonTrace_integrand {d m : ℕ} (hm : 1 ≤ m)
           𝓕 (traceSourceSchwartz d m μ j v s) ξ')‖ ≤
       μ ^ (2 * m - MultiIndex.degree α) *
         (freqScale ξ' μ) ^ (∑ i : Fin d, α i.castSucc) *
-        (C₀ * (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.1 : ℤ)) *
+        (C₀ * (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.val : ℤ)) *
           Real.exp (-c₁ * t * freqScale ξ' μ)) *
-        ((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) * Real.exp (-s * freqScale ξ' μ)) *
-        ((freqScale ξ' μ) ^ (2 * m - j.1) * M₁ + (freqScale ξ' μ) ^ (2 * m - j.1 - 1) * M₂) := by
+        ((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) * Real.exp (-s * freqScale ξ' μ)) *
+        ((freqScale ξ' μ) ^ (2 * m - j.val) * M₁ +
+            (freqScale ξ' μ) ^ (2 * m - j.val - 1) * M₂) := by
     simp only [Circle.norm_smul, norm_mul, poissonTraceMultiplier_def,
       fourier_traceSourceSchwartz_apply hμ j v s ξ']
     have h1 : ‖(μ : ℂ) ^ (2 * m - MultiIndex.degree α) *
@@ -139,13 +145,13 @@ private lemma exists_dom_poissonTrace_integrand {d m : ℕ} (hm : 1 ≤ m)
         _ = (2 * Real.pi * ‖ξ'‖) ^ (∑ i : Fin d, α i.castSucc) := (mul_pow _ _ _).symm
         _ ≤ (freqScale ξ' μ) ^ (∑ i : Fin d, α i.castSucc) :=
             pow_le_pow_left₀ (by positivity) (two_pi_mul_norm_le_freqScale ξ' μ) _
-    have h2 : ‖(((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) *
+    have h2 : ‖(((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) *
           Real.exp (-s * freqScale ξ' μ) : ℝ) : ℂ)‖ =
-        (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) * Real.exp (-s * freqScale ξ' μ) := by
+        (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) * Real.exp (-s * freqScale ξ' μ) := by
       rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    have h3 : ‖((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1) * 𝓕 (sliceSchwartz d s vj) ξ' -
-          ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1 - 1) * 𝓕 (sliceSchwartz d s vj1) ξ'‖ ≤
-        (freqScale ξ' μ) ^ (2 * m - j.1) * M₁ + (freqScale ξ' μ) ^ (2 * m - j.1 - 1) * M₂ := by
+    have h3 : ‖((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val) * 𝓕 (sliceSchwartz d s vj) ξ' -
+          ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val - 1) * 𝓕 (sliceSchwartz d s vj1) ξ'‖ ≤
+        (freqScale ξ' μ) ^ (2 * m - j.val) * M₁ + (freqScale ξ' μ) ^ (2 * m - j.val - 1) * M₂ := by
       refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
       · rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hρ_pos.le]
         exact mul_le_mul_of_nonneg_left (hB₁ s ξ') (by positivity)
@@ -157,47 +163,48 @@ private lemma exists_dom_poissonTrace_integrand {d m : ℕ} (hm : 1 ≤ m)
             (2 * Real.pi * Complex.I) ^ (∑ i : Fin d, α i.castSucc) *
             (∏ i : Fin d, (ξ' i : ℂ) ^ (α i.castSucc))‖ *
           ‖iteratedDeriv (α (Fin.last d)) (poissonKernelSymbol hm c hc ξ' μ j) t‖ *
-          ((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) * Real.exp (-s * freqScale ξ' μ)) *
-          ‖((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1) * 𝓕 (sliceSchwartz d s vj) ξ' -
-            ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1 - 1) * 𝓕 (sliceSchwartz d s vj1) ξ'‖ ≤
+          ((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) * Real.exp (-s * freqScale ξ' μ)) *
+          ‖((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val) * 𝓕 (sliceSchwartz d s vj) ξ' -
+            ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val - 1) * 𝓕 (sliceSchwartz d s vj1) ξ'‖ ≤
         μ ^ (2 * m - MultiIndex.degree α) *
           (freqScale ξ' μ) ^ (∑ i : Fin d, α i.castSucc) *
-          (C₀ * (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.1 : ℤ)) *
+          (C₀ * (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.val : ℤ)) *
             Real.exp (-c₁ * t * freqScale ξ' μ)) *
-          ((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) * Real.exp (-s * freqScale ξ' μ)) *
-          ((freqScale ξ' μ) ^ (2 * m - j.1) * M₁ +
-            (freqScale ξ' μ) ^ (2 * m - j.1 - 1) * M₂) := by gcongr
+          ((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) * Real.exp (-s * freqScale ξ' μ)) *
+          ((freqScale ξ' μ) ^ (2 * m - j.val) * M₁ +
+            (freqScale ξ' μ) ^ (2 * m - j.val - 1) * M₂) := by gcongr
     simpa only [norm_mul, vj, vj1] using hstep
   refine hnorm_Φ.trans ?_
   have hexp_s : Real.exp (-s * freqScale ξ' μ) ≤ Real.exp (-μ * s) :=
     Real.exp_le_exp.2 (by nlinarith)
   have hpow_comb : (freqScale ξ' μ) ^ (∑ i : Fin d, α i.castSucc) *
-      (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.1 : ℤ)) *
-      (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) *
-      ((freqScale ξ' μ) ^ (2 * m - j.1) * M₁ + (freqScale ξ' μ) ^ (2 * m - j.1 - 1) * M₂) ≤
-      ((M₁ + M₂ / μ) * μ⁻¹ ^ j.1) * (freqScale ξ' μ) ^ (MultiIndex.degree α + 1) := by
-    have hM : (freqScale ξ' μ) ^ (2 * m - j.1) * M₁ + (freqScale ξ' μ) ^ (2 * m - j.1 - 1) * M₂ ≤
-        (M₁ + M₂ / μ) * (freqScale ξ' μ) ^ (2 * m - j.1) := by
-      have hsub : (freqScale ξ' μ) ^ (2 * m - j.1 - 1) ≤
-          μ⁻¹ * (freqScale ξ' μ) ^ (2 * m - j.1) := by
+      (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.val : ℤ)) *
+      (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) *
+      ((freqScale ξ' μ) ^ (2 * m - j.val) * M₁ + (freqScale ξ' μ) ^ (2 * m - j.val - 1) * M₂) ≤
+      ((M₁ + M₂ / μ) * μ⁻¹ ^ j.val) * (freqScale ξ' μ) ^ (MultiIndex.degree α + 1) := by
+    have hM : (freqScale ξ' μ) ^ (2 * m - j.val) * M₁ +
+        (freqScale ξ' μ) ^ (2 * m - j.val - 1) * M₂ ≤
+        (M₁ + M₂ / μ) * (freqScale ξ' μ) ^ (2 * m - j.val) := by
+      have hsub : (freqScale ξ' μ) ^ (2 * m - j.val - 1) ≤
+          μ⁻¹ * (freqScale ξ' μ) ^ (2 * m - j.val) := by
         have h1 : 1 ≤ μ⁻¹ * freqScale ξ' μ := by rw [inv_mul_eq_div, one_le_div hμ]; exact hρ_ge_μ
-        have hpow_eq : (freqScale ξ' μ) ^ (2 * m - j.1) =
-            (freqScale ξ' μ) ^ (2 * m - j.1 - 1) * freqScale ξ' μ := by
-          rw [← pow_succ, show 2 * m - j.1 - 1 + 1 = 2 * m - j.1 by omega]
-        calc (freqScale ξ' μ) ^ (2 * m - j.1 - 1)
-            = (freqScale ξ' μ) ^ (2 * m - j.1 - 1) * 1 := (mul_one _).symm
-          _ ≤ (freqScale ξ' μ) ^ (2 * m - j.1 - 1) * (μ⁻¹ * freqScale ξ' μ) :=
+        have hpow_eq : (freqScale ξ' μ) ^ (2 * m - j.val) =
+            (freqScale ξ' μ) ^ (2 * m - j.val - 1) * freqScale ξ' μ := by
+          rw [← pow_succ, show 2 * m - j.val - 1 + 1 = 2 * m - j.val by omega]
+        calc (freqScale ξ' μ) ^ (2 * m - j.val - 1)
+            = (freqScale ξ' μ) ^ (2 * m - j.val - 1) * 1 := (mul_one _).symm
+          _ ≤ (freqScale ξ' μ) ^ (2 * m - j.val - 1) * (μ⁻¹ * freqScale ξ' μ) :=
               mul_le_mul_of_nonneg_left h1 (by positivity)
-          _ = μ⁻¹ * (freqScale ξ' μ) ^ (2 * m - j.1) := by rw [hpow_eq]; ring
+          _ = μ⁻¹ * (freqScale ξ' μ) ^ (2 * m - j.val) := by rw [hpow_eq]; ring
       rw [add_mul, div_eq_mul_inv]
       nlinarith [hM₂]
     have hdeg_split : (∑ i : Fin d, α i.castSucc) + α (Fin.last d) = MultiIndex.degree α := by
       rw [MultiIndex.degree_def, Fin.sum_univ_castSucc]
     have hrp : (freqScale ξ' μ) ^ (∑ i : Fin d, α i.castSucc) *
-        (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.1 : ℤ)) *
-        (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) *
-        (freqScale ξ' μ) ^ (2 * m - j.1) =
-        (freqScale ξ' μ)⁻¹ ^ j.1 * (freqScale ξ' μ) ^ (MultiIndex.degree α + 1) := by
+        (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.val : ℤ)) *
+        (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) *
+        (freqScale ξ' μ) ^ (2 * m - j.val) =
+        (freqScale ξ' μ)⁻¹ ^ j.val * (freqScale ξ' μ) ^ (MultiIndex.degree α + 1) := by
       rw [inv_pow, ← Real.rpow_natCast (freqScale ξ' μ), ← Real.rpow_intCast (freqScale ξ' μ),
         ← Real.rpow_natCast (freqScale ξ' μ), ← Real.rpow_natCast (freqScale ξ' μ),
         ← Real.rpow_natCast (freqScale ξ' μ), ← Real.rpow_neg hρ_pos.le,
@@ -205,20 +212,20 @@ private lemma exists_dom_poissonTrace_integrand {d m : ℕ} (hm : 1 ≤ m)
         ← Real.rpow_add hρ_pos]
       congr 1
       rw [Nat.cast_sub (by omega), ← hdeg_split]; push_cast; ring
-    have hinv_le : (freqScale ξ' μ)⁻¹ ^ j.1 ≤ μ⁻¹ ^ j.1 :=
-      pow_le_pow_left₀ (by positivity) (inv_anti₀ hμ hρ_ge_μ) j.1
+    have hinv_le : (freqScale ξ' μ)⁻¹ ^ j.val ≤ μ⁻¹ ^ j.val :=
+      pow_le_pow_left₀ (by positivity) (inv_anti₀ hμ hρ_ge_μ) j.val
     calc _ ≤ (freqScale ξ' μ) ^ (∑ i : Fin d, α i.castSucc) *
-            (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.1 : ℤ)) *
-            (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) *
-            ((M₁ + M₂ / μ) * (freqScale ξ' μ) ^ (2 * m - j.1)) := by gcongr
+            (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.val : ℤ)) *
+            (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) *
+            ((M₁ + M₂ / μ) * (freqScale ξ' μ) ^ (2 * m - j.val)) := by gcongr
       _ = (M₁ + M₂ / μ) * ((freqScale ξ' μ) ^ (∑ i : Fin d, α i.castSucc) *
-            (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.1 : ℤ)) *
-            (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) *
-            (freqScale ξ' μ) ^ (2 * m - j.1)) := by ring
-      _ = (M₁ + M₂ / μ) * ((freqScale ξ' μ)⁻¹ ^ j.1 *
+            (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.val : ℤ)) *
+            (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) *
+            (freqScale ξ' μ) ^ (2 * m - j.val)) := by ring
+      _ = (M₁ + M₂ / μ) * ((freqScale ξ' μ)⁻¹ ^ j.val *
             (freqScale ξ' μ) ^ (MultiIndex.degree α + 1)) := by rw [hrp]
-      _ ≤ (M₁ + M₂ / μ) * (μ⁻¹ ^ j.1 * (freqScale ξ' μ) ^ (MultiIndex.degree α + 1)) := by gcongr
-      _ = ((M₁ + M₂ / μ) * μ⁻¹ ^ j.1) * (freqScale ξ' μ) ^ (MultiIndex.degree α + 1) := by ring
+      _ ≤ (M₁ + M₂ / μ) * (μ⁻¹ ^ j.val * (freqScale ξ' μ) ^ (MultiIndex.degree α + 1)) := by gcongr
+      _ = ((M₁ + M₂ / μ) * μ⁻¹ ^ j.val) * (freqScale ξ' μ) ^ (MultiIndex.degree α + 1) := by ring
   have hdecay : (freqScale ξ' μ) ^ (MultiIndex.degree α + 1) *
       Real.exp (-c₁ * t * freqScale ξ' μ) ≤
       D_exp * K_μ * (1 + ‖ξ'‖) ^ (-(d + 1 : ℤ)) := by
@@ -270,23 +277,24 @@ private lemma exists_dom_poissonTrace_integrand {d m : ℕ} (hm : 1 ≤ m)
       _ = D_exp * K_μ := mul_comm _ _
   calc μ ^ (2 * m - MultiIndex.degree α) *
           (freqScale ξ' μ) ^ (∑ i : Fin d, α i.castSucc) *
-          (C₀ * (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.1 : ℤ)) *
+          (C₀ * (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.val : ℤ)) *
             Real.exp (-c₁ * t * freqScale ξ' μ)) *
-          ((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) * Real.exp (-s * freqScale ξ' μ)) *
-          ((freqScale ξ' μ) ^ (2 * m - j.1) * M₁ + (freqScale ξ' μ) ^ (2 * m - j.1 - 1) * M₂)
+          ((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) * Real.exp (-s * freqScale ξ' μ)) *
+          ((freqScale ξ' μ) ^ (2 * m - j.val) * M₁ + (freqScale ξ' μ) ^ (2 * m - j.val - 1) * M₂)
       = μ ^ (2 * m - MultiIndex.degree α) * C₀ *
           ((freqScale ξ' μ) ^ (∑ i : Fin d, α i.castSucc) *
-            (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.1 : ℤ)) *
-            (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) *
-            ((freqScale ξ' μ) ^ (2 * m - j.1) * M₁ + (freqScale ξ' μ) ^ (2 * m - j.1 - 1) * M₂)) *
+            (freqScale ξ' μ) ^ ((α (Fin.last d) : ℤ) - (j.val : ℤ)) *
+            (freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) *
+            ((freqScale ξ' μ) ^ (2 * m - j.val) * M₁ +
+                (freqScale ξ' μ) ^ (2 * m - j.val - 1) * M₂)) *
           Real.exp (-c₁ * t * freqScale ξ' μ) * Real.exp (-s * freqScale ξ' μ) := by ring
     _ ≤ μ ^ (2 * m - MultiIndex.degree α) * C₀ *
-          (((M₁ + M₂ / μ) * μ⁻¹ ^ j.1) * (freqScale ξ' μ) ^ (MultiIndex.degree α + 1)) *
+          (((M₁ + M₂ / μ) * μ⁻¹ ^ j.val) * (freqScale ξ' μ) ^ (MultiIndex.degree α + 1)) *
           Real.exp (-c₁ * t * freqScale ξ' μ) * Real.exp (-μ * s) := by gcongr
-    _ = μ ^ (2 * m - MultiIndex.degree α) * C₀ * ((M₁ + M₂ / μ) * μ⁻¹ ^ j.1) *
+    _ = μ ^ (2 * m - MultiIndex.degree α) * C₀ * ((M₁ + M₂ / μ) * μ⁻¹ ^ j.val) *
           ((freqScale ξ' μ) ^ (MultiIndex.degree α + 1) * Real.exp (-c₁ * t * freqScale ξ' μ)) *
           Real.exp (-μ * s) := by ring
-    _ ≤ μ ^ (2 * m - MultiIndex.degree α) * C₀ * ((M₁ + M₂ / μ) * μ⁻¹ ^ j.1) *
+    _ ≤ μ ^ (2 * m - MultiIndex.degree α) * C₀ * ((M₁ + M₂ / μ) * μ⁻¹ ^ j.val) *
           (D_exp * K_μ * (1 + ‖ξ'‖) ^ (-(d + 1 : ℤ))) * Real.exp (-μ * s) := by gcongr
     _ = (C_dom * (1 + ‖ξ'‖) ^ (-(d + 1 : ℤ))) * Real.exp (-μ * s) := by dsimp only [C_dom]; ring
 
@@ -298,8 +306,8 @@ private lemma continuous_poissonTrace_integrand_triple {d m : ℕ} (hm : 1 ≤ m
       Real.fourierChar (inner ℝ q.2 q.1.1) •
         (poissonTraceMultiplier hm c hc μ α j t q.1.2 q.2 *
           𝓕 (traceSourceSchwartz d m μ j v q.1.2) q.2)) := by
-  let vj := coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v
-  let vj1 := coordMultiDerivSchwartz (Pi.single (Fin.last d) (j.1 + 1)) v
+  let vj := coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v
+  let vj1 := coordMultiDerivSchwartz (Pi.single (Fin.last d) (j.val + 1)) v
   have hρ_cont := continuous_freqScale_bounds (d := d) μ
   have hmap : Continuous (fun q : (EuclideanSpace ℝ (Fin d) × ℝ) × EuclideanSpace ℝ (Fin d) ↦
       (q.2, q.1.2)) := continuous_snd.prodMk (continuous_snd.comp continuous_fst)
@@ -316,10 +324,10 @@ private lemma continuous_poissonTrace_integrand_triple {d m : ℕ} (hm : 1 ≤ m
           (2 * Real.pi * Complex.I) ^ (∑ i : Fin d, α i.castSucc) *
           (∏ i : Fin d, (q.2 i : ℂ) ^ (α i.castSucc)) *
           iteratedDeriv (α (Fin.last d)) (poissonKernelSymbol hm c hc q.2 μ j) t *
-          ((((freqScale q.2 μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) *
+          ((((freqScale q.2 μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) *
             Real.exp (-q.1.2 * freqScale q.2 μ) : ℝ) : ℂ))) *
-        (((freqScale q.2 μ : ℝ) : ℂ) ^ (2 * m - j.1) * 𝓕 (sliceSchwartz d q.1.2 vj) q.2 -
-          ((freqScale q.2 μ : ℝ) : ℂ) ^ (2 * m - j.1 - 1) * 𝓕 (sliceSchwartz d q.1.2 vj1) q.2)) :=
+        (((freqScale q.2 μ : ℝ) : ℂ) ^ (2 * m - j.val) * 𝓕 (sliceSchwartz d q.1.2 vj) q.2 -
+          ((freqScale q.2 μ : ℝ) : ℂ) ^ (2 * m - j.val - 1) * 𝓕 (sliceSchwartz d q.1.2 vj1) q.2)) :=
     funext fun ⟨⟨y', s⟩, ξ'⟩ ↦ by
       simp only [poissonTraceMultiplier_def, fourier_traceSourceSchwartz_apply hμ j v s ξ',
         vj, vj1]
@@ -417,13 +425,13 @@ private lemma coordMultiDeriv_poissonCorrector_eq_integral_trace {d m : ℕ} (hm
     simp [mem_halfSpaceOpen_iff, appendCoord_last, ht]
   rw [coordMultiDeriv_poissonCorrector_eq hm hc hμ v α hmem, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  let vj := coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v
-  let vj1 := coordMultiDerivSchwartz (Pi.single (Fin.last d) (j.1 + 1)) v
+  let vj := coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v
+  let vj1 := coordMultiDerivSchwartz (Pi.single (Fin.last d) (j.val + 1)) v
   have hvj1_eq : coordMultiDerivSchwartz (Pi.single (Fin.last d) 1) vj = vj1 := by
     dsimp only [vj, vj1]
     rw [← coordMultiDerivSchwartz_add]
     have hidx : (Pi.single (Fin.last d) 1 : MultiIndex (d + 1)) +
-        Pi.single (Fin.last d) j.1 = Pi.single (Fin.last d) (j.1 + 1) := by
+        Pi.single (Fin.last d) j.val = Pi.single (Fin.last d) (j.val + 1) := by
       ext k; by_cases hk : k = Fin.last d <;> simp [hk, add_comm]
     rw [hidx]
   have htg_α : Function.HasTemperateGrowth (fun ξ' : EuclideanSpace ℝ (Fin d) ↦
@@ -476,18 +484,18 @@ private lemma coordMultiDeriv_poissonCorrector_eq_integral_trace {d m : ℕ} (hm
             𝓕 (sliceSchwartz d s vj1) ξ')) := fun s ↦ by
       simp only [Φ, Circle.smul_def, poissonTraceMultiplier_def,
         fourier_traceSourceSchwartz_apply hμ j v s ξ', Complex.ofReal_mul]
-      have hpow_cancel1 : (((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) : ℝ) : ℂ) *
-          ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1) = (freqScale ξ' μ : ℂ) := by
+      have hpow_cancel1 : (((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) : ℝ) : ℂ) *
+          ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val) = (freqScale ξ' μ : ℂ) := by
         rw [← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Real.rpow_natCast,
           ← Real.rpow_add hρ_pos]
-        have hexp : -(2 * (m : ℝ) - (j.1 : ℕ) - 1) + ((2 * m - j.1 : ℕ) : ℝ) = 1 := by
+        have hexp : -(2 * (m : ℝ) - (j.val : ℕ) - 1) + ((2 * m - j.val : ℕ) : ℝ) = 1 := by
           rw [Nat.cast_sub (by omega)]; push_cast; ring
         rw [hexp, Real.rpow_one]
-      have hpow_cancel2 : (((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) : ℝ) : ℂ) *
-          ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1 - 1) = 1 := by
+      have hpow_cancel2 : (((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) : ℝ) : ℂ) *
+          ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val - 1) = 1 := by
         rw [← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Real.rpow_natCast,
           ← Real.rpow_add hρ_pos]
-        have hexp : -(2 * (m : ℝ) - (j.1 : ℕ) - 1) + ((2 * m - j.1 - 1 : ℕ) : ℝ) = 0 := by
+        have hexp : -(2 * (m : ℝ) - (j.val : ℕ) - 1) + ((2 * m - j.val - 1 : ℕ) : ℝ) = 0 := by
           rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]; push_cast; ring
         rw [hexp, Real.rpow_zero, Complex.ofReal_one]
       calc (Real.fourierChar (inner ℝ ξ' y') : ℂ) *
@@ -495,19 +503,19 @@ private lemma coordMultiDeriv_poissonCorrector_eq_integral_trace {d m : ℕ} (hm
                 (2 * Real.pi * Complex.I) ^ (∑ i : Fin d, α i.castSucc) *
                 (∏ i : Fin d, (ξ' i : ℂ) ^ (α i.castSucc)) *
                 iteratedDeriv (α (Fin.last d)) (poissonKernelSymbol hm c hc ξ' μ j) t *
-                ((((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) : ℝ) : ℂ) *
+                ((((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) : ℝ) : ℂ) *
                   (Real.exp (-s * freqScale ξ' μ) : ℂ)) *
-                (((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1) * 𝓕 (sliceSchwartz d s vj) ξ' -
-                  ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1 - 1) * 𝓕 (sliceSchwartz d s vj1) ξ'))
+                (((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val) * 𝓕 (sliceSchwartz d s vj) ξ' -
+                  ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val - 1) * 𝓕 (sliceSchwartz d s vj1) ξ'))
           = ((μ : ℂ) ^ (2 * m - MultiIndex.degree α) * (Real.fourierChar (inner ℝ ξ' y') : ℂ) *
               iteratedDeriv (α (Fin.last d)) (poissonKernelSymbol hm c hc ξ' μ j) t *
               ((2 * Real.pi * Complex.I) ^ (∑ i : Fin d, α i.castSucc) *
                 (∏ i : Fin d, (ξ' i : ℂ) ^ (α i.castSucc)))) *
             ((Real.exp (-s * freqScale ξ' μ) : ℂ) *
-              ((((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) : ℝ) : ℂ) *
-                  ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1) * 𝓕 (sliceSchwartz d s vj) ξ' -
-                (((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.1 : ℕ) - 1)) : ℝ) : ℂ) *
-                  ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.1 - 1) * 𝓕 (sliceSchwartz d s vj1) ξ'))
+              ((((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) : ℝ) : ℂ) *
+                  ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val) * 𝓕 (sliceSchwartz d s vj) ξ' -
+                (((freqScale ξ' μ) ^ (-(2 * (m : ℝ) - (j.val : ℕ) - 1)) : ℝ) : ℂ) *
+                  ((freqScale ξ' μ : ℝ) : ℂ) ^ (2 * m - j.val - 1) * 𝓕 (sliceSchwartz d s vj1) ξ'))
             := by ring
         _ = _ := by rw [hpow_cancel1, hpow_cancel2, one_mul]
     simp_rw [hfactor, integral_const_mul, Circle.smul_def]; ring
@@ -629,7 +637,7 @@ theorem exists_const_eLpNorm_coordMultiDeriv_poissonCorrector_le {d m : ℕ} (hm
     have heq_on : EqOn (coordMultiDeriv α (poissonCorrector hm hc μ v))
         (fun y ↦ ∑ j : Fin m, poissonIntegral hm hc μ j (α (Fin.last d))
           (SchwartzMap.smulLeftCLM ℂ _
-            (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.1) v)))) y)
+            (𝓕 (sliceSchwartz d 0 (coordMultiDerivSchwartz (Pi.single (Fin.last d) j.val) v)))) y)
         (Ω : Set _) := fun y hy ↦ coordMultiDeriv_poissonCorrector_eq hm hc hμ v α hy
     have hsum_cont : ∀ (s : Finset (Fin m)) (F : Fin m → EuclideanSpace ℝ (Fin (d + 1)) → ℂ),
         (∀ j ∈ s, ContinuousOn (F j) (Ω : Set _)) →

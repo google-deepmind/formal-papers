@@ -9,6 +9,7 @@ import PaperLib.Analysis.SeipSamplingInterpolation.CarlesonMeasure
 import PaperLib.Analysis.SeipSamplingInterpolation.CriticalDensity
 import PaperLib.Analysis.SeipSamplingInterpolation.PlanarLattice
 import PaperLib.Analysis.SeipSamplingInterpolation.WeylTranslation
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.MeasureTheory.Integral.PolarCoord
@@ -78,7 +79,7 @@ private lemma norm_inner_fockNormKernel_sq {α : ℝ} [Fact (0 < α)]
     (w : ℂ) (f : BargmannFockSpace α) :
     ‖⟪fockNormKernel α w, f⟫_ℂ‖ ^ 2 = ‖f w‖ ^ 2 * Real.exp (-α * ‖w‖ ^ 2) := by
   rw [inner_fockNormKernel_left, norm_mul, Complex.norm_real,
-    Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat]
+    Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat]
   congr 1; congr 1; ring
 
 private lemma countable_of_hasBoundedDiskCounts {Λ : Set ℂ} (hB : HasBoundedDiskCounts Λ) :
@@ -147,7 +148,7 @@ private lemma tsum_ball_indicator_lintegral_le {α : ℝ} [hα : Fact (0 < α)]
       let hfin := (hK (ζ + a)).1
       have hs'_sub : s₀.image Subtype.val ⊆ hfin.toFinset := fun w hw ↦ by
         rcases Finset.mem_image.mp hw with ⟨x, hx, rfl⟩
-        refine hfin.mem_toFinset.mpr ⟨x.2, ?_⟩
+        refine hfin.mem_toFinset.mpr ⟨x.property, ?_⟩
         have hmem : ‖ζ - ((x : ℂ) - a)‖ < R := by
           simpa [p, mem_ball, dist_eq_norm] using (Finset.mem_filter.mp hx).2
         rw [mem_closedBall, dist_eq_norm]
@@ -384,14 +385,14 @@ private lemma lower_bound_of_delta_cover {α : ℝ} [hα : Fact (0 < α)]
         ((K₁ : ℝ) * (K₂ : ℝ) * (8 * Real.exp (2 * α) / α) * δ ^ 2) * ‖f‖ ^ 2 := by
   classical
   have hpos : 0 < α := hα.out
-  choose proj_val hproj_mem hproj_dist using fun x : Λ ↦ hcov x.1 x.2
+  choose proj_val hproj_mem hproj_dist using fun x : Λ ↦ hcov x.val x.property
   let proj : Λ → Λ' := fun x ↦ ⟨proj_val x, hproj_mem x⟩
   have hfib : ∀ w : Λ', ∀ s : Finset Λ, (s.filter fun x ↦ proj x = w).card ≤ K₁ := fun w s ↦ by
     have hs'_sub : (s.filter fun x ↦ proj x = w).image Subtype.val ⊆ (hK₁ (w : ℂ)).1.toFinset :=
       fun z hz ↦ by
         rcases Finset.mem_image.mp hz with ⟨x, hx, rfl⟩
         have hpeq : proj x = w := (Finset.mem_filter.mp hx).2
-        refine (hK₁ (w : ℂ)).1.mem_toFinset.mpr ⟨x.2, mem_closedBall.mpr ?_⟩
+        refine (hK₁ (w : ℂ)).1.mem_toFinset.mpr ⟨x.property, mem_closedBall.mpr ?_⟩
         exact (by simpa [proj, ← hpeq] using hproj_dist x : dist (x : ℂ) (w : ℂ) < δ).le.trans hδ1
     calc (s.filter fun x ↦ proj x = w).card
         = ((s.filter fun x ↦ proj x = w).image Subtype.val).card :=
@@ -451,7 +452,7 @@ private lemma lower_bound_of_delta_cover {α : ℝ} [hα : Fact (0 < α)]
 private lemma summable_and_tsum_le_of_subset {X : Type*} {Λ Λ' : Set X} (hsub : Λ' ⊆ Λ)
     (g : X → ℝ) (hnn : ∀ x, 0 ≤ g x) (hsum : Summable fun x : Λ ↦ g x) :
     Summable (fun w : Λ' ↦ g w) ∧ (∑' w : Λ', g w) ≤ ∑' x : Λ, g x := by
-  let incl : Λ' → Λ := fun w ↦ ⟨w.1, hsub w.2⟩
+  let incl : Λ' → Λ := fun w ↦ ⟨w.val, hsub w.property⟩
   have hincl : Function.Injective incl := fun u v h ↦
     Subtype.ext (congrArg (Subtype.val : Λ → X) h)
   exact ⟨hsum.comp_injective hincl, tsum_comp_le_tsum_of_inj hsum (fun _ ↦ hnn _) hincl⟩
@@ -474,7 +475,7 @@ theorem exists_uniformlyDiscrete_subset_isSamplingSet_bargmannFock {α : ℝ} [h
     have hK₁_eq : K₁ = 0 := Nat.eq_zero_of_not_pos hK0
     have hΛ_emp : IsEmpty Λ := ⟨fun x ↦ by
       have hpos_card := (Set.ncard_pos (hK₁ (x : ℂ)).1).mpr
-        ⟨(x : ℂ), x.2, mem_closedBall_self zero_le_one⟩
+        ⟨(x : ℂ), x.property, mem_closedBall_self zero_le_one⟩
       exact absurd (hpos_card.trans_le (hK₁_eq ▸ (hK₁ (x : ℂ)).2)) (Nat.lt_irrefl 0)⟩
     obtain ⟨f₀, hf₀⟩ : ∃ f : BargmannFockSpace α, ‖f‖ = 1 :=
       ⟨fockNormKernel α (0 : ℂ), norm_fockNormKernel (0 : ℂ)⟩
@@ -610,7 +611,7 @@ private lemma lintegral_dilated_weyl_pointwise {α β ε r A B : ℝ}
         (‖f ((r : ℂ) * z + w)‖ ^ 2 * Real.exp (-β * ‖(r : ℂ) * z + w‖ ^ 2)) *
           Real.exp (-ε * ‖z‖ ^ 2) := fun z ↦ by
     have hweyl := congrArg (· ^ 2) (norm_weylTranslation_apply_mul_exp (-w) f ((r : ℂ) * z))
-    simp only [sub_neg_eq_add, mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat] at hweyl
+    simp only [sub_neg_eq_add, mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat] at hweyl
     have h2b : ∀ t : ℝ, 2 * (-(β / 2) * t) = -β * t := fun t ↦ by ring
     simp_rw [h2b] at hweyl
     have hnorm_rz : ‖(r : ℂ) * z‖ ^ 2 = r ^ 2 * ‖z‖ ^ 2 := by
@@ -1035,7 +1036,7 @@ theorem exists_dense_finite_union_uniformlyDiscrete_not_isSamplingSet_bargmannFo
   have hoffset_lt : ∀ k z, offset k z < 1 / (1 + ‖z‖ ^ 2) := fun k z ↦ by
     dsimp only [offset]
     have hk : (k : ℝ) < (N : ℝ) + 1 := by
-      have : (k : ℝ) < (N : ℝ) := Nat.cast_lt.mpr k.2; linarith
+      have : (k : ℝ) < (N : ℝ) := Nat.cast_lt.mpr k.isLt; linarith
     rw [div_lt_div_iff₀ (by positivity) (by positivity)]
     nlinarith [sq_nonneg ‖z‖]
   have hoffset_le_one : ∀ k z, offset k z ≤ 1 := fun k z ↦
@@ -1147,7 +1148,7 @@ theorem exists_dense_finite_union_uniformlyDiscrete_not_isSamplingSet_bargmannFo
     have hdiff_dens : lowerBeurlingDensity (Λ' \ F) = lowerBeurlingDensity Λ' :=
       lowerBeurlingDensity_diff_finite hΛ'_bdd hF_fin
     have hrep : ∀ u : ↥(Λ' \ F), ∃ k : Fin N, ∃ w ∈ L₀, φ (k, w) = (u : ℂ) := fun u ↦ by
-      rcases mem_iUnion.mp (hΛ'_sub u.2.1) with ⟨k, w, hw, hwu⟩
+      rcases mem_iUnion.mp (hΛ'_sub u.property.1) with ⟨k, w, hw, hwu⟩
       exact ⟨k, w, hw, hwu⟩
     choose kOf wOf hwOf hφOf using hrep
     have hw_inj : Function.Injective wOf := by
@@ -1160,7 +1161,7 @@ theorem exists_dense_finite_union_uniformlyDiscrete_not_isSamplingSet_bargmannFo
             rw [Complex.norm_real, Real.norm_of_nonneg (hoffset_nn _ _)]
             exact hoffset_le_one _ _
           exact (norm_add_le _ _).trans (by linarith)
-        exact u₁.2.2 ⟨u₁.2.1, by simpa [mem_closedBall_zero_iff] using hu1_norm⟩
+        exact u₁.property.2 ⟨u₁.property.1, by simpa [mem_closedBall_zero_iff] using hu1_norm⟩
       have h1_div : 1 / (1 + ‖wOf u₁‖ ^ 2) < δ := by
         have hsq : 1 / δ < ‖wOf u₁‖ ^ 2 :=
           (Real.sq_sqrt (by positivity)).symm.trans_lt
@@ -1181,7 +1182,7 @@ theorem exists_dense_finite_union_uniformlyDiscrete_not_isSamplingSet_bargmannFo
           |offset (kOf u₁) (wOf u₁) - offset (kOf u₂) (wOf u₁)| <
             1 / (1 + ‖wOf u₁‖ ^ 2))).trans h1_div
       by_contra hne
-      have hge := hδ.le_dist u₁.2.1 u₂.2.1 (fun h ↦ hne (Subtype.ext h))
+      have hge := hδ.le_dist u₁.property.1 u₂.property.1 (fun h ↦ hne (Subtype.ext h))
       linarith
     let M : Set ℂ := Set.range wOf
     have hM_sub : M ⊆ L₀ := by rintro _ ⟨u, rfl⟩; exact hwOf u

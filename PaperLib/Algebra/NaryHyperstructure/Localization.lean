@@ -85,6 +85,8 @@ multiplicative subsets on top of `PaperLib.Algebra.NaryHyperstructure.Expansion`
   `doi:10.1007/978-1-4757-3714-1`.
 - M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Addison-Wesley, 1969,
   ISBN `9780201003611`.
+* Mahdi Anbarloei, *Merging N-hyperideals and J-hyperideals in one frame*, arXiv:2405.01294
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,13 +182,13 @@ variable {G : Type*} {n : ℕ}
 /-- Localization equivalence relation on `G × S`: `(x, s) ~ (y, u)` iff there exists `t ∈ S`
 with `nmulBin t (nmulBin x u) = nmulBin t (nmulBin y s)`. -/
 @[expose] def rel [NaryMul G n] [One G] (S : Set G) (p q : G × S) : Prop :=
-  ∃ t ∈ S, nmulBin (n := n) t (nmulBin (n := n) p.1 q.2.1) =
-    nmulBin (n := n) t (nmulBin (n := n) q.1 p.2.1)
+  ∃ t ∈ S, nmulBin (n := n) t (nmulBin (n := n) p.1 q.2.val) =
+    nmulBin (n := n) t (nmulBin (n := n) q.1 p.2.val)
 
 /-- Definitional unfolding of `NaryLocalization.rel`. -/
 lemma rel_def [NaryMul G n] [One G] (S : Set G) (p q : G × S) :
-    rel (n := n) S p q = (∃ t ∈ S, nmulBin (n := n) t (nmulBin (n := n) p.1 q.2.1) =
-      nmulBin (n := n) t (nmulBin (n := n) q.1 p.2.1)) := rfl
+    rel (n := n) S p q = (∃ t ∈ S, nmulBin (n := n) t (nmulBin (n := n) p.1 q.2.val) =
+      nmulBin (n := n) t (nmulBin (n := n) q.1 p.2.val)) := rfl
 
 /-- Symmetry of `NaryLocalization.rel`. -/
 theorem rel_symm [NaryMul G n] [One G] (S : Set G) {p q : G × S} (hpq : rel (n := n) S p q) :
@@ -207,16 +209,16 @@ theorem rel_trans [CommNarySemigroup G n] (S : Set G) (hS : IsNaryMultiplicative
   rcases hpq with ⟨t₁, ht₁, h₁⟩; rcases hqr with ⟨t₂, ht₂, h₂⟩
   let _ : Std.Commutative (nmulBin (n := n) (G := G)) := ⟨CommKrasnerMnHyperring.nmulBin_comm⟩
   let _ : Std.Associative (nmulBin (n := n) (G := G)) := ⟨CommKrasnerMnHyperring.nmulBin_assoc⟩
-  refine ⟨nmulBin (n := n) (nmulBin (n := n) t₁ t₂) q.2.1,
-    hS.nmulBin_mem (hS.nmulBin_mem ht₁ ht₂) q.2.2, ?_⟩
-  calc nmulBin (n := n) (nmulBin (n := n) (nmulBin (n := n) t₁ t₂) q.2.1)
-        (nmulBin (n := n) p.1 r.2.1)
-      = nmulBin (n := n) (nmulBin (n := n) t₂ r.2.1)
-          (nmulBin (n := n) t₁ (nmulBin (n := n) p.1 q.2.1)) := by ac_rfl
-    _ = nmulBin (n := n) (nmulBin (n := n) t₁ p.2.1)
-          (nmulBin (n := n) t₂ (nmulBin (n := n) q.1 r.2.1)) := by rw [h₁]; ac_rfl
-    _ = nmulBin (n := n) (nmulBin (n := n) (nmulBin (n := n) t₁ t₂) q.2.1)
-          (nmulBin (n := n) r.1 p.2.1) := by rw [h₂]; ac_rfl
+  refine ⟨nmulBin (n := n) (nmulBin (n := n) t₁ t₂) q.2.val,
+    hS.nmulBin_mem (hS.nmulBin_mem ht₁ ht₂) q.2.property, ?_⟩
+  calc nmulBin (n := n) (nmulBin (n := n) (nmulBin (n := n) t₁ t₂) q.2.val)
+        (nmulBin (n := n) p.1 r.2.val)
+      = nmulBin (n := n) (nmulBin (n := n) t₂ r.2.val)
+          (nmulBin (n := n) t₁ (nmulBin (n := n) p.1 q.2.val)) := by ac_rfl
+    _ = nmulBin (n := n) (nmulBin (n := n) t₁ p.2.val)
+          (nmulBin (n := n) t₂ (nmulBin (n := n) q.1 r.2.val)) := by rw [h₁]; ac_rfl
+    _ = nmulBin (n := n) (nmulBin (n := n) (nmulBin (n := n) t₁ t₂) q.2.val)
+          (nmulBin (n := n) r.1 p.2.val) := by rw [h₂]; ac_rfl
 
 end RelationEqv
 end Relation
@@ -271,16 +273,16 @@ noncomputable def out (q : NaryLocalization G m n S hS) : G × S := Quotient.out
 /-- Equality characterization for fractions `mk x₁ s₁ = mk x₂ s₂` in `NaryLocalization`. -/
 theorem mk_eq_mk_iff {x₁ x₂ : G} {s₁ s₂ : S} :
     mk (hS := hS) x₁ s₁ = mk (hS := hS) x₂ s₂ ↔
-      ∃ t ∈ S, nmulBin (n := n) t (nmulBin (n := n) x₁ s₂.1) =
-        nmulBin (n := n) t (nmulBin (n := n) x₂ s₁.1) := Quotient.eq (r := locSetoid S hS)
+      ∃ t ∈ S, nmulBin (n := n) t (nmulBin (n := n) x₁ s₂.val) =
+        nmulBin (n := n) t (nmulBin (n := n) x₂ s₁.val) := Quotient.eq (r := locSetoid S hS)
 
 /-- Multiplying numerator and denominator by `t ∈ S` preserves the fraction `mk x s`. -/
 theorem mk_mul_den_eq (x : G) (s : S) {t : G} (ht : t ∈ S) :
-    mk (hS := hS) (nmulBin (n := n) x t) ⟨nmulBin (n := n) s.1 t, hS.nmulBin_mem s.2 ht⟩ =
+    mk (hS := hS) (nmulBin (n := n) x t) ⟨nmulBin (n := n) s.val t, hS.nmulBin_mem s.property ht⟩ =
       mk (hS := hS) x s := by
   rw [mk_eq_mk_iff]; refine ⟨1, hS.one_mem, ?_⟩
   simp only [CommKrasnerMnHyperring.one_nmulBin]
-  rw [CommKrasnerMnHyperring.nmulBin_assoc, CommKrasnerMnHyperring.nmulBin_comm t s.1,
+  rw [CommKrasnerMnHyperring.nmulBin_assoc, CommKrasnerMnHyperring.nmulBin_comm t s.val,
     ← CommKrasnerMnHyperring.nmulBin_assoc]
 
 end QuotientAPI
@@ -312,30 +314,31 @@ private lemma exists_common_den {k : ℕ} (v : Fin k → NaryLocalization G m n 
     ∃ (u : Fin k → G) (d : S), ∀ i : Fin k, v i = mk (hS := hS) (u i) d := by
   classical
   let x := fun i ↦ (out (v i)).1; let s := fun i ↦ (out (v i)).2
-  let P : S := ⟨nmulFinset (n := n) Finset.univ (fun r ↦ (s r).1),
-    hS.nmulFinset_mem Finset.univ fun r _ ↦ (s r).2⟩
+  let P : S := ⟨nmulFinset (n := n) Finset.univ (fun r ↦ (s r).val),
+    hS.nmulFinset_mem Finset.univ fun r _ ↦ (s r).property⟩
   refine ⟨fun i ↦ nmulBin (n := n) (x i)
-    (nmulFinset (n := n) (Finset.univ.erase i) (fun r ↦ (s r).1)), P, fun i ↦ ?_⟩
-  have hPi : P = ⟨nmulBin (n := n) (s i).1
-      (nmulFinset (n := n) (Finset.univ.erase i) (fun r ↦ (s r).1)),
-      hS.nmulBin_mem (s i).2 (hS.nmulFinset_mem (Finset.univ.erase i) fun r _ ↦ (s r).2)⟩ :=
-    Subtype.ext (CommKrasnerMnHyperring.nmulFinset_erase (Finset.mem_univ i) fun r ↦ (s r).1)
+    (nmulFinset (n := n) (Finset.univ.erase i) (fun r ↦ (s r).val)), P, fun i ↦ ?_⟩
+  have hPi : P = ⟨nmulBin (n := n) (s i).val
+      (nmulFinset (n := n) (Finset.univ.erase i) (fun r ↦ (s r).val)),
+      hS.nmulBin_mem (s i).property (hS.nmulFinset_mem (Finset.univ.erase i) fun r _ ↦
+          (s r).property)⟩ :=
+    Subtype.ext (CommKrasnerMnHyperring.nmulFinset_erase (Finset.mem_univ i) fun r ↦ (s r).val)
   rw [← mk_out (v i), hPi]
   exact (mk_mul_den_eq (x i) (s i)
-    (hS.nmulFinset_mem (Finset.univ.erase i) fun r _ ↦ (s r).2)).symm
+    (hS.nmulFinset_mem (Finset.univ.erase i) fun r _ ↦ (s r).property)).symm
 
 private noncomputable def rawHaddN (v : Fin m → NaryLocalization G m n S hS) :
     Set (NaryLocalization G m n S hS) :=
   (fun z ↦ mk (hS := hS) z
-    ⟨nmulFinset (n := n) Finset.univ (fun k ↦ (out (v k)).2.1),
-      hS.nmulFinset_mem Finset.univ fun k _ ↦ (out (v k)).2.2⟩) ''
+    ⟨nmulFinset (n := n) Finset.univ (fun k ↦ (out (v k)).2.val),
+      hS.nmulFinset_mem Finset.univ fun k _ ↦ (out (v k)).2.property⟩) ''
     NaryHyperAdd.haddN (fun j ↦ nmulBin (n := n) (out (v j)).1
-      (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (out (v k)).2.1)))
+      (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (out (v k)).2.val)))
 
 private noncomputable def rawNmul (v : Fin n → NaryLocalization G m n S hS) :
     NaryLocalization G m n S hS :=
   mk (hS := hS) (NaryMul.nmul fun i ↦ (out (v i)).1)
-    ⟨NaryMul.nmul fun i ↦ (out (v i)).2.1, hS.nmul_mem fun i ↦ (out (v i)).2.2⟩
+    ⟨NaryMul.nmul fun i ↦ (out (v i)).2.val, hS.nmul_mem fun i ↦ (out (v i)).2.property⟩
 
 private noncomputable def rawNeg (q : NaryLocalization G m n S hS) :
     NaryLocalization G m n S hS :=
@@ -348,16 +351,16 @@ private noncomputable def rawNeg (q : NaryLocalization G m n S hS) :
 private lemma nmul_mk_congr {x₁ x₂ : Fin n → G} {s₁ s₂ : Fin n → S}
     (h : ∀ i : Fin n, rel (n := n) S (x₁ i, s₁ i) (x₂ i, s₂ i)) :
     mk (hS := hS) (NaryMul.nmul x₁)
-        ⟨NaryMul.nmul (fun i ↦ (s₁ i).1), hS.nmul_mem fun i ↦ (s₁ i).2⟩ =
+        ⟨NaryMul.nmul (fun i ↦ (s₁ i).val), hS.nmul_mem fun i ↦ (s₁ i).property⟩ =
       mk (hS := hS) (NaryMul.nmul x₂)
-        ⟨NaryMul.nmul (fun i ↦ (s₂ i).1), hS.nmul_mem fun i ↦ (s₂ i).2⟩ := by
+        ⟨NaryMul.nmul (fun i ↦ (s₂ i).val), hS.nmul_mem fun i ↦ (s₂ i).property⟩ := by
   choose t ht hteq using h; rw [mk_eq_mk_iff]
   refine ⟨NaryMul.nmul t, hS.nmul_mem ht, ?_⟩
   rw [nmulBin_nmul, nmulBin_nmul, nmulBin_nmul, nmulBin_nmul]
   exact congrArg NaryMul.nmul (funext hteq)
 
 private lemma image_haddN_scale (u : Fin m → G) (d : S) {t : G} (ht : t ∈ S) :
-    (fun z ↦ mk (hS := hS) z ⟨nmulBin (n := n) d.1 t, hS.nmulBin_mem d.2 ht⟩) ''
+    (fun z ↦ mk (hS := hS) z ⟨nmulBin (n := n) d.val t, hS.nmulBin_mem d.property ht⟩) ''
         NaryHyperAdd.haddN (fun j ↦ nmulBin (n := n) (u j) t) =
       (fun z ↦ mk (hS := hS) z d) '' NaryHyperAdd.haddN u := by
   rw [← CommKrasnerMnHyperring.haddN_nmulBin u t, Set.image_image]
@@ -365,21 +368,21 @@ private lemma image_haddN_scale (u : Fin m → G) (d : S) {t : G} (ht : t ∈ S)
 
 private lemma haddN_mk_congr {x₁ x₂ : Fin m → G} {s₁ s₂ : Fin m → S}
     (h : ∀ j : Fin m, rel (n := n) S (x₁ j, s₁ j) (x₂ j, s₂ j)) :
-    (fun z ↦ mk (hS := hS) z ⟨nmulFinset (n := n) Finset.univ (fun k ↦ (s₁ k).1),
-          hS.nmulFinset_mem Finset.univ fun k _ ↦ (s₁ k).2⟩) ''
+    (fun z ↦ mk (hS := hS) z ⟨nmulFinset (n := n) Finset.univ (fun k ↦ (s₁ k).val),
+          hS.nmulFinset_mem Finset.univ fun k _ ↦ (s₁ k).property⟩) ''
         NaryHyperAdd.haddN (fun j ↦ nmulBin (n := n) (x₁ j)
-          (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₁ k).1))) =
-      (fun z ↦ mk (hS := hS) z ⟨nmulFinset (n := n) Finset.univ (fun k ↦ (s₂ k).1),
-          hS.nmulFinset_mem Finset.univ fun k _ ↦ (s₂ k).2⟩) ''
+          (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₁ k).val))) =
+      (fun z ↦ mk (hS := hS) z ⟨nmulFinset (n := n) Finset.univ (fun k ↦ (s₂ k).val),
+          hS.nmulFinset_mem Finset.univ fun k _ ↦ (s₂ k).property⟩) ''
         NaryHyperAdd.haddN (fun j ↦ nmulBin (n := n) (x₂ j)
-          (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₂ k).1))) := by
+          (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₂ k).val))) := by
   classical
   choose t ht hteq using h
-  let P₁ := nmulFinset (n := n) Finset.univ (fun k ↦ (s₁ k).1)
-  let P₂ := nmulFinset (n := n) Finset.univ (fun k ↦ (s₂ k).1)
+  let P₁ := nmulFinset (n := n) Finset.univ (fun k ↦ (s₁ k).val)
+  let P₂ := nmulFinset (n := n) Finset.univ (fun k ↦ (s₂ k).val)
   let T := nmulFinset (n := n) Finset.univ t
-  have hP₁ : P₁ ∈ S := hS.nmulFinset_mem Finset.univ fun k _ ↦ (s₁ k).2
-  have hP₂ : P₂ ∈ S := hS.nmulFinset_mem Finset.univ fun k _ ↦ (s₂ k).2
+  have hP₁ : P₁ ∈ S := hS.nmulFinset_mem Finset.univ fun k _ ↦ (s₁ k).property
+  have hP₂ : P₂ ∈ S := hS.nmulFinset_mem Finset.univ fun k _ ↦ (s₂ k).property
   have hT : T ∈ S := hS.nmulFinset_mem Finset.univ fun k _ ↦ ht k
   let A₁ := nmulBin (n := n) T P₂; let A₂ := nmulBin (n := n) T P₁
   have hA₁ : A₁ ∈ S := hS.nmulBin_mem hT hP₂; have hA₂ : A₂ ∈ S := hS.nmulBin_mem hT hP₁
@@ -391,56 +394,56 @@ private lemma haddN_mk_congr {x₁ x₂ : Fin m → G} {s₁ s₂ : Fin m → S}
       ⟨nmulBin (n := n) P₂ A₂, hS.nmulBin_mem hP₂ hA₂⟩ :=
     Subtype.ext (by dsimp [A₁, A₂]; ac_rfl)
   have hnum : (fun j : Fin m ↦ nmulBin (n := n) (nmulBin (n := n) (x₁ j)
-        (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₁ k).1))) A₁) =
+        (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₁ k).val))) A₁) =
       fun j : Fin m ↦ nmulBin (n := n) (nmulBin (n := n) (x₂ j)
-        (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₂ k).1))) A₂ := by
+        (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₂ k).val))) A₂ := by
     ext j
-    let R₁ := nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₁ k).1)
-    let R₂ := nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₂ k).1)
+    let R₁ := nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₁ k).val)
+    let R₂ := nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s₂ k).val)
     let Tj := nmulFinset (n := n) (Finset.univ.erase j) t
-    have hP₁j : P₁ = nmulBin (n := n) (s₁ j).1 R₁ :=
-      CommKrasnerMnHyperring.nmulFinset_erase (n := n) (Finset.mem_univ j) (fun k ↦ (s₁ k).1)
-    have hP₂j : P₂ = nmulBin (n := n) (s₂ j).1 R₂ :=
-      CommKrasnerMnHyperring.nmulFinset_erase (n := n) (Finset.mem_univ j) (fun k ↦ (s₂ k).1)
+    have hP₁j : P₁ = nmulBin (n := n) (s₁ j).val R₁ :=
+      CommKrasnerMnHyperring.nmulFinset_erase (n := n) (Finset.mem_univ j) (fun k ↦ (s₁ k).val)
+    have hP₂j : P₂ = nmulBin (n := n) (s₂ j).val R₂ :=
+      CommKrasnerMnHyperring.nmulFinset_erase (n := n) (Finset.mem_univ j) (fun k ↦ (s₂ k).val)
     have hTj : T = nmulBin (n := n) (t j) Tj :=
       CommKrasnerMnHyperring.nmulFinset_erase (n := n) (Finset.mem_univ j) t
     dsimp only [A₁, A₂]
     calc nmulBin (n := n) (nmulBin (n := n) (x₁ j) R₁) (nmulBin (n := n) T P₂)
         = nmulBin (n := n) (nmulBin (n := n) R₁ (nmulBin (n := n) R₂ Tj))
-            (nmulBin (n := n) (t j) (nmulBin (n := n) (x₁ j) (s₂ j).1)) := by
+            (nmulBin (n := n) (t j) (nmulBin (n := n) (x₁ j) (s₂ j).val)) := by
           rw [hP₂j, hTj]; ac_rfl
       _ = nmulBin (n := n) (nmulBin (n := n) R₁ (nmulBin (n := n) R₂ Tj))
-            (nmulBin (n := n) (t j) (nmulBin (n := n) (x₂ j) (s₁ j).1)) := by rw [hteq j]
+            (nmulBin (n := n) (t j) (nmulBin (n := n) (x₂ j) (s₁ j).val)) := by rw [hteq j]
       _ = nmulBin (n := n) (nmulBin (n := n) (x₂ j) R₂) (nmulBin (n := n) T P₁) := by
           rw [hP₁j, hTj]; ac_rfl
   rw [hden, hnum]
 
 private lemma haddN_mk_same_aux (u : Fin m → G) (d : S) :
-    (fun z ↦ mk (hS := hS) z ⟨nmulFinset (n := n) Finset.univ (fun _ : Fin m ↦ d.1),
-          hS.nmulFinset_mem Finset.univ fun _ _ ↦ d.2⟩) ''
+    (fun z ↦ mk (hS := hS) z ⟨nmulFinset (n := n) Finset.univ (fun _ : Fin m ↦ d.val),
+          hS.nmulFinset_mem Finset.univ fun _ _ ↦ d.property⟩) ''
         NaryHyperAdd.haddN (fun j : Fin m ↦ nmulBin (n := n) (u j)
-          (nmulFinset (n := n) (Finset.univ.erase j) (fun _ : Fin m ↦ d.1))) =
+          (nmulFinset (n := n) (Finset.univ.erase j) (fun _ : Fin m ↦ d.val))) =
       (fun z ↦ mk (hS := hS) z d) '' NaryHyperAdd.haddN u := by
   classical
   have hm : 2 ≤ m := CanonicalNaryHypergroup.two_le_m (G := G) (m := m)
-  let t : G := nmulPow (n := n) d.1 (m - 1)
-  have ht : t ∈ S := hS.nmulPow_mem d.2 (m - 1)
-  have hP : (⟨nmulFinset (n := n) Finset.univ (fun _ : Fin m ↦ d.1),
-      hS.nmulFinset_mem Finset.univ fun _ _ ↦ d.2⟩ : S) =
-      ⟨nmulBin (n := n) d.1 t, hS.nmulBin_mem d.2 ht⟩ := by
+  let t : G := nmulPow (n := n) d.val (m - 1)
+  have ht : t ∈ S := hS.nmulPow_mem d.property (m - 1)
+  have hP : (⟨nmulFinset (n := n) Finset.univ (fun _ : Fin m ↦ d.val),
+      hS.nmulFinset_mem Finset.univ fun _ _ ↦ d.property⟩ : S) =
+      ⟨nmulBin (n := n) d.val t, hS.nmulBin_mem d.property ht⟩ := by
     apply Subtype.ext; dsimp only
     rw [nmulFinset_const, Finset.card_fin]
-    calc nmulPow (n := n) d.1 m
-        = nmulPow (n := n) d.1 ((m - 1) + 1) := congrArg (nmulPow (n := n) d.1) (by omega)
-      _ = nmulBin (n := n) d.1 t := by
+    calc nmulPow (n := n) d.val m
+        = nmulPow (n := n) d.val ((m - 1) + 1) := congrArg (nmulPow (n := n) d.val) (by omega)
+      _ = nmulBin (n := n) d.val t := by
         rw [CommKrasnerMnHyperring.nmulPow_succ, CommKrasnerMnHyperring.nmulBin_comm]
   have hPj : ∀ j : Fin m,
-      nmulFinset (n := n) (Finset.univ.erase j) (fun _ : Fin m ↦ d.1) = t := fun j ↦ by
+      nmulFinset (n := n) (Finset.univ.erase j) (fun _ : Fin m ↦ d.val) = t := fun j ↦ by
     rw [nmulFinset_const, Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_fin]
   have hleft :
-      (fun z ↦ mk (hS := hS) z ⟨nmulFinset (n := n) Finset.univ (fun _ : Fin m ↦ d.1),
-          hS.nmulFinset_mem Finset.univ fun _ _ ↦ d.2⟩) =
-      fun z ↦ mk (hS := hS) z ⟨nmulBin (n := n) d.1 t, hS.nmulBin_mem d.2 ht⟩ :=
+      (fun z ↦ mk (hS := hS) z ⟨nmulFinset (n := n) Finset.univ (fun _ : Fin m ↦ d.val),
+          hS.nmulFinset_mem Finset.univ fun _ _ ↦ d.property⟩) =
+      fun z ↦ mk (hS := hS) z ⟨nmulBin (n := n) d.val t, hS.nmulBin_mem d.property ht⟩ :=
     funext fun z ↦ by rw [hP]
   rw [hleft]; simp_rw [hPj]; exact image_haddN_scale u d ht
 
@@ -453,7 +456,7 @@ private lemma rawHaddN_eq_same {v : Fin m → NaryLocalization G m n S hS}
 private lemma rawNmul_eq_mk {v : Fin n → NaryLocalization G m n S hS}
     {x : Fin n → G} {s : Fin n → S} (hv : ∀ i : Fin n, v i = mk (hS := hS) (x i) (s i)) :
     rawNmul v = mk (hS := hS) (NaryMul.nmul x)
-        ⟨NaryMul.nmul fun i ↦ (s i).1, hS.nmul_mem fun i ↦ (s i).2⟩ :=
+        ⟨NaryMul.nmul fun i ↦ (s i).val, hS.nmul_mem fun i ↦ (s i).property⟩ :=
   nmul_mk_congr fun i ↦ Quotient.exact ((mk_out (v i)).trans (hv i))
 
 private lemma rawHaddN_assoc (i j : Fin m)
@@ -495,13 +498,14 @@ private lemma rawNmul_assoc (i j : Fin n)
         mk (hS := hS)
           (NaryMul.nmul (NaryHyper.outerSlice n p (NaryMul.nmul (NaryHyper.innerSlice n p x)) x))
           ⟨NaryMul.nmul (NaryHyper.outerSlice n p
-            (NaryMul.nmul (NaryHyper.innerSlice n p fun r ↦ (s r).1)) fun r ↦ (s r).1),
+            (NaryMul.nmul (NaryHyper.innerSlice n p fun r ↦ (s r).val)) fun r ↦ (s r).val),
             hS.nmul_mem fun k ↦ by
               simp only [NaryHyper.outerSlice_apply]
-              split_ifs <;> [exact (s _).2; exact hS.nmul_mem fun _ ↦ (s _).2; exact (s _).2]⟩ :=
+              split_ifs <;> [exact (s _).property; exact hS.nmul_mem fun _ ↦
+                  (s _).property; exact (s _).property]⟩ :=
     fun p ↦ by
-      let sIn : S := ⟨NaryMul.nmul (NaryHyper.innerSlice n p fun r ↦ (s r).1),
-        hS.nmul_mem fun _ ↦ (s _).2⟩
+      let sIn : S := ⟨NaryMul.nmul (NaryHyper.innerSlice n p fun r ↦ (s r).val),
+        hS.nmul_mem fun _ ↦ (s _).property⟩
       have hin : rawNmul (NaryHyper.innerSlice n p v) =
           mk (hS := hS) (NaryMul.nmul (NaryHyper.innerSlice n p x)) sIn :=
         rawNmul_eq_mk fun _ ↦ hv _
@@ -513,7 +517,7 @@ private lemma rawNmul_assoc (i j : Fin n)
         simp only [NaryHyper.outerSlice_apply]; split_ifs <;> rfl
   rw [hside i, hside j]; congr 1
   · exact NarySemigroup.nmul_assoc i j x
-  · exact Subtype.ext (NarySemigroup.nmul_assoc i j fun r ↦ (s r).1)
+  · exact Subtype.ext (NarySemigroup.nmul_assoc i j fun r ↦ (s r).val)
 
 private lemma rawNmul_haddN (v : Fin n → NaryLocalization G m n S hS)
     (u : Fin m → NaryLocalization G m n S hS) :
@@ -524,8 +528,8 @@ private lemma rawNmul_haddN (v : Fin n → NaryLocalization G m n S hS)
   let x := fun i ↦ (out (v i)).1; let s := fun i ↦ (out (v i)).2
   have hv : ∀ i, v i = mk (hS := hS) (x i) (s i) := fun i ↦ (mk_out (v i)).symm
   obtain ⟨y, d, hu⟩ := exists_common_den u
-  let D : S := ⟨NaryMul.nmul fun i ↦ (Function.update s i₀ d i).1,
-    hS.nmul_mem fun i ↦ (Function.update s i₀ d i).2⟩
+  let D : S := ⟨NaryMul.nmul fun i ↦ (Function.update s i₀ d i).val,
+    hS.nmul_mem fun i ↦ (Function.update s i₀ d i).property⟩
   have hmul : ∀ w : G, rawNmul (Function.update v i₀ (mk (hS := hS) w d)) =
       mk (hS := hS) (NaryMul.nmul (Function.update x i₀ w)) D := fun w ↦
     rawNmul_eq_mk fun i ↦ by
@@ -550,10 +554,10 @@ noncomputable instance instCommKrasnerMnHyperring :
     CommKrasnerMnHyperring (NaryLocalization G m n S hS) m n where
   haddN v :=
     (fun z ↦ mk (hS := hS) z
-      ⟨nmulFinset (n := n) Finset.univ (fun k ↦ (out (v k)).2.1),
-        hS.nmulFinset_mem Finset.univ fun k _ ↦ (out (v k)).2.2⟩) ''
+      ⟨nmulFinset (n := n) Finset.univ (fun k ↦ (out (v k)).2.val),
+        hS.nmulFinset_mem Finset.univ fun k _ ↦ (out (v k)).2.property⟩) ''
       NaryHyperAdd.haddN (fun j ↦ nmulBin (n := n) (out (v j)).1
-        (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (out (v k)).2.1)))
+        (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (out (v k)).2.val)))
   zero := mk (hS := hS) 0 ⟨1, hS.one_mem⟩
   neg := Quotient.lift (fun p : G × S ↦ mk (hS := hS) (-p.1) p.2) fun _ _ hpq ↦ by
     rcases hpq with ⟨t, ht, hteq⟩; rw [mk_eq_mk_iff]
@@ -562,7 +566,7 @@ noncomputable instance instCommKrasnerMnHyperring :
   one := mk (hS := hS) 1 ⟨1, hS.one_mem⟩
   nmul v :=
     mk (hS := hS) (NaryMul.nmul fun i ↦ (out (v i)).1)
-      ⟨NaryMul.nmul fun i ↦ (out (v i)).2.1, hS.nmul_mem fun i ↦ (out (v i)).2.2⟩
+      ⟨NaryMul.nmul fun i ↦ (out (v i)).2.val, hS.nmul_mem fun i ↦ (out (v i)).2.property⟩
   two_le_m := CanonicalNaryHypergroup.two_le_m (G := G) (m := m)
   haddN_nonempty v := by
     obtain ⟨u, d, hv⟩ := exists_common_den v
@@ -617,8 +621,8 @@ noncomputable instance instCommKrasnerMnHyperring :
     · congr 1
       · exact NaryMonoidWithZero.nmul_one i x
       · apply Subtype.ext; dsimp only
-        have hs : (fun j : Fin n ↦ (Function.update (fun _ ↦ (⟨1, hS.one_mem⟩ : S)) i s j).1) =
-            Function.update (fun _ ↦ (1 : G)) i s.1 := by
+        have hs : (fun j : Fin n ↦ (Function.update (fun _ ↦ (⟨1, hS.one_mem⟩ : S)) i s j).val) =
+            Function.update (fun _ ↦ (1 : G)) i s.val := by
           ext j; simp only [Function.update_apply]; split_ifs <;> rfl
         rw [hs, NaryMonoidWithZero.nmul_one]
   nmul_eq_zero_of_eq_zero {v i} hi := by
@@ -640,16 +644,16 @@ noncomputable instance instCommKrasnerMnHyperring :
       (s := (fun k ↦ (out (v k)).2) ∘ σ) fun i ↦ (mk_out _).symm).trans ?_
     congr 1
     · exact CommNarySemigroup.nmul_perm (fun k ↦ (out (v k)).1) σ
-    · exact Subtype.ext (CommNarySemigroup.nmul_perm (fun k ↦ (out (v k)).2.1) σ)
+    · exact Subtype.ext (CommNarySemigroup.nmul_perm (fun k ↦ (out (v k)).2.val) σ)
   nmul_haddN v u := by exact rawNmul_haddN v u
 
 /-- `m`-ary hyperaddition of fractions in `NaryLocalization` via common denominator. -/
 theorem haddN_mk (x : Fin m → G) (s : Fin m → S) :
     NaryHyperAdd.haddN (fun j ↦ mk (hS := hS) (x j) (s j)) =
-      (fun z ↦ mk (hS := hS) z ⟨nmulFinset (n := n) Finset.univ (fun k ↦ (s k).1),
-          hS.nmulFinset_mem Finset.univ fun k _ ↦ (s k).2⟩) ''
+      (fun z ↦ mk (hS := hS) z ⟨nmulFinset (n := n) Finset.univ (fun k ↦ (s k).val),
+          hS.nmulFinset_mem Finset.univ fun k _ ↦ (s k).property⟩) ''
         NaryHyperAdd.haddN (fun j ↦ nmulBin (n := n) (x j)
-          (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s k).1))) :=
+          (nmulFinset (n := n) (Finset.univ.erase j) (fun k ↦ (s k).val))) :=
   haddN_mk_congr fun j ↦ Quotient.exact (mk_out (mk (hS := hS) (x j) (s j)))
 
 /-- Common-denominator specialization of `m`-ary hyperaddition on `NaryLocalization`:
@@ -662,7 +666,7 @@ theorem haddN_mk_same (u : Fin m → G) (d : S) :
 /-- `n`-ary multiplication of fractions in `NaryLocalization`. -/
 theorem nmul_mk (x : Fin n → G) (s : Fin n → S) :
     NaryMul.nmul (fun i ↦ mk (hS := hS) (x i) (s i)) = mk (hS := hS) (NaryMul.nmul x)
-        ⟨NaryMul.nmul (fun i ↦ (s i).1), hS.nmul_mem fun i ↦ (s i).2⟩ :=
+        ⟨NaryMul.nmul (fun i ↦ (s i).val), hS.nmul_mem fun i ↦ (s i).property⟩ :=
   rawNmul_eq_mk fun _ ↦ rfl
 
 /-- Any fraction with numerator `0` equals `0` in `NaryLocalization`. -/
@@ -674,8 +678,8 @@ theorem nmul_mk (x : Fin n → G) (s : Fin n → S) :
 @[simp] theorem mk_one : mk (hS := hS) 1 ⟨1, hS.one_mem⟩ = 1 := rfl
 
 /-- Any fraction `mk s.1 s` with matching numerator and denominator equals `1`. -/
-@[simp] theorem mk_self (s : S) : mk (hS := hS) s.1 s = 1 := by
-  change mk (hS := hS) s.1 s = mk (hS := hS) 1 ⟨1, hS.one_mem⟩
+@[simp] theorem mk_self (s : S) : mk (hS := hS) s.val s = 1 := by
+  change mk (hS := hS) s.val s = mk (hS := hS) 1 ⟨1, hS.one_mem⟩
   rw [mk_eq_mk_iff]; exact ⟨1, hS.one_mem, by simp⟩
 
 /-- Negation of a fraction in `NaryLocalization`: `-(mk x s) = mk (-x) s`. -/
@@ -684,7 +688,8 @@ theorem nmul_mk (x : Fin n → G) (s : Fin n → S) :
 /-- Derived binary multiplication of fractions in `NaryLocalization`. -/
 @[simp] theorem nmulBin_mk (x y : G) (s t : S) :
     nmulBin (n := n) (mk (hS := hS) x s) (mk (hS := hS) y t) =
-      mk (nmulBin (n := n) x y) ⟨nmulBin (n := n) s.1 t.1, hS.nmulBin_mem s.2 t.2⟩ := by
+      mk (nmulBin (n := n) x y) ⟨nmulBin (n :=
+          n) s.val t.val, hS.nmulBin_mem s.property t.property⟩ := by
   rw [CommKrasnerMnHyperring.nmulBin_def (mk (hS := hS) x s) (mk (hS := hS) y t),
     CommKrasnerMnHyperring.nmulBin_def x y]
   have hpad : NaryHyper.pairPad (n := n) (1 : NaryLocalization G m n S hS)
@@ -693,15 +698,15 @@ theorem nmul_mk (x : Fin n → G) (s : Fin n → S) :
         (NaryHyper.pairPad (n := n) ⟨1, hS.one_mem⟩ s t j) := by
     ext j; simp only [NaryHyper.pairPad_apply]; split_ifs <;> rfl
   rw [hpad, nmul_mk]; congr 1; apply Subtype.ext; dsimp only
-  have hs : (fun j : Fin n ↦ (NaryHyper.pairPad (n := n) ⟨1, hS.one_mem⟩ s t j).1) =
-      NaryHyper.pairPad (n := n) 1 s.1 t.1 := by
+  have hs : (fun j : Fin n ↦ (NaryHyper.pairPad (n := n) ⟨1, hS.one_mem⟩ s t j).val) =
+      NaryHyper.pairPad (n := n) 1 s.val t.val := by
     ext j; simp only [NaryHyper.pairPad_apply]; split_ifs <;> rfl
-  rw [hs, ← CommKrasnerMnHyperring.nmulBin_def s.1 t.1]
+  rw [hs, ← CommKrasnerMnHyperring.nmulBin_def s.val t.val]
 
 /-- Binary-iterated `n`-ary powers of fractions in `NaryLocalization`. -/
 @[simp] theorem nmulPow_mk (x : G) (s : S) (r : ℕ) :
     nmulPow (n := n) (mk (hS := hS) x s) r =
-      mk (nmulPow (n := n) x r) ⟨nmulPow (n := n) s.1 r, hS.nmulPow_mem s.2 r⟩ := by
+      mk (nmulPow (n := n) x r) ⟨nmulPow (n := n) s.val r, hS.nmulPow_mem s.property r⟩ := by
   induction r with
   | zero => simp
   | succ r ih =>
@@ -779,12 +784,12 @@ theorem mem_loc_mk_iff {S : Set G} (hS : IsNaryMultiplicative G n S) {A : NaryHy
   constructor
   · rintro ⟨a, ha, u, hmk⟩; rw [NaryLocalization.mk_eq_mk_iff] at hmk
     rcases hmk with ⟨t, ht, hteq⟩
-    refine ⟨nmulBin (n := n) t u.1, hS.nmulBin_mem ht u.2, ?_⟩
-    rw [CommKrasnerMnHyperring.nmulBin_assoc, CommKrasnerMnHyperring.nmulBin_comm u.1 x, hteq,
-      CommKrasnerMnHyperring.nmulBin_comm a s.1, ← CommKrasnerMnHyperring.nmulBin_assoc]
+    refine ⟨nmulBin (n := n) t u.val, hS.nmulBin_mem ht u.property, ?_⟩
+    rw [CommKrasnerMnHyperring.nmulBin_assoc, CommKrasnerMnHyperring.nmulBin_comm u.val x, hteq,
+      CommKrasnerMnHyperring.nmulBin_comm a s.val, ← CommKrasnerMnHyperring.nmulBin_assoc]
     exact nmulBin_mem_right _ ha
   · rintro ⟨t, ht, htx⟩
-    refine ⟨nmulBin (n := n) t x, htx, ⟨nmulBin (n := n) s.1 t, hS.nmulBin_mem s.2 ht⟩, ?_⟩
+    refine ⟨nmulBin (n := n) t x, htx, ⟨nmulBin (n := n) s.val t, hS.nmulBin_mem s.property ht⟩, ?_⟩
     rw [CommKrasnerMnHyperring.nmulBin_comm t x]
     exact (NaryLocalization.mk_mul_den_eq x s ht).symm
 
@@ -814,17 +819,17 @@ theorem loc_comap_locHom {S : Set G} (hS : IsNaryMultiplicative G n S)
           (NaryLocalization.mk (hS := hS) 1 s) := by
       rw [NaryLocalization.nmulBin_mk, CommKrasnerMnHyperring.nmulBin_one]
       exact congrArg (NaryLocalization.mk a)
-        (Subtype.ext (CommKrasnerMnHyperring.one_nmulBin s.1).symm)
+        (Subtype.ext (CommKrasnerMnHyperring.one_nmulBin s.val).symm)
     rw [hmul]; exact nmulBin_mem_left ha _
   · intro q hq; obtain ⟨a, s, rfl⟩ := NaryLocalization.exists_rep q
     refine ⟨a, ?_, s, rfl⟩; rw [mem_comap, NaryLocalization.locHom_apply]
     have hmul : NaryLocalization.mk (hS := hS) a ⟨1, hS.one_mem⟩ =
         nmulBin (n := n) (NaryLocalization.mk (hS := hS) a s)
-          (NaryLocalization.mk (hS := hS) s.1 ⟨1, hS.one_mem⟩) := by
+          (NaryLocalization.mk (hS := hS) s.val ⟨1, hS.one_mem⟩) := by
       rw [NaryLocalization.nmulBin_mk]
-      have hs : (⟨nmulBin (n := n) s.1 1, hS.nmulBin_mem s.2 hS.one_mem⟩ : S) =
-          ⟨nmulBin (n := n) 1 s.1, hS.nmulBin_mem hS.one_mem s.2⟩ := Subtype.ext (by simp)
-      rw [hs]; exact (NaryLocalization.mk_mul_den_eq a ⟨1, hS.one_mem⟩ s.2).symm
+      have hs : (⟨nmulBin (n := n) s.val 1, hS.nmulBin_mem s.property hS.one_mem⟩ : S) =
+          ⟨nmulBin (n := n) 1 s.val, hS.nmulBin_mem hS.one_mem s.property⟩ := Subtype.ext (by simp)
+      rw [hs]; exact (NaryLocalization.mk_mul_den_eq a ⟨1, hS.one_mem⟩ s.property).symm
     rw [hmul]; exact nmulBin_mem_left hq _
 
 /-- Extending `⊥` yields `⊥` in `NaryLocalization`. -/

@@ -51,6 +51,12 @@ $\delta_{(-\infty, 0]}$:
   `VariationalAnalysis.innerSecondOrderSubdiff_charIndicator_Iic_zero_zero_of_neg`.
 - `VariationalAnalysis.preimage_normal_cone_cq_sharpness_real`,
   `VariationalAnalysis.innerLimitingNormalCone_unitDisk_e0_eucl2`.
+
+## References
+
+* Duong Thi Kim Huyen, Jen-Chih Yao, Nguyen Dong Yen, *Sensitivity Analysis of a Stationary
+  Point Set Map under Total Perturbations. Part 1: Lipschitzian Stability*, arXiv:1811.05144
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -271,7 +277,7 @@ private lemma bijective_submersion_aug (L : H₁ →L[ℝ] H₂) (hsurj : Functi
     rw [hP_eq, Submodule.coe_zero] at hself; exact sub_eq_zero.1 hself.symm
   · intro w; obtain ⟨y, hy⟩ := hsurj w.fst
     let k₀ : H₁ := (w.snd : H₁) - (P y : H₁)
-    have hk₀ : k₀ ∈ K := K.sub_mem w.snd.2 (P y).2
+    have hk₀ : k₀ ∈ K := K.sub_mem w.snd.property (P y).property
     refine ⟨y + k₀, withLp_prod_eq_iff.2 ⟨?_, ?_⟩⟩
     · change L (y + k₀) = w.fst; have hLk₀ : L k₀ = 0 := hk₀; rw [map_add, hLk₀, add_zero, hy]
     · change P (y + k₀) = w.snd; apply Subtype.ext; change K.starProjection (y + k₀) = (w.snd : H₁)

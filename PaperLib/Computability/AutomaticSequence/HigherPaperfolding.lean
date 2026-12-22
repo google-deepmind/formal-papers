@@ -47,6 +47,11 @@ paperfolding sequences `TauCeti.higherPaperfolding n : ℕ → ℕ` in `namespac
   `TauCeti.pf1Coding_fixedPoint_eq`, `TauCeti.pf1Coding2`, `TauCeti.pf1Coding4`.
 - `TauCeti.pf2Morphism`, `TauCeti.pf2Coding`, `TauCeti.isProlongable_pf2Morphism`,
   `TauCeti.pf2Coding_fixedPoint_eq`.
+
+## References
+
+* Samuel Garrett, Steven Robertson, *Counterexamples to the $p(t)$-adic Littlewood Conjecture
+  Over Small Finite Fields*, arXiv:2405.14454 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -11,6 +11,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Coprod.Basic
 public import TauCeti.GroupTheory.Coxeter.Artin
 public import TauCeti.GroupTheory.Coxeter.Graph
+public import TauCeti.GroupTheory.Coxeter.Matrix
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
@@ -66,6 +67,11 @@ arbitrary Coxeter matrices `M : CoxeterMatrix B`:
 * `CoxeterMatrix.triangleThreeThreeThree`, `CoxeterMatrix.commutingThree`,
   `TauCeti.BraidGroup.braidThreeCentral_mem_center`,
   `TauCeti.BraidGroup.braidThreeQuotientEquiv`
+
+## References
+
+* Joseph MacManus, Lawk Mineh, *Tiling in some nonpositively curved groups*, arXiv:2401.09545
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,21 +84,10 @@ section RestrictAndReducible
 
 variable {B B' : Type*}
 
-/-- Restrict a Coxeter matrix `M` to a subset `S : Set B` of indices. -/
-@[expose] def restrict (M : CoxeterMatrix B) (S : Set B) : CoxeterMatrix S where
-  M := M.M.submatrix Subtype.val Subtype.val
-  isSymm := M.isSymm.submatrix Subtype.val
-  diagonal i := M.diagonal i.1
-  off_diagonal i j h := M.off_diagonal i.1 j.1 (Subtype.coe_ne_coe.mpr h)
-
 /-- Definitional unfolding of the underlying matrix of `CoxeterMatrix.restrict`. -/
 theorem restrict_def (M : CoxeterMatrix B) (S : Set B) :
-    (M.restrict S).M = M.M.submatrix Subtype.val Subtype.val := (rfl)
-
-/-- Entrywise evaluation of `CoxeterMatrix.restrict`. -/
-@[simp, grind =]
-theorem restrict_apply (M : CoxeterMatrix B) (S : Set B) (i j : S) :
-    M.restrict S i j = M i.1 j.1 := (rfl)
+    (M.restrict S).M = M.M.submatrix Subtype.val Subtype.val :=
+  Matrix.ext fun i j ↦ M.restrict_apply S i j
 
 /-- A subset `S : Set B` defines a nontrivial Artin join decomposition of `M` when both `S` and
 `Sᶜ` are nonempty and every cross entry `M i j` with `i ∈ S` and `j ∈ Sᶜ` equals `2`. -/
@@ -185,8 +180,8 @@ theorem isArtinIrreducible_iff_forall_subset {M : CoxeterMatrix B} :
   rw [isArtinIrreducible_iff, isArtinReducible_iff]
   refine ⟨fun h S hS ↦ ?_, fun h ⟨S, hS⟩ ↦ ?_⟩
   · by_contra hne
-    exact h ⟨S, Set.nonempty_iff_ne_empty.mpr (mt Or.inl hne),
-      Set.nonempty_iff_ne_empty.mpr fun hc ↦ hne (Or.inr (Set.compl_empty_iff.mp hc)), hS⟩
+    exact h ⟨S, Set.ne_empty_iff_nonempty.mp (mt Or.inl hne),
+      Set.ne_empty_iff_nonempty.mp fun hc ↦ hne (Or.inr (Set.compl_empty_iff.mp hc)), hS⟩
   · rcases h S hS.2.2 with rfl | rfl
     · exact hS.1.ne_empty rfl
     · exact hS.2.1.ne_empty Set.compl_univ
@@ -213,7 +208,7 @@ theorem isArtinIrreducible_iff_preconnected {M : CoxeterMatrix B} :
       exact hv
   · by_cases hemp : S = ∅
     · exact Or.inl hemp
-    · obtain ⟨u, hu⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨u, hu⟩ := Set.ne_empty_iff_nonempty.mp hemp
       refine Or.inr (Set.eq_univ_of_forall fun v ↦ ?_)
       obtain ⟨p⟩ := h u v
       exact graph_walk_mem_of_forall_eq_two hS p hu
@@ -326,10 +321,11 @@ theorem isTwoDimensional_iff_inv_sum_le_one {M : CoxeterMatrix B} :
 
 /-- Two-dimensionality is hereditary under restricting to any subset of generators. -/
 theorem IsTwoDimensional.restrict {M : CoxeterMatrix B} (hM : M.IsTwoDimensional) (S : Set B) :
-    (M.restrict S).IsTwoDimensional :=
-  fun i j k hij hjk hik ↦
-    hM i.1 j.1 k.1 (Subtype.coe_ne_coe.mpr hij) (Subtype.coe_ne_coe.mpr hjk)
-      (Subtype.coe_ne_coe.mpr hik)
+    (M.restrict S).IsTwoDimensional := by
+  intro i j k hij hjk hik
+  simp only [restrict_apply]
+  exact hM i.val j.val k.val (Subtype.coe_ne_coe.mpr hij) (Subtype.coe_ne_coe.mpr hjk)
+    (Subtype.coe_ne_coe.mpr hik)
 
 /-- Transfer of `IsTwoDimensional` along `CoxeterMatrix.reindex`. -/
 theorem isTwoDimensional_reindex_iff (M : CoxeterMatrix B) (e : B ≃ B') :
@@ -398,8 +394,8 @@ theorem triangleThreeThreeThree_isArtinIrreducible :
   rw [isArtinIrreducible_iff_forall_subset]
   intro S hS
   by_contra hneither
-  obtain ⟨i, hi⟩ := Set.nonempty_iff_ne_empty.mpr (mt Or.inl hneither)
-  have hSc : Sᶜ.Nonempty := Set.nonempty_iff_ne_empty.mpr fun hc ↦
+  obtain ⟨i, hi⟩ := Set.ne_empty_iff_nonempty.mp (mt Or.inl hneither)
+  have hSc : Sᶜ.Nonempty := Set.ne_empty_iff_nonempty.mp fun hc ↦
     hneither (Or.inr (Set.compl_empty_iff.mp hc))
   obtain ⟨j, hj⟩ := hSc
   have h2 := hS i hi j hj
@@ -453,36 +449,41 @@ variable {B B' : Type*}
 /-- Reindexing a Coxeter matrix along an equivalence `e : B ≃ B'` induces an isomorphism of
 Artin--Tits groups. -/
 noncomputable def reindexEquiv (M : CoxeterMatrix B) (e : B ≃ B') :
-    ArtinGroup M ≃* ArtinGroup (M.reindex e) where
-  toFun := ArtinGroup.lift M (fun i ↦ ArtinGroup.gen (M.reindex e) (e i)) fun i j ↦ by
-    have hb := ArtinGroup.prod_map_gen_braidWord (M.reindex e) (e i) (e j)
-    simpa only [CoxeterSystem.braidWord, CoxeterMatrix.reindex_apply, e.symm_apply_apply,
-      TauCeti.prod_map_alternatingWord] using hb
-  invFun := ArtinGroup.lift (M.reindex e) (fun i' ↦ ArtinGroup.gen M (e.symm i')) fun i' j' ↦ by
-    have hb := ArtinGroup.prod_map_gen_braidWord M (e.symm i') (e.symm j')
-    simpa only [CoxeterSystem.braidWord, CoxeterMatrix.reindex_apply,
-      TauCeti.prod_map_alternatingWord] using hb
-  left_inv x := by
-    suffices h : (ArtinGroup.lift (M.reindex e) _ _).comp (ArtinGroup.lift M _ _) =
-        MonoidHom.id (ArtinGroup M) from congrArg (· x) h
-    apply ArtinGroup.hom_ext
-    intro i; simp
-  right_inv x := by
-    suffices h : (ArtinGroup.lift M _ _).comp (ArtinGroup.lift (M.reindex e) _ _) =
-        MonoidHom.id (ArtinGroup (M.reindex e)) from congrArg (· x) h
-    apply ArtinGroup.hom_ext
-    intro i'; simp
-  map_mul' := map_mul _
+    ArtinGroup M ≃* ArtinGroup (M.reindex e) :=
+  let toFun : ArtinGroup M →* ArtinGroup (M.reindex e) :=
+    ArtinGroup.lift M ⟨fun i ↦ ArtinGroup.gen (M.reindex e) (e i),
+      (ArtinGroup.isLiftable_iff M _).mpr fun i j ↦ by
+        have hb := ArtinGroup.prod_map_gen_braidWord (M.reindex e) (e i) (e j)
+        simpa only [CoxeterSystem.braidWord, CoxeterMatrix.reindex_apply, e.symm_apply_apply,
+          TauCeti.prod_map_alternatingWord] using hb⟩
+  let invFun : ArtinGroup (M.reindex e) →* ArtinGroup M :=
+    ArtinGroup.lift (M.reindex e) ⟨fun i' ↦ ArtinGroup.gen M (e.symm i'),
+      (ArtinGroup.isLiftable_iff (M.reindex e) _).mpr fun i' j' ↦ by
+        have hb := ArtinGroup.prod_map_gen_braidWord M (e.symm i') (e.symm j')
+        simpa only [CoxeterSystem.braidWord, CoxeterMatrix.reindex_apply,
+          TauCeti.prod_map_alternatingWord] using hb⟩
+  { toFun := toFun
+    invFun := invFun
+    left_inv x := by
+      suffices h : invFun.comp toFun = MonoidHom.id (ArtinGroup M) from congrArg (· x) h
+      apply ArtinGroup.hom_ext
+      intro i; simp [toFun, invFun]
+    right_inv x := by
+      suffices h : toFun.comp invFun =
+          MonoidHom.id (ArtinGroup (M.reindex e)) from congrArg (· x) h
+      apply ArtinGroup.hom_ext
+      intro i'; simp [toFun, invFun]
+    map_mul' := map_mul toFun }
 
 @[simp]
 theorem reindexEquiv_gen (M : CoxeterMatrix B) (e : B ≃ B') (i : B) :
     reindexEquiv M e (gen M i) = gen (M.reindex e) (e i) :=
-  ArtinGroup.lift_gen M _ _ i
+  ArtinGroup.lift_apply_gen M _ i
 
 @[simp]
 theorem reindexEquiv_symm_gen (M : CoxeterMatrix B) (e : B ≃ B') (i' : B') :
     (reindexEquiv M e).symm (gen (M.reindex e) i') = gen M (e.symm i') :=
-  ArtinGroup.lift_gen (M.reindex e) _ _ i'
+  ArtinGroup.lift_apply_gen (M.reindex e) _ i'
 
 /-- An Artin--Tits group on an empty generating set is trivial. -/
 theorem subsingleton_of_isEmpty (M : CoxeterMatrix B) [IsEmpty B] :
@@ -563,15 +564,15 @@ private lemma commute_prod_of_eq_two {M : CoxeterMatrix B} {S : Set B}
     (h : ∀ i ∈ S, ∀ j ∈ Sᶜ, M i j = 2)
     (f : ArtinGroup (M.restrict S) →* ArtinGroup M)
     (g : ArtinGroup (M.restrict Sᶜ) →* ArtinGroup M)
-    (hf : ∀ i : S, f (gen (M.restrict S) i) = gen M i.1)
-    (hg : ∀ j : ↥Sᶜ, g (gen (M.restrict Sᶜ) j) = gen M j.1)
+    (hf : ∀ i : S, f (gen (M.restrict S) i) = gen M i.val)
+    (hg : ∀ j : ↥Sᶜ, g (gen (M.restrict Sᶜ) j) = gen M j.val)
     (x : ArtinGroup (M.restrict S)) (y : ArtinGroup (M.restrict Sᶜ)) :
     Commute (f x) (g y) := by
   induction x using ArtinGroup.gen_induction_on with
   | gen i =>
     rw [hf i]
     induction y using ArtinGroup.gen_induction_on with
-    | gen j => rw [hg j]; exact ArtinGroup.gen_mul_gen_comm M (h i.1 i.2 j.1 j.2)
+    | gen j => rw [hg j]; exact ArtinGroup.gen_mul_gen_comm M (h i.val i.property j.val j.property)
     | one => simp [Commute.one_right]
     | mul y₁ y₂ hy₁ hy₂ => rw [map_mul]; exact hy₁.mul_right hy₂
     | inv y hy => rw [map_inv]; exact hy.inv_right
@@ -581,15 +582,16 @@ private lemma commute_prod_of_eq_two {M : CoxeterMatrix B} {S : Set B}
 
 private noncomputable def restrictInclude (M : CoxeterMatrix B) (S : Set B) :
     ArtinGroup (M.restrict S) →* ArtinGroup M :=
-  ArtinGroup.lift (M.restrict S) (fun i ↦ gen M i.1) fun i j ↦ by
-    have hb := ArtinGroup.prod_map_gen_braidWord M i.1 j.1
-    simpa only [CoxeterSystem.braidWord, CoxeterMatrix.restrict_apply,
-      TauCeti.prod_map_alternatingWord] using hb
+  ArtinGroup.lift (M.restrict S) ⟨fun i ↦ gen M i.val,
+    (ArtinGroup.isLiftable_iff (M.restrict S) _).mpr fun i j ↦ by
+      have hb := ArtinGroup.prod_map_gen_braidWord M i.val j.val
+      simpa only [CoxeterSystem.braidWord, CoxeterMatrix.restrict_apply,
+        TauCeti.prod_map_alternatingWord] using hb⟩
 
 @[simp]
 private lemma restrictInclude_gen (M : CoxeterMatrix B) (S : Set B) (i : S) :
-    restrictInclude M S (gen (M.restrict S) i) = gen M i.1 :=
-  ArtinGroup.lift_gen (M.restrict S) _ _ i
+    restrictInclude M S (gen (M.restrict S) i) = gen M i.val :=
+  ArtinGroup.lift_apply_gen (M.restrict S) _ i
 
 /-- Direct-product splitting for any partition `(S, Sᶜ)` whose cross Coxeter entries are all `2`. -/
 noncomputable def mulEquivProdOfEqTwo (M : CoxeterMatrix B) {S : Set B}
@@ -602,7 +604,7 @@ noncomputable def mulEquivProdOfEqTwo (M : CoxeterMatrix B) {S : Set B}
     fun i ↦ if hi : i ∈ S then (gen (M.restrict S) ⟨i, hi⟩, 1)
       else (1, gen (M.restrict Sᶜ) ⟨i, hi⟩)
   let toFun : ArtinGroup M →* ArtinGroup (M.restrict S) × ArtinGroup (M.restrict Sᶜ) :=
-    ArtinGroup.lift M f fun i j ↦ by
+    ArtinGroup.lift M ⟨f, (ArtinGroup.isLiftable_iff M f).mpr fun i j ↦ by
       by_cases hi : i ∈ S <;> by_cases hj : j ∈ S
       · exact braidWord_map_prod_of_mem (MonoidHom.inl _ _) f (fun k hk ↦ by simp [f, hk]) hi hj
       · have hij : M i j = 2 := h i hi j hj
@@ -614,7 +616,7 @@ noncomputable def mulEquivProdOfEqTwo (M : CoxeterMatrix B) {S : Set B}
         simp only [CoxeterSystem.braidWord, hij, hji, TauCeti.prod_map_alternatingWord_two,
           f, hi, hj, ↓reduceDIte, Prod.mk_mul_mk, one_mul, mul_one]
       · exact braidWord_map_prod_of_mem (MonoidHom.inr _ _) f
-          (fun k hk ↦ by simp [f, show k ∉ S from hk]) hi hj
+          (fun k hk ↦ by simp [f, show k ∉ S from hk]) hi hj⟩
   let invFun : ArtinGroup (M.restrict S) × ArtinGroup (M.restrict Sᶜ) →* ArtinGroup M :=
     { toFun := fun p ↦ f₁ p.1 * f₂ p.2
       map_one' := by simp
@@ -632,15 +634,15 @@ noncomputable def mulEquivProdOfEqTwo (M : CoxeterMatrix B) {S : Set B}
       left_inv := fun x ↦ by
         suffices hl : invFun.comp toFun = MonoidHom.id (ArtinGroup M) from congrArg (· x) hl
         apply ArtinGroup.hom_ext
-        intro i; by_cases hi : i ∈ S <;> simp [toFun, invFun, f, hi, f₁, f₂]
+        intro i; by_cases hi : i ∈ S <;> simp [toFun, invFun, f₁, f₂, f, hi]
       right_inv := fun ⟨x, y⟩ ↦ by
         have hx : toFun (f₁ x) = (x, 1) := by
           suffices hcomp : toFun.comp f₁ = MonoidHom.inl _ _ from congrArg (· x) hcomp
-          apply ArtinGroup.hom_ext; intro i; simp [toFun, f, f₁, i.2]
+          apply ArtinGroup.hom_ext; intro i; simp [toFun, f₁, f]
         have hy : toFun (f₂ y) = (1, y) := by
           suffices hcomp : toFun.comp f₂ = MonoidHom.inr _ _ from congrArg (· y) hcomp
           apply ArtinGroup.hom_ext; intro j
-          have hj : j.1 ∉ S := j.2; simp [toFun, f, f₂, hj]
+          have hj : j.val ∉ S := j.property; simp [toFun, f₂, f, hj]
         change toFun (f₁ x * f₂ y) = (x, y); rw [map_mul, hx, hy]; simp
       map_mul' := map_mul toFun }
 
@@ -654,16 +656,16 @@ theorem mulEquivProdOfEqTwo_gen_mem (M : CoxeterMatrix B) {S : Set B}
     (h : ∀ i ∈ S, ∀ j ∈ Sᶜ, M i j = 2) {i : B} (hi : i ∈ S) :
     mulEquivProdOfEqTwo M h (gen M i) = (gen (M.restrict S) ⟨i, hi⟩, 1) := by
   classical
-  change ArtinGroup.lift M _ _ (gen M i) = _
-  rw [ArtinGroup.lift_gen]; simp [hi]
+  change ArtinGroup.lift M ⟨_, _⟩ (gen M i) = _
+  rw [ArtinGroup.lift_apply_gen]; simp [hi]
 
 @[simp]
 theorem mulEquivProdOfEqTwo_gen_notMem (M : CoxeterMatrix B) {S : Set B}
     (h : ∀ i ∈ S, ∀ j ∈ Sᶜ, M i j = 2) {i : B} (hi : i ∉ S) :
     mulEquivProdOfEqTwo M h (gen M i) = (1, gen (M.restrict Sᶜ) ⟨i, hi⟩) := by
   classical
-  change ArtinGroup.lift M _ _ (gen M i) = _
-  rw [ArtinGroup.lift_gen]; simp [hi]
+  change ArtinGroup.lift M ⟨_, _⟩ (gen M i) = _
+  rw [ArtinGroup.lift_apply_gen]; simp [hi]
 
 @[simp]
 theorem mulEquivProdOfJoin_gen_mem (M : CoxeterMatrix B) {S : Set B} (h : M.IsArtinJoin S)
@@ -689,7 +691,7 @@ noncomputable def mulEquivCoprodOfZero (M : CoxeterMatrix B) {S : Set B}
     fun i ↦ if hi : i ∈ S then Monoid.Coprod.inl (gen (M.restrict S) ⟨i, hi⟩)
       else Monoid.Coprod.inr (gen (M.restrict Sᶜ) ⟨i, hi⟩)
   let toFun : ArtinGroup M →* ArtinGroup (M.restrict S) ∗ ArtinGroup (M.restrict Sᶜ) :=
-    ArtinGroup.lift M f fun i j ↦ by
+    ArtinGroup.lift M ⟨f, (ArtinGroup.isLiftable_iff M f).mpr fun i j ↦ by
       by_cases hi : i ∈ S <;> by_cases hj : j ∈ S
       · exact braidWord_map_prod_of_mem Monoid.Coprod.inl f (fun k hk ↦ by simp [f, hk]) hi hj
       · simp [CoxeterSystem.braidWord, h i hi j hj, M.symmetric j i,
@@ -697,7 +699,7 @@ noncomputable def mulEquivCoprodOfZero (M : CoxeterMatrix B) {S : Set B}
       · simp [CoxeterSystem.braidWord, M.symmetric i j, h j hj i hi,
           CoxeterSystem.alternatingWord]
       · exact braidWord_map_prod_of_mem Monoid.Coprod.inr f
-          (fun k hk ↦ by simp [f, show k ∉ S from hk]) hi hj
+          (fun k hk ↦ by simp [f, show k ∉ S from hk]) hi hj⟩
   let invFun : ArtinGroup (M.restrict S) ∗ ArtinGroup (M.restrict Sᶜ) →* ArtinGroup M :=
     Monoid.Coprod.lift f₁ f₂
   refine
@@ -706,15 +708,15 @@ noncomputable def mulEquivCoprodOfZero (M : CoxeterMatrix B) {S : Set B}
       left_inv := fun x ↦ by
         suffices hl : invFun.comp toFun = MonoidHom.id (ArtinGroup M) from congrArg (· x) hl
         apply ArtinGroup.hom_ext
-        intro i; by_cases hi : i ∈ S <;> simp [toFun, invFun, f, f₁, f₂, hi]
+        intro i; by_cases hi : i ∈ S <;> simp [toFun, invFun, f₁, f₂, f, hi]
       right_inv := fun x ↦ by
         suffices hr : toFun.comp invFun =
             MonoidHom.id (ArtinGroup (M.restrict S) ∗ ArtinGroup (M.restrict Sᶜ)) from
           congrArg (· x) hr
         apply Monoid.Coprod.hom_ext
-        · apply ArtinGroup.hom_ext; intro i; simp [toFun, invFun, f, f₁, i.2]
+        · apply ArtinGroup.hom_ext; intro i; simp [toFun, invFun, f₁, f]
         · apply ArtinGroup.hom_ext; intro j
-          have hj : j.1 ∉ S := j.2; simp [toFun, invFun, f, f₂, hj]
+          have hj : j.val ∉ S := j.property; simp [toFun, invFun, f₂, f, hj]
       map_mul' := map_mul toFun }
 
 @[simp]
@@ -722,16 +724,16 @@ theorem mulEquivCoprodOfZero_gen_mem (M : CoxeterMatrix B) {S : Set B}
     (h : ∀ i ∈ S, ∀ j ∈ Sᶜ, M i j = 0) {i : B} (hi : i ∈ S) :
     mulEquivCoprodOfZero M h (gen M i) = Monoid.Coprod.inl (gen (M.restrict S) ⟨i, hi⟩) := by
   classical
-  change ArtinGroup.lift M _ _ (gen M i) = _
-  rw [ArtinGroup.lift_gen]; simp [hi]
+  change ArtinGroup.lift M ⟨_, _⟩ (gen M i) = _
+  rw [ArtinGroup.lift_apply_gen]; simp [hi]
 
 @[simp]
 theorem mulEquivCoprodOfZero_gen_notMem (M : CoxeterMatrix B) {S : Set B}
     (h : ∀ i ∈ S, ∀ j ∈ Sᶜ, M i j = 0) {i : B} (hi : i ∉ S) :
     mulEquivCoprodOfZero M h (gen M i) = Monoid.Coprod.inr (gen (M.restrict Sᶜ) ⟨i, hi⟩) := by
   classical
-  change ArtinGroup.lift M _ _ (gen M i) = _
-  rw [ArtinGroup.lift_gen]; simp [hi]
+  change ArtinGroup.lift M ⟨_, _⟩ (gen M i) = _
+  rw [ArtinGroup.lift_apply_gen]; simp [hi]
 
 end Splittings
 
@@ -810,24 +812,25 @@ private lemma inv_conj_pow {G : Type*} [Group G] (y x : G) (k : ℕ) :
 
 /-- A dihedral Artin group with matrix entry `M 0 1 = 0` is free of rank `2`. -/
 noncomputable def dihedralFreeGroupEquiv (M : CoxeterMatrix (Fin 2)) (h : M 0 1 = 0) :
-    ArtinGroup M ≃* FreeGroup (Fin 2) where
-  toFun := ArtinGroup.lift M FreeGroup.of (dihedral_lift_of_fin2 M FreeGroup.of (by
-    simp [h, CoxeterSystem.alternatingWord]))
-  invFun := FreeGroup.lift (ArtinGroup.gen M)
-  left_inv x := by
-    suffices hl : (FreeGroup.lift (ArtinGroup.gen M)).comp (ArtinGroup.lift M FreeGroup.of _) =
-        MonoidHom.id (ArtinGroup M) from congrArg (· x) hl
-    apply ArtinGroup.hom_ext; intro i; simp
-  right_inv x := by
-    suffices hr : (ArtinGroup.lift M FreeGroup.of _).comp (FreeGroup.lift (ArtinGroup.gen M)) =
-        MonoidHom.id (FreeGroup (Fin 2)) from congrArg (· x) hr
-    apply FreeGroup.ext_hom; intro i; simp
-  map_mul' := map_mul _
+    ArtinGroup M ≃* FreeGroup (Fin 2) :=
+  let toFun : ArtinGroup M →* FreeGroup (Fin 2) :=
+    ArtinGroup.lift M ⟨FreeGroup.of, (ArtinGroup.isLiftable_iff M FreeGroup.of).mpr
+      (dihedral_lift_of_fin2 M FreeGroup.of (by simp [h, CoxeterSystem.alternatingWord]))⟩
+  let invFun : FreeGroup (Fin 2) →* ArtinGroup M := FreeGroup.lift (ArtinGroup.gen M)
+  { toFun := toFun
+    invFun := invFun
+    left_inv x := by
+      suffices hl : invFun.comp toFun = MonoidHom.id (ArtinGroup M) from congrArg (· x) hl
+      apply ArtinGroup.hom_ext; intro i; simp [toFun, invFun]
+    right_inv x := by
+      suffices hr : toFun.comp invFun = MonoidHom.id (FreeGroup (Fin 2)) from congrArg (· x) hr
+      apply FreeGroup.ext_hom; intro i; simp [toFun, invFun]
+    map_mul' := map_mul toFun }
 
 @[simp]
 theorem dihedralFreeGroupEquiv_gen (M : CoxeterMatrix (Fin 2)) (h : M 0 1 = 0) (i : Fin 2) :
     dihedralFreeGroupEquiv M h (gen M i) = FreeGroup.of i :=
-  ArtinGroup.lift_gen M _ _ i
+  ArtinGroup.lift_apply_gen M _ i
 
 @[simp]
 theorem dihedralFreeGroupEquiv_symm_of (M : CoxeterMatrix (Fin 2)) (h : M 0 1 = 0) (i : Fin 2) :
@@ -837,10 +840,11 @@ theorem dihedralFreeGroupEquiv_symm_of (M : CoxeterMatrix (Fin 2)) (h : M 0 1 = 
 /-- A dihedral Artin group with matrix entry `M 0 1 = 2` is free abelian of rank `2`. -/
 noncomputable def dihedralProdIntEquiv (M : CoxeterMatrix (Fin 2)) (h : M 0 1 = 2) :
     ArtinGroup M ≃* Multiplicative ℤ × Multiplicative ℤ :=
+  let f : Fin 2 → Multiplicative ℤ × Multiplicative ℤ :=
+    fun i ↦ if i = 0 then (Multiplicative.ofAdd 1, 1) else (1, Multiplicative.ofAdd 1)
   let toFun : ArtinGroup M →* Multiplicative ℤ × Multiplicative ℤ :=
-    ArtinGroup.lift M
-      (fun i ↦ if i = 0 then (Multiplicative.ofAdd 1, 1) else (1, Multiplicative.ofAdd 1))
-      (dihedral_lift_of_fin2 M _ (by simp [h, TauCeti.prod_map_alternatingWord_two]))
+    ArtinGroup.lift M ⟨f, (ArtinGroup.isLiftable_iff M f).mpr
+      (dihedral_lift_of_fin2 M f (by simp [f, h, TauCeti.prod_map_alternatingWord_two]))⟩
   let invFun : Multiplicative ℤ × Multiplicative ℤ →* ArtinGroup M :=
     { toFun := fun p ↦ gen M 0 ^ Multiplicative.toAdd p.1 * gen M 1 ^ Multiplicative.toAdd p.2
       map_one' := by simp
@@ -863,11 +867,11 @@ noncomputable def dihedralProdIntEquiv (M : CoxeterMatrix (Fin 2)) (h : M 0 1 = 
     invFun := invFun
     left_inv x := by
       suffices hl : invFun.comp toFun = MonoidHom.id (ArtinGroup M) from congrArg (· x) hl
-      apply ArtinGroup.hom_ext; intro i; fin_cases i <;> simp [toFun, invFun]
+      apply ArtinGroup.hom_ext; intro i; fin_cases i <;> simp [toFun, invFun, f]
     right_inv := fun ⟨x, y⟩ ↦ by
       change toFun (gen M 0 ^ Multiplicative.toAdd x * gen M 1 ^ Multiplicative.toAdd y) = (x, y)
-      simp only [map_mul, map_zpow, toFun, ArtinGroup.lift_gen]
-      ext <;> simp [← ofAdd_zsmul]
+      simp only [map_mul, map_zpow, toFun, ArtinGroup.lift_apply_gen]
+      ext <;> simp [f]
     map_mul' := map_mul toFun }
 
 @[simp]
@@ -936,12 +940,12 @@ private noncomputable def dihedralEvenLift (M : CoxeterMatrix (Fin 2)) {k : ℕ}
   let y : Q := Monoid.Coprod.inr (Multiplicative.ofAdd (1 : ℤ))
   have hxk : x ^ k = 1 := by simp [x, ← map_pow, ofAdd_one_zmod_pow k]
   let f : Fin 2 → Q := fun i ↦ if i = 0 then y else y⁻¹ * x
-  ArtinGroup.lift M f (dihedral_lift_of_fin2 M f (by
+  ArtinGroup.lift M ⟨f, (ArtinGroup.isLiftable_iff M f).mpr (dihedral_lift_of_fin2 M f (by
     simp only [h, TauCeti.prod_map_alternatingWord, even_two_mul, ↓reduceIte, one_mul,
       Nat.mul_div_right _ zero_lt_two]
     have hf01 : f 0 * f 1 = x := by simp [f]
     have hf10 : f 1 * f 0 = y⁻¹ * x * y := by simp [f]
-    rw [hf01, hf10, hxk, inv_conj_pow, hxk, mul_one, inv_mul_cancel]))
+    rw [hf01, hf10, hxk, inv_conj_pow, hxk, mul_one, inv_mul_cancel]))⟩
 
 /-- For an even dihedral Artin group (`M 0 1 = 2 * k`, `1 ≤ k`), the quotient by the central
 cyclic subgroup `⟨(σ₀ σ₁)^k⟩` is isomorphic to `Multiplicative (ZMod k) ∗ Multiplicative ℤ`. -/
@@ -1077,7 +1081,7 @@ private noncomputable def dihedralOddLift (M : CoxeterMatrix (Fin 2)) {k : ℕ}
         = (v₀ ^ k)⁻¹ * (u₀ * u₀⁻¹) * v₀ ^ (k + 1) := by group
       _ = (v₀ ^ k)⁻¹ * (v₀ ^ k * v₀) := by rw [mul_inv_cancel, mul_one, pow_succ]
       _ = v₀ := by group
-  ArtinGroup.lift M f (dihedral_lift_of_fin2 M f (by
+  ArtinGroup.lift M ⟨f, (ArtinGroup.isLiftable_iff M f).mpr (dihedral_lift_of_fin2 M f (by
     simp only [h, TauCeti.prod_map_alternatingWord, Nat.not_even_two_mul_add_one, ↓reduceIte,
       show (2 * k + 1) / 2 = k by omega]
     rw [hf01, ← alternating_mul_left_eq, hf01]
@@ -1089,7 +1093,7 @@ private noncomputable def dihedralOddLift (M : CoxeterMatrix (Fin 2)) {k : ℕ}
     have hrhs : v₀ ^ k * f 0 = u₀ := by
       have hf0 : f 0 = (v₀ ^ k)⁻¹ * u₀ := by simp [f]
       rw [hf0, ← mul_assoc, mul_inv_cancel, one_mul]
-    rw [hlhs, hrhs]))
+    rw [hlhs, hrhs]))⟩
 
 private lemma dihedralOddLift_v (M : CoxeterMatrix (Fin 2)) {k : ℕ} (h : M 0 1 = 2 * k + 1) :
     dihedralOddLift M h (gen M 0 * gen M 1) =
@@ -1225,9 +1229,9 @@ private lemma isCyclic_comap_equiv {G H : Type*} [Group G] [Group H]
     (e : G ≃* H) {Z : Subgroup H} [IsCyclic Z] :
     IsCyclic (Z.comap e.toMonoidHom) := by
   let ψ : Z.comap e.toMonoidHom →* Z :=
-    { toFun := fun g ↦ ⟨e g.1, g.2⟩
+    { toFun := fun g ↦ ⟨e g.val, g.property⟩
       map_one' := Subtype.ext (map_one e)
-      map_mul' := fun a b ↦ Subtype.ext (map_mul e a.1 b.1) }
+      map_mul' := fun a b ↦ Subtype.ext (map_mul e a.val b.val) }
   have hbij : Function.Bijective ψ :=
     ⟨fun _ _ hab ↦ Subtype.ext (e.injective (congrArg Subtype.val hab)),
      fun ⟨y, hy⟩ ↦ ⟨⟨e.symm y, by simpa using hy⟩, Subtype.ext (e.apply_symm_apply y)⟩⟩

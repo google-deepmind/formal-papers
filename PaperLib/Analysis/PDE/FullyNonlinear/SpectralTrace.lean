@@ -637,7 +637,7 @@ theorem subspaceProjMatrix_apply_eq_sum_orthonormalBasis {κ : Type*} [Fintype �
   have hv : Orthonormal ℝ (fun k : κ ↦ (b k : EuclideanSpace ℝ ι)) :=
     ⟨fun k ↦ b.orthonormal.1 k, fun k l hkl ↦ b.orthonormal.2 hkl⟩
   have hspan : Submodule.span ℝ (Set.range fun k : κ ↦ (b k : EuclideanSpace ℝ ι)) = V :=
-    le_antisymm (Submodule.span_le.mpr (by rintro _ ⟨k, rfl⟩; exact (b k).2)) fun x hx ↦ by
+    le_antisymm (Submodule.span_le.mpr (by rintro _ ⟨k, rfl⟩; exact (b k).property)) fun x hx ↦ by
       have hrep : ∑ k : κ, (b.repr ⟨x, hx⟩).ofLp k • (b k : EuclideanSpace ℝ ι) = x := by
         simpa using congrArg Subtype.val (b.sum_repr ⟨x, hx⟩)
       rw [← hrep]; exact Submodule.sum_mem _ fun k _ ↦
@@ -749,19 +749,19 @@ theorem subspaceTrace_le_matrixPosPartTrace (V : Submodule ℝ (EuclideanSpace �
 
 private lemma subspaceTrace_span_eigenvectorBasis (M : Matrix ι ι ℝ) (S : Finset ι) :
     let hM := isHermitian_coefficientSymmetricPart M
-    subspaceTrace (Submodule.span ℝ (Set.range fun k : S ↦ hM.eigenvectorBasis k.1)) M =
+    subspaceTrace (Submodule.span ℝ (Set.range fun k : S ↦ hM.eigenvectorBasis k.val)) M =
       ∑ k ∈ S, hM.eigenvalues k := by
   intro hM
-  have hv : Orthonormal ℝ (fun k : S ↦ hM.eigenvectorBasis k.1) :=
+  have hv : Orthonormal ℝ (fun k : S ↦ hM.eigenvectorBasis k.val) :=
     hM.eigenvectorBasis.orthonormal.comp _ Subtype.val_injective
   rw [← subspaceTrace_coefficientSymmetricPart, subspaceTrace_def,
     trace_mul_of_rank_one (subspaceProjMatrix_span_orthonormal hv),
     ← Finset.sum_coe_sort S (fun k ↦ hM.eigenvalues k)]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [hM.mulVec_eigenvectorBasis k.1, dotProduct_smul, smul_eq_mul]
-  have h1 := EuclideanSpace.real_norm_sq_eq (hM.eigenvectorBasis k.1)
-  rw [hM.eigenvectorBasis.orthonormal.1 k.1, one_pow] at h1
-  have hdot : (hM.eigenvectorBasis k.1).ofLp ⬝ᵥ (hM.eigenvectorBasis k.1).ofLp = 1 := by
+  rw [hM.mulVec_eigenvectorBasis k.val, dotProduct_smul, smul_eq_mul]
+  have h1 := EuclideanSpace.real_norm_sq_eq (hM.eigenvectorBasis k.val)
+  rw [hM.eigenvectorBasis.orthonormal.1 k.val, one_pow] at h1
+  have hdot : (hM.eigenvectorBasis k.val).ofLp ⬝ᵥ (hM.eigenvectorBasis k.val).ofLp = 1 := by
     simpa [dotProduct, sq] using h1.symm
   rw [hdot, mul_one]
 
@@ -771,7 +771,7 @@ theorem exists_subspaceTrace_eq_matrixPosPartTrace (M : Matrix ι ι ℝ) :
   classical
   set hM := isHermitian_coefficientSymmetricPart M
   set S : Finset ι := Finset.univ.filter fun k ↦ 0 ≤ hM.eigenvalues k
-  refine ⟨Submodule.span ℝ (Set.range fun k : S ↦ hM.eigenvectorBasis k.1), ?_⟩
+  refine ⟨Submodule.span ℝ (Set.range fun k : S ↦ hM.eigenvectorBasis k.val), ?_⟩
   rw [subspaceTrace_span_eigenvectorBasis M S, matrixPosPartTrace_def, Finset.sum_filter]
   exact Finset.sum_congr rfl fun k _ ↦ by
     by_cases hk : 0 ≤ hM.eigenvalues k
@@ -784,7 +784,7 @@ theorem exists_subspaceTrace_eq_neg_matrixNegPartTrace (M : Matrix ι ι ℝ) :
   classical
   set hM := isHermitian_coefficientSymmetricPart M
   set S : Finset ι := Finset.univ.filter fun k ↦ hM.eigenvalues k ≤ 0
-  refine ⟨Submodule.span ℝ (Set.range fun k : S ↦ hM.eigenvectorBasis k.1), ?_⟩
+  refine ⟨Submodule.span ℝ (Set.range fun k : S ↦ hM.eigenvectorBasis k.val), ?_⟩
   rw [subspaceTrace_span_eigenvectorBasis M S, matrixNegPartTrace_def, Finset.sum_filter,
     ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun k _ ↦ by
@@ -846,7 +846,7 @@ theorem matrixPosPartTrace_diagonal (d : ι → ℝ) :
     · rw [max_eq_left hd]; nlinarith [hunit.2]
     · rw [max_eq_right hd.le]; nlinarith [hunit.1]
   · set S : Finset ι := Finset.univ.filter fun i ↦ 0 ≤ d i
-    set v : S → EuclideanSpace ℝ ι := fun k ↦ EuclideanSpace.single k.1 (1 : ℝ)
+    set v : S → EuclideanSpace ℝ ι := fun k ↦ EuclideanSpace.single k.val (1 : ℝ)
     have hv : Orthonormal ℝ v :=
       (EuclideanSpace.orthonormal_single (𝕜 := ℝ)).comp _ Subtype.val_injective
     have htr : subspaceTrace (Submodule.span ℝ (Set.range v)) (Matrix.diagonal d) =
@@ -854,7 +854,7 @@ theorem matrixPosPartTrace_diagonal (d : ι → ℝ) :
       rw [subspaceTrace_def, trace_mul_of_rank_one (subspaceProjMatrix_span_orthonormal hv)]
       have h1 : ∑ k : S, (v k).ofLp ⬝ᵥ (Matrix.diagonal d *ᵥ (v k).ofLp) = ∑ k ∈ S, d k := by
         rw [← Finset.sum_coe_sort S d]
-        exact Finset.sum_congr rfl fun k _ ↦ dotProduct_diagonal_single d k.1
+        exact Finset.sum_congr rfl fun k _ ↦ dotProduct_diagonal_single d k.val
       rw [h1, Finset.sum_filter]; exact Finset.sum_congr rfl fun i _ ↦ by
         by_cases hi : 0 ≤ d i
         · simp [hi]

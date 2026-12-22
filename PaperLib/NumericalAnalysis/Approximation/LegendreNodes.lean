@@ -75,6 +75,8 @@ are proved unconditionally under standard Lean axioms.
 * Jie Shen, Tao Tang, and Li-Lian Wang, *Spectral Methods: Algorithms, Analysis and Applications*,
   Springer Series in Computational Mathematics, vol. 41, Springer-Verlag, Berlin, 2011,
   `doi:10.1007/978-3-540-71041-7`, ISBN 978-3-540-71040-0.
+* Michael Chiwere, Grady B. Wright, *Barycentric interpolation formulas for the sphere and the
+  disk*, arXiv:2410.05439 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -252,14 +254,14 @@ half of `legendreNode (2 * n + 1)` when `originIncluded = true` (ending at `0`) 
 `legendreNode (2 * n + 2)` when `originIncluded = false` (strictly positive on `(0, 1)`). -/
 @[expose]
 noncomputable def legendreHalfNode (n : ℕ) (originIncluded : Bool) (j : Fin (n + 1)) : ℝ :=
-  if originIncluded then legendreNode (2 * n + 1) ⟨j.1, by omega⟩
-  else legendreNode (2 * n + 2) ⟨j.1, by omega⟩
+  if originIncluded then legendreNode (2 * n + 1) ⟨j.val, by omega⟩
+  else legendreNode (2 * n + 2) ⟨j.val, by omega⟩
 
 /-- Definitional unfolding of `PaperLib.Polynomial.legendreHalfNode`. -/
 theorem legendreHalfNode_def (n : ℕ) (originIncluded : Bool) (j : Fin (n + 1)) :
     legendreHalfNode n originIncluded j =
-      if originIncluded then legendreNode (2 * n + 1) ⟨j.1, by omega⟩
-      else legendreNode (2 * n + 2) ⟨j.1, by omega⟩ :=
+      if originIncluded then legendreNode (2 * n + 1) ⟨j.val, by omega⟩
+      else legendreNode (2 * n + 2) ⟨j.val, by omega⟩ :=
   rfl
 
 /-- The nonnegative Gauss--Legendre half-grid `legendreHalfNode n b` is strictly decreasing. -/
@@ -284,13 +286,13 @@ theorem legendreHalfNode_true_last (n : ℕ) :
 positive. -/
 theorem legendreHalfNode_true_pos_of_lt {n : ℕ} {j : Fin (n + 1)} (hj : (j : ℕ) < n) :
     0 < legendreHalfNode n true j :=
-  legendreNode_pos_of_two_mul_lt (n := 2 * n + 1) (j := ⟨j.1, by omega⟩) (by dsimp only; omega)
+  legendreNode_pos_of_two_mul_lt (n := 2 * n + 1) (j := ⟨j.val, by omega⟩) (by dsimp only; omega)
 
 /-- When `originIncluded = false`, every half-grid node lies strictly inside `(0, 1)`. -/
 theorem legendreHalfNode_false_mem_Ioo (n : ℕ) (j : Fin (n + 1)) :
     legendreHalfNode n false j ∈ Set.Ioo (0 : ℝ) 1 :=
-  ⟨legendreNode_pos_of_two_mul_lt (n := 2 * n + 2) (j := ⟨j.1, by omega⟩) (by dsimp only; omega),
-    (legendreNode_mem_Ioo (2 * n + 2) ⟨j.1, by omega⟩).2⟩
+  ⟨legendreNode_pos_of_two_mul_lt (n := 2 * n + 2) (j := ⟨j.val, by omega⟩) (by dsimp only; omega),
+    (legendreNode_mem_Ioo (2 * n + 2) ⟨j.val, by omega⟩).2⟩
 
 /-- When `originIncluded = false`, no half-grid node vanishes. -/
 theorem legendreHalfNode_false_ne_zero (n : ℕ) (j : Fin (n + 1)) :
@@ -303,8 +305,8 @@ theorem legendreHalfNode_mem_Ico (n : ℕ) (b : Bool) (j : Fin (n + 1)) :
   cases b with
   | false => exact Set.Ioo_subset_Ico_self (legendreHalfNode_false_mem_Ioo n j)
   | true =>
-    exact ⟨legendreNode_nonneg_of_two_mul_lt (n := 2 * n + 1) (j := ⟨j.1, by omega⟩)
-      (by dsimp only; omega), (legendreNode_mem_Ioo (2 * n + 1) ⟨j.1, by omega⟩).2⟩
+    exact ⟨legendreNode_nonneg_of_two_mul_lt (n := 2 * n + 1) (j := ⟨j.val, by omega⟩)
+      (by dsimp only; omega), (legendreNode_mem_Ioo (2 * n + 1) ⟨j.val, by omega⟩).2⟩
 
 /-- The squared half-grid nodes `j ↦ legendreHalfNode n b j ^ 2` are strictly decreasing. -/
 theorem strictAnti_sq_legendreHalfNode (n : ℕ) (b : Bool) :

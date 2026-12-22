@@ -23,6 +23,8 @@ Snaith (`Conjecture 2.1`).
 
 - J. B. Conrey and N. C. Snaith (2007), *Applications of the L-functions ratios conjectures*,
   Proc. London Math. Soc. (3) 94 (2007), 594--632, Conjecture 2.1.
+* SeungJu Lee, *The Hardy-Littlewood asymptotic for prime pairs of fixed even difference from a
+  uniform zeta-ratios conjecture*, arXiv:2610.32672 (2026) (source licensed under CC BY 4.0).
 
 ## Main declarations
 

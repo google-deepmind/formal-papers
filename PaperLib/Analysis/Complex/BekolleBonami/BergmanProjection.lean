@@ -54,6 +54,11 @@ $w_1(z) = 1 - |z|^2$.
   `Complex.lintegral_inv_one_sub_norm_sq_eq_top`, `Complex.not_isBekolleBonamiBp_one_sub_norm_sq`,
   `Complex.not_exists_analyticBergmanIntegral_eLpNorm_le_one_sub_norm_sq`: constant reproduction
   and critical radial sharpness witnesses at $w_1(z) = 1 - |z|^2$.
+
+## References
+
+* Zipeng Wang, Xianfeng Zhao, *Toeplitz operators on the weighted harmonic Bergman spaces*,
+  arXiv:1603.06085 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -463,7 +468,8 @@ private lemma eLpNorm_two_withDensity_le_of_pointwise_positiveBergman {w : ℂ �
     have hsqrt : (C : ℝ≥0∞) ^ (1 / 2 : ℝ) = (NNReal.sqrt C : ℝ≥0∞) := by
       rw [← ENNReal.coe_rpow_of_nonneg _ (by positivity), NNReal.sqrt_eq_rpow]
     rwa [hsqrt, ← ENNReal.coe_mul] at hrpow
-  exact ⟨help.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top), help⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr
+    (help.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)), help⟩
 
 private lemma enorm_inv_sq_eq {u : ℂ} (hu : 0 < ‖u‖) :
     ‖u⁻¹ ^ 2‖ₑ = ‖u‖ₑ⁻¹ ^ (2 : ℝ) := by
@@ -948,10 +954,9 @@ theorem not_exists_analyticBergmanIntegral_eLpNorm_le_one_sub_norm_sq :
         ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.mpr hpos).ne' ENNReal.ofReal_ne_top, one_mul]
     · simp [hζ]
   have hf_memLp : MemLp f 2 (diskArea.withDensity w) := by
-    change eLpNorm f 2 (diskArea.withDensity w) < ⊤
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofNat_ne_top
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) ENNReal.ofNat_ne_top
       hf_meas.aestronglyMeasurable, ENNReal.toReal_ofNat, hf_l2]
-    exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hIR_lt.ne
+    exact hIR_lt
   have hf_int_dA : Integrable f diskArea := ⟨hf_meas.aestronglyMeasurable,
     hasFiniteIntegral_iff_eNorm.mpr <| by
       simpa only [hf_enorm, lintegral_indicator isOpen_ball.measurableSet] using hIR_lt⟩

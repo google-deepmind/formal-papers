@@ -71,6 +71,11 @@ stencil, and its autonomous fourth-order Runge–Kutta (RK4) discretization:
   `PaperLib.Dynamics.lorenz96Vec_benchmarkState_ne_zero`,
   `PaperLib.Dynamics.lorenz96RK4Step_benchmarkState_ne_self`,
   `PaperLib.Dynamics.exists_eq_on_stencilNhd_three_and_rk4Step_ne`.
+
+## References
+
+* Wei Kang, Liang Xu, *Sparsity-Based Kalman Filters for Data Assimilation*, arXiv:1810.04236
+  (2018) (source licensed under CC0 1.0).
 -/
 
 public section

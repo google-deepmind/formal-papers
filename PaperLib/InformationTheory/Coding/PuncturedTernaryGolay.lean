@@ -92,6 +92,12 @@ ternary Golay code under standard Lean axioms:
   `InformationTheory.TernaryGolay.griesmerBound_euclideanDual_puncturedCode`,
   `InformationTheory.TernaryGolay.not_isPerfectCode_euclideanDual_puncturedCode`,
   `InformationTheory.TernaryGolay.isPerfectCode_puncturedCode_iff`.
+
+## References
+
+* Matteo Bertuzzo, Alberto Ravagnani, Eitan Yaakobi, *The DNA Coverage Depth Problem: Duality,
+  Weight Distributions, and Applications*, arXiv:2603.06489 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -307,7 +313,7 @@ section CanonicalFinEleven
 coordinates `({Fin.last 11}ᶜ : Set (Fin 12))` after deleting `Fin.last 11`. -/
 def puncturedCoordEquiv : Fin 11 ≃ ({Fin.last 11}ᶜ : Set (Fin 12)) where
   toFun j := ⟨j.castSucc, Set.mem_compl_singleton_iff.mpr j.castSucc_ne_last⟩
-  invFun k := k.1.castLT (Fin.val_lt_last (Set.mem_compl_singleton_iff.mp k.2))
+  invFun k := k.val.castLT (Fin.val_lt_last (Set.mem_compl_singleton_iff.mp k.property))
   left_inv j := by simp
   right_inv k := by ext; simp
 
@@ -321,7 +327,7 @@ theorem coe_puncturedCoordEquiv_apply (j : Fin 11) :
 @[simp, grind =]
 theorem puncturedCoordEquiv_symm_apply (k : ({Fin.last 11}ᶜ : Set (Fin 12))) :
     puncturedCoordEquiv.symm k =
-      k.1.castLT (Fin.val_lt_last (Set.mem_compl_singleton_iff.mp k.2)) := by
+      k.val.castLT (Fin.val_lt_last (Set.mem_compl_singleton_iff.mp k.property)) := by
   rfl
 
 /-- The canonical `[11, 6, 5]_3` punctured ternary Golay code on `Fin 11`, obtained by puncturing

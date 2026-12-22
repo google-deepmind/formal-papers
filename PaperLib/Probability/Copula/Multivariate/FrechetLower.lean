@@ -79,7 +79,7 @@ theorem hyperrectVol_frechetLowerFun_half_one (d : ℕ) :
     · simp only [hne, ↓reduceIte]; rcases eq_or_ne S.card 1 with hc1 | hc1
       · simp only [hc1, ↓reduceIte]; norm_num
       · simp only [hc1, ↓reduceIte]
-        have hpos := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hne)
+        have hpos := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hne)
         have hle : (2 : ℝ) ≤ S.card := by exact_mod_cast (show 2 ≤ S.card by omega)
         rw [max_eq_right (by linarith), mul_zero]
   simp_rw [hterm]

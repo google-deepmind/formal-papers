@@ -68,6 +68,11 @@ $(\mathscr{L}(G) \mathbin{\overline{\otimes}} \mathbb{C} I_{\mathcal{H}_0})' =
   `VonNeumannAlgebra.mem_spatialTensorTopVNA_rightGroupVonNeumannAlgebra_iff_commute_leftRegular`,
   `VonNeumannAlgebra.spatialTensorScalarVNA_lt_spatialTensorTopVNA_euclideanSpace_fin_two`:
   discrete group spatial tensor commutants and strict inclusion sharpness witness.
+
+## References
+
+* K. Mahesh Krishna, P. Sam Johnson, *Factorable Weak Operator-Valued Frames*, arXiv:2011.05875
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -59,6 +59,11 @@ mechanisms:
   `InformationTheory.isDifferentiallyPrivate_laplaceEuclideanMechanism`:
   indistinguishability and pure differential privacy of the scalar, product, and Euclidean Laplace
   mechanisms, plus positive/negative sharpness witnesses.
+
+## References
+
+* March Boedihardjo, Thomas Strohmer, Roman Vershynin, *Covariance loss, Szemeredi regularity,
+  and differential privacy*, arXiv:2301.02705 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

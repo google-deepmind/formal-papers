@@ -231,7 +231,7 @@ theorem laplacian_radial_extension_eq {n j : ℕ} {P : MvPolynomial (Fin n) ℝ}
     Laplacian.laplacian (fun y : 𝔼 n ↦ eval (fun i ↦ (‖y‖⁻¹ • y) i) P) (x : 𝔼 n) =
       -((j : ℝ) * ((j : ℝ) + (n : ℝ) - 2)) * eval (fun i ↦ (x : 𝔼 n) i) P := by
   obtain ⟨hPhom, hPlap⟩ := mem_harmonicSubmodule_iff.mp hP
-  have hxnorm : ‖(x : 𝔼 n)‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+  have hxnorm : ‖(x : 𝔼 n)‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
   have hxne : (x : 𝔼 n) ≠ 0 := by intro h0; rw [h0, norm_zero] at hxnorm; norm_num at hxnorm
   have hfeq : (fun y : 𝔼 n ↦ eval (fun i ↦ (‖y‖⁻¹ • y) i) P) =ᶠ[𝓝 (x : 𝔼 n)]
       fun y : 𝔼 n ↦ ((‖y‖ ^ 2) ^ (-(j : ℝ) / 2)) * eval (fun i ↦ y i) P := by
@@ -518,40 +518,41 @@ def sphereSobolevSubmodule (n : ℕ) (p : ℝ≥0∞) [Fact (1 ≤ p)] (hn : 3 �
 -/
 def weakSphereLaplaceBeltramiLinearMap (n : ℕ) (p : ℝ≥0∞) [Fact (1 ≤ p)] (hn : 3 ≤ n) (r : ℕ) :
     sphereSobolevSubmodule n p hn r →ₗ[ℝ] Lp ℝ p (σₛ n) where
-  toFun f := Classical.choose f.2
+  toFun f := Classical.choose f.property
   map_add' f₁ f₂ := by
-    have h₁ : HasWeakSphereLaplaceBeltrami n p hn r f₁.1 (Classical.choose f₁.2) :=
-      Classical.choose_spec f₁.2
-    have h₂ : HasWeakSphereLaplaceBeltrami n p hn r f₂.1 (Classical.choose f₂.2) :=
-      Classical.choose_spec f₂.2
-    have h₁₂ : HasWeakSphereLaplaceBeltrami n p hn r (f₁.1 + f₂.1)
-        (Classical.choose (f₁ + f₂).2) := Classical.choose_spec (f₁ + f₂).2
+    have h₁ : HasWeakSphereLaplaceBeltrami n p hn r f₁.val (Classical.choose f₁.property) :=
+      Classical.choose_spec f₁.property
+    have h₂ : HasWeakSphereLaplaceBeltrami n p hn r f₂.val (Classical.choose f₂.property) :=
+      Classical.choose_spec f₂.property
+    have h₁₂ : HasWeakSphereLaplaceBeltrami n p hn r (f₁.val + f₂.val)
+        (Classical.choose (f₁ + f₂).property) := Classical.choose_spec (f₁ + f₂).property
     exact h₁₂.unique (h₁.add h₂)
   map_smul' c f := by
-    have hf : HasWeakSphereLaplaceBeltrami n p hn r f.1 (Classical.choose f.2) :=
-      Classical.choose_spec f.2
-    have hcf : HasWeakSphereLaplaceBeltrami n p hn r (c • f.1) (Classical.choose (c • f).2) :=
-      Classical.choose_spec (c • f).2
+    have hf : HasWeakSphereLaplaceBeltrami n p hn r f.val (Classical.choose f.property) :=
+      Classical.choose_spec f.property
+    have hcf : HasWeakSphereLaplaceBeltrami n p hn r (c • f.val) (Classical.choose
+        (c • f).property) :=
+      Classical.choose_spec (c • f).property
     exact hcf.unique (hf.smul c)
 
 /-- Defining spectral property of `weakSphereLaplaceBeltramiLinearMap`. -/
 theorem hasWeakSphereLaplaceBeltrami_weakSphereLaplaceBeltramiLinearMap {n : ℕ} {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hn : 3 ≤ n) (r : ℕ) (f : sphereSobolevSubmodule n p hn r) :
-    HasWeakSphereLaplaceBeltrami n p hn r f.1
+    HasWeakSphereLaplaceBeltrami n p hn r f.val
       (weakSphereLaplaceBeltramiLinearMap n p hn r f) :=
-  Classical.choose_spec f.2
+  Classical.choose_spec f.property
 
 /-- Uniqueness characterization of `weakSphereLaplaceBeltramiLinearMap`. -/
 theorem weakSphereLaplaceBeltramiLinearMap_eq_of_hasWeak {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {hn : 3 ≤ n} {r : ℕ} {f : sphereSobolevSubmodule n p hn r} {g : Lp ℝ p (σₛ n)}
-    (h : HasWeakSphereLaplaceBeltrami n p hn r f.1 g) :
+    (h : HasWeakSphereLaplaceBeltrami n p hn r f.val g) :
     weakSphereLaplaceBeltramiLinearMap n p hn r f = g :=
   (hasWeakSphereLaplaceBeltrami_weakSphereLaplaceBeltramiLinearMap hn r f).unique h
 
 @[simp, grind =] theorem weakSphereLaplaceBeltramiLinearMap_zero_order {n : ℕ} {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hn : 3 ≤ n) (f : sphereSobolevSubmodule n p hn 0) :
-    weakSphereLaplaceBeltramiLinearMap n p hn 0 f = f.1 :=
-  weakSphereLaplaceBeltramiLinearMap_eq_of_hasWeak (HasWeakSphereLaplaceBeltrami.of_zero hn f.1)
+    weakSphereLaplaceBeltramiLinearMap n p hn 0 f = f.val :=
+  weakSphereLaplaceBeltramiLinearMap_eq_of_hasWeak (HasWeakSphereLaplaceBeltrami.of_zero hn f.val)
 
 /-- Every spherical polynomial space $\Pi_d^n$ is contained in `sphereSobolevSubmodule n p hn r`. -/
 theorem spherePolyLpSubmodule_le_sphereSobolevSubmodule (n : ℕ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
@@ -825,16 +826,16 @@ private lemma real_sin_mem_trigPolySubspace_two_pi :
   have heq : AddCircle.liftPeriodic (T := 2 * Real.pi) (fun t : ℝ ↦ (Real.sin t : ℂ))
       periodic_ofReal_sin (by fun_prop) =
       (1 / (2 * Complex.I)) •
-        (fourier (T := 2 * Real.pi) 1 - fourier (T := 2 * Real.pi) (-1)) := by
+        (AddCircle.fourier (T := 2 * Real.pi) 1 - AddCircle.fourier (T := 2 * Real.pi) (-1)) := by
     ext u
     obtain ⟨t, rfl⟩ := QuotientAddGroup.mk'_surjective _ u
     change AddCircle.liftPeriodic (T := 2 * Real.pi) (fun s : ℝ ↦ (Real.sin s : ℂ))
         periodic_ofReal_sin (by fun_prop) (t : AddCircle (2 * Real.pi)) =
       ((1 / (2 * Complex.I)) •
-        (fourier (T := 2 * Real.pi) 1 - fourier (T := 2 * Real.pi) (-1)))
+        (AddCircle.fourier (T := 2 * Real.pi) 1 - AddCircle.fourier (T := 2 * Real.pi) (-1)))
         (t : AddCircle (2 * Real.pi))
-    rw [AddCircle.liftPeriodic_coe, ContinuousMap.smul_apply, ContinuousMap.sub_apply,
-      fourier_coe_apply, fourier_coe_apply, Complex.ofReal_sin, Complex.sin]
+    rw [AddCircle.liftPeriodic_coe, smul_apply, sub_apply,
+      AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply, Complex.ofReal_sin, Complex.sin]
     have hpi : (2 * (Real.pi : ℂ)) ≠ 0 :=
       mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
     have h1 : 2 * (Real.pi : ℂ) * Complex.I * (1 : ℤ) * (t : ℂ) / ((2 * Real.pi : ℝ) : ℂ) =
@@ -910,8 +911,8 @@ private lemma liftPeriodic_eval_planarRot_mem_trigPolySubspace {n d : ℕ} (i j 
           change coordMap k (t : AddCircle (2 * Real.pi)) =
             ((x k : ℂ) • cosC - (x j : ℂ) • sinC) (t : AddCircle (2 * Real.pi))
           dsimp only [coordMap, cosC, sinC]
-          rw [AddCircle.liftPeriodic_coe, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-            ContinuousMap.smul_apply, AddCircle.liftPeriodic_coe, AddCircle.liftPeriodic_coe,
+          rw [AddCircle.liftPeriodic_coe, sub_apply, smul_apply,
+            smul_apply, AddCircle.liftPeriodic_coe, AddCircle.liftPeriodic_coe,
             planarRot_apply hij]
           simp [smul_eq_mul]; ring
         rw [heq]
@@ -925,8 +926,8 @@ private lemma liftPeriodic_eval_planarRot_mem_trigPolySubspace {n d : ℕ} (i j 
             change coordMap k (t : AddCircle (2 * Real.pi)) =
               ((x i : ℂ) • sinC + (x k : ℂ) • cosC) (t : AddCircle (2 * Real.pi))
             dsimp only [coordMap, cosC, sinC]
-            rw [AddCircle.liftPeriodic_coe, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-              ContinuousMap.smul_apply, AddCircle.liftPeriodic_coe, AddCircle.liftPeriodic_coe,
+            rw [AddCircle.liftPeriodic_coe, add_apply, smul_apply,
+              smul_apply, AddCircle.liftPeriodic_coe, AddCircle.liftPeriodic_coe,
               planarRot_apply hij]
             simp [hki, smul_eq_mul]; ring
           rw [heq]
@@ -937,7 +938,7 @@ private lemma liftPeriodic_eval_planarRot_mem_trigPolySubspace {n d : ℕ} (i j 
             ext u; obtain ⟨t, rfl⟩ := QuotientAddGroup.mk'_surjective _ u
             change coordMap k (t : AddCircle (2 * Real.pi)) = _
             dsimp only [coordMap]
-            rw [AddCircle.liftPeriodic_coe, ContinuousMap.smul_apply, planarRot_apply hij]
+            rw [AddCircle.liftPeriodic_coe, smul_apply, planarRot_apply hij]
             simp [hki, hkj]
           rw [heq]
           exact Submodule.smul_mem _ _ (AddCircle.one_mem_trigPolySubspace _ _)
@@ -954,8 +955,8 @@ private lemma liftPeriodic_eval_planarRot_mem_trigPolySubspace {n d : ℕ} (i j 
       (∑ s ∈ P.support, (P.coeff s : ℂ) • ∏ k ∈ s.support, (coordMap k) ^ (s k))
         (t : AddCircle (2 * Real.pi))
     rw [AddCircle.liftPeriodic_coe, eval_eq', Complex.ofReal_sum]
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply,
-      smul_eq_mul, ContinuousMap.coe_prod, Finset.prod_apply, ContinuousMap.pow_apply]
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+      smul_eq_mul, FunLike.coe_prod, Finset.prod_apply, pow_apply]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [Complex.ofReal_mul, Complex.ofReal_prod]
     congr 1
@@ -1096,6 +1097,7 @@ private lemma norm_toLp_sphereEval_angularDeriv_le {n d : ℕ} {p : ℝ≥0∞} 
       rw [hx1, Pi.smul_apply, smul_eq_mul, hx2, Function.comp_apply]
       have hx3' : fP (U.unitSphereEquiv x) = sphereEval P (U.unitSphereEquiv x) := hx3
       rw [hx3', sphereEval_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply]
+      simp_rw [Algebra.algebraMap_self, RingHom.id_apply]
     have hfin : ∀ᵐ x ∂(σₛ n), ∀ m ∈ Finset.range (2 * d),
         (AddCircle.rieszWeight d m •
           Lp.compMeasurePreserving
@@ -1105,7 +1107,9 @@ private lemma norm_toLp_sphereEval_angularDeriv_le {n d : ℕ} {p : ℝ≥0∞} 
           eval (fun k ↦ planarRot i j (AddCircle.rieszNode (2 * Real.pi) d m) (x : 𝔼 n) k) P :=
       (ae_ball_iff (Finset.countable_toSet _)).mpr hterm
     filter_upwards [h1, h2, hfin] with x hx1 hx2 hx3
-    rw [hx1, hx2, sphereEval_apply, eval_angularDeriv_eq_sum_rieszWeight hd hij hPdeg (x : 𝔼 n)]
+    rw [hx1, hx2, sphereEval_apply]
+    simp_rw [Algebra.algebraMap_self, RingHom.id_apply]
+    rw [eval_angularDeriv_eq_sum_rieszWeight hd hij hPdeg (x : 𝔼 n)]
     exact Finset.sum_congr rfl fun m hm ↦ (hx3 m hm).symm
   rw [hrep]
   refine (norm_sum_le _ _).trans ?_
@@ -1146,14 +1150,14 @@ theorem norm_weakSphereLaplaceBeltrami_le {n d : ℕ} {p : ℝ≥0∞} [Fact (1 
     obtain ⟨P, hP, rfl⟩ := mem_sphericalHarmonicSubmodule_iff.mp hY
     exact ⟨P, hP, hYeq⟩
   choose P hPmem hPeq using fun j (hj : j ∈ Finset.range (d + 1)) ↦ hex j hj
-  let Q : MvPolynomial (Fin n) ℝ := ∑ j ∈ (Finset.range (d + 1)).attach, P j.1 j.2
+  let Q : MvPolynomial (Fin n) ℝ := ∑ j ∈ (Finset.range (d + 1)).attach, P j.val j.property
   have hQdeg : Q.totalDegree ≤ d :=
     totalDegree_finsetSum_le fun j _ ↦
-      (mem_harmonicSubmodule_iff.mp (hPmem j.1 j.2)).1.totalDegree_le.trans
-        (Nat.lt_succ_iff.mp (Finset.mem_range.mp j.2))
+      (mem_harmonicSubmodule_iff.mp (hPmem j.val j.property)).1.totalDegree_le.trans
+        (Nat.lt_succ_iff.mp (Finset.mem_range.mp j.property))
   have hf_eq_Q : f = ContinuousMap.toLp p (σₛ n) ℝ (sphereEval Q) := by
     rw [hdecomp, map_sum, map_sum, ← Finset.sum_attach]
-    exact Finset.sum_congr rfl fun j _ ↦ (hPeq j.1 j.2).symm
+    exact Finset.sum_congr rfl fun j _ ↦ (hPeq j.val j.property).symm
   have hcasimir : (2 : ℝ) • weakSphereLaplaceBeltramiLinearMap n p hn 1
       ⟨f, spherePolyLpSubmodule_le_sphereSobolevSubmodule n p hn d 1 hf⟩ =
       ∑ i : Fin n, ∑ j : Fin n,
@@ -1166,21 +1170,21 @@ theorem norm_weakSphereLaplaceBeltrami_le {n d : ℕ} {p : ℝ≥0∞} [Fact (1 
           (sphereEval (angularDeriv i j (angularDeriv i j Q))) =
         ∑ k ∈ (Finset.range (d + 1)).attach,
           ContinuousMap.toLp p (σₛ n) ℝ
-            (sphereEval (angularDeriv i j (angularDeriv i j (P k.1 k.2)))) := fun i j ↦ by
+            (sphereEval (angularDeriv i j (angularDeriv i j (P k.val k.property)))) := fun i j ↦ by
       dsimp only [Q]; simp only [map_sum]
     simp_rw [hL2_sum]
     have hswap : ∑ i : Fin n, ∑ j : Fin n, ∑ k ∈ (Finset.range (d + 1)).attach,
         ContinuousMap.toLp p (σₛ n) ℝ
-          (sphereEval (angularDeriv i j (angularDeriv i j (P k.1 k.2)))) =
+          (sphereEval (angularDeriv i j (angularDeriv i j (P k.val k.property)))) =
         ∑ k ∈ (Finset.range (d + 1)).attach, ∑ i : Fin n, ∑ j : Fin n,
           ContinuousMap.toLp p (σₛ n) ℝ
-            (sphereEval (angularDeriv i j (angularDeriv i j (P k.1 k.2)))) := by
+            (sphereEval (angularDeriv i j (angularDeriv i j (P k.val k.property)))) := by
       rw [Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm, Finset.sum_comm]
     rw [hswap]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp_rw [← map_sum]
-    rw [sum_sq_angularDeriv_eq_of_mem_harmonicSubmodule (hPmem k.1 k.2),
-      map_smul, map_smul, hPeq k.1 k.2, smul_smul, pow_one, Fintype.card_fin]
+    rw [sum_sq_angularDeriv_eq_of_mem_harmonicSubmodule (hPmem k.val k.property),
+      map_smul, map_smul, hPeq k.val k.property, smul_smul, pow_one, Fintype.card_fin]
     congr 1
     push_cast
     ring
@@ -1188,8 +1192,9 @@ theorem norm_weakSphereLaplaceBeltrami_le {n d : ℕ} {p : ℝ≥0∞} [Fact (1 
     dsimp only [Q]
     rw [map_sum]
     exact totalDegree_finsetSum_le fun k _ ↦
-      ((mem_harmonicSubmodule_iff.mp (hPmem k.1 k.2)).1.angularDeriv i j).totalDegree_le.trans
-        (Nat.lt_succ_iff.mp (Finset.mem_range.mp k.2))
+      ((mem_harmonicSubmodule_iff.mp
+          (hPmem k.val k.property)).1.angularDeriv i j).totalDegree_le.trans
+        (Nat.lt_succ_iff.mp (Finset.mem_range.mp k.property))
   have hbound : ‖(2 : ℝ) • weakSphereLaplaceBeltramiLinearMap n p hn 1
       ⟨f, spherePolyLpSubmodule_le_sphereSobolevSubmodule n p hn d 1 hf⟩‖ ≤
       ((n : ℝ) * ((n : ℝ) - 1)) * (d : ℝ) ^ 2 * ‖f‖ := by

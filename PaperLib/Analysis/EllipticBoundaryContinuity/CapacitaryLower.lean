@@ -79,8 +79,8 @@ private lemma isConnected_unitAnnulus {ι : Type*} [Fintype ι] (hcard : 3 ≤ F
         continuous_toFun := by fun_prop
         source' := by simp [y']
         target' := by simp }, fun t ↦ ?_⟩
-      have ht0 : 0 ≤ (t : ℝ) := t.2.1
-      have ht1 : (t : ℝ) ≤ 1 := t.2.2
+      have ht0 : 0 ≤ (t : ℝ) := t.property.1
+      have ht1 : (t : ℝ) ≤ 1 := t.property.2
       set α : ℝ := (1 - (t : ℝ)) * (2 / ‖y‖) + (t : ℝ)
       have hα_pos : 0 < α := by
         have : 0 ≤ (1 - (t : ℝ)) * (2 / ‖y‖) := by positivity
@@ -280,7 +280,7 @@ private lemma capPotential_annulus_harnack_bounds [Nonempty ι]
       AEStronglyMeasurable a (mu.restrict Omega) →
       (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) = 0) →
       (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value u x) →
-      ball x₀ (16 * Real.sqrt (Fintype.card ι) * r) ⊆ (Omega : Set _) →
+      ball x₀ (4 * r) ⊆ (Omega : Set _) →
       ∀ᵐ x ∂mu.restrict (ball x₀ r), ∀ᵐ y ∂mu.restrict (ball x₀ r),
         W1p.value u y ≤ C_H * W1p.value u x)
     {s : Finset (EuclideanSpace ℝ ι)}
@@ -358,16 +358,17 @@ private lemma capPotential_annulus_harnack_bounds [Nonempty ι]
     change y ∈ ball x₀ (4 * r)
     rw [mem_ball, dist_eq_norm]
     exact hnorm_le
+  have hsq : 1 ≤ Real.sqrt n := Real.one_le_sqrt.mpr (by exact_mod_cast (by omega : 1 ≤ n))
+  have hball_4U : ∀ z ∈ s, ball (x₀ + r • z) (4 * ρ) ⊆ (U : Set _) := fun z hz ↦
+    (ball_subset_ball (by nlinarith)).trans (hball_U z hz)
   have hball_sub_U : ∀ z ∈ s, ball (x₀ + r • z) ρ ⊆ (U : Set _) := fun z hz ↦
-    (ball_subset_ball (by
-      have hsq : 1 ≤ Real.sqrt n := Real.one_le_sqrt.mpr (by exact_mod_cast (by omega : 1 ≤ n))
-      nlinarith)).trans (hball_U z hz)
+    (ball_subset_ball (by nlinarith)).trans (hball_U z hz)
   have hH_single : ∀ z ∈ s,
       ∀ᵐ x ∂mu.restrict (ball (x₀ + r • z) ρ),
         ∀ᵐ y ∂mu.restrict (ball (x₀ + r • z) ρ),
           W1p.value (w : W1p mu B₄ 2) y ≤ C_H' * W1p.value (w : W1p mu B₄ 2) x := by
     intro z hz
-    have h1 := hHarnack hell_U ha_U hwU_harm hwU_nn (hball_U z hz)
+    have h1 := hHarnack hell_U ha_U hwU_harm hwU_nn (hball_4U z hz)
     have hres := ae_restrict_of_ae_restrict_of_subset (hball_sub_U z hz)
       (W1p.value_restrictL_ae hU_le (w : W1p mu B₄ 2))
     have hnn := ae_restrict_of_ae_restrict_of_subset ((hball_sub_U z hz).trans hU_le)
@@ -574,7 +575,7 @@ private lemma capPotential_annulus_harnack_bounds [Nonempty ι]
         {x | W1p.value (w : W1p mu B₄ 2) x ≤ m + 1 / ((k : ℝ) + 1)} ∩
           {x | ∀ᵐ y ∂mu.restrict A_r,
             W1p.value (w : W1p mu B₄ 2) y ≤ K_H * W1p.value (w : W1p mu B₄ 2) x}
-      have hT_ne : T.Nonempty := Set.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+      have hT_ne : T.Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦ by
         apply hne_meas
         change mu.restrict A_r T = 0
         rw [hemp, measure_empty]
@@ -605,15 +606,15 @@ private lemma exists_annulus_caccioppoli_cutoff
     (hell : UniformlyEllipticOn (ball x₀ (4 * r)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict (ball x₀ (4 * r))))
     {w : W1p0 mu ⟨ball x₀ (4 * r), isOpen_ball⟩ 2}
-    (hw_nn : ∀ᵐ x ∂mu.restrict (ball x₀ (4 * r)), 0 ≤ W1p.value w.1 x)
+    (hw_nn : ∀ᵐ x ∂mu.restrict (ball x₀ (4 * r)), 0 ≤ W1p.value w.val x)
     (hwU_harm : ∀ v : W1p0 mu ⟨ball x₀ (4 * r) \ K, isOpen_ball.sdiff hK.isClosed⟩ 2,
       energyFormH1 a 0 0
         (W1p.restrictL (show (⟨ball x₀ (4 * r) \ K, isOpen_ball.sdiff hK.isClosed⟩ :
           Opens (EuclideanSpace ℝ ι)) ≤ ⟨ball x₀ (4 * r), isOpen_ball⟩ from sdiff_subset)
-          w.1) v.1 = 0)
+          w.val) v.val = 0)
     {m : ℝ}
     (hm_up : ∀ᵐ y ∂mu.restrict (closedBall x₀ (3 * r) \ ball x₀ (5 * r / 4)),
-      W1p.value w.1 y ≤ K_H * m) :
+      W1p.value w.val y ≤ K_H * m) :
     ∃ ζ : EuclideanSpace ℝ ι → ℝ,
       ContDiff ℝ (⊤ : ℕ∞) ζ ∧
       (∀ x, |ζ x| ≤ 1) ∧
@@ -621,7 +622,7 @@ private lemma exists_annulus_caccioppoli_cutoff
       ∫ x in (⟨ball x₀ (4 * r) \ K, isOpen_ball.sdiff hK.isClosed⟩ : Opens _),
           ζ x ^ 2 * ‖W1p.gradient (W1p.restrictL (show (⟨ball x₀ (4 * r) \ K,
             isOpen_ball.sdiff hK.isClosed⟩ : Opens _) ≤ ⟨ball x₀ (4 * r), isOpen_ball⟩
-            from sdiff_subset) w.1) x‖ ^ 2 ∂mu ≤
+            from sdiff_subset) w.val) x‖ ^ 2 ∂mu ≤
         ((2 * max Lam lam / lam) ^ 2 * (24 * c_cut) ^ 2 * K_H ^ 2 *
           (4 ^ Fintype.card ι * mu.real (ball (0 : EuclideanSpace ℝ ι) 1))) *
           m ^ 2 * r ^ (Fintype.card ι - 2) := by
@@ -634,7 +635,7 @@ private lemma exists_annulus_caccioppoli_cutoff
   let B₄ : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ (4 * r), isOpen_ball⟩
   let U : Opens (EuclideanSpace ℝ ι) := ⟨(B₄ : Set _) \ K, B₄.isOpen.sdiff hK.isClosed⟩
   have hU_le : U ≤ B₄ := sdiff_subset
-  let wU : W1p mu U 2 := W1p.restrictL hU_le w.1
+  let wU : W1p mu U 2 := W1p.restrictL hU_le w.val
   have hell_U : UniformlyEllipticOn (U : Set _) a lam Lam := hell.mono_set hU_le
   have ha_U : AEStronglyMeasurable a (mu.restrict U) :=
     ha.mono_measure (Measure.restrict_mono hU_le le_rfl)
@@ -749,7 +750,7 @@ private lemma exists_annulus_caccioppoli_cutoff
         (pow_le_pow_left₀ (norm_nonneg _) (hζ_grad x) 2) (sq_nonneg _)
     have hdom : ∀ᵐ x ∂mu.restrict U,
         ‖∇ ζ x‖ ^ 2 * W1p.value wU x ^ 2 ≤ (24 * c_cut / r) ^ 2 * (K_H * m) ^ 2 := by
-      have hres := W1p.value_restrictL_ae hU_le w.1
+      have hres := W1p.value_restrictL_ae hU_le w.val
       have hup := (ae_restrict_iff' hAr_meas).mp hm_up
       filter_upwards [hres, ae_restrict_of_ae (s := (U : Set _)) hup,
         ae_restrict_of_ae_restrict_of_subset hU_le hw_nn]
@@ -891,30 +892,30 @@ private lemma capPotential_energy_le_mul_annulus_avg
     (hell : UniformlyEllipticOn (ball x₀ (4 * r)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict (ball x₀ (4 * r))))
     {w : W1p0 mu ⟨ball x₀ (4 * r), isOpen_ball⟩ 2}
-    (hw_nn : ∀ᵐ x ∂mu.restrict (ball x₀ (4 * r)), 0 ≤ W1p.value w.1 x)
+    (hw_nn : ∀ᵐ x ∂mu.restrict (ball x₀ (4 * r)), 0 ≤ W1p.value w.val x)
     (hwU_harm : ∀ v : W1p0 mu ⟨ball x₀ (4 * r) \ K, isOpen_ball.sdiff hK.isClosed⟩ 2,
       energyFormH1 a 0 0
         (W1p.restrictL (show (⟨ball x₀ (4 * r) \ K, isOpen_ball.sdiff hK.isClosed⟩ :
           Opens (EuclideanSpace ℝ ι)) ≤ ⟨ball x₀ (4 * r), isOpen_ball⟩ from sdiff_subset)
-          w.1) v.1 = 0)
+          w.val) v.val = 0)
     (hw_var : ∀ v ∈ capAdmissibleSet mu K ⟨ball x₀ (4 * r), isOpen_ball⟩,
-      0 ≤ energyFormH1 a 0 0 w.1 (v - w).1)
+      0 ≤ energyFormH1 a 0 0 w.val (v - w).val)
     {m : ℝ} (hm_nn : 0 ≤ m)
     (hm_up : ∀ᵐ y ∂mu.restrict (closedBall x₀ (3 * r) \ ball x₀ (5 * r / 4)),
-      W1p.value w.1 y ≤ K_H * m) :
+      W1p.value w.val y ≤ K_H * m) :
     let n : ℕ := Fintype.card ι
     let v₀ : ℝ := mu.real (ball (0 : EuclideanSpace ℝ ι) 1)
     let L_upper : ℝ := max Lam lam
     let C_cac : ℝ := (2 * L_upper / lam) ^ 2 * (24 * c_cut) ^ 2 * K_H ^ 2 * (4 ^ n * v₀)
     let C_eta : ℝ := (4 * c_cut / 3) ^ 2 * (4 ^ n * v₀)
     let C_tot : ℝ := L_upper / 2 * (C_cac + C_eta) + 1
-    energyFormH1 a 0 0 w.1 w.1 ≤ C_tot * m * r ^ (n - 2) := by
+    energyFormH1 a 0 0 w.val w.val ≤ C_tot * m * r ^ (n - 2) := by
   intro n v₀ L_upper C_cac C_eta C_tot
   let B₄ : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ (4 * r), isOpen_ball⟩
   have hL_pos : 0 < L_upper := lt_of_lt_of_le hlam (le_max_right _ _)
   let U : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ (4 * r) \ K, isOpen_ball.sdiff hK.isClosed⟩
   have hU_le : U ≤ B₄ := sdiff_subset
-  let wU : W1p mu U 2 := W1p.restrictL hU_le w.1
+  let wU : W1p mu U 2 := W1p.restrictL hU_le w.val
   have hell_U : UniformlyEllipticOn (U : Set _) a lam Lam := hell.mono_set hU_le
   obtain ⟨ζ, hζ_cd, hζ_le, hζ_one_on_Sη, hcacc_bound⟩ :=
     exists_annulus_caccioppoli_cutoff hcard hlam hKH_pos hcutoff hr hK hKr hell ha
@@ -1095,7 +1096,7 @@ private lemma ge_const_on_open_of_supersolution [Nonempty ι]
     (ha : AEStronglyMeasurable a (mu.restrict B₄))
     {w : W1p mu B₄ 2}
     (hsuper : ∀ v : W1p0 mu B₄ 2,
-      (∀ᵐ x ∂mu.restrict B₄, 0 ≤ W1p.value v.1 x) → 0 ≤ energyFormH1 a 0 0 w v.1)
+      (∀ᵐ x ∂mu.restrict B₄, 0 ≤ W1p.value v.val x) → 0 ≤ energyFormH1 a 0 0 w v.val)
     {c_val : ℝ}
     (hlow : ∀ᵐ x ∂mu.restrict B₂, x ∉ C → c_val ≤ W1p.value w x) :
     ∀ᵐ x ∂mu.restrict B₂, c_val ≤ W1p.value w x := by
@@ -1155,8 +1156,8 @@ private lemma capPotential_ge_const_on_ball_two [Nonempty ι]
     (ha : AEStronglyMeasurable a (mu.restrict (ball x₀ (4 * r))))
     {w : W1p mu ⟨ball x₀ (4 * r), isOpen_ball⟩ 2}
     (hsuper : ∀ v : W1p0 mu ⟨ball x₀ (4 * r), isOpen_ball⟩ 2,
-      (∀ᵐ x ∂mu.restrict (ball x₀ (4 * r)), 0 ≤ W1p.value v.1 x) →
-        0 ≤ energyFormH1 a 0 0 w v.1)
+      (∀ᵐ x ∂mu.restrict (ball x₀ (4 * r)), 0 ≤ W1p.value v.val x) →
+        0 ≤ energyFormH1 a 0 0 w v.val)
     {c_val : ℝ}
     (hlow : ∀ᵐ x ∂mu.restrict (closedBall x₀ (3 * r) \ ball x₀ (5 * r / 4)),
       c_val ≤ W1p.value w x) :
@@ -1303,7 +1304,7 @@ theorem exists_dirichletCapacity_ball_two_le_mul_four :
   refine (dirichletCapacity_le_of_testFunction ψ hψS).trans ?_
   have hpoin := TauCeti.eLpNorm_le_mul_measure_rpow_mul_eLpNorm_fderiv_of_lt (μ := mu)
     (u := (φ : E → ℝ)) (Ω := ball x₀ (4 * r)) (p := 2) (q := 2) (δ := 0)
-    (φ.contDiff.of_le (by simp)) φ.hasCompactSupport isOpen_ball.measurableSet φ.tsupport_subset
+    (φ.contDiff.of_le (by simp)) φ.hasCompactSupport φ.tsupport_subset
     (by norm_num) le_rfl (by simp) (inv_pos.mpr (Nat.cast_pos.mpr finrank_pos))
   set n : ℕ := finrank ℝ E
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr finrank_pos

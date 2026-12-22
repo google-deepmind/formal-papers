@@ -41,6 +41,11 @@ modules and arbitrary-universe projective modules.
 * `Ring.isLeftCEPRing_of_isSemisimpleRing`, `Ring.isLeftCEPRing_zmod_four`,
   `Ring.not_isLeftCEPRing_int`, `Ring.not_isLeftCEPRing_trivSqZeroExt_rat_prod`: concrete examples
   and separation witnesses under standard Lean axioms.
+
+## References
+
+* Nasief Khlaif, Mohammad Saleh, *Further Notes on Tightness*, arXiv:2411.12410 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,7 @@ theorem exists_injective_fin_pi_of_isEssential_projective
   let S : Finset P := (s (f c)).support
   let e : S ≃ Fin S.card := S.equivFin
   let proj : (P →₀ R) →ₗ[R] (Fin S.card → R) :=
-    { toFun := fun v k ↦ v (e.symm k).1
+    { toFun := fun v k ↦ v (e.symm k).val
       map_add' := fun v w ↦ by ext k; simp
       map_smul' := fun r v ↦ by ext k; simp }
   let g : P →ₗ[R] (Fin S.card → R) := proj ∘ₗ s
@@ -139,7 +144,7 @@ theorem exists_injective_fin_pi_of_isEssential_projective
       · have h0 := congrArg (fun fn : Fin S.card → R ↦ fn (e ⟨p, hp⟩)) hx
         simpa [g, proj] using h0
       · have hp0 : (s (f c)) p = 0 := Finsupp.notMem_support_iff.mp hp
-        rw [map_smul, map_smul, Finsupp.coe_smul, Pi.smul_apply, hp0, smul_zero]
+        rw [map_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, hp0, smul_zero]
     have hsf0 : s (f (r • c)) = 0 := Finsupp.ext hsupp
     exact hf (hs_inj (by simpa using hsf0))
   exact ⟨S.card, g, hess.injective_of_injective_comp hgf⟩
@@ -168,7 +173,7 @@ theorem IsLeftCEPRing.forall_cyclic {R : Type u} [Ring R] (hR : IsLeftCEPRing R)
   · have hrange : LinearMap.range f' =
         (LinearMap.range f).map (ULift.moduleEquiv (R := R) (M := P)).symm.toLinearMap := by
       ext y
-      simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         Submodule.mem_map, f']
       constructor
       · rintro ⟨x, rfl⟩
@@ -214,7 +219,7 @@ theorem isLeftCEPRing_iff_forall_cyclic (R : Type u) [Ring R] :
     · exact ePQ.injective.comp (hf.comp (ULift.moduleEquiv (R := R) (M := R ⧸ I)).symm.injective)
     · have hrange : LinearMap.range f' = (LinearMap.range f).map ePQ.toLinearMap := by
         ext y
-        simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           Submodule.mem_map, f']
         constructor
         · rintro ⟨x, rfl⟩
@@ -332,7 +337,8 @@ theorem isLeftCEPRing {R : Type u} {S : Type v} [Ring R] [Ring S]
   have hrange : LinearMap.range (ePQ.toLinearMap ∘ₗ fS) =
       (LinearMap.range fS).map ePQ.toLinearMap := by
     ext y
-    simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.mem_map]
+    simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        Submodule.mem_map]
     constructor
     · rintro ⟨x, rfl⟩; exact ⟨fS x, ⟨x, rfl⟩, rfl⟩
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩; exact ⟨x, rfl⟩

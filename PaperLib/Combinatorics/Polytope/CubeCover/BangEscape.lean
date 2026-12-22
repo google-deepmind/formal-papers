@@ -47,6 +47,12 @@ row vectors have unit Euclidean norm and whose columns have small support and sm
   `PaperLib.BooleanCube.exists_not_covered_of_colNorm_le`: Bang's small-column-norm escape theorem.
 - `PaperLib.Matrix.not_isEssential_of_colNorm_le`: matrix essential-cover obstruction corollary.
 - `PaperLib.BooleanCube.exists_isHyperplaneCover_not_bangCond_fin_two_one`: sharpness witness.
+
+## References
+
+* Hesam Nikpey, Jungyeol Kim, Xingran Chen, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group
+  Testing With Correlation Under Edge-Faulty Graphs*, arXiv:2202.02467 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -421,7 +427,7 @@ private theorem exists_bangEscape_fin_two_twentyFive_witness :
       2 * α * β * Real.log (4 * Fintype.card (Fin 2)) ≤ 1 ∧
       ∀ μ : Fin 2 → ℝ, ∃ x : Fin 25 → Bool, ∀ i : Fin 2, V i ⬝ᵥ vertex x ≠ μ i := by
   let V : _root_.Matrix (Fin 2) (Fin 25) ℝ := _root_.Matrix.of fun i j ↦
-    if i = 1 ∧ j.1 % 2 = 1 then -(1 / 5 : ℝ) else (1 / 5 : ℝ)
+    if i = 1 ∧ j.val % 2 = 1 then -(1 / 5 : ℝ) else (1 / 5 : ℝ)
   have hsq : ∀ i j, V i j ^ 2 = (1 / 25 : ℝ) := fun i j ↦ by
     dsimp [V]
     split_ifs <;> norm_num
@@ -440,7 +446,7 @@ private theorem exists_bangEscape_fin_two_twentyFive_witness :
     have hexp1 : (2.7 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
     have hexp3 : (2.7 : ℝ) ^ 3 < Real.exp 3 := by
       have hpow : (Real.exp 1) ^ 3 = Real.exp 3 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         norm_num
       rw [← hpow]
       gcongr

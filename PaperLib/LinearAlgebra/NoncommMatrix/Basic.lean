@@ -31,6 +31,11 @@ module vector-basis contraction and change-of-basis actions.
 - `Matrix.leftColVecComb`, `Matrix.leftRowVecComb`, `Matrix.vecCrMul`, `Matrix.vecRcMul`,
   `Matrix.basisCrMul`, `Matrix.basisRcMul`: left linear combinations, right coordinate actions,
   left basis actions, and change-of-basis contraction identities.
+
+## References
+
+* Aleks Kleyn, *Covariance in Non-Commutative Algebra*, arXiv:2306.00880 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -35,6 +35,11 @@ $1 \le n$ (evaluating to `False` at $n = 0$), and `logConcaveDiscr a 0 = 0`.
   `IsLogConcaveAt.const_mul`, `isLogConcaveSeq_geom`, `logConcaveDiscr_geom`,
   `isLogConcaveSeq_choose`, `isStrictLogConvexAt_factorial`, and concrete witnesses over
   $\mathbb{N}$, $\mathbb{Z}$, and $\mathbb{R}$.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Log-Concavity of Infinite Product Generating Functions*,
+  arXiv:2202.00627 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

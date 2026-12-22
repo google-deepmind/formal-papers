@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.OrthogonalPolynomials.ZonalGegenbauer
 public import Mathlib.Analysis.Convex.Basic
 
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -36,6 +37,11 @@ $b > -1/2$, formalized under standard Lean axioms.
   `ParabolicBiangle.parabolicSumKernel`, `ParabolicBiangle.parabolicCesaroKernel`, and
   `ParabolicBiangle.parabolicCesaroMean`: reproducing, partial-sum, and Cesàro $(C, \delta)$
   kernels, polynomial reproduction, and curved-boundary zonal expansion.
+
+## References
+
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -330,7 +336,7 @@ theorem integrableOn_parabolicWeight {a b : ℝ} (ha : -1 < a) (hb : -1 / 2 < b)
     refine IntegrableOn.mono_set ?_ Set.Ioo_subset_Ioc_self
     rw [← intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
     exact ((TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (a := b + 1) (b := a + 1)
-      (by linarith) (by linarith) ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩).mul_const
+      (by linarith) (by linarith)).mul_const
       (Polynomial.gegenbauerWeightConst b)⁻¹).congr fun _ _ ↦ by
         simp only [add_sub_cancel_right]; ring
   rw [← ofReal_integral_eq_lintegral_ofReal hint_x₂

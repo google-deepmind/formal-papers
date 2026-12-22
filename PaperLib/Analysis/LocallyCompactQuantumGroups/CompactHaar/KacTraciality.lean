@@ -104,7 +104,7 @@ private lemma exists_diagonal_subcoalgebra_basis
   let D : TauCeti.Subcoalgebra ℂ A := TauCeti.Subcoalgebra.closureFinset ℂ ({x} : Finset A)
   let N : TauCeti.Subcomodule ℂ A A := D.toRegularSubcomodule
   let eND : D.toSubmodule ≃ₗ[ℂ] N :=
-    { toFun := fun y ↦ ⟨y.1, y.2⟩, invFun := fun y ↦ ⟨y.1, y.2⟩,
+    { toFun := fun y ↦ ⟨y.val, y.property⟩, invFun := fun y ↦ ⟨y.val, y.property⟩,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   let _ : FiniteDimensional ℂ N := Module.Finite.equiv eND

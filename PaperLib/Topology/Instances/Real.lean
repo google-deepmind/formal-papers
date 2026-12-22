@@ -30,7 +30,7 @@ groups, the Euclidean real line `ℝ`, compact intervals `Set.Icc a b`, and the 
    periodicity relation `g (t + d) = c • g t` correspond bijectively to continuous `d`-periodic
    factors `p : ℝ → V` via `g t = c ^ (t / d) • p t`, with unique periodic factor
    `blochPeriodicFactor c d g t = c ^ (-(t / d)) • g t`, complementing
-   `TauCeti.exists_continuous_add_eq_smul_eqOn`.
+   `TauCeti.exists_continuous_add_eq_apply_eqOn`.
 3. **Sharp midpoint dyadic approximation on compact intervals**: every `t ∈ Set.Icc a b` lies
    within `(b - a) / 2 ^ (n + 1)` of a level-`n` `TauCeti.dyadicPoint`, yielding uniform level-`n`
    mesh approximation of continuous maps `Set.Icc a b → E` into pseudometric spaces and Hausdorff
@@ -60,6 +60,11 @@ groups, the Euclidean real line `ℝ`, compact intervals `Set.Icc a b`, and the 
   `Irrational.interior_eq_empty_of_isCompact`, `Irrational.not_locallyCompactSpace_subtype`,
   `Irrational.not_sigmaCompactSpace_subtype`, `Irrational.not_compactSpace_subtype`: Polish
   zero-dimensionality and non-local/non-`σ`-compactness of the irrationals.
+
+## References
+
+* Marek Balcerzak, Paolo Leonetti, *Linear relations modulo meager sets*, arXiv:2607.23113
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -315,7 +320,7 @@ theorem existsUnique_periodic_bloch_factorization {c d : ℝ} (hc : 0 < c) (hd :
   rw [blochPeriodicFactor_apply, hgp t, smul_smul, ← Real.rpow_add hc, neg_add_cancel,
     Real.rpow_zero, one_smul]
 
-/-- Combining `TauCeti.exists_continuous_add_eq_smul_eqOn` with Bloch--Floquet factorization:
+/-- Combining `TauCeti.exists_continuous_add_eq_apply_eqOn` with Bloch--Floquet factorization:
 every map continuous on `[0, d]` satisfying `f d = c • f 0` (`d > 0`, `c > 0`) extends to a global
 Bloch--Floquet product `t ↦ c ^ (t / d) • p t` with `p` continuous and `d`-periodic. -/
 theorem exists_continuous_periodic_bloch_extension {c d : ℝ} (hc : 0 < c) (hd : 0 < d)
@@ -323,7 +328,7 @@ theorem exists_continuous_periodic_bloch_extension {c d : ℝ} (hc : 0 < c) (hd 
     ∃ p : ℝ → V, Continuous p ∧ Periodic p d ∧
       EqOn (fun t ↦ c ^ (t / d) • p t) f (Icc 0 d) := by
   obtain ⟨g, hg_cont, hg_twist, hgf⟩ :=
-    TauCeti.exists_continuous_add_eq_smul_eqOn hd hc.ne' hf hfd
+    TauCeti.exists_continuous_add_eq_apply_eqOn hd (Homeomorph.smulOfNeZero c hc.ne') hf hfd
   obtain ⟨p, hp_cont, hp_per, hgp⟩ :=
     (continuous_and_add_eq_smul_iff_exists_periodic hc hd).mp ⟨hg_cont, hg_twist⟩
   refine ⟨p, hp_cont, hp_per, fun t ht ↦ ?_⟩
@@ -344,17 +349,12 @@ theorem exists_dyadicPoint_abs_sub_le {a b : ℝ} (hab : a ≤ b) (t : Icc a b) 
       |(t : ℝ) - (TauCeti.dyadicPoint hab n k : ℝ)| ≤ (b - a) / (2 : ℝ) ^ (n + 1) := by
   rcases hab.eq_or_lt with rfl | hlt
   · refine ⟨0, ?_⟩
-    have ht : (t : ℝ) = a := le_antisymm t.2.2 t.2.1
+    have ht : (t : ℝ) = a := le_antisymm t.property.2 t.property.1
     simp [ht]
-  · rcases eq_or_lt_of_le t.2.2 with htb | htb
+  · rcases eq_or_lt_of_le t.property.2 with htb | htb
     · refine ⟨⟨2 ^ n, Nat.lt_succ_self _⟩, ?_⟩
-      have hpow : ((2 ^ n : ℕ) : ℝ) * ((b - a) / (2 : ℝ) ^ n) = b - a := by
-        push_cast
-        exact mul_div_cancel₀ (b - a) (by positivity)
       have hval : (TauCeti.dyadicPoint hab n ⟨2 ^ n, Nat.lt_succ_self _⟩ : ℝ) = b := by
-        rw [TauCeti.coe_dyadicPoint]
-        dsimp only
-        linarith
+        rw [TauCeti.coe_dyadicPoint, TauCeti.dyadicNode_two_pow]
       rw [htb, hval, sub_self, abs_zero]
       positivity
     · set h : ℝ := (b - a) / (2 : ℝ) ^ n with hh_def
@@ -362,7 +362,7 @@ theorem exists_dyadicPoint_abs_sub_le {a b : ℝ} (hab : a ≤ b) (t : Icc a b) 
       have hhalf : h / 2 = (b - a) / (2 : ℝ) ^ (n + 1) := by
         rw [hh_def, pow_succ, div_div]
       set j : ℕ := ⌊((t : ℝ) - a) / h⌋₊
-      have hta_nonneg : 0 ≤ ((t : ℝ) - a) / h := div_nonneg (sub_nonneg.mpr t.2.1) hh.le
+      have hta_nonneg : 0 ≤ ((t : ℝ) - a) / h := div_nonneg (sub_nonneg.mpr t.property.1) hh.le
       have hj_lt : j < 2 ^ n := by
         rw [Nat.floor_lt hta_nonneg]
         rw [div_lt_iff₀ hh, hh_def]
@@ -379,15 +379,15 @@ theorem exists_dyadicPoint_abs_sub_le {a b : ℝ} (hab : a ≤ b) (t : Icc a b) 
         linarith
       rcases le_total ((t : ℝ) - (a + (j : ℝ) * h)) (h / 2) with hleft | hright
       · refine ⟨⟨j, by omega⟩, ?_⟩
-        rw [TauCeti.coe_dyadicPoint, ← hhalf]
+        rw [TauCeti.coe_dyadicPoint, TauCeti.dyadicNode_def, ← hhalf]
         dsimp only
-        rw [abs_of_nonneg (by linarith)]
+        rw [mul_div_assoc, ← hh_def, abs_of_nonneg (by linarith)]
         exact hleft
       · refine ⟨⟨j + 1, by omega⟩, ?_⟩
-        rw [TauCeti.coe_dyadicPoint, ← hhalf]
+        rw [TauCeti.coe_dyadicPoint, TauCeti.dyadicNode_def, ← hhalf]
         dsimp only
         have hnonpos : (t : ℝ) - (a + ((j + 1 : ℕ) : ℝ) * h) ≤ 0 := by linarith
-        rw [abs_of_nonpos hnonpos]
+        rw [mul_div_assoc, ← hh_def, abs_of_nonpos hnonpos]
         push_cast at hj_hi ⊢
         linarith
 
@@ -405,7 +405,7 @@ theorem exists_nat_forall_dyadicPoint_dist_lt {E : Type*} [PseudoMetricSpace E]
   · refine ⟨0, fun n _ t ↦ ⟨0, ?_⟩⟩
     have ht : t = TauCeti.dyadicPoint (le_refl a) n 0 := by
       ext
-      have h1 : (t : ℝ) = a := le_antisymm t.2.2 t.2.1
+      have h1 : (t : ℝ) = a := le_antisymm t.property.2 t.property.1
       simp [h1]
     rw [ht, dist_self]
     exact hε
@@ -445,7 +445,7 @@ theorem dyadicPoint_midpoint_sharp_witness :
       (1 - 0 : ℝ) / (2 : ℝ) ^ (0 + 1) ≤
         |(1 / 2 : ℝ) - (TauCeti.dyadicPoint (zero_le_one' ℝ) 0 k : ℝ)| := by
   intro k
-  fin_cases k <;> norm_num [TauCeti.coe_dyadicPoint]
+  fin_cases k <;> norm_num [TauCeti.coe_dyadicPoint, TauCeti.dyadicNode_def]
 
 end DyadicApproximation
 
@@ -468,15 +468,15 @@ theorem compl_lt_ratCast (q : ℚ) :
       {x : {x : ℝ // Irrational x} | (q : ℝ) < (x : ℝ)} := by
   ext x
   simp only [mem_compl_iff, mem_ofPred_eq, not_lt]
-  refine ⟨fun hle ↦ hle.lt_of_ne fun heq ↦ x.2 ⟨q, heq⟩, le_of_lt⟩
+  refine ⟨fun hle ↦ hle.lt_of_ne fun heq ↦ x.property ⟨q, heq⟩, le_of_lt⟩
 
 /-- For every rational number `q : ℚ`, the lower Dedekind cut `{x | (x : ℝ) < q}` is clopen in
 `{x : ℝ // Irrational x}`. -/
 theorem isClopen_lt_ratCast (q : ℚ) :
     IsClopen {x : {x : ℝ // Irrational x} | (x : ℝ) < (q : ℝ)} := by
-  refine ⟨?_, isOpen_lt continuous_subtype_val continuous_const⟩
+  refine ⟨?_, isOpen_lt continuous_subtypeVal continuous_const⟩
   rw [← isOpen_compl_iff, compl_lt_ratCast]
-  exact isOpen_lt continuous_const continuous_subtype_val
+  exact isOpen_lt continuous_const continuous_subtypeVal
 
 /-- For every rational number `q : ℚ`, the upper Dedekind cut `{x | q < (x : ℝ)}` is clopen in
 `{x : ℝ // Irrational x}`. -/
@@ -506,7 +506,7 @@ theorem interior_eq_empty_of_isCompact {K : Set {x : ℝ // Irrational x}} (hK :
   rw [eq_empty_iff_forall_notMem]
   intro x₀ hx₀
   have hK_real_closed : IsClosed ((Subtype.val '' K) : Set ℝ) :=
-    (hK.image continuous_subtype_val).isClosed
+    (hK.image continuous_subtypeVal).isClosed
   rw [mem_interior_iff_mem_nhds, nhds_induced, mem_comap] at hx₀
   obtain ⟨U, hU_nhds, hUK⟩ := hx₀
   obtain ⟨ε, hε, hballU⟩ := Metric.mem_nhds_iff.mp hU_nhds

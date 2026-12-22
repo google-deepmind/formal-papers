@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 import PaperLib.NumberTheory.ExplicitPrimeBounds.Mertens
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -28,6 +29,11 @@ coprime matching regime:
 - `Nat.sum_inv_prime_Icc_29_le`
 - `Nat.siftedSeqSum_odd_eq`
 - `Nat.card_filter_coprime_siftingPrimeProd_ge`
+
+## References
+
+* Holly Carter, N. Bradley Fox, *Odd Prime Graph Labelings*, arXiv:2208.08488 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,12 +167,12 @@ private lemma mertens28_lower_and_log29_bounds :
     have hexp6 : Real.exp 6 < (333 / 100 : ℝ) ^ 5 := by
       have h1 : (Real.exp 1) ^ 6 < (272 / 100 : ℝ) ^ 6 :=
         pow_lt_pow_left₀ he1 (Real.exp_pos 1).le (by norm_num)
-      rw [← Real.exp_nat_mul] at h1
+      rw [← Real.exp_natCast_mul] at h1
       norm_num at h1
       linarith [h1, (by norm_num : (272 / 100 : ℝ) ^ 6 < (333 / 100 : ℝ) ^ 5)]
     have hexp65 : Real.exp (6 / 5) < (333 / 100 : ℝ) := by
       refine (pow_lt_pow_iff_left₀ (Real.exp_pos _).le (by norm_num) (by decide : 5 ≠ 0)).mp ?_
-      rw [← Real.exp_nat_mul, show ((5 : ℕ) : ℝ) * (6 / 5) = 6 by norm_num]
+      rw [← Real.exp_natCast_mul, show ((5 : ℕ) : ℝ) * (6 / 5) = 6 by norm_num]
       exact hexp6
     rw [← Real.log_exp (6 / 5)]
     exact Real.log_lt_log (Real.exp_pos _) (hexp65.trans hlog29_gt)

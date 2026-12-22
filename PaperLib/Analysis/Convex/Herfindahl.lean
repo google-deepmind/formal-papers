@@ -72,6 +72,11 @@ basis-point scaling $10000 \cdot H_{\mathrm{norm}}(w)$ over finite types `X : Ty
 ## Formalization notes
 
 None.
+
+## References
+
+* Vikram Govindan, Wei Xie, *On the Stratification of Product Portfolios*, arXiv:2106.02917
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -718,18 +723,18 @@ variable {X Y : Type*}
 /-- Conditional distribution $x \mapsto w(x) / \sum_{y \in S} w(y)$ obtained by restricting a
 weight vector $w : X \to \mathbb{R}$ to a finite subset (slice) $S \subseteq X$. -/
 def sliceDist (w : X → ℝ) (S : Finset X) (x : S) : ℝ :=
-  w x.1 / ∑ y ∈ S, w y
+  w x.val / ∑ y ∈ S, w y
 
 /-- Definitional unfolding of `InformationTheory.sliceDist`. -/
 theorem sliceDist_def (w : X → ℝ) (S : Finset X) :
-    sliceDist w S = fun x : S ↦ w x.1 / ∑ y ∈ S, w y := by
+    sliceDist w S = fun x : S ↦ w x.val / ∑ y ∈ S, w y := by
   funext x
   rw [sliceDist]
 
 /-- Pointwise evaluation of `InformationTheory.sliceDist`. -/
 @[simp, grind =]
 theorem sliceDist_apply (w : X → ℝ) (S : Finset X) (x : S) :
-    sliceDist w S x = w x.1 / ∑ y ∈ S, w y := by
+    sliceDist w S x = w x.val / ∑ y ∈ S, w y := by
   rw [sliceDist]
 
 /-- When $w$ is nonnegative on $S$ with nonzero slice sum, `InformationTheory.sliceDist w S` is
@@ -738,18 +743,18 @@ theorem isProbDist_sliceDist {w : X → ℝ} {S : Finset X}
     (hw : ∀ x ∈ S, 0 ≤ w x) (hsum : ∑ y ∈ S, w y ≠ 0) :
     IsProbDist (sliceDist w S) := by
   rw [isProbDist_iff]
-  have hsum_sub : ∑ x : S, w x.1 = ∑ x ∈ S, w x := Finset.sum_coe_sort S w
-  refine ⟨fun x ↦ div_nonneg (hw x.1 x.2) (Finset.sum_nonneg hw), ?_⟩
+  have hsum_sub : ∑ x : S, w x.val = ∑ x ∈ S, w x := Finset.sum_coe_sort S w
+  refine ⟨fun x ↦ div_nonneg (hw x.val x.property) (Finset.sum_nonneg hw), ?_⟩
   simp only [sliceDist_apply, ← Finset.sum_div, hsum_sub, div_self hsum]
 
 /-- Conditional (within-slice) normalized Herfindahl index on a subset $S \subseteq X$:
 $H_{\mathrm{norm}}(w|_S) = \sum_{x \in S} \bigl(w(x) / \sum_{y \in S} w(y)\bigr)^2$. -/
 def conditionalHerfindahl (w : X → ℝ) (S : Finset X) : ℝ :=
-  normalizedHerfindahl (fun x : S ↦ w x.1)
+  normalizedHerfindahl (fun x : S ↦ w x.val)
 
 /-- Definitional unfolding of `InformationTheory.conditionalHerfindahl`. -/
 theorem conditionalHerfindahl_def (w : X → ℝ) (S : Finset X) :
-    conditionalHerfindahl w S = normalizedHerfindahl (fun x : S ↦ w x.1) := by
+    conditionalHerfindahl w S = normalizedHerfindahl (fun x : S ↦ w x.val) := by
   rw [conditionalHerfindahl]
 
 /-- `InformationTheory.conditionalHerfindahl w S` equals `herfindahlIndex (sliceDist w S)`. -/
@@ -781,7 +786,7 @@ theorem inv_card_le_conditionalHerfindahl
     {w : X → ℝ} {S : Finset X} (hS : S.Nonempty) (hw : ∑ y ∈ S, w y ≠ 0) :
     (S.card : ℝ)⁻¹ ≤ conditionalHerfindahl w S := by
   have _ : Nonempty S := hS.coe_sort
-  have hle := inv_card_le_normalizedHerfindahl (w := fun x : S ↦ w x.1)
+  have hle := inv_card_le_normalizedHerfindahl (w := fun x : S ↦ w x.val)
     (by rwa [Finset.sum_coe_sort S w])
   simpa [conditionalHerfindahl_def, Fintype.card_coe] using hle
 
@@ -791,7 +796,7 @@ theorem conditionalHerfindahl_le_one
     {w : X → ℝ} {S : Finset X} (hw : ∀ x ∈ S, 0 ≤ w x) :
     conditionalHerfindahl w S ≤ 1 := by
   rw [conditionalHerfindahl_def]
-  exact normalizedHerfindahl_le_one fun x ↦ hw x.1 x.2
+  exact normalizedHerfindahl_le_one fun x ↦ hw x.val x.property
 
 /-- Quadratic slice Cauchy–Schwarz lower bound: for any nonempty finite subset $S \subseteq X$
 and any $w : X \to \mathbb{R}$, $\bigl(\sum_{x \in S} w(x)\bigr)^2 / |S| \le

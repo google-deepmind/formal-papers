@@ -137,15 +137,15 @@ def explicitStagesNonauto (T : ButcherTableau s) (f : ℝ → E → E) (t₀ h :
     Fin s → E
   | i =>
     y₀ + h • ∑ j : Fin s,
-      if _ : j.1 < i.1 then
+      if _ : j.val < i.val then
         T.matrix i j • f (t₀ + h * T.nodes j) (T.explicitStagesNonauto f t₀ h y₀ j)
       else 0
-termination_by i => i.1
+termination_by i => i.val
 
 lemma explicitStagesNonauto_def (T : ButcherTableau s) (f : ℝ → E → E) (t₀ h : ℝ) (y₀ : E) :
     T.explicitStagesNonauto f t₀ h y₀ = fun i ↦
       y₀ + h • ∑ j : Fin s,
-        if j.1 < i.1 then
+        if j.val < i.val then
           T.matrix i j • f (t₀ + h * T.nodes j) (T.explicitStagesNonauto f t₀ h y₀ j)
         else 0 := by
   ext i; conv_lhs => rw [explicitStagesNonauto]
@@ -155,7 +155,7 @@ lemma explicitStagesNonauto_def (T : ButcherTableau s) (f : ℝ → E → E) (t�
     (y₀ : E) (i : Fin s) :
     T.explicitStagesNonauto f t₀ h y₀ i =
       y₀ + h • ∑ j : Fin s,
-        if j.1 < i.1 then
+        if j.val < i.val then
           T.matrix i j • f (t₀ + h * T.nodes j) (T.explicitStagesNonauto f t₀ h y₀ j)
         else 0 :=
   congrFun (T.explicitStagesNonauto_def f t₀ h y₀) i
@@ -173,9 +173,9 @@ lemma explicitStagesNonauto_def (T : ButcherTableau s) (f : ℝ → E → E) (t�
 theorem explicitStagesNonauto_const (T : ButcherTableau s) (f : E → E) (t₀ h : ℝ) (y₀ : E) :
     T.explicitStagesNonauto (fun _ ↦ f) t₀ h y₀ = T.explicitStages f h y₀ := by
   ext i
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k →
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k →
       T.explicitStagesNonauto (fun _ ↦ f) t₀ h y₀ m = T.explicitStages f h y₀ m from
-    hrec i.1 i rfl
+    hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -183,8 +183,8 @@ theorem explicitStagesNonauto_const (T : ButcherTableau s) (f : E → E) (t₀ h
     rw [explicitStagesNonauto_apply, explicitStages_apply]
     congr 2
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j.1 < m.1
-    · simp [hj, ih j.1 (hm ▸ hj) j rfl]
+    by_cases hj : j.val < m.val
+    · simp [hj, ih j.val (hm ▸ hj) j rfl]
     · simp [hj]
 
 /-- For an explicit Butcher tableau `T`, `T.explicitStagesNonauto f t₀ h y₀` solves the
@@ -197,7 +197,7 @@ theorem isStageSolutionNonauto_explicitStagesNonauto {T : ButcherTableau s} (hT 
   conv_rhs => rw [explicitStagesNonauto_apply]
   congr 2
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases hj : j.1 < i.1
+  by_cases hj : j.val < i.val
   · simp [hj]
   · have hij : i ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
     simp [hj, (isExplicit_iff.mp hT) i j hij]
@@ -209,8 +209,8 @@ theorem eq_explicitStagesNonauto_of_isStageSolutionNonauto {T : ButcherTableau s
     (hY : T.IsStageSolutionNonauto f t₀ h y₀ Y) :
     Y = T.explicitStagesNonauto f t₀ h y₀ := by
   ext i
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k → Y m = T.explicitStagesNonauto f t₀ h y₀ m from
-    hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k → Y m = T.explicitStagesNonauto f t₀ h y₀ m from
+    hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -218,8 +218,8 @@ theorem eq_explicitStagesNonauto_of_isStageSolutionNonauto {T : ButcherTableau s
     rw [(isStageSolutionNonauto_iff_forall.mp hY m).symm, explicitStagesNonauto_apply]
     congr 2
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j.1 < m.1
-    · simp [hj, ih j.1 (hm ▸ hj) j rfl]
+    by_cases hj : j.val < m.val
+    · simp [hj, ih j.val (hm ▸ hj) j rfl]
     · have hij : m ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
       simp [hj, (isExplicit_iff.mp hT) m j hij]
 

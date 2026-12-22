@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.Holder
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Matrix.PosDef
@@ -450,12 +454,12 @@ private lemma fderiv_fderiv_swap_pairs {E : Type*} [NormedAddCommGroup E] [Norme
   have h23 (p q r s : E) :
       fderiv ℝ (fderiv ℝ (fderiv ℝ (fderiv ℝ u))) z p q r s =
         fderiv ℝ (fderiv ℝ (fderiv ℝ (fderiv ℝ u))) z p r q s := by
-    have hsym : ∀ᶠ y in 𝓝 z, ∀ x₁ x₂,
-        fderiv ℝ (fderiv ℝ (fderiv ℝ u)) y x₁ x₂ = fderiv ℝ (fderiv ℝ (fderiv ℝ u)) y x₂ x₁ := by
+    have hsym : ∀ᶠ y in 𝓝 z,
+        fderiv ℝ (fderiv ℝ (fderiv ℝ u)) y q r = fderiv ℝ (fderiv ℝ (fderiv ℝ u)) y r q := by
       filter_upwards [(hu.fderiv_right (m := 3) (by norm_num)).eventually (by norm_num)] with
-        y hy x₁ x₂
-      exact (hy.of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3)).isSymmSndFDerivAt (by norm_num) x₁ x₂
-    exact congrArg (fun L : E →L[ℝ] ℝ ↦ L s) (fderiv_apply_apply_comm hsym p q r)
+        y hy
+      exact (hy.of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3)).isSymmSndFDerivAt (by norm_num) q r
+    exact congrArg (fun L : E →L[ℝ] ℝ ↦ L s) (fderiv_apply_apply_comm hsym p)
   have h34 (p q r s : E) :
       fderiv ℝ (fderiv ℝ (fderiv ℝ (fderiv ℝ u))) z p q r s =
         fderiv ℝ (fderiv ℝ (fderiv ℝ (fderiv ℝ u))) z p q s r := by
@@ -544,8 +548,8 @@ lemma re_leviForm_le_sum_realEllipticMatrix_fderiv_fderiv {n : ℕ}
     re_leviForm_nonpos_of_isLocalMax ((hG_at.sub contDiffAt_const).sub hsum_c2) hg_max γ
   have hlevi_const (c : ℝ) : leviForm (fun _ ↦ c) z = 0 := by
     ext v w; apply Complex.ext
-    · simp [re_leviForm_apply]
-    · simp [im_leviForm_apply]
+    · simp
+    · simp
   have hlevi_sub {f₁ f₂ : EuclideanSpace ℂ (Fin n) → ℝ}
       (hf₁ : ContDiffAt ℝ 2 f₁ z) (hf₂ : ContDiffAt ℝ 2 f₂ z) :
       leviForm (fun y ↦ f₁ y - f₂ y) z = leviForm f₁ z - leviForm f₂ z := by
@@ -675,10 +679,10 @@ private lemma rankOne_decomp_near_one {n : ℕ} (hn : 0 < n) :
   let eOf (j : Fin n) : EuclideanSpace ℂ (Fin n) := EuclideanSpace.single j (1 : ℂ)
   let pairVec (r : Off) (c : Fin 4) : EuclideanSpace ℂ (Fin n) :=
     match c with
-    | 0 => s2 • (eOf r.1.1 + eOf r.1.2)
-    | 1 => s2 • (eOf r.1.1 - eOf r.1.2)
-    | 2 => s2 • (eOf r.1.1 + Complex.I • eOf r.1.2)
-    | 3 => s2 • (eOf r.1.1 - Complex.I • eOf r.1.2)
+    | 0 => s2 • (eOf r.val.1 + eOf r.val.2)
+    | 1 => s2 • (eOf r.val.1 - eOf r.val.2)
+    | 2 => s2 • (eOf r.val.1 + Complex.I • eOf r.val.2)
+    | 3 => s2 • (eOf r.val.1 - Complex.I • eOf r.val.2)
   let baseVec : ι₀ → EuclideanSpace ℂ (Fin n) := fun idx ↦
     match idx with | Sum.inl j => eOf j | Sum.inr (r, c) => pairVec r c
   have hbase_norm (idx : ι₀) : ‖baseVec idx‖ = 1 := by
@@ -711,10 +715,10 @@ private lemma rankOne_decomp_near_one {n : ℕ} (hn : 0 < n) :
     | Sum.inl j => (B j j).re - ((n : ℝ) - 1) / (4 * (n : ℝ))
     | Sum.inr (r, c) =>
         match c with
-        | 0 => (16 * (n : ℝ))⁻¹ + (B r.1.1 r.1.2).re / 2
-        | 1 => (16 * (n : ℝ))⁻¹ - (B r.1.1 r.1.2).re / 2
-        | 2 => (16 * (n : ℝ))⁻¹ - (B r.1.1 r.1.2).im / 2
-        | 3 => (16 * (n : ℝ))⁻¹ + (B r.1.1 r.1.2).im / 2
+        | 0 => (16 * (n : ℝ))⁻¹ + (B r.val.1 r.val.2).re / 2
+        | 1 => (16 * (n : ℝ))⁻¹ - (B r.val.1 r.val.2).re / 2
+        | 2 => (16 * (n : ℝ))⁻¹ - (B r.val.1 r.val.2).im / 2
+        | 3 => (16 * (n : ℝ))⁻¹ + (B r.val.1 r.val.2).im / 2
   have hw_b (idx : ι₀) : 0 ≤ w idx ∧ w idx ≤ 2 := by
     cases idx with
     | inl j =>
@@ -742,10 +746,10 @@ private lemma rankOne_decomp_near_one {n : ℕ} (hn : 0 < n) :
     push_cast; rfl
   have hpair_sum (r : Off) (p q : Fin n) :
       ∑ c : Fin 4, ((w (Sum.inr (r, c)) : ℂ) • rk1 (pairVec r c)) p q =
-        (if p = r.1.1 ∧ q = r.1.1 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) +
-        (if p = r.1.2 ∧ q = r.1.2 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) +
-        (if p = r.1.1 ∧ q = r.1.2 then B r.1.1 r.1.2 / 2 else 0) +
-        (if p = r.1.2 ∧ q = r.1.1 then star (B r.1.1 r.1.2) / 2 else 0) := by
+        (if p = r.val.1 ∧ q = r.val.1 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) +
+        (if p = r.val.2 ∧ q = r.val.2 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) +
+        (if p = r.val.1 ∧ q = r.val.2 then B r.val.1 r.val.2 / 2 else 0) +
+        (if p = r.val.2 ∧ q = r.val.1 then star (B r.val.1 r.val.2) / 2 else 0) := by
     rcases r with ⟨⟨j, k⟩, hne⟩
     have hreim : B j k = ((B j k).re : ℂ) + ((B j k).im : ℂ) * Complex.I :=
       (Complex.re_add_im (B j k)).symm
@@ -806,31 +810,33 @@ private lemma rankOne_decomp_near_one {n : ℕ} (hn : 0 < n) :
   rw [hdiag_term]
   have hpair_eq : ∑ r : Off, ∑ c : Fin 4,
       ((w (Sum.inr (r, c)) : ℂ) • rk1 (baseVec (Sum.inr (r, c)))) p q =
-      ∑ r : Off, ((if p = r.1.1 ∧ q = r.1.1 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) +
-        (if p = r.1.2 ∧ q = r.1.2 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) +
-        (if p = r.1.1 ∧ q = r.1.2 then B r.1.1 r.1.2 / 2 else 0) +
-        (if p = r.1.2 ∧ q = r.1.1 then star (B r.1.1 r.1.2) / 2 else 0)) :=
+      ∑ r : Off, ((if p = r.val.1 ∧ q = r.val.1 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) +
+        (if p = r.val.2 ∧ q = r.val.2 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) +
+        (if p = r.val.1 ∧ q = r.val.2 then B r.val.1 r.val.2 / 2 else 0) +
+        (if p = r.val.2 ∧ q = r.val.1 then star (B r.val.1 r.val.2) / 2 else 0)) :=
     Finset.sum_congr rfl fun r _ ↦ hpair_sum r p q
   rw [hpair_eq]
   simp only [Finset.sum_add_distrib]
   by_cases hpq : p = q
   · subst hpq
-    have h3 : (∑ r : Off, if p = r.1.1 ∧ p = r.1.2 then B r.1.1 r.1.2 / 2 else 0) = 0 :=
-      Finset.sum_eq_zero fun r _ ↦ ite_eq_right fun ⟨h1, h2⟩ ↦ (r.2 (h1.symm.trans h2)).elim
-    have h4 : (∑ r : Off, if p = r.1.2 ∧ p = r.1.1 then star (B r.1.1 r.1.2) / 2 else 0) = 0 :=
-      Finset.sum_eq_zero fun r _ ↦ ite_eq_right fun ⟨h1, h2⟩ ↦ (r.2 (h2.symm.trans h1)).elim
-    have hc1 : (Finset.univ.filter fun r : Off ↦ p = r.1.1).card = n - 1 := by
+    have h3 : (∑ r : Off, if p = r.val.1 ∧ p = r.val.2 then B r.val.1 r.val.2 / 2 else 0) = 0 :=
+      Finset.sum_eq_zero fun r _ ↦ ite_eq_right fun ⟨h1, h2⟩ ↦ (r.property (h1.symm.trans h2)).elim
+    have h4 : (∑ r : Off, if p = r.val.2 ∧
+      p = r.val.1 then star (B r.val.1 r.val.2) / 2 else 0) = 0 :=
+      Finset.sum_eq_zero fun r _ ↦ ite_eq_right fun ⟨h1, h2⟩ ↦ (r.property (h2.symm.trans h1)).elim
+    have hc1 : (Finset.univ.filter fun r : Off ↦ p = r.val.1).card = n - 1 := by
       rw [← show (Finset.univ.erase p).card = n - 1 by simp]
-      refine Finset.card_bij (fun r _ ↦ r.1.2)
+      refine Finset.card_bij (fun r _ ↦ r.val.2)
         (fun r hr ↦ Finset.mem_erase.mpr
-          ⟨((Finset.mem_filter.mp hr).2 ▸ r.2).symm, Finset.mem_univ _⟩)
+          ⟨((Finset.mem_filter.mp hr).2 ▸ r.property).symm, Finset.mem_univ _⟩)
         (fun r₁ h₁ r₂ h₂ heq ↦ Subtype.ext (Prod.ext
           ((Finset.mem_filter.mp h₁).2.symm.trans (Finset.mem_filter.mp h₂).2) heq))
         (fun k hk ↦ ⟨⟨(p, k), (Finset.mem_erase.mp hk).1.symm⟩, by simp, rfl⟩)
-    have hc2 : (Finset.univ.filter fun r : Off ↦ p = r.1.2).card = n - 1 := by
+    have hc2 : (Finset.univ.filter fun r : Off ↦ p = r.val.2).card = n - 1 := by
       rw [← show (Finset.univ.erase p).card = n - 1 by simp]
-      refine Finset.card_bij (fun r _ ↦ r.1.1)
-        (fun r hr ↦ Finset.mem_erase.mpr ⟨(Finset.mem_filter.mp hr).2 ▸ r.2, Finset.mem_univ _⟩)
+      refine Finset.card_bij (fun r _ ↦ r.val.1)
+        (fun r hr ↦ Finset.mem_erase.mpr ⟨(Finset.mem_filter.mp hr).2 ▸ r.property,
+          Finset.mem_univ _⟩)
         (fun r₁ h₁ r₂ h₂ heq ↦ Subtype.ext (Prod.ext heq
           ((Finset.mem_filter.mp h₁).2.symm.trans (Finset.mem_filter.mp h₂).2)))
         (fun k hk ↦ ⟨⟨(k, p), (Finset.mem_erase.mp hk).1⟩, by simp, rfl⟩)
@@ -843,17 +849,18 @@ private lemma rankOne_decomp_near_one {n : ℕ} (hn : 0 < n) :
     conv_lhs => rw [hBpp]
     rw [show ((n - 1 : ℕ) : ℂ) = (n : ℂ) - 1 by rw [Nat.cast_sub hn, Nat.cast_one]]
     push_cast; field_simp [Complex.ofReal_ne_zero.mpr hnR.ne']; ring
-  · have h1 : (∑ r : Off, if p = r.1.1 ∧ q = r.1.1 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) = 0 :=
+  · have h1 : (∑ r : Off, if p = r.val.1 ∧ q = r.val.1 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) = 0 :=
       Finset.sum_eq_zero fun r _ ↦ ite_eq_right fun ⟨h1, h2⟩ ↦ (hpq (h1.trans h2.symm)).elim
-    have h2 : (∑ r : Off, if p = r.1.2 ∧ q = r.1.2 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) = 0 :=
+    have h2 : (∑ r : Off, if p = r.val.2 ∧ q = r.val.2 then ((8 * (n : ℝ))⁻¹ : ℂ) else 0) = 0 :=
       Finset.sum_eq_zero fun r _ ↦ ite_eq_right fun ⟨h1, h2⟩ ↦ (hpq (h1.trans h2.symm)).elim
-    have h3 : (∑ r : Off, if p = r.1.1 ∧ q = r.1.2 then B r.1.1 r.1.2 / 2 else 0) = B p q / 2 := by
+    have h3 : (∑ r : Off, if p = r.val.1 ∧
+      q = r.val.2 then B r.val.1 r.val.2 / 2 else 0) = B p q / 2 := by
       rw [Finset.sum_eq_single (⟨(p, q), hpq⟩ : Off)]
       · simp
       · intro r _ hne
         exact ite_eq_right fun ⟨h1, h2⟩ ↦ (hne (Subtype.ext (Prod.ext h1.symm h2.symm))).elim
       · exact fun h ↦ (h (Finset.mem_univ _)).elim
-    have h4 : (∑ r : Off, if p = r.1.2 ∧ q = r.1.1 then star (B r.1.1 r.1.2) / 2 else 0) =
+    have h4 : (∑ r : Off, if p = r.val.2 ∧ q = r.val.1 then star (B r.val.1 r.val.2) / 2 else 0) =
         star (B q p) / 2 := by
       rw [Finset.sum_eq_single (⟨(q, p), Ne.symm hpq⟩ : Off)]
       · simp

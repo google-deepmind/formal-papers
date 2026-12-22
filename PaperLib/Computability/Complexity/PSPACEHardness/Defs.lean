@@ -48,6 +48,11 @@ halting-set separation witnesses under standard Lean axioms.
   `Computability.PEqPSPACE.isUniversalPSPACEHard_even_encodeNat`,
   `Computability.PEqPSPACE.isPSPACEComplete_even_encodeNat`,
   `Computability.exists_inPSPACE_nontrivial_and_not_isPSPACEComplete`.
+
+## References
+
+* Kuize Zhang, *A remark on diagnosability verification*, arXiv:2606.07701 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -159,7 +164,7 @@ theorem IsPSPACEHard.of_subset_manyOneReducible
     {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {S : Set α} {L₁ : Set α} {L₂ : Set S}
     (hHard : IsPSPACEHard ea L₁) (hRed : PolyTimeManyOneReducible ea (ea ∘ Subtype.val) L₁ L₂)
     (retract : α → S) (hretract : ComputableInPolyTime ea (ea ∘ Subtype.val) retract)
-    (hinv : ∀ y : S, retract y.1 = y) : IsPSPACEHard (ea ∘ Subtype.val) L₂ :=
+    (hinv : ∀ y : S, retract y.val = y) : IsPSPACEHard (ea ∘ Subtype.val) L₂ :=
   hHard.of_retract_manyOneReducible hRed Subtype.val retract
     ((computableInPolyTime_id (id : List αΓ → List αΓ)).reencode fun _ ↦ rfl) hretract hinv
 

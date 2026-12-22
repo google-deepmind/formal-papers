@@ -71,6 +71,11 @@ spaces:
 - `convex_fixedPointsOn_of_norm_sub_le`, `IsQuasiNonexpansiveOn.convex_fixedPointsOn`,
   `IsNonexpansiveOn.convex_fixedPointsOn`,
   `convex_fixedPointsOn_of_isNonexpansiveOn_krasnoselskiiAvg`
+
+## References
+
+* Issa Mohamadi, *The first common fixed point theorem for commutative set-valued mappings*,
+  arXiv:1707.06098 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -13,6 +13,11 @@ upper proximal topology $\mu_{\mathcal{S}}^{++}$ for $\mathcal{S} \subseteq \mat
 a pseudometric space $X$, together with their induced topologies on `NonemptyCloseds X`,
 canonical specializations (`upperWijsman`, `upperAttouchWets`, `upperHausdorffDist`), bridges to
 `upperHausdorff` and `attouchWets`, and separation witnesses on `ℝ`.
+
+## References
+
+* Yogesh Agarwal, Varun Jindal, *Set Convergences via bornology*, arXiv:2405.07705 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

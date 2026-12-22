@@ -44,6 +44,11 @@ $X(\Theta) = f$ parameterized by arbitrary smooth functions $\tilde{\Theta} : \m
   for $X(\Theta) = f$ with prescribed initial-slice data $\tilde{\Theta}$ on $\mathbb{R}^3$.
 * `Lorentzian.exists_flowboxTransportChart`: existence of a `FlowboxTransportChart` centered at
   any point $x_0 \in M$ where $X(x_0) \ne 0$, satisfying $x_0 \in W$ and $\Psi(x_0)_0 = c_0$.
+
+## References
+
+* Govind Menon, Rakshak Adhikari, *Further Results on Null and Force-free Electromagnetic
+  Fields*, arXiv:2603.14046 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,7 +138,7 @@ structure FlowboxTransportChart
     Ψ.target
   /-- Flowbox straightening identity sending `X` to $\partial / \partial x^0$ on `W`. -/
   mfderiv_Ψ_X : ∀ x : W,
-    mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) Ψ x.1 (X x.1) = EuclideanSpace.single 0 (1 : ℝ)
+    mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) Ψ x.val (X x.val) = EuclideanSpace.single 0 (1 : ℝ)
 
 namespace FlowboxTransportChart
 
@@ -165,8 +170,8 @@ theorem isOpen_cube (T : FlowboxTransportChart (I := I) X) : IsOpen T.cube := by
 
 /-- Every point `x : T.W` maps into `T.cube` under `T.Ψ`. -/
 theorem apply_mem_cube (T : FlowboxTransportChart (I := I) X) (x : T.W) :
-    T.Ψ x.1 ∈ T.cube := by
-  have hx : x.1 ∈ (T.W : Set M) := x.2
+    T.Ψ x.val ∈ T.cube := by
+  have hx : x.val ∈ (T.W : Set M) := x.property
   rw [T.W_eq] at hx
   exact hx.2
 
@@ -183,18 +188,18 @@ theorem symm_mem_W (T : FlowboxTransportChart (I := I) X) {z : EuclideanSpace �
 /-- Transverse 3-coordinate projection
 $x_{\mathrm{trans}} = (x^1, x^2, x^3) : W \to \mathbb{R}^3$. -/
 def transCoords (T : FlowboxTransportChart (I := I) X) (x : T.W) : EuclideanSpace ℝ (Fin 3) :=
-  transProjCLM (T.Ψ x.1)
+  transProjCLM (T.Ψ x.val)
 
 @[simp]
 theorem transCoords_apply (T : FlowboxTransportChart (I := I) X) (x : T.W) (i : Fin 3) :
-    T.transCoords x i = T.Ψ x.1 i.succ := by
-  exact transProjCLM_apply (T.Ψ x.1) i
+    T.transCoords x i = T.Ψ x.val i.succ := by
+  exact transProjCLM_apply (T.Ψ x.val) i
 
 /-- Smoothness of the transverse coordinate map `T.transCoords : T.W → ℝ³`. -/
 theorem contMDiff_transCoords (T : FlowboxTransportChart (I := I) X) :
     ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) ∞ T.transCoords := by
   exact transProjCLM.contDiff.contMDiff.comp
-    (T.Ψ.contMDiffOn.comp_contMDiff contMDiff_subtype_val fun x ↦ T.W_subset_source x.2)
+    (T.Ψ.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun x ↦ T.W_subset_source x.property)
 
 /-- Open transverse coordinate cube $\prod_{j=1}^3 (a_j, b_j) \subset \mathbb{R}^3$ parameterizing
 the integral curves of `X` in `T.W`. -/
@@ -225,7 +230,7 @@ theorem transCoords_mem_transCube (T : FlowboxTransportChart (I := I) X) (x : T.
 the initial slice `T.Ψ x.1 0 = T.c₀`. -/
 theorem exists_transCoords_slice (T : FlowboxTransportChart (I := I) X)
     {y : EuclideanSpace ℝ (Fin 3)} (hy : y ∈ T.transCube) :
-    ∃ x : T.W, T.Ψ x.1 0 = T.c₀ ∧ T.transCoords x = y := by
+    ∃ x : T.W, T.Ψ x.val 0 = T.c₀ ∧ T.transCoords x = y := by
   let z := flowboxPoint T.c₀ y
   have hz : z ∈ T.cube := by
     intro k
@@ -245,7 +250,7 @@ $\Theta(x) = \tilde{\Theta}(x^1, x^2, x^3) +
 of the linear transport equation $X(\Theta) = f$ on `T.W`. -/
 def solve (T : FlowboxTransportChart (I := I) X) (f : M → ℝ)
     (Θtilde : EuclideanSpace ℝ (Fin 3) → ℝ) (x : T.W) : ℝ :=
-  let t := T.Ψ x.1 0
+  let t := T.Ψ x.val 0
   let y := T.transCoords x
   Θtilde y +
     (t - T.c₀) * ∫ s in (0 : ℝ)..1, f (T.Ψ.symm (flowboxPoint (T.c₀ + s * (t - T.c₀)) y))
@@ -255,8 +260,8 @@ theorem solve_def (T : FlowboxTransportChart (I := I) X) (f : M → ℝ)
     (Θtilde : EuclideanSpace ℝ (Fin 3) → ℝ) (x : T.W) :
     T.solve f Θtilde x =
       Θtilde (T.transCoords x) +
-        (T.Ψ x.1 0 - T.c₀) * ∫ s in (0 : ℝ)..1,
-          f (T.Ψ.symm (flowboxPoint (T.c₀ + s * (T.Ψ x.1 0 - T.c₀)) (T.transCoords x))) := by
+        (T.Ψ x.val 0 - T.c₀) * ∫ s in (0 : ℝ)..1,
+          f (T.Ψ.symm (flowboxPoint (T.c₀ + s * (T.Ψ x.val 0 - T.c₀)) (T.transCoords x))) := by
   rfl
 
 @[simp]
@@ -268,7 +273,7 @@ theorem solve_zero (T : FlowboxTransportChart (I := I) X)
 /-- On the initial slice `T.Ψ x.1 0 = T.c₀`, `T.solve f Θtilde x` agrees with the initial data
 `Θtilde (T.transCoords x)`. -/
 theorem solve_of_slice (T : FlowboxTransportChart (I := I) X) (f : M → ℝ)
-    (Θtilde : EuclideanSpace ℝ (Fin 3) → ℝ) {x : T.W} (hx : T.Ψ x.1 0 = T.c₀) :
+    (Θtilde : EuclideanSpace ℝ (Fin 3) → ℝ) {x : T.W} (hx : T.Ψ x.val 0 = T.c₀) :
     T.solve f Θtilde x = Θtilde (T.transCoords x) := by
   simp [solve, hx]
 
@@ -300,7 +305,7 @@ theorem solve_smooth_and_deriv_of_contMDiffOn
     (Θtilde : EuclideanSpace ℝ (Fin 3) → ℝ) (hΘ : ContDiff ℝ ∞ Θtilde) :
     ContMDiff I 𝓘(ℝ, ℝ) ∞ (T.solve f Θtilde) ∧
       ∀ x : T.W, mvfderiv I (T.solve f Θtilde) x (VectorField.mpullback I I Subtype.val X x) =
-        f x.1 := by
+        f x.val := by
   have hcube_open : IsOpen T.cube := T.isOpen_cube
   have hsymm_maps : MapsTo T.Ψ.symm T.cube T.W := fun z hz ↦ T.symm_mem_W hz
   have hfψ_md : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) 𝓘(ℝ, ℝ) ∞ (f ∘ T.Ψ.symm) T.cube :=
@@ -342,14 +347,14 @@ theorem solve_smooth_and_deriv_of_contMDiffOn
       (EuclideanSpace.proj (0 : Fin 4) : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).contDiff.sub
         contDiff_const
     exact hΘ_part.contDiffOn.add (hlin_part.contDiffOn.mul hG_cd)
-  have hψW : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) ∞ (fun x : T.W ↦ T.Ψ x.1) :=
-    T.Ψ.contMDiffOn.comp_contMDiff contMDiff_subtype_val fun x ↦ T.W_subset_source x.2
-  have hsolve_eq : T.solve f Θtilde = Φ₀ ∘ fun x : T.W ↦ T.Ψ x.1 := rfl
+  have hψW : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) ∞ (fun x : T.W ↦ T.Ψ x.val) :=
+    T.Ψ.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun x ↦ T.W_subset_source x.property
+  have hsolve_eq : T.solve f Θtilde = Φ₀ ∘ fun x : T.W ↦ T.Ψ x.val := rfl
   refine ⟨?_, fun x ↦ ?_⟩
   · rw [hsolve_eq]
     exact hΦ₀_cd.contMDiffOn.comp_contMDiff hψW T.apply_mem_cube
-  · have hzx : T.Ψ x.1 ∈ T.cube := T.apply_mem_cube x
-    set z := T.Ψ x.1
+  · have hzx : T.Ψ x.val ∈ T.cube := T.apply_mem_cube x
+    set z := T.Ψ x.val
     set t := z 0
     set y := transProjCLM z
     have ht : t ∈ Set.Ioo (T.a 0) (T.b 0) := hzx 0
@@ -415,33 +420,34 @@ theorem solve_smooth_and_deriv_of_contMDiffOn
     have hfderiv_val : (fderiv ℝ Φ₀ z) (EuclideanSpace.single 0 (1 : ℝ)) = g_y t :=
       hcomp_deriv.unique hderiv_slice
     have hψW_at : MDifferentiableAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))
-        (fun w : T.W ↦ T.Ψ w.1) x := hψW.mdifferentiableAt (by simp)
+        (fun w : T.W ↦ T.Ψ w.val) x := hψW.mdifferentiableAt (by simp)
     have hmf_ψW : mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))
-        (fun w : T.W ↦ T.Ψ w.1) x (VectorField.mpullback I I Subtype.val X x) =
+        (fun w : T.W ↦ T.Ψ w.val) x (VectorField.mpullback I I Subtype.val X x) =
         EuclideanSpace.single 0 (1 : ℝ) := by
-      have hcompW : (fun w : T.W ↦ T.Ψ w.1) = T.Ψ ∘ (Subtype.val : T.W → M) := rfl
-      have hΨ_at : MDifferentiableAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) T.Ψ x.1 :=
+      have hcompW : (fun w : T.W ↦ T.Ψ w.val) = T.Ψ ∘ (Subtype.val : T.W → M) := rfl
+      have hΨ_at : MDifferentiableAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) T.Ψ x.val :=
         (T.Ψ.contMDiffOn.contMDiffAt
-          (T.Ψ.open_source.mem_nhds (T.W_subset_source x.2))).mdifferentiableAt (by simp)
+          (T.Ψ.open_source.mem_nhds (T.W_subset_source x.property))).mdifferentiableAt (by simp)
       have hmp : (mfderiv I I (Subtype.val : T.W → M) x)
-          (VectorField.mpullback I I Subtype.val X x) = X x.1 := by
+          (VectorField.mpullback I I Subtype.val X x) = X x.val := by
         rw [VectorField.mpullback_apply, mfderiv_subtype_val, ContinuousLinearMap.inverse_equiv]
-        exact (tangentSpaceOpenEquiv (I := I) x).apply_symm_apply (X x.1)
-      rw [hcompW, mfderiv_comp x hΨ_at (contMDiff_subtype_val.mdifferentiableAt one_ne_zero),
+        exact (tangentSpaceOpenEquiv (I := I) x).apply_symm_apply (X x.val)
+      rw [hcompW, mfderiv_comp x hΨ_at (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero),
         ContinuousLinearMap.comp_apply, hmp, T.mfderiv_Ψ_X x]
     have hΦ₀_mf : HasMFDerivAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) 𝓘(ℝ, ℝ) Φ₀ z (fderiv ℝ Φ₀ z) :=
       hΦ₀_diff.hasFDerivAt.hasMFDerivAt
-    rw [hsolve_eq, mvfderiv_apply_eq_mfderiv_apply,
-      (hΦ₀_mf.comp x hψW_at.hasMFDerivAt).mfderiv, ContinuousLinearMap.comp_apply]
+    rw [hsolve_eq, _root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      (hΦ₀_mf.comp x hψW_at.hasMFDerivAt).mfderiv, ContinuousLinearMap.comp_apply,
+      NormedSpace.fromTangentSpace_apply]
     change (fderiv ℝ Φ₀ z)
-      (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (fun w : T.W ↦ T.Ψ w.1) x
-        (VectorField.mpullback I I Subtype.val X x)) = f x.1
+      (mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (fun w : T.W ↦ T.Ψ w.val) x
+        (VectorField.mpullback I I Subtype.val X x)) = f x.val
     rw [hmf_ψW, hfderiv_val]
     dsimp only [g_y]
     rw [hfp_eq]
     congr 1
     simpa only [PartialDiffeomorph.symm_toPartialEquiv] using
-      T.Ψ.left_inv (T.W_subset_source x.2)
+      T.Ψ.left_inv (T.W_subset_source x.property)
 
 /-- Smoothness and transport derivative $X(\Theta) = f$ on `T.W` for any smooth global source
 `f : M → ℝ` and smooth 3-variable initial data `Θtilde : EuclideanSpace ℝ (Fin 3) → ℝ`. -/
@@ -451,7 +457,7 @@ theorem solve_smooth_and_deriv
     (Θtilde : EuclideanSpace ℝ (Fin 3) → ℝ) (hΘ : ContDiff ℝ ∞ Θtilde) :
     ContMDiff I 𝓘(ℝ, ℝ) ∞ (T.solve f Θtilde) ∧
       ∀ x : T.W, mvfderiv I (T.solve f Θtilde) x (VectorField.mpullback I I Subtype.val X x) =
-        f x.1 := by
+        f x.val := by
   exact T.solve_smooth_and_deriv_of_contMDiffOn hf.contMDiffOn Θtilde hΘ
 
 /-- Directional derivative of `T.solve f Θtilde` along any local tangent vector `v` on `T.W`
@@ -460,12 +466,12 @@ theorem mvfderiv_solve_of_tangentSpaceOpenEquiv
     (T : FlowboxTransportChart (I := I) X)
     {f : M → ℝ} (hf : ContMDiffOn I 𝓘(ℝ, ℝ) ∞ f T.W)
     (Θtilde : EuclideanSpace ℝ (Fin 3) → ℝ) (hΘ : ContDiff ℝ ∞ Θtilde)
-    (x : T.W) {v : TangentSpace I x} (hv : tangentSpaceOpenEquiv (I := I) x v = X x.1) :
-    mvfderiv I (T.solve f Θtilde) x v = f x.1 := by
+    (x : T.W) {v : TangentSpace I x} (hv : tangentSpaceOpenEquiv (I := I) x v = X x.val) :
+    mvfderiv I (T.solve f Θtilde) x v = f x.val := by
   have hveq : v = VectorField.mpullback I I Subtype.val X x := by
     rw [VectorField.mpullback_apply, mfderiv_subtype_val, ContinuousLinearMap.inverse_equiv]
     exact (tangentSpaceOpenEquiv (I := I) x).injective
-      (hv.trans ((tangentSpaceOpenEquiv (I := I) x).apply_symm_apply (X x.1)).symm)
+      (hv.trans ((tangentSpaceOpenEquiv (I := I) x).apply_symm_apply (X x.val)).symm)
   rw [hveq]
   exact (T.solve_smooth_and_deriv_of_contMDiffOn hf Θtilde hΘ).2 x
 
@@ -487,7 +493,7 @@ theorem solveOn_zero (T : FlowboxTransportChart (I := I) X)
     T.solveOn 0 Θtilde x = Θtilde (T.transCoords x) := by
   have hext : Function.extend (Subtype.val : T.W → M) (0 : T.W → ℝ) 0 = 0 := by
     ext m
-    by_cases hm : ∃ x : T.W, x.1 = m
+    by_cases hm : ∃ x : T.W, x.val = m
     · obtain ⟨x, rfl⟩ := hm
       exact Subtype.val_injective.extend_apply (0 : T.W → ℝ) 0 x
     · exact Function.extend_apply' _ _ _ hm
@@ -495,7 +501,7 @@ theorem solveOn_zero (T : FlowboxTransportChart (I := I) X)
 
 /-- Evaluation of `T.solveOn f Θtilde` on the initial slice `T.Ψ x.1 0 = T.c₀`. -/
 theorem solveOn_of_slice (T : FlowboxTransportChart (I := I) X) (f : T.W → ℝ)
-    (Θtilde : EuclideanSpace ℝ (Fin 3) → ℝ) {x : T.W} (hx : T.Ψ x.1 0 = T.c₀) :
+    (Θtilde : EuclideanSpace ℝ (Fin 3) → ℝ) {x : T.W} (hx : T.Ψ x.val 0 = T.c₀) :
     T.solveOn f Θtilde x = Θtilde (T.transCoords x) := by
   exact T.solve_of_slice _ Θtilde hx
 
@@ -519,7 +525,7 @@ theorem solveOn_smooth_and_deriv
     intro m hm
     refine ContMDiffAt.contMDiffWithinAt ?_
     refine (contMDiffAt_subtype_iff (U := T.W) (x := ⟨m, hm⟩)).mp ?_
-    have hfun : (fun y : T.W ↦ Function.extend Subtype.val f 0 y.1) = f :=
+    have hfun : (fun y : T.W ↦ Function.extend Subtype.val f 0 y.val) = f :=
       funext fun y ↦ Subtype.val_injective.extend_apply f 0 y
     simpa [hfun] using hf ⟨m, hm⟩
   obtain ⟨hsm, hder⟩ := T.solve_smooth_and_deriv_of_contMDiffOn hext_on Θtilde hΘ
@@ -571,7 +577,7 @@ theorem exists_flowboxTransportChart (h4 : Module.finrank ℝ E = 4)
     omega
   let u₀L : L0 := ⟨u₀, Submodule.subset_span (Set.mem_singleton u₀)⟩
   let fL : ℝ →ₗ[ℝ] L0 :=
-    { toFun := fun r ↦ ⟨r • u₀, Submodule.smul_mem _ r u₀L.2⟩
+    { toFun := fun r ↦ ⟨r • u₀, Submodule.smul_mem _ r u₀L.property⟩
       map_add' := fun r s ↦ Subtype.ext (add_smul r s u₀)
       map_smul' := fun r s ↦ Subtype.ext (mul_smul r s u₀) }
   have hfL_bij : Function.Bijective fL := by
@@ -658,18 +664,18 @@ theorem exists_flowboxTransportChart (h4 : Module.finrank ℝ E = 4)
     dsimp [a, b, z₀]
     constructor <;> linarith
   have hmf : ∀ x : W,
-      mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) Ψ x.1 (X x.1) =
+      mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) Ψ x.val (X x.val) =
         EuclideanSpace.single 0 (1 : ℝ) := by
     intro x
-    have hxΦ : x.1 ∈ Φ.source := by
-      have hx' : x.1 ∈ (Φ.trans (A.toPartialDiffeomorph (n := ∞))).source := x.2.1
+    have hxΦ : x.val ∈ Φ.source := by
+      have hx' : x.val ∈ (Φ.trans (A.toPartialDiffeomorph (n := ∞))).source := x.property.1
       rw [PartialDiffeomorph.trans_source] at hx'
       exact hx'.1
-    have hxe : x.1 ∈ e.source := by
+    have hxe : x.val ∈ e.source := by
       rwa [OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_source] at hxΦ
-    have hΦd : MDifferentiableAt I 𝓘(ℝ, E) Φ x.1 :=
+    have hΦd : MDifferentiableAt I 𝓘(ℝ, E) Φ x.val :=
       (Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds hxΦ)).mdifferentiableAt (by simp)
-    have hAd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) A (Φ x.1) :=
+    have hAd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) A (Φ x.val) :=
       A.differentiableAt.mdifferentiableAt
     have hA_coe : (A.toPartialDiffeomorph (n := ∞) : E → EuclideanSpace ℝ (Fin 4)) = A := by
       rw [A.toPartialDiffeomorph_toPartialEquiv]
@@ -677,10 +683,10 @@ theorem exists_flowboxTransportChart (h4 : Module.finrank ℝ E = 4)
     have hΨ_coe : (Ψ : M → EuclideanSpace ℝ (Fin 4)) = A ∘ Φ := by
       change ⇑(Φ.trans (A.toPartialDiffeomorph (n := ∞))) = A ∘ Φ
       rw [PartialDiffeomorph.coe_trans, hA_coe]
-    rw [hΨ_coe, mfderiv_comp x.1 hAd hΦd, ContinuousLinearMap.comp_apply, A.mfderiv_eq]
+    rw [hΨ_coe, mfderiv_comp x.val hAd hΦd, ContinuousLinearMap.comp_apply, A.mfderiv_eq]
     have hΦ_eq : (Φ : M → E) = I ∘ e :=
       e.coe_toPartialDiffeomorphOfMemMaximalAtlas he
-    rw [hΦ_eq, hderiv_e x.1 hxe]
+    rw [hΦ_eq, hderiv_e x.val hxe]
     exact hAu₀
   exact ⟨⟨W, Ψ, inter_subset_left, a, b, hab, z₀ 0, hc₀, rfl, hcube_sub, hmf⟩, hx₀W, rfl⟩
 

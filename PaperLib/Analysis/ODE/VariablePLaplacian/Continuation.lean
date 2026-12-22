@@ -9,6 +9,7 @@ public import PaperLib.Analysis.ODE.VariablePLaplacian.PeriodicC1Space
 public import PaperLib.Analysis.ODE.VariablePLaplacian.ZeroMeanSobolev
 public import PaperLib.Dynamics.FixedPoints.LeraySchauderIndex
 public import PaperLib.Dynamics.FixedPoints.RealDegree
+public import Mathlib.MeasureTheory.Function.UniformIntegrable
 
 import PaperLib.Dynamics.FixedPoints.EuclideanDegree
 import PaperLib.Dynamics.FixedPoints.FixedPointIndex
@@ -19,6 +20,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -35,14 +37,18 @@ $[0, T]$ with $p(0) = p(T)$:
    differentiability `PaperLib.ODE.hasDerivWithinAt_phiPower_of_continuousOn`.
 2. **Zero-mean normalization shift `PaperLib.ODE.vplShift`**: existence, uniqueness, order bounds,
    translation equivariance, oddness, monotonicity, and $1$-Lipschitz continuity.
-3. **Nemytskii operator, projections, equi-integrability, and compact inverse $K$**:
-   `PaperLib.ODE.nemytskiiFun`, `PaperLib.ODE.meanProjQ`, `PaperLib.ODE.IsEquiIntegrableOn`,
-   and `PaperLib.ODE.vplInvOp`.
+3. **Nemytskii operator, projections, uniform integrability, and compact inverse $K$**:
+   `PaperLib.ODE.nemytskiiFun`, `PaperLib.ODE.meanProjQ`,
+   `PaperLib.ODE.uniformIntegrable_image_nemytskii_of_bounded`, and `PaperLib.ODE.vplInvOp`.
 4. **Fixed-point reformulation, continuation theorem, and witnesses**:
    `PaperLib.ODE.vplFixedPointOp`, `PaperLib.ODE.vplHomotopyOp`,
    `PaperLib.ODE.exists_periodicPLaplacianSol_of_brouwerDegree_ne_zero`,
    `PaperLib.ODE.exists_periodicPLaplacianSol_ball_of_sign_change`, and concrete witnesses.
--/
+
+## References
+
+* Petru Jebelean, Jean Mawhin, Calin Serban, *Periodic solutions for p(t)-Lienard equations with
+  a singular nonlinearity of attractive type*, arXiv:2506.04927 (2025) (CC BY 4.0). -/
 
 public section
 
@@ -128,7 +134,7 @@ theorem hasDerivWithinAt_phiPower_of_continuousOn {T : ℝ} (hT : 0 < T) {p : �
   have hg_cont : ContinuousOn g (Set.Icc 0 T) :=
     hcont.comp (continuousOn_id.prodMk ((u.continuous_val hT.le).continuousOn.prodMk
       (u.continuous_derivVal hT.le).continuousOn)) fun _ hs ↦ ⟨hs, trivial⟩
-  let gMap : C(Set.Icc (0 : ℝ) T, ℝ) := ⟨fun s : Set.Icc (0 : ℝ) T ↦ g s.1, hg_cont.domRestrict⟩
+  let gMap : C(Set.Icc (0 : ℝ) T, ℝ) := ⟨fun s : Set.Icc (0 : ℝ) T ↦ g s.val, hg_cont.domRestrict⟩
   have hgExt_cont : Continuous (Set.IccExtend hT.le gMap) :=
     continuous_IccExtend_iff.mpr gMap.continuous
   have hprim : HasDerivAt (fun s ↦ phiPower (p 0) (u.derivVal hT.le 0) +
@@ -390,99 +396,47 @@ private lemma intervalIntegrable_nemytskiiFun {T : ℝ} (hT : 0 ≤ T) {ℓ : �
 theorem meanProjQ_def (T : ℝ) (h : ℝ → ℝ) :
     meanProjQ T h = PeriodicC1.const T (intervalMean T h) := rfl
 
-/-- Uniform equi-integrability of a family $\mathcal{E}$ of real functions on $[0, T]$. -/
-@[expose] def IsEquiIntegrableOn (T : ℝ) (ℰ : Set (ℝ → ℝ)) : Prop :=
-  (∀ h ∈ ℰ, IntervalIntegrable h MeasureTheory.volume 0 T) ∧
-  ∀ ε > 0, ∃ δ > 0, ∀ E : Set ℝ, MeasurableSet E → E ⊆ Set.Icc 0 T →
-    MeasureTheory.volume E < ENNReal.ofReal δ → ∀ h ∈ ℰ, ∫ t in E, |h t| < ε
-
-/-- Definitional unfolding of `PaperLib.ODE.IsEquiIntegrableOn`. -/
-theorem isEquiIntegrableOn_def (T : ℝ) (ℰ : Set (ℝ → ℝ)) : IsEquiIntegrableOn T ℰ =
-      ((∀ h ∈ ℰ, IntervalIntegrable h MeasureTheory.volume 0 T) ∧
-      ∀ ε > 0, ∃ δ > 0, ∀ E : Set ℝ, MeasurableSet E → E ⊆ Set.Icc 0 T →
-        MeasureTheory.volume E < ENNReal.ofReal δ → ∀ h ∈ ℰ, ∫ t in E, |h t| < ε) := rfl
-
-/-- Any family of measurable functions dominated a.e. on $[0, T]$ by a single $L^1([0, T])$
-function is equi-integrable on $[0, T]$. -/
-theorem isEquiIntegrableOn_of_dominated {T : ℝ} (hT : 0 ≤ T) {ℰ : Set (ℝ → ℝ)}
-    (hmeas : ∀ h ∈ ℰ, AEStronglyMeasurable h (MeasureTheory.volume.restrict (Set.Icc 0 T)))
-    (hdom : ∃ α : ℝ → ℝ, IntegrableOn α (Set.Icc 0 T) ∧
-      ∀ h ∈ ℰ, ∀ᵐ t ∂MeasureTheory.volume.restrict (Set.Icc 0 T), |h t| ≤ α t) :
-    IsEquiIntegrableOn T ℰ := by
-  obtain ⟨α, hα_int, hα_ae⟩ := hdom
-  refine ⟨fun h hh ↦ (intervalIntegrable_iff_integrableOn_Icc_of_le hT).mpr
-    (hα_int.mono' (hmeas h hh) (by filter_upwards [hα_ae h hh] with t ht; simpa using ht)),
-    fun ε hε ↦ ?_⟩
-  by_contra! hno; choose E hE_meas hE_sub hE_vol h hh_mem hE_ge using
-    fun n : ℕ ↦ hno (1 / ((n : ℝ) + 1)) (by positivity)
-  let μ := volume.restrict (Set.Icc 0 T); have hμ_tend : Tendsto (μ ∘ E) atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (ENNReal.ofReal_zero ▸ ENNReal.continuous_ofReal.continuousAt.tendsto.comp
-        (tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)))
-      (fun _ ↦ bot_le) fun n ↦ by
-        dsimp only [Function.comp_apply, μ]
-        rw [Measure.restrict_apply (hE_meas n), inter_eq_left.mpr (hE_sub n)]; exact (hE_vol n).le
-  have hle_seq : ∀ n : ℕ, ε ≤ ∫ t in E n, α t ∂μ := fun n ↦ by
-    have hint_h : IntegrableOn (fun t ↦ |h n t|) (E n) μ :=
-      hα_int.integrableOn.mono' ((hmeas (h n) (hh_mem n)).norm.restrict) (ae_restrict_of_ae (by
-        filter_upwards [hα_ae (h n) (hh_mem n)] with t ht; simpa using ht))
-    exact (hE_ge n).trans ((by dsimp only [μ]; rw [Measure.restrict_restrict (hE_meas n),
-        inter_eq_left.mpr (hE_sub n)] : ∫ t in E n, |h n t| = ∫ t in E n, |h n t| ∂μ).trans_le
-        (setIntegral_mono_ae_restrict hint_h hα_int.integrableOn
-          (ae_restrict_of_ae (hα_ae (h n) (hh_mem n)))))
-  linarith [ge_of_tendsto' (hα_int.tendsto_setIntegral_nhds_zero hμ_tend) hle_seq]
-
 /-- The Nemytskii image of any bounded subset of $C_T^1$ under a Carathéodory nonlinearity is
-equi-integrable on $[0, T]$. -/
-theorem isEquiIntegrableOn_image_nemytskii_of_bounded {T : ℝ} (hT : 0 < T)
+uniformly integrable in $L^1([0, T])$. -/
+theorem uniformIntegrable_image_nemytskii_of_bounded {T : ℝ} (hT : 0 < T)
     {ℓ : ℝ → ℝ → ℝ → ℝ} (hℓ : IsCaratheodoryOn T ℓ)
     {S : Set (PeriodicC1 T)} (hS : Bornology.IsBounded S) :
-    IsEquiIntegrableOn T (nemytskiiFun ℓ '' S) := by
+    UniformIntegrable (Subtype.val : (nemytskiiFun ℓ '' S) → ℝ → ℝ) 1
+      (MeasureTheory.volume.restrict (Set.Icc 0 T)) := by
   obtain ⟨R, hR⟩ := hS.subset_closedBall (0 : PeriodicC1 T); set ρ : ℝ := max R 0 + 1
   obtain ⟨α, hα_int, hα_ae⟩ := hℓ.2.2 ρ (by positivity)
-  refine isEquiIntegrableOn_of_dominated hT.le ?_ ⟨α, hα_int, ?_⟩
-  · rintro _ ⟨u, _, rfl⟩; exact (hℓ.aestronglyMeasurable_comp (u.continuous_val hT.le).continuousOn
+  refine (memLp_one_iff_integrable.mpr hα_int).uniformIntegrable_of_eNorm_le le_rfl
+    ENNReal.one_ne_top ?_ ?_
+  · rintro ⟨_, u, _, rfl⟩
+    exact (hℓ.aestronglyMeasurable_comp (u.continuous_val hT.le).continuousOn
       (u.continuous_derivVal hT.le).continuousOn).congr ((ae_restrict_iff' measurableSet_Icc).mpr
       (Eventually.of_forall fun t _ ↦ (nemytskiiFun_apply_of_nonneg hT.le ℓ u t).symm))
-  · rintro _ ⟨u, huS, rfl⟩; have huR : ‖u‖ ≤ max R 0 :=
+  · rintro ⟨_, u, huS, rfl⟩; have huR : ‖u‖ ≤ max R 0 :=
       (by simpa [Metric.mem_closedBall, dist_zero_right] using hR huS : ‖u‖ ≤ R).trans
         (le_max_left R 0)
     filter_upwards [hα_ae, ae_restrict_mem measurableSet_Icc] with t ht hmem
-    rw [nemytskiiFun_apply_of_nonneg hT.le]
-    exact ht _ _ ((u.val_of_mem_Icc hT.le hmem ▸ u.abs_toFun_le_norm ⟨t, hmem⟩).trans
+    rw [Real.eNorm_eq_ofReal_abs, Real.eNorm_eq_ofReal_abs, nemytskiiFun_apply_of_nonneg hT.le]
+    exact ENNReal.ofReal_le_ofReal ((ht _ _
+      ((u.val_of_mem_Icc hT.le hmem ▸ u.abs_toFun_le_norm ⟨t, hmem⟩).trans
         (huR.trans (by linarith)))
       ((u.derivVal_of_mem_Icc hT.le hmem ▸ u.abs_derivFun_le_norm ⟨t, hmem⟩).trans
-        (huR.trans (by linarith)))
+        (huR.trans (by linarith)))).trans (le_abs_self _))
 
-/-- Every equi-integrable family on $[0, T]$ ($T > 0$) has uniformly bounded $L^1([0, T])$ norm. -/
-theorem exists_bound_integral_abs_of_isEquiIntegrableOn {T : ℝ} (hT : 0 < T)
-    {ℰ : Set (ℝ → ℝ)} (hℰ : IsEquiIntegrableOn T ℰ) :
+private lemma integral_abs_le_of_uniformIntegrable {T : ℝ} (hT : 0 ≤ T) {ℰ : Set (ℝ → ℝ)}
+    (hℰ : UniformIntegrable (Subtype.val : ℰ → ℝ → ℝ) 1 (volume.restrict (Set.Icc 0 T))) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ h ∈ ℰ, ∫ t in (0 : ℝ)..T, |h t| ≤ M := by
-  obtain ⟨δ, hδ, hsmall⟩ := hℰ.2 1 zero_lt_one; obtain ⟨N, hN⟩ := exists_nat_gt (T / δ)
-  set n : ℕ := N + 1; have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-  have hstep_lt : T / (n : ℝ) < δ := by
-    rw [div_lt_iff₀ hn_pos]; have := (div_lt_iff₀ hδ).mp hN
-    have := mul_lt_mul_of_pos_right (by dsimp [n]; push_cast; linarith : (N : ℝ) < (n : ℝ)) hδ
-    linarith
-  refine ⟨(n : ℝ), hn_pos.le, fun h hh ↦ ?_⟩; let f : ℕ → ℝ := fun k ↦ (k : ℝ) * (T / (n : ℝ))
-  have hf_mono : Monotone f := fun a b hab ↦
-    mul_le_mul_of_nonneg_right (by exact_mod_cast hab) (by positivity)
-  have hf_le_T : ∀ k ≤ n, f k ≤ T := fun k hk ↦
-    (mul_le_mul_of_nonneg_right (by exact_mod_cast hk) (by positivity)).trans_eq
-      (mul_div_cancel₀ T hn_pos.ne')
-  have hsum := intervalIntegral.sum_integral_adjacent_intervals (a := f) (f := fun t ↦ |h t|)
-    (n := n) fun k hk ↦ (hℰ.1 h hh).norm.mono_set (by
-      rw [uIcc_of_le hT.le, uIcc_of_le (hf_mono (Nat.le_succ k))]
-      exact Icc_subset_Icc (by dsimp [f]; positivity) (hf_le_T (k + 1) (Nat.succ_le_of_lt hk)))
-  rw [show f 0 = 0 by simp [f], show f n = T by dsimp [f]; field_simp [hn_pos.ne']] at hsum
-  rw [← hsum]; refine (Finset.sum_le_sum fun k hk ↦ ?_).trans_eq
-    (by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one])
-  rw [intervalIntegral.integral_of_le (hf_mono (Nat.le_succ k))]
-  refine (hsmall (Ioc (f k) (f (k + 1))) measurableSet_Ioc
-    (Ioc_subset_Icc_self.trans (Icc_subset_Icc (by dsimp [f]; positivity)
-      (hf_le_T (k + 1) (Nat.succ_le_of_lt (Finset.mem_range.mp hk))))) ?_ h hh).le
-  rw [Real.volume_Ioc, show f (k + 1) - f k = T / (n : ℝ) by dsimp [f]; push_cast; ring]
-  exact (ENNReal.ofReal_lt_ofReal_iff hδ).mpr hstep_lt
+  refine ⟨(⨆ i : ℰ, eLpNorm i.val 1 (volume.restrict (Set.Icc 0 T))).toReal,
+    ENNReal.toReal_nonneg, fun h hh ↦ ?_⟩
+  have hlt : eLpNorm h 1 (volume.restrict (Set.Icc 0 T)) < ⊤ :=
+    (le_iSup (fun i : ℰ ↦ eLpNorm i.val 1 (volume.restrict (Set.Icc 0 T))) ⟨h, hh⟩).trans_lt
+      hℰ.iSup_eLpNorm_lt
+  have hmeas : AEStronglyMeasurable h (volume.restrict (Set.Icc 0 T)) :=
+    ((memLp_iff_eLpNorm_of_pos zero_lt_one).mpr hlt).aestronglyMeasurable
+  rw [intervalIntegral.integral_of_le hT, ← integral_Icc_eq_integral_Ioc,
+    show (fun t ↦ |h t|) = fun t ↦ ‖h t‖ from rfl,
+    integral_norm_eq_lintegral_eNorm hmeas, ← eLpNorm_one_eq_lintegral_eNorm hmeas]
+  exact ENNReal.toReal_mono hℰ.iSup_eLpNorm_lt.ne
+    (le_iSup (fun i : ℰ ↦ eLpNorm i.val 1 (volume.restrict (Set.Icc 0 T))) ⟨h, hh⟩)
 private lemma continuous_indicator_primitive {T : ℝ} (hT : 0 < T) {h : ℝ → ℝ}
     (hh : IntervalIntegrable h volume 0 T) : Continuous (fun t : ℝ ↦
       ∫ s in (0 : ℝ)..t, Set.indicator (Set.Icc 0 T) (fun r ↦ h r - intervalMean T h) s) :=
@@ -514,7 +468,7 @@ noncomputable def vplInvOp (T : ℝ) (p h : ℝ → ℝ) : PeriodicC1 T := @dite
             ((intervalIntegrable_iff_integrableOn_Icc_of_le hT.le).mp
               (hh.sub intervalIntegrable_const))).intervalIntegrable) 0).continuousOn
       let k : C(Set.Icc (0 : ℝ) T, ℝ) :=
-        ⟨fun t : Set.Icc (0 : ℝ) T ↦ phiPower (conjExp (p t.1)) (w t.1 - vplShift T p w),
+        ⟨fun t : Set.Icc (0 : ℝ) T ↦ phiPower (conjExp (p t.val)) (w t.val - vplShift T p w),
           continuousOn_iff_continuous_domRestrict.mp
             (continuousOn_phiPower_conjExp_comp hp_cont hp (hw_cont.sub continuousOn_const))⟩
       have hk_per : k ⟨0, left_mem_Icc.mpr hT.le⟩ = k ⟨T, right_mem_Icc.mpr hT.le⟩ := by
@@ -569,11 +523,12 @@ theorem vplInvOp_derivVal {T : ℝ} (hT : 0 < T) {p h : ℝ → ℝ}
   by_cases hv : 0 < T ∧ ContinuousOn p (Set.Icc 0 T) ∧ (∀ t ∈ Set.Icc 0 T, 1 < p t) ∧
       p 0 = p T ∧ IntervalIntegrable (0 : ℝ → ℝ) volume 0 T
   · obtain ⟨hT, hp_cont, hp, hp_per, hh⟩ := hv; apply PeriodicC1.ext_toFun hT; ext t
-    rw [PeriodicC1.toFun_zero, ContinuousMap.zero_apply,
+    rw [PeriodicC1.toFun_zero, zero_apply,
       (vplInvOp T p 0).eq_add_integral' hT.le t,
       ← PeriodicC1.evalZero_apply hT.le, vplInvOp_eval_zero, zero_add]
     refine (intervalIntegral.integral_congr fun s hs ↦ ?_).trans intervalIntegral.integral_zero
-    rw [uIcc_of_le t.2.1] at hs; have hs' : s ∈ Set.Icc 0 T := ⟨hs.1, hs.2.trans t.2.2⟩
+    rw [uIcc_of_le t.property.1] at hs; have hs' : s ∈ Set.Icc 0 T :=
+        ⟨hs.1, hs.2.trans t.property.2⟩
     rw [Set.IccExtend_of_mem hT.le _ hs', ← PeriodicC1.derivVal_of_mem_Icc _ hT.le hs',
       vplInvOp_derivVal hT hp_cont hp hp_per hh hs',
       show (fun r ↦ ∫ u in (0 : ℝ)..r, ((0 : ℝ → ℝ) u - intervalMean T 0)) =
@@ -654,7 +609,7 @@ theorem norm_vplInvOp_sub_le_of_norm_sub_lt {T : ℝ} (hT : 0 < T) {p : ℝ → 
   have hderiv_bound : ‖(vplInvOp T p h).derivFun - (vplInvOp T p h₀).derivFun‖ ≤
       ε / (2 * (T + 1)) := by
     rw [ContinuousMap.norm_le _ (by positivity)]; intro ⟨t, ht⟩
-    rw [ContinuousMap.sub_apply, Real.norm_eq_abs,
+    rw [sub_apply, Real.norm_eq_abs,
       ← PeriodicC1.derivVal_of_mem_Icc _ hT.le ht, ← PeriodicC1.derivVal_of_mem_Icc _ hT.le ht,
       vplInvOp_derivVal hT hp_cont hp hp_per hh ht, vplInvOp_derivVal hT hp_cont hp hp_per hh₀ ht]
     have hydist : dist (conjExp (p t), w t - vplShift T p w)
@@ -672,13 +627,13 @@ theorem norm_vplInvOp_sub_le_of_norm_sub_lt {T : ℝ} (hT : 0 < T) {p : ℝ → 
   have htoFun_bound : ‖(vplInvOp T p h).toFun - (vplInvOp T p h₀).toFun‖ ≤
       (ε / (2 * (T + 1))) * T := by
     rw [ContinuousMap.norm_le _ (by positivity)]; intro ⟨t, ht⟩
-    rw [ContinuousMap.sub_apply, Real.norm_eq_abs]
+    rw [sub_apply, Real.norm_eq_abs]
     have hdiff_u := (vplInvOp T p h - vplInvOp T p h₀).eq_add_integral' hT.le ⟨t, ht⟩
     have h0_u : (vplInvOp T p h - vplInvOp T p h₀).toFun ⟨0, left_mem_Icc.mpr hT.le⟩ = 0 := by
-      rw [PeriodicC1.toFun_sub, ContinuousMap.sub_apply, ← PeriodicC1.evalZero_apply hT.le,
+      rw [PeriodicC1.toFun_sub, sub_apply, ← PeriodicC1.evalZero_apply hT.le,
         ← PeriodicC1.evalZero_apply hT.le, vplInvOp_eval_zero, vplInvOp_eval_zero, sub_self]
     rw [h0_u, zero_add, PeriodicC1.derivFun_sub, PeriodicC1.toFun_sub,
-      ContinuousMap.sub_apply] at hdiff_u
+      sub_apply] at hdiff_u
     rw [hdiff_u]; have hi := intervalIntegral.norm_integral_le_of_norm_le_const
       (f := fun s ↦ Set.IccExtend hT.le
         ((vplInvOp T p h).derivFun - (vplInvOp T p h₀).derivFun) s) (a := (0 : ℝ)) (b := t)
@@ -692,13 +647,22 @@ theorem norm_vplInvOp_sub_le_of_norm_sub_lt {T : ℝ} (hT : 0 < T) {p : ℝ → 
   have hsum_le : (ε / (2 * (T + 1))) * T + ε / (2 * (T + 1)) = ε / 2 := by field_simp [hT1.ne']
   linarith
 
-/-- Relative compactness in $C_T^1$ of the image `vplInvOp T p '' ℰ` of any equi-integrable
-family `ℰ` on $[0, T]$. -/
-theorem isCompact_closure_vplInvOp_image_of_isEquiIntegrableOn {T : ℝ} (hT : 0 < T)
+/-- Relative compactness in $C_T^1$ of the image `vplInvOp T p '' ℰ` of any uniformly integrable
+family `ℰ` in $L^1([0, T])$. -/
+theorem isCompact_closure_vplInvOp_image_of_uniformIntegrable {T : ℝ} (hT : 0 < T)
     {p : ℝ → ℝ} (hp_cont : ContinuousOn p (Set.Icc 0 T)) (hp : ∀ t ∈ Set.Icc 0 T, 1 < p t)
-    (hp_per : p 0 = p T) {ℰ : Set (ℝ → ℝ)} (hℰ : IsEquiIntegrableOn T ℰ) :
+    (hp_per : p 0 = p T) {ℰ : Set (ℝ → ℝ)}
+    (hℰ : UniformIntegrable (Subtype.val : ℰ → ℝ → ℝ) 1
+      (MeasureTheory.volume.restrict (Set.Icc 0 T))) :
     IsCompact (closure (vplInvOp T p '' ℰ)) := by
-  obtain ⟨M₀, hM₀_nonneg, hM₀⟩ := exists_bound_integral_abs_of_isEquiIntegrableOn hT hℰ
+  have hmemLp : ∀ h ∈ ℰ, MemLp h 1 (volume.restrict (Set.Icc 0 T)) := fun h hh ↦
+    (memLp_iff_eLpNorm_of_pos zero_lt_one).mpr
+      ((le_iSup (fun i : ℰ ↦ eLpNorm i.val 1 (volume.restrict (Set.Icc 0 T))) ⟨h, hh⟩).trans_lt
+        hℰ.iSup_eLpNorm_lt)
+  have hℰ_int : ∀ h ∈ ℰ, IntervalIntegrable h volume 0 T := fun h hh ↦
+    (intervalIntegrable_iff_integrableOn_Icc_of_le hT.le).mpr
+      (memLp_one_iff_integrable.mp (hmemLp h hh))
+  obtain ⟨M₀, hM₀_nonneg, hM₀⟩ := integral_abs_le_of_uniformIntegrable hT.le hℰ
   have hne : (Set.Icc 0 T).Nonempty := nonempty_Icc.mpr hT.le
   have hq_cont : ContinuousOn (fun t ↦ conjExp (p t)) (Set.Icc 0 T) :=
     hp_cont.div (hp_cont.sub continuousOn_const) fun t ht ↦ (sub_pos.mpr (hp t ht)).ne'
@@ -714,11 +678,11 @@ theorem isCompact_closure_vplInvOp_image_of_isEquiIntegrableOn {T : ℝ} (hT : 0
         vplShift T p (fun r ↦ ∫ s in (0 : ℝ)..r, (h s - intervalMean T h))| ≤ B := by
     intro h hh t ht
     have hw_c : ContinuousOn (fun r ↦ ∫ s in (0 : ℝ)..r, (h s - intervalMean T h))
-        (Set.Icc 0 T) := (continuous_indicator_primitive hT (hℰ.1 h hh)).continuousOn.congr
+        (Set.Icc 0 T) := (continuous_indicator_primitive hT (hℰ_int h hh)).continuousOn.congr
       fun r hr ↦ (indicator_primitive_eq_of_mem_Icc T h hr).symm
     have h1 : ∀ r ∈ Set.Icc 0 T, |∫ s in (0 : ℝ)..r, (h s - intervalMean T h)| ≤ 2 * M₀ :=
       fun r hr ↦ by
-        have hb := abs_zeroMeanPrimitive_sub_le hT (hℰ.1 h hh)
+        have hb := abs_zeroMeanPrimitive_sub_le hT (hℰ_int h hh)
           (intervalIntegrable_const (c := (0 : ℝ))) hr
         simp only [intervalMean_zero, sub_zero, intervalIntegral.integral_zero] at hb
         linarith [hM₀ h hh]
@@ -729,7 +693,7 @@ theorem isCompact_closure_vplInvOp_image_of_isEquiIntegrableOn {T : ℝ} (hT : 0
     change |(vplInvOp T p h).evalZero T hT.le| ≤ 0; rw [vplInvOp_eval_zero, abs_zero]
   · rintro _ ⟨h, hh, rfl⟩; rw [ContinuousMap.norm_le _ (le_max_right M₁ 0)]; intro ⟨t, ht⟩
     rw [Real.norm_eq_abs, ← PeriodicC1.derivVal_of_mem_Icc _ hT.le ht,
-      vplInvOp_derivVal hT hp_cont hp hp_per (hℰ.1 h hh) ht]
+      vplInvOp_derivVal hT hp_cont hp hp_per (hℰ_int h hh) ht]
     exact (Real.norm_eq_abs _ ▸ hM₁ (conjExp (p t), _)
       ⟨⟨hq_min ht, hq_max ht⟩, abs_le.mp (hw_bound hh t ht)⟩).trans (le_max_left M₁ 0)
   · rintro ⟨t₂, ht₂⟩; rw [Metric.equicontinuousAt_iff]; intro ε hε
@@ -737,14 +701,19 @@ theorem isCompact_closure_vplInvOp_image_of_isEquiIntegrableOn {T : ℝ} (hT : 0
       ((isCompact_Icc.prod isCompact_Icc).uniformContinuousOn_of_continuous hphi_cont) ε hε
     obtain ⟨δ₁, hδ₁, hunif_q⟩ := Metric.uniformContinuousOn_iff.mp
       (isCompact_Icc.uniformContinuousOn_of_continuous hq_cont) η hη
-    obtain ⟨δ₂, hδ₂, hsmall⟩ := hℰ.2 (η / 2) (half_pos hη); set δ₃ : ℝ := (η * T) / (2 * (M₀ + 1))
+    obtain ⟨δ₂e, hδ₂e_pos, hsmall⟩ := unifIntegrable_iff.mp hℰ.unifIntegrable
+      (ENNReal.ofReal (η / 4)) (ENNReal.ofReal_pos.mpr (by positivity))
+    set δ₂ : ℝ := (min δ₂e 1).toReal
+    have hδ₂ : 0 < δ₂ := ENNReal.toReal_pos (lt_min hδ₂e_pos zero_lt_one).ne'
+      (lt_of_le_of_lt (min_le_right _ _) ENNReal.one_lt_top).ne
+    set δ₃ : ℝ := (η * T) / (2 * (M₀ + 1))
     have hδ₃ : 0 < δ₃ := by positivity
     refine ⟨min δ₁ (min δ₂ δ₃), lt_min hδ₁ (lt_min hδ₂ hδ₃), ?_⟩
     rintro ⟨t₁, ht₁⟩ hdist ⟨_, h, hh, rfl⟩; rw [Subtype.dist_eq, Real.dist_eq] at hdist
     rw [Real.dist_eq, abs_sub_comm, ← PeriodicC1.derivVal_of_mem_Icc _ hT.le ht₁,
       ← PeriodicC1.derivVal_of_mem_Icc _ hT.le ht₂,
-      vplInvOp_derivVal hT hp_cont hp hp_per (hℰ.1 h hh) ht₁,
-      vplInvOp_derivVal hT hp_cont hp hp_per (hℰ.1 h hh) ht₂]
+      vplInvOp_derivVal hT hp_cont hp hp_per (hℰ_int h hh) ht₁,
+      vplInvOp_derivVal hT hp_cont hp hp_per (hℰ_int h hh) ht₂]
     let w : ℝ → ℝ := fun r ↦ ∫ s in (0 : ℝ)..r, (h s - intervalMean T h)
     let c : ℝ := vplShift T p w; have hq_lt : |conjExp (p t₁) - conjExp (p t₂)| < η := by
       simpa [Real.dist_eq] using hunif_q t₁ ht₁ t₂ ht₂
@@ -753,12 +722,12 @@ theorem isCompact_closure_vplInvOp_image_of_isEquiIntegrableOn {T : ℝ} (hT : 0
       rw [show (w t₁ - c) - (w t₂ - c) = w t₁ - w t₂ by ring]
       have hsub_int : w t₁ - w t₂ = ∫ s in t₂..t₁, (h s - intervalMean T h) :=
         intervalIntegral.integral_interval_sub_left
-          (((hℰ.1 h hh).sub intervalIntegrable_const).mono_set
+          (((hℰ_int h hh).sub intervalIntegrable_const).mono_set
             (by rw [uIcc_of_le ht₁.1, uIcc_of_le hT.le]; exact Icc_subset_Icc_right ht₁.2))
-          (((hℰ.1 h hh).sub intervalIntegrable_const).mono_set
+          (((hℰ_int h hh).sub intervalIntegrable_const).mono_set
             (by rw [uIcc_of_le ht₂.1, uIcc_of_le hT.le]; exact Icc_subset_Icc_right ht₂.2))
       have hi12 : IntervalIntegrable h volume t₂ t₁ :=
-        (hℰ.1 h hh).mono_set (by rw [uIcc_of_le hT.le]; exact uIcc_subset_Icc ht₂ ht₁)
+        (hℰ_int h hh).mono_set (by rw [uIcc_of_le hT.le]; exact uIcc_subset_Icc ht₂ ht₁)
       rw [hsub_int, intervalIntegral.integral_sub hi12 intervalIntegrable_const,
         intervalIntegral.integral_const, smul_eq_mul]
       have hpart1 : |∫ s in t₂..t₁, h s| < η / 2 := by
@@ -769,11 +738,26 @@ theorem isCompact_closure_vplInvOp_image_of_isEquiIntegrableOn {T : ℝ} (hT : 0
           · rw [intervalIntegral.integral_symm, abs_neg, intervalIntegral.integral_of_le hge,
               uIoc_of_ge hge]
             simpa only [Real.norm_eq_abs] using norm_integral_le_integral_norm h
-        have hvol_lt : volume (uIoc t₂ t₁) < ENNReal.ofReal δ₂ := by
-          rw [Real.volume_uIoc]; exact (ENNReal.ofReal_lt_ofReal_iff hδ₂).mpr
-            (hdist.trans_le ((min_le_right _ _).trans (min_le_left _ _)))
-        exact habs_int.trans_lt (hsmall (uIoc t₂ t₁) measurableSet_uIoc
-          (uIoc_subset_uIcc.trans (uIcc_subset_Icc ht₂ ht₁)) hvol_lt h hh)
+        have hsub_icc : uIoc t₂ t₁ ⊆ Set.Icc 0 T := uIoc_subset_uIcc.trans (uIcc_subset_Icc ht₂ ht₁)
+        have hvol_le : (volume.restrict (Set.Icc 0 T)) (uIoc t₂ t₁) ≤ δ₂e := by
+          rw [Measure.restrict_apply measurableSet_uIoc, inter_eq_left.mpr hsub_icc,
+            Real.volume_uIoc]
+          calc ENNReal.ofReal |t₁ - t₂|
+              ≤ ENNReal.ofReal δ₂ := ENNReal.ofReal_le_ofReal
+                (hdist.trans_le ((min_le_right _ _).trans (min_le_left _ _))).le
+            _ = min δ₂e 1 := ENNReal.ofReal_toReal
+                (lt_of_le_of_lt (min_le_right _ _) ENNReal.one_lt_top).ne
+            _ ≤ δ₂e := min_le_left _ _
+        have hnorm_le := hsmall ⟨h, hh⟩ (uIoc t₂ t₁) hvol_le
+        rw [Measure.restrict_restrict measurableSet_uIoc, inter_eq_left.mpr hsub_icc] at hnorm_le
+        have hmeas_u : AEStronglyMeasurable h (volume.restrict (uIoc t₂ t₁)) :=
+          (hmemLp h hh).aestronglyMeasurable.mono_measure (Measure.restrict_mono hsub_icc le_rfl)
+        have hint_le : ∫ s in uIoc t₂ t₁, |h s| ≤ η / 4 := by
+          rw [show (fun s ↦ |h s|) = fun s ↦ ‖h s‖ from rfl,
+            integral_norm_eq_lintegral_eNorm hmeas_u, ← eLpNorm_one_eq_lintegral_eNorm hmeas_u]
+          exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hnorm_le).trans_eq
+            (ENNReal.toReal_ofReal (by positivity))
+        exact habs_int.trans_lt (hint_le.trans_lt (by linarith))
       have hpart2 : |(t₁ - t₂) * intervalMean T h| < η / 2 := by
         rw [abs_mul]; have hmean_le := (abs_intervalMean_le hT h).trans
           (mul_le_mul_of_nonneg_left (hM₀ h hh) (inv_nonneg.mpr hT.le))
@@ -856,8 +840,8 @@ theorem vplHomotopyOp_fixed_iff {T : ℝ} (hT : 0 < T) {p : ℝ → ℝ}
   constructor
   · intro hfix; have hev0 := congrArg (fun v : PeriodicC1 T ↦ v.evalZero T hT.le) hfix
     rw [vplHomotopyOp_def hT.le, PeriodicC1.evalZero_apply hT.le, PeriodicC1.evalZero_apply hT.le,
-      PeriodicC1.toFun_add, PeriodicC1.toFun_add, ContinuousMap.add_apply,
-      ContinuousMap.add_apply, PeriodicC1.projP_apply, PeriodicC1.const_toFun,
+      PeriodicC1.toFun_add, PeriodicC1.toFun_add, add_apply,
+      add_apply, PeriodicC1.projP_apply, PeriodicC1.const_toFun,
       ContinuousMap.const_apply, meanProjQ_def, PeriodicC1.const_toFun,
       ContinuousMap.const_apply, ← PeriodicC1.evalZero_apply hT.le (vplInvOp T p h_lam),
       vplInvOp_eval_zero, add_zero] at hev0
@@ -913,7 +897,7 @@ theorem vplHomotopyOp_fixed_iff {T : ℝ} (hT : 0 < T) {p : ℝ → ℝ}
     ext ⟨t, ht⟩
     · have h0_eq : (PeriodicC1.projP T hT.le u + vplInvOp T p h_lam).toFun
           ⟨0, left_mem_Icc.mpr hT.le⟩ = u.toFun ⟨0, left_mem_Icc.mpr hT.le⟩ := by
-        rw [PeriodicC1.toFun_add, ContinuousMap.add_apply, PeriodicC1.projP_apply,
+        rw [PeriodicC1.toFun_add, add_apply, PeriodicC1.projP_apply,
           PeriodicC1.const_toFun, ContinuousMap.const_apply,
           ← PeriodicC1.evalZero_apply hT.le (vplInvOp T p h_lam), vplInvOp_eval_zero, add_zero]
       rw [(PeriodicC1.projP T hT.le u + vplInvOp T p h_lam).eq_add_integral' hT.le ⟨t, ht⟩,
@@ -972,14 +956,14 @@ private lemma continuous_nemytskii_integral_abs_sub {T : ℝ} (hT : 0 < T)
     rw [Metric.tendstoUniformlyOn_iff]; intro η hη
     filter_upwards [Metric.tendsto_nhds.mp hu_tend η hη] with n hn t ht
     rw [Real.dist_eq, abs_sub_comm, PeriodicC1.val_of_mem_Icc _ hT.le ht,
-      PeriodicC1.val_of_mem_Icc _ hT.le ht, ← ContinuousMap.sub_apply, ← PeriodicC1.toFun_sub]
+      PeriodicC1.val_of_mem_Icc _ hT.le ht, ← sub_apply, ← PeriodicC1.toFun_sub]
     exact ((u_seq n - u₀).abs_toFun_le_norm ⟨t, ht⟩).trans_lt (by simpa [dist_eq_norm] using hn)
   have hlim_du : TendstoUniformlyOn (fun n ↦ (u_seq n).derivVal hT.le)
       (u₀.derivVal hT.le) atTop (Set.Icc 0 T) := by
     rw [Metric.tendstoUniformlyOn_iff]; intro η hη
     filter_upwards [Metric.tendsto_nhds.mp hu_tend η hη] with n hn t ht
     rw [Real.dist_eq, abs_sub_comm, PeriodicC1.derivVal_of_mem_Icc _ hT.le ht,
-      PeriodicC1.derivVal_of_mem_Icc _ hT.le ht, ← ContinuousMap.sub_apply,
+      PeriodicC1.derivVal_of_mem_Icc _ hT.le ht, ← sub_apply,
       ← PeriodicC1.derivFun_sub]
     exact ((u_seq n - u₀).abs_derivFun_le_norm ⟨t, ht⟩).trans_lt (by simpa [dist_eq_norm] using hn)
   have htend := hℓ.tendsto_integral_abs_sub hT.le
@@ -1077,34 +1061,37 @@ theorem isCompactAdmissibleHomotopyOn_vplHomotopyOp {T : ℝ} (hT : 0 < T) {p : 
     (hfr : ∀ lam ∈ Set.Icc (0 : ℝ) 1, ∀ u ∈ frontier Ω, vplHomotopyOp T p ℓ lam u ≠ u) :
     Dynamics.IsCompactAdmissibleHomotopyOn (vplHomotopyOp T p ℓ) Ω := by
   have hcont := continuous_vplHomotopyOp hT hp_cont hp hp_per hℓ
-  obtain ⟨M₀, _, hM₀⟩ := exists_bound_integral_abs_of_isEquiIntegrableOn hT
-    (isEquiIntegrableOn_image_nemytskii_of_bounded hT hℓ hΩ_bdd)
+  obtain ⟨M₀, _, hM₀⟩ := integral_abs_le_of_uniformIntegrable hT.le
+    (uniformIntegrable_image_nemytskii_of_bounded hT hℓ hΩ_bdd)
   let ℰ_lam : Set (ℝ → ℝ) :=
     {g | ∃ lam ∈ Set.Icc (0 : ℝ) 1, ∃ u ∈ Ω, g = fun t ↦ lam * nemytskiiFun ℓ u t}
-  have hequi_lam : IsEquiIntegrableOn T ℰ_lam := by
+  have hequi_lam : UniformIntegrable (Subtype.val : ℰ_lam → ℝ → ℝ) 1
+      (volume.restrict (Set.Icc 0 T)) := by
     obtain ⟨R, hR⟩ := hΩ_bdd.subset_closedBall (0 : PeriodicC1 T); set ρ : ℝ := max R 0 + 1
     obtain ⟨α, hα_int, hα_ae⟩ := hℓ.2.2 ρ (by positivity)
-    refine isEquiIntegrableOn_of_dominated hT.le ?_ ⟨α, hα_int, ?_⟩
-    · rintro _ ⟨lam, _, u, _, rfl⟩
+    refine (memLp_one_iff_integrable.mpr hα_int).uniformIntegrable_of_eNorm_le le_rfl
+      ENNReal.one_ne_top ?_ ?_
+    · rintro ⟨_, lam, _, u, _, rfl⟩
       exact ((hℓ.aestronglyMeasurable_comp (u.continuous_val hT.le).continuousOn
         (u.continuous_derivVal hT.le).continuousOn).const_mul lam).congr
         ((ae_restrict_iff' measurableSet_Icc).mpr
           (Eventually.of_forall fun t _ ↦ by dsimp only; rw [nemytskiiFun_apply_of_nonneg hT.le]))
-    · rintro _ ⟨lam, hlam, u, huΩ, rfl⟩; have huR : ‖u‖ ≤ max R 0 :=
+    · rintro ⟨_, lam, hlam, u, huΩ, rfl⟩; have huR : ‖u‖ ≤ max R 0 :=
         (by simpa [Metric.mem_closedBall, dist_zero_right] using hR huΩ : ‖u‖ ≤ R).trans
           (le_max_left R 0)
       filter_upwards [hα_ae, ae_restrict_mem measurableSet_Icc] with t ht hmem
-      rw [abs_mul, abs_of_nonneg hlam.1, nemytskiiFun_apply_of_nonneg hT.le]
-      exact (mul_le_of_le_one_left (abs_nonneg _) hlam.2).trans (ht _ _
+      rw [Real.eNorm_eq_ofReal_abs, Real.eNorm_eq_ofReal_abs, abs_mul, abs_of_nonneg hlam.1,
+        nemytskiiFun_apply_of_nonneg hT.le]
+      exact ENNReal.ofReal_le_ofReal (((mul_le_of_le_one_left (abs_nonneg _) hlam.2).trans (ht _ _
         ((u.val_of_mem_Icc hT.le hmem ▸ u.abs_toFun_le_norm ⟨t, hmem⟩).trans
           (huR.trans (by linarith)))
         ((u.derivVal_of_mem_Icc hT.le hmem ▸ u.abs_derivFun_le_norm ⟨t, hmem⟩).trans
-          (huR.trans (by linarith))))
+          (huR.trans (by linarith))))).trans (le_abs_self _))
   let K_box : Set (PeriodicC1 T) := (closure (PeriodicC1.projP T hT.le '' Ω) +
       PeriodicC1.const T '' Set.Icc (-(T⁻¹ * M₀)) (T⁻¹ * M₀)) + closure (vplInvOp T p '' ℰ_lam)
   have hK_sum : IsCompact K_box := ((PeriodicC1.isCompact_closure_projP_image hT.le hΩ_bdd).add
       (isCompact_Icc.image (PeriodicC1.constCLM T).continuous)).add
-      (isCompact_closure_vplInvOp_image_of_isEquiIntegrableOn hT hp_cont hp hp_per hequi_lam)
+      (isCompact_closure_vplInvOp_image_of_uniformIntegrable hT hp_cont hp hp_per hequi_lam)
   let K_img : Set (PeriodicC1 T) := closure
     ((fun q : ℝ × PeriodicC1 T ↦ vplHomotopyOp T p ℓ q.1 q.2) '' (Set.Icc (0 : ℝ) 1 ×ˢ Ω))
   have hcomp_img : IsCompact K_img := hK_sum.of_isClosed_subset isClosed_closure
@@ -1139,14 +1126,14 @@ private lemma leraySchauderIndex_real_eq_finiteDimFixedPointIndex
     hfix_cl ▸ hcl_comp.inter_right (isClosed_diagonal.preimage (hφ.prodMk continuous_id))
   choose W hWo hWb hFW hWcl using (show ∃ W : Set ℝ,
       IsOpen W ∧ Bornology.IsBounded W ∧ {x ∈ V | φ x = x} ⊆ W ∧ closure W ⊆ V from by
-    have hpt : ∀ x : {x ∈ V | φ x = x}, ∃ r > 0, Metric.closedBall x.1 r ⊆ V := fun x ↦ by
-      obtain ⟨δ, hδ, hb⟩ := Metric.isOpen_iff.mp hV_open x.1 x.2.1
+    have hpt : ∀ x : {x ∈ V | φ x = x}, ∃ r > 0, Metric.closedBall x.val r ⊆ V := fun x ↦ by
+      obtain ⟨δ, hδ, hb⟩ := Metric.isOpen_iff.mp hV_open x.val x.property.1
       exact ⟨min (δ / 2) 1, lt_min (half_pos hδ) zero_lt_one,
         (Metric.closedBall_subset_ball ((min_le_left _ _).trans_lt (half_lt_self hδ))).trans hb⟩
     choose r hr_pos hr_sub using hpt; obtain ⟨s, hsK⟩ := hfix_comp.elim_finite_subcover
-      (fun x : {x ∈ V | φ x = x} ↦ Metric.ball x.1 (r x)) (fun _ ↦ Metric.isOpen_ball)
+      (fun x : {x ∈ V | φ x = x} ↦ Metric.ball x.val (r x)) (fun _ ↦ Metric.isOpen_ball)
       fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (hr_pos ⟨y, hy⟩)⟩
-    exact ⟨⋃ x ∈ s, Metric.ball x.1 (r x), isOpen_biUnion fun _ _ ↦ Metric.isOpen_ball,
+    exact ⟨⋃ x ∈ s, Metric.ball x.val (r x), isOpen_biUnion fun _ _ ↦ Metric.isOpen_ball,
       (Bornology.isBounded_biUnion_finset s).mpr fun _ _ ↦ Metric.isBounded_ball, hsK,
       (closure_minimal (iUnion₂_mono fun _ _ ↦ Metric.ball_subset_closedBall)
         (isClosed_biUnion_finset fun _ _ ↦ Metric.isClosed_closedBall)).trans
@@ -1292,7 +1279,7 @@ theorem exists_periodicPLaplacianSol_of_brouwerDegree_ne_zero {T : ℝ} (hT : 0 
         rw [uIcc_of_le hT.le] at ht
         rw [nemytskiiFun_apply_of_nonneg hT.le, PeriodicC1.val_of_mem_Icc _ hT.le ht,
           PeriodicC1.derivVal_of_mem_Icc _ hT.le ht, PeriodicC1.const_toFun,
-          PeriodicC1.const_derivFun, ContinuousMap.const_apply, ContinuousMap.zero_apply]
+          PeriodicC1.const_derivFun, ContinuousMap.const_apply, zero_apply]
     have hL_cont : Continuous L :=
       (by ext a; rw [hfg_eq]; dsimp; ring : (fun a : ℝ ↦ (f ∘ g) a - a) = L) ▸
         (hf_cont.comp hg_cont).sub continuous_id
@@ -1303,8 +1290,8 @@ theorem exists_periodicPLaplacianSol_of_brouwerDegree_ne_zero {T : ℝ} (hT : 0 
         meanProjQ_def, PeriodicC1.evalZero_apply]
     have hcomp_f : IsCompact (closure (f '' Ω)) := by
       obtain ⟨R, hR⟩ := hΩ_bdd.subset_closedBall (0 : PeriodicC1 T)
-      obtain ⟨M₀, _, hM₀⟩ := exists_bound_integral_abs_of_isEquiIntegrableOn hT
-        (isEquiIntegrableOn_image_nemytskii_of_bounded hT hℓ hΩ_bdd)
+      obtain ⟨M₀, _, hM₀⟩ := integral_abs_le_of_uniformIntegrable hT.le
+        (uniformIntegrable_image_nemytskii_of_bounded hT hℓ hΩ_bdd)
       refine Metric.isCompact_of_isClosed_isBounded isClosed_closure
         ((Metric.isBounded_closedBall (x := (0 : ℝ)) (r := max R 0 + T⁻¹ * M₀)).subset ?_).closure
       rintro _ ⟨u, huΩ, rfl⟩; rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs]
@@ -1479,12 +1466,12 @@ private theorem exists_periodicPLaplacianSol_linear_ball_witness :
       ext ⟨t, ht⟩
       · have h0 := hE0 t ht; dsimp [E_int] at h0
         rw [← PeriodicC1.val_of_mem_Icc u zero_le_one ht, PeriodicC1.toFun_zero,
-          ContinuousMap.zero_apply]
+          zero_apply]
         exact sq_eq_zero_iff.mp (by
           nlinarith [hlam.1, sq_nonneg (u.derivVal zero_le_one t), sq_nonneg (u.val zero_le_one t)])
       · have h0 := hE0 t ht; dsimp [E_int] at h0
         rw [← PeriodicC1.derivVal_of_mem_Icc u zero_le_one ht, PeriodicC1.derivFun_zero,
-          ContinuousMap.zero_apply]
+          zero_apply]
         nlinarith [hlam.1, sq_nonneg (u.derivVal zero_le_one t), sq_nonneg (u.val zero_le_one t)]
     have hnot : u ∉ Metric.ball (0 : PeriodicC1 1) 1 := by
       have hn := hu_fr.2; rwa [Metric.isOpen_ball.interior_eq] at hn

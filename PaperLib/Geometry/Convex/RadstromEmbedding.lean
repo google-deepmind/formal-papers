@@ -44,6 +44,11 @@ standard Lean axioms):
 - `ClosedBoundedConvex.sphereRadstromEmbedding`, `ClosedBoundedConvex.radstromToSphereL`,
   `ClosedBoundedConvex.sphereToRadstromLI`, `ClosedBoundedConvex.isometry_sphereRadstromEmbedding`,
   `ConvexBody.radstromEmbedding_toClosedBoundedConvex`.
+
+## References
+
+* V. Kadets, O. Zavarzina, *Strong Law of Large Numbers for Random Sets in Banach spaces*,
+  arXiv:2410.04832 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -480,6 +485,10 @@ instance instIsCancelAdd : IsCancelAdd (ClosedBoundedConvex V) where
   add_left_cancel _ _ _ h := add_left_cancel_iff.mp h
   add_right_cancel _ _ _ h := add_right_cancel_iff.mp h
 
+/-- `ClosedBoundedConvex V` reflects `≤` under right closure-Minkowski addition. -/
+instance instAddRightReflectLE : AddRightReflectLE (ClosedBoundedConvex V) where
+  le_of_add_le_add_right h := (add_le_add_iff_right _).mp h
+
 private lemma bddAbove_closedBall_abs_supportFun_sub (A B : ClosedBoundedConvex V) :
     BddAbove ((fun f : StrongDual ℝ V ↦ |A.supportFun f - B.supportFun f|) ''
       Metric.closedBall 0 1) :=
@@ -679,30 +688,31 @@ variable [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- Continuity of `ClosedBoundedConvex.supportFun A` restricted to the dual closed unit ball. -/
 theorem continuous_supportFun_closedBall (A : ClosedBoundedConvex V) :
-    Continuous fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.1 := by
+    Continuous fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.val := by
   have hlip : LipschitzWith ⟨normSet (A : Set V), normSet_nonneg A.nonempty A.isBounded⟩
       A.supportFun := LipschitzWith.of_dist_le_mul fun f g ↦ by
     rw [Real.dist_eq, dist_eq_norm]; exact A.abs_supportFun_sub_le f g
-  exact hlip.continuous.comp continuous_subtype_val
+  exact hlip.continuous.comp continuous_subtypeVal
 
 /-- Uniform norm bound for `A.supportFun` on the dual closed unit ball. -/
 theorem norm_supportFun_closedBall_le (A : ClosedBoundedConvex V)
     (f : Metric.closedBall (0 : StrongDual ℝ V) 1) :
-    ‖A.supportFun f.1‖ ≤ normSet (A : Set V) := by
-  rw [Real.norm_eq_abs]; exact abs_supportFun_le_of_norm_le_one A (mem_closedBall_zero_iff.mp f.2)
+    ‖A.supportFun f.val‖ ≤ normSet (A : Set V) := by
+  rw [Real.norm_eq_abs]; exact abs_supportFun_le_of_norm_le_one A
+      (mem_closedBall_zero_iff.mp f.property)
 
 /-- **Rådström embedding** on the dual closed unit ball, sending `A` to `f ↦ A.supportFun f.1`
 in `BoundedContinuousFunction (Metric.closedBall (0 : StrongDual ℝ V) 1) ℝ`. -/
 noncomputable def radstromEmbedding (A : ClosedBoundedConvex V) :
     BoundedContinuousFunction (Metric.closedBall (0 : StrongDual ℝ V) 1) ℝ :=
   BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.1)
+    (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.val)
     (continuous_supportFun_closedBall A) (normSet (A : Set V)) (norm_supportFun_closedBall_le A)
 
 /-- Definitional unfolding of `ClosedBoundedConvex.radstromEmbedding`. -/
 theorem radstromEmbedding_def (A : ClosedBoundedConvex V) :
     A.radstromEmbedding = BoundedContinuousFunction.ofNormedAddCommGroup
-      (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.1)
+      (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.val)
       (continuous_supportFun_closedBall A)
       (normSet (A : Set V)) (norm_supportFun_closedBall_le A) := by rfl
 
@@ -711,7 +721,7 @@ theorem radstromEmbedding_def (A : ClosedBoundedConvex V) :
 @[simp, grind =]
 theorem radstromEmbedding_apply (A : ClosedBoundedConvex V)
     (f : Metric.closedBall (0 : StrongDual ℝ V) 1) :
-    A.radstromEmbedding f = A.supportFun f.1 := by rfl
+    A.radstromEmbedding f = A.supportFun f.val := by rfl
 
 /-- `ClosedBoundedConvex.radstromEmbedding` is additive under closure-Minkowski addition. -/
 @[simp, grind =]
@@ -788,21 +798,21 @@ theorem norm_radstromEmbedding_eq_normSet (A : ClosedBoundedConvex V) :
     (BoundedContinuousFunction.norm_coe_le_norm A.radstromEmbedding ⟨f, hf_mem⟩))
 
 private lemma continuous_eval_closedBall (v : V) :
-    Continuous fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ f.1 v :=
-  (ContinuousLinearMap.apply ℝ ℝ v).continuous.comp continuous_subtype_val
+    Continuous fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ f.val v :=
+  (ContinuousLinearMap.apply ℝ ℝ v).continuous.comp continuous_subtypeVal
 
 private lemma norm_eval_closedBall_le (v : V) (f : Metric.closedBall (0 : StrongDual ℝ V) 1) :
-    ‖f.1 v‖ ≤ ‖v‖ :=
-  (f.1.le_opNorm v).trans ((mul_le_mul_of_nonneg_right (mem_closedBall_zero_iff.mp f.2)
+    ‖f.val v‖ ≤ ‖v‖ :=
+  (f.val.le_opNorm v).trans ((mul_le_mul_of_nonneg_right (mem_closedBall_zero_iff.mp f.property)
     (norm_nonneg v)).trans_eq (one_mul _))
 
 private noncomputable def singletonRadstromLM :
     V →ₗ[ℝ] BoundedContinuousFunction (Metric.closedBall (0 : StrongDual ℝ V) 1) ℝ where
   toFun v := BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ f.1 v)
+    (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ f.val v)
     (continuous_eval_closedBall v) ‖v‖ (norm_eval_closedBall_le v)
-  map_add' u v := by ext f; exact _root_.map_add f.1 u v
-  map_smul' c v := by ext f; exact _root_.map_smul f.1 c v
+  map_add' u v := by ext f; exact _root_.map_add f.val u v
+  map_smul' c v := by ext f; exact _root_.map_smul f.val c v
 
 /-- Canonical evaluation linear isometry $V \hookrightarrow C_{\mathrm{b}}(B_{V^*}, \mathbb{R})$
 sending $v \in V$ to $f \mapsto f(v)$ on the dual closed unit ball. -/
@@ -818,7 +828,7 @@ noncomputable def singletonRadstromLI :
 /-- Evaluating `singletonRadstromLI v` at `f` yields `f.1 v`. -/
 @[simp, grind =]
 theorem singletonRadstromLI_apply (v : V) (f : Metric.closedBall (0 : StrongDual ℝ V) 1) :
-    singletonRadstromLI v f = f.1 v := by rfl
+    singletonRadstromLI v f = f.val v := by rfl
 
 /-- `radstromEmbedding` restricted to singletons coincides with `singletonRadstromLI`. -/
 theorem radstromEmbedding_singleton (v : V) :
@@ -833,7 +843,7 @@ $A \le B \iff \Phi(A) \le \Phi(B)$. -/
 theorem le_iff_radstromEmbedding_le {A B : ClosedBoundedConvex V} :
     A ≤ B ↔ A.radstromEmbedding ≤ B.radstromEmbedding := by
   rw [le_iff_forall_supportFun_le]
-  refine ⟨fun h f ↦ h f.1, fun h f ↦ ?_⟩
+  refine ⟨fun h f ↦ h f.val, fun h f ↦ ?_⟩
   rcases eq_or_ne f 0 with rfl | hf
   · simp
   · have hf_pos : 0 < ‖f‖ := dual_norm_pos hf
@@ -866,20 +876,20 @@ variable [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 the dual unit ball of $V$. -/
 theorem mem_closedBall_inv_norm_smul_comp (T : V →L[ℝ] W)
     (g : Metric.closedBall (0 : StrongDual ℝ W) 1) :
-    ‖T‖⁻¹ • (g.1.comp T) ∈ Metric.closedBall (0 : StrongDual ℝ V) 1 := by
+    ‖T‖⁻¹ • (g.val.comp T) ∈ Metric.closedBall (0 : StrongDual ℝ V) 1 := by
   rw [mem_closedBall_zero_iff]
   rcases eq_or_ne ‖T‖ 0 with hT | hT
   · simp [hT]
   · have hT_pos : 0 < ‖T‖ := lt_of_le_of_ne (norm_nonneg T) (Ne.symm hT)
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hT_pos.le), inv_mul_le_iff₀ hT_pos,
       mul_one]
-    exact (g.1.opNorm_comp_le T).trans ((mul_le_mul_of_nonneg_right
-      (mem_closedBall_zero_iff.mp g.2) (norm_nonneg T)).trans_eq (one_mul _))
+    exact (g.val.opNorm_comp_le T).trans ((mul_le_mul_of_nonneg_right
+      (mem_closedBall_zero_iff.mp g.property) (norm_nonneg T)).trans_eq (one_mul _))
 
 private noncomputable def dualBallPullback (T : V →L[ℝ] W)
     (g : Metric.closedBall (0 : StrongDual ℝ W) 1) :
     Metric.closedBall (0 : StrongDual ℝ V) 1 :=
-  ⟨‖T‖⁻¹ • (g.1.comp T), mem_closedBall_inv_norm_smul_comp T g⟩
+  ⟨‖T‖⁻¹ • (g.val.comp T), mem_closedBall_inv_norm_smul_comp T g⟩
 
 private lemma continuous_dualBallPullback (T : V →L[ℝ] W) : Continuous (dualBallPullback T) := by
   refine Continuous.subtype_mk ?_ _
@@ -888,7 +898,7 @@ private lemma continuous_dualBallPullback (T : V →L[ℝ] W) : Continuous (dual
       rw [dist_eq_norm, dist_eq_norm, coe_nnNorm,
         show f₁.comp T - f₂.comp T = (f₁ - f₂).comp T by ext x; simp, mul_comm]
       exact (f₁ - f₂).opNorm_comp_le T
-  exact (hcomp_lip.continuous.comp continuous_subtype_val).const_smul ‖T‖⁻¹
+  exact (hcomp_lip.continuous.comp continuous_subtypeVal).const_smul ‖T‖⁻¹
 
 private lemma norm_radstromMapFun_le (T : V →L[ℝ] W)
     (φ : BoundedContinuousFunction (Metric.closedBall (0 : StrongDual ℝ V) 1) ℝ)
@@ -924,7 +934,7 @@ theorem radstromMapL_apply (T : V →L[ℝ] W)
     (φ : BoundedContinuousFunction (Metric.closedBall (0 : StrongDual ℝ V) 1) ℝ)
     (g : Metric.closedBall (0 : StrongDual ℝ W) 1) :
     radstromMapL T φ g =
-      ‖T‖ * φ ⟨‖T‖⁻¹ • (g.1.comp T), mem_closedBall_inv_norm_smul_comp T g⟩ := by rfl
+      ‖T‖ * φ ⟨‖T‖⁻¹ • (g.val.comp T), mem_closedBall_inv_norm_smul_comp T g⟩ := by rfl
 
 /-- `radstromMapL T` intertwines `radstromEmbedding` with `ClosedBoundedConvex.map T` for every
 `T : V →L[ℝ] W` and `A : ClosedBoundedConvex V`. -/
@@ -934,8 +944,8 @@ theorem radstromMapL_radstromEmbedding (T : V →L[ℝ] W) (A : ClosedBoundedCon
   ext g
   rw [radstromMapL_apply, radstromEmbedding_apply, radstromEmbedding_apply, supportFun_map]
   rcases eq_or_ne ‖T‖ 0 with hT | hT
-  · have hcomp_norm : ‖g.1.comp T‖ = 0 :=
-      le_antisymm ((g.1.opNorm_comp_le T).trans (by simp [hT])) (norm_nonneg _)
+  · have hcomp_norm : ‖g.val.comp T‖ = 0 :=
+      le_antisymm ((g.val.opNorm_comp_le T).trans (by simp [hT])) (norm_nonneg _)
     simp [hT, dual_norm_eq_zero_iff.mp hcomp_norm]
   · have hT_pos : 0 < ‖T‖ := lt_of_le_of_ne (norm_nonneg T) (Ne.symm hT)
     rw [A.supportFun_smul_of_nonneg _ (inv_nonneg.mpr hT_pos.le), ← mul_assoc,
@@ -978,28 +988,28 @@ variable [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- Continuity of `A.supportFun` restricted to the dual unit sphere. -/
 theorem continuous_supportFun_sphere (A : ClosedBoundedConvex V) :
-    Continuous fun f : Metric.sphere (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.1 :=
+    Continuous fun f : Metric.sphere (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.val :=
   (continuous_supportFun_closedBall A).comp
-    (continuous_subtype_val.subtype_mk fun f ↦ Metric.sphere_subset_closedBall f.2)
+    (continuous_subtypeVal.subtype_mk fun f ↦ Metric.sphere_subset_closedBall f.property)
 
 /-- Uniform norm bound for `A.supportFun` on the dual unit sphere. -/
 theorem norm_supportFun_sphere_le (A : ClosedBoundedConvex V)
     (f : Metric.sphere (0 : StrongDual ℝ V) 1) :
-    ‖A.supportFun f.1‖ ≤ normSet (A : Set V) :=
-  norm_supportFun_closedBall_le A ⟨f.1, Metric.sphere_subset_closedBall f.2⟩
+    ‖A.supportFun f.val‖ ≤ normSet (A : Set V) :=
+  norm_supportFun_closedBall_le A ⟨f.val, Metric.sphere_subset_closedBall f.property⟩
 
 /-- **Dual unit-sphere Rådström embedding**, sending `A` to the restriction of `A.supportFun`
 to `Metric.sphere (0 : StrongDual ℝ V) 1`. -/
 noncomputable def sphereRadstromEmbedding (A : ClosedBoundedConvex V) :
     BoundedContinuousFunction (Metric.sphere (0 : StrongDual ℝ V) 1) ℝ :=
   BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun f : Metric.sphere (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.1)
+    (fun f : Metric.sphere (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.val)
     (continuous_supportFun_sphere A) (normSet (A : Set V)) (norm_supportFun_sphere_le A)
 
 /-- Definitional unfolding of `ClosedBoundedConvex.sphereRadstromEmbedding`. -/
 theorem sphereRadstromEmbedding_def (A : ClosedBoundedConvex V) :
     A.sphereRadstromEmbedding = BoundedContinuousFunction.ofNormedAddCommGroup
-      (fun f : Metric.sphere (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.1)
+      (fun f : Metric.sphere (0 : StrongDual ℝ V) 1 ↦ A.supportFun f.val)
       (continuous_supportFun_sphere A)
       (normSet (A : Set V)) (norm_supportFun_sphere_le A) := by rfl
 
@@ -1008,13 +1018,14 @@ theorem sphereRadstromEmbedding_def (A : ClosedBoundedConvex V) :
 @[simp, grind =]
 theorem sphereRadstromEmbedding_apply (A : ClosedBoundedConvex V)
     (f : Metric.sphere (0 : StrongDual ℝ V) 1) :
-    A.sphereRadstromEmbedding f = A.supportFun f.1 := by rfl
+    A.sphereRadstromEmbedding f = A.supportFun f.val := by rfl
 
 private noncomputable def radstromToSphereLM :
     BoundedContinuousFunction (Metric.closedBall (0 : StrongDual ℝ V) 1) ℝ →ₗ[ℝ]
       BoundedContinuousFunction (Metric.sphere (0 : StrongDual ℝ V) 1) ℝ where
   toFun φ := φ.compContinuous (ContinuousMap.mk
-    (fun f ↦ ⟨f.1, Metric.sphere_subset_closedBall f.2⟩) (continuous_subtype_val.subtype_mk _))
+    (fun f ↦ ⟨f.val, Metric.sphere_subset_closedBall f.property⟩)
+        (continuous_subtypeVal.subtype_mk _))
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -1022,7 +1033,7 @@ private lemma norm_radstromToSphereLM_le
     (φ : BoundedContinuousFunction (Metric.closedBall (0 : StrongDual ℝ V) 1) ℝ) :
     ‖radstromToSphereLM φ‖ ≤ 1 * ‖φ‖ := by
   rw [one_mul]; exact (BoundedContinuousFunction.norm_le (norm_nonneg φ)).mpr fun f ↦
-    BoundedContinuousFunction.norm_coe_le_norm φ ⟨f.1, Metric.sphere_subset_closedBall f.2⟩
+    BoundedContinuousFunction.norm_coe_le_norm φ ⟨f.val, Metric.sphere_subset_closedBall f.property⟩
 
 /-- Continuous linear restriction from `Metric.closedBall (0 : StrongDual ℝ V) 1` to
 `Metric.sphere (0 : StrongDual ℝ V) 1`. -/
@@ -1036,7 +1047,7 @@ noncomputable def radstromToSphereL :
 theorem radstromToSphereL_apply
     (φ : BoundedContinuousFunction (Metric.closedBall (0 : StrongDual ℝ V) 1) ℝ)
     (f : Metric.sphere (0 : StrongDual ℝ V) 1) :
-    radstromToSphereL φ f = φ ⟨f.1, Metric.sphere_subset_closedBall f.2⟩ := by rfl
+    radstromToSphereL φ f = φ ⟨f.val, Metric.sphere_subset_closedBall f.property⟩ := by rfl
 
 /-- Restricting `A.radstromEmbedding` to the dual unit sphere yields `A.sphereRadstromEmbedding`. -/
 @[simp, grind =]
@@ -1056,57 +1067,58 @@ theorem mem_sphere_inv_norm_smul {f : StrongDual ℝ V} (hf : f ≠ 0) :
 private noncomputable def sphereToRadstromFun
     (ψ : BoundedContinuousFunction (Metric.sphere (0 : StrongDual ℝ V) 1) ℝ)
     (f : Metric.closedBall (0 : StrongDual ℝ V) 1) : ℝ := by
-  classical exact if hf : f.1 = 0 then 0 else ‖f.1‖ * ψ ⟨‖f.1‖⁻¹ • f.1, mem_sphere_inv_norm_smul hf⟩
+  classical exact if hf : f.val =
+      0 then 0 else ‖f.val‖ * ψ ⟨‖f.val‖⁻¹ • f.val, mem_sphere_inv_norm_smul hf⟩
 
 private lemma sphereToRadstromFun_of_eq_zero
     (ψ : BoundedContinuousFunction (Metric.sphere (0 : StrongDual ℝ V) 1) ℝ)
-    {f : Metric.closedBall (0 : StrongDual ℝ V) 1} (hf : f.1 = 0) :
+    {f : Metric.closedBall (0 : StrongDual ℝ V) 1} (hf : f.val = 0) :
     sphereToRadstromFun ψ f = 0 := by simp [sphereToRadstromFun, hf]
 
 private lemma sphereToRadstromFun_of_ne_zero
     (ψ : BoundedContinuousFunction (Metric.sphere (0 : StrongDual ℝ V) 1) ℝ)
-    {f : Metric.closedBall (0 : StrongDual ℝ V) 1} (hf : f.1 ≠ 0) :
-    sphereToRadstromFun ψ f = ‖f.1‖ * ψ ⟨‖f.1‖⁻¹ • f.1, mem_sphere_inv_norm_smul hf⟩ := by
+    {f : Metric.closedBall (0 : StrongDual ℝ V) 1} (hf : f.val ≠ 0) :
+    sphereToRadstromFun ψ f = ‖f.val‖ * ψ ⟨‖f.val‖⁻¹ • f.val, mem_sphere_inv_norm_smul hf⟩ := by
   simp [sphereToRadstromFun, hf]
 
 private lemma abs_sphereToRadstromFun_le
     (ψ : BoundedContinuousFunction (Metric.sphere (0 : StrongDual ℝ V) 1) ℝ)
     (f : Metric.closedBall (0 : StrongDual ℝ V) 1) :
-    |sphereToRadstromFun ψ f| ≤ ‖f.1‖ * ‖ψ‖ := by
-  rcases eq_or_ne f.1 0 with hf | hf
+    |sphereToRadstromFun ψ f| ≤ ‖f.val‖ * ‖ψ‖ := by
+  rcases eq_or_ne f.val 0 with hf | hf
   · simp [sphereToRadstromFun_of_eq_zero ψ hf, hf]
-  · rw [sphereToRadstromFun_of_ne_zero ψ hf, abs_mul, abs_of_nonneg (norm_nonneg f.1)]
+  · rw [sphereToRadstromFun_of_ne_zero ψ hf, abs_mul, abs_of_nonneg (norm_nonneg f.val)]
     exact mul_le_mul_of_nonneg_left
-      (BoundedContinuousFunction.norm_coe_le_norm ψ _) (norm_nonneg f.1)
+      (BoundedContinuousFunction.norm_coe_le_norm ψ _) (norm_nonneg f.val)
 
 private lemma continuous_sphereToRadstromFun
     (ψ : BoundedContinuousFunction (Metric.sphere (0 : StrongDual ℝ V) 1) ℝ) :
     Continuous (sphereToRadstromFun ψ) := by
   rw [continuous_iff_continuousAt]; intro f₀
-  rcases eq_or_ne f₀.1 0 with hf₀ | hf₀
+  rcases eq_or_ne f₀.val 0 with hf₀ | hf₀
   · rw [Metric.continuousAt_iff]; intro ε hε
     refine ⟨ε / (‖ψ‖ + 1), div_pos hε (by positivity), fun f hf ↦ ?_⟩
-    have hfnorm : ‖f.1‖ < ε / (‖ψ‖ + 1) := by simpa [Subtype.dist_eq, dist_eq_norm, hf₀] using hf
+    have hfnorm : ‖f.val‖ < ε / (‖ψ‖ + 1) := by simpa [Subtype.dist_eq, dist_eq_norm, hf₀] using hf
     rw [Real.dist_eq, sphereToRadstromFun_of_eq_zero ψ hf₀, sub_zero]
     exact ((abs_sphereToRadstromFun_le ψ f).trans
       (mul_le_mul_of_nonneg_left (by linarith) (norm_nonneg _))).trans_lt
       ((mul_lt_mul_of_pos_right hfnorm (by positivity)).trans_eq
         (div_mul_cancel₀ ε (by positivity)))
-  · let U : Set (Metric.closedBall (0 : StrongDual ℝ V) 1) := {f | f.1 ≠ 0}
-    have hU_open : IsOpen U := isOpen_compl_singleton.preimage continuous_subtype_val
+  · let U : Set (Metric.closedBall (0 : StrongDual ℝ V) 1) := {f | f.val ≠ 0}
+    have hU_open : IsOpen U := isOpen_compl_singleton.preimage continuous_subtypeVal
     have h_proj_cont :
-        ContinuousOn (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ ‖f.1‖⁻¹ • f.1) U :=
-      ((continuous_subtype_val.norm.continuousOn).inv₀
-        fun _ hf ↦ dual_norm_eq_zero_iff.not.mpr hf).smul continuous_subtype_val.continuousOn
+        ContinuousOn (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ ‖f.val‖⁻¹ • f.val) U :=
+      ((continuous_subtypeVal.norm.continuousOn).inv₀
+        fun _ hf ↦ dual_norm_eq_zero_iff.not.mpr hf).smul continuous_subtypeVal.continuousOn
     let gU : U → Metric.sphere (0 : StrongDual ℝ V) 1 :=
-      fun f ↦ ⟨‖f.1.1‖⁻¹ • f.1.1, mem_sphere_inv_norm_smul f.2⟩
+      fun f ↦ ⟨‖f.val.val‖⁻¹ • f.val.val, mem_sphere_inv_norm_smul f.property⟩
     have hgU_cont : Continuous gU :=
-      Continuous.subtype_mk (h_proj_cont.comp_continuous continuous_subtype_val fun f ↦ f.2) _
+      Continuous.subtype_mk (h_proj_cont.comp_continuous continuous_subtypeVal fun f ↦ f.property) _
     have h_on : ContinuousOn (sphereToRadstromFun ψ) U := by
       rw [continuousOn_iff_continuous_domRestrict]
-      have heq : U.domRestrict (sphereToRadstromFun ψ) = fun f : U ↦ ‖f.1.1‖ * ψ (gU f) := by
-        ext f; exact sphereToRadstromFun_of_ne_zero ψ f.2
-      rw [heq]; exact (continuous_subtype_val.comp continuous_subtype_val).norm.mul
+      have heq : U.domRestrict (sphereToRadstromFun ψ) = fun f : U ↦ ‖f.val.val‖ * ψ (gU f) := by
+        ext f; exact sphereToRadstromFun_of_ne_zero ψ f.property
+      rw [heq]; exact (continuous_subtypeVal.comp continuous_subtypeVal).norm.mul
         (ψ.continuous.comp hgU_cont)
     exact h_on.continuousAt (hU_open.mem_nhds hf₀)
 
@@ -1117,26 +1129,26 @@ private noncomputable def sphereToRadstromLM :
     (sphereToRadstromFun ψ) (continuous_sphereToRadstromFun ψ) ‖ψ‖ fun f ↦ by
       rw [Real.norm_eq_abs]
       exact (abs_sphereToRadstromFun_le ψ f).trans
-        (mul_le_of_le_one_left (norm_nonneg ψ) (mem_closedBall_zero_iff.mp f.2))
+        (mul_le_of_le_one_left (norm_nonneg ψ) (mem_closedBall_zero_iff.mp f.property))
   map_add' ψ₁ ψ₂ := by
     ext f
     change sphereToRadstromFun (ψ₁ + ψ₂) f = sphereToRadstromFun ψ₁ f + sphereToRadstromFun ψ₂ f
-    rcases eq_or_ne f.1 0 with hf | hf <;>
+    rcases eq_or_ne f.val 0 with hf | hf <;>
       simp [sphereToRadstromFun_of_eq_zero, sphereToRadstromFun_of_ne_zero, hf, mul_add]
   map_smul' c ψ := by
     ext f; change sphereToRadstromFun (c • ψ) f = c * sphereToRadstromFun ψ f
-    rcases eq_or_ne f.1 0 with hf | hf <;>
+    rcases eq_or_ne f.val 0 with hf | hf <;>
       simp [sphereToRadstromFun_of_eq_zero, sphereToRadstromFun_of_ne_zero, hf, mul_left_comm]
 
 private lemma radstromToSphereL_sphereToRadstromLM
     (ψ : BoundedContinuousFunction (Metric.sphere (0 : StrongDual ℝ V) 1) ℝ) :
     radstromToSphereL (sphereToRadstromLM ψ) = ψ := by
   ext g
-  have hg1 : ‖g.1‖ = 1 := mem_sphere_zero_iff_norm.mp g.2
-  have hg_ne : g.1 ≠ 0 := fun h0 ↦ by simp [h0] at hg1
-  have hsub : (⟨‖g.1‖⁻¹ • g.1, mem_sphere_inv_norm_smul hg_ne⟩ :
+  have hg1 : ‖g.val‖ = 1 := mem_sphere_zero_iff_norm.mp g.property
+  have hg_ne : g.val ≠ 0 := fun h0 ↦ by simp [h0] at hg1
+  have hsub : (⟨‖g.val‖⁻¹ • g.val, mem_sphere_inv_norm_smul hg_ne⟩ :
       Metric.sphere (0 : StrongDual ℝ V) 1) = g := by ext; simp [hg1]
-  change sphereToRadstromFun ψ ⟨g.1, Metric.sphere_subset_closedBall g.2⟩ = ψ g
+  change sphereToRadstromFun ψ ⟨g.val, Metric.sphere_subset_closedBall g.property⟩ = ψ g
   rw [sphereToRadstromFun_of_ne_zero ψ hg_ne, hsub, hg1, one_mul]
 
 /-- Positive $1$-homogeneous linear isometric extension from
@@ -1150,7 +1162,7 @@ noncomputable def sphereToRadstromLI :
     refine le_antisymm ((BoundedContinuousFunction.norm_le (norm_nonneg ψ)).mpr fun f ↦ ?_) ?_
     · change ‖sphereToRadstromFun ψ f‖ ≤ ‖ψ‖; rw [Real.norm_eq_abs]
       exact (abs_sphereToRadstromFun_le ψ f).trans
-        (mul_le_of_le_one_left (norm_nonneg ψ) (mem_closedBall_zero_iff.mp f.2))
+        (mul_le_of_le_one_left (norm_nonneg ψ) (mem_closedBall_zero_iff.mp f.property))
     · calc
         ‖ψ‖ = ‖radstromToSphereL (sphereToRadstromLM ψ)‖ := by
           rw [radstromToSphereL_sphereToRadstromLM]
@@ -1169,8 +1181,8 @@ theorem sphereToRadstromLI_apply_zero
 ball. -/
 theorem sphereToRadstromLI_apply_of_ne_zero
     (ψ : BoundedContinuousFunction (Metric.sphere (0 : StrongDual ℝ V) 1) ℝ)
-    {f : Metric.closedBall (0 : StrongDual ℝ V) 1} (hf : f.1 ≠ 0) :
-    sphereToRadstromLI ψ f = ‖f.1‖ * ψ ⟨‖f.1‖⁻¹ • f.1, mem_sphere_inv_norm_smul hf⟩ :=
+    {f : Metric.closedBall (0 : StrongDual ℝ V) 1} (hf : f.val ≠ 0) :
+    sphereToRadstromLI ψ f = ‖f.val‖ * ψ ⟨‖f.val‖⁻¹ • f.val, mem_sphere_inv_norm_smul hf⟩ :=
   sphereToRadstromFun_of_ne_zero ψ hf
 
 /-- `radstromToSphereL` is a left inverse to `sphereToRadstromLI`. -/
@@ -1184,9 +1196,9 @@ theorem radstromToSphereL_sphereToRadstromLI
 @[simp, grind =]
 theorem sphereToRadstromLI_sphereRadstromEmbedding (A : ClosedBoundedConvex V) :
     sphereToRadstromLI A.sphereRadstromEmbedding = A.radstromEmbedding := by
-  ext f; rcases eq_or_ne f.1 0 with hf | hf
+  ext f; rcases eq_or_ne f.val 0 with hf | hf
   · rw [show f = ⟨0, Metric.mem_closedBall_self zero_le_one⟩ from Subtype.ext hf]; simp
-  · have hf_pos : 0 < ‖f.1‖ := dual_norm_pos hf
+  · have hf_pos : 0 < ‖f.val‖ := dual_norm_pos hf
     rw [sphereToRadstromLI_apply_of_ne_zero _ hf, radstromEmbedding_apply,
       sphereRadstromEmbedding_apply, A.supportFun_smul_of_nonneg _ (inv_nonneg.mpr hf_pos.le),
       ← mul_assoc, mul_inv_cancel₀ hf_pos.ne', one_mul]
@@ -1295,16 +1307,16 @@ theorem norm_sphereRadstromEmbedding_eq_normSet (A : ClosedBoundedConvex V) :
 theorem le_iff_sphereRadstromEmbedding_le {A B : ClosedBoundedConvex V} :
     A ≤ B ↔ A.sphereRadstromEmbedding ≤ B.sphereRadstromEmbedding := by
   rw [le_iff_radstromEmbedding_le]
-  refine ⟨fun h g ↦ h ⟨g.1, Metric.sphere_subset_closedBall g.2⟩, fun h f ↦ ?_⟩
-  rcases eq_or_ne f.1 0 with hf | hf
+  refine ⟨fun h g ↦ h ⟨g.val, Metric.sphere_subset_closedBall g.property⟩, fun h f ↦ ?_⟩
+  rcases eq_or_ne f.val 0 with hf | hf
   · rw [show f = ⟨0, Metric.mem_closedBall_self zero_le_one⟩ from Subtype.ext hf]; simp
-  · have hf_pos : 0 < ‖f.1‖ := dual_norm_pos hf
+  · have hf_pos : 0 < ‖f.val‖ := dual_norm_pos hf
     let g : Metric.sphere (0 : StrongDual ℝ V) 1 :=
-      ⟨‖f.1‖⁻¹ • f.1, mem_sphere_inv_norm_smul hf⟩
-    have hf_eq : f.1 = ‖f.1‖ • g.1 := by simp [g, smul_smul, mul_inv_cancel₀ hf_pos.ne']
-    change A.supportFun f.1 ≤ B.supportFun f.1
-    rw [hf_eq, A.supportFun_smul_of_nonneg g.1 hf_pos.le,
-      B.supportFun_smul_of_nonneg g.1 hf_pos.le]
+      ⟨‖f.val‖⁻¹ • f.val, mem_sphere_inv_norm_smul hf⟩
+    have hf_eq : f.val = ‖f.val‖ • g.val := by simp [g, smul_smul, mul_inv_cancel₀ hf_pos.ne']
+    change A.supportFun f.val ≤ B.supportFun f.val
+    rw [hf_eq, A.supportFun_smul_of_nonneg g.val hf_pos.le,
+      B.supportFun_smul_of_nonneg g.val hf_pos.le]
     exact mul_le_mul_of_nonneg_left (h g) hf_pos.le
 
 /-- When `V` is complete, the range of `sphereRadstromEmbedding` is closed. -/
@@ -1372,7 +1384,7 @@ theorem nonempty_closedBall_dual_punit :
 /-- On `PUnit`, `radstromToSphereL` collapses to `0` with operator norm `0`. -/
 theorem norm_radstromToSphereL_punit : ‖radstromToSphereL (V := PUnit)‖ = 0 := by
   have hzero : radstromToSphereL (V := PUnit) = 0 := by
-    ext φ f; exact False.elim (by simpa [sphere_dual_punit_eq_empty] using f.2)
+    ext φ f; exact False.elim (by simpa [sphere_dual_punit_eq_empty] using f.property)
   rw [hzero]; exact ContinuousLinearMap.opNorm_zero
 
 /-- On `PUnit`, `radstromToSphereL` is not injective on `C_b(B_{V^*}, ℝ)`. -/
@@ -1383,7 +1395,7 @@ theorem not_injective_radstromToSphereL_punit :
   let c1 : BoundedContinuousFunction (Metric.closedBall (0 : StrongDual ℝ PUnit) 1) ℝ :=
     BoundedContinuousFunction.const _ 1
   have heq : radstromToSphereL c0 = radstromToSphereL c1 := by
-    ext f; exact False.elim (by simpa [sphere_dual_punit_eq_empty] using f.2)
+    ext f; exact False.elim (by simpa [sphere_dual_punit_eq_empty] using f.property)
   have hval := congrArg (fun φ ↦ φ ⟨0, Metric.mem_closedBall_self zero_le_one⟩) (hinj heq)
   norm_num [c0, c1] at hval
 

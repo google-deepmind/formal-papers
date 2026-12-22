@@ -52,6 +52,12 @@ This module develops the general complex-order theory of the Bessel functions of
 * `Complex.besselJ_mul_besselJ_neg_add_one_add`, `Complex.besselJ_mul_besselY_sub`,
   `Complex.besselJ_mul_hankelH1_sub`, `Complex.besselJ_mul_hankelH2_sub`,
   `Complex.I_mul_pi_mul_besselJ_mul_hankelH1_sub`.
+
+## References
+
+* Mattia Cafasso, Giulio Ruzza, *Integrable equations associated with the finite-temperature
+  deformation of the discrete Bessel point process*, arXiv:2207.01421 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

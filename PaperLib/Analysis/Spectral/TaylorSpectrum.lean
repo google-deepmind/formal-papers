@@ -45,6 +45,11 @@ on complex Hilbert spaces, built on `PaperLib.Analysis.Spectral.KoszulComplex` a
   `ContinuousLinearMap.jointSpectralRadius_fin_one`, `ContinuousLinearMap.taylorSpectrum_smul_one`,
   `ContinuousLinearMap.jointSpectralRadius_smul_one`: Euclidean joint spectral radius and scalar
   tuple witnesses.
+
+## References
+
+* Sameer Chavan, Md. Ramiz Reza, Shanola S. Sequeira, *Sum of self-commutators of commuting
+  operators*, arXiv:2609.19287 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ theorem taylorSpectrum_fin_one (T : Fin 1 → H →L[ℂ] H) :
       · exact hδ_empty ψ
       · rw [PiLp.zero_apply, hδ_zero]
         have h0 : ψ.ofLp ∅ = 0 := by
-          simp [ψ, (Finset.singleton_ne_empty (0 : Fin 1)).symm]
+          simp [ψ, (Finset.singleton_nonempty (0 : Fin 1)).ne_empty.symm]
         rw [h0, map_zero]
     obtain ⟨η, hη⟩ := (hex ψ).mp hψ0
     refine ⟨η.ofLp ∅, ?_⟩
@@ -261,7 +266,7 @@ theorem mem_taylorSpectrum_of_approxEigenvector {d : ℕ} {T : Fin d → H →L[
     have hadj0 : (koszulDiff B).adjoint ψ = 0 := by
       ext S; rw [PiLp.zero_apply, adjoint_koszulDiff_apply]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have : ψ.ofLp (insert j S) = 0 := by simp [ψ, Finset.insert_ne_empty j S]
+      have : ψ.ofLp (insert j S) = 0 := by simp [ψ, (Finset.insert_nonempty j S).ne_empty]
       simp [this]
     rw [show vasilescuOp B ψ = koszulDiff B ψ by rw [vasilescuOp_def, add_apply, hadj0, add_zero],
       PiLp.norm_sq_eq_of_L2]
@@ -364,9 +369,9 @@ theorem taylorSpectrum_restrict_union_of_isReducing {d : ℕ} [CompleteSpace H]
   let p₂ : H →L[ℂ] Mᗮ := Mᗮ.orthogonalProjectionOnto
   have hp₁₁ : ∀ x : M, p₁ x = x := M.orthogonalProjectionOnto_mem_subspace_eq_self
   have hp₂₂ : ∀ x : Mᗮ, p₂ x = x := Mᗮ.orthogonalProjectionOnto_mem_subspace_eq_self
-  have hp₁₂ : ∀ x : Mᗮ, p₁ x = 0 := fun x ↦ M.orthogonalProjectionOnto_eq_zero_iff.mpr x.2
+  have hp₁₂ : ∀ x : Mᗮ, p₁ x = 0 := fun x ↦ M.orthogonalProjectionOnto_eq_zero_iff.mpr x.property
   have hp₂₁ : ∀ x : M, p₂ x = 0 := fun x ↦
-    Mᗮ.orthogonalProjectionOnto_eq_zero_iff.mpr (Submodule.le_orthogonal_orthogonal M x.2)
+    Mᗮ.orthogonalProjectionOnto_eq_zero_iff.mpr (Submodule.le_orthogonal_orthogonal M x.property)
   have hsum_id : ∀ x : H, (p₁ x : H) + (p₂ x : H) = x :=
     M.starProjection_add_starProjection_orthogonal
   ext μ
@@ -436,13 +441,13 @@ private lemma koszulDiff_exact_of_no_joint_kernel_aux {d : ℕ} :
           exact Submodule.le_orthogonal_orthogonal L (hL_inv j (L.starProjection_apply_mem x))
         rw [hL0, zero_add]; rfl
       have hSL_comm : ∀ j k, Commute (SL j) (SL k) := fun j k ↦
-        ContinuousLinearMap.ext fun x ↦ Subtype.ext <| DFunLike.congr_fun (hS j k).eq x.1
+        ContinuousLinearMap.ext fun x ↦ Subtype.ext <| DFunLike.congr_fun (hS j k).eq x.val
       have hSW_comm : ∀ j k, Commute (SW j) (SW k) := fun j k ↦
         ContinuousLinearMap.ext fun x ↦ by
-          change SW j (W.orthogonalProjectionOnto (S k x.1)) =
-            SW k (W.orthogonalProjectionOnto (S j x.1))
-          rw [← hSW_proj j (S k x.1), ← hSW_proj k (S j x.1),
-            show S j (S k x.1) = S k (S j x.1) from DFunLike.congr_fun (hS j k).eq x.1]
+          change SW j (W.orthogonalProjectionOnto (S k x.val)) =
+            SW k (W.orthogonalProjectionOnto (S j x.val))
+          rw [← hSW_proj j (S k x.val), ← hSW_proj k (S j x.val),
+            show S j (S k x.val) = S k (S j x.val) from DFunLike.congr_fun (hS j k).eq x.val]
       have hSL_unit : IsUnit (SL j₀) := by
         have hSL_eq : SL j₀ = c j₀ • (1 : L →L[ℂ] L) := by
           ext ⟨x, hx⟩
@@ -461,13 +466,13 @@ private lemma koszulDiff_exact_of_no_joint_kernel_aux {d : ℕ} :
         koszulDiff_exact_of_isUnit_coord hSL_comm hSL_unit
       have hW_ker : ¬ ∃ w : W, w ≠ 0 ∧ ∀ j, SW j w = 0 := by
         rintro ⟨w, hw0, hSW0⟩
-        have hmemL : ∀ j, S j w.1 ∈ L := fun j ↦ by
-          have : S j w.1 ∈ Wᗮ := W.orthogonalProjectionOnto_eq_zero_iff.mp (hSW0 j)
+        have hmemL : ∀ j, S j w.val ∈ L := fun j ↦ by
+          have : S j w.val ∈ Wᗮ := W.orthogonalProjectionOnto_eq_zero_iff.mp (hSW0 j)
           rwa [Submodule.orthogonal_orthogonal] at this
         choose a ha using fun j ↦ Submodule.mem_span_singleton.mp (hmemL j)
         let w' : E := (w : E) - (a j₀ / c j₀) • v
         have hw'_ker : ∀ j, S j w' = 0 := fun j ↦ by
-          have hcomm : S j (S j₀ w.1) = S j₀ (S j w.1) := DFunLike.congr_fun (hS j j₀).eq w.1
+          have hcomm : S j (S j₀ w.val) = S j₀ (S j w.val) := DFunLike.congr_fun (hS j j₀).eq w.val
           rw [← ha j₀, ← ha j, map_smul, map_smul, show S j v = c j • v from hSv j,
             show S j₀ v = c j₀ • v from hSv j₀, smul_smul, smul_smul] at hcomm
           have hcoef : a j₀ * c j = a j * c j₀ :=
@@ -480,7 +485,7 @@ private lemma koszulDiff_exact_of_no_joint_kernel_aux {d : ℕ} :
         have hwL : (w : E) ∈ L := by
           have heq : (w : E) = (a j₀ / c j₀) • v := sub_eq_zero.mp hw'0
           rw [heq]; exact Submodule.smul_mem L _ (Submodule.subset_span (Set.mem_singleton v))
-        have hbot : (w : E) ∈ L ⊓ Lᗮ := ⟨hwL, w.2⟩
+        have hbot : (w : E) ∈ L ⊓ Lᗮ := ⟨hwL, w.property⟩
         rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot] at hbot
         exact hw0 (Subtype.ext hbot)
       have hW_dim : Module.finrank ℂ W < n := by
@@ -608,13 +613,13 @@ theorem exists_jointEigenvector_of_mem_taylorSpectrum_of_isCompactOperator {d : 
     change P (x - P x) = 0
     rw [map_sub, show P (P x) = P x from DFunLike.congr_fun hP_idem.eq x, sub_self]
   have hp₁₁ : ∀ x : P.range, p₁ x = x := fun x ↦ Subtype.ext <| by
-    obtain ⟨y, hy⟩ := x.2
-    change P x.1 = x.1; rw [← hy]; exact DFunLike.congr_fun hP_idem.eq y
+    obtain ⟨y, hy⟩ := x.property
+    change P x.val = x.val; rw [← hy]; exact DFunLike.congr_fun hP_idem.eq y
   have hp₁₂ : ∀ x : P.ker, p₁ x = 0 := fun ⟨_, hx⟩ ↦ Subtype.ext hx
   have hp₂₁ : ∀ x : P.range, p₂ x = 0 := fun x ↦ Subtype.ext <| by
-    obtain ⟨y, hy⟩ := x.2
+    obtain ⟨y, hy⟩ := x.property
     have hPP : P (P y) = P y := DFunLike.congr_fun hP_idem.eq y
-    change (1 - P) x.1 = 0
+    change (1 - P) x.val = 0
     rw [sub_apply, one_apply_eq_self, ← hy]
     change P y - P (P y) = 0
     rw [hPP, sub_self]
@@ -744,7 +749,7 @@ radius agrees with the classical real-valued spectral radius `(spectralRadius �
 theorem jointSpectralRadius_fin_one [Nontrivial H] (T : Fin 1 → H →L[ℂ] H) :
     jointSpectralRadius T = (spectralRadius ℂ (T 0)).toReal := by
   have hne : (spectrum ℂ (T 0)).Nonempty := spectrum.nonempty (T 0)
-  obtain ⟨z₀, hz₀, hz₀_eq⟩ := spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty hne
+  obtain ⟨z₀, hz₀, hz₀_eq⟩ := exists_eNorm_spectrum_eq_spectralRadius_of_nonempty hne
   have hset : (fun μ : Fin 1 → ℂ ↦ ‖WithLp.toLp 2 μ‖) '' taylorSpectrum T =
       (fun z : ℂ ↦ ‖z‖) '' spectrum ℂ (T 0) := by
     rw [taylorSpectrum_fin_one]
@@ -760,9 +765,10 @@ theorem jointSpectralRadius_fin_one [Nontrivial H] (T : Fin 1 → H →L[ℂ] H)
   refine le_antisymm (Real.sSup_le (fun _ ⟨z, hz, hr⟩ ↦ ?_) (norm_nonneg z₀))
     (le_csSup ⟨‖T 0‖, fun _ ⟨z, hz, hr⟩ ↦ hr ▸ spectrum.norm_le_norm_of_mem hz⟩ ⟨z₀, hz₀, rfl⟩)
   rw [← hr]
-  have hle : (‖z‖₊ : ℝ≥0∞) ≤ (‖z₀‖₊ : ℝ≥0∞) := by
-    rw [hz₀_eq, spectralRadius_eq_of_unital]; exact le_biSup (fun k : ℂ ↦ (‖k‖₊ : ℝ≥0∞)) hz
-  exact_mod_cast ENNReal.coe_le_coe.mp hle
+  have hle : ‖z‖ₑ ≤ ‖z₀‖ₑ := by
+    rw [hz₀_eq, spectralRadius_eq_of_unital]; exact le_biSup (fun k : ℂ ↦ ‖k‖ₑ) hz
+  rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ENNReal.coe_le_coe] at hle
+  dsimp only; exact_mod_cast hle
 
 /-- The Taylor joint spectrum of a scalar tuple $(c_1 I, \dots, c_d I)$ on a nontrivial complex
 Hilbert space is the singleton $\{c\}$. -/

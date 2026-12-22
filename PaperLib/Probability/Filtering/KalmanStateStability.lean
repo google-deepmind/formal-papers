@@ -32,6 +32,12 @@ boundedness for discrete-time linear time-varying Kalman filters (Jazwinski Theo
 - `ProbabilityTheory.exists_kalmanStateStability_witness`,
   `ProbabilityTheory.exists_unbounded_filteredState_without_matrix_bounds`: positive non-vacuity and
   sharpness witnesses on `Fin 1`.
+
+## References
+
+* Isambi S. Mbalawata, Simo Särkkä, Matti Vihola, Heikki Haario, *Adaptive Metropolis Algorithm
+  Using Variational Bayesian Adaptive Kalman Filter*, arXiv:1308.5875 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 public section

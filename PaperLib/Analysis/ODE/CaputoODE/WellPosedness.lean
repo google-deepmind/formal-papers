@@ -30,6 +30,12 @@ finite-dimensional spaces:
    (`PaperLib.ODE.isCaputoIVPSolIci_timeChange_of_eq_one`,
    `PaperLib.ODE.isCaputoIVPSolIci_timeChange_of_const`,
    `PaperLib.ODE.not_isCaputoIVPSolOn_timeChange_exp_half`).
+
+## References
+
+* Shuvojit Mondal, Nandadulal Bairagi, *On the stability of fractional order Leslie-Gower type
+  model with non-monotone functional response of intermediate predator*, arXiv:2401.06734 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -44,33 +50,18 @@ open PaperLib.MeasureTheory
 /-! ### Private Interval-Extension, Closed-Ball BCF, and Fractional Kernel Helpers -/
 
 section Helpers
-private noncomputable def clampToIcc (a b t : ℝ) : ℝ := max a (min b t)
-
-private lemma continuous_clampToIcc (a b : ℝ) : Continuous (clampToIcc a b) :=
-  continuous_const.max (continuous_const.min continuous_id)
-
-private lemma clampToIcc_mem_Icc {a b : ℝ} (hab : a ≤ b) (t : ℝ) : clampToIcc a b t ∈ Icc a b :=
-  ⟨le_max_left _ _, max_le hab (min_le_left _ _)⟩
-
-private lemma clampToIcc_eq_self {a b t : ℝ} (ht : t ∈ Icc a b) : clampToIcc a b t = t := by
-  dsimp only [clampToIcc]; rw [min_eq_right ht.2, max_eq_right ht.1]
-
-private lemma clampToIcc_eq_right {a b t : ℝ} (hab : a ≤ b) (hbt : b ≤ t) :
-    clampToIcc a b t = b := by
-  dsimp only [clampToIcc]; rw [min_eq_left hbt, max_eq_right hab]
-
 private noncomputable def extendBCF {E : Type*} [NormedAddCommGroup E] {a b : ℝ} (hab : a ≤ b)
     (φ : BoundedContinuousFunction (Icc a b) E) (t : ℝ) : E :=
-  φ ⟨clampToIcc a b t, clampToIcc_mem_Icc hab t⟩
+  φ (projIcc a b hab t)
 
 private lemma continuous_extendBCF {E : Type*} [NormedAddCommGroup E] {a b : ℝ} (hab : a ≤ b)
     (φ : BoundedContinuousFunction (Icc a b) E) : Continuous (extendBCF hab φ) :=
-  φ.continuous.comp ((continuous_clampToIcc a b).subtype_mk _)
+  φ.continuous.comp continuous_projIcc
 
 private lemma extendBCF_eq_of_mem {E : Type*} [NormedAddCommGroup E] {a b : ℝ} (hab : a ≤ b)
     (φ : BoundedContinuousFunction (Icc a b) E) {t : ℝ} (ht : t ∈ Icc a b) :
     extendBCF hab φ t = φ ⟨t, ht⟩ :=
-  congrArg φ (Subtype.ext (clampToIcc_eq_self ht))
+  congrArg φ (projIcc_of_mem hab ht)
 
 private lemma isClosed_closedBall_bcf {E : Type*} [NormedAddCommGroup E] {a b : ℝ} (z : E) (r : ℝ) :
     IsClosed {φ : BoundedContinuousFunction (Icc a b) E | ∀ t, φ t ∈ Metric.closedBall z r} := by
@@ -389,32 +380,33 @@ theorem existsUnique_isCaputoIVPSolOn_of_lipschitzOn
     {φ | ∀ t, φ t ∈ Metric.closedBall x₀ b}
   have : CompleteSpace S := completeSpace_closedBall_bcf x₀ b
   have hG1 : 0 < Real.Gamma (m + 1) := Real.Gamma_pos_of_pos (by linarith)
-  have hx_ball_of : ∀ φ : S, ∀ s ∈ Icc t₀ (t₀ + δ), extendBCF htδ φ.1 s ∈ Metric.closedBall x₀ b :=
-    fun φ s hs ↦ by rw [extendBCF_eq_of_mem htδ φ.1 hs]; exact φ.2 ⟨s, hs⟩
-  have hFx_of : ∀ φ : S, ContinuousOn (fun s ↦ F s (extendBCF htδ φ.1 s)) (Icc t₀ (t₀ + δ)) :=
-    fun φ ↦ hF_cont.comp (continuousOn_id.prodMk (continuous_extendBCF htδ φ.1).continuousOn)
+  have hx_ball_of : ∀ φ : S, ∀ s ∈ Icc t₀ (t₀ +
+      δ), extendBCF htδ φ.val s ∈ Metric.closedBall x₀ b :=
+    fun φ s hs ↦ by rw [extendBCF_eq_of_mem htδ φ.val hs]; exact φ.property ⟨s, hs⟩
+  have hFx_of : ∀ φ : S, ContinuousOn (fun s ↦ F s (extendBCF htδ φ.val s)) (Icc t₀ (t₀ + δ)) :=
+    fun φ ↦ hF_cont.comp (continuousOn_id.prodMk (continuous_extendBCF htδ φ.val).continuousOn)
       fun s hs ↦ by
         dsimp only [Function.comp_def, id_eq]
         exact ⟨⟨hs.1, by linarith [hs.2, hδ_a]⟩, hx_ball_of φ s hs⟩
   let picardStep : S → S := fun φ ↦ by
     let ψ : BoundedContinuousFunction (Icc t₀ (t₀ + δ)) E :=
       BoundedContinuousFunction.mkOfCompact
-        ⟨fun t ↦ x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ φ.1 s)) t.1,
+        ⟨fun t ↦ x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ φ.val s)) t.val,
           continuousOn_iff_continuous_domRestrict.mp
             (continuousOn_const.add
               (continuousOn_riemannLiouvilleIntegral hm0 htδ (hFx_of φ)))⟩
     refine ⟨ψ, fun t ↦ ?_⟩
     rw [Metric.mem_closedBall, dist_eq_norm]
     have hsub : ψ t - x₀ =
-        riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ φ.1 s)) t.1 := by
+        riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ φ.val s)) t.val := by
       dsimp only [ψ, BoundedContinuousFunction.mkOfCompact_apply, ContinuousMap.coe_mk]
       exact add_sub_cancel_left _ _
     rw [hsub]
-    have hrpow : (t.1 - t₀) ^ m ≤ δ ^ m :=
-      Real.rpow_le_rpow (sub_nonneg.mpr t.2.1) (by linarith [t.2.2]) hm0.le
-    exact (norm_riemannLiouvilleIntegral_le hm0 t.2.1
-      (fun s hs ↦ hF_bound s ⟨hs.1.le, by linarith [hs.2, t.2.2, hδ_a]⟩
-        (extendBCF htδ φ.1 s) (hx_ball_of φ s ⟨hs.1.le, hs.2.le.trans t.2.2⟩))).trans
+    have hrpow : (t.val - t₀) ^ m ≤ δ ^ m :=
+      Real.rpow_le_rpow (sub_nonneg.mpr t.property.1) (by linarith [t.property.2]) hm0.le
+    exact (norm_riemannLiouvilleIntegral_le hm0 t.property.1
+      (fun s hs ↦ hF_bound s ⟨hs.1.le, by linarith [hs.2, t.property.2, hδ_a]⟩
+        (extendBCF htδ φ.val s) (hx_ball_of φ s ⟨hs.1.le, hs.2.le.trans t.property.2⟩))).trans
       ((div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hrpow hN.le) hG1.le).trans hδ_b)
   let K : ℝ≥0 := ⟨1 / 2, by norm_num⟩
   have hcontr : ContractingWith K picardStep := by
@@ -425,39 +417,40 @@ theorem existsUnique_isCaputoIVPSolOn_of_lipschitzOn
     rw [Subtype.dist_eq,
       BoundedContinuousFunction.dist_le (mul_nonneg (NNReal.coe_nonneg K) dist_nonneg)]
     intro t
-    have hdiff : dist ((picardStep φ).1 t) ((picardStep ψ).1 t) =
+    have hdiff : dist ((picardStep φ).val t) ((picardStep ψ).val t) =
         ‖riemannLiouvilleIntegral m t₀
-          (fun s ↦ F s (extendBCF htδ φ.1 s) - F s (extendBCF htδ ψ.1 s)) t.1‖ := by
+          (fun s ↦ F s (extendBCF htδ φ.val s) - F s (extendBCF htδ ψ.val s)) t.val‖ := by
       rw [dist_eq_norm]
-      change ‖(x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ φ.1 s)) t.1) -
-        (x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ ψ.1 s)) t.1)‖ = _
+      change ‖(x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ φ.val s)) t.val) -
+        (x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ ψ.val s)) t.val)‖ = _
       rw [add_sub_add_left_eq_sub,
         ← riemannLiouvilleIntegral_sub
           (ContinuousOn.riemannLiouvilleIntegrable hm0
-            ((hFx_of φ).mono (Icc_subset_Icc_right t.2.2)))
+            ((hFx_of φ).mono (Icc_subset_Icc_right t.property.2)))
           (ContinuousOn.riemannLiouvilleIntegrable hm0
-            ((hFx_of ψ).mono (Icc_subset_Icc_right t.2.2)))]
+            ((hFx_of ψ).mono (Icc_subset_Icc_right t.property.2)))]
       rfl
     rw [hdiff]
-    have hlip_bound : ∀ s ∈ Ioo t₀ t.1,
-        ‖F s (extendBCF htδ φ.1 s) - F s (extendBCF htδ ψ.1 s)‖ ≤ (L : ℝ) * dist φ ψ := by
+    have hlip_bound : ∀ s ∈ Ioo t₀ t.val,
+        ‖F s (extendBCF htδ φ.val s) - F s (extendBCF htδ ψ.val s)‖ ≤ (L : ℝ) * dist φ ψ := by
       intro s hs
-      have hs_mem : s ∈ Icc t₀ (t₀ + δ) := ⟨hs.1.le, hs.2.le.trans t.2.2⟩
-      have h2 : dist (extendBCF htδ φ.1 s) (extendBCF htδ ψ.1 s) ≤ dist φ ψ := by
-        rw [extendBCF_eq_of_mem htδ φ.1 hs_mem, extendBCF_eq_of_mem htδ ψ.1 hs_mem, Subtype.dist_eq]
+      have hs_mem : s ∈ Icc t₀ (t₀ + δ) := ⟨hs.1.le, hs.2.le.trans t.property.2⟩
+      have h2 : dist (extendBCF htδ φ.val s) (extendBCF htδ ψ.val s) ≤ dist φ ψ := by
+        rw [extendBCF_eq_of_mem htδ φ.val hs_mem, extendBCF_eq_of_mem htδ ψ.val hs_mem,
+            Subtype.dist_eq]
         exact BoundedContinuousFunction.dist_coe_le_dist (⟨s, hs_mem⟩ : Icc t₀ (t₀ + δ))
       rw [← dist_eq_norm]
-      exact ((hF_lip s ⟨hs.1.le, by linarith [hs.2, t.2.2, hδ_a]⟩).dist_le_mul
-        (extendBCF htδ φ.1 s) (hx_ball_of φ s hs_mem)
-        (extendBCF htδ ψ.1 s) (hx_ball_of ψ s hs_mem)).trans
+      exact ((hF_lip s ⟨hs.1.le, by linarith [hs.2, t.property.2, hδ_a]⟩).dist_le_mul
+        (extendBCF htδ φ.val s) (hx_ball_of φ s hs_mem)
+        (extendBCF htδ ψ.val s) (hx_ball_of ψ s hs_mem)).trans
         (mul_le_mul_of_nonneg_left h2 L.coe_nonneg)
-    have hrpow : (t.1 - t₀) ^ m ≤ δ ^ m :=
-      Real.rpow_le_rpow (sub_nonneg.mpr t.2.1) (by linarith [t.2.2]) hm0.le
+    have hrpow : (t.val - t₀) ^ m ≤ δ ^ m :=
+      Real.rpow_le_rpow (sub_nonneg.mpr t.property.1) (by linarith [t.property.2]) hm0.le
     calc ‖riemannLiouvilleIntegral m t₀
-            (fun s ↦ F s (extendBCF htδ φ.1 s) - F s (extendBCF htδ ψ.1 s)) t.1‖
-        ≤ ((L : ℝ) * dist φ ψ) * (t.1 - t₀) ^ m / Real.Gamma (m + 1) :=
-          norm_riemannLiouvilleIntegral_le hm0 t.2.1 hlip_bound
-      _ = ((L : ℝ) * (t.1 - t₀) ^ m / Real.Gamma (m + 1)) * dist φ ψ := by ring
+            (fun s ↦ F s (extendBCF htδ φ.val s) - F s (extendBCF htδ ψ.val s)) t.val‖
+        ≤ ((L : ℝ) * dist φ ψ) * (t.val - t₀) ^ m / Real.Gamma (m + 1) :=
+          norm_riemannLiouvilleIntegral_le hm0 t.property.1 hlip_bound
+      _ = ((L : ℝ) * (t.val - t₀) ^ m / Real.Gamma (m + 1)) * dist φ ψ := by ring
       _ ≤ ((L : ℝ) * δ ^ m / Real.Gamma (m + 1)) * dist φ ψ := by gcongr
       _ ≤ (K : ℝ) * dist φ ψ := by
           have hK : (L : ℝ) * δ ^ m / Real.Gamma (m + 1) ≤ (K : ℝ) := hδ_L; gcongr
@@ -465,31 +458,33 @@ theorem existsUnique_isCaputoIVPSolOn_of_lipschitzOn
     rw [Metric.mem_closedBall, BoundedContinuousFunction.const_apply, dist_self]; exact hb.le⟩
   have : Nonempty S := ⟨φ₀⟩
   obtain ⟨φ_fix, hfix, -, -⟩ := hcontr.exists_fixedPoint φ₀ (edist_ne_top _ _)
-  let x : ℝ → E := extendBCF htδ φ_fix.1
+  let x : ℝ → E := extendBCF htδ φ_fix.val
   have hvolt : ∀ t ∈ Icc t₀ (t₀ + δ),
       x t = x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (x s)) t := fun t ht ↦ by
     dsimp only [x]
-    rw [extendBCF_eq_of_mem htδ φ_fix.1 ht, ← congrArg (fun u : S ↦ u.1 ⟨t, ht⟩) hfix]; rfl
+    rw [extendBCF_eq_of_mem htδ φ_fix.val ht, ← congrArg (fun u : S ↦ u.val ⟨t, ht⟩) hfix]; rfl
   refine ⟨x, isCaputoIVPSolOn_of_volterra hm0 hm1 htδ (hFx_of φ_fix) hvolt, hx_ball_of φ_fix,
     fun y hy_sol hy_b ↦ ?_⟩
   let φ_y : S := ⟨BoundedContinuousFunction.mkOfCompact
-    ⟨fun t ↦ y t.1, continuousOn_iff_continuous_domRestrict.mp hy_sol.continuousOn⟩,
-    fun t ↦ hy_b t.1 t.2⟩
+    ⟨fun t ↦ y t.val, continuousOn_iff_continuous_domRestrict.mp hy_sol.continuousOn⟩,
+    fun t ↦ hy_b t.val t.property⟩
   have hFy_cont : ContinuousOn (fun s ↦ F s (y s)) (Icc t₀ (t₀ + δ)) :=
     hF_cont.comp (continuousOn_id.prodMk hy_sol.continuousOn) fun s hs ↦ by
       dsimp only [Function.comp_def, id_eq]; exact ⟨⟨hs.1, by linarith [hs.2, hδ_a]⟩, hy_b s hs⟩
   have hfix_y : picardStep φ_y = φ_y := by
     ext t
-    have hcongr : riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ φ_y.1 s)) t.1 =
-        riemannLiouvilleIntegral m t₀ (fun s ↦ F s (y s)) t.1 :=
+    have hcongr : riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ φ_y.val s)) t.val =
+        riemannLiouvilleIntegral m t₀ (fun s ↦ F s (y s)) t.val :=
       riemannLiouvilleIntegral_congr fun s hs ↦ by
-        rw [extendBCF_eq_of_mem htδ φ_y.1 ⟨hs.1.le, hs.2.le.trans t.2.2⟩]; rfl
-    change x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ φ_y.1 s)) t.1 = y t.1
-    rw [hcongr]; exact (hy_sol.eq_add_riemannLiouvilleIntegral hm0 hm1 hFy_cont t.1 t.2).symm
+        rw [extendBCF_eq_of_mem htδ φ_y.val ⟨hs.1.le, hs.2.le.trans t.property.2⟩]; rfl
+    change x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htδ φ_y.val s)) t.val =
+        y t.val
+    rw [hcongr]; exact (hy_sol.eq_add_riemannLiouvilleIntegral hm0 hm1 hFy_cont t.val
+        t.property).symm
   have hφ_eq : φ_fix = φ_y :=
     (hcontr.fixedPoint_unique hfix).trans (hcontr.fixedPoint_unique hfix_y).symm
   intro t ht; dsimp only [x]
-  rw [extendBCF_eq_of_mem htδ φ_fix.1 ht, congrArg (fun u : S ↦ u.1 ⟨t, ht⟩) hφ_eq]; rfl
+  rw [extendBCF_eq_of_mem htδ φ_fix.val ht, congrArg (fun u : S ↦ u.val ⟨t, ht⟩) hφ_eq]; rfl
 
 end PicardLocal
 
@@ -512,27 +507,26 @@ private lemma exists_isCaputoIVPSolOn_step_extend
     ∃ x : ℝ → E, IsCaputoIVPSolOn m F t₀ T₂ x₀ x ∧ EqOn x x_prev (Icc t₀ T₁) ∧
       ∀ t ∈ Icc T₁ T₂, x t ∈ Metric.closedBall (x_prev T₁) r₀ := by
   let z : E := x_prev T₁
-  let x_clamp : ℝ → E := fun s ↦ x_prev (clampToIcc t₀ T₁ s)
+  let x_clamp : ℝ → E := fun s ↦ x_prev (projIcc t₀ T₁ ht₀T₁ s)
   have hx_clamp_cont : Continuous x_clamp :=
-    (continuousOn_iff_continuous_domRestrict.mp hprev_sol.continuousOn).comp
-      ((continuous_clampToIcc t₀ T₁).subtype_mk (clampToIcc_mem_Icc ht₀T₁))
+    (continuousOn_iff_continuous_domRestrict.mp hprev_sol.continuousOn).comp continuous_projIcc
   have hunion_Icc : ∀ {f : ℝ → E}, ContinuousOn f (Icc t₀ T₁) → ContinuousOn f (Icc T₁ T₂) →
       ContinuousOn f (Icc t₀ T₂) := fun h1 h2 ↦ by
     simpa [Icc_union_Icc_eq_Icc ht₀T₁ hT₁T₂.le] using
       ContinuousOn.union_of_isClosed h1 h2 isClosed_Icc isClosed_Icc
   let g_ext : ℝ → E := fun s ↦ F s (x_clamp s)
   have hg_ext_eq : ∀ s ∈ Icc t₀ T₁, g_ext s = F s (x_prev s) := fun s hs ↦ by
-    dsimp only [g_ext, x_clamp]; rw [clampToIcc_eq_self hs]
+    simp only [g_ext, x_clamp, projIcc_of_mem ht₀T₁ hs]
   have hg_ext_cont : ContinuousOn g_ext (Icc t₀ T₂) :=
     hunion_Icc (hprev_cont.congr hg_ext_eq)
       (hF_cont_ball.comp (continuousOn_id.prodMk hx_clamp_cont.continuousOn) fun s hs ↦ by
-        dsimp only [Function.comp_def, id_eq, x_clamp]; rw [clampToIcc_eq_right ht₀T₁ hs.1]
+        simp only [id_eq, x_clamp, projIcc_of_right_le ht₀T₁ hs.1]
         exact ⟨⟨ht₀T₁.trans hs.1, hs.2⟩, Metric.mem_closedBall_self hr₀.le⟩)
   have hg_ext_bound : ∀ s ∈ Icc t₀ T₂, ‖g_ext s‖ ≤ N := by
     intro s hs
     by_cases hsT₁ : s ≤ T₁
     · rw [hg_ext_eq s ⟨hs.1, hsT₁⟩]; exact hprev_bound s ⟨hs.1, hsT₁⟩
-    · push Not at hsT₁; dsimp only [g_ext, x_clamp]; rw [clampToIcc_eq_right ht₀T₁ hsT₁.le]
+    · push Not at hsT₁; simp only [g_ext, x_clamp, projIcc_of_right_le ht₀T₁ hsT₁.le]
       exact hF_bound_ball s ⟨hsT₁.le, hs.2⟩ z (Metric.mem_closedBall_self hr₀.le)
   let hist : ℝ → E := fun t ↦
     x₀ + riemannLiouvilleIntegral m t₀ g_ext t - riemannLiouvilleIntegral m T₁ g_ext t
@@ -568,41 +562,41 @@ private lemma exists_isCaputoIVPSolOn_step_extend
                 N * (t - T₁) ^ m / Real.Gamma (m + 1) by ring]
   let S : Set (BoundedContinuousFunction (Icc T₁ T₂) E) := {φ | ∀ t, φ t ∈ Metric.closedBall z r₀}
   have : CompleteSpace S := completeSpace_closedBall_bcf z r₀
-  have hy_ball_of : ∀ φ : S, ∀ s ∈ Icc T₁ T₂, extendBCF hT₁T₂.le φ.1 s ∈ Metric.closedBall z r₀ :=
-    fun φ s hs ↦ by rw [extendBCF_eq_of_mem hT₁T₂.le φ.1 hs]; exact φ.2 ⟨s, hs⟩
-  have hFy_of : ∀ φ : S, ContinuousOn (fun s ↦ F s (extendBCF hT₁T₂.le φ.1 s)) (Icc T₁ T₂) :=
+  have hy_ball_of : ∀ φ : S, ∀ s ∈ Icc T₁ T₂, extendBCF hT₁T₂.le φ.val s ∈ Metric.closedBall z r₀ :=
+    fun φ s hs ↦ by rw [extendBCF_eq_of_mem hT₁T₂.le φ.val hs]; exact φ.property ⟨s, hs⟩
+  have hFy_of : ∀ φ : S, ContinuousOn (fun s ↦ F s (extendBCF hT₁T₂.le φ.val s)) (Icc T₁ T₂) :=
     fun φ ↦ (hF_cont_ball.mono (prod_mono (Icc_subset_Icc_left ht₀T₁) Subset.rfl)).comp
-      (continuousOn_id.prodMk (continuous_extendBCF hT₁T₂.le φ.1).continuousOn)
+      (continuousOn_id.prodMk (continuous_extendBCF hT₁T₂.le φ.val).continuousOn)
       fun s hs ↦ ⟨hs, hy_ball_of φ s hs⟩
   let stepOp : S → S := fun φ ↦
     ⟨BoundedContinuousFunction.mkOfCompact
-      ⟨fun t ↦ hist t.1 +
-          riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.1 s)) t.1,
+      ⟨fun t ↦ hist t.val +
+          riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.val s)) t.val,
         continuousOn_iff_continuous_domRestrict.mp
           (hhist_cont.add (continuousOn_riemannLiouvilleIntegral hm0 hT₁T₂.le (hFy_of φ)))⟩,
      fun t ↦ by
        rw [Metric.mem_closedBall, dist_eq_norm]
-       change ‖(hist t.1 +
-           riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.1 s)) t.1) - z‖ ≤ r₀
-       rw [show (hist t.1 +
-           riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.1 s)) t.1) - z =
-           (hist t.1 - z) +
-             riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.1 s)) t.1 by abel]
-       have hrl_b := norm_riemannLiouvilleIntegral_le hm0 t.2.1
-         (fun s hs ↦ hF_bound_ball s ⟨hs.1.le, hs.2.le.trans t.2.2⟩
-           (extendBCF hT₁T₂.le φ.1 s) (hy_ball_of φ s ⟨hs.1.le, hs.2.le.trans t.2.2⟩))
-       have hrpow : (t.1 - T₁) ^ m ≤ (T₂ - T₁) ^ m :=
-         Real.rpow_le_rpow (sub_nonneg.mpr t.2.1) (sub_le_sub_right t.2.2 T₁) hm0.le
-       calc ‖(hist t.1 - z) +
-               riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.1 s)) t.1‖
-           ≤ ‖hist t.1 - z‖ +
-               ‖riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.1 s)) t.1‖ :=
+       change ‖(hist t.val +
+           riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.val s)) t.val) - z‖ ≤ r₀
+       rw [show (hist t.val +
+           riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.val s)) t.val) - z =
+           (hist t.val - z) +
+             riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.val s)) t.val by abel]
+       have hrl_b := norm_riemannLiouvilleIntegral_le hm0 t.property.1
+         (fun s hs ↦ hF_bound_ball s ⟨hs.1.le, hs.2.le.trans t.property.2⟩
+           (extendBCF hT₁T₂.le φ.val s) (hy_ball_of φ s ⟨hs.1.le, hs.2.le.trans t.property.2⟩))
+       have hrpow : (t.val - T₁) ^ m ≤ (T₂ - T₁) ^ m :=
+         Real.rpow_le_rpow (sub_nonneg.mpr t.property.1) (sub_le_sub_right t.property.2 T₁) hm0.le
+       calc ‖(hist t.val - z) +
+               riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.val s)) t.val‖
+           ≤ ‖hist t.val - z‖ +
+               ‖riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.val s)) t.val‖ :=
              norm_add_le _ _
-         _ ≤ 4 * N * (t.1 - T₁) ^ m / Real.Gamma (m + 1) := by
-               linarith [add_le_add (hhist_bound t.1 t.2) hrl_b,
-                 show 4 * N * (t.1 - T₁) ^ m / Real.Gamma (m + 1) =
-                   3 * N * (t.1 - T₁) ^ m / Real.Gamma (m + 1) +
-                     N * (t.1 - T₁) ^ m / Real.Gamma (m + 1) by ring]
+         _ ≤ 4 * N * (t.val - T₁) ^ m / Real.Gamma (m + 1) := by
+               linarith [add_le_add (hhist_bound t.val t.property) hrl_b,
+                 show 4 * N * (t.val - T₁) ^ m / Real.Gamma (m + 1) =
+                   3 * N * (t.val - T₁) ^ m / Real.Gamma (m + 1) +
+                     N * (t.val - T₁) ^ m / Real.Gamma (m + 1) by ring]
          _ ≤ 4 * N * (T₂ - T₁) ^ m / Real.Gamma (m + 1) := by gcongr
          _ ≤ r₀ := hstep_b⟩
   let K : ℝ≥0 := ⟨1 / 2, by norm_num⟩
@@ -614,43 +608,43 @@ private lemma exists_isCaputoIVPSolOn_step_extend
     rw [Subtype.dist_eq, BoundedContinuousFunction.dist_le (mul_nonneg (NNReal.coe_nonneg K)
       dist_nonneg)]
     intro t
-    have hdiff : dist ((stepOp φ).1 t) ((stepOp ψ).1 t) =
+    have hdiff : dist ((stepOp φ).val t) ((stepOp ψ).val t) =
         ‖riemannLiouvilleIntegral m T₁
-          (fun s ↦ F s (extendBCF hT₁T₂.le φ.1 s) - F s (extendBCF hT₁T₂.le ψ.1 s)) t.1‖ := by
+          (fun s ↦ F s (extendBCF hT₁T₂.le φ.val s) - F s (extendBCF hT₁T₂.le ψ.val s)) t.val‖ := by
       rw [dist_eq_norm]
-      change ‖(hist t.1 +
-          riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.1 s)) t.1) -
-        (hist t.1 +
-          riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le ψ.1 s)) t.1)‖ = _
+      change ‖(hist t.val +
+          riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le φ.val s)) t.val) -
+        (hist t.val +
+          riemannLiouvilleIntegral m T₁ (fun s ↦ F s (extendBCF hT₁T₂.le ψ.val s)) t.val)‖ = _
       rw [add_sub_add_left_eq_sub,
         ← riemannLiouvilleIntegral_sub
           (ContinuousOn.riemannLiouvilleIntegrable hm0
-            ((hFy_of φ).mono (Icc_subset_Icc_right t.2.2)))
+            ((hFy_of φ).mono (Icc_subset_Icc_right t.property.2)))
           (ContinuousOn.riemannLiouvilleIntegrable hm0
-            ((hFy_of ψ).mono (Icc_subset_Icc_right t.2.2)))]
+            ((hFy_of ψ).mono (Icc_subset_Icc_right t.property.2)))]
       rfl
     rw [hdiff]
-    have hlip_b : ∀ s ∈ Ioo T₁ t.1,
-        ‖F s (extendBCF hT₁T₂.le φ.1 s) - F s (extendBCF hT₁T₂.le ψ.1 s)‖ ≤
+    have hlip_b : ∀ s ∈ Ioo T₁ t.val,
+        ‖F s (extendBCF hT₁T₂.le φ.val s) - F s (extendBCF hT₁T₂.le ψ.val s)‖ ≤
           (L₀ : ℝ) * dist φ ψ := by
       intro s hs
-      have hs_mem : s ∈ Icc T₁ T₂ := ⟨hs.1.le, hs.2.le.trans t.2.2⟩
-      have h2 : dist (extendBCF hT₁T₂.le φ.1 s) (extendBCF hT₁T₂.le ψ.1 s) ≤ dist φ ψ := by
-        rw [extendBCF_eq_of_mem hT₁T₂.le φ.1 hs_mem, extendBCF_eq_of_mem hT₁T₂.le ψ.1 hs_mem,
+      have hs_mem : s ∈ Icc T₁ T₂ := ⟨hs.1.le, hs.2.le.trans t.property.2⟩
+      have h2 : dist (extendBCF hT₁T₂.le φ.val s) (extendBCF hT₁T₂.le ψ.val s) ≤ dist φ ψ := by
+        rw [extendBCF_eq_of_mem hT₁T₂.le φ.val hs_mem, extendBCF_eq_of_mem hT₁T₂.le ψ.val hs_mem,
           Subtype.dist_eq]
         exact BoundedContinuousFunction.dist_coe_le_dist (⟨s, hs_mem⟩ : Icc T₁ T₂)
       rw [← dist_eq_norm]
       exact ((hF_lip_ball s hs_mem).dist_le_mul
-        (extendBCF hT₁T₂.le φ.1 s) (hy_ball_of φ s hs_mem)
-        (extendBCF hT₁T₂.le ψ.1 s) (hy_ball_of ψ s hs_mem)).trans
+        (extendBCF hT₁T₂.le φ.val s) (hy_ball_of φ s hs_mem)
+        (extendBCF hT₁T₂.le ψ.val s) (hy_ball_of ψ s hs_mem)).trans
         (mul_le_mul_of_nonneg_left h2 L₀.coe_nonneg)
-    have hrpow : (t.1 - T₁) ^ m ≤ (T₂ - T₁) ^ m :=
-      Real.rpow_le_rpow (sub_nonneg.mpr t.2.1) (sub_le_sub_right t.2.2 T₁) hm0.le
+    have hrpow : (t.val - T₁) ^ m ≤ (T₂ - T₁) ^ m :=
+      Real.rpow_le_rpow (sub_nonneg.mpr t.property.1) (sub_le_sub_right t.property.2 T₁) hm0.le
     calc ‖riemannLiouvilleIntegral m T₁
-            (fun s ↦ F s (extendBCF hT₁T₂.le φ.1 s) - F s (extendBCF hT₁T₂.le ψ.1 s)) t.1‖
-        ≤ ((L₀ : ℝ) * dist φ ψ) * (t.1 - T₁) ^ m / Real.Gamma (m + 1) :=
-          norm_riemannLiouvilleIntegral_le hm0 t.2.1 hlip_b
-      _ = ((L₀ : ℝ) * (t.1 - T₁) ^ m / Real.Gamma (m + 1)) * dist φ ψ := by ring
+            (fun s ↦ F s (extendBCF hT₁T₂.le φ.val s) - F s (extendBCF hT₁T₂.le ψ.val s)) t.val‖
+        ≤ ((L₀ : ℝ) * dist φ ψ) * (t.val - T₁) ^ m / Real.Gamma (m + 1) :=
+          norm_riemannLiouvilleIntegral_le hm0 t.property.1 hlip_b
+      _ = ((L₀ : ℝ) * (t.val - T₁) ^ m / Real.Gamma (m + 1)) * dist φ ψ := by ring
       _ ≤ ((L₀ : ℝ) * (T₂ - T₁) ^ m / Real.Gamma (m + 1)) * dist φ ψ := by gcongr
       _ ≤ (K : ℝ) * dist φ ψ := by
           have hK : (L₀ : ℝ) * (T₂ - T₁) ^ m / Real.Gamma (m + 1) ≤ (K : ℝ) := hstep_L; gcongr
@@ -658,21 +652,21 @@ private lemma exists_isCaputoIVPSolOn_step_extend
     rw [Metric.mem_closedBall, BoundedContinuousFunction.const_apply, dist_self]; exact hr₀.le⟩
   have : Nonempty S := ⟨φ₀⟩
   obtain ⟨φ_fix, hfix, -, -⟩ := hcontr.exists_fixedPoint φ₀ (edist_ne_top _ _)
-  let x : ℝ → E := fun t ↦ if t ≤ T₁ then x_prev t else extendBCF hT₁T₂.le φ_fix.1 t
+  let x : ℝ → E := fun t ↦ if t ≤ T₁ then x_prev t else extendBCF hT₁T₂.le φ_fix.val t
   have hx_eq_prev : EqOn x x_prev (Icc t₀ T₁) :=
     fun t ht ↦ ite_eq_left_iff.mpr fun h ↦ absurd ht.2 h
-  have hx_right : ∀ t ∈ Icc T₁ T₂, x t = extendBCF hT₁T₂.le φ_fix.1 t := by
+  have hx_right : ∀ t ∈ Icc T₁ T₂, x t = extendBCF hT₁T₂.le φ_fix.val t := by
     intro t ht
     rcases ht.1.eq_or_lt with rfl | hlt
-    · rw [hx_eq_prev ⟨ht₀T₁, le_rfl⟩, extendBCF_eq_of_mem hT₁T₂.le φ_fix.1 ht,
-        ← congrArg (fun u : S ↦ u.1 ⟨T₁, ht⟩) hfix]
+    · rw [hx_eq_prev ⟨ht₀T₁, le_rfl⟩, extendBCF_eq_of_mem hT₁T₂.le φ_fix.val ht,
+        ← congrArg (fun u : S ↦ u.val ⟨T₁, ht⟩) hfix]
       change z = hist T₁ + riemannLiouvilleIntegral m T₁ _ T₁
       rw [hhist_T₁, riemannLiouvilleIntegral_same, add_zero]
     · exact ite_eq_right_iff.mpr fun h ↦ absurd h (not_le.mpr hlt)
   have hx_ball : ∀ t ∈ Icc T₁ T₂, x t ∈ Metric.closedBall z r₀ := fun t ht ↦ by
     rw [hx_right t ht]; exact hy_ball_of φ_fix t ht
   have hx_cont : ContinuousOn x (Icc t₀ T₂) := hunion_Icc (hprev_sol.continuousOn.congr hx_eq_prev)
-    ((continuous_extendBCF hT₁T₂.le φ_fix.1).continuousOn.congr hx_right)
+    ((continuous_extendBCF hT₁T₂.le φ_fix.val).continuousOn.congr hx_right)
   have hFx_cont : ContinuousOn (fun s ↦ F s (x s)) (Icc t₀ T₂) :=
     hunion_Icc (hprev_cont.congr fun s hs ↦ by rw [hx_eq_prev hs])
       ((hF_cont_ball.mono (prod_mono (Icc_subset_Icc_left ht₀T₁) Subset.rfl)).comp
@@ -685,10 +679,10 @@ private lemma exists_isCaputoIVPSolOn_step_extend
         riemannLiouvilleIntegral_congr fun s hs ↦ by rw [hx_eq_prev ⟨hs.1.le, hs.2.le.trans htT₁⟩]]
       exact hprev_sol.eq_add_riemannLiouvilleIntegral hm0 hm1 hprev_cont t ⟨ht.1, htT₁⟩
     · push Not at htT₁; have ht_mem : t ∈ Icc T₁ T₂ := ⟨htT₁.le, ht.2⟩
-      rw [hx_right t ht_mem, extendBCF_eq_of_mem hT₁T₂.le φ_fix.1 ht_mem,
-        ← congrArg (fun u : S ↦ u.1 ⟨t, ht_mem⟩) hfix]
+      rw [hx_right t ht_mem, extendBCF_eq_of_mem hT₁T₂.le φ_fix.val ht_mem,
+        ← congrArg (fun u : S ↦ u.val ⟨t, ht_mem⟩) hfix]
       change hist t + riemannLiouvilleIntegral m T₁
-        (fun s ↦ F s (extendBCF hT₁T₂.le φ_fix.1 s)) t = _
+        (fun s ↦ F s (extendBCF hT₁T₂.le φ_fix.val s)) t = _
       rw [riemannLiouvilleIntegral_congr fun s hs ↦
         congrArg (F s) (hx_right s ⟨hs.1.le, hs.2.le.trans ht.2⟩).symm]
       have hsplit_of : ∀ {h : ℝ → E}, ContinuousOn h (Icc t₀ T₂) →
@@ -905,10 +899,10 @@ theorem existsUnique_isCaputoIVPSolIci_of_compact_trapping
       IsCaputoIVPSolOn m F t₀ T_star x₀ x ∧ ∀ t ∈ Icc t₀ T_star, x t ∈ K := by
     intro T_star hT_star
     have hlocal_box : ∀ p : Icc t₀ T_star ×ˢ K, ∃ δ > 0, ∃ ρ > 0, ∃ L₁ : ℝ≥0,
-        Metric.closedBall p.1.2 ρ ⊆ U ∧
-        (∀ s ∈ Icc t₀ T_star, LipschitzOnWith L₁ (F s) (Metric.closedBall p.1.2 ρ)) ∧
-        ∀ s ∈ Icc t₀ T_star, s ∈ Metric.ball p.1.1 δ →
-          ∀ w ∈ Metric.closedBall p.1.2 ρ, ‖F s w‖ ≤ ‖F p.1.1 p.1.2‖ + 1 := by
+        Metric.closedBall p.val.2 ρ ⊆ U ∧
+        (∀ s ∈ Icc t₀ T_star, LipschitzOnWith L₁ (F s) (Metric.closedBall p.val.2 ρ)) ∧
+        ∀ s ∈ Icc t₀ T_star, s ∈ Metric.ball p.val.1 δ →
+          ∀ w ∈ Metric.closedBall p.val.2 ρ, ‖F s w‖ ≤ ‖F p.val.1 p.val.2‖ + 1 := by
       intro ⟨⟨t, z⟩, ht, hz⟩
       obtain ⟨r₁, hr₁, L₁, hball_U, hlip_r₁⟩ := hF_lip T_star hT_star z (hKU hz)
       obtain ⟨δ₁, hδ₁, hclose⟩ := Metric.continuousWithinAt_iff.mp
@@ -927,7 +921,7 @@ theorem existsUnique_isCaputoIVPSolIci_of_compact_trapping
     choose δ_of hδ_pos ρ_of hρ_pos L_of hball_U hlip_of hbound_of using hlocal_box
     obtain ⟨s, hs_cov⟩ := (isCompact_Icc.prod hK_compact).elim_finite_subcover
       (fun p : Icc t₀ T_star ×ˢ K ↦
-        Metric.ball p.1.1 (δ_of p / 2) ×ˢ Metric.ball p.1.2 (ρ_of p / 2))
+        Metric.ball p.val.1 (δ_of p / 2) ×ˢ Metric.ball p.val.2 (ρ_of p / 2))
       (fun _ ↦ Metric.isOpen_ball.prod Metric.isOpen_ball)
       fun q hq ↦ mem_iUnion.mpr ⟨⟨q, hq⟩,
         ⟨Metric.mem_ball_self (half_pos (hδ_pos ⟨q, hq⟩)),
@@ -935,7 +929,7 @@ theorem existsUnique_isCaputoIVPSolIci_of_compact_trapping
     have hs_ne : s.Nonempty := by
       obtain ⟨p, hp_s, _⟩ := mem_iUnion₂.mp (hs_cov (a := (t₀, x₀)) ⟨⟨le_rfl, hT_star.le⟩, hx₀K⟩)
       exact ⟨p, hp_s⟩
-    let N : ℝ := s.sup' hs_ne fun p ↦ ‖F p.1.1 p.1.2‖ + 1
+    let N : ℝ := s.sup' hs_ne fun p ↦ ‖F p.val.1 p.val.2‖ + 1
     have hN : 0 < N := (Finset.lt_sup'_iff hs_ne).mpr ⟨_, hs_ne.choose_spec, by positivity⟩
     let r₀ : ℝ := s.inf' hs_ne fun p ↦ ρ_of p / 2
     have hr₀ : 0 < r₀ := (Finset.lt_inf'_iff hs_ne).mpr fun p _ ↦ half_pos (hρ_pos p)
@@ -947,16 +941,16 @@ theorem existsUnique_isCaputoIVPSolIci_of_compact_trapping
         ∀ t ∈ Icc t₀ T_star, dist t T₁ ≤ τ₀ → ∀ w ∈ Metric.closedBall y r₀, ‖F t w‖ ≤ N := by
       intro T₁ hT₁ y hy
       obtain ⟨p, hp_s, hT₁_ball, hy_ball⟩ := mem_iUnion₂.mp (hs_cov (a := (T₁, y)) ⟨hT₁, hy⟩)
-      have hsub_p : Metric.closedBall y r₀ ⊆ Metric.closedBall p.1.2 (ρ_of p) := fun w hw ↦ by
+      have hsub_p : Metric.closedBall y r₀ ⊆ Metric.closedBall p.val.2 (ρ_of p) := fun w hw ↦ by
         rw [Metric.mem_closedBall] at hw ⊢; rw [Metric.mem_ball] at hy_ball
-        linarith [dist_triangle w y p.1.2, Finset.inf'_le (fun q ↦ ρ_of q / 2) hp_s]
+        linarith [dist_triangle w y p.val.2, Finset.inf'_le (fun q ↦ ρ_of q / 2) hp_s]
       refine ⟨hsub_p.trans (hball_U p),
         ((hlip_of p T₁ hT₁).mono hsub_p).weaken (Finset.le_sup hp_s), fun t ht ht_dist w hw ↦ ?_⟩
-      have ht_ball : t ∈ Metric.ball p.1.1 (δ_of p) := by
+      have ht_ball : t ∈ Metric.ball p.val.1 (δ_of p) := by
         rw [Metric.mem_ball] at hT₁_ball ⊢
-        linarith [dist_triangle t T₁ p.1.1, Finset.inf'_le (fun q ↦ δ_of q / 2) hp_s]
+        linarith [dist_triangle t T₁ p.val.1, Finset.inf'_le (fun q ↦ δ_of q / 2) hp_s]
       exact (hbound_of p t ht ht_ball w (hsub_p hw)).trans
-        (Finset.le_sup' (fun q : Icc t₀ T_star ×ˢ K ↦ ‖F q.1.1 q.1.2‖ + 1) hp_s)
+        (Finset.le_sup' (fun q : Icc t₀ T_star ×ˢ K ↦ ‖F q.val.1 q.val.2‖ + 1) hp_s)
     have hG1 : 0 < Real.Gamma (m + 1) := Real.Gamma_pos_of_pos (by linarith)
     let δ₁ : ℝ := (r₀ * Real.Gamma (m + 1) / (4 * N)) ^ (1 / m)
     let δ₂ : ℝ := (Real.Gamma (m + 1) / (2 * ((L₀ : ℝ) + 1))) ^ (1 / m)
@@ -1078,17 +1072,18 @@ theorem exists_isCaputoIVPSolOn_of_continuousOn
     rw [div_le_iff₀ hG1]; have := (le_div_iff₀ hN).mp hpow; linarith
   let S : Set (BoundedContinuousFunction (Icc t₀ (t₀ + γ)) E) :=
     {φ | ∀ t, φ t ∈ Metric.closedBall x₀ b}
-  have hx_ball_of : ∀ φ : S, ∀ s ∈ Icc t₀ (t₀ + γ), extendBCF htγ φ.1 s ∈ Metric.closedBall x₀ b :=
-    fun φ s hs ↦ by rw [extendBCF_eq_of_mem htγ φ.1 hs]; exact φ.2 ⟨s, hs⟩
-  have hFx_of : ∀ φ : S, ContinuousOn (fun s ↦ F s (extendBCF htγ φ.1 s)) (Icc t₀ (t₀ + γ)) :=
-    fun φ ↦ hF_cont.comp (continuousOn_id.prodMk (continuous_extendBCF htγ φ.1).continuousOn)
+  have hx_ball_of : ∀ φ : S, ∀ s ∈ Icc t₀ (t₀ +
+      γ), extendBCF htγ φ.val s ∈ Metric.closedBall x₀ b :=
+    fun φ s hs ↦ by rw [extendBCF_eq_of_mem htγ φ.val hs]; exact φ.property ⟨s, hs⟩
+  have hFx_of : ∀ φ : S, ContinuousOn (fun s ↦ F s (extendBCF htγ φ.val s)) (Icc t₀ (t₀ + γ)) :=
+    fun φ ↦ hF_cont.comp (continuousOn_id.prodMk (continuous_extendBCF htγ φ.val).continuousOn)
       fun s hs ↦ by
         dsimp only [Function.comp_def, id_eq]
         exact ⟨⟨hs.1, by linarith [hs.2, hγ_a]⟩, hx_ball_of φ s hs⟩
   let tonelliOp (h : ℝ) (hh : 0 < h) (φ : S) : S :=
     ⟨BoundedContinuousFunction.mkOfCompact
       ⟨fun t ↦ x₀ + riemannLiouvilleIntegral m t₀
-          (fun s ↦ F s (extendBCF htγ φ.1 s)) (max t₀ (t.1 - h)),
+          (fun s ↦ F s (extendBCF htγ φ.val s)) (max t₀ (t.val - h)),
         continuousOn_iff_continuous_domRestrict.mp (continuousOn_const.add
           ((continuousOn_riemannLiouvilleIntegral hm0 htγ (hFx_of φ)).comp
             (continuous_const.max (continuous_id.sub continuous_const)).continuousOn
@@ -1098,45 +1093,45 @@ theorem exists_isCaputoIVPSolOn_of_continuousOn
      fun t ↦ by
        rw [Metric.mem_closedBall, dist_eq_norm]
        change ‖(x₀ + riemannLiouvilleIntegral m t₀
-           (fun s ↦ F s (extendBCF htγ φ.1 s)) (max t₀ (t.1 - h))) - x₀‖ ≤ b
+           (fun s ↦ F s (extendBCF htγ φ.val s)) (max t₀ (t.val - h))) - x₀‖ ≤ b
        rw [add_sub_cancel_left]
-       have hle_γ : max t₀ (t.1 - h) - t₀ ≤ γ := by
-         have h1 : max t₀ (t.1 - h) ≤ max t₀ t.1 := max_le_max_left t₀ (sub_le_self t.1 hh.le)
-         rw [max_eq_right t.2.1] at h1; linarith [t.2.2]
-       have hrp : (max t₀ (t.1 - h) - t₀) ^ m ≤ γ ^ m :=
+       have hle_γ : max t₀ (t.val - h) - t₀ ≤ γ := by
+         have h1 : max t₀ (t.val - h) ≤ max t₀ t.val := max_le_max_left t₀ (sub_le_self t.val hh.le)
+         rw [max_eq_right t.property.1] at h1; linarith [t.property.2]
+       have hrp : (max t₀ (t.val - h) - t₀) ^ m ≤ γ ^ m :=
          Real.rpow_le_rpow (sub_nonneg.mpr (le_max_left _ _)) hle_γ hm0.le
        exact (norm_riemannLiouvilleIntegral_le hm0 (le_max_left _ _)
          (fun s hs ↦ hF_bound s ⟨hs.1.le, by linarith [hs.2, hle_γ, hγ_a]⟩
-           (extendBCF htγ φ.1 s) (hx_ball_of φ s ⟨hs.1.le, by linarith [hs.2, hle_γ]⟩))).trans
+           (extendBCF htγ φ.val s) (hx_ball_of φ s ⟨hs.1.le, by linarith [hs.2, hle_γ]⟩))).trans
          ((div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hrp hN.le) hG1.le).trans hγ_ball)⟩
-  have htonelli_inc : ∀ (h : ℝ) (hh : 0 < h) (φ : S) (t₁ t₂ : Icc t₀ (t₀ + γ)), t₁.1 ≤ t₂.1 →
-      ‖(tonelliOp h hh φ).1 t₂ - (tonelliOp h hh φ).1 t₁‖ ≤
-        2 * N * (t₂.1 - t₁.1) ^ m / Real.Gamma (m + 1) := by
+  have htonelli_inc : ∀ (h : ℝ) (hh : 0 < h) (φ : S) (t₁ t₂ : Icc t₀ (t₀ + γ)), t₁.val ≤ t₂.val →
+      ‖(tonelliOp h hh φ).val t₂ - (tonelliOp h hh φ).val t₁‖ ≤
+        2 * N * (t₂.val - t₁.val) ^ m / Real.Gamma (m + 1) := by
     intro h hh φ t₁ t₂ ht₁t₂
-    let u₁ : ℝ := max t₀ (t₁.1 - h)
-    let u₂ : ℝ := max t₀ (t₂.1 - h)
+    let u₁ : ℝ := max t₀ (t₁.val - h)
+    let u₂ : ℝ := max t₀ (t₂.val - h)
     have hu₁u₂ : u₁ ≤ u₂ := max_le_max_left t₀ (by linarith)
-    have hdiff_le : u₂ - u₁ ≤ t₂.1 - t₁.1 := by
+    have hdiff_le : u₂ - u₁ ≤ t₂.val - t₁.val := by
       dsimp only [u₁, u₂]
-      rcases le_total (t₂.1 - h) t₀ with h2 | h2
-      · rw [max_eq_left h2]; linarith [le_max_left t₀ (t₁.1 - h), t₁.2.1]
-      · rw [max_eq_right h2]; linarith [le_max_right t₀ (t₁.1 - h)]
-    have hu₂_γ : u₂ ≤ t₀ + γ := (max_le t₂.2.1 (by linarith)).trans t₂.2.2
-    change ‖(x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htγ φ.1 s)) u₂) -
-      (x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htγ φ.1 s)) u₁)‖ ≤ _
+      rcases le_total (t₂.val - h) t₀ with h2 | h2
+      · rw [max_eq_left h2]; linarith [le_max_left t₀ (t₁.val - h), t₁.property.1]
+      · rw [max_eq_right h2]; linarith [le_max_right t₀ (t₁.val - h)]
+    have hu₂_γ : u₂ ≤ t₀ + γ := (max_le t₂.property.1 (by linarith)).trans t₂.property.2
+    change ‖(x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htγ φ.val s)) u₂) -
+      (x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (extendBCF htγ φ.val s)) u₁)‖ ≤ _
     rw [add_sub_add_left_eq_sub]
-    have hrp : (u₂ - u₁) ^ m ≤ (t₂.1 - t₁.1) ^ m :=
+    have hrp : (u₂ - u₁) ^ m ≤ (t₂.val - t₁.val) ^ m :=
       Real.rpow_le_rpow (sub_nonneg.mpr hu₁u₂) hdiff_le hm0.le
     exact (norm_riemannLiouvilleIntegral_sub_le hm0 hm1 (le_max_left _ _) hu₁u₂ hN.le
       ((hFx_of φ).mono (Icc_subset_Icc_right hu₂_γ))
       (fun s hs ↦ hF_bound s ⟨hs.1, by linarith [hs.2, hu₂_γ, hγ_a]⟩
-        (extendBCF htγ φ.1 s) (hx_ball_of φ s ⟨hs.1, hs.2.trans hu₂_γ⟩))).trans
+        (extendBCF htγ φ.val s) (hx_ball_of φ s ⟨hs.1, hs.2.trans hu₂_γ⟩))).trans
       (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hrp (by positivity)) hG1.le)
   let φ₀ : S := ⟨BoundedContinuousFunction.const _ x₀, fun _ ↦ by
     rw [Metric.mem_closedBall, BoundedContinuousFunction.const_apply, dist_self]; exact hb.le⟩
   have hiter_agree : ∀ (h : ℝ) (hh : 0 < h) (j : ℕ) (t : ℝ) (ht : t ∈ Icc t₀ (t₀ + γ)),
       t ≤ t₀ + min γ ((j : ℝ) * h) →
-      ((tonelliOp h hh)^[j + 1] φ₀).1 ⟨t, ht⟩ = ((tonelliOp h hh)^[j] φ₀).1 ⟨t, ht⟩ := by
+      ((tonelliOp h hh)^[j + 1] φ₀).val ⟨t, ht⟩ = ((tonelliOp h hh)^[j] φ₀).val ⟨t, ht⟩ := by
     intro h hh j
     induction j with
     | zero =>
@@ -1160,18 +1155,18 @@ theorem exists_isCaputoIVPSolOn_of_continuousOn
           have hmin : s - t₀ ≤ min γ ((j : ℝ) * h) :=
             le_min (by linarith [hs.2, ht.2]) (by linarith [hs.2])
           linarith
-      have h1 : extendBCF htγ (tonelliOp h hh ((tonelliOp h hh)^[j] φ₀)).1 s =
-          ((tonelliOp h hh)^[j + 1] φ₀).1 ⟨s, hs_mem⟩ := by
+      have h1 : extendBCF htγ (tonelliOp h hh ((tonelliOp h hh)^[j] φ₀)).val s =
+          ((tonelliOp h hh)^[j + 1] φ₀).val ⟨s, hs_mem⟩ := by
         rw [Function.iterate_succ_apply' (tonelliOp h hh) j φ₀]
         exact extendBCF_eq_of_mem htγ _ hs_mem
-      have h2 := extendBCF_eq_of_mem htγ ((tonelliOp h hh)^[j] φ₀).1 hs_mem
+      have h2 := extendBCF_eq_of_mem htγ ((tonelliOp h hh)^[j] φ₀).val hs_mem
       exact congrArg (F s) (h1.trans ((ih s hs_mem hs_bound).trans h2.symm))
   let hk : ℕ → ℝ := fun k ↦ γ / ((k : ℝ) + 1)
   have hhk : ∀ k : ℕ, 0 < hk k := fun k ↦ by dsimp only [hk]; positivity
   let z_seq : ℕ → S := fun k ↦ (tonelliOp (hk k) (hhk k))^[k] φ₀
   let y_seq : ℕ → S := fun k ↦ (tonelliOp (hk k) (hhk k))^[k + 1] φ₀
   have hzy_diff : ∀ k : ℕ, ∀ t : Icc t₀ (t₀ + γ),
-      ‖(y_seq k).1 t - (z_seq k).1 t‖ ≤ 4 * N * (hk k) ^ m / Real.Gamma (m + 1) := by
+      ‖(y_seq k).val t - (z_seq k).val t‖ ≤ 4 * N * (hk k) ^ m / Real.Gamma (m + 1) := by
     intro k t
     let Tk : ℝ := t₀ + (k : ℝ) * hk k
     have hkhk : (k : ℝ) * hk k ≤ γ := by
@@ -1180,77 +1175,78 @@ theorem exists_isCaputoIVPSolOn_of_continuousOn
     have hTk_mem : Tk ∈ Icc t₀ (t₀ + γ) :=
       ⟨by dsimp only [Tk]; linarith [mul_nonneg (Nat.cast_nonneg k) (hhk k).le],
         by dsimp only [Tk]; linarith⟩
-    have hagree_Tk : (y_seq k).1 ⟨Tk, hTk_mem⟩ = (z_seq k).1 ⟨Tk, hTk_mem⟩ :=
+    have hagree_Tk : (y_seq k).val ⟨Tk, hTk_mem⟩ = (z_seq k).val ⟨Tk, hTk_mem⟩ :=
       hiter_agree (hk k) (hhk k) k Tk hTk_mem (by dsimp only [Tk]; linarith [le_min hkhk le_rfl])
-    by_cases htTk : t.1 ≤ Tk
-    · rw [hiter_agree (hk k) (hhk k) k t.1 t.2
+    by_cases htTk : t.val ≤ Tk
+    · rw [hiter_agree (hk k) (hhk k) k t.val t.property
         (htTk.trans (by dsimp only [Tk]; linarith [le_min hkhk le_rfl])), sub_self, norm_zero]
       positivity
     · push Not at htTk
-      have hrp : (t.1 - Tk) ^ m ≤ (hk k) ^ m := by
+      have hrp : (t.val - Tk) ^ m ≤ (hk k) ^ m := by
         refine Real.rpow_le_rpow (sub_nonneg.mpr htTk.le) ?_ hm0.le
         have hsum : (k : ℝ) * hk k + hk k = γ := by
           dsimp only [hk]; field_simp [show ((k : ℝ) + 1) ≠ 0 by positivity]
-        dsimp only [Tk]; linarith [t.2.2]
-      have hstep_Tk : ∀ w : S, ‖(tonelliOp (hk k) (hhk k) w).1 t -
-          (tonelliOp (hk k) (hhk k) w).1 ⟨Tk, hTk_mem⟩‖ ≤ 2 * N * (hk k) ^ m / Real.Gamma (m + 1) :=
+        dsimp only [Tk]; linarith [t.property.2]
+      have hstep_Tk : ∀ w : S, ‖(tonelliOp (hk k) (hhk k) w).val t -
+          (tonelliOp (hk k) (hhk k) w).val ⟨Tk, hTk_mem⟩‖ ≤
+              2 * N * (hk k) ^ m / Real.Gamma (m + 1) :=
         fun w ↦ (htonelli_inc (hk k) (hhk k) w ⟨Tk, hTk_mem⟩ t htTk.le).trans (by gcongr)
-      have hy_inc : ‖(y_seq k).1 t - (y_seq k).1 ⟨Tk, hTk_mem⟩‖ ≤
+      have hy_inc : ‖(y_seq k).val t - (y_seq k).val ⟨Tk, hTk_mem⟩‖ ≤
           2 * N * (hk k) ^ m / Real.Gamma (m + 1) := by
-        have h1 : (y_seq k).1 = (tonelliOp (hk k) (hhk k) (z_seq k)).1 := by
+        have h1 : (y_seq k).val = (tonelliOp (hk k) (hhk k) (z_seq k)).val := by
           dsimp only [y_seq, z_seq]; rw [Function.iterate_succ_apply']
         rw [h1]; exact hstep_Tk (z_seq k)
-      have hz_inc : ‖(z_seq k).1 t - (z_seq k).1 ⟨Tk, hTk_mem⟩‖ ≤
+      have hz_inc : ‖(z_seq k).val t - (z_seq k).val ⟨Tk, hTk_mem⟩‖ ≤
           2 * N * (hk k) ^ m / Real.Gamma (m + 1) := by
         cases k with
         | zero => change ‖x₀ - x₀‖ ≤ _; rw [sub_self, norm_zero]; positivity
         | succ j =>
-          have h1 : (z_seq (j + 1)).1 = (tonelliOp (hk (j + 1)) (hhk (j + 1))
-              ((tonelliOp (hk (j + 1)) (hhk (j + 1)))^[j] φ₀)).1 := by
+          have h1 : (z_seq (j + 1)).val = (tonelliOp (hk (j + 1)) (hhk (j + 1))
+              ((tonelliOp (hk (j + 1)) (hhk (j + 1)))^[j] φ₀)).val := by
             dsimp only [z_seq]; rw [Function.iterate_succ_apply']
           rw [h1]; exact hstep_Tk _
-      rw [show (y_seq k).1 t - (z_seq k).1 t = ((y_seq k).1 t - (y_seq k).1 ⟨Tk, hTk_mem⟩) -
-        ((z_seq k).1 t - (z_seq k).1 ⟨Tk, hTk_mem⟩) by rw [hagree_Tk]; abel]
+      rw [show (y_seq k).val t - (z_seq k).val t = ((y_seq k).val t - (y_seq k).val ⟨Tk, hTk_mem⟩) -
+        ((z_seq k).val t - (z_seq k).val ⟨Tk, hTk_mem⟩) by rw [hagree_Tk]; abel]
       exact (norm_sub_le _ _).trans (by
         linarith [add_le_add hy_inc hz_inc, show 4 * N * (hk k) ^ m / Real.Gamma (m + 1) =
           2 * N * (hk k) ^ m / Real.Gamma (m + 1) +
             2 * N * (hk k) ^ m / Real.Gamma (m + 1) by ring])
   have hequi : Equicontinuous
-      (fun x : range (fun k : ℕ ↦ (y_seq k).1) ↦ (x.1 : Icc t₀ (t₀ + γ) → E)) := by
+      (fun x : range (fun k : ℕ ↦ (y_seq k).val) ↦ (x.val : Icc t₀ (t₀ + γ) → E)) := by
     intro t₁; rw [Metric.equicontinuousAt_iff]; intro ε hε
     let δ : ℝ := ((ε / 2) * Real.Gamma (m + 1) / (2 * N)) ^ (1 / m)
     have hδ : 0 < δ := Real.rpow_pos_of_pos (by positivity) _
     refine ⟨δ, hδ, fun t₂ ht₂ ⟨_, k, rfl⟩ ↦ ?_⟩
     rw [dist_eq_norm]
-    have hdist : |t₁.1 - t₂.1| < δ := by
+    have hdist : |t₁.val - t₂.val| < δ := by
       rw [dist_comm] at ht₂; simpa [Subtype.dist_eq, Real.dist_eq] using ht₂
-    have hrp : |t₁.1 - t₂.1| ^ m ≤ δ ^ m := Real.rpow_le_rpow (abs_nonneg _) hdist.le hm0.le
-    have hinc : ‖(y_seq k).1 t₁ - (y_seq k).1 t₂‖ ≤
-        2 * N * |t₁.1 - t₂.1| ^ m / Real.Gamma (m + 1) := by
-      have hyk : (y_seq k).1 = (tonelliOp (hk k) (hhk k) (z_seq k)).1 := by
+    have hrp : |t₁.val - t₂.val| ^ m ≤ δ ^ m := Real.rpow_le_rpow (abs_nonneg _) hdist.le hm0.le
+    have hinc : ‖(y_seq k).val t₁ - (y_seq k).val t₂‖ ≤
+        2 * N * |t₁.val - t₂.val| ^ m / Real.Gamma (m + 1) := by
+      have hyk : (y_seq k).val = (tonelliOp (hk k) (hhk k) (z_seq k)).val := by
         dsimp only [y_seq, z_seq]; rw [Function.iterate_succ_apply']
       rw [hyk]
-      rcases le_total t₂.1 t₁.1 with h21 | h12
+      rcases le_total t₂.val t₁.val with h21 | h12
       · rw [abs_of_nonneg (sub_nonneg.mpr h21)]
         exact htonelli_inc (hk k) (hhk k) (z_seq k) t₂ t₁ h21
       · rw [abs_of_nonpos (sub_nonpos.mpr h12), neg_sub, norm_sub_rev]
         exact htonelli_inc (hk k) (hhk k) (z_seq k) t₁ t₂ h12
-    calc ‖(y_seq k).1 t₁ - (y_seq k).1 t₂‖
-        ≤ 2 * N * |t₁.1 - t₂.1| ^ m / Real.Gamma (m + 1) := hinc
+    calc ‖(y_seq k).val t₁ - (y_seq k).val t₂‖
+        ≤ 2 * N * |t₁.val - t₂.val| ^ m / Real.Gamma (m + 1) := hinc
       _ ≤ 2 * N * δ ^ m / Real.Gamma (m + 1) := by gcongr
       _ = 2 * N * ((ε / 2) * Real.Gamma (m + 1) / (2 * N)) / Real.Gamma (m + 1) := by
             dsimp only [δ]
             rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hm0.ne', Real.rpow_one]
       _ = ε / 2 := by field_simp [hN.ne', hG1.ne']
       _ < ε := half_lt_self hε
-  have hcomp_cl : IsCompact (closure (range fun k : ℕ ↦ (y_seq k).1)) :=
+  have hcomp_cl : IsCompact (closure (range fun k : ℕ ↦ (y_seq k).val)) :=
     BoundedContinuousFunction.arzela_ascoli (Metric.closedBall x₀ b)
-      (ProperSpace.isCompact_closedBall x₀ b) (range fun k : ℕ ↦ (y_seq k).1)
-      (by rintro _ t ⟨k, rfl⟩; exact (y_seq k).2 t) hequi
+      (ProperSpace.isCompact_closedBall x₀ b) (range fun k : ℕ ↦ (y_seq k).val)
+      (by rintro _ t ⟨k, rfl⟩; exact (y_seq k).property t) hequi
   obtain ⟨x_bcf, hx_cl, φ, hφ_mono, hφ_lim⟩ :=
     hcomp_cl.tendsto_subseq fun k ↦ subset_closure (mem_range_self k)
   let x_sol : S := ⟨x_bcf, (isClosed_closedBall_bcf x₀ b).closure_subset_iff.mpr
-    (range_subset_iff.mpr fun k ↦ (y_seq k).2) hx_cl⟩
+    (range_subset_iff.mpr fun k ↦ (y_seq k).property) hx_cl⟩
   let x : ℝ → E := extendBCF htγ x_bcf
   have heval_cont : ∀ u : Icc t₀ (t₀ + γ),
       Continuous (fun f : BoundedContinuousFunction (Icc t₀ (t₀ + γ)) E ↦ f u) := fun u ↦
@@ -1262,43 +1258,44 @@ theorem exists_isCaputoIVPSolOn_of_continuousOn
         (tendsto_natCast_atTop_atTop.comp hφ_mono.tendsto_atTop))
     simpa [Real.zero_rpow hm0.ne'] using h1.rpow_const (Or.inr hm0.le)
   have hz_tendsto : ∀ s ∈ Icc t₀ (t₀ + γ),
-      Tendsto (fun n : ℕ ↦ extendBCF htγ (z_seq (φ n)).1 s) atTop (𝓝 (x s)) := by
+      Tendsto (fun n : ℕ ↦ extendBCF htγ (z_seq (φ n)).val s) atTop (𝓝 (x s)) := by
     intro s hs
-    have hy_pt : Tendsto (fun n : ℕ ↦ (y_seq (φ n)).1 ⟨s, hs⟩) atTop (𝓝 (x s)) := by
+    have hy_pt : Tendsto (fun n : ℕ ↦ (y_seq (φ n)).val ⟨s, hs⟩) atTop (𝓝 (x s)) := by
       dsimp only [x]; rw [extendBCF_eq_of_mem htγ x_bcf hs]
       exact ((heval_cont ⟨s, hs⟩).tendsto x_bcf).comp hφ_lim
     have hdiff0 :
-        Tendsto (fun n : ℕ ↦ (z_seq (φ n)).1 ⟨s, hs⟩ - (y_seq (φ n)).1 ⟨s, hs⟩) atTop (𝓝 0) := by
+        Tendsto (fun n : ℕ ↦ (z_seq (φ n)).val ⟨s, hs⟩ -
+            (y_seq (φ n)).val ⟨s, hs⟩) atTop (𝓝 0) := by
       rw [tendsto_zero_iff_norm_tendsto_zero]
       refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
         (by simpa using (hhk_tendsto.const_mul (4 * N)).div_const (Real.Gamma (m + 1)))
       rw [norm_sub_rev]; exact hzy_diff (φ n) ⟨s, hs⟩
-    have hsum : Tendsto (fun n : ℕ ↦ (z_seq (φ n)).1 ⟨s, hs⟩) atTop (𝓝 (x s)) := by
+    have hsum : Tendsto (fun n : ℕ ↦ (z_seq (φ n)).val ⟨s, hs⟩) atTop (𝓝 (x s)) := by
       simpa only [add_sub_cancel, add_zero] using hy_pt.add hdiff0
     exact hsum.congr fun n ↦ (extendBCF_eq_of_mem htγ _ hs).symm
   have hvolt : ∀ t ∈ Icc t₀ (t₀ + γ),
       x t = x₀ + riemannLiouvilleIntegral m t₀ (fun s ↦ F s (x s)) t := by
     intro t ht
-    have hy_t : Tendsto (fun n : ℕ ↦ (y_seq (φ n)).1 ⟨t, ht⟩) atTop (𝓝 (x t)) := by
+    have hy_t : Tendsto (fun n : ℕ ↦ (y_seq (φ n)).val ⟨t, ht⟩) atTop (𝓝 (x t)) := by
       dsimp only [x]; rw [extendBCF_eq_of_mem htγ x_bcf ht]
       exact ((heval_cont ⟨t, ht⟩).tendsto x_bcf).comp hφ_lim
     rcases ht.1.eq_or_lt with rfl | ht₀_lt
     · rw [riemannLiouvilleIntegral_same, add_zero]
-      have hy0 : ∀ n : ℕ, (y_seq (φ n)).1 ⟨t₀, ht⟩ = x₀ := fun n ↦ by
+      have hy0 : ∀ n : ℕ, (y_seq (φ n)).val ⟨t₀, ht⟩ = x₀ := fun n ↦ by
         dsimp only [y_seq]; rw [Function.iterate_succ_apply']
         change x₀ + riemannLiouvilleIntegral m t₀ _ (max t₀ (t₀ - hk (φ n))) = x₀
         rw [max_eq_left (by linarith [hhk (φ n)]), riemannLiouvilleIntegral_same, add_zero]
       exact tendsto_nhds_unique hy_t (by simp [hy0])
     · have happrox : Tendsto (fun n : ℕ ↦ x₀ + riemannLiouvilleIntegral m t₀
-          (fun s ↦ F s (extendBCF htγ (z_seq (φ n)).1 s)) t) atTop (𝓝 (x t)) := by
+          (fun s ↦ F s (extendBCF htγ (z_seq (φ n)).val s)) t) atTop (𝓝 (x t)) := by
         have hrem : Tendsto (fun n : ℕ ↦ (x₀ + riemannLiouvilleIntegral m t₀
-            (fun s ↦ F s (extendBCF htγ (z_seq (φ n)).1 s)) t) - (y_seq (φ n)).1 ⟨t, ht⟩)
+            (fun s ↦ F s (extendBCF htγ (z_seq (φ n)).val s)) t) - (y_seq (φ n)).val ⟨t, ht⟩)
             atTop (𝓝 0) := by
           rw [tendsto_zero_iff_norm_tendsto_zero]
           refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
             (by simpa using (hhk_tendsto.const_mul (2 * N)).div_const (Real.Gamma (m + 1)))
-          have hyn : (y_seq (φ n)).1 ⟨t, ht⟩ = x₀ + riemannLiouvilleIntegral m t₀
-              (fun s ↦ F s (extendBCF htγ (z_seq (φ n)).1 s)) (max t₀ (t - hk (φ n))) := by
+          have hyn : (y_seq (φ n)).val ⟨t, ht⟩ = x₀ + riemannLiouvilleIntegral m t₀
+              (fun s ↦ F s (extendBCF htγ (z_seq (φ n)).val s)) (max t₀ (t - hk (φ n))) := by
             dsimp only [y_seq, z_seq]; rw [Function.iterate_succ_apply']; rfl
           rw [hyn, add_sub_add_left_eq_sub]
           have hle_t : max t₀ (t - hk (φ n)) ≤ t := max_le ht.1 (by linarith [hhk (φ n)])
@@ -1310,7 +1307,7 @@ theorem exists_isCaputoIVPSolOn_of_continuousOn
           exact (norm_riemannLiouvilleIntegral_sub_le hm0 hm1 (le_max_left _ _) hle_t hN.le
             ((hFx_of (z_seq (φ n))).mono (Icc_subset_Icc_right ht.2))
             (fun s hs ↦ hF_bound s ⟨hs.1, by linarith [hs.2, ht.2, hγ_a]⟩
-              (extendBCF htγ (z_seq (φ n)).1 s)
+              (extendBCF htγ (z_seq (φ n)).val s)
               (hx_ball_of (z_seq (φ n)) s ⟨hs.1, hs.2.trans ht.2⟩))).trans (by gcongr)
         simpa [add_sub_cancel] using hy_t.add hrem
       have hdom_int : IntegrableOn (fun s : ℝ ↦ ((t - s) ^ (m - 1) / Real.Gamma m) * N)
@@ -1319,7 +1316,7 @@ theorem exists_isCaputoIVPSolOn_of_continuousOn
           ContinuousOn.riemannLiouvilleIntegrable hm0
             (continuousOn_const (c := N) : ContinuousOn (fun _ : ℝ ↦ N) (Icc t₀ t))
       have hrl_lim : Tendsto (fun n : ℕ ↦ riemannLiouvilleIntegral m t₀
-            (fun s ↦ F s (extendBCF htγ (z_seq (φ n)).1 s)) t) atTop
+            (fun s ↦ F s (extendBCF htγ (z_seq (φ n)).val s)) t) atTop
           (𝓝 (riemannLiouvilleIntegral m t₀ (fun s ↦ F s (x s)) t)) := by
         rw [riemannLiouvilleIntegral_def]
         refine tendsto_integral_of_dominated_convergence
@@ -1334,7 +1331,7 @@ theorem exists_isCaputoIVPSolOn_of_continuousOn
           rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hker_nn]
           exact mul_le_mul_of_nonneg_left
             (hF_bound s ⟨hs.1.le, by linarith [hs.2, ht.2, hγ_a]⟩
-              (extendBCF htγ (z_seq (φ n)).1 s)
+              (extendBCF htγ (z_seq (φ n)).val s)
               (hx_ball_of (z_seq (φ n)) s ⟨hs.1.le, hs.2.le.trans ht.2⟩)) hker_nn
         · filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
           have hs_γ : s ∈ Icc t₀ (t₀ + γ) := ⟨hs.1.le, hs.2.le.trans ht.2⟩

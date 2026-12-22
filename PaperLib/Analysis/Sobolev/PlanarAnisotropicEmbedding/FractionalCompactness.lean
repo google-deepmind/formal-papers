@@ -15,7 +15,11 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -41,6 +45,12 @@ Hölder interpolation upgrade from `L²(Ω)` convergence + `L⁶(Ω)` boundednes
   `TauCeti.PlanarKPEnergy.exists_subseq_tendsto_lp_restrict_of_mem_bounded`: weak compactness,
   local `L^r(Ω)` compactness (`1 ≤ r < 4` and `L⁶`-upgraded `1 ≤ r < 6`), and global a.e.
   diagonal selection.
+
+## References
+
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,8 +75,9 @@ private lemma toLp_postcomp_ofReal (f : 𝓢(E₂, ℝ)) :
     (f.postcompCLM Complex.ofRealCLM).toLp 2 (volume : Measure E₂) =
       Complex.ofRealCLM.compLp (f.toLp 2 (volume : Measure E₂)) := by
   refine Lp.ext ?_
-  filter_upwards [(f.postcompCLM Complex.ofRealCLM).coeFn_toLp 2 volume,
-    Complex.ofRealCLM.coeFn_compLp (f.toLp 2 volume), f.coeFn_toLp 2 volume] with z h1 h2 h3
+  filter_upwards [(f.postcompCLM Complex.ofRealCLM).coeFn_toLp two_ne_zero volume,
+    Complex.ofRealCLM.coeFn_compLp (f.toLp 2 volume),
+    f.coeFn_toLp two_ne_zero volume] with z h1 h2 h3
   rw [h1, h2, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply, h3]; rfl
 
 private lemma norm_toLp_postcomp_ofReal (f : 𝓢(E₂, ℝ)) :
@@ -74,8 +85,8 @@ private lemma norm_toLp_postcomp_ofReal (f : 𝓢(E₂, ℝ)) :
       ‖f.toLp 2 (volume : Measure E₂)‖ := by
   rw [Lp.norm_def, Lp.norm_def]; congr 1
   refine eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) (Lp.aestronglyMeasurable _) ?_
-  filter_upwards [(f.postcompCLM Complex.ofRealCLM).coeFn_toLp 2 volume,
-    f.coeFn_toLp 2 volume] with z h1 h2
+  filter_upwards [(f.postcompCLM Complex.ofRealCLM).coeFn_toLp two_ne_zero volume,
+    f.coeFn_toLp two_ne_zero volume] with z h1 h2
   rw [h1, h2, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply, Complex.norm_real]
 
 private lemma inner_e₀_eq (ξ : E₂) : ⟪ξ, e₀⟫_ℝ = ξ 0 := by
@@ -86,8 +97,9 @@ private lemma inner_e₁_eq (ξ : E₂) : ⟪ξ, e₁⟫_ℝ = ξ 1 := by
 
 private lemma norm_fourier_schwartz_sq (f : 𝓢(E₂, ℂ)) :
     ‖f.toLp 2 (volume : Measure E₂)‖ ^ 2 = ∫ ξ : E₂, ‖𝓕 f ξ‖ ^ 2 := by
-  rw [← Lp.norm_fourier_eq (f.toLp 2 volume), SchwartzMap.toLp_fourier_eq]
-  exact ((𝓕 f).memLp 2 volume).norm_toLp_sq
+  rw [← Lp.norm_fourier_eq (f.toLp 2 volume), SchwartzMap.toLp_fourier_eq,
+    SchwartzMap.toLp_of_ne_zero (𝓕 f) two_ne_zero]
+  exact ((𝓕 f).memLp 2 two_ne_zero volume).norm_toLp_sq
 
 private lemma pointwise_bessel_half_kp_le (gC : 𝓢(E₂, ℂ)) (ξ : E₂) :
     ‖(((1 + ‖ξ‖ ^ 2) ^ ((1 / 2 : ℝ) / 2) : ℝ) : ℂ) •
@@ -166,8 +178,9 @@ private lemma norm_toBesselPotentialSpaceCLM_half_ofSchwartz (g : 𝓢(E₂, ℝ
   let f₂ : 𝓢(E₂, ℂ) := ∂_{e₁} gC
   have hw :
       (fun ξ : E₂ ↦
-        (((1 + ‖ξ‖ ^ 2) ^ ((1 / 2 : ℝ) / 2) : ℝ) : ℂ)).HasTemperateGrowth := by
-    fun_prop
+        (((1 + ‖ξ‖ ^ 2) ^ ((1 / 2 : ℝ) / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
+    Complex.hasTemperateGrowth_ofReal.comp
+      (Function.hasTemperateGrowth_one_add_norm_sq_rpow E₂ _)
   let W : 𝓢(E₂, ℂ) := SchwartzMap.smulLeftCLM ℂ
     (fun ξ : E₂ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((1 / 2 : ℝ) / 2) : ℝ) : ℂ)) (𝓕 f₀)
   have hW_eq : ∀ ξ : E₂,
@@ -180,13 +193,14 @@ private lemma norm_toBesselPotentialSpaceCLM_half_ofSchwartz (g : 𝓢(E₂, ℝ
         ‖W.toLp 2 (volume : Measure E₂)‖ := by
       rw [SchwartzMap.norm_toBesselPotentialSpaceCLM, Lp.norm_def]
       congr 1
-      exact eLpNorm_congr_ae ((W.coeFn_toLp 2 volume).trans (.of_forall hW_eq)).symm
-    rw [he]
-    exact (W.memLp 2 volume).norm_toLp_sq
+      exact eLpNorm_congr_ae
+        ((W.coeFn_toLp two_ne_zero volume).trans (.of_forall hW_eq)).symm
+    rw [he, W.toLp_of_ne_zero two_ne_zero]
+    exact (W.memLp 2 two_ne_zero volume).norm_toLp_sq
   have hint_W : Integrable (fun ξ : E₂ ↦ ‖W ξ‖ ^ 2) volume :=
-    (W.memLp 2 volume).norm.integrable_sq
+    (W.memLp 2 two_ne_zero volume).norm.integrable_sq
   have hint_f (f : 𝓢(E₂, ℂ)) : Integrable (fun ξ : E₂ ↦ ‖𝓕 f ξ‖ ^ 2) volume :=
-    ((𝓕 f).memLp 2 volume).norm.integrable_sq
+    ((𝓕 f).memLp 2 two_ne_zero volume).norm.integrable_sq
   have hint01 :
       Integrable (fun ξ : E₂ ↦ ‖𝓕 f₀ ξ‖ ^ 2 + ‖𝓕 f₁ ξ‖ ^ 2) volume :=
     (hint_f f₀).add (hint_f f₁)
@@ -211,11 +225,11 @@ private lemma norm_toBesselPotentialSpaceCLM_half_ofSchwartz (g : 𝓢(E₂, ℝ
             ‖(∂_{e₀} (∂_{e₀} g)).toLp 2 volume‖ ^ 2 +
             ‖(∂_{e₁} g).toLp 2 volume‖ ^ 2) := by
           have h0 : f₀ = (∂_{e₀} g).postcompCLM Complex.ofRealCLM :=
-            lineDerivOp_postcompCLM e₀ Complex.ofRealCLM g
+            SchwartzMap.lineDerivOp_postcompCLM g Complex.ofRealCLM e₀
           have h1 : f₁ = (∂_{e₀} (∂_{e₀} g)).postcompCLM Complex.ofRealCLM := by
-            simp only [f₁, h0, lineDerivOp_postcompCLM]
+            simp only [f₁, h0, SchwartzMap.lineDerivOp_postcompCLM]
           have h2 : f₂ = (∂_{e₁} g).postcompCLM Complex.ofRealCLM :=
-            lineDerivOp_postcompCLM e₁ Complex.ofRealCLM g
+            SchwartzMap.lineDerivOp_postcompCLM g Complex.ofRealCLM e₁
           rw [h0, h1, h2, norm_toLp_postcomp_ofReal, norm_toLp_postcomp_ofReal,
             norm_toLp_postcomp_ofReal]
       _ = (Real.sqrt 2 * ‖ofSchwartz g‖) ^ 2 := by
@@ -306,12 +320,13 @@ private lemma exists_besselHalf_eq_ofReal_val (u : PlanarKPEnergy) :
     have heq : (fun n ↦ (h n).toDistr) = fun n ↦
         ((Complex.ofRealCLM.compLp (ofSchwartz (g n)).val :
           Lp ℂ 2 (volume : Measure E₂)) : 𝓢'(E₂, ℂ)) := funext fun n ↦ by
-      simp only [h, SchwartzMap.toDistr_toBesselPotentialSpaceCLM, lineDerivOp_postcompCLM,
-        ofSchwartz_val, ← toLp_postcomp_ofReal, Lp.toTemperedDistribution_toLp_eq]
+      simp only [h, SchwartzMap.toDistr_toBesselPotentialSpaceCLM,
+        SchwartzMap.lineDerivOp_postcompCLM, ofSchwartz_val, ← toLp_postcomp_ofReal,
+        Lp.toTemperedDistribution_toLp_eq]
     rw [heq]; exact (hval_cont.tendsto u).comp hg
   refine ⟨w, tendsto_nhds_unique ((htoDistr_cont.tendsto w).comp hw) hlim2, ?_⟩
   exact le_of_tendsto_of_tendsto hw.norm (tendsto_const_nhds.mul hg.norm) (.of_forall fun n ↦ by
-    simpa only [h, lineDerivOp_postcompCLM] using
+    simpa only [h, SchwartzMap.lineDerivOp_postcompCLM] using
       norm_toBesselPotentialSpaceCLM_half_ofSchwartz (g n))
 
 /-- Every `u : PlanarKPEnergy` has complexified `val` in `H^{1/2}(ℝ²)`. -/
@@ -471,9 +486,10 @@ theorem memLp_val_of_two_le_lt_four (u : PlanarKPEnergy) {r : ℝ≥0∞} (hr2 :
   obtain ⟨σ, hσ1, hσ_top, hsum, hdim⟩ := exists_young_exponent_two hr2 hr4
   have hK : MemLp (besselKernel (1 / 2) : E₂ → ℝ) σ volume :=
     PaperLib.Sobolev.memLp_besselKernel (by positivity) hσ1 hσ_top hdim
+  have hr0 : 0 < r := (by norm_num : (0 : ℝ≥0∞) < 2).trans_le hr2
   have hconv_mem : MemLp (besselKernel (1 / 2) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
       (g : E₂ → ℂ)) r volume := by
-    refine memLp_iff.mpr ?_
+    refine (memLp_iff_eLpNorm_of_pos hr0).mpr ?_
     calc eLpNorm (besselKernel (1 / 2) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
             (g : E₂ → ℂ)) r volume
         ≤ ‖ContinuousLinearMap.lsmul ℝ ℝ (E := ℂ)‖ₑ *
@@ -488,7 +504,7 @@ theorem memLp_val_of_two_le_lt_four (u : PlanarKPEnergy) {r : ℝ≥0∞} (hr2 :
       eLpNorm (fun z : E₂ ↦ (u.val z : ℂ)) r volume :=
     eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable u.val) huC_mem.aestronglyMeasurable
       (.of_forall fun z ↦ by simp)
-  exact memLp_iff.mpr (by rw [heq]; exact huC_mem.eLpNorm_lt_top)
+  exact (memLp_iff_eLpNorm_of_pos hr0).mpr (by rw [heq]; exact huC_mem.eLpNorm_lt_top)
 
 /-- For `r < 4` and any bounded `Ω ⊆ ℝ²`, every `u : PlanarKPEnergy` satisfies
 `u.val ∈ L^r(Ω)`. -/
@@ -577,11 +593,11 @@ theorem exists_subseq_tendsto_lp_restrict_of_lt_six_of_bounded_six
   let μ := volume.restrict Ω
   have hμ_fin : μ univ < ⊤ := by simpa [μ] using hΩ
   have hvm : ∀ n, MemLp (v n) 6 μ := fun n ↦
-    memLp_iff.mpr ((hv₆ n).trans_lt (lt_top_iff_ne_top.mpr hM₆))
+    (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr ((hv₆ n).trans_lt (lt_top_iff_ne_top.mpr hM₆))
   obtain ⟨N₀, hN₀⟩ :=
     eventually_atTop.mp (hv₂.eventually (gt_mem_nhds (by simp : (0 : ℝ≥0∞) < ⊤)))
   have hdiff0_meas : AEStronglyMeasurable (v N₀ - v₀) μ :=
-    (memLp_iff.mpr (hN₀ N₀ le_rfl)).aestronglyMeasurable
+    ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (hN₀ N₀ le_rfl)).aestronglyMeasurable
   have hv₀_meas : AEStronglyMeasurable v₀ μ := by
     have heq : v₀ = v N₀ - (v N₀ - v₀) := by ext x; simp
     rw [heq]; exact (hvm N₀).aestronglyMeasurable.sub hdiff0_meas
@@ -652,7 +668,7 @@ theorem exists_subseq_tendsto_lp_restrict_of_mem_bounded {M : ℝ} {M₆ : ℝ�
           simp only [RCLike.inner_apply, conj_trivial, hx]
           by_cases hxK : x ∈ K <;> simp [hxK, mul_comm]
         have hL_weak0 : Tendsto (fun j ↦ L (w (ψ (τ j)))) atTop (𝓝 (L u₀)) :=
-          (WeakBilin.eval_continuous (topDualPairing ℝ PlanarKPEnergy).flip L).tendsto _
+          (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ PlanarKPEnergy) L).tendsto _
             |>.comp (hweak₁.comp (hψ.comp hτ.tendsto_atTop))
         have hL_weak : Tendsto (fun j ↦ ∫ x in K, g x * (w (ψ (τ j))).val x) atTop
             (𝓝 (∫ x in K, g x * u₀.val x)) := by

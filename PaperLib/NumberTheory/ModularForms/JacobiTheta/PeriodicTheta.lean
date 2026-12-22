@@ -52,6 +52,11 @@ periodic heat semigroup `AddCircle.heatSemigroup`:
   `AddCircle.heatSemigroup_add`, `AddCircle.heatSemigroup_fourier_re`,
   `AddCircle.tendstoUniformly_heatSemigroup`, `AddCircle.tendsto_heatSemigroup`,
   `AddCircle.periodicTheta_one_half_pos_lt`, `AddCircle.heatSemigroup_one_fourier_one_re`.
+
+## References
+
+* Markus Faulhuber, Stefan Steinerberger, *Maximal Polarization for Periodic Configurations on
+  the Real Line*, arXiv:2305.01532 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -332,10 +337,11 @@ theorem hasProd_periodicTheta {α : ℝ} (hα : 0 < α) (x : ℝ) :
     have hm_c : (n : ℂ) * ((n : ℂ) - 1) = 2 * (m : ℂ) := by
       exact_mod_cast (by linarith : n * (n - 1) = 2 * m)
     have hq_exp : q = Complex.exp (-2 * (Real.pi : ℂ) * α) := by
-      dsimp only [q, r]; rw [← Real.exp_nat_mul, Complex.ofReal_exp]; congr 1; push_cast; ring
+      dsimp only [q, r]; rw [← exp_natCast_mul, Complex.ofReal_exp]; congr 1; push_cast; ring
     have hz_exp : z = Complex.exp (-(Real.pi : ℂ) * α + 2 * (Real.pi : ℂ) * Complex.I * x) := by
       dsimp only [z, r, w]; rw [Complex.ofReal_exp, ← Complex.exp_add]; congr 1; push_cast; ring
-    rw [hdiv, hq_exp, hz_exp, ← Complex.exp_int_mul, ← Complex.exp_int_mul, ← Complex.exp_add,
+    rw [hdiv, hq_exp, hz_exp, ← Complex.exp_intCast_mul, ← Complex.exp_intCast_mul, ←
+        Complex.exp_add,
       ← Complex.exp_add]
     congr 1; linear_combination (Real.pi : ℂ) * (α : ℂ) * hm_c
   have hp1 : TauCeti.qPochhammerInf q q = ∏' k : ℕ, (1 - q ^ (k + 1)) := by
@@ -379,14 +385,14 @@ theorem hasProd_periodicTheta {α : ℝ} (hα : 0 < α) (x : ℝ) :
         Complex.sin_neg, ← Complex.ofReal_cos]; ring
     have hr_odd : ((r ^ (2 * k + 1) : ℝ) : ℂ) =
         (Real.exp (-(2 * k + 1 : ℝ) * Real.pi * α) : ℂ) := by
-      dsimp only [r]; rw [← Real.exp_nat_mul]; congr 2; push_cast; ring
+      dsimp only [r]; rw [← exp_natCast_mul]; congr 2; push_cast; ring
     have hr_sq_odd : (((r ^ (2 * k + 1)) ^ 2 : ℝ) : ℂ) =
         (Real.exp (-2 * (2 * k + 1 : ℝ) * Real.pi * α) : ℂ) := by
       have h1 : (r ^ (2 * k + 1)) ^ 2 = Real.exp (-2 * (2 * k + 1 : ℝ) * Real.pi * α) := by
-        dsimp only [r]; rw [← pow_mul, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+        dsimp only [r]; rw [← pow_mul, ← exp_natCast_mul]; congr 1; push_cast; ring
       rw [h1]
     have hr_even : q ^ (k + 1) = (Real.exp (-2 * (k + 1 : ℝ) * Real.pi * α) : ℂ) := by
-      dsimp only [q, r]; rw [← Complex.ofReal_pow, ← pow_mul, ← Real.exp_nat_mul]
+      dsimp only [q, r]; rw [← Complex.ofReal_pow, ← pow_mul, ← exp_natCast_mul]
       congr 2; push_cast; ring
     have hq_k : q ^ k * z = ((r ^ (2 * k + 1) : ℝ) : ℂ) * w := by
       dsimp only [q, z]; push_cast; rw [← pow_mul, pow_succ]; ring
@@ -438,7 +444,7 @@ private lemma jacobiTripleFactor_pos {α : ℝ} (hα : 0 < α) (x : ℝ) (k : �
   have hcos_ge : -1 ≤ Real.cos (2 * Real.pi * x) := Real.neg_one_le_cos _
   have hexp2 : Real.exp (-2 * (2 * k + 1 : ℝ) * Real.pi * α) =
       Real.exp (-(2 * k + 1 : ℝ) * Real.pi * α) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   have hsq : 0 < (1 - Real.exp (-(2 * k + 1 : ℝ) * Real.pi * α)) ^ 2 :=
     sq_pos_of_pos (sub_pos.mpr hr)
   have hmul : -2 * Real.exp (-(2 * k + 1 : ℝ) * Real.pi * α) ≤
@@ -597,11 +603,11 @@ theorem periodicTheta_lt_zero {α : ℝ} (hα : 0 < α) {x : UnitAddCircle} (hx 
 `‖x‖ ∈ [0, 1 / 2]`. -/
 theorem periodicTheta_eq_real_norm (α : ℝ) (x : UnitAddCircle) :
     periodicTheta α x = Real.periodicTheta α ‖x‖ := by
-  let t : ℝ := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) x).1
+  let t : ℝ := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) x).val
   have ht_coe : (t : UnitAddCircle) = x :=
     AddCircle.coe_equivIoc (p := (1 : ℝ)) (a := -1 / 2) (y := x)
   have ht_mem : t ∈ Set.Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) :=
-    (AddCircle.equivIoc (1 : ℝ) (-1 / 2) x).2
+    (AddCircle.equivIoc (1 : ℝ) (-1 / 2) x).property
   have ht_abs : |t| ≤ |(1 : ℝ)| / 2 := by
     rw [abs_one, abs_le]; exact ⟨by linarith [ht_mem.1], by linarith [ht_mem.2]⟩
   have hnorm : ‖x‖ = |t| := by
@@ -652,11 +658,11 @@ theorem periodicTheta_half_lt {α : ℝ} (hα : 0 < α) {x : UnitAddCircle}
     simpa using AddCircle.norm_le_half_period (p := (1 : ℝ)) (x := x) one_ne_zero
   rw [h1]
   refine lt_of_le_of_ne h2 fun hnorm ↦ hx ?_
-  let t : ℝ := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) x).1
+  let t : ℝ := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) x).val
   have ht_coe : (t : UnitAddCircle) = x :=
     AddCircle.coe_equivIoc (p := (1 : ℝ)) (a := -1 / 2) (y := x)
   have ht_mem : t ∈ Set.Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) :=
-    (AddCircle.equivIoc (1 : ℝ) (-1 / 2) x).2
+    (AddCircle.equivIoc (1 : ℝ) (-1 / 2) x).property
   have ht_abs : |t| ≤ |(1 : ℝ)| / 2 := by
     rw [abs_one, abs_le]; exact ⟨by linarith [ht_mem.1], by linarith [ht_mem.2]⟩
   have hnt : ‖x‖ = |t| := by
@@ -919,10 +925,11 @@ private lemma periodicTheta_le_off_ball {α δ : ℝ} (hα : 0 < α) (hα1 : α 
     periodicTheta α y ≤
       (1 + ∑' k : ℤ, Real.exp (-Real.pi / 8 * (k : ℝ) ^ 2)) *
         ((Real.sqrt α)⁻¹ * Real.exp (-(min (Real.pi * δ ^ 2) (Real.pi / 8)) / α)) := by
-  let t : ℝ := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) y).1
+  let t : ℝ := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) y).val
   have ht_coe : (t : UnitAddCircle) = y :=
     AddCircle.coe_equivIoc (p := (1 : ℝ)) (a := -1 / 2) (y := y)
-  have ht_mem : t ∈ Set.Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) y).2
+  have ht_mem : t ∈ Set.Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) :=
+      (AddCircle.equivIoc (1 : ℝ) (-1 / 2) y).property
   have ht_abs : |t| ≤ |(1 : ℝ)| / 2 := by
     rw [abs_one, abs_le]; exact ⟨by linarith [ht_mem.1], by linarith [ht_mem.2]⟩
   have hy_norm : δ ≤ |t| := by

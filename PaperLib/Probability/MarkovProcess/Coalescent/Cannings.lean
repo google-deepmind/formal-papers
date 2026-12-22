@@ -4,6 +4,7 @@ public import PaperLib.Probability.MarkovProcess.Coalescent.Family
 public import TauCeti.MeasureTheory.MeasurableSpace.StdSimplex
 public import TauCeti.Probability.Distributions.Multinomial.Basic
 
+import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Data.Nat.Factorial.Cast
 import Mathlib.Logic.Equiv.Fintype
@@ -47,6 +48,11 @@ Wright–Fisher witness.
 ## Formalization notes
 
 None.
+
+## References
+
+* Thierry Huillet, Martin Möhle, *Asymptotic genealogies for a class of generalized
+  Wright-Fisher models*, arXiv:2106.10939 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -262,14 +268,14 @@ theorem isCoalescentProbFamily_mixedMultinomialPhi {Ω : Type*} [MeasurableSpace
     refine congrArg₂ (· + ·) ?_ Finset.sum_comm
     let snocEmb : (Σ f : Fin j ↪ Fin N, {r : Fin N // ∀ i, f i ≠ r}) ≃ (Fin (j + 1) ↪ Fin N) :=
       { toFun := fun ⟨f, r⟩ ↦
-          { toFun := Fin.snoc (α := fun _ ↦ Fin N) f r.1
+          { toFun := Fin.snoc (α := fun _ ↦ Fin N) f r.val
             inj' := by
               refine Fin.lastCases ?_ (fun a ↦ ?_) <;> refine Fin.lastCases ?_ (fun b ↦ ?_)
               · exact fun _ ↦ rfl
               · intro h; simp only [Fin.snoc_last, Fin.snoc_castSucc] at h
-                exact (r.2 b h.symm).elim
+                exact (r.property b h.symm).elim
               · intro h; simp only [Fin.snoc_castSucc, Fin.snoc_last] at h
-                exact (r.2 a h).elim
+                exact (r.property a h).elim
               · intro h; simp only [Fin.snoc_castSucc] at h
                 exact congrArg Fin.castSucc (f.injective h) }
         invFun := fun g ↦
@@ -295,15 +301,15 @@ theorem isCoalescentProbFamily_mixedMultinomialPhi {Ω : Type*} [MeasurableSpace
         (∑ r ∈ Finset.univ.filter (fun r ↦ ∀ i, f i ≠ r), ∫ ω, ∏ i : Fin (j + 1),
           W (Fin.snoc (α := fun _ ↦ Fin N) f r i) ω ^ (Fin.snoc (α := fun _ ↦ ℕ) k 1 i) ∂μ) =
         ∑ r : {r : Fin N // ∀ i, f i ≠ r}, ∫ ω, ∏ i : Fin (j + 1),
-          W (Fin.snoc (α := fun _ ↦ Fin N) f r.1 i) ω ^ (Fin.snoc (α := fun _ ↦ ℕ) k 1 i) ∂μ :=
+          W (Fin.snoc (α := fun _ ↦ Fin N) f r.val i) ω ^ (Fin.snoc (α := fun _ ↦ ℕ) k 1 i) ∂μ :=
       fun f ↦ (Finset.sum_coe_sort _ _).symm.trans <| Fintype.sum_equiv
-        { toFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
-          invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+        { toFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
+          invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } _ _ fun _ ↦ rfl
     simp_rw [hsub]
     refine (Fintype.sum_sigma (f := fun x : Σ f : Fin j ↪ Fin N, {r : Fin N // ∀ i, f i ≠ r} ↦
       ∫ ω, ∏ i : Fin (j + 1),
-        W (Fin.snoc (α := fun _ ↦ Fin N) x.1 x.2.1 i) ω ^
+        W (Fin.snoc (α := fun _ ↦ Fin N) x.1 x.2.val i) ω ^
           Fin.snoc (α := fun _ ↦ ℕ) k 1 i ∂μ)).symm.trans ?_
     exact Fintype.sum_equiv snocEmb _ _ fun ⟨_, _⟩ ↦ rfl
 
@@ -549,7 +555,7 @@ theorem integral_descFactorial_mixedMultinomialOffspringLaw {Ω : Type*} [Measur
   have hK := measurable_multinomialComponent hN hW.measurable
   have hf_int : Integrable f (mixedMultinomialOffspringLaw μ hN W) := by
     rw [mixedMultinomialOffspringLaw_def,
-      Measure.integrable_bind_iff hK hf_meas.aestronglyMeasurable]
+      Measure.integrable_bind_iff hK.aemeasurable hf_meas.aestronglyMeasurable]
     refine ⟨Eventually.of_forall fun _ ↦
       TauCeti.Probability.integrable_multinomialMeasure f N _, ?_⟩
     refine Integrable.of_bound ?_ (Nat.descFactorial N (∑ r : Fin N, k r) : ℝ)

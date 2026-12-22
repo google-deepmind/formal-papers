@@ -42,6 +42,11 @@ systems `A *ᵥ x = b`, valid under standard Lean axioms:
   `Matrix.forall_tendsto_srjCycle_iterate_iff_spectralRadius_lt_one`,
   `Matrix.forall_tendsto_srjCycle_iterate_of_real_spectrum_subset`.
 - `Matrix.srj_fin_two_convergence_witness`, `Polynomial.srj_slope_two_witness`.
+
+## References
+
+* Mohammad Shafaet Islam, Qiqi Wang, *Scheduled Relaxation Jacobi schemes for non-elliptic
+  partial differential equations*, arXiv:2112.06854 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -350,7 +355,7 @@ theorem srjCycle_ofFn_zero_eq_richardsonSmootherIter {A : Matrix I I K}
     A.srjCycle (List.ofFn ω) b 0 =
       A.richardsonSmootherIter A.diagPart (fun k ↦ if hk : k < ν then ω ⟨k, hk⟩ else 0) b ν := by
   have haux : ∀ (m : ℕ) (hm : m ≤ ν),
-      A.srjCycle (List.ofFn (fun i : Fin m ↦ ω ⟨i.1, lt_of_lt_of_le i.isLt hm⟩)) b 0 =
+      A.srjCycle (List.ofFn (fun i : Fin m ↦ ω ⟨i.val, lt_of_lt_of_le i.isLt hm⟩)) b 0 =
         A.richardsonSmootherIter A.diagPart (fun k ↦ if hk : k < ν then ω ⟨k, hk⟩ else 0) b m := by
     intro m
     induction m with
@@ -362,11 +367,11 @@ theorem srjCycle_ofFn_zero_eq_richardsonSmootherIter {A : Matrix I I K}
       rw [srjCycle_def, List.ofFn_succ', List.concat_eq_append, List.foldl_append, List.foldl_cons,
         List.foldl_nil, ← srjCycle_def]
       have hpre : A.srjCycle (List.ofFn (fun i : Fin m ↦
-          ω ⟨i.1, lt_of_lt_of_le i.isLt hm'⟩)) b 0 =
+          ω ⟨i.val, lt_of_lt_of_le i.isLt hm'⟩)) b 0 =
           A.richardsonSmootherIter A.diagPart
             (fun k ↦ if hk : k < ν then ω ⟨k, hk⟩ else 0) b m := ih hm'
       change A.srjStep (ω ⟨m, hm_lt⟩) b (A.srjCycle (List.ofFn (fun i : Fin m ↦
-          ω ⟨i.1, lt_of_lt_of_le i.isLt hm'⟩)) b 0) = _
+          ω ⟨i.val, lt_of_lt_of_le i.isLt hm'⟩)) b 0) = _
       have hdite : (if hk : m < ν then ω ⟨m, hk⟩ else 0) = ω ⟨m, hm_lt⟩ := by simp [hm_lt]
       rw [hpre, richardsonSmootherIter_succ, hdite, srjStep_eq_add_diagPart_inv_mulVec hdiag]
   simpa using haux ν le_rfl
@@ -400,13 +405,15 @@ theorem spectralRadius_srjIterMatrix_lt_one_of_forall (B : Matrix I I ℂ) (ω :
     (hbound : ∀ z ∈ spectrum ℂ B, ‖(srjAmplificationPoly ω).eval z‖ < 1) :
     spectralRadius ℂ (srjIterMatrix B ω) < 1 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · simp [spectrum.SpectralRadius.of_subsingleton]
-  · obtain ⟨μ, hμ_mem, hμ_eq⟩ := spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty
+  · simp [spectralRadius_of_subsingleton]
+  · obtain ⟨μ, hμ_mem, hμ_eq⟩ := exists_eNorm_spectrum_eq_spectralRadius_of_nonempty
       (nonempty_spectrum_complex (srjIterMatrix B ω))
     rw [spectrum_srjIterMatrix] at hμ_mem
     rcases hμ_mem with ⟨z, hz, rfl⟩
     rw [← hμ_eq]
-    exact_mod_cast hbound z hz
+    dsimp only
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_lt_one.mpr (hbound z hz)
 
 /-- **Complex SRJ global convergence equivalence**: for invertible `A : Matrix I I ℂ` with
 nonzero diagonal, `(A.srjCycle ω b)^[k] x₀ → A⁻¹ *ᵥ b` for all `b, x₀` iff

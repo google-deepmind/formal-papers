@@ -30,6 +30,12 @@ ENNReal.ofReal A` with `β > 1`, under standard Lean axioms:
 
 - `MeasureTheory.wassersteinEDist_one_empirical_small_exp_rpow_tail`.
 - `MeasureTheory.wassersteinEDist_one_empirical_bounded_small_tail`.
+
+## References
+
+* Panayotis P. Papavassilopoulos, Grani A. Hanasusanto, Yijie Wang, *A Distributionally Robust
+  Optimization Approach to Quick Response Models under Demand Uncertainty*, arXiv:2508.00541
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +181,7 @@ private lemma empirical_bernstein_dyadic_l1_le (μ : Measure ℝ) [IsProbability
         Real.exp (-(N : ℝ) * t ^ 2 / (2 * (μ.real (Set.Ioc (m : ℝ) (m + 1)) + 2 * t / 3))) := by
   let Jm : Set ℝ := Set.Ioc (m : ℝ) (m + 1)
   let P_N := Measure.pi fun _ : Fin N ↦ μ
-  have hcell_sub : ∀ j : Fin (2 ^ k), dyadicCell m k j.1 ⊆ Jm := by
+  have hcell_sub : ∀ j : Fin (2 ^ k), dyadicCell m k j.val ⊆ Jm := by
     intro ⟨j, hj⟩ x hx
     have hj1 : (j : ℝ) + 1 ≤ (2 : ℝ) ^ k := by exact_mod_cast Nat.succ_le_of_lt hj
     have hpow_nn : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ k := by positivity
@@ -186,7 +192,7 @@ private lemma empirical_bernstein_dyadic_l1_le (μ : Measure ℝ) [IsProbability
       (m : ℝ) + ((j : ℝ) + 1) * (2 : ℝ)⁻¹ ^ k ≤ (m : ℝ) + (2 : ℝ) ^ k * (2 : ℝ)⁻¹ ^ k).trans_eq
       (by rw [htop]))
   have hcell_disj : ∀ i j : Fin (2 ^ k), i ≠ j →
-      Disjoint (dyadicCell m k i.1) (dyadicCell m k j.1) := by
+      Disjoint (dyadicCell m k i.val) (dyadicCell m k j.val) := by
     intro ⟨i, hi⟩ ⟨j, hj⟩ hij
     rw [Set.disjoint_left]
     intro x hxi hxj
@@ -198,15 +204,15 @@ private lemma empirical_bernstein_dyadic_l1_le (μ : Measure ℝ) [IsProbability
     · have hji1 : (j : ℝ) + 1 ≤ i := by exact_mod_cast Nat.succ_le_of_lt hgt
       linarith [hxj.2, hxi.1, mul_le_mul_of_nonneg_right hji1 hpow_nn]
   let g : (Fin (2 ^ k) → Bool) → ℝ → ℝ := fun σ x ↦
-    ∑ j : Fin (2 ^ k), (if σ j then (1 : ℝ) else -1) * (dyadicCell m k j.1).indicator 1 x
+    ∑ j : Fin (2 ^ k), (if σ j then (1 : ℝ) else -1) * (dyadicCell m k j.val).indicator 1 x
   have hg_props : ∀ σ : Fin (2 ^ k) → Bool,
       Measurable (g σ) ∧ (∀ x, |g σ x| ≤ 1 ∧ (g σ x) ^ 2 ≤ Jm.indicator 1 x) ∧
         ∀ (η : Measure ℝ) [IsFiniteMeasure η], ∫ x, g σ x ∂η =
-          ∑ j : Fin (2 ^ k), (if σ j then (1 : ℝ) else -1) * η.real (dyadicCell m k j.1) := by
+          ∑ j : Fin (2 ^ k), (if σ j then (1 : ℝ) else -1) * η.real (dyadicCell m k j.val) := by
     intro σ
     refine ⟨Finset.measurable_sum Finset.univ fun j _ ↦
       measurable_const.mul (measurable_const.indicator measurableSet_Ioc), ⟨fun x ↦ ?_, ?_⟩⟩
-    · by_cases hex : ∃ j₀ : Fin (2 ^ k), x ∈ dyadicCell m k j₀.1
+    · by_cases hex : ∃ j₀ : Fin (2 ^ k), x ∈ dyadicCell m k j₀.val
       · rcases hex with ⟨j₀, hj₀⟩
         have hsingle : g σ x = if σ j₀ then (1 : ℝ) else -1 := by
           dsimp [g]
@@ -256,19 +262,19 @@ private lemma empirical_bernstein_dyadic_l1_le (μ : Measure ℝ) [IsProbability
         {z : Fin N → ℝ | t ≤ |∫ x, g σ x ∂uniformProbMeasure z - ∫ x, g σ x ∂μ|} := by
     intro z hz
     let ν := uniformProbMeasure z
-    let σ : Fin (2 ^ k) → Bool := fun j ↦ decide (0 ≤ ν.real (dyadicCell m k j.1) -
-      μ.real (dyadicCell m k j.1))
+    let σ : Fin (2 ^ k) → Bool := fun j ↦ decide (0 ≤ ν.real (dyadicCell m k j.val) -
+      μ.real (dyadicCell m k j.val))
     refine Set.mem_biUnion (Finset.mem_univ σ) ?_
     change t ≤ |∫ x, g σ x ∂ν - ∫ x, g σ x ∂μ|
     rw [(hg_props σ).2.2 ν, (hg_props σ).2.2 μ, ← Finset.sum_sub_distrib]
     have hsum_eq : ∑ j : Fin (2 ^ k),
-        ((if σ j then (1 : ℝ) else -1) * ν.real (dyadicCell m k j.1) -
-          (if σ j then (1 : ℝ) else -1) * μ.real (dyadicCell m k j.1)) =
+        ((if σ j then (1 : ℝ) else -1) * ν.real (dyadicCell m k j.val) -
+          (if σ j then (1 : ℝ) else -1) * μ.real (dyadicCell m k j.val)) =
         ∑ j ∈ Finset.range (2 ^ k), |μ.real (dyadicCell m k j) - ν.real (dyadicCell m k j)| := by
       rw [← Fin.sum_univ_eq_sum_range]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [← mul_sub, abs_sub_comm]
-      by_cases hnn : 0 ≤ ν.real (dyadicCell m k j.1) - μ.real (dyadicCell m k j.1)
+      by_cases hnn : 0 ≤ ν.real (dyadicCell m k j.val) - μ.real (dyadicCell m k j.val)
       · have hdec : σ j = true := decide_eq_true hnn
         rw [hdec]
         simp [abs_of_nonneg hnn]
@@ -343,7 +349,7 @@ private lemma sum_Ico_exp_rpow_le {β c : ℝ} (hβ : 1 < β) (hc : 0 < c) (M : 
     have hrpow : (k : ℝ) ≤ (k : ℝ) ^ β := by
       simpa using Real.rpow_le_rpow_of_exponent_le hk1 hβ.le
     have hexp_k : Real.exp (-c * (k : ℝ) ^ β) ≤ Real.exp (-c) ^ k := by
-      rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.2 (by nlinarith)
+      rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.2 (by nlinarith)
     have hpos_eq : max (|(((k : ℤ) + 1 : ℤ) : ℝ)| - 1) 0 = (k : ℝ) := by
       push_cast
       rw [abs_of_nonneg (by positivity), add_sub_cancel_right, max_eq_left (by positivity)]
@@ -496,7 +502,7 @@ private lemma outer_tail_concentration {μ : Measure ℝ} [IsProbabilityMeasure 
       (fun z ↦ Real.exp (g z / 2)) (μ := μ)
     rw [Fintype.card_fin] at heq
     exact (heq.trans_le (pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) hmgf_le
-      N)).trans_eq (by rw [← Real.exp_nat_mul]; ring_nf)
+      N)).trans_eq (by rw [← Real.exp_natCast_mul]; ring_nf)
   let Bad₁ : Set (Fin N → ℝ) := {d : Fin N → ℝ | u / 16 ≤ (N : ℝ)⁻¹ * ∑ i : Fin N, g (d i)}
   have hBad₁_meas : MeasurableSet Bad₁ := measurableSet_le measurable_const
     (measurable_const.mul (Finset.measurable_sum Finset.univ fun i _ ↦
@@ -658,7 +664,7 @@ private lemma grid_point_concentration {μ : Measure ℝ} [IsProbabilityMeasure 
         have h1 : c₀ * w m * u ≤ t₀ m := le_max_left _ _
         calc c₀ ^ 2 * Real.exp (-(1 / 2 : ℝ) * r m ^ β) * u ^ 2
             = (c₀ * w m * u) ^ 2 := by
-              dsimp [w]; rw [mul_pow, mul_pow, ← Real.exp_nat_mul]; ring_nf
+              dsimp [w]; rw [mul_pow, mul_pow, ← Real.exp_natCast_mul]; ring_nf
           _ ≤ (t₀ m) ^ 2 := pow_le_pow_left₀ (by dsimp [c₀, w]; positivity) h1 2
       have hrat : κ * Real.exp (r m ^ β / 2) * ((N : ℝ) * u ^ 2) ≤
           (N : ℝ) * (t₀ m) ^ 2 / (2 * (μ.real Sm + t₀ m / 3)) := by
@@ -917,13 +923,13 @@ private lemma dyadic_middle_concentration {μ : Measure ℝ} [IsProbabilityMeasu
       have h2pow : (2 : ℝ) ^ (2 ^ k) ≤ Real.exp ((2 : ℝ) ^ k) := by
         calc (2 : ℝ) ^ (2 ^ k) ≤ Real.exp 1 ^ (2 ^ k) :=
               pow_le_pow_left₀ zero_le_two (by linarith only [Real.add_one_le_exp (1 : ℝ)]) _
-          _ = Real.exp ((2 : ℝ) ^ k) := by rw [← Real.exp_nat_mul]; simp
+          _ = Real.exp ((2 : ℝ) ^ k) := by rw [← Real.exp_natCast_mul]; simp
       have ht_sq : (t_act m k) ^ 2 =
           c₀ ^ 2 * Real.exp (-(1 / 2 : ℝ) * r m ^ β) * (2 : ℝ) ^ k * u ^ 2 := by
         dsimp [t_act, w]
         have hs2 : (Real.sqrt 2 ^ k) ^ 2 = (2 : ℝ) ^ k := by
           rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt zero_le_two]
-        rw [mul_pow, mul_pow, mul_pow, hs2, ← Real.exp_nat_mul]; ring_nf
+        rw [mul_pow, mul_pow, mul_pow, hs2, ← Real.exp_natCast_mul]; ring_nf
       have hden_le : 2 * (p m + 2 * t_act m k / 3) ≤ 4 * A * Real.exp (-r m ^ β) := by
         linarith only [ht_le_p, hp_le m, hp_pos]
       have hrat : Real.exp (r m ^ β / 2) * (2 : ℝ) ^ k * (κ * ((N : ℝ) * u ^ 2)) ≤
@@ -974,7 +980,7 @@ private lemma dyadic_middle_concentration {μ : Measure ℝ} [IsProbabilityMeasu
                 -((N : ℝ) * (t_act m k) ^ 2 / (2 * (p m + 2 * t_act m k / 3))) by ring]
         _ ≤ 2 * Real.exp (-(κ / 2) * ((N : ℝ) * u ^ 2)) * Real.exp (-R) *
               Real.exp (-(1 : ℝ)) ^ k := by
-            rw [← Real.exp_nat_mul, mul_assoc (2 : ℝ), ← Real.exp_add,
+            rw [← Real.exp_natCast_mul, mul_assoc (2 : ℝ), ← Real.exp_add,
               show 2 * Real.exp (-(κ / 2) * ((N : ℝ) * u ^ 2)) * Real.exp (-R) *
                   Real.exp ((k : ℝ) * -(1 : ℝ)) =
                 2 * Real.exp (-(κ / 2) * ((N : ℝ) * u ^ 2) + -R + (k : ℝ) * -(1 : ℝ)) by

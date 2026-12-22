@@ -76,6 +76,8 @@ witnesses. All results are proved under standard Lean axioms.
   *Linear Matrix Inequalities in System and Control Theory*, SIAM, 1994.
 - S. P. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   `doi:10.1017/cbo9780511804441`, `ISBN 978-0-521-83378-3`.
+* Tianliang Zhang, Feiqi Deng, Peng Shi, *Non-fragile Finite-time Stabilization for Discrete
+  Mean-field Stochastic Systems*, arXiv:2208.01414 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

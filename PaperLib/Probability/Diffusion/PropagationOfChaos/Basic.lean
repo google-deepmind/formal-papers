@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.Probability.UniformOn
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Ext
 import TauCeti.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.Probability.PopulationSampling.Finite
 
 /-!
@@ -73,6 +74,8 @@ constructions used in `PaperLib.Probability.Diffusion.PropagationOfChaos.Conditi
   DOI: `10.1007/s00440-014-0583-7`.
 * Olav Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021.
   DOI: `10.1007/978-3-030-61871-1`.
+* Matteo Tanzi, *Mean-Field Coupled Systems and Self-Consistent Transfer Operators: A Review*,
+  arXiv:2211.11245 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,21 +169,6 @@ theorem ae_eq_probabilityMeasure_of_forall_integral_ae_eq
   rintro _ ⟨s, rfl⟩
   exact hT_eq s
 
-/-- Tightness of a finite set of probability measures on a Polish Borel space. -/
-private lemma isTightMeasureSet_of_finite
-    {β : Type*} [TopologicalSpace β] [PolishSpace β] [MeasurableSpace β] [BorelSpace β]
-    {S : Set (Measure β)} (hfin : S.Finite) (hprob : ∀ ρ ∈ S, IsProbabilityMeasure ρ) :
-    IsTightMeasureSet S := by
-  induction S, hfin using Set.Finite.induction_on with
-  | empty =>
-    rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le]
-    exact fun _ _ ↦ ⟨∅, isCompact_empty, fun _ h ↦ False.elim h⟩
-  | @insert ρ S' _ _ ih =>
-    have hρ : IsProbabilityMeasure ρ := hprob ρ (mem_insert ρ S')
-    have h1 : IsTightMeasureSet {ρ} := isTightMeasureSet_singleton
-    have h2 : IsTightMeasureSet S' := ih fun ν hν ↦ hprob ν (mem_insert_of_mem ρ hν)
-    simpa only [singleton_union] using h1.union h2
-
 /-- Tightness of laws of empirical measures `empiricalMeasureOfFintype (Yn n · ω)` when `m n → ∞`,
 `(Xn n, Yn n)` is exchangeable excluding a single index `i₀ n`, and a single non-excluded marginal
 `Yn n (j₁ n)` has tight laws. -/
@@ -255,10 +243,10 @@ theorem isTightMeasureSet_empiricalMeasure_of_excluding
       (Finset.finite_toSet _).biUnion fun n _ ↦ Set.finite_range _
     have hS_tight : IsTightMeasureSet (⋃ n ∈ Finset.range (Ncut k),
         range fun j : Fin (m n) ↦ (μ n).map (Yn n j)) := by
-      refine isTightMeasureSet_of_finite hS_fin fun ρ hρ ↦ ?_
+      refine TauCeti.isTightMeasureSet_of_finite hS_fin fun ρ hρ ↦ ?_
       simp only [mem_iUnion, Finset.mem_range, mem_range] at hρ
       obtain ⟨n, _, j, rfl⟩ := hρ
-      exact (Measure.isProbabilityMeasure_map_iff (hY n j)).mpr inferInstance
+      infer_instance
     obtain ⟨Kfin, hKfin_comp, hKfin_le⟩ :=
       isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mp hS_tight
         (ENNReal.ofReal ((u k : ℝ) * (r * (1 / 2 : ℝ) ^ (k + 2)))) (hδ_pos k)
@@ -666,7 +654,7 @@ theorem abs_integral_boundedContinuousFunction_le_norm {E : Type*} [TopologicalS
 private def bcfIntegralSub {β : Type*} [TopologicalSpace β] [MeasurableSpace β]
     [OpensMeasurableSpace β] (f : β →ᵇ ℝ) (c : ℝ) : ProbabilityMeasure β →ᵇ ℝ :=
   ⟨⟨fun ν ↦ ∫ y, f y ∂(ν : Measure β) - c,
-      (ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).sub continuous_const⟩,
+      (ProbabilityMeasure.continuous_integral f).sub continuous_const⟩,
     2 * (‖f‖ + |c|),
     fun ν₁ ν₂ ↦ by
       have h1 := abs_integral_boundedContinuousFunction_le_norm (ν₁ : Measure β) f
@@ -1082,7 +1070,7 @@ theorem tendstoInDistribution_prefix_of_empiricalMeasure
   intro f
   let ψ : ProbabilityMeasure β →ᵇ ℝ :=
     ⟨⟨fun ν ↦ ∫ z, f z ∂((ProbabilityMeasure.pi fun _ : Fin r ↦ ν) : Measure (Fin r → β)),
-        (ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).comp
+        (ProbabilityMeasure.continuous_integral f).comp
           (ProbabilityMeasure.continuous_pi.comp (continuous_pi fun _ ↦ continuous_id))⟩,
       2 * ‖f‖,
       fun ν₁ ν₂ ↦ by
@@ -1258,16 +1246,15 @@ theorem tendstoInDistribution_empiricalMeasure_iff_forall_marginals
   refine tendstoInDistribution_empiricalMeasure_of_pair hm hX hexch hne ?_
   refine ⟨fun n ↦ (hX n (j₁ n)).prodMk (hX n (j₂ n)), aemeasurable_id, ?_⟩
   have hlim_eq :
-      (⟨((ProbabilityMeasure.pi fun _ : Fin 2 ↦ η) : Measure (Fin 2 → β)).map (Φ ∘ id),
-          inferInstance⟩ : ProbabilityMeasure (β × β)) =
-        ⟨(η.prod η : Measure (β × β)).map id, inferInstance⟩ := by
-    apply ProbabilityMeasure.toMeasure_injective
+      (((ProbabilityMeasure.pi fun _ : Fin 2 ↦ η) : Measure (Fin 2 → β)).map
+          (Φ ∘ id)).toProbabilityMeasure =
+        ((η.prod η : Measure (β × β)).map id).toProbabilityMeasure := by
+    rw [Measure.toProbabilityMeasure_inj]
     simpa [Measure.map_id] using hmap_Φ
-  have hfun_eq : (fun n ↦ (⟨(μ n).map (Φ ∘ fun ω j ↦ Xn n (k₂ n j) ω), inferInstance⟩ :
-      ProbabilityMeasure (β × β))) =
-      fun n ↦ ⟨(μ n).map (fun ω ↦ (Xn n (j₁ n) ω, Xn n (j₂ n) ω)), inferInstance⟩ := by
+  have hfun_eq : (fun n ↦ ((μ n).map (Φ ∘ fun ω j ↦ Xn n (k₂ n j) ω)).toProbabilityMeasure) =
+      fun n ↦ ((μ n).map (fun ω ↦ (Xn n (j₁ n) ω, Xn n (j₂ n) ω))).toProbabilityMeasure := by
     funext n
-    apply ProbabilityMeasure.toMeasure_injective
+    rw [Measure.toProbabilityMeasure_inj]
     rfl
   simpa only [hfun_eq, hlim_eq] using hpair0.tendsto
 

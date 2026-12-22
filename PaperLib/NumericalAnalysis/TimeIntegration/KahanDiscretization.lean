@@ -32,6 +32,12 @@ normed fields, and a coupled two-dimensional birational step instantiation.
 - `QuadraticVectorField.kahanMap_neg_kahanMap`, `QuadraticVectorField.hasFDerivAt_eval`,
   `QuadraticVectorField.hasFDerivAt_kahanMap`, `QuadraticVectorField.twoDimKahanField`,
   `QuadraticVectorField.kahanMap_neg_kahanMap_twoDimKahanField`
+
+## References
+
+* Süleyman Yıldız, Murat Uzunca, Bülent Karasözen, *Intrusive and non-intrusive reduced order
+  modeling of the rotating thermal shallow water equation*, arXiv:2104.00213 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -348,7 +354,7 @@ def mapLinearEquiv (f : QuadraticVectorField R V) (A : V ≃ₗ[R] W) :
   lin := A.toLinearMap.comp (f.lin.comp A.symm.toLinearMap)
   quad := (f.quad.compl₁₂ A.symm.toLinearMap A.symm.toLinearMap).compr₂ A.toLinearMap
   quad_symm u v := by
-    simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
       f.quad_symm (A.symm u) (A.symm v)]
 
 /-- Definitional unfolding of `QuadraticVectorField.mapLinearEquiv`. -/
@@ -383,7 +389,7 @@ def affineTransform (f : QuadraticVectorField R V) (A : V ≃ₗ[R] W) (b : W) :
   lin := A.toLinearMap.comp ((f.jacobian (-A.symm b)).comp A.symm.toLinearMap)
   quad := (f.quad.compl₁₂ A.symm.toLinearMap A.symm.toLinearMap).compr₂ A.toLinearMap
   quad_symm u v := by
-    simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
       f.quad_symm (A.symm u) (A.symm v)]
 
 /-- Definitional unfolding of `QuadraticVectorField.affineTransform`. -/

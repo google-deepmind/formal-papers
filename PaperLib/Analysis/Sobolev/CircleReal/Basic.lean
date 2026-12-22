@@ -57,6 +57,9 @@ coefficients satisfy the conjugate-symmetry reality condition `u.coeff (-n) = st
 
 * M. E. Taylor, *Partial Differential Equations I*, Chapter 3 (Sobolev spaces on the torus via
   Fourier series).
+* Timothy E. Faver, Hermen Jan Hupkes, J. Douglas Wright, *Small-amplitude periodic traveling
+  waves in dimer Fermi-Pasta-Ulam-Tsingou lattices*, arXiv:2412.17733 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -485,19 +488,20 @@ theorem im_toContinuousMap_toComplex_eq_zero (hs : 1 / 2 < s) (u : CircleRealSob
   have hhas := (CircleSobolev.hasSum_toContinuousMap (2 * π) hs u.toComplex).mapL
     (ContinuousMap.evalCLM ℂ x)
   have hconj := Complex.conjCLE.toContinuousLinearMap.hasSum hhas
-  have hconj' : HasSum (fun n : ℤ ↦ (fourier (-n) x • u.coeff (-n) : ℂ))
+  have hconj' : HasSum (fun n : ℤ ↦ (AddCircle.fourier (-n) x • u.coeff (-n) : ℂ))
       (starRingEnd ℂ (CircleSobolev.toContinuousMap (2 * π) hs u.toComplex x)) := by
     refine hconj.congr_fun fun n ↦ ?_
     rw [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply', ContinuousMap.const_apply,
       show (Complex.conjCLE.toContinuousLinearMap : ℂ → ℂ)
-        (fourier n x • u.toComplex.coeff n) =
-        starRingEnd ℂ (fourier n x • u.toComplex.coeff n) from rfl,
-      toComplex_coeff, smul_eq_mul, smul_eq_mul, map_mul, ← fourier_neg, ← RCLike.star_def,
+        (AddCircle.fourier n x • u.toComplex.coeff n) =
+        starRingEnd ℂ (AddCircle.fourier n x • u.toComplex.coeff n) from rfl,
+      toComplex_coeff, smul_eq_mul, smul_eq_mul, map_mul, ← AddCircle.fourier_neg, ←
+          RCLike.star_def,
       ← u.coeff_neg_eq]
-  have hconj'' : HasSum (fun n : ℤ ↦ (fourier n x • u.coeff n : ℂ))
+  have hconj'' : HasSum (fun n : ℤ ↦ (AddCircle.fourier n x • u.coeff n : ℂ))
       (starRingEnd ℂ (CircleSobolev.toContinuousMap (2 * π) hs u.toComplex x)) :=
     (Equiv.neg ℤ).hasSum_iff.1 hconj'
-  have hhas' : HasSum (fun n : ℤ ↦ (fourier n x • u.coeff n : ℂ))
+  have hhas' : HasSum (fun n : ℤ ↦ (AddCircle.fourier n x • u.coeff n : ℂ))
       (CircleSobolev.toContinuousMap (2 * π) hs u.toComplex x) := by
     refine hhas.congr_fun fun n ↦ ?_
     rw [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply', ContinuousMap.const_apply]
@@ -521,7 +525,7 @@ def toRealContinuousMap (hs : 1 / 2 < s) :
          simp [toComplex_add, map_add]
        map_smul' := fun c u ↦ ContinuousMap.ext fun x ↦ by
          simp only [ContinuousMap.coe_mk, toComplex_smul, ← Complex.coe_smul, map_smul,
-           ContinuousMap.smul_apply, smul_eq_mul, Complex.re_ofReal_mul, RingHom.id_apply] } :
+           smul_apply, smul_eq_mul, Complex.re_ofReal_mul, RingHom.id_apply] } :
       CircleRealSobolev s →ₗ[ℝ] C(AddCircle (2 * π), ℝ))
     (√(∑' n, CircleSobolev.weight (-(2 * s)) n)) fun u ↦ by
       rw [ContinuousMap.norm_le _ (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg u))]
@@ -570,7 +574,7 @@ theorem norm_toRealContinuousMap_le (hs : 1 / 2 < s) (u : CircleRealSobolev s) :
 
 /-- For `1 / 2 < s`, the Fourier coefficients of `toRealContinuousMap hs u` are `u.coeff`. -/
 theorem fourierCoeff_toRealContinuousMap (hs : 1 / 2 < s) (u : CircleRealSobolev s) (n : ℤ) :
-    fourierCoeff (fun x ↦ ((toRealContinuousMap hs u x : ℝ) : ℂ)) n = u.coeff n := by
+    AddCircle.fourierCoeff (fun x ↦ ((toRealContinuousMap hs u x : ℝ) : ℂ)) n = u.coeff n := by
   have heq : (fun x ↦ ((toRealContinuousMap hs u x : ℝ) : ℂ)) =
       CircleSobolev.toContinuousMap (2 * π) hs u.toComplex :=
     funext (ofReal_toRealContinuousMap_apply hs u)
@@ -589,8 +593,8 @@ theorem toRealContinuousMap_inclusion {t : ℝ} (ht : 1 / 2 < t) (h : t ≤ s)
 private theorem star_toLpₗᵢ_toComplex_eq (u : CircleRealSobolev 0) :
     star (CircleSobolev.toLpₗᵢ (2 * π) u.toComplex) =
       CircleSobolev.toLpₗᵢ (2 * π) u.toComplex := by
-  refine fourierBasis.repr.injective (lp.ext (funext fun n ↦ ?_))
-  rw [fourierBasis_repr, fourierBasis_repr, Lp.fourierCoeff_star,
+  refine AddCircle.fourierBasis.repr.injective (lp.ext (funext fun n ↦ ?_))
+  rw [AddCircle.fourierBasis_repr, AddCircle.fourierBasis_repr, Lp.fourierCoeff_star,
     CircleSobolev.fourierCoeff_toLpₗᵢ, CircleSobolev.fourierCoeff_toLpₗᵢ,
     toComplex_coeff, toComplex_coeff, u.coeff_neg_eq, star_def, Complex.conj_conj]
 
@@ -653,8 +657,8 @@ def toLpₗᵢ :
           (Complex.ofRealCLM.compLpL 2 AddCircle.haarAddCircle f)
       coeff_neg := fun n ↦ by
         rw [CircleSobolev.coeff_toLpₗᵢ_symm, CircleSobolev.coeff_toLpₗᵢ_symm]
-        simpa [star_ofRealLp_eq f, neg_neg] using
-          Lp.fourierCoeff_star (Complex.ofRealCLM.compLpL 2 AddCircle.haarAddCircle f) (-n) }
+        have h := Lp.fourierCoeff_star (Complex.ofRealCLM.compLpL 2 AddCircle.haarAddCircle f) (-n)
+        rwa [star_ofRealLp_eq f, neg_neg] at h }
   left_inv u := by
     refine toComplex_injective ?_
     simp only [ofRealLp_reLp_eq, LinearIsometryEquiv.symm_apply_apply]
@@ -670,8 +674,8 @@ def toLpₗᵢ :
           ((CircleSobolev.toLpₗᵢ (2 * π)).symm
             (Complex.ofRealCLM.compLpL 2 AddCircle.haarAddCircle f))),
       coeFn_ofRealLp f] with x hx1 hx2
-    rw [hsim] at hx1
-    simpa [hx2, Complex.reCLM_apply] using hx1
+    rw [hsim] at hx1 ⊢
+    rw [hx1, hx2, Complex.reCLM_apply, Complex.ofReal_re]
   norm_map' u := by
     let g : Lp ℝ 2 (AddCircle.haarAddCircle (T := 2 * π)) :=
       Complex.reCLM.compLpL 2 AddCircle.haarAddCircle (CircleSobolev.toLpₗᵢ (2 * π) u.toComplex)
@@ -721,17 +725,17 @@ theorem ofReal_toLpₗᵢ_ae (u : CircleRealSobolev 0) :
 /-- The Fourier coefficients of `toLpₗᵢ u` (coerced to `ℂ`) equal `u.coeff`. -/
 @[simp]
 theorem fourierCoeff_toLpₗᵢ (u : CircleRealSobolev 0) (n : ℤ) :
-    fourierCoeff (fun x ↦ ((toLpₗᵢ u x : ℝ) : ℂ)) n = u.coeff n := by
-  rw [congrFun (fourierCoeff_congr_ae (ofReal_toLpₗᵢ_ae u)) n,
+    AddCircle.fourierCoeff (fun x ↦ ((toLpₗᵢ u x : ℝ) : ℂ)) n = u.coeff n := by
+  rw [congrFun (AddCircle.fourierCoeff_congr_ae (ofReal_toLpₗᵢ_ae u)) n,
     CircleSobolev.fourierCoeff_toLpₗᵢ]
   rfl
 
 /-- The Fourier coefficients of `toLpₗᵢ.symm f` are the Fourier coefficients of `f`. -/
 @[simp]
 theorem coeff_toLpₗᵢ_symm (f : Lp ℝ 2 (AddCircle.haarAddCircle (T := 2 * π))) (n : ℤ) :
-    (toLpₗᵢ.symm f).coeff n = fourierCoeff (fun x ↦ ((f x : ℝ) : ℂ)) n := by
+    (toLpₗᵢ.symm f).coeff n = AddCircle.fourierCoeff (fun x ↦ ((f x : ℝ) : ℂ)) n := by
   have h : (toLpₗᵢ.symm f).coeff n =
-      fourierCoeff (fun x ↦ (((toLpₗᵢ (toLpₗᵢ.symm f)) x : ℝ) : ℂ)) n :=
+      AddCircle.fourierCoeff (fun x ↦ (((toLpₗᵢ (toLpₗᵢ.symm f)) x : ℝ) : ℂ)) n :=
     (fourierCoeff_toLpₗᵢ (toLpₗᵢ.symm f) n).symm
   rwa [LinearIsometryEquiv.apply_symm_apply] at h
 
@@ -744,7 +748,7 @@ theorem toLpₗᵢ_inclusion_eq_toLp_toRealContinuousMap {s : ℝ} (hs : 1 / 2 <
   refine toLpₗᵢ.symm.injective ?_
   rw [LinearIsometryEquiv.symm_apply_apply]
   refine ext_coeff fun n ↦ ?_
-  rw [coeff_toLpₗᵢ_symm, congrFun (fourierCoeff_congr_ae
+  rw [coeff_toLpₗᵢ_symm, congrFun (AddCircle.fourierCoeff_congr_ae
       ((ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) AddCircle.haarAddCircle
         (toRealContinuousMap hs u)).mono fun x hx ↦ congrArg Complex.ofReal hx)) n,
     fourierCoeff_toRealContinuousMap, coeff_inclusion]
@@ -795,11 +799,11 @@ theorem toLpₗᵢ_ofRealContinuousMap (f : C(AddCircle (2 * π), ℝ)) :
 /-- The Fourier coefficients of `ofRealContinuousMap f` are the Fourier coefficients of `f`. -/
 @[simp]
 theorem coeff_ofRealContinuousMap (f : C(AddCircle (2 * π), ℝ)) (n : ℤ) :
-    (ofRealContinuousMap f).coeff n = fourierCoeff (fun x ↦ ((f x : ℝ) : ℂ)) n := by
+    (ofRealContinuousMap f).coeff n = AddCircle.fourierCoeff (fun x ↦ ((f x : ℝ) : ℂ)) n := by
   rw [ofRealContinuousMap, ContinuousLinearMap.comp_apply,
     LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
     coeff_toLpₗᵢ_symm]
-  exact congrFun (fourierCoeff_congr_ae
+  exact congrFun (AddCircle.fourierCoeff_congr_ae
     ((ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) AddCircle.haarAddCircle f).mono fun x hx ↦
       congrArg Complex.ofReal hx)) n
 
@@ -1017,13 +1021,14 @@ theorem inclusion_constMode (h : t ≤ s) (v : ℝ) :
   inclusion_cosMode h 0 v
 
 private theorem fourier_two_pi_coe_apply (k : ℤ) (x : ℝ) :
-    fourier (T := 2 * π) k (x : AddCircle (2 * π)) =
+    AddCircle.fourier (T := 2 * π) k (x : AddCircle (2 * π)) =
       (Real.cos (k * x) : ℂ) + (Real.sin (k * x) : ℂ) * I := by
   have h2pi : ((2 * π : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.two_pi_pos.ne'
   have hexp : 2 * (π : ℂ) * I * k * x / ((2 * π : ℝ) : ℂ) = ((k * x : ℝ) : ℂ) * I := by
     push_cast
     field_simp [h2pi]
-  rw [fourier_coe_apply, hexp, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+  rw [AddCircle.fourier_coe_apply, hexp, Complex.exp_mul_I, ← Complex.ofReal_cos,
+    ← Complex.ofReal_sin]
 
 /-- For `1 / 2 < s`, the continuous representative of `cosMode k v` at `(x : AddCircle (2 * π))`
 equals `v * Real.cos (k * x)`. -/
@@ -1033,7 +1038,7 @@ theorem toRealContinuousMap_cosMode (hs : 1 / 2 < s) (k : ℤ) (v x : ℝ) :
   rw [← Complex.ofReal_inj, ofReal_toRealContinuousMap_apply]
   have hto : (cosMode (s := s) k v).toComplex =
       CircleSobolev.single k ((v : ℂ) / 2) + CircleSobolev.single (-k) ((v : ℂ) / 2) := rfl
-  rw [hto, map_add, ContinuousMap.add_apply, CircleSobolev.toContinuousMap_single,
+  rw [hto, map_add, add_apply, CircleSobolev.toContinuousMap_single,
     CircleSobolev.toContinuousMap_single]
   simp only [ContinuousMap.smul_apply', ContinuousMap.const_apply]
   simp only [smul_eq_mul, fourier_two_pi_coe_apply, Int.cast_neg, neg_mul, Real.cos_neg,
@@ -1049,7 +1054,7 @@ theorem toRealContinuousMap_sinMode (hs : 1 / 2 < s) (k : ℤ) (v x : ℝ) :
   have hto : (sinMode (s := s) k v).toComplex =
       CircleSobolev.single k (-(v : ℂ) * I / 2) +
         CircleSobolev.single (-k) ((v : ℂ) * I / 2) := rfl
-  rw [hto, map_add, ContinuousMap.add_apply, CircleSobolev.toContinuousMap_single,
+  rw [hto, map_add, add_apply, CircleSobolev.toContinuousMap_single,
     CircleSobolev.toContinuousMap_single]
   simp only [ContinuousMap.smul_apply', ContinuousMap.const_apply]
   simp only [smul_eq_mul, fourier_two_pi_coe_apply, Int.cast_neg, neg_mul, Real.cos_neg,

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.SymmetricFunction.HookContent
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.GroupAlgebra
+public import TauCeti.Combinatorics.Young.Rect.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Character
 
 import Mathlib.Algebra.BigOperators.Module
@@ -19,7 +20,7 @@ and Frobenius's character-ratio formula on transpositions:
 1. `Equiv.Perm.jucysMurphy` ($J_k$), `Equiv.Perm.jucysMurphyProd` ($\Pi_n(\alpha)$), commutation of
    earlier transpositions with $J_k$, pairwise commutativity $J_k J_m = J_m J_k$, and $q = 1$ Hecke
    specialization `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv_one_additiveJucysMurphy`.
-2. `YoungDiagram.contentPoly` ($E_\mu(\alpha)$), `YoungDiagram.rectangle` ($(d^r)$),
+2. `YoungDiagram.contentPoly` ($E_\mu(\alpha)$), `YoungDiagram.rect` ($(d^r)$),
    `YoungDiagram.detColProfile` ($p_{r, d}$), `YoungDiagram.HasDetColProfile`, structural
    characterizations of $(d^r)$, and characteristic-zero isolation via $E_\mu(r^{-1})$ and
    $E_\mu(-d^{-1})$.
@@ -33,8 +34,8 @@ and Frobenius's character-ratio formula on transpositions:
 
 - `Equiv.Perm.jucysMurphy`, `Equiv.Perm.jucysMurphyProd`, `Equiv.Perm.commute_jucysMurphy`,
   `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv_one_additiveJucysMurphy`.
-- `YoungDiagram.contentPoly`, `YoungDiagram.rectangle`, `YoungDiagram.detColProfile`,
-  `YoungDiagram.HasDetColProfile`, `YoungDiagram.eq_rectangle_of_contentPoly_ne_zero`.
+- `YoungDiagram.contentPoly`, `YoungDiagram.detColProfile`, `YoungDiagram.HasDetColProfile`,
+  `YoungDiagram.eq_rect_of_contentPoly_ne_zero`.
 - `YoungDiagram.contentSum`, `YoungDiagram.contentSum_ofPartition_le_of_dominates`,
   `Equiv.Perm.transpositionPairs`, `Equiv.Perm.transpositionSum`,
   `TauCeti.randomTranspositionMultiplier`, `TauCeti.asAlgebraHom_transpositionSum_spechtModule`,
@@ -187,39 +188,6 @@ theorem contentPoly_def (μ : YoungDiagram) {R : Type*} [CommRing R] (α : R) :
 @[simp, grind =] theorem contentPoly_zero (μ : YoungDiagram) {R : Type*} [CommRing R] :
     μ.contentPoly (0 : R) = 1 := by simp [contentPoly_def]
 
-/-- The **rectangular Young diagram** $(d^r)$ with `r` rows and `d` columns, consisting of all
-cells `(i, j)` with `i < r` and `j < d`. -/
-def rectangle (r d : ℕ) : YoungDiagram where
-  cells := Finset.range r ×ˢ Finset.range d
-  isLowerSet := by
-    rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ hle hmem
-    simp only [Prod.le_def] at hle
-    simp only [Finset.coe_product, Set.mem_prod, Finset.coe_range, Set.mem_Iio] at hmem ⊢
-    exact ⟨lt_of_le_of_lt hle.1 hmem.1, lt_of_le_of_lt hle.2 hmem.2⟩
-
-/-- Explicit cell-set formula for `YoungDiagram.rectangle`. -/
-@[simp, grind =] theorem cells_rectangle (r d : ℕ) :
-    (rectangle r d).cells = Finset.range r ×ˢ Finset.range d := (rfl)
-
-/-- Membership in `YoungDiagram.rectangle r d` is equivalent to `c.1 < r ∧ c.2 < d`. -/
-@[simp, grind =] theorem mem_rectangle_iff {r d : ℕ} {c : ℕ × ℕ} :
-    c ∈ rectangle r d ↔ c.1 < r ∧ c.2 < d := by simp [← mem_cells, cells_rectangle]
-
-/-- The rectangular Young diagram $(d^r)$ has cardinality $r d$. -/
-@[simp, grind =] theorem card_rectangle (r d : ℕ) : (rectangle r d).card = r * d := by
-  simp [YoungDiagram.card, cells_rectangle]
-
-/-- Row lengths of the rectangular Young diagram $(d^r)$: `d` for `i < r` and `0` for `i ≥ r`. -/
-@[simp, grind =]
-theorem rowLen_rectangle (r d i : ℕ) :
-    (rectangle r d).rowLen i = if i < r then d else 0 := by
-  split_ifs with hi
-  · refine le_antisymm ?_ (le_rowLen_of_forall_mem fun j hj ↦ by simp [hi, hj])
-    by_contra hgt
-    have hmem : (i, d) ∈ rectangle r d := mem_iff_lt_rowLen.mpr (by omega)
-    simp at hmem
-  · exact Nat.eq_zero_of_not_pos fun hpos ↦ hi (mem_rectangle_iff.mp (mem_iff_lt_rowLen.mpr hpos)).1
-
 /-- The **determinant column profile** $p_{r, d} : \mathbb{N} \to \mathbb{N}$ taking value `r` for
 `j < d` and `0` for `j ≥ d`. -/
 def detColProfile (r d j : ℕ) : ℕ := if j < d then r else 0
@@ -242,22 +210,16 @@ theorem detColProfile_def (r d j : ℕ) : detColProfile r d j = if j < d then r 
 @[simp, grind =] theorem detColProfile_zero_left (d j : ℕ) : detColProfile 0 d j = 0 := by
   simp [detColProfile_def]
 
-/-- Column lengths of the rectangular Young diagram $(d^r)$ equal `detColProfile r d j`. -/
-@[simp, grind =] theorem colLen_rectangle (r d j : ℕ) :
-    (rectangle r d).colLen j = detColProfile r d j := by
-  have htr : (rectangle r d).transpose = rectangle d r := by ext ⟨a, b⟩; simp [and_comm]
-  rw [← rowLen_transpose, htr, rowLen_rectangle, detColProfile_def]
-
 /-- The first column of $(d^r)$ has height at most `r` (`0` when `d = 0`, `r` when `d > 0`). -/
-theorem colLen_zero_rectangle_le (r d : ℕ) : (rectangle r d).colLen 0 ≤ r := by
-  rw [colLen_rectangle, detColProfile_def]; split_ifs <;> omega
+theorem colLen_zero_rect_le (r d : ℕ) : (rect r d).colLen 0 ≤ r := by
+  rw [colLen_rect]; split_ifs <;> omega
 
 /-- Explicit double product formula for the content polynomial $E_{(d^r)}(\alpha)$ over any
 commutative ring `R`. -/
-theorem contentPoly_rectangle {R : Type*} [CommRing R] (r d : ℕ) (α : R) :
-    (rectangle r d).contentPoly α =
+theorem contentPoly_rect {R : Type*} [CommRing R] (r d : ℕ) (α : R) :
+    (rect r d).contentPoly α =
       ∏ i ∈ Finset.range r, ∏ j ∈ Finset.range d, (1 + (((j : ℤ) - (i : ℤ) : R)) * α) := by
-  rw [contentPoly_def, cells_rectangle, Finset.prod_product]; simp [cellContent_mk]
+  rw [contentPoly_def, cells_rect, Finset.prod_product]; simp [cellContent_mk]
 
 /-- Predicate asserting that a Young diagram `μ` has the determinant column profile $p_{r, d}$:
 $\mu'_j = p_{r, d}(j)$ for every $j \in \mathbb{N}$. -/
@@ -269,38 +231,34 @@ def HasDetColProfile (r d : ℕ) (μ : YoungDiagram) : Prop := ∀ j, μ.colLen 
 
 /-- Unconditionally, a Young diagram `μ` equals $(d^r)$ if and only if `μ` has the determinant
 column profile at `(r, d)`. -/
-theorem eq_rectangle_iff_hasDetColProfile {r d : ℕ} {μ : YoungDiagram} :
-    μ = rectangle r d ↔ μ.HasDetColProfile r d := by
-  refine ⟨fun h j ↦ h ▸ colLen_rectangle r d j, fun h ↦ ?_⟩
-  ext ⟨i, j⟩; simp only [mem_cells, mem_iff_lt_colLen, h j, colLen_rectangle]
+theorem eq_rect_iff_hasDetColProfile {r d : ℕ} {μ : YoungDiagram} :
+    μ = rect r d ↔ μ.HasDetColProfile r d := by
+  refine ⟨fun h j ↦ h ▸ colLen_rect r d j, fun h ↦ ?_⟩
+  ext ⟨i, j⟩; simp only [mem_cells, mem_iff_lt_colLen, h j, colLen_rect, detColProfile_def]
 
-/-- When $\mu'_0 \le r$, `μ = rectangle r d` holds if and only if $\mu_i = d$ for every `i < r`. -/
-theorem eq_rectangle_iff_forall_rowLen_eq {r d : ℕ} {μ : YoungDiagram} (hcol : μ.colLen 0 ≤ r) :
-    μ = rectangle r d ↔ ∀ i < r, μ.rowLen i = d := by
+/-- When $\mu'_0 \le r$, `μ = rect r d` holds if and only if $\mu_i = d$ for every `i < r`. -/
+theorem eq_rect_iff_forall_rowLen_eq {r d : ℕ} {μ : YoungDiagram} (hcol : μ.colLen 0 ≤ r) :
+    μ = rect r d ↔ ∀ i < r, μ.rowLen i = d := by
   refine ⟨by rintro rfl i hi; simp [hi], fun hrow ↦ rowLen_injective (funext fun i ↦ ?_)⟩
-  rw [rowLen_rectangle]; split_ifs with hi
+  rw [rowLen_rect]; split_ifs with hi
   · exact hrow i hi
-  · exact rowLen_eq_zero_of_colLen_le (hcol.trans (not_lt.mp hi))
+  · exact rowLen_eq_zero_iff.mpr (hcol.trans (not_lt.mp hi))
 
 /-- Any Young diagram `μ` of size $r d$ with $\mu_0 \le d$ and $\mu'_0 \le r$ equals $(d^r)$. -/
-theorem eq_rectangle_of_card_eq_of_rowLen_le_of_colLen_le {r d : ℕ} {μ : YoungDiagram}
+theorem eq_rect_of_card_eq_of_rowLen_le_of_colLen_le {r d : ℕ} {μ : YoungDiagram}
     (hcard : μ.card = r * d) (hrow : μ.rowLen 0 ≤ d) (hcol : μ.colLen 0 ≤ r) :
-    μ = rectangle r d := by
-  have hsub : μ.cells ⊆ (rectangle r d).cells := fun ⟨i, j⟩ hc ↦ by
-    rw [mem_cells] at hc ⊢
-    exact mem_rectangle_iff.mpr ⟨(lt_colLen_zero_of_mem hc).trans_le hcol,
-      ((mem_iff_lt_rowLen.mp hc).trans_le (μ.rowLen_anti 0 i i.zero_le)).trans_le hrow⟩
-  exact YoungDiagram.ext (Finset.eq_of_subset_of_card_le hsub
-    (by change (rectangle r d).card ≤ μ.card; rw [card_rectangle, hcard]))
+    μ = rect r d :=
+  YoungDiagram.ext (Finset.eq_of_subset_of_card_le (le_rect_iff.mpr ⟨hcol, hrow⟩)
+    (by change (rect r d).card ≤ μ.card; rw [card_rect, hcard]))
 
 /-- **Content-polynomial isolation of rectangular Young diagrams.** Over a field `K` of
 characteristic zero, if `0 < r`, `0 < d`, `μ.card = r * d`, and both $E_\mu(r^{-1}) \ne 0$ and
-$E_\mu(-d^{-1}) \ne 0$ in `K`, then `μ = rectangle r d`. -/
-theorem eq_rectangle_of_contentPoly_ne_zero {K : Type*} [Field K] [CharZero K]
+$E_\mu(-d^{-1}) \ne 0$ in `K`, then `μ = rect r d`. -/
+theorem eq_rect_of_contentPoly_ne_zero {K : Type*} [Field K] [CharZero K]
     {r d : ℕ} {μ : YoungDiagram} (hr : 0 < r) (hd : 0 < d) (hcard : μ.card = r * d)
     (hpos : μ.contentPoly (r : K)⁻¹ ≠ 0) (hneg : μ.contentPoly (-(d : K)⁻¹) ≠ 0) :
-    μ = rectangle r d := by
-  refine eq_rectangle_of_card_eq_of_rowLen_le_of_colLen_le hcard ?_ ?_
+    μ = rect r d := by
+  refine eq_rect_of_card_eq_of_rowLen_le_of_colLen_le hcard ?_ ?_
   · by_contra hgt
     refine hneg ((contentPoly_def μ (-(d : K)⁻¹)).trans (Finset.prod_eq_zero
       ((mem_cells (0, d)).mpr (mem_iff_lt_rowLen.mpr (by omega))) ?_))
@@ -311,20 +269,20 @@ theorem eq_rectangle_of_contentPoly_ne_zero {K : Type*} [Field K] [CharZero K]
     simp [cellContent_mk, neg_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hr.ne' : (r : K) ≠ 0)]
 
 /-- Contrapositive form of rectangular isolation: over a characteristic-zero field `K`, for `0 < r`,
-`0 < d`, and any diagram `μ ≠ rectangle r d` of size $r d$, the product
+`0 < d`, and any diagram `μ ≠ rect r d` of size $r d$, the product
 $E_\mu(r^{-1}) \cdot E_\mu(-d^{-1})$ vanishes. -/
-theorem contentPoly_inv_mul_contentPoly_neg_inv_eq_zero_of_ne_rectangle
+theorem contentPoly_inv_mul_contentPoly_neg_inv_eq_zero_of_ne_rect
     {K : Type*} [Field K] [CharZero K] {r d : ℕ} {μ : YoungDiagram}
-    (hr : 0 < r) (hd : 0 < d) (hcard : μ.card = r * d) (hne : μ ≠ rectangle r d) :
+    (hr : 0 < r) (hd : 0 < d) (hcard : μ.card = r * d) (hne : μ ≠ rect r d) :
     μ.contentPoly (r : K)⁻¹ * μ.contentPoly (-(d : K)⁻¹) = 0 := by
   by_contra hmul
   rcases mul_ne_zero_iff.mp hmul with ⟨hpos, hneg⟩
-  exact hne (eq_rectangle_of_contentPoly_ne_zero hr hd hcard hpos hneg)
+  exact hne (eq_rect_of_contentPoly_ne_zero hr hd hcard hpos hneg)
 
 /-- Positive non-vacuity witness: the $2 \times 3$ rectangle `(3, 3)` satisfies
 `HasDetColProfile 2 3`. -/
-theorem hasDetColProfile_rectangle_two_three : (rectangle 2 3).HasDetColProfile 2 3 :=
-  eq_rectangle_iff_hasDetColProfile.mp rfl
+theorem hasDetColProfile_rect_two_three : (rect 2 3).HasDetColProfile 2 3 :=
+  eq_rect_iff_hasDetColProfile.mp rfl
 
 /-- Negative non-tautology witness: the hook diagram of `(2, 1)` does not satisfy
 `HasDetColProfile 2 2`. -/
@@ -572,7 +530,7 @@ private lemma col_swap_mul_mem_rowSubgroup_iff {μ : YoungDiagram} (t : YoungTab
       have hr := mem_rowSubgroup.mp hrow z
       simp only [g, Equiv.Perm.coe_mul, Function.comp_apply,
         Equiv.swap_apply_of_ne_of_ne hzu hzv] at hr
-      exact rowIndex_colIndex_injective t (Prod.ext hr (mem_colSubgroup.mp q.2 z))
+      exact rowIndex_colIndex_injective t (Prod.ext hr (mem_colSubgroup.mp q.property z))
     rcases eq_or_ne (g.symm u) u with hau | hau
     · have hqu : g u = u := by simpa using congrArg g hau.symm
       have hqv : g v = v := by
@@ -599,7 +557,7 @@ private lemma col_swap_mul_mem_rowSubgroup_iff {μ : YoungDiagram} (t : YoungTab
         rw [Equiv.swap_apply_of_ne_of_ne hzu hzv]
         exact hfix z (fun h ↦ hzv (g.injective (h.trans hqv.symm)))
           (fun h ↦ hzu (g.injective (h.trans hqu.symm)))
-      have hc : colIndex t (g u) = colIndex t u := mem_colSubgroup.mp q.2 u
+      have hc : colIndex t (g u) = colIndex t u := mem_colSubgroup.mp q.property u
       rw [hq_swap, Equiv.swap_apply_left] at hc; exact Or.inr ⟨hq_swap, hc.symm⟩
   · rintro (⟨rfl, hrow⟩ | ⟨hq_swap, _⟩)
     · simpa using swap_mem_rowSubgroup hrow
@@ -612,7 +570,7 @@ private lemma coeff_tabloid_swap_polytabloid {μ : YoungDiagram} (t : YoungTable
       (if rowIndex t u = rowIndex t v then (1 : ℚ) else 0) -
         (if colIndex t u = colIndex t v then (1 : ℚ) else 0) := by
   classical
-  rw [polytabloid_eq_sum, map_sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [polytabloid_eq_sum, map_sum, MonoidAlgebra.coeff_sum, sum_apply]
   have hterm (q : colSubgroup t) :
       ((permutationModule (R := ℚ) (shapePartition μ)).ρ (Equiv.swap u v)
         (((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : ℚ) •
@@ -622,9 +580,9 @@ private lemma coeff_tabloid_swap_polytabloid {μ : YoungDiagram} (t : YoungTable
         (if (q : Equiv.Perm (Fin μ.card)) = Equiv.swap u v ∧ colIndex t u = colIndex t v
           then (1 : ℚ) else 0) := by
     rw [map_smul, Representation.ofMulAction_single, smul_smul, MonoidAlgebra.coeff_smul,
-      Finsupp.smul_apply, smul_eq_mul, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+      smul_apply, smul_eq_mul, MonoidAlgebra.coeff_single, Finsupp.single_apply]
     by_cases hmem : Equiv.swap u v * (q : Equiv.Perm (Fin μ.card)) ∈ rowSubgroup t
-    · rw [ite_eq_left (smul_tabloid_eq_self_iff.mpr hmem), mul_one]
+    · rw [ite_eq_left (smul_tabloid_eq_self_iff.mpr hmem).symm, mul_one]
       rcases (col_swap_mul_mem_rowSubgroup_iff t huv q).mp hmem with ⟨rfl, hr⟩ | ⟨hq_swap, hc⟩
       · simp [hr, show (1 : Equiv.Perm (Fin μ.card)) ≠ Equiv.swap u v from
           fun h ↦ huv (Equiv.swap_eq_refl_iff.mp h.symm)]
@@ -632,7 +590,7 @@ private lemma coeff_tabloid_swap_polytabloid {μ : YoungDiagram} (t : YoungTable
           show q ≠ 1 from fun h ↦ huv (Equiv.swap_eq_refl_iff.mp (h ▸ hq_swap).symm)]
     · have hnot := mt (col_swap_mul_mem_rowSubgroup_iff t huv q).mpr hmem
       push Not at hnot
-      rw [ite_eq_right (fun h ↦ hmem (smul_tabloid_eq_self_iff.mp h)), mul_zero,
+      rw [ite_eq_right (fun h ↦ hmem (smul_tabloid_eq_self_iff.mp h.symm)), mul_zero,
         ite_eq_right (fun h ↦ hnot.1 h.1 h.2), ite_eq_right (fun h ↦ hnot.2 h.1 h.2), sub_self]
   simp_rw [hterm, Finset.sum_sub_distrib]
   congr 1
@@ -668,7 +626,7 @@ private lemma coeff_tabloid_transpositionSum_polytabloid {μ : YoungDiagram}
       (μ.contentSum : ℚ) := by
   classical
   rw [Equiv.Perm.transpositionSum_def, map_sum, LinearMap.sum_apply,
-    MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    MonoidAlgebra.coeff_sum, sum_apply]
   have hterm : ∀ p ∈ Equiv.Perm.transpositionPairs μ.card,
       (((permutationModule (R := ℚ) (shapePartition μ)).ρ.asAlgebraHom
         (MonoidAlgebra.single (Equiv.swap p.1 p.2) 1)) (polytabloid (R := ℚ) t)).coeff
@@ -721,7 +679,7 @@ theorem asAlgebraHom_transpositionSum_spechtSubrepresentation (μ : YoungDiagram
     (DFunLike.congr_fun hlin et)
   simp only [ρ, Subrepresentation.coe_toRepresentation_asAlgebraHom_apply, et,
     LinearMap.smul_apply, LinearMap.id_apply, Submodule.coe_smul,
-    MonoidAlgebra.coeff_smul, Finsupp.smul_apply, polytabloid_coeff_tabloid, smul_eq_mul,
+    MonoidAlgebra.coeff_smul, smul_apply, polytabloid_coeff_tabloid, smul_eq_mul,
     mul_one] at happ
   rw [coeff_tabloid_transpositionSum_polytabloid t] at happ
   rw [hlin, ← happ]

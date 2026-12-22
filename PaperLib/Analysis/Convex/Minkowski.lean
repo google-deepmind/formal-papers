@@ -79,6 +79,11 @@ and norming-state faces of dual unit spheres:
      `Convex.convexHull_extremePoints_pair_zero_one_ne`,
      `Convex.infiniteDimensional_compact_convex_convexHull_extremePoints_ne`: sharpness witnesses
      showing compactness, convexity, and finite extreme-point span cannot be omitted.
+
+## References
+
+* Arpita Mal, *An approximation problem in the space of bounded operators*, arXiv:2203.10266
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -465,7 +470,7 @@ theorem isCompact_weakDual_normingStates {x : E} (hx : x ≠ 0) :
     exact one_le_of_le_mul_right₀ hxpos hle
   rw [heq]
   exact (WeakDual.isCompact_closedBall (0 : StrongDual ℝ E) 1).inter_right
-    (isClosed_singleton.preimage (WeakDual.eval_continuous x))
+    (isClosed_singleton.preimage (WeakDual.continuous_eval continuous_id x))
 
 /-- Finite-span Minkowski theorem for `BishopPhelpsBollobas.normingStates ℝ E x`: when `x ≠ 0` and
 `Submodule.span ℝ ((normingStates ℝ E x).extremePoints ℝ)` is finite-dimensional,
@@ -486,17 +491,17 @@ theorem convexHull_extremePoints_normingStates_of_span_extremePoints {x : E} (hx
     let eS : Submodule.span ℝ (Dw.extremePoints ℝ) ≃ₗ[ℝ]
         Submodule.span ℝ (D.extremePoints ℝ) := by
       refine
-        { toFun := fun v ↦ ⟨e v.1, ?_⟩
-          invFun := fun w ↦ ⟨e.symm w.1, ?_⟩
-          left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.1)
-          right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1)
+        { toFun := fun v ↦ ⟨e v.val, ?_⟩
+          invFun := fun w ↦ ⟨e.symm w.val, ?_⟩
+          left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.val)
+          right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val)
           map_add' := fun u v ↦ Subtype.ext (map_add _ _ _)
           map_smul' := fun r v ↦ Subtype.ext (map_smul _ _ _) }
-      · have hv := Submodule.mem_map_of_mem (f := e.toLinearMap) v.2
+      · have hv := Submodule.mem_map_of_mem (f := e.toLinearMap) v.property
         rw [LinearMap.map_span] at hv
         have himg_e : e.toLinearMap '' Dw.extremePoints ℝ = D.extremePoints ℝ := hDw_ext
         rwa [himg_e] at hv
-      · have hw := Submodule.mem_map_of_mem (f := e.symm.toLinearMap) w.2
+      · have hw := Submodule.mem_map_of_mem (f := e.symm.toLinearMap) w.property
         rw [LinearMap.map_span] at hw
         have himg_sym : e.symm.toLinearMap '' D.extremePoints ℝ = Dw.extremePoints ℝ := by
           rw [← hDw_ext]
@@ -1118,12 +1123,13 @@ theorem normingStates_lp2_smooth_witness :
     intro hfin
     let N : ℕ := Module.finrank ℝ H + 1
     have hli : LinearIndependent ℝ
-        (fun i : Fin N ↦ lp.single (E := fun _ : ℕ ↦ ℝ) 2 i.1 (1 : ℝ)) := by
+        (fun i : Fin N ↦ lp.single (E := fun _ : ℕ ↦ ℝ) 2 i.val (1 : ℝ)) := by
       rw [Fintype.linearIndependent_iff]
       intro g hsum i
-      have hval := congrArg (fun z : H ↦ (z : ℕ → ℝ) i.1) hsum
-      rw [lp.coeFn_sum, Finset.sum_apply] at hval
-      simpa [lp.coeFn_smul, Pi.smul_apply, lp.coeFn_single, Pi.single_apply, Fin.val_inj] using hval
+      have hval := congrArg (fun z : lp (fun _ : ℕ ↦ ℝ) 2 ↦ (z : ℕ → ℝ) i.val) hsum
+      rw [FunLike.coe_sum, Finset.sum_apply] at hval
+      simpa [FunLike.coe_smul, Pi.smul_apply, lp.coeFn_single, Pi.single_apply,
+        Fin.val_inj] using hval
     have hle := hli.fintype_card_le_finrank
     rw [Fintype.card_fin] at hle
     exact absurd hle (Nat.not_succ_le_self _)

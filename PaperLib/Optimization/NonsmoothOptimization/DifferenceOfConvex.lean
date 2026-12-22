@@ -40,6 +40,12 @@ spaces, real inner product and Hilbert spaces, finite-dimensional normed spaces,
    `exists_continuous_not_isDC`, and `[Nontrivial E]` generalizations
    `exists_nontrivial_isDC_not_isWeaklyConvex`, `not_isDC_sqrt_norm`,
    `exists_nontrivial_continuous_not_isDC`.
+
+## References
+
+* Gulcin Dinc Yalcin, Frank E. Curtis, *Incremental Quasi-Newton Algorithms for Solving
+  Nonconvex, Nonsmooth, Finite-Sum Optimization Problems*, arXiv:2207.09788 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

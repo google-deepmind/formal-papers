@@ -46,6 +46,12 @@ $a < b$ and $0$ for $b \le a$.
 * `Analysis.IntervalCkHolderSpace.quarticC3Half_witness`,
   `Analysis.IntervalCkHolderSpace.not_isCompact_closedBall_zero`: quartic non-vacuity witness on
   $[0, 1]$ and sharpness counterexample at $\kappa = 0$.
+
+## References
+
+* Siddhartha Ganguly, Vaibhav Upadhyay, Kenji Kashima, Debasish Chatterjee, *Constrained minmax
+  density transportation for linear parabolic PDEs: a numerical optimal control perspective*,
+  arXiv:2608.19170 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,27 +146,27 @@ theorem toContinuousMap_injective :
 
 /-- Pointwise zero element of `IntervalCkSpace`. -/
 instance : Zero (IntervalCkSpace k a b F) :=
-  ⟨0, by rw [ContinuousMap.coe_zero, extendIcc_zero]; exact contDiffOn_const⟩
+  ⟨0, by rw [FunLike.coe_zero, extendIcc_zero]; exact contDiffOn_const⟩
 
 /-- Pointwise addition on `IntervalCkSpace`. -/
 instance : Add (IntervalCkSpace k a b F) :=
   ⟨fun f g ↦ ⟨f.toContinuousMap + g.toContinuousMap, by
-    rw [ContinuousMap.coe_add, extendIcc_add]; exact f.contDiffOn.add g.contDiffOn⟩⟩
+    rw [FunLike.coe_add, extendIcc_add]; exact f.contDiffOn.add g.contDiffOn⟩⟩
 
 /-- Pointwise negation on `IntervalCkSpace`. -/
 instance : Neg (IntervalCkSpace k a b F) :=
   ⟨fun f ↦ ⟨-f.toContinuousMap, by
-    rw [ContinuousMap.coe_neg, extendIcc_neg]; exact f.contDiffOn.neg⟩⟩
+    rw [FunLike.coe_neg, extendIcc_neg]; exact f.contDiffOn.neg⟩⟩
 
 /-- Pointwise subtraction on `IntervalCkSpace`. -/
 instance : Sub (IntervalCkSpace k a b F) :=
   ⟨fun f g ↦ ⟨f.toContinuousMap - g.toContinuousMap, by
-    rw [ContinuousMap.coe_sub, extendIcc_sub]; exact f.contDiffOn.sub g.contDiffOn⟩⟩
+    rw [FunLike.coe_sub, extendIcc_sub]; exact f.contDiffOn.sub g.contDiffOn⟩⟩
 
 /-- Pointwise `ℝ`-scalar multiplication on `IntervalCkSpace`. -/
 instance : SMul ℝ (IntervalCkSpace k a b F) :=
   ⟨fun c f ↦ ⟨c • f.toContinuousMap, by
-    rw [ContinuousMap.coe_smul, extendIcc_smul]; exact f.contDiffOn.const_smul c⟩⟩
+    rw [FunLike.coe_smul, extendIcc_smul]; exact f.contDiffOn.const_smul c⟩⟩
 
 /-- Pointwise `ℕ`-scalar multiplication on `IntervalCkSpace`. -/
 instance : SMul ℕ (IntervalCkSpace k a b F) :=
@@ -233,21 +239,21 @@ variable {k : ℕ} {a b : ℝ} {F : Type*} [NormedAddCommGroup F] [NormedSpace �
 /-- The `j`-th derivative function of `f : IntervalCkSpace k a b F` on `[a, b]`.
 Guarding `j.1 ≠ 0` by `a < b` ensures continuity and linearity for all `a, b : ℝ`. -/
 def derivFun (f : IntervalCkSpace k a b F) (j : Fin (k + 1)) (x : Set.Icc a b) : F :=
-  if j.1 = 0 then f x
-  else if a < b then iteratedDerivWithin j.1 (extendIcc a b f.toContinuousMap) (Set.Icc a b) x
+  if j.val = 0 then f x
+  else if a < b then iteratedDerivWithin j.val (extendIcc a b f.toContinuousMap) (Set.Icc a b) x
   else 0
 
 /-- The `j`-th derivative function `f.derivFun j` is continuous on `[a, b]`. -/
 theorem continuous_derivFun (f : IntervalCkSpace k a b F) (j : Fin (k + 1)) :
     Continuous (f.derivFun j) := by
-  by_cases hj : j.1 = 0
+  by_cases hj : j.val = 0
   · exact f.toContinuousMap.continuous.congr fun x ↦ by simp [derivFun, hj]
   · by_cases hab : a < b
     · have hcont : ContinuousOn
-          (iteratedDerivWithin j.1 (extendIcc a b f.toContinuousMap) (Set.Icc a b))
+          (iteratedDerivWithin j.val (extendIcc a b f.toContinuousMap) (Set.Icc a b))
           (Set.Icc a b) :=
         f.contDiffOn.continuousOn_iteratedDerivWithin
-          (by exact_mod_cast Nat.lt_succ_iff.mp j.2) (uniqueDiffOn_Icc hab)
+          (by exact_mod_cast Nat.lt_succ_iff.mp j.isLt) (uniqueDiffOn_Icc hab)
       exact (continuousOn_iff_continuous_domRestrict.mp hcont).congr fun x ↦ by
         simp only [derivFun, hj, hab, ↓reduceIte]; rfl
     · exact (continuous_const (y := (0 : F))).congr fun x ↦ by simp [derivFun, hj, hab]
@@ -266,28 +272,28 @@ def derivContinuousMap (f : IntervalCkSpace k a b F) (j : Fin (k + 1)) : C(Set.I
 private theorem derivFun_eq_iteratedDerivWithin {f : IntervalCkSpace k a b F} (hab : a < b)
     (j : Fin (k + 1)) (x : Set.Icc a b) :
     f.derivFun j x =
-      iteratedDerivWithin j.1 (extendIcc a b f.toContinuousMap) (Set.Icc a b) x := by
-  by_cases hj : j.1 = 0 <;> simp [derivFun, hj, hab, iteratedDerivWithin_zero]
+      iteratedDerivWithin j.val (extendIcc a b f.toContinuousMap) (Set.Icc a b) x := by
+  by_cases hj : j.val = 0 <;> simp [derivFun, hj, hab, iteratedDerivWithin_zero]
 
 @[simp] theorem zero_derivContinuousMap (j : Fin (k + 1)) :
     (0 : IntervalCkSpace k a b F).derivContinuousMap j = 0 := by
-  ext x; by_cases hj : j.1 = 0; · simp [derivFun, hj]
+  ext x; by_cases hj : j.val = 0; · simp [derivFun, hj]
   · by_cases hab : a < b <;> simp [derivFun, hj, hab]
 
 @[simp] theorem derivContinuousMap_add (f g : IntervalCkSpace k a b F) (j : Fin (k + 1)) :
     (f + g).derivContinuousMap j = f.derivContinuousMap j + g.derivContinuousMap j := by
-  ext x; by_cases hj : j.1 = 0; · simp [derivFun, hj]
+  ext x; by_cases hj : j.val = 0; · simp [derivFun, hj]
   · by_cases hab : a < b
     · simp only [derivContinuousMap_apply, derivFun, hj, ↓reduceIte, hab,
-        toContinuousMap_add, ContinuousMap.coe_add, extendIcc_add, ContinuousMap.add_apply]
-      exact iteratedDerivWithin_add x.2 (uniqueDiffOn_Icc hab)
-        (f.contDiffOn.of_le (by exact_mod_cast Nat.lt_succ_iff.mp j.2) x.1 x.2)
-        (g.contDiffOn.of_le (by exact_mod_cast Nat.lt_succ_iff.mp j.2) x.1 x.2)
+        toContinuousMap_add, FunLike.coe_add, extendIcc_add, _root_.add_apply]
+      exact iteratedDerivWithin_add x.property (uniqueDiffOn_Icc hab)
+        (f.contDiffOn.of_le (by exact_mod_cast Nat.lt_succ_iff.mp j.isLt) x.val x.property)
+        (g.contDiffOn.of_le (by exact_mod_cast Nat.lt_succ_iff.mp j.isLt) x.val x.property)
     · simp [derivFun, hj, hab]
 
 @[simp] theorem derivContinuousMap_neg (f : IntervalCkSpace k a b F) (j : Fin (k + 1)) :
     (-f).derivContinuousMap j = -f.derivContinuousMap j := by
-  ext x; by_cases hj : j.1 = 0; · simp [derivFun, hj]
+  ext x; by_cases hj : j.val = 0; · simp [derivFun, hj]
   · by_cases hab : a < b <;> simp [derivFun, hj, hab]
 
 @[simp] theorem derivContinuousMap_sub (f g : IntervalCkSpace k a b F) (j : Fin (k + 1)) :
@@ -296,7 +302,7 @@ private theorem derivFun_eq_iteratedDerivWithin {f : IntervalCkSpace k a b F} (h
 
 @[simp] theorem derivContinuousMap_smul (c : ℝ) (f : IntervalCkSpace k a b F) (j : Fin (k + 1)) :
     (c • f).derivContinuousMap j = c • f.derivContinuousMap j := by
-  ext x; by_cases hj : j.1 = 0; · simp [derivFun, hj]
+  ext x; by_cases hj : j.val = 0; · simp [derivFun, hj]
   · by_cases hab : a < b <;> simp [derivFun, hj, hab]
 end Deriv
 
@@ -357,27 +363,27 @@ theorem norm_apply_le (f : IntervalCkSpace k a b F) (x : Set.Icc a b) : ‖f x�
 /-- Every derivative field of order `j < k` is globally Lipschitz on `[a, b]` with Lipschitz
 constant `‖f.derivContinuousMap ⟨j.1 + 1, _⟩‖₊`. -/
 theorem lipschitzWith_derivContinuousMap (f : IntervalCkSpace k a b F) {j : Fin (k + 1)}
-    (hj : j.1 < k) :
-    LipschitzWith ‖f.derivContinuousMap ⟨j.1 + 1, Nat.succ_lt_succ hj⟩‖₊
+    (hj : j.val < k) :
+    LipschitzWith ‖f.derivContinuousMap ⟨j.val + 1, Nat.succ_lt_succ hj⟩‖₊
       (f.derivContinuousMap j) := by
-  let j' : Fin (k + 1) := ⟨j.1 + 1, Nat.succ_lt_succ hj⟩
+  let j' : Fin (k + 1) := ⟨j.val + 1, Nat.succ_lt_succ hj⟩
   rcases lt_or_ge a b with hab | hba
   · let G : ℝ → F := extendIcc a b f.toContinuousMap
-    have hcont_j : ContinuousOn (iteratedDerivWithin j.1 G (Set.Icc a b)) (Set.Icc a b) :=
+    have hcont_j : ContinuousOn (iteratedDerivWithin j.val G (Set.Icc a b)) (Set.Icc a b) :=
       f.contDiffOn.continuousOn_iteratedDerivWithin (by exact_mod_cast hj.le) (uniqueDiffOn_Icc hab)
-    have hcont_j' : ContinuousOn (iteratedDerivWithin (j.1 + 1) G (Set.Icc a b)) (Set.Icc a b) :=
+    have hcont_j' : ContinuousOn (iteratedDerivWithin (j.val + 1) G (Set.Icc a b)) (Set.Icc a b) :=
       f.contDiffOn.continuousOn_iteratedDerivWithin
         (by exact_mod_cast Nat.succ_le_of_lt hj) (uniqueDiffOn_Icc hab)
     have hd_within : ∀ t ∈ Set.Icc a b,
-        HasDerivWithinAt (iteratedDerivWithin j.1 G (Set.Icc a b))
-          (iteratedDerivWithin (j.1 + 1) G (Set.Icc a b) t) (Set.Icc a b) t := fun t ht ↦
+        HasDerivWithinAt (iteratedDerivWithin j.val G (Set.Icc a b))
+          (iteratedDerivWithin (j.val + 1) G (Set.Icc a b) t) (Set.Icc a b) t := fun t ht ↦
       TauCeti.hasDerivWithinAt_Icc_of_continuousOn hcont_j hcont_j'
         (fun y hy ↦ f.contDiffOn.hasDerivAt_iteratedDerivWithin
           (by exact_mod_cast hj) (Icc_mem_nhds hy.1 hy.2)) ht
     have hbound : ∀ t ∈ Set.Icc a b,
-        ‖iteratedDerivWithin (j.1 + 1) G (Set.Icc a b) t‖₊ ≤ ‖f.derivContinuousMap j'‖₊ := by
+        ‖iteratedDerivWithin (j.val + 1) G (Set.Icc a b) t‖₊ ≤ ‖f.derivContinuousMap j'‖₊ := by
       intro t ht
-      have heq : iteratedDerivWithin (j.1 + 1) G (Set.Icc a b) t =
+      have heq : iteratedDerivWithin (j.val + 1) G (Set.Icc a b) t =
           f.derivContinuousMap j' ⟨t, ht⟩ := by
         symm; simpa [derivContinuousMap_apply, j', G] using
           derivFun_eq_iteratedDerivWithin hab j' ⟨t, ht⟩
@@ -386,9 +392,9 @@ theorem lipschitzWith_derivContinuousMap (f : IntervalCkSpace k a b F) {j : Fin 
     refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
     rw [derivContinuousMap_apply, derivFun_eq_iteratedDerivWithin hab j x,
       derivContinuousMap_apply, derivFun_eq_iteratedDerivWithin hab j y]
-    exact hlipOn.dist_le_mul x.1 x.2 y.1 y.2
+    exact hlipOn.dist_le_mul x.val x.property y.val y.property
   · exact LipschitzWith.of_dist_le_mul fun x y ↦ by
-      simp [Subtype.ext (subsingleton_Icc_of_ge hba x.2 y.2)]
+      simp [Subtype.ext (subsingleton_Icc_of_ge hba x.property y.property)]
 end Normed
 
 section Complete
@@ -409,7 +415,7 @@ theorem isClosed_range_toJet :
     have hJ_cont : ∀ j ≤ k, ContinuousOn (J j) (Set.Icc a b) := fun j hj ↦ by
       rw [continuousOn_iff_continuous_domRestrict]; have hj_lt : j < k + 1 := Nat.lt_succ_of_le hj
       refine (L ⟨j, hj_lt⟩).continuous.congr fun x ↦ ?_
-      dsimp [Set.domRestrict, J]; rw [dite_eq_left hj_lt, extendIcc_of_mem _ x.2]
+      dsimp [Set.domRestrict, J]; rw [dite_eq_left hj_lt, extendIcc_of_mem _ x.property]
     have hunif : ∀ i (hi : i < k + 1),
         TendstoUniformlyOn (fun n t ↦ extendIcc a b ((f_seq n).derivContinuousMap ⟨i, hi⟩) t)
           (J i) atTop (Set.Ioo a b) := by
@@ -448,17 +454,18 @@ theorem isClosed_range_toJet :
     have hzero : Set.EqOn (J 0) (extendIcc a b (L 0)) (Set.Icc a b) := fun t _ ↦ by simp [J]
     refine ⟨⟨L 0, TauCeti.contDiffOn_Icc_of_continuous_jet hzero hJ_cont hJ_deriv⟩, ?_⟩
     ext j x; rw [toJetLIE_apply, derivContinuousMap_apply]
-    by_cases hj0 : j.1 = 0
+    by_cases hj0 : j.val = 0
     · have hj_eq : j = 0 := Fin.ext hj0; subst hj_eq; simp [derivFun]; rfl
     · simp only [derivFun, hj0, ↓reduceIte, hab]
       have heq := TauCeti.eqOn_iteratedDerivWithin_Icc_of_continuous_jet
-        hab hzero hJ_cont hJ_deriv (Nat.lt_succ_iff.mp j.2) x.2
-      dsimp [J] at heq; simp only [j.2, ↓reduceIte, extendIcc_of_mem _ x.2] at heq; exact heq
+        hab hzero hJ_cont hJ_deriv (Nat.lt_succ_iff.mp j.isLt) x.property
+      dsimp [J] at heq; simp only [j.isLt, ↓reduceIte,
+        extendIcc_of_mem _ x.property] at heq; exact heq
   · have hcontDiff : ContDiffOn ℝ k (extendIcc a b (L 0)) (Set.Icc a b) := fun x hx ↦ by
       let g : ℝ → F := extendIcc a b (L 0); change ContDiffWithinAt ℝ k g (Set.Icc a b) x
       rw [(subsingleton_Icc_of_ge hba).eq_singleton_of_mem hx]; exact contDiffWithinAt_singleton
     refine ⟨⟨L 0, hcontDiff⟩, ?_⟩; ext j x; rw [toJetLIE_apply, derivContinuousMap_apply]
-    by_cases hj0 : j.1 = 0
+    by_cases hj0 : j.val = 0
     · have hj_eq : j = 0 := Fin.ext hj0; subst hj_eq; simp [derivFun]; rfl
     · have hzero_seq : ∀ n, (f_seq n).derivContinuousMap j = 0 := fun n ↦ by
         ext y; simp [derivFun, hj0, hba]
@@ -486,20 +493,20 @@ variable {k : ℕ} {a b : ℝ} {F : Type*} [NormedAddCommGroup F] [NormedSpace �
 def ofContDiffOn (g : ℝ → F) (hg : ContDiffOn ℝ k g (Set.Icc a b)) :
     IntervalCkSpace k a b F where
   toContinuousMap :=
-    ⟨fun x ↦ g x.1, hg.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ g x.val, hg.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   contDiffOn := hg.congr fun _ ht ↦ extendIcc_of_mem _ ht
 
 @[simp] theorem ofContDiffOn_apply (g : ℝ → F) (hg : ContDiffOn ℝ k g (Set.Icc a b))
-    (x : Set.Icc a b) : ofContDiffOn g hg x = g x.1 := rfl
+    (x : Set.Icc a b) : ofContDiffOn g hg x = g x.val := rfl
 
 /-- On a nondegenerate interval `a < b`, the `j`-th derivative field of `ofContDiffOn g hg`
 agrees with `iteratedDerivWithin j.1 g (Set.Icc a b)`. -/
 theorem derivContinuousMap_ofContDiffOn_apply (hab : a < b) (g : ℝ → F)
     (hg : ContDiffOn ℝ k g (Set.Icc a b)) (j : Fin (k + 1)) (x : Set.Icc a b) :
     (ofContDiffOn g hg).derivContinuousMap j x =
-      iteratedDerivWithin j.1 g (Set.Icc a b) x.1 := by
+      iteratedDerivWithin j.val g (Set.Icc a b) x.val := by
   rw [derivContinuousMap_apply, derivFun_eq_iteratedDerivWithin hab j x]
-  exact iteratedDerivWithin_congr (fun _ ht ↦ extendIcc_of_mem _ ht) x.2
+  exact iteratedDerivWithin_congr (fun _ ht ↦ extendIcc_of_mem _ ht) x.property
 
 /-- The `j`-th derivative field as a continuous `ℝ`-linear map
 `IntervalCkSpace k a b F →L[ℝ] C(Set.Icc a b, F)` of norm at most `1`. -/
@@ -531,8 +538,8 @@ private theorem derivContinuousMap_mk_castLE {m k : ℕ} (hmk : m ≤ k) (f : In
     (hm : ContDiffOn ℝ m (extendIcc a b f.toContinuousMap) (Set.Icc a b)) (j : Fin (m + 1)) :
     (⟨f.toContinuousMap, hm⟩ : IntervalCkSpace m a b F).derivContinuousMap j =
       f.derivContinuousMap (j.castLE (Nat.succ_le_succ hmk)) := by
-  ext x; by_cases hj : j.1 = 0
-  · have hj' : (j.castLE (Nat.succ_le_succ hmk)).1 = 0 := by simpa using hj
+  ext x; by_cases hj : j.val = 0
+  · have hj' : (j.castLE (Nat.succ_le_succ hmk)).val = 0 := by simpa using hj
     simp only [derivContinuousMap_apply, derivFun, hj, hj', ↓reduceIte]; rfl
   · by_cases hab : a < b <;>
       simp only [derivContinuousMap_apply, derivFun, hj, ↓reduceIte, hab, Fin.val_castLE]
@@ -643,13 +650,13 @@ theorem toIntervalCk_injective :
 
 /-- Pointwise zero element of `IntervalCkHolderSpace`. -/
 instance : Zero (IntervalCkHolderSpace k κ a b F) :=
-  ⟨0, by simpa only [IntervalCkSpace.zero_derivContinuousMap, ContinuousMap.coe_zero] using
+  ⟨0, by simpa only [IntervalCkSpace.zero_derivContinuousMap, FunLike.coe_zero] using
     memHolder_zero⟩
 
 /-- Pointwise addition on `IntervalCkHolderSpace`. -/
 instance : Add (IntervalCkHolderSpace k κ a b F) :=
   ⟨fun f g ↦ ⟨f.toIntervalCk + g.toIntervalCk, by
-    simpa only [IntervalCkSpace.derivContinuousMap_add, ContinuousMap.coe_add] using
+    simpa only [IntervalCkSpace.derivContinuousMap_add, FunLike.coe_add] using
       f.memHolder_top.add g.memHolder_top⟩⟩
 
 /-- Pointwise negation on `IntervalCkHolderSpace`. -/
@@ -671,21 +678,21 @@ instance : Sub (IntervalCkHolderSpace k κ a b F) :=
 /-- Pointwise `ℝ`-scalar multiplication on `IntervalCkHolderSpace`. -/
 instance : SMul ℝ (IntervalCkHolderSpace k κ a b F) :=
   ⟨fun c f ↦ ⟨c • f.toIntervalCk, by
-    simpa only [IntervalCkSpace.derivContinuousMap_smul, ContinuousMap.coe_smul] using
+    simpa only [IntervalCkSpace.derivContinuousMap_smul, FunLike.coe_smul] using
       f.memHolder_top.smul⟩⟩
 
 /-- Pointwise `ℕ`-scalar multiplication on `IntervalCkHolderSpace`. -/
 instance : SMul ℕ (IntervalCkHolderSpace k κ a b F) :=
   ⟨fun n f ↦ ⟨n • f.toIntervalCk, by
     rw [← Nat.cast_smul_eq_nsmul ℝ]
-    simpa only [IntervalCkSpace.derivContinuousMap_smul, ContinuousMap.coe_smul] using
+    simpa only [IntervalCkSpace.derivContinuousMap_smul, FunLike.coe_smul] using
       f.memHolder_top.smul⟩⟩
 
 /-- Pointwise `ℤ`-scalar multiplication on `IntervalCkHolderSpace`. -/
 instance : SMul ℤ (IntervalCkHolderSpace k κ a b F) :=
   ⟨fun z f ↦ ⟨z • f.toIntervalCk, by
     rw [← Int.cast_smul_eq_zsmul ℝ]
-    simpa only [IntervalCkSpace.derivContinuousMap_smul, ContinuousMap.coe_smul] using
+    simpa only [IntervalCkSpace.derivContinuousMap_smul, FunLike.coe_smul] using
       f.memHolder_top.smul⟩⟩
 
 @[simp] theorem toIntervalCk_zero : (0 : IntervalCkHolderSpace k κ a b F).toIntervalCk = 0 := rfl
@@ -963,14 +970,14 @@ def ofContDiffOnSucc (g : ℝ → F) (hg : ContDiffOn ℝ (k + 1) g (Set.Icc a b
       (f₀.derivContinuousMap (Fin.last k)) := by
     rw [htop_eq]; exact f₁.lipschitzWith_derivContinuousMap (j := ⟨k, by omega⟩) (by simp)
   have hdiam : ∀ x y : Set.Icc a b, edist x y ≤ ((b - a).toNNReal : ℝ≥0∞) := fun x y ↦ by
-    rw [edist_nndist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nndist, Subtype.dist_eq,
+    rw [eDist_nnDist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnDist, Subtype.dist_eq,
       Real.dist_eq, Real.coe_toNNReal']
-    exact le_trans (abs_sub_le_iff.mpr ⟨by linarith [x.2.2, y.2.1],
-      by linarith [x.2.1, y.2.2]⟩) (le_max_left (b - a) 0)
+    exact le_trans (abs_sub_le_iff.mpr ⟨by linarith [x.property.2, y.property.1],
+      by linarith [x.property.1, y.property.2]⟩) (le_max_left (b - a) 0)
   ⟨f₀, ((holderWith_one.2 hlip).of_le hdiam hκ).memHolder⟩
 
 @[simp] theorem ofContDiffOnSucc_apply (g : ℝ → F) (hg : ContDiffOn ℝ (k + 1) g (Set.Icc a b))
-    (hκ : κ ≤ 1) (x : Set.Icc a b) : ofContDiffOnSucc g hg hκ x = g x.1 := rfl
+    (hκ : κ ≤ 1) (x : Set.Icc a b) : ofContDiffOnSucc g hg hκ x = g x.val := rfl
 
 @[simp] theorem toIntervalCk_ofContDiffOnSucc (g : ℝ → F)
     (hg : ContDiffOn ℝ (k + 1) g (Set.Icc a b)) (hκ : κ ≤ 1) :
@@ -1056,19 +1063,19 @@ private theorem isCompact_closure_proj_closedBall (hκ : 0 < κ) (B : ℝ) (j : 
     · rintro h x hh; obtain ⟨f, hfB, rfl⟩ := hmemA h hh; rw [mem_closedBall_zero_iff]
       exact (((f.toIntervalCk.derivContinuousMap j).norm_coe_le_norm x).trans
         (f.toIntervalCk.norm_derivContinuousMap_le j)).trans (f.norm_toIntervalCk_le.trans hfB)
-    · by_cases hj : j.1 < k
+    · by_cases hj : j.val < k
       · refine Metric.equicontinuous_of_continuity_modulus (fun t ↦ max B 0 * t) ?_ _ ?_
         · simpa using Continuous.tendsto (f := fun t : ℝ ↦ max B 0 * t) (by fun_prop) 0
         · rintro x y ⟨h, hh⟩; obtain ⟨f, hfB, rfl⟩ := hmemA h hh
-          have hnorm : (‖f.toIntervalCk.derivContinuousMap ⟨j.1 + 1, Nat.succ_lt_succ hj⟩‖₊ :
+          have hnorm : (‖f.toIntervalCk.derivContinuousMap ⟨j.val + 1, Nat.succ_lt_succ hj⟩‖₊ :
               ℝ) ≤ max B 0 :=
-            ((f.toIntervalCk.norm_derivContinuousMap_le ⟨j.1 + 1, Nat.succ_lt_succ hj⟩).trans
+            ((f.toIntervalCk.norm_derivContinuousMap_le ⟨j.val + 1, Nat.succ_lt_succ hj⟩).trans
               (f.norm_toIntervalCk_le.trans hfB)).trans (le_max_left B 0)
           calc dist (E (f.toIntervalCk.derivContinuousMap j) x)
                 (E (f.toIntervalCk.derivContinuousMap j) y)
               = dist (f.toIntervalCk.derivContinuousMap j x)
                   (f.toIntervalCk.derivContinuousMap j y) := rfl
-            _ ≤ ‖f.toIntervalCk.derivContinuousMap ⟨j.1 + 1, Nat.succ_lt_succ hj⟩‖₊ * dist x y :=
+            _ ≤ ‖f.toIntervalCk.derivContinuousMap ⟨j.val + 1, Nat.succ_lt_succ hj⟩‖₊ * dist x y :=
                 (f.toIntervalCk.lipschitzWith_derivContinuousMap hj).dist_le_mul x y
             _ ≤ max B 0 * dist x y := mul_le_mul_of_nonneg_right hnorm dist_nonneg
       · have hj_last : j = Fin.last k := Fin.ext (by simp only [Fin.val_last]; omega)
@@ -1158,13 +1165,13 @@ theorem quarticC3Half_witness :
     rw [iteratedDeriv_succ', iteratedDeriv_succ', iteratedDeriv_one, hd1, hd2, hd3]; norm_num
 
 private noncomputable def oscCMap (n : ℕ) : C(Set.Icc (0 : ℝ) 1, ℝ) :=
-  ⟨fun t ↦ (1 / 4 : ℝ) * Real.cos ((2 : ℝ) ^ (n + 1) * Real.pi * t.1), by fun_prop⟩
+  ⟨fun t ↦ (1 / 4 : ℝ) * Real.cos ((2 : ℝ) ^ (n + 1) * Real.pi * t.val), by fun_prop⟩
 
 private theorem oscCMap_norm_le (n : ℕ) : ‖oscCMap n‖ ≤ (1 / 4 : ℝ) := by
   rw [ContinuousMap.norm_le _ (by norm_num)]
-  intro x; change |(1 / 4 : ℝ) * Real.cos ((2 : ℝ) ^ (n + 1) * Real.pi * x.1)| ≤ 1 / 4
+  intro x; change |(1 / 4 : ℝ) * Real.cos ((2 : ℝ) ^ (n + 1) * Real.pi * x.val)| ≤ 1 / 4
   rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 4)]
-  nlinarith [Real.abs_cos_le_one ((2 : ℝ) ^ (n + 1) * Real.pi * x.1)]
+  nlinarith [Real.abs_cos_le_one ((2 : ℝ) ^ (n + 1) * Real.pi * x.val)]
 
 private theorem holderWith_half_zero_of_norm_le {c : C(Set.Icc (0 : ℝ) 1, ℝ)}
     (hc : ‖c‖ ≤ (1 / 4 : ℝ)) : HolderWith (1 / 2 : ℝ≥0) 0 c := by

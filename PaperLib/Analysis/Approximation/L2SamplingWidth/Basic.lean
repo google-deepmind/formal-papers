@@ -1,6 +1,8 @@
 module
 
+public import PaperLib.Analysis.Approximation.SamplingWidths
 public import PaperLib.Analysis.OperatorIdeal.GelfandBernstein.Basic
+public import TauCeti.MeasureTheory.Function.Lp.CountBasis
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.LpEquiv
 public import Mathlib.Analysis.Normed.Module.Dual
@@ -8,7 +10,6 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Count
 
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.Topology.ContinuousMap.Algebra
 
 /-!
@@ -17,8 +18,10 @@ import Mathlib.Topology.ContinuousMap.Algebra
 `MeasureTheory.FunctionSpaceL2` models normed spaces `F` of `𝕜`-valued functions (`RCLike 𝕜`) on
 `(D, μ)` with continuous point evaluations and a continuous canonical `𝕜`-linear map into
 `Lp 𝕜 2 μ`, together with the four worst-case unit-ball widths in `Lp 𝕜 2 μ`: linear sampling width
-$e_n$ (`linearSamplingWidth`), sampling width $g_n$ (`samplingWidth`), linear width $a_n$
-(`linearWidth`), and Gelfand width $c_n$ (`gelfandWidth`), defined via `ℝ≥0∞` widths so unbounded
+$e_n$ (`linearSamplingWidth`, factored onto `PaperLib.Approximation.eLpLinearSamplingNumber`),
+sampling width $g_n$ (`samplingWidth`), linear width $a_n$ (`linearWidth`, factored onto
+`ContinuousLinearMap.singularValue`), and Gelfand width $c_n$ (`gelfandWidth`, factored onto
+`PaperLib.Approximation.eOperatorGelfandWidth`), defined via `ℝ≥0∞` widths so unbounded
 nonlinear recovery maps evaluate to `⊤` rather than junk-clamping to `0`.
 
 ## Main declarations
@@ -28,12 +31,17 @@ nonlinear recovery maps evaluate to `⊤` rather than junk-clamping to `0`.
   $L_2(\mu)$-embedded function spaces with continuous point evaluations.
 * `MeasureTheory.instFunctionSpaceL2ContinuousMap`,
   `MeasureTheory.instFunctionSpaceL2EuclideanSpace`, `MeasureTheory.instFunctionSpaceL2LpTwoNat`,
-  `MeasureTheory.lpTwoCountLI`, `MeasureTheory.euclideanSpaceLpTwoCountLI`: concrete instances and
-  counting-measure isometries.
+  `MeasureTheory.euclideanSpaceLpTwoCountLI`: concrete instances and counting-measure isometry.
 * `MeasureTheory.eLinearSamplingWidth`, `MeasureTheory.linearSamplingWidth`,
   `MeasureTheory.eSamplingWidth`, `MeasureTheory.samplingWidth`, `MeasureTheory.eLinearWidth`,
   `MeasureTheory.linearWidth`, `MeasureTheory.eGelfandWidth`, `MeasureTheory.gelfandWidth`:
   extended and real widths, finiteness, bounds, characterizations, and antitonicity.
+* `MeasureTheory.eLinearSamplingWidth_eq_eLpLinearSamplingNumber`,
+  `MeasureTheory.eLinearSamplingWidth_complex_eq_normedELinearSamplingNumber`,
+  `MeasureTheory.linearSamplingWidth_complex_eq_normedLinearSamplingNumber`,
+  `MeasureTheory.linearWidth_complex_eq_normedLinearWidth`,
+  `MeasureTheory.eGelfandWidth_eq_eOperatorGelfandWidth`: canonical carrier bridges to
+  `PaperLib.Analysis.Approximation.SamplingWidths`.
 * `MeasureTheory.linearWidth_eq_singularValue`, `MeasureTheory.eLinearWidth_eq_iInf_linearMap`,
   `MeasureTheory.gelfandNumber_le_gelfandWidth`,
   `MeasureTheory.samplingWidth_le_linearSamplingWidth`,
@@ -44,6 +52,12 @@ nonlinear recovery maps evaluate to `⊤` rather than junk-clamping to `0`.
   `MeasureTheory.linearWidth_lpTwoNat`, `MeasureTheory.gelfandWidth_lpTwoNat`,
   `MeasureTheory.samplingWidth_lpTwoNat`, `MeasureTheory.linearSamplingWidth_lpTwoNat`: exact width
   evaluations on `EuclideanSpace 𝕜 (Fin d)` and `lp (fun _ : ℕ ↦ 𝕜) 2`.
+
+## References
+
+* David Krieg, Paweł Siedlecki, Mario Ullrich, Henryk Woźniakowski, *Exponential tractability of
+  $L_2$-approximation with function values*, arXiv:2205.04141 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -151,89 +165,43 @@ measure `μ` form an $L_2(\mu)$-embedded function space with continuous point ev
     FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := C(D, 𝕜)) (D := D) (μ := μ) f x = f x := (rfl)
 
 section CountingMeasureAux
-variable {𝕜 : Type*} {α : Type*} [RCLike 𝕜] [Countable α]
-  [MeasurableSpace α] [MeasurableSingletonClass α]
-private lemma eLpNorm_two_count_eq (f : α → 𝕜) :
-    eLpNorm f 2 (Measure.count : Measure α) = (∑' i : α, ‖f i‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-    (measurable_of_countable f).aestronglyMeasurable, ENNReal.toReal_ofNat, lintegral_count]
-
-private lemma eLpNorm_two_count_of_summable {f : α → 𝕜}
-    (hsum : Summable fun i : α ↦ ‖f i‖ ^ (2 : ℝ)) :
-    eLpNorm f 2 (Measure.count : Measure α) =
-      ENNReal.ofReal ((∑' i : α, ‖f i‖ ^ (2 : ℝ)) ^ (1 / 2 : ℝ)) := by
-  rw [eLpNorm_two_count_eq]
-  have h1 : (∑' i : α, ‖f i‖ₑ ^ (2 : ℝ)) = ENNReal.ofReal (∑' i : α, ‖f i‖ ^ (2 : ℝ)) := by
-    rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum]
-    congr 1 with i; rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_two]
-  rw [h1, ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ by positivity) (by positivity)]
-
-private lemma memLp_two_count_of_memlp {f : α → 𝕜} (hf : Memℓp f 2) :
-    MemLp f 2 (Measure.count : Measure α) := by
-  have hsum : Summable fun i : α ↦ ‖f i‖ ^ (2 : ℝ) := by
-    simpa using (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).mp hf
-  rw [memLp_iff, eLpNorm_two_count_of_summable hsum]; exact ENNReal.ofReal_lt_top
-
-private lemma norm_toLp_two_count (f : lp (fun _ ↦ 𝕜 : α → Type _) 2) :
-    ‖(memLp_two_count_of_memlp f.2).toLp (f : α → 𝕜)‖ = ‖f‖ := by
-  have hsum : Summable fun i : α ↦ ‖(f : α → 𝕜) i‖ ^ (2 : ℝ) := by
-    simpa using (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).mp f.2
-  have h1 : ‖(memLp_two_count_of_memlp f.2).toLp (f : α → 𝕜)‖ =
-      (∑' i : α, ‖(f : α → 𝕜) i‖ ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
-    rw [Lp.norm_toLp, eLpNorm_two_count_of_summable hsum,
-      ENNReal.toReal_ofReal (Real.rpow_nonneg (tsum_nonneg fun _ ↦ by positivity) _)]
-  have h2 := lp.norm_eq_tsum_rpow (by norm_num : 0 < (2 : ℝ≥0∞).toReal) f
-  rw [ENNReal.toReal_ofNat] at h2; exact h1.trans h2.symm
-
-private lemma memlp_two_of_lp_count (g : Lp 𝕜 2 (Measure.count : Measure α)) :
-    Memℓp (g : α → 𝕜) 2 := by
-  rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal), ENNReal.toReal_ofNat]
-  have hlt : eLpNorm (g : α → 𝕜) 2 (Measure.count : Measure α) < ⊤ := Lp.eLpNorm_lt_top g
-  rw [eLpNorm_two_count_eq] at hlt
-  have htsum_lt : (∑' i : α, ‖(g : α → 𝕜) i‖ₑ ^ (2 : ℝ)) < ⊤ := by
-    by_contra! htop
-    exact lt_irrefl ⊤ (by rwa [top_unique htop, ENNReal.top_rpow_of_pos (by positivity)] at hlt)
-  have hnn : Summable fun i : α ↦ (‖(g : α → 𝕜) i‖₊ ^ (2 : ℝ) : ℝ≥0) := by
-    rw [← ENNReal.tsum_coe_ne_top_iff_summable]; convert htsum_lt.ne with i
-    rw [ENNReal.coe_rpow_of_nonneg _ zero_le_two, eNorm_eq_nnNorm]
-  simpa [NNReal.coe_rpow] using NNReal.summable_coe.mpr hnn
-end CountingMeasureAux
-
-/-- Canonical linear isometric equivalence between `lp (fun _ : α ↦ 𝕜) 2` and
-`Lp 𝕜 2 (Measure.count : Measure α)` on any countable measurable space with measurable
-singletons. -/
-noncomputable def lpTwoCountLI (𝕜 : Type*) (α : Type*) [RCLike 𝕜] [Countable α]
-    [MeasurableSpace α] [MeasurableSingletonClass α] :
-    lp (fun _ ↦ 𝕜 : α → Type _) 2 ≃ₗᵢ[𝕜] Lp 𝕜 2 (Measure.count : Measure α) :=
-  LinearIsometryEquiv.ofSurjective
-    { toFun := fun f ↦ (memLp_two_count_of_memlp f.2).toLp (f : α → 𝕜)
-      map_add' := fun f g ↦ MemLp.toLp_add (memLp_two_count_of_memlp f.2)
-        (memLp_two_count_of_memlp g.2)
-      map_smul' := fun c f ↦ MemLp.toLp_const_smul c (memLp_two_count_of_memlp f.2)
-      norm_map' := norm_toLp_two_count }
-    fun g ↦ ⟨⟨(g : α → 𝕜), memlp_two_of_lp_count g⟩, by
-      rw [Lp.ext_iff]; exact (memLp_two_count_of_memlp (memlp_two_of_lp_count g)).coeFn_toLp⟩
-
-@[simp, grind =] theorem coeFn_lpTwoCountLI {𝕜 : Type*} {α : Type*} [RCLike 𝕜] [Countable α]
+private lemma coeFn_countHilbertBasis_repr_symm {𝕜 : Type*} {α : Type*} [RCLike 𝕜]
     [MeasurableSpace α] [MeasurableSingletonClass α] (f : lp (fun _ ↦ 𝕜 : α → Type _) 2) :
-    (lpTwoCountLI 𝕜 α f : α → 𝕜) = (f : α → 𝕜) :=
-  funext fun i ↦ Measure.ae_count_iff.mp (memLp_two_count_of_memlp f.2).coeFn_toLp i
+    ((L2.countHilbertBasis 𝕜 α).repr.symm f : α → 𝕜) = (f : α → 𝕜) :=
+  funext fun i ↦ by
+    rw [← L2.countHilbertBasis_repr_apply, LinearIsometryEquiv.apply_symm_apply]
+
+private lemma memLp_two_count_of_lp {𝕜 : Type*} {α : Type*} [RCLike 𝕜]
+    [MeasurableSpace α] [MeasurableSingletonClass α] (f : lp (fun _ ↦ 𝕜 : α → Type _) 2) :
+    MemLp (f : α → 𝕜) 2 (Measure.count : Measure α) := by
+  rw [← coeFn_countHilbertBasis_repr_symm f]
+  exact Lp.memLp ((L2.countHilbertBasis 𝕜 α).repr.symm f)
+
+private lemma countHilbertBasis_repr_symm_eq_toLp {𝕜 : Type*} {α : Type*} [RCLike 𝕜]
+    [MeasurableSpace α] [MeasurableSingletonClass α] (f : lp (fun _ ↦ 𝕜 : α → Type _) 2) :
+    (L2.countHilbertBasis 𝕜 α).repr.symm f = (memLp_two_count_of_lp f).toLp (f : α → 𝕜) := by
+  rw [Lp.ext_iff]
+  exact (Filter.EventuallyEq.of_eq (coeFn_countHilbertBasis_repr_symm f)).trans
+    (memLp_two_count_of_lp f).coeFn_toLp.symm
+end CountingMeasureAux
 
 /-- Canonical linear isometric equivalence between `EuclideanSpace 𝕜 (Fin d)` and
 `Lp 𝕜 2 (Measure.count : Measure (Fin d))`. -/
 noncomputable def euclideanSpaceLpTwoCountLI (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) :
     EuclideanSpace 𝕜 (Fin d) ≃ₗᵢ[𝕜] Lp 𝕜 2 (Measure.count : Measure (Fin d)) :=
-  (lpPiLpₗᵢ (fun _ ↦ 𝕜 : Fin d → Type _) 𝕜 (p := 2)).symm.trans (lpTwoCountLI 𝕜 (Fin d))
+  (lpPiLpₗᵢ (fun _ ↦ 𝕜 : Fin d → Type _) 𝕜 (p := 2)).symm.trans
+    (L2.countHilbertBasis 𝕜 (Fin d)).repr.symm
 
 theorem euclideanSpaceLpTwoCountLI_def (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) :
     euclideanSpaceLpTwoCountLI 𝕜 d =
-      (lpPiLpₗᵢ (fun _ ↦ 𝕜 : Fin d → Type _) 𝕜 (p := 2)).symm.trans (lpTwoCountLI 𝕜 (Fin d)) :=
+      (lpPiLpₗᵢ (fun _ ↦ 𝕜 : Fin d → Type _) 𝕜 (p := 2)).symm.trans
+        (L2.countHilbertBasis 𝕜 (Fin d)).repr.symm :=
   (rfl)
 
 @[simp, grind =] theorem coeFn_euclideanSpaceLpTwoCountLI {𝕜 : Type*} [RCLike 𝕜] {d : ℕ}
     (f : EuclideanSpace 𝕜 (Fin d)) :
     (euclideanSpaceLpTwoCountLI 𝕜 d f : Fin d → 𝕜) = f.ofLp := by
-  simp [euclideanSpaceLpTwoCountLI_def, coe_lpPiLpₗᵢ_symm]
+  simp [euclideanSpaceLpTwoCountLI_def, coeFn_countHilbertBasis_repr_symm, coe_lpPiLpₗᵢ_symm]
 
 /-- Finite-dimensional Euclidean space `EuclideanSpace 𝕜 (Fin d)` is an $L_2$-embedded function
 space on `(Fin d, Measure.count)`. -/
@@ -242,9 +210,11 @@ space on `(Fin d, Measure.count)`. -/
     FunctionSpaceL2 𝕜 (EuclideanSpace 𝕜 (Fin d)) (Fin d) (Measure.count : Measure (Fin d)) where
   coeCLM := ContinuousLinearMap.pi fun i : Fin d ↦ PiLp.proj (p := 2) (β := fun _ ↦ 𝕜) i
   coeCLM_injective _ _ h := PiLp.ext fun i ↦ congr_fun h i
-  memLp f := memLp_two_count_of_memlp ((lpPiLpₗᵢ (fun _ ↦ 𝕜 : Fin d → Type _) 𝕜 (p := 2)).symm f).2
+  memLp f := memLp_two_count_of_lp ((lpPiLpₗᵢ (fun _ ↦ 𝕜 : Fin d → Type _) 𝕜 (p := 2)).symm f)
   toLpCLM := (euclideanSpaceLpTwoCountLI 𝕜 d).toLinearIsometry.toContinuousLinearMap
-  toLpCLM_eq _ := rfl
+  toLpCLM_eq f :=
+    countHilbertBasis_repr_symm_eq_toLp
+      ((lpPiLpₗᵢ (fun _ ↦ 𝕜 : Fin d → Type _) 𝕜 (p := 2)).symm f)
 
 @[simp, grind =] theorem coeCLM_euclideanSpace_apply {𝕜 : Type*} [RCLike 𝕜] {d : ℕ}
     (f : EuclideanSpace 𝕜 (Fin d)) (i : Fin d) :
@@ -265,9 +235,9 @@ theorem toLpCLM_euclideanSpace {𝕜 : Type*} [RCLike 𝕜] (d : ℕ) :
     fun f ↦ by
       change ‖(f : ℕ → 𝕜) i‖ ≤ 1 * ‖f‖; rw [one_mul]; exact lp.norm_apply_le_norm two_ne_zero f i
   coeCLM_injective _ _ h := lp.ext (funext fun i ↦ congr_fun h i)
-  memLp f := memLp_two_count_of_memlp f.2
-  toLpCLM := (lpTwoCountLI 𝕜 ℕ).toLinearIsometry.toContinuousLinearMap
-  toLpCLM_eq _ := rfl
+  memLp f := memLp_two_count_of_lp f
+  toLpCLM := (L2.countHilbertBasis 𝕜 ℕ).repr.symm.toLinearIsometry.toContinuousLinearMap
+  toLpCLM_eq f := countHilbertBasis_repr_symm_eq_toLp f
 
 @[simp, grind =] theorem coeCLM_lpTwoNat_apply {𝕜 : Type*} [RCLike 𝕜]
     (f : lp (fun _ ↦ 𝕜 : ℕ → Type _) 2) (i : ℕ) :
@@ -277,28 +247,87 @@ theorem toLpCLM_euclideanSpace {𝕜 : Type*} [RCLike 𝕜] (d : ℕ) :
 theorem toLpCLM_lpTwoNat {𝕜 : Type*} [RCLike 𝕜] :
     FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := lp (fun _ ↦ 𝕜 : ℕ → Type _) 2) (D := ℕ)
       (μ := Measure.count) =
-      (lpTwoCountLI 𝕜 ℕ).toLinearIsometry.toContinuousLinearMap := (rfl)
+      (L2.countHilbertBasis 𝕜 ℕ).repr.symm.toLinearIsometry.toContinuousLinearMap := (rfl)
 end ConcreteInstances
 
 /-! ### 2. Extended and Real Worst-Case Approximation Widths -/
+
+section WidthHelpers
+variable {𝕜 : Type*} {F : Type*} {D : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [MeasurableSpace D] {μ : Measure D}
+
+private lemma sSup_enorm_closedBall_eq_enorm {G : Type*} [SeminormedAddCommGroup G]
+    [NormedSpace 𝕜 G] (A : F →L[𝕜] G) :
+    sSup ((fun f : F ↦ ‖A f‖ₑ) '' Metric.closedBall (0 : F) 1) = ‖A‖ₑ := by
+  have hle : sSup ((fun f : F ↦ ‖A f‖ₑ) '' Metric.closedBall (0 : F) 1) ≤ ‖A‖ₑ :=
+    sSup_le (Set.forall_mem_image.mpr fun f hf ↦ by
+      have hf1 : ‖f‖ₑ ≤ 1 := by
+        rw [← ofReal_norm]; exact ENNReal.ofReal_le_one.mpr (mem_closedBall_zero_iff.mp hf)
+      exact (A.le_opENorm f).trans (mul_le_of_le_one_right' hf1))
+  refine le_antisymm hle ?_
+  have hfin : sSup ((fun f : F ↦ ‖A f‖ₑ) '' Metric.closedBall (0 : F) 1) ≠ ⊤ :=
+    (hle.trans_lt eNorm_lt_top).ne
+  rw [← ofReal_norm, ← A.sSup_unitClosedBall_eq_norm, ENNReal.ofReal_le_iff_le_toReal hfin]
+  refine Real.sSup_le ?_ ENNReal.toReal_nonneg
+  rintro _ ⟨f, hf, rfl⟩
+  dsimp only
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hfin (le_sSup (Set.mem_image_of_mem _ hf))
+
+private lemma exists_clm_rank_le_of_subspace {n : ℕ} (V : Submodule 𝕜 (Lp 𝕜 2 μ))
+    (hV : Module.rank 𝕜 V ≤ n) :
+    ∃ P : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ, P.rank ≤ n ∧
+      ∀ (g v : Lp 𝕜 2 μ), v ∈ V → ‖g - P g‖ₑ ≤ ‖g - v‖ₑ := by
+  have : FiniteDimensional 𝕜 V :=
+    Module.rank_lt_aleph0_iff.mp (hV.trans_lt Cardinal.natCast_lt_aleph0)
+  have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
+  refine ⟨V.starProjection, ?_, fun g v hv ↦ ?_⟩
+  · have hr : LinearMap.range (V.starProjection : Lp 𝕜 2 μ →ₗ[𝕜] Lp 𝕜 2 μ) = V :=
+      V.range_starProjection
+    change Module.rank 𝕜 (LinearMap.range (V.starProjection : Lp 𝕜 2 μ →ₗ[𝕜] Lp 𝕜 2 μ)) ≤ n
+    rwa [hr]
+  · rw [← ofReal_norm, ← ofReal_norm]; refine ENNReal.ofReal_le_ofReal ?_
+    rw [← dist_eq_norm, ← dist_eq_norm, V.dist_starProjection_eq_infDist g]
+    exact Metric.infDist_le_dist_of_mem hv
+
+private lemma lpSamplingError_coeCLM_closedBall [FunctionSpaceL2 𝕜 F D μ] {n : ℕ}
+    (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ) :
+    PaperLib.Approximation.lpSamplingError
+        (FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) ''
+          Metric.closedBall (0 : F) 1) 2 μ x φ =
+      sSup ((fun f : F ↦
+        ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f -
+          ∑ i, FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) f (x i) • φ i‖ₑ) ''
+        Metric.closedBall (0 : F) 1) := by
+  rw [PaperLib.Approximation.lpSamplingError_eq_iSup_sub_sum_smul, sSup_image, iSup_image]
+  refine iSup_congr fun f ↦ iSup_congr fun _ ↦ ?_
+  rw [Lp.eNorm_def]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [FunctionSpaceL2.coeFn_toLpCLM_ae (𝕜 := 𝕜) (F := F) μ f,
+    Lp.coeFn_sub (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f)
+      (∑ i, FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) f (x i) • φ i)]
+    with t ht hsub
+  rw [hsub, Pi.sub_apply, ht]
+end WidthHelpers
 
 section WidthDefinitions
 variable (𝕜 : Type*) (F : Type*) (D : Type*) [RCLike 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [MeasurableSpace D] (μ : Measure D)
   [FunctionSpaceL2 𝕜 F D μ]
 
-/-- Extended $n$-th linear sampling width $e_n(B_F)_{L_2(\mu)} \in [0, \infty]$ of $B_F$. -/
+/-- Extended $n$-th linear sampling width $e_n(B_F)_{L_2(\mu)} \in [0, \infty]$ of $B_F$,
+factored onto `PaperLib.Approximation.eLpLinearSamplingNumber`. -/
 noncomputable def eLinearSamplingWidth (n : ℕ) : ℝ≥0∞ :=
-  ⨅ (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ), sSup ((fun f : F ↦
-    ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f -
-      ∑ i, FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) f (x i) • φ i‖ₑ) ''
-    Metric.closedBall (0 : F) 1)
+  PaperLib.Approximation.eLpLinearSamplingNumber n
+    (FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) '' Metric.closedBall (0 : F) 1) 2 μ
 
 theorem eLinearSamplingWidth_def (n : ℕ) :
     eLinearSamplingWidth 𝕜 F D μ n = ⨅ (x : Fin n → D) (φ : Fin n → Lp 𝕜 2 μ), sSup ((fun f : F ↦
       ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f -
         ∑ i, FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) f (x i) • φ i‖ₑ) ''
-      Metric.closedBall (0 : F) 1) := (rfl)
+      Metric.closedBall (0 : F) 1) := by
+  simp only [eLinearSamplingWidth, PaperLib.Approximation.eLpLinearSamplingNumber,
+    lpSamplingError_coeCLM_closedBall]
 
 /-- Real-valued $n$-th linear sampling width $e_n(B_F)_{L_2(\mu)}$ of the unit ball of `F`. -/
 noncomputable def linearSamplingWidth (n : ℕ) : ℝ := (eLinearSamplingWidth 𝕜 F D μ n).toReal
@@ -326,19 +355,37 @@ noncomputable def samplingWidth (n : ℕ) : ℝ := (eSamplingWidth 𝕜 F D μ n
 theorem samplingWidth_def (n : ℕ) :
     samplingWidth 𝕜 F D μ n = (eSamplingWidth 𝕜 F D μ n).toReal := (rfl)
 
-/-- Extended $n$-th linear width $a_n(B_F)_{L_2(\mu)} \in [0, \infty]$ of $B_F$. -/
+/-- Extended $n$-th linear width $a_n(B_F)_{L_2(\mu)} \in [0, \infty]$ of $B_F$, factored onto
+`ContinuousLinearMap.singularValue` of `FunctionSpaceL2.toLpCLM`. -/
 noncomputable def eLinearWidth (n : ℕ) : ℝ≥0∞ :=
-  ⨅ T : {T : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ // T.rank ≤ n}, sSup ((fun f : F ↦
-    ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f -
-      T.1 (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f)‖ₑ) ''
-    Metric.closedBall (0 : F) 1)
+  ((FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)).singularValue n : ℝ≥0∞)
 
 theorem eLinearWidth_def (n : ℕ) :
     eLinearWidth 𝕜 F D μ n =
       ⨅ T : {T : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ // T.rank ≤ n}, sSup ((fun f : F ↦
         ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f -
-          T.1 (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f)‖ₑ) ''
-        Metric.closedBall (0 : F) 1) := (rfl)
+          T.val (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f)‖ₑ) ''
+        Metric.closedBall (0 : F) 1) := by
+  set ι : F →L[𝕜] Lp 𝕜 2 μ := FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)
+  rw [eLinearWidth]; refine le_antisymm ?_ ?_
+  · refine le_iInf fun T ↦ ?_
+    let R : F →L[𝕜] Lp 𝕜 2 μ := T.val ∘L ι
+    have hsub : LinearMap.range (R : F →ₗ[𝕜] Lp 𝕜 2 μ) ≤
+        LinearMap.range (T.val : Lp 𝕜 2 μ →ₗ[𝕜] Lp 𝕜 2 μ) := by rintro _ ⟨f, rfl⟩; exact ⟨ι f, rfl⟩
+    have hle : (ι.singularValue n : ℝ≥0∞) ≤ ‖ι - R‖ₑ := by
+      rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe]
+      exact ι.singularValue_le_nnnorm_sub ((Submodule.rank_mono hsub).trans T.property)
+    exact hle.trans_eq (sSup_enorm_closedBall_eq_enorm (ι - R)).symm
+  · rw [ContinuousLinearMap.singularValue_def]
+    have hne : Nonempty {R : F →L[𝕜] Lp 𝕜 2 μ // R.rank ≤ n} := ⟨⟨0, by simp⟩⟩
+    rw [ENNReal.coe_iInf]; refine le_iInf fun R ↦ ?_
+    obtain ⟨P, hP_rank, hP⟩ := exists_clm_rank_le_of_subspace
+      (LinearMap.range (R.val : F →ₗ[𝕜] Lp 𝕜 2 μ)) R.property
+    refine iInf_le_of_le ⟨P, hP_rank⟩ (sSup_le <| Set.forall_mem_image.mpr fun f hf ↦ ?_)
+    refine (hP (ι f) (R.val f) ⟨f, rfl⟩).trans ?_
+    have h1 : ‖(ι - R.val) f‖ₑ ≤ ‖ι - R.val‖ₑ := by
+      rw [← sSup_enorm_closedBall_eq_enorm (ι - R.val)]; exact le_sSup (Set.mem_image_of_mem _ hf)
+    simpa [eNorm_eq_nnNorm] using h1
 
 /-- Real-valued $n$-th linear width $a_n(B_F)_{L_2(\mu)}$ of the unit ball of `F`. -/
 noncomputable def linearWidth (n : ℕ) : ℝ := (eLinearWidth 𝕜 F D μ n).toReal
@@ -346,17 +393,19 @@ noncomputable def linearWidth (n : ℕ) : ℝ := (eLinearWidth 𝕜 F D μ n).to
 theorem linearWidth_def (n : ℕ) :
     linearWidth 𝕜 F D μ n = (eLinearWidth 𝕜 F D μ n).toReal := (rfl)
 
-/-- Extended $n$-th Gelfand width $c_n(B_F)_{L_2(\mu)} \in [0, \infty]$ of $B_F$. -/
+/-- Extended $n$-th Gelfand width $c_n(B_F)_{L_2(\mu)} \in [0, \infty]$ of $B_F$, factored onto
+`PaperLib.Approximation.eOperatorGelfandWidth`. -/
 noncomputable def eGelfandWidth (n : ℕ) : ℝ≥0∞ :=
-  ⨅ (N : Fin n → StrongDual 𝕜 F) (φ : (Fin n → 𝕜) → Lp 𝕜 2 μ), sSup ((fun f : F ↦
-    ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f - φ (fun i ↦ N i f)‖ₑ) ''
-    Metric.closedBall (0 : F) 1)
+  PaperLib.Approximation.eOperatorGelfandWidth
+    (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)) n
 
 theorem eGelfandWidth_def (n : ℕ) :
     eGelfandWidth 𝕜 F D μ n =
       ⨅ (N : Fin n → StrongDual 𝕜 F) (φ : (Fin n → 𝕜) → Lp 𝕜 2 μ), sSup ((fun f : F ↦
         ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f - φ (fun i ↦ N i f)‖ₑ) ''
-        Metric.closedBall (0 : F) 1) := (rfl)
+        Metric.closedBall (0 : F) 1) :=
+  PaperLib.Approximation.eOperatorGelfandWidth_eq_iInf_strongDual
+    (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)) n
 
 /-- Real-valued $n$-th Gelfand width $c_n(B_F)_{L_2(\mu)}$ of the unit ball of `F`. -/
 noncomputable def gelfandWidth (n : ℕ) : ℝ := (eGelfandWidth 𝕜 F D μ n).toReal
@@ -371,39 +420,6 @@ section WidthCalculus
 variable {𝕜 : Type*} {F : Type*} {D : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [MeasurableSpace D] {μ : Measure D}
   [FunctionSpaceL2 𝕜 F D μ]
-
-private lemma inv_norm_smul_norm_le_one {f : F} (hpos : 0 < ‖f‖) :
-    ‖((‖f‖⁻¹ : ℝ) : 𝕜) • f‖ ≤ 1 ∧ ((‖f‖ : ℝ) : 𝕜) • (((‖f‖⁻¹ : ℝ) : 𝕜) • f) = f := by
-  refine ⟨?_, by rw [smul_smul, ← RCLike.ofReal_mul, mul_inv_cancel₀ hpos.ne',
-    RCLike.ofReal_one, one_smul]⟩
-  rw [norm_smul, RCLike.norm_ofReal, abs_of_pos (inv_pos.mpr hpos), inv_mul_cancel₀ hpos.ne']
-
-private lemma sSup_enorm_closedBall_eq_enorm {G : Type*} [SeminormedAddCommGroup G]
-    [NormedSpace 𝕜 G] (A : F →L[𝕜] G) :
-    sSup ((fun f : F ↦ ‖A f‖ₑ) '' Metric.closedBall (0 : F) 1) = ‖A‖ₑ := by
-  refine le_antisymm (sSup_le (Set.forall_mem_image.mpr fun f hf ↦ ?_)) ?_
-  · have hf1 : ‖f‖ₑ ≤ 1 := by
-      rw [← ofReal_norm]; exact ENNReal.ofReal_le_one.mpr (mem_closedBall_zero_iff.mp hf)
-    exact (A.le_opENorm f).trans (mul_le_of_le_one_right' hf1)
-  · rcases eq_or_ne (sSup ((fun f : F ↦ ‖A f‖ₑ) '' Metric.closedBall (0 : F) 1)) ⊤ with htop | hfin
-    · simp [htop]
-    · set c : ℝ≥0 := (sSup ((fun f : F ↦ ‖A f‖ₑ) '' Metric.closedBall (0 : F) 1)).toNNReal
-      have hc : (c : ℝ≥0∞) = sSup ((fun f : F ↦ ‖A f‖ₑ) '' Metric.closedBall (0 : F) 1) :=
-        ENNReal.coe_toNNReal hfin
-      rw [← hc, eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
-      refine A.opNorm_le_bound c.2 fun f ↦ ?_
-      rcases eq_or_ne f 0 with rfl | hf0
-      · simp
-      · have hpos : 0 < ‖f‖ := norm_pos_iff.mpr hf0
-        obtain ⟨hg_norm, hfg⟩ := inv_norm_smul_norm_le_one (𝕜 := 𝕜) hpos
-        set g : F := ((‖f‖⁻¹ : ℝ) : 𝕜) • f
-        have hg_le : ‖A g‖ₑ ≤ (c : ℝ≥0∞) :=
-          hc ▸ le_sSup (Set.mem_image_of_mem _ (mem_closedBall_zero_iff.mpr hg_norm))
-        have hg_real : ‖A g‖ ≤ c := by
-          rwa [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm] at hg_le
-        have hAf : A f = ((‖f‖ : ℝ) : 𝕜) • A g := by rw [← map_smul, hfg]
-        rw [hAf, norm_smul, RCLike.norm_ofReal, abs_of_pos hpos, mul_comm]
-        exact mul_le_mul_of_nonneg_right hg_real hpos.le
 
 private lemma sSup_toLpCLM_closedBall_le :
     sSup ((fun f : F ↦ ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f‖ₑ) ''
@@ -422,8 +438,8 @@ private lemma sSup_closedBall_le_ofReal {R : F → Lp 𝕜 2 μ} {c : ℝ}
 
 theorem eLinearWidth_le_enorm (n : ℕ) :
     eLinearWidth 𝕜 F D μ n ≤ ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)‖ₑ := by
-  rw [eLinearWidth_def]; exact iInf_le_of_le ⟨0, by simp⟩
-    (by simp only [zero_apply, sub_zero]; exact sSup_toLpCLM_closedBall_le)
+  rw [eLinearWidth, eNorm_eq_nnNorm, ENNReal.coe_le_coe]
+  exact (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)).singularValue_le_nnnorm n
 
 /-- Every extended linear width is finite (`≠ ⊤`). -/
 theorem eLinearWidth_ne_top (n : ℕ) : eLinearWidth 𝕜 F D μ n ≠ ⊤ :=
@@ -434,9 +450,9 @@ theorem eLinearWidth_ne_top (n : ℕ) : eLinearWidth 𝕜 F D μ n ≠ ⊤ :=
   ENNReal.ofReal_toReal (eLinearWidth_ne_top n)
 
 theorem eGelfandWidth_le_enorm (n : ℕ) :
-    eGelfandWidth 𝕜 F D μ n ≤ ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)‖ₑ := by
-  rw [eGelfandWidth_def]; exact iInf_le_of_le 0 <| iInf_le_of_le 0 <| by
-    simp only [Pi.zero_apply, sub_zero]; exact sSup_toLpCLM_closedBall_le
+    eGelfandWidth 𝕜 F D μ n ≤ ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)‖ₑ :=
+  PaperLib.Approximation.eOperatorGelfandWidth_le_eNorm
+    (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)) n
 
 /-- Every extended Gelfand width is finite (`≠ ⊤`). -/
 theorem eGelfandWidth_ne_top (n : ℕ) : eGelfandWidth 𝕜 F D μ n ≠ ⊤ :=
@@ -593,29 +609,25 @@ theorem le_gelfandWidth_iff {n : ℕ} {c : ℝ} :
 
 private lemma fin_sum_extend_zero {M : Type*} [AddCommMonoid M] {m n : ℕ} (hmn : m ≤ n)
     (g : Fin m → M) :
-    (∑ i : Fin n, if h : i.1 < m then g ⟨i.1, h⟩ else 0) = ∑ j : Fin m, g j := by
+    (∑ i : Fin n, if h : i.val < m then g ⟨i.val, h⟩ else 0) = ∑ j : Fin m, g j := by
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map (Fin.castLEEmb hmn)))]
-  · rw [Finset.sum_map]; exact Finset.sum_congr rfl fun j _ ↦ by simp [j.2]
+  · rw [Finset.sum_map]; exact Finset.sum_congr rfl fun j _ ↦ by simp [j.isLt]
   · intro i _ hi
-    have hge : ¬ i.1 < m := fun hlt ↦ hi (Finset.mem_map.mpr
-      ⟨⟨i.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    have hge : ¬ i.val < m := fun hlt ↦ hi (Finset.mem_map.mpr
+      ⟨⟨i.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     simp [hge]
 
-theorem antitone_eLinearWidth : Antitone (eLinearWidth 𝕜 F D μ) := fun m n hmn ↦ by
-  rw [eLinearWidth_def, eLinearWidth_def]
-  exact le_iInf fun T ↦ iInf_le_of_le ⟨T.1, T.2.trans (by exact_mod_cast hmn)⟩ le_rfl
+theorem antitone_eLinearWidth : Antitone (eLinearWidth 𝕜 F D μ) := fun _ _ hmn ↦
+  ENNReal.coe_le_coe.mpr
+    ((FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)).antitone_singularValue hmn)
 
 /-- Real linear widths decrease with the rank budget `n`. -/
 theorem antitone_linearWidth : Antitone (linearWidth 𝕜 F D μ) := fun m _ hmn ↦
   ENNReal.toReal_mono (eLinearWidth_ne_top m) (antitone_eLinearWidth hmn)
 
-theorem antitone_eGelfandWidth : Antitone (eGelfandWidth 𝕜 F D μ) := fun m n hmn ↦ by
-  rw [eGelfandWidth_def, eGelfandWidth_def]; refine le_iInf₂ fun N φ ↦ ?_
-  let N' : Fin n → StrongDual 𝕜 F := fun i ↦ if h : i.1 < m then N ⟨i.1, h⟩ else 0
-  let φ' : (Fin n → 𝕜) → Lp 𝕜 2 μ := fun y ↦ φ (fun j : Fin m ↦ y ⟨j.1, j.2.trans_le hmn⟩)
-  refine iInf_le_of_le N' (iInf_le_of_le φ' ?_)
-  simp_rw [show ∀ f : F, φ' (fun i ↦ N' i f) = φ (fun j ↦ N j f) from
-    fun f ↦ congr_arg φ (funext fun j ↦ by simp [N', j.2])]; exact le_rfl
+theorem antitone_eGelfandWidth : Antitone (eGelfandWidth 𝕜 F D μ) :=
+  PaperLib.Approximation.eOperatorGelfandWidth_antitone
+    (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ))
 
 /-- Real Gelfand widths decrease with the information budget `n`. -/
 theorem antitone_gelfandWidth : Antitone (gelfandWidth 𝕜 F D μ) := fun m _ hmn ↦
@@ -624,33 +636,21 @@ theorem antitone_gelfandWidth : Antitone (gelfandWidth 𝕜 F D μ) := fun m _ h
 theorem antitone_eSamplingWidth [Nonempty D] : Antitone (eSamplingWidth 𝕜 F D μ) := fun m n hmn ↦ by
   rw [eSamplingWidth_def, eSamplingWidth_def]; refine le_iInf₂ fun x φ ↦ ?_
   let d₀ : D := Classical.arbitrary D
-  let x' : Fin n → D := fun i ↦ if h : i.1 < m then x ⟨i.1, h⟩ else d₀
-  let φ' : (Fin n → 𝕜) → Lp 𝕜 2 μ := fun y ↦ φ (fun j : Fin m ↦ y ⟨j.1, j.2.trans_le hmn⟩)
+  let x' : Fin n → D := fun i ↦ if h : i.val < m then x ⟨i.val, h⟩ else d₀
+  let φ' : (Fin n → 𝕜) → Lp 𝕜 2 μ := fun y ↦ φ (fun j : Fin m ↦ y ⟨j.val, j.isLt.trans_le hmn⟩)
   refine iInf_le_of_le x' (iInf_le_of_le φ' ?_)
   simp_rw [show ∀ f : F,
       φ' (fun i ↦ FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) f (x' i)) =
         φ (fun j ↦ FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) f (x j)) from
-    fun f ↦ congr_arg φ (funext fun j ↦ by simp [x', j.2])]; exact le_rfl
+    fun f ↦ congr_arg φ (funext fun j ↦ by simp [x', j.isLt])]; exact le_rfl
 
 /-- On a nonempty domain `D`, real sampling widths decrease with the sample budget `n`. -/
 theorem antitone_samplingWidth [Nonempty D] : Antitone (samplingWidth 𝕜 F D μ) := fun m _ hmn ↦
   ENNReal.toReal_mono (eSamplingWidth_ne_top m) (antitone_eSamplingWidth hmn)
 
 theorem antitone_eLinearSamplingWidth [Nonempty D] :
-    Antitone (eLinearSamplingWidth 𝕜 F D μ) := fun m n hmn ↦ by
-  rw [eLinearSamplingWidth_def, eLinearSamplingWidth_def]; refine le_iInf₂ fun x φ ↦ ?_
-  let d₀ : D := Classical.arbitrary D
-  let x' : Fin n → D := fun i ↦ if h : i.1 < m then x ⟨i.1, h⟩ else d₀
-  let φ' : Fin n → Lp 𝕜 2 μ := fun i ↦ if h : i.1 < m then φ ⟨i.1, h⟩ else 0
-  refine iInf_le_of_le x' (iInf_le_of_le φ' ?_)
-  have hsum : ∀ f : F,
-      (∑ i : Fin n, FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) f (x' i) • φ' i) =
-        ∑ j : Fin m, FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) f (x j) • φ j :=
-    fun f ↦ (Finset.sum_congr rfl fun i _ ↦ by
-      by_cases h : i.1 < m <;> simp [x', φ', h]).trans
-        (fin_sum_extend_zero hmn fun j ↦
-          FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) f (x j) • φ j)
-  simp_rw [hsum]; exact le_rfl
+    Antitone (eLinearSamplingWidth 𝕜 F D μ) := fun _ _ hmn ↦
+  PaperLib.Approximation.eLpLinearSamplingNumber_anti hmn _ 2 μ
 
 /-- On a nonempty domain `D`, real linear sampling widths decrease with the sample budget `n`. -/
 theorem antitone_linearSamplingWidth [Nonempty D] :
@@ -665,45 +665,56 @@ variable {𝕜 : Type*} {F : Type*} {D : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [MeasurableSpace D] {μ : Measure D}
   [FunctionSpaceL2 𝕜 F D μ]
 
-private lemma exists_clm_rank_le_of_subspace {n : ℕ} (V : Submodule 𝕜 (Lp 𝕜 2 μ))
-    (hV : Module.rank 𝕜 V ≤ n) :
-    ∃ P : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ, P.rank ≤ n ∧
-      ∀ (g v : Lp 𝕜 2 μ), v ∈ V → ‖g - P g‖ₑ ≤ ‖g - v‖ₑ := by
-  have : FiniteDimensional 𝕜 V :=
-    Module.rank_lt_aleph0_iff.mp (hV.trans_lt Cardinal.natCast_lt_aleph0)
-  have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
-  refine ⟨V.starProjection, ?_, fun g v hv ↦ ?_⟩
-  · have hr : LinearMap.range (V.starProjection : Lp 𝕜 2 μ →ₗ[𝕜] Lp 𝕜 2 μ) = V :=
-      V.range_starProjection
-    change Module.rank 𝕜 (LinearMap.range (V.starProjection : Lp 𝕜 2 μ →ₗ[𝕜] Lp 𝕜 2 μ)) ≤ n
-    rwa [hr]
-  · rw [← ofReal_norm, ← ofReal_norm]; refine ENNReal.ofReal_le_ofReal ?_
-    rw [← dist_eq_norm, ← dist_eq_norm, V.dist_starProjection_eq_infDist g]
-    exact Metric.infDist_le_dist_of_mem hv
+/-- Canonical carrier identity: `eLinearSamplingWidth` coincides with
+`PaperLib.Approximation.eLpLinearSamplingNumber` on `coeCLM '' Metric.closedBall 0 1`. -/
+theorem eLinearSamplingWidth_eq_eLpLinearSamplingNumber (n : ℕ) :
+    eLinearSamplingWidth 𝕜 F D μ n =
+      PaperLib.Approximation.eLpLinearSamplingNumber n
+        (FunctionSpaceL2.coeCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) ''
+          Metric.closedBall (0 : F) 1) 2 μ :=
+  (rfl)
+
+/-- Over `ℂ`, `eLinearSamplingWidth` coincides with
+`PaperLib.Approximation.normedELinearSamplingNumber`. -/
+theorem eLinearSamplingWidth_complex_eq_normedELinearSamplingNumber {F D : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [MeasurableSpace D] {μ : Measure D}
+    [FunctionSpaceL2 ℂ F D μ] (n : ℕ) :
+    eLinearSamplingWidth ℂ F D μ n =
+      PaperLib.Approximation.normedELinearSamplingNumber n
+        (FunctionSpaceL2.coeCLM (𝕜 := ℂ) (F := F) (D := D) (μ := μ)) 2 μ :=
+  (rfl)
+
+/-- Over `ℂ`, `linearSamplingWidth` coincides with
+`PaperLib.Approximation.normedLinearSamplingNumber`. -/
+theorem linearSamplingWidth_complex_eq_normedLinearSamplingNumber {F D : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [MeasurableSpace D] {μ : Measure D}
+    [FunctionSpaceL2 ℂ F D μ] (n : ℕ) :
+    linearSamplingWidth ℂ F D μ n =
+      PaperLib.Approximation.normedLinearSamplingNumber n
+        (FunctionSpaceL2.coeCLM (𝕜 := ℂ) (F := F) (D := D) (μ := μ)) 2 μ :=
+  (rfl)
+
+/-- Over `ℂ`, `linearWidth` equals `PaperLib.Approximation.normedLinearWidth` of `toLpCLM`. -/
+theorem linearWidth_complex_eq_normedLinearWidth {F D : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [MeasurableSpace D] {μ : Measure D}
+    [FunctionSpaceL2 ℂ F D μ] (n : ℕ) :
+    linearWidth ℂ F D μ n =
+      PaperLib.Approximation.normedLinearWidth n
+        (FunctionSpaceL2.toLpCLM (𝕜 := ℂ) (F := F) (D := D) (μ := μ)) := by
+  rw [linearWidth_def, eLinearWidth, PaperLib.Approximation.normedLinearWidth, ENNReal.coe_toReal]
+
+/-- Canonical carrier identity: `eGelfandWidth` coincides with
+`PaperLib.Approximation.eOperatorGelfandWidth` of `toLpCLM`. -/
+theorem eGelfandWidth_eq_eOperatorGelfandWidth (n : ℕ) :
+    eGelfandWidth 𝕜 F D μ n =
+      PaperLib.Approximation.eOperatorGelfandWidth
+        (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)) n :=
+  (rfl)
 
 theorem eLinearWidth_eq_singularValue (n : ℕ) :
     eLinearWidth 𝕜 F D μ n =
-      ((FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)).singularValue n : ℝ≥0∞) := by
-  set ι : F →L[𝕜] Lp 𝕜 2 μ := FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)
-  rw [eLinearWidth_def]; refine le_antisymm ?_ ?_
-  · rw [ContinuousLinearMap.singularValue_def]
-    have hne : Nonempty {R : F →L[𝕜] Lp 𝕜 2 μ // R.rank ≤ n} := ⟨⟨0, by simp⟩⟩
-    rw [ENNReal.coe_iInf]; refine le_iInf fun R ↦ ?_
-    obtain ⟨P, hP_rank, hP⟩ := exists_clm_rank_le_of_subspace
-      (LinearMap.range (R.1 : F →ₗ[𝕜] Lp 𝕜 2 μ)) R.2
-    refine iInf_le_of_le ⟨P, hP_rank⟩ (sSup_le <| Set.forall_mem_image.mpr fun f hf ↦ ?_)
-    refine (hP (ι f) (R.1 f) ⟨f, rfl⟩).trans ?_
-    have h1 : ‖(ι - R.1) f‖ₑ ≤ ‖ι - R.1‖ₑ := by
-      rw [← sSup_enorm_closedBall_eq_enorm (ι - R.1)]; exact le_sSup (Set.mem_image_of_mem _ hf)
-    simpa [eNorm_eq_nnNorm] using h1
-  · refine le_iInf fun T ↦ ?_
-    let R : F →L[𝕜] Lp 𝕜 2 μ := T.1 ∘L ι
-    have hsub : LinearMap.range (R : F →ₗ[𝕜] Lp 𝕜 2 μ) ≤
-        LinearMap.range (T.1 : Lp 𝕜 2 μ →ₗ[𝕜] Lp 𝕜 2 μ) := by rintro _ ⟨f, rfl⟩; exact ⟨ι f, rfl⟩
-    have hle : (ι.singularValue n : ℝ≥0∞) ≤ ‖ι - R‖ₑ := by
-      rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe]
-      exact ι.singularValue_le_nnnorm_sub ((Submodule.rank_mono hsub).trans T.2)
-    exact hle.trans_eq (sSup_enorm_closedBall_eq_enorm (ι - R)).symm
+      ((FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)).singularValue n : ℝ≥0∞) :=
+  (rfl)
 
 /-- The $n$-th linear width `linearWidth 𝕜 F D μ n` equals `(toLpCLM.singularValue n : ℝ)`. -/
 theorem linearWidth_eq_singularValue (n : ℕ) :
@@ -719,56 +730,19 @@ theorem eLinearWidth_eq_iInf_linearMap (n : ℕ) :
       ⨅ T : {T : Lp 𝕜 2 μ →ₗ[𝕜] Lp 𝕜 2 μ // Module.rank 𝕜 (LinearMap.range T) ≤ n},
         sSup ((fun f : F ↦
           ‖FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f -
-            T.1 (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f)‖ₑ) ''
+            T.val (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (D := D) (μ := μ) f)‖ₑ) ''
           Metric.closedBall (0 : F) 1) := by
   rw [eLinearWidth_def]; refine le_antisymm (le_iInf fun T ↦ ?_) (le_iInf fun T ↦ ?_)
-  · obtain ⟨P, hP_rank, hP⟩ := exists_clm_rank_le_of_subspace (LinearMap.range T.1) T.2
+  · obtain ⟨P, hP_rank, hP⟩ := exists_clm_rank_le_of_subspace (LinearMap.range T.val) T.property
     refine iInf_le_of_le ⟨P, hP_rank⟩ (sSup_le <| Set.forall_mem_image.mpr fun f hf ↦ ?_)
     exact (hP _ _ ⟨_, rfl⟩).trans (le_sSup (Set.mem_image_of_mem _ hf))
-  · exact iInf_le_of_le ⟨(T.1 : Lp 𝕜 2 μ →ₗ[𝕜] Lp 𝕜 2 μ), T.2⟩ le_rfl
+  · exact iInf_le_of_le ⟨(T.val : Lp 𝕜 2 μ →ₗ[𝕜] Lp 𝕜 2 μ), T.property⟩ le_rfl
 
 theorem gelfandNumber_le_eGelfandWidth (n : ℕ) :
     ((FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)).gelfandNumber n : ℝ≥0∞) ≤
-      eGelfandWidth 𝕜 F D μ n := by
-  set ι : F →L[𝕜] Lp 𝕜 2 μ := FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)
-  rw [eGelfandWidth_def]; refine le_iInf₂ fun N φ ↦ ?_
-  set S : ℝ≥0∞ := sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ N i f)‖ₑ) '' Metric.closedBall (0 : F) 1)
-  rcases eq_or_ne S ⊤ with htop | hfin
-  · simp [htop]
-  set c : ℝ≥0 := S.toNNReal
-  have hc : (c : ℝ≥0∞) = S := ENNReal.coe_toNNReal hfin
-  let Φ : F →ₗ[𝕜] (Fin n → 𝕜) := LinearMap.pi fun i : Fin n ↦ (N i : F →ₗ[𝕜] 𝕜)
-  set M : Submodule 𝕜 F := LinearMap.ker Φ
-  have hM_codim : Module.rank 𝕜 (F ⧸ M) ≤ n := by
-    have hfn : Module.rank 𝕜 (Fin n → 𝕜) = n := by simp
-    have hle := Φ.quotKerEquivRange.lift_rank_eq.le.trans
-      (Cardinal.lift_le.mpr ((Submodule.rank_le _).trans_eq hfn))
-    rwa [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] at hle
-  rw [← hc, ENNReal.coe_le_coe]
-  refine (ι.gelfandNumber_le hM_codim).trans ((ι ∘L M.subtypeL).opNNNorm_le_bound c fun m ↦ ?_)
-  rcases eq_or_ne (m : F) 0 with hm0 | hm0
-  · simp [hm0]
-  have hpos : 0 < ‖(m : F)‖ := norm_pos_iff.mpr hm0
-  obtain ⟨hg_norm, hmg⟩ := inv_norm_smul_norm_le_one (𝕜 := 𝕜) hpos
-  set g : F := ((‖(m : F)‖⁻¹ : ℝ) : 𝕜) • (m : F)
-  have hgM : g ∈ M := M.smul_mem _ m.2
-  have hb (x : F) (hx : x ∈ M) (hxn : ‖x‖ ≤ 1) : ‖ι x - φ 0‖ ≤ c := by
-    have hNx : (fun i ↦ N i x) = 0 := LinearMap.mem_ker.mp hx
-    have h1 : ‖ι x - φ (fun i ↦ N i x)‖ₑ ≤ (c : ℝ≥0∞) :=
-      hc ▸ le_sSup (Set.mem_image_of_mem _ (mem_closedBall_zero_iff.mpr hxn))
-    rwa [hNx, eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm] at h1
-  have htwo : 2 * ‖ι g‖ ≤ 2 * (c : ℝ) := by
-    have heq : (2 : ℝ) • ι g = (ι g - φ 0) - (ι (-g) - φ 0) := by
-      rw [map_neg, sub_sub_sub_cancel_right, sub_neg_eq_add, two_smul]
-    calc 2 * ‖ι g‖ = ‖(2 : ℝ) • ι g‖ := by rw [norm_smul, Real.norm_ofNat]
-      _ = ‖(ι g - φ 0) - (ι (-g) - φ 0)‖ := by rw [heq]
-      _ ≤ ‖ι g - φ 0‖ + ‖ι (-g) - φ 0‖ := norm_sub_le _ _
-      _ ≤ c + c := add_le_add (hb g hgM hg_norm) (hb (-g) (M.neg_mem hgM) (by simpa using hg_norm))
-      _ = 2 * (c : ℝ) := (two_mul _).symm
-  have hIm : ι (m : F) = ((‖(m : F)‖ : ℝ) : 𝕜) • ι g := by rw [← map_smul, hmg]
-  change ‖ι (m : F)‖ ≤ c * ‖(m : F)‖
-  rw [hIm, norm_smul, RCLike.norm_ofReal, abs_of_pos hpos, mul_comm]
-  exact mul_le_mul_of_nonneg_right (by linarith) hpos.le
+      eGelfandWidth 𝕜 F D μ n :=
+  PaperLib.Approximation.gelfandNumber_le_eOperatorGelfandWidth
+    (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)) n
 
 /-- The $n$-th operator Gelfand number of `toLpCLM` bounds `gelfandWidth 𝕜 F D μ n` from below. -/
 theorem gelfandNumber_le_gelfandWidth (n : ℕ) :
@@ -816,30 +790,9 @@ theorem gelfandWidth_le_samplingWidth (n : ℕ) :
   · exact ENNReal.toReal_mono (eSamplingWidth_ne_top n) (eGelfandWidth_le_eSamplingWidth n)
 
 theorem eGelfandWidth_le_eLinearWidth (n : ℕ) :
-    eGelfandWidth 𝕜 F D μ n ≤ eLinearWidth 𝕜 F D μ n := by
-  set ι : F →L[𝕜] Lp 𝕜 2 μ := FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)
-  rw [eGelfandWidth_def, eLinearWidth_def]; refine le_iInf fun T ↦ ?_
-  set V : Submodule 𝕜 (Lp 𝕜 2 μ) := LinearMap.range (T.1 : Lp 𝕜 2 μ →ₗ[𝕜] Lp 𝕜 2 μ)
-  have : FiniteDimensional 𝕜 V :=
-    Module.rank_lt_aleph0_iff.mp (T.2.trans_lt Cardinal.natCast_lt_aleph0)
-  set m : ℕ := Module.finrank 𝕜 V
-  have hmn : m ≤ n := by
-    have h1 : (m : Cardinal) = Module.rank 𝕜 V := Module.finrank_eq_rank 𝕜 V
-    exact_mod_cast h1.trans_le T.2
-  let b : OrthonormalBasis (Fin m) 𝕜 V := stdOrthonormalBasis 𝕜 V
-  let N : Fin n → StrongDual 𝕜 F := fun i ↦
-    if h : i.1 < m then (innerSL 𝕜 (b ⟨i.1, h⟩ : Lp 𝕜 2 μ)) ∘L (T.1 ∘L ι) else 0
-  let φ : (Fin n → 𝕜) → Lp 𝕜 2 μ := fun y ↦
-    ∑ j : Fin m, y ⟨j.1, j.2.trans_le hmn⟩ • (b j : Lp 𝕜 2 μ)
-  refine iInf_le_of_le N (iInf_le_of_le φ ?_)
-  have hrec : ∀ f : F, φ (fun i ↦ N i f) = T.1 (ι f) := fun f ↦ by
-    set w : V := ⟨T.1 (ι f), ⟨ι f, rfl⟩⟩
-    have hval := congr_arg (Subtype.val : V → Lp 𝕜 2 μ) (b.sum_repr' w)
-    rw [Submodule.coe_sum] at hval
-    refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hval
-    simp only [N, j.2, ↓reduceDIte, ContinuousLinearMap.coe_comp, Function.comp_apply,
-      innerSL_apply_apply, Submodule.coe_smul_of_tower, Submodule.coe_inner]; rfl
-  simp_rw [hrec]; exact le_rfl
+    eGelfandWidth 𝕜 F D μ n ≤ eLinearWidth 𝕜 F D μ n :=
+  PaperLib.Approximation.eOperatorGelfandWidth_le_singularValue
+    (FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)) n
 
 /-- Gelfand widths are bounded above by linear widths: $c_n \le a_n$. -/
 theorem gelfandWidth_le_linearWidth (n : ℕ) :
@@ -887,7 +840,7 @@ private lemma widths_eq_one_of_linearIsometry {𝕜 : Type*} {F : Type*} {D : Ty
       ((FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ)).gelfandNumber n : ℝ) = 1 := by
     have heq : FunctionSpaceL2.toLpCLM (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) =
         J.toContinuousLinearMap ∘L ContinuousLinearMap.id 𝕜 F := by ext f; simp [hJ]
-    rw [heq, ContinuousLinearMap.gelfandNumber_linearIsometry_comp,
+    rw [heq, LinearIsometry.gelfandNumber_toContinuousLinearMap_comp,
       ContinuousLinearMap.gelfandNumber_id hn]; simp
   have h1 : 1 ≤ gelfandWidth 𝕜 F D μ n := hgelf_one ▸ gelfandNumber_le_gelfandWidth n
   have h2 := gelfandWidth_le_samplingWidth (𝕜 := 𝕜) (F := F) (D := D) (μ := μ) n
@@ -907,9 +860,10 @@ private lemma linearSamplingWidth_euclideanSpace_eq_zero_of_le {𝕜 : Type*} [R
         (linearSamplingWidth_nonneg 0)
     · have : IsEmpty (Fin (n + 1) → Fin 0) := inferInstance
       rw [linearSamplingWidth_def, eLinearSamplingWidth_def, iInf_of_empty, ENNReal.toReal_top]
-  · let x : Fin n → Fin d := fun i ↦ if h : i.1 < d then ⟨i.1, h⟩ else ⟨0, hd⟩
+  · let x : Fin n → Fin d := fun i ↦ if h : i.val < d then ⟨i.val, h⟩ else ⟨0, hd⟩
     let φ : Fin n → Lp 𝕜 2 (Measure.count : Measure (Fin d)) := fun i ↦
-      if h : i.1 < d then euclideanSpaceLpTwoCountLI 𝕜 d (EuclideanSpace.single ⟨i.1, h⟩ 1) else 0
+      if h : i.val < d then euclideanSpaceLpTwoCountLI 𝕜 d
+          (EuclideanSpace.single ⟨i.val, h⟩ 1) else 0
     refine le_antisymm (linearSamplingWidth_le_of_forall x φ le_rfl fun f _ ↦ ?_)
       (linearSamplingWidth_nonneg n)
     have hsum : (∑ i : Fin n, f.ofLp (x i) • φ i) =
@@ -918,7 +872,7 @@ private lemma linearSamplingWidth_euclideanSpace_eq_zero_of_le {𝕜 : Type*} [R
       have hbasis : f = ∑ j : Fin d, f.ofLp j • EuclideanSpace.single j (1 : 𝕜) := by
         ext k; simp [Pi.single_apply]
       refine ((Finset.sum_congr rfl fun i _ ↦ by
-        by_cases h : i.1 < d <;> simp [x, φ, h]).trans
+        by_cases h : i.val < d <;> simp [x, φ, h]).trans
           (fin_sum_extend_zero hdn fun j : Fin d ↦
             f.ofLp j • euclideanSpaceLpTwoCountLI 𝕜 d (EuclideanSpace.single j 1))).trans ?_
       conv_rhs => rw [toLpCLM_euclideanSpace, hbasis]
@@ -969,12 +923,12 @@ private lemma widths_euclideanSpace (𝕜 : Type*) [RCLike 𝕜] (d n : ℕ) :
 
 private lemma nat_lt_rank_lpTwoNat (𝕜 : Type*) [RCLike 𝕜] (n : ℕ) :
     (n : Cardinal) < Module.rank 𝕜 (lp (fun _ ↦ 𝕜 : ℕ → Type _) 2) := by
-  let e : Fin (n + 1) → lp (fun _ ↦ 𝕜 : ℕ → Type _) 2 := fun i ↦ lp.single 2 i.1 (1 : 𝕜)
+  let e : Fin (n + 1) → lp (fun _ ↦ 𝕜 : ℕ → Type _) 2 := fun i ↦ lp.single 2 i.val (1 : 𝕜)
   have hli : LinearIndependent 𝕜 e := by
     rw [Fintype.linearIndependent_iff]; intro c hc i
-    have hi := congr_arg (fun f : lp (fun _ ↦ 𝕜 : ℕ → Type _) 2 ↦ f i.1) hc
-    simp only [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-      lp.coeFn_zero, Pi.zero_apply] at hi
+    have hi := congr_arg (fun f : lp (fun _ ↦ 𝕜 : ℕ → Type _) 2 ↦ f i.val) hc
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      FunLike.coe_zero, Pi.zero_apply] at hi
     rw [Finset.sum_eq_single i] at hi
     · simpa [e] using hi
     · intro j _ hji; simp [e, lp.single_apply, Pi.single_eq_of_ne' (Fin.val_ne_of_ne hji)]
@@ -987,25 +941,25 @@ private lemma nat_lt_rank_lpTwoNat (𝕜 : Type*) [RCLike 𝕜] (n : ℕ) :
 /-- Exact $n$-th linear width of `lp (fun _ : ℕ ↦ 𝕜) 2` over `(ℕ, Measure.count)`. -/
 @[simp, grind =] theorem linearWidth_lpTwoNat (𝕜 : Type*) [RCLike 𝕜] (n : ℕ) :
     linearWidth 𝕜 (lp (fun _ ↦ 𝕜 : ℕ → Type _) 2) ℕ Measure.count n = 1 :=
-  (widths_eq_one_of_linearIsometry (lpTwoCountLI 𝕜 ℕ).toLinearIsometry toLpCLM_lpTwoNat
-    (nat_lt_rank_lpTwoNat 𝕜 n)).2.2.2
+  (widths_eq_one_of_linearIsometry (L2.countHilbertBasis 𝕜 ℕ).repr.symm.toLinearIsometry
+    toLpCLM_lpTwoNat (nat_lt_rank_lpTwoNat 𝕜 n)).2.2.2
 
 /-- Exact $n$-th Gelfand width of `lp (fun _ : ℕ ↦ 𝕜) 2` over `(ℕ, Measure.count)`. -/
 @[simp, grind =] theorem gelfandWidth_lpTwoNat (𝕜 : Type*) [RCLike 𝕜] (n : ℕ) :
     gelfandWidth 𝕜 (lp (fun _ ↦ 𝕜 : ℕ → Type _) 2) ℕ Measure.count n = 1 :=
-  (widths_eq_one_of_linearIsometry (lpTwoCountLI 𝕜 ℕ).toLinearIsometry toLpCLM_lpTwoNat
-    (nat_lt_rank_lpTwoNat 𝕜 n)).1
+  (widths_eq_one_of_linearIsometry (L2.countHilbertBasis 𝕜 ℕ).repr.symm.toLinearIsometry
+    toLpCLM_lpTwoNat (nat_lt_rank_lpTwoNat 𝕜 n)).1
 
 /-- Exact $n$-th sampling width of `lp (fun _ : ℕ ↦ 𝕜) 2` over `(ℕ, Measure.count)`. -/
 @[simp, grind =] theorem samplingWidth_lpTwoNat (𝕜 : Type*) [RCLike 𝕜] (n : ℕ) :
     samplingWidth 𝕜 (lp (fun _ ↦ 𝕜 : ℕ → Type _) 2) ℕ Measure.count n = 1 :=
-  (widths_eq_one_of_linearIsometry (lpTwoCountLI 𝕜 ℕ).toLinearIsometry toLpCLM_lpTwoNat
-    (nat_lt_rank_lpTwoNat 𝕜 n)).2.1
+  (widths_eq_one_of_linearIsometry (L2.countHilbertBasis 𝕜 ℕ).repr.symm.toLinearIsometry
+    toLpCLM_lpTwoNat (nat_lt_rank_lpTwoNat 𝕜 n)).2.1
 
 /-- Exact $n$-th linear sampling width of `lp (fun _ : ℕ ↦ 𝕜) 2` over `(ℕ, Measure.count)`. -/
 @[simp, grind =] theorem linearSamplingWidth_lpTwoNat (𝕜 : Type*) [RCLike 𝕜] (n : ℕ) :
     linearSamplingWidth 𝕜 (lp (fun _ ↦ 𝕜 : ℕ → Type _) 2) ℕ Measure.count n = 1 :=
-  (widths_eq_one_of_linearIsometry (lpTwoCountLI 𝕜 ℕ).toLinearIsometry toLpCLM_lpTwoNat
-    (nat_lt_rank_lpTwoNat 𝕜 n)).2.2.1
+  (widths_eq_one_of_linearIsometry (L2.countHilbertBasis 𝕜 ℕ).repr.symm.toLinearIsometry
+    toLpCLM_lpTwoNat (nat_lt_rank_lpTwoNat 𝕜 n)).2.2.1
 end ConcreteEvaluations
 end MeasureTheory

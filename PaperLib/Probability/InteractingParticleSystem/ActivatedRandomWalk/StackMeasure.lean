@@ -15,7 +15,11 @@ public import Mathlib.Probability.UniformOn
 
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.Geometric.Basic
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -541,7 +545,7 @@ theorem indepFun_movePrefix_shiftStack {adj : V → Finset V} (hadj : ∀ x, (ad
     refine TauCeti.Probability.indepFun_of_measurable_blockSigma (Z := Z)
       (hZ.precomp Subtype.val_injective) (fun p _ ↦ by fun_prop) hdisj
       (measurable_pi_of_mem fun x ↦ measurable_pi_of_mem fun k ↦
-        TauCeti.Probability.measurable_blockSigma_of_mem (Z := Z) (i := (x.1, k.1)) k.2)
+        TauCeti.Probability.measurable_blockSigma_of_mem (Z := Z) (i := (x.val, k.val)) k.isLt)
       (measurable_pi_of_mem fun x ↦ measurable_pi_of_mem fun k ↦
         TauCeti.Probability.measurable_blockSigma_of_mem (Z := Z) (i := (x, m x + k))
           (Nat.le_add_right (m x) k))

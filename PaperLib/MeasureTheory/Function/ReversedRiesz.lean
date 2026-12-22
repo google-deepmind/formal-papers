@@ -43,6 +43,11 @@ provides concrete strictness, positive-equality, and negative-exponent sharpness
 - Concrete strictness, equality, and `γ = -1` sharpness witnesses on `ℝ²`:
   `MeasureTheory.{exists_reversed_riesz_fin_two_strict, exists_pos_reversed_riesz_fin_two_eq,
   not_reversed_riesz_neg_rpow_fin_two, exists_radial_potential_strict_and_not_neg}`.
+
+## References
+
+* Tiantian Zhou, Yutian Lei, *Reversed inequality of the Herbst-type and the related
+  Euler-Lagrange system*, arXiv:2607.05928 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

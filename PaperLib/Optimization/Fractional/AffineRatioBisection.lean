@@ -10,6 +10,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecificLimits.Basic
+import PaperLib.Optimization.NonlinearProgramming.Dinkelbach
 
 /-!
 # Fractional Programming: Quasiconcavity, Dinkelbach Equivalence, and Derivative-Sign Bisection
@@ -37,9 +38,14 @@ unimodality on `[0, ∞)` and `[l, u]`, and derivative-sign bisection under stan
   `Optimization.derivSignBisectIter_subset`, `Optimization.mem_Icc_derivSignBisectIter`,
   `Optimization.abs_midpoint_derivSignBisectIter_sub_le`,
   `Optimization.tendsto_midpoint_derivSignBisectIter`: derivative-sign bisection and convergence.
-- `Optimization.not_quasiconcaveOn_div_of_neg_witness`,
-  `Optimization.existsUnique_unconstrainedMax_log_div_add_one`,
-  `Optimization.isMaxOn_log_div_add_one_exp_sub_one`: sharpness and closed-form `log` benchmark.
+- `Optimization.existsUnique_unconstrainedMax_log_div_add_one`,
+  `Optimization.isMaxOn_log_div_add_one_exp_sub_one`: closed-form `log` benchmark.
+
+## References
+
+* Mohammad Koolivand, Mohammad Hossein Bahonar, Mohammad Sadegh Fazel, *Improving Energy
+  Efficiency of Massive MIMO Relay Systems using Power Bisection Allocation for Cell-Edge
+  Users*, arXiv:2112.10496 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +131,7 @@ section Dinkelbach
 variable {X : Type*}
 
 /-- Dinkelbach's parametric residual `F(q, x) = f x - q * g x` for the ratio `f x / g x`. -/
-def dinkelbachResidual (f g : X → ℝ) (q : ℝ) (x : X) : ℝ := f x - q * g x
+def dinkelbachResidual (f g : X → ℝ) (q : ℝ) (x : X) : ℝ := dinkelbachObj f g q x
 
 theorem dinkelbachResidual_def (f g : X → ℝ) (q : ℝ) :
     dinkelbachResidual f g q = fun x ↦ f x - q * g x := by rfl
@@ -135,18 +141,16 @@ theorem dinkelbachResidual_def (f g : X → ℝ) (q : ℝ) :
 
 /-- At `q = f x / g x` with `g x ≠ 0`, the Dinkelbach residual vanishes at `x`. -/
 theorem dinkelbachResidual_self {f g : X → ℝ} {x : X} (hg : g x ≠ 0) :
-    dinkelbachResidual f g (f x / g x) x = 0 := by
-  rw [dinkelbachResidual_apply, div_mul_cancel₀ _ hg, sub_self]
+    dinkelbachResidual f g (f x / g x) x = 0 :=
+  dinkelbachObj_div_self f hg
 
 /-- **Dinkelbach's Optimality Criterion**: when `g` is strictly positive on `s`, `xstar` maximizes
 `f x / g x` over `s` iff `dinkelbachResidual f g (f xstar / g xstar)` is nonpositive on `s`. -/
 theorem isMaxOn_div_iff_dinkelbach {s : Set X} {f g : X → ℝ}
     (hg : ∀ x ∈ s, 0 < g x) {xstar : X} :
     IsMaxOn (fun x ↦ f x / g x) s xstar ↔
-      ∀ x ∈ s, dinkelbachResidual f g (f xstar / g xstar) x ≤ 0 := by
-  rw [isMaxOn_iff]
-  exact forall₂_congr fun x hxs ↦ by
-    rw [dinkelbachResidual_apply, sub_nonpos, div_le_iff₀ (hg x hxs)]
+      ∀ x ∈ s, dinkelbachResidual f g (f xstar / g xstar) x ≤ 0 :=
+  isMaxOn_iff.trans (forall₂_congr fun x hxs ↦ (dinkelbachObj_nonpos_iff (hg x hxs)).symm)
 
 /-- **Dinkelbach Residual Maximization Equivalence**: when `g` is strictly positive on `s` and
 `xstar ∈ s`, `xstar` maximizes `f x / g x` over `s` iff `xstar` maximizes
@@ -166,9 +170,7 @@ theorem eq_of_isMaxOn_div_of_dinkelbach_lt {s : Set X} {f g : X → ℝ}
     (hlt : ∀ x ∈ s, x ≠ xstar → dinkelbachResidual f g (f xstar / g xstar) x < 0) :
     y = xstar := by
   by_contra hne
-  have hneg := hlt y hy hne
-  rw [dinkelbachResidual_apply, sub_lt_zero, ← div_lt_iff₀ (hg y hy)] at hneg
-  exact not_le_of_gt hneg (hmax hx)
+  exact not_le_of_gt ((dinkelbachObj_neg_iff (hg y hy)).mp (hlt y hy hne)) (hmax hx)
 
 end Dinkelbach
 
@@ -490,7 +492,7 @@ section Benchmarks
 /-- **Sharpness of `0 ≤ f x` in `ConcaveOn.quasiconcaveOn_div`**: `f(x) = -1` is concave on `ℝ`
 and `g(x) = (x - 1) ^ 2 + 1` is convex and strictly positive on `ℝ`, yet
 `x ↦ -1 / ((x - 1) ^ 2 + 1)` fails quasiconcavity on `ℝ` between `x = 0` and `x = 2`. -/
-theorem not_quasiconcaveOn_div_of_neg_witness :
+private theorem not_quasiconcaveOn_div_of_neg_witness :
     ConcaveOn ℝ univ (fun _ : ℝ ↦ (-1 : ℝ)) ∧
       ConvexOn ℝ univ (fun x : ℝ ↦ (x - 1) ^ 2 + 1) ∧
       (∀ x ∈ (univ : Set ℝ), 0 < (x - 1) ^ 2 + 1) ∧

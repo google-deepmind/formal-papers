@@ -35,6 +35,12 @@ canonical `Finpartition V` carriers over a finite linearly ordered set `V`, buil
 - `Finpartition.NCTightLe`: the Belinschi–Nica tight refinement order $\pi \ll \sigma$, its
   partial-order laws (`ncTightLe_refl`, `ncTightLe_antisymm`, `NCTightLe.trans`), and prime
   partition characterizations (`isNCPrime_iff_ncTightLe_top`, `NCTightLe.isNCPrime`).
+
+## References
+
+* Evan E. Franchere, Kyle Ormsby, Angélica M Osorno, Weihang Qin, Riley Waugh, *Self-duality of
+  the lattice of transfer systems via weak factorization systems*, arXiv:2102.04415 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -497,7 +503,7 @@ theorem IsNoncrossing.innerBlocks_eq_empty_iff_isIntervalPartition {π : Finpart
 theorem exists_isInnerBlock :
     ∃ (π : Finpartition (Finset.univ : Finset (Fin 3))) (B : Finset (Fin 3)),
       π.IsInnerBlock B := by
-  obtain ⟨B, hB⟩ := Finset.nonempty_iff_ne_empty.mpr
+  obtain ⟨B, hB⟩ := Finset.ne_empty_iff_nonempty.mp
     (mt isNoncrossing_nestedFin3.innerBlocks_eq_empty_iff_isIntervalPartition.mp
       not_isIntervalPartition_nestedFin3)
   exact ⟨nestedFin3, B, (nestedFin3.mem_innerBlocks_iff B).mp hB⟩

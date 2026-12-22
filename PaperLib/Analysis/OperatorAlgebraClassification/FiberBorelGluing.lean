@@ -201,12 +201,12 @@ private structure FiberDimPartition (σ : CantorSpace → ℕ → ℕ → ℂ) w
   hF_sub : ∀ n, F ⊆ ⋃ j : Fin (M n), piece n j
   hpiece_spec : ∀ n j x, x ∈ F → x ∈ piece n j →
     σ x 0 (codeR n) = ((code n j).1.1.1 : ℂ) ∧
-    (∀ r : Fin (code n j).1.1.1, σ x 0 (codeD n r.1) = ((code n j).1.1.2 r : ℂ)) ∧
+    (∀ r : Fin (code n j).1.1.1, σ x 0 (codeD n r.val) = ((code n j).1.1.2 r : ℂ)) ∧
     σ x 0 (codeR (n + 1)) = ((code n j).1.2.1 : ℂ) ∧
-    (∀ s : Fin (code n j).1.2.1, σ x 0 (codeD (n + 1) s.1) = ((code n j).1.2.2 s : ℂ)) ∧
+    (∀ s : Fin (code n j).1.2.1, σ x 0 (codeD (n + 1) s.val) = ((code n j).1.2.2 s : ℂ)) ∧
     (∀ (r : Fin (code n j).1.1.1) (a b : Fin ((code n j).1.1.2 r))
        (s : Fin (code n j).1.2.1) (u v : Fin ((code n j).1.2.2 s)),
-      σ x 0 (codeIncl n r.1 a.1 b.1 s.1 u.1 v.1) =
+      σ x 0 (codeIncl n r.val a.val b.val s.val u.val v.val) =
         if (code n j).2 r a b s u v then 1 else 0)
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -216,35 +216,37 @@ private lemma measurableSet_stepSet (σ : CantorSpace → ℕ → ℕ → ℂ) (
     (n : ℕ) (c : StepCode) :
     MeasurableSet {x : CantorSpace |
       σ x 0 (codeR n) = (c.1.1.1 : ℂ) ∧
-      (∀ r : Fin c.1.1.1, σ x 0 (codeD n r.1) = (c.1.1.2 r : ℂ)) ∧
+      (∀ r : Fin c.1.1.1, σ x 0 (codeD n r.val) = (c.1.1.2 r : ℂ)) ∧
       σ x 0 (codeR (n + 1)) = (c.1.2.1 : ℂ) ∧
-      (∀ s : Fin c.1.2.1, σ x 0 (codeD (n + 1) s.1) = (c.1.2.2 s : ℂ)) ∧
+      (∀ s : Fin c.1.2.1, σ x 0 (codeD (n + 1) s.val) = (c.1.2.2 s : ℂ)) ∧
       (∀ (r : Fin c.1.1.1) (a b : Fin (c.1.1.2 r))
          (s : Fin c.1.2.1) (u v : Fin (c.1.2.2 s)),
-        σ x 0 (codeIncl n r.1 a.1 b.1 s.1 u.1 v.1) = if c.2 r a b s u v then 1 else 0)} := by
+        σ x 0 (codeIncl n r.val a.val b.val s.val u.val v.val) =
+            if c.2 r a b s u v then 1 else 0)} := by
   have heval : ∀ col : ℕ, Measurable (fun x : CantorSpace ↦ σ x 0 col) := fun col ↦
     (measurable_pi_apply col).comp ((measurable_pi_apply 0).comp hσ)
   have h1 : MeasurableSet {x : CantorSpace | σ x 0 (codeR n) = (c.1.1.1 : ℂ)} :=
     (heval (codeR n)) (measurableSet_singleton _)
   have h2 : MeasurableSet {x : CantorSpace |
-      ∀ r : Fin c.1.1.1, σ x 0 (codeD n r.1) = (c.1.1.2 r : ℂ)} := by
+      ∀ r : Fin c.1.1.1, σ x 0 (codeD n r.val) = (c.1.1.2 r : ℂ)} := by
     rw [Set.ofPred_forall]
-    exact MeasurableSet.iInter fun r ↦ (heval (codeD n r.1)) (measurableSet_singleton _)
+    exact MeasurableSet.iInter fun r ↦ (heval (codeD n r.val)) (measurableSet_singleton _)
   have h3 : MeasurableSet {x : CantorSpace | σ x 0 (codeR (n + 1)) = (c.1.2.1 : ℂ)} :=
     (heval (codeR (n + 1))) (measurableSet_singleton _)
   have h4 : MeasurableSet {x : CantorSpace |
-      ∀ s : Fin c.1.2.1, σ x 0 (codeD (n + 1) s.1) = (c.1.2.2 s : ℂ)} := by
+      ∀ s : Fin c.1.2.1, σ x 0 (codeD (n + 1) s.val) = (c.1.2.2 s : ℂ)} := by
     rw [Set.ofPred_forall]
-    exact MeasurableSet.iInter fun s ↦ (heval (codeD (n + 1) s.1)) (measurableSet_singleton _)
+    exact MeasurableSet.iInter fun s ↦ (heval (codeD (n + 1) s.val)) (measurableSet_singleton _)
   have h5 : MeasurableSet {x : CantorSpace |
       ∀ (r : Fin c.1.1.1) (a b : Fin (c.1.1.2 r))
         (s : Fin c.1.2.1) (u v : Fin (c.1.2.2 s)),
-        σ x 0 (codeIncl n r.1 a.1 b.1 s.1 u.1 v.1) = if c.2 r a b s u v then 1 else 0} := by
+        σ x 0 (codeIncl n r.val a.val b.val s.val u.val v.val) =
+            if c.2 r a b s u v then 1 else 0} := by
     simp_rw [Set.ofPred_forall]
     exact MeasurableSet.iInter fun r ↦ MeasurableSet.iInter fun a ↦
       MeasurableSet.iInter fun b ↦ MeasurableSet.iInter fun s ↦
       MeasurableSet.iInter fun u ↦ MeasurableSet.iInter fun v ↦
-        (heval (codeIncl n r.1 a.1 b.1 s.1 u.1 v.1)) (measurableSet_singleton _)
+        (heval (codeIncl n r.val a.val b.val s.val u.val v.val)) (measurableSet_singleton _)
   simpa only [Set.ofPred_and] using h1.inter (h2.inter (h3.inter (h4.inter h5)))
 
 private lemma exists_pos_measure_fiberDimPartition (sk : CountableSkeleton H N)
@@ -259,12 +261,12 @@ private lemma exists_pos_measure_fiberDimPartition (sk : CountableSkeleton H N)
   let stepSet : ℕ → ℕ → Set CantorSpace := fun n k ↦
     {x : CantorSpace |
       σ x 0 (codeR n) = ((enum k).1.1.1 : ℂ) ∧
-      (∀ r : Fin (enum k).1.1.1, σ x 0 (codeD n r.1) = ((enum k).1.1.2 r : ℂ)) ∧
+      (∀ r : Fin (enum k).1.1.1, σ x 0 (codeD n r.val) = ((enum k).1.1.2 r : ℂ)) ∧
       σ x 0 (codeR (n + 1)) = ((enum k).1.2.1 : ℂ) ∧
-      (∀ s : Fin (enum k).1.2.1, σ x 0 (codeD (n + 1) s.1) = ((enum k).1.2.2 s : ℂ)) ∧
+      (∀ s : Fin (enum k).1.2.1, σ x 0 (codeD (n + 1) s.val) = ((enum k).1.2.2 s : ℂ)) ∧
       (∀ (r : Fin (enum k).1.1.1) (a b : Fin ((enum k).1.1.2 r))
          (s : Fin (enum k).1.2.1) (u v : Fin ((enum k).1.2.2 s)),
-        σ x 0 (codeIncl n r.1 a.1 b.1 s.1 u.1 v.1) =
+        σ x 0 (codeIncl n r.val a.val b.val s.val u.val v.val) =
           if (enum k).2 r a b s u v then 1 else 0)}
   have hstep_meas : ∀ n k, MeasurableSet (stepSet n k) :=
     fun n k ↦ measurableSet_stepSet σ hσ n (enum k)
@@ -272,21 +274,21 @@ private lemma exists_pos_measure_fiberDimPartition (sk : CountableSkeleton H N)
     have hx := hσ_mem x hxE
     obtain ⟨R₁, _, hR₁⟩ := hx.1 n
     obtain ⟨R₂, _, hR₂⟩ := hx.1 (n + 1)
-    have hd₁_ex : ∀ r : Fin R₁, ∃ d : ℕ, σ x 0 (codeD n r.1) = (d : ℂ) := fun r ↦ by
-      obtain ⟨d, _, hd⟩ := hx.2.1 n r.1; exact ⟨d, hd⟩
+    have hd₁_ex : ∀ r : Fin R₁, ∃ d : ℕ, σ x 0 (codeD n r.val) = (d : ℂ) := fun r ↦ by
+      obtain ⟨d, _, hd⟩ := hx.2.1 n r.val; exact ⟨d, hd⟩
     choose d₁ hd₁ using hd₁_ex
-    have hd₂_ex : ∀ s : Fin R₂, ∃ d : ℕ, σ x 0 (codeD (n + 1) s.1) = (d : ℂ) :=
-      fun s ↦ by obtain ⟨d, _, hd⟩ := hx.2.1 (n + 1) s.1; exact ⟨d, hd⟩
+    have hd₂_ex : ∀ s : Fin R₂, ∃ d : ℕ, σ x 0 (codeD (n + 1) s.val) = (d : ℂ) :=
+      fun s ↦ by obtain ⟨d, _, hd⟩ := hx.2.1 (n + 1) s.val; exact ⟨d, hd⟩
     choose d₂ hd₂ using hd₂_ex
     let incl : InclCode ⟨R₁, d₁⟩ ⟨R₂, d₂⟩ := fun r a b s u v ↦
-      if σ x 0 (codeIncl n r.1 a.1 b.1 s.1 u.1 v.1) = 1 then true else false
+      if σ x 0 (codeIncl n r.val a.val b.val s.val u.val v.val) = 1 then true else false
     let c : StepCode := ⟨(⟨R₁, d₁⟩, ⟨R₂, d₂⟩), incl⟩
     obtain ⟨k, hk⟩ := henum c
     refine Set.mem_iUnion.mpr ⟨k, ?_⟩
     rw [Set.mem_ofPred_eq, hk]
     refine ⟨hR₁, hd₁, hR₂, hd₂, fun r a b s u v ↦ ?_⟩
     dsimp only [c, incl]
-    rcases hx.2.2.1 n r.1 a.1 b.1 s.1 u.1 v.1 with hz | ho
+    rcases hx.2.2.1 n r.val a.val b.val s.val u.val v.val with hz | ho
     · simp [hz]
     · simp [ho]
   let part : ℕ → ℕ → Set CantorSpace := fun n k ↦
@@ -407,9 +409,9 @@ private lemma exists_pos_measure_fiberDimPartition (sk : CountableSkeleton H N)
     hF := hF_meas
     M := M
     hM_pos := hM_pos
-    code := fun n j ↦ enum j.1
-    piece := fun n j ↦ part n j.1
-    hpiece_meas := fun n j ↦ hpart_meas n j.1
+    code := fun n j ↦ enum j.val
+    piece := fun n j ↦ part n j.val
+    hpiece_meas := fun n j ↦ hpart_meas n j.val
     hpiece_disj := fun n a _ b _ hab ↦ hpart_disj n (Fin.val_ne_of_ne hab)
     hF_sub := fun n x hx ↦ by
       obtain ⟨j, hj, hxj⟩ := Set.mem_iUnion₂.mp (Set.mem_iInter.mp hx n)
@@ -425,13 +427,13 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   [CompleteSpace H] [SeparableSpace H] {N : VonNeumannAlgebra H}
 
 /-- Finite path indexing partition pieces from stage `0` through stage `n`. -/
-private abbrev PathIdx (M : ℕ → ℕ) (n : ℕ) := ∀ m : Fin (n + 1), Fin (M m.1)
+private abbrev PathIdx (M : ℕ → ℕ) (n : ℕ) := ∀ m : Fin (n + 1), Fin (M m.val)
 
 private noncomputable def snocPath {M : ℕ → ℕ} {n : ℕ} (ω : PathIdx M n)
     (k : Fin (M (n + 1))) : PathIdx M (n + 1) :=
   fun m ↦
-    if h : m.1 < n + 1 then ω ⟨m.1, h⟩
-    else Fin.cast (congrArg M (by have := m.2; omega)) k
+    if h : m.val < n + 1 then ω ⟨m.val, h⟩
+    else Fin.cast (congrArg M (by have := m.isLt; omega)) k
 
 private lemma snocPath_last {M : ℕ → ℕ} {n : ℕ} (ω : PathIdx M n) (k : Fin (M (n + 1))) :
     snocPath ω k ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ = k := by
@@ -441,17 +443,17 @@ private lemma snocPath_last {M : ℕ → ℕ} {n : ℕ} (ω : PathIdx M n) (k : 
   · rfl
 
 private lemma snocPath_init {M : ℕ → ℕ} {n : ℕ} (ω : PathIdx M n) (k : Fin (M (n + 1)))
-    (m : Fin (n + 1)) : snocPath ω k ⟨m.1, Nat.lt_succ_of_lt m.2⟩ = ω m := by
-  simp [snocPath, m.2]
+    (m : Fin (n + 1)) : snocPath ω k ⟨m.val, Nat.lt_succ_of_lt m.isLt⟩ = ω m := by
+  simp [snocPath, m.isLt]
 
 private noncomputable def partSet {σ : CantorSpace → ℕ → ℕ → ℂ}
     (P : FiberDimPartition σ) (n : ℕ) (ω : PathIdx P.M n) : Set CantorSpace :=
-  P.F ∩ ⋂ m : Fin (n + 1), P.piece m.1 (ω m)
+  P.F ∩ ⋂ m : Fin (n + 1), P.piece m.val (ω m)
 
 private lemma measurableSet_partSet {σ : CantorSpace → ℕ → ℕ → ℂ}
     (P : FiberDimPartition σ) (n : ℕ) (ω : PathIdx P.M n) :
     MeasurableSet (partSet P n ω) :=
-  P.hF.inter (MeasurableSet.iInter fun m ↦ P.hpiece_meas m.1 (ω m))
+  P.hF.inter (MeasurableSet.iInter fun m ↦ P.hpiece_meas m.val (ω m))
 
 private lemma partSet_disjoint {σ : CantorSpace → ℕ → ℕ → ℂ}
     (P : FiberDimPartition σ) (n : ℕ) :
@@ -463,7 +465,7 @@ private lemma partSet_disjoint {σ : CantorSpace → ℕ → ℕ → ℂ}
   obtain ⟨m, hm⟩ := hex
   have h1 := Set.mem_iInter.mp hx₁.2 m
   have h2 := Set.mem_iInter.mp hx₂.2 m
-  exact (Set.disjoint_left.mp (P.hpiece_disj m.1 trivial trivial hm) h1) h2
+  exact (Set.disjoint_left.mp (P.hpiece_disj m.val trivial trivial hm) h1) h2
 
 private lemma iUnion_partSet {σ : CantorSpace → ℕ → ℕ → ℂ}
     (P : FiberDimPartition σ) (n : ℕ) :
@@ -472,8 +474,8 @@ private lemma iUnion_partSet {σ : CantorSpace → ℕ → ℕ → ℂ}
   constructor
   · rintro ⟨_, ⟨ω, rfl⟩, hx⟩; exact hx.1
   · intro hxF
-    have hex : ∀ m : Fin (n + 1), ∃ j : Fin (P.M m.1), x ∈ P.piece m.1 j :=
-      fun m ↦ Set.mem_iUnion.mp (P.hF_sub m.1 hxF)
+    have hex : ∀ m : Fin (n + 1), ∃ j : Fin (P.M m.val), x ∈ P.piece m.val j :=
+      fun m ↦ Set.mem_iUnion.mp (P.hF_sub m.val hxF)
     choose ω hω using hex
     exact Set.mem_iUnion.mpr ⟨ω, hxF, Set.mem_iInter.mpr hω⟩
 
@@ -492,13 +494,13 @@ private lemma partSet_succ_eq_iUnion {σ : CantorSpace → ℕ → ℕ → ℂ}
     refine Set.mem_iUnion.mpr ⟨k, hxF, Set.mem_iInter.mpr fun m ↦ ?_⟩
     dsimp only [snocPath]
     split_ifs with h
-    · exact Set.mem_iInter.mp hxω ⟨m.1, h⟩
-    · have hm : m.1 = n + 1 := by have := m.2; omega
+    · exact Set.mem_iInter.mp hxω ⟨m.val, h⟩
+    · have hm : m.val = n + 1 := by have := m.isLt; omega
       rw [piece_fin_cast P hm.symm k]
       exact hxk
   · rintro ⟨_, ⟨k, rfl⟩, hxF, hxsn⟩
     refine ⟨hxF, Set.mem_iInter.mpr fun m ↦ ?_⟩
-    simpa [snocPath_init] using Set.mem_iInter.mp hxsn ⟨m.1, Nat.lt_succ_of_lt m.2⟩
+    simpa [snocPath_init] using Set.mem_iInter.mp hxsn ⟨m.val, Nat.lt_succ_of_lt m.isLt⟩
 
 private lemma partSet_snoc_disjoint {σ : CantorSpace → ℕ → ℕ → ℂ}
     (P : FiberDimPartition σ) (n : ℕ) (ω : PathIdx P.M n) :
@@ -519,7 +521,7 @@ private lemma partSet_R1 {σ : CantorSpace → ℕ → ℕ → ℂ} (P : FiberDi
 private lemma partSet_d1 {σ : CantorSpace → ℕ → ℕ → ℂ} (P : FiberDimPartition σ)
     (n : ℕ) (ω : PathIdx P.M n) :
     ∀ x ∈ partSet P n ω, ∀ r : Fin (P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).1.1.1,
-      σ x 0 (codeD n r.1) = ((P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).1.1.2 r : ℂ) :=
+      σ x 0 (codeD n r.val) = ((P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).1.1.2 r : ℂ) :=
   fun x hx ↦
   (P.hpiece_spec n (ω ⟨n, Nat.lt_succ_self n⟩) x hx.1
     (Set.mem_iInter.mp hx.2 ⟨n, Nat.lt_succ_self n⟩)).2.1
@@ -530,10 +532,10 @@ private lemma partSet_snoc_spec {σ : CantorSpace → ℕ → ℕ → ℂ}
     (hx : x ∈ partSet P (n + 1) (snocPath ω k)) :
     σ x 0 (codeR n) = ((P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).1.1.1 : ℂ) ∧
     (∀ r : Fin (P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).1.1.1,
-      σ x 0 (codeD n r.1) = ((P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).1.1.2 r : ℂ)) ∧
+      σ x 0 (codeD n r.val) = ((P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).1.1.2 r : ℂ)) ∧
     σ x 0 (codeR (n + 1)) = ((P.code (n + 1) k).1.1.1 : ℂ) ∧
     (∀ s : Fin (P.code (n + 1) k).1.1.1,
-      σ x 0 (codeD (n + 1) s.1) = ((P.code (n + 1) k).1.1.2 s : ℂ)) ∧
+      σ x 0 (codeD (n + 1) s.val) = ((P.code (n + 1) k).1.1.2 s : ℂ)) ∧
     ((P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).1.2.1 = (P.code (n + 1) k).1.1.1) := by
   have hmem_n : x ∈ P.piece n (ω ⟨n, Nat.lt_succ_self n⟩) := by
     have h0 := Set.mem_iInter.mp hx.2 ⟨n, Nat.lt_succ_of_lt (Nat.lt_succ_self n)⟩
@@ -565,7 +567,7 @@ private noncomputable def towerGenOp (sk : CountableSkeleton H N)
   compressOp w
     (cantorProj sk (isClopen_cantorCyl n g.1).isOpen.measurableSet *
       gluedMatUnit sk (measurableSet_partSet P n g.2.1) hσ
-        (fun x hx ↦ hP_mem x hx.1) n g.2.2.1.1 g.2.2.2.1.1 g.2.2.2.2.1)
+        (fun x hx ↦ hP_mem x hx.1) n g.2.2.1.val g.2.2.2.1.val g.2.2.2.2.val)
 
 private lemma towerGenOp_mem_corner (sk : CountableSkeleton H N)
     {σ : CantorSpace → ℕ → ℕ → ℂ} (hσ : Measurable σ)
@@ -587,7 +589,7 @@ private lemma towerGenOp_star (sk : CountableSkeleton H N)
   dsimp only [towerGenOp]
   rw [← compressOp_star hw_proj, star_mul, gluedMatUnit_star, cantorProj_star]
   have hgl : gluedMatUnit sk (measurableSet_partSet P n g.2.1) hσ
-      (fun x hx ↦ hP_mem x hx.1) n g.2.2.1.1 g.2.2.2.2.1 g.2.2.2.1.1 ∈ N :=
+      (fun x hx ↦ hP_mem x hx.1) n g.2.2.1.val g.2.2.2.2.val g.2.2.2.1.val ∈ N :=
     gluedMatUnit_mem_N sk (measurableSet_partSet P n g.2.1) hσ (fun x hx ↦ hP_mem x hx.1)
       (partSet_R1 P n g.2.1) (partSet_d1 P n g.2.1) g.2.2.1 g.2.2.2.2 g.2.2.2.1
   rw [cantorProj_comm_N sk (isClopen_cantorCyl n g.1).isOpen.measurableSet hgl]
@@ -597,7 +599,7 @@ private lemma towerGen_dim_eq {σ : CantorSpace → ℕ → ℕ → ℂ}
     {ω₁ ω₂ : PathIdx P.M n}
     {r₁ : Fin (P.code n (ω₁ ⟨n, Nat.lt_succ_self n⟩)).1.1.1}
     {r₂ : Fin (P.code n (ω₂ ⟨n, Nat.lt_succ_self n⟩)).1.1.1}
-    (hω : ω₁ = ω₂) (hr : r₁.1 = r₂.1) :
+    (hω : ω₁ = ω₂) (hr : r₁.val = r₂.val) :
     (P.code n (ω₂ ⟨n, Nat.lt_succ_self n⟩)).1.1.2 r₂ =
       (P.code n (ω₁ ⟨n, Nat.lt_succ_self n⟩)).1.1.2 r₁ := by
   subst hω; cases Fin.ext hr; rfl
@@ -610,54 +612,54 @@ private lemma towerGenOp_mul (sk : CountableSkeleton H N)
     (n : ℕ) (g₁ g₂ : TowerGenIdx P n) :
     towerGenOp sk hσ P hP_mem w n g₁ * towerGenOp sk hσ P hP_mem w n g₂ =
       if h : g₁.1 = g₂.1 ∧ g₁.2.1 = g₂.2.1 ∧
-          g₁.2.2.1.1 = g₂.2.2.1.1 ∧ g₁.2.2.2.2.1 = g₂.2.2.2.1.1 then
+          g₁.2.2.1.val = g₂.2.2.1.val ∧ g₁.2.2.2.2.val = g₂.2.2.2.1.val then
         towerGenOp sk hσ P hP_mem w n
           ⟨g₁.1, g₁.2.1, g₁.2.2.1, g₁.2.2.2.1,
-            ⟨g₂.2.2.2.2.1, Nat.lt_of_lt_of_eq g₂.2.2.2.2.2
+            ⟨g₂.2.2.2.2.val, Nat.lt_of_lt_of_eq g₂.2.2.2.2.isLt
               (towerGen_dim_eq h.2.1 h.2.2.1)⟩⟩
       else 0 := by
   rcases g₁ with ⟨b₁, ω₁, r₁, i₁, j₁⟩
   rcases g₂ with ⟨b₂, ω₂, r₂, i₂, j₂⟩
   dsimp only [towerGenOp]
   have hgl₁ : gluedMatUnit sk (measurableSet_partSet P n ω₁) hσ
-      (fun x hx ↦ hP_mem x hx.1) n r₁.1 i₁.1 j₁.1 ∈ N :=
+      (fun x hx ↦ hP_mem x hx.1) n r₁.val i₁.val j₁.val ∈ N :=
     gluedMatUnit_mem_N sk (measurableSet_partSet P n ω₁) hσ (fun x hx ↦ hP_mem x hx.1)
       (partSet_R1 P n ω₁) (partSet_d1 P n ω₁) r₁ i₁ j₁
   have hgl₂ : gluedMatUnit sk (measurableSet_partSet P n ω₂) hσ
-      (fun x hx ↦ hP_mem x hx.1) n r₂.1 i₂.1 j₂.1 ∈ N :=
+      (fun x hx ↦ hP_mem x hx.1) n r₂.val i₂.val j₂.val ∈ N :=
     gluedMatUnit_mem_N sk (measurableSet_partSet P n ω₂) hσ (fun x hx ↦ hP_mem x hx.1)
       (partSet_R1 P n ω₂) (partSet_d1 P n ω₂) r₂ i₂ j₂
   have hprod₁ : cantorProj sk (isClopen_cantorCyl n b₁).isOpen.measurableSet *
       gluedMatUnit sk (measurableSet_partSet P n ω₁) hσ
-        (fun x hx ↦ hP_mem x hx.1) n r₁.1 i₁.1 j₁.1 ∈ N :=
+        (fun x hx ↦ hP_mem x hx.1) n r₁.val i₁.val j₁.val ∈ N :=
     N.mul_mem (cantorProj_mem sk _) hgl₁
   rw [← compressOp_mul_of_comm hw_proj (hw_cent _ hprod₁)]
   have hcomm_c : gluedMatUnit sk (measurableSet_partSet P n ω₁) hσ
-        (fun x hx ↦ hP_mem x hx.1) n r₁.1 i₁.1 j₁.1 *
+        (fun x hx ↦ hP_mem x hx.1) n r₁.val i₁.val j₁.val *
       cantorProj sk (isClopen_cantorCyl n b₂).isOpen.measurableSet =
       cantorProj sk (isClopen_cantorCyl n b₂).isOpen.measurableSet *
         gluedMatUnit sk (measurableSet_partSet P n ω₁) hσ
-          (fun x hx ↦ hP_mem x hx.1) n r₁.1 i₁.1 j₁.1 :=
+          (fun x hx ↦ hP_mem x hx.1) n r₁.val i₁.val j₁.val :=
     (cantorProj_comm_N sk (isClopen_cantorCyl n b₂).isOpen.measurableSet hgl₁).symm
   have hmul_eq :
       (cantorProj sk (isClopen_cantorCyl n b₁).isOpen.measurableSet *
         gluedMatUnit sk (measurableSet_partSet P n ω₁) hσ
-          (fun x hx ↦ hP_mem x hx.1) n r₁.1 i₁.1 j₁.1) *
+          (fun x hx ↦ hP_mem x hx.1) n r₁.val i₁.val j₁.val) *
       (cantorProj sk (isClopen_cantorCyl n b₂).isOpen.measurableSet *
         gluedMatUnit sk (measurableSet_partSet P n ω₂) hσ
-          (fun x hx ↦ hP_mem x hx.1) n r₂.1 i₂.1 j₂.1) =
+          (fun x hx ↦ hP_mem x hx.1) n r₂.val i₂.val j₂.val) =
       (cantorProj sk (isClopen_cantorCyl n b₁).isOpen.measurableSet *
         cantorProj sk (isClopen_cantorCyl n b₂).isOpen.measurableSet) *
       (gluedMatUnit sk (measurableSet_partSet P n ω₁) hσ
-          (fun x hx ↦ hP_mem x hx.1) n r₁.1 i₁.1 j₁.1 *
+          (fun x hx ↦ hP_mem x hx.1) n r₁.val i₁.val j₁.val *
         gluedMatUnit sk (measurableSet_partSet P n ω₂) hσ
-          (fun x hx ↦ hP_mem x hx.1) n r₂.1 i₂.1 j₂.1) := by
+          (fun x hx ↦ hP_mem x hx.1) n r₂.val i₂.val j₂.val) := by
     calc _ = cantorProj sk (isClopen_cantorCyl n b₁).isOpen.measurableSet *
           (gluedMatUnit sk (measurableSet_partSet P n ω₁) hσ
-            (fun x hx ↦ hP_mem x hx.1) n r₁.1 i₁.1 j₁.1 *
+            (fun x hx ↦ hP_mem x hx.1) n r₁.val i₁.val j₁.val *
           cantorProj sk (isClopen_cantorCyl n b₂).isOpen.measurableSet) *
           gluedMatUnit sk (measurableSet_partSet P n ω₂) hσ
-            (fun x hx ↦ hP_mem x hx.1) n r₂.1 i₂.1 j₂.1 := by
+            (fun x hx ↦ hP_mem x hx.1) n r₂.val i₂.val j₂.val := by
           simp only [mul_assoc]
       _ = _ := by rw [hcomm_c]; simp only [mul_assoc]
   rw [hmul_eq]
@@ -675,16 +677,16 @@ private lemma towerGenOp_mul (sk : CountableSkeleton H N)
         (fun x hx ↦ hP_mem x hx.1) (partSet_R1 P n ω₁)
         (partSet_d1 P n ω₁) r₁ r₂ i₁ j₁ i₂ j₂
       rw [hmul_gl]
-      by_cases hij : r₁.1 = r₂.1 ∧ j₁.1 = i₂.1
+      by_cases hij : r₁.val = r₂.val ∧ j₁.val = i₂.val
       · have hr : r₁ = r₂ := Fin.ext hij.1
         subst hr
         split_ifs with hc
         · rfl
         · exact absurd ⟨rfl, rfl, rfl, hij.2⟩ hc
       · have hgl0 :
-            (if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1 then
+            (if r₁.val = r₂.val ∧ j₁.val = i₂.val then
               gluedMatUnit sk (measurableSet_partSet P n ω₁) hσ
-                (fun x hx ↦ hP_mem x hx.1) n r₁.1 i₁.1 j₂.1
+                (fun x hx ↦ hP_mem x hx.1) n r₁.val i₁.val j₂.val
             else 0) = 0 :=
           ite_eq_right_iff.mpr fun h1 ↦ absurd h1 hij
         rw [hgl0, mul_zero, compressOp_zero]
@@ -697,9 +699,9 @@ private lemma towerGenOp_mul (sk : CountableSkeleton H N)
         (fun x hx ↦ hP_mem x hx.1) (partSet_R1 P n ω₁) (partSet_d1 P n ω₁) r₁ i₁ j₁
       have hzero :
           gluedMatUnit sk (measurableSet_partSet P n ω₁) hσ
-              (fun x hx ↦ hP_mem x hx.1) n r₁.1 i₁.1 j₁.1 *
+              (fun x hx ↦ hP_mem x hx.1) n r₁.val i₁.val j₁.val *
             gluedMatUnit sk (measurableSet_partSet P n ω₂) hσ
-              (fun x hx ↦ hP_mem x hx.1) n r₂.1 i₂.1 j₂.1 = 0 := by
+              (fun x hx ↦ hP_mem x hx.1) n r₂.val i₂.val j₂.val = 0 := by
         rw [← hself₁, mul_assoc]
         rw [cantorProj_mul_gluedMatUnit_disjoint sk (measurableSet_partSet P n ω₂)
           (measurableSet_partSet P n ω₁) hdisj hσ (fun x hx ↦ hP_mem x hx.1)
@@ -785,7 +787,7 @@ private lemma sum_towerGenOp_diag_eq_cyl (sk : CountableSkeleton H N)
       (∑ r : Fin (P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).1.1.1,
         ∑ i : Fin ((P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).1.1.2 r),
           gluedMatUnit sk (measurableSet_partSet P n ω) hσ (fun x hx ↦ hP_mem x hx.1)
-            n r.1 i.1 i.1) =
+            n r.val i.val i.val) =
         cantorProj sk (measurableSet_partSet P n ω) := fun ω ↦
     sum_diag_gluedMatUnit sk (measurableSet_partSet P n ω) hσ (fun x hx ↦ hP_mem x hx.1)
       (partSet_R1 P n ω) (partSet_d1 P n ω)
@@ -832,7 +834,7 @@ private lemma sum_towerGenOp_diag_eq_one (sk : CountableSkeleton H N)
 private lemma snocPath_last_code_dim {σ : CantorSpace → ℕ → ℕ → ℂ}
     (P : FiberDimPartition σ) {n : ℕ} (k k' : Fin (P.M (n + 1))) (hk : k' = k)
     (s : Fin (P.code (n + 1) k).1.1.1) (s' : Fin (P.code (n + 1) k').1.1.1)
-    (hs : s'.1 = s.1) :
+    (hs : s'.val = s.val) :
     (P.code (n + 1) k).1.1.2 s = (P.code (n + 1) k').1.1.2 s' := by
   subst hk
   cases Fin.ext hs
@@ -853,26 +855,26 @@ private lemma towerGenOp_mem_succ_span (sk : CountableSkeleton H N)
     exact cantorProj_congr sk _ _ (cantorCyl_succ_eq_union n b)
   have hpart :
       gluedMatUnit sk (measurableSet_partSet P n ω) hσ (fun x hx ↦ hP_mem x hx.1)
-          n r.1 i.1 j.1 =
+          n r.val i.val j.val =
         ∑ k : Fin (P.M (n + 1)),
           gluedMatUnit sk (measurableSet_partSet P (n + 1) (snocPath ω k)) hσ
-            (fun x hx ↦ hP_mem x hx.1) n r.1 i.1 j.1 := by
+            (fun x hx ↦ hP_mem x hx.1) n r.val i.val j.val := by
     rw [sum_gluedMatUnit_finset sk Finset.univ
       (fun k ↦ measurableSet_partSet P (n + 1) (snocPath ω k))
       (by simpa [Finset.coe_univ] using partSet_snoc_disjoint P n ω) hσ
       (fun k x hx ↦ hP_mem x hx.1)
       (fun x hx ↦ by
         obtain ⟨k, _, hxk⟩ := Set.mem_iUnion₂.mp hx
-        exact hP_mem x hxk.1) n r.1 i.1 j.1]
+        exact hP_mem x hxk.1) n r.val i.val j.val]
     exact gluedMatUnit_congr sk _ _ (by
       rw [partSet_succ_eq_iUnion P n ω]; ext x; simp)
-      hσ _ _ n r.1 i.1 j.1
+      hσ _ _ n r.val i.val j.val
   rw [hcyl, hpart, add_mul, Finset.mul_sum, Finset.mul_sum, compressOp_add,
     compressOp_sum, compressOp_sum]
   have hpiece : ∀ (b' : Fin (n + 1) → Bool) (k : Fin (P.M (n + 1))),
       compressOp w (cantorProj sk (isClopen_cantorCyl (n + 1) b').isOpen.measurableSet *
         gluedMatUnit sk (measurableSet_partSet P (n + 1) (snocPath ω k)) hσ
-          (fun x hx ↦ hP_mem x hx.1) n r.1 i.1 j.1) ∈
+          (fun x hx ↦ hP_mem x hx.1) n r.val i.val j.val) ∈
         Submodule.span ℂ (Set.range (towerGenOp sk hσ P hP_mem w (n + 1))) := by
     intro b' k
     let Q' := partSet P (n + 1) (snocPath ω k)
@@ -886,38 +888,39 @@ private lemma towerGenOp_mem_succ_span (sk : CountableSkeleton H N)
       have hR₁ : ∀ x ∈ Q', σ x 0 (codeR n) = (c₁.1 : ℂ) := fun x hx ↦
         (partSet_snoc_spec P n ω k x hx).1
       have hd₁ : ∀ x ∈ Q', ∀ r' : Fin c₁.1,
-          σ x 0 (codeD n r'.1) = (c₁.2 r' : ℂ) := fun x hx ↦
+          σ x 0 (codeD n r'.val) = (c₁.2 r' : ℂ) := fun x hx ↦
         (partSet_snoc_spec P n ω k x hx).2.1
       have hR₂ : ∀ x ∈ Q', σ x 0 (codeR (n + 1)) = (c₂.1 : ℂ) := fun x hx ↦
         (partSet_snoc_spec P n ω k x hx).2.2.1
       have hd₂ : ∀ x ∈ Q', ∀ s : Fin c₂.1,
-          σ x 0 (codeD (n + 1) s.1) = (c₂.2 s : ℂ) := fun x hx ↦
+          σ x 0 (codeD (n + 1) s.val) = (c₂.2 s : ℂ) := fun x hx ↦
         (partSet_snoc_spec P n ω k x hx).2.2.2.1
       have hReq : c_mid.1 = c₂.1 := hsp.2.2.2.2
       have hd_mid : ∀ s : Fin c₂.1,
-          c_mid.2 ⟨s.1, hReq.symm ▸ s.2⟩ = c₂.2 s := fun s ↦ by
+          c_mid.2 ⟨s.val, hReq.symm ▸ s.isLt⟩ = c₂.2 s := fun s ↦ by
         have hx₀_n : x₀ ∈ P.piece n (ω ⟨n, Nat.lt_succ_self n⟩) := by
           have h0 := Set.mem_iInter.mp hx₀.2 ⟨n, Nat.lt_succ_of_lt (Nat.lt_succ_self n)⟩
           rwa [snocPath_init ω k ⟨n, Nat.lt_succ_self n⟩] at h0
         have hsp_n := P.hpiece_spec n (ω ⟨n, Nat.lt_succ_self n⟩) x₀ hx₀.1 hx₀_n
-        have h1 := hsp_n.2.2.2.1 ⟨s.1, hReq.symm ▸ s.2⟩
+        have h1 := hsp_n.2.2.2.1 ⟨s.val, hReq.symm ▸ s.isLt⟩
         have h2 := hsp.2.2.2.1 s
         exact Nat.cast_injective (R := ℂ) (h1.symm.trans h2)
       let c_incl : (s : Fin c₂.1) → Fin (c₂.2 s) → Fin (c₂.2 s) → ℂ := fun s a b ↦
-        if (P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).2 r i j ⟨s.1, hReq.symm ▸ s.2⟩
-            ⟨a.1, (hd_mid s).symm ▸ a.2⟩ ⟨b.1, (hd_mid s).symm ▸ b.2⟩ then
+        if (P.code n (ω ⟨n, Nat.lt_succ_self n⟩)).2 r i j ⟨s.val, hReq.symm ▸ s.isLt⟩
+            ⟨a.val, (hd_mid s).symm ▸ a.isLt⟩ ⟨b.val, (hd_mid s).symm ▸ b.isLt⟩ then
           1
         else 0
       have hc_star : ∀ s a b, star (c_incl s a b) = c_incl s a b := fun s a b ↦ by
         dsimp only [c_incl]; split_ifs <;> simp
       have hc_incl : ∀ x ∈ Q', ∀ (s : Fin c₂.1) (a b : Fin (c₂.2 s)),
-          σ x 0 (codeIncl n r.1 i.1 j.1 s.1 a.1 b.1) = c_incl s a b := fun x hx s a b ↦ by
+          σ x 0 (codeIncl n r.val i.val j.val s.val a.val b.val) = c_incl s a b :=
+              fun x hx s a b ↦ by
         have hx_n : x ∈ P.piece n (ω ⟨n, Nat.lt_succ_self n⟩) := by
           have h0 := Set.mem_iInter.mp hx.2 ⟨n, Nat.lt_succ_of_lt (Nat.lt_succ_self n)⟩
           rwa [snocPath_init ω k ⟨n, Nat.lt_succ_self n⟩] at h0
         have hsp_n := P.hpiece_spec n (ω ⟨n, Nat.lt_succ_self n⟩) x hx.1 hx_n
-        exact hsp_n.2.2.2.2 r i j ⟨s.1, hReq.symm ▸ s.2⟩
-          ⟨a.1, (hd_mid s).symm ▸ a.2⟩ ⟨b.1, (hd_mid s).symm ▸ b.2⟩
+        exact hsp_n.2.2.2.2 r i j ⟨s.val, hReq.symm ▸ s.isLt⟩
+          ⟨a.val, (hd_mid s).symm ▸ a.isLt⟩ ⟨b.val, (hd_mid s).symm ▸ b.isLt⟩
       have hincl := gluedMatUnit_incl sk hQ' hσ (fun x hx ↦ hP_mem x hx.1)
         hR₁ hR₂ hd₁ hd₂ r i j c_incl hc_star hc_incl
       rw [hincl]
@@ -926,15 +929,15 @@ private lemma towerGenOp_mem_succ_span (sk : CountableSkeleton H N)
         Submodule.sum_mem _ fun b₀ _ ↦ Submodule.smul_mem _ _ ?_
       let s' : Fin (P.code (n + 1)
           (snocPath ω k ⟨n + 1, Nat.lt_succ_self (n + 1)⟩)).1.1.1 :=
-        ⟨s.1, by simp only [snocPath_last]; exact s.2⟩
+        ⟨s.val, by simp only [snocPath_last]; exact s.isLt⟩
       have hdim_eq := snocPath_last_code_dim P k
         (snocPath ω k ⟨n + 1, Nat.lt_succ_self (n + 1)⟩) (snocPath_last ω k) s s' rfl
       refine Submodule.subset_span ⟨⟨b', snocPath ω k, s',
-        ⟨a.1, Nat.lt_of_lt_of_eq a.2 hdim_eq⟩,
-        ⟨b₀.1, Nat.lt_of_lt_of_eq b₀.2 hdim_eq⟩⟩, ?_⟩
+        ⟨a.val, Nat.lt_of_lt_of_eq a.isLt hdim_eq⟩,
+        ⟨b₀.val, Nat.lt_of_lt_of_eq b₀.isLt hdim_eq⟩⟩, ?_⟩
       rfl
     · rw [Set.not_nonempty_iff_eq_empty] at hne
-      have hgz : gluedMatUnit sk hQ' hσ (fun x hx ↦ hP_mem x hx.1) n r.1 i.1 j.1 = 0 := by
+      have hgz : gluedMatUnit sk hQ' hσ (fun x hx ↦ hP_mem x hx.1) n r.val i.val j.val = 0 := by
         rw [gluedMatUnit_congr sk hQ' MeasurableSet.empty hne hσ _
           (fun _ hx ↦ absurd hx (by simp)), gluedMatUnit_empty]
       rw [hgz, mul_zero, compressOp_zero]
@@ -1085,17 +1088,17 @@ private lemma isAFD_corner_of_fiberDimPartition (sk : CountableSkeleton H N)
           rw [← iUnion_partSet P e.1] at hxF
           obtain ⟨ω, hxω⟩ := Set.mem_iUnion.mp hxF
           exact ⟨ω, trivial, hxω, hxD⟩
-      have hsplit : gluedMatUnit sk hD hσ (fun x hx ↦ hP_mem x hx.1.1) e.1 r.1 i.1 j.1 =
+      have hsplit : gluedMatUnit sk hD hσ (fun x hx ↦ hP_mem x hx.1.1) e.1 r.val i.val j.val =
           ∑ ω : PathIdx P.M e.1,
-            gluedMatUnit sk (hDω_meas ω) hσ (fun x hx ↦ hP_mem x hx.1.1) e.1 r.1 i.1 j.1 := by
+            gluedMatUnit sk (hDω_meas ω) hσ (fun x hx ↦ hP_mem x hx.1.1) e.1 r.val i.val j.val := by
         symm
         rw [sum_gluedMatUnit_finset sk Finset.univ hDω_meas
           (by simpa [Finset.coe_univ] using hDω_disj) hσ
           (fun ω x hx ↦ hP_mem x hx.1.1)
           (fun x hx ↦ by
             rw [hDω_union] at hx
-            exact hP_mem x hx.1.1) e.1 r.1 i.1 j.1]
-        exact gluedMatUnit_congr sk _ hD hDω_union hσ _ _ e.1 r.1 i.1 j.1
+            exact hP_mem x hx.1.1) e.1 r.val i.val j.val]
+        exact gluedMatUnit_congr sk _ hD hDω_union hσ _ _ e.1 r.val i.val j.val
       rw [hsplit, compressOp_sum]
       refine V.sum_mem fun ω _ ↦ ?_
       by_cases hne : (Dω ω).Nonempty
@@ -1108,49 +1111,49 @@ private lemma isAFD_corner_of_fiberDimPartition (sk : CountableSkeleton H N)
           Nat.cast_injective (R := ℂ) (hp_R.symm.trans he_R)
         have hdeq : ∀ r' : Fin (P.code e.1 (ω ⟨e.1, Nat.lt_succ_self e.1⟩)).1.1.1,
             (P.code e.1 (ω ⟨e.1, Nat.lt_succ_self e.1⟩)).1.1.2 r' =
-              e.2.1.2 ⟨r'.1, hReq ▸ r'.2⟩ := fun r' ↦
-          Nat.cast_injective (R := ℂ) ((hp_d r').symm.trans (he_d ⟨r'.1, hReq ▸ r'.2⟩))
+              e.2.1.2 ⟨r'.val, hReq ▸ r'.isLt⟩ := fun r' ↦
+          Nat.cast_injective (R := ℂ) ((hp_d r').symm.trans (he_d ⟨r'.val, hReq ▸ r'.isLt⟩))
         let r' : Fin (P.code e.1 (ω ⟨e.1, Nat.lt_succ_self e.1⟩)).1.1.1 :=
-          ⟨r.1, hReq.symm ▸ r.2⟩
+          ⟨r.val, hReq.symm ▸ r.isLt⟩
         let i' : Fin ((P.code e.1 (ω ⟨e.1, Nat.lt_succ_self e.1⟩)).1.1.2 r') :=
-          ⟨i.1, (hdeq r').symm ▸ i.2⟩
+          ⟨i.val, (hdeq r').symm ▸ i.isLt⟩
         let j' : Fin ((P.code e.1 (ω ⟨e.1, Nat.lt_succ_self e.1⟩)).1.1.2 r') :=
-          ⟨j.1, (hdeq r').symm ▸ j.2⟩
+          ⟨j.val, (hdeq r').symm ▸ j.isLt⟩
         have hinter := cantorProj_mul_gluedMatUnit_inter sk (measurableSet_partSet P e.1 ω) hD hσ
           (fun x hx ↦ hP_mem x hx.1) (partSet_R1 P e.1 ω) (partSet_d1 P e.1 ω) r' i' j'
         have hinter' : gluedMatUnit sk (hDω_meas ω) hσ (fun x hx ↦ hP_mem x hx.1.1)
-              e.1 r.1 i.1 j.1 =
+              e.1 r.val i.val j.val =
             cantorProj sk hD *
               gluedMatUnit sk (measurableSet_partSet P e.1 ω) hσ
-                (fun x hx ↦ hP_mem x hx.1) e.1 r'.1 i'.1 j'.1 := by
+                (fun x hx ↦ hP_mem x hx.1) e.1 r'.val i'.val j'.val := by
           rw [hinter]
         rw [hinter', compressOp_mul_of_comm hw_proj (cantorProj_comm_N sk hD hw_mem).symm]
         refine V.mul_mem (hcantor hD) ?_
         have hgl_eq :
             compressOp w (gluedMatUnit sk (measurableSet_partSet P e.1 ω) hσ
-                (fun x hx ↦ hP_mem x hx.1) e.1 r'.1 i'.1 j'.1) =
+                (fun x hx ↦ hP_mem x hx.1) e.1 r'.val i'.val j'.val) =
               ∑ b : Fin e.1 → Bool,
                 towerGenOp sk hσ P hP_mem w e.1 ⟨b, ω, r', i', j'⟩ := by
           have hsum :
               (∑ b : Fin e.1 → Bool,
                 cantorProj sk (isClopen_cantorCyl e.1 b).isOpen.measurableSet *
                   gluedMatUnit sk (measurableSet_partSet P e.1 ω) hσ
-                    (fun x hx ↦ hP_mem x hx.1) e.1 r'.1 i'.1 j'.1) =
+                    (fun x hx ↦ hP_mem x hx.1) e.1 r'.val i'.val j'.val) =
                 (∑ b : Fin e.1 → Bool,
                   cantorProj sk (isClopen_cantorCyl e.1 b).isOpen.measurableSet) *
                   gluedMatUnit sk (measurableSet_partSet P e.1 ω) hσ
-                    (fun x hx ↦ hP_mem x hx.1) e.1 r'.1 i'.1 j'.1 :=
+                    (fun x hx ↦ hP_mem x hx.1) e.1 r'.val i'.val j'.val :=
             (Finset.sum_mul Finset.univ
               (fun b : Fin e.1 → Bool ↦
                 cantorProj sk (isClopen_cantorCyl e.1 b).isOpen.measurableSet)
               (gluedMatUnit sk (measurableSet_partSet P e.1 ω) hσ
-                (fun x hx ↦ hP_mem x hx.1) e.1 r'.1 i'.1 j'.1)).symm
+                (fun x hx ↦ hP_mem x hx.1) e.1 r'.val i'.val j'.val)).symm
           calc compressOp w (gluedMatUnit sk (measurableSet_partSet P e.1 ω) hσ
-                (fun x hx ↦ hP_mem x hx.1) e.1 r'.1 i'.1 j'.1)
+                (fun x hx ↦ hP_mem x hx.1) e.1 r'.val i'.val j'.val)
               = compressOp w ((∑ b : Fin e.1 → Bool,
                   cantorProj sk (isClopen_cantorCyl e.1 b).isOpen.measurableSet) *
                   gluedMatUnit sk (measurableSet_partSet P e.1 ω) hσ
-                    (fun x hx ↦ hP_mem x hx.1) e.1 r'.1 i'.1 j'.1) := by
+                    (fun x hx ↦ hP_mem x hx.1) e.1 r'.val i'.val j'.val) := by
                   rw [sum_cantorCyl_cantorProj, one_mul]
             _ = ∑ b : Fin e.1 → Bool,
                   towerGenOp sk hσ P hP_mem w e.1 ⟨b, ω, r', i', j'⟩ := by
@@ -1161,7 +1164,7 @@ private lemma isAFD_corner_of_fiberDimPartition (sk : CountableSkeleton H N)
         exact subset_adjoin _ (Set.mem_iUnion.mpr ⟨e.1, Submodule.subset_span ⟨_, rfl⟩⟩)
       · rw [Set.not_nonempty_iff_eq_empty] at hne
         have hgz : gluedMatUnit sk (hDω_meas ω) hσ (fun x hx ↦ hP_mem x hx.1.1)
-            e.1 r.1 i.1 j.1 = 0 := by
+            e.1 r.val i.val j.val = 0 := by
           rw [gluedMatUnit_congr sk (hDω_meas ω) MeasurableSet.empty hne hσ _
             (fun _ hx ↦ absurd hx (by simp)), gluedMatUnit_empty]
         rw [hgz, compressOp_zero]
@@ -1248,11 +1251,11 @@ theorem isAFD_of_isInjective_separable_typeZero
     refine IsAFD.of_starAlgEquiv ?_ e.symm
     let sk := mkCountableSkeleton N
     refine isAFD_of_forall_corner_exists_central_isAFD fun z hz_ne hz_cent ↦ ?_
-    have hz_mem : z.1 ∈ N := z.2
-    have hz_proj : IsStarProjection z.1 := isStarProjection_coe hz_cent.isStarProjection
-    have hz_comm : ∀ a ∈ N, z.1 * a = a * z.1 := fun a ha ↦
+    have hz_mem : z.val ∈ N := z.property
+    have hz_proj : IsStarProjection z.val := isStarProjection_coe hz_cent.isStarProjection
+    have hz_comm : ∀ a ∈ N, z.val * a = a * z.val := fun a ha ↦
       (congrArg Subtype.val (hz_cent.mul_comm ⟨a, ha⟩)).symm
-    obtain ⟨F₀, hF₀, hz_eq⟩ := central_proj_eq_cantorProj sk z.1 hz_mem hz_proj hz_comm
+    obtain ⟨F₀, hF₀, hz_eq⟩ := central_proj_eq_cantorProj sk z.val hz_mem hz_proj hz_comm
     have hcant_ne : cantorProj sk hF₀ ≠ 0 := by
       rw [← hz_eq]; exact fun h0 ↦ hz_ne (Subtype.ext h0)
     have hF₀_pos : 0 < skMeasure sk F₀ := skMeasure_pos_of_cantorProj_ne_zero sk hF₀ hcant_ne
@@ -1263,14 +1266,14 @@ theorem isAFD_of_isInjective_separable_typeZero
       ⟨Subtype.ext (cantorProj_isStarProjection sk hF).isIdempotentElem.eq,
        Subtype.ext (cantorProj_star sk hF)⟩
     have hw_cent : StarProjection.IsCentralStarProjection w :=
-      ⟨hw_proj, fun a ↦ Subtype.ext (cantorProj_comm_N sk hF a.2).symm⟩
+      ⟨hw_proj, fun a ↦ Subtype.ext (cantorProj_comm_N sk hF a.property).symm⟩
     have hw_ne : w ≠ 0 := fun h0 ↦ by
       have hcz : cantorProj sk hF = 0 := congrArg Subtype.val h0
       exact hF_pos.ne' (skMeasure_eq_zero_of_cantorProj_zero sk hF hcz)
     have hw_le : StarProjection.ProjLe w z := by
       change w * z = w
       refine Subtype.ext ?_
-      change cantorProj sk hF * z.1 = cantorProj sk hF
+      change cantorProj sk hF * z.val = cantorProj sk hF
       rw [hz_eq, cantorProj_mul sk hF hF₀]
       exact cantorProj_congr sk (hF.inter hF₀) hF (Set.inter_eq_left.mpr hF_sub)
     exact ⟨w, hw_cent, hw_ne, hw_le, hcorner_afd⟩

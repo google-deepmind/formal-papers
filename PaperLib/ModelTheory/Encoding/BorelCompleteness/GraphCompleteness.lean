@@ -66,6 +66,8 @@ connectors, and atomic relation truth values by parity-shifting toggle leaves, e
   Cambridge University Press, 1996 (DOI: `10.1017/cbo9780511735264`).
 - Su Gao, *Invariant Descriptive Set Theory*, Chapman & Hall/CRC, 2008
   (DOI: `10.1201/9781584887942`).
+* Su Gao, Feng Li, *On the Isomorphism Relation for Omnigenous Locally Finite Groups*,
+  arXiv:2507.03907 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,20 +181,21 @@ instance instPolishSpaceCountableGraphSpace : PolishSpace CountableGraphSpace :=
 namespace CountableGraphSpace
 
 /-- Symmetry `x.1 (n, m) = x.1 (m, n)` for `x : CountableGraphSpace`. -/
-theorem val_symm (x : CountableGraphSpace) (n m : ℕ) : x.1 (n, m) = x.1 (m, n) :=
-  Bool.eq_iff_iff.2 ⟨(x.2 n m).2, (x.2 m n).2⟩
+theorem val_symm (x : CountableGraphSpace) (n m : ℕ) : x.val (n, m) = x.val (m, n) :=
+  Bool.eq_iff_iff.2 ⟨(x.property n m).2, (x.property m n).2⟩
 
 /-- Irreflexivity `x.1 (n, n) = false` for `x : CountableGraphSpace`. -/
-@[simp] theorem val_diag (x : CountableGraphSpace) (n : ℕ) : x.1 (n, n) = false := (x.2 n n).1
+@[simp] theorem val_diag (x : CountableGraphSpace) (n : ℕ) : x.val (n, n) = false :=
+    (x.property n n).1
 
 /-- Decode `x : CountableGraphSpace` to a `SimpleGraph ℕ`. -/
 def toSimpleGraph (x : CountableGraphSpace) : _root_.SimpleGraph ℕ where
-  Adj u v := x.1 (u, v) = true
-  symm := ⟨fun u v h ↦ (x.2 u v).2 h⟩
+  Adj u v := x.val (u, v) = true
+  symm := ⟨fun u v h ↦ (x.property u v).2 h⟩
   loopless := ⟨fun u h ↦ by rw [x.val_diag] at h; cases h⟩
 
 @[simp, grind =] theorem toSimpleGraph_adj {x : CountableGraphSpace} {u v : ℕ} :
-    x.toSimpleGraph.Adj u v ↔ x.1 (u, v) = true := Iff.rfl
+    x.toSimpleGraph.Adj u v ↔ x.val (u, v) = true := Iff.rfl
 
 /-- Encode a `SimpleGraph ℕ` as a point of `CountableGraphSpace`. -/
 noncomputable def ofSimpleGraph (G : _root_.SimpleGraph ℕ) : CountableGraphSpace :=
@@ -202,7 +205,7 @@ noncomputable def ofSimpleGraph (G : _root_.SimpleGraph ℕ) : CountableGraphSpa
       decide_eq_true_iff.2 (decide_eq_true_iff.1 h).symm⟩⟩
 
 @[simp, grind =] theorem ofSimpleGraph_val_eq_true (G : _root_.SimpleGraph ℕ) (u v : ℕ) :
-    (ofSimpleGraph G).1 (u, v) = true ↔ G.Adj u v := by
+    (ofSimpleGraph G).val (u, v) = true ↔ G.Adj u v := by
   dsimp [ofSimpleGraph]; exact @decide_eq_true_iff _ (Classical.propDecidable _)
 
 @[simp] theorem ofSimpleGraph_toSimpleGraph (x : CountableGraphSpace) :
@@ -225,32 +228,32 @@ noncomputable def equivSimpleGraph : CountableGraphSpace ≃ _root_.SimpleGraph 
 /-- Explicit homeomorphism identifying `CountableGraphSpace` with `countableGraphSet`. -/
 def homeomorphCountableGraphSet : CountableGraphSpace ≃ₜ countableGraphSet where
   toFun x := ⟨{ funCode := fun _ f ↦ Empty.elim f
-                relCode := fun | 2, .adj, a => x.1 (a 0, a 1) },
-    fun n m ↦ ⟨x.val_diag n, (x.2 n m).2⟩⟩
-  invFun y := ⟨fun p ↦ y.1.relCode 2 Language.adj ![p.1, p.2],
-    fun n m ↦ ⟨(y.2 n m).1, (y.2 n m).2⟩⟩
+                relCode := fun | 2, .adj, a => x.val (a 0, a 1) },
+    fun n m ↦ ⟨x.val_diag n, (x.property n m).2⟩⟩
+  invFun y := ⟨fun p ↦ y.val.relCode 2 Language.adj ![p.1, p.2],
+    fun n m ↦ ⟨(y.property n m).1, (y.property n m).2⟩⟩
   left_inv x := by ext ⟨u, v⟩; rfl
   right_inv y := by
     ext n s a; · exact Empty.elim s
     · match n, s with
       | 2, .adj =>
         have ha : (![a 0, a 1] : Fin 2 → ℕ) = a := by ext i; fin_cases i <;> rfl
-        change y.1.relCode 2 Language.adj ![a 0, a 1] = y.1.relCode 2 Language.adj a; rw [ha]
+        change y.val.relCode 2 Language.adj ![a 0, a 1] = y.val.relCode 2 Language.adj a; rw [ha]
   continuous_toFun := by
     refine Continuous.subtype_mk (StructureCode.continuous_iff.2 ⟨fun _ f ↦ Empty.elim f, ?_⟩) _
     intro n R a; match n, R with
-    | 2, .adj => exact (continuous_apply (a 0, a 1)).comp continuous_subtype_val
+    | 2, .adj => exact (continuous_apply (a 0, a 1)).comp continuous_subtypeVal
   continuous_invFun := Continuous.subtype_mk (continuous_pi fun p : ℕ × ℕ ↦
     (StructureCode.continuous_relCode_apply 2 Language.adj ![p.1, p.2]).comp
-      continuous_subtype_val) _
+      continuous_subtypeVal) _
 
 @[simp, grind =] theorem homeomorphCountableGraphSet_relCode (x : CountableGraphSpace)
     (a : Fin 2 → ℕ) :
-    (homeomorphCountableGraphSet x).1.relCode 2 Language.adj a = x.1 (a 0, a 1) := by
+    (homeomorphCountableGraphSet x).val.relCode 2 Language.adj a = x.val (a 0, a 1) := by
   simp [homeomorphCountableGraphSet]
 
 @[simp, grind =] theorem homeomorphCountableGraphSet_symm_val (y : countableGraphSet) (u v : ℕ) :
-    (homeomorphCountableGraphSet.symm y).1 (u, v) = y.1.relCode 2 Language.adj ![u, v] := by
+    (homeomorphCountableGraphSet.symm y).val (u, v) = y.val.relCode 2 Language.adj ![u, v] := by
   simp [homeomorphCountableGraphSet]
 
 end CountableGraphSpace
@@ -270,8 +273,8 @@ theorem classIsoSetoid_homeomorphCountableGraphSet_iff {x y : CountableGraphSpac
       (CountableGraphSpace.homeomorphCountableGraphSet y) ↔
       countableGraphIsoSetoid x y := by
   rw [classIsoSetoid_rel_iff, structureCodeIsoSetoid_rel_iff, countableGraphIsoSetoid_rel_iff]
-  let Sx := (CountableGraphSpace.homeomorphCountableGraphSet x).1.toStructure
-  let Sy := (CountableGraphSpace.homeomorphCountableGraphSet y).1.toStructure
+  let Sx := (CountableGraphSpace.homeomorphCountableGraphSet x).val.toStructure
+  let Sy := (CountableGraphSpace.homeomorphCountableGraphSet y).val.toStructure
   constructor
   · rintro ⟨φ⟩
     refine ⟨{ toEquiv := @Language.Equiv.toEquiv _ ℕ ℕ Sx Sy φ, map_rel_iff' := ?_ }⟩
@@ -339,7 +342,7 @@ private abbrev FSAtom (L : Language.{0, 0}) : Type := Σ n : ℕ, L.Relations n 
 
 private inductive FSVertex (L : Language.{0, 0}) (ρ : (Σ n : ℕ, L.Relations n) → ℕ) : Type
   | hub (v : ℕ) | tri (v : ℕ) (i : Fin 2) | anchor (v : ℕ)
-  | conn (α : FSAtom L) (i : Fin α.1) | connLeaf (α : FSAtom L) (i : Fin α.1) (j : Fin (i.1 + 1))
+  | conn (α : FSAtom L) (i : Fin α.1) | connLeaf (α : FSAtom L) (i : Fin α.1) (j : Fin (i.val + 1))
   | symTag (α : FSAtom L) | symLeaf (α : FSAtom L) (j : Fin (2 * ρ ⟨α.1, α.2.1⟩ + 4))
   | toggle (α : FSAtom L)
 
@@ -347,10 +350,10 @@ private instance instCountableFSVertex (L : Language.{0, 0}) [∀ n, Countable (
     (ρ : (Σ n : ℕ, L.Relations n) → ℕ) : Countable (FSVertex L ρ) := by
   refine Function.Injective.countable
     (f := fun (w : FSVertex L ρ) ↦ (match w with
-      | .hub v => (0, Sum.inl v, 0, 0) | .tri v i => (1, Sum.inl v, i.1, 0)
-      | .anchor v => (2, Sum.inl v, 0, 0) | .conn α i => (3, Sum.inr α, i.1, 0)
-      | .connLeaf α i j => (4, Sum.inr α, i.1, j.1) | .symTag α => (5, Sum.inr α, 0, 0)
-      | .symLeaf α j => (6, Sum.inr α, j.1, 0) | .toggle α => (7, Sum.inr α, 0, 0)
+      | .hub v => (0, Sum.inl v, 0, 0) | .tri v i => (1, Sum.inl v, i.val, 0)
+      | .anchor v => (2, Sum.inl v, 0, 0) | .conn α i => (3, Sum.inr α, i.val, 0)
+      | .connLeaf α i j => (4, Sum.inr α, i.val, j.val) | .symTag α => (5, Sum.inr α, 0, 0)
+      | .symLeaf α j => (6, Sum.inr α, j.val, 0) | .toggle α => (7, Sum.inr α, 0, 0)
         : ℕ × (ℕ ⊕ FSAtom L) × ℕ × ℕ)) fun w₁ w₂ h ↦ ?_
   cases w₁ <;> cases w₂ <;>
     simp only [Prod.mk.injEq, Sum.inl.injEq, Sum.inr.injEq, reduceCtorEq, Nat.reduceEqDiff,
@@ -370,11 +373,11 @@ private instance instInfiniteFSVertex (L : Language.{0, 0}) (ρ : (Σ n : ℕ, L
 private noncomputable def fsPreAdj {L : Language.{0, 0}} (ρ : (Σ n : ℕ, L.Relations n) → ℕ)
     (x : StructureCode L ℕ) : FSVertex L ρ → FSVertex L ρ → Bool
   | .hub v, .tri v' _ => decide (v = v')
-  | .tri v i, .tri v' j => decide (v = v' ∧ i.1 = 0 ∧ j.1 = 1)
+  | .tri v i, .tri v' j => decide (v = v' ∧ i.val = 0 ∧ j.val = 1)
   | .hub v, .anchor v' => decide (v = v')
   | .hub v, .conn α i => decide (v = α.2.2 i)
   | .conn α _, .symTag β => @decide (α = β) (Classical.propDecidable _)
-  | .conn α i, .connLeaf β i' _ => @decide (α = β ∧ i.1 = i'.1) (Classical.propDecidable _)
+  | .conn α i, .connLeaf β i' _ => @decide (α = β ∧ i.val = i'.val) (Classical.propDecidable _)
   | .symTag α, .symLeaf β _ => @decide (α = β) (Classical.propDecidable _)
   | .symTag α, .toggle β =>
       if @decide (α = β) (Classical.propDecidable _) then x.relCode α.1 α.2.1 α.2.2 else false
@@ -427,7 +430,7 @@ private theorem fsAdj_conn_iff {L : Language.{0, 0}} (ρ : (Σ n : ℕ, L.Relati
     simp only [Bool.or_false, @decide_eq_true_iff _ (Classical.propDecidable _), reduceCtorEq,
       FSVertex.symTag.injEq, false_or, exists_false, or_false]; exact eq_comm
   | connLeaf β i' j =>
-    change (@decide (α = β ∧ i.1 = i'.1) (Classical.propDecidable _) || false) = true ↔ _
+    change (@decide (α = β ∧ i.val = i'.val) (Classical.propDecidable _) || false) = true ↔ _
     simp only [Bool.or_false, @decide_eq_true_iff _ (Classical.propDecidable _), reduceCtorEq,
       false_or]
     exact ⟨fun ⟨h1, h2⟩ ↦ by subst h1; cases Fin.ext h2; exact ⟨j, rfl⟩,
@@ -659,27 +662,27 @@ private theorem exists_conn_of_symTag_adj_two {L : Language.{0, 0}}
 
 private noncomputable def connNeighborsEquiv {L : Language.{0, 0}}
     (ρ : (Σ n : ℕ, L.Relations n) → ℕ) (x : StructureCode L ℕ) (α : FSAtom L) (i : Fin α.1) :
-    {u : FSVertex L ρ // (fsSimpleGraph ρ x).Adj (.conn α i) u} ≃ Fin (i.1 + 3) := by
-  let g : Fin (i.1 + 3) → {u : FSVertex L ρ // (fsSimpleGraph ρ x).Adj (.conn α i) u} := fun m ↦
-    if hm0 : m.1 = 0 then ⟨.hub (α.2.2 i), (fsAdj_conn_iff ρ x α i _).2 (Or.inl rfl)⟩
-    else if _hm1 : m.1 = 1 then ⟨.symTag α, (fsAdj_conn_iff ρ x α i _).2 (Or.inr (Or.inl rfl))⟩
-    else ⟨.connLeaf α i ⟨m.1 - 2, by omega⟩,
+    {u : FSVertex L ρ // (fsSimpleGraph ρ x).Adj (.conn α i) u} ≃ Fin (i.val + 3) := by
+  let g : Fin (i.val + 3) → {u : FSVertex L ρ // (fsSimpleGraph ρ x).Adj (.conn α i) u} := fun m ↦
+    if hm0 : m.val = 0 then ⟨.hub (α.2.2 i), (fsAdj_conn_iff ρ x α i _).2 (Or.inl rfl)⟩
+    else if _hm1 : m.val = 1 then ⟨.symTag α, (fsAdj_conn_iff ρ x α i _).2 (Or.inr (Or.inl rfl))⟩
+    else ⟨.connLeaf α i ⟨m.val - 2, by omega⟩,
       (fsAdj_conn_iff ρ x α i _).2 (Or.inr (Or.inr ⟨_, rfl⟩))⟩
   refine (_root_.Equiv.ofBijective g ⟨fun m₁ m₂ h ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩).symm
   · have hval := congrArg Subtype.val h
-    by_cases h0₁ : m₁.1 = 0 <;> by_cases h1₁ : m₁.1 = 1 <;>
-      by_cases h0₂ : m₂.1 = 0 <;> by_cases h1₂ : m₂.1 = 1
+    by_cases h0₁ : m₁.val = 0 <;> by_cases h1₁ : m₁.val = 1 <;>
+      by_cases h0₂ : m₂.val = 0 <;> by_cases h1₂ : m₂.val = 1
     all_goals dsimp only [g] at hval; simp only [h0₁, h1₁, h0₂, h1₂, ↓reduceDIte] at hval
     all_goals try exact Fin.ext (by omega)
     all_goals try cases hval
-    have hj : m₁.1 - 2 = m₂.1 - 2 :=
-      congrArg (fun w : FSVertex L ρ ↦ match w with | .connLeaf _ _ j => j.1 | _ => 0) hval
+    have hj : m₁.val - 2 = m₂.val - 2 :=
+      congrArg (fun w : FSVertex L ρ ↦ match w with | .connLeaf _ _ j => j.val | _ => 0) hval
     exact Fin.ext (by omega)
   · rcases (fsAdj_conn_iff ρ x α i u).1 hu with rfl | rfl | ⟨j, rfl⟩
     · exact ⟨⟨0, by omega⟩, rfl⟩
     · exact ⟨⟨1, by omega⟩, rfl⟩
-    · refine ⟨⟨j.1 + 2, by omega⟩, Subtype.ext ?_⟩
-      have h1 : ¬ j.1 + 2 = 1 := by omega
+    · refine ⟨⟨j.val + 2, by omega⟩, Subtype.ext ?_⟩
+      have h1 : ¬ j.val + 2 = 1 := by omega
       dsimp only [g]; simp [h1]
 
 private noncomputable def symTagConnEquiv {L : Language.{0, 0}} (ρ : (Σ n : ℕ, L.Relations n) → ℕ)
@@ -704,29 +707,29 @@ private noncomputable def symTagLeafEquiv {L : Language.{0, 0}} (ρ : (Σ n : �
   let g : Fin (K + (x.relCode α.1 α.2.1 α.2.2).toNat) →
       {u : FSVertex L ρ // (fsSimpleGraph ρ x).Adj (.symTag α) u ∧
         ¬ HasAtLeastNeighbors 2 (fsSimpleGraph ρ x) u} := fun m ↦
-    if hm : m.1 < K then
-      ⟨.symLeaf α ⟨m.1, hm⟩, (fsAdj_symTag_iff ρ x α _).2 (Or.inr (Or.inl ⟨_, rfl⟩)),
-        not_hasAtLeastNeighbors_two_leaf ρ x α ⟨m.1, hm⟩⟩
+    if hm : m.val < K then
+      ⟨.symLeaf α ⟨m.val, hm⟩, (fsAdj_symTag_iff ρ x α _).2 (Or.inr (Or.inl ⟨_, rfl⟩)),
+        not_hasAtLeastNeighbors_two_leaf ρ x α ⟨m.val, hm⟩⟩
     else
       ⟨.toggle α, (fsAdj_symTag_iff ρ x α _).2 (Or.inr (Or.inr ⟨rfl, by
-          have hm2 := m.2
+          have hm2 := m.isLt
           cases hbv : x.relCode α.1 α.2.1 α.2.2 <;> simp [K, hbv] at hm2 hm ⊢; omega⟩)),
         not_hasAtLeastNeighbors_two_toggle ρ x α⟩
   refine (_root_.Equiv.ofBijective g ⟨fun m₁ m₂ h ↦ ?_, fun ⟨u, hu, hn2⟩ ↦ ?_⟩).symm
   · have hval := congrArg Subtype.val h
-    by_cases h₁ : m₁.1 < K <;> by_cases h₂ : m₂.1 < K
+    by_cases h₁ : m₁.val < K <;> by_cases h₂ : m₂.val < K
     all_goals dsimp only [g] at hval; simp only [h₁, h₂, ↓reduceDIte] at hval
     · exact Fin.ext (congrArg
-        (fun w : FSVertex L ρ ↦ match w with | .symLeaf _ j => j.1 | _ => 0) hval)
+        (fun w : FSVertex L ρ ↦ match w with | .symLeaf _ j => j.val | _ => 0) hval)
     · cases hval
     · cases hval
-    · have _hm₁ := m₁.2; have _hm₂ := m₂.2
+    · have _hm₁ := m₁.isLt; have _hm₂ := m₂.isLt
       have hb : (x.relCode α.1 α.2.1 α.2.2).toNat ≤ 1 := Nat.le_of_lt_succ (Bool.toNat_lt _)
       exact Fin.ext (by omega)
   · rcases (fsAdj_symTag_iff ρ x α u).1 hu with ⟨i, rfl⟩ | ⟨j, rfl⟩ | ⟨rfl, hb⟩
     · exact False.elim (hn2 (hasAtLeastNeighbors_two_conn ρ x α i))
-    · refine ⟨⟨j.1, lt_of_lt_of_le j.2 (Nat.le_add_right _ _)⟩, Subtype.ext ?_⟩
-      have hj : j.1 < K := j.2; dsimp only [g]; simp [hj]
+    · refine ⟨⟨j.val, lt_of_lt_of_le j.isLt (Nat.le_add_right _ _)⟩, Subtype.ext ?_⟩
+      have hj : j.val < K := j.isLt; dsimp only [g]; simp [hj]
     · exact ⟨⟨K, by simp [K, hb]⟩, Subtype.ext (by dsimp only [g]; simp [K])⟩
 
 private theorem exists_perm_of_fsSimpleGraph_iso {L : Language.{0, 0}}
@@ -780,7 +783,7 @@ private theorem exists_perm_of_fsSimpleGraph_iso {L : Language.{0, 0}}
         have hc_two : HasAtLeastNeighbors 2 (fsSimpleGraph ρ y) (π (.conn α i)) :=
           (hasAtLeastNeighbors_iff_of_iso π).1 (hasAtLeastNeighbors_two_conn ρ x α i)
         obtain ⟨k, hk⟩ := exists_conn_of_symTag_adj_two ρ y ⟨n, s, βa⟩ hc_adj hc_two
-        let eDeg : Fin (i.1 + 3) ≃ Fin (k.1 + 3) :=
+        let eDeg : Fin (i.val + 3) ≃ Fin (k.val + 3) :=
           (connNeighborsEquiv ρ x α i).symm.trans ((_root_.Equiv.subtypeEquiv π.toEquiv fun u ↦ by
             rw [← π.map_adj_iff, hk]; rfl).trans (connNeighborsEquiv ρ y ⟨n, s, βa⟩ k))
         have hik : i = k := by
@@ -869,7 +872,7 @@ theorem borelReducible_countableGraphIsoSetoid (L : Language.{0, 0}) [L.IsRelati
     structureCodeIsoSetoid_iff_exists_perm_smul_eq]
   let isoToF (z : StructureCode L ℕ) : fsSimpleGraph ρ z ≃g (F z).toSimpleGraph :=
     { toEquiv := β, map_rel_iff' := fun {w₁ w₂} ↦ by
-        change (F z).1 (β w₁, β w₂) = true ↔ fsAdjBool ρ z w₁ w₂ = true; simp [F] }
+        change (F z).val (β w₁, β w₂) = true ↔ fsAdjBool ρ z w₁ w₂ = true; simp [F] }
   exact ⟨fun ⟨σ, hσ⟩ ↦ ⟨(isoToF x).symm.trans ((hσ ▸ fsSimpleGraphIsoOfPerm ρ x σ).symm.trans
       (isoToF y))⟩,
     fun ⟨π⟩ ↦ exists_perm_of_fsSimpleGraph_iso hρ ((isoToF x).trans (π.trans (isoToF y).symm))⟩

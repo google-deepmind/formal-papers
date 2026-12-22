@@ -19,6 +19,12 @@ cliques of size $4$ (`card_fourClique_le_sub_three_of_isWagnerPlanar`).
 
 * `SimpleGraph.card_fourClique_le_sub_three_of_not_isMinor_completeGraph_fin5`
 * `SimpleGraph.card_fourClique_le_sub_three_of_isWagnerPlanar`
+
+## References
+
+* Meike Weiß, Alice C. Niemeyer, *Strong Embeddings of 3-Connected Cubic Planar Graphs on
+  Surfaces of non-negative Euler Characteristic*, arXiv:2407.17972 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -39,14 +45,14 @@ private lemma not_isMinor_completeGraph_fin5_of_isVertexConnected_four
   let C : Set W := {w : W | ∃ hw : w ∈ U, KQ.Reachable ⟨z, hzQ⟩ ⟨w, hw⟩}
   have hzC : z ∈ C := ⟨hzQ, Reachable.refl _⟩
   have hC_conn : (K.induce C).Connected := by
-    have hreachC : ∀ {a b : U} (p : KQ.Walk a b) (ha : a.1 ∈ C),
-        (K.induce C).Reachable ⟨a.1, ha⟩ ⟨b.1, b.2, ha.2.trans ⟨p⟩⟩ := by
+    have hreachC : ∀ {a b : U} (p : KQ.Walk a b) (ha : a.val ∈ C),
+        (K.induce C).Reachable ⟨a.val, ha⟩ ⟨b.val, b.property, ha.2.trans ⟨p⟩⟩ := by
       intro a b p
       induction p with
       | nil => intro ha; exact Reachable.refl _
       | @cons u v w huv q ih =>
-        intro ha; have hv : v.1 ∈ C := ⟨v.2, ha.2.trans (Adj.reachable huv)⟩
-        exact (Adj.reachable (show (K.induce C).Adj ⟨u.1, ha⟩ ⟨v.1, hv⟩ from huv)).trans (ih hv)
+        intro ha; have hv : v.val ∈ C := ⟨v.property, ha.2.trans (Adj.reachable huv)⟩
+        exact (Adj.reachable (show (K.induce C).Adj ⟨u.val, ha⟩ ⟨v.val, hv⟩ from huv)).trans (ih hv)
     refine (connected_iff _).mpr ⟨fun ⟨a, haC⟩ ⟨b, hbC⟩ ↦ ?_, ⟨⟨z, hzC⟩⟩⟩
     obtain ⟨pa⟩ := haC.2; obtain ⟨pb⟩ := hbC.2
     exact (hreachC pa hzC).symm.trans (hreachC pb hzC)
@@ -56,39 +62,41 @@ private lemma not_isMinor_completeGraph_fin5_of_isVertexConnected_four
       rw [Set.encard_coe_eq_coe_finsetCard, Finset.card_erase_of_mem hq, hQ4]; decide
     have hzS : z ∈ Sc := fun h ↦ hzQ (Finset.mem_of_mem_erase h)
     obtain ⟨p⟩ := (isVertexConnected_iff.mp h4).2 hS_lt ⟨z, hzS⟩ ⟨q, Finset.notMem_erase q Q⟩
-    have hfind : ∀ {a b : Sc} (p : (K.induce Sc).Walk a b), a.1 ∈ C → b.1 = q →
+    have hfind : ∀ {a b : Sc} (p : (K.induce Sc).Walk a b), a.val ∈ C → b.val = q →
         ∃ x ∈ C, K.Adj x q := by
       intro a b p haC hb
       induction p with
       | nil => exact (haC.1 (hb ▸ hq)).elim
       | @cons u v w huv q' ih =>
-        by_cases hvQ : v.1 ∈ Q
-        · have hvq : v.1 = q := by by_contra hne; exact v.2 (Finset.mem_erase.mpr ⟨hne, hvQ⟩)
-          exact ⟨u.1, haC, hvq ▸ huv⟩
+        by_cases hvQ : v.val ∈ Q
+        · have hvq : v.val = q := by
+            by_contra hne; exact v.property (Finset.mem_erase.mpr ⟨hne, hvQ⟩)
+          exact ⟨u.val, haC, hvq ▸ huv⟩
         · exact ih ⟨hvQ, haC.2.trans (Adj.reachable
-            (show KQ.Adj ⟨u.1, haC.1⟩ ⟨v.1, hvQ⟩ from huv))⟩ hb
+            (show KQ.Adj ⟨u.val, haC.1⟩ ⟨v.val, hvQ⟩ from huv))⟩ hb
     exact hfind p hzC rfl
   let eQ : Fin 4 ≃ Q := (Finset.equivFinOfCardEq hQ4).symm
-  let B : Fin 5 → Set W := Fin.lastCases C (fun i ↦ {(eQ i).1})
-  have hBcast : ∀ i : Fin 4, B i.castSucc = {(eQ i).1} := fun i ↦ by simp [B]
+  let B : Fin 5 → Set W := Fin.lastCases C (fun i ↦ {(eQ i).val})
+  have hBcast : ∀ i : Fin 4, B i.castSucc = {(eQ i).val} := fun i ↦ by simp [B]
   have hBlast : B (Fin.last 4) = C := by dsimp only [B]; exact Fin.lastCases_last
   refine ⟨B, fun i ↦ ?_, fun i ↦ ?_, fun i j hij ↦ ?_, fun {i j} hij ↦ ?_⟩
   · induction i using Fin.lastCases with | last => exact ⟨z, hzC⟩ | cast i => simp [hBcast]
   · induction i using Fin.lastCases with
     | last => exact hC_conn
-    | cast i => rw [hBcast, connected_iff]; exact ⟨Preconnected.of_subsingleton, ⟨⟨(eQ i).1, rfl⟩⟩⟩
+    | cast i => rw [hBcast, connected_iff]; exact ⟨Preconnected.of_subsingleton, ⟨⟨(eQ i).val,
+        rfl⟩⟩⟩
   · induction i using Fin.lastCases with
     | last =>
       induction j using Fin.lastCases with
       | last => exact (hij rfl).elim
       | cast j =>
         rw [hBlast, hBcast, Set.disjoint_right]; rintro x hx hxC
-        rw [Set.mem_singleton_iff] at hx; exact hxC.1 (hx ▸ (eQ j).2)
+        rw [Set.mem_singleton_iff] at hx; exact hxC.1 (hx ▸ (eQ j).property)
     | cast i =>
       induction j using Fin.lastCases with
       | last =>
         rw [hBlast, hBcast, Set.disjoint_left]; rintro x hx hxC
-        rw [Set.mem_singleton_iff] at hx; exact hxC.1 (hx ▸ (eQ i).2)
+        rw [Set.mem_singleton_iff] at hx; exact hxC.1 (hx ▸ (eQ i).property)
       | cast j =>
         rw [hBcast, hBcast, Set.disjoint_singleton]
         exact Subtype.coe_ne_coe.mpr (eQ.injective.ne fun h ↦ hij (congrArg Fin.castSucc h))
@@ -97,18 +105,18 @@ private lemma not_isMinor_completeGraph_fin5_of_isVertexConnected_four
       induction j using Fin.lastCases with
       | last => exact (hij rfl).elim
       | cast j =>
-        obtain ⟨x, hxC, hxq⟩ := hC_edge (eQ j).1 (eQ j).2
-        exact ⟨x, hBlast ▸ hxC, (eQ j).1, by rw [hBcast]; rfl, hxq⟩
+        obtain ⟨x, hxC, hxq⟩ := hC_edge (eQ j).val (eQ j).property
+        exact ⟨x, hBlast ▸ hxC, (eQ j).val, by rw [hBcast]; rfl, hxq⟩
     | cast i =>
       induction j using Fin.lastCases with
       | last =>
-        obtain ⟨x, hxC, hxq⟩ := hC_edge (eQ i).1 (eQ i).2
-        exact ⟨(eQ i).1, by rw [hBcast]; rfl, x, hBlast ▸ hxC, hxq.symm⟩
+        obtain ⟨x, hxC, hxq⟩ := hC_edge (eQ i).val (eQ i).property
+        exact ⟨(eQ i).val, by rw [hBcast]; rfl, x, hBlast ▸ hxC, hxq.symm⟩
       | cast j =>
-        have hne : (eQ i).1 ≠ (eQ j).1 :=
+        have hne : (eQ i).val ≠ (eQ j).val :=
           Subtype.coe_ne_coe.mpr (eQ.injective.ne fun h ↦ hij (congrArg Fin.castSucc h))
-        exact ⟨(eQ i).1, by rw [hBcast]; rfl, (eQ j).1, by rw [hBcast]; rfl,
-          hQc (eQ i).2 (eQ j).2 hne⟩
+        exact ⟨(eQ i).val, by rw [hBcast]; rfl, (eQ j).val, by rw [hBcast]; rfl,
+          hQc (eQ i).property (eQ j).property hne⟩
 
 private lemma card_fourClique_le_sub_three_aux.{w} :
     ∀ n : ℕ, ∀ {W : Type w} [Fintype W] [DecidableEq W] {K : SimpleGraph W} [DecidableRel K.Adj],

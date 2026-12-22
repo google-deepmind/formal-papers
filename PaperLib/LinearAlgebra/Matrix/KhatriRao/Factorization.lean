@@ -58,6 +58,9 @@ unconditionally under standard Lean axioms.
   Approach*, Springer, 2010, Chapter 2, DOI: `10.1007/978-0-85729-097-7_2`.
 * D. Cheng, H.-S. Qi, and Y. Zhao, *An Introduction to Semi-Tensor Product of Matrices and Its
   Applications*, World Scientific, 2011, DOI: `10.1142/8323`.
+* Changxi Li, Jun-e Feng, Daizhan Cheng, Xiao Zhang, *A Remark on Evolution Equation of
+  Stochastic Logical Dynamic Systems*, arXiv:2203.01722 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -50,6 +50,11 @@ slack-variable reformulations of inequality constraints:
 - `Optimization.exists_exactPenalty_min_max_slack_witness_fin2`,
   `Optimization.exists_exactPenalty_below_threshold_not_isLocalMinOn_fin2`,
   `Optimization.exists_exactPenalty_not_hasLICQ_not_isLocalMinOn_fin2`.
+
+## References
+
+* Wei-Yang Zhang, Feng-Lian Dong, Zhi-Wei Wei, Yan-Ru Wang, Ze-Jin Xu, et al., *Distributed
+  Recursion Revisited*, arXiv:2411.09554 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -378,8 +383,8 @@ private lemma norm_target_sub_F_le {E ιEqH ιIneqH ιEqP ιIneqP : Type*}
     let Q := P.combine hPen gPen
     let A := {j : ιIneqH ⊕ ιIneqP // Q.ineqCon j x = 0}
     let w : (ιEqH ⊕ ιEqP) ⊕ A → ℝ := Sum.elim (fun _ ↦ 0)
-      (fun j ↦ Sum.elim P.ineqCon (fun jP y ↦ max (gPen jP y) 0) j.1 y)
-    let Fy : (ιEqH ⊕ ιEqP) ⊕ A → ℝ := Sum.elim (fun i ↦ Q.eqCon i y) (fun j ↦ Q.ineqCon j.1 y)
+      (fun j ↦ Sum.elim P.ineqCon (fun jP y ↦ max (gPen jP y) 0) j.val y)
+    let Fy : (ιEqH ⊕ ιEqP) ⊕ A → ℝ := Sum.elim (fun i ↦ Q.eqCon i y) (fun j ↦ Q.ineqCon j.val y)
     ‖w - Fy‖ ≤ weightedL1Penalty hPen gPen (fun _ ↦ 1) (fun _ ↦ 1) y := by
   classical
   intro Q A w Fy
@@ -392,8 +397,8 @@ private lemma norm_target_sub_F_le {E ιEqH ιIneqH ιEqP ιIneqP : Type*}
     exact Finset.sum_congr rfl fun i _ ↦ by simp [w, Fy, Q]
   let f : ιIneqH ⊕ ιIneqP → ℝ := Sum.elim (fun _ ↦ 0) (fun jP ↦ max (-gPen jP y) 0)
   have hsum_ineq : ∑ j : A, |(w - Fy) (Sum.inr j)| ≤ ∑ j : ιIneqP, max (-gPen j y) 0 := calc
-    ∑ j : A, |(w - Fy) (Sum.inr j)| ≤ ∑ j : A, f j.1 := Finset.sum_le_sum fun j _ ↦ by
-      rcases hj : j.1 with jH | jP
+    ∑ j : A, |(w - Fy) (Sum.inr j)| ≤ ∑ j : A, f j.val := Finset.sum_le_sum fun j _ ↦ by
+      rcases hj : j.val with jH | jP
       · simp [w, Fy, Q, f, hj]
       · simp only [Pi.sub_apply, w, Fy, Q, f, hj, Sum.elim_inr, NonlinearProgram.combine_ineqCon]
         rw [max_zero_sub_self, abs_of_nonneg (le_max_right _ _)]
@@ -503,12 +508,13 @@ theorem isLocalMinOn_exactPenaltyMinObj_of_isKKTPoint_hasLICQ
   have hxQ : Q.IsFeasible x := hkkt.1
   let A := {j : ιIneqH ⊕ ιIneqP // Q.ineqCon j x = 0}
   let F : E → ((ιEqH ⊕ ιEqP) ⊕ A → ℝ) := fun y ↦
-    Sum.elim (fun i ↦ Q.eqCon i y) (fun j ↦ Q.ineqCon j.1 y)
+    Sum.elim (fun i ↦ Q.eqCon i y) (fun j ↦ Q.ineqCon j.val y)
   let DF : E →L[ℝ] ((ιEqH ⊕ ιEqP) ⊕ A → ℝ) := ContinuousLinearMap.pi
-    (Sum.elim (fun i ↦ fderiv ℝ (Q.eqCon i) x) (fun j : A ↦ fderiv ℝ (Q.ineqCon j.1) x))
+    (Sum.elim (fun i ↦ fderiv ℝ (Q.eqCon i) x) (fun j : A ↦ fderiv ℝ (Q.ineqCon j.val) x))
   have hF : HasStrictFDerivAt F DF x :=
-    hasStrictFDerivAt_pi.2 fun k ↦ match k with | Sum.inl i => hEq i | Sum.inr j => hIneq j.1
-  have hFx : F x = 0 := by funext k; cases k with | inl i => exact hxQ.1 i | inr j => exact j.2
+    hasStrictFDerivAt_pi.2 fun k ↦ match k with | Sum.inl i => hEq i | Sum.inr j => hIneq j.val
+  have hFx : F x = 0 := by
+      funext k; cases k with | inl i => exact hxQ.1 i | inr j => exact j.property
   obtain ⟨Pker, hPker⟩ := DF.ker_closedComplemented_of_finiteDimensional_range
   let L : E ≃L[ℝ] ((ιEqH ⊕ ιEqP) ⊕ A → ℝ) × DF.ker :=
     DF.equivProdOfSurjectiveOfIsCompl Pker ((Q.hasLICQ_iff_range_eq_top x).1 hlicq)
@@ -518,18 +524,18 @@ theorem isLocalMinOn_exactPenaltyMinObj_of_isKKTPoint_hasLICQ
     hF.prodMk (Pker.hasStrictFDerivAt.comp x ((hasStrictFDerivAt_id x).sub_const x))
   let inv := hProd.localInverse prodFun L x
   let w : E → ((ιEqH ⊕ ιEqP) ⊕ A → ℝ) := fun y ↦
-    Sum.elim (fun _ ↦ 0) (fun j ↦ Sum.elim P.ineqCon (fun jP y ↦ max (gPen jP y) 0) j.1 y)
+    Sum.elim (fun _ ↦ 0) (fun j ↦ Sum.elim P.ineqCon (fun jP y ↦ max (gPen jP y) 0) j.val y)
   let z : E → ((ιEqH ⊕ ιEqP) ⊕ A → ℝ) × DF.ker := fun y ↦ (w y, Pker (y - x))
   let yHat : E → E := fun y ↦ inv (z y)
   have hwx : w x = 0 := by
     funext k; cases k with | inl _ => rfl | inr j =>
-      rcases hj : j.1 with jH | jP
-      · simp only [w, Sum.elim_inr, hj]; simpa [Q, hj] using j.2
-      · have hj0 : gPen jP x = 0 := by simpa [Q, hj] using j.2
+      rcases hj : j.val with jH | jP
+      · simp only [w, Sum.elim_inr, hj]; simpa [Q, hj] using j.property
+      · have hj0 : gPen jP x = 0 := by simpa [Q, hj] using j.property
         simp [w, hj, hj0]
   have hw_cont : ContinuousAt w x := continuousAt_pi.2 fun k ↦ match k with
     | Sum.inl _ => continuousAt_const
-    | Sum.inr j => match hj : j.1 with
+    | Sum.inr j => match hj : j.val with
       | Sum.inl jH => by simpa [w, Q, hj] using (hIneq (Sum.inl jH)).continuousAt
       | Sum.inr jP => by simpa [w, Q, hj, Function.comp_def] using
           (continuous_id.max continuous_const).continuousAt.comp (hIneq (Sum.inr jP)).continuousAt
@@ -547,7 +553,7 @@ theorem isLocalMinOn_exactPenaltyMinObj_of_isKKTPoint_hasLICQ
   let ε : ℝ≥0 := ⟨δ / ((K : ℝ) + 1), by positivity⟩
   have hε_pos : ‖(0 : StrongDual ℝ E)‖₊ < ε := by
     rw [nnNorm_zero]
-    exact NNReal.coe_pos.1 (div_pos hδ_pos (add_pos_of_nonneg_of_pos K.2 one_pos))
+    exact NNReal.coe_pos.1 (div_pos hδ_pos (add_pos_of_nonneg_of_pos K.val_nonneg one_pos))
   obtain ⟨V, hV, hLag_lip⟩ :=
     (hasStrictFDerivAt_lagrangian_kkt Q hkkt hObj hEq hIneq).exists_lipschitzOnWith_of_nnNorm_lt
       ε hε_pos
@@ -598,10 +604,11 @@ theorem isLocalMinOn_exactPenaltyMinObj_of_isKKTPoint_hasLICQ
       _ = δ := div_mul_cancel₀ _ (by positivity)
     calc Q.lagrangian (yHat y) μKkt lamKkt - Q.lagrangian y μKkt lamKkt
         ≤ (ε : ℝ) * ‖yHat y - y‖ := hLag_diff
-      _ ≤ (ε : ℝ) * ((K : ℝ) * ‖w y - F y‖) := mul_le_mul_of_nonneg_left hnorm_yHat ε.2
+      _ ≤ (ε : ℝ) * ((K : ℝ) * ‖w y - F y‖) := mul_le_mul_of_nonneg_left hnorm_yHat ε.val_nonneg
       _ ≤ (ε : ℝ) * ((K : ℝ) * weightedL1Penalty hPen gPen (fun _ ↦ 1) (fun _ ↦ 1) y) :=
           mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left (norm_target_sub_F_le P hPen gPen hy_feas) K.2) ε.2
+            (mul_le_mul_of_nonneg_left
+                (norm_target_sub_F_le P hPen gPen hy_feas) K.val_nonneg) ε.val_nonneg
       _ = ((ε : ℝ) * (K : ℝ)) * weightedL1Penalty hPen gPen (fun _ ↦ 1) (fun _ ↦ 1) y := by ring
       _ ≤ δ * weightedL1Penalty hPen gPen (fun _ ↦ 1) (fun _ ↦ 1) y :=
           mul_le_mul_of_nonneg_right hεK_le
@@ -887,10 +894,10 @@ private lemma combine_empty_hasLICQ_iff {E ιEqH ιIneqH ιIneqP : Type*}
     Equiv.sumCongr (Equiv.sumEmpty ιEqH Empty) (Equiv.refl _)
   have hcomp : (Sum.elim (fun i : ιEqH ↦ fderiv ℝ (Q2.eqCon i) x)
         (fun j : {j : ιIneqH ⊕ ιIneqP // Q2.ineqCon j x = 0} ↦
-          fderiv ℝ (Q2.ineqCon j.1) x)) ∘ e =
+          fderiv ℝ (Q2.ineqCon j.val) x)) ∘ e =
       Sum.elim (fun i : ιEqH ⊕ Empty ↦ fderiv ℝ (Q1.eqCon i) x)
         (fun j : {j : ιIneqH ⊕ ιIneqP // Q1.ineqCon j x = 0} ↦
-          fderiv ℝ (Q1.ineqCon j.1) x) := by
+          fderiv ℝ (Q1.ineqCon j.val) x) := by
     funext k
     rcases k with (i | i) | j
     · rfl

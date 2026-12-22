@@ -54,6 +54,11 @@ Partitions*, Chapter 1):
   `Nat.Partition.exists_part_of_boundedRestrictedCount_pos`,
   `Nat.Partition.boundedRestrictedCount_eq_zero_of_forall_not`,
   `Nat.Partition.boundedRestrictedCount_eq_zero_of_step`.
+
+## References
+
+* Manjil P. Saikia, Abhishek Sarma, *On the positivity of truncated pentagonal number series and
+  some conjectures of Merca*, arXiv:2609.25739 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

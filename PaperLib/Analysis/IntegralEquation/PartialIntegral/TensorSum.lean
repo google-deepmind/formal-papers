@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Fredholm.EssentialSpectrum
 public import PaperLib.Analysis.LocallyCompactQuantumGroups.HilbertTensor.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Topology.DerivedSet
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.HilbertBasis
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 
 import TauCeti.Analysis.InnerProductSpace.Spectrum
@@ -23,14 +24,12 @@ spectra on `ℓ^p(ι, 𝕜)`, and compact single-operator spectral helpers.
   `ContinuousLinearMap.essentialSpectrum_conj_continuousLinearEquiv`, and `_linearIsometryEquiv`.
 * Single-operator helpers:
   `ContinuousLinearMap.essentialSpectrum_eq_singleton_zero_of_isCompactOperator`,
-  `ContinuousLinearMap.zero_mem_spectrum_of_isCompactOperator_not_finiteDimensional`,
   `ContinuousLinearMap.mem_spectrum_diff_essentialSpectrum_of_isCompactOperator_iff`,
   `ContinuousLinearMap.spectrum_diff_essentialSpectrum_eq_empty_iff_eq_zero`.
 * Diagonal essential spectrum: `lp.mem_essentialSpectrum_diagonalCLM_iff`,
   `lp.mem_essentialSpectrum_diagonalCLM_iff_accPt_or_infinite`.
-* Product basis & compactness: `HilbertTensor.tensorHilbertBasis`,
-  `HilbertTensor.finiteDimensional_of_finiteDimensional`, `HilbertTensor.hasFiniteRange_mapL`,
-  `HilbertTensor.isCompactOperator_mapL`.
+* Finite-dimensionality & compactness: `HilbertTensor.finiteDimensional_of_finiteDimensional`,
+  `HilbertTensor.hasFiniteRange_mapL`, `HilbertTensor.isCompactOperator_mapL`.
 * Tensor sum API & positivity: `HilbertTensor.tensorSumCLM`,
   `HilbertTensor.isPositive_tensorSumCLM`, `HilbertTensor.tensorSumCLM_conj_diagonal`.
 * Exact spectrum & all 4 essential-spectrum regimes: `HilbertTensor.spectrum_tensorSumCLM`,
@@ -133,14 +132,6 @@ theorem essentialSpectrum_eq_singleton_zero_of_isCompactOperator [IsRCLikeNormed
         by ext x; change -((μ⁻¹ : 𝕜) • (-(μ • x))) = x; simp [smul_smul, inv_mul_cancel₀ hμ]⟩, rfl⟩
     exact hu.isWeyl.isFredholm
 
-/-- On an infinite-dimensional real or complex Banach space, `0` lies in the spectrum of every
-compact operator. -/
-theorem zero_mem_spectrum_of_isCompactOperator_not_finiteDimensional [IsRCLikeNormedField 𝕜]
-    [CompleteSpace E] (hE : ¬ FiniteDimensional 𝕜 E) {K : E →L[𝕜] E}
-    (hK : IsCompactOperator K) : (0 : 𝕜) ∈ spectrum 𝕜 K :=
-  essentialSpectrum_subset_spectrum K <| by
-    rw [essentialSpectrum_eq_singleton_zero_of_isCompactOperator hE hK]; exact mem_singleton 0
-
 /-- For a compact operator on an infinite-dimensional real or complex Banach space,
 `spectrum 𝕜 K \ essentialSpectrum 𝕜 K` consists precisely of the nonzero eigenvalues of `K`. -/
 theorem mem_spectrum_diff_essentialSpectrum_of_isCompactOperator_iff [IsRCLikeNormedField 𝕜]
@@ -200,7 +191,7 @@ theorem spectrum_diff_essentialSpectrum_nonempty_iff_ne_zero
     (hH : ¬ FiniteDimensional ℂ H) {K : H →L[ℂ] H}
     (hK : IsCompactOperator K) (hsa : IsSelfAdjoint K) :
     (spectrum ℂ K \ essentialSpectrum ℂ K).Nonempty ↔ K ≠ 0 := by
-  rw [nonempty_iff_ne_empty, not_iff_not]
+  rw [← ne_empty_iff_nonempty, not_iff_not]
   exact spectrum_diff_essentialSpectrum_eq_empty_iff_eq_zero hH hK hsa
 
 /-- Every spectral value of a positive compact operator on a complex Hilbert space has nonnegative
@@ -257,8 +248,7 @@ theorem mem_essentialSpectrum_diagonalCLM_iff (d : ℓ^∞(ι, 𝕜)) (μ : 𝕜
     have hBT : B.comp T - (1 : ℓ^p(ι, 𝕜) →L[𝕜] ℓ^p(ι, 𝕜)) = -P := by
       ext x i
       simp only [sub_apply, ContinuousLinearMap.comp_apply, one_apply_eq_self, neg_apply,
-        lp.coeFn_sub, lp.coeFn_neg, Pi.sub_apply, Pi.neg_apply, B, T, P, diagonalCLM_apply,
-        diagonalTruncation_apply, smul_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        B, T, P, diagonalCLM_apply, diagonalTruncation_apply, smul_apply, smul_eq_mul, coe_mk]
       by_cases hi : i ∈ s; · simp [gfun, hi]
       have hne : d i - μ ≠ 0 := norm_pos_iff.mp (hε.trans_le (hge i hi))
       simp only [gfun, hi, ↓reduceIte, neg_zero]
@@ -267,8 +257,7 @@ theorem mem_essentialSpectrum_diagonalCLM_iff (d : ℓ^∞(ι, 𝕜)) (μ : 𝕜
     have hcomm : T.comp B = B.comp T := by
       ext x i
       simp only [ContinuousLinearMap.comp_apply, sub_apply, smul_apply, one_apply_eq_self,
-        lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, B, T,
-        diagonalCLM_apply]
+        smul_eq_mul, B, T, diagonalCLM_apply]
       ring
     exact hnotF (ContinuousLinearMap.IsFredholm.of_isCompactOperator_comp_sub_one
       (S := B) (hBT ▸ hnegP) (hcomm ▸ hBT ▸ hnegP))
@@ -282,20 +271,19 @@ theorem mem_essentialSpectrum_diagonalCLM_iff (d : ℓ^∞(ι, 𝕜)) (μ : 𝕜
       rw [map_sub, map_mul, map_one, hB, hv, sub_self]
     let ε : ℝ := 1 / (4 * (‖B‖ + 1)); have hε : 0 < ε := by positivity
     let emb := (hinf ε hε).natEmbedding
-    let u : ℕ → ℓ^p(ι, 𝕜) := fun n ↦ lp.single p (emb n).1 (1 : 𝕜)
+    let u : ℕ → ℓ^p(ι, 𝕜) := fun n ↦ lp.single p (emb n).val (1 : 𝕜)
     have hu_norm (n : ℕ) : ‖u n‖ ≤ 1 := by rw [lp.norm_single hp_pos, norm_one]
     obtain ⟨m, n, hmn, hlt⟩ := hK.exists_dist_lt_of_norm_le hu_norm (by norm_num : (0 : ℝ) < 1 / 2)
-    have himne : (emb m).1 ≠ (emb n).1 := fun heq ↦ hmn.ne (emb.injective (Subtype.ext heq))
+    have himne : (emb m).val ≠ (emb n).val := fun heq ↦ hmn.ne (emb.injective (Subtype.ext heq))
     have hsep_u : (1 : ℝ) ≤ ‖u m - u n‖ := by
-      have hcoord : (u m - u n) (emb m).1 = 1 := by simp [u, lp.single_apply, himne]
-      simpa [hcoord] using lp.norm_apply_le_norm hp0 (u m - u n) (emb m).1
+      have hcoord : (u m - u n) (emb m).val = 1 := by simp [u, lp.single_apply, himne]
+      simpa [hcoord] using lp.norm_apply_le_norm hp0 (u m - u n) (emb m).val
     have hTu (k : ℕ) : ‖T (u k)‖ < ε := by
-      have hval : T (u k) = lp.single p (emb k).1 (d (emb k).1 - μ) := by
+      have hval : T (u k) = lp.single p (emb k).val (d (emb k).val - μ) := by
         ext j
-        simp only [T, sub_apply, smul_apply, one_apply_eq_self, lp.coeFn_sub, lp.coeFn_smul,
-          Pi.sub_apply, Pi.smul_apply, smul_eq_mul, diagonalCLM_apply]
-        by_cases hj : j = (emb k).1 <;> simp [u, lp.single_apply, hj]
-      rw [hval, lp.norm_single hp_pos]; exact (emb k).2
+        simp only [T, sub_apply, smul_apply, one_apply_eq_self, smul_eq_mul, diagonalCLM_apply]
+        by_cases hj : j = (emb k).val <;> simp [u, lp.single_apply, hj]
+      rw [hval, lp.norm_single hp_pos]; exact (emb k).property
     have hBT_bound (k : ℕ) : ‖B (T (u k))‖ ≤ 1 / 4 := by
       have hpos : (0 : ℝ) < ‖B‖ + 1 := by positivity
       calc ‖B (T (u k))‖ ≤ ‖B‖ * ‖T (u k)‖ := B.le_opNorm _
@@ -337,83 +325,9 @@ end EssentialSpectrum
 
 end lp
 
-/-! ### Product Hilbert bases and compactness of `HilbertTensor.mapL` -/
+/-! ### Finite-dimensionality and compactness of `HilbertTensor.mapL` -/
 
 namespace HilbertTensor
-
-section TensorBasis
-variable {𝕜 ι₁ ι₂ H₁ H₂ : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup H₁] [InnerProductSpace 𝕜 H₁] [NormedAddCommGroup H₂] [InnerProductSpace 𝕜 H₂]
-private lemma clm_apply_eq_zero_of_hilbertBasis {ι E F : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    (b : HilbertBasis ι 𝕜 E) (f : E →L[𝕜] F) (hf : ∀ i, f (b i) = 0) (x : E) : f x = 0 := by
-  have hker : Submodule.span 𝕜 (Set.range b) ≤ LinearMap.ker (f : E →ₗ[𝕜] F) := by
-    rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; exact LinearMap.mem_ker.mpr (hf i)
-  have hcl := Submodule.topologicalClosure_minimal _ hker f.isClosed_ker
-  rw [b.dense_span] at hcl; exact LinearMap.mem_ker.mp (hcl (Submodule.mem_top (x := x)))
-
-/-- Pure tensors `tmul 𝕜 (b₁ i) (b₂ j)` of two Hilbert bases form an orthonormal family in
-`HilbertTensor 𝕜 H₁ H₂`. -/
-theorem orthonormal_tmul_hilbertBasis (b₁ : HilbertBasis ι₁ 𝕜 H₁) (b₂ : HilbertBasis ι₂ 𝕜 H₂) :
-    Orthonormal 𝕜 (fun p : ι₁ × ι₂ ↦ tmul 𝕜 (b₁ p.1) (b₂ p.2)) := by
-  classical
-  rw [orthonormal_iff_ite]; intro p q
-  rw [inner_tmul, orthonormal_iff_ite.mp b₁.orthonormal p.1 q.1,
-    orthonormal_iff_ite.mp b₂.orthonormal p.2 q.2]
-  by_cases h1 : p.1 = q.1 <;> by_cases h2 : p.2 = q.2
-  · simp [Prod.ext h1 h2]
-  · simp [h1, h2, show p ≠ q from fun h ↦ h2 (congrArg Prod.snd h)]
-  · simp [h1, show p ≠ q from fun h ↦ h1 (congrArg Prod.fst h)]
-  · simp [h1, show p ≠ q from fun h ↦ h1 (congrArg Prod.fst h)]
-
-/-- The orthogonal complement of the span of pure tensors `tmul 𝕜 (b₁ i) (b₂ j)` is `⊥`. -/
-theorem orthogonal_span_tmul_hilbertBasis_eq_bot (b₁ : HilbertBasis ι₁ 𝕜 H₁)
-    (b₂ : HilbertBasis ι₂ 𝕜 H₂) :
-    (Submodule.span 𝕜 (Set.range fun p : ι₁ × ι₂ ↦ tmul 𝕜 (b₁ p.1) (b₂ p.2)))ᗮ = ⊥ := by
-  refine le_antisymm ?_ bot_le; intro u hu; rw [Submodule.mem_bot]
-  have hbasis (i : ι₁) (j : ι₂) : ⟪u, tmul 𝕜 (b₁ i) (b₂ j)⟫_𝕜 = 0 :=
-    (Submodule.mem_orthogonal' _ u).mp hu _ (Submodule.subset_span ⟨(i, j), rfl⟩)
-  have h1 (i : ι₁) (y : H₂) : ⟪u, tmul 𝕜 (b₁ i) y⟫_𝕜 = 0 := by
-    simpa using clm_apply_eq_zero_of_hilbertBasis b₂ ((innerSL 𝕜 u).comp (tmulRight 𝕜 (b₁ i)))
-      (fun j ↦ by simpa using hbasis i j) y
-  refine ext_inner_tmul_right fun x y ↦ ?_; rw [inner_zero_left]
-  simpa using clm_apply_eq_zero_of_hilbertBasis b₁ ((innerSL 𝕜 u).comp (tmulLeft 𝕜 y))
-    (fun i ↦ by simpa using h1 i y) x
-
-/-- Product Hilbert basis `(i, j) ↦ tmul 𝕜 (b₁ i) (b₂ j)` of `HilbertTensor 𝕜 H₁ H₂`. -/
-noncomputable def tensorHilbertBasis (b₁ : HilbertBasis ι₁ 𝕜 H₁) (b₂ : HilbertBasis ι₂ 𝕜 H₂) :
-    HilbertBasis (ι₁ × ι₂) 𝕜 (HilbertTensor 𝕜 H₁ H₂) :=
-  HilbertBasis.mkOfOrthogonalEqBot (orthonormal_tmul_hilbertBasis b₁ b₂)
-    (orthogonal_span_tmul_hilbertBasis_eq_bot b₁ b₂)
-
-/-- Definitional unfolding of `tensorHilbertBasis`. -/
-theorem tensorHilbertBasis_def (b₁ : HilbertBasis ι₁ 𝕜 H₁) (b₂ : HilbertBasis ι₂ 𝕜 H₂) :
-    tensorHilbertBasis b₁ b₂ =
-      HilbertBasis.mkOfOrthogonalEqBot (orthonormal_tmul_hilbertBasis b₁ b₂)
-        (orthogonal_span_tmul_hilbertBasis_eq_bot b₁ b₂) := by rfl
-
-/-- Evaluation of `tensorHilbertBasis b₁ b₂` at `(i, j)` gives `tmul 𝕜 (b₁ i) (b₂ j)`. -/
-@[simp, grind =] theorem tensorHilbertBasis_apply (b₁ : HilbertBasis ι₁ 𝕜 H₁)
-    (b₂ : HilbertBasis ι₂ 𝕜 H₂) (p : ι₁ × ι₂) :
-    tensorHilbertBasis b₁ b₂ p = tmul 𝕜 (b₁ p.1) (b₂ p.2) := by
-  rw [tensorHilbertBasis_def, HilbertBasis.coe_mkOfOrthogonalEqBot]
-
-/-- Coordinates of a pure tensor in `tensorHilbertBasis b₁ b₂` are products of factor
-coordinates. -/
-@[simp, grind =] theorem tensorHilbertBasis_repr_tmul (b₁ : HilbertBasis ι₁ 𝕜 H₁)
-    (b₂ : HilbertBasis ι₂ 𝕜 H₂) (x : H₁) (y : H₂) (p : ι₁ × ι₂) :
-    (tensorHilbertBasis b₁ b₂).repr (tmul 𝕜 x y) p = b₁.repr x p.1 * b₂.repr y p.2 := by
-  rw [HilbertBasis.repr_apply_apply, HilbertBasis.repr_apply_apply,
-    HilbertBasis.repr_apply_apply, tensorHilbertBasis_apply, inner_tmul]
-
-/-- Applying `(tensorHilbertBasis b₁ b₂).repr.symm` to a single coordinate vector recovers
-`tmul 𝕜 (b₁ p.1) (b₂ p.2)`. -/
-theorem tensorHilbertBasis_repr_symm_single [DecidableEq ι₁] [DecidableEq ι₂]
-    (b₁ : HilbertBasis ι₁ 𝕜 H₁) (b₂ : HilbertBasis ι₂ 𝕜 H₂) (p : ι₁ × ι₂) :
-    (tensorHilbertBasis b₁ b₂).repr.symm (lp.single 2 p (1 : 𝕜)) =
-      tmul 𝕜 (b₁ p.1) (b₂ p.2) := by
-  rw [HilbertBasis.repr_symm_single, tensorHilbertBasis_apply]
-end TensorBasis
 
 section FiniteDimHilbertTensor
 variable {𝕜 H₁ H₂ : Type*} [RCLike 𝕜]
@@ -432,7 +346,7 @@ theorem finiteDimensional_of_finiteDimensional [FiniteDimensional 𝕜 H₁]
   obtain ⟨s₁, b₁, _⟩ := exists_hilbertBasis 𝕜 H₁; obtain ⟨s₂, b₂, _⟩ := exists_hilbertBasis 𝕜 H₂
   have : Finite s₁ := (finite_iff_finiteDimensional_of_hilbertBasis b₁).mpr inferInstance
   have : Finite s₂ := (finite_iff_finiteDimensional_of_hilbertBasis b₂).mpr inferInstance
-  exact (finite_iff_finiteDimensional_of_hilbertBasis (tensorHilbertBasis b₁ b₂)).mp inferInstance
+  exact (finite_iff_finiteDimensional_of_hilbertBasis (b₁.tensorProduct b₂)).mp inferInstance
 end FiniteDimHilbertTensor
 
 section CompactMapL
@@ -787,16 +701,16 @@ private lemma exists_diagonal_data_of_compact_selfAdjoint {H : Type*}
     exact congrArg (fun f : ℓ²(ι, ℂ) ↦ f i) (b.repr.apply_symm_apply x)
   · intro ε hε; by_contra hinf
     let emb := (Set.not_finite.mp hinf).natEmbedding
-    let u : ℕ → H := fun n ↦ b (emb n).1
+    let u : ℕ → H := fun n ↦ b (emb n).val
     have hu_norm (n : ℕ) : ‖u n‖ ≤ 1 := by simp [u, b.orthonormal.1]
     obtain ⟨m, n, hmn, hlt⟩ := hK.exists_dist_lt_of_norm_le hu_norm hε
-    have himne : (emb m).1 ≠ (emb n).1 := fun heq ↦ hmn.ne (emb.injective (Subtype.ext heq))
+    have himne : (emb m).val ≠ (emb n).val := fun heq ↦ hmn.ne (emb.injective (Subtype.ext heq))
     have horth : ⟪K (u m), K (u n)⟫_ℂ = 0 := by
       dsimp only [u]
       rw [hKbi, hKbi, inner_smul_left, inner_smul_right, b.orthonormal.2 himne, mul_zero, mul_zero]
     have hsq := norm_sub_sq (𝕜 := ℂ) (K (u m)) (K (u n)); rw [horth, RCLike.zero_re] at hsq
-    have hKm : ‖K (u m)‖ = ‖d (emb m).1‖ := by simp [u, hKbi, norm_smul, b.orthonormal.1, d]
-    have hm : ε ≤ ‖d (emb m).1‖ := (emb m).2
+    have hKm : ‖K (u m)‖ = ‖d (emb m).val‖ := by simp [u, hKbi, norm_smul, b.orthonormal.1, d]
+    have hm : ε ≤ ‖d (emb m).val‖ := (emb m).property
     rw [dist_eq_norm] at hlt; change ‖K (u m) - K (u n)‖ < ε at hlt
     nlinarith [sq_nonneg ‖K (u n)‖, norm_nonneg (K (u m) - K (u n))]
 
@@ -805,7 +719,7 @@ private lemma exists_max_re_spectrum {H : Type*} [NormedAddCommGroup H]
     (hp : ∃ μ ∈ spectrum ℂ K, 0 < μ.re) :
     ∃ M : ℝ, 0 < M ∧ (M : ℂ) ∈ spectrum ℂ K ∧ ∀ μ ∈ spectrum ℂ K, μ.re ≤ M := by
   obtain ⟨μ₀, hμ₀, hpos⟩ := hp
-  obtain ⟨_, ⟨ν, hν, rfl⟩, hmax⟩ := ((spectrum.isCompact K).image
+  obtain ⟨_, ⟨ν, hν, rfl⟩, hmax⟩ := ((spectrum.isCompact ℂ K).image
     Complex.continuous_re).exists_isMaxOn ⟨μ₀.re, μ₀, hμ₀, rfl⟩ continuousOn_id
   have him : ν.im = 0 := by simpa using congrArg Complex.im (hsa.mem_spectrum_eq_re hν)
   have hνeq : (ν.re : ℂ) = ν := Complex.ext rfl (by simp [him])
@@ -846,9 +760,9 @@ private lemma exists_tensorSum_diag_data {K₁ : H₁ →L[ℂ] H₁} {K₂ : H�
       (∀ p, d p = d₁ p.1 + d₂ p.2) ∧
       (spectrum ℂ K₁ = closure (Set.range d₁)) ∧ (spectrum ℂ K₂ = closure (Set.range d₂)) ∧
       (∀ ε > 0, {i : ι₁ | ε ≤ ‖d₁ i‖}.Finite) ∧ (∀ ε > 0, {j : ι₂ | ε ≤ ‖d₂ j‖}.Finite) ∧
-      (((tensorHilbertBasis b₁ b₂).repr : HilbertTensor ℂ H₁ H₂ →L[ℂ] ℓ²(ι₁ × ι₂, ℂ)) ∘L
+      (((b₁.tensorProduct b₂).repr : HilbertTensor ℂ H₁ H₂ →L[ℂ] ℓ²(ι₁ × ι₂, ℂ)) ∘L
         tensorSumCLM K₁ K₂ ∘L
-        ((tensorHilbertBasis b₁ b₂).repr.symm : ℓ²(ι₁ × ι₂, ℂ) →L[ℂ] HilbertTensor ℂ H₁ H₂) =
+        ((b₁.tensorProduct b₂).repr.symm : ℓ²(ι₁ × ι₂, ℂ) →L[ℂ] HilbertTensor ℂ H₁ H₂) =
         lp.diagonalCLM (p := 2) d) := by
   obtain ⟨ι₁, b₁, lam₁, d₁, hd₁, hK₁b, hconj₁, hfin₁⟩ :=
     exists_diagonal_data_of_compact_selfAdjoint hK₁ hsa₁
@@ -858,7 +772,7 @@ private lemma exists_tensorSum_diag_data {K₁ : H₁ →L[ℂ] H₁} {K₂ : H�
     rintro _ ⟨p, rfl⟩; exact (norm_add_le _ _).trans (add_le_add
       (lp.norm_apply_le_norm ENNReal.top_ne_zero d₁ p.1)
       (lp.norm_apply_le_norm ENNReal.top_ne_zero d₂ p.2))⟩⟩
-  let b := tensorHilbertBasis b₁ b₂
+  let b := b₁.tensorProduct b₂
   refine ⟨ι₁, ι₂, b₁, b₂, lam₁, lam₂, d₁, d₂, d, hd₁, hd₂, hK₁b, hK₂b, fun _ ↦ rfl,
     by rw [← ContinuousLinearMap.spectrum_conj_linearIsometryEquiv b₁.repr K₁, hconj₁,
       lp.spectrum_diagonalCLM],
@@ -871,7 +785,7 @@ private lemma exists_tensorSum_diag_data {K₁ : H₁ →L[ℂ] H₁} {K₂ : H�
     (isSelfAdjoint_tensorSumCLM hsa₁ hsa₂).adjoint_eq]
   have hTb : tensorSumCLM K₁ K₂ (b p) = (d₁ p.1 + d₂ p.2) • b p := by
     dsimp only [b]
-    rw [tensorHilbertBasis_apply, tensorSumCLM_tmul, hK₁b, hK₂b, hd₁, hd₂,
+    rw [HilbertBasis.tensorProduct_apply', ← tmul_def, tensorSumCLM_tmul, hK₁b, hK₂b, hd₁, hd₂,
       smul_tmul', tmul_smul, ← add_smul]
   rw [hTb, inner_smul_left,
     show starRingEnd ℂ (d₁ p.1 + d₂ p.2) = d₁ p.1 + d₂ p.2 by
@@ -887,9 +801,9 @@ theorem tensorSumCLM_conj_diagonal {K₁ : H₁ →L[ℂ] H₁} {K₂ : H₂ →
       (lam₁ : ι₁ → ℝ) (lam₂ : ι₂ → ℝ) (d : ℓ^∞(ι₁ × ι₂, ℂ)),
       (∀ i, K₁ (b₁ i) = (lam₁ i : ℂ) • b₁ i) ∧ (∀ j, K₂ (b₂ j) = (lam₂ j : ℂ) • b₂ j) ∧
       (∀ p, d p = (lam₁ p.1 : ℂ) + (lam₂ p.2 : ℂ)) ∧
-      ((tensorHilbertBasis b₁ b₂).repr : HilbertTensor ℂ H₁ H₂ →L[ℂ] ℓ²(ι₁ × ι₂, ℂ)) ∘L
+      ((b₁.tensorProduct b₂).repr : HilbertTensor ℂ H₁ H₂ →L[ℂ] ℓ²(ι₁ × ι₂, ℂ)) ∘L
         tensorSumCLM K₁ K₂ ∘L
-        ((tensorHilbertBasis b₁ b₂).repr.symm : ℓ²(ι₁ × ι₂, ℂ) →L[ℂ] HilbertTensor ℂ H₁ H₂) =
+        ((b₁.tensorProduct b₂).repr.symm : ℓ²(ι₁ × ι₂, ℂ) →L[ℂ] HilbertTensor ℂ H₁ H₂) =
         lp.diagonalCLM (p := 2) d := by
   obtain ⟨ι₁, ι₂, b₁, b₂, lam₁, lam₂, d₁, d₂, d, hd₁, hd₂, hK₁b, hK₂b, hd, _, _, _, _, hconj⟩ :=
     exists_tensorSum_diag_data hK₁ hsa₁ hK₂ hsa₂
@@ -905,7 +819,7 @@ theorem spectrum_tensorSumCLM {K₁ : H₁ →L[ℂ] H₁} {K₂ : H₂ →L[ℂ
   obtain ⟨ι₁, ι₂, b₁, b₂, _, _, d₁, d₂, d, _, _, _, _, hd, hspec₁, hspec₂, _, _, hconj⟩ :=
     exists_tensorSum_diag_data hK₁ hsa₁ hK₂ hsa₂
   have hspec : spectrum ℂ (tensorSumCLM K₁ K₂) = closure (Set.range d) := by
-    rw [← ContinuousLinearMap.spectrum_conj_linearIsometryEquiv (tensorHilbertBasis b₁ b₂).repr,
+    rw [← ContinuousLinearMap.spectrum_conj_linearIsometryEquiv (b₁.tensorProduct b₂).repr,
       hconj, lp.spectrum_diagonalCLM]
   have hrange : Set.range d = Set.image2 (· + ·) (Set.range d₁) (Set.range d₂) := by
     ext z; exact ⟨fun ⟨⟨i, j⟩, h⟩ ↦ ⟨d₁ i, ⟨i, rfl⟩, d₂ j, ⟨j, rfl⟩, by simpa [hd] using h⟩,
@@ -915,8 +829,8 @@ theorem spectrum_tensorSumCLM {K₁ : H₁ →L[ℂ] H₁} {K₂ : H₂ →L[ℂ
   · have hclosed : IsClosed (Set.image2 (· + ·) (closure (Set.range d₁))
         (closure (Set.range d₂))) := by
       rw [← Set.image_prod]
-      exact (((hspec₁ ▸ spectrum.isCompact K₁).prod
-        (hspec₂ ▸ spectrum.isCompact K₂)).image continuous_add).isClosed
+      exact (((hspec₁ ▸ spectrum.isCompact ℂ K₁).prod
+        (hspec₂ ▸ spectrum.isCompact ℂ K₂)).image continuous_add).isClosed
     exact closure_minimal (Set.image2_subset subset_closure subset_closure) hclosed
   · rw [← Set.image_prod, ← closure_prod_eq]
     exact (image_closure_subset_closure_image continuous_add).trans_eq (by rw [Set.image_prod])
@@ -930,7 +844,7 @@ private lemma essentialSpectrum_tensorSumCLM_subset_union {K₁ : H₁ →L[ℂ]
     exists_tensorSum_diag_data hK₁ hsa₁ hK₂ hsa₂
   intro μ hμ
   rw [← ContinuousLinearMap.essentialSpectrum_conj_linearIsometryEquiv
-    (tensorHilbertBasis b₁ b₂).repr, hconj, lp.mem_essentialSpectrum_diagonalCLM_iff] at hμ
+    (b₁.tensorProduct b₂).repr, hconj, lp.mem_essentialSpectrum_diagonalCLM_iff] at hμ
   by_contra hnot; rw [mem_union, not_or, hspec₁, hspec₂] at hnot
   obtain ⟨δ₁, hδ₁, hge₁⟩ := exists_pos_norm_sub_ge_of_notMem_closure hnot.1
   obtain ⟨δ₂, hδ₂, hge₂⟩ := exists_pos_norm_sub_ge_of_notMem_closure hnot.2
@@ -958,7 +872,7 @@ private lemma spectrum_left_subset_essentialSpectrum_tensorSumCLM
     hH₂ ((finite_iff_finiteDimensional_of_hilbertBasis b₂).mp hfin)
   intro μ hμ
   rw [← ContinuousLinearMap.essentialSpectrum_conj_linearIsometryEquiv
-    (tensorHilbertBasis b₁ b₂).repr, hconj, lp.mem_essentialSpectrum_diagonalCLM_iff]
+    (b₁.tensorProduct b₂).repr, hconj, lp.mem_essentialSpectrum_diagonalCLM_iff]
   intro ε hε; rw [hspec₁] at hμ
   obtain ⟨_, ⟨i₀, rfl⟩, hi₀⟩ := Metric.mem_closure_iff.mp hμ (ε / 2) (half_pos hε)
   rw [dist_eq_norm, norm_sub_rev] at hi₀
@@ -1008,7 +922,7 @@ theorem essentialSpectrum_tensorSumCLM_of_finiteDimensional_left
   have : Finite ι₁ := (finite_iff_finiteDimensional_of_hilbertBasis b₁).mpr inferInstance
   intro μ hμ
   rw [← ContinuousLinearMap.essentialSpectrum_conj_linearIsometryEquiv
-    (tensorHilbertBasis b₁ b₂).repr, hconj, lp.mem_essentialSpectrum_diagonalCLM_iff] at hμ
+    (b₁.tensorProduct b₂).repr, hconj, lp.mem_essentialSpectrum_diagonalCLM_iff] at hμ
   by_contra hnot; rw [hspec₁] at hnot
   obtain ⟨δ, hδ, hge⟩ := exists_pos_norm_sub_ge_of_notMem_closure hnot
   have hsub : {p : ι₁ × ι₂ | ‖d p - μ‖ < δ / 2} ⊆ Set.univ ×ˢ {j : ι₂ | δ / 2 ≤ ‖d₂ j‖} := by
@@ -1101,8 +1015,7 @@ theorem encard_left_add_one_le_essentialSpectrum_tensorSumCLM :
     (spectrum ℂ K₁ \ ({0} : Set ℂ)).encard + 1 ≤
       (ContinuousLinearMap.essentialSpectrum ℂ (tensorSumCLM K₁ K₂)).encard := by
   rw [essentialSpectrum_tensorSumCLM_of_not_finiteDimensional hH₁ hH₂ hK₁ hsa₁ hK₂ hsa₂]
-  have h0 :=
-    ContinuousLinearMap.zero_mem_spectrum_of_isCompactOperator_not_finiteDimensional hH₁ hK₁
+  have h0 := hK₁.zero_mem_spectrum hH₁
   calc (spectrum ℂ K₁ \ ({0} : Set ℂ)).encard + 1
       = (insert (0 : ℂ) (spectrum ℂ K₁ \ ({0} : Set ℂ))).encard :=
         (Set.encard_insert_of_notMem (by simp)).symm

@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Geometry.HyperplaneArrangement.OrderedGaussian
 
+import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Basic.Sign.Basic
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
@@ -60,6 +61,12 @@ built on top of `PaperLib.Geometry.HyperplaneArrangement.OrderedGaussian`:
 - `HyperplaneArrangement.sampleArrangement_triangle_regions_rat_witness`,
   `HyperplaneArrangement.sampleArrangement_triangle_faces_rat_witness`,
   `HyperplaneArrangement.sampleArrangement_one_dim_rat_witness`.
+
+## References
+
+* Aida Abiad, Stan van Hoesel, Valentin Michaux, *Optimization and complexity of inertia-type
+  bounds on the independence and chromatic numbers of graph powers*, arXiv:2605.00524 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -424,7 +431,7 @@ lemma coordHyp_restrictHyp {K : Type*} [Ring K] {d : ℕ} (t : K) (j : Fin d) :
 
 private def listToSystem {K : Type*} [Zero K] (D : ℕ) (sub : List ((Fin D → K) × K)) :
     Matrix (Fin D) (Fin D) K × (Fin D → K) :=
-  (Matrix.of fun i ↦ (sub[i.1]?.getD (0, 0)).1, fun i ↦ (sub[i.1]?.getD (0, 0)).2)
+  (Matrix.of fun i ↦ (sub[i.val]?.getD (0, 0)).1, fun i ↦ (sub[i.val]?.getD (0, 0)).2)
 
 private def collectVerticesLast {K : Type*} [Field K] [DecidableEq K] (d : ℕ) :
     List (List ((Fin (d + 1) → K) × K)) → List K × ℕ
@@ -632,15 +639,15 @@ private lemma exists_sublist_perm_ofFn {α : Type*} {D : ℕ} (L : List α)
   let idx : Fin D → Fin L.length := fun i ↦
     ⟨(List.mem_iff_getElem.mp (hmem i)).choose,
       (List.mem_iff_getElem.mp (hmem i)).choose_spec.1⟩
-  have hidx_eq : ∀ i, L[(idx i).1] = S i := fun i ↦
+  have hidx_eq : ∀ i, L[(idx i).val] = S i := fun i ↦
     (List.mem_iff_getElem.mp (hmem i)).choose_spec.2
   have hidx_inj : Function.Injective idx := fun i j hij ↦ by
     apply hinj
     rw [← hidx_eq i, ← hidx_eq j, hij]
   let P : Fin L.length → Bool := fun k ↦ decide (∃ i : Fin D, idx i = k)
   let idxs : List (Fin L.length) := (List.finRange L.length).filter P
-  let sub : List α := idxs.map (fun k ↦ L[k.1])
-  have hL_eq : (List.finRange L.length).map (fun k ↦ L[k.1]) = L := by
+  let sub : List α := idxs.map (fun k ↦ L[k.val])
+  have hL_eq : (List.finRange L.length).map (fun k ↦ L[k.val]) = L := by
     rw [← List.ofFn_eq_map]
     exact List.ofFn_getElem
   have hsub_sub : List.Sublist sub L := by
@@ -655,8 +662,9 @@ private lemma exists_sublist_perm_ofFn {α : Type*} {D : ℕ} (L : List α)
     simp only [idxs, List.mem_filter, List.mem_finRange, true_and, P, decide_eq_true_eq,
       List.mem_map]
   have hsub_perm : sub.Perm (List.ofFn S) := by
-    have hmap := hidxs_perm.map (fun k : Fin L.length ↦ L[k.1])
-    have hrhs : ((List.finRange D).map idx).map (fun k : Fin L.length ↦ L[k.1]) = List.ofFn S := by
+    have hmap := hidxs_perm.map (fun k : Fin L.length ↦ L[k.val])
+    have hrhs :
+        ((List.finRange D).map idx).map (fun k : Fin L.length ↦ L[k.val]) = List.ofFn S := by
       rw [List.map_map, List.ofFn_eq_map]
       refine List.map_congr_left fun i _ ↦ ?_
       exact hidx_eq i
@@ -674,11 +682,12 @@ private lemma vertex_last_mem_collectVerticesLast {K : Type*} [Field K] [Decidab
     exists_sublist_perm_ofFn L hmem (vertex_rows_injective hker)
   have hsub_len : sub.length = d + 1 := (mem_sublistsLenCost.mp hsub_mem).2
   set sys := listToSystem (d + 1) sub
-  have hrow_mem : ∀ i : Fin (d + 1), sub[i.1]?.getD (0, 0) ∈ List.ofFn S := fun i ↦ by
-    have hi : i.1 < sub.length := hsub_len.symm ▸ i.2
+  have hrow_mem : ∀ i : Fin (d + 1), sub[i.val]?.getD (0, 0) ∈ List.ofFn S := fun i ↦ by
+    have hi : i.val < sub.length := hsub_len.symm ▸ i.isLt
     rw [List.getElem?_eq_getElem hi, Option.getD_some]
     exact hsub_perm.mem_iff.mp (List.getElem_mem (l := sub) hi)
-  have hS_mem_rows : ∀ j : Fin (d + 1), ∃ i : Fin (d + 1), sub[i.1]?.getD (0, 0) = S j := fun j ↦ by
+  have hS_mem_rows : ∀ j : Fin (d + 1), ∃ i : Fin (d + 1),
+      sub[i.val]?.getD (0, 0) = S j := fun j ↦ by
     have hj : S j ∈ sub := hsub_perm.mem_iff.mpr (List.mem_ofFn.mpr ⟨j, rfl⟩)
     obtain ⟨idx, hidx_lt, hidx_eq⟩ := List.mem_iff_getElem.mp hj
     refine ⟨⟨idx, hsub_len ▸ hidx_lt⟩, ?_⟩

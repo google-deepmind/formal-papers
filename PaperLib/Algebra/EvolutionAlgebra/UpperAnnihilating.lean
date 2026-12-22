@@ -26,6 +26,11 @@ for evolution algebras.
   `annihilatingStep`, `annihilatingType`, `annihilatingStep_congr`, `annihilatingType_congr`
 - **Derivations in a natural basis** (`EvolutionAlgebra`):
   `mem_derivationLieAlgebra_iff_repr`
+
+## References
+
+* Abdenacer Makhlouf, Andrés Pérez-Rodríguez, *On formal deformations and degenerations of
+  evolution algebras*, arXiv:2512.07002 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,9 +191,9 @@ theorem finrank_upperAnnihilatingSeries [Finite ι] (b : Module.Basis ι K A)
   have := Fintype.ofFinite ι
   let S : Set ι := {i : ι | b i ∈ NonAssocAlgebra.upperAnnihilatingSeries K A k}
   conv_lhs => rw [upperAnnihilatingSeries_eq_span b hb k]
-  have hli : LinearIndependent K (fun i : S ↦ b i.1) := b.linearIndependent.comp Subtype.val
+  have hli : LinearIndependent K (fun i : S ↦ b i.val) := b.linearIndependent.comp Subtype.val
     Subtype.val_injective
-  have hrange : Set.range (fun i : S ↦ b i.1) = b '' S := by
+  have hrange : Set.range (fun i : S ↦ b i.val) = b '' S := by
     ext x
     simp [S]
   rw [← hrange, finrank_span_eq_card hli, ← Nat.card_eq_fintype_card]
@@ -389,16 +394,16 @@ theorem mem_derivationLieAlgebra_iff_repr (b : Module.Basis ι R A) (hb : IsNatu
     constructor
     · intro h0 k
       have hk := congrArg (fun z ↦ b.repr z k) h0.symm
-      simp only [map_add, map_smul, Finsupp.add_apply, Finsupp.coe_smul, Pi.smul_apply,
-        smul_eq_mul, ← structureMatrix_apply, map_zero, Finsupp.zero_apply] at hk
+      simp only [map_add, map_smul, add_apply, FunLike.coe_smul, Pi.smul_apply,
+        smul_eq_mul, ← structureMatrix_apply, map_zero, zero_apply] at hk
       rw [add_comm]
       exact hk
     · intro hk
       symm
       apply b.repr.injective
       ext k
-      simp only [map_add, map_smul, Finsupp.add_apply, Finsupp.coe_smul, Pi.smul_apply,
-        smul_eq_mul, ← structureMatrix_apply, map_zero, Finsupp.zero_apply]
+      simp only [map_add, map_smul, add_apply, FunLike.coe_smul, Pi.smul_apply,
+        smul_eq_mul, ← structureMatrix_apply, map_zero, zero_apply]
       rw [add_comm]
       exact hk k
   have hdiag : ∀ i : ι,
@@ -413,18 +418,19 @@ theorem mem_derivationLieAlgebra_iff_repr (b : Module.Basis ι R A) (hb : IsNatu
     have hlhs : ∀ k : ι, b.repr (D (b i * b i)) k =
         ∑ p : ι, structureMatrix b i p * b.repr (D (b p)) k := fun k ↦ by
       rw [mul_self_eq_sum_structureMatrix b i, map_sum, map_sum]
-      change Finsupp.applyAddHom k (∑ p : ι, b.repr (D (structureMatrix b i p • b p))) = _
+      change FunLike.evalAddMonoidHom (ι →₀ R) k
+        (∑ p : ι, b.repr (D (structureMatrix b i p • b p))) = _
       rw [map_sum]
       exact Finset.sum_congr rfl fun p _ ↦ by simp [map_smul, smul_eq_mul]
     rw [hrhs]
     constructor
     · intro h k
-      rw [← hlhs k, h, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+      rw [← hlhs k, h, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         ← structureMatrix_apply]
     · intro hk
       apply b.repr.injective
       ext k
-      rw [hlhs k, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+      rw [hlhs k, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         ← structureMatrix_apply, hk k]
   constructor
   · intro h

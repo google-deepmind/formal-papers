@@ -401,19 +401,20 @@ public theorem sum_rat_mul_sqrt_squarefree_eq_zero {s : Finset ℕ} (hs : ∀ d 
 
 /-- Global `ℚ`-linear independence of the family `d ↦ √d` indexed by `{d : ℕ // Squarefree d}`. -/
 public theorem linearIndependent_sqrt_squarefree : LinearIndependent ℚ (fun d : {d : ℕ //
-    Squarefree d} ↦ Real.sqrt (d.1 : ℝ)) := by
+    Squarefree d} ↦ Real.sqrt (d.val : ℝ)) := by
   rw [linearIndependent_iff']
   intro s g hg d hd
   let s_nat : Finset ℕ := s.image Subtype.val
   let c : ℕ → ℚ := fun n ↦ if hn : Squarefree n then g ⟨n, hn⟩ else 0
   have hs_nat : ∀ n ∈ s_nat, Squarefree n := fun n hn ↦ by
     rcases Finset.mem_image.mp hn with ⟨x, -, rfl⟩
-    exact x.2
+    exact x.property
   have hsum : ∑ n ∈ s_nat, (c n : ℝ) * Real.sqrt (n : ℝ) = 0 := by
     rw [Finset.sum_image (fun x _ y _ hxy ↦ Subtype.ext hxy)]
-    exact (Finset.sum_congr rfl fun x _ ↦ by simp only [c, x.2, ↓reduceDIte, Rat.smul_def]).trans hg
-  simpa [c, d.2] using
-    sum_rat_mul_sqrt_squarefree_eq_zero hs_nat hsum d.1 (Finset.mem_image_of_mem _ hd)
+    exact (Finset.sum_congr rfl fun x _ ↦ by simp only [c, x.property, ↓reduceDIte,
+      Rat.smul_def]).trans hg
+  simpa [c, d.property] using
+    sum_rat_mul_sqrt_squarefree_eq_zero hs_nat hsum d.val (Finset.mem_image_of_mem _ hd)
 
 /-- For any natural number `n`, `√n` lies in the image of `ℚ → ℝ` if and only if `IsSquare n`. -/
 public theorem sqrt_nat_mem_rat_iff_isSquare (n : ℕ) : Real.sqrt (n : ℝ) ∈ Set.range ((↑) : ℚ → ℝ)
@@ -475,24 +476,24 @@ public theorem abs_lt_sepBase {k : ℕ} (B : Fin k → ℤ) (i : Fin k) : |B i| 
 /-- **Base-`H` Digit Non-Vanishing**: bounded nonzero digits yield a nonzero base-`H` sum. -/
 public theorem sum_mul_pow_ne_zero_of_abs_lt {k : ℕ} {H : ℤ} (hH : 2 ≤ H) {I : Finset (Fin k)}
     (hI : I.Nonempty) {u : Fin k → ℤ} (hu : ∀ i ∈ I, 1 ≤ |u i| ∧ |u i| < H) :
-    ∑ i ∈ I, u i * H ^ (i.1 + 1) ≠ 0 := by
+    ∑ i ∈ I, u i * H ^ (i.val + 1) ≠ 0 := by
   intro hsum
   let m : Fin k := I.min' hI
   have hm_mem : m ∈ I := Finset.min'_mem I hI
-  have hsplit : u m * H ^ (m.1 + 1) + ∑ i ∈ I.erase m, u i * H ^ (i.1 + 1) = 0 :=
-    (Finset.add_sum_erase I (fun i ↦ u i * H ^ (i.1 + 1)) hm_mem).trans hsum
-  let q : ℤ := ∑ i ∈ I.erase m, u i * H ^ (i.1 - m.1 - 1)
-  have herase : ∑ i ∈ I.erase m, u i * H ^ (i.1 + 1) = H ^ (m.1 + 1) * (H * q) := by
+  have hsplit : u m * H ^ (m.val + 1) + ∑ i ∈ I.erase m, u i * H ^ (i.val + 1) = 0 :=
+    (Finset.add_sum_erase I (fun i ↦ u i * H ^ (i.val + 1)) hm_mem).trans hsum
+  let q : ℤ := ∑ i ∈ I.erase m, u i * H ^ (i.val - m.val - 1)
+  have herase : ∑ i ∈ I.erase m, u i * H ^ (i.val + 1) = H ^ (m.val + 1) * (H * q) := by
     rw [Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hlt : m.1 < i.1 := Nat.lt_of_le_of_ne (Finset.min'_le I i (Finset.mem_erase.mp hi).2)
+    have hlt : m.val < i.val := Nat.lt_of_le_of_ne (Finset.min'_le I i (Finset.mem_erase.mp hi).2)
       (fun hv ↦ (Finset.mem_erase.mp hi).1 (Fin.ext hv.symm))
-    rw [show i.1 + 1 = (m.1 + 1) + 1 + (i.1 - m.1 - 1) by omega, pow_add, pow_add, pow_one]
+    rw [show i.val + 1 = (m.val + 1) + 1 + (i.val - m.val - 1) by omega, pow_add, pow_add, pow_one]
     ring
   rw [herase] at hsplit
   have hum_eq : u m = H * (-q) := by
-    have hfac : H ^ (m.1 + 1) * (u m + H * q) = 0 := by linarith
-    have h0 := (mul_eq_zero.mp hfac).resolve_left (pow_ne_zero (m.1 + 1) (by omega))
+    have hfac : H ^ (m.val + 1) * (u m + H * q) = 0 := by linarith
+    have h0 := (mul_eq_zero.mp hfac).resolve_left (pow_ne_zero (m.val + 1) (by omega))
     linarith
   have hq_ne : -q ≠ 0 := fun hq0 ↦ by
     rw [hq0, mul_zero] at hum_eq
@@ -572,7 +573,8 @@ private lemma sqrt_eq_natSqFactor_mul {n : ℕ} (hn : 1 ≤ n) : Real.sqrt (n : 
 private lemma not_mem_of_sum_weighted_sqrt_eq_rat {k : ℕ} {B : Fin k → ℤ} {ε : Fin k → ℤ} (hε : ∀
     i, ε i = 1 ∨ ε i = -1) {I : Finset (Fin k)} {q₀ : ℚ} (hI_ne : ∀ i ∈ I, B i ≠ 0) (hd1 : q₀ = 0 ∨
     ∀ i ∈ I, natSqfreeCore (B i).natAbs ≠ 1) (hsum : ∑ i ∈ I, ((ε i * (natSqFactor (B i).natAbs :
-    ℤ) * (sepBase B) ^ (i.1 + 1) : ℤ) : ℝ) * Real.sqrt (natSqfreeCore (B i).natAbs : ℝ) = (q₀ : ℝ))
+    ℤ) * (sepBase B) ^ (i.val + 1) : ℤ) : ℝ) * Real.sqrt (natSqfreeCore (B i).natAbs : ℝ) =
+      (q₀ : ℝ))
     : ∀ i₀, i₀ ∉ I := by
   intro i₀ hi₀
   have hH2 : 2 ≤ sepBase B := two_le_sepBase_of_ne_zero (hI_ne i₀ hi₀)
@@ -585,7 +587,7 @@ private lemma not_mem_of_sum_weighted_sqrt_eq_rat {k : ℕ} {B : Fin k → ℤ} 
       exact (natSqfreeCore_decomp
         (Nat.one_le_iff_ne_zero.mpr (Int.natAbs_ne_zero.mpr (hI_ne i hi)))).1
   let fib (m : ℕ) : ℚ := ∑ i ∈ I.filter (fun i ↦ d_fn i = m),
-    ((ε i * (natSqFactor (B i).natAbs : ℤ) * (sepBase B) ^ (i.1 + 1) : ℤ) : ℚ)
+    ((ε i * (natSqFactor (B i).natAbs : ℤ) * (sepBase B) ^ (i.val + 1) : ℤ) : ℚ)
   let coeff (m : ℕ) : ℚ := (if m = 1 then -q₀ else 0) + fib m
   have hfib_sum : ∑ m ∈ S, (fib m : ℝ) * Real.sqrt (m : ℝ) = (q₀ : ℝ) := by
     have himg : ∑ m ∈ I.image d_fn, (fib m : ℝ) * Real.sqrt (m : ℝ) = (q₀ : ℝ) := by
@@ -621,9 +623,9 @@ private lemma not_mem_of_sum_weighted_sqrt_eq_rat {k : ℕ} {B : Fin k → ℤ} 
         simp [hne]
     simpa [coeff, hlead0] using hc0
   let J : Finset (Fin k) := I.filter (fun i ↦ d_fn i = d_fn i₀)
-  have hJ_sum : ∑ i ∈ J, (ε i * (natSqFactor (B i).natAbs : ℤ)) * (sepBase B) ^ (i.1 + 1) = 0 :=
+  have hJ_sum : ∑ i ∈ J, (ε i * (natSqFactor (B i).natAbs : ℤ)) * (sepBase B) ^ (i.val + 1) = 0 :=
     Int.cast_eq_zero.mp (by simpa [fib, J, mul_assoc] using hfib0 :
-      ((∑ i ∈ J, (ε i * (natSqFactor (B i).natAbs : ℤ)) * (sepBase B) ^ (i.1 + 1) : ℤ) : ℚ) = 0)
+      ((∑ i ∈ J, (ε i * (natSqFactor (B i).natAbs : ℤ)) * (sepBase B) ^ (i.val + 1) : ℤ) : ℚ) = 0)
   refine sum_mul_pow_ne_zero_of_abs_lt (I := J)
     (u := fun i ↦ ε i * (natSqFactor (B i).natAbs : ℤ)) hH2
     ⟨i₀, Finset.mem_filter.mpr ⟨hi₀, rfl⟩⟩ (fun i hi ↦ ?_) hJ_sum
@@ -644,12 +646,13 @@ any sign vector `ε : Fin k → ℤ` with `ε i ∈ {1, -1}`, the weighted sum
 `∑ i, ε i * (sepBase B) ^ (i + 1) * cpxSqrtInt (B i)` belongs to `ℚ ↪ ℂ` if and only if every
 `B i` is a square in `ℤ`. -/
 public theorem signed_cpxSqrt_sum_mem_rat_iff {k : ℕ} (B : Fin k → ℤ) {ε : Fin k → ℤ} (hε : ∀ i :
-    Fin k, ε i = 1 ∨ ε i = -1) : (∑ i : Fin k, (ε i : ℂ) * (sepBase B : ℂ) ^ (i.1 + 1) * cpxSqrtInt
+    Fin k, ε i = 1 ∨
+      ε i = -1) : (∑ i : Fin k, (ε i : ℂ) * (sepBase B : ℂ) ^ (i.val + 1) * cpxSqrtInt
     (B i)) ∈ Set.range ((↑) : ℚ → ℂ) ↔ ∀ i : Fin k, IsSquare (B i) := by
   constructor
   · rintro ⟨q, hq⟩
-    have hcoef_c : ∀ i : Fin k, (ε i : ℂ) * (sepBase B : ℂ) ^ (i.1 + 1) = ((ε i * (sepBase B) ^
-        (i.1 + 1) : ℤ) : ℂ) := by
+    have hcoef_c : ∀ i : Fin k, (ε i : ℂ) * (sepBase B : ℂ) ^ (i.val + 1) = ((ε i * (sepBase B) ^
+        (i.val + 1) : ℤ) : ℂ) := by
       intro i
       push_cast
       rfl
@@ -657,18 +660,18 @@ public theorem signed_cpxSqrt_sum_mem_rat_iff {k : ℕ} (B : Fin k → ℤ) {ε 
       by_contra hi₀_neg
       push Not at hi₀_neg
       let I_neg : Finset (Fin k) := Finset.univ.filter (fun i : Fin k ↦ B i < 0)
-      have him0 : (∑ i : Fin k, (ε i : ℂ) * (sepBase B : ℂ) ^ (i.1 + 1) * cpxSqrtInt (B i)).im = 0
+      have him0 : (∑ i : Fin k, (ε i : ℂ) * (sepBase B : ℂ) ^ (i.val + 1) * cpxSqrtInt (B i)).im = 0
           := by
         rw [← hq, Complex.ratCast_im]
       rw [Complex.im_sum,
         ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin k ↦ B i < 0)] at him0
       have hpos0 : ∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ ¬ B i < 0), ((ε i : ℂ) * (sepBase B :
-          ℂ) ^ (i.1 + 1) * cpxSqrtInt (B i)).im = 0 :=
+          ℂ) ^ (i.val + 1) * cpxSqrtInt (B i)).im = 0 :=
         Finset.sum_eq_zero fun i hi ↦ by
           rw [hcoef_c i]
           exact intCast_mul_cpxSqrtInt_im_of_nonneg _ (le_of_not_gt (Finset.mem_filter.mp hi).2)
       rw [hpos0, add_zero] at him0
-      have him_neg : ∑ i ∈ I_neg, ((ε i * (natSqFactor (B i).natAbs : ℤ) * (sepBase B) ^ (i.1 + 1)
+      have him_neg : ∑ i ∈ I_neg, ((ε i * (natSqFactor (B i).natAbs : ℤ) * (sepBase B) ^ (i.val + 1)
           : ℤ) : ℝ) * Real.sqrt (natSqfreeCore (B i).natAbs : ℝ) = ((0 : ℚ) : ℝ) := by
         rw [Rat.cast_zero, ← him0]
         refine Finset.sum_congr rfl fun i hi ↦ ?_
@@ -683,13 +686,14 @@ public theorem signed_cpxSqrt_sum_mem_rat_iff {k : ℕ} (B : Fin k → ℤ) {ε 
     intro i₀
     by_contra hi₀_nsq
     let I_nsq : Finset (Fin k) := Finset.univ.filter (fun i : Fin k ↦ ¬ IsSquare (B i))
-    have hre_q : (∑ i : Fin k, (ε i : ℂ) * (sepBase B : ℂ) ^ (i.1 + 1) * cpxSqrtInt (B i)).re = (q
+    have hre_q : (∑ i : Fin k, (ε i : ℂ) * (sepBase B : ℂ) ^ (i.val + 1) * cpxSqrtInt (B i)).re = (q
         : ℝ) := by
       rw [← hq, Complex.ratCast_re]
     rw [Complex.re_sum] at hre_q
-    have hre_split : (∑ i ∈ I_nsq, (ε i : ℝ) * (sepBase B : ℝ) ^ (i.1 + 1) * Real.sqrt (B i : ℝ)) +
+    have hre_split : (∑ i ∈ I_nsq, (ε i : ℝ) * (sepBase B : ℝ) ^ (i.val +
+      1) * Real.sqrt (B i : ℝ)) +
         (∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ ¬ ¬ IsSquare (B i)), (ε i : ℝ) * (sepBase B : ℝ)
-        ^ (i.1 + 1) * Real.sqrt (B i : ℝ)) = (q : ℝ) := by
+        ^ (i.val + 1) * Real.sqrt (B i : ℝ)) = (q : ℝ) := by
       rw [Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin k ↦ ¬ IsSquare (B i)),
         ← hre_q]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -697,13 +701,13 @@ public theorem signed_cpxSqrt_sum_mem_rat_iff {k : ℕ} (B : Fin k → ℤ) {ε 
       push_cast
       rfl
     have hsq_mem : ∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ ¬ ¬ IsSquare (B i)), (ε i : ℝ) *
-        (sepBase B : ℝ) ^ (i.1 + 1) * Real.sqrt (B i : ℝ) ∈ sqrtSubfield [] := by
+        (sepBase B : ℝ) ^ (i.val + 1) * Real.sqrt (B i : ℝ) ∈ sqrtSubfield [] := by
       refine (sqrtSubfield []).sum_mem fun i hi ↦ ?_
       rcases not_not.mp (Finset.mem_filter.mp hi).2 with ⟨r_i, hri⟩
       rw [hri, Int.cast_mul, ← sq, Real.sqrt_sq_eq_abs, ← Int.cast_abs]
       exact (sqrtSubfield []).mul_mem
         ((sqrtSubfield []).mul_mem (intCast_mem (sqrtSubfield []) (ε i))
-          ((sqrtSubfield []).pow_mem (intCast_mem (sqrtSubfield []) (sepBase B)) (i.1 + 1)))
+          ((sqrtSubfield []).pow_mem (intCast_mem (sqrtSubfield []) (sepBase B)) (i.val + 1)))
         (intCast_mem (sqrtSubfield []) |r_i|)
     rcases mem_sqrtSubfield_nil_iff.mp hsq_mem with ⟨q_sq, hq_sq⟩
     have hI_ne : ∀ i ∈ I_nsq, B i ≠ 0 :=
@@ -716,11 +720,13 @@ public theorem signed_cpxSqrt_sum_mem_rat_iff {k : ℕ} (B : Fin k → ℤ) {ε 
       conv_lhs => rw [habs, hdec, hd1, one_mul]
       push_cast
       ring
-    have hsum_nsq : ∑ i ∈ I_nsq, ((ε i * (natSqFactor (B i).natAbs : ℤ) * (sepBase B) ^ (i.1 + 1) :
+    have hsum_nsq : ∑ i ∈ I_nsq, ((ε i * (natSqFactor (B i).natAbs : ℤ) * (sepBase B) ^ (i.val +
+      1) :
         ℤ) : ℝ) * Real.sqrt (natSqfreeCore (B i).natAbs : ℝ) = ((q - q_sq : ℚ) : ℝ) := by
-      have hcongr : ∑ i ∈ I_nsq, ((ε i * (natSqFactor (B i).natAbs : ℤ) * (sepBase B) ^ (i.1 + 1) :
+      have hcongr : ∑ i ∈ I_nsq, ((ε i * (natSqFactor (B i).natAbs : ℤ) * (sepBase B) ^ (i.val +
+        1) :
           ℤ) : ℝ) * Real.sqrt (natSqfreeCore (B i).natAbs : ℝ) = ∑ i ∈ I_nsq, (ε i : ℝ) * (sepBase
-          B : ℝ) ^ (i.1 + 1) * Real.sqrt (B i : ℝ) := by
+          B : ℝ) ^ (i.val + 1) * Real.sqrt (B i : ℝ) := by
         refine Finset.sum_congr rfl fun i hi ↦ ?_
         have hbi_r : (B i : ℝ) = ((B i).natAbs : ℝ) :=
           congrArg (Int.cast (R := ℝ)) (Int.natAbs_of_nonneg (hall_nonneg i)).symm
@@ -734,7 +740,7 @@ public theorem signed_cpxSqrt_sum_mem_rat_iff {k : ℕ} (B : Fin k → ℤ) {ε 
       (Finset.mem_filter.mpr ⟨Finset.mem_univ i₀, hi₀_nsq⟩)
   · intro hall
     choose r hr using hall
-    refine ⟨∑ i : Fin k, ((ε i * (sepBase B) ^ (i.1 + 1) * |r i| : ℤ) : ℚ), ?_⟩
+    refine ⟨∑ i : Fin k, ((ε i * (sepBase B) ^ (i.val + 1) * |r i| : ℤ) : ℚ), ?_⟩
     simp only [Rat.cast_sum, Rat.cast_intCast]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hsqrt_ri : Real.sqrt (B i : ℝ) = ((|r i| : ℤ) : ℝ) := by
@@ -1093,7 +1099,7 @@ public noncomputable def sepBasePoly (k : ℕ) : MvPolynomial (Fin k ⊕ Fin 3) 
 
 /-- Weighted square-input polynomial `(sepBasePoly k) ^ (2 * (i + 1)) * X_i`. -/
 public noncomputable def weightedInputPoly (k : ℕ) (i : Fin k) : MvPolynomial (Fin k ⊕ Fin 3) ℤ :=
-  (sepBasePoly k) ^ (2 * (i.1 + 1)) * MvPolynomial.X (Sum.inl i)
+  (sepBasePoly k) ^ (2 * (i.val + 1)) * MvPolynomial.X (Sum.inl i)
 
 /-- **Matiyasevich--Robinson Relation-Combining Polynomial**: multivariate integer polynomial in
 variables `Sum.inl i` (`B i`), `Sum.inr 0` (`S`), `Sum.inr 1` (`T`), and `Sum.inr 2` (`M`),
@@ -1111,7 +1117,7 @@ public noncomputable def combinePoly (k : ℕ) : MvPolynomial (Fin k ⊕ Fin 3) 
 `(sepBase B) ^ (2 * (i + 1)) * B i`. -/
 @[scoped simp]
 public theorem eval_weightedInputPoly {k : ℕ} (B : Fin k → ℤ) (S T M : ℤ) (i : Fin k) :
-    MvPolynomial.eval (Sum.elim B ![S, T, M]) (weightedInputPoly k i) = (sepBase B) ^ (2 * (i.1 +
+    MvPolynomial.eval (Sum.elim B ![S, T, M]) (weightedInputPoly k i) = (sepBase B) ^ (2 * (i.val +
     1)) * B i := by
   simp [weightedInputPoly]
 
@@ -1119,11 +1125,11 @@ public theorem eval_weightedInputPoly {k : ℕ} (B : Fin k → ℤ) (S T M : ℤ
 integer square-elimination polynomial at scale `S` and shifted argument `T - M * S`. -/
 public theorem eval_combinePoly_eq_homogEval {k : ℕ} (B : Fin k → ℤ) (S T M : ℤ) :
     MvPolynomial.eval (Sum.elim B ![S, T, M]) (combinePoly k) = homogEval (2 ^ k) (sqElimPoly k
-    (fun i : Fin k ↦ (sepBase B) ^ (2 * (i.1 + 1)) * B i)) S (T - M * S) := by
+    (fun i : Fin k ↦ (sepBase B) ^ (2 * (i.val + 1)) * B i)) S (T - M * S) := by
   unfold combinePoly
   rw [map_homogEval (MvPolynomial.eval (Sum.elim B ![S, T, M])), sqElimPoly_map,
     show (MvPolynomial.eval (Sum.elim B ![S, T, M]) ∘ weightedInputPoly k) =
-      fun i : Fin k ↦ (sepBase B) ^ (2 * (i.1 + 1)) * B i from
+      fun i : Fin k ↦ (sepBase B) ^ (2 * (i.val + 1)) * B i from
       funext fun i ↦ eval_weightedInputPoly B S T M i]
   simp
 
@@ -1133,7 +1139,7 @@ public theorem eval_combinePoly_zero_modulus {k : ℕ} (B : Fin k → ℤ) (T M 
     (Sum.elim B ![0, T, M]) (combinePoly k) = T ^ (2 ^ k) := by
   rw [eval_combinePoly_eq_homogEval]
   simp only [mul_zero, sub_zero, homogEval_zero_scale]
-  let c_Z : Fin k → ℤ := fun i ↦ (sepBase B) ^ (2 * (i.1 + 1)) * B i
+  let c_Z : Fin k → ℤ := fun i ↦ (sepBase B) ^ (2 * (i.val + 1)) * B i
   have hcoeff : (sqElimPoly k c_Z).coeff (2 ^ k) = 1 :=
     sqElimPoly_natDegree k c_Z ▸ (sqElimPoly_monic k c_Z).leadingCoeff
   rw [hcoeff, one_mul]
@@ -1145,9 +1151,9 @@ public theorem exists_eval_combinePoly_eq_zero_of_isSquare_of_dvd {k : ℕ} {B :
     T, M]) (combinePoly k) = 0 := by
   choose u hu using hB
   rcases hST with ⟨q, hq⟩
-  let γ_Z : Fin k → ℤ := fun i ↦ (sepBase B) ^ (i.1 + 1) * u i
+  let γ_Z : Fin k → ℤ := fun i ↦ (sepBase B) ^ (i.val + 1) * u i
   let w : ℤ := ∑ i : Fin k, γ_Z i
-  let c_Z : Fin k → ℤ := fun i ↦ (sepBase B) ^ (2 * (i.1 + 1)) * B i
+  let c_Z : Fin k → ℤ := fun i ↦ (sepBase B) ^ (2 * (i.val + 1)) * B i
   refine ⟨q - w, ?_⟩
   have hshift : T - (q - w) * S = w * S := by
     rw [hq]
@@ -1155,7 +1161,7 @@ public theorem exists_eval_combinePoly_eq_zero_of_isSquare_of_dvd {k : ℕ} {B :
   rw [eval_combinePoly_eq_homogEval, hshift, homogEval_mul_scale _ (sqElimPoly_natDegree_le k c_Z)]
   have hγ_sq : ∀ i : Fin k, (γ_Z i) ^ 2 = c_Z i := fun i ↦ by
     simp only [γ_Z, c_Z, hu i]
-    rw [mul_pow, ← pow_mul, Nat.mul_comm (i.1 + 1) 2, sq]
+    rw [mul_pow, ← pow_mul, Nat.mul_comm (i.val + 1) 2, sq]
   change S ^ (2 ^ k) * Polynomial.eval₂ (RingHom.id ℤ) w (sqElimPoly k c_Z) = 0
   rw [eval₂_sqElimPoly_eq_prod (RingHom.id ℤ) c_Z w hγ_sq]
   have hprod0 : (∏ ε : Fin k → Bool, (w - ∑ i : Fin k, (if ε i then (1 : ℤ) else -1) * γ_Z i)) = 0
@@ -1174,7 +1180,7 @@ public theorem exists_eval_combinePoly_eq_zero_iff {k : ℕ} (B : Fin k → ℤ)
   refine ⟨?_, fun ⟨hB, hST⟩ ↦ exists_eval_combinePoly_eq_zero_of_isSquare_of_dvd hB hST⟩
   rintro ⟨M, hM⟩
   rw [eval_combinePoly_eq_homogEval] at hM
-  let c_Z : Fin k → ℤ := fun i ↦ (sepBase B) ^ (2 * (i.1 + 1)) * B i
+  let c_Z : Fin k → ℤ := fun i ↦ (sepBase B) ^ (2 * (i.val + 1)) * B i
   let P_Z : Polynomial ℤ := sqElimPoly k c_Z
   have hS_Q : (S : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hS
   let r_Q : ℚ := ((T - M * S : ℤ) : ℚ) / (S : ℚ)
@@ -1202,13 +1208,13 @@ public theorem exists_eval_combinePoly_eq_zero_iff {k : ℕ} (B : Fin k → ℤ)
       ext n
       simp
     rwa [hhom] at hcast_C
-  let γ_C : Fin k → ℂ := fun i ↦ (sepBase B : ℂ) ^ (i.1 + 1) * cpxSqrtInt (B i)
+  let γ_C : Fin k → ℂ := fun i ↦ (sepBase B : ℂ) ^ (i.val + 1) * cpxSqrtInt (B i)
   have hγ_C : ∀ i : Fin k, (γ_C i) ^ 2 = Int.castRingHom ℂ (c_Z i) := fun i ↦ by
     simp only [γ_C, c_Z, mul_pow, sq_cpxSqrtInt, map_mul, map_pow, eq_intCast]
-    rw [← pow_mul, Nat.mul_comm (i.1 + 1) 2]
+    rw [← pow_mul, Nat.mul_comm (i.val + 1) 2]
   rw [eval₂_sqElimPoly_eq_prod (Int.castRingHom ℂ) c_Z (r_Q : ℂ) hγ_C] at hr_C
   obtain ⟨ε, -, hε0⟩ := Finset.prod_eq_zero_iff.mp hr_C
-  have hsum_rat : (∑ i : Fin k, ((if ε i then (1 : ℤ) else -1 : ℤ) : ℂ) * (sepBase B : ℂ) ^ (i.1 +
+  have hsum_rat : (∑ i : Fin k, ((if ε i then (1 : ℤ) else -1 : ℤ) : ℂ) * (sepBase B : ℂ) ^ (i.val +
       1) * cpxSqrtInt (B i)) ∈ Set.range ((↑) : ℚ → ℂ) := by
     refine ⟨r_Q, (sub_eq_zero.mp hε0).trans (Finset.sum_congr rfl fun i _ ↦ ?_)⟩
     cases ε i
@@ -1294,7 +1300,7 @@ public theorem exists_eval_combinePoly_coprimeLinear_iff {k : ℕ} (B : Fin k �
 /-- Substitution of `σ`-variate integer polynomials `(B, S, T, M)` into `combinePoly k`. -/
 public noncomputable def substCombinePoly {σ : Type*} {k : ℕ} (B : Fin k → MvPolynomial σ ℤ) (S T M
     : MvPolynomial σ ℤ) : MvPolynomial σ ℤ :=
-  MvPolynomial.bind₁ (Sum.elim B ![S, T, M]) (combinePoly k)
+  MvPolynomial.aeval (Sum.elim B ![S, T, M]) (combinePoly k)
 
 /-- Evaluating `substCombinePoly B S T M` at `x : σ → ℤ` evaluates `combinePoly k` at the
 evaluated polynomial tuple. -/
@@ -1303,9 +1309,8 @@ evaluated polynomial tuple. -/
     MvPolynomial.eval (Sum.elim (fun i ↦ MvPolynomial.eval x (B i)) ![MvPolynomial.eval x S,
     MvPolynomial.eval x T, MvPolynomial.eval x M]) (combinePoly k) := by
   unfold substCombinePoly
-  have haev := MvPolynomial.aeval_bind₁ x (Sum.elim B ![S, T, M]) (combinePoly k)
   change MvPolynomial.aeval x _ = MvPolynomial.aeval _ (combinePoly k)
-  rw [haev]
+  rw [MvPolynomial.comp_aeval_apply]
   refine congrArg (fun g ↦ MvPolynomial.aeval g (combinePoly k)) (funext fun idx ↦ ?_)
   rcases idx with i | j
   · rfl

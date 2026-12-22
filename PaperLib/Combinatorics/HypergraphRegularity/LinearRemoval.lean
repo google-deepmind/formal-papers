@@ -325,9 +325,9 @@ theorem uniform_finiteField_linear_removal_of_cols.{u} (m : ℕ) {ε : ℝ} (hε
   by_cases hm : 1 ≤ m
   · have h_ex : ∀ k : Icc 1 m, ∃ δ : ℝ, 0 < δ ∧
         ∀ {F : Type u} [Field F] [Fintype F] [DecidableEq F]
-          (A : Matrix (Fin k.1) (Fin m) F) (X : Fin m → Finset F),
+          (A : Matrix (Fin k.val) (Fin m) F) (X : Fin m → Finset F),
           (#{x ∈ Fintype.piFinset X | A.mulVec x = 0} : ℝ) ≤
-            δ * (Fintype.card F : ℝ) ^ (m - k.1) →
+            δ * (Fintype.card F : ℝ) ^ (m - k.val) →
           ∃ X' : Fin m → Finset F, (∀ j, X' j ⊆ X j) ∧
             (∀ j, (#(X j \ X' j) : ℝ) ≤ ε * (Fintype.card F : ℝ)) ∧
             ∀ x ∈ Fintype.piFinset X', A.mulVec x ≠ 0 :=

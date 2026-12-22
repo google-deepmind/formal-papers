@@ -56,6 +56,11 @@ $1$-Wasserstein convergence on proper and finite-dimensional real normed spaces,
 - `MeasureTheory.exists_halfDiracZeroTwo_empirical_w1_witness`,
   `MeasureTheory.not_uniform_empiricalWassersteinRate_one_one`,
   `MeasureTheory.exists_notMem_wassersteinMomentBall_two_two`
+
+## References
+
+* Irina Wang, Cole Becker, Bart Van Parys, Bartolomeo Stellato, *Mean Robust Optimization*,
+  arXiv:2207.10820 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -223,7 +228,8 @@ theorem exists_measurablePartition_ball {E : Type*} [NormedAddCommGroup E] [Prop
     · exact ⟨Fin.last K, by simpa only [Q, Fin.snoc_last, mem_compl_iff] using hx⟩
   have hc_norm : ∀ i : Fin (K + 1), ‖c i‖ ≤ M :=
     Fin.lastCases (by simpa only [c, Fin.snoc_last, norm_zero] using hM) fun i ↦ by
-      simpa only [c, Fin.snoc_castSucc, Metric.mem_closedBall, dist_zero_right] using (e i).1.2
+      simpa only [c, Fin.snoc_castSucc, Metric.mem_closedBall, dist_zero_right] using
+        (e i).val.property
   refine ⟨K, Q, c, hQ_meas, hQ_disj, hQ_cover, hc_norm, fun i ↦ ?_, by simp [Q], by simp [c]⟩
   simpa only [Q, c, Fin.snoc_castSucc] using hQ₀_sub i
 

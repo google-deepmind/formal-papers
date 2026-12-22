@@ -24,6 +24,11 @@ subsets (edges) of polyhedra, and subdeterminant-bounded integer matrices.
 - `Optimization.IsPolytopeEdge`, `Optimization.IsPolytopeEdge.exists_eq_segment`: 1-dimensional
   convex extreme subsets of polyhedra and their characterization as closed segments between distinct
   extreme points for bounded rational polyhedra.
+
+## References
+
+* Martin Henk, Stefan Kuhlmann, Robert Weismantel, *On Lattice Width of Lattice-Free Polyhedra
+  and Height of Hilbert Bases*, arXiv:2110.02893 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +75,7 @@ theorem mem_vertexCone_iff_sub_nonneg {A : Matrix m n ℝ} {b : m → ℝ} {v x 
 theorem vertexCone_eq_submatrix_halfspacePolyhedron (A : Matrix m n ℝ) (b : m → ℝ) (v : n → ℝ) :
     A.vertexCone b v =
       (A.submatrix (Subtype.val : {i : m // (A *ᵥ v) i = b i} → m) id).halfspacePolyhedron
-        (fun i ↦ b i.1) := by
+        (fun i ↦ b i.val) := by
   ext x; simp [Subtype.forall, Pi.le_def, mulVec, dotProduct]
 
 /-- Every vertex cone `A.vertexCone b v` is convex. -/
@@ -105,7 +110,7 @@ theorem extremePoints_vertexCone_eq_singleton [Finite m] {A : Matrix m n ℝ} {b
   refine Set.Subset.antisymm (A.extremePoints_vertexCone_subset_singleton b v) ?_
   have hv_mem : v ∈
       (A.submatrix (Subtype.val : {i : m // (A *ᵥ v) i = b i} → m) id).halfspacePolyhedron
-        (fun i ↦ b i.1) := by
+        (fun i ↦ b i.val) := by
     rw [← A.vertexCone_eq_submatrix_halfspacePolyhedron b v]; exact A.self_mem_vertexCone b v
   rw [Set.singleton_subset_iff, A.vertexCone_eq_submatrix_halfspacePolyhedron b v,
     mem_extremePoints_halfspacePolyhedron_iff]
@@ -119,25 +124,25 @@ theorem extremePoints_vertexCone_eq_singleton [Finite m] {A : Matrix m n ℝ} {b
 is a rational polyhedron. -/
 theorem isRationalPolyhedron_rat_vertexCone [Finite m] (A : Matrix m n ℚ) (b : m → ℚ)
     (v : n → ℝ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       ((A.map (Rat.cast : ℚ → ℝ)).vertexCone (fun i ↦ (b i : ℝ)) v) := by
   rw [vertexCone_eq_submatrix_halfspacePolyhedron]
   let I := {i : m // ((A.map (Rat.cast : ℚ → ℝ)) *ᵥ v) i = (b i : ℝ)}
-  change TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+  change TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
     (((A.submatrix (Subtype.val : I → m) id).map (Rat.cast : ℚ → ℝ)).halfspacePolyhedron
-      (fun i : I ↦ ((b i.1 : ℚ) : ℝ)))
+      (fun i : I ↦ ((b i.val : ℚ) : ℝ)))
   exact isRationalPolyhedron_rat_halfspacePolyhedron _ _
 
 /-- For a finite-row integer matrix `A : Matrix m n ℤ` and `b : m → ℤ`, the vertex cone at `v`
 is a rational polyhedron. -/
 theorem isRationalPolyhedron_vertexCone [Finite m] (A : Matrix m n ℤ) (b : m → ℤ) (v : n → ℝ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       ((A.map (Int.cast : ℤ → ℝ)).vertexCone (fun i ↦ (b i : ℝ)) v) := by
   rw [vertexCone_eq_submatrix_halfspacePolyhedron]
   let I := {i : m // ((A.map (Int.cast : ℤ → ℝ)) *ᵥ v) i = (b i : ℝ)}
-  change TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+  change TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
     (((A.submatrix (Subtype.val : I → m) id).map (Int.cast : ℤ → ℝ)).halfspacePolyhedron
-      (fun i : I ↦ ((b i.1 : ℤ) : ℝ)))
+      (fun i : I ↦ ((b i.val : ℤ) : ℝ)))
   exact isRationalPolyhedron_int_halfspacePolyhedron _ _
 
 end VertexCone
@@ -362,7 +367,7 @@ edge of a bounded rational polyhedron `P ⊆ (n → ℝ)` containing an extreme 
 `E = segment ℝ v u` for a distinct extreme point `u ≠ v` of `P`. -/
 theorem IsPolytopeEdge.exists_eq_segment {n : Type*} [Finite n]
     {P E : Set (n → ℝ)} {v : n → ℝ}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (hbdd : Bornology.IsBounded P) (hE : IsPolytopeEdge P E) (hvE : v ∈ E)
     (hv : v ∈ Set.extremePoints ℝ P) :
     ∃ u ∈ Set.extremePoints ℝ P, u ≠ v ∧ E = segment ℝ v u :=

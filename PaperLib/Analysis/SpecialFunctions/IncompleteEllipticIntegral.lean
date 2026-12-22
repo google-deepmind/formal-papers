@@ -43,6 +43,12 @@ $\theta \in \mathbb{R}$ whenever $m \le 1$), and vanishes wherever $m \sin^2 \th
   $|\varphi| < \pi / 2$, giving
   $\left.\frac{\partial}{\partial m}\right|_{m=1} E(\varphi \mid m)
   = -\mathrm{artanh}(\tan(\varphi / 2)) + \frac{1}{2}\sin \varphi$.
+
+## References
+
+* Damian R Sowinski, Jonathan Carroll-Nellenback, Robert N Markwick, Jordi Piñero, Marcelo
+  Gleiser, et al., *Semantic Information in a model of Resource Gathering Agents*,
+  arXiv:2304.03286 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

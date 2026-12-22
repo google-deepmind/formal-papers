@@ -1,9 +1,12 @@
 module
 
+
+public import TauCeti.CategoryTheory.Subobject.Pullback
 public import PaperLib.CategoryTheory.RegularCategory.EffectiveEpi.Descent
 public import PaperLib.CategoryTheory.Closed.LocallyCartesianClosed.Over
 public import Mathlib.CategoryTheory.Limits.Lattice
 public import Mathlib.Order.Heyting.Hom
+import Mathlib.CategoryTheory.Category.GaloisConnection
 
 /-!
 # Coherent Categories, Universal Subobject Quantification, and Heyting Categories
@@ -23,7 +26,7 @@ and `CofiniteOrFiniteSet`).
 - `CategoryTheory.CommSq.subobject_exists_pullback_le`,
   `CategoryTheory.IsPullback.subobject_pullback_exists`: lax and exact Beck–Chevalley laws.
 - `CategoryTheory.IsCoherentCategory`, `CategoryTheory.isCoherentCategory_iff`,
-  `CategoryTheory.Subobject.pullback_bot`, `CategoryTheory.Subobject.pullback_sup`,
+  `CategoryTheory.IsCoherentCategory.pullback_bot`, `CategoryTheory.Subobject.pullback_sup`,
   `CategoryTheory.Subobject.pullbackBoundedLatticeHom`,
   `CategoryTheory.Subobject.exists_arrow_pullback_eq_inf`,
   `CategoryTheory.Subobject.distribLattice`,
@@ -164,6 +167,8 @@ class IsCoherentCategory (C : Type u) [Category.{v} C] [Regular C] [HasFiniteCop
     (Subobject.pullback f).obj (P ⊔ Q) =
       (Subobject.pullback f).obj P ⊔ (Subobject.pullback f).obj Q
 
+attribute [simp, grind =] IsCoherentCategory.pullback_bot
+
 /-- Characterization of `IsCoherentCategory C` by pullback preservation of `⊥` and `⊔`. -/
 theorem isCoherentCategory_iff (C : Type u) [Category.{v} C] [Regular C] [HasFiniteCoproducts C]
     [InitialMonoClass C] :
@@ -191,12 +196,6 @@ section Coherent
 
 variable [Regular C] [HasFiniteCoproducts C] [InitialMonoClass C] [IsCoherentCategory C]
 
-/-- In a coherent category, subobject pullback along any morphism preserves `⊥`. -/
-@[simp, grind =]
-theorem pullback_bot {X Y : C} (f : X ⟶ Y) :
-    (Subobject.pullback f).obj ⊥ = ⊥ :=
-  IsCoherentCategory.pullback_bot f
-
 /-- In a coherent category, subobject pullback along any morphism preserves binary joins `⊔`. -/
 @[simp, grind =]
 theorem pullback_sup {X Y : C} (f : X ⟶ Y) (P Q : Subobject Y) :
@@ -211,13 +210,13 @@ noncomputable def pullbackBoundedLatticeHom {X Y : C} (f : X ⟶ Y) :
   map_sup' := Subobject.pullback_sup f
   map_inf' := Subobject.inf_pullback f
   map_top' := Subobject.pullback_top f
-  map_bot' := Subobject.pullback_bot f
+  map_bot' := IsCoherentCategory.pullback_bot f
 
 /-- Definitional unfolding of `Subobject.pullbackBoundedLatticeHom f`. -/
 lemma pullbackBoundedLatticeHom_def {X Y : C} (f : X ⟶ Y) :
     pullbackBoundedLatticeHom f = BoundedLatticeHom.mk
       ⟨⟨(Subobject.pullback f).obj, Subobject.pullback_sup f⟩, Subobject.inf_pullback f⟩
-      (Subobject.pullback_top f) (Subobject.pullback_bot f) := rfl
+      (Subobject.pullback_top f) (IsCoherentCategory.pullback_bot f) := rfl
 
 /-- Evaluation of `Subobject.pullbackBoundedLatticeHom f` on a subobject `P : Subobject Y`. -/
 @[simp, grind =]
@@ -528,7 +527,7 @@ theorem pullback_himp [Regular C] [HasBinaryCoproducts C] [HasUniversalSubobject
 theorem pullback_compl [Regular C] [HasFiniteCoproducts C] [InitialMonoClass C]
     [IsHeytingCategory C] {W X : C} (f : W ⟶ X) (P : Subobject X) :
     (Subobject.pullback f).obj Pᶜ = ((Subobject.pullback f).obj P)ᶜ := by
-  rw [← himp_bot, pullback_himp, pullback_bot, himp_bot]
+  rw [← himp_bot, pullback_himp, IsCoherentCategory.pullback_bot, himp_bot]
 
 /-- Bundled `HeytingHom` induced by `Subobject.pullback f` in a Heyting category. -/
 noncomputable def pullbackHeytingHom [Regular C] [HasFiniteCoproducts C] [InitialMonoClass C]
@@ -537,7 +536,7 @@ noncomputable def pullbackHeytingHom [Regular C] [HasFiniteCoproducts C] [Initia
   toFun := (Subobject.pullback f).obj
   map_sup' := Subobject.pullback_sup f
   map_inf' := Subobject.inf_pullback f
-  map_bot' := Subobject.pullback_bot f
+  map_bot' := IsCoherentCategory.pullback_bot f
   map_himp' := Subobject.pullback_himp f
 
 /-- Definitional unfolding of `Subobject.pullbackHeytingHom f`. -/
@@ -545,7 +544,7 @@ lemma pullbackHeytingHom_def [Regular C] [HasFiniteCoproducts C] [InitialMonoCla
     [IsHeytingCategory C] {W X : C} (f : W ⟶ X) :
     pullbackHeytingHom f = HeytingHom.mk
       ⟨⟨(Subobject.pullback f).obj, Subobject.pullback_sup f⟩, Subobject.inf_pullback f⟩
-      (Subobject.pullback_bot f) (Subobject.pullback_himp f) := rfl
+      (IsCoherentCategory.pullback_bot f) (Subobject.pullback_himp f) := rfl
 
 /-- Evaluation of `Subobject.pullbackHeytingHom f` on a subobject `P : Subobject X`. -/
 @[simp, grind =]
@@ -673,12 +672,12 @@ the principal ideal `Set.Iic x = {z : L | z ≤ x}`. -/
 noncomputable def subobjectOrderIsoIic {L : Type u} [PartialOrder L] (x : L) :
     Subobject x ≃o Set.Iic x where
   toFun P := ⟨(P : L), leOfHom P.arrow⟩
-  invFun z := Subobject.mk (homOfLE z.2)
+  invFun z := Subobject.mk (homOfLE z.property)
   left_inv P := Subobject.mk_eq_of_comm (homOfLE (leOfHom P.arrow)) (Iso.refl _)
     (Subsingleton.elim _ _)
   right_inv z := Subtype.ext (le_antisymm
-    (leOfHom (Subobject.underlyingIso (homOfLE z.2)).hom)
-    (leOfHom (Subobject.underlyingIso (homOfLE z.2)).inv))
+    (leOfHom (Subobject.underlyingIso (homOfLE z.property)).hom)
+    (leOfHom (Subobject.underlyingIso (homOfLE z.property)).inv))
   map_rel_iff' {P Q} :=
     ⟨fun h ↦ Subobject.le_of_comm (homOfLE (Subtype.mk_le_mk.mp h)) (Subsingleton.elim _ _),
       fun h ↦ Subtype.mk_le_mk.mpr (leOfHom (Subobject.ofLE P Q h))⟩
@@ -691,7 +690,7 @@ lemma subobjectOrderIsoIic_apply_coe {L : Type u} [PartialOrder L] (x : L) (P : 
 /-- Evaluation of the inverse of `PartialOrder.subobjectOrderIsoIic x` on `z : Set.Iic x`. -/
 @[simp, grind =]
 lemma subobjectOrderIsoIic_symm_apply {L : Type u} [PartialOrder L] (x : L) (z : Set.Iic x) :
-    (subobjectOrderIsoIic x).symm z = Subobject.mk (homOfLE z.2) := rfl
+    (subobjectOrderIsoIic x).symm z = Subobject.mk (homOfLE z.property) := rfl
 
 end PartialOrder
 
@@ -830,10 +829,10 @@ namespace HeytingAlgebra
 instance instIsHeytingCategory {H : Type u} [HeytingAlgebra H] :
     IsHeytingCategory H :=
   DistribLattice.isHeytingCategory_iff_forall_heytingResidual_Iic.mpr fun x ↦
-    ⟨fun p q ↦ ⟨(p.1 ⇨ q.1) ⊓ x, Set.mem_Iic.mpr inf_le_right⟩, fun r p q ↦ by
+    ⟨fun p q ↦ ⟨(p.val ⇨ q.val) ⊓ x, Set.mem_Iic.mpr inf_le_right⟩, fun r p q ↦ by
       change (r : H) ≤ ((p : H) ⇨ (q : H)) ⊓ x ↔ (r : H) ⊓ (p : H) ≤ (q : H)
       rw [le_inf_iff, le_himp_iff]
-      exact and_iff_left (Set.mem_Iic.mp r.2)⟩
+      exact and_iff_left (Set.mem_Iic.mp r.property)⟩
 
 end HeytingAlgebra
 
@@ -916,30 +915,30 @@ instance instLattice : Lattice CofiniteOrFiniteSet :=
 
 /-- `DistribLattice` structure on `CofiniteOrFiniteSet` inherited from `Set (Option ℕ)`. -/
 instance instDistribLattice : DistribLattice CofiniteOrFiniteSet where
-  le_sup_inf a b c := show (a.1 ⊔ b.1) ⊓ (a.1 ⊔ c.1) ≤ a.1 ⊔ b.1 ⊓ c.1 from le_sup_inf
+  le_sup_inf a b c := show (a.val ⊔ b.val) ⊓ (a.val ⊔ c.val) ≤ a.val ⊔ b.val ⊓ c.val from le_sup_inf
 
 /-- `BoundedOrder` structure on `CofiniteOrFiniteSet` with bottom `∅` and top `Set.univ`. -/
 instance instBoundedOrder : BoundedOrder CofiniteOrFiniteSet where
   top := ⟨Set.univ, .inl trivial⟩
-  le_top a := Set.subset_univ a.1
+  le_top a := Set.subset_univ a.val
   bot := ⟨∅, .inr Set.finite_empty⟩
-  bot_le a := Set.empty_subset a.1
+  bot_le a := Set.empty_subset a.val
 
 /-- Underlying set of the bottom element `⊥ : CofiniteOrFiniteSet`. -/
 @[simp, grind =]
-lemma val_bot : (⊥ : CofiniteOrFiniteSet).1 = ∅ := rfl
+lemma val_bot : (⊥ : CofiniteOrFiniteSet).val = ∅ := rfl
 
 /-- Underlying set of the top element `⊤ : CofiniteOrFiniteSet`. -/
 @[simp, grind =]
-lemma val_top : (⊤ : CofiniteOrFiniteSet).1 = Set.univ := rfl
+lemma val_top : (⊤ : CofiniteOrFiniteSet).val = Set.univ := rfl
 
 /-- Underlying set of the join `A ⊔ B` in `CofiniteOrFiniteSet`. -/
 @[simp, grind =]
-lemma val_sup (A B : CofiniteOrFiniteSet) : (A ⊔ B).1 = A.1 ∪ B.1 := rfl
+lemma val_sup (A B : CofiniteOrFiniteSet) : (A ⊔ B).val = A.val ∪ B.val := rfl
 
 /-- Underlying set of the meet `A ⊓ B` in `CofiniteOrFiniteSet`. -/
 @[simp, grind =]
-lemma val_inf (A B : CofiniteOrFiniteSet) : (A ⊓ B).1 = A.1 ∩ B.1 := rfl
+lemma val_inf (A B : CofiniteOrFiniteSet) : (A ⊓ B).val = A.val ∩ B.val := rfl
 
 end CofiniteOrFiniteSet
 
@@ -961,11 +960,11 @@ theorem not_exists_heytingResidual_cofiniteOrFiniteSet :
     cases hx₁.symm.trans hx₂
   have hinf : (Set.range (some : ℕ → Option ℕ)).Infinite :=
     Set.infinite_range_of_injective (Option.some_injective ℕ)
-  have hsub : Set.range (some : ℕ → Option ℕ) ⊆ H.1 := by
+  have hsub : Set.range (some : ℕ → Option ℕ) ⊆ H.val := by
     rintro _ ⟨n, rfl⟩
     exact hsingle n (Set.mem_singleton _)
-  have hnone : none ∈ H.1 := by
-    rcases H.2 with hnone | hfin
+  have hnone : none ∈ H.val := by
+    rcases H.property with hnone | hfin
     · exact hnone
     · exact False.elim (hinf (hfin.subset hsub))
   have hbot : H ⊓ ⟨{none}, .inl (Set.mem_singleton none)⟩ ≤ ⊥ := (hH H).mpr le_rfl

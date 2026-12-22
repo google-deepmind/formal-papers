@@ -63,6 +63,8 @@ under standard Lean axioms.
 * F. Colombo, I. Sabadini, D. C. Struppa, and A. Yger, *Superoscillating sequences and
   supershifts for families of generalized functions*, Complex Anal. Oper. Theory 16 (2022),
   art. 34.
+* F. Colombo, I. Sabadini, D. C. Struppa, A. Yger, *Analyticity and supershift with irregular
+  sampling*, arXiv:2312.05089 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -311,7 +313,7 @@ theorem regularTrigPoly_eq_mul_pow (ε : ℕ → ℝ) (n : ℕ) (lam x : ℝ) :
       _root_.Complex.exp
         (_root_.Complex.I * (x : ℂ) *
           ((1 - 2 * ((ν + ε n * (((n + 1 : ℕ) : ℝ) - ν)) / ((n + 1 : ℕ) : ℝ)) : ℝ) : ℂ)) := by
-    rw [← _root_.Complex.exp_nat_mul, ← _root_.Complex.exp_nat_mul,
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul,
       ← _root_.Complex.exp_add, ← _root_.Complex.exp_add]
     congr 1
     simp only [θ]

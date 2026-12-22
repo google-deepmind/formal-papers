@@ -32,6 +32,11 @@ reparametrization invariances, equivalence bridges to `HasInterlacingRoots` and
   `isLineInterlacedBy_iff_brandenInterlaces_of_comp_eq`)
 - Critical-line witnesses (`isLineInterlacedBy_criticalLine_quad_linear`,
   `not_isLineInterlacedBy_criticalLine_quad_shiftedLinear`)
+
+## References
+
+* Akihiro Higashitani, Yumi Yamada, *The distribution of roots of Ehrhart polynomials for the
+  dual of root polytopes of type C*, arXiv:2105.11677 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

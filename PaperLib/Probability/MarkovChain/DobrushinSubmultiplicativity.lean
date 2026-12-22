@@ -39,6 +39,8 @@ and `P.mixingTime π (1 / 4)` for every `ε > 0`, proved under standard Lean axi
 
 * D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, 2nd ed., American Mathematical
   Society, Providence, RI, 2017, ISBN 978-1-4704-2962-1, Section 4.4.
+* Thomas C. Hull, Marcus Michelen, Corrine Yap, *On random locally flat-foldable origami*,
+  arXiv:2502.04279 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

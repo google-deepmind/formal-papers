@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Calculus.ImplicitContDiff
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.SymmetricFinite
 
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
@@ -22,33 +24,25 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
-# Higher-Order Partial Derivatives and Finite-$C^n$ Schwarz Symmetry
+# Higher-Order Partial Derivatives
 
-This module develops finite-order iterated directional derivatives, finite-$C^n$ Schwarz symmetry of
-`iteratedFDeriv`, multi-index coordinate partial derivatives on `(Fin d → 𝕜) → F`, and mixed
-product-space partial derivatives on `(Fin d → 𝕜) × 𝕜 → F`:
+This module develops multi-index coordinate partial derivatives on `(Fin d → 𝕜) → F` and mixed
+product-space partial derivatives on `(Fin d → 𝕜) × 𝕜 → F` on top of
+`TauCeti.iteratedFDerivAlong` and finite-$C^n$ Schwarz symmetry from
+`TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList` / `SymmetricFinite`:
 
-1. **Iterated directional derivatives and finite-$C^n$ Schwarz symmetry**:
-   `Analysis.iterDirectionalDeriv`, regularity preservation `ContDiffAt.iterDirectionalDeriv_of_le`,
-   identification `Analysis.iterDirectionalDeriv_eq_iteratedFDeriv`, list-permutation invariance
-   `ContDiffAt.iterDirectionalDeriv_perm`, and `ContDiffAt.iteratedFDeriv_comp_perm_of_le` /
-   `ContDiffAt.domDomCongr_iteratedFDeriv_of_le` extending Mathlib's analytic `ω` symmetry to
-   finite `ContDiffAt` exponents satisfying `minSmoothness 𝕜 m ≤ n`.
-2. **Coordinate partial derivatives indexed by `MultiIndex d`**:
+1. **Coordinate partial derivatives indexed by `MultiIndex d`**:
    `MultiIndex.partialDeriv`, `MultiIndex.iterPartialDeriv`, regularity order reduction, Schwarz
    commutativity `MultiIndex.partialDeriv_iterPartialDeriv`, algebraic differentiation rules, and
    exact monomial evaluation `MultiIndex.iterPartialDeriv_monomial` /
    `MultiIndex.iterPartialDeriv_monomial_at_zero`.
-3. **Mixed partial derivatives on `(Fin d → 𝕜) × 𝕜 → F` and implicit-function derivatives**:
+2. **Mixed partial derivatives on `(Fin d → 𝕜) × 𝕜 → F` and implicit-function derivatives**:
    `MultiIndex.partialCoordX`, `MultiIndex.partialCoordY`, `MultiIndex.mixedPartialDeriv`,
    commutativity and regularity rules, the section chain rule
    `MultiIndex.partialDeriv_comp_section`, and `ContDiffAt.implicitFunction_partialDeriv`.
 
 ## Main declarations
 
-* `Analysis.iterDirectionalDeriv`, `ContDiffAt.iterDirectionalDeriv_of_le`,
-  `Analysis.iterDirectionalDeriv_eq_iteratedFDeriv`, `ContDiffAt.iterDirectionalDeriv_perm`,
-  `ContDiffAt.iteratedFDeriv_comp_perm_of_le`, `ContDiffAt.domDomCongr_iteratedFDeriv_of_le`.
 * `MultiIndex.partialDeriv`, `MultiIndex.iterPartialDeriv`, `MultiIndex.contDiffAt_partialDeriv`,
   `MultiIndex.contDiffAt_iterPartialDeriv`, `MultiIndex.partialDeriv_iterPartialDeriv`,
   `MultiIndex.iterPartialDeriv_add`, `MultiIndex.iterPartialDeriv_monomial`,
@@ -56,6 +50,11 @@ product-space partial derivatives on `(Fin d → 𝕜) × 𝕜 → F`:
 * `MultiIndex.partialCoordX`, `MultiIndex.partialCoordY`, `MultiIndex.mixedPartialDeriv`,
   `MultiIndex.partialCoordX_mixedPartialDeriv`, `MultiIndex.partialCoordY_mixedPartialDeriv`,
   `MultiIndex.partialDeriv_comp_section`, `ContDiffAt.implicitFunction_partialDeriv`.
+
+## References
+
+* Shaul Zemel, *On Higher Partial Derivatives of Implicit Functions and their Combinatorics*,
+  arXiv:2212.10172 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set
@@ -63,205 +62,11 @@ open scoped ContDiff Nat Topology
 
 public section
 
-/-! ### 1. Iterated Directional Derivatives and Finite-$C^n$ Schwarz Symmetry -/
-
-section DirectionalSymm
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-namespace Analysis
-
-/-- Iterated directional Fréchet derivative of `f : E → F` along a list of directions
-`v = [v₀, ..., vₖ₋₁]`, differentiating along the tail first and along `v₀` last. -/
-@[expose] noncomputable def iterDirectionalDeriv (v : List E) (f : E → F) : E → F :=
-  v.foldr (fun d g x ↦ fderiv 𝕜 g x d) f
-
-/-- Unfolding lemma for `Analysis.iterDirectionalDeriv`. -/
-theorem iterDirectionalDeriv_def (v : List E) (f : E → F) :
-    iterDirectionalDeriv (𝕜 := 𝕜) v f = v.foldr (fun d g x ↦ fderiv 𝕜 g x d) f :=
-  rfl
-
-@[simp, grind =]
-theorem iterDirectionalDeriv_nil (f : E → F) :
-    iterDirectionalDeriv (𝕜 := 𝕜) [] f = f :=
-  rfl
-
-@[simp, grind =]
-theorem iterDirectionalDeriv_cons (d : E) (v : List E) (f : E → F) (x : E) :
-    iterDirectionalDeriv (𝕜 := 𝕜) (d :: v) f x =
-      fderiv 𝕜 (iterDirectionalDeriv (𝕜 := 𝕜) v f) x d :=
-  rfl
-
-/-- `Analysis.iterDirectionalDeriv` depends only on the germ of `f` at `x`. -/
-theorem iterDirectionalDeriv_congr_of_eventuallyEq {v : List E} {f g : E → F} {x : E}
-    (h : f =ᶠ[𝓝 x] g) :
-    iterDirectionalDeriv (𝕜 := 𝕜) v f x = iterDirectionalDeriv (𝕜 := 𝕜) v g x := by
-  induction v generalizing x with
-  | nil => exact h.eq_of_nhds
-  | cons d v ih =>
-    have hev : iterDirectionalDeriv (𝕜 := 𝕜) v f =ᶠ[𝓝 x] iterDirectionalDeriv (𝕜 := 𝕜) v g :=
-      (eventually_eventuallyEq_nhds.mpr h).mono fun _ hy ↦ ih hy
-    rw [iterDirectionalDeriv_cons, iterDirectionalDeriv_cons,
-      Filter.EventuallyEq.fderiv_eq (𝕜 := 𝕜) hev]
-
-end Analysis
-
-open Analysis
-
-namespace ContDiffAt
-
-/-- Pointwise `ContDiffAt` order reduction for `Analysis.iterDirectionalDeriv`. -/
-theorem iterDirectionalDeriv_of_le {v : List E} {f : E → F} {x : E}
-    {m n : WithTop ℕ∞} (hf : ContDiffAt 𝕜 n f x) (hmn : m + (v.length : ℕ) ≤ n) :
-    ContDiffAt 𝕜 m (Analysis.iterDirectionalDeriv (𝕜 := 𝕜) v f) x := by
-  induction v generalizing m with
-  | nil =>
-    simpa only [List.length_nil, Nat.cast_zero, add_zero, iterDirectionalDeriv_nil] using
-      hf.of_le hmn
-  | cons d v ih =>
-    have hmn' : (m + 1) + (v.length : ℕ) ≤ n := by
-      calc
-        (m + 1) + (v.length : ℕ) = m + ((v.length + 1 : ℕ) : WithTop ℕ∞) := by
-          push_cast
-          ring
-        _ ≤ n := hmn
-    have hv : ContDiffAt 𝕜 (m + 1) (Analysis.iterDirectionalDeriv (𝕜 := 𝕜) v f) x := ih hmn'
-    let ev : (E →L[𝕜] F) →L[𝕜] F := ContinuousLinearMap.apply 𝕜 F d
-    exact ev.contDiff.contDiffAt.comp x (hv.fderiv_right le_rfl)
-
-end ContDiffAt
-
-/-- For a `C^{v.length}` map `f` at `x`, `iterDirectionalDeriv v f x` agrees with the iterated
-Fréchet derivative `iteratedFDeriv 𝕜 v.length f x` evaluated on `v`. -/
-theorem Analysis.iterDirectionalDeriv_eq_iteratedFDeriv {v : List E} {f : E → F} {x : E}
-    (hf : ContDiffAt 𝕜 (v.length : ℕ) f x) :
-    iterDirectionalDeriv (𝕜 := 𝕜) v f x =
-      iteratedFDeriv 𝕜 v.length f x (fun i ↦ v[i]) := by
-  induction v generalizing x with
-  | nil =>
-    simp [iterDirectionalDeriv_nil, iteratedFDeriv_zero_apply]
-  | cons d v ih =>
-    have hf_ev : ∀ᶠ y in 𝓝 x, ContDiffAt 𝕜 ((v.length + 1 : ℕ) : WithTop ℕ∞) f y :=
-      hf.eventually (by simp)
-    have hgerms : iterDirectionalDeriv (𝕜 := 𝕜) v f =ᶠ[𝓝 x]
-        fun y ↦ iteratedFDeriv 𝕜 v.length f y (fun i ↦ v[i]) := by
-      filter_upwards [hf_ev] with y hy
-      exact ih (hy.of_le (by norm_cast; simp))
-    have hdiff : DifferentiableAt 𝕜 (iteratedFDeriv 𝕜 v.length f) x :=
-      (hf.iteratedFDeriv_right (m := 1) (by simp [add_comm])).differentiableAt
-        one_ne_zero
-    let w : Fin (d :: v).length → E := fun i ↦ (d :: v)[i]
-    have htail : (fun i : Fin v.length ↦ v[i]) = Fin.tail w := by
-      ext i
-      rfl
-    calc
-      iterDirectionalDeriv (𝕜 := 𝕜) (d :: v) f x
-          = fderiv 𝕜 (fun y ↦ iteratedFDeriv 𝕜 v.length f y (Fin.tail w)) x (w 0) := by
-            rw [iterDirectionalDeriv_cons, hgerms.fderiv_eq, htail]
-            rfl
-      _ = iteratedFDeriv 𝕜 (d :: v).length f x w :=
-            (hdiff.iteratedFDeriv_succ_apply_left' (m := w)).symm
-
-namespace ContDiffAt
-
-/-- Permutation invariance of `Analysis.iterDirectionalDeriv` for `C^{minSmoothness 𝕜 v₁.length}`
-maps at `x`. -/
-theorem iterDirectionalDeriv_perm {v₁ v₂ : List E} (hp : v₁.Perm v₂)
-    {f : E → F} {x : E} {n : WithTop ℕ∞} (hf : ContDiffAt 𝕜 n f x)
-    (hn : minSmoothness 𝕜 v₁.length ≤ n) :
-    iterDirectionalDeriv (𝕜 := 𝕜) v₁ f x = iterDirectionalDeriv (𝕜 := 𝕜) v₂ f x := by
-  induction hp generalizing x n with
-  | nil => rfl
-  | @cons d l₁ l₂ _ ih =>
-    have hn' : minSmoothness 𝕜 (l₁.length + 1 : ℕ) ≤ n := by simpa [List.length_cons] using hn
-    obtain ⟨n', hn', hn'n, hn'ne⟩ := exist_minSmoothness_le_ne_infty hn'
-    have hf_ev : ∀ᶠ y in 𝓝 x, ContDiffAt 𝕜 n' f y := (hf.of_le hn'n).eventually hn'ne
-    have hmin : minSmoothness 𝕜 l₁.length ≤ n' :=
-      (minSmoothness_monotone (by norm_cast; omega)).trans hn'
-    have hev : iterDirectionalDeriv (𝕜 := 𝕜) l₁ f =ᶠ[𝓝 x]
-        iterDirectionalDeriv (𝕜 := 𝕜) l₂ f := by
-      filter_upwards [hf_ev] with y hy
-      exact ih hy hmin
-    rw [iterDirectionalDeriv_cons, iterDirectionalDeriv_cons,
-      Filter.EventuallyEq.fderiv_eq (𝕜 := 𝕜) hev]
-  | @swap d₁ d₂ l =>
-    have hadd : minSmoothness 𝕜 2 + (l.length : ℕ∞ω) ≤ n := by
-      have hlen : ((d₂ :: d₁ :: l).length : ℕ∞ω) = (2 : ℕ∞ω) + (l.length : ℕ∞ω) := by
-        simp only [List.length_cons]
-        push_cast
-        ring
-      rwa [hlen, minSmoothness_add] at hn
-    have hl : ContDiffAt 𝕜 (minSmoothness 𝕜 2) (iterDirectionalDeriv (𝕜 := 𝕜) l f) x :=
-      hf.iterDirectionalDeriv_of_le hadd
-    exact TauCeti.fderiv_fderiv_apply_comm hl le_rfl d₁ d₂
-  | @trans l₁ l₂ l₃ h₁₂ _ ih₁₂ ih₂₃ =>
-    have hlen : l₂.length = l₁.length := h₁₂.length_eq.symm
-    exact (ih₁₂ hf hn).trans (ih₂₃ hf (hlen ▸ hn))
-
-end ContDiffAt
-
-private lemma list_ofFn_comp_perm {α : Type*} {m : ℕ} (v : Fin m → α) (σ : Equiv.Perm (Fin m)) :
-    (List.ofFn (v ∘ σ)).Perm (List.ofFn v) := by
-  classical
-  rw [List.perm_iff_count]
-  intro y
-  simp only [List.count_ofFn]
-  exact Finset.card_bij (fun i _ ↦ σ i)
-    (fun i hi ↦ by simpa using hi)
-    (fun i₁ _ i₂ _ h ↦ σ.injective h)
-    (fun j hj ↦ ⟨σ.symm j, by simpa using hj, by simp⟩)
-
-private lemma iterDirectionalDeriv_ofFn_eq_iteratedFDeriv {m : ℕ} (v : Fin m → E)
-    {f : E → F} {x : E} (hf : ContDiffAt 𝕜 (m : ℕ∞ω) f x) :
-    iterDirectionalDeriv (𝕜 := 𝕜) (List.ofFn v) f x = iteratedFDeriv 𝕜 m f x v := by
-  have hlen : (List.ofFn v).length = m := List.length_ofFn
-  have hcast : ContDiffAt 𝕜 ((List.ofFn v).length : ℕ∞ω) f x := by rwa [hlen]
-  rw [Analysis.iterDirectionalDeriv_eq_iteratedFDeriv hcast]
-  have haux : ∀ (k : ℕ) (hk : k = m) (w : Fin k → E),
-      (∀ i : Fin k, w i = v (Fin.cast hk i)) →
-      iteratedFDeriv 𝕜 k f x w = iteratedFDeriv 𝕜 m f x v := by
-    rintro k rfl w hw
-    congr 1
-    ext i
-    exact hw i
-  exact haux (List.ofFn v).length hlen (fun i ↦ (List.ofFn v)[i]) fun _ ↦ by
-    simp; rfl
-
-namespace ContDiffAt
-
-/-- **Finite-order Schwarz symmetry for `iteratedFDeriv`.** For any map `f : E → F` that is
-`C^n` at `x` with `minSmoothness 𝕜 m ≤ n` (in particular `C^m` over `ℝ` or `ℂ`), `iteratedFDeriv 𝕜
-m f x` is invariant under permuting its `m` arguments. -/
-theorem iteratedFDeriv_comp_perm_of_le {n : WithTop ℕ∞} {f : E → F} {x : E}
-    (hf : ContDiffAt 𝕜 n f x) {m : ℕ} (hm : minSmoothness 𝕜 m ≤ n) (v : Fin m → E)
-    (σ : Equiv.Perm (Fin m)) :
-    iteratedFDeriv 𝕜 m f x (v ∘ σ) = iteratedFDeriv 𝕜 m f x v := by
-  have hmf : ContDiffAt 𝕜 (m : ℕ∞ω) f x := hf.of_le (le_minSmoothness.trans hm)
-  rw [← iterDirectionalDeriv_ofFn_eq_iteratedFDeriv (𝕜 := 𝕜) (v ∘ σ) hmf,
-    ← iterDirectionalDeriv_ofFn_eq_iteratedFDeriv (𝕜 := 𝕜) v hmf]
-  exact hf.iterDirectionalDeriv_perm (list_ofFn_comp_perm v σ)
-    (by simpa [List.length_ofFn] using hm)
-
-/-- Bundled `domDomCongr` version of finite-order Schwarz symmetry for `iteratedFDeriv`. -/
-theorem domDomCongr_iteratedFDeriv_of_le {n : WithTop ℕ∞} {f : E → F} {x : E}
-    (hf : ContDiffAt 𝕜 n f x) {m : ℕ} (hm : minSmoothness 𝕜 m ≤ n) (σ : Equiv.Perm (Fin m)) :
-    (iteratedFDeriv 𝕜 m f x).domDomCongr σ = iteratedFDeriv 𝕜 m f x := by
-  ext v
-  exact hf.iteratedFDeriv_comp_perm_of_le hm v σ
-
-end ContDiffAt
-
-end DirectionalSymm
-
-/-! ### 2. Coordinate Partial Derivatives Indexed by `MultiIndex` -/
+/-! ### 1. Coordinate Partial Derivatives Indexed by `MultiIndex` -/
 
 section CoordinatePartialDeriv
 
 namespace MultiIndex
-
-open Analysis
 
 private lemma count_flatMap_replicate {α : Type*} [BEq α] [LawfulBEq α] (w : α)
     {ι : Type*} (l : List ι) (c : ι → ℕ) (v : ι → α) :
@@ -342,33 +147,34 @@ theorem partialDeriv_def (i : Fin d) (g : (Fin d → 𝕜) → F) (x : Fin d →
     partialDeriv i g x = fderiv 𝕜 g x (Pi.single i (1 : 𝕜)) :=
   rfl
 
-/-- `MultiIndex.partialDeriv` is the one-direction case of `Analysis.iterDirectionalDeriv`. -/
-theorem partialDeriv_eq_iterDirectionalDeriv (i : Fin d) (g : (Fin d → 𝕜) → F) :
-    partialDeriv i g = iterDirectionalDeriv (𝕜 := 𝕜) [Pi.single i (1 : 𝕜)] g :=
-  rfl
+/-- `MultiIndex.partialDeriv` is the one-direction case of `TauCeti.iteratedFDerivAlong`. -/
+theorem partialDeriv_eq_iteratedFDerivAlong (i : Fin d) (g : (Fin d → 𝕜) → F) :
+    partialDeriv i g = TauCeti.iteratedFDerivAlong 𝕜 [Pi.single i (1 : 𝕜)] g := by
+  ext x
+  simp [partialDeriv_def, TauCeti.iteratedFDerivAlong_cons_apply, TauCeti.iteratedFDerivAlong_nil]
 
 /-- Iterated coordinate partial derivative $\partial^\alpha g$ of `g : (Fin d → 𝕜) → F`
 indexed by a multi-index `α : MultiIndex d`. -/
 noncomputable def iterPartialDeriv (α : MultiIndex d) (g : (Fin d → 𝕜) → F) :
     (Fin d → 𝕜) → F :=
-  iterDirectionalDeriv (𝕜 := 𝕜) (coordDirList 𝕜 α) g
+  TauCeti.iteratedFDerivAlong 𝕜 (coordDirList 𝕜 α) g
 
 /-- The zero-order iterated partial derivative is the function itself. -/
 @[simp, grind =]
 theorem iterPartialDeriv_zero (g : (Fin d → 𝕜) → F) :
     iterPartialDeriv (0 : MultiIndex d) g = g := by
-  simp [iterPartialDeriv, coordDirList_zero]
+  simp [iterPartialDeriv, coordDirList_zero, TauCeti.iteratedFDerivAlong_nil]
 
 /-- Iterating coordinate partial differentiation along a single coordinate `i` `k` times. -/
 theorem iterPartialDeriv_single (i : Fin d) (k : ℕ) (g : (Fin d → 𝕜) → F) :
     iterPartialDeriv (Pi.single i k) g = (partialDeriv i)^[k] g := by
   rw [iterPartialDeriv, coordDirList_single]
   induction k with
-  | zero => simp
+  | zero => simp [TauCeti.iteratedFDerivAlong_nil]
   | succ k ih =>
     rw [List.replicate_succ, Function.iterate_succ_apply']
     ext x
-    rw [iterDirectionalDeriv_cons, ih]
+    rw [TauCeti.iteratedFDerivAlong_cons_apply, ih]
     rfl
 
 /-- First-order iterated partial derivative in coordinate `i` equals `partialDeriv i`. -/
@@ -387,21 +193,21 @@ theorem partialDeriv_congr_of_eventuallyEq {i : Fin d} {g₁ g₂ : (Fin d → �
 theorem iterPartialDeriv_congr_of_eventuallyEq {α : MultiIndex d} {g₁ g₂ : (Fin d → 𝕜) → F}
     {x : Fin d → 𝕜} (h : g₁ =ᶠ[𝓝 x] g₂) :
     iterPartialDeriv α g₁ x = iterPartialDeriv α g₂ x :=
-  iterDirectionalDeriv_congr_of_eventuallyEq (𝕜 := 𝕜) h
+  (h.iteratedFDerivAlong (𝕜 := 𝕜) (coordDirList 𝕜 α)).eq_of_nhds
 
 /-- Pointwise `ContDiffAt` order reduction for `MultiIndex.partialDeriv`. -/
 theorem contDiffAt_partialDeriv {i : Fin d} {g : (Fin d → 𝕜) → F} {x : Fin d → 𝕜}
     {m n : WithTop ℕ∞} (hg : ContDiffAt 𝕜 n g x) (hmn : m + 1 ≤ n) :
     ContDiffAt 𝕜 m (partialDeriv i g) x := by
-  rw [partialDeriv_eq_iterDirectionalDeriv]
-  exact hg.iterDirectionalDeriv_of_le (by simpa using hmn)
+  rw [partialDeriv_eq_iteratedFDerivAlong]
+  exact hg.iteratedFDerivAlong [Pi.single i (1 : 𝕜)] (by simpa using hmn)
 
 /-- Pointwise `ContDiffAt` order reduction for `MultiIndex.iterPartialDeriv`. -/
 theorem contDiffAt_iterPartialDeriv {α : MultiIndex d} {g : (Fin d → 𝕜) → F} {x : Fin d → 𝕜}
     {m n : WithTop ℕ∞} (hg : ContDiffAt 𝕜 n g x) (hmn : m + (α.degree : ℕ) ≤ n) :
     ContDiffAt 𝕜 m (iterPartialDeriv α g) x := by
   rw [iterPartialDeriv]
-  exact hg.iterDirectionalDeriv_of_le (by rwa [length_coordDirList])
+  exact hg.iteratedFDerivAlong (coordDirList 𝕜 α) (by rwa [length_coordDirList])
 
 /-- Schwarz composition rule: `iterPartialDeriv α (iterPartialDeriv β g) x` equals
 `iterPartialDeriv (α + β) g x` when `g` has `C^{minSmoothness 𝕜 (α.degree + β.degree)}`
@@ -410,12 +216,8 @@ theorem iterPartialDeriv_add {α β : MultiIndex d} {g : (Fin d → 𝕜) → F}
     {n : WithTop ℕ∞} (hg : ContDiffAt 𝕜 n g x)
     (hn : minSmoothness 𝕜 (α.degree + β.degree) ≤ n) :
     iterPartialDeriv α (iterPartialDeriv β g) x = iterPartialDeriv (α + β) g x := by
-  have hfold : iterDirectionalDeriv (𝕜 := 𝕜) (coordDirList 𝕜 α)
-      (iterDirectionalDeriv (𝕜 := 𝕜) (coordDirList 𝕜 β) g) =
-      iterDirectionalDeriv (𝕜 := 𝕜) (coordDirList 𝕜 α ++ coordDirList 𝕜 β) g := by
-    simp only [iterDirectionalDeriv_def, List.foldr_append]
-  rw [iterPartialDeriv, iterPartialDeriv, hfold, iterPartialDeriv]
-  refine hg.iterDirectionalDeriv_perm (coordDirList_add_perm 𝕜 α β) ?_
+  rw [iterPartialDeriv, iterPartialDeriv, ← TauCeti.iteratedFDerivAlong_append, iterPartialDeriv]
+  refine (coordDirList_add_perm 𝕜 α β).iteratedFDerivAlong_eq_of_contDiffAt hg ?_
   simpa [List.length_append, length_coordDirList] using hn
 
 /-- Applying `partialDeriv i` to `iterPartialDeriv α g` adds `Pi.single i 1` to `α`. -/
@@ -571,33 +373,35 @@ theorem partialDeriv_div {i : Fin d} {g₁ g₂ : (Fin d → 𝕜) → 𝕜} {x 
   field_simp
   ring
 
-theorem iterDirectionalDeriv_const_smul (v : List (Fin d → 𝕜)) (c : 𝕜) (g : (Fin d → 𝕜) → F)
-    (x : Fin d → 𝕜) (n : WithTop ℕ∞) (hg : ContDiffAt 𝕜 n g x) (hv : (v.length : ℕ∞ω) ≤ n) :
-    iterDirectionalDeriv (𝕜 := 𝕜) v (fun u ↦ c • g u) x =
-      c • iterDirectionalDeriv (𝕜 := 𝕜) v g x := by
+private lemma iteratedFDerivAlong_const_smul_at (v : List (Fin d → 𝕜)) (c : 𝕜)
+    (g : (Fin d → 𝕜) → F) (x : Fin d → 𝕜) (n : WithTop ℕ∞) (hg : ContDiffAt 𝕜 n g x)
+    (hv : (v.length : ℕ∞ω) ≤ n) :
+    TauCeti.iteratedFDerivAlong 𝕜 v (fun u ↦ c • g u) x =
+      c • TauCeti.iteratedFDerivAlong 𝕜 v g x := by
   induction v generalizing x n with
-  | nil => simp
+  | nil => simp [TauCeti.iteratedFDerivAlong_nil]
   | cons w v ih =>
     have hn' : (v.length : ℕ∞ω) + 1 ≤ n := by
       simpa only [List.length_cons, Nat.cast_succ] using hv
-    have hev : (fun u ↦ iterDirectionalDeriv (𝕜 := 𝕜) v (fun z ↦ c • g z) u) =ᶠ[𝓝 x]
-        fun u ↦ c • iterDirectionalDeriv (𝕜 := 𝕜) v g u := by
+    have hev : (fun u ↦ TauCeti.iteratedFDerivAlong 𝕜 v (fun z ↦ c • g z) u) =ᶠ[𝓝 x]
+        fun u ↦ c • TauCeti.iteratedFDerivAlong 𝕜 v g u := by
       have hvc : ContDiffAt 𝕜 ((v.length : ℕ) + 1 : ℕ) g x := hg.of_le (by exact_mod_cast hn')
       filter_upwards [hvc.eventually (by simp)] with y hy
       exact ih y _ hy (by norm_cast; omega)
-    have hdiff : DifferentiableAt 𝕜 (iterDirectionalDeriv (𝕜 := 𝕜) v g) x :=
-      (hg.iterDirectionalDeriv_of_le (m := 1) (by
+    have hdiff : DifferentiableAt 𝕜 (TauCeti.iteratedFDerivAlong 𝕜 v g) x :=
+      (hg.iteratedFDerivAlong v (m := 1) (by
         simpa [add_comm] using hn')).differentiableAt one_ne_zero
-    rw [iterDirectionalDeriv_cons, iterDirectionalDeriv_cons, hev.fderiv_eq]
-    have hcs : (fun u ↦ c • iterDirectionalDeriv (𝕜 := 𝕜) v g u) =
-        c • iterDirectionalDeriv (𝕜 := 𝕜) v g := rfl
+    rw [TauCeti.iteratedFDerivAlong_cons_apply, TauCeti.iteratedFDerivAlong_cons_apply,
+      hev.fderiv_eq]
+    have hcs : (fun u ↦ c • TauCeti.iteratedFDerivAlong 𝕜 v g u) =
+        c • TauCeti.iteratedFDerivAlong 𝕜 v g := rfl
     rw [hcs, fderiv_const_smul hdiff, smul_apply]
 
 theorem iterPartialDeriv_const_smul {α : MultiIndex d} {c : 𝕜} {g : (Fin d → 𝕜) → F}
     {x : Fin d → 𝕜} {n : WithTop ℕ∞} (hg : ContDiffAt 𝕜 n g x)
     (hn : (α.degree : ℕ∞ω) ≤ n) :
     iterPartialDeriv α (fun u ↦ c • g u) x = c • iterPartialDeriv α g x :=
-  iterDirectionalDeriv_const_smul (coordDirList 𝕜 α) c g x n hg
+  iteratedFDerivAlong_const_smul_at (coordDirList 𝕜 α) c g x n hg
     (by rwa [length_coordDirList])
 
 theorem iterPartialDeriv_const_mul {α : MultiIndex d} {c : 𝕜} {g : (Fin d → 𝕜) → 𝕜}
@@ -606,18 +410,18 @@ theorem iterPartialDeriv_const_mul {α : MultiIndex d} {c : 𝕜} {g : (Fin d �
     iterPartialDeriv α (fun u ↦ c * g u) x = c * iterPartialDeriv α g x := by
   simpa [smul_eq_mul] using iterPartialDeriv_const_smul (c := c) hg hn
 
-theorem iterDirectionalDeriv_finset_sum {ι : Type*} (s : Finset ι) (v : List (Fin d → 𝕜))
-    (g : ι → (Fin d → 𝕜) → F) (x : Fin d → 𝕜) (n : WithTop ℕ∞)
+private lemma iteratedFDerivAlong_finset_sum_at {ι : Type*} (s : Finset ι)
+    (v : List (Fin d → 𝕜)) (g : ι → (Fin d → 𝕜) → F) (x : Fin d → 𝕜) (n : WithTop ℕ∞)
     (hg : ∀ a ∈ s, ContDiffAt 𝕜 n (g a) x) (hv : (v.length : ℕ∞ω) ≤ n) :
-    iterDirectionalDeriv (𝕜 := 𝕜) v (fun u ↦ ∑ a ∈ s, g a u) x =
-      ∑ a ∈ s, iterDirectionalDeriv (𝕜 := 𝕜) v (g a) x := by
+    TauCeti.iteratedFDerivAlong 𝕜 v (fun u ↦ ∑ a ∈ s, g a u) x =
+      ∑ a ∈ s, TauCeti.iteratedFDerivAlong 𝕜 v (g a) x := by
   induction v generalizing x n with
-  | nil => simp
+  | nil => simp [TauCeti.iteratedFDerivAlong_nil]
   | cons w v ih =>
     have hn' : (v.length : ℕ∞ω) + 1 ≤ n := by
       simpa only [List.length_cons, Nat.cast_succ] using hv
-    have hev : (fun u ↦ iterDirectionalDeriv (𝕜 := 𝕜) v (fun z ↦ ∑ a ∈ s, g a z) u) =ᶠ[𝓝 x]
-        fun u ↦ ∑ a ∈ s, iterDirectionalDeriv (𝕜 := 𝕜) v (g a) u := by
+    have hev : (fun u ↦ TauCeti.iteratedFDerivAlong 𝕜 v (fun z ↦ ∑ a ∈ s, g a z) u) =ᶠ[𝓝 x]
+        fun u ↦ ∑ a ∈ s, TauCeti.iteratedFDerivAlong 𝕜 v (g a) u := by
       have hvc : ∀ a ∈ s, ContDiffAt 𝕜 ((v.length : ℕ) + 1 : ℕ) (g a) x := fun a ha ↦
         (hg a ha).of_le (by exact_mod_cast hn')
       have h_all : ∀ᶠ y in 𝓝 x, ∀ a ∈ s,
@@ -625,20 +429,20 @@ theorem iterDirectionalDeriv_finset_sum {ι : Type*} (s : Finset ι) (v : List (
         (eventually_all_finset s).mpr fun a ha ↦ (hvc a ha).eventually (by simp)
       filter_upwards [h_all] with y hy
       exact ih y _ hy (by norm_cast; omega)
-    have hdiff : ∀ a ∈ s, DifferentiableAt 𝕜 (iterDirectionalDeriv (𝕜 := 𝕜) v (g a)) x :=
-      fun a ha ↦ ((hg a ha).iterDirectionalDeriv_of_le (m := 1) (by
+    have hdiff : ∀ a ∈ s, DifferentiableAt 𝕜 (TauCeti.iteratedFDerivAlong 𝕜 v (g a)) x :=
+      fun a ha ↦ ((hg a ha).iteratedFDerivAlong v (m := 1) (by
         simpa [add_comm] using hn')).differentiableAt one_ne_zero
-    rw [iterDirectionalDeriv_cons, hev.fderiv_eq]
-    have h_fsum : fderiv 𝕜 (fun u ↦ ∑ a ∈ s, iterDirectionalDeriv (𝕜 := 𝕜) v (g a) u) x =
-        ∑ a ∈ s, fderiv 𝕜 (iterDirectionalDeriv (𝕜 := 𝕜) v (g a)) x :=
+    rw [TauCeti.iteratedFDerivAlong_cons_apply, hev.fderiv_eq]
+    have h_fsum : fderiv 𝕜 (fun u ↦ ∑ a ∈ s, TauCeti.iteratedFDerivAlong 𝕜 v (g a) u) x =
+        ∑ a ∈ s, fderiv 𝕜 (TauCeti.iteratedFDerivAlong 𝕜 v (g a)) x :=
       fderiv_fun_sum hdiff
-    simp [h_fsum, iterDirectionalDeriv_cons]
+    simp [h_fsum, TauCeti.iteratedFDerivAlong_cons_apply]
 
 theorem iterPartialDeriv_finset_sum {ι : Type*} (s : Finset ι) {α : MultiIndex d}
     {g : ι → (Fin d → 𝕜) → F} {x : Fin d → 𝕜} {n : WithTop ℕ∞}
     (hg : ∀ a ∈ s, ContDiffAt 𝕜 n (g a) x) (hn : (α.degree : ℕ∞ω) ≤ n) :
     iterPartialDeriv α (fun u ↦ ∑ a ∈ s, g a u) x = ∑ a ∈ s, iterPartialDeriv α (g a) x :=
-  iterDirectionalDeriv_finset_sum s (coordDirList 𝕜 α) g x n hg
+  iteratedFDerivAlong_finset_sum_at s (coordDirList 𝕜 α) g x n hg
     (by rwa [length_coordDirList])
 
 end AlgebraicRules
@@ -823,13 +627,11 @@ end MultiIndex
 
 end CoordinatePartialDeriv
 
-/-! ### 3. Mixed Partial Derivatives on `(Fin d → 𝕜) × 𝕜 → F` and Implicit Functions -/
+/-! ### 2. Mixed Partial Derivatives on `(Fin d → 𝕜) × 𝕜 → F` and Implicit Functions -/
 
 section MixedPartialDeriv
 
 namespace MultiIndex
-
-open Analysis
 
 private def mixedDirList (𝕜 : Type*) [One 𝕜] [Zero 𝕜] {d : ℕ} (I : MultiIndex d) (r : ℕ) :
     List ((Fin d → 𝕜) × 𝕜) :=
@@ -894,7 +696,7 @@ theorem partialCoordY_def (g : (Fin d → 𝕜) × 𝕜 → F) (p : (Fin d → �
 /-- Mixed partial derivative $g_{I y^r}$ on `(Fin d → 𝕜) × 𝕜 → F`. -/
 noncomputable def mixedPartialDeriv (I : MultiIndex d) (r : ℕ) (g : (Fin d → 𝕜) × 𝕜 → F) :
     (Fin d → 𝕜) × 𝕜 → F :=
-  iterDirectionalDeriv (𝕜 := 𝕜) (mixedDirList 𝕜 I r) g
+  TauCeti.iteratedFDerivAlong 𝕜 (mixedDirList 𝕜 I r) g
 
 @[simp, grind =]
 theorem mixedPartialDeriv_zero_zero (g : (Fin d → 𝕜) × 𝕜 → F) :
@@ -902,7 +704,7 @@ theorem mixedPartialDeriv_zero_zero (g : (Fin d → 𝕜) × 𝕜 → F) :
   have hnil : mixedDirList 𝕜 (0 : MultiIndex d) 0 = [] := by
     simp only [mixedDirList, List.replicate_zero, List.nil_append, Pi.zero_apply]
     exact List.flatMap_eq_nil_iff.mpr (by simp)
-  rw [mixedPartialDeriv, hnil, iterDirectionalDeriv_nil]
+  rw [mixedPartialDeriv, hnil, TauCeti.iteratedFDerivAlong_nil]
 
 @[simp, grind =]
 theorem mixedPartialDeriv_zero_one (g : (Fin d → 𝕜) × 𝕜 → F) :
@@ -914,8 +716,8 @@ theorem mixedPartialDeriv_zero_one (g : (Fin d → 𝕜) × 𝕜 → F) :
       List.flatMap_eq_nil_iff.mpr fun _ _ ↦ rfl
     rw [hnil, List.append_nil]
   ext p
-  rw [mixedPartialDeriv, hlist, iterDirectionalDeriv_cons, iterDirectionalDeriv_nil,
-    partialCoordY_def]
+  rw [mixedPartialDeriv, hlist, TauCeti.iteratedFDerivAlong_cons_apply,
+    TauCeti.iteratedFDerivAlong_nil, partialCoordY_def]
 
 @[simp, grind =]
 theorem partialCoordY_mixedPartialDeriv (I : MultiIndex d) (r : ℕ)
@@ -923,7 +725,7 @@ theorem partialCoordY_mixedPartialDeriv (I : MultiIndex d) (r : ℕ)
     partialCoordY (mixedPartialDeriv I r g) = mixedPartialDeriv I (r + 1) g := by
   ext p
   simp only [mixedPartialDeriv, mixedDirList, List.replicate_succ, List.cons_append,
-    iterDirectionalDeriv_cons, partialCoordY_def]
+    TauCeti.iteratedFDerivAlong_cons_apply, partialCoordY_def]
 
 @[simp, grind =]
 theorem mixedPartialDeriv_single_one_zero (i : Fin d) (g : (Fin d → 𝕜) × 𝕜 → F) :
@@ -957,7 +759,8 @@ theorem mixedPartialDeriv_single_one_zero (i : Fin d) (g : (Fin d → 𝕜) × �
           simp [Pi.single_eq_of_ne hne, ih hnd.2 hil]
     exact hmem (List.finRange d) (List.nodup_finRange d) (List.mem_finRange i)
   ext p
-  simp [mixedPartialDeriv, mixedDirList, hmap, partialCoordX_def]
+  simp [mixedPartialDeriv, mixedDirList, hmap, TauCeti.iteratedFDerivAlong_cons_apply,
+    TauCeti.iteratedFDerivAlong_nil, partialCoordX_def]
 
 theorem partialCoordX_congr_of_eventuallyEq {i : Fin d} {g₁ g₂ : (Fin d → 𝕜) × 𝕜 → F}
     {p : (Fin d → 𝕜) × 𝕜} (h : g₁ =ᶠ[𝓝 p] g₂) :
@@ -972,38 +775,35 @@ theorem partialCoordY_congr_of_eventuallyEq {g₁ g₂ : (Fin d → 𝕜) × �
 theorem mixedPartialDeriv_congr_of_eventuallyEq {I : MultiIndex d} {r : ℕ}
     {g₁ g₂ : (Fin d → 𝕜) × 𝕜 → F} {p : (Fin d → 𝕜) × 𝕜} (h : g₁ =ᶠ[𝓝 p] g₂) :
     mixedPartialDeriv I r g₁ p = mixedPartialDeriv I r g₂ p :=
-  iterDirectionalDeriv_congr_of_eventuallyEq (𝕜 := 𝕜) h
+  (h.iteratedFDerivAlong (𝕜 := 𝕜) (mixedDirList 𝕜 I r)).eq_of_nhds
 
 theorem contDiffAt_partialCoordX {i : Fin d} {g : (Fin d → 𝕜) × 𝕜 → F} {p : (Fin d → 𝕜) × 𝕜}
     {m n : WithTop ℕ∞} (hg : ContDiffAt 𝕜 n g p) (hmn : m + 1 ≤ n) :
     ContDiffAt 𝕜 m (partialCoordX i g) p := by
   rw [← mixedPartialDeriv_single_one_zero (𝕜 := 𝕜) i, mixedPartialDeriv]
-  exact hg.iterDirectionalDeriv_of_le (by simpa [length_mixedDirList] using hmn)
+  exact hg.iteratedFDerivAlong _ (by simpa [length_mixedDirList] using hmn)
 
 theorem contDiffAt_partialCoordY {g : (Fin d → 𝕜) × 𝕜 → F} {p : (Fin d → 𝕜) × 𝕜}
     {m n : WithTop ℕ∞} (hg : ContDiffAt 𝕜 n g p) (hmn : m + 1 ≤ n) :
     ContDiffAt 𝕜 m (partialCoordY g) p := by
   rw [← mixedPartialDeriv_zero_one (𝕜 := 𝕜), mixedPartialDeriv]
-  exact hg.iterDirectionalDeriv_of_le (by simpa [length_mixedDirList] using hmn)
+  exact hg.iteratedFDerivAlong _ (by simpa [length_mixedDirList] using hmn)
 
 theorem contDiffAt_mixedPartialDeriv {I : MultiIndex d} {r : ℕ} {g : (Fin d → 𝕜) × 𝕜 → F}
     {p : (Fin d → 𝕜) × 𝕜} {m n : WithTop ℕ∞} (hg : ContDiffAt 𝕜 n g p)
     (hmn : m + (I.degree + r : ℕ) ≤ n) :
     ContDiffAt 𝕜 m (mixedPartialDeriv I r g) p := by
   rw [mixedPartialDeriv]
-  exact hg.iterDirectionalDeriv_of_le (by rwa [length_mixedDirList, add_comm r I.degree])
+  exact hg.iteratedFDerivAlong _ (by rwa [length_mixedDirList, add_comm r I.degree])
 
 theorem mixedPartialDeriv_add {I J : MultiIndex d} {r s : ℕ} {g : (Fin d → 𝕜) × 𝕜 → F}
     {p : (Fin d → 𝕜) × 𝕜} {n : WithTop ℕ∞} (hg : ContDiffAt 𝕜 n g p)
     (hn : minSmoothness 𝕜 (I.degree + r + (J.degree + s)) ≤ n) :
     mixedPartialDeriv I r (mixedPartialDeriv J s g) p =
       mixedPartialDeriv (I + J) (r + s) g p := by
-  have hfold : iterDirectionalDeriv (𝕜 := 𝕜) (mixedDirList 𝕜 I r)
-      (iterDirectionalDeriv (𝕜 := 𝕜) (mixedDirList 𝕜 J s) g) =
-      iterDirectionalDeriv (𝕜 := 𝕜) (mixedDirList 𝕜 I r ++ mixedDirList 𝕜 J s) g := by
-    simp only [iterDirectionalDeriv_def, List.foldr_append]
-  rw [mixedPartialDeriv, mixedPartialDeriv, hfold, mixedPartialDeriv]
-  refine hg.iterDirectionalDeriv_perm (mixedDirList_add_perm 𝕜 I J r s) ?_
+  rw [mixedPartialDeriv, mixedPartialDeriv, ← TauCeti.iteratedFDerivAlong_append,
+    mixedPartialDeriv]
+  refine (mixedDirList_add_perm 𝕜 I J r s).iteratedFDerivAlong_eq_of_contDiffAt hg ?_
   have hlen : (mixedDirList 𝕜 I r ++ mixedDirList 𝕜 J s).length =
       I.degree + r + (J.degree + s) := by
     simp only [List.length_append, length_mixedDirList]
@@ -1106,12 +906,12 @@ private lemma mixedPartialDeriv_eq_iterPartialDeriv_zero_aux {r : ℕ} {g : (Fin
     rw [← partialCoordY_mixedPartialDeriv, partialCoordY_eq_deriv_slice hm_diff,
       hev.deriv_eq, iteratedDeriv_succ]
 
-private lemma iterDirectionalDeriv_map_inl {v : List (Fin d → 𝕜)} {H : (Fin d → 𝕜) × 𝕜 → F}
+private lemma iteratedFDerivAlong_map_inl {v : List (Fin d → 𝕜)} {H : (Fin d → 𝕜) × 𝕜 → F}
     {x : Fin d → 𝕜} {y : 𝕜} (hH : ContDiffAt 𝕜 (v.length : ℕ) H (x, y)) :
-    iterDirectionalDeriv (𝕜 := 𝕜) (v.map fun w ↦ (w, (0 : 𝕜))) H (x, y) =
-      iterDirectionalDeriv (𝕜 := 𝕜) v (fun u ↦ H (u, y)) x := by
+    TauCeti.iteratedFDerivAlong 𝕜 (v.map fun w ↦ (w, (0 : 𝕜))) H (x, y) =
+      TauCeti.iteratedFDerivAlong 𝕜 v (fun u ↦ H (u, y)) x := by
   induction v generalizing x with
-  | nil => simp
+  | nil => simp [TauCeti.iteratedFDerivAlong_nil]
   | cons w v ih =>
     have ht : ContinuousAt (fun u : Fin d → 𝕜 ↦ (u, y)) x :=
       continuousAt_id.prodMk continuousAt_const
@@ -1119,23 +919,24 @@ private lemma iterDirectionalDeriv_map_inl {v : List (Fin d → 𝕜)} {H : (Fin
       filter_upwards [ht.eventually (hH.eventually (by simp))] with u hu
       exact hu.of_le (by norm_cast; simp)
     have hev :
-        (fun u ↦ iterDirectionalDeriv (𝕜 := 𝕜) (v.map fun z ↦ (z, (0 : 𝕜))) H (u, y)) =ᶠ[𝓝 x]
-          fun u ↦ iterDirectionalDeriv (𝕜 := 𝕜) v (fun z ↦ H (z, y)) u := by
+        (fun u ↦ TauCeti.iteratedFDerivAlong 𝕜 (v.map fun z ↦ (z, (0 : 𝕜))) H (u, y)) =ᶠ[𝓝 x]
+          fun u ↦ TauCeti.iteratedFDerivAlong 𝕜 v (fun z ↦ H (z, y)) u := by
       filter_upwards [hHv] with u hu
       exact ih hu
     have hdiff : DifferentiableAt 𝕜
-        (iterDirectionalDeriv (𝕜 := 𝕜) (v.map fun z ↦ (z, (0 : 𝕜))) H) (x, y) := by
-      refine (hH.iterDirectionalDeriv_of_le (m := 1) ?_).differentiableAt one_ne_zero
+        (TauCeti.iteratedFDerivAlong 𝕜 (v.map fun z ↦ (z, (0 : 𝕜))) H) (x, y) := by
+      refine (hH.iteratedFDerivAlong _ (m := 1) ?_).differentiableAt one_ne_zero
       simp [List.length_cons, add_comm]
     have hsec : HasFDerivAt (fun u : Fin d → 𝕜 ↦ (u, y))
         (ContinuousLinearMap.inl 𝕜 (Fin d → 𝕜) 𝕜) x :=
       (hasFDerivAt_id x).prodMk (hasFDerivAt_const y x)
     have hcomp := hdiff.hasFDerivAt.comp x hsec
-    have hfn : (iterDirectionalDeriv (𝕜 := 𝕜) (v.map fun z ↦ (z, (0 : 𝕜))) H ∘
+    have hfn : (TauCeti.iteratedFDerivAlong 𝕜 (v.map fun z ↦ (z, (0 : 𝕜))) H ∘
         fun u ↦ (u, y)) =
-        fun u ↦ iterDirectionalDeriv (𝕜 := 𝕜) (v.map fun z ↦ (z, (0 : 𝕜))) H (u, y) := rfl
+        fun u ↦ TauCeti.iteratedFDerivAlong 𝕜 (v.map fun z ↦ (z, (0 : 𝕜))) H (u, y) := rfl
     rw [hfn] at hcomp
-    rw [List.map_cons, iterDirectionalDeriv_cons, iterDirectionalDeriv_cons, ← hev.fderiv_eq,
+    rw [List.map_cons, TauCeti.iteratedFDerivAlong_cons_apply,
+      TauCeti.iteratedFDerivAlong_cons_apply, ← hev.fderiv_eq,
       hcomp.fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply]
 
 /-- Identification of `mixedPartialDeriv I r g (x, y)` with `iterPartialDeriv I` of the
@@ -1168,7 +969,7 @@ theorem mixedPartialDeriv_eq_iterPartialDeriv_iteratedDeriv {I : MultiIndex d} {
       (coordDirList 𝕜 I).map (fun w ↦ (w, (0 : 𝕜))) := by
     simp only [mixedDirList, List.replicate_zero, List.nil_append, coordDirList, List.map_flatMap,
       List.map_replicate]
-  rw [mixedPartialDeriv, hlist, iterDirectionalDeriv_map_inl
+  rw [mixedPartialDeriv, hlist, iteratedFDerivAlong_map_inl
     (by simpa [length_coordDirList] using hg_slice)]
   exact iterPartialDeriv_congr_of_eventuallyEq hev_slice
 
@@ -1234,10 +1035,10 @@ theorem isInvertible_comp_inr_of_partialCoordY_ne_zero
     {f : (Fin d → 𝕜) × 𝕜 → 𝕜} {p : (Fin d → 𝕜) × 𝕜} (hy : partialCoordY f p ≠ 0) :
     (fderiv 𝕜 f p ∘L .inr 𝕜 (Fin d → 𝕜) 𝕜).IsInvertible := by
   let a : 𝕜 := partialCoordY f p
-  let e : 𝕜 ≃L[𝕜] 𝕜 := ContinuousLinearEquiv.equivOfInverse
+  let e : 𝕜 ≃L[𝕜] 𝕜 := ContinuousLinearEquiv.ofContinuousLinearMap
     (a • ContinuousLinearMap.id 𝕜 𝕜) (a⁻¹ • ContinuousLinearMap.id 𝕜 𝕜)
-    (fun c ↦ by simp [a, smul_eq_mul, inv_mul_cancel_left₀ hy])
-    (fun c ↦ by simp [a, smul_eq_mul, mul_inv_cancel_left₀ hy])
+    (by ext; simp [a, inv_mul_cancel₀ hy])
+    (by ext; simp [a, mul_inv_cancel₀ hy])
   refine ⟨e, ?_⟩
   ext
   simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.comp_apply,

@@ -241,7 +241,7 @@ theorem ofSimpleGraph_isSpanningSubgraph_loopClosure {V : Type*} (G : SimpleGrap
 /-- `Graph.ofSimpleGraph G` is a subgraph of `loopClosure G`. -/
 theorem ofSimpleGraph_le_loopClosure {V : Type*} (G : SimpleGraph V) :
     Graph.ofSimpleGraph G ≤ loopClosure G :=
-  (ofSimpleGraph_isSpanningSubgraph_loopClosure G).1
+  (ofSimpleGraph_isSpanningSubgraph_loopClosure G).le
 
 /-- The edge set of `loopClosure G` is empty if and only if the vertex type `V` is empty. -/
 @[simp, grind =]

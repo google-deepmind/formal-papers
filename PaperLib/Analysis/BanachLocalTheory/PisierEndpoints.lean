@@ -171,11 +171,11 @@ lemma hasCotype_of_steinhausCotypeConst_le (χ : G → 𝕜) (hχ_norm : ∀ g, 
         have hnk_pos : (0 : ℝ) < (nk : ℝ) := Nat.cast_pos.2 hcard_pos
         let e : Fin nk ≃ A k :=
           (finCongr (Fintype.card_coe (A k)).symm).trans (Fintype.equivFin (A k)).symm
-        let yk : Fin nk → X := fun j ↦ y (e j).1
+        let yk : Fin nk → X := fun j ↦ y (e j).val
         have hS_sub : steinhausSecondMoment χ yk ≤ steinhausSecondMoment χ y := by
           have h1 : steinhausSecondMoment χ yk =
-              steinhausSecondMoment χ (fun i : A k ↦ y i.1) :=
-            steinhausSecondMoment_comp_equiv χ e (fun i : A k ↦ y i.1)
+              steinhausSecondMoment χ (fun i : A k ↦ y i.val) :=
+            steinhausSecondMoment_comp_equiv χ e (fun i : A k ↦ y i.val)
           rw [h1]
           exact steinhausSecondMoment_subset_le χ hχ_add h₀ hh₀ y (A k)
         have hL2_lo : √(nk : ℝ) * (((2 : ℝ) ^ (k + 1))⁻¹ * M) ≤
@@ -188,7 +188,7 @@ lemma hasCotype_of_steinhausCotypeConst_le (χ : G → 𝕜) (hχ_norm : ∀ g, 
                 simp [sum_const, nsmul_eq_mul]
             _ ≤ ∑ j : Fin nk, ‖yk j‖ ^ 2 :=
                 sum_le_sum fun j _ ↦ pow_le_pow_left₀ (by positivity)
-                  (mem_filter.1 (e j).2).2.1.le 2
+                  (mem_filter.1 (e j).property).2.1.le 2
         have hspec := steinhausCotypeConst_spec χ hχ_norm hχ_add h₀ hh₀ yk
         have hbnk := hb_pow nk hcard_pos
         have hchain : √(nk : ℝ) * (((2 : ℝ) ^ (k + 1))⁻¹ * M) ≤
@@ -392,14 +392,14 @@ lemma hasType_of_steinhausTypeConst_le (χ : G → 𝕜) (hχ_norm : ∀ g, ‖�
             right_inv := fun i ↦ by by_cases hi : i ∈ A k <;> simp [hi] }
         let e1 : Fin nk ≃ A k :=
           (finCongr (Fintype.card_coe (A k)).symm).trans (Fintype.equivFin (A k)).symm
-        let yk : Fin nk → X := fun j ↦ y (e1 j).1
+        let yk : Fin nk → X := fun j ↦ y (e1 j).val
         have hSyA : steinhausSecondMoment χ (yA k) = steinhausSecondMoment χ yk := by
           have h1 : yA k ∘ e =
-              Sum.elim (fun i : A k ↦ y i.1) (0 : {i : Fin m // i ∉ A k} → X) := by
+              Sum.elim (fun i : A k ↦ y i.val) (0 : {i : Fin m // i ∉ A k} → X) := by
             ext s; rcases s with ⟨i, hi⟩ | ⟨i, hi⟩ <;> simp [e, yA, hi]
           rw [← steinhausSecondMoment_comp_equiv χ e (yA k), h1,
             steinhausSecondMoment_sumElim_zero]
-          exact (steinhausSecondMoment_comp_equiv χ e1 (fun i : A k ↦ y i.1)).symm
+          exact (steinhausSecondMoment_comp_equiv χ e1 (fun i : A k ↦ y i.val)).symm
         rw [hSyA]
         have hnk_le : (nk : ℝ) ≤ ((2 : ℝ) ^ (k + 1)) ^ p := by
           have h1 : (nk : ℝ) * (((2 : ℝ) ^ (k + 1))⁻¹ * L) ^ p ≤ L ^ p := by
@@ -431,7 +431,7 @@ lemma hasType_of_steinhausTypeConst_le (χ : G → 𝕜) (hχ_norm : ∀ g, ‖�
           calc ∑ j : Fin nk, ‖yk j‖ ^ 2
               ≤ ∑ _j : Fin nk, (((2 : ℝ) ^ k)⁻¹ * L) ^ 2 :=
                 sum_le_sum fun j _ ↦ pow_le_pow_left₀ (norm_nonneg _)
-                  (mem_filter.1 (e1 j).2).2.2 2
+                  (mem_filter.1 (e1 j).property).2.2 2
             _ = (nk : ℝ) * (((2 : ℝ) ^ k)⁻¹ * L) ^ 2 := by simp [sum_const, nsmul_eq_mul]
         have hspec := steinhausTypeConst_spec χ hχ_norm yk
         have hank := ha_pow nk hcard_pos

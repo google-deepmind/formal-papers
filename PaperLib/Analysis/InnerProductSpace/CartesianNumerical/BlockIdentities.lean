@@ -52,6 +52,8 @@ continuity, normality, square-zero, and off-diagonal `2 × 2` block-operator ide
   DOI `10.1215/20088752-2017-0029`.
 * John B. Conway, *A Course in Functional Analysis*, Springer, 1985,
   DOI `10.1007/978-1-4757-3828-5`.
+* Shiva Sheybani, Hamid Reza Moradi, Mohammad Sababheh, *Integral Numerical Radius and Operator
+  Matrix Bounds*, arXiv:2602.14460 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

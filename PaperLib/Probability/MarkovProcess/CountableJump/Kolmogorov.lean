@@ -53,6 +53,12 @@ jump processes:
   `ProbabilityTheory.jumpTransitionKernel_apply_singleton_pos_of_reaches`,
   `ProbabilityTheory.isIrreducible_jumpTransitionKernel_of_embedded`,
   `ProbabilityTheory.isAperiodic_jumpTransitionKernel`.
+
+## References
+
+* Peter W. Glynn, Zeyu Zheng, *Approximation of Markov chain expectations and the key role of
+  stationary distribution convergence*, arXiv:2505.03168 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -89,7 +95,7 @@ theorem jumpTruncProb_succ_eq_backward (Q : S → S → ℝ) [IsConservativeRate
       (Measurable.tsum (f := fun (z : {z // z ≠ x}) (s : ℝ) ↦
         ENNReal.ofReal (Q x z) * jumpStepProbENNReal Q k (t - s) z y) fun z ↦
         measurable_const.mul
-          ((measurable_jumpStepProbENNReal Q k z.1 y).comp (measurable_const.sub measurable_id)))
+          ((measurable_jumpStepProbENNReal Q k z.val y).comp (measurable_const.sub measurable_id)))
   have hstep : ∀ k : ℕ, jumpStepProbENNReal Q (k + 1) t x y = ∫⁻ s in Set.Ioc 0 t, g k s :=
     fun k ↦ jumpStepProbENNReal_succ_eq_backward Q k ht x y
   simp_rw [hstep]
@@ -118,32 +124,33 @@ theorem jumpTruncProb_succ_eq_backward_real (Q : S → S → ℝ) [IsConservativ
   have hsumm : ∀ s ∈ Set.Ioc 0 t,
       Summable fun z : {z // z ≠ x} ↦ Q x z * jumpTruncProb Q m (t - s) z y := fun s _ ↦
     Summable.of_nonneg_of_le
-      (fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-        (jumpTruncProb_nonneg Q m (t - s) z.1 y))
+      (fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+        (jumpTruncProb_nonneg Q m (t - s) z.val y))
       (fun z ↦ mul_le_of_le_one_right
-        (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-        (jumpTruncProb_le_one Q m (t - s) z.1 y))
+        (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+        (jumpTruncProb_le_one Q m (t - s) z.val y))
       ((IsConservativeRateMatrix.summable_row x).comp_injective Subtype.val_injective)
   have hofReal_F : ∀ s ∈ Set.Ioc 0 t, ENNReal.ofReal (F s) = G s := fun s hs ↦ by
     have hnn_term : ∀ z : {z // z ≠ x}, 0 ≤ Q x z * jumpTruncProb Q m (t - s) z y := fun z ↦
-      mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-        (jumpTruncProb_nonneg Q m (t - s) z.1 y)
+      mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+        (jumpTruncProb_nonneg Q m (t - s) z.val y)
     simp only [F, G]
     rw [ENNReal.ofReal_mul (Real.exp_nonneg _),
       ENNReal.ofReal_tsum_of_nonneg hnn_term (hsumm s hs)]
     congr 1
     exact tsum_congr fun z ↦
-      ENNReal.ofReal_mul (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
+      ENNReal.ofReal_mul (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
   have hF_nn_pt : ∀ s : ℝ, 0 ≤ F s := fun s ↦
     mul_nonneg (Real.exp_nonneg _)
-      (tsum_nonneg fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-        (jumpTruncProb_nonneg Q m (t - s) z.1 y))
+      (tsum_nonneg fun z ↦ mul_nonneg
+          (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+        (jumpTruncProb_nonneg Q m (t - s) z.val y))
   have hG_meas : Measurable G :=
     (ENNReal.measurable_ofReal.comp ((measurable_const_mul _).exp)).mul
       (Measurable.tsum (f := fun (z : {z // z ≠ x}) (s : ℝ) ↦
         ENNReal.ofReal (Q x z) * ENNReal.ofReal (jumpTruncProb Q m (t - s) z y)) fun z ↦
         measurable_const.mul (ENNReal.measurable_ofReal.comp
-          ((measurable_jumpTruncProb Q m z.1 y).comp (measurable_const.sub measurable_id))))
+          ((measurable_jumpTruncProb Q m z.val y).comp (measurable_const.sub measurable_id))))
   have hm_real : AEStronglyMeasurable F (volume.restrict (Set.Ioc 0 t)) := by
     refine (ENNReal.measurable_toReal.comp hG_meas).aestronglyMeasurable.congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
@@ -156,15 +163,16 @@ theorem jumpTruncProb_succ_eq_backward_real (Q : S → S → ℝ) [IsConservativ
     have hexp_le : Real.exp (-jumpHoldingRate Q x * s) ≤ 1 :=
       Real.exp_le_one_iff.mpr (by nlinarith [jumpHoldingRate_nonneg Q x, hs.1])
     have hsum_nn : 0 ≤ ∑' z : {z // z ≠ x}, Q x z * jumpTruncProb Q m (t - s) z y :=
-      tsum_nonneg fun z ↦ mul_nonneg (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-        (jumpTruncProb_nonneg Q m (t - s) z.1 y)
+      tsum_nonneg fun z ↦ mul_nonneg
+          (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+        (jumpTruncProb_nonneg Q m (t - s) z.val y)
     have hsum_le : (∑' z : {z // z ≠ x}, Q x z * jumpTruncProb Q m (t - s) z y) ≤
         jumpHoldingRate Q x := by
       rw [← tsum_offDiag_eq_jumpHoldingRate Q x]
       exact Summable.tsum_le_tsum
         (fun z ↦ mul_le_of_le_one_right
-          (IsConservativeRateMatrix.offDiag_nonneg x z.1 z.2.symm)
-          (jumpTruncProb_le_one Q m (t - s) z.1 y))
+          (IsConservativeRateMatrix.offDiag_nonneg x z.val z.property.symm)
+          (jumpTruncProb_le_one Q m (t - s) z.val y))
         (hsumm s hs)
         ((IsConservativeRateMatrix.summable_row x).comp_injective Subtype.val_injective)
     rw [Real.norm_eq_abs, abs_of_nonneg (hF_nn_pt s)]
@@ -199,7 +207,7 @@ theorem jumpTruncProb_succ_eq_forward (Q : S → S → ℝ) [IsConservativeRateM
   have hg : ∀ k : ℕ, Measurable (g k) := fun k ↦
     (Measurable.tsum (f := fun (z : {z // z ≠ y}) (s : ℝ) ↦
       jumpStepProbENNReal Q k s x z * ENNReal.ofReal (Q z y)) fun z ↦
-      (measurable_jumpStepProbENNReal Q k x z.1).mul measurable_const).mul
+      (measurable_jumpStepProbENNReal Q k x z.val).mul measurable_const).mul
       (ENNReal.measurable_ofReal.comp ((measurable_const_mul _).comp
         (measurable_const.sub measurable_id)).exp)
   have hstep : ∀ k : ℕ, jumpStepProbENNReal Q (k + 1) t x y = ∫⁻ s in Set.Ioc 0 t, g k s :=
@@ -220,7 +228,7 @@ theorem jumpTransitionKernel_singleton_eq_forward (Q : S → S → ℝ) [IsConse
     jumpTransitionKernel Q t x {y} =
       ENNReal.ofReal (Real.exp (-jumpHoldingRate Q y * t) * if y = x then 1 else 0) +
         ∫⁻ s in Set.Ioc 0 t,
-          (∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.1} * ENNReal.ofReal (Q z.1 y)) *
+          (∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.val} * ENNReal.ofReal (Q z.val y)) *
             ENNReal.ofReal (Real.exp (-jumpHoldingRate Q y * (t - s))) := by
   rw [jumpTransitionKernel_singleton_eq_tsum_jumpStepProb Q hnonexp ht x y,
     tsum_eq_zero_add' CompleteLattice.summable]
@@ -230,12 +238,12 @@ theorem jumpTransitionKernel_singleton_eq_forward (Q : S → S → ℝ) [IsConse
     · subst hyx; rfl
     · simp [hyx]
   · let g : ℕ → ℝ → ℝ≥0∞ := fun k s ↦
-      (∑' z : {z // z ≠ y}, jumpStepProbENNReal Q k s x z.1 * ENNReal.ofReal (Q z.1 y)) *
+      (∑' z : {z // z ≠ y}, jumpStepProbENNReal Q k s x z.val * ENNReal.ofReal (Q z.val y)) *
         ENNReal.ofReal (Real.exp (-jumpHoldingRate Q y * (t - s)))
     have hg : ∀ k : ℕ, Measurable (g k) := fun k ↦
       (Measurable.tsum (f := fun (z : {z // z ≠ y}) (s : ℝ) ↦
-        jumpStepProbENNReal Q k s x z.1 * ENNReal.ofReal (Q z.1 y)) fun z ↦
-        (measurable_jumpStepProbENNReal Q k x z.1).mul measurable_const).mul
+        jumpStepProbENNReal Q k s x z.val * ENNReal.ofReal (Q z.val y)) fun z ↦
+        (measurable_jumpStepProbENNReal Q k x z.val).mul measurable_const).mul
         (ENNReal.measurable_ofReal.comp ((measurable_const_mul _).comp
           (measurable_const.sub measurable_id)).exp)
     have hstep : ∀ k : ℕ, jumpStepProbENNReal Q (k + 1) t x y = ∫⁻ s in Set.Ioc 0 t, g k s :=
@@ -248,7 +256,7 @@ theorem jumpTransitionKernel_singleton_eq_forward (Q : S → S → ℝ) [IsConse
     congr 1
     refine tsum_congr fun z ↦ ?_
     rw [ENNReal.tsum_mul_right,
-      ← jumpTransitionKernel_singleton_eq_tsum_jumpStepProb Q hnonexp hs.1.le x z.1]
+      ← jumpTransitionKernel_singleton_eq_tsum_jumpStepProb Q hnonexp hs.1.le x z.val]
 
 /-- **Chapman–Kolmogorov semigroup identity.** For a conservative non-explosive rate matrix `Q`,
 the transition kernels `jumpTransitionKernel Q t` form a continuous-time Markov semigroup on
@@ -276,10 +284,10 @@ theorem isMarkovSemigroup_jumpTransitionKernel (Q : S → S → ℝ) [IsConserva
     exact tsum_prod.symm
   rw [hprod]
   let e : (Σ n : ℕ, Fin (n + 1)) ≃ ℕ × ℕ :=
-    { toFun := fun ⟨n, i⟩ ↦ (i.1, n - i.1)
+    { toFun := fun ⟨n, i⟩ ↦ (i.val, n - i.val)
       invFun := fun ⟨i, j⟩ ↦ ⟨i + j, ⟨i, Nat.lt_succ_of_le (Nat.le_add_right i j)⟩⟩
       left_inv := fun ⟨n, i⟩ ↦ by
-        have h : i.1 + (n - i.1) = n := Nat.add_sub_cancel' (Nat.lt_succ_iff.mp i.2)
+        have h : i.val + (n - i.val) = n := Nat.add_sub_cancel' (Nat.lt_succ_iff.mp i.isLt)
         exact Sigma.ext h ((Fin.heq_ext_iff (congrArg (· + 1) h)).mpr rfl)
       right_inv := fun ⟨i, j⟩ ↦ by ext <;> simp }
   rw [← e.tsum_eq, tsum_sigma']
@@ -472,10 +480,10 @@ private lemma mul_lintegral_exp_one_sub_eq {q : ℝ} (hq : 0 < q) :
 theorem tsum_offDiag_invariant_eq_mul_jumpHoldingRate (Q : S → S → ℝ) [IsConservativeRateMatrix Q]
     (hnonexp : IsNonExplosive Q) {π : Measure S} [IsFiniteMeasure π]
     (hπ : ∀ t : ℝ, 0 ≤ t → (jumpTransitionKernel Q t).Invariant π) (y : S) :
-    (∑' z : {z // z ≠ y}, π {z.1} * ENNReal.ofReal (Q z.1 y)) =
+    (∑' z : {z // z ≠ y}, π {z.val} * ENNReal.ofReal (Q z.val y)) =
       π {y} * ENNReal.ofReal (jumpHoldingRate Q y) := by
   classical
-  set A : ℝ≥0∞ := ∑' z : {z // z ≠ y}, π {z.1} * ENNReal.ofReal (Q z.1 y)
+  set A : ℝ≥0∞ := ∑' z : {z // z ≠ y}, π {z.val} * ENNReal.ofReal (Q z.val y)
   set K : ℝ → ℝ≥0∞ := fun s ↦ ENNReal.ofReal (Real.exp (-jumpHoldingRate Q y * (1 - s)))
   have hK_meas : Measurable K :=
     ENNReal.measurable_ofReal.comp
@@ -490,7 +498,7 @@ theorem tsum_offDiag_invariant_eq_mul_jumpHoldingRate (Q : S → S → ℝ) [IsC
   have hterm : ∀ x : S, jumpTransitionKernel Q 1 x {y} * π {x} =
       (if x = y then π {y} * ENNReal.ofReal (Real.exp (-jumpHoldingRate Q y)) else 0) +
         ∫⁻ s in Set.Ioc (0 : ℝ) 1,
-          ((∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.1} * ENNReal.ofReal (Q z.1 y)) *
+          ((∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.val} * ENNReal.ofReal (Q z.val y)) *
             K s) * π {x} := fun x ↦ by
     rw [jumpTransitionKernel_singleton_eq_forward Q hnonexp zero_le_one x y, add_mul]
     congr 1
@@ -499,58 +507,58 @@ theorem tsum_offDiag_invariant_eq_mul_jumpHoldingRate (Q : S → S → ℝ) [IsC
         rw [ite_eq_left rfl, ite_eq_left rfl, mul_one, mul_one, mul_comm]
       · rw [ite_eq_right (Ne.symm hxy), ite_eq_right hxy, mul_zero, ENNReal.ofReal_zero, zero_mul]
     · have hm_x : Measurable fun s : ℝ ↦
-          (∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.1} * ENNReal.ofReal (Q z.1 y)) *
+          (∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.val} * ENNReal.ofReal (Q z.val y)) *
             K s := by
-        have hm_p : ∀ z : {z // z ≠ y}, Measurable fun s : ℝ ↦ jumpTransitionKernel Q s x {z.1} :=
+        have hm_p : ∀ z : {z // z ≠ y}, Measurable fun s : ℝ ↦ jumpTransitionKernel Q s x {z.val} :=
           fun z ↦ by
-            have heq : (fun s : ℝ ↦ jumpTransitionKernel Q s x {z.1}) =
-                fun s : ℝ ↦ if s < 0 then (Measure.dirac x {z.1})
-                  else ∑' k : ℕ, jumpStepProbENNReal Q k s x z.1 := by
+            have heq : (fun s : ℝ ↦ jumpTransitionKernel Q s x {z.val}) =
+                fun s : ℝ ↦ if s < 0 then (Measure.dirac x {z.val})
+                  else ∑' k : ℕ, jumpStepProbENNReal Q k s x z.val := by
               ext s
               split_ifs with hs
               · rw [jumpTransitionKernel_apply_of_nonpos Q hs.le x]
               · exact jumpTransitionKernel_singleton_eq_tsum_jumpStepProb Q hnonexp
-                  (not_lt.mp hs) x z.1
+                  (not_lt.mp hs) x z.val
             rw [heq]
             exact Measurable.ite (measurableSet_lt measurable_id measurable_const) measurable_const
-              (Measurable.tsum fun k ↦ measurable_jumpStepProbENNReal Q k x z.1)
+              (Measurable.tsum fun k ↦ measurable_jumpStepProbENNReal Q k x z.val)
         exact (Measurable.tsum (f := fun (z : {z // z ≠ y}) (s : ℝ) ↦
-          jumpTransitionKernel Q s x {z.1} * ENNReal.ofReal (Q z.1 y)) fun z ↦
+          jumpTransitionKernel Q s x {z.val} * ENNReal.ofReal (Q z.val y)) fun z ↦
           (hm_p z).mul measurable_const).mul hK_meas
       exact (lintegral_mul_const (π {x}) hm_x).symm
   simp_rw [hterm] at h1
   rw [tsum_add, tsum_ite_eq] at h1
   have hint_sum : (∑' x : S, ∫⁻ s in Set.Ioc (0 : ℝ) 1,
-        ((∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.1} * ENNReal.ofReal (Q z.1 y)) *
+        ((∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.val} * ENNReal.ofReal (Q z.val y)) *
           K s) * π {x}) =
       A * ∫⁻ s in Set.Ioc (0 : ℝ) 1, K s := by
     have hm_all : ∀ x : S, Measurable fun s : ℝ ↦
-        ((∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.1} * ENNReal.ofReal (Q z.1 y)) *
+        ((∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.val} * ENNReal.ofReal (Q z.val y)) *
           K s) * π {x} := fun x ↦ by
-      have hm_p : ∀ z : {z // z ≠ y}, Measurable fun s : ℝ ↦ jumpTransitionKernel Q s x {z.1} :=
+      have hm_p : ∀ z : {z // z ≠ y}, Measurable fun s : ℝ ↦ jumpTransitionKernel Q s x {z.val} :=
         fun z ↦ by
-          have heq : (fun s : ℝ ↦ jumpTransitionKernel Q s x {z.1}) =
-              fun s : ℝ ↦ if s < 0 then (Measure.dirac x {z.1})
-                else ∑' k : ℕ, jumpStepProbENNReal Q k s x z.1 := by
+          have heq : (fun s : ℝ ↦ jumpTransitionKernel Q s x {z.val}) =
+              fun s : ℝ ↦ if s < 0 then (Measure.dirac x {z.val})
+                else ∑' k : ℕ, jumpStepProbENNReal Q k s x z.val := by
             ext s
             split_ifs with hs
             · rw [jumpTransitionKernel_apply_of_nonpos Q hs.le x]
             · exact jumpTransitionKernel_singleton_eq_tsum_jumpStepProb Q hnonexp
-                (not_lt.mp hs) x z.1
+                (not_lt.mp hs) x z.val
           rw [heq]
           exact Measurable.ite (measurableSet_lt measurable_id measurable_const) measurable_const
-            (Measurable.tsum fun k ↦ measurable_jumpStepProbENNReal Q k x z.1)
+            (Measurable.tsum fun k ↦ measurable_jumpStepProbENNReal Q k x z.val)
       exact ((Measurable.tsum (f := fun (z : {z // z ≠ y}) (s : ℝ) ↦
-        jumpTransitionKernel Q s x {z.1} * ENNReal.ofReal (Q z.1 y)) fun z ↦
+        jumpTransitionKernel Q s x {z.val} * ENNReal.ofReal (Q z.val y)) fun z ↦
         (hm_p z).mul measurable_const).mul hK_meas).mul measurable_const
     rw [← lintegral_tsum fun x ↦ (hm_all x).aemeasurable.restrict,
       ← lintegral_const_mul A hK_meas]
     refine setLIntegral_congr_fun measurableSet_Ioc fun s hs ↦ ?_
     have hinner_x : ∀ x : S,
-        ((∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.1} * ENNReal.ofReal (Q z.1 y)) *
+        ((∑' z : {z // z ≠ y}, jumpTransitionKernel Q s x {z.val} * ENNReal.ofReal (Q z.val y)) *
           K s) * π {x} =
           (∑' z : {z // z ≠ y},
-            (jumpTransitionKernel Q s x {z.1} * π {x}) * ENNReal.ofReal (Q z.1 y)) * K s :=
+            (jumpTransitionKernel Q s x {z.val} * π {x}) * ENNReal.ofReal (Q z.val y)) * K s :=
       fun x ↦ by
         rw [mul_right_comm, ← ENNReal.tsum_mul_right]
         congr 1
@@ -559,7 +567,7 @@ theorem tsum_offDiag_invariant_eq_mul_jumpHoldingRate (Q : S → S → ℝ) [IsC
     rw [ENNReal.tsum_mul_right, tsum_comm]
     congr 1
     refine tsum_congr fun z ↦ ?_
-    rw [ENNReal.tsum_mul_right, hinv_pt s hs.1.le z.1]
+    rw [ENNReal.tsum_mul_right, hinv_pt s hs.1.le z.val]
   rw [hint_sum] at h1
   rcases eq_or_lt_of_le (jumpHoldingRate_nonneg Q y) with hq0 | hq_pos
   · rw [← hq0, neg_zero, Real.exp_zero, ENNReal.ofReal_one, mul_one] at h1
@@ -652,7 +660,7 @@ theorem invariant_embeddedJumpKernel_withDensity_jumpHoldingRate (Q : S → S �
     · subst hzy; simp
     · rw [ite_eq_right hzy, Set.indicator_of_mem hzy]
   rw [hind, ← tsum_subtype {z : S | z ≠ y} (fun z ↦ π {z} * ENNReal.ofReal (Q z y))]
-  change (∑' z : {z // z ≠ y}, π {z.1} * ENNReal.ofReal (Q z.1 y)) = _
+  change (∑' z : {z // z ≠ y}, π {z.val} * ENNReal.ofReal (Q z.val y)) = _
   rw [tsum_offDiag_invariant_eq_mul_jumpHoldingRate Q hnonexp hπ y, mul_comm]
 
 /-- Every state has strictly positive stay probability at every time `t > 0`:
@@ -722,7 +730,7 @@ private lemma exists_jumpStepProbENNReal_pos_of_pow_pos (Q : S → S → ℝ)
           (Measurable.tsum (f := fun (w : {w // w ≠ x}) (s : ℝ) ↦
             ENNReal.ofReal (Q x w) * jumpStepProbENNReal Q j (t - s) w y) fun w ↦
             measurable_const.mul
-              ((measurable_jumpStepProbENNReal Q j w.1 y).comp
+              ((measurable_jumpStepProbENNReal Q j w.val y).comp
                 (measurable_const.sub measurable_id)))
       rw [jumpStepProbENNReal_succ_eq_backward Q j ht.le x y,
         show (∫⁻ s in Set.Ioc 0 t, ENNReal.ofReal (Real.exp (-jumpHoldingRate Q x * s)) *

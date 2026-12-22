@@ -1,5 +1,9 @@
 module
 
+public import TauCeti.GroupTheory.QuotientGroup.Basic
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
+public import TauCeti.Topology.Algebra.Group.Subgroup
+
 public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Homeomorph.Quotient
@@ -7,6 +11,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+import Mathlib.Topology.Algebra.Order.Archimedean
 import Mathlib.Topology.Instances.AddCircle.Real
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
@@ -17,7 +22,8 @@ Let $G$ be a topological group and $H \le G$ a subgroup. The subgroup $H$ is *co
 coset space $G / H$ equipped with the quotient topology is compact, and $\Gamma \le G$ is a *uniform
 lattice* (or *cocompact lattice*) if $\Gamma$ is discrete in the subspace topology and cocompact in
 $G$. This module develops cocompact subgroups and uniform lattices in multiplicative
-(`Subgroup.IsCocompact`, `Subgroup.IsUniformLattice`) and additive (`AddSubgroup.IsCocompact`,
+(`Subgroup.IsCocompact`, `PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice`) and additive
+(`AddSubgroup.IsCocompact`,
 `AddSubgroup.IsUniformLattice`) groups:
 
 1. **Cocompact subgroups**: typeclass `Subgroup.IsCocompact`, instances on `⊤` and compact ambient
@@ -27,7 +33,8 @@ $G$. This module develops cocompact subgroups and uniform lattices in multiplica
    `(QuotientGroup.mk : G → G ⧸ H) '' K = Set.univ ↔ K * (H : Set G) = Set.univ`, sufficiency of a
    compact left or right transversal in topological groups, and existence of compact left and right
    transversals in locally compact groups.
-3. **Uniform lattices and permanence**: typeclass `Subgroup.IsUniformLattice`, upward monotonicity
+3. **Uniform lattices and permanence**: typeclass
+`PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice`, upward monotonicity
    (`Subgroup.IsCocompact.mono`), finite-transversal and finite-relative-index compact-cover
    descent without local compactness (`Subgroup.isCompact_mul_and_mul_eq_univ_of_finite_mul_eq`,
    `Subgroup.IsCocompact.of_isCompact_mul_eq_univ_of_finite_mul_eq`,
@@ -42,11 +49,12 @@ $G$. This module develops cocompact subgroups and uniform lattices in multiplica
 
 * `Subgroup.IsCocompact`, `AddSubgroup.IsCocompact`, `Subgroup.isCocompact_iff`,
   `QuotientGroup.quotientBotContinuousMulEquiv`, `Subgroup.isCocompact_bot_iff`.
-* `QuotientGroup.image_mk_eq_univ_iff`, `Subgroup.IsCocompact.of_isCompact_mul_eq_univ`,
+* `Subgroup.IsCocompact.of_isCompact_mul_eq_univ`,
   `Subgroup.IsCocompact.of_isCompact_coe_mul_eq_univ`,
   `Subgroup.isCocompact_iff_exists_isCompact_mul_eq_univ`,
   `Subgroup.isCocompact_iff_exists_isCompact_coe_mul_eq_univ`.
-* `Subgroup.IsUniformLattice`, `AddSubgroup.IsUniformLattice`, `Subgroup.isUniformLattice_iff`,
+* `PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice`, `AddSubgroup.IsUniformLattice`,
+  `Subgroup.isUniformLattice_iff`,
   `Subgroup.IsCocompact.mono`, `Subgroup.isCompact_mul_and_mul_eq_univ_of_finite_mul_eq`,
   `Subgroup.IsCocompact.of_isCompact_mul_eq_univ_of_finite_mul_eq`,
   `Subgroup.exists_isCompact_mul_eq_univ_of_isFiniteRelIndex`,
@@ -57,9 +65,8 @@ $G$. This module develops cocompact subgroups and uniform lattices in multiplica
   `Subgroup.isCocompact_map_continuousMulEquiv_iff`,
   `Subgroup.isUniformLattice_map_continuousMulEquiv_iff`,
   `Subgroup.isCocompact_mulAut_conj_smul_iff`, `Subgroup.isUniformLattice_mulAut_conj_smul_iff`,
-  `QuotientGroup.prodHomeomorph`, `Subgroup.prodContinuousMulEquiv`,
-  `Subgroup.isCocompact_prod_iff`, `Subgroup.isUniformLattice_prod_iff`,
-  `Subgroup.discreteTopology_iff_finite_of_compactSpace`,
+  `QuotientGroup.prodHomeomorph`, `Subgroup.isCocompact_prod_iff`,
+  `Subgroup.isUniformLattice_prod_iff`, `Subgroup.discreteTopology_iff_finite_of_compactSpace`,
   `Subgroup.isUniformLattice_iff_finite_of_compactSpace`.
 * `Subgroup.indiscreteTopology_quotient_of_dense`,
   `AddSubgroup.instIsUniformLatticeZMultiplesOneReal`, `AddSubgroup.not_isCocompact_bot_real`,
@@ -69,6 +76,11 @@ $G$. This module develops cocompact subgroups and uniform lattices in multiplica
   `AddSubgroup.not_discreteTopology_range_ratCast_real`,
   `AddSubgroup.exists_isUniformLattice_real`, `AddSubgroup.exists_discrete_not_isCocompact_real`,
   `AddSubgroup.exists_isCocompact_not_discrete_real`.
+
+## References
+
+* Philip Engel, Salim Tayou, *On the non-abelian Hodge locus I*, arXiv:2305.00943 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,20 +144,6 @@ coset in `G ⧸ ⊥`. -/]
 theorem quotientBotContinuousMulEquiv_symm_apply (g : G) :
     quotientBotContinuousMulEquiv.symm g = (g : G ⧸ (⊥ : Subgroup G)) := by rfl
 end QuotientBot
-
-/-- A subset `K ⊆ G` projects onto `G ⧸ H` under `QuotientGroup.mk` if and only if
-`K * (H : Set G) = Set.univ`. -/
-@[to_additive /-- A subset `K ⊆ G` projects onto `G ⧸ H` under `QuotientAddGroup.mk` if and only if
-`K + (H : Set G) = Set.univ`. -/]
-theorem image_mk_eq_univ_iff {G : Type*} [Group G] (H : Subgroup G) (K : Set G) :
-    (QuotientGroup.mk : G → G ⧸ H) '' K = Set.univ ↔ K * (H : Set G) = Set.univ := by
-  rw [Set.eq_univ_iff_forall, Set.eq_univ_iff_forall]
-  refine ⟨fun h g ↦ ?_, fun h q ↦ ?_⟩
-  · obtain ⟨k, hk, hkg⟩ := h (QuotientGroup.mk g)
-    exact ⟨k, hk, k⁻¹ * g, QuotientGroup.eq.mp hkg, mul_inv_cancel_left k g⟩
-  · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    obtain ⟨k, hk, x, hx, rfl⟩ := Set.mem_mul.mp (h g)
-    exact ⟨k, hk, QuotientGroup.eq.mpr (by simpa using hx)⟩
 end QuotientGroup
 
 namespace Subgroup
@@ -226,7 +224,7 @@ theorem IsCocompact.of_isCompact_image_mk_eq_univ {G : Type*} [Group G] [Topolog
 theorem IsCocompact.of_isCompact_mul_eq_univ {G : Type*} [Group G] [TopologicalSpace G]
     {H : Subgroup G} {K : Set G} (hK : IsCompact K) (hKH : K * (H : Set G) = Set.univ) :
     H.IsCocompact :=
-  IsCocompact.of_isCompact_image_mk_eq_univ hK ((QuotientGroup.image_mk_eq_univ_iff H K).mpr hKH)
+  IsCocompact.of_isCompact_image_mk_eq_univ hK (QuotientGroup.image_mk_eq_univ_iff.mpr hKH)
 
 /-- In a group with continuous inversion, if `K ⊆ G` is compact and `H * K = Set.univ`, then `H` is
 cocompact in `G`. -/
@@ -307,30 +305,32 @@ class AddSubgroup.IsUniformLattice {G : Type*} [AddGroup G] [TopologicalSpace G]
 
 /-- A subgroup `Γ` of a topological group `G` is a uniform lattice if `Γ` is discrete in the
 subspace topology and cocompact in `G`. -/
-@[to_additive]
-class Subgroup.IsUniformLattice {G : Type*} [Group G] [TopologicalSpace G]
+@[to_additive _root_.AddSubgroup.IsUniformLattice]
+class _root_.PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice {G : Type*} [Group G]
+  [TopologicalSpace G]
     (Γ : Subgroup G) : Prop extends Γ.IsCocompact where
   /-- The subgroup `Γ` carries the discrete subspace topology. -/
   discreteTopology : DiscreteTopology Γ
 
-attribute [instance] Subgroup.IsUniformLattice.discreteTopology
+attribute [instance] PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice.discreteTopology
   AddSubgroup.IsUniformLattice.discreteTopology
 
 /-- Every additive uniform lattice is cocompact. -/
 add_decl_doc AddSubgroup.IsUniformLattice.toIsCocompact
 
 /-- Every uniform lattice is cocompact. -/
-add_decl_doc Subgroup.IsUniformLattice.toIsCocompact
+add_decl_doc PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice.toIsCocompact
 
 namespace Subgroup
 
 section UniformBasic
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-/-- Propositional equality unfolding `Subgroup.IsUniformLattice`. -/
+/-- Propositional equality unfolding `PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice`. -/
 @[to_additive /-- Propositional equality unfolding `AddSubgroup.IsUniformLattice`. -/]
 theorem isUniformLattice_def (Γ : Subgroup G) :
-    Γ.IsUniformLattice = (DiscreteTopology Γ ∧ CompactSpace (G ⧸ Γ)) :=
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ) = (DiscreteTopology Γ ∧ CompactSpace
+      (G ⧸ Γ)) :=
   propext ⟨fun h ↦ ⟨h.discreteTopology, h.compactSpace_quotient⟩,
     fun ⟨hd, hc⟩ ↦ { toIsCocompact := ⟨hc⟩, discreteTopology := hd }⟩
 
@@ -338,7 +338,8 @@ theorem isUniformLattice_def (Γ : Subgroup G) :
 @[to_additive (attr := simp, grind =) /-- An additive subgroup `Γ` is a uniform lattice in `G` iff
 `Γ` is discrete and `G ⧸ Γ` is compact. -/]
 theorem isUniformLattice_iff (Γ : Subgroup G) :
-    Γ.IsUniformLattice ↔ DiscreteTopology Γ ∧ CompactSpace (G ⧸ Γ) :=
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ) ↔ DiscreteTopology Γ ∧ CompactSpace
+      (G ⧸ Γ) :=
   ⟨fun h ↦ ⟨h.discreteTopology, h.compactSpace_quotient⟩,
     fun ⟨hd, hc⟩ ↦ { toIsCocompact := ⟨hc⟩, discreteTopology := hd }⟩
 
@@ -346,27 +347,32 @@ theorem isUniformLattice_iff (Γ : Subgroup G) :
 @[to_additive /-- An additive subgroup `Γ` is a uniform lattice in `G` iff `Γ` is discrete and
 cocompact. -/]
 theorem isUniformLattice_iff_isCocompact (Γ : Subgroup G) :
-    Γ.IsUniformLattice ↔ DiscreteTopology Γ ∧ Γ.IsCocompact :=
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ) ↔ DiscreteTopology Γ ∧ Γ.IsCocompact
+      :=
   ⟨fun h ↦ ⟨h.discreteTopology, h.toIsCocompact⟩,
     fun ⟨hd, hc⟩ ↦ { toIsCocompact := hc, discreteTopology := hd }⟩
 
 /-- The whole group `⊤ : Subgroup G` is a uniform lattice iff `G` is discrete. -/
 @[to_additive /-- The whole additive group `⊤ : AddSubgroup G` is a uniform lattice iff `G` is
 discrete. -/]
-theorem isUniformLattice_top_iff : (⊤ : Subgroup G).IsUniformLattice ↔ DiscreteTopology G := by
+theorem isUniformLattice_top_iff : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+  (⊤ : Subgroup G)) ↔ DiscreteTopology G := by
   rw [isUniformLattice_iff_isCocompact, and_iff_left instIsCocompactTop]
   exact (Homeomorph.Set.univ G).discreteTopology_iff
 
 /-- The trivial subgroup `⊥ : Subgroup G` is a uniform lattice iff `G` is compact. -/
 @[to_additive /-- The trivial additive subgroup `⊥ : AddSubgroup G` is a uniform lattice iff `G` is
 compact. -/]
-theorem isUniformLattice_bot_iff : (⊥ : Subgroup G).IsUniformLattice ↔ CompactSpace G := by
+theorem isUniformLattice_bot_iff : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+  (⊥ : Subgroup G)) ↔ CompactSpace G := by
   rw [isUniformLattice_iff_isCocompact, isCocompact_bot_iff,
     and_iff_right (inferInstance : DiscreteTopology (⊥ : Subgroup G))]
 
 /-- In a compact topological group, the trivial subgroup `⊥` is a uniform lattice. -/
 @[to_additive /-- In a compact topological additive group, `⊥` is a uniform lattice. -/]
-instance instIsUniformLatticeBot [CompactSpace G] : (⊥ : Subgroup G).IsUniformLattice :=
+instance
+  instIsUniformLatticeBot
+  [CompactSpace G] : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (⊥ : Subgroup G)) :=
   isUniformLattice_bot_iff.mpr inferInstance
 
 /-- In a locally compact group `G` with separately continuous multiplication, `Γ` is a uniform
@@ -375,7 +381,7 @@ lattice iff `Γ` is discrete and `K * Γ = Set.univ` for some compact `K ⊆ G`.
 is a uniform lattice iff `Γ` is discrete and `K + Γ = Set.univ` for some compact `K ⊆ G`. -/]
 theorem isUniformLattice_iff_exists_isCompact_mul_eq_univ [SeparatelyContinuousMul G]
     [LocallyCompactSpace G] (Γ : Subgroup G) :
-    Γ.IsUniformLattice ↔
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ) ↔
       DiscreteTopology Γ ∧ ∃ K : Set G, IsCompact K ∧ K * (Γ : Set G) = Set.univ := by
   rw [isUniformLattice_iff_isCocompact, isCocompact_iff_exists_isCompact_mul_eq_univ]
 
@@ -385,7 +391,7 @@ theorem isUniformLattice_iff_exists_isCompact_mul_eq_univ [SeparatelyContinuousM
 `Γ` is discrete and `Γ + K = Set.univ` for some compact `K ⊆ G`. -/]
 theorem isUniformLattice_iff_exists_isCompact_coe_mul_eq_univ [IsTopologicalGroup G]
     [LocallyCompactSpace G] (Γ : Subgroup G) :
-    Γ.IsUniformLattice ↔
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ) ↔
       DiscreteTopology Γ ∧ ∃ K : Set G, IsCompact K ∧ (Γ : Set G) * K = Set.univ := by
   rw [isUniformLattice_iff_isCocompact, isCocompact_iff_exists_isCompact_coe_mul_eq_univ]
 end UniformBasic
@@ -393,29 +399,13 @@ end UniformBasic
 /-! ### Upward containment, finite-index descent, and commensurability invariance -/
 
 section ContainmentAndCommensurability
-/-- The canonical coset projection `G ⧸ H → G ⧸ K` induced by `H ≤ K` is continuous. -/
-@[to_additive /-- The canonical additive coset projection `G ⧸ H → G ⧸ K` induced by `H ≤ K` is
-continuous. -/]
-theorem continuous_quotientMapOfLE {G : Type*} [Group G] [TopologicalSpace G]
-    {H K : Subgroup G} (hHK : H ≤ K) : Continuous (quotientMapOfLE hHK) :=
-  (QuotientGroup.isQuotientMap_mk H).continuous_iff.mpr <|
-    QuotientGroup.continuous_mk.congr fun g ↦ (quotientMapOfLE_apply_mk hHK g).symm
-
-/-- The canonical coset projection `G ⧸ H → G ⧸ K` induced by `H ≤ K` is surjective. -/
-@[to_additive /-- The canonical additive coset projection `G ⧸ H → G ⧸ K` induced by `H ≤ K` is
-surjective. -/]
-theorem surjective_quotientMapOfLE {G : Type*} [Group G] {H K : Subgroup G} (hHK : H ≤ K) :
-    Function.Surjective (quotientMapOfLE hHK) := fun q ↦ by
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-  exact ⟨QuotientGroup.mk g, quotientMapOfLE_apply_mk hHK g⟩
-
 /-- **Upward containment of cocompactness.** If `H ≤ K` and `H` is cocompact in `G`, then `K` is
 cocompact in `G`. -/
 @[to_additive /-- **Upward containment of cocompactness.** If `H ≤ K` are additive subgroups and `H`
 is cocompact in `G`, then `K` is cocompact in `G`. -/]
 theorem IsCocompact.mono {G : Type*} [Group G] [TopologicalSpace G] {H K : Subgroup G}
     (hHK : H ≤ K) [H.IsCocompact] : K.IsCocompact :=
-  ⟨(surjective_quotientMapOfLE hHK).compactSpace (continuous_quotientMapOfLE hHK)⟩
+  ⟨compactSpace_quotient_of_le hHK⟩
 
 /-- **Finite-transversal compact-cover descent.** In a group `G` with separately continuous
 multiplication, if `K ⊆ G` is compact with `K * H = Set.univ` and `F ⊆ G` is finite with
@@ -459,8 +449,8 @@ theorem exists_isCompact_mul_eq_univ_of_isFiniteRelIndex {G : Type*} [Group G]
   have hFL : (H : Set G) = F * ((L ⊓ H : Subgroup G) : Set G) := Set.ext fun x ↦
     ⟨fun hx ↦ let q : H ⧸ L.subgroupOf H := QuotientGroup.mk ⟨x, hx⟩
       ⟨_, ⟨q, rfl⟩, _, ⟨mem_subgroupOf.mp (QuotientGroup.eq.mp (QuotientGroup.out_eq' q)),
-        H.mul_mem (H.inv_mem (Quotient.out q).2) hx⟩, mul_inv_cancel_left _ x⟩,
-      fun ⟨_, ⟨q, rfl⟩, _, hy, hxy⟩ ↦ hxy ▸ H.mul_mem (Quotient.out q).2 hy.2⟩
+        H.mul_mem (H.inv_mem (Quotient.out q).property) hx⟩, mul_inv_cancel_left _ x⟩,
+      fun ⟨_, ⟨q, rfl⟩, _, hy, hxy⟩ ↦ hxy ▸ H.mul_mem (Quotient.out q).property hy.2⟩
   obtain ⟨hKF, hKFL⟩ :=
     isCompact_mul_and_mul_eq_univ_of_finite_mul_eq hK hKH (Set.finite_range _) hFL
   exact ⟨K * F, hKF, Set.univ_subset_iff.mp
@@ -505,7 +495,8 @@ additive topological group `G`, if `L ≤ H` has finite relative index in `H`, t
 lattice iff `H` is a uniform lattice. -/]
 theorem isUniformLattice_iff_of_isFiniteRelIndex {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [T2Space G] [LocallyCompactSpace G] {L H : Subgroup G} (hLH : L ≤ H)
-    [L.IsFiniteRelIndex H] : L.IsUniformLattice ↔ H.IsUniformLattice := by
+    [L.IsFiniteRelIndex H] : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice L) ↔
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H) := by
   rw [isUniformLattice_iff_isCocompact, isUniformLattice_iff_isCocompact,
     discreteTopology_iff_of_isFiniteRelIndex hLH, isCocompact_iff_of_isFiniteRelIndex hLH]
 
@@ -538,7 +529,8 @@ Hausdorff additive topological group `G`, commensurable additive subgroups `H` a
 simultaneously uniform lattices. -/]
 theorem Commensurable.isUniformLattice_iff {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [T2Space G] [LocallyCompactSpace G] {H K : Subgroup G}
-    (h : H.Commensurable K) : H.IsUniformLattice ↔ K.IsUniformLattice := by
+    (h : H.Commensurable K) : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H) ↔
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice K) := by
   rw [isUniformLattice_iff_isCocompact, isUniformLattice_iff_isCocompact,
     h.discreteTopology_iff, h.isCocompact_iff]
 
@@ -548,7 +540,8 @@ uniform lattice when the first is a uniform lattice. -/
 commensurable additive subgroups is a uniform lattice when the first is a uniform lattice. -/]
 theorem Commensurable.isUniformLattice_inf {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [T2Space G] [LocallyCompactSpace G] {H K : Subgroup G}
-    (h : H.Commensurable K) [H.IsUniformLattice] : (H ⊓ K).IsUniformLattice := by
+    (h : H.Commensurable K) [(PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H)] :
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (H ⊓ K)) := by
   have : (H ⊓ K).IsFiniteRelIndex H := ⟨inf_relIndex_left H K ▸ h.2.relIndex_ne_zero⟩
   exact (isUniformLattice_iff_of_isFiniteRelIndex (inf_le_left : H ⊓ K ≤ H)).mpr inferInstance
 end ContainmentAndCommensurability
@@ -593,8 +586,8 @@ theorem quotientHomeomorph_symm_mk (e : G ≃ₜ* G') (H : Subgroup G) (g' : G')
 def subgroupMapEquiv (e : G ≃ₜ* G') (H : Subgroup G) :
     H ≃ₜ* H.map ((e : G ≃* G') : G →* G') where
   toMulEquiv := (e : G ≃* G').subgroupMap H
-  continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- `e.subgroupMapEquiv H` acts on underlying elements as `e`. -/
 @[to_additive (attr := simp) /-- `e.addSubgroupMapEquiv H` acts on underlying elements as `e`. -/]
@@ -645,13 +638,15 @@ instance instIsCocompactMapContinuousMulEquiv (e : G ≃ₜ* G') (H : Subgroup G
 @[to_additive (attr := grind =) /-- Transporting an additive subgroup `H` along `e : G ≃ₜ+ G'`
 preserves being a uniform lattice. -/]
 theorem isUniformLattice_map_continuousMulEquiv_iff (e : G ≃ₜ* G') (H : Subgroup G) :
-    (H.map e.toMonoidHom).IsUniformLattice ↔ H.IsUniformLattice := by simp
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (H.map e.toMonoidHom)) ↔
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H) := by simp
 
 /-- The image of a uniform lattice under `e : G ≃ₜ* G'` is a uniform lattice. -/
 @[to_additive /-- The image of an additive uniform lattice under `e : G ≃ₜ+ G'` is a uniform
 lattice. -/]
 instance instIsUniformLatticeMapContinuousMulEquiv (e : G ≃ₜ* G') (H : Subgroup G)
-    [H.IsUniformLattice] : (H.map e.toMonoidHom).IsUniformLattice :=
+    [(PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H)] :
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (H.map e.toMonoidHom)) :=
   (isUniformLattice_map_continuousMulEquiv_iff e H).mpr ‹_›
 
 section Conjugation
@@ -708,16 +703,18 @@ theorem isCocompact_conjAct_smul_iff (g : G) (H : Subgroup G) :
     (ConjAct.toConjAct g • H).IsCocompact ↔ H.IsCocompact := by simp
 
 /-- Under separately continuous multiplication, inner conjugation (`MulAut.conj g`) preserves
-`Subgroup.IsUniformLattice`. -/
+`PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice`. -/
 @[grind =]
 theorem isUniformLattice_mulAut_conj_smul_iff (g : G) (H : Subgroup G) :
-    (MulAut.conj g • H).IsUniformLattice ↔ H.IsUniformLattice := by simp
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (MulAut.conj g • H)) ↔
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H) := by simp
 
 /-- Under separately continuous multiplication, inner conjugation (`ConjAct.toConjAct g`) preserves
-`Subgroup.IsUniformLattice`. -/
+`PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice`. -/
 @[grind =]
 theorem isUniformLattice_conjAct_smul_iff (g : G) (H : Subgroup G) :
-    (ConjAct.toConjAct g • H).IsUniformLattice ↔ H.IsUniformLattice := by simp
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (ConjAct.toConjAct g • H)) ↔
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H) := by simp
 
 /-- A conjugate `MulAut.conj g • H` of a cocompact subgroup `H` is cocompact. -/
 instance instIsCocompactMulAutConjSMul (g : G) (H : Subgroup G) [H.IsCocompact] :
@@ -730,13 +727,15 @@ instance instIsCocompactConjActSMul (g : G) (H : Subgroup G) [H.IsCocompact] :
   (isCocompact_conjAct_smul_iff g H).mpr ‹_›
 
 /-- A conjugate `MulAut.conj g • H` of a uniform lattice `H` is a uniform lattice. -/
-instance instIsUniformLatticeMulAutConjSMul (g : G) (H : Subgroup G) [H.IsUniformLattice] :
-    (MulAut.conj g • H).IsUniformLattice :=
+instance instIsUniformLatticeMulAutConjSMul (g : G) (H : Subgroup G)
+  [(PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H)] :
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (MulAut.conj g • H)) :=
   (isUniformLattice_mulAut_conj_smul_iff g H).mpr ‹_›
 
 /-- A conjugate `ConjAct.toConjAct g • H` of a uniform lattice `H` is a uniform lattice. -/
-instance instIsUniformLatticeConjActSMul (g : G) (H : Subgroup G) [H.IsUniformLattice] :
-    (ConjAct.toConjAct g • H).IsUniformLattice :=
+instance instIsUniformLatticeConjActSMul (g : G) (H : Subgroup G)
+  [(PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H)] :
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (ConjAct.toConjAct g • H)) :=
   (isUniformLattice_conjAct_smul_iff g H).mpr ‹_›
 end Conjugation
 end EquivAndConjugation
@@ -787,34 +786,6 @@ namespace Subgroup
 
 section Prod
 variable {G₁ G₂ : Type*} [Group G₁] [TopologicalSpace G₁] [Group G₂] [TopologicalSpace G₂]
-
-/-- The product subgroup `H₁.prod H₂ ≤ G₁ × G₂` is canonically isomorphic as a topological group to
-`H₁ × H₂`, upgrading `Subgroup.prodEquiv` to a `ContinuousMulEquiv`. -/
-@[to_additive /-- The product additive subgroup `H₁.prod H₂ ≤ G₁ × G₂` is canonically isomorphic as
-a topological additive group to `H₁ × H₂`, upgrading `AddSubgroup.prodEquiv` to a
-`ContinuousAddEquiv`. -/]
-def prodContinuousMulEquiv (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) :
-    ↥(H₁.prod H₂) ≃ₜ* H₁ × H₂ where
-  toMulEquiv := H₁.prodEquiv H₂
-  continuous_toFun :=
-    ((continuous_fst.comp continuous_subtype_val).subtype_mk _).prodMk
-      ((continuous_snd.comp continuous_subtype_val).subtype_mk _)
-  continuous_invFun :=
-    ((continuous_subtype_val.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp continuous_snd)).subtype_mk _
-
-/-- `prodContinuousMulEquiv H₁ H₂` splits an element of `H₁.prod H₂` into its coordinates in
-`H₁ × H₂`. -/
-@[to_additive (attr := simp) /-- `sumContinuousAddEquiv H₁ H₂` splits an element of `H₁.prod H₂`
-into its coordinates in `H₁ × H₂`. -/]
-theorem prodContinuousMulEquiv_apply (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) (x : H₁.prod H₂) :
-    prodContinuousMulEquiv H₁ H₂ x = (⟨x.1.1, x.2.1⟩, ⟨x.1.2, x.2.2⟩) := by rfl
-
-/-- The inverse of `prodContinuousMulEquiv H₁ H₂` coerces to the product of the coercions. -/
-@[to_additive (attr := simp) /-- The inverse of `sumContinuousAddEquiv H₁ H₂` coerces to the
-product of the coercions. -/]
-theorem coe_prodContinuousMulEquiv_symm_apply (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) (x : H₁ × H₂) :
-    ((prodContinuousMulEquiv H₁ H₂).symm x : G₁ × G₂) = ((x.1 : G₁), (x.2 : G₂)) := by rfl
 
 /-- The product subgroup `H₁.prod H₂` is discrete iff both `H₁` and `H₂` are discrete. -/
 @[to_additive (attr := simp) /-- The product additive subgroup `H₁.prod H₂` is discrete iff both
@@ -867,14 +838,18 @@ instance instIsCocompactProd (H₁ : Subgroup G₁) (H₂ : Subgroup G₂)
 @[to_additive (attr := grind =) /-- In additive groups with separately continuous addition,
 `H₁.prod H₂` is a uniform lattice iff both `H₁` and `H₂` are uniform lattices. -/]
 theorem isUniformLattice_prod_iff (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) :
-    (H₁.prod H₂).IsUniformLattice ↔ H₁.IsUniformLattice ∧ H₂.IsUniformLattice := by
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (H₁.prod H₂)) ↔
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H₁) ∧
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H₂) := by
   rw [isUniformLattice_iff, isUniformLattice_iff, isUniformLattice_iff, discreteTopology_prod,
     compactSpace_quotient_prod, and_and_and_comm]
 
 /-- The direct product of two uniform lattices is a uniform lattice. -/
 @[to_additive /-- The direct product of two additive uniform lattices is a uniform lattice. -/]
 instance instIsUniformLatticeProd (H₁ : Subgroup G₁) (H₂ : Subgroup G₂)
-    [H₁.IsUniformLattice] [H₂.IsUniformLattice] : (H₁.prod H₂).IsUniformLattice :=
+    [(PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H₁)]
+      [(PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice H₂)] :
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (H₁.prod H₂)) :=
   (isUniformLattice_prod_iff H₁ H₂).mpr ⟨‹_›, ‹_›⟩
 end SeparatelyContinuous
 end Prod
@@ -898,7 +873,7 @@ lattice if and only if `Γ` is finite. -/
 @[to_additive /-- In a compact `T₁` (hence compact Hausdorff) additive topological group `G`, an
 additive subgroup `Γ` is a uniform lattice if and only if `Γ` is finite. -/]
 theorem isUniformLattice_iff_finite_of_compactSpace (Γ : Subgroup G) :
-    Γ.IsUniformLattice ↔ Finite Γ := by
+    (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ) ↔ Finite Γ := by
   rw [isUniformLattice_iff_isCocompact, and_iff_left (instIsCocompactOfCompactSpace Γ),
     discreteTopology_iff_finite_of_compactSpace]
 end CompactAmbient
@@ -1014,12 +989,12 @@ namespace Subgroup
 
 private def toSubgroupHomeomorph {A : Type*} [AddGroup A] [TopologicalSpace A]
     (H : AddSubgroup A) : ↥(AddSubgroup.toSubgroup H) ≃ₜ H where
-  toFun x := ⟨Multiplicative.toAdd x.1, x.2⟩
-  invFun y := ⟨Multiplicative.ofAdd y.1, y.2⟩
+  toFun x := ⟨Multiplicative.toAdd x.val, x.property⟩
+  invFun y := ⟨Multiplicative.ofAdd y.val, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := (continuous_toAdd.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_ofAdd.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (continuous_toAdd.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_ofAdd.comp continuous_subtypeVal).subtype_mk _
 
 private def quotientToSubgroupHomeomorph {A : Type*} [AddGroup A] [TopologicalSpace A]
     (H : AddSubgroup A) : Multiplicative A ⧸ AddSubgroup.toSubgroup H ≃ₜ A ⧸ H :=
@@ -1029,7 +1004,8 @@ private def quotientToSubgroupHomeomorph {A : Type*} [AddGroup A] [TopologicalSp
 
 /-- Non-vacuity witness: `Multiplicative ℝ` admits a uniform lattice (the image of `ℤ ≤ ℝ`). -/
 theorem exists_isUniformLattice_multiplicative_real :
-    ∃ Γ : Subgroup (Multiplicative ℝ), Γ.IsUniformLattice := by
+    ∃ Γ : Subgroup (Multiplicative ℝ), (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ)
+      := by
   let H : AddSubgroup ℝ := AddSubgroup.zmultiples (1 : ℝ)
   refine ⟨AddSubgroup.toSubgroup H, ?_⟩
   rw [isUniformLattice_iff, (toSubgroupHomeomorph H).discreteTopology_iff,

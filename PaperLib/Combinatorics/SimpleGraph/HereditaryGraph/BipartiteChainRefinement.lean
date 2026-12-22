@@ -160,8 +160,8 @@ private lemma exists_matching_of_properSunflower_sdiff {A B : Type*} [Fintype B]
   obtain ⟨C, hC⟩ := h𝒮prop
   have hC_spec := Finset.isProperSunflowerWithCore_iff_sdiff_nonempty.mp hC
   let e : Fin n ≃ 𝒮 := (Finset.equivFinOfCardEq h𝒮card).symm
-  let Z : Fin n → Finset B := fun i ↦ (e i).1
-  have hZ_mem : ∀ i : Fin n, Z i ∈ 𝒮 := fun i ↦ (e i).2
+  let Z : Fin n → Finset B := fun i ↦ (e i).val
+  have hZ_mem : ∀ i : Fin n, Z i ∈ 𝒮 := fun i ↦ (e i).property
   have hZ_inj : Function.Injective Z := fun i j hij ↦ e.injective (Subtype.ext hij)
   have hx_ex : ∀ i : Fin n, ∃ a : A, ∃ Y ∈ S', topNbhdFinset G a = Y ∧ Y \ X₀ = Z i := by
     intro i
@@ -371,8 +371,8 @@ private lemma antichain_induction_step {A B : Type*} [Fintype A] [Fintype B]
           · intro i' _
             simpa [a', K'] using ⟨hKi_sub i', hK₀_sub i'⟩
         · intro j' hij'
-          have hi_lt : i.1 < j'.1 := hij'
-          let i' : Fin t := ⟨i.1, by omega⟩
+          have hi_lt : i.val < j'.val := hij'
+          let i' : Fin t := ⟨i.val, by omega⟩
           have hi_eq : i = i'.castSucc := Fin.ext rfl
           have ha_eq : a' i = a i' := by rw [hi_eq]; simp [a']
           have hK_eq : K' i = K i' := by rw [hi_eq]; simp [K']
@@ -413,11 +413,11 @@ private lemma exists_partition_of_isInducedSubgraphFree_matching_two {A B : Type
       Pairwise (Function.onFun Disjoint PA) ∧
       (⋃ r, PA r) = Set.univ ∧
       ∀ r, (G.induce (PA r) Set.univ).IsInducedSubgraphFree (matching 2) := by
-  refine ⟨fun r ↦ if r.1 = 0 then Set.univ else ∅, ?_, ?_, ?_⟩
+  refine ⟨fun r ↦ if r.val = 0 then Set.univ else ∅, ?_, ?_, ?_⟩
   · intro r₁ r₂ hne
-    change Disjoint (if r₁.1 = 0 then Set.univ else ∅) (if r₂.1 = 0 then Set.univ else ∅)
-    by_cases h₁ : r₁.1 = 0
-    · have h₂ : r₂.1 ≠ 0 := fun h ↦ hne (Fin.ext (h₁.trans h.symm))
+    change Disjoint (if r₁.val = 0 then Set.univ else ∅) (if r₂.val = 0 then Set.univ else ∅)
+    by_cases h₁ : r₁.val = 0
+    · have h₂ : r₂.val ≠ 0 := fun h ↦ hne (Fin.ext (h₁.trans h.symm))
       simp [h₁, h₂]
     · simp [h₁]
   · ext a
@@ -490,7 +490,7 @@ theorem exists_partition_matching_two_of_nLambda_two {A B : Type*} [Finite A] [F
       let e : Fin 𝒞.card ≃ 𝒞 :=
         (Fin.castOrderIso (Fintype.card_coe 𝒞).symm).toEquiv.trans (Fintype.equivFin 𝒞).symm
       let C_of : Fin (chainRefinementBound n s) → Finset (Finset B) := fun r ↦
-        if hr : r.1 < 𝒞.card then (e ⟨r.1, hr⟩).1 else ∅
+        if hr : r.val < 𝒞.card then (e ⟨r.val, hr⟩).val else ∅
       let PA : Fin (chainRefinementBound n s) → Set A := fun r ↦
         {a : A | topNbhdFinset G a ∈ C_of r}
       refine ⟨PA, ?_, ?_, ?_⟩
@@ -498,12 +498,12 @@ theorem exists_partition_matching_two_of_nLambda_two {A B : Type*} [Finite A] [F
         change Disjoint (PA r₁) (PA r₂)
         rw [Set.disjoint_left]
         intro a ha₁ ha₂
-        by_cases h₁ : r₁.1 < 𝒞.card <;> by_cases h₂ : r₂.1 < 𝒞.card
+        by_cases h₁ : r₁.val < 𝒞.card <;> by_cases h₂ : r₂.val < 𝒞.card
         · simp only [PA, Set.mem_ofPred_eq, C_of, h₁, h₂, ↓reduceDIte] at ha₁ ha₂
-          have hCne : (e ⟨r₁.1, h₁⟩).1 ≠ (e ⟨r₂.1, h₂⟩).1 := fun heq ↦
+          have hCne : (e ⟨r₁.val, h₁⟩).val ≠ (e ⟨r₂.val, h₂⟩).val := fun heq ↦
             hne (Fin.ext (Fin.mk.inj_iff.mp (e.injective (Subtype.ext heq))))
           exact Finset.disjoint_left.mp
-            (h𝒞disj (e ⟨r₁.1, h₁⟩).2 (e ⟨r₂.1, h₂⟩).2 hCne) ha₁ ha₂
+            (h𝒞disj (e ⟨r₁.val, h₁⟩).property (e ⟨r₂.val, h₂⟩).property hCne) ha₁ ha₂
         · simp [PA, C_of, h₂] at ha₂
         · simp [PA, C_of, h₁] at ha₁
         · simp [PA, C_of, h₁] at ha₁
@@ -513,24 +513,24 @@ theorem exists_partition_matching_two_of_nLambda_two {A B : Type*} [Finite A] [F
         rw [← h𝒞union, Finset.mem_biUnion] at ha𝒩
         obtain ⟨C, hC, haC⟩ := ha𝒩
         let i : Fin 𝒞.card := e.symm ⟨C, hC⟩
-        have hlt : i.1 < chainRefinementBound n s := lt_of_lt_of_le i.isLt h𝒞card
-        refine ⟨⟨i.1, hlt⟩, ?_⟩
-        have hC_eq : C_of ⟨i.1, hlt⟩ = C := by
+        have hlt : i.val < chainRefinementBound n s := lt_of_lt_of_le i.isLt h𝒞card
+        refine ⟨⟨i.val, hlt⟩, ?_⟩
+        have hC_eq : C_of ⟨i.val, hlt⟩ = C := by
           simp only [C_of, i.isLt, ↓reduceDIte]
-          have he_eq : e ⟨i.1, i.isLt⟩ = ⟨C, hC⟩ := by simp [i]
+          have he_eq : e ⟨i.val, i.isLt⟩ = ⟨C, hC⟩ := by simp [i]
           exact congrArg Subtype.val he_eq
         simpa [PA, hC_eq] using haC
       · intro r
         rw [isInducedSubgraphFree_matching_two_iff]
         intro a₁ a₂
-        by_cases hr : r.1 < 𝒞.card
+        by_cases hr : r.val < 𝒞.card
         · have hchain : IsChain (· ⊆ ·) ((C_of r : Finset (Finset B)) : Set (Finset B)) := by
-            simpa [C_of, hr] using (h𝒞mem (e ⟨r.1, hr⟩).1 (e ⟨r.1, hr⟩).2).2.2
-          have ha₁_mem : topNbhdFinset G a₁.1 ∈ C_of r := a₁.2
-          have ha₂_mem : topNbhdFinset G a₂.1 ∈ C_of r := a₂.2
-          have hsub_or : topNbhdFinset G a₁.1 ⊆ topNbhdFinset G a₂.1 ∨
-              topNbhdFinset G a₂.1 ⊆ topNbhdFinset G a₁.1 := by
-            by_cases heq : topNbhdFinset G a₁.1 = topNbhdFinset G a₂.1
+            simpa [C_of, hr] using (h𝒞mem (e ⟨r.val, hr⟩).val (e ⟨r.val, hr⟩).property).2.2
+          have ha₁_mem : topNbhdFinset G a₁.val ∈ C_of r := a₁.property
+          have ha₂_mem : topNbhdFinset G a₂.val ∈ C_of r := a₂.property
+          have hsub_or : topNbhdFinset G a₁.val ⊆ topNbhdFinset G a₂.val ∨
+              topNbhdFinset G a₂.val ⊆ topNbhdFinset G a₁.val := by
+            by_cases heq : topNbhdFinset G a₁.val = topNbhdFinset G a₂.val
             · exact Or.inl (heq ▸ Finset.Subset.rfl)
             · exact hchain (Finset.mem_coe.mpr ha₁_mem) (Finset.mem_coe.mpr ha₂_mem) heq
           rcases hsub_or with hsub | hsub
@@ -541,7 +541,7 @@ theorem exists_partition_matching_two_of_nLambda_two {A B : Type*} [Finite A] [F
             intro b hb
             exact mem_topNbhdFinset.mp (hsub (mem_topNbhdFinset.mpr hb))
         · exfalso
-          have ha₁_mem : topNbhdFinset G a₁.1 ∈ C_of r := a₁.2
+          have ha₁_mem : topNbhdFinset G a₁.val ∈ C_of r := a₁.property
           simp [C_of, hr] at ha₁_mem
 
 end ChainRefinement

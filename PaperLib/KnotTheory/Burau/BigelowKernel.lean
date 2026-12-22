@@ -41,6 +41,11 @@ bottom-block strand inclusion `BraidGroup.castAdd` yields unfaithfulness of both
   `KnotTheory.not_injective_reducedBurauCol_of_five_le`: existence of a nontrivial pure braid in
   $\ker(\mathrm{burau}\;n\;t)$ and unfaithfulness of the unreduced and reduced Burau representations
   for all $n \ge 5$.
+
+## References
+
+* Yangzhou Liu, *The nontrivial kernel of Manturov-Nikonov map from classical braids to virtual
+  braids*, arXiv:2603.26851 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,11 +122,11 @@ private structure Tup5 (α : Type) where
 private def Tup5.get {α : Type} (t : Tup5 α) : Fin 5 → α
   | 0 => t.x0 | 1 => t.x1 | 2 => t.x2 | 3 => t.x3 | 4 => t.x4
 
-private lemma strand5_eq (i : Fin 4) : BraidGroup.strand (n := 5) i = ⟨i.1, by omega⟩ :=
+private lemma strand5_eq (i : Fin 4) : BraidGroup.strand (n := 5) i = ⟨i.val, by omega⟩ :=
   Fin.ext (BraidGroup.val_strand (n := 5) i)
 
 private lemma strandSucc5_eq (i : Fin 4) :
-    BraidGroup.strandSucc (n := 5) i = ⟨i.1 + 1, by omega⟩ :=
+    BraidGroup.strandSucc (n := 5) i = ⟨i.val + 1, by omega⟩ :=
   Fin.ext (BraidGroup.val_strandSucc (n := 5) i)
 
 private abbrev LPoly := LaurentPolynomial ℤ
@@ -567,24 +572,24 @@ theorem burau_castAdd_eq_one_of_eq_one {n m : ℕ} {R : Type*} [CommRing R] {t :
   have h22 := submatrix_burau_castAdd_natAdd (R := R) t m b
   rw [hb, Units.val_one] at h11
   by_cases hi : (i : ℕ) < n + 1
-  · let i' : Fin (n + 1) := ⟨i.1, hi⟩
+  · let i' : Fin (n + 1) := ⟨i.val, hi⟩
     rw [show i = e₁ i' from Fin.ext rfl]
     by_cases hj : (j : ℕ) < n + 1
-    · let j' : Fin (n + 1) := ⟨j.1, hj⟩
+    · let j' : Fin (n + 1) := ⟨j.val, hj⟩
       rw [show j = e₁ j' from Fin.ext rfl]
       simpa [e₁, Matrix.submatrix_apply, Matrix.one_apply, Fin.ext_iff] using
         congrArg (fun M : Matrix _ _ R ↦ M i' j') h11
-    · let j' : Fin m := ⟨j.1 - (n + 1), by omega⟩
+    · let j' : Fin m := ⟨j.val - (n + 1), by omega⟩
       rw [show j = e₂ j' from Fin.ext (by simp [e₂, j']; omega),
         ite_eq_right (by simp [e₁, e₂, Fin.ext_iff]; omega)]
       simpa [e₁, e₂, Matrix.submatrix_apply] using congrArg (fun M : Matrix _ _ R ↦ M i' j') h12
-  · let i' : Fin m := ⟨i.1 - (n + 1), by omega⟩
+  · let i' : Fin m := ⟨i.val - (n + 1), by omega⟩
     rw [show i = e₂ i' from Fin.ext (by simp [e₂, i']; omega)]
     by_cases hj : (j : ℕ) < n + 1
-    · let j' : Fin (n + 1) := ⟨j.1, hj⟩
+    · let j' : Fin (n + 1) := ⟨j.val, hj⟩
       rw [show j = e₁ j' from Fin.ext rfl, ite_eq_right (by simp [e₁, e₂, Fin.ext_iff]; omega)]
       simpa [e₁, e₂, Matrix.submatrix_apply] using congrArg (fun M : Matrix _ _ R ↦ M i' j') h21
-    · let j' : Fin m := ⟨j.1 - (n + 1), by omega⟩
+    · let j' : Fin m := ⟨j.val - (n + 1), by omega⟩
       rw [show j = e₂ j' from Fin.ext (by simp [e₂, j']; omega)]
       have heq : (e₂ i' = e₂ j') ↔ i' = j' := by simp [e₂, Fin.ext_iff]
       simpa [e₂, Matrix.submatrix_apply, Matrix.one_apply, heq] using

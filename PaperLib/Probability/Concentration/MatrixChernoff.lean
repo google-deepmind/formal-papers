@@ -64,6 +64,12 @@ operator norm `Matrix.Norms.L2Operator` and the Loewner partial order `MatrixOrd
   `Matrix.matrix_chernoff_witness_fin_two`,
   `Matrix.not_matrix_chernoff_without_norm_bound_fin_two`,
   `Matrix.not_matrix_chernoff_without_posSemidef_fin_two`
+
+## References
+
+* Felix Bartel, Lutz Kämmerer, Daniel Potts, Tino Ullrich, *On the reconstruction of functions
+  from values at subsampled quadrature points*, arXiv:2208.13597 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section

@@ -12,7 +12,6 @@ import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Complex Hermitian Mixed Characteristic Polynomials and Real Stability
@@ -738,6 +737,7 @@ private lemma coeff_one_det_add_X_smul_eq_sum_updateRow' {d R : Type*} [Fintype 
       rw [hrow]
       exact (RingHom.map_det (Polynomial.C : R →+* R[X]) (pieceMat s)).symm
     rw [hD, mul_comm, Polynomial.C_mul_X_pow_eq_monomial, Polynomial.coeff_monomial_apply]
+    exact if_congr eq_comm rfl rfl
   rw [hsum, ← Finset.sum_filter]
   refine (Finset.sum_bij (fun (i : d) _ ↦ {i}) (fun i _ ↦ by simp)
     (fun i _ j _ hij ↦ Finset.singleton_injective hij) ?_ ?_).symm
@@ -1098,13 +1098,6 @@ theorem expectation_rePoly_charpoly_eq_mixedCharPolyShiftRe
       (p 0) (hp_sum 0), rePoly_sum]
     exact Finset.sum_congr rfl fun a _ ↦ (rePoly_C_real_mul (p 0 a) _).symm
 
-private lemma posSemidef_vecMulVec_star_complex {d : Type*} (u : d → ℂ) :
-    (Matrix.vecMulVec u (star u)).PosSemidef := by
-  have heq : Matrix.vecMulVec u (star u) = fun a b ↦ star (star u a) * star u b := by
-    ext a b; simp [Matrix.vecMulVec_apply]
-  rw [heq]
-  exact TauCeti.posSemidef_rankOne (star u)
-
 /-- **Complex Interlacing-Family Realization (MSS Theorem 4.4)**: for independent complex rank-1
 random vectors `v i` with probability weights `p i`, there exists a positive-probability selection
 `x` whose outer-product sum is bounded in the Loewner order by `(mixedCharPolyRe B).maxRoot • 1`. -/
@@ -1123,7 +1116,7 @@ theorem exists_sumVecMulVec_le_maxRoot_mixedCharPolyRe_smul_one
   have hM_herm (x : ∀ i : Fin m, κ i) :
       (∑ i : Fin m, Matrix.vecMulVec (v i (x i)) (star (v i (x i)))).IsHermitian :=
     Finset.sum_induction _ Matrix.IsHermitian (fun _ _ h₁ h₂ ↦ h₁.add h₂) Matrix.isHermitian_zero
-      fun i _ ↦ (posSemidef_vecMulVec_star_complex (v i (x i))).isHermitian
+      fun i _ ↦ (Matrix.posSemidef_vecMulVec_self_star (v i (x i))).isHermitian
   let f : (∀ i : Fin m, κ i) → ℝ[X] :=
     fun x ↦ rePoly (∑ i : Fin m, Matrix.vecMulVec (v i (x i)) (star (v i (x i)))).charpoly
   rcases Nat.eq_zero_or_pos (Fintype.card d) with hcard0 | hcard_pos
@@ -1171,7 +1164,7 @@ theorem exists_sumVecMulVec_le_maxRoot_mixedCharPolyRe_smul_one
               q i a • Matrix.vecMulVec (v i a) (star (v i a))).PosSemidef :=
           Finset.sum_induction _ Matrix.PosSemidef (fun _ _ h₁ h₂ ↦ h₁.add h₂)
             Matrix.PosSemidef.zero
-            fun a _ ↦ (posSemidef_vecMulVec_star_complex (v i a)).smul (hq_nn i a)
+            fun a _ ↦ (Matrix.posSemidef_vecMulVec_self_star (v i a)).smul (hq_nn i a)
         exact (mixedCharPolyShiftRe_isPosLeadRealRooted Matrix.isHermitian_zero hB_psd).splits.C_mul
           _
       · push Not at hw_pos

@@ -21,7 +21,7 @@ characterization of K-triviality in `PaperLib.Computability.AlgorithmicRandomnes
 ## Main declarations
 
 - `PaperLib.Computability.nies_ce_isLowForMartinLofRandom_cover`: every K-trivial binary sequence
-  `X : ℕ → Bool` is Turing reducible to a c.e. binary sequence `A : ℕ → Bool` that is low for
+  `X: ℕ → Bool` is Turing reducible to a c.e. binary sequence `A: ℕ → Bool` that is low for
   Martin-Löf randomness.
 
 ## References
@@ -36,8 +36,8 @@ characterization of K-triviality in `PaperLib.Computability.AlgorithmicRandomnes
   Theory and Applications of Computability, Springer, New York, Theorem 11.4.4,
   ISBN `978-0-387-95567-4`, DOI `10.1007/978-0-387-68441-3`, zbMATH `1221.68005`.
 
-- `\label{sec:argrand-nies-bounding}`, `\label{subsec:argrand-nies-golden-run-pillar}`,
-  `\label{thm:argrand-nies-ce-low-mlr-cover}`:
+-
+:
   `PaperLib.Computability.nies_ce_isLowForMartinLofRandom_cover`.
 -/
 

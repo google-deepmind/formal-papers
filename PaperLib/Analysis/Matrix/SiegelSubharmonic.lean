@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Complex.Wirtinger.LeviForm
 
 /-!
@@ -64,6 +65,11 @@ half-space `Matrix.SiegelUpperHalfSpace`:
   `Matrix.borderedSymm_quadForm_witness_fin_two`,
   `Complex.isPlurisubharmonicOn_log_siegelQuadForm_witness_fin_two`,
   `Matrix.covolume_siegelLattice_witness_fin_two`.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

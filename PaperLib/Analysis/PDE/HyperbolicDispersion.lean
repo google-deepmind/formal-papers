@@ -10,7 +10,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import TauCeti.Analysis.Matrix.HermitianSignature.Basic
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Basic
 
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Derivative
@@ -30,6 +30,11 @@ import TauCeti.Topology.Instances.Matrix
 
 Dispersion theory, Hersh's root-counting lemma, exponential decay of bounded half-space modes,
 and 1-shock Lopatinski determinants for $A_0 \partial_t U + A_1 \partial_{x_1} U + B U = 0$.
+
+## References
+
+* Yuri Trakhinin, *On weak stability of shock waves in 2D compressible elastodynamics*,
+  arXiv:2102.08916 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -432,26 +437,26 @@ private lemma simple_root_ker_range_info (𝔄 : Matrix (Fin m) (Fin m) ℂ) {la
     (hdet : (scalar (Fin m) lamPlus - 𝔄).det = 0)
     (hsimple : (derivative 𝔄.charpoly).eval lamPlus ≠ 0) :
     ∃ q : Polynomial ℂ, 𝔄.charpoly = (X - C lamPlus) * q ∧ q.eval lamPlus ≠ 0 ∧
-      Module.finrank ℂ (LinearMap.ker (𝔄.toLin' - lamPlus • LinearMap.id)) = 1 ∧
-      Disjoint (LinearMap.ker (𝔄.toLin' - lamPlus • LinearMap.id))
-        (LinearMap.range (𝔄.toLin' - lamPlus • LinearMap.id)) ∧
-      ∀ u, aeval 𝔄.toLin' q u ∈ LinearMap.ker (𝔄.toLin' - lamPlus • LinearMap.id) := by
+      Module.finrank ℂ (LinearMap.ker (𝔄.mulVecLin - lamPlus • LinearMap.id)) = 1 ∧
+      Disjoint (LinearMap.ker (𝔄.mulVecLin - lamPlus • LinearMap.id))
+        (LinearMap.range (𝔄.mulVecLin - lamPlus • LinearMap.id)) ∧
+      ∀ u, aeval 𝔄.mulVecLin q u ∈ LinearMap.ker (𝔄.mulVecLin - lamPlus • LinearMap.id) := by
   obtain ⟨q, hPq⟩ := dvd_iff_isRoot.mpr (by rw [IsRoot, eval_charpoly, hdet] :
     𝔄.charpoly.IsRoot lamPlus)
   have hq_eval : q.eval lamPlus ≠ 0 := by
     rwa [← (by conv_lhs => rw [hPq, derivative_mul]; simp :
       𝔄.charpoly.derivative.eval lamPlus = q.eval lamPlus)]
-  let T : (Fin m → ℂ) →ₗ[ℂ] (Fin m → ℂ) := 𝔄.toLin' - lamPlus • LinearMap.id
-  have hT : T = aeval 𝔄.toLin' (X - C lamPlus) := by ext u; simp [T, Algebra.smul_def]
-  have hann (u : Fin m → ℂ) : aeval 𝔄.toLin' q u ∈ LinearMap.ker T := by
-    rw [LinearMap.mem_ker, hT, ← mul_apply_eq_comp, ← aeval_mul, ← hPq, ← charpoly_toLin',
+  let T : (Fin m → ℂ) →ₗ[ℂ] (Fin m → ℂ) := 𝔄.mulVecLin - lamPlus • LinearMap.id
+  have hT : T = aeval 𝔄.mulVecLin (X - C lamPlus) := by ext u; simp [T, Algebra.smul_def]
+  have hann (u : Fin m → ℂ) : aeval 𝔄.mulVecLin q u ∈ LinearMap.ker T := by
+    rw [LinearMap.mem_ker, hT, ← mul_apply_eq_comp, ← aeval_mul, ← hPq, ← charpoly_mulVecLin,
       LinearMap.aeval_self_charpoly, LinearMap.zero_apply]
   have hmult1 : 𝔄.charpoly.rootMultiplicity lamPlus = 1 := by
     rw [hPq, rootMultiplicity_mul (hPq ▸ (charpoly_monic 𝔄).ne_zero),
       rootMultiplicity_eq_zero hq_eval, add_zero, rootMultiplicity_X_sub_C]; simp
   have hker_le : Module.finrank ℂ (LinearMap.ker T) ≤ 1 := by
-    have h1 := LinearMap.finrank_eigenspace_le 𝔄.toLin' lamPlus
-    rwa [Module.End.eigenspace_def, charpoly_toLin', hmult1] at h1
+    have h1 := LinearMap.finrank_eigenspace_le 𝔄.mulVecLin lamPlus
+    rwa [Module.End.eigenspace_def, charpoly_mulVecLin, hmult1] at h1
   have hker_pos : 0 < Module.finrank ℂ (LinearMap.ker T) := by
     obtain ⟨v, hv, hv0⟩ := exists_mulVec_eq_zero_iff.mpr hdet
     exact Module.finrank_pos_iff.mpr ⟨⟨⟨v, by
@@ -460,24 +465,24 @@ private lemma simple_root_ker_range_info (𝔄 : Matrix (Fin m) (Fin m) ℂ) {la
   have hdisj : Disjoint (LinearMap.ker T) (LinearMap.range T) := by
     rw [Submodule.disjoint_def]; rintro _ hwker ⟨z, rfl⟩; rw [LinearMap.mem_ker] at hwker
     obtain ⟨s, hs⟩ := dvd_iff_isRoot.mpr (by simp : (q - C (q.eval lamPlus)).IsRoot lamPlus)
-    have h1 : (aeval 𝔄.toLin' q) (T z) = q.eval lamPlus • T z := by
+    have h1 : (aeval 𝔄.mulVecLin q) (T z) = q.eval lamPlus • T z := by
       conv_lhs => rw [show q = C (q.eval lamPlus) + s * (X - C lamPlus) by linear_combination hs]
       rw [map_add, LinearMap.add_apply, aeval_mul, mul_apply_eq_comp, ← hT, hwker, map_zero,
         add_zero, aeval_C, Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self]
-    have h2 : (aeval 𝔄.toLin' q) (T z) = 0 := by
+    have h2 : (aeval 𝔄.mulVecLin q) (T z) = 0 := by
       rw [hT, ← mul_apply_eq_comp, ← aeval_mul, mul_comm q (X - C lamPlus), ← hPq,
-        ← charpoly_toLin', LinearMap.aeval_self_charpoly, LinearMap.zero_apply]
+        ← charpoly_mulVecLin, LinearMap.aeval_self_charpoly, LinearMap.zero_apply]
     exact (smul_eq_zero.mp (h1.symm.trans h2)).resolve_left hq_eval
   exact ⟨q, hPq, hq_eval, le_antisymm hker_le hker_pos, hdisj, hann⟩
 
 private lemma dotProduct_aeval_eq (𝔄 : Matrix (Fin m) (Fin m) ℂ) (Y : Fin m → ℂ)
     {lam : ℂ} (hY : vecMul Y 𝔄 = lam • Y) (r : Polynomial ℂ) (u : Fin m → ℂ) :
-    Y ⬝ᵥ (aeval 𝔄.toLin' r u) = r.eval lam * (Y ⬝ᵥ u) := by
+    Y ⬝ᵥ (aeval 𝔄.mulVecLin r u) = r.eval lam * (Y ⬝ᵥ u) := by
   revert u; induction r using Polynomial.induction_on with
   | C a => intro u; simp [Algebra.algebraMap_eq_smul_one, dotProduct_smul, smul_eq_mul]
   | add _ _ ih₁ ih₂ => intro u; simp [ih₁ u, ih₂ u, add_mul]
   | monomial _ _ ih =>
-    intro u; rw [pow_succ, ← mul_assoc, aeval_mul, mul_apply_eq_comp, aeval_X, ih, toLin'_apply,
+    intro u; rw [pow_succ, ← mul_assoc, aeval_mul, mul_apply_eq_comp, aeval_X, ih, mulVecLin_apply,
       dotProduct_mulVec, hY, smul_dotProduct, smul_eq_mul]; simp [mul_assoc]
 
 /-- **1-Shock Bounded Half-Space Mode Characterization:** at a simple unstable root $\lambda^+$
@@ -534,7 +539,7 @@ theorem oneShock_isBoundedHalfSpaceMode_iff {A₀ A₁ B : Matrix (Fin m) (Fin m
   · intro hdot
     obtain ⟨q, hPq, _, hker_eq, hdisj, hann⟩ := simple_root_ker_range_info 𝔄
       (dispersionMatrix_det_sub_eq_zero hA₁.isUnit_det hdet) hsimple
-    let T : (Fin m → ℂ) →ₗ[ℂ] (Fin m → ℂ) := 𝔄.toLin' - lamPlus • LinearMap.id
+    let T : (Fin m → ℂ) →ₗ[ℂ] (Fin m → ℂ) := 𝔄.mulVecLin - lamPlus • LinearMap.id
     have hran_le : LinearMap.range T ≤ LinearMap.ker Ylin := by
       rintro _ ⟨z, rfl⟩; simp [LinearMap.mem_ker, Ylin, T, dotProduct_sub, dotProduct_smul,
         dotProduct_mulVec, hY𝔄, smul_dotProduct]
@@ -545,9 +550,9 @@ theorem oneShock_isBoundedHalfSpaceMode_iff {A₀ A₁ B : Matrix (Fin m) (Fin m
       Module.finrank_self] at hkerY
     have hran := LinearMap.finrank_range_add_finrank_ker T
     rw [hker_eq, Module.finrank_fin_fun] at hran; have hm1 : 1 ≤ m := Fin.pos j₀
-    have hq_ann : (aeval 𝔄.toLin' q) U₀ = 0 := Submodule.disjoint_def.mp hdisj _ (hann U₀) (by
+    have hq_ann : (aeval 𝔄.mulVecLin q) U₀ = 0 := Submodule.disjoint_def.mp hdisj _ (hann U₀) (by
       rw [Submodule.eq_of_le_of_finrank_eq hran_le (by omega), LinearMap.mem_ker]
-      change Y ⬝ᵥ (aeval 𝔄.toLin' q U₀) = 0
+      change Y ⬝ᵥ (aeval 𝔄.mulVecLin q U₀) = 0
       rw [dotProduct_aeval_eq 𝔄 Y hY𝔄 q U₀, ← hdot_eq U₀, hdot, mul_zero])
     have hq_roots : ∀ μ ∈ q.roots, μ.re < 0 := fun μ hμ ↦ by
       have hP : (dispersionPoly A₀ A₁ B η).roots = lamPlus ::ₘ q.roots := by
@@ -564,7 +569,7 @@ theorem oneShock_isBoundedHalfSpaceMode_iff {A₀ A₁ B : Matrix (Fin m) (Fin m
       rw [(IsAlgClosed.splits q).eq_prod_roots_of_monic
         ((monic_X_sub_C lamPlus).of_mul_monic_left (hPq ▸ charpoly_monic 𝔄)), ← hL]
       simp [Multiset.map_coe, Multiset.prod_coe]
-    let Tclm := Module.End.toContinuousLinearMap (Fin m → ℂ) 𝔄.toLin'
+    let Tclm := Module.End.toContinuousLinearMap (Fin m → ℂ) 𝔄.mulVecLin
     obtain ⟨α, hα, hdec⟩ :=
       exp_decay_of_root_list Tclm L fun μ hμ ↦ hq_roots μ (hL ▸ Multiset.mem_coe.mpr hμ)
     obtain ⟨C, hC0, hCbdd⟩ := hdec U₀ (by rw [← hq_prod, aeval_algHom_apply]; exact hq_ann)
@@ -632,10 +637,10 @@ private lemma dispersionMatrix_finrank_ker_eq_one {A₀ A₁ B : Matrix (Fin m) 
     ⟨fun hu ↦ by simpa [mulVec_mulVec, nonsing_inv_mul _ hA₁] using congrArg (A₁⁻¹ *ᵥ ·) hu,
      fun hu ↦ by rw [hu, mulVec_zero]⟩
   rwa [show LinearMap.ker (dispersionMatrix A₀ A₁ B η lamPlus).mulVecLin =
-      LinearMap.ker (𝔄.toLin' - lamPlus • LinearMap.id) by
+      LinearMap.ker (𝔄.mulVecLin - lamPlus • LinearMap.id) by
     ext v; simp only [LinearMap.mem_ker, mulVecLin_apply,
       dispersionMatrix_eq_mul_sub A₀ A₁ B hA₁ η lamPlus, ← mulVec_mulVec, hmul, sub_mulVec,
-      scalar_mulVec, LinearMap.sub_apply, toLin'_apply, LinearMap.smul_apply, LinearMap.id_apply,
+      scalar_mulVec, LinearMap.sub_apply, mulVecLin_apply, LinearMap.smul_apply, LinearMap.id_apply,
       sub_eq_zero, eq_comm]; rfl]
 
 private lemma dotProduct_mulVec_ne_zero_iff (A₁ : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ)

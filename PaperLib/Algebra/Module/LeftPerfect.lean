@@ -2,6 +2,7 @@ module
 
 public import PaperLib.RingTheory.FinitisticDimension.Perfect
 public import PaperLib.RingTheory.Flat.PureInjective
+public import TauCeti.RingTheory.Jacobson.TNilpotent
 
 import TauCeti.Algebra.Category.ModuleCat.Projective.SequentialColimit
 import TauCeti.Algebra.Module.ProjectiveCover.Simple
@@ -11,23 +12,21 @@ import TauCeti.RingTheory.Jacobson.MulOpposite
 /-!
 # Left T-Nilpotent Ideals and Noncommutative Bass's Theorem P
 
-This module develops left T-nilpotent ideals over general (not necessarily commutative) associative
-unital rings `R`, establishes Nakayama's lemma and superfluity for arbitrary modules, and proves
-the noncommutative Bass Theorem P characterizing left perfect rings:
+This module complements `TauCeti.RingTheory.Jacobson.TNilpotent` with additional closure and
+bridge lemmas for left T-nilpotent ideals (`TauCeti.IsLeftTNilpotent`) over general (not
+necessarily commutative) associative unital rings `R`, and proves the noncommutative Bass
+Theorem P characterizing left perfect rings:
 
-1. **Left T-nilpotent ideals (`Ideal.IsLeftTNilpotent`)**: using the ordered finite prefix product
-   `Ideal.leftSeqProd a n = a 0 * a 1 * ... * a (n - 1)`, a left ideal `I` of `R` is left
-   T-nilpotent if every sequence `a : ℕ → R` in `I` satisfies `Ideal.leftSeqProd a N = 0` for
-   some `N`. We establish closure under nilpotent ideals, nilness, containment in `Ring.jacobson R`,
-   downward closure, preservation along surjective ring homomorphisms, equivalence with
-   `Ideal.IsTNilpotent` over commutative rings, Nakayama's lemma (`Subsingleton M` when
-   `I • ⊤ = ⊤`) for arbitrary left `R`-modules, and superfluity of `I • ⊤`.
+1. **Additional lemmas for left T-nilpotent ideals (`TauCeti.IsLeftTNilpotent`)**: containment in
+   `Ring.jacobson R`, left T-nilpotence of `⊥`, preservation under `MonoidWithZeroHom` images and
+   surjective ring homomorphisms, and equivalence with `Ideal.IsTNilpotent` over commutative rings.
 2. **Noncommutative Bass's Theorem P (`Ring.isLeftPerfect_ring_tfae`)**: for any ring `R : Type u`,
    the following four conditions are equivalent:
    1. `R` is left perfect (`Ring.IsLeftPerfect R`);
    2. `R` satisfies DCC on principal right ideals (`Ring.HasDCCPrincipalRightIdeals R`);
    3. every left `R`-module in `Type u` satisfying `Module.IsFlat R M` is projective;
-   4. `R ⧸ Ring.jacobson R` is a semisimple ring and `Ring.jacobson R` is left T-nilpotent.
+   4. `R ⧸ Ring.jacobson R` is a semisimple ring and
+      `TauCeti.IsLeftTNilpotent (Ring.jacobson R : Set R)`.
 3. **Structural corollaries and non-vacuity witnesses**: consequences of `Ring.IsLeftPerfect R`,
    universe-polymorphic projective covers (`Ring.IsLeftPerfect.exists_isProjectiveCover_univ`),
    existence of maximal submodules for nontrivial projective modules, and concrete witnesses that
@@ -36,13 +35,9 @@ the noncommutative Bass Theorem P characterizing left perfect rings:
 
 ## Main declarations
 
-- `Ideal.leftSeqProd`, `Ideal.leftSeqProd_zero`, `Ideal.leftSeqProd_succ`, `Ideal.IsLeftTNilpotent`,
-  `Ideal.isLeftTNilpotent_def`, `Ideal.isLeftTNilpotent_iff`,
-  `Ideal.IsLeftTNilpotent.of_isNilpotent`, `Ideal.IsLeftTNilpotent.isNil`,
-  `Ideal.IsLeftTNilpotent.le_jacobson`, `Ideal.IsLeftTNilpotent.of_le`,
-  `Ideal.isLeftTNilpotent_bot`, `Ideal.IsLeftTNilpotent.map`,
-  `Ideal.isLeftTNilpotent_iff_isTNilpotent`, `Ideal.IsLeftTNilpotent.nakayama`,
-  `Ideal.IsLeftTNilpotent.isSuperfluous`
+- `TauCeti.IsLeftTNilpotent.le_jacobson`, `TauCeti.isLeftTNilpotent_bot`,
+  `TauCeti.IsLeftTNilpotent.image`, `TauCeti.IsLeftTNilpotent.map`,
+  `Ideal.isLeftTNilpotent_iff_isTNilpotent`
 - `Ring.HasDCCPrincipalRightIdeals`, `Ring.hasDCCPrincipalRightIdeals_def`,
   `Ring.hasDCCPrincipalRightIdeals_iff`, `Ring.isLeftPerfect_ring_tfae`
 - `Ring.IsLeftPerfect.isSemisimpleRing_quotient_jacobson`,
@@ -50,140 +45,65 @@ the noncommutative Bass Theorem P characterizing left perfect rings:
   `Ring.IsLeftPerfect.projective_of_isFlat`, `Ring.IsLeftPerfect.exists_isProjectiveCover_univ`,
   `Ring.IsLeftPerfect.exists_coatom_of_projective`
 - `Ring.isLeftPerfect_matrix_two_rat`, `Ring.not_hasDCCPrincipalRightIdeals_int`
+
+## References
+
+* Hossein Faridian, *A Note on Projective Modules*, arXiv:2011.08086 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
 
 open CategoryTheory CategoryTheory.Limits DirectSum
 
-/-! ### 1. Left T-nilpotent ideals -/
+/-! ### 1. Additional lemmas for left T-nilpotent ideals -/
+
+namespace TauCeti
+
+/-- Every left T-nilpotent ideal is contained in the Jacobson radical `Ring.jacobson R`. -/
+theorem IsLeftTNilpotent.le_jacobson {R : Type*} [Ring R] {I : Ideal R}
+    (hI : IsLeftTNilpotent (I : Set R)) : I ≤ Ring.jacobson R := fun _ hx ↦
+  TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦
+    hI.isNilpotent (I.mul_mem_left y hx)
+
+/-- The zero ideal is left T-nilpotent. -/
+theorem isLeftTNilpotent_bot {R : Type*} [Semiring R] :
+    IsLeftTNilpotent ((⊥ : Ideal R) : Set R) :=
+  IsLeftTNilpotent.of_isNilpotent ⟨1, by simp⟩
+
+/-- Left T-nilpotence is preserved under images along `MonoidWithZeroHom`. -/
+theorem IsLeftTNilpotent.image {A B : Type*} [MonoidWithZero A] [MonoidWithZero B]
+    {f : A →*₀ B} {S : Set A} (hS : IsLeftTNilpotent S) :
+    IsLeftTNilpotent (f '' S) := isLeftTNilpotent_iff.mpr fun b hb ↦ by
+  choose a ha hfa using hb
+  obtain ⟨n, hn⟩ := isLeftTNilpotent_iff.mp hS a ha
+  refine ⟨n, ?_⟩
+  have hcomp : b = f ∘ a := funext fun i ↦ (hfa i).symm
+  rw [hcomp, ← List.map_map, ← map_list_prod f, hn, map_zero]
+
+/-- Left T-nilpotence of ideals is preserved under surjective ring homomorphisms. -/
+theorem IsLeftTNilpotent.map {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S}
+    (hf : Function.Surjective f) {I : Ideal R} (hI : IsLeftTNilpotent (I : Set R)) :
+    IsLeftTNilpotent ((I.map f : Ideal S) : Set S) := by
+  have hEq : ((I.map f : Ideal S) : Set S) = (f : R →*₀ S) '' (I : Set R) := by
+    ext y
+    simpa [Set.mem_image] using Ideal.mem_map_iff_of_surjective f hf
+  rw [hEq]
+  exact hI.image
+
+end TauCeti
 
 namespace Ideal
 
-section LeftTNilpotent
-
-variable {R : Type*} [Ring R]
-
-/-- The ordered left-to-right prefix product `a 0 * a 1 * ... * a (n - 1)` of a sequence
-`a : ℕ → R` in a (possibly noncommutative) ring `R`. -/
-def leftSeqProd (a : ℕ → R) : ℕ → R
-  | 0 => 1
-  | n + 1 => leftSeqProd a n * a n
-
-@[simp]
-theorem leftSeqProd_zero (a : ℕ → R) : leftSeqProd a 0 = 1 := rfl
-
-@[simp]
-theorem leftSeqProd_succ (a : ℕ → R) (n : ℕ) :
-    leftSeqProd a (n + 1) = leftSeqProd a n * a n := rfl
-
-/-- A left ideal `I` of a ring `R` is **left T-nilpotent** if every sequence `a : ℕ → R` of
-elements of `I` has a vanishing finite left-to-right product `Ideal.leftSeqProd a N = 0`. -/
-def IsLeftTNilpotent (I : Ideal R) : Prop :=
-  ∀ a : ℕ → R, (∀ n, a n ∈ I) → ∃ N : ℕ, leftSeqProd a N = 0
-
-/-- Definitional expansion of `Ideal.IsLeftTNilpotent`. -/
-theorem isLeftTNilpotent_def (I : Ideal R) :
-    I.IsLeftTNilpotent = (∀ a : ℕ → R, (∀ n, a n ∈ I) → ∃ N : ℕ, leftSeqProd a N = 0) := rfl
-
-/-- Logical equivalence characterization of `Ideal.IsLeftTNilpotent`. -/
-@[grind =]
-theorem isLeftTNilpotent_iff {I : Ideal R} :
-    I.IsLeftTNilpotent ↔ ∀ a : ℕ → R, (∀ n, a n ∈ I) → ∃ N : ℕ, leftSeqProd a N = 0 := Iff.rfl
-
-/-- Every nilpotent ideal is left T-nilpotent. -/
-theorem IsLeftTNilpotent.of_isNilpotent {I : Ideal R} (hI : IsNilpotent I) :
-    I.IsLeftTNilpotent := by
-  obtain ⟨N, hN⟩ := hI; refine fun a ha ↦ ⟨N, Ideal.mem_bot.mp ?_⟩
-  rw [← Ideal.zero_eq_bot, ← hN]; clear hN
-  induction N with
-  | zero => rw [leftSeqProd_zero, Submodule.pow_zero, Ideal.one_eq_top]; exact Submodule.mem_top
-  | succ n ih => rw [leftSeqProd_succ, Submodule.pow_succ]; exact Ideal.mul_mem_mul ih (ha n)
-
-/-- Every element of a left T-nilpotent ideal is nilpotent. -/
-theorem IsLeftTNilpotent.isNil {I : Ideal R} (hI : I.IsLeftTNilpotent) :
-    ∀ x ∈ I, IsNilpotent x := fun x hx ↦ by
-  obtain ⟨N, hN⟩ := hI (fun _ ↦ x) (fun _ ↦ hx); refine ⟨N, ?_⟩
-  have hpow (n : ℕ) : x ^ n = leftSeqProd (fun _ ↦ x) n := by
-    induction n with | zero => simp | succ n ih => rw [pow_succ, leftSeqProd_succ, ih]
-  rw [hpow N, hN]
-
-/-- Every left T-nilpotent ideal is contained in the Jacobson radical `Ring.jacobson R`. -/
-theorem IsLeftTNilpotent.le_jacobson {I : Ideal R} (hI : I.IsLeftTNilpotent) :
-    I ≤ Ring.jacobson R := fun _ hx ↦
-  TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦ hI.isNil _ (I.mul_mem_left y hx)
-
-/-- Any ideal contained in a left T-nilpotent ideal is left T-nilpotent. -/
-theorem IsLeftTNilpotent.of_le {I J : Ideal R} (hJ : J.IsLeftTNilpotent) (hIJ : I ≤ J) :
-    I.IsLeftTNilpotent := fun a ha ↦ hJ a fun n ↦ hIJ (ha n)
-
-/-- The zero ideal is left T-nilpotent. -/
-@[simp]
-theorem isLeftTNilpotent_bot : (⊥ : Ideal R).IsLeftTNilpotent :=
-  IsLeftTNilpotent.of_isNilpotent ⟨1, by simp⟩
-
-/-- Left T-nilpotence is preserved under surjective ring homomorphisms. -/
-theorem IsLeftTNilpotent.map {S : Type*} [Ring S] {f : R →+* S} (hf : Function.Surjective f)
-    {I : Ideal R} (hI : I.IsLeftTNilpotent) : (I.map f).IsLeftTNilpotent := fun b hb ↦ by
-  choose a ha hfa using fun n ↦ (Ideal.mem_map_iff_of_surjective f hf).mp (hb n)
-  obtain ⟨N, hN⟩ := hI a ha; refine ⟨N, ?_⟩
-  have hprod (k : ℕ) : leftSeqProd b k = f (leftSeqProd a k) := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [leftSeqProd_succ, leftSeqProd_succ, map_mul, ih, hfa k]
-  rw [hprod N, hN, map_zero]
-
-/-- **Left T-nilpotent Nakayama lemma for arbitrary modules**: if `I` is left T-nilpotent and
-`I • ⊤ = ⊤` for any left `R`-module `M` (not assumed finitely generated), then `M` is
-subsingleton. -/
-theorem IsLeftTNilpotent.nakayama {I : Ideal R} (hI : I.IsLeftTNilpotent)
-    {M : Type*} [AddCommGroup M] [Module R M]
-    (hM : I • (⊤ : Submodule R M) = ⊤) : Subsingleton M := by
-  by_contra hnt; rw [not_subsingleton_iff_nontrivial] at hnt
-  obtain ⟨m₀, hm₀⟩ := exists_ne (0 : M)
-  have hstep : ∀ (r : R) (x : M), r • x ≠ 0 → ∃ a ∈ I, ∃ y : M, (r * a) • y ≠ 0 := by
-    intro r x hrx; by_contra hall; push Not at hall
-    have hx : x ∈ I • (⊤ : Submodule R M) := by rw [hM]; exact Submodule.mem_top
-    exact hrx <| Submodule.smul_induction_on hx
-      (fun a ha y _ ↦ by rw [← mul_smul]; exact hall a ha y)
-      (fun x₁ x₂ h₁ h₂ ↦ by rw [smul_add, h₁, h₂, add_zero])
-  let step : ∀ (_ : ℕ) (p : {p : R × M // p.1 • p.2 ≠ 0}),
-      Σ' (a : R) (_ : a ∈ I) (y : M), (p.1.1 * a) • y ≠ 0 := fun _ p ↦
-    let h := hstep p.1.1 p.1.2 p.2
-    ⟨h.choose, h.choose_spec.1, h.choose_spec.2.choose, h.choose_spec.2.choose_spec⟩
-  let recSeq : ℕ → {p : R × M // p.1 • p.2 ≠ 0} :=
-    Nat.rec ⟨(1, m₀), by simpa using hm₀⟩ fun n prev ↦
-      let s := step n prev; ⟨(prev.1.1 * s.1, s.2.2.1), s.2.2.2⟩
-  let a : ℕ → R := fun n ↦ (step n (recSeq n)).1
-  have hprod (n : ℕ) : (recSeq n).1.1 = leftSeqProd a n := by
-    induction n with | zero => rfl | succ n ih => rw [leftSeqProd_succ]; exact congrArg (· * a n) ih
-  obtain ⟨N, hN⟩ := hI a fun n ↦ (step n (recSeq n)).2.1
-  have hne := (recSeq N).2; rw [hprod N, hN, zero_smul] at hne; exact hne rfl
-
-/-- If `I` is left T-nilpotent, then `I • ⊤` is superfluous in every left `R`-module `M`. -/
-theorem IsLeftTNilpotent.isSuperfluous {I : Ideal R} (hI : I.IsLeftTNilpotent)
-    (M : Type*) [AddCommGroup M] [Module R M] :
-    TauCeti.IsSuperfluous (I • (⊤ : Submodule R M)) :=
-  TauCeti.isSuperfluous_iff.mpr fun K hK ↦ by
-    have hq : I • (⊤ : Submodule R (M ⧸ K)) = ⊤ := eq_top_iff.mpr fun z _ ↦ by
-      obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective K z
-      obtain ⟨x, hx, k, hk, rfl⟩ := Submodule.mem_sup.mp (hK ▸ Submodule.mem_top (x := m))
-      rw [Submodule.Quotient.mk_add, (Submodule.Quotient.mk_eq_zero K).mpr hk, add_zero]
-      have hmap : Submodule.map K.mkQ (I • (⊤ : Submodule R M)) ≤
-          I • (⊤ : Submodule R (M ⧸ K)) := by
-        rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ]
-      exact hmap ⟨x, hx, rfl⟩
-    have hsub : Subsingleton (M ⧸ K) := hI.nakayama hq
-    exact eq_top_iff.mpr fun m _ ↦ (Submodule.Quotient.mk_eq_zero K).mp (Subsingleton.elim _ 0)
-
-end LeftTNilpotent
-
 /-- Over a commutative ring, left T-nilpotence coincides with `Ideal.IsTNilpotent`. -/
 theorem isLeftTNilpotent_iff_isTNilpotent {R : Type*} [CommRing R] (I : Ideal R) :
-    I.IsLeftTNilpotent ↔ I.IsTNilpotent := by
-  have hprod (a : ℕ → R) (n : ℕ) : leftSeqProd a n = (Finset.range n).prod a := by
-    induction n with | zero => simp | succ n ih => rw [leftSeqProd_succ, Finset.prod_range_succ, ih]
-  simp only [isLeftTNilpotent_iff, Ideal.isTNilpotent_iff, hprod]
+    TauCeti.IsLeftTNilpotent (I : Set R) ↔ I.IsTNilpotent := by
+  have hprod (a : ℕ → R) (n : ℕ) :
+      (List.map a (List.range n)).prod = (Finset.range n).prod a := by
+    induction n with
+    | zero => simp
+    | succ n ih => simp [List.range_succ, Finset.prod_range_succ, ih]
+  simp only [TauCeti.isLeftTNilpotent_iff, SetLike.mem_coe, Ideal.isTNilpotent_iff, hprod]
 
 end Ideal
 
@@ -222,8 +142,8 @@ private lemma projective_of_isFlat_of_isProjectiveCover {R : Type u} [Ring R]
     obtain ⟨s, hs⟩ := Module.projective_def.mp hf.projective
     classical
     let S : Finset P := (s x).support
-    let incl : (S →₀ R) →ₗ[R] P := Finsupp.linearCombination R fun q : S ↦ q.1
-    let sx_S : S →₀ R := ∑ q ∈ S.attach, Finsupp.single q (s x q.1)
+    let incl : (S →₀ R) →ₗ[R] P := Finsupp.linearCombination R fun q : S ↦ q.val
+    let sx_S : S →₀ R := ∑ q ∈ S.attach, Finsupp.single q (s x q.val)
     have hincl_sx : incl sx_S = x := by
       simp only [incl, sx_S, map_sum, Finsupp.linearCombination_single]
       rw [Finset.sum_attach S (fun p ↦ s x p • p)]
@@ -259,8 +179,8 @@ private lemma projective_of_isFlat_of_isProjectiveCover {R : Type u} [Ring R]
     have hφx : (ψ ∘ₗ s) x = 0 := by
       change ψ (s x) = 0; rw [← (s x).sum_single, Finsupp.sum, map_sum]
       calc ∑ q ∈ S, ψ (Finsupp.single q (s x q))
-          = ∑ q ∈ S.attach, s x q.1 • u (a (Finsupp.single q 1)) := by
-            rw [← Finset.sum_attach S]; exact Finset.sum_congr rfl fun q _ ↦ by simp [ψ, q.2]
+          = ∑ q ∈ S.attach, s x q.val • u (a (Finsupp.single q 1)) := by
+            rw [← Finset.sum_attach S]; exact Finset.sum_congr rfl fun q _ ↦ by simp [ψ, q.property]
         _ = u (a sx_S) := by
             simp only [sx_S, map_sum]; refine Finset.sum_congr rfl fun q _ ↦ ?_
             rw [← map_smul, ← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one]
@@ -368,13 +288,14 @@ private lemma isFlat_colimit_of_sequence {R : Type u} [Ring R] (c : ℕ → R) :
     (F.map (homOfLE (Finset.le_sup (Finset.mem_univ i)))).hom (x i)
   let g₁ : (Fin n → R) →ₗ[R] F.obj N₁ :=
     { toFun := fun v ↦ ∑ i : Fin n, v i • y i
-      map_add' := fun v w ↦ by simp [add_smul, Finset.sum_add_distrib]
-      map_smul' := fun r v ↦ by simp [Finset.smul_sum, smul_smul] }
+      map_add' := fun v w ↦ by simp [add_mul, Finset.sum_add_distrib]
+      map_smul' := fun r v ↦ by simp [Finset.mul_sum, mul_assoc] }
   have hdecomp {l : ℕ} (v : Fin l → R) : v = ∑ i : Fin l, v i • Pi.single i (1 : R) := by
     ext j; simp [Finset.sum_apply, Pi.single_apply]
   have hg₁ : (Limits.colimit.ι F N₁).hom ∘ₗ g₁ = φ ∘ₗ p := LinearMap.ext fun v ↦ by
     conv_rhs => rw [hdecomp v]
-    simp only [LinearMap.comp_apply, map_sum, map_smul, g₁, LinearMap.coe_mk, AddHom.coe_mk]
+    change (Limits.colimit.ι F N₁).hom (∑ i : Fin n, v i • y i) = _
+    simp only [LinearMap.comp_apply, map_sum, map_smul]
     exact Finset.sum_congr rfl fun i _ ↦ congrArg (v i • ·) <|
       (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (Limits.colimit.w F
         (homOfLE (Finset.le_sup (f := k) (Finset.mem_univ i))))) (x i)).trans (hx i)
@@ -411,7 +332,7 @@ private lemma isFlat_colimit_of_sequence {R : Type u} [Ring R] (c : ℕ → R) :
   refine ⟨1, (Finsupp.lsingle (0 : Fin 1) : R →ₗ[R] (Fin 1 →₀ R)) ∘ₗ
     (LinearMap.id : F.obj N →ₗ[R] R) ∘ₗ ψ,
     (Limits.colimit.ι F N).hom ∘ₗ (LinearMap.id : R →ₗ[R] F.obj N) ∘ₗ
-      (Finsupp.lapply (0 : Fin 1)), LinearMap.ext fun x ↦ ?_⟩
+      (FunLike.evalLinearMap R (Fin 1 →₀ R) (0 : Fin 1)), LinearMap.ext fun x ↦ ?_⟩
   change φ x = (Limits.colimit.ι F N).hom (Finsupp.single 0 (ψ x) 0)
   rw [Finsupp.single_eq_same, ← LinearMap.comp_apply _ ψ x, hlift]
 
@@ -470,8 +391,10 @@ private lemma dcc_right_of_colimit_projective {R : Type u} [Ring R]
     simpa using (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom hf) y).trans
       (congrArg e₂.hom.hom hy)
   choose v hv using hpre
-  have hprod_a (n : ℕ) : a n = a 0 * Ideal.leftSeqProd c n := by
-    induction n with | zero => simp | succ n ih => rw [hc n, ih, Ideal.leftSeqProd_succ, mul_assoc]
+  let p (n : ℕ) : R := (List.map c (List.range n)).prod
+  have hp_succ (n : ℕ) : p (n + 1) = p n * c n := by simp [p, List.range_succ]
+  have hprod_a (n : ℕ) : a n = a 0 * p n := by
+    induction n with | zero => simp [p] | succ n ih => rw [hc n, ih, hp_succ, mul_assoc]
   have hSf_en (n : ℕ) : ModuleCat.telescopeDiff F (e_n n) = e_n n - c n • e_n (n + 1) := by
     change ModuleCat.telescopeDiff F (DirectSum.lof R ℕ (fun k ↦ F.obj k) n (oneF n)) = _
     rw [ModuleCat.telescopeDiff_lof,
@@ -479,26 +402,25 @@ private lemma dcc_right_of_colimit_projective {R : Type u} [Ring R]
         rw [CategoryTheory.Functor.ofSequence_map_homOfLE_succ]
         change (1 : R) * c n = c n * (1 : R); rw [one_mul, mul_one], map_smul]
   have hSg_prod (n : ℕ) : S.g.hom (e₂.inv.hom (e_n 0)) =
-      Ideal.leftSeqProd c n • S.g.hom (e₂.inv.hom (e_n n)) := by
+      p n • S.g.hom (e₂.inv.hom (e_n n)) := by
     induction n with
-    | zero => simp
+    | zero => simp [p]
     | succ n ih =>
       have h0 := hdg_df (e_n n)
       rw [hSf_en, map_sub, map_smul, map_sub, map_smul, sub_eq_zero] at h0
-      rw [ih, h0, smul_smul, Ideal.leftSeqProd_succ]
+      rw [ih, h0, smul_smul, hp_succ]
   have htele (n : ℕ) :
-      ModuleCat.telescopeDiff F (∑ k ∈ Finset.range n, Ideal.leftSeqProd c k • e_n k) =
-        e_n 0 - Ideal.leftSeqProd c n • e_n n := by
+      ModuleCat.telescopeDiff F (∑ k ∈ Finset.range n, p k • e_n k) =
+        e_n 0 - p n • e_n n := by
     induction n with
-    | zero => simp
+    | zero => simp [p]
     | succ n ih =>
       rw [Finset.sum_range_succ, map_add, ih, map_smul, hSf_en, smul_sub, smul_smul,
-        Ideal.leftSeqProd_succ]; abel
-  have hEq (n : ℕ) : v 0 - Ideal.leftSeqProd c n • v n =
-      ∑ k ∈ Finset.range n, Ideal.leftSeqProd c k • e_n k := by
+        hp_succ]; abel
+  have hEq (n : ℕ) : v 0 - p n • v n = ∑ k ∈ Finset.range n, p k • e_n k := by
     apply ModuleCat.telescopeDiff_injective F
     rw [map_sub, map_smul, hv 0, hv n, htele n, smul_sub,
-      show Ideal.leftSeqProd c n • σ (e_n n) = σ (e_n 0) by
+      show p n • σ (e_n n) = σ (e_n 0) by
         dsimp only [σ, LinearMap.comp_apply]; rw [← map_smul, ← map_smul, ← hSg_prod n]]; abel
   classical
   let N : ℕ := (v 0).support.sup id + 1
@@ -508,11 +430,9 @@ private lemma dcc_right_of_colimit_projective {R : Type u} [Ring R]
   let evalN : (DirectSum ℕ fun k ↦ F.obj k) →ₗ[R] R :=
     (LinearMap.id : F.obj N →ₗ[R] R) ∘ₗ DirectSum.component R ℕ _ N
   have hcoord := congrArg evalN (hEq (N + 1))
-  have hlhs : evalN (v 0 - Ideal.leftSeqProd c (N + 1) • v (N + 1)) =
-      -(Ideal.leftSeqProd c (N + 1) * evalN (v (N + 1))) := by
+  have hlhs : evalN (v 0 - p (N + 1) • v (N + 1)) = -(p (N + 1) * evalN (v (N + 1))) := by
     rw [map_sub, map_smul, smul_eq_mul, show evalN (v 0) = 0 from hv0N, zero_sub]
-  have hrhs : evalN (∑ k ∈ Finset.range (N + 1), Ideal.leftSeqProd c k • e_n k) =
-      Ideal.leftSeqProd c N := by
+  have hrhs : evalN (∑ k ∈ Finset.range (N + 1), p k • e_n k) = p N := by
     rw [map_sum, Finset.sum_eq_single N]
     · rw [map_smul, smul_eq_mul, show evalN (e_n N) = 1 by
         change (DirectSum.lof R ℕ (fun k ↦ ↑(F.obj k)) N (oneF N)) N = (1 : R)
@@ -520,7 +440,7 @@ private lemma dcc_right_of_colimit_projective {R : Type u} [Ring R]
     · intro k _ hkN
       rw [map_smul, smul_eq_mul, show evalN (e_n k) = 0 by
         change (DirectSum.lof R ℕ (fun k ↦ ↑(F.obj k)) k (oneF k)) N = (0 : R)
-        rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hkN.symm]; rfl, mul_zero]
+        rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hkN.symm], mul_zero]
     · exact fun hmem ↦ absurd (Finset.mem_range.mpr (Nat.lt_succ_self N)) hmem
   rw [hlhs, hrhs] at hcoord; refine ⟨N, -(evalN (v (N + 1))), ?_⟩
   rw [hprod_a N, hprod_a (N + 1), ← hcoord, mul_neg, mul_neg, mul_assoc]
@@ -529,12 +449,17 @@ private lemma hasDCCPrincipalRightIdeals_of_surjective {R : Type u} {S : Type v}
     [Ring R] [Ring S] {f : R →+* S} (hf : Function.Surjective f)
     (hdcc : HasDCCPrincipalRightIdeals R) : HasDCCPrincipalRightIdeals S := fun b hb ↦ by
   choose c hc using hb; obtain ⟨b₀, hb₀⟩ := hf (b 0); choose cl hcl using fun n ↦ hf (c n)
-  let a : ℕ → R := fun n ↦ b₀ * Ideal.leftSeqProd cl n
+  let a : ℕ → R := fun n ↦ b₀ * (List.map cl (List.range n)).prod
   have ha_map (n : ℕ) : f (a n) = b n := by
     induction n with
     | zero => simpa [a] using hb₀
-    | succ n ih => rw [hc n, ← ih]; simp only [a, Ideal.leftSeqProd_succ, ← mul_assoc, map_mul, hcl]
-  obtain ⟨N, d, hN⟩ := hdcc a fun n ↦ ⟨cl n, by simp only [a, Ideal.leftSeqProd_succ, mul_assoc]⟩
+    | succ n ih =>
+      rw [hc n, ← ih]
+      simp only [a, List.range_succ, List.map_append, List.prod_append, List.map_singleton,
+        List.prod_singleton, ← mul_assoc, map_mul, hcl]
+  obtain ⟨N, d, hN⟩ := hdcc a fun n ↦ ⟨cl n, by
+    simp only [a, List.range_succ, List.map_append, List.prod_append, List.map_singleton,
+      List.prod_singleton, mul_assoc]⟩
   refine ⟨N, f d, ?_⟩
   have hfN : f (a N) = f (a (N + 1) * d) := congrArg f hN
   rwa [ha_map N, map_mul, ha_map (N + 1)] at hfN
@@ -564,10 +489,10 @@ private lemma exists_atom_le_of_dcc_left {B : Type u} [Ring B]
     exact hKlt.not_ge ((Ideal.span_singleton_le_iff_mem K).mpr (K.mul_mem_left d hzK))
   let seq : ℕ → {y : B // y ∈ I ∧ y ≠ 0} :=
     Nat.rec ⟨x₀, hx₀I, hx₀⟩ fun _ p ↦
-      let h := hstep p.1 p.2.1 p.2.2; ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1⟩
-  obtain ⟨N, d, hd⟩ := hdcc (fun n ↦ (seq n).1) fun n ↦
-    (hstep (seq n).1 (seq n).2.1 (seq n).2.2).choose_spec.2.2.1
-  exact (hstep (seq N).1 (seq N).2.1 (seq N).2.2).choose_spec.2.2.2 ⟨d, hd⟩
+      let h := hstep p.val p.property.1 p.property.2; ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1⟩
+  obtain ⟨N, d, hd⟩ := hdcc (fun n ↦ (seq n).val) fun n ↦
+    (hstep (seq n).val (seq n).property.1 (seq n).property.2).choose_spec.2.2.1
+  exact (hstep (seq N).val (seq N).property.1 (seq N).property.2).choose_spec.2.2.2 ⟨d, hd⟩
 
 private lemma brauer_idempotent_of_isAtom {B : Type u} [Ring B]
     (hJ : Ring.jacobson B = ⊥) {m : Ideal B} (hm : IsAtom m) :
@@ -648,18 +573,18 @@ private lemma isSemisimpleRing_of_dcc_left_of_jacobson_bot {B : Type u} [Ring B]
     have he'e'' : e' * e'' = e' := by dsimp [e'']; rw [← mul_assoc, he'f, he'_idem.eq]
     let eqv : (Ideal.span ({e'} : Set B) : Ideal B) ≃ₗ[B]
         (Ideal.span ({e''} : Set B) : Ideal B) :=
-      { toFun := fun x ↦ ⟨x.1 * e'', Ideal.mem_span_singleton'.mpr ⟨x.1, rfl⟩⟩
-        map_add' := fun x y ↦ Subtype.ext (add_mul x.1 y.1 e'')
-        map_smul' := fun b x ↦ Subtype.ext (mul_assoc b x.1 e'')
-        invFun := fun y ↦ ⟨y.1 * e', Ideal.mem_span_singleton'.mpr ⟨y.1, rfl⟩⟩
+      { toFun := fun x ↦ ⟨x.val * e'', Ideal.mem_span_singleton'.mpr ⟨x.val, rfl⟩⟩
+        map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val e'')
+        map_smul' := fun b x ↦ Subtype.ext (mul_assoc b x.val e'')
+        invFun := fun y ↦ ⟨y.val * e', Ideal.mem_span_singleton'.mpr ⟨y.val, rfl⟩⟩
         left_inv := fun x ↦ Subtype.ext <| by
-          obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp x.2
-          calc (x.1 * e'') * e' = s * (e' * (e'' * e')) := by rw [← hs]; simp only [mul_assoc]
-            _ = x.1 := by rw [he''e', he'e'', hs]
+          obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp x.property
+          calc (x.val * e'') * e' = s * (e' * (e'' * e')) := by rw [← hs]; simp only [mul_assoc]
+            _ = x.val := by rw [he''e', he'e'', hs]
         right_inv := fun y ↦ Subtype.ext <| by
-          obtain ⟨t, ht⟩ := Ideal.mem_span_singleton'.mp y.2
-          calc (y.1 * e') * e'' = t * (e'' * (e' * e'')) := by rw [← ht]; simp only [mul_assoc]
-            _ = y.1 := by rw [he'e'', he''e', ht] }
+          obtain ⟨t, ht⟩ := Ideal.mem_span_singleton'.mp y.property
+          calc (y.val * e') * e'' = t * (e'' * (e' * e'')) := by rw [← ht]; simp only [mul_assoc]
+            _ = y.val := by rw [he'e'', he''e', ht] }
     have hss_e' : IsSimpleModule B (Ideal.span ({e'} : Set B) : Ideal B) :=
       isSimpleModule_iff_isAtom.mpr (hm_eq ▸ hm_atom)
     have hss_e'' : IsSemisimpleModule B (Ideal.span ({e''} : Set B) : Ideal B) :=
@@ -691,20 +616,24 @@ private lemma isSemisimpleRing_of_dcc_left_of_jacobson_bot {B : Type u} [Ring B]
     rw [hu1, Ideal.span_singleton_one] at hu_ss
     exact IsSemisimpleModule.congr Submodule.topEquiv.symm
   let seq : ℕ → {u : B // P u} := Nat.rec ⟨0, hP0⟩ fun _ p ↦
-    let h := hstep p.1 p.2 (hne1 p.1 p.2); ⟨h.choose, h.choose_spec.1⟩
-  obtain ⟨N, d, hd⟩ := hdcc (fun n ↦ 1 - (seq n).1) fun n ↦
-    (hstep (seq n).1 (seq n).2 (hne1 (seq n).1 (seq n).2)).choose_spec.2.1
-  exact (hstep (seq N).1 (seq N).2 (hne1 (seq N).1 (seq N).2)).choose_spec.2.2 ⟨d, hd⟩
+    let h := hstep p.val p.property (hne1 p.val p.property); ⟨h.choose, h.choose_spec.1⟩
+  obtain ⟨N, d, hd⟩ := hdcc (fun n ↦ 1 - (seq n).val) fun n ↦
+    (hstep (seq n).val (seq n).property (hne1 (seq n).val (seq n).property)).choose_spec.2.1
+  exact (hstep (seq N).val (seq N).property
+    (hne1 (seq N).val (seq N).property)).choose_spec.2.2 ⟨d, hd⟩
 
 private lemma semisimple_and_isLeftTNilpotent_of_dcc {R : Type u} [Ring R]
     (hdcc : HasDCCPrincipalRightIdeals R) :
-    IsSemisimpleRing (R ⧸ Ring.jacobson R) ∧ (Ring.jacobson R).IsLeftTNilpotent := by
-  have hJ : (Ring.jacobson R).IsLeftTNilpotent := fun a ha ↦ by
-    let p : ℕ → R := fun n ↦ Ideal.leftSeqProd a n
-    obtain ⟨N, r, hr⟩ := hdcc p fun n ↦ ⟨a n, by simp [p]⟩
+    IsSemisimpleRing (R ⧸ Ring.jacobson R) ∧
+      TauCeti.IsLeftTNilpotent (Ring.jacobson R : Set R) := by
+  have hJ : TauCeti.IsLeftTNilpotent (Ring.jacobson R : Set R) :=
+      TauCeti.isLeftTNilpotent_iff.mpr fun a ha ↦ by
+    let p : ℕ → R := fun n ↦ (List.map a (List.range n)).prod
+    obtain ⟨N, r, hr⟩ := hdcc p fun n ↦ ⟨a n, by simp [p, List.range_succ]⟩
     have hprod_eq : p N * (1 - a N * r) = 0 := by
       calc p N * (1 - a N * r) = p N - (p N * a N) * r := by rw [mul_sub, mul_one, mul_assoc]
-        _ = p N - p N := by rw [← Ideal.leftSeqProd_succ a N, show p (N + 1) * r = p N from hr.symm]
+        _ = p N - p N := by
+          rw [show p N * a N = p (N + 1) by simp [p, List.range_succ], hr.symm]
         _ = 0 := sub_self _
     obtain ⟨u, hu_eq⟩ : IsUnit (1 - a N * r) := by
       simpa [sub_eq_add_neg, mul_neg] using
@@ -733,7 +662,7 @@ private lemma semisimple_and_isLeftTNilpotent_of_dcc {R : Type u} [Ring R]
 
 private lemma exists_isProjectiveCover_of_semisimple_isLeftTNilpotent {R : Type u} [Ring R]
     (hss : IsSemisimpleRing (R ⧸ Ring.jacobson R))
-    (hJ : (Ring.jacobson R).IsLeftTNilpotent)
+    (hJ : TauCeti.IsLeftTNilpotent (Ring.jacobson R : Set R))
     (M : Type v) [AddCommGroup M] [Module R M] :
     ∃ (P : Type (max u v)) (_ : AddCommGroup P) (_ : Module R P) (f : P →ₗ[R] M),
       TauCeti.IsProjectiveCover f := by
@@ -742,7 +671,7 @@ private lemma exists_isProjectiveCover_of_semisimple_isLeftTNilpotent {R : Type 
   have : TauCeti.IsSemiperfectRing R :=
     { isSemisimpleRing := hss
       exists_isIdempotentElem_eq := fun ē hē ↦ exists_isIdempotentElem_eq_of_ker_isNilpotent _
-        (fun x hx ↦ hJ.isNil x (Ideal.mk_ker.le hx)) ē
+        (fun _ hx ↦ hJ.isNilpotent (Ideal.mk_ker.le hx)) ē
         (RingHom.mem_range.mpr (Ideal.Quotient.mk_surjective ē)) hē }
   obtain ⟨k, c, hc, hloc⟩ :=
     TauCeti.IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := R)
@@ -758,19 +687,19 @@ private lemma exists_isProjectiveCover_of_semisimple_isLeftTNilpotent {R : Type 
   have : IsSemisimpleModule R Mbar := TauCeti.isSemisimpleModule_quotient_smul_top R J M
   obtain ⟨s, eM, _, hs_simple⟩ := IsSemisimpleModule.exists_linearEquiv_dfinsupp R Mbar
   have hcov_simple (m : s) :
-      ∃ (j : Fin k) (g : (Ideal.span {c j} : Ideal R) →ₗ[R] m.1),
+      ∃ (j : Fin k) (g : (Ideal.span {c j} : Ideal R) →ₗ[R] m.val),
         Function.Surjective g ∧
           LinearMap.ker g = J • (⊤ : Submodule R (Ideal.span {c j} : Ideal R)) := by
-    have := hs_simple m; have := IsSimpleModule.nontrivial R m.1
-    obtain ⟨j, g, hg⟩ := hc.exists_surjective_of_isSimpleModule m.1; have := hhead j
+    have := hs_simple m; have := IsSimpleModule.nontrivial R m.val
+    obtain ⟨j, g, hg⟩ := hc.exists_surjective_of_isSimpleModule m.val; have := hhead j
     exact ⟨j, g, hg,
       TauCeti.ker_eq_jacobson_smul_top_of_ne_zero (LinearMap.ne_zero_of_surjective hg)⟩
   choose idx g hg hker_g using hcov_simple
   let P : Type (max u v) := Π₀ m : s, ↥(Ideal.span {c (idx m)} : Ideal R)
   have (m : s) : Module.Projective R ↥(Ideal.span {c (idx m)} : Ideal R) :=
     (hc.idem (idx m)).projective_span_singleton
-  let Q : Type v := Π₀ m : s, ↥m.1
-  let G : P →ₗ[R] Q := DirectSum.toModule R s Q fun m ↦ DirectSum.lof R s (fun a ↦ ↥a.1) m ∘ₗ g m
+  let Q : Type v := Π₀ m : s, ↥m.val
+  let G : P →ₗ[R] Q := DirectSum.toModule R s Q fun m ↦ DirectSum.lof R s (fun a ↦ ↥a.val) m ∘ₗ g m
   have hG_apply (x : P) (m : s) : (G x) m = g m (x m) := by
     induction x using DirectSum.induction_on with
     | zero =>
@@ -806,10 +735,10 @@ private lemma exists_isProjectiveCover_of_semisimple_isLeftTNilpotent {R : Type 
     exact Submodule.smul_mono le_rfl le_top hmap
   let f₀ : P →ₗ[R] Mbar := eM.symm.toLinearMap ∘ₗ G
   have hf₀ : TauCeti.IsProjectiveCover f₀ :=
-    ⟨inferInstance, eM.symm.surjective.comp hG_surj, (hJ.isSuperfluous P).mono <| by
+    ⟨inferInstance, eM.symm.surjective.comp hG_surj, (hJ.isSuperfluous_smul_top (M := P)).mono <| by
       rw [LinearMap.ker_comp, LinearEquiv.ker]; exact hG_ker⟩
   have hJsuper : TauCeti.IsSuperfluous (LinearMap.ker (J • (⊤ : Submodule R M)).mkQ) := by
-    rw [Submodule.ker_mkQ]; exact hJ.isSuperfluous M
+    rw [Submodule.ker_mkQ]; exact hJ.isSuperfluous_smul_top (M := M)
   obtain ⟨f, -, hf⟩ := hf₀.exists_lift_of_surjective (Submodule.mkQ_surjective _) hJsuper
   exact ⟨P, inferInstance, inferInstance, f, hf⟩
 
@@ -826,7 +755,8 @@ theorem isLeftPerfect_ring_tfae :
       IsLeftPerfect R,
       HasDCCPrincipalRightIdeals R,
       ∀ (M : Type u) [AddCommGroup M] [Module R M], Module.IsFlat R M → Module.Projective R M,
-      IsSemisimpleRing (R ⧸ Ring.jacobson R) ∧ (Ring.jacobson R).IsLeftTNilpotent] := by
+      IsSemisimpleRing (R ⧸ Ring.jacobson R) ∧
+        TauCeti.IsLeftTNilpotent (Ring.jacobson R : Set R)] := by
   tfae_have 1 → 3 := fun h M _ _ hM ↦ by
     obtain ⟨_, _, _, _, hf⟩ := h.exists_isProjectiveCover M
     exact projective_of_isFlat_of_isProjectiveCover hM hf
@@ -848,14 +778,16 @@ universe u v
 /-- The radical quotient `R ⧸ Ring.jacobson R` of a left perfect ring is semisimple. -/
 theorem IsLeftPerfect.isSemisimpleRing_quotient_jacobson {R : Type u} [Ring R]
     [IsLeftPerfect R] : IsSemisimpleRing (R ⧸ Ring.jacobson R) := by
-  have h : IsSemisimpleRing (R ⧸ Ring.jacobson R) ∧ (Ring.jacobson R).IsLeftTNilpotent :=
+  have h : IsSemisimpleRing (R ⧸ Ring.jacobson R) ∧
+      TauCeti.IsLeftTNilpotent (Ring.jacobson R : Set R) :=
     ((isLeftPerfect_ring_tfae R).out 1 4).mp ‹IsLeftPerfect R›
   exact h.1
 
 /-- The Jacobson radical `Ring.jacobson R` of a left perfect ring is left T-nilpotent. -/
 theorem IsLeftPerfect.isLeftTNilpotent_jacobson {R : Type u} [Ring R] [IsLeftPerfect R] :
-    (Ring.jacobson R).IsLeftTNilpotent := by
-  have h : IsSemisimpleRing (R ⧸ Ring.jacobson R) ∧ (Ring.jacobson R).IsLeftTNilpotent :=
+    TauCeti.IsLeftTNilpotent (Ring.jacobson R : Set R) := by
+  have h : IsSemisimpleRing (R ⧸ Ring.jacobson R) ∧
+      TauCeti.IsLeftTNilpotent (Ring.jacobson R : Set R) :=
     ((isLeftPerfect_ring_tfae R).out 1 4).mp ‹IsLeftPerfect R›
   exact h.2
 
@@ -893,11 +825,14 @@ theorem IsLeftPerfect.exists_coatom_of_projective {R : Type u} [Ring R] [IsLeftP
     have htop : Ring.jacobson R • (⊤ : Submodule R M) = ⊤ := eq_top_iff.mpr fun m _ ↦ by
       rw [← hs m, Finsupp.linearCombination_apply, Finsupp.sum]
       exact Submodule.sum_mem _ fun x _ ↦ Submodule.smul_mem_smul (hall x m) Submodule.mem_top
-    exact not_subsingleton M (IsLeftPerfect.isLeftTNilpotent_jacobson.nakayama htop)
+    exact not_subsingleton M
+      (IsLeftPerfect.isLeftTNilpotent_jacobson.subsingleton_of_smul_top_eq_top htop)
   obtain ⟨x, m, hmx⟩ := hnot_J
-  let g : M →ₗ[R] (R ⧸ Ring.jacobson R) := (Ring.jacobson R).mkQ ∘ₗ Finsupp.lapply x ∘ₗ s
+  let g : M →ₗ[R] (R ⧸ Ring.jacobson R) :=
+    (Ring.jacobson R).mkQ ∘ₗ FunLike.evalLinearMap R (M →₀ R) x ∘ₗ s
   have hgm : g m ≠ 0 := by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lapply_apply, Submodule.mkQ_apply]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, FunLike.evalLinearMap_apply,
+      Submodule.mkQ_apply]
     exact (Submodule.Quotient.mk_eq_zero _).not.mpr hmx
   have hnt : Nontrivial (LinearMap.range g) :=
     ⟨⟨g m, LinearMap.mem_range_self g m⟩, 0, fun h ↦ hgm (congrArg Subtype.val h)⟩

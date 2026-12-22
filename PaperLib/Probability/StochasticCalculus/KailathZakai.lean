@@ -38,6 +38,11 @@ Cameron–Martin space `CameronMartinSpace`.
 * `ProbabilityTheory.isBoundedAdaptedCameronMartinShift_const`,
   `ProbabilityTheory.cameronMartinHat_one_zero_kailathZakai_witness`: constant adapted shifts and
   a concrete nonzero witness on `ZeroPathUnitInterval`.
+
+## References
+
+* Rémi Lassalle, *Contraction criteria for Brownian filtrations samplings*, arXiv:2103.12093
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +65,7 @@ noncomputable def zeroPathUnitFiltration :
     (fun t ↦
       show StronglyMeasurable (fun ω : ZeroPathUnitInterval ↦ (ω : C(unitInterval, ℝ)) t) from
         ((ContinuousMap.evalCLM ℝ (M := ℝ) t).continuous.comp
-          continuous_subtype_val).measurable.stronglyMeasurable)
+          continuous_subtypeVal).measurable.stronglyMeasurable)
 
 /-- Definitional formula for `zeroPathUnitFiltration`. -/
 theorem zeroPathUnitFiltration_def :
@@ -70,7 +75,7 @@ theorem zeroPathUnitFiltration_def :
         (fun t ↦
           show StronglyMeasurable (fun ω : ZeroPathUnitInterval ↦ (ω : C(unitInterval, ℝ)) t) from
             ((ContinuousMap.evalCLM ℝ (M := ℝ) t).continuous.comp
-              continuous_subtype_val).measurable.stronglyMeasurable) := by
+              continuous_subtypeVal).measurable.stronglyMeasurable) := by
   rfl
 
 /-- The `stdWienerZeroMeasure`-null augmentation of `zeroPathUnitFiltration`. -/
@@ -711,7 +716,7 @@ private abbrev gluedΩC : Type := NullMeasurableSpace gluedΩ gluedP
 private noncomputable abbrev gluedPC : Measure gluedΩC := gluedP.completion
 
 private def unitToNNReal (t : unitInterval) : ℝ≥0 :=
-  ⟨t.1, unitInterval.nonneg t⟩
+  ⟨t.val, unitInterval.nonneg t⟩
 
 private lemma unitToNNReal_zero : unitToNNReal 0 = 0 := by
   ext; rfl
@@ -788,17 +793,17 @@ private lemma measurable_gluedUnitProjC_filtration (t : unitInterval) :
     rw [zeroPathUnitFiltration_def, Filtration.natural_eq_comap]
     rintro s ⟨u, hu, rfl⟩
     have hcomp : Measurable[gluedNatFiltration (unitToNNReal t), inferInstance]
-        (fun (η : gluedΩ) (j : Iic t) ↦ (gluedUnitProj η : C(unitInterval, ℝ)) j.1) := by
+        (fun (η : gluedΩ) (j : Iic t) ↦ (gluedUnitProj η : C(unitInterval, ℝ)) j.val) := by
       refine @Measurable.of_eval gluedΩ (Iic t) (fun _ ↦ ℝ)
         (gluedNatFiltration (unitToNNReal t)) _ _ fun j ↦ ?_
-      have heq : (fun η : gluedΩ ↦ (gluedUnitProj η : C(unitInterval, ℝ)) j.1) =
-          gluedWienerProcess (unitToNNReal j.1) := by
-        ext η; exact gluedUnitProj_apply η j.1
+      have heq : (fun η : gluedΩ ↦ (gluedUnitProj η : C(unitInterval, ℝ)) j.val) =
+          gluedWienerProcess (unitToNNReal j.val) := by
+        ext η; exact gluedUnitProj_apply η j.val
       rw [heq]
       have had := (Filtration.stronglyAdapted_natural (u := gluedWienerProcess)
         (fun s ↦ (measurable_gluedWienerProcess s).stronglyMeasurable)
-        (unitToNNReal j.1)).measurable
-      exact had.mono (gluedNatFiltration.mono (Subtype.coe_le_coe.mpr j.2)) le_rfl
+        (unitToNNReal j.val)).measurable
+      exact had.mono (gluedNatFiltration.mono (Subtype.coe_le_coe.mpr j.property)) le_rfl
     exact hcomp hu
   intro A hA
   rw [zeroPathUnitCompletedFiltration_def, Filtration.measurableSet_nullAugment_iff] at hA
@@ -831,7 +836,7 @@ private lemma comap_volume_restrict_Ioc_eq_nnvolume_restrict (t : ℝ≥0) :
     (volume.restrict (Ioc (0 : ℝ) (t : ℝ))).comap ((↑) : ℝ≥0 → ℝ) =
       TauCeti.nnvolume.restrict (Ioc (0 : ℝ≥0) t) := by
   have hme : MeasurableEmbedding NNReal.toReal :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ici
+    NNReal.isClosedEmbedding_coe.measurableEmbedding
   have hpre : NNReal.toReal ⁻¹' Ioc (0 : ℝ) (t : ℝ) = Ioc (0 : ℝ≥0) t := by
     ext s; simp only [mem_preimage, mem_Ioc, NNReal.coe_pos, NNReal.coe_le_coe]
   rw [TauCeti.nnvolume_def, ← hpre]
@@ -987,12 +992,12 @@ private lemma isStronglyPredictable_gluedShiftHseq
       (Set.projIcc (0 : ℝ) 1 zero_le_one (t : ℝ))
   have hU_cont : ∀ η : gluedΩC, Continuous (fun t : ℝ≥0 ↦ U t η) := fun η ↦
     (cameronMartinEmb (u (gluedUnitProjC η)) : C(unitInterval, ℝ)).continuous.comp
-      (continuous_projIcc.comp continuous_subtype_val)
+      (continuous_projIcc.comp NNReal.continuous_coe)
   have hU_adapt : StronglyAdapted gluedFiltration U := fun t ↦ by
     let s : unitInterval := Set.projIcc (0 : ℝ) 1 zero_le_one (t : ℝ)
     have hs_le : unitToNNReal s ≤ t := by
       change (Set.projIcc (0 : ℝ) 1 zero_le_one (t : ℝ) : ℝ) ≤ (t : ℝ)
-      rw [Set.coe_projIcc]; exact max_le t.2 (min_le_right 1 (t : ℝ))
+      rw [Set.coe_projIcc]; exact max_le t.val_nonneg (min_le_right 1 (t : ℝ))
     exact (((hu.2 s).comp (measurable_gluedUnitProjC_filtration s)).mono
       (gluedFiltration.mono hs_le) le_rfl).stronglyMeasurable
   have had : StronglyAdapted gluedFiltration (gluedShiftHseq u n) := fun t ↦ by
@@ -1217,8 +1222,7 @@ private lemma martingale_min_const {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : 
     (hM : Martingale M ℱ P) (T : ℝ≥0) :
     Martingale (fun t ↦ M (min t T)) ℱ P := by
   refine ⟨fun t ↦ (hM.stronglyAdapted (min t T)).mono (ℱ.mono (min_le_left t T)),
-    fun s t hst ↦ ?_⟩
-  dsimp only
+    fun {s t} hst ↦ ?_⟩
   by_cases hTs : T ≤ s
   · rw [min_eq_right hTs, min_eq_right (hTs.trans hst)]
     exact Filter.EventuallyEq.of_eq (condExp_of_stronglyMeasurable (ℱ.le s)

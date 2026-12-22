@@ -60,10 +60,10 @@ private lemma add_one_lt_ord_of_isRegular {κ : Cardinal.{u}} (hκ : κ.IsRegula
 private noncomputable def strictOrdChain (f : Ordinal.{u} → Ordinal.{u}) :
     Ordinal.{u} → Ordinal.{u} :=
   (wellFounded_lt (α := Ordinal.{u})).fix fun ξ rec ↦
-    ⨆ z : ξ.ToType, f (rec (Ordinal.ToType.toOrd z).1 (Ordinal.ToType.toOrd z).2)
+    ⨆ z : ξ.ToType, f (rec (Ordinal.ToType.toOrd z).val (Ordinal.ToType.toOrd z).property)
 
 private lemma strictOrdChain_eq (f : Ordinal.{u} → Ordinal.{u}) (ξ : Ordinal.{u}) :
-    strictOrdChain f ξ = ⨆ z : ξ.ToType, f (strictOrdChain f (Ordinal.ToType.toOrd z).1) :=
+    strictOrdChain f ξ = ⨆ z : ξ.ToType, f (strictOrdChain f (Ordinal.ToType.toOrd z).val) :=
   WellFounded.fix_eq _ _ ξ
 
 private lemma strictOrdChain_lt_ord {κ : Cardinal.{u}} (hκ : κ.IsRegular)
@@ -73,7 +73,8 @@ private lemma strictOrdChain_lt_ord {κ : Cardinal.{u}} (hκ : κ.IsRegular)
   | ind ξ ih =>
     rw [strictOrdChain_eq]
     exact iSup_lt_ord_of_isRegular hκ ((Cardinal.mk_toType ξ).trans_lt (Cardinal.lt_ord.mp hξ))
-      fun z ↦ hf _ (ih _ (Ordinal.ToType.toOrd z).2 ((Ordinal.ToType.toOrd z).2.trans hξ))
+      fun z ↦ hf _ (ih _ (Ordinal.ToType.toOrd z).property
+          ((Ordinal.ToType.toOrd z).property.trans hξ))
 
 private lemma exists_maxAntichain_in_lowerSet {P : Type u} [Preorder P] {S₀ : Set P}
     (hlow : IsLowerSet S₀) :
@@ -84,10 +85,10 @@ private lemma exists_maxAntichain_in_lowerSet {P : Type u} [Preorder P] {S₀ : 
   · rw [isAntichain_compat_iff]; rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hne hc
     obtain ⟨r, hra, hrb⟩ := compat_iff.mp hc
     exact isAntichain_compat_iff.mp hanti ha hb (fun h ↦ hne (congrArg Subtype.val h))
-      (compat_iff.mpr ⟨⟨r, hlow hra a.2⟩, hra, hrb⟩)
+      (compat_iff.mpr ⟨⟨r, hlow hra a.property⟩, hra, hrb⟩)
   · obtain ⟨a, ha, hc⟩ := isPredense_iff.mp hpre ⟨d, hd⟩
     obtain ⟨r, hrd, hra⟩ := compat_iff.mp hc
-    exact ⟨a.1, Set.mem_image_of_mem _ ha, compat_iff.mpr ⟨r.1, hrd, hra⟩⟩
+    exact ⟨a.val, Set.mem_image_of_mem _ ha, compat_iff.mpr ⟨r.val, hrd, hra⟩⟩
 
 /-- **Solovay–Tennenbaum Two-Step Chain Condition Theorem**: if `κ` is a regular cardinal, `P`
 satisfies the `κ`-chain condition, and `F : FiberedForcing P Q` satisfies `HasAntichainMixing` and
@@ -104,13 +105,13 @@ theorem hasChainCondition {P : Type u} [Preorder P] {Q : P → Type u}
       rw [Cardinal.mk_toType, Cardinal.card_ord]; exact not_lt.mp hge
     obtain ⟨emb⟩ := (Cardinal.le_def _ _).mp hle
     let q : Ordinal.{u} → TwoStep F := fun α ↦
-      if hα : α ∈ Set.Iio κ.ord then (emb (Ordinal.ToType.mk ⟨α, hα⟩)).1
-      else (emb (Ordinal.ToType.mk ⟨0, hκ.ord_pos⟩)).1
+      if hα : α ∈ Set.Iio κ.ord then (emb (Ordinal.ToType.mk ⟨α, hα⟩)).val
+      else (emb (Ordinal.ToType.mk ⟨0, hκ.ord_pos⟩)).val
     have hq_eq : ∀ {α : Ordinal.{u}} (hα : α < κ.ord),
-        q α = (emb (Ordinal.ToType.mk ⟨α, hα⟩)).1 :=
+        q α = (emb (Ordinal.ToType.mk ⟨α, hα⟩)).val :=
       fun {α} hα ↦ dite_eq_left (show α ∈ Set.Iio κ.ord from hα)
     have hq_mem : ∀ {α : Ordinal.{u}}, α < κ.ord → q α ∈ A :=
-      fun {α} hα ↦ hq_eq hα ▸ (emb (Ordinal.ToType.mk ⟨α, hα⟩)).2
+      fun {α} hα ↦ hq_eq hα ▸ (emb (Ordinal.ToType.mk ⟨α, hα⟩)).property
     have hq_inj : ∀ {α₁ α₂ : Ordinal.{u}} (h₁ : α₁ < κ.ord) (h₂ : α₂ < κ.ord),
         α₁ ≠ α₂ → q α₁ ≠ q α₂ := fun h₁ h₂ hne heq ↦
       hne (congrArg Subtype.val ((Ordinal.ToType.mk).injective (emb.injective
@@ -120,7 +121,7 @@ theorem hasChainCondition {P : Type u} [Preorder P] {Q : P → Type u}
       ⟨β, hβ, fun α hβα hα hc ↦ hinc α hβα hα (hc.of_le_left hle')⟩
     have hnot_dense_W : ¬ IsDense W := fun hdW ↦ by
       obtain ⟨M, hMW, hM_anti, hM_meet⟩ := exists_maxAntichain_in_lowerSet hlow_W
-      choose β_m hβ_m_lt hβ_m_incompat using fun m : M ↦ hMW m.2
+      choose β_m hβ_m_lt hβ_m_incompat using fun m : M ↦ hMW m.property
       let β_star := ⨆ m : M, β_m m
       have hβ_star_lt : β_star < κ.ord :=
         iSup_lt_ord_of_isRegular hκ (HasChainCondition.card_lt hM_anti) hβ_m_lt
@@ -149,9 +150,10 @@ theorem hasChainCondition {P : Type u} [Preorder P] {Q : P → Type u}
       · exact ⟨∅, by simp, IsAntichain.empty, fun hlt ↦ False.elim (hβ hlt)⟩
     choose Aβ hAβ_le hAβ_anti hAβ_spec using hex_A
     have hex_idx : ∀ (β : Ordinal.{u}) (a : Aβ β),
-        ∃ α : Ordinal.{u}, β < κ.ord → β ≤ α ∧ α < κ.ord ∧ a.1 ≤ (q α).fst := fun β a ↦
+        ∃ α : Ordinal.{u}, β < κ.ord → β ≤ α ∧ α < κ.ord ∧ a.val ≤ (q α).fst := fun β a ↦
       if hβ : β < κ.ord then
-        let ⟨α, hβα, hαlt, hle_q⟩ := ((hAβ_spec β hβ).1 a.2).2; ⟨α, fun _ ↦ ⟨hβα, hαlt, hle_q⟩⟩
+        let ⟨α, hβα, hαlt, hle_q⟩ :=
+            ((hAβ_spec β hβ).1 a.property).2; ⟨α, fun _ ↦ ⟨hβα, hαlt, hle_q⟩⟩
       else ⟨0, fun hlt ↦ False.elim (hβ hlt)⟩
     choose idx hidx using hex_idx
     let stepOrd : Ordinal.{u} → Ordinal.{u} := fun β ↦ max (β + 1) (⨆ a : Aβ β, idx β a + 1)
@@ -165,21 +167,22 @@ theorem hasChainCondition {P : Type u} [Preorder P] {Q : P → Type u}
     have hidx_lt_next : ∀ {ξ ζ : Ordinal.{u}}, ξ < ζ →
         ∀ a : Aβ (β_seq ξ), idx (β_seq ξ) a < β_seq ζ := fun {ξ ζ} hξζ a ↦ by
       let z : ζ.ToType := Ordinal.ToType.mk ⟨ξ, hξζ⟩
-      have hz : (Ordinal.ToType.toOrd z).1 = ξ := by simp [z]
+      have hz : (Ordinal.ToType.toOrd z).val = ξ := by simp [z]
       have hle_step : idx (β_seq ξ) a + 1 ≤ stepOrd (β_seq ξ) :=
         (le_ciSup (f := fun b : Aβ (β_seq ξ) ↦ idx (β_seq ξ) b + 1)
           Ordinal.bddAbove_of_small a).trans (le_max_right _ _)
       have hstep_le : stepOrd (β_seq ξ) ≤ β_seq ζ := by
         change stepOrd (β_seq ξ) ≤ strictOrdChain stepOrd ζ; rw [strictOrdChain_eq stepOrd ζ]
         exact hz ▸ le_ciSup
-          (f := fun w : ζ.ToType ↦ stepOrd (strictOrdChain stepOrd (Ordinal.ToType.toOrd w).1))
+          (f := fun w : ζ.ToType ↦ stepOrd (strictOrdChain stepOrd (Ordinal.ToType.toOrd w).val))
           Ordinal.bddAbove_of_small z
       exact (Order.lt_add_one_iff.mpr le_rfl).trans_le (hle_step.trans hstep_le)
-    let ξ_ord : κ.ord.ToType → Ordinal.{u} := fun u ↦ (Ordinal.ToType.toOrd u).1
-    have hξ_ord_lt : ∀ u : κ.ord.ToType, ξ_ord u < κ.ord := fun u ↦ (Ordinal.ToType.toOrd u).2
+    let ξ_ord : κ.ord.ToType → Ordinal.{u} := fun u ↦ (Ordinal.ToType.toOrd u).val
+    have hξ_ord_lt : ∀ u : κ.ord.ToType, ξ_ord u < κ.ord :=
+        fun u ↦ (Ordinal.ToType.toOrd u).property
     have hex_z : ∀ u : κ.ord.ToType,
         ∃ z : Q p_star, ∀ a : Aβ (β_seq (ξ_ord u)),
-          F.res (hAβ_le _ a.1 a.2) z ≤
+          F.res (hAβ_le _ a.val a.property) z ≤
             F.res (hidx _ a (hβ_lt (hξ_ord_lt u))).2.2 (q (idx (β_seq (ξ_ord u)) a)).snd :=
       fun u ↦
         let βu := β_seq (ξ_ord u)
@@ -204,7 +207,7 @@ theorem hasChainCondition {P : Type u} [Preorder P] {Q : P → Type u}
       have hα₁_lt_α₂ : idx β₁ ⟨a, haA₁⟩ < idx β₂ ⟨b, hbA₂⟩ :=
         (hidx_lt_next hlt_v ⟨a, haA₁⟩).trans_le (hidx β₂ ⟨b, hbA₂⟩ hβ₂).1
       have hbound : ∀ (v : κ.ord.ToType) (c : Aβ (β_seq (ξ_ord v)))
-          (hr₂c : r₂ ≤ c.1) (hw₀ : w₀ ≤ F.res hrp (z_fam v)),
+          (hr₂c : r₂ ≤ c.val) (hw₀ : w₀ ≤ F.res hrp (z_fam v)),
           (⟨r₂, w⟩ : TwoStep F) ≤ q (idx (β_seq (ξ_ord v)) c) := fun v c hr₂c hw₀ ↦ by
         let βv := β_seq (ξ_ord v); have hβv : βv < κ.ord := hβ_lt (hξ_ord_lt v)
         refine ⟨hr₂c.trans (hidx βv c hβv).2.2, ?_⟩
@@ -212,10 +215,11 @@ theorem hasChainCondition {P : Type u} [Preorder P] {Q : P → Type u}
           change F.res hr₂r w₀ ≤ F.res (hr₂r.trans hrp) (z_fam v)
           rw [← F.res_trans hr₂r hrp]; exact (F.res hr₂r).monotone hw₀
         have h_eq : F.res (hr₂r.trans hrp) (z_fam v) =
-            F.res (hr₂c.trans (hAβ_le βv c.1 c.2)) (z_fam v) := rfl
+            F.res (hr₂c.trans (hAβ_le βv c.val c.property)) (z_fam v) := rfl
         have h₂ : F.res (hr₂r.trans hrp) (z_fam v) ≤
             F.res (hr₂c.trans (hidx βv c hβv).2.2) (q (idx βv c)).snd := by
-          rw [h_eq, ← F.res_trans hr₂c (hAβ_le βv c.1 c.2), ← F.res_trans hr₂c (hidx βv c hβv).2.2]
+          rw [h_eq, ← F.res_trans hr₂c (hAβ_le βv c.val c.property), ← F.res_trans hr₂c
+              (hidx βv c hβv).2.2]
           exact (F.res hr₂c).monotone (hz_fam v c)
         exact h₁.trans h₂
       exact isAntichain_compat_iff.mp hA (hq_mem (hidx β₁ ⟨a, haA₁⟩ hβ₁).2.1)
@@ -286,15 +290,15 @@ def IsLocalName {P : Type u} [Preorder P] {R : Type v} (p : P) (f : P → Option
 /-- Dense local agreement setoid on locally-constant dense valuations below `p : P`. -/
 def maxAntichainNameSetoid (P : Type u) [Preorder P] (R : Type v) (p : P) :
     Setoid {f : P → Option R // IsLocalName p f} where
-  r x y := ∀ r ≤ p, ∃ s ≤ r, ∃ c : R, x.1 s = some c ∧ y.1 s = some c
+  r x y := ∀ r ≤ p, ∃ s ≤ r, ∃ c : R, x.val s = some c ∧ y.val s = some c
   iseqv :=
-    { refl x r hrp := let ⟨s, hsr, c, hs⟩ := x.2.2 r hrp; ⟨s, hsr, c, hs, hs⟩
+    { refl x r hrp := let ⟨s, hsr, c, hs⟩ := x.property.2 r hrp; ⟨s, hsr, c, hs, hs⟩
       symm h r hrp := let ⟨s, hsr, c, hx, hy⟩ := h r hrp; ⟨s, hsr, c, hy, hx⟩
       trans {x y z} h₁ h₂ r hrp := by
         obtain ⟨s₁, hs₁r, c₁, hx₁, hy₁⟩ := h₁ r hrp
         obtain ⟨s₂, hs₂s₁, c₂, hy₂, hz₂⟩ := h₂ s₁ (hs₁r.trans hrp)
-        have hc : c₂ = c₁ := Option.some.inj (hy₂.symm.trans (y.2.1 hs₂s₁ hy₁))
-        exact ⟨s₂, hs₂s₁.trans hs₁r, c₂, hc ▸ x.2.1 hs₂s₁ hx₁, hz₂⟩ }
+        have hc : c₂ = c₁ := Option.some.inj (hy₂.symm.trans (y.property.1 hs₂s₁ hy₁))
+        exact ⟨s₂, hs₂s₁.trans hs₁r, c₂, hc ▸ x.property.1 hs₂s₁ hx₁, hz₂⟩ }
 
 /-- Maximal-antichain forcing names over `p : P` with values in `R`, constructed as the quotient of
 locally-constant dense valuations below `p` modulo dense local agreement. -/
@@ -306,7 +310,7 @@ namespace MaxAntichainName
 /-- Dense local forced inequality on `{f : P → Option R // IsLocalName p f}`. -/
 def RawLe {P : Type u} [Preorder P] {R : Type v} [Preorder R] {p : P}
     (y x : {f : P → Option R // IsLocalName p f}) : Prop :=
-  ∀ r ≤ p, ∃ s ≤ r, ∃ cy cx : R, y.1 s = some cy ∧ x.1 s = some cx ∧ cy ≤ cx
+  ∀ r ≤ p, ∃ s ≤ r, ∃ cy cx : R, y.val s = some cy ∧ x.val s = some cx ∧ cy ≤ cx
 
 /-- Congruence of `RawLe` across `maxAntichainNameSetoid`. -/
 theorem rawLe_congr {P : Type u} [Preorder P] {R : Type v} [Preorder R] {p : P}
@@ -320,9 +324,9 @@ theorem rawLe_congr {P : Type u} [Preorder P] {R : Type v} [Preorder R] {p : P}
     obtain ⟨s₁, hs₁r, cu, hu₁, hu₂⟩ := hu r hrp
     obtain ⟨s₂, hs₂s₁, cu', cv', hu₁', hv₁', hle⟩ := huv s₁ (hs₁r.trans hrp)
     obtain ⟨s₃, hs₃s₂, cv, hv₁, hv₂⟩ := hv s₂ ((hs₂s₁.trans hs₁r).trans hrp)
-    have hcu : cu = cu' := Option.some.inj ((u₁.2.1 hs₂s₁ hu₁).symm.trans hu₁')
-    have hcv : cv' = cv := Option.some.inj ((v₁.2.1 hs₃s₂ hv₁').symm.trans hv₁)
-    exact ⟨s₃, (hs₃s₂.trans hs₂s₁).trans hs₁r, cu, cv, u₂.2.1 (hs₃s₂.trans hs₂s₁) hu₂, hv₂,
+    have hcu : cu = cu' := Option.some.inj ((u₁.property.1 hs₂s₁ hu₁).symm.trans hu₁')
+    have hcv : cv' = cv := Option.some.inj ((v₁.property.1 hs₃s₂ hv₁').symm.trans hv₁)
+    exact ⟨s₃, (hs₃s₂.trans hs₂s₁).trans hs₁r, cu, cv, u₂.property.1 (hs₃s₂.trans hs₂s₁) hu₂, hv₂,
       hcu ▸ hcv ▸ hle⟩
   exact ⟨aux hy hx, aux ((maxAntichainNameSetoid P R p).symm hy)
     ((maxAntichainNameSetoid P R p).symm hx)⟩
@@ -332,12 +336,12 @@ instance instPreorder {P : Type u} [Preorder P] {R : Type v} [Preorder R] (p : P
     Preorder (MaxAntichainName P R p) where
   le := Quotient.lift₂ RawLe fun _ _ _ _ hy hx ↦ propext (rawLe_congr hy hx)
   le_refl := Quotient.ind fun x r hrp ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.2 r hrp; ⟨s, hsr, c, c, hs, hs, le_rfl⟩
+    let ⟨s, hsr, c, hs⟩ := x.property.2 r hrp; ⟨s, hsr, c, c, hs, hs, le_rfl⟩
   le_trans := Quotient.ind fun z ↦ Quotient.ind fun y ↦ Quotient.ind fun x hzy hyx r hrp ↦ by
     obtain ⟨s₁, hs₁r, cz, cy₁, hz₁, hy₁, hle₁⟩ := hzy r hrp
     obtain ⟨s₂, hs₂s₁, cy₂, cx, hy₂, hx₂, hle₂⟩ := hyx s₁ (hs₁r.trans hrp)
-    have hcy : cy₁ = cy₂ := Option.some.inj ((y.2.1 hs₂s₁ hy₁).symm.trans hy₂)
-    exact ⟨s₂, hs₂s₁.trans hs₁r, cz, cx, z.2.1 hs₂s₁ hz₁, hx₂, hle₁.trans (hcy ▸ hle₂)⟩
+    have hcy : cy₁ = cy₂ := Option.some.inj ((y.property.1 hs₂s₁ hy₁).symm.trans hy₂)
+    exact ⟨s₂, hs₂s₁.trans hs₁r, cz, cx, z.property.1 hs₂s₁ hz₁, hx₂, hle₁.trans (hcy ▸ hle₂)⟩
 
 /-- Constant maximal-antichain name over `p : P` taking value `c : R`. -/
 def const {P : Type u} [Preorder P] {R : Type v} (p : P) (c : R) : MaxAntichainName P R p :=
@@ -350,22 +354,22 @@ noncomputable def ofAntichain {P : Type u} [Preorder P] {R : Type v} {p : P}
     (hpre : ∀ r ≤ p, ∃ a ∈ A, Compat r a) (v : A → R) : MaxAntichainName P R p := by
   classical
   let g : P → Option R := fun s ↦
-    if h : ∃ a : A, s ≤ a.1 then some (v (Classical.choose h)) else none
+    if h : ∃ a : A, s ≤ a.val then some (v (Classical.choose h)) else none
   refine Quotient.mk'' ⟨g, fun {s t c} hts hs ↦ ?_, fun r hrp ↦ ?_⟩
-  · change (if h : ∃ a : A, s ≤ a.1 then some (v (Classical.choose h)) else none) = some c at hs
-    change (if h : ∃ a : A, t ≤ a.1 then some (v (Classical.choose h)) else none) = some c
-    by_cases h_s : ∃ a : A, s ≤ a.1
-    · have h_t : ∃ a : A, t ≤ a.1 := let ⟨a, ha⟩ := h_s; ⟨a, hts.trans ha⟩
+  · change (if h : ∃ a : A, s ≤ a.val then some (v (Classical.choose h)) else none) = some c at hs
+    change (if h : ∃ a : A, t ≤ a.val then some (v (Classical.choose h)) else none) = some c
+    by_cases h_s : ∃ a : A, s ≤ a.val
+    · have h_t : ∃ a : A, t ≤ a.val := let ⟨a, ha⟩ := h_s; ⟨a, hts.trans ha⟩
       rw [dite_eq_left h_s] at hs; rw [dite_eq_left h_t]
       have heq : Classical.choose h_t = Classical.choose h_s := Subtype.ext
-        (hanti.eq (Classical.choose h_t).2 (Classical.choose h_s).2
+        (hanti.eq (Classical.choose h_t).property (Classical.choose h_s).property
           (compat_iff.mpr ⟨t, Classical.choose_spec h_t, hts.trans (Classical.choose_spec h_s)⟩))
       exact heq ▸ hs
     · rw [dite_eq_right h_s] at hs; cases hs
   · obtain ⟨a, ha, hc⟩ := hpre r hrp; obtain ⟨s, hsr, hsa⟩ := compat_iff.mp hc
-    have hex : ∃ a' : A, s ≤ a'.1 := ⟨⟨a, ha⟩, hsa⟩
+    have hex : ∃ a' : A, s ≤ a'.val := ⟨⟨a, ha⟩, hsa⟩
     refine ⟨s, hsr, v (Classical.choose hex), ?_⟩
-    change (if h : ∃ a' : A, s ≤ a'.1 then some (v (Classical.choose h)) else none) = _
+    change (if h : ∃ a' : A, s ≤ a'.val then some (v (Classical.choose h)) else none) = _
     rw [dite_eq_left hex]
 
 /-- Ordering on constant maximal-antichain names over `p` agrees with the order on `R`. -/
@@ -393,7 +397,7 @@ instance instOrderTop {P : Type u} [Preorder P] {R : Type v} [Preorder R] [Order
     OrderTop (MaxAntichainName P R p) where
   top := const p ⊤
   le_top := Quotient.ind fun x r hrp ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.2 r hrp; ⟨s, hsr, c, ⊤, hs, rfl, le_top⟩
+    let ⟨s, hsr, c, hs⟩ := x.property.2 r hrp; ⟨s, hsr, c, ⊤, hs, rfl, le_top⟩
 
 /-- The constant name at `⊤ : R` is the greatest element `⊤` of `MaxAntichainName P R p`. -/
 @[simp] theorem const_top {P : Type u} [Preorder P] {R : Type v} [Preorder R] [OrderTop R]
@@ -403,13 +407,13 @@ instance instOrderTop {P : Type u} [Preorder P] {R : Type v} [Preorder R] [Order
 def fiberedForcing (P : Type u) [Preorder P]
     (R : Type v) [Preorder R] [OrderTop R] : FiberedForcing P (MaxAntichainName P R) where
   res {_ _} h :=
-    { toFun := Quotient.map' (fun x ↦ ⟨x.1, x.2.1, fun r hr ↦ x.2.2 r (hr.trans h)⟩)
+    { toFun := Quotient.map' (fun x ↦ ⟨x.val, x.property.1, fun r hr ↦ x.property.2 r (hr.trans h)⟩)
         fun _ _ hx r hr ↦ hx r (hr.trans h)
       monotone' := Quotient.ind₂ fun _ _ hyx r hr ↦ hyx r (hr.trans h) }
   res_refl _ := Quotient.ind fun x ↦ Quotient.sound' fun r hr ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.2 r hr; ⟨s, hsr, c, hs, hs⟩
+    let ⟨s, hsr, c, hs⟩ := x.property.2 r hr; ⟨s, hsr, c, hs, hs⟩
   res_trans {_ _ _} h₂ h₁ := Quotient.ind fun x ↦ Quotient.sound' fun r hr ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.2 r ((hr.trans h₂).trans h₁); ⟨s, hsr, c, hs, hs⟩
+    let ⟨s, hsr, c, hs⟩ := x.property.2 r ((hr.trans h₂).trans h₁); ⟨s, hsr, c, hs, hs⟩
   res_top {_ _} _ := Quotient.sound' fun r _ ↦ ⟨r, le_rfl, ⊤, rfl, rfl⟩
 
 /-- Restricting a constant maximal-antichain name along `p' ≤ p` yields the constant name over
@@ -423,8 +427,8 @@ theorem res_const {P : Type u} [Preorder P] {R : Type v} [Preorder R] [OrderTop 
 theorem exists_const_eq_res {P : Type u} [Preorder P] {R : Type v} [Preorder R] [OrderTop R]
     {p : P} (x : MaxAntichainName P R p) :
     ∃ (r : P) (hr : r ≤ p) (c : R), (fiberedForcing P R).res hr x = const r c := by
-  obtain ⟨x_raw, rfl⟩ := Quotient.exists_rep x; obtain ⟨s, hsp, c, hs⟩ := x_raw.2.2 p le_rfl
-  exact ⟨s, hsp, c, Quotient.sound' fun r hrs ↦ ⟨r, le_rfl, c, x_raw.2.1 hrs hs, rfl⟩⟩
+  obtain ⟨x_raw, rfl⟩ := Quotient.exists_rep x; obtain ⟨s, hsp, c, hs⟩ := x_raw.property.2 p le_rfl
+  exact ⟨s, hsp, c, Quotient.sound' fun r hrs ↦ ⟨r, le_rfl, c, x_raw.property.1 hrs hs, rfl⟩⟩
 
 /-- Maximal-antichain names `MaxAntichainName.fiberedForcing P R` unconditionally satisfy
 `HasAntichainMixing` for every base preorder `P` and fiber preorder `R` with greatest element `⊤`.
@@ -435,52 +439,55 @@ theorem hasAntichainMixing (P : Type u) [Preorder P] (R : Type v) [Preorder R] [
   intro p x₀ A hA hanti y₀ hy₀
   obtain ⟨x, rfl⟩ := Quotient.exists_rep x₀
   choose y hy_rep using fun a : A ↦ Quotient.exists_rep (y₀ a)
-  let Br : P → R → Prop := fun s c ↦ ∃ a : A, s ≤ a.1 ∧ (y a).1 s = some c
+  let Br : P → R → Prop := fun s c ↦ ∃ a : A, s ≤ a.val ∧ (y a).val s = some c
   have hBr_uniq : ∀ {s : P} {c₁ c₂ : R}, Br s c₁ → Br s c₂ → c₁ = c₂ := by
     rintro s c₁ c₂ ⟨a₁, hs₁, hc₁⟩ ⟨a₂, hs₂, hc₂⟩
-    obtain rfl : a₁ = a₂ := Subtype.ext (hanti.eq a₁.2 a₂.2 (compat_iff.mpr ⟨s, hs₁, hs₂⟩))
+    obtain rfl : a₁ = a₂ :=
+        Subtype.ext (hanti.eq a₁.property a₂.property (compat_iff.mpr ⟨s, hs₁, hs₂⟩))
     exact Option.some.inj (hc₁.symm.trans hc₂)
   let g : P → Option R := fun s ↦
     if hb : ∃ c, Br s c then some (Classical.choose hb)
-    else if ∀ a ∈ A, ¬ Compat s a then x.1 s else none
+    else if ∀ a ∈ A, ¬ Compat s a then x.val s else none
   have hg_br : ∀ {s : P} {c : R}, Br s c → g s = some c := fun hc ↦ by
     have hb : ∃ c', Br _ c' := ⟨_, hc⟩
     change (if h : ∃ c', Br _ c' then some (Classical.choose h) else _) = _
     rw [dite_eq_left hb]; exact congrArg some (hBr_uniq (Classical.choose_spec hb) hc)
-  have hg_disj : ∀ {s : P}, (∀ a ∈ A, ¬ Compat s a) → g s = x.1 s := fun hd ↦ by
-    have hnb : ¬ ∃ c, Br _ c := fun ⟨_, a, hsa, _⟩ ↦ hd a.1 a.2 (compat_of_le_right hsa)
+  have hg_disj : ∀ {s : P}, (∀ a ∈ A, ¬ Compat s a) → g s = x.val s := fun hd ↦ by
+    have hnb : ¬ ∃ c, Br _ c := fun ⟨_, a, hsa, _⟩ ↦ hd a.val a.property (compat_of_le_right hsa)
     change (if h : ∃ c', Br _ c' then _ else if ∀ a ∈ A, ¬ Compat _ a then _ else none) = _
     rw [dite_eq_right hnb, ite_eq_left hd]
   have hg_loc : IsLocalName p g := by
     refine ⟨fun {s t c} hts hs ↦ ?_, fun r hrp ↦ ?_⟩
     · by_cases hb : ∃ c', Br s c'
       · obtain ⟨c', a, hsa, hc'⟩ := hb
-        exact (hg_br ⟨a, hts.trans hsa, (y a).2.1 hts hc'⟩).trans
+        exact (hg_br ⟨a, hts.trans hsa, (y a).property.1 hts hc'⟩).trans
           ((hg_br ⟨a, hsa, hc'⟩).symm.trans hs)
       · by_cases hd : ∀ a ∈ A, ¬ Compat s a
         · rw [hg_disj hd] at hs
-          rw [hg_disj fun a ha hc ↦ hd a ha (hc.of_le_left hts)]; exact x.2.1 hts hs
+          rw [hg_disj fun a ha hc ↦ hd a ha (hc.of_le_left hts)]; exact x.property.1 hts hs
         · change (if h : ∃ c', Br s c' then _ else if ∀ a ∈ A, ¬ Compat s a then _ else none) =
             some c at hs
           rw [dite_eq_right hb, ite_eq_right hd] at hs; cases hs
     · by_cases hm : ∃ a ∈ A, Compat r a
       · obtain ⟨a, ha, hc⟩ := hm; obtain ⟨s₁, hs₁r, hs₁a⟩ := compat_iff.mp hc
-        obtain ⟨s, hss₁, c, hs⟩ := (y ⟨a, ha⟩).2.2 s₁ hs₁a
+        obtain ⟨s, hss₁, c, hs⟩ := (y ⟨a, ha⟩).property.2 s₁ hs₁a
         exact ⟨s, hss₁.trans hs₁r, c, hg_br ⟨⟨a, ha⟩, hss₁.trans hs₁a, hs⟩⟩
-      · push Not at hm; obtain ⟨s, hsr, c, hs⟩ := x.2.2 r hrp
+      · push Not at hm; obtain ⟨s, hsr, c, hs⟩ := x.property.2 r hrp
         exact ⟨s, hsr, c, (hg_disj fun a ha hc ↦ hm a ha (hc.of_le_left hsr)).trans hs⟩
   refine ⟨Quotient.mk'' ⟨g, hg_loc⟩, fun r hrp ↦ ?_, fun a₀ ↦ ?_⟩
   · by_cases hm : ∃ a ∈ A, Compat r a
     · obtain ⟨a, ha, hc⟩ := hm; obtain ⟨s₁, hs₁r, hs₁a⟩ := compat_iff.mp hc
-      have hy_le : RawLe (y ⟨a, ha⟩) ⟨x.1, x.2.1, fun r hr ↦ x.2.2 r (hr.trans (hA a ha))⟩ := by
+      have hy_le : RawLe (y ⟨a, ha⟩) ⟨x.val, x.property.1, fun r hr ↦ x.property.2 r (hr.trans
+          (hA a ha))⟩ := by
         have h := hy₀ ⟨a, ha⟩; rwa [← hy_rep ⟨a, ha⟩] at h
       obtain ⟨s, hss₁, cy, cx, hys, hxs, hle⟩ := hy_le s₁ hs₁a
       exact ⟨s, hss₁.trans hs₁r, cy, cx, hg_br ⟨⟨a, ha⟩, hss₁.trans hs₁a, hys⟩, hxs, hle⟩
-    · push Not at hm; obtain ⟨s, hsr, c, hs⟩ := x.2.2 r hrp
+    · push Not at hm; obtain ⟨s, hsr, c, hs⟩ := x.property.2 r hrp
       exact ⟨s, hsr, c, c, (hg_disj fun a ha hc ↦ hm a ha (hc.of_le_left hsr)).trans hs, hs, le_rfl⟩
-  · have h_eq : (fiberedForcing P R).res (hA a₀.1 a₀.2) (Quotient.mk'' ⟨g, hg_loc⟩) = y₀ a₀ := by
+  · have h_eq : (fiberedForcing P R).res (hA a₀.val a₀.property) (Quotient.mk'' ⟨g, hg_loc⟩) =
+      y₀ a₀ := by
       rw [← hy_rep a₀]; refine Quotient.sound' fun r hra₀ ↦ ?_
-      obtain ⟨s, hsr, c, hys⟩ := (y a₀).2.2 r hra₀
+      obtain ⟨s, hsr, c, hys⟩ := (y a₀).property.2 r hra₀
       exact ⟨s, hsr, c, hg_br ⟨a₀, hsr.trans hra₀, hys⟩, hys⟩
     exact ⟨h_eq.le, h_eq.ge⟩
 
@@ -495,23 +502,23 @@ theorem hasForcedChainCondition {P R : Type u} [Preorder P] [Preorder R] [OrderT
   · obtain ⟨_, _, c, -⟩ := exists_const_eq_res (z (Ordinal.ToType.mk ⟨0, hκ.ord_pos⟩))
     exact hEmp.false c
   · let Rel : {r : P // r ≤ p} → R → κ.ord.ToType → Prop :=
-      fun r c ξ ↦ (fiberedForcing P R).res r.2 (z ξ) = const r.1 c
+      fun r c ξ ↦ (fiberedForcing P R).res r.property (z ξ) = const r.val c
     have hsingle : ∀ ⦃r₁ r₂ : {r : P // r ≤ p}⦄ ⦃c : R⦄ ⦃ξ₁ ξ₂ : κ.ord.ToType⦄,
         Rel r₁ c ξ₁ → Rel r₂ c ξ₂ → ξ₁ ≠ ξ₂ → ¬ Compat r₁ r₂ := by
       intro r₁ r₂ c ξ₁ ξ₂ h₁ h₂ hne hc; obtain ⟨t, htr₁, htr₂⟩ := compat_iff.mp hc
-      have htr₁' : t.1 ≤ r₁.1 := htr₁; have htr₂' : t.1 ≤ r₂.1 := htr₂
-      have hres₁ : (fiberedForcing P R).res t.2 (z ξ₁) = const t.1 c := by
-        rw [← (fiberedForcing P R).res_trans htr₁' r₁.2, h₁, res_const]
-      have hres₂ : (fiberedForcing P R).res t.2 (z ξ₂) = const t.1 c := by
-        rw [← (fiberedForcing P R).res_trans htr₂' r₂.2, h₂, res_const]
-      exact hincompat t.1 t.2 ξ₁ ξ₂ hne (hres₁.trans hres₂.symm ▸ Compat.refl _)
+      have htr₁' : t.val ≤ r₁.val := htr₁; have htr₂' : t.val ≤ r₂.val := htr₂
+      have hres₁ : (fiberedForcing P R).res t.property (z ξ₁) = const t.val c := by
+        rw [← (fiberedForcing P R).res_trans htr₁' r₁.property, h₁, res_const]
+      have hres₂ : (fiberedForcing P R).res t.property (z ξ₂) = const t.val c := by
+        rw [← (fiberedForcing P R).res_trans htr₂' r₂.property, h₂, res_const]
+      exact hincompat t.val t.property ξ₁ ξ₂ hne (hres₁.trans hres₂.symm ▸ Compat.refl _)
     have hSubCC : HasChainCondition {r : P // r ≤ p} κ := ⟨fun A hA ↦ by
       have hinj : A.InjOn Subtype.val := fun _ _ _ _ h ↦ Subtype.ext h
       have hanti : IsAntichain Compat (Subtype.val '' A) := by
         rw [isAntichain_compat_iff]; rintro _ ⟨a₁, ha₁, rfl⟩ _ ⟨a₂, ha₂, rfl⟩ hne hc
         obtain ⟨t, ht₁, ht₂⟩ := compat_iff.mp hc
         exact isAntichain_compat_iff.mp hA ha₁ ha₂ (fun h ↦ hne (congrArg Subtype.val h))
-          (compat_iff.mpr ⟨⟨t, ht₁.trans a₁.2⟩, ht₁, ht₂⟩)
+          (compat_iff.mpr ⟨⟨t, ht₁.trans a₁.property⟩, ht₁, ht₂⟩)
       rw [← Cardinal.mk_image_eq_of_injOn Subtype.val A hinj]
       exact HasChainCondition.card_lt hanti⟩
     have hY : κ ≤ #(κ.ord.ToType) := by rw [Cardinal.mk_toType, Cardinal.card_ord]

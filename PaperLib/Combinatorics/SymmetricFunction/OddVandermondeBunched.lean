@@ -49,6 +49,12 @@ Laughlin `ν = 1/3` specialization (`Δ_n(X)^3`) producing the signed odd double
   `MvPolynomial.natAbs_coeff_vandermondePoly_cube_bunched_int`,
   `MvPolynomial.coeff_vandermondePoly_cube_fin_two_witness`,
   `MvPolynomial.coeff_vandermondePoly_cube_fin_three_witness`.
+
+## References
+
+* Gabriel Matos, Bruno Mera, José M. Mourão, Paulo D. Mourão, João P. Nunes, *Laughlin States
+  Change Under Large Geometry Deformations and Imaginary Time Hamiltonian Dynamics*,
+  arXiv:2107.11360 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,15 +217,15 @@ private lemma vandermondePoly_mul_coeff_balanced_eq_sign_revPerm (n : ℕ) {k : 
       have hwj : w j = bunchedExp k n (Fin.rev (τ j)) := by simp [w]
       have hvj : v j = (τ j : ℕ) := by simp [v]
       have hBj : B j = k * (n - 1) := by simp [B]
-      rw [Finsupp.add_apply, hwj, hvj, hBj, bunchedExp_apply, Fin.val_rev]
+      rw [add_apply, hwj, hvj, hBj, bunchedExp_apply, Fin.val_rev]
       have hj : (τ j : ℕ) < n := (τ j).isLt
       have hk1 : k * (n - 1) = (k - 1) * (n - 1) + (n - 1) := by
         cases k with
         | zero => omega
         | succ k' => simp [add_mul]
       omega
-    rw [mul_smul_comm, coeff_smul, smul_eq_mul, mul_comm P _, ← hvw, add_comm w v,
-      coeff_monomial_mul, one_mul]
+    rw [mul_smul_comm, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, mul_comm P _, ← hvw,
+      add_comm w v, coeff_monomial_mul, one_mul]
     have hcoeff_w : P.coeff w =
         (Perm.sign (τ.trans Fin.revPerm) : ℤ) *
           P.coeff (Finsupp.equivFunOnFinite.symm (bunchedExp k n)) := by

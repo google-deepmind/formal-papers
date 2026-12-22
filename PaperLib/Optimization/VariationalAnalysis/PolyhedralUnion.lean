@@ -9,8 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.Connected.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 
-import PaperLib.Optimization.Convex.PolyhedralErrorBound
 import Mathlib.Analysis.Convex.Topology
+import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
 
 /-!
@@ -55,6 +55,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   mathematischen Wissenschaften **317**, Chapters 2 and 6, ISBN 3-540-62772-3.
 * [S. P. Boyd and L. Vandenberghe, *Convex Optimization*][boydVandenberghe2004] (2004), Cambridge
   University Press, Sections 2.2, 2.5, and 5.8, ISBN 978-0-521-83378-3.
+* Nguyen Nang Thieu, *Dynamical Systems and Nonconvex Quadratic Programs*, arXiv:2609.06088
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -70,6 +72,21 @@ namespace Optimization
 
 section Separation
 
+private lemma exists_inner_le_of_isConvexPolyhedron {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {P : Set E} (hP : TauCeti.IsConvexPolyhedron P) :
+    ∃ (m : ℕ) (a : Fin m → E) (b : Fin m → ℝ), P = {x : E | ∀ i, ⟪a i, x⟫_ℝ ≤ b i} := by
+  obtain ⟨m, g, rfl⟩ := TauCeti.isConvexPolyhedron_iff.mp hP
+  refine ⟨m, fun i ↦ (InnerProductSpace.toDual ℝ E).symm (g i).contLinear, fun i ↦ -(g i) 0, ?_⟩
+  ext x
+  simp only [Set.mem_ofPred_eq]
+  refine forall_congr' fun i ↦ ?_
+  have hgx : g i x = (g i).contLinear x + g i 0 := by
+    have h := (g i).map_vadd (0 : E) x
+    simpa only [vadd_eq_add, add_zero] using h
+  rw [InnerProductSpace.toDual_symm_apply, hgx]
+  exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
+
 /-- **Positive separation of disjoint convex polyhedra**: if `P` and `Q` are disjoint convex
 polyhedra (`TauCeti.IsConvexPolyhedron`) in a finite-dimensional real inner product space `E`, then
 there exists `δ > 0` such that `δ ≤ dist x y` for all `x ∈ P` and `y ∈ Q`. -/
@@ -80,8 +97,8 @@ theorem exists_pos_dist_of_disjoint_isConvexPolyhedron {E : Type*}
     ∃ δ > 0, ∀ x ∈ P, ∀ y ∈ Q, δ ≤ dist x y := by
   classical
   -- Step 1: Represent `P` and `Q` as finite intersections of inner-product half-spaces.
-  obtain ⟨m₁, a₁, b₁, rfl⟩ := TauCeti.isConvexPolyhedron_iff_exists_inner_le.mp hP
-  obtain ⟨m₂, a₂, b₂, rfl⟩ := TauCeti.isConvexPolyhedron_iff_exists_inner_le.mp hQ
+  obtain ⟨m₁, a₁, b₁, rfl⟩ := exists_inner_le_of_isConvexPolyhedron hP
+  obtain ⟨m₂, a₂, b₂, rfl⟩ := exists_inner_le_of_isConvexPolyhedron hQ
   let gen : Option (Fin m₁ ⊕ Fin m₂) → E × ℝ :=
     Option.elim' (0, 1) (Sum.elim (fun i ↦ (a₁ i, b₁ i)) (fun j ↦ (a₂ j, b₂ j)))
   -- Step 2: By finitely generated cone duality, disjointness places `(0, -1)` in the cone.
@@ -142,16 +159,16 @@ theorem exists_pos_dist_of_disjoint_isConvexPolyhedron {E : Type*}
     rw [sum_inner]
     refine Finset.sum_le_sum fun i _ ↦ ?_
     rw [real_inner_smul_left]
-    exact mul_le_mul_of_nonneg_left (hx i) (w (some (Sum.inl i))).2
+    exact mul_le_mul_of_nonneg_left (hx i) (w (some (Sum.inl i))).val_nonneg
   have hy_sum : ⟪-v, y⟫_ℝ ≤ ∑ j : Fin m₂, (w (some (Sum.inr j)) : ℝ) * b₂ j := by
     rw [← hv_neg, sum_inner]
     refine Finset.sum_le_sum fun j _ ↦ ?_
     rw [real_inner_smul_left]
-    exact mul_le_mul_of_nonneg_left (hy j) (w (some (Sum.inr j))).2
+    exact mul_le_mul_of_nonneg_left (hy j) (w (some (Sum.inr j))).val_nonneg
   have hinner_neg : 1 ≤ ⟪-v, x - y⟫_ℝ := by
     have hxy : ⟪-v, x - y⟫_ℝ = -⟪v, x⟫_ℝ - ⟪-v, y⟫_ℝ := by
       rw [inner_sub_right, inner_neg_left]
-    linarith [(w none).2]
+    linarith [(w none).val_nonneg]
   have hcs : ⟪-v, x - y⟫_ℝ ≤ ‖v‖ * dist x y := by
     rw [dist_eq_norm]
     simpa [norm_neg] using real_inner_le_norm (-v) (x - y)
@@ -578,14 +595,15 @@ theorem not_pos_dist_disjoint_closed_convex_hyperbola_fin2 :
     linarith
   have hnot_poly : ¬ TauCeti.IsConvexPolyhedron H := fun hpoly ↦ by
     have hL_poly : TauCeti.IsConvexPolyhedron L := by
-      let a : Fin 2 → EuclideanSpace ℝ (Fin 2) := fun i ↦
-        if i = 0 then EuclideanSpace.single 1 1 else -EuclideanSpace.single 1 1
-      convert TauCeti.isConvexPolyhedron_halfspaceInter a (fun _ ↦ 0) using 1
+      have h1 := TauCeti.isConvexPolyhedron_setOf_le
+        (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).toContinuousAffineMap
+      have h2 := TauCeti.isConvexPolyhedron_setOf_le
+        (-(EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2))).toContinuousAffineMap
+      convert h1.inter h2 using 1
       ext x
-      simp only [L, a, Set.mem_ofPred_eq, Fin.forall_fin_two, Fin.isValue, ↓reduceIte,
-        one_ne_zero, EuclideanSpace.inner_single_left, one_mul, conj_trivial, inner_neg_left,
-        neg_nonpos]
-      exact ⟨fun h ↦ ⟨h.le, h.ge⟩, fun ⟨h1, h2⟩ ↦ le_antisymm h1 h2⟩
+      simp only [L, Set.mem_ofPred_eq, Set.mem_inter_iff]
+      change x 1 = 0 ↔ x 1 ≤ 0 ∧ -x 1 ≤ 0
+      exact ⟨fun h ↦ ⟨h.le, by linarith⟩, fun ⟨hx1, hx2⟩ ↦ by linarith⟩
     exact hno_sep (exists_pos_dist_of_disjoint_isConvexPolyhedron hpoly hL_poly hdisj)
   exact ⟨hH_ne, hL_ne, hH_closed, hL_closed, hH_conv, hL_conv, hdisj, hnot_poly, hno_sep⟩
 

@@ -44,6 +44,11 @@ convergence transfer, and concrete nontrivial witnesses on `ℝ`.
   the Weierstrass semigroup, generator identification, and uniform convergence transfer.
 * `Semigroups.cosCosineFamily`, `Semigroups.not_dAlembert_one_add_sq`:
   concrete nontrivial witnesses on `ℝ` and a negative witness failing d'Alembert's identity.
+
+## References
+
+* Adam Bobrowski, Elżbieta Ratajczyk, *From snapping out Brownian motions to Walsh's spider
+  processes on star-like graphs*, arXiv:2406.16800 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1136,9 +1141,9 @@ private theorem exists_mem_domain_smul_sub_generator_eq (C : StronglyContinuousC
     refine hsq.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
     have h1 : Real.exp (mu * t / 2) ^ 2 = Real.exp (mu * t) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     have h2 : Real.exp (-(mu * t / 2)) ^ 2 = Real.exp (-(mu * t)) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     have h3 : Real.exp (mu * t / 2) * Real.exp (-(mu * t / 2)) = 1 := by rw [← Real.exp_add]; simp
     have htne : t ≠ 0 := ht.ne'
     calc ((Real.exp (mu * t / 2) - Real.exp (-(mu * t / 2))) / t) ^ 2

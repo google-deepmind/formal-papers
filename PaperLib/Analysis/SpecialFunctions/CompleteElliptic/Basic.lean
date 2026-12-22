@@ -3,14 +3,16 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Legendre
 
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.Algebra.Order.Ring.Abs
 
 /-!
 # Complete Elliptic Integrals of the First and Second Kinds
 
 This module develops the real-variable foundations of the complete elliptic integrals of the
-first and second kinds in Legendre's trigonometric form on the modulus interval $(-1, 1)$:
+first and second kinds in Legendre's trigonometric form on the modulus interval $(-1, 1)$,
+factored through `TauCeti.Real.legendreK` and `TauCeti.Real.legendreEc`:
 $$K(k) = \int_0^{\pi/2} \frac{\mathrm{d}\theta}{\sqrt{1 - k^2 \sin^2\theta}}, \qquad
   E(k) = \int_0^{\pi/2} \sqrt{1 - k^2 \sin^2\theta}\,\mathrm{d}\theta.$$
 
@@ -34,9 +36,14 @@ $$K(k) = \int_0^{\pi/2} \frac{\mathrm{d}\theta}{\sqrt{1 - k^2 \sin^2\theta}}, \q
   `Real.completeEllipticE_half_lt_pi_div_two`,
   `Real.completeEllipticE_half_lt_completeEllipticK_half`: strict inequalities for
   $0 < |k| < 1$ and explicit witnesses at $k = 1/2$.
+
+## References
+
+* Michael J. Carley, *A Fast Multipole Method for axisymmetric domains*, arXiv:2301.01179 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set intervalIntegral
 
@@ -46,99 +53,64 @@ namespace Real
 
 /-- The complete elliptic integral of the first kind in Legendre trigonometric form:
 $$K(k) = \int_0^{\pi/2} \frac{\mathrm{d}\theta}{\sqrt{1 - k^2 \sin^2\theta}}.$$ -/
-noncomputable def completeEllipticK (k : ℝ) : ℝ :=
-  ∫ θ in (0 : ℝ)..(Real.pi / 2), (Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2))⁻¹
+@[expose] noncomputable def completeEllipticK (k : ℝ) : ℝ :=
+  TauCeti.Real.legendreK k
 
 /-- Unfolding identity for `Real.completeEllipticK`. -/
 theorem completeEllipticK_def (k : ℝ) :
     completeEllipticK k =
-      ∫ θ in (0 : ℝ)..(Real.pi / 2), (Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2))⁻¹ :=
-  rfl
+      ∫ θ in (0 : ℝ)..(Real.pi / 2), (Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2))⁻¹ := by
+  rw [completeEllipticK, TauCeti.Real.legendreK_def, TauCeti.Real.legendreF_def]
+  exact intervalIntegral.integral_congr fun θ _ ↦
+    TauCeti.Real.legendreF_integrand_eq_inv_sqrt k θ
 
 /-- The complete elliptic integral of the second kind in Legendre trigonometric form:
 $$E(k) = \int_0^{\pi/2} \sqrt{1 - k^2 \sin^2\theta}\,\mathrm{d}\theta.$$ -/
-noncomputable def completeEllipticE (k : ℝ) : ℝ :=
-  ∫ θ in (0 : ℝ)..(Real.pi / 2), Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2)
+@[expose] noncomputable def completeEllipticE (k : ℝ) : ℝ :=
+  TauCeti.Real.legendreEc k
 
 /-- Unfolding identity for `Real.completeEllipticE`. -/
 theorem completeEllipticE_def (k : ℝ) :
     completeEllipticE k =
-      ∫ θ in (0 : ℝ)..(Real.pi / 2), Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2) :=
-  rfl
+      ∫ θ in (0 : ℝ)..(Real.pi / 2), Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2) := by
+  rw [completeEllipticE, TauCeti.Real.legendreEc_def, TauCeti.Real.legendreE_def]
+  exact intervalIntegral.integral_congr fun θ _ ↦ (Real.sqrt_eq_rpow _).symm
 
 @[simp, grind =]
-theorem completeEllipticK_neg (k : ℝ) : completeEllipticK (-k) = completeEllipticK k := by
-  simp only [completeEllipticK_def, neg_sq]
+theorem completeEllipticK_neg (k : ℝ) : completeEllipticK (-k) = completeEllipticK k :=
+  TauCeti.Real.legendreK_neg k
 
 @[simp, grind =]
-theorem completeEllipticE_neg (k : ℝ) : completeEllipticE (-k) = completeEllipticE k := by
-  simp only [completeEllipticE_def, neg_sq]
+theorem completeEllipticE_neg (k : ℝ) : completeEllipticE (-k) = completeEllipticE k :=
+  TauCeti.Real.legendreEc_neg k
 
 @[simp, grind =]
-theorem completeEllipticK_abs (k : ℝ) : completeEllipticK |k| = completeEllipticK k := by
-  simp only [completeEllipticK_def, sq_abs]
+theorem completeEllipticK_abs (k : ℝ) : completeEllipticK |k| = completeEllipticK k :=
+  TauCeti.Real.legendreK_abs k
 
 @[simp, grind =]
-theorem completeEllipticE_abs (k : ℝ) : completeEllipticE |k| = completeEllipticE k := by
-  simp only [completeEllipticE_def, sq_abs]
+theorem completeEllipticE_abs (k : ℝ) : completeEllipticE |k| = completeEllipticE k :=
+  TauCeti.Real.legendreEc_abs k
 
 @[simp, grind =]
-theorem completeEllipticK_zero : completeEllipticK 0 = Real.pi / 2 := by
-  simp [completeEllipticK_def]
+theorem completeEllipticK_zero : completeEllipticK 0 = Real.pi / 2 :=
+  TauCeti.Real.legendreK_zero
 
 @[simp, grind =]
-theorem completeEllipticE_zero : completeEllipticE 0 = Real.pi / 2 := by
-  simp [completeEllipticE_def]
+theorem completeEllipticE_zero : completeEllipticE 0 = Real.pi / 2 :=
+  TauCeti.Real.legendreEc_zero
 
-/-! ### Integrand bounds, positivity, and comparison estimates -/
-
-private lemma one_sub_sq_le_one_sub_sq_mul_sin_sq (k θ : ℝ) :
-    1 - k ^ 2 ≤ 1 - k ^ 2 * Real.sin θ ^ 2 := by
-  have hsin : Real.sin θ ^ 2 ≤ 1 := Real.sin_sq_le_one θ
-  nlinarith [sq_nonneg k]
-
-private lemma one_sub_sq_pos {k : ℝ} (hk : |k| < 1) : 0 < 1 - k ^ 2 := by
-  have ⟨h1, h2⟩ := abs_lt.mp hk
-  nlinarith
-
-private lemma one_sub_sq_mul_sin_sq_pos {k : ℝ} (hk : |k| < 1) (θ : ℝ) :
-    0 < 1 - k ^ 2 * Real.sin θ ^ 2 :=
-  (one_sub_sq_pos hk).trans_le (one_sub_sq_le_one_sub_sq_mul_sin_sq k θ)
-
-private lemma one_sub_sq_mul_sin_sq_le_one (k θ : ℝ) :
-    1 - k ^ 2 * Real.sin θ ^ 2 ≤ 1 := by
-  nlinarith [sq_nonneg k, sq_nonneg (Real.sin θ)]
-
-private lemma continuous_inv_sqrt_kernel {k : ℝ} (hk : |k| < 1) :
-    Continuous fun θ : ℝ ↦ (Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2))⁻¹ :=
-  (Continuous.sqrt (by fun_prop)).inv₀ fun θ ↦
-    (Real.sqrt_pos.mpr (one_sub_sq_mul_sin_sq_pos hk θ)).ne'
-
-private lemma continuous_sqrt_kernel (k : ℝ) :
-    Continuous fun θ : ℝ ↦ Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2) :=
-  Continuous.sqrt (by fun_prop)
+/-! ### Positivity and comparison estimates -/
 
 /-- Lower bound $K(k) \ge \pi / 2$ for every modulus $k$ with $|k| < 1$. -/
 theorem pi_div_two_le_completeEllipticK {k : ℝ} (hk : |k| < 1) :
     Real.pi / 2 ≤ completeEllipticK k := by
-  rw [completeEllipticK_def]
-  have hint : IntervalIntegrable
-      (fun θ : ℝ ↦ (Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2))⁻¹) volume 0 (Real.pi / 2) :=
-    (continuous_inv_sqrt_kernel hk).intervalIntegrable _ _
-  have hmono : (∫ _ in (0 : ℝ)..(Real.pi / 2), (1 : ℝ)) ≤
-      ∫ θ in (0 : ℝ)..(Real.pi / 2), (Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2))⁻¹ := by
-    refine intervalIntegral.integral_mono_on (by positivity) intervalIntegrable_const hint ?_
-    intro θ _
-    have hpos : 0 < Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2) :=
-      Real.sqrt_pos.mpr (one_sub_sq_mul_sin_sq_pos hk θ)
-    have hle : Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2) ≤ 1 :=
-      Real.sqrt_le_one.mpr (one_sub_sq_mul_sin_sq_le_one k θ)
-    exact one_le_inv₀ hpos |>.mpr hle
-  simpa using hmono
+  rw [completeEllipticK, TauCeti.Real.legendreK_def]
+  exact TauCeti.Real.self_le_legendreF ((sq_lt_one_iff_abs_lt_one _).mpr hk) (by positivity)
 
 /-- Strict positivity $K(k) > 0$ for every modulus $k$ with $|k| < 1$. -/
 theorem completeEllipticK_pos {k : ℝ} (hk : |k| < 1) : 0 < completeEllipticK k :=
-  lt_of_lt_of_le (by positivity) (pi_div_two_le_completeEllipticK hk)
+  TauCeti.Real.legendreK_pos ((sq_lt_one_iff_abs_lt_one _).mpr hk)
 
 /-- Non-negativity $K(k) \ge 0$ for every modulus $k$ with $|k| < 1$. -/
 theorem completeEllipticK_nonneg {k : ℝ} (hk : |k| < 1) : 0 ≤ completeEllipticK k :=
@@ -146,54 +118,36 @@ theorem completeEllipticK_nonneg {k : ℝ} (hk : |k| < 1) : 0 ≤ completeEllipt
 
 /-- Upper bound $K(k) \le \frac{\pi / 2}{\sqrt{1 - k^2}}$ for $|k| < 1$. -/
 theorem completeEllipticK_le_pi_div_two_div_sqrt {k : ℝ} (hk : |k| < 1) :
-    completeEllipticK k ≤ (Real.pi / 2) / Real.sqrt (1 - k ^ 2) := by
-  rw [completeEllipticK_def]
-  have hint : IntervalIntegrable
-      (fun θ : ℝ ↦ (Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2))⁻¹) volume 0 (Real.pi / 2) :=
-    (continuous_inv_sqrt_kernel hk).intervalIntegrable _ _
-  have hmono : (∫ θ in (0 : ℝ)..(Real.pi / 2), (Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2))⁻¹) ≤
-      ∫ _ in (0 : ℝ)..(Real.pi / 2), (Real.sqrt (1 - k ^ 2))⁻¹ := by
-    refine intervalIntegral.integral_mono_on (by positivity) hint intervalIntegrable_const ?_
-    intro θ _
-    have hpos : 0 < Real.sqrt (1 - k ^ 2) := Real.sqrt_pos.mpr (one_sub_sq_pos hk)
-    exact inv_anti₀ hpos (Real.sqrt_le_sqrt (one_sub_sq_le_one_sub_sq_mul_sin_sq k θ))
-  simpa [div_eq_mul_inv] using hmono
+    completeEllipticK k ≤ (Real.pi / 2) / Real.sqrt (1 - k ^ 2) :=
+  TauCeti.Real.legendreK_le_pi_div_two_div_sqrt ((sq_lt_one_iff_abs_lt_one _).mpr hk)
 
 /-- Lower bound $(\pi / 2)\sqrt{1 - k^2} \le E(k)$ for $k \in \mathbb{R}$. -/
 theorem pi_div_two_mul_sqrt_le_completeEllipticE (k : ℝ) :
     (Real.pi / 2) * Real.sqrt (1 - k ^ 2) ≤ completeEllipticE k := by
-  rw [completeEllipticE_def]
-  have hint : IntervalIntegrable
-      (fun θ : ℝ ↦ Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2)) volume 0 (Real.pi / 2) :=
-    (continuous_sqrt_kernel k).intervalIntegrable _ _
-  have hmono : (∫ _ in (0 : ℝ)..(Real.pi / 2), Real.sqrt (1 - k ^ 2)) ≤
-      ∫ θ in (0 : ℝ)..(Real.pi / 2), Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2) := by
-    refine intervalIntegral.integral_mono_on (by positivity) intervalIntegrable_const hint ?_
-    intro θ _
-    exact Real.sqrt_le_sqrt (one_sub_sq_le_one_sub_sq_mul_sin_sq k θ)
-  simpa using hmono
+  rw [completeEllipticE, TauCeti.Real.legendreEc_def, TauCeti.Real.legendreE_def]
+  have hmono : (∫ _ in (0 : ℝ)..(Real.pi / 2), (1 - k ^ 2) ^ (1 / 2 : ℝ)) ≤
+      ∫ θ in (0 : ℝ)..(Real.pi / 2), (1 - k ^ 2 * Real.sin θ ^ 2) ^ (1 / 2 : ℝ) :=
+    intervalIntegral.integral_mono_on (by positivity) intervalIntegrable_const
+      (TauCeti.Real.intervalIntegrable_legendreE_integrand k 0 (Real.pi / 2))
+      fun θ _ ↦ TauCeti.Real.le_legendreE_integrand k θ
+  simpa [Real.sqrt_eq_rpow, mul_comm] using hmono
 
 /-- Strict positivity $E(k) > 0$ for every modulus $k$ with $|k| < 1$. -/
-theorem completeEllipticE_pos {k : ℝ} (hk : |k| < 1) : 0 < completeEllipticE k := by
-  have hpos : 0 < (Real.pi / 2) * Real.sqrt (1 - k ^ 2) :=
-    mul_pos (by positivity) (Real.sqrt_pos.mpr (one_sub_sq_pos hk))
-  exact hpos.trans_le (pi_div_two_mul_sqrt_le_completeEllipticE k)
+theorem completeEllipticE_pos {k : ℝ} (_ : |k| < 1) : 0 < completeEllipticE k :=
+  TauCeti.Real.legendreEc_pos k
 
 /-- Non-negativity $E(k) \ge 0$ for every $k \in \mathbb{R}$. -/
-theorem completeEllipticE_nonneg (k : ℝ) : 0 ≤ completeEllipticE k := by
-  rw [completeEllipticE_def]
-  exact intervalIntegral.integral_nonneg (by positivity) fun θ _ ↦ Real.sqrt_nonneg _
+theorem completeEllipticE_nonneg (k : ℝ) : 0 ≤ completeEllipticE k :=
+  (TauCeti.Real.legendreEc_pos k).le
 
 /-- Upper bound $E(k) \le \pi / 2$ for every $k \in \mathbb{R}$. -/
 theorem completeEllipticE_le_pi_div_two (k : ℝ) : completeEllipticE k ≤ Real.pi / 2 := by
-  rw [completeEllipticE_def]
-  have hint : IntervalIntegrable
-      (fun θ : ℝ ↦ Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2)) volume 0 (Real.pi / 2) :=
-    (continuous_sqrt_kernel k).intervalIntegrable _ _
-  have hmono : (∫ θ in (0 : ℝ)..(Real.pi / 2), Real.sqrt (1 - k ^ 2 * Real.sin θ ^ 2)) ≤
+  rw [completeEllipticE, TauCeti.Real.legendreEc_def, TauCeti.Real.legendreE_def]
+  have hmono : (∫ θ in (0 : ℝ)..(Real.pi / 2), (1 - k ^ 2 * Real.sin θ ^ 2) ^ (1 / 2 : ℝ)) ≤
       ∫ _ in (0 : ℝ)..(Real.pi / 2), (1 : ℝ) :=
-    intervalIntegral.integral_mono_on (by positivity) hint intervalIntegrable_const fun θ _ ↦
-      Real.sqrt_le_one.mpr (one_sub_sq_mul_sin_sq_le_one k θ)
+    intervalIntegral.integral_mono_on (by positivity)
+      (TauCeti.Real.intervalIntegrable_legendreE_integrand k 0 (Real.pi / 2))
+      intervalIntegrable_const fun θ _ ↦ TauCeti.Real.legendreE_integrand_le_one k θ
   simpa using hmono
 
 /-- Comparison inequality $E(k) \le K(k)$ for every modulus $k$ with $|k| < 1$. -/
@@ -266,10 +220,16 @@ theorem abs_completeEllipticK_sub_le {c k₁ k₂ : ℝ} (hc0 : 0 ≤ c) (hc1 : 
     |completeEllipticK k₁ - completeEllipticK k₂| ≤
       (Real.pi / (2 * (1 - c ^ 2) * Real.sqrt (1 - c ^ 2))) * |k₁ - k₂| := by
   have hc2 : 0 < 1 - c ^ 2 := by nlinarith
-  have hk₁' : |k₁| < 1 := hk₁.trans_lt hc1
-  have hk₂' : |k₂| < 1 := hk₂.trans_lt hc1
-  have hi₁ := (continuous_inv_sqrt_kernel hk₁').intervalIntegrable (μ := volume) 0 (Real.pi / 2)
-  have hi₂ := (continuous_inv_sqrt_kernel hk₂').intervalIntegrable (μ := volume) 0 (Real.pi / 2)
+  have hk₁' : k₁ ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one _).mpr (hk₁.trans_lt hc1)
+  have hk₂' : k₂ ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one _).mpr (hk₂.trans_lt hc1)
+  have hi₁ : IntervalIntegrable
+      (fun θ : ℝ ↦ (Real.sqrt (1 - k₁ ^ 2 * Real.sin θ ^ 2))⁻¹) volume 0 (Real.pi / 2) := by
+    simpa only [TauCeti.Real.legendreF_integrand_eq_inv_sqrt] using
+      TauCeti.Real.intervalIntegrable_legendreF_integrand hk₁' 0 (Real.pi / 2)
+  have hi₂ : IntervalIntegrable
+      (fun θ : ℝ ↦ (Real.sqrt (1 - k₂ ^ 2 * Real.sin θ ^ 2))⁻¹) volume 0 (Real.pi / 2) := by
+    simpa only [TauCeti.Real.legendreF_integrand_eq_inv_sqrt] using
+      TauCeti.Real.intervalIntegrable_legendreF_integrand hk₂' 0 (Real.pi / 2)
   rw [completeEllipticK_def, completeEllipticK_def, ← intervalIntegral.integral_sub hi₁ hi₂,
     ← Real.norm_eq_abs]
   refine (intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := Real.pi / 2)
@@ -277,10 +237,10 @@ theorem abs_completeEllipticK_sub_le {c k₁ k₂ : ℝ} (hc0 : 0 ≤ c) (hc1 : 
   · rw [Real.norm_eq_abs]
     have ha : 1 - c ^ 2 ≤ 1 - k₁ ^ 2 * Real.sin θ ^ 2 := by
       have hsq : k₁ ^ 2 ≤ c ^ 2 := sq_le_sq.mpr (by rwa [abs_of_nonneg hc0])
-      linarith [one_sub_sq_le_one_sub_sq_mul_sin_sq k₁ θ]
+      nlinarith [Real.sin_sq_le_one θ, sq_nonneg k₁]
     have hb : 1 - c ^ 2 ≤ 1 - k₂ ^ 2 * Real.sin θ ^ 2 := by
       have hsq : k₂ ^ 2 ≤ c ^ 2 := sq_le_sq.mpr (by rwa [abs_of_nonneg hc0])
-      linarith [one_sub_sq_le_one_sub_sq_mul_sin_sq k₂ θ]
+      nlinarith [Real.sin_sq_le_one θ, sq_nonneg k₂]
     have hlip := abs_inv_sqrt_sub_inv_sqrt_le' hc2 ha hb
     have hdiff := abs_kernel_diff_le hc1 hk₁ hk₂ θ
     refine hlip.trans ?_
@@ -297,8 +257,14 @@ theorem abs_completeEllipticE_sub_le {c k₁ k₂ : ℝ} (hc0 : 0 ≤ c) (hc1 : 
     |completeEllipticE k₁ - completeEllipticE k₂| ≤
       (Real.pi / (2 * Real.sqrt (1 - c ^ 2))) * |k₁ - k₂| := by
   have hc2 : 0 < 1 - c ^ 2 := by nlinarith
-  have hi₁ := (continuous_sqrt_kernel k₁).intervalIntegrable (μ := volume) 0 (Real.pi / 2)
-  have hi₂ := (continuous_sqrt_kernel k₂).intervalIntegrable (μ := volume) 0 (Real.pi / 2)
+  have hi₁ : IntervalIntegrable
+      (fun θ : ℝ ↦ Real.sqrt (1 - k₁ ^ 2 * Real.sin θ ^ 2)) volume 0 (Real.pi / 2) := by
+    simpa only [← Real.sqrt_eq_rpow] using
+      TauCeti.Real.intervalIntegrable_legendreE_integrand k₁ 0 (Real.pi / 2)
+  have hi₂ : IntervalIntegrable
+      (fun θ : ℝ ↦ Real.sqrt (1 - k₂ ^ 2 * Real.sin θ ^ 2)) volume 0 (Real.pi / 2) := by
+    simpa only [← Real.sqrt_eq_rpow] using
+      TauCeti.Real.intervalIntegrable_legendreE_integrand k₂ 0 (Real.pi / 2)
   rw [completeEllipticE_def, completeEllipticE_def, ← intervalIntegral.integral_sub hi₁ hi₂,
     ← Real.norm_eq_abs]
   refine (intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := Real.pi / 2)
@@ -306,10 +272,10 @@ theorem abs_completeEllipticE_sub_le {c k₁ k₂ : ℝ} (hc0 : 0 ≤ c) (hc1 : 
   · rw [Real.norm_eq_abs]
     have ha : 1 - c ^ 2 ≤ 1 - k₁ ^ 2 * Real.sin θ ^ 2 := by
       have hsq : k₁ ^ 2 ≤ c ^ 2 := sq_le_sq.mpr (by rwa [abs_of_nonneg hc0])
-      linarith [one_sub_sq_le_one_sub_sq_mul_sin_sq k₁ θ]
+      nlinarith [Real.sin_sq_le_one θ, sq_nonneg k₁]
     have hb : 1 - c ^ 2 ≤ 1 - k₂ ^ 2 * Real.sin θ ^ 2 := by
       have hsq : k₂ ^ 2 ≤ c ^ 2 := sq_le_sq.mpr (by rwa [abs_of_nonneg hc0])
-      linarith [one_sub_sq_le_one_sub_sq_mul_sin_sq k₂ θ]
+      nlinarith [Real.sin_sq_le_one θ, sq_nonneg k₂]
     have hlip := abs_sqrt_sub_sqrt_le' hc2 ha hb
     have hdiff := abs_kernel_diff_le hc1 hk₁ hk₂ θ
     refine hlip.trans ?_
@@ -364,29 +330,29 @@ theorem continuousOn_completeEllipticE : ContinuousOn completeEllipticE (Ioo (-1
 /-- Strict inequality $E(k) < \pi / 2$ for every nonzero modulus $k \neq 0$. -/
 theorem completeEllipticE_lt_pi_div_two {k : ℝ} (hk0 : k ≠ 0) :
     completeEllipticE k < Real.pi / 2 := by
-  rw [completeEllipticE_def]
+  rw [completeEllipticE, TauCeti.Real.legendreEc_def, TauCeti.Real.legendreE_def]
   have hpi : (0 : ℝ) < Real.pi / 2 := by positivity
   have hlt := intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt hpi
-    (continuous_sqrt_kernel k).continuousOn continuousOn_const
-    (fun θ _ ↦ Real.sqrt_le_one.mpr (one_sub_sq_mul_sin_sq_le_one k θ))
+    (TauCeti.Real.continuous_legendreE_integrand k).continuousOn continuousOn_const
+    (fun θ _ ↦ TauCeti.Real.legendreE_integrand_le_one k θ)
     ⟨Real.pi / 2, right_mem_Icc.mpr hpi.le, ?_⟩
   · simpa using hlt
-  · rw [Real.sin_pi_div_two, one_pow, mul_one]
+  · rw [Real.sin_pi_div_two, one_pow, mul_one, ← Real.sqrt_eq_rpow]
     exact (Real.sqrt_lt' zero_lt_one).mpr (by linarith [sq_pos_of_ne_zero hk0])
 
 /-- Strict inequality $\pi / 2 < K(k)$ for every nonzero modulus $k$ with $|k| < 1$. -/
 theorem pi_div_two_lt_completeEllipticK {k : ℝ} (hk : |k| < 1) (hk0 : k ≠ 0) :
     Real.pi / 2 < completeEllipticK k := by
-  rw [completeEllipticK_def]
+  rw [completeEllipticK, TauCeti.Real.legendreK_def, TauCeti.Real.legendreF_def]
+  have hk2 : k ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one _).mpr hk
   have hpi : (0 : ℝ) < Real.pi / 2 := by positivity
   have hlt := intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt hpi
-    continuousOn_const (continuous_inv_sqrt_kernel hk).continuousOn
-    (fun θ _ ↦ one_le_inv₀ (Real.sqrt_pos.mpr (one_sub_sq_mul_sin_sq_pos hk θ)) |>.mpr
-      (Real.sqrt_le_one.mpr (one_sub_sq_mul_sin_sq_le_one k θ)))
+    continuousOn_const (TauCeti.Real.continuous_legendreF_integrand hk2).continuousOn
+    (fun θ _ ↦ TauCeti.Real.one_le_legendreF_integrand hk2 θ)
     ⟨Real.pi / 2, right_mem_Icc.mpr hpi.le, ?_⟩
   · simpa using hlt
-  · rw [Real.sin_pi_div_two, one_pow, mul_one]
-    have hpos : 0 < Real.sqrt (1 - k ^ 2) := Real.sqrt_pos.mpr (one_sub_sq_pos hk)
+  · rw [TauCeti.Real.legendreF_integrand_eq_inv_sqrt, Real.sin_pi_div_two, one_pow, mul_one]
+    have hpos : 0 < Real.sqrt (1 - k ^ 2) := Real.sqrt_pos.mpr (by linarith)
     have hlt1 : Real.sqrt (1 - k ^ 2) < 1 :=
       (Real.sqrt_lt' zero_lt_one).mpr (by linarith [sq_pos_of_ne_zero hk0])
     exact (one_lt_inv₀ hpos).mpr hlt1

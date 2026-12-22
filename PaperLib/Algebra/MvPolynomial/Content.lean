@@ -3,7 +3,6 @@ module
 public import Mathlib.RingTheory.Polynomial.ContentIdeal
 public import TauCeti.RingTheory.MvPolynomial.Kronecker
 
-import PaperLib.RingTheory.MultiplicativeIdeal.DedekindMertens
 import TauCeti.Algebra.MvPolynomial.Coeff
 
 /-!
@@ -11,8 +10,8 @@ import TauCeti.Algebra.MvPolynomial.Coeff
 
 This module develops the multiplicative ideal theory, GCD content theory, and zero-divisor
 characterizations of `MvPolynomial σ R` by combining Coquand's constructive univariate
-Dedekind–Mertens equality (`PaperLib.RingTheory.MultiplicativeIdeal.DedekindMertens`) with
-Kronecker's weight-separating substitution (`TauCeti.RingTheory.MvPolynomial.Kronecker`).
+Dedekind–Mertens equality with Kronecker's weight-separating substitution
+(`TauCeti.RingTheory.MvPolynomial.Kronecker`).
 
 ## Main declarations
 
@@ -108,7 +107,7 @@ theorem contentIdeal_eq_span_range (p : MvPolynomial σ R) :
 theorem contentIdeal_add_le (p q : MvPolynomial σ R) :
     (p + q).contentIdeal ≤ p.contentIdeal ⊔ q.contentIdeal :=
   contentIdeal_le_iff.mpr fun m ↦ by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [AddMonoidAlgebra.coeff_add, add_apply]
     exact add_mem (Ideal.mem_sup_left (p.coeff_mem_contentIdeal m))
       (Ideal.mem_sup_right (q.coeff_mem_contentIdeal m))
 
@@ -210,7 +209,7 @@ theorem contentIdeal_rename_of_injective (f : σ → τ) (hf : Function.Injectiv
       · simp [Polynomial.toMvPolynomial_monomial, coeff_monomial]
       · intro k _ hkn
         rw [Polynomial.toMvPolynomial_monomial, coeff_monomial,
-          ite_eq_right_iff.mpr fun h ↦ absurd (Finsupp.single_injective i h) hkn]
+          ite_eq_right_iff.mpr fun h ↦ absurd (Finsupp.single_injective i h.symm) hkn]
       · exact fun hnot ↦ absurd hn hnot
     rw [SetLike.mem_coe, ← hcoeff]
     exact (g.toMvPolynomial i).coeff_mem_contentIdeal (Finsupp.single i n)
@@ -248,8 +247,8 @@ theorem contentIdeal_eq_top_iff {p : MvPolynomial σ R} :
 @[simp] theorem mem_annihilator_contentIdeal_iff {p : MvPolynomial σ R} {a : R} :
     a ∈ p.contentIdeal.annihilator ↔ a • p = 0 := by
   rw [contentIdeal_eq_span_range, Submodule.mem_annihilator_span, MvPolynomial.ext_iff]
-  exact ⟨fun h m ↦ by simpa [coeff_smul] using h ⟨p.coeff m, m, rfl⟩,
-    fun h ⟨_, m, rfl⟩ ↦ by simpa [coeff_smul] using h m⟩
+  exact ⟨fun h m ↦ by simpa using h ⟨p.coeff m, m, rfl⟩,
+    fun h ⟨_, m, rfl⟩ ↦ by simpa using h m⟩
 
 /-- `p : MvPolynomial σ R` is primitive if every constant divisor of `p` comes from `Rˣ`. -/
 def IsPrimitive (p : MvPolynomial σ R) : Prop := ∀ r : R, C r ∣ p → IsUnit r
@@ -438,7 +437,7 @@ variable {R σ : Type*} [CommRing R]
     (-p).contentIdeal = p.contentIdeal := by
   have hle : ∀ q : MvPolynomial σ R, (-q).contentIdeal ≤ q.contentIdeal := fun q ↦
     contentIdeal_le_iff.mpr fun m ↦ by
-      rw [AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply]
+      rw [AddMonoidAlgebra.coeff_neg, neg_apply]
       exact neg_mem (q.coeff_mem_contentIdeal m)
   exact le_antisymm (hle p) (by simpa only [neg_neg] using hle (-p))
 
@@ -446,6 +445,272 @@ variable {R σ : Type*} [CommRing R]
 theorem contentIdeal_sub_le (p q : MvPolynomial σ R) :
     (p - q).contentIdeal ≤ p.contentIdeal ⊔ q.contentIdeal := by
   rw [sub_eq_add_neg, ← contentIdeal_neg q]; exact contentIdeal_add_le p (-q)
+
+private lemma ideal_pow_mul_left_cancel {I : Ideal R}
+    (hc : ∀ ⦃J₁ J₂ : Ideal R⦄, I * J₁ = I * J₂ → J₁ = J₂) :
+    ∀ (n : ℕ) ⦃J₁ J₂ : Ideal R⦄, I ^ n * J₁ = I ^ n * J₂ → J₁ = J₂
+  | 0, _, _, h => by simpa only [pow_zero, one_mul] using h
+  | n + 1, _, _, h =>
+    ideal_pow_mul_left_cancel hc n (hc (by simpa only [pow_succ', mul_assoc] using h))
+
+private lemma ideal_sup_pow_succ_le (I K : Ideal R) :
+    ∀ m : ℕ, (I ⊔ K) ^ (m + 1) ≤ I ^ (m + 1) ⊔ K * (I ⊔ K) ^ m
+  | 0 => by simp
+  | m + 1 => by
+    have ih := ideal_sup_pow_succ_le I K m
+    have hIK : I ≤ I ⊔ K := le_sup_left
+    calc
+      (I ⊔ K) ^ (m + 2) = I * (I ⊔ K) ^ (m + 1) ⊔ K * (I ⊔ K) ^ (m + 1) := by
+        rw [pow_succ', Submodule.sup_mul]
+      _ ≤ I * (I ^ (m + 1) ⊔ K * (I ⊔ K) ^ m) ⊔ K * (I ⊔ K) ^ (m + 1) := by gcongr
+      _ = I ^ (m + 2) ⊔ K * (I * (I ⊔ K) ^ m) ⊔ K * (I ⊔ K) ^ (m + 1) := by
+        rw [Submodule.mul_sup, ← pow_succ', ← mul_assoc, mul_comm I K, mul_assoc]
+      _ ≤ I ^ (m + 2) ⊔ K * (I ⊔ K) ^ (m + 1) :=
+        sup_le (sup_le le_sup_left (le_sup_of_le_right (by rw [pow_succ']; gcongr))) le_sup_right
+
+private lemma poly_contentIdeal_le_iff {p : Polynomial R} {I : Ideal R} :
+    p.contentIdeal ≤ I ↔ ∀ n : ℕ, p.coeff n ∈ I := by
+  refine ⟨fun h n ↦ h (p.coeff_mem_contentIdeal n), fun h ↦ ?_⟩
+  rw [Polynomial.contentIdeal_def, Ideal.span_le]
+  intro c hc
+  obtain ⟨n, _, rfl⟩ := Polynomial.mem_coeffs_iff.mp (Finset.mem_coe.mp hc)
+  exact h n
+
+private lemma poly_contentIdeal_add_le (p q : Polynomial R) :
+    (p + q).contentIdeal ≤ p.contentIdeal ⊔ q.contentIdeal :=
+  poly_contentIdeal_le_iff.mpr fun n ↦ Polynomial.coeff_add p q n ▸
+    add_mem (Ideal.mem_sup_left (p.coeff_mem_contentIdeal n))
+      (Ideal.mem_sup_right (q.coeff_mem_contentIdeal n))
+
+private lemma poly_contentIdeal_sub_le (p q : Polynomial R) :
+    (p - q).contentIdeal ≤ p.contentIdeal ⊔ q.contentIdeal :=
+  poly_contentIdeal_le_iff.mpr fun n ↦ Polynomial.coeff_sub p q n ▸
+    sub_mem (Ideal.mem_sup_left (p.coeff_mem_contentIdeal n))
+      (Ideal.mem_sup_right (q.coeff_mem_contentIdeal n))
+
+private lemma poly_contentIdeal_C_mul (a : R) (p : Polynomial R) :
+    (Polynomial.C a * p).contentIdeal = Ideal.span {a} * p.contentIdeal := by
+  apply le_antisymm
+  · simpa only [Polynomial.contentIdeal_C] using
+      Polynomial.contentIdeal_mul_le_mul_contentIdeal (Polynomial.C a) p
+  · rw [Polynomial.contentIdeal_def p, Ideal.span_mul_span, Ideal.span_le]
+    rintro _ ⟨x, rfl, y, hy, rfl⟩
+    obtain ⟨n, _, rfl⟩ := Polynomial.mem_coeffs_iff.mp (Finset.mem_coe.mp hy)
+    change x * p.coeff n ∈ (Polynomial.C x * p).contentIdeal
+    rw [← Polynomial.coeff_C_mul]
+    exact (Polynomial.C x * p).coeff_mem_contentIdeal n
+
+private lemma poly_contentIdeal_mul_C (p : Polynomial R) (a : R) :
+    (p * Polynomial.C a).contentIdeal = p.contentIdeal * Ideal.span {a} := by
+  rw [mul_comm, poly_contentIdeal_C_mul, mul_comm]
+
+private lemma poly_contentIdeal_monomial_mul (n : ℕ) (a : R) (p : Polynomial R) :
+    (Polynomial.monomial n a * p).contentIdeal = Ideal.span {a} * p.contentIdeal := by
+  apply le_antisymm
+  · simpa only [Polynomial.contentIdeal_monomial] using
+      Polynomial.contentIdeal_mul_le_mul_contentIdeal (Polynomial.monomial n a) p
+  · rw [Polynomial.contentIdeal_def p, Ideal.span_mul_span, Ideal.span_le]
+    rintro _ ⟨x, rfl, y, hy, rfl⟩
+    obtain ⟨k, _, rfl⟩ := Polynomial.mem_coeffs_iff.mp (Finset.mem_coe.mp hy)
+    change x * p.coeff k ∈ (Polynomial.monomial n x * p).contentIdeal
+    have hcoeff : (Polynomial.monomial n x * p).coeff (k + n) = x * p.coeff k := by
+      rw [← Polynomial.C_mul_X_pow_eq_monomial, mul_comm (Polynomial.C x), mul_assoc,
+        Polynomial.coeff_X_pow_mul, Polynomial.coeff_C_mul]
+    rw [← hcoeff]
+    exact (Polynomial.monomial n x * p).coeff_mem_contentIdeal (k + n)
+
+private lemma poly_eq_C_coeff_zero {p : Polynomial R} (hp : ∀ k > 0, p.coeff k = 0) :
+    p = Polynomial.C (p.coeff 0) := by
+  ext k
+  cases k with
+  | zero => simp
+  | succ k => simp [hp (k + 1) (Nat.succ_pos k)]
+
+private lemma poly_coeff_sub_monomial_eq_zero {p : Polynomial R} {m : ℕ}
+    (hp : ∀ k > m + 1, p.coeff k = 0) :
+    ∀ k > m, (p - Polynomial.monomial (m + 1) (p.coeff (m + 1))).coeff k = 0 := by
+  intro k hk
+  rw [Polynomial.coeff_sub, Polynomial.coeff_monomial]
+  rcases eq_or_lt_of_le (Nat.succ_le_of_lt hk) with rfl | hk'
+  · simp
+  · simp [hp k hk', ne_of_lt hk']
+
+private lemma poly_contentIdeal_sub_monomial_le (p : Polynomial R) (d : ℕ) :
+    (p - Polynomial.monomial d (p.coeff d)).contentIdeal ≤ p.contentIdeal := by
+  refine poly_contentIdeal_le_iff.mpr fun k ↦ ?_
+  rw [Polynomial.coeff_sub, Polynomial.coeff_monomial]
+  by_cases hkd : d = k
+  · subst hkd; simp
+  · simpa [hkd] using p.coeff_mem_contentIdeal k
+
+private lemma poly_coeff_mul_add {f g : Polynomial R} {n m : ℕ}
+    (hf : ∀ i > n, f.coeff i = 0) (hg : ∀ k > m, g.coeff k = 0) :
+    (f * g).coeff (n + m) = f.coeff n * g.coeff m := by
+  have hmem : (n, m) ∈ Finset.antidiagonal (n + m) := by simp
+  rw [Polynomial.coeff_mul, Finset.sum_eq_single (n, m)]
+  · intro ij hij hne
+    rw [Finset.mem_antidiagonal] at hij
+    by_cases hi : n < ij.1
+    · simp [hf ij.1 hi]
+    · have hj : m < ij.2 := by
+        rcases eq_or_lt_of_le (le_of_not_gt hi) with h_eq | hlt
+        · exfalso; exact hne (Prod.ext h_eq (by omega))
+        · omega
+      simp [hg ij.2 hj]
+  · exact fun hnot ↦ absurd hmem hnot
+
+private lemma poly_contentIdeal_le_sub_monomial_sup (p : Polynomial R) (d : ℕ) :
+    p.contentIdeal ≤
+      (p - Polynomial.monomial d (p.coeff d)).contentIdeal ⊔ Ideal.span {p.coeff d} := by
+  calc
+    p.contentIdeal =
+        (p - Polynomial.monomial d (p.coeff d) + Polynomial.monomial d (p.coeff d)).contentIdeal :=
+      by rw [sub_add_cancel]
+    _ ≤ (p - Polynomial.monomial d (p.coeff d)).contentIdeal ⊔
+          (Polynomial.monomial d (p.coeff d)).contentIdeal :=
+      poly_contentIdeal_add_le _ _
+    _ = (p - Polynomial.monomial d (p.coeff d)).contentIdeal ⊔ Ideal.span {p.coeff d} := by
+      rw [Polynomial.contentIdeal_monomial]
+
+private lemma poly_contentIdeal_pow_succ_mul_le :
+    ∀ (m : ℕ) {g : Polynomial R}, (∀ k > m, g.coeff k = 0) → ∀ f : Polynomial R,
+      f.contentIdeal ^ (m + 1) * g.contentIdeal ≤ f.contentIdeal ^ m * (f * g).contentIdeal
+  | 0, g, hg, f => by
+    rw [poly_eq_C_coeff_zero hg, pow_one, pow_zero, one_mul, Polynomial.contentIdeal_C,
+      poly_contentIdeal_mul_C]
+  | m + 1, g, hg, f => by
+    have ih_m : ∀ {g' : Polynomial R}, (∀ k > m, g'.coeff k = 0) → ∀ f' : Polynomial R,
+        f'.contentIdeal ^ (m + 1) * g'.contentIdeal ≤
+          f'.contentIdeal ^ m * (f' * g').contentIdeal :=
+      fun hg' f' ↦ poly_contentIdeal_pow_succ_mul_le m hg' f'
+    suffices h_inner : ∀ (n : ℕ) {f : Polynomial R}, (∀ i > n, f.coeff i = 0) →
+        f.contentIdeal ^ (m + 2) * g.contentIdeal ≤
+          f.contentIdeal ^ (m + 1) * (f * g).contentIdeal from
+      h_inner f.natDegree (fun _ hi ↦ Polynomial.coeff_eq_zero_of_natDegree_lt hi)
+    intro n
+    induction n with
+    | zero =>
+      intro f hf
+      rw [poly_eq_C_coeff_zero hf, Polynomial.contentIdeal_C, poly_contentIdeal_C_mul, pow_succ,
+        mul_assoc]
+    | succ n ih_n =>
+      intro f hf
+      let b : R := g.coeff (m + 1)
+      let g₁ : Polynomial R := g - Polynomial.monomial (m + 1) b
+      let a : R := f.coeff (n + 1)
+      let f₁ : Polynomial R := f - Polynomial.monomial (n + 1) a
+      have hg₁_deg : ∀ k > m, g₁.coeff k = 0 := poly_coeff_sub_monomial_eq_zero hg
+      have hf₁_deg : ∀ i > n, f₁.coeff i = 0 := poly_coeff_sub_monomial_eq_zero hf
+      have ha : Ideal.span {a} ≤ f.contentIdeal :=
+        Ideal.span_le.mpr (Set.singleton_subset_iff.mpr (f.coeff_mem_contentIdeal (n + 1)))
+      have hb : Ideal.span {b} ≤ g.contentIdeal :=
+        Ideal.span_le.mpr (Set.singleton_subset_iff.mpr (g.coeff_mem_contentIdeal (m + 1)))
+      have hf₁_le : f₁.contentIdeal ≤ f.contentIdeal :=
+        poly_contentIdeal_sub_monomial_le f (n + 1)
+      have hf_le : f.contentIdeal ≤ f₁.contentIdeal ⊔ Ideal.span {a} :=
+        poly_contentIdeal_le_sub_monomial_sup f (n + 1)
+      have hg_le : g.contentIdeal ≤ g₁.contentIdeal ⊔ Ideal.span {b} :=
+        poly_contentIdeal_le_sub_monomial_sup g (m + 1)
+      have hab : Ideal.span {a * b} ≤ (f * g).contentIdeal := by
+        rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, ← poly_coeff_mul_add hf hg]
+        exact (f * g).coeff_mem_contentIdeal ((n + 1) + (m + 1))
+      have hfg₁ : (f * g₁).contentIdeal ≤ (f * g).contentIdeal ⊔ Ideal.span {b} * f.contentIdeal :=
+        calc
+          (f * g₁).contentIdeal = (f * g - Polynomial.monomial (m + 1) b * f).contentIdeal := by
+            rw [show f * g₁ = f * g - Polynomial.monomial (m + 1) b * f by
+              simp [g₁, mul_sub, mul_comm]]
+          _ ≤ (f * g).contentIdeal ⊔ (Polynomial.monomial (m + 1) b * f).contentIdeal :=
+            poly_contentIdeal_sub_le _ _
+          _ = (f * g).contentIdeal ⊔ Ideal.span {b} * f.contentIdeal := by
+            rw [poly_contentIdeal_monomial_mul]
+      have hf₁g : (f₁ * g).contentIdeal ≤ (f * g).contentIdeal ⊔ Ideal.span {a} * g₁.contentIdeal :=
+        by
+          have hpoly : f₁ * g =
+              f * g - Polynomial.monomial (n + 1) a * g₁ -
+                Polynomial.monomial ((n + 1) + (m + 1)) (a * b) := by
+            rw [← Polynomial.monomial_mul_monomial]; simp only [f₁, g₁]; ring
+          calc
+            (f₁ * g).contentIdeal =
+                (f * g - Polynomial.monomial (n + 1) a * g₁ -
+                  Polynomial.monomial ((n + 1) + (m + 1)) (a * b)).contentIdeal := by rw [hpoly]
+            _ ≤ ((f * g).contentIdeal ⊔ (Polynomial.monomial (n + 1) a * g₁).contentIdeal) ⊔
+                  Ideal.span {a * b} := by
+              rw [← Polynomial.contentIdeal_monomial ((n + 1) + (m + 1)) (a * b)]
+              exact (poly_contentIdeal_sub_le _ _).trans
+                (sup_le_sup_right (poly_contentIdeal_sub_le _ _) _)
+            _ ≤ (f * g).contentIdeal ⊔ Ideal.span {a} * g₁.contentIdeal := by
+              rw [poly_contentIdeal_monomial_mul]
+              exact sup_le le_rfl (hab.trans le_sup_left)
+      let cf : Ideal R := f.contentIdeal
+      let cfg : Ideal R := (f * g).contentIdeal
+      let rhs : Ideal R := cf ^ (m + 1) * cfg
+      have hstepA : Ideal.span {a} * (cf ^ (m + 1) * g₁.contentIdeal) ≤ rhs := by
+        have h1 : cf ^ (m + 1) * g₁.contentIdeal ≤ cf ^ m * (f * g₁).contentIdeal := ih_m hg₁_deg f
+        calc
+          Ideal.span {a} * (cf ^ (m + 1) * g₁.contentIdeal)
+            ≤ Ideal.span {a} * (cf ^ m * (f * g₁).contentIdeal) := by gcongr
+          _ ≤ Ideal.span {a} * (cf ^ m * (cfg ⊔ Ideal.span {b} * cf)) := by gcongr
+          _ = (Ideal.span {a} * cf ^ m) * cfg ⊔ cf ^ (m + 1) * (Ideal.span {a} * Ideal.span {b}) :=
+            by rw [Submodule.mul_sup, Submodule.mul_sup]; congr 1 <;> ring
+          _ ≤ rhs := by
+            dsimp only [rhs]
+            refine sup_le ?_ (by rw [Ideal.span_singleton_mul_span_singleton]; gcongr)
+            have ha_pow : Ideal.span {a} * cf ^ m ≤ cf ^ (m + 1) := by rw [pow_succ']; gcongr
+            gcongr
+      have hstepB : f₁.contentIdeal ^ (m + 2) * Ideal.span {b} ≤ rhs := by
+        have h2 := ih_n hf₁_deg
+        calc
+          f₁.contentIdeal ^ (m + 2) * Ideal.span {b}
+            ≤ f₁.contentIdeal ^ (m + 2) * g.contentIdeal := by gcongr
+          _ ≤ f₁.contentIdeal ^ (m + 1) * (f₁ * g).contentIdeal := h2
+          _ ≤ f₁.contentIdeal ^ (m + 1) * (cfg ⊔ Ideal.span {a} * g₁.contentIdeal) := by gcongr
+          _ ≤ cf ^ (m + 1) * (cfg ⊔ Ideal.span {a} * g₁.contentIdeal) := by gcongr
+          _ = rhs ⊔ Ideal.span {a} * (cf ^ (m + 1) * g₁.contentIdeal) := by
+            dsimp only [rhs]; rw [Submodule.mul_sup]; congr 1; ring
+          _ ≤ rhs := sup_le le_rfl hstepA
+      have hstepC : cf ^ (m + 2) * Ideal.span {b} ≤ rhs := by
+        have hsup_le : f₁.contentIdeal ⊔ Ideal.span {a} ≤ cf := sup_le hf₁_le ha
+        have hpow := ideal_sup_pow_succ_le f₁.contentIdeal (Ideal.span {a}) (m + 1)
+        calc
+          cf ^ (m + 2) * Ideal.span {b}
+            ≤ (f₁.contentIdeal ⊔ Ideal.span {a}) ^ (m + 2) * Ideal.span {b} := by gcongr
+          _ ≤ (f₁.contentIdeal ^ (m + 2) ⊔
+                Ideal.span {a} * (f₁.contentIdeal ⊔ Ideal.span {a}) ^ (m + 1)) *
+                  Ideal.span {b} := by gcongr
+          _ ≤ (f₁.contentIdeal ^ (m + 2) ⊔ Ideal.span {a} * cf ^ (m + 1)) * Ideal.span {b} := by
+            gcongr
+          _ = f₁.contentIdeal ^ (m + 2) * Ideal.span {b} ⊔
+                cf ^ (m + 1) * (Ideal.span {a} * Ideal.span {b}) := by
+            rw [Submodule.sup_mul]; congr 1; ring
+          _ ≤ rhs := sup_le hstepB
+              (by dsimp only [rhs]; rw [Ideal.span_singleton_mul_span_singleton]; gcongr)
+      have hstepD : cf ^ (m + 2) * g₁.contentIdeal ≤ rhs := by
+        have h1 : cf ^ (m + 1) * g₁.contentIdeal ≤ cf ^ m * (f * g₁).contentIdeal := ih_m hg₁_deg f
+        calc
+          cf ^ (m + 2) * g₁.contentIdeal = cf * (cf ^ (m + 1) * g₁.contentIdeal) := by ring
+          _ ≤ cf * (cf ^ m * (f * g₁).contentIdeal) := by gcongr
+          _ ≤ cf * (cf ^ m * (cfg ⊔ Ideal.span {b} * cf)) := by gcongr
+          _ = rhs ⊔ cf ^ (m + 2) * Ideal.span {b} := by
+            dsimp only [rhs]; rw [Submodule.mul_sup, Submodule.mul_sup]; congr 1 <;> ring
+          _ ≤ rhs := sup_le le_rfl hstepC
+      calc
+        cf ^ (m + 2) * g.contentIdeal
+          ≤ cf ^ (m + 2) * (g₁.contentIdeal ⊔ Ideal.span {b}) := by gcongr
+        _ = cf ^ (m + 2) * g₁.contentIdeal ⊔ cf ^ (m + 2) * Ideal.span {b} :=
+          Submodule.mul_sup _ _ _
+        _ ≤ rhs := sup_le hstepD hstepC
+
+private lemma poly_contentIdeal_pow_succ_mul_contentIdeal (f g : Polynomial R) :
+    f.contentIdeal ^ (g.natDegree + 1) * g.contentIdeal =
+      f.contentIdeal ^ g.natDegree * (f * g).contentIdeal := by
+  apply le_antisymm
+    (poly_contentIdeal_pow_succ_mul_le g.natDegree
+      (fun _ hk ↦ Polynomial.coeff_eq_zero_of_natDegree_lt hk) f)
+  have hmul := Polynomial.contentIdeal_mul_le_mul_contentIdeal f g
+  calc
+    f.contentIdeal ^ g.natDegree * (f * g).contentIdeal
+      ≤ f.contentIdeal ^ g.natDegree * (f.contentIdeal * g.contentIdeal) := by gcongr
+    _ = f.contentIdeal ^ (g.natDegree + 1) * g.contentIdeal := by rw [← mul_assoc, ← pow_succ]
 
 /-- **Multivariate Dedekind–Mertens Theorem**: for any `f, g : MvPolynomial σ R` over a commutative
 ring `R`, there exists `k : ℕ` such that
@@ -459,7 +724,7 @@ theorem exists_contentIdeal_pow_succ_mul_eq (f g : MvPolynomial σ R) :
   refine ⟨(K g).natDegree, ?_⟩
   rw [← contentIdeal_aeval_X_pow_eq hw hfT, ← contentIdeal_aeval_X_pow_eq hw hgT,
     ← contentIdeal_aeval_X_pow_eq hw hfgT, map_mul]
-  exact Polynomial.contentIdeal_pow_succ_mul_contentIdeal (K f) (K g)
+  exact poly_contentIdeal_pow_succ_mul_contentIdeal (K f) (K g)
 
 /-- `(f * g).contentIdeal` and `f.contentIdeal * g.contentIdeal` have the same radical. -/
 theorem radical_contentIdeal_mul (f g : MvPolynomial σ R) :
@@ -480,7 +745,7 @@ theorem contentIdeal_mul_of_cancel {f g : MvPolynomial σ R}
     (hc : ∀ I J : Ideal R, f.contentIdeal * I = f.contentIdeal * J → I = J) :
     (f * g).contentIdeal = f.contentIdeal * g.contentIdeal := by
   obtain ⟨k, hk⟩ := exists_contentIdeal_pow_succ_mul_eq f g
-  exact Ideal.pow_mul_left_cancel (fun J₁ J₂ h ↦ hc J₁ J₂ h) k (by rw [← hk, pow_succ, mul_assoc])
+  exact ideal_pow_mul_left_cancel (fun J₁ J₂ h ↦ hc J₁ J₂ h) k (by rw [← hk, pow_succ, mul_assoc])
 
 /-- `(f * g).contentIdeal = ⊤` iff `f.contentIdeal = ⊤` and `g.contentIdeal = ⊤`. -/
 @[simp, grind =] theorem contentIdeal_mul_eq_top_iff {f g : MvPolynomial σ R} :
@@ -572,7 +837,7 @@ theorem mem_nonZeroDivisors_of_coeff_mem_nonZeroDivisors {p : MvPolynomial σ R}
     (hm : p.coeff m ∈ R⁰) : p ∈ (MvPolynomial σ R)⁰ := by
   refine mem_nonZeroDivisors_iff_smul.mpr fun a ha ↦ ?_
   have hcoeff : a * p.coeff m = 0 := by
-    simpa [coeff_smul] using congr_arg (fun q ↦ q.coeff m) ha
+    simpa using congr_arg (fun q ↦ q.coeff m) ha
   exact (mem_nonZeroDivisors_iff_right.mp hm) a hcoeff
 
 end CommRing
@@ -648,7 +913,7 @@ section Witnesses
 private lemma contentIdeal_X_zero_add_C_mul_X_one {R : Type*} [CommSemiring R] (a : R) :
     (X 0 + C a * X 1 : MvPolynomial (Fin 2) R).contentIdeal = ⊤ := by
   rw [Ideal.eq_top_iff_one]
-  have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single (0 : Fin 2) 1 := fun h ↦ by
+  have hne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single (1 : Fin 2) 1 := fun h ↦ by
     have h0 := Finsupp.ext_iff.mp h 0; simp at h0
   have hcoeff : (X 0 + C a * X 1 : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 1) = 1 := by
     simp [coeff_X, coeff_C_mul, hne]

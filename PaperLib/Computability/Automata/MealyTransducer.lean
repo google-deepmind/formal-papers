@@ -65,6 +65,8 @@ sequential transducers. All definitions and proofs use only the standard Lean ax
   ISBN 978-0-521-84425-3, Zbl 1188.68177.
 * John E. Hopcroft and Jeffrey D. Ullman, *Introduction to Automata Theory, Languages, and
   Computation*, Addison-Wesley, Reading, MA, 1979. ISBN 0-201-02988-X, Zbl 0426.68001.
+* H A Verrill, *Note on the negative base xor sequence $n\oplus_{-b}(-n)$*, arXiv:2506.09509
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

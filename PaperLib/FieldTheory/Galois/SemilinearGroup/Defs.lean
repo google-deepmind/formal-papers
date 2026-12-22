@@ -464,7 +464,7 @@ Singer multiplication subgroup `PaperLib.SemilinearGroup.mulSubgroupInSemilinear
 theorem ker_semilinearProjRingAut :
     (semilinearProjRingAut R).ker = mulSubgroupInSemilinear R := by
   ext g
-  obtain ⟨⟨a, σ⟩, hg⟩ := g.2
+  obtain ⟨⟨a, σ⟩, hg⟩ := g.property
   have hsub : g = ⟨semilinearAddAut a σ, semilinearAddAut_mem_semilinearGroup a σ⟩ :=
     Subtype.ext hg.symm
   subst hsub
@@ -516,7 +516,7 @@ $F$ is automatically $\mathbb{F}_p$-linear, giving a canonical group isomorphism
 $\mathrm{RingAut}(F) \simeq* \mathrm{Gal}(F / \mathrm{ZMod}\ p)$. -/
 def ringAutEquivGalZMod (p : ℕ) [Fact p.Prime] (F : Type*) [Field F] [Algebra (ZMod p) F] :
     RingAut F ≃* Gal(F/ZMod p) where
-  toFun σ := AlgEquiv.ofRingEquiv (f := σ) fun x ↦ by
+  toFun σ := AlgEquiv.ofCommutes (e := σ) fun x ↦ by
     have hhom : (σ : F →+* F).comp (algebraMap (ZMod p) F) = algebraMap (ZMod p) F :=
       Subsingleton.elim _ _
     exact RingHom.congr_fun hhom x
@@ -529,7 +529,7 @@ def ringAutEquivGalZMod (p : ℕ) [Fact p.Prime] (F : Type*) [Field F] [Algebra 
 lemma ringAutEquivGalZMod_def (p : ℕ) [Fact p.Prime] (F : Type*) [Field F] [Algebra (ZMod p) F]
     (σ : RingAut F) :
     ringAutEquivGalZMod p F σ =
-      AlgEquiv.ofRingEquiv (f := σ) (fun x ↦
+      AlgEquiv.ofCommutes (e := σ) (fun x ↦
         RingHom.congr_fun (Subsingleton.elim ((σ : F →+* F).comp (algebraMap (ZMod p) F))
           (algebraMap (ZMod p) F)) x) := by
   rfl

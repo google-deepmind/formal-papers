@@ -1044,7 +1044,7 @@ def stanleyToPairing {n : ℕ} (T : PhylogeneticTree n) : Finpartition.IccPairin
 /-- The parts of `T.stanleyToPairing` are `T.stanleyBlocks`. -/
 @[simp, grind =]
 theorem stanleyToPairing_parts {n : ℕ} (T : PhylogeneticTree n) :
-    (T.stanleyToPairing).1.parts = T.stanleyBlocks := rfl
+    (T.stanleyToPairing).val.parts = T.stanleyBlocks := rfl
 
 /-- For `n = 0`, Stanley's coding produces the empty block set. -/
 @[simp]

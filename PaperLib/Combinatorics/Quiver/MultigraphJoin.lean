@@ -69,6 +69,11 @@ directed multigraph decompositions:
   `Quiver.DisjointCopies.oneEquiv`, `Quiver.DisjointCopies.zeroIsEmpty`.
 * `Quiver.not_nonempty_equiv_directedJoin_swap`,
   `Quiver.not_nonempty_equiv_completeMultigraph_disjointCopies`.
+
+## References
+
+* Mohamed Elhamdadi, Brooke Jones, Minghui Liu, *Quandle Coloring Quivers of general Torus links
+  by dihedral quandles*, arXiv:2403.04534 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

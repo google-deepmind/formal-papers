@@ -23,6 +23,11 @@ equivalences, the two-sided Leibniz kernel ideal, and the universal Lie algebra 
   `LeftLeibnizAlgebra.Liezation`, `LeftLeibnizAlgebra.mkLiezation`,
   `LeftLeibnizAlgebra.liftLiezation`, `LeftLeibnizAlgebra.liezationHomEquiv`: bilinear bracket,
   two-sided Leibniz kernel ideal, and universal Lie-zation quotient.
+
+## References
+
+* Qinxiu Sun, Shan Chen, *Representations and cohomologies of differential 3-Lie algebras with
+  any weight*, arXiv:2204.03171 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

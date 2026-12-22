@@ -116,8 +116,8 @@ theorem exp_mul_trapezoidHorocycleArc_comm (r₁ r₂ l₁₂ : ℝ) :
   refine (sq_eq_sq₀ (mul_pos (Real.exp_pos _) (trapezoidHorocycleArc_pos _ _ _)).le
     (mul_pos (Real.exp_pos _) (trapezoidHorocycleArc_pos _ _ _)).le).mp ?_
   rw [mul_pow, mul_pow, sq_trapezoidHorocycleArc, sq_trapezoidHorocycleArc,
-    trapezoidHorocycleArcSq_def, trapezoidHorocycleArcSq_def, ← Real.exp_nat_mul,
-    ← Real.exp_nat_mul, mul_add, mul_add, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add,
+    trapezoidHorocycleArcSq_def, trapezoidHorocycleArcSq_def, ← Real.exp_natCast_mul,
+    ← Real.exp_natCast_mul, mul_add, mul_add, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add,
     ← Real.exp_add, show (2 : ℕ) * r₁ + (r₂ - r₁ - l₁₂) = r₁ + r₂ - l₁₂ by push_cast; ring,
     show (2 : ℕ) * r₁ + -2 * r₁ = 0 by push_cast; ring,
     show (2 : ℕ) * r₂ + (r₁ - r₂ - l₁₂) = r₁ + r₂ - l₁₂ by push_cast; ring,
@@ -133,7 +133,7 @@ theorem exp_div_trapezoidHorocycleArc_sq_comm (r₁ r₂ l₁₂ : ℝ) :
     (sq_pos_of_pos (trapezoidHorocycleArc_pos r₂ r₁ l₁₂)).ne']
   have hexp : Real.exp (r₂ - r₁ - l₁₂) * Real.exp r₁ ^ 2 =
       Real.exp (r₁ - r₂ - l₁₂) * Real.exp r₂ ^ 2 := by
-    rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_add]
+    rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_add]
     congr 1; push_cast; ring
   have heq : Real.exp (r₂ - r₁ - l₁₂) * (Real.exp r₁ ^ 2 * trapezoidHorocycleArc r₁ r₂ l₁₂ ^ 2) =
       Real.exp (r₁ - r₂ - l₁₂) * (Real.exp r₂ ^ 2 * trapezoidHorocycleArc r₁ r₂ l₁₂ ^ 2) := by
@@ -192,13 +192,13 @@ theorem upperArc₂_pos : 0 < P.upperArc₂ := Real.exp_pos _
 theorem upperArc₃_pos : 0 < P.upperArc₃ := Real.exp_pos _
 
 @[simp, grind =] theorem sq_upperArc₁ : P.upperArc₁ ^ 2 = Real.exp (P.l₂₃ - P.l₁₂ - P.l₃₁) := by
-  rw [upperArc₁_def, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+  rw [upperArc₁_def, ← Real.exp_natCast_mul]; congr 1; push_cast; ring
 
 @[simp, grind =] theorem sq_upperArc₂ : P.upperArc₂ ^ 2 = Real.exp (P.l₃₁ - P.l₁₂ - P.l₂₃) := by
-  rw [upperArc₂_def, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+  rw [upperArc₂_def, ← Real.exp_natCast_mul]; congr 1; push_cast; ring
 
 @[simp, grind =] theorem sq_upperArc₃ : P.upperArc₃ ^ 2 = Real.exp (P.l₁₂ - P.l₂₃ - P.l₃₁) := by
-  rw [upperArc₃_def, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+  rw [upperArc₃_def, ← Real.exp_natCast_mul]; congr 1; push_cast; ring
 
 /-- Lateral horocycle arc `α₁₂` at vertex `A₁` in lateral trapezoid `A₁A₂B₂B₁`. -/
 noncomputable def latArc₁₂ : ℝ := trapezoidHorocycleArc P.r₁ P.r₂ P.l₁₂
@@ -682,7 +682,7 @@ theorem exp_upper_sub_weights_eq_sin {P : SemiIdealPrism} (h : P.IsAdmissible) :
             linear_combination -Real.exp P.r₁ * P.latArc₁₂ * hcomm
         _ = Real.exp (P.r₁ + P.r₂ - P.l₁₂) + 1 := by
             rw [latArc₁₂_def, sq_trapezoidHorocycleArc, trapezoidHorocycleArcSq_def,
-              ← Real.exp_nat_mul, mul_add, ← Real.exp_add, ← Real.exp_add,
+              ← Real.exp_natCast_mul, mul_add, ← Real.exp_add, ← Real.exp_add,
               show (2 : ℕ) * P.r₁ + (P.r₂ - P.r₁ - P.l₁₂) = P.r₁ + P.r₂ - P.l₁₂ by push_cast; ring,
               show (2 : ℕ) * P.r₁ + -2 * P.r₁ = 0 by push_cast; ring, Real.exp_zero]
         _ = Real.exp P.r₁ * Real.exp P.r₂ *

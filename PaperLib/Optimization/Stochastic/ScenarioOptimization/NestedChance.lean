@@ -48,6 +48,8 @@ for convex scenario optimization:
 
 - M. C. Campi and S. Garatti, *Introduction to the Scenario Approach*, SIAM (2018),
   DOI: 10.1137/1.9781611975444.
+* Francesco Micheli, John Lygeros, *Scenario-based Stochastic MPC for systems with uncertain
+  dynamics*, arXiv:2207.12517 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

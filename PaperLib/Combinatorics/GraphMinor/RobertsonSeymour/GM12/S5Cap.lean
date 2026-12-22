@@ -40,12 +40,12 @@ variable {S T : Type u} [TopologicalSpace S] [T2Space S] [TopologicalSpace T] [T
 @[expose] def capDown (ι : P₁ → T) (Y : Set T) : Set S := (↑) '' (ι ⁻¹' Y)
 
 omit [TopologicalSpace S] [T2Space S] [TopologicalSpace T] [T2Space T] in
-@[nolint unusedArguments] theorem mem_capUp {X : Set S} {y : T} : y ∈ capUp ι X ↔ ∃ x : P₁, x.1 ∈
+@[nolint unusedArguments] theorem mem_capUp {X : Set S} {y : T} : y ∈ capUp ι X ↔ ∃ x : P₁, x.val ∈
     X ∧ ι x = y := Iff.rfl
 
 omit [TopologicalSpace S] [T2Space S] [TopologicalSpace T] [T2Space T] in
 @[nolint unusedArguments] theorem mem_capDown {Y : Set T} {x : S} : x ∈ capDown ι Y ↔ ∃ p : P₁,
-    ι p ∈ Y ∧ p.1 = x := Iff.rfl
+    ι p ∈ Y ∧ p.val = x := Iff.rfl
 
 omit [TopologicalSpace S] [T2Space S] [TopologicalSpace T] [T2Space T] in
 @[nolint unusedArguments] theorem capUp_mono {X X' : Set S} (h : X ⊆ X') : capUp ι X ⊆ capUp ι X' :=
@@ -54,7 +54,7 @@ omit [TopologicalSpace S] [T2Space S] [TopologicalSpace T] [T2Space T] in
 omit [TopologicalSpace S] [T2Space S] [TopologicalSpace T] [T2Space T] in
 @[nolint unusedArguments] theorem capDown_subset (Y : Set T) : capDown ι Y ⊆ P₁ := by
   rintro _ ⟨p, -, rfl⟩
-  exact p.2
+  exact p.property
 
 omit [TopologicalSpace S] [T2Space S] [TopologicalSpace T] [T2Space T] in
 @[nolint unusedArguments] theorem capUp_subset_range (X : Set S) : capUp ι X ⊆ range ι :=
@@ -71,7 +71,8 @@ variable (hι : Function.Injective ι)
 include hι
 
 omit [TopologicalSpace S] [T2Space S] [TopologicalSpace T] [T2Space T] in
-@[nolint unusedArguments] theorem mem_capUp_val {X : Set S} {p : P₁} : ι p ∈ capUp ι X ↔ p.1 ∈ X :=
+@[nolint unusedArguments] theorem mem_capUp_val {X : Set S} {p : P₁} : ι p ∈ capUp ι X ↔
+    p.val ∈ X :=
     by
   constructor
   · rintro ⟨q, hq, he⟩
@@ -183,8 +184,8 @@ theorem mem_closure_off (h : IsCappedSplit C P₁ P₂ ι D) (k : Fin n) {x : T}
   have hr : ι p ∈ closure (D k) \ D k :=
     ⟨hcl, fun hD => Set.disjoint_left.mp (h.D_off k) hD ⟨p, rfl⟩⟩
   rw [closure_diff_eq h] at hr
-  have hpC : p.1 ∈ C k := (mem_capUp_val h.isEmbedding.injective).mp hr
-  have hbd : p.1 ∈ (↑) '' bd P₁ := h.bd₁ ▸ mem_iUnion.mpr ⟨k, hpC⟩
+  have hpC : p.val ∈ C k := (mem_capUp_val h.isEmbedding.injective).mp hr
+  have hbd : p.val ∈ (↑) '' bd P₁ := h.bd₁ ▸ mem_iUnion.mpr ⟨k, hpC⟩
   obtain ⟨q, hq, he⟩ := hbd
   rw [Subtype.ext he] at hq
   exact hp hq
@@ -272,7 +273,7 @@ theorem capSetup {Γ : Drawing S} {Γ₁ : Drawing T} {θ : ℕ}
     have hxC : x ∈ capUp ι (C k) := closure_diff_eq h k ▸ ⟨hxc, hxd⟩
     refine ⟨(cap_closure h k).2.1 ▸ hxC, ?_⟩
     obtain ⟨p, hp, rfl⟩ := hxC
-    have hpU : p.1 ∈ Γ.U := (mem_capUp_val hιi).mp hU
+    have hpU : p.val ∈ Γ.U := (mem_capUp_val hιi).mp hU
     rw [hΓ.2]
     exact ⟨p, hN k ⟨hp, hpU⟩, rfl⟩
   · intro k l hkl L hL hNL hoff hk hl
@@ -287,7 +288,7 @@ theorem capSetup {Γ : Drawing S} {Γ₁ : Drawing T} {θ : ℕ}
       have hxC : x ∈ capUp ι (C m) := closure_diff_eq h m ▸
         ⟨hxc, fun hd => Set.disjoint_left.mp (h.D_off m) hd (hLr hxL)⟩
       obtain ⟨p, hp, rfl⟩ := hxC
-      exact ⟨p.1, ⟨p, hxL, rfl⟩, hp⟩
+      exact ⟨p.val, ⟨p, hxL, rfl⟩, hp⟩
     have hsubP := capDown_subset (ι := ι) L
     have hN' : Γ.IsNormal (capDown ι L) := by
       rintro _ ⟨⟨p, hp, rfl⟩, hpU⟩

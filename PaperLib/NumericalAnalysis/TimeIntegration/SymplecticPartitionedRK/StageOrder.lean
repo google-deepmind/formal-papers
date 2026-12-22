@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.NumericalAnalysis.TimeIntegration.ButcherTree
 public import PaperLib.NumericalAnalysis.TimeIntegration.SymplecticPartitionedRK.Basic
 
 /-!
@@ -23,6 +24,11 @@ implicit trapezoidal, and one-parameter explicit 3-stage OCP-order-3 tableaus.
   `implicitTrapezoidalTableau_isOCPOrderTwo`,
   `not_hasEqualAdjointNodes_implicitTrapezoidalTableau`,
   `explicitRK3OCPTableau_isOCPOrderThree`.
+
+## References
+
+* Zuodi Xie, Tieqiang Gang, *Discrete LQR and ILQR methods based on high order Runge-Kutta
+  methods*, arXiv:2112.15261 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -195,17 +201,17 @@ theorem heunTableau_hasAdjointStageOrderAt_one_three :
 `A = [[0, 0, 0], [1/2, 0, 0], [-1, 2, 0]]`, `b = (1/6, 2/3, 1/6)`, `c = (0, 1/2, 1)`. -/
 @[expose] noncomputable def rk3ClassicalTableau : ButcherTableau 3 where
   matrix := Matrix.of fun i j ↦
-    match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 0 => -1 | 2, 1 => 2 | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 2 / 3 | _ => 1 / 6
-  nodes := fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | _ => 1
+    match i.val, j.val with | 1, 0 => 1 / 2 | 2, 0 => -1 | 2, 1 => 2 | _, _ => 0
+  weights := fun i ↦ match i.val with | 0 => 1 / 6 | 1 => 2 / 3 | _ => 1 / 6
+  nodes := fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 2 | _ => 1
 
 /-- Definitional unfolding of `rk3ClassicalTableau`. -/
 lemma rk3ClassicalTableau_def :
     rk3ClassicalTableau =
       ⟨Matrix.of fun i j ↦
-          match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 0 => -1 | 2, 1 => 2 | _, _ => 0,
-        fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 2 / 3 | _ => 1 / 6,
-        fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | _ => 1⟩ := rfl
+          match i.val, j.val with | 1, 0 => 1 / 2 | 2, 0 => -1 | 2, 1 => 2 | _, _ => 0,
+        fun i ↦ match i.val with | 0 => 1 / 6 | 1 => 2 / 3 | _ => 1 / 6,
+        fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 2 | _ => 1⟩ := rfl
 
 @[simp, grind =] lemma rk3ClassicalTableau_matrix_of_le {i j : Fin 3} (hij : i ≤ j) :
     rk3ClassicalTableau.matrix i j = 0 := by
@@ -312,72 +318,67 @@ theorem rk3ClassicalTableau_hasAdjointStageOrderAt_two_three :
   ⟨rk3ClassicalTableau_hasAdjointStageOrderAt_two_five.1.mono (by omega),
     rk3ClassicalTableau_hasAdjointStageOrderAt_two_five.2⟩
 
-/-- The classical 4-stage explicit RK4 tableau:
+/-- The classical 4-stage explicit RK4 tableau, reusing canonical `classicRK4Tableau`:
 `a_{10} = 1/2`, `a_{21} = 1/2`, `a_{32} = 1`, `b = (1/6, 1/3, 1/3, 1/6)`,
 `c = (0, 1/2, 1/2, 1)`. -/
-@[expose] noncomputable def rk4ClassicalTableau : ButcherTableau 4 where
-  matrix := Matrix.of fun i j ↦
-    match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6
-  nodes := fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1
+noncomputable abbrev rk4ClassicalTableau : ButcherTableau 4 := classicRK4Tableau
 
 /-- Definitional unfolding of `rk4ClassicalTableau`. -/
 lemma rk4ClassicalTableau_def :
     rk4ClassicalTableau =
       ⟨Matrix.of fun i j ↦
-          match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0,
-        fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6,
-        fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1⟩ := rfl
+          match i.val, j.val with | 1, 0 => 1 / 2 | 2, 1 => 1 / 2 | 3, 2 => 1 | _, _ => 0,
+        fun i ↦ match i.val with | 0 => 1 / 6 | 1 => 1 / 3 | 2 => 1 / 3 | _ => 1 / 6,
+        fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 2 | 2 => 1 / 2 | _ => 1⟩ := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_matrix_of_le {i j : Fin 4} (hij : i ≤ j) :
-    rk4ClassicalTableau.matrix i j = 0 := by
-  fin_cases i <;> fin_cases j <;> simp_all [rk4ClassicalTableau]
+lemma rk4ClassicalTableau_matrix_of_le {i j : Fin 4} (hij : i ≤ j) :
+    rk4ClassicalTableau.matrix i j = 0 := classicRK4Tableau_isExplicit i j hij
 
-@[simp, grind =] lemma rk4ClassicalTableau_matrix_one_zero :
+lemma rk4ClassicalTableau_matrix_one_zero :
     rk4ClassicalTableau.matrix 1 0 = 1 / 2 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_matrix_two_zero :
+lemma rk4ClassicalTableau_matrix_two_zero :
     rk4ClassicalTableau.matrix 2 0 = 0 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_matrix_two_one :
+lemma rk4ClassicalTableau_matrix_two_one :
     rk4ClassicalTableau.matrix 2 1 = 1 / 2 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_matrix_three_zero :
+lemma rk4ClassicalTableau_matrix_three_zero :
     rk4ClassicalTableau.matrix 3 0 = 0 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_matrix_three_one :
+lemma rk4ClassicalTableau_matrix_three_one :
     rk4ClassicalTableau.matrix 3 1 = 0 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_matrix_three_two :
+lemma rk4ClassicalTableau_matrix_three_two :
     rk4ClassicalTableau.matrix 3 2 = 1 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_weights_zero :
+lemma rk4ClassicalTableau_weights_zero :
     rk4ClassicalTableau.weights 0 = 1 / 6 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_weights_one :
+lemma rk4ClassicalTableau_weights_one :
     rk4ClassicalTableau.weights 1 = 1 / 3 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_weights_two :
+lemma rk4ClassicalTableau_weights_two :
     rk4ClassicalTableau.weights 2 = 1 / 3 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_weights_three :
+lemma rk4ClassicalTableau_weights_three :
     rk4ClassicalTableau.weights 3 = 1 / 6 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_nodes_zero : rk4ClassicalTableau.nodes 0 = 0 := rfl
+lemma rk4ClassicalTableau_nodes_zero : rk4ClassicalTableau.nodes 0 = 0 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_nodes_one : rk4ClassicalTableau.nodes 1 = 1 / 2 := rfl
+lemma rk4ClassicalTableau_nodes_one : rk4ClassicalTableau.nodes 1 = 1 / 2 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_nodes_two : rk4ClassicalTableau.nodes 2 = 1 / 2 := rfl
+lemma rk4ClassicalTableau_nodes_two : rk4ClassicalTableau.nodes 2 = 1 / 2 := rfl
 
-@[simp, grind =] lemma rk4ClassicalTableau_nodes_three : rk4ClassicalTableau.nodes 3 = 1 := rfl
+lemma rk4ClassicalTableau_nodes_three : rk4ClassicalTableau.nodes 3 = 1 := rfl
 
 /-- `rk4ClassicalTableau` is explicit. -/
 theorem rk4ClassicalTableau_isExplicit : rk4ClassicalTableau.IsExplicit :=
-  fun _ _ hij ↦ rk4ClassicalTableau_matrix_of_le hij
+  classicRK4Tableau_isExplicit
 
 /-- `rk4ClassicalTableau` is node-consistent. -/
-theorem rk4ClassicalTableau_isNodeConsistent : rk4ClassicalTableau.IsNodeConsistent := fun i ↦ by
-  fin_cases i <;> norm_num [Fin.sum_univ_four]
+theorem rk4ClassicalTableau_isNodeConsistent : rk4ClassicalTableau.IsNodeConsistent :=
+  classicRK4Tableau_isNodeConsistent
 
 /-- `rk4ClassicalTableau` satisfies `c_i = c̄_i` for all four stages. -/
 theorem rk4ClassicalTableau_hasEqualAdjointNodes : rk4ClassicalTableau.HasEqualAdjointNodes :=
@@ -485,15 +486,15 @@ theorem rk4ClassicalTableau_hasAdjointStageOrderAt_three_four :
 /-- The 2-stage implicit trapezoidal (Lobatto IIIA) Butcher tableau:
 `A = [[0, 0], [1/2, 1/2]]`, `b = (1/2, 1/2)`, `c = (0, 1)`. -/
 @[expose] noncomputable def implicitTrapezoidalTableau : ButcherTableau 2 where
-  matrix := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 2 | 1, 1 => 1 / 2 | _, _ => 0
+  matrix := Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 2 | 1, 1 => 1 / 2 | _, _ => 0
   weights := fun _ ↦ 1 / 2
-  nodes := fun i ↦ match i.1 with | 0 => 0 | _ => 1
+  nodes := fun i ↦ match i.val with | 0 => 0 | _ => 1
 
 /-- Definitional unfolding of `implicitTrapezoidalTableau`. -/
 lemma implicitTrapezoidalTableau_def :
     implicitTrapezoidalTableau =
-      ⟨Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 2 | 1, 1 => 1 / 2 | _, _ => 0,
-        fun _ ↦ 1 / 2, fun i ↦ match i.1 with | 0 => 0 | _ => 1⟩ := rfl
+      ⟨Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 2 | 1, 1 => 1 / 2 | _, _ => 0,
+        fun _ ↦ 1 / 2, fun i ↦ match i.val with | 0 => 0 | _ => 1⟩ := rfl
 
 @[simp, grind =] lemma implicitTrapezoidalTableau_matrix_zero (j : Fin 2) :
     implicitTrapezoidalTableau.matrix 0 j = 0 := by fin_cases j <;> rfl
@@ -550,33 +551,33 @@ theorem not_implicitTrapezoidalTableau_hasAdjointStageOrderAt_two (i : Fin 2) :
 `c₂ : ℝ` (well-defined with positive weights for `1 / 3 < c₂ < 2 / 3`). -/
 @[expose] noncomputable def explicitRK3OCPTableau (c₂ : ℝ) : ButcherTableau 3 where
   matrix := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 1, 0 => c₂
     | 2, 0 => (3 * c₂ - 1 - 3 * c₂ ^ 2) / (c₂ * (2 - 3 * c₂))
     | 2, 1 => (1 - c₂) / (c₂ * (2 - 3 * c₂))
     | _, _ => 0
   weights := fun i ↦
-    match i.1 with
+    match i.val with
     | 0 => (c₂ - 1 / 3) / (2 * c₂)
     | 1 => 1 / (6 * c₂ * (1 - c₂))
     | _ => (2 - 3 * c₂) / (6 * (1 - c₂))
-  nodes := fun i ↦ match i.1 with | 0 => 0 | 1 => c₂ | _ => 1
+  nodes := fun i ↦ match i.val with | 0 => 0 | 1 => c₂ | _ => 1
 
 /-- Definitional unfolding of `explicitRK3OCPTableau`. -/
 lemma explicitRK3OCPTableau_def (c₂ : ℝ) :
     explicitRK3OCPTableau c₂ =
       ⟨Matrix.of fun i j ↦
-          match i.1, j.1 with
+          match i.val, j.val with
           | 1, 0 => c₂
           | 2, 0 => (3 * c₂ - 1 - 3 * c₂ ^ 2) / (c₂ * (2 - 3 * c₂))
           | 2, 1 => (1 - c₂) / (c₂ * (2 - 3 * c₂))
           | _, _ => 0,
         fun i ↦
-          match i.1 with
+          match i.val with
           | 0 => (c₂ - 1 / 3) / (2 * c₂)
           | 1 => 1 / (6 * c₂ * (1 - c₂))
           | _ => (2 - 3 * c₂) / (6 * (1 - c₂)),
-        fun i ↦ match i.1 with | 0 => 0 | 1 => c₂ | _ => 1⟩ := rfl
+        fun i ↦ match i.val with | 0 => 0 | 1 => c₂ | _ => 1⟩ := rfl
 
 @[simp, grind =] lemma explicitRK3OCPTableau_matrix_of_le (c₂ : ℝ) {i j : Fin 3} (hij : i ≤ j) :
     (explicitRK3OCPTableau c₂).matrix i j = 0 := by

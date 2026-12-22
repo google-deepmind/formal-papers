@@ -7,6 +7,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -46,6 +47,11 @@ summability) and the analytic representation persist across the entire real doma
   for eventually nonnegative real power series on `[0, 1)` and `[0, R)`.
 - `LaplaceTransform.tsum_mul_cpow_eq_of_analyticOnNhd`: open-unit-disc complex power series
   representation from analyticity on `Metric.ball 0 1`.
+
+## References
+
+* L. Arnold, C. Coine, *Growth rate of eventually positive Kreiss bounded $C_0$-semigroups on
+  $L^p$ and $\mathcal{C}(K)$*, arXiv:2207.08443 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

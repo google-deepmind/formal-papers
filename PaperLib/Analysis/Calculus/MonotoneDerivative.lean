@@ -15,25 +15,25 @@ This module formalizes Saks's Theorem IV.7.4 on almost-everywhere differentiabil
 derivative bounds for monotone functions on compact intervals `[a, b] ⊆ ℝ`, its logarithmic
 corollary for positive monotone functions, and explicit sharpness witnesses.
 
-1. **Saks's Theorem IV.7.4 (`\label{thm:md-saks-monotone}`)**: for any `f : ℝ → ℝ` monotone on
+1. **Saks's Theorem IV.7.4**: for any `f: ℝ → ℝ` monotone on
    `Set.Icc a b` with `a ≤ b`, clamping `f` outside `[a, b]` yields a globally monotone extension
    whose Lebesgue–Stieltjes measure controls the Radon–Nikodym density of `deriv f` on
    `Set.Ioo a b`. Consequently `f` is differentiable almost everywhere on `Set.Ioo a b` with
    nonnegative derivative, `∫⁻ x in Set.Ioo a b, ‖deriv f x‖ₑ ∂volume ≤ ENNReal.ofReal (f b - f a)`,
    `deriv f` is integrable on `Set.Ioo a b` and interval integrable on `a..b`, and
    `0 ≤ ∫ t in a..b, deriv f t ≤ f b - f a`.
-2. **Logarithmic monotone derivative bound (`\label{cor:md-log-monotone}`)**: if `S : ℝ → ℝ` is
+2. **Logarithmic monotone derivative bound**: if `S: ℝ → ℝ` is
    monotone on `Set.Icc a b` with `a ≤ b` and `0 < S a`, then `t ↦ Real.log (S t)` is monotone on
    `Set.Icc a b`, has derivative `deriv S x / S x` almost everywhere on `Set.Ioo a b`, satisfies
    `∫⁻ t in Set.Ioo a b, ENNReal.ofReal (deriv S t / S t) ∂volume ≤`
    `ENNReal.ofReal (Real.log (S b / S a))`, has interval integrable logarithmic derivative
    `deriv S / S` on `a..b`, and obeys
    `0 ≤ ∫ t in a..b, deriv S t / S t ≤ Real.log (S b / S a)`.
-3. **Sharpness and counterexamples (`\label{ex:md-monotone-witnesses}`)**: equality holds for linear
+3. **Sharpness and counterexamples**: equality holds for linear
    functions `x ↦ c * x + d` (`0 ≤ c`) and exponential functions `t ↦ c * Real.exp (k * t)`
    (`0 < c`, `0 ≤ k`); strict inequality holds for monotone jump step functions on `[0, 1]`
    (both directly and in logarithmic form); and dropping monotonicity allows a bounded decreasing
-   step function to violate `∫ t in (0 : ℝ)..1, deriv g t ≤ g 1 - g 0`.
+   step function to violate `∫ t in (0: ℝ)..1, deriv g t ≤ g 1 - g 0`.
 
 All results are proved under standard Lean axioms.
 
@@ -73,6 +73,9 @@ All results are proved under standard Lean axioms.
   *Amer. Math. Monthly* 81 (1974), no. 4, 349–354, doi:10.1080/00029890.1974.11993558.
 - M. Marcus and V. J. Mizel, "Absolute continuity on tracks and mappings of Sobolev spaces",
   *Arch. Rational Mech. Anal.* 45 (1972), no. 4, 294–320, doi:10.1007/bf00251378.
+* Igor Petkov, Ruslan Salimov, Mariia Stefanchuk, *Asymptotic behavior of solutions of the
+  nonlinear Beltrami equation with the Jacobian*, arXiv:2404.13012 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

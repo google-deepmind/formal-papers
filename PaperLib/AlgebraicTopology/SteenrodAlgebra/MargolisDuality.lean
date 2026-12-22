@@ -162,7 +162,7 @@ universe u
 graded $\mathbb{F}_2$-module $V = (V_m)_{m \in \mathbb{N}}$, indexed over $\{m \mid m + k = N\}$. -/
 abbrev SuspendedDual (V : ℕ → Type u) [∀ n, AddCommGroup (V n)] [∀ n, Module (ZMod 2) (V n)]
     (N k : ℕ) : Type u :=
-  ∀ p : {m : ℕ // m + k = N}, Module.Dual (ZMod 2) (V p.1)
+  ∀ p : {m : ℕ // m + k = N}, Module.Dual (ZMod 2) (V p.val)
 
 /-- Canonical $\mathbb{F}_2$-linear equivalence $(\Sigma^N DV)_k \simeq_{\mathbb{F}_2} V_m^*$
 whenever $m + k = N$. -/
@@ -170,7 +170,7 @@ def suspendedDualEquiv {V : ℕ → Type u} [∀ n, AddCommGroup (V n)] [∀ n, 
     {m N k : ℕ} (hm : m + k = N) :
     SuspendedDual V N k ≃ₗ[ZMod 2] Module.Dual (ZMod 2) (V m) where
   toFun α := α ⟨m, hm⟩
-  invFun φ p := (Nat.add_right_cancel (p.2.trans hm.symm)) ▸ φ
+  invFun φ p := (Nat.add_right_cancel (p.property.trans hm.symm)) ▸ φ
   left_inv α := by funext ⟨m', hm'⟩; cases Nat.add_right_cancel (hm'.trans hm.symm); rfl
   right_inv _ := rfl
   map_add' _ _ := rfl

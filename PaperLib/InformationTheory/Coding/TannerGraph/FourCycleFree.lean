@@ -26,20 +26,23 @@ liftings.
   `PaperLib.Matrix.six_le_tannerGraph_girth_of_isTannerFourCycleFree`.
 * `PaperLib.Matrix.IsTannerFourCycleFree.of_block`.
 
-* `\label{sec:tanner-four-cycle}`: module scope and overview.
-* `\label{def:tanner-four-cycle-free}`: `PaperLib.Matrix.IsTannerFourCycleFree`,
+* module scope and overview.
+* `PaperLib.Matrix.IsTannerFourCycleFree`,
   `PaperLib.Matrix.isTannerFourCycleFree_iff`,
   `PaperLib.Matrix.isTannerFourCycleFree_transpose_iff`,
   `PaperLib.Matrix.IsTannerFourCycleFree.submatrix`.
-* `\label{thm:tanner-egirth-six}`: `PaperLib.Matrix.tannerGraph_not_fourCycle_iff`,
+* `PaperLib.Matrix.tannerGraph_not_fourCycle_iff`,
   `PaperLib.Matrix.six_le_tannerGraph_egirth_iff`,
   `PaperLib.Matrix.six_le_tannerGraph_girth_of_isTannerFourCycleFree`.
-* `\label{thm:tanner-block-lifting}`: `PaperLib.Matrix.IsTannerFourCycleFree.of_block`.
+* `PaperLib.Matrix.IsTannerFourCycleFree.of_block`.
 
 ## References
 
 * W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes*,
   Cambridge University Press, 2003, ISBN 978-0-521-78280-7.
+* Zeinab Roostaie, Mohammad Gholami, Farzad Parvaresh, *4-Cycle Free Spatially Coupled LDPC
+  Codes with an Explicit Construction*, arXiv:2310.12657 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -27,6 +27,11 @@ power-sum expansion for star graphs:
   `SimpleGraph.algebraicIndependent_chromaticSymm`, `SimpleGraph.adjoin_range_chromaticSymm`
 - `SimpleGraph.starPartition`, `SimpleGraph.starPartition_parts`,
   `SimpleGraph.chromaticSymm_starGraph`
+
+## References
+
+* John M. Campbell, *A lift of chromatic symmetric functions to $\textsf{NSym}$*,
+  arXiv:2410.04669 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +144,7 @@ theorem chromaticSymm_starGraph {V : Type*} [Fintype V] (R : Type*) [CommRing R]
       ∑ i : Fin (n + 1),
         ((-1 : R) ^ (i : ℕ) * (Nat.choose n (i : ℕ) : R)) •
           DirectSum.of _ (n + 1)
-            (stablePsumPartBases R (starPartition n (i : ℕ) (Nat.lt_succ_iff.mp i.isLt))) := by
+            (stablePsumPart R (starPartition n (i : ℕ) (Nat.lt_succ_iff.mp i.isLt))) := by
   classical
   rw [chromaticSymm_eq_sum_psumPart]
   let U : Finset V := Finset.univ.erase r
@@ -306,13 +311,13 @@ theorem chromaticSymm_starGraph {V : Type*} [Fintype V] (R : Type*) [CommRing R]
     rw [hcard_eq]
   have hsum_eq : (∑ S ∈ (starGraph r).edgeFinset.powerset, ((-1 : R) ^ S.card) •
         DirectSum.of _ (Fintype.card V)
-          (stablePsumPartBases R
+          (stablePsumPart R
             (componentPartition (SimpleGraph.fromEdgeSet (S : Set (Sym2 V)))))) =
       ∑ T ∈ U.powerset,
         if hTn : T.card ≤ n then
           ((-1 : R) ^ T.card) •
             DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m)) (n + 1)
-              (stablePsumPartBases R (starPartition n T.card hTn))
+              (stablePsumPart R (starPartition n T.card hTn))
         else 0 := by
     refine (Finset.sum_bij (s := U.powerset) (t := (starGraph r).edgeFinset.powerset)
       (fun T _ ↦ T.image fun x ↦ s(r, x))
@@ -344,8 +349,8 @@ theorem chromaticSymm_starGraph {V : Type*} [Fintype V] (R : Type*) [CommRing R]
         congr 1
         refine SymmetricFunction.ext_specialization fun d ↦ ?_
         rw [SymmetricFunction.specialization_of, SymmetricFunction.specialization_of,
-          coe_stableSymmetricProj_stablePsumPart_bases,
-          coe_stableSymmetricProj_stablePsumPart_bases,
+          coe_stableSymmetricProj_stablePsumPart,
+          coe_stableSymmetricProj_stablePsumPart,
           MvPolynomial.psumPart, MvPolynomial.psumPart, hcomp_star T hT, starPartition_parts]).symm
   have hbi : U.powerset = (Finset.range (n + 1)).biUnion fun k ↦ U.powersetCard k := by
     ext T
@@ -363,10 +368,10 @@ theorem chromaticSymm_starGraph {V : Type*} [Fintype V] (R : Type*) [CommRing R]
         (if hTn : T.card ≤ n then
           ((-1 : R) ^ T.card) •
             DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m)) (n + 1)
-              (stablePsumPartBases R (starPartition n T.card hTn))
+              (stablePsumPart R (starPartition n T.card hTn))
         else 0) =
         ((-1 : R) ^ (i : ℕ)) •
-          DirectSum.of _ (n + 1) (stablePsumPartBases R (starPartition n (i : ℕ) hi)) := by
+          DirectSum.of _ (n + 1) (stablePsumPart R (starPartition n (i : ℕ) hi)) := by
       intro T hT
       have hTc : T.card = (i : ℕ) := (Finset.mem_powersetCard.mp hT).2
       have hTn : T.card ≤ n := hTc ▸ hi
@@ -374,10 +379,10 @@ theorem chromaticSymm_starGraph {V : Type*} [Fintype V] (R : Type*) [CommRing R]
       have hsub : ∀ {a b : ℕ} (hab : a = b) (ha : a ≤ n) (hb : b ≤ n),
           ((-1 : R) ^ a) •
             DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m)) (n + 1)
-              (stablePsumPartBases R (starPartition n a ha)) =
+              (stablePsumPart R (starPartition n a ha)) =
           ((-1 : R) ^ b) •
             DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m)) (n + 1)
-              (stablePsumPartBases R (starPartition n b hb)) := by
+              (stablePsumPart R (starPartition n b hb)) := by
         rintro _ _ rfl _ _
         rfl
       exact hsub hTc hTn hi

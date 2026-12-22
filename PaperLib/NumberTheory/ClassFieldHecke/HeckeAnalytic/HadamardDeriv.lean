@@ -9,11 +9,17 @@ public import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.StripBounds
 
 import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.GammaBounds
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.Analysis.Calculus.IteratedDeriv.PartialFractions
+import TauCeti.Analysis.Complex.DivisorFactorization
+import TauCeti.Analysis.Complex.Hadamard.OrderOne
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.Deriv
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.PrimeSum
-import TauCeti.NumberTheory.LFunctions.Hecke.Primitive
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Basic
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Rat
 import TauCeti.NumberTheory.NumberField.DedekindZeta
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Cancellation
 
@@ -21,8 +27,7 @@ import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Cancellation
 # Higher Derivatives of Hecke Logarithmic Derivatives and Local Zero Counts
 
 This module provides the analytic derivative and local zero-count machinery for Deuring–Heilbronn:
-1. **Cauchy-integral differentiation** (`norm_iteratedDeriv_div_factorial_le_of_sphere_le`,
-   `iteratedDeriv_div_factorial_tsum_eq`, `iteratedDeriv_inv_sub`, `iteratedDeriv_cexp_mul`).
+1. **Cauchy-integral termwise differentiation** (`iteratedDeriv_div_factorial_tsum_eq`).
 2. **Dirichlet & Hadamard `k`-th derivatives** (`iteratedDeriv_neg_logDeriv_LSeries_eq_tsum_dh`,
    `iteratedDeriv_logDeriv_entireCompletion_eq_tsum`) on `Re s > 1`.
 3. **Combined Hecke `k`-th derivative decomposition** (`entireCompletion_properties_of_spec`,
@@ -69,26 +74,15 @@ private lemma iteratedDeriv_div_factorial_eq_circleIntegral {f : ℂ → ℂ} {c
       Complex.I_ne_zero
   rw [hc]; field_simp [h2pi, Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)]
 
-/-- **Cauchy estimate for `iteratedDeriv k f c / k!`**: if `f` is holomorphic on `closedBall c R`
-and bounded by `B` on `sphere c R`, then `‖iteratedDeriv k f c / k!‖ ≤ B / R ^ k`. -/
-theorem norm_iteratedDeriv_div_factorial_le_of_sphere_le {f : ℂ → ℂ} {c : ℂ} {R B : ℝ}
+private lemma norm_iteratedDeriv_div_factorial_le {f : ℂ → ℂ} {c : ℂ} {R B : ℝ}
     (hR : 0 < R) (k : ℕ) (hf : DifferentiableOn ℂ f (closedBall c R))
     (hbd : ∀ z ∈ sphere c R, ‖f z‖ ≤ B) :
     ‖iteratedDeriv k f c / (k.factorial : ℂ)‖ ≤ B / R ^ k := by
-  rw [iteratedDeriv_div_factorial_eq_circleIntegral hR k hf, norm_mul, norm_inv]
-  have h2pi_norm : ‖(2 * (Real.pi : ℂ) * Complex.I)‖ = 2 * Real.pi := by
-    rw [norm_mul, norm_mul, Complex.norm_two, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le,
-      Complex.norm_I, mul_one]
-  have hint_bd : ‖∮ z in C(c, R), (1 / (z - c) ^ (k + 1)) * f z‖ ≤
-      2 * Real.pi * R * (B / R ^ (k + 1)) := by
-    simpa [abs_of_pos hR] using circleIntegral.norm_integral_le_of_norm_le_const hR.le
-      (C := B / R ^ (k + 1)) fun z hz ↦ by
-        have hzc : ‖z - c‖ = R := by simpa [dist_eq_norm] using mem_sphere.mp hz
-        rw [norm_mul, norm_inv, norm_pow, hzc, inv_mul_eq_div]
-        exact div_le_div_of_nonneg_right (hbd z hz) (pow_nonneg hR.le _)
-  rw [h2pi_norm]
-  exact (mul_le_mul_of_nonneg_left hint_bd (by positivity)).trans_eq
-    (by rw [pow_succ]; field_simp [Real.pi_pos.ne', hR.ne'])
+  have h := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le k hR
+    ⟨hf.mono ball_subset_closedBall, hf.continuousOn.mono closure_ball_subset_closedBall⟩ hbd
+  rw [norm_div, Complex.norm_natCast]
+  exact (div_le_div_of_nonneg_right h (Nat.cast_nonneg _)).trans_eq
+    (by rw [mul_div_assoc, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k))])
 
 private lemma iteratedDeriv_div_factorial_tsum_countable {ι : Type*} [Countable ι]
     {f : ℂ → ℂ} {g : ι → ℂ → ℂ} {M : ι → ℝ} {c : ℂ} {R : ℝ} (hR : 0 < R) (k : ℕ)
@@ -169,7 +163,7 @@ theorem iteratedDeriv_div_factorial_tsum_eq {ι : Type*} {f : ℂ → ℂ} {g : 
       iteratedDeriv k f c / (k.factorial : ℂ) =
         ∑' i, iteratedDeriv k (g i) c / (k.factorial : ℂ) := by
   have hterm_bd (i : ι) : ‖iteratedDeriv k (g i) c / (k.factorial : ℂ)‖ ≤ M i / R ^ k :=
-    norm_iteratedDeriv_div_factorial_le_of_sphere_le hR k (hg i) (hM_bd i)
+    norm_iteratedDeriv_div_factorial_le hR k (hg i) (hM_bd i)
   have hsum_deriv : Summable (fun i ↦ ‖iteratedDeriv k (g i) c / (k.factorial : ℂ)‖) :=
     (hM_sum.div_const (R ^ k)).of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm_bd
   refine ⟨hsum_deriv, ?_⟩
@@ -178,52 +172,16 @@ theorem iteratedDeriv_div_factorial_tsum_eq {ι : Type*} {f : ℂ → ℂ} {g : 
   have hd_zero {i : ι} (hi : i ∉ S) : iteratedDeriv k (g i) c / (k.factorial : ℂ) = 0 := by
     have h0 : M i = 0 := by simpa [S, Function.mem_support] using hi
     exact norm_le_zero_iff.mp ((hterm_bd i).trans_eq (by rw [h0, zero_div]))
-  have hfeqS (z : ℂ) (hz : z ∈ sphere c R) : f z = ∑' i : S, g i.1 z := by
+  have hfeqS (z : ℂ) (hz : z ∈ sphere c R) : f z = ∑' i : S, g i.val z := by
     rw [hfeq z hz, ← tsum_subtype_eq_of_support_subset (s := S) fun i hi ↦ by
       by_contra hnot
       have h0 : M i = 0 := by simpa [S, Function.mem_support] using hnot
       exact hi (norm_le_zero_iff.mp ((hM_bd i z hz).trans_eq h0))]
   have hres := @iteratedDeriv_div_factorial_tsum_countable S hS_cnt.to_subtype f
-    (fun i : S ↦ g i.1) (fun i : S ↦ M i.1) c R hR k hf (fun i ↦ hg i.1)
-    (hM_sum.comp_injective Subtype.val_injective) (fun i ↦ hM_bd i.1) hfeqS
+    (fun i : S ↦ g i.val) (fun i : S ↦ M i.val) c R hR k hf (fun i ↦ hg i.val)
+    (hM_sum.comp_injective Subtype.val_injective) (fun i ↦ hM_bd i.val) hfeqS
   exact hres.trans (tsum_subtype_eq_of_support_subset (s := S) (fun i hi ↦ by
     by_contra hnot; exact hi (hd_zero hnot)))
-
-/-- Explicit `k`-th derivative of `(z - a)⁻¹` divided by `k!`. -/
-theorem iteratedDeriv_inv_sub (k : ℕ) {c a : ℂ} (hca : c ≠ a) :
-    iteratedDeriv k (fun z : ℂ ↦ (z - a)⁻¹) c / (k.factorial : ℂ) =
-      (-1 : ℂ) ^ k * (c - a)⁻¹ ^ (k + 1) := by
-  have hind : ∀ n : ℕ, ∀ w : ℂ, w ≠ a →
-      iteratedDeriv n (fun z : ℂ ↦ (z - a)⁻¹) w =
-        (-1 : ℂ) ^ n * (n.factorial : ℂ) * (w - a)⁻¹ ^ (n + 1) := by
-    intro n; induction n with
-    | zero => intro w _; simp
-    | succ n ih =>
-      intro w hwa; rw [iteratedDeriv_succ]
-      have hev : iteratedDeriv n (fun z : ℂ ↦ (z - a)⁻¹) =ᶠ[𝓝 w]
-          fun z : ℂ ↦ (-1 : ℂ) ^ n * (n.factorial : ℂ) * (z - a)⁻¹ ^ (n + 1) := by
-        filter_upwards [(isOpen_ne (x := a)).mem_nhds hwa] with z hz using ih z hz
-      rw [hev.deriv_eq]
-      have hne : w - a ≠ 0 := sub_ne_zero.mpr hwa
-      have h1 : HasDerivAt (fun z : ℂ ↦ (z - a)⁻¹) (-(((w - a) ^ 2)⁻¹)) w := by
-        simpa [neg_div, one_div] using ((hasDerivAt_id w).sub_const a).fun_inv hne
-      have h2 : HasDerivAt (fun z : ℂ ↦ (z - a)⁻¹ ^ (n + 1))
-          (((n + 1 : ℕ) : ℂ) * (w - a)⁻¹ ^ n * (-(((w - a) ^ 2)⁻¹))) w := h1.pow (n + 1)
-      rw [(h2.const_mul ((-1 : ℂ) ^ n * (n.factorial : ℂ))).deriv, Nat.factorial_succ]; push_cast
-      rw [pow_succ (-1 : ℂ), pow_succ ((w - a)⁻¹) (n + 1), pow_succ ((w - a)⁻¹) n]
-      field_simp [hne]
-  rw [hind k c hca]; field_simp [Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)]
-
-/-- Explicit `k`-th derivative of `z ↦ exp (a * z)`. -/
-theorem iteratedDeriv_cexp_mul (k : ℕ) (a c : ℂ) :
-    iteratedDeriv k (fun z : ℂ ↦ Complex.exp (a * z)) c = a ^ k * Complex.exp (a * c) := by
-  induction k generalizing c with
-  | zero => simp
-  | succ k ih =>
-    rw [iteratedDeriv_succ, show iteratedDeriv k (fun z : ℂ ↦ Complex.exp (a * z)) =
-        fun z : ℂ ↦ a ^ k * Complex.exp (a * z) from funext ih]
-    have h1 : HasDerivAt (fun z : ℂ ↦ a * z) a c := by simpa using (hasDerivAt_id c).const_mul a
-    rw [((h1.cexp).const_mul (a ^ k)).deriv, pow_succ]; ring
 
 /-! ### 2. Higher Derivatives of Hecke Dirichlet Series and Completed `L`-Functions -/
 
@@ -231,12 +189,12 @@ private lemma summable_prime_pow_norm_of_one_lt_re {K : Type} [Field K] [NumberF
     (w : TauCeti.UnitaryIdealWeight K) {σ : ℝ} (hσ : 1 < σ) :
     Summable fun pe : HeightOneSpectrum (𝓞 K) × ℕ ↦
       Real.log (Ideal.absNorm pe.1.asIdeal) *
-        ‖w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ (σ : ℂ)‖ ^ (pe.2 + 1) := by
+        ‖w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ (σ : ℂ)‖ ^ (pe.2 + 1) := by
   obtain ⟨σ₀, h1σ, hσs⟩ := exists_between hσ
-  have hsum0 : Summable (TauCeti.idealTerm K w.1.toIdealArithmeticFunction (σ₀ : ℂ)) := by
+  have hsum0 : Summable (TauCeti.idealTerm K w.val.toIdealArithmeticFunction (σ₀ : ℂ)) := by
     rw [← TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val]
     exact TauCeti.summable_idealTerm_of_unitary_of_one_lt_re w (by simpa)
-  exact w.1.summable_log_absNorm_mul_norm_prime_pow (s := (σ₀ : ℂ)) (s' := (σ : ℂ))
+  exact w.val.summable_log_absNorm_mul_norm_prime_pow (s := (σ₀ : ℂ)) (s' := (σ : ℂ))
     (by simpa using hσs) hsum0
 
 private lemma neg_logDeriv_LSeries_eq_tsum_hd {K : Type} [Field K] [NumberField K]
@@ -244,23 +202,23 @@ private lemma neg_logDeriv_LSeries_eq_tsum_hd {K : Type} [Field K] [NumberField 
     -logDeriv (LSeries (TauCeti.normCoeff K w.toIdealArithmeticFunction)) s =
       ∑' pe : HeightOneSpectrum (𝓞 K) × ℕ,
         Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) *
-          (w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1) := by
-  have hbdd (I : nonZeroDivisors (Ideal (𝓞 K))) : ‖w.1.toIdealArithmeticFunction I‖ ≤ 1 := by
+          (w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1) := by
+  have hbdd (I : nonZeroDivisors (Ideal (𝓞 K))) : ‖w.val.toIdealArithmeticFunction I‖ ≤ 1 := by
     rw [← TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
       TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_apply]; exact w.norm_le_one I
   rw [TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
-    w.1.logDeriv_LSeries_eq_tsum_prime_pow
+    w.val.logDeriv_LSeries_eq_tsum_prime_pow
       (TauCeti.idealAbscissaOfAbsConv_lt_re_of_bounded hbdd hs), ← tsum_neg]
   exact tsum_congr fun pe ↦ by ring
 
 private lemma LSeries_unitary_ne_zero {K : Type} [Field K] [NumberField K]
     (w : TauCeti.UnitaryIdealWeight K) {s : ℂ} (hs : 1 < s.re) :
     LSeries (TauCeti.normCoeff K w.toIdealArithmeticFunction) s ≠ 0 := by
-  have hsum : Summable (TauCeti.idealTerm K w.1.toIdealArithmeticFunction s) := by
+  have hsum : Summable (TauCeti.idealTerm K w.val.toIdealArithmeticFunction s) := by
     rw [← TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val]
     exact TauCeti.summable_idealTerm_of_unitary_of_one_lt_re w hs
   rw [TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val]
-  exact w.1.LSeries_ne_zero_of_summable_idealTerm hsum
+  exact w.val.LSeries_ne_zero_of_summable_idealTerm hsum
 
 private lemma differentiableOn_neg_logDeriv_LSeries {K : Type} [Field K] [NumberField K]
     (w : TauCeti.UnitaryIdealWeight K) {c : ℂ} {R : ℝ} (hR : 1 < c.re - R) :
@@ -286,7 +244,7 @@ private lemma differentiableOn_neg_logDeriv_LSeries {K : Type} [Field K] [Number
 theorem iteratedDeriv_neg_logDeriv_LSeries_eq_tsum_dh {K : Type} [Field K] [NumberField K]
     (w : TauCeti.UnitaryIdealWeight K) {s₀ : ℂ} (hs₀ : 1 < s₀.re) (k : ℕ) :
     Summable (fun pe : HeightOneSpectrum (𝓞 K) × ℕ ↦
-      ‖(w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1) *
+      ‖(w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1) *
         (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ) *
         (((pe.2 + 1 : ℕ) : ℂ) * (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ)) ^ k /
         (k.factorial : ℂ)‖) ∧
@@ -294,7 +252,7 @@ theorem iteratedDeriv_neg_logDeriv_LSeries_eq_tsum_dh {K : Type} [Field K] [Numb
         (fun z ↦ -logDeriv (LSeries (TauCeti.normCoeff K w.toIdealArithmeticFunction)) z) s₀ /
         (k.factorial : ℂ) =
       ∑' pe : HeightOneSpectrum (𝓞 K) × ℕ,
-        (w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1) *
+        (w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1) *
           (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ) *
           (((pe.2 + 1 : ℕ) : ℂ) * (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ)) ^ k /
           (k.factorial : ℂ) := by
@@ -304,7 +262,7 @@ theorem iteratedDeriv_neg_logDeriv_LSeries_eq_tsum_dh {K : Type} [Field K] [Numb
   have hσ_eq : s₀.re - R = σ := by dsimp only [R, σ]; ring
   let g : HeightOneSpectrum (𝓞 K) × ℕ → ℂ → ℂ := fun pe z ↦
     Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) *
-      (w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ z) ^ (pe.2 + 1)
+      (w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ z) ^ (pe.2 + 1)
   have hlog_eq (𝔭 : HeightOneSpectrum (𝓞 K)) : Complex.log (Ideal.absNorm 𝔭.asIdeal : ℂ) =
       (Real.log (Ideal.absNorm 𝔭.asIdeal) : ℂ) := by
     rw [← Complex.ofReal_natCast, Complex.ofReal_log (Nat.cast_nonneg _)]
@@ -313,22 +271,22 @@ theorem iteratedDeriv_neg_logDeriv_LSeries_eq_tsum_dh {K : Type} [Field K] [Numb
         ((-(((pe.2 + 1 : ℕ) : ℂ) * (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ))) * z) := by
     have hNne : (Ideal.absNorm pe.1.asIdeal : ℂ) ≠ 0 :=
       Nat.cast_ne_zero.mpr (mt Ideal.absNorm_eq_zero_iff.mp pe.1.ne_bot)
-    rw [Complex.cpow_def_of_ne_zero hNne, ← Complex.exp_neg, ← Complex.exp_nat_mul, hlog_eq]
+    rw [Complex.cpow_def_of_ne_zero hNne, ← Complex.exp_neg, ← exp_natCast_mul, hlog_eq]
     congr 1; ring
   have hg_exp (pe : HeightOneSpectrum (𝓞 K) × ℕ) (z : ℂ) :
-      g pe z = Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) * w.1 pe.1.asIdeal ^ (pe.2 + 1) *
+      g pe z = Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) * w.val pe.1.asIdeal ^ (pe.2 + 1) *
         Complex.exp ((-(((pe.2 + 1 : ℕ) : ℂ) *
           (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ))) * z) := by
     dsimp only [g]; rw [div_eq_mul_inv, mul_pow, hcp_exp]; ring
   have hg_diff (pe : HeightOneSpectrum (𝓞 K) × ℕ) :
       DifferentiableOn ℂ (g pe) (closedBall s₀ R) := by
     rw [show g pe = fun z ↦ Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) *
-        w.1 pe.1.asIdeal ^ (pe.2 + 1) * Complex.exp ((-(((pe.2 + 1 : ℕ) : ℂ) *
+        w.val pe.1.asIdeal ^ (pe.2 + 1) * Complex.exp ((-(((pe.2 + 1 : ℕ) : ℂ) *
           (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ))) * z) from funext (hg_exp pe)]
     exact ((differentiable_id.const_mul _).cexp.const_mul _).differentiableOn
   let M : HeightOneSpectrum (𝓞 K) × ℕ → ℝ := fun pe ↦
     Real.log (Ideal.absNorm pe.1.asIdeal) *
-      ‖w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ (σ : ℂ)‖ ^ (pe.2 + 1)
+      ‖w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ (σ : ℂ)‖ ^ (pe.2 + 1)
   have hsp_re (z : ℂ) (hz : z ∈ sphere s₀ R) : σ ≤ z.re := by
     have hd : ‖z - s₀‖ = R := by simpa [mem_sphere, dist_eq_norm] using hz
     have h1 := Complex.abs_re_le_norm (z - s₀)
@@ -353,18 +311,18 @@ theorem iteratedDeriv_neg_logDeriv_LSeries_eq_tsum_dh {K : Type} [Field K] [Numb
     (fun z hz ↦ neg_logDeriv_LSeries_eq_tsum_hd w (by linarith [hsp_re z hz]))
   have hterm_eq (pe : HeightOneSpectrum (𝓞 K) × ℕ) :
       (-1 : ℂ) ^ k * (iteratedDeriv k (g pe) s₀ / (k.factorial : ℂ)) =
-      (w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1) *
+      (w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1) *
         (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ) *
         (((pe.2 + 1 : ℕ) : ℂ) * (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ)) ^ k /
         (k.factorial : ℂ) := by
     rw [show g pe = fun z ↦ (Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) *
-          w.1 pe.1.asIdeal ^ (pe.2 + 1)) * Complex.exp ((-(((pe.2 + 1 : ℕ) : ℂ) *
+          w.val pe.1.asIdeal ^ (pe.2 + 1)) * Complex.exp ((-(((pe.2 + 1 : ℕ) : ℂ) *
             (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ))) * z) from funext (hg_exp pe),
-      iteratedDeriv_const_mul_field, iteratedDeriv_cexp_mul, neg_pow, ← hcp_exp, hlog_eq,
-      div_eq_mul_inv, mul_pow]
+      iteratedDeriv_const_mul_field, congrFun (iteratedDeriv_cexp_const_mul k _) s₀, neg_pow,
+      ← hcp_exp, hlog_eq, div_eq_mul_inv, mul_pow]
     have hm1 : (-1 : ℂ) ^ k * (-1 : ℂ) ^ k = 1 := by rw [← mul_pow]; norm_num
     field_simp [Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)]
-    linear_combination (w.1 pe.1.asIdeal ^ (pe.2 + 1) *
+    linear_combination (w.val pe.1.asIdeal ^ (pe.2 + 1) *
       ((Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀)⁻¹ ^ (pe.2 + 1) *
       (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ) *
       (((pe.2 + 1 : ℕ) : ℂ) * (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ)) ^ k) * hm1
@@ -383,124 +341,42 @@ theorem iteratedDeriv_logDeriv_entireCompletion_eq_tsum {d : AnalyticLFunctionDa
     (-1 : ℂ) ^ k * iteratedDeriv k (logDeriv d.entireCompletion) s₀ / (k.factorial : ℂ) =
       ∑' ρ : ℂ, (analyticOrderNatAt d.entireCompletion ρ : ℂ) * (s₀ - ρ)⁻¹ ^ (k + 1) := by
   have hf := hM.differentiable_entireCompletion
-  have hne : d.entireCompletion ≠ 0 := fun h ↦ h0 (by simp [h])
-  have hm0 : analyticOrderNatAt d.entireCompletion 0 = 0 := by
-    rw [analyticOrderNatAt, (hf.analyticAt 0).analyticOrderAt_eq_zero.mpr h0]; simp
-  obtain ⟨A, B, hfac⟩ := exists_hadamard_factorization_orderOne hf hne ho
-  let R : ℝ := (s₀.re - 1) / 2
-  have hR : 0 < R := by dsimp only [R]; linarith
-  have hs₀_ne : s₀ ≠ 0 := fun h ↦ by subst h; norm_num at hs₀
-  have hball_re : ∀ z ∈ closedBall s₀ R, 1 + R ≤ z.re := fun z hz ↦ by
-    have hd : ‖z - s₀‖ ≤ R := by simpa [mem_closedBall, dist_eq_norm] using hz
-    have h1 := Complex.abs_re_le_norm (z - s₀)
-    rw [sub_re] at h1; dsimp only [R] at *; linarith [neg_le_abs (z.re - s₀.re)]
-  have hf_ne_ball : ∀ z ∈ closedBall s₀ R, d.entireCompletion z ≠ 0 := fun z hz h0z ↦ by
-    linarith [(hstrip z h0z).2, hball_re z hz]
-  have hld_diff : DifferentiableOn ℂ (fun z ↦ logDeriv d.entireCompletion z - B)
-      (closedBall s₀ R) := by
-    intro z hz
-    have ha : AnalyticAt ℂ d.entireCompletion z := hf.analyticAt z
-    have hld : AnalyticAt ℂ (fun w ↦ logDeriv d.entireCompletion w - B) z := by
-      have heq : (fun w ↦ logDeriv d.entireCompletion w - B) =
-          fun w ↦ deriv d.entireCompletion w / d.entireCompletion w - B :=
-        funext fun _ ↦ by rw [logDeriv_apply]
-      rw [heq]; exact (ha.deriv.div ha (hf_ne_ball z hz)).sub analyticAt_const
-    exact hld.differentiableAt.differentiableWithinAt
-  have hzero_ord (ρ : ℂ) (hm : analyticOrderNatAt d.entireCompletion ρ ≠ 0) :
-      d.entireCompletion ρ = 0 := by
-    by_contra hne_ρ
-    exact hm (by rw [analyticOrderNatAt, (hf.analyticAt ρ).analyticOrderAt_eq_zero.mpr hne_ρ]; simp)
-  let g : ℂ → ℂ → ℂ := fun ρ z ↦
-    if ρ = 0 then 0 else (analyticOrderNatAt d.entireCompletion ρ : ℂ) * ((z - ρ)⁻¹ + ρ⁻¹)
-  have hg_diff (ρ : ℂ) : DifferentiableOn ℂ (g ρ) (closedBall s₀ R) := by
-    by_cases hρ0 : ρ = 0
-    · simp only [g, ite_eq_left hρ0]; exact differentiableOn_const 0
-    by_cases hm : analyticOrderNatAt d.entireCompletion ρ = 0
-    · simp only [g, ite_eq_right hρ0, hm, Nat.cast_zero, zero_mul]; exact differentiableOn_const 0
-    have hρlt1 : ρ.re < 1 := (hstrip ρ (hzero_ord ρ hm)).2
-    simp only [g, ite_eq_right hρ0]
-    refine DifferentiableOn.const_mul (DifferentiableOn.add ?_ (differentiableOn_const _)) _
-    refine (differentiableOn_id.sub (differentiableOn_const ρ)).inv fun z hz h0z ↦ ?_
-    have hre : z.re - ρ.re = 0 := by
-      simpa only [Pi.sub_apply, id_eq, sub_re, zero_re] using congrArg Complex.re h0z
-    linarith [hball_re z hz]
-  let C₀ : ℝ := 2 * (‖s₀‖ + R) / ‖s₀‖
-  let M : ℂ → ℝ := fun ρ ↦ C₀ * ‖g ρ s₀‖
-  have hM_sum : Summable M :=
-    (summable_norm_iff.mpr (summable_logDeriv_hadamard_orderOne hf hne ho s₀)).mul_left C₀
-  have hM_bd (ρ : ℂ) (z : ℂ) (hz : z ∈ sphere s₀ R) : ‖g ρ z‖ ≤ M ρ := by
-    by_cases hρ0 : ρ = 0
-    · simp [g, M, hρ0]
-    by_cases hm : analyticOrderNatAt d.entireCompletion ρ = 0
-    · simp [g, M, hρ0, hm]
-    have hρlt1 : ρ.re < 1 := (hstrip ρ (hzero_ord ρ hm)).2
-    have hzr_ge : R ≤ ‖z - ρ‖ := by
-      have h1 := Complex.abs_re_le_norm (z - ρ)
-      have hzre := hball_re z (sphere_subset_closedBall hz)
-      rw [sub_re] at h1; linarith [le_abs_self (z.re - ρ.re)]
-    have hzρ_ne : z - ρ ≠ 0 := norm_pos_iff.mp (by linarith)
-    have hsρ_ne : s₀ - ρ ≠ 0 := fun h ↦ by
-      have hre : s₀.re - ρ.re = 0 := by simpa only [sub_re, zero_re] using congrArg Complex.re h
-      linarith
-    have hsρ_le : ‖s₀ - ρ‖ ≤ 2 * ‖z - ρ‖ := by
-      have hzs : ‖s₀ - z‖ = R := by rw [norm_sub_rev]; simpa [mem_sphere, dist_eq_norm] using hz
-      exact (show ‖s₀ - ρ‖ = ‖(s₀ - z) + (z - ρ)‖ by ring_nf).trans_le
-        ((norm_add_le _ _).trans (by linarith))
-    have hz_le : ‖z‖ ≤ ‖s₀‖ + R := by
-      have hzs : ‖z - s₀‖ = R := by simpa [mem_sphere, dist_eq_norm] using hz
-      exact (show ‖z‖ = ‖s₀ + (z - s₀)‖ by ring_nf).trans_le
-        ((norm_add_le _ _).trans (by linarith))
-    have halg_z : (z - ρ)⁻¹ + ρ⁻¹ = z / ((z - ρ) * ρ) := by field_simp [hzρ_ne, hρ0]; ring
-    have halg_s : (s₀ - ρ)⁻¹ + ρ⁻¹ = s₀ / ((s₀ - ρ) * ρ) := by field_simp [hsρ_ne, hρ0]; ring
-    simp only [g, M, ite_eq_right hρ0, norm_mul, Complex.norm_natCast, halg_z, halg_s, norm_div]
-    have hρpos : 0 < ‖ρ‖ := norm_pos_iff.mpr hρ0
-    have hs₀_pos : 0 < ‖s₀‖ := norm_pos_iff.mpr hs₀_ne
-    have hratio : ‖z‖ / (‖z - ρ‖ * ‖ρ‖) ≤ C₀ * (‖s₀‖ / (‖s₀ - ρ‖ * ‖ρ‖)) := by
-      dsimp only [C₀]
-      rw [show 2 * (‖s₀‖ + R) / ‖s₀‖ * (‖s₀‖ / (‖s₀ - ρ‖ * ‖ρ‖)) =
-          2 * (‖s₀‖ + R) / (‖s₀ - ρ‖ * ‖ρ‖) by field_simp [hs₀_pos.ne'],
-        div_le_div_iff₀ (by positivity) (by positivity)]
-      calc ‖z‖ * (‖s₀ - ρ‖ * ‖ρ‖) ≤ (‖s₀‖ + R) * (2 * ‖z - ρ‖ * ‖ρ‖) := by gcongr
-        _ = 2 * (‖s₀‖ + R) * (‖z - ρ‖ * ‖ρ‖) := by ring
-    nlinarith [Nat.cast_nonneg (α := ℝ) (analyticOrderNatAt d.entireCompletion ρ)]
-  have hfeq (z : ℂ) (hz : z ∈ sphere s₀ R) :
-      logDeriv d.entireCompletion z - B = ∑' ρ, g ρ z := by
-    have hld := logDeriv_hadamard_orderOne hf hne ho hfac
-      (hf_ne_ball z (sphere_subset_closedBall hz))
-    rw [logDeriv_apply, hld, hm0]; simp only [Nat.cast_zero, zero_mul, zero_add,
-      add_sub_cancel_left]; rfl
-  obtain ⟨hsum_d, htsum_d⟩ := iteratedDeriv_div_factorial_tsum_eq hR k hld_diff hg_diff hM_sum
-    hM_bd hfeq
-  have hsubB : iteratedDeriv k (fun z ↦ logDeriv d.entireCompletion z - B) s₀ =
-      iteratedDeriv k (logDeriv d.entireCompletion) s₀ := by
-    have hda : AnalyticAt ℂ (logDeriv d.entireCompletion) s₀ := by
-      have ha := hf.analyticAt s₀
-      rw [show logDeriv d.entireCompletion = fun w ↦ deriv d.entireCompletion w /
-          d.entireCompletion w from funext fun _ ↦ logDeriv_apply _ _]
-      exact ha.deriv.fun_div ha (hf_ne_ball s₀ (mem_closedBall_self hR.le))
-    rw [iteratedDeriv_fun_sub hda.contDiffAt contDiffAt_const,
-      iteratedDeriv_const, ite_eq_right (by omega : k ≠ 0), sub_zero]
-  rw [hsubB] at htsum_d
-  have hterm_eq (ρ : ℂ) :
-      (-1 : ℂ) ^ k * (iteratedDeriv k (g ρ) s₀ / (k.factorial : ℂ)) =
+  have hs₀_ne : d.entireCompletion s₀ ≠ 0 := fun h ↦ by linarith [(hstrip s₀ h).2]
+  have hhas := (ho.hasSum_iteratedDeriv_logDeriv hf h0 hk hs₀_ne).mul_left
+    ((-1 : ℂ) ^ k / (k.factorial : ℂ))
+  have hdiv (ρ : ℂ) :
+      (MeromorphicOn.divisor d.entireCompletion Set.univ ρ).toNat =
+        analyticOrderNatAt d.entireCompletion ρ := by
+    rw [hf.divisor_univ_eq_analyticOrderNatAt ρ, Int.toNat_natCast]
+  have hterm (ρ : (MeromorphicOn.divisor d.entireCompletion Set.univ).support) :
+      (-1 : ℂ) ^ k / (k.factorial : ℂ) *
+        (((MeromorphicOn.divisor d.entireCompletion Set.univ ρ).toNat : ℂ) *
+          ((-1 : ℂ) ^ k * (k.factorial : ℂ) / (s₀ - ρ) ^ (k + 1))) =
       (analyticOrderNatAt d.entireCompletion ρ : ℂ) * (s₀ - ρ)⁻¹ ^ (k + 1) := by
-    by_cases hρ0 : ρ = 0
-    · subst hρ0; simp [g, hm0]
-    by_cases hm : analyticOrderNatAt d.entireCompletion ρ = 0
-    · simp [g, hρ0, hm]
-    have hsρ_ne : s₀ ≠ ρ := fun h ↦ by subst h; linarith [(hstrip s₀ (hzero_ord s₀ hm)).2]
-    have hinv_a : ContDiffAt ℂ (k : WithTop ℕ∞) (fun z : ℂ ↦ (z - ρ)⁻¹) s₀ :=
-      (contDiffAt_id.sub contDiffAt_const).fun_inv (sub_ne_zero.mpr hsρ_ne)
-    rw [show g ρ = fun z ↦ (analyticOrderNatAt d.entireCompletion ρ : ℂ) * ((z - ρ)⁻¹ + ρ⁻¹)
-        from funext fun _ ↦ by simp [g, hρ0],
-      iteratedDeriv_const_mul_field, iteratedDeriv_fun_add hinv_a contDiffAt_const,
-      iteratedDeriv_const, ite_eq_right (by omega : k ≠ 0), add_zero, mul_div_assoc,
-      iteratedDeriv_inv_sub k hsρ_ne]
     have hm1 : (-1 : ℂ) ^ k * (-1 : ℂ) ^ k = 1 := by rw [← mul_pow]; norm_num
-    linear_combination ((analyticOrderNatAt d.entireCompletion ρ : ℂ) *
-      (s₀ - ρ)⁻¹ ^ (k + 1)) * hm1
-  refine ⟨hsum_d.congr fun ρ ↦ by rw [← hterm_eq ρ]; simp, ?_⟩
-  rw [mul_div_assoc, htsum_d, ← tsum_mul_left]; exact tsum_congr hterm_eq
+    have hfac : (k.factorial : ℂ)⁻¹ * (k.factorial : ℂ) = 1 :=
+      inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k))
+    rw [hdiv ρ, inv_pow, div_eq_mul_inv, div_eq_mul_inv,
+      show ((-1 : ℂ) ^ k * (k.factorial : ℂ)⁻¹) *
+          ((analyticOrderNatAt d.entireCompletion ρ : ℂ) *
+            ((-1 : ℂ) ^ k * (k.factorial : ℂ) * ((s₀ - ρ) ^ (k + 1))⁻¹)) =
+        (analyticOrderNatAt d.entireCompletion ρ : ℂ) * ((s₀ - ρ) ^ (k + 1))⁻¹ *
+          (((-1 : ℂ) ^ k * (-1 : ℂ) ^ k) * ((k.factorial : ℂ)⁻¹ * (k.factorial : ℂ))) by ring,
+      hm1, hfac, mul_one, mul_one]
+  have hhas_sub :
+      HasSum (fun ρ : (MeromorphicOn.divisor d.entireCompletion Set.univ).support ↦
+          (analyticOrderNatAt d.entireCompletion ρ : ℂ) * (s₀ - ρ)⁻¹ ^ (k + 1))
+        ((-1 : ℂ) ^ k / (k.factorial : ℂ) * iteratedDeriv k (logDeriv d.entireCompletion) s₀) :=
+    hhas.congr_fun fun ρ ↦ (hterm ρ).symm
+  have hsupp : Function.support (fun ρ : ℂ ↦
+      (analyticOrderNatAt d.entireCompletion ρ : ℂ) * (s₀ - ρ)⁻¹ ^ (k + 1)) ⊆
+      (MeromorphicOn.divisor d.entireCompletion Set.univ).support := by
+    intro ρ hρ
+    rw [Function.mem_support, hf.divisor_univ_eq_analyticOrderNatAt ρ, Nat.cast_ne_zero]
+    exact Nat.cast_ne_zero.mp (left_ne_zero_of_mul hρ)
+  have hhas_all := (hasSum_subtype_iff_of_support_subset hsupp).mp hhas_sub
+  refine ⟨summable_norm_iff.mpr hhas_all.summable, ?_⟩
+  rw [hhas_all.tsum_eq]; ring
 
 /-! ### 3. Cauchy Bounds for Euler Correction and Hecke Spec Helpers -/
 
@@ -611,7 +487,7 @@ private lemma polarOrder_eq_zero_hd {K : Type} [Field K] [NumberField K]
     {ψ : PrimitiveRayClassCharacter K} {d : AnalyticLFunctionData} (h : HeckeTateSpecHD K ψ d)
     {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) : d.polarOrder s = 0 := by
   by_cases h1 : ψ.character = 1
-  · rw [h.2.2.2.2.2.2.1 h1, Finsupp.add_apply, Finsupp.single_eq_of_ne hs0,
+  · rw [h.2.2.2.2.2.2.1 h1, add_apply, Finsupp.single_eq_of_ne hs0,
       Finsupp.single_eq_of_ne hs1, add_zero]
   · rw [h.2.2.2.2.2.1 h1]; simp
 
@@ -684,7 +560,7 @@ private lemma hecke_entireCompletion_properties {K : Type} [Field K] [NumberFiel
         have hdir_zeta (z : ℂ) (hz : 1 < z.re) :
             lFunction d z = NumberField.dedekindZeta K z := by
           rw [hL_dir z hz, hcoeff, hψ1, PrimitiveRayClassCharacter.character_one,
-            GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+            GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
             TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
             TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
         rcases hs.eq_or_lt with hre1 | hre_gt
@@ -710,12 +586,8 @@ private lemma hecke_entireCompletion_properties {K : Type} [Field K] [NumberFiel
         ((TauCeti.cancellationExponent_lt_one (K := K)).trans (by norm_num)) hev2
       rw [heqU ((TauCeti.cancellationExponent_lt_one (K := K)).trans_le hs)]
       exact ClassFieldTheory.continuedLFunctionOfWeight_rayClassCharacter_ne_zero h1 hs
-  have hne_le0 : ∀ s : ℂ, s.re ≤ 0 → d.entireCompletion s ≠ 0 := fun s hs h0s ↦ by
-    have h1 := hne_ge1 (1 - conj s) (by simp; linarith)
-    rw [entireCompletion_one_sub_conj hM hFE s, h0s, map_zero, mul_zero] at h1
-    exact h1 rfl
-  exact ⟨hord, hne_le0 0 (by simp), fun ρ hρ ↦
-    ⟨lt_of_not_ge fun hle ↦ hne_le0 ρ hle hρ, lt_of_not_ge fun hge ↦ hne_ge1 ρ hge hρ⟩⟩
+  exact ⟨hord, hFE.entireCompletion_ne_zero_of_re_nonpos hM hne_ge1 (by simp),
+    fun ρ hρ ↦ hFE.re_mem_Ioo_of_entireCompletion_eq_zero hM hne_ge1 hρ⟩
 
 /-! ### 4. Complete Hecke `k`-th Derivative Decomposition and Local Zero Counts -/
 
@@ -900,7 +772,7 @@ theorem hecke_kth_deriv_decomposition {K : Type} [Field K] [NumberField K]
         (by linarith [(hball_re z hz).1]))).differentiableAt.differentiableWithinAt
   have hγ_bd : ‖iteratedDeriv k (logDeriv d.gammaFactor) s₀ / (k.factorial : ℂ)‖ ≤
       (4 : ℝ) ^ k * (Cγ * (Module.finrank ℚ K : ℝ) * Real.log (T + 4)) := by
-    have hce := norm_iteratedDeriv_div_factorial_le_of_sphere_le (by norm_num : (0 : ℝ) < 1 / 4)
+    have hce := norm_iteratedDeriv_div_factorial_le (by norm_num : (0 : ℝ) < 1 / 4)
       k hγ_diff (B := Cγ * (Module.finrank ℚ K : ℝ) * Real.log (T + 4)) fun z hz ↦ by
         have hre := hball_re z (sphere_subset_closedBall hz)
         have him := hball_im z (sphere_subset_closedBall hz)
@@ -911,7 +783,7 @@ theorem hecke_kth_deriv_decomposition {K : Type} [Field K] [NumberField K]
   have heu_bd :
       ‖iteratedDeriv k (logDeriv (ψ.character.eulerCorrection 𝔪)) s₀ / (k.factorial : ℂ)‖ ≤
         (4 : ℝ) ^ k * (3 * Real.log (Ideal.absNorm 𝔪.finitePart : ℝ)) := by
-    have hce := norm_iteratedDeriv_div_factorial_le_of_sphere_le (by norm_num : (0 : ℝ) < 1 / 4)
+    have hce := norm_iteratedDeriv_div_factorial_le (by norm_num : (0 : ℝ) < 1 / 4)
       k heu_diff fun z hz ↦ norm_logDeriv_eulerCorrection_le_of_half_le_re χ
         (by linarith [(hball_re z (sphere_subset_closedBall hz)).1])
     rwa [one_div, inv_pow, div_inv_eq_mul, mul_comm] at hce
@@ -947,15 +819,16 @@ theorem hecke_kth_deriv_decomposition {K : Type} [Field K] [NumberField K]
       P_pole + (if χ = 1 then s₀⁻¹ ^ (k + 1) else 0) := by
     by_cases hχ1 : χ = 1
     · simp only [P_pole, ite_eq_left hχ1]
-      have h1c : ContDiffAt ℂ (k : WithTop ℕ∞) (fun z : ℂ ↦ (z - 1)⁻¹) s₀ :=
-        (contDiffAt_id.sub contDiffAt_const).fun_inv (sub_ne_zero.mpr hs₀_ne1)
-      have h2c : ContDiffAt ℂ (k : WithTop ℕ∞) (fun z : ℂ ↦ z⁻¹) s₀ :=
-        contDiffAt_id.fun_inv hs₀_ne0
-      rw [iteratedDeriv_fun_add h1c h2c, mul_add, add_div, mul_div_assoc, mul_div_assoc,
-        iteratedDeriv_inv_sub k hs₀_ne1, show iteratedDeriv k (fun z : ℂ ↦ z⁻¹) s₀ /
-          (k.factorial : ℂ) = (-1 : ℂ) ^ k * s₀⁻¹ ^ (k + 1) by
-          simpa using iteratedDeriv_inv_sub k hs₀_ne0]
+      have hpair : (fun z : ℂ ↦ (z - 1)⁻¹ + z⁻¹) =
+          fun z : ℂ ↦ ∑ ρ ∈ ({(1 : ℂ), (0 : ℂ)} : Finset ℂ), (1 : ℂ) / (z - ρ) := by
+        ext z; rw [Finset.sum_pair (by norm_num : (1 : ℂ) ≠ 0)]; simp [one_div]
+      have hsum := Finset.iteratedDeriv_sum_div_sub ({(1 : ℂ), (0 : ℂ)} : Finset ℂ) (fun _ ↦ 1)
+        s₀ k fun hmem ↦ by simp [hs₀_ne1, hs₀_ne0] at hmem
+      rw [hpair, hsum, Finset.sum_pair (by norm_num : (1 : ℂ) ≠ 0)]
       have hm1 : (-1 : ℂ) ^ k * (-1 : ℂ) ^ k = 1 := by rw [← mul_pow]; norm_num
+      have hfac : (k.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
+      simp only [sub_zero, one_div, ← inv_pow]
+      field_simp [hfac]
       linear_combination ((s₀ - 1)⁻¹ ^ (k + 1) + s₀⁻¹ ^ (k + 1)) * hm1
     · simp [P_pole, hχ1]
   let err : ℂ := (if χ = 1 then s₀⁻¹ ^ (k + 1) else 0) +
@@ -1082,7 +955,7 @@ private lemma hecke_re_zero_sum_le {K : Type} [Field K] [NumberField K]
         ext p; by_cases hp0 : p = 0 <;> by_cases hp1 : p = 1 <;>
           simp [Finsupp.mem_support_iff, hp0, hp1]
       rw [hsup, Finset.sum_pair (by norm_num : (0 : ℂ) ≠ 1)]
-      simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+      simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
         Finsupp.single_eq_of_ne (by norm_num : (1 : ℂ) ≠ 0),
         Finsupp.single_eq_of_ne (by norm_num : (0 : ℂ) ≠ 1), add_zero, zero_add, Nat.cast_one,
         one_div, add_re, Complex.inv_re, Complex.normSq_apply, sub_re, sub_im, one_re, one_im,
@@ -1131,10 +1004,10 @@ private lemma hecke_re_zero_sum_le {K : Type} [Field K] [NumberField K]
       have hsum1 := (re_neg_logDeriv_LSeries_eq_tsum (1 : TauCeti.UnitaryIdealWeight K) hre1R).1
       have hpt (pe : HeightOneSpectrum (𝓞 K) × ℕ) :
           ‖Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) *
-            (ψ.character.toUnitaryIdealWeight.1 pe.1.asIdeal /
+            (ψ.character.toUnitaryIdealWeight.val pe.1.asIdeal /
               (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)‖ ≤
           Real.log (Ideal.absNorm pe.1.asIdeal) *
-            (((1 : TauCeti.UnitaryIdealWeight K).1 pe.1.asIdeal /
+            (((1 : TauCeti.UnitaryIdealWeight K).val pe.1.asIdeal /
               (Ideal.absNorm pe.1.asIdeal : ℂ) ^ ((1 + R : ℝ) : ℂ)) ^ (pe.2 + 1)).re := by
         have hN2 := TauCeti.two_le_absNorm_asIdeal_real pe.1
         have hNpos : 0 < Ideal.absNorm pe.1.asIdeal :=
@@ -1143,10 +1016,10 @@ private lemma hecke_re_zero_sum_le {K : Type} [Field K] [NumberField K]
             Real.log (Ideal.absNorm pe.1.asIdeal) := by
           rw [← Complex.ofReal_natCast, ← Complex.ofReal_log (Nat.cast_nonneg _),
             Complex.norm_real, Real.norm_of_nonneg (Real.log_nonneg (by linarith))]
-        have hval1 : (((1 : TauCeti.UnitaryIdealWeight K).1 pe.1.asIdeal /
+        have hval1 : (((1 : TauCeti.UnitaryIdealWeight K).val pe.1.asIdeal /
             (Ideal.absNorm pe.1.asIdeal : ℂ) ^ ((1 + R : ℝ) : ℂ)) ^ (pe.2 + 1)).re =
             ((Ideal.absNorm pe.1.asIdeal : ℝ) ^ (1 + R))⁻¹ ^ (pe.2 + 1) := by
-          have h1w : (1 : TauCeti.UnitaryIdealWeight K).1 pe.1.asIdeal = 1 := by
+          have h1w : (1 : TauCeti.UnitaryIdealWeight K).val pe.1.asIdeal = 1 := by
             change (1 : TauCeti.MultiplicativeIdealWeight K) pe.1.asIdeal = 1
             rw [TauCeti.MultiplicativeIdealWeight.one_apply, ite_eq_right pe.1.ne_bot]
           rw [h1w, ← Complex.ofReal_natCast, ← Complex.ofReal_cpow (Nat.cast_nonneg _),
@@ -1173,7 +1046,7 @@ private lemma hecke_re_zero_sum_le {K : Type} [Field K] [NumberField K]
             (1 : RayClassCharacter 𝔪)).character.toUnitaryIdealWeight =
             (1 : TauCeti.UnitaryIdealWeight K) by
           rw [PrimitiveRayClassCharacter.of_one, PrimitiveRayClassCharacter.character_one,
-            RayClassCharacter.toUnitaryIdealWeight_one_modulus_one]] at heul
+            RayClassCharacter.toUnitaryIdealWeight_one]] at heul
       have hre_diff := (le_abs_self _).trans ((Complex.abs_re_le_norm _).trans heul)
       rw [sub_re] at hre_diff
       have hP_eq : ((((1 + R : ℝ) : ℂ) - 1)⁻¹).re = 1 / R := by

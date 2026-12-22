@@ -53,6 +53,12 @@ natural cubic splines (`NumericalAnalysis.naturalCubicSpline`), proved under sta
   `NumericalAnalysis.inv_sub_le_norm_naturalCubicSplineDerivCLM`,
   `NumericalAnalysis.naturalCubicSpline_integral_comm_witness_bool`,
   `NumericalAnalysis.not_integrable_naturalCubicSpline_const_count`.
+
+## References
+
+* Sundar Ganesh, Fabio Nobile, *Gradient-based optimisation of the conditional-value-at-risk
+  using the multi-level Monte Carlo method*, arXiv:2210.03485 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -127,50 +133,50 @@ operator `(Fin (n + 2) → ℝ) →L[ℝ] C(Set.Icc a b, ℝ)`. -/
 noncomputable def naturalCubicSplineCLM (a b : ℝ) (n : ℕ) (hab : a < b) :
     (Fin (n + 2) → ℝ) →L[ℝ] C(Set.Icc a b, ℝ) :=
   LinearMap.toContinuousLinearMap
-    { toFun := fun y ↦ ⟨fun t ↦ naturalCubicSpline a b n y t.1,
-        (continuous_naturalCubicSpline hab n y).comp continuous_subtype_val⟩
+    { toFun := fun y ↦ ⟨fun t ↦ naturalCubicSpline a b n y t.val,
+        (continuous_naturalCubicSpline hab n y).comp continuous_subtypeVal⟩
       map_add' := fun _ _ ↦ by
-        ext; simp only [ContinuousMap.coe_add, Pi.add_apply, ContinuousMap.coe_mk, map_add]
+        ext; simp only [FunLike.coe_add, Pi.add_apply, ContinuousMap.coe_mk, map_add]
       map_smul' := fun _ _ ↦ by
-        ext; simp only [ContinuousMap.coe_smul, Pi.smul_apply, ContinuousMap.coe_mk, map_smul,
+        ext; simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousMap.coe_mk, map_smul,
           RingHom.id_apply] }
 
 /-- Pointwise evaluation of `NumericalAnalysis.naturalCubicSplineCLM` on `Set.Icc a b`. -/
 @[simp, grind =]
 theorem naturalCubicSplineCLM_apply (a b : ℝ) (n : ℕ) (hab : a < b)
     (y : Fin (n + 2) → ℝ) (t : Set.Icc a b) :
-    naturalCubicSplineCLM a b n hab y t = naturalCubicSpline a b n y t.1 := by rfl
+    naturalCubicSplineCLM a b n hab y t = naturalCubicSpline a b n y t.val := by rfl
 
 /-- Restriction of `NumericalAnalysis.naturalCubicSplineDeriv` to `[a, b]` as a continuous
 linear operator `(Fin (n + 2) → ℝ) →L[ℝ] C(Set.Icc a b, ℝ)`. -/
 noncomputable def naturalCubicSplineDerivCLM (a b : ℝ) (n : ℕ) (hab : a < b) :
     (Fin (n + 2) → ℝ) →L[ℝ] C(Set.Icc a b, ℝ) :=
   LinearMap.toContinuousLinearMap
-    { toFun := fun y ↦ ⟨fun t ↦ naturalCubicSplineDeriv a b n y t.1,
-        (continuous_naturalCubicSplineDeriv hab n y).comp continuous_subtype_val⟩
+    { toFun := fun y ↦ ⟨fun t ↦ naturalCubicSplineDeriv a b n y t.val,
+        (continuous_naturalCubicSplineDeriv hab n y).comp continuous_subtypeVal⟩
       map_add' := fun _ _ ↦ by
-        ext; simp only [ContinuousMap.coe_add, Pi.add_apply, ContinuousMap.coe_mk, map_add]
+        ext; simp only [FunLike.coe_add, Pi.add_apply, ContinuousMap.coe_mk, map_add]
       map_smul' := fun _ _ ↦ by
-        ext; simp only [ContinuousMap.coe_smul, Pi.smul_apply, ContinuousMap.coe_mk, map_smul,
+        ext; simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousMap.coe_mk, map_smul,
           RingHom.id_apply] }
 
 /-- Pointwise evaluation of `NumericalAnalysis.naturalCubicSplineDerivCLM` on `Set.Icc a b`. -/
 @[simp, grind =]
 theorem naturalCubicSplineDerivCLM_apply (a b : ℝ) (n : ℕ) (hab : a < b)
     (y : Fin (n + 2) → ℝ) (t : Set.Icc a b) :
-    naturalCubicSplineDerivCLM a b n hab y t = naturalCubicSplineDeriv a b n y t.1 := by rfl
+    naturalCubicSplineDerivCLM a b n hab y t = naturalCubicSplineDeriv a b n y t.val := by rfl
 
 /-- Restriction of `NumericalAnalysis.naturalCubicSplineSecondDeriv` to `[a, b]` as a continuous
 linear operator `(Fin (n + 2) → ℝ) →L[ℝ] C(Set.Icc a b, ℝ)`. -/
 noncomputable def naturalCubicSplineSecondDerivCLM (a b : ℝ) (n : ℕ) (hab : a < b) :
     (Fin (n + 2) → ℝ) →L[ℝ] C(Set.Icc a b, ℝ) :=
   LinearMap.toContinuousLinearMap
-    { toFun := fun y ↦ ⟨fun t ↦ naturalCubicSplineSecondDeriv a b n y t.1,
-        (continuous_naturalCubicSplineSecondDeriv hab n y).comp continuous_subtype_val⟩
+    { toFun := fun y ↦ ⟨fun t ↦ naturalCubicSplineSecondDeriv a b n y t.val,
+        (continuous_naturalCubicSplineSecondDeriv hab n y).comp continuous_subtypeVal⟩
       map_add' := fun _ _ ↦ by
-        ext; simp only [ContinuousMap.coe_add, Pi.add_apply, ContinuousMap.coe_mk, map_add]
+        ext; simp only [FunLike.coe_add, Pi.add_apply, ContinuousMap.coe_mk, map_add]
       map_smul' := fun _ _ ↦ by
-        ext; simp only [ContinuousMap.coe_smul, Pi.smul_apply, ContinuousMap.coe_mk, map_smul,
+        ext; simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousMap.coe_mk, map_smul,
           RingHom.id_apply] }
 
 /-- Pointwise evaluation of `NumericalAnalysis.naturalCubicSplineSecondDerivCLM` on
@@ -179,7 +185,7 @@ noncomputable def naturalCubicSplineSecondDerivCLM (a b : ℝ) (n : ℕ) (hab : 
 theorem naturalCubicSplineSecondDerivCLM_apply (a b : ℝ) (n : ℕ) (hab : a < b)
     (y : Fin (n + 2) → ℝ) (t : Set.Icc a b) :
     naturalCubicSplineSecondDerivCLM a b n hab y t =
-      naturalCubicSplineSecondDeriv a b n y t.1 := by rfl
+      naturalCubicSplineSecondDeriv a b n y t.val := by rfl
 
 private lemma exists_bound_Icc_of_clm {a b : ℝ} {n : ℕ}
     (L : (Fin (n + 2) → ℝ) →L[ℝ] C(Set.Icc a b, ℝ)) :

@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Lie.Prod
 public import TauCeti.Algebra.Lie.AffineLine
 public import TauCeti.Algebra.Lie.Heisenberg.Basic
-public import TauCeti.Algebra.Lie.Pi
+public import TauCeti.Algebra.Lie.Pi.Basic
+public import TauCeti.Algebra.Lie.Pi.Ideals
+public import TauCeti.Algebra.Lie.Pi.Subdirect
 
 /-!
 # Locally Nilpotent Lie Algebras
@@ -102,6 +104,9 @@ arbitrary commutative rings:
   Springer-Verlag, Berlin, 1998, ISBN 3-540-64242-0.
 * E. Schenkman, *"A theory of subinvariant Lie algebras"*, *Amer. Math. J.* **73** (1951),
   no. 2, 453–474, doi:10.2307/2372187.
+* D. Efimov, M. Sydorov, K. Sysak, *On maximality of some solvable and locally nilpotent
+  subalgebras of the Lie algebra $W_n(K)$*, arXiv:2310.05243 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -171,7 +176,7 @@ private theorem val_mem_span_lowerCentralSeries_lieSpan_int (s : Set L) (k : ℕ
       ext y
       simp
     rw [himg, ← toSubmodule_lieSpan_eq_span_lieSpan_int R s]
-    exact x.2
+    exact x.property
   | succ k ih =>
     set Uk := Submodule.span R
       (Subtype.val '' (LieModule.lowerCentralSeries ℤ HZ HZ k : Set HZ))
@@ -180,7 +185,7 @@ private theorem val_mem_span_lowerCentralSeries_lieSpan_int (s : Set L) (k : ℕ
     have hmem_top : ∀ a : HR, (a : L) ∈ Submodule.span R (HZ : Set L) := by
       intro a
       rw [← toSubmodule_lieSpan_eq_span_lieSpan_int R s]
-      exact a.2
+      exact a.property
     have hbracket : ∀ {u v : L}, u ∈ Submodule.span R (HZ : Set L) → v ∈ Uk → ⁅u, v⁆ ∈ Uk1 := by
       intro u v hu hv
       induction hu, hv using Submodule.span_induction₂ with
@@ -214,12 +219,12 @@ theorem isNilpotent_lieSpan_iff_int (s : Set L) :
   constructor
   · intro hR
     let inclZ : lieSpan ℤ L s →ₗ⁅ℤ⁆ lieSpan R L s :=
-      { toFun := fun x ↦ ⟨x.1, lieSpan_int_subset_lieSpan R s x.2⟩
+      { toFun := fun x ↦ ⟨x.val, lieSpan_int_subset_lieSpan R s x.property⟩
         map_add' := fun _ _ ↦ Subtype.ext rfl
         map_smul' := fun _ _ ↦ Subtype.ext rfl
         map_lie' := Subtype.ext rfl }
     have hinj : Function.Injective inclZ := fun _ _ h ↦
-      Subtype.ext (congrArg (fun z : lieSpan R L s ↦ z.1) h)
+      Subtype.ext (congrArg (fun z : lieSpan R L s ↦ z.val) h)
     exact hinj.lieAlgebra_isNilpotent
   · intro hZ
     obtain ⟨k, hk⟩ := (LieModule.isNilpotent_iff ℤ (lieSpan ℤ L s) (lieSpan ℤ L s)).mp hZ
@@ -330,7 +335,7 @@ theorem Function.Surjective.lieAlgebra_isLocallyNilpotent {R L' L : Type*} [Comm
   rw [LieAlgebra.isLocallyNilpotent_iff R]
   intro s hs
   have : Finite s := hs.to_subtype
-  let liftFn : s → L' := fun y ↦ (hf y.1).choose
+  let liftFn : s → L' := fun y ↦ (hf y.val).choose
   let t : Set L' := Set.range liftFn
   have ht : t.Finite := Set.finite_range liftFn
   have hft : f '' t = s := by
@@ -343,10 +348,10 @@ theorem Function.Surjective.lieAlgebra_isLocallyNilpotent {R L' L : Type*} [Comm
   have hmap : (LieSubalgebra.lieSpan R L' t).map f = LieSubalgebra.lieSpan R L s := by
     rw [LieSubalgebra.map_lieSpan, hft]
   let fRes : LieSubalgebra.lieSpan R L' t →ₗ⁅R⁆ LieSubalgebra.lieSpan R L s :=
-    { toFun := fun x ↦ ⟨f x.1, hmap ▸ (LieSubalgebra.mem_map f _ _).mpr ⟨x.1, x.2, rfl⟩⟩
-      map_add' := fun x y ↦ Subtype.ext (f.map_add x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (f.map_smul c x.1)
-      map_lie' := fun {x y} ↦ Subtype.ext (f.map_lie x.1 y.1) }
+    { toFun := fun x ↦ ⟨f x.val, hmap ▸ (LieSubalgebra.mem_map f _ _).mpr ⟨x.val, x.property, rfl⟩⟩
+      map_add' := fun x y ↦ Subtype.ext (f.map_add x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (f.map_smul c x.val)
+      map_lie' := fun {x y} ↦ Subtype.ext (f.map_lie x.val y.val) }
   have hfRes : Function.Surjective fRes := by
     rintro ⟨y, hy⟩
     rw [← hmap, LieSubalgebra.mem_map] at hy
@@ -461,7 +466,7 @@ instance instIsLocallyNilpotentProd {L L' : Type*} [LieRing L] [LieRing L']
         (LieSubalgebra.map_lieSpan (f := LieHom.snd ℤ L L')).symm]
       exact (LieSubalgebra.mem_map _ _ _).mpr ⟨x, hx, rfl⟩
     let emb : LieSubalgebra.lieSpan ℤ (L × L') s →ₗ⁅ℤ⁆ H₁ × H₂ :=
-      { toFun := fun x ↦ (⟨x.1.1, hmem₁ x.1 x.2⟩, ⟨x.1.2, hmem₂ x.1 x.2⟩)
+      { toFun := fun x ↦ (⟨x.val.1, hmem₁ x.val x.property⟩, ⟨x.val.2, hmem₂ x.val x.property⟩)
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
         map_lie' := rfl }
@@ -492,7 +497,7 @@ instance instIsLocallyNilpotentPi {ι : Type*} [Finite ι] {L : ι → Type*} [�
         (LieSubalgebra.map_lieSpan (f := LieHom.proj (R := ℤ) i)).symm]
       exact (LieSubalgebra.mem_map _ _ _).mpr ⟨x, hx, LieHom.proj_apply i x⟩
     let emb : LieSubalgebra.lieSpan ℤ (∀ i, L i) s →ₗ⁅ℤ⁆ ∀ i, H i :=
-      { toFun := fun x i ↦ ⟨x.1 i, hmem x.1 x.2 i⟩
+      { toFun := fun x i ↦ ⟨x.val i, hmem x.val x.property i⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
         map_lie' := rfl }
@@ -577,7 +582,7 @@ theorem isLocallyNilpotent_of_forall_finset_le {R L ι : Type*} [CommRing R] [Li
     IsLocallyNilpotent.isNilpotent_lieSpan R ht
   let f : LieSubalgebra.lieSpan R (S i) t →ₗ⁅R⁆ LieSubalgebra.lieSpan R L (F : Set L) :=
     { toFun := fun x ↦
-        ⟨(x.1 : L), hmap ▸ (LieSubalgebra.mem_map (S i).incl _ _).mpr ⟨x.1, x.2, rfl⟩⟩
+        ⟨(x.val : L), hmap ▸ (LieSubalgebra.mem_map (S i).incl _ _).mpr ⟨x.val, x.property, rfl⟩⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       map_lie' := rfl }

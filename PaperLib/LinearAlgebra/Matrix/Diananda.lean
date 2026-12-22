@@ -30,6 +30,12 @@ doubly nonnegative real square matrix of order at most `4` is completely positiv
   non-negative*, Proc. Cambridge Philos. Soc. **58** (1962), 17–25.
 - A. Berman and N. Shaked-Monderer, *Completely Positive Matrices*, World Scientific, 2003,
   Theorem 2.4.
+
+## References
+
+* Yan-Qin Bai, Chuan-Hao Guo, *Doubly nonnegative relaxation method for solving multiple
+  objective quadratic programming problems*, arXiv:1211.4670 (2012) (source licensed under CC BY
+  3.0).
 -/
 
 @[expose] public section

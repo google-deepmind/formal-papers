@@ -62,6 +62,11 @@ reflected path graph independence polynomials.
   `SimpleGraph.reverse_natIndependencePolynomial_pathGraph_odd_eq_sum`,
   `SimpleGraph.natIndependencePolynomial_pathGraph_four`,
   `SimpleGraph.reverse_natIndependencePolynomial_pathGraph_four`.
+
+## References
+
+* César Bautista-Ramos, *Unbounded log-concavity breaks in independence polynomials of
+  spherically symmetric trees*, arXiv:2610.04172 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,10 +327,10 @@ theorem natIndependencePolynomial_eq_deleteVertex_add [Fintype V] (G : SimpleGra
       · rcases Finset.mem_insert.mp (Finset.mem_coe.mp hb) with rfl | hb'
         · exact hab rfl
         · rcases Finset.mem_map.mp hb' with ⟨y, _, rfl⟩
-          exact y.2 ((G.mem_closedNeighborSet a y.1).mpr (Or.inr hadj))
+          exact y.property ((G.mem_closedNeighborSet a y.val).mpr (Or.inr hadj))
       · rcases Finset.mem_insert.mp (Finset.mem_coe.mp hb) with rfl | hb'
         · rcases Finset.mem_map.mp ha' with ⟨x, _, rfl⟩
-          exact x.2 ((G.mem_closedNeighborSet b x.1).mpr (Or.inr hadj.symm))
+          exact x.property ((G.mem_closedNeighborSet b x.val).mpr (Or.inr hadj.symm))
         · rcases Finset.mem_map.mp ha' with ⟨x, hx, rfl⟩
           rcases Finset.mem_map.mp hb' with ⟨y, hy, rfl⟩
           exact hUind hx hy (fun h ↦ hab (congrArg Subtype.val h)) hadj
@@ -345,8 +350,8 @@ theorem natIndependencePolynomial_eq_deleteVertex_add [Fintype V] (G : SimpleGra
       refine ⟨(I.erase v).preimage f f.injective.injOn, ?_, ?_⟩
       · rw [mem_indepFinsets]
         intro x hx y hy hxy hadj
-        have hx' : x.1 ∈ I.erase v := Finset.mem_preimage.mp (Finset.mem_coe.mp hx)
-        have hy' : y.1 ∈ I.erase v := Finset.mem_preimage.mp (Finset.mem_coe.mp hy)
+        have hx' : x.val ∈ I.erase v := Finset.mem_preimage.mp (Finset.mem_coe.mp hx)
+        have hy' : y.val ∈ I.erase v := Finset.mem_preimage.mp (Finset.mem_coe.mp hy)
         exact hGind (Finset.erase_subset v I hx') (Finset.erase_subset v I hy')
           (Subtype.coe_ne_coe.mpr hxy) hadj
       · ext w
@@ -400,13 +405,13 @@ theorem natIndependencePolynomial_pathGraph_one :
 private def pathGraphSuccSuccDeleteZeroIso (n : ℕ) :
     (pathGraph (n + 2)).deleteVertex 0 ≃g pathGraph (n + 1) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨x.1.val - 1, by
-        have _hx0 : x.1.val ≠ 0 := fun h ↦ x.2 (Fin.ext h)
+    { toFun := fun x ↦ ⟨x.val.val - 1, by
+        have _hx0 : x.val.val ≠ 0 := fun h ↦ x.property (Fin.ext h)
         omega⟩
       invFun := fun i ↦ ⟨i.succ, Fin.succ_ne_zero i⟩
       left_inv := fun x ↦ by
         apply Subtype.ext; apply Fin.ext
-        have hx0 : x.1.val ≠ 0 := fun h ↦ x.2 (Fin.ext h)
+        have hx0 : x.val.val ≠ 0 := fun h ↦ x.property (Fin.ext h)
         dsimp only [Fin.val_succ]
         omega
       right_inv := fun i ↦ by
@@ -414,18 +419,18 @@ private def pathGraphSuccSuccDeleteZeroIso (n : ℕ) :
         dsimp only [Fin.val_succ]
         omega }
   map_rel_iff' {x y} := by
-    have hx0 : x.1.val ≠ 0 := fun h ↦ x.2 (Fin.ext h)
-    have hy0 : y.1.val ≠ 0 := fun h ↦ y.2 (Fin.ext h)
+    have hx0 : x.val.val ≠ 0 := fun h ↦ x.property (Fin.ext h)
+    have hy0 : y.val.val ≠ 0 := fun h ↦ y.property (Fin.ext h)
     simp only [Equiv.coe_fn_mk, pathGraph_adj, deleteVertex_adj]
     omega
 
 private def pathGraphSuccSuccDeleteClosedZeroIso (n : ℕ) :
     (pathGraph (n + 2)).deleteClosedNeighborhood 0 ≃g pathGraph n where
   toEquiv :=
-    { toFun := fun x ↦ ⟨x.1.val - 2, by
-        have hx2 : 2 ≤ x.1.val := by
+    { toFun := fun x ↦ ⟨x.val.val - 2, by
+        have hx2 : 2 ≤ x.val.val := by
           by_contra hlt
-          apply x.2
+          apply x.property
           rw [mem_closedNeighborSet, Fin.ext_iff, pathGraph_adj, Fin.val_zero]
           omega
         omega⟩
@@ -434,9 +439,9 @@ private def pathGraphSuccSuccDeleteClosedZeroIso (n : ℕ) :
         dsimp only at h
         omega⟩
       left_inv := fun x ↦ by
-        have hx2 : 2 ≤ x.1.val := by
+        have hx2 : 2 ≤ x.val.val := by
           by_contra hlt
-          apply x.2
+          apply x.property
           rw [mem_closedNeighborSet, Fin.ext_iff, pathGraph_adj, Fin.val_zero]
           omega
         apply Subtype.ext; apply Fin.ext
@@ -447,14 +452,14 @@ private def pathGraphSuccSuccDeleteClosedZeroIso (n : ℕ) :
         dsimp only
         omega }
   map_rel_iff' {x y} := by
-    have hx2 : 2 ≤ x.1.val := by
+    have hx2 : 2 ≤ x.val.val := by
       by_contra hlt
-      apply x.2
+      apply x.property
       rw [mem_closedNeighborSet, Fin.ext_iff, pathGraph_adj, Fin.val_zero]
       omega
-    have hy2 : 2 ≤ y.1.val := by
+    have hy2 : 2 ≤ y.val.val := by
       by_contra hlt
-      apply y.2
+      apply y.property
       rw [mem_closedNeighborSet, Fin.ext_iff, pathGraph_adj, Fin.val_zero]
       omega
     simp only [Equiv.coe_fn_mk, pathGraph_adj, deleteClosedNeighborhood_adj]

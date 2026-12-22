@@ -117,8 +117,8 @@ private lemma measurable_sleep_eval (x : V) (k : ℕ) :
 private lemma measurable_of_discrete_countable {Ω α : Type*} [MeasurableSpace Ω]
     [MeasurableSpace α] [Countable α] {f : Ω → α}
     (hf : ∀ a : α, MeasurableSet {ω | f ω = a}) : Measurable f := fun s _ ↦ by
-  rw [show f ⁻¹' s = ⋃ a : {a // a ∈ s}, {ω | f ω = a.1} by ext ω; simp]
-  exact MeasurableSet.iUnion fun a ↦ hf a.1
+  rw [show f ⁻¹' s = ⋃ a : {a // a ∈ s}, {ω | f ω = a.val} by ext ω; simp]
+  exact MeasurableSet.iUnion fun a ↦ hf a.val
 
 private lemma measurable_eval_nat {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
     [DiscreteMeasurableSpace α] [Countable α] {f : Ω → ℕ → α} {M : Ω → ℕ}
